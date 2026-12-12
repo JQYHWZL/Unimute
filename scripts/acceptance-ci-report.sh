@@ -166,6 +166,7 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         row_plan[name] = klass
         row_plan_gaps[name] = gaps
         if ($9 != "" && $9 != "-") { env_plan[$9]++; env_plan_total++ }
+        if ($10 != "" && $10 != "-") { struct_plan[$10]++; struct_plan_total++; struct_names = struct_names (struct_names == "" ? "" : ", ") name }
         if (klass == "NOT_MEASURED") { plan_notmeasured[g]++; next }
         plan_measured[g]++
         if (klass == "PASS") plan_ok[g]++
@@ -239,6 +240,16 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         printf "| 装载面 | %d | %s |\n", env_load_total + 0, (envl == "" ? "-" : envl)
         printf "\n判据：环境行**不得**改变任何比率——`plan_rate` / `load_rate` 的分母只看 measured，与上表无关；\n"
         printf "同一批件加上或去掉环境行，比率必须完全相同。环境码只出现在这一节和 `env-first` 列，不出现在 `first-gap` / `first-code` 里。\n"
+
+        # ---- 结构性依赖（0 权重）：依赖件不在本批、且范围我们能解析 ----
+        # 这一档既不是我们的债、也不是模组写错；把它显示出来是为了让人知道「这些件为什么没被真正判过」。
+        printf "\n#### 结构性依赖（0 权重；依赖件不在这一批，且范围我们能解析）\n\n"
+        printf "| 面 | 件数 | 分码 | 件名 |\n| --- | --- | --- | --- |\n"
+        struct_codes = ""; for (k in struct_plan) { struct_codes = struct_codes (struct_codes == "" ? "" : ", ") k "(" struct_plan[k] ")" }
+        printf "| 计划面 | %d | %s | %s |\n", struct_plan_total + 0, (struct_codes == "" ? "-" : struct_codes), (struct_names == "" ? "-" : struct_names)
+        printf "\n这一档**不进** `first-code`、**不计入**缺口、**不影响**任何比率；件名在这里，是为了让语料方能按名单补件。\n"
+        printf "判据：依赖是否在本批，只认各 jar 描述符里的 modId（`scripts/lib/corpus-modids.sh`），不按名字猜；\n"
+        printf "平台自带 / Fabric API 子模块这类由我们作答的 id **不**归这一档——那是我们的债。\n"
 
         # ---- 装载面按组（有 --load 才出） ----
         if (loadfile != "") {
