@@ -147,21 +147,10 @@ fi
 #   两种描述符都在的跨平台制品并存时按 Mojang 面走，理由打进日志（不静默选一个）。
 # 输出三个字段：<格式> <mojmap|intermediary> <理由>
 #
-# 判据与喂法分开：这里只回答「这件制品的目标名是哪个空间」，逐件一行 `target-namespace=` 打进
-# `logs/namespace.log` 并进产物抬头。谁把它交给加载器是另一件事（`LoaderMain --target-namespace`），
-# 判据不该因为喂法还没接就不出声——看不到判据，就分不清「判成 intermediary」与「从没判过」。
-artifact_namespace() { # $1 jar
-  local entries forge=0 neo=0 fabric=0
-  entries=$(unzip -Z1 "$1" 2>/dev/null || true)
-  grep -qx 'META-INF/mods.toml' <<< "$entries" && forge=1
-  grep -qx 'META-INF/neoforge.mods.toml' <<< "$entries" && neo=1
-  grep -qx 'fabric.mod.json' <<< "$entries" && fabric=1
-  if [ "$fabric" = 1 ] && { [ "$forge" = 1 ] || [ "$neo" = 1 ]; }; then printf 'multi mojmap 跨平台描述符并存，按 Mojang 面走'; return; fi
-  if [ "$neo" = 1 ]; then printf 'neoforge mojmap neoforge.mods.toml 在'; return; fi
-  if [ "$forge" = 1 ]; then printf 'forge mojmap mods.toml 在'; return; fi
-  if [ "$fabric" = 1 ]; then printf 'fabric intermediary 只有 fabric.mod.json'; return; fi
-  printf 'none intermediary 没有描述符，按 intermediary 目标名处理'
-}
+# 命名空间判据与喂法分开：判据抽到 scripts/lib/artifact-namespace.sh，与装载面共用同一份实现——
+# 两面各写一份判断迟早分叉，而分叉的表现是「两面数字不同」，没人分得清是判据不同还是制品不同。
+# shellcheck source=lib/artifact-namespace.sh
+. "$(cd "$(dirname "$0")/lib" && pwd)/artifact-namespace.sh"
 
 # 拒绝桶与码：`refusal BUCKET/CODE …` 优先，其次判决行上的 `code=…`；空码按 class 单列，不并格。
 #

@@ -271,6 +271,28 @@ public final class HostLauncher {
             boolean strict,
             Consumer<String> out)
             throws LaunchRefused, IOException {
+        return assemble(gameArgs, hostJar, mappings, libraries, modJars, strict, null, out);
+    }
+
+    /**
+     * 同上，另带**目标命名空间**（{@code LoaderMain --target-namespace} 那一个开关）。
+     *
+     * <p>为什么要这个重载：装载面验收要与计划面对齐，而计划面是逐件按制品声明喂命名空间的
+     * （forge/neoforge 面制品写的是 mojmap 名）。不喂它时，装载面会在这些制品上少一层成员投影，
+     * 缺口码分布就与计划面不可比——那时两栏只能看方向，不能下结论。
+     *
+     * @param targetNamespace 模组把目标名写在哪个命名空间；{@code null} 或 {@code intermediary} 与不带这个开关等价
+     */
+    public static Assembly assemble(
+            List<String> gameArgs,
+            Path hostJar,
+            Path mappings,
+            List<Path> libraries,
+            List<Path> modJars,
+            boolean strict,
+            String targetNamespace,
+            Consumer<String> out)
+            throws LaunchRefused, IOException {
         // 报告来源在**装配之前**登记：任何一条拒绝路径都要能报告。放在注入与绑定之后是错的——
         // 第二次真启动就死在「报告来源没有登记」，那条拒绝把一次走到注入的启动判成了加载器缺陷。
         LoadReportHandle.startNewSession();
@@ -312,11 +334,23 @@ public final class HostLauncher {
         // netty / brigadier 这类父类型上断掉，注入目标被判成「继承推断不支持」——我们自己类表不全，
         // 报出来却像模组的问题。这一行同时打出 coverage / libs / source / provenance，供归因时读。
         List<String> indexLines = new ArrayList<>();
+        // 目标命名空间的成员投影：与 LoaderMain 走同一个构造器（不另写一份），null/intermediary 时为空、行为不变。
+        java.util.function.Consumer<String> indexLog = line -> {
+            indexLines.add(line);
+            out.accept(line);
+        };
+        dev.unimute.preflight.host.HostMemberProjection targetProjection = null;
+        if (targetNamespace != null) {
+            // 名字表的全对视图与投影同源：LoaderMain 那条路也是先建它再建投影，这里不另造一份。
+            dev.unimute.preflight.host.HostNameMappings.NamespaceViews views =
+                    dev.unimute.preflight.host.HostNameMappings.fromTinyV2AllPairs(mappings);
+            targetProjection = LoaderMain.projectionFromTiny(mappings, targetNamespace, views).orElse(null);
+            out.accept("host-index target-namespace " + targetNamespace
+                    + " namespaces=" + String.join(",", views.namespaces()));
+        }
         JarInjectionTargetRegistry index = LoaderMain.intermediaryIndex(
-                hostJar, mappings, libraries, line -> {
-                    indexLines.add(line);
-                    out.accept(line);
-                });
+                hostJar, mappings, libraries, java.util.Optional.of(LoaderMain.LibraryManifest.of(libraries)),
+                indexLog, targetProjection);
         // 看门狗：模组扫描（转换 + 预检装配）这一段。classCount 用制品数——这一段的工作量本来就按制品算，
         // 而按类算的预算在这里拿不到（还没读字节）。
         WatchdogHooks.stage("STAGE_MODS_SCAN", "jars=" + modJars.size(), modJars.size());

@@ -33,6 +33,7 @@ public final class HostAssembleProbe {
         String libraries = null;
         String artifact = null;
         String gameDir = null;
+        String targetNamespace = null;
         String outFile = null;
         boolean strict = false;
         for (int i = 0; i < args.length; i++) {
@@ -42,6 +43,7 @@ public final class HostAssembleProbe {
                 case "--libraries" -> libraries = next(args, ++i, "--libraries");
                 case "--artifact" -> artifact = next(args, ++i, "--artifact");
                 case "--game-dir" -> gameDir = next(args, ++i, "--game-dir");
+                case "--target-namespace" -> targetNamespace = next(args, ++i, "--target-namespace");
                 case "--out" -> outFile = next(args, ++i, "--out");
                 case "--strict" -> strict = true;
                 default -> {
@@ -69,6 +71,7 @@ public final class HostAssembleProbe {
                     libraryRoots(libraries),
                     List.of(Path.of(artifact)),
                     strict,
+                    targetNamespace,
                     lines::add);
             var report = assembled.report();
             var summary = report.summary();
@@ -80,9 +83,18 @@ public final class HostAssembleProbe {
                     .flatMap(each -> each.details().stream())
                     .filter(detail -> detail.kind() == dev.unimute.failure.LoadReport.Kind.GAP)
                     .count();
+            // 首条缺口码：报告里按制品顺序、明细顺序取第一条 GAP 的码。它是「这一件为什么不是 PASS」的最小证据。
+            String firstGap = report.artifacts().stream()
+                    .flatMap(each -> each.details().stream())
+                    .filter(detail -> detail.kind() == dev.unimute.failure.LoadReport.Kind.GAP)
+                    .map(detail -> detail.code())
+                    .filter(code -> code != null && !code.isBlank())
+                    .findFirst()
+                    .orElse("-");
             System.out.println("LOAD artifact=" + name
                     + " gap-artifacts=" + summary.gaps()
                     + " gap-lines=" + gapLines
+                    + " first-gap=" + firstGap
                     + " total=" + summary.total()
                     + " loaded=" + summary.loaded()
                     + " assembled=" + assembledOk);

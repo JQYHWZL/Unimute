@@ -25,6 +25,9 @@ set -uo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
+# 命名空间判据与计划面共用一份实现：两面各写一份，迟早分叉成「两面数字不同」。
+# shellcheck source=lib/artifact-namespace.sh
+. "$HERE/lib/artifact-namespace.sh"
 CORPUS=""; DIST=""; HOST=""; MAPPINGS=""; LIBRARIES=""; VERSION_JSON=""
 OUT="build/load-side"; PLAN_SUMMARY=""; LIMIT=600; JAVA_BIN="${JAVA_HOME:+$JAVA_HOME/bin/}java"; SELF_TEST=0
 
@@ -82,7 +85,7 @@ done
 
 mkdir -p "$OUT/logs" "$OUT/runs"
 SUMMARY="$OUT/summary-load.tsv"
-printf 'artifact\tclass\tgaps\texit\tseconds\n' > "$SUMMARY"
+printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\texit\tseconds\n' > "$SUMMARY"
 
 # ---- 输入暂存：按版本 json 解析出这一版的库集（给了才做） ----
 LIB_SPEC=$LIBRARIES
@@ -158,6 +161,10 @@ while IFS= read -r jar; do
   started=$(date +%s)
   gamedir="$OUT/runs/${name%.jar}"
   mkdir -p "$gamedir"
+  # 与计划面同一套规则（lib/artifact-namespace.sh）：forge/neoforge 面写的是 mojmap 名，不喂这个开关
+  # 装载面会少一层成员投影，缺口码分布就与计划面不可比。
+  read -r art_format art_ns art_reason <<< "$(artifact_namespace "$jar")"
+  echo "target-namespace=$art_ns artifact=$name format=$art_format reason=$art_reason"
   timeout "$LIMIT" "$JAVA_BIN" --class-path "$CP" "$PROBE" \
     --host "$(cygpath -m "$HOST" 2>/dev/null || echo "$HOST")" \
     --mappings "$(cygpath -m "$MAPPINGS" 2>/dev/null || echo "$MAPPINGS")" \
@@ -170,6 +177,7 @@ while IFS= read -r jar; do
   # gap-artifacts = 有缺口的件数（产品 Summary.gaps，= PARTIALLY_EFFECTIVE 件数）；gap-lines 只作对照。
   gaps=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-artifacts=\([0-9]*\).*/\1/p')
   gaplines=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-lines=\([0-9]*\).*/\1/p')
+  firstgap=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*first-gap=\([A-Za-z0-9_-]*\).*/\1/p')
   klass=""
   if [ "$rc" -eq 1 ]; then
     klass="REFUSED"
@@ -191,7 +199,7 @@ while IFS= read -r jar; do
     klass="PARTIAL_LOAD"
     partial=$((partial + 1))
   fi
-  printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "$rc" "$seconds" >> "$SUMMARY"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "$rc" "$seconds" >> "$SUMMARY"
   echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} rc=$rc"
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 
