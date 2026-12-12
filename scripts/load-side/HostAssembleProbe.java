@@ -31,7 +31,7 @@ public final class HostAssembleProbe {
         String host = null;
         String mappings = null;
         String libraries = null;
-        String artifact = null;
+        List<String> artifacts = new ArrayList<>();
         String gameDir = null;
         String targetNamespace = null;
         String outFile = null;
@@ -41,7 +41,7 @@ public final class HostAssembleProbe {
                 case "--host" -> host = next(args, ++i, "--host");
                 case "--mappings" -> mappings = next(args, ++i, "--mappings");
                 case "--libraries" -> libraries = next(args, ++i, "--libraries");
-                case "--artifact" -> artifact = next(args, ++i, "--artifact");
+                case "--artifact" -> artifacts.add(next(args, ++i, "--artifact"));
                 case "--game-dir" -> gameDir = next(args, ++i, "--game-dir");
                 case "--target-namespace" -> targetNamespace = next(args, ++i, "--target-namespace");
                 case "--out" -> outFile = next(args, ++i, "--out");
@@ -52,11 +52,17 @@ public final class HostAssembleProbe {
                 }
             }
         }
-        if (host == null || mappings == null || libraries == null || artifact == null) {
-            System.err.println("LOAD_PROBE_USAGE need --host --mappings --libraries --artifact");
+        if (host == null || mappings == null || libraries == null || artifacts.isEmpty()) {
+            System.err.println("LOAD_PROBE_USAGE need --host --mappings --libraries --artifact…");
             System.exit(2);
         }
-        String name = Path.of(artifact).getFileName().toString();
+        // 整批模式：`--artifact` 可以给多次，一次 assemble 装载整批（玩家实际就是这么装的）。
+        // 逐件模式（一次一个）保持不变——两种面给的是两个问题的答案，读数不许合成一个数。
+        boolean batch = artifacts.size() > 1;
+        List<Path> modJars = artifacts.stream().map(Path::of).toList();
+        String name = batch
+                ? "(batch-" + artifacts.size() + ")"
+                : Path.of(artifacts.get(0)).getFileName().toString();
         List<String> lines = new ArrayList<>();
         List<String> gameArgs = new ArrayList<>();
         if (gameDir != null) {
@@ -69,7 +75,7 @@ public final class HostAssembleProbe {
                     Path.of(host),
                     Path.of(mappings),
                     libraryRoots(libraries),
-                    List.of(Path.of(artifact)),
+                    modJars,
                     strict,
                     targetNamespace,
                     lines::add);
@@ -97,7 +103,30 @@ public final class HostAssembleProbe {
                     + " first-gap=" + firstGap
                     + " total=" + summary.total()
                     + " loaded=" + summary.loaded()
-                    + " assembled=" + assembledOk);
+                    + " assembled=" + assembledOk
+                    + " batch=" + (batch ? "true" : "false")
+                    + " mods=" + modJars.size());
+            if (batch) {
+                // 逐件行照打：整批面与逐件面**同名同列**，调用方才能用同一套解析把两面并排。
+                for (var each : report.artifacts()) {
+                    long gapsOfThis = each.details().stream()
+                            .filter(detail -> detail.kind() == dev.unimute.failure.LoadReport.Kind.GAP)
+                            .count();
+                    System.out.println("LOAD_ARTIFACT artifact=" + each.name()
+                            + " verdict=" + each.verdict()
+                            + " gaps=" + gapsOfThis);
+                }
+                // 依赖闭包未满足清单：这是整批模式的核心读数——哪些 id 在「所有件都在场」时仍然没人提供。
+                var unresolved = report.artifacts().stream()
+                        .flatMap(each -> each.details().stream())
+                        .filter(detail -> detail.code() != null && detail.code().startsWith("DEPENDENCY_"))
+                        .map(detail -> detail.subject() + ":" + detail.code())
+                        .distinct()
+                        .sorted()
+                        .toList();
+                System.out.println("LOAD_UNRESOLVED count=" + unresolved.size()
+                        + (unresolved.isEmpty() ? "" : " ids=" + String.join(",", unresolved)));
+            }
             report.nothingAssembled().ifPresent(nothing ->
                     System.out.println("LOAD_NOTHING_ASSEMBLED artifact=" + name
                             + " code=" + nothing.code() + " detail=" + oneLine(nothing.detail())));

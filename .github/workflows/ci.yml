@@ -43,6 +43,12 @@ on:
         description: 'mixed-format：本次实际覆盖了哪几种格式，例如 fabric+forge（无 neoforge 样本时明写）'
         required: false
         default: ''
+      # 只给装载面用：true 时再跑一遍**整批**装配（45 件一个 JVM、一次 assemble），
+      # 这一面才回答得了「玩家把这一批一起装上会怎样」，也是依赖族能不能分类的唯一依据。
+      load_batch:
+        description: 'load-side：true 则额外跑整批装配（一个 JVM、一次 assemble；约 20 分钟）'
+        required: false
+        default: 'false'
       # 只给 xver 用：跨版本相容性判定在**真实制品**上跑一遍（不是夹具）。
       # 两个带 sha256 的固定 URL 写在这个 job 里：钉住的就是这两件，换了就是换了证据。
       xver:
@@ -1371,6 +1377,22 @@ jobs:
           echo "$rc" > build/load-side.rc
           echo "load_exit=$rc elapsed_s=$(( $(date +%s) - start ))"
           grep -E '^LOAD_SIDE ' build/load-side.log | tail -2
+          exit 0
+
+      # 整批面（仅 dispatch 且 load_batch=true）：45 件**一个 JVM、一次 assemble**。
+      # 这一面回答的是「玩家把它们一起装上会怎样」，也是依赖族「有货没找到 vs 真没有」的唯一判据；
+      # 与逐件面是两个问题，读数分开出，不合成一个数。
+      - name: "Load side (batch mode: all artifacts in one assembly)"
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.load_batch == 'true'
+        run: |
+          set +e
+          set -uo pipefail
+          : > build/load-side-batch.log
+          start=$(date +%s)
+          bash scripts/load-side-acceptance.sh --batch --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?}" --dist build/loader-dist --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --libraries "$RUNNER_TEMP/mc-client-libs" --out build/load-side-batch 2>&1 | tee build/load-side-batch.log
+          rc=${PIPESTATUS[0]}
+          echo "batch_exit=$rc elapsed_s=$(( $(date +%s) - start ))"
+          grep -E '^LOAD_SIDE |^providers_total=|^batch\.dedupe |^LOAD_UNRESOLVED |^\[batch ' build/load-side-batch.log | tail -60
           exit 0
 
       # 两面并列表 + 对账；表出不来或对账不过 -> exit 1（与 batch 同一条硬要求）。
