@@ -1392,7 +1392,7 @@ jobs:
           bash scripts/load-side-acceptance.sh --batch --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?}" --dist build/loader-dist --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --libraries "$RUNNER_TEMP/mc-client-libs" --out build/load-side-batch 2>&1 | tee build/load-side-batch.log
           rc=${PIPESTATUS[0]}
           echo "batch_exit=$rc elapsed_s=$(( $(date +%s) - start ))"
-          grep -E '^LOAD_SIDE |^providers_total=|^batch\.dedupe |^LOAD_UNRESOLVED |^\[batch ' build/load-side-batch.log | tail -60
+          grep -E '^LOAD_SIDE |^providers_total=|^batch\.dedupe |^LOAD_UNRESOLVED |^\[batch-|^LOAD_REFUSED_BATCH |^batch\.(stdout|stderr)\(head\)|^batch group=' build/load-side-batch.log | tail -80
           exit 0
 
       # 两面并列表 + 对账；表出不来或对账不过 -> exit 1（与 batch 同一条硬要求）。
@@ -1443,8 +1443,8 @@ jobs:
             build/load-side/report.md
             build/load-side/summary-load.tsv
             build/load-side/README.txt
-            build/load-side-batch/logs/batch.stdout
-            build/load-side-batch/logs/batch.stderr
+            build/load-side-batch/logs/batch-*.stdout
+            build/load-side-batch/logs/batch-*.stderr
             build/load-side-batch/logs/providers.tsv
             build/load-side-batch/summary-load.tsv
             build/load-side/not-run.txt
