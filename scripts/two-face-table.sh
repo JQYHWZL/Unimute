@@ -51,7 +51,9 @@ DIST_SHA=$(sha256sum "$DIST/unimute-loader.jar" | cut -d' ' -f1)
 #   ②同一 dist sha256
 #   ③同一命名空间标记：给了 --load-log 时按 `target-namespace=` 行数算；名称空间判据只有一处实现
 if [ -n "$CORPUS" ] && [ -d "$CORPUS" ]; then
-  CORPUS_DIGEST=$(find "$CORPUS" -maxdepth 1 -name '*.jar' -printf '%f
+  # 语料目录两种形态都要认（扁平 / 一件一目录）：只看第一层时，CI 的 corpus1201 会算成「0 个 jar」的空清单，
+  # digest 于是退化成常数——那是最糟的一种证据：看起来有值，其实什么都没绑。
+  CORPUS_DIGEST=$(find "$CORPUS" -maxdepth 2 -name '*.jar' -printf '%f
 ' | sort | sha256sum | cut -d' ' -f1)
 else
   CORPUS_DIGEST="evidence-missing:corpus-digest"
@@ -187,7 +189,18 @@ if [ -n "$CORPUS" ] && [ -d "$CORPUS" ]; then
   {
     head -1 "$OUT/per-artifact.tsv"
     tail -n +2 "$OUT/per-artifact.tsv" | while IFS=$'\t' read -r name plan load ga gl fg ns; do
-      read -r _format computed _reason <<< "$(artifact_namespace "$CORPUS/$name")"
+      # 语料目录两种形态都要认：扁平（jar 直接放里面）与「一件一目录」（CI 的 corpus1201 就是这种）。
+      # 只按扁平查会把每一件都判成「没有描述符」，computed 于是恒为 intermediary——那是夹具路径的错，
+      # 不是判据分叉（本项目已多次栽在「查不到 = 不存在」上）。
+      jar="$CORPUS/$name"
+      if [ ! -f "$jar" ]; then
+        jar=$(find "$CORPUS" -maxdepth 2 -name "$name" -print -quit 2>/dev/null || true)
+      fi
+      if [ -z "$jar" ] || [ ! -f "$jar" ]; then
+        echo "TWO_FACE_INVALID kind=not-comparable detail=artifact-not-found artifact=$name corpus=$CORPUS" >&2
+        exit 3
+      fi
+      read -r _format computed _reason <<< "$(artifact_namespace "$jar")"
       if [ "$ns" != "-" ] && [ "$ns" != "" ] && [ "$ns" != "$computed" ]; then
         echo "TWO_FACE_INVALID kind=not-comparable detail=namespace-judgement-differs artifact=$name recorded=$ns computed=$computed" >&2
         exit 3
