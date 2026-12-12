@@ -211,6 +211,33 @@ first_bucket_of_log() {
   printf '%s' "$value"
 }
 
+# 结构性依赖（corpus-structural）：依赖声明指向的件**不在这一批里**，且范围我们能解析
+# （所以码只会是 DEPENDENCY_UNRESOLVABLE / DEPENDENCY_MISSING——范围解析失败是另一个码）。
+# 这一档不是我们的债、也不是模组写错，不该进 first-code、不该计入缺口；它要单独成列，
+# 并在报告里显示件数——否则读表的人会以为这些件「判过了」。
+# 判据只认描述符里的 modId（`scripts/lib/corpus-modids.sh`），不按制品名猜。
+structural_dep_of_log() { # $1 log $2 modids.tsv -> 命中时打印该码
+  local log=$1 modids=$2 code dep
+  [ -s "$modids" ] || return 0
+  code=$(first_code_of_log "$log")
+  case "$code" in
+    DEPENDENCY_UNRESOLVABLE|DEPENDENCY_MISSING) : ;;
+    *) return 0 ;;
+  esac
+  dep=$(grep -m1 -E '^refusal [A-Z_]*/(DEPENDENCY_UNRESOLVABLE|DEPENDENCY_MISSING) ' "$log" \
+    | sed -n 's/.* subject=.*-> \([A-Za-z0-9_.-]*\) detail=.*/\1/p')
+  [ -n "$dep" ] || return 0
+  # 平台自带 / Fabric API 子模块这类 id 由我们作答，**不**归结构性——缺它们是我们的债。
+  case "$dep" in
+    minecraft|forge|neoforge|fabricloader|fabric|java|unimute) return 0 ;;
+    fabric-*) return 0 ;;
+  esac
+  if awk -F'\t' -v want="$dep" '$1==want { found=1 } END { exit found ? 0 : 1 }' "$modids"; then
+    return 0
+  fi
+  printf '%s' "$code"
+}
+
 summarize() { # $1 summary.tsv $2 标题
   local summary=$1 title=$2
   awk -F'\t' -v title="$title" 'NR>1 { total++; klass[$2]++ }
@@ -251,7 +278,11 @@ aggregate_codes() { # $1 summary.tsv $2 codes.tsv
 # ---------- single：逐件独立进程 ----------
 if [ "$MODE" = single ] || [ "$MODE" = both ]; then
   SUMMARY="$OUT/summary.tsv"
-  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\tenv-first\n' > "$SUMMARY"
+  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\tenv-first\tstructural\n' > "$SUMMARY"
+  # 语料 modId 清单：回答「依赖件在不在这一批里」只认描述符，不按名字猜。
+  CORPUS_MODIDS="$OUT/logs/corpus-modids.tsv"
+  bash "$JUDGE_CORPUS_LIB/corpus-modids.sh" "$CORPUS" > "$CORPUS_MODIDS" 2>/dev/null || : > "$CORPUS_MODIDS"
+  echo "corpus.modids=$(wc -l < "$CORPUS_MODIDS" | tr -d ' ') rows path=$CORPUS_MODIDS"
   judged=0
   while IFS= read -r jar; do
     [ -n "$jar" ] || continue
@@ -270,18 +301,21 @@ if [ "$MODE" = single ] || [ "$MODE" = both ]; then
     log="$OUT/logs/$name.stdout"
     verdict=$(grep -m1 -E '^(PASS|REFUSED)' "$log" || true)
     gaps=$(gaps_of_log "$log")
-    bucket=""; code=""; envfirst=""
+    bucket=""; code=""; envfirst=""; structural=""
     if [ -n "$verdict" ]; then
       bucket=$(first_bucket_of_log "$log"); code=$(first_code_of_log "$log")
       if [ -z "$code" ]; then code=$(printf '%s' "$verdict" | sed -n 's/.*code=\([A-Za-z0-9_]*\).*/\1/p'); fi
       # 环境观测码不是缺口：挪进 env-first 单独一栏，不许参与 first-code
       # （CI 语料没有 mods/ 祖先，混进 first-code 会让每件都像「有缺口」）。
       if is_env_observation_code "$code"; then envfirst="$code"; code=""; fi
+      # 结构性依赖（依赖件不在这一批、范围可解析）同理：单独成列、0 权重。
+      structural=$(structural_dep_of_log "$log" "$CORPUS_MODIDS")
+      if [ -n "$structural" ]; then code=""; fi
     fi
     klass=$(classify "$verdict" "$bucket" "$code" "$gaps" "$(surface_of_log "$log")")
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-      "$name" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$rc" "$seconds" "${envfirst:-}" >> "$SUMMARY"
-    echo "[single $judged/$COUNT] artifact=$name class=$klass gaps=$gaps rc=$rc first=${code:-none} env-first=${envfirst:--}"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+      "$name" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$rc" "$seconds" "${envfirst:-}" "${structural:-}" >> "$SUMMARY"
+    echo "[single $judged/$COUNT] artifact=$name class=$klass gaps=$gaps rc=$rc first=${code:-none} env-first=${envfirst:--} structural=${structural:--}"
   done <<< "$ARTIFACTS"
 
   summarize "$SUMMARY" "判定面读数（single：逐件独立进程；转化 + 预检 + 静态计划，未注入、未进世界）" > "$OUT/table.txt"
@@ -293,7 +327,7 @@ fi
 # ---------- batch：整批一次装载（依赖闭包也在集合里，通过率只认这一份） ----------
 if [ "$MODE" = batch ] || [ "$MODE" = both ]; then
   BSUMMARY="$OUT/summary-batch.tsv"
-  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\tenv-first\n' > "$BSUMMARY"
+  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\tenv-first\tstructural\n' > "$BSUMMARY"
   mkdir -p "$OUT/runs/batch"
   started=$(date +%s)
   # shellcheck disable=SC2086
@@ -352,12 +386,12 @@ if [ "$MODE" = batch ] || [ "$MODE" = both ]; then
     [ -n "${surface:-}" ] || surface=evaluated
     klass=$(classify "$verdict" "$bucket" "$code" "$gaps" "$surface")
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-      "$file" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$brc" "$bseconds" "-" >> "$BSUMMARY"
+      "$file" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$brc" "$bseconds" "-" "-" >> "$BSUMMARY"
   done < <(awk '/^PASS /{print $2} /^REFUSED [^ ]+ /{ if ($2 !~ /^code=/) print $2 }' "$blog" | sort -u)
 
   # 整批级拒绝（**没有点名制品**的那些）才单列一行；已经按制品记过的，不再补一行假的。
   if grep -qE '^REFUSED$' "$blog" && ! grep -qE '^REFUSED [^ ]+ ' "$blog"; then
-    printf '(batch)\tREFUSED_OURS\tREFUSED\t\t\t%s\t%s\t-\n' 0 "$brc" >> "$BSUMMARY"
+    printf '(batch)\tREFUSED_OURS\tREFUSED\t\t\t%s\t%s\t-\t-\n' 0 "$brc" >> "$BSUMMARY"
   fi
   if [ "$(wc -l < "$BSUMMARY")" -le 1 ]; then
     echo "JUDGE_CORPUS_FAILED kind=batch-no-verdict exit=$brc"

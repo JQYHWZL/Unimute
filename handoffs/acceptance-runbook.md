@@ -474,6 +474,32 @@ roller 同时往 stderr 打一行 `COMPARABILITY corpus=… manifest_sha256=… 
 
 > 产品侧**不改**：`INSTANCE_NONE` 是对观测的正确记录，错的是把它混进缺口口径。
 
+### 8.6 结构性依赖也走同一机制（`corpus-structural`，2026-12-12 主导者定）
+
+与 `INSTANCE_*` 同一套处理：**依赖声明指向的件不在同一批装载集合里，且该版本范围我们能解析**
+（所以码只可能是 `DEPENDENCY_UNRESOLVABLE` / `DEPENDENCY_MISSING`；范围解析失败是另一个码 `DEPENDENCY_RANGE_UNPARSEABLE`）
+→ 记「结构性行」，**0 权重**：不进 `first-code`、不计入 `gap-lines`、不影响任何比率。
+
+规矩：
+
+1. 走独立列 `structural`（`summary.tsv` 第 10 列）+ 报告里单独一节「结构性依赖（0 权重）」，**显示件数与件名**——
+   不给件名，读表的人会以为这些件「判过了」。
+2. 「依赖件在不在这一批」**只认各 jar 描述符里的 modId**（`scripts/lib/corpus-modids.sh` 读
+   `fabric.mod.json` 的 `id`/`provides`、`mods.toml` 的 `modId`），**不按制品名猜**。
+3. **平台自带与 Fabric API 子模块不归这一档**：`minecraft` / `forge` / `neoforge` / `fabricloader` / `fabric`
+   以及 `fabric-*`（Fabric API 子模块命名空间）缺了是**我们的债**，不是语料结构。
+4. 自检：同一批件加/去结构性行，`plan_rate` 与 `load_rate` 逐字相同。
+
+2026-12-12 实测（45 件语料，head `6f7f3fd66` 的 `batch-acceptance` 逐件日志 + 本次 45 件描述符 modId 集）：
+
+| 现象 | 条数 | 性质 |
+| --- | --- | --- |
+| 依赖件**在这一批里**、而加载器报 `MISSING/UNRESOLVABLE` | 37 | **我们的债**（解析没认出同一批里的件） |
+| 平台 / `fabric-*` 子模块缺失 | 9 | **我们的债**（垫片与子模块 id 归 UNIM-163） |
+| 依赖件不在这一批、范围可解析 | 3 | **结构性**（`createaddition→registrate-fabric`、`jei→mezz_config`、`supplementaries→moonlight`） |
+
+> 那 37 条最值钱：它们说明依赖族的绝大多数不是语料结构问题，而是**同一批里的件我们没认出来**。
+
 ## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
 
 一条判据「写好了、在仓里、编译通过」，和它「在真实输入上真的判过一次」，是完全不同的两件事。
