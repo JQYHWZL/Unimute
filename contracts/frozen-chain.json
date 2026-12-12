@@ -3096,5 +3096,17 @@
     "changed" : [ "contracts/compat.json", "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java" ],
     "removed" : [ ],
     "reason" : "#519 的连带记账：consumers 面随 UmIr 改动重算 compat 摘要（umir 由 c04806cb 变 1dec4e97），并按 CI 实测把 24 件真实制品缺口基线一并下调。新增 0 / 变更 2 / 移除 0。变更 contracts/compat.json 与 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java；其余 45 件未动，逐件旧新见 PR 评论。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 291,
+    "version" : "1.2.317",
+    "manifestSha256" : "915f8c3acecc5a144b03fb19e215344be293f78b4e1a47ec3fed171bd06bb7d7",
+    "anchorSha256" : "c1568f07d7a45446d393e7497925e007cdf3f952d3265216bc303148fb21c9b8",
+    "previousEntrySha256" : "3a968e7d397adb5502fc8af54efa35735a5610c86a5c259522ee5aedfb3dd73a",
+    "commit" : "03521cf41e4129b395cb79037c7ac651bcfdae55",
+    "parentCommit" : "417ec9d78427426645460989bb22daf573911e8d",
+    "added" : [ "src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java" ],
+    "removed" : [ ],
+    "reason" : "#509 AW 引擎补 reached 记账：declared/reached/applied/missed 四数在首个 reached 与 shutdown 两处打印，shutdown hook 里那条 catch 去掉。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java；host/** 不在冻结根内，AccessWidenerEngine.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
