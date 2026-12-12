@@ -3012,5 +3012,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java" ],
     "removed" : [ ],
     "reason" : "#499 同一 mod id 落在两件单元上时不再让排序器抛内部异常：排序键与出口守卫改按制品文件名加 mod id，依赖图仍按 mod id，并补排序面用例。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java；host/** 不在冻结根内，LoadOrder.java 与 LoaderPipeline.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 284,
+    "version" : "1.2.310",
+    "manifestSha256" : "8e12cc4397ba84bcf799280345e60a87c38b087bbfc5c5471e15b598e812da44",
+    "anchorSha256" : "0198a64cfb6857205551e1820cdbc96169d0d98171cb954189c2c9c781553f90",
+    "previousEntrySha256" : "b778b8a47b5a5f4b2c049c23756d3fe82d07e2c127c1ef6bab28f2181cd88c63",
+    "commit" : "7852f69f4f4260bdb3942046c5ccd204b044f253",
+    "parentCommit" : "2250220fea1a7ada476852f2c91ae5d51d1f2d5e",
+    "added" : [ "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java" ],
+    "removed" : [ ],
+    "reason" : "#505 依赖版本区间求值支持 3.0.0-0 一类预发布下界：只动解析与比较面，不放宽任何判据。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java；depend/** 不在冻结根内，VersionRange.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
