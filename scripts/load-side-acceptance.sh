@@ -245,6 +245,8 @@ if [ "$BATCH" = "1" ]; then
       refusal_line=$(grep -a -m1 -E '^LOAD_REFUSED' "$blog" 2>/dev/null || true)
       refusal_code=$(printf '%s' "$refusal_line" | sed -n 's/.*code=\([A-Za-z0-9_]*\).*/\1/p')
       echo "LOAD_REFUSED_BATCH group=$fmt code=${refusal_code:-<none>} jars=$g_total line=$(printf '%s' "${refusal_line:-<none>}" | cut -c1-200)"
+      # 拒绝面也要给 unresolved 行：读者要能一眼看出「真被拒（有码）」还是「驱动挂了（无码、stdout 空）」。
+      echo "LOAD_UNRESOLVED group=$fmt count=-(batch-refused)"
       echo "batch.stdout(head)=$(head -n 3 "$blog" 2>/dev/null | tr '\n' ' ')"
       echo "batch.stderr(head)=$(head -n 3 "$berg" 2>/dev/null | tr '\n' ' ')"
       for jar in "${selected[@]}"; do
