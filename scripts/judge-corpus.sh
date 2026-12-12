@@ -151,6 +151,9 @@ fi
 # 两面各写一份判断迟早分叉，而分叉的表现是「两面数字不同」，没人分得清是判据不同还是制品不同。
 # shellcheck source=lib/artifact-namespace.sh
 . "$(cd "$(dirname "$0")/lib" && pwd)/artifact-namespace.sh"
+# 环境观测码（INSTANCE_*）与缺口口径的分界线：它们不得进 first-code、不得计入 gap-lines、0 权重。
+# shellcheck source=lib/env-observation.sh
+. "$(cd "$(dirname "$0")/lib" && pwd)/env-observation.sh"
 
 # 拒绝桶与码：`refusal BUCKET/CODE …` 优先，其次判决行上的 `code=…`；空码按 class 单列，不并格。
 #
@@ -248,7 +251,7 @@ aggregate_codes() { # $1 summary.tsv $2 codes.tsv
 # ---------- single：逐件独立进程 ----------
 if [ "$MODE" = single ] || [ "$MODE" = both ]; then
   SUMMARY="$OUT/summary.tsv"
-  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\n' > "$SUMMARY"
+  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\tenv-first\n' > "$SUMMARY"
   judged=0
   while IFS= read -r jar; do
     [ -n "$jar" ] || continue
@@ -267,15 +270,18 @@ if [ "$MODE" = single ] || [ "$MODE" = both ]; then
     log="$OUT/logs/$name.stdout"
     verdict=$(grep -m1 -E '^(PASS|REFUSED)' "$log" || true)
     gaps=$(gaps_of_log "$log")
-    bucket=""; code=""
+    bucket=""; code=""; envfirst=""
     if [ -n "$verdict" ]; then
       bucket=$(first_bucket_of_log "$log"); code=$(first_code_of_log "$log")
       if [ -z "$code" ]; then code=$(printf '%s' "$verdict" | sed -n 's/.*code=\([A-Za-z0-9_]*\).*/\1/p'); fi
+      # 环境观测码不是缺口：挪进 env-first 单独一栏，不许参与 first-code
+      # （CI 语料没有 mods/ 祖先，混进 first-code 会让每件都像「有缺口」）。
+      if is_env_observation_code "$code"; then envfirst="$code"; code=""; fi
     fi
     klass=$(classify "$verdict" "$bucket" "$code" "$gaps" "$(surface_of_log "$log")")
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-      "$name" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$rc" "$seconds" >> "$SUMMARY"
-    echo "[single $judged/$COUNT] artifact=$name class=$klass gaps=$gaps rc=$rc first=${code:-none}"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+      "$name" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$rc" "$seconds" "${envfirst:-}" >> "$SUMMARY"
+    echo "[single $judged/$COUNT] artifact=$name class=$klass gaps=$gaps rc=$rc first=${code:-none} env-first=${envfirst:--}"
   done <<< "$ARTIFACTS"
 
   summarize "$SUMMARY" "判定面读数（single：逐件独立进程；转化 + 预检 + 静态计划，未注入、未进世界）" > "$OUT/table.txt"
@@ -287,7 +293,7 @@ fi
 # ---------- batch：整批一次装载（依赖闭包也在集合里，通过率只认这一份） ----------
 if [ "$MODE" = batch ] || [ "$MODE" = both ]; then
   BSUMMARY="$OUT/summary-batch.tsv"
-  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\n' > "$BSUMMARY"
+  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\tenv-first\n' > "$BSUMMARY"
   mkdir -p "$OUT/runs/batch"
   started=$(date +%s)
   # shellcheck disable=SC2086
@@ -346,12 +352,12 @@ if [ "$MODE" = batch ] || [ "$MODE" = both ]; then
     [ -n "${surface:-}" ] || surface=evaluated
     klass=$(classify "$verdict" "$bucket" "$code" "$gaps" "$surface")
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-      "$file" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$brc" "$bseconds" >> "$BSUMMARY"
+      "$file" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$brc" "$bseconds" "-" >> "$BSUMMARY"
   done < <(awk '/^PASS /{print $2} /^REFUSED [^ ]+ /{ if ($2 !~ /^code=/) print $2 }' "$blog" | sort -u)
 
   # 整批级拒绝（**没有点名制品**的那些）才单列一行；已经按制品记过的，不再补一行假的。
   if grep -qE '^REFUSED$' "$blog" && ! grep -qE '^REFUSED [^ ]+ ' "$blog"; then
-    printf '(batch)\tREFUSED_OURS\tREFUSED\t\t\t%s\t%s\n' 0 "$brc" >> "$BSUMMARY"
+    printf '(batch)\tREFUSED_OURS\tREFUSED\t\t\t%s\t%s\t-\n' 0 "$brc" >> "$BSUMMARY"
   fi
   if [ "$(wc -l < "$BSUMMARY")" -le 1 ]; then
     echo "JUDGE_CORPUS_FAILED kind=batch-no-verdict exit=$brc"

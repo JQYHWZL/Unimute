@@ -28,6 +28,9 @@ REPO=$(cd "$HERE/.." && pwd)
 # 命名空间判据与计划面共用一份实现：两面各写一份，迟早分叉成「两面数字不同」。
 # shellcheck source=lib/artifact-namespace.sh
 . "$HERE/lib/artifact-namespace.sh"
+# 环境观测码（INSTANCE_*）与缺口口径的分界线，两面共用：不进 first-gap、不计入 gap-lines、0 权重。
+# shellcheck source=lib/env-observation.sh
+. "$HERE/lib/env-observation.sh"
 CORPUS=""; DIST=""; HOST=""; MAPPINGS=""; LIBRARIES=""; VERSION_JSON=""
 OUT="build/load-side"; PLAN_SUMMARY=""; LIMIT=600; JAVA_BIN="${JAVA_HOME:+$JAVA_HOME/bin/}java"; SELF_TEST=0
 
@@ -85,7 +88,7 @@ done
 
 mkdir -p "$OUT/logs" "$OUT/runs"
 SUMMARY="$OUT/summary-load.tsv"
-printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\texit\tseconds\n' > "$SUMMARY"
+printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\texit\tseconds\tenv-first\n' > "$SUMMARY"
 
 # ---- 输入暂存：按版本 json 解析出这一版的库集（给了才做） ----
 LIB_SPEC=$LIBRARIES
@@ -178,6 +181,9 @@ while IFS= read -r jar; do
   gaps=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-artifacts=\([0-9]*\).*/\1/p')
   gaplines=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-lines=\([0-9]*\).*/\1/p')
   firstgap=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*first-gap=\([A-Za-z0-9_-]*\).*/\1/p')
+  # 环境观测码（INSTANCE_*）不是缺口：挪到 env-first，不进 first-gap、不计入 gap-lines。
+  envfirst=""
+  if is_env_observation_code "$firstgap"; then envfirst="$firstgap"; firstgap=""; fi
   klass=""
   if [ "$rc" -eq 1 ]; then
     klass="REFUSED"
@@ -199,7 +205,7 @@ while IFS= read -r jar; do
     klass="PARTIAL_LOAD"
     partial=$((partial + 1))
   fi
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "$rc" "$seconds" >> "$SUMMARY"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "$rc" "$seconds" "${envfirst:--}" >> "$SUMMARY"
   echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} rc=$rc"
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 

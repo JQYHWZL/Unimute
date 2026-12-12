@@ -146,6 +146,7 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
                 load_class[l[1]] = l[2]
                 load_gaps[l[1]] = l[3]
                 load_seen[l[1]] = 1
+                if (l[8] != "" && l[8] != "-") { env_load[l[8]]++; env_load_total++ }
             }
             close(loadfile)
         }
@@ -164,6 +165,7 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         row_group[name] = g
         row_plan[name] = klass
         row_plan_gaps[name] = gaps
+        if ($9 != "" && $9 != "-") { env_plan[$9]++; env_plan_total++ }
         if (klass == "NOT_MEASURED") { plan_notmeasured[g]++; next }
         plan_measured[g]++
         if (klass == "PASS") plan_ok[g]++
@@ -225,6 +227,18 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         if (tmeas == tt) printf " -> RECONCILED\n"
         else printf " -> RECONCILE_FAILED（分组合计 / 整体 / 清单三者对不上）\n"
         printf "注：`overall` 是清单里的一个**分组名**（不属于 maid/create/render 的那批件），不是「全部」。\n"
+
+        # ---- 环境行（0 权重）：必须单列，且不许参与任何比率 ----
+        # 这类码（INSTANCE_*）回答的是「运行环境长什么样」，与制品声明无关；CI 语料没有 mods/ 祖先，
+        # 于是每件都会带一行。把它们混进 first-gap 会让统计读成「一堆制品有缺口」，而它们一件都不算缺口。
+        printf "\n#### 环境行（0 权重，不计入任何比率）\n\n"
+        printf "| 面 | 件数 | 分码 |\n| --- | --- | --- |\n"
+        envp = ""; for (k in env_plan) { gsub(/ /, "", k); envp = envp (envp == "" ? "" : ", ") k "(" env_plan[k] ")" }
+        envl = ""; for (k in env_load) { envl = envl (envl == "" ? "" : ", ") k "(" env_load[k] ")" }
+        printf "| 计划面 | %d | %s |\n", env_plan_total + 0, (envp == "" ? "-" : envp)
+        printf "| 装载面 | %d | %s |\n", env_load_total + 0, (envl == "" ? "-" : envl)
+        printf "\n判据：环境行**不得**改变任何比率——`plan_rate` / `load_rate` 的分母只看 measured，与上表无关；\n"
+        printf "同一批件加上或去掉环境行，比率必须完全相同。环境码只出现在这一节和 `env-first` 列，不出现在 `first-gap` / `first-code` 里。\n"
 
         # ---- 装载面按组（有 --load 才出） ----
         if (loadfile != "") {
