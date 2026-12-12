@@ -124,6 +124,16 @@ PY
 fi
 
 # ---- classpath：loader dist + 依赖 jar 目录 ----
+# 一律先绝对化：`--dist build/loader-dist` 这类相对入参一旦在子目录里被引用（例如整批面里 cd 进运行目录），
+# JVM 就找不到 `dev.unimute.host`，报出来的却是「探针编译不过」——实测整批面「1 秒 exit=1」就是这个。
+abspath() {
+  case "$1" in
+    /*|[A-Za-z]:[/\]*) printf '%s' "$1" ;;
+    *) printf '%s/%s' "$PWD" "$1" ;;
+  esac
+}
+DIST=$(abspath "$DIST")
+if [ -n "$LIB_SPEC" ]; then LIB_SPEC=$(abspath "$LIB_SPEC"); fi
 CP_FILE="$OUT/logs/classpath.txt"
 : > "$CP_FILE"
 DIST_NATIVE=$(cygpath -m "$DIST" 2>/dev/null || echo "$DIST")
@@ -213,12 +223,14 @@ if [ "$BATCH" = "1" ]; then
     started=$(date +%s)
     local -a args=(--host "$(cygpath -m "$HOST" 2>/dev/null || echo "$HOST")"
                    --mappings "$(cygpath -m "$MAPPINGS" 2>/dev/null || echo "$MAPPINGS")"
-                   --libraries "$(cygpath -m "$LIB_SPEC" 2>/dev/null || echo "$LIB_SPEC")")
+                   --libraries "$(cygpath -m "$LIB_SPEC" 2>/dev/null || echo "$LIB_SPEC")"
+                   --game-dir "$(cygpath -m "$gdir" 2>/dev/null || echo "$gdir")")
     for jar in "${selected[@]}"; do
       args+=(--artifact "$(cygpath -m "$jar" 2>/dev/null || echo "$jar")")
     done
-    ( cd "$gdir" || exit 3; timeout "$LIMIT" "$JAVA_BIN" --class-path "$CP" "$PROBE" "${args[@]}" ) \
-      > "$blog" 2> "$berg"
+    # 不 cd 进 gdir：$CP 里的 --dist 可能是相对路径，进了子目录就解析不到——
+    # 上一次整批面「1 秒 exit=1、stderr 说 dev.unimute.host 不存在」就是这个原因，不是产品缺陷。
+    timeout "$LIMIT" "$JAVA_BIN" --class-path "$CP" "$PROBE" "${args[@]}" > "$blog" 2> "$berg"
     brc=$?
     bsec=$(( $(date +%s) - started ))
     echo "batch group=$fmt exit=$brc elapsed_s=$bsec jars=${#selected[@]}"
