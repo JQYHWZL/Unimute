@@ -1331,6 +1331,8 @@ public final class NeoForgeConverter {
                     // @Final 与 @Shadow 写在同一个成员名上：影子清单换过名、优先级查询那一栏不换，
                     // effectivePriority(config, member) 就永远拿不到这条事实（它按成员键逐字比）。
                     activeRefMap.renameMembersExact(mixinInternal, enrichment.finalMembers()),
+                    // @Unique 成员是模组自己新增的，名字本来就在源码命名空间里——不贴映射。
+                    enrichment.uniqueMembers(),
                     declared.priority()));
         }
 
