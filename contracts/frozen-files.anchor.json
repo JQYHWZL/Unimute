@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "3e6480dfc6cd491141c4888804a5089eebb6275403225d839e35d79d3313bb10",
+  "sha256" : "684c0ebff3f4e2abb4a0c09b9f27bf50f99ed19137b53f2f65bac418bf662112",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#513 ModifyVariable 的槽落点支持实例处理器：装载侧与存储侧同一槽位都按实例接收者落地，静态目标上的实例处理器仍带码拒绝。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java；inject/** 不在冻结根内，arg/ArgTransform.java 不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.311"
+  "lastChangeReason" : "#500 仲裁面改按制品与内嵌副本区分：同一内嵌库被两个父制品各打一份继续加载、两件顶层制品同名仍带码拒，版本区间断点按 Maven 语义比较。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java、src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java；host/** 不在冻结根内，arbitration/Arbitrator.java 不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.312"
 }
