@@ -38,9 +38,10 @@ OUT=""
 TITLE="batch acceptance"
 DIST=""
 MAPPINGS=""
+LOAD_LOG=""
 
 usage() {
-    echo "usage: acceptance-ci-report.sh --run <dir> [--load <summary-load.tsv>] [--manifest m] [--out f] [--artifact-tsv f] [--dist jar] [--mappings tiny] [--title t]" >&2
+    echo "usage: acceptance-ci-report.sh --run <dir> [--load <summary-load.tsv>] [--load-log <driver log>] [--manifest m] [--out f] [--artifact-tsv f] [--dist jar] [--mappings tiny] [--title t]" >&2
     exit 2
 }
 
@@ -48,6 +49,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --run) [ $# -ge 2 ] || usage; RUN=$2; shift 2 ;;
         --load) [ $# -ge 2 ] || usage; LOAD=$2; shift 2 ;;
+        --load-log) [ $# -ge 2 ] || usage; LOAD_LOG=$2; shift 2 ;;
         --manifest) [ $# -ge 2 ] || usage; MANIFEST=$2; shift 2 ;;
         --out) [ $# -ge 2 ] || usage; OUT=$2; shift 2 ;;
         --artifact-tsv) [ $# -ge 2 ] || usage; ARTIFACT_TSV=$2; shift 2 ;;
@@ -89,19 +91,35 @@ else
     EVID_MISSING="dist"
 fi
 if [ -n "$MAPPINGS" ] && [ -f "$MAPPINGS" ]; then
-    NS_EVID="namespace=$(basename "$MAPPINGS") sha256=$(sha256_of "$MAPPINGS")（两面同一份映射表：计划面 judge-corpus.sh / 装载面 HostAssembleProbe）"
+    MAP_EVID="mappings=$(basename "$MAPPINGS") sha256=$(sha256_of "$MAPPINGS")（两面同一份映射表）"
 else
-    NS_EVID="namespace=evidence-missing: namespace"
-    EVID_MISSING="${EVID_MISSING:+$EVID_MISSING,}namespace"
+    MAP_EVID="mappings=evidence-missing: mappings"
+    EVID_MISSING="${EVID_MISSING:+$EVID_MISSING,}mappings"
 fi
+
+# 证据 ③ 是**每件制品真的喂了自己的 target-namespace 标记**，不是「两面同一张映射表」。
+# 两者是不同的东西：mappings 相同只说明用了同一张表，不说明每件按自己的命名空间跑过——
+# 而「一个标记都没有、mappings 却一直是同一份」正是实测撞过的形态。
+# 标记份数 < 件数 => 我们已经证明不了每件都喂了，整张表只能算「方向参考」。
+NS_PLAN=$(find "$RUN" -type f -path '*/judge/logs/namespace.log' -exec grep -h -c '^target-namespace=.* artifact=' {} + 2>/dev/null | awk '{s+=$1} END{print s+0}')
+NS_LOAD=0
+if [ -n "$LOAD_LOG" ] && [ -f "$LOAD_LOG" ]; then
+    NS_LOAD=$(grep -c '^target-namespace=.* artifact=' "$LOAD_LOG" 2>/dev/null || true)
+    NS_LOAD=${NS_LOAD:-0}
+fi
+NS_EVID="namespace=target-namespace 标记 plan=${NS_PLAN}/${CORPUS_COUNT} load=${NS_LOAD}/${CORPUS_COUNT}"
+if [ "$NS_PLAN" -lt "$CORPUS_COUNT" ] || [ "$NS_LOAD" -lt "$CORPUS_COUNT" ]; then
+    EVID_MISSING="${EVID_MISSING:+$EVID_MISSING,}namespace(标记 ${NS_PLAN}/${NS_LOAD} of ${CORPUS_COUNT})"
+fi
+if [ -s "$RUN" ] && [ ! -d "$RUN" ]; then :; fi
 CORPUS_EVID="corpus=${CORPUS_COUNT} 件 manifest=$(basename "$MANIFEST") sha256=${MANIFEST_SHA}"
 if [ -n "$EVID_MISSING" ]; then
     TITLE="$TITLE —— 方向参考（缺 ${EVID_MISSING}）"
 fi
-echo "COMPARABILITY corpus=$CORPUS_COUNT manifest_sha256=$MANIFEST_SHA dist=${DIST:-<none>} mappings=${MAPPINGS:-<none>} missing=${EVID_MISSING:-none}" >&2
+echo "COMPARABILITY corpus=$CORPUS_COUNT manifest_sha256=$MANIFEST_SHA dist=${DIST:-<none>} mappings=${MAPPINGS:-<none>} ns_plan=${NS_PLAN} ns_load=${NS_LOAD} missing=${EVID_MISSING:-none}" >&2
 
 report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOAD:-}" \
-    -v evcorpus="$CORPUS_EVID" -v evdist="$DIST_EVID" -v evns="$NS_EVID" '
+    -v evcorpus="$CORPUS_EVID" -v evdist="$DIST_EVID" -v evns="$NS_EVID" -v evmap="$MAP_EVID" '
     function klass_of(k) {
         # 计划面显示层映射（见文件头）。装载面的类别名本来就是 LOAD_OK 一类，原样透传。
         if (k == "PASS") return "PLAN_OK"
@@ -160,9 +178,11 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         printf "面：**计划面（转换 + 预检，不装载）**%s。\n\n", (loadfile == "" ? "" : " 与 **装载面（HostLauncher.assemble，不启动游戏）** 并列")
         printf "两面并列、不许合成一个通过率：计划面判 `gaps==0` 的转换/预检结果，装载面判 `LoadReport.summary().gaps==0` 的真装配结果。\n\n"
 
-        # 「可比」需要三样证据；缺一样标题里已降级成「方向参考（缺 …）」，这里逐项写出来。
+        # 「可比」要三样证据：语料 digest / dist sha256 / 每件 target-namespace 的标记份数。
+        # mappings 单独一行，只证明「两面用的是同一张映射表」，不冒充命名空间证据。
+        # 缺哪样，标题里已降级成「方向参考（缺 …）」，这里逐项写出来。
         printf "比较证据（三样齐才叫「可比」）：\n\n"
-        printf "- %s\n- %s\n- %s\n\n", evcorpus, evdist, evns
+        printf "- %s\n- %s\n- %s\n- %s\n\n", evcorpus, evdist, evns, evmap
 
         # ---- 逐件表：plan 与 load 两列并列 ----
         printf "| artifact | group | plan | plan-gaps | load | load-gaps |\n| --- | --- | --- | --- | --- | --- |\n"
