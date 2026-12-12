@@ -874,6 +874,62 @@ public final class HostIndexJarBuilder {
         }
     }
 
+    /**
+     * 把产物里的**来源身份**改写成真正的客户端 jar。
+     *
+     * <p>为什么需要这一步：并库时投影器的输入是「客户端 jar + 各库合成出来的一个源」，
+     * 而 provenance 的 {@code source.jar} / {@code source.jar.sha256} 会如实记下那份**合成源**——
+     * 消费方拿真 client jar 的 sha 去比必然不一致（`scripts/host-index.sh` 的 provenance 自证就会红，
+     * 这次正是它抓到的）。来源身份必须是**我们实际拿来当 client 的那份字节**，不是合成源、更不是任何库。
+     *
+     * <p>写完立刻回读核对：写入点与读取点必须同一份输入自证，只写一次数不核对等于没写。
+     */
+    public static void rewriteSourceIdentity(Path artifact, Path clientJar) throws IOException {
+        Objects.requireNonNull(artifact, "artifact");
+        Objects.requireNonNull(clientJar, "clientJar");
+        String expectedJar = clientJar.getFileName().toString();
+        String expectedSha = sha256(clientJar);
+        Map<String, String> properties = provenanceIfPresent(artifact).orElseThrow(() ->
+                new IllegalStateException("产物里没有 provenance，无法改写来源身份: " + artifact.getFileName()));
+        Map<String, String> updated = new java.util.LinkedHashMap<>(properties);
+        updated.put("source.jar", expectedJar);
+        updated.put("source.jar.sha256", expectedSha);
+        rewriteProvenance(artifact, updated);
+        Map<String, String> check = provenanceIfPresent(artifact).orElseThrow(() ->
+                new IllegalStateException("改写后读不回 provenance: " + artifact.getFileName()));
+        if (!expectedSha.equals(check.get("source.jar.sha256")) || !expectedJar.equals(check.get("source.jar"))) {
+            throw new IllegalStateException("来源身份写回后与客户端 jar 不一致（读到的 "
+                    + check.get("source.jar") + " / " + check.get("source.jar.sha256")
+                    + "，期望 " + expectedJar + " / " + expectedSha + "）");
+        }
+    }
+
+    /** 覆盖写回 provenance 条目（其余条目原样保留，顺序不变）。 */
+    private static void rewriteProvenance(Path artifact, Map<String, String> properties) throws IOException {
+        List<String> lines = new java.util.ArrayList<>();
+        lines.add("# 宿主类结构索引投影：只含类名、父类、声明方法/字段, 不是可运行宿主 jar");
+        for (Map.Entry<String, String> entry : new java.util.TreeMap<>(properties).entrySet()) {
+            lines.add(entry.getKey() + "=" + entry.getValue());
+        }
+        byte[] body = (String.join(System.lineSeparator(), lines) + System.lineSeparator()).getBytes(StandardCharsets.UTF_8);
+        Path temp = Files.createTempFile(artifact.getParent(), "index-provenance-", ".tmp");
+        try (ZipFile in = new ZipFile(artifact.toFile());
+                ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(temp))) {
+            for (ZipEntry entry : java.util.Collections.list(in.entries())) {
+                out.putNextEntry(new ZipEntry(entry.getName()));
+                if (PROVENANCE_ENTRY.equals(entry.getName())) {
+                    out.write(body);
+                } else {
+                    try (InputStream input = in.getInputStream(entry)) {
+                        out.write(input.readAllBytes());
+                    }
+                }
+                out.closeEntry();
+            }
+        }
+        Files.move(temp, artifact, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
     public static final String LIBRARIES_DECLARED = "source.libraries.declared";
 
     /** 见 {@link #LIBRARIES_DECLARED}。 */
