@@ -32,7 +32,7 @@ REPO=$(cd "$HERE/.." && pwd)
 # shellcheck source=lib/env-observation.sh
 . "$HERE/lib/env-observation.sh"
 CORPUS=""; DIST=""; HOST=""; MAPPINGS=""; LIBRARIES=""; VERSION_JSON=""
-OUT="build/load-side"; PLAN_SUMMARY=""; LIMIT=600; JAVA_BIN="${JAVA_HOME:+$JAVA_HOME/bin/}java"; SELF_TEST=0
+OUT="build/load-side"; PLAN_SUMMARY=""; LIMIT=600; JAVA_BIN="${JAVA_HOME:+$JAVA_HOME/bin/}java"; SELF_TEST=0; BATCH=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -43,6 +43,7 @@ while [ $# -gt 0 ]; do
     --libraries) LIBRARIES=$2; shift 2 ;;
     --version-json) VERSION_JSON=$2; shift 2 ;;
     --out) OUT=$2; shift 2 ;;
+        --batch) BATCH=1; shift ;;
     --plan-summary) PLAN_SUMMARY=$2; shift 2 ;;
     --timeout) LIMIT=$2; shift 2 ;;
     --java) JAVA_BIN=$2; shift 2 ;;
@@ -156,7 +157,100 @@ if [ "$usage_code" -ne 2 ]; then
 fi
 
 total=0; pass=0; partial=0; refused=0; notrun=0
+GROUP=load
 : > "$OUT/not-run.txt"
+
+# ---------- 整批模式（--batch）：**一个 JVM、一次 assemble、整批 45 件** ----------
+# 与逐件面回答的是两个问题：逐件面问「这一件自己交给宿主行不行」，整批面问「玩家把它们一起装上会怎样」。
+# 依赖族只有在整批面上才有意义——逐件面里每一件的装载集合只有它自己，任何跨制品依赖都必然缺席。
+if [ "$BATCH" = "1" ]; then
+  GROUP=batch
+  PROVIDERS="$OUT/logs/providers.tsv"
+  bash "$HERE/lib/corpus-modids.sh" "$CORPUS" > "$PROVIDERS" 2>/dev/null || : > "$PROVIDERS"
+  providers_total=$(wc -l < "$PROVIDERS" | tr -d ' ')
+  providers_ids=$(cut -f1 "$PROVIDERS" 2>/dev/null | sort -u | wc -l | tr -d ' ')
+  echo "providers_total=${providers_total:-0} ids=${providers_ids:-0} path=$PROVIDERS"
+  mapfile -t ALL_JARS < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
+  declare -A SEEN_ID
+  SELECTED=(); dropped=0
+  for jar in "${ALL_JARS[@]}"; do
+    name=$(basename "$jar")
+    dup=""
+    # 去重只看**制品自己的 modId**（kind=self）：嵌套包声明的 id 与 provides 别名都不参与去重，
+    # 否则「sodium 内嵌提供 fabric-api-base」这类会把 iris 一并剔掉（实测踩过一次）。
+    while IFS=$(printf '\t') read -r id art kind; do
+      [ "$art" = "$name" ] || continue
+      [ "$kind" = "self" ] || continue
+      if [ -n "${SEEN_ID[$id]:-}" ]; then dup=$id; break; fi
+    done < "$PROVIDERS"
+    if [ -n "$dup" ]; then
+      dropped=$((dropped + 1))
+      echo "batch.dedupe dropped=$name reason=modid-duplicate id=$dup"
+      continue
+    fi
+    while IFS=$(printf '\t') read -r id art kind; do
+      [ "$art" = "$name" ] || continue
+      [ "$kind" = "self" ] || continue
+      SEEN_ID[$id]=$name
+    done < "$PROVIDERS"
+    SELECTED+=("$jar")
+  done
+  echo "batch.dedupe kept=${#SELECTED[@]} dropped=$dropped rule=按 jar 文件名排序，同一 modId 只留第一件（否则整批会被 MOD_ID_DUPLICATE 拒，读数出不来）"
+
+  started=$(date +%s)
+  mkdir -p "$OUT/runs/batch"
+  batch_args=(--host "$(cygpath -m "$HOST" 2>/dev/null || echo "$HOST")"
+              --mappings "$(cygpath -m "$MAPPINGS" 2>/dev/null || echo "$MAPPINGS")"
+              --libraries "$(cygpath -m "$LIB_SPEC" 2>/dev/null || echo "$LIB_SPEC")")
+  for jar in "${SELECTED[@]}"; do
+    batch_args+=(--artifact "$(cygpath -m "$jar" 2>/dev/null || echo "$jar")")
+  done
+  ( cd "$OUT/runs/batch" || exit 3; timeout "$LIMIT" "$JAVA_BIN" --class-path "$CP" "$PROBE" "${batch_args[@]}" ) \
+    > "$OUT/logs/batch.stdout" 2> "$OUT/logs/batch.stderr"
+  brc=$?
+  bseconds=$(( $(date +%s) - started ))
+  echo "batch exit=$brc elapsed_s=$bseconds jars=${#SELECTED[@]}"
+
+  blog="$OUT/logs/batch.stdout"
+  if [ "$brc" -eq 1 ]; then
+    total=${#SELECTED[@]}
+    refused=$total
+    echo "LOAD_REFUSED_BATCH $(grep -a -m1 -E '^LOAD_REFUSED' "$blog" || echo 'detail=<none>')"
+  elif [ "$brc" -ne 0 ] || ! grep -qa '^LOAD_ARTIFACT ' "$blog"; then
+    total=${#SELECTED[@]}
+    notrun=$total
+    {
+      echo "整批没跑起来（exit=$brc）"
+      echo "  verdict=$(grep -a -m1 -E '^LOAD_NOT_RUN|^LOAD_REFUSED' "$blog" 2>/dev/null)"
+      echo "  stderr-first=$(head -n 1 "$OUT/logs/batch.stderr" 2>/dev/null)"
+    } >> "$OUT/not-run.txt"
+    for jar in "${SELECTED[@]}"; do
+      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "$brc" "$bseconds" "-" >> "$SUMMARY"
+    done
+  else
+    total=0
+    while IFS= read -r row; do
+      case "$row" in
+        LOAD_ARTIFACT*)
+          aname=$(printf '%s' "$row" | sed -n 's/.*artifact=\([^ ]*\) .*/\1/p')
+          averdict=$(printf '%s' "$row" | sed -n 's/.*verdict=\([A-Z_]*\).*/\1/p')
+          agaps=$(printf '%s' "$row" | sed -n 's/.* gaps=\([0-9-]*\).*/\1/p')
+          case "$averdict" in
+            FULLY_EFFECTIVE) aclass="PASS"; pass=$((pass + 1)) ;;
+            PARTIALLY_EFFECTIVE) aclass="PARTIAL_LOAD"; partial=$((partial + 1)) ;;
+            REFUSED) aclass="REFUSED"; refused=$((refused + 1)) ;;
+            *) aclass="DID_NOT_RUN"; notrun=$((notrun + 1)) ;;
+          esac
+          total=$((total + 1))
+          printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aname" "$aclass" "${agaps:--}" "-" "-" "$brc" "$bseconds" "-" >> "$SUMMARY"
+          echo "[batch $total] artifact=$aname class=$aclass verdict=$averdict gaps=${agaps:--}"
+          ;;
+      esac
+    done < "$blog"
+    grep -a -E '^LOAD_UNRESOLVED ' "$blog" || echo "LOAD_UNRESOLVED count=-(整批日志里没有这一行)"
+    grep -a -E '^LOAD artifact=\(batch-' "$blog" | tail -1
+  fi
+else
 while IFS= read -r jar; do
   [ -n "$jar" ] || continue
   name=$(basename "$jar")
@@ -205,9 +299,10 @@ while IFS= read -r jar; do
     klass="PARTIAL_LOAD"
     partial=$((partial + 1))
   fi
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "$rc" "$seconds" "${envfirst:--}" >> "$SUMMARY"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "$rc" "$seconds" "${envfirst:--}" >> "$SUMMARY"
   echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} rc=$rc"
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
+fi
 
 {
   echo "装载面读数：制品交给 HostLauncher.assemble（与 launch 起游戏之前同一段装配），判定读 LoadReport.gaps。"
@@ -223,9 +318,9 @@ done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 } > "$OUT/README.txt"
 
 if [ "$notrun" -gt 0 ]; then
-  echo "LOAD_SIDE group=load total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=$notrun)"
+  echo "LOAD_SIDE group=$GROUP total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=$notrun)"
 else
-  echo "LOAD_SIDE group=load total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=$(awk -v p="$pass" -v t="$total" 'BEGIN { if (t>0) printf "%.4f", p/t; else print "NA" }')"
+  echo "LOAD_SIDE group=$GROUP total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=$(awk -v p="$pass" -v t="$total" 'BEGIN { if (t>0) printf "%.4f", p/t; else print "NA" }')"
 fi
 
 if [ "$notrun" -gt 0 ]; then

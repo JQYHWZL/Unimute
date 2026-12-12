@@ -218,7 +218,6 @@ first_bucket_of_log() {
 # 判据只认描述符里的 modId（`scripts/lib/corpus-modids.sh`），不按制品名猜。
 structural_dep_of_log() { # $1 log $2 modids.tsv -> 命中时打印该码
   local log=$1 modids=$2 code dep
-  [ -s "$modids" ] || return 0
   code=$(first_code_of_log "$log")
   case "$code" in
     DEPENDENCY_UNRESOLVABLE|DEPENDENCY_MISSING) : ;;
@@ -232,8 +231,11 @@ structural_dep_of_log() { # $1 log $2 modids.tsv -> 命中时打印该码
     minecraft|forge|neoforge|fabricloader|fabric|java|unimute) return 0 ;;
     fabric-*) return 0 ;;
   esac
-  if awk -F'\t' -v want="$dep" '$1==want { found=1 } END { exit found ? 0 : 1 }' "$modids"; then
-    return 0
+  # 判定面是**逐件一个 JVM**：这一件的装载集合里只有它自己，所以任何跨制品的依赖都不在那个集合里——
+  # 这就是「依赖件不在同一批装载集合里」的直接形态，与 modId 清单无关。
+  # modId 清单只用来打一行诊断（这个缺件在语料里到底有没有），不参与分类。
+  if [ -s "$modids" ] && awk -F'\t' -v want="$dep" '$1==want { found=1 } END { exit found ? 0 : 1 }' "$modids"; then
+    echo "structural.needs-in-corpus dep=$dep=yes（语料里有这件，逐件面的装载集合里没有）" >&2
   fi
   printf '%s' "$code"
 }
@@ -385,7 +387,7 @@ if [ "$MODE" = batch ] || [ "$MODE" = both ]; then
     surface=$(awk -F'\t' -v want="$file" '$1==want {print $3; exit}' "$ARTIFACT_GAPS")
     [ -n "${surface:-}" ] || surface=evaluated
     klass=$(classify "$verdict" "$bucket" "$code" "$gaps" "$surface")
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
       "$file" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$brc" "$bseconds" "-" "-" >> "$BSUMMARY"
   done < <(awk '/^PASS /{print $2} /^REFUSED [^ ]+ /{ if ($2 !~ /^code=/) print $2 }' "$blog" | sort -u)
 
