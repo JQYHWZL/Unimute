@@ -398,6 +398,28 @@ gap-artifacts=24 件（债），gap-lines=89 行（对照）   load_exit=0  elap
 耗时口径：`load-side` 这一**步** 883s（≈14.7 分钟，未过 20 分钟线）；整个作业从 checkout 到上传约 27 分钟（含计划面、诊断步、取库）。
 作业只挂 `workflow_dispatch` + `push main`，不进必需检查集。
 
+**为什么标成「慢作业，仅 main」**（2026-12-12 项目经理批）：45 件各起一个 JVM 真装配，再叠加取整套客户端库，
+`elapsed_s` 从 883 涨到 **1182（≈19.7 分钟）**，已经贴住 20 分钟线；而它的产物是**发布读数**、不是每次提交都要的信号。
+所以作业名里写死 `slow job ~20min, main+dispatch only`，且不进必需检查集——想跑就 dispatch，不想等就别挂。
+
+### 7.5 `DID_NOT_RUN` 下降的两种来源必须分开（2026-12-12 项目经理定）
+
+`DID_NOT_RUN` 变小有两种完全不同的原因，报表里不许并成一个「好转」：
+
+| 来源 | 形态 | 算不算能力进展 |
+| --- | --- | --- |
+| **修了我们自己的缺陷** | 同一件从「没跑起来」变成「跑起来了但有缺口」（`DID_NOT_RUN` → `PARTIAL_LOAD`） | **算**——它证明产品多走了一段路 |
+| **输入补齐了** | 同一批从「没跑起来」变成「跑起来了」（`DID_NOT_RUN` → 通过/有缺口），原因是库/manifest 补全 | **不算**——之前那批数根本不可比 |
+
+实测两例，正好各是一种：
+
+1. 26 件 → 2 件：**输入补齐**（`scripts/fetch-mc-client-libraries.sh` 补整套客户端库，缺 `joptsimple/OptionSpec`）。这一类**不记能力进展**。
+2. 2 件 → 1 件：**修了我们自己的缺陷**（#512 按制品喂 `--target-namespace`，modernfix 的成员命名空间投影不再缺，
+   `DID_NOT_RUN`→`PARTIAL_LOAD`，`PARTIAL_LOAD` 24→25）。这一类才是能力进展。
+
+判法：看**同一件的类别迁移方向**。`DID_NOT_RUN → PARTIAL_LOAD` 是我们多走了一段；`DID_NOT_RUN → DID_NOT_RUN` 减一
+但 `PARTIAL_LOAD` 没涨，那是输入问题，别写成修好了。
+
 **分母无效时头条自己说清原因**：`DID_NOT_RUN > 0` 时，job summary 在 `PASS(load)=N` 头条下追加一行
 「分母无效：DID_NOT_RUN=N/45 —— 这一面不出比率」并逐件列出 `verdict=LOAD_NOT_RUN` 的具名原因
 （`Roll the two-face table` 步从 `build/load-side.log` 里取，`summary_did_not_run=N` 同时打进日志）。
