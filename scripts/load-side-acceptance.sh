@@ -156,7 +156,7 @@ if [ "$usage_code" -ne 2 ]; then
   exit 3
 fi
 
-total=0; pass=0; partial=0; refused=0; notrun=0
+total=0; pass=0; partial=0; refused=0; notrun=0; batch_refused=0
 GROUP=load
 : > "$OUT/not-run.txt"
 
@@ -213,10 +213,19 @@ if [ "$BATCH" = "1" ]; then
 
   blog="$OUT/logs/batch.stdout"
   if [ "$brc" -eq 1 ]; then
+    # 整批级拒绝：不是 N 件各自被拒，而是这一批整体没被装配。
+    # 逐件记 REFUSED 会把一个输入/环境问题写成 N 条制品判决，所以单列 REFUSED_BATCH，
+    # 逐件行记 DID_NOT_RUN（没跑起来），并把探针首行与 stderr 前几行打进日志——否则「红而没原因」。
     total=${#SELECTED[@]}
-    refused=$total
-    echo "LOAD_REFUSED_BATCH $(grep -a -m1 -E '^LOAD_REFUSED' "$blog" || echo 'detail=<none>')"
-  elif [ "$brc" -ne 0 ] || ! grep -qa '^LOAD_ARTIFACT ' "$blog"; then
+    notrun=$total
+    batch_refused=1
+    refusal_line=$(grep -a -m1 -E '^LOAD_REFUSED' "$blog" 2>/dev/null || true)
+    echo "LOAD_REFUSED_BATCH ${refusal_line:-code=<none>} jars=${#SELECTED[@]}"
+    echo "batch.stdout(head)=$(head -n 3 "$blog" 2>/dev/null | tr '\n' ' ')"
+    echo "batch.stderr(head)=$(head -n 3 "$OUT/logs/batch.stderr" 2>/dev/null | tr '\n' ' ')"
+    for jar in "${SELECTED[@]}"; do
+      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" DID_NOT_RUN - - - "$brc" "$bseconds" - >> "$SUMMARY"
+    done
     total=${#SELECTED[@]}
     notrun=$total
     {
@@ -317,7 +326,10 @@ fi
   echo "total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun"
 } > "$OUT/README.txt"
 
-if [ "$notrun" -gt 0 ]; then
+if [ "$GROUP" = "batch" ] && [ "$batch_refused" = "1" ]; then
+  # 整批级拒绝：这一面没有「通过率」可言，也不能把 41 件写成 41 条 REFUSED（那是判决语义的错用）。
+  echo "LOAD_SIDE group=batch total=$total PASS(load)=0 PARTIAL_LOAD=0 REFUSED_BATCH=1 DID_NOT_RUN=$notrun load_rate=NOT_APPLICABLE(batch-refused)"
+elif [ "$notrun" -gt 0 ]; then
   echo "LOAD_SIDE group=$GROUP total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=$notrun)"
 else
   echo "LOAD_SIDE group=$GROUP total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=$(awk -v p="$pass" -v t="$total" 'BEGIN { if (t>0) printf "%.4f", p/t; else print "NA" }')"
