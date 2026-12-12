@@ -3048,5 +3048,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java", "src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java" ],
     "removed" : [ ],
     "reason" : "#500 仲裁面改按制品与内嵌副本区分：同一内嵌库被两个父制品各打一份继续加载、两件顶层制品同名仍带码拒，版本区间断点按 Maven 语义比较。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java、src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java；host/** 不在冻结根内，arbitration/Arbitrator.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 287,
+    "version" : "1.2.313",
+    "manifestSha256" : "78112d19120ebe0736ba8d76f40b59c2cceb2e6b912a130f2d4b69a6163fbce6",
+    "anchorSha256" : "c9211cf7f1e1388c70c018c13cda0f17617e7b5106705da2bf2cb5e405f5ec38",
+    "previousEntrySha256" : "cd9dc31cb295b41088f1144382bf2cb35abefc77f88208699693fca39d455245",
+    "commit" : "fb6b83bcab874597a14f0a405fd89f03b5c4b333",
+    "parentCommit" : "2a4553b85acc4a8fde530d3e50d53b03f890af70",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "schema/umir-v1.schema.json" ],
+    "removed" : [ ],
+    "reason" : "#287 schema amendment：mixinClass 增加 uniqueMembers（@Unique 成员载体，与 shadowMembers 同构）。新增 0 / 变更 2 / 移除 0。变更 schema/umir-v1.schema.json（新增可选 uniqueMembers，不进 required）与 contracts/compat.json（umir 摘要由 257205e0 重算为 c04806cb）。缺省语义按「缺省不等于已承载」写进 description：转换器读到 @Unique 而没写进 IR 时仍记 UNIQUE_MEMBER_UNSUPPORTED。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
