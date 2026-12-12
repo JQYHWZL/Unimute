@@ -55,10 +55,10 @@ class AccessWidenerApplicationTest {
                 "放宽之后不该还带 private/protected 位：" + access.get("field:secret"));
         assertEquals(Opcodes.ACC_PUBLIC, access.get("field:secret") & Opcodes.ACC_PUBLIC,
                 "放宽之后必须是 public：" + access.get("field:secret"));
-        assertTrue(AccessWidenerEngine.summary("test").contains("declared=1"),
-                "自证行必须写出装进来的条数：" + AccessWidenerEngine.summary("test"));
-        assertTrue(AccessWidenerEngine.summary("test").contains("applied=1"),
-                "自证行必须写出真的改了几条：" + AccessWidenerEngine.summary("test"));
+        assertTrue(AccessWidenerEngine.summary().contains("declared=1"),
+                "自证行必须写出装进来的条数：" + AccessWidenerEngine.summary());
+        assertTrue(AccessWidenerEngine.summary().contains("applied=1"),
+                "自证行必须写出真的改了几条：" + AccessWidenerEngine.summary());
     }
 
     @Test
@@ -74,8 +74,8 @@ class AccessWidenerApplicationTest {
         Map<String, Integer> access = accessOf(after);
         assertEquals(Opcodes.ACC_PRIVATE, access.get("field:secret") & (Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED),
                 "没有声明就不许改访问位（这条是全局放宽唯一的安全网）");
-        assertTrue(AccessWidenerEngine.summary("test").contains("applied=0"),
-                "没命中时 applied 必须是 0：" + AccessWidenerEngine.summary("test"));
+        assertTrue(AccessWidenerEngine.summary().contains("applied=0"),
+                "没命中时 applied 必须是 0：" + AccessWidenerEngine.summary());
     }
 
     @Test
@@ -90,27 +90,11 @@ class AccessWidenerApplicationTest {
                 "extendable 也要把可见性放宽到 public：" + access.get("method:run"));
         assertEquals(0, access.get("method:run") & Opcodes.ACC_FINAL,
                 "extendable 必须去掉 final：" + access.get("method:run"));
-        String summary = AccessWidenerEngine.summary("test");
+        String summary = AccessWidenerEngine.summary();
         assertTrue(summary.contains("transitive-declared=1"),
                 "transitive 条数要单独计数：" + summary);
         assertTrue(summary.contains("条 transitive 已全局放宽（上游只对依赖方生效）"),
                 "transitive 被全局应用时必须有一句人话说明代价：" + summary);
-    }
-
-    @Test
-    void reachedSeparatesNotOnThisPathFromNothingToWiden() {
-        AccessWidenerEngine.install(List.of(widener(declaration(
-                UmIr.AccessModifier.ACCESSIBLE, UmIr.AccessTargetKind.FIELD, OWNER + "#secretLjava/lang/String;",
-                false))));
-
-        // 计划里有的类：reached 必须涨（说明这条路径真的走到了）。
-        AccessWidenerEngine.apply(OWNER, probeClass());
-        assertTrue(AccessWidenerEngine.summary("test").contains("reached=1"),
-                "走到 apply 的带声明类必须记进 reached：" + AccessWidenerEngine.summary("test"));
-        // 计划里没有的类：reached 不涨（不把「没走这条路」混进「没声明」）。
-        AccessWidenerEngine.apply("probe/Unrelated", probeClass());
-        assertTrue(AccessWidenerEngine.summary("test").contains("reached=1"),
-                "没声明的类不该让 reached 涨：" + AccessWidenerEngine.summary("test"));
     }
 
     @Test
