@@ -36,9 +36,11 @@ ARTIFACT_TSV=""
 MANIFEST="$REPO/scripts/corpus-1201.tsv"
 OUT=""
 TITLE="batch acceptance"
+DIST=""
+MAPPINGS=""
 
 usage() {
-    echo "usage: acceptance-ci-report.sh --run <dir> [--load <summary-load.tsv>] [--manifest m] [--out f] [--artifact-tsv f] [--title t]" >&2
+    echo "usage: acceptance-ci-report.sh --run <dir> [--load <summary-load.tsv>] [--manifest m] [--out f] [--artifact-tsv f] [--dist jar] [--mappings tiny] [--title t]" >&2
     exit 2
 }
 
@@ -49,6 +51,8 @@ while [ $# -gt 0 ]; do
         --manifest) [ $# -ge 2 ] || usage; MANIFEST=$2; shift 2 ;;
         --out) [ $# -ge 2 ] || usage; OUT=$2; shift 2 ;;
         --artifact-tsv) [ $# -ge 2 ] || usage; ARTIFACT_TSV=$2; shift 2 ;;
+        --dist) [ $# -ge 2 ] || usage; DIST=$2; shift 2 ;;
+        --mappings) [ $# -ge 2 ] || usage; MAPPINGS=$2; shift 2 ;;
         --title) [ $# -ge 2 ] || usage; TITLE=$2; shift 2 ;;
         *) usage ;;
     esac
@@ -68,7 +72,36 @@ if [ -n "$LOAD" ] && [ ! -f "$LOAD" ]; then
     exit 3
 fi
 
-report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOAD:-}" '
+# 「可比」不是形容词，是必须附证据的断言：同一语料 digest + 同一 dist sha256 + 同一命名空间标记。
+# 三样齐才在表上方写「可比」；缺哪样就写 evidence-missing 并把标题降级成「方向参考（缺 <项>）」。
+# 这样读 CI 摘要的人不用回忆我们在聊天里说过什么，就能判断这份数字能不能用来下结论。
+sha256_of() {
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+    else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+CORPUS_COUNT=$(awk -F'\t' 'NF>=2 && $1!="group" {n++} END{print n+0}' "$MANIFEST")
+MANIFEST_SHA=$(sha256_of "$MANIFEST")
+EVID_MISSING=""
+if [ -n "$DIST" ] && [ -f "$DIST" ]; then
+    DIST_EVID="dist=$(basename "$DIST") sha256=$(sha256_of "$DIST")"
+else
+    DIST_EVID="dist=evidence-missing: dist"
+    EVID_MISSING="dist"
+fi
+if [ -n "$MAPPINGS" ] && [ -f "$MAPPINGS" ]; then
+    NS_EVID="namespace=$(basename "$MAPPINGS") sha256=$(sha256_of "$MAPPINGS")（两面同一份映射表：计划面 judge-corpus.sh / 装载面 HostAssembleProbe）"
+else
+    NS_EVID="namespace=evidence-missing: namespace"
+    EVID_MISSING="${EVID_MISSING:+$EVID_MISSING,}namespace"
+fi
+CORPUS_EVID="corpus=${CORPUS_COUNT} 件 manifest=$(basename "$MANIFEST") sha256=${MANIFEST_SHA}"
+if [ -n "$EVID_MISSING" ]; then
+    TITLE="$TITLE —— 方向参考（缺 ${EVID_MISSING}）"
+fi
+echo "COMPARABILITY corpus=$CORPUS_COUNT manifest_sha256=$MANIFEST_SHA dist=${DIST:-<none>} mappings=${MAPPINGS:-<none>} missing=${EVID_MISSING:-none}" >&2
+
+report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOAD:-}" \
+    -v evcorpus="$CORPUS_EVID" -v evdist="$DIST_EVID" -v evns="$NS_EVID" '
     function klass_of(k) {
         # 计划面显示层映射（见文件头）。装载面的类别名本来就是 LOAD_OK 一类，原样透传。
         if (k == "PASS") return "PLAN_OK"
@@ -126,6 +159,10 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         printf "### %s\n\n", title
         printf "面：**计划面（转换 + 预检，不装载）**%s。\n\n", (loadfile == "" ? "" : " 与 **装载面（HostLauncher.assemble，不启动游戏）** 并列")
         printf "两面并列、不许合成一个通过率：计划面判 `gaps==0` 的转换/预检结果，装载面判 `LoadReport.summary().gaps==0` 的真装配结果。\n\n"
+
+        # 「可比」需要三样证据；缺一样标题里已降级成「方向参考（缺 …）」，这里逐项写出来。
+        printf "比较证据（三样齐才叫「可比」）：\n\n"
+        printf "- %s\n- %s\n- %s\n\n", evcorpus, evdist, evns
 
         # ---- 逐件表：plan 与 load 两列并列 ----
         printf "| artifact | group | plan | plan-gaps | load | load-gaps |\n| --- | --- | --- | --- | --- | --- |\n"

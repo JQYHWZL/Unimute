@@ -404,6 +404,29 @@ gap-artifacts=24 件（债），gap-lines=89 行（对照）   load_exit=0  elap
 理由：只写 `NOT_APPLICABLE` 会让读的人以为「数据缺了几件」，而不知道缺的是哪几件、为什么——
 这两件事的处置完全不同（前者是等修复，后者是查输入）。
 
+### 7.4 「可比」不是形容词，是必须附证据的断言（2026-12-12 项目经理定）
+
+任何一次「两面比较」要能拿来下结论，至少三样证据同时成立：
+
+| 证据 | 具体是什么 | 从哪来 |
+| --- | --- | --- |
+| 同一语料 digest | 件数 + 清单 sha256（`scripts/corpus-1201.tsv`） | roller 自己算 |
+| 同一 dist sha256 | `build/loader-dist/unimute-loader.jar` 的 sha256 | `--dist` 传入 |
+| 同一命名空间标记 | 两面用的是同一份 mojmap↔intermediary tiny（文件名 + sha256） | `--mappings` 传入 |
+
+缺任何一样，就只能写「**方向参考**」，不许写「可比」。落法：roller 在两面表**上方**固定打三行
+
+```
+比较证据（三样齐才叫「可比」）：
+- corpus=45 件 manifest=corpus-1201.tsv sha256=…
+- dist=unimute-loader.jar sha256=…
+- namespace=official-mojmap-intermediary-<sha8>.tiny sha256=…（两面同一份映射表）
+```
+
+取不到的那一项写 `evidence-missing: <项>`，并把**表标题**降级成「… —— 方向参考（缺 dist,namespace）」；
+roller 同时往 stderr 打一行 `COMPARABILITY corpus=… manifest_sha256=… dist=… mappings=… missing=…` 供日志检索。
+理由：不写这一节的话，读数是否可比只能靠「记得当时是怎么跑的」——而记忆不在这份文件里，也不在 CI 里。
+
 ## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
 
 一条判据「写好了、在仓里、编译通过」，和它「在真实输入上真的判过一次」，是完全不同的两件事。
