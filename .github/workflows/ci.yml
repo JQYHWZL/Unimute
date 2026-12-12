@@ -1443,6 +1443,10 @@ jobs:
             build/load-side/report.md
             build/load-side/summary-load.tsv
             build/load-side/README.txt
+            build/load-side-batch/logs/batch.stdout
+            build/load-side-batch/logs/batch.stderr
+            build/load-side-batch/logs/providers.tsv
+            build/load-side-batch/summary-load.tsv
             build/load-side/not-run.txt
           if-no-files-found: warn
 
