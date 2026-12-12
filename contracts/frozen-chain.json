@@ -3060,5 +3060,17 @@
     "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "schema/umir-v1.schema.json" ],
     "removed" : [ ],
     "reason" : "#287 schema amendment：mixinClass 增加 uniqueMembers（@Unique 成员载体，与 shadowMembers 同构）。新增 0 / 变更 2 / 移除 0。变更 schema/umir-v1.schema.json（新增可选 uniqueMembers，不进 required）与 contracts/compat.json（umir 摘要由 257205e0 重算为 c04806cb）。缺省语义按「缺省不等于已承载」写进 description：转换器读到 @Unique 而没写进 IR 时仍记 UNIQUE_MEMBER_UNSUPPORTED。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 288,
+    "version" : "1.2.314",
+    "manifestSha256" : "6f4b11372f834d9d5cf1f0bbd5d557947e6a7f1663e96a071fea57c38c17527f",
+    "anchorSha256" : "09cec3b20ed49bb5831ac4c9944dad1546210cff205e96fbef0db242dc97e291",
+    "previousEntrySha256" : "57c507feadf1c85350a6451031b732d424aa23457a2ee1fd7a147ba4f7b03c72",
+    "commit" : "b8dd4cee6c40dc852503a7e56ec66dbb7ebe8e2a",
+    "parentCommit" : "accc327bdacb6af511e5251660e29ac998b52560",
+    "added" : [ "src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java" ],
+    "removed" : [ ],
+    "reason" : "#491 宿主索引覆盖判据（重冻在 287 之后）：索引来源、库适用性与产物覆盖各一条判据，缺字节时先问模组装载器，provenance 的源改记真客户端 jar。新增 3 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java、src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java、src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java；host/**、preflight/**、scripts/**、ci.yml 与 handoffs/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
