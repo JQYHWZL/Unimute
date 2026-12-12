@@ -455,6 +455,25 @@ gap-artifacts=24 件（债），gap-lines=89 行（对照）   load_exit=0  elap
 roller 同时往 stderr 打一行 `COMPARABILITY corpus=… manifest_sha256=… dist=… mappings=… ns_plan=… ns_load=… missing=…` 供日志检索。
 理由：不写这一节的话，读数是否可比只能靠「记得当时是怎么跑的」——而记忆不在这份文件里，也不在 CI 里。
 
+## 8.5 环境观测码不许进缺口口径（2026-12-12 主导者定）
+
+`INSTANCE_*` 这类码回答的是「**运行环境**长什么样」（例：这份制品所在目录能不能看出属于哪个游戏实例），
+与制品声明的注册项、Mixin、依赖**无关**。唯一产出点是 `convert/classification/InstanceLocator#gameRootOf`：
+往上找不到 `mods/` 或 `versions/` 祖先就记一行 `INSTANCE_NONE`。CI 语料是 `corpus1201/<分组>/<jar>`，
+**没有 `mods/` 祖先**，所以按旧口径每一件都会带这行，读起来像「一堆制品有缺口」。
+
+规矩（脚本里由 `scripts/lib/env-observation.sh` 的 `is_env_observation_code` 执行，两面共用一份）：
+
+1. 环境码**不得**出现在 `first-code` / `first-gap` 里——它们挪到单独的 `env-first` 列（`summary.tsv` 第 9 列、`summary-load.tsv` 第 8 列）。
+2. 环境码**不得**计入 `gap-lines`（产品侧本来就只数 `Kind.GAP`，验收侧不再引入第二种数法）。
+3. 环境行是 **0 权重**：它的件数变化不许让 `plan_rate` / `load_rate` 动一点。判据 = 同一批件加上/去掉环境行，比率完全相同。
+4. 报告里单列一节「环境行（0 权重，不计入任何比率）」，给出两面的件数与分码。
+
+本机判据实测（fixture，45 件、其中 8 件带 `INSTANCE_NONE`）：有环境行与去掉环境行两发，
+`计划面 plan_rate=1.0000` / `装载面 load_rate=1.0000` **逐字相同**，环境行件数从 `8/8` 变成 `0/0`。
+
+> 产品侧**不改**：`INSTANCE_NONE` 是对观测的正确记录，错的是把它混进缺口口径。
+
 ## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
 
 一条判据「写好了、在仓里、编译通过」，和它「在真实输入上真的判过一次」，是完全不同的两件事。
