@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "c0acdcb14afb107337538575929c1e6c49f3ba62465f0882a5585c6b931e0cb9",
+  "sha256" : "6a8c236117ce5b6a93543b838fdab28d7405bb5703e952c2fc640777d8c51b61",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#480 成员命名空间裁定只做一次（缺口轮次重判不再叠加），并补两处判定来源用例：新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/MemberNamespaceFactsTest.java、src/test/java/dev/unimute/plan/MemberNamespaceIdempotenceTest.java；host/** 与 plan/** 不在冻结根内，host/LoaderPipeline.java 与 plan/MemberNamespacePlan.java 不进账。渲染风险展示已随裁定搬进同一处判定，每次加载只打一遍。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.304"
+  "lastChangeReason" : "#499 同一 mod id 落在两件单元上时不再让排序器抛内部异常：排序键与出口守卫改按制品文件名加 mod id，依赖图仍按 mod id，并补排序面用例。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java；host/** 不在冻结根内，LoadOrder.java 与 LoaderPipeline.java 不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.309"
 }
