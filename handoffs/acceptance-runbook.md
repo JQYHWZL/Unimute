@@ -410,21 +410,27 @@ gap-artifacts=24 件（债），gap-lines=89 行（对照）   load_exit=0  elap
 
 | 证据 | 具体是什么 | 从哪来 |
 | --- | --- | --- |
-| 同一语料 digest | 件数 + 清单 sha256（`scripts/corpus-1201.tsv`） | roller 自己算 |
-| 同一 dist sha256 | `build/loader-dist/unimute-loader.jar` 的 sha256 | `--dist` 传入 |
-| 同一命名空间标记 | 两面用的是同一份 mojmap↔intermediary tiny（文件名 + sha256） | `--mappings` 传入 |
+| ① 同一语料 digest | 件数 + 清单 sha256（`scripts/corpus-1201.tsv`） | roller 自己算 |
+| ② 同一 dist sha256 | `build/loader-dist/unimute-loader.jar` 的 sha256 | `--dist` 传入 |
+| ③ 每件真的按自己的命名空间跑 | `target-namespace=` 标记份数 `plan=<k1>/<n> load=<k2>/<n>` | 计划面 `<run>/<group>/judge/logs/namespace.log`、装载面 `--load-log` |
 
-缺任何一样，就只能写「**方向参考**」，不许写「可比」。落法：roller 在两面表**上方**固定打三行
+另有一行 `mappings=<tiny> sha256=…`，它只证明「两面用的是同一张映射表」，**不冒充 ③**。
+两者是不同的东西：mappings 相同说明表一样，不说明每件按自己的命名空间跑过——
+实测撞过的形态正是「一个 `target-namespace=` 都没有，而 mappings 一直是同一份」。
+
+缺任何一样，就只能写「**方向参考**」，不许写「可比」。**标记份数 < 件数即降级**（那时我们已经证明不了每件都喂了）。
+落法：roller 在两面表**上方**固定打四行
 
 ```
 比较证据（三样齐才叫「可比」）：
 - corpus=45 件 manifest=corpus-1201.tsv sha256=…
 - dist=unimute-loader.jar sha256=…
-- namespace=official-mojmap-intermediary-<sha8>.tiny sha256=…（两面同一份映射表）
+- namespace=target-namespace 标记 plan=45/45 load=45/45
+- mappings=official-mojmap-intermediary-<sha8>.tiny sha256=…
 ```
 
-取不到的那一项写 `evidence-missing: <项>`，并把**表标题**降级成「… —— 方向参考（缺 dist,namespace）」；
-roller 同时往 stderr 打一行 `COMPARABILITY corpus=… manifest_sha256=… dist=… mappings=… missing=…` 供日志检索。
+取不到的那一项写 `evidence-missing: <项>`，并把**表标题**降级成「… —— 方向参考（缺 dist,mappings,namespace(标记 0/0 of 45)）」；
+roller 同时往 stderr 打一行 `COMPARABILITY corpus=… manifest_sha256=… dist=… mappings=… ns_plan=… ns_load=… missing=…` 供日志检索。
 理由：不写这一节的话，读数是否可比只能靠「记得当时是怎么跑的」——而记忆不在这份文件里，也不在 CI 里。
 
 ## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
