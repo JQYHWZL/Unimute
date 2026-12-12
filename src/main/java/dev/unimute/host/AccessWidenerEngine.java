@@ -114,14 +114,8 @@ final class AccessWidenerEngine {
             return;
         }
         shutdownReportRegistered = true;
-        try {
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> System.out.println(summary("shutdown")),
-                    "access-widener-report"));
-        } catch (IllegalStateException alreadyShuttingDown) {
-            // 已经在关闭过程中（例如用例在 shutdown 序列里 install）：这一次就打到当前 stdout，
-            // 不吞掉信息，也不假装注册成功。
-            System.out.println(summary("install-during-shutdown"));
-        }
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> System.out.println(summary("shutdown")),
+                "access-widener-report"));
     }
 
     private static volatile boolean shutdownReportRegistered;
