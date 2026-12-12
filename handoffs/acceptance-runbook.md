@@ -327,3 +327,119 @@ ACCEPTANCE_BATCH group=overall-family-dedup total=31 PASS=2 PARTIAL=26 REFUSED_O
 - 单件链路在本机用 `dist-*`（历史构建产物）+ `refm-jars` 里的一件真实制品验证过，**loader jar 的 sha256 记在产物 README**；
   CI 上要用当次 `scripts/loader-dist.sh` 的产物重跑一遍才算发布证据。
 - 组 1-4 的全量跑批**必须在 CI**（本机 16 GB，跑批与沙箱/构建不能同机并行）；本机只做单件自检。
+
+## 7. 两面读数与「比率不许单独出现」（2026-12-12 项目经理定）
+
+**一面一个判据，两面不许合成一个通过率。**
+
+| 面 | 由谁判 | 类别 | PASS 的判据 |
+| --- | --- | --- | --- |
+| 计划面（转换 + 预检，不装载） | `scripts/judge-corpus.sh`（`acceptance-run.sh` 是薄驱动） | `PLAN_OK` / `PLAN_PARTIAL` / `REFUSED_OURS` / `REFUSED_MOD_*` / `DID_NOT_RUN` / `NOT_MEASURED` | `gaps==0` 的干净件 |
+| 装载面（真装配，不启动游戏） | `scripts/load-side-acceptance.sh`（`HostLauncher.assemble` + `LoadReport`） | `LOAD_OK` / `PARTIAL_LOAD` / `REFUSED` / `DID_NOT_RUN` / `NOT_MEASURED` | `LoadReport.summary().gaps==0` |
+
+`scripts/acceptance-ci-report.sh --run <plan> --load <summary-load.tsv>` 把两面并进同一张表（逐件 `plan` /
+`load` 两列 + 两个分组汇总），CI 作业 `load-side-acceptance` 跑它。
+
+### 7.1 `plan_rate` / `load_rate` 不许单独出现
+
+任何引用比率的行，**同屏必须给出该面的分码分布**（`PLAN_OK / PLAN_PARTIAL / REFUSED_* / DID_NOT_RUN / NOT_MEASURED`）。
+理由：现在的计划面 `plan_rate` 是 **0.0222**，单看会读成「我们只能跑 2%」；真实含义是 45 件里只有 1 件
+`gaps==0`、25 件是**我方债**（`PLAN_PARTIAL`）、17 件是模组侧拒绝。**比率是结果，分布才是内容。**
+
+### 7.2 `RECONCILE_FAILED`：这张表可信的唯一理由
+
+每份报告都带一行对账：
+
+```
+对账：分组 measured 合计=45，整体 measured=45，清单件数=45 -> RECONCILED
+```
+
+等式是 **分组 measured 合计 = 整体 measured**，且 **整体 measured + NOT_MEASURED = 清单件数**。
+对不上时打印 `RECONCILE_FAILED` 并让脚本 exit 3、**作业随之红**——与「表出不来就红」同一条原则：
+**宁可红，不许给一份自相矛盾的读数。**
+
+> 读表时注意：`overall` 是 `scripts/corpus-1201.tsv` 里的**分组名**（不属于 maid/create/render 的那批件，
+> 34 件），不是「全部」；全部件数看「整体」那行。45 = 3(maid) + 4(create) + 4(render) + 34(overall)。
+
+### 7.3 装载面的输入从哪来（2026-12-12 实测定论，别再按报错补库）
+
+装载面探针要的是**客户端整套库**，不是 `scripts/fetch-mc-libraries.sh` 那 3 条 pin（后者是库类归属门禁的契约，不动它）。
+作业里由 `scripts/fetch-mc-client-libraries.sh` 按版本 json 的 `libraries[]` 展开（按平台 `rules` 过滤、带 `features` 的规则视为不匹配）、
+逐件核 sha1 与字节数、**扁平**落到一个目录，`declared != resolved` 即 `MC_CLIENT_LIBS_FAILED` + `CI_CLIENT_LIBS_FAILED`，作业红。
+缓存键 = 版本 json 的内容 sha256 + 平台（换版本就是换一批，别拿「最新」当键）。
+
+实测（run 49019862645，head `2628b0e24`，linux）：
+
+```
+MC_CLIENT_LIBS_OK declared=114 resolved=114 into=…/_temp/mc-client-libs version_json_sha256=a3bf0326…
+client_libs_exit=0 jars=113
+```
+
+> `declared=114` 与 `jars=113` 的差是 **1 件 zip**（`de.oceanlabs.mcp:mcp_config:1.20.1-20230612.114412`，`…mcp_config-…zip`），
+> 不是丢件。classpath 拼的是 `*.jar`，那件 zip 本来就不该进去。
+
+补库前 45 件里有 **26 件** `DID_NOT_RUN`，具名原因统一是 `NoClassDefFoundError: joptsimple/OptionSpec`（输入缺件，不是产品缺陷）；
+补库后同一批 **DID_NOT_RUN=2**，且两条都不再是缺件：
+
+| 制品 | 具名原因 | 性质 |
+| --- | --- | --- |
+| `modernfix-forge-5.28.9+mc1.20.1.jar` | `WrittenBytecodeInvalid: net.minecraft.class_2966 <member-namespace> MEMBER_NAMESPACE_DECLARATION_ABSENT`——计划要把 `class_2966#f_135868_Lorg/slf4j/Logger;` 改名为 `modernfix$f_135868_`，但改写后的类里没有这条声明 | 我方（改写目标与拿到字节不是同一份） |
+| `sodium-fabric-0.5.13+mc1.20.1.jar` | `IllegalStateException: LOCAL 形态的处理器还没实现接收者形参：modifyThreadPoolSize(I)I` | 我方（处理器的接收者形参未实现） |
+
+装载面本次读数（**补库后**这一版；同屏给分布，比率不单独出现）：
+
+```
+LOAD_SIDE group=load total=45 PASS(load)=0 PARTIAL_LOAD=24 REFUSED=19 DID_NOT_RUN=2
+          load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=2)
+gap-artifacts=24 件（债），gap-lines=89 行（对照）   load_exit=0  elapsed_s=883
+对账：分组 measured 合计=45，整体 measured=45，清单件数=45 -> RECONCILED
+```
+
+耗时口径：`load-side` 这一**步** 883s（≈14.7 分钟，未过 20 分钟线）；整个作业从 checkout 到上传约 27 分钟（含计划面、诊断步、取库）。
+作业只挂 `workflow_dispatch` + `push main`，不进必需检查集。
+
+**分母无效时头条自己说清原因**：`DID_NOT_RUN > 0` 时，job summary 在 `PASS(load)=N` 头条下追加一行
+「分母无效：DID_NOT_RUN=N/45 —— 这一面不出比率」并逐件列出 `verdict=LOAD_NOT_RUN` 的具名原因
+（`Roll the two-face table` 步从 `build/load-side.log` 里取，`summary_did_not_run=N` 同时打进日志）。
+理由：只写 `NOT_APPLICABLE` 会让读的人以为「数据缺了几件」，而不知道缺的是哪几件、为什么——
+这两件事的处置完全不同（前者是等修复，后者是查输入）。
+
+## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
+
+一条判据「写好了、在仓里、编译通过」，和它「在真实输入上真的判过一次」，是完全不同的两件事。
+前者读起来比后者安全得多——这就是这一节存在的理由。每条形制固定五栏，缺一栏就不是证据。
+
+### 9.1 AW 应用零调用
+
+- **判据名**：Access Widener 的应用路径（定义期放宽）。引擎与解析都写好了，产品里没有调用点，`hasUnrecognized()` 那类形态：算得出来、没人看。
+- **为什么恒不触发**：调用点不存在。判据只在测试里被调用，产品转换路径跳过它，于是「AW 没被应用」这件事在读数里从来不出现。
+- **怎么发现的**：隐藏错误审计器的 `[test-only]` / `unconsumed` 桶（`tools/audit/run.sh`）+ 人工逐条判「产品里谁消费它」。
+- **修复 sha**：`e41d4d1b9`（fix(aw): Access Widener 应用路径（定义期放宽）+ transitive 解析与 IR 传递维），经 PR #477 合入；设计文档 `8b29187e5`。
+- **现在的触发证据**：#477 引入的定义期放宽用例在 CI `build` 上逐条跑。**未验证**：装载面读数里 AW 声明件的具体那一行我没有逐件核过，本线程不声称。
+
+### 9.2 缺口表某列恒 `ABSENT`
+
+- **判据名**：`scripts/load-side-acceptance.sh` 的 `--plan-summary` 并排块，把计划面与装载面按件并排。
+- **为什么恒不触发**：`awk -v load=<file>` 传进来的变量叫 `load`，而块里 `BEGIN { while ((getline line < loadside) …) }` 读的是 `loadside`——空串，`getline` 立刻失败，那一栏永远是 `ABSENT`。变量名不一致，判据从上线起就没生效过。
+- **怎么发现的**：我自己并排时发现该块全打 `ABSENT`，而 roller 用同一份 `summary-load.tsv` 能读出真实计数——两份读数互相打脸，才去读那几行 awk。
+- **修复 sha**：**未修**（一行改动，归 UNIM-156 的 `judge-corpus.sh` 那条线，本线程不改别人脚本）。
+- **现在的触发证据**：本线程的 `acceptance-ci-report.sh` **不依赖**这个块，两面合并在 roller 里做；所以「恒 `ABSENT`」没有污染过任何一张表。**未验证**：修好之后那栏能打出什么，要等 UNIM-156 改。
+
+### 9.3 `RENDER_PIPELINE_REPLACING` 在 `provides` 里找
+
+- **判据名**：渲染单元判定——某件是否「替换」了渲染管线（sodium / iris 类）。
+- **为什么恒不触发**：判据去 `fabric.mod.json` 的 `provides` 键里找替换者。真实 sodium/iris 的 `fabric.mod.json` **没有 `provides` 键**，所以这条判据在真实制品上恒假：它永远回答「不是替换者」，而回答得悄无声息。
+- **怎么发现的**：真实语料上该档计数恒 0，与人工看 jar 的结论相反；拆开 jar 读 `fabric.mod.json` 才发现键本身不存在。
+- **修复 sha**：`11f8b95f3`（渲染单元判据补「自身就是替换者」一档），契约冻结 `88d56b855`（seq 280，#496）。
+- **现在的触发证据**：#496 的用例在 CI `build` 上跑，包含「自身就是替换者」这一档的正例。**未验证**：真实 sodium/iris 在装载面上的档位归属我没有单独核过。
+
+### 9.4 规则（项目经理原话，写死在这里）
+
+> **判据上线时必须配一条「在真实输入上真的触发过」的证据，否则不许进闸门。**
+
+推论（读这一段的人会用到）：
+
+1. 「有产出点」不等于「触发过」——码算得出来但被上游降级掉，也是没触发（例：`ATTRIBUTION_UNPROVEN` 把两档判决路径吃干）。
+2. 证据形态只能是**真实输入上的产物**：一行读数、一条带制品的日志、一张对账过的表。单元测试绿只能证明「它在该拒的形态上拒了」，还得有「在该放的形态上放了」那一条。
+3. 单边用例等于单向偏置：只写正例的判据通常从没触发过反面，只写反例的判据可能是常量。
+4. 恒假判据**不计入通过的账**——它占着一个检查位却没检查任何东西，比没有更贵。
