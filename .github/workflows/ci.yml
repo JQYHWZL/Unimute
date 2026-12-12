@@ -1403,6 +1403,13 @@ jobs:
           pass_load=$(printf '%s' "$headline" | sed -n 's/.*PASS(load)=\([0-9]*\).*/\1/p')
           echo "summary_headline=PASS(load)=${pass_load:-MISSING}"
           printf '**PASS(load)=%s** — %s\n\n> `PASS(load)` 是 45 件里 `gaps==0` 的件数；`PARTIAL_LOAD` 是债，不算通过。比率必须与分布同屏，不许单独出现。\n\n' "${pass_load:-MISSING}" "$headline" >> "$GITHUB_STEP_SUMMARY"
+          # 分母无效时，头条必须自己说清「哪几件、为什么」——只写 NOT_APPLICABLE 会让读的人以为数据缺了几件而不知道是缺件。
+          dnr=$(grep -acE '^\[load [0-9]+\] artifact=.*class=DID_NOT_RUN' build/load-side.log)
+          echo "summary_did_not_run=${dnr}"
+          if [ "$dnr" != "0" ]; then
+            { printf '**分母无效：DID_NOT_RUN=%s/45 —— 这一面不出比率。逐件具名原因：**\n\n' "$dnr"; grep -aE '^[[:space:]]*verdict=LOAD_NOT_RUN' build/load-side.log | sed -n 's/^[[:space:]]*verdict=LOAD_NOT_RUN artifact=\([^ ]*\) reason=\(.*\)$/- `\1` — \2/p'; printf '\n'; } >> "$GITHUB_STEP_SUMMARY"
+            grep -aE '^[[:space:]]*verdict=LOAD_NOT_RUN' build/load-side.log | sed -n 's/^[[:space:]]*verdict=LOAD_NOT_RUN artifact=\([^ ]*\) reason=\(.*\)$/[DID_NOT_RUN] \1 :: \2/p' | head -10
+          fi
           cat build/load-side/report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the two-face report
