@@ -10,7 +10,7 @@
     "id" : "umir",
     "version" : "1.0.0",
     "sources" : [ "src/main/java/dev/unimute/ir/UmIr.java", "schema/umir-v1.schema.json", "schema/umir-v2.schema.json" ],
-    "sha256" : "257205e08536e822b981842959b517ff7c43fe33a1ffa1a3d906ed5ba139ddb0"
+    "sha256" : "c04806cb605f9b143b77b202a38fb29faab6a0df2f0e05e3ec241698ddd88d25"
   }, {
     "id" : "cli",
     "version" : "1",
