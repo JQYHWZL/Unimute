@@ -100,12 +100,31 @@ final class AccessWidenerEngine {
                     .thenComparing(Statement::transitive));
         }
         plan = Map.copyOf(built);
+        registerShutdownReport();
         declared.set(total);
         transitiveDeclared = transitive;
         applied.set(0);
         transitiveApplied.set(0);
         reached.set(0);
     }
+
+    /** 进程结束时的最终三数：只在第一次 install 时注册一次，输出带 {@code stage=shutdown}。 */
+    private static void registerShutdownReport() {
+        if (shutdownReportRegistered) {
+            return;
+        }
+        shutdownReportRegistered = true;
+        try {
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> System.out.println(summary("shutdown")),
+                    "access-widener-report"));
+        } catch (IllegalStateException alreadyShuttingDown) {
+            // 已经在关闭过程中（例如用例在 shutdown 序列里 install）：这一次就打到当前 stdout，
+            // 不吞掉信息，也不假装注册成功。
+            System.out.println(summary("install-during-shutdown"));
+        }
+    }
+
+    private static volatile boolean shutdownReportRegistered;
 
     /** 清空计划与计数（用例之间必须回到干净状态，否则上一件的放宽会漏到下一件）。 */
     static void reset() {
@@ -129,7 +148,10 @@ final class AccessWidenerEngine {
         if (statements == null || statements.isEmpty()) {
             return bytes;
         }
-        reached.incrementAndGet();
+        if (reached.incrementAndGet() == 1) {
+            // 首条 reached 就是「这条路径真的走到了」的那一刻：此时把三数打出来才有信息量。
+            System.out.println(summary("first-reached"));
+        }
         System.out.println("access-widener reached name=" + internalName + " statements=" + statements.size());
         Widener widener = new Widener(internalName, statements);
         new ClassReader(bytes).accept(widener, 0);
@@ -151,10 +173,21 @@ final class AccessWidenerEngine {
      * 否则我们的行为比上游宽松而日志里没有痕迹。
      */
     static String summary() {
+        return summary("current");
+    }
+
+    /**
+     * 带阶段标记的自证行。
+     *
+     * <p>为什么必须带阶段：构造期打一次时 {@code reached} 必然为 0（那时还没有任何类被定义），
+     * 读的人会把「打印太早」读成「这条路径没走到」。所以只在**首条 reached** 与**进程结束时**各打一次，
+     * 两条都写清自己在哪个阶段。
+     */
+    static String summary(String stage) {
         int total = declared.get();
         int changed = applied.get();
         int transitive = transitiveDeclared;
-        String line = COMPONENT + " declared=" + total + " reached=" + reached.get() + " applied=" + changed
+        String line = COMPONENT + " stage=" + stage + " declared=" + total + " reached=" + reached.get() + " applied=" + changed
                 + " missed=" + Math.max(0, total - changed)
                 + " transitive-declared=" + transitive + " transitive-applied=" + transitiveApplied.get()
                 + " scope=global（上游 transitive-* 只对依赖方生效；我们共享一个类空间，故全局放宽）";
