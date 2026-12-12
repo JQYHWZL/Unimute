@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.309",
+  "frozenVersion" : "1.2.310",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#499 同一 mod id 落在两件单元上时不再让排序器抛内部异常：排序键与出口守卫改按制品文件名加 mod id，依赖图仍按 mod id，并补排序面用例。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java；host/** 不在冻结根内，LoadOrder.java 与 LoaderPipeline.java 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java" ],
+    "reason" : "#505 依赖版本区间求值支持 3.0.0-0 一类预发布下界：只动解析与比较面，不放宽任何判据。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java；depend/** 不在冻结根内，VersionRange.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1458,6 +1458,11 @@
     "added" : [ "src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#505 依赖版本区间求值支持 3.0.0-0 一类预发布下界：只动解析与比较面，不放宽任何判据。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java；depend/** 不在冻结根内，VersionRange.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1646,6 +1651,7 @@
     "src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java" : [ "callerCanDeclareExtraProvidedIdsWithoutChangingThePlatformTable", "genuinelyMissingRequiredDependencyIsStillRefusedWithNames", "ordinaryFabricArtifactDeclaringMinecraftAndLoaderPasses" ],
     "src/test/java/dev/unimute/depend/VersionRangePredicateSyntaxTest.java" : [ "brokenSyntaxIsReportedAsUnparseableNotAsMismatch", "emptyPrereleaseMarkerKeepsTheBoundExclusive", "endpointKeepsPrereleaseRank", "newMinorLineDoesNotAcceptOurTarget", "openLowerBoundMavenRangeMatchesAnythingAbove", "prereleaseEndpointComparesByRank", "wildcardsAreEvaluable" ],
     "src/test/java/dev/unimute/depend/VersionRangePrereleaseSuffixTest.java" : [ "coreSegmentsAreNeverTruncated", "segmentedPrereleaseEndpointIsEvaluable" ],
+    "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java" : [ "aNumericPrereleaseIsStillAPrerelease", "bareNumericPrereleaseIsAnExactVersion", "mavenIntervalWithNumericPrereleaseLowerBound", "numericPrereleaseLowerBoundAcceptsTheReleaseAndRejectsOlderCore", "numericPrereleaseOrdinalsCompareAsNumbersNotAsText", "strictGreaterThanANumericPrereleaseExcludesThatVeryPrerelease" ],
     "src/test/java/dev/unimute/failure/AttributionTableTest.java" : [ "duplicateRegistrationSplitsByWhetherTheSourceIsTheSameArtifact", "everyRegisteredGapCodeHasAnAnswer", "malformedSelectorIsTheModsFaultEvenThoughItStaysInTheEnum", "memberUnresolvedDependsOnCoverageAndNothingElse", "tableKeysAreAllBackedByDeclaredCodes", "unknownCodeThrowsInsteadOfDefaulting" ],
     "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" : [ "enumAndRegisteredStringsAgree", "everyCodeComesFromADeclaredGapFamily", "registeredSetMatchesDeclaredCodesExactly", "scopeIsHostOnlyForTheHostLevelFamily", "unknownCodesAreNotTreatedAsCapabilityGaps" ],
     "src/test/java/dev/unimute/failure/CapabilityGapOwnershipTest.java" : [ "aCodeOutsideTheGapTableDoesNotFallIntoTheGapBucket", "everyGapCodeIsCountedInTheCapabilityGapBucket" ],
@@ -2843,6 +2849,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/depend/VersionRangePrereleaseSuffixTest.java",
     "sha256" : "9fd462360b18dac7a540af051123b175332d19399c1aa70aaa48b8a3f1cb02c9"
+  }, {
+    "path" : "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java",
+    "sha256" : "8ba64bcd9bdab09cbf304b93152f848d17561771d72b72cf2fddc3dba7f820ed"
   }, {
     "path" : "src/test/java/dev/unimute/failure/AttributionTableTest.java",
     "sha256" : "ef489f3a28ca83779445f55454cd634198175e9242236839b0b69816a351c907"
