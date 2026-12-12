@@ -500,8 +500,30 @@ roller 同时往 stderr 打一行 `COMPARABILITY corpus=… manifest_sha256=… 
 
 > 那 37 条最值钱：它们说明依赖族的绝大多数不是语料结构问题，而是**同一批里的件我们没认出来**。
 
-## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
+### 8.7 整批类失败先看 stderr 头几行（2026-12-12 实测，一次代价很高的误判）
 
+整批面第一次跑出「41 件 1 秒内 exit=1」，当时只留了一句 `detail=<none>`，于是被读成产品缺陷
+（「逐件绿、整批灭 = 能力在真实用法上为零」）。加上一行 `batch.stderr(head)` 之后真因立刻显形：
+
+```
+…/HostAssembleProbe.java:20: error: package dev.unimute.host does not exist
+```
+
+**是驱动脚本自己的 classpath 解析不到**——整批分支 `cd` 进了运行目录，而 `--dist build/loader-dist`
+是相对路径。产品一行代码没参与。
+
+规矩：
+
+1. **整批/批量类失败先看 stderr 头几行**：`error: package … does not exist`、`Could not find or load main class`、
+   `LOAD_SIDE_FAILED` 这类是**驱动**问题，不是判决。作业日志里必须有 `batch_driver_ok=1|0`，
+   `0` 表示「整批面根本没跑起来」，这一发**不能**用来评价产品。
+2. **任何「红」的第一份证据必须是可读的一行原因**：探针的 `LOAD_REFUSED`/`LOAD_NOT_RUN` 带 `code` 与
+   `frames=<首三帧>`，`Throwable` 兜底 `LOAD_PROBE_THREW`；`detail=<none>` 这种形态本身就是 bug。
+3. **相对路径不许进 classpath**：`build/loader-dist` 这类入参在使用前一律绝对化，否则任何 `cd` 都会让它失效，
+   而失败的样子会伪装成「探针编译不过」。
+4. **没有原因的失败比失败本身更贵**：一句话的 stderr 能省掉的，是整条结论方向上的误判与被误导的产品侧排查。
+
+## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
 一条判据「写好了、在仓里、编译通过」，和它「在真实输入上真的判过一次」，是完全不同的两件事。
 前者读起来比后者安全得多——这就是这一节存在的理由。每条形制固定五栏，缺一栏就不是证据。
 
