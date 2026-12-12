@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.315",
+  "frozenVersion" : "1.2.316",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#519 成员级 @Unique 的事实写进 IR 并由消费方改从 IR 读：新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java；变更 src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java 与 src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java——三条旧断言按「已承载的事实不再记未映射」更新（其中一条方法名内嵌旧契约 StaysAGap，一并改名为 IsCarried）。convert/**、host/** 与 ir/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java" ],
-    "changed" : [ "src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java（dd96fd95fc7da8df5d348658add584680ef8659d9fa04ac4ee46f77f494caa81 → 2a961517130fe9d0f8328eebabcbb0674fd2e8d0d14e318d4bb3e19ed5fdf145）", "src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java（d8c2a10a8347f1bfcb41ac35add024bf9a0b8c3617a117db57cd101a3b48b43f → 02729eaa48571a008fa6f4d71bcff975b62305e9cfd678908e833f14b00d8a85）" ],
+    "reason" : "#519 的连带记账：consumers 面随 UmIr 改动重算 compat 摘要（umir 由 c04806cb 变 1dec4e97），并按 CI 实测把 24 件真实制品缺口基线一并下调。新增 0 / 变更 2 / 移除 0。变更 contracts/compat.json 与 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java；其余 45 件未动，逐件旧新见 PR 评论。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json（afc2a20b44e5f04fefa131095c291ad3649352232c4f0198a25d5eddf40792aa → 5c4d44bdf62c09bc7f8acaddbcefd0b72d01c566d37f6fbaad4bba5f66ef627b）", "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java（4a6e98bae8c7f21a0adb69abfc68e213d53537fafa69769b0c5debedb227c223 → c167ebaef410d226f3a462272d50ec9a54a643910b631a2198b5985b3e9d53c2）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1488,6 +1488,11 @@
     "added" : [ "src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java" ],
     "changed" : [ "src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java（dd96fd95fc7da8df5d348658add584680ef8659d9fa04ac4ee46f77f494caa81 → 2a961517130fe9d0f8328eebabcbb0674fd2e8d0d14e318d4bb3e19ed5fdf145）", "src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java（d8c2a10a8347f1bfcb41ac35add024bf9a0b8c3617a117db57cd101a3b48b43f → 02729eaa48571a008fa6f4d71bcff975b62305e9cfd678908e833f14b00d8a85）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "#519 的连带记账：consumers 面随 UmIr 改动重算 compat 摘要（umir 由 c04806cb 变 1dec4e97），并按 CI 实测把 24 件真实制品缺口基线一并下调。新增 0 / 变更 2 / 移除 0。变更 contracts/compat.json 与 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java；其余 45 件未动，逐件旧新见 PR 评论。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json（afc2a20b44e5f04fefa131095c291ad3649352232c4f0198a25d5eddf40792aa → 5c4d44bdf62c09bc7f8acaddbcefd0b72d01c566d37f6fbaad4bba5f66ef627b）", "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java（4a6e98bae8c7f21a0adb69abfc68e213d53537fafa69769b0c5debedb227c223 → c167ebaef410d226f3a462272d50ec9a54a643910b631a2198b5985b3e9d53c2）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2136,7 +2141,7 @@
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "afc2a20b44e5f04fefa131095c291ad3649352232c4f0198a25d5eddf40792aa"
+    "sha256" : "5c4d44bdf62c09bc7f8acaddbcefd0b72d01c566d37f6fbaad4bba5f66ef627b"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
@@ -2568,7 +2573,7 @@
     "sha256" : "48628a51ab262fdca5f5d0076c2d7a6940aed8d630a6130d52b4e980b1cd5add"
   }, {
     "path" : "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java",
-    "sha256" : "4a6e98bae8c7f21a0adb69abfc68e213d53537fafa69769b0c5debedb227c223"
+    "sha256" : "c167ebaef410d226f3a462272d50ec9a54a643910b631a2198b5985b3e9d53c2"
   }, {
     "path" : "src/test/java/dev/unimute/convert/DependenciesReconcileRealArtifactTest.java",
     "sha256" : "13add1e7440dee06d80fc3b05e1e9acd252570b536508f0dea08dbcbe5022405"
