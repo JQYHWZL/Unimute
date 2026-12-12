@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "959ea5169cb298eb11c1b70f33fc940d6eaf1ae1bf64cdd4032c2eb4458f78cd",
+  "sha256" : "570ef7efcb3c3826bc73e2d5400343cba45190013e532c37358648e5f6e945d8",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#506 副描述符里的 accessWidener 只留痕不擅自应用：新登记观测事件码 UNSELECTED_DESCRIPTOR_DECLARATION 并在转换期按证据落行。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/convert/UnselectedDescriptorAccessWidenerTest.java；convert/** 与 failure/** 不在冻结根内，LoaderClaims.java 与 EventCodes.java 不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.307"
+  "lastChangeReason" : "#491 宿主索引覆盖判据：索引建库来源与适用性分开判定，缺字节时先问模组装载器，并补三处判定来源用例。新增 3 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java、src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java、src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java；host/**、preflight/**、scripts/** 与 ci.yml 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.308"
 }
