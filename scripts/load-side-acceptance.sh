@@ -85,7 +85,7 @@ done
 
 mkdir -p "$OUT/logs" "$OUT/runs"
 SUMMARY="$OUT/summary-load.tsv"
-printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\texit\tseconds\n' > "$SUMMARY"
+printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tnamespace\texit\tseconds\n' > "$SUMMARY"
 
 # ---- 输入暂存：按版本 json 解析出这一版的库集（给了才做） ----
 LIB_SPEC=$LIBRARIES
@@ -192,7 +192,8 @@ while IFS= read -r jar; do
     klass="PARTIAL_LOAD"
     partial=$((partial + 1))
   fi
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "$rc" "$seconds" >> "$SUMMARY"
+  printf '%s	%s	%s	%s	%s	%s	%s	%s
+' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "$art_ns" "$rc" "$seconds" >> "$SUMMARY"
   echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} rc=$rc"
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 
