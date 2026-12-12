@@ -120,12 +120,14 @@ public final class MemberAnnotations {
             MixinClassReader.Declared declared,
             List<MemberAnnotation> members,
             List<String> shadowMembers,
-            List<String> finalMembers) {
+            List<String> finalMembers,
+            List<String> uniqueMembers) {
         public Enrichment {
             Objects.requireNonNull(declared, "enrichment.declared");
             members = List.copyOf(Objects.requireNonNull(members, "enrichment.members"));
             shadowMembers = List.copyOf(Objects.requireNonNull(shadowMembers, "enrichment.shadowMembers"));
             finalMembers = List.copyOf(Objects.requireNonNull(finalMembers, "enrichment.finalMembers"));
+            uniqueMembers = List.copyOf(Objects.requireNonNull(uniqueMembers, "enrichment.uniqueMembers"));
         }
     }
 
@@ -165,9 +167,12 @@ public final class MemberAnnotations {
      *       宿主字段那一侧由那条注入目标的 value 承载。</li>
      * </ul>
      *
-     * <p>返回 {@code false} 说明事实没有载体（成员级 {@code @Unique}）：那是缺口，不许当成已承载。
+     * <p>成员级 {@code @Unique} 自 {@code MixinClass.uniqueMembers} 落地后也有载体，不再记为缺口。
      */
     public static boolean carriesMemberFacts(Set<Kind> kindsOnMember) {
+        if (kindsOnMember.contains(Kind.UNIQUE)) {
+            return true;
+        }
         if (kindsOnMember.contains(Kind.ACCESSOR) || kindsOnMember.contains(Kind.INVOKER)) {
             return true;
         }
@@ -301,7 +306,8 @@ public final class MemberAnnotations {
                     .thenComparing(MemberAnnotation::descriptor)
                     .thenComparing(member -> member.origin().pointer()));
             return new Enrichment(
-                    withProvenance(declared), sorted, shadowMembersOf(sorted), finalMembersOf(sorted));
+                    withProvenance(declared), sorted, shadowMembersOf(sorted), finalMembersOf(sorted),
+                    uniqueMembersOf(sorted));
         }
 
         /**
@@ -359,6 +365,22 @@ public final class MemberAnnotations {
                 // 生成桥上的 @Final 说的是「访问器方法本身不可覆写」，与宿主成员的 final 语义无关。
                 boolean generator = member.getValue().contains(Kind.ACCESSOR) || member.getValue().contains(Kind.INVOKER);
                 if (member.getValue().contains(Kind.FINAL) && !generator) {
+                    identities.add(member.getKey());
+                }
+            }
+            return List.copyOf(identities);
+        }
+
+        /**
+         * {@code uniqueMembers} = 带成员级 {@code @Unique} 的成员（模组新增的私有成员），写法同上。
+         *
+         * <p>它以前没有载体，只能记 {@code UNIQUE_MEMBER_UNSUPPORTED}；现在进 IR 后由
+         * {@code MixinClass.uniqueMembers} 承载，P5 的成员事实从 IR 读，不再从 jar 直读。
+         */
+        private List<String> uniqueMembersOf(List<MemberAnnotation> sorted) {
+            java.util.TreeSet<String> identities = new java.util.TreeSet<>();
+            for (Map.Entry<String, java.util.Set<Kind>> member : kindsByMember(sorted).entrySet()) {
+                if (member.getValue().contains(Kind.UNIQUE)) {
                     identities.add(member.getKey());
                 }
             }
