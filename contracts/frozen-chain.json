@@ -3024,5 +3024,17 @@
     "changed" : [ "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java" ],
     "removed" : [ ],
     "reason" : "#505 依赖版本区间求值支持 3.0.0-0 一类预发布下界：只动解析与比较面，不放宽任何判据。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java；depend/** 不在冻结根内，VersionRange.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 285,
+    "version" : "1.2.311",
+    "manifestSha256" : "3e6480dfc6cd491141c4888804a5089eebb6275403225d839e35d79d3313bb10",
+    "anchorSha256" : "f50273aba446de149bbc5cc7c73f16ff0c8e46a1f2195b3552e19b3bc113babb",
+    "previousEntrySha256" : "c089186e54d1dff2cda3fa9060da903c16a4d6b5763ee91cd49c5ae42f37772d",
+    "commit" : "a41f9c277b7656ac5106b465617821cfded9f0a2",
+    "parentCommit" : "0473b57f5669de58f68b363fedeb6c9f8b16bf27",
+    "added" : [ "src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java" ],
+    "removed" : [ ],
+    "reason" : "#513 ModifyVariable 的槽落点支持实例处理器：装载侧与存储侧同一槽位都按实例接收者落地，静态目标上的实例处理器仍带码拒绝。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java；inject/** 不在冻结根内，arg/ArgTransform.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
