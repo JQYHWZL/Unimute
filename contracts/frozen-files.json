@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.310",
+  "frozenVersion" : "1.2.311",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#505 依赖版本区间求值支持 3.0.0-0 一类预发布下界：只动解析与比较面，不放宽任何判据。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java；depend/** 不在冻结根内，VersionRange.java 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java" ],
+    "reason" : "#513 ModifyVariable 的槽落点支持实例处理器：装载侧与存储侧同一槽位都按实例接收者落地，静态目标上的实例处理器仍带码拒绝。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java；inject/** 不在冻结根内，arg/ArgTransform.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1463,6 +1463,11 @@
     "added" : [ "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#513 ModifyVariable 的槽落点支持实例处理器：装载侧与存储侧同一槽位都按实例接收者落地，静态目标上的实例处理器仍带码拒绝。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java；inject/** 不在冻结根内，arg/ArgTransform.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1917,6 +1922,7 @@
     "src/test/java/dev/unimute/inject/arg/ModifyArgsLedgerRowTest.java" : [ "locatedButUnimplementedModifyArgsLandsALedgerRow" ],
     "src/test/java/dev/unimute/inject/arg/ModifyArgsTest.java" : [ "nonArgsHandlerShapeIsRefusedWithTheExpectedDescriptorInTheReason", "standardArgsHandlerResolvesTheWholeInvocation" ],
     "src/test/java/dev/unimute/inject/arg/ModifyVariableConstantTest.java" : [ "argsOnHeadAreRefusedInsteadOfBeingIgnored", "expandZeroConditionsIsRefusedInsteadOfBeingIgnored", "floatDiscriminatorCarriesTheConstantAndResolvesToTheLdcInstruction", "missingDiscriminatorIsRefusedInsteadOfMatchingEveryConstant", "ordinalSelectsAmongSeveralMatchingConstants", "sliceEndpointConstantIsCarriedOnTheToEndpoint", "twoDiscriminatorsAreRefusedLikeUpstream" ],
+    "src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java" : [ "anInstanceHandlerOnAStaticTargetIsStillRefusedWithItsCode", "mergedInstanceHandlerOnAStoreLands", "mergedInstanceHandlerOnTheLoadSideOfTheSameSlotLands" ],
     "src/test/java/dev/unimute/inject/arg/ModifyVariableStoreLoadDispatchTest.java" : [ "loadKindDoesNotTakeTheStoreOfASlotThatIsOnlyStored", "loadKindLandsOnTheLoadInstructionOfTheSameSlot", "storeKindDoesNotTakeTheLoadOfAParameterSlot", "storeKindLandsOnTheStoreInstructionOfThatSlot" ],
     "src/test/java/dev/unimute/inject/arg/ModifyVariableTest.java" : [ "capturedVariableOutsideItsTableScopeIsRefused", "debugNameResolvesThroughTheLocalVariableTable", "explicitIndexCarriesTheSlotAndMatchesTheStoreInstruction", "indexZeroOnANonStaticMethodIsThisAndIsRefused", "nameWithoutLocalVariableTableIsRefusedNotGuessed", "nonArgumentSlotWithoutLocalVariableTableIsRefusedBecauseItsTypeIsUnprovable", "ordinalBeyondTheSameTypedVariablesIsRefused", "printDirectiveIsRefusedBecauseItIsNotAnInjection" ],
     "src/test/java/dev/unimute/inject/arg/SliceInjectionTest.java" : [ "sliceAllSpecifierIsRejectedBecauseEndpointsMustConvergeToOneInstruction", "sliceCarriesRangeAndMovesOrdinalZeroIntoTheMarkerRegion", "sliceEndpointThatMatchesNothingIsRefusedNotDegenerated", "sliceWithToBeforeFromIsRejectedAsNegativeRange", "unknownSliceEndpointKindIsRejectedInsteadOfWideningTheSearch", "withoutSliceTheSameOrdinalSelectsTheFirstInvocationInTheWholeMethod" ],
@@ -3647,6 +3653,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/arg/ModifyVariableConstantTest.java",
     "sha256" : "0ad77e4e17949f2e66c36062a9e1974240323ef5ce8bd1ad6372166134e3cca8"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java",
+    "sha256" : "ba66301d711ca7db7a49c0ba25536aa2b623a11c664b9d0ec8101137f65c4e8b"
   }, {
     "path" : "src/test/java/dev/unimute/inject/arg/ModifyVariableStoreLoadDispatchTest.java",
     "sha256" : "c308a668c2d1bed4980e58ac5a45cdd036537340edbc35031c20541cb69d884a"
