@@ -52,6 +52,15 @@ final class AccessWidenerEngine {
     private static final java.util.concurrent.atomic.AtomicInteger transitiveApplied =
             new java.util.concurrent.atomic.AtomicInteger();
     private static final java.util.concurrent.atomic.AtomicInteger declared = new java.util.concurrent.atomic.AtomicInteger();
+    /**
+     * 真正走到 {@link #apply} 且计划里有它的类数。
+     *
+     * <p>为什么必须与 {@code applied}、{@code declared} 分开：三者一起才能回答「放宽没生效」是哪一种——
+     * {@code planned} 是声明条数、{@code reached} 是这些声明所在的类真的被我们定义过、{@code applied} 是
+     * 字节真的被改了。只有 {@code reached=0} 才说明「那条路径没走到」，{@code declared>0 且 reached>0 且 applied=0}
+     * 则说明「走到了但没有可改的位」。把三者折成一个数，两种情形在日志里长得一样。
+     */
+    private static final java.util.concurrent.atomic.AtomicInteger reached = new java.util.concurrent.atomic.AtomicInteger();
     private static volatile int transitiveDeclared;
 
     private AccessWidenerEngine() {}
@@ -91,11 +100,25 @@ final class AccessWidenerEngine {
                     .thenComparing(Statement::transitive));
         }
         plan = Map.copyOf(built);
+        registerShutdownReport();
         declared.set(total);
         transitiveDeclared = transitive;
         applied.set(0);
         transitiveApplied.set(0);
+        reached.set(0);
     }
+
+    /** 进程结束时的最终三数：只在第一次 install 时注册一次，输出带 {@code stage=shutdown}。 */
+    private static void registerShutdownReport() {
+        if (shutdownReportRegistered) {
+            return;
+        }
+        shutdownReportRegistered = true;
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> System.out.println(summary("shutdown")),
+                "access-widener-report"));
+    }
+
+    private static volatile boolean shutdownReportRegistered;
 
     /** 清空计划与计数（用例之间必须回到干净状态，否则上一件的放宽会漏到下一件）。 */
     static void reset() {
@@ -104,6 +127,7 @@ final class AccessWidenerEngine {
         transitiveDeclared = 0;
         applied.set(0);
         transitiveApplied.set(0);
+        reached.set(0);
     }
 
     /**
@@ -118,6 +142,8 @@ final class AccessWidenerEngine {
         if (statements == null || statements.isEmpty()) {
             return bytes;
         }
+        boolean firstReached = reached.incrementAndGet() == 1;
+        System.out.println("access-widener reached name=" + internalName + " statements=" + statements.size());
         Widener widener = new Widener(internalName, statements);
         new ClassReader(bytes).accept(widener, 0);
         if (!widener.changed) {
@@ -125,6 +151,11 @@ final class AccessWidenerEngine {
         }
         byte[] widened = widener.bytes();
         applied.addAndGet(widener.changedStatements);
+        if (firstReached) {
+            // 打完这一类的字节之后再报：`first-reached` 那行必须已经包含本次的 applied，
+            // 否则读的人会看到 reached=1 applied=0，把「这一条放宽成功了」读成「没有可改的位」。
+            System.out.println(summary("first-reached"));
+        }
         if (widener.changedTransitive) {
             transitiveApplied.incrementAndGet();
         }
@@ -138,10 +169,22 @@ final class AccessWidenerEngine {
      * 否则我们的行为比上游宽松而日志里没有痕迹。
      */
     static String summary() {
+        return summary("current");
+    }
+
+    /**
+     * 带阶段标记的自证行。
+     *
+     * <p>为什么必须带阶段：构造期打一次时 {@code reached} 必然为 0（那时还没有任何类被定义），
+     * 读的人会把「打印太早」读成「这条路径没走到」。所以只在**首条 reached** 与**进程结束时**各打一次，
+     * 两条都写清自己在哪个阶段。
+     */
+    static String summary(String stage) {
         int total = declared.get();
         int changed = applied.get();
         int transitive = transitiveDeclared;
-        String line = COMPONENT + " declared=" + total + " applied=" + changed + " missed=" + Math.max(0, total - changed)
+        String line = COMPONENT + " stage=" + stage + " declared=" + total + " reached=" + reached.get() + " applied=" + changed
+                + " missed=" + Math.max(0, total - changed)
                 + " transitive-declared=" + transitive + " transitive-applied=" + transitiveApplied.get()
                 + " scope=global（上游 transitive-* 只对依赖方生效；我们共享一个类空间，故全局放宽）";
         if (transitive == 0) {
