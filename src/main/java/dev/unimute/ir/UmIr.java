@@ -416,6 +416,7 @@ public final class UmIr {
             boolean optional,
             List<String> shadowMembers,
             List<String> finalMembers,
+            List<String> uniqueMembers,
             @JsonInclude(JsonInclude.Include.NON_NULL) Integer priority) {
 
         /**
@@ -434,6 +435,8 @@ public final class UmIr {
                     sortedKeys(Objects.requireNonNull(shadowMembers, "mixinClass.shadowMembers"), "mixinClass.shadowMembers");
             finalMembers =
                     sortedKeys(Objects.requireNonNull(finalMembers, "mixinClass.finalMembers"), "mixinClass.finalMembers");
+            uniqueMembers =
+                    sortedKeys(Objects.requireNonNull(uniqueMembers, "mixinClass.uniqueMembers"), "mixinClass.uniqueMembers");
             if (priority != null && priority < 0) {
                 throw new IllegalArgumentException(
                         "mixinClass.priority 不得为负（上游用 -1 表示「未声明」，读注解时该折成「不声明」而不是写进 IR）: "
@@ -469,6 +472,7 @@ public final class UmIr {
                     true,
                     shadowMembers,
                     finalMembers,
+                    uniqueMembers,
                     priority);
         }
 
@@ -530,6 +534,7 @@ public final class UmIr {
                 boolean optional,
                 List<String> shadowMembers,
                 List<String> finalMembers,
+                List<String> uniqueMembers,
                 OptionalInt priority) {
             this(
                     className,
@@ -540,7 +545,42 @@ public final class UmIr {
                     optional,
                     shadowMembers,
                     finalMembers,
+                    uniqueMembers,
                     priority.isPresent() ? Integer.valueOf(priority.getAsInt()) : null);
+        }
+
+        /** 兼容入口：{@code uniqueMembers} 落地之前的规范构造器写法（{@code Integer} 优先级）。 */
+        public MixinClass(
+                String className,
+                String classEntry,
+                Side side,
+                List<InjectionTarget> injectionTargets,
+                Origin origin,
+                boolean optional,
+                List<String> shadowMembers,
+                List<String> finalMembers,
+                Integer priority) {
+            this(className, classEntry, side, injectionTargets, origin, optional,
+                    shadowMembers, finalMembers, List.of(), priority);
+        }
+
+        /**
+         * 兼容入口：{@code uniqueMembers} 落地之前的写法（{@code shadowMembers} / {@code finalMembers} / 优先级）。
+         *
+         * <p>保留它只为既有调用点不必同时改一栏——新代码用规范构造器，需要 {@code @Unique} 成员时必须显式传。
+         */
+        public MixinClass(
+                String className,
+                String classEntry,
+                Side side,
+                List<InjectionTarget> injectionTargets,
+                Origin origin,
+                boolean optional,
+                List<String> shadowMembers,
+                List<String> finalMembers,
+                OptionalInt priority) {
+            this(className, classEntry, side, injectionTargets, origin, optional,
+                    shadowMembers, finalMembers, List.of(), priority);
         }
 
         public MixinClass(
@@ -559,6 +599,7 @@ public final class UmIr {
                     origin,
                     optional,
                     shadowMembers,
+                    List.of(),
                     List.of(),
                     (Integer) null);
         }
@@ -579,6 +620,7 @@ public final class UmIr {
                     false,
                     List.of(),
                     List.of(),
+                    List.of(),
                     (Integer) null);
         }
 
@@ -591,6 +633,7 @@ public final class UmIr {
                     injectionTargets,
                     origin,
                     false,
+                    List.of(),
                     List.of(),
                     List.of(),
                     (Integer) null);

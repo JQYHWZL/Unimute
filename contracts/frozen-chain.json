@@ -3072,5 +3072,29 @@
     "changed" : [ "src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java" ],
     "removed" : [ ],
     "reason" : "#491 宿主索引覆盖判据（重冻在 287 之后）：索引来源、库适用性与产物覆盖各一条判据，缺字节时先问模组装载器，provenance 的源改记真客户端 jar。新增 3 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java、src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java、src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java；host/**、preflight/**、scripts/**、ci.yml 与 handoffs/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 289,
+    "version" : "1.2.315",
+    "manifestSha256" : "382dbfe8ce5df99440df6cb1cc9a5adb68d2818ac6cc948bdc9ae6dafc5f2a78",
+    "anchorSha256" : "9bdb02d71f21534876564ad1e9417a23c942c517681a54035101db1f873f7b6a",
+    "previousEntrySha256" : "2d227eff427fdc1a8dd6148272203254a7bc2e3e070d585de5d55a1eee73df7c",
+    "commit" : "90d7200c5deb4f3de9cc11f436cd5056691ed323",
+    "parentCommit" : "7f0ee9285b3c97af9b303c54586e1c73f9038cb4",
+    "added" : [ "src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java", "src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java", "src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java" ],
+    "removed" : [ ],
+    "reason" : "#519 成员级 @Unique 的事实写进 IR 并由消费方改从 IR 读：新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java；变更 src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java 与 src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java——三条旧断言按「已承载的事实不再记未映射」更新（其中一条方法名内嵌旧契约 StaysAGap，一并改名为 IsCarried）。convert/**、host/** 与 ir/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 290,
+    "version" : "1.2.316",
+    "manifestSha256" : "4275386246e6a29d72dd4d884d5e744fc90709fe1e26568eb4e7fa251ea00df1",
+    "anchorSha256" : "a5fd88792472ddf5b5183c33daa23ec27371238e705d5a5750e660b98f3a691d",
+    "previousEntrySha256" : "e8a2bad2db3a4298940d0a1718fc9fd9e31f4cb9624c38c372807db21ad0c270",
+    "commit" : "8b2b0fbe6e2269f603e6871f23b1c4a4b1c5f37f",
+    "parentCommit" : "90d7200c5deb4f3de9cc11f436cd5056691ed323",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json", "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java" ],
+    "removed" : [ ],
+    "reason" : "#519 的连带记账：consumers 面随 UmIr 改动重算 compat 摘要（umir 由 c04806cb 变 1dec4e97），并按 CI 实测把 24 件真实制品缺口基线一并下调。新增 0 / 变更 2 / 移除 0。变更 contracts/compat.json 与 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java；其余 45 件未动，逐件旧新见 PR 评论。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
