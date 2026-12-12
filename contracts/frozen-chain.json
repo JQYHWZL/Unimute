@@ -2988,5 +2988,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/UnselectedDescriptorAccessWidenerTest.java" ],
     "removed" : [ ],
     "reason" : "#506 副描述符里的 accessWidener 只留痕不擅自应用：新登记观测事件码 UNSELECTED_DESCRIPTOR_DECLARATION 并在转换期按证据落行。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/convert/UnselectedDescriptorAccessWidenerTest.java；convert/** 与 failure/** 不在冻结根内，LoaderClaims.java 与 EventCodes.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 282,
+    "version" : "1.2.308",
+    "manifestSha256" : "ad8142973dbeb39bd59e4080d4a5a164d1ff501e3bada83cd7075fd152cf9287",
+    "anchorSha256" : "6ab82a1b917efe8c72c040aa7c7a004cfdc4b83900d9353a0108b3e5e31d55ca",
+    "previousEntrySha256" : "4d0883eb731a52cc238954c87513b9965465266922e86e8d57b9ec8770356ffc",
+    "commit" : "971a0ddc7928c88a9acabb92c0830775e62f2c37",
+    "parentCommit" : "d99a29fe3470e19c1dba930cbc4482d346fc9669",
+    "added" : [ "src/test/java/dev/unimute/host/IntermediaryNamesColumnParityTest.java", "src/test/java/dev/unimute/host/RemapToLoaderKeepsEveryClassTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/IntermediaryNamesColumnParityTest.java", "src/test/java/dev/unimute/host/RemapToLoaderKeepsEveryClassTest.java" ],
+    "removed" : [ ],
+    "reason" : "#497 装配面 parity 的两处判定来源用例：tiny 表列一致性（remap 与 map 同名同解）与官方名→intermediary→重映射后每个类都能被宿主加载器装载。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/IntermediaryNamesColumnParityTest.java、src/test/java/dev/unimute/host/RemapToLoaderKeepsEveryClassTest.java；host/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
