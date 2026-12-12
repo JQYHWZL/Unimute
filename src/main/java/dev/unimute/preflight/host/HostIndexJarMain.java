@@ -252,6 +252,10 @@ public final class HostIndexJarMain {
         if (libraryList != null) {
             // 写成「声明几条 / 并进几条」：两数相等且大于 0 才是消费方敢说「本版本确实没有这个类」的凭据。
             HostIndexJarBuilder.writeLibraryInventory(projection.jar(), librariesDeclared, librariesDeclared);
+            // 并库时投影器的输入是合成源，provenance 会记下它的 sha；来源身份必须是**真 client jar**，
+            // 否则消费方的 provenance 自证必然红（它拿真 client 的 sha 比）。写完与回读核对在同一次调用里。
+            HostIndexJarBuilder.rewriteSourceIdentity(projection.jar(), clientJar);
+            out.println("sha256=" + HostIndexJarBuilder.sha256(projection.jar()));
             out.println("libraries.declared=" + librariesDeclared + " libraries.resolved=" + librariesDeclared);
             java.nio.file.Files.deleteIfExists(librarySource);
         }
