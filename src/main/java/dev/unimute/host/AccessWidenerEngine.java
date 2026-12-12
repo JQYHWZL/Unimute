@@ -52,6 +52,15 @@ final class AccessWidenerEngine {
     private static final java.util.concurrent.atomic.AtomicInteger transitiveApplied =
             new java.util.concurrent.atomic.AtomicInteger();
     private static final java.util.concurrent.atomic.AtomicInteger declared = new java.util.concurrent.atomic.AtomicInteger();
+    /**
+     * 真正走到 {@link #apply} 且计划里有它的类数。
+     *
+     * <p>为什么必须与 {@code applied}、{@code declared} 分开：三者一起才能回答「放宽没生效」是哪一种——
+     * {@code planned} 是声明条数、{@code reached} 是这些声明所在的类真的被我们定义过、{@code applied} 是
+     * 字节真的被改了。只有 {@code reached=0} 才说明「那条路径没走到」，{@code declared>0 且 reached>0 且 applied=0}
+     * 则说明「走到了但没有可改的位」。把三者折成一个数，两种情形在日志里长得一样。
+     */
+    private static final java.util.concurrent.atomic.AtomicInteger reached = new java.util.concurrent.atomic.AtomicInteger();
     private static volatile int transitiveDeclared;
 
     private AccessWidenerEngine() {}
@@ -95,6 +104,7 @@ final class AccessWidenerEngine {
         transitiveDeclared = transitive;
         applied.set(0);
         transitiveApplied.set(0);
+        reached.set(0);
     }
 
     /** 清空计划与计数（用例之间必须回到干净状态，否则上一件的放宽会漏到下一件）。 */
@@ -104,6 +114,7 @@ final class AccessWidenerEngine {
         transitiveDeclared = 0;
         applied.set(0);
         transitiveApplied.set(0);
+        reached.set(0);
     }
 
     /**
@@ -118,6 +129,8 @@ final class AccessWidenerEngine {
         if (statements == null || statements.isEmpty()) {
             return bytes;
         }
+        reached.incrementAndGet();
+        System.out.println("access-widener reached name=" + internalName + " statements=" + statements.size());
         Widener widener = new Widener(internalName, statements);
         new ClassReader(bytes).accept(widener, 0);
         if (!widener.changed) {
@@ -141,7 +154,8 @@ final class AccessWidenerEngine {
         int total = declared.get();
         int changed = applied.get();
         int transitive = transitiveDeclared;
-        String line = COMPONENT + " declared=" + total + " applied=" + changed + " missed=" + Math.max(0, total - changed)
+        String line = COMPONENT + " declared=" + total + " reached=" + reached.get() + " applied=" + changed
+                + " missed=" + Math.max(0, total - changed)
                 + " transitive-declared=" + transitive + " transitive-applied=" + transitiveApplied.get()
                 + " scope=global（上游 transitive-* 只对依赖方生效；我们共享一个类空间，故全局放宽）";
         if (transitive == 0) {

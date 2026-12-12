@@ -98,6 +98,22 @@ class AccessWidenerApplicationTest {
     }
 
     @Test
+    void reachedSeparatesNotOnThisPathFromNothingToWiden() {
+        AccessWidenerEngine.install(List.of(widener(declaration(
+                UmIr.AccessModifier.ACCESSIBLE, UmIr.AccessTargetKind.FIELD, OWNER + "#secretLjava/lang/String;",
+                false))));
+
+        // 计划里有的类：reached 必须涨（说明这条路径真的走到了）。
+        AccessWidenerEngine.apply(OWNER, probeClass());
+        assertTrue(AccessWidenerEngine.summary().contains("reached=1"),
+                "走到 apply 的带声明类必须记进 reached：" + AccessWidenerEngine.summary());
+        // 计划里没有的类：reached 不涨（不把「没走这条路」混进「没声明」）。
+        AccessWidenerEngine.apply("probe/Unrelated", probeClass());
+        assertTrue(AccessWidenerEngine.summary().contains("reached=1"),
+                "没声明的类不该让 reached 涨：" + AccessWidenerEngine.summary());
+    }
+
+    @Test
     void aClassLevelAccessibleEntryWidensTheClassItself() {
         AccessWidenerEngine.install(List.of(widener(declaration(
                 UmIr.AccessModifier.ACCESSIBLE, UmIr.AccessTargetKind.CLASS, "probe/HiddenProbe", false))));
