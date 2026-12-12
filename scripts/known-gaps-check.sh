@@ -35,9 +35,17 @@ fail() {
   violations=$((violations + 1))
 }
 
+# Section headings live in plain variables so the awk command words stay ASCII
+# (tools/lint CMD-NON-ASCII: no non-ASCII where the shell resolves a command name).
+index_heading="## 缺口索引"
+no_entry_heading="## 无入口"
+h2_heading="## "
+
 # Index table only: from the index heading up to the no-entry summary heading.
-index_part=$(awk '/^## 缺口索引/{on=1} on && /^## 无入口/{exit} on' "$doc")
-summary_part=$(awk '/^## 无入口/{on=1; next} on && /^## /{on=0} on' "$doc")
+index_part=$(awk -v start="$index_heading" -v stop="$no_entry_heading" \
+  'index($0, start) == 1 {on = 1} on && index($0, stop) == 1 {exit} on' "$doc")
+summary_part=$(awk -v start="$no_entry_heading" -v stop="$h2_heading" \
+  'index($0, start) == 1 {on = 1; next} on && index($0, stop) == 1 {on = 0} on' "$doc")
 
 rows=$(printf '%s\n' "$index_part" | grep -c '^| G-[0-9][0-9] |')
 rows=${rows:-0}
