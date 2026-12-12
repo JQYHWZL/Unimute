@@ -103,20 +103,20 @@ class MemberAnnotationCarriedFactTest {
 
     /** 另一个方向：没有载体的成员级 {@code @Unique} 必须留痕，并且是缺口放行而不是整件拒绝。 */
     @Test
-    void memberLevelUniqueStaysAGapAndNeverRefusesTheArtifact(@TempDir Path directory) throws IOException {
+    void memberLevelUniqueIsCarriedAndNeverRefusesTheArtifact(@TempDir Path directory) throws IOException {
         byte[] bytes = mixin(List.of("unique-field"));
 
         MemberAnnotations.Enrichment enrichment = MemberAnnotations.enrich("FABRIC", MIXIN_CLASS, MIXIN_ENTRY, bytes);
-        List<MixinClassReader.Unmapped> unmapped = enrichment.declared().unmappable();
-        assertEquals(1, unmapped.size(), () -> "成员级 @Unique 只记一条，不重复记账: " + unmapped);
+        // 成员级 @Unique 自 UmIr.MixinClass#uniqueMembers 落地后有载体：事实落在这里，不再进未映射清单。
         assertEquals(
-                "mixinMember.unique",
-                unmapped.get(0).declaration(),
-                "声明键必须与类级 @Unique 分开：这两件事各有各的码");
-        assertEquals(MIXIN_CLASS + "#flag", unmapped.get(0).location(), "字段级条目的位置不带注解后缀");
+                List.of("flag:Z"),
+                enrichment.uniqueMembers(),
+                () -> "成员级 @Unique 必须有 IR 载体，写法与 shadowMembers 相同: " + enrichment.uniqueMembers());
         assertTrue(
-                unmapped.get(0).reason().contains("；成员 flag 描述符 Z"),
-                () -> "理由必须指到具体成员与描述符，读者才能独立复核: " + unmapped.get(0).reason());
+                enrichment.declared().unmappable().stream()
+                        .noneMatch(item -> item.declaration().equals("mixinMember.unique")),
+                () -> "已承载的事实不得再记未映射——同一件事记两遍会让清单非空而按 CLS-006 拒绝: "
+                        + enrichment.declared().unmappable());
         assertTrue(
                 enrichment.shadowMembers().isEmpty(),
                 () -> "@Unique 是模组自己的成员，不许进 shadowMembers——下游会拿它去宿主里找并报"
@@ -125,14 +125,16 @@ class MemberAnnotationCarriedFactTest {
         FabricConverter.Outcome.Converted converted = assertInstanceOf(
                 FabricConverter.Outcome.Converted.class,
                 new FabricConverter().convert(modJar(directory, bytes)),
-                "@Unique 是能力缺口，不是整件拒绝");
+                "@Unique 已有载体，仍不许把整件判死");
         assertTrue(converted.ir().unmappedDeclarations().isEmpty(), "缺口不进 unmappedDeclarations，否则按 CLS-006 拒绝");
-        assertEquals(1, converted.gaps().size(), () -> "缺口必须逐条点名: " + converted.gaps());
+        assertTrue(
+                converted.gaps().stream()
+                        .noneMatch(gap -> gap.code().equals(CapabilityGapCodes.Code.UNIQUE_MEMBER_UNSUPPORTED.code())),
+                () -> "已承载的 @Unique 不许再产 UNIQUE_MEMBER_UNSUPPORTED: " + converted.gaps());
         assertEquals(
-                CapabilityGapCodes.Code.UNIQUE_MEMBER_UNSUPPORTED.code(),
-                converted.gaps().get(0).code(),
-                "成员级 @Unique 必须用成员级那枚码；借用类级码会让报表分不出两种形态");
-        assertEquals("mixinMember.unique", converted.gaps().get(0).declaration());
+                List.of("flag:Z"),
+                converted.ir().mixins().get(0).mixins().get(0).uniqueMembers(),
+                "IR 必须承载这条成员，否则消费方还得回头直读 jar");
     }
 
     /**
