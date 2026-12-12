@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.312",
+  "frozenVersion" : "1.2.313",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#500 仲裁面改按制品与内嵌副本区分：同一内嵌库被两个父制品各打一份继续加载、两件顶层制品同名仍带码拒，版本区间断点按 Maven 语义比较。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java、src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java；host/** 不在冻结根内，arbitration/Arbitrator.java 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java", "src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java" ],
-    "changed" : [ ],
+    "reason" : "#287 schema amendment：mixinClass 增加 uniqueMembers（@Unique 成员载体，与 shadowMembers 同构）。新增 0 / 变更 2 / 移除 0。变更 schema/umir-v1.schema.json（新增可选 uniqueMembers，不进 required）与 contracts/compat.json（umir 摘要由 257205e0 重算为 c04806cb）。缺省语义按「缺省不等于已承载」写进 description：转换器读到 @Unique 而没写进 IR 时仍记 UNIQUE_MEMBER_UNSUPPORTED。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json（4aa413fc10785c878eb129c840defb535200a3e545e13228b02dbb83e14d46d6 → afc2a20b44e5f04fefa131095c291ad3649352232c4f0198a25d5eddf40792aa）", "schema/umir-v1.schema.json（96bbbf80f132e8588ecd0871e0d536119ba2371480814676bfaedfec21e23da4 → ded4f17e4b498a9bbba854511d5c302a879563f6380f5f17d6ee5d72fb52753a）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1473,6 +1473,11 @@
     "added" : [ "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java", "src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#287 schema amendment：mixinClass 增加 uniqueMembers（@Unique 成员载体，与 shadowMembers 同构）。新增 0 / 变更 2 / 移除 0。变更 schema/umir-v1.schema.json（新增可选 uniqueMembers，不进 required）与 contracts/compat.json（umir 摘要由 257205e0 重算为 c04806cb）。缺省语义按「缺省不等于已承载」写进 description：转换器读到 @Unique 而没写进 IR 时仍记 UNIQUE_MEMBER_UNSUPPORTED。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json（4aa413fc10785c878eb129c840defb535200a3e545e13228b02dbb83e14d46d6 → afc2a20b44e5f04fefa131095c291ad3649352232c4f0198a25d5eddf40792aa）", "schema/umir-v1.schema.json（96bbbf80f132e8588ecd0871e0d536119ba2371480814676bfaedfec21e23da4 → ded4f17e4b498a9bbba854511d5c302a879563f6380f5f17d6ee5d72fb52753a）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2117,7 +2122,7 @@
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "4aa413fc10785c878eb129c840defb535200a3e545e13228b02dbb83e14d46d6"
+    "sha256" : "afc2a20b44e5f04fefa131095c291ad3649352232c4f0198a25d5eddf40792aa"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
@@ -2279,7 +2284,7 @@
     "sha256" : "6d27715bbdce8bf665883445bde7a0f35a10a0f74baf9a63b4bbb3f4f26b7ebd"
   }, {
     "path" : "schema/umir-v1.schema.json",
-    "sha256" : "96bbbf80f132e8588ecd0871e0d536119ba2371480814676bfaedfec21e23da4"
+    "sha256" : "ded4f17e4b498a9bbba854511d5c302a879563f6380f5f17d6ee5d72fb52753a"
   }, {
     "path" : "schema/umir-v2.schema.json",
     "sha256" : "3eda1f1a807973d2a3ad47f82b5eac02892b5b8d2cc84e343113598d2d077b89"

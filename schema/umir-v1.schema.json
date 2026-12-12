@@ -517,6 +517,15 @@
             "minLength": 1
           },
           "uniqueItems": true
+        },
+        "uniqueMembers": {
+          "description": "@Unique 声明的新增成员（name+descriptor，与 shadowMembers 同一种写法）。与 @Shadow 方向相反：这些是模组在混合类里新增、不并入宿主的成员。只承载声明，运行期语义属注入层；按成员名字典序写入（排序保证确定性，uniqueItems 只挡重复，不负责次序）。**缺省不等于已承载**：旧 IR 缺这个字段表示「没有 @Unique 成员或由旧版本产出」，转换器读到 @Unique 却没写进这里时仍要记 UNIQUE_MEMBER_UNSUPPORTED。",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
         }
       }
     },
