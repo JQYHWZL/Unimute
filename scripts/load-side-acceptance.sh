@@ -85,7 +85,7 @@ done
 
 mkdir -p "$OUT/logs" "$OUT/runs"
 SUMMARY="$OUT/summary-load.tsv"
-printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tnamespace\texit\tseconds\n' > "$SUMMARY"
+printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tgap-codes\tnamespace\texit\tseconds\n' > "$SUMMARY"
 
 # ---- 输入暂存：按版本 json 解析出这一版的库集（给了才做） ----
 LIB_SPEC=$LIBRARIES
@@ -178,6 +178,7 @@ while IFS= read -r jar; do
   gaps=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-artifacts=\([0-9]*\).*/\1/p')
   gaplines=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-lines=\([0-9]*\).*/\1/p')
   firstgap=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*first-gap=\([A-Za-z0-9_-]*\).*/\1/p')
+  gapcodes=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-codes=\([A-Za-z0-9_,-]*\).*/\1/p')
   klass=""
   if [ "$rc" -eq 1 ]; then
     klass="REFUSED"
@@ -200,7 +201,7 @@ while IFS= read -r jar; do
     partial=$((partial + 1))
   fi
   printf '%s	%s	%s	%s	%s	%s	%s	%s
-' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "$art_ns" "$rc" "$seconds" >> "$SUMMARY"
+' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "${gapcodes:--}" "$art_ns" "$rc" "$seconds" >> "$SUMMARY"
   echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} rc=$rc"
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 
