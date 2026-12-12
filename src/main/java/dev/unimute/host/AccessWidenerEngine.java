@@ -148,10 +148,7 @@ final class AccessWidenerEngine {
         if (statements == null || statements.isEmpty()) {
             return bytes;
         }
-        if (reached.incrementAndGet() == 1) {
-            // 首条 reached 就是「这条路径真的走到了」的那一刻：此时把三数打出来才有信息量。
-            System.out.println(summary("first-reached"));
-        }
+        boolean firstReached = reached.incrementAndGet() == 1;
         System.out.println("access-widener reached name=" + internalName + " statements=" + statements.size());
         Widener widener = new Widener(internalName, statements);
         new ClassReader(bytes).accept(widener, 0);
@@ -160,6 +157,11 @@ final class AccessWidenerEngine {
         }
         byte[] widened = widener.bytes();
         applied.addAndGet(widener.changedStatements);
+        if (firstReached) {
+            // 打完这一类的字节之后再报：`first-reached` 那行必须已经包含本次的 applied，
+            // 否则读的人会看到 reached=1 applied=0，把「这一条放宽成功了」读成「没有可改的位」。
+            System.out.println(summary("first-reached"));
+        }
         if (widener.changedTransitive) {
             transitiveApplied.incrementAndGet();
         }
