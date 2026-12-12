@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.308",
+  "frozenVersion" : "1.2.309",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#497 装配面 parity 的两处判定来源用例：tiny 表列一致性（remap 与 map 同名同解）与官方名→intermediary→重映射后每个类都能被宿主加载器装载。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/IntermediaryNamesColumnParityTest.java、src/test/java/dev/unimute/host/RemapToLoaderKeepsEveryClassTest.java；host/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/host/IntermediaryNamesColumnParityTest.java", "src/test/java/dev/unimute/host/RemapToLoaderKeepsEveryClassTest.java" ],
+    "reason" : "#499 同一 mod id 落在两件单元上时不再让排序器抛内部异常：排序键与出口守卫改按制品文件名加 mod id，依赖图仍按 mod id，并补排序面用例。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java；host/** 不在冻结根内，LoadOrder.java 与 LoaderPipeline.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1453,6 +1453,11 @@
     "added" : [ "src/test/java/dev/unimute/host/IntermediaryNamesColumnParityTest.java", "src/test/java/dev/unimute/host/RemapToLoaderKeepsEveryClassTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#499 同一 mod id 落在两件单元上时不再让排序器抛内部异常：排序键与出口守卫改按制品文件名加 mod id，依赖图仍按 mod id，并补排序面用例。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java；host/** 不在冻结根内，LoadOrder.java 与 LoaderPipeline.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1732,6 +1737,7 @@
     "src/test/java/dev/unimute/host/LibraryInventoryWiringTest.java" : [ "aManifestInHandFillsTheRealLibraryCountAndDrivesCoverage", "withoutAManifestTheCountStaysUnknownAndCoverageStaysIncomplete" ],
     "src/test/java/dev/unimute/host/LibrarySetAttributionTest.java" : [ "classOutsideThePinnedLibrariesKeepsTheOriginalAttribution", "missingPinnedLibraryClassNamesTheCoordinateVersionAndSha" ],
     "src/test/java/dev/unimute/host/LoadClassSetTest.java" : [ "classFromAnUnshippedLibraryIsAbsentNotUnknown", "classInASiblingModuleOfTheSameArtifactIsFound", "getCommonSuperClass", "unreadableContainerTurnsAbsenceIntoNotCovered" ],
+    "src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java" : [ "aCycleFreePairStillComesBackInOrder", "aLibraryBundledByTwoParentsIsOrderedInsteadOfCrashing", "aSelfReferencingEdgeIsSkippedInsteadOfBecomingACycle", "anEmptyInputGivesAnEmptyPlan", "countId", "theSameUnitTwiceIsStillRefused" ],
     "src/test/java/dev/unimute/host/LoadOrderTest.java" : [ "aDuplicateModIdStopsTheSortInsteadOfPickingOneSilently", "aModThatDoesBothTouchesVanillaAndAnotherModIsPlacedLast", "dependencyCycleKeepsTheGraphRefusalAndTheOrderStillTerminates", "fiveTiersLandInTheirDeclaredOrder", "sameInputGivesTheSameOrderTwiceAndIgnoresTheInputOrder", "tiersTwoAndFourComeOnlyFromTheGraphsRequiredEdges", "undecidableEvidenceFallsBackToOrdinaryWithATrace", "vanillaRegistryAndDataOverridesAlsoLandInTheFirstTier" ],
     "src/test/java/dev/unimute/host/LoadReportHandleTest.java" : [ "freshSession", "laterReadersShareTheFirstEvaluationInsteadOfRebuildingTheReport" ],
     "src/test/java/dev/unimute/host/LoadReportPartialRefusalMergeTest.java" : [ "aLoadedArtifactKeepsExactlyOneRow", "aRefusalThatBelongsToNoRowIsNotDropped" ],
@@ -3110,6 +3116,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/LoadClassSetTest.java",
     "sha256" : "ff7fe893b08616e3f0b23badab2d0ac51084541376f6d51bc8e9e7a57f02433d"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java",
+    "sha256" : "8d5dfb4ba56c0191f5418c70b65a82bf0bbb15ce463286ba3fafc5c42093863d"
   }, {
     "path" : "src/test/java/dev/unimute/host/LoadOrderTest.java",
     "sha256" : "dc55d443564e53ecdcfed88c1b3a9ae2ac86e2771448eaf2018cb57c6a5a46df"
