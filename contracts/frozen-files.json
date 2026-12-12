@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.314",
+  "frozenVersion" : "1.2.315",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#491 宿主索引覆盖判据（重冻在 287 之后）：索引来源、库适用性与产物覆盖各一条判据，缺字节时先问模组装载器，provenance 的源改记真客户端 jar。新增 3 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java、src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java、src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java；host/**、preflight/**、scripts/**、ci.yml 与 handoffs/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java" ],
-    "changed" : [ ],
+    "reason" : "#519 成员级 @Unique 的事实写进 IR 并由消费方改从 IR 读：新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java；变更 src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java 与 src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java——三条旧断言按「已承载的事实不再记未映射」更新（其中一条方法名内嵌旧契约 StaysAGap，一并改名为 IsCarried）。convert/**、host/** 与 ir/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java（dd96fd95fc7da8df5d348658add584680ef8659d9fa04ac4ee46f77f494caa81 → 2a961517130fe9d0f8328eebabcbb0674fd2e8d0d14e318d4bb3e19ed5fdf145）", "src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java（d8c2a10a8347f1bfcb41ac35add024bf9a0b8c3617a117db57cd101a3b48b43f → 02729eaa48571a008fa6f4d71bcff975b62305e9cfd678908e833f14b00d8a85）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1483,6 +1483,11 @@
     "added" : [ "src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#519 成员级 @Unique 的事实写进 IR 并由消费方改从 IR 读：新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java；变更 src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java 与 src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java——三条旧断言按「已承载的事实不再记未映射」更新（其中一条方法名内嵌旧契约 StaysAGap，一并改名为 IsCarried）。convert/**、host/** 与 ir/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java（dd96fd95fc7da8df5d348658add584680ef8659d9fa04ac4ee46f77f494caa81 → 2a961517130fe9d0f8328eebabcbb0674fd2e8d0d14e318d4bb3e19ed5fdf145）", "src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java（d8c2a10a8347f1bfcb41ac35add024bf9a0b8c3617a117db57cd101a3b48b43f → 02729eaa48571a008fa6f4d71bcff975b62305e9cfd678908e833f14b00d8a85）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1646,9 +1651,10 @@
     "src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java" : [ "assertChecks", "conclusion", "describe", "everyRealForgeArtifactEntersTheConversionLayer", "isMetadataFieldOfTheS2Scope", "isPureForgeArtifact", "manifestMixinConfigsAndModsTomlDeclarationsAgreeOnRealArtifacts", "row", "s2MetadataTargetArtifactsNoLongerRefusedForMetadata" ],
     "src/test/java/dev/unimute/convert/forge/ForgeTomlFixtures.java" : [ ],
     "src/test/java/dev/unimute/convert/forge/ForgeTopLevelScalarTest.java" : [ "quotedLoaderVersionIsKeptForTheTargetVersionGate", "toml" ],
-    "src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java" : [ "carriedMemberFactsAreNotRecordedAsUnmappedDeclarations", "memberLevelUniqueStaysAGapAndNeverRefusesTheArtifact" ],
+    "src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java" : [ "carriedMemberFactsAreNotRecordedAsUnmappedDeclarations", "memberLevelUniqueIsCarriedAndNeverRefusesTheArtifact" ],
     "src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java" : [ "declareMixinTarget", "descriptorlessSelectorIsCarriedInsteadOfRecordedInTheConverter", "field", "foreignMemberAnnotationIsTracedButNeverRefused", "memberAnnotatedArtifactConvertsAndSpellsTheUncarriedMemberOut", "method", "methodWithElement", "methodWithValue", "recordsTheSixMemberAnnotationsWithMemberDescriptorAndOrigin", "unimplementedMixinMemberAnnotationBecomesAGapInsteadOfRefusingTheArtifact" ],
     "src/test/java/dev/unimute/convert/member/MemberHostClaimTest.java" : [ "onlyHostOwnedMembersAreClaimedAndInAParseableForm" ],
+    "src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java" : [ "aUniqueMemberIsCarriedIntoTheIrAndStopsBeingAGap", "theSameMemberIsListedOnceEvenWithSeveralAnnotations", "withoutAUniqueMemberTheListIsEmptyAndThatIsNotAClaim" ],
     "src/test/java/dev/unimute/convert/nativepackage/NativePackageTest.java" : [ "abJarWithoutTheThreeFilesIsAPlainJar", "goldenPackageVerifiesAndPayloadDigestMatchesTheContract", "missingSidecarIsRefusedAsUnknownRatherThanAccepted", "noEntrypointVariantAlsoVerifies", "rewrite", "shaOf", "tamperingContentJsonIsRefused" ],
     "src/test/java/dev/unimute/decision/AmendmentRecordTest.java" : [ "amendmentThatTouchesAVerdictIsRefused", "amendmentWhoseTargetHashIsNotTheFrozenOneIsRefused", "digestOf", "legitimateAmendmentsAreReadableAsOriginalPlusStatement", "realAmendmentsValidate", "sha256Of" ],
     "src/test/java/dev/unimute/decision/ChecklistVersionTest.java" : [ "everyMonitoringRecordInRecordsDeclaresAKnownVersion", "unknownChecklistVersionFailsLoudly", "v1RecordsKeepWorkingUnderTheV2CapableValidator", "v2ChecklistAddsExactlyOneMandatoryItem", "v2RecordClaimingV1ChecklistIsRejected", "v2RecordWithoutTheNewItemIsRejected" ],
@@ -2802,13 +2808,16 @@
     "sha256" : "fdd60444aa5f8392d931bf4e9cf9bc235e107e8445d9e95face93d33d1c364ea"
   }, {
     "path" : "src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java",
-    "sha256" : "dd96fd95fc7da8df5d348658add584680ef8659d9fa04ac4ee46f77f494caa81"
+    "sha256" : "2a961517130fe9d0f8328eebabcbb0674fd2e8d0d14e318d4bb3e19ed5fdf145"
   }, {
     "path" : "src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java",
-    "sha256" : "d8c2a10a8347f1bfcb41ac35add024bf9a0b8c3617a117db57cd101a3b48b43f"
+    "sha256" : "02729eaa48571a008fa6f4d71bcff975b62305e9cfd678908e833f14b00d8a85"
   }, {
     "path" : "src/test/java/dev/unimute/convert/member/MemberHostClaimTest.java",
     "sha256" : "613c953100081dc1e2984007d2a1ee9dacbce3b5385a9e2573552044cfc7e19f"
+  }, {
+    "path" : "src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java",
+    "sha256" : "3a702286d31eb97ae5b5c8fe651016acb8cff6063da6974005bc75e1eb903e1b"
   }, {
     "path" : "src/test/java/dev/unimute/convert/nativepackage/NativePackageTest.java",
     "sha256" : "ea2a8a7f4a3f1450234b18e898d90bb385e468016e1e5fe286ed6b3fe4e2ab40"
