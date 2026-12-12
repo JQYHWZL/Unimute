@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.311",
+  "frozenVersion" : "1.2.312",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#513 ModifyVariable 的槽落点支持实例处理器：装载侧与存储侧同一槽位都按实例接收者落地，静态目标上的实例处理器仍带码拒绝。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java；inject/** 不在冻结根内，arg/ArgTransform.java 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java" ],
+    "reason" : "#500 仲裁面改按制品与内嵌副本区分：同一内嵌库被两个父制品各打一份继续加载、两件顶层制品同名仍带码拒，版本区间断点按 Maven 语义比较。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java、src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java；host/** 不在冻结根内，arbitration/Arbitrator.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java", "src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1468,6 +1468,11 @@
     "added" : [ "src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#500 仲裁面改按制品与内嵌副本区分：同一内嵌库被两个父制品各打一份继续加载、两件顶层制品同名仍带码拒，版本区间断点按 Maven 语义比较。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java、src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java；host/** 不在冻结根内，arbitration/Arbitrator.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java", "src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1770,6 +1775,7 @@
     "src/test/java/dev/unimute/host/ModByteResidueGateTest.java" : [ "aCleanProjectedClassIsPassedWithoutAnyRecord", "aMappedResidueIsRefusedWithClassMemberAndByteOffset", "aResidueIsNotPassedSilently", "aResidueTheTableDoesNotCoverIsNeverRefused", "anUncoveredSrgResidueIsRecordedAsAGapAndLoadingContinues", "describe", "reset", "theGateRefusesAnUnprojectedMappedNameWithEvidence", "theSameSrgResidueIsNotGappedOnceItsTableIsInstalled" ],
     "src/test/java/dev/unimute/host/ModClassLoaderAbsenceReasonTest.java" : [ "bothLayersReasonsSurviveInOneCry" ],
     "src/test/java/dev/unimute/host/ModClassLoaderExposureTest.java" : [ "loadedClassNamesIsTheWholeSetAndBytesComeFromTheSameJar", "unreadableArtifactFailsLoudlyInsteadOfReturningAnEmptySet" ],
+    "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java" : [ "theSameLibraryBundledByTwoParentsKeepsLoading", "twoTopLevelArtifactsWithTheSameModIdAreStillRefused" ],
     "src/test/java/dev/unimute/host/ModJarFileSystemsTest.java" : [ "aSecondLoaderReusesTheOpenFileSystemAndOnlyTheLastOneClosesIt", "sameUriIsResolvableTwiceWhileWeHoldItAndGoneAfterWeReleaseIt" ],
     "src/test/java/dev/unimute/host/ModMappingProjectionTest.java" : [ "aMojmapTypeInsideTheClassIsRewrittenToIntermediaryWhenTheTableIsInstalled", "reset", "thePropertyPathAlsoProjectsAndSaysWhichSourceWon", "withoutAnyTableTheSummarySaysSoAndTheAbsenceIsRecorded" ],
     "src/test/java/dev/unimute/host/ModVersionViewTest.java" : [ "answersTheThreeValuesTheConversionProductReallyHas", "assertUnreadable", "halfWrittenIntervalIsAlsoReportedWithItsCode", "keysWeDidNotReadThrowInsteadOfFakingUpstreamDefaults", "ownerIsWiredWhenTheInfoViewIsBuilt", "unreadableRangeThrowsWithItsOwnCodeInsteadOfMatchingEverything" ],
@@ -1841,6 +1847,7 @@
     "src/test/java/dev/unimute/host/WrittenBytecodeVerificationTest.java" : [ "arrayElementOpcodeMismatchIsRejectedWithCodeAndLocation", "methodDescriptor", "realRewriteIsAcceptedAndKeepsArrayDimensions", "requireInputs", "validMultiDimensionalArrayLoadIsAccepted" ],
     "src/test/java/dev/unimute/host/arbitration/ArbitrationArtifactMirrorTest.java" : [ "mirrorAndProductEntryAgreeOnTheSameInput", "nestedFlagComesFromTheFileNameOnBothEntries" ],
     "src/test/java/dev/unimute/host/arbitration/ArbitrationChoicesTest.java" : [ "corruptFileThrowsWithARepairInstruction", "decideCapturesTheChosenSideAndDisabledSet", "fingerprintSensitivity", "missingFileIsAnEmptyChoiceSetNotAnError", "recordThenReloadFindsTheChoice", "recordingTheSameFingerprintReplacesInsteadOfAppending", "unknownVersionIsReportedAndIgnored" ],
+    "src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java" : [ "aBreakWithoutARangeStillApplies", "aHalfOpenRangeThatCoversThePresentVersionStillBlocks", "aHalfOpenRangeThatDoesNotCoverThePresentVersionIsNotAConflict", "anExactMavenIntervalAppliesOnlyToThatExactVersion", "anUndecidableVersionQualifierKeepsTheFindingButSaysSo", "patchNumbersCompareAsNumbersNotAsText" ],
     "src/test/java/dev/unimute/host/arbitration/ArbitratorTest.java" : [ "absentLedgerAndSurfacesAreRecordedNotGuessed", "coexistHintOnlyWarns", "declaredBreaksIsAChoiceWithAuthorEvidence", "dependencyKindProducesNoConflictFinding", "dependencyRefusalBecomesBlockedWithoutFakeChoice", "exclusiveFamilyBlocksUntilChosenAndListsEachSide", "fingerprintsAreStableAndSideSensitive", "globalImpactBelowThresholdIsSilent", "globalImpactFiresOverThresholdAndSkipsVendoredLibraries", "oneJarDeclaringTwoModsIsNotADuplicate", "reportLinesCarryCountsAndObservations", "sameModIdFromTwoJarsIsConflict" ],
     "src/test/java/dev/unimute/host/arbitration/CompatFamiliesTest.java" : [ "conflictWithoutExclusiveIsRejected", "fingerprintChangesWhenMembersChange", "missingTableIsAnObservationNotEmptyRules", "realRulesTableSplitsThreeKinds", "ruleNeedsAtLeastOneMember" ],
     "src/test/java/dev/unimute/host/arbitration/DependencyClosureTest.java" : [ "cycleStopsAndSaysSo", "depthCapTruncatesAndSaysSo", "disconnectedModsDoNotAppear", "nodeCapTruncatesAndSaysSo", "sha", "threeLevelNestIsLabelledL1L2L3" ],
@@ -3198,6 +3205,9 @@
     "path" : "src/test/java/dev/unimute/host/ModClassLoaderExposureTest.java",
     "sha256" : "a8201fccbc03e8a54f730f7b7ecf11811142937b4e04befad407c0b566eafc9a"
   }, {
+    "path" : "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java",
+    "sha256" : "bac76f4a262b5625359bf1623586b20d53ef85abf8287574bada46e8811ff0ed"
+  }, {
     "path" : "src/test/java/dev/unimute/host/ModJarFileSystemsTest.java",
     "sha256" : "39e1d8c8a6a6e181bc2f4430324665bc2e2ef14758cdf5d662073339f4716a04"
   }, {
@@ -3410,6 +3420,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/arbitration/ArbitrationChoicesTest.java",
     "sha256" : "a29a0f94fd42b3f14c6b5b05ab9293fa17c24b22d1a959a3c9060f79c6a9c506"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java",
+    "sha256" : "101f0386a241b8da589f782c3ed780ddf75b86ec861ae275483af5e168af2509"
   }, {
     "path" : "src/test/java/dev/unimute/host/arbitration/ArbitratorTest.java",
     "sha256" : "0b1e7aec0593131ba40d953764d5b5897540bc92c79a5fbbed877d7eaf28be04"
