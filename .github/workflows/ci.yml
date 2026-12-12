@@ -1412,6 +1412,38 @@ jobs:
           fi
           cat build/load-side/report.md >> "$GITHUB_STEP_SUMMARY"
 
+      # 并列汇总（只加这一步，不动上面装载面的逻辑）：逐件表 + 三张汇总 + 四行头条，
+      # 并把「可比」当断言——两面制品集合不等、命名空间没喂、命名空间判据分叉，任一不成立即 exit 3。
+      - name: Two-face table (evidence + comparability assertions)
+        if: always()
+        run: |
+          set -uo pipefail
+          run_dir=$(cat build/acceptance.run-dir 2>/dev/null || true)
+          plan_summary="$run_dir/judge/summary.tsv"
+          if [ -z "$run_dir" ] || [ ! -f "$plan_summary" ] || [ ! -f build/load-side/summary-load.tsv ]; then
+            echo "TWO_FACE_FAILED kind=input detail=summaries-missing run_dir=${run_dir:-none}"
+            ls -R build/acceptance build/load-side 2>&1 | head -20
+            exit 1
+          fi
+          bash scripts/two-face-table.sh \
+            --plan "$plan_summary" \
+            --load build/load-side/summary-load.tsv \
+            --dist build/loader-dist \
+            --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}" \
+            --load-log build/load-side.log \
+            --out build/two-face
+          {
+            echo '### 两面并列表（证据三件 + 可比断言）'
+            echo
+            echo '```'
+            cat build/two-face/headline.txt
+            echo '```'
+            echo
+            sed -n '1,12p' build/two-face/two-face.md
+            echo
+            echo '_逐件表见产物 `per-artifact.tsv`；三张汇总与分歧清单见 `two-face.md`。_'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload the two-face report
         if: always()
         uses: actions/upload-artifact@v4
@@ -1422,6 +1454,9 @@ jobs:
             build/load-side/summary-load.tsv
             build/load-side/README.txt
             build/load-side/not-run.txt
+            build/two-face/per-artifact.tsv
+            build/two-face/two-face.md
+            build/two-face/headline.txt
           if-no-files-found: warn
 
 

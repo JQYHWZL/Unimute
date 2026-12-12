@@ -171,6 +171,23 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
+### 4.2 更正：不带 `target-namespace` 证据的两面比较**无效**（2026-12-13）
+
+PR #512 当时声称「两面可比」，**这条不成立**：那一版装载面跑的是还没接命名空间喂入的脚本版本，
+`load/logs/` 里一个 `target-namespace=` 都没有。数字保留，但只能当**方向**读（「装载面整体比计划面更坏」），
+不能当两面差异的结论。此前 `reports/UNIM-156.md` 里同一句也据此改注。
+
+规矩（从今往后）：
+
+1. **`target-namespace` 是证据，不是选项**：任何两面比较，必须能贴出「逐件 `target-namespace=<ns> artifact=<name>`」
+   的行；贴不出来就写「未喂命名空间，只看方向」。
+2. **「可比」要断言化**，由 `scripts/two-face-table.sh` 执行，三条任一不成立即 exit 3：
+   ①两面制品集合相等；②给了 `--load-log` 时，`target-namespace=` 的行数不少于件数；
+   ③给了 `--corpus` 时，按 `scripts/lib/artifact-namespace.sh` 重算的 namespace 与装载面记录逐件一致。
+3. 命名空间判据**只有一处实现**（`scripts/lib/artifact-namespace.sh`），计划面（`judge-corpus.sh`）与装载面
+   （`load-side-acceptance.sh`）source 同一份——两面各写一份判断，分叉的表现是「两面数字不同」，而那时没人分得清
+   是判据不同还是制品不同。
+
 ### 4.1 计划面与装载面：两列永远同时出现
 
 **同一个制品在两个面上的判决可以不同，而且不同才是常态。** 实据：`cloth-config-11.1.136-forge.jar`
