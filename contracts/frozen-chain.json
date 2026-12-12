@@ -2988,5 +2988,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/UnselectedDescriptorAccessWidenerTest.java" ],
     "removed" : [ ],
     "reason" : "#506 副描述符里的 accessWidener 只留痕不擅自应用：新登记观测事件码 UNSELECTED_DESCRIPTOR_DECLARATION 并在转换期按证据落行。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/convert/UnselectedDescriptorAccessWidenerTest.java；convert/** 与 failure/** 不在冻结根内，LoaderClaims.java 与 EventCodes.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 282,
+    "version" : "1.2.308",
+    "manifestSha256" : "570ef7efcb3c3826bc73e2d5400343cba45190013e532c37358648e5f6e945d8",
+    "anchorSha256" : "f5f0b365b422b53791adcda2dbfb5faea48c11985ed813119bb85b136cf48f3e",
+    "previousEntrySha256" : "4d0883eb731a52cc238954c87513b9965465266922e86e8d57b9ec8770356ffc",
+    "commit" : "3cbf6f467253f54134ff719d07a72823c2a51c5b",
+    "parentCommit" : "c08ccb40883db8e5b1f96b191c1de2fd7501b5ac",
+    "added" : [ "src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java" ],
+    "removed" : [ ],
+    "reason" : "#491 宿主索引覆盖判据：索引建库来源与适用性分开判定，缺字节时先问模组装载器，并补三处判定来源用例。新增 3 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java、src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java、src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java；host/**、preflight/**、scripts/** 与 ci.yml 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
