@@ -136,12 +136,25 @@ public final class HostAssembleProbe {
                 System.out.println("LOAD_LOG artifact=" + name + " lines=" + lines.size() + " path=" + outFile);
             }
         } catch (HostLauncher.LaunchRefused refused) {
+            // 拒绝必须带原因：码 + 首行 + 栈前三帧。没有原因的失败比失败本身更贵——
+            // 上一发整批面就只回了 detail=<none>，谁都说不出是哪一步退的。
             System.out.println("LOAD_REFUSED artifact=" + name
-                    + " code=" + refused.code() + " detail=" + oneLine(refused.getMessage()));
+                    + " code=" + refused.code() + " detail=" + oneLine(refused.getMessage())
+                    + " frames=" + frames(refused));
             System.exit(1);
         } catch (IOException | RuntimeException | LinkageError notRun) {
             System.out.println("LOAD_NOT_RUN artifact=" + name
-                    + " reason=" + notRun.getClass().getSimpleName() + ": " + oneLine(notRun.getMessage()));
+                    + " reason=" + notRun.getClass().getSimpleName() + ": " + oneLine(notRun.getMessage())
+                    + " frames=" + frames(notRun));
+            System.err.println("LOAD_NOT_RUN artifact=" + name + " reason=" + notRun.getClass().getSimpleName()
+                    + ": " + oneLine(notRun.getMessage()));
+            notRun.printStackTrace();
+            System.exit(3);
+        } catch (Throwable other) {
+            // 兜底：连 Error 也要留下可读的一行，否则调用方只能看到「exit != 0」。
+            System.out.println("LOAD_PROBE_THREW artifact=" + name + " class=" + other.getClass().getName()
+                    + " msg=" + oneLine(other.getMessage()) + " frames=" + frames(other));
+            other.printStackTrace();
             System.exit(3);
         }
         System.exit(0);
@@ -169,6 +182,17 @@ public final class HostAssembleProbe {
     @SuppressWarnings("unused")
     private static String joined(String[] args) {
         return String.join(" ", Arrays.asList(args));
+    }
+
+    /** 栈前三帧：只用来回答「哪一步先退出」，不做别的判断。 */
+    private static String frames(Throwable thrown) {
+        StackTraceElement[] trace = thrown.getStackTrace();
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < Math.min(3, trace.length); i++) {
+            out.append(i == 0 ? "" : " | ").append(trace[i].getClassName()).append("#").append(trace[i].getMethodName())
+                    .append(":").append(trace[i].getLineNumber());
+        }
+        return out.isEmpty() ? "<no-frames>" : out.toString();
     }
 
     private static String oneLine(String text) {
