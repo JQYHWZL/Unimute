@@ -3000,5 +3000,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/IntermediaryNamesColumnParityTest.java", "src/test/java/dev/unimute/host/RemapToLoaderKeepsEveryClassTest.java" ],
     "removed" : [ ],
     "reason" : "#497 装配面 parity 的两处判定来源用例：tiny 表列一致性（remap 与 map 同名同解）与官方名→intermediary→重映射后每个类都能被宿主加载器装载。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/IntermediaryNamesColumnParityTest.java、src/test/java/dev/unimute/host/RemapToLoaderKeepsEveryClassTest.java；host/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 283,
+    "version" : "1.2.309",
+    "manifestSha256" : "6a8c236117ce5b6a93543b838fdab28d7405bb5703e952c2fc640777d8c51b61",
+    "anchorSha256" : "c2c3e45ecd48f52df2bbd94c40ebeb72d08c2a5ea4cb2074bdf535a177dc9df4",
+    "previousEntrySha256" : "dacfbea7b030a93e15e1103d17dcaf29978e5fd0fce09f546b67b6788734eba2",
+    "commit" : "868eb3f5093c680dcdae620199051ba483e0e9ec",
+    "parentCommit" : "94ce7802fdb7ee19fc38f5e417bb12bb5b9c98d6",
+    "added" : [ "src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java" ],
+    "removed" : [ ],
+    "reason" : "#499 同一 mod id 落在两件单元上时不再让排序器抛内部异常：排序键与出口守卫改按制品文件名加 mod id，依赖图仍按 mod id，并补排序面用例。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java；host/** 不在冻结根内，LoadOrder.java 与 LoaderPipeline.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
