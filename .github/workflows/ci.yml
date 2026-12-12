@@ -1282,7 +1282,7 @@ jobs:
   #
   # 非必需检查：不在必需检查集里、没有 job needs 它；但表出不来 / 对账不过就红（同 batch 的硬要求）。
   load-side-acceptance:
-    name: load-side acceptance (assemble, not a required check)
+    name: load-side acceptance (slow job ~20min, main+dispatch only; assemble, not a required check)
     if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     needs: [build]
     runs-on: ubuntu-latest
