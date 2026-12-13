@@ -1582,6 +1582,7 @@ jobs:
             build/load-side/report.md
             build/load-side/summary-load.tsv
             build/load-side/README.txt
+            build/load-side/fabric-api.txt
             build/load-side/client-unmapped.txt
             build/load-side-batch.log
             build/load-side-batch/logs/batch-*.stdout
