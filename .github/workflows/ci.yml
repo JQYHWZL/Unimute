@@ -485,6 +485,86 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # L3 读数落盘：解析率与联结表曝光量这些数不再只活在「某次会话」里——产物落盘、sha256 当场打印。
+      # 口径见 `handoffs/readout-provenance-requirements.md`（R2）：文档引用的每个数都要能从产物里 grep 到。
+      # 证伪形态是「扰动输入后数与 sha256 都变」，所以这一步真的跑两遍（全量语料 / 单件语料）：
+      # 任一遍数不变或 sha 不变就判失败——那说明判据没读输入，产物只是个稳定常量。
+      # 渲染组解析率的输入清单（`render_targets.csv`）从未入库，这一步明写跳过，不假装它跑过。
+      - name: "L3 readouts (content-addressed) + perturbation self-check"
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          set -uo pipefail
+          OUT=build/readouts
+          mkdir -p "$OUT"
+          CP="build/loader-dist/unimute-loader.jar:build/loader-dist/lib/*"
+          MOJMAP_INDEX=$(awk '$1=="mojmap" {print $3}' build/host-index/index-pins.txt 2>/dev/null | head -n1)
+          MOJMAP_TEXT=build/mojang-inputs/artifacts/1.20.1/client-mappings.txt
+          INTERMEDIARY=libs/maps/mojmap-intermediary-a577a487.tiny
+          for input in "$MOJMAP_INDEX" "$MOJMAP_TEXT" "$INTERMEDIARY"; do
+            if [ ! -f "$input" ]; then echo "READOUT_FAILED kind=missing-input path=$input"; exit 3; fi
+            echo "readout.input path=$input sha256=$(sha256sum "$input" | cut -d' ' -f1)"
+          done
+          CORPUS=${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}
+          if [ ! -d "$CORPUS" ]; then echo "READOUT_FAILED kind=missing-corpus path=$CORPUS"; exit 3; fi
+
+          run_unjoined() {
+            java -cp "$CP" dev.unimute.preflight.host.HostUnjoinedExposureMain \
+              --skeleton-jar "$MOJMAP_INDEX" \
+              --mojmap "$MOJMAP_TEXT" \
+              --intermediary "$INTERMEDIARY" \
+              --corpus-dir "$1" --out "$2"
+          }
+
+          run_unjoined "$CORPUS" "$OUT/unjoined-exposure.txt" > "$OUT/unjoined-exposure.log" 2>&1
+          code=$?
+          cat "$OUT/unjoined-exposure.log"
+          if [ "$code" != "0" ]; then echo "READOUT_FAILED kind=exit exit=$code"; exit 3; fi
+          full_sha=$(grep -m1 '^readout.sha256=' "$OUT/unjoined-exposure.log" | cut -d'=' -f2 || true)
+          full_jars=$(grep -m1 '^corpus.jars=' "$OUT/unjoined-exposure.txt" | cut -d'=' -f2 || true)
+          full_resolved=$(grep -m1 '^exposure.RESOLVED=' "$OUT/unjoined-exposure.txt" | cut -d'=' -f2 || true)
+          if [ -z "$full_sha" ] || [ -z "$full_resolved" ]; then
+            echo "READOUT_FAILED kind=no-readout-line sha=$full_sha resolved=$full_resolved"; exit 3
+          fi
+
+          rm -rf "$RUNNER_TEMP/perturbed-corpus"
+          mkdir -p "$RUNNER_TEMP/perturbed-corpus"
+          one=$(find "$CORPUS" -type f -name '*.jar' 2>/dev/null | sort | head -n1)
+          if [ -z "$one" ]; then echo "READOUT_FAILED kind=no-corpus-jar"; exit 3; fi
+          cp "$one" "$RUNNER_TEMP/perturbed-corpus/"
+          echo "readout.perturbation.input=$(basename "$one") sha256=$(sha256sum "$one" | cut -d' ' -f1)"
+          run_unjoined "$RUNNER_TEMP/perturbed-corpus" "$OUT/perturbation.txt" > "$OUT/perturbation.log" 2>&1
+          code=$?
+          cat "$OUT/perturbation.log"
+          if [ "$code" != "0" ]; then echo "READOUT_FAILED kind=perturbation-exit exit=$code"; exit 3; fi
+          pert_sha=$(grep -m1 '^readout.sha256=' "$OUT/perturbation.log" | cut -d'=' -f2 || true)
+          pert_resolved=$(grep -m1 '^exposure.RESOLVED=' "$OUT/perturbation.txt" | cut -d'=' -f2 || true)
+          echo "PERTURB full.jars=$full_jars full.resolved=$full_resolved pert.resolved=$pert_resolved"
+          if [ "$full_sha" = "$pert_sha" ]; then
+            echo "READOUT_FAILED kind=perturbation-sha-unchanged sha=$full_sha"; exit 3
+          fi
+          if [ "$full_resolved" = "$pert_resolved" ]; then
+            echo "READOUT_FAILED kind=perturbation-numbers-unchanged resolved=$full_resolved"; exit 3
+          fi
+
+          echo "READOUT ok name=unjoined-exposure sha256=$full_sha lines=$(wc -l < "$OUT/unjoined-exposure.txt" | tr -d ' ')"
+          echo "READOUT ok name=perturbation sha256=$pert_sha lines=$(wc -l < "$OUT/perturbation.txt" | tr -d ' ')"
+          echo "READOUT skipped name=render-coverage reason=targets-list-not-in-repo"
+          {
+            echo '### L3 readouts (unjoined exposure, full corpus)'
+            echo '```'
+            cat "$OUT/unjoined-exposure.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload L3 readouts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l3-readouts
+          path: build/readouts
+          retention-days: 30
+          if-no-files-found: warn
+
       # 归属翻向：拿「上一发的 judge/summary.tsv」当基线，回答「这次把哪些原本算我方债的条目推到了模组头上」。
       # 基线取不到就明说 UNKNOWN(no-baseline)——不许用「这一发自己」当基线，那会让翻向恒为 0。
       - name: Attribution flips (against previous judge summary)
