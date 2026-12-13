@@ -49,6 +49,12 @@ on:
         description: 'load-side：true 则额外跑整批装配（一个 JVM、一次 assemble；约 20 分钟）'
         required: false
         default: 'false'
+      # 只给 dist-release 用：`true` 时在打包全绿之后打 `v<version>` tag（并回读远端确认可见）。
+      # 默认 false：打 tag 是不可逆动作，不能因为「顺手跑了一次 dispatch」就发生。
+      tag:
+        description: 'dist-release：true 则在打包成功后打 v<version> tag（已存在且指向别的 head 则红）'
+        required: false
+        default: 'false'
       # 只给 xver 用：跨版本相容性判定在**真实制品**上跑一遍（不是夹具）。
       # 两个带 sha256 的固定 URL 写在这个 job 里：钉住的就是这两件，换了就是换了证据。
       xver:
@@ -1853,6 +1859,9 @@ jobs:
     if: always() && github.event_name == 'workflow_dispatch'
     needs: [build]
     runs-on: ubuntu-latest
+    # 打 tag 需要写权限；这是本仓唯一一处 contents: write，且只在这个作业、只在 tag=true 时用。
+    permissions:
+      contents: write
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -1926,6 +1935,63 @@ jobs:
             echo "- 墙钟：$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # 版本号唯一来源的反例自检：单 source 通过、两条 version 必须红、零条必须红。
+      - name: Version source self-test
+        run: bash scripts/release-version.sh --self-test
+
+      # 三处必须同源：build.gradle 的 version、清单里的 version、产物文件名里的 version。
+      - name: Version consistency (gradle vs manifest vs artifact name)
+        run: |
+          set -uo pipefail
+          gradle=$(bash scripts/release-version.sh)
+          manifest=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' build/release/build-manifest.json | head -n1)
+          artifact=$(ls build/release | sed -n 's/^unimute-libs-\(.*\)\.zip$/\1/p' | head -n1)
+          echo "RELEASE version_sources=1 gradle=$gradle manifest=$manifest artifact=$artifact"
+          if [ "$gradle" != "$manifest" ] || [ "$gradle" != "$artifact" ]; then
+            echo "RELEASE_FAILED kind=version-mismatch detail=gradle=$gradle manifest=$manifest artifact=$artifact"
+            exit 1
+          fi
+
+      - name: Checksums (SHA256SUMS)
+        run: |
+          set -uo pipefail
+          bash scripts/checksums.sh --dir build/release
+          bash scripts/checksums.sh --dir build/release --verify
+
+      - name: Release notes (assembled, evidence-checked)
+        run: |
+          set -uo pipefail
+          version=$(bash scripts/release-version.sh)
+          bash scripts/release-notes.sh             --manifest build/release/build-manifest.json             --skeleton docs/release-notes-v1.md             --known-gaps docs/known-gaps.md             --out "build/release/RELEASE-NOTES-${version}.md"
+
+      # 打 tag：只在全绿之后、只打 v<version>、已存在且指向别的 head 就红，打完必须回读远端。
+      - name: Tag the release (dispatch tag=true only)
+        if: inputs.tag == 'true'
+        run: |
+          set -uo pipefail
+          version=$(bash scripts/release-version.sh)
+          tag="v${version}"
+          head=$(git rev-parse HEAD)
+          remote=$(git ls-remote --tags origin "refs/tags/${tag}" | awk '{print $1}' | head -n1)
+          if [ -n "$remote" ]; then
+            # 已存在的 tag 不许移动：它指向哪个 head，那个 head 就是这一版的来源。
+            if [ "$remote" != "$head" ]; then
+              echo "RELEASE_FAILED kind=tag-exists detail=${tag} 已指向 ${remote}，本次 head=${head}（不移动 tag）"
+              exit 1
+            fi
+            echo "RELEASE tag=${tag} already-at-head=yes"
+          else
+            git tag -a "$tag" -m "unimute ${version} (head ${head})" "$head"
+            git push origin "refs/tags/${tag}"
+          fi
+          # 回读远端：「推送成功」与「远端可见」是两件事（本机网络今天断过多次）。
+          back=$(git ls-remote --tags origin "refs/tags/${tag}" | awk '{print $1}' | head -n1)
+          if [ "$back" != "$head" ]; then
+            echo "RELEASE_FAILED kind=tag-not-visible detail=${tag} ls-remote=${back:-<none>} head=${head}"
+            exit 1
+          fi
+          echo "RELEASE tag=${tag} visible=yes head=${head}"
+
       # 失败也要把这些留下：打包的诊断（含 DIST_RELEASE_FAILED 行）与两轮清单。
       - name: Upload packaging diagnostics (always)
         if: always()
@@ -1943,5 +2009,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dist-release-${{ github.sha }}
-          path: build/release
+          path: |
+            build/release/unimute-loader.jar
+            build/release/unimute-libs-*.zip
+            build/release/build-manifest.json
+            build/release/SHA256SUMS
+            build/release/RELEASE-NOTES-*.md
           if-no-files-found: error
