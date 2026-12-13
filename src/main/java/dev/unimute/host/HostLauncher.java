@@ -769,6 +769,21 @@ public final class HostLauncher {
     }
 
     /**
+     * 这一段的行首是不是一枚**已登记**的码。
+     *
+     * <p>判据是「码表是唯一入口」的直接执行：只有形状对（{@code ^[A-Z][A-Z0-9_]*$}）**且**在
+     * 宿主码表或能力缺口码表里登记过的 token 才算码。中文句子、观测标签（{@code INSTANCE_NONE} 这类）
+     * 一律不算——它们进 GAP 明细只会变成「未登记码」，把真实缺口从按码聚合里抹掉。
+     */
+    private static boolean isGapCode(String token) {
+        if (!token.matches("^[A-Z][A-Z0-9_]*$")) {
+            return false;
+        }
+        return dev.unimute.failure.HostCodes.all().contains(token)
+                || dev.unimute.failure.CapabilityGapCodes.all().contains(token);
+    }
+
+    /**
      * 转换侧留下的嵌套观测 → 报表缺口。
      *
      * <p>此前这一整段丢在 {@code NestedModules.Result.Collected#notes()} 里：只有测试读过它，于是
@@ -791,6 +806,14 @@ public final class HostLauncher {
                 int split = note.indexOf(' ');
                 String code = split <= 0 ? note : note.substring(0, split);
                 String body = split <= 0 ? note : note.substring(split + 1);
+                if (!isGapCode(code)) {
+                    // 观测不是缺口：这一行没有码（或码是中文句子），它属于「我们看到的形态」而不是
+                    // 「模组少了什么」。塞进 GAP 明细会让按码聚合把它算成「未登记码」——一条真实缺口
+                    // 就从报表里消失了。观测走自己的一行，不静默丢。
+                    System.out.println("nested-observation artifact=" + entry.getKey()
+                            + " mod=" + modId + " text=" + note);
+                    continue;
+                }
                 gaps.add(new HostRunner.Gap(code, modId, body));
             }
         }
