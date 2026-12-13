@@ -1270,13 +1270,12 @@ public final class HostRunner implements AutoCloseable {
                     SUBSCRIBER_REASON,
                     className));
         }
-        // 人话行：走上游能加载、我们跳过了的模型要单独说一句。只在台账里躺一行等于没告诉玩家。
-        long skippedNoParent = models.unmapped().stream()
-                .filter(entry -> entry.shape().endsWith("parent=<缺省>"))
-                .count();
-        if (skippedNoParent > 0) {
-            System.out.println("client models mod=" + modId + " skipped-no-parent=" + skippedNoParent
-                    + "（这些模型没有父模型：原版把缺省 parent 当 null，是能加载的；我们还没支持，跳过了，已记缺口）");
+        // 人话行：**缺省 parent 的模型不再是缺口**——原版把它当 null、属于合法形态，我们已按声明收下。
+        // 所以这里从「缺口台账里数」改成「扫描结果自报」，行尾也从 skipped-no-parent 改成 models-without-parent：
+        // 同一件事换了记账方向，读数必须跟着换，否则这一格会永远显示 0 而没人知道为什么。
+        if (models.modelsWithoutParent() > 0) {
+            System.out.println("client models mod=" + modId + " models-without-parent=" + models.modelsWithoutParent()
+                    + "（这些模型没有父模型：原版把缺省 parent 当 null，是合法形态；我们已按声明收下，不再记缺口）");
         }
         System.out.println("client declarations mod=" + modId + " scanned=" + subscribers.scannedClasses()
                 + " subscriber-classes=" + subscribers.subscriberClasses().size()
