@@ -6,8 +6,10 @@
 ## 0. 结论状态
 
 - 沙箱已能跑到 `atlas=12`（我们自己的加载器行：`load-order`、`host-index coverage=`、`access-transformers`、`injection applied` 都在）。
+  出处：**本机沙箱，无 CI run**，逐条见 §6 表的「读数来源」栏。
 - **本页的 AW 证据仍需在「含 AW 的加载器」上跑一次**：旧 CI `loader-dist`（12-12 19:20，`a8fbdaca`）里没有
   `AccessWidenerEngine.class`（只有 `LoadOrder.class`），它那一跑的 `IllegalAccessError=0` **不构成证据**。
+  同一判据的实物：`out/run-20261213-034253.log` 整份没有 `access-widener` 行（见 §6 末段的对照）。
 
 ## 1. 沙箱布局（一次性准备，全部在 `~/.capy/work/mc-sandbox/aw-gate/` 下）
 
@@ -68,18 +70,30 @@ sha256 `c23b2b4a37bdf8ff3aee8e1a8967f4ee…`，7 条 AW 条目）。
 ## 5. 不许把 `UNKNOWN_STOP` 写成通过
 
 `SANDBOX_VERDICT verdict=UNKNOWN_STOP` = 「有进度行但结局对不上档」（本机那次：`atlas=12 progress_steps=11
-spawn=0`）。它证明「游戏起来了、资源加载走到了图集」，**不证明**「跑完主循环」。
+spawn=0`，原文在 `out/run-20261213-040113.log`，本机沙箱、无 CI run）。它证明「游戏起来了、资源加载走到了图集」，**不证明**「跑完主循环」。
 本闸门的结论措辞只写三件：游戏起来了 / AW 生效了 / 没出现 `IllegalAccessError`。
 
-## 6. 实测记录（2026-12-12/13，本机）
+## 6. 实测记录（2026-12-13，本机沙箱；**这些数没有 CI run**）
 
-| 跑 | 入口 jar | 制品（sha256 前 32） | `access-widener` 原文 | IllegalAccessError | atlas |
-| --- | --- | --- | --- | --- | --- |
-| 1 | CI `loader-dist` @ `67c179a9307f5f1408b1bc63c77d91412fdb414d`（run 49018333028，jar.sha256 `59ff3da1…`） | `krypton-0.2.3.jar`（`c23b2b4a37bdf8ff3aee8e1a8967f4ee…`） | `declared=7 applied=0 missed=7` | **0** | 12 |
-| 2 | 同上 | `BadOptimizations-3.0.1-1.20.1.jar`（`3cbbe101d88ef4c26226e111233df799…`） | `declared=0 applied=0 missed=0` | **0** | 12 |
+**读数来源口径（与 `handoffs/reading-provenance-requirements.md` R3 一致）**：下表每个数都必须能回答「哪来的」，
+且二者必居其一——**①来自 CI run（带 run id）** 或 **②来自本机沙箱（带日志路径 + 时刻，无 run）**。
+本表除「入口 jar」一栏外**全部是 ②**：`declared/applied/missed`、`IllegalAccessError`、`atlas`、`SANDBOX_VERDICT`
+都产在本机沙箱的那一次启动里。**「入口 jar」栏里的 run id 只锚定输入**——那份 jar 是哪次 CI 产的、
+sha256 对不对——**不代表 CI 跑过这个闸门，也不代表 CI 能产出这些数**。抽查任一行：按「读数来源」栏的路径打开
+`~/.capy/work/mc-sandbox/aw-gate/out/<文件名>`，`grep -a "access-widener"` / `grep -a -c IllegalAccessError` /
+`grep -a "SANDBOX_VERDICT"` 三条就能复算。
+
+| 跑 | 入口 jar（只锚定**输入**） | 制品（sha256 前 32） | `access-widener` 原文 | IllegalAccessError | atlas | 读数来源（本机沙箱，无 run） |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | CI `loader-dist` @ `67c179a9307f5f1408b1bc63c77d91412fdb414d`（run 49018333028，jar.sha256 `59ff3da1…`） | `krypton-0.2.3.jar`（`c23b2b4a37bdf8ff3aee8e1a8967f4ee…`） | `declared=7 applied=0 missed=7` | **0** | 12 | `out/run-20261213-040113.log`（2026-12-13 04:01，`UNKNOWN_STOP`，`progress_steps=11`、`exit=4`） |
+| 2 | 同上 | `BadOptimizations-3.0.1-1.20.1.jar`（`3cbbe101d88ef4c26226e111233df799…`） | `declared=0 applied=0 missed=0` | **0** | 12 | `out/run-20261213-040544.log`（04:05，`UNKNOWN_STOP`，`progress_steps=14`、`exit=4`） |
 
 两次 `SANDBOX_VERDICT` 都是 `UNKNOWN_STOP`（`progress_steps=11/14`、`spawn=0`、`main_exceptions=0`、`exit=4`）
 ——**不是通过**，只证明「游戏起来了、走到图集加载」。
+
+**同一制品、更早入口 jar 的对照**：`out/run-20261213-034253.log`（03:42）用 `dist-two-face/a8fbdaca/unimute-loader.jar`
+（`a8fbdaca`，旧 CI 产物）跑 krypton，`atlas=12` 但**整份日志没有 `access-widener` 行**——这就是 §4 里
+「没有这一行 = AW 根本没装（入口 jar 太旧）」那一档的实物，来源同上（本机沙箱，无 run）。
 
 - 跑 1 的 `applied=0` **已解释**：krypton 的 7 条 AW 全打服务端类（`class_3898`/`class_2550`/`class_5582`/`class_5579`
   与嵌套 `class_3208/3216`），客户端启动不定义这些类，「声明了、没命中」是正确行为。
@@ -90,10 +104,10 @@ spawn=0`）。它证明「游戏起来了、资源加载走到了图集」，**�
 
 ### 追加两次尝试（同一入口 jar）
 
-| 跑 | 制品 | 结局 | `access-widener` | 阻断原因 |
-| --- | --- | --- | --- | --- |
-| 3 | `supplementaries-1.20-3.1.45-fabric.jar`（`7cf079b7…`，82 条 AW，9 条客户端类） | `REFUSED` | 未到引擎 | `DEPENDENCY_MISSING`（缺 moonlight） |
-| 4 | `geckolib-fabric-1.20.1-4.8.6.jar` + `fabric-api-0.92.12+1.20.1.jar` | `REFUSED / GAME_MAIN_THREW` | `declared=724 applied=0 missed=724`（fabric-api 700 + geckolib 24） | `NoClassDefFoundError: net/fabricmc/fabric/impl/content/registry/FlammableBlockRegistryImpl` @ `class_2358.afterConstruct`，`atlas=0`：游戏在定义宿主类之前就崩了，所以 `applied=0` 是**没轮到**，不是没装 |
+| 跑 | 制品 | 结局 | `access-widener` | 阻断原因 | 读数来源（本机沙箱，无 run） |
+| --- | --- | --- | --- | --- | --- |
+| 3 | `supplementaries-1.20-3.1.45-fabric.jar`（`7cf079b7…`，82 条 AW，9 条客户端类） | `REFUSED` | 未到引擎 | `DEPENDENCY_MISSING`（缺 moonlight） | `out/run-20261213-041054.log`（04:10，`REFUSED`、`refusal=DEPENDENCY_MISSING`、整份日志无 `access-widener` 行） |
+| 4 | `geckolib-fabric-1.20.1-4.8.6.jar` + `fabric-api-0.92.12+1.20.1.jar` | `REFUSED / GAME_MAIN_THREW` | `declared=724 applied=0 missed=724`（fabric-api 700 + geckolib 24） | `NoClassDefFoundError: net/fabricmc/fabric/impl/content/registry/FlammableBlockRegistryImpl` @ `class_2358.afterConstruct`，`atlas=0`：游戏在定义宿主类之前就崩了，所以 `applied=0` 是**没轮到**，不是没装 | `out/run-20261213-041548.log`（04:15，`REFUSED`/`GAME_MAIN_THREW`、`atlas=0`、`IAE=0`）；同输入重跑 `out/run-20261213-042839.log`（04:28，`IAE=1`） |
 
 ### 顺带查实的另一个缺口（多描述符制品的 AW 丢失）
 
@@ -108,7 +122,7 @@ abandoned badoptimizations（FORGE）：能力缺口 format=forge id=badoptimiza
 就在**被判为 notLoaded 的那份 fabric 描述符**里，所以引擎 `declared=0`。
 **这条不是 AW 代码的问题，是「多描述符制品选型后，未选中的那份描述符里的 accessWidener 不生效」** —— 归 L2/UNIM-160 的选型路径。
 
-### 第 5 跑（自打入口 jar，含独占前缀修复）
+### 第 5 跑（独占前缀修复 + 新阻断）
 
 - 修复生效证据：日志 `exclusive-prefix-from-mod` **1 条** —— `net/fabricmc/fabric/impl/content/registry/FlammableBlockRegistryImpl`
   现在由**模组加载器**定义并返回（身份不复制），不再是 `HOST_CLASS_ABSENT`。
@@ -117,3 +131,14 @@ abandoned badoptimizations（FORGE）：能力缺口 format=forge id=badoptimiza
   `FlammableBlockRegistryImpl.get(Block)`：它要求方块在 fabric 的「可燃烧注册表」里登记过，而我们的宿主没有跑
   fabric-api 的注册钩子。**这是 fabric API 行为面缺口（L5 垫片/mixin 语义），不是 AW、也不是嵌套类。**
 - 因此 AW 闸门仍被这条挡住（`atlas=0`，宿主类还没定义到需要放宽的那个）。
+
+**本节的读数来源（逐条给，免得被当成「自打 jar 上的结果」）**：
+`exclusive-prefix-from-mod` 与 `GAME_MAIN_THREW … FlammableBlockRegistryImpl` 两行原文都在
+`out/run-20261213-042839.log`（2026-12-13 04:28，`REFUSED`/`GAME_MAIN_THREW`、`atlas=0`、`IAE=1`）。
+**该跑的入口 jar 是 CI `dist-aw-gate/67c179a9/unimute-loader.jar`（`67c179a9`，同一份 CI 产物），不是自打 jar**——
+本节旧标题写的「自打入口 jar」与日志不符，已按日志改正；**本机沙箱，无 CI run**。
+
+**另一批跑别并进来**：沙箱根下还有自打的入口 jar（`unimute-boot-160138/163166/237802/238448/238797.jar`），
+对应日志 `out/run-20261213-050123 / 051014 / 070111 / 070643 / 071128.log`，制品是探针 `probeaw.jar`
+（以及对照 `probeaw-control.jar`），读数是 `access-widener stage=current declared=1 reached=0 applied=0 missed=1`、
+`IllegalAccessError` 1–2 条、`atlas=12`。它们**不是**本节那次跑（那次 `atlas=0`），两批数不许并排、不许相减。

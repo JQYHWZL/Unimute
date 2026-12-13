@@ -57,7 +57,7 @@ import java.util.zip.ZipFile;
  * <ol>
  *   <li><b>宿主独占包</b>（{@link #EXCLUSIVE_PREFIXES}）：{@code net.minecraft.**}、{@code com.mojang.**}
  *       与我们的垫片包，字节只由本加载器给出，<b>永不委派父加载器</b>。找不到字节就带码失败
- *       （{@link #CLASS_ABSENT}），不回落——回落正是混源的来源：同一包里一部分类带 signer、一部分不带。</li>
+ *       （{@link HostCodes#HOST_CLASS_ABSENT}），不回落——回落正是混源的来源：同一包里一部分类带 signer、一部分不带。</li>
  *   <li><b>平台包</b>（{@link #PLATFORM_PREFIXES}）：{@code java.**}、{@code javax.**}、{@code jdk.**}、
  *       {@code sun.**}、{@code com.sun.**} 一律委派父加载器。<b>这是正确路径，不是回落</b>：那是 JDK，
  *       我们既没有也不该有它们的字节；把 {@code java.*} 也做成 child-first，第一个 {@code String} 就会
@@ -91,14 +91,6 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
 
     /** 读入宿主 jar 的字节总量上限：宿主 jar 是可信输入，但没有理由不设上限。 */
     static final long MAX_HOST_BYTES = 256L * 1024 * 1024;
-
-    /**
-     * 宿主独占包里的类拿不到字节：带码失败，不回落父加载器。
-     *
-     * <p>归 {@code LOADER_DEFECT}：这类包的字节由我们的装配提供（宿主 jar、映射、库路径），
-     * 缺一条就是我们少给了一份，不是模组的问题。
-     */
-    public static final String CLASS_ABSENT = "HOST_CLASS_ABSENT";
 
     /** 我们自己的类所在的包前缀：这些类只由应用加载器定义，本加载器只做转发。 */
     private static final String OUR_PACKAGE = "dev/unimute/";
@@ -830,7 +822,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         // {@code super(s, null)}，cause 已经被「初始化成 null」，之后再 {@code initCause} 会抛
         // {@code IllegalStateException: Can't overwrite cause}——于是「缺超类」这条路离开加载器的不是
         // 带码的 CNFE，而是一句与缺类无关的 ISE，读的人无从知道缺的是哪一环。
-        return new ClassNotFoundException(CLASS_ABSENT + ": " + missing
+        return new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + missing
                 + " 解析 " + name + " 的过程中缺这一环，取不到字节；请求方 " + requesterOf()
                 + "；逐条查过：" + absenceReport(internal)
                 + dev.unimute.boot.PinnedLibraries.attributionFor(internal)
@@ -886,7 +878,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             // 判据必须写在**字节的唯一入口**上：上一版只写进 readExclusiveLibraryClasses，于是另一条来源
             // 照旧供字节，模组得到的不是「点名类名的拒绝」，而是 resolveClass 时一句
             // NoClassDefFoundError——读的人只看到「链接失败」，看不出这是我们有意不支持。
-            throw new ClassNotFoundException(CLASS_ABSENT + ": " + name
+            throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name
                     + " 属于我们明确不支持的垫片子树（它引用 1.12 时代已不存在的类型），本加载器不提供它的字节");
         }
         Optional<byte[]> own = ownBytes(internal);
@@ -929,14 +921,14 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 try {
                     return loadClass(hit.internalName().replace('/', '.'), false);
                 } catch (ClassNotFoundException aliasedAbsent) {
-                    throw new ClassNotFoundException(CLASS_ABSENT + ": " + name + " 在视图里是 "
+                    throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name + " 在视图里是 "
                             + hit.internalName() + "（" + hit.namespace() + "），但那个内部名也取不到："
                             + aliasedAbsent.getMessage(), aliasedAbsent);
                 }
             }
             if (lookup instanceof HostClassView.Lookup.Uncovered uncovered) {
                 // 「我们答不了」不许变成一次成功的加载，也不许悄悄折成「不存在」。
-                throw new ClassNotFoundException(CLASS_ABSENT + ": " + name + " 我们答不了（"
+                throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name + " 我们答不了（"
                         + uncovered.reason() + "）——未覆盖不等于不存在，requester=" + requesterOf());
             }
         }
@@ -961,7 +953,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         System.out.println("class-absent name=" + internal + " requester=" + requester);
         // 请求方必须同时进异常消息，不能只打在 stdout：判决行与拒绝记录是从异常消息里取的，
         // 玩家/开发者拿到的那一行如果只有类名，就只能靠猜是谁在要它。
-        throw new ClassNotFoundException(CLASS_ABSENT + ": " + name + " 取不到字节，requester=" + requester
+        throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name + " 取不到字节，requester=" + requester
                 + "；逐条查过：" + absenceReport(internal)
                 + (startsWith(internal, EXCLUSIVE_PREFIXES)
                         ? "；该包由本加载器独占定义，不回落父加载器——同一 package 两种来源会让 JVM 以"

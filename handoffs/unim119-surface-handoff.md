@@ -1,14 +1,17 @@
 # 垫片面闸门台账交接（L5 forge/client 线程 → UNIM-134）
 
 **取数依据**：CI run `47655692250`，PR #384 head `deaa0dc37420bdf876bb5b94fe6532081def6afa`。
+**读数前提（引用这些数时必须连同本行一起引，缺一条即不可引用）**：① 该 run 的结论是 **failure**；
+② head 是 **PR #384 的树，不是 main**。
 **那份合并树上的 main 是 `cf353d7bd`（`2026-12-06T13:13:04Z`，此后到 13:44 未前进）。**
-合并树实测：`shim.surface missing=1557 extra=247 absent-class=2931 own-class=76`，
-`table={absent-class=2943, deferred=540, fill=1257, keep=5, own-class=70}`。
+合并树实测（run `47655692250`，结论 failure、PR #384 树非 main）：`shim.surface missing=1557 extra=247 absent-class=2931 own-class=76`，`table={absent-class=2943, deferred=540, fill=1257, keep=5, own-class=70}`。
+**本文件里凡是出自这个 run 的数，都是「当时的对照读数，已过期」**：只用来解释当次（run `47655692250`，结论 failure、PR #384 树非 main）26 条红从哪来，
+不得当作当前基线、不得与其他树上的数相减或当趋势。
 
-我这一栏（`net/minecraftforge/client/**`）在这棵树上零红，棘轮四项（1557/1017/247/242）逐项相等。
+我这一栏（`net/minecraftforge/client/**`）在这棵树上零红，棘轮四项（1557/1017/247/242）逐项相等（同一 run `47655692250`：结论 failure、PR #384 树非 main）。
 下面两批不是我的路径，按你的要求不动表，只交清单。
 
-## A. 26 条「表里没有这一行」——需要登记处置
+## A. 26 条「表里没有这一行」——需要登记处置（计数是 run `47655692250` 那次 **failure**、**PR #384 树非 main** 的读数，不是当前 main 的）
 
 | class | member | descriptor | disposition |
 | --- | --- | --- | --- |
@@ -47,7 +50,7 @@
 | --- | --- | --- | --- |
 | net/minecraftforge/fml/ModContainer | addConfig | (Lnet/minecraftforge/fml/config/ModConfig;)V | 删（第 1002 行，差异已不存在） |
 | net/minecraftforge/fml/ModContainer | dispatchConfigEvent | (Lnet/minecraftforge/fml/config/IConfigEvent;)V | 删（第 1004 行） |
-| net/minecraftforge/fml/ModList | forEachModContainer | (Ljava/util/function/BiConsumer;)V | 删（第 1017 行） |
+| net/minecraftforge/fml/ModList | forEachModContainer | (Ljava/util/function/BiConsumer;)V | 删（缺口表里 ModList / forEachModContainer 那一行） |
 | net/minecraftforge/fml/ModList | forEachModInOrder | (Ljava/util/function/Consumer;)V | 删（第 1019 行） |
 | net/minecraftforge/fml/ModList | getAllScanData | ()Ljava/util/List; | 删（第 1020 行） |
 | net/minecraftforge/fml/ModList | getModFiles | ()Ljava/util/List; | 删（第 1022 行） |
@@ -86,7 +89,7 @@
 ## D. 一条方法学提醒
 
 这次实测到的坑：**分支落后 main 时不要自己重算全局基线**。我先按「本分支改动」推算出 1556/1016，
-实测是 1557/1017——差的 1 条来自 main 二十个提交同时改了 `fml/common` 的计数（`ModFile` 新增 15 条 MISSING、
+实测是 1557/1017（同 run `47655692250`：结论 failure、PR #384 树非 main）——差的 1 条来自 main 二十个提交同时改了 `fml/common` 的计数（`ModFile` 新增 15 条 MISSING、
 `LootTableIdCondition` 4 条），两边叠在一起，只能以合并树上的 CI 实测为准。
 另有：**PR 与 main 冲突时 GitHub 不产 run**（算不出 merge ref），三次「等 CI 等不到」都是它。
 

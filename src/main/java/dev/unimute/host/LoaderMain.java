@@ -5,6 +5,7 @@ import dev.unimute.preflight.host.JarInjectionTargetRegistry;
 import dev.unimute.convert.GapLedger;
 import dev.unimute.failure.Attribution;
 import dev.unimute.failure.CrashDiagnostic;
+import dev.unimute.failure.HostCodes;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.RefusalTally;
 import dev.unimute.failure.Refusals;
@@ -1143,12 +1144,12 @@ public final class LoaderMain {
      * 索引里同名类来自两份不同代字节：带码拒绝，不做就近取舍。
      *
      * <p>为什么不是崩溃：这是输入（库 jar 集合）的形态，不是我们不变量被破坏，所以走
-     * {@value #HOST_CLASS_CONFLICT} + 两个来源，而不是 {@code INTERNAL_DEFECT} 的首三帧。
+     * {@value HostCodes#HOST_CLASS_CONFLICT} + 两个来源，而不是 {@code INTERNAL_DEFECT} 的首三帧。
      */
     private static int refuseClassConflict(
             dev.unimute.preflight.host.HostClassIndex.ConflictingClassException conflict, PrintStream out) {
         LoadRefusal refusal = Refusals.refuse(new dev.unimute.failure.FailureClassifier.Draft(
-                HOST_CLASS_CONFLICT,
+                HostCodes.HOST_CLASS_CONFLICT,
                 "host-index",
                 "CLS-022",
                 conflict.getMessage(),
@@ -1294,9 +1295,6 @@ public final class LoaderMain {
      * 「模组写的是官方名，我们当成 intermediary 名去查」，查不到时那句「这个类不存在」会算在模组头上。
      */
     static final String TARGET_NAMESPACE_FLAG = "--target-namespace";
-
-    /** 索引里同名类来自两份不同代字节：带码拒绝，不就近取舍。 */
-    static final String HOST_CLASS_CONFLICT = "HOST_CLASS_CONFLICT";
 
     /**
      * 未承载声明的完整清单出口：{@code --dump-unmapped <path>}，省略路径则写 stdout。
