@@ -51,6 +51,11 @@ public final class MixinClassReader {
     private static final String MODIFY_VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
     /** {@code @ModifyConstant}：注入点固定是 {@code CONSTANT}，上游没有 {@code at} 元素（{@code ModifyConstant.java:95}）。 */
     private static final String MODIFY_CONSTANT = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
+    /** MixinExtras：改 INVOKE 点的返回值（handler 直接返回新值）。 */
+    private static final String MODIFY_EXPRESSION_VALUE =
+            "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
+    /** MixinExtras：改方法 RETURN 前的返回值（handler 直接返回新值）。 */
+    private static final String MODIFY_RETURN_VALUE = "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;";
     private static final String ACCESSOR = "Lorg/spongepowered/asm/mixin/gen/Accessor;";
     private static final String INVOKER = "Lorg/spongepowered/asm/mixin/gen/Invoker;";
 
@@ -76,7 +81,9 @@ public final class MixinClassReader {
             REDIRECT, dev.unimute.ir.UmIr.InjectionStrategy.REDIRECT,
             MODIFY_ARG, dev.unimute.ir.UmIr.InjectionStrategy.MODIFY_ARG,
             MODIFY_VARIABLE, dev.unimute.ir.UmIr.InjectionStrategy.MODIFY_VARIABLE,
-            MODIFY_CONSTANT, dev.unimute.ir.UmIr.InjectionStrategy.MODIFY_CONSTANT);
+            MODIFY_CONSTANT, dev.unimute.ir.UmIr.InjectionStrategy.MODIFY_CONSTANT,
+            MODIFY_EXPRESSION_VALUE, dev.unimute.ir.UmIr.InjectionStrategy.MODIFY_EXPRESSION_VALUE,
+            MODIFY_RETURN_VALUE, dev.unimute.ir.UmIr.InjectionStrategy.MODIFY_RETURN_VALUE);
 
     /**
      * Mixin 家族的两个注解包前缀。落在包内的注解描述 Mixin 语义，v1 不认识的要显式拒绝；
