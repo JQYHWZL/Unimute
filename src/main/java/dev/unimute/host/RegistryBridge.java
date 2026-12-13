@@ -564,22 +564,52 @@ public final class RegistryBridge {
     }
 
     /**
-     * 延迟项落地时刻（由 {@code DeferredRegister.register(IEventBus)} 调用）：我们的事件总线还没接进启动路径，
-     * 这一路产出带码的缺口并点名 {@code DeferredRegister@<modId>}，绝不 no-op 静默通过。
+     * 延迟项落地时刻（由 {@code DeferredRegister.register(IEventBus)} 调用）。
+     *
+     * <p><b>展开发生在事件总线注册阶段</b>，也就是上游真正把延迟项写进注册表的那个时机：
+     * 此时把本命名空间下**尚未落地**的延迟项逐条走 {@link #landOne} 的同一条路写进 {@code HostRegistry}，
+     * 失败项照旧进缺口（不吞、不 no-op）。
+     *
+     * <p><b>幂等</b>：同一个 {@code DeferredRegister} 被 {@code register} 两次时，第二次找不到待落地项，
+     * 直接返回——不重复注册、也不再记缺口（否则计数会翻倍）。
+     *
+     * <p>此前这一路只记一条缺口（「事件总线没接进启动路径」），于是每条 {@code DeferredRegister} 制品都带一行
+     * {@code REGISTRY_UNMAPPED}，而它的注册项其实一条都没落地。
      */
     public static void deferredToBus(String namespace, int deferredEntries) {
         Objects.requireNonNull(namespace, "namespace");
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        if (loader == null) {
+            throw new IllegalStateException("deferredToBus 时 TCCL 为空：原版类型只能在宿主加载器里解析，"
+                    + "拿应用加载器去解析会把游戏类装成第二份");
+        }
+        List<Pending> mine;
         synchronized (LOCK) {
             requireInstalled();
-            String modId = modIdOf(namespace);
-            String declaration = "DeferredRegister@" + modId + " 的 " + deferredEntries + " 条延迟项（" + namespace + "）";
-            recordedGaps.add(gap(
-                    UNMAPPED_GAP_CODE,
-                    modId,
-                    declaration,
-                    declaration,
-                    "延迟项要等事件总线派发 RegisterEvent 才落地，我们的事件总线还没接进启动路径；"
-                            + "这些项由注册桥直接落地并单独记账"));
+            mine = new ArrayList<>();
+            for (Pending pending : pendings) {
+                if (pending.namespace().equals(namespace)) {
+                    mine.add(pending);
+                }
+            }
+            pendings.removeAll(mine);
+        }
+        if (mine.isEmpty()) {
+            return;
+        }
+        Method register = registerMethod(loader);
+        Map<String, Object> registries = vanillaRegistries(loader);
+        List<Landed> landed = new ArrayList<>();
+        List<HostRunner.Gap> gaps = new ArrayList<>();
+        for (Pending pending : mine) {
+            landOne(loader, register, registries, pending, landed, gaps);
+        }
+        synchronized (LOCK) {
+            recordedGaps.addAll(gaps);
+            if (landed.isEmpty() && gaps.isEmpty()) {
+                throw new IllegalStateException("延迟项既没落地也没记缺口：" + namespace
+                        + " 的 " + mine.size() + " 条 —— 这些注册会凭空消失");
+            }
         }
     }
 
