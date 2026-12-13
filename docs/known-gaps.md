@@ -89,6 +89,7 @@
 | G-27 | 成员名写 mojmap、索引是 intermediary 时，裸名与带描述符的引用仍然对不上（本笔修好「类名拼写」后暴露，modernfix 121 条假缺口） | L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：`refusal` 行里 `MIXIN_TARGET_MEMBER_UNRESOLVED` 计数降为 0，且 32 件前后表无任何一件上涨；今天是 121 条，样本 `net.minecraft.class_4599#put`（映射表里是 `method_23798`，宿主里有） | `scripts/judge-corpus.sh` | open |
 | G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片面 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方债**码（宿主能力面缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；修前 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | fixed(09b2bd1d3 + modernfix 成员级 8→0、32 件 `MEMBER_UNRESOLVED` 13→0 / `MEMBER_NOT_PROVEN` 0→13、合计 gaps 542→542) |
 | G-29 | **MixinExtras 注入族**（`@WrapOperation`/`@WrapWithCondition`/`@ModifyExpressionValue`/`@ModifyReceiver`/`@ModifyReturnValue`/`@Local`/`@Share`）：13 件真实制品命中、全部只到带码拒绝，一条都没落地；注入面此前对这些注解静默 `continue` | L4 `inject/**` | load-side 那一发的 artifact 里 `supplementaries-1.20-3.1.45-fabric.jar` 的 stdout 必须出现带码行、且理由含 `@com.llamalad7.mixinextras.sugar.Local`（全限定名）；今天未取到（`--run` 路径 `classes=0`，注入面不可观测），逐件表见 §G-29 | `scripts/load-side/HostAssembleProbe.java` | open |
+| G-30 | **SRG refmap 的表输入**：`mixinConfig.refmap-srg` 这一族（18 件 / 210 行）的翻译层**已在**（`SrgMapping.projectMember` / `RefMap.unprojectedSrg`），缺的是 SRG→official 表没被 `SrgMapping` 认的路径接上——接受面日志今天打的是 `srg-mapping maps-source=classpath` | L2 `convert/**` + L6 取数 | 判据：接受面日志的 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`，且 `mixinConfig.refmap-srg` 行数下降（18 件里仅 `Jade` 可能因此变干净，其余 17 件仍带别的缺口——**收益是减行、不翻转判决**）；修法见 §G-30 | `scripts/mojang-inputs.tsv` | open |
 
 **读表须知三条**：
 
@@ -563,3 +564,30 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 （既无计划也无拒绝）。`#628` 已修：`injector/` 与 `sugar/` 两个命名空间都纳入、落到既有带码分支，
 拒绝理由对 MixinExtras 用全限定名。**正向证据仍未取到**——`LoaderMain --run` 路径 `classes=0`，注入面不可观测；
 并入发布闸门那次启动（见 `handoffs/release-gate-launch-checklist.md` 第 2 项）。**本条状态是 `open`，正向待并入启动面。**
+
+<a id="g-30"></a>
+## 十三、SRG refmap 的表输入：翻译层已在，缺的是表
+
+`mixinConfig.refmap-srg` 这一族在 45 件上命中 **18 件 / 210 行**，主因不是「我们没写翻译」，而是**表没接到**：
+
+- 翻译层已实现：`convert/FabricConverter.java:1585-1601`（Forge / NeoForge 同形）里 `SrgMapping.shared()` →
+  `RefMap.parse(..., srgMapping, profile)` → `activeRefMap.unprojectedSrg()`，**逐条**投影，投不出来的才记账；
+- `SrgMapping.shared()` 的表来源按序：`-Dunimute.srgMapping` → 环境变量 `UNIMUTE_SRG_MAPPING` →
+  仓库 `libs/srg_to_official_1.20.1.tsrg` → Forge gradle 缓存（`convert/SrgMapping.java:167-169`）；
+- 接受面实测：**三条都没命中**——`scripts/**` 里没有任何地方设 `-D` 或该环境变量（`grep -rn "srgMapping\|SRG_MAPPING" scripts/` 零命中），
+  仓库里也没有 `libs/*.tsrg`；日志打的是 `srg-mapping maps-source=classpath`，即退到了两表合成链。
+- CI **已经在下载** MCP 配置：`scripts/mojang-inputs.tsv:55` 按 sha256 pin 了
+  `mcp_config-1.20.1.zip`（`a5bca7ed…`）并派生出 `libs/version-tables/1.20.1-srg-c9dfed11.tsv.gz`——
+  但那张派生表的路径/形态都不是 `SrgMapping` 认的那一个，**「已在下载」不等于「已接上」**。
+
+**以后怎么做（可执行短句，不用重新追一遍）**
+
+1. 在 CI 里从**已 pin 的** `mcp_config-1.20.1.zip` 解出 `config/joined.tsrg`（pin 与 sha 现成，别新增外部下载）；
+2. 用 `-Dunimute.srgMapping=<解出的 joined.tsrg 路径>` 启动接受面（不必进仓，8.7 MiB）；
+3. **生效判据**：日志里 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`。
+
+**收益口径**：减行、不翻转判决——18 件里只有 `Jade-1.20.1-Forge-11.13.3` 的码集只有这一枚（可能变干净），
+其余 17 件同时带 `MIXIN_INJECTOR_UNSUPPORTED` / `MIXIN_PLUGIN_UNSUPPORTED` / `MIXIN_REQUIRE_COUNT_UNSUPPORTED` /
+`MIXIN_TARGET_WILDCARD_UNSUPPORTED` / `EVENT_UNMAPPED` / `METADATA_KEY_UNSUPPORTED` 等，喂对表只会降行数。
+
+**未验证**：派生表 `1.20.1-srg-c9dfed11.tsv.gz` 会不会被 `SrgMapping.parseOrFail` 接受——本机没有该文件，不凭格式猜。
