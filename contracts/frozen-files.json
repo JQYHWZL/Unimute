@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.336",
+  "frozenVersion" : "1.2.337",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#310 契约 amendment：记录类型判据的本体 decision/DecisionRecordValidator.java 纳入冻结根。判据不在冻结根里，等于闸门的实现可以被改而账上看不见；这类「判据写好但永不触发」今天已抓到四例，修法正是把判据本身纳入账。新增 2 / 变更 1 / 移除 0。新增 src/main/java/dev/unimute/decision/DecisionRecordValidator.java（首次登记进清单）与 src/test/java/dev/unimute/contract/DecisionValidatorIsFrozenTest.java（改一字节即清单哈希变，真跑 hashTree）；变更 src/main/java/dev/unimute/contract/ContractFreezer.java（ROOTS 逐个文件点名该判据）。只加 ROOTS 一处：COVERAGE_ROOTS 列的是 schema/contracts/records 三个整目录，语义为目录下每个文件都须在册，src/main/java 从不属于覆盖根。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test/java/dev/unimute/contract/DecisionValidatorIsFrozenTest.java" ],
-    "changed" : [ "src/main/java/dev/unimute/contract/ContractFreezer.java（cb8a4adba018d342b30274aaca5f75961a9e9209c6ad7b189a25dee7c7160f7d → 9ae25a0d07c86ed9be616a724296355ad59489603ec1e613419196762b3d776c）" ],
+    "reason" : "#311 schema amendment：injectionTarget 的 strategy 枚举追加 MODIFY_EXPRESSION_VALUE 与 MODIFY_RETURN_VALUE（MixinExtras 两族各占一枚值，不并进 MODIFY_ARG，否则 IR 会丢掉注解种类）；同笔合入 UNIM-163 的骨架分支，其行为与 main 一致（解析器未注册、拒口分支不可达）。新增 0 / 变更 2 / 移除 0。变更 schema/umir-v1.schema.json 与 contracts/compat.json（umir 摘要重算：1dec4e97 变 3af927cd，CompatContract --check 由 drift=1 变 ok items=5，来源含 ir/UmIr.java 与两份 schema）。分支里 7 个主代码文件都不在冻结根内，不进账；docs/ir-spec-v1.md 亦不进账但已同步枚举表（顺带补上此前就缺的 MODIFY_CONSTANT）。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json（5c4d44bdf62c09bc7f8acaddbcefd0b72d01c566d37f6fbaad4bba5f66ef627b → 38621d1d1f6ae925e2f94c9e2a327072efe9948bdbed37d7dc7cf5fe66df4355）", "schema/umir-v1.schema.json（ded4f17e4b498a9bbba854511d5c302a879563f6380f5f17d6ee5d72fb52753a → 19069748f923697ee79d6c04f76ff4645680fcd3888d0fc585a20a88b81b9231）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1593,6 +1593,11 @@
     "added" : [ "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test/java/dev/unimute/contract/DecisionValidatorIsFrozenTest.java" ],
     "changed" : [ "src/main/java/dev/unimute/contract/ContractFreezer.java（cb8a4adba018d342b30274aaca5f75961a9e9209c6ad7b189a25dee7c7160f7d → 9ae25a0d07c86ed9be616a724296355ad59489603ec1e613419196762b3d776c）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "#311 schema amendment：injectionTarget 的 strategy 枚举追加 MODIFY_EXPRESSION_VALUE 与 MODIFY_RETURN_VALUE（MixinExtras 两族各占一枚值，不并进 MODIFY_ARG，否则 IR 会丢掉注解种类）；同笔合入 UNIM-163 的骨架分支，其行为与 main 一致（解析器未注册、拒口分支不可达）。新增 0 / 变更 2 / 移除 0。变更 schema/umir-v1.schema.json 与 contracts/compat.json（umir 摘要重算：1dec4e97 变 3af927cd，CompatContract --check 由 drift=1 变 ok items=5，来源含 ir/UmIr.java 与两份 schema）。分支里 7 个主代码文件都不在冻结根内，不进账；docs/ir-spec-v1.md 亦不进账但已同步枚举表（顺带补上此前就缺的 MODIFY_CONSTANT）。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json（5c4d44bdf62c09bc7f8acaddbcefd0b72d01c566d37f6fbaad4bba5f66ef627b → 38621d1d1f6ae925e2f94c9e2a327072efe9948bdbed37d7dc7cf5fe66df4355）", "schema/umir-v1.schema.json（ded4f17e4b498a9bbba854511d5c302a879563f6380f5f17d6ee5d72fb52753a → 19069748f923697ee79d6c04f76ff4645680fcd3888d0fc585a20a88b81b9231）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2265,7 +2270,7 @@
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "5c4d44bdf62c09bc7f8acaddbcefd0b72d01c566d37f6fbaad4bba5f66ef627b"
+    "sha256" : "38621d1d1f6ae925e2f94c9e2a327072efe9948bdbed37d7dc7cf5fe66df4355"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
@@ -2433,7 +2438,7 @@
     "sha256" : "6d27715bbdce8bf665883445bde7a0f35a10a0f74baf9a63b4bbb3f4f26b7ebd"
   }, {
     "path" : "schema/umir-v1.schema.json",
-    "sha256" : "ded4f17e4b498a9bbba854511d5c302a879563f6380f5f17d6ee5d72fb52753a"
+    "sha256" : "19069748f923697ee79d6c04f76ff4645680fcd3888d0fc585a20a88b81b9231"
   }, {
     "path" : "schema/umir-v2.schema.json",
     "sha256" : "3eda1f1a807973d2a3ad47f82b5eac02892b5b8d2cc84e343113598d2d077b89"
