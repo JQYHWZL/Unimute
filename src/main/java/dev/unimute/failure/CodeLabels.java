@@ -938,7 +938,7 @@ public final class CodeLabels {
         register(map, new Label(
                 Refusals.MOD_METADATA_MISSING_FIELD, Owner.MOD_DEFECT,
                 "这个模组的描述文件少写了必填的一项，加载器没有它没法装；这件模组这次没有加载。",
-                "补上缺的那一项；缺的键、它在文件里的位置与我们读到的内容见证据段。",
+                "补上缺的那一项；缺的键、它在文件里的位置与读到的值见证据段。",
                 "CLS-006"));
         register(map, new Label(
                 Refusals.MOD_METADATA_ROOT_NOT_OBJECT, Owner.MOD_DEFECT,
