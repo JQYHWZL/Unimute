@@ -3324,5 +3324,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/ContainerChoicesTest.java" ],
     "removed" : [ ],
     "reason" : "#559 容器选择复用 LaunchChoice 接缝：payload 不同时先看落盘、再问玩家、选了落盘，选项一行一份；无界面或关闭窗口时落回 MOD_ID_DECLARED_TWICE 并点名全部来源。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ContainerChoicesTest.java；host/** 不在冻结根内，ContainerChoices.java、HostLauncher.java 与 HostRunner.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 310,
+    "version" : "1.2.336",
+    "manifestSha256" : "3df71f8e34f9419e3eb40e30c011e9489fa9ea76a4667fe78cddbd5f346a2b19",
+    "anchorSha256" : "fc14cba72aada2b0c81ce843173df5aeb09d4d587f9dfde818015163d31fc9a4",
+    "previousEntrySha256" : "e0cf4851d4f866509c3d2d2766bc2edac778e083705dbe2d418a5cb440d515d7",
+    "commit" : "951624aba464e0a923b0765a7beaa722d46579a5",
+    "parentCommit" : "256fc44b7f226bc452a235b8ca40196cb4149541",
+    "added" : [ "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test/java/dev/unimute/contract/DecisionValidatorIsFrozenTest.java" ],
+    "changed" : [ "src/main/java/dev/unimute/contract/ContractFreezer.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java" ],
+    "removed" : [ ],
+    "reason" : "#310 契约 amendment：记录类型判据的本体 decision/DecisionRecordValidator.java 纳入冻结根。判据不在冻结根里，等于闸门的实现可以被改而账上看不见；这类「判据写好但永不触发」今天已抓到四例，修法正是把判据本身纳入账。新增 2 / 变更 1 / 移除 0。新增 src/main/java/dev/unimute/decision/DecisionRecordValidator.java（首次登记进清单）与 src/test/java/dev/unimute/contract/DecisionValidatorIsFrozenTest.java（改一字节即清单哈希变，真跑 hashTree）；变更 src/main/java/dev/unimute/contract/ContractFreezer.java（ROOTS 逐个文件点名该判据）。只加 ROOTS 一处：COVERAGE_ROOTS 列的是 schema/contracts/records 三个整目录，语义为目录下每个文件都须在册，src/main/java 从不属于覆盖根。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
