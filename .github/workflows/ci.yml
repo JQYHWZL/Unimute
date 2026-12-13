@@ -1581,12 +1581,14 @@ jobs:
             build/load-side/summary-load.tsv
             build/load-side/README.txt
             build/load-side/client-unmapped.txt
-            build/load-side-batch.log
-            build/load-side-batch/logs/batch-*.stdout
-            build/load-side-batch/logs/batch-*.stderr
-            build/load-side-batch/logs/providers.tsv
-            build/load-side-batch/summary-load.tsv
             build/load-side/not-run.txt
+            # 整个 logs/ 目录都要上传：逐件 stdout/stderr 是「拒绝还是崩溃」三项同看的唯一凭据；
+            # 逐条明细（`<artifact>.jar.detail.txt`）也落在这里，聚合表靠它逐条复算。
+            # 只传摘录（client-unmapped 那种）等于要求别人相信我们的汇总。
+            build/load-side/logs/
+            build/load-side-batch.log
+            build/load-side-batch/logs/
+            build/load-side-batch/summary-load.tsv
             build/two-face/per-artifact.tsv
             build/two-face/two-face.md
             build/two-face/headline.txt
