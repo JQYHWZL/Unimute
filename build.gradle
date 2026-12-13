@@ -452,7 +452,10 @@ dependencies {
     gameTestImplementation files(atViewJarFile, 'libs/minecraft-1.20.1-intermediary.jar')
     gameTestImplementation files('libs/gson-2.10.1.jar', 'libs/fastutil-8.5.9.jar',
             'libs/authlib-4.0.43.jar', 'libs/datafixerupper-6.0.8.jar',
-            'libs/mojang-math-1.20.1.jar', 'libs/joml-1.10.5.jar', 'libs/guava-31.1-jre.jar')
+            'libs/mojang-math-1.20.1.jar', 'libs/joml-1.10.5.jar', 'libs/guava-31.1-jre.jar',
+            // com.mojang:logging 我们 vendored 在 libs/logging-1.1.1.jar（与 main 的 compileOnly 同一份来源），
+            // gameTest 第一次真跑就撞 NoClassDefFoundError: com/mojang/logging/LogUtils——缺的是库，不是用例。
+            'libs/logging-1.1.1.jar')
     gameTestImplementation 'com.electronwill.night-config:core:3.6.4'
     gameTestImplementation 'com.electronwill.night-config:toml:3.6.4'
     gameTestImplementation 'com.mojang:brigadier:1.1.8'
