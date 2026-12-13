@@ -6,7 +6,13 @@
 // 用法（单文件源码模式，JDK 11+）：
 //   java --class-path "<loader dist classpath>" scripts/load-side/HostAssembleProbe.java \
 //        --host <client.jar> --mappings <tiny> --libraries <dir-or-jar> --artifact <mod.jar> \
-//        [--inventory <jar>]… [--game-dir <dir>] [--strict] [--out <file>]
+//        [--inventory <jar>]… [--game-dir <dir>] [--strict] [--out <file>] [--detail-out <file>]
+//
+// 逐条明细落 artifact（2026-12-13）：`LOAD artifact=` 那一行只有汇总数（`gap-detail-lines` / `gap-codes=`），
+// 逐条的 `subject/code/status` 从来没出过进程——于是任何「按明细行聚合」的读侧（`scripts/load-side/code-by-rule.sh`）
+// 都看不见 `CLIENT_UNMAPPED` / `EVENT_UNMAPPED` 这类只出现在明细里的码。`--detail-out <file>` 把每条明细
+// 写成一行（`detail artifact=… kind=… status=… code=… subject=… note=…`），由调用方落进 artifact 目录。
+// `LOAD artifact=` 的字段与列序**不随这个开关变**——读侧有按位置与按名两种消费者。
 //
 // 判定集合与提供方集合是两个入参（2026-12-13）：
 //   --artifact  判定集合：这一轮要判的件（逐件面就一件）——决定报告里有哪些行、通过率的分母是谁。
@@ -43,6 +49,7 @@ public final class HostAssembleProbe {
         String gameDir = null;
         String targetNamespace = null;
         String outFile = null;
+        String detailOut = null;
         boolean strict = false;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -54,6 +61,7 @@ public final class HostAssembleProbe {
                 case "--game-dir" -> gameDir = next(args, ++i, "--game-dir");
                 case "--target-namespace" -> targetNamespace = next(args, ++i, "--target-namespace");
                 case "--out" -> outFile = next(args, ++i, "--out");
+                case "--detail-out" -> detailOut = next(args, ++i, "--detail-out");
                 case "--strict" -> strict = true;
                 default -> {
                     System.err.println("LOAD_PROBE_USAGE unknown-argument=" + args[i]);
@@ -198,6 +206,27 @@ public final class HostAssembleProbe {
                 Files.createDirectories(Path.of(outFile).toAbsolutePath().getParent());
                 Files.write(Path.of(outFile), lines);
                 System.out.println("LOAD_LOG artifact=" + name + " lines=" + lines.size() + " path=" + outFile);
+            }
+            if (detailOut != null) {
+                // 逐条明细：一行一条，**不折成计数**。字段照 code-by-rule.sh 的读法给：`code=` 后紧跟码本身，
+                // 规则编号落在 note 里（如 EV001）。`code=-` 是没码的观测行，读侧按 `code=[A-Za-z0-9_]+` 计数时会自动跳过。
+                Path detailPath = Path.of(detailOut);
+                Files.createDirectories(detailPath.toAbsolutePath().getParent());
+                List<String> detailLines = new ArrayList<>();
+                for (var each : report.artifacts()) {
+                    for (var detail : each.details()) {
+                        String code = detail.code() == null || detail.code().isBlank() ? "-" : detail.code();
+                        detailLines.add("detail artifact=" + each.name()
+                                + " kind=" + detail.kind()
+                                + " status=" + detail.status()
+                                + " code=" + code
+                                + " subject=" + (detail.subject() == null ? "-" : detail.subject())
+                                + " note=" + oneLine(detail.detail()));
+                    }
+                }
+                Files.write(detailPath, detailLines);
+                System.out.println("LOAD_DETAIL artifact=" + name + " lines=" + detailLines.size()
+                        + " path=" + detailOut);
             }
         } catch (HostLauncher.LaunchRefused refused) {
             // 拒绝必须带原因：码 + 首行 + 栈前三帧。没有原因的失败比失败本身更贵——
