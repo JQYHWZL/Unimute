@@ -37,3 +37,23 @@
 
 - **缺口索引**：`docs/known-gaps.md` 顶部的缺口索引（三档状态：`open` / `fixed(<sha> + 证据)` / `无入口`）。发布时只引它的条目编号，不在这里重述读数。
 - **未验证项**：以 `docs/known-gaps.md` 里标「未取证」「未验证」的段落为准；安装程序的「未在真实启动器上验过」一句必须与本说明一起出现，不许只留在内部文档里。
+
+---
+
+## 6. 本版产物自证（机器拼装，`scripts/release-notes.sh` 生成）
+
+> 本节的值全部来自 `build-manifest.json`，不是手写的。**本节之外的任何数字都必须写成三段式读数占位
+> （双花括号 + `run:` + `<run-id>|<40 位 head>|<值>`）**，否则生成脚本会判失败（`kind=notes-evidence-incomplete`）。
+> 这里不写占位原样，是因为骨架本身也会被解析——写出来它就成了一条真的、填不满的读数。
+
+| 项 | 值 |
+| --- | --- |
+| 版本 | `{{from-manifest:version}}` |
+| 源码 | `{{from-manifest:headSha}}`（分支 `{{from-manifest:branch}}`，脏树 `false`） |
+| 构建时刻（UTC，= 提交时间） | `{{from-manifest:sourceEpochUtc}}` |
+| `unimute-loader.jar` | `sha256={{from-manifest:loader-sha256}}`，{{from-manifest:loader-bytes}} 字节 |
+| `unimute-libs-<version>.zip` | `sha256={{from-manifest:libs-sha256}}`，{{from-manifest:libs-bytes}} 字节 |
+| 依赖 jar 数 | {{from-manifest:libraries-count}} |
+
+可复现性：同一棵树、同一 `SOURCE_DATE_EPOCH` 打两次，发布件与清单**逐字节相同**（该结论由 CI 的
+`dist-release` 作业实测后写入 `build-manifest.json` 的 `determinism.rebuiltTwiceIdentical`）。
