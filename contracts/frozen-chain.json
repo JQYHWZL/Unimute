@@ -3468,5 +3468,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java", "src/test/java/dev/unimute/failure/AttributionTableTest.java", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/RefusalTallyTest.java", "src/test/java/dev/unimute/host/ForgeAttributionTest.java" ],
     "removed" : [ ],
     "reason" : "批 50c 合成一批，冻结根内新增 0 / 变更 5 / 移除 0，五条变更是 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 删 7 个零产出码；isCapabilityGap 探针改用 LOADER_FAMILY_AMBIGUOUS，判据是「在枚举里且不在 NOT_A_CAPABILITY_GAP」——FORGE_ENTRYPOINT_ABSENT 在排除表里、选它会恒假）、src/test/java/dev/unimute/failure/RefusalTallyTest.java（样例码改 MIXIN_TARGET_INHERITED_UNSUPPORTED）、src/test/java/dev/unimute/failure/AttributionTableTest.java（冲突样例改 REGISTRY_DUPLICATE）、src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（「不得落到 SOURCE_LOADER_UNSUPPORTED」改为「每条拒绝码必须在 declaredCodes() 里」）、src/test/java/dev/unimute/host/ForgeAttributionTest.java（javadoc 历史引用标注该码已删）。生成表 docs/refusal-codes.json 由 RefusalCodesExport 重算，185 → 172（减 13）。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 322,
+    "version" : "1.2.348",
+    "manifestSha256" : "eff7aaa78cdb558be3bff12404c8e03e03c70bc734cdd145104c83bdd8ebcf7e",
+    "anchorSha256" : "4159b4af32ca93877a0b7b5a1645edb6e310f165a2160efdf8302699b2cce659",
+    "previousEntrySha256" : "3a82f92cc4e2011e09405ed5bfbe87c98070aafeec1718e76a064f75d7a85c35",
+    "commit" : "e75a7074631c7e7a4e58d1a0d7b28e6bdbc90fe0",
+    "parentCommit" : "36fd2ee7e44560ba05ee6daec5673b1e4e4a2e10",
+    "added" : [ ],
+    "changed" : [ "build.gradle" ],
+    "removed" : [ ],
+    "reason" : "批 51 单独一笔，冻结根内新增 0 / 变更 1 / 移除 0，唯一变更是 build.gradle：gameTest 依赖块补一行 gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'。理由是这个配置面在 CI 上一直是 skipped（作业默认不跑），而 gameTest 用例运行时需要 commons-lang3（我们在 main 里只有 compileOnly、且没有它的垫片）；org.apache.maven:maven-artifact 刻意不加，因为 main 真正 import 的正是我们自有的 5 个 org.apache.maven.artifact.versioning.* 垫片，再加真 jar 就是同一个 FQN 两份定义。按 CLS-016 与 CLS-024 记账。"
   } ]
 }

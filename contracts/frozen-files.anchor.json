@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "dd17c94a89e347cfe3feff2a74f9594ee0f4f3c6d969c884ec3c8f364266ad29",
+  "sha256" : "eff7aaa78cdb558be3bff12404c8e03e03c70bc734cdd145104c83bdd8ebcf7e",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 50c 合成一批，冻结根内新增 0 / 变更 5 / 移除 0，五条变更是 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 删 7 个零产出码；isCapabilityGap 探针改用 LOADER_FAMILY_AMBIGUOUS，判据是「在枚举里且不在 NOT_A_CAPABILITY_GAP」——FORGE_ENTRYPOINT_ABSENT 在排除表里、选它会恒假）、src/test/java/dev/unimute/failure/RefusalTallyTest.java（样例码改 MIXIN_TARGET_INHERITED_UNSUPPORTED）、src/test/java/dev/unimute/failure/AttributionTableTest.java（冲突样例改 REGISTRY_DUPLICATE）、src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（「不得落到 SOURCE_LOADER_UNSUPPORTED」改为「每条拒绝码必须在 declaredCodes() 里」）、src/test/java/dev/unimute/host/ForgeAttributionTest.java（javadoc 历史引用标注该码已删）。生成表 docs/refusal-codes.json 由 RefusalCodesExport 重算，185 → 172（减 13）。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.347"
+  "lastChangeReason" : "批 51 单独一笔，冻结根内新增 0 / 变更 1 / 移除 0，唯一变更是 build.gradle：gameTest 依赖块补一行 gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'。理由是这个配置面在 CI 上一直是 skipped（作业默认不跑），而 gameTest 用例运行时需要 commons-lang3（我们在 main 里只有 compileOnly、且没有它的垫片）；org.apache.maven:maven-artifact 刻意不加，因为 main 真正 import 的正是我们自有的 5 个 org.apache.maven.artifact.versioning.* 垫片，再加真 jar 就是同一个 FQN 两份定义。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.348"
 }

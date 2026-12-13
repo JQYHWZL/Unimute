@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.347",
+  "frozenVersion" : "1.2.348",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 50c 合成一批，冻结根内新增 0 / 变更 5 / 移除 0，五条变更是 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 删 7 个零产出码；isCapabilityGap 探针改用 LOADER_FAMILY_AMBIGUOUS，判据是「在枚举里且不在 NOT_A_CAPABILITY_GAP」——FORGE_ENTRYPOINT_ABSENT 在排除表里、选它会恒假）、src/test/java/dev/unimute/failure/RefusalTallyTest.java（样例码改 MIXIN_TARGET_INHERITED_UNSUPPORTED）、src/test/java/dev/unimute/failure/AttributionTableTest.java（冲突样例改 REGISTRY_DUPLICATE）、src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（「不得落到 SOURCE_LOADER_UNSUPPORTED」改为「每条拒绝码必须在 declaredCodes() 里」）、src/test/java/dev/unimute/host/ForgeAttributionTest.java（javadoc 历史引用标注该码已删）。生成表 docs/refusal-codes.json 由 RefusalCodesExport 重算，185 → 172（减 13）。按 CLS-016 与 CLS-024 记账。",
+    "reason" : "批 51 单独一笔，冻结根内新增 0 / 变更 1 / 移除 0，唯一变更是 build.gradle：gameTest 依赖块补一行 gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'。理由是这个配置面在 CI 上一直是 skipped（作业默认不跑），而 gameTest 用例运行时需要 commons-lang3（我们在 main 里只有 compileOnly、且没有它的垫片）；org.apache.maven:maven-artifact 刻意不加，因为 main 真正 import 的正是我们自有的 5 个 org.apache.maven.artifact.versioning.* 垫片，再加真 jar 就是同一个 FQN 两份定义。按 CLS-016 与 CLS-024 记账。",
     "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（fe063627a1b7b43ad2a2757b4f4a02e14718b054cc91cc17fc56c05c7493ea49 → d47acd1eca3fc85e63fa1ef6055660e1aba5bb8385fb577ef9257869a74fe0d8）", "src/test/java/dev/unimute/failure/AttributionTableTest.java（ef489f3a28ca83779445f55454cd634198175e9242236839b0b69816a351c907 → a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（9253c9aad7718d87c850830e85948ecca3450ad97d295c97c10f199403b6d15b → 86731265cb736774e96485624b80635d78d38324d2aa96f38c2b586a9bc79a65）", "src/test/java/dev/unimute/failure/RefusalTallyTest.java（1e9e0630dbda91231d671bab52008d969361e38a03e216b2f8e35348f9dc8d9e → fdcea3ece4e698439cf7bc9ebf3d98648eb2721865dff7ca5c5b6beec9b4ec47）", "src/test/java/dev/unimute/host/ForgeAttributionTest.java（ba8b7a147092c764da73b441feaa4de45f63969066bd665a4f449c8a28f068b8 → 38495cbef7e17b2609ddf6f48cfca3e61feb0cce0e9221f0ec11843b8191cc2e）" ],
+    "changed" : [ "build.gradle（f5cc0476dec2a2e3ebd146e9090479b3ff24ddb9b3e5922457081bd6a8d1392c → 1e0a79d56f56eaa7e23ffc92c3c529b4aba501a1004a006883754edadc577bfa）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1648,6 +1648,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（fe063627a1b7b43ad2a2757b4f4a02e14718b054cc91cc17fc56c05c7493ea49 → d47acd1eca3fc85e63fa1ef6055660e1aba5bb8385fb577ef9257869a74fe0d8）", "src/test/java/dev/unimute/failure/AttributionTableTest.java（ef489f3a28ca83779445f55454cd634198175e9242236839b0b69816a351c907 → a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（9253c9aad7718d87c850830e85948ecca3450ad97d295c97c10f199403b6d15b → 86731265cb736774e96485624b80635d78d38324d2aa96f38c2b586a9bc79a65）", "src/test/java/dev/unimute/failure/RefusalTallyTest.java（1e9e0630dbda91231d671bab52008d969361e38a03e216b2f8e35348f9dc8d9e → fdcea3ece4e698439cf7bc9ebf3d98648eb2721865dff7ca5c5b6beec9b4ec47）", "src/test/java/dev/unimute/host/ForgeAttributionTest.java（ba8b7a147092c764da73b441feaa4de45f63969066bd665a4f449c8a28f068b8 → 38495cbef7e17b2609ddf6f48cfca3e61feb0cce0e9221f0ec11843b8191cc2e）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 51 单独一笔，冻结根内新增 0 / 变更 1 / 移除 0，唯一变更是 build.gradle：gameTest 依赖块补一行 gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'。理由是这个配置面在 CI 上一直是 skipped（作业默认不跑），而 gameTest 用例运行时需要 commons-lang3（我们在 main 里只有 compileOnly、且没有它的垫片）；org.apache.maven:maven-artifact 刻意不加，因为 main 真正 import 的正是我们自有的 5 个 org.apache.maven.artifact.versioning.* 垫片，再加真 jar 就是同一个 FQN 两份定义。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "build.gradle（f5cc0476dec2a2e3ebd146e9090479b3ff24ddb9b3e5922457081bd6a8d1392c → 1e0a79d56f56eaa7e23ffc92c3c529b4aba501a1004a006883754edadc577bfa）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2331,7 +2336,7 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "f5cc0476dec2a2e3ebd146e9090479b3ff24ddb9b3e5922457081bd6a8d1392c"
+    "sha256" : "1e0a79d56f56eaa7e23ffc92c3c529b4aba501a1004a006883754edadc577bfa"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
