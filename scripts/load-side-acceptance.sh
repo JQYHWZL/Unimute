@@ -108,7 +108,9 @@ while IFS= read -r one_jar; do
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 echo "LOAD_SIDE_FABRIC_API needed=$fabric_api_needed present=$fabric_api_present fabric-api-staged=$fabric_api_present"
 
-# 列只许往**后**加：前 9 列（含第 3 列 gap-artifacts = 件数）位置不许动，下游按位置读的消费方才有得活。
+# 列只许往**后**加，前 9 列（含第 3 列 gap-artifacts = 件数）的位置不许动：写这张表的脚本与读它的脚本
+# 是两条线程的产物，往后加列时改动只落在末尾一处。**但读侧一律按表头名取列**（runbook §「下游读表」），
+# 位置只在表头缺名字时兜底并打 position-fallback——「加列不破坏位置」是礼貌，不是读侧可以不核名字的理由。
 # 第 11 列 not-effective-lines 的定义与三条判据见 handoffs/acceptance-runbook.md §4.8：它不限于 Kind.GAP，
 # 是 gap-artifacts（件数）的真正来源，与 gap-lines（GAP 明细行数）单位不同，三个数不必相等。
 printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tgap-codes\tnamespace\texit\tseconds\tenv-first\tnot-effective-lines\n' > "$SUMMARY"
