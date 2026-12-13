@@ -39,6 +39,7 @@ TITLE="batch acceptance"
 DIST=""
 MAPPINGS=""
 LOAD_LOG=""
+FABRIC_API_STAGED=""
 
 usage() {
     echo "usage: acceptance-ci-report.sh --run <dir> [--load <summary-load.tsv>] [--load-log <driver log>] [--manifest m] [--out f] [--artifact-tsv f] [--dist jar] [--mappings tiny] [--title t]" >&2
@@ -50,6 +51,7 @@ while [ $# -gt 0 ]; do
         --run) [ $# -ge 2 ] || usage; RUN=$2; shift 2 ;;
         --load) [ $# -ge 2 ] || usage; LOAD=$2; shift 2 ;;
         --load-log) [ $# -ge 2 ] || usage; LOAD_LOG=$2; shift 2 ;;
+        --fabric-api-staged) [ $# -ge 2 ] || usage; FABRIC_API_STAGED=$2; shift 2 ;;
         --manifest) [ $# -ge 2 ] || usage; MANIFEST=$2; shift 2 ;;
         --out) [ $# -ge 2 ] || usage; OUT=$2; shift 2 ;;
         --artifact-tsv) [ $# -ge 2 ] || usage; ARTIFACT_TSV=$2; shift 2 ;;
@@ -118,7 +120,7 @@ if [ -n "$EVID_MISSING" ]; then
 fi
 echo "COMPARABILITY corpus=$CORPUS_COUNT manifest_sha256=$MANIFEST_SHA dist=${DIST:-<none>} mappings=${MAPPINGS:-<none>} ns_plan=${NS_PLAN} ns_load=${NS_LOAD} missing=${EVID_MISSING:-none}" >&2
 
-report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOAD:-}" \
+report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOAD:-}" -v fabric_api="${FABRIC_API_STAGED:-}" \
     -v evcorpus="$CORPUS_EVID" -v evdist="$DIST_EVID" -v evns="$NS_EVID" -v evmap="$MAP_EVID" '
     function klass_of(k) {
         # 计划面显示层映射（见文件头）。装载面的类别名本来就是 LOAD_OK 一类，原样透传。
@@ -269,6 +271,10 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
                 if (load_gaps[a] ~ /^[0-9]+$/ && load_gaps[a] + 0 > 0) l_gapa++
             }
             for (i = 1; i <= manifest_count; i++) if (!(manifest_order[i] in load_seen)) l_nm++
+            # fabric-api 已不是平台身份（它由独立模组提供）。按要求把配套状态打在装载面一节上方：
+            # no 时该组读点不可比——声明 REQUIRED fabric-api 的制品会被按依赖缺失拒，那不是产品变差。
+            if (fabric_api == "no") printf "\n注意：**语料未含 fabric-api，该组读点不可比**（声明 REQUIRED fabric-api 的制品会被按依赖缺失拒绝，那是正确行为、不是产品变差）。\n"
+            printf "\nfabric-api-staged=%s\n", (fabric_api == "" ? "UNKNOWN(未传入 --fabric-api-staged)" : fabric_api)
             printf "\n#### 装载面（HostLauncher.assemble，不启动游戏；判据 LoadReport.gaps==0）\n\n"
             printf "| total | LOAD_OK | PARTIAL_LOAD | REFUSED | DID_NOT_RUN | NOT_MEASURED | gap-artifacts | gap-lines | load_rate |\n"
             printf "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
