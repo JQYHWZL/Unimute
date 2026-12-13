@@ -597,12 +597,20 @@ public final class RegistryBridge {
         if (mine.isEmpty()) {
             return;
         }
-        Method register = registerMethod(loader);
-        Map<String, Object> registries = vanillaRegistries(loader);
         List<Landed> landed = new ArrayList<>();
         List<HostRunner.Gap> gaps = new ArrayList<>();
-        for (Pending pending : mine) {
-            landOne(loader, register, registries, pending, landed, gaps);
+        try {
+            Method register = registerMethod(loader);
+            Map<String, Object> registries = vanillaRegistries(loader);
+            for (Pending pending : mine) {
+                landOne(loader, register, registries, pending, landed, gaps);
+            }
+        } catch (Absent absent) {
+            // 宿主里没有原版注册表（夹具、或加载器还没接上）：**按条记缺口**，不许把异常抛给调用方——
+            // 拒绝路径自己崩掉比这条注册没落地更难查，而且调用点在模组字节码里，抛出去就是一次崩溃。
+            for (Pending pending : mine) {
+                refuseLanding(gaps, pending, absent.code, absent.detail);
+            }
         }
         synchronized (LOCK) {
             recordedGaps.addAll(gaps);
