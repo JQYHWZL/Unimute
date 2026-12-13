@@ -11,11 +11,15 @@
 evidence.corpus      = <语料 digest>（artifacts=N）
 evidence.dist        = <loader jar sha256>
 evidence.namespace   = fed=N（每件 target-namespace 已喂，判据 scripts/lib/artifact-namespace.sh）
-evidence.fabric-api  = fabric-api-staged=yes|no|UNKNOWN(未传入)
+evidence.fabric-api  = fabric-api-staged=yes|no|not-needed|UNKNOWN(未传入)
 ```
 
-- 前两行与第三行由 `scripts/two-face-table.sh` 自动打印；`fabric-api-staged` 由装载面驱动打印。
-- **`fabric-api-staged` 为 `no` 或 `UNKNOWN` 时，该组读数不得进入任何发布数字**：`no` 表示组内缺
+- **这四行不全在同一处产出，但必须同 run**：前三行（corpus digest / dist sha256 / namespace fed=N）由
+  `scripts/two-face-table.sh` 在**同一次调用里**一并打印；第四行（`fabric-api-staged`）由装载面驱动在**别处**打印。
+  可以分处，但**必须来自同一个 run**——拿 A 发的 digest 配 B 发的 staged 状态，那是在拼一个没发生过的批次。
+- **四态，不许折三态**：`yes`（需要且已放入）/ `no`（需要但没放入）/ `not-needed`（本组压根没有制品声明
+  `fabric-api`，因此不需要）/ `UNKNOWN(未传入)`（没测）。折成三态会让「不需要」被印成「不可比」。
+- **`fabric-api-staged` 为 `no` 或 `UNKNOWN` 时，该组读数不得进入任何发布数字**（`not-needed` 可以）：`no` 表示组内缺
   `fabric-api-0.92.12+1.20.1.jar`，声明 `REQUIRED fabric-api` 的制品会被按依赖缺失拒——那是语料缺件，不是产品变差。
   `UNKNOWN(未传入)` 是**没测**，不是「没放」（见 §5）。
 
@@ -35,6 +39,9 @@ evidence.fabric-api  = fabric-api-staged=yes|no|UNKNOWN(未传入)
 - 两栏**同时给**，不许只给一个；`NOT_MEASURED`（判决 PASS 但注入面没评估）**单列，不进任何比率**。
 - `PASS(load)` 的判据只有一个：**`partial-report-artifacts = 0`**（= `Summary.gaps == 0`）。
 - `DID_NOT_RUN>0` 时**不出通过率**（分母不成立），只出「没跑起来」的具名清单与命令行原文。
+- **跨件聚合的算法写死在这里**：聚合件数 = **Σ 逐件件数**（**不是**「有缺口的 jar 数」——jarjar 子模组各算一件，
+  一件输入可以出多个报告件），聚合行数 = **Σ 逐件行数**。聚合**必须从逐件表算**，不许由报表自己再推一遍：
+  两个读数器各算各的，其中一处把「件数之和」印进了「行数」栏——**两栏同时出现，却谁也证不了谁**。
 
 **真实出处**：`load_rate=0.0000` 单独出现时曾被读成「一件都装不上」，实际是
 `PASS(load)=0 / PARTIAL_LOAD=27 / REFUSED=18`——**27 件装上了但有债**。所以 `load_rate` 必须与这三列同屏（runbook §4.4）。
@@ -78,6 +85,9 @@ run id + head sha + artifact 名
 - 引用历史数字时带当时的 head：例 `PLAN_OK=2` 出自 `run 49048523056 / head 982ccd0d3`，
   换树后这个数会变，**只作形态对照，不当趋势**。
 - 同一批必须**两面同源**：同一语料 digest、同一 dist sha256、同一命名空间判据。
+- **作废窗口必须给闭区间或 run id 列表**：窗口端点写 **UTC 精确时刻**（如 `2026-12-13T05:00:00Z`–`05:10:00Z`），
+  或直接列作废的 run id。写成「约 13:00–13:1x」这种**形不成闭区间**，哪一发作废不可判定，等于没给窗口——
+  本篇 §1 引的 `#595` 自己就是这个反例。
 
 ---
 
@@ -88,7 +98,8 @@ run id + head sha + artifact 名
 | **跨环境相减** | `#512` 那版“两面可比”不成立：装载面跑的是还没接命名空间喂入的脚本，`load/logs/` 里零个 `target-namespace=`——两栏相减得出的“差异”是环境差，不是产品差 |
 | **跨树相减当趋势** | `modernfix` 的 `DID_NOT_RUN / MEMBER_NAMESPACE_DECLARATION_ABSENT` 是旧树读数（`#480` 修后不存在）；`PLAN_OK` 1→2 也是换树（`a83073c4f` → `982ccd0d3`）。跨树数只做形态对照 |
 | **用 `build` 绿代替规则生效** | `Roll the two-face table` 在 `build` 绿的情况下把 `PLAN_OK` 全落进 `other`（消费方没跟上改名）；装载面列数错位也是同一形态：`build` 绿、读数错 |
-| **把三个取值折成两个** | `fabric-api-staged` 有三个取值 `yes`/`no`/`UNKNOWN(未传入)`；`UNKNOWN` 不是「没放」——没测 ≠ 没放，不许折成 `yes|no` 两值 |
+| **把四个取值折成三个** | `fabric-api-staged` 有四个取值 `yes` / `no` / `not-needed`（本组压根没有制品声明 `fabric-api`）/ `UNKNOWN(未传入)`；折成三态会把「不需要」印成「不可比」，而 `UNKNOWN` 也不是「没放」——没测 ≠ 没放 |
+| **同名字段不许指两个量** | `fabric-api-staged` 在两处分别指「需要且已放入」与「语料里有这个 jar」——同一个名字挂了两个量，读到 `yes` 时判不出是哪一个。同名字段只许指一个量 |
 | **分母为零时下结论** | `classes=0` 说明宿主类没载入、注入没有机会跑：此时「注入没生效」记**不可观测**，不记「没发生」——**零的语义取决于分母** |
 | **拿 `gap-lines` 冒充逐族行数** | `gap-lines` 只数 `Kind.GAP` 行；逐族行数要从 `LoadReport` 明细按码聚合（例：`CLIENT_UNMAPPED` 3790 行是那样算出来的，不是 `gap-lines`） |
 | **只给一面** | 计划面 `PLAN_OK` 与装载面 `PASS(load)` 是两件事：`cloth-config` 计划面 `PLAN_OK`、装载面 `PARTIAL_LOAD`——只给一面时标题必须写明是哪一面 |
@@ -99,7 +110,7 @@ run id + head sha + artifact 名
 
 ```
 四行证据（缺一不进发布数字）
-  corpus digest / dist sha256 / namespace fed=N / fabric-api-staged=yes
+  corpus digest / dist sha256 / namespace fed=N / fabric-api-staged=yes|no|not-needed|UNKNOWN
 两栏（同时给，NOT_MEASURED 单列）
   件数：partial-report-artifacts
   能力：PASS(load) / PARTIAL_LOAD / REFUSED / DID_NOT_RUN / NOT_MEASURED
