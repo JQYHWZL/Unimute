@@ -3156,5 +3156,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java", "src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java" ],
     "removed" : [ ],
     "reason" : "#523 成员投影的 Multiple 档恢复可达：方法名与字段名同名的裸名引用不再被替上游挑落点，改为报 Multiple 并列出两条。新增 1 / 变更 1 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java；变更 src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java——旧断言 nameOnlyReferenceThatMatchesTwoMembersIsRefused 编码的是「替上游挑落点」，与 Mixin 的 ordinal 缺省 -1（全部命中、逐条注入）相反，改成 Multiple 且两条都列出（count()I 与 count:I）。preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 296,
+    "version" : "1.2.322",
+    "manifestSha256" : "f1267f9ac54cdb4605a6052c5d0da446a5851a707b8c82e9bf1421311685ef92",
+    "anchorSha256" : "e0e88902867a25bc38f4eca6887109a92e0a2fa88154f0adf84d09944123f5db",
+    "previousEntrySha256" : "567e85554d1288929f0981ebd96bc1fab3c6ed452bf0a01223edfa996dbf1a9c",
+    "commit" : "dabc99e82e0a8002ab3ad856c1d22539fd997109",
+    "parentCommit" : "d63f804b8447e0ce4bdc6d4ecb8571baf5fdefe7",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" ],
+    "removed" : [ ],
+    "reason" : "#525 用 A/B 实证 ordinal 缺省语义：不写 ordinal 时三处完全相同调用点全部命中（台账列出 #0 #1 #2、字节码里处理器调用 3 次），显式 ordinal=1 时只命中 #1、调用 1 次。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java；inject/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
