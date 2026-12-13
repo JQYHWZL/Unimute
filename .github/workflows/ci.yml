@@ -1435,15 +1435,20 @@ jobs:
           if [ -z "$headline" ]; then headline="LOAD_SIDE_MISSING（装载面没出读数）"; fi
           pass_load=$(printf '%s' "$headline" | sed -n 's/.*PASS(load)=\([0-9]*\).*/\1/p')
           echo "summary_headline=PASS(load)=${pass_load:-MISSING}"
+          # job summary 只是「顺带写出去的一份」：写不进去不许把整个读数步骤判红
+          # （读数的判据是上面那些 REPORT_FAILED；摘要写失败只记一行）。
+          set +e
           printf '**PASS(load)=%s** — %s\n\n> `PASS(load)` 是 45 件里 `gaps==0` 的件数；`PARTIAL_LOAD` 是债，不算通过。比率必须与分布同屏，不许单独出现。\n\n' "${pass_load:-MISSING}" "$headline" >> "$GITHUB_STEP_SUMMARY"
           # 分母无效时，头条必须自己说清「哪几件、为什么」——只写 NOT_APPLICABLE 会让读的人以为数据缺了几件而不知道是缺件。
-          dnr=$(grep -acE '^\[load [0-9]+\] artifact=.*class=DID_NOT_RUN' build/load-side.log)
+          # GitHub Actions 的 run 步骤默认是 `bash -e`：grep 无匹配返回 1 会把整步判红
+          # （实测：DID_NOT_RUN=0 那一发就死在这里，读数本身是好的）。所以取数必须兜住退出码。
+          dnr=$(grep -acE '^\[load [0-9]+\] artifact=.*class=DID_NOT_RUN' build/load-side.log || true)
           echo "summary_did_not_run=${dnr}"
           if [ "$dnr" != "0" ]; then
             { printf '**分母无效：DID_NOT_RUN=%s/45 —— 这一面不出比率。逐件具名原因：**\n\n' "$dnr"; grep -aE '^[[:space:]]*verdict=LOAD_NOT_RUN' build/load-side.log | sed -n 's/^[[:space:]]*verdict=LOAD_NOT_RUN artifact=\([^ ]*\) reason=\(.*\)$/- `\1` — \2/p'; printf '\n'; } >> "$GITHUB_STEP_SUMMARY"
             grep -aE '^[[:space:]]*verdict=LOAD_NOT_RUN' build/load-side.log | sed -n 's/^[[:space:]]*verdict=LOAD_NOT_RUN artifact=\([^ ]*\) reason=\(.*\)$/[DID_NOT_RUN] \1 :: \2/p' | head -10
           fi
-          cat build/load-side/report.md >> "$GITHUB_STEP_SUMMARY"
+          cat build/load-side/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "SUMMARY_WRITE_FAILED detail=report-to-step-summary"
 
       # 并列汇总（只加这一步，不动上面装载面的逻辑）：逐件表 + 三张汇总 + 四行头条，
       # 并把「可比」当断言——两面制品集合不等、命名空间没喂、命名空间判据分叉，任一不成立即 exit 3。
