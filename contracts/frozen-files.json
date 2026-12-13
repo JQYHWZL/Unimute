@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.321",
+  "frozenVersion" : "1.2.322",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#523 成员投影的 Multiple 档恢复可达：方法名与字段名同名的裸名引用不再被替上游挑落点，改为报 Multiple 并列出两条。新增 1 / 变更 1 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java；变更 src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java——旧断言 nameOnlyReferenceThatMatchesTwoMembersIsRefused 编码的是「替上游挑落点」，与 Mixin 的 ordinal 缺省 -1（全部命中、逐条注入）相反，改成 Multiple 且两条都列出（count()I 与 count:I）。preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java" ],
-    "changed" : [ "src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java（18e5a5c3558f3770319889c609d99badb9937f401ff9de8799d6c3daa0320605 → 86d36f6102983b0e51e4279bfc767ae5d54127f92ef78fbda1ae522d8dcae371）" ],
+    "reason" : "#525 用 A/B 实证 ordinal 缺省语义：不写 ordinal 时三处完全相同调用点全部命中（台账列出 #0 #1 #2、字节码里处理器调用 3 次），显式 ordinal=1 时只命中 #1、调用 1 次。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java；inject/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1518,6 +1518,11 @@
     "added" : [ "src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java" ],
     "changed" : [ "src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java（18e5a5c3558f3770319889c609d99badb9937f401ff9de8799d6c3daa0320605 → 86d36f6102983b0e51e4279bfc767ae5d54127f92ef78fbda1ae522d8dcae371）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "#525 用 A/B 实证 ordinal 缺省语义：不写 ordinal 时三处完全相同调用点全部命中（台账列出 #0 #1 #2、字节码里处理器调用 3 次），显式 ordinal=1 时只命中 #1、调用 1 次。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java；inject/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1989,6 +1994,7 @@
     "src/test/java/dev/unimute/inject/injectAt/InjectTransformTest.java" : [ "absentHandlerIsRefusedWithCode", "absentInvokeTargetIsRefusedWithCode", "explicitMinusOneOrdinalMeansAllMatchesRatherThanARefusal", "handlerWithArgumentsIsRefusedWithCode", "headInsertsHandlerCallBeforeFirstInstruction", "headOrdinalBeyondTheSingleSiteIsRefusedWithCode", "invokeInjectionLandsBeforeEveryMatchingCall", "invokeOrdinalSelectsOnlyThatCall", "malformedInvokeTargetIsRefusedWithCode", "nonStaticHandlerIsRefusedWithCode", "oneRefusalDiscardsEveryPlan", "ordinalBeyondMatchesIsRefusedWithCode", "packageVisibleHandlerInAnotherPackageIsRefusedWithCode", "redirectPlanIsRefusedByInjectTransform", "returnInjectionLandsBeforeEveryReturn", "returnOrdinalSelectsOnlyThatReturn", "tailInjectionPointLandsBeforeTheLastReturn", "targetClassMismatchIsRefusedWithCode", "targetMethodAbsentFromClassIsRefusedWithCode", "unreadableHostIsRefusedWithCode", "unregisteredMixinClassIsRefusedWithCode" ],
     "src/test/java/dev/unimute/inject/injectAt/MergeArgHandlerTest.java" : [ "aMemberTheMixinDoesNotDeclareIsRefusedInsteadOfSilentlySkipped", "instanceArgHandlerIsMergedIntoTheHostByMemberName" ],
     "src/test/java/dev/unimute/inject/injectAt/MergedReceiverTypeTest.java" : [ "declares", "mergedInstanceHandlerIsInvokedOnTheHostClass", "mergedStaticHandlerTakesTheHostTypeWhereTheMixinUsedToBe", "overwriteBodyDoesNotKeepTheMixinInLambdaCallSites", "visitFieldInsn", "visitInvokeDynamicInsn", "visitLdcInsn", "visitMethodInsn", "visitTypeInsn" ],
+    "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" : [ "anExplicitOrdinalInjectsExactlyOneSite", "handlerCalls", "visitMethodInsn", "withoutOrdinalEveryMatchingCallSiteGetsTheInjection" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointFirstMatchTest.java" : [ "call", "multiCandidateEndpointTakesTheFirstAndSaysWhichOne", "singleCandidateEndpointWritesNoSelectionNote" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointUniquenessTest.java" : [ "call", "endpointMatchingNothingIsRefusedAsUnmatched", "endpointMatchingSeveralInstructionsIsRefusedWithEveryCandidateListed", "memberName", "uniqueEndpointPairIsApplied" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceTransformTest.java" : [ "handlerInsertionIndex", "memberName", "reversedSliceIsRefused", "sliceEndpointThatMatchesNothingIsRefusedInsteadOfWidening", "sliceNarrowsTheSearchWindowToItsRange", "visitInsn", "visitMethodInsn", "withoutSliceTheSameQueryHitsEveryCall" ],
@@ -3764,6 +3770,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MergedReceiverTypeTest.java",
     "sha256" : "8e0556d6890b19c78eb2a8edbf4c290863c281a9c2fe47992cfa633b209e0169"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java",
+    "sha256" : "c49edbed533df9562eae0b265939d7e962293f18a74d8ec80b0c30e93b125034"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/SliceEndpointFirstMatchTest.java",
     "sha256" : "063ff3ddb62081c83d5423fd66888cbd485a45d743bcf1ec7215366cffdc10c0"
