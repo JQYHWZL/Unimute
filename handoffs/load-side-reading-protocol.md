@@ -88,7 +88,7 @@ run id + head sha + artifact 名
 | **跨环境相减** | `#512` 那版“两面可比”不成立：装载面跑的是还没接命名空间喂入的脚本，`load/logs/` 里零个 `target-namespace=`——两栏相减得出的“差异”是环境差，不是产品差 |
 | **跨树相减当趋势** | `modernfix` 的 `DID_NOT_RUN / MEMBER_NAMESPACE_DECLARATION_ABSENT` 是旧树读数（`#480` 修后不存在）；`PLAN_OK` 1→2 也是换树（`a83073c4f` → `982ccd0d3`）。跨树数只做形态对照 |
 | **用 `build` 绿代替规则生效** | `Roll the two-face table` 在 `build` 绿的情况下把 `PLAN_OK` 全落进 `other`（消费方没跟上改名）；装载面列数错位也是同一形态：`build` 绿、读数错 |
-| **把三值折成两值** | `fabric-api-staged=UNKNOWN(未传入)` 不是「没放」：没测 ≠ 没放，三值（`yes`/`no`/`UNKNOWN`）不许折成两值 |
+| **把三个取值折成两个** | `fabric-api-staged` 有三个取值 `yes`/`no`/`UNKNOWN(未传入)`；`UNKNOWN` 不是「没放」——没测 ≠ 没放，不许折成 `yes|no` 两值 |
 | **分母为零时下结论** | `classes=0` 说明宿主类没载入、注入没有机会跑：此时「注入没生效」记**不可观测**，不记「没发生」——**零的语义取决于分母** |
 | **拿 `gap-lines` 冒充逐族行数** | `gap-lines` 只数 `Kind.GAP` 行；逐族行数要从 `LoadReport` 明细按码聚合（例：`CLIENT_UNMAPPED` 3790 行是那样算出来的，不是 `gap-lines`） |
 | **只给一面** | 计划面 `PLAN_OK` 与装载面 `PASS(load)` 是两件事：`cloth-config` 计划面 `PLAN_OK`、装载面 `PARTIAL_LOAD`——只给一面时标题必须写明是哪一面 |
