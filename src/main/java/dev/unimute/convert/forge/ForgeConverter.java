@@ -1155,7 +1155,7 @@ public final class ForgeConverter {
         private void convertMixinConfig(String configEntry, String declaredPointer) {
             if (!jar.has(configEntry)) {
                 refuseModDefect(
-                        "MIXIN_CONFIG_ABSENT",
+                        Refusals.MIXIN_CONFIG_ABSENT,
                         "[[mixins]] 指向的 Mixin 配置 " + configEntry + " 在制品中不存在",
                         List.of(declaredPointer, configEntry));
             }
@@ -1166,7 +1166,7 @@ public final class ForgeConverter {
             JsonNode packageNode = config.get("package");
             if (packageNode == null || !packageNode.isTextual() || packageNode.asText().isBlank()) {
                 refuseModDefect(
-                        "MIXIN_CONFIG_MISSING_FIELD",
+                        Refusals.MIXIN_CONFIG_MISSING_FIELD,
                         "Mixin 配置 " + configEntry + " 缺少必填字段 package",
                         List.of(configEntry + "#/package"));
             }
@@ -1206,7 +1206,7 @@ public final class ForgeConverter {
                 return new ObjectMapper().readTree(jar.requireEntry(configEntry));
             } catch (IOException unreadable) {
                 refuseModDefect(
-                        "MIXIN_CONFIG_UNREADABLE",
+                        Refusals.MIXIN_CONFIG_UNREADABLE,
                         "Mixin 配置 " + configEntry + " 不是合法 JSON: " + unreadable.getMessage(),
                         List.of(configEntry));
                 throw new IllegalStateException("拒绝记录必须终止流程");
@@ -1231,7 +1231,7 @@ public final class ForgeConverter {
             if (declared != null) {
                 if (!declared.isBoolean()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 required 必须是布尔值",
                             List.of(configEntry + "#/required"));
                 }
@@ -1241,7 +1241,7 @@ public final class ForgeConverter {
             if (injectors != null) {
                 if (!injectors.isObject()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 injectors 必须是对象",
                             List.of(configEntry + "#/injectors"));
                 }
@@ -1290,7 +1290,7 @@ public final class ForgeConverter {
         private int requireCountOf(JsonNode declared, String configEntry) {
             if (!declared.isIntegralNumber()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 injectors.defaultRequire 必须是整数",
                             List.of(configEntry + "#/injectors/defaultRequire"));
             }
@@ -1312,7 +1312,7 @@ public final class ForgeConverter {
             if (minVersion != null) {
                 if (!minVersion.isTextual()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 minVersion 必须是版本字符串",
                             List.of(configEntry + "#/minVersion"));
                 }
@@ -1320,7 +1320,7 @@ public final class ForgeConverter {
                 java.util.Optional<Boolean> exceeds = MixinVersion.exceedsImplemented(declared);
                 if (exceeds.isEmpty()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 minVersion \"" + declared + "\" 不是可比较的版本串（形如 0.8.5）",
                             List.of(configEntry + "#/minVersion"));
                 } else if (exceeds.get()) {
@@ -1335,14 +1335,14 @@ public final class ForgeConverter {
             if (compatibility != null) {
                 if (!compatibility.isTextual()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 compatibilityLevel 必须是 JAVA_<n> 形态的字符串",
                             List.of(configEntry + "#/compatibilityLevel"));
                 }
                 java.util.OptionalInt level = MixinVersion.compatibilityLevel(compatibility.asText());
                 if (level.isEmpty()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 compatibilityLevel \"" + compatibility.asText() + "\" 不是 JAVA_<n> 形态",
                             List.of(configEntry + "#/compatibilityLevel"));
                 } else if (MixinVersion.aboveTargetLevel(level.getAsInt())) {
@@ -1357,7 +1357,7 @@ public final class ForgeConverter {
             if (plugin != null) {
                 if (!plugin.isTextual()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 plugin 必须是插件类名的字符串",
                             List.of(configEntry + "#/plugin"));
                 }
@@ -1400,7 +1400,7 @@ public final class ForgeConverter {
             if (!list.isArray()) {
                 if (!list.isMissingNode()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 " + listKey + " 必须是数组",
                             List.of(configEntry + "#/" + listKey));
                 }
@@ -1410,7 +1410,7 @@ public final class ForgeConverter {
                 JsonNode mixinName = list.get(index);
                 if (!mixinName.isTextual()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 " + listKey + "[" + index + "] 必须是字符串",
                             List.of(configEntry + "#/" + listKey + "/" + index));
                 }
@@ -1418,7 +1418,7 @@ public final class ForgeConverter {
                 String previous = declaredIn.put(simpleName, listKey + "[" + index + "]");
                 if (previous != null) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 类 " + simpleName + " 在 " + configEntry + " 的 " + previous + " 与 " + listKey + "["
                                     + index + "] 中重复声明：同一份注入被两条清单同时声明，无法判定该按哪一清单生效",
                             List.of(configEntry + "#/" + previous, configEntry + "#/" + listKey + "/" + index));
@@ -1433,7 +1433,7 @@ public final class ForgeConverter {
             for (String orderingKey : MixinOrdering.KEYS) {
                 String problem = MixinOrdering.problem(config, orderingKey);
                 if (problem != null) {
-                    refuseModDefect("MIXIN_CONFIG_INVALID",
+                    refuseModDefect(Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 " + orderingKey + " " + problem,
                             List.of(configEntry + "#/" + orderingKey));
                 }
@@ -1473,7 +1473,7 @@ public final class ForgeConverter {
             }
             if (!declared.isTextual() || declared.asText().isBlank()) {
                 refuseModDefect(
-                        "MIXIN_CONFIG_INVALID",
+                        Refusals.MIXIN_CONFIG_INVALID,
                         "Mixin 配置 " + configEntry + " 的 refmap 必须是字符串或 null，实际是 "
                                 + declared.getNodeType(),
                         List.of(configEntry + "#/refmap"));
@@ -1536,7 +1536,7 @@ public final class ForgeConverter {
                 }
             } catch (java.io.IOException | RuntimeException unreadable) {
                 refuseModDefect(
-                        "MIXIN_CONFIG_INVALID",
+                        Refusals.MIXIN_CONFIG_INVALID,
                         "Mixin 配置 " + configEntry + " 的 refmap \"" + entry + "\" 无法解析（"
                                 + unreadable.getClass().getSimpleName() + ": " + unreadable.getMessage() + "）",
                         List.of(configEntry + "#/refmap", entry));
