@@ -41,7 +41,7 @@ import java.util.function.Supplier;
  *   <li><b>参数原样透传</b>：不筛、不改、不补。启动器的参数里有 {@code --gameDir} 这类由玩家决定的位置，
  *       我们改一个字节就等于替玩家搬家。</li>
  *   <li><b>一码一事实</b>：{@value HostCodes#HOST_LOADER_UNRESOLVED}（宿主加载器建不起来）/
- *       {@value #SHIM_INSTALL_UNRESOLVED}（垫片装不进已建好的加载器）/
+ *       {@value HostCodes#SHIM_INSTALL_UNRESOLVED}（垫片装不进已建好的加载器）/
  *       {@value HostCodes#MOD_LOADER_UNRESOLVED}（模组类加载器建不起来）/
  *       {@value HostCodes#GAME_BINDING_UNRESOLVED}（游戏内加载期绑定建不起来）/
  *       {@value HostCodes#GAME_MAIN_ABSENT}（宿主加载器里解析不到主类）/
@@ -67,13 +67,6 @@ import java.util.function.Supplier;
  * 继续往下——那在玩家眼里是「模组装了却不生效」，而日志里两条数字挨着印出来，没人会去看。
  */
 public final class HostLauncher {
-
-    /**
-     * 主类存在、方法签名也对，但 {@code main} 不可调用（访问修饰符或实参类型不符）。
-     *
-     * <p>与 {@link HostCodes#GAME_MAIN_ABSENT} 分开：那一条是「找不到主类」，这一条是「找到了却不是我们以为的那个方法」。
-     * 合成一条会让读的人去查类名，而问题在签名。
-     */
 
     /**
      * 我们自己的装配或记账被破坏（报告来源没登记、拒绝判决却没有任何拒绝记录）。
@@ -121,13 +114,6 @@ public final class HostLauncher {
      */
     public static final String STATIC_MEMBER_PATCH_UNAVAILABLE =
             dev.unimute.failure.CapabilityGapCodes.Code.STATIC_MEMBER_PATCH_UNAVAILABLE.code();
-    /**
-     * 登记了 N 个入口点、只执行了 M 个（N≠M）：接缝自己掉了执行，证据写清两个数与差在哪几条。
-     *
-     * <p>归 {@code LOADER_DEFECT}：登记项与加载器都是我们给的，模组没参与这一步。
-     */
-    /** 宿主加载器里解析不到游戏主类（或其 {@code main([Ljava/lang/String;)V}）。 */
-    /** 游戏主类 {@code main} 抛了异常，证据带首帧。 */
     /** ② 的钩子没装上，兜底也找不到原版引导类或它的 {@code bootStrap()V}：入口点没有可用的触发点。 */
     public static final String BOOTSTRAP_FALLBACK_UNRESOLVED = "BOOTSTRAP_FALLBACK_UNRESOLVED";
     /** 兜底引导时原版 {@code bootStrap()} 自己抛了，证据带首帧。 */
