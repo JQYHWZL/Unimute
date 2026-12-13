@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "2b789c6dfb575e30aa5acaa7ab242c70766e0811753753d289a1a40a97c245a3",
+  "sha256" : "eb32a4d11411a7c3ecb12ffe38850d8954301915f9a1422406badf417dba11be",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#311 schema amendment：injectionTarget 的 strategy 枚举追加 MODIFY_EXPRESSION_VALUE 与 MODIFY_RETURN_VALUE（MixinExtras 两族各占一枚值，不并进 MODIFY_ARG，否则 IR 会丢掉注解种类）；同笔合入 UNIM-163 的骨架分支，其行为与 main 一致（解析器未注册、拒口分支不可达）。新增 0 / 变更 2 / 移除 0。变更 schema/umir-v1.schema.json 与 contracts/compat.json（umir 摘要重算：1dec4e97 变 3af927cd，CompatContract --check 由 drift=1 变 ok items=5，来源含 ir/UmIr.java 与两份 schema）。分支里 7 个主代码文件都不在冻结根内，不进账；docs/ir-spec-v1.md 亦不进账但已同步枚举表（顺带补上此前就缺的 MODIFY_CONSTANT）。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.337"
+  "lastChangeReason" : "#563 的连带记账：七件语料缺口下调，原因是 MixinExtras 两族从转换期的未承载缺口改在注入期带码拒绝（MODIFY_VALUE_UNIMPLEMENTED），属记账号位置迁移而非能力提升。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java（七件逐件按 CI 实测下调，其余 38 件未动）。数为未传 --version-json 的跑法所得，与补参后不可直接比较。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.338"
 }
