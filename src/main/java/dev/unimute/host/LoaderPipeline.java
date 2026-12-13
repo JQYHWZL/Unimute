@@ -1723,15 +1723,14 @@ public final class LoaderPipeline {
                     ir.mod().id(), targets, threadEntryNamed, provided, clinitLanding, landings));
         }
         int renderUnits = 0;
-        for (dev.unimute.plan.RenderTier.Subject subject : subjects) {
-            if (RENDER_PIPELINE_REPLACING.contains(subject.unitId())) {
-                formatNotes.add("render-tier pipeline-replacing unit=" + subject.unitId() + " source=self-id");
-            }
-        }
         for (dev.unimute.plan.RenderTier.Verdict verdict
                 : dev.unimute.plan.RenderTier.classify(subjects, RENDER_PIPELINE_REPLACING)) {
             if (verdict.renderTarget()) {
                 renderUnits++;
+            }
+            if (verdict.pipelineReplacing()) {
+                // 判据在 RenderTier 里算过一次，这里只印它的结论——不再自己查集合。
+                formatNotes.add("render-tier pipeline-replacing unit=" + verdict.unitId() + " source=self-id");
             }
             for (String line : verdict.risks()) {
                 formatNotes.add("render-tier " + line);

@@ -171,6 +171,38 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
+### 4.7 注入面读数必须带 `classes=`（零的语义取决于分母）
+
+2026-12-13（UNIM-163 实测）：`LoaderMain --run` 那条路径上 `injection applied=0 located=0 refused=0 **classes=0**`——
+宿主类根本没被载入，注入没有机会对任何类跑。所以「`applied=0`」既可能是「没生成计划」，也可能是「没有类可改」。
+
+规矩：
+
+1. 任何「注入没生效 / 拒口不可达 / 0 次」的结论**必须附 `classes=`**；`classes=0` 时该结论一律记「**不可观测**」，
+   不许记「没发生」。
+2. 要观测注入面用 `scripts/load-side/HostAssembleProbe.java`（它真的 `define` 类并跑注入）：`LOAD …` 行上带
+   `classes=<injection-class-table 的值>`；缺这一行时写 `classes=unknown`，**不写 0**。
+3. 与「`grep -c` 零命中 ≠ 不存在」「查不到 ≠ 不存在」同族：**零的语义取决于分母**。
+
+实据（本机 1.20.1 客户端 jar + 单版本库集）：`LOAD artifact=cloth-config-11.1.136-forge.jar … classes=38260`——
+分母在，才轮得到讨论 `applied`。
+
+### 4.6 归属翻向（`attribution-flips`）：接新通道必须回答「把哪些债推给了模组」
+
+每接一条新通道（新的映射/投影/归因规则），必须回答：**它把哪些原本记在我方视野（我方债）的条目推到了模组头上。**
+
+- 产出：`scripts/two-face-attribution-flips.sh`（`--current` 与 `--baseline` 两份 `summary-load.tsv`），
+  `two-face-table.sh` 用 `--baseline-load` / `--baseline-plan` 调用它，结果落在 `two-face.md` 的「归属翻向」一节，
+  头条行 `attribution-flips=<n>`。
+- **翻向判定**：某个 `(制品, 码)` 在新版出现、旧版没有（0→N）。计划面不逐码记账，只能按 `first-code` 比——
+  这是它的边界，写在输出里，不许当成「计划面没有翻向」。
+- **硬口径**：翻向 > 0 时，**净 gaps 下降不得单独报**；卖点口径是「净降 X、翻向 Y」。
+- 这一栏与环境行/结构性行同性质：**不进任何比率，但必须可见**——它比比率更重要。
+- 未给 baseline 时输出「未测（未验证）」，**不记 0**：0 与「没测」是两件事。
+
+实据（2026-12-13，`982ccd0d3` → `ceb3b118e`）：装载面与计划面 `attribution-flips=0`，且逐件状态变化 0 件——
+那六笔判据修复既没推动装载面，也没有把债记到模组头上。
+
 ### 4.5 「计划面永不可见」与「计划面漏了」要分开
 
 两面分歧分三档（`scripts/two-face-table.sh` 的「两面分歧清单」按此分节）：
@@ -671,6 +703,47 @@ RAN_HANDOVER 判据（写死，`scripts/lib/verdict.sh` 的 unimute_handover_ok�
 ```
 
 `RAN` 原义一字不动。`RAN_HANDOVER` 与 `UNKNOWN_STOP` 的差别只有一条：**控制权是否真的交出**（`handover=` 非空）。
+
+### 8.12 归属翻向（`attribution-flips`）：净降不得单独报（2026-12-13 项目经理定）
+
+每接一条新通道，必须回答一个问题：**它把哪些原本算「我方债」的条目推到了模组头上？**
+`gaps` 净降本身不是卖点——下降可以来自「我们修好了」，也可以来自「我们把归因挪了位置」。
+
+落地：`scripts/attribution-flips.sh --current <summary.tsv> [--baseline <上一发 summary.tsv>]`
+
+| 项 | 判据 |
+| --- | --- |
+| 翻向① | 上一发 `bucket` 属我方（`CAPABILITY_GAP` / `LOADER_DEFECT`），这一发落到模组侧（`MOD_DEFECT` / `MOD_CONFLICT`） |
+| 翻向② | 上一发 `gaps==0`，这一发 `>0`（新长出缺口） |
+| 基线 | 上一发 `judge/summary.tsv`（CI 以固定名小 artifact `judge-summary-latest` 传递）；**不许用自己的这一发当基线**，否则翻向恒为 0 |
+| 取不到基线 | 写 `attribution-flips=UNKNOWN(no-baseline)`，不写 0——`0` 是「比过了、没有翻向」，两者不是一回事 |
+
+**报数口径**：翻向数 > 0 时，卖点必须写成「**净降 X、翻向 Y**」，不许只写「净降 X」。
+这一栏与环境行、结构性行同族：**不进任何比率，但必须可见**（它比比率更重要——比率说「少了多少」，它说「少的是谁的」）。
+
+实测样例（本机 fixture，形制即项目经理给的例子）：
+
+```
+| artifact | 翻向（bucket 前→后） | gaps 前→后 |
+| --- | --- | --- |
+| PuzzlesLib.jar | CAPABILITY_GAP→MOD_DEFECT | 0→3 |
+attribution-flips=1
+```
+
+### 8.13 注入面读数必须带 `classes=`（2026-12-13 全队口径）
+
+实测（UNIM-163）：`LoaderMain --run` 那条路径上 `injection applied=0 located=0 refused=0 **classes=0**`——
+**宿主类根本没被载入，注入没有机会对任何类跑**。所以「`applied=0`」既可能是「没生成计划」，
+也可能是「没有类可改」，**这条通道分不出来**。
+
+规矩：
+
+1. 任何「注入没生效 / 拒绝口不可达 / 0 次」的结论，**必须附 `classes=`**；
+   `classes=0` 时该结论一律记「**不可观测**」，**不许记「没发生」**。
+2. 要观测注入面，用 `scripts/load-side/HostAssembleProbe.java`（会真的 `define` 类并跑注入），**不要用 `--run`**。
+3. 这条与「`grep -c` 零命中 ≠ 不存在」「查不到 ≠ 不存在」同族：**零的语义取决于分母**。
+4. 本验收线的装载面当前**不报**注入计数（`LOAD artifact=…` 只有 gap/loaded/assembled 与 `LOAD_ARTIFACT` 的逐件判决），
+   所以**不许**从装载面读数里推出任何「注入 0 次」的结论——那一栏要去看带 `classes=` 的注入摘要行。
 
 ## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
 一条判据「写好了、在仓里、编译通过」，和它「在真实输入上真的判过一次」，是完全不同的两件事。

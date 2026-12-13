@@ -72,7 +72,13 @@ public final class RenderTier {
     }
 
     /** 一个渲染单元的判定结果：是不是渲染单元 + 三查结论（每条不成立一行，带码）。 */
-    public record Verdict(String unitId, boolean renderTarget, List<String> risks) {
+    /**
+     * 一个单元的判定结果。
+     *
+     * @param pipelineReplacing 这个单元**自身**就是替换渲染管线的模组（判据在这里算一次，摘要直接印，
+     *                          不再到调用方各查一遍集合——同一事实两处判会漂）
+     */
+    public record Verdict(String unitId, boolean renderTarget, boolean pipelineReplacing, List<String> risks) {
         public Verdict {
             risks = List.copyOf(risks);
         }
@@ -95,7 +101,7 @@ public final class RenderTier {
         }
         for (Subject each : units) {
             if (!isRenderUnit(each, pipelineReplacing)) {
-                verdicts.add(new Verdict(each.unitId(), false, List.of()));
+                verdicts.add(new Verdict(each.unitId(), false, pipelineReplacing.contains(each.unitId()), List.of()));
                 continue;
             }
             List<String> risks = new ArrayList<>();
@@ -115,7 +121,7 @@ public final class RenderTier {
                             + " landing=" + key + " —— 同一渲染落点有多条注入且未声明优先级，先后无法定序");
                 }
             }
-            verdicts.add(new Verdict(each.unitId(), true, risks));
+            verdicts.add(new Verdict(each.unitId(), true, pipelineReplacing.contains(each.unitId()), risks));
         }
         return verdicts;
     }
