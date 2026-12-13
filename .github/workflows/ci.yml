@@ -499,7 +499,10 @@ jobs:
           CP="build/loader-dist/unimute-loader.jar:build/loader-dist/lib/*"
           MOJMAP_INDEX=$(awk '$1=="mojmap" {print $3}' build/host-index/index-pins.txt 2>/dev/null | head -n1)
           MOJMAP_TEXT=build/mojang-inputs/artifacts/1.20.1/client-mappings.txt
-          INTERMEDIARY=libs/maps/mojmap-intermediary-a577a487.tiny
+          # 联结键必须是**混淆坐标**：投影把 ProGuard 文本（obf→mojmap）与 tiny 表按 ns0 联结，
+          # 所以这里给 `official→…→intermediary` 那张；给 `mojmap→intermediary` 会按 mojmap 名联结，
+          # 联结不上而把解析率算低（实测 2825 而不是本表应有的量级）。
+          INTERMEDIARY=libs/maps/official-mojmap-intermediary-d725f882.tiny
           for input in "$MOJMAP_INDEX" "$MOJMAP_TEXT" "$INTERMEDIARY"; do
             if [ ! -f "$input" ]; then echo "READOUT_FAILED kind=missing-input path=$input"; exit 3; fi
             echo "readout.input path=$input sha256=$(sha256sum "$input" | cut -d' ' -f1)"
