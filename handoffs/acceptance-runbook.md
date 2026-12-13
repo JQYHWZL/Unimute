@@ -197,6 +197,8 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 2. `gap-artifacts > 0 且 gap-lines = 0 且 not-effective-lines = 0` **是缺陷**（有计数没明细 = 藏账），产出侧必须补明细。
 3. 三个数**都不是通过率**：判 `PASS(load)` 只认 `gap-artifacts = 0`（`Summary.gaps == 0`），这是唯一判据。
 
+**改名对照与过渡**：见 `handoffs/load-side-column-rename.md`（旧 → 新：`gap-artifacts` → `partial-report-artifacts`、`gap-lines` → `gap-detail-lines`、新增 `not-effective-lines`；产出侧已同时打新旧两套，读侧由 UNIM-159 统一改）。
+
 **跟进**：列名把三件事压成一词，读的人会当成同一件。真正的修法是重命名（`partial-report-artifacts` / `gap-detail-lines` / `not-effective-lines`），
 但那条要同时改 `HostAssembleProbe`、`load-side-acceptance.sh`、`two-face-table.sh` 与 `acceptance-ci-report.sh`
 （跨两条线程），**本笔先加第三个数 + 写死定义**，重命名另开一件。
