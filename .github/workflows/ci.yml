@@ -1519,6 +1519,43 @@ jobs:
           fi
           exit "$rc"
 
+      # 诊断样本：把**一份**逐条明细文件连同命中上下文放进 artifact。
+      # 为什么需要：聚合器实测 `rows=24 coded-lines=920`，但 CLIENT_UNMAPPED / EVENT_UNMAPPED 一条都没进去——
+      # 到底是「没写进 sink」（报表管道缺口）还是「写了但形态第四种」（聚合器的活），**只有看原文才能判**，
+      # 再改一次聚合器就是第二次猜测。这里有命中就截命中前后各 3 行，没命中就放该文件头 40 行并把计数打成 0。
+      - name: "Sample a per-artifact detail file (diagnostic)"
+        if: always()
+        run: |
+          set +e
+          out=build/load-side/sample-detail.txt
+          : > "$out"
+          sample=""
+          for f in build/load-side/logs/*.detail.txt; do
+            [ -f "$f" ] || continue
+            if grep -qaE 'CLIENT_UNMAPPED|EVENT_UNMAPPED' "$f"; then sample=$f; break; fi
+            [ -z "$sample" ] && sample=$f
+          done
+          if [ -z "$sample" ]; then
+            echo "SAMPLE_SKIPPED reason=no-detail-files（逐条明细没落盘，先查 --out 那一处）" | tee -a "$out"
+          else
+            hits=$(grep -acE 'CLIENT_UNMAPPED|EVENT_UNMAPPED' "$sample")
+            {
+              echo "# sample=$(basename "$sample") hits=$hits total=$(wc -l < "$sample")"
+              echo "# 命中则截前后各 3 行；未命中则取该文件头 40 行（说明这两类不在明细流里）"
+              if [ "$hits" -gt 0 ]; then
+                grep -anE 'CLIENT_UNMAPPED|EVENT_UNMAPPED' "$sample" | head -3 | cut -d: -f1 | while read -r n; do
+                  sed -n "$((n>3?n-3:1)),$((n+3))p" "$sample" | sed "s|^|[$((n>3?n-3:1))-] |"
+                  echo "----"
+                done
+              else
+                head -n 40 "$sample"
+              fi
+            } >> "$out"
+            echo "SAMPLE file=$(basename "$sample") hits=$hits total=$(wc -l < "$sample")"
+          fi
+          { echo '**装载面明细样本（诊断）**'; echo ''; echo '```'; head -n 20 "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
       - name: Roll the two-face table
         if: always()
         run: |
@@ -1605,6 +1642,7 @@ jobs:
             build/load-side/README.txt
             build/load-side/client-unmapped.txt
             build/load-side/code-by-rule.tsv
+            build/load-side/sample-detail.txt
             build/load-side-batch.log
             build/load-side-batch/logs/batch-*.stdout
             build/load-side-batch/logs/batch-*.stderr
