@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "915f8c3acecc5a144b03fb19e215344be293f78b4e1a47ec3fed171bd06bb7d7",
+  "sha256" : "e99e5f0643721793d9c62afd69b893b33bf4010f812ed302174e2837440bd086",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#509 AW 引擎补 reached 记账：declared/reached/applied/missed 四数在首个 reached 与 shutdown 两处打印，shutdown hook 里那条 catch 去掉。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java；host/** 不在冻结根内，AccessWidenerEngine.java 不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.317"
+  "lastChangeReason" : "#522 补充：第六条旧断言（DependencyTierVisibilityTest 的同一条口径）一并按裁定更新，素材不全改成我方债加继续加载。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/depend/DependencyTierVisibilityTest.java；方法名内嵌 NotAModDefect 改为 AndDoesNotRefuse，断言载体从 refusal 变成 logged 解析记录，两档点名与 inventory=incomplete 前缀都保留。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.319"
 }

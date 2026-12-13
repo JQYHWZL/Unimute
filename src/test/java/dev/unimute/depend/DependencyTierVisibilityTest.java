@@ -26,19 +26,28 @@ import org.junit.jupiter.api.Test;
 class DependencyTierVisibilityTest {
 
     @Test
-    void missingDependencyOnIncompleteInventoryIsOurDebtNotAModDefect() {
+    void missingDependencyOnIncompleteInventoryIsOurDebtAndDoesNotRefuse() {
         UmIr.Mod mod = mod("needy", "1.0.0", "FABRIC", required("lib", null));
 
-        LoadRefusal refusal = singleRefusal(DependencyGraph.evaluate(List.of(mod)));
+        // 素材不全 = 我方债 + 继续加载（2026-12-13 裁定）：记一行，不整件拒。
+        DependencyGraph.Outcome outcome =
+                DependencyGraph.resolve(List.of(mod), DependencySources.loadedOnly(List.of(mod)));
 
-        assertEquals(
-                Refusals.DEPENDENCY_UNRESOLVABLE,
-                refusal.code(),
-                "素材里没有夹带与垫片两档时，「找不到」不能判成制品缺依赖");
-        assertEquals(FailureKind.LOADER_DEFECT, refusal.kind(), "没看全是我们的事，不是模组的");
+        assertInstanceOf(
+                DependencyGraph.Verdict.Accepted.class,
+                outcome.verdict(),
+                () -> "素材里没有夹带与垫片两档时，「找不到」既不能判成制品缺依赖，也不许整件拒: " + outcome);
+        DependencyGraph.Resolution row = outcome.resolutions().stream()
+                .filter(candidate -> candidate.dependencyId().equals("lib"))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("缺的那条依赖必须留一行解析记录: " + outcome.resolutions()));
+        assertTrue(row.logged(), "这行必须进摘要: " + row);
         assertTrue(
-                refusal.detail().contains("制品自带") && refusal.detail().contains("垫片"),
-                "证据行必须点名这次没参与判定的两档，实际是: " + refusal.detail());
+                row.basis().contains("inventory=incomplete"),
+                "行里必须点名「素材不全」，否则读的人会以为我们查全了: " + row.basis());
+        assertTrue(
+                row.basis().contains("制品自带") && row.basis().contains("垫片"),
+                "证据行必须点名这次没参与判定的两档，实际是: " + row.basis());
     }
 
     @Test

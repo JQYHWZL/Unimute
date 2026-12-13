@@ -2,7 +2,6 @@ package dev.unimute.depend;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.FailureKind;
@@ -44,45 +43,53 @@ class DependencyMaterialCompletenessTest {
     void incompleteMaterialIsOurDebtWhileTheSameArtifactIsAModDefectOnCompleteMaterial() {
         UmIr.Mod mod = mod("needy", "1.0.0", "FABRIC", required("nowhere", null));
 
-        LoadRefusal onIncompleteMaterial = singleRefusal(DependencyGraph.evaluate(List.of(mod)));
+        // 素材不全 → 我方债：记一行、继续加载。整件拒会把「我们没看全」算成模组写错，退一次就是整批停。
+        DependencyGraph.Outcome onIncompleteMaterial = DependencyGraph.resolve(
+                List.of(mod), DependencySources.loadedOnly(List.of(mod)));
+        assertInstanceOf(
+                DependencyGraph.Verdict.Accepted.class,
+                onIncompleteMaterial.verdict(),
+                () -> "素材不全时不许整件拒：那是我方视野缺口，不是模组写错: " + onIncompleteMaterial);
+        DependencyGraph.Resolution debt = debtRow(onIncompleteMaterial, "nowhere");
+        assertTrue(debt.logged(), "这行必须进摘要，否则玩家看不到我们放弃了什么: " + debt);
+        assertTrue(
+                debt.basis().contains("inventory=incomplete"),
+                "行里必须点名「素材不全」这个事实，否则读的人会以为我们查全了: " + debt.basis());
+
         DependencySources complete =
                 new DependencySources(DependencySources.loadedOnly(List.of(mod)).candidates(), Map.of(), true);
         LoadRefusal onCompleteMaterial =
                 singleRefusal(DependencyGraph.resolve(List.of(mod), complete).verdict());
 
         assertEquals(
-                FailureKind.LOADER_DEFECT,
-                onIncompleteMaterial.kind(),
-                "素材里没有夹带与垫片两档时「找不到」只说明我们没看，不许记成模组的事: " + onIncompleteMaterial);
-        assertNotEquals(
-                DependencyGraph.CODE_DEPENDENCY_MISSING,
-                onIncompleteMaterial.code(),
-                "素材不全时给「依赖缺失」等于替自己的视野缺口找替罪羊: " + onIncompleteMaterial);
-
-        assertEquals(
                 DependencyGraph.CODE_DEPENDENCY_MISSING,
                 onCompleteMaterial.code(),
                 "六档都看过还找不到，那才是「依赖没装」: " + onCompleteMaterial);
         assertEquals(FailureKind.MOD_DEFECT, onCompleteMaterial.kind(), "缺依赖是制品侧的事实: " + onCompleteMaterial);
-
-        assertNotEquals(
-                onIncompleteMaterial.kind(),
-                onCompleteMaterial.kind(),
-                "唯一变量是素材完整度，两个出口的归属必须真的不同，否则这条判据是常量");
     }
 
     @Test
-    void theIncompleteMaterialRefusalNamesTheTwoTiersItDidNotLookAt() {
+    void theIncompleteMaterialDebtNamesTheTwoTiersItDidNotLookAt() {
         UmIr.Mod mod = mod("needy", "1.0.0", "FABRIC", required("nowhere", null));
 
-        LoadRefusal refusal = singleRefusal(DependencyGraph.evaluate(List.of(mod)));
+        DependencyGraph.Outcome outcome =
+                DependencyGraph.resolve(List.of(mod), DependencySources.loadedOnly(List.of(mod)));
+        DependencyGraph.Resolution debt = debtRow(outcome, "nowhere");
 
         assertTrue(
-                refusal.detail().contains("制品自带") && refusal.detail().contains("垫片"),
-                "证据行必须点名这次没参与判定的两档，否则读者无从复核「我们没看」与「它没带」: " + refusal.detail());
+                debt.basis().contains("制品自带") && debt.basis().contains("垫片"),
+                "证据行必须点名这次没参与判定的两档，否则读者无从复核「我们没看」与「它没带」: " + debt.basis());
         assertTrue(
-                refusal.detail().contains("nowhere"),
-                "证据行必须点名缺的是哪一个 id: " + refusal.detail());
+                debt.basis().contains("nowhere"),
+                "证据行必须点名缺的是哪一个 id: " + debt.basis());
+    }
+
+    /** 素材不全那条依赖的解析记录：缺了它，这条债在摘要里就没有载体。 */
+    private static DependencyGraph.Resolution debtRow(DependencyGraph.Outcome outcome, String dependencyId) {
+        return outcome.resolutions().stream()
+                .filter(candidate -> candidate.dependencyId().equals(dependencyId))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("素材不全时缺的那条依赖必须留一行解析记录: " + outcome.resolutions()));
     }
 
     @Test
