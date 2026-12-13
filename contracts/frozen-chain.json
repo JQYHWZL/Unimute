@@ -3120,5 +3120,17 @@
     "changed" : [ "src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java", "src/test/java/dev/unimute/depend/DependencyUnresolvableInventoryTest.java", "src/test/java/dev/unimute/depend/InventoryIncompleteDoesNotRefuseTest.java", "src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java" ],
     "removed" : [ ],
     "reason" : "#522 素材被判成不全（inventory=incomplete）从整件拒绝改成我方债加继续加载：新增 1 / 变更 3 / 移除 0。新增 src/test/java/dev/unimute/depend/InventoryIncompleteDoesNotRefuseTest.java；变更 src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java、src/test/java/dev/unimute/depend/DependencyUnresolvableInventoryTest.java、src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java——五条旧断言按裁定从「拒绝」改成「Accepted 加一行 logged 解析记录」（其中两条方法名内嵌 Refusal，一并改名），素材完整那半边仍断 Refused 与 DEPENDENCY_MISSING 与 MOD_DEFECT。depend/** 不在冻结根内，DependencyGraph.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 293,
+    "version" : "1.2.319",
+    "manifestSha256" : "e99e5f0643721793d9c62afd69b893b33bf4010f812ed302174e2837440bd086",
+    "anchorSha256" : "977d0b2d84ccc6310e89c11b9a69492765a46df8c9801979561b2b0a023f80bf",
+    "previousEntrySha256" : "a9efcd07bc1a9a21e400119b2c66c8a4770c52746ea9ebebc7d9476565c222e1",
+    "commit" : "a8b0df1db3d0297af34d11f7be5cb31fe980a7ff",
+    "parentCommit" : "6522d51abf49b6051f97b89c5b6ba41ad116b2e9",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/depend/DependencyTierVisibilityTest.java" ],
+    "removed" : [ ],
+    "reason" : "#522 补充：第六条旧断言（DependencyTierVisibilityTest 的同一条口径）一并按裁定更新，素材不全改成我方债加继续加载。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/depend/DependencyTierVisibilityTest.java；方法名内嵌 NotAModDefect 改为 AndDoesNotRefuse，断言载体从 refusal 变成 logged 解析记录，两档点名与 inventory=incomplete 前缀都保留。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
