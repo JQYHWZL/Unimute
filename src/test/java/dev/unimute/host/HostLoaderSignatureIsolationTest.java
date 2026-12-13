@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.unimute.failure.HostCodes;
 import dev.unimute.inject.InjectionEngine;
 import dev.unimute.ir.UmIr;
 import java.io.IOException;
@@ -130,7 +131,7 @@ class HostLoaderSignatureIsolationTest {
                     () -> loader.loadClass(PROBE_PKG + ".Absent"),
                     "独占包缺字节必须带码失败，不许回落父加载器（父层确实有这个类）");
             String message = String.valueOf(absent.getMessage());
-            assertTrue(message.contains(HostClassLoader.CLASS_ABSENT), "失败必须带码: " + message);
+            assertTrue(message.contains(HostCodes.HOST_CLASS_ABSENT), "失败必须带码: " + message);
             assertTrue(message.contains(PROBE_PKG + ".Absent"), "失败必须点名那个类: " + message);
             assertTrue(
                     parent.requested().stream().noneMatch(name -> name.endsWith(".Absent")),

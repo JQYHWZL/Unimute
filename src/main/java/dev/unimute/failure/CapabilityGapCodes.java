@@ -747,7 +747,29 @@ public final class CapabilityGapCodes {
          *
          * <p>产出点：{@code plan/RenderTier#classify}（三查之③）。
          */
-        RENDER_HOOK_ORDER_UNDECIDED;
+        RENDER_HOOK_ORDER_UNDECIDED,
+        /**
+         * 模组要调用的成员在我们提供的垫片类型上不存在（{@code NoSuchMethodError} / {@code NoSuchFieldError} /
+         * {@code AbstractMethodError}，且被点名的 owner 是 {@code net.minecraftforge.*} / {@code net.fabricmc.*} /
+         * {@code org.spongepowered.*} 这些我们作答的类型）。
+         *
+         * <p>为什么不能落 {@code MOD_CLASS_LINK_FAILED}：那一条把责任写成「制品内部不自洽」，而这些类型是我们写的，
+         * 少一个成员是<b>我们的债</b>。真实事故：{@code cloth-config} 入口点调
+         * {@code ModLoadingContext#registerExtensionPoint(Class, Supplier)}，我们没有这个成员，
+         * 报成模组缺陷会让玩家以为模组坏了。
+         */
+        MOD_SHIM_MEMBER_ABSENT,
+        /**
+         * 垫片成员<b>已声明但实现不了</b>：我们按上游签名声明了它（所以链接得过），但它的语义要求我们还没有的机制
+         * （动态建表、事件总线派发、标签加载、网络握手），调用时按本码抛 {@code UnsupportedOperationException}。
+         *
+         * <p>为什么必须与 {@link #MOD_SHIM_MEMBER_ABSENT} 分开：那一条是「我们漏了」，这一条是「我们明知故犯」。
+         * 合成一个码，报表上就分不出「补齐能清零」与「要落地新机制才能清零」两种债，而它们的工期差一个数量级。
+         *
+         * <p><b>它是缺口码：在登记表里落 gap 类，不参与通过率分母</b>，但必须出现在启动摘要「本次加载我们放弃了什么」那一节：
+         * 玩家有权知道哪一部分功能我们没做。
+         */
+        SHIM_MEMBER_UNIMPLEMENTED;
 
         /** 稳定的失败码文本，与枚举名一致。 */
         public String code() {
@@ -868,7 +890,10 @@ public final class CapabilityGapCodes {
             Code.MEMBER_NAMESPACE_AMBIGUOUS_REFERENCE.code(),
             Code.RENDER_THREAD_AFFINITY_UNPROVEN.code(),
             Code.RENDER_INIT_ORDER_UNPROVEN.code(),
-            Code.RENDER_HOOK_ORDER_UNDECIDED.code());
+            Code.RENDER_HOOK_ORDER_UNDECIDED.code(),
+            // 2026-12-13：垫片成员面两条债（UNIM-157 的需求，HostFailure 原持字面量）。
+            Code.MOD_SHIM_MEMBER_ABSENT.code(),
+            Code.SHIM_MEMBER_UNIMPLEMENTED.code());
 
     /**
      * 枚举里有、但<b>不算我方债</b>的码：判据上它们讲的是模组自己的事。
@@ -993,6 +1018,8 @@ public final class CapabilityGapCodes {
                 Code.MIXIN_CLASS_BYTES_ABSENT,
                 Code.MOD_ARTIFACT_UNRESOLVED,
                 Code.MOD_CLASS_UNRESOLVED,
+                Code.MOD_SHIM_MEMBER_ABSENT,
+                Code.SHIM_MEMBER_UNIMPLEMENTED,
                 Code.NESTED_LIBRARY_SKIPPED,
                 Code.NESTED_LIBRARY_UNISOLATED,
                 Code.REGISTRY_SLOT_UNSUPPORTED,

@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "94657b5394327f87c2845c657cce36e13ba3b0c290e32c3fbd64df2d77b7a229",
+  "sha256" : "af55326de3e0c2f2682fba48c51a7bcf33fe86e4a19e395917b0dd316ff908ad",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 44 合成一批：#582 的 Forge 侧「已投递表」漂移哨兵带来一条新用例，本笔新增 1 / 变更 0 / 移除 0，新增 src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java（哨兵比对 HostRunner 实际投递的 Forge 事件与实际登记表，两边漂移即红）；同批 #585 只改 src/main/java/dev/unimute/adapt/event/EventKind.java（白名单改引真类真常量），不在冻结根内、不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.341"
+  "lastChangeReason" : "批 47 合成一批，冻结根内新增 1 / 变更 0 / 移除 0：新增 src/test/java/dev/unimute/depend/DependencyProviderVersionTest.java（集合内已装载的提供者要用它自己声明的版本参与区间求值，缺了这一档会把「装载集合里有、但版本不在区间」的依赖判成区间不可解析）。同批另一件 src/main/java/dev/unimute/host/HostLauncher.java 与 src/main/java/dev/unimute/failure/HostCodes.java 只处置悬空 javadoc（常量已搬走、注释没跟上，以及一处 {@value #…} 断链），两者都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.344"
 }
