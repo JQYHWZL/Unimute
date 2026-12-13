@@ -3456,5 +3456,17 @@
     "changed" : [ "src/test/java/dev/unimute/inject/HostMembersCoverageTest.java", "src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java" ],
     "removed" : [ ],
     "reason" : "批 49 合成一批，冻结根内新增 2 / 变更 0 / 移除 0，两条分别是 src/test/java/dev/unimute/inject/HostMembersCoverageTest.java（成员级 NotInInput 与 Absent 的拆分判定）与 src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java（MixinExtras 的 injector/sugar 注解从静默 continue 改为落既有带码分支，含「把判据缩回原样必须红」的反证）。同批的 probe/load-side-inventory 已在 main，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 321,
+    "version" : "1.2.347",
+    "manifestSha256" : "a7fc4d982aff0b1394aefa7ae06308b2badd8bf5c1967c8b205eb612026e0ef5",
+    "anchorSha256" : "4597f54d5b263edf4deb585c522bf2733b65bf73135b0c620f3f1022ae026159",
+    "previousEntrySha256" : "1b2e567bc668267c2c197fe182e170c85f72af0ff50172378c9ceca504882b6e",
+    "commit" : "fa1cbfe168829e896f27c4cb8ace4f8f1a5d0c50",
+    "parentCommit" : "06f1ba7edd363c6512713b7336581148b13acede",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java", "src/test/java/dev/unimute/failure/AttributionTableTest.java", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/RefusalTallyTest.java", "src/test/java/dev/unimute/host/ForgeAttributionTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 50 合成一批，冻结根内新增 0 / 变更 5 / 移除 0，五条变更是 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 删 7 个零产出码、isCapabilityGap 探针改用 FORGE_ENTRYPOINT_ABSENT）、src/test/java/dev/unimute/failure/RefusalTallyTest.java（样例码改 MIXIN_TARGET_INHERITED_UNSUPPORTED）、src/test/java/dev/unimute/failure/AttributionTableTest.java（冲突样例改 REGISTRY_DUPLICATE）、src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（「不得落到 SOURCE_LOADER_UNSUPPORTED」改为「每条拒绝码必须在 declaredCodes() 里」）、src/test/java/dev/unimute/host/ForgeAttributionTest.java（javadoc 历史引用标注该码已删）。生成表 docs/refusal-codes.json 由 RefusalCodesExport 重算，185 → 172（减 13）。全部改动都是「按实际删除改引用」，没有放宽任何断言。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
