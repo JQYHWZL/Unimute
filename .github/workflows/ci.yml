@@ -1603,6 +1603,8 @@ jobs:
             echo '_逐件表见产物 `per-artifact.tsv`；三张汇总与分歧清单见 `two-face.md`。_'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # 产物清单的说明写在 `path: |` 之外——块标量里的 `#` 不是注释，会被当成一条路径。
+      # `logs/` 整目录要传：逐件 stdout/stderr 是「拒绝还是崩溃」三项同看的唯一凭据，逐条明细也落在那里。
       - name: Upload the two-face report
         if: always()
         uses: actions/upload-artifact@v4
@@ -1616,9 +1618,6 @@ jobs:
             build/load-side/client-unmapped.txt
             build/load-side/injection-summary.txt
             build/load-side/not-run.txt
-            # 整个 logs/ 目录都要上传：逐件 stdout/stderr 是「拒绝还是崩溃」三项同看的唯一凭据；
-            # 逐条明细（`<artifact>.jar.detail.txt`）也落在这里，聚合表靠它逐条复算。
-            # 只传摘录（client-unmapped 那种）等于要求别人相信我们的汇总。
             build/load-side/logs/
             build/load-side-batch.log
             build/load-side-batch/logs/
