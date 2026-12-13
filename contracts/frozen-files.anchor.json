@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "d2587afed11eda6414cbe22eb0f91f73054c5ce557a800eb28e1a00936523e89",
+  "sha256" : "ebd7ba82411bac0de9136d7ea83e482babfeddb321ec2617916744e118002827",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#308 契约 amendment：新增决策记录类型 DECISION，把归因与口径类变更收成可校验记录（此前只能散在 handoff 与链理由里）。新增 3 / 变更 0 / 移除 0。新增 schema/decision/decision.schema.json、records/round19/decision-1901.json（今天这条归因门槛的正式记录）、src/test/java/dev/unimute/decision/DecisionRecordTest.java；src/main/java/dev/unimute/decision/DecisionRecordValidator.java 不在冻结根内的白名单里（ROOTS 只收 AmendmentChecks 与 EffectiveRecords），故该处接入不进账。校验判据：supersedes 必须解析得到、affectedContracts 必须是真条款或真文件、每条 evidence 必须挂具体锚点。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.334"
+  "lastChangeReason" : "#559 容器选择复用 LaunchChoice 接缝：payload 不同时先看落盘、再问玩家、选了落盘，选项一行一份；无界面或关闭窗口时落回 MOD_ID_DECLARED_TWICE 并点名全部来源。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ContainerChoicesTest.java；host/** 不在冻结根内，ContainerChoices.java、HostLauncher.java 与 HostRunner.java 不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.335"
 }
