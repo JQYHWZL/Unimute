@@ -71,6 +71,8 @@ public final class AttributionTable {
         table.put(CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_MALFORMED.code(), Debt.MOD_DEFECT);
         table.put(Refusals.MOD_METADATA_MISSING, Debt.MOD_DEFECT);
         table.put(Refusals.MOD_METADATA_UNREADABLE, Debt.MOD_DEFECT);
+        table.put(Refusals.MOD_METADATA_MISSING_FIELD, Debt.MOD_DEFECT);
+        table.put(Refusals.MOD_METADATA_ROOT_NOT_OBJECT, Debt.MOD_DEFECT);
         table.put(Refusals.NOT_A_FORGE_MOD_ARTIFACT, Debt.MOD_DEFECT);
         table.put(Refusals.NOT_A_NEOFORGE_MOD_ARTIFACT, Debt.MOD_DEFECT);
         table.put(Refusals.STAGE_OUTCOME_UNKNOWN, Debt.OUR_DEBT);

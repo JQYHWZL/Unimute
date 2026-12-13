@@ -40,13 +40,13 @@ import java.util.function.Supplier;
  *       的类解析在半路炸掉。本方法自己不开也不关它。</li>
  *   <li><b>参数原样透传</b>：不筛、不改、不补。启动器的参数里有 {@code --gameDir} 这类由玩家决定的位置，
  *       我们改一个字节就等于替玩家搬家。</li>
- *   <li><b>一码一事实</b>：{@value #HOST_LOADER_UNRESOLVED}（宿主加载器建不起来）/
- *       {@value #SHIM_INSTALL_UNRESOLVED}（垫片装不进已建好的加载器）/
- *       {@value #MOD_LOADER_UNRESOLVED}（模组类加载器建不起来）/
- *       {@value #GAME_BINDING_UNRESOLVED}（游戏内加载期绑定建不起来）/
- *       {@value #GAME_MAIN_ABSENT}（宿主加载器里解析不到主类）/
- *       {@value #GAME_MAIN_NOT_INVOCABLE}（主类找到了但 {@code main} 不可调用）/
- *       {@value #GAME_MAIN_THREW}（主类 {@code main} 抛出，带首帧）/
+ *   <li><b>一码一事实</b>：{@value HostCodes#HOST_LOADER_UNRESOLVED}（宿主加载器建不起来）/
+ *       {@value HostCodes#SHIM_INSTALL_UNRESOLVED}（垫片装不进已建好的加载器）/
+ *       {@value HostCodes#MOD_LOADER_UNRESOLVED}（模组类加载器建不起来）/
+ *       {@value HostCodes#GAME_BINDING_UNRESOLVED}（游戏内加载期绑定建不起来）/
+ *       {@value HostCodes#GAME_MAIN_ABSENT}（宿主加载器里解析不到主类）/
+ *       {@value HostCodes#GAME_MAIN_NOT_INVOCABLE}（主类找到了但 {@code main} 不可调用）/
+ *       {@value HostCodes#GAME_MAIN_THREW}（主类 {@code main} 抛出，带首帧）/
  *       {@value #INTERNAL_DEFECT}（我们自己的装配或记账被破坏）。</li>
  * </ol>
  *
@@ -63,40 +63,15 @@ import java.util.function.Supplier;
  *   → 落报告 {@code <gameDir>/unimute-report.json}（写不出只记账，不改变这次的判决）
  * </pre>
  *
- * <p>核对不是日志：两个数不相等就以 {@value #ENTRYPOINT_PENDING_MISMATCH} 拒绝，绝不带着「一半入口点没跑」
+ * <p>核对不是日志：两个数不相等就以 {@value HostCodes#ENTRYPOINT_PENDING_MISMATCH} 拒绝，绝不带着「一半入口点没跑」
  * 继续往下——那在玩家眼里是「模组装了却不生效」，而日志里两条数字挨着印出来，没人会去看。
  */
 public final class HostLauncher {
 
-    /** 宿主类加载器建不起来：类表、注入变换或加载器构造本身失败。 */
-    public static final String HOST_LOADER_UNRESOLVED = "HOST_LOADER_UNRESOLVED";
-    /**
-     * 兼容垫片装不进宿主加载器：加载器本身建起来了，{@code ForgeCompat}/{@code FabricCompat} 的安装失败。
-     *
-     * <p>与 {@link #HOST_LOADER_UNRESOLVED} 分开的理由是处置不同：那一条要查类表与注入变换，
-     * 这一条要查垫片面自己的强链接（垫片静态初始化里引到宿主没有的类型就炸在这里）。一个码说两件事，
-     * 读的人只能同时查两处，而其中一处永远是空跑。
-     */
-    public static final String SHIM_INSTALL_UNRESOLVED = "SHIM_INSTALL_UNRESOLVED";
-
-    /** 模组类加载器建不起来：{@code HostRunner.openModLoaders} 在制品字节或声明上失败。 */
-    public static final String MOD_LOADER_UNRESOLVED = "MOD_LOADER_UNRESOLVED";
-
-    /** 游戏内加载期绑定建不起来：声明扫描或绑定点装配失败（注册表还没到这一步）。 */
-    public static final String GAME_BINDING_UNRESOLVED = "GAME_BINDING_UNRESOLVED";
-
-    /**
-     * 主类存在、方法签名也对，但 {@code main} 不可调用（访问修饰符或实参类型不符）。
-     *
-     * <p>与 {@link #GAME_MAIN_ABSENT} 分开：那一条是「找不到主类」，这一条是「找到了却不是我们以为的那个方法」。
-     * 合成一条会让读的人去查类名，而问题在签名。
-     */
-    public static final String GAME_MAIN_NOT_INVOCABLE = "GAME_MAIN_NOT_INVOCABLE";
-
     /**
      * 我们自己的装配或记账被破坏（报告来源没登记、拒绝判决却没有任何拒绝记录）。
      *
-     * <p>不用 {@link #HOST_LOADER_UNRESOLVED}：那会把「我们的前提被破坏」写进「加载器建不起来」那一栏，
+     * <p>不用 {@link HostCodes#HOST_LOADER_UNRESOLVED}：那会把「我们的前提被破坏」写进「加载器建不起来」那一栏，
      * 而玩家看到的就此变成一句他去查不了的话。
      *
      * <p>值只从 {@link CrashDiagnostic#CODE} 取，本处不再写第二份字面量：
@@ -139,16 +114,6 @@ public final class HostLauncher {
      */
     public static final String STATIC_MEMBER_PATCH_UNAVAILABLE =
             dev.unimute.failure.CapabilityGapCodes.Code.STATIC_MEMBER_PATCH_UNAVAILABLE.code();
-    /**
-     * 登记了 N 个入口点、只执行了 M 个（N≠M）：接缝自己掉了执行，证据写清两个数与差在哪几条。
-     *
-     * <p>归 {@code LOADER_DEFECT}：登记项与加载器都是我们给的，模组没参与这一步。
-     */
-    public static final String ENTRYPOINT_PENDING_MISMATCH = "ENTRYPOINT_PENDING_MISMATCH";
-    /** 宿主加载器里解析不到游戏主类（或其 {@code main([Ljava/lang/String;)V}）。 */
-    public static final String GAME_MAIN_ABSENT = "GAME_MAIN_ABSENT";
-    /** 游戏主类 {@code main} 抛了异常，证据带首帧。 */
-    public static final String GAME_MAIN_THREW = "GAME_MAIN_THREW";
     /** ② 的钩子没装上，兜底也找不到原版引导类或它的 {@code bootStrap()V}：入口点没有可用的触发点。 */
     public static final String BOOTSTRAP_FALLBACK_UNRESOLVED = "BOOTSTRAP_FALLBACK_UNRESOLVED";
     /** 兜底引导时原版 {@code bootStrap()} 自己抛了，证据带首帧。 */
@@ -372,7 +337,7 @@ public final class HostLauncher {
                 reportSource.refused(
                         refused.refusals(),
                         refused.converted(),
-                        HOST_LOADER_UNRESOLVED,
+                        HostCodes.HOST_LOADER_UNRESOLVED,
                         "预检拒绝但没有给出拒绝记录：一件制品都没有被交给加载器");
                 writeReport(gameArgs, reportSource.get(), Set.of(), out, LoadReportWriter.Phase.LOADED);
                 reportAbandoned(reportSource.get(), out);
@@ -456,7 +421,7 @@ public final class HostLauncher {
         try {
             loader = HostClassLoader.openRemapped(hostJar, injection.transformedClasses(), names, libraries);
         } catch (IOException | RuntimeException | LinkageError unusable) {
-            throw new LaunchRefused(HOST_LOADER_UNRESOLVED, "宿主加载器建不起来: " + unusable, unusable);
+            throw new LaunchRefused(HostCodes.HOST_LOADER_UNRESOLVED, "宿主加载器建不起来: " + unusable, unusable);
         }
         // 整个游戏生命周期都在这个 TCCL 里：不关、不恢复。恢复成父加载器会让运行期后加载的类
         // 走回原版字节，等于接缝只在前几秒存在。
@@ -466,7 +431,7 @@ public final class HostLauncher {
             ForgeCompat.install();
             FabricCompat.install();
         } catch (RuntimeException | LinkageError unusable) {
-            throw new LaunchRefused(SHIM_INSTALL_UNRESOLVED, "兼容垫片装不进宿主加载器: " + unusable, unusable);
+            throw new LaunchRefused(HostCodes.SHIM_INSTALL_UNRESOLVED, "兼容垫片装不进宿主加载器: " + unusable, unusable);
         }
 
         Class<?> mainClass;
@@ -477,13 +442,13 @@ public final class HostLauncher {
         } catch (WrittenBytecodeVerification.WrittenBytecodeInvalid invalid) {
             throw new LaunchRefused(invalid.code(), invalid.detail(), invalid);
         } catch (ClassNotFoundException | LinkageError absent) {
-            throw new LaunchRefused(GAME_MAIN_ABSENT,
+            throw new LaunchRefused(HostCodes.GAME_MAIN_ABSENT,
                     GAME_MAIN + " → " + intermediaryName + " 在宿主加载器里不存在: " + absent, absent);
         }
         try {
             main = mainClass.getMethod("main", String[].class);
         } catch (NoSuchMethodException absent) {
-            throw new LaunchRefused(GAME_MAIN_ABSENT,
+            throw new LaunchRefused(HostCodes.GAME_MAIN_ABSENT,
                     mainClass.getName() + " 没有 public static void main(String[]): " + absent, absent);
         }
         // 入口点必须在原版引导之后才跑，而 Main 自己会调 Bootstrap.bootStrap()——所以触发点只有两个：
@@ -501,11 +466,11 @@ public final class HostLauncher {
                     FailureKind.LOADER_DEFECT);
         } catch (HostRunner.DuplicateModIdUnits duplicate) {
             // 同一个 id 的多份 payload 不同：容器只有一个，这是判定（重复声明），不是装配失败。
-            // 落到下面的通用兜底会把它记成 MOD_LOADER_UNRESOLVED——那读起来像「我们建不起加载器」，
+            // 落到下面的通用兜底会把它记成 HostCodes.MOD_LOADER_UNRESOLVED——那读起来像「我们建不起加载器」，
             // 而事实是这件制品自己的两个副本冲突。
             throw new LaunchRefused(duplicate.code(), duplicate.getMessage(), duplicate, FailureKind.MOD_DEFECT);
         } catch (IOException | RuntimeException | LinkageError unusable) {
-            throw new LaunchRefused(MOD_LOADER_UNRESOLVED, "模组类加载器建不起来: " + unusable, unusable);
+            throw new LaunchRefused(HostCodes.MOD_LOADER_UNRESOLVED, "模组类加载器建不起来: " + unusable, unusable);
         }
         EntrypointArgumentProvider arguments = ForgeEntrypointArguments.combined(
                 NeoForgeEntrypointArguments.declared(), ForgeEntrypointArguments.on(loader));
@@ -519,7 +484,7 @@ public final class HostLauncher {
             binding = HostRunner.bindInGame(planned.mods(), declarations, modLoaders, jarsByFileName,
                     LoadReportWriter.gameDirOf(gameArgs).orElse(null), arguments, planned.classSet());
         } catch (IOException | RuntimeException | LinkageError unusable) {
-            throw new LaunchRefused(GAME_BINDING_UNRESOLVED, "游戏内加载期绑定建不起来: " + unusable, unusable);
+            throw new LaunchRefused(HostCodes.GAME_BINDING_UNRESOLVED, "游戏内加载期绑定建不起来: " + unusable, unusable);
         }
         // 事实到这里就齐了（注入台账 + 适配面缺口），**必须在第一次要报告之前**交给已登记好的来源：
         // 标题屏要读的数字与落盘写的是同一个对象，两边各算一遍就是「界面说 0 项、文件里 3 条」的土壤。
@@ -1003,13 +968,13 @@ public final class HostLauncher {
     private static void showGameCrashPage(
             ClassLoader loader, Throwable cause, GameCrashReport.Context crashContext, Consumer<String> out) {
         try {
-            GameCrashReport.present(loader, cause, GAME_MAIN_THREW, crashContext);
+            GameCrashReport.present(loader, cause, HostCodes.GAME_MAIN_THREW, crashContext);
         } catch (GameCrashReport.Unavailable broken) {
             HostFailure refusal = HostFailure.refuseLoaderGap(
                     "game-crash-page",
                     HostCodes.CRASH_PAGE_UNAVAILABLE,
                     "CLS-002",
-                    GAME_MAIN_THREW,
+                    HostCodes.GAME_MAIN_THREW,
                     "游戏窗口已存在，但没能把异常导到原版崩溃页：" + broken.getMessage());
             out.accept(refusal.code() + ": " + refusal.detail() + "；首帧 " + firstFrame(cause));
         }
@@ -1257,11 +1222,11 @@ public final class HostLauncher {
                         : failures.size() + " 条，首条 " + failures.get(0).code()
                                 + " subject=" + failures.get(0).subject()
                                 + " detail=" + failures.get(0).detail());
-        throw new LaunchRefused(ENTRYPOINT_PENDING_MISMATCH, evidence, null);
+        throw new LaunchRefused(HostCodes.ENTRYPOINT_PENDING_MISMATCH, evidence, null);
     }
 
     /**
-     * 调游戏主类：抛出按 {@value #GAME_MAIN_THREW} 拒绝，带首帧；不可调用则是接缝自身的问题。
+     * 调游戏主类：抛出按 {@value HostCodes#GAME_MAIN_THREW} 拒绝，带首帧；不可调用则是接缝自身的问题。
      *
      * <p>抛出的那一刻先问一句「窗口在不在」：在，就把异常导到原版崩溃页（玩家认得那一页，正文里有我们的一节）；
      * 不在，就走引导链那一层的老路。**判据是实例存不存在，不是有没有异常**——把窗口期的失败塞进一个
@@ -1276,15 +1241,15 @@ public final class HostLauncher {
             Throwable cause = thrown.getCause() == null ? thrown : thrown.getCause();
             WrittenBytecodeVerification.WrittenBytecodeInvalid invalid = writtenBytecodeFailure(cause);
             if (invalid != null) {
-                // 游戏跑到某个类才撞上我们写坏的字节：这是写回校验的拒绝，不折成 GAME_MAIN_THREW——
+                // 游戏跑到某个类才撞上我们写坏的字节：这是写回校验的拒绝，不折成 HostCodes.GAME_MAIN_THREW——
                 // 后者会让人去查主类，而坏字节在别的类里。
                 throw new LaunchRefused(invalid.code(), invalid.detail(), invalid);
             }
             // 窗口在，就把这次崩溃导到玩家认得的那一页；窗口不在就不走——那是引导链那一层的事。
             showGameCrashPage(main.getDeclaringClass().getClassLoader(), cause, crashContext, out);
-            throw new LaunchRefused(GAME_MAIN_THREW, firstFrame(cause), cause);
+            throw new LaunchRefused(HostCodes.GAME_MAIN_THREW, firstFrame(cause), cause);
         } catch (IllegalAccessException | IllegalArgumentException unusable) {
-            throw new LaunchRefused(GAME_MAIN_NOT_INVOCABLE, "主类 main 不可调用: " + unusable, unusable);
+            throw new LaunchRefused(HostCodes.GAME_MAIN_NOT_INVOCABLE, "主类 main 不可调用: " + unusable, unusable);
         }
     }
 

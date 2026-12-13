@@ -171,6 +171,56 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
+### 4.8 装载面三个计数列：新名、旧名，与「第 3 列仍是件数」的位置约定（2026-12-13）
+
+旧名 `gap-artifacts` / `gap-lines` 把三件不同的事压成了一词，于是「有缺口件数 11 / GAP 明细 0」被读成自相矛盾。
+改名（对照见 `handoffs/load-side-column-rename.md`，产出侧由 UNIM-156 改，读侧由本线程改）：
+
+| 旧名 | 新名 | 定义 | 单位 |
+| --- | --- | --- | --- |
+| `gap-artifacts` | **`partial-report-artifacts`** | `LoadReport.summary().gaps` = `PARTIALLY_EFFECTIVE` 的**报告件数** | 件（jarjar 子模组各算一件，≠ 输入 jar 数） |
+| `gap-lines` | **`gap-detail-lines`** | `Kind.GAP` 明细行数 | 行 |
+| （无） | **`not-effective-lines`** | 全部「没生效」明细（`StepStatus.notEffective()` + `LOCATED`） | 行 |
+
+三条规矩：
+
+1. **过渡期两套都认**：`load-side-acceptance.sh` 解析 `LOAD …` 行时**新名优先、旧名回退**；
+   `two-face-table.sh` 取列同理。旧名在产出侧删掉之前一直可用（删的条件由 UNIM-156 判）。
+2. **加列只许往后加；读侧一律按表头名取列**（runbook「下游读表」）。位置只在表头缺名字时兜底，
+   且兜底必须打一行自证（`load-columns=position-fallback(<名字>)`）——静默按位置读，改名/加列时就会静默读错列。
+   `summary-load.tsv` 第 3 列永远是件数、第 4 列永远是行数，这条位置约定是为了让还没改成按名字读的消费方不至于读错，
+   **不是**「按位置读合法」。
+3. **判据不变**：`PASS(load)` 只认 `partial-report-artifacts = 0`；
+   `partial-report-artifacts>0 && gap-detail-lines=0` 仍合法（前提 `not-effective-lines>0`，见 8.15）；
+   后两者都为 0 而件数 > 0 才是**藏账**。三个数都不是通过率。
+
+**为什么件数会大于 GAP 明细数**：`LoadReport.Artifact.deriveDelivered` 只要有一条负例或一条 `UNKNOWN`，整件就是
+`PARTIALLY_EFFECTIVE`；所以件数的来源远不止 GAP 明细——事件没派发（`SUBSCRIPTION/NOT_DISPATCHED`）、入口点被跳过、
+注入点 `LOCATED` 未落地、乃至任一 `UNKNOWN` 都计入，此时 `gap-detail-lines` 仍是 0。**三个数不必相等。**
+
+实据（CI `run 49087081800 / head f7a60560a`，45 件；旧列名）：
+```
+cloth-config-11.1.136-forge.jar              gap-artifacts=1   gap-lines=0
+c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (该 jar 展开出 27 个模组行，其中 11 行 PARTIALLY_EFFECTIVE)
+```
+
+**判据（哪种合法、哪种是缺陷）**：
+1. `gap-artifacts > 0 且 gap-lines = 0` **合法**，前提是 `not-effective-lines > 0`——说明缺口的成因在非 GAP 明细里（事件/入口点/注入未落地），要看得再细就去读 `LoadReport` 的逐条明细。
+2. `gap-artifacts > 0 且 gap-lines = 0 且 not-effective-lines = 0` **是缺陷**（有计数没明细 = 藏账），产出侧必须补明细。
+3. 三个数**都不是通过率**：判 `PASS(load)` 只认 `gap-artifacts = 0`（`Summary.gaps == 0`），这是唯一判据。
+
+**落地状态（2026-12-13）**：两处都落地了。探针在 `LOAD …` 行打 `not-effective-lines=`；
+`summary-load.tsv` 的第 **11** 列同名（UNIM-159 补的，列只往后加，前 9 列位置不动，第 3 列永远是件数）。
+表里这一栏的 **`-` 表示「没测到」，`0` 表示「测到且确实是零」**——DID_NOT_RUN 的件、整批组的逐件行、
+以及探针没打这个字段的老构建，一律写 `-`，不许折成 0，否则上面第 2 条判据（藏账）就失效了。
+「表头列数 = 每行字段数」的自检在脚本末尾（`kind=column-count`），加列必须表头与四行 printf 同改。
+
+**改名对照与过渡**：见 `handoffs/load-side-column-rename.md`（旧 → 新：`gap-artifacts` → `partial-report-artifacts`、`gap-lines` → `gap-detail-lines`、新增 `not-effective-lines`；产出侧已同时打新旧两套，读侧由 UNIM-159 统一改）。
+
+**跟进**：列名把三件事压成一词，读的人会当成同一件。真正的修法是重命名（`partial-report-artifacts` / `gap-detail-lines` / `not-effective-lines`），
+但那条要同时改 `HostAssembleProbe`、`load-side-acceptance.sh`、`two-face-table.sh` 与 `acceptance-ci-report.sh`
+（跨两条线程），**本笔先加第三个数 + 写死定义**，重命名另开一件。
+
 ### 4.7 注入面读数必须带 `classes=`（零的语义取决于分母）
 
 2026-12-13（UNIM-163 实测）：`LoaderMain --run` 那条路径上 `injection applied=0 located=0 refused=0 **classes=0**`——
@@ -186,6 +236,35 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 实据（本机 1.20.1 客户端 jar + 单版本库集）：`LOAD artifact=cloth-config-11.1.136-forge.jar … classes=38260`——
 分母在，才轮得到讨论 `applied`。
+
+### 4.9 语料配套：声明 `REQUIRED fabric-api` 的组必须放入 `fabric-api`
+
+`fabric-api` 已**不再是平台身份**（`DependencyGraph.java:184` 从 `PLATFORM_IDENTITIES` 撤掉）：Fabric API 由
+`fabric-api` 那个独立模组提供，我们不再垫它的类。因此**声明 `REQUIRED fabric-api` 而集合里没有它的制品会被按依赖缺失拒绝**——
+这是正确行为，但验收语料必须配套，否则那一组读数会把「语料缺件」报成「产品变差」。
+
+规矩：
+1. 组内任一制品在 `fabric.mod.json` 的 `depends` 里声明 `fabric-api` → 该组**必须**同时放入 `fabric-api-0.92.12+1.20.1.jar`；
+2. 报表单列 `fabric-api-staged=yes|no`；
+3. `no` 时，该组任何通过率/缺口读数**必须同屏**写「**语料未含 fabric-api，该组读点不可比**」。
+
+45 件里需要配套的 9 件、逐条声明区间与落点（`acceptance-run.sh` 的 stage、`acceptance-ci-report.sh` 的栏、
+`load-side-acceptance.sh` 的两面同源）见 `handoffs/corpus-fabric-api-pairing.md`。
+
+**作废窗口（2026-12-13，端点未取到精确时刻）**：`#591` 的 fabric-api 配对规则在这段时间内**恒输出 `fabric-api-staged=no`**
+——`depends` 提取处的 `sed` 反引用被写成控制字符 `0x01`，解析结果恒为单个 `0x01` 字符，命中不到任何制品。
+**该窗口内所有带 `fabric-api-staged` 的组读数一律作废**（不得引用、不得当趋势、不得与窗口外数字并排）；修正见 **`#594`**。
+
+> 本行原写「约 13:00–13:1x，闭区间」——那不是闭区间：形不成端点的窗口**判不出哪一发作废**，等于没给窗口。
+> 按 `handoffs/load-side-reading-protocol.md` §4，作废窗口只认两种写法：**UTC 精确端点**（`…T05:00:00Z`–`…T05:10:00Z`）
+> 或**作废 run id 列表**。本窗口的精确端点**未取到**，所以当前口径是：**该时段（`#591` 合入到 `#594` 合入之间）的任何
+> `fabric-api-staged` 读数都不引用**，待有人给出 run id 列表后收紧。
+
+**四个值必须分清**（与 `handoffs/load-side-reading-protocol.md` v2 §1/§5 同口径）：`yes`（需要且已放入）、`no`（需要但没放入）、
+`not-needed`（组内没有制品声明 `fabric-api`，因此不需要——**这个值可以进发布数字**）、`UNKNOWN(未传入)`（没测到）。
+**`UNKNOWN` 不许读成 `no`**：前者是没测，后者是没放——与「`classes=0` 记不可观测」同族；**`not-needed` 也不许折进 `no`**，
+否则「不需要」会被印成「不可比」。现役脚本仍只印 `yes|no`（四态输出归 UNIM-159）；在它落地前，读到 `no` 必须自己去核
+`LOAD_SIDE_FABRIC_API needed=` 那一行（run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4` 实际印了 `needed=no present=yes`，即 `not-needed`），别按字面读。
 
 ### 4.6 归属翻向（`attribution-flips`）：接新通道必须回答「把哪些债推给了模组」
 
@@ -228,8 +307,20 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 ### 4.4 `load_rate` 的口径：它是「装载且零缺口」的比率，不是「能不能装」
 
 `load_rate = PASS(load) / total`，其中 `PASS(load)` 只给 `LoadReport.summary().gaps == 0` 的件。
-所以 `load_rate=0.0000` 与「一件都装不上」完全是两件事——45 件实测那一天是
-`PASS(load)=0 / PARTIAL_LOAD=27 / REFUSED=18 / DID_NOT_RUN=0`：**27 件装上了、但有债**，18 件被拒。
+所以 `load_rate=0.0000` 与「一件都装不上」完全是两件事——45 件装上的读数是
+`PASS(load)=1 / PARTIAL_LOAD=26 / REFUSED=18 / DID_NOT_RUN=0`（run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`，`load-side acceptance` 作业 success；
+原文 `LOAD_SIDE group=load total=45 PASS(load)=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=0 load_rate=0.0222`）：
+**26 件装上了、但有债**，18 件被拒。
+
+> 本段此前写的 `PASS(load)=0 / PARTIAL_LOAD=27 / REFUSED=18 / DID_NOT_RUN=0` 是**本机某次实测，未取到 run id，不许引用**。
+> 2026-12-12 晚 CI 同一批的读数是 `0 / 26 / 18 / DID_NOT_RUN=1`（run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234`，job `150856081634`），
+> 与本机那两个数（27 / 0）都不同，说明它们不是同一判据下的同一批。
+
+> **另一份本机表（2026-12-13 07:15，`~/.capy/work/summary-load-codes.tsv`，45 行）读的是 `PARTIAL_LOAD=25 / REFUSED=19 / DID_NOT_RUN=1`**，
+> 唯一那件 `DID_NOT_RUN` 是 `sodium-fabric-0.5.13+mc1.20.1.jar exit=3`（该表自带退出码分布 `exit=0` 25 / `exit=1` 19 / `exit=3` 1）。
+> 它同时**没有** `env-first` 那一栏、且 `first-gap` 里混着 9 件 `INSTANCE_NONE`（环境观测标签）——说明它是**旧树 / 旧脚本**的产物，**无 run id，不许引用**。
+> 当前可引用的仍是 `26 / 18 / 0`（run `49113890198`）；2026-12-13 14:0x 的三次 CI 跑（`49114973489`、`49116695255`、run `49113713636`）在同一批语料上也都是 `26 / 18 / 0`，
+> 且 `sodium-fabric` 是 `PARTIAL_LOAD exit=0`——**旧表里那次 `exit=3` 在当前树上不复现**，两树数字只做形态对照，不许相减。
 
 规矩：**报 `load_rate` 必须与这三列同屏**（`PASS(load) / PARTIAL_LOAD / REFUSED`），
 单独给一个 `0.0000` 一定会被读成「我们的加载器一件都起不来」。
@@ -243,7 +334,7 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 规矩：
 
 1. 加列时**表头与行格式一起改**，改完立刻跑一次两件的小样，肉眼确认「行数 = 件数、每行列数 = 表头列数」；
-2. 脚本里带**列数自检**（`awk -F'	' 'NF != want'` 与表头比对），不等即 `LOAD_SIDE_FAILED kind=column-count`
+2. 脚本里带**列数自检**（`awk -F'	' 'NF != want'` 与表头比对），不等即 `LOAD_SIDE_FAILED kind=column-count`（码名，不是读数；本节读数锚 = run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`
    并给出行号与实际列数——这类「表头对、行错位」在报表里最难看出来，**每个数看上去都还是数字**；
 3. 下游读表一律**按表头名取列**，不按位置：列还会长，写死列号迟早错一位（同一轮就撞过一次：
    表头解析若放在「跳过第一行」之后，索引永远为空，`$0` 会把整行当成列值）。
@@ -290,7 +381,7 @@ PR #512 当时声称「两面可比」，**这条不成立**：那一版装载�
 
 ### 放批节奏与「每批一行」
 
-一次只跑一组，顺序固定：`maid` → `render` → `create` → `overall`（→ 需要时 `all`）。每批只出一行：
+一次只跑一组，顺序固定：`maid` → `render` → `create` → `overall`（→ 需要时 `all`）。每批只出一行（下面是**格式模板，不是读数**；现役实例见 §7，run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`）：
 
 ```
 ACCEPTANCE_BATCH group=<组> total=<N> PASS=<n> PARTIAL=<n> REFUSED_OURS=<n> REFUSED_MOD=<n> DID_NOT_RUN=<n> pass_rate=<x|NOT_APPLICABLE>
@@ -357,17 +448,31 @@ run=3 ...
 
 ## 7. 最近一次正式读数（CI batch，作范例；不是本机替身输入）
 
-来源：main 的 `build` 作业产物 `judge-reports`（run `48958299930` / head `1ece6617`），取 `summary-batch.tsv` 与 `codes-batch.tsv`。
+来源（**出处不成立，未取到**）：本节两行原注为「main 的 `build` 作业产物 `judge-reports`（run `48958299930` / head `1ece6617`）」，
+但拿该 run 的 `build` 日志（`gh run view --job 150581351549 --log`，814 KB）grep `ACCEPTANCE_BATCH` **零命中**——34 / 31 两个分母复算不出来。
+按「做不到就是没做」，这两个数只作**判据演进史**保留，**不许引用**；现役读数见本节末的 `group=all` 行。
 
 > **这两行是 2026-12-12 判据改之前的读数，只作历史范例**：当时的 `gaps=` 不含注入面欠账，`PASS=2` 里有一件
 > （`balm-forge-1.20.1-7.3.44.jar`）按现在的定义是 `gaps=27/32`、不成立。新判据下的读法见 `docs/known-gaps.md` 顶部。
 
-**两版分母各自一栏，不许合并**（同一次 CI batch，同一份 `summary-batch.tsv`）：
+**两版分母各自一栏，不许合并**（原注「同一次 CI batch，同一份 `summary-batch.tsv`」——但该出处已核否，见上）：
+
+> 下面两行：**未取到可复算的 run id / head**（run `48958299930` 的日志里 grep 不到这两个分母），只作判据演进史，**不许引用**。
+> 现役同形状读数见下方：run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`。
 
 ```
+# 未取到 run id / head（只作判据演进史，不许引用）；现役同形状读数 run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`
 ACCEPTANCE_BATCH group=overall              total=34 PASS=2 PARTIAL=26 REFUSED_OURS=0 REFUSED_MOD=6 DID_NOT_RUN=0 pass_rate=0.0588
 ACCEPTANCE_BATCH group=overall-family-dedup total=31 PASS=2 PARTIAL=26 REFUSED_OURS=0 REFUSED_MOD=3 DID_NOT_RUN=0 pass_rate=0.0645
 ```
+
+**现役读数（可复算；计划面）**：run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`，`batch acceptance` 作业 success，日志原文：
+
+```
+ACCEPTANCE_BATCH group=all fabric-api-staged=no total=45 PLAN_OK=4 PLAN_PARTIAL=22 REFUSED_OURS=1 REFUSED_MOD=18 DID_NOT_RUN=0 NOT_MEASURED=0 plan_ok_rate=0.0889(仅计划阶段，不是装载通过率)
+```
+
+现役 CI **没有** `overall` / `overall-family-dedup` 这两栏（当前脚本只出 `group=all`），要按制品族去重得另起一次 run。
 
 - **① `overall`（原样 34 件，含同族两份）**：玩家的真实形态——forge 与 fabric 两份变体同时装进去。
 - **② `overall-family-dedup`（31 件）**：**按制品族去重**，用来回答「我们的能力缺口在哪」。
@@ -407,6 +512,42 @@ ACCEPTANCE_BATCH group=overall-family-dedup total=31 PASS=2 PARTIAL=26 REFUSED_O
 - 上表的**码分布来自 single 逐件日志（诊断用途，不进对外数字）**：batch 只给逐件拒绝码（`codes-batch.tsv`）与逐件转换缺口数，
   注入面欠账在 batch 的汇总列里没有归属。要用它支撑「瓶颈在能力缺口」，必须把这条数据来源写清。
 
+### 7.6 读数出处总表（数 → run id / head → 该 run 里的原文行）
+
+任何要写进报告、PR 或发布说明的读数，先在这张表里找到它，否则不许引用。核法：`gh run view --job <job> --log` 里 grep 到同一行原文。
+
+| 读数 | 判据 | run / head | 原文行（grep 得到） | 状态 |
+| --- | --- | --- | --- | --- |
+| 装载面 `PASS(load)=1 / PARTIAL_LOAD=26 / REFUSED=18 / DID_NOT_RUN=0`、`load_rate=0.0222`（**可引用**）、`gap-artifacts=26 件`、~~`gap-lines=94 行`~~（**作废，真值 2162**，见下表后三句） | `LoadReport.summary().gaps==0` | run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4` | `LOAD_SIDE group=load total=45 PASS(load)=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=0 load_rate=0.0222`（`load-side acceptance` 作业，success） | **可复算** |
+| 计划面 `PLAN_OK=4 / PLAN_PARTIAL=22 / REFUSED_OURS=1 / REFUSED_MOD=18`、`plan_ok_rate=0.0889` | 计划面 `gaps==0` | run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4` | `ACCEPTANCE_BATCH group=all fabric-api-staged=no total=45 PLAN_OK=4 …`（`batch acceptance` 作业，success） | **可复算** |
+| `fabric-api-staged`：计划面 `no`、装载面 `yes` | 两处不同量（见 §4.9） | run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4` | `LOAD_SIDE_FABRIC_API needed=no present=yes fabric-api-staged=yes` | **可复算**（字段同名不同义，待 159 改名） |
+| 计划面 `PLAN_OK=1 / PLAN_PARTIAL=24 / REFUSED_OURS=2 / REFUSED_MOD=18`、`plan_ok_rate=0.0222` | 计划面 `gaps==0` | run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234` | `ACCEPTANCE_BATCH group=all total=45 PLAN_OK=1 PLAN_PARTIAL=24 REFUSED_OURS=2 REFUSED_MOD=18 DID_NOT_RUN=0 NOT_MEASURED=0 plan_ok_rate=0.0222` | **可复算**（旧树，只作形态对照） |
+| 装载面 `0 / 26 / 18 / DID_NOT_RUN=1`、~~`gap-lines=91 行`~~（同版报表印出，**未复核**） | 同上 | run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234` | `LOAD_SIDE group=load total=45 PASS(load)=0 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=1 load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=1)`（job `150856081634`） | **可复算**（旧树） |
+
+**关于 `gap-lines` 的两个数（2026-12-13 主导者复算，别再按旧报表读）**：
+
+1. **`gap-lines=94` 作废**（旧报表把**件数**印进了行数栏）。同一份 `summary-load.tsv` 的复算结果是：第 3 列（件数）求和 = **94**、
+   第 4 列（行数）求和 = **2162**（27 行有值 / 18 行 `-`）——**真行数是 2162**，不是 94。
+2. **同一行里两个数的可信度不同，必须分开标注**：`load_rate=0.0222`（及其分母 `total=45`、`PASS(load)=1`）与本笔无关、**仍可引用**；
+   它旁边的 `gap-lines` **不许引用**。别因为一行里出现过一个坏数就把整行一起丢，也别因为整行大体正确就把它带出去。
+3. 口径与修正来源：**`handoffs/load-side-reading-protocol.md` v2 §2**（聚合行数 = Σ 逐件行数，聚合必须从逐件表算，不许报表自己再推一遍）
+   与 **`#603`**（读数器修正）。上表 `49042942017` 那行的 `91` 同版报表印出，**未复核**，引用前按同一方法复算。
+
+**未取到（保留原数作历史，紧邻处已标「不许引用」）**：
+
+| 读数 | 为什么不能引 |
+| --- | --- |
+| `PASS(load)=0 / PARTIAL_LOAD=27 / REFUSED=18 / DID_NOT_RUN=0` | 本机单次实测，无 run id；CI 同批是 `0 / 26 / 18 / DID_NOT_RUN=1`（§4.4） |
+| `PASS(load)=0 / PARTIAL_LOAD=24 / REFUSED=19 / DID_NOT_RUN=2`，`gap-artifacts=24`、`gap-lines=89`、`elapsed_s=883` | 本机「补库后」实测，无 run id；CI 上找不到同数（§7.5 记录块） |
+| `ACCEPTANCE_BATCH group=overall total=34`、`overall-family-dedup total=31` | 原注 run `48958299930` 的日志 grep 零命中（现役同形状读数 run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`）；CI 也不出这两栏（§7 开头） |
+| 「25 件我方债、17 件模组侧」 | 无 run id；CI 能复算的分布只有 24/2/18 与 22/1/18（§7.1） |
+| 「补库前 26 件 `DID_NOT_RUN`」「补库后 `DID_NOT_RUN=2`」 | 本机两次实测，无 run id；CI 观测为 1（12-12 晚）与 0（12-13）（§7.3） |
+
+表里两条**互斥**的装载面读数（`27 / 18` 与 `24 / 19 / DID_NOT_RUN=2`）都出自本机、**判据同为** `LoadReport.summary().gaps==0`，
+差别来自语料补库与判据变更——**它们不是同一批的两个切片**，谁也不许与另一个并排，也不许拿其中一个当另一批的对照。
+
+---
+
 ## 8. 不碰的东西
 
 - `D:/Minecraft/profiles/**`（用户 79 个 Forge 模组 + 存档）：**一字节不读写、不启动、不当语料**。
@@ -437,8 +578,13 @@ ACCEPTANCE_BATCH group=overall-family-dedup total=31 PASS=2 PARTIAL=26 REFUSED_O
 ### 7.1 `plan_rate` / `load_rate` 不许单独出现
 
 任何引用比率的行，**同屏必须给出该面的分码分布**（`PLAN_OK / PLAN_PARTIAL / REFUSED_* / DID_NOT_RUN / NOT_MEASURED`）。
-理由：现在的计划面 `plan_rate` 是 **0.0222**，单看会读成「我们只能跑 2%」；真实含义是 45 件里只有 1 件
-`gaps==0`、25 件是**我方债**（`PLAN_PARTIAL`）、17 件是模组侧拒绝。**比率是结果，分布才是内容。**
+理由：计划面 `plan_rate` 曾在 CI 上是 **0.0222**，单看会读成「我们只能跑 2%」；真实含义是 45 件里只有 1 件
+`gaps==0`、24 件是**我方债**（`PLAN_PARTIAL`）、2 件我方拒绝、18 件模组侧拒绝——run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234` 的 batch 日志原文：
+`ACCEPTANCE_BATCH group=all total=45 PLAN_OK=1 PLAN_PARTIAL=24 REFUSED_OURS=2 REFUSED_MOD=18 DID_NOT_RUN=0 NOT_MEASURED=0 plan_ok_rate=0.0222(仅计划阶段，不是装载通过率)`。
+**现役**是 run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`：`PLAN_OK=4 / PLAN_PARTIAL=22 / REFUSED_OURS=1 / REFUSED_MOD=18`、`plan_ok_rate=0.0889`。
+两个数出自两棵树，只作形态对照，不许相减当趋势。**比率是结果，分布才是内容。**
+
+> 本段旧文本的「25 件我方债、17 件模组侧」**未取到 run id**（CI 上能复算的分布只有 24/2/18 与 22/1/18 两种），不许引用。
 
 ### 7.2 `RECONCILE_FAILED`：这张表可信的唯一理由
 
@@ -475,6 +621,12 @@ client_libs_exit=0 jars=113
 补库前 45 件里有 **26 件** `DID_NOT_RUN`，具名原因统一是 `NoClassDefFoundError: joptsimple/OptionSpec`（输入缺件，不是产品缺陷）；
 补库后同一批 **DID_NOT_RUN=2**，且两条都不再是缺件：
 
+> **出处**：`26 件` 与 `DID_NOT_RUN=2` 都是**本机两次实测，未取到 run id，不许引用**。CI 上能复算的同形状读数：
+> 2026-12-12 晚 run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234` 为 `DID_NOT_RUN=1`（job `150856081634`）；
+> 2026-12-13 run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4` 为 `DID_NOT_RUN=0`。
+> 两处的 `gap-lines` 读数是旧报表印出的（件数被印进行数栏），真行数按 §7.6 的三句复算，**不许引用旧值**。
+> 两个数都不等于 2——「2」只能当本机观测记，不许与 CI 数并排当趋势。
+
 | 制品 | 具名原因 | 性质 |
 | --- | --- | --- |
 | `modernfix-forge-5.28.9+mc1.20.1.jar` | `WrittenBytecodeInvalid: net.minecraft.class_2966 <member-namespace> MEMBER_NAMESPACE_DECLARATION_ABSENT`——计划要把 `class_2966#f_135868_Lorg/slf4j/Logger;` 改名为 `modernfix$f_135868_`，但改写后的类里没有这条声明 | 我方（改写目标与拿到字节不是同一份） |
@@ -482,12 +634,30 @@ client_libs_exit=0 jars=113
 
 装载面本次读数（**补库后**这一版；同屏给分布，比率不单独出现）：
 
+> **未取到 run id，整块不许引用**：下面是本机一次实测（`elapsed_s=883`）。CI 上找不到产出 `PARTIAL_LOAD=24 / REFUSED=19 / DID_NOT_RUN=2`
+> 的 run——2026-12-12 晚同形状是 `0 / 26 / 18 / DID_NOT_RUN=1`（run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234`）。
+> 只留作「补库后」这一形态的记录。
+
 ```
+# 本机实测，未取到 run id；CI 同形状读数 run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234`（0/26/18/DID_NOT_RUN=1）
 LOAD_SIDE group=load total=45 PASS(load)=0 PARTIAL_LOAD=24 REFUSED=19 DID_NOT_RUN=2
           load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=2)
 gap-artifacts=24 件（债），gap-lines=89 行（对照）   load_exit=0  elapsed_s=883
 对账：分组 measured 合计=45，整体 measured=45，清单件数=45 -> RECONCILED
 ```
+
+**现役读数（可复算）**：run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`（`load-side acceptance` 作业 success）：
+
+```
+LOAD_SIDE group=load total=45 PASS(load)=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=0 load_rate=0.0222
+装载面分码分布：total=45 | LOAD_OK=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=0 NOT_MEASURED=0 other=0；gap-artifacts=26 件（债），gap-lines=94 行（对照）
+# ↑ 该行 gap-lines=94 是旧报表把件数印进行数栏；真行数 2162（summary-load.tsv 第 4 列求和，27 有值 / 18 个 -），见 §7.6 三句
+对账：分组 measured 合计=45，整体 measured=45，清单件数=45 -> RECONCILED
+```
+
+同一 run（run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`）的装载面还印了一行 `LOAD_SIDE_FABRIC_API needed=no present=yes fabric-api-staged=yes`，而计划面同一批印的是
+`fabric-api-staged=no`——**同一个字段名在两个面上指两个量**（计划面问「有没有制品声明 fabric-api」，装载面问「放没放进语料」）。
+按 `handoffs/load-side-reading-protocol.md` v2 §5，这里该记的其实是 `not-needed`（`needed=no`）；字段改名与四态输出归 UNIM-159。
 
 耗时口径：`load-side` 这一**步** 883s（≈14.7 分钟，未过 20 分钟线）；整个作业从 checkout 到上传约 27 分钟（含计划面、诊断步、取库）。
 作业只挂 `workflow_dispatch` + `push main`，不进必需检查集。
@@ -609,7 +779,7 @@ roller 同时往 stderr 打一行 `COMPARABILITY corpus=… manifest_sha256=… 
 规矩：
 
 1. **整批/批量类失败先看 stderr 头几行**：`error: package … does not exist`、`Could not find or load main class`、
-   `LOAD_SIDE_FAILED` 这类是**驱动**问题，不是判决。作业日志里必须有 `batch_driver_ok=1|0`，
+   `LOAD_SIDE_FAILED` 这类是**驱动**问题，不是判决（码名，不是读数；本节读数锚 = run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`）。作业日志里必须有 `batch_driver_ok=1|0`，
    `0` 表示「整批面根本没跑起来」，这一发**不能**用来评价产品。
 2. **任何「红」的第一份证据必须是可读的一行原因**：探针的 `LOAD_REFUSED`/`LOAD_NOT_RUN` 带 `code` 与
    `frames=<首三帧>`，`Throwable` 兜底 `LOAD_PROBE_THREW`；`detail=<none>` 这种形态本身就是 bug。

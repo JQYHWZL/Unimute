@@ -132,6 +132,41 @@ stage() { # $1 source jar
     ln "$src" "$STAGE/$name" 2>/dev/null || cp "$src" "$STAGE/$name"
 }
 
+# 规则见 handoffs/acceptance-runbook.md §4.9（手册只留一处；这里是实现）。
+# `fabric-api` 已不是平台身份（用户 2026-12-13 口径：它由独立模组提供，我们不再垫类）。
+# 于是「声明 REQUIRED fabric-api 而集合里没有它」会被按依赖缺失拒绝——**这是正确行为**；
+# 但如果语料没配套，读数会把「语料缺件」报成「产品变差」。所以组内只要有制品在 depends 里要它，
+# 就额外 stage 一份 `fabric-api-0.92.12+1.20.1.jar`（语料里已有），并在 README / ACCEPTANCE_BATCH 里写明。
+# 两条不许：不许把它塞回平台身份；不许在缺件时「忽略该依赖」——缺件就报缺件。
+FABRIC_API_JAR="fabric-api-0.92.12+1.20.1.jar"
+
+needs_fabric_api() { # 只看 fabric.mod.json 的 depends 段，不看 breaks/provides 里出现的同名字样
+    local jar depends
+    for jar in "$STAGE"/*.jar; do
+        [ -f "$jar" ] || continue
+        depends=$(unzip -p "$jar" 'fabric.mod.json' 2>/dev/null | tr -d '
+'             | sed -n 's/.*"depends"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*/\1/p')
+        [ -n "$depends" ] || continue
+        printf '%s' "$depends" | grep -q '"fabric-api"' && return 0
+    done
+    return 1
+}
+
+stage_fabric_api_if_needed() {
+    FABRIC_API_STAGED=no
+    needs_fabric_api || return 0
+    if [ -f "$STAGE/$FABRIC_API_JAR" ]; then FABRIC_API_STAGED=yes; return 0; fi
+    local found
+    found=$(resolve "$FABRIC_API_JAR")
+    if [ -n "$found" ]; then
+        stage "$found"
+        STAGED=$((STAGED + 1))
+        FABRIC_API_STAGED=yes
+    else
+        MISSING+=("$FABRIC_API_JAR")
+    fi
+}
+
 # 语料根可以是扁平的（CI mc-inputs 落盘形态），也可以是「一件一个子目录」（本机 refm-jars 形态）。
 # 两种都只按**文件名**定位，不猜别的层级；找不到就是「输入缺」，记 NOT STAGED，不记判决。
 resolve() { # $1 file name -> prints path or nothing
@@ -190,6 +225,7 @@ fi
 if [ -n "$ARTIFACT" ]; then
     [ -f "$ARTIFACT" ] || { echo "ACCEPTANCE_FAILED kind=input detail=artifact-absent $ARTIFACT" >&2; exit 3; }
     stage "$ARTIFACT"
+    stage_fabric_api_if_needed
     MODE=single
 else
     [ -f "$TSV" ] || { echo "ACCEPTANCE_FAILED kind=input detail=tsv-absent $TSV" >&2; exit 3; }
@@ -211,6 +247,7 @@ else
             MISSING+=("$row_file")
         fi
     done < "$TSV"
+    stage_fabric_api_if_needed
     MODE=single
 fi
 
@@ -233,7 +270,7 @@ if [ -n "${VERSION_JSON:-}" ]; then CMD+=(--version-json "$VERSION_JSON"); fi
     echo "# loader_jar sha256: $(sha256sum "$DIST/unimute-loader.jar" | cut -d' ' -f1)"
     echo "# host_jar sha256: $(sha256sum "$HOST" | cut -d' ' -f1)"
     echo "# mappings sha256: $(sha256sum "$MAPPINGS" | cut -d' ' -f1)"
-    echo "# staged artifacts: $STAGED"
+    echo "# staged artifacts: $STAGED fabric-api-staged=${FABRIC_API_STAGED:-no}（组内有制品 depends fabric-api 时为 yes）"
     if [ -n "$KEEPER_FILE" ]; then
         echo "# family dedup rule: forge > neoforge > fabric > no-loader-token (ties: corpus-1201.tsv order)"
         echo "# family keepers (family<TAB>kept artifact): $KEEPER_FILE"
@@ -288,9 +325,9 @@ if [ -f "$SUMMARY" ]; then
             if (notrun>0) printf " plan_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=%d)", notrun
             else if (total>0) printf " plan_ok_rate=%.4f(仅计划阶段，不是装载通过率)", pass/total
         }' "$SUMMARY")
-    echo "ACCEPTANCE_BATCH group=$LABEL $batch_line"
+    echo "ACCEPTANCE_BATCH group=$LABEL fabric-api-staged=${FABRIC_API_STAGED:-no} $batch_line"
 fi
-echo "ACCEPTANCE_GROUP group=$LABEL staged=$STAGED out=$RUN_DIR judge_exit=$judge_rc"
+echo "ACCEPTANCE_GROUP group=$LABEL staged=$STAGED fabric-api-staged=${FABRIC_API_STAGED:-no} out=$RUN_DIR judge_exit=$judge_rc"
 if [ "${#MISSING[@]}" -gt 0 ]; then
     echo "ACCEPTANCE_MISSING count=${#MISSING[@]} names=${MISSING[*]}"
 fi

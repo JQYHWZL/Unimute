@@ -177,11 +177,14 @@ public final class DependencyGraph {
      * 正常 Fabric 制品被拒成 {@code DEPENDENCY_MISSING}。
      *
      * <p>这张表只用于「不作依赖判定」，身份查询仍按来源格式回答。
+     *
+     * <p>{@code fabric-api} 刻意不在这张表里：它由独立的 fabric-api 模组提供字节，我们不垫它的类，
+     * 也就不能替它作答「已满足」。模组声明依赖它而集合里没有那个模组时，走依赖缺失那条码，
+     * 而不是放过之后在运行期撞 {@code NoClassDefFoundError}。
      */
     public static final java.util.Map<String, String> PLATFORM_IDENTITIES = java.util.Map.of(
             "minecraft", "fabric",
             "fabricloader", "fabric",
-            "fabric-api", "fabric",
             // 四件真实制品把 java / fabric 声明成必需依赖（审查员 45 件整组跑报出来的 8 条里占 8 条）：
             // JVM 是我们提供的，`fabric` 这个 id 也由我们按来源格式作答，两者都不参与依赖判定。
             "java", "platform",
@@ -438,7 +441,11 @@ public final class DependencyGraph {
         String id = declaration.modId();
         String range = declaration.versionRange();
         boolean rangeDeclared = VersionRange.declaresRange(range);
-        if (providedIds.contains(id)) {
+        // 集合里真有这件制品时，一律走版本求值，**不许**先被平台身份表截走：
+        // 身份表回答的是「这个 id 由我们按来源格式作答」，而依赖声明要问的是「集合里那件制品
+        // 自己声明了什么版本」。两者混用时，一件版本完全合规的制品会被判成不满足，
+        // 而玩家看到的理由是「依赖没装对」——与事实相反。
+        if (!byModId.containsKey(id) && providedIds.contains(id)) {
             // 平台身份 / 宿主提供的 id：由我们作答，不在模组集合里是正常形态，不是缺依赖。
             resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.PLATFORM,
                     "platform", "平台身份由加载器作答（" + PLATFORM_IDENTITIES.getOrDefault(id, id) + "）", false));
