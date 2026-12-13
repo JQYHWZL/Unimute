@@ -57,7 +57,8 @@ class DeferredToBusRecognitionTest {
     @Test
     void anUnknownRegistrationShapeStillLandsInTheUnmappedList(@TempDir Path directory) throws IOException {
         RegistrySiteScanner.Scan scan = RegistrySiteScanner.scan(
-                HostClassLoader.readClasses(jar(directory, probe("com/example/NotARegistry", "(Ljava/lang/Object;)V"))));
+                HostClassLoader.readClasses(jar(directory,
+                        probe("net/minecraftforge/registries/UnknownRegistrar", "(Ljava/lang/Object;)V"))));
 
         assertTrue(scan.unmatched().size() >= 1,
                 "认不出的注册形态必须留在未识别清单里（那是我们的判据不够，不许静默丢弃）: " + scan.unmatched());
