@@ -1289,6 +1289,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 机械自检：`path: |` 块标量里的 `#` **不是注释**，会被当成一条路径（名字就叫「# …」）。
+      # 配上 `if-no-files-found: warn` 它只产生一条「文件不存在」warning，作业照绿——而 warning 正是
+      # 掩盖缺件的第一层噪声（今天已经因为「逐件 stdout 只落到 warning」丢过一次证据）。
+      # 这类坑只有机械抓靠得住：把每个 path 块里的 `#` 行逐行打出来并判失败。
+      - name: Artifact path blocks must not contain comment lines
+        run: |
+          set -uo pipefail
+          bad=$(awk '
+            /path: \|/ { match($0, /^ */); ind = RLENGTH; inblk = 1; next }
+            inblk {
+              if ($0 ~ /^[[:space:]]*$/) next
+              match($0, /^ */); cur = RLENGTH
+              if (cur <= ind) { inblk = 0; next }
+              if ($0 ~ /^[[:space:]]*#/) printf "%d: %s\n", NR, $0
+            }' .github/workflows/ci.yml)
+          if [ -n "$bad" ]; then
+            echo 'WORKFLOW_YAML_FAILED kind=comment-inside-path-block —— 块标量里的 # 会被当成一条路径：'
+            printf '%s\n' "$bad"
+            echo '改法：把说明挪到 `path: |` 之上（块外），清单里只留路径。'
+            exit 1
+          fi
+          echo 'workflow path blocks: no comment lines'
+
       - name: Derive the range from the event
         id: range
         run: |
@@ -1608,9 +1631,6 @@ jobs:
             build/load-side/client-unmapped.txt
             build/load-side/injection-summary.txt
             build/load-side/not-run.txt
-            # 整个 logs/ 目录都要上传：逐件 stdout/stderr 是「拒绝还是崩溃」三项同看的唯一凭据；
-            # 逐条明细（`<artifact>.jar.detail.txt`）也落在这里，聚合表靠它逐条复算。
-            # 只传摘录（client-unmapped 那种）等于要求别人相信我们的汇总。
             build/load-side/logs/
             build/load-side-batch.log
             build/load-side-batch/logs/
