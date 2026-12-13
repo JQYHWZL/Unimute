@@ -108,7 +108,10 @@ while IFS= read -r one_jar; do
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 echo "LOAD_SIDE_FABRIC_API needed=$fabric_api_needed present=$fabric_api_present fabric-api-staged=$fabric_api_present"
 
-printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tgap-codes\tnamespace\texit\tseconds\tenv-first\n' > "$SUMMARY"
+# 列只许往**后**加：前 9 列（含第 3 列 gap-artifacts = 件数）位置不许动，下游按位置读的消费方才有得活。
+# 第 11 列 not-effective-lines 的定义与三条判据见 handoffs/acceptance-runbook.md §4.8：它不限于 Kind.GAP，
+# 是 gap-artifacts（件数）的真正来源，与 gap-lines（GAP 明细行数）单位不同，三个数不必相等。
+printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tgap-codes\tnamespace\texit\tseconds\tenv-first\tnot-effective-lines\n' > "$SUMMARY"
 
 # ---- 输入暂存：按版本 json 解析出这一版的库集（给了才做） ----
 LIB_SPEC=$LIBRARIES
@@ -279,7 +282,7 @@ if [ "$BATCH" = "1" ]; then
       echo "batch.stdout(head)=$(head -n 3 "$blog" 2>/dev/null | tr '\n' ' ')"
       echo "batch.stderr(head)=$(head -n 3 "$berg" 2>/dev/null | tr '\n' ' ')"
       for jar in "${selected[@]}"; do
-        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "-" "-" "$brc" "$bsec" "-" "-" >> "$SUMMARY"
       done
       if [ "${g_our_debt:-0}" = "1" ]; then
         echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=0 PARTIAL_LOAD=0 BATCH_OUR_DEBT=1 DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(batch-our-debt-code=${refusal_code:-none})"
@@ -294,7 +297,7 @@ if [ "$BATCH" = "1" ]; then
         echo "  stderr-first=$(head -n 1 "$berg" 2>/dev/null)"
       } >> "$OUT/not-run.txt"
       for jar in "${selected[@]}"; do
-        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "-" "-" "$brc" "$bsec" "-" "-" >> "$SUMMARY"
       done
       echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=0 PARTIAL_LOAD=0 REFUSED=0 DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=$g_notrun)"
     else
@@ -316,7 +319,7 @@ if [ "$BATCH" = "1" ]; then
               *) aclass="DID_NOT_RUN"; g_notrun=$((g_notrun + 1)) ;;
             esac
             case "$aname" in *.jar) : ;; *) extra=$((extra + 1)) ;; esac
-            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aname" "$aclass" "${agaps:--}" "-" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aname" "$aclass" "${agaps:--}" "-" "-" "-" "-" "$brc" "$bsec" "-" "-" >> "$SUMMARY"
             echo "[batch-$fmt $g_total] artifact=$aname class=$aclass verdict=$averdict gaps=${agaps:--}"
             ;;
         esac
@@ -363,6 +366,10 @@ while IFS= read -r jar; do
   gaplines=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-lines=\([0-9]*\).*/\1/p')
   firstgap=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*first-gap=\([A-Za-z0-9_-]*\).*/\1/p')
   gapcodes=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-codes=\([A-Za-z0-9_,-]*\).*/\1/p')
+  # 没生效明细条数（探针 not-effective-lines=）。取不到就是取不到：留空，落到行里写 `-`，
+  # **不许写 0**——「这件确实一条没生效明细都没有」与「这一栏我们没测到」是两个事实，
+  # 折成同一个 0 之后，runbook §4.8 的「藏账」判据就再也没法用了。
+  nel=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*not-effective-lines=\([0-9]*\).*/\1/p')
   # 环境观测码（INSTANCE_*）不是缺口：挪到 env-first，不进 first-gap、不计入 gap-lines。
   envfirst=""
   if is_env_observation_code "$firstgap"; then envfirst="$firstgap"; firstgap=""; fi
@@ -387,8 +394,8 @@ while IFS= read -r jar; do
     klass="PARTIAL_LOAD"
     partial=$((partial + 1))
   fi
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "${gapcodes:--}" "$art_ns" "$rc" "$seconds" "${envfirst:--}" >> "$SUMMARY"
-  echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} rc=$rc"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "${gapcodes:--}" "$art_ns" "$rc" "$seconds" "${envfirst:--}" "${nel:--}" >> "$SUMMARY"
+  echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} not-effective-lines=${nel:--} rc=$rc"
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 fi
 
@@ -407,6 +414,8 @@ fi
   echo "装载面读数：制品交给 HostLauncher.assemble（与 launch 起游戏之前同一段装配），判定读 LoadReport.gaps。"
   echo "口径：PASS(load) = 装配成功且 gaps==0；PARTIAL_LOAD（gaps>0）= 债，不是通过；"
   echo "      REFUSED = 加载器带码拒绝；DID_NOT_RUN = 没跑起来（命令行/依赖缺），不是拒绝。"
+  echo "      三列不同源、单位不同：gap-artifacts=件数（判 PASS(load) 只认它）、gap-lines=GAP 明细行数、"
+  echo "      not-effective-lines=全部没生效明细行数（含事件/入口点/注入 LOCATED）；后者是 '-' 表示没测到，不是 0。"
   echo "      本表与计划面（judge-corpus 的 PLAN_OK）是两面，不许合成一个通过率。"
   echo "corpus=$CORPUS"
   echo "loader.jar=$(sha256sum "$DIST/unimute-loader.jar" | cut -d' ' -f1)"
