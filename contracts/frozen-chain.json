@@ -3468,5 +3468,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java", "src/test/java/dev/unimute/failure/AttributionTableTest.java", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/RefusalTallyTest.java", "src/test/java/dev/unimute/host/ForgeAttributionTest.java" ],
     "removed" : [ ],
     "reason" : "批 50c 合成一批，冻结根内新增 0 / 变更 5 / 移除 0，五条变更是 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 删 7 个零产出码；isCapabilityGap 探针改用 LOADER_FAMILY_AMBIGUOUS，判据是「在枚举里且不在 NOT_A_CAPABILITY_GAP」——FORGE_ENTRYPOINT_ABSENT 在排除表里、选它会恒假）、src/test/java/dev/unimute/failure/RefusalTallyTest.java（样例码改 MIXIN_TARGET_INHERITED_UNSUPPORTED）、src/test/java/dev/unimute/failure/AttributionTableTest.java（冲突样例改 REGISTRY_DUPLICATE）、src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（「不得落到 SOURCE_LOADER_UNSUPPORTED」改为「每条拒绝码必须在 declaredCodes() 里」）、src/test/java/dev/unimute/host/ForgeAttributionTest.java（javadoc 历史引用标注该码已删）。生成表 docs/refusal-codes.json 由 RefusalCodesExport 重算，185 → 172（减 13）。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 322,
+    "version" : "1.2.348",
+    "manifestSha256" : "d31ce0e4cb28f6bc74cc9ddbabc7a26fa97617cf4d04c3663227deab050e2a07",
+    "anchorSha256" : "8c901e9384f724fda1333c56e266e200aaae68a7eb609bdc707ac5c72e5b3240",
+    "previousEntrySha256" : "3a82f92cc4e2011e09405ed5bfbe87c98070aafeec1718e76a064f75d7a85c35",
+    "commit" : "2a0c5e3626d1a237f5415109a286063e592176b3",
+    "parentCommit" : "863fe93d3988a8bfb36b8d797d547318d9c8dfbe",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/compat.json" ],
+    "removed" : [ ],
+    "reason" : "批 51b 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle 的 gameTest 依赖块补一行 gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'（这个配置面在 CI 上一直是 skipped，而 gameTest 用例运行期确实需要它；org.apache.maven:maven-artifact 刻意不加，因为 main 真正 import 的正是我们自有的 5 个 org.apache.maven.artifact.versioning.* 垫片，再加真 jar 就是同一个 FQN 两份定义）；contracts/compat.json 的 loader 条目 sha256 随 build.gradle 重算（CompatContract.write，verify() 返回空）。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
