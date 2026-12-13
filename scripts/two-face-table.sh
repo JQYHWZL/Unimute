@@ -179,7 +179,19 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
       }
       if (pl == "PLAN_OK" && lo != "PASS") {
         divergences++
-        div = div sprintf("\n- `%s` 计划面 `PLAN_OK` → 装载面 `%s`（首条缺口码 `%s`）", name, lo, ((eff_fg[name] == "" ? "-" : eff_fg[name])))
+        # 分歧分三档（Captain 口径）：环境行 0 权重 / 客户端映射（计划面**结构上永不可见**）/ 其它。
+        # 混成一栏会让「结构不可见」与「我们的缺陷」用同一个数往外报。
+        fgc = (eff_fg[name] == "" ? "-" : eff_fg[name])
+        if (fgc == "(only-environment)") {
+          div_env++
+          div_env_list = div_env_list sprintf("\n- `%s` 装载面 `%s`，仅环境行（0 权重）", name, lo)
+        } else if (fgc ~ /^CLIENT_/) {
+          div_client++
+          div_client_list = div_client_list sprintf("\n- `%s` 装载面 `%s`，首条 `%s`（计划面结构上不可见）", name, lo, fgc)
+        } else {
+          div_other++
+          div_other_list = div_other_list sprintf("\n- `%s` 装载面 `%s`，首条 `%s`", name, lo, fgc)
+        }
       }
       if (pl ~ /^PLAN_/ && (lo == "REFUSED" || lo == "DID_NOT_RUN")) {
         worse++
@@ -225,7 +237,12 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
       printf "无：本批没有制品带环境/结构性码。\n" >> md
     }
     printf "\n### 两面分歧清单\n\n" >> md
-    printf "分歧件数（计划面 PLAN_OK 而装载面不是 PASS）= %d\n", divergences >> md
+    printf "分歧件数（计划面 PLAN_OK 而装载面不是 PASS）= %d = 环境行 %d + 客户端映射 %d + 其它 %d\n", divergences, div_env, div_client, div_other >> md
+    printf "\n**口径**：`only-environment` 不计权重（不是制品缺口）；`client-mapping` 是**计划面结构上永不可见**的一类，\n" >> md
+    printf "与「计划面漏了」分开记——前者要的是装载面这一栏，后者才是缺陷。\n" >> md
+    if (div_env_list != "") printf "\n#### only-environment（0 权重）\n%s\n", div_env_list >> md
+    if (div_client_list != "") printf "\n#### client-mapping（功能性，计划面永不可见）\n%s\n", div_client_list >> md
+    if (div_other_list != "") printf "\n#### 其它\n%s\n", div_other_list >> md
     if (div != "") printf "%s\n", div >> md
     printf "\n装载面比计划面更坏（PLAN_* → REFUSED/DID_NOT_RUN）= %d\n", worse >> md
     if (worse_list != "") printf "%s\n", worse_list >> md
