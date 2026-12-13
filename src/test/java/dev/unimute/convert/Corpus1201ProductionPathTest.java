@@ -251,10 +251,16 @@ class Corpus1201ProductionPathTest {
      * 成员查询才走得到，缺口从「类那一位」搬到「成员那一位」；逐件总数因此上升，**不是能力退化**。
      * 断言结构（{@code >=}/{@code <=} 与件数、拒绝码）一字未动，只把被记录的数换成当前树上的实测值。
      *
-     * <p>⑤ <b>2026-12-13 七件下调（记账位置迁移，不是能力提升）</b>：#558 之后的骨架笔把 MixinExtras 的
-     * {@code @ModifyExpressionValue} / {@code @ModifyReturnValue} 两族**登记进转换期的策略表**，于是它们不再记
-     * 「未承载」缺口；同一批在**注入期**给它们带码拒绝（{@code MODIFY_VALUE_UNIMPLEMENTED}，
-     * `inject/InjectionEngine.java:1547`）。所以这七件的净降是**记账号从转换期移到注入期**，不是缺口消失。
+     * <p>⑤ <b>2026-12-13 七件下调已回退（那次是丢账）</b>：骨架笔一度把 MixinExtras 的
+     * {@code @ModifyExpressionValue} / {@code @ModifyReturnValue} 登记进转换期策略表，七件缺口因此下降，
+     * 当时按「记账位置从转换期移到注入期」记了 seq 312。**这个判断被实测否掉**：两次跑 {@code MODIFY_VALUE_UNIMPLEMENTED}
+     * 都是 **0 次**，两列之和 35→18、3→1（总和也变少）——那 25 条哪里都没落，是**丢账**。
+     * **换桶假设（convert 承载 + inject 拒口）经实测不成立**：只有 convert 承载而没有 inject 变换时，
+     * 计划进得来却被拒口兜住、convert 侧记账消失；只有 inject 代码而没有 convert 映射时，注解在 convert 期
+     * 就被记成未承载、拒口永远不可达（实测 0 次）。所以本笔**恢复原值、不下调**。
+     *
+     * <p>后续任何基线下调的前提是**拒口计数 &gt; 0 的原文**（那才是「换桶」的证据），而不是「CI 的新数就是准的」。
+     *
      * 数与 seq 275 / ④ 同源：CI 在带上 45 件的环境里给出，**未传 {@code --version-json}**，与补参后的版本不可直接比较。
      *
      * <p>④ <b>2026-12-13 24 件下调</b>（#519 把成员级 `@Unique` 写进 IR 之后）：来源是 CI 在 #519 头上
@@ -269,7 +275,7 @@ class Corpus1201ProductionPathTest {
      */
     private static Map<String, Integer> baseline() {
         Map<String, Integer> values = new LinkedHashMap<>();
-        register(values, "BadOptimizations-3.0.1-1.20.1.jar", 3);
+        register(values, "BadOptimizations-3.0.1-1.20.1.jar", 5);
         register(values, "Botania-1.20.1-456-FABRIC.jar", 15);
         register(values, "FarmersDelight-1.20.1-1.3.4.jar", 2);
         register(values, "Jade-1.20.1-Forge-11.13.3.jar", 2);
@@ -277,7 +283,7 @@ class Corpus1201ProductionPathTest {
         register(values, "Patchouli-1.20.1-85-FORGE.jar", 0);
         register(values, "Placebo-1.20.1-8.6.3.jar", 3);
         register(values, "PuzzlesLib-v8.1.36-1.20.1-Forge.jar", 2);
-        register(values, "Steam_Rails-1.7.3+forge-mc1.20.1.jar", 99);
+        register(values, "Steam_Rails-1.7.3+forge-mc1.20.1.jar", 113);
         register(values, "True_POWER_of_Maid-1.20.1-1.2.3.jar", 3);
         register(values, "appleskin-fabric-mc1.20.1-2.5.2.jar", 3);
         register(values, "architectury-9.2.14-fabric.jar", 15);
@@ -285,9 +291,9 @@ class Corpus1201ProductionPathTest {
         register(values, "balm-forge-1.20.1-7.3.44.jar", 0);
         register(values, "c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar", 0);
         register(values, "cloth-config-11.1.136-forge.jar", 0);
-        register(values, "continuity-3.0.0+1.20.1.forge.jar", 1);
-        register(values, "create-1.20.1-6.0.8.jar", 11);
-        register(values, "create-fabric-6.0.8.1+build.1744-mc1.20.1.jar", 19);
+        register(values, "continuity-3.0.0+1.20.1.forge.jar", 2);
+        register(values, "create-1.20.1-6.0.8.jar", 17);
+        register(values, "create-fabric-6.0.8.1+build.1744-mc1.20.1.jar", 31);
         register(values, "createaddition-fabric+1.20.1-1.3.4.jar", 3);
         register(values, "curios-forge-5.14.1+1.20.1.jar", 3);
         register(values, "embeddium-0.3.31+mc1.20.1.jar", 3);
@@ -302,13 +308,13 @@ class Corpus1201ProductionPathTest {
         register(values, "journeymap-forge-1.20.1-6.0.8.jar", 1);
         register(values, "krypton-0.2.3.jar", 2);
         register(values, "lithium-fabric-mc1.20.1-0.11.4.jar", 15);
-        register(values, "modernfix-forge-5.28.9+mc1.20.1.jar", 62);
+        register(values, "modernfix-forge-5.28.9+mc1.20.1.jar", 75);
         register(values, "modmenu-7.2.2.jar", 1);
         register(values, "oculus-mc1.20.1-1.8.0.jar", 48);
         register(values, "sodium-extra-0.5.9+mc1.20.1.jar", 1);
         register(values, "sodium-fabric-0.5.13+mc1.20.1.jar", 4);
         register(values, "solmaid-1.1.1-1.20.1.jar", 0);
-        register(values, "supplementaries-1.20-3.1.45-fabric.jar", 28);
+        register(values, "supplementaries-1.20-3.1.45-fabric.jar", 45);
         register(values, "touhoulittlemaid-1.5.3-forge+mc1.20.1.jar", 3);
         register(values, "trinkets-3.7.2.jar", 3);
         register(values, "waystones-forge-1.20.1-14.1.21.jar", 0);
