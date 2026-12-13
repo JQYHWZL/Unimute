@@ -85,7 +85,7 @@ done
 
 mkdir -p "$OUT/logs" "$OUT/runs"
 SUMMARY="$OUT/summary-load.tsv"
-printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tnamespace\texit\tseconds\n' > "$SUMMARY"
+printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tgap-codes\tnamespace\texit\tseconds\n' > "$SUMMARY"
 
 # ---- 输入暂存：按版本 json 解析出这一版的库集（给了才做） ----
 LIB_SPEC=$LIBRARIES
@@ -178,6 +178,7 @@ while IFS= read -r jar; do
   gaps=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-artifacts=\([0-9]*\).*/\1/p')
   gaplines=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-lines=\([0-9]*\).*/\1/p')
   firstgap=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*first-gap=\([A-Za-z0-9_-]*\).*/\1/p')
+  gapcodes=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-codes=\([A-Za-z0-9_,-]*\).*/\1/p')
   klass=""
   if [ "$rc" -eq 1 ]; then
     klass="REFUSED"
@@ -199,10 +200,21 @@ while IFS= read -r jar; do
     klass="PARTIAL_LOAD"
     partial=$((partial + 1))
   fi
-  printf '%s	%s	%s	%s	%s	%s	%s	%s
-' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "$art_ns" "$rc" "$seconds" >> "$SUMMARY"
+  printf '%s	%s	%s	%s	%s	%s	%s	%s	%s
+' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "${gapcodes:--}" "$art_ns" "$rc" "$seconds" >> "$SUMMARY"
   echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} rc=$rc"
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
+
+# 列数自检：表头几个字段，每一行就必须几个字段。
+# 冲掉过一次：加了 gap-codes 列却只补了表头、没补行格式的第 9 个 %s，printf 把最后一个实参按格式重放，
+# 于是每一件写成「一行 8 字段 + 一行只有秒数」；下游按制品取名时读到的是 12、13 这类秒数。
+# 「表头对、行错位」在报表里最难看出来——每个数看上去都还是数字。
+expected=$(head -1 "$SUMMARY" | awk -F'\t' '{print NF}')
+bad_rows=$(awk -F'\t' -v want="$expected" 'NF != want { printf "%d(%d) ", NR, NF }' "$SUMMARY")
+if [ -n "$bad_rows" ]; then
+  echo "LOAD_SIDE_FAILED kind=column-count detail=表头 $expected 列，行不符的行号(实际列数): $bad_rows" >&2
+  exit 3
+fi
 
 {
   echo "装载面读数：制品交给 HostLauncher.assemble（与 launch 起游戏之前同一段装配），判定读 LoadReport.gaps。"
