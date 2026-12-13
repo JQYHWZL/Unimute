@@ -160,6 +160,27 @@ final class Backup {
         }
     }
 
+    /**
+     * 删掉写完文件后留下的空目录（一层层往上，到 {@code root} 为止，不含 root）——
+     * 否则「目录形态」回不到安装前。回滚与失败还原共用这一份。
+     */
+    static void pruneEmptyParents(Path root, Path directory) throws IOException {
+        Path current = directory;
+        while (current != null && !current.equals(root) && current.startsWith(root)) {
+            if (!Files.isDirectory(current) || !isEmptyDirectory(current)) {
+                return;
+            }
+            Files.delete(current);
+            current = current.getParent();
+        }
+    }
+
+    private static boolean isEmptyDirectory(Path directory) throws IOException {
+        try (java.util.stream.Stream<Path> entries = Files.list(directory)) {
+            return entries.findAny().isEmpty();
+        }
+    }
+
     /** 先写 {@code *.unimute-tmp} 再原子替换；失败时清掉临时文件（不留残骸）。 */
     static void writeAtomically(Path target, byte[] content) throws IOException {
         Path directory = target.getParent();
