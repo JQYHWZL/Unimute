@@ -18,17 +18,17 @@ if [ $# -lt 1 ]; then
     exit 2
 fi
 
+# 逐个试：Windows 上 `python3` 可能是商店的假 stub（存在但退出 49、无输出），
+# `command -v` 判不出真假，所以实际执行一次 `-c pass` 才算数。
 PY=${PYTHON:-}
 if [ -z "$PY" ]; then
-    # 逐个试：Windows 上 `python3` 可能是商店的假 stub（存在但退出 49、无输出），
-    # `command -v` 判不出真假，所以实际执行一次 `-c pass` 才算数。
     for candidate in python python3; do
         if "$candidate" -c "pass" >/dev/null 2>&1; then PY=$candidate; break; fi
     done
 fi
 [ -n "$PY" ] || { echo "CORPUS_MODIDS_FAILED kind=python-missing" >&2; exit 2; }
 
-"$PY" - "$@" <<'PY'
+"$PY" - "$@" <<'PY' | tr -d '\r'
 import io
 import json
 import os
@@ -38,8 +38,9 @@ import zipfile
 
 TAB = "\t"
 
+
 def modids_of(blob_reader, names):
-    """从一个可读条目集合里取 (id, kind)。blob_reader(name) -> bytes 或 None。"""
+    """从一个可读条目集合里取 (id, kind)。blob_reader(name) -> bytes。"""
     found = []
     for name in names:
         low = name.lower()
@@ -64,6 +65,7 @@ def modids_of(blob_reader, names):
                     found.append((m.group(1), "self"))
     return found
 
+
 rows = []
 for root in sys.argv[1:]:
     for dirpath, _dirnames, filenames in os.walk(root):
@@ -78,16 +80,14 @@ for root in sys.argv[1:]:
             names = z.namelist()
             for mod_id, kind in modids_of(z.read, names):
                 rows.append((mod_id, filename, kind))
-            # 一个层级的内嵌 jar（JiJ）。更深层的嵌套在真实语料里少见，且每层都要重开 zip，
-            # 这里只取一层并在 artifact 列写明 `外层!/内层`——读者能追到具体是哪一层声明的。
+            # 一层内嵌 jar（JiJ）：更深层在真实语料里少见，而每层都要重开 zip；
+            # artifact 列写成 `外层!/内层`，读者能追到具体哪一层声明的。
             for name in names:
                 if not (name.startswith("META-INF/jars/") and name.endswith(".jar")):
                     continue
                 try:
-                    inner_bytes = z.read(name)
+                    inner = zipfile.ZipFile(io.BytesIO(z.read(name)))
                     inner_name = name.rsplit("/", 1)[-1]
-                    import io as _io
-                    inner = zipfile.ZipFile(_io.BytesIO(inner_bytes))
                     for mod_id, kind in modids_of(inner.read, inner.namelist()):
                         rows.append((mod_id, filename + "!/" + inner_name, "nested"))
                 except Exception:
