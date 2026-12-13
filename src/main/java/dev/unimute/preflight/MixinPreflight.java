@@ -416,6 +416,17 @@ public final class MixinPreflight {
                     // 只有「解析不到」才进拒绝。{@code Resolved} 与 {@code Multiple} 都是成功：
                     // 裸名选择器命中多条时上游就是全部注入，把它当成歧义拒绝等于删掉玩家本来该有的几处注入。
                     // 命中几条由注册表的自证行如实印出（那一条在实现侧），预检不替它数、也不替它挑。
+                    if (resolution instanceof InjectionTargetRegistry.Resolution.Skipped skipped) {
+                        // 「可选缺席」不是失败：记一行可见的跳过（台账码随记录走），既不产生 refusal，
+                        // 也不进 gaps 与分母。跳过不留痕就是静默少做，所以 reason 由注册表写全（断点类名在内）。
+                        optional.add(new OptionalMixinInapplicable(
+                                mixinClass.className(),
+                                target.targetClass() + "#" + target.member(),
+                                host.hostClass(),
+                                target.origin(),
+                                skipped.reason()));
+                        continue;
+                    }
                     if (!(resolution instanceof InjectionTargetRegistry.Resolution.Unresolved unresolved)) {
                         // 成功的那一半必须留下**命中身份**：`Multiple` 在这里就展开成每条命中一档，
                         // 否则下游拿到的还是那一个裸名原文，命中几条全丢——「全部注入」变成「随缘注入一条」。

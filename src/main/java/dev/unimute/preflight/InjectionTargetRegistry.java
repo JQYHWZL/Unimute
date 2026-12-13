@@ -232,6 +232,27 @@ public interface InjectionTargetRegistry {
             }
         }
 
+        /**
+         * 目标**不适用**：目标链依赖的类由第三方模组提供、而那个模组不在本次集合里。
+         *
+         * <p>为什么必须与 {@link Unresolved} 分开：这不是「我们没做到」，也不是「模组写坏了」——
+         * 是玩家没装那件可选兼容的模组。记成缺口会把玩家的安装事实算成我们的债；不记又成了静默少做。
+         * 所以它带一枚**台账码**（{@code SKIPPED_OPTIONAL_TARGET}），由消费方记一行可见的「跳过」，
+         * 既不产生 refusal、也不进 gaps 与分母。
+         *
+         * <p>{@code reason} 不许为空：跳过不留痕就还是静默少做（与本类
+         * {@code preflight/MixinPreflight.OptionalMixinInapplicable} 同一条规矩）。
+         */
+        record Skipped(String targetClass, String member, String ledgerCode, String reason)
+                implements Resolution {
+            public Skipped {
+                requireText(targetClass, "targetClass");
+                requireText(member, "member");
+                requireText(ledgerCode, "ledgerCode");
+                requireText(reason, "reason");
+            }
+        }
+
         /** 目标不可解析；拒绝记录里的 code 必须是具体码，detail 必须携带判定证据。 */
         record Unresolved(LoadRefusal refusal) implements Resolution {
             public Unresolved {
