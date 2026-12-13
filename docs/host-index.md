@@ -101,7 +101,13 @@ java -cp "$CP" dev.unimute.preflight.host.HostIndexJarMain \
 
 ### 解析率（渲染组 156 条，`HostIndexCoverageMain` 一条命令重算）
 
-| 栏 | 条数 | 含义 |
+> **读数出处：未取到。** 下表四栏出自一次本机重算，输入清单 `render_targets.csv` 当时放在另一条线程的
+> Drive handoff 目录里，**从未入库、现已不在任何线程手上**，所以这组数今天无法复算，按读数出处口径记
+> 「未取到」。`HostIndexCoverageMain` 已有 `--out <txt>`（产物含语义行、打印 `readout.sha256`，本文件
+> §八是同一机制的实例）：清单入库后跑一次即产出可核读数，本表随之改成引产物。
+> 下表里 `135/16/3/2` 与后文 §七 的 `targets=156` 块同属这一批「输入未入库」的旧读数。
+
+| 栏 | 条数（旧读数，输入未入库） | 含义 |
 | --- | --- | --- |
 | `RESOLVED_BY_HOST` | **135** | 宿主索引（客户端 jar + libraries）里就有 |
 | `PROVIDED_BY_ARTIFACT` | 16 | 不在宿主索引，但确实在参评制品自己的 jar 里（逐条按条目名核对） |
@@ -205,7 +211,8 @@ iris 注 sodium、indium 注 sodium 是渲染组最常见的跨模组注入，�
 `RESOLVED_BY_OTHER_ARTIFACT`、`PROVIDED_BY_PLATFORM`、`UNATTRIBUTED`。把「制品」拆成自己与别人两栏，
 是因为「别人的制品没进参评集」和「目标是模组自己的类」是两件完全不同的事。
 
-渲染组 156 条实测（sodium + iris + indium + fabric-api 四件当参评集）：
+渲染组 156 条，旧读数（**输入清单 `render_targets.csv` 未入库，见 §四 的读数出处说明**；
+sodium + iris + indium + fabric-api 四件当参评集）：
 
 ```
 targets=156
@@ -229,32 +236,68 @@ attribution.UNATTRIBUTED=0
 没人引用的缺口修它纯属浪费。所以有 `HostUnjoinedExposureMain` 专门量曝光量：
 
 ```bash
-java -cp "<classes;asm;jackson>" dev.unimute.preflight.host.HostUnjoinedExposureMain \
-  --skeleton-jar <mojmap 索引 jar> --mojmap <client.txt> --intermediary <tiny jar> \
-  --corpus-dir <语料目录>（可重复） --report <tsv>
+java -cp "build/loader-dist/unimute-loader.jar:build/loader-dist/lib/*" \
+  dev.unimute.preflight.host.HostUnjoinedExposureMain \
+  --skeleton-jar <host-index.sh 产出的 mojmap 索引 jar> \
+  --mojmap build/mojang-inputs/artifacts/1.20.1/client-mappings.txt \
+  --intermediary libs/maps/official-mojmap-intermediary-d725f882.tiny \
+  --corpus-dir "$UNIMUTE_MC_CORPUS_1_20_1" --out build/readouts/unjoined-exposure.txt
 ```
 
-口径与两个必须一起看的坑：
+**联结表必须用混淆坐标那张**（`official→mojmap→intermediary`，即 `official-mojmap-intermediary-*.tiny`）：
+`HostMemberProjection.join` 把 ProGuard 文本（obf→mojmap）与 tiny 表按 ns0 联结，给
+`mojmap-intermediary-*.tiny`（ns0 已是 mojmap 名）会让两侧键不同源、联结不上，读数只剩零星命中。
+
+### 读数出处（可复算）
+
+本节的数不再来自「本机某次会话」，而是一份按 sha256 可核的产物：
+
+| 项 | 值 |
+| --- | --- |
+| 产物 | `build/readouts/unjoined-exposure.txt`（CI artifact `l3-readouts`） |
+| 产物 sha256 | `15807de1b361cc71acad92ef4067cd2621abd29d8a94853d1573b96b2a9f38e8`（39 行） |
+| 产出 | run **49120568946** / head `c6ef79a981cd6528c5568389d955cc0dfa857fe0`（`L3 readouts` 步） |
+| 输入索引 | `host-index.sh` 的 mojmap 索引（`host-index-sources-…-mojmap-015af65b.jar`，sha256 `78068ec351740d0d80b42ba06ee45fae5ae331938a3d4408073fa65b14bc59f7`） |
+| 输入 mojmap | `client-mappings.txt`，sha256 `67bfc33ef0c7103f002d6ac134f8eddd3d67e2ce45d266e83816d1a2e2c9b01d` |
+| 输入联结表 | `libs/maps/official-mojmap-intermediary-d725f882.tiny`，sha256 `d725f882fa627d7353354fe208ba577b11edb6dd306a3f5c1f9c22b96f010176` |
+| 输入语料 | mc-inputs 的 1.20.1 语料 45 件（`scripts/corpus-1201.tsv` 按 sha256 钉住），46651 个 class |
+
+复算即上面那条命令；同一步里还会用**单件语料**（`Steam_Rails-1.7.3+forge-mc1.20.1.jar`）再跑一遍，
+数与 sha256 任一不变就判 `READOUT_FAILED`——这就是「这份读数真的读了输入」的证伪。
+
+产物正文（逐字）：
+
+```
+corpus.jars=45
+corpus.classes.scanned=46651
+references.intermediary.distinct=17419
+references.srg.distinct=14619
+references.unattributed.distinct=2687
+projection.unjoined=27946
+projection.unjoined.voidNoArg=5331
+exposure.CLASS_NOT_MAPPED_AND_NOT_INDEXED=7763
+exposure.MEMBER_MALFORMED=5
+exposure.MEMBER_NOT_IN_CLASS=5
+exposure.MEMBER_NOT_MAPPED=1
+exposure.RESOLVED=9645
+exposed.unjoined.members=1
+  exposed=net/minecraftforge/fml/config/ModConfig$Type#method_15434()Ljava/lang/String;
+```
+
+口径与三个必须一起看的坑：
 
 1. **按命名空间分栏**。Fabric 制品引用 intermediary 名（`method_1234`），Forge / NeoForge 制品引用
    **SRG 名**（`m_126645_`）。本联结表只覆盖 mojmap ↔ intermediary，SRG 引用不在适用范围里——
-   把两者混起来算缺口，数字会虚高几千条（实测 SRG 引用 14362 条），据此改联结键就是照假缺口动刀。
+   把两者混起来算缺口，数字会虚高几千条（本次读数 `references.srg.distinct=14619`），据此改联结键就是照假缺口动刀。
 2. **版本要对齐**。intermediary 名跨版本稳定，但 1.21.1 制品引用的成员在 1.20.1 映射里可能压根没有，
    那会落在 `MEMBER_NOT_MAPPED` 而其实是版本差。
+3. **旧读数作废**：此前本文件写的 `RESOLVED 8090 / CLASS_NOT_MAPPED_AND_NOT_INDEXED 6201 / MEMBER_NOT_MAPPED 0 /
+   MEMBER_MALFORMED 5`、`srg 14362` 出自 37 件本机语料且没有产物；换成 CI 的 45 件并修正联结表之后，
+   同一判据给出上表。两组数**不是同一个输入**，不许相减当趋势。
 
-实测（1.20.1 语料 37 件 / 36124 个 class / 14296 条 intermediary 引用）：
-
-| 项 | 条数 |
-| --- | --- |
-| 引用被正常解析 `RESOLVED` | 8090 |
-| 所属类不是可映射的 MC 类 `CLASS_NOT_MAPPED_AND_NOT_INDEXED` | 6201 |
-| **落进 unjoined 的 `MEMBER_NOT_MAPPED`** | **0** |
-| `MEMBER_MALFORMED` | 5 |
-
-掺进 1.21.1 的 45 件之后 `MEMBER_NOT_MAPPED` 变成 126——那是版本差，不是联结缺陷。
-
-**结论：27946 条在 1.20.1 语料上一条都没被引到，联结键不需要重做。** 只按实际撞上的那几条修
-（目前已知一条：`MultiBufferSource$BufferSource#getBuffer`）。
+**结论：27946 条在 1.20.1 语料上只被引到 1 条**（`net/minecraftforge/fml/config/ModConfig$Type#method_15434()Ljava/lang/String;`，
+那是 Forge 自己的配置类、不在 MC 映射里），联结键不需要重做。只按实际撞上的那几条修
+（此前已知一条：`MultiBufferSource$BufferSource#getBuffer`，属 mojmap 名形态，见下条盲区）。
 
 已知测量盲区，写清楚免得下次误读：只统计 `method_*` / `field_*` 形态的引用。Mixin 注解里
 直接写 mojmap 名（`getBuffer(...)`）的目标不进分母——正好那条失败的行就是这种形态。
