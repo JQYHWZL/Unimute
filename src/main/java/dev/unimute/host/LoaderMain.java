@@ -5,6 +5,7 @@ import dev.unimute.preflight.host.JarInjectionTargetRegistry;
 import dev.unimute.convert.GapLedger;
 import dev.unimute.failure.Attribution;
 import dev.unimute.failure.CrashDiagnostic;
+import dev.unimute.failure.HostCodes;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.RefusalTally;
 import dev.unimute.failure.Refusals;
@@ -1143,12 +1144,12 @@ public final class LoaderMain {
      * 索引里同名类来自两份不同代字节：带码拒绝，不做就近取舍。
      *
      * <p>为什么不是崩溃：这是输入（库 jar 集合）的形态，不是我们不变量被破坏，所以走
-     * {@value #HOST_CLASS_CONFLICT} + 两个来源，而不是 {@code INTERNAL_DEFECT} 的首三帧。
+     * {@value HostCodes#HOST_CLASS_CONFLICT} + 两个来源，而不是 {@code INTERNAL_DEFECT} 的首三帧。
      */
     private static int refuseClassConflict(
             dev.unimute.preflight.host.HostClassIndex.ConflictingClassException conflict, PrintStream out) {
         LoadRefusal refusal = Refusals.refuse(new dev.unimute.failure.FailureClassifier.Draft(
-                HOST_CLASS_CONFLICT,
+                HostCodes.HOST_CLASS_CONFLICT,
                 "host-index",
                 "CLS-022",
                 conflict.getMessage(),
@@ -1295,8 +1296,8 @@ public final class LoaderMain {
      */
     static final String TARGET_NAMESPACE_FLAG = "--target-namespace";
 
-    /** 索引里同名类来自两份不同代字节：带码拒绝，不就近取舍。 */
-    static final String HOST_CLASS_CONFLICT = "HOST_CLASS_CONFLICT";
+    /** 定义点已搬到 {@link HostCodes#HOST_CLASS_CONFLICT}；这里只为既有调用点（含冻结用例）留一行别名，字面值不在本类重复。 */
+    static final String HOST_CLASS_CONFLICT = HostCodes.HOST_CLASS_CONFLICT;
 
     /**
      * 未承载声明的完整清单出口：{@code --dump-unmapped <path>}，省略路径则写 stdout。
