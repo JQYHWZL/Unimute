@@ -446,6 +446,30 @@ public final class HostMemberProjection {
     }
 
     /**
+     * 映射表里这个类有没有叫这个名字的成员（方法或字段，任一拼写侧都算）。
+     *
+     * <p>用途只有一个：判「这个成员名在我们的表里能不能表达」。原版的成员名一定有映射行，
+     * 所以「整条继承链上都查不到这个名字」说明它不是原版成员——只可能来自 Forge/NeoForge 补丁客户端
+     * 或别的加载器追加的成员面。那种情况下我们**不能**说「这个成员不存在」，只能记我方视野缺口（G-28）。
+     *
+     * @param dottedClass 点分类名（索引拼写或 mojmap 拼写都行）
+     * @param memberName  只给名字，不带描述符
+     */
+    public boolean mapsMemberNamed(String dottedClass, String memberName) {
+        Objects.requireNonNull(dottedClass, "类名不得为空");
+        Objects.requireNonNull(memberName, "成员名不得为空");
+        String dotted = dottedClass.trim().replace('/', '.');
+        String inIntermediary = projectClassTo(intermediaryNamespace, dotted);
+        String inMojmap = projectClassTo(mojmapNamespace, dotted);
+        // 两张表各用自己那一侧的名字当键：backward 是（intermediary owner, intermediary 名），
+        // forward 是（mojmap owner, mojmap 名）。名字可能在任一侧被写出来，两侧都问。
+        return !nameOnlyToMojmap.getOrDefault(new NameKey(inIntermediary, memberName), Set.of()).isEmpty()
+                || !nameOnlyToIntermediary.getOrDefault(new NameKey(inMojmap, memberName), Set.of()).isEmpty()
+                || !nameOnlyToMojmap.getOrDefault(new NameKey(inMojmap, memberName), Set.of()).isEmpty()
+                || !nameOnlyToIntermediary.getOrDefault(new NameKey(inIntermediary, memberName), Set.of()).isEmpty();
+    }
+
+    /**
      * 宿主索引里这个类挂在哪种拼写下。
      *
      * <p>索引由装配方建：默认路建在 <b>intermediary</b>（真实客户端 jar 的中间名），另一条路建在 mojmap。
