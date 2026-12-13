@@ -1044,6 +1044,16 @@ public final class HostRunner implements AutoCloseable {
                         UndispatchedClientEvents.CODE));
                 continue;
             }
+            // 先查「我们真的 post 过它吗」：垫片自己会投递一大批 Forge 事件（tick、living tick、
+            // 玩家 clone/startTracking、FMLCommonSetup…）。这类订阅**运行期收得到**，把它记成
+            // EVENT_UNMAPPED 是账本朝悲观方向说谎。表里每一行都带投递点（PostedForgeEvents），
+            // 没有投递点的事件不放行——②档（真的没人 post）照旧记缺口。
+            if (PostedForgeEvents.isPosted(eventType)) {
+                System.out.println("EVENT_DISPATCHED_BY_SHIM mod=" + modId + " event=" + eventType
+                        + " site=" + PostedForgeEvents.siteOf(eventType)
+                        + " callback=" + callback.className() + "#" + callback.method());
+                continue;
+            }
             EventKind kind = FORGE_EVENT_KINDS.get(eventType);
             if (kind == null) {
                 String reason = parentEventReason(eventType).orElseGet(() -> "订阅的 Forge 事件类型 " + eventType
