@@ -45,7 +45,7 @@
 
 | 编号 | 一句话缺口 | 归属线程/层 | 证伪形态 | 验证入口 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| G-01 | 注入请求的字节码改写未落地：`@ModifyArg` / `@ModifyArgs` / `@ModifyConstant` 的参数与常量改写，以及 MixinExtras 族（`WrapOperation` / `ModifyExpressionValue` / `ModifyReturnValue` / `WrapMethod`）——两个码同属这一笔 | L4 `inject/**` | `UNIMUTE_TASKS="test" bash ~/.capy/work/unimute-build.sh . --tests '*ModifyArgAppliedShapeTest*' --tests '*InjectorMetaAnnotationsAreObservationsTest*'`：前者绿 = 参数改写已落地；后者仍把 `WrapOperation` 记成 `MIXIN_INJECTOR_UNSUPPORTED` = 第二半未修 | `src/test/java/dev/unimute/inject/arg/ModifyArgAppliedShapeTest.java` | open |
+| G-01 | 注入请求的字节码改写**只剩两块没落地**：`@ModifyArgs` 一族（缺 `org/spongepowered/…/invoke/arg/Args` 垫片，`InjectionEngine#hasRewrite` 对它返回 false）与 MixinExtras 注入族（`WrapOperation` / `ModifyExpressionValue` / `ModifyReturnValue` / `WrapMethod`）。`@ModifyArg` / `@ModifyConstant` 的改写已落地并有字节级正例（2026-12-13 核，原叙述「参数与常量变换一律未实现」是旧的） | L4 `inject/**` | 跑 `UNIMUTE_TASKS="test" bash ~/.capy/work/unimute-build.sh . --tests '*ModifyArgAppliedShapeTest*'`（3 条全绿 = 参数改写落地，已核）；跑 `--tests '*InjectorMetaAnnotationsAreObservationsTest*'`：仍把 `WrapOperation` 记成 `MIXIN_INJECTOR_UNSUPPORTED` = MixinExtras 半未修。整行转 `fixed` 要等这两块都有落地用例 | `src/test/java/dev/unimute/inject/arg/ModifyArgAppliedShapeTest.java` | open |
 | G-02 | 上游启动插件阶段（`META-INF/services/…`）看见了但没有阶段可落 | L1 码 + L6 `boot/**` | 造一件带 `META-INF/services/cpw.mods.modlauncher.api.ITransformationService` 的探针启动一次：日志出现 `LAUNCH_PLUGIN_UNSUPPORTED` = 仍未修，出现插件执行行 = 修好。今天 `grep -rl LaunchPlugin src/test scripts` 为 0 | 无入口 | 无入口 |
 | G-03 | 入口点描述符里的某类参数宿主提供不了实参 | L5 `host/**` | `--tests '*EntrypointArgumentProviderTest*'` 绿，且 `bash scripts/judge-corpus.sh` 逐件 `refusal` 行里 `ENTRYPOINT_ARGUMENT_UNSUPPORTED` 计数为 0 | `src/test/java/dev/unimute/host/EntrypointArgumentProviderTest.java` | open |
 | G-04 | 成员级「加载器视野没覆盖到这个拼写」 | L3 `preflight/host/**` | 今天 `--tests '*ViewTargetCoverageUnprovenTest*'` 绿的是「未覆盖 → 产出该码」；修好后同一输入必须改判成 `MIXIN_TARGET_*_UNRESOLVED`（模组缺陷），该用例随之改断言 | 无入口 | 无入口 |
@@ -56,9 +56,9 @@
 | G-09 | P5 命名空间：同单元重复事实、已带前缀的名字、存盘整份清理、裁定重复调用共同导致误改名 | L2 `plan/**` + `convert/member/**` | 判定面对 lithium / krypton / sodium 各跑一次：逐件行出现 `member-namespace … renamed=0`，且 `MEMBER_RENAMED` 与引用陈旧拒绝各 0 行；`--tests '*MemberNamespace*Test*'` 绿 | `src/test/java/dev/unimute/plan/MemberNamespaceIdempotenceTest.java` | fixed(ea9e61d2b + 三件 renamed=0) |
 | G-10 | 方法体 `Code` 字节的直接比较需要自写 class 读取器（ASM 9.11.1 没有 `readBytecode`），今天只有类文件级 sha 快路径 | L4 `inject/**` | `grep -rn "readBytecode" src/main/java` 命中我们的读取器且被 A4 落点比较调用，同时一次双加载器注入的启动摘要出现快路径命中计数（今天这类输入必走归一化慢路径） | 无入口 | 无入口 |
 | G-11 | 同一落点上两条不同注入的指令级合成（相同前缀 + 不同后缀合并成一段新代码） | L4 `inject/**` | 造一件两条 `@Inject` 打同一 `@At` 的探针模组（`scripts/probe-mod`）：日志里两条处理器的探针 token 都出现、且出现「合成」行；今天的结局只有「一份代码两个名字」或「玩家选择」 | 无入口 | 无入口 |
-| G-12 | `LoadReport.abandonedLines()` / `CapabilityGap#carryReport` 只有测试在调（启动摘要、Mods 屏、`unimute-report.json` 应同源） | L1 `failure/**` + L5 消费 | `--tests '*FacadeGapReachesAbandonedSummaryTest*'` 绿，且一次真实启动的摘要出现「本次加载我们放弃了什么」节、内容与 `unimute-report.json` 同源；只有测试绿而摘要没有该节 = 仍未接 | `src/test/java/dev/unimute/host/FacadeGapReachesAbandonedSummaryTest.java` | open |
+| G-12 | `LoadReport.abandonedLines()` / `CapabilityGap#carryReport` 曾只由测试调用 | L1 `failure/**` + L5 消费 | 已核（2026-12-13）：`HostLauncher#reportAbandoned` 印 `abandoned-section artifacts=… lines=…` 与逐条 `abandoned …`，数据取自 `report.abandonedLines()`；Mods 屏模型 `LoadOutcomeModel.from(Optional<LoadReport>)` 读同一个对象。读数：`--tests '*FacadeGapReachesAbandonedSummaryTest*'` → `tests=3 skipped=0 failures=0 errors=0`；真实沙箱启动日志 `36-A-boot.log:4971` 有 `abandoned-section artifacts=3 lines=676`（该日志 2026-12-06，非本轮重跑） | `src/test/java/dev/unimute/host/FacadeGapReachesAbandonedSummaryTest.java` | fixed(b68d53a38 + d31ab40c6 + 用例 3 绿 + 36-A-boot.log:4971) |
 | G-13 | `convert/GapLedger#reconcile` 把声明总数写成 `carried + gaps.size()`，差值恒 0，对账从上线起没生效过 | L2 `convert/**` | 造一件「声明数 ≠ 携带数」的制品走 `LoaderPipeline`，reconcile 必须抛；今天同一输入不抛（恒等） | 无入口 | 无入口 |
-| G-14 | `scripts/sandbox-run.sh` 把 `exit=1` 直接记 `refused`、不看判决行 → 崩溃与拒绝同形 | L6 `scripts/**` | 用一件已知崩溃的制品跑 `bash scripts/sandbox-run.sh <…>`：`SANDBOX_VERDICT` 行必须给 `verdict=CRASHED`（或 `DID_NOT_RUN`）；出现 `verdict=REFUSED` 而日志里没有 `refusal` 判决行 = 未修 | `scripts/sandbox-run.sh` | open |
+| G-14 | `scripts/sandbox-run.sh` 曾把 `exit=1` 直接记 `refused`、不看判决行 → 崩溃与拒绝同形 | L6 `scripts/**` | 已核（2026-12-13）：`sandbox-run.sh` 里 `refused` 这个词 0 次出现（`grep -n refused scripts/sandbox-run.sh` 无输出），归因统一走它第 95 行 source 的 `scripts/lib/verdict.sh`；三份同退出码（都是 1）的日志实跑该函数得 `REFUSED` / `CRASHED` / `DID_NOT_RUN` 三种结论——退出码不再决定归因 | `scripts/sandbox-run.sh` | fixed(cd725b1c6 + 三档实跑 REFUSED/CRASHED/DID_NOT_RUN) |
 | G-15 | 五档装载顺序第 1 档在生产路径恒为假阴性（`registersIntoVanillaRegistry` / `overridesVanillaData` 恒 `Signal.UNKNOWN`） | L5 `host/**` | 一次真实整批启动的摘要里第 1 档件数 > 0；今天 `--tests '*LoadOrderTest*'` 绿的正是「证据不足退第 3 档」，修好后该用例改判 | 无入口 | 无入口 |
 | G-16 | 模组字节残留门的结局③（表里有映射、输出仍是原名 → `WRITTEN_BYTECODE_INVALID`）没在真实输入上分过类 | L5 `host/**` | 两代映射表拼接、绕过 `ModByteProjection.project` 的写字节路径、表退化三类中任一类真实或构造输入被它拒一次，附制品名 + sha + 台账原文 | 无入口 | 无入口 |
 | G-17 | `PLAN_REGISTRATION_ID_TWICE` 在 `LoaderPipeline#planUniqueness` 上拿到的是空事实表，生产路径不可达 | L1 `plan/**` + L5 接线 | 造一件同一制品两个单元声称同一 `registryKey#namespace:path` 的制品走 `LoaderPipeline.convert → planUniqueness`，台账出现该码；今天传进去的是空表 | 无入口 | 无入口 |
@@ -72,13 +72,13 @@
 | G-25 | 形状档案删除后的反向闸门（发行件里 `semantic/shape` 条目数必须为 0） | L6 `scripts/**` | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；有条目时退出 1 并逐条打印；缺产物退出 2 = 没跑起来 | `scripts/check-dist-has-no-shape-assets.sh` | open |
 | G-26 | `ENTRYPOINT_INACCESSIBLE` 在当前运行形态不可达（`Constructor#trySetAccessible()` 对未命名模块里的类返回 true） | L5 `host/**` | `--tests '*PrivateConstructorEntrypointTest*'` 绿 = 仍不可达（断言 `Outcome.Ran`）；它变红 = 第一次真实触发，届时改为断言该码 | `src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java` | open |
 | G-27 | 成员名写 mojmap、索引是 intermediary 时，裸名与带描述符的引用仍然对不上（本笔修好「类名拼写」后暴露，modernfix 121 条假缺口） | L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：`refusal` 行里 `MIXIN_TARGET_MEMBER_UNRESOLVED` 计数降为 0，且 32 件前后表无任何一件上涨；今天是 121 条，样本 `net.minecraft.class_4599#put`（映射表里是 `method_23798`，宿主里有） | `scripts/judge-corpus.sh` | open |
-| G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片面 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方债**码（宿主能力面缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；今天是 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | open |
+| G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片面 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方债**码（宿主能力面缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；修前 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | fixed(09b2bd1d3 + modernfix 成员级 8→0、32 件 `MEMBER_UNRESOLVED` 13→0 / `MEMBER_NOT_PROVEN` 0→13、合计 gaps 542→542) |
 
 **读表须知三条**：
 
 1. **G-01 是同一笔债的两个出口**（`ARG_TRANSFORM_UNIMPLEMENTED` 与 `MIXIN_INJECTOR_UNSUPPORTED`），派活时当一项，不要让这两行各被派一次。
 2. **§四「明确不在范围内」不入表**：那是威胁模型声明，不是我们欠着的功能；硬塞进来会把「不在威胁模型内」读成「我们欠着」。
-3. **`open` 不等于「本轮验过它还开着」**：本轮只做了索引，没有重跑每一条；文末「复核提示」列了叙述与今天的代码可能不符的三条。
+3. **`open` 不等于「没核过」**：2026-12-13 复核了三条疑似过期的叙述，两条按证据转 `fixed`、一条按半笔写实（见文末「复核结果」）。其余 `open` 行本轮没重跑。
 
 ## 无入口：12 条没有验证入口的缺口（下一轮派活的来源）
 
@@ -99,13 +99,34 @@
 | G-22 | 安装程序没在真实启动器上跑过 | 一台装了官方 / PCL2 / HMCL 的机器与一次真实安装 + 启动 | L6（需要人配合） |
 | G-24 | `coerceReturnType` 无读者 | 全语料扫「处理器返回类型 ≠ 被替换调用返回类型」的作业 | L4 |
 
-## 复核提示（本轮索引时看到、未运行验证，不改状态）
+## 复核结果（2026-12-13：把「文档里说的」与「代码里做的」对上）
 
-索引过程里逐条核了入口是否存在，顺带看到三处**叙述与今天的代码可能不符**。本轮没有跑它们，所以状态照旧；下一轮第一条命令就该是这三条：
+索引时看到三处叙述与代码可能不符。第二天逐条取证，**能贴原文与读数的才改状态**：
 
-1. **G-01**：`src/test/java/dev/unimute/inject/arg/**` 已有 8 个类（`ModifyArgAppliedShapeTest`、`ModifyArgsTest`、`ModifyArgsIndexTest`、`ModifyConstantEngineTest`…）且带落地断言，§一 的「改写未实现」可能已过期。要么带 sha 改成 `fixed`，要么把这一行收窄到 MixinExtras 族。
-2. **G-12**：`src/main/java/dev/unimute/host/HostLauncher.java:1073` 已经在调 `report.abandonedLines()`，注释自述「此前全仓只有测试在调」。同 G-01 处理。
-3. **G-14**：`scripts/sandbox-run.sh` 现在把归因交给 `scripts/lib/verdict.sh`（脚本头写明 `DID_NOT_RUN` / `CRASHED` / `REFUSED` 三档），与 §三 那句「`:160` 把 `exit=1` 直接记 `refused`」不符；但没有跑过一件崩溃制品，所以仍记 `open`。
+### G-14 → `fixed(cd725b1c6 …)`：`exit=1` 不再被当成拒绝
+
+- 原文：`scripts/sandbox-run.sh` 里 **`refused` 一次都不出现**（`grep -n refused scripts/sandbox-run.sh` 无输出），第 95 行 `. "$HERE/lib/verdict.sh"` 是唯一归因入口；`scripts/lib/verdict.sh` 的 `unimute_verdict()` 按「判决行 > 崩溃 > 退出码」排优先级，`USAGE`（退出码 2）、`DID_NOT_RUN`（无判决行且无崩溃证据）各占一档。引入提交 `cd725b1c6`（2026-12-12，`sandbox: 判决行优先，退出码不再当拒绝`）。
+- 读数：三份**退出码都写 1** 的日志喂同一个函数，得到三种结论：
+
+```
+refused  exit=1  verdict=REFUSED judgement=refused refusal=MOD_DEFECT/MOD_METADATA_MISSING crash=none run_evidence=0
+crashed  exit=1  verdict=CRASHED judgement=none refusal=none crash=main run_evidence=0
+notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_evidence=0
+```
+
+- 未取证的：整机 `sandbox-run.sh` 一次崩溃启动（本轮没起 MC），所以这一格只到函数级。
+
+### G-12 → `fixed(b68d53a38 + d31ab40c6 …)`：摘要与 Mods 屏读同一份 `LoadReport`
+
+- 原文：`host/HostLauncher.java:1073` `List<String> lines = report.abandonedLines();`，随后 `out.accept("abandoned-section artifacts=" + report.artifacts().size() + " lines=" + lines.size());` 与逐条 `out.accept("abandoned " + line)`；Mods 屏一侧 `host/builtin/LoadOutcomeModel.from(Optional<LoadReport>)` 读的是同一个对象。引入提交 `b68d53a38`（2026-11-30，启动摘要）与 `d31ab40c6`（2026-12-01，模组屏与制品详情读同一份报告）。
+- 读数：`--tests '*FacadeGapReachesAbandonedSummaryTest*'` → `tests="3" skipped="0" failures="0" errors="0"`（`recordedFacadeGapIsPrintedWithItsCodeSubjectAndAttribution`、`noGapStillPrintsAnExplicitNone`、`unattributedGapSaysUnattributedInsteadOfGuessing`）；另有一份真实沙箱启动日志的摘要行 `abandoned-section artifacts=3 lines=676`（`~/.capy/work/m1/sandbox/out/36-A-boot.log:4971`，2026-12-06 那次启动，**不是本轮重跑**）。
+- 未取证的：本轮没有重新起 MC，所以「这一版字节也印」靠的是调用点未变（`b68d53a38` 至今）+ 用例 + 旧日志三样，而不是一次新启动。
+
+### G-01 → 仍是 `open`，但叙述按实情收窄
+
+- 原文：`inject/InjectionEngine.java` 的 `hasRewrite(ArgKind kind)` = `kind != ArgKind.MODIFY_ARGS`——**只有 `@ModifyArgs` 没有改写实现**（缺 `Args` 一族垫片），`@ModifyArg` / `@ModifyConstant` 已经真的写字节。
+- 读数：`--tests '*ModifyArgAppliedShapeTest*'` 三条全绿（`rewritingTheFirstOfTwoArgumentsLeavesVerifiableBytes` / `rewritingTheLastOfTwoArgumentsLeavesVerifiableBytes` / `rewritingArgumentsOfAnInstanceTargetLeavesVerifiableBytes`），`BUILD SUCCESSFUL in 2m 29s`。
+- 为什么**不**整体转 `fixed`：这一行同时挂着 `MIXIN_INJECTOR_UNSUPPORTED`（MixinExtras 族仍只记缺口），`@ModifyArgs` 也仍在产 `ARG_TRANSFORM_UNIMPLEMENTED`。「改写未实现」这句对这两块仍然成立，只有「参数与常量变换一律未实现」是旧的。
 
 ## 一、能力缺口（加载器自身的债）
 
@@ -486,3 +507,6 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 
 **证伪形态**：`modernfix` 单跑，这 8 条不再以 `MIXIN_TARGET_MEMBER_UNRESOLVED` 出现（换成我方债码或改判），
 其余件的缺口数与判决不变。
+
+**跑法条件**：本条的 `542`（32 件合计 gaps）是**未传 `--version-json`** 的跑法所得，与补参后的读数不可直接比较；
+补参会改变 `coverage` 那一格，进而改变「类没解析到」这一档的降级路径。

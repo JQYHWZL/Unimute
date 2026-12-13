@@ -45,7 +45,8 @@ public final class DecisionRecordValidator {
             "REGENERATION", "schema/decision/regeneration.schema.json",
             "MONITORING", "schema/decision/monitoring.schema.json",
             "AMENDMENT", AmendmentChecks.SCHEMA_PATH,
-            "REMOVAL", "schema/decision/removal.schema.json");
+            "REMOVAL", "schema/decision/removal.schema.json",
+            "DECISION", "schema/decision/decision.schema.json");
 
     /** 提示词明确点名的空泛理由；出现即判无效，不再谈判。 */
     /** 文件名后缀不是方法名：`DecisionRecordValidator.java` 里的 `java` 不能被当成方法引用。 */
@@ -148,9 +149,58 @@ public final class DecisionRecordValidator {
             case "MONITORING" -> checkMonitoring(record, repositoryRoot, problems);
             case "AMENDMENT" -> problems.addAll(AmendmentChecks.check(recordFile, repositoryRoot));
             case "REMOVAL" -> checkRemoval(record, problems);
+            case "DECISION" -> checkDecision(record, repositoryRoot, problems);
             default -> problems.add("未覆盖的记录类型: " + recordType);
         }
         return new Result(recordFile, List.copyOf(problems));
+    }
+
+    /**
+     * 口径决策：{@code supersedes} 与 {@code evidence} 必须能在仓库里解析，{@code affectedContracts} 必须是真条款或真文件。
+     *
+     * <p>为什么这几条要机械校验：这一类记录的用途是「以后有人翻账时能对齐旧口径」。
+     * 若允许写「旧判据不对」这种句子而不点名文件/条款，它与一句注释没有区别——而它一旦入链就是永久的。
+     */
+    private static void checkDecision(JsonNode record, Path repositoryRoot, List<String> problems)
+            throws IOException {
+        ClauseRegistry clauses = ClauseRegistry.forRepository(repositoryRoot);
+        for (JsonNode clause : record.path("affectedContracts")) {
+            String text = clause.asText("");
+            if (text.startsWith("CLS-")) {
+                if (clauses.find(text).isEmpty()) {
+                    problems.add("affectedContracts 引用了不存在的契约条款: " + text);
+                }
+                continue;
+            }
+            if (!Files.isRegularFile(repositoryRoot.resolve(text))) {
+                problems.add("affectedContracts 既不是已登记条款、也不是仓库内文件: " + text);
+            }
+        }
+        for (JsonNode cited : record.path("supersedes")) {
+            String text = cited.asText("");
+            if (text.startsWith("CLS-")) {
+                if (clauses.find(text).isEmpty()) {
+                    problems.add("supersedes 引用了不存在的契约条款: " + text);
+                }
+                continue;
+            }
+            String path = text.contains("#") ? text.substring(0, text.indexOf('#')) : text;
+            if (!Files.isRegularFile(repositoryRoot.resolve(path))) {
+                problems.add("supersedes 指向的旧口径在仓库里找不到: " + text);
+            }
+        }
+        for (JsonNode evidence : record.path("evidence")) {
+            String text = evidence.asText("");
+            boolean anchored = text.startsWith("src/")
+                    || text.startsWith("records/")
+                    || text.startsWith("contracts/")
+                    || text.startsWith("handoffs/")
+                    || text.matches(".*[A-Z][A-Z0-9_]{5,}.*")
+                    || text.matches(".*[.](java|json|md):[0-9]+.*");
+            if (!anchored) {
+                problems.add("evidence 必须挂具体锚点（文件:行 / 仓库内路径 / 已登记码），实际: " + text);
+            }
+        }
     }
 
     /** 删除声明：路径必须是相对路径且不含 ..，哈希与理由非空（schema 已保证长度，这里管形态）。 */

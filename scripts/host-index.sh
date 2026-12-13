@@ -34,6 +34,7 @@ MOJMAP_TEXT="build/mojang-inputs/artifacts/1.20.1/client-mappings.txt"
 ALIAS=""
 OUT="build/host-index"
 LIBRARY_VERSION_JSON=""
+LIBRARY_MANIFEST=""
 LIBRARY_ROOTS=()
 EXPECT_FORMAT="unimute-host-index/2"
 
@@ -54,6 +55,7 @@ while [ $# -gt 0 ]; do
     --out) [ $# -ge 2 ] || usage; OUT=$2; shift 2 ;;
     --library-version-json) [ $# -ge 2 ] || usage; LIBRARY_VERSION_JSON=$2; shift 2 ;;
     --library-root) [ $# -ge 2 ] || usage; LIBRARY_ROOTS+=("$2"); shift 2 ;;
+    --library-manifest) [ $# -ge 2 ] || usage; LIBRARY_MANIFEST=$2; shift 2 ;;
     -h|--help) usage ;;
     *) echo "不认识的参数: $1" >&2; usage ;;
   esac
@@ -115,11 +117,14 @@ generate() { # $1 intermediary|mojmap
   # org/apache、cpw/mods、net/neoforged）的垫片类并进索引，并写 META-INF/unimute-shim-classes.tsv。
   # --alias-table：同一类型的两个名字（mojmap<TAB>intermediary），产物据此写类型别名表。
   log="$OUT/logs/$ns.log"
+  local -a manifest_args=()
+  [ -n "$LIBRARY_MANIFEST" ] && manifest_args=(--library-manifest "$LIBRARY_MANIFEST")
   java -Xmx2g -Dstdout.encoding=UTF-8 -cp "$CP" \
     dev.unimute.preflight.host.HostIndexJarMain \
     "$CLIENT" "$ns" "$table" "$OUT" \
     --shim "$DIST/unimute-loader.jar" \
-    --alias-table "$ALIAS" ${LIBRARY_ARGS[@]+"${LIBRARY_ARGS[@]}"} > "$log" 2>&1
+    --alias-table "$ALIAS" ${manifest_args[@]+"${manifest_args[@]}"} \
+    ${LIBRARY_ARGS[@]+"${LIBRARY_ARGS[@]}"} > "$log" 2>&1
   local rc=$?
   # 生成器自己的自证行（`source.classes`、`source.shim.jars`、`mapped.member.ratio`、
   # `classes.with.zero.mapped.members` …）原样进 CI 日志：这些数是「这一次索引覆盖到哪」的唯一基准，

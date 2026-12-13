@@ -26,7 +26,7 @@ REPO=$(cd "$HERE/.." && pwd)
 # shellcheck source=lib/artifact-namespace.sh
 . "$HERE/lib/artifact-namespace.sh"
 
-PLAN=""; LOAD=""; DIST=""; OUT="build/two-face"; CORPUS=""; LOAD_LOG=""
+PLAN=""; LOAD=""; DIST=""; OUT="build/two-face"; CORPUS=""; LOAD_LOG=""; BASE_LOAD=""; BASE_PLAN=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --plan) PLAN=$2; shift 2 ;;
@@ -35,6 +35,8 @@ while [ $# -gt 0 ]; do
     --out) OUT=$2; shift 2 ;;
     --corpus) CORPUS=$2; shift 2 ;;
     --load-log) LOAD_LOG=$2; shift 2 ;;
+    --baseline-load) BASE_LOAD=$2; shift 2 ;;
+    --baseline-plan) BASE_PLAN=$2; shift 2 ;;
     -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     *) echo "TWO_FACE_USAGE unknown-option=$1" >&2; exit 2 ;;
   esac
@@ -134,15 +136,19 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
         continue
       }
       nc = split(codes, cl, ",")
-      eff = "-"; envlist = ""
+      eff = "-"; envlist = ""; client = "-"
       for (k = 1; k <= nc; k++) {
         c = cl[k]
         is_env = 0
         for (p = 1; p <= npref; p++) { if (pref[p] != "" && index(c, pref[p]) == 1) is_env = 1 }
         for (p = 1; p <= ncode; p++) { if (known[p] != "" && c == known[p]) is_env = 1 }
         if (is_env) { envlist = envlist (envlist == "" ? "" : ",") c }
+        else if (c ~ /^CLIENT_/) { if (client == "-") client = c }
         else if (eff == "-") eff = c
       }
+      # 首因次序（UNIM-158 口径）：**先模组/我方其它，后客户端映射，最后环境行**。
+      # 一件同时带 CLIENT_UNMAPPED 与真正的制品缺陷时，不许让一条客户端缺口把缺陷盖掉。
+      if (eff == "-") eff = client
       eff_fg[name] = (eff == "-" ? (envlist == "" ? "-" : "(only-environment)") : eff)
       env_of[name] = envlist
       if (envlist != "") env_count++
@@ -179,7 +185,19 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
       }
       if (pl == "PLAN_OK" && lo != "PASS") {
         divergences++
-        div = div sprintf("\n- `%s` 计划面 `PLAN_OK` → 装载面 `%s`（首条缺口码 `%s`）", name, lo, ((eff_fg[name] == "" ? "-" : eff_fg[name])))
+        # 分歧分三档（Captain 口径）：环境行 0 权重 / 客户端映射（计划面**结构上永不可见**）/ 其它。
+        # 混成一栏会让「结构不可见」与「我们的缺陷」用同一个数往外报。
+        fgc = (eff_fg[name] == "" ? "-" : eff_fg[name])
+        if (fgc == "(only-environment)") {
+          div_env++
+          div_env_list = div_env_list sprintf("\n- `%s` 装载面 `%s`，仅环境行（0 权重）", name, lo)
+        } else if (fgc ~ /^CLIENT_/) {
+          div_client++
+          div_client_list = div_client_list sprintf("\n- `%s` 装载面 `%s`，首条 `%s`（计划面结构上不可见）", name, lo, fgc)
+        } else {
+          div_other++
+          div_other_list = div_other_list sprintf("\n- `%s` 装载面 `%s`，首条 `%s`", name, lo, fgc)
+        }
       }
       if (pl ~ /^PLAN_/ && (lo == "REFUSED" || lo == "DID_NOT_RUN")) {
         worse++
@@ -225,7 +243,12 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
       printf "无：本批没有制品带环境/结构性码。\n" >> md
     }
     printf "\n### 两面分歧清单\n\n" >> md
-    printf "分歧件数（计划面 PLAN_OK 而装载面不是 PASS）= %d\n", divergences >> md
+    printf "分歧件数（计划面 PLAN_OK 而装载面不是 PASS）= %d = 环境行 %d + 客户端映射 %d + 其它 %d\n", divergences, div_env, div_client, div_other >> md
+    printf "\n**口径**：`only-environment` 不计权重（不是制品缺口）；`client-mapping` 是**计划面结构上永不可见**的一类，\n" >> md
+    printf "与「计划面漏了」分开记——前者要的是装载面这一栏，后者才是缺陷。\n" >> md
+    if (div_env_list != "") printf "\n#### only-environment（0 权重）\n%s\n", div_env_list >> md
+    if (div_client_list != "") printf "\n#### client-mapping（功能性，计划面永不可见）\n%s\n", div_client_list >> md
+    if (div_other_list != "") printf "\n#### 其它\n%s\n", div_other_list >> md
     if (div != "") printf "%s\n", div >> md
     printf "\n装载面比计划面更坏（PLAN_* → REFUSED/DID_NOT_RUN）= %d\n", worse >> md
     if (worse_list != "") printf "%s\n", worse_list >> md
@@ -272,6 +295,31 @@ if [ -n "$CORPUS" ] && [ -d "$CORPUS" ]; then
 else
   echo "TWO_FACE note=namespace-unchecked（没给 --corpus，namespace 列未复核）" >&2
 fi
+
+# 归属翻向（Captain 口径）：每接一条新通道，必须回答「它把哪些原本记在我方债的条目推到模组头上」。
+# **两个面都要**：装载面按 gap-codes 逐码比，计划面只能按 first-code 比（计划面不逐码记账，这是它的边界）。
+{
+  echo
+  echo "### 归属翻向（attribution-flips）"
+  echo
+  if [ -n "$BASE_LOAD" ] && [ -f "$BASE_LOAD" ]; then
+    echo "**装载面**"
+    echo
+    bash "$HERE/two-face-attribution-flips.sh" --current "$LOAD" --baseline "$BASE_LOAD" | sed 's/^/  /'
+  else
+    echo "**装载面**：未给 \`--baseline-load\`，翻向未测（记「未验证」，不记 0）。"
+  fi
+  echo
+  if [ -n "$BASE_PLAN" ] && [ -f "$BASE_PLAN" ]; then
+    echo "**计划面**（只能按 first-code 比：计划面不逐码记账，这是它的边界）"
+    echo
+    bash "$HERE/two-face-attribution-flips.sh" --current "$PLAN" --baseline "$BASE_PLAN" | sed 's/^/  /'
+  else
+    echo "**计划面**：未给 \`--baseline-plan\`，翻向未测（记「未验证」，不记 0）。"
+  fi
+  echo
+  echo "> 这一栏与环境行/结构性行同性质：**不进任何比率，但必须可见**；翻向 > 0 时净 gaps 下降不得单独报。"
+} >> "$OUT/two-face.md"
 
 cat "$OUT/headline.txt"
 echo "TWO_FACE ok artifacts=$want_count dist=$DIST_SHA out=$OUT"
