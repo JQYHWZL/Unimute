@@ -280,8 +280,9 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
             printf "| total | LOAD_OK | PARTIAL_LOAD | REFUSED | DID_NOT_RUN | NOT_MEASURED | partial-report-artifacts（件数） | gap-detail-lines（行数） | load_rate |\n"
             printf "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
             # partial-report-artifacts（旧名 gap-artifacts）= 有缺口的**件数**（= PARTIALLY_EFFECTIVE 的报告件数）；
-            # gap-detail-lines（旧名 gap-lines）只作对照，两者单位不同、不许互相替换。
-            # 第 3 列位置固定是件数：改名不动位置（acceptance-ci-report 按位置读第 3 列）。
+            # gap-detail-lines（旧名 gap-lines）= Kind.GAP 的**明细行数**。两个数单位不同、不许互相替换。
+            # 这里仍然按位置取（l[3]/l[4]）是历史遗留；下一笔改成按表头名取列，见 runbook「下游读表」——
+            # **不许把这个位置当契约**：改名/加列时按位置读会静默读错列。
             gaplines_sum = 0
             for (a in load_seen) if (load_gaps[a] ~ /^[0-9]+$/) gaplines_sum += load_gaps[a] + 0
             if (l_notrun + l_nm + l_other == 0 && l_meas > 0) rate = sprintf("%.4f", l_ok / l_meas)
