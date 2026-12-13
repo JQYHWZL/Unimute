@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "5f1ffa73ba068332b342c0c2d4af8eaa891df737c48b068a1fdcbd41c4d85b80",
+  "sha256" : "715df20bcef3a58f2a77678df7ff933ad041531eddfb72e787af026d5b075d01",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 45 合成一批，冻结根内新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java（撤掉 fabric-api event 面 36 个同名垫片之后反向钉住：产物里不许再有这些类；声明依赖却没装时按 DEPENDENCY_MISSING 拒绝；四条方向用例——fabric-api 缺按缺依赖拒、fabricloader 缺不拒、fabric-language-kotlin 缺按缺依赖拒、forge-* 与 neoforge-* 缺不拒因为 API 面由本加载器提供）；变更 src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java（CommandRegistrationCallback 那半断言随垫片退役，TriConsumer 半原样保留）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 增 MOD_SHIM_MEMBER_ABSENT 与 SHIM_MEMBER_UNIMPLEMENTED 两码）。产品侧改动（failure/CapabilityGapCodes、failure/CodeLabels、host/HostFailure、depend/{DependencyGraph,DependencySources}、net/fabricmc/fabric/** 36 个类删除）与生成表 docs/refusal-codes.json、handoffs 两张垫片面账本都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.342"
+  "lastChangeReason" : "批 46 合成一批，冻结根内新增 1 / 变更 7 / 移除 0。新增 src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java（模型缺省 parent 的判定：没有 parent 与「写了但不认」分开）；变更 7 个既有用例只改引用符号——src/test/java/dev/unimute/boot/FatalCodesAreConstantsTest.java（6 处 HostLauncher 常量改引 failure/HostCodes）、src/test/java/dev/unimute/boot/ui/BootFailureTest.java、src/test/java/dev/unimute/host/HostClassAbsenceTest.java（2 处）、src/test/java/dev/unimute/host/HostLoaderSignatureIsolationTest.java、src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java、src/test/java/dev/unimute/host/HostShimSourceTest.java、src/test/java/dev/unimute/host/SeamEntrypointRegistrationTest.java，共 12 处引用从 host 侧旧位置改为 failure/HostCodes，断言语义与期望值一字未改，唯一「名 ≠ 值」的一处是 HostClassLoader.CLASS_ABSENT → HostCodes.HOST_CLASS_ABSENT（名变了、值不变）。产品侧改动（host/{HostLauncher,HostClassLoader,LoaderMain} 删 10 行旧位置别名、host/{HostCodes,ClientModelScanner,HostRunner}、adapt/client/ModelDeclaration 等）不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.343"
 }
