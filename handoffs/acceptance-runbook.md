@@ -197,6 +197,10 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 2. `gap-artifacts > 0 且 gap-lines = 0 且 not-effective-lines = 0` **是缺陷**（有计数没明细 = 藏账），产出侧必须补明细。
 3. 三个数**都不是通过率**：判 `PASS(load)` 只认 `gap-artifacts = 0`（`Summary.gaps == 0`），这是唯一判据。
 
+**落地状态（2026-12-13，解冲突后）**：本批次里 `not-effective-lines` **只由探针打出**（`LOAD …` 行的字段），
+`summary-load.tsv` 的那一列**尚未加**——`scripts/load-side-acceptance.sh` 归 UNIM-159，解冲突时按 Captain 口径取了 159 的版本，
+列与新表头随改名一并由 159 落。
+
 **改名对照与过渡**：见 `handoffs/load-side-column-rename.md`（旧 → 新：`gap-artifacts` → `partial-report-artifacts`、`gap-lines` → `gap-detail-lines`、新增 `not-effective-lines`；产出侧已同时打新旧两套，读侧由 UNIM-159 统一改）。
 
 **跟进**：列名把三件事压成一词，读的人会当成同一件。真正的修法是重命名（`partial-report-artifacts` / `gap-detail-lines` / `not-effective-lines`），
@@ -218,6 +222,27 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 
 实据（本机 1.20.1 客户端 jar + 单版本库集）：`LOAD artifact=cloth-config-11.1.136-forge.jar … classes=38260`——
 分母在，才轮得到讨论 `applied`。
+
+### 4.9 语料配套：声明 `REQUIRED fabric-api` 的组必须放入 `fabric-api`
+
+`fabric-api` 已**不再是平台身份**（`DependencyGraph.java:184` 从 `PLATFORM_IDENTITIES` 撤掉）：Fabric API 由
+`fabric-api` 那个独立模组提供，我们不再垫它的类。因此**声明 `REQUIRED fabric-api` 而集合里没有它的制品会被按依赖缺失拒绝**——
+这是正确行为，但验收语料必须配套，否则那一组读数会把「语料缺件」报成「产品变差」。
+
+规矩：
+1. 组内任一制品在 `fabric.mod.json` 的 `depends` 里声明 `fabric-api` → 该组**必须**同时放入 `fabric-api-0.92.12+1.20.1.jar`；
+2. 报表单列 `fabric-api-staged=yes|no`；
+3. `no` 时，该组任何通过率/缺口读数**必须同屏**写「**语料未含 fabric-api，该组读点不可比**」。
+
+45 件里需要配套的 9 件、逐条声明区间与落点（`acceptance-run.sh` 的 stage、`acceptance-ci-report.sh` 的栏、
+`load-side-acceptance.sh` 的两面同源）见 `handoffs/corpus-fabric-api-pairing.md`。
+
+**作废窗口（2026-12-13 约 13:00–13:1x，闭区间）**：`#591` 的 fabric-api 配对规则在这段时间内**恒输出 `fabric-api-staged=no`**
+——`depends` 提取处的 `sed` 反引用被写成控制字符 `0x01`，解析结果恒为单个 `0x01` 字符，命中不到任何制品。
+**该窗口内所有带 `fabric-api-staged` 的组读数一律作废**（不得引用、不得当趋势、不得与窗口外数字并排）；修正见 **`#594`**。
+
+**三个值必须分清**：`yes`（确实放了）、`no`（确实没放）、`UNKNOWN(未传入)`（没测到）。
+**`UNKNOWN` 不许读成 `no`**：前者是没测，后者是没放——与「`classes=0` 记不可观测」同族。
 
 ### 4.6 归属翻向（`attribution-flips`）：接新通道必须回答「把哪些债推给了模组」
 
