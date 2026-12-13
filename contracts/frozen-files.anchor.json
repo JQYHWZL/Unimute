@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "b45cad87a07697f7737c6a3ba2931ed79068d812a152a5a9880efabae6352ad3",
+  "sha256" : "5f1ffa73ba068332b342c0c2d4af8eaa891df737c48b068a1fdcbd41c4d85b80",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#313 回退 seq 312 的七件基线：312 的下调基于丢账、已回退；换桶假设（convert 承载加 inject 拒口）经实测不成立（两列之和 35 降到 18、3 降到 1，且 MODIFY_VALUE_UNIMPLEMENTED 计数为 0），因此不下调。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java：supplementaries 28 回 45、create-fabric 19 回 31、create 11 回 17、modernfix 62 回 75、Steam_Rails 99 回 113、BadOptimizations 3 回 5、continuity 1 回 2，其余 38 件未动；恢复记账的事实锚点为 fa60f3f0。CI 在同树上实测七件恰为原值（113/17/31/5/2/75/45）。312 条目本身不回退，按 append-only 由本条覆盖其数值。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.339"
+  "lastChangeReason" : "批 45 合成一批，冻结根内新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java（撤掉 fabric-api event 面 36 个同名垫片之后反向钉住：产物里不许再有这些类；声明依赖却没装时按 DEPENDENCY_MISSING 拒绝；四条方向用例——fabric-api 缺按缺依赖拒、fabricloader 缺不拒、fabric-language-kotlin 缺按缺依赖拒、forge-* 与 neoforge-* 缺不拒因为 API 面由本加载器提供）；变更 src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java（CommandRegistrationCallback 那半断言随垫片退役，TriConsumer 半原样保留）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 增 MOD_SHIM_MEMBER_ABSENT 与 SHIM_MEMBER_UNIMPLEMENTED 两码）。产品侧改动（failure/CapabilityGapCodes、failure/CodeLabels、host/HostFailure、depend/{DependencyGraph,DependencySources}、net/fabricmc/fabric/** 36 个类删除）与生成表 docs/refusal-codes.json、handoffs 两张垫片面账本都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.342"
 }

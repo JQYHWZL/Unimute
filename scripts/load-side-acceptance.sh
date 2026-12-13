@@ -89,9 +89,28 @@ done
 
 mkdir -p "$OUT/logs" "$OUT/runs"
 SUMMARY="$OUT/summary-load.tsv"
+
+# 规则见 handoffs/acceptance-runbook.md §4.9（手册只留一处；这里是实现）。
+# `fabric-api` 已不是平台身份（2026-12-13 用户口径）：它由独立模组提供，我们不垫类。
+# 装载面与计划面**必须同源**，否则两面又变成不可比。这里只**报**配套状态，不擅自加件：
+#   needed=yes 表示本语料里有制品在 fabric.mod.json 的 depends 里声明 fabric-api；
+#   present=no  表示语料里没有那份 jar —— 那类制品会被按依赖缺失拒，那是正确行为，不是产品变差。
+FABRIC_API_JAR="fabric-api-0.92.12+1.20.1.jar"
+fabric_api_present=no
+fabric_api_needed=no
+if find "$CORPUS" -maxdepth 2 -name "$FABRIC_API_JAR" | grep -q .; then fabric_api_present=yes; fi
+while IFS= read -r one_jar; do
+  [ -n "$one_jar" ] || continue
+  depends=$(unzip -p "$one_jar" 'fabric.mod.json' 2>/dev/null | tr -d '
+' | sed -n 's/.*"depends"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*/\1/p')
+  [ -n "$depends" ] || continue
+  if printf '%s' "$depends" | grep -q '"fabric-api"'; then fabric_api_needed=yes; break; fi
+done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
+echo "LOAD_SIDE_FABRIC_API needed=$fabric_api_needed present=$fabric_api_present fabric-api-staged=$fabric_api_present"
+
 # 列名（2026-12-13 改名，**位置不变**）：第 3 列仍是**件数**（PARTIALLY_EFFECTIVE 的报告件数，含 jarjar 子模组），
-# 第 4 列是 `Kind.GAP` 明细行数。`acceptance-ci-report.sh` 按**位置**读第 3 列，改名时位置必须保持，
-# 否则报表会静默读错列（今天已经因为列位置错位踩过一次）。
+# 第 4 列是 `Kind.GAP` 明细行数。读侧一律**按表头名取列**（runbook §「下游读表」），位置只在表头缺名字时兜底；
+# 改名时位置保持不动，是为了让还没改成按名字读的消费方不至于静默读错列。
 printf 'artifact\tclass\tpartial-report-artifacts\tgap-detail-lines\tfirst-gap\tgap-codes\tnamespace\texit\tseconds\tenv-first\n' > "$SUMMARY"
 
 # ---- 输入暂存：按版本 json 解析出这一版的库集（给了才做） ----
@@ -342,15 +361,18 @@ while IFS= read -r jar; do
     > "$OUT/logs/$name.stdout" 2> "$OUT/logs/$name.stderr"
   rc=$?
   seconds=$(( $(date +%s) - started ))
-  # gap-artifacts = 有缺口的件数（产品 Summary.gaps，= PARTIALLY_EFFECTIVE 件数）；gap-lines 只作对照。
-  # 过渡期两套列名都认：新名优先、旧名回退（旧名在产出侧删掉之前一直可用）。
-  gaps=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*partial-report-artifacts=\([0-9]*\).*//p')
+  # partial-report-artifacts(旧名 gap-artifacts) = 有缺口的**件数**（产品 Summary.gaps，= PARTIALLY_EFFECTIVE 件数）；
+  # gap-detail-lines(旧名 gap-lines) = Kind.GAP 的**明细行数**。过渡期两套列名都认：新名优先、旧名回退。
+  # **回读纪律**：这两条 sed 的反引用必须写成字面「反斜杠 + 1」——2026-12-13 同一处被写成控制字符 0x01（三次），
+  # 解析结果恒为一个不可见字符，`[ "$gaps" -eq 0 ]` 于是永远判错，而日志照常打印「一切正常」。
+  # 改完必须 `grep -n partial-report-artifacts= | od -c` 回读该行，`bash -n` 通过不算数。
+  gaps=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*partial-report-artifacts=\([0-9]*\).*/\1/p')
   if [ -z "$gaps" ]; then
-    gaps=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-artifacts=\([0-9]*\).*//p')
+    gaps=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-artifacts=\([0-9]*\).*/\1/p')
   fi
-  gaplines=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-detail-lines=\([0-9]*\).*//p')
+  gaplines=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-detail-lines=\([0-9]*\).*/\1/p')
   if [ -z "$gaplines" ]; then
-    gaplines=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-lines=\([0-9]*\).*//p')
+    gaplines=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-lines=\([0-9]*\).*/\1/p')
   fi
   firstgap=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*first-gap=\([A-Za-z0-9_-]*\).*/\1/p')
   gapcodes=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-codes=\([A-Za-z0-9_,-]*\).*/\1/p')
@@ -379,7 +401,7 @@ while IFS= read -r jar; do
     partial=$((partial + 1))
   fi
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "${gapcodes:--}" "$art_ns" "$rc" "$seconds" "${envfirst:--}" >> "$SUMMARY"
-  echo "[load $total] artifact=$name class=$klass partial-report-artifacts=$gaps gap-detail-lines=${gaplines:--} rc=$rc"
+  echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} rc=$rc"
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 fi
 
