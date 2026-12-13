@@ -36,6 +36,28 @@ public final class LibraryApplicability {
         return applicable;
     }
 
+    /**
+     * 这条库是不是**我们要并进索引的那一件 artifact**：平台适用 **且** 它是主 artifact，不是分类器变体。
+     *
+     * <p>为什么分母要按它算：vanilla 1.20.1 的 `libraries[]` 有 88 条，其中 42 条是 `:natives-*` 分类器变体——
+     * 它们不带 `downloads.artifact`，只有 `classifiers`。旧口径把它们的坐标按 maven 布局拼成
+     * `…-natives-windows.jar` 再计入 `declared`，于是「这一版不需要它」被写成「我们缺件」：
+     * 实测 `coverage=HOST_INCOMPLETE libs=64 declared=86 resolved=64 missing=22`，而那 22 条里绝大多数是这一类。
+     *
+     * <p>判据两面都守住：**有** `downloads.artifact.path` 的一律算（哪怕是分类器拼写，只要声明了 artifact 就是我们的目标）；
+     * **没有** artifact 段时只认三列坐标（`group:artifact:version`）——四列是分类器变体，不并。
+     */
+    public static boolean isMergeableArtifact(JsonNode library) {
+        if (!appliesOnThisPlatform(library)) {
+            return false;
+        }
+        String artifactPath = library.path("downloads").path("artifact").path("path").asText("");
+        if (!artifactPath.isBlank()) {
+            return true;
+        }
+        return library.path("name").asText("").split(":").length == 3;
+    }
+
     private static boolean matchesPlatform(JsonNode rule) {
         JsonNode os = rule.path("os");
         if (os.isObject()) {
