@@ -98,3 +98,22 @@ DEBT MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT clause=CLS-005 subject=fabric-rende
 - 因此形态判定与 `class_761` 那次同形：**模组的 refmap 是 `yarn → intermediary`，我们读时把源侧的 yarn 类名当成了目标类名**，
   而成员却取了靶侧 —— 正是本文「类名与成员必须来自同一侧」那条判据的又一个实例。
 - 用途：修 refmap 方向时，用这件做「修前记成 `NOT_PROVEN_ABSENT` / 修后能解析」的对照。
+
+## L2 侧的收口（`convert/RefMap`，2026-12-13）
+
+**根因一句话**：这份 refmap **没有裸类名条目**，类与类的对应只写在**成员条目**里（键里 owner 是 yarn、值里 owner 是 intermediary）。
+而 `classRenames` 只从裸类名条目建，于是**类名从来没被换过**（不是「被换错」）：类停在 yarn 的 `WorldRenderer`、成员却取了靶侧的
+`method_3279`，合起来就是本文开头那个「两边各取一半」的目标。
+
+**代码事实（带行号，改前）**
+- `convert/RefMap.java:164-166` —— 成员条目：键 = 源选择器、值 = 靶侧 `L<class>;member`；
+- `convert/RefMap.java:30` —— `record Entry(String targetClass, String member)`：靶类名取自「值」；
+- `convert/RefMap.java:145-149` —— `classRenames` 只由**裸类名条目**填充（本份 refmap 一条也没有）；
+- `convert/TargetClassMapping.java:35` / `:51` —— 类改名走 `renameClass(...)`，成员改名另走一条，**两条路没有共同的「哪一侧」判据**。
+
+**已落地的修法（unimute#570）**：成员条目解析成功且带 `targetClass` 时，把「键里的源侧 owner → 值里的靶侧 owner」
+补进类改名表（`putIfAbsent`，显式裸类名条目优先、无兜底）。
+
+**同行读数（`fabric-api-0.92.12+1.20.1`，同一套输入，只换 `RefMap.class`）**
+- 修前：`NOT_PROVEN_ABSENT` 3、`MIXIN_TARGET_CLASS_UNRESOLVED` 3、含 yarn `WorldRenderer` 的行 1；
+- 修后：`NOT_PROVEN_ABSENT` 2、`MIXIN_TARGET_CLASS_UNRESOLVED` 2、含 yarn `WorldRenderer` 的行 **0**；判决两轮都是 `PASS`。
