@@ -3012,5 +3012,101 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java" ],
     "removed" : [ ],
     "reason" : "#499 同一 mod id 落在两件单元上时不再让排序器抛内部异常：排序键与出口守卫改按制品文件名加 mod id，依赖图仍按 mod id，并补排序面用例。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoadOrderDuplicateIdTest.java；host/** 不在冻结根内，LoadOrder.java 与 LoaderPipeline.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 284,
+    "version" : "1.2.310",
+    "manifestSha256" : "8e12cc4397ba84bcf799280345e60a87c38b087bbfc5c5471e15b598e812da44",
+    "anchorSha256" : "0198a64cfb6857205551e1820cdbc96169d0d98171cb954189c2c9c781553f90",
+    "previousEntrySha256" : "b778b8a47b5a5f4b2c049c23756d3fe82d07e2c127c1ef6bab28f2181cd88c63",
+    "commit" : "7852f69f4f4260bdb3942046c5ccd204b044f253",
+    "parentCommit" : "2250220fea1a7ada476852f2c91ae5d51d1f2d5e",
+    "added" : [ "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java" ],
+    "removed" : [ ],
+    "reason" : "#505 依赖版本区间求值支持 3.0.0-0 一类预发布下界：只动解析与比较面，不放宽任何判据。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java；depend/** 不在冻结根内，VersionRange.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 285,
+    "version" : "1.2.311",
+    "manifestSha256" : "3e6480dfc6cd491141c4888804a5089eebb6275403225d839e35d79d3313bb10",
+    "anchorSha256" : "f50273aba446de149bbc5cc7c73f16ff0c8e46a1f2195b3552e19b3bc113babb",
+    "previousEntrySha256" : "c089186e54d1dff2cda3fa9060da903c16a4d6b5763ee91cd49c5ae42f37772d",
+    "commit" : "a41f9c277b7656ac5106b465617821cfded9f0a2",
+    "parentCommit" : "0473b57f5669de58f68b363fedeb6c9f8b16bf27",
+    "added" : [ "src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java" ],
+    "removed" : [ ],
+    "reason" : "#513 ModifyVariable 的槽落点支持实例处理器：装载侧与存储侧同一槽位都按实例接收者落地，静态目标上的实例处理器仍带码拒绝。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/arg/ModifyVariableLocalReceiverTest.java；inject/** 不在冻结根内，arg/ArgTransform.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 286,
+    "version" : "1.2.312",
+    "manifestSha256" : "684c0ebff3f4e2abb4a0c09b9f27bf50f99ed19137b53f2f65bac418bf662112",
+    "anchorSha256" : "2bfd2ed4a702f0831a85459c1d2e877c727480f68eec505f689429abd71e8b34",
+    "previousEntrySha256" : "540cbc43883f835bbfe71320fef1c89fdeb8ebd7684a32a57b7d93a339e0935e",
+    "commit" : "1f84c77ad1f18ee51810b66c50cdb8a8cce51bde",
+    "parentCommit" : "2a4553b85acc4a8fde530d3e50d53b03f890af70",
+    "added" : [ "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java", "src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java", "src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java" ],
+    "removed" : [ ],
+    "reason" : "#500 仲裁面改按制品与内嵌副本区分：同一内嵌库被两个父制品各打一份继续加载、两件顶层制品同名仍带码拒，版本区间断点按 Maven 语义比较。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java、src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java；host/** 不在冻结根内，arbitration/Arbitrator.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 287,
+    "version" : "1.2.313",
+    "manifestSha256" : "78112d19120ebe0736ba8d76f40b59c2cceb2e6b912a130f2d4b69a6163fbce6",
+    "anchorSha256" : "c9211cf7f1e1388c70c018c13cda0f17617e7b5106705da2bf2cb5e405f5ec38",
+    "previousEntrySha256" : "cd9dc31cb295b41088f1144382bf2cb35abefc77f88208699693fca39d455245",
+    "commit" : "fb6b83bcab874597a14f0a405fd89f03b5c4b333",
+    "parentCommit" : "2a4553b85acc4a8fde530d3e50d53b03f890af70",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "schema/umir-v1.schema.json" ],
+    "removed" : [ ],
+    "reason" : "#287 schema amendment：mixinClass 增加 uniqueMembers（@Unique 成员载体，与 shadowMembers 同构）。新增 0 / 变更 2 / 移除 0。变更 schema/umir-v1.schema.json（新增可选 uniqueMembers，不进 required）与 contracts/compat.json（umir 摘要由 257205e0 重算为 c04806cb）。缺省语义按「缺省不等于已承载」写进 description：转换器读到 @Unique 而没写进 IR 时仍记 UNIQUE_MEMBER_UNSUPPORTED。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 288,
+    "version" : "1.2.314",
+    "manifestSha256" : "6f4b11372f834d9d5cf1f0bbd5d557947e6a7f1663e96a071fea57c38c17527f",
+    "anchorSha256" : "09cec3b20ed49bb5831ac4c9944dad1546210cff205e96fbef0db242dc97e291",
+    "previousEntrySha256" : "57c507feadf1c85350a6451031b732d424aa23457a2ee1fd7a147ba4f7b03c72",
+    "commit" : "b8dd4cee6c40dc852503a7e56ec66dbb7ebe8e2a",
+    "parentCommit" : "accc327bdacb6af511e5251660e29ac998b52560",
+    "added" : [ "src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java" ],
+    "removed" : [ ],
+    "reason" : "#491 宿主索引覆盖判据（重冻在 287 之后）：索引来源、库适用性与产物覆盖各一条判据，缺字节时先问模组装载器，provenance 的源改记真客户端 jar。新增 3 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java、src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java、src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java；host/**、preflight/**、scripts/**、ci.yml 与 handoffs/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 289,
+    "version" : "1.2.315",
+    "manifestSha256" : "382dbfe8ce5df99440df6cb1cc9a5adb68d2818ac6cc948bdc9ae6dafc5f2a78",
+    "anchorSha256" : "9bdb02d71f21534876564ad1e9417a23c942c517681a54035101db1f873f7b6a",
+    "previousEntrySha256" : "2d227eff427fdc1a8dd6148272203254a7bc2e3e070d585de5d55a1eee73df7c",
+    "commit" : "90d7200c5deb4f3de9cc11f436cd5056691ed323",
+    "parentCommit" : "7f0ee9285b3c97af9b303c54586e1c73f9038cb4",
+    "added" : [ "src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java", "src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java", "src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java" ],
+    "removed" : [ ],
+    "reason" : "#519 成员级 @Unique 的事实写进 IR 并由消费方改从 IR 读：新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/convert/member/UniqueMembersCarriedIntoIrTest.java；变更 src/test/java/dev/unimute/convert/member/MemberAnnotationCarriedFactTest.java 与 src/test/java/dev/unimute/convert/member/MemberAnnotationsTest.java——三条旧断言按「已承载的事实不再记未映射」更新（其中一条方法名内嵌旧契约 StaysAGap，一并改名为 IsCarried）。convert/**、host/** 与 ir/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 290,
+    "version" : "1.2.316",
+    "manifestSha256" : "4275386246e6a29d72dd4d884d5e744fc90709fe1e26568eb4e7fa251ea00df1",
+    "anchorSha256" : "a5fd88792472ddf5b5183c33daa23ec27371238e705d5a5750e660b98f3a691d",
+    "previousEntrySha256" : "e8a2bad2db3a4298940d0a1718fc9fd9e31f4cb9624c38c372807db21ad0c270",
+    "commit" : "8b2b0fbe6e2269f603e6871f23b1c4a4b1c5f37f",
+    "parentCommit" : "90d7200c5deb4f3de9cc11f436cd5056691ed323",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json", "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java" ],
+    "removed" : [ ],
+    "reason" : "#519 的连带记账：consumers 面随 UmIr 改动重算 compat 摘要（umir 由 c04806cb 变 1dec4e97），并按 CI 实测把 24 件真实制品缺口基线一并下调。新增 0 / 变更 2 / 移除 0。变更 contracts/compat.json 与 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java；其余 45 件未动，逐件旧新见 PR 评论。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 291,
+    "version" : "1.2.317",
+    "manifestSha256" : "915f8c3acecc5a144b03fb19e215344be293f78b4e1a47ec3fed171bd06bb7d7",
+    "anchorSha256" : "c1568f07d7a45446d393e7497925e007cdf3f952d3265216bc303148fb21c9b8",
+    "previousEntrySha256" : "3a968e7d397adb5502fc8af54efa35735a5610c86a5c259522ee5aedfb3dd73a",
+    "commit" : "03521cf41e4129b395cb79037c7ac651bcfdae55",
+    "parentCommit" : "417ec9d78427426645460989bb22daf573911e8d",
+    "added" : [ "src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java" ],
+    "removed" : [ ],
+    "reason" : "#509 AW 引擎补 reached 记账：declared/reached/applied/missed 四数在首个 reached 与 shutdown 两处打印，shutdown hook 里那条 catch 去掉。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java；host/** 不在冻结根内，AccessWidenerEngine.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }

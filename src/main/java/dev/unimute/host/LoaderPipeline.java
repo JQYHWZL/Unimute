@@ -1495,27 +1495,22 @@ public final class LoaderPipeline {
         String identity = ir.mod().id() + "@" + ir.mod().version() + "#"
                 + (sha == null || sha.length() < 12 ? sha : sha.substring(0, 12));
         boolean overrideCheckNoted = false;
-        boolean uniqueOnlyNoted = false;
         int reboundMembers = 0;
+        // 事实来源只有一个：IR 的 MixinClass.uniqueMembers。这里**不再读 jar 字节**——
+        // 同一件事两处各解一遍，迟早出现「计划用一份、改写用另一份」的漂移。
         for (UmIr.MixinConfig config : ir.mixins()) {
             for (UmIr.MixinClass mixin : config.mixins()) {
+                if (mixin.uniqueMembers().isEmpty()) {
+                    continue;
+                }
                 java.util.Set<String> targets = new java.util.TreeSet<>();
                 for (UmIr.InjectionTarget target : mixin.injectionTargets()) {
                     targets.add(target.targetClass().replace('.', '/'));
                 }
                 if (targets.isEmpty()) {
-                    if (!uniqueOnlyNoted) {
-                        uniqueOnlyNoted = true;
-                        formatNotes.add("member-namespace fact-note 混合类 " + mixin.className()
-                                + " 没有任何注入声明：只带 @Unique 成员的那种本次收集不到"
-                                + "（这是覆盖边界，不是「它没有新增成员」）");
-                    }
-                    continue;
-                }
-                String entry = mixin.classEntry();
-                if (entry == null || entry.isBlank() || !jar.has(entry)) {
-                    formatNotes.add("member-namespace fact-skipped mixin=" + mixin.className() + " entry=" + entry
-                            + " —— 混合类条目不在制品里，这一份「新增成员」事实没取到（不是没有）");
+                    formatNotes.add("member-namespace fact-note 混合类 " + mixin.className()
+                            + " 有 @Unique 成员但没有注入目标：落点未知，本次不改名"
+                            + "（这是覆盖边界，不是「它没有新增成员」）");
                     continue;
                 }
                 if (!overrideCheckNoted) {
@@ -1523,15 +1518,12 @@ public final class LoaderPipeline {
                     formatNotes.add("member-namespace override-check=unavailable —— 计划期没有覆盖链，"
                             + "覆写/接口实现这类「不许改名」的判据在事实收集这一步不生效（撞上时由落点裁定暴露）");
                 }
-                for (DeclaredMember member : declaredMembers(jar.requireEntry(entry))) {
-                    if (!member.additive()) {
-                        reboundMembers++;
-                        continue;
-                    }
+                for (String memberIdentity : mixin.uniqueMembers()) {
+                    MemberIdentity key = memberIdentityOf(memberIdentity);
                     for (String target : targets) {
-                        dev.unimute.plan.MemberKey key = new dev.unimute.plan.MemberKey(
-                                target, member.name(), member.descriptor(), member.kind());
-                        if (!memberAdditionKeys.add(unitId + "|" + key.slot())) {
+                        dev.unimute.plan.MemberKey slotKey = new dev.unimute.plan.MemberKey(
+                                target, key.name(), key.descriptor(), key.kind());
+                        if (!memberAdditionKeys.add(unitId + "|" + slotKey.slot())) {
                             continue;
                         }
                         memberAdditions.add(new dev.unimute.plan.MemberAddition(
@@ -1539,8 +1531,8 @@ public final class LoaderPipeline {
                                 ir.artifact().fileName(),
                                 identity,
                                 rank,
-                                key,
-                                mixin.className() + "#" + member.name() + member.descriptor(),
+                                slotKey,
+                                mixin.className() + "#" + key.name() + key.descriptor(),
                                 true));
                     }
                 }
@@ -1676,6 +1668,28 @@ public final class LoaderPipeline {
         }
         memberNamespace = members;
     }
+
+
+    /**
+     * IR 的成员身份写法 → (名字, 描述符, 种类)。
+     *
+     * <p>不在这里造 {@code MemberKey}：那个键要求 owner 非空，而身份串里本来就没有 owner（owner 由注入目标给）。
+     */
+    private static MemberIdentity memberIdentityOf(String identity) {
+        int paren = identity.indexOf('(');
+        if (paren >= 0) {
+            return new MemberIdentity(identity.substring(0, paren), identity.substring(paren),
+                    dev.unimute.plan.MemberKey.Kind.METHOD);
+        }
+        int colon = identity.indexOf(':');
+        if (colon < 0) {
+            throw new IllegalStateException("IR 的成员身份缺少描述符，无法成键：" + identity);
+        }
+        return new MemberIdentity(identity.substring(0, colon), identity.substring(colon + 1),
+                dev.unimute.plan.MemberKey.Kind.FIELD);
+    }
+
+    private record MemberIdentity(String name, String descriptor, dev.unimute.plan.MemberKey.Kind kind) {}
 
     /** 渲染档：known-only 覆盖 + 三查，结论全部进摘要（不拒；是否在 strict 下转拒绝由调用方决定）。 */
     private void renderTierLines(List<UmIr.Mod> mods) {

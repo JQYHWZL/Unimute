@@ -519,11 +519,12 @@ public final class ArgTransform {
         private void emitThroughHandler(Rewrite rewrite) {
             if (rewrite.placement() == Placement.LOCAL) {
                 // 值不在栈上：按槽位读一次、过处理器、写回同一个槽。
-                mv.visitVarInsn(rewrite.type().getOpcode(Opcodes.ILOAD), rewrite.localSlot());
+                // 实例处理器要接收者：`this` 必须压在值**下面**，所以先压再取值——与栈形态同一条规则，
+                // 这样「需不需要接收者」就不是一条分叉，而是同一条搬运的前置一格。
                 if (rewrite.handler().needsReceiver()) {
-                    throw new IllegalStateException("LOCAL 形态的处理器还没实现接收者形参："
-                            + rewrite.handler().name() + rewrite.handler().descriptor());
+                    mv.visitVarInsn(Opcodes.ALOAD, 0);
                 }
+                mv.visitVarInsn(rewrite.type().getOpcode(Opcodes.ILOAD), rewrite.localSlot());
                 emitHandler(rewrite);
                 mv.visitVarInsn(rewrite.type().getOpcode(Opcodes.ISTORE), rewrite.localSlot());
                 return;
