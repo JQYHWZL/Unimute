@@ -102,7 +102,7 @@ if find "$CORPUS" -maxdepth 2 -name "$FABRIC_API_JAR" | grep -q .; then fabric_a
 while IFS= read -r one_jar; do
   [ -n "$one_jar" ] || continue
   depends=$(unzip -p "$one_jar" 'fabric.mod.json' 2>/dev/null | tr -d '
-' | sed -n 's/.*"depends"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*//p')
+' | sed -n 's/.*"depends"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*/\1/p')
   [ -n "$depends" ] || continue
   if printf '%s' "$depends" | grep -q '"fabric-api"'; then fabric_api_needed=yes; break; fi
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)

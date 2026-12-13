@@ -145,7 +145,7 @@ needs_fabric_api() { # 只看 fabric.mod.json 的 depends 段，不看 breaks/pr
     for jar in "$STAGE"/*.jar; do
         [ -f "$jar" ] || continue
         depends=$(unzip -p "$jar" 'fabric.mod.json' 2>/dev/null | tr -d '
-'             | sed -n 's/.*"depends"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*//p')
+'             | sed -n 's/.*"depends"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*/\1/p')
         [ -n "$depends" ] || continue
         printf '%s' "$depends" | grep -q '"fabric-api"' && return 0
     done
