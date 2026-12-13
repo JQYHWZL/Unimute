@@ -19,7 +19,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * 合法 Forge 制品的归因：有转换器之后，它不得再被判成「加载器没有转换器」，也不得把我们的缺口记到模组头上。
  *
- * <p>这条测试原来是「合法 Forge 制品必须因缺转换器而被拒并给出 {@code SOURCE_LOADER_UNSUPPORTED}」。
+ * <p>这条测试原来是「合法 Forge 制品必须因缺转换器而被拒并给出 {@code SOURCE_LOADER_UNSUPPORTED}」
+ * （该码已于 2026-12-13 随 13 个零产出码一并删除，此处只作历史说明）。
  * 转换层落地之后前提变了：同一个制品必须真实走完 CONVERT → PREFLIGHT。留下来钉住的是**归因**那一半，
  * 它比「是否通过」更稳定——任何一个阶段拒绝时，责任必须落在证据所在的位置。
  *
