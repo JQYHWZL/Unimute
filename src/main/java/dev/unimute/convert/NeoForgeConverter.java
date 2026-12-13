@@ -724,7 +724,7 @@ public final class NeoForgeConverter {
         private void convertMixinConfig(String configEntry, String declaredPointer) {
             if (!jar.has(configEntry)) {
                 refuseModDefect(
-                        "MIXIN_CONFIG_ABSENT",
+                        Refusals.MIXIN_CONFIG_ABSENT,
                         "声明的 Mixin 配置 " + configEntry + " 在制品中不存在（来源见证据指针）",
                         List.of(declaredPointer, configEntry),
                         MIXIN_SPEC);
@@ -734,7 +734,7 @@ public final class NeoForgeConverter {
                 config = new ObjectMapper().readTree(jar.requireEntry(configEntry));
             } catch (IOException e) {
                 refuseModDefect(
-                        "MIXIN_CONFIG_UNREADABLE",
+                        Refusals.MIXIN_CONFIG_UNREADABLE,
                         "Mixin 配置 " + configEntry + " 不是合法 JSON: " + e.getMessage(),
                         List.of(configEntry),
                         MIXIN_SPEC);
@@ -742,7 +742,7 @@ public final class NeoForgeConverter {
             }
             if (!config.isObject()) {
                 refuseModDefect(
-                        "MIXIN_CONFIG_ROOT_NOT_OBJECT",
+                        Refusals.MIXIN_CONFIG_ROOT_NOT_OBJECT,
                         "Mixin 配置 " + configEntry + " 的根必须是对象（JSON object），实际是 " + config.getNodeType()
                                 + "：数组或标量根没有 package/mixins 可读，是形态错误而不是缺字段",
                         List.of(configEntry + "#"),
@@ -754,7 +754,7 @@ public final class NeoForgeConverter {
             JsonNode packageNode = config.get("package");
             if (packageNode == null || !packageNode.isTextual() || packageNode.asText().isBlank()) {
                 refuseModDefect(
-                        "MIXIN_CONFIG_MISSING_FIELD",
+                        Refusals.MIXIN_CONFIG_MISSING_FIELD,
                         "Mixin 配置 " + configEntry + " 缺少必填字段 package",
                         List.of(configEntry + "#/package"),
                         MIXIN_SPEC);
@@ -808,7 +808,7 @@ public final class NeoForgeConverter {
             if (declared != null) {
                 if (!declared.isBoolean()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 required 必须是布尔值",
                             List.of(configEntry + "#/required"),
                             MIXIN_SPEC);
@@ -819,7 +819,7 @@ public final class NeoForgeConverter {
             if (injectors != null) {
                 if (!injectors.isObject()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 injectors 必须是对象",
                             List.of(configEntry + "#/injectors"),
                             MIXIN_SPEC);
@@ -869,7 +869,7 @@ public final class NeoForgeConverter {
         private int requireCountOf(JsonNode declared, String configEntry) {
             if (!declared.isIntegralNumber()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 injectors.defaultRequire 必须是整数",
                             List.of(configEntry + "#/injectors/defaultRequire"),
                             MIXIN_SPEC);
@@ -892,7 +892,7 @@ public final class NeoForgeConverter {
             if (minVersion != null) {
                 if (!minVersion.isTextual()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 minVersion 必须是版本字符串",
                             List.of(configEntry + "#/minVersion"),
                             MIXIN_SPEC);
@@ -901,7 +901,7 @@ public final class NeoForgeConverter {
                 java.util.Optional<Boolean> exceeds = MixinVersion.exceedsImplemented(declared);
                 if (exceeds.isEmpty()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 minVersion \"" + declared + "\" 不是可比较的版本串（形如 0.8.5）",
                             List.of(configEntry + "#/minVersion"),
                             MIXIN_SPEC);
@@ -917,7 +917,7 @@ public final class NeoForgeConverter {
             if (compatibility != null) {
                 if (!compatibility.isTextual()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 compatibilityLevel 必须是 JAVA_<n> 形态的字符串",
                             List.of(configEntry + "#/compatibilityLevel"),
                             MIXIN_SPEC);
@@ -925,7 +925,7 @@ public final class NeoForgeConverter {
                 java.util.OptionalInt level = MixinVersion.compatibilityLevel(compatibility.asText());
                 if (level.isEmpty()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 compatibilityLevel \"" + compatibility.asText() + "\" 不是 JAVA_<n> 形态",
                             List.of(configEntry + "#/compatibilityLevel"),
                             MIXIN_SPEC);
@@ -941,7 +941,7 @@ public final class NeoForgeConverter {
             if (plugin != null) {
                 if (!plugin.isTextual()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 plugin 必须是插件类名的字符串",
                             List.of(configEntry + "#/plugin"),
                             MIXIN_SPEC);
@@ -989,7 +989,7 @@ public final class NeoForgeConverter {
             if (!list.isArray()) {
                 if (!list.isMissingNode()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 " + listKey + " 必须是数组",
                             List.of(configEntry + "#/" + listKey),
                             MIXIN_SPEC);
@@ -1000,7 +1000,7 @@ public final class NeoForgeConverter {
                 JsonNode mixinName = list.get(index);
                 if (!mixinName.isTextual()) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 " + listKey + "[" + index + "] 必须是字符串",
                             List.of(configEntry + "#/" + listKey + "/" + index),
                             MIXIN_SPEC);
@@ -1009,7 +1009,7 @@ public final class NeoForgeConverter {
                 String previous = declaredIn.put(simpleName, listKey + "[" + index + "]");
                 if (previous != null) {
                     refuseModDefect(
-                            "MIXIN_CONFIG_INVALID",
+                            Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 类 " + simpleName + " 在 " + configEntry + " 的 " + previous + " 与 " + listKey + "["
                                     + index + "] 中重复声明：同一份注入被两条清单同时声明，无法判定该按哪一清单生效",
                             List.of(configEntry + "#/" + previous, configEntry + "#/" + listKey + "/" + index),
@@ -1028,7 +1028,7 @@ public final class NeoForgeConverter {
             for (String orderingKey : MixinOrdering.KEYS) {
                 String problem = MixinOrdering.problem(config, orderingKey);
                 if (problem != null) {
-                    refuseModDefect("MIXIN_CONFIG_INVALID",
+                    refuseModDefect(Refusals.MIXIN_CONFIG_INVALID,
                             "Mixin 配置 " + configEntry + " 的 " + orderingKey + " " + problem,
                             List.of(configEntry + "#/" + orderingKey),
                             MIXIN_SPEC);
@@ -1069,7 +1069,7 @@ public final class NeoForgeConverter {
             }
             if (!declared.isTextual() || declared.asText().isBlank()) {
                 refuseModDefect(
-                        "MIXIN_CONFIG_INVALID",
+                        Refusals.MIXIN_CONFIG_INVALID,
                         "Mixin 配置 " + configEntry + " 的 refmap 必须是字符串或 null，实际是 "
                                 + declared.getNodeType(),
                         List.of(configEntry + "#/refmap"),
@@ -1133,7 +1133,7 @@ public final class NeoForgeConverter {
                 }
             } catch (java.io.IOException | RuntimeException unreadable) {
                 refuseModDefect(
-                        "MIXIN_CONFIG_INVALID",
+                        Refusals.MIXIN_CONFIG_INVALID,
                         "Mixin 配置 " + configEntry + " 的 refmap \"" + entry + "\" 无法解析（"
                                 + unreadable.getClass().getSimpleName() + ": " + unreadable.getMessage() + "）",
                         List.of(configEntry + "#/refmap", entry),
