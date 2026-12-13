@@ -243,15 +243,11 @@ public final class RefMap {
      * 不在这里猜一个类名。
      */
     private static Optional<String> ownerOf(String key) {
-        if (key == null || !key.startsWith("L")) {
-            return Optional.empty();
-        }
-        int end = key.indexOf(';');
-        if (end <= 1) {
-            return Optional.empty();
-        }
-        String owner = key.substring(1, end).replace('/', '.');
-        return owner.isBlank() ? Optional.empty() : Optional.of(owner);
+        // 结构让分支不存在：能取到 owner 才产出值，取不到自然是 empty（SC003 要的正是这个形态）。
+        return Optional.ofNullable(key)
+                .filter(text -> text.startsWith("L") && text.indexOf(';') > 1)
+                .map(text -> text.substring(1, text.indexOf(';')).replace('/', '.'))
+                .filter(owner -> !owner.isBlank());
     }
 
     private static Optional<String> classTarget(String key, String value) {
