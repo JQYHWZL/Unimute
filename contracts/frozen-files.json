@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.338",
+  "frozenVersion" : "1.2.339",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#563 的连带记账：七件语料缺口下调，原因是 MixinExtras 两族从转换期的未承载缺口改在注入期带码拒绝（MODIFY_VALUE_UNIMPLEMENTED），属记账号位置迁移而非能力提升。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java（七件逐件按 CI 实测下调，其余 38 件未动）。数为未传 --version-json 的跑法所得，与补参后不可直接比较。按 CLS-016 与 CLS-024 记账。",
+    "reason" : "#313 回退 seq 312 的七件基线：312 的下调基于丢账、已回退；换桶假设（convert 承载加 inject 拒口）经实测不成立（两列之和 35 降到 18、3 降到 1，且 MODIFY_VALUE_UNIMPLEMENTED 计数为 0），因此不下调。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java：supplementaries 28 回 45、create-fabric 19 回 31、create 11 回 17、modernfix 62 回 75、Steam_Rails 99 回 113、BadOptimizations 3 回 5、continuity 1 回 2，其余 38 件未动；恢复记账的事实锚点为 fa60f3f0。CI 在同树上实测七件恰为原值（113/17/31/5/2/75/45）。312 条目本身不回退，按 append-only 由本条覆盖其数值。按 CLS-016 与 CLS-024 记账。",
     "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java（c167ebaef410d226f3a462272d50ec9a54a643910b631a2198b5985b3e9d53c2 → 7e072cf3474e57d69d18a5431b29fd67a678878ef2f95d111e9494d1fb66fe42）" ],
+    "changed" : [ "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java（7e072cf3474e57d69d18a5431b29fd67a678878ef2f95d111e9494d1fb66fe42 → 1ee8a29b28d93997c3e74d988b39f78d450daefcfb955e0e3cff80ba7f9a37e7）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1603,6 +1603,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java（c167ebaef410d226f3a462272d50ec9a54a643910b631a2198b5985b3e9d53c2 → 7e072cf3474e57d69d18a5431b29fd67a678878ef2f95d111e9494d1fb66fe42）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "#313 回退 seq 312 的七件基线：312 的下调基于丢账、已回退；换桶假设（convert 承载加 inject 拒口）经实测不成立（两列之和 35 降到 18、3 降到 1，且 MODIFY_VALUE_UNIMPLEMENTED 计数为 0），因此不下调。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java：supplementaries 28 回 45、create-fabric 19 回 31、create 11 回 17、modernfix 62 回 75、Steam_Rails 99 回 113、BadOptimizations 3 回 5、continuity 1 回 2，其余 38 件未动；恢复记账的事实锚点为 fa60f3f0。CI 在同树上实测七件恰为原值（113/17/31/5/2/75/45）。312 条目本身不回退，按 append-only 由本条覆盖其数值。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java（7e072cf3474e57d69d18a5431b29fd67a678878ef2f95d111e9494d1fb66fe42 → 1ee8a29b28d93997c3e74d988b39f78d450daefcfb955e0e3cff80ba7f9a37e7）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2719,7 +2724,7 @@
     "sha256" : "48628a51ab262fdca5f5d0076c2d7a6940aed8d630a6130d52b4e980b1cd5add"
   }, {
     "path" : "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java",
-    "sha256" : "7e072cf3474e57d69d18a5431b29fd67a678878ef2f95d111e9494d1fb66fe42"
+    "sha256" : "1ee8a29b28d93997c3e74d988b39f78d450daefcfb955e0e3cff80ba7f9a37e7"
   }, {
     "path" : "src/test/java/dev/unimute/convert/DependenciesReconcileRealArtifactTest.java",
     "sha256" : "13add1e7440dee06d80fc3b05e1e9acd252570b536508f0dea08dbcbe5022405"
