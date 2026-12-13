@@ -166,8 +166,11 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         row_plan_gaps[name] = gaps
         if (klass == "NOT_MEASURED") { plan_notmeasured[g]++; next }
         plan_measured[g]++
-        if (klass == "PASS") plan_ok[g]++
-        else if (klass == "PARTIAL") plan_partial[g]++
+        # 两个词表都要认：judge-corpus 现在（UNIM-156 之后）打的是 PLAN_OK / PLAN_PARTIAL，
+        # 老树上是 PASS / PARTIAL。只认一种的后果是整批落进 other——#518 那发就是这样红的
+        # （`PLAN_OK=0 … other=25`，读数其实没错，是滚轮不认新词）。
+        if (klass == "PASS" || klass == "PLAN_OK") plan_ok[g]++
+        else if (klass == "PARTIAL" || klass == "PLAN_PARTIAL") plan_partial[g]++
         else if (klass == "REFUSED_OURS") plan_ours[g]++
         else if (klass ~ /^REFUSED_MOD_/) plan_mod[g]++
         else if (klass == "NOT_RUN") plan_notrun[g]++
