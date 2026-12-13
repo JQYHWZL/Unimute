@@ -2290,6 +2290,52 @@ def heredoc_start(code: str, suffix: str) -> Optional[Tuple[str, bool]]:
     return match.group(1), verb in SHELL_HEREDOC_VERBS
 
 
+# `.github/**/*.yml` 是**第二个脚本面**：workflow 与 composite action 的 `run: |` 块里是货真价实的 shell。
+#
+# 为什么单开一趟而不是把这些 YAML 塞进脚本面：脚本面的其它规则（如 CMD-NON-ASCII）是**按 shell 语法**读行的，
+# 拿它们去读 YAML 会误报（YAML 的 `key: value` 在它们眼里是命令词）。这一趟只跑「文件字节里不该出现的字符」那类规则，
+# 判据一个字不改，只扩扫描面。
+YAML_SUFFIXES = {".yml", ".yaml"}
+YAML_SCRIPT_RULES = frozenset({"SCRIPT-CONTROL-CHAR"})
+
+
+def collect_workflows(roots: Sequence[Path]) -> List[Path]:
+    files: List[Path] = []
+    for root in roots:
+        if root.is_file():
+            if root.suffix.lower() in YAML_SUFFIXES:
+                files.append(root)
+            continue
+        if not root.is_dir():
+            continue
+        files.extend(
+            sorted(
+                path
+                for path in root.rglob("*")
+                if path.is_file() and path.suffix.lower() in YAML_SUFFIXES
+            )
+        )
+    return files
+
+
+def scan_workflows(roots: Sequence[Path]) -> Tuple[List[Finding], int]:
+    findings: List[Finding] = []
+    scanned = 0
+    for path in collect_workflows(roots):
+        raw = path.read_bytes()
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            text = raw.decode("latin-1")
+        script = ScriptFile(display(path), text)
+        scanned += 1
+        for registered in RULES:
+            if registered.rule_id in YAML_SCRIPT_RULES:
+                findings.extend(registered.check(script))
+    findings.sort(key=lambda item: (item.path, item.line, item.column, item.rule_id))
+    return findings, scanned
+
+
 def collect_scripts(roots: Sequence[Path]) -> List[Path]:
     files: List[Path] = []
     for root in roots:
@@ -2450,6 +2496,15 @@ def collect_files(roots: Sequence[Path]) -> List[Path]:
     return files
 
 
+# YAML 面扫了几个文件。模块级只是为了不改报告函数的签名（它的调用点不止一处，一改就漏）。
+WORKFLOW_FILES_SCANNED = 0
+
+
+def workflow_note() -> str:
+    """YAML 面的扫描计数：**0 也要说 0**——「没扫」不许读成「扫过且干净」。"""
+    return f"; workflows scanned: {WORKFLOW_FILES_SCANNED}"
+
+
 def display(path: Path) -> str:
     try:
         return path.resolve().relative_to(Path.cwd().resolve()).as_posix()
@@ -2519,7 +2574,7 @@ def summarize(
             f"({', '.join(registered.rule_id for registered in RULES)})"
         )
         lines.append(f"structures scanned: {structures}")
-        lines.append(f"scripts scanned: {scripts} (whitelisted: {whitelisted})")
+        lines.append(f"scripts scanned: {scripts} (whitelisted: {whitelisted})" + workflow_note())
         lines.extend(expired_lines(expired))
         lines.extend(registry_note)
         if abstained:
@@ -2531,7 +2586,7 @@ def summarize(
         f"-- {len(RULES)} rules over {files} files"
     )
     lines.append(f"structures scanned: {structures}")
-    lines.append(f"scripts scanned: {scripts} (whitelisted: {whitelisted})")
+    lines.append(f"scripts scanned: {scripts} (whitelisted: {whitelisted})" + workflow_note())
     lines.extend(expired_lines(expired))
     lines.extend(registry_note)
     width = max(len(registered.rule_id) for registered in RULES)
@@ -3369,6 +3424,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="skip the script pass (scripts/**, tools/**/*.sh|.ps1|.bat)",
     )
     parser.add_argument(
+        "--no-workflows",
+        action="store_true",
+        help="skip the YAML pass (.github/**/*.yml|yaml: runs only SCRIPT-CONTROL-CHAR)",
+    )
+    parser.add_argument(
+        "--workflow-root",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="root for the YAML pass (default: .github); repeatable",
+    )
+    parser.add_argument(
         "--script-root",
         action="append",
         default=[],
@@ -3396,6 +3463,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             else [Path(item) for item in args.script_root] or [Path("scripts"), Path("tools")]
         )
         script_findings, script_files, whitelist = scan_scripts(script_roots)
+        workflow_roots = (
+            [] if args.no_workflows else [Path(item) for item in args.workflow_root] or [Path(".github")]
+        )
+        workflow_findings, workflow_files = scan_workflows(workflow_roots)
+        global WORKFLOW_FILES_SCANNED
+        WORKFLOW_FILES_SCANNED = workflow_files
+        script_findings.extend(workflow_findings)
         for bad in whitelist.invalid:
             raise ScanError(
                 "unreadable whitelist entry, want '<path> <budget> <reason> <expires-YYYY-MM-DD>': " + bad
