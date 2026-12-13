@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.316",
+  "frozenVersion" : "1.2.317",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#519 的连带记账：consumers 面随 UmIr 改动重算 compat 摘要（umir 由 c04806cb 变 1dec4e97），并按 CI 实测把 24 件真实制品缺口基线一并下调。新增 0 / 变更 2 / 移除 0。变更 contracts/compat.json 与 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java；其余 45 件未动，逐件旧新见 PR 评论。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ ],
-    "changed" : [ "contracts/compat.json（afc2a20b44e5f04fefa131095c291ad3649352232c4f0198a25d5eddf40792aa → 5c4d44bdf62c09bc7f8acaddbcefd0b72d01c566d37f6fbaad4bba5f66ef627b）", "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java（4a6e98bae8c7f21a0adb69abfc68e213d53537fafa69769b0c5debedb227c223 → c167ebaef410d226f3a462272d50ec9a54a643910b631a2198b5985b3e9d53c2）" ],
+    "reason" : "#509 AW 引擎补 reached 记账：declared/reached/applied/missed 四数在首个 reached 与 shutdown 两处打印，shutdown hook 里那条 catch 去掉。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java；host/** 不在冻结根内，AccessWidenerEngine.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1493,6 +1493,11 @@
     "added" : [ ],
     "changed" : [ "contracts/compat.json（afc2a20b44e5f04fefa131095c291ad3649352232c4f0198a25d5eddf40792aa → 5c4d44bdf62c09bc7f8acaddbcefd0b72d01c566d37f6fbaad4bba5f66ef627b）", "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java（4a6e98bae8c7f21a0adb69abfc68e213d53537fafa69769b0c5debedb227c223 → c167ebaef410d226f3a462272d50ec9a54a643910b631a2198b5985b3e9d53c2）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "#509 AW 引擎补 reached 记账：declared/reached/applied/missed 四数在首个 reached 与 shutdown 两处打印，shutdown hook 里那条 catch 去掉。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java；host/** 不在冻结根内，AccessWidenerEngine.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1710,6 +1715,7 @@
     "src/test/java/dev/unimute/failure/TargetVersionMismatchLabelTest.java" : [ "allThreeDescriptorsRefuseWithTheCodeInsteadOfThrowing", "assertRefusedWithTheCode", "theCodeHasALabelAndRendersAllFourSections" ],
     "src/test/java/dev/unimute/host/AccessTransformerNarrowingEvidenceTest.java" : [ "captureOut", "method", "narrowingRuleOnSameNameOverloadsPrintsWhichMembersItAlsoNarrowed", "narrowingRuleThatHitsOnlyOneMemberIsNotReported", "relaxingRuleOnSameNameOverloadsIsNotReported" ],
     "src/test/java/dev/unimute/host/AccessWidenerApplicationTest.java" : [ "aClassLevelAccessibleEntryWidensTheClassItself", "aClassWithoutAnyDeclarationKeepsItsBytesUntouched", "aDeclaredPrivateMemberIsWidenedInTheWrittenBytes", "clear", "transitiveDeclarationWidensAndIsCountedSeparatelyWithItsCaveat", "visit" ],
+    "src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java" : [ "clear", "reachedSeparatesNotOnThisPathFromNothingToWiden" ],
     "src/test/java/dev/unimute/host/AdaptGapNotRefusalTest.java" : [ "clientHookWithAKnownAnchorProducesNoGap", "recognizedEventSubscriptionProducesNoGap", "recognizedRegistryCallProducesNoGap", "unrecognizedClientDeclarationIsAGapNotARefusal", "unrecognizedEventSubscriptionIsAGapNotARefusal", "unrecognizedRegistryCallIsAGapAndTheModStillBinds" ],
     "src/test/java/dev/unimute/host/BindingFailureStaysDeliveredTest.java" : [ "duplicateRegistrationIsPartiallyEffectiveAndStillWritesTheReport", "theSameFailureThroughTheRefusedChannelDiesBeforeAnythingIsWritten" ],
     "src/test/java/dev/unimute/host/BuiltinHookCancellableDeclaredTest.java" : [ "aHandlerThatNeverCancelsNeedsNoDeclaration", "everyBuiltinHandlerThatCancelsOrWritesBackDeclaresCancellable", "readsAsHook", "scannedWithInject", "theCheckerAcceptsAFixtureThatDeclaresCancellable", "theCheckerFlagsAFixtureWhoseAnnotationForgetsCancellable", "visit", "visitMethodInsn" ],
@@ -2973,6 +2979,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/AccessWidenerApplicationTest.java",
     "sha256" : "b417135a35d0f5e272eb0a76596b01eea2c8c40dcb5a4759459dfeb0134b9e07"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java",
+    "sha256" : "edd852b79efb3c2adf6b9eddb9eb07835674638f919e78ad67445196dbddfe44"
   }, {
     "path" : "src/test/java/dev/unimute/host/AdaptGapNotRefusalTest.java",
     "sha256" : "acb81f3b98adde70f8d1a6fcf723baa43fe4f25683fabe5174b2f1d312f6e519"
