@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.unimute.failure.HostCodes;
 import dev.unimute.testsupport.ModJarBuilder;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -106,7 +107,7 @@ class HostNamespaceOwnershipTest {
         HostLauncher.LaunchRefused refused = assertThrows(
                 HostLauncher.LaunchRefused.class,
                 () -> HostLauncher.launch(List.of(), host, tiny, libraryJars(), List.of(), lines::add));
-        assertEquals(HostLauncher.GAME_MAIN_ABSENT, refused.code(), refused.getMessage());
+        assertEquals(HostCodes.GAME_MAIN_ABSENT, refused.code(), refused.getMessage());
 
         int owned = lines.indexOf(HostClassLoader.namespaceOwnedLine());
         assertTrue(owned >= 0, "接缝的摘要里必须有同一个归属行: " + lines);
