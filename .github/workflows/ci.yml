@@ -1518,14 +1518,19 @@ jobs:
             for f in build/load-side/logs/*.stdout; do
               [ -f "$f" ] || continue
               name=$(basename "$f" .stdout)
-              # 计数行：applied / located / refused / classes 四个数必须同一行取出（分开取会印出自相矛盾的行）
-              grep -a -E 'injection (applied|located|refused)=|injection-class-table|classes=' "$f" 2>/dev/null \
+              # 注入面。**注意探针与 LoaderMain 打的是两种行**，别照抄别人的字符串去 grep：
+              #   探针（本作业）：`injection=<applied>/<total>`、`injection-class-table <n>`、
+              #                   `class-transform-section applied=<n>`、`access-widener … applied=<n>`
+              #   LoaderMain（计划/运行面）：`injection applied=… located=… refused=… classes=…`
+              # 探针这条链上**没有** `injection applied=` 这串字，实测 0 行——只抓那一串会得到空文件而看着像「0 处注入」。
+              grep -a -E '^injection=[0-9]+/[0-9]+|injection=[0-9]+/[0-9]+|injection-class-table|class-transform-section applied=|access-widener .*applied=|injection (applied|located|refused)=' "$f" 2>/dev/null \
                 | sed "s|^|$name	|" >> "$out"
-              # 事件侧：模组自己定义/派发 EventFactory 的那一行
+              # 事件侧：模组自己的 EventFactory / 独占前缀被采用的那一行
               grep -a 'exclusive-prefix-from-mod' "$f" 2>/dev/null | sed "s|^|$name	|" >> "$out"
             done
           fi
           echo "injection/event lines=$(wc -l < "$out") bytes=$(wc -c < "$out")"
+          echo "injection/event counts: injection_x_of_y=$(grep -a -c 'injection=[0-9]*/[0-9]*' "$out") classes_rows=$(grep -a -c 'injection-class-table' "$out") exclusive_prefix=$(grep -a -c 'exclusive-prefix-from-mod' "$out")"
           if [ ! -s "$out" ]; then
             echo 'INJECTION_SUMMARY_EMPTY —— 逐件 stdout 里没有 injection/exclusive-prefix 行：注入面读数按「未取到」记，不许记 0'
           fi
@@ -1551,7 +1556,9 @@ jobs:
             exit 1
           fi
           # 规则见 handoffs/acceptance-runbook.md §4.9：fabric-api 配套状态从计划面 ACCEPTANCE_BATCH 行取（两面同源）；取不到传空，报表写 UNKNOWN。
-          fabric_api=$(grep -ao 'fabric-api-staged=[a-z]*' build/acceptance.log 2>/dev/null | tail -1 | cut -d= -f2)
+          # 值域是 yes|no|not-needed|unset，`not-needed` 带连字符——正则必须收 `[a-z-]`，
+          # 否则 `[a-z]*` 只吃到 `not`，报表会把 not-needed 印成一个谁也没定义过的值。
+          fabric_api=$(grep -ao 'fabric-api-staged=[a-z-]*' build/acceptance.log 2>/dev/null | tail -1 | cut -d= -f2)
           echo "fabric-api-staged=${fabric_api:-<none>}"
           bash scripts/acceptance-ci-report.sh --run "$run_dir" --fabric-api-staged "${fabric_api:-}" --load "$load_summary" --load-log build/load-side.log --manifest scripts/corpus-1201.tsv --dist build/loader-dist/unimute-loader.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/load-side/report.md --title "acceptance: plan face vs load face (45 real artifacts)" || { echo 'REPORT_FAILED kind=report detail=roller-exit'; exit 1; }
           if [ ! -s build/load-side/report.md ]; then echo 'REPORT_FAILED kind=report detail=empty-report'; exit 1; fi
@@ -1611,7 +1618,8 @@ jobs:
       # 产物清单的说明（**必须写在 `path: |` 之外**：块标量里的 `#` 不是注释，会被当成一条路径）：
       # - `logs/` 整目录要传：逐件 stdout/stderr 是「拒绝还是崩溃」三项同看的唯一凭据；
       #   逐条明细 `<artifact>.jar.detail.txt` 也落在这里，聚合表靠它逐条复算。只传摘录等于要求别人相信我们的汇总。
-      # - `remainder-three-families.md` 是余量三族的聚合表（#574）；`injection-summary.txt` 是注入面/事件侧的小文件（#580）。
+      # - `remainder-three-families.md` 是余量三族的聚合表（#574）；`injection-summary.txt` 是注入面/事件侧的小文件（#580）；
+      #   `fabric-api.txt` 是 `LOAD_SIDE_FABRIC_API` 那行的落地件（#598/#603）。
       - name: Upload the two-face report
         if: always()
         uses: actions/upload-artifact@v4
@@ -1621,6 +1629,7 @@ jobs:
             build/load-side/report.md
             build/load-side/summary-load.tsv
             build/load-side/README.txt
+            build/load-side/fabric-api.txt
             build/load-side/client-unmapped.txt
             build/load-side/remainder-three-families.md
             build/load-side/injection-summary.txt

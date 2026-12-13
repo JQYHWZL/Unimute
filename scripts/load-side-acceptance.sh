@@ -106,11 +106,22 @@ while IFS= read -r one_jar; do
   [ -n "$depends" ] || continue
   if printf '%s' "$depends" | grep -q '"fabric-api"'; then fabric_api_needed=yes; break; fi
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
-echo "LOAD_SIDE_FABRIC_API needed=$fabric_api_needed present=$fabric_api_present fabric-api-staged=$fabric_api_present"
+# 三个字段各答一个问题，名字不许互借（审计 B 的第二处）：装载面**不做** staging，
+# 所以这里没有 `fabric-api-staged` 这个量——旧字段把「语料里有没有这件 jar」也印成同名字段，
+# 与 acceptance-run.sh 里「需要且已放入」同名字不同义，读的人一定把它们当同一个数。
+#   needed=yes|no                 语料里有制品在 depends 里声明 fabric-api 吗
+#   present=yes|no                语料**里**有没有 fabric-api 这件 jar（只谈语料，不谈我们放没放）
+#   corpus-has-jar=yes|no         与 present 同源，保留一栏好让 grep 旧字段的人不至于静默读不到
+# 这一行**必须同时进 artifact**：它只打在 stdout 上时就只活在 CI 步骤日志里，而本仓
+# `gh api actions/jobs/<id>/logs` 对慢作业返回 0 字节——「证据只在日志里」等于不存在
+# （#591 的假阴性就是这么躲过 CI 与人工眼的）。所以同时写 `$OUT/fabric-api.txt`（随 load-side 目录上传），
+# 由 `acceptance-ci-report.sh` 读回来印在 report.md；读不到时它印 ABSENT，不许当成 needed=yes。
+echo "LOAD_SIDE_FABRIC_API needed=$fabric_api_needed present=$fabric_api_present corpus-has-jar=$fabric_api_present" \
+  | tee "$OUT/fabric-api.txt"
 
 # 列名（2026-12-13 改名，**位置不变**）：第 3 列仍是**件数**（PARTIALLY_EFFECTIVE 的报告件数，含 jarjar 子模组），
-# 第 4 列是 `Kind.GAP` 明细行数。读侧一律**按表头名取列**（runbook §「下游读表」），位置只在表头缺名字时兜底；
-# 改名时位置保持不动，是为了让还没改成按名字读的消费方不至于静默读错列。
+# 第 4 列是 `Kind.GAP` 明细行数。读侧一律**按表头名取列**（runbook §「下游读表」），位置只在表头缺名字时兜底
+# 并打 `position-fallback`——「加列/改名不破坏位置」是礼貌，不是读侧可以不核名字的理由。
 # 第 11 列 `not-effective-lines` 的定义与三条判据见 handoffs/acceptance-runbook.md §4.8（列只许往后加）。
 printf 'artifact\tclass\tpartial-report-artifacts\tgap-detail-lines\tfirst-gap\tgap-codes\tnamespace\texit\tseconds\tenv-first\tnot-effective-lines\n' > "$SUMMARY"
 
