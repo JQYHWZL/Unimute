@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "53f9d857d6e07b1bf4a581441363f7d9944809b45995b928443432d56152a3a4",
+  "sha256" : "a328e19fa4f6d055a9796152d35f4cc10a958951702ebd1259f452896671e22a",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#521 成员投影查索引时先按 mojmap、查不到才回落请求方原拼写，命中时报索引那个拼写（收窄而非两种都试）。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java；preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.320"
+  "lastChangeReason" : "#523 成员投影的 Multiple 档恢复可达：方法名与字段名同名的裸名引用不再被替上游挑落点，改为报 Multiple 并列出两条。新增 1 / 变更 1 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java；变更 src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java——旧断言 nameOnlyReferenceThatMatchesTwoMembersIsRefused 编码的是「替上游挑落点」，与 Mixin 的 ordinal 缺省 -1（全部命中、逐条注入）相反，改成 Multiple 且两条都列出（count()I 与 count:I）。preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.321"
 }
