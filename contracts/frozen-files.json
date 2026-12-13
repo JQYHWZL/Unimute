@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.331",
+  "frozenVersion" : "1.2.332",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#552 别名命中来源的纯观测：HostClassIndex 记每条别名来自哪张表，classAbsenceReason 拼出 via=，判决与解析率不改。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java；preflight/host/** 不在冻结根内，HostClassIndex.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java" ],
+    "reason" : "#558 运行期装别名与 G-28 形态档：别名表由投影派生、installAliases 是 fromHostJar 与 fromClientSources 的唯一入口，运行期表只派生不造 yarn 名；并补两处判定来源用例。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java、src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java；preflight/host/** 不在冻结根内，HostMemberProjection.java、HostNameMappings.java、HostTypeAliases.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java", "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1568,6 +1568,11 @@
     "added" : [ "src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#558 运行期装别名与 G-28 形态档：别名表由投影派生、installAliases 是 fromHostJar 与 fromClientSources 的唯一入口，运行期表只派生不造 yarn 名；并补两处判定来源用例。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java、src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java；preflight/host/** 不在冻结根内，HostMemberProjection.java、HostNameMappings.java、HostTypeAliases.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java", "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2114,6 +2119,7 @@
     "src/test/java/dev/unimute/preflight/host/FieldSelectorResolutionTest.java" : [ "declaredFieldResolvesWithItsRealKey", "fieldDeclaredOnSuperTypeIsResolvedThroughTheChain", "genuinelyAbsentFieldStillReportsAnAbsence", "sameNameWithAnotherDescriptorIsASignatureMismatchNotAnAbsence" ],
     "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java" : [ "aMappedNameThatTheHostLacksIsStillTheModsGap", "aMemberNameTheTableNeverMentionsIsOurDebtNotTheModsFault" ],
     "src/test/java/dev/unimute/preflight/host/ForgePatchDonorMemberProjectionTest.java" : [ "addMethod", "bytes", "donorWithoutTheCheckcastIsRejectedByTheVerifier", "firstParameterThatIsNeitherHostNorItsStateIsRefused", "memberDescriptorIsProjectedToIntermediary", "mojmapTypeThatTheTableDoesNotKnowIsNamedNotSilentlyKept", "overloadWithTheSameNameIsSelectedByItsDescriptor", "receiverCastNeedsBothSubclassAndInterfaceProof", "synthesizedDonorPassesTheVerifier", "targetThatIsNotTheInterfaceMemberMinusItsFirstParameterIsRefused", "text" ],
+    "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java" : [ "theProjectionReportsEveryMappedDescriptorOfAName" ],
     "src/test/java/dev/unimute/preflight/host/HostArtifactIndexTest.java" : [ "artifactClassesAreIndexedAndSayTheyComeFromTheArtifact", "classesInsideANestedBundleJarAreIndexed", "hostWinsWhenTheSameClassIsAlsoShippedByAnArtifact", "sameClassWithDifferentBytecodeIsRejectedNamingBothSides" ],
     "src/test/java/dev/unimute/preflight/host/HostClassBoundaryTest.java" : [ "missingMiddleClassStaysAGap", "platformSuperTypeIsABoundaryNotAGap" ],
     "src/test/java/dev/unimute/preflight/host/HostClassBridgeTest.java" : [ "aPresentAnswerThatTheLoaderCannotLoadIsADefectNotASilentFallback", "anEmptyIndexIsUncoveredRatherThanAbsent", "intermediarySpellingMissingFromACompleteIndexIsAnAbsentWithEvidence", "officialSpellingReceivesTheMidnamedClassThatExists", "theSameClassUnderItsOwnSpellingIsPresentNotAbsent", "withoutAnAliasTableAnOfficialNameCannotBeAnsweredAndSaysSo" ],
@@ -2160,6 +2166,7 @@
     "src/test/java/dev/unimute/preflight/host/RealHostIndexTest.java" : [ "classOf", "corporaShareIndexedVersion", "describe", "isOutsideClientJar", "isVanilla", "missingInputs", "namespaceOf", "realClientJarIsIndexedInBothNamespaces", "realHostIndexClearsClassUnresolvedForRealArtifacts", "requireInputs", "unmappedClassesAreWhyOneIndexServesOneNamespace" ],
     "src/test/java/dev/unimute/preflight/host/RegistryAccessVerdictTest.java" : [ "method", "privateMemberIsNotAccessibleWithoutAnyWidener", "sameMemberBecomesWidenedOnceTheWidenerIsInTheRegistry", "unresolvableTargetGetsNoAccessVerdictAtAll" ],
     "src/test/java/dev/unimute/preflight/host/RegistryMemberNamespaceTest.java" : [ "fieldNamespaceResolvesTheFieldOnly", "methodNamespaceResolvesTheMethodAndIgnoresTheField", "sameNameFieldAndMethodIsAmbiguousWithoutANamespace" ],
+    "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java" : [ "theRuntimeAliasTableIsDerivedFromTheProjection" ],
     "src/test/java/dev/unimute/preflight/host/ShimCoverageDemandTest.java" : [ "declaringTheSurfaceCompleteMovesTheRatio", "demandedShimClassMissingFromIndexCountsAgainstUs", "denominatorCountsOnlyDistinctDemandedShimClasses", "missingMembersAreAnsweredFromTheIndexNotFromTheCaller", "theSameClassDemandedByTwoArtifactsDoesNotGrowTheDenominator", "theTwoDemandSourcesGiveDifferentDenominators", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/ShimCoverageUpgradeTest.java" : [ "declaringTheSurfaceCompleteUpgradesTheSameClassFromPartialToComplete", "theDeclarationIsSelfAttestedInTheArtifactAndOnlyShimClassesCanBeUpgraded", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/ShimSourcePresenceTest.java" : [ "aJarThatDeclaresItsShimClassesIsReadAsShimsAndNamedInTheLine", "aShimSourcePassedDirectlyIsIndexedAsShimFace", "anIndexWithoutAnyShimSourceSaysWhyThereIsNothing", "theVerifiedSheetUpgradesTheDeclaredClassWithoutBeingDowngraded", "writeClass" ],
@@ -4055,6 +4062,9 @@
     "path" : "src/test/java/dev/unimute/preflight/host/ForgePatchDonorMemberProjectionTest.java",
     "sha256" : "b9b5b31c863cd383440db7c9c326c3d67f1d0281ff5a4c7dfbeb905a2d3aa173"
   }, {
+    "path" : "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java",
+    "sha256" : "12445d6a12d74f01dfa1ba80bcd3574c07481604cee21e8c2962b55cdf6d281f"
+  }, {
     "path" : "src/test/java/dev/unimute/preflight/host/HostArtifactIndexTest.java",
     "sha256" : "04b19ed1df1b7dcc10a3086f7153fe412447c57f3e882894a5900e3638cdf248"
   }, {
@@ -4192,6 +4202,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/RegistryMemberNamespaceTest.java",
     "sha256" : "88dc031de6af78f068941b450c4ac1a171d2cdfa1f75576c06e89a3046e885f1"
+  }, {
+    "path" : "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java",
+    "sha256" : "69a2bcca9494b074ae9e361d700000e64e1a49f324c3d2c078e9c5a48abea41b"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/ShimCoverageDemandTest.java",
     "sha256" : "9710f2c8729d9c7d50237031b0f139bb8bad0a7edc022d6242a068958558cedd"
