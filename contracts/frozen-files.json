@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.345",
+  "frozenVersion" : "1.2.346",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 48b 合成一批，冻结根内新增 9 / 变更 0 / 移除 0，九条新增分别是 src/test/java/dev/unimute/depend/DependencyAttributionConsistencyTest.java、src/test/java/dev/unimute/depend/DependencyProvidesOrderingTest.java、src/test/java/dev/unimute/depend/NestedProviderIsAProviderTest.java、src/test/java/dev/unimute/host/InventoryDoesNotEnterTheDenominatorTest.java、src/test/java/dev/unimute/host/JarVersionPlaceholderTest.java、src/test/java/dev/unimute/host/DeferredToBusIdempotencyTest.java、src/test/java/dev/unimute/host/DeferredToBusRecognitionTest.java、src/test/java/dev/unimute/preflight/host/ReadoutArtifactTest.java、src/test/java/dev/unimute/testsupport/forge/PatchouliEntrypoint.java（最小 Forge 入口点类，给 ${file.jarVersion} 占位符用例的夹具当类条目）。同批的 failure/LedgerCodes.java 与 scripts/load-side/HostAssembleProbe.java 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/depend/DependencyAttributionConsistencyTest.java", "src/test/java/dev/unimute/depend/DependencyProvidesOrderingTest.java", "src/test/java/dev/unimute/depend/NestedProviderIsAProviderTest.java", "src/test/java/dev/unimute/host/DeferredToBusIdempotencyTest.java", "src/test/java/dev/unimute/host/DeferredToBusRecognitionTest.java", "src/test/java/dev/unimute/host/InventoryDoesNotEnterTheDenominatorTest.java", "src/test/java/dev/unimute/host/JarVersionPlaceholderTest.java", "src/test/java/dev/unimute/preflight/host/ReadoutArtifactTest.java", "src/test/java/dev/unimute/testsupport/forge/PatchouliEntrypoint.java" ],
+    "reason" : "批 49 合成一批，冻结根内新增 2 / 变更 0 / 移除 0，两条分别是 src/test/java/dev/unimute/inject/HostMembersCoverageTest.java（成员级 NotInInput 与 Absent 的拆分判定）与 src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java（MixinExtras 的 injector/sugar 注解从静默 continue 改为落既有带码分支，含「把判据缩回原样必须红」的反证）。同批的 probe/load-side-inventory 已在 main，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/inject/HostMembersCoverageTest.java", "src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1638,6 +1638,11 @@
     "added" : [ "src/test/java/dev/unimute/depend/DependencyAttributionConsistencyTest.java", "src/test/java/dev/unimute/depend/DependencyProvidesOrderingTest.java", "src/test/java/dev/unimute/depend/NestedProviderIsAProviderTest.java", "src/test/java/dev/unimute/host/DeferredToBusIdempotencyTest.java", "src/test/java/dev/unimute/host/DeferredToBusRecognitionTest.java", "src/test/java/dev/unimute/host/InventoryDoesNotEnterTheDenominatorTest.java", "src/test/java/dev/unimute/host/JarVersionPlaceholderTest.java", "src/test/java/dev/unimute/preflight/host/ReadoutArtifactTest.java", "src/test/java/dev/unimute/testsupport/forge/PatchouliEntrypoint.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 49 合成一批，冻结根内新增 2 / 变更 0 / 移除 0，两条分别是 src/test/java/dev/unimute/inject/HostMembersCoverageTest.java（成员级 NotInInput 与 Absent 的拆分判定）与 src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java（MixinExtras 的 injector/sugar 注解从静默 continue 改为落既有带码分支，含「把判据缩回原样必须红」的反证）。同批的 probe/load-side-inventory 已在 main，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/inject/HostMembersCoverageTest.java", "src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2078,6 +2083,7 @@
     "src/test/java/dev/unimute/inject/CountMinusOneMeansUnsetTest.java" : [ "allowBelowOneIsIgnoredRatherThanZeroOrAnError", "expectMinusOneIsTheSameAsNotWritingIt", "requireMinusOneFallsBackToTheConfigBound" ],
     "src/test/java/dev/unimute/inject/ExpectZeroCountTest.java" : [ "expectZeroWithOneMatchIsRefused", "noExpectOnTheSameFixtureIsApplied" ],
     "src/test/java/dev/unimute/inject/HostLoaderDeliveryTest.java" : [ "absentLoaderIsDeliveredAsNullAndNotReplacedByTheContextLoader", "sinkReceivesTheExactSameLoaderInstance", "targetsWithoutLoaderSaySoInsteadOfPretending" ],
+    "src/test/java/dev/unimute/inject/HostMembersCoverageTest.java" : [ "aHoleInTheSuperChainTurnsAPositiveAbsenceIntoOurOwnGap", "memberDeclaredOnTheClassItselfIsFound", "method", "missingClassBytecodeIsOurOwnCoverageGap", "wholeChainReadAndMemberAbsentIsAPositiveAbsence" ],
     "src/test/java/dev/unimute/inject/InjectConstantPointEngineTest.java" : [ "argsOnAHeadPointAreRecordedAsAGapNotRefused", "expandZeroConditionsIsRefusedBecauseWeOnlyMatchExplicitConstantInstructions", "indexOfHandler", "landsBeforeTheConstantTheDiscriminatorSelects", "method", "missingDiscriminatorIsRefusedInsteadOfMatchingEverything", "ordinalCountsOnlyMatchingInstructionSoTheSecondConstantIsTheTarget", "shiftBeforeMovesTheLandingOneInstructionEarlier", "sliceEndpointConstantBoundsTheSearchWindow", "twoDiscriminatorsAreRefusedLikeUpstream" ],
     "src/test/java/dev/unimute/inject/InjectCountElementsTest.java" : [ "allowBelowOneIsIgnoredInsteadOfBeingAnUpperBound", "expectMinusOneMeansUseTheConfigAndIsAccepted", "oneElementWithARealValueStillProducesItsBound", "requireBelowMinusOneIsStillRefused", "requireMinusOneMeansUseTheConfigAndIsAccepted" ],
     "src/test/java/dev/unimute/inject/InjectionDetailsTest.java" : [ "emptyLedgerIsUnknownNotEverythingApplied", "everyLedgerRowBecomesItsOwnReportRow", "locatedRowKeepsItsCodeAndSaysWhyItDidNotLand", "refusalWithoutCodeIsAnErrorInsteadOfAPass", "skippedOptionalTargetIsReportedAsSkipped" ],
@@ -2091,6 +2097,7 @@
     "src/test/java/dev/unimute/inject/LandingTristateTest.java" : [ "chosenSideWinsAndLoserIsRecordedWithTheChoice", "differentCodeWithoutChoiceRefusesAndNamesTheFirstDiff", "falsificationOneOperandApartIsNeverMerged", "handledBy", "handlerMethodsWritten", "sameCodeIsHeldOnceAndBothApiNamesSurvive", "uncomputablePayloadIsALoaderDefectNotAConflict" ],
     "src/test/java/dev/unimute/inject/LedgerDetailFormatTest.java" : [ "everyMappedCodeProducesNoLeadingWhitespace", "taggedCodePrefixesClauseAndKeepsDetailIntact", "untaggedCodeLeavesDetailUntouched" ],
     "src/test/java/dev/unimute/inject/LocalsCaptureTristateTest.java" : [ "failExceptionRefusesWithItsOwnCode", "failHardRefusesWithTheConcreteCause", "failSoftSkipsTheInjectionPointAndTheArtifactIsNotRefused", "rebuildingAPlanKeepsTheCaptureMode" ],
+    "src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java" : [ "anUnsupportedInjectorIsRefusedWithItsFullyQualifiedName", "anUnsupportedSugarAnnotationIsRefusedWithItsFullyQualifiedName", "named", "theNativeInjectAnnotationStillGoesThroughItsParser" ],
     "src/test/java/dev/unimute/inject/MixinFixture.java" : [ "write", "writeEndpoint", "writeMethod", "writeMixin" ],
     "src/test/java/dev/unimute/inject/ModDeclarationAttributionTest.java" : [ "aDefectiveModDeclarationIsNotOurSlotAlgebraFault" ],
     "src/test/java/dev/unimute/inject/ModifyConstantEngineTest.java" : [ "capturedParameterThatIsNotTheTargetParameterPrefixIsRefused", "classValueReplacesInstanceOfWithTheHandlerCall", "handlerWhoseFirstParameterIsNotTheConstantTypeIsRefused", "intConstantIsReplacedAndTheMethodReallyReturnsTheHandlerResult", "method", "missingConstantElementMatchesByHandlerReturnType", "ordinalOutOfRangeIsSkippedWithItsReasonAndTheOtherHandlersStillLand", "ordinalPicksOnlyTheRequestedOccurrence", "stringConstantIsPassedToTheHandlerAtTheSameSpot", "twoDiscriminatorsInOneConstantAreRefusedLikeUpstream", "unreadableDiscriminatorValueIsRecordedAsAGapNotRefused", "zeroMatchIsToleratedWhenNoRequireIsDeclared" ],
@@ -3836,6 +3843,9 @@
     "path" : "src/test/java/dev/unimute/inject/HostLoaderDeliveryTest.java",
     "sha256" : "1e098d849515a359a400113bea373583a16d801bfd677ed48e1bf9d3feae6e9d"
   }, {
+    "path" : "src/test/java/dev/unimute/inject/HostMembersCoverageTest.java",
+    "sha256" : "c5b4abb6bfc796adca42280aab5eb85a0652dfcbc963c4c56c010c35f785637f"
+  }, {
     "path" : "src/test/java/dev/unimute/inject/InjectConstantPointEngineTest.java",
     "sha256" : "fe4fdf4789cb60c1e77b3d77ed4d989f99440a4b868c91ebde9120a66d53a071"
   }, {
@@ -3874,6 +3884,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/LocalsCaptureTristateTest.java",
     "sha256" : "f0f80bc64a688f56120364762fe8daa83580a1523dd97102c3355e23b9858db4"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java",
+    "sha256" : "6f00de086224edcce9977ecce5e8feb038182a5d0c181d7d7f6da0ccf7fc617b"
   }, {
     "path" : "src/test/java/dev/unimute/inject/MixinFixture.java",
     "sha256" : "78367f3077841f77d1a9249872c2b592aded9fcc5a77ef09a5c918aa44f097b6"
