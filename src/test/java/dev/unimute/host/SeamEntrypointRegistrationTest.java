@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.FailureKind;
+import dev.unimute.failure.HostCodes;
 import dev.unimute.ir.UmIr;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -138,7 +139,7 @@ class SeamEntrypointRegistrationTest {
                         () -> {},
                         ledger::add));
 
-        assertEquals(HostLauncher.ENTRYPOINT_PENDING_MISMATCH, refused.code(), "差账必须有自己的码，不许借用日志");
+        assertEquals(HostCodes.ENTRYPOINT_PENDING_MISMATCH, refused.code(), "差账必须有自己的码，不许借用日志");
         assertEquals(FailureKind.LOADER_DEFECT, refused.kind(), "登记与执行都是我们给的，归加载器缺陷");
         String evidence = refused.getMessage();
         assertTrue(evidence.contains("pending=1"), "证据必须写出 pending 是几: " + evidence);

@@ -3,6 +3,7 @@ package dev.unimute.host;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.unimute.failure.HostCodes;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -40,7 +41,7 @@ class HostClassAbsenceTest {
             ClassNotFoundException absent =
                     assertThrows(ClassNotFoundException.class, () -> host.loadClass("com.mojang.brigadier.Missing"));
             String message = absent.getMessage();
-            assertTrue(message.contains(HostClassLoader.CLASS_ABSENT), "拒绝必须带码，否则报表里归不了类: " + message);
+            assertTrue(message.contains(HostCodes.HOST_CLASS_ABSENT), "拒绝必须带码，否则报表里归不了类: " + message);
             assertTrue(message.contains("requester="), "缺类行必须带上请求方，否则读的人只能靠猜: " + message);
             assertTrue(
                     message.contains("HostClassAbsenceTest"),
@@ -59,7 +60,7 @@ class HostClassAbsenceTest {
             ClassNotFoundException absent = assertThrows(
                     ClassNotFoundException.class, () -> host.loadClass("net.minecraft.client.Ghost", true));
             String message = absent.getMessage();
-            assertTrue(message.contains(HostClassLoader.CLASS_ABSENT), "解析期缺类同样必须带码: " + message);
+            assertTrue(message.contains(HostCodes.HOST_CLASS_ABSENT), "解析期缺类同样必须带码: " + message);
             assertTrue(
                     message.contains("MissingSuper"),
                     "消息必须点名缺的那一环（缺的是超类，不是我们正在定义的那个类）: " + message);
