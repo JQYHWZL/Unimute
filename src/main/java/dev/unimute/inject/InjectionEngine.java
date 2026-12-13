@@ -700,10 +700,16 @@ public final class InjectionEngine {
                             Status.REFUSED, LedgerCodes.TARGET_MEMBER_AMBIGUOUS, "",
                             "成员 " + plan.targetSelector() + " 在不同父类型里有多份声明：" + ambiguous.declaredBy()));
                 } else {
+                    // 两种「没有这个成员」各记各的码：看全了确实没有 → 模组的目标；本次输入里没有核对所需的
+                    // 字节 → 我们的视野。合成一个码会让「我们没索引到」按模组的账计，而那是最贵的一类误伤。
+                    HostMembers.Lookup.Missing missing = (HostMembers.Lookup.Missing) lookup;
                     ledger.add(new LedgerEntry(planned.mixinClass(), plan.annotation(), plan.kind().name(),
                             plan.targetClass(), plan.targetSelector(), plan.at().describe(), sliceOf(plan),
-                            Status.REFUSED, LedgerCodes.TARGET_MEMBER_UNRESOLVED, "",
-                            ((HostMembers.Lookup.Missing) lookup).detail()));
+                            Status.REFUSED,
+                            HostMembers.notInInput(missing)
+                                    ? LedgerCodes.TARGET_MEMBER_NOT_INDEXED
+                                    : LedgerCodes.TARGET_MEMBER_UNRESOLVED,
+                            "", missing.detail()));
                 }
             }
         }
@@ -1074,9 +1080,11 @@ public final class InjectionEngine {
                 }
                 HostMembers.Lookup lookup = members.declaringClass(entry.getKey(), plan.targetSelector());
                 if (lookup instanceof HostMembers.Lookup.Found found) {
+                    // 「声明者不是接口」不是一次查找的结论，只是「这条路不适用」：用 Absent 当占位，
+                    // 下面的覆写分支一律不命中，落到「按声明者落地」。
                     HostMembers.Lookup override = members.isInterface(found.declaredBy())
                             ? members.overridingDeclarer(entry.getKey(), plan.targetSelector(), true)
-                            : new HostMembers.Lookup.Missing("声明者不是接口，按声明者落地");
+                            : new HostMembers.Lookup.Absent("声明者不是接口，按声明者落地");
                     Set<String> shadows = java.util.Optional.ofNullable(mixinBytes.get(plan.sourceRef().mixinClass()))
                             .map(InjectionEngine::shadowFields)
                             .orElse(Set.of());
@@ -1124,9 +1132,15 @@ public final class InjectionEngine {
                                 "目标类按覆写关系有多个同描述符方法 " + ambiguous.declaredBy()
                                         + "，不挑一个用"));
                     } else {
-                        ledger.add(refused(plan, LedgerCodes.TARGET_MEMBER_UNRESOLVED,
-                                ((HostMembers.Lookup.Missing) lookup).detail() + "；"
-                                        + ((HostMembers.Lookup.Missing) override).detail()));
+                        // 两次查找里只要有一次是「本次输入里没有字节」，整条结论就只能是我们的视野缺口：
+                        // 缺一环就证明不了「模组的目标不存在」。
+                        HostMembers.Lookup.Missing declared = (HostMembers.Lookup.Missing) lookup;
+                        HostMembers.Lookup.Missing byOverride = (HostMembers.Lookup.Missing) override;
+                        ledger.add(refused(plan,
+                                HostMembers.notInInput(declared) || HostMembers.notInInput(byOverride)
+                                        ? LedgerCodes.TARGET_MEMBER_NOT_INDEXED
+                                        : LedgerCodes.TARGET_MEMBER_UNRESOLVED,
+                                declared.detail() + "；" + byOverride.detail()));
                     }
                 }
                 }
