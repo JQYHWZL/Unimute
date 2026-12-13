@@ -171,6 +171,22 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
+### 4.6 归属翻向（`attribution-flips`）：接新通道必须回答「把哪些债推给了模组」
+
+每接一条新通道（新的映射/投影/归因规则），必须回答：**它把哪些原本记在我方视野（我方债）的条目推到了模组头上。**
+
+- 产出：`scripts/two-face-attribution-flips.sh`（`--current` 与 `--baseline` 两份 `summary-load.tsv`），
+  `two-face-table.sh` 用 `--baseline-load` / `--baseline-plan` 调用它，结果落在 `two-face.md` 的「归属翻向」一节，
+  头条行 `attribution-flips=<n>`。
+- **翻向判定**：某个 `(制品, 码)` 在新版出现、旧版没有（0→N）。计划面不逐码记账，只能按 `first-code` 比——
+  这是它的边界，写在输出里，不许当成「计划面没有翻向」。
+- **硬口径**：翻向 > 0 时，**净 gaps 下降不得单独报**；卖点口径是「净降 X、翻向 Y」。
+- 这一栏与环境行/结构性行同性质：**不进任何比率，但必须可见**——它比比率更重要。
+- 未给 baseline 时输出「未测（未验证）」，**不记 0**：0 与「没测」是两件事。
+
+实据（2026-12-13，`982ccd0d3` → `ceb3b118e`）：装载面与计划面 `attribution-flips=0`，且逐件状态变化 0 件——
+那六笔判据修复既没推动装载面，也没有把债记到模组头上。
+
 ### 4.5 「计划面永不可见」与「计划面漏了」要分开
 
 两面分歧分三档（`scripts/two-face-table.sh` 的「两面分歧清单」按此分节）：

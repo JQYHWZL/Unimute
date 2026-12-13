@@ -26,7 +26,7 @@ REPO=$(cd "$HERE/.." && pwd)
 # shellcheck source=lib/artifact-namespace.sh
 . "$HERE/lib/artifact-namespace.sh"
 
-PLAN=""; LOAD=""; DIST=""; OUT="build/two-face"; CORPUS=""; LOAD_LOG=""
+PLAN=""; LOAD=""; DIST=""; OUT="build/two-face"; CORPUS=""; LOAD_LOG=""; BASE_LOAD=""; BASE_PLAN=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --plan) PLAN=$2; shift 2 ;;
@@ -35,6 +35,8 @@ while [ $# -gt 0 ]; do
     --out) OUT=$2; shift 2 ;;
     --corpus) CORPUS=$2; shift 2 ;;
     --load-log) LOAD_LOG=$2; shift 2 ;;
+    --baseline-load) BASE_LOAD=$2; shift 2 ;;
+    --baseline-plan) BASE_PLAN=$2; shift 2 ;;
     -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     *) echo "TWO_FACE_USAGE unknown-option=$1" >&2; exit 2 ;;
   esac
@@ -293,6 +295,31 @@ if [ -n "$CORPUS" ] && [ -d "$CORPUS" ]; then
 else
   echo "TWO_FACE note=namespace-unchecked（没给 --corpus，namespace 列未复核）" >&2
 fi
+
+# 归属翻向（Captain 口径）：每接一条新通道，必须回答「它把哪些原本记在我方债的条目推到模组头上」。
+# **两个面都要**：装载面按 gap-codes 逐码比，计划面只能按 first-code 比（计划面不逐码记账，这是它的边界）。
+{
+  echo
+  echo "### 归属翻向（attribution-flips）"
+  echo
+  if [ -n "$BASE_LOAD" ] && [ -f "$BASE_LOAD" ]; then
+    echo "**装载面**"
+    echo
+    bash "$HERE/two-face-attribution-flips.sh" --current "$LOAD" --baseline "$BASE_LOAD" | sed 's/^/  /'
+  else
+    echo "**装载面**：未给 \`--baseline-load\`，翻向未测（记「未验证」，不记 0）。"
+  fi
+  echo
+  if [ -n "$BASE_PLAN" ] && [ -f "$BASE_PLAN" ]; then
+    echo "**计划面**（只能按 first-code 比：计划面不逐码记账，这是它的边界）"
+    echo
+    bash "$HERE/two-face-attribution-flips.sh" --current "$PLAN" --baseline "$BASE_PLAN" | sed 's/^/  /'
+  else
+    echo "**计划面**：未给 \`--baseline-plan\`，翻向未测（记「未验证」，不记 0）。"
+  fi
+  echo
+  echo "> 这一栏与环境行/结构性行同性质：**不进任何比率，但必须可见**；翻向 > 0 时净 gaps 下降不得单独报。"
+} >> "$OUT/two-face.md"
 
 cat "$OUT/headline.txt"
 echo "TWO_FACE ok artifacts=$want_count dist=$DIST_SHA out=$OUT"
