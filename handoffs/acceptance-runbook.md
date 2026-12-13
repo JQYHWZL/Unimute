@@ -498,11 +498,20 @@ ACCEPTANCE_BATCH group=all fabric-api-staged=no total=45 PLAN_OK=4 PLAN_PARTIAL=
 
 | 读数 | 判据 | run / head | 原文行（grep 得到） | 状态 |
 | --- | --- | --- | --- | --- |
-| 装载面 `PASS(load)=1 / PARTIAL_LOAD=26 / REFUSED=18 / DID_NOT_RUN=0`、`load_rate=0.0222`、`gap-artifacts=26 件`、`gap-lines=94 行` | `LoadReport.summary().gaps==0` | run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4` | `LOAD_SIDE group=load total=45 PASS(load)=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=0 load_rate=0.0222`（`load-side acceptance` 作业，success） | **可复算** |
+| 装载面 `PASS(load)=1 / PARTIAL_LOAD=26 / REFUSED=18 / DID_NOT_RUN=0`、`load_rate=0.0222`（**可引用**）、`gap-artifacts=26 件`、~~`gap-lines=94 行`~~（**作废，真值 2162**，见下表后三句） | `LoadReport.summary().gaps==0` | run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4` | `LOAD_SIDE group=load total=45 PASS(load)=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=0 load_rate=0.0222`（`load-side acceptance` 作业，success） | **可复算** |
 | 计划面 `PLAN_OK=4 / PLAN_PARTIAL=22 / REFUSED_OURS=1 / REFUSED_MOD=18`、`plan_ok_rate=0.0889` | 计划面 `gaps==0` | run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4` | `ACCEPTANCE_BATCH group=all fabric-api-staged=no total=45 PLAN_OK=4 …`（`batch acceptance` 作业，success） | **可复算** |
 | `fabric-api-staged`：计划面 `no`、装载面 `yes` | 两处不同量（见 §4.9） | run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4` | `LOAD_SIDE_FABRIC_API needed=no present=yes fabric-api-staged=yes` | **可复算**（字段同名不同义，待 159 改名） |
 | 计划面 `PLAN_OK=1 / PLAN_PARTIAL=24 / REFUSED_OURS=2 / REFUSED_MOD=18`、`plan_ok_rate=0.0222` | 计划面 `gaps==0` | run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234` | `ACCEPTANCE_BATCH group=all total=45 PLAN_OK=1 PLAN_PARTIAL=24 REFUSED_OURS=2 REFUSED_MOD=18 DID_NOT_RUN=0 NOT_MEASURED=0 plan_ok_rate=0.0222` | **可复算**（旧树，只作形态对照） |
-| 装载面 `0 / 26 / 18 / DID_NOT_RUN=1`、`gap-lines=91 行` | 同上 | run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234` | `LOAD_SIDE group=load total=45 PASS(load)=0 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=1 load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=1)`（job `150856081634`） | **可复算**（旧树） |
+| 装载面 `0 / 26 / 18 / DID_NOT_RUN=1`、~~`gap-lines=91 行`~~（同版报表印出，**未复核**） | 同上 | run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234` | `LOAD_SIDE group=load total=45 PASS(load)=0 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=1 load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=1)`（job `150856081634`） | **可复算**（旧树） |
+
+**关于 `gap-lines` 的两个数（2026-12-13 主导者复算，别再按旧报表读）**：
+
+1. **`gap-lines=94` 作废**（旧报表把**件数**印进了行数栏）。同一份 `summary-load.tsv` 的复算结果是：第 3 列（件数）求和 = **94**、
+   第 4 列（行数）求和 = **2162**（27 行有值 / 18 行 `-`）——**真行数是 2162**，不是 94。
+2. **同一行里两个数的可信度不同，必须分开标注**：`load_rate=0.0222`（及其分母 `total=45`、`PASS(load)=1`）与本笔无关、**仍可引用**；
+   它旁边的 `gap-lines` **不许引用**。别因为一行里出现过一个坏数就把整行一起丢，也别因为整行大体正确就把它带出去。
+3. 口径与修正来源：**`handoffs/load-side-reading-protocol.md` v2 §2**（聚合行数 = Σ 逐件行数，聚合必须从逐件表算，不许报表自己再推一遍）
+   与 **`#603`**（读数器修正）。上表 `49042942017` 那行的 `91` 同版报表印出，**未复核**，引用前按同一方法复算。
 
 **未取到（保留原数作历史，紧邻处已标「不许引用」）**：
 
@@ -593,8 +602,9 @@ client_libs_exit=0 jars=113
 补库后同一批 **DID_NOT_RUN=2**，且两条都不再是缺件：
 
 > **出处**：`26 件` 与 `DID_NOT_RUN=2` 都是**本机两次实测，未取到 run id，不许引用**。CI 上能复算的同形状读数：
-> 2026-12-12 晚 run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234` 为 `DID_NOT_RUN=1`、`gap-lines=91`（job `150856081634`）；
-> 2026-12-13 run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4` 为 `DID_NOT_RUN=0`、`gap-lines=94`。
+> 2026-12-12 晚 run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234` 为 `DID_NOT_RUN=1`（job `150856081634`）；
+> 2026-12-13 run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4` 为 `DID_NOT_RUN=0`。
+> 两处的 `gap-lines` 读数是旧报表印出的（件数被印进行数栏），真行数按 §7.6 的三句复算，**不许引用旧值**。
 > 两个数都不等于 2——「2」只能当本机观测记，不许与 CI 数并排当趋势。
 
 | 制品 | 具名原因 | 性质 |
@@ -621,6 +631,7 @@ gap-artifacts=24 件（债），gap-lines=89 行（对照）   load_exit=0  elap
 ```
 LOAD_SIDE group=load total=45 PASS(load)=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=0 load_rate=0.0222
 装载面分码分布：total=45 | LOAD_OK=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=0 NOT_MEASURED=0 other=0；gap-artifacts=26 件（债），gap-lines=94 行（对照）
+# ↑ 该行 gap-lines=94 是旧报表把件数印进行数栏；真行数 2162（summary-load.tsv 第 4 列求和，27 有值 / 18 个 -），见 §7.6 三句
 对账：分组 measured 合计=45，整体 measured=45，清单件数=45 -> RECONCILED
 ```
 
