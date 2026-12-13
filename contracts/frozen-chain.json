@@ -3504,5 +3504,17 @@
     "changed" : [ "build.gradle", "contracts/compat.json" ],
     "removed" : [ ],
     "reason" : "批 53 合成一批，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 的 files(...) 串补 libs/logging-1.1.1.jar——gameTest 第一次真跑 20 tests / 4 failed 全撞 NoClassDefFoundError: com/mojang/logging/LogUtils，缺的是我们已 vendored 的库，不是用例或产品缺陷）与 contracts/compat.json（loader 条目 digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 325,
+    "version" : "1.2.351",
+    "manifestSha256" : "5dd4907cb8b2213e4aa9bba1d90d7d322418ab16d9e83aec26f19ab402191f34",
+    "anchorSha256" : "41e2b43a5c6149b5976b44c5070ea07469d31345e0691782a2eab2f8ae8fb6db",
+    "previousEntrySha256" : "c51df4418a71208862a0b8f53dc080bbaa7b89d567ce32dd171d7103c8f1432a",
+    "commit" : "a4bb972b81c8cb101cebaead070f69743ca683f7",
+    "parentCommit" : "95a7d34a5a3188c9e99da96f7bc8e917c261628f",
+    "added" : [ "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java", "src/test/java/dev/unimute/install/InstallerEndToEndTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 54 合成一批，冻结根内新增 1 / 变更 1 / 移除 0：新增 src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java（元数据键收窄的四向用例：收下的键进模型、首个非法键写进 reason、是否还有其它、以及「把判据缩回全收必须红」的反证）；变更 src/test/java/dev/unimute/install/InstallerEndToEndTest.java（半装回滚三条用例追加，+72/?0，既有断言未动）。同批的产品侧改动 install/{Backup,InstallTransaction,Rollback} 与 host/ClientModelScanner 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
