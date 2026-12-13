@@ -50,12 +50,14 @@ class LibraryMergeableArtifactTest {
 
     @Test
     void aRuleThatExcludesThisPlatformStillWins() throws Exception {
+        // 平台名必须**动态**取：写死 linux 会让这条用例在 Linux CI 上反过来（实测就红在那里）。
+        String other = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win")
+                ? "linux"
+                : "windows";
         assertFalse(
                 LibraryApplicability.isMergeableArtifact(json(
-                        """
-                        {"name":"com.example:lib:1.0",
-                         "rules":[{"action":"allow","os":{"name":"linux"}}]}
-                        """)),
+                        "{\"name\":\"com.example:lib:1.0\","
+                                + "\"rules\":[{\"action\":\"allow\",\"os\":{\"name\":\"" + other + "\"}}]}")),
                 "平台规则不适用时一律不计——那是「这一版不需要它」，不是「我们缺件」");
     }
 
