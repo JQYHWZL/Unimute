@@ -47,6 +47,10 @@ import org.objectweb.asm.Opcodes;
  *
  * <p>intermediary 名跨版本稳定，所以 1.21.1 语料撞 1.20.1 联结表是有意义的：同一个
  * {@code method_NNNNN} 在不同版本指的是同一个方法。
+ *
+ * <p>{@code --out <txt>} 把同一份读数落成产物并打印其 {@code readout.sha256}：产物只含语义行
+ * （路径与时间不进字节），所以「文档里这个数」与「这份 sha256 对应的输入」是同一件东西。
+ * 换一份语料或映射，数与 sha256 必须同时变——那正是这份读数读没读输入的证伪。
  */
 public final class HostUnjoinedExposureMain {
 
@@ -163,6 +167,12 @@ public final class HostUnjoinedExposureMain {
             }
             Files.write(report, lines, StandardCharsets.UTF_8);
             out.append("report=").append(report).append('\n');
+        }
+        if (options.containsKey("out")) {
+            Path readout = Path.of(require(options, "out"));
+            String sha256 = ReadoutArtifact.write(readout, out.toString());
+            out.append("readout.path=").append(readout).append('\n');
+            out.append("readout.sha256=").append(sha256).append('\n');
         }
         System.out.print(out);
     }
