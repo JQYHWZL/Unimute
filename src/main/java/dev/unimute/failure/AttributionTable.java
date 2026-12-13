@@ -81,7 +81,6 @@ public final class AttributionTable {
         // 路径穿越：恶意/畸形输入，模组的事，且必须拒绝（不是缺口、不进缺口桶）。
         table.put(Refusals.MOD_ARCHIVE_PATH_TRAVERSAL, Debt.MOD_DEFECT);
         // 声明了注入配置却一个注入类都没接到：声明面与承载面对账不上，是制品的问题。
-        table.put(Refusals.MIXIN_DECLARATION_MISSING, Debt.MOD_DEFECT);
         // 监听器抛异常：模组写的代码炸了。
         table.put(Refusals.EVENT_DISPATCH_FAILED, Debt.MOD_DEFECT);
         // 撞车三兄弟 + 占保留命名空间：撞车双方都在制品一侧，不是我们没实现。
@@ -93,8 +92,6 @@ public final class AttributionTable {
         // @At(id=X) 指向不存在的 slice：模组写了一个不存在的名字，与我们的视野无关。
         table.put(Refusals.AT_SLICE_ID_UNKNOWN, Debt.MOD_DEFECT);
         // @At 的字面量与 At.Shift 的取值不在上游词表里：作者打错了字，不是我们没实现（那一侧是缺口码表）。
-        table.put(Refusals.AT_LITERAL_UNKNOWN, Debt.MOD_DEFECT);
-        table.put(Refusals.AT_SHIFT_UNKNOWN, Debt.MOD_DEFECT);
         // require=N 已支持但实测匹配数不等于 N：声明是模组写的，数也从它的目标方法里数出来。
         table.put(Refusals.MIXIN_REQUIRE_COUNT_UNMET, Debt.MOD_DEFECT);
         // 落点代码比不出来：判据在我们这边（归一化拿不到载荷），按不确定默认拒绝。
@@ -106,7 +103,6 @@ public final class AttributionTable {
         table.put(Refusals.MOD_ID_DUPLICATE, Debt.MOD_CONFLICT);
         // 同一个制品自己把同一个 id 声明两遍：模组写重，不是两个模组打架（判据是来源是否同一制品）。
         table.put(Refusals.MOD_ID_DECLARED_TWICE, Debt.MOD_DEFECT);
-        table.put(Refusals.REGISTRY_IDENTIFIER_DUPLICATE, Debt.MOD_CONFLICT);
         // 同一个宿主插槽被两件制品以排他策略占用：撞车在来源之间，与同制品重定义分属两栏。
         table.put(Refusals.MIXIN_SLOT_EXCLUSIVE_CONFLICT, Debt.MOD_CONFLICT);
         table.put(Refusals.PROVIDES_IMPERSONATES, Debt.MOD_CONFLICT);
@@ -116,7 +112,6 @@ public final class AttributionTable {
         // 我们自己记的东西出错：注入台账记重这类，是加载器缺陷。
         // 「有声明我们没承载」是我们没接住合法声明，不是模组写错。
         table.put(Refusals.UNMAPPED_DECLARATIONS, Debt.OUR_DEBT);
-        table.put(Refusals.REGISTRY_DUPLICATE_ENTRY, Debt.OUR_DEBT);
         // 依赖与入口点/注入类的声明缺失：声明是制品写的，归模组（冲突那条按见证归冲突档）。
         table.put(Refusals.DEPENDENCY_CONFLICT, Debt.MOD_CONFLICT);
         table.put(Refusals.ENTRYPOINT_CONSTRUCTOR_ABSENT, Debt.MOD_DEFECT);
@@ -128,7 +123,6 @@ public final class AttributionTable {
         // 我们自己写坏了字节：加载器缺陷，进 LOADER_SELF_DEFECT（与「我们设的限额」不同桶）。
         table.put(Refusals.WRITTEN_BYTECODE_INVALID, Debt.OUR_DEBT);
         // 通配送进单值入口：已有入口却走错，是我方接线错，归加载器缺陷（与「还没做多值入口」不是同一件事）。
-        table.put(Refusals.MIXIN_WILDCARD_NOT_EXPANDED, Debt.OUR_DEBT);
         // 入口点声明了却没跑到：可能是我们的调度，也可能是制品自身链接失败，先记我方债，具体原因由更细的明细说。
         table.put(Refusals.ENTRYPOINT_NOT_REACHED, Debt.OUR_DEBT);
         // 计划期自身判据出错：我们没在计划期算出唯一性 / 算不出两条注入是否等价。
