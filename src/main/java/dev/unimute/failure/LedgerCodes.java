@@ -37,6 +37,16 @@ public final class LedgerCodes {
     /** 目标成员在宿主里找不到（名字+描述符都不命中），这条计划不执行。 */
     public static final String TARGET_MEMBER_UNRESOLVED = "TARGET_MEMBER_UNRESOLVED";
 
+    /**
+     * 成员级「我们没看清」：本次输入里根本没有目标类的字节，判不了这个成员到底在不在。
+     *
+     * <p>与 {@link #TARGET_MEMBER_UNRESOLVED} 的分界是<b>证据方向</b>，不是措辞：那一条说的是
+     * 「输入在手、里面确实没有这个成员」，这一条说的是「输入里压根没有这个类，所以没有资格下结论」。
+     * 两者混成一个码时，装载面那一批「没看全」会被写成「模组缺东西」——玩家会去找作者，而作者是对的。
+     * 语义与 {@link #TARGET_CLASS_NOT_INDEXED} 对齐：记我们没看清，不记到模组头上。
+     */
+    public static final String TARGET_MEMBER_NOT_INDEXED = "TARGET_MEMBER_NOT_INDEXED";
+
     /** 覆写归位时命中多条可覆盖的父实现，无法判断打哪一条。 */
     public static final String TARGET_OVERRIDE_AMBIGUOUS = "TARGET_OVERRIDE_AMBIGUOUS";
 
@@ -250,6 +260,8 @@ public final class LedgerCodes {
         Map<String, String> map = new LinkedHashMap<>();
         map.put(TARGET_MEMBER_AMBIGUOUS, "目标成员命中多条，无法判定落点");
         map.put(TARGET_MEMBER_UNRESOLVED, "目标成员在宿主里找不到");
+        map.put(TARGET_MEMBER_NOT_INDEXED,
+                "本次输入里没有目标类的字节，判不了这个成员在不在：记我们没看清，不记到模组头上");
         map.put(TARGET_OVERRIDE_AMBIGUOUS, "覆写归位命中多条父实现");
         map.put(TARGET_CLASS_ABSENT, "目标类不在宿主里");
         map.put(TARGET_PROVIDED_BY_PLATFORM, "目标由平台提供，我们不注入");
