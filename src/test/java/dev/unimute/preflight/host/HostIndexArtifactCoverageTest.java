@@ -21,7 +21,7 @@ import org.objectweb.asm.Opcodes;
  * 索引 jar 这一路的 coverage：**由产物自报的库清单推，不由入口硬编码**。
  *
  * <p>起因是一段真实读数：sodium 的 58 条 {@code MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT} 全都挂着
- * {@code coverage=INCOMPLETE libs=? source=host-jar provenance=none}，而 {@code fromHostJar} 那一行
+ * {@code coverage=INCOMPLETE libs=absent source=host-jar provenance=none}，而 {@code fromHostJar} 那一行
  * 把 coverage 写死成 INCOMPLETE——索引 jar 就算把库都并进来了、指纹也对得上，也永远说不了「本版本确实没有这个类」。
  *
  * <p>四条判据，两条正反：自报并全了 → COMPLETE；自报没并全 → INCOMPLETE；旧产物（没有这两格）→ INCOMPLETE；
@@ -62,8 +62,8 @@ class HostIndexArtifactCoverageTest {
 
         String line = registry.coverageEvidence("com.example.Host").describe();
         assertTrue(line.contains("coverage=INCOMPLETE"),
-                "旧产物没有库清单两格：不许静默升级成完整（这就是那段真实读数里 libs=? 的来源）：" + line);
-        assertTrue(line.contains("libs=?"), "没取到就印 ?，不印 0：" + line);
+                "旧产物没有库清单两格：不许静默升级成完整（这就是那段真实读数里 libs=absent 的来源）：" + line);
+        assertTrue(line.contains("libs=absent"), "没取到就印 absent，不印 0 也不印问号：" + line);
     }
 
     @Test

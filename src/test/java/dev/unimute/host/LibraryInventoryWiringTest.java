@@ -80,7 +80,7 @@ class LibraryInventoryWiringTest {
 
         String evidence = registry.attributionEvidence("net.minecraft.client.main.Main");
 
-        assertTrue(evidence.contains("libs=?"),
+        assertTrue(evidence.contains("libs=absent"),
                 "没拿到清单时只许印问号，不许印 0（0 是「清单说这一版没有库」）: " + evidence);
         assertTrue(evidence.contains("coverage=INCOMPLETE"),
                 "算不出清单就谈不上完整: " + evidence);
