@@ -82,10 +82,10 @@ class MixinRequiredTargetAttributionTest {
     }
 
     /**
-     * 库条数取不到时，那一栏必须印 {@code libs=?}，**不许印成 {@code libs=0}**。
+     * 库条数取不到时，那一栏必须印 {@code libs=absent}，**不许印成 {@code libs=0}**。
      *
      * <p>同一行字里的两个相反结论：{@code libs=0} 是一个事实（一条库都没并，那正是「索引不全」的证据），
-     * {@code libs=?} 是「我们没取到这个数」。把后者印成前者，读者会照着那一行下判断，
+     * {@code libs=absent} 是「我们没取到这个数」。把后者印成前者，读者会照着那一行下判断，
      * 而判断的方向恰好是反的。
      */
     @Test
@@ -98,7 +98,7 @@ class MixinRequiredTargetAttributionTest {
         MixinPreflight.Result.Refused refused =
                 assertInstanceOf(MixinPreflight.Result.Refused.class, result);
         String detail = refused.refusals().get(0).detail();
-        assertTrue(detail.contains("libs=?"), "取不到的库条数必须印成问号：" + detail);
+        assertTrue(detail.contains("libs=absent"), "取不到的库条数必须印成 absent（不是 0，也不是问号）：" + detail);
         assertFalse(detail.contains("libs=0"), "「没取到」不许印成「一条都没并」：" + detail);
     }
 

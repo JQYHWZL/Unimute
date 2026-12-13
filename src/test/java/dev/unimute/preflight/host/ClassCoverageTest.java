@@ -183,7 +183,7 @@ class ClassCoverageTest {
                 JarInjectionTargetRegistry.withIndex(HostClassIndex.ofClassesDirectory(classes), null);
         assertTrue(caller.libraryJarCount().isEmpty(), "调用方自建的索引：库数量我们没取到，不许拿 0 冒充");
         assertEquals(
-                "coverage=UNKNOWN libs=? source=caller-index provenance=none",
+                "coverage=UNKNOWN libs=absent source=caller-index provenance=none",
                 caller.attributionEvidence("net/minecraft/Entity"),
                 "没取到的数印成 -，判决与依据一次成行，调用方拿不到拆开取的机会");
         assertEquals(
