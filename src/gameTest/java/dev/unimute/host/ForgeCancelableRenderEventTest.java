@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * <p>{@code src/test} 那侧留的是同一件事的另一半（注解在不在），两边合起来才是完整判据：
  * 注解在 + 带上注解就真能取消。只留前者，最省事的通过方式是把 {@code @Cancelable} 广撒一遍。
  */
-class ForgeCancelableRenderEventTest {
+class ForgeCancelableRenderEventTest extends dev.unimute.gametest.BootstrappedGameTest {
 
     @Test
     void renderHandEventAcceptsSetCanceled() {
