@@ -197,9 +197,11 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 2. `gap-artifacts > 0 且 gap-lines = 0 且 not-effective-lines = 0` **是缺陷**（有计数没明细 = 藏账），产出侧必须补明细。
 3. 三个数**都不是通过率**：判 `PASS(load)` 只认 `gap-artifacts = 0`（`Summary.gaps == 0`），这是唯一判据。
 
-**落地状态（2026-12-13，解冲突后）**：本批次里 `not-effective-lines` **只由探针打出**（`LOAD …` 行的字段），
-`summary-load.tsv` 的那一列**尚未加**——`scripts/load-side-acceptance.sh` 归 UNIM-159，解冲突时按 Captain 口径取了 159 的版本，
-列与新表头随改名一并由 159 落。
+**落地状态（2026-12-13）**：两处都落地了。探针在 `LOAD …` 行打 `not-effective-lines=`；
+`summary-load.tsv` 的第 **11** 列同名（UNIM-159 补的，列只往后加，前 9 列位置不动，第 3 列永远是件数）。
+表里这一栏的 **`-` 表示「没测到」，`0` 表示「测到且确实是零」**——DID_NOT_RUN 的件、整批组的逐件行、
+以及探针没打这个字段的老构建，一律写 `-`，不许折成 0，否则上面第 2 条判据（藏账）就失效了。
+「表头列数 = 每行字段数」的自检在脚本末尾（`kind=column-count`），加列必须表头与四行 printf 同改。
 
 **改名对照与过渡**：见 `handoffs/load-side-column-rename.md`（旧 → 新：`gap-artifacts` → `partial-report-artifacts`、`gap-lines` → `gap-detail-lines`、新增 `not-effective-lines`；产出侧已同时打新旧两套，读侧由 UNIM-159 统一改）。
 
