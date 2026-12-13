@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.350",
+  "frozenVersion" : "1.2.351",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 53 合成一批，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 的 files(...) 串补 libs/logging-1.1.1.jar——gameTest 第一次真跑 20 tests / 4 failed 全撞 NoClassDefFoundError: com/mojang/logging/LogUtils，缺的是我们已 vendored 的库，不是用例或产品缺陷）与 contracts/compat.json（loader 条目 digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ ],
-    "changed" : [ "build.gradle（1e0a79d56f56eaa7e23ffc92c3c529b4aba501a1004a006883754edadc577bfa → 220f57e813647f4993ff5f8c2322d94456e94536a67e989d540931c1fa8eb8e0）", "contracts/compat.json（8e4160472dcd1ba96aa9ddf5ea5243cfdac800aae62f7529421d96128359021e → f01fce4c38bc32db4b24f95783a18b53bedac8cd88c943f421934dab4835e76d）" ],
+    "reason" : "批 54 合成一批，冻结根内新增 1 / 变更 1 / 移除 0：新增 src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java（元数据键收窄的四向用例：收下的键进模型、首个非法键写进 reason、是否还有其它、以及「把判据缩回全收必须红」的反证）；变更 src/test/java/dev/unimute/install/InstallerEndToEndTest.java（半装回滚三条用例追加，+72/?0，既有断言未动）。同批的产品侧改动 install/{Backup,InstallTransaction,Rollback} 与 host/ClientModelScanner 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/install/InstallerEndToEndTest.java（3bc670a8a6142c16054033e7040141cd7624a71ce4b83bd6e8214da9c8f0a21f → 5aa056833945b22bbb51b0aa29878fe246be6b5068b075e459d0f68df6dd3f11）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1663,6 +1663,11 @@
     "added" : [ ],
     "changed" : [ "build.gradle（1e0a79d56f56eaa7e23ffc92c3c529b4aba501a1004a006883754edadc577bfa → 220f57e813647f4993ff5f8c2322d94456e94536a67e989d540931c1fa8eb8e0）", "contracts/compat.json（8e4160472dcd1ba96aa9ddf5ea5243cfdac800aae62f7529421d96128359021e → f01fce4c38bc32db4b24f95783a18b53bedac8cd88c943f421934dab4835e76d）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 54 合成一批，冻结根内新增 1 / 变更 1 / 移除 0：新增 src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java（元数据键收窄的四向用例：收下的键进模型、首个非法键写进 reason、是否还有其它、以及「把判据缩回全收必须红」的反证）；变更 src/test/java/dev/unimute/install/InstallerEndToEndTest.java（半装回滚三条用例追加，+72/?0，既有断言未动）。同批的产品侧改动 install/{Backup,InstallTransaction,Rollback} 与 host/ClientModelScanner 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/install/InstallerEndToEndTest.java（3bc670a8a6142c16054033e7040141cd7624a71ce4b83bd6e8214da9c8f0a21f → 5aa056833945b22bbb51b0aa29878fe246be6b5068b075e459d0f68df6dd3f11）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1899,6 +1904,7 @@
     "src/test/java/dev/unimute/host/ClassTransformsTest.java" : [ "aPrivateConstructorStaysPrivateAndANestedTypeIsNotTouched", "aSameShapedClassOutsideTheWhitelistIsReturnedUntouched", "assertArrayEq", "everyWhitelistedRuleCitesAClauseThatExists", "installIsSelfEvidentEvenWithZeroHits", "theRealEnchantmentCategoryLosesAbstractSoItCanBeInstantiated", "theRealIngredientLosesFinalAndKeepsEveryOtherClassBit" ],
     "src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java" : [ "aModelWithRuntimeGeometryIsStillAGap", "aModelWithoutParentIsAcceptedAsADeclaration", "aPresentParentIsStillValidated", "theParentSlotCannotBeNullSoConsumersCannotNpe" ],
     "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java" : [ "aModelWithElementsIsStillRecordedAsUnsupported", "aPlainModelPathBecomesALowercaseNamespacePath" ],
+    "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java" : [ "aModelCarryingOnlyMetadataKeysIsAccepted", "anElementModelIsStillAGapAndTheReasonNamesTheGeometricKey", "renderTypeIsNotSwallowed", "severalOffendingKeysAreAllListed" ],
     "src/test/java/dev/unimute/host/CompileViewSupersetTest.java" : [ "aViewThatDropsAMemberIsRefused", "aViewThatDropsAWholeClassIsRefused", "aViewThatOnlyWidensAccessOrAddsMembersIsAccepted", "constructor", "method" ],
     "src/test/java/dev/unimute/host/ConstructorAbsenceAttributionTest.java" : [ "aMissingConstructorIsReportedAsConstructorAbsenceNotMissingMethod" ],
     "src/test/java/dev/unimute/host/ConstructorEntrypointTest.java" : [ "anEntrypointDeclaredAsConstructorIsResolvedAndInvoked" ],
@@ -2177,7 +2183,7 @@
     "src/test/java/dev/unimute/inject/redirect/RedirectNonZeroMatchIndexTest.java" : [ "matchIndexCountsMatchesNotInstructions", "redirectAtTheSecondMatchActuallyCallsTheHandler" ],
     "src/test/java/dev/unimute/inject/redirect/RedirectTransformTest.java" : [ "absentCallIsRefusedWithCode", "absentHandlerIsRefusedWithCode", "constructorInjectionPointIsRefusedWithCode", "constructorRedirectIsRefusedWithCode", "handlerDescriptorMismatchIsRefusedWithCode", "injectPlanIsRefusedByRedirectTransform", "negativeOrdinalIsRefusedWithCode", "ordinalSelectsOnlyThatCall", "renderSystemGateIsRedirectedAtAllTenSites", "staticTargetKeepsItsDescriptor" ],
     "src/test/java/dev/unimute/inject/upstream/UpstreamMixinPresenceTest.java" : [ "upstreamTransformerTypesAreOnTheClasspath", "versionIsTheOneWePinned" ],
-    "src/test/java/dev/unimute/install/InstallerEndToEndTest.java" : [ "aFailedInstallRemovesOnlyItsOwnBackupAndKeepsAnOlderOne", "aTargetThatCannotBeWrittenIsRefusedAndLeavesNoHalfWrittenFile", "manualReplicationOfTheDeltaProducesTheSameTree", "replicate", "run", "withoutReinstallTheWholeTreeStaysByteIdentical" ],
+    "src/test/java/dev/unimute/install/InstallerEndToEndTest.java" : [ "aFailedInstallRemovesOnlyItsOwnBackupAndKeepsAnOlderOne", "aFailedReinstallGivesTheOriginalVersionJsonBack", "aFailureOnTheSecondWriteStillRestoresTheTree", "aTargetThatCannotBeWrittenIsRefusedAndLeavesNoHalfWrittenFile", "anUnparsableProfileRefusesAfterTwoWritesAndStillRestoresTheTree", "manualReplicationOfTheDeltaProducesTheSameTree", "replicate", "run", "withoutReinstallTheWholeTreeStaysByteIdentical" ],
     "src/test/java/dev/unimute/install/InstallerRoundTripTest.java" : [ "countDirectories", "everyCodeIsDocumented", "failedInstallLeavesNoTemporaryFilesBehind", "installThenRollbackRestoresEveryFileByteForByte", "printedMergedJsonIsByteIdenticalToWhatIsWritten", "run", "secondRunIsRefusedAndDoesNotAddBackupsOrProfiles" ],
     "src/test/java/dev/unimute/install/InstallerShapeTest.java" : [ "aDirectoryWithoutVersionsIsRefused", "aFileInsteadOfDirectoryIsRefused", "manualPathProducesTheSameFilesAsTheInstaller", "officialPcl2AndHmclAreAllRecognised", "run", "unknownLauncherIsRefusedAndListsWhatWasSearched" ],
     "src/test/java/dev/unimute/install/InstallerWritabilityTest.java" : [ "probeLeavesNoTemporaryFileBehind", "readOnlyDirectoryIsRefusedWithCode" ],
@@ -3252,6 +3258,9 @@
     "path" : "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java",
     "sha256" : "6eace138a9eeaf3cd01c93c903aca73afa0ac11779832be191939ffa6e9bc6fe"
   }, {
+    "path" : "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java",
+    "sha256" : "f1ef1795e9d2dcb9c61ae6829244468c63842b591b12381facaabc1c8c9504b6"
+  }, {
     "path" : "src/test/java/dev/unimute/host/CompileViewSupersetTest.java",
     "sha256" : "c17203828da74419a3ee8a410a9656d4dd251cf404342275610360a10859c5ba"
   }, {
@@ -4087,7 +4096,7 @@
     "sha256" : "d23b5b61a6d55a8c830d95bbf049e81d14753b5487f92b8f6b5fe168fe2030e5"
   }, {
     "path" : "src/test/java/dev/unimute/install/InstallerEndToEndTest.java",
-    "sha256" : "3bc670a8a6142c16054033e7040141cd7624a71ce4b83bd6e8214da9c8f0a21f"
+    "sha256" : "5aa056833945b22bbb51b0aa29878fe246be6b5068b075e459d0f68df6dd3f11"
   }, {
     "path" : "src/test/java/dev/unimute/install/InstallerRoundTripTest.java",
     "sha256" : "0a3f19cdd7871f4c7bcf7afa6f433c203fae416c87002630fe026d6e173b8989"
