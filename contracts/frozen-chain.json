@@ -3540,5 +3540,17 @@
     "changed" : [ "build.gradle", "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
     "removed" : [ ],
     "reason" : "批 56 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期加 io.netty:netty-common:4.1.82.Final——第四发真跑撞 NoClassDefFoundError: io/netty/util/ResourceLeakDetector$Level 并连带 class_155 初始化失败；已核 src/main/java/io/netty/** 无自有垫片，故可放真 jar）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 328,
+    "version" : "1.2.354",
+    "manifestSha256" : "934e899e5ffb5ba2ba84fb8d5e8c3e7e24347157b95431c872342f4a7e8a9771",
+    "anchorSha256" : "0bd30636431d5b35942015701e60a118e1dda0d736c543468368db249f8bcc7c",
+    "previousEntrySha256" : "3aa8fc7081ed5ef40e2d555c9a656750b9a989ce371f868e05c058cf38a86c97",
+    "commit" : "7e6f330e54c9bf3db06fa2b1984b0643c162cbf5",
+    "parentCommit" : "5443ef25c959fa3974248c03c6e43099a3dda5fa",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/compat.json" ],
+    "removed" : [ ],
+    "reason" : "批 57 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期补 io.netty:netty-buffer:4.1.82.Final 与 io.netty:netty-transport:4.1.82.Final——18 条 compileOnly 逐条核对后，gameTest 面只差这两条；依据取自 build.gradle:113-127 注释里写的类型关系，且 io/netty 无自有垫片故可放真 jar）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
