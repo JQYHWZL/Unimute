@@ -218,8 +218,9 @@ LIBS_ZIP_PATH="$OUT/unimute-libs-${VERSION}.zip"
 LIBS_COUNT=0
 LIBS_NAMES_SHA=-
 if [ -f "$LIBS_ZIP_PATH" ]; then
-  LIBS_COUNT=$(jar -tf "$LIBS_ZIP_PATH" 2>/dev/null | grep -c '\.jar$')
-  LIBS_NAMES_SHA=$(jar -tf "$LIBS_ZIP_PATH" 2>/dev/null | grep '\.jar$' | sort | sha256sum | cut -d' ' -f1)
+  # 走 jar_path：`jar` 在 Git Bash 下不认 `/tmp/…`（NoSuchFileException），会静默得到 count=0。
+  LIBS_COUNT=$(jar -tf "$(jar_path "$LIBS_ZIP_PATH")" 2>/dev/null | grep -c '\.jar$' || true)
+  LIBS_NAMES_SHA=$(jar -tf "$(jar_path "$LIBS_ZIP_PATH")" 2>/dev/null | grep '\.jar$' | sort | sha256sum | cut -d' ' -f1)
 fi
 MAPPINGS_NAME=-
 MAPPINGS_SHA=-
@@ -262,6 +263,11 @@ for key in schemaVersion product version sourceEpochUtc '"headSha"' '"dirty": fa
 done
 if [ -n "$missing" ]; then
   fail manifest-missing "清单缺字段：$missing"
+fi
+# 清单必须真的能被 JSON 解析：它作为凭据的前提就是这个（`java -version` 首行带引号那次已经写坏过一版）。
+if command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$MANIFEST" 2>/dev/null     || fail manifest-json "build-manifest.json 不是合法 JSON（引号/转义没处理）"
+  echo "DIST_MANIFEST_JSON valid=yes"
 fi
 echo "DIST_MANIFEST ok path=$MANIFEST rebuiltTwiceIdentical=$REBUILT"
 
