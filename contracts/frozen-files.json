@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.349",
+  "frozenVersion" : "1.2.350",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 52b 合成一批，冻结根内新增 1 / 变更 1 / 移除 0：新增 src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java（继承链断点三档分类：第三方父类缺席记可选跳过、不记我方债，混档从重；成对覆盖 cofh 式与 net.minecraft 式）；变更 src/test/java/dev/unimute/preflight/MixinRefusalCodesTest.java（仅把夹具里缺席父类的标识符从 test.host.Missing 换成 net.minecraft.class_999999，断言/码/detail 一字不动——那两条用例的本意是「我们的面缺类 → 我方债」，三档分类后 test.host.* 属第三方、会被正确跳过，所以把夹具换回我们自己的面以守住该方向）。同批的产品侧改动 preflight/{InjectionTargetRegistry,MixinPreflight,host/JarInjectionTargetRegistry} 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java" ],
-    "changed" : [ "src/test/java/dev/unimute/preflight/MixinRefusalCodesTest.java（5cdd24330d614fd75a457379eaf70c6f95be889a90500974f0c207966b778852 → 4c7e8ac3536c9c351f5c7834c9e97041a27ec41035b754eef956e5746ee1bab8）" ],
+    "reason" : "批 53 合成一批，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 的 files(...) 串补 libs/logging-1.1.1.jar——gameTest 第一次真跑 20 tests / 4 failed 全撞 NoClassDefFoundError: com/mojang/logging/LogUtils，缺的是我们已 vendored 的库，不是用例或产品缺陷）与 contracts/compat.json（loader 条目 digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "build.gradle（1e0a79d56f56eaa7e23ffc92c3c529b4aba501a1004a006883754edadc577bfa → 220f57e813647f4993ff5f8c2322d94456e94536a67e989d540931c1fa8eb8e0）", "contracts/compat.json（8e4160472dcd1ba96aa9ddf5ea5243cfdac800aae62f7529421d96128359021e → f01fce4c38bc32db4b24f95783a18b53bedac8cd88c943f421934dab4835e76d）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1658,6 +1658,11 @@
     "added" : [ "src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java" ],
     "changed" : [ "src/test/java/dev/unimute/preflight/MixinRefusalCodesTest.java（5cdd24330d614fd75a457379eaf70c6f95be889a90500974f0c207966b778852 → 4c7e8ac3536c9c351f5c7834c9e97041a27ec41035b754eef956e5746ee1bab8）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 53 合成一批，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 的 files(...) 串补 libs/logging-1.1.1.jar——gameTest 第一次真跑 20 tests / 4 failed 全撞 NoClassDefFoundError: com/mojang/logging/LogUtils，缺的是我们已 vendored 的库，不是用例或产品缺陷）与 contracts/compat.json（loader 条目 digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "build.gradle（1e0a79d56f56eaa7e23ffc92c3c529b4aba501a1004a006883754edadc577bfa → 220f57e813647f4993ff5f8c2322d94456e94536a67e989d540931c1fa8eb8e0）", "contracts/compat.json（8e4160472dcd1ba96aa9ddf5ea5243cfdac800aae62f7529421d96128359021e → f01fce4c38bc32db4b24f95783a18b53bedac8cd88c943f421934dab4835e76d）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2342,13 +2347,13 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "1e0a79d56f56eaa7e23ffc92c3c529b4aba501a1004a006883754edadc577bfa"
+    "sha256" : "220f57e813647f4993ff5f8c2322d94456e94536a67e989d540931c1fa8eb8e0"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "8e4160472dcd1ba96aa9ddf5ea5243cfdac800aae62f7529421d96128359021e"
+    "sha256" : "f01fce4c38bc32db4b24f95783a18b53bedac8cd88c943f421934dab4835e76d"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
