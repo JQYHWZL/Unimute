@@ -121,7 +121,10 @@ class CapabilityGapCodesTest {
             "MEMBER_NAMESPACE_AMBIGUOUS_REFERENCE",
             "RENDER_THREAD_AFFINITY_UNPROVEN",
             "RENDER_INIT_ORDER_UNPROVEN",
-            "RENDER_HOOK_ORDER_UNDECIDED");
+            "RENDER_HOOK_ORDER_UNDECIDED",
+            // 2026-12-13：垫片成员面两条债（垫片漏成员 / 声明了但实现不了），两笔都归我方。
+            "MOD_SHIM_MEMBER_ABSENT",
+            "SHIM_MEMBER_UNIMPLEMENTED");
 
 
 

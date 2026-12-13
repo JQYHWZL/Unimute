@@ -186,12 +186,23 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 1. **过渡期两套都认**：`load-side-acceptance.sh` 解析 `LOAD …` 行时**新名优先、旧名回退**；
    `two-face-table.sh` 取列同理。旧名在产出侧删掉之前一直可用（删的条件由 UNIM-156 判）。
-2. **第 3 列的位置不变**：`summary-load.tsv` 的第 3 列**永远是件数**（`partial-report-artifacts`，旧名 `gap-artifacts`），
-   第 4 列永远是行数。`acceptance-ci-report.sh` 按**位置**读第 3 列，改名时位置一变就会静默读错列
-   （今天已经因为列位置错位踩过一次）。加列只许往后加。
+2. **加列只许往后加；读侧一律按表头名取列**（runbook「下游读表」）。位置只在表头缺名字时兜底，
+   且兜底必须打一行自证（`load-columns=position-fallback(<名字>)`）——静默按位置读，改名/加列时就会静默读错列。
+   `summary-load.tsv` 第 3 列永远是件数、第 4 列永远是行数，这条位置约定是为了让还没改成按名字读的消费方不至于读错，
+   **不是**「按位置读合法」。
 3. **判据不变**：`PASS(load)` 只认 `partial-report-artifacts = 0`；
    `partial-report-artifacts>0 && gap-detail-lines=0` 仍合法（前提 `not-effective-lines>0`，见 8.15）；
    后两者都为 0 而件数 > 0 才是**藏账**。三个数都不是通过率。
+
+**为什么件数会大于 GAP 明细数**：`LoadReport.Artifact.deriveDelivered` 只要有一条负例或一条 `UNKNOWN`，整件就是
+`PARTIALLY_EFFECTIVE`；所以件数的来源远不止 GAP 明细——事件没派发（`SUBSCRIPTION/NOT_DISPATCHED`）、入口点被跳过、
+注入点 `LOCATED` 未落地、乃至任一 `UNKNOWN` 都计入，此时 `gap-detail-lines` 仍是 0。**三个数不必相等。**
+
+实据（CI `run 49087081800 / head f7a60560a`，45 件；旧列名）：
+```
+cloth-config-11.1.136-forge.jar              gap-artifacts=1   gap-lines=0
+c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (该 jar 展开出 27 个模组行，其中 11 行 PARTIALLY_EFFECTIVE)
+```
 
 ### 4.7 注入面读数必须带 `classes=`（零的语义取决于分母）
 
