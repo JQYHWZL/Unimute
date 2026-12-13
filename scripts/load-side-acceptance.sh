@@ -189,6 +189,8 @@ if [ "$usage_code" -ne 2 ]; then
 fi
 
 total=0; pass=0; partial=0; refused=0; notrun=0; batch_refused=0; batch_our_debt=0
+# DID_NOT_RUN 的四个来源分开计数：「没跑起来」这一个词下，超时/参数错/我方中止/无判决行是四件事。
+notrun_timeout=0; notrun_usage=0; notrun_abort=0; notrun_noverdict=0; notrun_other=0
 GROUP=load
 : > "$OUT/not-run.txt"
 
@@ -384,13 +386,28 @@ while IFS= read -r jar; do
     klass="REFUSED"
     refused=$((refused + 1))
   elif [ "$rc" -ne 0 ] || [ -z "$gaps" ]; then
-    klass="DID_NOT_RUN"
+    # DID_NOT_RUN 不是一个桶：这一个词里压着四件事，读数完全不同（审计定：按退出码拆开）。
+    #   TIMEOUT      rc=124  `timeout` 到点杀掉 —— 慢，不是判不了
+    #   USAGE        rc=2    参数错（我们命令行写坏）—— 我方缺陷，不是模组
+    #   ABORT        rc=3    加载器自行中止/崩溃（有 `LOAD_NOT_RUN … reason=` 行时是带判定的中止；
+    #                        没有 verdict 行时按崩溃记，并在 not-run.txt 里写 `verdict=none`）
+    #   NO_VERDICT   rc=0    进程正常退出但**没有任何判决行** —— 真没跑起来，不是被拒绝
+    #   OTHER        其它退出码：照样记，不许并进上面任何一个（压成一个词就是今天这一课）
+    case "$rc" in
+      124) klass="DID_NOT_RUN_TIMEOUT"; notrun_timeout=$((notrun_timeout + 1)) ;;
+      2)   klass="DID_NOT_RUN_USAGE";   notrun_usage=$((notrun_usage + 1)) ;;
+      3)   klass="DID_NOT_RUN_ABORT";   notrun_abort=$((notrun_abort + 1)) ;;
+      0)   klass="DID_NOT_RUN_NO_VERDICT"; notrun_noverdict=$((notrun_noverdict + 1)) ;;
+      *)   klass="DID_NOT_RUN_OTHER";   notrun_other=$((notrun_other + 1)) ;;
+    esac
     notrun=$((notrun + 1))
+    verdict_line=$(grep -a -m1 -E '^LOAD_NOT_RUN|^LOAD_REFUSED' "$OUT/logs/$name.stdout" 2>/dev/null)
     {
-      echo "artifact=$name exit=$rc"
+      echo "artifact=$name exit=$rc class=$klass"
       echo "  command=$JAVA_BIN --class-path <classpath> $PROBE --host $HOST --mappings $MAPPINGS --libraries $LIB_SPEC --artifact $jar"
-      echo "  verdict=$(grep -a -m1 -E '^LOAD_NOT_RUN|^LOAD_REFUSED' "$OUT/logs/$name.stdout" 2>/dev/null)"
+      echo "  verdict=${verdict_line:-none（没有判决行：按「没跑起来」处理，不记「被拒绝」）}"
       echo "  stderr-first=$(head -n 1 "$OUT/logs/$name.stderr" 2>/dev/null)"
+      echo "  stdout-tail=$(tail -n 1 "$OUT/logs/$name.stdout" 2>/dev/null)"
     } >> "$OUT/not-run.txt"
     gaps="${gaps:--}"
   elif [ "$gaps" -eq 0 ]; then
@@ -458,7 +475,8 @@ else
 fi
 
 if [ "$notrun" -gt 0 ]; then
-  echo "--- 没跑起来的清单（命令行与首行原文，$notrun 件）："
+  echo "--- 没跑起来的清单（按退出码分档，命令行与判决行原文，$notrun 件）："
+  echo "LOAD_SIDE not_run_breakdown total=$notrun timeout=$notrun_timeout usage=$notrun_usage abort=$notrun_abort no-verdict=$notrun_noverdict other=$notrun_other"
   cat "$OUT/not-run.txt"
 fi
 

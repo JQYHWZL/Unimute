@@ -267,7 +267,7 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
                 if (lc == "LOAD_OK" || lc == "PASS") l_ok++
                 else if (lc == "PARTIAL_LOAD") l_part++
                 else if (lc == "REFUSED") l_ref++
-                else if (lc == "DID_NOT_RUN" || lc == "NOT_RUN") l_notrun++
+                else if (lc ~ /^DID_NOT_RUN/ || lc == "NOT_RUN") l_notrun++
                 else l_other++
                 if (load_gaps[a] ~ /^[0-9]+$/ && load_gaps[a] + 0 > 0) l_gapa++
             }
