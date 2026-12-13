@@ -405,6 +405,23 @@ while IFS= read -r jar; do
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 fi
 
+# 首条码自检（两条，都是「读数形态」而不是业务判断）：
+#   A. `first-gap` 只许装**码**：任何一件的首条码落在环境观测标签集合里 = 环境噪声混进了缺口栏（判失败）。
+#   B. `gap-lines > 0` 而首条码为空 = **丢账形态**（有明细却没算出码）：逐件打一行诊断，不许当「无缺口」。
+# 这两条以前靠人眼看表，结果 9 件 `INSTANCE_NONE` 被读成「9 件各有缺口」，Patchouli 的 14 行明细被读成「无缺口」。
+firstgap_values=$(awk -F'\t' 'NR>1 && $5 != "" && $5 != "-" {print $5}' "$SUMMARY" | sort -u)
+bad_env=""
+while IFS= read -r code; do
+  [ -n "$code" ] || continue
+  if is_env_observation_code "$code"; then bad_env="$bad_env $code"; fi
+done <<< "$firstgap_values"
+if [ -n "$bad_env" ]; then
+  echo "LOAD_SIDE_FAILED kind=first-gap-has-observation codes=$bad_env（环境观测标签不许进 first-gap；见 scripts/lib/env-observation.sh）" >&2
+  exit 3
+fi
+echo "LOAD_SIDE_CHECK first_gap_env_labels=0 first_gap_codes=$(printf '%s' "$firstgap_values" | tr '\n' ',' | sed 's/,$//')"
+awk -F'\t' 'NR>1 && $4 != "" && $4 != "-" && ($5 == "" || $5 == "-") { printf "LOAD_SIDE_ROW_CHECK artifact=%s gap-lines=%s first-gap=-（有明细却没算出首条码：明细的 code 不是码形，或该件缺 code）\n", $1, $4 }' "$SUMMARY"
+
 # 列数自检：表头几个字段，每一行就必须几个字段。
 # 冲掉过一次：加了 gap-codes 列却只补了表头、没补行格式的第 9 个 %s，printf 把最后一个实参按格式重放，
 # 于是每一件写成「一行 8 字段 + 一行只有秒数」；下游按制品取名时读到的是 12、13 这类秒数。
