@@ -306,7 +306,7 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
                 if (lc == "LOAD_OK" || lc == "PASS") l_ok++
                 else if (lc == "PARTIAL_LOAD") l_part++
                 else if (lc == "REFUSED") l_ref++
-                else if (lc == "DID_NOT_RUN" || lc == "NOT_RUN") l_notrun++
+                else if (lc ~ /^DID_NOT_RUN/ || lc == "NOT_RUN") l_notrun++
                 else l_other++
                 if (load_gapa[a] ~ /^[0-9]+$/ && load_gapa[a] + 0 > 0) l_gapa++
             }
@@ -323,9 +323,10 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
             if (load_fabric != "") printf "%s\n（同一行也在 `load-side/fabric-api.txt`：装载面的语料事实，与上面计划面的 `fabric-api-staged` 是两个量）\n", load_fabric
             else printf "\nLOAD_SIDE_FABRIC_API=ABSENT（artifact 里没有这一行：按未取到处理，不许当成 needed=yes / present=yes）\n"
             printf "\n#### 装载面（HostLauncher.assemble，不启动游戏；判据 LoadReport.gaps==0）\n\n"
-            printf "| total | LOAD_OK | PARTIAL_LOAD | REFUSED | DID_NOT_RUN | NOT_MEASURED | gap-artifacts | gap-lines | not-effective-lines | load_rate |\n"
+            printf "| total | LOAD_OK | PARTIAL_LOAD | REFUSED | DID_NOT_RUN | NOT_MEASURED | partial-report-artifacts（件数） | gap-detail-lines（行数） | not-effective-lines（未生效明细） | load_rate |\n"
             printf "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
             # 三栏三源，单位不同（runbook §4.8）：件数 / GAP 明细行数 / 全部没生效明细行数。
+            # 旧名 gap-artifacts / gap-lines → 新名 partial-report-artifacts / gap-detail-lines；读侧按表头名取列，改名不靠位置。
             # `-` 是「没测到」，不是 0；有 `-` 时把和报成全量就是撒谎，所以同时报出「几件没测到」。
             gaplines_sum = 0; gaplines_unknown = 0
             nel_sum = 0; nel_unknown = 0
@@ -338,10 +339,10 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
             if (l_notrun + l_nm + l_other == 0 && l_meas > 0) rate = sprintf("%.4f", l_ok / l_meas)
             else rate = sprintf("NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=%d NOT_MEASURED=%d other=%d)", l_notrun, l_nm, l_other)
             printf "| %d | %d | %d | %d | %d | %d | %d | %d | %s | %s |\n", l_meas, l_ok, l_part, l_ref, l_notrun, l_nm, l_gapa, gaplines_sum, nel_cell, rate
-            printf "\n装载面分码分布：total=%d | LOAD_OK=%d PARTIAL_LOAD=%d REFUSED=%d DID_NOT_RUN=%d NOT_MEASURED=%d other=%d；gap-artifacts=%d 件（债），gap-lines=%d 行（GAP 明细），not-effective-lines=%s（全部没生效明细；`-` 的件不计入和）\n",
+            printf "\n装载面分码分布：total=%d | LOAD_OK=%d PARTIAL_LOAD=%d REFUSED=%d DID_NOT_RUN=%d NOT_MEASURED=%d other=%d；partial-report-artifacts=%d 件（债），gap-detail-lines=%d 行（GAP 明细），not-effective-lines=%s（全部没生效明细；`-` 的件不计入和）\n",
                    l_meas, l_ok, l_part, l_ref, l_notrun, l_nm, l_other, l_gapa, gaplines_sum, nel_cell
             if (gaplines_unknown > 0)
-                printf "gap-lines 有 %d 件没测到（表里该栏是 `-`）：这一栏的和对这几件不成立，别把和当全量。\n", gaplines_unknown
+                printf "gap-detail-lines 有 %d 件没测到（表里该栏是 `-`）：这一栏的和对这几件不成立，别把和当全量。\n", gaplines_unknown
             if (fallback_names != "")
                 printf "\nload-columns=position-fallback(%s)：summary-load.tsv 的表头缺这些名字，按位置兜底——表头真变了，先查那个。\n", fallback_names
             else

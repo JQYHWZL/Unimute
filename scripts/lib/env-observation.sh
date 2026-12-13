@@ -19,8 +19,15 @@
 # 命中返回 0。只列出**已定因**的家族，不要在这里做宽泛前缀匹配——宽泛匹配会把真实缺口也吞掉。
 
 is_env_observation_code() {
+  # 名单必须与产出方逐条对齐：`convert/classification/InstanceLocator.java` 的 `observations.add(...)` 里
+  # 出现的标签就是这些（INSTANCE_FROM_PATH / INSTANCE_ROOT / INSTANCE_NONE / INSTANCE_VERSION_UNRESOLVED /
+  # INSTANCE_ONLY_ONE_VERSION / INSTANCE_MANY_VERSIONS / INSTANCE_LOADER）。
+  # **故意不收** `INSTANCE_CACHE_UNREADABLE`：它由 `convert/NestedModules.java:204` 作为**缺陷**上报，
+  # 收进来就是把一条真缺陷洗成环境噪声。前缀匹配同理不做——`INSTANCE_` 前缀下两种都有。
   case "${1:-}" in
-    INSTANCE_NONE|INSTANCE_ROOT|INSTANCE_EVIDENCE_UNREADABLE|INSTANCE_AMBIGUOUS)
+    INSTANCE_NONE|INSTANCE_ROOT|INSTANCE_EVIDENCE_UNREADABLE|INSTANCE_AMBIGUOUS|\
+    INSTANCE_FROM_PATH|INSTANCE_VERSION_UNRESOLVED|INSTANCE_ONLY_ONE_VERSION|INSTANCE_MANY_VERSIONS|\
+    INSTANCE_LOADER)
       return 0
       ;;
     *)
