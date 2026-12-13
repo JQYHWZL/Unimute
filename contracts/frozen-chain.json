@@ -3480,5 +3480,17 @@
     "changed" : [ "build.gradle", "contracts/compat.json" ],
     "removed" : [ ],
     "reason" : "批 51b 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle 的 gameTest 依赖块补一行 gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'（这个配置面在 CI 上一直是 skipped，而 gameTest 用例运行期确实需要它；org.apache.maven:maven-artifact 刻意不加，因为 main 真正 import 的正是我们自有的 5 个 org.apache.maven.artifact.versioning.* 垫片，再加真 jar 就是同一个 FQN 两份定义）；contracts/compat.json 的 loader 条目 sha256 随 build.gradle 重算（CompatContract.write，verify() 返回空）。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 323,
+    "version" : "1.2.349",
+    "manifestSha256" : "f4efedf3d3d01fbe27f7d40d05131f0c7fd5d16270212be3df36bb77b2f682ef",
+    "anchorSha256" : "74eac6ab0617fe91993a50ca7cbd78d12d634741ecac5157f2733db73cb9bb50",
+    "previousEntrySha256" : "faf9b5741a5eae14be6b1162d473cbe59b32180e603f553700d5043969da6334",
+    "commit" : "5a45ba319b1d9f54a91621e15bdaac93480325c8",
+    "parentCommit" : "9f6dbb5e2e45b872bc009a8206d50f96072b90d2",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 52 合成一批，冻结根内新增 1 / 变更 0 / 移除 0：新增 src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java（继承链断点的三档分类：第三方父类缺席记「可选跳过」、不记我方债，混档从重；配「把判据缩回二档必须红」的反证）。同批的产品侧改动 preflight/{InjectionTargetRegistry,MixinPreflight,host/JarInjectionTargetRegistry} 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }

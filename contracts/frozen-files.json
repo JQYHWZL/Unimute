@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.348",
+  "frozenVersion" : "1.2.349",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 51b 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle 的 gameTest 依赖块补一行 gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'（这个配置面在 CI 上一直是 skipped，而 gameTest 用例运行期确实需要它；org.apache.maven:maven-artifact 刻意不加，因为 main 真正 import 的正是我们自有的 5 个 org.apache.maven.artifact.versioning.* 垫片，再加真 jar 就是同一个 FQN 两份定义）；contracts/compat.json 的 loader 条目 sha256 随 build.gradle 重算（CompatContract.write，verify() 返回空）。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ ],
-    "changed" : [ "build.gradle（f5cc0476dec2a2e3ebd146e9090479b3ff24ddb9b3e5922457081bd6a8d1392c → 1e0a79d56f56eaa7e23ffc92c3c529b4aba501a1004a006883754edadc577bfa）", "contracts/compat.json（38621d1d1f6ae925e2f94c9e2a327072efe9948bdbed37d7dc7cf5fe66df4355 → 8e4160472dcd1ba96aa9ddf5ea5243cfdac800aae62f7529421d96128359021e）" ],
+    "reason" : "批 52 合成一批，冻结根内新增 1 / 变更 0 / 移除 0：新增 src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java（继承链断点的三档分类：第三方父类缺席记「可选跳过」、不记我方债，混档从重；配「把判据缩回二档必须红」的反证）。同批的产品侧改动 preflight/{InjectionTargetRegistry,MixinPreflight,host/JarInjectionTargetRegistry} 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1653,6 +1653,11 @@
     "added" : [ ],
     "changed" : [ "build.gradle（f5cc0476dec2a2e3ebd146e9090479b3ff24ddb9b3e5922457081bd6a8d1392c → 1e0a79d56f56eaa7e23ffc92c3c529b4aba501a1004a006883754edadc577bfa）", "contracts/compat.json（38621d1d1f6ae925e2f94c9e2a327072efe9948bdbed37d7dc7cf5fe66df4355 → 8e4160472dcd1ba96aa9ddf5ea5243cfdac800aae62f7529421d96128359021e）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 52 合成一批，冻结根内新增 1 / 变更 0 / 移除 0：新增 src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java（继承链断点的三档分类：第三方父类缺席记「可选跳过」、不记我方债，混档从重；配「把判据缩回二档必须红」的反证）。同批的产品侧改动 preflight/{InjectionTargetRegistry,MixinPreflight,host/JarInjectionTargetRegistry} 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2271,6 +2276,7 @@
     "src/test/java/dev/unimute/preflight/host/ShimSourcePresenceTest.java" : [ "aJarThatDeclaresItsShimClassesIsReadAsShimsAndNamedInTheLine", "aShimSourcePassedDirectlyIsIndexedAsShimFace", "anIndexWithoutAnyShimSourceSaysWhyThereIsNothing", "theVerifiedSheetUpgradesTheDeclaredClassWithoutBeingDowngraded", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/SrgMultiCandidateResolutionTest.java" : [ "oneSrgNameMappedToOneOfficialMemberStaysResolved", "oneSrgNameMappedToTwoOfficialMembersResolvesAsMultiple" ],
     "src/test/java/dev/unimute/preflight/host/SyntheticMemberIndexTest.java" : [ "lambdaBodiesAndBridgesReachTheIndexWithTheirSyntheticFlag", "method", "theArtifactCountsItsSyntheticMembers" ],
+    "src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java" : [ "aParentFromAThirdPartyModIsAnOptionalSkipNotAGap", "aParentOnOurOwnFaceStillReportsTheIndexGap" ],
     "src/test/java/dev/unimute/preflight/host/WildcardSelectorGapTest.java" : [ "bareNameStillResolvesAgainstTheHostMethodTable", "genuinelyBrokenSyntaxStillRefusesWithTheMalformedCode", "m", "plusQuantifierReportsItsOwnMeaning", "quantifierSelectorsAreACapabilityGapNotMalformed", "tick" ],
     "src/test/java/dev/unimute/preflight/selector/DottedOwnerSelectorTest.java" : [ "bareDottedClassNameStaysMalformed", "brokenDescriptorsStayMalformed", "dottedOwnerMethodSelectorIsQualified", "internalNameWithDottedSeparatorIsQualified", "simpleDottedOwnerFieldSelectorIsQualified" ],
     "src/test/java/dev/unimute/preflight/selector/SelectorDescriptorOriginTest.java" : [ "bareNameInMixinAttributeStaysResolvable", "everyGapDecisionCarriesARegisteredCode", "explicitSelectorNeedsNoGapAtAnyOrigin", "malformedSelectorStaysTheModsFaultAtAnyOrigin" ],
@@ -4386,6 +4392,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/SyntheticMemberIndexTest.java",
     "sha256" : "2bc385d1463b6a0e4c02bca8ba97c3ef7861dc9c6028fb143892af1f83fb090b"
+  }, {
+    "path" : "src/test/java/dev/unimute/preflight/host/ThirdPartyParentIsNotOurDebtTest.java",
+    "sha256" : "abd3137f39ee65cd42e5a82958ae6afd787c923f44165e0583e0f70e2eab7a35"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/WildcardSelectorGapTest.java",
     "sha256" : "7e8876370011776c6f03e56c093178ef819cbd0294449aecec731f6e9e08206d"
