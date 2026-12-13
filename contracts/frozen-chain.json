@@ -3204,5 +3204,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java", "src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java", "src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java" ],
     "removed" : [ ],
     "reason" : "#528 与 #533 合成一批，并把 ClassCoverageTest 里那条误导性断言消息统一到 absent：渲染替换者判据只算一处（Verdict 带出 pipelineReplacing）、事件缺口按声明计数，外加一条历史写法的消息文本更正。新增 2 / 变更 1 / 移除 0。新增 src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java、src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java；变更 src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java（消息里「印成 -」改「印成 absent」，断言本身已在 seq 298 由 ? 改成 absent）。plan/**、host/**、preflight/** 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 300,
+    "version" : "1.2.326",
+    "manifestSha256" : "e50dc740cb087453884c715edae63c0efe056efe7cb2fb1f24db4e1073a6f521",
+    "anchorSha256" : "27cc09d8319fffc7b15b2249b81b7b21affca4141277cedcfe43797cec747ea3",
+    "previousEntrySha256" : "744420a80b49de64ceac08466221c462b1e9f7a9b967050923ff9ef3539008a8",
+    "commit" : "6cc437295310636946c3dc4b3f35c515c9d0db27",
+    "parentCommit" : "2bd31b6dcb7b56fb0740bf1553b87a5afe018d62",
+    "added" : [ "src/test/java/dev/unimute/install/InstallerEndToEndTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/install/InstallerEndToEndTest.java" ],
+    "removed" : [ ],
+    "reason" : "#531 安装程序端到端：手动路径与安装器产物一致性、拒绝后事务边界（抓到失败路径遗留备份目录的真缺陷），并补两次沙箱启动证据。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/install/InstallerEndToEndTest.java；install/** 不在冻结根内，Backup.java 与 InstallTransaction.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
