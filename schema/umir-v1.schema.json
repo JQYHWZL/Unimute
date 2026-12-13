@@ -406,7 +406,7 @@
           "minLength": 1
         },
         "strategy": {
-          "description": "注入策略；OVERWRITE 为排他策略，参与冲突判定。",
+          "description": "注入策略；OVERWRITE 为排他策略，参与冲突判定。MODIFY_EXPRESSION_VALUE 改 @At 落点处 INVOKE 之后的返回值，MODIFY_RETURN_VALUE 改方法 RETURN 前的返回值：两族各占一枚值，不并进 MODIFY_ARG，否则 IR 会丢掉注解种类。",
           "enum": [
             "OVERWRITE",
             "INJECT",
@@ -414,6 +414,8 @@
             "MODIFY_ARG",
             "MODIFY_VARIABLE",
             "MODIFY_CONSTANT",
+            "MODIFY_EXPRESSION_VALUE",
+            "MODIFY_RETURN_VALUE",
             "ACCESSOR",
             "INVOKER"
           ]

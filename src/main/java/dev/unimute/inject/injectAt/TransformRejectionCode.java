@@ -223,6 +223,8 @@ public enum TransformRejectionCode {
      * 与「实例处理器打在 static 目标上（真的不成立）」才分得开。
      */
     ARG_INSTANCE_HANDLER_UNIMPLEMENTED,
+    /** MixinExtras 的「改返回值」两族（{@code @ModifyExpressionValue} / {@code @ModifyReturnValue}）尚未实现变换。 */
+    MODIFY_VALUE_UNIMPLEMENTED,
 
     /** 实参族处理器的形状与被改写的那一格类型不符（要求 {@code (T)T}）。 */
     ARG_HANDLER_DESCRIPTOR_MISMATCH,
