@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "94657b5394327f87c2845c657cce36e13ba3b0c290e32c3fbd64df2d77b7a229",
+  "sha256" : "5f1ffa73ba068332b342c0c2d4af8eaa891df737c48b068a1fdcbd41c4d85b80",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 44 合成一批：#582 的 Forge 侧「已投递表」漂移哨兵带来一条新用例，本笔新增 1 / 变更 0 / 移除 0，新增 src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java（哨兵比对 HostRunner 实际投递的 Forge 事件与实际登记表，两边漂移即红）；同批 #585 只改 src/main/java/dev/unimute/adapt/event/EventKind.java（白名单改引真类真常量），不在冻结根内、不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.341"
+  "lastChangeReason" : "批 45 合成一批，冻结根内新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java（撤掉 fabric-api event 面 36 个同名垫片之后反向钉住：产物里不许再有这些类；声明依赖却没装时按 DEPENDENCY_MISSING 拒绝；四条方向用例——fabric-api 缺按缺依赖拒、fabricloader 缺不拒、fabric-language-kotlin 缺按缺依赖拒、forge-* 与 neoforge-* 缺不拒因为 API 面由本加载器提供）；变更 src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java（CommandRegistrationCallback 那半断言随垫片退役，TriConsumer 半原样保留）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 增 MOD_SHIM_MEMBER_ABSENT 与 SHIM_MEMBER_UNIMPLEMENTED 两码）。产品侧改动（failure/CapabilityGapCodes、failure/CodeLabels、host/HostFailure、depend/{DependencyGraph,DependencySources}、net/fabricmc/fabric/** 36 个类删除）与生成表 docs/refusal-codes.json、handoffs 两张垫片面账本都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.342"
 }
