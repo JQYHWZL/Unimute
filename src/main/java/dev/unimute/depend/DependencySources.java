@@ -178,6 +178,28 @@ public record DependencySources(List<Candidate> candidates, Map<String, String> 
      */
     private static final java.util.Set<String> PENDING_PLATFORM_MODULES = java.util.Set.of();
 
+    /**
+     * 由本加载器<b>作答为已满足</b>的 API 面前缀：Forge / NeoForge 的 API 面（{@code net/minecraftforge/**}、
+     * {@code net/neoforged/**}）是我们自己垫的，模组声明一个 {@code forge-*} / {@code neoforge-*} 依赖而
+     * 集合里没有同名制品时，我们的作答是「已满足」，不是「缺依赖」也不是「我们欠着」——
+     * 依据是 crew 的命名空间三分：Fabric API 归模组，Forge/NeoForge API 面归我们，原版归 Minecraft。
+     *
+     * <p>{@code fabric-} 不在这里：Fabric API 由独立模组提供，缺了就是安装侧缺依赖；
+     * {@code quilt-} 也不在：Quilt 面我们不提供，同样按缺依赖拒。
+     */
+    private static final List<String> PLATFORM_ANSWERED_PREFIXES = List.of("forge-", "neoforge-");
+
+    /** 这个 id 是否由我们作答为「已满足」（Forge / NeoForge API 面），不参与依赖判定。 */
+    public static boolean platformAnswered(String modId) {
+        String id = modId.toLowerCase(java.util.Locale.ROOT);
+        for (String prefix : PLATFORM_ANSWERED_PREFIXES) {
+            if (id.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** 这个 id 是不是「我们该提供但还没提供」的平台模块（第 6 档归属判定用）。 */
     public static boolean platformModule(String modId) {
         return PENDING_PLATFORM_MODULES.contains(modId.toLowerCase(java.util.Locale.ROOT));

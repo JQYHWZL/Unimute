@@ -158,8 +158,25 @@ class RetiredFabricApiEventShimsTest {
                 "归因是模组缺陷（它要求的东西没装），不是我们的债：" + refused.refusals());
     }
 
-    /** 一个只声明 {@code dependencyId} 为必需依赖的模组，装载集合里只有它自己。 */
-    private static DependencyGraph.Verdict resolveWithOnlyDependency(String dependencyId) {
+    /**
+     * 反例三：{@code forge-*} / {@code neoforge-*} 依赖缺了**不拒**。
+     *
+     * <p>依据是 crew 的命名空间三分：Fabric API 由模组提供，**Forge / NeoForge 的 API 面由本加载器提供**
+     * （{@code net/minecraftforge/**}、{@code net/neoforged/**} 是我们垫的），原版由 Minecraft 提供。
+     * 所以模组声明一个 Forge/NeoForge API 面 id 而集合里没有同名制品时，我们的作答是「已满足」；
+     * 把它判成缺依赖，等于把一整片 Forge 侧语料打成拒绝。
+     */
+    @Test
+    void forgeAndNeoForgeApiSurfaceDependenciesAreAnsweredByTheLoader() {
+        for (String id : List.of("forge-core", "neoforge-api")) {
+            DependencyGraph.Verdict verdict = resolveWithOnlyDependency(id);
+            assertTrue(
+                    verdict instanceof DependencyGraph.Verdict.Accepted,
+                    "Forge / NeoForge API 面由本加载器提供，缺同名制品不是缺依赖：" + id + " → " + verdict);
+        }
+    }
+
+    /** 一个只声明 {@code dependencyId} 为必需依赖的模组，装载集合里只有它自己。 */    private static DependencyGraph.Verdict resolveWithOnlyDependency(String dependencyId) {
         UmIr.Mod mod = new UmIr.Mod(
                 UmIr.VERSION,
                 "fabric",
