@@ -3228,5 +3228,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java" ],
     "removed" : [ ],
     "reason" : "#539 已投递的 Forge 事件不再记成 EVENT_UNMAPPED：新增 host/PostedForgeEvents 五条带文件与行号的投递点，扫描器先查该表，①档不再记缺口、②档照旧。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java；host/** 与 handoffs/** 不在冻结根内，HostRunner.java 与 PostedForgeEvents.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 302,
+    "version" : "1.2.328",
+    "manifestSha256" : "3da042953dc5293adea31bd32c978495630f7041454b223cc246a1ce8a5d9982",
+    "anchorSha256" : "3e9d23c98ff7876c76fd9b44518d7d0315c8f7e3859c338a742317614c614f24",
+    "previousEntrySha256" : "df39806313134658306c789b044553722c648863494362b8bdf47e620ea5f271",
+    "commit" : "0bf7f53b96fcee45d7c972fb2ef461817ac08cdc",
+    "parentCommit" : "436a212b569a7ab6975e6b3be5614a845051ff9d",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexLibraryManifestCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostMemberProjectionCandidateWalkTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/HostIndexLibraryManifestCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostMemberProjectionCandidateWalkTest.java" ],
+    "removed" : [ ],
+    "reason" : "#541 与 #542 合成一批：前者修 @Accessor 候选走查里共享 visited 让后续候选被跳过的反模式，后者让 --library-manifest 的 coverage=COMPLETE 只在 missing==0 时成立、excluded-by-rule 可见但不进分母。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberProjectionCandidateWalkTest.java、src/test/java/dev/unimute/preflight/host/HostIndexLibraryManifestCoverageTest.java；preflight/host/** 与 scripts/** 不在冻结根内，HostMemberProjection.java、HostIndexJarMain.java 与 scripts/host-index.sh 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
