@@ -1441,6 +1441,23 @@ jobs:
           exit 0
 
       # 两面并列表 + 对账；表出不来或对账不过 -> exit 1（与 batch 同一条硬要求）。
+      # 把逐件 stdout 里的 CLIENT_UNMAPPED 行抽成一个**小文件**进 artifact。
+      # 理由：装载面逐件日志不上传（45 份可能几百 MB），但「这一族长什么样」必须可复核——
+      # 没有原文，读的人只能看到条数，而条数分不清「适配面没实现 / 扫描器判据错 / 声明畸形」。
+      - name: "Extract CLIENT_UNMAPPED lines (small artifact)"
+        if: always()
+        run: |
+          set +e
+          out=build/load-side/client-unmapped.txt
+          : > "$out"
+          if [ -d build/load-side/logs ]; then
+            for f in build/load-side/logs/*.stdout; do
+              [ -f "$f" ] || continue
+              grep -a 'CLIENT_UNMAPPED' "$f" 2>/dev/null | sed "s|^|$(basename "$f" .stdout)	|" >> "$out"
+            done
+          fi
+          echo "CLIENT_UNMAPPED lines=$(wc -l < "$out") bytes=$(wc -c < "$out")"
+
       - name: Roll the two-face table
         if: always()
         run: |
@@ -1525,6 +1542,7 @@ jobs:
             build/load-side/report.md
             build/load-side/summary-load.tsv
             build/load-side/README.txt
+            build/load-side/client-unmapped.txt
             build/load-side-batch.log
             build/load-side-batch/logs/batch-*.stdout
             build/load-side-batch/logs/batch-*.stderr
