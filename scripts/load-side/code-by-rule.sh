@@ -44,7 +44,7 @@ mkdir -p "$(dirname "$OUT_FILE")" || fail out-dir "建不出输出目录：$(dir
 
 # 逐行抽 code 与 rule。`-a` 是必须的：日志里混着非 UTF-8 的旧行，grep 不加 -a 会把整份当二进制跳过。
 # 带码行：两种书写算同一种事实（`code=X` 与 `[X]`）。
-CODED_PATTERN='code=[A-Za-z0-9_]+|\[[A-Z][A-Z0-9_]{2,}\]'
+CODED_PATTERN='code=[A-Za-z0-9_]+|\[[A-Z][A-Z0-9_]{2,}\]|^host-gap +[A-Z][A-Z0-9_]{2,} '
 coded_lines=$(grep -ahaE "$CODED_PATTERN" "$LOGS"/*.stdout "$LOGS"/*.detail.txt 2>/dev/null | wc -l | tr -d ' ')
 
 # 聚合：先按 (code, rule) 计数，再排序。awk 只认 `code=` 之后的第一个记号，不猜别的字段位置。
@@ -54,6 +54,10 @@ agg=$(grep -ahaE "$CODED_PATTERN" "$LOGS"/*.stdout "$LOGS"/*.detail.txt 2>/dev/n
         code = "";
         if (match($0, /code=[A-Za-z0-9_]+/)) {
           code = substr($0, RSTART + 5, RLENGTH - 5);
+        } else if (match($0, /^host-gap +[A-Z][A-Z0-9_]{2,} /)) {
+          code = substr($0, RSTART, RLENGTH);
+          sub(/^host-gap +/, "", code);
+          sub(/ +$/, "", code);
         } else if (match($0, /\[[A-Z][A-Z0-9_]{2,}\]/)) {
           # `LoadReport.abandonedLines()` 的渲染是 `… [CLIENT_UNMAPPED]：…`，码在方括号里。
           code = substr($0, RSTART + 1, RLENGTH - 2);
