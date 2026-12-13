@@ -89,16 +89,65 @@ else
 fi
 
 # ---- 逐件表 + 三张汇总 ----
-awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGEST" -v ns_evidence="$NS_EVIDENCE" '
+# 环境/结构性行：不属于「这件制品缺什么」，不进 first-gap（接 UNIM-159 的 INSTANCE_* 与 corpus-structural）。
+# 用前缀匹配是因为那一族还会长；追加清单走 TWO_FACE_ENV_CODES（逗号分隔）。
+ENV_PREFIXES=${TWO_FACE_ENV_PREFIXES:-INSTANCE_}
+ENV_CODES=${TWO_FACE_ENV_CODES:-corpus-structural}
+
+awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGEST" -v ns_evidence="$NS_EVIDENCE" \
+  -v env_prefixes="$ENV_PREFIXES" -v env_codes="$ENV_CODES" '
+  # 表头必须先于「跳过第一行」处理：反过来的话 idx[] 永远空，取列退化成 $0（整行当列值）。
+  FILENAME == ARGV[2] && FNR == 1 {
+    # 按表头名取列，不按位置：装载面的列还在长（最近加了 gap-codes），写死列号迟早错一位。
+    for (i = 1; i <= NF; i++) idx[$i] = i
+    next
+  }
   FNR == 1 { next }
   FILENAME == ARGV[1] { plan[$1] = $2; seen[$1] = 1; next }
   FILENAME == ARGV[2] {
-    load[$1] = $2; load_ga[$1] = $3; load_gl[$1] = $4; load_fg[$1] = $5; load_ns[$1] = $6; next
+    load[$1] = $2
+    load_ga[$1] = $(idx["gap-artifacts"] ? idx["gap-artifacts"] : 3)
+    load_gl[$1] = $(idx["gap-lines"] ? idx["gap-lines"] : 4)
+    load_fg[$1] = $(idx["first-gap"] ? idx["first-gap"] : 5)
+    load_codes[$1] = $(idx["gap-codes"] ? idx["gap-codes"] : 0)
+    load_ns[$1] = $(idx["namespace"] ? idx["namespace"] : 6)
+    next
   }
   END {
     count = 0
     for (name in seen) all[++count] = name
     for (i = 1; i <= count; i++) for (j = i + 1; j <= count; j++) if (all[i] > all[j]) { t = all[i]; all[i] = all[j]; all[j] = t }
+
+    npref = split(env_prefixes, pref, ",")
+    ncode = split(env_codes, known, ",")
+    for (i = 1; i <= count; i++) {
+      name = all[i]
+      codes = load_codes[name]
+      if (codes == "" || codes == "-") {
+        # 没有码清单时只能看首条码：它若本身是环境行，也不能当「这件制品缺什么」。
+        fg0 = (load_fg[name] == "" ? "-" : load_fg[name])
+        is_env0 = 0
+        for (p = 1; p <= npref; p++) { if (pref[p] != "" && index(fg0, pref[p]) == 1) is_env0 = 1 }
+        for (p = 1; p <= ncode; p++) { if (known[p] != "" && fg0 == known[p]) is_env0 = 1 }
+        if (is_env0) { env_of[name] = fg0; env_count++; eff_fg[name] = "(only-environment)" }
+        else eff_fg[name] = fg0
+        continue
+      }
+      nc = split(codes, cl, ",")
+      eff = "-"; envlist = ""
+      for (k = 1; k <= nc; k++) {
+        c = cl[k]
+        is_env = 0
+        for (p = 1; p <= npref; p++) { if (pref[p] != "" && index(c, pref[p]) == 1) is_env = 1 }
+        for (p = 1; p <= ncode; p++) { if (known[p] != "" && c == known[p]) is_env = 1 }
+        if (is_env) { envlist = envlist (envlist == "" ? "" : ",") c }
+        else if (eff == "-") eff = c
+      }
+      eff_fg[name] = (eff == "-" ? (envlist == "" ? "-" : "(only-environment)") : eff)
+      env_of[name] = envlist
+      if (envlist != "") env_count++
+    }
+
 
     tsv = out "/per-artifact.tsv"
     printf "artifact\tplan\tload\tgap-artifacts\tgap-lines\tfirst-gap\tnamespace\n" > tsv
@@ -107,7 +156,7 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
       printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", name, plan[name], load[name],
         (load_ga[name] == "" ? "-" : load_ga[name]),
         (load_gl[name] == "" ? "-" : load_gl[name]),
-        (load_fg[name] == "" ? "-" : load_fg[name]),
+        (eff_fg[name] == "" ? "-" : eff_fg[name]),
         (load_ns[name] == "" ? "-" : load_ns[name]) >> tsv
       pl = plan[name]; lo = load[name]
       if (pl == "NOT_MEASURED") plan_notmeasured++
@@ -130,13 +179,14 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
       }
       if (pl == "PLAN_OK" && lo != "PASS") {
         divergences++
-        div = div sprintf("\n- `%s` 计划面 `PLAN_OK` → 装载面 `%s`（首条缺口码 `%s`）", name, lo, (load_fg[name] == "" ? "-" : load_fg[name]))
+        div = div sprintf("\n- `%s` 计划面 `PLAN_OK` → 装载面 `%s`（首条缺口码 `%s`）", name, lo, ((eff_fg[name] == "" ? "-" : eff_fg[name])))
       }
       if (pl ~ /^PLAN_/ && (lo == "REFUSED" || lo == "DID_NOT_RUN")) {
         worse++
         worse_list = worse_list sprintf("\n- `%s` `%s` → `%s`", name, pl, lo)
       }
     }
+    # 逐个制品：把环境/结构性码挑出去，first-gap 只留真正的制品缺口。
     md = out "/two-face.md"
     printf "## 两面并列\n\n" > md
     printf "- evidence.corpus    = `%s`（artifacts=%d）\n", corpus_digest, count >> md
@@ -154,7 +204,7 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
       printf "| `%s` | %s | **%s** | %s | %s | %s | %s |\n", name, plan[name], load[name],
         (load_ga[name] == "" ? "-" : load_ga[name]),
         (load_gl[name] == "" ? "-" : load_gl[name]),
-        (load_fg[name] == "" ? "-" : load_fg[name]),
+        (eff_fg[name] == "" ? "-" : eff_fg[name]),
         (load_ns[name] == "" ? "-" : load_ns[name]) >> md
     }
     printf "\n### 计划面分组（转换 + 预检 + 静态计划，不装载）\n\n" >> md
@@ -164,6 +214,16 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
     printf "measured=%d PASS(load)=%d PARTIAL_LOAD=%d REFUSED=%d DID_NOT_RUN=%d\n",
       load_measured, load_pass, load_partial, load_refused, load_notrun >> md
     if (load_notrun > 0) { printf "\nDID_NOT_RUN 具名清单：%s\n", did_not_run_list >> md; printf "\nDID_NOT_RUN>0：本批**不出 load_rate**（没跑起来既不是通过也不是拒绝）。\n" >> md }
+    printf "\n### 环境/结构性行（不计入 first-gap）\n\n" >> md
+    if (env_count > 0) {
+      printf "含环境/结构性码的制品 %d 件（前缀 %s；清单 %s）：\n\n", env_count, env_prefixes, env_codes >> md
+      for (i = 1; i <= count; i++) {
+        name = all[i]
+        if (env_of[name] != "") printf "- `%s` — %s\n", name, env_of[name] >> md
+      }
+    } else {
+      printf "无：本批没有制品带环境/结构性码。\n" >> md
+    }
     printf "\n### 两面分歧清单\n\n" >> md
     printf "分歧件数（计划面 PLAN_OK 而装载面不是 PASS）= %d\n", divergences >> md
     if (div != "") printf "%s\n", div >> md
