@@ -1879,13 +1879,17 @@ jobs:
           epoch=$(git log -1 --format=%ct HEAD)
           echo "source_epoch=$epoch utc=$(date -u -d "@$epoch" +%Y-%m-%dT%H:%M:%SZ)"
           echo "$epoch" > build/dist-epoch.txt
-          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --dist build/loader-dist --out build/release-a --rebuilt-identical pending
+          # `tee` 到文件：本仓 `gh api actions/jobs/<id>/logs` 常返回 404/0 字节，
+          # 失败原因必须能随 artifact 取回来，否则「红了但不知道为什么」会再演一次。
+          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --dist build/loader-dist --out build/release-a --rebuilt-identical pending 2>&1 | tee build/dist-a.log
+          exit ${PIPESTATUS[0]}
 
       - name: Packaging B (same tree, same epoch)
         run: |
           set -uo pipefail
           epoch=$(cat build/dist-epoch.txt)
-          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --dist build/loader-dist --out build/release-b --rebuilt-identical pending
+          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --dist build/loader-dist --out build/release-b --rebuilt-identical pending 2>&1 | tee build/dist-b.log
+          exit ${PIPESTATUS[0]}
 
       # 逐文件比：文件名集合一致 + 每个文件 sha256 一致。少一个文件也算不同。
       - name: Reproducibility check (A vs B)
@@ -1921,6 +1925,19 @@ jobs:
             echo "- 可复现：$(cat build/dist-epoch.txt | sed 's/^/epoch=/')（同一棵树打两次逐文件一致）"
             echo "- 墙钟：$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # 失败也要把这些留下：打包的诊断（含 DIST_RELEASE_FAILED 行）与两轮清单。
+      - name: Upload packaging diagnostics (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-release-diag-${{ github.sha }}
+          path: |
+            build/dist-a.log
+            build/dist-b.log
+            build/release-a/build-manifest.json
+            build/release-b/build-manifest.json
+          if-no-files-found: warn
 
       - name: Upload the release
         uses: actions/upload-artifact@v4
