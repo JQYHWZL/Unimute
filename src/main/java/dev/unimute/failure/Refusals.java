@@ -416,6 +416,26 @@ public final class Refusals {
     public static final String MOD_METADATA_INVALID = "MOD_METADATA_INVALID";
 
     /**
+     * 描述文件在、但里面缺了某个必需字段（键不存在，或读出来是空串）。
+     *
+     * <p><b>什么情况才算命中</b>：读取必需键时该键缺席或为空。
+     *
+     * <p>必须与 {@link #MOD_METADATA_MISSING} 分开：那个说的是「整份描述文件没写」，
+     * 这个是「文件在、里面少一项」。两者混用时报表分不出「模组没声明」与「模组声明残缺」，
+     * 而修正动作对读者是不同的。归 {@code MOD_DEFECT}：缺字段是模组写的，不是我们的视野问题。
+     * detail 要给出缺的字段名、它在文件里的位置，以及我们读到的实际内容。
+     */
+    public static final String MOD_METADATA_MISSING_FIELD = "MOD_METADATA_MISSING_FIELD";
+
+    /**
+     * 描述文件的根节点不是一个 JSON 对象（写成了数组、裸字符串或标量）。
+     *
+     * <p>归 {@code MOD_DEFECT}：判的是<b>语法形态</b>，不是我们读不懂某个取值。
+     * detail 要给出根节点的实际类型与我们期望的类型。
+     */
+    public static final String MOD_METADATA_ROOT_NOT_OBJECT = "MOD_METADATA_ROOT_NOT_OBJECT";
+
+    /**
      * 注入配置文件读出来不成形（结构或取值不合法）。
      *
      * <p><b>什么情况才算命中</b>：required 不是布尔、injectors 不是对象这类形态错误。
@@ -860,6 +880,8 @@ public final class Refusals {
             MOD_METADATA_AMBIGUOUS,
             MOD_METADATA_MISSING,
             MOD_METADATA_UNREADABLE,
+            MOD_METADATA_MISSING_FIELD,
+            MOD_METADATA_ROOT_NOT_OBJECT,
             NOT_A_FORGE_MOD_ARTIFACT,
             NOT_A_NEOFORGE_MOD_ARTIFACT,
             STAGE_OUTCOME_UNKNOWN,
