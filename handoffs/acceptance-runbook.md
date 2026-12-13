@@ -171,6 +171,22 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
+### 4.5 「计划面永不可见」与「计划面漏了」要分开
+
+两面分歧分三档（`scripts/two-face-table.sh` 的「两面分歧清单」按此分节）：
+
+| 档 | 含义 | 权重 |
+| --- | --- | --- |
+| `only-environment` | 分歧只来自环境/结构性行（`INSTANCE_*` 等） | **0**：不是制品缺口 |
+| `client-mapping` | 首条码是 `CLIENT_*` 一族：客户端侧映射只在**装载**那一步落地 | 功能性：**计划面结构上永不可见** |
+| 其它 | 计划面本该看得见却没看见 | 按缺陷处理 |
+
+实据（2026-12-13，45 件）：`geckolib-forge-1.20.1-4.8.6.jar` 计划面 `PLAN_OK`、装载面 `PARTIAL_LOAD`，首条码
+`CLIENT_UNMAPPED`。它不是「计划面漏了」——客户端侧映射在静态计划里根本没有对应的那一维；
+把它并进「其它」会让我们去修一个不存在的判据缺口。
+
+**判据**：三档必须分开计数；把三档合成一个「分歧件数」往外报，等于把结构性不可见与缺陷混成一个数。
+
 ### 4.4 `load_rate` 的口径：它是「装载且零缺口」的比率，不是「能不能装」
 
 `load_rate = PASS(load) / total`，其中 `PASS(load)` 只给 `LoadReport.summary().gaps == 0` 的件。
