@@ -153,8 +153,15 @@ needs_fabric_api() { # 只看 fabric.mod.json 的 depends 段，不看 breaks/pr
 }
 
 stage_fabric_api_if_needed() {
-    FABRIC_API_STAGED=no
+    # 三态，**不许把「不需要」折进「缺件」**（审计 B）：规范要求不许拿两个值表达三种事实。
+    #   not-needed = 本组没有任何制品在 depends 里要 fabric-api —— 这一栏对该组不适用
+    #   yes        = 需要，且已放进集合
+    #   no         = 需要，但语料里没有这一件（缺件就是缺件，同时进 MISSING 由 ACCEPTANCE_MISSING 报）
+    # 旧写法初值是 no：不需要的组也被印成 no，而 no 在报表里带一句「读点不可比」，
+    # 于是每一个不含 fabric-api 依赖的组都被诬告了一次不可比。
+    FABRIC_API_STAGED=not-needed
     needs_fabric_api || return 0
+    FABRIC_API_STAGED=no
     if [ -f "$STAGE/$FABRIC_API_JAR" ]; then FABRIC_API_STAGED=yes; return 0; fi
     local found
     found=$(resolve "$FABRIC_API_JAR")
@@ -270,7 +277,7 @@ if [ -n "${VERSION_JSON:-}" ]; then CMD+=(--version-json "$VERSION_JSON"); fi
     echo "# loader_jar sha256: $(sha256sum "$DIST/unimute-loader.jar" | cut -d' ' -f1)"
     echo "# host_jar sha256: $(sha256sum "$HOST" | cut -d' ' -f1)"
     echo "# mappings sha256: $(sha256sum "$MAPPINGS" | cut -d' ' -f1)"
-    echo "# staged artifacts: $STAGED fabric-api-staged=${FABRIC_API_STAGED:-no}（组内有制品 depends fabric-api 时为 yes）"
+    echo "# staged artifacts: $STAGED fabric-api-staged=${FABRIC_API_STAGED:-unset}（not-needed=组内没有制品 depends fabric-api；no=需要但语料缺件；yes=需要且已放入）"
     if [ -n "$KEEPER_FILE" ]; then
         echo "# family dedup rule: forge > neoforge > fabric > no-loader-token (ties: corpus-1201.tsv order)"
         echo "# family keepers (family<TAB>kept artifact): $KEEPER_FILE"
@@ -325,9 +332,9 @@ if [ -f "$SUMMARY" ]; then
             if (notrun>0) printf " plan_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=%d)", notrun
             else if (total>0) printf " plan_ok_rate=%.4f(仅计划阶段，不是装载通过率)", pass/total
         }' "$SUMMARY")
-    echo "ACCEPTANCE_BATCH group=$LABEL fabric-api-staged=${FABRIC_API_STAGED:-no} $batch_line"
+    echo "ACCEPTANCE_BATCH group=$LABEL fabric-api-staged=${FABRIC_API_STAGED:-unset} $batch_line"
 fi
-echo "ACCEPTANCE_GROUP group=$LABEL staged=$STAGED fabric-api-staged=${FABRIC_API_STAGED:-no} out=$RUN_DIR judge_exit=$judge_rc"
+echo "ACCEPTANCE_GROUP group=$LABEL staged=$STAGED fabric-api-staged=${FABRIC_API_STAGED:-unset} out=$RUN_DIR judge_exit=$judge_rc"
 if [ "${#MISSING[@]}" -gt 0 ]; then
     echo "ACCEPTANCE_MISSING count=${#MISSING[@]} names=${MISSING[*]}"
 fi
