@@ -99,28 +99,60 @@ final class InstallTransaction {
         String installId = UUID.randomUUID().toString();
         Backup.Done backup = Backup.create(root, installId, TOOL_VERSION, existing, created);
 
-        byte[] versionBytes = versionJsonBytes(shape, bootJarVersion);
-        write(versionJson, versionBytes);
-        write(jarTarget, readBootJar(bootJar));
-        if (!profilesRelative.isEmpty()) {
-            write(profilesTarget, withProfileEntry(profilesTarget, shape.versionId()));
-        }
-        java.util.Map<String, String> installed = new java.util.LinkedHashMap<>();
-        for (String relative : created) {
-            Path written = root.resolve(relative);
-            if (Files.isRegularFile(written)) {
-                installed.put(relative, Backup.sha256(written));
+        // 事务边界：备份建好之后任何一步失败，都必须把这**一份刚建的**备份收回——拒绝之后实例里
+        // 不该多出安装前的目录里没有的东西。旧备份（别的某一次安装的）一律不碰。
+        try {
+            byte[] versionBytes = versionJsonBytes(shape, bootJarVersion);
+            write(versionJson, versionBytes);
+            write(jarTarget, readBootJar(bootJar));
+            if (!profilesRelative.isEmpty()) {
+                write(profilesTarget, withProfileEntry(profilesTarget, shape.versionId()));
             }
-        }
-        InstallLedger ledger = new InstallLedger(installId, TOOL_VERSION, bootJarVersion,
-                backup.directory().getFileName().toString(), created, java.util.Map.copyOf(installed));
-        write(ledgerPath, ledger.toJsonBytes());
+            java.util.Map<String, String> installed = new java.util.LinkedHashMap<>();
+            for (String relative : created) {
+                Path written = root.resolve(relative);
+                if (Files.isRegularFile(written)) {
+                    installed.put(relative, Backup.sha256(written));
+                }
+            }
+            InstallLedger ledger = new InstallLedger(installId, TOOL_VERSION, bootJarVersion,
+                    backup.directory().getFileName().toString(), created, java.util.Map.copyOf(installed));
+            write(ledgerPath, ledger.toJsonBytes());
 
-        out.println("INSTALL_OK installId=" + installId + " version=" + VERSION_ID
-                + " backup=" + backup.directory().getFileName());
-        out.println("BACKUP files=" + backup.files().size() + " created=" + created.size()
-                + " dir=" + backup.directory());
-        return ledger;
+            out.println("INSTALL_OK installId=" + installId + " version=" + VERSION_ID
+                    + " backup=" + backup.directory().getFileName());
+            out.println("BACKUP files=" + backup.files().size() + " created=" + created.size()
+                    + " dir=" + backup.directory());
+            return ledger;
+        } catch (InstallRefusal failed) {
+            discardBackup(backup.directory(), failed);
+            throw failed;
+        }
+    }
+
+    /** 删掉本轮刚建的备份目录（含它在 {@code unimute-backup/} 下成为空目录的那一层）。 */
+    private static void discardBackup(Path directory, InstallRefusal failed) {
+        try {
+            try (java.util.stream.Stream<Path> walk = Files.walk(directory)) {
+                for (Path path : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(path);
+                }
+            }
+            Path parent = directory.getParent();
+            if (parent != null && isEmptyDirectory(parent)) {
+                Files.delete(parent);
+            }
+        } catch (IOException stuck) {
+            // 原拒绝要保住（它是这次失败的真因），同时不许把「备份没收回」藏起来。
+            throw new InstallRefusal(InstallCodes.INSTALL_BACKUP_FAILED,
+                    "拒绝后删不掉本轮备份（" + directory + "）：" + stuck + "；原拒绝 " + failed.line());
+        }
+    }
+
+    private static boolean isEmptyDirectory(Path directory) throws IOException {
+        try (java.util.stream.Stream<Path> entries = Files.list(directory)) {
+            return entries.findAny().isEmpty();
+        }
     }
 
     private static byte[] readBootJar(Path bootJar) {
