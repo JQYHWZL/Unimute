@@ -1326,7 +1326,7 @@ jobs:
           set +e
           set -uo pipefail
           : > build/acceptance.log
-          bash scripts/acceptance-run.sh --group all --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}" --dist build/loader-dist --libraries "${UNIMUTE_MC_LIBRARIES:?mc-inputs did not export the libraries path}" --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/acceptance 2>&1 | tee build/acceptance.log
+          bash scripts/acceptance-run.sh --group all --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}" --dist build/loader-dist --libraries "${UNIMUTE_MC_LIBRARIES:?mc-inputs did not export the libraries path}" --version-json "${UNIMUTE_MC_VERSION_JSON:?mc-inputs did not export the vanilla version json}" --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/acceptance 2>&1 | tee build/acceptance.log
           rc=${PIPESTATUS[0]}
           grep -m1 '^ACCEPTANCE_GROUP ' build/acceptance.log | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^out=/) { sub(/^out=/, "", $i); print $i; exit } }' > build/acceptance.run-dir
           echo "plan_exit=$rc run_dir=$(cat build/acceptance.run-dir)"
@@ -1561,7 +1561,7 @@ jobs:
           set +e
           set -uo pipefail
           : > build/acceptance.log
-          bash scripts/acceptance-run.sh --group "${{ inputs.group || 'all' }}" --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}" --dist build/loader-dist --libraries "${UNIMUTE_MC_LIBRARIES:?mc-inputs did not export the libraries path}" --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/acceptance 2>&1 | tee build/acceptance.log
+          bash scripts/acceptance-run.sh --group "${{ inputs.group || 'all' }}" --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}" --dist build/loader-dist --libraries "${UNIMUTE_MC_LIBRARIES:?mc-inputs did not export the libraries path}" --version-json "${UNIMUTE_MC_VERSION_JSON:?mc-inputs did not export the vanilla version json}" --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/acceptance 2>&1 | tee build/acceptance.log
           rc=${PIPESTATUS[0]}
           grep -m1 '^ACCEPTANCE_GROUP ' build/acceptance.log | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^out=/) { sub(/^out=/, "", $i); print $i; exit } }' > build/acceptance.run-dir
           echo "judge_exit=$rc run_dir=$(cat build/acceptance.run-dir)"

@@ -16,7 +16,7 @@
 #
 # Usage:
 #   bash scripts/acceptance-run.sh --group all --corpus <dir> --dist <dir> --libraries <dir> \
-#        --host <client.jar> --mappings <tiny> [--out <dir>]
+#        --host <client.jar> --mappings <tiny> [--version-json <vanilla.json>] [--out <dir>]
 #   bash scripts/acceptance-run.sh --artifact <jar> (same --dist/--libraries/--host/--mappings)
 #   bash scripts/acceptance-run.sh --group stability --entry-jar <jar> [--sandbox <dir>] [--out <dir>]
 #
@@ -38,6 +38,7 @@ DIST=""
 LIBRARIES=""
 HOST=""
 MAPPINGS=""
+VERSION_JSON=""
 ENTRY_JAR=""
 SANDBOX=""
 OUT="build/acceptance"
@@ -61,6 +62,7 @@ while [ $# -gt 0 ]; do
         --corpus) [ $# -ge 2 ] || { usage >&2; exit 2; }; CORPUS=$2; shift 2 ;;
         --dist) [ $# -ge 2 ] || { usage >&2; exit 2; }; DIST=$2; shift 2 ;;
         --libraries) [ $# -ge 2 ] || { usage >&2; exit 2; }; LIBRARIES=$2; shift 2 ;;
+        --version-json) [ $# -ge 2 ] || { usage >&2; exit 2; }; VERSION_JSON=$2; shift 2 ;;
         --host) [ $# -ge 2 ] || { usage >&2; exit 2; }; HOST=$2; shift 2 ;;
         --mappings) [ $# -ge 2 ] || { usage >&2; exit 2; }; MAPPINGS=$2; shift 2 ;;
         --entry-jar) [ $# -ge 2 ] || { usage >&2; exit 2; }; ENTRY_JAR=$2; shift 2 ;;
@@ -221,6 +223,9 @@ fi
 
 CMD=(bash "$HERE/judge-corpus.sh" --corpus "$STAGE" --dist "$DIST" --libraries "$LIBRARIES"
      --host "$HOST" --mappings "$MAPPINGS" --out "$JUDGE_OUT" --mode "$MODE")
+# 判据面必须知道「这一版声明了几个库」：没有它 coverage 只能 INCOMPLETE，
+# 于是「类没解析到」会被一律降级成我方债——那是口径错，不是制品的错。
+if [ -n "${VERSION_JSON:-}" ]; then CMD+=(--version-json "$VERSION_JSON"); fi
 
 {
     echo "# acceptance group=$LABEL"
