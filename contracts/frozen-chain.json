@@ -3132,5 +3132,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/depend/DependencyTierVisibilityTest.java" ],
     "removed" : [ ],
     "reason" : "#522 补充：第六条旧断言（DependencyTierVisibilityTest 的同一条口径）一并按裁定更新，素材不全改成我方债加继续加载。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/depend/DependencyTierVisibilityTest.java；方法名内嵌 NotAModDefect 改为 AndDoesNotRefuse，断言载体从 refusal 变成 logged 解析记录，两档点名与 inventory=incomplete 前缀都保留。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 294,
+    "version" : "1.2.320",
+    "manifestSha256" : "53f9d857d6e07b1bf4a581441363f7d9944809b45995b928443432d56152a3a4",
+    "anchorSha256" : "e06539d9b4fe515330a10137111f56c4b653e870e5a536b320880a95d2c20bdb",
+    "previousEntrySha256" : "89b62752f8602ae953c864a2427da22be940c86c6fedf20ab922a01f46064474",
+    "commit" : "4e38a8528da8de872e5c248516a3c88d0edb47ee",
+    "parentCommit" : "871e7daaa6496377a9564be07bcc6d576036d5bd",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java" ],
+    "removed" : [ ],
+    "reason" : "#521 成员投影查索引时先按 mojmap、查不到才回落请求方原拼写，命中时报索引那个拼写（收窄而非两种都试）。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java；preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
