@@ -472,6 +472,12 @@ dependencies {
     // 所以可以放进真 jar（有垫片的话就是同一个 FQN 两份定义，那一条与 maven-artifact 同理）。
     // 只加 netty-common：`ResourceLeakDetector` 在它里面，buffer/transport 等真撞了再加。
     gameTestRuntimeOnly 'io.netty:netty-common:4.1.82.Final'
+    // netty-buffer / netty-transport：与 netty-common 同一条理由（main 里全是 compileOnly、我们无 `io/netty/**` 垫片），
+    // 依据取自上面 main 那两行 compileOnly 的注释：`FriendlyByteBuf`（class_2540）的父类型是
+    // `io.netty.buffer.ByteBuf`；`FutureListeners#free/isLocalChannel/union` 的签名里有 `Channel` /
+    // `ChannelFutureListener` / `LocalChannel`（在 transport，不在 buffer/common）。版本同 4.1.82.Final。
+    gameTestRuntimeOnly 'io.netty:netty-buffer:4.1.82.Final'
+    gameTestRuntimeOnly 'io.netty:netty-transport:4.1.82.Final'
 }
 
 tasks.register('gameTest', Test) {
