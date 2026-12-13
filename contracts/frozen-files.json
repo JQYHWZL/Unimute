@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.320",
+  "frozenVersion" : "1.2.321",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#521 成员投影查索引时先按 mojmap、查不到才回落请求方原拼写，命中时报索引那个拼写（收窄而非两种都试）。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java；preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java" ],
-    "changed" : [ ],
+    "reason" : "#523 成员投影的 Multiple 档恢复可达：方法名与字段名同名的裸名引用不再被替上游挑落点，改为报 Multiple 并列出两条。新增 1 / 变更 1 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java；变更 src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java——旧断言 nameOnlyReferenceThatMatchesTwoMembersIsRefused 编码的是「替上游挑落点」，与 Mixin 的 ordinal 缺省 -1（全部命中、逐条注入）相反，改成 Multiple 且两条都列出（count()I 与 count:I）。preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java（18e5a5c3558f3770319889c609d99badb9937f401ff9de8799d6c3daa0320605 → 86d36f6102983b0e51e4279bfc767ae5d54127f92ef78fbda1ae522d8dcae371）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1513,6 +1513,11 @@
     "added" : [ "src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#523 成员投影的 Multiple 档恢复可达：方法名与字段名同名的裸名引用不再被替上游挑落点，改为报 Multiple 并列出两条。新增 1 / 变更 1 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java；变更 src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java——旧断言 nameOnlyReferenceThatMatchesTwoMembersIsRefused 编码的是「替上游挑落点」，与 Mixin 的 ordinal 缺省 -1（全部命中、逐条注入）相反，改成 Multiple 且两条都列出（count()I 与 count:I）。preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java（18e5a5c3558f3770319889c609d99badb9937f401ff9de8799d6c3daa0320605 → 86d36f6102983b0e51e4279bfc767ae5d54127f92ef78fbda1ae522d8dcae371）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2059,12 +2064,13 @@
     "src/test/java/dev/unimute/preflight/host/HostIndexProvenanceRefusalTest.java" : [ "clientJarWithoutAnyProvenanceClaimIsNotRefused", "indexJarFromAnotherGeneratorVersionIsRefusedWithItsCodeAndBothFingerprints", "indexJarWithTheCurrentGeneratorFingerprintIsAccepted", "unused", "writeJar" ],
     "src/test/java/dev/unimute/preflight/host/HostInitializerTargetTest.java" : [ "constructorDescriptorThatTheClassDoesNotDeclareIsReportedAsMismatch", "constructorWithDescriptorResolvesToTheDeclaredOverride", "constructorWithoutDescriptorResolvesWhenItIsUnique", "constructorWithoutDescriptorTakesTheFirstCandidateAndRecordsTheChoice", "staticInitializerResolvesToTheDeclaredClinit" ],
     "src/test/java/dev/unimute/preflight/host/HostMemberAccessTest.java" : [ "method", "privateMemberWidenedByAccessWidenerIsWidenedNotRefused", "privateMemberWithoutWideningIsNotAccessibleAndSaysWhy", "publicMemberNeedsNoWidening", "widenedMemberNameMatchesEveryOverloadOfThatName" ],
+    "src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java" : [ "aMojmapBareNameResolvesThroughTheForwardNameTable", "aNameWithTwoSameNameMembersListsBothInsteadOfPickingOne", "anIntermediaryBareNameStillResolves", "tick", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/HostMemberNamesTest.java" : [ "implementationTakesTheInterfaceNameWhenItsOwnRowIsAbsent", "memberWithNoRowAnywhereStaysUnmapped", "ownRowWinsWithoutWalkingTheChain", "privateMemberOfTheSubclassItselfIsNotANameableOverride", "privateSuperclassDeclarationIsNotInherited", "staticMemberIsNameableThroughASubclassBecauseCallSitesNameTheReceiver", "staticTargetNeverTakesAnInstanceDeclarationName", "twoInterfacesWithDifferentNamesAreAmbiguous", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/HostMemberOverloadProjectionTest.java" : [ "bareMappedNameCompletesToTheMappedOverloadOnly", "descriptorThatBelongsToAnotherOverloadIsRefusedNotFolded", "exactDescriptorPicksTheRightOverloadAmongTwoMappedOnes", "init", "mappedNameWithTheOtherOverloadDescriptorIsRefused", "tick", "unmappedOverloadResolvesByItsOwnRealNameWithoutInventingAMapping", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/HostMemberProjectionDescriptorTest.java" : [ "descriptorInTheOtherNamespaceStillFindsTheDeclaredMember", "descriptorTranslationNeverInventsAMemberTheHostDoesNotDeclare" ],
     "src/test/java/dev/unimute/preflight/host/HostMemberProjectionForwardMojmapTest.java" : [ "mojmapMemberOnTheTargetClassResolvesThroughTheForwardTable", "tick", "unknownMojmapMemberStillRefusesInsteadOfInventingAMatch", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java" : [ "aMemberTheHostDoesNotDeclareIsStillRefused", "anAnsweredIndexKeepsTheSameConclusion", "tick", "withoutAliasesAnIntermediaryIndexStillFindsTheMojmapSpelledMember", "writeClass" ],
-    "src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java" : [ "classThatIsNotHostProvidedSaysSo", "count", "descriptorOnlyHybridResolvesWhenTheNameIsAlreadyFinal", "fieldTargetsResolveToo", "intermediaryMethodResolvesToTheMojmapDeclaration", "memberMappedOnTheSuperClassStillResolves", "nameOnlyReferenceGetsItsDescriptorFromTheHostBytecode", "nameOnlyReferenceThatMatchesTwoMembersIsRefused", "tick", "unmappedMemberIsReportedWithEvidenceInsteadOfGuessed", "writeClass" ],
+    "src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java" : [ "classThatIsNotHostProvidedSaysSo", "count", "descriptorOnlyHybridResolvesWhenTheNameIsAlreadyFinal", "fieldTargetsResolveToo", "intermediaryMethodResolvesToTheMojmapDeclaration", "memberMappedOnTheSuperClassStillResolves", "nameOnlyReferenceGetsItsDescriptorFromTheHostBytecode", "nameOnlyReferenceThatMatchesTwoMembersIsMultipleListingBoth", "tick", "unmappedMemberIsReportedWithEvidenceInsteadOfGuessed", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/HostNameMappingsNamespacePairsTest.java" : [ "headerWithASingleNamespaceIsRefusedInsteadOfBuildingNoPairs", "threeColumnTableCanBeQueriedByEachSourceNamespace", "twoColumnTableRefusesANamespaceItsHeaderDoesNotHave" ],
     "src/test/java/dev/unimute/preflight/host/HostNamespaceDescriptorComparisonTest.java" : [ "aClassOutsideTheHostIndexDowngradesTheBlameToNotProven", "aGenuinelyDifferentDescriptorTypeStaysAModDefect", "completeCoverageKeepsTheMismatchAsAModDefect", "fixtureAliasTableIsReadByTheSameReaderAsProduction", "theSameTypeUnderTwoNamesIsAHitAndNeverAMismatch" ],
     "src/test/java/dev/unimute/preflight/host/HostStructureIndexTest.java" : [ "conflictingHostSourcesAreRejectedInsteadOfSilentlyPreferred", "fieldsAndInterfacesAreRecorded", "identicalClassesFromTwoSourcesMerge", "writeClass", "writeJar" ],
@@ -3984,6 +3990,9 @@
     "path" : "src/test/java/dev/unimute/preflight/host/HostMemberAccessTest.java",
     "sha256" : "4a91369940b8637c2da278818f4ef10b5a52480a1e1e87659252f3252c6e35dd"
   }, {
+    "path" : "src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java",
+    "sha256" : "30c178fb876f379a55799d6cae8481e36dfcf60e2c2267048a39004aca565b64"
+  }, {
     "path" : "src/test/java/dev/unimute/preflight/host/HostMemberNamesTest.java",
     "sha256" : "ac175f827b32510a7e31630582f42a0dabb80ca7786ff28bff4de765d2110665"
   }, {
@@ -4000,7 +4009,7 @@
     "sha256" : "e00a296a8717b862198acf8d3f826cfb442d5c47a137f71cdbaa8afec622faa7"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java",
-    "sha256" : "18e5a5c3558f3770319889c609d99badb9937f401ff9de8799d6c3daa0320605"
+    "sha256" : "86d36f6102983b0e51e4279bfc767ae5d54127f92ef78fbda1ae522d8dcae371"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/HostNameMappingsNamespacePairsTest.java",
     "sha256" : "e29ecb7eeda8d7ed0c984dc35da304e8884e8f71f6742fd5169472f145882b0a"

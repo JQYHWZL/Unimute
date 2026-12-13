@@ -3144,5 +3144,17 @@
     "changed" : [ "src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java" ],
     "removed" : [ ],
     "reason" : "#521 成员投影查索引时先按 mojmap、查不到才回落请求方原拼写，命中时报索引那个拼写（收窄而非两种都试）。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java；preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 295,
+    "version" : "1.2.321",
+    "manifestSha256" : "a328e19fa4f6d055a9796152d35f4cc10a958951702ebd1259f452896671e22a",
+    "anchorSha256" : "10a51f93d282f58d8463ceca0a4fc9bdd4ca1f57fbfb2a6cc8e3f4a5216fe2b1",
+    "previousEntrySha256" : "4386adb432876dcf5689cec11bd38053bb716278ef6c398fd55c8601e0542c6b",
+    "commit" : "6b327ce6d0e0177a73a478c63ffe5102106c75ad",
+    "parentCommit" : "7c7a92fbc5f5604dce79f601a66089ec07a51b51",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java", "src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java" ],
+    "removed" : [ ],
+    "reason" : "#523 成员投影的 Multiple 档恢复可达：方法名与字段名同名的裸名引用不再被替上游挑落点，改为报 Multiple 并列出两条。新增 1 / 变更 1 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java；变更 src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java——旧断言 nameOnlyReferenceThatMatchesTwoMembersIsRefused 编码的是「替上游挑落点」，与 Mixin 的 ordinal 缺省 -1（全部命中、逐条注入）相反，改成 Multiple 且两条都列出（count()I 与 count:I）。preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
