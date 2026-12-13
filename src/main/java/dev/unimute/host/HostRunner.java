@@ -19,6 +19,7 @@ import dev.unimute.adapt.registry.RegistryScanResult;
 import dev.unimute.adapt.registry.UnmappedRegistryCall;
 import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.failure.LoadRefusal;
+import dev.unimute.failure.Refusals;
 import dev.unimute.ir.UmIr;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -539,6 +540,13 @@ public final class HostRunner implements AutoCloseable {
             throws IOException {
         // 一次装载的容器身份从这里开始：上表若不清，同一 JVM 里同 id 装载两次会撞「元数据已经声明过了」。
         dev.unimute.host.shims.ForgeModContainers.reset();
+        // 一个 mod id 只对应一个容器（上游语义）。同一个 id 落在多件单元上是合法形态（两件父制品各带一份
+        // 同一个库），但容器只有一个：先按 payload 归类，同字节去重、不同字节带码拒绝——两条都不许落到
+        // 垫片那句「元数据已经声明过了」的 IllegalStateException 上（那会把整批装载打成 DID_NOT_RUN）。
+        ContainerPlan containerPlan = containerPlan(mods);
+        for (String note : containerPlan.notes()) {
+            System.out.println(note);
+        }
         // 每个制品里**哪些容器是模组自己的**：先收齐再开加载器，因为「随包依赖库」正是补集——
         // 同一个制品里没有自己模组身份的那几层嵌套 jar（真机是 create…jar!/META-INF/jarjar/
         // Registrate-MC1.20-1.3.3.jar）不属于任何模组，但它们必须对**打包它的那个模组**可见，
@@ -556,7 +564,7 @@ public final class HostRunner implements AutoCloseable {
                             : ArtifactSources.outerFileName(artifact));
         }
         Map<String, ModClassLoader> opened = new LinkedHashMap<>();
-        for (UmIr.Mod mod : mods) {
+        for (UmIr.Mod mod : containerPlan.keep()) {
             Optional<Path> resolved = ArtifactSources.outerPath(jarsByFileName, mod.artifact().fileName());
             if (resolved.isEmpty()) {
                 // 同样不许抛：没有路径是我们的债，记一行、跳过这件的加载器，
@@ -621,6 +629,98 @@ public final class HostRunner implements AutoCloseable {
                     + " exposed=0：父加载器不是 HostClassLoader，宿主类里的注入代码解析不到模组类");
         }
         return opened;
+    }
+
+    /**
+     * 一次装载里「每件单元要不要建容器」的判决：同 id 多件单元按 payload 归类。
+     *
+     * <p>上游的容器是 <b>按 mod id</b> 建的（{@code ForgeModContainers.forMod(id)}），所以同一个 id 只能有一个容器。
+     * 而「同一个 id 落在多件单元上」本身是合法形态：两件父制品各自把同一个库打进 {@code META-INF/jars/}
+     * （{@code NESTED_LIBRARY_UNISOLATED} 隔离缺口）。此前这里没有归类，第二件直接把
+     * {@code ModContainer#declareMetadata} 调第二次 → 垫片抛「元数据已经声明过了」→ 整批 {@code DID_NOT_RUN}。
+     *
+     * <p>三档，与转换期同口径：
+     *
+     * <ul>
+     *   <li>同 id、payload 逐字节相同 → 留一份（按制品名字典序取第一个），其余跳过并打一行 note；</li>
+     *   <li>同 id、payload 不同 → {@link DuplicateModIdUnits} 带码拒绝（容器只有一个，谁生效无法决定，
+     *       不做先到者胜）；</li>
+     *   <li>不同 id → 原样通过。</li>
+     * </ul>
+     *
+     * <p>payload 身份取 {@code UmIr.Artifact#sha256()}——转换期记下的那一份字节摘要（内嵌单元是**内层 jar
+     * 自己的**字节，见 {@code SourceJar#sub}），不需要在这里重读 jar。
+     */
+    static ContainerPlan containerPlan(List<UmIr.Mod> mods) {
+        Map<String, List<UmIr.Mod>> byId = new LinkedHashMap<>();
+        for (UmIr.Mod mod : mods) {
+            byId.computeIfAbsent(mod.mod().id(), unused -> new ArrayList<>()).add(mod);
+        }
+        List<UmIr.Mod> keep = new ArrayList<>();
+        List<String> notes = new ArrayList<>();
+        for (Map.Entry<String, List<UmIr.Mod>> entry : byId.entrySet()) {
+            List<UmIr.Mod> units = entry.getValue();
+            if (units.size() == 1) {
+                keep.add(units.get(0));
+                continue;
+            }
+            Set<String> payloads = new LinkedHashSet<>();
+            for (UmIr.Mod unit : units) {
+                payloads.add(unit.artifact().sha256());
+            }
+            if (payloads.size() > 1) {
+                throw new DuplicateModIdUnits(entry.getKey(), units);
+            }
+            List<UmIr.Mod> sorted = new ArrayList<>(units);
+            sorted.sort(Comparator.comparing(unit -> unit.artifact().fileName()));
+            List<String> dropped = new ArrayList<>();
+            for (int index = 1; index < sorted.size(); index++) {
+                dropped.add(sorted.get(index).artifact().fileName());
+            }
+            notes.add("同 id 同 payload，已去重 id=" + entry.getKey() + " kept="
+                    + sorted.get(0).artifact().fileName() + " dropped=" + String.join(",", dropped)
+                    + " sha256=" + sorted.get(0).artifact().sha256()
+                    + " —— 一个 mod id 只对应一个容器；两份字节相同，去重不少任何代码");
+            keep.add(sorted.get(0));
+        }
+        return new ContainerPlan(List.copyOf(keep), List.copyOf(notes));
+    }
+
+    /** 容器计划：留下建容器的单元 + 必须打出来的一行行 note（去重不是静默的）。 */
+    record ContainerPlan(List<UmIr.Mod> keep, List<String> notes) {}
+
+    /**
+     * 同一个 mod id 的多件单元 payload 不同：容器只有一个，谁生效无法决定。
+     *
+     * <p>带码（{@code MOD_ID_DECLARED_TWICE}，与转换期同一条码）抛给接缝层，由它折成带码拒绝——
+     * 它不是「加载器崩了」，所以不许落到 {@code MOD_LOADER_UNRESOLVED} 那条通用兜底上。
+     */
+    static final class DuplicateModIdUnits extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        private final String code = Refusals.MOD_ID_DECLARED_TWICE;
+
+        DuplicateModIdUnits(String modId, List<UmIr.Mod> units) {
+            super(detail(modId, units));
+        }
+
+        String code() {
+            return code;
+        }
+
+        private static String detail(String modId, List<UmIr.Mod> units) {
+            List<String> each = new ArrayList<>();
+            for (UmIr.Mod unit : units) {
+                String sha = unit.artifact().sha256();
+                each.add(unit.artifact().fileName() + "#" + (sha.length() > 12 ? sha.substring(0, 12) : sha));
+            }
+            List<String> sorted = new ArrayList<>(each);
+            java.util.Collections.sort(sorted);
+            return "模组 id " + modId + " 落在 " + units.size() + " 件单元上，payload 不同："
+                    + String.join("、", sorted)
+                    + "；一个 mod id 只对应一个容器，谁生效无法决定——按重复声明带码拒绝，不做先到者胜";
+        }
     }
 
     /**
