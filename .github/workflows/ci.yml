@@ -1907,7 +1907,8 @@ jobs:
         run: |
           set -uo pipefail
           epoch=$(cat build/dist-epoch.txt)
-          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --artifact-from build/release-a --out build/release --rebuilt-identical true
+          # 最终清单还要带上 inputs（映射表/库集合）：所以 --dist 一并传，artifacts 才从 release-a 取。
+          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --artifact-from build/release-a --dist build/loader-dist --out build/release --rebuilt-identical true
           echo "DIST_PACKAGED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)（墙钟只到这里：不进产物、不进清单）"
           echo '--- build-manifest.json:'; cat build/release/build-manifest.json
           {

@@ -114,6 +114,9 @@ fi
 JAVA_TARGET=21
 BUILD_JDK=$(java -version 2>&1 | head -n1 || true)
 [ -n "${BUILD_JDK:-}" ] || BUILD_JDK=unknown
+# 清掉会让 JSON 断掉的字符：`java -version` 首行形如 `openjdk version "21.0.13.1" …`，
+# 里面那对双引号直接写进 JSON 就是语法错误——而"清单能被 JSON 解析"正是它作为凭据的前提。
+BUILD_JDK=$(printf '%s' "$BUILD_JDK" | tr -d '"\\' | tr -d '\r')
 
 rm -rf "$OUT"
 mkdir -p "$OUT" || fail out "建不出输出目录 $OUT"
