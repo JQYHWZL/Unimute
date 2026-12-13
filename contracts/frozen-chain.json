@@ -3264,5 +3264,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java", "src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java" ],
     "removed" : [ ],
     "reason" : "#550 与 #551 合成一批：前者让容器按 payload 分档（同 payload 去重留一份并记 note，不同 payload 走 MOD_ID_DECLARED_TWICE，不再折成 MOD_LOADER_UNRESOLVED），后者修客户端模型标识符拼接（assets 下的模型路径此前被拼成 ns/:path，每个正常模型都过不了 namespace:path 校验）。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java、src/test/java/dev/unimute/host/ClientModelIdentifierTest.java；host/** 不在冻结根内，HostLauncher.java、HostRunner.java 与 ClientModelScanner.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 305,
+    "version" : "1.2.331",
+    "manifestSha256" : "acd3dd2448159d9c564acc6fbe44b96b6c660781ab7ff0c7c786ee3e73a8335b",
+    "anchorSha256" : "8b0af1dc90e140f6a4c48615bf20adb281ea8ccc3fd8f0f1a6ae0c3275b61e37",
+    "previousEntrySha256" : "39de18b6556d2d4d2334c74d6d3c2ff1ade3762f3ceae436f3549464ac25d536",
+    "commit" : "3f379f975e71b550ceb0d88bc07082bd637f037c",
+    "parentCommit" : "bf48d5dcc7fe3685fcb255744ef2e5bf75292b9f",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java" ],
+    "removed" : [ ],
+    "reason" : "#552 别名命中来源的纯观测：HostClassIndex 记每条别名来自哪张表，classAbsenceReason 拼出 via=，判决与解析率不改。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java；preflight/host/** 不在冻结根内，HostClassIndex.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
