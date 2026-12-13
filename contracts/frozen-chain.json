@@ -3399,14 +3399,14 @@
   }, {
     "seq" : 316,
     "version" : "1.2.342",
-    "manifestSha256" : "d272de2d54ea57b181ca0850098f931f87acfcd7a1c03e90fe543a64fb7323af",
-    "anchorSha256" : "12d3158bd933a8cf3dad74cfed905faf4238dddb83064f883bf1696cc12022f4",
+    "manifestSha256" : "fc74efc8742def8a35f6267bff3627b2d98faece36c3770e73de2a9c83e829cb",
+    "anchorSha256" : "332fb5b68a0095bf8c9397b99c0bb97dcbe154840163e0a5fb6279ca46a0fe5e",
     "previousEntrySha256" : "3d540e0b3e231ed72703da139ff8f7b6dec8f14346744fd9c2f4ae7445cd5b37",
-    "commit" : "12bba2b7b43cb01d4a778aa120f7c1b301a36c37",
-    "parentCommit" : "dc1ae6782b3b683fbd7847ba4ac7ba38a20e8c39",
+    "commit" : "6a37945ed9f9445fe3bdeaad3e4365d8ed925585",
+    "parentCommit" : "d084ff45d736ed7804cdb7a4f3342d5b63952376",
     "added" : [ "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java" ],
     "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java", "src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java" ],
     "removed" : [ ],
-    "reason" : "批 45 合成一批，冻结根内新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java（撤掉 fabric-api event 面 36 个同名垫片之后反向钉住：产物里不许再有这些类；声明依赖却没装时按 DEPENDENCY_MISSING 拒绝；并加两条反例——fabricloader 仍按平台作答不拒、fabric-language-kotlin 按普通模组缺失拒）；变更 src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java（CommandRegistrationCallback 那半断言随垫片退役，TriConsumer 半原样保留）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 增 MOD_SHIM_MEMBER_ABSENT 与 SHIM_MEMBER_UNIMPLEMENTED 两码）。产品侧改动（failure/CapabilityGapCodes、failure/CodeLabels、host/HostFailure、depend/{DependencyGraph,DependencySources}、net/fabricmc/fabric/** 36 个类删除）与生成表 docs/refusal-codes.json、handoffs 两张垫片面账本都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
+    "reason" : "批 45 合成一批，冻结根内新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java（撤掉 fabric-api event 面 36 个同名垫片之后反向钉住：产物里不许再有这些类；声明依赖却没装时按 DEPENDENCY_MISSING 拒绝；四条方向用例——fabric-api 缺按缺依赖拒、fabricloader 缺不拒、fabric-language-kotlin 缺按缺依赖拒、forge-* 与 neoforge-* 缺不拒因为 API 面由本加载器提供）；变更 src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java（CommandRegistrationCallback 那半断言随垫片退役，TriConsumer 半原样保留）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 增 MOD_SHIM_MEMBER_ABSENT 与 SHIM_MEMBER_UNIMPLEMENTED 两码）。产品侧改动（failure/CapabilityGapCodes、failure/CodeLabels、host/HostFailure、depend/{DependencyGraph,DependencySources}、net/fabricmc/fabric/** 36 个类删除）与生成表 docs/refusal-codes.json、handoffs 两张垫片面账本都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
