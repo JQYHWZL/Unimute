@@ -140,6 +140,8 @@ public final class InjectionSurfaceWriter {
             case MODIFY_ARG -> "MODIFY_ARG";
             case MODIFY_VARIABLE -> "MODIFY_VARIABLE";
             case MODIFY_CONSTANT -> "MODIFY_CONSTANT";
+            case MODIFY_EXPRESSION_VALUE -> "MODIFY_EXPRESSION_VALUE";
+            case MODIFY_RETURN_VALUE -> "MODIFY_RETURN_VALUE";
             // @Accessor/@Invoker 不往既有方法里写调用，它们生成新的成员；对「改写面撞引用面」这件事
             // 它们的位置由生成的成员本身表达，不在这里重复一档——读者侧因此只会看到它认识的种类。
             case ACCESSOR, INVOKER -> "GENERATED_MEMBER";

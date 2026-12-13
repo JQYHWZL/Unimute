@@ -171,6 +171,22 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
+### 4.7 注入面读数必须带 `classes=`（零的语义取决于分母）
+
+2026-12-13（UNIM-163 实测）：`LoaderMain --run` 那条路径上 `injection applied=0 located=0 refused=0 **classes=0**`——
+宿主类根本没被载入，注入没有机会对任何类跑。所以「`applied=0`」既可能是「没生成计划」，也可能是「没有类可改」。
+
+规矩：
+
+1. 任何「注入没生效 / 拒口不可达 / 0 次」的结论**必须附 `classes=`**；`classes=0` 时该结论一律记「**不可观测**」，
+   不许记「没发生」。
+2. 要观测注入面用 `scripts/load-side/HostAssembleProbe.java`（它真的 `define` 类并跑注入）：`LOAD …` 行上带
+   `classes=<injection-class-table 的值>`；缺这一行时写 `classes=unknown`，**不写 0**。
+3. 与「`grep -c` 零命中 ≠ 不存在」「查不到 ≠ 不存在」同族：**零的语义取决于分母**。
+
+实据（本机 1.20.1 客户端 jar + 单版本库集）：`LOAD artifact=cloth-config-11.1.136-forge.jar … classes=38260`——
+分母在，才轮得到讨论 `applied`。
+
 ### 4.6 归属翻向（`attribution-flips`）：接新通道必须回答「把哪些债推给了模组」
 
 每接一条新通道（新的映射/投影/归因规则），必须回答：**它把哪些原本记在我方视野（我方债）的条目推到了模组头上。**
@@ -644,6 +660,90 @@ supplementaries 版本: 1.20-3.1.45
    只测「该拒的拒了」等于单向偏置，测不出「把不该拒的拒了」这一类。
 4. **整批面被拒时先问一句「这是我们判据的问题还是产品的问题」**：这一回的答案是判据（归一器），
    而它让 20 件整批全灭——**判据的误命中在整批面上的后果是整批归零**，比逐件面严重得多。
+
+### 8.10 同族第五例：说明文字里的关键词被当成证据（2026-12-13 实测，UNIM-168 报）
+
+`sandbox-evidence.sh` 的 E2 原本按关键词扫 `UNIMUTE_LAUNCH` 之后的段，判「有没有 `NoClassDefFoundError`」。
+实测同一份成功启动的日志里 3 次命中**全是我们自己的账目说明文字**：
+
+```
+class-transform-rule … reason=原版 Ingredient 是 ACC_FINAL，不摘 final 的话 AbstractIngredient
+在链接期 NoClassDefFoundError，而报错指向模组 …
+```
+
+于是「成功启动」被判成失败。改成**只认异常形态**（`Exception in thread "main"` 行首 / `Caused by:` /
+行首带类名的 `…Error:` / `…Exception:`），关键词命中数只作 `NOTE` 对照，不进判据。
+
+同一族的前四例，一并记在这里（它们是同一个错误的四次显形）：
+
+| # | 形态 | 正确判据 |
+| --- | --- | --- |
+| 1 | `exit=1` 与「拒绝」同形 | 看判决行；没判决行 = 没跑起来 |
+| 2 | 脚本死在路径上（相对 classpath）与「产品拒了」同形 | 看 stderr 头几行；`error: package … does not exist` 是驱动问题 |
+| 3 | `grep -c` 零命中与「失败」同形（Actions 默认 `bash -e`） | 取数命令一律 `|| true`；判据只看语义行 |
+| 4 | 整批类失败看不到 stderr（`detail=<none>`） | 探针必须打 `code` + `frames`，驱动必须落 stdout/stderr |
+| 5 | 说明文字里的关键词被当成证据 | 只认结构化字段 / 行首形态；关键词命中只作 `NOTE` |
+
+同类处置：**「不适用」用 `NOTE` 表达，不用 `MISS`**——E1 对自打 jar / classes 目录就是这样
+（那次跑的不是发行物，指纹这一栏没有意义；记 `MISS` 会让「验安装树」与「引导链没起来」同形）。
+
+### 8.11 判决词 `RAN_HANDOVER`：接缝成功不等于 `RAN`（2026-12-13 项目经理定）
+
+`RAN` 的原义是「stdout `^PASS` + 退出码 0」。而接缝成功时的形态是
+`UNIMUTE_PROGRESS … outcome=success … handover=title-screen`，客户端不会自己退出——**两者不是同一个事实**，
+折进一个词就是同词两义。所以单列：
+
+```
+RAN_HANDOVER 判据（写死，`scripts/lib/verdict.sh` 的 unimute_handover_ok）：
+  ① 有 `UNIMUTE_PROGRESS … outcome=success` 且 `handover=<screen>` 非空
+  ② 无 `Exception in thread "main"`
+  ③ main_exceptions=0（日志里有这一行时）
+  ④ atlas >= 12
+  ⑤ `Preparing spawn area` 单调递增
+```
+
+`RAN` 原义一字不动。`RAN_HANDOVER` 与 `UNKNOWN_STOP` 的差别只有一条：**控制权是否真的交出**（`handover=` 非空）。
+
+### 8.12 归属翻向（`attribution-flips`）：净降不得单独报（2026-12-13 项目经理定）
+
+每接一条新通道，必须回答一个问题：**它把哪些原本算「我方债」的条目推到了模组头上？**
+`gaps` 净降本身不是卖点——下降可以来自「我们修好了」，也可以来自「我们把归因挪了位置」。
+
+落地：`scripts/attribution-flips.sh --current <summary.tsv> [--baseline <上一发 summary.tsv>]`
+
+| 项 | 判据 |
+| --- | --- |
+| 翻向① | 上一发 `bucket` 属我方（`CAPABILITY_GAP` / `LOADER_DEFECT`），这一发落到模组侧（`MOD_DEFECT` / `MOD_CONFLICT`） |
+| 翻向② | 上一发 `gaps==0`，这一发 `>0`（新长出缺口） |
+| 基线 | 上一发 `judge/summary.tsv`（CI 以固定名小 artifact `judge-summary-latest` 传递）；**不许用自己的这一发当基线**，否则翻向恒为 0 |
+| 取不到基线 | 写 `attribution-flips=UNKNOWN(no-baseline)`，不写 0——`0` 是「比过了、没有翻向」，两者不是一回事 |
+
+**报数口径**：翻向数 > 0 时，卖点必须写成「**净降 X、翻向 Y**」，不许只写「净降 X」。
+这一栏与环境行、结构性行同族：**不进任何比率，但必须可见**（它比比率更重要——比率说「少了多少」，它说「少的是谁的」）。
+
+实测样例（本机 fixture，形制即项目经理给的例子）：
+
+```
+| artifact | 翻向（bucket 前→后） | gaps 前→后 |
+| --- | --- | --- |
+| PuzzlesLib.jar | CAPABILITY_GAP→MOD_DEFECT | 0→3 |
+attribution-flips=1
+```
+
+### 8.13 注入面读数必须带 `classes=`（2026-12-13 全队口径）
+
+实测（UNIM-163）：`LoaderMain --run` 那条路径上 `injection applied=0 located=0 refused=0 **classes=0**`——
+**宿主类根本没被载入，注入没有机会对任何类跑**。所以「`applied=0`」既可能是「没生成计划」，
+也可能是「没有类可改」，**这条通道分不出来**。
+
+规矩：
+
+1. 任何「注入没生效 / 拒绝口不可达 / 0 次」的结论，**必须附 `classes=`**；
+   `classes=0` 时该结论一律记「**不可观测**」，**不许记「没发生」**。
+2. 要观测注入面，用 `scripts/load-side/HostAssembleProbe.java`（会真的 `define` 类并跑注入），**不要用 `--run`**。
+3. 这条与「`grep -c` 零命中 ≠ 不存在」「查不到 ≠ 不存在」同族：**零的语义取决于分母**。
+4. 本验收线的装载面当前**不报**注入计数（`LOAD artifact=…` 只有 gap/loaded/assembled 与 `LOAD_ARTIFACT` 的逐件判决），
+   所以**不许**从装载面读数里推出任何「注入 0 次」的结论——那一栏要去看带 `classes=` 的注入摘要行。
 
 ## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
 一条判据「写好了、在仓里、编译通过」，和它「在真实输入上真的判过一次」，是完全不同的两件事。
