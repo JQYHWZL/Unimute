@@ -116,25 +116,43 @@ done <<< "$PLACEHOLDERS"
 LEFT=$(grep -o '{{[^}]*}}' "$OUT" | sort -u | tr '\n' ' ')
 [ -z "$LEFT" ] || fail notes-placeholder-left "还有没解析的占位：$LEFT"
 
-# ---- 已知缺口表：原样搬（一个字都不改），并核对行数 ----
+# ---- 已知缺口表：**只搬「缺口索引」那一张**，两个字表分开核 ----
+#
+# 这里踩过一次：`docs/known-gaps.md` 里有**两张**以 `| G-NN |` 开头的表——缺口索引（28~30 行）与
+# 「无入口：N 条」汇总（12 行）。上一版用「所有 `| G-` 行」这种粗判据，把两张表都搬进了发布说明，
+# 于是 `known_gaps_rows=41` 看起来「对上了」，其实是把**无入口汇总**当成了缺口索引的一部分。
+# 单一总数会让「搬了两张表」看起来像「搬对了」，所以现在**两段各核各的**，并且按节界取表，不按行形取。
 GAPS_IN="$REPO/docs/known-gaps.md"
 [ -n "$KNOWN_GAPS" ] && GAPS_IN=$KNOWN_GAPS
 GAPS_ROWS=0
+GAPS_NO_ENTRY_ROWS=0
 if [ -f "$GAPS_IN" ]; then
-  SRC_ROWS=$(grep -cE '^\| G-[0-9][0-9] \|' "$GAPS_IN" || true)
+  INDEX_SECTION=$(awk '/^## 缺口索引/{f=1;next} f && /^## /{exit} f' "$GAPS_IN")
+  NOENTRY_SECTION=$(awk '/^## 无入口/{f=1;next} f && /^## /{exit} f' "$GAPS_IN")
+  SRC_INDEX_ROWS=$(printf '%s
+' "$INDEX_SECTION" | grep -cE '^\| G-[0-9][0-9] \|' || true)
+  SRC_NOENTRY_ROWS=$(printf '%s
+' "$NOENTRY_SECTION" | grep -cE '^\| G-[0-9][0-9] \|' || true)
+  [ "${SRC_INDEX_ROWS:-0}" -gt 0 ] || fail notes-known-gaps-empty "在 $GAPS_IN 里找不到「## 缺口索引」节下的表格行（节标题变了？）"
   {
     echo ""
-    echo "## 已知缺口（原样摘自 \`$(basename "$GAPS_IN")\`，未改一字）"
+    echo "## 已知缺口（索引原样摘自 \`$(basename "$GAPS_IN")\`，未改一字）"
     echo ""
-    echo "| 编号 | 一句话缺口 | 归属线程/层 | 证伪形态 | 验证入口 | 状态 |"
-    echo "| --- | --- | --- | --- | --- | --- |"
-    grep -E '^\| G-[0-9][0-9] \|' "$GAPS_IN" || true
+    printf '%s
+' "$INDEX_SECTION" | grep -E '^\| (编号|---)' || true
+    printf '%s
+' "$INDEX_SECTION" | grep -E '^\| G-[0-9][0-9] \|' || true
     echo ""
     echo "来源：\`$(basename "$GAPS_IN")@$(manifest_field headSha)\`"
   } >> "$OUT"
   GAPS_ROWS=$(grep -cE '^\| G-[0-9][0-9] \|' "$OUT" || true)
-  [ "${GAPS_ROWS:-0}" -eq "${SRC_ROWS:-0}" ] \
-    || fail notes-known-gaps-rows "搬过去的行数($GAPS_ROWS) ≠ 源行数($SRC_ROWS)：搬的时候漏了行"
+  GAPS_NO_ENTRY_ROWS=${SRC_NOENTRY_ROWS:-0}
+  [ "${GAPS_ROWS:-0}" -eq "${SRC_INDEX_ROWS:-0}" ]     || fail notes-known-gaps-rows "搬过去的索引行数($GAPS_ROWS) ≠ 源索引行数($SRC_INDEX_ROWS)：搬的时候漏了行或多搬了表"
+  # 同一编号不许在生成件里出现两次：两张表都搬进来时，G-02/G-04/G-06… 会各出现两次——这是「搬错表」的机械特征。
+  dup=$(grep -oE '^\| G-[0-9][0-9] \|' "$OUT" | sort | uniq -d | tr '
+' ' ')
+  [ -z "$dup" ] || fail notes-known-gaps-duplicate "生成件里同一缺口编号出现两次（多半是把「无入口」汇总也搬进来了）：$dup"
+  echo "NOTES known_gaps_rows=$GAPS_ROWS known_gaps_no_entry_rows=$GAPS_NO_ENTRY_ROWS（无入口汇总**不进**发布说明，只报计数）"
 else
   fail notes-known-gaps-missing "找不到 $GAPS_IN"
 fi
@@ -150,4 +168,4 @@ fi
 
 grep -q '本版不签名' "$OUT" || fail notes-signing-disclaimer-missing "发布说明里没有「本版不签名」那一句"
 
-echo "NOTES ok version=$VERSION placeholders_resolved=$RESOLVED remaining=0 evidence_absent=$ABSENT known_gaps_rows=$GAPS_ROWS signing_disclaimer=present out=$OUT"
+echo "NOTES ok version=$VERSION placeholders_resolved=$RESOLVED remaining=0 evidence_absent=$ABSENT known_gaps_rows=$GAPS_ROWS known_gaps_no_entry_rows=$GAPS_NO_ENTRY_ROWS signing_disclaimer=present out=$OUT"
