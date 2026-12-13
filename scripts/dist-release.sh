@@ -154,10 +154,13 @@ rm -f "$SMOKE_ERR"
 if [ "$SMOKE_RC" != "2" ]; then
   fail smoke "java -jar 无参退出码=$SMOKE_RC（应为 2=usage）；首行=$SMOKE_FIRST"
 fi
-case "${SMOKE_FIRST:-}" in
-  错误:*|*usage*|*Usage*|*用法*) : ;;
-  *) fail smoke "退出码对(2)但 stderr 首行不是 usage 形：${SMOKE_FIRST:-<空>}——码相同、含义相反的坑已经踩过" ;;
-esac
+# usage 形用 grep 判，不用 `case` 模式：`case` 的模式位置在 lint 眼里就是「命令词」，
+# 里面出现非 ASCII（`错误:`）会被 CMD-NON-ASCII 判红——那条规则的用途正是「非 ASCII 不许出现在
+# 会被 shell 当命令解析的位置」，所以这里改用 grep 的**参数**承载那串文本。
+if printf '%s' "${SMOKE_FIRST:-}" | grep -q -E '^(错误|Error):|usage|Usage|用法'; then :
+else
+  fail smoke "退出码对(2)但 stderr 首行不是 usage 形：${SMOKE_FIRST:-<空>}——码相同、含义相反的坑已经踩过"
+fi
 echo "DIST_SMOKE rc=$SMOKE_RC stderr_first=${SMOKE_FIRST}"
 
 # ---- 清单 ---------------------------------------------------------------------------------
