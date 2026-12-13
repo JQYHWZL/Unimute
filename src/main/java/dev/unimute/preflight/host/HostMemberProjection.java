@@ -551,7 +551,7 @@ public final class HostMemberProjection {
                 return new Resolution.Resolved(
                         memberNamespace,
                         toNamespace,
-                        dotted,
+                        indexDotted,
                         candidate.member(),
                         text.kind(),
                         candidate.projection(),
@@ -661,7 +661,7 @@ public final class HostMemberProjection {
                 return new Resolution.Resolved(
                         memberNamespace,
                         toNamespace,
-                        dotted,
+                        indexDotted,
                         member2,
                         member2.contains("(") ? HostNameMappings.MemberKind.METHOD : HostNameMappings.MemberKind.FIELD,
                         Projection.REFERENCE_SHAPE_INCOMPLETE,
@@ -690,7 +690,7 @@ public final class HostMemberProjection {
                 all.add(new Resolution.Resolved(
                         memberNamespace,
                         toNamespace,
-                        dotted,
+                        indexDotted,
                         match,
                         kind,
                         Projection.REFERENCE_SHAPE_INCOMPLETE,
