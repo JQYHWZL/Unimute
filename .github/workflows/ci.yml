@@ -1506,14 +1506,19 @@ jobs:
             for f in build/load-side/logs/*.stdout; do
               [ -f "$f" ] || continue
               name=$(basename "$f" .stdout)
-              # 计数行：applied / located / refused / classes 四个数必须同一行取出（分开取会印出自相矛盾的行）
-              grep -a -E 'injection (applied|located|refused)=|injection-class-table|classes=' "$f" 2>/dev/null \
+              # 注入面。**注意探针与 LoaderMain 打的是两种行**，别照抄别人的字符串去 grep：
+              #   探针（本作业）：`injection=<applied>/<total>`、`injection-class-table <n>`、
+              #                   `class-transform-section applied=<n>`、`access-widener … applied=<n>`
+              #   LoaderMain（计划/运行面）：`injection applied=… located=… refused=… classes=…`
+              # 探针这条链上**没有** `injection applied=` 这串字，实测 0 行——只抓那一串会得到空文件而看着像「0 处注入」。
+              grep -a -E '^injection=[0-9]+/[0-9]+|injection=[0-9]+/[0-9]+|injection-class-table|class-transform-section applied=|access-widener .*applied=|injection (applied|located|refused)=' "$f" 2>/dev/null \
                 | sed "s|^|$name	|" >> "$out"
-              # 事件侧：模组自己定义/派发 EventFactory 的那一行
+              # 事件侧：模组自己的 EventFactory / 独占前缀被采用的那一行
               grep -a 'exclusive-prefix-from-mod' "$f" 2>/dev/null | sed "s|^|$name	|" >> "$out"
             done
           fi
           echo "injection/event lines=$(wc -l < "$out") bytes=$(wc -c < "$out")"
+          echo "injection/event counts: injection_x_of_y=$(grep -a -c 'injection=[0-9]*/[0-9]*' "$out") classes_rows=$(grep -a -c 'injection-class-table' "$out") exclusive_prefix=$(grep -a -c 'exclusive-prefix-from-mod' "$out")"
           if [ ! -s "$out" ]; then
             echo 'INJECTION_SUMMARY_EMPTY —— 逐件 stdout 里没有 injection/exclusive-prefix 行：注入面读数按「未取到」记，不许记 0'
           fi
