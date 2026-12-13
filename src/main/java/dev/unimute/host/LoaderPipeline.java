@@ -1798,6 +1798,14 @@ public final class LoaderPipeline {
         if (arguments instanceof EntrypointArgumentPreflight.Result.Refused refused) {
             return new Stage.Refused(refused.refusals());
         }
+        if (arguments instanceof EntrypointArgumentPreflight.Result.Accepted admitted) {
+            // 入口点参数形态我们没实现：**这一条入口点本次不调用，模组其余部分照跑**。
+            // 整批拒绝的代价是「多装一件就全崩」，而玩家装的正是整包 forge 模组；按我方债逐条进摘要。
+            for (LoadRefusal debt : admitted.debts()) {
+                unmappedDebts.add("放弃：" + debt.code() + " " + dev.unimute.failure.RefusalLine.fields()
+                        .clause(debt.clause()).subject(debt.subject()).detail(debt.detail()).render());
+            }
+        }
         // P5：成员命名空间的裁定必须在任何字节被改写之前做完，结果装进字节层（ModByteProjection / InjectionWiring）。
         // 只做一次：本方法在缺口轮次里会被再调（摘掉注入声明再判一次），重算会把同一批事实再裁定一遍，
         // 而字节层已经按上一轮的结论改过名——两层前缀就是这么叠出来的。事实在转换期已经收齐，不会因再判而变。
