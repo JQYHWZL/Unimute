@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.329",
+  "frozenVersion" : "1.2.330",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#548 观测行不进 GAP：HostLauncher 只让形状合法且已登记的码进缺口，其余走 nested-observation；HostAssembleProbe 的 gap-codes 只收码形状，观测另走 LOAD_OBSERVATION。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java；host/** 与 scripts/** 不在冻结根内，HostLauncher.java 与 HostAssembleProbe.java 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java" ],
+    "reason" : "#550 与 #551 合成一批：前者让容器按 payload 分档（同 payload 去重留一份并记 note，不同 payload 走 MOD_ID_DECLARED_TWICE，不再折成 MOD_LOADER_UNRESOLVED），后者修客户端模型标识符拼接（assets 下的模型路径此前被拼成 ns/:path，每个正常模型都过不了 namespace:path 校验）。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java、src/test/java/dev/unimute/host/ClientModelIdentifierTest.java；host/** 不在冻结根内，HostLauncher.java、HostRunner.java 与 ClientModelScanner.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java", "src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1558,6 +1558,11 @@
     "added" : [ "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#550 与 #551 合成一批：前者让容器按 payload 分档（同 payload 去重留一份并记 note，不同 payload 走 MOD_ID_DECLARED_TWICE，不再折成 MOD_LOADER_UNRESOLVED），后者修客户端模型标识符拼接（assets 下的模型路径此前被拼成 ns/:path，每个正常模型都过不了 namespace:path 校验）。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java、src/test/java/dev/unimute/host/ClientModelIdentifierTest.java；host/** 不在冻结根内，HostLauncher.java、HostRunner.java 与 ClientModelScanner.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java", "src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1785,6 +1790,7 @@
     "src/test/java/dev/unimute/host/CallbackInfoBehaviourTest.java" : [ "cancelStopsTheTargetMethodBeforeItsRemainingBody", "cancelWithoutCancellableThrowsTheUpstreamExceptionType", "println", "readingAnUnsetReturnValueYieldsTheZeroValue" ],
     "src/test/java/dev/unimute/host/ClassLinkSweepTest.java" : [ "assumeRealJar", "constants", "format", "handle", "jdkNamespace", "line", "platformOnly", "record", "references", "report", "resolves", "sweepCatchesRawClientJarBytesAtTheRenderSystemDescriptor", "swept", "type", "types", "visit", "visitFieldInsn", "visitInvokeDynamicInsn", "visitLdcInsn", "visitMethodInsn", "visitTypeInsn", "wholeGameLinksAgainstItselfAndVerifies" ],
     "src/test/java/dev/unimute/host/ClassTransformsTest.java" : [ "aPrivateConstructorStaysPrivateAndANestedTypeIsNotTouched", "aSameShapedClassOutsideTheWhitelistIsReturnedUntouched", "assertArrayEq", "everyWhitelistedRuleCitesAClauseThatExists", "installIsSelfEvidentEvenWithZeroHits", "theRealEnchantmentCategoryLosesAbstractSoItCanBeInstantiated", "theRealIngredientLosesFinalAndKeepsEveryOtherClassBit" ],
+    "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java" : [ "aModelWithElementsIsStillRecordedAsUnsupported", "aPlainModelPathBecomesALowercaseNamespacePath" ],
     "src/test/java/dev/unimute/host/CompileViewSupersetTest.java" : [ "aViewThatDropsAMemberIsRefused", "aViewThatDropsAWholeClassIsRefused", "aViewThatOnlyWidensAccessOrAddsMembersIsAccepted", "constructor", "method" ],
     "src/test/java/dev/unimute/host/ConstructorAbsenceAttributionTest.java" : [ "aMissingConstructorIsReportedAsConstructorAbsenceNotMissingMethod" ],
     "src/test/java/dev/unimute/host/ConstructorEntrypointTest.java" : [ "anEntrypointDeclaredAsConstructorIsResolvedAndInvoked" ],
@@ -1830,6 +1836,7 @@
     "src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java" : [ "everyPrefixResolvesToTheSameClassInHostAndModLoader", "isOwnedPrefix", "loaderMainRunHostPrintsTheLineRightBeforeTheInjectionSummary", "releaseHostLoaderHandle", "requireLibraryJars", "seamLaunchPrintsTheSameLineAtTheSamePlace", "theOwnershipLineNamesExactlyThePrefixesTheLoaderOwns" ],
     "src/test/java/dev/unimute/host/HostPipelineTest.java" : [ "aModWithAnItemAEventAndATickHookReallyRuns", "constructor", "printlnConcatenated", "printlnConstant" ],
     "src/test/java/dev/unimute/host/HostProvidedDependenciesTest.java" : [ "aModDependingOnTheFabricLoaderIdentityPasses", "aModDependingOnlyOnJavaAndMinecraftPasses" ],
+    "src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java" : [ "differentPayloadsUnderOneIdAreRefusedWithACode", "distinctIdsPassThroughUntouched", "openModLoadersDeclaresTheContainerOnceAndNeverThrowsTheShimGuard", "sha", "theSamePayloadFromTwoParentsIsDeduplicatedWithANote" ],
     "src/test/java/dev/unimute/host/HostShimSourceTest.java" : [ "absentShimByteIsACodedFailureNamingTheClass", "everyShimPrefixHasOneTruthInTheExclusiveTable", "nonShimClassesAreNotServedAsShims", "shimBytesComeFromOurOwnArtifact", "shimClassesAreDefinedByTheHostLoaderNotTheAppLoader" ],
     "src/test/java/dev/unimute/host/IModInfoSurfaceTest.java" : [ "answersTheFourThingsWeReallyKnow", "assertUnimplemented", "dependenciesAreRealValuesFromTheConversionProduct", "displayVersionIsMavenSemantic", "everythingElseThrowsWithItsOwnCodeAndMemberName", "getModId", "interfaceDeclaresEveryUpstreamMemberWithTheUpstreamReturnType", "isMandatory", "nestedModVersionAndEnumsKeepTheUpstreamShape", "setOwner", "unboundedFieldIsPresentAndUnbounded" ],
     "src/test/java/dev/unimute/host/IndexCoverageTruthTest.java" : [ "aManifestMissingAnEntrySaysIncompleteAndNamesHowMany", "aManifestWhoseEveryEntryResolvedIsTheOnlyThingThatSaysComplete", "anExplicitJarListIsItsOwnManifest", "noManifestAtAllSaysUnknownInsteadOfComplete", "touch" ],
@@ -3085,6 +3092,9 @@
     "path" : "src/test/java/dev/unimute/host/ClassTransformsTest.java",
     "sha256" : "f51c786668072fd95700e85bfbdaf5ab2a5e3ff303979f2cc3d3c620a16786de"
   }, {
+    "path" : "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java",
+    "sha256" : "6eace138a9eeaf3cd01c93c903aca73afa0ac11779832be191939ffa6e9bc6fe"
+  }, {
     "path" : "src/test/java/dev/unimute/host/CompileViewSupersetTest.java",
     "sha256" : "c17203828da74419a3ee8a410a9656d4dd251cf404342275610360a10859c5ba"
   }, {
@@ -3219,6 +3229,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/HostProvidedDependenciesTest.java",
     "sha256" : "38c93166059f697ab6911853d160b92a11590e60a6e48b3af88335196d1ede3f"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java",
+    "sha256" : "3cf6d537dc997b4bee490df6e10aeb46800dd0de417749418655fe0806ebe8de"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostShimSourceTest.java",
     "sha256" : "d57b5d703a41a194005902c92f0b059936a072793ea414ca4e53a1e866273b39"
