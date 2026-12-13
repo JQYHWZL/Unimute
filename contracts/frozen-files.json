@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.326",
+  "frozenVersion" : "1.2.327",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#531 安装程序端到端：手动路径与安装器产物一致性、拒绝后事务边界（抓到失败路径遗留备份目录的真缺陷），并补两次沙箱启动证据。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/install/InstallerEndToEndTest.java；install/** 不在冻结根内，Backup.java 与 InstallTransaction.java 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/install/InstallerEndToEndTest.java" ],
+    "reason" : "#539 已投递的 Forge 事件不再记成 EVENT_UNMAPPED：新增 host/PostedForgeEvents 五条带文件与行号的投递点，扫描器先查该表，①档不再记缺口、②档照旧。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java；host/** 与 handoffs/** 不在冻结根内，HostRunner.java 与 PostedForgeEvents.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1543,6 +1543,11 @@
     "added" : [ "src/test/java/dev/unimute/install/InstallerEndToEndTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#539 已投递的 Forge 事件不再记成 EVENT_UNMAPPED：新增 host/PostedForgeEvents 五条带文件与行号的投递点，扫描器先查该表，①档不再记缺口、②档照旧。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java；host/** 与 handoffs/** 不在冻结根内，HostRunner.java 与 PostedForgeEvents.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1861,6 +1866,7 @@
     "src/test/java/dev/unimute/host/NothingAssembledReportTest.java" : [ "aReportCannotClaimBothNothingAssembledAndArtifactRows", "emptyRefusalSetIsNotABatchRefusal", "nothingAssembledCarriesCodeAndReasonAndNoArtifactRows", "nothingAssembledSurvivesTheJsonRoundTrip" ],
     "src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java" : [ "aSubscriptionWeCannotDispatchIsVisibleOnThePlanSide", "anArtifactWithoutSubscriptionsGetsNoSuchLine" ],
     "src/test/java/dev/unimute/host/PlanSurvivorsTest.java" : [ "duplicateModIdAmongSurvivorsIsRefusedByTheGuard", "mergedUnitIsNotHandedToTheLoadPath", "nestedModuleInsideAnInputArtifactPassesTheGuard", "survivorFromAnArtifactThatWasNotAnInputIsRefusedByTheGuard", "survivorsCorrespondOneToOneWithTheInputArtifacts", "uniquenessLedgerNeverEntersTheDeclarationChannel" ],
+    "src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java" : [ "aPostedEventStopsBeingAGap", "anEventNobodyPostsStillCountsAsAGap" ],
     "src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java" : [ "aPrivateConstructorIsCurrentlyAccessibleSoTheBranchIsUnproven" ],
     "src/test/java/dev/unimute/host/ProcessExitWithinSecondsTest.java" : [ "main", "theLoaderProcessExitsEvenWithANonDaemonThreadAlive" ],
     "src/test/java/dev/unimute/host/ProjectionCacheWarmColdTest.java" : [ "changedArtifactShaIsAMissNotAStaleHit", "installTable", "metric", "redirectCacheRoot", "restore", "secondStartupReusesTheSameBytesAndCountsAsAHit" ],
@@ -3338,6 +3344,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/PlanSurvivorsTest.java",
     "sha256" : "c72201754498faebf7031dae434d9f579eb6bf95422e2e809b4e508279a06706"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java",
+    "sha256" : "b5bfbc32679be2e6c9bddb791356cbceef94411affe869fe988c0aaa05af61d0"
   }, {
     "path" : "src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java",
     "sha256" : "406ea33e16957e8a29df3a43470b1d316339a982074e08c62abc3597bce3b592"

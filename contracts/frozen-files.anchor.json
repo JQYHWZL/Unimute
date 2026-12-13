@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "e50dc740cb087453884c715edae63c0efe056efe7cb2fb1f24db4e1073a6f521",
+  "sha256" : "d7d90faa533b009eda30bcf879b9426e76638f3bff2d145f80f1a26d9c76edc6",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#531 安装程序端到端：手动路径与安装器产物一致性、拒绝后事务边界（抓到失败路径遗留备份目录的真缺陷），并补两次沙箱启动证据。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/install/InstallerEndToEndTest.java；install/** 不在冻结根内，Backup.java 与 InstallTransaction.java 不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.326"
+  "lastChangeReason" : "#539 已投递的 Forge 事件不再记成 EVENT_UNMAPPED：新增 host/PostedForgeEvents 五条带文件与行号的投递点，扫描器先查该表，①档不再记缺口、②档照旧。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java；host/** 与 handoffs/** 不在冻结根内，HostRunner.java 与 PostedForgeEvents.java 不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.327"
 }

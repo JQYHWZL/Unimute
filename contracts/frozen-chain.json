@@ -3216,5 +3216,17 @@
     "changed" : [ "src/test/java/dev/unimute/install/InstallerEndToEndTest.java" ],
     "removed" : [ ],
     "reason" : "#531 安装程序端到端：手动路径与安装器产物一致性、拒绝后事务边界（抓到失败路径遗留备份目录的真缺陷），并补两次沙箱启动证据。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/install/InstallerEndToEndTest.java；install/** 不在冻结根内，Backup.java 与 InstallTransaction.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 301,
+    "version" : "1.2.327",
+    "manifestSha256" : "d7d90faa533b009eda30bcf879b9426e76638f3bff2d145f80f1a26d9c76edc6",
+    "anchorSha256" : "18db6005e10ec8879bf15ed80cebfeb8e0b60f95efa1e3b9a3e395ace693d5fb",
+    "previousEntrySha256" : "d0bc4320e2519f1636e18220e62886ce656e6e6fa6edc40eb54c0a5c73922e34",
+    "commit" : "e5de84e839ae94aee28df12daddb24a301619dbf",
+    "parentCommit" : "a3d0d17aa974a8141d2348889869eee5f2150ee8",
+    "added" : [ "src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java" ],
+    "removed" : [ ],
+    "reason" : "#539 已投递的 Forge 事件不再记成 EVENT_UNMAPPED：新增 host/PostedForgeEvents 五条带文件与行号的投递点，扫描器先查该表，①档不再记缺口、②档照旧。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java；host/** 与 handoffs/** 不在冻结根内，HostRunner.java 与 PostedForgeEvents.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
