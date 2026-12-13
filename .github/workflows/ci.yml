@@ -1742,3 +1742,89 @@ jobs:
           path: |
             build/acceptance
           if-no-files-found: warn
+
+  # 发行件打包（只在 workflow_dispatch 上跑；本机按恢复令不跑构建，所以"同一个树打两次"也在 runner 上做）。
+  #
+  # 判据分两栏，都是**量出来的**，不许自己给自己发证明：
+  #   ① 同一棵树、同一 `SOURCE_DATE_EPOCH` 打两次，逐文件 sha256 必须相同 → `DIST_REPRO identical=yes`；
+  #   ② 产物清单（`build-manifest.json`）里 `rebuiltTwiceIdentical` 的值来自 ① 的结果，**不是硬编码**；
+  #      所以最终发布的那份清单是在 ① 之后再写的（`--artifact-from`），发布件本身不参与"被比较的那两轮"。
+  dist-release:
+    name: dist release (packaging + reproducibility, dispatch only)
+    if: always() && github.event_name == 'workflow_dispatch'
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download the loader distribution
+        uses: actions/download-artifact@v4
+        with:
+          name: loader-dist
+          path: build/loader-dist
+
+      # 时间戳唯一来源：head 提交时间。墙钟**不进产物**，只写进日志与 job summary。
+      - name: Packaging A (epoch = head commit time)
+        run: |
+          set -uo pipefail
+          epoch=$(git log -1 --format=%ct HEAD)
+          echo "source_epoch=$epoch utc=$(date -u -d "@$epoch" +%Y-%m-%dT%H:%M:%SZ)"
+          echo "$epoch" > build/dist-epoch.txt
+          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --dist build/loader-dist --out build/release-a --rebuilt-identical pending
+
+      - name: Packaging B (same tree, same epoch)
+        run: |
+          set -uo pipefail
+          epoch=$(cat build/dist-epoch.txt)
+          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --dist build/loader-dist --out build/release-b --rebuilt-identical pending
+
+      # 逐文件比：文件名集合一致 + 每个文件 sha256 一致。少一个文件也算不同。
+      - name: Reproducibility check (A vs B)
+        run: |
+          set -uo pipefail
+          a=build/release-a; b=build/release-b
+          ( cd "$a" && sha256sum $(ls | sort) > ../release-a.sha256 )
+          ( cd "$b" && sha256sum $(ls | sort) > ../release-b.sha256 )
+          echo '--- A:'; cat build/release-a.sha256
+          echo '--- B:'; cat build/release-b.sha256
+          if ! diff -u build/release-a.sha256 build/release-b.sha256; then
+            echo "DIST_REPRO identical=no files=$(wc -l < build/release-a.sha256)（同一棵树两次打包不一致：时间戳/顺序还有一处没归一）"
+            exit 1
+          fi
+          echo "DIST_REPRO identical=yes files=$(wc -l < build/release-a.sha256)"
+
+      # 发布件在比对之后才写清单：`rebuiltTwiceIdentical` 取上面那一步的真实结果。
+      - name: Finalize the release manifest
+        run: |
+          set -uo pipefail
+          epoch=$(cat build/dist-epoch.txt)
+          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --artifact-from build/release-a --out build/release --rebuilt-identical true
+          echo "DIST_PACKAGED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)（墙钟只到这里：不进产物、不进清单）"
+          echo '--- build-manifest.json:'; cat build/release/build-manifest.json
+          {
+            echo '### dist release'
+            echo ''
+            echo '```'
+            cat build/release/build-manifest.json
+            echo '```'
+            echo ''
+            echo "- 可复现：$(cat build/dist-epoch.txt | sed 's/^/epoch=/')（同一棵树打两次逐文件一致）"
+            echo "- 墙钟：$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the release
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-release-${{ github.sha }}
+          path: build/release
+          if-no-files-found: error
