@@ -27,12 +27,14 @@ import org.objectweb.asm.Opcodes;
  * Forge / NeoForge 补丁客户端或别的加载器追加的成员面——我们的宿主是原版 + 垫片，
  * 判不了它不存在，归因必须落在<b>我方债</b>（`MIXIN_TARGET_MEMBER_NOT_PROVEN`）。
  *
- * <p>两个方向各一条，唯一变量是「映射表里有没有这个成员名的行」：
+ * <p>三个方向各一条，唯一变量是「映射表里有没有这个成员名的行」与「请求里的类型我们索引有没有」：
  *
  * <ol>
- *   <li>表里没有这一行 → 记我方债（`MIXIN_TARGET_MEMBER_NOT_PROVEN`）；</li>
- *   <li>表里有这一行、宿主里没有这个签名 → 仍记 `MIXIN_TARGET_MEMBER_UNRESOLVED`
- *       （表说原版有这个成员，宿主字节码里没有，那是强证据）。</li>
+ *   <li>表里没有这一行 → 记我方债（`MIXIN_TARGET_MEMBER_NOT_PROVEN`）：这个名字只可能来自补丁面；</li>
+ *   <li>表里有这一行、签名不同、且**请求里的类型我们索引得到** → 仍记我方债：那种形态可能只存在于
+ *       Forge 打补丁的客户端，我们无法证明模组写错（2026-12-13 归因门槛裁定）；</li>
+ *   <li>表里有这一行、签名不同、但**请求里的类型我们索引里也没有** → 仍记 `MIXIN_TARGET_MEMBER_UNRESOLVED`：
+ *       连它要的类型都查不到，那更像模组写错——这是本组保留的**强证据档**。</li>
  * </ol>
  */
 class ForgeAddedMemberAttributionTest {
@@ -55,7 +57,7 @@ class ForgeAddedMemberAttributionTest {
     }
 
     @Test
-    void aMappedNameThatTheHostLacksIsStillTheModsGap(@TempDir Path dir) throws IOException {
+    void aMappedNameThatTheHostLacksIsOurDebtWhenOnlyTheForgePatchSurfaceHasThatShape(@TempDir Path dir) throws IOException {
         JarInjectionTargetRegistry registry = registry(dir);
 
         InjectionTargetRegistry.Resolution resolution = registry.resolve(MOJMAP_CLASS, "tick(I)V");
@@ -63,9 +65,28 @@ class ForgeAddedMemberAttributionTest {
         LoadRefusal refusal = assertInstanceOf(InjectionTargetRegistry.Resolution.Unresolved.class, resolution)
                 .refusal();
         assertEquals(
+                "MIXIN_TARGET_MEMBER_NOT_PROVEN",
+                refusal.code(),
+                "名字在表里有行但签名不同、且请求里的类型我们索引得到 ⇒ 无法证明模组写错"
+                        + "（它要的形态可能只存在于 Forge 打补丁的客户端）⇒ 记我方债；"
+                        + "保留的强证据档是「名字有行、请求类型我们也没索引到」那一档");
+    }
+
+    @Test
+    void aMappedNameWhoseRequestedTypesWeCannotEvenIndexIsStillTheModsGap(@TempDir Path dir) throws IOException {
+        JarInjectionTargetRegistry registry = registry(dir);
+
+        // 表里 `tick` 有行；请求签名与表里那行不同，且参数类型（class_9999）我们索引里根本没有——
+        // 连它要的类型都查不到，那更像模组写错，不许借 G-28 换桶。
+        InjectionTargetRegistry.Resolution resolution =
+                registry.resolve(MOJMAP_CLASS, "tick(Lnet/minecraft/class_9999;)V");
+
+        LoadRefusal refusal = assertInstanceOf(InjectionTargetRegistry.Resolution.Unresolved.class, resolution)
+                .refusal();
+        assertEquals(
                 "MIXIN_TARGET_MEMBER_UNRESOLVED",
                 refusal.code(),
-                "名字在表里有行（原版确实有这个成员名），宿主里却没有这条签名：这一档照旧是强证据，不许借 G-28 换桶");
+                "名字有行、签名不同、请求类型我们也没索引到 ⇒ 强证据档仍在，仍记模组侧缺口");
     }
 
     private static JarInjectionTargetRegistry registry(Path dir) throws IOException {

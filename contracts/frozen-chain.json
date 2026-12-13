@@ -3276,5 +3276,29 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java" ],
     "removed" : [ ],
     "reason" : "#552 别名命中来源的纯观测：HostClassIndex 记每条别名来自哪张表，classAbsenceReason 拼出 via=，判决与解析率不改。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java；preflight/host/** 不在冻结根内，HostClassIndex.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 306,
+    "version" : "1.2.332",
+    "manifestSha256" : "8d5e879940b1295383c815c86d138ca0fa5bb6e9f1167af63f0cad2d6a39f5d5",
+    "anchorSha256" : "22551648df83ff099086e23cfaf0b00ce82d26e47a657cba4ff9e5ce6278b072",
+    "previousEntrySha256" : "2fa81b62d03d8b8acb7e45e066f25314ea0552b359d39efc85935eaad8af4410",
+    "commit" : "e339a68864876c103b99008b768f13c09128f664",
+    "parentCommit" : "ad24c04b92da9082de517f417f4920e71bca44f0",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java", "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java", "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java" ],
+    "removed" : [ ],
+    "reason" : "#558 运行期装别名与 G-28 形态档：别名表由投影派生、installAliases 是 fromHostJar 与 fromClientSources 的唯一入口，运行期表只派生不造 yarn 名；并补两处判定来源用例。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java、src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java；preflight/host/** 不在冻结根内，HostMemberProjection.java、HostNameMappings.java、HostTypeAliases.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 307,
+    "version" : "1.2.333",
+    "manifestSha256" : "25c442447edb9f1ba0194d3fa9e5cb601055c50e02dd07ac6d287b77d99f75aa",
+    "anchorSha256" : "26125f776617e69c91d9bc5197abc7a983bddf16b863b0eeddc0b0ac161210e1",
+    "previousEntrySha256" : "1d8a8f56773a4b794e44471f07a8f4276c4eca4561d857574e1cf730733800e7",
+    "commit" : "85877fc1684c7769d3997092c45c563a095bbba8",
+    "parentCommit" : "e339a68864876c103b99008b768f13c09128f664",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java" ],
+    "removed" : [ ],
+    "reason" : "#558 的连带回归：#527 那条「名字有行就算强证据」的断言按归因门槛改为我方债。归因门槛：归给模组需要「我们有正面证据说明视野完整」，而索引是原版加库、不含 Forge 补丁面；名字有行但签名不同且请求类型我们索引得到时，证不了模组写错，记 MEMBER_NOT_PROVEN（我方债 +3、模组侧减 3，是把不确定归到自己头上，不是净降）。保留的强证据档是「名字有行、签名不同、请求类型我们也没索引到」→ 仍 MEMBER_UNRESOLVED，本笔补了一条用例钉住。变更 1 / 新增 0 / 移除 0：src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java（断言改写、方法改名、补一条守卫用例、类注释同步）。handoffs/attribution-gate-20261213.md 记同一段，不进冻结账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
