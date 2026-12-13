@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import dev.unimute.failure.LoadRefusal;
+import dev.unimute.failure.Refusals;
 import dev.unimute.host.LoaderPipeline;
 import dev.unimute.ir.UmIr;
 import dev.unimute.testsupport.ModJarBuilder;
@@ -41,7 +42,8 @@ import org.junit.jupiter.api.io.TempDir;
  * <h2>钉住什么</h2>
  *
  * <ul>
- *   <li>没有任何一件再落到 {@code SOURCE_LOADER_UNSUPPORTED}——那正是转换层要消灭的结论；</li>
+ *   <li>没有任何一件落到**未登记的码**上（{@code SOURCE_LOADER_UNSUPPORTED} 这类「缺转换器」的结论随该码一起删除了；
+ *       现在钉的是同一条纪律的更通用形态：每条拒绝都必须在 {@code Refusals.declaredCodes()} 里）；</li>
  *   <li>每一件的结论都是「计划」或「带具体失败码的拒绝」，且拒绝记录里能读出它停在哪一步；</li>
  *   <li>被未映射声明拒绝的制品，审计用的部分 IR 里未映射条数与拒绝理由里的条数一致。</li>
  * </ul>
@@ -86,8 +88,8 @@ class ForgeRealArtifactTest {
         assertFalse(
                 verdict instanceof LoaderPipeline.Verdict.Refused refused
                         && refused.refusals().stream()
-                                .anyMatch(refusal -> "SOURCE_LOADER_UNSUPPORTED".equals(refusal.code())),
-                name + " 不得再因为「没有 Forge 转换器」被拒");
+                                .anyMatch(refusal -> !Refusals.declaredCodes().contains(refusal.code())),
+                name + " 的每一条拒绝都必须落在已登记的码表里（未登记的码在按码聚合的报表里会掉进「其它」）");
         if (outcome instanceof ForgeConverter.Outcome.Refused refused) {
             LoadRefusal refusal = refused.refusal();
             assertFalse(refusal.code().isBlank(), name + " 的拒绝必须带具体失败码");
