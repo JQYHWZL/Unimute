@@ -106,7 +106,13 @@ while IFS= read -r one_jar; do
   [ -n "$depends" ] || continue
   if printf '%s' "$depends" | grep -q '"fabric-api"'; then fabric_api_needed=yes; break; fi
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
-echo "LOAD_SIDE_FABRIC_API needed=$fabric_api_needed present=$fabric_api_present fabric-api-staged=$fabric_api_present"
+# 三个字段各答一个问题，名字不许互借（审计 B 的第二处）：装载面**不做** staging，
+# 所以这里没有 `fabric-api-staged` 这个量——旧字段把「语料里有没有这件 jar」也印成同名字段，
+# 与 acceptance-run.sh 里「需要且已放入」同名字不同义，读的人一定把它们当同一个数。
+#   needed=yes|no                 语料里有制品在 depends 里声明 fabric-api 吗
+#   present=yes|no                语料**里**有没有 fabric-api 这件 jar（只谈语料，不谈我们放没放）
+#   corpus-has-jar=yes|no         与 present 同源，保留一栏好让 grep 旧字段的人不至于静默读不到
+echo "LOAD_SIDE_FABRIC_API needed=$fabric_api_needed present=$fabric_api_present corpus-has-jar=$fabric_api_present"
 
 # 列只许往**后**加，前 9 列（含第 3 列 gap-artifacts = 件数）的位置不许动：写这张表的脚本与读它的脚本
 # 是两条线程的产物，往后加列时改动只落在末尾一处。**但读侧一律按表头名取列**（runbook §「下游读表」），

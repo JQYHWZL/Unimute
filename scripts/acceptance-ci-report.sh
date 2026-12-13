@@ -302,9 +302,13 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
                 if (load_gapa[a] ~ /^[0-9]+$/ && load_gapa[a] + 0 > 0) l_gapa++
             }
             for (i = 1; i <= manifest_count; i++) if (!(manifest_order[i] in load_seen)) l_nm++
-            # fabric-api 已不是平台身份（它由独立模组提供）。按要求把配套状态打在装载面一节上方：
-            # no 时该组读点不可比——声明 REQUIRED fabric-api 的制品会被按依赖缺失拒，那不是产品变差。
+            # fabric-api 已不是平台身份（它由独立模组提供）。按要求把配套状态打在装载面一节上方。
+            # 四态分开印，**不许折**（审计 B）：yes=需要且已放入；no=需要但语料缺件，该组读点不可比；
+            # not-needed=本组没有任何制品声明它，这一栏对该组不适用（旧写法把它也印成 no，于是每组合格地挨了一次「不可比」）；
+            # unset=这项状态没被算过——那是脚本路径问题，要看得见，不许伪装成 no。
             if (fabric_api == "no") printf "\n注意：**语料未含 fabric-api，该组读点不可比**（声明 REQUIRED fabric-api 的制品会被按依赖缺失拒绝，那是正确行为、不是产品变差）。\n"
+            else if (fabric_api == "not-needed") printf "\n说明：本组没有制品在 depends 里声明 fabric-api，这一栏不适用（不是「缺件」，也不是「未测」）。\n"
+            else if (fabric_api == "unset") printf "\n警告：**fabric-api 配套状态没被算过**（脚本路径问题，不是读数），本组这一栏不可用。\n"
             printf "\nfabric-api-staged=%s\n", (fabric_api == "" ? "UNKNOWN(未传入 --fabric-api-staged)" : fabric_api)
             printf "\n#### 装载面（HostLauncher.assemble，不启动游戏；判据 LoadReport.gaps==0）\n\n"
             printf "| total | LOAD_OK | PARTIAL_LOAD | REFUSED | DID_NOT_RUN | NOT_MEASURED | gap-artifacts | gap-lines | not-effective-lines | load_rate |\n"

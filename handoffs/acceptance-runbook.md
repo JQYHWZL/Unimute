@@ -233,8 +233,11 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 
 规矩：
 1. 组内任一制品在 `fabric.mod.json` 的 `depends` 里声明 `fabric-api` → 该组**必须**同时放入 `fabric-api-0.92.12+1.20.1.jar`；
-2. 报表单列 `fabric-api-staged=yes|no`；
-3. `no` 时，该组任何通过率/缺口读数**必须同屏**写「**语料未含 fabric-api，该组读点不可比**」。
+2. 报表单列 `fabric-api-staged=`，四个值**不许折成一个二值**（审计 B）：
+   `yes`=需要且已放入；`no`=需要但语料缺件（该组读点不可比）；`not-needed`=本组没有制品声明它、这一栏不适用；
+   `unset`=配套状态没被算过（脚本路径问题，不是读数）。
+3. `no` 时，该组任何通过率/缺口读数**必须同屏**写「**语料未含 fabric-api，该组读点不可比**」；
+   `not-needed` 与 `unset` 都不带那句（前者不涉及、后者要当故障看）。
 
 45 件里需要配套的 9 件、逐条声明区间与落点（`acceptance-run.sh` 的 stage、`acceptance-ci-report.sh` 的栏、
 `load-side-acceptance.sh` 的两面同源）见 `handoffs/corpus-fabric-api-pairing.md`。
@@ -243,8 +246,12 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 ——`depends` 提取处的 `sed` 反引用被写成控制字符 `0x01`，解析结果恒为单个 `0x01` 字符，命中不到任何制品。
 **该窗口内所有带 `fabric-api-staged` 的组读数一律作废**（不得引用、不得当趋势、不得与窗口外数字并排）；修正见 **`#594`**。
 
-**三个值必须分清**：`yes`（确实放了）、`no`（确实没放）、`UNKNOWN(未传入)`（没测到）。
-**`UNKNOWN` 不许读成 `no`**：前者是没测，后者是没放——与「`classes=0` 记不可观测」同族。
+**四个值必须分清**：`yes`（需要且确实放了）、`no`（需要、确实没放）、`not-needed`（本组不涉及）、`unset`（没算过）。
+**`unset` 不许读成 `no`，`not-needed` 也不许**：前者是脚本没跑到，后者是天然不适用——与「`classes=0` 记不可观测」同族。
+
+**同名字段不同义（已改）**：装载面的那一行 `LOAD_SIDE_FABRIC_API` 原来把「语料里有没有这件 jar」也印成
+`fabric-api-staged=`，与计划面「需要且已放入」同名字不同义。现在装载面只印
+`needed=` / `present=` / `corpus-has-jar=`，`fabric-api-staged=` 只由计划面产出（两面不共享这个名字）。
 
 ### 4.6 归属翻向（`attribution-flips`）：接新通道必须回答「把哪些债推给了模组」
 
