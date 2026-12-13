@@ -3168,5 +3168,17 @@
     "changed" : [ "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" ],
     "removed" : [ ],
     "reason" : "#525 用 A/B 实证 ordinal 缺省语义：不写 ordinal 时三处完全相同调用点全部命中（台账列出 #0 #1 #2、字节码里处理器调用 3 次），显式 ordinal=1 时只命中 #1、调用 1 次。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java；inject/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 297,
+    "version" : "1.2.323",
+    "manifestSha256" : "b255d92c41f84512f55d676cfa859f98a78e568f96709c5fffce00c7dcd03473",
+    "anchorSha256" : "e8eed13612ba429327f8abf2fd33ce5c0f12a657308b5f9c253dc7eaddb372c2",
+    "previousEntrySha256" : "9f8d9b03f4c5a46f7bb6c13066d8983ffdfff77cfc88ebaad1b0a5c408d0533a",
+    "commit" : "ed239c5535aa1b57a2b16714bbc96c3bb4d45a00",
+    "parentCommit" : "a6fccc4fe8af5453236eae802da885b04ec21033",
+    "added" : [ "src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java", "src/test/java/dev/unimute/depend/VersionQualifierPlatformTagTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java", "src/test/java/dev/unimute/depend/VersionQualifierPlatformTagTest.java" ],
+    "removed" : [ ],
+    "reason" : "#526 版本归一器修 isPlatformVersionTag 只认 1. 开头的点分后缀，并把「不匹配」与「冲突」两方向各一条用例钉住。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java、src/test/java/dev/unimute/depend/VersionQualifierPlatformTagTest.java；depend/** 不在冻结根内，VersionRange.java 不进账。这是误杀修复：supplementaries 1.20-3.1.45 曾归一成 1.20 而让 sodium 的 breaks 凭空命中。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
