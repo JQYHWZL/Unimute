@@ -58,7 +58,7 @@ class InventoryDoesNotEnterTheDenominatorTest {
 
     /** 造一件「有描述符 + 有真实入口点类」的 Fabric 制品：只有描述符的 jar 会被判成桩。 */
     private static Path modJar(Path directory, String modId) throws IOException {
-        String entrypoint = "com.example." + modId.replace('-', '.') + ".Entry";
+        String entrypoint = "com.example.mod.ExampleMod";
         String metadata = """
                 {"schemaVersion":1,"id":"%s","version":"1.0.0",
                  "entrypoints":{"main":["%s"]}}
