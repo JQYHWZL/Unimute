@@ -89,6 +89,25 @@ done
 
 mkdir -p "$OUT/logs" "$OUT/runs"
 SUMMARY="$OUT/summary-load.tsv"
+
+# 规则见 handoffs/acceptance-runbook.md §4.9（手册只留一处；这里是实现）。
+# `fabric-api` 已不是平台身份（2026-12-13 用户口径）：它由独立模组提供，我们不垫类。
+# 装载面与计划面**必须同源**，否则两面又变成不可比。这里只**报**配套状态，不擅自加件：
+#   needed=yes 表示本语料里有制品在 fabric.mod.json 的 depends 里声明 fabric-api；
+#   present=no  表示语料里没有那份 jar —— 那类制品会被按依赖缺失拒，那是正确行为，不是产品变差。
+FABRIC_API_JAR="fabric-api-0.92.12+1.20.1.jar"
+fabric_api_present=no
+fabric_api_needed=no
+if find "$CORPUS" -maxdepth 2 -name "$FABRIC_API_JAR" | grep -q .; then fabric_api_present=yes; fi
+while IFS= read -r one_jar; do
+  [ -n "$one_jar" ] || continue
+  depends=$(unzip -p "$one_jar" 'fabric.mod.json' 2>/dev/null | tr -d '
+' | sed -n 's/.*"depends"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*//p')
+  [ -n "$depends" ] || continue
+  if printf '%s' "$depends" | grep -q '"fabric-api"'; then fabric_api_needed=yes; break; fi
+done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
+echo "LOAD_SIDE_FABRIC_API needed=$fabric_api_needed present=$fabric_api_present fabric-api-staged=$fabric_api_present"
+
 printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tgap-codes\tnamespace\texit\tseconds\tenv-first\n' > "$SUMMARY"
 
 # ---- 输入暂存：按版本 json 解析出这一版的库集（给了才做） ----
