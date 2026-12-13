@@ -1641,6 +1641,31 @@ jobs:
             echo 'INJECTION_SUMMARY_EMPTY —— 逐件 stdout 里没有 injection/exclusive-prefix 行：注入面读数按「未取到」记，不许记 0'
           fi
 
+      # 缺口按「码 × 规则」聚合（add-only）：一行一个 `code<TAB>rule<TAB>count`，
+      # 让「哪一族最大」由数据回答。脚本自带自检：sum(count) != 带码明细行数 就 exit 3。
+      # 日志目录不存在时记「没跑起来」（与上面抽取步骤同一口径），不把输入缺失当成聚合失败。
+      - name: "Aggregate gaps by code x rule (small artifact)"
+        if: always()
+        run: |
+          set +e
+          if [ ! -d build/load-side/logs ]; then
+            echo "CODE_BY_RULE_SKIPPED reason=logs-absent（装载面没跑起来，不是聚合失败）"
+            exit 0
+          fi
+          bash scripts/load-side/code-by-rule.sh --logs build/load-side/logs --out build/load-side/code-by-rule.tsv
+          rc=$?
+          echo "code_by_rule_exit=$rc"
+          if [ -s build/load-side/code-by-rule.tsv ]; then
+            {
+              echo '**装载面缺口按码 × 规则（前 10，count 降序）**'
+              echo ''
+              echo '```'
+              head -n 11 build/load-side/code-by-rule.tsv
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$rc"
+
       - name: Roll the two-face table
         if: always()
         run: |
@@ -1737,6 +1762,7 @@ jobs:
             build/load-side/README.txt
             build/load-side/fabric-api.txt
             build/load-side/client-unmapped.txt
+            build/load-side/code-by-rule.tsv
             build/load-side/remainder-three-families.md
             build/load-side/injection-summary.txt
             build/load-side/not-run.txt
