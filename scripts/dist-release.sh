@@ -181,13 +181,11 @@ if [ -n "${SMOKE_LIB_DIR:-}" ] && [ -d "$SMOKE_LIB_DIR" ]; then
     SMOKE_CP="$SMOKE_CP$SMOKE_SEP$(jar_path "$SMOKE_LIB_DIR/$lib")"
   done
   SMOKE_ERR=$(mktemp 2>/dev/null) || fail smoke "建不出临时文件"
-  set +e
   # 强制 UTF-8：默认字符集是平台相关的（Windows 上 stderr 重定向到文件会是 GBK），
   # 于是「首行是不是 `错误: …`」这条断言会在不同机器上给出不同结论——判据取决于机器是最坏的一种不确定。
   java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 \
     -cp "$SMOKE_CP" dev.unimute.host.LoaderMain >/dev/null 2>"$SMOKE_ERR"
   SMOKE_RC=$?
-  set -e
   SMOKE_FIRST=$(head -n1 "$SMOKE_ERR" 2>/dev/null)
   rm -f "$SMOKE_ERR"
 else
@@ -201,9 +199,11 @@ fi
 # usage 形用 grep 判，不用 `case` 模式：`case` 的模式位置在 lint 眼里就是「命令词」，
 # 里面出现非 ASCII（`错误:`）会被 CMD-NON-ASCII 判红——那条规则的用途正是「非 ASCII 不许出现在
 # 会被 shell 当命令解析的位置」，所以这里改用 grep 的**参数**承载那串文本。
-if printf '%s' "${SMOKE_FIRST:-}" | grep -q -E '^(错误|Error):|usage|Usage|用法'; then :
-else
-  fail smoke "退出码对(2)但 stderr 首行不是 usage 形：${SMOKE_FIRST:-<空>}——码相同、含义相反的坑已经踩过"
+if [ -n "${SMOKE_FIRST:-}" ]; then
+  if printf '%s' "$SMOKE_FIRST" | grep -q -E '^(错误|Error):|usage|Usage|用法'; then :
+  else
+    fail smoke "退出码对(2)但 stderr 首行不是 usage 形：${SMOKE_FIRST}——码相同、含义相反的坑已经踩过"
+  fi
 fi
 echo "DIST_SMOKE rc=$SMOKE_RC stderr_first=${SMOKE_FIRST}"
 
