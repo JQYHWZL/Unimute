@@ -30,7 +30,7 @@
 每条都带码：码是唯一入口，报表按码聚合；码表在 `failure/CapabilityGapCodes`、
 `failure/LedgerCodes`（注入台账，第三族）、`failure/Refusals`（制品级拒绝）。
 
-## 缺口索引（26 条）
+## 缺口索引（27 条）
 
 **这一节是下一轮派活的来源**：每条缺口都写成「怎么算修好 / 谁去修 / 怎么验证修好了」。
 §一–§九 是原有叙述（成因、教训、修前读数），一字未删，只在每条前面加了 `<a id="g-NN"></a>` 锚点供本表跳转。
@@ -71,6 +71,7 @@
 | G-24 | `coerceReturnType` / `captureTargetArgs` 无读者，`@Redirect` / `@ModifyArg` 处理器返回值不按签名强转 | L4 `inject/**` | 扫参评制品每条 `@Redirect` / `@ModifyArg` 处理器：`Type.getReturnType(handler.descriptor()) != Type.getReturnType(calledDescriptor)` 的条数 > 0 即触发，命中后引擎调用点必须生成 `CHECKCAST` / `I2J` 并有用例 | 无入口 | 无入口 |
 | G-25 | 形状档案删除后的反向闸门（发行件里 `semantic/shape` 条目数必须为 0） | L6 `scripts/**` | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；有条目时退出 1 并逐条打印；缺产物退出 2 = 没跑起来 | `scripts/check-dist-has-no-shape-assets.sh` | open |
 | G-26 | `ENTRYPOINT_INACCESSIBLE` 在当前运行形态不可达（`Constructor#trySetAccessible()` 对未命名模块里的类返回 true） | L5 `host/**` | `--tests '*PrivateConstructorEntrypointTest*'` 绿 = 仍不可达（断言 `Outcome.Ran`）；它变红 = 第一次真实触发，届时改为断言该码 | `src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java` | open |
+| G-27 | 成员名写 mojmap、索引是 intermediary 时，裸名与带描述符的引用仍然对不上（本笔修好「类名拼写」后暴露，modernfix 121 条假缺口） | L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：`refusal` 行里 `MIXIN_TARGET_MEMBER_UNRESOLVED` 计数降为 0，且 32 件前后表无任何一件上涨；今天是 121 条，样本 `net.minecraft.class_4599#put`（映射表里是 `method_23798`，宿主里有） | `scripts/judge-corpus.sh` | open |
 
 **读表须知三条**：
 
@@ -435,3 +436,29 @@ bash ~/.capy/work/runlog.sh gap8 -- javap -p -c <artifact.jar>  # 处理器返�
   - 证据用例：`src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java`（断言 `Outcome.Ran`；它变红即说明运行形态变了、该分支第一次被真实触发，届时改为断言该码）。
   - **机械触发条件**：`Constructor#trySetAccessible()`（或 `Method#trySetAccessible()`）对入口类返回 `false`；等价形态是入口类落在**具名模块**或**隐藏类**里。
   - 按项目口径：本笔的产出点在当前形态下**未分过类**，不算验过。
+
+<a id="g-27"></a>
+## 十、成员名命名空间：mojmap 成员名对不上 intermediary 索引（#本笔暴露）
+
+`HostMemberProjection` 的类名拼写问题已在 2026-12-13 修掉（`indexedSpelling()`：先按 mojmap 查类，查不到才回落到
+请求方原样给的拼写，且**只有据此真的找到成员才采信**）。修好之后 Forge 线一批件从 `PLAN_PARTIAL` 走到 `PLAN_OK`
+（architectury 9→0、journeymap 30→0、balm 11→0、BadOptimizations 28→0），32 件 gaps 合计 735→666。
+
+**暴露出来的下一族**：`modernfix-forge-5.28.9` 修前在**更早一层**就整件被拒（`MIXIN_TARGET_SIGNATURE_MISMATCH`），
+所以修前它的成员级一条都没产生；那一层被修好后它继续往下走，产生 **121 条 `MIXIN_TARGET_MEMBER_UNRESOLVED`**，
+形态是「成员名写 mojmap、索引是 intermediary」。报告里必须两栏并列读：
+
+- `gaps` 73→211 与判决 `REFUSED_OURS`→`PLAN_PARTIAL` 是两件事：前者是**暴露**，后者是**从「整件不可用」变成「可用但有债」**；
+- 这 121 条是本笔暴露的既有假缺口，不是本笔引入。
+
+**样本（贴齐三样）**：目标 `net.minecraft.class_4599#put`；映射表 `mojmap-intermediary-a577a487.tiny` 里
+`m (Lit/unimi/dsi/fastutil/objects/Object2ObjectLinkedOpenHashMap;Lnet/minecraft/client/renderer/RenderType;)V put method_23798`；
+宿主类事实里 `method_23798(...)` 就声明在 `class_4599` 上——**成员存在，是我们没把 mojmap 名字翻过去**，归我方债。
+
+**试过但不够**：名称表「两个方向都查」（`nameOnlyToMojmap` ∪ `nameOnlyToIntermediary`）只消掉 5 条（211→206）。
+
+**设计前提**：需要一张 **owner 级「名字 ↔ 描述符」双向表**（同一 owner 下 mojmap 名与 intermediary 名按
+「名字 + 描述符」配对，而不是只按名字），才能在不放宽判据的前提下把裸名与带描述符两种写法都翻过去；
+只按名字配对会在同一 owner 有多条同名重载时选错落点。
+
+**证伪形态**：`modernfix` 单跑 `MIXIN_TARGET_MEMBER_UNRESOLVED` 归零，且 32 件前后表没有任何一件上涨。
