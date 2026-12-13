@@ -26,8 +26,17 @@ public final class LedgerCodes {
     /** {@code @Pseudo} 声明目标可以不存在，而目标确实在任何来源里都没有。 */
     public static final String SKIPPED_OPTIONAL_TARGET = dev.unimute.failure.LedgerCodes.SKIPPED_OPTIONAL_TARGET;
 
-    /** 目标成员在请求的类与它的父类型里都找不到。 */
+    /** 目标成员在请求的类与它的父类型里都找不到（输入在手里，这里确实没有）。 */
     public static final String TARGET_MEMBER_UNRESOLVED = dev.unimute.failure.LedgerCodes.TARGET_MEMBER_UNRESOLVED;
+
+    /**
+     * 核对这个成员所需的字节不在本次输入里（请求的类本身或父链某一环）：我们没资格下「它不存在」的结论。
+     *
+     * <p>与 {@link #TARGET_MEMBER_UNRESOLVED} 的分界是**证据方向**，不是措辞：一条是「看全了没有」，
+     * 一条是「没看清」。合成一个码，装载面上「我们没索引到」就会按模组的账计。
+     */
+    public static final String TARGET_MEMBER_NOT_INDEXED =
+            dev.unimute.failure.LedgerCodes.TARGET_MEMBER_NOT_INDEXED;
 
     /** 目标成员在不同父类型里有多份声明，名字与描述符都相同，无法判定打哪一份。 */
     public static final String TARGET_MEMBER_AMBIGUOUS = dev.unimute.failure.LedgerCodes.TARGET_MEMBER_AMBIGUOUS;

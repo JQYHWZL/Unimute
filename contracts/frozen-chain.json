@@ -3444,5 +3444,29 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/depend/DependencyAttributionConsistencyTest.java", "src/test/java/dev/unimute/depend/DependencyProvidesOrderingTest.java", "src/test/java/dev/unimute/depend/NestedProviderIsAProviderTest.java", "src/test/java/dev/unimute/host/DeferredToBusIdempotencyTest.java", "src/test/java/dev/unimute/host/DeferredToBusRecognitionTest.java", "src/test/java/dev/unimute/host/InventoryDoesNotEnterTheDenominatorTest.java", "src/test/java/dev/unimute/host/JarVersionPlaceholderTest.java", "src/test/java/dev/unimute/preflight/host/ReadoutArtifactTest.java", "src/test/java/dev/unimute/testsupport/forge/PatchouliEntrypoint.java" ],
     "removed" : [ ],
     "reason" : "批 48b 合成一批，冻结根内新增 9 / 变更 0 / 移除 0，九条新增分别是 src/test/java/dev/unimute/depend/DependencyAttributionConsistencyTest.java、src/test/java/dev/unimute/depend/DependencyProvidesOrderingTest.java、src/test/java/dev/unimute/depend/NestedProviderIsAProviderTest.java、src/test/java/dev/unimute/host/InventoryDoesNotEnterTheDenominatorTest.java、src/test/java/dev/unimute/host/JarVersionPlaceholderTest.java、src/test/java/dev/unimute/host/DeferredToBusIdempotencyTest.java、src/test/java/dev/unimute/host/DeferredToBusRecognitionTest.java、src/test/java/dev/unimute/preflight/host/ReadoutArtifactTest.java、src/test/java/dev/unimute/testsupport/forge/PatchouliEntrypoint.java（最小 Forge 入口点类，给 ${file.jarVersion} 占位符用例的夹具当类条目）。同批的 failure/LedgerCodes.java 与 scripts/load-side/HostAssembleProbe.java 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 320,
+    "version" : "1.2.346",
+    "manifestSha256" : "a50d637c9063a63f984fd50c537b1ef96998735ea3cbba73e40be88d7b3dae16",
+    "anchorSha256" : "e1792b84b21e2055d49639e2d0286f93a815f50260934fe2a616b7f1ee9f68f3",
+    "previousEntrySha256" : "b7e281fe79ecae72142b74ed53e5f49397dafd22bc3f8f71491263a741f00272",
+    "commit" : "12e5f6407ec0b68995cbb2cddfb79f8e75492b1e",
+    "parentCommit" : "e667cd1c81afbdc5b2cd96e00eaf599cf3a05e5b",
+    "added" : [ "src/test/java/dev/unimute/inject/HostMembersCoverageTest.java", "src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/inject/HostMembersCoverageTest.java", "src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 49 合成一批，冻结根内新增 2 / 变更 0 / 移除 0，两条分别是 src/test/java/dev/unimute/inject/HostMembersCoverageTest.java（成员级 NotInInput 与 Absent 的拆分判定）与 src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java（MixinExtras 的 injector/sugar 注解从静默 continue 改为落既有带码分支，含「把判据缩回原样必须红」的反证）。同批的 probe/load-side-inventory 已在 main，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 321,
+    "version" : "1.2.347",
+    "manifestSha256" : "dd17c94a89e347cfe3feff2a74f9594ee0f4f3c6d969c884ec3c8f364266ad29",
+    "anchorSha256" : "3c67ee7d9eedfb7c1aee773b58ffe25ef49234ddac2094f88c5d8184ebe2f29c",
+    "previousEntrySha256" : "1b2e567bc668267c2c197fe182e170c85f72af0ff50172378c9ceca504882b6e",
+    "commit" : "38de5aa2e54f8049bbbaf2e781f60d18f9aa5f67",
+    "parentCommit" : "1c1ef26e5959e8d8db79ee46cae59fdda515b763",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java", "src/test/java/dev/unimute/failure/AttributionTableTest.java", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/RefusalTallyTest.java", "src/test/java/dev/unimute/host/ForgeAttributionTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 50c 合成一批，冻结根内新增 0 / 变更 5 / 移除 0，五条变更是 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 删 7 个零产出码；isCapabilityGap 探针改用 LOADER_FAMILY_AMBIGUOUS，判据是「在枚举里且不在 NOT_A_CAPABILITY_GAP」——FORGE_ENTRYPOINT_ABSENT 在排除表里、选它会恒假）、src/test/java/dev/unimute/failure/RefusalTallyTest.java（样例码改 MIXIN_TARGET_INHERITED_UNSUPPORTED）、src/test/java/dev/unimute/failure/AttributionTableTest.java（冲突样例改 REGISTRY_DUPLICATE）、src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（「不得落到 SOURCE_LOADER_UNSUPPORTED」改为「每条拒绝码必须在 declaredCodes() 里」）、src/test/java/dev/unimute/host/ForgeAttributionTest.java（javadoc 历史引用标注该码已删）。生成表 docs/refusal-codes.json 由 RefusalCodesExport 重算，185 → 172（减 13）。按 CLS-016 与 CLS-024 记账。"
   } ]
 }

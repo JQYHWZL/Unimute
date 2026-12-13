@@ -50,6 +50,23 @@ public final class InjectionPlanParser {
     /** 生成式注解（{@code @Accessor}/{@code @Invoker}）的命名空间。 */
     private static final String GEN_NAMESPACE = "Lorg/spongepowered/asm/mixin/gen/";
 
+    /**
+     * MixinExtras 注入器的命名空间（{@code @WrapOperation}/{@code @ModifyExpressionValue} 等）。
+     *
+     * <p>必须算作「注入声明」：否则这些注解会在分派循环里被 {@code continue} 掉——既没有计划、
+     * 也没有拒绝，玩家少了功能而日志里一行都没有（「静默少做不合法」要拦的正是这种）。
+     * 算进来之后它们落到既有的带码分支（{@code parser == null → refuseUnmapped}），说清做不了。
+     */
+    private static final String MIXIN_EXTRAS_INJECTOR_NAMESPACE = "Lcom/llamalad7/mixinextras/injector/";
+
+    /**
+     * MixinExtras 的参数捕获命名空间（{@code @Local}/{@code @Share}）。
+     *
+     * <p>与注入器分开只是名字不同：我们对两族都不支持，**「不支持」的处理必须一致**——
+     * 都是带码拒绝，不许其中一族被静默跳过。
+     */
+    private static final String MIXIN_EXTRAS_SUGAR_NAMESPACE = "Lcom/llamalad7/mixinextras/sugar/";
+
     /** {@code @Overwrite} 不在 injection 包里，但它同样是一条注入声明。 */
     private static final String OVERWRITE_DESCRIPTOR = "Lorg/spongepowered/asm/mixin/Overwrite;";
 
@@ -299,7 +316,9 @@ public final class InjectionPlanParser {
         if (OVERWRITE_DESCRIPTOR.equals(descriptor)) {
             return true;
         }
-        if (descriptor.startsWith(GEN_NAMESPACE)) {
+        if (descriptor.startsWith(GEN_NAMESPACE)
+                || descriptor.startsWith(MIXIN_EXTRAS_INJECTOR_NAMESPACE)
+                || descriptor.startsWith(MIXIN_EXTRAS_SUGAR_NAMESPACE)) {
             return true;
         }
         return descriptor.startsWith(INJECTION_NAMESPACE) && !INJECTION_HELPERS.contains(descriptor);
@@ -395,7 +414,22 @@ public final class InjectionPlanParser {
                 InjectionRejectionCode.UNMAPPED_ANNOTATION,
                 mixinClass,
                 annotation.location(),
-                "v1 未映射的" + level + "注入注解 " + simpleName(annotation.descriptor()));
+                "v1 未映射的" + level + "注入注解 " + annotationName(annotation.descriptor()));
+    }
+
+    /**
+     * 拒绝文案里的注解名：MixinExtras 那一族给**全限定名**，其余给简单名。
+     *
+     * <p>为什么分两档：读这段文字的人要能分辨缺的是「参数捕获」（{@code @Local}）还是「注入器」
+     * （{@code @WrapOperation}），而这两族在生态里同名不同义的注解不少；全限定名把这一层歧义拿掉，
+     * 又不会把 {@code org.spongepowered} 那一族的既有文案改长。
+     */
+    private static String annotationName(String annotationDescriptor) {
+        String payload = annotationDescriptor.substring(1, annotationDescriptor.length() - 1);
+        if (payload.startsWith("com/llamalad7/mixinextras/")) {
+            return "@" + payload.replace('/', '.');
+        }
+        return "@" + payload.substring(payload.lastIndexOf('/') + 1);
     }
 
     private static InjectionPlanResult refuseUnreadableClass(RuntimeException malformed) {
@@ -423,10 +457,5 @@ public final class InjectionPlanParser {
                 .thenComparing(InjectionRejection::declaration)
                 .thenComparing(InjectionRejection::reason));
         return List.copyOf(sorted);
-    }
-
-    private static String simpleName(String annotationDescriptor) {
-        String payload = annotationDescriptor.substring(1, annotationDescriptor.length() - 1);
-        return "@" + payload.substring(payload.lastIndexOf('/') + 1);
     }
 }

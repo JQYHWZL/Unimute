@@ -15,23 +15,12 @@ public final class Refusals {
      */
     public static final String MOD_ID_DUPLICATE = "MOD_ID_DUPLICATE";
 
-    /**
-     * 两个不同模组把同一个 {@code (registryId, identifier)} 声明到自己名下：**注册项级冲突**，
-     * 归 {@code MOD_CONFLICT}，拒绝并停止。
-     *
-     * <p>与 {@link #MOD_ID_DUPLICATE} 的区别是层级：那条讲「两个制品同叫一个模组」，这条讲
-     * 「两个模组抢同一个注册表里的同一个 id」。主流加载器在这两种情形上都一样会崩，替用户挑一个
-     * 只是把可预见的崩溃推迟到运行期。
-     *
-     * <p>detail 必须给出：哪个注册表、完整 id、以及两个来源制品——少任何一个来源，读日志的人查不出是谁和谁撞了。
-     */
-    public static final String REGISTRY_IDENTIFIER_DUPLICATE = "REGISTRY_IDENTIFIER_DUPLICATE";
 
     /**
      * 同一个制品把同一个 {@code (registryId, identifier)} 声明了两遍：不是撞车，是自己写重了，
      * 归 {@code MOD_DEFECT}（模组的事）。
      *
-     * <p>与 {@link #REGISTRY_IDENTIFIER_DUPLICATE} 只差「来源是否同一个制品」，但这个差别决定归因：
+     * <p>与「两个模组抢同一个注册项」那一档（模组冲突）只差「来源是否同一个制品」，但这个差别决定归因：
      * 同一个制品重复注册在主流加载器上是模组的 bug，报成冲突会让报表把模组的错算成两个模组打架。
      * detail 给出注册表、完整 id、以及该制品里两处声明的位置。
      */
@@ -57,13 +46,6 @@ public final class Refusals {
      */
     public static final String UNMAPPED_DECLARATIONS = "UNMAPPED_DECLARATIONS";
 
-    /**
-     * 我们自己的注入台账把同一条声明记了两次（同声明者/同成员/同策略/同来源）。
-     *
-     * <p>归因同样是**加载器缺陷**：台账由我们写，重复是我们记重了。此前一次裁定曾把它当模组冲突改，
-     * 被驳回是对的——模组的注册项重名走 {@link #REGISTRY_IDENTIFIER_DUPLICATE}，两者不是一件事。
-     */
-    public static final String REGISTRY_DUPLICATE_ENTRY = "REGISTRY_DUPLICATE_ENTRY";
 
     /**
      * 两份加载器元数据同时存在（{@code fabric.mod.json} 与 {@code mods.toml}/{@code neoforge.mods.toml}）：
@@ -134,18 +116,6 @@ public final class Refusals {
      */
     public static final String MOD_ARCHIVE_PATH_TRAVERSAL = "MOD_ARCHIVE_PATH_TRAVERSAL";
 
-    /**
-     * 制品声明了 Mixin 配置，却一个 mixin 类都没承载到：**声明面与承载面对账不上**。
-     *
-     * <p>归 {@code MOD_DEFECT}，不是能力缺口。原先它登记在能力缺口表里（{@code LOADER_DEBT}），
-     * 那是错的：缺口意味着「继续加载、记一行、玩家知情」，而声明残缺的制品被继续加载之后，
-     * 会在运行期以一种没人能归因的方式坏掉——**归属错不是标签问题，是行为问题**。
-     *
-     * <p>证据两栏：声明的配置数 + 实际接到的注入类数。它必须出码，否则制品会以零声明的样子
-     * 混进 {@code PASS(clean)}——Forge 把 mixin 声明写在 {@code META-INF/MANIFEST.MF} 的
-     * {@code MixinConfigs} 就是这样被整批丢掉的。
-     */
-    public static final String MIXIN_DECLARATION_MISSING = "MIXIN_DECLARATION_MISSING";
 
     /**
      * 一次事件派发抛出异常，没能走完。
@@ -215,28 +185,7 @@ public final class Refusals {
      */
     public static final String AT_SLICE_ID_UNKNOWN = "AT_SLICE_ID_UNKNOWN";
 
-    /**
-     * {@code @At} 的字面量不在上游词表里（例：{@code @At("NOPE")}）。
-     *
-     * <p><b>与 {@code CapabilityGapCodes.AT_KIND_UNKNOWN} 的分界（写反了就是把账算错人）</b>：
-     * 那一枚管「上游<b>有</b>这个词、我们还没实现」，归 {@code LOADER_DEBT}；
-     * 这一枚管「上游<b>没有</b>这个词」，是作者打错了字，归 {@code MOD_DEFECT}。
-     * 同一份 {@code @At} 字符串，落进哪一枚取决于它在不在上游词表里，与我们的实现进度无关。
-     *
-     * <p>detail 必须写出三样：原文、上游词表、我们按词表查到的那一格。
-     */
-    public static final String AT_LITERAL_UNKNOWN = "AT_LITERAL_UNKNOWN";
 
-    /**
-     * {@code At.Shift} 的取值不在上游词表里（{@code NONE / BEFORE / AFTER / BY} 之外）。
-     *
-     * <p><b>与 {@code CapabilityGapCodes.AT_SHIFT_BY_UNSUPPORTED} 的分界</b>：那一枚管
-     * 「{@code BY} 是上游合法取值、我们还没按它算位移」，归 {@code LOADER_DEBT}；
-     * 这一枚管「上游没有这个取值」，归 {@code MOD_DEFECT}。
-     *
-     * <p>detail 必须写出原文与上游那四个取值。
-     */
-    public static final String AT_SHIFT_UNKNOWN = "AT_SHIFT_UNKNOWN";
 
     /**
      * 必需依赖构成环（自依赖是长度为 1 的环）。
@@ -334,17 +283,6 @@ public final class Refusals {
      */
     public static final String ENTRYPOINT_NOT_REACHED = "ENTRYPOINT_NOT_REACHED";
 
-    /**
-     * 通配选择器被送进了只能表达单个落点的入口。
-     *
-     * <p><b>这是我们的接线错，不是能力缺口。</b>上游 {@code foo*} / {@code foo+} 的语义是「全部命中都注入」，
-     * {@code MIXIN_TARGET_WILDCARD_UNSUPPORTED} 记的是「我们还没有多值入口」——那是欠的功能；而这一条记的是
-     * 「已经有多值入口，调用方却把通配送进了单值入口」，性质是我方接线错，修法是把调用点改到多值入口，
-     * 不是补功能。两者混记会让报表分不清「要写代码」和「要改调用点」。
-     *
-     * <p>detail 必须写出调用点与通配原文，否则读的人不知道该改哪一处。
-     */
-    public static final String MIXIN_WILDCARD_NOT_EXPANDED = "MIXIN_WILDCARD_NOT_EXPANDED";
 
     /**
      * {@code require = N} 声明了 N 处注入点，实测匹配到 M（M ≠ N）。
@@ -803,7 +741,7 @@ public final class Refusals {
      * 要注册它——也就是说合并这一层没把它合并掉。计划期唯一性是加载器自己的产出（A3），不是制品声明面的事实；
      * 它出错说明加载器的计划阶段有缺陷，所以归 {@code LOADER_DEFECT}，不是模组缺陷。
      *
-     * <p><b>为什么不用现成的 {@code REGISTRY_IDENTIFIER_DUPLICATE}</b>：那个码的归因是模组一侧
+     * <p><b>为什么不用模组冲突那一档（两个模组抢同一个注册项）</b>：那个归因是模组一侧
      * （两个模组要抢同一个注册项），用它会把「加载器计划期漏了去重」记成模组的错，归因方向正好相反。
      * {@code TRACE_INVALID} 也不行——那个码的语义是我们自己生成的 trace 不自洽，借用属于语义挪用。
      *
@@ -871,12 +809,10 @@ public final class Refusals {
             PLAN_INJECTION_INCOMPARABLE,
             MOD_ID_DUPLICATE,
             MOD_ID_DECLARED_TWICE,
-            REGISTRY_IDENTIFIER_DUPLICATE,
             REGISTRY_IDENTIFIER_REDECLARED,
             UNMAPPED_DECLARATIONS,
             MAPPING_TABLE_SHA_MISMATCH,
             MAPPING_TABLE_UNPINNED,
-            REGISTRY_DUPLICATE_ENTRY,
             MOD_METADATA_AMBIGUOUS,
             MOD_METADATA_MISSING,
             MOD_METADATA_UNREADABLE,
@@ -888,7 +824,6 @@ public final class Refusals {
             ENTRYPOINT_METHOD_REFERENCE_UNSUPPORTED,
             MOD_ARCHIVE_UNREADABLE,
             MOD_ARCHIVE_PATH_TRAVERSAL,
-            MIXIN_DECLARATION_MISSING,
             EVENT_DISPATCH_FAILED,
             REGISTRY_DUPLICATE,
             EVENT_DUPLICATE_SUBSCRIPTION,
@@ -897,14 +832,11 @@ public final class Refusals {
             MIXIN_SLICE_MALFORMED,
             MIXIN_SLOT_EXCLUSIVE_CONFLICT,
             AT_SLICE_ID_UNKNOWN,
-            AT_LITERAL_UNKNOWN,
-            AT_SHIFT_UNKNOWN,
             DEPENDENCY_CYCLE,
             CROSS_PLATFORM_API_CONFLICT,
             CRITICAL_DEPENDENCY_CONFLICT,
             DEPENDENCY_UNRESOLVABLE,
             PROVIDES_IMPERSONATES,
-            MIXIN_WILDCARD_NOT_EXPANDED,
             MIXIN_REQUIRE_COUNT_UNMET,
             INJECT_LANDING_COMPARISON_FAILED,
             LAUNCH_CHOICES_UNREADABLE,

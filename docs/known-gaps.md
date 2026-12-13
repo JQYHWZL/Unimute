@@ -88,6 +88,7 @@
 | G-26 | `ENTRYPOINT_INACCESSIBLE` 在当前运行形态不可达（`Constructor#trySetAccessible()` 对未命名模块里的类返回 true） | L5 `host/**` | `--tests '*PrivateConstructorEntrypointTest*'` 绿 = 仍不可达（断言 `Outcome.Ran`）；它变红 = 第一次真实触发，届时改为断言该码 | `src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java` | open |
 | G-27 | 成员名写 mojmap、索引是 intermediary 时，裸名与带描述符的引用仍然对不上（本笔修好「类名拼写」后暴露，modernfix 121 条假缺口） | L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：`refusal` 行里 `MIXIN_TARGET_MEMBER_UNRESOLVED` 计数降为 0，且 32 件前后表无任何一件上涨；今天是 121 条，样本 `net.minecraft.class_4599#put`（映射表里是 `method_23798`，宿主里有） | `scripts/judge-corpus.sh` | open |
 | G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片面 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方债**码（宿主能力面缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；修前 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | fixed(09b2bd1d3 + modernfix 成员级 8→0、32 件 `MEMBER_UNRESOLVED` 13→0 / `MEMBER_NOT_PROVEN` 0→13、合计 gaps 542→542) |
+| G-29 | **MixinExtras 注入族**（`@WrapOperation`/`@WrapWithCondition`/`@ModifyExpressionValue`/`@ModifyReceiver`/`@ModifyReturnValue`/`@Local`/`@Share`）：13 件真实制品命中、全部只到带码拒绝，一条都没落地；注入面此前对这些注解静默 `continue` | L4 `inject/**` | load-side 那一发的 artifact 里 `supplementaries-1.20-3.1.45-fabric.jar` 的 stdout 必须出现带码行、且理由含 `@com.llamalad7.mixinextras.sugar.Local`（全限定名）；今天未取到（`--run` 路径 `classes=0`，注入面不可观测），逐件表见 §G-29 | `scripts/load-side/HostAssembleProbe.java` | open |
 
 **读表须知三条**：
 
@@ -525,3 +526,40 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 
 **跑法条件**：本条的 `542`（32 件合计 gaps）是**未传 `--version-json`** 的跑法所得，与补参后的读数不可直接比较；
 补参会改变 `coverage` 那一格，进而改变「类没解析到」这一档的降级路径。
+
+<a id="g-29"></a>
+## 十二、MixinExtras 注入族：13 件命中、带码拒绝 11 + 依赖先拒 2、静默放过 0
+
+**口径限制（先读这段，否则数字会被读错）**
+
+- 只扫语料 jar 的**顶层 `.class`**、按描述符计数：**顶层 86 次**；嵌套 `META-INF/jars/*.jar` 内另有约 **38 次**
+  （整包扫描 124 次），那部分记 **未取到**，不是不存在；
+- **「目标方法」列取不到**：描述符扫描不给注解元素的 `method=` 原文；要那一列得走 `MixinClassReader` 的解析面，属另一件事。
+
+| 制品 | 命中注解（顶层次数） | 处置 | 证据 |
+| --- | --- | --- | --- |
+| Steam_Rails-1.7.3+forge | WrapOperation 39 / Local 25 / ModifyExpressionValue 9 / ModifyReceiver 1 / ModifyReturnValue 1 / Share 1 | 带码 `MIXIN_INJECTOR_UNSUPPORTED`（76 行） | run 49133524829 的 `judge-reports`，逐件 stdout |
+| modernfix-5.28.9 | WrapOperation 17 / Local 16 / ModifyExpressionValue 10 / Share 7 / ModifyReturnValue 4 | 带码（48 行） | 同上 |
+| supplementaries-3.1.45 | WrapOperation 11 / Local 11 / ModifyReturnValue 8 / ModifyExpressionValue 5 / Share 2 | 带码（35 行） | 同上 |
+| create-fabric-6.0.8.1 | ModifyExpressionValue 11 / Local 6 / WrapOperation 4 / ModifyReceiver 1 / ModifyReturnValue 1 | 带码（148 行） | 同上 |
+| create-1.20.1-6.0.8 | ModifyExpressionValue 5 / Local 3 / WrapOperation 2 / ModifyReturnValue 1 | 带码（9 行） | 同上 |
+| geckolib-fabric-4.8.6 | WrapOperation 5 | 带码（10 行） | 同上 |
+| embeddium-0.3.31 | ModifyExpressionValue 1 / ModifyReturnValue 2 / Local 1 | **0 行**（与合入前一致） | 同上 |
+| FarmersDelight-1.3.4 | WrapOperation 1 / Local 1 | 带码（1 行） | 同上 |
+| True_POWER_of_Maid-1.2.3 | WrapOperation 1 | 带码（1 行） | 同上 |
+| continuity-3.0.0.forge | ModifyReturnValue 1 | 带码（1 行） | 同上 |
+| iris-1.7.6 | WrapOperation 2 / WrapWithCondition 1 / Local 1 | 带码（7 行；该件本身在依赖阶段先被拒） | 同上 |
+| jei-15.75.0.243 | WrapOperation 2 | 带码（2 行；同上） | 同上 |
+| BadOptimizations-3.0.1 | WrapOperation 2 / ModifyExpressionValue 2 / ModifyReturnValue 2 / Share 2 | 带码（3 行） | 同上 |
+
+**小计（脚注）**：13 件命中 / 顶层 86 次 / 带码拒绝 11 件、依赖先拒 2 件 / **静默放过 0 件**。
+
+**「静默放过 0」的依据**：`convert/GapLedger.java:211-213`（`INJECTOR_ANNOTATIONS.contains(declaration)` →
+`MIXIN_INJECTOR_UNSUPPORTED`），族名表在 `convert/MixinClassReader` 的 `MIXIN_FAMILY_PREFIXES`（含
+`Lcom/llamalad7/mixinextras/`）——声明只要进到转换面就一定有码。
+
+**注入面那半**：此前 `inject/InjectionPlanParser#isInjectionDeclaration` 只放行
+`org/spongepowered/asm/mixin/injection/**` 与 `gen/`，MixinExtras 注解在分派循环里被**静默 `continue`**
+（既无计划也无拒绝）。`#628` 已修：`injector/` 与 `sugar/` 两个命名空间都纳入、落到既有带码分支，
+拒绝理由对 MixinExtras 用全限定名。**正向证据仍未取到**——`LoaderMain --run` 路径 `classes=0`，注入面不可观测；
+并入发布闸门那次启动（见 `handoffs/release-gate-launch-checklist.md` 第 2 项）。**本条状态是 `open`，正向待并入启动面。**
