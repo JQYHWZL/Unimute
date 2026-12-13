@@ -456,6 +456,11 @@ dependencies {
     gameTestImplementation 'com.electronwill.night-config:core:3.6.4'
     gameTestImplementation 'com.electronwill.night-config:toml:3.6.4'
     gameTestImplementation 'com.mojang:brigadier:1.1.8'
+    // commons-lang3 在 main 里是 compileOnly（运行期由游戏侧坐标提供），我们**没有**它的垫片；
+    // gameTest 是**跑**的用例，运行期缺它就会在类初始化时炸（MC 自己也用它）。所以这里补一份 runtimeOnly。
+    // `org.apache.maven:maven-artifact` **刻意不加**：main 真正 import 的正是我们自有的 5 个
+    // `org.apache.maven.artifact.versioning.*` 垫片，再把真 jar 放进运行期就是同一个 FQN 两份定义。
+    gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'
 }
 
 tasks.register('gameTest', Test) {
