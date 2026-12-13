@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
  * <p><b>判据为什么是「同一个 Holder 实例」而不是「个数相等」</b>：上游构造器抄的是 holder 引用，不是等值对象；
  * 抄成个数相等但内容重建，模组拿到的 {@code Holder} 就不再是注册表里那一份，特征会被当成未注册的东西。
  */
-class BiomeGenerationSettingsBuilderTest {
+class BiomeGenerationSettingsBuilderTest extends dev.unimute.gametest.BootstrappedGameTest {
 
     /** 一个只用于被搬运的地物：{@code Holder.direct} 不查注册表，这条用例也不跑生成。 */
     private static final class_6880<class_6796> FEATURE =
