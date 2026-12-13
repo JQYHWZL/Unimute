@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "b255d92c41f84512f55d676cfa859f98a78e568f96709c5fffce00c7dcd03473",
+  "sha256" : "2f4828c2e0adf0656fe41089c0f320b8f3fb232a85e2af3af06dd51bb2a11193",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#526 版本归一器修 isPlatformVersionTag 只认 1. 开头的点分后缀，并把「不匹配」与「冲突」两方向各一条用例钉住。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java、src/test/java/dev/unimute/depend/VersionQualifierPlatformTagTest.java；depend/** 不在冻结根内，VersionRange.java 不进账。这是误杀修复：supplementaries 1.20-3.1.45 曾归一成 1.20 而让 sodium 的 breaks 凭空命中。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.323"
+  "lastChangeReason" : "#527 与 #530 合成一批：前者的 Forge 追加成员归因换桶（换桶不是能力新增），后者把未知库条数由 libs=? 改成 libs=absent，并连带更新五处既有断言的字面量。新增 2 / 变更 5 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java、src/test/java/dev/unimute/preflight/CoverageEvidenceAbsentTest.java；变更 src/test/java/dev/unimute/host/LibraryInventoryWiringTest.java、src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java、src/test/java/dev/unimute/preflight/host/ClientSourcesInventoryTest.java、src/test/java/dev/unimute/preflight/MixinRequiredTargetAttributionTest.java、src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java（第五处为清单外补登，断的是同一个 describe 输出）。preflight/** 不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.324"
 }
