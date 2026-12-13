@@ -252,7 +252,13 @@ MANIFEST="$OUT/build-manifest.json"
   printf '    "mappings": { "name": "%s", "sha256": "%s" },\n' "$MAPPINGS_NAME" "$MAPPINGS_SHA"
   printf '    "libraries": { "count": %s, "namesSha256": "%s" }\n' "$LIBS_COUNT" "$LIBS_NAMES_SHA"
   printf '  },\n'
-  printf '  "determinism": { "policy": "fixed-jar-date+SOURCE_DATE_EPOCH", "jarDate": "%s", "rebuiltTwiceIdentical": %s }\n' "$JAR_DATE" "$REBUILT"
+  # `pending` 不是 JSON 字面量：早期版本把它裸写进清单，于是 A/B 两轮的清单**本身就是非法 JSON**
+  # （本机因 python3 是 Store 桩、这条自检被 skipped 掩盖，CI 上一验就红）。未定值写 `null`：合法，且语义就是"还没量"。
+  case "$REBUILT" in
+    true|false) rebuilt_json=$REBUILT ;;
+    *) rebuilt_json=null ;;
+  esac
+  printf '  "determinism": { "policy": "fixed-jar-date+SOURCE_DATE_EPOCH", "jarDate": "%s", "rebuiltTwiceIdentical": %s }\n' "$JAR_DATE" "$rebuilt_json"
   printf '}\n'
 } > "$MANIFEST" || fail manifest "写清单失败"
 
