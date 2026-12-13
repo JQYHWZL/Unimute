@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.340",
+  "frozenVersion" : "1.2.341",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#570 与 #569 合成一批：前者让 refmap 的类改名表也从成员条目推出（类名与成员必须来自同一侧），后者让 declared 按平台 rules 求值、natives 不误计（isMergeableArtifact 一处判据两处共用）。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java、src/test/java/dev/unimute/preflight/host/LibraryMergeableArtifactTest.java；convert/**、host/** 与 preflight/** 不在冻结根内，RefMap.java、LoaderMain.java、HostIndexJarMain.java 与 LibraryApplicability.java 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java", "src/test/java/dev/unimute/preflight/host/LibraryMergeableArtifactTest.java" ],
+    "reason" : "批 44 合成一批：#582 的 Forge 侧「已投递表」漂移哨兵带来一条新用例，本笔新增 1 / 变更 0 / 移除 0，新增 src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java（哨兵比对 HostRunner 实际投递的 Forge 事件与实际登记表，两边漂移即红）；同批 #585 只改 src/main/java/dev/unimute/adapt/event/EventKind.java（白名单改引真类真常量），不在冻结根内、不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1613,6 +1613,11 @@
     "added" : [ "src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java", "src/test/java/dev/unimute/preflight/host/LibraryMergeableArtifactTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 44 合成一批：#582 的 Forge 侧「已投递表」漂移哨兵带来一条新用例，本笔新增 1 / 变更 0 / 移除 0，新增 src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java（哨兵比对 HostRunner 实际投递的 Forge 事件与实际登记表，两边漂移即红）；同批 #585 只改 src/main/java/dev/unimute/adapt/event/EventKind.java（白名单改引真类真常量），不在冻结根内、不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1939,6 +1944,7 @@
     "src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java" : [ "aSubscriptionWeCannotDispatchIsVisibleOnThePlanSide", "anArtifactWithoutSubscriptionsGetsNoSuchLine" ],
     "src/test/java/dev/unimute/host/PlanSurvivorsTest.java" : [ "duplicateModIdAmongSurvivorsIsRefusedByTheGuard", "mergedUnitIsNotHandedToTheLoadPath", "nestedModuleInsideAnInputArtifactPassesTheGuard", "survivorFromAnArtifactThatWasNotAnInputIsRefusedByTheGuard", "survivorsCorrespondOneToOneWithTheInputArtifacts", "uniquenessLedgerNeverEntersTheDeclarationChannel" ],
     "src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java" : [ "aPostedEventStopsBeingAGap", "anEventNobodyPostsStillCountsAsAGap" ],
+    "src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java" : [ "everyTableEntryHasARealPostSite", "normalize", "theTableIsASubsetOfWhatTheCodeActuallyPosts" ],
     "src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java" : [ "aPrivateConstructorIsCurrentlyAccessibleSoTheBranchIsUnproven" ],
     "src/test/java/dev/unimute/host/ProcessExitWithinSecondsTest.java" : [ "main", "theLoaderProcessExitsEvenWithANonDaemonThreadAlive" ],
     "src/test/java/dev/unimute/host/ProjectionCacheWarmColdTest.java" : [ "changedArtifactShaIsAMissNotAStaleHit", "installTable", "metric", "redirectCacheRoot", "restore", "secondStartupReusesTheSameBytesAndCountsAsAHit" ],
@@ -3455,6 +3461,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/PostedForgeEventSubscriptionTest.java",
     "sha256" : "b5bfbc32679be2e6c9bddb791356cbceef94411affe869fe988c0aaa05af61d0"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java",
+    "sha256" : "4f22ccbe56458dc7f2d066e3b8d0d5d7576138e85445c3565903b933e8b0b049"
   }, {
     "path" : "src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java",
     "sha256" : "406ea33e16957e8a29df3a43470b1d316339a982074e08c62abc3597bce3b592"
