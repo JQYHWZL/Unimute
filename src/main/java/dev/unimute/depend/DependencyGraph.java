@@ -441,8 +441,8 @@ public final class DependencyGraph {
         String id = declaration.modId();
         String range = declaration.versionRange();
         boolean rangeDeclared = VersionRange.declaresRange(range);
-        if (providedIds.contains(id) || DependencySources.platformAnswered(id)) {
-            // 平台身份 / 宿主提供的 id / Forge-NeoForge API 面：由我们作答，不在模组集合里是正常形态，不是缺依赖。
+        if (providedIds.contains(id)) {
+            // 平台身份 / 宿主提供的 id：由我们作答，不在模组集合里是正常形态，不是缺依赖。
             resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.PLATFORM,
                     "platform", "平台身份由加载器作答（" + PLATFORM_IDENTITIES.getOrDefault(id, id) + "）", false));
             return;

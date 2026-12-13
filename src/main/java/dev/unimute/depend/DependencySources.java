@@ -175,30 +175,17 @@ public record DependencySources(List<Candidate> candidates, Map<String, String> 
      * （由模组提供，缺了是安装侧缺依赖）、{@code fabric-language-kotlin}（普通模组）、
      * {@code fabricloader}（我们在 {@link DependencyGraph#PLATFORM_IDENTITIES} 里作答）。
      * 真出现新的一档时在这里逐个加 id，并配一条「名字像平台、其实是普通模组」的反例。
+     *
+     * <p><b>为什么不用 {@code forge-} / {@code neoforge-} 前缀作答</b>：那条前缀的正确性全靠一条隐含前提
+     * ——「语料里所有 {@code forge-*} / {@code neoforge-*} 模块 id 都是 Forge / NeoForge 自己提供的 API 面」。
+     * 2026-12-13 只读扫过 1.20.1 那 45 件真实制品（{@code ~/.capy/work/corpus1201-dl}，读
+     * {@code fabric.mod.json} 与 {@code META-INF/*.toml} 的 depends/provides）：命中的模块 id 只有
+     * {@code forge}（19 处）、{@code neoforge}（1 处）与 {@code forgeconfigapiport}（1 处，普通模组），
+     * <b>一条 {@code forge-*} / {@code neoforge-*} 都没有</b>——前提既没被证实，也没被语料触发过。
+     * 而 {@code forge} / {@code neoforge} 本身已在 {@link DependencyGraph#PLATFORM_IDENTITIES} 里按身份作答。
+     * 所以这里不引入前缀：判据上线必须能在真实输入上触发过，否则就是下一次「从未生效过的判据」。
      */
     private static final java.util.Set<String> PENDING_PLATFORM_MODULES = java.util.Set.of();
-
-    /**
-     * 由本加载器<b>作答为已满足</b>的 API 面前缀：Forge / NeoForge 的 API 面（{@code net/minecraftforge/**}、
-     * {@code net/neoforged/**}）是我们自己垫的，模组声明一个 {@code forge-*} / {@code neoforge-*} 依赖而
-     * 集合里没有同名制品时，我们的作答是「已满足」，不是「缺依赖」也不是「我们欠着」——
-     * 依据是 crew 的命名空间三分：Fabric API 归模组，Forge/NeoForge API 面归我们，原版归 Minecraft。
-     *
-     * <p>{@code fabric-} 不在这里：Fabric API 由独立模组提供，缺了就是安装侧缺依赖；
-     * {@code quilt-} 也不在：Quilt 面我们不提供，同样按缺依赖拒。
-     */
-    private static final List<String> PLATFORM_ANSWERED_PREFIXES = List.of("forge-", "neoforge-");
-
-    /** 这个 id 是否由我们作答为「已满足」（Forge / NeoForge API 面），不参与依赖判定。 */
-    public static boolean platformAnswered(String modId) {
-        String id = modId.toLowerCase(java.util.Locale.ROOT);
-        for (String prefix : PLATFORM_ANSWERED_PREFIXES) {
-            if (id.startsWith(prefix)) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     /** 这个 id 是不是「我们该提供但还没提供」的平台模块（第 6 档归属判定用）。 */
     public static boolean platformModule(String modId) {

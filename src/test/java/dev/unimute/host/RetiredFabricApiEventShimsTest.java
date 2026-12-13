@@ -159,20 +159,23 @@ class RetiredFabricApiEventShimsTest {
     }
 
     /**
-     * 反例三：{@code forge-*} / {@code neoforge-*} 依赖缺了**不拒**。
+     * 反例三：{@code forge} / {@code neoforge} 依赖缺了**不拒**，且依据是**身份表**而不是名字前缀。
      *
-     * <p>依据是 crew 的命名空间三分：Fabric API 由模组提供，**Forge / NeoForge 的 API 面由本加载器提供**
+     * <p>crew 的命名空间三分：Fabric API 由模组提供，<b>Forge / NeoForge 的 API 面由本加载器提供</b>
      * （{@code net/minecraftforge/**}、{@code net/neoforged/**} 是我们垫的），原版由 Minecraft 提供。
-     * 所以模组声明一个 Forge/NeoForge API 面 id 而集合里没有同名制品时，我们的作答是「已满足」；
-     * 把它判成缺依赖，等于把一整片 Forge 侧语料打成拒绝。
+     * 所以这两个 id 在 {@code PLATFORM_IDENTITIES} 里按身份作答，缺同名制品不构成缺依赖。
+     *
+     * <p>不用 {@code forge-*} 前缀作答是有读数的：1.20.1 那 45 件真实制品的 depends/provides 里，
+     * 模块 id 只有 {@code forge}（19 处）、{@code neoforge}（1 处）与 {@code forgeconfigapiport}
+     * （普通模组，1 处），一条 {@code forge-*} / {@code neoforge-*} 都没有——前缀判据从没被真实输入触发过。
      */
     @Test
-    void forgeAndNeoForgeApiSurfaceDependenciesAreAnsweredByTheLoader() {
-        for (String id : List.of("forge-core", "neoforge-api")) {
+    void forgeAndNeoForgeIdentitiesAreAnsweredByTheLoader() {
+        for (String id : List.of("forge", "neoforge")) {
             DependencyGraph.Verdict verdict = resolveWithOnlyDependency(id);
             assertTrue(
                     verdict instanceof DependencyGraph.Verdict.Accepted,
-                    "Forge / NeoForge API 面由本加载器提供，缺同名制品不是缺依赖：" + id + " → " + verdict);
+                    "Forge / NeoForge 身份由本加载器作答，缺同名制品不是缺依赖：" + id + " → " + verdict);
         }
     }
 
