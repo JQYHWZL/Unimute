@@ -168,7 +168,7 @@ echo "DIST_BUILD_STAMP time=$STAMP_TIME matches=sourceEpochUtc"
 # ---- 自检 3：可启动（退出码与「usage 形」并行判，别只判码） -------------------------------
 SMOKE_ERR=$(mktemp 2>/dev/null) || fail smoke "建不出临时文件"
 set +e
-java -jar "$LOADER_JAR" >/dev/null 2>"$SMOKE_ERR"
+java -jar "$(jar_path "$LOADER_JAR")" >/dev/null 2>"$SMOKE_ERR"
 SMOKE_RC=$?
 set -e
 SMOKE_FIRST=$(head -n1 "$SMOKE_ERR" 2>/dev/null)
