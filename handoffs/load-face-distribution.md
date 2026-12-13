@@ -126,8 +126,19 @@ awk -F'\t' 'NR>1 && $2!="REFUSED"   && $11=="-"'  $A | wc -l   # 0 —— 所有
 3. 把 18 件被拒写成「18 件没生效」——被拒是没进运行期，与「进了但带债」不同屏比较。
 4. 「已支持 / 已修复 / 已兼容」这类完成时；本节只写观测与前提。
 
-## 7. 留给将来的对账判据（`#603` 修好后核这一条）
+## 7. 对账判据：已核（`#603` 落地后）
 
 - **正**：报表行里的 `gap-lines` 印 **`2162`**（= Σ 逐件行数，与 §4 第 2 步的 `sum c4` 一致）⇒ 读数器读的是第 4 列。
 - **反**：若仍印 **`94`** ⇒ 它读的还是**第 3 列（件数）**，修正没落地，这一栏继续不许引用。
 - 同一行的 `gap-artifacts=`（件数与 Σ 件数）在这个判据里不参与比较：`94` 本身是 Σ 件数的合法值，错的是它出现在行数栏。
+
+**核的结果：修对了。** run `49119626179` / head `9987f95da7442e643e3b6fdc18e65725e767e491`（run 结论 **success**，`load-side acceptance` job `151100953890` success，14:20:04Z→14:59:45Z），作业日志原文：
+
+```
+装载面分码分布：total=45 | LOAD_OK=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=0 NOT_MEASURED=0 other=0；gap-artifacts=26 件（债），gap-lines=2162 行（GAP 明细），not-effective-lines=3106(18 件未测到)（全部没生效明细；`-` 的件不计入和）
+LOAD_SIDE group=load total=45 PASS(load)=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RUN=0 load_rate=0.0222
+```
+
+三处对上：`gap-lines=2162`（= 本文件 §4 第 2 步的 `sum c4`）、`not-effective-lines=3106`（= `sum c11`）、`gap-artifacts=26`（= 件数）。
+同一 run 还印 `LOAD_SIDE_FABRIC_API needed=yes present=yes corpus-has-jar=yes`——`needed/present` 两项仍有，`staged` 那栏换了名字（四态改造的一部分，归 UNIM-159）。
+本 run 的 `LOAD_SIDE` 读数与本文件 §2 的三档分布逐件一致（1 / 26 / 18），所以 §2 的表**不需要随这次修正重算**。

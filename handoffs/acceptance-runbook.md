@@ -171,22 +171,34 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
-### 4.8 装载面的三个数：`gap-artifacts` / `gap-lines` / `not-effective-lines` 单位不同
+### 4.8 装载面三个计数列：新名、旧名，与「第 3 列仍是件数」的位置约定（2026-12-13）
 
-两处报到过「有缺口件数 > 0 而 GAP 明细 = 0」的自相矛盾（`cloth-config`：1/0；`c2me-fabric`：11/0）。核查结论：
-**不是藏账，是我这边的列名把三件不同的事压成了一词。**
+旧名 `gap-artifacts` / `gap-lines` 把三件不同的事压成了一词，于是「有缺口件数 11 / GAP 明细 0」被读成自相矛盾。
+改名（对照见 `handoffs/load-side-column-rename.md`，产出侧由 UNIM-156 改，读侧由本线程改）：
 
-| 数 | 定义 | 单位 |
-| --- | --- | --- |
-| `gap-artifacts` | 产品 `LoadReport.summary().gaps`：**PARTIALLY_EFFECTIVE 的报告件数** | 件（**报告件**：jarjar 子模组各算一件，不等于输入 jar 数） |
-| `gap-lines` | `Kind.GAP` 的**明细行**条数 | 行 |
-| `not-effective-lines` | 全部「没生效」明细条数：`StepStatus.notEffective()`（REFUSED / NOT_REGISTERED / NOT_DISPATCHED / GAP / SKIPPED / SUPERSEDED）\+ `LOCATED` | 行 |
+| 旧名 | 新名 | 定义 | 单位 |
+| --- | --- | --- | --- |
+| `gap-artifacts` | **`partial-report-artifacts`** | `LoadReport.summary().gaps` = `PARTIALLY_EFFECTIVE` 的**报告件数** | 件（jarjar 子模组各算一件，≠ 输入 jar 数） |
+| `gap-lines` | **`gap-detail-lines`** | `Kind.GAP` 明细行数 | 行 |
+| （无） | **`not-effective-lines`** | 全部「没生效」明细（`StepStatus.notEffective()` + `LOCATED`） | 行 |
 
-`LoadReport.Artifact.deriveDelivered` 的规则：只要有一条负例或一条 `UNKNOWN`，整件就是 `PARTIALLY_EFFECTIVE`。
-所以**件数的来源远不止 GAP 明细**——事件没派发（`SUBSCRIPTION/NOT_DISPATCHED`）、入口点被跳过、注入点 `LOCATED`
-未落地、乃至任一 `UNKNOWN`，都会让一件进 `gap-artifacts`，而 `gap-lines` 仍是 0。**三个数不必相等。**
+三条规矩：
 
-实据（CI `run 49087081800 / head f7a60560a`，45 件）：
+1. **过渡期两套都认**：`load-side-acceptance.sh` 解析 `LOAD …` 行时**新名优先、旧名回退**；
+   `two-face-table.sh` 取列同理。旧名在产出侧删掉之前一直可用（删的条件由 UNIM-156 判）。
+2. **加列只许往后加；读侧一律按表头名取列**（runbook「下游读表」）。位置只在表头缺名字时兜底，
+   且兜底必须打一行自证（`load-columns=position-fallback(<名字>)`）——静默按位置读，改名/加列时就会静默读错列。
+   `summary-load.tsv` 第 3 列永远是件数、第 4 列永远是行数，这条位置约定是为了让还没改成按名字读的消费方不至于读错，
+   **不是**「按位置读合法」。
+3. **判据不变**：`PASS(load)` 只认 `partial-report-artifacts = 0`；
+   `partial-report-artifacts>0 && gap-detail-lines=0` 仍合法（前提 `not-effective-lines>0`，见 8.15）；
+   后两者都为 0 而件数 > 0 才是**藏账**。三个数都不是通过率。
+
+**为什么件数会大于 GAP 明细数**：`LoadReport.Artifact.deriveDelivered` 只要有一条负例或一条 `UNKNOWN`，整件就是
+`PARTIALLY_EFFECTIVE`；所以件数的来源远不止 GAP 明细——事件没派发（`SUBSCRIPTION/NOT_DISPATCHED`）、入口点被跳过、
+注入点 `LOCATED` 未落地、乃至任一 `UNKNOWN` 都计入，此时 `gap-detail-lines` 仍是 0。**三个数不必相等。**
+
+实据（CI `run 49087081800 / head f7a60560a`，45 件；旧列名）：
 ```
 cloth-config-11.1.136-forge.jar              gap-artifacts=1   gap-lines=0
 c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (该 jar 展开出 27 个模组行，其中 11 行 PARTIALLY_EFFECTIVE)
@@ -310,6 +322,12 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 > 本段此前写的 `PASS(load)=0 / PARTIAL_LOAD=27 / REFUSED=18 / DID_NOT_RUN=0` 是**本机某次实测，未取到 run id，不许引用**。
 > 2026-12-12 晚 CI 同一批的读数是 `0 / 26 / 18 / DID_NOT_RUN=1`（run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234`，job `150856081634`），
 > 与本机那两个数（27 / 0）都不同，说明它们不是同一判据下的同一批。
+
+> **另一份本机表（2026-12-13 07:15，`~/.capy/work/summary-load-codes.tsv`，45 行）读的是 `PARTIAL_LOAD=25 / REFUSED=19 / DID_NOT_RUN=1`**，
+> 唯一那件 `DID_NOT_RUN` 是 `sodium-fabric-0.5.13+mc1.20.1.jar exit=3`（该表自带退出码分布 `exit=0` 25 / `exit=1` 19 / `exit=3` 1）。
+> 它同时**没有** `env-first` 那一栏、且 `first-gap` 里混着 9 件 `INSTANCE_NONE`（环境观测标签）——说明它是**旧树 / 旧脚本**的产物，**无 run id，不许引用**。
+> 当前可引用的仍是 `26 / 18 / 0`（run `49113890198`）；2026-12-13 14:0x 的三次 CI 跑（`49114973489`、`49116695255`、run `49113713636`）在同一批语料上也都是 `26 / 18 / 0`，
+> 且 `sodium-fabric` 是 `PARTIAL_LOAD exit=0`——**旧表里那次 `exit=3` 在当前树上不复现**，两树数字只做形态对照，不许相减。
 
 规矩：**报 `load_rate` 必须与这三列同屏**（`PASS(load) / PARTIAL_LOAD / REFUSED`），
 单独给一个 `0.0000` 一定会被读成「我们的加载器一件都起不来」。
