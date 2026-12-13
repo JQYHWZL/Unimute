@@ -69,11 +69,12 @@ class MixinExtrasAnnotationsAreRefusedNotSkippedTest {
                 TargetMethodInventory.of(Map.of("bench.Host", Set.of("tick()V"))));
 
         // 这一条只判「扩门有没有误伤原版注解」：解析结局是 Accepted 还是 Rejected 不在本用例判据内
-        // （夹具的处理器签名本身可能不合法），唯一要看的是**没有**把它当成未映射声明。
+        // （夹具的处理器签名本身可能不合法），唯一要看的是**没有**把它记成「未映射注解」——
+        // 判据按码取，不按文案取：`@Inject` 的其它拒绝理由（如 at 缺 value）不该命中这一条。
         List<InjectionRejection> rejections = result instanceof InjectionPlanResult.Rejected rejected
                 ? rejected.rejections()
                 : ((InjectionPlanResult.Accepted) result).rejections();
-        assertTrue(rejections.stream().noneMatch(rejection -> rejection.reason().contains("@Inject")),
+        assertTrue(rejections.stream().noneMatch(rejection -> rejection.code() == InjectionRejectionCode.UNMAPPED_ANNOTATION),
                 "扩门不许把原版注入注解也拦成未映射：" + rejections);
     }
 }
