@@ -3252,5 +3252,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java" ],
     "removed" : [ ],
     "reason" : "#548 观测行不进 GAP：HostLauncher 只让形状合法且已登记的码进缺口，其余走 nested-observation；HostAssembleProbe 的 gap-codes 只收码形状，观测另走 LOAD_OBSERVATION。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java；host/** 与 scripts/** 不在冻结根内，HostLauncher.java 与 HostAssembleProbe.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 304,
+    "version" : "1.2.330",
+    "manifestSha256" : "5577f181b75b57e6c0342b29e2d446ec1c3403d50ffafbda5a3c756ba727c987",
+    "anchorSha256" : "380bf413bbadba9d0b1b0264d3908b41e264a8e914ec1c23bcfc255f82cb7df9",
+    "previousEntrySha256" : "fb8fa3d3caeb65aad464f155beb9811ee442c79937e2b7849ddc4a85928eb755",
+    "commit" : "0a07323f002766bb9f1816151c88090ebd369052",
+    "parentCommit" : "2fad37ca8fda497b1779388447b43c50200c6394",
+    "added" : [ "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java", "src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java", "src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java" ],
+    "removed" : [ ],
+    "reason" : "#550 与 #551 合成一批：前者让容器按 payload 分档（同 payload 去重留一份并记 note，不同 payload 走 MOD_ID_DECLARED_TWICE，不再折成 MOD_LOADER_UNRESOLVED），后者修客户端模型标识符拼接（assets 下的模型路径此前被拼成 ns/:path，每个正常模型都过不了 namespace:path 校验）。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java、src/test/java/dev/unimute/host/ClientModelIdentifierTest.java；host/** 不在冻结根内，HostLauncher.java、HostRunner.java 与 ClientModelScanner.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
