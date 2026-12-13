@@ -84,3 +84,17 @@
 请先在同一棵含 #541 的树上做同输入对照，并在带别名表的索引上量。
 
 **原有结论不变**：本文上半部分（refmap 方向）与那 1 条的取证不受影响——它与 #541 是两件事。
+
+## 真实制品锚（UNIM-159 在 CI 抓到，比合成夹具硬）
+
+```
+DEBT MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT clause=CLS-005 subject=fabric-rendering-v1
+  detail=目标 net.minecraft.client.render.WorldRenderer#method_3279()V，
+    来自 META-INF/jars/fabric-rendering-v1-0.92.12.jar!/net/fabricmc/fabric/mixin/client/rendering/WorldRendererMixin.class
+```
+
+- `WorldRenderer` 是 **Yarn 给 `class_761` 的名字**（mojmap 是 `net.minecraft.client.renderer.LevelRenderer`）；
+  两份映射表里 `grep -c WorldRenderer` 都是 **0**。
+- 因此形态判定与 `class_761` 那次同形：**模组的 refmap 是 `yarn → intermediary`，我们读时把源侧的 yarn 类名当成了目标类名**，
+  而成员却取了靶侧 —— 正是本文「类名与成员必须来自同一侧」那条判据的又一个实例。
+- 用途：修 refmap 方向时，用这件做「修前记成 `NOT_PROVEN_ABSENT` / 修后能解析」的对照。
