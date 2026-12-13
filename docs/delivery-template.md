@@ -45,3 +45,5 @@
 @ExplicitAbstain        → 使用数
 ContractIntegrityTest   → 是否重算冻结清单及增删改数量
 ```
+
+> probe: doc-only fast lane evidence
