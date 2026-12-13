@@ -12,6 +12,18 @@
    此时 `HEAD` 就是链条目的锚点 `commit`。
 3. **只提交三本账本**，然后推。分支上从此不再有第二个「账本提交」。
 
+### 理由栏：必须点名**完整相对路径**
+
+`ContractFreezer.requireReasonMatchesDiff`（`:240`）会拦两类理由：**数字与 diff 不符**，或**一个变更路径都不提**。
+它比对的是 `reason.contains(path)` ——`path` 取自 diff 的**完整相对路径**。所以：
+
+- ✅ 写 `src/test/java/dev/unimute/host/XxxTest.java`；
+- ❌ 只写 `host/XxxTest.java` 或 `XxxTest.java` ——**看起来更易读，但校验认不出，`freezeContract` 直接抛**
+  （批 48b 第一次就死在这里：`IllegalArgumentException: 重算理由必须点名至少一个本次变动的完整相对路径`）。
+
+数字那三栏也要照实际 diff 写「新增 N / 变更 N / 移除 N」（`records/**`、`contracts/**` 自身的改动**算进来**：新写的一条
+`records/roundN/removal-*.json` 本身就是一次新增）。
+
 ## 自证（推之前跑，两条都要）
 
 ```bash
