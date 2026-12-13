@@ -171,6 +171,15 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
+### 4.4 `load_rate` 的口径：它是「装载且零缺口」的比率，不是「能不能装」
+
+`load_rate = PASS(load) / total`，其中 `PASS(load)` 只给 `LoadReport.summary().gaps == 0` 的件。
+所以 `load_rate=0.0000` 与「一件都装不上」完全是两件事——45 件实测那一天是
+`PASS(load)=0 / PARTIAL_LOAD=27 / REFUSED=18 / DID_NOT_RUN=0`：**27 件装上了、但有债**，18 件被拒。
+
+规矩：**报 `load_rate` 必须与这三列同屏**（`PASS(load) / PARTIAL_LOAD / REFUSED`），
+单独给一个 `0.0000` 一定会被读成「我们的加载器一件都起不来」。
+
 ### 4.3 加列的改动必须同时改表头与行格式，并带「列数 = 表头数」自检
 
 真实事故（2026-12-13）：`summary-load.tsv` 加了 `gap-codes` 列（表头 9 列），**行 printf 只补了表头、
