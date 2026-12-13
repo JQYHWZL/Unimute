@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "715df20bcef3a58f2a77678df7ff933ad041531eddfb72e787af026d5b075d01",
+  "sha256" : "af55326de3e0c2f2682fba48c51a7bcf33fe86e4a19e395917b0dd316ff908ad",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 46 合成一批，冻结根内新增 1 / 变更 7 / 移除 0。新增 src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java（模型缺省 parent 的判定：没有 parent 与「写了但不认」分开）；变更 7 个既有用例只改引用符号——src/test/java/dev/unimute/boot/FatalCodesAreConstantsTest.java（6 处 HostLauncher 常量改引 failure/HostCodes）、src/test/java/dev/unimute/boot/ui/BootFailureTest.java、src/test/java/dev/unimute/host/HostClassAbsenceTest.java（2 处）、src/test/java/dev/unimute/host/HostLoaderSignatureIsolationTest.java、src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java、src/test/java/dev/unimute/host/HostShimSourceTest.java、src/test/java/dev/unimute/host/SeamEntrypointRegistrationTest.java，共 12 处引用从 host 侧旧位置改为 failure/HostCodes，断言语义与期望值一字未改，唯一「名 ≠ 值」的一处是 HostClassLoader.CLASS_ABSENT → HostCodes.HOST_CLASS_ABSENT（名变了、值不变）。产品侧改动（host/{HostLauncher,HostClassLoader,LoaderMain} 删 10 行旧位置别名、host/{HostCodes,ClientModelScanner,HostRunner}、adapt/client/ModelDeclaration 等）不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.343"
+  "lastChangeReason" : "批 47 合成一批，冻结根内新增 1 / 变更 0 / 移除 0：新增 src/test/java/dev/unimute/depend/DependencyProviderVersionTest.java（集合内已装载的提供者要用它自己声明的版本参与区间求值，缺了这一档会把「装载集合里有、但版本不在区间」的依赖判成区间不可解析）。同批另一件 src/main/java/dev/unimute/host/HostLauncher.java 与 src/main/java/dev/unimute/failure/HostCodes.java 只处置悬空 javadoc（常量已搬走、注释没跟上，以及一处 {@value #…} 断链），两者都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.344"
 }
