@@ -3192,5 +3192,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/LibraryInventoryWiringTest.java", "src/test/java/dev/unimute/preflight/CoverageEvidenceAbsentTest.java", "src/test/java/dev/unimute/preflight/MixinRequiredTargetAttributionTest.java", "src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java", "src/test/java/dev/unimute/preflight/host/ClientSourcesInventoryTest.java", "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java" ],
     "removed" : [ ],
     "reason" : "#527 与 #530 合成一批：前者的 Forge 追加成员归因换桶（换桶不是能力新增），后者把未知库条数由 libs=? 改成 libs=absent，并连带更新五处既有断言的字面量。新增 2 / 变更 5 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java、src/test/java/dev/unimute/preflight/CoverageEvidenceAbsentTest.java；变更 src/test/java/dev/unimute/host/LibraryInventoryWiringTest.java、src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java、src/test/java/dev/unimute/preflight/host/ClientSourcesInventoryTest.java、src/test/java/dev/unimute/preflight/MixinRequiredTargetAttributionTest.java、src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java（第五处为清单外补登，断的是同一个 describe 输出）。preflight/** 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 299,
+    "version" : "1.2.325",
+    "manifestSha256" : "e65aa7d79aa56afc642cacc1481dd76b933a5629bab61a3d27a244de077af3d3",
+    "anchorSha256" : "bf80d17d46576a59b5bff16a1ab3537602cfcc75d05aa05b43fca379f7089bcf",
+    "previousEntrySha256" : "7e00629b1513c65cb9af8096e55d9e864c93297b947954f05fe363b6f614820b",
+    "commit" : "85cd0acd2ff66236cf91a1ee6045e825c36276d0",
+    "parentCommit" : "257d096a8d1434fefb108011b49fa2355d459206",
+    "added" : [ "src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java", "src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java", "src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java", "src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java" ],
+    "removed" : [ ],
+    "reason" : "#528 与 #533 合成一批，并把 ClassCoverageTest 里那条误导性断言消息统一到 absent：渲染替换者判据只算一处（Verdict 带出 pipelineReplacing）、事件缺口按声明计数，外加一条历史写法的消息文本更正。新增 2 / 变更 1 / 移除 0。新增 src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java、src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java；变更 src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java（消息里「印成 -」改「印成 absent」，断言本身已在 seq 298 由 ? 改成 absent）。plan/**、host/**、preflight/** 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
