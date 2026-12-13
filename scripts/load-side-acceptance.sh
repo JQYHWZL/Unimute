@@ -260,7 +260,8 @@ if [ "$BATCH" = "1" ]; then
     local -a args=(--host "$(cygpath -m "$HOST" 2>/dev/null || echo "$HOST")"
                    --mappings "$(cygpath -m "$MAPPINGS" 2>/dev/null || echo "$MAPPINGS")"
                    --libraries "$(cygpath -m "$LIB_SPEC" 2>/dev/null || echo "$LIB_SPEC")"
-                   --game-dir "$(cygpath -m "$gdir" 2>/dev/null || echo "$gdir")")
+                   --game-dir "$(cygpath -m "$gdir" 2>/dev/null || echo "$gdir")"
+                   --detail-out "$OUT/logs/batch-$fmt.detail.txt")
     for jar in "${selected[@]}"; do
       args+=(--artifact "$(cygpath -m "$jar" 2>/dev/null || echo "$jar")")
     done
@@ -372,6 +373,7 @@ while IFS= read -r jar; do
     --libraries "$(cygpath -m "$LIB_SPEC" 2>/dev/null || echo "$LIB_SPEC")" \
     --artifact "$(cygpath -m "$jar" 2>/dev/null || echo "$jar")" \
     --game-dir "$(cygpath -m "$gamedir" 2>/dev/null || echo "$gamedir")" \
+    --detail-out "$OUT/logs/$name.detail.txt" \
     > "$OUT/logs/$name.stdout" 2> "$OUT/logs/$name.stderr"
   rc=$?
   seconds=$(( $(date +%s) - started ))
