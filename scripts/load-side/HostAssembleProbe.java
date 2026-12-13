@@ -90,17 +90,22 @@ public final class HostAssembleProbe {
                     .filter(detail -> detail.kind() == dev.unimute.failure.LoadReport.Kind.GAP)
                     .count();
             // 首条缺口码：报告里按制品顺序、明细顺序取第一条 GAP 的码。它是「这一件为什么不是 PASS」的最小证据。
-            String firstGap = report.artifacts().stream()
+            java.util.List<String> gapCodes = report.artifacts().stream()
                     .flatMap(each -> each.details().stream())
                     .filter(detail -> detail.kind() == dev.unimute.failure.LoadReport.Kind.GAP)
                     .map(detail -> detail.code())
                     .filter(code -> code != null && !code.isBlank())
-                    .findFirst()
-                    .orElse("-");
+                    .distinct()
+                    .sorted()
+                    .toList();
+            String firstGap = gapCodes.isEmpty() ? "-" : gapCodes.get(0);
+            // 全部码一起给出去：滚轮要按「环境/结构性行」分节，只看首条码会把环境行当成制品缺口。
+            String gapCodeList = gapCodes.isEmpty() ? "-" : String.join(",", gapCodes);
             System.out.println("LOAD artifact=" + name
                     + " gap-artifacts=" + summary.gaps()
                     + " gap-lines=" + gapLines
                     + " first-gap=" + firstGap
+                    + " gap-codes=" + gapCodeList
                     + " total=" + summary.total()
                     + " loaded=" + summary.loaded()
                     + " assembled=" + assembledOk
