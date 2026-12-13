@@ -455,6 +455,33 @@ public final class HostMemberProjection {
      * @param dottedClass 点分类名（索引拼写或 mojmap 拼写都行）
      * @param memberName  只给名字，不带描述符
      */
+    /**
+     * 映射表里这个类上「叫这个名字」的成员，各自的描述符（mojmap 侧）。
+     *
+     * <p>用途只有一个：判「名字翻得过去、但形态与请求不同」这一档。实测形态（PuzzlesLib）：
+     * 原版 `LootTable#pools` 是 `LootPool[]`，模组按 `java.util.List` 取；`BlockColors#blockColors` 原版不是 `Map`。
+     * 那是 Forge 侧对同一字段处理过的形态，属我方能力面，不是「模组写错成员」。
+     *
+     * @return 该名字在映射表里的全部描述符；名字不存在时为空集
+     */
+    public java.util.Set<String> mappedDescriptors(String dottedClass, String memberName) {
+        Objects.requireNonNull(dottedClass, "类名不得为空");
+        Objects.requireNonNull(memberName, "成员名不得为空");
+        String internal = dottedClass.trim().replace('/', '/');
+        java.util.Set<String> descriptors = new java.util.TreeSet<>();
+        for (HostNameMappings.MemberEntry entry : toMojmapSide.memberEntries()) {
+            if (!entry.mappedName().equals(memberName)) {
+                continue;
+            }
+            String ownerInMojmap = toMojmapSide.classNameOrSame(entry.owner());
+            if (!ownerInMojmap.equals(dottedClass.replace('.', '/'))) {
+                continue;
+            }
+            descriptors.add(toMojmapSide.remapDescriptor(entry.descriptor()));
+        }
+        return java.util.Set.copyOf(descriptors);
+    }
+
     public boolean mapsMemberNamed(String dottedClass, String memberName) {
         Objects.requireNonNull(dottedClass, "类名不得为空");
         Objects.requireNonNull(memberName, "成员名不得为空");
