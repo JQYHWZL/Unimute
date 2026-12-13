@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.317",
+  "frozenVersion" : "1.2.318",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#509 AW 引擎补 reached 记账：declared/reached/applied/missed 四数在首个 reached 与 shutdown 两处打印，shutdown hook 里那条 catch 去掉。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java；host/** 不在冻结根内，AccessWidenerEngine.java 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java" ],
-    "changed" : [ ],
+    "reason" : "#522 素材被判成不全（inventory=incomplete）从整件拒绝改成我方债加继续加载：新增 1 / 变更 3 / 移除 0。新增 src/test/java/dev/unimute/depend/InventoryIncompleteDoesNotRefuseTest.java；变更 src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java、src/test/java/dev/unimute/depend/DependencyUnresolvableInventoryTest.java、src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java——五条旧断言按裁定从「拒绝」改成「Accepted 加一行 logged 解析记录」（其中两条方法名内嵌 Refusal，一并改名），素材完整那半边仍断 Refused 与 DEPENDENCY_MISSING 与 MOD_DEFECT。depend/** 不在冻结根内，DependencyGraph.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/depend/InventoryIncompleteDoesNotRefuseTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java（ae6e2c110b843e3c323127ddd91ddabfde9960a91360ffe9f05999752efbdbcf → 4963e3b33b0e65f8e84e2d3b354e8b4a976d38aeab736dd5e7bbc51176291ecd）", "src/test/java/dev/unimute/depend/DependencyUnresolvableInventoryTest.java（cc331954527506ac45b636d354be671b91e60dbe0932e094d1bc5c0a07f4ab47 → 71c6456c776a468cfc94a0913b36dfd7cac5155dd3ad0bcf0d3709576db115a7）", "src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java（804ffc13b5ebe2931a43b66bbbf7fbe63c1f1f37d29d1d31886a2219090d50b0 → 476b503feea22c59820d2b7ffc6bf01d899c37321cf3960db090c4e25d2c1f5d）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1498,6 +1498,11 @@
     "added" : [ "src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#522 素材被判成不全（inventory=incomplete）从整件拒绝改成我方债加继续加载：新增 1 / 变更 3 / 移除 0。新增 src/test/java/dev/unimute/depend/InventoryIncompleteDoesNotRefuseTest.java；变更 src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java、src/test/java/dev/unimute/depend/DependencyUnresolvableInventoryTest.java、src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java——五条旧断言按裁定从「拒绝」改成「Accepted 加一行 logged 解析记录」（其中两条方法名内嵌 Refusal，一并改名），素材完整那半边仍断 Refused 与 DEPENDENCY_MISSING 与 MOD_DEFECT。depend/** 不在冻结根内，DependencyGraph.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/depend/InventoryIncompleteDoesNotRefuseTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java（ae6e2c110b843e3c323127ddd91ddabfde9960a91360ffe9f05999752efbdbcf → 4963e3b33b0e65f8e84e2d3b354e8b4a976d38aeab736dd5e7bbc51176291ecd）", "src/test/java/dev/unimute/depend/DependencyUnresolvableInventoryTest.java（cc331954527506ac45b636d354be671b91e60dbe0932e094d1bc5c0a07f4ab47 → 71c6456c776a468cfc94a0913b36dfd7cac5155dd3ad0bcf0d3709576db115a7）", "src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java（804ffc13b5ebe2931a43b66bbbf7fbe63c1f1f37d29d1d31886a2219090d50b0 → 476b503feea22c59820d2b7ffc6bf01d899c37321cf3960db090c4e25d2c1f5d）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1677,12 +1682,13 @@
     "src/test/java/dev/unimute/depend/DependencyGraphTest.java" : [ "absentRequiredDependencyIsRefusedAsAModDefect", "breaksAgainstAnAbsentModIsNotAConflict", "conflictsRefuseBothSidesWithAMinimalWitness", "edgesAreDeterministicRegardlessOfInputOrder", "exactMavenRangeAcceptsOnlyThatVersion", "fabricModRequiringAForgeModIdIsSatisfied", "mavenRangeIsEvaluatedForForgeStyleDeclarations", "mutualRequiredDependenciesAreRefusedAsACycle", "presentDependencyOutsideTheDeclaredRangeIsRefused", "recommendsAndSuggestsAreIgnoredWhenUnsatisfied", "semverShorthandsAreEvaluated", "unparseableRangeIsRefusedAsACapabilityGapInsteadOfBeingTreatedAsSatisfied" ],
     "src/test/java/dev/unimute/depend/DependencyGuardTest.java" : [ "providesForAnIdNobodyElseOwnsIsRecordedAsTheProvider", "providesThatShadowsAnotherModsRealIdIsRefused", "rangeWeCannotParseSaysSoInsteadOfCountingAsSatisfied", "selfDependencyIsRefusedWithTheIdSequence", "twoModCycleIsRefusedWithTheWholeCycle" ],
     "src/test/java/dev/unimute/depend/DependencyMappingTest.java" : [ "dependenciesAreSortedByModIdThenKindWhateverTheSectionOrder", "documentsWithoutDependencySectionsProduceNothingAndRefuseNothing", "fabricArrayRangeIsALoaderGapAndNonStringRangeIsAModDefect", "fabricSectionsMapToKindsAndKeepVersionRangesVerbatim", "illegalEscapeIsRefusedWithTheCharacterAndItsPosition", "inlineCommentIsStrippedButHashInsideQuotesIsNot", "malformedTomlShapesAreReportedInsteadOfGuessed", "mappingIsDeterministicForBothLoaders", "missingVersionRangeIsCarriedAsAbsentInsteadOfInvented", "neoForgeIllegalTypeValueIsModDefect", "neoForgeMandatoryAsStringIsADefectAndBooleanIsTheLegacySpelling", "neoForgeMandatoryContradictingTypeIsAMetadataDefect", "neoForgeMandatoryWithoutTypeSuppliesTheKind", "neoForgeMissingModIdIsModDefectPointingAtBlockLines", "neoForgeSideFieldRefusesAsLoaderDefect", "neoForgeTypeValuesMapToOneKindEach", "nonDependencyBlockRefusesInsteadOfBeingIgnored", "supportedEscapesDecodeAndAreCarriedVerbatim", "versionRangeIsCarriedCharacterForCharacter" ],
-    "src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java" : [ "aBundledCopyOfTheSameDependencyMakesTheCompleteMaterialAccept", "incompleteMaterialIsOurDebtWhileTheSameArtifactIsAModDefectOnCompleteMaterial", "theIncompleteMaterialRefusalNamesTheTwoTiersItDidNotLookAt" ],
+    "src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java" : [ "aBundledCopyOfTheSameDependencyMakesTheCompleteMaterialAccept", "incompleteMaterialIsOurDebtWhileTheSameArtifactIsAModDefectOnCompleteMaterial", "theIncompleteMaterialDebtNamesTheTwoTiersItDidNotLookAt" ],
     "src/test/java/dev/unimute/depend/DependencyRangeAbsentTest.java" : [ "absentRangeOnABreaksDeclarationMatchesAnyVersion", "absentRangeOnAMissingDependencyStillRefusesWithoutClaimingARange", "absentVersionRangeMeansNoConstraintAndTheDependencyIsSatisfied", "blankVersionRangeIsTreatedTheSameAsAnAbsentKey", "syntacticallyBrokenRangeIsStillOurDebtWithTheRawTextQuoted" ],
     "src/test/java/dev/unimute/depend/DependencyTierVisibilityTest.java" : [ "dependencyShippedInsideTheArtifactsOwnNestedJarsIsResolved", "missingDependencyOnCompleteInventoryStaysAModDefect", "missingDependencyOnIncompleteInventoryIsOurDebtNotAModDefect" ],
-    "src/test/java/dev/unimute/depend/DependencyUnresolvableInventoryTest.java" : [ "completeInventoryDoesNotClaimAnIncompleteOne", "incompleteInventoryNamesItselfInTheRefusal", "theOnlyVariableBetweenTheTwoRefusalsIsInventoryCompleteness" ],
+    "src/test/java/dev/unimute/depend/DependencyUnresolvableInventoryTest.java" : [ "completeInventoryDoesNotClaimAnIncompleteOne", "incompleteInventoryNamesItselfInTheLoggedRow", "theOnlyVariableBetweenDebtAndRefusalIsInventoryCompleteness" ],
     "src/test/java/dev/unimute/depend/ForgeModsTomlTest.java" : [ "duplicateKeyInOneBlockIsAMetadataDefect", "eachDependencyBlockIsMappedIndependently", "mandatoryAndTypeThatDisagreeAreAMetadataDefect", "mandatoryFalseMapsToRecommends", "mandatoryTrueMapsToRequiredAndKeepsTheVersionRangeVerbatim", "mandatoryWrittenAsAStringIsAMetadataDefect", "missingMandatoryIsAMetadataDefect", "modsAndMixinsBlocksBelongToTheConverterAndAreNotJudgedHere", "neoForgeTypeFieldMapsToTheSameDependencyKinds", "orderingAfterIsRecordedAsIgnoredInsteadOfBeingDropped", "orderingNoneAndSideBothAreInertAndDoNotProduceUnmappedDeclarations", "orderingValueOutsideForgeEnumIsAMetadataDefect", "sideBothIsRecordedSoUnanimityIsNotFaked", "sideValueOutsideForgeEnumIsAMetadataDefect", "singleSidedDependencyIsRecordedForSideResolutionInsteadOfRefused", "singleTableBlocksAreUnmapped", "typeAloneSuppliesTheKindWhenMandatoryIsAbsent", "typeValueOutsideTheEnumIsAMetadataDefect" ],
     "src/test/java/dev/unimute/depend/ForgeVersionSemanticsTest.java" : [ "buildMetadataAndLoaderSuffixDoNotAffectOrdering", "exclusiveUpperBoundIsExcluded", "forgeBuildSuffixOnARealModVersionMatches", "hotfixIsABuildMarkerNotAPrerelease", "oneMatchingClauseOfADisjunctionIsEnough", "plainVersionsStillMatch", "prereleaseIsEarlierThanTheRelease", "realArtifactVersionsThatAlreadyMatchedKeepMatching", "unknownQualifierIsUncertainNotSatisfied", "unparseableRangeIsUncertain" ],
+    "src/test/java/dev/unimute/depend/InventoryIncompleteDoesNotRefuseTest.java" : [ "LoadRefusalLike", "completeInventoryStillRefusesAMissingRequiredDependency", "incompleteInventoryIsALoggedRowInsteadOfABatchRefusal" ],
     "src/test/java/dev/unimute/depend/NeoForgeArrayLiteralTest.java" : [ "contentAfterTheArrayIsAMalformedValue", "emptyArrayIsRead", "emptyElementIsAMalformedValue", "missingClosingBracketIsAMalformedValue", "missingCommaBetweenElementsIsAMalformedValue", "multilineArrayConsumesEveryPhysicalLine", "multilineArrayWithTrailingCommaAndCommentsIsRead", "nestedArrayAndInlineTableElementsAreRead", "singleLineArrayIsReadAsAnArrayLiteral" ],
     "src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java" : [ "callerCanDeclareExtraProvidedIdsWithoutChangingThePlatformTable", "genuinelyMissingRequiredDependencyIsStillRefusedWithNames", "ordinaryFabricArtifactDeclaringMinecraftAndLoaderPasses" ],
     "src/test/java/dev/unimute/depend/VersionRangePredicateSyntaxTest.java" : [ "brokenSyntaxIsReportedAsUnparseableNotAsMismatch", "emptyPrereleaseMarkerKeepsTheBoundExclusive", "endpointKeepsPrereleaseRank", "newMinorLineDoesNotAcceptOurTarget", "openLowerBoundMavenRangeMatchesAnythingAbove", "prereleaseEndpointComparesByRank", "wildcardsAreEvaluable" ],
@@ -2867,7 +2873,7 @@
     "sha256" : "5189525178142404e2c11af580db70057fe07cf54ac07412dc821ef3194023cb"
   }, {
     "path" : "src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java",
-    "sha256" : "ae6e2c110b843e3c323127ddd91ddabfde9960a91360ffe9f05999752efbdbcf"
+    "sha256" : "4963e3b33b0e65f8e84e2d3b354e8b4a976d38aeab736dd5e7bbc51176291ecd"
   }, {
     "path" : "src/test/java/dev/unimute/depend/DependencyRangeAbsentTest.java",
     "sha256" : "bc0b5bc31acad6957c453e4e64c893f19dbaa9dd92302d758438b0790e1ca513"
@@ -2876,7 +2882,7 @@
     "sha256" : "207717172b9aa2f216a947fd74e27f92713d688c0e75f88c1893c98af183b84f"
   }, {
     "path" : "src/test/java/dev/unimute/depend/DependencyUnresolvableInventoryTest.java",
-    "sha256" : "cc331954527506ac45b636d354be671b91e60dbe0932e094d1bc5c0a07f4ab47"
+    "sha256" : "71c6456c776a468cfc94a0913b36dfd7cac5155dd3ad0bcf0d3709576db115a7"
   }, {
     "path" : "src/test/java/dev/unimute/depend/ForgeModsTomlTest.java",
     "sha256" : "8601abe3b348b2201a6b74bc1ac3ab41a8099ed022df0113b5345a32386938f9"
@@ -2884,11 +2890,14 @@
     "path" : "src/test/java/dev/unimute/depend/ForgeVersionSemanticsTest.java",
     "sha256" : "1e93185b40620fb5dbb21bfc24fb71d760a488e5d94930c254305b6e6be321fd"
   }, {
+    "path" : "src/test/java/dev/unimute/depend/InventoryIncompleteDoesNotRefuseTest.java",
+    "sha256" : "6523d06dfa2fbcf5663ab99870d5aa0015bc7e639ba6a9ee16ed01314c072537"
+  }, {
     "path" : "src/test/java/dev/unimute/depend/NeoForgeArrayLiteralTest.java",
     "sha256" : "7a6a96d0390871072582bbc4010b6085b08936df4e87ae6db1a5302174f227ae"
   }, {
     "path" : "src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java",
-    "sha256" : "804ffc13b5ebe2931a43b66bbbf7fbe63c1f1f37d29d1d31886a2219090d50b0"
+    "sha256" : "476b503feea22c59820d2b7ffc6bf01d899c37321cf3960db090c4e25d2c1f5d"
   }, {
     "path" : "src/test/java/dev/unimute/depend/VersionRangePredicateSyntaxTest.java",
     "sha256" : "139541c7f417c0a471ffd929c02f1207a82fa60b9648adb77af379cf8089bb11"
