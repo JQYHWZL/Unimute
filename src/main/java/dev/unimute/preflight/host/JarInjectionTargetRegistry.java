@@ -2437,6 +2437,10 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      */
     private LoadRefusal refuseMemberUnresolved(
             String className, String member, Set<String> explored, Set<String> declared) {
+        Optional<LoadRefusal> notOriginalMember = refuseAsForgeAddedMember(className, member, explored);
+        if (notOriginalMember.isPresent()) {
+            return notOriginalMember.get();
+        }
         return Refusals.capabilityGap(
                 COMPONENT,
                 INVARIANT,
@@ -2448,6 +2452,55 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                         + "该类已声明的方法: " + describe(declared)
                         + memberCoverageNote(className),
                 viewForFactsInHand(className));
+    }
+
+    /**
+     * G-28：整条继承链上都没有这个成员名、**映射表里也一行都没有**——这条名字我们不表达，判不了它不存在。
+     *
+     * <p>判据为什么是这个：原版的每一个成员名都有映射行（映射表就是从客户端字节码生成的）。
+     * 所以「链上类没有、表里也没有」的名字，只可能来自 **Forge / NeoForge 补丁客户端**
+     * 或别的加载器追加的成员面——我们的宿主是原版客户端 + 垫片，根本不存在那一层补丁。
+     * 实测形态（modernfix）：{@code net.minecraftforge.registries.NamespacedWrapper#freeze}、
+     * {@code net.minecraftforge.resource.PathPackResources#getNamespaces}、{@code getCapability}、
+     * {@code flywheel$injectForRender}。
+     *
+     * <p><b>不许记成 {@code MIXIN_TARGET_MEMBER_UNRESOLVED}</b>：那枚码说的是「模组写错了成员」。
+     * 这里的事实是「我们没提供那一层成员面」，归因方向相反，玩家读到的应该是「这部分我们不支持」。
+     * 因此走既有的我方债通道 {@link CapabilityGapCodes.Code#MIXIN_TARGET_MEMBER_NOT_PROVEN}，不新增码。
+     *
+     * <p>反方向守得很死：名字在表里**有行**时一律不换桶——那时「宿主里没有」是强证据
+     * （表说原版有这个成员、宿主字节码里没有），照旧记 {@code MEMBER_UNRESOLVED}。
+     */
+    private Optional<LoadRefusal> refuseAsForgeAddedMember(
+            String className, String member, Set<String> explored) {
+        if (projection.isEmpty() || explored.isEmpty()) {
+            // 没有投影就没有「原版成员名」这个概念可判，交回原判据。
+            return Optional.empty();
+        }
+        String name = memberNameOf(member);
+        if (name.isBlank()) {
+            return Optional.empty();
+        }
+        HostMemberProjection translator = projection.get();
+        // 只问**被请求的那个类**：报「确实不存在」时宿主索引里链上一环都没有这个成员，
+        // 所以「继承来的原版成员」根本走不到这里；此时若这个类在表里也没有这一行，
+        // 这条名字就不在我们的表达范围内（Forge 补丁面或别的加载器追加的成员面）。
+        if (translator.mapsMemberNamed(className, name)) {
+            return Optional.empty();
+        }
+        String detail = "宿主类 " + className + " 的继承链已完整探查（" + explored.size() + " 个类型，含接口与其父类型: "
+                + describe(explored) + "），没有这个成员；而映射表里" + describe(explored) + " 也没有名为 \"" + name
+                + "\" 的成员行——原版成员名都有映射行，所以这条名字只可能来自 Forge / NeoForge 补丁客户端"
+                + "或别的加载器追加的成员面。我们的宿主是原版客户端 + 垫片，判不了它不存在"
+                + "（我方债：宿主能力面缺口，不是模组写错成员）";
+        return Optional.of(Refusals.capabilityGap(
+                COMPONENT,
+                INVARIANT,
+                CLAUSE,
+                CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_NOT_PROVEN.code(),
+                className + "#" + member,
+                detail,
+                viewForFactsInHand(className)));
     }
 
     /**
