@@ -127,8 +127,26 @@ GAPS_IN="$REPO/docs/known-gaps.md"
 GAPS_ROWS=0
 GAPS_NO_ENTRY_ROWS=0
 if [ -f "$GAPS_IN" ]; then
-  INDEX_SECTION=$(awk '/^## 缺口索引/{f=1;next} f && /^## /{exit} f' "$GAPS_IN")
-  NOENTRY_SECTION=$(awk '/^## 无入口/{f=1;next} f && /^## /{exit} f' "$GAPS_IN")
+  # 节标题里的中文**不能出现在「命令词」位置**：`VAR=$(awk '/^## 中文/…')` 在 lint 眼里整段是命令词，
+  # CMD-NON-ASCII 会判红（这条规则是对的——它防的正是中文被 shell 当命令解析）。所以标题先写进临时文件，
+  # 用 `grep -F -f` 定位行号，再用 awk 按**行号**切节。中文只作为 printf 的参数出现。
+  ANCHOR_INDEX=$(mktemp 2>/dev/null) || fail notes-tmp "mktemp 失败（节标题锚点）"
+  ANCHOR_NOENTRY=$(mktemp 2>/dev/null) || fail notes-tmp "mktemp 失败（节标题锚点）"
+  printf '%s
+' '## 缺口索引' > "$ANCHOR_INDEX"
+  printf '%s
+' '## 无入口' > "$ANCHOR_NOENTRY"
+  section_of() { # $1 = 锚点文件, $2 = 源文件 → 打印该节正文（标题行之后、下一个 `## ` 之前）
+    local start end
+    start=$(grep -n -F -f "$1" "$2" 2>/dev/null | head -n1 | cut -d: -f1)
+    [ -n "${start:-}" ] || return 1
+    end=$(awk -v s="$start" 'NR>s && /^## /{print NR; exit}' "$2")
+    [ -n "${end:-}" ] || end=$(( $(wc -l < "$2") + 1 ))
+    awk -v s="$start" -v e="$end" 'NR>s && NR<e' "$2"
+  }
+  INDEX_SECTION=$(section_of "$ANCHOR_INDEX" "$GAPS_IN")     || fail notes-known-gaps-section "在 $GAPS_IN 里找不到缺口索引节的标题（标题文字变了？）"
+  NOENTRY_SECTION=$(section_of "$ANCHOR_NOENTRY" "$GAPS_IN" || true)
+  rm -f "$ANCHOR_INDEX" "$ANCHOR_NOENTRY"
   SRC_INDEX_ROWS=$(printf '%s
 ' "$INDEX_SECTION" | grep -cE '^\| G-[0-9][0-9] \|' || true)
   SRC_NOENTRY_ROWS=$(printf '%s
