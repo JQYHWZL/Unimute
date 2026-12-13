@@ -50,7 +50,8 @@ def fail(kind, detail):
 
 
 def parse(argv):
-    options = {"into": None, "version": "1.20.1", "refresh": False, "fingerprint_only": False}
+    options = {"into": None, "version": "1.20.1", "refresh": False, "fingerprint_only": False,
+               "version_json_out": None}
     position = 0
     while position < len(argv):
         token = argv[position]
@@ -62,6 +63,11 @@ def parse(argv):
             options["refresh"] = True; position += 1
         elif token == "--fingerprint-only":
             options["fingerprint_only"] = True; position += 1
+        elif token == "--version-json-out" and position + 1 < len(argv):
+            # 把**本次真正取到的 vanilla 版本 json**原样落盘：判据面要用它回答
+            # 「这一版到底声明了几个库」（coverage 的 COMPLETE/INCOMPLETE 就取这个数）。
+            # 落的是取回来的原字节，不是重新拼的——拼一份就等于造第二份真相。
+            options["version_json_out"] = argv[position + 1]; position += 2
         else:
             print(USAGE)
             sys.exit(2)
@@ -95,7 +101,7 @@ def version_json(options):
     if actual != entry.get("sha1"):
         fail("version-sha1", "版本 json 与 manifest 登记的 sha1 不一致 expected=%s actual=%s url=%s"
              % (entry.get("sha1"), actual, entry["url"]))
-    return json.loads(raw.decode("utf-8")), actual
+    return json.loads(raw.decode("utf-8")), actual, raw
 
 
 def artifact_of(document, name, coordinate):
@@ -121,7 +127,16 @@ def artifact_of(document, name, coordinate):
 
 def main():
     options = parse(sys.argv[1:])
-    document, fingerprint = version_json(options)
+    document, fingerprint, raw_document = version_json(options)
+    if options["version_json_out"]:
+        target = options["version_json_out"]
+        raw = raw_document
+        parent = os.path.dirname(os.path.abspath(target))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        with open(target, "wb") as handle:
+            handle.write(raw)
+        print("VERSION_JSON_OUT path=%s sha1=%s bytes=%d" % (target, sha1_of(raw), len(raw)))
     if options["fingerprint_only"]:
         print(fingerprint)
         return
