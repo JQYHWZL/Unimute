@@ -1319,7 +1319,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             }
         }
         if (!walk.broken().isEmpty()) {
-            return unresolved(refuseHierarchyIncomplete(className, memberText, walk));
+            return hierarchyResolution(className, memberText, walk);
         }
         if (!walk.sameName().isEmpty()) {
             return unresolved(refuseSignatureMismatch(className, memberText, walk.sameName()));
@@ -1374,7 +1374,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         }
         if (matches.isEmpty()) {
             if (!expansion.walk().broken().isEmpty()) {
-                return unresolved(refuseHierarchyIncomplete(className, memberText, expansion.walk()));
+                return hierarchyResolution(className, memberText, expansion.walk());
             }
             return concludeMemberAbsent(className, memberText, expansion.walk().explored(), factsAt(className));
         }
@@ -1456,7 +1456,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             return chooseFirst(className, memberText, walk.declarers());
         }
         if (!walk.broken().isEmpty()) {
-            return unresolved(refuseHierarchyIncomplete(className, memberText, walk));
+            return hierarchyResolution(className, memberText, walk);
         }
         // 裸名（成员选择器只写名字，Mixin 上游允许）：唯一命中即定，多义列候选，一处都没命中才谈得上不存在。
         // 零命中不判 MALFORMED——那是语法真坏的串（"tick(" / "tick()Vx"）才用的码。
@@ -2260,7 +2260,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             }
         }
         if (!walk.broken().isEmpty()) {
-            return unresolved(refuseHierarchyIncomplete(className, memberText, walk));
+            return hierarchyResolution(className, memberText, walk);
         }
         if (!walk.sameName().isEmpty()) {
             return unresolved(refuseSignatureMismatch(className, memberText, walk.sameName()));
@@ -2586,6 +2586,72 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      *
      * <p>这条边界比修 bug 本身重要：把未探到的层级写成「确实不存在」，会让拒绝理由失去被信任的资格。
      */
+    /**
+     * 我们**该有的面**：只有这些命名空间下的类，缺席才算我们的索引缺口（我方债）。
+     *
+     * <p>白名单必须写死（Captain 2026-12-13 裁定）：这一改会把我方债往外推——「看不见 ≠ 没做到」，
+     * 所以只要不写死，任何第三方缺席都会滑进「可选缺席」，真正的索引缺口就永远报不出来了。
+     */
+    private static final java.util.List<String> OUR_FACE_PREFIXES = java.util.List.of(
+            "net/minecraft/",
+            "net/minecraftforge/",
+            "net/neoforged/",
+            "cpw/mods/",
+            "org/spongepowered/");
+
+    /** 这个类型是不是「我们该有的面」：原版（含 intermediary 名）、Forge/NeoForge/Sponge 垫片面。 */
+    private static boolean ourFace(String type) {
+        String slashed = type.replace('.', '/');
+        if (slashed.startsWith("class_")) {
+            // intermediary 类名（class_1234 / class_1234$class_5678）：一定是原版面。
+            return true;
+        }
+        for (String prefix : OUR_FACE_PREFIXES) {
+            if (slashed.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 继承链走断时的结局分三档（Captain 2026-12-13 批的三档表）。
+     *
+     * <ul>
+     *   <li>断点类型**由本次集合里的制品提供**（{@code originOf == ARTIFACT}）：链本该能走通，断了是那件制品自己缺 ——
+     *       按 {@link Resolution.Skipped} 记一行台账（可选缺席），不进 gaps；</li>
+     *   <li>三处都查不到、且属 {@link #ourFace(String)} 白名单：我们的索引面缺口，维持
+     *       {@code MIXIN_TARGET_INHERITED_UNSUPPORTED}（我方债）；</li>
+     *   <li>三处都查不到、且不属白名单（{@code cofh/**} 这类第三方模组自带）：可选兼容缺席 ——
+     *       {@link Resolution.Skipped}，不进 gaps。混档时只要**有一个**断点属白名单，就仍按我方债报——
+     *       宁可多报我方债，不把我们的缺口记成别人的缺席。</li>
+     * </ul>
+     */
+    private Resolution hierarchyResolution(String className, String member, ChainWalk walk) {
+        boolean anyOurFace = false;
+        boolean anyArtifactProvided = false;
+        for (String broken : walk.broken().keySet()) {
+            if (ourFace(broken)) {
+                anyOurFace = true;
+            }
+            String dotted = broken.replace('/', '.');
+            Optional<HostClassIndex.ClassFacts> fromArtifact =
+                    artifactIndex.flatMap(artifacts -> artifacts.facts(dotted));
+            if (fromArtifact.isPresent()) {
+                anyArtifactProvided = true;
+            }
+        }
+        if (!anyOurFace) {
+            String reason = (anyArtifactProvided
+                    ? "继承链断在本次集合里那件制品自己未声明的类型上"
+                    : "继承链断在第三方模组提供的类型上，而该模组不在本次集合里")
+                    + "（断点: " + String.join(", ", walk.broken().keySet()) + "）——可选兼容缺席，跳过这条目标并留痕";
+            return new Resolution.Skipped(className, member,
+                    dev.unimute.failure.LedgerCodes.SKIPPED_OPTIONAL_TARGET, reason);
+        }
+        return unresolved(refuseHierarchyIncomplete(className, member, walk));
+    }
+
     private LoadRefusal refuseHierarchyIncomplete(String className, String member, ChainWalk walk) {
         StringBuilder breakText = new StringBuilder();
         for (Map.Entry<String, Integer> broken : walk.broken().entrySet()) {
