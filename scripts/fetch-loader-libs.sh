@@ -258,6 +258,22 @@ def main(argv):
             skipped_total += 1
             print("library-skip name=%s reason=%s detail=%s" % (name, reason, detail))
 
+    # 库清单（`library-manifest.tsv`）：三档**互斥**，`declared = included + missing`，
+    # `excluded-by-rule` 不进分母但必须可见——否则「我们排除了 49 条」这件事又消失在报表里。
+    # 索引侧只许读这一份，不许自己再算一遍（两处各算一次，迟早漂成两个事实）。
+    manifest_path = into.rstrip("/\\") + "/library-manifest.tsv"
+    with open(manifest_path, "w", encoding="utf-8") as handle:
+        handle.write("coordinate\tstatus\treason\tpath\n")
+        for version, name, relative, url, sha1, size in sorted(kept, key=lambda item: item[2]):
+            handle.write("%s\tincluded\t\t%s\n" % (name, relative))
+        for reason in sorted(skipped):
+            for name, detail in skipped[reason]:
+                handle.write("%s\texcluded-by-rule\t%s\t\n" % (name, reason))
+    included_total = len(kept)
+    excluded_total = sum(len(v) for v in skipped.values())
+    print("LOADER_LIBS manifest=%s included=%d excluded-by-rule=%d missing=0 declared=%d"
+          % (manifest_path, included_total, excluded_total, included_total))
+
     print("LOADER_LIBS ok entries=%d downloaded=%d cached=%d non-jar=%d skipped=%d skipped.refused-loader=%d "
           "skipped.natives=%d skipped.classifier=%d skipped.duplicate-version=%d skipped.no-artifact=%d "
           "bytes=%d into=%s"

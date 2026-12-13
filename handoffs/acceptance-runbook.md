@@ -661,6 +661,49 @@ supplementaries 版本: 1.20-3.1.45
 4. **整批面被拒时先问一句「这是我们判据的问题还是产品的问题」**：这一回的答案是判据（归一器），
    而它让 20 件整批全灭——**判据的误命中在整批面上的后果是整批归零**，比逐件面严重得多。
 
+### 8.10 同族第五例：说明文字里的关键词被当成证据（2026-12-13 实测，UNIM-168 报）
+
+`sandbox-evidence.sh` 的 E2 原本按关键词扫 `UNIMUTE_LAUNCH` 之后的段，判「有没有 `NoClassDefFoundError`」。
+实测同一份成功启动的日志里 3 次命中**全是我们自己的账目说明文字**：
+
+```
+class-transform-rule … reason=原版 Ingredient 是 ACC_FINAL，不摘 final 的话 AbstractIngredient
+在链接期 NoClassDefFoundError，而报错指向模组 …
+```
+
+于是「成功启动」被判成失败。改成**只认异常形态**（`Exception in thread "main"` 行首 / `Caused by:` /
+行首带类名的 `…Error:` / `…Exception:`），关键词命中数只作 `NOTE` 对照，不进判据。
+
+同一族的前四例，一并记在这里（它们是同一个错误的四次显形）：
+
+| # | 形态 | 正确判据 |
+| --- | --- | --- |
+| 1 | `exit=1` 与「拒绝」同形 | 看判决行；没判决行 = 没跑起来 |
+| 2 | 脚本死在路径上（相对 classpath）与「产品拒了」同形 | 看 stderr 头几行；`error: package … does not exist` 是驱动问题 |
+| 3 | `grep -c` 零命中与「失败」同形（Actions 默认 `bash -e`） | 取数命令一律 `|| true`；判据只看语义行 |
+| 4 | 整批类失败看不到 stderr（`detail=<none>`） | 探针必须打 `code` + `frames`，驱动必须落 stdout/stderr |
+| 5 | 说明文字里的关键词被当成证据 | 只认结构化字段 / 行首形态；关键词命中只作 `NOTE` |
+
+同类处置：**「不适用」用 `NOTE` 表达，不用 `MISS`**——E1 对自打 jar / classes 目录就是这样
+（那次跑的不是发行物，指纹这一栏没有意义；记 `MISS` 会让「验安装树」与「引导链没起来」同形）。
+
+### 8.11 判决词 `RAN_HANDOVER`：接缝成功不等于 `RAN`（2026-12-13 项目经理定）
+
+`RAN` 的原义是「stdout `^PASS` + 退出码 0」。而接缝成功时的形态是
+`UNIMUTE_PROGRESS … outcome=success … handover=title-screen`，客户端不会自己退出——**两者不是同一个事实**，
+折进一个词就是同词两义。所以单列：
+
+```
+RAN_HANDOVER 判据（写死，`scripts/lib/verdict.sh` 的 unimute_handover_ok）：
+  ① 有 `UNIMUTE_PROGRESS … outcome=success` 且 `handover=<screen>` 非空
+  ② 无 `Exception in thread "main"`
+  ③ main_exceptions=0（日志里有这一行时）
+  ④ atlas >= 12
+  ⑤ `Preparing spawn area` 单调递增
+```
+
+`RAN` 原义一字不动。`RAN_HANDOVER` 与 `UNKNOWN_STOP` 的差别只有一条：**控制权是否真的交出**（`handover=` 非空）。
+
 ### 8.12 归属翻向（`attribution-flips`）：净降不得单独报（2026-12-13 项目经理定）
 
 每接一条新通道，必须回答一个问题：**它把哪些原本算「我方债」的条目推到了模组头上？**

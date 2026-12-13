@@ -473,7 +473,8 @@ jobs:
           # 库根只用来 resolve 路径。不并库的索引 coverage 只能停在 INCOMPLETE——那会把正常模组判成我方债。
           bash scripts/host-index.sh --out build/host-index \
             --library-version-json libs/version-json/1.20.1-47.4.28.json \
-            --library-root "$RUNNER_TEMP/smoke-libs"
+            --library-root "$RUNNER_TEMP/smoke-libs" \
+            --library-manifest "$RUNNER_TEMP/smoke-libs/library-manifest.tsv"
 
       - name: Upload host index
         if: always()
