@@ -655,6 +655,16 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-006"));
         register(map, new Label(
+                CapabilityGapCodes.Code.MOD_SHIM_MEMBER_ABSENT.code(), Owner.LOADER_DEBT,
+                "这个模组要用的一个加载器接口，加载器这一版还没提供；游戏可以继续，用到它的功能会没有。",
+                "等加载器补上这个成员；缺的是哪个接口的哪个成员见证据段。",
+                "CLS-006"));
+        register(map, new Label(
+                CapabilityGapCodes.Code.SHIM_MEMBER_UNIMPLEMENTED.code(), Owner.LOADER_DEBT,
+                "这个模组调用的加载器接口加载器声明了、但还实现不了；游戏可以继续，那部分功能不会生效。",
+                "等加载器落地它背后的机制（事件总线 / 标签 / 网络握手这类）；被调用的是哪个成员见证据段。",
+                "CLS-006"));
+        register(map, new Label(
                 CapabilityGapCodes.Code.MOD_MAPPINGS_ABSENT.code(), Owner.LOADER_DEBT,
                 "这批模组的字节，加载器没有可用的映射表做投影，一部分名字对不上；游戏可以继续，但对不上的部分不会生效。",
                 "装好映射表再启动即可；模组作者不用改。",
@@ -934,6 +944,16 @@ public final class CodeLabels {
                 Refusals.MOD_METADATA_INVALID, Owner.MOD_DEFECT,
                 "这个模组的描述文件里有字段写错了类型或格式；这件模组这次没有加载。",
                 "按描述文件的字段类型改过来，或删掉重复声明的那一项；出错的字段与期望类型见证据段。",
+                "CLS-006"));
+        register(map, new Label(
+                Refusals.MOD_METADATA_MISSING_FIELD, Owner.MOD_DEFECT,
+                "这个模组的描述文件少写了必填的一项，加载器没有它没法装；这件模组这次没有加载。",
+                "补上缺的那一项；缺的键、它在文件里的位置与读到的值见证据段。",
+                "CLS-006"));
+        register(map, new Label(
+                Refusals.MOD_METADATA_ROOT_NOT_OBJECT, Owner.MOD_DEFECT,
+                "这个模组的描述文件整体写成了另一种格式，加载器读不出其中的声明；这件模组这次没有加载。",
+                "把描述文件的根节点写成对象（花括号包起来的那份）；实际类型与期望类型见证据段。",
                 "CLS-006"));
         register(map, new Label(
                 Refusals.MIXIN_CONFIG_INVALID, Owner.MOD_DEFECT,

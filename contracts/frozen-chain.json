@@ -3396,5 +3396,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java" ],
     "removed" : [ ],
     "reason" : "批 44 合成一批：#582 的 Forge 侧「已投递表」漂移哨兵带来一条新用例，本笔新增 1 / 变更 0 / 移除 0，新增 src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java（哨兵比对 HostRunner 实际投递的 Forge 事件与实际登记表，两边漂移即红）；同批 #585 只改 src/main/java/dev/unimute/adapt/event/EventKind.java（白名单改引真类真常量），不在冻结根内、不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 316,
+    "version" : "1.2.342",
+    "manifestSha256" : "5f1ffa73ba068332b342c0c2d4af8eaa891df737c48b068a1fdcbd41c4d85b80",
+    "anchorSha256" : "eac36ad61669ba258206be0308fa85d96fe0205a0b84b0c318b276c32f4fa085",
+    "previousEntrySha256" : "3d540e0b3e231ed72703da139ff8f7b6dec8f14346744fd9c2f4ae7445cd5b37",
+    "commit" : "ffd9739fc444412f4eb379dd7af261bb704f1899",
+    "parentCommit" : "a4e884463ca05cbe9320806a079a4c42ca67e6c9",
+    "added" : [ "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java", "src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java" ],
+    "removed" : [ ],
+    "reason" : "批 45 合成一批，冻结根内新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java（撤掉 fabric-api event 面 36 个同名垫片之后反向钉住：产物里不许再有这些类；声明依赖却没装时按 DEPENDENCY_MISSING 拒绝；四条方向用例——fabric-api 缺按缺依赖拒、fabricloader 缺不拒、fabric-language-kotlin 缺按缺依赖拒、forge-* 与 neoforge-* 缺不拒因为 API 面由本加载器提供）；变更 src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java（CommandRegistrationCallback 那半断言随垫片退役，TriConsumer 半原样保留）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 增 MOD_SHIM_MEMBER_ABSENT 与 SHIM_MEMBER_UNIMPLEMENTED 两码）。产品侧改动（failure/CapabilityGapCodes、failure/CodeLabels、host/HostFailure、depend/{DependencyGraph,DependencySources}、net/fabricmc/fabric/** 36 个类删除）与生成表 docs/refusal-codes.json、handoffs 两张垫片面账本都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
