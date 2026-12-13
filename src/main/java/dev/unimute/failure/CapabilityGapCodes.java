@@ -896,7 +896,6 @@ public final class CapabilityGapCodes {
         INJECTOR,
         INJECT_LAYER,
         LANGUAGE_ADAPTER,
-        LAUNCH_SIDE,
         MEMBER_NAMESPACE,
         MIXIN_PLUGIN,
         NESTED_JAR,
@@ -906,7 +905,6 @@ public final class CapabilityGapCodes {
         SELECTOR_ARBITRATION,
         SLICE_FORM,
         SLOT_RESOLUTION,
-        SOURCE_LOADER,
         SOURCE_SIDE;
     }
 
