@@ -3384,5 +3384,17 @@
     "changed" : [ "src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java", "src/test/java/dev/unimute/preflight/host/LibraryMergeableArtifactTest.java" ],
     "removed" : [ ],
     "reason" : "#570 与 #569 合成一批：前者让 refmap 的类改名表也从成员条目推出（类名与成员必须来自同一侧），后者让 declared 按平台 rules 求值、natives 不误计（isMergeableArtifact 一处判据两处共用）。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java、src/test/java/dev/unimute/preflight/host/LibraryMergeableArtifactTest.java；convert/**、host/** 与 preflight/** 不在冻结根内，RefMap.java、LoaderMain.java、HostIndexJarMain.java 与 LibraryApplicability.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 315,
+    "version" : "1.2.341",
+    "manifestSha256" : "94657b5394327f87c2845c657cce36e13ba3b0c290e32c3fbd64df2d77b7a229",
+    "anchorSha256" : "97a77df3c99d87a6dea6e719a2409b0632c5ea479dc50513f8431de162c1ce61",
+    "previousEntrySha256" : "b3c81c74fa4343e73dd0aa10cf5b6dff3b98206421da7d6c46c66233208761e8",
+    "commit" : "b61f5f4dd9612b1a5c628ec1dc2a6ba3eb50b146",
+    "parentCommit" : "c246385a4d3d0884b5a049289e39fd694f1cee4e",
+    "added" : [ "src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 44 合成一批：#582 的 Forge 侧「已投递表」漂移哨兵带来一条新用例，本笔新增 1 / 变更 0 / 移除 0，新增 src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java（哨兵比对 HostRunner 实际投递的 Forge 事件与实际登记表，两边漂移即红）；同批 #585 只改 src/main/java/dev/unimute/adapt/event/EventKind.java（白名单改引真类真常量），不在冻结根内、不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }

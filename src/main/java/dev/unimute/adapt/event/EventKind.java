@@ -24,8 +24,15 @@ public enum EventKind {
     SERVER_STARTED("server_lifecycle:server_started", "ServerLifecycleEvents.SERVER_STARTED", "onServerStarted"),
     SERVER_STOPPING("server_lifecycle:server_stopping", "ServerLifecycleEvents.SERVER_STOPPING", "onServerStopping"),
     SERVER_STOPPED("server_lifecycle:server_stopped", "ServerLifecycleEvents.SERVER_STOPPED", "onServerStopped"),
-    PLAYER_JOIN("player:join", "PlayerEvents.JOIN", "onJoin"),
-    PLAYER_LEAVE("player:leave", "PlayerEvents.LEAVE", "onLeave");
+    // 真实类名 + 真实成员常量，依据是 jar 本身（不是记忆、不是「看着像有的」）：
+    //   fabric-networking-api-v1-0.92.12.jar
+    //     net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
+    //       INIT / JOIN / DISCONNECT（`javap -p` 逐条核过）
+    // 此前这里写的是 `PlayerEvents.JOIN/LEAVE`：`PlayerEvents` 这个类在
+    // fabric-entity-events-v1-0.92.12.jar 里存在但**零 public 成员**，所以那两条白名单项
+    // 永远匹配不到任何真实注册点 —— 属于「表里写了、世上没有」的形态。
+    PLAYER_JOIN("player:join", "ServerPlayConnectionEvents.JOIN", "onPlayReady"),
+    PLAYER_LEAVE("player:leave", "ServerPlayConnectionEvents.DISCONNECT", "onPlayDisconnect");
 
     private static final Map<String, EventKind> WHITELIST = buildWhitelist();
 
