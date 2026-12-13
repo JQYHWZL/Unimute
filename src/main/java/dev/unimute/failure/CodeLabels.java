@@ -655,6 +655,16 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-006"));
         register(map, new Label(
+                CapabilityGapCodes.Code.MOD_SHIM_MEMBER_ABSENT.code(), Owner.LOADER_DEBT,
+                "这个模组要用的一个加载器接口，加载器这一版还没提供；游戏可以继续，用到它的功能会没有。",
+                "等加载器补上这个成员；缺的是哪个接口的哪个成员见证据段。",
+                "CLS-006"));
+        register(map, new Label(
+                CapabilityGapCodes.Code.SHIM_MEMBER_UNIMPLEMENTED.code(), Owner.LOADER_DEBT,
+                "这个模组调用的加载器接口加载器声明了、但还实现不了；游戏可以继续，那部分功能不会生效。",
+                "等加载器落地它背后的机制（事件总线 / 标签 / 网络握手这类）；被调用的是哪个成员见证据段。",
+                "CLS-006"));
+        register(map, new Label(
                 CapabilityGapCodes.Code.MOD_MAPPINGS_ABSENT.code(), Owner.LOADER_DEBT,
                 "这批模组的字节，加载器没有可用的映射表做投影，一部分名字对不上；游戏可以继续，但对不上的部分不会生效。",
                 "装好映射表再启动即可；模组作者不用改。",
