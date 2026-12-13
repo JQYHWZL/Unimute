@@ -1941,15 +1941,28 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      *
      * <p>把这三条压成一句「类不存在」，读的人第一件事就是去查一个不存在的类——那正是假缺口最贵的代价。
      */
+    /**
+     * 这条写法是**经哪张别名表**命中的：来自 yarn 表就写 {@code via=yarn-alias}，真名与生成式名字表不写。
+     *
+     * <p>只进观测文案，不进任何判定。存在理由：`class_761` 的 yarn 名 `WorldRenderer` 与 mojmap 名
+     * `LevelRenderer` 都能查到同一条目；一旦出现「yarn 名被当 mojmap 用」，读日志的人必须能当场分出
+     * 「投影表错」还是「别名通道救回来的」。
+     */
+    String via(String spelling) {
+        return index.aliasTableOf(spelling)
+                .filter(table -> !"name-index".equals(table))
+                .map(table -> " via=" + table)
+                .orElse("");
+    }
+
     private String classAbsenceReason(String className) {
         Map<String, String> spellings = projection
                 .map(names -> names.namespaceSpellings(className))
                 .orElse(Map.of());
         List<String> inIndex = new java.util.ArrayList<>();
         for (Map.Entry<String, String> spelling : spellings.entrySet()) {
-            if (index.facts(spelling.getValue()).isPresent()) {
-                inIndex.add(spelling.getKey() + " = " + spelling.getValue());
-            }
+            index.facts(spelling.getValue()).ifPresent(facts -> inIndex.add(
+                    spelling.getKey() + " = " + spelling.getValue() + via(spelling.getValue())));
         }
         if (!inIndex.isEmpty()) {
             return "；映射表认得这个类，索引里也真有它（" + String.join("，", inIndex) + "），"
