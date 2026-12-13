@@ -3372,5 +3372,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java" ],
     "removed" : [ ],
     "reason" : "#313 回退 seq 312 的七件基线：312 的下调基于丢账、已回退；换桶假设（convert 承载加 inject 拒口）经实测不成立（两列之和 35 降到 18、3 降到 1，且 MODIFY_VALUE_UNIMPLEMENTED 计数为 0），因此不下调。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java：supplementaries 28 回 45、create-fabric 19 回 31、create 11 回 17、modernfix 62 回 75、Steam_Rails 99 回 113、BadOptimizations 3 回 5、continuity 1 回 2，其余 38 件未动；恢复记账的事实锚点为 fa60f3f0。CI 在同树上实测七件恰为原值（113/17/31/5/2/75/45）。312 条目本身不回退，按 append-only 由本条覆盖其数值。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 314,
+    "version" : "1.2.340",
+    "manifestSha256" : "a5ec08d7bbadb8bb7480ffb5b385458101e00ae980b45e9b1d8541d530971c80",
+    "anchorSha256" : "1f050e60fdc7f1da2dcfb22e9e0e918613d0121f10ad0a4473d3c5b61ad82915",
+    "previousEntrySha256" : "2821874f6822b8a8e1417ad9353a040ce13fb1ddb61a95a6cf8d26500ac28eae",
+    "commit" : "e4a3adf65cf396048cd80de5ea7dd067d386b587",
+    "parentCommit" : "1c709e15da604a16fb63c66dfb6efafbe50c9c2f",
+    "added" : [ "src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java", "src/test/java/dev/unimute/preflight/host/LibraryMergeableArtifactTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java", "src/test/java/dev/unimute/preflight/host/LibraryMergeableArtifactTest.java" ],
+    "removed" : [ ],
+    "reason" : "#570 与 #569 合成一批：前者让 refmap 的类改名表也从成员条目推出（类名与成员必须来自同一侧），后者让 declared 按平台 rules 求值、natives 不误计（isMergeableArtifact 一处判据两处共用）。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java、src/test/java/dev/unimute/preflight/host/LibraryMergeableArtifactTest.java；convert/**、host/** 与 preflight/** 不在冻结根内，RefMap.java、LoaderMain.java、HostIndexJarMain.java 与 LibraryApplicability.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
