@@ -487,6 +487,11 @@ public final class HostLauncher {
         Map<String, ModClassLoader> modLoaders;
         try {
             modLoaders = HostRunner.openModLoaders(planned.mods(), jarsByFileName, loader, planned.classSet());
+        } catch (HostRunner.DuplicateModIdUnits duplicate) {
+            // 同一个 id 的多份 payload 不同：容器只有一个，这是判定（重复声明），不是装配失败。
+            // 落到下面的通用兜底会把它记成 MOD_LOADER_UNRESOLVED——那读起来像「我们建不起加载器」，
+            // 而事实是这件制品自己的两个副本冲突。
+            throw new LaunchRefused(duplicate.code(), duplicate.getMessage(), duplicate, FailureKind.MOD_DEFECT);
         } catch (IOException | RuntimeException | LinkageError unusable) {
             throw new LaunchRefused(MOD_LOADER_UNRESOLVED, "模组类加载器建不起来: " + unusable, unusable);
         }
