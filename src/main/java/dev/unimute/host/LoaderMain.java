@@ -732,6 +732,12 @@ public final class LoaderMain {
                 for (String line : nestedNoteLines(pipeline.nestedNotes())) {
                     out.println(line);
                 }
+                // 事件面的能力缺口：此前只在装载期（HostRunner → EventBinder）产出，计划面一行都没有——
+                // 于是「32 件里 12 件的首条码」在判分那一面是隐形的。这里用**同一个扫描器、同一枚码**
+                // 把它在计划面也印出来：不新造码、不改判决（制品在运行期不因此被拒，计划面也不拒）。
+                for (String line : eventGapLines(planned.mods(), modJars)) {
+                    out.println(line);
+                }
                 for (String note : pipeline.formatNotes()) {
                     out.println("format " + note);
                 }
@@ -1215,6 +1221,34 @@ public final class LoaderMain {
                 + " expected=" + first.expected() + " actual=" + first.actual();
     }
 
+    /**
+     * 计划面的「事件面能力缺口」行：与装载期同一扫描器、同一枚码（{@link dev.unimute.failure.CapabilityGapCodes.Code#EVENT_UNMAPPED}）。
+     *
+     * <p>为什么计划面也要出：事件缺口此前只在 {@code HostRunner} 里经 {@code EventBinder} 产出，
+     * 而判分走的是计划路径——于是「这个模组装了，但它订阅的事件我们派不了」在判决那一面一个字都没有。
+     * 这里不新造判据、不改判决，只把已经有的事实搬到看得见的地方。
+     */
+    private static List<String> eventGapLines(List<UmIr.Mod> mods, List<Path> modJars) throws IOException {
+        if (mods.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Path> byFileName = new LinkedHashMap<>();
+        for (Path jar : modJars) {
+            byFileName.put(jar.getFileName().toString(), jar);
+        }
+        List<String> lines = new ArrayList<>();
+        for (Map.Entry<String, HostRunner.ModDeclarations> entry :
+                HostRunner.declarationsOf(mods, byFileName).entrySet()) {
+            for (dev.unimute.adapt.event.EventScanResult scan : entry.getValue().events()) {
+                for (dev.unimute.adapt.event.UnmappedEventSubscription unmapped : scan.unmapped()) {
+                    lines.add("DEBT 放弃：" + unmapped.code() + " 模组=" + entry.getKey() + " " + unmapped.message()
+                            + "（计划面可见性：这条在装载期同样记，计划面此前看不见）");
+                }
+            }
+        }
+        return lines;
+    }
+
     private static int usage(PrintStream err, String problem) {
         return refuseUsage(err, problem);
     }
@@ -1615,7 +1649,11 @@ public final class LoaderMain {
         if (!report.gaps().isEmpty()) {
             out.println("DEGRADED " + report.gaps().size() + " gaps");
             for (Map.Entry<String, Integer> count : report.gapCountByCode().entrySet()) {
-                out.println("gap-count " + count.getKey() + " x" + count.getValue());
+                // 「按声明计数」写进这一行：它**不是**从上面那些行的行数数出来的，
+                // 而是按码分组的声明数——两者在事件缺口上曾经不等（同一件事印了两遍），
+                // 谁拿行数当缺口数就会把数字翻倍。
+                out.println("gap-count " + count.getKey() + " x" + count.getValue()
+                        + "（按声明计数，不是按输出行数）");
             }
         }
         // 落地程度三态与通过率判决是两条轴：这一行只说「进没进运行期、有没有缺口」。

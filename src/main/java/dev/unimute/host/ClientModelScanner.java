@@ -232,11 +232,26 @@ final class ClientModelScanner {
         return null;
     }
 
+    /**
+     * 资源路径 → 模型标识符（{@code namespace:path}）。
+     *
+     * <p><b>此前这里少切一个字符</b>：{@code assets/patchouli/models/item/book_blue.json} 被拼成
+     * {@code patchouli/:item/book_blue}（namespace 尾巴上多一个 {@code /}），于是每一条正常模型声明都过不了
+     * {@code ModelDeclaration} 的小写 {@code namespace:path} 校验，整族模型被记成 {@code CLIENT_UNMAPPED}。
+     * 真实样本：patchouli 18 条、FarmersDelight 765 条。这是**我们的拼接错**，不是模组写坏。
+     *
+     * <p>切法按分隔符定位，不按长度算：{@code assets/} 与 {@code models/} 之间那段就是命名空间，末尾的
+     * 斜杠属于分隔符、不属于命名空间。
+     */
     private static String identifierOf(String entryName) {
         String trimmed = entryName.substring(MODEL_ROOT.length(), entryName.length() - ".json".length());
-        int section = trimmed.indexOf(MODEL_SECTION.substring(1));
-        String namespace = trimmed.substring(0, section);
-        String path = trimmed.substring(section + MODEL_SECTION.length() - 1);
+        int at = trimmed.indexOf(MODEL_SECTION);
+        if (at < 0) {
+            // 形态不认识：原样交回上层按缺口记，别在这里猜一个标识符。
+            return trimmed;
+        }
+        String namespace = trimmed.substring(0, at);
+        String path = trimmed.substring(at + MODEL_SECTION.length());
         return namespace + ":" + path;
     }
 

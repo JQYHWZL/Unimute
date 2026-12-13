@@ -90,7 +90,7 @@ public final class HostAssembleProbe {
                     .filter(detail -> detail.kind() == dev.unimute.failure.LoadReport.Kind.GAP)
                     .count();
             // 首条缺口码：报告里按制品顺序、明细顺序取第一条 GAP 的码。它是「这一件为什么不是 PASS」的最小证据。
-            java.util.List<String> gapCodes = report.artifacts().stream()
+            java.util.List<String> rawGapCodes = report.artifacts().stream()
                     .flatMap(each -> each.details().stream())
                     .filter(detail -> detail.kind() == dev.unimute.failure.LoadReport.Kind.GAP)
                     .map(detail -> detail.code())
@@ -98,6 +98,29 @@ public final class HostAssembleProbe {
                     .distinct()
                     .sorted()
                     .toList();
+            // 只有**码形状**的值进 gap-codes 那一栏；观测句子（中文、INSTANCE_NONE 这类标签）单独打一行
+            // LOAD_OBSERVATION。否则任何按「行首 token / 逗号分段」聚合的消费方都会把观测当缺口，数字翻倍。
+            java.util.List<String> gapCodes = rawGapCodes.stream()
+                    .filter(code -> code.matches("^[A-Z][A-Z0-9_]*$"))
+                    .toList();
+            java.util.List<String> observationCodes = rawGapCodes.stream()
+                    .filter(code -> !code.matches("^[A-Z][A-Z0-9_]*$"))
+                    .toList();
+            if (!observationCodes.isEmpty()) {
+                System.out.println("LOAD_OBSERVATION artifact=" + name
+                        + " codes=" + String.join("|", observationCodes));
+            }
+            // 注入面的分母：**任何「applied=0」的结论都必须带上它**。
+            // classes=0 时「注入没生效」记「不可观测」，不许记「没发生」——零的语义取决于分母。
+            String injectionClasses = "unknown";
+            for (String line : lines) {
+                java.util.regex.Matcher matcher =
+                        java.util.regex.Pattern.compile("injection-class-table (\\d+)").matcher(line);
+                if (matcher.find()) {
+                    injectionClasses = matcher.group(1);
+                    break;
+                }
+            }
             String firstGap = gapCodes.isEmpty() ? "-" : gapCodes.get(0);
             // 全部码一起给出去：滚轮要按「环境/结构性行」分节，只看首条码会把环境行当成制品缺口。
             String gapCodeList = gapCodes.isEmpty() ? "-" : String.join(",", gapCodes);
@@ -106,6 +129,7 @@ public final class HostAssembleProbe {
                     + " gap-lines=" + gapLines
                     + " first-gap=" + firstGap
                     + " gap-codes=" + gapCodeList
+                    + " classes=" + injectionClasses
                     + " total=" + summary.total()
                     + " loaded=" + summary.loaded()
                     + " assembled=" + assembledOk
