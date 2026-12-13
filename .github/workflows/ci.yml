@@ -1585,6 +1585,18 @@ jobs:
       # 把逐件 stdout 里的 CLIENT_UNMAPPED 行抽成一个**小文件**进 artifact。
       # 理由：装载面逐件日志不上传（45 份可能几百 MB），但「这一族长什么样」必须可复核——
       # 没有原文，读的人只能看到条数，而条数分不清「适配面没实现 / 扫描器判据错 / 声明畸形」。
+      # 装载面余量三族固定一栏（2026-12-13 项目经理定）：件 → 首条码 → 三族是否出现 → 归因。
+      # 只做聚合，不新造判定；逐族行数没有数据就不打印（见 runbook 8.15 关于两个数不同源的说明）。
+      - name: "Load-face remainder (three families, aggregate only)"
+        if: always()
+        run: |
+          set +e
+          out=build/load-side/remainder-three-families.md
+          bash scripts/load-face-remainder.sh --summary build/load-side/summary-load.tsv > "$out" 2>&1
+          cat "$out"
+          cat "$out" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          exit 0
+
       - name: "Extract CLIENT_UNMAPPED lines (small artifact)"
         if: always()
         run: |
@@ -1709,8 +1721,11 @@ jobs:
             echo '_逐件表见产物 `per-artifact.tsv`；三张汇总与分歧清单见 `two-face.md`。_'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # 产物清单的说明写在 `path: |` 之外——块标量里的 `#` 不是注释，会被当成一条路径。
-      # `logs/` 整目录要传：逐件 stdout/stderr 是「拒绝还是崩溃」三项同看的唯一凭据，逐条明细也落在那里。
+      # 产物清单的说明（**必须写在 `path: |` 之外**：块标量里的 `#` 不是注释，会被当成一条路径）：
+      # - `logs/` 整目录要传：逐件 stdout/stderr 是「拒绝还是崩溃」三项同看的唯一凭据；
+      #   逐条明细 `<artifact>.jar.detail.txt` 也落在这里，聚合表靠它逐条复算。只传摘录等于要求别人相信我们的汇总。
+      # - `remainder-three-families.md` 是余量三族的聚合表（#574）；`injection-summary.txt` 是注入面/事件侧的小文件（#580）；
+      #   `fabric-api.txt` 是 `LOAD_SIDE_FABRIC_API` 那行的落地件（#598/#603）。
       - name: Upload the two-face report
         if: always()
         uses: actions/upload-artifact@v4
@@ -1722,6 +1737,7 @@ jobs:
             build/load-side/README.txt
             build/load-side/fabric-api.txt
             build/load-side/client-unmapped.txt
+            build/load-side/remainder-three-families.md
             build/load-side/injection-summary.txt
             build/load-side/not-run.txt
             build/load-side/logs/
