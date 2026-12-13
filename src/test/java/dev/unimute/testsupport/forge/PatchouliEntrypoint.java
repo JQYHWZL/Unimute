@@ -10,5 +10,6 @@ package dev.unimute.testsupport.forge;
 @net.minecraftforge.fml.common.Mod("patchouli")
 public final class PatchouliEntrypoint {
 
-    private PatchouliEntrypoint() {}
+    /** Forge 的 @Mod 类必须有一个可调用的构造器：唯一构造器或「无参 + FMLJavaModLoadingContext 两个」。 */
+    public PatchouliEntrypoint() {}
 }
