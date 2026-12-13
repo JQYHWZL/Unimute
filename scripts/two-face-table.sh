@@ -134,15 +134,19 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
         continue
       }
       nc = split(codes, cl, ",")
-      eff = "-"; envlist = ""
+      eff = "-"; envlist = ""; client = "-"
       for (k = 1; k <= nc; k++) {
         c = cl[k]
         is_env = 0
         for (p = 1; p <= npref; p++) { if (pref[p] != "" && index(c, pref[p]) == 1) is_env = 1 }
         for (p = 1; p <= ncode; p++) { if (known[p] != "" && c == known[p]) is_env = 1 }
         if (is_env) { envlist = envlist (envlist == "" ? "" : ",") c }
+        else if (c ~ /^CLIENT_/) { if (client == "-") client = c }
         else if (eff == "-") eff = c
       }
+      # 首因次序（UNIM-158 口径）：**先模组/我方其它，后客户端映射，最后环境行**。
+      # 一件同时带 CLIENT_UNMAPPED 与真正的制品缺陷时，不许让一条客户端缺口把缺陷盖掉。
+      if (eff == "-") eff = client
       eff_fg[name] = (eff == "-" ? (envlist == "" ? "-" : "(only-environment)") : eff)
       env_of[name] = envlist
       if (envlist != "") env_count++
