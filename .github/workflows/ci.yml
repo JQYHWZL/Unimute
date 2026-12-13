@@ -1392,7 +1392,7 @@ jobs:
           bash scripts/load-side-acceptance.sh --batch --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?}" --dist build/loader-dist --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --libraries "$RUNNER_TEMP/mc-client-libs" --out build/load-side-batch 2>&1 | tee build/load-side-batch.log
           rc=${PIPESTATUS[0]}
           echo "batch_exit=$rc elapsed_s=$(( $(date +%s) - start ))"
-          grep -E '^LOAD_SIDE |^providers_total=|^batch\.dedupe |^LOAD_UNRESOLVED |^\[batch-|^LOAD_REFUSED_BATCH |^batch\.(stdout|stderr)\(head\)|^batch group=' build/load-side-batch.log | tail -80
+          grep -E '^LOAD_SIDE |^providers_total=|^batch\.dedupe |^LOAD_UNRESOLVED |^\[batch-|^LOAD_REFUSED_BATCH |^LOAD_BATCH_OUR_DEBT |^batch\.(stdout|stderr)\(head\)|^batch group=' build/load-side-batch.log | tail -80
           # driver_ok：整批类失败先看 stderr 头几行——`error: package … does not exist` 这类是**驱动**问题（CP/路径），
           # 不是判决；只有探针确实跑起来并给出码/读数才算「整批面真的测过」。
           driver_ok=1

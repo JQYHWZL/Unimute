@@ -523,6 +523,25 @@ roller 同时往 stderr 打一行 `COMPARABILITY corpus=… manifest_sha256=… 
    而失败的样子会伪装成「探针编译不过」。
 4. **没有原因的失败比失败本身更贵**：一句话的 stderr 能省掉的，是整条结论方向上的误判与被误导的产品侧排查。
 
+### 8.8 整批拒绝的口径分界：`REFUSED_BATCH` 只留给真冲突/真模组缺陷（2026-12-13 项目经理裁定）
+
+`inventory=incomplete` 一出现，归因必定是**我方债**——「我们没把全场的提供方算全」不是模组写错。
+`ENTRYPOINT_ARGUMENT_UNSUPPORTED` 同理：参数形态是我们没实现。**这两类都不许整批拒**；
+验收侧的读数口径也必须把这件事说清：
+
+| 整批结局 | 读数写法 | 含义 |
+| --- | --- | --- |
+| 真冲突 / 真模组缺陷（有可重算的最小见证，如 `MOD_ID_DUPLICATE`） | `REFUSED_BATCH=1 code=<码>` | 这一批真的不该装 |
+| 我们没做到（`DEPENDENCY_UNRESOLVABLE` / `DEPENDENCY_RANGE_UNPARSEABLE` / `ENTRYPOINT_ARGUMENT_UNSUPPORTED` / `MIXIN_*_UNSUPPORTED` / `MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT`） | `BATCH_OUR_DEBT=1 code=<码>` | **整批降级为我方债**：不是模组的问题，产品应当继续加载并在启动摘要里逐条列 |
+
+实现：`scripts/lib/env-observation.sh` 的 `is_our_debt_refusal_code`（码表与理由都在那里），
+`load-side-acceptance.sh --batch` 据此在 `LOAD_BATCH_OUR_DEBT` / `REFUSED_BATCH` 之间选，聚合行给
+`REFUSED_BATCH=<n> BATCH_OUR_DEBT=<n>`。这与「环境行 0 权重」是同一族规矩：**口径必须把「我们没做到」和「模组有问题」分开。**
+
+实测（run 49042942017）：`fabric` 组 `code=DEPENDENCY_UNRESOLVABLE`（`jei` 依赖闭包不完整）、
+`forge` 组 `code=ENTRYPOINT_ARGUMENT_UNSUPPORTED`（`entityculling`）——按本节口径，这两组都是**我方债**，
+不是「这批模组不能装」。产品侧若仍整批拒，那是产品要改的地方（L5/L2），验收侧只负责把它记对。
+
 ## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
 一条判据「写好了、在仓里、编译通过」，和它「在真实输入上真的判过一次」，是完全不同的两件事。
 前者读起来比后者安全得多——这就是这一节存在的理由。每条形制固定五栏，缺一栏就不是证据。
