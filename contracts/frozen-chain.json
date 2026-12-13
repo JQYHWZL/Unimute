@@ -3240,5 +3240,17 @@
     "changed" : [ "src/test/java/dev/unimute/preflight/host/HostIndexLibraryManifestCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostMemberProjectionCandidateWalkTest.java" ],
     "removed" : [ ],
     "reason" : "#541 与 #542 合成一批：前者修 @Accessor 候选走查里共享 visited 让后续候选被跳过的反模式，后者让 --library-manifest 的 coverage=COMPLETE 只在 missing==0 时成立、excluded-by-rule 可见但不进分母。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberProjectionCandidateWalkTest.java、src/test/java/dev/unimute/preflight/host/HostIndexLibraryManifestCoverageTest.java；preflight/host/** 与 scripts/** 不在冻结根内，HostMemberProjection.java、HostIndexJarMain.java 与 scripts/host-index.sh 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 303,
+    "version" : "1.2.329",
+    "manifestSha256" : "50c57327e2124e2eed9c0a3f40568fe5617966985415485abaf35a66207024b7",
+    "anchorSha256" : "7c331c8532b4df4b3b82ba55707d086e0335408c4468ed97e05c14c37fb27655",
+    "previousEntrySha256" : "1b53a1057c551b360747cd9e9a82222a6054b5184f848c504abf1749163299f7",
+    "commit" : "4e27f61f2271e6335085ccdcdbb8ac9636a740ec",
+    "parentCommit" : "34fabf52a14731009196fd899d3d3bd1ba8fcacd",
+    "added" : [ "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java" ],
+    "removed" : [ ],
+    "reason" : "#548 观测行不进 GAP：HostLauncher 只让形状合法且已登记的码进缺口，其余走 nested-observation；HostAssembleProbe 的 gap-codes 只收码形状，观测另走 LOAD_OBSERVATION。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java；host/** 与 scripts/** 不在冻结根内，HostLauncher.java 与 HostAssembleProbe.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
