@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "b45cad87a07697f7737c6a3ba2931ed79068d812a152a5a9880efabae6352ad3",
+  "sha256" : "a5ec08d7bbadb8bb7480ffb5b385458101e00ae980b45e9b1d8541d530971c80",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#313 回退 seq 312 的七件基线：312 的下调基于丢账、已回退；换桶假设（convert 承载加 inject 拒口）经实测不成立（两列之和 35 降到 18、3 降到 1，且 MODIFY_VALUE_UNIMPLEMENTED 计数为 0），因此不下调。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java：supplementaries 28 回 45、create-fabric 19 回 31、create 11 回 17、modernfix 62 回 75、Steam_Rails 99 回 113、BadOptimizations 3 回 5、continuity 1 回 2，其余 38 件未动；恢复记账的事实锚点为 fa60f3f0。CI 在同树上实测七件恰为原值（113/17/31/5/2/75/45）。312 条目本身不回退，按 append-only 由本条覆盖其数值。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.339"
+  "lastChangeReason" : "#570 与 #569 合成一批：前者让 refmap 的类改名表也从成员条目推出（类名与成员必须来自同一侧），后者让 declared 按平台 rules 求值、natives 不误计（isMergeableArtifact 一处判据两处共用）。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java、src/test/java/dev/unimute/preflight/host/LibraryMergeableArtifactTest.java；convert/**、host/** 与 preflight/** 不在冻结根内，RefMap.java、LoaderMain.java、HostIndexJarMain.java 与 LibraryApplicability.java 不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.340"
 }
