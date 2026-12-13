@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "af55326de3e0c2f2682fba48c51a7bcf33fe86e4a19e395917b0dd316ff908ad",
+  "sha256" : "2bf2dbe22867138403ad412a77af47f5cfbd0f42af8e3e5341e7af8f5257a52e",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 47 合成一批，冻结根内新增 1 / 变更 0 / 移除 0：新增 src/test/java/dev/unimute/depend/DependencyProviderVersionTest.java（集合内已装载的提供者要用它自己声明的版本参与区间求值，缺了这一档会把「装载集合里有、但版本不在区间」的依赖判成区间不可解析）。同批另一件 src/main/java/dev/unimute/host/HostLauncher.java 与 src/main/java/dev/unimute/failure/HostCodes.java 只处置悬空 javadoc（常量已搬走、注释没跟上，以及一处 {@value #…} 断链），两者都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.344"
+  "lastChangeReason" : "批 48 合成一批，冻结根内新增 8 / 变更 0 / 移除 0，八条全在 src/test：src/test/java/dev/unimute/depend/DependencyAttributionConsistencyTest.java、src/test/java/dev/unimute/depend/DependencyProvidesOrderingTest.java、src/test/java/dev/unimute/depend/NestedProviderIsAProviderTest.java、src/test/java/dev/unimute/host/InventoryDoesNotEnterTheDenominatorTest.java、src/test/java/dev/unimute/host/JarVersionPlaceholderTest.java（${file.jarVersion} 经 LoaderPipeline 代入的回归）、src/test/java/dev/unimute/host/DeferredToBusIdempotencyTest.java、src/test/java/dev/unimute/host/DeferredToBusRecognitionTest.java、src/test/java/dev/unimute/preflight/host/ReadoutArtifactTest.java（L3 读数产物）。同批的 failure/LedgerCodes.java 与 scripts/load-side/HostAssembleProbe.java 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.345"
 }
