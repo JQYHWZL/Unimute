@@ -3312,5 +3312,17 @@
     "changed" : [ ],
     "removed" : [ ],
     "reason" : "#308 契约 amendment：新增决策记录类型 DECISION，把归因与口径类变更收成可校验记录（此前只能散在 handoff 与链理由里）。新增 3 / 变更 0 / 移除 0。新增 schema/decision/decision.schema.json、records/round19/decision-1901.json（今天这条归因门槛的正式记录）、src/test/java/dev/unimute/decision/DecisionRecordTest.java；src/main/java/dev/unimute/decision/DecisionRecordValidator.java 不在冻结根内的白名单里（ROOTS 只收 AmendmentChecks 与 EffectiveRecords），故该处接入不进账。校验判据：supersedes 必须解析得到、affectedContracts 必须是真条款或真文件、每条 evidence 必须挂具体锚点。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 309,
+    "version" : "1.2.335",
+    "manifestSha256" : "ebd7ba82411bac0de9136d7ea83e482babfeddb321ec2617916744e118002827",
+    "anchorSha256" : "58743150052bdbac2e05b806203ee313b9706354789d4a5f9ed1c6ff82462c4a",
+    "previousEntrySha256" : "2a89c773413e568d099f87f4325352d51844e3eeb8e78751bdab245fda6c4650",
+    "commit" : "8656eb70f585cb86b2ec424dc79497b51b52e3d6",
+    "parentCommit" : "40dc4bb80b964ccac791a9f2c3bea84aea1d69bb",
+    "added" : [ "src/test/java/dev/unimute/host/ContainerChoicesTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/ContainerChoicesTest.java" ],
+    "removed" : [ ],
+    "reason" : "#559 容器选择复用 LaunchChoice 接缝：payload 不同时先看落盘、再问玩家、选了落盘，选项一行一份；无界面或关闭窗口时落回 MOD_ID_DECLARED_TWICE 并点名全部来源。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ContainerChoicesTest.java；host/** 不在冻结根内，ContainerChoices.java、HostLauncher.java 与 HostRunner.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }

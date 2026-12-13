@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.334",
+  "frozenVersion" : "1.2.335",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#308 契约 amendment：新增决策记录类型 DECISION，把归因与口径类变更收成可校验记录（此前只能散在 handoff 与链理由里）。新增 3 / 变更 0 / 移除 0。新增 schema/decision/decision.schema.json、records/round19/decision-1901.json（今天这条归因门槛的正式记录）、src/test/java/dev/unimute/decision/DecisionRecordTest.java；src/main/java/dev/unimute/decision/DecisionRecordValidator.java 不在冻结根内的白名单里（ROOTS 只收 AmendmentChecks 与 EffectiveRecords），故该处接入不进账。校验判据：supersedes 必须解析得到、affectedContracts 必须是真条款或真文件、每条 evidence 必须挂具体锚点。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "records/round19/decision-1901.json", "schema/decision/decision.schema.json", "src/test/java/dev/unimute/decision/DecisionRecordTest.java" ],
+    "reason" : "#559 容器选择复用 LaunchChoice 接缝：payload 不同时先看落盘、再问玩家、选了落盘，选项一行一份；无界面或关闭窗口时落回 MOD_ID_DECLARED_TWICE 并点名全部来源。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ContainerChoicesTest.java；host/** 不在冻结根内，ContainerChoices.java、HostLauncher.java 与 HostRunner.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/ContainerChoicesTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1583,6 +1583,11 @@
     "added" : [ "records/round19/decision-1901.json", "schema/decision/decision.schema.json", "src/test/java/dev/unimute/decision/DecisionRecordTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#559 容器选择复用 LaunchChoice 接缝：payload 不同时先看落盘、再问玩家、选了落盘，选项一行一份；无界面或关闭窗口时落回 MOD_ID_DECLARED_TWICE 并点名全部来源。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ContainerChoicesTest.java；host/** 不在冻结根内，ContainerChoices.java、HostLauncher.java 与 HostRunner.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/ContainerChoicesTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1815,6 +1820,7 @@
     "src/test/java/dev/unimute/host/CompileViewSupersetTest.java" : [ "aViewThatDropsAMemberIsRefused", "aViewThatDropsAWholeClassIsRefused", "aViewThatOnlyWidensAccessOrAddsMembersIsAccepted", "constructor", "method" ],
     "src/test/java/dev/unimute/host/ConstructorAbsenceAttributionTest.java" : [ "aMissingConstructorIsReportedAsConstructorAbsenceNotMissingMethod" ],
     "src/test/java/dev/unimute/host/ConstructorEntrypointTest.java" : [ "anEntrypointDeclaredAsConstructorIsResolvedAndInvoked" ],
+    "src/test/java/dev/unimute/host/ContainerChoicesTest.java" : [ "aStoredChoiceIsDroppedWhenThePayloadSetChanges", "anIdenticalBundledLibraryLoadsThroughTheAssemblyEntry", "identicalPayloadsAreDeduplicatedWithoutAskingThePlayer", "shaOf", "strictModeNeverAsks", "theChosenCopyIsLoadedAndTheChoiceIsPersisted", "withoutAChoiceItRefusesWithEverySourceNamed" ],
     "src/test/java/dev/unimute/host/CrossArtifactDependencyOrderTest.java" : [ "aModDependingOnALaterModInTheSameSetIsNotRefused" ],
     "src/test/java/dev/unimute/host/DeferredRegisterSurfaceTest.java" : [ "compiledClassAsText", "everyMemberAModUsesIsDeclaredWithTheUpstreamDescriptor", "require", "theDynamicRegistryOverloadsAreDeclaredSoTheRefusalIsOursAndNotALinkError", "theImplementedFactoryIsNotARefusalPath", "theRegisterDescriptorIsTheOneModsActuallyLinkAgainst", "theUnimplementableMembersThrowWithTheGapCodeAndNameTheMissingCapability", "visitLdcInsn" ],
     "src/test/java/dev/unimute/host/DuplicateModIdTest.java" : [ "distinctModIdsStillPass", "twoArtifactsDeclaringTheSameModIdAreRefused" ],
@@ -3136,6 +3142,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/ConstructorEntrypointTest.java",
     "sha256" : "48aa95b16b5742236c1b9a0a69238e2c4e1f753f7c273abe6a3f2220bf848698"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/ContainerChoicesTest.java",
+    "sha256" : "04a0d1bcfb476610b956b6487c02b738b9867911ab1da2f081f171b31c9882c4"
   }, {
     "path" : "src/test/java/dev/unimute/host/CrossArtifactDependencyOrderTest.java",
     "sha256" : "96a6679ddbd239d874ea1345a324e598eda25b0bb8cbea37c92d20158f6a1b3a"
