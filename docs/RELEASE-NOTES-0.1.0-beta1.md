@@ -11,14 +11,20 @@
 - 产物：`unimute-loader.jar` sha256 `e67c99880848005e89739596b46967a2d7d296a895b94a8e6e8b4a0b7c53db0a`；`unimute-libs` sha256 `ea1e2fdd663abdf63fbcc9e52b5151c6ab3782f3958f23d5f10d2246381db0ba`；随包 libraries 计数 `9`。
 - 用途：Minecraft 1.20.1 上装载 Fabric / Forge / NeoForge 三类模组制品。三种加载器只作为**输入格式**，运行期主导是我们自己的宿主。
 
+### 1.1 本次构建的核对（三行，均取自生成那一次）
+
+- **版本三同源**：`build.gradle`、`build-manifest.json`、产物名里的版本都是 **`0.1.0-beta1`**（run `49139840103` / head `e765a43c07f524aafbcdb37e5da8a128901caf8f`）。
+- **`sha256sum -c SHA256SUMS`**：三行全 **OK**（同一 run / head）。
+- **`known-gaps` 行数**：生成件与 `docs/known-gaps.md` 同为 **41 行**（生成器口径 = 所有 `| G-…` 行，两边逐行一致，同一 run / head）。
+
 ## 2. 装载面读数（真实制品；只判不装载、不启动游戏）
 
 证据前缀 **E1**：run `49114973489` / head `118075d49ecb0385eb09edb049195954dcfa66cb` / artifact `16678422025` / `load-side/summary-load.tsv` sha256 `c093773cccfbb9774c1a77273f1b779a933b3f91f7dbd898c84da261633aea0a`。
 
-1. 本批真实制品的装载面读数：**1 件（run 49114973489 / head 118075d49ecb0385eb09edb049195954dcfa66cb）全生效**（`PASS(load)`）、**26 件（run 49114973489 / head 118075d49ecb0385eb09edb049195954dcfa66cb）进入了运行期但仍有未生效明细**（`PARTIAL_LOAD`）、**18 件（run 49114973489 / head 118075d49ecb0385eb09edb049195954dcfa66cb）在装配阶段被拒绝**（`REFUSED`）；分母固定为 **45 件（run 49114973489 / head 118075d49ecb0385eb09edb049195954dcfa66cb）**。
-2. 进入运行期的那批里，**21 件（run 49114973489 / head 118075d49ecb0385eb09edb049195954dcfa66cb）的未生效明细出现在 GAP 明细中**（`gap-lines>0`），**另有 5 件（run 49114973489 / head 118075d49ecb0385eb09edb049195954dcfa66cb）的债不在 GAP 明细里**（`gap-lines=0` 而 `not-effective-lines>0`，只能从 `LoadReport` 的其它明细看到）。
-3. 本批制品的 **`NOT_MEASURED` 为 0（run 49114973489 / head 118075d49ecb0385eb09edb049195954dcfa66cb）**。`not-effective-lines` 列上的 **18 处 "-"（run 49114973489 / head 118075d49ecb0385eb09edb049195954dcfa66cb） 全部落在被拒绝的制品上**——它表示「装配阶段就被拒、没有进入运行期」，**不是**「判决 PASS 但注入面没评估」。
-4. 本组读数的前提是语料里放了 `fabric-api`：`fabric-api-staged=`**yes（run 49114973489 / head 118075d49ecb0385eb09edb049195954dcfa66cb）**。按四态口径，只有 `no` 或 `UNKNOWN` 会让该组读数不进发布数字。
+1. 本批真实制品的装载面读数：**1 件全生效**（`PASS(load)`）、**26 件进入了运行期但仍有未生效明细**（`PARTIAL_LOAD`）、**18 件在装配阶段被拒绝**（`REFUSED`）；分母固定为 **45 件**。以上四个数同 E1（run `49114973489` / head `118075d49ecb0385eb09edb049195954dcfa66cb`）。
+2. 进入运行期的那批里，**21 件**的未生效明细出现在 GAP 明细中（`gap-lines>0`），**另有 5 件**的债不在 GAP 明细里（`gap-lines=0` 而 `not-effective-lines>0`，只能从 `LoadReport` 的其它明细看到）。两数同 E1。
+3. 本批制品的 **`NOT_MEASURED` 为 0**；`not-effective-lines` 列上的 **18 处 "-"** 全部落在被拒绝的制品上——它表示「装配阶段就被拒、没有进入运行期」，**不是**「判决 PASS 但注入面没评估」。（两数同 E1）
+4. 本组读数的前提是语料里放了 `fabric-api`：**`fabric-api-staged=yes`**（同 E1）。按四态口径，只有 `no` 或 `UNKNOWN` 会让该组读数不进发布数字。
 5. 上列数字的口径是**装载面**（`HostLauncher.assemble` 真装配、不启动游戏）。它与**计划面**（转换 + 预检，不装载）**两栏并列**给出，**不合并成一个通过率**；同一批的计划面读数另见「计划面」一栏。
 
 **不写进本说明的三种写法**：任何单一「通过率 / 可用率」（全生效件数极少，折成百分比会被读成「几乎跑不动」）；把「债在 GAP 明细里」与「债不在 GAP 明细里」两批合并成一句「部分可用」；把被拒绝的制品写成「没生效」（被拒是没进运行期，与「进了但带债」不同屏比较）。
@@ -27,11 +33,11 @@
 
 这一节是**运行期证据，不是纸面**：它来自 CI 上 `gameTest` 作业的一次真实执行，不是计划面推演，也不是本机单测。
 
-- 首次真跑：run `49141326615` / head `9f6dbb5e2e45b872bc009a8206d50f96072b90d2`，**20 条（run 49141326615 / head 9f6dbb5e2e45b872bc009a8206d50f96072b90d2）用例、4 条（run 49141326615 / head 9f6dbb5e2e45b872bc009a8206d50f96072b90d2）红**。
+- 首次真跑：**20 条用例、4 条红**（run `49141326615` / head `9f6dbb5e2e45b872bc009a8206d50f96072b90d2`）。
 - **同一发里的红写在同一段**，不藏：4 条红全是 `java.lang.NoClassDefFoundError`（根因 `ClassNotFoundException`），是 **classpath 缺件**，不是断言失败——按该发的判读，缺的是 `com.mojang:logging`（vendored `libs/logging-1.1.1.jar`），批 53 修；**这条修法不影响上面任何一条绿**。
 - 派发链的两套正面证据（同一 run）：
-  - `HudOverlayDispatchTest` **5/5（run 49141326615 / head 9f6dbb5e2e45b872bc009a8206d50f96072b90d2）**：前后置派发、取消跳过后置、无 overlay 时不建事件对象、注册 id 不是锚点、重名拒绝；
-  - `ForgeEventFactoryNoListenerTest` **9/9（run 49141326615 / head 9f6dbb5e2e45b872bc009a8206d50f96072b90d2）**：无监听时各方法回退值、两处带码拒绝、事件携带 chance。
+  - `HudOverlayDispatchTest` **5/5**（同上一行的 run `49141326615` / head `9f6dbb5e2e45b872bc009a8206d50f96072b90d2`）：前后置派发、取消跳过后置、无 overlay 时不建事件对象、注册 id 不是锚点、重名拒绝；
+  - `ForgeEventFactoryNoListenerTest` **9/9**（同上一行的 run `49141326615` / head `9f6dbb5e2e45b872bc009a8206d50f96072b90d2`）：无监听时各方法回退值、两处带码拒绝、事件携带 chance。
 - **取证边界**：该发 CI 输出只打印失败用例，上面两套的逐条通过数来自同 run 的 `gameTest` 报告；本机从作业日志只能复核到「20 条用例、4 条红、全为 `NoClassDefFoundError`」，**逐套的 5/5 与 9/9 未从日志复核**。绿的部分不能掩盖同一发里有红——这也是这一节把红放在前面的原因。
 
 ## 4. 计划面读数
