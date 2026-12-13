@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.ir.UmIr;
+import dev.unimute.testsupport.ModJarBuilder;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -79,6 +80,13 @@ class JarVersionPlaceholderTest {
         try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(jar))) {
             out.putNextEntry(new ZipEntry("META-INF/mods.toml"));
             out.write(toml.getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+            // Forge 制品必须有入口点类（带 @Mod 的类），否则转换器在「入口点扫描」这一步就以
+            // FORGE_ENTRYPOINT_ABSENT 拒掉，占位符那条判据根本轮不到——夹具少一个类就会把用例
+            // 验的东西换掉（批 48 合成树上这条就是这么红的）。
+            String entrypoint = "dev.unimute.testsupport.forge.PatchouliEntrypoint";
+            out.putNextEntry(new ZipEntry(entrypoint.replace('.', '/') + ".class"));
+            out.write(ModJarBuilder.classBytes(entrypoint));
             out.closeEntry();
             if (withManifest) {
                 String manifest = "Manifest-Version: 1.0\r\n"
