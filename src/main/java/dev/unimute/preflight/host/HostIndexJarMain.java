@@ -183,7 +183,9 @@ public final class HostIndexJarMain {
                 root = new com.fasterxml.jackson.databind.ObjectMapper().readTree(input);
             }
             for (com.fasterxml.jackson.databind.JsonNode library : root.path("libraries")) {
-                if (!LibraryApplicability.appliesOnThisPlatform(library)) {
+                // 同一个判据两处共用：平台适用 **且** 是主 artifact（分类器变体的 natives 不算）。
+                // 生成器这侧也曾按「平台适用」就算一条，于是 natives 进了分母，coverage 永远 INCOMPLETE。
+                if (!LibraryApplicability.isMergeableArtifact(library)) {
                     continue;
                 }
                 String relative = library.path("downloads").path("artifact").path("path").asText("");
