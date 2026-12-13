@@ -182,7 +182,10 @@ if [ -n "${SMOKE_LIB_DIR:-}" ] && [ -d "$SMOKE_LIB_DIR" ]; then
   done
   SMOKE_ERR=$(mktemp 2>/dev/null) || fail smoke "建不出临时文件"
   set +e
-  java -cp "$SMOKE_CP" dev.unimute.host.LoaderMain >/dev/null 2>"$SMOKE_ERR"
+  # 强制 UTF-8：默认字符集是平台相关的（Windows 上 stderr 重定向到文件会是 GBK），
+  # 于是「首行是不是 `错误: …`」这条断言会在不同机器上给出不同结论——判据取决于机器是最坏的一种不确定。
+  java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 \
+    -cp "$SMOKE_CP" dev.unimute.host.LoaderMain >/dev/null 2>"$SMOKE_ERR"
   SMOKE_RC=$?
   set -e
   SMOKE_FIRST=$(head -n1 "$SMOKE_ERR" 2>/dev/null)
