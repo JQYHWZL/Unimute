@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.328",
+  "frozenVersion" : "1.2.329",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#541 与 #542 合成一批：前者修 @Accessor 候选走查里共享 visited 让后续候选被跳过的反模式，后者让 --library-manifest 的 coverage=COMPLETE 只在 missing==0 时成立、excluded-by-rule 可见但不进分母。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberProjectionCandidateWalkTest.java、src/test/java/dev/unimute/preflight/host/HostIndexLibraryManifestCoverageTest.java；preflight/host/** 与 scripts/** 不在冻结根内，HostMemberProjection.java、HostIndexJarMain.java 与 scripts/host-index.sh 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexLibraryManifestCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostMemberProjectionCandidateWalkTest.java" ],
+    "reason" : "#548 观测行不进 GAP：HostLauncher 只让形状合法且已登记的码进缺口，其余走 nested-observation；HostAssembleProbe 的 gap-codes 只收码形状，观测另走 LOAD_OBSERVATION。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java；host/** 与 scripts/** 不在冻结根内，HostLauncher.java 与 HostAssembleProbe.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1553,6 +1553,11 @@
     "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexLibraryManifestCoverageTest.java", "src/test/java/dev/unimute/preflight/host/HostMemberProjectionCandidateWalkTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#548 观测行不进 GAP：HostLauncher 只让形状合法且已登记的码进缺口，其余走 nested-observation；HostAssembleProbe 的 gap-codes 只收码形状，观测另走 LOAD_OBSERVATION。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java；host/** 与 scripts/** 不在冻结根内，HostLauncher.java 与 HostAssembleProbe.java 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1867,6 +1872,7 @@
     "src/test/java/dev/unimute/host/ModVersionViewTest.java" : [ "answersTheThreeValuesTheConversionProductReallyHas", "assertUnreadable", "halfWrittenIntervalIsAlsoReportedWithItsCode", "keysWeDidNotReadThrowInsteadOfFakingUpstreamDefaults", "ownerIsWiredWhenTheInfoViewIsBuilt", "unreadableRangeThrowsWithItsOwnCodeInsteadOfMatchingEverything" ],
     "src/test/java/dev/unimute/host/ModifyConstantThroughWiringTest.java" : [ "constantInjectionWithoutAnyIrEntryStillLandsOnTheProductPath" ],
     "src/test/java/dev/unimute/host/ModsButtonForgeGeometryTest.java" : [ "heightStaysTwentyOnEveryScreenSizeSoItCanNeverBecomeAVerticalBar", "matchesForgeTitleScreenRowSlot", "refusesNonPositiveScreenSizeInsteadOfProducingGeometryOffscreen", "sitsInTheLeftSlotOfTheRowVanillaRealmsOccupies" ],
+    "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java" : [ "observationLinesWithoutACodeDoNotBecomeGaps", "registeredCodesStillPassThroughUnchanged" ],
     "src/test/java/dev/unimute/host/NestedModuleDependencyTest.java" : [ "genuinelyMissingDependencyIsStillRefusedAndNamed", "getCommonSuperClass", "nestedModuleSatisfiesTheOuterModsDependency" ],
     "src/test/java/dev/unimute/host/NothingAssembledReportTest.java" : [ "aReportCannotClaimBothNothingAssembledAndArtifactRows", "emptyRefusalSetIsNotABatchRefusal", "nothingAssembledCarriesCodeAndReasonAndNoArtifactRows", "nothingAssembledSurvivesTheJsonRoundTrip" ],
     "src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java" : [ "aSubscriptionWeCannotDispatchIsVisibleOnThePlanSide", "anArtifactWithoutSubscriptionsGetsNoSuchLine" ],
@@ -3339,6 +3345,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/ModsButtonForgeGeometryTest.java",
     "sha256" : "a7a141f226beb6f863a10262139618bdf64b59e0a4d51fcfef23fcdc9398dc38"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java",
+    "sha256" : "139bcbe72647218c72e94e4430a1658fac216e1aadef27fb9078df609d513eb7"
   }, {
     "path" : "src/test/java/dev/unimute/host/NestedModuleDependencyTest.java",
     "sha256" : "22be3cd23b5639d414ec4277b8eee724f9e37ae157c9779819b843033abf6cb8"
