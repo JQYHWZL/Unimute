@@ -58,6 +58,25 @@ esac
 [ -n "$OUT" ] || usage "missing --out"
 [ -n "$DIST" ] || [ -n "$ARTIFACT_FROM" ] || usage "need --dist or --artifact-from"
 
+# 入参一律先绝对化：下面有 `( cd "$DIST/lib" && jar … "$OUT/…" )` 这种在**别的目录里**用 `$OUT` 的地方，
+# 相对路径一 cd 就失效——实测就是这样：第一次跑 `build/dist-release` 时 libs zip 那步挂了，
+# 报出来的是 `jar --create` 失败，看着像打包工具坏了，其实是我们的路径在第 3 层目录里不存在了。
+abspath() {
+  case "$1" in
+    /*|[A-Za-z]:[/\\]*) printf '%s' "$1" ;;
+    *) printf '%s/%s' "$PWD" "$1" ;;
+  esac
+}
+OUT=$(abspath "$OUT")
+[ -n "$DIST" ] && DIST=$(abspath "$DIST")
+[ -n "$ARTIFACT_FROM" ] && ARTIFACT_FROM=$(abspath "$ARTIFACT_FROM")
+
+# `jar` 是 java 工具，自己进程里认原生路径：Git Bash 的 `/c/…` 会被它当成相对路径（实测 NoSuchFileException）。
+# CI 是 ubuntu，本来就没有这个问题；这只让脚本在本机也能跑。
+jar_path() {
+  if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi
+}
+
 # ---- 源码树身份：脏树拒绝打包 ------------------------------------------------------------
 # 脏树上打出来的包，"headSha 对应的产物" 这句话就是假的。拒绝时必须把脏在哪几行原样贴出来，
 # 否则读的人只知道"被拒了"，不知道要清哪几个文件。
@@ -115,7 +134,7 @@ else
     LIB_LIST=$( cd "$DIST/lib" && find . -maxdepth 1 -type f -name '*.jar' -printf '%f\n' 2>/dev/null | sort )
     if [ -n "$LIB_LIST" ]; then
       # shellcheck disable=SC2086
-      ( cd "$DIST/lib" && jar --create --file "$OUT/$LIBS_ZIP" --date="$JAR_DATE" $(printf '%s\n' "$LIB_LIST") ) \
+      ( cd "$DIST/lib" && jar --create --file "$(jar_path "$OUT/$LIBS_ZIP")" --date="$JAR_DATE" $(printf '%s\n' "$LIB_LIST") ) \
         || fail libs-zip "打 $LIBS_ZIP 失败"
     fi
   fi
@@ -125,12 +144,15 @@ LOADER_JAR="$OUT/unimute-loader.jar"
 [ -f "$LOADER_JAR" ] || fail output "打完包里没有 unimute-loader.jar"
 
 # ---- 自检 1：jar 内条目时间必须归一（否则「同树字节一致」不成立） --------------------------
-MTIME_DISTINCT=$(jar -tvf "$LOADER_JAR" 2>/dev/null | awk 'NF>=4 {print $2" "$3}' | sort -u | wc -l | tr -d ' ')
+# 用 `unzip -l` 的 `日期 时间` 两列（可比较），不用 `jar -tvf` 的 `Sun Dec 13 16:22:46 CST 2026`——
+# 后者按列取出来的 `$2 $3` 是 `Sun Dec`，无论哪天都相同，**这条判据会恒绿**（今天已经踩过一次恒绿规则）。
+MTIME_ROWS=$(unzip -l "$LOADER_JAR" 2>/dev/null | awk 'NF>=4 && $2 ~ /^[0-9][0-9][0-9][0-9]-/ {print $2" "$3}')
+MTIME_DISTINCT=$(printf '%s\n' "$MTIME_ROWS" | sort -u | wc -l | tr -d ' ')
 if [ "${MTIME_DISTINCT:-0}" != "1" ]; then
-  jar -tvf "$LOADER_JAR" 2>/dev/null | awk 'NF>=4 {print $2" "$3}' | sort | uniq -c | sort -rn | head -n5 >&2
+  printf '%s\n' "$MTIME_ROWS" | sort | uniq -c | sort -rn | head -n5 >&2
   fail jar-mtime-drift "jar 内条目时间不统一：distinct=$MTIME_DISTINCT（应为 1；说明打包时漏了 --date，源头在 loader-dist.sh 的 jar --create）"
 fi
-JAR_MTIME=$(jar -tvf "$LOADER_JAR" 2>/dev/null | awk 'NF>=4 {print $2" "$3; exit}')
+JAR_MTIME=$(printf '%s\n' "$MTIME_ROWS" | head -n1)
 echo "DIST_JAR_MTIME distinct=1 value=${JAR_MTIME}"
 
 # ---- 自检 2：jar 内的构建戳时间必须等于 sourceEpochUtc（不许有墙钟） ----------------------
