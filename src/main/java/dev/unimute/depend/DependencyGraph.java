@@ -618,7 +618,14 @@ public final class DependencyGraph {
         }
         if (DependencySources.platformModule(declaration.modId())) {
             return unresolvable(mod, declaration, "没有任何制品提供 " + declaration.modId()
-                    + "，它属于平台自带模块：本加载器还没提供这一块（我方债）");
+                    + "，它属于平台自带模块：本加载器还没提供这一块（我方债）",
+                    // 自述就是「我方债」时，归因不许落在模组头上：同一行里说「这是模组问题」又写「这是我们的债」，
+                    // 读者只能信一个，而通常信了错的那个（2026-12-13：11 件被记成 REFUSED_MOD_DEPENDENCY 的同时
+                    // detail 结尾写着「（我方债）」）。归因在这里与话术同源，不再各写一份。
+                    new Attribution.LoaderInternal(
+                            "depend/DependencyGraph",
+                            "平台自带模块应当由我们的等价物顶上：本加载器还没提供这一块",
+                            true));
         }
         if (!sources.allTiers()) {
             // 这一次交上来的素材被判成不全：第 3 档（制品自带）与第 5 档（垫片）这次没有参与判定。
@@ -666,17 +673,15 @@ public final class DependencyGraph {
     }
 
     /** 六档都不行的拒绝：明细要写清缺哪个 id、要求什么范围、我们查过哪些来源。 */
-    private LoadRefusal unresolvable(LoadedMod mod, UmIr.Dependency declaration, String attribution) {
+    private LoadRefusal unresolvable(
+            LoadedMod mod, UmIr.Dependency declaration, String attributionText, Attribution attribution) {
         return Refusals.refuse(new FailureClassifier.Draft(
                 Refusals.DEPENDENCY_UNRESOLVABLE,
                 mod.modId() + " -> " + declaration.modId(),
                 "CLS-006",
                 "模组 " + mod.modId() + " 声明必需依赖 " + declaration.modId() + "（范围"
-                        + phraseOf(declaration) + "），六档解析全部落空：" + attribution,
-                new Attribution.SingleModArtifact(
-                        mod.modId(),
-                        declaration.kind() + " 依赖声明 " + declaration.modId(),
-                        List.of(pointerOf(declaration)))));
+                        + phraseOf(declaration) + "），六档解析全部落空：" + attributionText,
+                attribution));
     }
 
     private void rejectWhenPresent(LoadedMod mod, UmIr.Dependency declaration, List<LoadRefusal> refusals) {
