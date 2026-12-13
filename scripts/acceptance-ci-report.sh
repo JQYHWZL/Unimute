@@ -146,6 +146,7 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
                 load_class[l[1]] = l[2]
                 load_gaps[l[1]] = l[3]
                 load_seen[l[1]] = 1
+                if (l[10] != "" && l[10] != "-") { env_load[l[10]]++; env_load_total++ }
             }
             close(loadfile)
         }
@@ -164,6 +165,8 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         row_group[name] = g
         row_plan[name] = klass
         row_plan_gaps[name] = gaps
+        if ($9 != "" && $9 != "-") { env_plan[$9]++; env_plan_total++ }
+        if ($10 != "" && $10 != "-") { struct_plan[$10]++; struct_plan_total++; struct_names = struct_names (struct_names == "" ? "" : ", ") name }
         if (klass == "NOT_MEASURED") { plan_notmeasured[g]++; next }
         plan_measured[g]++
         # 两个词表都要认：judge-corpus 现在（UNIM-156 之后）打的是 PLAN_OK / PLAN_PARTIAL，
@@ -228,6 +231,28 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         if (tmeas == tt) printf " -> RECONCILED\n"
         else printf " -> RECONCILE_FAILED（分组合计 / 整体 / 清单三者对不上）\n"
         printf "注：`overall` 是清单里的一个**分组名**（不属于 maid/create/render 的那批件），不是「全部」。\n"
+
+        # ---- 环境行（0 权重）：必须单列，且不许参与任何比率 ----
+        # 这类码（INSTANCE_*）回答的是「运行环境长什么样」，与制品声明无关；CI 语料没有 mods/ 祖先，
+        # 于是每件都会带一行。把它们混进 first-gap 会让统计读成「一堆制品有缺口」，而它们一件都不算缺口。
+        printf "\n#### 环境行（0 权重，不计入任何比率）\n\n"
+        printf "| 面 | 件数 | 分码 |\n| --- | --- | --- |\n"
+        envp = ""; for (k in env_plan) { gsub(/ /, "", k); envp = envp (envp == "" ? "" : ", ") k "(" env_plan[k] ")" }
+        envl = ""; for (k in env_load) { envl = envl (envl == "" ? "" : ", ") k "(" env_load[k] ")" }
+        printf "| 计划面 | %d | %s |\n", env_plan_total + 0, (envp == "" ? "-" : envp)
+        printf "| 装载面 | %d | %s |\n", env_load_total + 0, (envl == "" ? "-" : envl)
+        printf "\n判据：环境行**不得**改变任何比率——`plan_rate` / `load_rate` 的分母只看 measured，与上表无关；\n"
+        printf "同一批件加上或去掉环境行，比率必须完全相同。环境码只出现在这一节和 `env-first` 列，不出现在 `first-gap` / `first-code` 里。\n"
+
+        # ---- 结构性依赖（0 权重）：依赖件不在本批、且范围我们能解析 ----
+        # 这一档既不是我们的债、也不是模组写错；把它显示出来是为了让人知道「这些件为什么没被真正判过」。
+        printf "\n#### 结构性依赖（0 权重；依赖件不在这一批，且范围我们能解析）\n\n"
+        printf "| 面 | 件数 | 分码 | 件名 |\n| --- | --- | --- | --- |\n"
+        struct_codes = ""; for (k in struct_plan) { struct_codes = struct_codes (struct_codes == "" ? "" : ", ") k "(" struct_plan[k] ")" }
+        printf "| 计划面 | %d | %s | %s |\n", struct_plan_total + 0, (struct_codes == "" ? "-" : struct_codes), (struct_names == "" ? "-" : struct_names)
+        printf "\n这一档**不进** `first-code`、**不计入**缺口、**不影响**任何比率；件名在这里，是为了让语料方能按名单补件。\n"
+        printf "判据：依赖是否在本批，只认各 jar 描述符里的 modId（`scripts/lib/corpus-modids.sh`），不按名字猜；\n"
+        printf "平台自带 / Fabric API 子模块这类由我们作答的 id **不**归这一档——那是我们的债。\n"
 
         # ---- 装载面按组（有 --load 才出） ----
         if (loadfile != "") {
