@@ -19,12 +19,10 @@ class CapabilityGapCodesTest {
 
 
     private static final Set<String> EXPECTED = Set.of(
-            "MIXIN_TARGET_SCOPE_UNSUPPORTED",
             "MIXIN_TARGET_CLASS_UNRESOLVED",
             "MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED",
             "MIXIN_TARGET_DESCRIPTOR_UNTRANSLATED",
             "MIXIN_TARGET_MEMBER_AMBIGUOUS",
-            "MIXIN_TARGET_NOT_ACCESSIBLE",
             "MIXIN_TARGET_WILDCARD_UNSUPPORTED",
             "MIXIN_TARGET_SELECTOR_REGEX_UNSUPPORTED",
             "MIXIN_SLICE_UNSUPPORTED",
@@ -32,7 +30,6 @@ class CapabilityGapCodesTest {
             "MIXIN_TARGET_MEMBER_UNRESOLVED",
             "MIXIN_TARGET_INHERITED_UNSUPPORTED",
             "MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT",
-            "SOURCE_LOADER_UNSUPPORTED",
             "ENTRYPOINT_ARGUMENT_UNSUPPORTED",
             "MIXIN_INJECTOR_UNSUPPORTED",
             "MIXIN_REQUIRE_COUNT_UNSUPPORTED",
@@ -70,10 +67,8 @@ class CapabilityGapCodesTest {
             "MIXIN_TARGET_SIGNATURE_NOT_PROVEN",
             "MIXIN_TARGET_MEMBER_NOT_PROVEN",
             "MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN",
-            "LAUNCH_PLUGIN_UNSUPPORTED",
             "HOST_INDEX_PROVENANCE_MISMATCH",
             "INJECT_PLAN_UNRESOLVED_AT_ARBITRATION",
-            "INJECT_TARGET_AMBIGUOUS",
             "MOD_ARTIFACT_UNRESOLVED",
             "INJECTION_NO_PLAN",
             "CLAUSE_REGISTRY_UNAVAILABLE",
@@ -103,10 +98,8 @@ class CapabilityGapCodesTest {
             // 2026-12-05：制品带 SRG 名而 SRG 投影表不可用（产出点在 L2b，归我方债）。
             "SRG_PROJECTION_UNAVAILABLE",
             // 2026-12-02：转换期读到没登记过的声明形态（把「我们不认识」从 CLS-006 里分出来）。
-            "UNREGISTERED_DECLARATION_FORM",
             // 2026-12-02 第四批：事件面与注册面的四处缺口。
             "EVENT_TYPE_UNSUPPORTED",
-            "EVENT_PAYLOAD_UNAVAILABLE",
             "EVENT_DISPATCH_INCOMPLETE",
             "REGISTRY_VALUE_ABSENT",
             // 2026-12-04：宿主装配阶段补静态成员那一路未接（XKX-83）。
@@ -217,7 +210,11 @@ class CapabilityGapCodesTest {
             }
         }
         assertEquals(CapabilityGapCodes.all(), union, "家族并集必须正好等于缺口码集合");
-        assertTrue(CapabilityGapCodes.isCapabilityGap("SOURCE_LOADER_UNSUPPORTED"), "Forge 制品属加载器能力缺口");
+        assertTrue(
+                CapabilityGapCodes.isCapabilityGap("LOADER_FAMILY_AMBIGUOUS"),
+                "Forge 线制品探 net/neoforged 面按引用计，属加载器能力缺口"
+                        + "（原断言用的是已删除的 SOURCE_LOADER_UNSUPPORTED；选替换码的判据是「在枚举里且不在"
+                        + " NOT_A_CAPABILITY_GAP」——FORGE_ENTRYPOINT_ABSENT 就在排除表里，选它会恒假）");
         assertTrue(
                 CapabilityGapCodes.isCapabilityGap("ENTRYPOINT_ARGUMENT_UNSUPPORTED"),
                 "入口点参数类型不在宿主清单内属加载器能力缺口");
