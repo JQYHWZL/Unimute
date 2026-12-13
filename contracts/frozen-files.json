@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.324",
+  "frozenVersion" : "1.2.325",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#527 与 #530 合成一批：前者的 Forge 追加成员归因换桶（换桶不是能力新增），后者把未知库条数由 libs=? 改成 libs=absent，并连带更新五处既有断言的字面量。新增 2 / 变更 5 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java、src/test/java/dev/unimute/preflight/CoverageEvidenceAbsentTest.java；变更 src/test/java/dev/unimute/host/LibraryInventoryWiringTest.java、src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java、src/test/java/dev/unimute/preflight/host/ClientSourcesInventoryTest.java、src/test/java/dev/unimute/preflight/MixinRequiredTargetAttributionTest.java、src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java（第五处为清单外补登，断的是同一个 describe 输出）。preflight/** 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/preflight/CoverageEvidenceAbsentTest.java", "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java" ],
-    "changed" : [ "src/test/java/dev/unimute/host/LibraryInventoryWiringTest.java（de6f4758c912cda5524e1063924f4a1bcf3406e2c64e49a979928db1658a1348 → 040c38c71f2ec6dbb76493c568f062a398cb859dc33ecc35b1bd13efccd6487b）", "src/test/java/dev/unimute/preflight/MixinRequiredTargetAttributionTest.java（206dc000b998f6691baa44477ed6353d15a7c8dab7bd115fcc997272bff6429c → aba53ade8163c8eff9a26a09636eb37c1fc27cfb2c13b6ff28c8997e3fbd60a4）", "src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java（2fa4c0a32a1372285d69e5121716207363b1caeba3144ea00fde273812dec532 → 6d5a2e94d287cdf6cd9bebf2029fcc4ea4ccaadc6af2278435c95c39491bac5b）", "src/test/java/dev/unimute/preflight/host/ClientSourcesInventoryTest.java（81a06f8f8e827dcb41d9f83baf22a791b379363015b312582157e3f3cdeea017 → 8564603955e22c55a4d456aea97ca0b2ee05a017d417ccf88f6f8386a9e8d928）", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java（0657b46d7186d3e444bcc61100c37ae20169344fe64999762fc10d9a9d52065e → d2c437d6b584ebdf98b6b654b43393cfac277e7f6838d212a9e4857b1551f263）" ],
+    "reason" : "#528 与 #533 合成一批，并把 ClassCoverageTest 里那条误导性断言消息统一到 absent：渲染替换者判据只算一处（Verdict 带出 pipelineReplacing）、事件缺口按声明计数，外加一条历史写法的消息文本更正。新增 2 / 变更 1 / 移除 0。新增 src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java、src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java；变更 src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java（消息里「印成 -」改「印成 absent」，断言本身已在 seq 298 由 ? 改成 absent）。plan/**、host/**、preflight/** 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java", "src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java（6d5a2e94d287cdf6cd9bebf2029fcc4ea4ccaadc6af2278435c95c39491bac5b → e87caff1493f64c544f1adace17193ee71f015552130f2df2d10b5bf96a1bfd9）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1533,6 +1533,11 @@
     "added" : [ "src/test/java/dev/unimute/preflight/CoverageEvidenceAbsentTest.java", "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java" ],
     "changed" : [ "src/test/java/dev/unimute/host/LibraryInventoryWiringTest.java（de6f4758c912cda5524e1063924f4a1bcf3406e2c64e49a979928db1658a1348 → 040c38c71f2ec6dbb76493c568f062a398cb859dc33ecc35b1bd13efccd6487b）", "src/test/java/dev/unimute/preflight/MixinRequiredTargetAttributionTest.java（206dc000b998f6691baa44477ed6353d15a7c8dab7bd115fcc997272bff6429c → aba53ade8163c8eff9a26a09636eb37c1fc27cfb2c13b6ff28c8997e3fbd60a4）", "src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java（2fa4c0a32a1372285d69e5121716207363b1caeba3144ea00fde273812dec532 → 6d5a2e94d287cdf6cd9bebf2029fcc4ea4ccaadc6af2278435c95c39491bac5b）", "src/test/java/dev/unimute/preflight/host/ClientSourcesInventoryTest.java（81a06f8f8e827dcb41d9f83baf22a791b379363015b312582157e3f3cdeea017 → 8564603955e22c55a4d456aea97ca0b2ee05a017d417ccf88f6f8386a9e8d928）", "src/test/java/dev/unimute/preflight/host/HostIndexArtifactCoverageTest.java（0657b46d7186d3e444bcc61100c37ae20169344fe64999762fc10d9a9d52065e → d2c437d6b584ebdf98b6b654b43393cfac277e7f6838d212a9e4857b1551f263）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "#528 与 #533 合成一批，并把 ClassCoverageTest 里那条误导性断言消息统一到 absent：渲染替换者判据只算一处（Verdict 带出 pipelineReplacing）、事件缺口按声明计数，外加一条历史写法的消息文本更正。新增 2 / 变更 1 / 移除 0。新增 src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java、src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java；变更 src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java（消息里「印成 -」改「印成 absent」，断言本身已在 seq 298 由 ? 改成 absent）。plan/**、host/**、preflight/** 不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java", "src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java（6d5a2e94d287cdf6cd9bebf2029fcc4ea4ccaadc6af2278435c95c39491bac5b → e87caff1493f64c544f1adace17193ee71f015552130f2df2d10b5bf96a1bfd9）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1849,6 +1854,7 @@
     "src/test/java/dev/unimute/host/ModsButtonForgeGeometryTest.java" : [ "heightStaysTwentyOnEveryScreenSizeSoItCanNeverBecomeAVerticalBar", "matchesForgeTitleScreenRowSlot", "refusesNonPositiveScreenSizeInsteadOfProducingGeometryOffscreen", "sitsInTheLeftSlotOfTheRowVanillaRealmsOccupies" ],
     "src/test/java/dev/unimute/host/NestedModuleDependencyTest.java" : [ "genuinelyMissingDependencyIsStillRefusedAndNamed", "getCommonSuperClass", "nestedModuleSatisfiesTheOuterModsDependency" ],
     "src/test/java/dev/unimute/host/NothingAssembledReportTest.java" : [ "aReportCannotClaimBothNothingAssembledAndArtifactRows", "emptyRefusalSetIsNotABatchRefusal", "nothingAssembledCarriesCodeAndReasonAndNoArtifactRows", "nothingAssembledSurvivesTheJsonRoundTrip" ],
+    "src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java" : [ "aSubscriptionWeCannotDispatchIsVisibleOnThePlanSide", "anArtifactWithoutSubscriptionsGetsNoSuchLine" ],
     "src/test/java/dev/unimute/host/PlanSurvivorsTest.java" : [ "duplicateModIdAmongSurvivorsIsRefusedByTheGuard", "mergedUnitIsNotHandedToTheLoadPath", "nestedModuleInsideAnInputArtifactPassesTheGuard", "survivorFromAnArtifactThatWasNotAnInputIsRefusedByTheGuard", "survivorsCorrespondOneToOneWithTheInputArtifacts", "uniquenessLedgerNeverEntersTheDeclarationChannel" ],
     "src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java" : [ "aPrivateConstructorIsCurrentlyAccessibleSoTheBranchIsUnproven" ],
     "src/test/java/dev/unimute/host/ProcessExitWithinSecondsTest.java" : [ "main", "theLoaderProcessExitsEvenWithANonDaemonThreadAlive" ],
@@ -2047,6 +2053,7 @@
     "src/test/java/dev/unimute/plan/RenderTierDocSourceTest.java" : [ "everyCheckSaysWhatItCannotSee", "nonRenderClassesAreNotMisreadAsPrefixHits", "theDeadPackageIsNotAPrefix", "thePrefixListIsTheOneMeasuredInTheHandoffDoc" ],
     "src/test/java/dev/unimute/plan/RenderTierPipelineReplacingTest.java" : [ "declaredProvidesStillCounts", "ordinaryModsAreStillNotRenderUnits", "replacingUnitGetsRiskRowsEvenWithoutRenderTargets", "selfIdIsEnoughEvenWhenProvidesIsEmpty" ],
     "src/test/java/dev/unimute/plan/RenderTierTest.java" : [ "blaze3dPlaintextTargetIsARenderUnit", "coverageLineSaysKnownOnlyWithMeasuredNumbers", "declaredPipelineReplacementIsARenderUnit", "hookOrderIsUndecidedOnlyWhenTwoInjectionsShareALanding", "initializerTouchingMemberIsFlagged", "ordinaryUnitGetsNoRiskLines", "rendererPackageTargetIsARenderUnit", "threadAffinityIsUnprovenWithoutTheEntryReferenceAndDisappearsWithIt" ],
+    "src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java" : [ "theFlagIsFalseForOrdinaryUnits", "theFlagIsTrueForTheReplacingUnitEvenWithoutRenderTargets", "theFlagMatchesAnIndependentRecheck" ],
     "src/test/java/dev/unimute/preflight/CoverageEvidenceAbsentTest.java" : [ "aKnownLibraryCountIsStillPrintedAsItsNumber", "unknownLibraryCountIsPrintedAsAbsentNotAsAQuestionMark" ],
     "src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java" : [ "assertUnlistedParameterIsRefused", "constructedArtifactWithoutParametersIsExplicitlyAdmitted", "constructorDescriptorReturningSomethingElseIsRefusedAsMalformed", "descriptorThatIsNotAMethodDescriptorIsRefusedAsMalformed", "entrypointAskingForAnUnlistedTypeIsRefusedNamingTheMissingType", "entrypointTakingAJavaLangStringIsRefusedNamingTheType", "entrypointTakingAnUnknownThirdPartyTypeIsRefusedNamingTheType", "entrypointTakingBusAndContainerIsExplicitlyAdmittedThroughThePipeline", "preflightJudgmentFollowsTheProvidersDeclarationInsteadOfAnInternalList", "singleSideModClassIsNotAnEntrypointAmbiguity", "twoBothSideModClassesStayAnExplicitAmbiguityRefusal" ],
     "src/test/java/dev/unimute/preflight/HostInjectionTargetTest.java" : [ "bareMemberNameResolvesWhenUniqueAndMalformedTextIsStillRefused", "classPresenceAloneDoesNotResolveMember", "constructorsAndStaticInitializersAreResolvedFromTheMemberTable", "corruptClassAbortsIndexingInsteadOfBeingSkipped", "emptyHostResolvesNothingAndStillConstructs", "indexIsDeterministicRegardlessOfEntryOrder", "indexesClassesDirectoryAsHost", "preflightAcceptsWhenHostDeclaresTarget", "preflightRefusesWhenHostLacksTarget", "resolved", "resolvesDeclaredMethodInHostJar", "writeClassFiles" ],
@@ -3320,6 +3327,9 @@
     "path" : "src/test/java/dev/unimute/host/NothingAssembledReportTest.java",
     "sha256" : "d137cdc580899b8b4a1b60757a6a177962941c337531b5325cc9216cb7ba7678"
   }, {
+    "path" : "src/test/java/dev/unimute/host/PlanPhaseEventGapVisibilityTest.java",
+    "sha256" : "b455b3c0c50061cb062db3b004acc02bf8e74d3a531361d3315a0d33ee411de6"
+  }, {
     "path" : "src/test/java/dev/unimute/host/PlanSurvivorsTest.java",
     "sha256" : "c72201754498faebf7031dae434d9f579eb6bf95422e2e809b4e508279a06706"
   }, {
@@ -3914,6 +3924,9 @@
     "path" : "src/test/java/dev/unimute/plan/RenderTierTest.java",
     "sha256" : "ae8aceef73a43afecf87e550a834832bbd78772c4dd89e8d7d3569900a624a9a"
   }, {
+    "path" : "src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java",
+    "sha256" : "7b7d1d513659a5a0d02dd86d3aecd019ef3ae53fe205a07856fe2176f559c614"
+  }, {
     "path" : "src/test/java/dev/unimute/preflight/CoverageEvidenceAbsentTest.java",
     "sha256" : "f0b97b82d442cddada820d16c6f9ef8d3b5fa475873675078be3e49734e98d24"
   }, {
@@ -3960,7 +3973,7 @@
     "sha256" : "a2763fac4959ed8bb1759dd088b8139fa69296ba47857f1cc7d51830be8ae1d6"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/ClassCoverageTest.java",
-    "sha256" : "6d5a2e94d287cdf6cd9bebf2029fcc4ea4ccaadc6af2278435c95c39491bac5b"
+    "sha256" : "e87caff1493f64c544f1adace17193ee71f015552130f2df2d10b5bf96a1bfd9"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/ClientSourcesInventoryTest.java",
     "sha256" : "8564603955e22c55a4d456aea97ca0b2ee05a017d417ccf88f6f8386a9e8d928"
