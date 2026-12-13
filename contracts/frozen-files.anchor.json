@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "a50d637c9063a63f984fd50c537b1ef96998735ea3cbba73e40be88d7b3dae16",
+  "sha256" : "dd17c94a89e347cfe3feff2a74f9594ee0f4f3c6d969c884ec3c8f364266ad29",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 49 合成一批，冻结根内新增 2 / 变更 0 / 移除 0，两条分别是 src/test/java/dev/unimute/inject/HostMembersCoverageTest.java（成员级 NotInInput 与 Absent 的拆分判定）与 src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java（MixinExtras 的 injector/sugar 注解从静默 continue 改为落既有带码分支，含「把判据缩回原样必须红」的反证）。同批的 probe/load-side-inventory 已在 main，不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.346"
+  "lastChangeReason" : "批 50c 合成一批，冻结根内新增 0 / 变更 5 / 移除 0，五条变更是 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 删 7 个零产出码；isCapabilityGap 探针改用 LOADER_FAMILY_AMBIGUOUS，判据是「在枚举里且不在 NOT_A_CAPABILITY_GAP」——FORGE_ENTRYPOINT_ABSENT 在排除表里、选它会恒假）、src/test/java/dev/unimute/failure/RefusalTallyTest.java（样例码改 MIXIN_TARGET_INHERITED_UNSUPPORTED）、src/test/java/dev/unimute/failure/AttributionTableTest.java（冲突样例改 REGISTRY_DUPLICATE）、src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（「不得落到 SOURCE_LOADER_UNSUPPORTED」改为「每条拒绝码必须在 declaredCodes() 里」）、src/test/java/dev/unimute/host/ForgeAttributionTest.java（javadoc 历史引用标注该码已删）。生成表 docs/refusal-codes.json 由 RefusalCodesExport 重算，185 → 172（减 13）。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.347"
 }
