@@ -89,7 +89,7 @@ done
 
 mkdir -p "$OUT/logs" "$OUT/runs"
 SUMMARY="$OUT/summary-load.tsv"
-printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\texit\tseconds\tenv-first\n' > "$SUMMARY"
+printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tnamespace\texit\tseconds\tenv-first\n' > "$SUMMARY"
 
 # ---- 输入暂存：按版本 json 解析出这一版的库集（给了才做） ----
 LIB_SPEC=$LIBRARIES
@@ -260,7 +260,7 @@ if [ "$BATCH" = "1" ]; then
       echo "batch.stdout(head)=$(head -n 3 "$blog" 2>/dev/null | tr '\n' ' ')"
       echo "batch.stderr(head)=$(head -n 3 "$berg" 2>/dev/null | tr '\n' ' ')"
       for jar in "${selected[@]}"; do
-        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
       done
       if [ "${g_our_debt:-0}" = "1" ]; then
         echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=0 PARTIAL_LOAD=0 BATCH_OUR_DEBT=1 DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(batch-our-debt-code=${refusal_code:-none})"
@@ -275,7 +275,7 @@ if [ "$BATCH" = "1" ]; then
         echo "  stderr-first=$(head -n 1 "$berg" 2>/dev/null)"
       } >> "$OUT/not-run.txt"
       for jar in "${selected[@]}"; do
-        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
       done
       echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=0 PARTIAL_LOAD=0 REFUSED=0 DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=$g_notrun)"
     else
@@ -297,7 +297,7 @@ if [ "$BATCH" = "1" ]; then
               *) aclass="DID_NOT_RUN"; g_notrun=$((g_notrun + 1)) ;;
             esac
             case "$aname" in *.jar) : ;; *) extra=$((extra + 1)) ;; esac
-            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aname" "$aclass" "${agaps:--}" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aname" "$aclass" "${agaps:--}" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
             echo "[batch-$fmt $g_total] artifact=$aname class=$aclass verdict=$averdict gaps=${agaps:--}"
             ;;
         esac
@@ -367,7 +367,7 @@ while IFS= read -r jar; do
     klass="PARTIAL_LOAD"
     partial=$((partial + 1))
   fi
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "$rc" "$seconds" "${envfirst:--}" >> "$SUMMARY"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "$art_ns" "$rc" "$seconds" "${envfirst:--}" >> "$SUMMARY"
   echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} rc=$rc"
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 fi

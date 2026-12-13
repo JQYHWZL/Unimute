@@ -146,7 +146,7 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
                 load_class[l[1]] = l[2]
                 load_gaps[l[1]] = l[3]
                 load_seen[l[1]] = 1
-                if (l[8] != "" && l[8] != "-") { env_load[l[8]]++; env_load_total++ }
+                if (l[9] != "" && l[9] != "-") { env_load[l[9]]++; env_load_total++ }
             }
             close(loadfile)
         }
