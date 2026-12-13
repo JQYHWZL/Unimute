@@ -12,7 +12,7 @@
 | artifact | `load-side-acceptance-118075d49ecb…`（id `16678422025`，35 572 B；zip sha256 `9eaf390f3071db7925b53cc82bd4277249dd2bb0b893538d4968fa67a47fc708`） |
 | 被统计的文件 | `load-side/summary-load.tsv`，**45 数据行 + 1 表头行、11 列**，sha256 `c093773cccfbb9774c1a77273f1b779a933b3f91f7dbd898c84da261633aea0a` |
 | 环境证据（同 run 的 `two-face/report.md` 原文） | `corpus=45 件 manifest=corpus-1201.tsv sha256=65a19912…` / `dist=unimute-loader.jar sha256=dcdf8076…` / `namespace=target-namespace 标记 plan=45/45 load=45/45` / `mappings=…d725f882.tiny sha256=d725f882…` |
-| `fabric-api-staged`（同 run 作业日志原文） | `LOAD_SIDE_FABRIC_API needed=yes present=yes fabric-api-staged=yes` ⇒ **四态里的 `yes`**（需要且已放入） |
+| `fabric-api-staged`（**artifact 内原文，不在步骤日志里**） | `load-side/report.md` 第 96 行：`fabric-api-staged=yes`；`load-side-batch.log` 第 1 行：`LOAD_SIDE_FABRIC_API needed=yes present=yes fabric-api-staged=yes` ⇒ **四态里的 `yes`**（需要且已放入）。两行都在上面那个 zip 里，解压即可 grep，不依赖 `actions/jobs/<id>/logs` 端点 |
 
 列序（表头原文）：`artifact` `class` `gap-artifacts` `gap-lines` `first-gap` `gap-codes` `namespace` `exit` `seconds` `env-first` `not-effective-lines`
 （下文 **c3 = gap-artifacts**、**c4 = gap-lines**、**c11 = not-effective-lines**）。
@@ -116,7 +116,7 @@ awk -F'\t' 'NR>1 && $2!="REFUSED"   && $11=="-"'  $A | wc -l   # 0 —— 所有
 | 1 | 45 件真实制品的装载面读数：**1 件全生效**（`PASS(load)`）、**26 件进入了运行期但仍有未生效明细**（`PARTIAL_LOAD`）、**18 件在装配阶段被拒绝**（`REFUSED`）；分母固定为 45。 | E1；复算见 §4 |
 | 2 | 进入运行期的 26 件里，**21 件的未生效明细出现在 GAP 明细中**（`gap-lines>0`），**另有 5 件的债不在 GAP 明细里**（`gap-lines=0` 而 `not-effective-lines>0`，只能从 `LoadReport` 的其它明细看到）。 | E1；名单见 §2 B 栏 |
 | 3 | 装载面这 45 件的 **`NOT_MEASURED` 为 0**。`not-effective-lines` 列上的 **18 个 `-` 全部落在被拒的制品上**——它表示「装配阶段就被拒、没有进入运行期」，**不是**「判决 PASS 但注入面没评估」。 | E1；两条反证见 §4 第 3 步 |
-| 4 | 本组读数的前提是语料里**放了 `fabric-api`**（`LOAD_SIDE_FABRIC_API needed=yes present=yes fabric-api-staged=yes`）。按四态口径这是 `yes`；只有 `no` 或 `UNKNOWN` 会让该组读数不进发布数字。 | 同 run 的 `load-side acceptance` 日志原文（job `151086832678`）；45 件里声明 `depends.fabric-api` 的 9 件见 `handoffs/corpus-fabric-api-pairing.md` |
+| 4 | 本组读数的前提是语料里**放了 `fabric-api`**：`fabric-api-staged=yes`。按四态口径这是 `yes`（**需要且已放入**）；只有 `no` 或 `UNKNOWN` 会让该组读数不进发布数字。 | **artifact 内**：`load-side/report.md` 第 96 行 `fabric-api-staged=yes`；`load-side-batch.log` 第 1 行 `LOAD_SIDE_FABRIC_API needed=yes present=yes fabric-api-staged=yes`（zip sha256 `9eaf390f…`）。45 件里声明 `depends.fabric-api` 的 9 件见 `handoffs/corpus-fabric-api-pairing.md` |
 | 5 | 上列数字的口径是**装载面**（`HostLauncher.assemble` 真装配、不启动游戏）。它与**计划面**（转换 + 预检，不装载）**两栏并列**给出，**不合并成一个通过率**；同一批的计划面读数另见「计划面」一栏。 | E1 与同 run 的 `ACCEPTANCE_BATCH group=all …` 原文 |
 
 **不要写进发布说明**（本节不放，抄写时也别补）：
