@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "67c825a3336963714e9ba4b983955dc8ff1a52ec7ae3a1563f677a4771bb17a0",
+  "sha256" : "df2b951781e5f7e9883285fdf88fe546babfa59406c27f7716c9d5b6ee6be4e2",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 56 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期加 io.netty:netty-common:4.1.82.Final——第四发真跑撞 NoClassDefFoundError: io/netty/util/ResourceLeakDetector$Level 并连带 class_155 初始化失败；已核 src/main/java/io/netty/** 无自有垫片，故可放真 jar）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.353"
+  "lastChangeReason" : "批 57b 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期一次补三行：io.netty:netty-buffer:4.1.82.Final、io.netty:netty-transport:4.1.82.Final、com.google.guava:failureaccess:1.0.1——前两条是 18 条 compileOnly 逐条核对后唯一的缺口，第三条是 InternalFutureFailureAccess 不在 guava-31.1-jre.jar 里、而在 1.20.1 version json 的 libraries 段里；三处均无自有垫片，可放真 jar）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.354"
 }
