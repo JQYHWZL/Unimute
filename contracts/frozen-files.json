@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.341",
+  "frozenVersion" : "1.2.342",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 44 合成一批：#582 的 Forge 侧「已投递表」漂移哨兵带来一条新用例，本笔新增 1 / 变更 0 / 移除 0，新增 src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java（哨兵比对 HostRunner 实际投递的 Forge 事件与实际登记表，两边漂移即红）；同批 #585 只改 src/main/java/dev/unimute/adapt/event/EventKind.java（白名单改引真类真常量），不在冻结根内、不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java" ],
-    "changed" : [ ],
+    "reason" : "批 45 合成一批，冻结根内新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java（撤掉 fabric-api event 面 36 个同名垫片之后反向钉住：产物里不许再有这些类；声明依赖却没装时按 DEPENDENCY_MISSING 拒绝；四条方向用例——fabric-api 缺按缺依赖拒、fabricloader 缺不拒、fabric-language-kotlin 缺按缺依赖拒、forge-* 与 neoforge-* 缺不拒因为 API 面由本加载器提供）；变更 src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java（CommandRegistrationCallback 那半断言随垫片退役，TriConsumer 半原样保留）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 增 MOD_SHIM_MEMBER_ABSENT 与 SHIM_MEMBER_UNIMPLEMENTED 两码）。产品侧改动（failure/CapabilityGapCodes、failure/CodeLabels、host/HostFailure、depend/{DependencyGraph,DependencySources}、net/fabricmc/fabric/** 36 个类删除）与生成表 docs/refusal-codes.json、handoffs 两张垫片面账本都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（d05dfaceb0aee095f05382f5d5913b1b3a17193dfb1fedf5ff964d29e8577de4 → 9253c9aad7718d87c850830e85948ecca3450ad97d295c97c10f199403b6d15b）", "src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java（82171674a3ae45b73d312042c780535838f15723ea302bc99ccbc69985970954 → d932906063ec32db95e08af20bf54c3456722d9ed1ec314ae4a4abe427d7c5c9）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1618,6 +1618,11 @@
     "added" : [ "src/test/java/dev/unimute/host/PostedForgeEventsDriftTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 45 合成一批，冻结根内新增 1 / 变更 2 / 移除 0。新增 src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java（撤掉 fabric-api event 面 36 个同名垫片之后反向钉住：产物里不许再有这些类；声明依赖却没装时按 DEPENDENCY_MISSING 拒绝；四条方向用例——fabric-api 缺按缺依赖拒、fabricloader 缺不拒、fabric-language-kotlin 缺按缺依赖拒、forge-* 与 neoforge-* 缺不拒因为 API 面由本加载器提供）；变更 src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java（CommandRegistrationCallback 那半断言随垫片退役，TriConsumer 半原样保留）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 增 MOD_SHIM_MEMBER_ABSENT 与 SHIM_MEMBER_UNIMPLEMENTED 两码）。产品侧改动（failure/CapabilityGapCodes、failure/CodeLabels、host/HostFailure、depend/{DependencyGraph,DependencySources}、net/fabricmc/fabric/** 36 个类删除）与生成表 docs/refusal-codes.json、handoffs 两张垫片面账本都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（d05dfaceb0aee095f05382f5d5913b1b3a17193dfb1fedf5ff964d29e8577de4 → 9253c9aad7718d87c850830e85948ecca3450ad97d295c97c10f199403b6d15b）", "src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java（82171674a3ae45b73d312042c780535838f15723ea302bc99ccbc69985970954 → d932906063ec32db95e08af20bf54c3456722d9ed1ec314ae4a4abe427d7c5c9）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1970,11 +1975,12 @@
     "src/test/java/dev/unimute/host/ReportWriteFailureTest.java" : [ "absentGameDirIsNotAReasonToAbortTheLaunch", "absentGameDirSkipsTheWriteAndSaysSo", "gameDirFromPassThroughArgumentsIsUsedAsIs", "unwritableGameDirIsARecordedLineNotAnAbort" ],
     "src/test/java/dev/unimute/host/ReportWriteInvariantTest.java" : [ "deliveredRowsAreNamedByModIdAndCarryTheInjectionLedger", "refusedArtifactThatWasDeliveredIsRejectedBeforeAnythingIsWritten", "refusedRowsAreNamedByModIdAndLandInTheFile" ],
     "src/test/java/dev/unimute/host/RequireCountProductionPathTest.java" : [ "configuredCountRequirementAboveOneIsRefusedThroughTheAssemblyEntry" ],
+    "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java" : [ "declaringAFabricApiDependencyWithoutItIsACodedRefusal", "fabricLoaderDependencyIsStillAnsweredByThePlatform", "forgeAndNeoForgeIdentitiesAreAnsweredByTheLoader", "plainFabricEcosystemModIsNotMistakenForAPlatformModule", "theRetiredClassesAreNoLongerInOurBuildOutput" ],
     "src/test/java/dev/unimute/host/RuntimeKernelTest.java" : [ "differNamesTheFirstDivergenceWithBothValues", "illegalTransitionIsAttributedToTheLoaderDefect", "illegalTransitionsAreRefusedWithPhaseNames", "runsTheFixtureThroughEveryPhaseAndRecordsThePlan", "sameFixtureTwiceProducesByteIdenticalTrace", "traceCarriesNoTimestampOrAbsolutePath" ],
     "src/test/java/dev/unimute/host/ScreenViewBytesTest.java" : [ "modsScreenExtendsVanillaScreenAndOverridesTheMembersTheGameCalls", "renderForwarderHasNoBranches", "visit", "visitJumpInsn", "visitLookupSwitchInsn", "visitTableSwitchInsn" ],
     "src/test/java/dev/unimute/host/SeamEntrypointRegistrationTest.java" : [ "bump", "clearSession", "closeAll", "equalPendingAndRanPassAndLeaveBothLedgerLines", "hookAbsentIgnitesBeforeMainAndStillBalances", "pendingGreaterThanRanIsRefusedAsLoaderDefect", "registrationHappensBeforeTheGameMainRuns", "reset" ],
     "src/test/java/dev/unimute/host/ServerLifecycleHooksShapeTest.java" : [ "everyLifecycleHookUpstreamHasIsDeclaredWithItsRealBehaviour", "getCurrentServerAnswersTheCorpusDescriptor", "hasStaticFieldOfType", "isFinal", "isInterface", "isPublic", "shapeReaderGetsTheFieldTable", "skipAttributes", "u2", "u4", "unimplementedMembersThrowWithAReasonInsteadOfFakingAValue" ],
-    "src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java" : [ "commandRegistrationCallbackKeepsTheThreeArgRegister", "triConsumerMatchesTheErasedDescriptorModsActuallyReference" ],
+    "src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java" : [ "triConsumerMatchesTheErasedDescriptorModsActuallyReference" ],
     "src/test/java/dev/unimute/host/ShimSurfaceBaseline.java" : [ "compareTo", "declaration", "ofKind", "readInto", "requireProvenance", "requireRowCount", "requireTable", "sha256", "visibleMemberCount" ],
     "src/test/java/dev/unimute/host/ShimSurfaceCompletenessTest.java" : [ "classLevelDifferencesAreReportedSeparately", "classRowAcceptsDeclaredGapButNotFill", "declaredGapSettlesTheMissingMember", "everySurfaceDifferenceIsRegistered", "explain", "extraMemberTurnsTheGateRedAndNamesIt", "fillRowWithoutOwnerOrCriterionIsRejected", "gapTableHasNoStaleRows", "hasDisposition", "missingMemberTurnsTheGateRedAndNamesIt", "privateMembersStayOutOfTheComparison", "ratchetOnlyBlocksGrowth", "report", "reportLine", "surfaceCountsDoNotExceedTheRatchetBaseline" ],
     "src/test/java/dev/unimute/host/ShimSurfaceDiff.java" : [ "describe", "key" ],
@@ -3076,7 +3082,7 @@
     "sha256" : "ef489f3a28ca83779445f55454cd634198175e9242236839b0b69816a351c907"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java",
-    "sha256" : "d05dfaceb0aee095f05382f5d5913b1b3a17193dfb1fedf5ff964d29e8577de4"
+    "sha256" : "9253c9aad7718d87c850830e85948ecca3450ad97d295c97c10f199403b6d15b"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapOwnershipTest.java",
     "sha256" : "c758e93966b3b34bd0d3e66fff7ad50d1bf98fd8131319155f66a33e3dd1e47f"
@@ -3540,6 +3546,9 @@
     "path" : "src/test/java/dev/unimute/host/RequireCountProductionPathTest.java",
     "sha256" : "a5d521d39e37770ca65ac554a690bd6cb93e7a5393ac6a1ff4d7cf81cfe8c2ae"
   }, {
+    "path" : "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java",
+    "sha256" : "fe66d680fe928617e2c920410af273349e7e0049167167cf1c3786874b4cea56"
+  }, {
     "path" : "src/test/java/dev/unimute/host/RuntimeKernelTest.java",
     "sha256" : "59009e6b5690b786675aa7f96a9be23018047c90679bd98eef52660ec4f02453"
   }, {
@@ -3553,7 +3562,7 @@
     "sha256" : "24e301e5a2575a3d1394cf2852b14b28047081af9546bac8d28dd3a7b74084d8"
   }, {
     "path" : "src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java",
-    "sha256" : "82171674a3ae45b73d312042c780535838f15723ea302bc99ccbc69985970954"
+    "sha256" : "d932906063ec32db95e08af20bf54c3456722d9ed1ec314ae4a4abe427d7c5c9"
   }, {
     "path" : "src/test/java/dev/unimute/host/ShimSurfaceBaseline.java",
     "sha256" : "87617812e2ca4ab4b0665745fbd11fe104767aefcaf895260b46cdeb03c7636f"
