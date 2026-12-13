@@ -205,6 +205,17 @@ while IFS= read -r jar; do
   echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} rc=$rc"
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 
+# 列数自检：表头几个字段，每一行就必须几个字段。
+# 冲掉过一次：加了 gap-codes 列却只补了表头、没补行格式的第 9 个 %s，printf 把最后一个实参按格式重放，
+# 于是每一件写成「一行 8 字段 + 一行只有秒数」；下游按制品取名时读到的是 12、13 这类秒数。
+# 「表头对、行错位」在报表里最难看出来——每个数看上去都还是数字。
+expected=$(head -1 "$SUMMARY" | awk -F'\t' '{print NF}')
+bad_rows=$(awk -F'\t' -v want="$expected" 'NF != want { printf "%d(%d) ", NR, NF }' "$SUMMARY")
+if [ -n "$bad_rows" ]; then
+  echo "LOAD_SIDE_FAILED kind=column-count detail=表头 $expected 列，行不符的行号(实际列数): $bad_rows" >&2
+  exit 3
+fi
+
 {
   echo "装载面读数：制品交给 HostLauncher.assemble（与 launch 起游戏之前同一段装配），判定读 LoadReport.gaps。"
   echo "口径：PASS(load) = 装配成功且 gaps==0；PARTIAL_LOAD（gaps>0）= 债，不是通过；"
