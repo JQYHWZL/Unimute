@@ -62,26 +62,55 @@ command -v "$PY" >/dev/null 2>&1 || { echo "找不到 python（用 PYTHON 指一
 
 OK=0
 MISS=0
+NOTES=0
 ok() { echo "OK   $1"; OK=$((OK + 1)); }
 miss() { echo "MISS $1"; MISS=$((MISS + 1)); }
+# NOTE 不进分母：它表示「这条判据对这次运行不适用」，既不是通过也不是失败。
+# 用 MISS 表达「不适用」，会让「验安装树」与「引导链没起来」长得一样。
+note() { echo "NOTE $1"; NOTES=$((NOTES + 1)); }
 
 # E1 构建戳：出厂那只的戳必须带 source=entry-jar；`build=unknown` 单独算一条失败。
+SELF_BUILD_RE='UNIMUTE_BUILD build=unknown .*(source=absent|直接跑 classes 目录|self-build|自打)'
 if grep -aqE 'UNIMUTE_BUILD build=[0-9a-f]{7,} .*source=entry-jar( |$)' "$LOG"; then
     grep -am1 -E 'UNIMUTE_BUILD build=' "$LOG" | sed 's/^/     /'
     ok "E1 build-stamp"
+elif grep -aqE "$SELF_BUILD_RE" "$LOG"; then
+    # 自打 jar / classes 目录跑的时候本来就没有包内清单，指纹这一栏不适用：
+    # 端到端验的是「这棵安装树能不能拉起」，拿 MISS 表达「不适用」会与「引导链没起来」同形。
+    note "E1 build-stamp（本次跑的是自打 jar / classes 目录，没有包内清单：指纹这一栏不适用）"
 else
-    miss "E1 build-stamp（没有带 source=entry-jar 的 UNIMUTE_BUILD 行；这一版可能没带戳，或跑的是自打 jar）"
+    miss "E1 build-stamp（没有带 source=entry-jar 的 UNIMUTE_BUILD 行；这一版可能没带戳）"
 fi
+# `build=unknown` 有两种成因，处置完全不同（2026-12-13 实测，安装器端到端）：
+#   ① 发行物没带戳 —— 玩家无法判断自己看的是哪一版，记 MISS；
+#   ② 这次跑的是**自打入口 jar / classes 目录**（`source=absent why=…直接跑 classes 目录`）——
+#      端到端验的是「这棵安装树能不能拉起」，不是发行物指纹，记 NOTE。
+# 把 ② 记成 MISS，会让「验安装」与「引导链没起来」长得一样，那是同形误判。
 if grep -aq 'UNIMUTE_BUILD build=unknown' "$LOG"; then
-    miss "E1 stamp-unknown（构建戳是 unknown：这一版拿不到 sha，玩家无法判断自己看的是哪一版）"
+    if grep -aqE "$SELF_BUILD_RE" "$LOG"; then
+        note "E1 stamp-unknown（本次跑的是自打 jar / classes 目录，不是发行物：指纹这一栏不适用）"
+    else
+        miss "E1 stamp-unknown（构建戳是 unknown：这一版拿不到 sha，玩家无法判断自己看的是哪一版）"
+    fi
 fi
 
 # E2 缺失类只数 `UNIMUTE_LAUNCH` 之后的那一段：之前的 NoClassDefFoundError 属于"没跑起来"。
-if awk '/UNIMUTE_LAUNCH[ ]/{seen=1; next} seen && /NoClassDefFoundError/{print; found=1} END{exit found?1:0}' "$LOG" >/dev/null; then
-    ok "E2 no-NoClassDefFoundError"
+# E2 只认**异常形态**，不认「行内出现关键词」：我们的账目行里会写
+# `… 不摘 final 的话 AbstractIngredient 在链接期 NoClassDefFoundError，而报错指向模组 …`——
+# 那是说明文字，不是异常。实测同一份日志里 3 次命中全是这类自述，把成功启动判成了失败。
+# 判据（任一即可）：`Exception in thread "main"` 行首；`Caused by:` 行首；
+# 行首就是 `java.lang.NoClassDefFoundError:` / `<某异常类>Error:|Exception:` 且带冒号。
+UNIMUTE_EXC_FORM='^(Exception in thread "main"|Caused by: |java\.lang\.[A-Za-z]*Error: |[A-Za-z0-9_.$]+(Error|Exception): )'
+if awk -v re="$UNIMUTE_EXC_FORM" '/UNIMUTE_LAUNCH[ ]/{seen=1; next} seen && $0 ~ re {print; found=1} END{exit found?1:0}' "$LOG" >/dev/null; then
+    ok "E2 no-real-exception"
 else
-    miss "E2 no-NoClassDefFoundError（UNIMUTE_LAUNCH 之后出现了 NoClassDefFoundError）"
-    awk '/UNIMUTE_LAUNCH[ ]/{seen=1} seen && /NoClassDefFoundError/{print "     " $0; exit}' "$LOG"
+    miss "E2 no-real-exception（UNIMUTE_LAUNCH 之后出现了真正的异常行）"
+    awk -v re="$UNIMUTE_EXC_FORM" '/UNIMUTE_LAUNCH[ ]/{seen=1} seen && $0 ~ re {print "     " $0; exit}' "$LOG"
+fi
+# 关键词只作对照：命中数不等于异常数，写进输出是为了下一次有人看到「0 异常但有 3 次命中」时不再困惑。
+kw=$(awk '/UNIMUTE_LAUNCH[ ]/{seen=1} seen && /NoClassDefFoundError/{n++} END{print n+0}' "$LOG")
+if [ "${kw:-0}" -gt 0 ]; then
+    echo "NOTE E2 keyword-hits=$kw（行内出现 NoClassDefFoundError 的次数，不计入判据：判据只认异常形态）"
 fi
 
 # E3 atlas：一轮 12 条。条数是 vanilla 实测值，不是"越多越好"。
