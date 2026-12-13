@@ -437,9 +437,14 @@ jobs:
           set -uo pipefail
           # 并库：清单只来自版本 json 的 libraries[]（平台规则求值在 Java 侧，唯一实现 LibraryApplicability），
           # 库根只用来 resolve 路径。不并库的索引 coverage 只能停在 INCOMPLETE——那会把正常模组判成我方债。
+          # 索引的**声明源**必须是 vanilla json，且**库根必须由同一份 json 落盘**——
+          # 声明（vanilla 88 条）与库根（原来那份是 Forge json 按排除规则落的一批）不同源时，
+          # declared/resolved 永远对不上，coverage 只能停在 INCOMPLETE（实测 declared=52 resolved=3）。
+          bash scripts/fetch-loader-libs.sh --into "$RUNNER_TEMP/index-libs" --version-json "${UNIMUTE_MC_VERSION_JSON:?}"
           bash scripts/host-index.sh --out build/host-index \
-            --library-version-json libs/version-json/1.20.1-47.4.28.json \
-            --library-root "$RUNNER_TEMP/smoke-libs"
+            --library-version-json "${UNIMUTE_MC_VERSION_JSON:?mc-inputs did not export the vanilla version json}" \
+            --library-root "$RUNNER_TEMP/index-libs" \
+            --library-manifest "$RUNNER_TEMP/index-libs/library-manifest.tsv"
 
       - name: Upload host index
         if: always()
