@@ -201,6 +201,13 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 45 件里需要配套的 9 件、逐条声明区间与落点（`acceptance-run.sh` 的 stage、`acceptance-ci-report.sh` 的栏、
 `load-side-acceptance.sh` 的两面同源）见 `handoffs/corpus-fabric-api-pairing.md`。
 
+**作废窗口（2026-12-13 约 13:00–13:1x，闭区间）**：`#591` 的 fabric-api 配对规则在这段时间内**恒输出 `fabric-api-staged=no`**
+——`depends` 提取处的 `sed` 反引用被写成控制字符 `0x01`，解析结果恒为单个 `0x01` 字符，命中不到任何制品。
+**该窗口内所有带 `fabric-api-staged` 的组读数一律作废**（不得引用、不得当趋势、不得与窗口外数字并排）；修正见 **`#594`**。
+
+**三个值必须分清**：`yes`（确实放了）、`no`（确实没放）、`UNKNOWN(未传入)`（没测到）。
+**`UNKNOWN` 不许读成 `no`**：前者是没测，后者是没放——与「`classes=0` 记不可观测」同族。
+
 ### 4.6 归属翻向（`attribution-flips`）：接新通道必须回答「把哪些债推给了模组」
 
 每接一条新通道（新的映射/投影/归因规则），必须回答：**它把哪些原本记在我方视野（我方债）的条目推到了模组头上。**
