@@ -112,7 +112,12 @@ done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 #   needed=yes|no                 语料里有制品在 depends 里声明 fabric-api 吗
 #   present=yes|no                语料**里**有没有 fabric-api 这件 jar（只谈语料，不谈我们放没放）
 #   corpus-has-jar=yes|no         与 present 同源，保留一栏好让 grep 旧字段的人不至于静默读不到
-echo "LOAD_SIDE_FABRIC_API needed=$fabric_api_needed present=$fabric_api_present corpus-has-jar=$fabric_api_present"
+# 这一行**必须同时进 artifact**：它只打在 stdout 上时就只活在 CI 步骤日志里，而本仓
+# `gh api actions/jobs/<id>/logs` 对慢作业返回 0 字节——「证据只在日志里」等于不存在
+# （#591 的假阴性就是这么躲过 CI 与人工眼的）。所以同时写 `$OUT/fabric-api.txt`（随 load-side 目录上传），
+# 由 `acceptance-ci-report.sh` 读回来印在 report.md；读不到时它印 ABSENT，不许当成 needed=yes。
+echo "LOAD_SIDE_FABRIC_API needed=$fabric_api_needed present=$fabric_api_present corpus-has-jar=$fabric_api_present" \
+  | tee "$OUT/fabric-api.txt"
 
 # 列只许往**后**加，前 9 列（含第 3 列 gap-artifacts = 件数）的位置不许动：写这张表的脚本与读它的脚本
 # 是两条线程的产物，往后加列时改动只落在末尾一处。**但读侧一律按表头名取列**（runbook §「下游读表」），

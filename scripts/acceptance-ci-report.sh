@@ -122,6 +122,7 @@ fi
 echo "COMPARABILITY corpus=$CORPUS_COUNT manifest_sha256=$MANIFEST_SHA dist=${DIST:-<none>} mappings=${MAPPINGS:-<none>} ns_plan=${NS_PLAN} ns_load=${NS_LOAD} missing=${EVID_MISSING:-none}" >&2
 
 report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOAD:-}" -v fabric_api="${FABRIC_API_STAGED:-}" \
+    -v loadfabric="$([ -n "${LOAD:-}" ] && printf '%s' "$(dirname "${LOAD}")/fabric-api.txt")" \
     -v evcorpus="$CORPUS_EVID" -v evdist="$DIST_EVID" -v evns="$NS_EVID" -v evmap="$MAP_EVID" '
     function klass_of(k) {
         # 计划面显示层映射（见文件头）。装载面的类别名本来就是 LOAD_OK 一类，原样透传。
@@ -155,6 +156,14 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
             manifest_order[++manifest_count] = f[2]
         }
         close(manifest)
+        # 装载面的配套证据行：由 load-side-acceptance.sh 同时写进 OUT/fabric-api.txt（随 artifact 上传）。
+        # 只在 CI 步骤日志里的证据等于不存在，所以读不到就印 ABSENT，绝不当成 needed=yes。
+        if (loadfabric != "") {
+            while ((getline line < loadfabric) > 0) {
+                if (line ~ /^LOAD_SIDE_FABRIC_API/) { load_fabric = line }
+            }
+            close(loadfabric)
+        }
         if (loadfile != "") {
             while ((getline line < loadfile) > 0) {
                 if (line == "") continue
@@ -310,6 +319,9 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
             else if (fabric_api == "not-needed") printf "\n说明：本组没有制品在 depends 里声明 fabric-api，这一栏不适用（不是「缺件」，也不是「未测」）。\n"
             else if (fabric_api == "unset") printf "\n警告：**fabric-api 配套状态没被算过**（脚本路径问题，不是读数），本组这一栏不可用。\n"
             printf "\nfabric-api-staged=%s\n", (fabric_api == "" ? "UNKNOWN(未传入 --fabric-api-staged)" : fabric_api)
+            # 两面同源的证据行：它必须在 artifact 里出现，否则「语料里有没有这件 jar」永远只能从 CI 步骤日志猜。
+            if (load_fabric != "") printf "%s\n（同一行也在 `load-side/fabric-api.txt`：装载面的语料事实，与上面计划面的 `fabric-api-staged` 是两个量）\n", load_fabric
+            else printf "\nLOAD_SIDE_FABRIC_API=ABSENT（artifact 里没有这一行：按未取到处理，不许当成 needed=yes / present=yes）\n"
             printf "\n#### 装载面（HostLauncher.assemble，不启动游戏；判据 LoadReport.gaps==0）\n\n"
             printf "| total | LOAD_OK | PARTIAL_LOAD | REFUSED | DID_NOT_RUN | NOT_MEASURED | gap-artifacts | gap-lines | not-effective-lines | load_rate |\n"
             printf "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
