@@ -48,6 +48,20 @@ mkdir -p "$OUT/lib"
 VERSION=$(sed -n "s/^version = '\(.*\)'\s*$/\1/p" "$REPO/build.gradle" | head -n1)
 [ -n "$VERSION" ] || fail "version-source" "build.gradle 里取不到 version = '…' 那一行（版本串没有来源，不许猜）"
 MC_VERSION=1.20.1
+
+# 时间戳唯一来源：`SOURCE_DATE_EPOCH`（默认取 head 提交的 committer date）。
+#
+# **为什么不能留墙钟**：`jar --create` 不写 `--date` 时，条目 mtime 取打包时刻；构建戳里
+# `time=(date -u …)` 也一样。于是同一棵树打两次包，字节必然不同——「同树同产出」这条判据就永远做不了，
+# 而发行件最需要的恰恰是「这份 jar 能自证它对应哪个源码树」。墙钟只留给 CI 日志。
+SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$( ( cd "$REPO" && git log -1 --format=%ct HEAD 2>/dev/null ) || true )}
+case "${SOURCE_DATE_EPOCH:-}" in
+  ''|*[!0-9]*) fail "epoch-source" "SOURCE_DATE_EPOCH 取不到（git log 无输出或非数字：'${SOURCE_DATE_EPOCH:-}'）——时间戳不许回落到墙钟" ;;
+esac
+if JAR_DATE=$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null); then :; else
+  JAR_DATE=$(date -u -r "$SOURCE_DATE_EPOCH" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || fail "epoch-source" "date 无法把 $SOURCE_DATE_EPOCH 格式化成 UTC"
+fi
+[ -n "$JAR_DATE" ] || fail "epoch-source" "JAR_DATE 为空（SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH）"
 MANIFEST_FILE=$(mktemp 2>/dev/null) || fail "manifest-stage" "建不出 manifest 暂存文件（mktemp 失败）"
 {
   printf 'Manifest-Version: 1.0\n'
@@ -63,7 +77,7 @@ if command -v cygpath >/dev/null 2>&1; then
 else
   manifest_native=$MANIFEST_FILE
 fi
-JAR_ARGS=(--create --file "$OUT/unimute-loader.jar" --manifest "$manifest_native")
+JAR_ARGS=(--create --file "$OUT/unimute-loader.jar" --manifest "$manifest_native" --date="$JAR_DATE")
 JAR_ARGS+=(-C "$CLASSES" .)
 # 1b. 资源面里**只有仓里才有人读**的构建期资产不带进发行物。
 #
@@ -298,7 +312,7 @@ README
 #    接 `-C /c/…` 会直接退出（实测：戳变成 unknown），那种静默失配正是构建戳要消灭的东西。
 git_field() { ( cd "$REPO" && git "$@" 2>/dev/null ); }
 BUILD_SHA=$(git_field rev-parse --short=8 HEAD || true)
-BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+BUILD_TIME=$JAR_DATE
 BUILD_TREE=$(git_field symbolic-ref --short -q HEAD || true)
 [ -n "${BUILD_SHA:-}" ] || BUILD_SHA=unknown
 [ -n "${BUILD_TREE:-}" ] || BUILD_TREE=detached
@@ -313,7 +327,7 @@ trap 'rm -rf "$STAMP_STAGE"' EXIT INT TERM
   printf 'tree=%s\n' "$BUILD_TREE"
   printf 'libs=%s id=%s\n' "$copied" "$LIBS_ID"
 } > "$STAMP_STAGE/unimute-build.properties"
-jar --update --file "$OUT/unimute-loader.jar" --date=2026-01-01T00:00:00Z \
+jar --update --file "$OUT/unimute-loader.jar" --date="$JAR_DATE" \
   -C "$STAMP_STAGE" unimute-build.properties || fail "build-stamp" "把构建戳写进 unimute-loader.jar 失败"
 # 回读核对：写进去的东西要从**读者那一侧**看得见，不信「jar --update 成功了」这句自述。
 STAMP_BACK=$(unzip -p "$OUT/unimute-loader.jar" unimute-build.properties 2>/dev/null | tr '\n' ' ')
@@ -356,7 +370,7 @@ else
   shim_stage_native=$SHIM_STAGE
   shim_jar_native=$OUT/unimute-loader.jar
 fi
-jar --update --file "$shim_jar_native" --date=2026-01-01T00:00:00Z \
+jar --update --file "$shim_jar_native" --date="$JAR_DATE" \
   -C "$shim_stage_native" META-INF/unimute-shim.json \
   || { rm -rf "$SHIM_STAGE"; fail "shim-write" "把 META-INF/unimute-shim.json 写进 unimute-loader.jar 失败"; }
 # 回读核对：从读者那一侧把两处都读回来，manifest 与 json 说的必须是同一个版本。
@@ -431,7 +445,7 @@ map_args=(-C "$map_stage_native" META-INF/unimute-maps.properties)
 for map_name in "${map_names[@]}"; do
   map_args+=(-C "$map_stage_native" "$MAP_RES_DIR/$map_name")
 done
-jar --update --file "$map_jar_native" --date=2026-01-01T00:00:00Z "${map_args[@]}" \
+jar --update --file "$map_jar_native" --date="$JAR_DATE" "${map_args[@]}" \
   || { rm -rf "$MAP_STAGE"; fail "maps-update" "把映射表写进 unimute-loader.jar 失败"; }
 # 回读核对：从读者那一侧重新解出每份、重算 sha256，不信「jar --update 成功了」这句自述。
 for map_i in "${!map_names[@]}"; do
