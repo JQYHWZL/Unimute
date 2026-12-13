@@ -1608,6 +1608,10 @@ jobs:
             echo '_逐件表见产物 `per-artifact.tsv`；三张汇总与分歧清单见 `two-face.md`。_'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # 产物清单的说明（**必须写在 `path: |` 之外**：块标量里的 `#` 不是注释，会被当成一条路径）：
+      # - `logs/` 整目录要传：逐件 stdout/stderr 是「拒绝还是崩溃」三项同看的唯一凭据；
+      #   逐条明细 `<artifact>.jar.detail.txt` 也落在这里，聚合表靠它逐条复算。只传摘录等于要求别人相信我们的汇总。
+      # - `remainder-three-families.md` 是余量三族的聚合表（#574）；`injection-summary.txt` 是注入面/事件侧的小文件（#580）。
       - name: Upload the two-face report
         if: always()
         uses: actions/upload-artifact@v4
@@ -1618,14 +1622,9 @@ jobs:
             build/load-side/summary-load.tsv
             build/load-side/README.txt
             build/load-side/client-unmapped.txt
-            # #574 的余量三族聚合表（只聚合，不逐件）
             build/load-side/remainder-three-families.md
-            # 注入面/事件侧的小文件（#580 那笔）
             build/load-side/injection-summary.txt
             build/load-side/not-run.txt
-            # 整个 logs/ 目录都要上传：逐件 stdout/stderr 是「拒绝还是崩溃」三项同看的唯一凭据；
-            # 逐条明细（`<artifact>.jar.detail.txt`）也落在这里，聚合表靠它逐条复算。
-            # 只传摘录（client-unmapped 那种）等于要求别人相信我们的汇总。
             build/load-side/logs/
             build/load-side-batch.log
             build/load-side-batch/logs/
