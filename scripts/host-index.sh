@@ -94,19 +94,6 @@ provenance() { # $1 jar $2 key
 
 # 并库：清单只来自版本 json 的 libraries[]（规则求值在 Java 侧，唯一实现 LibraryApplicability），
 # 库根只用来 resolve 路径。不给就不并库（产物 coverage 会停在 INCOMPLETE，这是有意的保守）。
-# 库清单的三档（included / excluded-by-rule / missing）只从 manifest 读，不在这里重算规则：
-#   declared = included + missing；excluded-by-rule 不进分母但必须可见。
-# 产品侧还没吃 --library-manifest 时，这一行是**替代读数**（coverage 仍按产品自己的 declared/resolved 出），
-# 一旦 HostIndexJarMain 支持该入参，就把这一行删掉、由产物 provenance 出。
-library_inventory() {
-  [ -n "$LIBRARY_MANIFEST" ] && [ -f "$LIBRARY_MANIFEST" ] || return 0
-  awk -F'	' 'NR>1 { n[$2]++ } END {
-    printf "HOST_INDEX_LIBRARY_INVENTORY included=%d excluded-by-rule=%d missing=%d declared=%d manifest-read=1
-",
-      n["included"]+0, n["excluded-by-rule"]+0, n["missing"]+0, (n["included"]+0)+(n["missing"]+0)
-  }' "$LIBRARY_MANIFEST"
-}
-
 LIBRARY_ARGS=()
 if [ -n "$LIBRARY_VERSION_JSON" ]; then
   [ -f "$LIBRARY_VERSION_JSON" ] || fail "meta-absent" "library version json absent: $LIBRARY_VERSION_JSON" 2
@@ -237,7 +224,6 @@ generate() { # $1 intermediary|mojmap
   echo "HOST_INDEX ok namespace=$ns jar=$(basename "$jar") sha256=$(sha256sum "$jar" | cut -d' ' -f1) format=$format generator.class.sha256=$generator source.jar.sha256=$source_sha source.classes=$source_classes shim.classes=$shim_classes member-coverage=$coverage"
 }
 
-library_inventory
 generate intermediary
 generate mojmap
 
