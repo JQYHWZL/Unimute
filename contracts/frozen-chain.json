@@ -3276,5 +3276,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java" ],
     "removed" : [ ],
     "reason" : "#552 别名命中来源的纯观测：HostClassIndex 记每条别名来自哪张表，classAbsenceReason 拼出 via=，判决与解析率不改。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java；preflight/host/** 不在冻结根内，HostClassIndex.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 306,
+    "version" : "1.2.332",
+    "manifestSha256" : "8d5e879940b1295383c815c86d138ca0fa5bb6e9f1167af63f0cad2d6a39f5d5",
+    "anchorSha256" : "22551648df83ff099086e23cfaf0b00ce82d26e47a657cba4ff9e5ce6278b072",
+    "previousEntrySha256" : "2fa81b62d03d8b8acb7e45e066f25314ea0552b359d39efc85935eaad8af4410",
+    "commit" : "e339a68864876c103b99008b768f13c09128f664",
+    "parentCommit" : "ad24c04b92da9082de517f417f4920e71bca44f0",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java", "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java", "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java" ],
+    "removed" : [ ],
+    "reason" : "#558 运行期装别名与 G-28 形态档：别名表由投影派生、installAliases 是 fromHostJar 与 fromClientSources 的唯一入口，运行期表只派生不造 yarn 名；并补两处判定来源用例。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java、src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java；preflight/host/** 不在冻结根内，HostMemberProjection.java、HostNameMappings.java、HostTypeAliases.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
