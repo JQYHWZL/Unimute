@@ -137,4 +137,31 @@ class InstallerEndToEndTest {
         Map<String, String> after = TestInstance.snapshot(instance);
         assertEquals(before, after, "拒绝后目录必须与拒绝前逐文件一致（事务边界）：" + output);
     }
+
+    /**
+     * 反例：实例里已经有一份**旧**备份时，失败后那份旧备份必须原样保留——
+     * 失败路径收回的只能是「本轮按时间戳新建的那一份」，不许连带清掉别人的备份。
+     */
+    @Test
+    void aFailedInstallRemovesOnlyItsOwnBackupAndKeepsAnOlderOne(@TempDir Path temp) throws IOException {
+        Path instance = TestInstance.pcl2(temp.resolve("instance"));
+        Path bootJar = TestInstance.bootJar(temp, BOOT_VERSION);
+        Path oldBackup = instance.resolve("unimute-backup").resolve("20200101T000000Z");
+        Files.createDirectories(oldBackup.resolve("files"));
+        Files.writeString(oldBackup.resolve("files").resolve("options.txt"), "old\n", StandardCharsets.UTF_8);
+        Files.writeString(oldBackup.resolve("manifest.json"),
+                "{\"schema\":\"unimute-backup/1\"}\n", StandardCharsets.UTF_8);
+        Files.writeString(oldBackup.resolve("manifest.sha256"), "0000\n", StandardCharsets.UTF_8);
+        Path blocked = instance.resolve("versions").resolve("1.20.1-unimute");
+        Files.writeString(blocked, "not a directory", StandardCharsets.UTF_8);
+        Map<String, String> before = TestInstance.snapshot(instance);
+        Map<String, String> oldBefore = TestInstance.snapshot(oldBackup);
+
+        String output = run(instance, bootJar);
+
+        assertTrue(output.contains("REFUSED"), "写不进去必须带码拒绝：" + output);
+        assertEquals(before, TestInstance.snapshot(instance),
+                "失败后实例必须与之前逐文件一致（本轮备份收回、旧备份原样）：" + output);
+        assertEquals(oldBefore, TestInstance.snapshot(oldBackup), "旧备份一个字节都不许动：" + output);
+    }
 }
