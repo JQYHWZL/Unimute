@@ -125,6 +125,31 @@ public final class HostTypeAliases {
         }
     }
 
+    /**
+     * 由**已装好的成员投影**派生别名表：mojmap 名 → intermediary 名。
+     *
+     * <p>为什么在这里派生而不是复制一份装表逻辑：运行期那条索引（{@code fromClientSources}）是拿客户端 jar
+     * 现场建的，手上没有索引 jar 里的三张表，只有 {@link HostMemberProjection}；而投影的两侧本来就把
+     * 「同一个类的三种写法」握在手里。这样两条索引构造（{@code fromHostJar} 与运行期这条）装的是**同一套别名**，
+     * 来源不同、实现同一处（{@link HostClassIndex#answeringWithAudit}）。
+     */
+    public static HostTypeAliases fromProjection(HostMemberProjection projection) {
+        Objects.requireNonNull(projection, "成员投影不得为空");
+        Map<String, String> mojmapToIntermediary = new TreeMap<>();
+        projection.mojmapSide().classTable().forEach((official, mojmapName) -> {
+            String intermediaryName = projection.intermediarySide().classTable().get(official);
+            if (intermediaryName != null && !mojmapName.equals(intermediaryName)) {
+                mojmapToIntermediary.put(mojmapName, intermediaryName);
+            }
+        });
+        return new HostTypeAliases(
+                mojmapToIntermediary, Map.of(), Map.of(),
+                0, 0, 0,
+                0, 0, 0,
+                0, 0, 0,
+                null, null, null);
+    }
+
     /** 从独立的 TSV 文件读一张表（当作 mojmap 表；表被单独落盘或做对照时用）。 */
     public static HostTypeAliases ofMojmapTsv(Path tsv) throws IOException {
         Objects.requireNonNull(tsv, "别名表路径不得为空");
