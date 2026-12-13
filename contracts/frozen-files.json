@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.319",
+  "frozenVersion" : "1.2.320",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#522 补充：第六条旧断言（DependencyTierVisibilityTest 的同一条口径）一并按裁定更新，素材不全改成我方债加继续加载。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/depend/DependencyTierVisibilityTest.java；方法名内嵌 NotAModDefect 改为 AndDoesNotRefuse，断言载体从 refusal 变成 logged 解析记录，两档点名与 inventory=incomplete 前缀都保留。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/depend/DependencyTierVisibilityTest.java（207717172b9aa2f216a947fd74e27f92713d688c0e75f88c1893c98af183b84f → eac6285883fa1c5601f3524a35ecd1eb25bc76ea2f7e789df9a40bce5269fa74）" ],
+    "reason" : "#521 成员投影查索引时先按 mojmap、查不到才回落请求方原拼写，命中时报索引那个拼写（收窄而非两种都试）。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java；preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1508,6 +1508,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/depend/DependencyTierVisibilityTest.java（207717172b9aa2f216a947fd74e27f92713d688c0e75f88c1893c98af183b84f → eac6285883fa1c5601f3524a35ecd1eb25bc76ea2f7e789df9a40bce5269fa74）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "#521 成员投影查索引时先按 mojmap、查不到才回落请求方原拼写，命中时报索引那个拼写（收窄而非两种都试）。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java；preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2058,6 +2063,7 @@
     "src/test/java/dev/unimute/preflight/host/HostMemberOverloadProjectionTest.java" : [ "bareMappedNameCompletesToTheMappedOverloadOnly", "descriptorThatBelongsToAnotherOverloadIsRefusedNotFolded", "exactDescriptorPicksTheRightOverloadAmongTwoMappedOnes", "init", "mappedNameWithTheOtherOverloadDescriptorIsRefused", "tick", "unmappedOverloadResolvesByItsOwnRealNameWithoutInventingAMapping", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/HostMemberProjectionDescriptorTest.java" : [ "descriptorInTheOtherNamespaceStillFindsTheDeclaredMember", "descriptorTranslationNeverInventsAMemberTheHostDoesNotDeclare" ],
     "src/test/java/dev/unimute/preflight/host/HostMemberProjectionForwardMojmapTest.java" : [ "mojmapMemberOnTheTargetClassResolvesThroughTheForwardTable", "tick", "unknownMojmapMemberStillRefusesInsteadOfInventingAMatch", "writeClass" ],
+    "src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java" : [ "aMemberTheHostDoesNotDeclareIsStillRefused", "anAnsweredIndexKeepsTheSameConclusion", "tick", "withoutAliasesAnIntermediaryIndexStillFindsTheMojmapSpelledMember", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java" : [ "classThatIsNotHostProvidedSaysSo", "count", "descriptorOnlyHybridResolvesWhenTheNameIsAlreadyFinal", "fieldTargetsResolveToo", "intermediaryMethodResolvesToTheMojmapDeclaration", "memberMappedOnTheSuperClassStillResolves", "nameOnlyReferenceGetsItsDescriptorFromTheHostBytecode", "nameOnlyReferenceThatMatchesTwoMembersIsRefused", "tick", "unmappedMemberIsReportedWithEvidenceInsteadOfGuessed", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/HostNameMappingsNamespacePairsTest.java" : [ "headerWithASingleNamespaceIsRefusedInsteadOfBuildingNoPairs", "threeColumnTableCanBeQueriedByEachSourceNamespace", "twoColumnTableRefusesANamespaceItsHeaderDoesNotHave" ],
     "src/test/java/dev/unimute/preflight/host/HostNamespaceDescriptorComparisonTest.java" : [ "aClassOutsideTheHostIndexDowngradesTheBlameToNotProven", "aGenuinelyDifferentDescriptorTypeStaysAModDefect", "completeCoverageKeepsTheMismatchAsAModDefect", "fixtureAliasTableIsReadByTheSameReaderAsProduction", "theSameTypeUnderTwoNamesIsAHitAndNeverAMismatch" ],
@@ -3989,6 +3995,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/HostMemberProjectionForwardMojmapTest.java",
     "sha256" : "95d71d65a2bf3d2481b7762aab541a00ef67a182e45e02120e56b13d13782d34"
+  }, {
+    "path" : "src/test/java/dev/unimute/preflight/host/HostMemberProjectionIndexSpellingTest.java",
+    "sha256" : "e00a296a8717b862198acf8d3f826cfb442d5c47a137f71cdbaa8afec622faa7"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java",
     "sha256" : "18e5a5c3558f3770319889c609d99badb9937f401ff9de8799d6c3daa0320605"
