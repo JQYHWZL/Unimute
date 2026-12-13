@@ -62,27 +62,42 @@ jobs:
       # 语料引用面（--refs）：生成器要的是**解包后的语料树** `<refs>/<group>/<制品名>/`。
       # 没有它，`refs.refs=absent`，disposition/criterion 整列不可比——那样的 gaps.diff 不能用来校验手写表。
       # 分组取自 scripts/corpus-1201.tsv 的 group 列；取不到语料就照实打 refs.refs=absent，作业不红。
-      - name: Stage corpus refs (best effort)
-        working-directory: .
+      # 语料引用面（--refs）：生成器要的是**解包后的语料树** `<refs>/<group>/<制品名>/`。
+      # 没有它，`refs.refs=absent`（或读到的树里 0 件制品），disposition/criterion 整列不可比。
+      # 分组取自 scripts/corpus-1201.tsv 的 group 列。
+      #
+      # **这一发故意做成会红**：本 workflow 的唯一目的就是喂 refs，`refs.staged=0` 必须失败——
+      # 上一发正是「跑成功、diff 几乎没变、表头 digest 是空内容的 sha（e3b0c44…）」的假绿形态，
+      # 只有读到 digest 才能发现它没干活。
+      - name: Stage corpus refs
         run: |
-          set +e
+          set -uo pipefail
           refs=build/shim-refs
           rm -rf "$refs"; mkdir -p "$refs"
-          staged=0
-          if [ -d "$UNIMUTE_MC_CORPUS_1_20_1" ]; then
-            while IFS="$(printf '	')" read -r group filename rest; do
-              [ "$group" = "group" ] && continue
-              [ -n "$filename" ] || continue
-              src="$UNIMUTE_MC_CORPUS_1_20_1/$filename"
-              [ -f "$src" ] || continue
-              dest="$refs/$group/${filename%.jar}"
-              mkdir -p "$dest"
-              unzip -q -o "$src" -d "$dest" >/dev/null 2>&1 && staged=$((staged + 1))
-            done < scripts/corpus-1201.tsv
+          corpus="${UNIMUTE_MC_CORPUS_1_20_1:-}"
+          if [ -z "$corpus" ] || [ ! -d "$corpus" ]; then
+            echo "REFS_STAGED_EMPTY reason=corpus-env-missing env=UNIMUTE_MC_CORPUS_1_20_1 value=${corpus:-<unset>}"
+            exit 1
           fi
-          echo "refs.staged=$staged refs.dir=$refs corpus=${UNIMUTE_MC_CORPUS_1_20_1:-<none>}"
-          echo "refs.staged=$staged" >> build/shim-surface-refs.txt 2>/dev/null
-          exit 0
+          staged=0
+          missing=0
+          while IFS="$(printf '	')" read -r group filename rest; do
+            [ "$group" = "group" ] && continue
+            [ -n "$filename" ] || continue
+            # 语料根可能是扁平的，也可能一件一个子目录：只按**文件名**定位，不猜层级。
+            src=$(find "$corpus" -maxdepth 2 -type f -name "$filename" 2>/dev/null | sort | head -1)
+            if [ -z "$src" ]; then missing=$((missing + 1)); continue; fi
+            dest="$refs/$group/${filename%.jar}"
+            mkdir -p "$dest"
+            unzip -q -o "$src" -d "$dest" >/dev/null 2>&1 && staged=$((staged + 1))
+          done < scripts/corpus-1201.tsv
+          echo "refs.staged=$staged refs.missing=$missing refs.dir=$refs corpus=$corpus"
+          echo "refs.staged=$staged" >> build/shim-surface-refs.txt
+          if [ "$staged" -eq 0 ]; then
+            echo "REFS_STAGED_EMPTY reason=nothing-unpacked corpus=$corpus missing=$missing"
+            ls -1 "$corpus" 2>/dev/null | head -5
+            exit 1
+          fi
 
       # 生成器本身失败（异常、参数错、输入缺失到跑不动）就让作业红——这是作业唯一该替人做的判断。
       - name: Generate shim surface
