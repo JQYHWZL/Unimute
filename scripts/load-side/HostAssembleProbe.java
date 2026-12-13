@@ -110,6 +110,17 @@ public final class HostAssembleProbe {
                 System.out.println("LOAD_OBSERVATION artifact=" + name
                         + " codes=" + String.join("|", observationCodes));
             }
+            // 注入面的分母：**任何「applied=0」的结论都必须带上它**。
+            // classes=0 时「注入没生效」记「不可观测」，不许记「没发生」——零的语义取决于分母。
+            String injectionClasses = "unknown";
+            for (String line : lines) {
+                java.util.regex.Matcher matcher =
+                        java.util.regex.Pattern.compile("injection-class-table (\\d+)").matcher(line);
+                if (matcher.find()) {
+                    injectionClasses = matcher.group(1);
+                    break;
+                }
+            }
             String firstGap = gapCodes.isEmpty() ? "-" : gapCodes.get(0);
             // 全部码一起给出去：滚轮要按「环境/结构性行」分节，只看首条码会把环境行当成制品缺口。
             String gapCodeList = gapCodes.isEmpty() ? "-" : String.join(",", gapCodes);
@@ -118,6 +129,7 @@ public final class HostAssembleProbe {
                     + " gap-lines=" + gapLines
                     + " first-gap=" + firstGap
                     + " gap-codes=" + gapCodeList
+                    + " classes=" + injectionClasses
                     + " total=" + summary.total()
                     + " loaded=" + summary.loaded()
                     + " assembled=" + assembledOk
