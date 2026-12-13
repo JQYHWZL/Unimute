@@ -55,10 +55,14 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        bash scripts/fetch-mc-libraries.sh --into "$RUNNER_TEMP/mc-inputs/libraries" --version 1.20.1
+        # `--version-json-out`：把本次真正取到的 **vanilla** 版本 json 原样落盘。
+        # 判据面靠它回答「这一版声明了几个库」，coverage 的 COMPLETE/INCOMPLETE 取的就是这个数；
+        # 不落盘时那一格永远是 `libs=?`，coverage 只能 INCOMPLETE，于是「类没解析到」被一律降级成我方债。
+        bash scripts/fetch-mc-libraries.sh --into "$RUNNER_TEMP/mc-inputs/libraries" --version 1.20.1           --version-json-out "$RUNNER_TEMP/mc-inputs/version-json/1.20.1.json"
         bash scripts/fetch-mc-corpus.sh --into "$HOME/.capy/work/corpus1201"
         {
           echo "UNIMUTE_MC_LIBRARIES=$RUNNER_TEMP/mc-inputs/libraries"
+          echo "UNIMUTE_MC_VERSION_JSON=$RUNNER_TEMP/mc-inputs/version-json/1.20.1.json"
           echo "UNIMUTE_MC_CORPUS_1_20_1=$HOME/.capy/work/corpus1201"
         } >> "$GITHUB_ENV"
 

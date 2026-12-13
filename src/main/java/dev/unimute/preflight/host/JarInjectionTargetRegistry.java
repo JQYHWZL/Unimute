@@ -764,18 +764,29 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      */
     private record AliasedIndex(HostClassIndex index, Optional<String> audit) {}
 
+    /**
+     * **两条索引构造共用的唯一装表入口**：`fromHostJar`（索引 jar 自带三张表）与运行期这条
+     * （`fromClientSources`，表由成员投影派生）都走这里。
+     *
+     * <p>为什么必须一处：这个缺陷今天已经出现过三次形态相同——能力建好了但没接到运行期
+     * （`AccessWidenerView` 零调用、`SrgMemberNames` 零引用、以及本次的「别名只在 `fromHostJar` 装」）。
+     * 两处各写一份装表逻辑，迟早一处被改、一处分叉，而症状是「同一个 yarn 名有时解析得到、有时解析不到」。
+     */
+    static AliasedIndex installAliases(HostClassIndex base, HostTypeAliases aliases) {
+        if (aliases.isEmpty()) {
+            return new AliasedIndex(base, Optional.empty());
+        }
+        HostClassIndex.AliasOutcome outcome = base.answeringWithAudit(aliases);
+        return new AliasedIndex(outcome.index(), Optional.of(outcome.describe()));
+    }
+
     private static AliasedIndex aliasedIndex(Path jarPath) throws IOException {
         // 来源维度：产物自带垫片类清单时，把这些类重标成 SHIM——它们的成员覆盖是 PARTIAL，
         // 「它没有成员 X」不许当结论。老格式产物没有这张表，读出来是空集合，行为与上一版逐字相同。
         HostClassIndex base = HostClassIndex.ofJar(jarPath)
                 .withShimClasses(HostIndexJarBuilder.shimClassesOf(jarPath))
                 .withVerifiedShimClasses(HostIndexJarBuilder.verifiedShimClassesOf(jarPath));
-        HostTypeAliases aliases = HostTypeAliases.ofJar(jarPath);
-        if (aliases.isEmpty()) {
-            return new AliasedIndex(base, Optional.empty());
-        }
-        HostClassIndex.AliasOutcome outcome = base.answeringWithAudit(aliases);
-        return new AliasedIndex(outcome.index(), Optional.of(outcome.describe()));
+        return installAliases(base, HostTypeAliases.ofJar(jarPath));
     }
 
     /**
@@ -1032,13 +1043,23 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             throw new IllegalArgumentException("索引源不得为空");
         }
         HostClassIndex index = HostClassIndex.ofSources(sources).inNamespace(naming);
+        // **运行期这条路也要装别名**：此前只有 `fromHostJar`（索引 jar 自带三张表）装，
+        // 而运行期与 judge 走的正是这条——于是 yarn 名的目标在这条路上永远解析不到，
+        // 且症状是「同一个 yarn 名有时解析得到、有时解析不到」（取决于走哪条构造）。
+        // 表由成员投影派生（同一张映射表），装表实现与 `fromHostJar` 同一处：{@link #installAliases}。
+        Optional<String> aliasesAudit = Optional.empty();
+        if (projection != null) {
+            AliasedIndex aliased = installAliases(index, HostTypeAliases.fromProjection(projection));
+            index = aliased.index();
+            aliasesAudit = aliased.audit();
+        }
         // 覆盖度从证据算，不从「走了这条工厂」推：只有客户端 jar、没有库清单时，索引里缺的类可能是
         // 「库里有而我们没并」——那时说 COMPLETE 就是把我们的视野缺口判成模组没有这个类。
         Optional<String> digest = Optional.of(sourceDigest(sources));
         if (inventory == null) {
             // 没拿到清单：源是我们真读过的（provenance 照实说 present），但「本版本还有没有别的库」
             // 我们答不上来。这一档只翻 coverage 与库条数，不冒充「这一版没有库」。
-            return new JarInjectionTargetRegistry(
+            JarInjectionTargetRegistry withoutInventory = new JarInjectionTargetRegistry(
                     index,
                     Optional.empty(),
                     projection,
@@ -1050,12 +1071,14 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                             sources.size() > 1 ? BuildSource.CLIENT_JAR_WITH_LIBRARIES : BuildSource.CLIENT_JAR,
                             ProvenanceState.PRESENT,
                             digest));
+            withoutInventory.aliasAudit = aliasesAudit;
+            return withoutInventory;
         }
         // coverage 由数据推，不由「有没有传 inventory」推：declared=8 / resolved=7 是真实可达的状态
         // （清单里有一件没取到），那时声称 COMPLETE 就等于替「本版本没有这个类」伪造证据。
         ClassCoverage claim =
                 inventory.resolved() == inventory.declared() ? ClassCoverage.COMPLETE : ClassCoverage.INCOMPLETE;
-        return new JarInjectionTargetRegistry(
+        JarInjectionTargetRegistry withInventory = new JarInjectionTargetRegistry(
                 index,
                 Optional.empty(),
                 projection,
@@ -1069,6 +1092,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                         inventory.resolved() > 0 ? BuildSource.CLIENT_JAR_WITH_LIBRARIES : BuildSource.CLIENT_JAR,
                         ProvenanceState.PRESENT,
                         digest));
+        withInventory.aliasAudit = aliasesAudit;
+        return withInventory;
     }
 
     public static JarInjectionTargetRegistry fromClassesDirectory(Path classesRoot) throws IOException {
@@ -1941,15 +1966,28 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      *
      * <p>把这三条压成一句「类不存在」，读的人第一件事就是去查一个不存在的类——那正是假缺口最贵的代价。
      */
+    /**
+     * 这条写法是**经哪张别名表**命中的：来自 yarn 表就写 {@code via=yarn-alias}，真名与生成式名字表不写。
+     *
+     * <p>只进观测文案，不进任何判定。存在理由：`class_761` 的 yarn 名 `WorldRenderer` 与 mojmap 名
+     * `LevelRenderer` 都能查到同一条目；一旦出现「yarn 名被当 mojmap 用」，读日志的人必须能当场分出
+     * 「投影表错」还是「别名通道救回来的」。
+     */
+    String via(String spelling) {
+        return index.aliasTableOf(spelling)
+                .filter(table -> !"name-index".equals(table))
+                .map(table -> " via=" + table)
+                .orElse("");
+    }
+
     private String classAbsenceReason(String className) {
         Map<String, String> spellings = projection
                 .map(names -> names.namespaceSpellings(className))
                 .orElse(Map.of());
         List<String> inIndex = new java.util.ArrayList<>();
         for (Map.Entry<String, String> spelling : spellings.entrySet()) {
-            if (index.facts(spelling.getValue()).isPresent()) {
-                inIndex.add(spelling.getKey() + " = " + spelling.getValue());
-            }
+            index.facts(spelling.getValue()).ifPresent(facts -> inIndex.add(
+                    spelling.getKey() + " = " + spelling.getValue() + via(spelling.getValue())));
         }
         if (!inIndex.isEmpty()) {
             return "；映射表认得这个类，索引里也真有它（" + String.join("，", inIndex) + "），"
@@ -2437,6 +2475,21 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      */
     private LoadRefusal refuseMemberUnresolved(
             String className, String member, Set<String> explored, Set<String> declared) {
+        if (looksLikeForgeAddedMember(className, member, explored)) {
+            String name = memberNameOf(member);
+            return Refusals.capabilityGap(
+                    COMPONENT,
+                    INVARIANT,
+                    CLAUSE,
+                    CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_NOT_PROVEN.code(),
+                    className + "#" + member,
+                    "宿主类 " + className + " 的继承链已完整探查（" + explored.size() + " 个类型，含接口与其父类型: "
+                            + describe(explored) + "），没有这个成员；而映射表里 " + className + " 也没有名为 \"" + name
+                            + "\" 的成员行——原版成员名都有映射行，所以这条名字只可能来自 Forge / NeoForge 补丁客户端"
+                            + "或别的加载器追加的成员面。我们的宿主是原版客户端 + 垫片，判不了它不存在"
+                            + "（我方债：宿主能力面缺口，不是模组写错成员）",
+                    viewForFactsInHand(className));
+        }
         return Refusals.capabilityGap(
                 COMPONENT,
                 INVARIANT,
@@ -2448,6 +2501,84 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                         + "该类已声明的方法: " + describe(declared)
                         + memberCoverageNote(className),
                 viewForFactsInHand(className));
+    }
+
+    /**
+     * G-28：整条继承链上都没有这个成员名、**映射表里也一行都没有**——这条名字我们不表达，判不了它不存在。
+     *
+     * <p>判据为什么是这个：原版的每一个成员名都有映射行（映射表就是从客户端字节码生成的）。
+     * 所以「链上类没有、表里也没有」的名字，只可能来自 **Forge / NeoForge 补丁客户端**
+     * 或别的加载器追加的成员面——我们的宿主是原版客户端 + 垫片，根本不存在那一层补丁。
+     * 实测形态（modernfix）：{@code net.minecraftforge.registries.NamespacedWrapper#freeze}、
+     * {@code net.minecraftforge.resource.PathPackResources#getNamespaces}、{@code getCapability}、
+     * {@code flywheel$injectForRender}。
+     *
+     * <p><b>不许记成 {@code MIXIN_TARGET_MEMBER_UNRESOLVED}</b>：那枚码说的是「模组写错了成员」。
+     * 这里的事实是「我们没提供那一层成员面」，归因方向相反，玩家读到的应该是「这部分我们不支持」。
+     * 因此走既有的我方债通道 {@link CapabilityGapCodes.Code#MIXIN_TARGET_MEMBER_NOT_PROVEN}，不新增码。
+     *
+     * <p>反方向守得很死：名字在表里**有行**时一律不换桶——那时「宿主里没有」是强证据
+     * （表说原版有这个成员、宿主字节码里没有），照旧记 {@code MEMBER_UNRESOLVED}。
+     */
+    private boolean looksLikeForgeAddedMember(String className, String member, Set<String> explored) {
+        String name = memberNameOf(member);
+        if (name.isBlank() || explored.isEmpty()) {
+            return false;
+        }
+        return projection
+                .map(translator -> !translator.mapsMemberNamed(className, name)
+                        || forgeChangedTheShapeOfThatMember(translator, className, name, member))
+                .orElse(false);
+    }
+
+    /**
+     * 名字翻得过去、但**形态与请求不同**：映射表里这个名字的行全都是别的描述符，而请求里的类型我们索引得到。
+     *
+     * <p>实测形态（PuzzlesLib）：原版 `LootTable#pools` 是 `LootPool[]`、模组按 `java.util.List` 取；
+     * `BlockColors#blockColors` / `ItemColors#itemColors` 原版不是 `Map`。这些是 Forge 侧对同一字段处理过的形态，
+     * 属我方能力面，**不是「模组写错成员」**。
+     *
+     * <p>两个闸都不许松：名字在表里**一行都没有**走上一档（G-28 旧判据）；名字有行、且请求里的类型
+     * **在索引里也找不到**时，那更像模组写错，仍按 `MEMBER_UNRESOLVED`。
+     */
+    private boolean forgeChangedTheShapeOfThatMember(
+            HostMemberProjection translator, String className, String name, String member) {
+        String descriptor = memberDescriptorOf(member);
+        if (descriptor.isBlank()) {
+            return false;
+        }
+        String mojmapClass = translator.projectClassTo(HostMemberProjection.MOJMAP, className);
+        java.util.Set<String> mapped = translator.mappedDescriptors(mojmapClass, name);
+        if (mapped.isEmpty() || mapped.contains(descriptor)) {
+            return false;
+        }
+        return descriptorTypesAreIndexed(translator, descriptor);
+    }
+
+    /** 描述符里引用的每个类型我们索引得到吗（`java/lang/*` 这类 JDK 类型不算我们的视野）。 */
+    private boolean descriptorTypesAreIndexed(HostMemberProjection translator, String descriptor) {
+        int index = 0;
+        while (index < descriptor.length()) {
+            char each = descriptor.charAt(index);
+            if (each != 'L') {
+                index++;
+                continue;
+            }
+            int end = descriptor.indexOf(';', index);
+            if (end < 0) {
+                return false;
+            }
+            String type = descriptor.substring(index + 1, end);
+            index = end + 1;
+            if (type.startsWith("java/") || type.startsWith("javax/")) {
+                continue;
+            }
+            String inIndexNamespace = translator.projectClassTo(HostMemberProjection.INTERMEDIARY, type);
+            if (this.index.facts(inIndexNamespace).isEmpty() && this.index.facts(type).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -2849,6 +2980,25 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      */
     private LoadRefusal refuseProjectedMember(
             String className, String memberText, HostMemberProjection.Resolution.Unresolved unresolved) {
+        // G-28 第二档也必须覆盖这条出口：投影给出的 MEMBER_NOT_IN_CLASS / MEMBER_NOT_MAPPED 同样会被
+        // 映射成「模组写错成员」，而「名字翻得过去、形态是 Forge 处理过的（原版数组 vs 模组 List）」那一档
+        // 属我方能力面。实测形态（PuzzlesLib）：`LootTable#pools`、`BlockColors#blockColors`。
+        if ((unresolved.reason() == HostMemberProjection.Reason.MEMBER_NOT_IN_CLASS
+                        || unresolved.reason() == HostMemberProjection.Reason.MEMBER_NOT_MAPPED)
+                && projection.isPresent()
+                && looksLikeForgeAddedMember(
+                        className, memberText, java.util.Set.of(className))) {
+            return Refusals.capabilityGap(
+                    COMPONENT,
+                    INVARIANT,
+                    CLAUSE,
+                    CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_NOT_PROVEN.code(),
+                    className + "#" + memberText,
+                    unresolved.detail() + "；映射表里这个名字的形态与请求不同（例如原版是数组/另一种类型、"
+                            + "模组按另一个类型取），而我们索引得到请求里引用的类型——"
+                            + "这一档属我方能力面（Forge 侧对同一成员处理过），不记成模组写错成员",
+                    viewForFactsInHand(className));
+        }
         CapabilityGapCodes.Code code = switch (unresolved.reason()) {
             case CLASS_MAPPED_BUT_NOT_INDEXED, CLASS_NOT_MAPPED_AND_NOT_INDEXED ->
                     CapabilityGapCodes.Code.MIXIN_TARGET_CLASS_UNRESOLVED;

@@ -446,6 +446,57 @@ public final class HostMemberProjection {
     }
 
     /**
+     * 映射表里这个类有没有叫这个名字的成员（方法或字段，任一拼写侧都算）。
+     *
+     * <p>用途只有一个：判「这个成员名在我们的表里能不能表达」。原版的成员名一定有映射行，
+     * 所以「整条继承链上都查不到这个名字」说明它不是原版成员——只可能来自 Forge/NeoForge 补丁客户端
+     * 或别的加载器追加的成员面。那种情况下我们**不能**说「这个成员不存在」，只能记我方视野缺口（G-28）。
+     *
+     * @param dottedClass 点分类名（索引拼写或 mojmap 拼写都行）
+     * @param memberName  只给名字，不带描述符
+     */
+    /**
+     * 映射表里这个类上「叫这个名字」的成员，各自的描述符（mojmap 侧）。
+     *
+     * <p>用途只有一个：判「名字翻得过去、但形态与请求不同」这一档。实测形态（PuzzlesLib）：
+     * 原版 `LootTable#pools` 是 `LootPool[]`，模组按 `java.util.List` 取；`BlockColors#blockColors` 原版不是 `Map`。
+     * 那是 Forge 侧对同一字段处理过的形态，属我方能力面，不是「模组写错成员」。
+     *
+     * @return 该名字在映射表里的全部描述符；名字不存在时为空集
+     */
+    public java.util.Set<String> mappedDescriptors(String dottedClass, String memberName) {
+        Objects.requireNonNull(dottedClass, "类名不得为空");
+        Objects.requireNonNull(memberName, "成员名不得为空");
+        String internal = dottedClass.trim().replace('/', '/');
+        java.util.Set<String> descriptors = new java.util.TreeSet<>();
+        for (HostNameMappings.MemberEntry entry : toMojmapSide.memberEntries()) {
+            if (!entry.mappedName().equals(memberName)) {
+                continue;
+            }
+            String ownerInMojmap = toMojmapSide.classNameOrSame(entry.owner());
+            if (!ownerInMojmap.equals(dottedClass.replace('.', '/'))) {
+                continue;
+            }
+            descriptors.add(toMojmapSide.remapDescriptor(entry.descriptor()));
+        }
+        return java.util.Set.copyOf(descriptors);
+    }
+
+    public boolean mapsMemberNamed(String dottedClass, String memberName) {
+        Objects.requireNonNull(dottedClass, "类名不得为空");
+        Objects.requireNonNull(memberName, "成员名不得为空");
+        String dotted = dottedClass.trim().replace('/', '.');
+        String inIntermediary = projectClassTo(intermediaryNamespace, dotted);
+        String inMojmap = projectClassTo(mojmapNamespace, dotted);
+        // 两张表各用自己那一侧的名字当键：backward 是（intermediary owner, intermediary 名），
+        // forward 是（mojmap owner, mojmap 名）。名字可能在任一侧被写出来，两侧都问。
+        return !nameOnlyToMojmap.getOrDefault(new NameKey(inIntermediary, memberName), Set.of()).isEmpty()
+                || !nameOnlyToIntermediary.getOrDefault(new NameKey(inMojmap, memberName), Set.of()).isEmpty()
+                || !nameOnlyToMojmap.getOrDefault(new NameKey(inMojmap, memberName), Set.of()).isEmpty()
+                || !nameOnlyToIntermediary.getOrDefault(new NameKey(inIntermediary, memberName), Set.of()).isEmpty();
+    }
+
+    /**
      * 宿主索引里这个类挂在哪种拼写下。
      *
      * <p>索引由装配方建：默认路建在 <b>intermediary</b>（真实客户端 jar 的中间名），另一条路建在 mojmap。
@@ -546,7 +597,13 @@ public final class HostMemberProjection {
         String toNamespace = memberNamespace.equals(mojmapNamespace) ? intermediaryNamespace : mojmapNamespace;
         List<Candidate> candidates = candidates(index, mojmapClass, memberNamespace, text);
         for (Candidate candidate : candidates) {
-            Optional<String> declaring = declaringClass(index, indexDotted, candidate.member(), visited, unindexed);
+            // **每条候选单独一份 visited**：共用时第一条候选（mojmap 拼写）会把整条继承链记成「走过」，
+            // 后面那条真正能在索引里落地的候选（identity，索引拼写）一进 declaringClass 就把每一环跳过，
+            // 于是「宿主里明明有这一格」被判成「类没索引」——@Accessor 的目标字段全踩这一条。
+            Set<String> walkedForCandidate = new LinkedHashSet<>();
+            Optional<String> declaring =
+                    declaringClass(index, indexDotted, candidate.member(), walkedForCandidate, unindexed);
+            visited.addAll(walkedForCandidate);
             if (declaring.isPresent()) {
                 return new Resolution.Resolved(
                         memberNamespace,

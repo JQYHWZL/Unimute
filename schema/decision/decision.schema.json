@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unimute.dev/schema/decision/decision.schema.json",
+  "title": "归因/口径决策 v1（DECISION）",
+  "description": "口径类变更（归因门槛、判据边界、桶位归属）的正式载体。它不描述某一件制品，也不描述某个字段的勘误，而是记录「我们把某条判据的结论方向改了」这一事实：旧口径是什么、被什么取代、依据是什么、影响哪些契约。没有这一类记录时，这类变更只能散落在 handoff 与链条目理由里，翻账时无从对齐。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "recordType",
+    "recordId",
+    "round",
+    "producer",
+    "decision",
+    "supersedes",
+    "rationale",
+    "affectedContracts",
+    "evidence"
+  ],
+  "properties": {
+    "recordType": {
+      "const": "DECISION"
+    },
+    "recordId": {
+      "type": "string",
+      "pattern": "^DEC-[0-9]{4,}$"
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "ref"],
+      "properties": {
+        "role": {
+          "enum": ["MAIN_AI", "SUB_AI"]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "decision": {
+      "type": "string",
+      "minLength": 16,
+      "description": "一句话结论：我们把哪条判据改成了什么。"
+    },
+    "supersedes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "被推翻的旧口径：写成 仓库内路径[#方法] 或 CLS-NNN。校验器要求每一条都能在仓库里解析。",
+      "items": {
+        "type": "string",
+        "minLength": 3
+      }
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 40,
+      "description": "为什么改：必须写出**被推翻的那件事**（旧口径把什么当成了证据、缺的是哪条证据），以及新口径为什么更保守或更准确。这里的 40 字下限不是凑字数：它只是挡住「优化判据」这类一句话，真正的判据是「读的人能不能据此知道推翻了什么」。"
+    },
+    "affectedContracts": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "受影响契约：CLS-NNN 条款号，或仓库内契约/规则文件路径。",
+      "items": {
+        "type": "string",
+        "minLength": 3
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "description": "每条证据必须挂具体锚点（文件:行 / 仓库内路径 / 已登记码），不许写「实测过」。",
+      "items": {
+        "type": "string",
+        "minLength": 8
+      }
+    },
+    "impact": {
+      "type": "string",
+      "minLength": 8,
+      "description": "可选：归档因**口径或归因**变化导致的条数迁移（例如我方债 +3、模组侧 −3），以及这些数是「净降」还是「把不确定归到自己头上」。**不是**性能、覆盖率或耗时类变化——那些放报告，不进这里。"
+    }
+  }
+}

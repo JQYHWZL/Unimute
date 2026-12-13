@@ -83,7 +83,7 @@ Java 侧的类型化模型是 `dev.unimute.ir.UmIr`，构造即校验必填字�
 | --- | --- | --- | --- |
 | `/injectionTarget/targetClass` | string | 必填 | 被注入类的全限定名 |
 | `/injectionTarget/member` | string | 必填 | 被注入成员：方法选择器或 `name+descriptor` |
-| `/injectionTarget/strategy` | enum(OVERWRITE, INJECT, REDIRECT, MODIFY_ARG, MODIFY_VARIABLE, ACCESSOR, INVOKER) | 必填 | 注入策略；OVERWRITE 为排他策略，参与冲突判定 |
+| `/injectionTarget/strategy` | enum(OVERWRITE, INJECT, REDIRECT, MODIFY_ARG, MODIFY_VARIABLE, MODIFY_CONSTANT, MODIFY_EXPRESSION_VALUE, MODIFY_RETURN_VALUE, ACCESSOR, INVOKER) | 必填 | 注入策略；OVERWRITE 为排他策略，参与冲突判定 |
 | `/injectionTarget/origin` | origin | 必填 | 溯源，指向 Mixin 类内的注解位置 |
 | `/injectionTarget/memberNamespace` | enum(INTERMEDIARY, SRG, MOJMAP, MOD_OWN, UNKNOWN) 或 null | 可选 | 选择器成员名的命名空间。`UNKNOWN` 是合法值（写了但判不出来，保留原文供下游拒绝或降级），**`null` 只表示没写**——两者不许合并：前者是证据，后者是缺席。当前实现里该字段非空，实际输出总是五个枚举值之一；schema 留 null 只为将来能表达『缺席』 |
 | `/injectionTarget/requiredCount` | integer ≥ 0 | 可选 | 匹配数要求（上游 `@Inject(require=N)`）：0 = 没有计数要求（零匹配也合格），1 = 至少一处，N>1 = 至少 N 处。缺键 = 声明里没写 `require`（上游缺省 0），**不许写 null**——「没写」与「写了 0」在上游语义里等价，但前者是「作者没提要求」、后者是「作者明说零处也行」 |
