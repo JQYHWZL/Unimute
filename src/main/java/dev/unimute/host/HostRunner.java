@@ -525,7 +525,14 @@ public final class HostRunner implements AutoCloseable {
      */
     static Map<String, ModClassLoader> openModLoaders(
             List<UmIr.Mod> mods, Map<String, Path> jarsByFileName, ClassLoader parent) throws IOException {
-        return openModLoaders(mods, jarsByFileName, parent, null);
+        return openModLoaders(mods, jarsByFileName, parent, null, null);
+    }
+
+    /** 同上，带唯一类集合，但不问玩家（夹具与没有界面的调用方）。 */
+    static Map<String, ModClassLoader> openModLoaders(
+            List<UmIr.Mod> mods, Map<String, Path> jarsByFileName, ClassLoader parent, LoadClassSet classes)
+            throws IOException {
+        return openModLoaders(mods, jarsByFileName, parent, classes, null);
     }
 
     /**
@@ -536,14 +543,18 @@ public final class HostRunner implements AutoCloseable {
      *                （夹具 / 只跑单模组的路径），那时每个模组按自己的制品建一份。
      */
     static Map<String, ModClassLoader> openModLoaders(
-            List<UmIr.Mod> mods, Map<String, Path> jarsByFileName, ClassLoader parent, LoadClassSet classes)
+            List<UmIr.Mod> mods,
+            Map<String, Path> jarsByFileName,
+            ClassLoader parent,
+            LoadClassSet classes,
+            ContainerChoices.Choice choice)
             throws IOException {
         // 一次装载的容器身份从这里开始：上表若不清，同一 JVM 里同 id 装载两次会撞「元数据已经声明过了」。
         dev.unimute.host.shims.ForgeModContainers.reset();
         // 一个 mod id 只对应一个容器（上游语义）。同一个 id 落在多件单元上是合法形态（两件父制品各带一份
         // 同一个库），但容器只有一个：先按 payload 归类，同字节去重、不同字节带码拒绝——两条都不许落到
         // 垫片那句「元数据已经声明过了」的 IllegalStateException 上（那会把整批装载打成 DID_NOT_RUN）。
-        ContainerPlan containerPlan = containerPlan(mods);
+        ContainerPlan containerPlan = containerPlan(mods, choice);
         for (String note : containerPlan.notes()) {
             System.out.println(note);
         }
@@ -652,6 +663,16 @@ public final class HostRunner implements AutoCloseable {
      * 自己的**字节，见 {@code SourceJar#sub}），不需要在这里重读 jar。
      */
     static ContainerPlan containerPlan(List<UmIr.Mod> mods) {
+        return containerPlan(mods, null);
+    }
+
+    /**
+     * 同上，另接「同 id 不同 payload 时问玩家用哪一份」的接缝。
+     *
+     * @param choice 玩家选择；{@code null} 表示没有接缝（夹具、或调用方明确不问）——那时不同 payload
+     *               一律按 {@link DuplicateModIdUnits} 带码拒绝，与接线前同形
+     */
+    static ContainerPlan containerPlan(List<UmIr.Mod> mods, ContainerChoices.Choice choice) {
         Map<String, List<UmIr.Mod>> byId = new LinkedHashMap<>();
         for (UmIr.Mod mod : mods) {
             byId.computeIfAbsent(mod.mod().id(), unused -> new ArrayList<>()).add(mod);
@@ -669,7 +690,33 @@ public final class HostRunner implements AutoCloseable {
                 payloads.add(unit.artifact().sha256());
             }
             if (payloads.size() > 1) {
-                throw new DuplicateModIdUnits(entry.getKey(), units);
+                Optional<String> picked = choice == null ? Optional.empty() : choice.decide(entry.getKey(), units);
+                if (picked.isEmpty()) {
+                    throw new DuplicateModIdUnits(entry.getKey(), units);
+                }
+                List<UmIr.Mod> sorted = new ArrayList<>(units);
+                sorted.sort(Comparator.comparing(unit -> unit.artifact().fileName()));
+                List<String> dropped = new ArrayList<>();
+                UmIr.Mod kept = null;
+                for (UmIr.Mod unit : sorted) {
+                    if (unit.artifact().fileName().equals(picked.get())) {
+                        kept = unit;
+                    } else {
+                        dropped.add(unit.artifact().fileName());
+                    }
+                }
+                if (kept == null) {
+                    // 选择回了一个不在这一批里的制品名：不许就地挑一个顶替，那是接线错。
+                    throw new IllegalStateException("容器选择回了不在这批里的制品：" + picked.get()
+                            + "（id=" + entry.getKey() + "，在场 " + sorted.stream()
+                                    .map(unit -> unit.artifact().fileName()).toList() + "）");
+                }
+                notes.add("同 id 多 payload，按玩家选择装载 id=" + entry.getKey() + " kept="
+                        + kept.artifact().fileName() + " dropped=" + String.join(",", dropped)
+                        + " sha256=" + kept.artifact().sha256()
+                        + " —— 一个 mod id 只对应一个容器；选择已落盘，下一次同集合不再问");
+                keep.add(kept);
+                continue;
             }
             List<UmIr.Mod> sorted = new ArrayList<>(units);
             sorted.sort(Comparator.comparing(unit -> unit.artifact().fileName()));
@@ -713,6 +760,8 @@ public final class HostRunner implements AutoCloseable {
             List<String> each = new ArrayList<>();
             for (UmIr.Mod unit : units) {
                 String sha = unit.artifact().sha256();
+                // 指纹取前 12 位：界面选项里给的是 sha8（前 8 位），这里多给 4 位只为把两份报错日志也能区分开，
+                // 前 8 位与选项完全一致。
                 each.add(unit.artifact().fileName() + "#" + (sha.length() > 12 ? sha.substring(0, 12) : sha));
             }
             List<String> sorted = new ArrayList<>(each);

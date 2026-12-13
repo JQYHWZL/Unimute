@@ -160,6 +160,11 @@ public final class HostLauncher {
     private HostLauncher() {}
 
     /** 接缝拒绝：码 + 证据。调用方折成退出码与拒绝记录，不在这里 {@code System.exit}。 */
+    /** 游戏目录：给了 {@code --gameDir} 就用它，没给就落在当前目录（选择要能落盘，不能因为缺参数就无处可写）。 */
+    private static Path gameDirFor(List<String> gameArgs) {
+        return LoadReportWriter.gameDirOf(gameArgs).orElseGet(() -> Path.of(".").toAbsolutePath());
+    }
+
     public static final class LaunchRefused extends Exception {
 
         private static final long serialVersionUID = 1L;
@@ -486,7 +491,14 @@ public final class HostLauncher {
         // 登记与点火之间的顺序由 seamedRun 一处写死，launch 不自己排第二遍。
         Map<String, ModClassLoader> modLoaders;
         try {
-            modLoaders = HostRunner.openModLoaders(planned.mods(), jarsByFileName, loader, planned.classSet());
+            ContainerChoices.Choice choice = ContainerChoices.resolver(
+                    gameDirFor(gameArgs), LaunchChoice.installed(), strict);
+            modLoaders = HostRunner.openModLoaders(
+                    planned.mods(), jarsByFileName, loader, planned.classSet(), choice);
+        } catch (ContainerChoices.Unreadable unreadable) {
+            // 我们自己的选择记录坏了：不沿用半份记录、也不替玩家决定，带码拒绝并把文件路径印出来。
+            throw new LaunchRefused(LaunchChoice.UNAVAILABLE, unreadable.getMessage(), unreadable,
+                    FailureKind.LOADER_DEFECT);
         } catch (HostRunner.DuplicateModIdUnits duplicate) {
             // 同一个 id 的多份 payload 不同：容器只有一个，这是判定（重复声明），不是装配失败。
             // 落到下面的通用兜底会把它记成 MOD_LOADER_UNRESOLVED——那读起来像「我们建不起加载器」，
