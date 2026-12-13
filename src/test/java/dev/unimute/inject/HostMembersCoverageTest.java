@@ -65,8 +65,9 @@ class HostMembersCoverageTest {
     @Test
     void aHoleInTheSuperChainTurnsAPositiveAbsenceIntoOurOwnGap() {
         // 同一个类、同一个成员，唯一变化是父类字节进不进输入：这才是「判据真的读了输入」的证伪。
-        HostMembers complete = HostMembers.of(input(true, true));
-        HostMembers holed = HostMembers.of(input(true, false));
+        // complete = 父类在位、子类没有这个成员（看全了确实没有）；holed = 只把父类字节拿掉。
+        HostMembers complete = HostMembers.of(input(true, false));
+        HostMembers holed = HostMembers.of(input(false, false));
 
         HostMembers.Lookup.Absent absent =
                 assertInstanceOf(HostMembers.Lookup.Absent.class, complete.declaringClass(SUB, "method_9(II)V"));
