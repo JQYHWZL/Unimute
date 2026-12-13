@@ -1,0 +1,26 @@
+{
+  "recordType": "DECISION",
+  "recordId": "DEC-1901",
+  "round": 19,
+  "producer": {
+    "role": "MAIN_AI",
+    "ref": "UNIM-161 契约冻结批：执行主导者 2026-12-13 的归因门槛裁定"
+  },
+  "decision": "「名字在映射表里有行、请求签名与表里那行不同、且请求里的类型我们索引得到」这一档，从 MIXIN_TARGET_MEMBER_UNRESOLVED（模组侧）改为 MIXIN_TARGET_MEMBER_NOT_PROVEN（我方债）",
+  "supersedes": [
+    "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java#aMappedNameThatTheHostLacksIsStillTheModsGap"
+  ],
+  "rationale": "归给模组需要「我们有正面证据说明自己的视野是完整的」，而我们的宿主索引来源是原版客户端加库、不含 Forge / NeoForge 补丁面。当名字在表里有行、但请求的签名与表里那行不同、且请求里的类型我们索引得到时，模组要的形态可能只存在于打了补丁的客户端，我们证不了它写错；在这种状态下把债记到模组头上，就是把我们的不确定说成模组的错。新口径更保守：记我方债，并在摘要里保留证据行。",
+  "affectedContracts": [
+    "CLS-004",
+    "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java"
+  ],
+  "evidence": [
+    "src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java:2556 forgeChangedTheShapeOfThatMember 只在 descriptorTypesAreIndexed 为真时换桶",
+    "src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java:2563 descriptorTypesAreIndexed 逐段扫描述符，java/ 与 javax/ 之外任一类型查不到即返回 false（保留的强证据档）",
+    "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java:58 改后的断言断 MIXIN_TARGET_MEMBER_NOT_PROVEN",
+    "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java:72 新增用例钉住强证据档：请求类型索引不到时仍 MIXIN_TARGET_MEMBER_UNRESOLVED",
+    "handoffs/attribution-gate-20261213.md 三档判据表与代码守卫位置"
+  ],
+  "impact": "我方债 +3、模组侧 −3（PuzzlesLib 三条）；MEMBER_UNRESOLVED 从此只剩「名字有行、签名不同、请求类型我们也没索引到」一档。这是把不确定归到自己头上，不是净降。"
+}
