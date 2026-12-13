@@ -265,7 +265,10 @@ if [ "$BATCH" = "1" ]; then
       done
       echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=0 PARTIAL_LOAD=0 REFUSED=0 DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=$g_notrun)"
     else
-      g_total=0
+      # 分母是这批 jar 的件数：探针报的 artifact 行可能多于 jar 数（一件里多份 mod 元数据），
+      # 多出来的不能进分母，否则总数与语料对不上（实测 4 件报出 6 行）。
+      g_total=${#selected[@]}
+      local extra=0
       local row aname averdict agaps aclass
       while IFS= read -r row; do
         case "$row" in
@@ -279,7 +282,7 @@ if [ "$BATCH" = "1" ]; then
               REFUSED) aclass="REFUSED"; g_ref=$((g_ref + 1)) ;;
               *) aclass="DID_NOT_RUN"; g_notrun=$((g_notrun + 1)) ;;
             esac
-            g_total=$((g_total + 1))
+            case "$aname" in *.jar) : ;; *) extra=$((extra + 1)) ;; esac
             printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aname" "$aclass" "${agaps:--}" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
             echo "[batch-$fmt $g_total] artifact=$aname class=$aclass verdict=$averdict gaps=${agaps:--}"
             ;;
@@ -287,7 +290,7 @@ if [ "$BATCH" = "1" ]; then
       done < "$blog"
       local unresolved_line
       unresolved_line=$(grep -a -m1 -E '^LOAD_UNRESOLVED ' "$blog" || echo "LOAD_UNRESOLVED count=-(整批组日志里没有这一行)")
-      echo "LOAD_UNRESOLVED group=$fmt ${unresolved_line}"
+      echo "LOAD_UNRESOLVED group=$fmt ${unresolved_line} jars=$g_total extra-artifacts=$extra"
       if [ "$g_notrun" -gt 0 ]; then
         echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=$g_pass PARTIAL_LOAD=$g_part REFUSED=$g_ref DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=$g_notrun)"
       else
