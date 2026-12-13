@@ -251,9 +251,9 @@ if [ "$BATCH" = "1" ]; then
         g_our_debt=1
       fi
       if [ "${g_our_debt:-0}" = "1" ]; then
-        echo "LOAD_BATCH_OUR_DEBT group=$fmt code=${refusal_code:-<none>} jars=$g_total line=$(printf '%s' "${refusal_line:-<none>}" | cut -c1-200)"
+        echo "LOAD_BATCH_OUR_DEBT group=$fmt code=${refusal_code:-<none>} jars=$g_total line=$(printf '%s' "${refusal_line:-<none>}" | cut -c1-600)"
       else
-        echo "LOAD_REFUSED_BATCH group=$fmt code=${refusal_code:-<none>} jars=$g_total line=$(printf '%s' "${refusal_line:-<none>}" | cut -c1-200)"
+        echo "LOAD_REFUSED_BATCH group=$fmt code=${refusal_code:-<none>} jars=$g_total line=$(printf '%s' "${refusal_line:-<none>}" | cut -c1-600)"
       fi
       # 拒绝面也要给 unresolved 行：读者要能一眼看出「真被拒（有码）」还是「驱动挂了（无码、stdout 空）」。
       echo "LOAD_UNRESOLVED group=$fmt count=-(batch-refused)"
