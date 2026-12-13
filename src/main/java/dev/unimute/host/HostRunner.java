@@ -272,9 +272,19 @@ public final class HostRunner implements AutoCloseable {
             requireText(declaration, "gap.declaration");
         }
 
-        /** 一行可审计记录：{@code GAP <code> mod=<id> decl=<声明>}。 */
+        /**
+         * 一行可审计记录：{@code GAP <code> mod=<id> decl=<声明>}。
+         *
+         * <p><b>{@code decl=} 那一段默认不出，{@code -Dunimute.verboseEventGaps=true} 才出</b>
+         * （只对事件缺口生效）：同一条事件声明此前会被印两遍——一遍是这里带 {@code decl=} 的形式，
+         * 一遍是启动摘要里「放弃：…」那条玩家视图。按行聚合时整批数字因此翻倍（实测 curios 48 行 =
+         * 23 条真实缺口 × 2 + 汇总 1 + 提示 1）。判据是「一件事一行」：玩家视图常显，
+         * 排查视图收进开关，两边都不丢信息。
+         */
         public String line() {
-            return "GAP " + code + " mod=" + modId + " decl=" + declaration;
+            boolean verbose = Boolean.getBoolean("unimute.verboseEventGaps");
+            boolean eventGap = dev.unimute.failure.CapabilityGapCodes.Code.EVENT_UNMAPPED.code().equals(code);
+            return "GAP " + code + " mod=" + modId + (eventGap && !verbose ? "" : " decl=" + declaration);
         }
     }
 
