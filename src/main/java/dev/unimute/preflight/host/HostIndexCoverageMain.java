@@ -50,6 +50,9 @@ import java.util.TreeMap;
  * 只用清单里的制品，不「把 libraries 目录整个扫一遍」：那会把三个 Forge 版本的重复依赖和 srg 版客户端一起
  * 吞进来，同名不同字节码的类只能靠取舍合并，而取舍会把错误埋进索引。缺件的制品（平台专属 natives 等）
  * 单独计数并列出，不静默跳过。
+ *
+ * <p>{@code --out <txt>} 把这份读数落成产物并打印 {@code readout.sha256}（见 {@link ReadoutArtifact}）：
+ * 文档引用的每个数都能在产物里 grep 到，换一份清单或索引数与 sha256 都会变。
  */
 public final class HostIndexCoverageMain {
 
@@ -158,6 +161,12 @@ public final class HostIndexCoverageMain {
         if (options.containsKey("report")) {
             writeReport(Path.of(first(options, "report")), projectorOf(artifactLabels), report);
             out.append("report=").append(first(options, "report")).append('\n');
+        }
+        if (options.containsKey("out")) {
+            Path readout = Path.of(require(options, "out"));
+            String sha256 = ReadoutArtifact.write(readout, out.toString());
+            out.append("readout.path=").append(readout).append('\n');
+            out.append("readout.sha256=").append(sha256).append('\n');
         }
         System.out.print(out);
     }
