@@ -4,6 +4,7 @@ import dev.unimute.boot.ui.BootFailure;
 import dev.unimute.boot.ui.BootFailureWindow;
 import dev.unimute.boot.ui.BootProgress;
 import dev.unimute.boot.ui.BrandPack;
+import dev.unimute.failure.HostCodes;
 import dev.unimute.boot.ui.WindowTitle;
 import dev.unimute.boot.watchdog.Watchdog;
 import java.io.IOException;
@@ -465,12 +466,12 @@ public final class UnimuteEntry {
      * （当时常量还没进本层的可见面），现在 {@link HostLauncher} 已经把它们登记成 public 常量，这里直接引用。
      */
     private static final java.util.Set<String> FATAL_CODES = java.util.Set.of(
-            HostLauncher.GAME_MAIN_THREW,
-            HostLauncher.HOST_LOADER_UNRESOLVED,
-            HostLauncher.SHIM_INSTALL_UNRESOLVED,
-            HostLauncher.MOD_LOADER_UNRESOLVED,
-            HostLauncher.GAME_BINDING_UNRESOLVED,
-            HostLauncher.GAME_MAIN_NOT_INVOCABLE,
+            HostCodes.GAME_MAIN_THREW,
+            HostCodes.HOST_LOADER_UNRESOLVED,
+            HostCodes.SHIM_INSTALL_UNRESOLVED,
+            HostCodes.MOD_LOADER_UNRESOLVED,
+            HostCodes.GAME_BINDING_UNRESOLVED,
+            HostCodes.GAME_MAIN_NOT_INVOCABLE,
             dev.unimute.failure.CrashDiagnostic.CODE);
 
     /** 这一码是不是「加载器层面无法继续」：是则按崩溃处置，否则按条款拒绝。 */
@@ -555,7 +556,7 @@ public final class UnimuteEntry {
      * 归因错一格，看的人就会去翻错的那一层。
      */
     private static String crashSource(String code) {
-        if (code.equals(HostLauncher.GAME_MAIN_THREW)) {
+        if (code.equals(HostCodes.GAME_MAIN_THREW)) {
             return "game-main";
         }
         if (code.equals(dev.unimute.failure.CrashDiagnostic.CODE)) {
