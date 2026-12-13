@@ -158,6 +158,17 @@ public final class RefMap {
                     continue;
                 }
                 Entry entry = split(value.asText());
+                // 类名与成员必须来自同一侧：成员条目的**键**里带着源侧 owner、**值**里带着靶侧 owner。
+                // 只认「裸类名条目」来建类改名表是不够的 —— fabric-rendering-v1 这类 refmap 只有成员条目
+                // （`Lnet/minecraft/client/render/WorldRenderer;reload()V` -> `Lnet/minecraft/class_761;method_3279()V`），
+                // 于是类名停在 yarn 拼写上、成员却是 intermediary，最后报出 `WorldRenderer#method_3279` 这种
+                // 两边各取一半的目标（真实制品锚见 handoffs/refmap-direction-evidence.md）。
+                // 显式的裸类名条目优先：这里只在还没有该 owner 的映射时补一条。
+                if (entry != null && entry.targetClass() != null) {
+                    ownerOf(item.getKey()).ifPresent(sourceOwner -> refMap.classRenames
+                            .computeIfAbsent(dotted(mixin.getKey()), key -> new LinkedHashMap<>())
+                            .putIfAbsent(sourceOwner, dotted(entry.targetClass())));
+                }
                 if (entry != null) {
                     // 命名空间按**原文**统计：{@link #mapsToSrgOnly()} 说的是「这张表本身写的是 SRG」，
                     // 投影之后每条都变成官方名，用投影后的形态统计会让那个判据永远为假。
@@ -225,6 +236,20 @@ public final class RefMap {
      * @param value refmap 的值原文
      * @return 映射后的点分类名；不是类条目就是空
      */
+    /**
+     * 成员选择器键里的源侧 owner：{@code Lnet/minecraft/client/render/WorldRenderer;reload()V} → {@code net.minecraft.client.render.WorldRenderer}。
+     *
+     * <p>只认 {@code L…;} 这一种形态（成员选择器的标准写法）；拿不到就返回空，由调用方按「这条补不出来」处理，
+     * 不在这里猜一个类名。
+     */
+    private static Optional<String> ownerOf(String key) {
+        // 结构让分支不存在：能取到 owner 才产出值，取不到自然是 empty（SC003 要的正是这个形态）。
+        return Optional.ofNullable(key)
+                .filter(text -> text.startsWith("L") && text.indexOf(';') > 1)
+                .map(text -> text.substring(1, text.indexOf(';')).replace('/', '.'))
+                .filter(owner -> !owner.isBlank());
+    }
+
     private static Optional<String> classTarget(String key, String value) {
         // 冒号是「这是成员」的铁证：字段条目 {@code seed -> field_35125:J} 的键和值都不带括号、不带分号、
         // 也不以 L 开头，只看前三个条件会把它们当成类级重命名——那样字段条目会从成员表里整批消失，
