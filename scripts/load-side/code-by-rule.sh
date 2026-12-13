@@ -6,8 +6,8 @@
 # 按规则拆开之后才能挑「加了就能真落地」的那一块（判据：规则编号 + 该规则不依赖服务端/玩家实例）。
 #
 # 口径（写死在下面，改口径就是改判据）：
-#   * 只数**带码**的明细行（含 `code=<TOKEN>`）；没有码的行不进统计，且不参与总数自检——
-#     它们不是缺口，而是别的类别（入口点未派发等），混进来会让「缺口数」再次失去意义。
+#   * 只数**带码**的明细行：`code=<TOKEN>`（绑定/注册面）与 `[<TOKEN>]`（`LoadReport.abandonedLines()`
+#     的渲染）都算；没有码的行不进统计、也不参与自检——它们不是缺口（入口点未派发等）。
 #   * 规则编号取该行里第一个形如 `EV001` / `CR001` / `CM001` 的记号（2–3 个大写字母 + 3 位数字）；
 #     没有规则编号的行归 `rule=-`，**不丢**。
 #   * 只按行计数，不做任何跨行推断：同一行出现两个规则编号时只取第一个，这是有意的（一行一条明细）。
@@ -17,7 +17,8 @@
 #
 # 用法：
 #   bash scripts/load-side/code-by-rule.sh [--logs <dir>] [--out <tsv>] [--top <n>]
-#   <logs dir> 里放逐件的 *.stdout（`load-side-acceptance.sh` 的 $OUT/logs）。
+#   <logs dir> 里放逐件的 *.stdout 与 *.detail.txt（后者是探针 `--out` 落的逐条明细；
+#   两种都读，因为「带码明细」只会出现在明细文件里）。
 # 产出：<tsv>（code<TAB>rule<TAB>count，按 count 降序、再按 code/rule 升序保证确定性）+ stdout 打前 N 行。
 set -uo pipefail
 
@@ -42,15 +43,20 @@ done
 mkdir -p "$(dirname "$OUT_FILE")" || fail out-dir "建不出输出目录：$(dirname "$OUT_FILE")"
 
 # 逐行抽 code 与 rule。`-a` 是必须的：日志里混着非 UTF-8 的旧行，grep 不加 -a 会把整份当二进制跳过。
-coded_lines=$(grep -aha 'code=' "$LOGS"/*.stdout 2>/dev/null | wc -l | tr -d ' ')
+# 带码行：两种书写算同一种事实（`code=X` 与 `[X]`）。
+CODED_PATTERN='code=[A-Za-z0-9_]+|\[[A-Z][A-Z0-9_]{2,}\]'
+coded_lines=$(grep -ahaE "$CODED_PATTERN" "$LOGS"/*.stdout "$LOGS"/*.detail.txt 2>/dev/null | wc -l | tr -d ' ')
 
 # 聚合：先按 (code, rule) 计数，再排序。awk 只认 `code=` 之后的第一个记号，不猜别的字段位置。
-agg=$(grep -aha 'code=' "$LOGS"/*.stdout 2>/dev/null \
+agg=$(grep -ahaE "$CODED_PATTERN" "$LOGS"/*.stdout "$LOGS"/*.detail.txt 2>/dev/null \
   | awk '
       {
         code = "";
         if (match($0, /code=[A-Za-z0-9_]+/)) {
           code = substr($0, RSTART + 5, RLENGTH - 5);
+        } else if (match($0, /\[[A-Z][A-Z0-9_]{2,}\]/)) {
+          # `LoadReport.abandonedLines()` 的渲染是 `… [CLIENT_UNMAPPED]：…`，码在方括号里。
+          code = substr($0, RSTART + 1, RLENGTH - 2);
         }
         if (code == "") { next }            # 没有码的行不进统计（它们不是缺口）
         rule = "-";

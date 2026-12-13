@@ -1493,6 +1493,32 @@ jobs:
           fi
           echo "CLIENT_UNMAPPED lines=$(wc -l < "$out") bytes=$(wc -c < "$out")"
 
+      # 缺口按「码 × 规则」聚合：`code<TAB>rule<TAB>count`，让「哪一族最大」由数据回答，
+      # 而不是靠猜（实测 CLIENT_UNMAPPED 3790 行 vs EVENT_UNMAPPED 557 行，谁先做此前只能凭感觉）。
+      # 脚本自带自检：sum(count) != 带码明细行数 就 exit 3——聚合漏行会让报表安静地少一截，宁可红。
+      # 日志目录不存在时记「没跑起来」（与下面那条抽取步骤同一口径），不把输入缺失当成聚合失败。
+      - name: "Aggregate gaps by code x rule (small artifact)"
+        if: always()
+        run: |
+          set +e
+          if [ ! -d build/load-side/logs ]; then
+            echo "CODE_BY_RULE_SKIPPED reason=logs-absent（装载面没跑起来，不是聚合失败）"
+            exit 0
+          fi
+          bash scripts/load-side/code-by-rule.sh --logs build/load-side/logs --out build/load-side/code-by-rule.tsv
+          rc=$?
+          echo "code_by_rule_exit=$rc"
+          if [ -s build/load-side/code-by-rule.tsv ]; then
+            {
+              echo '**装载面缺口按码 × 规则（前 10，count 降序）**'
+              echo ''
+              echo '```'
+              head -n 11 build/load-side/code-by-rule.tsv
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$rc"
+
       - name: Roll the two-face table
         if: always()
         run: |
@@ -1578,6 +1604,7 @@ jobs:
             build/load-side/summary-load.tsv
             build/load-side/README.txt
             build/load-side/client-unmapped.txt
+            build/load-side/code-by-rule.tsv
             build/load-side-batch.log
             build/load-side-batch/logs/batch-*.stdout
             build/load-side-batch/logs/batch-*.stderr

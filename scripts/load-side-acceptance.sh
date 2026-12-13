@@ -336,6 +336,7 @@ while IFS= read -r jar; do
     --libraries "$(cygpath -m "$LIB_SPEC" 2>/dev/null || echo "$LIB_SPEC")" \
     --artifact "$(cygpath -m "$jar" 2>/dev/null || echo "$jar")" \
     --game-dir "$(cygpath -m "$gamedir" 2>/dev/null || echo "$gamedir")" \
+    --out "$(cygpath -m "$OUT/logs/$name.detail.txt" 2>/dev/null || echo "$OUT/logs/$name.detail.txt")" \
     > "$OUT/logs/$name.stdout" 2> "$OUT/logs/$name.stderr"
   rc=$?
   seconds=$(( $(date +%s) - started ))
