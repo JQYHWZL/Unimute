@@ -30,7 +30,7 @@
 每条都带码：码是唯一入口，报表按码聚合；码表在 `failure/CapabilityGapCodes`、
 `failure/LedgerCodes`（注入台账，第三族）、`failure/Refusals`（制品级拒绝）。
 
-## 缺口索引（27 条）
+## 缺口索引（28 条）
 
 **这一节是下一轮派活的来源**：每条缺口都写成「怎么算修好 / 谁去修 / 怎么验证修好了」。
 §一–§九 是原有叙述（成因、教训、修前读数），一字未删，只在每条前面加了 `<a id="g-NN"></a>` 锚点供本表跳转。
@@ -72,6 +72,7 @@
 | G-25 | 形状档案删除后的反向闸门（发行件里 `semantic/shape` 条目数必须为 0） | L6 `scripts/**` | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；有条目时退出 1 并逐条打印；缺产物退出 2 = 没跑起来 | `scripts/check-dist-has-no-shape-assets.sh` | open |
 | G-26 | `ENTRYPOINT_INACCESSIBLE` 在当前运行形态不可达（`Constructor#trySetAccessible()` 对未命名模块里的类返回 true） | L5 `host/**` | `--tests '*PrivateConstructorEntrypointTest*'` 绿 = 仍不可达（断言 `Outcome.Ran`）；它变红 = 第一次真实触发，届时改为断言该码 | `src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java` | open |
 | G-27 | 成员名写 mojmap、索引是 intermediary 时，裸名与带描述符的引用仍然对不上（本笔修好「类名拼写」后暴露，modernfix 121 条假缺口） | L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：`refusal` 行里 `MIXIN_TARGET_MEMBER_UNRESOLVED` 计数降为 0，且 32 件前后表无任何一件上涨；今天是 121 条，样本 `net.minecraft.class_4599#put`（映射表里是 `method_23798`，宿主里有） | `scripts/judge-corpus.sh` | open |
+| G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片面 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方债**码（宿主能力面缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；今天是 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | open |
 
 **读表须知三条**：
 
@@ -462,3 +463,26 @@ bash ~/.capy/work/runlog.sh gap8 -- javap -p -c <artifact.jar>  # 处理器返�
 只按名字配对会在同一 owner 有多条同名重载时选错落点。
 
 **证伪形态**：`modernfix` 单跑 `MIXIN_TARGET_MEMBER_UNRESOLVED` 归零，且 32 件前后表没有任何一件上涨。
+
+<a id="g-28"></a>
+## 十一、Forge 追加成员：宿主能力面缺口，不许记成「模组写错成员」
+
+G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 条**不是查表问题**，是**宿主能力面**问题：
+
+- 调试打印给出的 owner 全是 Forge 补丁类：`net.minecraftforge.registries.NamespacedWrapper#freeze`、
+  `net.minecraftforge.resource.PathPackResources#getNamespaces` / `#getRootResource` / `#listResources`、
+  `getCapability`（`net.minecraft.class_1309` 上的 Forge 能力方法）、`flywheel$injectForRender`；
+- 这些成员**只存在于 Forge 打补丁的 1.20.1 客户端**里，我们的宿主是原版客户端 + 垫片，
+  `mojmap-intermediary-*.tiny` 也不覆盖 Forge 追加成员——所以「翻不过去」与「宿主里没有」是同一件事；
+- 它们的形态与「模组写错成员」在报表上**一模一样**（都是 `MIXIN_TARGET_MEMBER_UNRESOLVED`），
+  而这是本项目反复踩的那条线：**把我们的债记到模组头上**。
+
+**归因要求**：这一族必须记为「宿主能力面缺口（我方债）」，计入缺口桶、计入 `PARTIAL`，
+**不许**以 `MIXIN_TARGET_MEMBER_UNRESOLVED` 的形态出现在制品账上。
+
+**裁决口径（暂定）**：owner 是 `net/minecraftforge/**`、`net/neoforged/**`、`net/fabricmc/**` 这类
+**上游加载器/API 包前缀**，或成员名在映射表里查不到任何对照且 owner 属于 Forge 补丁面时，归我方债。
+**新增拒绝码或新分桶要先报主导者**——本文件此条只登记缺口形态与归因口径，不改码表。
+
+**证伪形态**：`modernfix` 单跑，这 8 条不再以 `MIXIN_TARGET_MEMBER_UNRESOLVED` 出现（换成我方债码或改判），
+其余件的缺口数与判决不变。

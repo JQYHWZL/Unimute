@@ -676,7 +676,11 @@ public final class HostMemberProjection {
                 HostNameMappings.MemberKind kind = match.contains("(")
                         ? HostNameMappings.MemberKind.METHOD
                         : HostNameMappings.MemberKind.FIELD;
-                Optional<String> declaring = declaringClass(index, indexDotted, match, visited, unindexed);
+                // 每次都用**新的** visited：共用同一个集合时，前一档 membersNamed 已经把链上的类记进去了，
+                // declaringClass 一进来就把每一环都当成「走过」跳过，于是「多命中」永远落成
+                // MEMBER_NAME_AMBIGUOUS —— 上游语义是全部命中，这一档本该是 Multiple。
+                Optional<String> declaring =
+                        declaringClass(index, indexDotted, match, new LinkedHashSet<>(), unindexed);
                 if (declaring.isEmpty()) {
                     // 有一条命中说不出声明者，就不再声称这是「全部命中」：那会把一部分命中说成全部。
                     return refuse(
@@ -732,10 +736,14 @@ public final class HostMemberProjection {
             if (!visited.add(current)) {
                 continue;
             }
+            // 两张名字表各有自己的**键命名空间**：backward 的键是（intermediary owner, intermediary 名），
+            // forward 的键是（mojmap owner, mojmap 名）。拿同一个键去查两张表时，只有「名字在两侧恰好同名」
+            // 的那几条能命中——modernfix 的 `class_4599#put`（映射表里是 `method_23798`，宿主里有）就是这样
+            // 被判成「确实不存在」的：我们查了 forward 表，却用 intermediary 的 owner 与名字去当键。
             String inIntermediary = projectClassTo(intermediaryNamespace, current);
-            NameKey key = new NameKey(inIntermediary, name);
-            names.addAll(nameOnlyToMojmap.getOrDefault(key, Set.of()));
-            names.addAll(nameOnlyToIntermediary.getOrDefault(key, Set.of()));
+            String inMojmap = projectClassTo(mojmapNamespace, current);
+            names.addAll(nameOnlyToMojmap.getOrDefault(new NameKey(inIntermediary, name), Set.of()));
+            names.addAll(nameOnlyToIntermediary.getOrDefault(new NameKey(inMojmap, name), Set.of()));
             index.superTypes(current).ifPresent(pending::addAll);
         }
         return names;
