@@ -29,20 +29,27 @@ class DependencyUnresolvableInventoryTest {
             new UmIr.Origin("FABRIC", "needy.jar!/fabric.mod.json#/depends", "/depends/needy");
 
     @Test
-    void incompleteInventoryNamesItselfInTheRefusal() {
+    void incompleteInventoryNamesItselfInTheLoggedRow() {
         UmIr.Mod mod = mod("needy", "1.0.0", required("nowhere", null));
 
-        LoadRefusal refusal = single(DependencyGraph.evaluate(List.of(mod)));
-
-        assertEquals(Refusals.DEPENDENCY_UNRESOLVABLE, refusal.code(), "素材不全时不许判成模组缺依赖");
-        assertEquals(FailureKind.LOADER_DEFECT, refusal.kind());
+        DependencyGraph.Outcome outcome =
+                DependencyGraph.resolve(List.of(mod), DependencySources.loadedOnly(List.of(mod)));
+        assertInstanceOf(
+                DependencyGraph.Verdict.Accepted.class,
+                outcome.verdict(),
+                () -> "素材不全时不许整批拒：那是我方债 + 继续加载: " + outcome);
+        DependencyGraph.Resolution row = outcome.resolutions().stream()
+                .filter(candidate -> candidate.dependencyId().equals("nowhere"))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("缺的那条依赖必须留一行解析记录: " + outcome.resolutions()));
+        assertTrue(row.logged(), "这行必须进摘要: " + row);
         assertTrue(
-                refusal.detail().startsWith("inventory=incomplete"),
-                () -> "理由行必须以 inventory=incomplete 开头，读的人第一眼就能看出「是我们没看全」，实际: "
-                        + refusal.detail());
+                row.basis().startsWith("inventory=incomplete"),
+                () -> "行必须以 inventory=incomplete 开头，读的人第一眼就能看出「是我们没看全」，实际: "
+                        + row.basis());
         assertTrue(
-                refusal.detail().contains("制品自带") && refusal.detail().contains("垫片"),
-                () -> "还要点名这次没参与判定的两档，实际: " + refusal.detail());
+                row.basis().contains("制品自带") && row.basis().contains("垫片"),
+                () -> "还要点名这次没参与判定的两档，实际: " + row.basis());
     }
 
     @Test
@@ -66,28 +73,36 @@ class DependencyUnresolvableInventoryTest {
      * <p>它们的失败消息里都带出两张原文，读的人不用自己拼。
      */
     @Test
-    void theOnlyVariableBetweenTheTwoRefusalsIsInventoryCompleteness() {
+    void theOnlyVariableBetweenDebtAndRefusalIsInventoryCompleteness() {
         UmIr.Mod mod = mod("needy", "1.0.0", required("nowhere", ">=1.0"));
         DependencySources complete =
                 new DependencySources(DependencySources.loadedOnly(List.of(mod)).candidates(), Map.of(), true);
 
-        LoadRefusal incomplete = single(DependencyGraph.evaluate(List.of(mod)));
+        // 素材不全：债 + 继续加载；素材完整：缺依赖 + 拒。唯一变量仍是清单完整度。
+        DependencyGraph.Outcome incomplete =
+                DependencyGraph.resolve(List.of(mod), DependencySources.loadedOnly(List.of(mod)));
         LoadRefusal finished = single(DependencyGraph.resolve(List.of(mod), complete).verdict());
 
-        assertEquals(Refusals.DEPENDENCY_UNRESOLVABLE, incomplete.code());
+        assertInstanceOf(
+                DependencyGraph.Verdict.Accepted.class,
+                incomplete.verdict(),
+                () -> "素材不全时不许整批拒: " + incomplete);
+        String incompleteRow = incomplete.resolutions().stream()
+                .filter(candidate -> candidate.dependencyId().equals("nowhere"))
+                .map(DependencyGraph.Resolution::basis)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("素材不全时缺的那条依赖必须留一行: " + incomplete.resolutions()));
+
         assertEquals(DependencyGraph.CODE_DEPENDENCY_MISSING, finished.code());
         assertTrue(
-                incomplete.detail().contains("nowhere") && finished.detail().contains("nowhere"),
-                () -> "两张原文都必须点名同一个缺失 id: incomplete=" + incomplete.detail()
-                        + " / complete=" + finished.detail());
+                incompleteRow.contains("nowhere") && finished.detail().contains("nowhere"),
+                () -> "两侧都必须点名同一个缺失 id: incomplete=" + incompleteRow + " / complete=" + finished.detail());
         assertTrue(
-                incomplete.detail().contains(">=1.0") && finished.detail().contains(">=1.0"),
-                () -> "两张原文都必须带上声明的范围: incomplete=" + incomplete.detail()
-                        + " / complete=" + finished.detail());
+                incompleteRow.contains(">=1.0") && finished.detail().contains(">=1.0"),
+                () -> "两侧都必须带上声明的范围: incomplete=" + incompleteRow + " / complete=" + finished.detail());
         assertTrue(
-                incomplete.detail().contains("inventory=incomplete") && !finished.detail().contains("inventory="),
-                () -> "唯一变量就是清单完整度: incomplete=" + incomplete.detail()
-                        + " / complete=" + finished.detail());
+                incompleteRow.contains("inventory=incomplete") && !finished.detail().contains("inventory="),
+                () -> "唯一变量就是清单完整度: incomplete=" + incompleteRow + " / complete=" + finished.detail());
     }
 
     private static LoadRefusal single(DependencyGraph.Verdict verdict) {

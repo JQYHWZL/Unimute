@@ -7,6 +7,7 @@ import dev.unimute.failure.FailureKind;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.ir.UmIr;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -58,10 +59,22 @@ class PlatformIdentityDependencyTest {
     @Test
     void callerCanDeclareExtraProvidedIdsWithoutChangingThePlatformTable() {
         UmIr.Mod mod = mod("s5probe", "1.0.0", dep("hostprovided", UmIr.DependencyKind.REQUIRED, "*"));
+        // evaluate(List) 走的是 loadedOnly 那条不全素材路：素材不全 = 我方债 + 继续加载，所以这一侧本来就是 Accepted。
+        // 真正的对照必须交全档素材——那时「平台自带的那档没提供」才是拒绝的依据。
+        DependencySources complete =
+                new DependencySources(DependencySources.loadedOnly(List.of(mod)).candidates(), Map.of(), true);
 
-        assertTrue(DependencyGraph.evaluate(List.of(mod)) instanceof DependencyGraph.Verdict.Refused);
-        assertTrue(DependencyGraph.evaluate(List.of(mod), Set.of("hostprovided"))
-                instanceof DependencyGraph.Verdict.Accepted);
+        assertTrue(
+                DependencyGraph.evaluate(List.of(mod)) instanceof DependencyGraph.Verdict.Accepted,
+                "素材不全时不许整批拒（我方债 + 继续加载）");
+        assertTrue(
+                DependencyGraph.resolve(List.of(mod), complete).verdict()
+                        instanceof DependencyGraph.Verdict.Refused,
+                "素材完整、平台那一档也没提供时，仍要拒");
+        assertTrue(
+                DependencyGraph.resolve(List.of(mod), complete, Set.of("hostprovided"), Map.of()).verdict()
+                        instanceof DependencyGraph.Verdict.Accepted,
+                "调用方声明 hostprovided 之后应当 Accepted：改的是 providedIds，不是平台表");
     }
 
     private static UmIr.Dependency dep(String modId, UmIr.DependencyKind kind, String range) {
