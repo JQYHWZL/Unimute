@@ -187,6 +187,20 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 实据（本机 1.20.1 客户端 jar + 单版本库集）：`LOAD artifact=cloth-config-11.1.136-forge.jar … classes=38260`——
 分母在，才轮得到讨论 `applied`。
 
+### 4.9 语料配套：声明 `REQUIRED fabric-api` 的组必须放入 `fabric-api`
+
+`fabric-api` 已**不再是平台身份**（`DependencyGraph.java:184` 从 `PLATFORM_IDENTITIES` 撤掉）：Fabric API 由
+`fabric-api` 那个独立模组提供，我们不再垫它的类。因此**声明 `REQUIRED fabric-api` 而集合里没有它的制品会被按依赖缺失拒绝**——
+这是正确行为，但验收语料必须配套，否则那一组读数会把「语料缺件」报成「产品变差」。
+
+规矩：
+1. 组内任一制品在 `fabric.mod.json` 的 `depends` 里声明 `fabric-api` → 该组**必须**同时放入 `fabric-api-0.92.12+1.20.1.jar`；
+2. 报表单列 `fabric-api-staged=yes|no`；
+3. `no` 时，该组任何通过率/缺口读数**必须同屏**写「**语料未含 fabric-api，该组读点不可比**」。
+
+45 件里需要配套的 9 件、逐条声明区间与落点（`acceptance-run.sh` 的 stage、`acceptance-ci-report.sh` 的栏、
+`load-side-acceptance.sh` 的两面同源）见 `handoffs/corpus-fabric-api-pairing.md`。
+
 ### 4.6 归属翻向（`attribution-flips`）：接新通道必须回答「把哪些债推给了模组」
 
 每接一条新通道（新的映射/投影/归因规则），必须回答：**它把哪些原本记在我方视野（我方债）的条目推到了模组头上。**
