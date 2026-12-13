@@ -39,6 +39,8 @@ TITLE="batch acceptance"
 DIST=""
 MAPPINGS=""
 LOAD_LOG=""
+# 规则见 handoffs/acceptance-runbook.md §4.9：报表单列 fabric-api-staged，no 时必须同屏写「读点不可比」。
+FABRIC_API_STAGED=""
 
 usage() {
     echo "usage: acceptance-ci-report.sh --run <dir> [--load <summary-load.tsv>] [--load-log <driver log>] [--manifest m] [--out f] [--artifact-tsv f] [--dist jar] [--mappings tiny] [--title t]" >&2
@@ -50,6 +52,7 @@ while [ $# -gt 0 ]; do
         --run) [ $# -ge 2 ] || usage; RUN=$2; shift 2 ;;
         --load) [ $# -ge 2 ] || usage; LOAD=$2; shift 2 ;;
         --load-log) [ $# -ge 2 ] || usage; LOAD_LOG=$2; shift 2 ;;
+        --fabric-api-staged) [ $# -ge 2 ] || usage; FABRIC_API_STAGED=$2; shift 2 ;;
         --manifest) [ $# -ge 2 ] || usage; MANIFEST=$2; shift 2 ;;
         --out) [ $# -ge 2 ] || usage; OUT=$2; shift 2 ;;
         --artifact-tsv) [ $# -ge 2 ] || usage; ARTIFACT_TSV=$2; shift 2 ;;
@@ -118,7 +121,7 @@ if [ -n "$EVID_MISSING" ]; then
 fi
 echo "COMPARABILITY corpus=$CORPUS_COUNT manifest_sha256=$MANIFEST_SHA dist=${DIST:-<none>} mappings=${MAPPINGS:-<none>} ns_plan=${NS_PLAN} ns_load=${NS_LOAD} missing=${EVID_MISSING:-none}" >&2
 
-report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOAD:-}" \
+report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOAD:-}" -v fabric_api="${FABRIC_API_STAGED:-}" \
     -v evcorpus="$CORPUS_EVID" -v evdist="$DIST_EVID" -v evns="$NS_EVID" -v evmap="$MAP_EVID" '
     function klass_of(k) {
         # 计划面显示层映射（见文件头）。装载面的类别名本来就是 LOAD_OK 一类，原样透传。
@@ -264,21 +267,28 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
                 if (lc == "LOAD_OK" || lc == "PASS") l_ok++
                 else if (lc == "PARTIAL_LOAD") l_part++
                 else if (lc == "REFUSED") l_ref++
-                else if (lc == "DID_NOT_RUN" || lc == "NOT_RUN") l_notrun++
+                else if (lc ~ /^DID_NOT_RUN/ || lc == "NOT_RUN") l_notrun++
                 else l_other++
                 if (load_gaps[a] ~ /^[0-9]+$/ && load_gaps[a] + 0 > 0) l_gapa++
             }
             for (i = 1; i <= manifest_count; i++) if (!(manifest_order[i] in load_seen)) l_nm++
+            # fabric-api 已不是平台身份（它由独立模组提供）。按要求把配套状态打在装载面一节上方：
+            # no 时该组读点不可比——声明 REQUIRED fabric-api 的制品会被按依赖缺失拒，那不是产品变差。
+            if (fabric_api == "no") printf "\n注意：**语料未含 fabric-api，该组读点不可比**（声明 REQUIRED fabric-api 的制品会被按依赖缺失拒绝，那是正确行为、不是产品变差）。\n"
+            printf "\nfabric-api-staged=%s\n", (fabric_api == "" ? "UNKNOWN(未传入 --fabric-api-staged)" : fabric_api)
             printf "\n#### 装载面（HostLauncher.assemble，不启动游戏；判据 LoadReport.gaps==0）\n\n"
-            printf "| total | LOAD_OK | PARTIAL_LOAD | REFUSED | DID_NOT_RUN | NOT_MEASURED | gap-artifacts | gap-lines | load_rate |\n"
+            printf "| total | LOAD_OK | PARTIAL_LOAD | REFUSED | DID_NOT_RUN | NOT_MEASURED | partial-report-artifacts（件数） | gap-detail-lines（行数） | load_rate |\n"
             printf "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
-            # gap-artifacts = 有缺口的件数（= PARTIALLY_EFFECTIVE 件数）；gap-lines 只作对照，两者单位不同、不许互相替换。
+            # partial-report-artifacts（旧名 gap-artifacts）= 有缺口的**件数**（= PARTIALLY_EFFECTIVE 的报告件数）；
+            # gap-detail-lines（旧名 gap-lines）= Kind.GAP 的**明细行数**。两个数单位不同、不许互相替换。
+            # 这里仍然按位置取（l[3]/l[4]）是历史遗留；下一笔改成按表头名取列，见 runbook「下游读表」——
+            # **不许把这个位置当契约**：改名/加列时按位置读会静默读错列。
             gaplines_sum = 0
             for (a in load_seen) if (load_gaps[a] ~ /^[0-9]+$/) gaplines_sum += load_gaps[a] + 0
             if (l_notrun + l_nm + l_other == 0 && l_meas > 0) rate = sprintf("%.4f", l_ok / l_meas)
             else rate = sprintf("NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=%d NOT_MEASURED=%d other=%d)", l_notrun, l_nm, l_other)
             printf "| %d | %d | %d | %d | %d | %d | %d | %d | %s |\n", l_meas, l_ok, l_part, l_ref, l_notrun, l_nm, l_gapa, gaplines_sum, rate
-            printf "\n装载面分码分布：total=%d | LOAD_OK=%d PARTIAL_LOAD=%d REFUSED=%d DID_NOT_RUN=%d NOT_MEASURED=%d other=%d；gap-artifacts=%d 件（债），gap-lines=%d 行（对照）\n",
+            printf "\n装载面分码分布：total=%d | LOAD_OK=%d PARTIAL_LOAD=%d REFUSED=%d DID_NOT_RUN=%d NOT_MEASURED=%d other=%d；partial-report-artifacts=%d 件（债），gap-detail-lines=%d 行（对照）\n",
                    l_meas, l_ok, l_part, l_ref, l_notrun, l_nm, l_other, l_gapa, gaplines_sum
             if (l_notrun + l_nm + l_other > 0)
                 printf "装载面 load_rate=NOT_APPLICABLE(denominator-invalid)：DID_NOT_RUN 与 NOT_MEASURED 既不是通过也不是拒绝。\n"

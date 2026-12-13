@@ -1505,6 +1505,31 @@ jobs:
           fi
           echo "CLIENT_UNMAPPED lines=$(wc -l < "$out") bytes=$(wc -c < "$out")"
 
+      # 注入面与事件侧的那几行，和 client-unmapped 一样抽成小文件：几百字节，但它们是
+      # 「注入真的应用了几处」与「模组自己的 EventFactory 被采用」的唯一制品内证据。
+      # 整传 logs/ 之后这些行理论上也能取到；抽小文件只是让「一眼看到」成为可能，两者不冲突。
+      - name: "Extract injection/event lines (small artifact)"
+        if: always()
+        run: |
+          set +e
+          out=build/load-side/injection-summary.txt
+          : > "$out"
+          if [ -d build/load-side/logs ]; then
+            for f in build/load-side/logs/*.stdout; do
+              [ -f "$f" ] || continue
+              name=$(basename "$f" .stdout)
+              # 计数行：applied / located / refused / classes 四个数必须同一行取出（分开取会印出自相矛盾的行）
+              grep -a -E 'injection (applied|located|refused)=|injection-class-table|classes=' "$f" 2>/dev/null \
+                | sed "s|^|$name	|" >> "$out"
+              # 事件侧：模组自己定义/派发 EventFactory 的那一行
+              grep -a 'exclusive-prefix-from-mod' "$f" 2>/dev/null | sed "s|^|$name	|" >> "$out"
+            done
+          fi
+          echo "injection/event lines=$(wc -l < "$out") bytes=$(wc -c < "$out")"
+          if [ ! -s "$out" ]; then
+            echo 'INJECTION_SUMMARY_EMPTY —— 逐件 stdout 里没有 injection/exclusive-prefix 行：注入面读数按「未取到」记，不许记 0'
+          fi
+
       - name: Roll the two-face table
         if: always()
         run: |
@@ -1525,7 +1550,10 @@ jobs:
             echo '--- LOAD_SIDE lines:'; grep -E '^LOAD_SIDE' build/load-side.log 2>&1 | head -5
             exit 1
           fi
-          bash scripts/acceptance-ci-report.sh --run "$run_dir" --load "$load_summary" --load-log build/load-side.log --manifest scripts/corpus-1201.tsv --dist build/loader-dist/unimute-loader.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/load-side/report.md --title "acceptance: plan face vs load face (45 real artifacts)" || { echo 'REPORT_FAILED kind=report detail=roller-exit'; exit 1; }
+          # 规则见 handoffs/acceptance-runbook.md §4.9：fabric-api 配套状态从计划面 ACCEPTANCE_BATCH 行取（两面同源）；取不到传空，报表写 UNKNOWN。
+          fabric_api=$(grep -ao 'fabric-api-staged=[a-z]*' build/acceptance.log 2>/dev/null | tail -1 | cut -d= -f2)
+          echo "fabric-api-staged=${fabric_api:-<none>}"
+          bash scripts/acceptance-ci-report.sh --run "$run_dir" --fabric-api-staged "${fabric_api:-}" --load "$load_summary" --load-log build/load-side.log --manifest scripts/corpus-1201.tsv --dist build/loader-dist/unimute-loader.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/load-side/report.md --title "acceptance: plan face vs load face (45 real artifacts)" || { echo 'REPORT_FAILED kind=report detail=roller-exit'; exit 1; }
           if [ ! -s build/load-side/report.md ]; then echo 'REPORT_FAILED kind=report detail=empty-report'; exit 1; fi
           if grep -q '装载面分码分布：total=0 ' build/load-side/report.md; then echo 'REPORT_FAILED kind=load-side detail=no-artifact-measured（45 件全 NOT_MEASURED 不是读数）'; exit 1; fi
           if grep -q '计划面分码分布：measured=0 ' build/load-side/report.md; then echo 'REPORT_FAILED kind=plan-side detail=no-artifact-measured'; exit 1; fi
@@ -1590,13 +1618,18 @@ jobs:
             build/load-side/summary-load.tsv
             build/load-side/README.txt
             build/load-side/client-unmapped.txt
+            # #574 的余量三族聚合表（只聚合，不逐件）
             build/load-side/remainder-three-families.md
-            build/load-side-batch.log
-            build/load-side-batch/logs/batch-*.stdout
-            build/load-side-batch/logs/batch-*.stderr
-            build/load-side-batch/logs/providers.tsv
-            build/load-side-batch/summary-load.tsv
+            # 注入面/事件侧的小文件（#580 那笔）
+            build/load-side/injection-summary.txt
             build/load-side/not-run.txt
+            # 整个 logs/ 目录都要上传：逐件 stdout/stderr 是「拒绝还是崩溃」三项同看的唯一凭据；
+            # 逐条明细（`<artifact>.jar.detail.txt`）也落在这里，聚合表靠它逐条复算。
+            # 只传摘录（client-unmapped 那种）等于要求别人相信我们的汇总。
+            build/load-side/logs/
+            build/load-side-batch.log
+            build/load-side-batch/logs/
+            build/load-side-batch/summary-load.tsv
             build/two-face/per-artifact.tsv
             build/two-face/two-face.md
             build/two-face/headline.txt

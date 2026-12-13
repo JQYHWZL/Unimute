@@ -110,7 +110,7 @@ class BootFailureTest {
         assertEquals(dev.unimute.failure.CrashDiagnostic.CODE, BootFailure.codeOf(new NullPointerException("tiny")));
         assertEquals(dev.unimute.failure.CrashDiagnostic.CODE,
                 BootFailure.codeOf(new IllegalStateException("状态机走到不可能的状态")));
-        assertEquals(dev.unimute.host.HostLauncher.HOST_LOADER_UNRESOLVED,
+        assertEquals(dev.unimute.failure.HostCodes.HOST_LOADER_UNRESOLVED,
                 BootFailure.codeOf(new NoClassDefFoundError("org/objectweb/asm/ClassReader")));
         assertTrue(BootFailure.detailOf(new NullPointerException("tiny"), "hostJar=legacy.jar")
                 .contains("加载器内部前提被破坏"), "成因要被说出来");
