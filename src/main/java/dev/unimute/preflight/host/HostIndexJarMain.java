@@ -60,6 +60,9 @@ public final class HostIndexJarMain {
     private static final String LIBRARY_VERSION_JSON_FLAG = "--library-version-json";
     /** 库根的查找根（可重复）：版本 json 只给 maven 相对路径，这里提供根目录。 */
     private static final String LIBRARY_ROOT_FLAG = "--library-root";
+
+    /** 库清单的机器可读台账：每行 {@code coordinate<TAB>status<TAB>reason<TAB>path}，status 三档见 {@link #readLibraryManifest}。 */
+    private static final String LIBRARY_MANIFEST_FLAG = "--library-manifest";
     private static final String SRG_FLAG = "--srg";
     private static final String MOJMAP_FLAG = "--mojmap";
     private static final String ALIAS_FLAG_TSV = "--alias-table";
@@ -94,6 +97,7 @@ public final class HostIndexJarMain {
         Path srgToIntermediaryTable = null;
         Path shimJar = null;
         Path libraryList = null;
+        Path libraryManifest = null;
         Path libraryVersionJson = null;
         java.util.List<Path> libraryRoots = new java.util.ArrayList<>();
         for (int index = 4; index < args.length; index += 2) {
@@ -106,6 +110,7 @@ public final class HostIndexJarMain {
                 case LIBRARY_LIST_FLAG -> libraryList = Path.of(args[index + 1]);
                 case LIBRARY_VERSION_JSON_FLAG -> libraryVersionJson = Path.of(args[index + 1]);
                 case LIBRARY_ROOT_FLAG -> libraryRoots.add(Path.of(args[index + 1]));
+                case LIBRARY_MANIFEST_FLAG -> libraryManifest = Path.of(args[index + 1]);
                 case SRG_FLAG -> srgTable = Path.of(args[index + 1]);
                 case MOJMAP_FLAG -> mojmapTable = Path.of(args[index + 1]);
                 case ALIAS_FLAG_TSV -> aliasTable = Path.of(args[index + 1]);
@@ -130,6 +135,9 @@ public final class HostIndexJarMain {
                 srgToIntermediaryTable, shimJar);
         if (unusable == null && libraryList != null && !java.nio.file.Files.isRegularFile(libraryList)) {
             unusable = "库清单不在: " + libraryList;
+        }
+        if (unusable == null && libraryManifest != null && !java.nio.file.Files.isRegularFile(libraryManifest)) {
+            unusable = "库清单台账不在: " + libraryManifest;
         }
         if (unusable != null) {
             return usage(out, err, unusable);
@@ -249,14 +257,33 @@ public final class HostIndexJarMain {
                 : HostIndexJarBuilder.project(
                         librarySource, output, naming, extras, officialNames, mojmapToIntermediary,
                         srgToIntermediary, yarnAlias, shimJar);
-        if (libraryList != null) {
+        if (libraryList != null || libraryManifest != null) {
             // 写成「声明几条 / 并进几条」：两数相等且大于 0 才是消费方敢说「本版本确实没有这个类」的凭据。
-            HostIndexJarBuilder.writeLibraryInventory(projection.jar(), librariesDeclared, librariesDeclared);
+            //
+            // **有台账时两个数都取自台账**：`declared = included + missing`、`resolved = included`。
+            // 此前这里写的是 `librariesDeclared, librariesDeclared`——那是拿自己的数给自己作证（同义反复），
+            // 于是 consumption 侧的 `coverage=COMPLETE` 永远成立，而「我们排除了 49 条」消失在报表里。
+            LibraryManifestCounts counts = libraryManifest == null ? null : readLibraryManifest(libraryManifest);
+            int inventoryDeclared = counts == null ? librariesDeclared : counts.declared();
+            int inventoryResolved = counts == null ? librariesDeclared : counts.resolved();
+            HostIndexJarBuilder.writeLibraryInventory(projection.jar(), inventoryDeclared, inventoryResolved);
             // 并库时投影器的输入是合成源，provenance 会记下它的 sha；来源身份必须是**真 client jar**，
             // 否则消费方的 provenance 自证必然红（它拿真 client 的 sha 比）。写完与回读核对在同一次调用里。
             HostIndexJarBuilder.rewriteSourceIdentity(projection.jar(), clientJar);
             out.println("sha256=" + HostIndexJarBuilder.sha256(projection.jar()));
-            out.println("libraries.declared=" + librariesDeclared + " libraries.resolved=" + librariesDeclared);
+            out.println("libraries.declared=" + inventoryDeclared + " libraries.resolved=" + inventoryResolved);
+            if (counts != null) {
+                // 三档必须同行可见：excluded-by-rule **不进分母**，但它「排除了几条、为什么」必须能被读到——
+                // 只给总数等于「我们排除了 49 条」又一次从报表上消失。
+                out.println("libraries.manifest=present included=" + counts.included() + " missing=" + counts.missing()
+                        + " excluded-by-rule=" + counts.excludedByRule() + " reasons=" + counts.reasonBreakdown());
+                out.println("host-index coverage=" + (counts.complete() ? "HOST_COMPLETE" : "HOST_INCOMPLETE")
+                        + " declared=" + counts.declared() + " resolved=" + counts.resolved()
+                        + " missing=" + counts.missing() + (counts.missing() == 0 ? "" : " " + counts.missingCoordinates()));
+            } else {
+                out.println("libraries.manifest=absent reason=没有台账：declared/resolved 取并入的条数，"
+                        + "coverage 这一格不许据此升级成 COMPLETE");
+            }
             java.nio.file.Files.deleteIfExists(librarySource);
         }
         out.println("namespace=" + projection.namespace());
@@ -320,6 +347,94 @@ public final class HostIndexJarMain {
      * <p>码走 stdout 而不是 stderr，与产品路的判决行同一侧：读日志的人先看到相同的位置，再决定要不要读用法。
      * 用法本身留在 stderr——它是给人改命令用的，不是判决的一部分。
      */
+    /**
+     * 库清单台账的三档计数。
+     *
+     * <p>三档的语义由台账自己给（`fetch-loader-libs.sh` 产出），这里只负责把它们分开：
+     * <ul>
+     *   <li>{@code included}：并进了索引；</li>
+     *   <li>{@code excluded-by-rule}：按平台/分类器规则排除的（不是「拿不到」，也不是「没声明」）；</li>
+     *   <li>{@code missing}：台账说要有、这一版拿不到。</li>
+     * </ul>
+     *
+     * <p>{@code declared = included + missing}、{@code resolved = included}：**排除的不进分母**，
+     * 所以「我们按规则排除了几条」不会稀释分母、也不会被算成缺口；但它必须可见（理由分布同行走出去）。
+     */
+    record LibraryManifestCounts(
+            int included, int missing, int excludedByRule, String reasonBreakdown, java.util.List<String> missingList) {
+
+        int declared() {
+            return included + missing;
+        }
+
+        int resolved() {
+            return included;
+        }
+
+        boolean complete() {
+            return missing == 0;
+        }
+
+        String missingCoordinates() {
+            return "missing-coordinates=" + String.join(",", missingList);
+        }
+    }
+
+    /**
+     * 读台账：每行 {@code coordinate<TAB>status<TAB>reason<TAB>path}；首行表头与空行、{@code #} 注释跳过。
+     *
+     * <p>三种状态以外的值**不许被静默忽略**：那是台账格式变了而我们没跟上，折进任何一档都会让
+     * {@code coverage} 说一句不成立的话。
+     */
+    static LibraryManifestCounts readLibraryManifest(java.nio.file.Path manifest) throws java.io.IOException {
+        int included = 0;
+        int missing = 0;
+        int excluded = 0;
+        java.util.List<String> missingCoordinates = new java.util.ArrayList<>();
+        java.util.Map<String, Integer> reasons = new java.util.TreeMap<>();
+        for (String line : java.nio.file.Files.readAllLines(manifest, java.nio.charset.StandardCharsets.UTF_8)) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                continue;
+            }
+            String[] parts = trimmed.split("	", -1);
+            if (parts.length < 2 || "coordinate".equals(parts[0])) {
+                continue;
+            }
+            String coordinate = parts[0];
+            String status = parts[1];
+            String reason = parts.length > 2 ? parts[2] : "";
+            switch (status) {
+                case "included" -> included++;
+                case "missing" -> {
+                    missing++;
+                    missingCoordinates.add(coordinate);
+                }
+                case "excluded-by-rule" -> {
+                    excluded++;
+                    reasons.merge(reason.isBlank() ? "unspecified" : reason, 1, Integer::sum);
+                }
+                default -> throw new IllegalArgumentException(
+                        "台账里出现不认识的状态 \"" + status + "\"（坐标 " + coordinate + "）：三档之外的值不许折进任何一档");
+            }
+        }
+        StringBuilder breakdown = new StringBuilder();
+        reasons.entrySet().stream()
+                .sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed()
+                        .thenComparing(java.util.Map.Entry.comparingByKey()))
+                .forEach(entry -> {
+                    if (breakdown.length() > 0) {
+                        breakdown.append(' ');
+                    }
+                    breakdown.append(entry.getKey()).append('=').append(entry.getValue());
+                });
+        if (excluded == 0) {
+            breakdown.append("none");
+        }
+        return new LibraryManifestCounts(
+                included, missing, excluded, breakdown.toString(), java.util.List.copyOf(missingCoordinates));
+    }
+
     private static int usage(PrintStream out, PrintStream err, String problem) {
         out.println(USAGE_CODE + ": " + problem);
         err.println("用法: HostIndexJarMain <client.jar> <"
