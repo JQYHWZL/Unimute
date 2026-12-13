@@ -159,8 +159,9 @@ final class ClientModelScanner {
                     ClientRule.MODEL,
                     ClientRule.MODEL.field(),
                     entryName + " " + problem,
-                    "这个模型不是简单模型（只认 parent 与字符串 textures）；"
-                            + "带 elements/display/overrides 这类需要运行期几何或状态机的形状我们的渲染面还不承载",
+                    "这个模型不是简单模型（只认 parent、字符串 textures，以及不参与几何的元数据键"
+                            + " credit/format_version/__comment/__info/texture_size/gui_light/base）；"
+                            + "越界键要的是运行期几何或状态机，我们的渲染面还不承载",
                     entryName));
             return;
         }
@@ -213,15 +214,36 @@ final class ClientModelScanner {
                 entryName));
     }
 
-    /** {@code null} 表示可以规范化；否则是被拒的字段名（进未映射条目的形态里）。 */
+    /**
+     * 与几何无关的元数据键：原版与上游加载器都不拿它们塑造几何。
+     *
+     * <p>{@code credit} 是 Blockbench 的署名文本，{@code format_version} 是模型格式版本号，
+     * {@code __comment} / {@code __info} 是注释，{@code texture_size} 只在没有 {@code elements} 时才参与
+     * UV 推算（有几何的模型本来就被判结构性），{@code gui_light} 与 {@code base} 是界面提示。
+     * 把它们当结构性非法键，等于把一个只带署名的正常模型记成「我们承载不了」。
+     *
+     * <p>**不放进来的是**：{@code elements} / {@code display} / {@code overrides} / {@code loader}
+     * （真几何与运行期状态机），以及 {@code render_type} / {@code ambientocclusion}——
+     * 后两个改了渲染分层与遮蔽，收下却不真用就是假绿。
+     */
+    private static final java.util.Set<String> GEOMETRY_NEUTRAL_KEYS = java.util.Set.of(
+            "credit", "format_version", "__comment", "__info", "texture_size", "gui_light", "base");
+
+    /**
+     * {@code null} 表示可以规范化；否则是**全部**越界键的描述（首个 + 是否还有其它）。
+     *
+     * <p>以前这里按字段顺序返回遇到的第一个非法键，于是报表里看到 {@code <credit>} 会以为原因是署名——
+     * 同一份 JSON 里其实还带 {@code elements}。只报首键会让人按错误的键去分桶，所以这里把全部越界键写出来。
+     */
     private static String structuralProblem(JsonNode root) {
         if (root == null || !root.isObject()) {
             return "<root 不是对象>";
         }
+        java.util.List<String> offending = new java.util.ArrayList<>();
         Iterator<String> names = root.fieldNames();
         while (names.hasNext()) {
             String name = names.next();
-            if ("parent".equals(name)) {
+            if ("parent".equals(name) || GEOMETRY_NEUTRAL_KEYS.contains(name)) {
                 continue;
             }
             if ("textures".equals(name)) {
@@ -237,7 +259,14 @@ final class ClientModelScanner {
                 }
                 continue;
             }
-            return "<" + name + ">";
+            offending.add(name);
+        }
+        if (!offending.isEmpty()) {
+            java.util.List<String> rest = offending.subList(1, offending.size());
+            return "<" + offending.get(0) + ">"
+                    + (rest.isEmpty()
+                            ? "（唯一的越界键）"
+                            : "（另有 " + rest.size() + " 个越界键：" + String.join("、", rest) + "）");
         }
         JsonNode parent = root.get("parent");
         if (parent != null && !parent.isTextual()) {
