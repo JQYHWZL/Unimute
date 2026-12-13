@@ -38,7 +38,11 @@ import java.util.zip.ZipFile;
 final class ClientModelScanner {
 
     /** 扫描结果：认出的简单模型、认不出的声明、读过的 JSON 文件数。 */
-    record Scan(List<ModelDeclaration> mapped, List<UnmappedClientDeclaration> unmapped, int scannedFiles) {
+    record Scan(
+            List<ModelDeclaration> mapped,
+            List<UnmappedClientDeclaration> unmapped,
+            int scannedFiles,
+            int modelsWithoutParent) {
 
         Scan {
             mapped = List.copyOf(mapped);
@@ -50,7 +54,7 @@ final class ClientModelScanner {
         }
 
         static Scan notScanned() {
-            return new Scan(List.of(), List.of(), 0);
+            return new Scan(List.of(), List.of(), 0, 0);
         }
     }
 
@@ -70,6 +74,7 @@ final class ClientModelScanner {
         }
         List<ModelDeclaration> mapped = new ArrayList<>();
         List<UnmappedClientDeclaration> unmapped = new ArrayList<>();
+        int[] withoutParent = {0};
         int scanned = 0;
         try (ZipFile zip = new ZipFile(artifact.toFile())) {
             List<? extends ZipEntry> entries = zip.stream()
@@ -80,7 +85,7 @@ final class ClientModelScanner {
             for (ZipEntry entry : entries) {
                 scanned++;
                 try (InputStream stream = zip.getInputStream(entry)) {
-                    read(entry.getName(), stream.readAllBytes(), mapped, unmapped);
+                    read(entry.getName(), stream.readAllBytes(), mapped, unmapped, withoutParent);
                 }
             }
         } catch (IOException unreadable) {
@@ -88,7 +93,7 @@ final class ClientModelScanner {
             refuseUnreadable(artifact.getFileName().toString(),
                     "制品读不出来（" + unreadable.getMessage() + "），模型声明我们看不见", unmapped);
         }
-        return new Scan(mapped, unmapped, scanned);
+        return new Scan(mapped, unmapped, scanned, withoutParent[0]);
     }
 
     private static boolean isModelJson(ZipEntry entry) {
@@ -101,10 +106,15 @@ final class ClientModelScanner {
     }
 
     private static void read(
-            String entryName, byte[] bytes, List<ModelDeclaration> mapped, List<UnmappedClientDeclaration> unmapped) {
+            String entryName,
+            byte[] bytes,
+            List<ModelDeclaration> mapped,
+            List<UnmappedClientDeclaration> unmapped,
+            int[] withoutParent) {
         // 解析失败不是「这个模型没声明」：走 refuse* 出口落一条 SOURCE_UNPARSABLE 后跳过这个文件。
         // 用 ifPresent 而不是「拿到 null 再 return」，是为了让「跳过」在代码里就是一次 Optional 裂解。
-        parseModel(entryName, bytes, unmapped).ifPresent(root -> collect(entryName, root, mapped, unmapped));
+        parseModel(entryName, bytes, unmapped)
+                .ifPresent(root -> collect(entryName, root, mapped, unmapped, withoutParent));
     }
 
     /** 解析一份模型 JSON；读不出来时交给 {@link #refuseUnreadable} 留痕并返回空。 */
@@ -137,7 +147,11 @@ final class ClientModelScanner {
 
     /** 一份已解析的模型：简单的收成声明，带运行期形状的落未映射条目。 */
     private static void collect(
-            String entryName, JsonNode root, List<ModelDeclaration> mapped, List<UnmappedClientDeclaration> unmapped) {
+            String entryName,
+            JsonNode root,
+            List<ModelDeclaration> mapped,
+            List<UnmappedClientDeclaration> unmapped,
+            int[] withoutParent) {
         String identifier = identifierOf(entryName);
         String problem = structuralProblem(root);
         if (problem != null) {
@@ -163,17 +177,17 @@ final class ClientModelScanner {
         // 就让整个加载器 EXIT=3——**上游只是加载不了那个模型，我们却把整件踢出运行期**，性质是我们最严重的一档。
         // 现在按「我们承载不了的形态」落未映射条目：带规则号、带文件、带原因，制品继续加载。
         if (parent.isBlank()) {
-            unmapped.add(new UnmappedClientDeclaration(
-                    ClientRule.MODEL,
-                    ClientRule.MODEL.field(),
-                    entryName + " parent=<缺省>",
-                    "这个模型没有 parent（原版允许：缺省 parent 当 null，只有几何的模型不带父模型）；"
-                            + "我们的简单模型声明要求 parent 非空，所以这条声明我们承载不了",
-                    entryName));
+            // 缺省 parent 是**上游合法形态**（原版 ModelResolver 把缺省当 null，只有几何的模型不带父模型）。
+            // 此前这里把它记成「我们承载不了」——那是把上游允许的形态写成我方缺口；现在收成声明，
+            // 并打一行可 grep 的自证（这一格从缺口台账里消失了，必须留下它去哪了的证据）。
+            withoutParent[0]++;
+            System.out.println("client-model no-parent model=" + identifier + " source=" + entryName);
+            mapped.add(new ModelDeclaration(identifier, java.util.Optional.empty(), textures, entryName));
             return;
         }
         try {
-            mapped.add(new ModelDeclaration(identifier, normalizeReference(parent), textures, entryName));
+            mapped.add(new ModelDeclaration(
+                    identifier, java.util.Optional.of(normalizeReference(parent)), textures, entryName));
         } catch (IllegalArgumentException notNormalizable) {
             refuseUnnormalizable(entryName, notNormalizable, unmapped);
         }

@@ -185,7 +185,7 @@ public final class BootFailure {
      */
     public static String codeOf(Throwable broken) {
         return broken instanceof LinkageError
-                ? dev.unimute.host.HostLauncher.HOST_LOADER_UNRESOLVED
+                ? dev.unimute.failure.HostCodes.HOST_LOADER_UNRESOLVED
                 : dev.unimute.failure.CrashDiagnostic.CODE;
     }
 

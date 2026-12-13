@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.unimute.failure.HostCodes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -99,7 +100,7 @@ class HostShimSourceTest {
         try (HostClassLoader loader = HostClassLoader.open(hostJar, Map.of())) {
             ClassNotFoundException absent = assertThrows(ClassNotFoundException.class,
                     () -> loader.loadClass("net.fabricmc.api.NotAShimType"));
-            assertTrue(absent.getMessage().contains(HostClassLoader.CLASS_ABSENT),
+            assertTrue(absent.getMessage().contains(HostCodes.HOST_CLASS_ABSENT),
                     "缺垫片字节必须是带码失败: " + absent.getMessage());
             assertTrue(absent.getMessage().contains("net.fabricmc.api.NotAShimType"),
                     "证据必须点名缺哪个类: " + absent.getMessage());
