@@ -1,8 +1,8 @@
 # Unimute {{from-manifest:version}} 发布说明
 
-> 本文件是**骨架**：`scripts/release-notes.sh` 用 `build-manifest.json` 把本文件里的占位替换成实际值，再追加「已知缺口」表与「校验与签名」两节。
-> 占位只有三类：产物属性（`from-manifest:` + 清单键名）、实测读数（`run:` + run id + 40 位 head + 值，缺一即红）、以及「未取到」（`未取到:` + 理由，允许出现但必须在正文可见并计数）。
-> **本稿不手写任何读数**：所有数字都从占位来，替换不掉就是「未取到」。
+本说明由 `scripts/release-notes.sh` 从发布骨架 + `build-manifest.json` + `docs/known-gaps.md` 拼装，生成件与本文件一一对应。
+
+本说明里的读数全部带 `run id + head sha`；取不到的项在正文里以「**未取到**」标出，并在文末「来源与复算」一节说明原因。产品属性（版本、`headSha`、`jarDate`、产物 sha256、随包 libraries 计数）取自 `build-manifest.json`。
 
 ## 1. 这版是什么
 
@@ -60,5 +60,5 @@
 
 ## 8. 来源与复算
 
-- 本说明由 `scripts/release-notes.sh` 从本骨架 + `build-manifest.json` + `docs/known-gaps.md` 拼装；「已知缺口」一节原样摘自 `docs/known-gaps.md`，不改一字，行数由脚本核对。
+- 本说明由 `scripts/release-notes.sh` 从发布骨架 + `build-manifest.json` + `docs/known-gaps.md` 拼装；「已知缺口」一节原样摘自 `docs/known-gaps.md`，不改一字，行数由脚本核对。
 - 需要防篡改时，请从源码重建，并与 `build-manifest.json` 的 `git.headSha` 对账。
