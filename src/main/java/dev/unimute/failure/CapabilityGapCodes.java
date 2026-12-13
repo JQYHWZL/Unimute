@@ -34,13 +34,11 @@ public final class CapabilityGapCodes {
     public enum Code {
         /** 成员声明不是合法的 name+descriptor。<b>不是缺口</b>（模组的事），见类注释。 */
         MIXIN_TARGET_MEMBER_MALFORMED,
-        /** 构造器 / 静态初始化器：v1 不做语义推断。 */
-        MIXIN_TARGET_SCOPE_UNSUPPORTED,
         /**
          * refmap 里的**整条类型引用**解析不出来（不是成员名，是它指向的类型）。
          *
-         * <p>与 {@link #MIXIN_TARGET_SCOPE_UNSUPPORTED} 必须分开：那个码马上要表示「构造器级目标被承载」，
-         * 同一个码讲两件事会让报表把「我们不支持构造器注入」与「refmap 类型引用解析不出」混成一桶。
+         * <p>与「构造器级目标被承载」那一档必须分开：同一个码讲两件事会让报表把「我们不支持构造器注入」
+         * 与「refmap 类型引用解析不出」混成一桶。
          * 我方债：进 gaps、判决 PARTIALLY_EFFECTIVE、`--strict` 才中止。
          */
         MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED,
@@ -70,15 +68,6 @@ public final class CapabilityGapCodes {
          * 却无法替他挑」，归因是我们不做语义推断。混用一个码会让审计把「我们没做到」算成模组缺陷。
          */
         MIXIN_TARGET_MEMBER_AMBIGUOUS,
-        /**
-         * 目标成员存在，但对外不可访问：既不是 public / protected，也没有被 access widener 放宽。
-         *
-         * <p>判定是三态，理由文本里必须写清是哪一态，因为「不可访问」这个结论只对第三态成立：
-         * {@code ACCESSIBLE}（本来就是 public/protected，可见性不是失败原因）、
-         * {@code WIDENED}（被 AW 放宽过，所以「不可访问」不成立——这一态专门用来证明
-         * 「NOT_ACCESSIBLE」清单里哪些是假阳性）、{@code NOT_ACCESSIBLE}（确实不可访问且没有放宽）。
-         */
-        MIXIN_TARGET_NOT_ACCESSIBLE,
         /**
          * Mixin 的前缀通配选择器（{@code setupAnim*}）命中多个落点，而当前入口只接受单值。
          *
@@ -159,8 +148,6 @@ public final class CapabilityGapCodes {
          * 日志里什么都没有。
          */
         UI_BRAND_TITLE_THREAD_UNPROVEN,
-        /** 制品属于没有转换器的来源加载器（当前是 Forge）：我们没实现，不是模组缺陷。 */
-        SOURCE_LOADER_UNSUPPORTED,
         /** 入口点描述符里的某个参数类型不在宿主可提供清单内：宿主没实现该类型的实参来源，不是模组缺陷。 */
         ENTRYPOINT_ARGUMENT_UNSUPPORTED,
         /** MixinExtras 注入族（WrapOperation / ModifyExpressionValue / ModifyReturnValue / WrapMethod 等）：v1 只做五类原版注解。 */
@@ -247,9 +234,8 @@ public final class CapabilityGapCodes {
          *
          * <p>归模组侧：类是它给的、注解是它漏的，与我们看不看得见目标无关。此前这一行挂的是
          * {@link #MIXIN_TARGET_CLASS_UNRESOLVED}（「你想改的类不在我们看到的游戏类里」）——那句话是假的，
-         * 我们明明收到了这个类；也不是 {@link dev.unimute.failure.Refusals#MIXIN_DECLARATION_MISSING}（那条的意思是一个注入类都
-         * 没接到，是我方债）。两条都是错归因，所以单立一条，clause 用 CLS-032（模组声明缺陷不得折成
-         * 加载器插槽不完备）。
+         * 我们明明收到了这个类；也不是「一个注入类都没接到」那条台账事实（那是我方债）。两条都是错归因，
+         * 所以单立一条，clause 用 CLS-032（模组声明缺陷不得折成加载器插槽不完备）。
          */
         MIXIN_TARGETS_UNDECLARED,
         /**
@@ -489,16 +475,6 @@ public final class CapabilityGapCodes {
          */
         MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN,
         /**
-         * 我们在转换里看见了上游的启动插件声明（{@code META-INF/services/…}），但<b>我们从来没有那个阶段</b>。
-         *
-         * <p>它必须是我们这一栏的缺口，而不是「上游说没有插件」：我们一个 plugin 都不装载，
-         * 所以既不能回空列表（那等于告诉模组「问过了，确实没有」），也不能判它坏。
-         *
-         * <p>detail 必须写清三样：制品名、它声明的 service 文件路径、以及我们缺的那个阶段名。
-         * 少写阶段名，读报表的人会以为是插件内容不支持，而不是整段生命周期不存在。
-         */
-        LAUNCH_PLUGIN_UNSUPPORTED,
-        /**
          * 我们读到的宿主索引与当前生成器的指纹不符：**我们拿着过期索引在作答**。
          *
          * <p>归我方缺陷（{@code LOADER_DEFECT} + 缺口桶）。这条码存在的理由是本仓库记过多次的那个坑：
@@ -523,19 +499,6 @@ public final class CapabilityGapCodes {
          * 「我们欠多少」与「模组歧义多少」。
          */
         INJECT_PLAN_UNRESOLVED_AT_ARBITRATION,
-        /**
-         * 描述符都已就位、候选都合法，落点仍然定不下来（没有任何一条能被判为唯一）。
-         *
-         * <p>**进缺口桶**，判决 {@code PARTIALLY_EFFECTIVE}。为什么不只记台账：用户定的「非我方问题」只有
-         * 模组冲突、重名、重复、依赖不正常四类，落点定不下来不属于任何一类——它既不能进通过率的分子，
-         * 也不能算干净 PASS，只有缺口桶这一个合法位置。只记台账等于这条歧义在报表里没有任何后果。
-         * 台账负责说「我们做过什么选择」，缺口负责说「这一件没干净跑完」，两件事不能互相顶替。
-         *
-         * <p>与上游那条宽松规则的分工：裸名 + 多候选 + 无描述符时上游取第一条并留痕
-         * （{@code MIXIN_TARGET_FIRST_CANDIDATE_CHOSEN}，列全候选），那条**不产缺口、可以干净 PASS**。
-         * 本码只收那条规则覆盖不到的残渣。
-         */
-        INJECT_TARGET_AMBIGUOUS,
         /**
          * 制品的可读源解析不到：顶层 jar 不在、或嵌套层（JiJ）读不出来。
          *
@@ -621,36 +584,12 @@ public final class CapabilityGapCodes {
          */
         RESOURCE_PACK_FORMAT_INCOMPATIBLE,
         /**
-         * 转换期读到一条**我们没登记过**的声明形态。
-         *
-         * <p>归<b>我方债</b>：声明可能是合法的新写法，我们只是没见过。原先这类落进 {@code GapLedger#codeOf}
-         * 的兜底分支 {@code return null}，然后走 {@code CLS-006} 硬拒——等于把「我们不认识」说成「模组写坏了」，
-         * 而 {@code CLS-006} 管的是未映射的**声明**，不是我们视野的边界。
-         *
-         * <p>产出点：{@code convert/GapLedger#codeOf} 的兜底分支，{@code subject} 带声明名原文。
-         * 它存在的意义是把「有多少件制品是因为我们没见过的写法被拒的」变成一个**可数的数**——
-         * 这个数此前藏在 {@code CLS-006} 里，报表上根本看不见。
-         *
-         * <p>处置按缺口口径：记缺口、默认继续加载、{@code --strict} 才中止。
-         */
-        UNREGISTERED_DECLARATION_FORM,
-        /**
          * 模组订阅了事件，而那个事件类型我们提供不了（上游那个类在我们这里没有对应物）。
          *
          * <p>归<b>我方债</b>：模组的写法是合法的上游语义，是我们没铺到那个类型。处置按缺口口径——
          * 记一行、继续加载、{@code --strict} 才中止。
          */
         EVENT_TYPE_UNSUPPORTED,
-        /**
-         * 派发时要交给监听器的事件对象构造不出来（{@code payload=marker} 那种形态）。
-         *
-         * <p>归<b>我方债</b>：**绝不把标记串当事件对象递过去**——监听器形参是具体类型，模组第一行就会炸，
-         * 而炸点离现场很远。正确处置是这一次派发跳过、记本码、启动摘要逐条打印。
-         *
-         * <p>与拒绝码 {@code EVENT_DISPATCH_FAILED} 分属两栏：那个是监听器自己抛的（模组的事），
-         * 这个是我们连对象都没造出来（我们的事）。
-         */
-        EVENT_PAYLOAD_UNAVAILABLE,
         /**
          * 一次事件派发没能走完（部分监听器没被调用）。
          *
@@ -778,7 +717,6 @@ public final class CapabilityGapCodes {
     }
 
     private static final List<String> REGISTERED = List.of(
-            Code.MIXIN_TARGET_SCOPE_UNSUPPORTED.code(),
             Code.MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED.code(),
             Code.MIXIN_TARGET_CLASS_UNRESOLVED.code(),
             Code.MIXIN_TARGET_DESCRIPTOR_UNTRANSLATED.code(),
@@ -787,7 +725,6 @@ public final class CapabilityGapCodes {
             // 以下五枚是「同一事实的不同版本/不同侧面」，登记照旧；算不算债由 NOT_A_CAPABILITY_GAP 决定。
             // 它们曾经只进了枚举与测试清单、没进这张登记表，于是静态初始化在运行时抛 IllegalStateException——
             // 类初始化失败打中的是**所有消费者**，而闸门与编译都看不见它。
-            Code.MIXIN_TARGET_NOT_ACCESSIBLE.code(),
             Code.MIXIN_TARGET_WILDCARD_UNSUPPORTED.code(),
             Code.MIXIN_TARGET_SELECTOR_REGEX_UNSUPPORTED.code(),
             Code.MIXIN_SLICE_UNSUPPORTED.code(),
@@ -795,7 +732,6 @@ public final class CapabilityGapCodes {
             Code.MIXIN_TARGET_MEMBER_UNRESOLVED.code(),
             Code.MIXIN_TARGET_INHERITED_UNSUPPORTED.code(),
             Code.MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT.code(),
-            Code.SOURCE_LOADER_UNSUPPORTED.code(),
             Code.ENTRYPOINT_ARGUMENT_UNSUPPORTED.code(),
             Code.MIXIN_INJECTOR_UNSUPPORTED.code(),
             Code.MIXIN_REQUIRE_COUNT_UNSUPPORTED.code(),
@@ -846,10 +782,8 @@ public final class CapabilityGapCodes {
             Code.MIXIN_TARGET_SIGNATURE_NOT_PROVEN.code(),
             Code.MIXIN_TARGET_MEMBER_NOT_PROVEN.code(),
             Code.MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN.code(),
-            Code.LAUNCH_PLUGIN_UNSUPPORTED.code(),
             Code.HOST_INDEX_PROVENANCE_MISMATCH.code(),
             Code.INJECT_PLAN_UNRESOLVED_AT_ARBITRATION.code(),
-            Code.INJECT_TARGET_AMBIGUOUS.code(),
             Code.MOD_ARTIFACT_UNRESOLVED.code(),
             Code.INJECTION_NO_PLAN.code(),
             // 枚举里有、按判据不算我方债的码也登记在这里：登记表要与枚举一一对应（稳定性检查不变），
@@ -872,10 +806,8 @@ public final class CapabilityGapCodes {
             // 2026-12-02：资源包 pack_format 认不认（我方债、不阻断）。
             Code.RESOURCE_PACK_FORMAT_INCOMPATIBLE.code(),
             // 转换期读到没登记过的声明形态：我们没见过，不是模组写坏。
-            Code.UNREGISTERED_DECLARATION_FORM.code(),
             // 2026-12-02 第四批：事件面与注册面的四处缺口（UNIM-97 报的「登记与产出分处两地」）。
             Code.EVENT_TYPE_UNSUPPORTED.code(),
-            Code.EVENT_PAYLOAD_UNAVAILABLE.code(),
             Code.EVENT_DISPATCH_INCOMPLETE.code(),
             Code.REGISTRY_VALUE_ABSENT.code(),
             // 2026-12-04：宿主装配阶段补静态成员那一路未接（XKX-83）。产出点 host/HostClassLoader，
@@ -964,7 +896,6 @@ public final class CapabilityGapCodes {
         INJECTOR,
         INJECT_LAYER,
         LANGUAGE_ADAPTER,
-        LAUNCH_SIDE,
         MEMBER_NAMESPACE,
         MIXIN_PLUGIN,
         NESTED_JAR,
@@ -974,7 +905,6 @@ public final class CapabilityGapCodes {
         SELECTOR_ARBITRATION,
         SLICE_FORM,
         SLOT_RESOLUTION,
-        SOURCE_LOADER,
         SOURCE_SIDE;
     }
 
@@ -1011,7 +941,6 @@ public final class CapabilityGapCodes {
                 Code.ENTRYPOINT_METHOD_REFERENCE_UNRESOLVED,
                 Code.EVENT_DISPATCH_INCOMPLETE,
                 Code.EVENT_LISTENER_UNRESOLVED,
-                Code.EVENT_PAYLOAD_UNAVAILABLE,
                 Code.EVENT_TYPE_UNSUPPORTED,
                 Code.EVENT_UNMAPPED,
                 Code.INJECTION_NO_PLAN,
@@ -1046,7 +975,6 @@ public final class CapabilityGapCodes {
                 Code.SLICE_ELEMENT_UNSUPPORTED,
                 Code.SLICE_SPECIFIER_UNSUPPORTED);
         put(map, Family.LANGUAGE_ADAPTER, Code.LANGUAGE_ADAPTER_UNSUPPORTED);
-        put(map, Family.LAUNCH_SIDE, Code.LAUNCH_PLUGIN_UNSUPPORTED);
         put(
                 map,
                 Family.MEMBER_NAMESPACE,
@@ -1062,7 +990,7 @@ public final class CapabilityGapCodes {
         put(map, Family.NESTED_JAR, Code.NESTED_JAR_UNSUPPORTED);
         put(map, Family.REQUIRE_COUNT, Code.MIXIN_REQUIRE_COUNT_UNSUPPORTED);
         put(map, Family.RESOURCE_SIDE, Code.RESOURCE_PACK_FORMAT_INCOMPATIBLE);
-        put(map, Family.SELECTOR_ARBITRATION, Code.INJECT_PLAN_UNRESOLVED_AT_ARBITRATION, Code.INJECT_TARGET_AMBIGUOUS);
+        put(map, Family.SELECTOR_ARBITRATION, Code.INJECT_PLAN_UNRESOLVED_AT_ARBITRATION);
         put(map, Family.SLICE_FORM, Code.MIXIN_SLICE_FORM_UNIMPLEMENTED, Code.MIXIN_SLICE_UNSUPPORTED);
         put(
                 map,
@@ -1076,14 +1004,11 @@ public final class CapabilityGapCodes {
                 Code.MIXIN_TARGET_MEMBER_NOT_PROVEN,
                 Code.MIXIN_TARGET_MEMBER_UNRESOLVED,
                 Code.MIXIN_TARGET_NAME_NOT_PROJECTED,
-                Code.MIXIN_TARGET_NOT_ACCESSIBLE,
-                Code.MIXIN_TARGET_SCOPE_UNSUPPORTED,
                 Code.MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN,
                 Code.MIXIN_TARGET_SELECTOR_REGEX_UNSUPPORTED,
                 Code.MIXIN_TARGET_SIGNATURE_NOT_PROVEN,
                 Code.MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED,
                 Code.MIXIN_TARGET_WILDCARD_UNSUPPORTED);
-        put(map, Family.SOURCE_LOADER, Code.SOURCE_LOADER_UNSUPPORTED);
         put(
                 map,
                 Family.SOURCE_SIDE,
@@ -1097,8 +1022,7 @@ public final class CapabilityGapCodes {
                 Code.REFMAP_DECLARED_BUT_ABSENT,
                 Code.SRG_PROJECTION_UNAVAILABLE,
                 Code.UNIQUE_CLASS_LEVEL_UNSUPPORTED,
-                Code.UNIQUE_MEMBER_UNSUPPORTED,
-                Code.UNREGISTERED_DECLARATION_FORM);
+                Code.UNIQUE_MEMBER_UNSUPPORTED);
         return Collections.unmodifiableMap(map);
     }
 
