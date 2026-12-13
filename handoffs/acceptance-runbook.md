@@ -171,6 +171,36 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
+### 4.8 装载面的三个数：`gap-artifacts` / `gap-lines` / `not-effective-lines` 单位不同
+
+两处报到过「有缺口件数 > 0 而 GAP 明细 = 0」的自相矛盾（`cloth-config`：1/0；`c2me-fabric`：11/0）。核查结论：
+**不是藏账，是我这边的列名把三件不同的事压成了一词。**
+
+| 数 | 定义 | 单位 |
+| --- | --- | --- |
+| `gap-artifacts` | 产品 `LoadReport.summary().gaps`：**PARTIALLY_EFFECTIVE 的报告件数** | 件（**报告件**：jarjar 子模组各算一件，不等于输入 jar 数） |
+| `gap-lines` | `Kind.GAP` 的**明细行**条数 | 行 |
+| `not-effective-lines` | 全部「没生效」明细条数：`StepStatus.notEffective()`（REFUSED / NOT_REGISTERED / NOT_DISPATCHED / GAP / SKIPPED / SUPERSEDED）\+ `LOCATED` | 行 |
+
+`LoadReport.Artifact.deriveDelivered` 的规则：只要有一条负例或一条 `UNKNOWN`，整件就是 `PARTIALLY_EFFECTIVE`。
+所以**件数的来源远不止 GAP 明细**——事件没派发（`SUBSCRIPTION/NOT_DISPATCHED`）、入口点被跳过、注入点 `LOCATED`
+未落地、乃至任一 `UNKNOWN`，都会让一件进 `gap-artifacts`，而 `gap-lines` 仍是 0。**三个数不必相等。**
+
+实据（CI `run 49087081800 / head f7a60560a`，45 件）：
+```
+cloth-config-11.1.136-forge.jar              gap-artifacts=1   gap-lines=0
+c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (该 jar 展开出 27 个模组行，其中 11 行 PARTIALLY_EFFECTIVE)
+```
+
+**判据（哪种合法、哪种是缺陷）**：
+1. `gap-artifacts > 0 且 gap-lines = 0` **合法**，前提是 `not-effective-lines > 0`——说明缺口的成因在非 GAP 明细里（事件/入口点/注入未落地），要看得再细就去读 `LoadReport` 的逐条明细。
+2. `gap-artifacts > 0 且 gap-lines = 0 且 not-effective-lines = 0` **是缺陷**（有计数没明细 = 藏账），产出侧必须补明细。
+3. 三个数**都不是通过率**：判 `PASS(load)` 只认 `gap-artifacts = 0`（`Summary.gaps == 0`），这是唯一判据。
+
+**跟进**：列名把三件事压成一词，读的人会当成同一件。真正的修法是重命名（`partial-report-artifacts` / `gap-detail-lines` / `not-effective-lines`），
+但那条要同时改 `HostAssembleProbe`、`load-side-acceptance.sh`、`two-face-table.sh` 与 `acceptance-ci-report.sh`
+（跨两条线程），**本笔先加第三个数 + 写死定义**，重命名另开一件。
+
 ### 4.7 注入面读数必须带 `classes=`（零的语义取决于分母）
 
 2026-12-13（UNIM-163 实测）：`LoaderMain --run` 那条路径上 `injection applied=0 located=0 refused=0 **classes=0**`——

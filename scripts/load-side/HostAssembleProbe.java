@@ -121,6 +121,16 @@ public final class HostAssembleProbe {
                     break;
                 }
             }
+            // 「没有生效的明细」条数：**这才是 gap-artifacts 的来源**，它不限于 Kind.GAP。
+            // deriveDelivered 把 notEffective()（REFUSED/NOT_REGISTERED/NOT_DISPATCHED/GAP/SKIPPED/SUPERSEDED）
+            // 与 LOCATED 都算负例；任何一条出现就让整件成为 PARTIALLY_EFFECTIVE。
+            // 所以「有缺口的件数 > GAP 明细条数」可以是合法的（例如事件没派发、入口点被跳过），
+            // 两个数单位不同（件 / 行），不许互相替换。
+            long notEffectiveLines = report.artifacts().stream()
+                    .flatMap(each -> each.details().stream())
+                    .filter(detail -> detail.status().notEffective()
+                            || detail.status() == dev.unimute.failure.LoadReport.StepStatus.LOCATED)
+                    .count();
             String firstGap = gapCodes.isEmpty() ? "-" : gapCodes.get(0);
             // 全部码一起给出去：滚轮要按「环境/结构性行」分节，只看首条码会把环境行当成制品缺口。
             String gapCodeList = gapCodes.isEmpty() ? "-" : String.join(",", gapCodes);
@@ -129,6 +139,7 @@ public final class HostAssembleProbe {
                     + " gap-lines=" + gapLines
                     + " first-gap=" + firstGap
                     + " gap-codes=" + gapCodeList
+                    + " not-effective-lines=" + notEffectiveLines
                     + " classes=" + injectionClasses
                     + " total=" + summary.total()
                     + " loaded=" + summary.loaded()
