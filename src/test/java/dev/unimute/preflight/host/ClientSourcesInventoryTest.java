@@ -43,7 +43,7 @@ class ClientSourcesInventoryTest {
         assertTrue(registry.libraryJarCount().isEmpty(),
                 "没拿到清单 = 未知，不是 0；0 是「拿到了、里面一条都没有」: " + registry.libraryJarCount());
         assertTrue(registry.libraryInventory().isEmpty(), "这一格必须是空的，才与「零条」分得开");
-        assertTrue(registry.attributionEvidence(ENTITY).contains("libs=?"),
+        assertTrue(registry.attributionEvidence(ENTITY).contains("libs=absent"),
                 "未知印 ?，不印 0: " + registry.attributionEvidence(ENTITY));
     }
 
