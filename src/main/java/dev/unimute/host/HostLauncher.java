@@ -263,6 +263,30 @@ public final class HostLauncher {
             String targetNamespace,
             Consumer<String> out)
             throws LaunchRefused, IOException {
+        return assemble(gameArgs, hostJar, mappings, libraries, modJars, modJars, strict, targetNamespace, out);
+    }
+
+    /**
+     * 同上，另带**提供方清单**（判定集合与提供方集合分开）。
+     *
+     * <p>为什么要分开：逐件面判一件时，它的提供方常常在别的件里（同一批的其余制品，或它们夹带的模块）。
+     * 不给这份清单，「提供方不在本次判定集合里」就只能记成「没人提供」——玩家装了 fabric-api 却被告知
+     * 「没装必需依赖」，那句话是假的。{@code inventory} 的件只当提供方：不判、不进 {@code LOAD_ARTIFACT}、
+     * 不进分母（细节见 {@link LoaderPipeline#convert(List, List)}）。
+     *
+     * @param inventory 只当提供方的制品；传 {@code modJars} 与不传这个开关等价
+     */
+    public static Assembly assemble(
+            List<String> gameArgs,
+            Path hostJar,
+            Path mappings,
+            List<Path> libraries,
+            List<Path> modJars,
+            List<Path> inventory,
+            boolean strict,
+            String targetNamespace,
+            Consumer<String> out)
+            throws LaunchRefused, IOException {
         // 报告来源在**装配之前**登记：任何一条拒绝路径都要能报告。放在注入与绑定之后是错的——
         // 第二次真启动就死在「报告来源没有登记」，那条拒绝把一次走到注入的启动判成了加载器缺陷。
         LoadReportHandle.startNewSession();
@@ -325,7 +349,7 @@ public final class HostLauncher {
         // 而按类算的预算在这里拿不到（还没读字节）。
         WatchdogHooks.stage("STAGE_MODS_SCAN", "jars=" + modJars.size(), modJars.size());
         LoaderPipeline pipeline = new LoaderPipeline();
-        LoaderPipeline.Verdict verdict = pipeline.load(modJars, index);
+        LoaderPipeline.Verdict verdict = pipeline.load(modJars, inventory, index);
         // 装配返回值的**每一档都要有归宿**，写成一个穷尽的 switch：sealed 接口多出一档时这里编译不过，
         // 而不是静默落到一条「未登记的判决形态」把整次启动打死。真实事故：iris 打出 PartiallyRefused，
         // 那一档此前没有消费者，于是一律落成「宿主加载器建不起来」——任何走到「部分拒绝」的制品都会撞同一扇门。

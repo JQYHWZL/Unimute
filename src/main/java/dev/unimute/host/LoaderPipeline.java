@@ -134,6 +134,14 @@ public final class LoaderPipeline {
      */
     private final List<ArtifactOutcome> artifactOutcomes = new ArrayList<>();
 
+    /**
+     * 本次只当**提供方**、不参与判决的模组（{@code --inventory} 那边转出来的）。
+     *
+     * <p>它们进依赖求值的候选表与夹带清单，<b>不进</b> {@link #artifactOutcomes}、不进 {@code LOAD_ARTIFACT}
+     * 行、不进通过率分母：「没判过」的件出现在分母里，比「提供方找不到」更贵——前者会让通过率凭空变好看。
+     */
+    private final List<UmIr.Mod> inventoryMods = new ArrayList<>();
+
     /** 能力缺口造成的欠账（{@code UNMAPPED_DECLARATIONS} 一族）：默认继续加载，进启动摘要逐条写。 */
     private final List<String> unmappedDebts = new ArrayList<>();
 
@@ -553,10 +561,22 @@ public final class LoaderPipeline {
      * <p>宿主作答的身份（{@code minecraft} / {@code forge} / …）不扣掉声明，改为按「已提供 id」交给求值器：
      * 同一条结论，但会留下第 0 档的解析记录——扣掉的做法让「这件声明为谁满足」在报表里不存在。
      */
-    private DependencyGraph.Outcome resolveDependencies(List<UmIr.Mod> mods) {
+    private DependencyGraph.Outcome resolveDependencies(List<UmIr.Mod> mods, List<UmIr.Mod> inventory) {
         List<String> missingBundled = new ArrayList<>();
         List<DependencySources.Candidate> candidates = new ArrayList<>();
+        // 候选表从「判定集合 + 提供方集合」合并建：提供方可能只出现在 inventory 里（玩家把它装在另一批）。
+        // 判定集合仍是 mods——inventory 的件不许因此获得判决，只许被当成「谁提供了这个 id」。
+        List<UmIr.Mod> providers = new ArrayList<>(mods);
+        java.util.Set<String> knownIds = new java.util.LinkedHashSet<>();
         for (UmIr.Mod mod : mods) {
+            knownIds.add(mod.artifact().fileName() + "|" + mod.mod().id());
+        }
+        for (UmIr.Mod mod : inventory) {
+            if (knownIds.add(mod.artifact().fileName() + "|" + mod.mod().id())) {
+                providers.add(mod);
+            }
+        }
+        for (UmIr.Mod mod : providers) {
             String modId = mod.mod().id();
             String fileName = mod.artifact().fileName();
             // 内嵌模块（JiJ）的 `artifact().fileName()` 是**内层 jar 名**，而 `bundledByArtifact` 与
@@ -907,8 +927,38 @@ public final class LoaderPipeline {
         AccessWidenerEngine.install(wideners);
     }
 
-    /** CONVERT 阶段：制品 → UMIR。任一份制品被拒绝即整体拒绝（CLS-006）。 */
+    /** CONVERT 阶段（判定集合 = 提供方集合）：制品 → UMIR。任一份制品被拒绝即整体拒绝（CLS-006）。 */
     public Stage convert(List<Path> ordered) throws IOException {
+        return convert(ordered, List.of());
+    }
+
+    /**
+     * CONVERT 阶段：判定 {@code ordered}，另把 {@code inventory} 里**不在判定集合内**的件当提供方取材。
+     *
+     * <p><b>取材与入账必须分开</b>：inventory 的件要给出 {@code UmIr.Mod} 与它的夹带清单（第 3 档），
+     * 否则「提供方在另一个集合里」这种形态永远解不出；但它们不许落进 {@code artifactOutcomes}、不许进
+     * {@code LOAD_ARTIFACT} 行、不许进分母——那些是「判过的件」的账。
+     */
+    public Stage convert(List<Path> ordered, List<Path> inventory) throws IOException {
+        Stage judged = convertJudged(ordered);
+        java.util.Set<Path> judgedPaths = new java.util.LinkedHashSet<>();
+        for (Path path : ordered) {
+            judgedPaths.add(path.toAbsolutePath().normalize());
+        }
+        for (Path path : inventory) {
+            if (judgedPaths.contains(path.toAbsolutePath().normalize())) {
+                continue;
+            }
+            Stage outcome = convertOne(path);
+            if (outcome instanceof Stage.Converted converted) {
+                inventoryMods.addAll(converted.mods());
+            }
+            // 取材失败不记账也不拒绝：inventory 是「我们手上有哪些提供方」的线索，不是判决对象。
+        }
+        return judged;
+    }
+
+    private Stage convertJudged(List<Path> ordered) throws IOException {
         List<UmIr.Mod> mods = new ArrayList<>();
         // 单元是制品级事实：逐件收，合并成这一批的清单（与 mods 的合并同源，不重新展开一遍）。
         List<UmIr.LoadUnit> units = new ArrayList<>();
@@ -1767,7 +1817,12 @@ public final class LoaderPipeline {
     }
 
     public Verdict load(List<Path> modJars, InjectionTargetRegistry host) throws IOException {
-        Stage converted = convert(ordered(modJars));
+        return load(modJars, List.of(), host);
+    }
+
+    /** 判定 {@code modJars}，另把 {@code inventory} 当提供方（不判、不进分母）。 */
+    public Verdict load(List<Path> modJars, List<Path> inventory, InjectionTargetRegistry host) throws IOException {
+        Stage converted = convert(ordered(modJars), ordered(inventory));
         if (converted instanceof Stage.Refused refused) {
             return new Verdict.Refused(refused.refusals(), List.of());
         }
@@ -1781,7 +1836,7 @@ public final class LoaderPipeline {
         List<LoadRefusal> preflightRefusals = new ArrayList<>();
         // 依赖判定本身是「先收全部 modIds 与依赖声明、再一次判」——跨集合依赖（A 依赖 B、B 只是排在后面）
         // 因此成立；单件隔离才会产生「A 缺 B」那种假拒。收齐之后按 modId 归因，被拒的剔出去、其余继续。
-        DependencyGraph.Verdict dependencies = resolveDependencies(survivors).verdict();
+        DependencyGraph.Verdict dependencies = resolveDependencies(survivors, inventoryMods).verdict();
         if (dependencies instanceof DependencyGraph.Verdict.Refused refusedDependencies) {
             // 冲突类（依赖冲突）一律整组拒绝：不做「先到者胜、后者摘掉」，那等于替玩家挑一个模组。
             if (refusedDependencies.refusals().stream().anyMatch(LoaderPipeline::isConflict)) {
