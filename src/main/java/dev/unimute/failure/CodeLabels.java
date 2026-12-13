@@ -936,6 +936,16 @@ public final class CodeLabels {
                 "按描述文件的字段类型改过来，或删掉重复声明的那一项；出错的字段与期望类型见证据段。",
                 "CLS-006"));
         register(map, new Label(
+                Refusals.MOD_METADATA_MISSING_FIELD, Owner.MOD_DEFECT,
+                "这个模组的描述文件少写了必填的一项，加载器没有它没法装；这件模组这次没有加载。",
+                "补上缺的那一项；缺的键、它在文件里的位置与读到的值见证据段。",
+                "CLS-006"));
+        register(map, new Label(
+                Refusals.MOD_METADATA_ROOT_NOT_OBJECT, Owner.MOD_DEFECT,
+                "这个模组的描述文件整体写成了另一种格式，加载器读不出其中的声明；这件模组这次没有加载。",
+                "把描述文件的根节点写成对象（花括号包起来的那份）；实际类型与期望类型见证据段。",
+                "CLS-006"));
+        register(map, new Label(
                 Refusals.MIXIN_CONFIG_INVALID, Owner.MOD_DEFECT,
                 "这个模组的注入配置文件写得不合法，读不出该注入什么；这件模组这次没有加载。",
                 "把注入配置那一项改成合法取值；坏掉的键路径与原文见证据段。",
