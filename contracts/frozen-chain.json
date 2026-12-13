@@ -3528,5 +3528,17 @@
     "changed" : [ "build.gradle", "contracts/compat.json" ],
     "removed" : [ ],
     "reason" : "批 55 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 的 files(...) 串在 libs/logging-1.1.1.jar 之后加 libs/slf4j-api-2.0.1.jar——gameTest 真跑 20 tests / 4 failed 统一撞 NoClassDefFoundError: org/slf4j/MarkerFactory，是同一处 classpath 的第三个缺口，build.gradle 自己的注释早就预告过）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 327,
+    "version" : "1.2.353",
+    "manifestSha256" : "67c825a3336963714e9ba4b983955dc8ff1a52ec7ae3a1563f677a4771bb17a0",
+    "anchorSha256" : "dcff040372550c5726063a82ca5dbbb386be72ad2f494e76092ab5bb071964ac",
+    "previousEntrySha256" : "d94a213b383bd4953977968d72abd724e9791f4dafa42413f2bf8d20d9c8cf10",
+    "commit" : "86232b6be8d67980fff29558011f9f60b8ecfa14",
+    "parentCommit" : "b350d2e3577f9171f669ad224816d4c86be13576",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
+    "removed" : [ ],
+    "reason" : "批 56 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期加 io.netty:netty-common:4.1.82.Final——第四发真跑撞 NoClassDefFoundError: io/netty/util/ResourceLeakDetector$Level 并连带 class_155 初始化失败；已核 src/main/java/io/netty/** 无自有垫片，故可放真 jar）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。"
   } ]
 }

@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.352",
+  "frozenVersion" : "1.2.353",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 55 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 的 files(...) 串在 libs/logging-1.1.1.jar 之后加 libs/slf4j-api-2.0.1.jar——gameTest 真跑 20 tests / 4 failed 统一撞 NoClassDefFoundError: org/slf4j/MarkerFactory，是同一处 classpath 的第三个缺口，build.gradle 自己的注释早就预告过）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
+    "reason" : "批 56 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期加 io.netty:netty-common:4.1.82.Final——第四发真跑撞 NoClassDefFoundError: io/netty/util/ResourceLeakDetector$Level 并连带 class_155 初始化失败；已核 src/main/java/io/netty/** 无自有垫片，故可放真 jar）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
     "added" : [ ],
-    "changed" : [ "build.gradle（220f57e813647f4993ff5f8c2322d94456e94536a67e989d540931c1fa8eb8e0 → 25abc8da4521d76fdc384cd356cef456f9dfcb273852112c55aae444261ccc8e）", "contracts/compat.json（f01fce4c38bc32db4b24f95783a18b53bedac8cd88c943f421934dab4835e76d → b16fc44ff022fa94b2df55215953be5776b218f8a77cfe243443e45f5f744d83）" ],
+    "changed" : [ "build.gradle（25abc8da4521d76fdc384cd356cef456f9dfcb273852112c55aae444261ccc8e → 1e879dbe7b2a0c5df10d50eb9fffc17279aa4f9d1758114eaaa97b7056a1c5a9）", "contracts/compat.json（b16fc44ff022fa94b2df55215953be5776b218f8a77cfe243443e45f5f744d83 → e332866b0ce211738b5082b3ec09bea45b7411a5cf988d8e26d243cca72614e5）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1673,6 +1673,11 @@
     "added" : [ ],
     "changed" : [ "build.gradle（220f57e813647f4993ff5f8c2322d94456e94536a67e989d540931c1fa8eb8e0 → 25abc8da4521d76fdc384cd356cef456f9dfcb273852112c55aae444261ccc8e）", "contracts/compat.json（f01fce4c38bc32db4b24f95783a18b53bedac8cd88c943f421934dab4835e76d → b16fc44ff022fa94b2df55215953be5776b218f8a77cfe243443e45f5f744d83）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 56 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期加 io.netty:netty-common:4.1.82.Final——第四发真跑撞 NoClassDefFoundError: io/netty/util/ResourceLeakDetector$Level 并连带 class_155 初始化失败；已核 src/main/java/io/netty/** 无自有垫片，故可放真 jar）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "build.gradle（25abc8da4521d76fdc384cd356cef456f9dfcb273852112c55aae444261ccc8e → 1e879dbe7b2a0c5df10d50eb9fffc17279aa4f9d1758114eaaa97b7056a1c5a9）", "contracts/compat.json（b16fc44ff022fa94b2df55215953be5776b218f8a77cfe243443e45f5f744d83 → e332866b0ce211738b5082b3ec09bea45b7411a5cf988d8e26d243cca72614e5）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2358,13 +2363,13 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "25abc8da4521d76fdc384cd356cef456f9dfcb273852112c55aae444261ccc8e"
+    "sha256" : "1e879dbe7b2a0c5df10d50eb9fffc17279aa4f9d1758114eaaa97b7056a1c5a9"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "b16fc44ff022fa94b2df55215953be5776b218f8a77cfe243443e45f5f744d83"
+    "sha256" : "e332866b0ce211738b5082b3ec09bea45b7411a5cf988d8e26d243cca72614e5"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
