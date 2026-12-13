@@ -171,6 +171,22 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
+### 4.7 注入面读数必须带 `classes=`（零的语义取决于分母）
+
+2026-12-13（UNIM-163 实测）：`LoaderMain --run` 那条路径上 `injection applied=0 located=0 refused=0 **classes=0**`——
+宿主类根本没被载入，注入没有机会对任何类跑。所以「`applied=0`」既可能是「没生成计划」，也可能是「没有类可改」。
+
+规矩：
+
+1. 任何「注入没生效 / 拒口不可达 / 0 次」的结论**必须附 `classes=`**；`classes=0` 时该结论一律记「**不可观测**」，
+   不许记「没发生」。
+2. 要观测注入面用 `scripts/load-side/HostAssembleProbe.java`（它真的 `define` 类并跑注入）：`LOAD …` 行上带
+   `classes=<injection-class-table 的值>`；缺这一行时写 `classes=unknown`，**不写 0**。
+3. 与「`grep -c` 零命中 ≠ 不存在」「查不到 ≠ 不存在」同族：**零的语义取决于分母**。
+
+实据（本机 1.20.1 客户端 jar + 单版本库集）：`LOAD artifact=cloth-config-11.1.136-forge.jar … classes=38260`——
+分母在，才轮得到讨论 `applied`。
+
 ### 4.6 归属翻向（`attribution-flips`）：接新通道必须回答「把哪些债推给了模组」
 
 每接一条新通道（新的映射/投影/归因规则），必须回答：**它把哪些原本记在我方视野（我方债）的条目推到了模组头上。**
