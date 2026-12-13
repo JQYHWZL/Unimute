@@ -45,7 +45,7 @@ final class RegistrySiteScanner {
         /** Forge {@code DeferredRegister.create(IForgeRegistry, String)}：创建延迟注册器。 */
         FORGE_DEFERRED_CREATE(true, ""),
         /** Forge {@code DeferredRegister.register(IEventBus)}：把延迟项真正挂到总线上（落地时刻）。 */
-        FORGE_DEFERRED_TO_BUS(false, "延迟项要等事件总线派发 RegisterEvent 才落地，我们的事件总线还没接进启动路径"),
+        FORGE_DEFERRED_TO_BUS(true, ""),
         /** 原版 {@code Registry.register(Registry, Identifier, T)}：Fabric 制品走的就是这条，不需要垫片。 */
         VANILLA_REGISTER(true, ""),
         /** Forge {@code RegisterEvent.register(ResourceKey, Consumer)}：在事件的消费者里登记注册项。 */

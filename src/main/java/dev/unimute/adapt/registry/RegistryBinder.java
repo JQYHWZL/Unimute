@@ -82,6 +82,13 @@ public final class RegistryBinder {
                             "把没扫过的注册扫描结果交给了绑定: modId=" + modId);
                 }
                 for (UnmappedRegistryCall unmapped : scan.unmapped()) {
+                    // 诊断（默认关闭）：只读，不改判据。用于回答「这枚码到底是哪几条规则产的」——
+                    // 没有这一行，报表只能给到「某件 N 条」，给不出 RC00x 的分布。
+                    if (Boolean.getBoolean("unimute.diagnose.registryUnmapped")) {
+                        System.out.println("registry-unmapped rule=" + unmapped.rule().id()
+                                + " field=" + unmapped.field() + " shape=" + unmapped.shape()
+                                + " source=" + unmapped.sourceRef());
+                    }
                     // 认不出的注册调用 = 我们适配面不全，不是模组声明非法：记缺口、继续加载，
                     // --strict 下由装配层把缺口当拒绝（那一条在 LoaderMain 里）。
                     gaps.add(new HostRunner.Gap(
