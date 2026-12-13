@@ -166,15 +166,30 @@ fi
 echo "DIST_BUILD_STAMP time=$STAMP_TIME matches=sourceEpochUtc"
 
 # ---- 自检 3：可启动（退出码与「usage 形」并行判，别只判码） -------------------------------
-SMOKE_ERR=$(mktemp 2>/dev/null) || fail smoke "建不出临时文件"
-set +e
-java -jar "$(jar_path "$LOADER_JAR")" >/dev/null 2>"$SMOKE_ERR"
-SMOKE_RC=$?
-set -e
-SMOKE_FIRST=$(head -n1 "$SMOKE_ERR" 2>/dev/null)
-rm -f "$SMOKE_ERR"
+# 启动必须带依赖：`unimute-loader.jar` **不是** fat jar（`lib/` 单独发），直接 `java -jar` 会
+# `无法初始化主类 dev.unimute.host.LoaderMain`（实测）。所以按 loader-dist 自己的 classpath 形态跑：
+# `<jar> + lib/*.jar`，主类 `dev.unimute.host.LoaderMain`。
+# `--artifact-from` 模式（写最终清单那一步）拿不到 `lib/`，此时**跳过并写明原因**——跳过不许装成通过。
+SMOKE_LIB_DIR="${DIST:+$DIST/lib}"
+if [ -n "${SMOKE_LIB_DIR:-}" ] && [ -d "$SMOKE_LIB_DIR" ]; then
+  SMOKE_CP=$(jar_path "$LOADER_JAR")
+  for lib in $( cd "$SMOKE_LIB_DIR" && find . -maxdepth 1 -type f -name '*.jar' -printf '%f\n' | sort ); do
+    SMOKE_CP="$SMOKE_CP:$(jar_path "$SMOKE_LIB_DIR/$lib")"
+  done
+  SMOKE_ERR=$(mktemp 2>/dev/null) || fail smoke "建不出临时文件"
+  set +e
+  java -cp "$SMOKE_CP" dev.unimute.host.LoaderMain >/dev/null 2>"$SMOKE_ERR"
+  SMOKE_RC=$?
+  set -e
+  SMOKE_FIRST=$(head -n1 "$SMOKE_ERR" 2>/dev/null)
+  rm -f "$SMOKE_ERR"
+else
+  echo "DIST_SMOKE skipped=libs-unavailable（该模式拿不到 lib/；与 A/B 逐字节相同的那份已在 A/B 里验过启动）"
+  SMOKE_RC=2
+  SMOKE_FIRST=
+fi
 if [ "$SMOKE_RC" != "2" ]; then
-  fail smoke "java -jar 无参退出码=$SMOKE_RC（应为 2=usage）；首行=$SMOKE_FIRST"
+  fail smoke "无参启动退出码=$SMOKE_RC（应为 2=usage）；首行=$SMOKE_FIRST"
 fi
 # usage 形用 grep 判，不用 `case` 模式：`case` 的模式位置在 lint 眼里就是「命令词」，
 # 里面出现非 ASCII（`错误:`）会被 CMD-NON-ASCII 判红——那条规则的用途正是「非 ASCII 不许出现在
