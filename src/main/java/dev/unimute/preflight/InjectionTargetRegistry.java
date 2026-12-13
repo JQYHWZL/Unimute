@@ -145,12 +145,15 @@ public interface InjectionTargetRegistry {
          * 日志与拒绝理由里的同一行写法：
          * {@code coverage=COMPLETE libs=3 source=client-jar+libraries provenance=none}。
          *
-         * <p>没有库条数时印 {@code libs=?}，**不印 {@code libs=0}**：那一栏的用途是「我们凭什么说索引完整」，
-         * 一个没取到的 0 会把「不知道」读成「一条都没并」，而后者恰恰是「索引不全」的证据——同一行字，
-         * 两个相反的结论。问号让人回去补证据，0 让人直接下判断。
+         * <p>没有库条数时印 {@code libs=absent}，**不印 {@code libs=0}，也不再印 {@code libs=?}**：
+         * 那一栏的用途是「我们凭什么说索引完整」，一个没取到的 0 会把「不知道」读成「一条都没并」，
+         * 而后者恰恰是「索引不全」的证据——同一行字，两个相反的结论。
+         *
+         * <p>问号同样不合格：`?` 与 `absent` 指向同一个事实却长得像两种来源，读的人会以为有两处产出方。
+         * 「不知道」在报表里只有一个写法：{@code absent}（缺席是显式事实，不是留白）。
          */
         public String describe() {
-            String libs = libraryJarCount != null ? Integer.toString(libraryJarCount) : "?";
+            String libs = libraryJarCount != null ? Integer.toString(libraryJarCount) : "absent";
             return "coverage=" + coverage + " libs=" + libs + " " + source.describe();
         }
     }
