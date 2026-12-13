@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.346",
+  "frozenVersion" : "1.2.347",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 49 合成一批，冻结根内新增 2 / 变更 0 / 移除 0，两条分别是 src/test/java/dev/unimute/inject/HostMembersCoverageTest.java（成员级 NotInInput 与 Absent 的拆分判定）与 src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java（MixinExtras 的 injector/sugar 注解从静默 continue 改为落既有带码分支，含「把判据缩回原样必须红」的反证）。同批的 probe/load-side-inventory 已在 main，不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/inject/HostMembersCoverageTest.java", "src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java" ],
-    "changed" : [ ],
+    "reason" : "批 50 合成一批，冻结根内新增 0 / 变更 5 / 移除 0，五条变更是 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 删 7 个零产出码、isCapabilityGap 探针改用 FORGE_ENTRYPOINT_ABSENT）、src/test/java/dev/unimute/failure/RefusalTallyTest.java（样例码改 MIXIN_TARGET_INHERITED_UNSUPPORTED）、src/test/java/dev/unimute/failure/AttributionTableTest.java（冲突样例改 REGISTRY_DUPLICATE）、src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（「不得落到 SOURCE_LOADER_UNSUPPORTED」改为「每条拒绝码必须在 declaredCodes() 里」）、src/test/java/dev/unimute/host/ForgeAttributionTest.java（javadoc 历史引用标注该码已删）。生成表 docs/refusal-codes.json 由 RefusalCodesExport 重算，185 → 172（减 13）。全部改动都是「按实际删除改引用」，没有放宽任何断言。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（fe063627a1b7b43ad2a2757b4f4a02e14718b054cc91cc17fc56c05c7493ea49 → d47acd1eca3fc85e63fa1ef6055660e1aba5bb8385fb577ef9257869a74fe0d8）", "src/test/java/dev/unimute/failure/AttributionTableTest.java（ef489f3a28ca83779445f55454cd634198175e9242236839b0b69816a351c907 → a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（9253c9aad7718d87c850830e85948ecca3450ad97d295c97c10f199403b6d15b → 4c9070e285d437266bec81519b5d8d012009348a0cdc261fade046ef3dd0aa2f）", "src/test/java/dev/unimute/failure/RefusalTallyTest.java（1e9e0630dbda91231d671bab52008d969361e38a03e216b2f8e35348f9dc8d9e → fdcea3ece4e698439cf7bc9ebf3d98648eb2721865dff7ca5c5b6beec9b4ec47）", "src/test/java/dev/unimute/host/ForgeAttributionTest.java（ba8b7a147092c764da73b441feaa4de45f63969066bd665a4f449c8a28f068b8 → 38495cbef7e17b2609ddf6f48cfca3e61feb0cce0e9221f0ec11843b8191cc2e）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1643,6 +1643,11 @@
     "added" : [ "src/test/java/dev/unimute/inject/HostMembersCoverageTest.java", "src/test/java/dev/unimute/inject/MixinExtrasAnnotationsAreRefusedNotSkippedTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 50 合成一批，冻结根内新增 0 / 变更 5 / 移除 0，五条变更是 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 删 7 个零产出码、isCapabilityGap 探针改用 FORGE_ENTRYPOINT_ABSENT）、src/test/java/dev/unimute/failure/RefusalTallyTest.java（样例码改 MIXIN_TARGET_INHERITED_UNSUPPORTED）、src/test/java/dev/unimute/failure/AttributionTableTest.java（冲突样例改 REGISTRY_DUPLICATE）、src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（「不得落到 SOURCE_LOADER_UNSUPPORTED」改为「每条拒绝码必须在 declaredCodes() 里」）、src/test/java/dev/unimute/host/ForgeAttributionTest.java（javadoc 历史引用标注该码已删）。生成表 docs/refusal-codes.json 由 RefusalCodesExport 重算，185 → 172（减 13）。全部改动都是「按实际删除改引用」，没有放宽任何断言。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java（fe063627a1b7b43ad2a2757b4f4a02e14718b054cc91cc17fc56c05c7493ea49 → d47acd1eca3fc85e63fa1ef6055660e1aba5bb8385fb577ef9257869a74fe0d8）", "src/test/java/dev/unimute/failure/AttributionTableTest.java（ef489f3a28ca83779445f55454cd634198175e9242236839b0b69816a351c907 → a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（9253c9aad7718d87c850830e85948ecca3450ad97d295c97c10f199403b6d15b → 4c9070e285d437266bec81519b5d8d012009348a0cdc261fade046ef3dd0aa2f）", "src/test/java/dev/unimute/failure/RefusalTallyTest.java（1e9e0630dbda91231d671bab52008d969361e38a03e216b2f8e35348f9dc8d9e → fdcea3ece4e698439cf7bc9ebf3d98648eb2721865dff7ca5c5b6beec9b4ec47）", "src/test/java/dev/unimute/host/ForgeAttributionTest.java（ba8b7a147092c764da73b441feaa4de45f63969066bd665a4f449c8a28f068b8 → 38495cbef7e17b2609ddf6f48cfca3e61feb0cce0e9221f0ec11843b8191cc2e）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3010,7 +3015,7 @@
     "sha256" : "c4a88ade3b415576a71aa912a75c61931897ade46270c2fee61ba91f363d09f1"
   }, {
     "path" : "src/test/java/dev/unimute/convert/forge/ForgeRealArtifactTest.java",
-    "sha256" : "fe063627a1b7b43ad2a2757b4f4a02e14718b054cc91cc17fc56c05c7493ea49"
+    "sha256" : "d47acd1eca3fc85e63fa1ef6055660e1aba5bb8385fb577ef9257869a74fe0d8"
   }, {
     "path" : "src/test/java/dev/unimute/convert/forge/ForgeTomlFixtures.java",
     "sha256" : "ca2b69a1da7fdbc7b9198635b132583424fdade1e7d985c9b0dd60574e7bfdf6"
@@ -3124,10 +3129,10 @@
     "sha256" : "8ba64bcd9bdab09cbf304b93152f848d17561771d72b72cf2fddc3dba7f820ed"
   }, {
     "path" : "src/test/java/dev/unimute/failure/AttributionTableTest.java",
-    "sha256" : "ef489f3a28ca83779445f55454cd634198175e9242236839b0b69816a351c907"
+    "sha256" : "a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java",
-    "sha256" : "9253c9aad7718d87c850830e85948ecca3450ad97d295c97c10f199403b6d15b"
+    "sha256" : "4c9070e285d437266bec81519b5d8d012009348a0cdc261fade046ef3dd0aa2f"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapOwnershipTest.java",
     "sha256" : "c758e93966b3b34bd0d3e66fff7ad50d1bf98fd8131319155f66a33e3dd1e47f"
@@ -3187,7 +3192,7 @@
     "sha256" : "ff02550799a1b91023d397e84792ece3a9b1d0e7e95348bf706718feb63bb42c"
   }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalTallyTest.java",
-    "sha256" : "1e9e0630dbda91231d671bab52008d969361e38a03e216b2f8e35348f9dc8d9e"
+    "sha256" : "fdcea3ece4e698439cf7bc9ebf3d98648eb2721865dff7ca5c5b6beec9b4ec47"
   }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalsCoverageAttributionTest.java",
     "sha256" : "0fdad693484c52a9d7b271a9216bb1659e9496bf6b1c1bb47983838e4e336c2b"
@@ -3307,7 +3312,7 @@
     "sha256" : "6873ff5abd872880dc5eda8630ec9ed6484a5a41d7d366027b01ce9cb72d1ddd"
   }, {
     "path" : "src/test/java/dev/unimute/host/ForgeAttributionTest.java",
-    "sha256" : "ba8b7a147092c764da73b441feaa4de45f63969066bd665a4f449c8a28f068b8"
+    "sha256" : "38495cbef7e17b2609ddf6f48cfca3e61feb0cce0e9221f0ec11843b8191cc2e"
   }, {
     "path" : "src/test/java/dev/unimute/host/ForgeCancelableClassSurfaceTest.java",
     "sha256" : "f1f666001dd22cc1e0d9de14a1ca46fd121d2788b3daa1ded68025cd36660e0f"
