@@ -43,7 +43,7 @@ class MixinRefusalCodesTest {
     private static final String MID = "test.host.Mid";
     private static final String GRANDCHILD = "test.host.GrandChild";
     private static final String ORPHAN = "test.host.Orphan";
-    private static final String MISSING = "test.host.Missing";
+    private static final String MISSING = "net.minecraft.class_999999";
     private static final String ABSENT = "test.host.Absent";
     private static final String MOD_ID = "examplemod";
     private static final String TICK = "tick()V";
