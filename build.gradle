@@ -467,6 +467,11 @@ dependencies {
     // `org.apache.maven:maven-artifact` **刻意不加**：main 真正 import 的正是我们自有的 5 个
     // `org.apache.maven.artifact.versioning.*` 垫片，再把真 jar 放进运行期就是同一个 FQN 两份定义。
     gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'
+    // netty-common：`class_155`（bootstrap 基类）的 `<clinit>` 要 `io.netty.util.ResourceLeakDetector$Level`，
+    // 而 main 里 netty 全是 compileOnly、运行期一份都没有。我们**没有** `io/netty/**` 的自有垫片，
+    // 所以可以放进真 jar（有垫片的话就是同一个 FQN 两份定义，那一条与 maven-artifact 同理）。
+    // 只加 netty-common：`ResourceLeakDetector` 在它里面，buffer/transport 等真撞了再加。
+    gameTestRuntimeOnly 'io.netty:netty-common:4.1.82.Final'
 }
 
 tasks.register('gameTest', Test) {
