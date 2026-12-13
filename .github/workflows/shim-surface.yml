@@ -26,6 +26,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: CI inputs (1.20.1 corpus)
+        uses: ./.github/actions/mc-inputs
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
@@ -56,6 +59,31 @@ jobs:
           echo "stage_exit=${PIPESTATUS[0]} libs=$(find build/shim-libs -name '*.jar' 2>/dev/null | wc -l)"
           exit 0
 
+      # 语料引用面（--refs）：生成器要的是**解包后的语料树** `<refs>/<group>/<制品名>/`。
+      # 没有它，`refs.refs=absent`，disposition/criterion 整列不可比——那样的 gaps.diff 不能用来校验手写表。
+      # 分组取自 scripts/corpus-1201.tsv 的 group 列；取不到语料就照实打 refs.refs=absent，作业不红。
+      - name: Stage corpus refs (best effort)
+        working-directory: .
+        run: |
+          set +e
+          refs=build/shim-refs
+          rm -rf "$refs"; mkdir -p "$refs"
+          staged=0
+          if [ -d "$UNIMUTE_MC_CORPUS_1_20_1" ]; then
+            while IFS="$(printf '	')" read -r group filename rest; do
+              [ "$group" = "group" ] && continue
+              [ -n "$filename" ] || continue
+              src="$UNIMUTE_MC_CORPUS_1_20_1/$filename"
+              [ -f "$src" ] || continue
+              dest="$refs/$group/${filename%.jar}"
+              mkdir -p "$dest"
+              unzip -q -o "$src" -d "$dest" >/dev/null 2>&1 && staged=$((staged + 1))
+            done < scripts/corpus-1201.tsv
+          fi
+          echo "refs.staged=$staged refs.dir=$refs corpus=${UNIMUTE_MC_CORPUS_1_20_1:-<none>}"
+          echo "refs.staged=$staged" >> build/shim-surface-refs.txt 2>/dev/null
+          exit 0
+
       # 生成器本身失败（异常、参数错、输入缺失到跑不动）就让作业红——这是作业唯一该替人做的判断。
       - name: Generate shim surface
         run: |
@@ -71,7 +99,7 @@ jobs:
           python3 tools/shim-surface/shim-surface.py \
             --repo . \
             --classes-from build/classes/java/main \
-            --libraries build/shim-libs \
+            --libraries build/shim-libs             --refs build/shim-refs \
             --tree-sha "$GITHUB_SHA" \
             --main-sha "$(git rev-parse origin/main 2>/dev/null || echo unknown)"
           rc=$?
@@ -100,8 +128,11 @@ jobs:
           else
             echo "COMPARE_SKIPPED reason=missing-input committed=$([ -f "$committed" ] && echo yes || echo no) generated=$([ -f "$generated" ] && echo yes || echo no)"
           fi
+          refs_line=$(grep -a -m1 '^# refs: ' build/shim-surface/shim-surface-gaps.tsv 2>/dev/null || echo '# refs: <未取到>')
           {
             echo '**shim-surface（生成器，dispatch only）**'
+            echo ''
+            echo "自证：\`$refs_line\`" 
             echo ''
             echo '```'
             echo "diff_lines=$(wc -l < "$out" 2>/dev/null || echo 0)（不一致不影响作业结论：口径 3）"
