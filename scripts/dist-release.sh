@@ -173,8 +173,12 @@ echo "DIST_BUILD_STAMP time=$STAMP_TIME matches=sourceEpochUtc"
 SMOKE_LIB_DIR="${DIST:+$DIST/lib}"
 if [ -n "${SMOKE_LIB_DIR:-}" ] && [ -d "$SMOKE_LIB_DIR" ]; then
   SMOKE_CP=$(jar_path "$LOADER_JAR")
+  # classpath 分隔符按平台取：Windows（msys/cygwin）是 `;`，POSIX 是 `:`。
+  # 写死一处会在另一个平台上把整条 classpath 读成一个不存在的路径——报出来的是「找不到主类」，
+  # 看起来像 jar 坏了，其实是分隔符说错了（loader-dist.sh 里有同一条教训）。
+  if command -v cygpath >/dev/null 2>&1; then SMOKE_SEP=';'; else SMOKE_SEP=':'; fi
   for lib in $( cd "$SMOKE_LIB_DIR" && find . -maxdepth 1 -type f -name '*.jar' -printf '%f\n' | sort ); do
-    SMOKE_CP="$SMOKE_CP:$(jar_path "$SMOKE_LIB_DIR/$lib")"
+    SMOKE_CP="$SMOKE_CP$SMOKE_SEP$(jar_path "$SMOKE_LIB_DIR/$lib")"
   done
   SMOKE_ERR=$(mktemp 2>/dev/null) || fail smoke "建不出临时文件"
   set +e
