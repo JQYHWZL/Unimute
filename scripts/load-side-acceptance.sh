@@ -90,6 +90,7 @@ done
 mkdir -p "$OUT/logs" "$OUT/runs"
 SUMMARY="$OUT/summary-load.tsv"
 
+# 规则见 handoffs/acceptance-runbook.md §4.9（手册只留一处；这里是实现）。
 # `fabric-api` 已不是平台身份（2026-12-13 用户口径）：它由独立模组提供，我们不垫类。
 # 装载面与计划面**必须同源**，否则两面又变成不可比。这里只**报**配套状态，不擅自加件：
 #   needed=yes 表示本语料里有制品在 fabric.mod.json 的 depends 里声明 fabric-api；

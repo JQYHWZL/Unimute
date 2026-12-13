@@ -171,28 +171,6 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
-### 4.8 `fabric-api` 不再是平台身份：语料必须配套，否则读点不可比（2026-12-13 用户口径）
-
-`DependencyGraph` 已把 `fabric-api` / `fabric` 从平台身份撤掉——按用户口径，Fabric API 由 **`fabric-api` 那个独立模组**提供，
-我们不再垫它的类。于是「声明 `REQUIRED fabric-api` 而集合里没有它」会被按依赖缺失拒绝，**这是正确行为**；
-但如果语料没配套，读数就会把「语料缺件」报成「产品变差」。
-
-规矩：
-
-1. **计划面**（`acceptance-run.sh`）：组内**任一**制品在 `fabric.mod.json` 的 `depends` 里声明 `fabric-api`
-   → 该组额外 stage `fabric-api-0.92.12+1.20.1.jar`（语料里已有），并在 `README.txt`、`ACCEPTANCE_BATCH`、
-   `ACCEPTANCE_GROUP` 三处打 `fabric-api-staged=yes|no`。
-2. **两面同源**：装载面（`load-side-acceptance.sh`）打 `LOAD_SIDE_FABRIC_API needed=… present=… fabric-api-staged=…`；
-   报表（`acceptance-ci-report.sh`）在装载面一节上方打 `fabric-api-staged=…`，`no` 时附一句
-   「**语料未含 fabric-api，该组读点不可比**」。
-3. **两条不许**：不许把 `fabric-api` 塞回平台身份；不许在缺件时「忽略该依赖」——缺件就报缺件。
-4. **它自己仍是一件制品**（进分母），family-dedup 不得把它当重复件丢掉。
-
-实测触发这条的 9 件（`depends` 区间原文见 `handoffs/corpus-fabric-api-pairing.md`）：
-`Botania`(>=0.92)、`appleskin`(*)、`architectury-9.2.14-fabric`(>=0.66.0)、`continuity-3.0.0+1.20.1.forge`(>=0.89.0)、
-`create-fabric`(>=0.92.6+1.20.1)、`geckolib-fabric`(>=0.92.0+1.20.1)、`jei-fabric`(>=0.92.11+1.20.1)、
-`sodium-extra`(*)、`yet_another_config_lib_v3`(>=0.92.0+1.20.1)。
-
 ### 4.7 注入面读数必须带 `classes=`（零的语义取决于分母）
 
 2026-12-13（UNIM-163 实测）：`LoaderMain --run` 那条路径上 `injection applied=0 located=0 refused=0 **classes=0**`——
@@ -208,6 +186,20 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 实据（本机 1.20.1 客户端 jar + 单版本库集）：`LOAD artifact=cloth-config-11.1.136-forge.jar … classes=38260`——
 分母在，才轮得到讨论 `applied`。
+
+### 4.9 语料配套：声明 `REQUIRED fabric-api` 的组必须放入 `fabric-api`
+
+`fabric-api` 已**不再是平台身份**（`DependencyGraph.java:184` 从 `PLATFORM_IDENTITIES` 撤掉）：Fabric API 由
+`fabric-api` 那个独立模组提供，我们不再垫它的类。因此**声明 `REQUIRED fabric-api` 而集合里没有它的制品会被按依赖缺失拒绝**——
+这是正确行为，但验收语料必须配套，否则那一组读数会把「语料缺件」报成「产品变差」。
+
+规矩：
+1. 组内任一制品在 `fabric.mod.json` 的 `depends` 里声明 `fabric-api` → 该组**必须**同时放入 `fabric-api-0.92.12+1.20.1.jar`；
+2. 报表单列 `fabric-api-staged=yes|no`；
+3. `no` 时，该组任何通过率/缺口读数**必须同屏**写「**语料未含 fabric-api，该组读点不可比**」。
+
+45 件里需要配套的 9 件、逐条声明区间与落点（`acceptance-run.sh` 的 stage、`acceptance-ci-report.sh` 的栏、
+`load-side-acceptance.sh` 的两面同源）见 `handoffs/corpus-fabric-api-pairing.md`。
 
 ### 4.6 归属翻向（`attribution-flips`）：接新通道必须回答「把哪些债推给了模组」
 
