@@ -166,19 +166,21 @@ public record DependencySources(List<Candidate> candidates, Map<String, String> 
                 .findFirst();
     }
 
-    /** 平台自带的模块前缀：这些 id 属于「我们该提供但还没提供」，不是模组没打包。 */
-    private static final List<String> PLATFORM_MODULE_PREFIXES =
-            List.of("fabric-", "forge-", "neoforge-", "quilt-");
+    /**
+     * 「我们该提供但还没提供」的模块 id：**显式清单，不按名字前缀猜**。
+     *
+     * <p>当前为空。2026-12-13 起 Fabric API 由 {@code fabric-api} 模组提供，本加载器不再垫它的类，
+     * 于是没有任何模块 id 还停在「我们该提供但没提供」这一档。判据从「以 {@code fabric-} /
+     * {@code forge-} 开头」改成显式清单，是因为前缀把三件不同的事算成一件：{@code fabric-api}
+     * （由模组提供，缺了是安装侧缺依赖）、{@code fabric-language-kotlin}（普通模组）、
+     * {@code fabricloader}（我们在 {@link DependencyGraph#PLATFORM_IDENTITIES} 里作答）。
+     * 真出现新的一档时在这里逐个加 id，并配一条「名字像平台、其实是普通模组」的反例。
+     */
+    private static final java.util.Set<String> PENDING_PLATFORM_MODULES = java.util.Set.of();
 
-    /** 这个 id 是不是平台自带模块（第 6 档归属判定用）。 */
+    /** 这个 id 是不是「我们该提供但还没提供」的平台模块（第 6 档归属判定用）。 */
     public static boolean platformModule(String modId) {
-        String id = modId.toLowerCase(java.util.Locale.ROOT);
-        for (String prefix : PLATFORM_MODULE_PREFIXES) {
-            if (id.startsWith(prefix)) {
-                return true;
-            }
-        }
-        return false;
+        return PENDING_PLATFORM_MODULES.contains(modId.toLowerCase(java.util.Locale.ROOT));
     }
 
     /** 便于报表：把候选按键展开成 {@code 文件名(format:modId@version)} 形式。 */

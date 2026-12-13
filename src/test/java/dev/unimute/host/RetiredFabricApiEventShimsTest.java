@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -120,5 +121,63 @@ class RetiredFabricApiEventShimsTest {
         assertTrue(
                 refused.refusals().get(0).detail().contains("fabric-api"),
                 "理由必须点名缺的是 fabric-api：" + refused.refusals());
+    }
+
+    /**
+     * 反例一：{@code fabricloader} 仍由我们作答，声明它而集合里没有**不是**依赖缺失。
+     *
+     * <p>这是「按前缀猜」最先会踩坏的那一格：{@code fabric-loader} 与 {@code fabric-api} 都以
+     * {@code fabric-} 开头，但前者是我们（启动器）自己也提供的身份，后者由独立模组提供。
+     */
+    @Test
+    void fabricLoaderDependencyIsStillAnsweredByThePlatform() {
+        DependencyGraph.Verdict verdict = resolveWithOnlyDependency("fabricloader");
+
+        assertTrue(
+                verdict instanceof DependencyGraph.Verdict.Accepted,
+                "fabricloader 是平台身份、由加载器作答，不许因为集合里没有它就拒：" + verdict);
+    }
+
+    /**
+     * 反例二：名字像平台的普通模组（{@code fabric-language-kotlin}）不许被当成平台模块放过，
+     * 也不许被算成我们的债——缺了就是安装侧没装。
+     */
+    @Test
+    void plainFabricEcosystemModIsNotMistakenForAPlatformModule() {
+        DependencyGraph.Verdict verdict = resolveWithOnlyDependency("fabric-language-kotlin");
+
+        DependencyGraph.Verdict.Refused refused = assertInstanceOf(
+                DependencyGraph.Verdict.Refused.class,
+                verdict,
+                "名字以 fabric- 开头的普通模组缺了也必须拒，不许因为名字被当成平台面：" + verdict);
+        assertTrue(
+                refused.refusals().get(0).code().equals(DependencyGraph.CODE_DEPENDENCY_MISSING),
+                "缺的是玩家没装的普通模组 → 依赖缺失：" + refused.refusals());
+        assertTrue(
+                refused.refusals().get(0).kind() == FailureKind.MOD_DEFECT,
+                "归因是模组缺陷（它要求的东西没装），不是我们的债：" + refused.refusals());
+    }
+
+    /** 一个只声明 {@code dependencyId} 为必需依赖的模组，装载集合里只有它自己。 */
+    private static DependencyGraph.Verdict resolveWithOnlyDependency(String dependencyId) {
+        UmIr.Mod mod = new UmIr.Mod(
+                UmIr.VERSION,
+                "fabric",
+                UmIr.Side.BOTH,
+                new UmIr.Artifact("needy.jar", "0".repeat(64), 1L),
+                new UmIr.Identity("needy", "1.0.0", "needy", List.of(), List.of()),
+                List.of(),
+                List.of(),
+                List.of(new UmIr.Dependency(
+                        dependencyId,
+                        UmIr.DependencyKind.REQUIRED,
+                        "*",
+                        new UmIr.Origin("fabric", "needy.jar!/fabric.mod.json", "/depends/" + dependencyId))),
+                List.of());
+        return DependencyGraph.resolve(
+                        List.of(mod),
+                        new DependencySources(
+                                DependencySources.loadedOnly(List.of(mod)).candidates(), java.util.Map.of(), true))
+                .verdict();
     }
 }
