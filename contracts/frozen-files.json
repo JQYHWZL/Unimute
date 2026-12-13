@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.333",
+  "frozenVersion" : "1.2.334",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#558 的连带回归：#527 那条「名字有行就算强证据」的断言按归因门槛改为我方债。归因门槛：归给模组需要「我们有正面证据说明视野完整」，而索引是原版加库、不含 Forge 补丁面；名字有行但签名不同且请求类型我们索引得到时，证不了模组写错，记 MEMBER_NOT_PROVEN（我方债 +3、模组侧减 3，是把不确定归到自己头上，不是净降）。保留的强证据档是「名字有行、签名不同、请求类型我们也没索引到」→ 仍 MEMBER_UNRESOLVED，本笔补了一条用例钉住。变更 1 / 新增 0 / 移除 0：src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java（断言改写、方法改名、补一条守卫用例、类注释同步）。handoffs/attribution-gate-20261213.md 记同一段，不进冻结账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java（b8ccabe82df714ac51766b509bc43ae432dae6559f5d361ccbb0fbc4b7a39891 → 0fb03f618e502ba38319388bfe9ac9b6f629bc6a5a5f2ba192ae3ed21e2594d3）" ],
+    "reason" : "#308 契约 amendment：新增决策记录类型 DECISION，把归因与口径类变更收成可校验记录（此前只能散在 handoff 与链理由里）。新增 3 / 变更 0 / 移除 0。新增 schema/decision/decision.schema.json、records/round19/decision-1901.json（今天这条归因门槛的正式记录）、src/test/java/dev/unimute/decision/DecisionRecordTest.java；src/main/java/dev/unimute/decision/DecisionRecordValidator.java 不在冻结根内的白名单里（ROOTS 只收 AmendmentChecks 与 EffectiveRecords），故该处接入不进账。校验判据：supersedes 必须解析得到、affectedContracts 必须是真条款或真文件、每条 evidence 必须挂具体锚点。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "records/round19/decision-1901.json", "schema/decision/decision.schema.json", "src/test/java/dev/unimute/decision/DecisionRecordTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1578,6 +1578,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java（b8ccabe82df714ac51766b509bc43ae432dae6559f5d361ccbb0fbc4b7a39891 → 0fb03f618e502ba38319388bfe9ac9b6f629bc6a5a5f2ba192ae3ed21e2594d3）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "#308 契约 amendment：新增决策记录类型 DECISION，把归因与口径类变更收成可校验记录（此前只能散在 handoff 与链理由里）。新增 3 / 变更 0 / 移除 0。新增 schema/decision/decision.schema.json、records/round19/decision-1901.json（今天这条归因门槛的正式记录）、src/test/java/dev/unimute/decision/DecisionRecordTest.java；src/main/java/dev/unimute/decision/DecisionRecordValidator.java 不在冻结根内的白名单里（ROOTS 只收 AmendmentChecks 与 EffectiveRecords），故该处接入不进账。校验判据：supersedes 必须解析得到、affectedContracts 必须是真条款或真文件、每条 evidence 必须挂具体锚点。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "records/round19/decision-1901.json", "schema/decision/decision.schema.json", "src/test/java/dev/unimute/decision/DecisionRecordTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1751,6 +1756,7 @@
     "src/test/java/dev/unimute/decision/CommandCatalogTest.java" : [ "everyCatalogCommandRunsAGradleInvocableTask", "everyCatalogTaskIsRegisteredInTheBuild" ],
     "src/test/java/dev/unimute/decision/CorrectionTargetAmendmentTest.java" : [ "amendmentOnTheCorrectionTargetMakesTheSameRecordPass", "copy", "copyTree", "sha256", "staleCorrectionTargetIsRejectedWhenNothingAmendsIt" ],
     "src/test/java/dev/unimute/decision/DecisionRecordSchemaTest.java" : [ "invalidRecordsEachHitTheirExpectedProblem", "monitoringMustCoverFixedChecklistExactly", "monitoringOutcomeMustMatchItems", "regenerationRequiresResolvableRejection", "rejectsCorrectionWithUnknownCommand", "rejectsEmptyPassedInventory", "rejectsGenericReasonWithoutEvidence", "rejectsUnknownClauseReference", "round1RecordsAreValid", "schemaIsNotVacuous", "validRecordsPassBothLayers" ],
+    "src/test/java/dev/unimute/decision/DecisionRecordTest.java" : [ "evidenceWithoutAConcreteAnchorIsRejected", "schemaRejectsAMissingRationale", "supersedingSomethingThatDoesNotExistIsRejected", "theRealDecisionRecordValidates" ],
     "src/test/java/dev/unimute/decision/RealRecordsTest.java" : [ "everyRealDecisionRecordValidates", "realRecordWithEmptyCorrectionsIsRejected", "realRecordWithEmptyInheritanceContextIsRejected", "realRecordWithVagueCorrectionTargetIsRejected", "round2HasAtLeastOneRejectionAndOneRegeneration" ],
     "src/test/java/dev/unimute/decision/RecordSemanticChecksTest.java" : [ "briefedInventoryClaimRequiresTheInventoryItself", "carryOverFilesMustExistInRepository", "correctionTargetMustCarryConcreteAnchor", "correctionTargetMustResolveToARealSymbol", "declaredButNotCompiled", "directoryValidationIsDeterministic", "methodReferenceRequiresLoadableClass", "monitoringViolationsMustCiteReviewedArtifact", "newSubagentIdMustBeUniqueWithinRecordDirectory", "passedInventoryEvidenceMustResolve", "passedInventoryEvidenceRejectsUnknownClass", "validFixturesExerciseEveryCheck", "validM6RecordsPass" ],
     "src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java" : [ "breaksDeclarationWhoseRangeMatchesIsAGenuineConflict", "dependsRangeNotSatisfiedIsAMismatchNotAConflict" ],
@@ -2264,6 +2270,9 @@
     "path" : "records/round10/monitoring-1002.json",
     "sha256" : "58b541debe933c90dbd6892dd005ee9d0e6d9e58c31825d3792eec61345d4dbc"
   }, {
+    "path" : "records/round19/decision-1901.json",
+    "sha256" : "5671f775a139a2d31b4baef38e3306fc7d89ed38a01c68fedb107e5c682dd8e7"
+  }, {
     "path" : "records/round19/removal-1903.json",
     "sha256" : "234d59d22a03b7ae14b79a713dffee53d4816999d8f9b68d1b78b885516159fd"
   }, {
@@ -2389,6 +2398,9 @@
   }, {
     "path" : "schema/decision/checklist-v6.json",
     "sha256" : "a33b33872139663780b2675bd0cb4d77b0332f7ce43dab85de3b659486b38740"
+  }, {
+    "path" : "schema/decision/decision.schema.json",
+    "sha256" : "dad0c8f5a9765f0db092b7b6a59b10bf8dbd3e3bd55487bc5a94b396c764d12d"
   }, {
     "path" : "schema/decision/monitoring.schema.json",
     "sha256" : "b81f6c7745a87ff3889cf0a0a3565c69e19719411d2f09d6ad414bb4308b2dcc"
@@ -2947,6 +2959,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/decision/DecisionRecordSchemaTest.java",
     "sha256" : "183565573da3989c0fc1d28c04ed38ba92c8410faeacccde086c8a608ab45845"
+  }, {
+    "path" : "src/test/java/dev/unimute/decision/DecisionRecordTest.java",
+    "sha256" : "3ef27ffc61c17b94ae117860c58167cd046a74b466b59afc8ff6bceec519f2f5"
   }, {
     "path" : "src/test/java/dev/unimute/decision/RealRecordsTest.java",
     "sha256" : "32dc78e60baf16b039e345b5d30878f91504e6ba0fd01cb71a3b804da5204f5e"

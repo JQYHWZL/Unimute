@@ -3300,5 +3300,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java" ],
     "removed" : [ ],
     "reason" : "#558 的连带回归：#527 那条「名字有行就算强证据」的断言按归因门槛改为我方债。归因门槛：归给模组需要「我们有正面证据说明视野完整」，而索引是原版加库、不含 Forge 补丁面；名字有行但签名不同且请求类型我们索引得到时，证不了模组写错，记 MEMBER_NOT_PROVEN（我方债 +3、模组侧减 3，是把不确定归到自己头上，不是净降）。保留的强证据档是「名字有行、签名不同、请求类型我们也没索引到」→ 仍 MEMBER_UNRESOLVED，本笔补了一条用例钉住。变更 1 / 新增 0 / 移除 0：src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java（断言改写、方法改名、补一条守卫用例、类注释同步）。handoffs/attribution-gate-20261213.md 记同一段，不进冻结账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 308,
+    "version" : "1.2.334",
+    "manifestSha256" : "d2587afed11eda6414cbe22eb0f91f73054c5ce557a800eb28e1a00936523e89",
+    "anchorSha256" : "dabd7331de8380ad13261b13403f53b31e33988c4b1fa8764f8e1474724ec0c4",
+    "previousEntrySha256" : "4dd9e6e17d9efd501188335c520ccd83a4e2d16eaf926afd664ec64f5ada2865",
+    "commit" : "3dd5706a63406dc6bcf7b16622d336da24ebaf65",
+    "parentCommit" : "440c88e455616d4f8c2c049523015d9b9b73f37f",
+    "added" : [ "records/round19/decision-1901.json", "schema/decision/decision.schema.json", "src/test/java/dev/unimute/decision/DecisionRecordTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ],
+    "reason" : "#308 契约 amendment：新增决策记录类型 DECISION，把归因与口径类变更收成可校验记录（此前只能散在 handoff 与链理由里）。新增 3 / 变更 0 / 移除 0。新增 schema/decision/decision.schema.json、records/round19/decision-1901.json（今天这条归因门槛的正式记录）、src/test/java/dev/unimute/decision/DecisionRecordTest.java；src/main/java/dev/unimute/decision/DecisionRecordValidator.java 不在冻结根内的白名单里（ROOTS 只收 AmendmentChecks 与 EffectiveRecords），故该处接入不进账。校验判据：supersedes 必须解析得到、affectedContracts 必须是真条款或真文件、每条 evidence 必须挂具体锚点。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
