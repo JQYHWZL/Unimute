@@ -299,6 +299,12 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 > 2026-12-12 晚 CI 同一批的读数是 `0 / 26 / 18 / DID_NOT_RUN=1`（run `49042942017` / head `4180143f331e5ffd348e3379c10c78cd7bce6234`，job `150856081634`），
 > 与本机那两个数（27 / 0）都不同，说明它们不是同一判据下的同一批。
 
+> **另一份本机表（2026-12-13 07:15，`~/.capy/work/summary-load-codes.tsv`，45 行）读的是 `PARTIAL_LOAD=25 / REFUSED=19 / DID_NOT_RUN=1`**，
+> 唯一那件 `DID_NOT_RUN` 是 `sodium-fabric-0.5.13+mc1.20.1.jar exit=3`（该表自带退出码分布 `exit=0` 25 / `exit=1` 19 / `exit=3` 1）。
+> 它同时**没有** `env-first` 那一栏、且 `first-gap` 里混着 9 件 `INSTANCE_NONE`（环境观测标签）——说明它是**旧树 / 旧脚本**的产物，**无 run id，不许引用**。
+> 当前可引用的仍是 `26 / 18 / 0`（run `49113890198`）；2026-12-13 14:0x 的三次 CI 跑（`49114973489`、`49116695255`、run `49113713636`）在同一批语料上也都是 `26 / 18 / 0`，
+> 且 `sodium-fabric` 是 `PARTIAL_LOAD exit=0`——**旧表里那次 `exit=3` 在当前树上不复现**，两树数字只做形态对照，不许相减。
+
 规矩：**报 `load_rate` 必须与这三列同屏**（`PASS(load) / PARTIAL_LOAD / REFUSED`），
 单独给一个 `0.0000` 一定会被读成「我们的加载器一件都起不来」。
 
