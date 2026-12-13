@@ -1077,3 +1077,69 @@ determinism{policy,jarDate,rebuiltTwiceIdentical}`。
 
 报告行固定写 `workflows scanned: N`，**N=0 也要写**：没扫不许读成「扫过且干净」。
 反例（机械可核）：`python3 tools/lint/scan.py src/main/java --workflow-root <含 0x01 的 yml 的目录>` 必须红并指到该行号。
+
+### 10.7 发布怎么发（操作序列，每一步都有成功判据行）
+
+> **本页描述的是「发布会怎么做」；实际打 tag 与建 release 之前必须得到项目负责人明确同意**，演练（不传 `tag`）不受此限。
+>
+> 理由很实际：tag 一旦推上去，按我们自己的规矩「绝不移动」，错了只能追加新版本；release 页更是对外可见。
+> **能一键做到的事不等于可以一键做**——`tag=true` 与 `gh release create` 都是对外动作（远端 tag、公开发布页），
+> 不是「CI 能跑就跑」。
+
+发布只有一条路：**在 `main` 上 dispatch**，不许拿分支上的绿当发布依据。打 tag 是不可逆动作，所以先演练、再发。
+
+**第 0 步 · 前置**
+
+```bash
+gh workflow list --limit 5                 # 确认 ci.yml 在 main 上是启用状态
+gh run list --branch main --limit 3        # 确认 main 最近一发不是红的（红着不发）
+```
+
+成功判据：`ci` 在最近一次 `main` 的 push 上 `completed/success`。红的就先别发——**发布不修红**。
+
+**第 1 步 · 演练（不发布、不打 tag）**
+
+```bash
+gh workflow run ci.yml --ref main
+# 等 dist release 作业结束，取回产物：
+gh run list --branch main --limit 1                       # 记下 run id
+gh run view <run-id> --json jobs -q '.jobs[]|select(.name|test("dist release"))|.conclusion'
+gh api repos/<owner>/<repo>/actions/artifacts -q '.artifacts[]|"\(.name)"' | grep dist-release
+```
+
+成功判据（三行都要看到，缺一行就是没验）：
+- `dist release (packaging + reproducibility, dispatch only)=success`
+- artifact `dist-release-<head-sha>` 里同时有 `unimute-loader.jar`、`unimute-libs-<version>.zip`、`build-manifest.json`、`SHA256SUMS`、`RELEASE-NOTES-<version>.md`
+- 生成说明那步的日志里有 `NOTES ok version=… placeholders_resolved=N remaining=0 evidence_absent=0 known_gaps_rows=M signing_disclaimer=present`
+  ——若 `evidence_absent>0`，把每个 `NOTES_EVIDENCE_ABSENT key=…` 逐条抄进发布说明的「未验证项」，**不许删**。
+
+**第 2 步 · 正式发布（打 tag）**
+
+```bash
+gh workflow run ci.yml --ref main -f tag=true
+```
+
+成功判据（在 `Tag the release` 步骤里，两行都要）：
+- `RELEASE version_sources=1 gradle=<v> manifest=<v> artifact=<v>`
+- `RELEASE tag=v<version> visible=yes head=<40 位 sha>` —— 这一行是**回读远端**之后才打印的
+  （`git ls-remote --tags origin refs/tags/v<version>` 指向本次 head），「推送成功」不算。
+
+**第 3 步 · 上传产物（人工，需要 release 权限）**
+
+```bash
+gh release create v<version> \
+  --title "unimute <version>" \
+  --notes-file RELEASE-NOTES-<version>.md \
+  unimute-loader.jar unimute-libs-<version>.zip build-manifest.json SHA256SUMS
+```
+
+成功判据：`gh release view v<version> --json assets -q '.assets[].name'` 列出 **4 个**：两个产物 + 清单 + 校验和。
+
+**失败时怎么办（写死，不许临场发挥）**
+
+1. **不动 tag**：`v<version>` 已存在且指向别的 head → `RELEASE_FAILED kind=tag-exists`，停下并报给项目经理；
+   **绝不移动已发布的 tag**（移动之后「这个 tag 对应什么代码」就再也说不清）。
+2. **不重打同一个 tag**：重跑允许（同一个 head 上），因为产物是可复现的；但要重新核对 `DIST_REPRO identical=yes`。
+3. **发不出去就记「未取到」**：网络/权限导致的上传失败，记「未取到」并把 `gh` 原始错误贴进报告，
+   不许写「已发布」，也不许用「本地有文件」代替「远端可见」。
+4. **`evidence_absent>0` 不是失败**，但必须逐条出现在发布说明里；**`remaining>0` 是失败**（有占位没解析）。
