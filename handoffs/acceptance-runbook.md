@@ -204,6 +204,23 @@ cloth-config-11.1.136-forge.jar              gap-artifacts=1   gap-lines=0
 c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (该 jar 展开出 27 个模组行，其中 11 行 PARTIALLY_EFFECTIVE)
 ```
 
+**判据（哪种合法、哪种是缺陷）**：
+1. `gap-artifacts > 0 且 gap-lines = 0` **合法**，前提是 `not-effective-lines > 0`——说明缺口的成因在非 GAP 明细里（事件/入口点/注入未落地），要看得再细就去读 `LoadReport` 的逐条明细。
+2. `gap-artifacts > 0 且 gap-lines = 0 且 not-effective-lines = 0` **是缺陷**（有计数没明细 = 藏账），产出侧必须补明细。
+3. 三个数**都不是通过率**：判 `PASS(load)` 只认 `gap-artifacts = 0`（`Summary.gaps == 0`），这是唯一判据。
+
+**落地状态（2026-12-13）**：两处都落地了。探针在 `LOAD …` 行打 `not-effective-lines=`；
+`summary-load.tsv` 的第 **11** 列同名（UNIM-159 补的，列只往后加，前 9 列位置不动，第 3 列永远是件数）。
+表里这一栏的 **`-` 表示「没测到」，`0` 表示「测到且确实是零」**——DID_NOT_RUN 的件、整批组的逐件行、
+以及探针没打这个字段的老构建，一律写 `-`，不许折成 0，否则上面第 2 条判据（藏账）就失效了。
+「表头列数 = 每行字段数」的自检在脚本末尾（`kind=column-count`），加列必须表头与四行 printf 同改。
+
+**改名对照与过渡**：见 `handoffs/load-side-column-rename.md`（旧 → 新：`gap-artifacts` → `partial-report-artifacts`、`gap-lines` → `gap-detail-lines`、新增 `not-effective-lines`；产出侧已同时打新旧两套，读侧由 UNIM-159 统一改）。
+
+**跟进**：列名把三件事压成一词，读的人会当成同一件。真正的修法是重命名（`partial-report-artifacts` / `gap-detail-lines` / `not-effective-lines`），
+但那条要同时改 `HostAssembleProbe`、`load-side-acceptance.sh`、`two-face-table.sh` 与 `acceptance-ci-report.sh`
+（跨两条线程），**本笔先加第三个数 + 写死定义**，重命名另开一件。
+
 ### 4.7 注入面读数必须带 `classes=`（零的语义取决于分母）
 
 2026-12-13（UNIM-163 实测）：`LoaderMain --run` 那条路径上 `injection applied=0 located=0 refused=0 **classes=0**`——

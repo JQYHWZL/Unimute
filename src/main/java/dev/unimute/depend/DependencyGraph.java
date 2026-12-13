@@ -441,7 +441,11 @@ public final class DependencyGraph {
         String id = declaration.modId();
         String range = declaration.versionRange();
         boolean rangeDeclared = VersionRange.declaresRange(range);
-        if (providedIds.contains(id)) {
+        // 集合里真有这件制品时，一律走版本求值，**不许**先被平台身份表截走：
+        // 身份表回答的是「这个 id 由我们按来源格式作答」，而依赖声明要问的是「集合里那件制品
+        // 自己声明了什么版本」。两者混用时，一件版本完全合规的制品会被判成不满足，
+        // 而玩家看到的理由是「依赖没装对」——与事实相反。
+        if (!byModId.containsKey(id) && providedIds.contains(id)) {
             // 平台身份 / 宿主提供的 id：由我们作答，不在模组集合里是正常形态，不是缺依赖。
             resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.PLATFORM,
                     "platform", "平台身份由加载器作答（" + PLATFORM_IDENTITIES.getOrDefault(id, id) + "）", false));
