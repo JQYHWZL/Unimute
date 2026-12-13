@@ -3,7 +3,7 @@ package dev.unimute.boot;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.CapabilityGapCodes;
-import dev.unimute.host.HostLauncher;
+import dev.unimute.failure.HostCodes;
 import java.lang.reflect.Field;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -32,12 +32,12 @@ class FatalCodesAreConstantsTest {
     void everyFatalCodeIsTheSameStringAsItsConstant() throws ReflectiveOperationException {
         Set<String> fatal = fatalCodes();
 
-        assertTrue(fatal.contains(HostLauncher.SHIM_INSTALL_UNRESOLVED), "垫片装不上是致命档: " + fatal);
-        assertTrue(fatal.contains(HostLauncher.MOD_LOADER_UNRESOLVED), "模组类加载器建不起来是致命档: " + fatal);
-        assertTrue(fatal.contains(HostLauncher.GAME_BINDING_UNRESOLVED), "绑定建不起来是致命档: " + fatal);
-        assertTrue(fatal.contains(HostLauncher.GAME_MAIN_NOT_INVOCABLE), "主类 main 不可调用是致命档: " + fatal);
-        assertTrue(fatal.contains(HostLauncher.GAME_MAIN_THREW), "主类抛出是致命档: " + fatal);
-        assertTrue(fatal.contains(HostLauncher.HOST_LOADER_UNRESOLVED), "宿主加载器建不起来是致命档: " + fatal);
+        assertTrue(fatal.contains(HostCodes.SHIM_INSTALL_UNRESOLVED), "垫片装不上是致命档: " + fatal);
+        assertTrue(fatal.contains(HostCodes.MOD_LOADER_UNRESOLVED), "模组类加载器建不起来是致命档: " + fatal);
+        assertTrue(fatal.contains(HostCodes.GAME_BINDING_UNRESOLVED), "绑定建不起来是致命档: " + fatal);
+        assertTrue(fatal.contains(HostCodes.GAME_MAIN_NOT_INVOCABLE), "主类 main 不可调用是致命档: " + fatal);
+        assertTrue(fatal.contains(HostCodes.GAME_MAIN_THREW), "主类抛出是致命档: " + fatal);
+        assertTrue(fatal.contains(HostCodes.HOST_LOADER_UNRESOLVED), "宿主加载器建不起来是致命档: " + fatal);
     }
 
     @Test
