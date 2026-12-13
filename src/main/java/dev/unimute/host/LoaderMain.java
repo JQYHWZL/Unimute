@@ -1296,9 +1296,6 @@ public final class LoaderMain {
      */
     static final String TARGET_NAMESPACE_FLAG = "--target-namespace";
 
-    /** 定义点已搬到 {@link HostCodes#HOST_CLASS_CONFLICT}；这里只为既有调用点（含冻结用例）留一行别名，字面值不在本类重复。 */
-    static final String HOST_CLASS_CONFLICT = HostCodes.HOST_CLASS_CONFLICT;
-
     /**
      * 未承载声明的完整清单出口：{@code --dump-unmapped <path>}，省略路径则写 stdout。
      *

@@ -92,9 +92,6 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     /** 读入宿主 jar 的字节总量上限：宿主 jar 是可信输入，但没有理由不设上限。 */
     static final long MAX_HOST_BYTES = 256L * 1024 * 1024;
 
-    /** 定义点已搬到 {@link HostCodes#HOST_CLASS_ABSENT}；这里只为既有调用点（含冻结用例）留一行别名，字面值不在本类重复。 */
-    public static final String CLASS_ABSENT = HostCodes.HOST_CLASS_ABSENT;
-
     /** 我们自己的类所在的包前缀：这些类只由应用加载器定义，本加载器只做转发。 */
     private static final String OUR_PACKAGE = "dev/unimute/";
 

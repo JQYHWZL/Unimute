@@ -133,30 +133,6 @@ public final class HostLauncher {
     /** 兜底引导时原版 {@code bootStrap()} 自己抛了，证据带首帧。 */
     public static final String BOOTSTRAP_FALLBACK_THREW = "BOOTSTRAP_FALLBACK_THREW";
 
-    /** 定义点已搬到 {@link HostCodes#HOST_LOADER_UNRESOLVED}；这里只为既有调用点（含冻结用例）留一行别名，字面值不在本类重复。 */
-    public static final String HOST_LOADER_UNRESOLVED = HostCodes.HOST_LOADER_UNRESOLVED;
-
-    /** 定义点已搬到 {@link HostCodes#SHIM_INSTALL_UNRESOLVED}；这里只为既有调用点（含冻结用例）留一行别名，字面值不在本类重复。 */
-    public static final String SHIM_INSTALL_UNRESOLVED = HostCodes.SHIM_INSTALL_UNRESOLVED;
-
-    /** 定义点已搬到 {@link HostCodes#MOD_LOADER_UNRESOLVED}；这里只为既有调用点（含冻结用例）留一行别名，字面值不在本类重复。 */
-    public static final String MOD_LOADER_UNRESOLVED = HostCodes.MOD_LOADER_UNRESOLVED;
-
-    /** 定义点已搬到 {@link HostCodes#GAME_BINDING_UNRESOLVED}；这里只为既有调用点（含冻结用例）留一行别名，字面值不在本类重复。 */
-    public static final String GAME_BINDING_UNRESOLVED = HostCodes.GAME_BINDING_UNRESOLVED;
-
-    /** 定义点已搬到 {@link HostCodes#GAME_MAIN_NOT_INVOCABLE}；这里只为既有调用点（含冻结用例）留一行别名，字面值不在本类重复。 */
-    public static final String GAME_MAIN_NOT_INVOCABLE = HostCodes.GAME_MAIN_NOT_INVOCABLE;
-
-    /** 定义点已搬到 {@link HostCodes#ENTRYPOINT_PENDING_MISMATCH}；这里只为既有调用点（含冻结用例）留一行别名，字面值不在本类重复。 */
-    public static final String ENTRYPOINT_PENDING_MISMATCH = HostCodes.ENTRYPOINT_PENDING_MISMATCH;
-
-    /** 定义点已搬到 {@link HostCodes#GAME_MAIN_ABSENT}；这里只为既有调用点（含冻结用例）留一行别名，字面值不在本类重复。 */
-    public static final String GAME_MAIN_ABSENT = HostCodes.GAME_MAIN_ABSENT;
-
-    /** 定义点已搬到 {@link HostCodes#GAME_MAIN_THREW}；这里只为既有调用点（含冻结用例）留一行别名，字面值不在本类重复。 */
-    public static final String GAME_MAIN_THREW = HostCodes.GAME_MAIN_THREW;
-
     /** 游戏主类的官方（混淆/mojmap）内部名：接缝唯一的入口。 */
     static final String GAME_MAIN = "net/minecraft/client/main/Main";
 
