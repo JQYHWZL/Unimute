@@ -62,10 +62,16 @@ public final class EntrypointArgumentPreflight {
     }
 
     public sealed interface Result {
-        /** 全部入口点的参数都可提供；admissions 按 (mod id, IR 入口点顺序) 定序。 */
-        record Accepted(List<Admission> admissions) implements Result {
+        /**
+         * 没有「描述符不成立」这类加载器缺陷；{@code admissions} 按 (mod id, IR 入口点顺序) 定序。
+         *
+         * <p>{@code debts} 是**我方债**：参数形态我们没实现，于是这一条入口点本次不调用，但模组其余部分照跑。
+         * 它不进拒绝——多装一件模组就让整批停，是玩家真实形态下最贵的误伤；按项目口径记债 + 继续加载 + 摘要逐条列。
+         */
+        record Accepted(List<Admission> admissions, List<LoadRefusal> debts) implements Result {
             public Accepted {
                 admissions = List.copyOf(admissions);
+                debts = List.copyOf(debts);
             }
         }
 
@@ -82,9 +88,10 @@ public final class EntrypointArgumentPreflight {
         ordered.sort(Comparator.comparing(mod -> mod.mod().id()));
         List<Admission> admissions = new ArrayList<>();
         List<LoadRefusal> refusals = new ArrayList<>();
+        List<LoadRefusal> debts = new ArrayList<>();
         for (UmIr.Mod mod : ordered) {
             for (UmIr.Entrypoint entrypoint : mod.entrypoints()) {
-                examine(mod, entrypoint, provider, admissions, refusals);
+                examine(mod, entrypoint, provider, admissions, refusals, debts);
             }
         }
         if (!refusals.isEmpty()) {
@@ -93,7 +100,8 @@ public final class EntrypointArgumentPreflight {
                     .thenComparing(LoadRefusal::detail));
             return new Result.Refused(List.copyOf(refusals));
         }
-        return new Result.Accepted(List.copyOf(admissions));
+        debts.sort(Comparator.comparing(LoadRefusal::subject).thenComparing(LoadRefusal::detail));
+        return new Result.Accepted(List.copyOf(admissions), List.copyOf(debts));
     }
 
     private void examine(
@@ -101,7 +109,8 @@ public final class EntrypointArgumentPreflight {
             UmIr.Entrypoint entrypoint,
             EntrypointArgumentProvider provider,
             List<Admission> admissions,
-            List<LoadRefusal> refusals) {
+            List<LoadRefusal> refusals,
+            List<LoadRefusal> debts) {
         String where = "模组 " + mod.mod().id() + " 的入口点 " + entrypoint.className() + "#"
                 + entrypoint.methodName() + entrypoint.descriptor() + "（" + entrypoint.origin().path() + " "
                 + entrypoint.origin().pointer() + "）";
@@ -140,7 +149,7 @@ public final class EntrypointArgumentPreflight {
             }
         }
         if (!missing.isEmpty()) {
-            refusals.add(Refusals.capabilityGap(
+            debts.add(Refusals.capabilityGap(
                     COMPONENT,
                     ARGUMENT_INVARIANT,
                     "CLS-004",
