@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.332",
+  "frozenVersion" : "1.2.333",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#558 运行期装别名与 G-28 形态档：别名表由投影派生、installAliases 是 fromHostJar 与 fromClientSources 的唯一入口，运行期表只派生不造 yarn 名；并补两处判定来源用例。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java、src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java；preflight/host/** 不在冻结根内，HostMemberProjection.java、HostNameMappings.java、HostTypeAliases.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java", "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java" ],
-    "changed" : [ ],
+    "reason" : "#558 的连带回归：#527 那条「名字有行就算强证据」的断言按归因门槛改为我方债。归因门槛：归给模组需要「我们有正面证据说明视野完整」，而索引是原版加库、不含 Forge 补丁面；名字有行但签名不同且请求类型我们索引得到时，证不了模组写错，记 MEMBER_NOT_PROVEN（我方债 +3、模组侧减 3，是把不确定归到自己头上，不是净降）。保留的强证据档是「名字有行、签名不同、请求类型我们也没索引到」→ 仍 MEMBER_UNRESOLVED，本笔补了一条用例钉住。变更 1 / 新增 0 / 移除 0：src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java（断言改写、方法改名、补一条守卫用例、类注释同步）。handoffs/attribution-gate-20261213.md 记同一段，不进冻结账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java（b8ccabe82df714ac51766b509bc43ae432dae6559f5d361ccbb0fbc4b7a39891 → 0fb03f618e502ba38319388bfe9ac9b6f629bc6a5a5f2ba192ae3ed21e2594d3）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1573,6 +1573,11 @@
     "added" : [ "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java", "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#558 的连带回归：#527 那条「名字有行就算强证据」的断言按归因门槛改为我方债。归因门槛：归给模组需要「我们有正面证据说明视野完整」，而索引是原版加库、不含 Forge 补丁面；名字有行但签名不同且请求类型我们索引得到时，证不了模组写错，记 MEMBER_NOT_PROVEN（我方债 +3、模组侧减 3，是把不确定归到自己头上，不是净降）。保留的强证据档是「名字有行、签名不同、请求类型我们也没索引到」→ 仍 MEMBER_UNRESOLVED，本笔补了一条用例钉住。变更 1 / 新增 0 / 移除 0：src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java（断言改写、方法改名、补一条守卫用例、类注释同步）。handoffs/attribution-gate-20261213.md 记同一段，不进冻结账。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java（b8ccabe82df714ac51766b509bc43ae432dae6559f5d361ccbb0fbc4b7a39891 → 0fb03f618e502ba38319388bfe9ac9b6f629bc6a5a5f2ba192ae3ed21e2594d3）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2117,7 +2122,7 @@
     "src/test/java/dev/unimute/preflight/host/CrossArtifactTargetTest.java" : [ "hostClassesStillAnswerHost", "targetInsideAnotherArtifactResolvesInsteadOfBecomingOurGap", "withoutArtifactTableTheAnswerIsUnknownNotAbsent" ],
     "src/test/java/dev/unimute/preflight/host/DescriptorUntranslatedCodeTest.java" : [ "literalHitWinsEvenWhenTheDescriptorTypeHasNoProjection", "translatableDescriptorThatHostDoesNotDeclareStaysAModDefect", "unprojectableDescriptorAgainstADifferentDeclarationIsOurDebt" ],
     "src/test/java/dev/unimute/preflight/host/FieldSelectorResolutionTest.java" : [ "declaredFieldResolvesWithItsRealKey", "fieldDeclaredOnSuperTypeIsResolvedThroughTheChain", "genuinelyAbsentFieldStillReportsAnAbsence", "sameNameWithAnotherDescriptorIsASignatureMismatchNotAnAbsence" ],
-    "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java" : [ "aMappedNameThatTheHostLacksIsStillTheModsGap", "aMemberNameTheTableNeverMentionsIsOurDebtNotTheModsFault" ],
+    "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java" : [ "aMappedNameThatTheHostLacksIsOurDebtWhenOnlyTheForgePatchSurfaceHasThatShape", "aMappedNameWhoseRequestedTypesWeCannotEvenIndexIsStillTheModsGap", "aMemberNameTheTableNeverMentionsIsOurDebtNotTheModsFault" ],
     "src/test/java/dev/unimute/preflight/host/ForgePatchDonorMemberProjectionTest.java" : [ "addMethod", "bytes", "donorWithoutTheCheckcastIsRejectedByTheVerifier", "firstParameterThatIsNeitherHostNorItsStateIsRefused", "memberDescriptorIsProjectedToIntermediary", "mojmapTypeThatTheTableDoesNotKnowIsNamedNotSilentlyKept", "overloadWithTheSameNameIsSelectedByItsDescriptor", "receiverCastNeedsBothSubclassAndInterfaceProof", "synthesizedDonorPassesTheVerifier", "targetThatIsNotTheInterfaceMemberMinusItsFirstParameterIsRefused", "text" ],
     "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java" : [ "theProjectionReportsEveryMappedDescriptorOfAName" ],
     "src/test/java/dev/unimute/preflight/host/HostArtifactIndexTest.java" : [ "artifactClassesAreIndexedAndSayTheyComeFromTheArtifact", "classesInsideANestedBundleJarAreIndexed", "hostWinsWhenTheSameClassIsAlsoShippedByAnArtifact", "sameClassWithDifferentBytecodeIsRejectedNamingBothSides" ],
@@ -4057,7 +4062,7 @@
     "sha256" : "2dc99c67b757f951e6b71acf5aecbd6675e241da1e85b9d379467bbd4d300d95"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java",
-    "sha256" : "b8ccabe82df714ac51766b509bc43ae432dae6559f5d361ccbb0fbc4b7a39891"
+    "sha256" : "0fb03f618e502ba38319388bfe9ac9b6f629bc6a5a5f2ba192ae3ed21e2594d3"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/ForgePatchDonorMemberProjectionTest.java",
     "sha256" : "b9b5b31c863cd383440db7c9c326c3d67f1d0281ff5a4c7dfbeb905a2d3aa173"
