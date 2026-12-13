@@ -1791,7 +1791,7 @@ public final class LoaderMain {
             if (refused) {
                 continue;
             }
-            if (!applicableOnThisPlatform(library)) {
+            if (!dev.unimute.preflight.host.LibraryApplicability.isMergeableArtifact(library)) {
                 // 平台不适用的库不计入声明的分母：版本 json 里 linux/macos 的 natives 在 Windows 上
                 // 本来就不该被加载。把它们算成「声明了但没解析到」会让 coverage 永远 INCOMPLETE——
                 // 而那是把「这一版不需要它」写成「我们缺件」，方向正好反了。
