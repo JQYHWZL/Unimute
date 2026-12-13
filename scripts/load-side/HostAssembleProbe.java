@@ -6,7 +6,14 @@
 // 用法（单文件源码模式，JDK 11+）：
 //   java --class-path "<loader dist classpath>" scripts/load-side/HostAssembleProbe.java \
 //        --host <client.jar> --mappings <tiny> --libraries <dir-or-jar> --artifact <mod.jar> \
-//        [--game-dir <dir>] [--strict] [--out <file>]
+//        [--inventory <jar>]… [--game-dir <dir>] [--strict] [--out <file>]
+//
+// 判定集合与提供方集合是两个入参（2026-12-13）：
+//   --artifact  判定集合：这一轮要判的件（逐件面就一件）——决定报告里有哪些行、通过率的分母是谁。
+//   --inventory 提供方集合：**只当依赖求值的素材**（谁能提供某个 id），不进判决集合。可重复。
+//   不传 --inventory 时 inventory = judged（旧语义、旧读数逐字不变）。
+//   逐件面为什么需要它：单件那一轮里别的制品不在集合里，`fabric-api` 这类"由另一个制品提供"的依赖
+//   就必然落空——那不是件的问题，是我们的入参只给了判定集合。整批面天然没这个缺陷（提供方都在场）。
 //
 // 输出（一行一条，稳定可解析）：
 //   LOAD artifact=<file> gaps=<n> total=<n> loaded=<n> assembled=<true|false>
@@ -32,6 +39,7 @@ public final class HostAssembleProbe {
         String mappings = null;
         String libraries = null;
         List<String> artifacts = new ArrayList<>();
+        List<String> inventory = new ArrayList<>();
         String gameDir = null;
         String targetNamespace = null;
         String outFile = null;
@@ -42,6 +50,7 @@ public final class HostAssembleProbe {
                 case "--mappings" -> mappings = next(args, ++i, "--mappings");
                 case "--libraries" -> libraries = next(args, ++i, "--libraries");
                 case "--artifact" -> artifacts.add(next(args, ++i, "--artifact"));
+                case "--inventory" -> inventory.add(next(args, ++i, "--inventory"));
                 case "--game-dir" -> gameDir = next(args, ++i, "--game-dir");
                 case "--target-namespace" -> targetNamespace = next(args, ++i, "--target-namespace");
                 case "--out" -> outFile = next(args, ++i, "--out");
@@ -60,6 +69,10 @@ public final class HostAssembleProbe {
         // 逐件模式（一次一个）保持不变——两种面给的是两个问题的答案，读数不许合成一个数。
         boolean batch = artifacts.size() > 1;
         List<Path> modJars = artifacts.stream().map(Path::of).toList();
+        // 提供方集合：显式给了就用它，没给就是判定集合自己（旧语义）。
+        List<Path> inventoryJars = inventory.isEmpty()
+                ? modJars
+                : inventory.stream().map(Path::of).toList();
         String name = batch
                 ? "(batch-" + artifacts.size() + ")"
                 : Path.of(artifacts.get(0)).getFileName().toString();
@@ -69,6 +82,12 @@ public final class HostAssembleProbe {
             gameArgs.add("--gameDir");
             gameArgs.add(gameDir);
         }
+        // 自证行的固定前缀是 LOAD_PROBE_SOURCES：读日志的人靠它区分「这次是逐件的旧模式还是显式给了提供方」。
+        // 放在 assemble 之前——拒绝路径也要带这一行，否则一次拒绝说不清是哪一种入参下发生的。
+        System.out.println("LOAD_PROBE_SOURCES inventory=" + inventoryJars.size()
+                + " judged=" + modJars.size()
+                + " sources=self+nested"
+                + " mode=" + (inventory.isEmpty() ? "implicit" : "explicit"));
         try {
             HostLauncher.Assembly assembled = HostLauncher.assemble(
                     List.copyOf(gameArgs),
@@ -76,6 +95,7 @@ public final class HostAssembleProbe {
                     Path.of(mappings),
                     libraryRoots(libraries),
                     modJars,
+                    inventoryJars,
                     strict,
                     targetNamespace,
                     lines::add);
