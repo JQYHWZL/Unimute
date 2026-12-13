@@ -136,6 +136,8 @@
     {"code": "MOD_METADATA_AMBIGUOUS", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个模组同时带了两套加载器描述，加载器不确定该按哪一套装，所以没有加载它；这是模组本身的问题，请向该模组作者报告。"},
     {"code": "MOD_METADATA_INVALID", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个模组的描述文件里有字段写错了类型或格式；这件模组这次没有加载。"},
     {"code": "MOD_METADATA_MISSING", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个模组没有加载器能读懂的描述文件，因此装不上；这是模组本身的问题，请向该模组作者报告。"},
+    {"code": "MOD_METADATA_MISSING_FIELD", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个模组的描述文件少写了必填的一项，加载器没有它没法装；这件模组这次没有加载。"},
+    {"code": "MOD_METADATA_ROOT_NOT_OBJECT", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个模组的描述文件整体写成了另一种格式，加载器读不出其中的声明；这件模组这次没有加载。"},
     {"code": "MOD_METADATA_UNREADABLE", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个模组的描述文件读不出来（文件坏了），因此装不上。"},
     {"code": "NEOFORGE_ENTRYPOINT_ABSENT", "kind": "gap", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个包里没有找到 NeoForge 的模组入口类；这件模组这次没有加载。"},
     {"code": "NEOFORGE_ENTRYPOINT_AMBIGUOUS", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个 NeoForge 包里有不止一个可能的主类，加载器定不了该用哪个；这件模组这次没有加载。"},
