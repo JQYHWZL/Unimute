@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.322",
+  "frozenVersion" : "1.2.323",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#525 用 A/B 实证 ordinal 缺省语义：不写 ordinal 时三处完全相同调用点全部命中（台账列出 #0 #1 #2、字节码里处理器调用 3 次），显式 ordinal=1 时只命中 #1、调用 1 次。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java；inject/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" ],
+    "reason" : "#526 版本归一器修 isPlatformVersionTag 只认 1. 开头的点分后缀，并把「不匹配」与「冲突」两方向各一条用例钉住。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java、src/test/java/dev/unimute/depend/VersionQualifierPlatformTagTest.java；depend/** 不在冻结根内，VersionRange.java 不进账。这是误杀修复：supplementaries 1.20-3.1.45 曾归一成 1.20 而让 sodium 的 breaks 凭空命中。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java", "src/test/java/dev/unimute/depend/VersionQualifierPlatformTagTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1523,6 +1523,11 @@
     "added" : [ "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#526 版本归一器修 isPlatformVersionTag 只认 1. 开头的点分后缀，并把「不匹配」与「冲突」两方向各一条用例钉住。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java、src/test/java/dev/unimute/depend/VersionQualifierPlatformTagTest.java；depend/** 不在冻结根内，VersionRange.java 不进账。这是误杀修复：supplementaries 1.20-3.1.45 曾归一成 1.20 而让 sodium 的 breaks 凭空命中。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ "src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java", "src/test/java/dev/unimute/depend/VersionQualifierPlatformTagTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1698,6 +1703,7 @@
     "src/test/java/dev/unimute/decision/DecisionRecordSchemaTest.java" : [ "invalidRecordsEachHitTheirExpectedProblem", "monitoringMustCoverFixedChecklistExactly", "monitoringOutcomeMustMatchItems", "regenerationRequiresResolvableRejection", "rejectsCorrectionWithUnknownCommand", "rejectsEmptyPassedInventory", "rejectsGenericReasonWithoutEvidence", "rejectsUnknownClauseReference", "round1RecordsAreValid", "schemaIsNotVacuous", "validRecordsPassBothLayers" ],
     "src/test/java/dev/unimute/decision/RealRecordsTest.java" : [ "everyRealDecisionRecordValidates", "realRecordWithEmptyCorrectionsIsRejected", "realRecordWithEmptyInheritanceContextIsRejected", "realRecordWithVagueCorrectionTargetIsRejected", "round2HasAtLeastOneRejectionAndOneRegeneration" ],
     "src/test/java/dev/unimute/decision/RecordSemanticChecksTest.java" : [ "briefedInventoryClaimRequiresTheInventoryItself", "carryOverFilesMustExistInRepository", "correctionTargetMustCarryConcreteAnchor", "correctionTargetMustResolveToARealSymbol", "declaredButNotCompiled", "directoryValidationIsDeterministic", "methodReferenceRequiresLoadableClass", "monitoringViolationsMustCiteReviewedArtifact", "newSubagentIdMustBeUniqueWithinRecordDirectory", "passedInventoryEvidenceMustResolve", "passedInventoryEvidenceRejectsUnknownClass", "validFixturesExerciseEveryCheck", "validM6RecordsPass" ],
+    "src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java" : [ "breaksDeclarationWhoseRangeMatchesIsAGenuineConflict", "dependsRangeNotSatisfiedIsAMismatchNotAConflict" ],
     "src/test/java/dev/unimute/depend/DependencyConflictWitnessTest.java" : [ "selfDirectedBreakIsNotAWitnessedConflict", "twoModConflictIsWitnessedAndRefused" ],
     "src/test/java/dev/unimute/depend/DependencyGraphTest.java" : [ "absentRequiredDependencyIsRefusedAsAModDefect", "breaksAgainstAnAbsentModIsNotAConflict", "conflictsRefuseBothSidesWithAMinimalWitness", "edgesAreDeterministicRegardlessOfInputOrder", "exactMavenRangeAcceptsOnlyThatVersion", "fabricModRequiringAForgeModIdIsSatisfied", "mavenRangeIsEvaluatedForForgeStyleDeclarations", "mutualRequiredDependenciesAreRefusedAsACycle", "presentDependencyOutsideTheDeclaredRangeIsRefused", "recommendsAndSuggestsAreIgnoredWhenUnsatisfied", "semverShorthandsAreEvaluated", "unparseableRangeIsRefusedAsACapabilityGapInsteadOfBeingTreatedAsSatisfied" ],
     "src/test/java/dev/unimute/depend/DependencyGuardTest.java" : [ "providesForAnIdNobodyElseOwnsIsRecordedAsTheProvider", "providesThatShadowsAnotherModsRealIdIsRefused", "rangeWeCannotParseSaysSoInsteadOfCountingAsSatisfied", "selfDependencyIsRefusedWithTheIdSequence", "twoModCycleIsRefusedWithTheWholeCycle" ],
@@ -1711,6 +1717,7 @@
     "src/test/java/dev/unimute/depend/InventoryIncompleteDoesNotRefuseTest.java" : [ "LoadRefusalLike", "completeInventoryStillRefusesAMissingRequiredDependency", "incompleteInventoryIsALoggedRowInsteadOfABatchRefusal" ],
     "src/test/java/dev/unimute/depend/NeoForgeArrayLiteralTest.java" : [ "contentAfterTheArrayIsAMalformedValue", "emptyArrayIsRead", "emptyElementIsAMalformedValue", "missingClosingBracketIsAMalformedValue", "missingCommaBetweenElementsIsAMalformedValue", "multilineArrayConsumesEveryPhysicalLine", "multilineArrayWithTrailingCommaAndCommentsIsRead", "nestedArrayAndInlineTableElementsAreRead", "singleLineArrayIsReadAsAnArrayLiteral" ],
     "src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java" : [ "callerCanDeclareExtraProvidedIdsWithoutChangingThePlatformTable", "genuinelyMissingRequiredDependencyIsStillRefusedWithNames", "ordinaryFabricArtifactDeclaringMinecraftAndLoaderPasses" ],
+    "src/test/java/dev/unimute/depend/VersionQualifierPlatformTagTest.java" : [ "aNonMcNumericQualifierParticipatesInComparison", "anMcShapedQualifierIsStillTreatedAsThePlatformTag" ],
     "src/test/java/dev/unimute/depend/VersionRangePredicateSyntaxTest.java" : [ "brokenSyntaxIsReportedAsUnparseableNotAsMismatch", "emptyPrereleaseMarkerKeepsTheBoundExclusive", "endpointKeepsPrereleaseRank", "newMinorLineDoesNotAcceptOurTarget", "openLowerBoundMavenRangeMatchesAnythingAbove", "prereleaseEndpointComparesByRank", "wildcardsAreEvaluable" ],
     "src/test/java/dev/unimute/depend/VersionRangePrereleaseSuffixTest.java" : [ "coreSegmentsAreNeverTruncated", "segmentedPrereleaseEndpointIsEvaluable" ],
     "src/test/java/dev/unimute/depend/VersionRangePrereleaseTest.java" : [ "aNumericPrereleaseIsStillAPrerelease", "bareNumericPrereleaseIsAnExactVersion", "mavenIntervalWithNumericPrereleaseLowerBound", "numericPrereleaseLowerBoundAcceptsTheReleaseAndRejectsOlderCore", "numericPrereleaseOrdinalsCompareAsNumbersNotAsText", "strictGreaterThanANumericPrereleaseExcludesThatVeryPrerelease" ],
@@ -2883,6 +2890,9 @@
     "path" : "src/test/java/dev/unimute/decision/RecordSemanticChecksTest.java",
     "sha256" : "26110a2ecffc7eed4f521368b073d2e784bbbbe4eb5bba02aba3e50ae1189c72"
   }, {
+    "path" : "src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java",
+    "sha256" : "7a1069894e345003727172d470ed1a4fcb1ca3ea7298c985aa1237e19c17cacc"
+  }, {
     "path" : "src/test/java/dev/unimute/depend/DependencyConflictWitnessTest.java",
     "sha256" : "09d217fc0079a3d5fef34a2b4bad33b9cc5bae5c77b185cc4f201977a9c6881c"
   }, {
@@ -2921,6 +2931,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java",
     "sha256" : "476b503feea22c59820d2b7ffc6bf01d899c37321cf3960db090c4e25d2c1f5d"
+  }, {
+    "path" : "src/test/java/dev/unimute/depend/VersionQualifierPlatformTagTest.java",
+    "sha256" : "7d89d74b6c992ed5a6b9f283b895562c4933e620eb94515a1a1bbf330b49241a"
   }, {
     "path" : "src/test/java/dev/unimute/depend/VersionRangePredicateSyntaxTest.java",
     "sha256" : "139541c7f417c0a471ffd929c02f1207a82fa60b9648adb77af379cf8089bb11"
