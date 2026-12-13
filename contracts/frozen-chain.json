@@ -3336,5 +3336,17 @@
     "changed" : [ "src/main/java/dev/unimute/contract/ContractFreezer.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java" ],
     "removed" : [ ],
     "reason" : "#310 契约 amendment：记录类型判据的本体 decision/DecisionRecordValidator.java 纳入冻结根。判据不在冻结根里，等于闸门的实现可以被改而账上看不见；这类「判据写好但永不触发」今天已抓到四例，修法正是把判据本身纳入账。新增 2 / 变更 1 / 移除 0。新增 src/main/java/dev/unimute/decision/DecisionRecordValidator.java（首次登记进清单）与 src/test/java/dev/unimute/contract/DecisionValidatorIsFrozenTest.java（改一字节即清单哈希变，真跑 hashTree）；变更 src/main/java/dev/unimute/contract/ContractFreezer.java（ROOTS 逐个文件点名该判据）。只加 ROOTS 一处：COVERAGE_ROOTS 列的是 schema/contracts/records 三个整目录，语义为目录下每个文件都须在册，src/main/java 从不属于覆盖根。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 311,
+    "version" : "1.2.337",
+    "manifestSha256" : "2b789c6dfb575e30aa5acaa7ab242c70766e0811753753d289a1a40a97c245a3",
+    "anchorSha256" : "d4c38733321b5b380a59e769c5d70ee0434555c8182cfbb77730dc163763be47",
+    "previousEntrySha256" : "bb8dccdd88fd9197e004f7b3410c2231abd293b7394c3b5dc54286a03f349ba0",
+    "commit" : "335c4f97eb6ab5cb8610c26c04c5c77e4b265fc5",
+    "parentCommit" : "e4d8a234c0bc2905dc84899a2478a4075703396d",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "schema/umir-v1.schema.json" ],
+    "removed" : [ ],
+    "reason" : "#311 schema amendment：injectionTarget 的 strategy 枚举追加 MODIFY_EXPRESSION_VALUE 与 MODIFY_RETURN_VALUE（MixinExtras 两族各占一枚值，不并进 MODIFY_ARG，否则 IR 会丢掉注解种类）；同笔合入 UNIM-163 的骨架分支，其行为与 main 一致（解析器未注册、拒口分支不可达）。新增 0 / 变更 2 / 移除 0。变更 schema/umir-v1.schema.json 与 contracts/compat.json（umir 摘要重算：1dec4e97 变 3af927cd，CompatContract --check 由 drift=1 变 ok items=5，来源含 ir/UmIr.java 与两份 schema）。分支里 7 个主代码文件都不在冻结根内，不进账；docs/ir-spec-v1.md 亦不进账但已同步枚举表（顺带补上此前就缺的 MODIFY_CONSTANT）。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
