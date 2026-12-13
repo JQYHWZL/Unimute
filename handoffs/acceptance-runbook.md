@@ -1048,3 +1048,32 @@ determinism{policy,jarDate,rebuiltTwiceIdentical}`。
 
 按恢复令，本机只允许 `compileJava compileTestJava`；打包与复现性验证一律在 CI 的 `dist-release` 作业里出。
 本机能做的只有 `bash -n` 与「读回既有产物」（例如用 `jar -tvf` 看条目时间）。
+
+### 10.6 控制字节的扫描面：扫哪些、为什么不扫别的
+
+`SCRIPT-CONTROL-CHAR`（`tools/lint/scan.py`）扫的是「**会被当代码执行/解析的文本**」里的 C0 控制字节
+（`0x00–0x08`、`0x0B`、`0x0C`、`0x0E–0x1F`；Tab/LF/CR 合法）。2026-12-13 一天里同一形态出现四次，
+每次都是 `sed` 的反引用 `\1` 被写成字面 `0x01`——脚本照跑、日志照打「正常」，判据恒错。
+
+| 扫描面 | 扫什么 | 为什么扫 |
+| --- | --- | --- |
+| `scripts/**` | `*.sh` / `*.ps1` / `*.bat` | 就是被执行的脚本本体 |
+| `tools/**` | 同上 | 同上（含 `tools/audit/**`、`tools/lint/**`） |
+| `.github/**` | `*.yml` / `*.yaml`（workflow 与 composite action） | `run: |` 块里是货真价实的 shell；**第四次事故就发生在这里，而当时这里是盲区** |
+
+**明确不扫的，与理由**：
+
+| 不扫 | 理由 |
+| --- | --- |
+| `gradlew` / `gradlew.bat` | Gradle 生成并维护的包装脚本；改它会在下次 `gradle wrapper` 时被覆盖，且它不属于我们的代码 |
+| `handoffs/**`、`docs/**` | 纯文档，没有执行面；控制字节在那里最多是显示问题，不会让判据恒错 |
+| `libs/**`、`build/**` | 输入数据与构建产物；`build/` 本身不进版本控制 |
+| `src/**`（Java） | 由 Java 侧规则与编译器管；一个 `0x01` 在源码里通常直接编译失败 |
+| `contracts/**`、`schema/**` | JSON/规范文件，由各自的解析器与 `ContractIntegrityTest` 覆盖 |
+
+判定口径写在扫描器自己的 docstring 里，判据一个字没改，这一轮**只扩扫描面**：
+`scan_workflows()` 只跑 `YAML_SCRIPT_RULES = {SCRIPT-CONTROL-CHAR}`，不把脚本面的其它规则（如 `CMD-NON-ASCII`，
+它按 shell 语法读行）套到 YAML 上——那会误报。
+
+报告行固定写 `workflows scanned: N`，**N=0 也要写**：没扫不许读成「扫过且干净」。
+反例（机械可核）：`python3 tools/lint/scan.py src/main/java --workflow-root <含 0x01 的 yml 的目录>` 必须红并指到该行号。
