@@ -39,6 +39,7 @@ TITLE="batch acceptance"
 DIST=""
 MAPPINGS=""
 LOAD_LOG=""
+# 规则见 handoffs/acceptance-runbook.md §4.9：报表单列 fabric-api-staged，no 时必须同屏写「读点不可比」。
 FABRIC_API_STAGED=""
 
 usage() {
