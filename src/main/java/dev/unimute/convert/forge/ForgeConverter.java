@@ -1737,6 +1737,8 @@ public final class ForgeConverter {
                             classEntry,
                             packageName,
                             declared.targetClasses().isEmpty() ? "" : declared.targetClasses().get(0)),
+                    // @Unique 成员是模组自己新增的，名字本来就在源码命名空间里——不贴映射。
+                    enrichment.uniqueMembers(),
                     enrichment.declared().priority()));
         }
 

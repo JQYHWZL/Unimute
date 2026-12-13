@@ -436,7 +436,7 @@ public final class MixinClassReader {
             void classifyRemaining() {
                 boolean carried = MemberAnnotations.carriesMemberFacts(kinds);
                 for (MemberAnnotations.Kind kind : seen) {
-                    if (carried && kind != MemberAnnotations.Kind.UNIQUE) {
+                    if (carried) {
                         continue;
                     }
                     unmappable.add(new Unmapped(
