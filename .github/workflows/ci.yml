@@ -1479,6 +1479,18 @@ jobs:
       # 把逐件 stdout 里的 CLIENT_UNMAPPED 行抽成一个**小文件**进 artifact。
       # 理由：装载面逐件日志不上传（45 份可能几百 MB），但「这一族长什么样」必须可复核——
       # 没有原文，读的人只能看到条数，而条数分不清「适配面没实现 / 扫描器判据错 / 声明畸形」。
+      # 装载面余量三族固定一栏（2026-12-13 项目经理定）：件 → 首条码 → 三族是否出现 → 归因。
+      # 只做聚合，不新造判定；逐族行数没有数据就不打印（见 runbook 8.15 关于两个数不同源的说明）。
+      - name: "Load-face remainder (three families, aggregate only)"
+        if: always()
+        run: |
+          set +e
+          out=build/load-side/remainder-three-families.md
+          bash scripts/load-face-remainder.sh --summary build/load-side/summary-load.tsv > "$out" 2>&1
+          cat "$out"
+          cat "$out" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          exit 0
+
       - name: "Extract CLIENT_UNMAPPED lines (small artifact)"
         if: always()
         run: |
@@ -1578,6 +1590,7 @@ jobs:
             build/load-side/summary-load.tsv
             build/load-side/README.txt
             build/load-side/client-unmapped.txt
+            build/load-side/remainder-three-families.md
             build/load-side-batch.log
             build/load-side-batch/logs/batch-*.stdout
             build/load-side-batch/logs/batch-*.stderr

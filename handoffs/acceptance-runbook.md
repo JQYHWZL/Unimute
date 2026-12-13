@@ -758,6 +758,28 @@ attribution-flips=1
 今天这条是第二次（前一次是 `class_4599#put` 那族）。判读写成「索引缺类」会让一整轮排查方向错到底——
 `WorldRenderer` 那条的实证：索引遍历了 34275 个类，但那个名字**任何一个**都不叫它。
 
+### 8.15 `gap-artifacts` 与 `gap-lines` 不同源：11/0 是合法形态，不是丢数（2026-12-13 实测）
+
+两个数的定义（唯一合成点，别在报表侧重算）：
+
+| 数 | 定义 | 产出点 |
+| --- | --- | --- |
+| `gap-artifacts` | **件数**：verdict 为 `PARTIALLY_EFFECTIVE` 的制品数 | `LoadReport.summary().gaps()`，只看 verdict，**不看明细** |
+| `gap-lines` | **明细条数**：`Kind.GAP` 的明细行数 | 探针遍历 `report.artifacts()…details()`，只数 `Kind.GAP` |
+
+所以 **`gap-artifacts>0` 且 `gap-lines=0` 可以同时为真**：某件的缺口落在 `INJECTION` / `ENTRYPOINT` /
+`REGISTRATION` / `SUBSCRIPTION` 某一维的 status 上，而没有一条 `Kind.GAP` 汇总行。实测 5 件如此，
+最刺眼是 `c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar`：**`gap-artifacts=11 / gap-lines=0`**——
+那 11 是它内嵌的 11 个 mod 各自 `PARTIALLY_EFFECTIVE`（judge 行 `artifact mod=c2me,c2me-base,c2me-client-uncapvd,…` 可核），
+不是 11 条具体缺陷。
+
+读表规矩：
+
+1. **`gap-artifacts` 是件数，永远不许当条数读**；要条数只有 `gap-lines`。
+2. 反过来，**`gap-lines` 只覆盖 `Kind.GAP`**，不代表「全部缺口明细」——维度 status 上的缺口不在里面。
+3. 表上出现 `gap-artifacts>0 / gap-lines=0` 时，**不许记成「数据丢了」**，也不许记成「没有缺口」；
+   正确读法是「这些件的缺口落在维度 status 上，没有 GAP 汇总行」。要逐维可见须由产品按维度出桶（未实现）。
+
 ## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
 一条判据「写好了、在仓里、编译通过」，和它「在真实输入上真的判过一次」，是完全不同的两件事。
 前者读起来比后者安全得多——这就是这一节存在的理由。每条形制固定五栏，缺一栏就不是证据。
