@@ -73,10 +73,44 @@ on:
         default: 'all'
 
 jobs:
-  # `build` 在**所有**事件上跑，`workflow_dispatch` 也是。理由：2026-12-04 那一发只带了
-  # `commit-trailer` + `freeze`，`build: skipped` —— 于是「手动推一发拿一份全量读数」这件事
-  # 走不通，而 `skipped` 既不是通过也不是没跑，它读起来像绿。要数字就得让这个入口真的编译、真的测。
+  # doc-only 快车道（2026-12-13 用户要求加速）：PR 只动文档路径时跳过 `build`，只跑轻量作业。
+  #
+  # 判据与风险都写死在这里：
+  #   1. **宁可慢，不许漏**——文件面里出现任何非文档路径就照跑 build（`non_doc>0` 即 false）；
+  #   2. 路径判定必须**可复核**：job summary 打一行 `DOC_ONLY files=<n> doc=<n> non_doc=<n> paths=<规则>`，
+  #      合的人一眼能看到它凭哪个文件面跳的，不用去翻 workflow；
+  #   3. 不给必需检查集添新入口：`build` 只是被 skip，不是被替换（GitHub 把 skipped 的必需检查视为通过）。
+  doc-only:
+    name: doc-only gate (paths)
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      doc_only: ${{ steps.classify.outputs.doc_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: classify
+        run: |
+          set -uo pipefail
+          base="origin/${{ github.base_ref }}"
+          git fetch --no-tags origin "${{ github.base_ref }}" >/dev/null 2>&1 || true
+          files=$(git diff --name-only --no-renames "$base"...HEAD 2>/dev/null || true)
+          n=$(printf '%s' "$files" | grep -c . || true)
+          non_doc=$(printf '%s' "$files" | grep -vE '^(docs/|handoffs/|[^/]+[.]md$)' | grep -c . || true)
+          doc=$((n - non_doc))
+          doc_only=false
+          if [ "$n" -gt 0 ] && [ "$non_doc" -eq 0 ]; then doc_only=true; fi
+          echo "doc_only=$doc_only" >> "$GITHUB_OUTPUT"
+          echo "DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only paths=docs/**,handoffs/**,root-md"
+          echo "**DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only** -- rules: docs/**, handoffs/**, root *.md; any non-doc path runs build" >> "$GITHUB_STEP_SUMMARY"
+
+
   build:
+    # doc-only PR 跳过编译与全量测试：本作业没有可编译的东西时，跑它只是烧 10 分钟。
+    # `needs` 里的 doc-only 只在 PR 上产出结论；其它事件（push/dispatch）里它不存在，条件自然为真。
+    needs: [doc-only]
+    if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true')
     runs-on: ubuntu-latest
     steps:
       # 必须取全历史：ContractIntegrityTest#chainIsAnchoredToGitHistory 与 ChainRewriteBoundaryTest
