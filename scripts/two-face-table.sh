@@ -10,7 +10,7 @@
 #   --load-log <file>            可选：装载面的 tee 日志，用来断言「逐件喂过 target-namespace」
 #
 # 产物（固定文件名、不带时间戳，便于逐版 diff）：
-#   per-artifact.tsv   artifact | plan | load | gap-artifacts | gap-lines | first-gap | namespace
+#   per-artifact.tsv   artifact | plan | load | partial-report-artifacts | gap-detail-lines | first-gap | namespace
 #   two-face.md        同一张表 + 计划面分组 + 装载面分组 + 两面分歧清单
 #   headline.txt       四行头条，顺序写死：PASS(load) → PLAN_OK → DID_NOT_RUN（分母无效时给具名清单）→ 分歧件数
 #
@@ -108,8 +108,9 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
   FILENAME == ARGV[1] { plan[$1] = $2; seen[$1] = 1; next }
   FILENAME == ARGV[2] {
     load[$1] = $2
-    load_ga[$1] = $(idx["gap-artifacts"] ? idx["gap-artifacts"] : 3)
-    load_gl[$1] = $(idx["gap-lines"] ? idx["gap-lines"] : 4)
+    # 2026-12-13 改名过渡：新名优先、旧名回退；位置回退仍是 3（件数），位置约定不变。
+    load_ga[$1] = $(idx["partial-report-artifacts"] ? idx["partial-report-artifacts"] : (idx["gap-artifacts"] ? idx["gap-artifacts"] : 3))
+    load_gl[$1] = $(idx["gap-detail-lines"] ? idx["gap-detail-lines"] : (idx["gap-lines"] ? idx["gap-lines"] : 4))
     load_fg[$1] = $(idx["first-gap"] ? idx["first-gap"] : 5)
     load_codes[$1] = $(idx["gap-codes"] ? idx["gap-codes"] : 0)
     load_ns[$1] = $(idx["namespace"] ? idx["namespace"] : 6)
@@ -156,7 +157,7 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
 
 
     tsv = out "/per-artifact.tsv"
-    printf "artifact\tplan\tload\tgap-artifacts\tgap-lines\tfirst-gap\tnamespace\n" > tsv
+    printf "artifact\tplan\tload\tpartial-report-artifacts\tgap-detail-lines\tfirst-gap\tnamespace\n" > tsv
     for (i = 1; i <= count; i++) {
       name = all[i]
       printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", name, plan[name], load[name],
@@ -215,7 +216,7 @@ awk -F'\t' -v dist_sha="$DIST_SHA" -v out="$OUT" -v corpus_digest="$CORPUS_DIGES
     } else {
       printf "> **可比**：语料 digest / dist sha256 / 命名空间喂入三件证据齐全，下表可下结论。\n\n" >> md
     }
-    printf "| 件 | 计划面 | 装载面 | gap-artifacts | gap-lines | 首条缺口码 | namespace |\n" >> md
+    printf "| 件 | 计划面 | 装载面 | partial-report-artifacts（件数） | gap-detail-lines（行数） | 首条缺口码 | namespace |\n" >> md
     printf "| --- | --- | --- | --- | --- | --- | --- |\n" >> md
     for (i = 1; i <= count; i++) {
       name = all[i]

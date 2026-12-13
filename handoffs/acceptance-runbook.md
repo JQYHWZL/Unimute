@@ -171,6 +171,28 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
+### 4.8 装载面三个计数列：新名、旧名，与「第 3 列仍是件数」的位置约定（2026-12-13）
+
+旧名 `gap-artifacts` / `gap-lines` 把三件不同的事压成了一词，于是「有缺口件数 11 / GAP 明细 0」被读成自相矛盾。
+改名（对照见 `handoffs/load-side-column-rename.md`，产出侧由 UNIM-156 改，读侧由本线程改）：
+
+| 旧名 | 新名 | 定义 | 单位 |
+| --- | --- | --- | --- |
+| `gap-artifacts` | **`partial-report-artifacts`** | `LoadReport.summary().gaps` = `PARTIALLY_EFFECTIVE` 的**报告件数** | 件（jarjar 子模组各算一件，≠ 输入 jar 数） |
+| `gap-lines` | **`gap-detail-lines`** | `Kind.GAP` 明细行数 | 行 |
+| （无） | **`not-effective-lines`** | 全部「没生效」明细（`StepStatus.notEffective()` + `LOCATED`） | 行 |
+
+三条规矩：
+
+1. **过渡期两套都认**：`load-side-acceptance.sh` 解析 `LOAD …` 行时**新名优先、旧名回退**；
+   `two-face-table.sh` 取列同理。旧名在产出侧删掉之前一直可用（删的条件由 UNIM-156 判）。
+2. **第 3 列的位置不变**：`summary-load.tsv` 的第 3 列**永远是件数**（`partial-report-artifacts`，旧名 `gap-artifacts`），
+   第 4 列永远是行数。`acceptance-ci-report.sh` 按**位置**读第 3 列，改名时位置一变就会静默读错列
+   （今天已经因为列位置错位踩过一次）。加列只许往后加。
+3. **判据不变**：`PASS(load)` 只认 `partial-report-artifacts = 0`；
+   `partial-report-artifacts>0 && gap-detail-lines=0` 仍合法（前提 `not-effective-lines>0`，见 8.15）；
+   后两者都为 0 而件数 > 0 才是**藏账**。三个数都不是通过率。
+
 ### 4.7 注入面读数必须带 `classes=`（零的语义取决于分母）
 
 2026-12-13（UNIM-163 实测）：`LoaderMain --run` 那条路径上 `injection applied=0 located=0 refused=0 **classes=0**`——
