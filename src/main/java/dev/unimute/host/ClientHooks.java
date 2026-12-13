@@ -150,7 +150,11 @@ public final class ClientHooks {
         List<Binding> unresolved = new ArrayList<>();
         List<HostFailure> failures = new ArrayList<>();
         for (Binding binding : ordered()) {
-            if (binding.hook() != ClientHook.TICK || !binding.point().equals(point)) {
+            // 只按**锚点**匹配，不再按 hook 种类过滤：那条 `hook != TICK` 是隐式白名单，
+            // 它会让「加进表的新 surface」在派发这一侧静默失效（注册成功、永不调用）。
+            // 能发什么由派发器的出口集合决定（{@code ClientTickDispatch#dispatchablePoints()}），
+            // 白名单与出口的对账由 ClientHookDispatchGateTest 逐项核对。
+            if (!binding.point().equals(point)) {
                 continue;
             }
             HostEvents.Resolution resolution = resolver.resolve(binding.modId(), binding.listener());

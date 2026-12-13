@@ -174,7 +174,8 @@ final class ClientHookScanner {
                         ClientRule.HOOK.field(),
                         call.owner.replace('/', '.') + "#" + call.name + call.desc,
                         "这个客户端注册面不在白名单里（只认 " + ClientHook.TICK.declarationShape() + " 与 "
-                                + ClientHook.RESOURCE_RELOAD.declarationShape() + "）——适配面不全，是我方债",
+                                + ClientHook.RESOURCE_RELOAD.declarationShape() + "）——**待派发面**："
+                                + "我们还没有对应的派发出口，加进白名单也永远不会被调用；适配面不全，是我方债",
                         ref));
             }
         }

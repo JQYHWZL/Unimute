@@ -31,6 +31,18 @@ public final class ClientTickDispatch {
     /** 原版客户端 tick 结束。 */
     static final String END = "END_CLIENT_TICK";
 
+    /**
+     * 世界 tick 的两个锚点（{@code ClientTickEvents.START_WORLD_TICK} / {@code END_WORLD_TICK}）。
+     *
+     * <p>与客户端 tick 同一族、同一张白名单（{@link dev.unimute.adapt.client.ClientHook#TICK}），
+     * 常量名取自 fabric-lifecycle-events-v1-0.92.12.jar 的 {@code javap -p} 输出。
+     * 这两个点此前**连白名单都没进**：世界 tick 钩子整族被记成「注册面不在白名单」。
+     */
+    static final String START_WORLD = "START_WORLD_TICK";
+
+    static final String END_WORLD = "END_WORLD_TICK";
+
+
     /** 自证行的节流窗口（tick 数）：约一分钟（20 tps）一行。 */
     static final long THROTTLE_TICKS = 1200L;
 
@@ -50,6 +62,32 @@ public final class ClientTickDispatch {
     /** 原版 {@code Minecraft#tick} 的 RETURN：客户端 tick 结束。 */
     public static void end(Object client, int forgeDelivered) {
         dispatch(END, client, forgeDelivered);
+    }
+
+    /**
+     * 世界 tick 开始（{@code ClientLevel#tick} 的 HEAD）。
+     *
+     * <p>与 {@link #start} 同一条派发链、同一行自证——不同的只有锚点常量：
+     * {@code client-tick point=START_WORLD_TICK …}。
+     */
+    public static void startWorld(Object world, int forgeDelivered) {
+        dispatch(START_WORLD, world, forgeDelivered);
+    }
+
+    /** 世界 tick 结束（{@code ClientLevel#tick} 的 RETURN）。 */
+    public static void endWorld(Object world, int forgeDelivered) {
+        dispatch(END_WORLD, world, forgeDelivered);
+    }
+
+    /**
+     * 本派发器**真的会发**的锚点集合——白名单闸门读它。
+     *
+     * <p>为什么把这份集合放这儿而不是散在各处：白名单（{@link dev.unimute.adapt.client.ClientHook}）
+     * 与派发出口是两处写的，任何一方单独加项都会得到「注册成功了、永远不会被调用」——
+     * 所以闸门用例要拿这两个集合逐个对账。
+     */
+    public static Set<String> dispatchablePoints() {
+        return Set.of(START, END, START_WORLD, END_WORLD);
     }
 
     /**
