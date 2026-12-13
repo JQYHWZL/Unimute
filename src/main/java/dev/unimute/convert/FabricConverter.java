@@ -399,7 +399,7 @@ public final class FabricConverter {
                 refuseModDefect(
                         "fabric.mod.json 的 provides 必须是字符串数组，实际是 " + node.getNodeType(),
                         List.of(MOD_JSON_ENTRY + "#/provides"),
-                        "MOD_METADATA_INVALID");
+                        Refusals.MOD_METADATA_INVALID);
                     });
             String ownId = textual("id").orElse("");
             List<String> seen = new ArrayList<>();
@@ -408,7 +408,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "fabric.mod.json 的 provides 里有一项不是字符串（" + item.getNodeType() + "）",
                             List.of(MOD_JSON_ENTRY + "#/provides"),
-                            "MOD_METADATA_INVALID");
+                            Refusals.MOD_METADATA_INVALID);
                 }
                 String id = item.asText();
                 if (!PROVIDED_ID.matcher(id).matches()) {
@@ -416,14 +416,14 @@ public final class FabricConverter {
                             "fabric.mod.json 的 provides 声明了非法 modId \"" + id + "\"："
                                     + "Fabric 的 modId 只允许小写字母、数字、下划线与连字符，长度 2–64",
                             List.of(MOD_JSON_ENTRY + "#/provides"),
-                            "MOD_METADATA_INVALID");
+                            Refusals.MOD_METADATA_INVALID);
                 }
                 if (id.equals(ownId)) {
                     refuseModDefect(
                             "fabric.mod.json 的 provides 声明了自己的 id \"" + id
                                     + "\"：自供货等于自依赖，按 DEPENDENCY_CYCLE 的口径拒绝，不静默丢弃",
                             List.of(MOD_JSON_ENTRY + "#/provides"),
-                            "MOD_METADATA_INVALID");
+                            Refusals.MOD_METADATA_INVALID);
                 }
                 if (seen.contains(id)) {
                     continue;
@@ -622,7 +622,7 @@ public final class FabricConverter {
                         "fabric.mod.json 的 jars 声明了内层容器 " + path + "，制品里没有这个条目："
                                 + "声明与制品不一致，无法判定内层模组是否存在",
                         List.of(pointer, path),
-                        "MOD_METADATA_MISSING");
+                        Refusals.MOD_METADATA_MISSING);
             }
             Optional<SourceJar> nested = jar.sub(path);
             if (nested.isEmpty()) {
@@ -750,7 +750,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "fabric.mod.json 的 entrypoints 必须是对象（键为入口点插槽，值为类名或类名数组）",
                             List.of(MOD_JSON_ENTRY + "#/entrypoints"),
-                            "MOD_METADATA_INVALID");
+                            Refusals.MOD_METADATA_INVALID);
                 }
                 for (Map.Entry<String, com.fasterxml.jackson.databind.JsonNode> section :
                         new TreeMap<>(asMap(node)).entrySet()) {
@@ -814,7 +814,7 @@ public final class FabricConverter {
                         refuseModDefect(
                                 "fabric.mod.json 的 entrypoints." + key + "[" + index + "] 对象形式缺少 value",
                                 List.of(MOD_JSON_ENTRY + "#/entrypoints/" + key + "/" + index),
-                                "MOD_METADATA_INVALID");
+                                Refusals.MOD_METADATA_INVALID);
                     }
                     addEntrypoint(key, index, contract, className);
                     continue;
@@ -867,7 +867,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "fabric.mod.json 的 mixins 必须是数组",
                             List.of(MOD_JSON_ENTRY + "#/mixins"),
-                            "MOD_METADATA_INVALID");
+                            Refusals.MOD_METADATA_INVALID);
                     return;
                 }
                 Map<String, MixinEntry> entries = new TreeMap<>();
@@ -903,7 +903,7 @@ public final class FabricConverter {
                 refuseModDefect(
                         "mixins[" + index + "] 必须是配置路径字符串或 {\"config\": ..., \"environment\": ...} 对象",
                         List.of(pointer),
-                        "MOD_METADATA_INVALID");
+                        Refusals.MOD_METADATA_INVALID);
                 return Optional.empty();
             }
             for (String key : new TreeMap<>(asMap(entry)).keySet()) {
@@ -919,7 +919,7 @@ public final class FabricConverter {
                 refuseModDefect(
                         "mixins[" + index + "] 的对象形式缺少非空字符串字段 config",
                         List.of(pointer + "/config"),
-                        "MOD_METADATA_INVALID");
+                        Refusals.MOD_METADATA_INVALID);
                 return Optional.empty();
             }
             return Optional.of(new MixinEntry(config.asText(), index, readMixinEntryEnvironment(entry, index)));
@@ -961,7 +961,7 @@ public final class FabricConverter {
                 refuseModDefect(
                         "Mixin 配置 " + configEntry + " 在制品中不存在",
                         List.of(MOD_JSON_ENTRY + "#" + originPointer, configEntry),
-                        "MIXIN_CONFIG_ABSENT");
+                        Refusals.MIXIN_CONFIG_ABSENT);
                 return;
             }
             com.fasterxml.jackson.databind.JsonNode config;
@@ -971,7 +971,7 @@ public final class FabricConverter {
                 refuseModDefect(
                         "Mixin 配置 " + configEntry + " 不是合法 JSON: " + e.getMessage(),
                         List.of(configEntry),
-                        "MIXIN_CONFIG_UNREADABLE");
+                        Refusals.MIXIN_CONFIG_UNREADABLE);
                 return;
             }
             if (!config.isObject()) {
@@ -979,7 +979,7 @@ public final class FabricConverter {
                         "Mixin 配置 " + configEntry + " 的根必须是对象（JSON object），实际是 " + config.getNodeType()
                                 + "：数组或标量根没有 package/mixins 可读，是形态错误而不是缺字段",
                         List.of(configEntry + "#"),
-                        "MIXIN_CONFIG_ROOT_NOT_OBJECT");
+                        Refusals.MIXIN_CONFIG_ROOT_NOT_OBJECT);
             }
             config = inheritParent(config, configEntry);
             rejectUnsupportedMixinKeys(config, configEntry);
@@ -990,7 +990,7 @@ public final class FabricConverter {
                 refuseModDefect(
                         "Mixin 配置 " + configEntry + " 缺少必填字段 package",
                         List.of(configEntry + "#/package"),
-                        "MIXIN_CONFIG_MISSING_FIELD");
+                        Refusals.MIXIN_CONFIG_MISSING_FIELD);
                 return;
             }
             String packageName = packageNode.asText();
@@ -1045,7 +1045,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "Mixin 配置 " + configEntry + " 的 required 必须是布尔值",
                             List.of(configEntry + "#/required"),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                 }
                 required = declared.asBoolean();
             }
@@ -1055,7 +1055,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "Mixin 配置 " + configEntry + " 的 injectors 必须是对象",
                             List.of(configEntry + "#/injectors"),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                 }
                 for (String key : asMap(injectors).keySet()) {
                     if (!"defaultRequire".equals(key)) {
@@ -1133,7 +1133,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "Mixin 配置 " + configEntry + " 的 injectors.defaultRequire 必须是整数",
                             List.of(configEntry + "#/injectors/defaultRequire"),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
             }
             return Math.max(declared.asInt(), 0);
         }
@@ -1155,7 +1155,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "Mixin 配置 " + configEntry + " 的 minVersion 必须是版本字符串",
                             List.of(configEntry + "#/minVersion"),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                 }
                 String declared = minVersion.asText();
                 java.util.Optional<Boolean> exceeds = MixinVersion.exceedsImplemented(declared);
@@ -1163,7 +1163,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "Mixin 配置 " + configEntry + " 的 minVersion \"" + declared + "\" 不是可比较的版本串（形如 0.8.5）",
                             List.of(configEntry + "#/minVersion"),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                 } else if (exceeds.get()) {
                     unsupportedMetadataKey(
                             "mixinConfig.minVersion (=" + declared + ") (" + configEntry + ")",
@@ -1178,14 +1178,14 @@ public final class FabricConverter {
                     refuseModDefect(
                             "Mixin 配置 " + configEntry + " 的 compatibilityLevel 必须是 JAVA_<n> 形态的字符串",
                             List.of(configEntry + "#/compatibilityLevel"),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                 }
                 java.util.OptionalInt level = MixinVersion.compatibilityLevel(compatibility.asText());
                 if (level.isEmpty()) {
                     refuseModDefect(
                             "Mixin 配置 " + configEntry + " 的 compatibilityLevel \"" + compatibility.asText() + "\" 不是 JAVA_<n> 形态",
                             List.of(configEntry + "#/compatibilityLevel"),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                 } else if (MixinVersion.aboveTargetLevel(level.getAsInt())) {
                     unsupportedMetadataKey(
                             "mixinConfig.compatibilityLevel (=" + compatibility.asText() + ") ("
@@ -1200,7 +1200,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "Mixin 配置 " + configEntry + " 的 plugin 必须是插件类名的字符串",
                             List.of(configEntry + "#/plugin"),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                 }
                 unsupportedMetadataKey(
                         "mixinConfig.plugin (=" + plugin.asText() + ") (" + configEntry + ")",
@@ -1243,7 +1243,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "Mixin 配置 " + configEntry + " 的 " + listKey + " 必须是数组",
                             List.of(configEntry + "#/" + listKey),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                 }
                 return;
             }
@@ -1271,7 +1271,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "Mixin 配置 " + configEntry + " 的 " + listKey + "[" + index + "] 必须是字符串",
                             List.of(configEntry + "#/" + listKey + "/" + index),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                 }
                 String simpleName = mixinName.asText();
                 String previous = declaredIn.put(simpleName, listKey + "[" + index + "]");
@@ -1280,7 +1280,7 @@ public final class FabricConverter {
                             "Mixin 类 " + simpleName + " 在 " + configEntry + " 的 " + previous + " 与 " + listKey + "["
                                     + index + "] 中重复声明：同一份注入被两条清单同时声明，无法判定该按哪一清单生效",
                             List.of(configEntry + "#/" + previous, configEntry + "#/" + listKey + "/" + index),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                 }
                 Optional<UmIr.MixinClass> declared = readMixinClass(
                         configEntry, packageName, simpleName, "/" + listKey + "/" + index, classSide, requiredCount);
@@ -1460,7 +1460,7 @@ public final class FabricConverter {
                             "Mixin 配置 " + configEntry + " 的 parent 链成环（" + String.join(" → ", visited)
                                     + "）：继承关系无法收敛",
                             List.of(configEntry + "#/parent", current),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                     return merged;
                 }
                 if (!jar.has(current)) {
@@ -1483,7 +1483,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "父 Mixin 配置 " + current + " 不是合法 JSON: " + unreadable.getMessage(),
                             List.of(current),
-                            "MIXIN_CONFIG_UNREADABLE");
+                            Refusals.MIXIN_CONFIG_UNREADABLE);
                     return merged;
                 }
                 for (String key : MIXIN_CONFIG_INHERITED_KEYS) {
@@ -1506,7 +1506,7 @@ public final class FabricConverter {
                     refuseModDefect(
                             "Mixin 配置 " + configEntry + " 的 " + orderingKey + " " + problem,
                             List.of(configEntry + "#/" + orderingKey),
-                            "MIXIN_CONFIG_INVALID");
+                            Refusals.MIXIN_CONFIG_INVALID);
                 }
             }
 
@@ -1547,7 +1547,7 @@ public final class FabricConverter {
                 refuseModDefect(
                         "Mixin 配置 " + configEntry + " 的 refmap 必须是非空字符串",
                         List.of(configEntry + "#/refmap"),
-                        "MIXIN_CONFIG_INVALID");
+                        Refusals.MIXIN_CONFIG_INVALID);
                 return;
             }
             loadRefMapFile(declared.asText(), configEntry);
@@ -1613,7 +1613,7 @@ public final class FabricConverter {
                         "Mixin 配置 " + configEntry + " 的 refmap \"" + entry + "\" 无法解析（"
                                 + unreadable.getClass().getSimpleName() + ": " + unreadable.getMessage() + "）",
                         List.of(configEntry + "#/refmap", entry),
-                        "MIXIN_CONFIG_INVALID");
+                        Refusals.MIXIN_CONFIG_INVALID);
             }
         }
 
@@ -1886,7 +1886,7 @@ public final class FabricConverter {
                 refuseModDefect(
                         "fabric.mod.json 的 " + read.problem(),
                         List.of(MOD_JSON_ENTRY + "#/authors"),
-                        "MOD_METADATA_INVALID");
+                        Refusals.MOD_METADATA_INVALID);
             }
             return read.authors();
         }
