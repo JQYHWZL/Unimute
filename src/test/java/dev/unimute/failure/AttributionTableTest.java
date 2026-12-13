@@ -58,7 +58,7 @@ class AttributionTableTest {
     @Test
     void duplicateRegistrationSplitsByWhetherTheSourceIsTheSameArtifact() {
         assertEquals(
-                AttributionTable.Debt.MOD_CONFLICT, AttributionTable.of(Refusals.REGISTRY_IDENTIFIER_DUPLICATE));
+                AttributionTable.Debt.MOD_CONFLICT, AttributionTable.of(Refusals.REGISTRY_DUPLICATE));
         assertEquals(
                 AttributionTable.Debt.MOD_DEFECT, AttributionTable.of(Refusals.REGISTRY_IDENTIFIER_REDECLARED));
     }

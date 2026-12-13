@@ -200,10 +200,10 @@ class RefusalTallyTest {
     void capabilityGapCodeWinsEvenWhenAnotherBucketConditionAlsoHolds() {
         LoadRefusal gapWithLoaderKind = gap();
         LoadRefusal gapWithModDefectKind = Refusals.refuse(new FailureClassifier.Draft(
-                CapabilityGapCodes.Code.MIXIN_TARGET_SCOPE_UNSUPPORTED.code(),
+                CapabilityGapCodes.Code.MIXIN_TARGET_INHERITED_UNSUPPORTED.code(),
                 "examplemod",
                 "CLS-005",
-                "构造器注入目标超出 v1 能力边界，同时归因证据指向单个制品内部",
+                "继承目标超出 v1 能力边界，同时归因证据指向单个制品内部",
                 new Attribution.SingleModArtifact(
                         "examplemod", "mixin 选择器规范", List.of("examplemod.mixins.json#/mixins"))));
         LoadRefusal gapWithConflictKind = conflictAsCapabilityGap();
@@ -292,9 +292,9 @@ class RefusalTallyTest {
                 "mixin-preflight",
                 INVARIANT,
                 "CLS-005",
-                CapabilityGapCodes.Code.MIXIN_TARGET_SCOPE_UNSUPPORTED.code(),
+                CapabilityGapCodes.Code.MIXIN_TARGET_INHERITED_UNSUPPORTED.code(),
                 "examplemod",
-                "成员 <init>()V 在宿主类是构造函数，v1 注入目标只覆盖方法级目标，不做构造器语义推断");
+                "成员 method()V 只出现在父类上，v1 只解本类声明的注入目标，不做继承链归位");
     }
 
     private static LoadRefusal conflictAsCapabilityGap() {
