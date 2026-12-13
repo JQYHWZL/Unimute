@@ -513,6 +513,18 @@ public final class DependencyGraph {
         // 第 6 档：都不行。REQUIRED 拒，其余只记一行（建议性依赖缺失不阻断加载）。
         String attribution = attributionOf(id);
         if (declaration.kind() == UmIr.DependencyKind.REQUIRED) {
+            if (inventoryIncomplete(declaration)) {
+                // 项目经理裁定（2026-12-13）：{@code inventory=incomplete} 一出现，归因必定是我方债——
+                // 「我们没把全场的提供方算全」不是模组写错，所以**不许整批拒**：记一行、继续加载。
+                // 整批拒只留给真正的模组冲突/缺陷（有可重算的最小见证）；玩家多装一件就把整批打死，
+                // 代价比我们带着一条已知缺口继续跑高得多。
+                resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.UNRESOLVED, "",
+                        "inventory=incomplete：模组 " + mod.modId() + " 的必需依赖 " + id + "（范围"
+                                + phraseOf(declaration) + "）在本次装载集合里查不到，而这次素材被判成不全"
+                                + "（制品自带 JiJ 与我们的垫片两档没有参与判定）——我方债，本次不阻断加载；"
+                                + "补全夹带清单或收窄判定粒度之后再重判", true));
+                return;
+            }
             refusals.add(unresolved(mod, declaration));
             return;
         }
@@ -733,6 +745,18 @@ public final class DependencyGraph {
             }
         }
         return true;
+    }
+
+    /**
+     * 这次「查不到」是否落在「素材不全」那一档（与我方 {@link #unresolved} 的分档顺序**同一处判据**）。
+     *
+     * <p>顺序必须与 {@code unresolved(...)} 一致：手上有货但版本不合 → 安装侧；平台自带模块 → 我方债；
+     * 素材不全 → 我方债（不阻断）；其余 → 安装侧。顺序一乱，同一条依赖会在两处得到不同结论。
+     */
+    private boolean inventoryIncomplete(UmIr.Dependency declaration) {
+        return !sources.allTiers()
+                && sources.anyWithId(declaration.modId()).isEmpty()
+                && !DependencySources.platformModule(declaration.modId());
     }
 
     private LoadRefusal missing(LoadedMod mod, UmIr.Dependency declaration, String detail) {
