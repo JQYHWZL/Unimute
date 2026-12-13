@@ -3432,5 +3432,17 @@
     "changed" : [ "src/test/java/dev/unimute/depend/DependencyProviderVersionTest.java" ],
     "removed" : [ ],
     "reason" : "批 47 合成一批，冻结根内新增 1 / 变更 0 / 移除 0：新增 src/test/java/dev/unimute/depend/DependencyProviderVersionTest.java（集合内已装载的提供者要用它自己声明的版本参与区间求值，缺了这一档会把「装载集合里有、但版本不在区间」的依赖判成区间不可解析）。同批另一件 src/main/java/dev/unimute/host/HostLauncher.java 与 src/main/java/dev/unimute/failure/HostCodes.java 只处置悬空 javadoc（常量已搬走、注释没跟上，以及一处 {@value #…} 断链），两者都不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 319,
+    "version" : "1.2.345",
+    "manifestSha256" : "bb1ae169893c8ed6e8cac0735307c5af1857b1cca9cff2f2ab3cd88a02cfe6bc",
+    "anchorSha256" : "6eddd14f6b6d09c483e92c77f535f943a2aaf7954ea4669fdb84ae85dfd4abd8",
+    "previousEntrySha256" : "fa503dddddb5ee219010503f5a45a4dd4273ab4f3ab9fca883ee40d989dbe951",
+    "commit" : "b1474d58d2f895c1cd9819958f204ecf9398d2cf",
+    "parentCommit" : "8349baf254f54b9ccc9d3e1e171dde7af7f66648",
+    "added" : [ "src/test/java/dev/unimute/depend/DependencyAttributionConsistencyTest.java", "src/test/java/dev/unimute/depend/DependencyProvidesOrderingTest.java", "src/test/java/dev/unimute/depend/NestedProviderIsAProviderTest.java", "src/test/java/dev/unimute/host/DeferredToBusIdempotencyTest.java", "src/test/java/dev/unimute/host/DeferredToBusRecognitionTest.java", "src/test/java/dev/unimute/host/InventoryDoesNotEnterTheDenominatorTest.java", "src/test/java/dev/unimute/host/JarVersionPlaceholderTest.java", "src/test/java/dev/unimute/preflight/host/ReadoutArtifactTest.java", "src/test/java/dev/unimute/testsupport/forge/PatchouliEntrypoint.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/depend/DependencyAttributionConsistencyTest.java", "src/test/java/dev/unimute/depend/DependencyProvidesOrderingTest.java", "src/test/java/dev/unimute/depend/NestedProviderIsAProviderTest.java", "src/test/java/dev/unimute/host/DeferredToBusIdempotencyTest.java", "src/test/java/dev/unimute/host/DeferredToBusRecognitionTest.java", "src/test/java/dev/unimute/host/InventoryDoesNotEnterTheDenominatorTest.java", "src/test/java/dev/unimute/host/JarVersionPlaceholderTest.java", "src/test/java/dev/unimute/preflight/host/ReadoutArtifactTest.java", "src/test/java/dev/unimute/testsupport/forge/PatchouliEntrypoint.java" ],
+    "removed" : [ ],
+    "reason" : "批 48b 合成一批，冻结根内新增 9 / 变更 0 / 移除 0，九条新增分别是 src/test/java/dev/unimute/depend/DependencyAttributionConsistencyTest.java、src/test/java/dev/unimute/depend/DependencyProvidesOrderingTest.java、src/test/java/dev/unimute/depend/NestedProviderIsAProviderTest.java、src/test/java/dev/unimute/host/InventoryDoesNotEnterTheDenominatorTest.java、src/test/java/dev/unimute/host/JarVersionPlaceholderTest.java、src/test/java/dev/unimute/host/DeferredToBusIdempotencyTest.java、src/test/java/dev/unimute/host/DeferredToBusRecognitionTest.java、src/test/java/dev/unimute/preflight/host/ReadoutArtifactTest.java、src/test/java/dev/unimute/testsupport/forge/PatchouliEntrypoint.java（最小 Forge 入口点类，给 ${file.jarVersion} 占位符用例的夹具当类条目）。同批的 failure/LedgerCodes.java 与 scripts/load-side/HostAssembleProbe.java 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
