@@ -11,6 +11,7 @@
 # 判决行（stdout，逐条原样；取自 LoaderMain / BootMain / UnimuteEntry 的产出点）：
 #
 #   PASS                     计划/装载通过（`PASS <制品> mods=…` 是逐件形态，同样算判决行）
+#   UNIMUTE_PROGRESS outcome=success … handover=<screen>   接缝把客户端交给了我们（见 RAN_HANDOVER）
 #   REFUSED                  拒绝（其下逐条 `refusal <类别>/<码> clause=… subject=… detail=…`）
 #   refusal <类别>/<码> …    单条拒绝明细；它自己就够定性
 #   UNIMUTE_LAUNCH_REFUSED code=<码>   引导链在进加载器之前按条款拒绝
@@ -65,6 +66,26 @@ unimute_game_crash_lines() { unimute_count "$1" "$UNIMUTE_GAME_CRASH_RE"; }
 unimute_run_evidence() {
     local log=$1
     echo $(( $(unimute_progress_steps "$log") + $(unimute_atlas_lines "$log") + $(unimute_spawn_lines "$log") ))
+}
+
+# 「接缝成功」的证据：`UNIMUTE_PROGRESS … outcome=success` 且 `handover=<screen>` 非空，
+# 且没有 `Exception in thread "main"`，且 atlas>=12、出生区进度单调递增、main_exceptions=0（有这一行时为 0）。
+# **这不是 RAN**：RAN 要求 stdout `^PASS` + 退出码 0，而接缝成功是「游戏起来了、我们交出了控制权」，
+# 客户端本来就不会自己退出。两个事实折成一个词就是同词两义，所以单列 RAN_HANDOVER。
+unimute_handover_ok() {
+    local log=$1 progress handover atlas spawn_mono main_exc
+    progress=$(grep -a -m1 -E 'UNIMUTE_PROGRESS .*outcome=success' "$log" 2>/dev/null || true)
+    [ -n "$progress" ] || return 1
+    handover=$(printf '%s' "$progress" | sed -n 's/.*handover=\([^ ]*\).*/\1/p')
+    [ -n "$handover" ] || return 1
+    grep -a -q 'Exception in thread "main"' "$log" 2>/dev/null && return 1
+    main_exc=$(grep -a -m1 -o 'main_exceptions=[0-9]*' "$log" 2>/dev/null | sed -n 's/.*=\([0-9]*\)/\1/p')
+    if [ -n "$main_exc" ] && [ "$main_exc" != "0" ]; then return 1; fi
+    atlas=$(unimute_atlas_lines "$log")
+    [ "${atlas:-0}" -ge 12 ] || return 1
+    spawn_mono=$(grep -a -o -E "$UNIMUTE_SPAWN_RE" "$log" 2>/dev/null | grep -o -E '[0-9]+%' | tr -d '%'         | awk 'NR==1{prev=$1; n=1; next} { if ($1 < prev) bad=1; prev=$1; n++ } END { print (n>1 && bad==0) ? "monotonic" : "not-monotonic" }')
+    [ "$spawn_mono" = "monotonic" ] || return 1
+    printf '%s' "$handover"
 }
 
 # 判决行归类：refused / pass / none。一条都没有就是 none —— 那一档的含义只有「没跑起来」。
@@ -126,7 +147,8 @@ unimute_verdict() {
         # 参数错是我们自己这一侧的判决（用法/路径），不是制品被拒。
         verdict=USAGE
     elif [ "$evidence" -gt 0 ]; then
-        verdict=UNKNOWN_STOP
+        # 接缝成功与「跑到一半停住」形态相同（都有进度/atlas），差别只在 handover 是否交出控制权。
+        if [ -n "$(unimute_handover_ok "$log")" ]; then verdict=RAN_HANDOVER; else verdict=UNKNOWN_STOP; fi
     else
         verdict=DID_NOT_RUN
     fi
