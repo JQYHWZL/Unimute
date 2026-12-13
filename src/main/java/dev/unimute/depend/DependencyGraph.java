@@ -137,10 +137,14 @@ public final class DependencyGraph {
     private final List<Edge> edges = new ArrayList<>();
 
     private DependencyGraph(
-            Map<String, LoadedMod> byModId, java.util.Set<String> providedIds, DependencySources sources) {
+            Map<String, LoadedMod> byModId,
+            java.util.Set<String> providedIds,
+            DependencySources sources,
+            Map<String, String> provides) {
         this.byModId = byModId;
         this.providedIds = java.util.Set.copyOf(providedIds);
         this.sources = sources;
+        this.provides = Map.copyOf(provides);
     }
 
     /** 解析素材：本次装载的模组 + 夹带载荷 + 垫片覆盖。第 3–5 档只从这里取。 */
@@ -154,6 +158,17 @@ public final class DependencyGraph {
 
     /** 由 {@code provides} 顶上的 id → 提供者；报表据此回答「是谁顶的」。 */
     private final Map<String, String> providedBy = new TreeMap<>();
+
+    /**
+     * 声明了 {@code provides} 的 id → 声明它的制品 modId。
+     *
+     * <p>必须进构造而不是只在求值末尾读一遍：判据次序是「先问有没有真实提供方，再问身份表」，
+     * 而 {@code provides} 就是「真实提供方」的第二种形态（第一种是同名制品本身）。
+     * 只在末尾读，会让 {@code fabric} 这类「由 fabric-api 的 provides 顶着、同时又在身份表里」的 id
+     * 永远走不到区间求值——4 件真实制品（createaddition / Patchouli / supplementaries / trinkets）
+     * 的区间从来没被求过值，碰巧满足而已。
+     */
+    private final Map<String, String> provides;
 
     /** 一个参与求值的模组：身份 + 来源格式 + 版本 + 它声明的依赖。 */
     private record LoadedMod(
@@ -282,7 +297,7 @@ public final class DependencyGraph {
             byModId.put(modId, new LoadedMod(
                     modId, DependencySources.formatOf(mod), mod.mod().version(), dependenciesOf(mod)));
         }
-        DependencyGraph graph = new DependencyGraph(byModId, providedIds, sources);
+        DependencyGraph graph = new DependencyGraph(byModId, providedIds, sources, provides);
         for (LoadedMod mod : byModId.values()) {
             graph.evaluateMod(mod, graph.refusals);
         }
@@ -445,6 +460,34 @@ public final class DependencyGraph {
         // 身份表回答的是「这个 id 由我们按来源格式作答」，而依赖声明要问的是「集合里那件制品
         // 自己声明了什么版本」。两者混用时，一件版本完全合规的制品会被判成不满足，
         // 而玩家看到的理由是「依赖没装对」——与事实相反。
+        // 判据次序（2026-12-13 定）：**先问有没有真实提供方，再问身份表**。
+        // 「真实提供方」有两种形态：集合里有同名制品，或集合里有制品用 {@code provides} 顶着这个 id。
+        // 两种都要走区间求值；只有两者都不存在时，才轮到「平台身份由我们作答」那一档。
+        // 反例（真实读数）：{@code fabric} 既在身份表里、又由 {@code fabric-api} 的 provides 顶着，
+        // 于是 4 件制品的区间从来没被求过值——fabric-api 缺席或版本旧时它们仍判满足，静默通过比缺件更难查。
+        String providingModId = provides.get(id);
+        if (providingModId != null) {
+            LoadedMod provider = byModId.get(providingModId);
+            if (provider != null) {
+                VersionRange.Match provided = matchOf(rangeDeclared, range, provider.version());
+                if (provided == VersionRange.Match.UNCERTAIN) {
+                    refusals.add(uncertain(mod, declaration, provider.version()));
+                    return;
+                }
+                if (provided == VersionRange.Match.DOES_NOT_MATCH) {
+                    refusals.add(missing(mod, declaration, "提供方 " + providingModId + " 用 provides 声明提供 "
+                            + id + "，但它的版本 \"" + provider.version() + "\" 不落在声明范围"
+                            + phraseOf(declaration) + " 里（安装侧：装错了版本）"));
+                    return;
+                }
+                resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.RANGE,
+                        provider.modId(),
+                        "由 " + providingModId + "@" + provider.version() + " 的 provides 声明提供，" 
+                                + rangePhrase(rangeDeclared, range),
+                        true));
+                return;
+            }
+        }
         if (!byModId.containsKey(id) && providedIds.contains(id)) {
             // 平台身份 / 宿主提供的 id：由我们作答，不在模组集合里是正常形态，不是缺依赖。
             resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.PLATFORM,
