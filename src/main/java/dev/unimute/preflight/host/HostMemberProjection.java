@@ -570,7 +570,13 @@ public final class HostMemberProjection {
         String toNamespace = memberNamespace.equals(mojmapNamespace) ? intermediaryNamespace : mojmapNamespace;
         List<Candidate> candidates = candidates(index, mojmapClass, memberNamespace, text);
         for (Candidate candidate : candidates) {
-            Optional<String> declaring = declaringClass(index, indexDotted, candidate.member(), visited, unindexed);
+            // **每条候选单独一份 visited**：共用时第一条候选（mojmap 拼写）会把整条继承链记成「走过」，
+            // 后面那条真正能在索引里落地的候选（identity，索引拼写）一进 declaringClass 就把每一环跳过，
+            // 于是「宿主里明明有这一格」被判成「类没索引」——@Accessor 的目标字段全踩这一条。
+            Set<String> walkedForCandidate = new LinkedHashSet<>();
+            Optional<String> declaring =
+                    declaringClass(index, indexDotted, candidate.member(), walkedForCandidate, unindexed);
+            visited.addAll(walkedForCandidate);
             if (declaring.isPresent()) {
                 return new Resolution.Resolved(
                         memberNamespace,
