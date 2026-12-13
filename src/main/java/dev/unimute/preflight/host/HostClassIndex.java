@@ -206,6 +206,15 @@ public final class HostClassIndex {
      */
     private final Map<String, String> aliases;
 
+    /**
+     * 每条别名来自哪张表：{@code spelling → "name-index" | "mojmap-alias" | "yarn-alias"}。
+     *
+     * <p>只用于**观测**，不参与任何判定。存在的理由：{@code class_761} 的 yarn 名 {@code WorldRenderer}
+     * 与 mojmap 名 {@code LevelRenderer} 都能查到同一条目，而「这条命中走的哪条通道」在日志里看不见——
+     * 一旦出错，读的人分不清是投影表错了还是别名通道错了。
+     */
+    private final Map<String, String> aliasTables;
+
     private HostClassIndex(
             Map<String, ClassFacts> classes,
             Map<String, String> origins,
@@ -222,12 +231,24 @@ public final class HostClassIndex {
             Map<String, Set<String>> interfaces,
             List<Shadowed> shadowed,
             Map<String, String> aliases) {
+        this(classes, origins, kinds, interfaces, shadowed, aliases, Map.of());
+    }
+
+    private HostClassIndex(
+            Map<String, ClassFacts> classes,
+            Map<String, String> origins,
+            Map<String, SourceKind> kinds,
+            Map<String, Set<String>> interfaces,
+            List<Shadowed> shadowed,
+            Map<String, String> aliases,
+            Map<String, String> aliasTables) {
         this.classes = Collections.unmodifiableMap(classes);
         this.origins = Collections.unmodifiableMap(origins);
         this.kinds = Collections.unmodifiableMap(kinds);
         this.interfaces = Collections.unmodifiableMap(interfaces);
         this.shadowed = List.copyOf(shadowed);
         this.aliases = Collections.unmodifiableMap(aliases);
+        this.aliasTables = Collections.unmodifiableMap(aliasTables);
     }
 
     /**
@@ -310,11 +331,12 @@ public final class HostClassIndex {
         Map<String, String> built = new TreeMap<>(this.aliases);
         // 顺序就是优先级：名字表（生成式、完整）→ 旧 mojmap 表 → yarn 表。
         // 先落的先赢，后面的遇到同一个写法只计数不覆盖，所以「三张表各建了几条」能分开报。
-        int[] name = applyTable(built, aliases.nameIndex());
-        int[] mojmap = applyTable(built, aliases.mojmap());
-        int[] yarn = applyTable(built, aliases.yarn());
+        Map<String, String> tables = new TreeMap<>();
+        int[] name = applyTable(built, aliases.nameIndex(), tables, "name-index");
+        int[] mojmap = applyTable(built, aliases.mojmap(), tables, "mojmap-alias");
+        int[] yarn = applyTable(built, aliases.yarn(), tables, "yarn-alias");
         return new AliasOutcome(
-                new HostClassIndex(classes, origins, kinds, interfaces, shadowed, built),
+                new HostClassIndex(classes, origins, kinds, interfaces, shadowed, built, tables),
                 name[0], name[1], name[2],
                 mojmap[0], mojmap[1], mojmap[2],
                 yarn[0], yarn[1], yarn[2]);
@@ -322,6 +344,17 @@ public final class HostClassIndex {
 
     /** 把一张表落进别名：返回 {建成, 靶子不在索引, 被真名或已有别名挡住}。 */
     private int[] applyTable(Map<String, String> built, Map<String, String> table) {
+        return applyTable(built, table, null, null);
+    }
+
+    /**
+     * 同上，并记录「这一条别名来自哪张表」（{@code provenance} 为 {@code null} 时只计数）。
+     *
+     * <p>记录的是**被采用的那一条**：被别人先占住的写法（{@code shadowed}）不记，
+     * 因为那时真正生效的是先到的那张表——记错表比不记更糟。
+     */
+    private int[] applyTable(
+            Map<String, String> built, Map<String, String> table, Map<String, String> provenance, String label) {
         int applied = 0;
         int targetAbsent = 0;
         int shadowed = 0;
@@ -344,6 +377,9 @@ public final class HostClassIndex {
                 continue;
             }
             built.put(spelling, canonical);
+            if (provenance != null && label != null) {
+                provenance.put(spelling, label);
+            }
             applied++;
         }
         return new int[] {applied, targetAbsent, shadowed};
@@ -823,6 +859,17 @@ public final class HostClassIndex {
      *
      * @return 空 Optional 表示宿主里没有这个类
      */
+    /**
+     * 这条写法是**经哪张别名表**命中的：{@code "name-index" | "mojmap-alias" | "yarn-alias"}；真名返回空。
+     *
+     * <p>纯观测：判定一律走 {@link #facts(String)} / {@link #facts(String, Namespace)}，本方法不参与任何 if。
+     * 它存在的唯一理由是把「这条命中走的哪条通道」写进日志——`class_761` 的 yarn 名与 mojmap 名都能查到同一条目，
+     * 出错时读的人必须能一眼分清「投影表错」与「别名通道错」。
+     */
+    public Optional<String> aliasTableOf(String className) {
+        return Optional.ofNullable(aliasTables.get(normalizeClassName(className)));
+    }
+
     public Optional<ClassFacts> facts(String className) {
         return Optional.ofNullable(classes.get(canonicalOf(normalizeClassName(className))));
     }

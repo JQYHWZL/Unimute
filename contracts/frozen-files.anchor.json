@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "3da042953dc5293adea31bd32c978495630f7041454b223cc246a1ce8a5d9982",
+  "sha256" : "acd3dd2448159d9c564acc6fbe44b96b6c660781ab7ff0c7c786ee3e73a8335b",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#541 与 #542 合成一批：前者修 @Accessor 候选走查里共享 visited 让后续候选被跳过的反模式，后者让 --library-manifest 的 coverage=COMPLETE 只在 missing==0 时成立、excluded-by-rule 可见但不进分母。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberProjectionCandidateWalkTest.java、src/test/java/dev/unimute/preflight/host/HostIndexLibraryManifestCoverageTest.java；preflight/host/** 与 scripts/** 不在冻结根内，HostMemberProjection.java、HostIndexJarMain.java 与 scripts/host-index.sh 不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.328"
+  "lastChangeReason" : "#552 别名命中来源的纯观测：HostClassIndex 记每条别名来自哪张表，classAbsenceReason 拼出 via=，判决与解析率不改。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java；preflight/host/** 不在冻结根内，HostClassIndex.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.331"
 }
