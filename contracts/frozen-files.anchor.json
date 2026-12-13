@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "a328e19fa4f6d055a9796152d35f4cc10a958951702ebd1259f452896671e22a",
+  "sha256" : "f1267f9ac54cdb4605a6052c5d0da446a5851a707b8c82e9bf1421311685ef92",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#523 成员投影的 Multiple 档恢复可达：方法名与字段名同名的裸名引用不再被替上游挑落点，改为报 Multiple 并列出两条。新增 1 / 变更 1 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/HostMemberNameNamespaceTest.java；变更 src/test/java/dev/unimute/preflight/host/HostMemberProjectionTest.java——旧断言 nameOnlyReferenceThatMatchesTwoMembersIsRefused 编码的是「替上游挑落点」，与 Mixin 的 ordinal 缺省 -1（全部命中、逐条注入）相反，改成 Multiple 且两条都列出（count()I 与 count:I）。preflight/host/**、docs/** 与 scripts/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.321"
+  "lastChangeReason" : "#525 用 A/B 实证 ordinal 缺省语义：不写 ordinal 时三处完全相同调用点全部命中（台账列出 #0 #1 #2、字节码里处理器调用 3 次），显式 ordinal=1 时只命中 #1、调用 1 次。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java；inject/** 不在冻结根内，不进账。按 CLS-016 与 CLS-024 记账。",
+  "chainVersion" : "1.2.322"
 }
