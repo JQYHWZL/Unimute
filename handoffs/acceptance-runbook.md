@@ -995,3 +995,56 @@ attribution-flips=1
 2. 证据形态只能是**真实输入上的产物**：一行读数、一条带制品的日志、一张对账过的表。单元测试绿只能证明「它在该拒的形态上拒了」，还得有「在该放的形态上放了」那一条。
 3. 单边用例等于单向偏置：只写正例的判据通常从没触发过反面，只写反例的判据可能是常量。
 4. 恒假判据**不计入通过的账**——它占着一个检查位却没检查任何东西，比没有更贵。
+
+## 10. 发行件打包：可复现、可自证（2026-12-13 定）
+
+一条命令产出可发布的 dist，产物必须能回答三个问题：**它对应哪个源码树**、**同样输入再打一次是否字节一致**、
+**时间戳从哪来**。三问缺一个，这份发行件就只能靠嘴说明。
+
+入口：`scripts/dist-release.sh`（只做「取已构建产物 → 规整 → 写清单 → 自检」，不编译、不跑测试）。
+CI 接线：`dist-release` 作业（`workflow_dispatch` 才有，`needs: [build]`，下载 `loader-dist` artifact，不在 runner 上重编）。
+
+### 10.1 产物形态
+
+| 文件 | 内容 |
+| --- | --- |
+| `unimute-loader.jar` | 唯一可执行发行件（主类 `dev.unimute.host.LoaderMain`） |
+| `unimute-libs-<version>.zip` | `lib/` 里的依赖 jar（**不进**主 jar：发行件只含一个 jar 才谈得上「一个 jar 可发布」） |
+| `build-manifest.json` | 自证清单（字段见 10.3） |
+
+### 10.2 可复现的三条前提（缺一条就必然红）
+
+1. **`jar --create` 必须带 `--date`**：不带就用打包时刻当条目 mtime。`scripts/loader-dist.sh` 里 `--create` 与三处
+   `--update` 现在统一用 `--date="$JAR_DATE"`；`dist-release.sh` 会读回 jar 内所有条目的时间，**distinct 必须 = 1**，
+   否则 `DIST_RELEASE_FAILED kind=jar-mtime-drift`。
+2. **构建戳里不许有墙钟**：`unimute-build.properties` 的 `time=` 由 `SOURCE_DATE_EPOCH` 派生（默认 head 提交时间）。
+   读回与 `sourceEpochUtc` 不一致即 `kind=build-stamp-wallclock`。
+3. **条目顺序固定**：写 zip 时按文件名排序后显式传入（不吃文件系统枚举顺序）。
+
+`SOURCE_DATE_EPOCH` 取不到（非 git 树、`git log` 无输出）**不许回落到墙钟**，直接失败。
+
+### 10.3 清单字段
+
+`schemaVersion / product / version / sourceEpochUtc / git{headSha,branch,dirty} / java{target,buildJdk} /
+artifacts[]{name,sha256,bytes} / inputs{mappings{name,sha256}, libraries{count,namesSha256}} /
+determinism{policy,jarDate,rebuiltTwiceIdentical}`。
+
+- `git.dirty` 必须是 `false`：**脏树拒绝打包**，并把 `git status --short` 原文贴出来（否则「this sha 的产物」是假的）。
+- `rebuiltTwiceIdentical` **只能是量出来的**：CI 先打两轮（`--rebuilt-identical pending`）→ 逐文件比 `sha256sum` →
+  再用 `--artifact-from` 写最终清单并把实测结果传进去。发布的那份清单因此不参与「被比较的那两轮」，账是清的。
+- **墙钟不进产物、不进清单**：只出现在 CI 日志与 job summary 的 `DIST_PACKAGED_AT=<UTC>` 行。
+
+### 10.4 验收判据（机械核，任一红即失败）
+
+| 判据 | 形态 |
+| --- | --- |
+| 同树同产出 | 必须出现 `DIST_REPRO identical=yes files=N`（两条 run 的 `sha256sum` 逐行相同） |
+| 条目时间归一 | `DIST_JAR_MTIME distinct=1 value=<时间>` |
+| 构建戳一致 | `DIST_BUILD_STAMP time=<…> matches=sourceEpochUtc` |
+| 可启动 | `DIST_SMOKE rc=2 stderr_first=…`，**且 stderr 首行是 usage 形**（只判码会踩「码相同、含义相反」的坑） |
+| 清单齐 | 缺任一字段 → `DIST_RELEASE_FAILED kind=manifest-missing` 并列出缺的 key |
+
+### 10.5 本机不跑构建
+
+按恢复令，本机只允许 `compileJava compileTestJava`；打包与复现性验证一律在 CI 的 `dist-release` 作业里出。
+本机能做的只有 `bash -n` 与「读回既有产物」（例如用 `jar -tvf` 看条目时间）。
