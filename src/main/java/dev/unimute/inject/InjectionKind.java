@@ -19,7 +19,11 @@ public enum InjectionKind {
     ACCESSOR,
     INVOKER,
     /** 改常量字的注入（上游 {@code @ModifyConstant}，走 {@code RedirectInjector} 的常量路径）。 */
-    MODIFY_CONSTANT;
+    MODIFY_CONSTANT,
+    /** MixinExtras {@code @ModifyExpressionValue}：取 INVOKE 点的返回值过处理器，用处理器返回的新值。 */
+    MODIFY_EXPRESSION_VALUE,
+    /** MixinExtras {@code @ModifyReturnValue}：取方法 RETURN 前的返回值过处理器，用处理器返回的新值。 */
+    MODIFY_RETURN_VALUE;
 
     /**
      * 这一种类是不是「注入器」：往既有方法里写调用，因此有 {@code require}/{@code expect}/{@code allow}

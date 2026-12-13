@@ -1542,6 +1542,13 @@ public final class InjectionEngine {
             TransformResult result = switch (plan.kind()) {
                 case REDIRECT -> RedirectTransform.apply(current, List.of(plan), lookup, classTable, types);
                 case MODIFY_CONSTANT -> ConstantTransform.apply(current, plan, lookup, types);
+                // 这两族的变换还没写：**显式拒绝**，不许落到 default（那会用 InjectTransform 的语义
+                // 在 INVOKE 点上插一次调用，而不是改写返回值——产出的字节看着像成功，语义全错）。
+                case MODIFY_EXPRESSION_VALUE, MODIFY_RETURN_VALUE -> new TransformResult.Rejected(List.of(
+                        new TransformRejection(TransformRejectionCode.MODIFY_VALUE_UNIMPLEMENTED,
+                                plan.targetClass(), plan.selector(), plan.handler(),
+                                "MixinExtras 的改返回值两族（@ModifyExpressionValue / @ModifyReturnValue）"
+                                        + "变换尚未实现：这是我们没做到，不是模组写错了")));
                 default -> InjectTransform.apply(current, List.of(plan), lookup, classTable);
             };
             int defaultRequire = defaultRequireOf.applyAsInt(plan);

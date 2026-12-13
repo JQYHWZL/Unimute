@@ -50,6 +50,8 @@ public final class ContractFreezer {
             "src/main/java/dev/unimute/contract",
             "src/main/java/dev/unimute/decision/AmendmentChecks.java",
             "src/main/java/dev/unimute/decision/EffectiveRecords.java",
+            // 记录类型判据的本体：判据不在冻结根里，等于「闸门的实现可以被改而账上看不见」。
+            "src/main/java/dev/unimute/decision/DecisionRecordValidator.java",
             "src/test",
             "records");
 

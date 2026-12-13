@@ -3276,5 +3276,101 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java" ],
     "removed" : [ ],
     "reason" : "#552 别名命中来源的纯观测：HostClassIndex 记每条别名来自哪张表，classAbsenceReason 拼出 via=，判决与解析率不改。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java；preflight/host/** 不在冻结根内，HostClassIndex.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 306,
+    "version" : "1.2.332",
+    "manifestSha256" : "8d5e879940b1295383c815c86d138ca0fa5bb6e9f1167af63f0cad2d6a39f5d5",
+    "anchorSha256" : "22551648df83ff099086e23cfaf0b00ce82d26e47a657cba4ff9e5ce6278b072",
+    "previousEntrySha256" : "2fa81b62d03d8b8acb7e45e066f25314ea0552b359d39efc85935eaad8af4410",
+    "commit" : "e339a68864876c103b99008b768f13c09128f664",
+    "parentCommit" : "ad24c04b92da9082de517f417f4920e71bca44f0",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java", "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java", "src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java" ],
+    "removed" : [ ],
+    "reason" : "#558 运行期装别名与 G-28 形态档：别名表由投影派生、installAliases 是 fromHostJar 与 fromClientSources 的唯一入口，运行期表只派生不造 yarn 名；并补两处判定来源用例。新增 2 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/preflight/host/RuntimeIndexAliasInstallTest.java、src/test/java/dev/unimute/preflight/host/ForgeShapeChangeAttributionTest.java；preflight/host/** 不在冻结根内，HostMemberProjection.java、HostNameMappings.java、HostTypeAliases.java 与 JarInjectionTargetRegistry.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 307,
+    "version" : "1.2.333",
+    "manifestSha256" : "25c442447edb9f1ba0194d3fa9e5cb601055c50e02dd07ac6d287b77d99f75aa",
+    "anchorSha256" : "26125f776617e69c91d9bc5197abc7a983bddf16b863b0eeddc0b0ac161210e1",
+    "previousEntrySha256" : "1d8a8f56773a4b794e44471f07a8f4276c4eca4561d857574e1cf730733800e7",
+    "commit" : "85877fc1684c7769d3997092c45c563a095bbba8",
+    "parentCommit" : "e339a68864876c103b99008b768f13c09128f664",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java" ],
+    "removed" : [ ],
+    "reason" : "#558 的连带回归：#527 那条「名字有行就算强证据」的断言按归因门槛改为我方债。归因门槛：归给模组需要「我们有正面证据说明视野完整」，而索引是原版加库、不含 Forge 补丁面；名字有行但签名不同且请求类型我们索引得到时，证不了模组写错，记 MEMBER_NOT_PROVEN（我方债 +3、模组侧减 3，是把不确定归到自己头上，不是净降）。保留的强证据档是「名字有行、签名不同、请求类型我们也没索引到」→ 仍 MEMBER_UNRESOLVED，本笔补了一条用例钉住。变更 1 / 新增 0 / 移除 0：src/test/java/dev/unimute/preflight/host/ForgeAddedMemberAttributionTest.java（断言改写、方法改名、补一条守卫用例、类注释同步）。handoffs/attribution-gate-20261213.md 记同一段，不进冻结账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 308,
+    "version" : "1.2.334",
+    "manifestSha256" : "d2587afed11eda6414cbe22eb0f91f73054c5ce557a800eb28e1a00936523e89",
+    "anchorSha256" : "dabd7331de8380ad13261b13403f53b31e33988c4b1fa8764f8e1474724ec0c4",
+    "previousEntrySha256" : "4dd9e6e17d9efd501188335c520ccd83a4e2d16eaf926afd664ec64f5ada2865",
+    "commit" : "3dd5706a63406dc6bcf7b16622d336da24ebaf65",
+    "parentCommit" : "440c88e455616d4f8c2c049523015d9b9b73f37f",
+    "added" : [ "records/round19/decision-1901.json", "schema/decision/decision.schema.json", "src/test/java/dev/unimute/decision/DecisionRecordTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ],
+    "reason" : "#308 契约 amendment：新增决策记录类型 DECISION，把归因与口径类变更收成可校验记录（此前只能散在 handoff 与链理由里）。新增 3 / 变更 0 / 移除 0。新增 schema/decision/decision.schema.json、records/round19/decision-1901.json（今天这条归因门槛的正式记录）、src/test/java/dev/unimute/decision/DecisionRecordTest.java；src/main/java/dev/unimute/decision/DecisionRecordValidator.java 不在冻结根内的白名单里（ROOTS 只收 AmendmentChecks 与 EffectiveRecords），故该处接入不进账。校验判据：supersedes 必须解析得到、affectedContracts 必须是真条款或真文件、每条 evidence 必须挂具体锚点。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 309,
+    "version" : "1.2.335",
+    "manifestSha256" : "ebd7ba82411bac0de9136d7ea83e482babfeddb321ec2617916744e118002827",
+    "anchorSha256" : "58743150052bdbac2e05b806203ee313b9706354789d4a5f9ed1c6ff82462c4a",
+    "previousEntrySha256" : "2a89c773413e568d099f87f4325352d51844e3eeb8e78751bdab245fda6c4650",
+    "commit" : "8656eb70f585cb86b2ec424dc79497b51b52e3d6",
+    "parentCommit" : "40dc4bb80b964ccac791a9f2c3bea84aea1d69bb",
+    "added" : [ "src/test/java/dev/unimute/host/ContainerChoicesTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/ContainerChoicesTest.java" ],
+    "removed" : [ ],
+    "reason" : "#559 容器选择复用 LaunchChoice 接缝：payload 不同时先看落盘、再问玩家、选了落盘，选项一行一份；无界面或关闭窗口时落回 MOD_ID_DECLARED_TWICE 并点名全部来源。新增 1 / 变更 0 / 移除 0。新增 src/test/java/dev/unimute/host/ContainerChoicesTest.java；host/** 不在冻结根内，ContainerChoices.java、HostLauncher.java 与 HostRunner.java 不进账。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 310,
+    "version" : "1.2.336",
+    "manifestSha256" : "3df71f8e34f9419e3eb40e30c011e9489fa9ea76a4667fe78cddbd5f346a2b19",
+    "anchorSha256" : "fc14cba72aada2b0c81ce843173df5aeb09d4d587f9dfde818015163d31fc9a4",
+    "previousEntrySha256" : "e0cf4851d4f866509c3d2d2766bc2edac778e083705dbe2d418a5cb440d515d7",
+    "commit" : "951624aba464e0a923b0765a7beaa722d46579a5",
+    "parentCommit" : "256fc44b7f226bc452a235b8ca40196cb4149541",
+    "added" : [ "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test/java/dev/unimute/contract/DecisionValidatorIsFrozenTest.java" ],
+    "changed" : [ "src/main/java/dev/unimute/contract/ContractFreezer.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java" ],
+    "removed" : [ ],
+    "reason" : "#310 契约 amendment：记录类型判据的本体 decision/DecisionRecordValidator.java 纳入冻结根。判据不在冻结根里，等于闸门的实现可以被改而账上看不见；这类「判据写好但永不触发」今天已抓到四例，修法正是把判据本身纳入账。新增 2 / 变更 1 / 移除 0。新增 src/main/java/dev/unimute/decision/DecisionRecordValidator.java（首次登记进清单）与 src/test/java/dev/unimute/contract/DecisionValidatorIsFrozenTest.java（改一字节即清单哈希变，真跑 hashTree）；变更 src/main/java/dev/unimute/contract/ContractFreezer.java（ROOTS 逐个文件点名该判据）。只加 ROOTS 一处：COVERAGE_ROOTS 列的是 schema/contracts/records 三个整目录，语义为目录下每个文件都须在册，src/main/java 从不属于覆盖根。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 311,
+    "version" : "1.2.337",
+    "manifestSha256" : "2b789c6dfb575e30aa5acaa7ab242c70766e0811753753d289a1a40a97c245a3",
+    "anchorSha256" : "d4c38733321b5b380a59e769c5d70ee0434555c8182cfbb77730dc163763be47",
+    "previousEntrySha256" : "bb8dccdd88fd9197e004f7b3410c2231abd293b7394c3b5dc54286a03f349ba0",
+    "commit" : "335c4f97eb6ab5cb8610c26c04c5c77e4b265fc5",
+    "parentCommit" : "e4d8a234c0bc2905dc84899a2478a4075703396d",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "schema/umir-v1.schema.json" ],
+    "removed" : [ ],
+    "reason" : "#311 schema amendment：injectionTarget 的 strategy 枚举追加 MODIFY_EXPRESSION_VALUE 与 MODIFY_RETURN_VALUE（MixinExtras 两族各占一枚值，不并进 MODIFY_ARG，否则 IR 会丢掉注解种类）；同笔合入 UNIM-163 的骨架分支，其行为与 main 一致（解析器未注册、拒口分支不可达）。新增 0 / 变更 2 / 移除 0。变更 schema/umir-v1.schema.json 与 contracts/compat.json（umir 摘要重算：1dec4e97 变 3af927cd，CompatContract --check 由 drift=1 变 ok items=5，来源含 ir/UmIr.java 与两份 schema）。分支里 7 个主代码文件都不在冻结根内，不进账；docs/ir-spec-v1.md 亦不进账但已同步枚举表（顺带补上此前就缺的 MODIFY_CONSTANT）。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 312,
+    "version" : "1.2.338",
+    "manifestSha256" : "eb32a4d11411a7c3ecb12ffe38850d8954301915f9a1422406badf417dba11be",
+    "anchorSha256" : "18fcca892ec3223be59e648eb1567550a96063320fb923504bad9252e9244968",
+    "previousEntrySha256" : "40173607e02303ffd76cbf2331416d48b9629bd6eec60dbb94c6465dfc46ab3f",
+    "commit" : "64e391839933a911fa50c3a8b2fb0e0a255fb330",
+    "parentCommit" : "335c4f97eb6ab5cb8610c26c04c5c77e4b265fc5",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java" ],
+    "removed" : [ ],
+    "reason" : "#563 的连带记账：七件语料缺口下调，原因是 MixinExtras 两族从转换期的未承载缺口改在注入期带码拒绝（MODIFY_VALUE_UNIMPLEMENTED），属记账号位置迁移而非能力提升。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java（七件逐件按 CI 实测下调，其余 38 件未动）。数为未传 --version-json 的跑法所得，与补参后不可直接比较。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 313,
+    "version" : "1.2.339",
+    "manifestSha256" : "b45cad87a07697f7737c6a3ba2931ed79068d812a152a5a9880efabae6352ad3",
+    "anchorSha256" : "20018854cd7eb9d56016a50155736704253c153807b46c6e013acebf09e107a8",
+    "previousEntrySha256" : "e7e030574c99ac8605a6b76d2e75714684f02b0ea172f67dc153e6b1b754ebf4",
+    "commit" : "483bf568ece794a148318962ee07c3162dd156d7",
+    "parentCommit" : "2ca654db178537a59a629258d551e1c338e94c60",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java" ],
+    "removed" : [ ],
+    "reason" : "#313 回退 seq 312 的七件基线：312 的下调基于丢账、已回退；换桶假设（convert 承载加 inject 拒口）经实测不成立（两列之和 35 降到 18、3 降到 1，且 MODIFY_VALUE_UNIMPLEMENTED 计数为 0），因此不下调。新增 0 / 变更 1 / 移除 0。唯一变更 src/test/java/dev/unimute/convert/Corpus1201ProductionPathTest.java：supplementaries 28 回 45、create-fabric 19 回 31、create 11 回 17、modernfix 62 回 75、Steam_Rails 99 回 113、BadOptimizations 3 回 5、continuity 1 回 2，其余 38 件未动；恢复记账的事实锚点为 fa60f3f0。CI 在同树上实测七件恰为原值（113/17/31/5/2/75/45）。312 条目本身不回退，按 append-only 由本条覆盖其数值。按 CLS-016 与 CLS-024 记账。"
   } ]
 }

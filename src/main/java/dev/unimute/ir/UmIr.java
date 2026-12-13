@@ -44,7 +44,20 @@ public final class UmIr {
 
     public enum DependencyKind { REQUIRED, RECOMMENDS, SUGGESTS, BREAKS, CONFLICTS }
 
-    public enum InjectionStrategy { OVERWRITE, INJECT, REDIRECT, MODIFY_ARG, MODIFY_VARIABLE, MODIFY_CONSTANT, ACCESSOR, INVOKER }
+    public enum InjectionStrategy {
+        OVERWRITE,
+        INJECT,
+        REDIRECT,
+        MODIFY_ARG,
+        MODIFY_VARIABLE,
+        MODIFY_CONSTANT,
+        /** MixinExtras {@code @ModifyExpressionValue}：改 INVOKE 点的返回值，handler 直接返回新值。 */
+        MODIFY_EXPRESSION_VALUE,
+        /** MixinExtras {@code @ModifyReturnValue}：改方法 RETURN 前的返回值，handler 直接返回新值。 */
+        MODIFY_RETURN_VALUE,
+        ACCESSOR,
+        INVOKER
+    }
 
     /** 入口点写成 {@code Class::method} 时的调用形态。 */
     public enum MethodReferenceKind { STATIC, INSTANCE }
