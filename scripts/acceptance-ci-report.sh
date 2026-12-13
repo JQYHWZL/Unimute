@@ -312,7 +312,7 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
             printf "\nfabric-api-staged=%s\n", (fabric_api == "" ? "UNKNOWN(未传入 --fabric-api-staged)" : fabric_api)
             printf "\n#### 装载面（HostLauncher.assemble，不启动游戏；判据 LoadReport.gaps==0）\n\n"
             printf "| total | LOAD_OK | PARTIAL_LOAD | REFUSED | DID_NOT_RUN | NOT_MEASURED | gap-artifacts | gap-lines | not-effective-lines | load_rate |\n"
-            printf "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+            printf "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
             # 三栏三源，单位不同（runbook §4.8）：件数 / GAP 明细行数 / 全部没生效明细行数。
             # `-` 是「没测到」，不是 0；有 `-` 时把和报成全量就是撒谎，所以同时报出「几件没测到」。
             gaplines_sum = 0; gaplines_unknown = 0
