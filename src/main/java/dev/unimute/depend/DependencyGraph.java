@@ -181,7 +181,6 @@ public final class DependencyGraph {
     public static final java.util.Map<String, String> PLATFORM_IDENTITIES = java.util.Map.of(
             "minecraft", "fabric",
             "fabricloader", "fabric",
-            "fabric-api", "fabric",
             // 四件真实制品把 java / fabric 声明成必需依赖（审查员 45 件整组跑报出来的 8 条里占 8 条）：
             // JVM 是我们提供的，`fabric` 这个 id 也由我们按来源格式作答，两者都不参与依赖判定。
             "java", "platform",
@@ -438,7 +437,11 @@ public final class DependencyGraph {
         String id = declaration.modId();
         String range = declaration.versionRange();
         boolean rangeDeclared = VersionRange.declaresRange(range);
-        if (providedIds.contains(id)) {
+        // 集合里真有这件制品时，一律走版本求值，**不许**先被平台身份表截走：
+        // fabric-api 这类 id 既可能由我们的等价物垫，也可能就是玩家装进来的那件制品，
+        // 而「玩家装进来的那一份声明了什么版本」才是区间求值该比的数——拿身份表里的版本去比，
+        // 会把一件版本完全合规的制品判成不满足，玩家看到的却是「依赖没装对」。
+        if (!byModId.containsKey(id) && providedIds.contains(id)) {
             // 平台身份 / 宿主提供的 id：由我们作答，不在模组集合里是正常形态，不是缺依赖。
             resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.PLATFORM,
                     "platform", "平台身份由加载器作答（" + PLATFORM_IDENTITIES.getOrDefault(id, id) + "）", false));

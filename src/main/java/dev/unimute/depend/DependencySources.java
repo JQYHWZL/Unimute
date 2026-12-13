@@ -173,6 +173,12 @@ public record DependencySources(List<Candidate> candidates, Map<String, String> 
     /** 这个 id 是不是平台自带模块（第 6 档归属判定用）。 */
     public static boolean platformModule(String modId) {
         String id = modId.toLowerCase(java.util.Locale.ROOT);
+        if (id.equals("fabric-api")) {
+            // fabric-api 本身是一**件制品**（Fabric API 是独立模组），不是平台自带模块：
+            // 它缺席是安装侧的事实（玩家没把它放进同一个集合），记我方债会把玩家的安装问题算成我们的缺口。
+            // 它的子模块（fabric-api-base 这类）仍按下面的前缀判——那些通常随它一起夹带进来。
+            return false;
+        }
         for (String prefix : PLATFORM_MODULE_PREFIXES) {
             if (id.startsWith(prefix)) {
                 return true;
