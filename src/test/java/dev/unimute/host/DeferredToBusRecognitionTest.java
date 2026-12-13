@@ -47,6 +47,13 @@ class DeferredToBusRecognitionTest {
         assertTrue(scan.unmatched().isEmpty(), "认得下的形态不许再进未识别清单: " + scan.unmatched());
     }
 
+    /**
+     * 哨兵：**不认识的注册形态必须留在未识别清单里**。
+     *
+     * <p>它不是「多余的重复用例」：这条断言守的是「我们的判据不够时，声明不许被静默丢弃」——
+     * 一旦有人把未识别分支改成丢弃（或把它并入"已知形态"以求数字好看），这里就会红。
+     * 删它等于把这道哨兵拆掉，别删。
+     */
     @Test
     void anUnknownRegistrationShapeStillLandsInTheUnmappedList(@TempDir Path directory) throws IOException {
         RegistrySiteScanner.Scan scan = RegistrySiteScanner.scan(
