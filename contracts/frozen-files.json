@@ -1975,7 +1975,7 @@
     "src/test/java/dev/unimute/host/ReportWriteFailureTest.java" : [ "absentGameDirIsNotAReasonToAbortTheLaunch", "absentGameDirSkipsTheWriteAndSaysSo", "gameDirFromPassThroughArgumentsIsUsedAsIs", "unwritableGameDirIsARecordedLineNotAnAbort" ],
     "src/test/java/dev/unimute/host/ReportWriteInvariantTest.java" : [ "deliveredRowsAreNamedByModIdAndCarryTheInjectionLedger", "refusedArtifactThatWasDeliveredIsRejectedBeforeAnythingIsWritten", "refusedRowsAreNamedByModIdAndLandInTheFile" ],
     "src/test/java/dev/unimute/host/RequireCountProductionPathTest.java" : [ "configuredCountRequirementAboveOneIsRefusedThroughTheAssemblyEntry" ],
-    "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java" : [ "declaringAFabricApiDependencyWithoutItIsACodedRefusal", "fabricLoaderDependencyIsStillAnsweredByThePlatform", "forgeAndNeoForgeApiSurfaceDependenciesAreAnsweredByTheLoader", "plainFabricEcosystemModIsNotMistakenForAPlatformModule", "theRetiredClassesAreNoLongerInOurBuildOutput" ],
+    "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java" : [ "declaringAFabricApiDependencyWithoutItIsACodedRefusal", "fabricLoaderDependencyIsStillAnsweredByThePlatform", "forgeAndNeoForgeIdentitiesAreAnsweredByTheLoader", "plainFabricEcosystemModIsNotMistakenForAPlatformModule", "theRetiredClassesAreNoLongerInOurBuildOutput" ],
     "src/test/java/dev/unimute/host/RuntimeKernelTest.java" : [ "differNamesTheFirstDivergenceWithBothValues", "illegalTransitionIsAttributedToTheLoaderDefect", "illegalTransitionsAreRefusedWithPhaseNames", "runsTheFixtureThroughEveryPhaseAndRecordsThePlan", "sameFixtureTwiceProducesByteIdenticalTrace", "traceCarriesNoTimestampOrAbsolutePath" ],
     "src/test/java/dev/unimute/host/ScreenViewBytesTest.java" : [ "modsScreenExtendsVanillaScreenAndOverridesTheMembersTheGameCalls", "renderForwarderHasNoBranches", "visit", "visitJumpInsn", "visitLookupSwitchInsn", "visitTableSwitchInsn" ],
     "src/test/java/dev/unimute/host/SeamEntrypointRegistrationTest.java" : [ "bump", "clearSession", "closeAll", "equalPendingAndRanPassAndLeaveBothLedgerLines", "hookAbsentIgnitesBeforeMainAndStillBalances", "pendingGreaterThanRanIsRefusedAsLoaderDefect", "registrationHappensBeforeTheGameMainRuns", "reset" ],
@@ -3547,7 +3547,7 @@
     "sha256" : "a5d521d39e37770ca65ac554a690bd6cb93e7a5393ac6a1ff4d7cf81cfe8c2ae"
   }, {
     "path" : "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java",
-    "sha256" : "fdb3f9cf0b0a73c824815556635e3ec9cdd83881505ef9b8e4a7261a372bd17e"
+    "sha256" : "fe66d680fe928617e2c920410af273349e7e0049167167cf1c3786874b4cea56"
   }, {
     "path" : "src/test/java/dev/unimute/host/RuntimeKernelTest.java",
     "sha256" : "59009e6b5690b786675aa7f96a9be23018047c90679bd98eef52660ec4f02453"
