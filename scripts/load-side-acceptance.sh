@@ -166,7 +166,7 @@ if [ "$usage_code" -ne 2 ]; then
   exit 3
 fi
 
-total=0; pass=0; partial=0; refused=0; notrun=0; batch_refused=0
+total=0; pass=0; partial=0; refused=0; notrun=0; batch_refused=0; batch_our_debt=0
 GROUP=load
 : > "$OUT/not-run.txt"
 
@@ -235,7 +235,7 @@ if [ "$BATCH" = "1" ]; then
     bsec=$(( $(date +%s) - started ))
     echo "batch group=$fmt exit=$brc elapsed_s=$bsec jars=${#selected[@]}"
 
-    local g_total=0 g_pass=0 g_part=0 g_ref=0 g_notrun=0 g_batch_refused=0
+    local g_total=0 g_pass=0 g_part=0 g_ref=0 g_notrun=0 g_batch_refused=0 g_our_debt=0
     g_total=${#selected[@]}
     if [ "$brc" -eq 1 ]; then
       # 整批级拒绝：不是 N 件各自被拒。单列 REFUSED_BATCH 并带码——没有码的拒绝等于没说。
@@ -244,7 +244,17 @@ if [ "$BATCH" = "1" ]; then
       local refusal_line refusal_code
       refusal_line=$(grep -a -m1 -E '^LOAD_REFUSED' "$blog" 2>/dev/null || true)
       refusal_code=$(printf '%s' "$refusal_line" | sed -n 's/.*code=\([A-Za-z0-9_]*\).*/\1/p')
-      echo "LOAD_REFUSED_BATCH group=$fmt code=${refusal_code:-<none>} jars=$g_total line=$(printf '%s' "${refusal_line:-<none>}" | cut -c1-200)"
+      # 口径分界（2026-12-13 项目经理裁定）：`DEPENDENCY_UNRESOLVABLE` / `ENTRYPOINT_ARGUMENT_UNSUPPORTED`
+      # 这类「我们没做到」的码，不许写成 REFUSED_BATCH（那是真冲突/真模组缺陷的名字），
+      # 而要写成 BATCH_OUR_DEBT=1 —— 含义是「整批降级为我方债」，玩家侧应当继续加载并在摘要里看到。
+      if is_our_debt_refusal_code "$refusal_code"; then
+        g_our_debt=1
+      fi
+      if [ "${g_our_debt:-0}" = "1" ]; then
+        echo "LOAD_BATCH_OUR_DEBT group=$fmt code=${refusal_code:-<none>} jars=$g_total line=$(printf '%s' "${refusal_line:-<none>}" | cut -c1-200)"
+      else
+        echo "LOAD_REFUSED_BATCH group=$fmt code=${refusal_code:-<none>} jars=$g_total line=$(printf '%s' "${refusal_line:-<none>}" | cut -c1-200)"
+      fi
       # 拒绝面也要给 unresolved 行：读者要能一眼看出「真被拒（有码）」还是「驱动挂了（无码、stdout 空）」。
       echo "LOAD_UNRESOLVED group=$fmt count=-(batch-refused)"
       echo "batch.stdout(head)=$(head -n 3 "$blog" 2>/dev/null | tr '\n' ' ')"
@@ -252,7 +262,11 @@ if [ "$BATCH" = "1" ]; then
       for jar in "${selected[@]}"; do
         printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
       done
-      echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=0 PARTIAL_LOAD=0 REFUSED_BATCH=1 DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(batch-refused-code=${refusal_code:-none})"
+      if [ "${g_our_debt:-0}" = "1" ]; then
+        echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=0 PARTIAL_LOAD=0 BATCH_OUR_DEBT=1 DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(batch-our-debt-code=${refusal_code:-none})"
+      else
+        echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=0 PARTIAL_LOAD=0 REFUSED_BATCH=1 DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(batch-refused-code=${refusal_code:-none})"
+      fi
     elif [ "$brc" -ne 0 ] || ! grep -qa '^LOAD_ARTIFACT ' "$blog"; then
       g_notrun=$g_total
       {
@@ -298,7 +312,7 @@ if [ "$BATCH" = "1" ]; then
       fi
     fi
     total=$((total + g_total)); pass=$((pass + g_pass)); partial=$((partial + g_part))
-    refused=$((refused + g_ref)); notrun=$((notrun + g_notrun)); batch_refused=$((batch_refused + g_batch_refused))
+    refused=$((refused + g_ref)); notrun=$((notrun + g_notrun)); batch_refused=$((batch_refused + g_batch_refused)); batch_our_debt=$((batch_our_debt + g_our_debt))
   }
 
   for fmt in fabric forge neoforge multi unknown; do
@@ -371,9 +385,9 @@ fi
   echo "total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun"
 } > "$OUT/README.txt"
 
-if [ "$GROUP" = "batch" ] && [ "$batch_refused" -gt 0 ]; then
+if [ "$GROUP" = "batch" ] && { [ "$batch_refused" -gt 0 ] || [ "$batch_our_debt" -gt 0 ]; }; then
   # 有任何一组是整批级拒绝：聚合面不给比率，也不把这些件写成 REFUSED（那是判决语义的错用）。
-  echo "LOAD_SIDE group=batch-all total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused REFUSED_BATCH=$batch_refused DID_NOT_RUN=$notrun load_rate=NOT_APPLICABLE(batch-refused)"
+  echo "LOAD_SIDE group=batch-all total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused REFUSED_BATCH=$batch_refused BATCH_OUR_DEBT=$batch_our_debt DID_NOT_RUN=$notrun load_rate=NOT_APPLICABLE(batch-refused-or-our-debt)"
 elif [ "$GROUP" = "batch" ]; then
   echo "LOAD_SIDE group=batch-all total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=$(awk -v p="$pass" -v t="$total" 'BEGIN { if (t>0) printf "%.4f", p/t; else print "NA" }')"
 elif [ "$notrun" -gt 0 ]; then

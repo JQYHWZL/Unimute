@@ -37,3 +37,22 @@ env_observation_code_of() {
     printf '%s' "$code"
   fi
 }
+
+# 「我方债」类拒绝码：含义是**我们没做到**，不是模组写错、也不是冲突。
+# 2026-12-13 项目经理裁定：这类码一出现，归因必定是我方债——「我们没把全场的提供方算全」
+# 不是模组的问题；「这个参数形态我们没实现」也不是。
+# 所以验收侧**不许**把它们写成 REFUSED_BATCH（那个名字留给真冲突 / 真模组缺陷，即有可重算最小见证的那些），
+# 而要写成 BATCH_OUR_DEBT + 码，含义是「整批降级为我方债」。
+is_our_debt_refusal_code() {
+  case "${1:-}" in
+    DEPENDENCY_UNRESOLVABLE|DEPENDENCY_RANGE_UNPARSEABLE|ENTRYPOINT_ARGUMENT_UNSUPPORTED)
+      return 0
+      ;;
+    MIXIN_SLICE_UNSUPPORTED|MIXIN_TARGET_INHERITED_UNSUPPORTED|MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
