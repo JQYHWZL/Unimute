@@ -28,8 +28,11 @@ REPO=$(cd "$HERE/.." && pwd)
 # 命名空间判据与计划面共用一份实现：两面各写一份，迟早分叉成「两面数字不同」。
 # shellcheck source=lib/artifact-namespace.sh
 . "$HERE/lib/artifact-namespace.sh"
+# 环境观测码（INSTANCE_*）与缺口口径的分界线，两面共用：不进 first-gap、不计入 gap-lines、0 权重。
+# shellcheck source=lib/env-observation.sh
+. "$HERE/lib/env-observation.sh"
 CORPUS=""; DIST=""; HOST=""; MAPPINGS=""; LIBRARIES=""; VERSION_JSON=""
-OUT="build/load-side"; PLAN_SUMMARY=""; LIMIT=600; JAVA_BIN="${JAVA_HOME:+$JAVA_HOME/bin/}java"; SELF_TEST=0
+OUT="build/load-side"; PLAN_SUMMARY=""; LIMIT=600; JAVA_BIN="${JAVA_HOME:+$JAVA_HOME/bin/}java"; SELF_TEST=0; BATCH=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -40,6 +43,7 @@ while [ $# -gt 0 ]; do
     --libraries) LIBRARIES=$2; shift 2 ;;
     --version-json) VERSION_JSON=$2; shift 2 ;;
     --out) OUT=$2; shift 2 ;;
+        --batch) BATCH=1; shift ;;
     --plan-summary) PLAN_SUMMARY=$2; shift 2 ;;
     --timeout) LIMIT=$2; shift 2 ;;
     --java) JAVA_BIN=$2; shift 2 ;;
@@ -85,7 +89,7 @@ done
 
 mkdir -p "$OUT/logs" "$OUT/runs"
 SUMMARY="$OUT/summary-load.tsv"
-printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tgap-codes\tnamespace\texit\tseconds\n' > "$SUMMARY"
+printf 'artifact\tclass\tgap-artifacts\tgap-lines\tfirst-gap\tgap-codes\tnamespace\texit\tseconds\tenv-first\n' > "$SUMMARY"
 
 # ---- 输入暂存：按版本 json 解析出这一版的库集（给了才做） ----
 LIB_SPEC=$LIBRARIES
@@ -120,6 +124,16 @@ PY
 fi
 
 # ---- classpath：loader dist + 依赖 jar 目录 ----
+# 一律先绝对化：`--dist build/loader-dist` 这类相对入参一旦在子目录里被引用（例如整批面里 cd 进运行目录），
+# JVM 就找不到 `dev.unimute.host`，报出来的却是「探针编译不过」——实测整批面「1 秒 exit=1」就是这个。
+abspath() {
+  case "$1" in
+    /*|[A-Za-z]:[/\]*) printf '%s' "$1" ;;
+    *) printf '%s/%s' "$PWD" "$1" ;;
+  esac
+}
+DIST=$(abspath "$DIST")
+if [ -n "$LIB_SPEC" ]; then LIB_SPEC=$(abspath "$LIB_SPEC"); fi
 CP_FILE="$OUT/logs/classpath.txt"
 : > "$CP_FILE"
 DIST_NATIVE=$(cygpath -m "$DIST" 2>/dev/null || echo "$DIST")
@@ -152,8 +166,159 @@ if [ "$usage_code" -ne 2 ]; then
   exit 3
 fi
 
-total=0; pass=0; partial=0; refused=0; notrun=0
+total=0; pass=0; partial=0; refused=0; notrun=0; batch_refused=0; batch_our_debt=0
+GROUP=load
 : > "$OUT/not-run.txt"
+
+# ---------- 整批模式（--batch）：**一个 JVM、一次 assemble、整批 45 件** ----------
+# 与逐件面回答的是两个问题：逐件面问「这一件自己交给宿主行不行」，整批面问「玩家把它们一起装上会怎样」。
+# 依赖族只有在整批面上才有意义——逐件面里每一件的装载集合只有它自己，任何跨制品依赖都必然缺席。
+if [ "$BATCH" = "1" ]; then
+  GROUP=batch
+  PROVIDERS="$OUT/logs/providers.tsv"
+  bash "$HERE/lib/corpus-modids.sh" "$CORPUS" > "$PROVIDERS" 2>/dev/null || : > "$PROVIDERS"
+  providers_total=$(wc -l < "$PROVIDERS" | tr -d ' ')
+  providers_ids=$(cut -f1 "$PROVIDERS" 2>/dev/null | sort -u | wc -l | tr -d ' ')
+  echo "providers_total=${providers_total:-0} ids=${providers_ids:-0} path=$PROVIDERS"
+  mapfile -t ALL_JARS < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
+
+  # 按来源格式分组跑：玩家真实形态就是「一个实例里同一加载器格式的模组一起装」，
+  # 把 fabric 与 forge 混在同一个集合里会被 MOD_ID_DUPLICATE 整批拒（architectury/patchouli/geckolib/create
+  # 各有两份），那一拒是对的——错的是把两种格式塞进同一次装配。组内按 modId 去重并写明规则。
+  run_batch_group() {
+    local fmt=$1 jar name dup id art kind f ns reason
+    local -a group_jars=() selected=()
+    for jar in "${ALL_JARS[@]}"; do
+      read -r f ns reason <<< "$(artifact_namespace "$jar")"
+      [ "$f" = "$fmt" ] || continue
+      group_jars+=("$jar")
+    done
+    [ "${#group_jars[@]}" -gt 0 ] || return 0
+    local -A SEEN_ID=()
+    local dropped=0
+    for jar in "${group_jars[@]}"; do
+      name=$(basename "$jar"); dup=""
+      while IFS=$(printf '\t') read -r id art kind; do
+        [ "$art" = "$name" ] || continue
+        [ "$kind" = "self" ] || continue
+        if [ -n "${SEEN_ID[$id]:-}" ]; then dup=$id; break; fi
+      done < "$PROVIDERS"
+      if [ -n "$dup" ]; then
+        dropped=$((dropped + 1))
+        echo "batch.dedupe group=$fmt dropped=$name reason=modid-duplicate id=$dup"
+        continue
+      fi
+      while IFS=$(printf '\t') read -r id art kind; do
+        [ "$art" = "$name" ] || continue
+        [ "$kind" = "self" ] || continue
+        SEEN_ID[$id]=$name
+      done < "$PROVIDERS"
+      selected+=("$jar")
+    done
+    echo "batch.dedupe group=$fmt kept=${#selected[@]} dropped=$dropped rule=组内按 jar 文件名排序，同一 modId 只留第一件"
+
+    local gdir="$OUT/runs/batch-$fmt" blog="$OUT/logs/batch-$fmt.stdout" berg="$OUT/logs/batch-$fmt.stderr"
+    mkdir -p "$gdir"
+    local started brc bsec
+    started=$(date +%s)
+    local -a args=(--host "$(cygpath -m "$HOST" 2>/dev/null || echo "$HOST")"
+                   --mappings "$(cygpath -m "$MAPPINGS" 2>/dev/null || echo "$MAPPINGS")"
+                   --libraries "$(cygpath -m "$LIB_SPEC" 2>/dev/null || echo "$LIB_SPEC")"
+                   --game-dir "$(cygpath -m "$gdir" 2>/dev/null || echo "$gdir")")
+    for jar in "${selected[@]}"; do
+      args+=(--artifact "$(cygpath -m "$jar" 2>/dev/null || echo "$jar")")
+    done
+    # 不 cd 进 gdir：$CP 里的 --dist 可能是相对路径，进了子目录就解析不到——
+    # 上一次整批面「1 秒 exit=1、stderr 说 dev.unimute.host 不存在」就是这个原因，不是产品缺陷。
+    timeout "$LIMIT" "$JAVA_BIN" --class-path "$CP" "$PROBE" "${args[@]}" > "$blog" 2> "$berg"
+    brc=$?
+    bsec=$(( $(date +%s) - started ))
+    echo "batch group=$fmt exit=$brc elapsed_s=$bsec jars=${#selected[@]}"
+
+    local g_total=0 g_pass=0 g_part=0 g_ref=0 g_notrun=0 g_batch_refused=0 g_our_debt=0
+    g_total=${#selected[@]}
+    if [ "$brc" -eq 1 ]; then
+      # 整批级拒绝：不是 N 件各自被拒。单列 REFUSED_BATCH 并带码——没有码的拒绝等于没说。
+      g_batch_refused=1
+      g_notrun=$g_total
+      local refusal_line refusal_code
+      refusal_line=$(grep -a -m1 -E '^LOAD_REFUSED' "$blog" 2>/dev/null || true)
+      refusal_code=$(printf '%s' "$refusal_line" | sed -n 's/.*code=\([A-Za-z0-9_]*\).*/\1/p')
+      # 口径分界（2026-12-13 项目经理裁定）：`DEPENDENCY_UNRESOLVABLE` / `ENTRYPOINT_ARGUMENT_UNSUPPORTED`
+      # 这类「我们没做到」的码，不许写成 REFUSED_BATCH（那是真冲突/真模组缺陷的名字），
+      # 而要写成 BATCH_OUR_DEBT=1 —— 含义是「整批降级为我方债」，玩家侧应当继续加载并在摘要里看到。
+      if is_our_debt_refusal_code "$refusal_code"; then
+        g_our_debt=1
+      fi
+      if [ "${g_our_debt:-0}" = "1" ]; then
+        echo "LOAD_BATCH_OUR_DEBT group=$fmt code=${refusal_code:-<none>} jars=$g_total line=$(printf '%s' "${refusal_line:-<none>}" | cut -c1-600)"
+      else
+        echo "LOAD_REFUSED_BATCH group=$fmt code=${refusal_code:-<none>} jars=$g_total line=$(printf '%s' "${refusal_line:-<none>}" | cut -c1-600)"
+      fi
+      # 拒绝面也要给 unresolved 行：读者要能一眼看出「真被拒（有码）」还是「驱动挂了（无码、stdout 空）」。
+      echo "LOAD_UNRESOLVED group=$fmt count=-(batch-refused)"
+      echo "batch.stdout(head)=$(head -n 3 "$blog" 2>/dev/null | tr '\n' ' ')"
+      echo "batch.stderr(head)=$(head -n 3 "$berg" 2>/dev/null | tr '\n' ' ')"
+      for jar in "${selected[@]}"; do
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
+      done
+      if [ "${g_our_debt:-0}" = "1" ]; then
+        echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=0 PARTIAL_LOAD=0 BATCH_OUR_DEBT=1 DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(batch-our-debt-code=${refusal_code:-none})"
+      else
+        echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=0 PARTIAL_LOAD=0 REFUSED_BATCH=1 DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(batch-refused-code=${refusal_code:-none})"
+      fi
+    elif [ "$brc" -ne 0 ] || ! grep -qa '^LOAD_ARTIFACT ' "$blog"; then
+      g_notrun=$g_total
+      {
+        echo "整批组没跑起来 group=$fmt exit=$brc"
+        echo "  verdict=$(grep -a -m1 -E '^LOAD_NOT_RUN|^LOAD_REFUSED|^LOAD_PROBE_THREW' "$blog" 2>/dev/null)"
+        echo "  stderr-first=$(head -n 1 "$berg" 2>/dev/null)"
+      } >> "$OUT/not-run.txt"
+      for jar in "${selected[@]}"; do
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(basename "$jar")" "DID_NOT_RUN" "-" "-" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
+      done
+      echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=0 PARTIAL_LOAD=0 REFUSED=0 DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=$g_notrun)"
+    else
+      # 分母是这批 jar 的件数：探针报的 artifact 行可能多于 jar 数（一件里多份 mod 元数据），
+      # 多出来的不能进分母，否则总数与语料对不上（实测 4 件报出 6 行）。
+      g_total=${#selected[@]}
+      local extra=0
+      local row aname averdict agaps aclass
+      while IFS= read -r row; do
+        case "$row" in
+          LOAD_ARTIFACT*)
+            aname=$(printf '%s' "$row" | sed -n 's/.*artifact=\([^ ]*\) .*/\1/p')
+            averdict=$(printf '%s' "$row" | sed -n 's/.*verdict=\([A-Z_]*\).*/\1/p')
+            agaps=$(printf '%s' "$row" | sed -n 's/.* gaps=\([0-9-]*\).*/\1/p')
+            case "$averdict" in
+              FULLY_EFFECTIVE) aclass="PASS"; g_pass=$((g_pass + 1)) ;;
+              PARTIALLY_EFFECTIVE) aclass="PARTIAL_LOAD"; g_part=$((g_part + 1)) ;;
+              REFUSED) aclass="REFUSED"; g_ref=$((g_ref + 1)) ;;
+              *) aclass="DID_NOT_RUN"; g_notrun=$((g_notrun + 1)) ;;
+            esac
+            case "$aname" in *.jar) : ;; *) extra=$((extra + 1)) ;; esac
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$aname" "$aclass" "${agaps:--}" "-" "-" "-" "-" "$brc" "$bsec" "-" >> "$SUMMARY"
+            echo "[batch-$fmt $g_total] artifact=$aname class=$aclass verdict=$averdict gaps=${agaps:--}"
+            ;;
+        esac
+      done < "$blog"
+      local unresolved_line
+      unresolved_line=$(grep -a -m1 -E '^LOAD_UNRESOLVED ' "$blog" || echo "LOAD_UNRESOLVED count=-(整批组日志里没有这一行)")
+      echo "LOAD_UNRESOLVED group=$fmt ${unresolved_line} jars=$g_total extra-artifacts=$extra"
+      if [ "$g_notrun" -gt 0 ]; then
+        echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=$g_pass PARTIAL_LOAD=$g_part REFUSED=$g_ref DID_NOT_RUN=$g_notrun load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=$g_notrun)"
+      else
+        echo "LOAD_SIDE group=batch-$fmt total=$g_total PASS(load)=$g_pass PARTIAL_LOAD=$g_part REFUSED=$g_ref DID_NOT_RUN=$g_notrun load_rate=$(awk -v p="$g_pass" -v tt="$g_total" 'BEGIN { if (tt > 0) printf "%.4f", p/tt; else print "NA" }')"
+      fi
+    fi
+    total=$((total + g_total)); pass=$((pass + g_pass)); partial=$((partial + g_part))
+    refused=$((refused + g_ref)); notrun=$((notrun + g_notrun)); batch_refused=$((batch_refused + g_batch_refused)); batch_our_debt=$((batch_our_debt + g_our_debt))
+  }
+
+  for fmt in fabric forge neoforge multi unknown; do
+    run_batch_group "$fmt"
+  done
+else
 while IFS= read -r jar; do
   [ -n "$jar" ] || continue
   name=$(basename "$jar")
@@ -179,6 +344,9 @@ while IFS= read -r jar; do
   gaplines=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-lines=\([0-9]*\).*/\1/p')
   firstgap=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*first-gap=\([A-Za-z0-9_-]*\).*/\1/p')
   gapcodes=$(grep -a -m1 -o '^LOAD artifact=.*' "$OUT/logs/$name.stdout" | sed -n 's/.*gap-codes=\([A-Za-z0-9_,-]*\).*/\1/p')
+  # 环境观测码（INSTANCE_*）不是缺口：挪到 env-first，不进 first-gap、不计入 gap-lines。
+  envfirst=""
+  if is_env_observation_code "$firstgap"; then envfirst="$firstgap"; firstgap=""; fi
   klass=""
   if [ "$rc" -eq 1 ]; then
     klass="REFUSED"
@@ -200,10 +368,10 @@ while IFS= read -r jar; do
     klass="PARTIAL_LOAD"
     partial=$((partial + 1))
   fi
-  printf '%s	%s	%s	%s	%s	%s	%s	%s	%s
-' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "${gapcodes:--}" "$art_ns" "$rc" "$seconds" >> "$SUMMARY"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$klass" "$gaps" "${gaplines:--}" "${firstgap:--}" "${gapcodes:--}" "$art_ns" "$rc" "$seconds" "${envfirst:--}" >> "$SUMMARY"
   echo "[load $total] artifact=$name class=$klass gap-artifacts=$gaps gap-lines=${gaplines:--} rc=$rc"
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
+fi
 
 # 列数自检：表头几个字段，每一行就必须几个字段。
 # 冲掉过一次：加了 gap-codes 列却只补了表头、没补行格式的第 9 个 %s，printf 把最后一个实参按格式重放，
@@ -229,10 +397,15 @@ fi
   echo "total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun"
 } > "$OUT/README.txt"
 
-if [ "$notrun" -gt 0 ]; then
-  echo "LOAD_SIDE group=load total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=$notrun)"
+if [ "$GROUP" = "batch" ] && { [ "$batch_refused" -gt 0 ] || [ "$batch_our_debt" -gt 0 ]; }; then
+  # 有任何一组是整批级拒绝：聚合面不给比率，也不把这些件写成 REFUSED（那是判决语义的错用）。
+  echo "LOAD_SIDE group=batch-all total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused REFUSED_BATCH=$batch_refused BATCH_OUR_DEBT=$batch_our_debt DID_NOT_RUN=$notrun load_rate=NOT_APPLICABLE(batch-refused-or-our-debt)"
+elif [ "$GROUP" = "batch" ]; then
+  echo "LOAD_SIDE group=batch-all total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=$(awk -v p="$pass" -v t="$total" 'BEGIN { if (t>0) printf "%.4f", p/t; else print "NA" }')"
+elif [ "$notrun" -gt 0 ]; then
+  echo "LOAD_SIDE group=$GROUP total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=$notrun)"
 else
-  echo "LOAD_SIDE group=load total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=$(awk -v p="$pass" -v t="$total" 'BEGIN { if (t>0) printf "%.4f", p/t; else print "NA" }')"
+  echo "LOAD_SIDE group=$GROUP total=$total PASS(load)=$pass PARTIAL_LOAD=$partial REFUSED=$refused DID_NOT_RUN=$notrun load_rate=$(awk -v p="$pass" -v t="$total" 'BEGIN { if (t>0) printf "%.4f", p/t; else print "NA" }')"
 fi
 
 if [ "$notrun" -gt 0 ]; then

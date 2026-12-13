@@ -438,6 +438,28 @@ gap-artifacts=24 件（债），gap-lines=89 行（对照）   load_exit=0  elap
 耗时口径：`load-side` 这一**步** 883s（≈14.7 分钟，未过 20 分钟线）；整个作业从 checkout 到上传约 27 分钟（含计划面、诊断步、取库）。
 作业只挂 `workflow_dispatch` + `push main`，不进必需检查集。
 
+**为什么标成「慢作业，仅 main」**（2026-12-12 项目经理批）：45 件各起一个 JVM 真装配，再叠加取整套客户端库，
+`elapsed_s` 从 883 涨到 **1182（≈19.7 分钟）**，已经贴住 20 分钟线；而它的产物是**发布读数**、不是每次提交都要的信号。
+所以作业名里写死 `slow job ~20min, main+dispatch only`，且不进必需检查集——想跑就 dispatch，不想等就别挂。
+
+### 7.5 `DID_NOT_RUN` 下降的两种来源必须分开（2026-12-12 项目经理定）
+
+`DID_NOT_RUN` 变小有两种完全不同的原因，报表里不许并成一个「好转」：
+
+| 来源 | 形态 | 算不算能力进展 |
+| --- | --- | --- |
+| **修了我们自己的缺陷** | 同一件从「没跑起来」变成「跑起来了但有缺口」（`DID_NOT_RUN` → `PARTIAL_LOAD`） | **算**——它证明产品多走了一段路 |
+| **输入补齐了** | 同一批从「没跑起来」变成「跑起来了」（`DID_NOT_RUN` → 通过/有缺口），原因是库/manifest 补全 | **不算**——之前那批数根本不可比 |
+
+实测两例，正好各是一种：
+
+1. 26 件 → 2 件：**输入补齐**（`scripts/fetch-mc-client-libraries.sh` 补整套客户端库，缺 `joptsimple/OptionSpec`）。这一类**不记能力进展**。
+2. 2 件 → 1 件：**修了我们自己的缺陷**（#512 按制品喂 `--target-namespace`，modernfix 的成员命名空间投影不再缺，
+   `DID_NOT_RUN`→`PARTIAL_LOAD`，`PARTIAL_LOAD` 24→25）。这一类才是能力进展。
+
+判法：看**同一件的类别迁移方向**。`DID_NOT_RUN → PARTIAL_LOAD` 是我们多走了一段；`DID_NOT_RUN → DID_NOT_RUN` 减一
+但 `PARTIAL_LOAD` 没涨，那是输入问题，别写成修好了。
+
 **分母无效时头条自己说清原因**：`DID_NOT_RUN > 0` 时，job summary 在 `PASS(load)=N` 头条下追加一行
 「分母无效：DID_NOT_RUN=N/45 —— 这一面不出比率」并逐件列出 `verdict=LOAD_NOT_RUN` 的具名原因
 （`Roll the two-face table` 步从 `build/load-side.log` 里取，`summary_did_not_run=N` 同时打进日志）。
@@ -473,8 +495,119 @@ gap-artifacts=24 件（债），gap-lines=89 行（对照）   load_exit=0  elap
 roller 同时往 stderr 打一行 `COMPARABILITY corpus=… manifest_sha256=… dist=… mappings=… ns_plan=… ns_load=… missing=…` 供日志检索。
 理由：不写这一节的话，读数是否可比只能靠「记得当时是怎么跑的」——而记忆不在这份文件里，也不在 CI 里。
 
-## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
+## 8.5 环境观测码不许进缺口口径（2026-12-12 主导者定）
 
+`INSTANCE_*` 这类码回答的是「**运行环境**长什么样」（例：这份制品所在目录能不能看出属于哪个游戏实例），
+与制品声明的注册项、Mixin、依赖**无关**。唯一产出点是 `convert/classification/InstanceLocator#gameRootOf`：
+往上找不到 `mods/` 或 `versions/` 祖先就记一行 `INSTANCE_NONE`。CI 语料是 `corpus1201/<分组>/<jar>`，
+**没有 `mods/` 祖先**，所以按旧口径每一件都会带这行，读起来像「一堆制品有缺口」。
+
+规矩（脚本里由 `scripts/lib/env-observation.sh` 的 `is_env_observation_code` 执行，两面共用一份）：
+
+1. 环境码**不得**出现在 `first-code` / `first-gap` 里——它们挪到单独的 `env-first` 列（`summary.tsv` 第 9 列、`summary-load.tsv` 第 8 列）。
+2. 环境码**不得**计入 `gap-lines`（产品侧本来就只数 `Kind.GAP`，验收侧不再引入第二种数法）。
+3. 环境行是 **0 权重**：它的件数变化不许让 `plan_rate` / `load_rate` 动一点。判据 = 同一批件加上/去掉环境行，比率完全相同。
+4. 报告里单列一节「环境行（0 权重，不计入任何比率）」，给出两面的件数与分码。
+
+本机判据实测（fixture，45 件、其中 8 件带 `INSTANCE_NONE`）：有环境行与去掉环境行两发，
+`计划面 plan_rate=1.0000` / `装载面 load_rate=1.0000` **逐字相同**，环境行件数从 `8/8` 变成 `0/0`。
+
+> 产品侧**不改**：`INSTANCE_NONE` 是对观测的正确记录，错的是把它混进缺口口径。
+
+### 8.6 结构性依赖也走同一机制（`corpus-structural`，2026-12-12 主导者定）
+
+与 `INSTANCE_*` 同一套处理：**依赖声明指向的件不在同一批装载集合里，且该版本范围我们能解析**
+（所以码只可能是 `DEPENDENCY_UNRESOLVABLE` / `DEPENDENCY_MISSING`；范围解析失败是另一个码 `DEPENDENCY_RANGE_UNPARSEABLE`）
+→ 记「结构性行」，**0 权重**：不进 `first-code`、不计入 `gap-lines`、不影响任何比率。
+
+规矩：
+
+1. 走独立列 `structural`（`summary.tsv` 第 10 列）+ 报告里单独一节「结构性依赖（0 权重）」，**显示件数与件名**——
+   不给件名，读表的人会以为这些件「判过了」。
+2. 「依赖件在不在这一批」**只认各 jar 描述符里的 modId**（`scripts/lib/corpus-modids.sh` 读
+   `fabric.mod.json` 的 `id`/`provides`、`mods.toml` 的 `modId`），**不按制品名猜**。
+3. **平台自带与 Fabric API 子模块不归这一档**：`minecraft` / `forge` / `neoforge` / `fabricloader` / `fabric`
+   以及 `fabric-*`（Fabric API 子模块命名空间）缺了是**我们的债**，不是语料结构。
+4. 自检：同一批件加/去结构性行，`plan_rate` 与 `load_rate` 逐字相同。
+
+2026-12-12 实测（45 件语料，head `6f7f3fd66` 的 `batch-acceptance` 逐件日志 + 本次 45 件描述符 modId 集）：
+
+| 现象 | 条数 | 性质 |
+| --- | --- | --- |
+| 依赖件**在这一批里**、而加载器报 `MISSING/UNRESOLVABLE` | 37 | **我们的债**（解析没认出同一批里的件） |
+| 平台 / `fabric-*` 子模块缺失 | 9 | **我们的债**（垫片与子模块 id 归 UNIM-163） |
+| 依赖件不在这一批、范围可解析 | 3 | **结构性**（`createaddition→registrate-fabric`、`jei→mezz_config`、`supplementaries→moonlight`） |
+
+> 那 37 条最值钱：它们说明依赖族的绝大多数不是语料结构问题，而是**同一批里的件我们没认出来**。
+
+### 8.7 整批类失败先看 stderr 头几行（2026-12-12 实测，一次代价很高的误判）
+
+整批面第一次跑出「41 件 1 秒内 exit=1」，当时只留了一句 `detail=<none>`，于是被读成产品缺陷
+（「逐件绿、整批灭 = 能力在真实用法上为零」）。加上一行 `batch.stderr(head)` 之后真因立刻显形：
+
+```
+…/HostAssembleProbe.java:20: error: package dev.unimute.host does not exist
+```
+
+**是驱动脚本自己的 classpath 解析不到**——整批分支 `cd` 进了运行目录，而 `--dist build/loader-dist`
+是相对路径。产品一行代码没参与。
+
+规矩：
+
+1. **整批/批量类失败先看 stderr 头几行**：`error: package … does not exist`、`Could not find or load main class`、
+   `LOAD_SIDE_FAILED` 这类是**驱动**问题，不是判决。作业日志里必须有 `batch_driver_ok=1|0`，
+   `0` 表示「整批面根本没跑起来」，这一发**不能**用来评价产品。
+2. **任何「红」的第一份证据必须是可读的一行原因**：探针的 `LOAD_REFUSED`/`LOAD_NOT_RUN` 带 `code` 与
+   `frames=<首三帧>`，`Throwable` 兜底 `LOAD_PROBE_THREW`；`detail=<none>` 这种形态本身就是 bug。
+3. **相对路径不许进 classpath**：`build/loader-dist` 这类入参在使用前一律绝对化，否则任何 `cd` 都会让它失效，
+   而失败的样子会伪装成「探针编译不过」。
+4. **没有原因的失败比失败本身更贵**：一句话的 stderr 能省掉的，是整条结论方向上的误判与被误导的产品侧排查。
+
+### 8.8 整批拒绝的口径分界：`REFUSED_BATCH` 只留给真冲突/真模组缺陷（2026-12-13 项目经理裁定）
+
+`inventory=incomplete` 一出现，归因必定是**我方债**——「我们没把全场的提供方算全」不是模组写错。
+`ENTRYPOINT_ARGUMENT_UNSUPPORTED` 同理：参数形态是我们没实现。**这两类都不许整批拒**；
+验收侧的读数口径也必须把这件事说清：
+
+| 整批结局 | 读数写法 | 含义 |
+| --- | --- | --- |
+| 真冲突 / 真模组缺陷（有可重算的最小见证，如 `MOD_ID_DUPLICATE`） | `REFUSED_BATCH=1 code=<码>` | 这一批真的不该装 |
+| 我们没做到（`DEPENDENCY_UNRESOLVABLE` / `DEPENDENCY_RANGE_UNPARSEABLE` / `ENTRYPOINT_ARGUMENT_UNSUPPORTED` / `MIXIN_*_UNSUPPORTED` / `MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT`） | `BATCH_OUR_DEBT=1 code=<码>` | **整批降级为我方债**：不是模组的问题，产品应当继续加载并在启动摘要里逐条列 |
+
+实现：`scripts/lib/env-observation.sh` 的 `is_our_debt_refusal_code`（码表与理由都在那里），
+`load-side-acceptance.sh --batch` 据此在 `LOAD_BATCH_OUR_DEBT` / `REFUSED_BATCH` 之间选，聚合行给
+`REFUSED_BATCH=<n> BATCH_OUR_DEBT=<n>`。这与「环境行 0 权重」是同一族规矩：**口径必须把「我们没做到」和「模组有问题」分开。**
+
+实测（run 49042942017）：`fabric` 组 `code=DEPENDENCY_UNRESOLVABLE`（`jei` 依赖闭包不完整）、
+`forge` 组 `code=ENTRYPOINT_ARGUMENT_UNSUPPORTED`（`entityculling`）——按本节口径，这两组都是**我方债**，
+不是「这批模组不能装」。产品侧若仍整批拒，那是产品要改的地方（L5/L2），验收侧只负责把它记对。
+
+### 8.9 「冲突」的两级判据：显式声明 + 范围命中，而范围命中依赖版本归一正确（2026-12-13 实测）
+
+整批 fabric 组 20 件一次全被拒，码是 `DEPENDENCY_CONFLICT`。最小见证（UNIM-160 复核）：
+
+```
+sodium 的 breaks: "supplementaries": "<=1.20-2.7.32"
+supplementaries 版本: 1.20-3.1.45
+```
+
+`1.20-3.1.45` **不**落在 `<=1.20-2.7.32` 里，按 bi 判定应当是 `DOES_NOT_MATCH`、只加边不拒。
+被判成命中的原因是**版本归一器**：`isPlatformVersionTag` 把 `-3.1.45` 当作「编给哪个 MC 版本」的后缀整段丢弃，
+两个版本都被归一成 `1.20`，比较于是恒等——「命中」凭空成立。
+
+规矩：
+
+1. **冲突（`DEPENDENCY_CONFLICT` / `MOD_ID_DUPLICATE` 这类）要有两级证据**：
+   ① 声明是显式的（`breaks` / `conflicts` / 同名 id），② **范围真的命中**。缺 ①是误报，缺 ②是归一器的问题。
+2. **「范围命中」不许只报结论，要能给出两个原始串**：声明的范围原文 + 对侧版本原文（上面那两行就是形制）。
+   贴不出原文的「命中」只能记「未验证」。
+3. **归一器的改动必须有「扰动输入后判定翻转」的用例**：`<=1.20-2.7.32` vs `1.20-3.1.45` → `DOES_NOT_MATCH`；
+   边界 `1.20-2.7.32` / `1.20-2.7.31` → 仍 `MATCHES`；`journeymap 1.0.6-1.20.1` 按 `1.0.6` 归一。
+   只测「该拒的拒了」等于单向偏置，测不出「把不该拒的拒了」这一类。
+4. **整批面被拒时先问一句「这是我们判据的问题还是产品的问题」**：这一回的答案是判据（归一器），
+   而它让 20 件整批全灭——**判据的误命中在整批面上的后果是整批归零**，比逐件面严重得多。
+
+## 9. 上线后从未触发过的判据（三条范式，2026-12-12 项目经理点名）
 一条判据「写好了、在仓里、编译通过」，和它「在真实输入上真的判过一次」，是完全不同的两件事。
 前者读起来比后者安全得多——这就是这一节存在的理由。每条形制固定五栏，缺一栏就不是证据。
 
