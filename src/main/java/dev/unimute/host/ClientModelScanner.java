@@ -45,13 +45,18 @@ final class ClientModelScanner {
     /**
      * 扫描结果：认出的简单模型、认不出的声明、读过的模型 JSON 文件数、缺省 parent 数、
      * 以及**不被引用闭包覆盖**的模型数（这些原版 {@code ModelBakery} 根本不会加载）。
+     *
+     * <p>闭包的可见性也在这张结果里：{@code blockstatesPresent} 与 {@code nestedJars} 决定
+     * {@link #closure()} 的取值——这两个值由扫描器算出并带出去，摘要行不许自己重算一遍。
      */
     record Scan(
             List<ModelDeclaration> mapped,
             List<UnmappedClientDeclaration> unmapped,
             int scannedFiles,
             int modelsWithoutParent,
-            int unreferencedModels) {
+            int unreferencedModels,
+            boolean blockstatesPresent,
+            int nestedJars) {
 
         Scan {
             mapped = List.copyOf(mapped);
@@ -62,8 +67,27 @@ final class ClientModelScanner {
             return scannedFiles > 0;
         }
 
+        /**
+         * 闭包的可见性，一句话：{@code complete} / {@code none}（这一件没有 blockstates 条目）/
+         * {@code nested-unscanned=N}（嵌套 jar 的 blockstates 我们没看）/ 两者都缺时并列。
+         * 没扫过就是 {@code N/A(unscanned)}——「没测到」不许写成 {@code complete}。
+         */
+        String closure() {
+            if (!scanned()) {
+                return "N/A(unscanned)";
+            }
+            java.util.List<String> parts = new java.util.ArrayList<>();
+            if (!blockstatesPresent) {
+                parts.add("none");
+            }
+            if (nestedJars > 0) {
+                parts.add("nested-unscanned=" + nestedJars);
+            }
+            return parts.isEmpty() ? "complete" : String.join(",", parts);
+        }
+
         static Scan notScanned() {
-            return new Scan(List.of(), List.of(), 0, 0, 0);
+            return new Scan(List.of(), List.of(), 0, 0, 0, false, 0);
         }
     }
 
@@ -136,7 +160,7 @@ final class ClientModelScanner {
             // 读不出制品不是「没有模型」：走 refuse* 出口交一条 SOURCE_UNPARSABLE，让报表把两件事分开数。
             refuseUnreadable(artifact.getFileName().toString(),
                     "制品读不出来（" + unreadable.getMessage() + "），模型声明我们看不见", unmapped);
-            return new Scan(mapped, unmapped, scanned, 0, 0);
+            return new Scan(mapped, unmapped, scanned, 0, 0, anyBlockstateEntry, nestedJars);
         }
         java.util.Set<String> reachable = closure(models, blockstateReferences);
         int unreferenced = 0;
@@ -165,7 +189,7 @@ final class ClientModelScanner {
                     + "（这些模型不在 blockstates/item 的引用闭包里，原版 ModelBakery 不会加载它们；"
                     + "不进缺口、也不进已承载）");
         }
-        return new Scan(mapped, unmapped, scanned, withoutParent[0], unreferenced);
+        return new Scan(mapped, unmapped, scanned, withoutParent[0], unreferenced, anyBlockstateEntry, nestedJars);
     }
 
     /** 一份已解析的模型文件：路径、标识符、JSON 根。 */

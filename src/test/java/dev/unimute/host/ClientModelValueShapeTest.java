@@ -5,9 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.adapt.client.ClientRule;
 import dev.unimute.testsupport.ModJarBuilder;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -86,20 +84,47 @@ class ClientModelValueShapeTest {
     }
 
     @Test
-    void anArtifactWithoutBlockstatesSaysClosureNone(@TempDir Path dir) throws IOException {
-        PrintStream original = System.out;
-        ByteArrayOutputStream captured = new ByteArrayOutputStream();
-        try (PrintStream replacement = new PrintStream(captured, true, StandardCharsets.UTF_8)) {
-            System.setOut(replacement);
-            ClientModelScanner.scan(jar(dir, Map.of(
-                    "assets/demo/models/block/orphan.json",
-                    "{\"parent\":\"minecraft:block/cube_all\"}")));
-        } finally {
-            System.setOut(original);
-        }
-        String out = captured.toString(StandardCharsets.UTF_8);
-        assertTrue(out.contains("closure=none reason=no-blockstates-entry"),
-                "没有 blockstates 条目必须显式说出来，不能与「我们没解析到」同形：" + out);
+    void theSummaryLineSaysClosureNoneWhenThereAreNoBlockstates(@TempDir Path dir) throws IOException {
+        ClientModelScanner.Scan scan = ClientModelScanner.scan(jar(dir, Map.of(
+                "assets/demo/models/block/orphan.json",
+                "{\"parent\":\"minecraft:block/cube_all\"}")));
+
+        String summary = HostRunner.clientSummary("demo", 0, 0, 0, 0, scan, 0);
+        assertTrue(summary.startsWith("client declarations mod=demo "), "取的是启动摘要那一行：" + summary);
+        assertTrue(summary.contains("closure=none"),
+                "没有 blockstates 条目必须显式说出来，不能与「我们没解析到」同形：" + summary);
+    }
+
+    @Test
+    void theSummaryLineSaysCompleteWhenTheClosureWasFullyReadable(@TempDir Path dir) throws IOException {
+        ClientModelScanner.Scan scan = ClientModelScanner.scan(jar(dir, Map.of(
+                "assets/demo/blockstates/chair.json", "{\"variants\":{\"\":{\"model\":\"demo:block/chair\"}}}",
+                "assets/demo/models/block/chair.json", "{\"parent\":\"minecraft:block/cube_all\"}")));
+
+        String summary = HostRunner.clientSummary("demo", 0, 0, 0, 0, scan, 0);
+        assertTrue(summary.contains("closure=complete"),
+                "「什么都没缺」是个结论，必须显式印出来，不许沉默：" + summary);
+    }
+
+    @Test
+    void theSummaryLineCountsNestedJarsAsUnscanned(@TempDir Path dir) throws IOException {
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        files.put("assets/demo/models/item/x.json",
+                "{\"parent\":\"minecraft:block/cube_all\"}".getBytes(StandardCharsets.UTF_8));
+        files.put("META-INF/jars/inner.jar", new byte[] {'P', 'K', 3, 4});
+        Path jar = ModJarBuilder.write(Files.createDirectories(dir), "models.jar", files);
+        ClientModelScanner.Scan scan = ClientModelScanner.scan(jar);
+
+        String summary = HostRunner.clientSummary("demo", 0, 0, 0, 0, scan, 0);
+        assertTrue(summary.contains("closure=nested-unscanned=1"),
+                "嵌套 jar 里的 blockstates 我们没看，必须在这一行承认：" + summary);
+    }
+
+    @Test
+    void anUnscannedArtifactNeverPrintsZeroOrComplete() {
+        String summary = HostRunner.clientSummary("demo", 0, 0, 0, 0, ClientModelScanner.Scan.notScanned(), 0);
+        assertTrue(summary.contains("model-unreferenced=N/A(unscanned)"), summary);
+        assertTrue(summary.contains("closure=N/A(unscanned)"), "没测到不许写成 complete：" + summary);
     }
 
     private static Path jar(Path dir, Map<String, String> entries) throws IOException {

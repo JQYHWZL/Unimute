@@ -1282,14 +1282,32 @@ public final class HostRunner implements AutoCloseable {
             System.out.println("client models mod=" + modId + " models-without-parent=" + models.modelsWithoutParent()
                     + "（这些模型没有父模型：原版把缺省 parent 当 null，是合法形态；我们已按声明收下，不再记缺口）");
         }
-        System.out.println("client declarations mod=" + modId + " scanned=" + subscribers.scannedClasses()
-                + " subscriber-classes=" + subscribers.subscriberClasses().size()
-                + " hook-classes=" + hooks.scannedClasses() + " registrations=" + registrations.size()
+        System.out.println(clientSummary(modId, subscribers.scannedClasses(),
+                subscribers.subscriberClasses().size(), hooks.scannedClasses(), registrations.size(),
+                models, unmapped.size()));
+        return List.of(new ClientScanResult<ClientRegistration>(registrations, unmapped, true));
+    }
+
+    /**
+     * 客户端声明的**启动摘要行**（一份，唯一产出点）。闭包可见性（{@code closure=}）与未引用模型数
+     * （{@code model-unreferenced=}）必须在这同一行里：只打在日志里的信号，报表读不到，等于不存在。
+     */
+    static String clientSummary(
+            String modId,
+            int scannedClasses,
+            int subscriberClasses,
+            int hookClasses,
+            int registrations,
+            ClientModelScanner.Scan models,
+            int unmapped) {
+        return "client declarations mod=" + modId + " scanned=" + scannedClasses
+                + " subscriber-classes=" + subscriberClasses
+                + " hook-classes=" + hookClasses + " registrations=" + registrations
                 + " model-files=" + models.scannedFiles() + " simple-models=" + models.mapped().size()
                 + " model-unreferenced="
                 + (models.scanned() ? String.valueOf(models.unreferencedModels()) : "N/A(unscanned)")
-                + " unmapped=" + unmapped.size());
-        return List.of(new ClientScanResult<ClientRegistration>(registrations, unmapped, true));
+                + " closure=" + models.closure()
+                + " unmapped=" + unmapped;
     }
 
     /**
