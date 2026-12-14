@@ -498,10 +498,13 @@ public final class RefMap {
         }
         // owner 的写法两种都有：refmap 里常见点分（`net.minecraft.class_3218`），调用方给的是内部名。
         // 只比「同一个类」，不因点斜杠把命中的一条判成外类——那会把刚刚投好的影记成 ForeignOwner。
-        if (!internalForm(targetClassInternalName).equals(internalForm(resolved.ownerClass()))) {
-            return new BareProjection.ForeignOwner(resolved.ownerClass(), resolved.member());
+        // 对外一律交**内部名**：整条链（宿主类表、成员表、调用方）都用斜杠形态，交点分会让下游多一次换算，
+        // 而「两处各换一次」正是坐标对不上的老路。
+        String owner = internalForm(resolved.ownerClass());
+        if (!internalForm(targetClassInternalName).equals(owner)) {
+            return new BareProjection.ForeignOwner(owner, resolved.member());
         }
-        return new BareProjection.Projected(resolved.ownerClass(), resolved.member());
+        return new BareProjection.Projected(owner, resolved.member());
     }
 
     /**
