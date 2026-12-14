@@ -3660,5 +3660,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/ClientHookWorldTickGapTest.java", "src/test/java/dev/unimute/host/FabricEventDispatchTest.java", "src/test/java/dev/unimute/host/FabricEventEndToEndTest.java", "src/test/java/dev/unimute/host/FabricEventScannerTest.java" ],
     "removed" : [ ],
     "reason" : "批 337（#703 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 4 / 变更 0 / 移除 0：src/test/java/dev/unimute/host/FabricEventScannerTest.java、src/test/java/dev/unimute/host/FabricEventDispatchTest.java、src/test/java/dev/unimute/host/FabricEventEndToEndTest.java、src/test/java/dev/unimute/host/ClientHookWorldTickGapTest.java。冻结根外的产品面：新增 host/FabricEventScanner.java、host/FabricEventDispatch.java、host/FabricRegistrationLedger.java，改 host/HostRunner.java、host/HostBridge.java、host/HostEvents.java、host/ClientHookScanner.java、host/ClientHooks.java。三句必写：①只做到 SERVER_STARTED 一条竖切：其余 5 个生命周期点与 world tick 两族仍是缺口，按 reason=no-dispatch-point 记账，PR 正文有「做到哪儿/没做到哪儿」逐条清单，缺的部分没有被写成已支持。②删除 HostBridge.subscribe、HostBridge.eventKindOf、HostBridge.tickPointOf、HostEvents.subscribeLive、ClientHooks.bindLive 五个成员：它们零调用，属「定义了但无人消费」，删前链与删后零两段原文在 PR 正文；删掉的是空壳入口，不是派发能力（派发改由 FabricEventDispatch 一条真路径承载）。③modClass（归属，点分名）与 holderClass（容器，内部名）是两个字段，不许合成一个：前者答「这个事件属于谁」，后者答「哪个类里装着它」，合成会让归属与容器在同一个字符串上互相污染。这一笔不新增拒绝码、不放宽判据。"
+  }, {
+    "seq" : 338,
+    "version" : "1.2.364",
+    "manifestSha256" : "f2db5790fb4f7aa3ae2393c1482f22f3516cd56d2c0a62041951a20192e8efae",
+    "anchorSha256" : "e84f1a1632d793f2a789127866278764a31fc9b45975ebc0b7bc6f168e5d8e22",
+    "previousEntrySha256" : "362e0da11959a2ac5e186e8641d7dbe755dfaf841186b25f8ee71a56eddb6d99",
+    "commit" : "49fdd4cd0ed06c9ae9861bf18745ec1769adc3e1",
+    "parentCommit" : "9338940d80c879be1a7a8a1d18d20bee89f85740",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json" ],
+    "removed" : [ ],
+    "reason" : "批 338（#706 单笔）冻结，按 CLS-016 记账。冻结根内新增 0 / 变更 1 / 移除 0。变更：contracts/compat.json（新增退出码 EXIT_GOAL = 6，与超时用的 4 分开；退出码条目 sources 含 src/main/java/dev/unimute/boot/BootMain.java，该文件改了 digest 必随之变，故 version 由 1 升到 2、sha256 由 a9f7c19b8736ee2cf27b8e0011cc006879a86b83626163d6b7311b4ed92ac14c 改为 390faa6131e471d8091a98ee3fafd8dd601ab2d4f1c70fbc65ab8037efc4fe1f，新值由 CompatContract.write 在本树上重算得出、未采用外部提供的任何数，CompatContract.verify 返回空）。冻结根外的产品面：src/main/java/dev/unimute/boot/BootMain.java（手写位数累加取代 NumberFormatException 的吞异常、EXIT_GOAL=6、--stop-when 目标达成即正常退出）、scripts/sandbox-run.sh、scripts/lib/verdict.sh、.github/workflows/sandbox.yml（目标式停止与 judgement=goal / stop=goal 判据）。效果：沙箱一次跑从 900 秒缩到 80 至 102 秒，judgement=goal 加 stop=goal 加 SANDBOX_EVIDENCE ok=4/4 不退化。"
   } ]
 }
