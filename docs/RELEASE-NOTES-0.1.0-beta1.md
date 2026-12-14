@@ -48,6 +48,7 @@
 
 - **第二阶段四项**：IDE 原生包读取（`META-INF/unimute/declare.json`、`content.json`、`lock.json`）、自有 API 平台、自有模组构建、**Mods 屏多加载器归属**。四项的现状与原因写在 `docs/known-gaps.md` 的「第二阶段（移出 v1 范围）」一节；它们**不覆盖**，本说明也不对其做任何交付承诺。
   - Mods 屏多加载器归属：界面代码在，但没有验收口径——不截图、不做界面走查，就没有一条证据能说明它「对」；本版验收只看代码 / 日志 / 报错，所以**不覆盖**。
+- **模型渲染面未承载**：**模组自带的模型不会被加载，游戏内表现为原版外观或缺失。**（分档与消解条件见 `docs/known-gaps.md` G-32；`CLIENT_UNMAPPED` 保持 **2277** 行，`run 49143079832` / head `31c846af9`，不为了数字好看去抹计数。）
 - **「每一件都完整支持」这类承诺**：本版对已知缺口逐条记账，不承诺任何一件制品零缺口。
 
 ## 6. MixinExtras 与「一族」条目
@@ -58,13 +59,24 @@
 - **家族歧义与继承余量**：**未取到**（逐件清单未生成；只按 docs/known-gaps.md 的条目编号引用）
 - **装载面三族余量**（`CLIENT_UNMAPPED` / `EVENT_UNMAPPED` / `CLIENT_GUI_CUSTOMIZE`）：**未取到**（逐件清单未生成；口径见 docs/known-gaps.md）
 
-## 7. 数字口径
+## 7. v1.1 的验收起点（第一条：两件前置）
+
+v1 不做渲染（见 §5「模型渲染面未承载」）。v1.1 的验收清单**第一条**是下面两件前置，**各自都要带「真机跑通一次」的证据**：
+
+1. **`RESOURCE_RELOAD` 派发出口**——今天只有绑定、没有派发点（G-31：枚举、扫描器、`ClientBinder` 都在，`ClientHooks` 只有 `fireTick`）。
+2. **原版模型装载注入点**——需要自实现 `BakedModel` / `BakedQuad` 这一层，才能接进原版烘焙路径。
+
+为什么强调「真机跑通一次」：**我们现有的注入全是模组 mixin 目标**，自造注入（落到原版类上）**从没在真机跑通过**；`inject/patch/ForgeVanillaPatchTable` 只做成员补丁，不构成注入点落地的证据。
+
+两条各自估 >1 天（取证时估算，不是承诺）。
+
+## 8. 数字口径
 
 - 所有数字按 `handoffs/load-side-reading-protocol.md` v2 核：**四行环境证据**（`evidence.corpus` / `evidence.dist` / `evidence.namespace` / `evidence.fabric-api`）、**两栏并列**（件数栏 / 能力栏）、**四态**（`PASS` / `PARTIAL_LOAD` / `REFUSED` / `DID_NOT_RUN`，`NOT_MEASURED` 单列、不进任何比率）；`DID_NOT_RUN>0` 时不出通过率。
 - 每条读数带 `run id + head sha`；取不到写「未取到」。跨树的两个数并排时，必须同时写明两棵树的 head。
 - 已知缺口与未验证项：以 `docs/known-gaps.md` 的缺口索引（`open` / `fixed(<sha> + 证据)` / `无入口`）与其中标「未取证」的段落为准，本说明不重述其读数。
 
-## 8. 来源与复算
+## 9. 来源与复算
 
 - 本说明由 `scripts/release-notes.sh` 从发布骨架 + `build-manifest.json` + `docs/known-gaps.md` 拼装；「已知缺口」一节原样摘自 `docs/known-gaps.md`，不改一字，行数由脚本核对。
 - 需要防篡改时，请从源码重建，并与 `build-manifest.json` 的 `git.headSha` 对账。
