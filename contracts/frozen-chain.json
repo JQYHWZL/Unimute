@@ -3612,5 +3612,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/ClientModelValueShapeTest.java" ],
     "removed" : [ ],
     "reason" : "批 333（#689 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/ClientModelValueShapeTest.java（模型键的取值与形态校验：vanilla 能反序列化的取值才接受，形状不对仍记缺口；并锁住启动摘要行的 closure 四态与嵌套 jar 未扫描的承认方式）。产品侧不在冻结根内：src/main/java/dev/unimute/host/ClientModelScanner.java（带出 blockstatesPresent 与 nestedJars 两个值）、src/main/java/dev/unimute/host/HostRunner.java（摘要行收敛成唯一产出点 clientSummary，并加 closure 字段）。closure 四态互斥：complete / none / partial,nested-unscanned=N / unscanned；nestedJars>0 时只能落 partial ——「none」断言没有 blockstates，而嵌套 jar 根本没看过时二者并存不自洽，所以该形态直接判 partial。未扫描时印 N/A(unscanned) 而不是印 0：印 0 会被读成「看过且没有」。这一笔不改判据的严格度，只是把「我们看没看过」从日志挪进玩家可见的摘要行。"
+  }, {
+    "seq" : 334,
+    "version" : "1.2.360",
+    "manifestSha256" : "ff1664be8ecd14723019afcb7703550f223047cb2e241b05036d0774c82aa854",
+    "anchorSha256" : "74b4a8c99fdce0194d401d5d0d04c0ade701061a221df227758f7a1f969d4dc8",
+    "previousEntrySha256" : "e3ff88b8203be58c9eca246fff4e7da3477d7fdd58edff66f9debb23070503fb",
+    "commit" : "dcfcd35fa54e866501e64a41ff4b51fc04b6dfc5",
+    "parentCommit" : "6098a813733421f1b15cd7653a4581d67dac74ac",
+    "added" : [ "src/test/java/dev/unimute/host/NoFabricModelApiShimTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/NoFabricModelApiShimTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 334（#675 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/NoFabricModelApiShimTest.java（锁住 net/fabricmc/fabric/api/client/model 下不再有我们的同名类）。冻结根外另有两处：产品侧删除 src/main/java/net/fabricmc/fabric/api/client/model/loading/v1/ModelModifier.java（我们那份是错的副本：四个 *_PHASE 常量为 null、构造器 public，与 fabric-api 的 final 类/private 构造器/真对象常量语义相反，装真 fabric-api 时模组会拿到我们的语义并在很远的地方炸），以及 handoffs/shim-surface-gaps.tsv 删 1 行增 1 行。垫片面处置行证据按 committed 基线引，三句说明：①表来源是 committed 基线，树 e0d089f6cdb1ea6839d00854b98984166ac76444（main 8570bf3021e769b9cccd2d956ceb4086d0e4807b），上游面戳 shim-upstream-surface-fe28d5b9，3932 类 / 19973 成员 / 30 jar，生成根是设备侧 D:/Minecraft/meta/libraries；本次 CI dispatch 生成的表只有 152 类 2 jar（树 c8f35999，面戳 de01fd9d），库暂存相对路径对不上，故本笔不引它。②同源证明：git log 8570bf3021e769b9cccd2d956ceb4086d0e4807b..c8f35999e5e5f8bd65abb4b5b75a4617c735c1bc -- src/main/java/net/fabricmc/fabric/api/client/model 零提交，且该文件在 main 上原样是四个 = null 常量加一个抛 UnsupportedOperationException 的 public 构造器。③处置行原文两处：删除过期行「第 31 行 MEMBER net/fabricmc/fabric/api/client/model/loading/v1/ModelModifier <init> ()V」；新增「CLASS net/fabricmc/fabric/api/client/model/loading/v1/ModelModifier … declared-gap SHIM_CLASS_NOT_PROVIDED owner=UNIM-160」，理由是本族由 fabric-api 模组提供、不再垫同名类。refs 列的 0 一律读作「没取到库」，不是「没人引用」，refs_source 为 - 即无证据。表内容以能过 ShimSurfaceCompletenessTest 为准，不以拟稿为准。"
   } ]
 }
