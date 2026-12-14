@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "27d962f66398327e200ab5b4830e649e32351698e7e79831a62497295c4714dd",
+  "sha256" : "a62926d03e80d010c02999143b9213c6d3a8a6857667d61b7817082607428f05",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 335（#697 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/ClientDeclarationsReportTest.java（客户端声明台账进 unimute-report.json 的四条用例）。冻结根外的产品侧五件：新增 src/main/java/dev/unimute/host/ClientDeclarationLedger.java 与 src/main/java/dev/unimute/host/ClientDeclarationsReport.java，改 src/main/java/dev/unimute/host/LoadReportWriter.java、src/main/java/dev/unimute/host/HostRunner.java、src/main/java/dev/unimute/host/HostLauncher.java。终审时发现并修掉的两处：begin() 的清空时机（连跑两次扫描不残留上一轮条目），以及 clientScansOf 包内可见的用途说明（谁读它、为什么不是对外 API）。这一笔不新增拒绝码、不放宽判据，只是把已有台账写进与启动摘要同一份报告。",
-  "chainVersion" : "1.2.361"
+  "lastChangeReason" : "批 336（#700 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 0 / 变更 2 / 移除 0。变更：build.gradle（删掉 processResources 里的 from('libs/maps') 六行块与三行注释——该块自加入起就没把映射表带进发行件，发行件由 scripts/loader-dist.sh 负责携带；按 163 的 A/B 实测，删前删后发行件三张映射表字节一致（10,565,651 与 10,576,766 两次读数差来自无关内容，三表哈希逐张相同），且 build/resources/main/META-INF 不存在——故这七行既非功能也非契约改动，删之；BareNameSrgProjectionTest 5/5 仍绿说明表在运行期仍从 loader-dist 侧取到）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，a152bb417d2aaa5ae0cafb38956e54274a89cd4206276c0ca8ba67d872a72fab 改为 6f98c9c907d73c233d95caacc8121e0b9c74d95d4a428c796ee362e4651238d7，CompatContract.verify 返回空；这个值正好回到 batch 62a 之前 main 上的原始摘要，可作为「这一笔只撤回了那七行、没有动别的内容」的字节级自证）。",
+  "chainVersion" : "1.2.362"
 }
