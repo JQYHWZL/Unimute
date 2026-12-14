@@ -55,6 +55,10 @@ on:
         description: 'dist-release：true 则在打包成功后打 v<version> tag（已存在且指向别的 head 则红）'
         required: false
         default: 'false'
+      cache_salt:
+        description: '可选：写进 Gradle 缓存键的后缀，用于人为制造一次 miss（量「有缓存 vs 无缓存」耗时对照）'
+        required: false
+        default: ''
       # 只给 xver 用：跨版本相容性判定在**真实制品**上跑一遍（不是夹具）。
       # 两个带 sha256 的固定 URL 写在这个 job 里：钉住的就是这两件，换了就是换了证据。
       xver:
@@ -139,6 +143,8 @@ jobs:
       - name: Cache Gradle
         id: gradle-cache
         uses: ./.github/actions/gradle-cache
+        with:
+          salt: ${{ inputs.cache_salt }}
 
       # 1.20.1 的 mojmap 表是按 Mojang 官方字节算出来的派生品，不进版本控制（仓库已转公开）。
       # 所以编译之前先按清单钉的 sha256 现场取一次原始字节、重算、核字节与 sha256——
@@ -239,13 +245,57 @@ jobs:
           bash scripts/fetch-mojang-inputs.sh
           --require 1.20.1/mojmap
 
-      - name: Test
+      # 分片清单**写死在这里**（不动态算）：片 A = `dev.unimute.host`，片 B = 其余全部顶层包。
+      # 动态算清单会让「这一发多一片、下一发少一片」变成读数差异，而分片漏测是**静默少跑**——
+      # 所以紧接着还有一步机械自检：每个 `*Test.java` 必须**恰好**落进一片，两片之和 == 全集。
+      - name: Test shard coverage (static lists must cover every *Test.java exactly once)
+        run: |
+          set -uo pipefail
+          shard_a="dev.unimute.host"
+          shard_b="dev.unimute.adapt dev.unimute.boot dev.unimute.cache dev.unimute.check dev.unimute.compat dev.unimute.contract dev.unimute.convert dev.unimute.decision dev.unimute.depend dev.unimute.failure dev.unimute.inject dev.unimute.install dev.unimute.ir dev.unimute.plan dev.unimute.preflight dev.unimute.report dev.unimute.schema dev.unimute.spec dev.unimute.symtab dev.unimute.ui net.minecraftforge org.apache.logging"
+          total=0; a=0; b=0; neither=0; both=0; unassigned=""
+          while IFS= read -r f; do
+            rel=${f#src/test/java/}
+            pkg=$(dirname "$rel" | tr '/' '.')
+            total=$((total + 1))
+            ina=0; inb=0
+            case "$pkg" in "$shard_a"|"$shard_a".*) ina=1 ;; esac
+            for p in $shard_b; do case "$pkg" in "$p"|"$p".*) inb=1 ;; esac; done
+            if [ "$ina" = "1" ] && [ "$inb" = "1" ]; then both=$((both + 1)); fi
+            if [ "$ina" = "0" ] && [ "$inb" = "0" ]; then neither=$((neither + 1)); unassigned="$unassigned $pkg"; fi
+            if [ "$ina" = "1" ]; then a=$((a + 1)); fi
+            if [ "$inb" = "1" ]; then b=$((b + 1)); fi
+          done < <(find src/test/java -name '*Test.java' | sort)
+          echo "TEST_SHARDS total=$total shard_a=$a shard_b=$b neither=$neither both=$both"
+          if [ "$neither" -ne 0 ] || [ "$both" -ne 0 ] || [ "$total" -ne "$((a + b))" ]; then
+            echo "TEST_SHARDS_FAILED kind=shard-coverage detail=未分片=$neither 双分片=$both total=$total a+b=$((a + b))"
+            echo "未分片的包（新加测试没写进分片清单）：$unassigned"
+            exit 1
+          fi
+
+      - name: "Test shard A (dev.unimute.host)"
+        if: always()
+        run: >
+          bash scripts/gradle-with-retry.sh
+          --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
+          test --continue --tests "dev.unimute.host.*"
+
+      - name: "Test shard B (everything except dev.unimute.host)"
         if: always()
         run: >
           bash scripts/gradle-with-retry.sh
           --max-workers=2
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
           test --continue
+          --tests "dev.unimute.adapt.*" --tests "dev.unimute.boot.*" --tests "dev.unimute.cache.*"
+          --tests "dev.unimute.check.*" --tests "dev.unimute.compat.*" --tests "dev.unimute.contract.*"
+          --tests "dev.unimute.convert.*" --tests "dev.unimute.decision.*" --tests "dev.unimute.depend.*"
+          --tests "dev.unimute.failure.*" --tests "dev.unimute.inject.*" --tests "dev.unimute.install.*"
+          --tests "dev.unimute.ir.*" --tests "dev.unimute.plan.*" --tests "dev.unimute.preflight.*"
+          --tests "dev.unimute.report.*" --tests "dev.unimute.schema.*" --tests "dev.unimute.spec.*"
+          --tests "dev.unimute.symtab.*" --tests "dev.unimute.ui.*"
+          --tests "net.minecraftforge.*" --tests "org.apache.logging.*"
 
       # IDE（UNID-1）要「对一件制品拿到判决，但不装载」——我们这边的默认路径本来就是只判不跑
       # （`--run` 才真执行），卡点是**没有可分发的加载器**，不是能力。所以这里打一份：
@@ -1168,7 +1218,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('build.gradle') }}
           restore-keys: |
             gradle-${{ runner.os }}-
 

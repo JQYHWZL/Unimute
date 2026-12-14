@@ -15,6 +15,12 @@
 name: gradle-cache
 description: 恢复 Gradle 依赖缓存（key 由输入文件的哈希算出），并把 key 交给唯一的保存方
 
+inputs:
+  salt:
+    description: '可选：写进缓存键的后缀，用来人为制造一次 miss（量耗时对照时用）'
+    required: false
+    default: ''
+
 outputs:
   key:
     description: 本次使用的缓存键；`gradle-cache-save` 必须用同一个
@@ -31,16 +37,26 @@ runs:
     - name: Key
       id: key
       shell: bash
+      env:
+        # 只在需要人为制造一次缓存 miss 时由调用方传入（量「有缓存 vs 无缓存」耗时用）。平时为空。
+        CACHE_SALT: ${{ inputs.salt }}
       run: |
         set -euo pipefail
         digest=$(
-          { cat gradle/wrapper/gradle-wrapper.properties 2>/dev/null || true
-            cat build.gradle 2>/dev/null || true
+          { cat build.gradle 2>/dev/null || true
             cat settings.gradle 2>/dev/null || true
             cat gradle.properties 2>/dev/null || true
           } | sha256sum | cut -d' ' -f1 | cut -c1-32
         )
-        echo "value=gradle-${RUNNER_OS}-$digest" >> "$GITHUB_OUTPUT"
+        # 包装器版本进 key 的**名字**里（不是进哈希）：读的人一眼能看出这批缓存属于哪个 Gradle，
+        # 而依赖面变了靠 digest 变。`cache_salt` 只在需要人为制造一次 miss 时用（例如量「有缓存 vs 无缓存」）。
+        dist=$(sed -n 's/^distributionUrl=.*gradle-\(.*\)-bin\.zip.*/\1/p' gradle/wrapper/gradle-wrapper.properties 2>/dev/null | head -n1)
+        [ -n "${dist:-}" ] || dist=unknown
+        salt="${CACHE_SALT:-}"
+        suffix=""
+        [ -n "$salt" ] && suffix="-$salt"
+        echo "value=gradle-${RUNNER_OS}-w${dist}-$digest$suffix" >> "$GITHUB_OUTPUT"
+        echo "gradle cache key: gradle-${RUNNER_OS}-w${dist}-$digest$suffix (salt=${salt:-none})"
 
     - name: Restore
       id: restore
