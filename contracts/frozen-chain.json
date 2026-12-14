@@ -3648,5 +3648,17 @@
     "changed" : [ "build.gradle", "contracts/compat.json" ],
     "removed" : [ ],
     "reason" : "批 336（#700 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 0 / 变更 2 / 移除 0。变更：build.gradle（删掉 processResources 里的 from('libs/maps') 六行块与三行注释——该块自加入起就没把映射表带进发行件，发行件由 scripts/loader-dist.sh 负责携带；按 163 的 A/B 实测，删前删后发行件三张映射表字节一致（10,565,651 与 10,576,766 两次读数差来自无关内容，三表哈希逐张相同），且 build/resources/main/META-INF 不存在——故这七行既非功能也非契约改动，删之；BareNameSrgProjectionTest 5/5 仍绿说明表在运行期仍从 loader-dist 侧取到）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，a152bb417d2aaa5ae0cafb38956e54274a89cd4206276c0ca8ba67d872a72fab 改为 6f98c9c907d73c233d95caacc8121e0b9c74d95d4a428c796ee362e4651238d7，CompatContract.verify 返回空；这个值正好回到 batch 62a 之前 main 上的原始摘要，可作为「这一笔只撤回了那七行、没有动别的内容」的字节级自证）。"
+  }, {
+    "seq" : 337,
+    "version" : "1.2.363",
+    "manifestSha256" : "b46f2fa33d88230fb4347a77e0bade8eb1a33f39b034aaeae0aaa3ffbd772523",
+    "anchorSha256" : "20400215add16ed8a4ee12bc397666c6f2c216f6a603d8110acdbe6f27aa9ff2",
+    "previousEntrySha256" : "1f080539cb53158a2df11b4d0959c1509f941455b3265c7d418deb3291b2c538",
+    "commit" : "9035911349c68d98936177ea1b29a69e240b72f5",
+    "parentCommit" : "b68b21029cc9715078d9bf25232c0181ae408334",
+    "added" : [ "src/test/java/dev/unimute/host/ClientHookWorldTickGapTest.java", "src/test/java/dev/unimute/host/FabricEventDispatchTest.java", "src/test/java/dev/unimute/host/FabricEventEndToEndTest.java", "src/test/java/dev/unimute/host/FabricEventScannerTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/ClientHookWorldTickGapTest.java", "src/test/java/dev/unimute/host/FabricEventDispatchTest.java", "src/test/java/dev/unimute/host/FabricEventEndToEndTest.java", "src/test/java/dev/unimute/host/FabricEventScannerTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 337（#703 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 4 / 变更 0 / 移除 0：src/test/java/dev/unimute/host/FabricEventScannerTest.java、src/test/java/dev/unimute/host/FabricEventDispatchTest.java、src/test/java/dev/unimute/host/FabricEventEndToEndTest.java、src/test/java/dev/unimute/host/ClientHookWorldTickGapTest.java。冻结根外的产品面：新增 host/FabricEventScanner.java、host/FabricEventDispatch.java、host/FabricRegistrationLedger.java，改 host/HostRunner.java、host/HostBridge.java、host/HostEvents.java、host/ClientHookScanner.java、host/ClientHooks.java。三句必写：①只做到 SERVER_STARTED 一条竖切：其余 5 个生命周期点与 world tick 两族仍是缺口，按 reason=no-dispatch-point 记账，PR 正文有「做到哪儿/没做到哪儿」逐条清单，缺的部分没有被写成已支持。②删除 HostBridge.subscribe、HostBridge.eventKindOf、HostBridge.tickPointOf、HostEvents.subscribeLive、ClientHooks.bindLive 五个成员：它们零调用，属「定义了但无人消费」，删前链与删后零两段原文在 PR 正文；删掉的是空壳入口，不是派发能力（派发改由 FabricEventDispatch 一条真路径承载）。③modClass（归属，点分名）与 holderClass（容器，内部名）是两个字段，不许合成一个：前者答「这个事件属于谁」，后者答「哪个类里装着它」，合成会让归属与容器在同一个字符串上互相污染。这一笔不新增拒绝码、不放宽判据。"
   } ]
 }

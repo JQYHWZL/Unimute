@@ -113,16 +113,6 @@ public final class ClientHooks {
      *
      * @param listener 模组交进来的对象；描述用它的类名，供日志与记账定位
      */
-    public Result bindLive(String modId, String point, Object listener) {
-        Objects.requireNonNull(modId, "modId");
-        Objects.requireNonNull(listener, "listener");
-        ClientHook hook = ClientHook.TICK;
-        Result bound = bind(modId, hook, point, listener.getClass().getName());
-        if (bound instanceof Result.Bound done) {
-            live.put(done.binding().key(), listener);
-        }
-        return bound;
-    }
 
     /** 一次 tick 派发的三栏结果：调用成功、声明了但接不到监听器、监听器抛异常。 */
     public record TickDispatch(List<Binding> delivered, List<Binding> unresolved, List<HostFailure> failures) {
