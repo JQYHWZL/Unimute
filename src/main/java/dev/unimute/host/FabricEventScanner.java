@@ -173,7 +173,7 @@ final class FabricEventScanner {
                 subscriptions.add(new EventSubscription(
                         kind.key(), simpleName(lastLambdaImpl.getOwner()), lastLambdaImpl.getName(), sourceRef()));
                 registrations.add(new FabricEventDispatch.Registration(
-                        kind.key(), modClass, pendingHolderClass, pendingField));
+                        kind.key(), modClass.replace('/', '.'), pendingHolderClass, pendingField));
                 lastLambdaImpl = null;
                 return;
             }
