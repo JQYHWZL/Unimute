@@ -32,7 +32,7 @@ class ClientModelMetadataKeysTest {
     @Test
     void aModelCarryingOnlyMetadataKeysIsAccepted(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
-                "assets/demo/models/block/plain.json",
+                "assets/demo/models/item/plain.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"credit\":\"Made with Blockbench\","
                         + "\"format_version\":\"1.21.1\",\"__comment\":\"note\",\"texture_size\":[16,16],"
                         + "\"gui_light\":\"front\",\"textures\":{\"layer0\":\"demo:block/x\"}}"));
@@ -44,7 +44,7 @@ class ClientModelMetadataKeysTest {
     @Test
     void anElementModelIsAcceptedBecauseVanillaDrawsIt(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
-                "assets/demo/models/block/geometry.json",
+                "assets/demo/models/item/geometry.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"credit\":\"Made with Blockbench\","
                         + "\"textures\":{\"layer0\":\"demo:block/x\"},\"elements\":[]}"));
 
@@ -55,7 +55,7 @@ class ClientModelMetadataKeysTest {
     @Test
     void displayAndOverridesAreAcceptedToo(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
-                "assets/demo/models/block/item_like.json",
+                "assets/demo/models/item/item_like.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"layer0\":\"demo:block/x\"},"
                         + "\"display\":{\"gui\":{}},\"overrides\":[]}"));
 
@@ -66,7 +66,7 @@ class ClientModelMetadataKeysTest {
     @Test
     void aLoaderModelIsStillAGapAndTheReasonSpeaksOfMissingGeometry(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
-                "assets/demo/models/block/obj.json",
+                "assets/demo/models/item/obj.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"layer0\":\"demo:block/x\"},"
                         + "\"loader\":\"forge:obj\",\"model\":\"demo:models/block/x.obj\"}"));
 
@@ -81,7 +81,7 @@ class ClientModelMetadataKeysTest {
     @Test
     void aBedrockGeometryModelIsStillAGap(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
-                "assets/demo/models/block/bedrock.json",
+                "assets/demo/models/item/bedrock.json",
                 "{\"format_version\":\"1.12.0\",\"minecraft:geometry\":\"geometry.x\","
                         + "\"textures\":{}}"));
 
@@ -93,7 +93,7 @@ class ClientModelMetadataKeysTest {
     @Test
     void severalGapKeysAreAllListed(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
-                "assets/demo/models/block/two.json",
+                "assets/demo/models/item/two.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{},"
                         + "\"render_type\":\"minecraft:cutout\",\"loader\":\"forge:obj\"}"));
 
@@ -106,7 +106,7 @@ class ClientModelMetadataKeysTest {
     @Test
     void renderTypeIsNotSwallowed(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
-                "assets/demo/models/block/cutout.json",
+                "assets/demo/models/item/cutout.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{},\"render_type\":\"cutout\"}"));
 
         assertEquals(1, scan.unmapped().size(),
