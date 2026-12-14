@@ -117,6 +117,7 @@ jobs:
 
 
   compile-static:
+    name: compile + static check
     # 这一块只做「编译 + 静态检查 + lint + 覆盖自检」：它是两个测试分片的**共同前置**。必需检查仍然是 `build`（见文件后面的聚合作业），语义不变。
     # doc-only PR 跳过编译与全量测试：本作业没有可编译的东西时，跑它只是烧 10 分钟。
     # `needs` 里的 doc-only 只在 PR 上产出结论；其它事件（push/dispatch）里它不存在，条件自然为真。
@@ -808,7 +809,7 @@ jobs:
   # 这就是「两片都绿才算绿」在 GitHub 上的表达——不去改分支保护设置，也不让「只绿一片」能合。
   # `skipped` 记失败：没跑 ≠ 通过（doc-only PR 上本作业由 if 跳过，不进这条判定）。
   build:
-    name: "build (aggregate: compile+static check, test shard A, test shard B)"
+    name: build
     needs: [doc-only, compile-static, test-shard-a, test-shard-b]
     if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true')
     runs-on: ubuntu-latest
