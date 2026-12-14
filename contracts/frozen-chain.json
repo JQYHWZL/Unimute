@@ -3552,5 +3552,17 @@
     "changed" : [ "build.gradle", "contracts/compat.json" ],
     "removed" : [ ],
     "reason" : "批 57b 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期一次补三行：io.netty:netty-buffer:4.1.82.Final、io.netty:netty-transport:4.1.82.Final、com.google.guava:failureaccess:1.0.1——前两条是 18 条 compileOnly 逐条核对后唯一的缺口，第三条是 InternalFutureFailureAccess 不在 guava-31.1-jre.jar 里、而在 1.20.1 version json 的 libraries 段里；三处均无自有垫片，可放真 jar）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 329,
+    "version" : "1.2.355",
+    "manifestSha256" : "a15fe924ebf172e406e8ea132380c7eb1b4d2a0818d43337d29bbda3a4ed9944",
+    "anchorSha256" : "612f06f1513c06d715affc7fa82a4009fb6784b041d47d8ae6ded694a19b5d11",
+    "previousEntrySha256" : "9763f40e3b668fd6229555fa4daa9d9af96a79288ddb7ebed8cc43a128cd145e",
+    "commit" : "590ebdaa04ad518f3c4d884636938990511ce269",
+    "parentCommit" : "5b8afa84f0022b55372313234636baa6ad3ba3e7",
+    "added" : [ "src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java", "src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java", "src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java", "src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java", "src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java", "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java", "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java", "src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 61b（#676 与 #681 两笔合账），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 3 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java、src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java、src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java。变更：src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java、src/test/java/dev/unimute/host/ClientModelIdentifierTest.java、src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java。第三件的测试方法有改名：dev.unimute.host.ClientModelDeclarationNoParentTest#aModelWithRuntimeGeometryIsStillAGap 改名为 dev.unimute.host.ClientModelDeclarationNoParentTest#aModelWithVanillaGeometryKeysIsAccepted，旧方法名不再存在，即 CLS-024 要求的删除需声明那一条点名的对象；改名原因是判据由带 runtime geometry 即记缺口翻成原版几何键即接受。该翻转有原版字节依据、属记账纠正而非放宽：javap -c -p -cp libs/minecraft-1.20.1-intermediary.jar 执行 net.minecraft.class_793$class_795 只出现常量串 ambientocclusion 两处、display 两处、elements 两处、gui_light 两处、overrides 两处、parent 一处、textures 两处，全类没有 render_type、没有 loader、没有 minecraft:geometry，说明这些键原版本来就能反序列化，此前记成能力缺口是记账错。另 #676 的真实崩溃点只在 convert/LoaderClaims.mixinClassesOf 的描述符读取截断处，其余入口只补上行列号与字节偏移与条目长度、并把 NativePackage 的锁段与声明段两个 try 拆开，不构成修复三处崩溃的说法；该笔产品侧改动不在冻结根内。build.gradle 未动，故 contracts/compat.json 不随本笔重算。"
   } ]
 }
