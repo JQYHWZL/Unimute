@@ -49,6 +49,8 @@ import java.util.concurrent.atomic.AtomicReference;
  *       {@code UNIMUTE_LAUNCH_REFUSED}/{@code REFUSED}，也没有异常行。那说明它<b>没跑起来</b>
  *       （classpath 写错、类找不到、参数被别处吞掉），<b>不许记成「被拒绝」</b>；</li>
  *   <li>{@value #EXIT_TIMEOUT} 到了 {@code --timeout} 还在跑，被强制结束。这是「没有判决」，不是失败。</li>
+ *   <li>{@value #EXIT_GOAL} 到达 {@code --stop-when} 的目标（进世界 + 够数目的 {@code END_CLIENT_TICK}）后
+ *       我们自己叫停，并打一行 {@code STOP_GOAL}。它证明的是「走到了那一步」，不证明其后。</li>
  * </ul>
  * 五种必须互不相同：把「参数写错」「我们拒绝了」「游戏自己炸了」混成同一个非零码，读日志的人就分不出是谁的问题。
  * 尤其是刻意不用 {@code 1} 记参数错——{@code 1} 同时是 JVM 未捕获异常的默认码，撞在一起等于没有信息。
@@ -61,6 +63,14 @@ public final class BootMain {
     public static final int EXIT_CHILD_FAILED = 3;
     public static final int EXIT_TIMEOUT = 4;
     public static final int EXIT_NO_DECISION = 5;
+    /**
+     * 到达 {@code --stop-when} 目标后主动停（判决为 goal）。
+     *
+     * <p>为什么不与 {@value #EXIT_TIMEOUT} 共用 4：4 的意思是「我们等不下去了」，这一档的意思是
+     * 「它已经到了我们要看的那一步，是我们自己叫停的」。两者在报表上是两种结局，混成同一个码，
+     * 「跑得动」与「跑不动」就再也分不出来了。
+     */
+    public static final int EXIT_GOAL = 6;
 
     /**
      * 判读时保留的子进程 stdout 末尾行数。
@@ -69,6 +79,12 @@ public final class BootMain {
      * 全留会把启动器自己的内存吃光。四条判决行（ENTRYPOINT、REFUSED、CHILD_* 前缀、UNIMUTE_CRASH）都在最后几百行内。
      */
     private static final int DECISION_TAIL_LINES = 400;
+    /** `--stop-when` 的轮询间隔：够密到「达标即停」，又不至于把 CPU 烧在自旋上。 */
+    private static final long POLL_MILLIS = 200L;
+    /** 达标后等它自己收尾的宽限；超时再强杀。 */
+    private static final long GOAL_GRACE_SECONDS = 20L;
+    /** `--stop-when world-ticks` 缺省要求的 `END_CLIENT_TICK` 条数：一条只证明循环转过一圈。 */
+    private static final int DEFAULT_GOAL_TICKS = 20;
 
     /** 默认启动原版 profile：我们的入口接管的是原版客户端，不是任何第三方加载器的 bootstrap。 */
     private static final String DEFAULT_VERSION = "1.20.1";
@@ -93,6 +109,9 @@ public final class BootMain {
               --max-heap <size>    子 JVM 堆上限，默认 %s；写错即拒绝
               --metaspace <size>   子 JVM 元空间上限，默认 %s
               --timeout <seconds>  probe / entry-check / run 等待子进程的上限，默认 120
+              --stop-when <spec>   run 到达目标就主动停：world-ticks[:N] = 进世界且累计够 N 条
+                                   END_CLIENT_TICK（默认 N=20）。命中后打 STOP_GOAL 并以 6 退出；
+                                   不给则与旧版一致（只有 --timeout 一条出口）
               --game-arg <arg>     swap / run 追加一条 game 参数（可重复）
               --jvm-arg <arg>      swap / run 追加一条 JVM 参数（可重复），例如 --jvm-arg -Dunimute.splash.dump=<目录>
 
@@ -351,25 +370,55 @@ public final class BootMain {
             PrintStream out, PrintStream err, String label) throws IOException, InterruptedException {
         err.println(label + " " + new LaunchPlan(argv, "", List.of(), workingDirectory).render());
         long timeout = numberOption(options, "timeout", 120L);
+        GoalWatch goalWatch = goalWatch(options);
         // 本次启动的下界：崩溃报告按文件时间挑，早于这一刻的一律不算——目录里通常还躺着上几轮的。
         long launchedAtMillis = System.currentTimeMillis();
         Process process = new ProcessBuilder(argv)
                 .directory(workingDirectory.toFile())
                 .start();
+        long launchedAtNanos = System.nanoTime();
         Deque<String> stdoutTail = new ArrayDeque<>();
         Deque<String> stderrTail = new ArrayDeque<>();
         AtomicReference<IOException> stdoutFailure = new AtomicReference<>();
         AtomicReference<IOException> stderrFailure = new AtomicReference<>();
-        Thread outPump = pump(process.getInputStream(), out, stdoutTail, stdoutFailure, "unimute-child-stdout");
-        Thread errPump = pump(process.getErrorStream(), err, stderrTail, stderrFailure, "unimute-child-stderr");
-        if (!process.waitFor(timeout, TimeUnit.SECONDS)) {
-            process.destroyForcibly();
-            err.println("RUN_TIMEOUT: 子进程 " + timeout + " 秒内仍在运行，已强制结束（没有判决，不是失败判据；"
-                    + "需要更长时间请调大 --timeout）");
-            return EXIT_TIMEOUT;
+        Thread outPump = pump(process.getInputStream(), out, stdoutTail, stdoutFailure, "unimute-child-stdout",
+                goalWatch);
+        Thread errPump = pump(process.getErrorStream(), err, stderrTail, stderrFailure, "unimute-child-stderr", null);
+        // 轮询代替一次性 `waitFor(timeout)`：只有逐片回看子进程的输出，才可能在「目标达成」时主动停，
+        // 而不是一律等到 deadline。目标未配置时行为与旧版一致（只有超时一条出口）。
+        boolean goalStopped = false;
+        while (!process.waitFor(POLL_MILLIS, TimeUnit.MILLISECONDS)) {
+            if (goalWatch != null && goalWatch.reached()) {
+                goalStopped = true;
+                break;
+            }
+            if ((System.nanoTime() - launchedAtNanos) >= TimeUnit.SECONDS.toNanos(timeout)) {
+                process.destroyForcibly();
+                err.println("RUN_TIMEOUT: 子进程 " + timeout + " 秒内仍在运行，已强制结束（没有判决，不是失败判据；"
+                        + "需要更长时间请调大 --timeout）");
+                return EXIT_TIMEOUT;
+            }
         }
         // 子进程退出了，但管道里可能还有没读完的字节；等两条泵排空再判，否则末尾的判决行会被漏掉。
         long drainMillis = TimeUnit.SECONDS.toMillis(5);
+        if (goalStopped) {
+            // 优雅停：先 TERM 让它自己收尾，超时再强杀。停之前把已读到的行排空，判决与停点才落在日志里。
+            process.destroy();
+            if (!process.waitFor(GOAL_GRACE_SECONDS, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                process.waitFor(GOAL_GRACE_SECONDS, TimeUnit.SECONDS);
+            }
+            outPump.join(drainMillis);
+            errPump.join(drainMillis);
+            long afterMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - launchedAtNanos);
+            // 「停在哪一步、之后未观察」必须写在判决行里：这一发没有把游戏跑到底，读者不能用它证明后面发生过什么。
+            out.println("STOP_GOAL reached=" + goalWatch.spec() + " ticks=" + goalWatch.ticks()
+                    + " after=" + (afterMillis / 1000) + "s"
+                    + " note=进世界并累计够 " + goalWatch.wantedTicks() + " 条 END_CLIENT_TICK 之后主动停；"
+                    + "停点之后的运行（更多刻/帧、世界内后续阶段）本次未观察");
+            out.flush();
+            return EXIT_GOAL;
+        }
         outPump.join(drainMillis);
         errPump.join(drainMillis);
         int childExit = process.exitValue();
@@ -501,21 +550,21 @@ public final class BootMain {
 
     /** 起一条泵：逐行回显某一条流，并把最后若干行留在 {@code tail} 里供判读。 */
     private static Thread pump(java.io.InputStream stream, PrintStream echo, Deque<String> tail,
-            AtomicReference<IOException> failure, String name) {
+            AtomicReference<IOException> failure, String name, GoalWatch watcher) {
         Thread thread = new Thread(() -> {
             try (BufferedInputStream bytes = new BufferedInputStream(stream)) {
                 ByteArrayOutputStream line = new ByteArrayOutputStream();
                 int next;
                 while ((next = bytes.read()) >= 0) {
                     if (next == '\n') {
-                        emitChildLine(echo, tail, line.toByteArray());
+                        emitChildLine(echo, tail, line.toByteArray(), watcher);
                         line.reset();
                     } else {
                         line.write(next);
                     }
                 }
                 if (line.size() > 0) {
-                    emitChildLine(echo, tail, line.toByteArray());
+                    emitChildLine(echo, tail, line.toByteArray(), watcher);
                 }
             } catch (IOException unreadable) {
                 // 读不动这条流：不是「忽略」，是一条带码的事实——记进 failure，由判读那一步消费。
@@ -529,7 +578,7 @@ public final class BootMain {
     }
 
     /** 一条子进程输出行：回显并留进末尾窗口。行尾的 {@code \r}（Windows 的 {@code \r\n}）不进正文。 */
-    private static void emitChildLine(PrintStream echo, Deque<String> tail, byte[] bytes) {
+    private static void emitChildLine(PrintStream echo, Deque<String> tail, byte[] bytes, GoalWatch watcher) {
         int length = bytes.length;
         if (length > 0 && bytes[length - 1] == '\r') {
             length--;
@@ -541,6 +590,9 @@ public final class BootMain {
             while (tail.size() > DECISION_TAIL_LINES) {
                 tail.removeFirst();
             }
+        }
+        if (watcher != null) {
+            watcher.accept(line);
         }
     }
 
@@ -705,6 +757,91 @@ public final class BootMain {
             return Long.parseLong(value.strip());
         } catch (NumberFormatException unreadable) {
             throw refuseMalformedOption(name, value, unreadable);
+        }
+    }
+
+    /**
+     * 选项 {@code --stop-when} → 一个可判定的目标；不给则 {@code null}（行为与旧版一致）。
+     *
+     * <p>语法只认一种：{@code world-ticks} 或 {@code world-ticks:<N>}。别的写法一律用法错误——
+     * 「认不出来就当没配」会让一次本该早停的启动白跑到 deadline，而报表上看不出是配置错了。
+     */
+    private static GoalWatch goalWatch(Map<String, String> options) {
+        String spec = options.get("stop-when");
+        if (spec == null) {
+            return null;
+        }
+        String trimmed = spec.strip();
+        if (trimmed.isEmpty()) {
+            throw BootRefusal.refuse(BootCode.USAGE, "--stop-when 的值是空的：只认 world-ticks[:N]");
+        }
+        String name = trimmed;
+        int ticks = DEFAULT_GOAL_TICKS;
+        int colon = trimmed.indexOf(':');
+        if (colon >= 0) {
+            name = trimmed.substring(0, colon).strip();
+            String count = trimmed.substring(colon + 1).strip();
+            try {
+                ticks = Integer.parseInt(count);
+            } catch (NumberFormatException unreadable) {
+                throw refuseMalformedOption("stop-when", spec, unreadable);
+            }
+        }
+        if (!"world-ticks".equals(name)) {
+            throw BootRefusal.refuse(BootCode.USAGE,
+                    "--stop-when 只认 world-ticks[:N]，收到: " + spec);
+        }
+        if (ticks <= 0) {
+            throw BootRefusal.refuse(BootCode.USAGE,
+                    "--stop-when 的条数必须为正，收到: " + ticks + "（一条 tick 只证明循环转过一圈，取 1 说明不了稳定）");
+        }
+        return new GoalWatch("world-ticks", ticks);
+    }
+
+    /**
+     * 「走到我们要看的那一步」的判定：<b>进世界</b> 且累计够 N 条 {@code END_CLIENT_TICK}。
+     *
+     * <p>为什么要两个条件：只数 tick 会在标题屏/加载屏就满足（客户端在那时也 tick），
+     * 只认「进世界」则一条就够——一条 tick 只证明循环转了一圈，不证明它在世界就绪之后还在转。
+     */
+    private static final class GoalWatch {
+        private final String name;
+        private final int wantedTicks;
+        private int ticks;
+        private boolean joined;
+        private boolean reached;
+
+        GoalWatch(String name, int wantedTicks) {
+            this.name = name;
+            this.wantedTicks = wantedTicks;
+        }
+
+        synchronized void accept(String line) {
+            if (line.contains("client-tick point=END_CLIENT_TICK")) {
+                ticks++;
+            }
+            if (line.contains("Player joined the game")) {
+                joined = true;
+            }
+            if (!reached && joined && ticks >= wantedTicks) {
+                reached = true;
+            }
+        }
+
+        synchronized boolean reached() {
+            return reached;
+        }
+
+        synchronized int ticks() {
+            return ticks;
+        }
+
+        int wantedTicks() {
+            return wantedTicks;
+        }
+
+        String spec() {
+            return name + ":" + wantedTicks;
         }
     }
 
