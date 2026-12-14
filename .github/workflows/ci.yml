@@ -1793,8 +1793,6 @@ jobs:
             build/load-side/injection-summary.txt
             build/load-side/not-run.txt
             build/load-side/logs/
-            # 逐件 run 目录里的机器可读报表（assemble 路径写 gameDir 根下）。先作为**读数**上传，
-            # 等 CI 打出 reports=<n>/<m> 再决定它能不能当 fail-loud 的判据。
             build/load-side/runs/*/unimute-report.json
             build/load-side-batch.log
             build/load-side-batch/logs/
