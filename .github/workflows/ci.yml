@@ -743,7 +743,16 @@ jobs:
     if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true') && needs.compile-static.result == 'success'
     runs-on: ubuntu-latest
     steps:
+      # 必须取全历史：`ContractIntegrityTest#chainIsAnchoredToGitHistory` 一类用例读祖先链，
+      # 浅 clone 下它们红的是「我们没给 git 对象」，不是代码。分片 job 是新加的，这条不能漏。
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Give the runner a git identity
+        run: |
+          git config --global user.name "unimute-ci"
+          git config --global user.email "unimute-ci@example.invalid"
+          git config --global init.defaultBranch main
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
@@ -773,7 +782,16 @@ jobs:
     if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true') && needs.compile-static.result == 'success'
     runs-on: ubuntu-latest
     steps:
+      # 必须取全历史：`ContractIntegrityTest#chainIsAnchoredToGitHistory` 一类用例读祖先链，
+      # 浅 clone 下它们红的是「我们没给 git 对象」，不是代码。分片 job 是新加的，这条不能漏。
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Give the runner a git identity
+        run: |
+          git config --global user.name "unimute-ci"
+          git config --global user.email "unimute-ci@example.invalid"
+          git config --global init.defaultBranch main
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
