@@ -32,14 +32,21 @@ import org.objectweb.asm.Opcodes;
 final class FabricEventScanner {
 
     /** 扫描结果：与 Forge 同形的订阅结果 + 真的扫过的类数。 */
-    record Scan(EventScanResult result, int scannedClasses) {
+    record Scan(
+            EventScanResult result,
+            java.util.List<FabricEventDispatch.Registration> registrations,
+            int scannedClasses) {
+
+        Scan {
+            registrations = java.util.List.copyOf(registrations);
+        }
 
         boolean scanned() {
             return scannedClasses > 0;
         }
 
         static Scan notScanned() {
-            return new Scan(EventScanResult.notScanned(), 0);
+            return new Scan(EventScanResult.notScanned(), java.util.List.of(), 0);
         }
     }
 
@@ -57,26 +64,28 @@ final class FabricEventScanner {
     static Scan scan(Map<String, byte[]> classes) {
         List<EventSubscription> subscriptions = new ArrayList<>();
         List<UnmappedEventSubscription> unmapped = new ArrayList<>();
+        List<FabricEventDispatch.Registration> registrations = new ArrayList<>();
         int scanned = 0;
         for (Map.Entry<String, byte[]> entry : new TreeMap<>(classes).entrySet()) {
             scanned++;
-            scanClass(entry.getKey(), entry.getValue(), subscriptions, unmapped);
+            scanClass(entry.getKey(), entry.getValue(), subscriptions, unmapped, registrations);
         }
-        return new Scan(new EventScanResult(subscriptions, unmapped, scanned > 0), scanned);
+        return new Scan(new EventScanResult(subscriptions, unmapped, scanned > 0), registrations, scanned);
     }
 
     private static void scanClass(
             String binaryName,
             byte[] bytes,
             List<EventSubscription> subscriptions,
-            List<UnmappedEventSubscription> unmapped) {
+            List<UnmappedEventSubscription> unmapped,
+            List<FabricEventDispatch.Registration> registrations) {
         String simpleClass = simpleName(binaryName.replace('.', '/'));
         ClassReader reader = new ClassReader(bytes);
         reader.accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
             public MethodVisitor visitMethod(
                     int access, String name, String descriptor, String signature, String[] exceptions) {
-                return new RegistrationVisitor(simpleClass, subscriptions, unmapped);
+                return new RegistrationVisitor(binaryName, simpleClass, subscriptions, unmapped, registrations);
             }
         }, ClassReader.SKIP_FRAMES);
     }
@@ -84,17 +93,27 @@ final class FabricEventScanner {
     /** 一次方法体内的配对：记住最近一次 {@code GETSTATIC} 命中的事件常量与最近一条指令的形态。 */
     private static final class RegistrationVisitor extends MethodVisitor {
 
+        private final String modClass;
         private final String simpleClass;
         private final List<EventSubscription> subscriptions;
         private final List<UnmappedEventSubscription> unmapped;
+        private final List<FabricEventDispatch.Registration> registrations;
         private EventKind pending;
+        private String pendingHolder;
+        private String pendingField;
         private Handle lastLambdaImpl;
         private int line = -1;
 
         RegistrationVisitor(
-                String simpleClass, List<EventSubscription> subscriptions, List<UnmappedEventSubscription> unmapped) {
+                String modClass,
+                String simpleClass,
+                List<EventSubscription> subscriptions,
+                List<UnmappedEventSubscription> unmapped,
+                List<FabricEventDispatch.Registration> registrations) {
             super(Opcodes.ASM9);
+            this.modClass = modClass;
             this.simpleClass = simpleClass;
+            this.registrations = registrations;
             this.subscriptions = subscriptions;
             this.unmapped = unmapped;
         }
@@ -114,6 +133,8 @@ final class FabricEventScanner {
             EventKind kind = BY_CONSTANT.get(holder + "." + name);
             if (kind != null) {
                 pending = kind;
+                pendingHolder = holder;
+                pendingField = name;
                 return;
             }
             if (KNOWN_HOLDERS.contains(holder)) {
@@ -151,6 +172,8 @@ final class FabricEventScanner {
             if (lastLambdaImpl != null) {
                 subscriptions.add(new EventSubscription(
                         kind.key(), simpleName(lastLambdaImpl.getOwner()), lastLambdaImpl.getName(), sourceRef()));
+                registrations.add(new FabricEventDispatch.Registration(
+                        kind.key(), modClass, pendingHolder, pendingField));
                 lastLambdaImpl = null;
                 return;
             }
