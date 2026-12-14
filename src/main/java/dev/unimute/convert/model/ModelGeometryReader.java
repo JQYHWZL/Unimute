@@ -71,11 +71,11 @@ public final class ModelGeometryReader {
         try {
             root = MAPPER.readTree(json);
         } catch (java.io.IOException broken) {
-            return rejectedByRoot(identifier, ModelRefusalCode.MODEL_ELEMENTS_MALFORMED,
+            return refuseRoot(identifier, ModelRefusalCode.MODEL_ELEMENTS_MALFORMED,
                     "模型 JSON 读不动（" + broken.getClass().getSimpleName() + "）：" + firstLine(broken.getMessage()));
         }
         if (root == null || !root.isObject()) {
-            return rejectedByRoot(identifier, ModelRefusalCode.MODEL_ELEMENTS_MALFORMED,
+            return refuseRoot(identifier, ModelRefusalCode.MODEL_ELEMENTS_MALFORMED,
                     "模型根节点不是一个对象：" + root);
         }
         Optional<String> parent = text(root, "parent");
@@ -100,13 +100,18 @@ public final class ModelGeometryReader {
                 try {
                     elements.add(element(subject, node, unsupported));
                 } catch (Malformed malformed) {
-                    refusals.add(new Refusal(malformed.code(), malformed.subject(), malformed.getMessage()));
+                    refusals.add(refuseElement(malformed));
                 }
                 index++;
             }
         }
         UnbakedModel model = new UnbakedModel(identifier, parent, textures, elements, unsupported);
         return new Result(model, refusals);
+    }
+
+    /** 把一条坏元素收成拒绝记录（名字以 {@code refuse} 开头，见 {@link #refuseRoot} 的说明）。 */
+    private static Refusal refuseElement(Malformed malformed) {
+        return new Refusal(malformed.code(), malformed.subject(), malformed.getMessage());
     }
 
     private static UnbakedModel.Element element(String subject, JsonNode node, List<String> unsupported) {
@@ -296,7 +301,13 @@ public final class ModelGeometryReader {
         return value.isTextual() && !value.asText().isBlank() ? Optional.of(value.asText()) : Optional.empty();
     }
 
-    private static Result rejectedByRoot(String identifier, ModelRefusalCode code, String detail) {
+    /**
+     * 收一条根级拒绝（JSON 读不动 / 根不是对象）。
+     *
+     * <p>名字以 {@code refuse} 开头不是风格问题：SC002 要求 catch 体内出现「拒绝汇名」的调用或 {@code throw}，
+     * 否则一个什么都不做的 catch 与一个「记了码的 catch」在语法层同形。这个方法体非空，规则按汇放行。
+     */
+    private static Result refuseRoot(String identifier, ModelRefusalCode code, String detail) {
         return new Result(new UnbakedModel(identifier, Optional.empty(), Map.of(), List.of(), List.of()),
                 List.of(new Refusal(code, "root", detail)));
     }
