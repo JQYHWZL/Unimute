@@ -39,6 +39,14 @@ on:
         options: [none, probe]
         required: false
         default: none
+      stop_when:
+        # 目标式停止：进世界 + 累计够 N 条 END_CLIENT_TICK 就主动停，判 judgement=goal。
+        # 为什么需要它：不给的话 healthy 客户端只有「跑到 deadline 被杀」一个结局，于是
+        # `stop=deadline` + `judgement=none` 成了**成功形态的默认值**（run 49350882479、49364931788 都是这样），
+        # 报表上「跑得动」与「跑不动」同形。留空 = 不启用（与旧行为一致）。
+        description: '到达目标就主动停：world-ticks[:N]（默认 N=20）；留空 = 只在 --timeout 到点时停'
+        required: false
+        default: 'world-ticks'
 
 permissions:
   contents: read
@@ -177,6 +185,7 @@ jobs:
               --timeout "${{ inputs.timeout_seconds }}" \
               --log "$SANDBOX/out/run.log" \
               --entry-jar "$SANDBOX/dist-entry.jar" \
+              --stop-when "${{ inputs.stop_when }}" \
               --quickplay unimute-probe
         continue-on-error: true
 
