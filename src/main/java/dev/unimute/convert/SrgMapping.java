@@ -103,6 +103,12 @@ public final class SrgMapping {
         Optional<SrgMapping> chain = resolveTinyPair();
         // 「表从哪来」必须是可读的事实：classpath（发行物）还是 filesystem（显式开发开关）。
         System.out.println("srg-mapping maps-source=" + dev.unimute.preflight.host.MappingTables.source());
+        if (chain.isEmpty()) {
+            // 取不到表**不许静默**：这条缺陷今天的形态就是「没有表也不说」，于是所有 SRG 名一律被判成
+            // 「成员不存在」。带证据说清缺的是哪两份、它们该在哪。
+            System.out.println("srg-mapping maps-source=absent —— 发行件里没有 META-INF/unimute/maps/"
+                    + "{mojmap-srg-*,srg-intermediary-*}.tiny，SRG 名一律投影不了（见 G-30）");
+        }
         return chain;
     }
 
