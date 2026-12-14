@@ -431,9 +431,11 @@ public final class LoaderClaims {
     public static Selection select(
             SourceJar jar, InstanceEvidence instance, ClassificationCache cache, Prompt.LoaderAsker asker)
             throws IOException {
-        List<Claim> claims;
+        // 整段判定都在这一个 guard 里：读描述符的入口不止 `claims()`（编号串要读 version、mixin 配置要读 JSON、
+        // 确认界面要读展示字段），逐个 catch 就会漏——漏掉的那个把解析异常冒到顶层，同一件坏制品在判定期被
+        // 折成 `INTERNAL_DEFECT`（「加载器自身崩溃」），与转换期的 `MOD_METADATA_UNREADABLE`（模组缺陷）相反。
         try {
-            claims = claims(jar);
+            return decide(jar, instance, cache, asker);
         } catch (UnreadableDescriptorException unreadable) {
             // 拒绝记录就在 catch 里造：这是「判不了」的第三种结局，但它有明确归属（模组缺陷）。
             return new Unreadable(unreadable.format, unreadable.descriptor, unreadable.getMessage(),
@@ -445,6 +447,13 @@ public final class LoaderClaims {
                             new Attribution.SingleModArtifact(
                                     jar.fileName(), METADATA_SPEC, List.of(unreadable.descriptor)))));
         }
+    }
+
+    /** `select` 的实体：任何一处读描述符失败都以 {@link UnreadableDescriptorException} 出去，由 `select` 统一折成拒绝。 */
+    private static Selection decide(
+            SourceJar jar, InstanceEvidence instance, ClassificationCache cache, Prompt.LoaderAsker asker)
+            throws IOException {
+        List<Claim> claims = claims(jar);
         java.util.Optional<NotAMod.Basis> notAMod = notAModBasis(jar, claims);
         if (notAMod.isPresent()) {
             return new NotAMod(claims, notAMod.get(), List.of(notAModLine(notAMod.get())));
@@ -625,7 +634,7 @@ public final class LoaderClaims {
         List<String> texts = new ArrayList<>();
         texts.add(jar.fileName());
         if (jar.has(FABRIC_DESCRIPTOR)) {
-            texts.add(JSON.readTree(jar.requireEntry(FABRIC_DESCRIPTOR)).path("version").asText(""));
+            texts.add(parseOrRefuse(jar, Format.FABRIC, FABRIC_DESCRIPTOR).path("version").asText(""));
         }
         for (String descriptor : List.of(NEOFORGE_DESCRIPTOR, FORGE_DESCRIPTOR)) {
             if (!jar.has(descriptor)) {
@@ -1187,7 +1196,8 @@ public final class LoaderClaims {
 
     private static Set<String> mixinClassesOf(SourceJar jar, String configEntry) throws IOException {
         Set<String> classes = new TreeSet<>();
-        JsonNode config = JSON.readTree(jar.requireEntry(configEntry));
+        // 同一条路：mixin 配置也是描述符，截断时必须带码拒绝，不许把解析异常冒到顶层。
+        JsonNode config = parseOrRefuse(jar, Format.FABRIC, configEntry);
         // 包的两种书写（点分与内部名）在真实制品里都出现过；制品条目一律是内部名，
         // 所以这里统一成斜杠——否则「mixin 类在不在制品里」永远查不到，判据静默失效。
         String packageName = config.path("package").asText("").replace('.', '/');
@@ -1390,12 +1400,41 @@ public final class LoaderClaims {
      * 在判定期却归「加载器自身崩溃」（EXIT=3、无判决行），两处判据给出相反的归属。
      */
     private static JsonNode parseOrRefuse(SourceJar jar, Format format, String descriptor) throws IOException {
+        byte[] content = jar.requireEntry(descriptor);
         try {
-            return JSON.readTree(jar.requireEntry(descriptor));
+            return JSON.readTree(content);
         } catch (com.fasterxml.jackson.core.JsonProcessingException broken) {
-            throw new UnreadableDescriptorException(
-                    format, descriptor, descriptor + " 解析失败（" + broken.getOriginalMessage() + "）", broken);
+            throw unreadable(format, descriptor, content, broken);
         }
+    }
+
+    /**
+     * 把「解析不动」折成带位置的拒绝理由：**截断在哪里**要能指着说，不然「描述符坏了」这句话玩家无从核对。
+     *
+     * <p>位置取自 Jackson 的 {@link com.fasterxml.jackson.core.JsonLocation}（行、列、字节偏移），再补上条目长度；
+     * {@code JsonEOFException} 额外标「文件在这一处结束」——那正是截断的形态（下载中断、磁盘写坏），
+     * 与「语法写错」区分开：前者在文件末尾失败，后者在文件中间失败。
+     */
+    private static UnreadableDescriptorException unreadable(
+            Format format, String descriptor, byte[] content, com.fasterxml.jackson.core.JsonProcessingException broken) {
+        StringBuilder detail = new StringBuilder();
+        detail.append(descriptor)
+                .append(" 解析失败（")
+                .append(broken.getOriginalMessage())
+                .append("）");
+        com.fasterxml.jackson.core.JsonLocation where = broken.getLocation();
+        if (where != null) {
+            detail.append("；位置 line=").append(where.getLineNr())
+                    .append(" column=").append(where.getColumnNr());
+            if (where.getByteOffset() >= 0) {
+                detail.append(" byte-offset=").append(where.getByteOffset());
+            }
+        }
+        detail.append("；条目长度=").append(content == null ? 0 : content.length).append(" 字节");
+        if (broken instanceof com.fasterxml.jackson.core.io.JsonEOFException) {
+            detail.append("；输入在读取中结束（文件被截断的形态），不是键名/取值写错");
+        }
+        return new UnreadableDescriptorException(format, descriptor, detail.toString(), broken);
     }
 
     /** 描述符读不动：归 {@code MOD_METADATA_UNREADABLE}（模组缺陷），不许冒到顶层。 */
