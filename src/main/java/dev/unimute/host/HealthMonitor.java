@@ -32,7 +32,9 @@ public final class HealthMonitor {
     public enum Verdict {
         ALIVE,
         BUSY,
-        BLOCKED
+        BLOCKED,
+        /** 已到 boot:main-loop：启动期结束，正确表述是「已到目标、等证据点」，不是 busy。 */
+        AT_GOAL
     }
 
     /**
@@ -110,7 +112,11 @@ public final class HealthMonitor {
         lastSeenProgress = progress;
 
         Verdict verdict;
-        if (delta > 0) {
+        if (dev.unimute.boot.watchdog.Watchdog.STAGE_MAIN_LOOP.equals(LoadState.stage())) {
+            // 启动期已经走完：这一段没有「进度」可言，再报 BUSY 就是把「跑得很好」显示成「卡住」。
+            verdict = Verdict.AT_GOAL;
+            BLOCKED_SINCE_NANOS.set(-1L);
+        } else if (delta > 0) {
             verdict = Verdict.ALIVE;
             BLOCKED_SINCE_NANOS.set(-1L);
         } else if (cpuPercent < 0 || cpuPercent >= CPU_BUSY_PERCENT) {
