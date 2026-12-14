@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "11de6d6b0b66864a3c3008fd806380dcf035c605124f9e4f8af678be82438028",
+  "sha256" : "971c199671650b4182ed038e2bec1475f450d6bcd6253f9b436dd6779bc410dd",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 339（#710 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 2 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/watchdog/WatchdogStageMonotonicTest.java、src/test/java/dev/unimute/host/HealthMonitorAtGoalTest.java。冻结根外的产品面：src/main/java/dev/unimute/boot/watchdog/Watchdog.java（把阶段跃迁抽成包内静态纯函数 Watchdog.step(previous, index)，索引倒退时下标停原地而不是往回跳——阶段只许单调前进，倒退即视为可观测证据丢失）、src/main/java/dev/unimute/host/HealthMonitor.java（到主循环之后状态为 AT_GOAL，不再报 BUSY：跑够了与还在启动是两件事，不能合成一个忙态）。contracts/compat.json 未变：compat 条目没有钉 Watchdog，故无需重算（已用 CompatContract.verify 复核返回空）。这一笔不放宽超时判据，只让阶段读数单调、并给「到目标」一个独立状态。",
-  "chainVersion" : "1.2.365"
+  "lastChangeReason" : "批 340（#711 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/inject/SelectorHandlerTailTest.java（选择器 handler 尾部形参剥离的判据用例）。冻结根外的产品面：src/main/java/dev/unimute/inject/SelectorParser.java。判据按 Mixin 语义：查成员前剥掉方法描述符尾部连续的 CallbackInfo 形参——上游允许处理器方法在尾部追加 CallbackInfo 与 CallbackInfoReturnable，而目标成员的描述符里没有它们；中间位置的 CallbackInfo 不剥（那不是尾部追加，剥了会命中错误的成员），这一点有用例守着；剥完之后仍找不到就退回原文描述符按老路拒绝，不做二次猜测。这一笔不新增拒绝码、不放宽任何拒绝判据，只把尾部形态的查找补正，找不到的路径保持原样拒绝。",
+  "chainVersion" : "1.2.366"
 }
