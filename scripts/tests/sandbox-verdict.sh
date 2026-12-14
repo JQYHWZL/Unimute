@@ -145,8 +145,6 @@ expect_lacks "G 游戏崩溃" "$out" "verdict=REFUSED"
 H="$WORK/goal.log"
 cat >"$H" <<'EOS'
 UNIMUTE_PROGRESS step=BOOT outcome=success handover=title-screen
-PASS demo.jar mods=demo
-Created: 256x256x4 minecraft:textures/atlas/blocks.png-atlas
 Preparing spawn area: 0%
 Preparing spawn area: 62%
 Preparing spawn area: 95%
@@ -154,6 +152,8 @@ Preparing spawn area: 95%
 [18:52:48] [Render thread/INFO]: client-tick point=END_CLIENT_TICK dispatched=0 hooks=0 unresolved=0 failures=0 n=2397
 STOP_GOAL reached=world-ticks:20 ticks=2397 after=100s note=进世界并累计走够 20 个客户端刻之后主动停；停点之后的运行本次未观察
 EOS
+# atlas 一轮是 12 条（判据口径），少一条 `unimute_handover_ok` 就不成立、verdict 会掉成 UNKNOWN_STOP。
+for i in $(seq 1 12); do echo "Created: 256x256x4 minecraft:textures/atlas/atlas$i.png-atlas" >>"$H"; done
 : >"$H.stderr"
 out=$(run_case "$H" 6 "$WORK/h.recipe")
 expect_has "H 目标达成" "$out" "judgement=goal"
@@ -167,13 +167,13 @@ expect_lacks "H 目标达成" "$out" "judgement=none"
 I="$WORK/deadline.log"
 cat >"$I" <<'EOS'
 UNIMUTE_PROGRESS step=BOOT outcome=success handover=title-screen
-Created: 256x256x4 minecraft:textures/atlas/blocks.png-atlas
 Preparing spawn area: 0%
 Preparing spawn area: 62%
 Preparing spawn area: 95%
 [18:52:18] [Server thread/INFO]: Player joined the game
 [18:52:48] [Render thread/INFO]: client-tick point=END_CLIENT_TICK dispatched=0 hooks=0 unresolved=0 failures=0 n=2397
 EOS
+for i in $(seq 1 12); do echo "Created: 256x256x4 minecraft:textures/atlas/atlas$i.png-atlas" >>"$I"; done
 : >"$I.stderr"
 out=$(run_case "$I" 4 "$WORK/i.recipe")
 expect_has "I 超时无目标" "$out" "judgement=none"
