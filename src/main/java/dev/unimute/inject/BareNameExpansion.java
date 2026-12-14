@@ -38,6 +38,27 @@ public final class BareNameExpansion {
 
     private BareNameExpansion() {}
 
+    /**
+     * 裸名是不是 SRG 形态（{@code m_XXXXXX_}）。
+     *
+     * <p>**只有这一形态才过 SRG→intermediary 表**：别的裸名（{@code tick}、{@code onInitialize}）不是 SRG 名，
+     * 送进表里只会靠巧合命中，那比查不到更糟。
+     */
+    public static boolean isSrgBareName(String bare) {
+        return bare != null && bare.matches("m_[0-9]+_");
+    }
+
+    /**
+     * SRG 裸名在 SRG→intermediary 表里的全部候选（只读，复用转换层那份表，注入层不另持一份）。
+     *
+     * <p>0 条 = 表里没有这个名字；多条 = 同名歧义。**两种都由调用方分别记不同结局**，这里不替它挑。
+     */
+    public static List<String> projectSrgBareName(String bare) {
+        return dev.unimute.convert.SrgMapping.shared()
+                .map(mapping -> mapping.projectBareCandidates(bare))
+                .orElseGet(List::of);
+    }
+
     /** 一次展开的结局，三态互斥，没有第四态。 */
     public sealed interface Result {
 

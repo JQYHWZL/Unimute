@@ -103,6 +103,15 @@ public final class SrgMapping {
         Optional<SrgMapping> chain = resolveTinyPair();
         // 「表从哪来」必须是可读的事实：classpath（发行物）还是 filesystem（显式开发开关）。
         System.out.println("srg-mapping maps-source=" + dev.unimute.preflight.host.MappingTables.source());
+        if (chain.isEmpty()) {
+            // 取不到表**不许静默**：这条缺陷今天的形态就是「没有表也不说」，于是所有 SRG 名一律被判成
+            // 「成员不存在」。带证据说清缺的是哪两份、它们该在哪。
+            // 复用现成的码：同一个失败只许有一个名字（新码会撞 CLS-029）。
+            System.out.println("srg-mapping maps-source=absent "
+                    + dev.unimute.failure.CapabilityGapCodes.Code.SRG_PROJECTION_UNAVAILABLE.code()
+                    + " —— 发行件里没有 META-INF/unimute/maps/{mojmap-srg-*,srg-intermediary-*}.tiny，"
+                    + "SRG 名一律投影不了（见 G-30）");
+        }
         return chain;
     }
 
@@ -429,6 +438,23 @@ public final class SrgMapping {
     }
 
     /**
+     * 裸名 SRG 名的<b>全部</b>投影候选（只读；不碰 {@link #projectMember} 的既有语义）。
+     *
+     * <p>为什么不复用 {@link #projectMember}：那条路要求 owner 是 <b>mojmap</b> 类名（{@code covered} 的键是
+     * {@code mojmapClass + ' ' + srgName}），而注入侧的 targetClass 是 <b>intermediary</b>——直接调会一律 miss，
+     * 不是逻辑错，是命名空间对不上。SRG 名本身全局唯一，裸名查询不需要类名。
+     *
+     * <p>空列表与「多条」是两件不同的事，调用方据此区分 {@code Absent} 与 {@code Ambiguous}：
+     * 这里不替调用方挑一个，也不把两者折成同一个空。
+     */
+    public java.util.List<String> projectBareCandidates(String srgName) {
+        if (srgName == null || srgName.isBlank() || tiny == null) {
+            return java.util.List.of();
+        }
+        return tiny.bareCandidates(MemberNamespace.srgBase(srgName));
+    }
+
+    /**
      * 把一个 SRG 成员投影成官方名。
      *
      * <p>三种输入形态都认（它们都真实出现在 refmap 里）：{@code m_8119_}、{@code m_8119_()V}、
@@ -497,6 +523,23 @@ public final class SrgMapping {
             this.intermediaryClassBySrgClass = intermediaryClassBySrgClass;
             this.rowsBySrgMember = rowsBySrgMember;
             this.covered = covered;
+        }
+
+        /**
+         * 裸名（无描述符）的全部候选：只查 {@code rowsBySrgMember}，不看 {@code covered}（那需要 mojmap 类名）。
+         *
+         * <p>返回 0 条与多条都原样交给调用方——**歧义必须能被上层看见**，在表这一层折成空会让
+         * 「查不到」与「同名多条」变成同一个答案。
+         */
+        private java.util.List<String> bareCandidates(String name) {
+            java.util.List<String> out = new java.util.ArrayList<>();
+            for (TinyRow row : rowsBySrgMember.getOrDefault(name, List.<TinyRow>of())) {
+                String descriptor = translateDescriptor(row.descriptor());
+                out.add(row.kind() == 'f'
+                        ? row.intermediaryName() + ':' + descriptor
+                        : row.intermediaryName() + descriptor);
+            }
+            return java.util.List.copyOf(out);
         }
 
         private Optional<String> project(String mojmapClass, String member) {
