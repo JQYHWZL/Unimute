@@ -100,7 +100,6 @@ final class FabricEventScanner {
         private final List<FabricEventDispatch.Registration> registrations;
         private EventKind pending;
         private String pendingHolderClass;
-        private String pendingHolder;
         private String pendingField;
         private Handle lastLambdaImpl;
         private int line = -1;
@@ -135,7 +134,6 @@ final class FabricEventScanner {
             if (kind != null) {
                 pending = kind;
                 pendingHolderClass = owner.replace('/', '.');
-                pendingHolder = holder;
                 pendingField = name;
                 return;
             }
@@ -175,7 +173,7 @@ final class FabricEventScanner {
                 subscriptions.add(new EventSubscription(
                         kind.key(), simpleName(lastLambdaImpl.getOwner()), lastLambdaImpl.getName(), sourceRef()));
                 registrations.add(new FabricEventDispatch.Registration(
-                        kind.key(), pendingHolderClass, pendingHolder, pendingField));
+                        kind.key(), modClass, pendingHolderClass, pendingField));
                 lastLambdaImpl = null;
                 return;
             }

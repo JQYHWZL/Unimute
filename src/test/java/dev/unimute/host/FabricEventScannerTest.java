@@ -86,8 +86,9 @@ class FabricEventScannerTest {
         var registration = scan.registrations().get(0);
         assertEquals(subscription.eventType(), registration.eventType(), "事件键必须同一份");
         assertEquals("Listener#onJoin", subscription.callbackClass() + "#" + subscription.callbackMethod());
-        assertEquals("demo.Mod", registration.modClass(), "派发要点名写法类（二进制名）");
-        assertEquals("ServerPlayConnectionEvents", registration.holderClass(), "派发要能定位事件容器");
+        assertEquals("demo.Mod", registration.modClass(), "modClass 是写法类（归属用）");
+        assertEquals("net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents",
+                registration.holderClass(), "holderClass 是事件容器（派发反射用）");
         assertEquals("JOIN", registration.field(), "派发要能定位事件字段");
     }
 
