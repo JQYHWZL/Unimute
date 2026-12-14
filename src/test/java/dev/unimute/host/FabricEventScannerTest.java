@@ -75,6 +75,22 @@ class FabricEventScannerTest {
         assertTrue(result.unmapped().isEmpty(), "不是事件容器就不该产行：" + result.unmapped());
     }
 
+    @Test
+    void theTwoOutputsAgreeWithEachOther() {
+        FabricEventScanner.Scan scan =
+                FabricEventScanner.scan(Map.of("demo/Mod", registering(NETWORKING, "JOIN", true)));
+
+        assertEquals(scan.result().subscriptions().size(), scan.registrations().size(),
+                "两份产出必须同一次扫描、同一个循环里生成，一条对一条：" + scan.result() + " / " + scan.registrations());
+        var subscription = scan.result().subscriptions().get(0);
+        var registration = scan.registrations().get(0);
+        assertEquals(subscription.eventType(), registration.eventType(), "事件键必须同一份");
+        assertEquals("Listener#onJoin", subscription.callbackClass() + "#" + subscription.callbackMethod());
+        assertEquals("demo.Mod", registration.modClass(), "派发要点名写法类（二进制名）");
+        assertEquals("ServerPlayConnectionEvents", registration.holderClass(), "派发要能定位事件容器");
+        assertEquals("JOIN", registration.field(), "派发要能定位事件字段");
+    }
+
     /**
      * 造一个类：{@code static void run() { <Holder>.<CONSTANT>.register(<回调>); }}。
      * {@code named=true} 时回调是 lambda 方法引用（invokedynamic + LambdaMetafactory 的 impl Handle），
