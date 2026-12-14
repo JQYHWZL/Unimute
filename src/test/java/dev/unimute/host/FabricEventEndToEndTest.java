@@ -27,6 +27,10 @@ class FabricEventEndToEndTest {
 
     private static final AtomicInteger CALLS = new AtomicInteger();
 
+    private static final String HOLDER =
+            "net/fabricmc/fabric/api/networking/v1/ServerPlayConnectionEvents";
+    private static final String FAKE_EVENT = "dev/unimute/host/FabricEventEndToEndTest$FakeEvent";
+
     /** 假的事件对象：{@code invoker()} 就是 fabric-api 把 listener 数组跑一遍的地方。 */
     public static final class FakeEvent {
         public void invoker() {
@@ -45,13 +49,12 @@ class FabricEventEndToEndTest {
     @Test
     void aScannedRegistrationReachesTheCallbackBody() throws Exception {
         CALLS.set(0);
-        Class<?> modClass = load(generatedMod("STARTED"));
-        FabricEventScanner.Scan scan = FabricEventScanner.scan(
-                Map.of("demo.Mod", generatedMod("STARTED")));
+        Class<?> holder = load("JOIN");
+        FabricEventScanner.Scan scan = FabricEventScanner.scan(Map.of("demo.Mod", generatedMod("JOIN")));
         assertEquals(1, scan.registrations().size(), "扫描器必须给出这条登记：" + scan.registrations());
 
         FabricEventDispatch.Outcome outcome = FabricEventDispatch.fire(
-                scan.registrations(), "player:join", name -> Events.class);
+                scan.registrations(), "player:join", name -> holder);
 
         assertEquals(1, CALLS.get(), "注册 → 派发 → 回调体必须真的被执行：" + outcome);
         assertEquals(1, outcome.fired().size(), outcome.toString());
@@ -60,12 +63,11 @@ class FabricEventEndToEndTest {
     @Test
     void theEventKeyIsLoadBearing() throws Exception {
         CALLS.set(0);
-        Class<?> modClass = load(generatedMod("STARTED"));
-        FabricEventScanner.Scan scan = FabricEventScanner.scan(
-                Map.of("demo.Mod", generatedMod("STARTED")));
+        Class<?> holder = load("JOIN");
+        FabricEventScanner.Scan scan = FabricEventScanner.scan(Map.of("demo.Mod", generatedMod("JOIN")));
 
         FabricEventDispatch.Outcome outcome = FabricEventDispatch.fire(
-                scan.registrations(), "server_lifecycle:server_started", name -> Events.class);
+                scan.registrations(), "server_lifecycle:server_started", name -> holder);
 
         assertEquals(0, CALLS.get(), "不是这个事件键时不许点着：" + outcome);
         assertTrue(outcome.fired().isEmpty(), outcome.toString());
@@ -74,37 +76,33 @@ class FabricEventEndToEndTest {
     @Test
     void withoutInvokerTheBodyNeverRuns() throws Exception {
         CALLS.set(0);
-        Class<?> modClass = load(generatedMod("BROKEN"));
-        FabricEventScanner.Scan scan = FabricEventScanner.scan(
-                Map.of("demo.Mod", generatedMod("BROKEN")));
+        Class<?> holder = load("BROKEN");
+        FabricEventScanner.Scan scan = FabricEventScanner.scan(Map.of("demo.Mod", generatedMod("BROKEN")));
 
         FabricEventDispatch.Outcome outcome = FabricEventDispatch.fire(
-                scan.registrations(), "player:join", name -> Events.class);
+                scan.registrations(), "player:join", name -> holder);
 
         assertEquals(0, CALLS.get(), "没有 invoker() 就不可能调到 listener：" + outcome);
         assertEquals(1, outcome.skipped().size(), "点不着必须留一行：" + outcome);
         assertTrue(outcome.skipped().get(0).contains("invoker"), outcome.skipped().get(0));
     }
 
-    /** 生成一个模组类：{@code static { Events.<field>.register(lambda) }} —— 与真实模组同形。 */
+    /** 生成一个模组类：{ static { <白名单容器>.<field>.register(lambda) }} —— 与真实模组同形。 */
     private static byte[] generatedMod(String field) {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "demo/Mod", null, "java/lang/Object", null);
         MethodVisitor method = writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
         method.visitCode();
-        method.visitFieldInsn(Opcodes.GETSTATIC, "dev/unimute/host/FabricEventEndToEndTest$Events", field,
-                "Ljava/lang/Object;");
+        method.visitFieldInsn(Opcodes.GETSTATIC, HOLDER, field, "Ljava/lang/Object;");
         method.visitInvokeDynamicInsn("accept", "()Ljava/lang/Object;",
                 new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
                         "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;"
                                 + "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
                                 + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false),
                 Type.getType("(Ljava/lang/Object;)V"),
-                new Handle(Opcodes.H_INVOKESTATIC, "dev/unimute/host/FabricEventEndToEndTest",
-                        "onTick", "()V", false),
+                new Handle(Opcodes.H_INVOKESTATIC, "dev/unimute/host/FabricEventEndToEndTest", "onTick", "()V", false),
                 Type.getType("()V"));
-        method.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "dev/unimute/host/FabricEventEndToEndTest$Events",
-                "register", "(Ljava/lang/Object;)V", false);
+        method.visitMethodInsn(Opcodes.INVOKEVIRTUAL, HOLDER, "register", "(Ljava/lang/Object;)V", false);
         method.visitInsn(Opcodes.RETURN);
         method.visitMaxs(0, 0);
         method.visitEnd();
@@ -112,20 +110,44 @@ class FabricEventEndToEndTest {
         return writer.toByteArray();
     }
 
-    private static Class<?> load(byte[] bytes) {
+    /** 造一个**白名单里真有**的事件容器：静态字段装一个假事件对象，字段名由用例指定。 */
+    private static byte[] holder(String field) {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, HOLDER, null, "java/lang/Object", null);
+        writer.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, field, "Ljava/lang/Object;", null, null).visitEnd();
+        MethodVisitor init = writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        init.visitCode();
+        init.visitTypeInsn(Opcodes.NEW, FAKE_EVENT);
+        init.visitInsn(Opcodes.DUP);
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, FAKE_EVENT, "<init>", "()V", false);
+        init.visitFieldInsn(Opcodes.PUTSTATIC, HOLDER, field, "Ljava/lang/Object;");
+        init.visitInsn(Opcodes.RETURN);
+        init.visitMaxs(0, 0);
+        init.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /** 同一个加载器里定义模组类与它的白名单容器，然后加载模组类。 */
+    private static Class<?> load(String field) {
+        byte[] mod = generatedMod(field);
+        byte[] holder = holder(field);
         ClassLoader loader = new ClassLoader(FabricEventEndToEndTest.class.getClassLoader()) {
             @Override
             protected Class<?> findClass(String name) throws ClassNotFoundException {
                 if ("demo.Mod".equals(name)) {
-                    return defineClass(name, bytes, 0, bytes.length);
+                    return defineClass(name, mod, 0, mod.length);
+                }
+                if (HOLDER.replace('/', '.').equals(name)) {
+                    return defineClass(name, holder, 0, holder.length);
                 }
                 throw new ClassNotFoundException(name);
             }
         };
         try {
-            return loader.loadClass("demo.Mod");
+            return loader.loadClass(HOLDER.replace('/', '.'));
         } catch (ClassNotFoundException absent) {
-            throw new IllegalStateException("生成的模组类加载不了", absent);
+            throw new IllegalStateException("生成的容器类加载不了", absent);
         }
     }
 }

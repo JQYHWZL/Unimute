@@ -1719,11 +1719,10 @@ public final class HostRunner implements AutoCloseable {
         try {
             return Class.forName(name, false, loader);
         } catch (ClassNotFoundException absent) {
-            System.out.println("fabric-dispatch class-absent name=" + name + " reason=" + absent.getMessage());
-            return null;
+            // 抛出而不是返回 null：上层那一个 catch 会带码记台账，这里再记一次就是双份。
+            throw new IllegalStateException("fabric-dispatch class-absent name=" + name, absent);
         } catch (LinkageError broken) {
-            System.out.println("fabric-dispatch class-linkage-error name=" + name + " reason=" + broken);
-            return null;
+            throw new IllegalStateException("fabric-dispatch class-linkage-error name=" + name, broken);
         }
     }
 
