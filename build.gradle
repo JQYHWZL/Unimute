@@ -478,6 +478,16 @@ dependencies {
     // `ChannelFutureListener` / `LocalChannel`（在 transport，不在 buffer/common）。版本同 4.1.82.Final。
     gameTestRuntimeOnly 'io.netty:netty-buffer:4.1.82.Final'
     gameTestRuntimeOnly 'io.netty:netty-transport:4.1.82.Final'
+    // 剩下 5 枚一次补齐：它们都是 1.20.1 version json 里 `include_in_classpath: true` 且尚缺的 io.netty 族
+    // （去掉 linux-* 两个 classifier——那两条带 os 规则，Windows 上不适用）。
+    // 一次加完而不是点着加：`class_2246`(Blocks) → `class_1802`(Items) → `class_1299`(EntityType) →
+    // `class_1297`(Entity) → `class_2943`(DataTracker) 这条链后面还挂着 handler/resolver，
+    // 只补 codec 极可能下一发再撞。真源是 version json 的 include_in_classpath，不是我们的 compileOnly 表。
+    gameTestRuntimeOnly 'io.netty:netty-codec:4.1.82.Final'
+    gameTestRuntimeOnly 'io.netty:netty-handler:4.1.82.Final'
+    gameTestRuntimeOnly 'io.netty:netty-resolver:4.1.82.Final'
+    gameTestRuntimeOnly 'io.netty:netty-transport-classes-epoll:4.1.82.Final'
+    gameTestRuntimeOnly 'io.netty:netty-transport-native-unix-common:4.1.82.Final'
     // failureaccess：`InternalFutureFailureAccess` 不在 guava-31.1-jre.jar 里，它在独立的
     // `com.google.guava:failureaccess:1.0.1`（1.20.1 version json 的 libraries 段原文，与 guava 同源，不另挑）。
     // 我们也没有 `com/google/common/util/concurrent/**` 的自有垫片，故可放真 jar。
