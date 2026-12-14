@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.unimute.convert.nativepackage.NativeCodes;
+import dev.unimute.convert.nativepackage.NativePackage;
 import dev.unimute.failure.Refusals;
 import dev.unimute.testsupport.ModJarBuilder;
 import java.nio.charset.StandardCharsets;
@@ -78,6 +80,34 @@ class TruncatedDescriptorRefusalTest {
         assertTrue(
                 unreadable.detail().contains("line=") && unreadable.detail().contains("byte-offset="),
                 () -> "理由里要有可核对的坐标：" + unreadable.detail());
+    }
+
+    /**
+     * 原生包的 lock/declare 也走同一把尺子：截断时要说清是哪一份、坏在第几行、文件多长。
+     *
+     * <p>这条用例同时钉住「两份 JSON 分开解析」——合成一个 try 时，坏的是 lock 却报成「lock/declare」。
+     */
+    @Test
+    void truncatedNativeLockIsRefusedWithItsOwnPosition(@TempDir Path directory) throws Exception {
+        Path jar = jarWith(
+                directory,
+                Map.of(
+                        NativePackage.LOCK,
+                        "{\"schema\": \"1\", \"declare\": {\"digest\": \"".getBytes(StandardCharsets.UTF_8),
+                        NativePackage.DECLARE,
+                        "{\"umirVersion\": \"1.0.0\", \"mod\": {\"id\": \"x\"}}".getBytes(StandardCharsets.UTF_8)));
+
+        NativePackage.Result result = NativePackage.read(jar);
+
+        NativePackage.Result.Refused refused =
+                assertInstanceOf(NativePackage.Result.Refused.class, result, () -> "截断必须拒绝，不许抛异常：" + result);
+        assertEquals(NativeCodes.PACKAGE_LOCK_MISMATCH, refused.code());
+        assertTrue(
+                refused.detail().contains("lock.json"),
+                () -> "要说清坏的是哪一份（不是笼统的 lock/declare）：" + refused.detail());
+        assertTrue(
+                refused.detail().contains("条目长度="),
+                () -> "理由里要有位置与长度：" + refused.detail());
     }
 
     private static Path jarWith(Path directory, Map<String, byte[]> entries) throws Exception {
