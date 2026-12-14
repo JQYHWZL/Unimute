@@ -447,6 +447,75 @@ public final class RefMap {
     }
 
     /**
+     * 裸名选择器（{@code @Inject(method = "tick")}）按<b>制品自己的 refmap</b> 投影的三态结局。
+     *
+     * <p><b>为什么必须是三态</b>：裸名在宿主成员表里查不到有三种完全不同的原因，把它们折成一个「成员不存在」
+     * 就是把我们的视野缺口记到模组头上：
+     *
+     * <ul>
+     *   <li>{@link Projected}：refmap 里有这一条、且它声明的 owner 就是本次目标类——投影成宿主成员名，继续解析；</li>
+     *   <li>{@link NotCovered}：refmap 里根本没有这个名字——**我们的债**（{@code TARGET_MEMBER_NOT_INDEXED} 一类），
+     *       不是「模组的成员不存在」；</li>
+     *   <li>{@link ForeignOwner}：refmap 有这一条，但它声明在另一个类上——不投影，且必须可见（调用方落一行），
+     *       因为「refmap 说这条不属于我」与「我们不认识这个名字」在玩家眼里长得一样。</li>
+     * </ul>
+     */
+    public sealed interface BareProjection {
+
+        /** refmap 覆盖了这个裸名，且它声明的 owner 就是目标类：{@code member} 是宿主成员的 {@code name+descriptor}。 */
+        record Projected(String ownerClass, String member) implements BareProjection {}
+
+        /** refmap 里没有这个名字：看不见的是我们，不是模组。 */
+        record NotCovered(String mixinClass, String name) implements BareProjection {}
+
+        /** refmap 有这一条，但它声明在别的类上：不投影，调用方必须把这件事落成一行可见记录。 */
+        record ForeignOwner(String ownerClass, String member) implements BareProjection {}
+
+        /**
+         * 这一份混合类**没有可用的表**（制品没带 refmap，或表里没有这个混合类）。
+         *
+         * <p>它必须与 {@link NotCovered} 分开：后者是「表读了、里面没这个名字」（我方可判的债），
+         * 前者是「表都没拿到」（连判都没有依据）。折成一个返回值，就是把「我们没取到」写成「查到了没有」。
+         */
+        record Unavailable(String mixinClass, String name) implements BareProjection {}
+    }
+
+    /** 类名的内部名形态：refmap 的 owner 常是点分，比较前统一成斜杠。 */
+    private static String internalForm(String className) {
+        return className == null ? "" : className.replace('.', '/');
+    }
+
+    /**
+     * 把一个裸名按本表投影到宿主命名空间（三态见 {@link BareProjection}）。
+     *
+     * <p>查表复用 {@link #resolve}：它先按原文命中 refmap 的键，再按「同名 + 描述符相容」兜底，兜底只在唯一时成立。
+     * 混合类的键两种写法（内部名 / 点分）都要试——refmap 的 JSON 键没有统一形态。
+     *
+     * @param mixinClassInternalName 混合类（refmap 的键）
+     * @param targetClassInternalName 已经翻译到宿主命名空间的目标类（判 {@link BareProjection.ForeignOwner} 用）
+     * @param name 制品里写的裸名，例如 {@code tick}
+     */
+    public BareProjection projectBareName(
+            String mixinClassInternalName, String targetClassInternalName, String name) {
+        Resolved resolved = resolve(mixinClassInternalName, name);
+        if (resolved == null && mixinClassInternalName.indexOf('/') >= 0) {
+            resolved = resolve(mixinClassInternalName.replace('/', '.'), name);
+        }
+        if (resolved == null || resolved.member() == null || resolved.member().isBlank()) {
+            return new BareProjection.NotCovered(mixinClassInternalName, name);
+        }
+        // owner 的写法两种都有：refmap 里常见点分（`net.minecraft.class_3218`），调用方给的是内部名。
+        // 只比「同一个类」，不因点斜杠把命中的一条判成外类——那会把刚刚投好的影记成 ForeignOwner。
+        // 对外一律交**内部名**：整条链（宿主类表、成员表、调用方）都用斜杠形态，交点分会让下游多一次换算，
+        // 而「两处各换一次」正是坐标对不上的老路。
+        String owner = internalForm(resolved.ownerClass());
+        if (!internalForm(targetClassInternalName).equals(owner)) {
+            return new BareProjection.ForeignOwner(owner, resolved.member());
+        }
+        return new BareProjection.Projected(owner, resolved.member());
+    }
+
+    /**
      * 一次成员解析结果。
      *
      * @param member      intermediary 成员（{@code name(descriptor)} 或 {@code name:descriptor}）

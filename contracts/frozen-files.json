@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.366",
+  "frozenVersion" : "1.2.367",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 340（#711 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/inject/SelectorHandlerTailTest.java（选择器 handler 尾部形参剥离的判据用例）。冻结根外的产品面：src/main/java/dev/unimute/inject/SelectorParser.java。判据按 Mixin 语义：查成员前剥掉方法描述符尾部连续的 CallbackInfo 形参——上游允许处理器方法在尾部追加 CallbackInfo 与 CallbackInfoReturnable，而目标成员的描述符里没有它们；中间位置的 CallbackInfo 不剥（那不是尾部追加，剥了会命中错误的成员），这一点有用例守着；剥完之后仍找不到就退回原文描述符按老路拒绝，不做二次猜测。这一笔不新增拒绝码、不放宽任何拒绝判据，只把尾部形态的查找补正，找不到的路径保持原样拒绝。",
-    "added" : [ "src/test/java/dev/unimute/inject/SelectorHandlerTailTest.java" ],
+    "reason" : "批 341（#702 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/convert/RefMapBareNameProjectionTest.java（四条：Projected / NotCovered / ForeignOwner / Unavailable 各一条）。冻结根外的产品面：src/main/java/dev/unimute/convert/RefMap.java、src/main/java/dev/unimute/inject/SrgMemberProjection.java（补 translateBareName，default 未动）、src/main/java/dev/unimute/host/HostNamespaceTranslation.java。判据：裸名选择器查成员前先按该制品自己的 refmap 投影成 owner#name(desc)，结果是四态——Projected（投影出来了）/ NotCovered（表读了但没有这个名字，归我方债）/ ForeignOwner（只记 bare-refmap-foreign，不判成员不存在）/ Unavailable（这一份混合类没有可用表）；map==null 的静默空返回已消除，absence 由 Unavailable 带出去，而不许折成空集——否则「我们没取到表」与「查了这个名字不存在」在数据上同形。不改判据宽度、不把找不到当放过。",
+    "added" : [ "src/test/java/dev/unimute/convert/RefMapBareNameProjectionTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1743,6 +1743,11 @@
     "added" : [ "src/test/java/dev/unimute/inject/SelectorHandlerTailTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 341（#702 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/convert/RefMapBareNameProjectionTest.java（四条：Projected / NotCovered / ForeignOwner / Unavailable 各一条）。冻结根外的产品面：src/main/java/dev/unimute/convert/RefMap.java、src/main/java/dev/unimute/inject/SrgMemberProjection.java（补 translateBareName，default 未动）、src/main/java/dev/unimute/host/HostNamespaceTranslation.java。判据：裸名选择器查成员前先按该制品自己的 refmap 投影成 owner#name(desc)，结果是四态——Projected（投影出来了）/ NotCovered（表读了但没有这个名字，归我方债）/ ForeignOwner（只记 bare-refmap-foreign，不判成员不存在）/ Unavailable（这一份混合类没有可用表）；map==null 的静默空返回已消除，absence 由 Unavailable 带出去，而不许折成空集——否则「我们没取到表」与「查了这个名字不存在」在数据上同形。不改判据宽度、不把找不到当放过。",
+    "added" : [ "src/test/java/dev/unimute/convert/RefMapBareNameProjectionTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1879,6 +1884,7 @@
     "src/test/java/dev/unimute/convert/RealArtifactQuotaTest.java" : [ "allEntryCount", "everyRealArtifactInTheCorpusOpensUnderTheNewQuotas", "fileEntryCount", "theFourLargeArtifactsThatTheFormerEntryCapRejectedNowPass" ],
     "src/test/java/dev/unimute/convert/RealArtifactTest.java" : [ "acceptsInlineCommentsAndMultilineLiteralDescriptions", "assertDetailContains", "assertRefusalCode", "describe", "describeAll", "downloadRecipe", "everyRealArtifactEndsInAPlanOrASpecificRefusal", "fabricAndForgeArtifactsReachTheirOwnConclusions", "fabricEnvironmentStarStillConverts", "mapsCuriosShapedMixinConfigKeysThroughThePipeline", "mapsInjectorsDefaultRequireThroughThePipeline", "optionalMixinTargetMissingStillPlansWithSkipped", "plansAFixedSampleWhoseModClassTakesInjectedConstructorArguments", "refusesAFixedSampleWithTwoPublicConstructors", "refusesAFixedSampleWithoutAnyPublicConstructor", "refusesTheFileJarVersionPlaceholderWithoutAManifest", "requireCorpus", "resolvesTheFileJarVersionPlaceholderFromTheManifest", "sha256" ],
     "src/test/java/dev/unimute/convert/RefMapBareNameKeyTest.java" : [ "bareNameKeyRenamesTheMemberThatCarriesADescriptor", "bareNameKeyWithAnotherDescriptorIsNotRenamed", "descriptorCarryingKeyStaysExactMatchOnly", "sameNameEntriesPickTheDescriptorCompatibleOne" ],
+    "src/test/java/dev/unimute/convert/RefMapBareNameProjectionTest.java" : [ "aBareNameCoveredByTheArtifactsRefMapIsProjected", "aBareNameDeclaredOnAnotherClassIsForeignOwner", "aBareNameMissingFromTheRefMapIsNotCovered", "theMixinKeyIsLookedUpInBothSpellings" ],
     "src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java" : [ "anExplicitBareClassEntryStillWins", "classRenameIsDerivedFromMemberEntriesWhenNoBareEntryExists" ],
     "src/test/java/dev/unimute/convert/RefMapClassRenameTest.java" : [ "bareClassNameEntryRenamesTheTargetClass", "dottedMixinKeyInTheRefmapIsAlsoAccepted", "emptyTableNeitherRenamesNorResolves", "memberEntryIsNotMistakenForAClassMapping", "unknownMixinHasNoRenames" ],
     "src/test/java/dev/unimute/convert/RefMapFieldEntryTest.java" : [ "fieldEntryIsCarriedAndResolves", "fieldEntryIsNotMistakenForAClassRename", "methodEntryStillCarriesItsOwnerClass", "unreadableValueIsRecordedInsteadOfDroppedSilently" ],
@@ -3048,6 +3054,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/convert/RefMapBareNameKeyTest.java",
     "sha256" : "470e31fab54b7f9713a81a7bcb629006143309f1e175bbf0c89bae4704ed0403"
+  }, {
+    "path" : "src/test/java/dev/unimute/convert/RefMapBareNameProjectionTest.java",
+    "sha256" : "30d301ddd23ef9a559ff04f93522d2134a66d12f8b166b0007532a56f6cfb2cd"
   }, {
     "path" : "src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java",
     "sha256" : "bd91460010e72aa0909956801c1fcf87cdf553714dd0fa3336c37b4611581e04"
