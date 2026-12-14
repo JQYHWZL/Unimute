@@ -272,25 +272,43 @@ abstract class SelectorParser implements InjectionAnnotationParser {
             // 记成「模组写错了成员」。只有 `m_` 形态过表，别的裸名不是 SRG 名，过表只会靠巧合命中。
             String bareForLookup = bare;
             boolean srgTableMissed = false;
+            boolean srgTableUnavailable = false;
+            boolean srgTableAmbiguous = false;
             if (BareNameExpansion.isSrgBareName(bare)) {
-                java.util.List<String> projected = BareNameExpansion.projectSrgBareName(bare);
-                if (projected.size() > 1) {
-                    rejections.add(refuse(context, InjectionRejectionCode.TARGET_MEMBER_AMBIGUOUS,
-                            "裸名选择器 " + bare + " 在 SRG→intermediary 表里有多条同名候选：" + projected
-                                    + "；不替模组挑一个（挑错会把注入静默挪到另一个成员上）"));
-                    continue;
+                switch (BareNameExpansion.projectSrgBareName(bare)) {
+                    case dev.unimute.convert.SrgMapping.BareLookup.TableUnavailable unavailable -> {
+                        rejections.add(refuse(context, InjectionRejectionCode.SRG_PROJECTION_UNAVAILABLE,
+                                "裸名选择器 " + bare + " 是 SRG 名，但 SRG→intermediary 表这一次不可用（"
+                                        + unavailable.code() + "：" + unavailable.detail()
+                                        + "）；投影不了它，不许当成「表里没有这个名字」"));
+                        srgTableUnavailable = true;
+                    }
+                    case dev.unimute.convert.SrgMapping.BareLookup.NotInTable notInTable ->
+                            srgTableMissed = notInTable.name().equals(bare);
+                    case dev.unimute.convert.SrgMapping.BareLookup.Candidates candidates -> {
+                        if (candidates.members().size() > 1) {
+                            rejections.add(refuse(context, InjectionRejectionCode.TARGET_MEMBER_AMBIGUOUS,
+                                    "裸名选择器 " + bare + " 在 SRG→intermediary 表里有多条同名候选："
+                                            + candidates.members()
+                                            + "；不替模组挑一个（挑错会把注入静默挪到另一个成员上）"));
+                            srgTableAmbiguous = true;
+                        } else {
+                            String resolved = candidates.members().get(0);
+                            int srgParen = resolved.indexOf('(');
+                            int srgColon = resolved.indexOf(':');
+                            bareForLookup = srgParen > 0
+                                    ? resolved.substring(0, srgParen)
+                                    : (srgColon > 0 ? resolved.substring(0, srgColon) : resolved);
+                            System.out.println("bare-srg-projected bare=" + bare + " -> " + resolved
+                                    + " owner=" + targetClass);
+                        }
+                    }
                 }
-                if (projected.size() == 1) {
-                    String resolved = projected.get(0);
-                    int srgParen = resolved.indexOf('(');
-                    int srgColon = resolved.indexOf(':');
-                    bareForLookup = srgParen > 0
-                            ? resolved.substring(0, srgParen)
-                            : (srgColon > 0 ? resolved.substring(0, srgColon) : resolved);
-                    System.out.println("bare-srg-projected bare=" + bare + " -> " + resolved
-                            + " owner=" + targetClass);
-                } else {
-                    srgTableMissed = true;
+                if (srgTableAmbiguous || srgTableUnavailable) {
+                    // 多条同名候选已记 TARGET_MEMBER_AMBIGUOUS；表不可用已带码记下「投影不了」。
+                    // 两种都不再拿 SRG 原文去查宿主成员表——那会再记一条「成员不存在」，
+                    // 把我们自己这一档写成了模组的问题。
+                    continue;
                 }
             }
             java.util.Set<String> hostNames = context.bareNames(targetClass, bareForLookup);
