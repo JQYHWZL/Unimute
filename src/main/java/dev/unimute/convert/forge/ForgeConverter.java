@@ -1202,12 +1202,14 @@ public final class ForgeConverter {
         }
 
         private JsonNode readMixinConfig(String configEntry) {
+            byte[] content = jar.requireEntry(configEntry);
             try {
-                return new ObjectMapper().readTree(jar.requireEntry(configEntry));
+                return new ObjectMapper().readTree(content);
             } catch (IOException unreadable) {
                 refuseModDefect(
                         Refusals.MIXIN_CONFIG_UNREADABLE,
-                        "Mixin 配置 " + configEntry + " 不是合法 JSON: " + unreadable.getMessage(),
+                        "Mixin 配置 " + configEntry + " 不是合法 JSON: " + unreadable.getMessage()
+                                + dev.unimute.convert.DescriptorJson.failureSite(content, unreadable),
                         List.of(configEntry));
                 throw new IllegalStateException("拒绝记录必须终止流程");
             }

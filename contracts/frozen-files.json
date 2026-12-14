@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.355",
+  "frozenVersion" : "1.2.356",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 58 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期一次补 5 枚 io.netty 族：codec/handler/resolver/transport-classes-epoll/transport-native-unix-common，真源是 1.20.1 version json 的 include_in_classpath 而不是我们的 compileOnly 表；io/netty 无自有垫片，复核为 0 个自有类）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
-    "added" : [ ],
-    "changed" : [ "build.gradle（8ebbfd2497ccc994d90116364f0e18371c11ff0bd87ae28eef8e8e668c14cb89 → f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17）", "contracts/compat.json（690059794f28dae245780578243d664ff302296efe0ca3f2e0800ed5cb267c9a → 1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc）" ],
+    "reason" : "批 61b2（#676 与 #681 两笔合账，因 main 前进重切），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。本笔因 main 前进重切、链锚由 9763f40e3b668fd6 换为 #671 那条（seq 329 / 1.2.355）、内容清单一字未变。冻结根内新增 3 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java、src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java、src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java。变更：src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java、src/test/java/dev/unimute/host/ClientModelIdentifierTest.java、src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java。第三件的测试方法有改名：dev.unimute.host.ClientModelDeclarationNoParentTest#aModelWithRuntimeGeometryIsStillAGap 改名为 dev.unimute.host.ClientModelDeclarationNoParentTest#aModelWithVanillaGeometryKeysIsAccepted，旧方法名不再存在，即 CLS-024 要求的删除需声明那一条点名的对象；改名原因是判据由带 runtime geometry 即记缺口翻成原版几何键即接受。该翻转有原版字节依据、属记账纠正而非放宽：javap -c -p -cp libs/minecraft-1.20.1-intermediary.jar 执行 net.minecraft.class_793$class_795 只出现常量串 ambientocclusion 两处、display 两处、elements 两处、gui_light 两处、overrides 两处、parent 一处、textures 两处，全类没有 render_type、没有 loader、没有 minecraft:geometry，说明这些键原版本来就能反序列化，此前记成能力缺口是记账错。另 #676 的真实崩溃点只在 convert/LoaderClaims.mixinClassesOf 的描述符读取截断处，其余入口只补上行列号与字节偏移与条目长度、并把 NativePackage 的锁段与声明段两个 try 拆开，不构成修复三处崩溃的说法；该笔产品侧改动不在冻结根内。build.gradle 未动，故 contracts/compat.json 不随本笔重算。",
+    "added" : [ "src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java", "src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java", "src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java（1de44caa07e5339ebb0e83ea4381bb131b53aa0d1a12dcf25f5b8bd249599af5 → dd092fce1375e562a1dbdcf7e92ab09bd04fa0622319f0898297b122ec7ddf20）", "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java（6eace138a9eeaf3cd01c93c903aca73afa0ac11779832be191939ffa6e9bc6fe → 5d5b6c6e8e7baa3433e60a0db0ed35f70150c573b64156bffe7c462d59b47cb3）", "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java（f1ef1795e9d2dcb9c61ae6829244468c63842b591b12381facaabc1c8c9504b6 → 4fedfd72ce0cb226fca3383ce93715c9eca1fec162af33a459279882568f098d）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1688,6 +1688,11 @@
     "added" : [ ],
     "changed" : [ "build.gradle（8ebbfd2497ccc994d90116364f0e18371c11ff0bd87ae28eef8e8e668c14cb89 → f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17）", "contracts/compat.json（690059794f28dae245780578243d664ff302296efe0ca3f2e0800ed5cb267c9a → 1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 61b2（#676 与 #681 两笔合账，因 main 前进重切），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。本笔因 main 前进重切、链锚由 9763f40e3b668fd6 换为 #671 那条（seq 329 / 1.2.355）、内容清单一字未变。冻结根内新增 3 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java、src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java、src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java。变更：src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java、src/test/java/dev/unimute/host/ClientModelIdentifierTest.java、src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java。第三件的测试方法有改名：dev.unimute.host.ClientModelDeclarationNoParentTest#aModelWithRuntimeGeometryIsStillAGap 改名为 dev.unimute.host.ClientModelDeclarationNoParentTest#aModelWithVanillaGeometryKeysIsAccepted，旧方法名不再存在，即 CLS-024 要求的删除需声明那一条点名的对象；改名原因是判据由带 runtime geometry 即记缺口翻成原版几何键即接受。该翻转有原版字节依据、属记账纠正而非放宽：javap -c -p -cp libs/minecraft-1.20.1-intermediary.jar 执行 net.minecraft.class_793$class_795 只出现常量串 ambientocclusion 两处、display 两处、elements 两处、gui_light 两处、overrides 两处、parent 一处、textures 两处，全类没有 render_type、没有 loader、没有 minecraft:geometry，说明这些键原版本来就能反序列化，此前记成能力缺口是记账错。另 #676 的真实崩溃点只在 convert/LoaderClaims.mixinClassesOf 的描述符读取截断处，其余入口只补上行列号与字节偏移与条目长度、并把 NativePackage 的锁段与声明段两个 try 拆开，不构成修复三处崩溃的说法；该笔产品侧改动不在冻结根内。build.gradle 未动，故 contracts/compat.json 不随本笔重算。",
+    "added" : [ "src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java", "src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java", "src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java（1de44caa07e5339ebb0e83ea4381bb131b53aa0d1a12dcf25f5b8bd249599af5 → dd092fce1375e562a1dbdcf7e92ab09bd04fa0622319f0898297b122ec7ddf20）", "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java（6eace138a9eeaf3cd01c93c903aca73afa0ac11779832be191939ffa6e9bc6fe → 5d5b6c6e8e7baa3433e60a0db0ed35f70150c573b64156bffe7c462d59b47cb3）", "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java（f1ef1795e9d2dcb9c61ae6829244468c63842b591b12381facaabc1c8c9504b6 → 4fedfd72ce0cb226fca3383ce93715c9eca1fec162af33a459279882568f098d）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1844,6 +1849,7 @@
     "src/test/java/dev/unimute/convert/TargetVersionLoaderLineTest.java" : [ "acceptsArtifactWhoseLoaderLineIsOurOwnLine", "brokenMinecraftRangeIsReportedWithRawText", "descriptorReadsMinecraftVersionAndLoaderDependency", "infersFromTopLevelLoaderVersionAlone", "olderLoaderLineIsNotARefusal", "refusesArtifactWhoseLoaderLineIsNewerEvenWhenMinecraftRangeIsVacuous", "unheardOfLoaderNumberIsAnObservationNotARefusal" ],
     "src/test/java/dev/unimute/convert/TargetVersionUnknownLineTest.java" : [ "declaredMinecraftRangeOutranksTheLoaderLine", "fabricLoaderNumberingNeverCountsAsAnUnknownLine", "forgeSixtyTwoLineIsAnUnknownLine", "neoforgeTwentySixLineIsAnUnknownLine", "olderButKnownLowerBoundsStillPass", "unknownLineIsRefusedWithItsOwnCodeOnTheProductPath", "unknownMinorOrTautologicalLowerBoundStaysAnObservation" ],
     "src/test/java/dev/unimute/convert/TinyNamespaceGuardTest.java" : [ "memberDescriptorNamespaceMustMatchClassRowNamespace", "realSrgToIntermediaryTableKeepsDescriptorsInTheSourceNamespace" ],
+    "src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java" : [ "truncatedFabricDescriptorCarriesTheTruncationPosition", "truncatedMixinConfigIsRefusedWithCodeAndPosition", "truncatedNativeLockIsRefusedWithItsOwnPosition" ],
     "src/test/java/dev/unimute/convert/UnknownMetadataKeyGapTest.java" : [ "unknownFabricTopLevelKeyIsAGapAndTheArtifactStillConverts", "unknownMixinConfigKeyIsAGapAndTheArtifactStillConverts", "unknownModsTomlTopLevelKeyIsAGapAndTheArtifactStillConverts" ],
     "src/test/java/dev/unimute/convert/UnselectedDescriptorAccessWidenerTest.java" : [ "aSingleDescriptorArtifactGetsNoSuchLineAtAll", "theOtherEventCodesKeepTheirOwnShapes", "unselectedFabricDescriptorStillReportsItsAccessWidener" ],
     "src/test/java/dev/unimute/convert/forge/AccessTransformerBlockTest.java" : [ "aBlockWithoutFileSaysSoInsteadOfGuessing", "anArrayInsideTheBlockIsKeptVerbatimRatherThanDropped", "declaration", "theBlockCarriesFileNamespaceAndType", "theClassicArrayFormKeepsItsOwnDeclarationName" ],
@@ -1922,9 +1928,11 @@
     "src/test/java/dev/unimute/host/CallbackInfoBehaviourTest.java" : [ "cancelStopsTheTargetMethodBeforeItsRemainingBody", "cancelWithoutCancellableThrowsTheUpstreamExceptionType", "println", "readingAnUnsetReturnValueYieldsTheZeroValue" ],
     "src/test/java/dev/unimute/host/ClassLinkSweepTest.java" : [ "assumeRealJar", "constants", "format", "handle", "jdkNamespace", "line", "platformOnly", "record", "references", "report", "resolves", "sweepCatchesRawClientJarBytesAtTheRenderSystemDescriptor", "swept", "type", "types", "visit", "visitFieldInsn", "visitInvokeDynamicInsn", "visitLdcInsn", "visitMethodInsn", "visitTypeInsn", "wholeGameLinksAgainstItselfAndVerifies" ],
     "src/test/java/dev/unimute/host/ClassTransformsTest.java" : [ "aPrivateConstructorStaysPrivateAndANestedTypeIsNotTouched", "aSameShapedClassOutsideTheWhitelistIsReturnedUntouched", "assertArrayEq", "everyWhitelistedRuleCitesAClauseThatExists", "installIsSelfEvidentEvenWithZeroHits", "theRealEnchantmentCategoryLosesAbstractSoItCanBeInstantiated", "theRealIngredientLosesFinalAndKeepsEveryOtherClassBit" ],
-    "src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java" : [ "aModelWithRuntimeGeometryIsStillAGap", "aModelWithoutParentIsAcceptedAsADeclaration", "aPresentParentIsStillValidated", "theParentSlotCannotBeNullSoConsumersCannotNpe" ],
-    "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java" : [ "aModelWithElementsIsStillRecordedAsUnsupported", "aPlainModelPathBecomesALowercaseNamespacePath" ],
-    "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java" : [ "aModelCarryingOnlyMetadataKeysIsAccepted", "anElementModelIsStillAGapAndTheReasonNamesTheGeometricKey", "renderTypeIsNotSwallowed", "severalOffendingKeysAreAllListed" ],
+    "src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java" : [ "aBooleanAmbientOcclusionIsAcceptedWithTheModel", "aNonBooleanAmbientOcclusionIsStillAGap", "ambientOcclusionDoesNotTurnAKnownGeometryModelIntoAGap", "renderTypeIsStillAGap" ],
+    "src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java" : [ "aModelWithVanillaGeometryKeysIsAccepted", "aModelWithoutParentIsAcceptedAsADeclaration", "aPresentParentIsStillValidated", "theParentSlotCannotBeNullSoConsumersCannotNpe" ],
+    "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java" : [ "aModelWithElementsIsAcceptedBecauseVanillaDrawsIt", "aPlainModelPathBecomesALowercaseNamespacePath" ],
+    "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java" : [ "aBedrockGeometryModelIsStillAGap", "aLoaderModelIsStillAGapAndTheReasonSpeaksOfMissingGeometry", "aModelCarryingOnlyMetadataKeysIsAccepted", "anElementModelIsAcceptedBecauseVanillaDrawsIt", "displayAndOverridesAreAcceptedToo", "renderTypeIsNotSwallowed", "severalGapKeysAreAllListed" ],
+    "src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java" : [ "aModelNobodyReferencesIsNotReportedAsAGap", "aModelReferencedByABlockstateIsStillReported", "itemModelsAreEntryPointsEvenWithoutBlockstates", "theParentChainOfAReferencedModelIsInsideTheClosure" ],
     "src/test/java/dev/unimute/host/CompileViewSupersetTest.java" : [ "aViewThatDropsAMemberIsRefused", "aViewThatDropsAWholeClassIsRefused", "aViewThatOnlyWidensAccessOrAddsMembersIsAccepted", "constructor", "method" ],
     "src/test/java/dev/unimute/host/ConstructorAbsenceAttributionTest.java" : [ "aMissingConstructorIsReportedAsConstructorAbsenceNotMissingMethod" ],
     "src/test/java/dev/unimute/host/ConstructorEntrypointTest.java" : [ "anEntrypointDeclaredAsConstructorIsResolvedAndInvoked" ],
@@ -3038,6 +3046,9 @@
     "path" : "src/test/java/dev/unimute/convert/TinyNamespaceGuardTest.java",
     "sha256" : "fc7848f43a64b05dd66c859f4861d1ba1eadd02dcc983a3df79fb48dd655c5fc"
   }, {
+    "path" : "src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java",
+    "sha256" : "17a648e84e8405b8ad54f351c1330162d7f203b32d2c541c855ec2123664c3e0"
+  }, {
     "path" : "src/test/java/dev/unimute/convert/UnknownMetadataKeyGapTest.java",
     "sha256" : "09e3b0d3539d6f3d1fc764b94dcfa4f78e1c9dfea261581940bbdd1e2b18096d"
   }, {
@@ -3272,14 +3283,20 @@
     "path" : "src/test/java/dev/unimute/host/ClassTransformsTest.java",
     "sha256" : "f51c786668072fd95700e85bfbdaf5ab2a5e3ff303979f2cc3d3c620a16786de"
   }, {
+    "path" : "src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java",
+    "sha256" : "bce236265497f12aec598e9f0cabaae06fcf8a825bbb182a11473fae4c2231e3"
+  }, {
     "path" : "src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java",
-    "sha256" : "1de44caa07e5339ebb0e83ea4381bb131b53aa0d1a12dcf25f5b8bd249599af5"
+    "sha256" : "dd092fce1375e562a1dbdcf7e92ab09bd04fa0622319f0898297b122ec7ddf20"
   }, {
     "path" : "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java",
-    "sha256" : "6eace138a9eeaf3cd01c93c903aca73afa0ac11779832be191939ffa6e9bc6fe"
+    "sha256" : "5d5b6c6e8e7baa3433e60a0db0ed35f70150c573b64156bffe7c462d59b47cb3"
   }, {
     "path" : "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java",
-    "sha256" : "f1ef1795e9d2dcb9c61ae6829244468c63842b591b12381facaabc1c8c9504b6"
+    "sha256" : "4fedfd72ce0cb226fca3383ce93715c9eca1fec162af33a459279882568f098d"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java",
+    "sha256" : "cf816dcdce0c63b3f07e1e170ab296f434a72790b9cfee30173c114601649142"
   }, {
     "path" : "src/test/java/dev/unimute/host/CompileViewSupersetTest.java",
     "sha256" : "c17203828da74419a3ee8a410a9656d4dd251cf404342275610360a10859c5ba"

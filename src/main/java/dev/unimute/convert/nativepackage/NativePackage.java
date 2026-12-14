@@ -101,14 +101,24 @@ public final class NativePackage {
     }
 
     private static Result verify(Path jar, ZipFile zip, byte[] declareBytes, byte[] lockBytes) throws IOException {
+        // 两份分开解析：合在一个 try 里时，报出来的理由说不清是 lock 还是 declare 坏了，更说不出坏在第几行。
         JsonNode lock;
         JsonNode declare;
         try {
             lock = JSON.readTree(lockBytes);
+        } catch (IOException unreadable) {
+            String detail = "lock.json 不是合法 JSON：" + unreadable.getMessage()
+                    + dev.unimute.convert.DescriptorJson.failureSite(lockBytes, unreadable);
+            reportDefect(NativeCodes.PACKAGE_LOCK_MISMATCH, detail);
+            return refused(NativeCodes.PACKAGE_LOCK_MISMATCH, detail);
+        }
+        try {
             declare = JSON.readTree(declareBytes);
         } catch (IOException unreadable) {
-            reportDefect(NativeCodes.PACKAGE_LOCK_MISMATCH, "lock/declare 不是合法 JSON：" + unreadable.getMessage());
-            return refused(NativeCodes.PACKAGE_LOCK_MISMATCH, "lock/declare 不是合法 JSON：" + unreadable.getMessage());
+            String detail = "declare.json 不是合法 JSON：" + unreadable.getMessage()
+                    + dev.unimute.convert.DescriptorJson.failureSite(declareBytes, unreadable);
+            reportDefect(NativeCodes.PACKAGE_LOCK_MISMATCH, detail);
+            return refused(NativeCodes.PACKAGE_LOCK_MISMATCH, detail);
         }
         if (!"1".equals(lock.path("schema").asText(""))) {
             return refused(NativeCodes.PACKAGE_LOCK_MISMATCH, "lock.schema 不是 1，读到的是「"
@@ -209,8 +219,10 @@ public final class NativePackage {
         try {
             descriptor = JSON.readTree(fabric);
         } catch (IOException unreadable) {
-            reportDefect(NativeCodes.DECLARATION_CONFLICT, "fabric.mod.json 读不出来：" + unreadable.getMessage());
-            notes.add(NativeCodes.DECLARATION_CONFLICT + " detail=fabric.mod.json 读不出来：" + unreadable.getMessage());
+            String detail = "fabric.mod.json 读不出来：" + unreadable.getMessage()
+                    + dev.unimute.convert.DescriptorJson.failureSite(fabric, unreadable);
+            reportDefect(NativeCodes.DECLARATION_CONFLICT, detail);
+            notes.add(NativeCodes.DECLARATION_CONFLICT + " detail=" + detail);
             return;
         }
         String declaredId = declare.path("mod").path("id").asText("");
