@@ -1254,8 +1254,11 @@ public final class HostRunner implements AutoCloseable {
      * 同一批类在客户端声明那一栏的形式：客户端侧的总线同样没接。
      *
      * <p>与 {@link #eventScansOf} 共用一份扫描结果：两栏各扫一遍就是两份判据，将来必然对不上。
+     *
+     * <p><b>包内可见仅供同包用例走产品记账路径</b>（{@code ClientDeclarationsReportTest} 用它验
+     * 「第二次扫描不残留第一次条目」）；产品调用点只有 {@link HostRunner} 自己。
      */
-    private static List<ClientScanResult<ClientRegistration>> clientScansOf(
+    static List<ClientScanResult<ClientRegistration>> clientScansOf(
             String modId,
             EventSubscriberScanner.Scan subscribers,
             ClientHookScanner.Scan hooks,
@@ -1285,6 +1288,10 @@ public final class HostRunner implements AutoCloseable {
         System.out.println(clientSummary(modId, subscribers.scannedClasses(),
                 subscribers.subscriberClasses().size(), hooks.scannedClasses(), registrations.size(),
                 models, unmapped.size()));
+        // 同一批对象再记一条进台账：落盘（unimute-report.json）读的就是它，不重算。
+        ClientDeclarationLedger.add(ClientDeclarationsReport.entryOf(
+                modId, subscribers.scannedClasses(), subscribers.subscriberClasses().size(),
+                hooks.scannedClasses(), registrations.size(), models, unmapped.size()));
         return List.of(new ClientScanResult<ClientRegistration>(registrations, unmapped, true));
     }
 
@@ -1389,6 +1396,8 @@ public final class HostRunner implements AutoCloseable {
      */
     static Map<String, ModDeclarations> declarationsOf(List<UmIr.Mod> mods, Map<String, Path> jarsByFileName)
             throws IOException {
+        // 一次扫描开始：清掉上一轮的客户端读数，再逐件记（与 stdout 摘要行同一批对象）。
+        ClientDeclarationLedger.begin();
         Map<String, ModDeclarations> declarations = new LinkedHashMap<>();
         for (UmIr.Mod mod : mods) {
             // 一件制品可能是嵌套的（{@code 外层.jar!/内层.jar}）：用同一个解析器读它里的类，

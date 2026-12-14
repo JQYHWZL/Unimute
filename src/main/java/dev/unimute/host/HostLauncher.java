@@ -1050,7 +1050,8 @@ public final class HostLauncher {
             refuseReportWithoutGameDir(out);
             return;
         }
-        LoadReportWriter.write(report, delivered, gameDir.get(), out, phase, survey);
+        LoadReportWriter.write(report, delivered, gameDir.get(), out, phase, survey,
+                ClientDeclarationLedger.snapshot());
     }
 
     /**
