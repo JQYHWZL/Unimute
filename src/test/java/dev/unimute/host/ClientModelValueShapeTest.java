@@ -107,7 +107,7 @@ class ClientModelValueShapeTest {
     }
 
     @Test
-    void theSummaryLineCountsNestedJarsAsUnscanned(@TempDir Path dir) throws IOException {
+    void theSummaryLineSaysPartialWhenNestedJarsWereNotScanned(@TempDir Path dir) throws IOException {
         Map<String, byte[]> files = new LinkedHashMap<>();
         files.put("assets/demo/models/item/x.json",
                 "{\"parent\":\"minecraft:block/cube_all\"}".getBytes(StandardCharsets.UTF_8));
@@ -116,15 +116,17 @@ class ClientModelValueShapeTest {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(jar);
 
         String summary = HostRunner.clientSummary("demo", 0, 0, 0, 0, scan, 0);
-        assertTrue(summary.contains("nested-unscanned=1"),
-                "嵌套 jar 里的 blockstates 我们没看，必须在这一行承认：" + summary);
+        assertTrue(summary.contains("closure=partial,nested-unscanned=1"),
+                "嵌套 jar 里的 blockstates 我们没看，状态只能是 partial：" + summary);
+        assertTrue(!summary.contains("closure=none") && !summary.contains("closure=complete"),
+                "没看过的嵌套层不许说成「确实没有」，也不许说成 complete：" + summary);
     }
 
     @Test
-    void anUnscannedArtifactNeverPrintsZeroOrComplete() {
+    void anUnscannedArtifactNeverPrintsZeroNoneOrComplete() {
         String summary = HostRunner.clientSummary("demo", 0, 0, 0, 0, ClientModelScanner.Scan.notScanned(), 0);
         assertTrue(summary.contains("model-unreferenced=N/A(unscanned)"), summary);
-        assertTrue(summary.contains("closure=N/A(unscanned)"), "没测到不许写成 complete：" + summary);
+        assertTrue(summary.contains("closure=unscanned"), "没测到写成 unscanned，不许是 none/complete/0：" + summary);
     }
 
     private static Path jar(Path dir, Map<String, String> entries) throws IOException {

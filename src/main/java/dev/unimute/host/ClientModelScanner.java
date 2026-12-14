@@ -68,22 +68,24 @@ final class ClientModelScanner {
         }
 
         /**
-         * 闭包的可见性，一句话：{@code complete} / {@code none}（这一件没有 blockstates 条目）/
-         * {@code nested-unscanned=N}（嵌套 jar 的 blockstates 我们没看）/ 两者都缺时并列。
-         * 没扫过就是 {@code N/A(unscanned)}——「没测到」不许写成 {@code complete}。
+         * 闭包的可见性，四态互斥：
+         * {@code complete}（全读了、有 blockstates）/ {@code none}（全读了、确实没有 blockstates）/
+         * {@code partial,nested-unscanned=N}（外层读了、N 件嵌套 jar 没看）/
+         * {@code unscanned}（整个扫描没做）。
+         *
+         * <p>{@code nested-unscanned>0} 时状态只能是 {@code partial}：{@code none} 断言的是「确实没有」，
+         * 而嵌套层我们根本没看——没看过就说没有，正是这个项目反复栽的那条线。
          */
         String closure() {
             if (!scanned()) {
-                return "N/A(unscanned)";
+                return "unscanned";
             }
-            java.util.List<String> parts = new java.util.ArrayList<>();
-            if (!blockstatesPresent) {
-                parts.add("none");
-            }
+            // 有没看过的嵌套 jar 时，状态只能是 partial：不许说 none（那是断言「确实没有 blockstates」，
+            // 而嵌套层我们根本没看），也不许说 complete。
             if (nestedJars > 0) {
-                parts.add("nested-unscanned=" + nestedJars);
+                return "partial,nested-unscanned=" + nestedJars;
             }
-            return parts.isEmpty() ? "complete" : String.join(",", parts);
+            return blockstatesPresent ? "complete" : "none";
         }
 
         static Scan notScanned() {
