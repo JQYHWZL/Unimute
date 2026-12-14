@@ -101,11 +101,69 @@ fi
 # 判据（任一即可）：`Exception in thread "main"` 行首；`Caused by:` 行首；
 # 行首就是 `java.lang.NoClassDefFoundError:` / `<某异常类>Error:|Exception:` 且带冒号。
 UNIMUTE_EXC_FORM='^(Exception in thread "main"|Caused by: |java\.lang\.[A-Za-z]*Error: |[A-Za-z0-9_.$]+(Error|Exception): )'
-if awk -v re="$UNIMUTE_EXC_FORM" '/UNIMUTE_LAUNCH[ ]/{seen=1; next} seen && $0 ~ re {print; found=1} END{exit found?1:0}' "$LOG" >/dev/null; then
+
+# E2 的**唯一豁免**：原版自己捕获的离线鉴权失败。
+#
+# 原版字节码证据（`javap -c -p`，`Minecraft.<init>` 里 catch Throwable）：401 走到
+# `LOGGER.error("Failed to verify authentication", …)` → 降级 `UserApiService.OFFLINE` → **继续启动**。
+# 沙箱用的是离线假凭据，所以这一条每次都会触发——它不是我们的缺陷，也不是模组的问题。
+#
+# 但**只按类型、或只按文本排除会把真 401 一起放掉**（「判据写宽」的老坑）。所以三个条件**缺一不可**：
+#   ① 上一行是 `[Render thread/ERROR]: Failed to verify authentication`
+#   ② 这一行是 `com.mojang.authlib.exceptions.InvalidCredentialsException`
+#   ③ 紧接着的三帧依次是 fetchProperties → createUserApiService → Minecraft.<init>
+# 三条全中才记 `NOTE E2 vanilla-offline-auth`（不进 miss）；任何一条不中，仍按真异常算。
+E2_VERDICT=$(awk '
+  { line[NR]=$0 }
+  END {
+    seen=0; real=0; excluded=0
+    for (i=1; i<=NR; i++) {
+      if (line[i] ~ /UNIMUTE_LAUNCH[ ]/) { seen=1; continue }
+      if (!seen) continue
+      if (line[i] !~ re) continue
+      prov = (i>1) ? line[i-1] : ""
+      okprov = (prov ~ /\[Render thread\/ERROR\]: Failed to verify authentication/)
+      oktype = (line[i] ~ /^com\.mojang\.authlib\.exceptions\.InvalidCredentialsException/)
+      # 栈：从下一行起收集前三帧
+      f1=""; f2=""; f3=""; n=0
+      for (j=i+1; j<=NR && n<3; j++) {
+        if (line[j] ~ /^[ 	]+at /) {
+          n++
+          if (n==1) f1=line[j]
+          else if (n==2) f2=line[j]
+          else f3=line[j]
+        } else if (line[j] !~ /^[ 	]*$/) break
+      }
+      okstack = (f1 ~ /fetchProperties/ && f2 ~ /createUserApiService/ && f3 ~ /Minecraft\.<init>/)
+      if (okprov && oktype && okstack) { excluded++; last_ex=line[i] }
+      else { real++; if (real==1) first=line[i] }
+    }
+    # 用 print 拼，不用 printf 里的转义：这条 awk 程序写在 shell 单引号里，
+    # 任何反斜杠转义都可能被写入链吃掉成真换行，从而变成「unterminated string」——
+    # 而 awk 一报错，E2_VERDICT 就是空，判据会**默认成 OK**（假绿）。下面还有一道空值守卫。
+    print "real=" real " excluded=" excluded
+    if (real>0) print "first=" first
+    if (excluded>0) print "excluded_first=" last_ex
+  }' re="$UNIMUTE_EXC_FORM" "$LOG")
+
+# 评估器自己坏了要喊：E2_VERDICT 为空说明 awk 没跑成，此时**不许**默认成 OK（那正是「判据恒绿」的形状）。
+if [ -z "${E2_VERDICT:-}" ] || ! printf '%s' "$E2_VERDICT" | grep -q '^real='; then
+    miss "E2 evaluator-failed（异常形态评估器没有输出：结论不可用，按失败记）"
+fi
+E2_REAL=$(printf %s "$E2_VERDICT" | grep -o "real=[0-9]*" | head -1 | cut -d= -f2)
+E2_EXCLUDED=$(printf %s "$E2_VERDICT" | grep -o "excluded=[0-9]*" | head -1 | cut -d= -f2)
+E2_FIRST=$(printf %s "$E2_VERDICT" | grep -o "first=.*" | head -1 | cut -d= -f2-)
+[ -n "${E2_REAL:-}" ] || E2_REAL=0
+[ -n "${E2_EXCLUDED:-}" ] || E2_EXCLUDED=0
+if [ "${E2_REAL:-0}" -eq 0 ]; then
     ok "E2 no-real-exception"
 else
     miss "E2 no-real-exception（UNIMUTE_LAUNCH 之后出现了真正的异常行）"
-    awk -v re="$UNIMUTE_EXC_FORM" '/UNIMUTE_LAUNCH[ ]/{seen=1} seen && $0 ~ re {print "     " $0; exit}' "$LOG"
+    printf '     %s
+' "$E2_FIRST"
+fi
+if [ "${E2_EXCLUDED:-0}" -gt 0 ]; then
+    echo "NOTE E2 vanilla-offline-auth excluded=$E2_EXCLUDED（原版自己捕获的离线鉴权失败：上一行 Failed to verify authentication + InvalidCredentialsException + 栈顶 fetchProperties←createUserApiService←Minecraft.<init>，三条全中才排除；不进 miss）"
 fi
 # 关键词只作对照：命中数不等于异常数，写进输出是为了下一次有人看到「0 异常但有 3 次命中」时不再困惑。
 kw=$(awk '/UNIMUTE_LAUNCH[ ]/{seen=1} seen && /NoClassDefFoundError/{n++} END{print n+0}' "$LOG")
