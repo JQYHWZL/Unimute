@@ -55,6 +55,10 @@ on:
         description: 'dist-release：true 则在打包成功后打 v<version> tag（已存在且指向别的 head 则红）'
         required: false
         default: 'false'
+      cache_salt:
+        description: '可选：写进 Gradle 缓存键的后缀，用于人为制造一次 miss（量「有缓存 vs 无缓存」耗时对照）'
+        required: false
+        default: ''
       # 只给 xver 用：跨版本相容性判定在**真实制品**上跑一遍（不是夹具）。
       # 两个带 sha256 的固定 URL 写在这个 job 里：钉住的就是这两件，换了就是换了证据。
       xver:
@@ -139,6 +143,8 @@ jobs:
       - name: Cache Gradle
         id: gradle-cache
         uses: ./.github/actions/gradle-cache
+        with:
+          salt: ${{ inputs.cache_salt }}
 
       # 1.20.1 的 mojmap 表是按 Mojang 官方字节算出来的派生品，不进版本控制（仓库已转公开）。
       # 所以编译之前先按清单钉的 sha256 现场取一次原始字节、重算、核字节与 sha256——
@@ -247,11 +253,6 @@ jobs:
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
           test --continue
 
-      # IDE（UNID-1）要「对一件制品拿到判决，但不装载」——我们这边的默认路径本来就是只判不跑
-      # （`--run` 才真执行），卡点是**没有可分发的加载器**，不是能力。所以这里打一份：
-      # `unimute-loader.jar`（主类 `dev.unimute.host.LoaderMain`）+ 依赖 + `classpath.txt` +
-      # `mappings-sha256.txt`（内容寻址）+ `README.txt`。不动 `build.gradle`：只用 JDK 的 `jar`
-      # 与已有的 `printRuntimeClasspath`。
       - name: Loader distribution (judge-only, no install)
         if: always() && steps.build.outcome == 'success'
         run: bash scripts/loader-dist.sh
@@ -1168,9 +1169,15 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('build.gradle') }}
           restore-keys: |
             gradle-${{ runner.os }}-
+
+      # `src/gameTest` 与 `src/test` 的 classpath 里都没有语料 jar：不接这一行，
+      # 「装真 fabric-api 时某能力由模组提供」这类用例只能 assumeTrue 跳过（假绿）或直接常红。
+      # 与其它作业同形：语料/库/版本 json 由这个 composite action 统一落盘并导出环境变量。
+      - name: CI inputs (Mojang libraries + 1.20.1 corpus)
+        uses: ./.github/actions/mc-inputs
 
       - name: Run gameTest
         run: >
