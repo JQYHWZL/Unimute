@@ -116,9 +116,7 @@ jobs:
           echo "**DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only** -- rules: docs/**, handoffs/**, root *.md; any non-doc path runs build" >> "$GITHUB_STEP_SUMMARY"
 
 
-  compile-static:
-    name: compile + static check
-    # 这一块只做「编译 + 静态检查 + lint + 覆盖自检」：它是两个测试分片的**共同前置**。必需检查仍然是 `build`（见文件后面的聚合作业），语义不变。
+  build:
     # doc-only PR 跳过编译与全量测试：本作业没有可编译的东西时，跑它只是烧 10 分钟。
     # `needs` 里的 doc-only 只在 PR 上产出结论；其它事件（push/dispatch）里它不存在，条件自然为真。
     needs: [doc-only]
@@ -247,33 +245,13 @@ jobs:
           bash scripts/fetch-mojang-inputs.sh
           --require 1.20.1/mojmap
 
-      # 分片清单**写死在这里**（不动态算）：片 A = `dev.unimute.host`，片 B = 其余全部顶层包。
-      # 动态算清单会让「这一发多一片、下一发少一片」变成读数差异，而分片漏测是**静默少跑**——
-      # 所以紧接着还有一步机械自检：每个 `*Test.java` 必须**恰好**落进一片，两片之和 == 全集。
-      - name: Test shard coverage (static lists must cover every *Test.java exactly once)
-        run: |
-          set -uo pipefail
-          shard_a="dev.unimute.host"
-          shard_b="dev.unimute.adapt dev.unimute.boot dev.unimute.cache dev.unimute.check dev.unimute.compat dev.unimute.contract dev.unimute.convert dev.unimute.decision dev.unimute.depend dev.unimute.failure dev.unimute.inject dev.unimute.install dev.unimute.ir dev.unimute.plan dev.unimute.preflight dev.unimute.report dev.unimute.schema dev.unimute.spec dev.unimute.symtab dev.unimute.ui net.minecraftforge org.apache.logging"
-          total=0; a=0; b=0; neither=0; both=0; unassigned=""
-          while IFS= read -r f; do
-            rel=${f#src/test/java/}
-            pkg=$(dirname "$rel" | tr '/' '.')
-            total=$((total + 1))
-            ina=0; inb=0
-            case "$pkg" in "$shard_a"|"$shard_a".*) ina=1 ;; esac
-            for p in $shard_b; do case "$pkg" in "$p"|"$p".*) inb=1 ;; esac; done
-            if [ "$ina" = "1" ] && [ "$inb" = "1" ]; then both=$((both + 1)); fi
-            if [ "$ina" = "0" ] && [ "$inb" = "0" ]; then neither=$((neither + 1)); unassigned="$unassigned $pkg"; fi
-            if [ "$ina" = "1" ]; then a=$((a + 1)); fi
-            if [ "$inb" = "1" ]; then b=$((b + 1)); fi
-          done < <(find src/test/java -name '*Test.java' | sort)
-          echo "TEST_SHARDS total=$total shard_a=$a shard_b=$b neither=$neither both=$both"
-          if [ "$neither" -ne 0 ] || [ "$both" -ne 0 ] || [ "$total" -ne "$((a + b))" ]; then
-            echo "TEST_SHARDS_FAILED kind=shard-coverage detail=未分片=$neither 双分片=$both total=$total a+b=$((a + b))"
-            echo "未分片的包（新加测试没写进分片清单）：$unassigned"
-            exit 1
-          fi
+      - name: Test
+        if: always()
+        run: >
+          bash scripts/gradle-with-retry.sh
+          --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
+          test --continue
 
       - name: Loader distribution (judge-only, no install)
         if: always() && steps.build.outcome == 'success'
@@ -735,179 +713,6 @@ jobs:
   # 那条拒绝路径**留着**（有人声称契约变了却不给理由，就该被拒）。但让它在 dispatch 上默认触发，
   # 等于每次手动跑都在 main 上留一条「拒绝」——那不是我们拒了一份坏输入，是我们没给它输入。
   # 判据在任务里，不在这一行：`reason` 是空白串时任务照样拒。
-  # 两片并行：各自重新跑 gradle（不指望跨 job 共享构建产物），CACHE 键与 compile-static 相同，所以第二片能吃到第一片存下的依赖。
-  # 分片清单写死（与 compile-static 里的 `Test shard coverage` 自检共用同一份口径）。
-  test-shard-a:
-    name: "test shard A (dev.unimute.host)"
-    needs: [doc-only, compile-static]
-    if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true') && needs.compile-static.result == 'success'
-    runs-on: ubuntu-latest
-    steps:
-      # 必须取全历史：`ContractIntegrityTest#chainIsAnchoredToGitHistory` 一类用例读祖先链，
-      # 浅 clone 下它们红的是「我们没给 git 对象」，不是代码。分片 job 是新加的，这条不能漏。
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Give the runner a git identity
-        run: |
-          git config --global user.name "unimute-ci"
-          git config --global user.email "unimute-ci@example.invalid"
-          git config --global init.defaultBranch main
-      - name: Set up JDK
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Cache Gradle
-        uses: ./.github/actions/gradle-cache
-      - name: Mojang inputs (1.20.1 mojmap table)
-        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
-      - name: "Test shard A (dev.unimute.host)"
-        run: >
-          bash scripts/gradle-with-retry.sh
-          --max-workers=2
-          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
-          test --continue --tests "dev.unimute.host.*"
-      # 失败时把「哪个用例、哪一行」带出来：本仓 `gh api .../jobs/<id>/logs` 对作业常返回 404，
-      # 只留一个「job failed」等于让人猜。JUnit XML 是 gradle 一定会写的，读它最省事。
-      - name: Test failures (shard a)
-        if: always()
-        run: |
-          set +e
-          echo '--- JUnit XML:'
-          ls build/test-results/test 2>/dev/null | head -5
-          if ls build/test-results/test/*.xml >/dev/null 2>&1; then
-            git_identity=0
-            grep -l -E '<failure|<error' build/test-results/test/*.xml 2>/dev/null | head -20 | while IFS= read -r f; do
-              echo "FAILED_FILE $(basename "$f")"
-              grep -E -A2 '<testcase[^>]*name="[^"]*"' "$f" 2>/dev/null | grep -B1 -A2 -E '<failure|<error' | head -20
-            done
-          else
-            echo 'TEST_RESULTS_ABSENT（没有 JUnit XML：说明 test 任务没跑到写报告的阶段，看构建日志）'
-          fi
-          exit 0
-      - name: Upload test results (shard a)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results-shard-a-${{ github.sha }}
-          path: |
-            build/test-results/test
-            build/reports/tests/test
-          if-no-files-found: warn
-
-      - name: Upload test report (shard A)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-report-shard-a-${{ github.sha }}
-          path: build/reports/tests/test
-          if-no-files-found: warn
-
-  test-shard-b:
-    name: "test shard B (everything except dev.unimute.host)"
-    needs: [doc-only, compile-static]
-    if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true') && needs.compile-static.result == 'success'
-    runs-on: ubuntu-latest
-    steps:
-      # 必须取全历史：`ContractIntegrityTest#chainIsAnchoredToGitHistory` 一类用例读祖先链，
-      # 浅 clone 下它们红的是「我们没给 git 对象」，不是代码。分片 job 是新加的，这条不能漏。
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Give the runner a git identity
-        run: |
-          git config --global user.name "unimute-ci"
-          git config --global user.email "unimute-ci@example.invalid"
-          git config --global init.defaultBranch main
-      - name: Set up JDK
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Cache Gradle
-        uses: ./.github/actions/gradle-cache
-      - name: Mojang inputs (1.20.1 mojmap table)
-        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
-      - name: "Test shard B (everything except dev.unimute.host)"
-        run: >
-          bash scripts/gradle-with-retry.sh
-          --max-workers=2
-          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
-          test --continue
-          --tests "dev.unimute.adapt.*" --tests "dev.unimute.boot.*" --tests "dev.unimute.cache.*"
-          --tests "dev.unimute.check.*" --tests "dev.unimute.compat.*" --tests "dev.unimute.contract.*"
-          --tests "dev.unimute.convert.*" --tests "dev.unimute.decision.*" --tests "dev.unimute.depend.*"
-          --tests "dev.unimute.failure.*" --tests "dev.unimute.inject.*" --tests "dev.unimute.install.*"
-          --tests "dev.unimute.ir.*" --tests "dev.unimute.plan.*" --tests "dev.unimute.preflight.*"
-          --tests "dev.unimute.report.*" --tests "dev.unimute.schema.*" --tests "dev.unimute.spec.*"
-          --tests "dev.unimute.symtab.*" --tests "dev.unimute.ui.*"
-          --tests "net.minecraftforge.*" --tests "org.apache.logging.*"
-      # 失败时把「哪个用例、哪一行」带出来：本仓 `gh api .../jobs/<id>/logs` 对作业常返回 404，
-      # 只留一个「job failed」等于让人猜。JUnit XML 是 gradle 一定会写的，读它最省事。
-      - name: Test failures (shard b)
-        if: always()
-        run: |
-          set +e
-          echo '--- JUnit XML:'
-          ls build/test-results/test 2>/dev/null | head -5
-          if ls build/test-results/test/*.xml >/dev/null 2>&1; then
-            git_identity=0
-            grep -l -E '<failure|<error' build/test-results/test/*.xml 2>/dev/null | head -20 | while IFS= read -r f; do
-              echo "FAILED_FILE $(basename "$f")"
-              grep -E -A2 '<testcase[^>]*name="[^"]*"' "$f" 2>/dev/null | grep -B1 -A2 -E '<failure|<error' | head -20
-            done
-          else
-            echo 'TEST_RESULTS_ABSENT（没有 JUnit XML：说明 test 任务没跑到写报告的阶段，看构建日志）'
-          fi
-          exit 0
-      - name: Upload test results (shard b)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results-shard-b-${{ github.sha }}
-          path: |
-            build/test-results/test
-            build/reports/tests/test
-          if-no-files-found: warn
-
-      - name: Upload test report (shard B)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-report-shard-b-${{ github.sha }}
-          path: build/reports/tests/test
-          if-no-files-found: warn
-
-  # 必需检查只有这一个名字（`build`）。它自己什么都不做，只在三块**全是 success** 时绿。
-  # 这就是「两片都绿才算绿」在 GitHub 上的表达——不去改分支保护设置，也不让「只绿一片」能合。
-  # `skipped` 记失败：没跑 ≠ 通过（doc-only PR 上本作业由 if 跳过，不进这条判定）。
-  build:
-    name: build
-    needs: [doc-only, compile-static, test-shard-a, test-shard-b]
-    if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Aggregate
-        run: |
-          set -uo pipefail
-          a='${{ needs['compile-static'].result }}'
-          b='${{ needs['test-shard-a'].result }}'
-          c='${{ needs['test-shard-b'].result }}'
-          echo "BUILD_PARTS compile-static=$a test-shard-a=$b test-shard-b=$c"
-          bad=0
-          for r in "$a" "$b" "$c"; do
-            case "$r" in
-              success) ;;
-              *) bad=1 ;;
-            esac
-          done
-          if [ "$bad" -ne 0 ]; then
-            echo "BUILD_FAILED kind=aggregate detail=必需的三块里至少一块不是 success（skipped 也算失败：那是没跑）"
-            exit 1
-          fi
-          echo "BUILD ok (compile-static + both test shards)"
-
   freeze:
     if: github.event_name == 'workflow_dispatch' && inputs.reason != '' && inputs.tests == '' && inputs.mixed_artifacts == '' && inputs.xver == '' && inputs.matrix == '' && inputs.gametest == ''
     runs-on: ubuntu-latest
