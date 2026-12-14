@@ -470,6 +470,14 @@ public final class RefMap {
 
         /** refmap 有这一条，但它声明在别的类上：不投影，调用方必须把这件事落成一行可见记录。 */
         record ForeignOwner(String ownerClass, String member) implements BareProjection {}
+
+        /**
+         * 这一份混合类**没有可用的表**（制品没带 refmap，或表里没有这个混合类）。
+         *
+         * <p>它必须与 {@link NotCovered} 分开：后者是「表读了、里面没这个名字」（我方可判的债），
+         * 前者是「表都没拿到」（连判都没有依据）。折成一个返回值，就是把「我们没取到」写成「查到了没有」。
+         */
+        record Unavailable(String mixinClass, String name) implements BareProjection {}
     }
 
     /** 类名的内部名形态：refmap 的 owner 常是点分，比较前统一成斜杠。 */

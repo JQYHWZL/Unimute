@@ -148,11 +148,12 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         Objects.requireNonNull(mixinClassInternal, "translateBareName.mixinClassInternal");
         Objects.requireNonNull(translatedClassInternal, "translateBareName.translatedClassInternal");
         Objects.requireNonNull(name, "translateBareName.name");
-        RefMap map = refMapOf(mixinClassInternal);
-        if (map == null) {
-            return java.util.Set.of();
-        }
-        RefMap.BareProjection projection = map.projectBareName(mixinClassInternal, translatedClassInternal, name);
+        // 缺席用 Optional 表达、并落成 {@code Unavailable} 那一态带出去：
+        // 早先用「表为空就返回空集」的写法，会把「这张表没拿到」与「表里没有这个名字」折成同一个返回值，
+        // 而那正是今天 `NULL-GUARD-DEFAULT` 抓的形态（同一个判据里两条口径）。
+        RefMap.BareProjection projection = refMapFor(mixinClassInternal)
+                .map(map -> map.projectBareName(mixinClassInternal, translatedClassInternal, name))
+                .orElseGet(() -> new RefMap.BareProjection.Unavailable(mixinClassInternal, name));
         if (projection instanceof RefMap.BareProjection.Projected projected) {
             MEMBER_FROM_REFMAP.incrementAndGet();
             // 只回名字：上游对裸名的语义是「该名字的全部重载」，重载展开由调用方按宿主成员表做。
@@ -167,10 +168,10 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         return java.util.Set.of();
     }
 
-    /** 混合类 → 该制品的 refmap；两种键写法都试（JSON 的键没有统一形态）。 */
-    private RefMap refMapOf(String mixinClassInternal) {
-        RefMap exact = refMaps.get(mixinClassInternal);
-        return exact != null ? exact : refMaps.get(mixinClassInternal.replace('/', '.'));
+    /** 混合类 → 该制品的 refmap；两种键写法都试（JSON 的键没有统一形态）。没有就是空。 */
+    private java.util.Optional<RefMap> refMapFor(String mixinClassInternal) {
+        return java.util.Optional.ofNullable(refMaps.get(mixinClassInternal))
+                .or(() -> java.util.Optional.ofNullable(refMaps.get(mixinClassInternal.replace('/', '.'))));
     }
 
     /** refmap 的成员值 → 裸名：方法取 {@code name(desc)} 的 name，字段取 {@code name:desc} 的 name。 */
