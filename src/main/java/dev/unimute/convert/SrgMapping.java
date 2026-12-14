@@ -84,14 +84,38 @@ public final class SrgMapping {
      *
      * <p>为什么共享而不是每个制品读一遍：一份 Forge 制品的 refmap 可能几万条，每个制品重读 9 MB 映射表
      * 会在 45 件语料上放大成分钟级开销；映射表是只读常量数据，且内容随文件而不随制品变化。
+     *
+     * <p>为什么是可变字段而不是 {@code static final}：表来源是<b>进程内状态</b>（系统属性/环境变量决定），
+     * 两向用例必须各自从干净状态起跑——{@link #resetForTest()} 与 {@code MappingTables.resetForTest()}
+     * 同一口径。生产路径上它只会被算一次。
      */
-    private static final class Holder {
-        private static final Optional<SrgMapping> SHARED = loadShared();
-    }
+    private static volatile Optional<SrgMapping> shared;
 
     /** 共享实例；四种候选位置都不存在时为空（调用方据此保留「我们投影不了」的如实记账）。 */
     public static Optional<SrgMapping> shared() {
-        return Holder.SHARED;
+        Optional<SrgMapping> current = shared;
+        if (current == null) {
+            synchronized (SrgMapping.class) {
+                current = shared;
+                if (current == null) {
+                    current = loadShared();
+                    shared = current;
+                }
+            }
+        }
+        return current;
+    }
+
+    /**
+     * 测试复位：表来源是进程内状态，两向用例必须各自从干净状态起跑。
+     *
+     * <p>不这样做的话，「表不可用」那一态永远测不出来——同一个 JVM 里先跑过的用例已经把实例算好了，
+     * 那条分支只能靠读代码相信它存在。
+     */
+    public static void resetForTest() {
+        synchronized (SrgMapping.class) {
+            shared = null;
+        }
     }
 
     private static Optional<SrgMapping> loadShared() {
@@ -103,6 +127,15 @@ public final class SrgMapping {
         Optional<SrgMapping> chain = resolveTinyPair();
         // 「表从哪来」必须是可读的事实：classpath（发行物）还是 filesystem（显式开发开关）。
         System.out.println("srg-mapping maps-source=" + dev.unimute.preflight.host.MappingTables.source());
+        if (chain.isEmpty()) {
+            // 取不到表**不许静默**：这条缺陷今天的形态就是「没有表也不说」，于是所有 SRG 名一律被判成
+            // 「成员不存在」。带证据说清缺的是哪两份、它们该在哪。
+            // 复用现成的码：同一个失败只许有一个名字（新码会撞 CLS-029）。
+            System.out.println("srg-mapping maps-source=absent "
+                    + dev.unimute.failure.CapabilityGapCodes.Code.SRG_PROJECTION_UNAVAILABLE.code()
+                    + " —— 发行件里没有 META-INF/unimute/maps/{mojmap-srg-*,srg-intermediary-*}.tiny，"
+                    + "SRG 名一律投影不了（见 G-30）");
+        }
         return chain;
     }
 
@@ -429,6 +462,73 @@ public final class SrgMapping {
     }
 
     /**
+     * 裸名 SRG 名查表的<b>三态</b>结局：表不可用 / 表里没有这个名字 / 有候选。
+     *
+     * <p>为什么不是 {@code List}：空列表会把前两态折成一个，「表这一次没取到」于是被下游记成
+     * 「成员不存在」——那是把我们的视野缺口算到制品头上。三态各自是值，调用方必须逐一给结局。
+     */
+    public sealed interface BareLookup {
+
+        /** 查到了：一个或多个候选，**不替调用方挑一个**（挑错会把注入静默挪到另一个成员上）。 */
+        record Candidates(java.util.List<String> members) implements BareLookup {
+
+            public Candidates {
+                if (members == null || members.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "Candidates 不得为空：零候选是 NotInTable，不许把两种结局折成同一个值");
+                }
+                members = java.util.List.copyOf(members);
+            }
+        }
+
+        /** 表在、名字不在：这是「查到了空」，可以照实说表里没有它。 */
+        record NotInTable(String name) implements BareLookup {}
+
+        /**
+         * 这一次根本没有两表合成链（{@code tiny == null}）或发行物里缺这两张表：带登记过的缺口码，
+         * 下游按我方债记账，<b>不许</b>当成「表里没有这个名字」。
+         */
+        record TableUnavailable(String code, String detail) implements BareLookup {
+
+            public TableUnavailable {
+                if (code == null || code.isBlank() || detail == null || detail.isBlank()) {
+                    throw new IllegalArgumentException("TableUnavailable 要带码与证据：没有码的「不可用」不可读");
+                }
+            }
+        }
+    }
+
+    /** 「这一次没有表」的显式结局：同一句话只在这里写一份，注入侧与转换侧共用。 */
+    public static BareLookup.TableUnavailable tableUnavailable() {
+        return new BareLookup.TableUnavailable(
+                dev.unimute.failure.CapabilityGapCodes.Code.SRG_PROJECTION_UNAVAILABLE.code(),
+                "本进程里没有 SRG→intermediary 两表合成链（MappingTables.source="
+                        + dev.unimute.preflight.host.MappingTables.source()
+                        + "）：SRG 名投影不了——这不是「表里没有这个名字」");
+    }
+
+    /**
+     * 裸名 SRG 名的<b>全部</b>投影候选（只读；不碰 {@link #projectMember} 的既有语义）。
+     *
+     * <p>为什么不复用 {@link #projectMember}：那条路要求 owner 是 <b>mojmap</b> 类名（{@code covered} 的键是
+     * {@code mojmapClass + ' ' + srgName}），而注入侧的 targetClass 是 <b>intermediary</b>——直接调会一律 miss，
+     * 不是逻辑错，是命名空间对不上。SRG 名本身全局唯一，裸名查询不需要类名。
+     */
+    public BareLookup projectBareCandidates(String srgName) {
+        if (srgName == null || srgName.isBlank()) {
+            throw new IllegalArgumentException("projectBareCandidates 要一个 SRG 名：空值不是「表里没有这个名字」");
+        }
+        if (tiny == null) {
+            // 显式带码出去：这条链只由 tiny 两表合成，从 TSRG 建出来的实例答不了裸名。
+            return tableUnavailable();
+        }
+        java.util.List<String> members = tiny.bareCandidates(MemberNamespace.srgBase(srgName));
+        return members.isEmpty()
+                ? new BareLookup.NotInTable(srgName)
+                : new BareLookup.Candidates(members);
+    }
+
+    /**
      * 把一个 SRG 成员投影成官方名。
      *
      * <p>三种输入形态都认（它们都真实出现在 refmap 里）：{@code m_8119_}、{@code m_8119_()V}、
@@ -497,6 +597,23 @@ public final class SrgMapping {
             this.intermediaryClassBySrgClass = intermediaryClassBySrgClass;
             this.rowsBySrgMember = rowsBySrgMember;
             this.covered = covered;
+        }
+
+        /**
+         * 裸名（无描述符）的全部候选：只查 {@code rowsBySrgMember}，不看 {@code covered}（那需要 mojmap 类名）。
+         *
+         * <p>返回 0 条与多条都原样交给调用方——**歧义必须能被上层看见**，在表这一层折成空会让
+         * 「查不到」与「同名多条」变成同一个答案。
+         */
+        private java.util.List<String> bareCandidates(String name) {
+            java.util.List<String> out = new java.util.ArrayList<>();
+            for (TinyRow row : rowsBySrgMember.getOrDefault(name, List.<TinyRow>of())) {
+                String descriptor = translateDescriptor(row.descriptor());
+                out.add(row.kind() == 'f'
+                        ? row.intermediaryName() + ':' + descriptor
+                        : row.intermediaryName() + descriptor);
+            }
+            return java.util.List.copyOf(out);
         }
 
         private Optional<String> project(String mojmapClass, String member) {

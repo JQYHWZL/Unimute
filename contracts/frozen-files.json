@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.356",
+  "frozenVersion" : "1.2.357",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 61b2（#676 与 #681 两笔合账，因 main 前进重切），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。本笔因 main 前进重切、链锚由 9763f40e3b668fd6 换为 #671 那条（seq 329 / 1.2.355）、内容清单一字未变。冻结根内新增 3 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java、src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java、src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java。变更：src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java、src/test/java/dev/unimute/host/ClientModelIdentifierTest.java、src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java。第三件的测试方法有改名：dev.unimute.host.ClientModelDeclarationNoParentTest#aModelWithRuntimeGeometryIsStillAGap 改名为 dev.unimute.host.ClientModelDeclarationNoParentTest#aModelWithVanillaGeometryKeysIsAccepted，旧方法名不再存在，即 CLS-024 要求的删除需声明那一条点名的对象；改名原因是判据由带 runtime geometry 即记缺口翻成原版几何键即接受。该翻转有原版字节依据、属记账纠正而非放宽：javap -c -p -cp libs/minecraft-1.20.1-intermediary.jar 执行 net.minecraft.class_793$class_795 只出现常量串 ambientocclusion 两处、display 两处、elements 两处、gui_light 两处、overrides 两处、parent 一处、textures 两处，全类没有 render_type、没有 loader、没有 minecraft:geometry，说明这些键原版本来就能反序列化，此前记成能力缺口是记账错。另 #676 的真实崩溃点只在 convert/LoaderClaims.mixinClassesOf 的描述符读取截断处，其余入口只补上行列号与字节偏移与条目长度、并把 NativePackage 的锁段与声明段两个 try 拆开，不构成修复三处崩溃的说法；该笔产品侧改动不在冻结根内。build.gradle 未动，故 contracts/compat.json 不随本笔重算。",
-    "added" : [ "src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java", "src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java", "src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java" ],
-    "changed" : [ "src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java（1de44caa07e5339ebb0e83ea4381bb131b53aa0d1a12dcf25f5b8bd249599af5 → dd092fce1375e562a1dbdcf7e92ab09bd04fa0622319f0898297b122ec7ddf20）", "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java（6eace138a9eeaf3cd01c93c903aca73afa0ac11779832be191939ffa6e9bc6fe → 5d5b6c6e8e7baa3433e60a0db0ed35f70150c573b64156bffe7c462d59b47cb3）", "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java（f1ef1795e9d2dcb9c61ae6829244468c63842b591b12381facaabc1c8c9504b6 → 4fedfd72ce0cb226fca3383ce93715c9eca1fec162af33a459279882568f098d）" ],
+    "reason" : "批 62a2（#672 单笔，因 main 前进重切），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。本笔因 #671 与 #688 相继合入、main 前进到 #688 那条，链锚由 9763f40e3b668fd6 换为 #688 那条（seq 330 / 1.2.356）；冻结根内容清单与首版 62a 相同（新增 2 / 变更 3 / 移除 0）。三处改动的性质：包装遗漏 + 属性泄漏修复 + 静默空返回改三态，均非放宽。冻结根内新增 2 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/convert/SrgMappingTableVisibilityTest.java、src/test/java/dev/unimute/inject/BareNameSrgProjectionTest.java。变更：build.gradle（processResources 里新增 from('libs/maps') 只打 mojmap-srg-*.tiny 与 srg-intermediary-*.tiny 两份进 META-INF/unimute/maps；MappingTables 只认 jar 内该前缀，不打包等于玩家机器上永远读不到随仓表，属发行件包装遗漏）、contracts/compat.json（loader digest 随 build.gradle 同笔重算，1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc 改为 4f86e7d5f5f948f3b3e2fd44b499be7add1ef8298c4a088939d14b1d4ea883f3，CompatContract.verify 返回空）、src/test/java/dev/unimute/host/SrgMemberNameProjectionTest.java（把用例内的系统属性捕获移到新增的 @BeforeEach 方法 dev.unimute.host.SrgMemberNameProjectionTest#captureRepoRoot，并从 dev.unimute.host.SrgMemberNameProjectionTest#aMissingTableIsRefusedWithACode 里删掉那一行捕获；根因是 @AfterEach 还原对每条用例都跑，只有一条用例设过 unimute.repoRoot，其余用例拿 null 去还原就把构建系统转发进来的该项清掉，同一 JVM 后面的用例于是读不到随仓表——属性泄漏修复，该件断言一条未删未弱）。产品侧（不在冻结根内）另含：convert/SrgMapping.java 的 projectBareCandidates 从静默空返回改为三态结果（查不到与查到空不再折成同一个值，NULL-GUARD-DEFAULT 已清到 0），以及 inject/BareNameExpansion.java、inject/InjectionRejectionCode.java、inject/SelectorParser.java 按三态分结局。#675 的 shim-surface 两行不在本笔，另走 62b。",
+    "added" : [ "src/test/java/dev/unimute/convert/SrgMappingTableVisibilityTest.java", "src/test/java/dev/unimute/inject/BareNameSrgProjectionTest.java" ],
+    "changed" : [ "build.gradle（f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17 → f7f2c55e67a1f7a27030c261fd4f373f53d584c4b9146fdd94a9787818a5d5d2）", "contracts/compat.json（1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc → 4f86e7d5f5f948f3b3e2fd44b499be7add1ef8298c4a088939d14b1d4ea883f3）", "src/test/java/dev/unimute/host/SrgMemberNameProjectionTest.java（323a4d5680a8f18e91702f769478422c28a2d3c8a1622ccde2f7b3a38b1b67f8 → 73850e711df2099567cbfeed7b99b83bca675bdb8bfec17013cbdf06a150af4d）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1693,6 +1693,11 @@
     "added" : [ "src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java", "src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java", "src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java" ],
     "changed" : [ "src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java（1de44caa07e5339ebb0e83ea4381bb131b53aa0d1a12dcf25f5b8bd249599af5 → dd092fce1375e562a1dbdcf7e92ab09bd04fa0622319f0898297b122ec7ddf20）", "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java（6eace138a9eeaf3cd01c93c903aca73afa0ac11779832be191939ffa6e9bc6fe → 5d5b6c6e8e7baa3433e60a0db0ed35f70150c573b64156bffe7c462d59b47cb3）", "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java（f1ef1795e9d2dcb9c61ae6829244468c63842b591b12381facaabc1c8c9504b6 → 4fedfd72ce0cb226fca3383ce93715c9eca1fec162af33a459279882568f098d）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 62a2（#672 单笔，因 main 前进重切），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。本笔因 #671 与 #688 相继合入、main 前进到 #688 那条，链锚由 9763f40e3b668fd6 换为 #688 那条（seq 330 / 1.2.356）；冻结根内容清单与首版 62a 相同（新增 2 / 变更 3 / 移除 0）。三处改动的性质：包装遗漏 + 属性泄漏修复 + 静默空返回改三态，均非放宽。冻结根内新增 2 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/convert/SrgMappingTableVisibilityTest.java、src/test/java/dev/unimute/inject/BareNameSrgProjectionTest.java。变更：build.gradle（processResources 里新增 from('libs/maps') 只打 mojmap-srg-*.tiny 与 srg-intermediary-*.tiny 两份进 META-INF/unimute/maps；MappingTables 只认 jar 内该前缀，不打包等于玩家机器上永远读不到随仓表，属发行件包装遗漏）、contracts/compat.json（loader digest 随 build.gradle 同笔重算，1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc 改为 4f86e7d5f5f948f3b3e2fd44b499be7add1ef8298c4a088939d14b1d4ea883f3，CompatContract.verify 返回空）、src/test/java/dev/unimute/host/SrgMemberNameProjectionTest.java（把用例内的系统属性捕获移到新增的 @BeforeEach 方法 dev.unimute.host.SrgMemberNameProjectionTest#captureRepoRoot，并从 dev.unimute.host.SrgMemberNameProjectionTest#aMissingTableIsRefusedWithACode 里删掉那一行捕获；根因是 @AfterEach 还原对每条用例都跑，只有一条用例设过 unimute.repoRoot，其余用例拿 null 去还原就把构建系统转发进来的该项清掉，同一 JVM 后面的用例于是读不到随仓表——属性泄漏修复，该件断言一条未删未弱）。产品侧（不在冻结根内）另含：convert/SrgMapping.java 的 projectBareCandidates 从静默空返回改为三态结果（查不到与查到空不再折成同一个值，NULL-GUARD-DEFAULT 已清到 0），以及 inject/BareNameExpansion.java、inject/InjectionRejectionCode.java、inject/SelectorParser.java 按三态分结局。#675 的 shim-surface 两行不在本笔，另走 62b。",
+    "added" : [ "src/test/java/dev/unimute/convert/SrgMappingTableVisibilityTest.java", "src/test/java/dev/unimute/inject/BareNameSrgProjectionTest.java" ],
+    "changed" : [ "build.gradle（f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17 → f7f2c55e67a1f7a27030c261fd4f373f53d584c4b9146fdd94a9787818a5d5d2）", "contracts/compat.json（1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc → 4f86e7d5f5f948f3b3e2fd44b499be7add1ef8298c4a088939d14b1d4ea883f3）", "src/test/java/dev/unimute/host/SrgMemberNameProjectionTest.java（323a4d5680a8f18e91702f769478422c28a2d3c8a1622ccde2f7b3a38b1b67f8 → 73850e711df2099567cbfeed7b99b83bca675bdb8bfec17013cbdf06a150af4d）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1842,6 +1847,7 @@
     "src/test/java/dev/unimute/convert/SliceEndpointDispositionTest.java" : [ "assertGapRecorded", "assertMalformedEndpointRefused", "assertNothingCarried", "fabricConverterRecordsUnimplementedEndpointAsAGap", "fabricConverterRefusesEndpointThatIsNotAKindToken", "forgeConverterRecordsUnimplementedEndpointAsAGap", "forgeConverterRefusesEndpointThatIsNotAKindToken", "neoForgeConverterRecordsUnimplementedEndpointAsAGap", "neoForgeConverterRefusesEndpointThatIsNotAKindToken" ],
     "src/test/java/dev/unimute/convert/SourceJarCodeIdentityTest.java" : [ "archiveTotalOverLimitIsRefusedUnderItsOwnCode", "assertRefusedUnder", "compressionBombIsRefusedUnderItsOwnCode", "entryCountOverLimitIsRefusedUnderItsOwnCode", "entryTooLargeIsRefusedUnderItsOwnCode", "escapingEntryPathIsRefusedUnderTheRegisteredTraversalCode", "nestedDepthOverLimitIsRefusedUnderItsOwnCode", "normalJarIsOpenedWithoutAnyRefusal", "write", "writeNoise", "writeZeros" ],
     "src/test/java/dev/unimute/convert/SourceJarLimitsTest.java" : [ "acceptsSmallHighlyCompressibleEntryBelowTheRatioThreshold", "lastIndexOfCentralHeader", "opensAWellFormedArtifactAndKeepsDigestAndEntries", "refusesArchiveWhoseActualTotalExceedsTheBudgetAtTheCompressionFloor", "refusesArchiveWithMoreEntriesThanTheBudget", "refusesEntryLargerThanTheSingleEntryBudget", "refusesEntryPathThatCarriesADriveLetter", "refusesEntryPathThatEscapesArtifactRoot", "refusesEntryPathThatIsAbsolute", "refusesEntryWhoseCompressionRatioIsAboveTheLimit", "refusesTruncatedZipAsUnreadableInsteadOfZeroEntries", "refusesWhenTheCentralDirectoryLiesAboutTheEntrySize", "sha256", "treatsNonZipContentAsAnUnreadableArtifact", "write", "writeIntLittleEndian" ],
+    "src/test/java/dev/unimute/convert/SrgMappingTableVisibilityTest.java" : [ "describe", "findAndSharedAgreeOnTheSameTables" ],
     "src/test/java/dev/unimute/convert/SrgMappingTest.java" : [ "memberLineBeforeAnyClassIsABrokenTableNotAnEmptyOne", "memberWithoutDeclaringClassCannotBeProjected", "srgMemberIsProjectedToTheOfficialName", "unknownSrgMemberYieldsEmptyInsteadOfAGuess" ],
     "src/test/java/dev/unimute/convert/SrgMappingTinyChainTest.java" : [ "fieldAndMethodProjectIntoTheRuntimeNamespace", "srgNameFromAnotherClassIsNotBorrowed", "tablesWithWrongNamespacesAreRejected", "unknownSrgNameStaysUnknown" ],
     "src/test/java/dev/unimute/convert/SrgTablePresenceTest.java" : [ "repositoryRootPropertyIsTheFirstRootTried", "repositorySrgTablesAreReachableFromTheTestWorkingDirectory" ],
@@ -2070,7 +2076,7 @@
     "src/test/java/dev/unimute/host/ShimSurfaceGapTable.java" : [ "classKey", "count", "holds", "isClassRow", "key", "memberKey", "parseRefs", "representsExistingRow", "staleLine", "tallyLine", "validate" ],
     "src/test/java/dev/unimute/host/ShimSurfaceParityTest.java" : [ "injectShimDeclaresTheShapeFixturesWrite", "method", "mixinAnnotationsResolveToTheProductShimNotATestShadow", "overwriteAndMixinKeepTheirUpstreamElementSurface" ],
     "src/test/java/dev/unimute/host/SignatureMappingTest.java" : [ "anonymousInnerClassKeepsItsParentTypeArgument", "assumeRealJar", "classSignatureAndGenericMethodSignatureSurvive", "dottedInnerClassSignatureIsMapped", "losingASignatureIsRefusedNamingTheClassAndMember", "methodSignatures", "signatureOf", "test", "visit" ],
-    "src/test/java/dev/unimute/host/SrgMemberNameProjectionTest.java" : [ "aMissingTableIsRefusedWithACode", "aSrgFieldNameIsProjectedThroughTheSrgMemberTable", "aSrgFieldWithNoRowStaysOriginalAndIsRecordedAsAGap", "entry", "reset", "restore" ],
+    "src/test/java/dev/unimute/host/SrgMemberNameProjectionTest.java" : [ "aMissingTableIsRefusedWithACode", "aSrgFieldNameIsProjectedThroughTheSrgMemberTable", "aSrgFieldWithNoRowStaysOriginalAndIsRecordedAsAGap", "captureRepoRoot", "entry", "reset", "restore" ],
     "src/test/java/dev/unimute/host/SrgMemberNamesShapeTest.java" : [ "ordinaryNamesPassThroughRemapUnchanged", "shapeAcceptsOnlySrgMemberNames", "unresolvedSrgNameIsEmptyNotNullTheOriginal" ],
     "src/test/java/dev/unimute/host/StartupSummaryLinesTest.java" : [ "startupSummaryAlwaysPrintsTheConditionalSkipSummaryLine", "startupSummaryPrintsShimDemandAsPendingInsteadOfAZeroCoverage" ],
     "src/test/java/dev/unimute/host/StaticMemberPatchTargetsEvidenceTest.java" : [ "anEmptyTableStillPrintsItsOwnZeroLine", "captureOut", "resetInstalledTable", "theAssemblyLineNamesEveryPatchedClassAndItsPatch" ],
@@ -2129,6 +2135,7 @@
     "src/test/java/dev/unimute/inject/AtElementVocabularyTest.java" : [ "anElementTheInjectFamilyDoesNotKnowIsRefusedAndNamed", "theSharedVocabularyIsTheSixElementsBothFamiliesExplain" ],
     "src/test/java/dev/unimute/inject/AtZeroMatchSkippedTest.java" : [ "oneMatchIsApplied", "zeroMatchIsSkippedWithItsCodeAndNeverApplied" ],
     "src/test/java/dev/unimute/inject/BareNameExpansionTest.java" : [ "aSyntheticLambdaBodyIsItsOwnNameAndIsNotFilteredOut", "everyOverloadOfTheNameIsExpandedIncludingThePrivateOne", "expandedResultRefusesToBeEmpty", "method", "nameThatTheClassDoesNotDeclareIsAbsentWithTheCountWeChecked", "unreadableBytesAreUnresolvableNotAbsent" ],
+    "src/test/java/dev/unimute/inject/BareNameSrgProjectionTest.java" : [ "aBareNameTheSrgTableDoesNotKnowSaysSoInTheRefusal", "aNameTheTableDoesNotHaveIsNotTheSameAsAnUnavailableTable", "anSrgBareNameIsProjectedToItsIntermediaryMember", "anUnavailableTableIsReportedWithItsOwnCode", "onlyTheSrgSpellingGoesThroughTheTable", "restore", "tableState" ],
     "src/test/java/dev/unimute/inject/BrokenInputAttributionTest.java" : [ "balancedHostStillLandsAsApplied", "unbalancedHostIsRefusedAsModDefectAndNoBytesGoBack" ],
     "src/test/java/dev/unimute/inject/BytecodeEvidence.java" : [ "instructionCount", "isMixin", "javap", "javapBinary", "main", "require" ],
     "src/test/java/dev/unimute/inject/CancellableElementReadTest.java" : [ "cancellableDefaultsToFalse", "cancellableTrueIsReadIntoThePlan", "missingAtDefaultsToHead" ],
@@ -2381,13 +2388,13 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17"
+    "sha256" : "f7f2c55e67a1f7a27030c261fd4f373f53d584c4b9146fdd94a9787818a5d5d2"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc"
+    "sha256" : "4f86e7d5f5f948f3b3e2fd44b499be7add1ef8298c4a088939d14b1d4ea883f3"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
@@ -3024,6 +3031,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/convert/SourceJarLimitsTest.java",
     "sha256" : "b02d9f1ccf5e7b2193491e70fc8f19c23030d4988ce6def29a75ed4b3495842c"
+  }, {
+    "path" : "src/test/java/dev/unimute/convert/SrgMappingTableVisibilityTest.java",
+    "sha256" : "82056559faf5245e468ba22ccd42ea609b03118b9fd1c09bc9bff30009c1ab92"
   }, {
     "path" : "src/test/java/dev/unimute/convert/SrgMappingTest.java",
     "sha256" : "18a15695d2bdbc202faff022771eed7fa137cec05596f10c85fe82654a2c2ece"
@@ -3710,7 +3720,7 @@
     "sha256" : "2cfa3ffa0fbedeb031dc4905b02d3cc4d30c54673f630153e9364e8d38279d72"
   }, {
     "path" : "src/test/java/dev/unimute/host/SrgMemberNameProjectionTest.java",
-    "sha256" : "323a4d5680a8f18e91702f769478422c28a2d3c8a1622ccde2f7b3a38b1b67f8"
+    "sha256" : "73850e711df2099567cbfeed7b99b83bca675bdb8bfec17013cbdf06a150af4d"
   }, {
     "path" : "src/test/java/dev/unimute/host/SrgMemberNamesShapeTest.java",
     "sha256" : "b0ff544642b6f15c32558e8f36080e70ac94a1a22410b476323c6328db2041a0"
@@ -3885,6 +3895,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/BareNameExpansionTest.java",
     "sha256" : "3c802aca1f254141ca7295753981d0be03ee772f363dbf5a587b9ef6662712dc"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/BareNameSrgProjectionTest.java",
+    "sha256" : "807a5b8e0ead2e94055ac519fdebb6b40ccd10ccafd38005d7dd22a5a6bf52ad"
   }, {
     "path" : "src/test/java/dev/unimute/inject/BrokenInputAttributionTest.java",
     "sha256" : "b4844e28fce6dc813f79a1cba5fa9f159055cc02b38ce859058fbad9b95340aa"
