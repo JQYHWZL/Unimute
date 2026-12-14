@@ -204,11 +204,28 @@ final class ClientHookScanner {
                     ClientRule.POINT,
                     ClientRule.POINT.field(),
                     point,
-                    "这个锚点不在 " + hook.key() + " 的白名单里（允许 " + hook.points() + "）",
+                    reasonForPoint(hook, point),
                     sourceRef));
             return;
         }
         mapped.add(new ClientRegistration(hook, point, listener.name(), sourceRef));
+    }
+
+    /**
+     * 认得这个锚点、但我们没有它的派发点：**这不是「未实现这个 API」**，是「注册会被接受、永远不会被调用」。
+     * 两件事必须能分开读，所以理由里写死 {@code reason=no-dispatch-point}。
+     */
+    private static final java.util.Set<String> NO_DISPATCH_POINTS =
+            java.util.Set.of("START_WORLD_TICK", "END_WORLD_TICK");
+
+    /** 白名单外的锚点怎么记：世界 tick 两族给 {@code no-dispatch-point}，其余按「不在白名单里」。 */
+    static String reasonForPoint(ClientHook hook, String point) {
+        if (NO_DISPATCH_POINTS.contains(point)) {
+            return "锚点 " + point + " 我们认得，但今天没有 world tick 的派发点（reason=no-dispatch-point）："
+                    + "收下它就等于「注册被接受、永不被调用」，所以仍记缺口；"
+                    + "挂点（class_638#tick）归 inject/**，不在这条泳道";
+        }
+        return "这个锚点不在 " + hook.key() + " 的白名单里（允许 " + hook.points() + "）";
     }
 
     /** 监听器实参的可静态命名形态：{@code this::x} / {@code Some::x} 的方法引用。 */
