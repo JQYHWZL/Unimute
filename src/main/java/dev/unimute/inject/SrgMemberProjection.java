@@ -116,6 +116,25 @@ public final class SrgMemberProjection implements TargetNameTranslation {
                     String mixinClassInternal, String translatedClassInternal, String requestedSelector) {
                 return members.translateMember(mixinClassInternal, translatedClassInternal, requestedSelector);
             }
+
+            /**
+             * 裸名（{@code @Inject(method = "tick")}）必须一路转到底：不覆写就会落到
+             * {@link TargetNameTranslation#translateBareName} 的 default（恒空集），
+             * 裸名永远按原文查宿主成员表——真实语料里 456 条「没有任何同名方法」正是这么来的。
+             *
+             * <p>次序与成员名一致：先按投影表（SRG / 官方名），表不回答时交回 {@code classes}
+             * （制品自己的 refmap 在那一边，见 {@code HostNamespaceTranslation#translateBareName}）。
+             */
+            @Override
+            public java.util.Set<String> translateBareName(
+                    String mixinClassInternal, String translatedClassInternal, String requestedName) {
+                java.util.Set<String> viaTables =
+                        members.translateBareName(mixinClassInternal, translatedClassInternal, requestedName);
+                if (!viaTables.isEmpty()) {
+                    return viaTables;
+                }
+                return classes.translateBareName(mixinClassInternal, translatedClassInternal, requestedName);
+            }
         };
     }
 
