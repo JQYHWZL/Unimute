@@ -15,6 +15,8 @@ python tools/refmatrix/refmatrix.py --repo . --out handoffs
 #   --library-root D:/Minecraft/meta/libraries
 #   --group maid            # 只扫一组（可重复）
 #   --tree-sha <sha>        # 默认取 git rev-parse HEAD
+#   --emit-refs-tsv <dir>   # 顺带产出 refs.<artifact>.tsv / classrefs.<group>.tsv（见下）
+#   --refs-only             # 扫完即止，不跑 verdict 段（不需要原版 jar / 产物 jar / 库清单）
 ```
 
 产出：
@@ -24,6 +26,34 @@ python tools/refmatrix/refmatrix.py --repo . --out handoffs
 | `handoffs/refmatrix.tsv` | `kind(class\|field\|method) owner name descriptor artifacts count`，只收 `net/minecraft/**`、`net/minecraftforge/**`、`net/fabricmc/**`、`org/spongepowered/**`、`com/electronwill/**`、`org/apache/logging/**` 的引用 |
 | `handoffs/refmatrix-verdict.tsv` | `owner name descriptor provider artifacts count evidence`，按 `absent` 优先、件数降序排 |
 | `handoffs/refmatrix-meta.txt` | 输入身份（树 sha、语料件数、映射/原版/产物 sha、各桶计数、缺失的语料条目） |
+| `<emit>/refs.<artifact>.tsv` | 仅 `--emit-refs-tsv`：`owner name descriptor artifact`，4 列无表头，一件一个文件 |
+| `<emit>/classrefs.<group>.tsv` | 仅 `--emit-refs-tsv`：`owner kind artifact`，3 列无表头，一组一个文件 |
+
+运行约 20~40 秒（45 件、23461 个 class、161 个嵌套 jar）。
+
+## 作为 `refs.*.tsv` 的产出方（`--emit-refs-tsv` / `--refs-only`）
+
+`tools/shim-surface` 的 `read_reference_surface` 只读传入目录**顶层**的 `refs.*.tsv`（不递归、不读
+class 树），所以喂它必须先扫成语料引用面。这件事由本工具的同一遍常量池扫描顺带做完，不另起第二个扫描器：
+
+- `refs.<artifact>.tsv`：`owner \t name \t descriptor \t artifact`，**原始名字**（模组字节里怎么写就怎么写：
+  Forge 的 mojmap 类名 + SRG 成员名、Fabric 的 intermediary），因为消费者按 `(owner, member, descriptor)`
+  先比中间名、再比上游拼写（`member.upstream`），两种拼写都要能命中。只收上游前缀的 owner。
+  **一件制品一个文件，即使零引用也要写**——消费者的 `artifacts` 数就是文件数。
+- `classrefs.<group>.tsv`：`owner \t kind \t artifact`，`kind` 取
+  `class-ref` / `method-param` / `method-return` / `field-type` / `super` / `interface`，
+  供 `descriptor` / `hierarchy` 两档证据（只出现在签名里的类型，成员引用那一档看不到它）。
+  描述符取自**被引用的成员**和**制品自己声明的成员**两处——create 的 `PackageEntity#spawn` 是把
+  `PlayMessages$SpawnEntity` 当参数用，只扫被引用成员时那个类是 `refs=0`。
+- 制品自己声明的类不算「对上上游的引用」，所以这三档都会把它剔掉。
+
+`--refs-only` 只做扫描 + 上面两份产出：verdict 段要的原版 jar、产物 jar、库清单在 CI 上不存在，
+而产出方不该为了用不到的输入崩掉。默认跑法（不带 `--refs-only`）行为完全没有变化。
+
+接线在 `.github/workflows/shim-surface.yml`：解包语料到 `build/shim-corpus/<group>/<制品名>/` →
+`refmatrix --emit-refs-tsv build/shim-refs --refs-only` → 数 `refs.*.tsv` 文件数，
+**不足 manifest 件数（45）就 `REFS_TSV_MISSING have=<n> want=45` 并 exit 1**；生成后还要核缺口表表头
+`# refs: … (<N> artifacts digest=…)` 的 N=45，否则同样记「形态没对齐」并红。
 
 运行约 20~40 秒（45 件、23461 个 class、161 个嵌套 jar）。
 
