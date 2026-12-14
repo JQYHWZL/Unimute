@@ -22,7 +22,7 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 doc=${1:-$root/docs/known-gaps.md}
-expected=30
+expected=32
 
 if [ ! -f "$doc" ]; then
   printf 'usage: %s [doc]\n  doc not found: %s\n' "$0" "$doc" >&2
