@@ -280,6 +280,9 @@ sys.stdout.write("#CLIENTINFO client-jars=%d client-mods=%d absent-jars=%d check
                     len(mismatches)))
 for row_name in sorted(absent_jars):
     sys.stdout.write("#CLIENTABSENT jar=%s\n" % row_name)
+if absent_jars:
+    sys.stdout.write("#CLIENTNOTE %d 份报表里没有 clientDeclarations 键（该 run 的产物早于字段引入）：两列记 N/A(absent-in-report)，不是 0\n"
+                     % len(absent_jars))
 for row_name, mod_name, field, json_side, stdout_side in sorted(mismatches):
     sys.stdout.write("#CLIENTMISMATCH jar=%s mod=%s field=%s json=%s stdout=%s\n"
                      % (row_name, mod_name, field, json_side.get(field),
