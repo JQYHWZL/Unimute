@@ -34,7 +34,8 @@ class BareNameSrgProjectionTest {
         List<String> candidates = BareNameExpansion.projectSrgBareName("m_104399_");
 
         assertFalse(candidates.isEmpty(),
-                "m_104399_ 是 SRG 名，SRG→intermediary 表里必须有它（表 = libs/maps/srg-intermediary-*.tiny）");
+                "m_104399_ 是 SRG 名，SRG→intermediary 表里必须有它（表 = libs/maps/srg-intermediary-*.tiny）；"
+                        + "本次取表状态 " + tableState());
         assertTrue(candidates.stream().anyMatch(candidate -> candidate.startsWith("method_")),
                 "投影结果必须是 intermediary 形态的成员名：" + candidates);
     }
@@ -54,7 +55,7 @@ class BareNameSrgProjectionTest {
                 MixinFixture.of("com.example.mixin.SrgBareNameProbe")
                         .targets(HOST)
                         .handler("onTick", "()V", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, INJECT,
-                                elements -> elements.selectors("m_99999999_").atElement("HEAD", "value", 1))
+                                elements -> elements.selectors("m_99999999_").at("HEAD"))
                         .build(),
                 TargetMethodInventory.of(Map.of(HOST, Set.of("tick()V"))));
         List<InjectionRejection> rejections = result instanceof InjectionPlanResult.Rejected rejected
@@ -63,5 +64,21 @@ class BareNameSrgProjectionTest {
 
         assertTrue(rejections.stream().anyMatch(rejection -> rejection.reason().contains("查过 SRG 表")),
                 "表里没有这条 SRG 名时必须说清「查过 SRG 表」，不许只说「成员不存在」：" + rejections);
+    }
+
+    /**
+     * 取表这一步到底落在了哪儿：红了要能一句话分开「表里没有这个名字」与「这一回根本没取到表」。
+     *
+     * <p>两种结局在「候选为空」这一个断言上长得一模一样，而处置完全相反——前者是产品判据/表数据的事，
+     * 后者是这一趟根本没看到表。
+     */
+    private static String tableState() throws java.io.IOException {
+        var resolution = dev.unimute.preflight.host.MappingTables.find("srg-intermediary-");
+        String where = resolution instanceof dev.unimute.preflight.host.MappingTables.Resolution.Hit hit
+                ? hit.found().label()
+                : resolution.toString();
+        return where + " source=" + dev.unimute.preflight.host.MappingTables.source()
+                + " sharedPresent=" + dev.unimute.convert.SrgMapping.shared().isPresent()
+                + " repoRoot=" + System.getProperty("unimute.repoRoot");
     }
 }
