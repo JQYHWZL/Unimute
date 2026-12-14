@@ -133,6 +133,56 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         return fromRefMap.filter(translated -> !translated.equals(name));
     }
 
+    /**
+     * 裸名这一维：**先问制品自己的 refmap**，与 {@link #translateMemberName} 同一顺位。
+     *
+     * <p><b>为什么裸名必须走这里</b>：{@code @Inject(method = "tick")} 的 {@code tick} 是源侧名字，它的对照只写在
+     * 制品自己的 refmap 里（{@code "tick": "Lnet/minecraft/class_3218;method_18765(...)V"}）。
+     * 裸名不进这张表时，下游只能拿源侧名字去宿主成员表里查，查不到就记「成员不存在」——真实语料里 456 条
+     * 全是这个形状。三态口径见 {@link RefMap.BareProjection}：{@code Projected} 投影、{@code NotCovered} 是我们的债、
+     * {@code ForeignOwner} 不投影但落一行可见记录。
+     */
+    @Override
+    public java.util.Set<String> translateBareName(
+            String mixinClassInternal, String translatedClassInternal, String name) {
+        Objects.requireNonNull(mixinClassInternal, "translateBareName.mixinClassInternal");
+        Objects.requireNonNull(translatedClassInternal, "translateBareName.translatedClassInternal");
+        Objects.requireNonNull(name, "translateBareName.name");
+        RefMap map = refMapOf(mixinClassInternal);
+        if (map == null) {
+            return java.util.Set.of();
+        }
+        RefMap.BareProjection projection = map.projectBareName(mixinClassInternal, translatedClassInternal, name);
+        if (projection instanceof RefMap.BareProjection.Projected projected) {
+            MEMBER_FROM_REFMAP.incrementAndGet();
+            // 只回名字：上游对裸名的语义是「该名字的全部重载」，重载展开由调用方按宿主成员表做。
+            return java.util.Set.of(bareNameOf(projected.member()));
+        }
+        if (projection instanceof RefMap.BareProjection.ForeignOwner foreign) {
+            // 不投影，但**必须可见**：refmap 说这条属于别的类，与「我们不认识这个名字」在玩家眼里一样。
+            System.out.println("bare-refmap-foreign mixin=" + mixinClassInternal + " name=" + name
+                    + " refmap-owner=" + foreign.ownerClass() + " target=" + translatedClassInternal
+                    + "（refmap 声明这条在别的类上，本次不投影；下游按原文核对）");
+        }
+        return java.util.Set.of();
+    }
+
+    /** 混合类 → 该制品的 refmap；两种键写法都试（JSON 的键没有统一形态）。 */
+    private RefMap refMapOf(String mixinClassInternal) {
+        RefMap exact = refMaps.get(mixinClassInternal);
+        return exact != null ? exact : refMaps.get(mixinClassInternal.replace('/', '.'));
+    }
+
+    /** refmap 的成员值 → 裸名：方法取 {@code name(desc)} 的 name，字段取 {@code name:desc} 的 name。 */
+    private static String bareNameOf(String member) {
+        int paren = member.indexOf('(');
+        if (paren > 0) {
+            return member.substring(0, paren);
+        }
+        int colon = member.indexOf(':');
+        return colon > 0 ? member.substring(0, colon) : member;
+    }
+
     /** refmap 的键是**混合类**；制品里两种写法（点分 / 内部名）都试，因为 JSON 的键没有统一形态。 */
     private Optional<String> refMapName(String mixinClassInternal, String name, String descriptor) {
         // 「这个混合类没有 refmap」与「refmap 里没有这一条」都是正常缺席，用 Optional 链表达：
