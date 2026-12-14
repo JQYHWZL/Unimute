@@ -1417,31 +1417,9 @@ public final class LoaderClaims {
      */
     private static UnreadableDescriptorException unreadable(
             Format format, String descriptor, byte[] content, com.fasterxml.jackson.core.JsonProcessingException broken) {
-        StringBuilder detail = new StringBuilder();
-        detail.append(descriptor)
-                .append(" 解析失败（")
-                .append(broken.getOriginalMessage())
-                .append("）");
-        com.fasterxml.jackson.core.JsonLocation where = broken.getLocation();
-        if (where != null) {
-            detail.append("；位置 line=").append(where.getLineNr())
-                    .append(" column=").append(where.getColumnNr());
-            if (where.getByteOffset() >= 0) {
-                detail.append(" byte-offset=").append(where.getByteOffset());
-            }
-        }
-        detail.append("；条目长度=").append(content == null ? 0 : content.length).append(" 字节");
-        // 「截断」与「语法写错」要分开写：前者在文件末尾失败，后者在中间失败。
-        // 不能只认 `JsonEOFException`：同一种截断，Jackson 在「对象/数组中间」报的是 `JsonParseException`
-        // （originalMessage 为 `Unexpected end-of-input within/between … entries`），只有部分形态才抛 `JsonEOFException`。
-        String original = broken.getOriginalMessage() == null ? "" : broken.getOriginalMessage();
-        boolean ended = broken instanceof com.fasterxml.jackson.core.io.JsonEOFException
-                || original.contains("end-of-input")
-                || original.contains("Unexpected end-of-input");
-        if (ended) {
-            detail.append("；输入在读取中结束（文件被截断的形态），不是键名/取值写错");
-        }
-        return new UnreadableDescriptorException(format, descriptor, detail.toString(), broken);
+        // 位置算法只有一份（`DescriptorJson.failureSite`）：四个入口各写一遍就会出现「同一份坏文件不同坐标」。
+        String detail = descriptor + " 解析失败（" + broken.getOriginalMessage() + "）" + DescriptorJson.failureSite(content, broken);
+        return new UnreadableDescriptorException(format, descriptor, detail, broken);
     }
 
     /** 描述符读不动：归 {@code MOD_METADATA_UNREADABLE}（模组缺陷），不许冒到顶层。 */
