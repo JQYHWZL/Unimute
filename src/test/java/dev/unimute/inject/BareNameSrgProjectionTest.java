@@ -1,14 +1,12 @@
 package dev.unimute.inject;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
 
@@ -27,17 +25,12 @@ class BareNameSrgProjectionTest {
     private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
     private static final String HOST = "bench.Host";
 
-    @BeforeAll
-    static void pointAtRepositoryTables() {
-        // 产品里这两张表从 classpath 读；用例里没有发行物，用显式开发开关指到仓库的 libs/maps。
-        Path maps = Path.of("libs", "maps").toAbsolutePath();
-        if (Files.isDirectory(maps)) {
-            System.setProperty("unimute.mapsDir", maps.toString());
-        }
-    }
-
     @Test
-    void anSrgBareNameIsProjectedToItsIntermediaryMember() {
+    void anSrgBareNameIsProjectedToItsIntermediaryMember() throws java.io.IOException {
+        // 取表走**产品默认入口**（MappingTables.find），不在用例里用开发开关绕过去：
+        // 「测试走的路 == 产品走的路」这件事本身要可机判。
+        assertNotNull(dev.unimute.preflight.host.MappingTables.find("srg-intermediary-"),
+                "产品默认入口取不到 srg-intermediary 表——那是产品侧的取表问题，不许在用例里绕过");
         List<String> candidates = BareNameExpansion.projectSrgBareName("m_104399_");
 
         assertFalse(candidates.isEmpty(),
