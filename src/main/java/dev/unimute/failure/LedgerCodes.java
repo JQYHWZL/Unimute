@@ -182,6 +182,42 @@ public final class LedgerCodes {
     public static final String TARGET_CLASS_NOT_INDEXED = "TARGET_CLASS_NOT_INDEXED";
     public static final String TARGET_METHOD_ABSENT = "TARGET_METHOD_ABSENT";
 
+    // ---- 实参族：inject/arg/ArgRefusalCode 原先只在枚举里、台账里没有一条 ----
+    // 这些码的产出点在 ArgInjectionParser / ArgPointResolver（每条都抛一处），但产出的是 code.name() 这个
+    // 裸字符串：报表按码聚合时它们全是「未登记码」。它们是**单条注入计划没被翻成 ArgPlan** 的原因，制品照常
+    // 加载，所以落台账族而不是制品级拒绝表。常量名与枚举值逐字同名，产出点由 InjectionEngine#ledgerCodeOf 引用。
+    public static final String ARG_INDEX_NEGATIVE = "ARG_INDEX_NEGATIVE";
+    public static final String ARG_INDEX_OUT_OF_RANGE = "ARG_INDEX_OUT_OF_RANGE";
+    public static final String ARG_INDEX_TYPE_MISMATCH = "ARG_INDEX_TYPE_MISMATCH";
+    public static final String ARG_INDEX_NOT_FOUND = "ARG_INDEX_NOT_FOUND";
+    public static final String ARG_INDEX_AMBIGUOUS = "ARG_INDEX_AMBIGUOUS";
+    public static final String INVOCATION_HAS_NO_ARGUMENTS = "INVOCATION_HAS_NO_ARGUMENTS";
+    public static final String HANDLER_SHAPE_UNSUPPORTED = "HANDLER_SHAPE_UNSUPPORTED";
+    public static final String VARIABLE_PRINT_UNSUPPORTED = "VARIABLE_PRINT_UNSUPPORTED";
+    public static final String VARIABLE_ORDINAL_NEGATIVE = "VARIABLE_ORDINAL_NEGATIVE";
+    public static final String VARIABLE_INDEX_NEGATIVE = "VARIABLE_INDEX_NEGATIVE";
+    public static final String VARIABLE_ORDINAL_WITHOUT_LVT = "VARIABLE_ORDINAL_WITHOUT_LVT";
+    public static final String VARIABLE_ORDINAL_NOT_FOUND = "VARIABLE_ORDINAL_NOT_FOUND";
+    public static final String VARIABLE_INDEX_WITHOUT_LVT = "VARIABLE_INDEX_WITHOUT_LVT";
+    public static final String VARIABLE_INDEX_NOT_FOUND = "VARIABLE_INDEX_NOT_FOUND";
+    public static final String VARIABLE_INDEX_TYPE_MISMATCH = "VARIABLE_INDEX_TYPE_MISMATCH";
+    public static final String VARIABLE_INDEX_THIS = "VARIABLE_INDEX_THIS";
+    public static final String VARIABLE_NAME_WITHOUT_LVT = "VARIABLE_NAME_WITHOUT_LVT";
+    public static final String VARIABLE_NAME_NOT_FOUND = "VARIABLE_NAME_NOT_FOUND";
+    public static final String VARIABLE_NAME_AMBIGUOUS = "VARIABLE_NAME_AMBIGUOUS";
+    public static final String VARIABLE_IMPLICIT_AMBIGUOUS = "VARIABLE_IMPLICIT_AMBIGUOUS";
+    public static final String VARIABLE_IMPLICIT_WITHOUT_LVT = "VARIABLE_IMPLICIT_WITHOUT_LVT";
+    public static final String VARIABLE_IMPLICIT_NOT_FOUND = "VARIABLE_IMPLICIT_NOT_FOUND";
+    public static final String VARIABLE_OUT_OF_SCOPE = "VARIABLE_OUT_OF_SCOPE";
+    public static final String AT_CONSTANT_DISCRIMINATOR_CONFLICT = "AT_CONSTANT_DISCRIMINATOR_CONFLICT";
+    public static final String AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED = "AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED";
+    public static final String POINT_REQUIRE_UNMET = "POINT_REQUIRE_UNMET";
+    public static final String POINT_EXPECT_MISMATCH = "POINT_EXPECT_MISMATCH";
+    public static final String POINT_UNMATCHED = "POINT_UNMATCHED";
+    public static final String POINT_ORDINAL_OUT_OF_RANGE = "POINT_ORDINAL_OUT_OF_RANGE";
+    public static final String POINT_NOT_UNIQUE = "POINT_NOT_UNIQUE";
+    public static final String POINT_SHIFT_OUT_OF_RANGE = "POINT_SHIFT_OUT_OF_RANGE";
+
     // ---- 计划没落进字节码：inject/injectAt/TransformRejectionCode 的全集（与上一族同名的码不重复声明）----
     public static final String HOST_UNREADABLE = "HOST_UNREADABLE";
     public static final String TARGET_CLASS_MISMATCH = "TARGET_CLASS_MISMATCH";
@@ -333,6 +369,38 @@ public final class LedgerCodes {
         map.put(TARGET_CLASS_NOT_IN_VERSION, "类名翻译之后确认：索引完整，而这个类在 1.20.1 里确实不存在——归模组写错，不是我们没看见");
         map.put(TARGET_CLASS_NOT_INDEXED, "目标类的命名空间我方索引没覆盖，判不了它到底存不存在：记我们没看清，不记到模组头上");
         map.put(TARGET_METHOD_ABSENT, "宿主类存在，但没有这个成员：名字与描述符逐字段核对都不命中");
+        // 实参族：一张注解为什么没有被翻成一条可执行的 ArgPlan（单条计划不落地，制品照常加载）。
+        map.put(ARG_INDEX_NEGATIVE, "@ModifyArg.index 小于 -1：上游没有这个语义，注解原值就是证据");
+        map.put(ARG_INDEX_OUT_OF_RANGE, "显式 index 超出被调用方法接收的实参个数");
+        map.put(ARG_INDEX_TYPE_MISMATCH, "显式 index 指向的形参类型与处理器返回类型不一致");
+        map.put(ARG_INDEX_NOT_FOUND, "index=-1 的自动模式找不到与处理器返回类型相同的形参");
+        map.put(ARG_INDEX_AMBIGUOUS, "index=-1 的自动模式有多个同类型形参，无法替模组挑一个（须显式给 index）");
+        map.put(INVOCATION_HAS_NO_ARGUMENTS, "被注入的调用没有实参，@ModifyArg 无实参可改");
+        map.put(HANDLER_SHAPE_UNSUPPORTED, "处理器方法的参数表或返回类型与注解语义不符");
+        map.put(VARIABLE_PRINT_UNSUPPORTED, "@ModifyVariable.print=true 是只打印局部变量表的调试模式，这一版不产生注入");
+        map.put(VARIABLE_ORDINAL_NEGATIVE, "@ModifyVariable.ordinal 小于 -1：上游没有这个语义");
+        map.put(VARIABLE_INDEX_NEGATIVE, "@ModifyVariable.index 小于 -1：上游没有这个语义");
+        map.put(VARIABLE_ORDINAL_WITHOUT_LVT, "目标方法没有局部变量表，按序号捕获局部变量这一版判不了（我方缺口）");
+        map.put(VARIABLE_ORDINAL_NOT_FOUND, "目标方法的局部变量表里没有第 ordinal 个同类型变量");
+        map.put(VARIABLE_INDEX_WITHOUT_LVT, "目标方法没有局部变量表，非形参槽位的 index 无法核对类型（我方缺口）");
+        map.put(VARIABLE_INDEX_NOT_FOUND, "目标方法的局部变量表在给定槽位没有条目");
+        map.put(VARIABLE_INDEX_TYPE_MISMATCH, "给定槽位的变量类型与处理器捕获类型不一致");
+        map.put(VARIABLE_INDEX_THIS, "非静态方法上的 index=0 是 this，不是可捕获的局部变量");
+        map.put(VARIABLE_NAME_WITHOUT_LVT, "目标方法没有局部变量表，按名字捕获这一版判不了（我方缺口）");
+        map.put(VARIABLE_NAME_NOT_FOUND, "局部变量表里没有名字命中且类型一致的变量");
+        map.put(VARIABLE_NAME_AMBIGUOUS, "名字命中多个同类型变量，无法替模组挑一个");
+        map.put(VARIABLE_IMPLICIT_AMBIGUOUS, "没有判别器时同类型局部变量不唯一，无法替模组挑一个");
+        map.put(VARIABLE_IMPLICIT_WITHOUT_LVT, "没有判别器且目标方法没有局部变量表，无法证明捕获哪个变量（我方缺口）");
+        map.put(VARIABLE_IMPLICIT_NOT_FOUND, "没有判别器且目标方法里没有同类型变量");
+        map.put(VARIABLE_OUT_OF_SCOPE, "选中的局部变量在某个注入点已经离开作用域");
+        map.put(AT_CONSTANT_DISCRIMINATOR_CONFLICT, "@At(\"CONSTANT\") 的 args 同时写了多个判别式，上游 validateDiscriminator 是硬失败");
+        map.put(AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED, "args 里的 expandZeroConditions 要求把隐式零比较当常量，本层只认显式常量指令（我方缺口）");
+        map.put(POINT_REQUIRE_UNMET, "注入点匹配数不足注解要求的 require");
+        map.put(POINT_EXPECT_MISMATCH, "注入点匹配数与注解断言的 expect 不符");
+        map.put(POINT_UNMATCHED, "注入点查询在方法里一条指令都没匹配到");
+        map.put(POINT_ORDINAL_OUT_OF_RANGE, "查询的 ordinal 超出实际匹配条数");
+        map.put(POINT_NOT_UNIQUE, "查询的 :ONE 说明符要求恰好一条匹配，实际不是一条");
+        map.put(POINT_SHIFT_OUT_OF_RANGE, "shift=BEFORE/AFTER 后越过了方法指令边界");
         map.put(HOST_UNREADABLE, "要改的宿主类字节读不动（ASM 解析失败），这条计划没有落地");
         map.put(TARGET_CLASS_MISMATCH, "计划的目标类与正在变换的类不是同一个，计划没有交给这个变换器执行");
         map.put(TARGET_METHOD_ABSENT_IN_CLASS, "宿主类里没有这个名字加描述符的方法，计划没有落点");
