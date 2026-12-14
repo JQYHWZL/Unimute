@@ -1254,6 +1254,9 @@ public final class HostRunner implements AutoCloseable {
      * 同一批类在客户端声明那一栏的形式：客户端侧的总线同样没接。
      *
      * <p>与 {@link #eventScansOf} 共用一份扫描结果：两栏各扫一遍就是两份判据，将来必然对不上。
+     *
+     * <p><b>包内可见仅供同包用例走产品记账路径</b>（{@code ClientDeclarationsReportTest} 用它验
+     * 「第二次扫描不残留第一次条目」）；产品调用点只有 {@link HostRunner} 自己。
      */
     static List<ClientScanResult<ClientRegistration>> clientScansOf(
             String modId,
