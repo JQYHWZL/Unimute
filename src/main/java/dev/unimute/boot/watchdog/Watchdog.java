@@ -475,15 +475,19 @@ public final class Watchdog {
      */
     private void checkOrder(String next) {
         int index = STAGE_ORDER.indexOf(next);
-        int previous = stageIndex;
-        stageIndex = index;
         if (index < 0) {
             announce("watchdog stage-unknown", "stage=" + next + "（不在 STAGE_ORDER 里）");
             return;
         }
+        int previous = stageIndex;
         if (previous >= 0 && index < previous) {
+            // 阶段是启动管线的进度：倒退只能是记账错。
+            // 只记证据（这行是证据，不是噪声），**标签保持原地**——倒退着更新标签，
+            // 会把「已经到主循环」显示成「卡在 registry」。
             announce("watchdog stage-backwards", "from=" + STAGE_ORDER.get(previous) + " to=" + next);
+            return;
         }
+        stageIndex = index;
     }
 
     private void markNote(String key, String value) {
