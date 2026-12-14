@@ -106,8 +106,11 @@ public final class SrgMapping {
         if (chain.isEmpty()) {
             // 取不到表**不许静默**：这条缺陷今天的形态就是「没有表也不说」，于是所有 SRG 名一律被判成
             // 「成员不存在」。带证据说清缺的是哪两份、它们该在哪。
-            System.out.println("srg-mapping maps-source=absent —— 发行件里没有 META-INF/unimute/maps/"
-                    + "{mojmap-srg-*,srg-intermediary-*}.tiny，SRG 名一律投影不了（见 G-30）");
+            // 复用现成的码：同一个失败只许有一个名字（新码会撞 CLS-029）。
+            System.out.println("srg-mapping maps-source=absent "
+                    + dev.unimute.failure.CapabilityGapCodes.Code.SRG_PROJECTION_UNAVAILABLE.code()
+                    + " —— 发行件里没有 META-INF/unimute/maps/{mojmap-srg-*,srg-intermediary-*}.tiny，"
+                    + "SRG 名一律投影不了（见 G-30）");
         }
         return chain;
     }
