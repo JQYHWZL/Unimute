@@ -199,20 +199,27 @@ mismatches = []
 
 
 def stdout_client_lines(jar_stem):
-    """逐件 stdout 里的 `client declarations mod=…` 行，按 mod 名索引（取最后一条）。"""
+    """逐件 stdout 里的 `client declarations mod=…` 行，按 mod 名索引（同名取最后一条）。
+
+    文件名两种形态都要认：装载面逐件落的是 `<jar 去 .jar>.stdout`，而 `--details` 指向的那个目录里
+    实际带扩展名（`<jar>.stdout`）。认不出就当「没有这份 stdout」，由调用方记 unchecked，不猜值。
+    """
     if not details or not jar_stem:
         return {}
-    candidate = os.path.join(details, jar_stem + ".stdout")
-    if not os.path.isfile(candidate):
+    candidates = [os.path.join(details, jar_stem + ".stdout"),
+                  os.path.join(details, jar_stem + ".jar.stdout")]
+    source = next((item for item in candidates if os.path.isfile(item)), None)
+    if source is None:
         return {}
     found = {}
-    with open(candidate, encoding="utf-8", errors="replace") as handle:
+    with open(source, encoding="utf-8", errors="replace") as handle:
         for line in handle:
             line = line.rstrip("\r\n")
-            if not line.startswith("client declarations mod="):
+            marker = line.find("client declarations mod=")
+            if marker < 0:
                 continue
             fields = {}
-            for token in line.split():
+            for token in line[marker:].split():
                 if "=" in token:
                     key, value = token.split("=", 1)
                     fields[key] = value
