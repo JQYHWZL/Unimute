@@ -1285,6 +1285,10 @@ public final class HostRunner implements AutoCloseable {
         System.out.println(clientSummary(modId, subscribers.scannedClasses(),
                 subscribers.subscriberClasses().size(), hooks.scannedClasses(), registrations.size(),
                 models, unmapped.size()));
+        // 同一批对象再记一条进台账：落盘（unimute-report.json）读的就是它，不重算。
+        ClientDeclarationLedger.add(ClientDeclarationsReport.entryOf(
+                modId, subscribers.scannedClasses(), subscribers.subscriberClasses().size(),
+                hooks.scannedClasses(), registrations.size(), models, unmapped.size()));
         return List.of(new ClientScanResult<ClientRegistration>(registrations, unmapped, true));
     }
 
@@ -1389,6 +1393,8 @@ public final class HostRunner implements AutoCloseable {
      */
     static Map<String, ModDeclarations> declarationsOf(List<UmIr.Mod> mods, Map<String, Path> jarsByFileName)
             throws IOException {
+        // 一次扫描开始：清掉上一轮的客户端读数，再逐件记（与 stdout 摘要行同一批对象）。
+        ClientDeclarationLedger.begin();
         Map<String, ModDeclarations> declarations = new LinkedHashMap<>();
         for (UmIr.Mod mod : mods) {
             // 一件制品可能是嵌套的（{@code 外层.jar!/内层.jar}）：用同一个解析器读它里的类，
