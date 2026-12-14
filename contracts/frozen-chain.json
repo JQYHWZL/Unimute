@@ -3552,5 +3552,17 @@
     "changed" : [ "build.gradle", "contracts/compat.json" ],
     "removed" : [ ],
     "reason" : "批 57b 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期一次补三行：io.netty:netty-buffer:4.1.82.Final、io.netty:netty-transport:4.1.82.Final、com.google.guava:failureaccess:1.0.1——前两条是 18 条 compileOnly 逐条核对后唯一的缺口，第三条是 InternalFutureFailureAccess 不在 guava-31.1-jre.jar 里、而在 1.20.1 version json 的 libraries 段里；三处均无自有垫片，可放真 jar）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 329,
+    "version" : "1.2.355",
+    "manifestSha256" : "a62ed590d5ce5452fa759046251383bb1df35a890ea1dbc115effae0858d2c95",
+    "anchorSha256" : "166acc10b2341c8117770a2b91a1ef77ae66695bbdb2631387101fd4df36c911",
+    "previousEntrySha256" : "9763f40e3b668fd6229555fa4daa9d9af96a79288ddb7ebed8cc43a128cd145e",
+    "commit" : "2aac01d917ff47bcfa93b4c0a8d9fa9895e0fdb1",
+    "parentCommit" : "c8f35999e5e5f8bd65abb4b5b75a4617c735c1bc",
+    "added" : [ "src/test/java/dev/unimute/convert/SrgMappingTableVisibilityTest.java", "src/test/java/dev/unimute/inject/BareNameSrgProjectionTest.java" ],
+    "changed" : [ "build.gradle", "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/SrgMappingTableVisibilityTest.java", "src/test/java/dev/unimute/host/SrgMemberNameProjectionTest.java", "src/test/java/dev/unimute/inject/BareNameSrgProjectionTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 62a（#672 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 2 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/convert/SrgMappingTableVisibilityTest.java、src/test/java/dev/unimute/inject/BareNameSrgProjectionTest.java。变更：build.gradle（processResources 里新增 from('libs/maps') 只打 mojmap-srg-*.tiny 与 srg-intermediary-*.tiny 两份进 META-INF/unimute/maps；MappingTables 只认 jar 内该前缀，不打包等于玩家机器上永远读不到随仓表，属发行件包装遗漏）、contracts/compat.json（loader digest 随 build.gradle 同笔重算，bae5ddcc1aecc49bdb7ca34f87e310f300105131d0cbbde6561f6793fe80ed4c 改为 a4ee9e8dd78c79a610e1c8207a023631edc9acdb102d15fddc912340ee447094，CompatContract.verify 返回空）、src/test/java/dev/unimute/host/SrgMemberNameProjectionTest.java（把用例内的系统属性捕获移到新增的 @BeforeEach 方法 dev.unimute.host.SrgMemberNameProjectionTest#captureRepoRoot，并从 dev.unimute.host.SrgMemberNameProjectionTest#aMissingTableIsRefusedWithACode 里删掉那一行捕获；根因是 @AfterEach 还原对每条用例都跑，只有一条用例设过 unimute.repoRoot，其余用例拿 null 去还原就把构建系统转发进来的该项清掉，同一 JVM 后面的用例于是读不到随仓表——属性泄漏修复，非放宽，该件断言一条未删未弱）。#675 的 shim-surface 两行不在本笔，另走 62b。"
   } ]
 }
