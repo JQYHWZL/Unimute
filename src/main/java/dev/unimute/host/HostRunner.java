@@ -1167,8 +1167,9 @@ public final class HostRunner implements AutoCloseable {
      *   <li>只认出类级注解、方法一条都没认出来 → 一条类级记录。同一件事只记一次，不与方法级叠加。</li>
      * </ul>
      */
-    private static List<EventScanResult> eventScansOf(String modId, EventSubscriberScanner.Scan subscribers) {
-        if (!subscribers.scanned()) {
+    private static List<EventScanResult> eventScansOf(
+            String modId, EventSubscriberScanner.Scan subscribers, FabricEventScanner.Scan fabric) {
+        if (!subscribers.scanned() && !fabric.scanned()) {
             return List.of();
         }
         List<EventSubscription> subscriptions = new ArrayList<>();
@@ -1242,12 +1243,21 @@ public final class HostRunner implements AutoCloseable {
         }
         // 一条自证行：扫到几条回调、其中几条真的成了订阅、几条进了缺口。三个数必须是同一次取出的，
         // 分开取会印出「callbacks=7 subscriptions=0 却说全接上了」这种自相矛盾的行。
+        // Fabric 那一栏与 Forge 同一行、同一份 Scan（`fabric-*` 两列），两栏分开取就是两份判据。
         System.out.println("event declarations mod=" + modId + " scanned=" + subscribers.scannedClasses()
                 + " subscribers=" + subscribers.subscriberClasses().size()
                 + " callbacks=" + subscribers.callbacks().size()
                 + " subscriptions=" + subscriptions.size()
-                + " unmapped=" + unmapped.size());
-        return List.of(new EventScanResult(subscriptions, unmapped, true));
+                + " unmapped=" + unmapped.size()
+                + " fabric-scanned=" + fabric.scannedClasses()
+                + " fabric-subscriptions=" + fabric.result().subscriptions().size()
+                + " fabric-unmapped=" + fabric.result().unmapped().size());
+        List<EventScanResult> results = new ArrayList<>();
+        results.add(new EventScanResult(subscriptions, unmapped, true));
+        if (fabric.scanned()) {
+            results.add(fabric.result());
+        }
+        return List.copyOf(results);
     }
 
     /**
@@ -1416,12 +1426,13 @@ public final class HostRunner implements AutoCloseable {
             Map<String, byte[]> classBytes = resolved.get();
             RegistrySiteScanner.Scan sites = RegistrySiteScanner.scan(classBytes);
             EventSubscriberScanner.Scan subscribers = EventSubscriberScanner.scan(classBytes);
+            FabricEventScanner.Scan fabric = FabricEventScanner.scan(classBytes);
             ClientHookScanner.Scan hooks = ClientHookScanner.scan(classBytes);
             ClientModelScanner.Scan models =
                     ClientModelScanner.scan(jarsByFileName.get(mod.artifact().fileName()));
             declarations.put(mod.mod().id(), new ModDeclarations(
                     registryScansOf(mod.mod().id(), sites),
-                    eventScansOf(mod.mod().id(), subscribers),
+                    eventScansOf(mod.mod().id(), subscribers, fabric),
                     clientScansOf(mod.mod().id(), subscribers, hooks, models),
                     models.mapped(),
                     sites,
