@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.objectweb.asm.ClassWriter;
@@ -64,6 +65,19 @@ class SrgMemberNameProjectionTest {
     }
 
     private String previousRepoRoot;
+
+    /**
+     * 每条用例之前都记下本 JVM 的 {@code unimute.repoRoot}。
+     *
+     * <p>只有 {@code aMissingTableIsRefusedWithACode} 会改这一项，但 {@link #reset()} <b>每条之后</b>都会「还原」它：
+     * 记在用例方法里的话，其余用例跑完之后拿 {@code null} 去还原，就把构建系统转发进来的这一项清掉了——
+     * 后面同一 JVM 里的用例（{@code MappingTables.find} 只认这个属性，文件系统那条路没有别的入口）
+     * 于是再也找不到随仓表，读到的是「表不存在」。批次 61 上 {@code BareNameSrgProjectionTest} 就是这么红的。
+     */
+    @BeforeEach
+    void captureRepoRoot() {
+        previousRepoRoot = System.getProperty("unimute.repoRoot");
+    }
 
     private static void restore(String key, String previous) {
         if (previous == null) {
@@ -141,7 +155,6 @@ class SrgMemberNameProjectionTest {
     @Test
     void aMissingTableIsRefusedWithACode(@TempDir Path directory) throws IOException {
         System.clearProperty("unimute.mapsJar");
-        previousRepoRoot = System.getProperty("unimute.repoRoot");
         System.setProperty("unimute.mapsDir", directory.resolve("empty").toString());
         System.setProperty("unimute.repoRoot", directory.resolve("no-repo").toString());
         MappingTables.resetForTest();
