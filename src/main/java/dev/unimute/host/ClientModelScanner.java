@@ -37,12 +37,16 @@ import java.util.zip.ZipFile;
  */
 final class ClientModelScanner {
 
-    /** 扫描结果：认出的简单模型、认不出的声明、读过的 JSON 文件数。 */
+    /**
+     * 扫描结果：认出的简单模型、认不出的声明、读过的模型 JSON 文件数、缺省 parent 数、
+     * 以及**不被引用闭包覆盖**的模型数（这些原版 {@code ModelBakery} 根本不会加载）。
+     */
     record Scan(
             List<ModelDeclaration> mapped,
             List<UnmappedClientDeclaration> unmapped,
             int scannedFiles,
-            int modelsWithoutParent) {
+            int modelsWithoutParent,
+            int unreferencedModels) {
 
         Scan {
             mapped = List.copyOf(mapped);
@@ -54,7 +58,7 @@ final class ClientModelScanner {
         }
 
         static Scan notScanned() {
-            return new Scan(List.of(), List.of(), 0, 0);
+            return new Scan(List.of(), List.of(), 0, 0, 0);
         }
     }
 
@@ -62,39 +66,90 @@ final class ClientModelScanner {
 
     private static final String MODEL_SECTION = "/models/";
 
+    private static final String BLOCKSTATE_SECTION = "/blockstates/";
+
+    private static final String ITEM_MODEL_SECTION = "/models/item/";
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private ClientModelScanner() {
     }
 
-    /** 扫一件制品的全部模型 JSON；制品文件不在或打不开时返回 {@code notScanned()}（由调用方落 SOURCE_UNPARSABLE）。 */
+    /**
+     * 扫一件制品的模型 JSON；制品文件不在或打不开时返回 {@code notScanned()}（由调用方落 SOURCE_UNPARSABLE）。
+     *
+     * <p><b>扫描面 = 被引用闭包覆盖的模型。</b>原版 {@code ModelBakery} 只烘焙被 {@code blockstates} 与
+     * {@code models/item} 入口引用到的模型（再顺着 {@code parent} 往上走）。不被引用的模型文件永远不会被请求
+     * （实测：maid 的 17 个 blockstates 里 0 个引用 {@code bedrock/} 那一族），把它们记成缺口是替原版操没人问的心。
+     * 那一部分**只计数、不进缺口也不进已承载**，并打一行自证（不许静默丢掉）。
+     *
+     * <p>看不见闭包时不猜：只要有一份 blockstates 读不出来，就退回「全部模型都算被引用」的保守口径，
+     * 并打一行 {@code closure=incomplete}——宁可多报，也不许把缺口藏掉。
+     */
     static Scan scan(Path artifact) {
         if (artifact == null) {
             return Scan.notScanned();
         }
         List<ModelDeclaration> mapped = new ArrayList<>();
         List<UnmappedClientDeclaration> unmapped = new ArrayList<>();
+        List<ModelJson> models = new ArrayList<>();
+        java.util.Set<String> blockstateReferences = new java.util.HashSet<>();
         int[] withoutParent = {0};
         int scanned = 0;
+        boolean closureIncomplete = false;
         try (ZipFile zip = new ZipFile(artifact.toFile())) {
             List<? extends ZipEntry> entries = zip.stream()
                     .filter(entry -> !entry.isDirectory())
-                    .filter(ClientModelScanner::isModelJson)
                     .sorted(Comparator.comparing(ZipEntry::getName))
                     .toList();
             for (ZipEntry entry : entries) {
-                scanned++;
-                try (InputStream stream = zip.getInputStream(entry)) {
-                    read(entry.getName(), stream.readAllBytes(), mapped, unmapped, withoutParent);
+                if (isModelJson(entry)) {
+                    scanned++;
+                    try (InputStream stream = zip.getInputStream(entry)) {
+                        parseModel(entry.getName(), stream.readAllBytes(), unmapped)
+                                .ifPresent(root -> models.add(
+                                        new ModelJson(entry.getName(), identifierOf(entry.getName()), root)));
+                    }
+                } else if (isBlockstateJson(entry)) {
+                    try (InputStream stream = zip.getInputStream(entry)) {
+                        java.util.Optional<JsonNode> root = parseModel(entry.getName(), stream.readAllBytes(), unmapped);
+                        if (root.isEmpty()) {
+                            closureIncomplete = true;
+                        } else {
+                            collectModelReferences(root.get(), blockstateReferences);
+                        }
+                    }
                 }
             }
         } catch (IOException unreadable) {
             // 读不出制品不是「没有模型」：走 refuse* 出口交一条 SOURCE_UNPARSABLE，让报表把两件事分开数。
             refuseUnreadable(artifact.getFileName().toString(),
                     "制品读不出来（" + unreadable.getMessage() + "），模型声明我们看不见", unmapped);
+            return new Scan(mapped, unmapped, scanned, 0, 0);
         }
-        return new Scan(mapped, unmapped, scanned, withoutParent[0]);
+        java.util.Set<String> reachable = closure(models, blockstateReferences);
+        int unreferenced = 0;
+        for (ModelJson model : models) {
+            if (!closureIncomplete && !reachable.contains(model.identifier())) {
+                unreferenced++;
+                continue;
+            }
+            collect(model.entryName(), model.root(), mapped, unmapped, withoutParent);
+        }
+        if (closureIncomplete) {
+            System.out.println("client-model closure=incomplete"
+                    + "（有一份 blockstates 读不出来，本次按「全部模型都算被引用」保守处理，缺口不会被藏起来）");
+        }
+        if (unreferenced > 0) {
+            System.out.println("client-model unreferenced models=" + unreferenced
+                    + "（这些模型不在 blockstates/item 的引用闭包里，原版 ModelBakery 不会加载它们；"
+                    + "不进缺口、也不进已承载）");
+        }
+        return new Scan(mapped, unmapped, scanned, withoutParent[0], unreferenced);
     }
+
+    /** 一份已解析的模型文件：路径、标识符、JSON 根。 */
+    private record ModelJson(String entryName, String identifier, JsonNode root) {}
 
     private static boolean isModelJson(ZipEntry entry) {
         String name = entry.getName();
@@ -105,16 +160,66 @@ final class ClientModelScanner {
         return section > MODEL_ROOT.length();
     }
 
-    private static void read(
-            String entryName,
-            byte[] bytes,
-            List<ModelDeclaration> mapped,
-            List<UnmappedClientDeclaration> unmapped,
-            int[] withoutParent) {
-        // 解析失败不是「这个模型没声明」：走 refuse* 出口落一条 SOURCE_UNPARSABLE 后跳过这个文件。
-        // 用 ifPresent 而不是「拿到 null 再 return」，是为了让「跳过」在代码里就是一次 Optional 裂解。
-        parseModel(entryName, bytes, unmapped)
-                .ifPresent(root -> collect(entryName, root, mapped, unmapped, withoutParent));
+    private static boolean isBlockstateJson(ZipEntry entry) {
+        String name = entry.getName();
+        return name.startsWith(MODEL_ROOT) && name.contains(BLOCKSTATE_SECTION) && name.endsWith(".json");
+    }
+
+    /**
+     * 引用闭包：入口 = {@code blockstates} 里 {@code "model"} 引用的模型 + 全部 {@code models/item/**}
+     * （物品模型由物品注册名直接请求，我们没有那张名单，所以整族当入口——宁可多报）。
+     * 再顺着 {@code parent} 往上走。
+     */
+    private static java.util.Set<String> closure(List<ModelJson> models, java.util.Set<String> blockstateReferences) {
+        Map<String, ModelJson> byId = new LinkedHashMap<>();
+        for (ModelJson model : models) {
+            byId.putIfAbsent(model.identifier(), model);
+        }
+        java.util.Set<String> reachable = new java.util.HashSet<>();
+        java.util.ArrayDeque<String> queue = new java.util.ArrayDeque<>(blockstateReferences);
+        for (ModelJson model : models) {
+            if (model.identifier().startsWith("minecraft:item/")
+                    || model.entryName().contains(ITEM_MODEL_SECTION)) {
+                queue.add(model.identifier());
+            }
+        }
+        while (!queue.isEmpty()) {
+            String id = queue.removeFirst();
+            if (!reachable.add(id)) {
+                continue;
+            }
+            ModelJson model = byId.get(id);
+            if (model == null) {
+                continue;
+            }
+            String parent = model.root().path("parent").asText("");
+            if (!parent.isBlank()) {
+                queue.add(normalizeReference(parent));
+            }
+        }
+        return reachable;
+    }
+
+    /** 递归收集 blockstates 里所有 {@code "model": "…"} 引用（variants 与 multipart 两种形状都在其中）。 */
+    private static void collectModelReferences(JsonNode node, java.util.Set<String> out) {
+        if (node == null) {
+            return;
+        }
+        if (node.isArray()) {
+            node.forEach(child -> collectModelReferences(child, out));
+            return;
+        }
+        if (!node.isObject()) {
+            return;
+        }
+        Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+        while (fields.hasNext()) {
+            Map.Entry<String, JsonNode> field = fields.next();
+            if ("model".equals(field.getKey()) && field.getValue().isTextual()) {
+                out.add(normalizeReference(field.getValue().asText()));
+            }
+            collectModelReferences(field.getValue(), out);
+        }
     }
 
     /** 解析一份模型 JSON；读不出来时交给 {@link #refuseUnreadable} 留痕并返回空。 */

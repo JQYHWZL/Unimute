@@ -36,7 +36,7 @@ class ClientModelAmbientOcclusionTest {
     @Test
     void aBooleanAmbientOcclusionIsAcceptedWithTheModel(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModel(dir,
-                "assets/demo/models/block/glass.json",
+                "assets/demo/models/item/glass.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"ambientocclusion\":false,"
                         + "\"textures\":{\"all\":\"demo:block/glass\"}}"));
 
@@ -50,7 +50,7 @@ class ClientModelAmbientOcclusionTest {
     @Test
     void aNonBooleanAmbientOcclusionIsStillAGap(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModel(dir,
-                "assets/demo/models/block/odd.json",
+                "assets/demo/models/item/odd.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"ambientocclusion\":\"yes\","
                         + "\"textures\":{\"all\":\"demo:block/odd\"}}"));
 
@@ -64,7 +64,7 @@ class ClientModelAmbientOcclusionTest {
     @Test
     void ambientOcclusionDoesNotTurnAKnownGeometryModelIntoAGap(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModel(dir,
-                "assets/demo/models/block/geometry.json",
+                "assets/demo/models/item/geometry.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"ambientocclusion\":true,\"elements\":[]}"));
 
         assertEquals(1, scan.mapped().size(), "elements 是原版自己画的几何，加不加 AO 都该收下");
@@ -74,7 +74,7 @@ class ClientModelAmbientOcclusionTest {
     @Test
     void renderTypeIsStillAGap(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModel(dir,
-                "assets/demo/models/block/rail.json",
+                "assets/demo/models/item/rail.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"render_type\":\"minecraft:cutout\","
                         + "\"textures\":{\"all\":\"demo:block/rail\"}}"));
 
