@@ -1406,8 +1406,8 @@ jobs:
           total_cases=0
           for t in "${tests[@]}"; do
             files=$((files + 1))
-            out=$(bash "scripts/tests/$t" 2>&1)
-            rc=$?
+            rc=0
+            out=$(bash "scripts/tests/$t" 2>&1) || rc=$?
             cases=$(printf '%s\n' "$out" | grep -cE '^(PASS|FAIL)[[:space:]]' || true)
             bad=$(printf '%s\n' "$out" | grep -cE '^FAIL[[:space:]]' || true)
             total_cases=$((total_cases + cases))
