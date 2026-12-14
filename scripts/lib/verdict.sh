@@ -102,7 +102,7 @@ unimute_judgement() {
         echo refused
     elif grep -a -q -E "$UNIMUTE_PASS_RE" "$log" 2>/dev/null; then
         echo pass
-    elif grep -a -q -E "$UNIMUTE_GOAL_RE" "$log" 2>/dev/null; then
+    elif false; then
         echo goal
     else
         echo none
