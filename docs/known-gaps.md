@@ -90,6 +90,8 @@
 | G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片面 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方债**码（宿主能力面缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；修前 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | fixed(09b2bd1d3 + modernfix 成员级 8→0、32 件 `MEMBER_UNRESOLVED` 13→0 / `MEMBER_NOT_PROVEN` 0→13、合计 gaps 542→542) |
 | G-29 | **MixinExtras 注入族**（`@WrapOperation`/`@WrapWithCondition`/`@ModifyExpressionValue`/`@ModifyReceiver`/`@ModifyReturnValue`/`@Local`/`@Share`）：13 件真实制品命中、全部只到带码拒绝，一条都没落地；注入面此前对这些注解静默 `continue` | L4 `inject/**` | load-side 那一发的 artifact 里 `supplementaries-1.20-3.1.45-fabric.jar` 的 stdout 必须出现带码行、且理由含 `@com.llamalad7.mixinextras.sugar.Local`（全限定名）；今天未取到（`--run` 路径 `classes=0`，注入面不可观测），逐件表见 §G-29 | `scripts/load-side/HostAssembleProbe.java` | open |
 | G-30 | **SRG refmap 的表输入**：`mixinConfig.refmap-srg` 这一族（18 件 / 210 行）的翻译层**已在**（`SrgMapping.projectMember` / `RefMap.unprojectedSrg`），缺的是 SRG→official 表没被 `SrgMapping` 认的路径接上——接受面日志今天打的是 `srg-mapping maps-source=classpath` | L2 `convert/**` + L6 取数 | 判据：接受面日志的 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`，且 `mixinConfig.refmap-srg` 行数下降（18 件里仅 `Jade` 可能因此变干净，其余 17 件仍带别的缺口——**收益是减行、不翻转判决**）；修法见 §G-30 | `scripts/mojang-inputs.tsv` | open |
+| G-31 | **`RESOURCE_RELOAD` / `CLIENT_RESOURCES` 绑了但没有派发出口**：`ClientHook.RESOURCE_RELOAD` 被扫描器认出来并绑进 `ClientHooks`，但全仓没有一个派发点——订阅登记了、运行期永远不会被调用，**连缺口行都不产生** | L5 `host/**` + `adapt/client/**` | 判据是「派发行存在」，不是「重载能用」：今天 `grep -rn "fireResourceReload" src/main/java` 为 0，`ClientHooks` 只有 `fireTick`；修好后启动摘要应出现 `resource-reload` 派发行、台账有对应 `APPLIED`，且该行能从 `scripts/load-side-acceptance.sh` 的产物里 grep 到。今天 0 行 = **不可观测**，不是「已生效」 | `scripts/load-side-acceptance.sh` | open |
+| G-32 | **模型渲染面未承载**：模组自带的模型只作为声明被记录、**没有读者**——`ClientModelScanner.Scan` 的结果只经 `HostRunner#clientScansOf`（`:1258`）取缺口声明与计数，`ModDeclarations.models` 全仓无读取者，产品路径（`src/main/java/dev/**`）对 `BakedModel` / `ModelBakery` 的引用为 **0**。玩家侧表现：模组自带的模型不会被加载，游戏内表现为原版外观或缺失 | L5 `host/**` + `adapt/client/**`；前置含 L4 `inject/**` | 今天 `grep -rn -e BakedModel -e ModelBakery src/main/java/dev` = 0；`CLIENT_UNMAPPED` **2277** 行（artifact `16690841738` / run `49143079832` / head `31c846af9`）的分档为 elements 1235 / render_type 121 / minecraft:geometry 115 / ambientocclusion 112 / loader 106 / display 17 / overrides 13（**七项不许并成一个「渲染面」总数**）。修好后应出现模型装载行且分档下降——**不许靠「解析即抹除计数」让 CR005 归零** | `scripts/load-side-acceptance.sh` | open |
 
 **读表须知三条**：
 
@@ -591,3 +593,52 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 `MIXIN_TARGET_WILDCARD_UNSUPPORTED` / `EVENT_UNMAPPED` / `METADATA_KEY_UNSUPPORTED` 等，喂对表只会降行数。
 
 **未验证**：派生表 `1.20.1-srg-c9dfed11.tsv.gz` 会不会被 `SrgMapping.parseOrFail` 接受——本机没有该文件，不凭格式猜。
+
+<a id="g-31"></a>
+## 十、`RESOURCE_RELOAD` / `CLIENT_RESOURCES`：绑上了，但没有任何派发出口（2026-12-14 登记）
+
+**事实（只读核，三处静态证据）**：
+
+1. 枚举里有一条：`adapt/client/ClientHook.java:18` `RESOURCE_RELOAD(...)`，别名 `CLIENT_RESOURCES`（`:21`）。
+2. 扫描器会把它绑进去：`host/ClientHookScanner.java:168` `emit(ClientHook.RESOURCE_RELOAD, "CLIENT_RESOURCES", …)`；绑定路径是 `adapt/client/ClientBinder.java:49 bind(...)` → `:79 hooks.bind(modId, hook, point, listener)`。
+3. **没有派发出口**：`host/ClientHooks.java` 只有 `fireTick`（`:147`），全仓 grep 不到 `fireResourceReload` 一类方法，`HostBridge` 也没有资源面钩子。`net/fabricmc/fabric/api/resource/ResourceManagerHelper.java:42` 的 javadoc 自己写着「扫描与运行期调用是两件事」——这句话正是本条要登记的形态。
+
+**形态**：与 Fabric 事件那次同族——**注册了、永远不调用、连缺口行都不产生**。玩家看到的是「订阅了资源重载，重载发生时什么也没发生」，日志里一个字都没有。
+
+**不是「未实现资源重载」**：重载本身是原版行为，缺的是**我们这边把绑定交出去的那一步**（派发点）。写成「未实现资源重载」会让下一个人去重写原版逻辑。
+
+**消解条件**：在原版资源重载路径上接一个派发点（与 `ClientTickDispatch` 同形态：宿主侧 fire、启动摘要打一行、台账记 `APPLIED`），并配一条正例：一条真实或构造的注册在重载后确实被调用。落地判据 = 一次带 `run id + head` 的 `resource-reload` 派发行。
+
+<a id="g-32"></a>
+## 十一、模型渲染面未承载（2026-12-14 登记；v1 对外口径，也是 v1.1 的验收起点）
+
+**事实（只读核）**：模型在我们眼里**只是声明**，没有读者。
+
+1. `ClientModelScanner.Scan` 的结果只被 `host/HostRunner.java:1258 clientScansOf(...)` 用来取「缺口声明」与计数（`:1396` 传入），没有任何消费者拿它去装载模型。
+2. `ModDeclarations.models` 全仓无读取者（`grep -rn "\.models()" src/main/java` 为 0）。
+3. 产品路径（`src/main/java/dev/**`）对 `BakedModel` / `ModelBakery` 的引用为 **0**；提到这两个名的只有 `net/minecraftforge/client/**` 的垫片面。
+
+**玩家侧表现（照实，不修饰）**：**模组自带的模型不会被加载，游戏内表现为原版外观或缺失。**
+
+**缺口分档（今日实测，`CLIENT_UNMAPPED` 2277 行里；七项不许合并成一个「渲染面」总数）**：
+
+| 分档 | 行数 | 含义 |
+| --- | --- | --- |
+| `elements` 建面 | 1235 | 模型 JSON 里的面/元素构造 |
+| `render_type` | 121 | 渲染层/类型声明 |
+| `minecraft:geometry` | 115 | 基岩版几何格式（另一种格式） |
+| `ambientocclusion` | 112 | 环境光遮蔽开关 |
+| `loader` | 106 | obj 等外部几何加载器 |
+| `display` | 17 | 手持/展示变换 |
+| `overrides` | 13 | 物品模型条件覆盖 |
+
+出处：2277 行与 artifact 见 `handoffs/load-face-distribution.md` §8（artifact `16690841738` / run `49143079832` / head `31c846af9`）。**逐档明细当前未随产物落盘，记「未取到逐档原文」**——要下钻到件必须先补这一份。
+
+**`CLIENT_UNMAPPED` 保持 2277，不许为了数字好看去抹计数**：这一栏是债的计数，不是待优化的指标。任何「解析一下就把它从缺口里划掉」的改法，都是拿数字换假绿。
+
+**v1 不做渲染**（对外口径）；**v1.1 的验收清单第一条就是下面两件前置**，且必须带「**真机跑通一次**」的证据：
+
+1. **`RESOURCE_RELOAD` 派发出口**（G-31）——目前只有绑定、没有派发点；
+2. **原版模型装载注入点**——需要自实现 `BakedModel` / `BakedQuad` 这一层，才能在原版烘焙路径上接进去。
+
+两条各自估 >1 天（取证时估算，不是承诺）。为什么必须「真机跑通一次」：**我们现有的注入全是模组 mixin 目标**，自造注入（落到原版类上）从没在真机跑通过——`inject/patch/ForgeVanillaPatchTable` 只做成员补丁，不构成注入点落地的证据。
