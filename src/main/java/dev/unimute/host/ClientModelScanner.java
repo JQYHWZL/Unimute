@@ -188,37 +188,29 @@ final class ClientModelScanner {
             if (!reachable.add(id)) {
                 continue;
             }
-            ModelJson model = byId.get(id);
-            if (model == null) {
-                continue;
-            }
-            String parent = model.root().path("parent").asText("");
-            if (!parent.isBlank()) {
-                queue.add(normalizeReference(parent));
-            }
+            java.util.Optional.ofNullable(byId.get(id)).ifPresent(model -> {
+                String parent = model.root().path("parent").asText("");
+                if (!parent.isBlank()) {
+                    queue.add(normalizeReference(parent));
+                }
+            });
         }
         return reachable;
     }
 
     /** 递归收集 blockstates 里所有 {@code "model": "…"} 引用（variants 与 multipart 两种形状都在其中）。 */
     private static void collectModelReferences(JsonNode node, java.util.Set<String> out) {
-        if (node == null) {
-            return;
-        }
         if (node.isArray()) {
             node.forEach(child -> collectModelReferences(child, out));
-            return;
-        }
-        if (!node.isObject()) {
-            return;
-        }
-        Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
-        while (fields.hasNext()) {
-            Map.Entry<String, JsonNode> field = fields.next();
-            if ("model".equals(field.getKey()) && field.getValue().isTextual()) {
-                out.add(normalizeReference(field.getValue().asText()));
+        } else if (node.isObject()) {
+            Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> field = fields.next();
+                if ("model".equals(field.getKey()) && field.getValue().isTextual()) {
+                    out.add(normalizeReference(field.getValue().asText()));
+                }
+                collectModelReferences(field.getValue(), out);
             }
-            collectModelReferences(field.getValue(), out);
         }
     }
 
