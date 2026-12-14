@@ -1610,6 +1610,19 @@ jobs:
           cat "$out" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
           exit 0
 
+      # 逐件报表的可见读数：**有还是没有、几件有几件没有**。这一步不 fail——
+      # assemble 路径是否落盘还没被真实读数确认过，先让它可见，再由读数决定是否升级成判据。
+      - name: "Count per-artifact unimute-report.json (visibility, not a gate)"
+        if: always()
+        run: |
+          set +e
+          total=$(ls -d build/load-side/runs/*/ 2>/dev/null | wc -l | tr -d ' ')
+          have=$(ls build/load-side/runs/*/unimute-report.json 2>/dev/null | wc -l | tr -d ' ')
+          echo "LOAD_SIDE_REPORTS have=$have total=$total"
+          if [ "$have" != "$total" ]; then
+            echo "LOAD_SIDE_REPORTS_NOTE 有 $((total - have)) 件没写出 unimute-report.json（可见、不判失败；若长期为 0 则该路径不落盘）"
+          fi
+
       - name: "Extract CLIENT_UNMAPPED lines (small artifact)"
         if: always()
         run: |
@@ -1780,6 +1793,9 @@ jobs:
             build/load-side/injection-summary.txt
             build/load-side/not-run.txt
             build/load-side/logs/
+            # 逐件 run 目录里的机器可读报表（assemble 路径写 gameDir 根下）。先作为**读数**上传，
+            # 等 CI 打出 reports=<n>/<m> 再决定它能不能当 fail-loud 的判据。
+            build/load-side/runs/*/unimute-report.json
             build/load-side-batch.log
             build/load-side-batch/logs/
             build/load-side-batch/summary-load.tsv

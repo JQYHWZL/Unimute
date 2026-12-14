@@ -197,6 +197,35 @@ jobs:
           if [ "${{ inputs.mods }}" = "probe" ]; then extra="--expect-entrypoint"; fi
           bash scripts/sandbox-evidence.sh --log "$SANDBOX/out/run.log" --machine cloud $extra
 
+      # 报表侧要的机器可读产物：`unimute-report.json` 写在 gameDir 根下，之前**完全没上传**——
+      # 于是 two-face-report.sh 的计划面只能写 MISS。这里把它带出来，且**缺失要响亮**：
+      # 默默没有正是今天的形态（报表侧只看到一个空栏，不知道是「没生成」还是「没上传」）。
+      - name: Collect unimute-report.json (fail loudly when absent)
+        if: always()
+        run: |
+          set -uo pipefail
+          src="$SANDBOX/run/unimute-report.json"
+          mkdir -p build/unimute-report
+          if [ -f "$src" ]; then
+            cp "$src" build/unimute-report/
+            echo "UNIMUTE_REPORT present=yes path=$src bytes=$(wc -c < "$src")"
+          else
+            echo "UNIMUTE_REPORT present=no path=$src"
+            echo "--- gameDir 实际内容（$SANDBOX/run）："
+            ls -la "$SANDBOX/run" 2>&1 | head -40
+            echo "UNIMUTE_REPORT_MISSING kind=report-not-written —— 启动没写报表或写到了别处；不许绿着没产物"
+            exit 1
+          fi
+
+      - name: Upload unimute-report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unimute-report-${{ github.run_id }}
+          path: build/unimute-report
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload sandbox log
         if: always()
         uses: actions/upload-artifact@v4
