@@ -227,13 +227,6 @@ tasks.named('processResources') {
         include 'clauses.json', 'version-identity.json'
         into 'contracts'
     }
-    // SRG 两表合成链要随发行件走：`MappingTables` 只认 jar 里的 META-INF/unimute/maps/，
-    // 不在资源里 = 玩家机器上一次也读不到（今天的形态就是「表在仓里、产品没读它」）。
-    // 只打这两份，不整目录；体积代价见 PR 正文。
-    from('libs/maps') {
-        include 'mojmap-srg-*.tiny', 'srg-intermediary-*.tiny'
-        into 'META-INF/unimute/maps'
-    }
 }
 
 tasks.named('test') {
