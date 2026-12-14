@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# 两面读数报表：计划面（每件一行）+ 装载面（每个码一行），两栏并排、**不合成一个总通过率**。
+# 读数报表：装载面（逐件一行 + 按码一行）+ 落地面（LoadReport 逐件一行），三栏并排、
+# **不合成一个总通过率**。静态计划面（PLAN_OK / PLAN_PARTIAL / REFUSED_MOD_*）由
+# `scripts/two-face-table.sh` 从 judge 读数算出，本脚本不生产它：两套词汇不同，不许互换或互顶。
 #
 # 设计约束（全部来自这一轮的教训，逐条都有对应实现）：
 #   1. **数字一律脚本算出**：表头记输入（run id / head sha / 每个输入文件的 sha256）与生成命令；
@@ -8,15 +10,19 @@
 #   3. **零要有分母**：没扫过的栏写 `N/A(unscanned)`，不写 0（零的语义取决于分母）。
 #   4. **默认值是失败**：读不到 / 解析失败 / 输出为空 → 记 `MISS` 并写明缺哪个输入；
 #      缺输入时对应那一栏整栏标 `N/A(unverified)`，**绝不拿另一份顶**。
+#      **空落地面不是通过**：解析器 rc≠0、报表没有 `artifacts` 键、有 artifacts 却解析不出行，三者都记
+#      `MISS` 并 exit≠0；唯一合法的空落地面是「`artifacts` 键在、值为空」（本发无模组），且必须显式打一行。
 #   5. **自洽校验**：`gap-detail-lines` 必须等于逐件明细里 `kind=GAP` 的行数；不等即 `MISMATCH` 且 exit≠0。
 #
 # 输入（缺一即报「未取到 + 缺哪个」）：
 #   --report <unimute-report.json>   LoadReport 的序列化产物（host/** 产出）
+#                                   也可给目录：按 `runs/<制品名去 .jar>/unimute-report.json` 逐件读
+#                                   （装载面逐件运行的真实产物形态），逐件一行、按制品名归并。
 #   --details <dir|file>             gap-detail 文本（每行 `detail artifact=… kind=… code=… …`）
 #   --summary <summary-load.tsv>     装载面逐件读数（判决行/计数行的汇总；列按**表头名**取）
 #
 # 用法：
-#   bash scripts/two-face-report.sh --summary <tsv> [--details <dir>] [--report <json>] \
+#   bash scripts/two-face-report.sh --summary <tsv> [--details <dir>] [--report <json|runs 目录>] \
 #        --run-id <id> --head <40 位 sha> [--out <文件>]
 #
 # 退出码：0 全部输入齐且自洽；1 自洽校验失败（MISMATCH）；2 参数错；4 有输入未取到。
@@ -53,6 +59,19 @@ emit() { printf "%s
 
 sha_of() { [ -f "$1" ] && sha256sum "$1" | cut -d' ' -f1 || printf 'missing'; }
 
+# 目录输入的摘要：目录内所有文件的「相对名 + sha256」按名排序后再取一次 sha256。
+# 这样「同一个 digest 就一定是同一批文件」，换件、换内容都会变；用相对名，所以换机器也不变。
+sha_of_path() {
+  if [ -f "$1" ]; then sha_of "$1"; return; fi
+  if [ -d "$1" ]; then
+    ( cd "$1" && find . -maxdepth 2 -type f | LC_ALL=C sort | while IFS= read -r f; do
+        printf '%s  %s\n' "$(sha256sum "$f" | cut -d' ' -f1)" "${f#./}"
+      done ) | sha256sum | cut -d' ' -f1
+    return
+  fi
+  printf 'missing'
+}
+
 MISSING_INPUTS=""
 SUMMARY_OK=no; DETAILS_OK=no; REPORT_OK=no
 [ -f "$SUMMARY" ] && SUMMARY_OK=yes || MISSING_INPUTS="$MISSING_INPUTS summary"
@@ -62,14 +81,14 @@ else
   MISSING_INPUTS="$MISSING_INPUTS details(未传 --details)"
 fi
 if [ -n "$REPORT" ]; then
-  if [ -f "$REPORT" ]; then REPORT_OK=yes; else MISSING_INPUTS="$MISSING_INPUTS report"; fi
+  if [ -f "$REPORT" ] || [ -d "$REPORT" ]; then REPORT_OK=yes; else MISSING_INPUTS="$MISSING_INPUTS report"; fi
 else
   MISSING_INPUTS="$MISSING_INPUTS report(未传 --report：LoadReport 序列化产物没有落到 artifact)"
 fi
 
-emit "# 两面读数报表（计划面 / 装载面）。数字全部由 scripts/two-face-report.sh 从输入算出，无手写栏。"
+emit "# 读数报表（装载面逐件 / 装载面按码 / 落地面）。数字全部由 scripts/two-face-report.sh 从输入算出，无手写栏。"
 emit "# run=$RUN_ID head=$HEAD_SHA"
-emit "# inputs: summary=$(sha_of "$SUMMARY") details=$([ "$DETAILS_OK" = yes ] && ( [ -f "$DETAILS" ] && sha_of "$DETAILS" || printf 'dir:%s' "$DETAILS" ) || printf 'missing') report=$([ "$REPORT_OK" = yes ] && sha_of "$REPORT" || printf 'missing')"
+emit "# inputs: summary=$(sha_of_path "$SUMMARY") details=$([ "$DETAILS_OK" = yes ] && sha_of_path "$DETAILS" || printf 'missing') report=$([ "$REPORT_OK" = yes ] && sha_of_path "$REPORT" || printf 'missing')"
 emit "# generated-by: bash scripts/two-face-report.sh --summary <tsv> [--details <dir>] [--report <json>] --run-id <id> --head <sha>"
 if [ -n "$MISSING_INPUTS" ]; then
   emit "# MISS input=$MISSING_INPUTS（未取到的不许用另一份顶；下表对应栏为 N/A(unverified)）"
@@ -132,32 +151,82 @@ if [ "$DETAILS_OK" = yes ]; then
   emit "# gap-detail-lines(GAP 行数)=$GAP_LINES"
 fi
 
-# ---- 计划面 ----
+# ---- 落地面（LoadReport 逐件）----
+# 名字必须诚实：LoadReport 的 verdict 讲的是**落地程度**（FULLY_EFFECTIVE / PARTIALLY_EFFECTIVE /
+# REFUSED / UNKNOWN），不是静态计划面（PLAN_OK / PLAN_PARTIAL / REFUSED_MOD_*）。后者由
+# scripts/two-face-table.sh 从 judge 读数算出，本脚本不生产它——两套词汇不同，不许互换或互顶。
+LAND_OK=no
 if [ "$REPORT_OK" = yes ]; then
   emit ""
-  emit "## 计划面（来源 unimute-report.json）"
-  emit "artifact	verdict	gaps"
-  # 只做**最小可信解析**：LoadReport JSON 的 artifacts[] 里每件有 name/verdict；解析不出来就 MISMATCH，
-  # 不猜。`clientDeclarations` 等新栏由 host/** 落地后再接（本脚本先不假装读它）。
+  emit "## 落地面（来源 unimute-report.json；讲落地程度，不是静态计划面）"
+  emit "artifact	verdicts	report-artifacts	code-counts"
+  # 最小可信解析：一份报表的 artifacts[] 里每件有 name/verdict；读不懂就 MISS。
+  # **空结果不许当通过**：解析器没跑成（rc!=0）或报表连 artifacts 键都没有，都记 MISS 并让 exit!=0。
+  # 「本发确实没有模组」（artifacts 键在、值为空）是唯一合法的空落地面，且必须显式打一行。
+  # `--report` 给目录时按 `runs/<制品名去 .jar>/unimute-report.json` 逐件读（装载面逐件运行的真实产物形态）。
+  # 一个 jar 的报表里可以有多条 artifacts[]（随包库、次要制品）：逐件按制品名归并，verdicts 去重排序、
+  # 件数单列，保证「一个 jar 一行」且不丢多出来的那几条。
+  # `clientDeclarations` 等新栏由 host/** 落地后再接（本脚本先不假装读它）。
   if command -v python3 >/dev/null 2>&1; then
-    python3 - "$REPORT" <<'PY'
-import json, sys
-try:
-    data = json.load(open(sys.argv[1], encoding="utf-8"))
-except Exception as failure:
-    print("MISMATCH reason=report-json-unparsable detail=%s" % failure)
-    raise SystemExit(1)
-rows = []
-for art in data.get("artifacts", []):
-    name = art.get("name") or art.get("modId") or "unnamed"
-    verdict = art.get("verdict") or art.get("delivered") or "unknown"
-    gaps = art.get("summary", {}).get("gaps", art.get("gaps"))
-    rows.append((name, verdict, "-" if gaps is None else str(gaps)))
-for name, verdict, gaps in sorted(rows):
-    print("%s\t%s\t%s" % (name, verdict, gaps))
+    LAND_RAW=$(mktemp)
+    python3 - "$REPORT" >"$LAND_RAW" 2>/dev/null <<'PY'
+import json, os, sys
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(newline="\n")
+path = sys.argv[1]
+files = []
+if os.path.isdir(path):
+    for name in sorted(os.listdir(path)):
+        candidate = os.path.join(path, name, "unimute-report.json")
+        if os.path.isfile(candidate):
+            files.append((name + ".jar", candidate))
+    sys.stdout.write("#REPORTINFO report-files=%d\n" % len(files))
+else:
+    files.append((None, path))
+per_jar = {}
+total = 0
+for label, source in files:
+    try:
+        data = json.load(open(source, encoding="utf-8"))
+    except Exception as failure:
+        sys.stderr.write("REPORT_UNREADABLE %s %s\n" % (source, failure))
+        raise SystemExit(1)
+    if "artifacts" not in data:
+        sys.stderr.write("REPORT_MALFORMED %s has-no-artifacts-key\n" % source)
+        raise SystemExit(1)
+    codes = data.get("codeCounts") or {}
+    for art in data.get("artifacts", []):
+        total += 1
+        name = label or art.get("name") or art.get("modId") or "unnamed"
+        verdict = art.get("verdict") or art.get("delivered") or "unknown"
+        slot = per_jar.setdefault(name, {"verdicts": set(), "count": 0, "codes": {}})
+        slot["verdicts"].add(verdict)
+        slot["count"] += 1
+        for key in codes:
+            slot["codes"][key] = slot["codes"].get(key, 0) + codes[key]
+sys.stdout.write("#REPORTINFO report-artifacts=%d\n" % total)
+sys.stdout.write("#REPORTINFO report-jars=%d\n" % len(per_jar))
+for name in sorted(per_jar):
+    slot = per_jar[name]
+    codes = slot["codes"]
+    code_text = ",".join("%s=%s" % (key, codes[key]) for key in sorted(codes)) if codes else "-"
+    sys.stdout.write("%s\t%s\t%d\t%s\n" % (name, "|".join(sorted(slot["verdicts"])), slot["count"], code_text))
 PY
+    LAND_RC=$?
+    LAND_ROWS=$(grep -av '^#' "$LAND_RAW" 2>/dev/null | grep -av '^[[:space:]]*$' | wc -l | tr -d ' ')
+    grep -a '^#REPORTINFO' "$LAND_RAW" 2>/dev/null | tr -d '\r' | sed 's/^#REPORTINFO/#/' || true
+    if [ "$LAND_RC" -ne 0 ]; then
+      emit "MISS 落地面 evaluator-failed rc=$LAND_RC（解析器没跑成或报表读不懂：这一栏 N/A(unverified)，不用另一份顶）"
+    elif [ "${LAND_ROWS:-0}" -eq 0 ]; then
+      emit "# 落地面无行（本发 artifacts 为空 = 无模组；空的落地面不是通过，装载面读数另看）"
+      LAND_OK=yes
+    else
+      grep -av '^#' "$LAND_RAW" | grep -av '^[[:space:]]*$' | tr -d '\r' | sort
+      LAND_OK=yes
+    fi
+    rm -f "$LAND_RAW"
   else
-    emit "MISS 计划面（python3 不可用：这一栏 N/A(unverified)，不用另一份顶）"
+    emit "MISS 落地面（python3 不可用：这一栏 N/A(unverified)，不用另一份顶）"
   fi
 fi
 
@@ -181,4 +250,5 @@ if [ -n "$MISSING_INPUTS" ]; then
   echo "TWO_FACE_INCOMPLETE missing=$MISSING_INPUTS out=${OUT:-<stdout>}" >&2
   exit 4
 fi
+[ "$LAND_OK" = yes ] || RC=1
 exit "$RC"
