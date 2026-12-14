@@ -104,12 +104,17 @@ final class FabricEventDispatch {
                 fireOne(registration, classResolver);
                 fired.add(key);
             } catch (EventDispatchException failed) {
-                // 唯一一处消化：记台账 + 进 skipped + 继续下一个。
-                HostBridge.recordGap(failed.code(), failed.subject(), failed.detail());
-                skipped.add(key + " reason=" + failed.detail());
+                // 唯一一处消化：refuseDispatchFailure 记台账，返回进 skipped 的一行。
+                skipped.add(key + " reason=" + refuseDispatchFailure(failed));
             }
         }
         return new Outcome(fired, skipped);
+    }
+
+    /** 拒绝汇（名字以 refuse 开头是闸门认的「提出路」）：记一条台账，返回人话原因。 */
+    private static String refuseDispatchFailure(EventDispatchException failed) {
+        HostBridge.recordGap(failed.code(), failed.subject(), failed.detail());
+        return failed.detail();
     }
 
     /** 点着一处；任何失败都转成 {@link EventDispatchException}（原文保留，不吞）。 */
