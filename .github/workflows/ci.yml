@@ -768,6 +768,34 @@ jobs:
           --max-workers=2
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
           test --continue --tests "dev.unimute.host.*"
+      # 失败时把「哪个用例、哪一行」带出来：本仓 `gh api .../jobs/<id>/logs` 对作业常返回 404，
+      # 只留一个「job failed」等于让人猜。JUnit XML 是 gradle 一定会写的，读它最省事。
+      - name: Test failures (shard a)
+        if: always()
+        run: |
+          set +e
+          echo '--- JUnit XML:'
+          ls build/test-results/test 2>/dev/null | head -5
+          if ls build/test-results/test/*.xml >/dev/null 2>&1; then
+            git_identity=0
+            grep -l -E '<failure|<error' build/test-results/test/*.xml 2>/dev/null | head -20 | while IFS= read -r f; do
+              echo "FAILED_FILE $(basename "$f")"
+              grep -E -A2 '<testcase[^>]*name="[^"]*"' "$f" 2>/dev/null | grep -B1 -A2 -E '<failure|<error' | head -20
+            done
+          else
+            echo 'TEST_RESULTS_ABSENT（没有 JUnit XML：说明 test 任务没跑到写报告的阶段，看构建日志）'
+          fi
+          exit 0
+      - name: Upload test results (shard a)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-shard-a-${{ github.sha }}
+          path: |
+            build/test-results/test
+            build/reports/tests/test
+          if-no-files-found: warn
+
       - name: Upload test report (shard A)
         if: always()
         uses: actions/upload-artifact@v4
@@ -815,6 +843,34 @@ jobs:
           --tests "dev.unimute.report.*" --tests "dev.unimute.schema.*" --tests "dev.unimute.spec.*"
           --tests "dev.unimute.symtab.*" --tests "dev.unimute.ui.*"
           --tests "net.minecraftforge.*" --tests "org.apache.logging.*"
+      # 失败时把「哪个用例、哪一行」带出来：本仓 `gh api .../jobs/<id>/logs` 对作业常返回 404，
+      # 只留一个「job failed」等于让人猜。JUnit XML 是 gradle 一定会写的，读它最省事。
+      - name: Test failures (shard b)
+        if: always()
+        run: |
+          set +e
+          echo '--- JUnit XML:'
+          ls build/test-results/test 2>/dev/null | head -5
+          if ls build/test-results/test/*.xml >/dev/null 2>&1; then
+            git_identity=0
+            grep -l -E '<failure|<error' build/test-results/test/*.xml 2>/dev/null | head -20 | while IFS= read -r f; do
+              echo "FAILED_FILE $(basename "$f")"
+              grep -E -A2 '<testcase[^>]*name="[^"]*"' "$f" 2>/dev/null | grep -B1 -A2 -E '<failure|<error' | head -20
+            done
+          else
+            echo 'TEST_RESULTS_ABSENT（没有 JUnit XML：说明 test 任务没跑到写报告的阶段，看构建日志）'
+          fi
+          exit 0
+      - name: Upload test results (shard b)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-shard-b-${{ github.sha }}
+          path: |
+            build/test-results/test
+            build/reports/tests/test
+          if-no-files-found: warn
+
       - name: Upload test report (shard B)
         if: always()
         uses: actions/upload-artifact@v4
