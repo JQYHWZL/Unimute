@@ -29,6 +29,15 @@ public enum InjectionRejectionCode {
     /** 选择器含括号但描述符语法不合法，例如 {@code tick(} 或 {@code tick()}. */
     SELECTOR_MALFORMED,
 
+    /**
+     * 裸名选择器在 SRG→intermediary 表里命中<b>多条</b>同名候选，无法判定落点。
+     *
+     * <p>与「查不到」是两件事：查不到可以照实说「表里没有」，多条则必须把候选列出来——
+     * 挑第一个会把注入静默挪到另一个成员上，落点还在、台账也写着 APPLIED，实际打在没人走的方法里。
+     * 码名与 {@code failure/LedgerCodes.TARGET_MEMBER_AMBIGUOUS} 同名，按名映射即可。
+     */
+    TARGET_MEMBER_AMBIGUOUS,
+
     /** 选择器驱动型注解没有给出 {@code at}。 */
     AT_MISSING,
 
