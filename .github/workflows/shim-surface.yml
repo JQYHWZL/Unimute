@@ -59,24 +59,24 @@ jobs:
           echo "stage_exit=${PIPESTATUS[0]} libs=$(find build/shim-libs -name '*.jar' 2>/dev/null | wc -l)"
           exit 0
 
-      # 语料引用面（--refs）：生成器要的是**解包后的语料树** `<refs>/<group>/<制品名>/`。
-      # 没有它，`refs.refs=absent`，disposition/criterion 整列不可比——那样的 gaps.diff 不能用来校验手写表。
-      # 分组取自 scripts/corpus-1201.tsv 的 group 列；取不到语料就照实打 refs.refs=absent，作业不红。
-      # 语料引用面（--refs）：生成器要的是**解包后的语料树** `<refs>/<group>/<制品名>/`。
-      # 没有它，`refs.refs=absent`（或读到的树里 0 件制品），disposition/criterion 整列不可比。
-      # 分组取自 scripts/corpus-1201.tsv 的 group 列。
+      # 语料引用面（--refs）：`tools/shim-surface/shim-surface.py` 的 `read_reference_surface` 只读
+      # 传入目录**顶层**的 `refs.*.tsv`（不递归、不读 class 树、更不读解包出的 .class）。
+      # 所以这里先用 refmatrix 的 `--emit-refs-tsv` 把语料扫成那个格式，再把生成器指过去。
       #
-      # **这一发故意做成会红**：本 workflow 的唯一目的就是喂 refs，`refs.staged=0` 必须失败——
-      # 上一发正是「跑成功、diff 几乎没变、表头 digest 是空内容的 sha（e3b0c44…）」的假绿形态，
-      # 只有读到 digest 才能发现它没干活。
-      - name: Stage corpus refs
+      # 判据是 `refs.*.tsv` 的**文件数**（一件制品一个文件），生成器表头会写 `<N> artifacts`，N 必须等于
+      # `scripts/corpus-1201.tsv` 的件数。不够就红（`REFS_TSV_MISSING have=<n> want=45`）：
+      # 上一版解包了 45 件、报 `refs.staged=45`，生成器却读到 `0 artifacts`（它不读 class 树），
+      # 表头 digest 是空内容的 sha（e3b0c44…）——跑成功、diff 几乎没变的假绿就是这么来的。
+      - name: Emit corpus refs (refmatrix --emit-refs-tsv)
         run: |
           set -uo pipefail
+          corpus_tree=build/shim-corpus
           refs=build/shim-refs
-          rm -rf "$refs"; mkdir -p "$refs"
+          rm -rf "$corpus_tree" "$refs"
+          mkdir -p "$corpus_tree" "$refs"
           corpus="${UNIMUTE_MC_CORPUS_1_20_1:-}"
           if [ -z "$corpus" ] || [ ! -d "$corpus" ]; then
-            echo "REFS_STAGED_EMPTY reason=corpus-env-missing env=UNIMUTE_MC_CORPUS_1_20_1 value=${corpus:-<unset>}"
+            echo "REFS_TSV_MISSING have=0 want=45 reason=corpus-env-missing env=UNIMUTE_MC_CORPUS_1_20_1 value=${corpus:-<unset>}"
             exit 1
           fi
           staged=0
@@ -87,15 +87,26 @@ jobs:
             # 语料根可能是扁平的，也可能一件一个子目录：只按**文件名**定位，不猜层级。
             src=$(find "$corpus" -maxdepth 2 -type f -name "$filename" 2>/dev/null | sort | head -1)
             if [ -z "$src" ]; then missing=$((missing + 1)); continue; fi
-            dest="$refs/$group/${filename%.jar}"
+            dest="$corpus_tree/$group/${filename%.jar}"
             mkdir -p "$dest"
             unzip -q -o "$src" -d "$dest" >/dev/null 2>&1 && staged=$((staged + 1))
           done < scripts/corpus-1201.tsv
-          echo "refs.staged=$staged refs.missing=$missing refs.dir=$refs corpus=$corpus"
-          echo "refs.staged=$staged" >> build/shim-surface-refs.txt
-          if [ "$staged" -eq 0 ]; then
-            echo "REFS_STAGED_EMPTY reason=nothing-unpacked corpus=$corpus missing=$missing"
-            ls -1 "$corpus" 2>/dev/null | head -5
+          echo "refs.staged=$staged refs.missing=$missing corpus=$corpus"
+          set +e
+          python3 tools/refmatrix/refmatrix.py --repo . --corpus "$corpus_tree" \
+            --emit-refs-tsv "$refs" --refs-only --out build/refmatrix
+          rc=$?
+          echo "refmatrix_exit=$rc"
+          if [ "$rc" -ne 0 ]; then
+            echo "REFS_TSV_MISSING have=0 want=45 reason=refmatrix-failed exit=$rc"
+            exit 1
+          fi
+          have=$(find "$refs" -maxdepth 1 -type f -name 'refs.*.tsv' | wc -l)
+          classrefs=$(find "$refs" -maxdepth 1 -type f -name 'classrefs.*.tsv' | wc -l)
+          echo "refs.tsv.have=$have want=45 classrefs.files=$classrefs refs.dir=$refs"
+          if [ "$have" -ne 45 ]; then
+            echo "REFS_TSV_MISSING have=$have want=45"
+            ls -1 "$refs" | head -5
             exit 1
           fi
 
@@ -125,6 +136,22 @@ jobs:
           done
           ls -l build/shim-surface || true
           exit "$rc"
+
+      # 表头判据：生成器写出的 `# refs: … (<N> artifacts digest=…)` 里的 N 必须是 45——那才是
+      # 「产出方真的把引用面喂进去了」的证据。N≠45 一律记「形态没对齐」，不许拿去 diff 手写表。
+      - name: Verify refs reached the generator (want=45 artifacts)
+        if: always()
+        run: |
+          set -uo pipefail
+          table=handoffs/shim-surface-gaps.tsv
+          line=$(grep -a -m1 '^# refs: ' "$table" 2>/dev/null || true)
+          echo "refs.line=$line"
+          n=$(printf '%s' "$line" | sed -n 's/.*(\([0-9][0-9]*\) artifacts.*/\1/p')
+          echo "refs.artifacts=${n:-none} want=45"
+          if [ "${n:-0}" != "45" ]; then
+            echo "REFS_TSV_MISSING have=${n:-0} want=45"
+            exit 1
+          fi
 
       # 与仓库里手写的那份对照：**只打印、只进 artifact，绝不让作业红**（口径 3）。
       - name: Compare with committed table (informational only)

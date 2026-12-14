@@ -22,10 +22,20 @@ Usage:
       --corpus ~/.capy/work/corpus-scan \
       --shim-jar ~/.capy/work/dist-out/4647b884/unimute-loader.jar
 
+  # reference-surface producer for tools/shim-surface (no verdict inputs needed)
+  python tools/refmatrix/refmatrix.py --repo . --corpus <extracted corpus> \
+      --emit-refs-tsv <dir> --refs-only
+
 Outputs (under --out, default <repo>/handoffs):
   refmatrix.tsv           kind owner name descriptor artifacts count
   refmatrix-verdict.tsv   owner name descriptor provider artifacts count evidence
   refmatrix-meta.txt      input identities (jar/map shas, counts, missing corpus entries)
+
+Outputs of --emit-refs-tsv (one pass over the same constant pools, raw names as the artifacts
+spell them, which is what shim-surface's read_reference_surface matches against):
+  refs.<artifact>.tsv     owner name descriptor artifact    (4 columns, no header, one per artifact)
+  classrefs.<group>.tsv   owner kind artifact               (class-ref | method-param | method-return |
+                                                            field-type | super | interface)
 """
 import argparse
 import hashlib
@@ -641,6 +651,83 @@ def scan_artifact(root):
     return class_refs, field_refs, method_refs, declared
 
 
+def descriptor_hits(desc, kind):
+    """(class, evidence kind) pairs for one descriptor; kind is 'field' or 'method'."""
+    if kind == "field":
+        return [(cls, "field-type") for cls in descriptor_classes(desc)]
+    params, sep, result = desc.partition(")")
+    if not sep:
+        return []
+    hits = [(cls, "method-param") for cls in descriptor_classes(params)]
+    hits.extend((cls, "method-return") for cls in descriptor_classes(result))
+    return hits
+
+
+def refs_evidence(class_refs, field_refs, method_refs, declared):
+    """(member rows, class evidence) for one artifact, in the raw names its bytecode carries.
+
+    Member rows are the 4-column `refs.*.tsv` rows: (owner, name, descriptor). Class evidence is the
+    3-column `classrefs.*.tsv` rows: (class, kind) with the kind naming how the class is reached, so
+    shim-surface can answer `descriptor` / `hierarchy` for a type no member of which is referenced.
+
+    Descriptors are read from both the members the artifact *calls* and the members it *declares*: a
+    mod method that takes an upstream type as a parameter references that type through its own
+    signature only (create's `PackageEntity#spawn` is the case that made shim-surface record
+    `refs=0` for `PlayMessages$SpawnEntity`).
+
+    The artifact column is added by the writer, not here: one artifact per file, one group per
+    classrefs file.
+    """
+    members = set()
+    for refs in (field_refs, method_refs):
+        for owner, name, desc in refs:
+            if owner.startswith(PREFIXES):
+                members.add((owner, name, desc))
+
+    own = set(declared)  # a class this artifact declares is a declaration, not a reference to upstream
+    descriptors = [(desc, "field") for _o, _n, desc in field_refs]
+    descriptors.extend((desc, "method") for _o, _n, desc in method_refs)
+    hierarchy = []
+    for owner, entry in declared.items():
+        for _name, desc, kind in entry["members"]:
+            descriptors.append((desc, kind))
+        if entry["super"]:
+            hierarchy.append((entry["super"], "super"))
+        hierarchy.extend((iface, "interface") for iface in entry["interfaces"])
+
+    classes = set()
+    for owner in class_refs:
+        if owner.startswith(PREFIXES) and owner not in own:
+            classes.add((owner, "class-ref"))
+    for desc, kind in descriptors:
+        for cls, evidence in descriptor_hits(desc, kind):
+            if cls.startswith(PREFIXES) and cls not in own:
+                classes.add((cls, evidence))
+    for cls, evidence in hierarchy:
+        if cls.startswith(PREFIXES) and cls not in own:
+            classes.add((cls, evidence))
+    return members, classes
+
+
+def write_refs_tsv(directory, artifact, members):
+    """`refs.<artifact>.tsv`: written even when the artifact references nothing (the consumer counts files)."""
+    rows = "".join("%s\t%s\t%s\t%s\n" % (owner, name, desc, artifact)
+                   for owner, name, desc in sorted(members))
+    (directory / ("refs.%s.tsv" % artifact)).write_text(rows, encoding="utf-8", newline="\n")
+
+
+def write_classrefs_tsv(directory, group, rows):
+    """`classrefs.<group>.tsv`: class-level evidence per group, 3 columns, no header."""
+    body = "".join("%s\t%s\t%s\n" % (owner, kind, artifact)
+                   for owner, kind, artifact in sorted(rows))
+    (directory / ("classrefs.%s.tsv" % group)).write_text(body, encoding="utf-8", newline="\n")
+
+
+def write_meta(out, meta):
+    (out / "refmatrix-meta.txt").write_text("\n".join(sorted(meta)) + "\n",
+                                            encoding="utf-8", newline="\n")
+
+
 def read_forge_surface(path):
     """Return (exact, by_name): (class, member, descriptor) -> kind and (class, member) -> kind."""
     exact, by_name = {}, {}
@@ -676,11 +763,21 @@ def main():
     ap.add_argument("--manifest", default="scripts/corpus-1201.tsv")
     ap.add_argument("--library-root", default="D:/Minecraft/meta/libraries")
     ap.add_argument("--tree-sha", default="auto")
+    ap.add_argument("--emit-refs-tsv", default=None, metavar="DIR",
+                    help="also write refs.<artifact>.tsv and classrefs.<group>.tsv into DIR")
+    ap.add_argument("--refs-only", action="store_true",
+                    help="stop after the corpus scan and --emit-refs-tsv (no verdict inputs needed)")
     args = ap.parse_args()
+
+    if args.refs_only and not args.emit_refs_tsv:
+        ap.error("--refs-only needs --emit-refs-tsv <dir>")
 
     repo = Path(args.repo).resolve()
     out = Path(args.out) if args.out else repo / "handoffs"
     out.mkdir(parents=True, exist_ok=True)
+    emit = Path(args.emit_refs_tsv) if args.emit_refs_tsv else None
+    if emit is not None:
+        emit.mkdir(parents=True, exist_ok=True)
     meta = []
 
     corpus = Path(args.corpus)
@@ -720,42 +817,77 @@ def main():
         for g, f in missing:
             meta.append("manifest.missing.entry=%s/%s" % (g, f))
 
-    mapper = Mapper(repo, meta)
-    vanilla = index_jar(repo / VANILLA_JAR)
-    mapper.vanilla = vanilla
+    if args.refs_only:
+        # `--refs-only` is the reference-surface producer: it answers "what does the corpus
+        # reference", which needs neither the mapping tables, nor the vanilla jar, nor the shim jar,
+        # nor the library profile. Those belong to the verdict stage, so the producer stops before
+        # them instead of reading inputs it never uses.
+        mapper, vanilla = None, {}
+    else:
+        mapper = Mapper(repo, meta)
+        vanilla = index_jar(repo / VANILLA_JAR)
+        mapper.vanilla = vanilla
 
     raw = defaultdict(set)  # (kind, owner, name, desc) -> set of artifacts
     resolved_key = {}       # (kind, owner, name, desc) -> name was mapped, not left as-is
     corpus_index = {}       # classes declared by the artifacts in this batch
     corpus_owner = {}       # class -> first artifact that declares it
+    group_classes = defaultdict(set)  # group -> {(class, kind, artifact)} for classrefs.<group>.tsv
+    verdict = not args.refs_only
     for g, name, root in artifacts:
         cr, fr, mr, declared = scan_artifact(root)
         art = "%s/%s" % (g, name)
-        for owner in cr:
-            if owner.startswith(PREFIXES):
-                raw[("class", mapper.owner(owner), "", "")].add(art)
-        for kind, refs in (("field", fr), ("method", mr)):
-            for owner, mname, desc in refs:
-                if not owner.startswith(PREFIXES):
+        if emit is not None:
+            members, classes = refs_evidence(cr, fr, mr, declared)
+            write_refs_tsv(emit, name, members)
+            group_classes[g].update((owner, kind, name) for owner, kind in classes)
+        if verdict:
+            for owner in cr:
+                if owner.startswith(PREFIXES):
+                    raw[("class", mapper.owner(owner), "", "")].add(art)
+            for kind, refs in (("field", fr), ("method", mr)):
+                for owner, mname, desc in refs:
+                    if not owner.startswith(PREFIXES):
+                        continue
+                    cname = mapper.member(owner, mname, desc, kind)
+                    key = (kind, mapper.owner(owner), cname, mapper.desc(desc, mapper.m2i_cls))
+                    raw[key].add(art)
+                    literal_ns = not owner.startswith(("net/minecraft/", "com/mojang/"))
+                    resolved_key[key] = resolved_key.get(key, False) or (
+                        cname != mname or literal_ns or mname.startswith(("method_", "field_", "comp_"))
+                        or mname in ("<init>", "<clinit>"))
+            for owner, entry in declared.items():
+                if owner in corpus_index:
                     continue
-                cname = mapper.member(owner, mname, desc, kind)
-                key = (kind, mapper.owner(owner), cname, mapper.desc(desc, mapper.m2i_cls))
-                raw[key].add(art)
-                literal_ns = not owner.startswith(("net/minecraft/", "com/mojang/"))
-                resolved_key[key] = resolved_key.get(key, False) or (
-                    cname != mname or literal_ns or mname.startswith(("method_", "field_", "comp_"))
-                    or mname in ("<init>", "<clinit>"))
-        for owner, entry in declared.items():
-            if owner in corpus_index:
-                continue
-            corpus_index[owner] = entry
-            corpus_owner[owner] = art
+                corpus_index[owner] = entry
+                corpus_owner[owner] = art
         print("scanned %s refs=%d classes=%d" % (art, len(cr) + len(fr) + len(mr), len(declared)),
               file=sys.stderr)
 
-    meta.append("refs.member.unmapped.distinct=%d" % len(mapper.unmapped_members))
-    meta.append("refs.class.unmapped.distinct=%d" % len(mapper.unmapped_classes))
-    meta.append("corpus.declared.classes=%d" % len(corpus_index))
+    if verdict:
+        # Only the verdict stage resolves names, so only it may report unresolved ones: in
+        # `--refs-only` the vanilla hierarchy was never loaded, and counting its absence as
+        # "unmapped member" would be a number about our inputs, not about the corpus.
+        meta.append("refs.member.unmapped.distinct=%d" % len(mapper.unmapped_members))
+        meta.append("refs.class.unmapped.distinct=%d" % len(mapper.unmapped_classes))
+        meta.append("corpus.declared.classes=%d" % len(corpus_index))
+
+    if emit is not None:
+        for g in sorted(group_classes):
+            write_classrefs_tsv(emit, g, group_classes[g])
+        written = sorted(p.name for p in emit.glob("refs.*.tsv"))
+        meta.append("refs.tsv.dir=%s" % emit.name)
+        meta.append("refs.tsv.artifacts=%d" % len(written))
+        for g in sorted(group_classes):
+            meta.append("classrefs.%s.rows=%d" % (g, len(group_classes[g])))
+        print("refs.tsv artifacts=%d dir=%s classrefs=%s"
+              % (len(written), emit.name,
+                 ",".join("%s:%d" % (g, len(group_classes[g])) for g in sorted(group_classes))))
+
+    if args.refs_only:
+        meta.append("refs.only=true")
+        write_meta(out, meta)
+        return
 
     shim_path = Path(args.shim_jar)
     shim = index_jar(shim_path)
@@ -901,7 +1033,7 @@ def main():
         meta.append("%s=%d" % (p, by_prov.get(p, 0)))
     meta.append("by-kind.class=%d" % sum(1 for v in verdicts if v[0] == "class"))
     meta.append("refmatrix.tsv.rows=%d" % len(verdicts))
-    (out / "refmatrix-meta.txt").write_text("\n".join(sorted(meta)) + "\n", encoding="utf-8", newline="\n")
+    write_meta(out, meta)
 
     print("referenced=%d patch=%d shim=%d absent=%d (vanilla=%d corpus=%d library=%d jdk=%d unresolved=%d)"
           % (len(verdicts), by_prov.get("patch", 0), by_prov.get("shim", 0),
