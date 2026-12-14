@@ -19,9 +19,11 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 LIB="$REPO/scripts/lib/verdict.sh"
 FAILED=0
+CASES=0
+PASSED=0
 
-pass() { echo "PASS  $1"; }
-fail() { echo "FAIL  $1"; FAILED=$((FAILED + 1)); }
+pass() { echo "PASS  $1"; CASES=$((CASES + 1)); PASSED=$((PASSED + 1)); }
+fail() { echo "FAIL  $1"; FAILED=$((FAILED + 1)); CASES=$((CASES + 1)); }
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -137,8 +139,62 @@ expect_has "G 游戏崩溃" "$out" "verdict=CRASHED"
 expect_has "G 游戏崩溃" "$out" "crash=game"
 expect_lacks "G 游戏崩溃" "$out" "verdict=REFUSED"
 
+# —— H 目标式停止：`STOP_GOAL` 是一个判决（不是「没判决」）。进世界 + 够刻数后我们主动停，
+# 退出码是 6（EXIT_GOAL）。这一条守的是「healthy 客户端默认结局是 judgement=none」那个坑：
+# 没有它，`stop=goal` 与 `stop=deadline` 在报表上又会长得一样。
+H="$WORK/goal.log"
+cat >"$H" <<'EOS'
+UNIMUTE_PROGRESS step=BOOT outcome=success handover=title-screen
+PASS demo.jar mods=demo
+Created: 256x256x4 minecraft:textures/atlas/blocks.png-atlas
+Preparing spawn area: 0%
+Preparing spawn area: 62%
+Preparing spawn area: 95%
+[18:52:18] [Server thread/INFO]: Player joined the game
+[18:52:48] [Render thread/INFO]: client-tick point=END_CLIENT_TICK dispatched=0 hooks=0 unresolved=0 failures=0 n=2397
+STOP_GOAL reached=world-ticks:20 ticks=2397 after=100s note=进世界并累计走够 20 个客户端刻之后主动停；停点之后的运行本次未观察
+EOS
+: >"$H.stderr"
+out=$(run_case "$H" 6 "$WORK/h.recipe")
+expect_has "H 目标达成" "$out" "judgement=goal"
+expect_has "H 目标达成" "$out" "verdict=RAN_HANDOVER"
+expect_has "H 目标达成" "$out" "JUDGEMENT goal"
+expect_lacks "H 目标达成" "$out" "NO_JUDGEMENT"
+expect_lacks "H 目标达成" "$out" "judgement=none"
+
+# —— I 超时：同样进了世界、同样是 RAN_HANDOVER，但**没有** STOP_GOAL → 判决必须是 none。
+# 与 H 唯一的变量就是有没有那一行：夹具要能证明 `goal` 不是「凡走过路过都算」。
+I="$WORK/deadline.log"
+cat >"$I" <<'EOS'
+UNIMUTE_PROGRESS step=BOOT outcome=success handover=title-screen
+Created: 256x256x4 minecraft:textures/atlas/blocks.png-atlas
+Preparing spawn area: 0%
+Preparing spawn area: 62%
+Preparing spawn area: 95%
+[18:52:18] [Server thread/INFO]: Player joined the game
+[18:52:48] [Render thread/INFO]: client-tick point=END_CLIENT_TICK dispatched=0 hooks=0 unresolved=0 failures=0 n=2397
+EOS
+: >"$I.stderr"
+out=$(run_case "$I" 4 "$WORK/i.recipe")
+expect_has "I 超时无目标" "$out" "judgement=none"
+expect_has "I 超时无目标" "$out" "verdict=RAN_HANDOVER"
+expect_has "I 超时无目标" "$out" "NO_JUDGEMENT"
+
+# —— J 次序：拒绝永远压过 goal。没有这一条，一次「先拒绝再停」的启动会被记成 phase-ok。
+J="$WORK/refused-after-goal.log"
+cat >"$J" <<'EOS'
+STOP_GOAL reached=world-ticks:20 ticks=2397 after=100s note=停点之后的运行本次未观察
+REFUSED
+refusal LOADER_DEFECT/TRACE_INVALID clause=CLS-010 subject=demo.jar detail=装载期证据不足
+EOS
+: >"$J.stderr"
+out=$(run_case "$J" 1 "$WORK/j.recipe")
+expect_has "J 拒绝压过 goal" "$out" "judgement=refused"
+expect_has "J 拒绝压过 goal" "$out" "verdict=REFUSED"
+expect_lacks "J 拒绝压过 goal" "$out" "judgement=goal"
+
 if [ "$FAILED" -gt 0 ]; then
-    echo "SANDBOX_VERDICT TEST FAILED=$FAILED"
+    echo "SANDBOX_VERDICT TEST FAILED=$FAILED cases=$CASES passed=$PASSED"
     exit 1
 fi
-echo "SANDBOX_VERDICT OK"
+echo "SANDBOX_VERDICT OK cases=$CASES passed=$PASSED"
