@@ -86,6 +86,8 @@ public final class BootMain {
     private static final long GOAL_GRACE_SECONDS = 20L;
     /** `--stop-when world-ticks` 缺省要求的客户端刻数（按行里 `n=` 的差值算，不按日志行数）。 */
     private static final int DEFAULT_GOAL_TICKS = 20;
+    /** 刻数解析的溢出上界：超过它只可能是读到了别的字段，按「读不懂」处理，不让 long 回绕。 */
+    private static final long CLOCK_CEILING = 1_000_000_000_000L;
 
     /** 默认启动原版 profile：我们的入口接管的是原版客户端，不是任何第三方加载器的 bootstrap。 */
     private static final String DEFAULT_VERSION = "1.20.1";
@@ -852,18 +854,17 @@ public final class BootMain {
                 return -1;
             }
             int start = marker + 3;
-            int end = start;
-            while (end < line.length() && Character.isDigit(line.charAt(end))) {
-                end++;
+            long value = 0L;
+            int index = start;
+            while (index < line.length() && Character.isDigit(line.charAt(index))) {
+                value = value * 10L + (line.charAt(index) - '0');
+                index++;
+                if (value > CLOCK_CEILING) {
+                    // 溢出上界：与其让 long 悄悄回绕，不如按「读不懂」处理并写进判读里。
+                    return -1;
+                }
             }
-            if (end == start) {
-                return -1;
-            }
-            try {
-                return Long.parseLong(line.substring(start, end));
-            } catch (NumberFormatException notANumber) {
-                return -1;
-            }
+            return index == start ? -1 : value;
         }
 
         synchronized boolean reached() {
