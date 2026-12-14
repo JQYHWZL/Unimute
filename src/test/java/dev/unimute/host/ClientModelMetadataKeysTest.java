@@ -15,23 +15,24 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 模型判据只拒**真几何/状态键**：不参与几何的元数据键（{@code credit} / {@code format_version} /
- * {@code __comment} / {@code __info} / {@code texture_size} / {@code gui_light} / {@code base}）不该把一个
- * 正常简单模型记成「我们承载不了」。
+ * 模型判据 = **原版能反序列化的键集**（依据见 {@link ClientModelScanner} 的类注释：原版
+ * {@code BlockModel$Deserializer} 读 parent/textures/elements/display/overrides/gui_light/ambientocclusion），
+ * 而不是「我们描述得了的键集」。原版会画的模型不该被记成「我们承载不了」。
  *
- * <p>证伪形态：同一个模型，只加一个 {@code credit} 不得产生缺口；把 {@code credit} 换成 {@code elements}
- * 必须仍产生缺口，且 reason 里点名 {@code elements} 而不是 {@code credit}（以前按字段顺序只报首键，
- * 于是带署名的几何模型会被读成「原因是署名」）。
+ * <p>真正的缺口只剩三族：{@code render_type}（渲染分层）、{@code minecraft:geometry}（基岩几何）、
+ * {@code loader}（obj 等外部几何）。原版反序列化器**遇未知键不报错**、按 parent/textures 当普通模型画，
+ * 所以带这三族的后果是「几何缺失或画错」，不是「原版读不了」。
  *
- * <p>**不许收的两类**：{@code elements}/{@code display}/{@code overrides}/{@code loader}（真几何与运行期状态机）
- * 与 {@code render_type}/{@code ambientocclusion}（渲染分层与遮蔽）——后者收下却不真用就是假绿。
+ * <p>证伪形态：① 只加一个 {@code credit}／{@code elements}／{@code display} 不得产生缺口；
+ * ② 加 {@code render_type}／{@code minecraft:geometry}／{@code loader} 必须仍产生缺口，且 reason 里点名那一族；
+ * ③ 两个缺口键必须在同一行里都列出来（按首键分桶会算错）。
  */
 class ClientModelMetadataKeysTest {
 
     @Test
     void aModelCarryingOnlyMetadataKeysIsAccepted(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
-                "assets/demo/models/block/plain.json",
+                "assets/demo/models/item/plain.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"credit\":\"Made with Blockbench\","
                         + "\"format_version\":\"1.21.1\",\"__comment\":\"note\",\"texture_size\":[16,16],"
                         + "\"gui_light\":\"front\",\"textures\":{\"layer0\":\"demo:block/x\"}}"));
@@ -41,38 +42,71 @@ class ClientModelMetadataKeysTest {
     }
 
     @Test
-    void anElementModelIsStillAGapAndTheReasonNamesTheGeometricKey(@TempDir Path dir) throws IOException {
+    void anElementModelIsAcceptedBecauseVanillaDrawsIt(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
-                "assets/demo/models/block/geometry.json",
+                "assets/demo/models/item/geometry.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"credit\":\"Made with Blockbench\","
                         + "\"textures\":{\"layer0\":\"demo:block/x\"},\"elements\":[]}"));
 
-        assertEquals(1, scan.unmapped().size(), "带 elements 的模型仍是缺口：" + scan.unmapped());
-        assertEquals(ClientRule.MODEL, scan.unmapped().get(0).rule());
-        String message = scan.unmapped().get(0).message();
-        assertTrue(message.contains("<elements>"),
-                "reason 必须点名真正的越界键 elements，而不是先撞到的 credit：" + message);
-        assertTrue(message.contains("唯一的越界键") || message.contains("另有"),
-                "reason 要说清有没有别的越界键，否则按首键分桶会算错：" + message);
+        assertEquals(1, scan.mapped().size(), "elements 是原版自己画的几何，不该记成我方缺口：" + scan.unmapped());
+        assertTrue(scan.unmapped().isEmpty(), "这一格不该再出现在缺口台账里：" + scan.unmapped());
     }
 
     @Test
-    void severalOffendingKeysAreAllListed(@TempDir Path dir) throws IOException {
+    void displayAndOverridesAreAcceptedToo(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
-                "assets/demo/models/block/two.json",
-                "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{},"
-                        + "\"elements\":[],\"display\":{}}"));
+                "assets/demo/models/item/item_like.json",
+                "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"layer0\":\"demo:block/x\"},"
+                        + "\"display\":{\"gui\":{}},\"overrides\":[]}"));
 
-        assertEquals(1, scan.unmapped().size(), "两个越界键仍是一条缺口：" + scan.unmapped());
+        assertEquals(1, scan.mapped().size(), "display/overrides 是原版读的键，不是缺口：" + scan.unmapped());
+        assertTrue(scan.unmapped().isEmpty(), scan.unmapped().toString());
+    }
+
+    @Test
+    void aLoaderModelIsStillAGapAndTheReasonSpeaksOfMissingGeometry(@TempDir Path dir) throws IOException {
+        ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
+                "assets/demo/models/item/obj.json",
+                "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"layer0\":\"demo:block/x\"},"
+                        + "\"loader\":\"forge:obj\",\"model\":\"demo:models/block/x.obj\"}"));
+
+        assertEquals(1, scan.unmapped().size(), "loader 族仍必须记缺口：" + scan.unmapped());
+        assertEquals(ClientRule.MODEL, scan.unmapped().get(0).rule());
         String message = scan.unmapped().get(0).message();
-        assertTrue(message.contains("另有 1 个越界键") && message.contains("display"),
-                "越界键要全部列出来，读报表的人才知道不止一个：" + message);
+        assertTrue(message.contains("<loader>"), "reason 要点名 loader：" + message);
+        assertTrue(message.contains("几何缺失或画错"),
+                "口径必须是「几何缺失或画错」，不许写成原版读不了：" + message);
+    }
+
+    @Test
+    void aBedrockGeometryModelIsStillAGap(@TempDir Path dir) throws IOException {
+        ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
+                "assets/demo/models/item/bedrock.json",
+                "{\"format_version\":\"1.12.0\",\"minecraft:geometry\":\"geometry.x\","
+                        + "\"textures\":{}}"));
+
+        assertEquals(1, scan.unmapped().size(), "minecraft:geometry 族仍必须记缺口：" + scan.unmapped());
+        assertTrue(scan.unmapped().get(0).message().contains("minecraft:geometry"),
+                scan.unmapped().get(0).message());
+    }
+
+    @Test
+    void severalGapKeysAreAllListed(@TempDir Path dir) throws IOException {
+        ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
+                "assets/demo/models/item/two.json",
+                "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{},"
+                        + "\"render_type\":\"minecraft:cutout\",\"loader\":\"forge:obj\"}"));
+
+        assertEquals(1, scan.unmapped().size(), "两个缺口键仍是一条缺口：" + scan.unmapped());
+        String message = scan.unmapped().get(0).message();
+        assertTrue(message.contains("另有 1 个缺口键") && message.contains("loader"),
+                "缺口键要全部列出来，读报表的人才知道不止一个：" + message);
     }
 
     @Test
     void renderTypeIsNotSwallowed(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
-                "assets/demo/models/block/cutout.json",
+                "assets/demo/models/item/cutout.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{},\"render_type\":\"cutout\"}"));
 
         assertEquals(1, scan.unmapped().size(),
