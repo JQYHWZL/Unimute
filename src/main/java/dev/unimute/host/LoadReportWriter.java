@@ -628,15 +628,36 @@ public final class LoadReportWriter {
             Consumer<String> ledger,
             Phase phase,
             RegistryBridge.Summary survey) {
+        return write(report, delivered, gameDir, ledger, phase, survey, ClientDeclarationsReport.empty());
+    }
+
+    /**
+     * 带客户端声明读数的出口：读数与 stdout 摘要行是**同一批扫描对象**，报告侧不再算一遍。
+     *
+     * <p>{@code clientDeclarations.mods[]} 的键与 stdout 行一一对应（{@code name}/{@code scanned}/
+     * {@code subscriberClasses}/{@code hookClasses}/{@code registrations}/{@code modelFiles}/
+     * {@code simpleModels}/{@code modelUnreferenced}/{@code unmapped}/{@code closure}）；{@code closure} 四态
+     * 互斥（{@code complete}/{@code none}/{@code partial,nested-unscanned=N}/{@code unscanned}），
+     * 未扫描时 {@code modelUnreferenced} 写 {@code N/A(unscanned)}，**不写 0**。
+     */
+    public static Optional<Path> write(
+            LoadReport report,
+            Set<String> delivered,
+            Path gameDir,
+            Consumer<String> ledger,
+            Phase phase,
+            RegistryBridge.Summary survey,
+            ClientDeclarationsReport clientDeclarations) {
         Objects.requireNonNull(report, "report");
         Objects.requireNonNull(delivered, "delivered");
         Objects.requireNonNull(gameDir, "gameDir");
         Objects.requireNonNull(ledger, "ledger");
         Objects.requireNonNull(phase, "phase");
+        Objects.requireNonNull(clientDeclarations, "clientDeclarations");
         requireRefusedNotDelivered(report, delivered);
         Path target = gameDir.resolve(FILE_NAME);
         try {
-            writeWithPhase(report, target, phase, survey);
+            writeWithPhase(report, target, phase, survey, clientDeclarations);
         } catch (IOException unwritable) {
             reportDefect(
                     HostFailure.REPORT_WRITE_FAILED,
@@ -645,7 +666,8 @@ public final class LoadReportWriter {
             return Optional.empty();
         }
         ledger.accept("report-write ok path=" + target.toAbsolutePath()
-                + " artifacts=" + report.artifacts().size() + " phase=" + phase.text());
+                + " artifacts=" + report.artifacts().size() + " phase=" + phase.text()
+                + " client-declarations=" + clientDeclarations.mods().size());
         return Optional.of(target);
     }
 
@@ -677,13 +699,19 @@ public final class LoadReportWriter {
      * {@code phase} 字段。**不加时间戳**——输出要保持可比，同一份输入必须给出同一个文件。
      */
     private static void writeWithPhase(
-            LoadReport report, Path target, Phase phase, RegistryBridge.Summary survey) throws IOException {
+            LoadReport report,
+            Path target,
+            Phase phase,
+            RegistryBridge.Summary survey,
+            ClientDeclarationsReport clientDeclarations) throws IOException {
         Path parent = target.getParent();
         if (parent != null) {
             Files.createDirectories(parent);
         }
         com.fasterxml.jackson.databind.node.ObjectNode root = report.toJson();
         root.put("phase", phase.text());
+        // 客户端读数：与 stdout 摘要行同一批扫描对象（{@link ClientDeclarationLedger} 搬过来的，不是重算）。
+        root.set("clientDeclarations", clientDeclarations.toJson());
         // 条款表取不到时的登记：没有这一栏，读的人分不清「每条 refusal 的 clause 都核对过」与「一条都没核对」。
         // 空数组 = 我们查过、没有缺口；整栏缺席 = 没人问过。两者必须能分开，所以无缺口时也写。
         root.set(
