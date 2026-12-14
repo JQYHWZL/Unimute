@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.354",
+  "frozenVersion" : "1.2.355",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 57b 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期一次补三行：io.netty:netty-buffer:4.1.82.Final、io.netty:netty-transport:4.1.82.Final、com.google.guava:failureaccess:1.0.1——前两条是 18 条 compileOnly 逐条核对后唯一的缺口，第三条是 InternalFutureFailureAccess 不在 guava-31.1-jre.jar 里、而在 1.20.1 version json 的 libraries 段里；三处均无自有垫片，可放真 jar）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
+    "reason" : "批 58 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期一次补 5 枚 io.netty 族：codec/handler/resolver/transport-classes-epoll/transport-native-unix-common，真源是 1.20.1 version json 的 include_in_classpath 而不是我们的 compileOnly 表；io/netty 无自有垫片，复核为 0 个自有类）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
     "added" : [ ],
-    "changed" : [ "build.gradle（1e879dbe7b2a0c5df10d50eb9fffc17279aa4f9d1758114eaaa97b7056a1c5a9 → 8ebbfd2497ccc994d90116364f0e18371c11ff0bd87ae28eef8e8e668c14cb89）", "contracts/compat.json（e332866b0ce211738b5082b3ec09bea45b7411a5cf988d8e26d243cca72614e5 → 690059794f28dae245780578243d664ff302296efe0ca3f2e0800ed5cb267c9a）" ],
+    "changed" : [ "build.gradle（8ebbfd2497ccc994d90116364f0e18371c11ff0bd87ae28eef8e8e668c14cb89 → f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17）", "contracts/compat.json（690059794f28dae245780578243d664ff302296efe0ca3f2e0800ed5cb267c9a → 1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1683,6 +1683,11 @@
     "added" : [ ],
     "changed" : [ "build.gradle（1e879dbe7b2a0c5df10d50eb9fffc17279aa4f9d1758114eaaa97b7056a1c5a9 → 8ebbfd2497ccc994d90116364f0e18371c11ff0bd87ae28eef8e8e668c14cb89）", "contracts/compat.json（e332866b0ce211738b5082b3ec09bea45b7411a5cf988d8e26d243cca72614e5 → 690059794f28dae245780578243d664ff302296efe0ca3f2e0800ed5cb267c9a）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 58 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期一次补 5 枚 io.netty 族：codec/handler/resolver/transport-classes-epoll/transport-native-unix-common，真源是 1.20.1 version json 的 include_in_classpath 而不是我们的 compileOnly 表；io/netty 无自有垫片，复核为 0 个自有类）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
+    "added" : [ ],
+    "changed" : [ "build.gradle（8ebbfd2497ccc994d90116364f0e18371c11ff0bd87ae28eef8e8e668c14cb89 → f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17）", "contracts/compat.json（690059794f28dae245780578243d664ff302296efe0ca3f2e0800ed5cb267c9a → 1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2368,13 +2373,13 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "8ebbfd2497ccc994d90116364f0e18371c11ff0bd87ae28eef8e8e668c14cb89"
+    "sha256" : "f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "690059794f28dae245780578243d664ff302296efe0ca3f2e0800ed5cb267c9a"
+    "sha256" : "1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"

@@ -3552,5 +3552,17 @@
     "changed" : [ "build.gradle", "contracts/compat.json" ],
     "removed" : [ ],
     "reason" : "批 57b 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期一次补三行：io.netty:netty-buffer:4.1.82.Final、io.netty:netty-transport:4.1.82.Final、com.google.guava:failureaccess:1.0.1——前两条是 18 条 compileOnly 逐条核对后唯一的缺口，第三条是 InternalFutureFailureAccess 不在 guava-31.1-jre.jar 里、而在 1.20.1 version json 的 libraries 段里；三处均无自有垫片，可放真 jar）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。"
+  }, {
+    "seq" : 329,
+    "version" : "1.2.355",
+    "manifestSha256" : "ca25fc70c0f45c44ea36b7fba262dd65ea0f3b5c2159465484d248b0ddf61c3f",
+    "anchorSha256" : "4de335565ed8b2fd11fbea61c507c02578dbbb8fd8fa36a8ce597f6f9d379acf",
+    "previousEntrySha256" : "9763f40e3b668fd6229555fa4daa9d9af96a79288ddb7ebed8cc43a128cd145e",
+    "commit" : "2b868696074b8dc40ac8ab1639d8114ce3b7e457",
+    "parentCommit" : "eb59a4d4b3df8f82313128560bc459b9421a7c72",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
+    "removed" : [ ],
+    "reason" : "批 58 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期一次补 5 枚 io.netty 族：codec/handler/resolver/transport-classes-epoll/transport-native-unix-common，真源是 1.20.1 version json 的 include_in_classpath 而不是我们的 compileOnly 表；io/netty 无自有垫片，复核为 0 个自有类）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。"
   } ]
 }
