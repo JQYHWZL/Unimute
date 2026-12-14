@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.362",
+  "frozenVersion" : "1.2.363",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 336（#700 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 0 / 变更 2 / 移除 0。变更：build.gradle（删掉 processResources 里的 from('libs/maps') 六行块与三行注释——该块自加入起就没把映射表带进发行件，发行件由 scripts/loader-dist.sh 负责携带；按 163 的 A/B 实测，删前删后发行件三张映射表字节一致（10,565,651 与 10,576,766 两次读数差来自无关内容，三表哈希逐张相同），且 build/resources/main/META-INF 不存在——故这七行既非功能也非契约改动，删之；BareNameSrgProjectionTest 5/5 仍绿说明表在运行期仍从 loader-dist 侧取到）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，a152bb417d2aaa5ae0cafb38956e54274a89cd4206276c0ca8ba67d872a72fab 改为 6f98c9c907d73c233d95caacc8121e0b9c74d95d4a428c796ee362e4651238d7，CompatContract.verify 返回空；这个值正好回到 batch 62a 之前 main 上的原始摘要，可作为「这一笔只撤回了那七行、没有动别的内容」的字节级自证）。",
-    "added" : [ ],
-    "changed" : [ "build.gradle（f7f2c55e67a1f7a27030c261fd4f373f53d584c4b9146fdd94a9787818a5d5d2 → f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17）", "contracts/compat.json（4f86e7d5f5f948f3b3e2fd44b499be7add1ef8298c4a088939d14b1d4ea883f3 → 1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc）" ],
+    "reason" : "批 337（#703 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 4 / 变更 0 / 移除 0：src/test/java/dev/unimute/host/FabricEventScannerTest.java、src/test/java/dev/unimute/host/FabricEventDispatchTest.java、src/test/java/dev/unimute/host/FabricEventEndToEndTest.java、src/test/java/dev/unimute/host/ClientHookWorldTickGapTest.java。冻结根外的产品面：新增 host/FabricEventScanner.java、host/FabricEventDispatch.java、host/FabricRegistrationLedger.java，改 host/HostRunner.java、host/HostBridge.java、host/HostEvents.java、host/ClientHookScanner.java、host/ClientHooks.java。三句必写：①只做到 SERVER_STARTED 一条竖切：其余 5 个生命周期点与 world tick 两族仍是缺口，按 reason=no-dispatch-point 记账，PR 正文有「做到哪儿/没做到哪儿」逐条清单，缺的部分没有被写成已支持。②删除 HostBridge.subscribe、HostBridge.eventKindOf、HostBridge.tickPointOf、HostEvents.subscribeLive、ClientHooks.bindLive 五个成员：它们零调用，属「定义了但无人消费」，删前链与删后零两段原文在 PR 正文；删掉的是空壳入口，不是派发能力（派发改由 FabricEventDispatch 一条真路径承载）。③modClass（归属，点分名）与 holderClass（容器，内部名）是两个字段，不许合成一个：前者答「这个事件属于谁」，后者答「哪个类里装着它」，合成会让归属与容器在同一个字符串上互相污染。这一笔不新增拒绝码、不放宽判据。",
+    "added" : [ "src/test/java/dev/unimute/host/ClientHookWorldTickGapTest.java", "src/test/java/dev/unimute/host/FabricEventDispatchTest.java", "src/test/java/dev/unimute/host/FabricEventEndToEndTest.java", "src/test/java/dev/unimute/host/FabricEventScannerTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1723,6 +1723,11 @@
     "added" : [ ],
     "changed" : [ "build.gradle（f7f2c55e67a1f7a27030c261fd4f373f53d584c4b9146fdd94a9787818a5d5d2 → f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17）", "contracts/compat.json（4f86e7d5f5f948f3b3e2fd44b499be7add1ef8298c4a088939d14b1d4ea883f3 → 1068fd8696bea220f0338e66db41936bdecb390412f22b69c71ad4d237b204dc）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 337（#703 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 4 / 变更 0 / 移除 0：src/test/java/dev/unimute/host/FabricEventScannerTest.java、src/test/java/dev/unimute/host/FabricEventDispatchTest.java、src/test/java/dev/unimute/host/FabricEventEndToEndTest.java、src/test/java/dev/unimute/host/ClientHookWorldTickGapTest.java。冻结根外的产品面：新增 host/FabricEventScanner.java、host/FabricEventDispatch.java、host/FabricRegistrationLedger.java，改 host/HostRunner.java、host/HostBridge.java、host/HostEvents.java、host/ClientHookScanner.java、host/ClientHooks.java。三句必写：①只做到 SERVER_STARTED 一条竖切：其余 5 个生命周期点与 world tick 两族仍是缺口，按 reason=no-dispatch-point 记账，PR 正文有「做到哪儿/没做到哪儿」逐条清单，缺的部分没有被写成已支持。②删除 HostBridge.subscribe、HostBridge.eventKindOf、HostBridge.tickPointOf、HostEvents.subscribeLive、ClientHooks.bindLive 五个成员：它们零调用，属「定义了但无人消费」，删前链与删后零两段原文在 PR 正文；删掉的是空壳入口，不是派发能力（派发改由 FabricEventDispatch 一条真路径承载）。③modClass（归属，点分名）与 holderClass（容器，内部名）是两个字段，不许合成一个：前者答「这个事件属于谁」，后者答「哪个类里装着它」，合成会让归属与容器在同一个字符串上互相污染。这一笔不新增拒绝码、不放宽判据。",
+    "added" : [ "src/test/java/dev/unimute/host/ClientHookWorldTickGapTest.java", "src/test/java/dev/unimute/host/FabricEventDispatchTest.java", "src/test/java/dev/unimute/host/FabricEventEndToEndTest.java", "src/test/java/dev/unimute/host/FabricEventScannerTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1961,6 +1966,7 @@
     "src/test/java/dev/unimute/host/ClassLinkSweepTest.java" : [ "assumeRealJar", "constants", "format", "handle", "jdkNamespace", "line", "platformOnly", "record", "references", "report", "resolves", "sweepCatchesRawClientJarBytesAtTheRenderSystemDescriptor", "swept", "type", "types", "visit", "visitFieldInsn", "visitInvokeDynamicInsn", "visitLdcInsn", "visitMethodInsn", "visitTypeInsn", "wholeGameLinksAgainstItselfAndVerifies" ],
     "src/test/java/dev/unimute/host/ClassTransformsTest.java" : [ "aPrivateConstructorStaysPrivateAndANestedTypeIsNotTouched", "aSameShapedClassOutsideTheWhitelistIsReturnedUntouched", "assertArrayEq", "everyWhitelistedRuleCitesAClauseThatExists", "installIsSelfEvidentEvenWithZeroHits", "theRealEnchantmentCategoryLosesAbstractSoItCanBeInstantiated", "theRealIngredientLosesFinalAndKeepsEveryOtherClassBit" ],
     "src/test/java/dev/unimute/host/ClientDeclarationsReportTest.java" : [ "aSecondScanDoesNotKeepTheFirstScansEntries", "anUnscannedArtifactNeverWritesZero", "theReportCarriesTheSameValuesAsTheSummaryLine", "theWrittenFileCarriesClientDeclarations" ],
+    "src/test/java/dev/unimute/host/ClientHookWorldTickGapTest.java" : [ "anOrdinaryUnknownPointIsNotBlamedOnDispatch", "theTickWhitelistOnlyCarriesThePointsWeCanDispatch", "worldTickPointsSayNoDispatchPoint" ],
     "src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java" : [ "aBooleanAmbientOcclusionIsAcceptedWithTheModel", "aNonBooleanAmbientOcclusionIsStillAGap", "ambientOcclusionDoesNotTurnAKnownGeometryModelIntoAGap", "renderTypeIsStillAGap" ],
     "src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java" : [ "aModelWithVanillaGeometryKeysIsAccepted", "aModelWithoutParentIsAcceptedAsADeclaration", "aPresentParentIsStillValidated", "theParentSlotCannotBeNullSoConsumersCannotNpe" ],
     "src/test/java/dev/unimute/host/ClientModelIdentifierTest.java" : [ "aModelWithElementsIsAcceptedBecauseVanillaDrawsIt", "aPlainModelPathBecomesALowercaseNamespacePath" ],
@@ -1990,6 +1996,9 @@
     "src/test/java/dev/unimute/host/EventDispatchListenerTypeTest.java" : [ "aClientTickNeverReachesAConfigLoadingListener", "aDifferentSubtypeOfTheSameFamilyIsNotDispatched", "aTypeThatCannotBeReadIsReportedAsAGapInsteadOfProbing", "accept", "clearBus", "oneListenerThrowingDoesNotStopTheNext", "strictModeStopsAtTheFirstFailure", "theEventItDeclaresIsStillDispatched", "theSameRootCauseIsFoldedIntoOneFamily" ],
     "src/test/java/dev/unimute/host/EventGapCodeTest.java" : [ "completeDispatchProducesNoIncompleteRows", "skippedDispatchCarriesTheLedgerCodeAndDeliversNothing" ],
     "src/test/java/dev/unimute/host/EventWiringTest.java" : [ "completeDispatchCallsTheListenerWithTheExactObjectItWasGiven", "dispatchRefusesToHandTheListenerASubstituteWhenThePayloadCannotBeBuilt", "listenerFailureUnderCompletePayloadIsAModDefect", "listenerFailureUnderIncompletePayloadIsOurGapNotTheModsDefect", "subscribingAParentEventSaysSoInsteadOfClaimingWeDoNotKnowIt", "unknownEventTypeIsAGapAndDuplicateIsARefusal" ],
+    "src/test/java/dev/unimute/host/FabricEventDispatchTest.java" : [ "aNamedFieldIsFiredThroughItsInvoker", "aNullEventFieldAndAnUnresolvableClassAreReported", "anEventWithoutInvokerIsReportedNotSwallowed", "invoker", "otherEventKindsAreLeftAlone" ],
+    "src/test/java/dev/unimute/host/FabricEventEndToEndTest.java" : [ "aScannedRegistrationReachesTheCallbackBody", "invoker", "theEventKeyIsLoadBearing", "withoutInvokerTheBodyNeverRuns" ],
+    "src/test/java/dev/unimute/host/FabricEventScannerTest.java" : [ "aKnownHolderWithAnUnregisteredConstantIsEventType", "aMethodReferenceRegistrationIsNamed", "anAnonymousOrRuntimeListenerIsUnmappedWithItsOwnRule", "anUnknownHolderProducesNothing", "run", "theTwoOutputsAgreeWithEachOther" ],
     "src/test/java/dev/unimute/host/FabricLoaderShimTest.java" : [ "entrypointCanAskTheLoaderWhichModsAreLoaded", "getCommonSuperClass", "printModLoaded", "println", "run", "unimplementedSurfacesThrowInsteadOfInventingAnswers", "versionParsingComparesByComponentsAndRefusesGarbage" ],
     "src/test/java/dev/unimute/host/FacadeGapReachesAbandonedSummaryTest.java" : [ "clearLedger", "noGapStillPrintsAnExplicitNone", "recordedFacadeGapIsPrintedWithItsCodeSubjectAndAttribution", "unattributedGapSaysUnattributedInsteadOfGuessing" ],
     "src/test/java/dev/unimute/host/ForgeAttributionTest.java" : [ "forgesConstructorArgumentsTheHostCannotSupplyAreACapabilityGap", "legalForgeArtifactReachesTheStaticPlan", "multiModForgeArtifactLoadsEveryDeclaredModId" ],
@@ -3328,6 +3337,9 @@
     "path" : "src/test/java/dev/unimute/host/ClientDeclarationsReportTest.java",
     "sha256" : "edfefcf2f8a55da6231c11e8d923d887eff4caff88ce9c3f8134a9aa3a924629"
   }, {
+    "path" : "src/test/java/dev/unimute/host/ClientHookWorldTickGapTest.java",
+    "sha256" : "5523adc61af5714090a87010909f9e008bceaebe628cf48d088028b7252f51b1"
+  }, {
     "path" : "src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java",
     "sha256" : "bce236265497f12aec598e9f0cabaae06fcf8a825bbb182a11473fae4c2231e3"
   }, {
@@ -3414,6 +3426,15 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/EventWiringTest.java",
     "sha256" : "f865df0c80a49e5c9829b366b85203469c8ac49bd4cdaf6996d9acc79abe6da7"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/FabricEventDispatchTest.java",
+    "sha256" : "9f8a3bc213c785b7842b81363db4e761bbd70450d439c93d963755772c89beb5"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/FabricEventEndToEndTest.java",
+    "sha256" : "28e5eaf45e3993093ee457cf6affe1e37df5dd8fdd4d1a83ff42d6ab40a18397"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/FabricEventScannerTest.java",
+    "sha256" : "9dfc0be944f7b6c46c06ce9da6b41c09270c1cd6e8203a946dc8f501cff1e8e6"
   }, {
     "path" : "src/test/java/dev/unimute/host/FabricLoaderShimTest.java",
     "sha256" : "a256cafccfed244024ef9189389a7ec2adf3ed5603251945200f2e0c79f41441"
