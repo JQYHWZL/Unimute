@@ -145,6 +145,17 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         }
         return 0
     }
+    # 一个逻辑列在表里可能有两个名字（改名过渡期）：`#580` 把 `gap-artifacts` / `gap-lines` 改成了
+    # `partial-report-artifacts` / `gap-detail-lines`，产出侧现在写的是**新名**。
+    # 读侧必须**新旧都认、新名优先**：否则改名一上线，读侧就长期走位置兜底——数也许还对，
+    # 但「按名字取列」这条判据名存实亡（#649 那发实测就是 `position-fallback(gap-artifacts,gap-lines)`）。
+    # 位置兜底保留（旧产物还在），但**用到了哪个名字必须写进自证行**。
+    function col2(primary, alias, fallback, slot) {
+        if (primary in load_col) { col_resolved[slot] = primary; return load_col[primary] }
+        if (alias in load_col) { col_resolved[slot] = alias; return load_col[alias] }
+        col_resolved[slot] = "position-fallback"
+        return col(primary, fallback)
+    }
     BEGIN {
         while ((getline line < manifest) > 0) {
             n = split(line, f, "\t")
@@ -181,8 +192,8 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
                 # 两个数**不许互相替换**：第 3 列是件数（gap-artifacts = PARTIALLY_EFFECTIVE 的报告件数），
                 # 第 4 列才是行数（gap-lines = Kind.GAP 的明细条数）。此前这里只读第 3 列却印成「行」，
                 # 于是 c2me(11/0) 与 cloth-config(1/0) 被印成「件数=2 / 行数=12」——两个数都反了。
-                load_gapa[aname] = l[col("gap-artifacts", 3)]
-                load_gapl[aname] = l[col("gap-lines", 4)]
+                load_gapa[aname] = l[col2("partial-report-artifacts", "gap-artifacts", 3, "artifacts")]
+                load_gapl[aname] = l[col2("gap-detail-lines", "gap-lines", 4, "lines")]
                 load_nel[aname] = l[col("not-effective-lines", 0)]
                 load_seen[aname] = 1
                 envname = l[col("env-first", 10)]
@@ -346,7 +357,7 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
             if (fallback_names != "")
                 printf "\nload-columns=position-fallback(%s)：summary-load.tsv 的表头缺这些名字，按位置兜底——表头真变了，先查那个。\n", fallback_names
             else
-                printf "\nload-columns=by-name（表头 %d 列，按名字取列）\n", load_col_count
+                printf "\nload-columns=by-name（表头 %d 列；件数列=%s 行数列=%s）\n", load_col_count, col_resolved["artifacts"], col_resolved["lines"]
             if (l_notrun + l_nm + l_other > 0)
                 printf "装载面 load_rate=NOT_APPLICABLE(denominator-invalid)：DID_NOT_RUN 与 NOT_MEASURED 既不是通过也不是拒绝。\n"
             else
