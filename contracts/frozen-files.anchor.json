@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "f2db5790fb4f7aa3ae2393c1482f22f3516cd56d2c0a62041951a20192e8efae",
+  "sha256" : "11de6d6b0b66864a3c3008fd806380dcf035c605124f9e4f8af678be82438028",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 338（#706 单笔）冻结，按 CLS-016 记账。冻结根内新增 0 / 变更 1 / 移除 0。变更：contracts/compat.json（新增退出码 EXIT_GOAL = 6，与超时用的 4 分开；退出码条目 sources 含 src/main/java/dev/unimute/boot/BootMain.java，该文件改了 digest 必随之变，故 version 由 1 升到 2、sha256 由 a9f7c19b8736ee2cf27b8e0011cc006879a86b83626163d6b7311b4ed92ac14c 改为 390faa6131e471d8091a98ee3fafd8dd601ab2d4f1c70fbc65ab8037efc4fe1f，新值由 CompatContract.write 在本树上重算得出、未采用外部提供的任何数，CompatContract.verify 返回空）。冻结根外的产品面：src/main/java/dev/unimute/boot/BootMain.java（手写位数累加取代 NumberFormatException 的吞异常、EXIT_GOAL=6、--stop-when 目标达成即正常退出）、scripts/sandbox-run.sh、scripts/lib/verdict.sh、.github/workflows/sandbox.yml（目标式停止与 judgement=goal / stop=goal 判据）。效果：沙箱一次跑从 900 秒缩到 80 至 102 秒，judgement=goal 加 stop=goal 加 SANDBOX_EVIDENCE ok=4/4 不退化。",
-  "chainVersion" : "1.2.364"
+  "lastChangeReason" : "批 339（#710 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 2 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/watchdog/WatchdogStageMonotonicTest.java、src/test/java/dev/unimute/host/HealthMonitorAtGoalTest.java。冻结根外的产品面：src/main/java/dev/unimute/boot/watchdog/Watchdog.java（把阶段跃迁抽成包内静态纯函数 Watchdog.step(previous, index)，索引倒退时下标停原地而不是往回跳——阶段只许单调前进，倒退即视为可观测证据丢失）、src/main/java/dev/unimute/host/HealthMonitor.java（到主循环之后状态为 AT_GOAL，不再报 BUSY：跑够了与还在启动是两件事，不能合成一个忙态）。contracts/compat.json 未变：compat 条目没有钉 Watchdog，故无需重算（已用 CompatContract.verify 复核返回空）。这一笔不放宽超时判据，只让阶段读数单调、并给「到目标」一个独立状态。",
+  "chainVersion" : "1.2.365"
 }
