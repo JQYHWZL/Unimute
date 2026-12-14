@@ -730,12 +730,14 @@ public final class NeoForgeConverter {
                         MIXIN_SPEC);
             }
             JsonNode config;
+            byte[] content = jar.requireEntry(configEntry);
             try {
-                config = new ObjectMapper().readTree(jar.requireEntry(configEntry));
+                config = new ObjectMapper().readTree(content);
             } catch (IOException e) {
                 refuseModDefect(
                         Refusals.MIXIN_CONFIG_UNREADABLE,
-                        "Mixin 配置 " + configEntry + " 不是合法 JSON: " + e.getMessage(),
+                        "Mixin 配置 " + configEntry + " 不是合法 JSON: " + e.getMessage()
+                                + dev.unimute.convert.DescriptorJson.failureSite(content, e),
                         List.of(configEntry),
                         MIXIN_SPEC);
                 return;

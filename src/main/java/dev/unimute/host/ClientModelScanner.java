@@ -37,12 +37,16 @@ import java.util.zip.ZipFile;
  */
 final class ClientModelScanner {
 
-    /** 扫描结果：认出的简单模型、认不出的声明、读过的 JSON 文件数。 */
+    /**
+     * 扫描结果：认出的简单模型、认不出的声明、读过的模型 JSON 文件数、缺省 parent 数、
+     * 以及**不被引用闭包覆盖**的模型数（这些原版 {@code ModelBakery} 根本不会加载）。
+     */
     record Scan(
             List<ModelDeclaration> mapped,
             List<UnmappedClientDeclaration> unmapped,
             int scannedFiles,
-            int modelsWithoutParent) {
+            int modelsWithoutParent,
+            int unreferencedModels) {
 
         Scan {
             mapped = List.copyOf(mapped);
@@ -54,7 +58,7 @@ final class ClientModelScanner {
         }
 
         static Scan notScanned() {
-            return new Scan(List.of(), List.of(), 0, 0);
+            return new Scan(List.of(), List.of(), 0, 0, 0);
         }
     }
 
@@ -62,39 +66,90 @@ final class ClientModelScanner {
 
     private static final String MODEL_SECTION = "/models/";
 
+    private static final String BLOCKSTATE_SECTION = "/blockstates/";
+
+    private static final String ITEM_MODEL_SECTION = "/models/item/";
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private ClientModelScanner() {
     }
 
-    /** 扫一件制品的全部模型 JSON；制品文件不在或打不开时返回 {@code notScanned()}（由调用方落 SOURCE_UNPARSABLE）。 */
+    /**
+     * 扫一件制品的模型 JSON；制品文件不在或打不开时返回 {@code notScanned()}（由调用方落 SOURCE_UNPARSABLE）。
+     *
+     * <p><b>扫描面 = 被引用闭包覆盖的模型。</b>原版 {@code ModelBakery} 只烘焙被 {@code blockstates} 与
+     * {@code models/item} 入口引用到的模型（再顺着 {@code parent} 往上走）。不被引用的模型文件永远不会被请求
+     * （实测：maid 的 17 个 blockstates 里 0 个引用 {@code bedrock/} 那一族），把它们记成缺口是替原版操没人问的心。
+     * 那一部分**只计数、不进缺口也不进已承载**，并打一行自证（不许静默丢掉）。
+     *
+     * <p>看不见闭包时不猜：只要有一份 blockstates 读不出来，就退回「全部模型都算被引用」的保守口径，
+     * 并打一行 {@code closure=incomplete}——宁可多报，也不许把缺口藏掉。
+     */
     static Scan scan(Path artifact) {
         if (artifact == null) {
             return Scan.notScanned();
         }
         List<ModelDeclaration> mapped = new ArrayList<>();
         List<UnmappedClientDeclaration> unmapped = new ArrayList<>();
+        List<ModelJson> models = new ArrayList<>();
+        java.util.Set<String> blockstateReferences = new java.util.HashSet<>();
         int[] withoutParent = {0};
         int scanned = 0;
+        boolean closureIncomplete = false;
         try (ZipFile zip = new ZipFile(artifact.toFile())) {
             List<? extends ZipEntry> entries = zip.stream()
                     .filter(entry -> !entry.isDirectory())
-                    .filter(ClientModelScanner::isModelJson)
                     .sorted(Comparator.comparing(ZipEntry::getName))
                     .toList();
             for (ZipEntry entry : entries) {
-                scanned++;
-                try (InputStream stream = zip.getInputStream(entry)) {
-                    read(entry.getName(), stream.readAllBytes(), mapped, unmapped, withoutParent);
+                if (isModelJson(entry)) {
+                    scanned++;
+                    try (InputStream stream = zip.getInputStream(entry)) {
+                        parseModel(entry.getName(), stream.readAllBytes(), unmapped)
+                                .ifPresent(root -> models.add(
+                                        new ModelJson(entry.getName(), identifierOf(entry.getName()), root)));
+                    }
+                } else if (isBlockstateJson(entry)) {
+                    try (InputStream stream = zip.getInputStream(entry)) {
+                        java.util.Optional<JsonNode> root = parseModel(entry.getName(), stream.readAllBytes(), unmapped);
+                        if (root.isEmpty()) {
+                            closureIncomplete = true;
+                        } else {
+                            collectModelReferences(root.get(), blockstateReferences);
+                        }
+                    }
                 }
             }
         } catch (IOException unreadable) {
             // 读不出制品不是「没有模型」：走 refuse* 出口交一条 SOURCE_UNPARSABLE，让报表把两件事分开数。
             refuseUnreadable(artifact.getFileName().toString(),
                     "制品读不出来（" + unreadable.getMessage() + "），模型声明我们看不见", unmapped);
+            return new Scan(mapped, unmapped, scanned, 0, 0);
         }
-        return new Scan(mapped, unmapped, scanned, withoutParent[0]);
+        java.util.Set<String> reachable = closure(models, blockstateReferences);
+        int unreferenced = 0;
+        for (ModelJson model : models) {
+            if (!closureIncomplete && !reachable.contains(model.identifier())) {
+                unreferenced++;
+                continue;
+            }
+            collect(model.entryName(), model.root(), mapped, unmapped, withoutParent);
+        }
+        if (closureIncomplete) {
+            System.out.println("client-model closure=incomplete"
+                    + "（有一份 blockstates 读不出来，本次按「全部模型都算被引用」保守处理，缺口不会被藏起来）");
+        }
+        if (unreferenced > 0) {
+            System.out.println("client-model unreferenced models=" + unreferenced
+                    + "（这些模型不在 blockstates/item 的引用闭包里，原版 ModelBakery 不会加载它们；"
+                    + "不进缺口、也不进已承载）");
+        }
+        return new Scan(mapped, unmapped, scanned, withoutParent[0], unreferenced);
     }
+
+    /** 一份已解析的模型文件：路径、标识符、JSON 根。 */
+    private record ModelJson(String entryName, String identifier, JsonNode root) {}
 
     private static boolean isModelJson(ZipEntry entry) {
         String name = entry.getName();
@@ -105,16 +160,58 @@ final class ClientModelScanner {
         return section > MODEL_ROOT.length();
     }
 
-    private static void read(
-            String entryName,
-            byte[] bytes,
-            List<ModelDeclaration> mapped,
-            List<UnmappedClientDeclaration> unmapped,
-            int[] withoutParent) {
-        // 解析失败不是「这个模型没声明」：走 refuse* 出口落一条 SOURCE_UNPARSABLE 后跳过这个文件。
-        // 用 ifPresent 而不是「拿到 null 再 return」，是为了让「跳过」在代码里就是一次 Optional 裂解。
-        parseModel(entryName, bytes, unmapped)
-                .ifPresent(root -> collect(entryName, root, mapped, unmapped, withoutParent));
+    private static boolean isBlockstateJson(ZipEntry entry) {
+        String name = entry.getName();
+        return name.startsWith(MODEL_ROOT) && name.contains(BLOCKSTATE_SECTION) && name.endsWith(".json");
+    }
+
+    /**
+     * 引用闭包：入口 = {@code blockstates} 里 {@code "model"} 引用的模型 + 全部 {@code models/item/**}
+     * （物品模型由物品注册名直接请求，我们没有那张名单，所以整族当入口——宁可多报）。
+     * 再顺着 {@code parent} 往上走。
+     */
+    private static java.util.Set<String> closure(List<ModelJson> models, java.util.Set<String> blockstateReferences) {
+        Map<String, ModelJson> byId = new LinkedHashMap<>();
+        for (ModelJson model : models) {
+            byId.putIfAbsent(model.identifier(), model);
+        }
+        java.util.Set<String> reachable = new java.util.HashSet<>();
+        java.util.ArrayDeque<String> queue = new java.util.ArrayDeque<>(blockstateReferences);
+        for (ModelJson model : models) {
+            if (model.identifier().startsWith("minecraft:item/")
+                    || model.entryName().contains(ITEM_MODEL_SECTION)) {
+                queue.add(model.identifier());
+            }
+        }
+        while (!queue.isEmpty()) {
+            String id = queue.removeFirst();
+            if (!reachable.add(id)) {
+                continue;
+            }
+            java.util.Optional.ofNullable(byId.get(id)).ifPresent(model -> {
+                String parent = model.root().path("parent").asText("");
+                if (!parent.isBlank()) {
+                    queue.add(normalizeReference(parent));
+                }
+            });
+        }
+        return reachable;
+    }
+
+    /** 递归收集 blockstates 里所有 {@code "model": "…"} 引用（variants 与 multipart 两种形状都在其中）。 */
+    private static void collectModelReferences(JsonNode node, java.util.Set<String> out) {
+        if (node.isArray()) {
+            node.forEach(child -> collectModelReferences(child, out));
+        } else if (node.isObject()) {
+            Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> field = fields.next();
+                if ("model".equals(field.getKey()) && field.getValue().isTextual()) {
+                    out.add(normalizeReference(field.getValue().asText()));
+                }
+                collectModelReferences(field.getValue(), out);
+            }
+        }
     }
 
     /** 解析一份模型 JSON；读不出来时交给 {@link #refuseUnreadable} 留痕并返回空。 */
@@ -159,13 +256,20 @@ final class ClientModelScanner {
                     ClientRule.MODEL,
                     ClientRule.MODEL.field(),
                     entryName + " " + problem,
-                    "这个模型不是简单模型（只认 parent、字符串 textures，以及不参与几何的元数据键"
-                            + " credit/format_version/__comment/__info/texture_size/gui_light/base）；"
-                            + "越界键要的是运行期几何或状态机，我们的渲染面还不承载",
+                    "这个模型声明了 render_type / minecraft:geometry / loader 里的某一族（我们的渲染面还没实现"
+                            + "渲染分层与外部几何）；原版反序列化器会忽略未知键、按 parent/textures 把它当普通模型画，"
+                            + "所以后果是**几何缺失或画错**，不是这个模型加载不了",
                     entryName));
             return;
         }
         String parent = root.path("parent").asText("");
+        // 这一格从缺口台账里消失了，必须留下它去哪了的证据（与 no-parent 同一约定）：
+        // ambientocclusion 由原版反序列化器读、真实渲染器兑现，收下它不改变任何观感。
+        JsonNode ambientOcclusion = root.get("ambientocclusion");
+        if (ambientOcclusion != null && ambientOcclusion.isBoolean()) {
+            System.out.println("client-model ambient-occlusion model=" + identifier
+                    + " value=" + ambientOcclusion.booleanValue() + " source=" + entryName);
+        }
         Map<String, String> textures = new TreeMap<>();
         JsonNode textureNode = root.path("textures");
         Iterator<Map.Entry<String, JsonNode>> fields = textureNode.fields();
@@ -215,64 +319,78 @@ final class ClientModelScanner {
     }
 
     /**
-     * 与几何无关的元数据键：原版与上游加载器都不拿它们塑造几何。
+     * 判据改成「**原版能反序列化的键集**」，而不是「我们描述得了的键集」。
      *
-     * <p>{@code credit} 是 Blockbench 的署名文本，{@code format_version} 是模型格式版本号，
-     * {@code __comment} / {@code __info} 是注释，{@code texture_size} 只在没有 {@code elements} 时才参与
-     * UV 推算（有几何的模型本来就被判结构性），{@code gui_light} 与 {@code base} 是界面提示。
-     * 把它们当结构性非法键，等于把一个只带署名的正常模型记成「我们承载不了」。
+     * <p>依据（原始客户端 jar 常量池）：{@code BlockModel$Deserializer} 读
+     * {@code parent}/{@code textures}/{@code elements}/{@code display}/{@code overrides}/{@code gui_light}/
+     * {@code ambientocclusion}；{@code BlockElement$Deserializer} 读
+     * {@code from}/{@code to}/{@code faces}/{@code rotation}/{@code origin}/{@code angle}/{@code axis}；
+     * {@code BlockElementFace$Deserializer} 读 {@code cullface}/{@code texture}/{@code tintindex}；
+     * {@code BlockFaceUV$Deserializer} 读 {@code uv}/{@code rotation}。
+     * 这些模型原版会画，而且模组 jar 已由 {@code host/builtin/PackRepositoryHook} 挂成资源包 ——
+     * 把它们记成「我们承载不了」是我们自己的记账错。
      *
-     * <p>**不放进来的是**：{@code elements} / {@code display} / {@code overrides} / {@code loader}
-     * （真几何与运行期状态机），以及 {@code render_type} / {@code ambientocclusion}——
-     * 后两个改了渲染分层与遮蔽，收下却不真用就是假绿。
+     * <p><b>真正没实现的只有三族</b>（仍逐条记缺口，见 {@link #UNIMPLEMENTED_GEOMETRY_KEYS}）：
+     * {@code render_type}（渲染分层）、{@code minecraft:geometry}（基岩几何）、{@code loader}（obj 等外部几何）。
+     * 原版反序列化器按已知键取值、**遇未知键不报错**、只当普通模型画（用 {@code parent}/{@code textures}），
+     * 所以带这三族的模型后果是**几何缺失或画错**，不是「原版读不了」。
+     *
+     * <p>其余未知键（{@code credit} / {@code format_version} / {@code __comment} / {@code texture_size} /
+     * {@code base} 等）原版一律忽略：它们不改变任何一个字节的几何。
      */
-    private static final java.util.Set<String> GEOMETRY_NEUTRAL_KEYS = java.util.Set.of(
-            "credit", "format_version", "__comment", "__info", "texture_size", "gui_light", "base");
+    private static final java.util.Set<String> UNIMPLEMENTED_GEOMETRY_KEYS =
+            java.util.Set.of("render_type", "minecraft:geometry", "loader");
 
     /**
-     * {@code null} 表示可以规范化；否则是**全部**越界键的描述（首个 + 是否还有其它）。
+     * {@code null} 表示可以规范化；否则是**全部**未实现族的描述（首个 + 还有哪些）。
      *
      * <p>以前这里按字段顺序返回遇到的第一个非法键，于是报表里看到 {@code <credit>} 会以为原因是署名——
-     * 同一份 JSON 里其实还带 {@code elements}。只报首键会让人按错误的键去分桶，所以这里把全部越界键写出来。
+     * 同一份 JSON 里其实还带 {@code elements}。只报首键会让人按错误的键去分桶，所以这里把全部缺口键写出来。
+     *
+     * <p>键集口径见 {@link #UNIMPLEMENTED_GEOMETRY_KEYS}：只有三族算缺口，其余键原版本来就忽略或读取。
+     * 类型错了（{@code textures} 不是对象、{@code parent} 不是字符串、{@code ambientocclusion} 不是布尔）
+     * 仍然落缺口——那是原版也读不出来的形态，不替模组猜一个缺省值。
      */
     private static String structuralProblem(JsonNode root) {
         if (root == null || !root.isObject()) {
             return "<root 不是对象>";
         }
-        java.util.List<String> offending = new java.util.ArrayList<>();
-        Iterator<String> names = root.fieldNames();
-        while (names.hasNext()) {
-            String name = names.next();
-            if ("parent".equals(name) || GEOMETRY_NEUTRAL_KEYS.contains(name)) {
-                continue;
+        JsonNode textures = root.get("textures");
+        if (textures != null) {
+            if (!textures.isObject()) {
+                return "<textures 不是对象>";
             }
-            if ("textures".equals(name)) {
-                JsonNode textures = root.get(name);
-                if (!textures.isObject()) {
-                    return "<textures 不是对象>";
+            Iterator<JsonNode> values = textures.elements();
+            while (values.hasNext()) {
+                if (!values.next().isTextual()) {
+                    return "<textures 里有非字符串值>";
                 }
-                Iterator<JsonNode> values = textures.elements();
-                while (values.hasNext()) {
-                    if (!values.next().isTextual()) {
-                        return "<textures 里有非字符串值>";
-                    }
-                }
-                continue;
             }
-            offending.add(name);
-        }
-        if (!offending.isEmpty()) {
-            java.util.List<String> rest = offending.subList(1, offending.size());
-            return "<" + offending.get(0) + ">"
-                    + (rest.isEmpty()
-                            ? "（唯一的越界键）"
-                            : "（另有 " + rest.size() + " 个越界键：" + String.join("、", rest) + "）");
         }
         JsonNode parent = root.get("parent");
         if (parent != null && !parent.isTextual()) {
             return "<parent 不是字符串>";
         }
-        return null;
+        JsonNode ambientOcclusion = root.get("ambientocclusion");
+        if (ambientOcclusion != null && !ambientOcclusion.isBoolean()) {
+            return "<ambientocclusion 不是布尔值>";
+        }
+        java.util.List<String> gapKeys = new java.util.ArrayList<>();
+        Iterator<String> names = root.fieldNames();
+        while (names.hasNext()) {
+            String name = names.next();
+            if (UNIMPLEMENTED_GEOMETRY_KEYS.contains(name)) {
+                gapKeys.add(name);
+            }
+        }
+        if (gapKeys.isEmpty()) {
+            return null;
+        }
+        java.util.List<String> rest = gapKeys.subList(1, gapKeys.size());
+        return "<" + gapKeys.get(0) + ">"
+                + (rest.isEmpty()
+                        ? "（唯一的缺口键）"
+                        : "（另有 " + rest.size() + " 个缺口键：" + String.join("、", rest) + "）");
     }
 
     /**
