@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -83,7 +84,7 @@ public final class BootMain {
     private static final long POLL_MILLIS = 200L;
     /** 达标后等它自己收尾的宽限；超时再强杀。 */
     private static final long GOAL_GRACE_SECONDS = 20L;
-    /** `--stop-when world-ticks` 缺省要求的 `END_CLIENT_TICK` 条数：一条只证明循环转过一圈。 */
+    /** `--stop-when world-ticks` 缺省要求的客户端刻数（按行里 `n=` 的差值算，不按日志行数）。 */
     private static final int DEFAULT_GOAL_TICKS = 20;
 
     /** 默认启动原版 profile：我们的入口接管的是原版客户端，不是任何第三方加载器的 bootstrap。 */
@@ -109,9 +110,9 @@ public final class BootMain {
               --max-heap <size>    子 JVM 堆上限，默认 %s；写错即拒绝
               --metaspace <size>   子 JVM 元空间上限，默认 %s
               --timeout <seconds>  probe / entry-check / run 等待子进程的上限，默认 120
-              --stop-when <spec>   run 到达目标就主动停：world-ticks[:N] = 进世界且累计够 N 条
-                                   END_CLIENT_TICK（默认 N=20）。命中后打 STOP_GOAL 并以 6 退出；
-                                   不给则与旧版一致（只有 --timeout 一条出口）
+              --stop-when <spec>   run 到达目标就主动停：world-ticks[:N] = 进世界且从那一刻起累计走
+                                   N 个客户端刻（读 END_CLIENT_TICK 行里的 n= 差值，默认 N=20）。
+                                   命中后打 STOP_GOAL 并以 6 退出；不给则与旧版一致（只有 --timeout 一条出口）
               --game-arg <arg>     swap / run 追加一条 game 参数（可重复）
               --jvm-arg <arg>      swap / run 追加一条 JVM 参数（可重复），例如 --jvm-arg -Dunimute.splash.dump=<目录>
 
@@ -370,7 +371,7 @@ public final class BootMain {
             PrintStream out, PrintStream err, String label) throws IOException, InterruptedException {
         err.println(label + " " + new LaunchPlan(argv, "", List.of(), workingDirectory).render());
         long timeout = numberOption(options, "timeout", 120L);
-        GoalWatch goalWatch = goalWatch(options);
+        Optional<GoalWatch> goalWatch = goalWatch(options);
         // 本次启动的下界：崩溃报告按文件时间挑，早于这一刻的一律不算——目录里通常还躺着上几轮的。
         long launchedAtMillis = System.currentTimeMillis();
         Process process = new ProcessBuilder(argv)
@@ -382,13 +383,14 @@ public final class BootMain {
         AtomicReference<IOException> stdoutFailure = new AtomicReference<>();
         AtomicReference<IOException> stderrFailure = new AtomicReference<>();
         Thread outPump = pump(process.getInputStream(), out, stdoutTail, stdoutFailure, "unimute-child-stdout",
-                goalWatch);
-        Thread errPump = pump(process.getErrorStream(), err, stderrTail, stderrFailure, "unimute-child-stderr", null);
+                goalWatch.orElse(GoalWatch.NONE));
+        Thread errPump = pump(process.getErrorStream(), err, stderrTail, stderrFailure, "unimute-child-stderr",
+                GoalWatch.NONE);
         // 轮询代替一次性 `waitFor(timeout)`：只有逐片回看子进程的输出，才可能在「目标达成」时主动停，
         // 而不是一律等到 deadline。目标未配置时行为与旧版一致（只有超时一条出口）。
         boolean goalStopped = false;
         while (!process.waitFor(POLL_MILLIS, TimeUnit.MILLISECONDS)) {
-            if (goalWatch != null && goalWatch.reached()) {
+            if (goalWatch.map(GoalWatch::reached).orElse(false)) {
                 goalStopped = true;
                 break;
             }
@@ -412,9 +414,10 @@ public final class BootMain {
             errPump.join(drainMillis);
             long afterMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - launchedAtNanos);
             // 「停在哪一步、之后未观察」必须写在判决行里：这一发没有把游戏跑到底，读者不能用它证明后面发生过什么。
-            out.println("STOP_GOAL reached=" + goalWatch.spec() + " ticks=" + goalWatch.ticks()
+            GoalWatch reached = goalWatch.orElse(GoalWatch.NONE);
+            out.println("STOP_GOAL reached=" + reached.spec() + " ticks=" + reached.ticks()
                     + " after=" + (afterMillis / 1000) + "s"
-                    + " note=进世界并累计够 " + goalWatch.wantedTicks() + " 条 END_CLIENT_TICK 之后主动停；"
+                    + " note=进世界并累计走够 " + reached.wantedTicks() + " 个客户端刻之后主动停；"
                     + "停点之后的运行（更多刻/帧、世界内后续阶段）本次未观察");
             out.flush();
             return EXIT_GOAL;
@@ -591,9 +594,7 @@ public final class BootMain {
                 tail.removeFirst();
             }
         }
-        if (watcher != null) {
-            watcher.accept(line);
-        }
+        watcher.accept(line);
     }
 
     /**
@@ -766,11 +767,14 @@ public final class BootMain {
      * <p>语法只认一种：{@code world-ticks} 或 {@code world-ticks:<N>}。别的写法一律用法错误——
      * 「认不出来就当没配」会让一次本该早停的启动白跑到 deadline，而报表上看不出是配置错了。
      */
-    private static GoalWatch goalWatch(Map<String, String> options) {
-        String spec = options.get("stop-when");
-        if (spec == null) {
-            return null;
-        }
+    private static Optional<GoalWatch> goalWatch(Map<String, String> options) {
+        // 「没配」这一事实由 Optional 带出去，不在这里 return null：调用方要能分清
+        // 「没配」（照旧只有 --timeout 一条出口）与「配错了」（用法错误），后者走 parseGoalWatch 的拒绝。
+        return Optional.ofNullable(options.get("stop-when")).map(BootMain::parseGoalWatch);
+    }
+
+    /** 解析已经确定在场的 {@code --stop-when} 值；不成形一律用法错误，不回落到「等于没配」。 */
+    private static GoalWatch parseGoalWatch(String spec) {
         String trimmed = spec.strip();
         if (trimmed.isEmpty()) {
             throw BootRefusal.refuse(BootCode.USAGE, "--stop-when 的值是空的：只认 world-ticks[:N]");
@@ -799,15 +803,22 @@ public final class BootMain {
     }
 
     /**
-     * 「走到我们要看的那一步」的判定：<b>进世界</b> 且累计够 N 条 {@code END_CLIENT_TICK}。
+     * 「走到我们要看的那一步」的判定：<b>进世界</b> 且从进世界那一刻起累计走了够 N 个客户端刻。
      *
-     * <p>为什么要两个条件：只数 tick 会在标题屏/加载屏就满足（客户端在那时也 tick），
-     * 只认「进世界」则一条就够——一条 tick 只证明循环转了一圈，不证明它在世界就绪之后还在转。
+     * <p>为什么要先「进世界」：客户端在标题屏/加载屏也在 tick，只数刻会在还没进世界时就达标。
+     *
+     * <p><b>为什么按 {@code n=} 的差值而不是按行数</b>：`END_CLIENT_TICK` 那一行是**采样**打印
+     * （实测约每 2400 刻一行），按行数数 20 行要十分钟以上——那等于把「目标式停止」变回了等 deadline。
+     * 所以读行里的累计刻数 {@code n=}，与进世界那一刻的基线相减。
      */
     private static final class GoalWatch {
+        /** 「没配 --stop-when」的哨兵：照常接受行，但永不达标——调用方因此不必到处判 null。 */
+        static final GoalWatch NONE = new GoalWatch("none", Integer.MAX_VALUE);
+
         private final String name;
         private final int wantedTicks;
-        private int ticks;
+        private long lastClock;
+        private long baseline;
         private boolean joined;
         private boolean reached;
 
@@ -818,13 +829,40 @@ public final class BootMain {
 
         synchronized void accept(String line) {
             if (line.contains("client-tick point=END_CLIENT_TICK")) {
-                ticks++;
+                long clock = clockOf(line);
+                if (clock >= 0) {
+                    lastClock = clock;
+                }
             }
             if (line.contains("Player joined the game")) {
                 joined = true;
+                // 基线取「进世界那一刻已知的刻数」：此前一行都没见过时就从 0 起算，
+                // 于是第一行采样（n 远大于 N）即可达标，不用等下一次采样再等 N 刻。
+                baseline = lastClock;
             }
-            if (!reached && joined && ticks >= wantedTicks) {
+            if (!reached && joined && (lastClock - baseline) >= wantedTicks) {
                 reached = true;
+            }
+        }
+
+        /** 行里的累计刻数 {@code n=<digits>}；没有这个字段时返回 -1（不猜、不当 0）。 */
+        private static long clockOf(String line) {
+            int marker = line.lastIndexOf(" n=");
+            if (marker < 0) {
+                return -1;
+            }
+            int start = marker + 3;
+            int end = start;
+            while (end < line.length() && Character.isDigit(line.charAt(end))) {
+                end++;
+            }
+            if (end == start) {
+                return -1;
+            }
+            try {
+                return Long.parseLong(line.substring(start, end));
+            } catch (NumberFormatException notANumber) {
+                return -1;
             }
         }
 
@@ -833,7 +871,7 @@ public final class BootMain {
         }
 
         synchronized int ticks() {
-            return ticks;
+            return (int) Math.max(0, lastClock - baseline);
         }
 
         int wantedTicks() {
