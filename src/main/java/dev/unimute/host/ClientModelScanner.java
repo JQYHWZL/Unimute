@@ -30,8 +30,13 @@ import java.util.zip.ZipFile;
  *   <li>只有 {@code parent} 与字符串值 {@code textures} 的 JSON 是「简单模型」，规范化成
  *       {@link ModelDeclaration}：标识符来自路径（{@code ns:path}），{@code parent} 与纹理引用补
  *       {@code minecraft} 命名空间，纹理按键排序。</li>
- *   <li>带 {@code elements}/{@code display}/{@code overrides} 等需要运行期几何或状态机的形状 →
- *       {@link ClientRule#MODEL} 未映射（我们的渲染面还不承载），**不是**模组的错。</li>
+ *   <li>原版 {@code BlockModel$Deserializer} 自己读的键（{@code elements} / {@code display} /
+ *       {@code overrides} / {@code gui_light} / 布尔 {@code ambientocclusion}）**收下**，但**按原版的类型与取值校验**：
+ *       它们是 {@code getAsJsonArray} / {@code getAsJsonObject} 强类型，{@code gui_light} 走
+ *       {@code GuiLight.getByName} 只认 {@code front}/{@code side}。原版会抛的输入我们**不许**记成已承载
+ *       ——判据可以比原版严，不许比原版宽。</li>
+ *   <li>三族我们没实现的几何来源仍落 {@link ClientRule#MODEL} 缺口：{@code render_type}（渲染分层）、
+ *       {@code minecraft:geometry}（基岩几何）、{@code loader}（obj 等外部几何）。</li>
  *   <li>JSON 解析不出来 → {@link ClientRule#SOURCE_UNPARSABLE}（我们看不见，不是没有）。</li>
  * </ul>
  */
@@ -40,13 +45,18 @@ final class ClientModelScanner {
     /**
      * 扫描结果：认出的简单模型、认不出的声明、读过的模型 JSON 文件数、缺省 parent 数、
      * 以及**不被引用闭包覆盖**的模型数（这些原版 {@code ModelBakery} 根本不会加载）。
+     *
+     * <p>闭包的可见性也在这张结果里：{@code blockstatesPresent} 与 {@code nestedJars} 决定
+     * {@link #closure()} 的取值——这两个值由扫描器算出并带出去，摘要行不许自己重算一遍。
      */
     record Scan(
             List<ModelDeclaration> mapped,
             List<UnmappedClientDeclaration> unmapped,
             int scannedFiles,
             int modelsWithoutParent,
-            int unreferencedModels) {
+            int unreferencedModels,
+            boolean blockstatesPresent,
+            int nestedJars) {
 
         Scan {
             mapped = List.copyOf(mapped);
@@ -57,8 +67,29 @@ final class ClientModelScanner {
             return scannedFiles > 0;
         }
 
+        /**
+         * 闭包的可见性，四态互斥：
+         * {@code complete}（全读了、有 blockstates）/ {@code none}（全读了、确实没有 blockstates）/
+         * {@code partial,nested-unscanned=N}（外层读了、N 件嵌套 jar 没看）/
+         * {@code unscanned}（整个扫描没做）。
+         *
+         * <p>{@code nested-unscanned>0} 时状态只能是 {@code partial}：{@code none} 断言的是「确实没有」，
+         * 而嵌套层我们根本没看——没看过就说没有，正是这个项目反复栽的那条线。
+         */
+        String closure() {
+            if (!scanned()) {
+                return "unscanned";
+            }
+            // 有没看过的嵌套 jar 时，状态只能是 partial：不许说 none（那是断言「确实没有 blockstates」，
+            // 而嵌套层我们根本没看），也不许说 complete。
+            if (nestedJars > 0) {
+                return "partial,nested-unscanned=" + nestedJars;
+            }
+            return blockstatesPresent ? "complete" : "none";
+        }
+
         static Scan notScanned() {
-            return new Scan(List.of(), List.of(), 0, 0, 0);
+            return new Scan(List.of(), List.of(), 0, 0, 0, false, 0);
         }
     }
 
@@ -97,12 +128,17 @@ final class ClientModelScanner {
         int[] withoutParent = {0};
         int scanned = 0;
         boolean closureIncomplete = false;
+        boolean anyBlockstateEntry = false;
+        int nestedJars = 0;
         try (ZipFile zip = new ZipFile(artifact.toFile())) {
             List<? extends ZipEntry> entries = zip.stream()
                     .filter(entry -> !entry.isDirectory())
                     .sorted(Comparator.comparing(ZipEntry::getName))
                     .toList();
             for (ZipEntry entry : entries) {
+                if (isNestedJar(entry)) {
+                    nestedJars++;
+                }
                 if (isModelJson(entry)) {
                     scanned++;
                     try (InputStream stream = zip.getInputStream(entry)) {
@@ -111,6 +147,7 @@ final class ClientModelScanner {
                                         new ModelJson(entry.getName(), identifierOf(entry.getName()), root)));
                     }
                 } else if (isBlockstateJson(entry)) {
+                    anyBlockstateEntry = true;
                     try (InputStream stream = zip.getInputStream(entry)) {
                         java.util.Optional<JsonNode> root = parseModel(entry.getName(), stream.readAllBytes(), unmapped);
                         if (root.isEmpty()) {
@@ -125,7 +162,7 @@ final class ClientModelScanner {
             // 读不出制品不是「没有模型」：走 refuse* 出口交一条 SOURCE_UNPARSABLE，让报表把两件事分开数。
             refuseUnreadable(artifact.getFileName().toString(),
                     "制品读不出来（" + unreadable.getMessage() + "），模型声明我们看不见", unmapped);
-            return new Scan(mapped, unmapped, scanned, 0, 0);
+            return new Scan(mapped, unmapped, scanned, 0, 0, anyBlockstateEntry, nestedJars);
         }
         java.util.Set<String> reachable = closure(models, blockstateReferences);
         int unreferenced = 0;
@@ -140,12 +177,21 @@ final class ClientModelScanner {
             System.out.println("client-model closure=incomplete"
                     + "（有一份 blockstates 读不出来，本次按「全部模型都算被引用」保守处理，缺口不会被藏起来）");
         }
+        if (!anyBlockstateEntry && scanned > 0) {
+            System.out.println("client-model closure=none reason=no-blockstates-entry"
+                    + "（这一件没有任何 assets/*/blockstates/*.json：除 models/item 入口外没有东西会被请求，"
+                    + "闭包外的模型只计数、不进缺口）");
+        }
+        if (nestedJars > 0) {
+            System.out.println("client-model closure=nested-unscanned=" + nestedJars
+                    + "（嵌套 jar 里的 blockstates 未纳入闭包：我们只解外层 zip，它们的模型也没有被扫描）");
+        }
         if (unreferenced > 0) {
             System.out.println("client-model unreferenced models=" + unreferenced
                     + "（这些模型不在 blockstates/item 的引用闭包里，原版 ModelBakery 不会加载它们；"
                     + "不进缺口、也不进已承载）");
         }
-        return new Scan(mapped, unmapped, scanned, withoutParent[0], unreferenced);
+        return new Scan(mapped, unmapped, scanned, withoutParent[0], unreferenced, anyBlockstateEntry, nestedJars);
     }
 
     /** 一份已解析的模型文件：路径、标识符、JSON 根。 */
@@ -163,6 +209,15 @@ final class ClientModelScanner {
     private static boolean isBlockstateJson(ZipEntry entry) {
         String name = entry.getName();
         return name.startsWith(MODEL_ROOT) && name.contains(BLOCKSTATE_SECTION) && name.endsWith(".json");
+    }
+
+    /** 嵌套 jar（Fabric JiJ / Forge jarjar）：里面的 blockstates 与模型都不在我们这一遍的视野里。 */
+    private static boolean isNestedJar(ZipEntry entry) {
+        String name = entry.getName();
+        if (!name.endsWith(".jar")) {
+            return false;
+        }
+        return name.startsWith("META-INF/jars/") || name.startsWith("META-INF/jarjar/");
     }
 
     /**
@@ -374,6 +429,28 @@ final class ClientModelScanner {
         JsonNode ambientOcclusion = root.get("ambientocclusion");
         if (ambientOcclusion != null && !ambientOcclusion.isBoolean()) {
             return "<ambientocclusion 不是布尔值>";
+        }
+        // 原版读得出来的键，取值/形态也必须与原版一致：GuLight.getByName 只认 front/side，
+        // elements/overrides 是数组、display 是对象（getAsJsonArray / getAsJsonObject 强类型）。
+        // 原版会抛的输入我们不许记成已承载——判据可以更严，不许比原版宽。
+        JsonNode guiLight = root.get("gui_light");
+        if (guiLight != null) {
+            String light = guiLight.isTextual() ? guiLight.asText() : "";
+            if (!"front".equals(light) && !"side".equals(light)) {
+                return "<gui_light 只认 front/side>";
+            }
+        }
+        JsonNode elements = root.get("elements");
+        if (elements != null && !elements.isArray()) {
+            return "<elements 不是数组>";
+        }
+        JsonNode display = root.get("display");
+        if (display != null && !display.isObject()) {
+            return "<display 不是对象>";
+        }
+        JsonNode overrides = root.get("overrides");
+        if (overrides != null && !overrides.isArray()) {
+            return "<overrides 不是数组>";
         }
         java.util.List<String> gapKeys = new java.util.ArrayList<>();
         Iterator<String> names = root.fieldNames();
