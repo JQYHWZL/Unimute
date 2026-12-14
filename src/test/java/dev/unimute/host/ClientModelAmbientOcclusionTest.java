@@ -42,7 +42,7 @@ class ClientModelAmbientOcclusionTest {
 
         ModelDeclaration declaration = assertInstanceOf(
                 ModelDeclaration.class, scan.mapped().get(0), "布尔的 ambientocclusion 不得让模型掉进缺口");
-        assertEquals("demo:block/glass", declaration.identifier(), declaration.identifier());
+        assertEquals("demo:item/glass", declaration.identifier(), declaration.identifier());
         assertEquals(1, declaration.textures().size(), "纹理仍要按声明收下：" + declaration.textures());
         assertTrue(scan.unmapped().isEmpty(), "这一格不该再有缺口：" + scan.unmapped());
     }
