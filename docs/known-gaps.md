@@ -91,7 +91,7 @@
 | G-29 | **MixinExtras 注入族**（`@WrapOperation`/`@WrapWithCondition`/`@ModifyExpressionValue`/`@ModifyReceiver`/`@ModifyReturnValue`/`@Local`/`@Share`）：13 件真实制品命中、全部只到带码拒绝，一条都没落地；注入面此前对这些注解静默 `continue` | L4 `inject/**` | load-side 那一发的 artifact 里 `supplementaries-1.20-3.1.45-fabric.jar` 的 stdout 必须出现带码行、且理由含 `@com.llamalad7.mixinextras.sugar.Local`（全限定名）；今天未取到（`--run` 路径 `classes=0`，注入面不可观测），逐件表见 §G-29 | `scripts/load-side/HostAssembleProbe.java` | open |
 | G-30 | **SRG refmap 的表输入**：`mixinConfig.refmap-srg` 这一族（18 件 / 210 行）的翻译层**已在**（`SrgMapping.projectMember` / `RefMap.unprojectedSrg`），缺的是 SRG→official 表没被 `SrgMapping` 认的路径接上——接受面日志今天打的是 `srg-mapping maps-source=classpath` | L2 `convert/**` + L6 取数 | 判据：接受面日志的 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`，且 `mixinConfig.refmap-srg` 行数下降（18 件里仅 `Jade` 可能因此变干净，其余 17 件仍带别的缺口——**收益是减行、不翻转判决**）；修法见 §G-30 | `scripts/mojang-inputs.tsv` | open |
 | G-31 | **`RESOURCE_RELOAD` / `CLIENT_RESOURCES` 绑了但没有派发出口**：`ClientHook.RESOURCE_RELOAD` 被扫描器认出来并绑进 `ClientHooks`，但全仓没有一个派发点——订阅登记了、运行期永远不会被调用，**连缺口行都不产生** | L5 `host/**` + `adapt/client/**` | 判据是「派发行存在」，不是「重载能用」：今天 `grep -rn "fireResourceReload" src/main/java` 为 0，`ClientHooks` 只有 `fireTick`；修好后启动摘要应出现 `resource-reload` 派发行、台账有对应 `APPLIED`，且该行能从 `scripts/load-side-acceptance.sh` 的产物里 grep 到。今天 0 行 = **不可观测**，不是「已生效」 | `scripts/load-side-acceptance.sh` | open |
-| G-32 | **模型渲染面未承载**：模组自带的模型只作为声明被记录、**没有读者**——`ClientModelScanner.Scan` 的结果只经 `HostRunner#clientScansOf`（`:1258`）取缺口声明与计数，`ModDeclarations.models` 全仓无读取者，产品路径（`src/main/java/dev/**`）对 `BakedModel` / `ModelBakery` 的引用为 **0**。玩家侧表现：模组自带的模型不会被加载，游戏内表现为原版外观或缺失 | L5 `host/**` + `adapt/client/**`；前置含 L4 `inject/**` | 今天 `grep -rn -e BakedModel -e ModelBakery src/main/java/dev` = 0；`CLIENT_UNMAPPED` **2277** 行（artifact `16690841738` / run `49143079832` / head `31c846af9`）的分档为 elements 1235 / render_type 121 / minecraft:geometry 115 / ambientocclusion 112 / loader 106 / display 17 / overrides 13（**七项不许并成一个「渲染面」总数**）。修好后应出现模型装载行且分档下降——**不许靠「解析即抹除计数」让 CR005 归零** | `scripts/load-side-acceptance.sh` | open |
+| G-32 | **模型渲染面未承载（三档，2026-12-14 改判）**：模组自带的模型只作为声明被记录、**没有读者**；真正没承载的是三族 **Forge 扩展键**：`render_type` 121 / `minecraft:geometry`（基岩格式）115 / `loader`（obj 等外部几何）106。原列的 `elements`(1235)、`ambientocclusion`(112)、`display`(17)、`overrides`(13) **是记账错**——原版反序列器本来就读它们（见正文），已划掉 | L5 `host/**`；v1.1 含 L4 `inject/**` | 判据是「三族的键被承载」：今天 `CLIENT_UNMAPPED` 分档里这三族命中、且原版 `BlockModel$Deserializer` 的常量池里 `render_type`/`minecraft:geometry`/`format_version` **各 0 命中**（整 jar 7388 个 class）。**掉的是账、不是能力**：划掉四档后 `CLIENT_UNMAPPED` 由 2277 降到约 875（按分档相减是 900，差 25 说明分档有重叠，精确值未取到）。**不许靠「解析即抹除计数」让 CR005 归零** | `scripts/load-side-acceptance.sh` | open |
 
 **读表须知三条**：
 
@@ -595,7 +595,7 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 **未验证**：派生表 `1.20.1-srg-c9dfed11.tsv.gz` 会不会被 `SrgMapping.parseOrFail` 接受——本机没有该文件，不凭格式猜。
 
 <a id="g-31"></a>
-## 十、`RESOURCE_RELOAD` / `CLIENT_RESOURCES`：绑上了，但没有任何派发出口（2026-12-14 登记）
+## 十四、`RESOURCE_RELOAD` / `CLIENT_RESOURCES`：绑上了，但没有任何派发出口（2026-12-14 登记）
 
 **事实（只读核，三处静态证据）**：
 
@@ -610,31 +610,58 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 **消解条件**：在原版资源重载路径上接一个派发点（与 `ClientTickDispatch` 同形态：宿主侧 fire、启动摘要打一行、台账记 `APPLIED`），并配一条正例：一条真实或构造的注册在重载后确实被调用。落地判据 = 一次带 `run id + head` 的 `resource-reload` 派发行。
 
 <a id="g-32"></a>
-## 十一、模型渲染面未承载（2026-12-14 登记；v1 对外口径，也是 v1.1 的验收起点）
+## 十五、模型渲染面未承载（2026-12-14 改判：七档 → 三档）
 
-**事实（只读核）**：模型在我们眼里**只是声明**，没有读者。
+**改判依据（155 对原版客户端 jar 的常量池扫描）**：原版自己就读这些键——
 
-1. `ClientModelScanner.Scan` 的结果只被 `host/HostRunner.java:1258 clientScansOf(...)` 用来取「缺口声明」与计数（`:1396` 传入），没有任何消费者拿它去装载模型。
-2. `ModDeclarations.models` 全仓无读取者（`grep -rn "\.models()" src/main/java` 为 0）。
-3. 产品路径（`src/main/java/dev/**`）对 `BakedModel` / `ModelBakery` 的引用为 **0**；提到这两个名的只有 `net/minecraftforge/client/**` 的垫片面。
+| 原版反序列器 | 它读的键 |
+| --- | --- |
+| `BlockModel$Deserializer` | `parent` / `textures` / `elements` / `display` / `overrides` / `gui_light` / `ambientocclusion` |
+| `BlockElement$Deserializer` | `from` / `to` / `faces` / `rotation`（错误串原文 `only -45/-22.5/0/22.5/45 allowed`） |
+| `BlockElementFace$Deserializer` | `cullface` / `texture` / `tintindex` |
+| `BlockFaceUV$Deserializer` | `uv` / `rotation` |
 
-**玩家侧表现（照实，不修饰）**：**模组自带的模型不会被加载，游戏内表现为原版外观或缺失。**
+整 jar **7388 个 class** 里，`render_type` / `minecraft:geometry` / `format_version` **各 0 命中**。
 
-**缺口分档（今日实测，`CLIENT_UNMAPPED` 2277 行里；七项不许合并成一个「渲染面」总数）**：
+**本机实测（2026-12-14，原版 `1.20.1-47.4.28.jar` 解出 7436 个 class 后按常量池 grep）**：
+
+| 混淆类（内容即…） | 它读的键（`javap -p -c` 列出的 `// String`） |
+| --- | --- |
+| `fkw$a`（BlockModel 反序列器） | `parent` / `textures` / `elements` / `display` / `overrides` / `gui_light` / `ambientocclusion` |
+| `fks$a`（BlockElement 反序列器） | `from` / `to` / `faces` / `rotation` / `angle` / `axis` / `origin` / `rescale` / `shade`；类字节里另有错误串 `Expected between 1 and 6 unique faces, got 0`、`Expected shade to be a Boolean`，以及 `grep -a` 命中的 `only -45/-22.5/0/22.5/45 allowed` |
+| `fkt$a`（BlockElementFace 反序列器） | `cullface` / `texture` / `tintindex` |
+| `fkv$a`（BlockFaceUV 反序列器） | `uv` / `rotation` |
+
+全 7436 个 class 里 `render_type` / `minecraft:geometry` / `format_version` 命中 **0 / 0 / 0**（`grep -ral --include=*.class`）。
+
+复算命令（只读）：
+
+```bash
+unzip -q 1.20.1-47.4.28.jar -d cj && cd cj
+grep -ral "only -45/-22.5/0/22.5/45 allowed" --include=*.class .   # -> ./fks$a.class
+javap -p -c 'fkw$a.class' | grep -oE '// String .*' | sort -u       # -> 上面那一列键
+for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral "$k" --include=*.class . | wc -l)"; done
+```
+
+**映射名的边界**：本机没有 official mapping 文件，`fkw$a` 等混淆类与 `BlockModel$Deserializer` 这类名字的对应按 155 的引用；**键集合与 0 命中是本机实测**，不是转述。
+
+**三条必须一起读的口径**：
+
+1. **这不是能力变化**：划掉的四档是**我们的记账错**（原版会解析它们、模组 jar 已作为资源包挂上），不是我们新获得了能力。`CLIENT_UNMAPPED` 会从 **2277 降到约 875**（按分档相减为 900，两者差 25 说明分档有重叠，精确值未取到）——**掉的是记账错，不是修好了渲染面**。
+2. **表现口径**：原版反序列器**遇未知键不报错、只当普通模型画**（用它能读到的 `parent` / `textures`）。所以我们缺的那三族表现是**几何缺失或画错，不是加载失败**。
+3. **v1.1 的范围是「给 Forge 扩展键补承载」**（三档），不再是「写转换器」。
+
+**真正没承载的三档（`CLIENT_UNMAPPED` 2277 行里；不许合并成一个「渲染面」总数）**：
 
 | 分档 | 行数 | 含义 |
 | --- | --- | --- |
-| `elements` 建面 | 1235 | 模型 JSON 里的面/元素构造 |
-| `render_type` | 121 | 渲染层/类型声明 |
-| `minecraft:geometry` | 115 | 基岩版几何格式（另一种格式） |
-| `ambientocclusion` | 112 | 环境光遮蔽开关 |
+| `render_type` | 121 | Forge 的渲染层/类型键 |
+| `minecraft:geometry` | 115 | 基岩版几何格式（另一种模型格式） |
 | `loader` | 106 | obj 等外部几何加载器 |
-| `display` | 17 | 手持/展示变换 |
-| `overrides` | 13 | 物品模型条件覆盖 |
 
-出处：2277 行与 artifact 见 `handoffs/load-face-distribution.md` §8（artifact `16690841738` / run `49143079832` / head `31c846af9`）。**逐档明细当前未随产物落盘，记「未取到逐档原文」**——要下钻到件必须先补这一份。
+出处：2277 行见 `handoffs/load-face-distribution.md` §8（artifact `16690841738` / run `49143079832` / head `31c846af9`）；逐档明细未随产物落盘，记「未取到逐档原文」。
 
-**`CLIENT_UNMAPPED` 保持 2277，不许为了数字好看去抹计数**：这一栏是债的计数，不是待优化的指标。任何「解析一下就把它从缺口里划掉」的改法，都是拿数字换假绿。
+**划掉的四档（记账错，别再统计）**：`elements` 1235 / `ambientocclusion` 112 / `display` 17 / `overrides` 13。
 
 **2026-12-14 更正（记账纠正，不是放宽）**：上面那张分档表里 **`elements` 1235 / `display` 17 / `overrides` 13 / `ambientocclusion` 112** 四档是**我们记错了账**，不是能力缺口——原版 `BlockModel$Deserializer` 自己读这四个键（客户端 jar 里只有 1 个类命中 `ambientocclusion`，同处还读 `elements`/`textures`/`parent`/`overrides`/`gui_light`），模组 jar 也由 `PackRepositoryHook` 挂成资源包；把它们记成「我们承载不了」等于替原版重造已存在的功能。判据据此改成「**原版能反序列化的键集**」，真正的缺口只剩三族：
 
@@ -646,9 +673,6 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 
 **扫描面的判据边界（不是缺口）**：我们只把 **`blockstates` 引用 ∪ `models/item` 入口的引用闭包**（再顺 `parent` 链）算作「被引用」，闭包外的模型**不进缺口、也不进已承载**，只按 `model-unreferenced=N` 计数（该数已进启动摘要）。因此**运行期按名取模的模型**（代码里 `new ModelResourceLocation(...)` 之类）会被计为未引用——这是判据边界，不是能力缺口，也不许拿它去解释玩家侧现象。原版 `ModelBakery` 同样只烘焙被请求的模型，闭包外的东西它也不会读。
 
-**v1 不做渲染**（对外口径）；**v1.1 的验收清单第一条就是下面两件前置**，且必须带「**真机跑通一次**」的证据：
+**仍然有效的两条禁令**：`CLIENT_UNMAPPED` 不许为了数字好看去抹计数；**不许靠「解析即抹除计数」让 CR005 归零**——掉计数只能来自「原版本来就读这个键」这类记账纠正，且必须在这一节写明掉的是账。
 
-1. **`RESOURCE_RELOAD` 派发出口**（G-31）——目前只有绑定、没有派发点；
-2. **原版模型装载注入点**——需要自实现 `BakedModel` / `BakedQuad` 这一层，才能在原版烘焙路径上接进去。
-
-两条各自估 >1 天（取证时估算，不是承诺）。为什么必须「真机跑通一次」：**我们现有的注入全是模组 mixin 目标**，自造注入（落到原版类上）从没在真机跑通过——`inject/patch/ForgeVanillaPatchTable` 只做成员补丁，不构成注入点落地的证据。
+**v1.1 验收（第一条仍是两件前置，见 §3 的 `RESOURCE_RELOAD` 与模型装载钩子）**：阶段①只证明钩子被调用（`#673`），之后才是三族键的承载；落地判据 = 一次带 `run id + head` 的读数里这三族命中为 0 且无新异常。
