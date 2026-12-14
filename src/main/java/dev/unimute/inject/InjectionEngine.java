@@ -2239,7 +2239,7 @@ public final class InjectionEngine {
         if (resolved instanceof ArgResolveResult.Refused refused) {
             ArgRefusal first = refused.refusals().get(0);
             return new LedgerEntry(planned.mixinClass(), plan.annotation(), plan.kind().name(), plan.targetClass(),
-                    plan.targetSelector(), at, slice, Status.REFUSED, first.code().name(), "", first.reason());
+                    plan.targetSelector(), at, slice, Status.REFUSED, ledgerCodeOf(first.code()), "", first.reason());
         }
         List<ArgPoint> points = ((ArgResolveResult.Resolved) resolved).points();
         String site = points.isEmpty() ? "" : points.get(0).describe();
@@ -2279,17 +2279,76 @@ public final class InjectionEngine {
     }
 
     /**
-     * 实参族<b>拒绝</b>码 → 台账码。只有一枚要改，因为它已经不是台账里的码。
+     * 实参族<b>拒绝</b>码 → 台账码。**逐条显式映射，不留 {@code code.name()} 兜底**：枚举值名就是码名时，
+     * 兜底会把字符串的第二份定义留在枚举里（码表在 {@code failure/LedgerCodes}、产出却读枚举名），
+     * 报表按码聚合时对不上，而静态对账也看不见一处「未登记码」（见 {@code ArgRefusalCodeAlignmentGuardTest}）。
      *
      * <p>{@code ArgRefusalCode.TARGET_METHOD_ABSENT} 与「名字+描述符在宿主里不命中」是同一个事实，
-     * 主 2026-12-01 裁定只记 {@link LedgerCodes#TARGET_MEMBER_UNRESOLVED}、不再单立码（{@code 84147eb0b}
-     * 已把那枚台账码注销）。只注销常量而不改产出点，报表里就会出现一枚「未登记码」——按码聚合时那条
-     * 真实缺失会掉进「其它」，而台账看起来一切正常。
+     * 主 2026-12-01 裁定只记 {@link LedgerCodes#TARGET_MEMBER_UNRESOLVED}、不再单立码：这里仍并到那一枚。
      */
     private static String ledgerCodeOf(ArgRefusalCode code) {
         return switch (code) {
-            case TARGET_METHOD_ABSENT -> LedgerCodes.TARGET_MEMBER_UNRESOLVED;
-            default -> code.name();
+            case UNREADABLE_CLASS -> dev.unimute.failure.LedgerCodes.UNREADABLE_CLASS;
+            case MIXIN_ANNOTATION_MISSING -> dev.unimute.failure.LedgerCodes.MIXIN_ANNOTATION_MISSING;
+            case MIXIN_TARGETS_MISSING -> dev.unimute.failure.LedgerCodes.MIXIN_TARGETS_MISSING;
+            case SELECTOR_MISSING -> dev.unimute.failure.LedgerCodes.SELECTOR_MISSING;
+            case SELECTOR_MALFORMED -> dev.unimute.failure.LedgerCodes.SELECTOR_MALFORMED;
+            case SELECTOR_TARGET_ARRAY_UNSUPPORTED ->
+                    dev.unimute.failure.CapabilityGapCodes.Code.SELECTOR_TARGET_ARRAY_UNSUPPORTED.code();
+            case ELEMENT_UNSUPPORTED -> dev.unimute.failure.CapabilityGapCodes.Code.ELEMENT_UNSUPPORTED.code();
+            case AT_MISSING -> dev.unimute.failure.LedgerCodes.AT_MISSING;
+            case AT_KIND_UNKNOWN -> dev.unimute.failure.CapabilityGapCodes.Code.AT_KIND_UNKNOWN.code();
+            case AT_KIND_UNSUPPORTED -> dev.unimute.failure.LedgerCodes.AT_KIND_UNSUPPORTED;
+            case AT_TARGET_MISSING -> dev.unimute.failure.LedgerCodes.AT_TARGET_MISSING;
+            case AT_TARGET_UNEXPECTED -> dev.unimute.failure.LedgerCodes.AT_TARGET_UNEXPECTED;
+            case AT_TARGET_MALFORMED -> dev.unimute.failure.LedgerCodes.AT_TARGET_MALFORMED;
+            case AT_ELEMENT_UNSUPPORTED -> dev.unimute.failure.CapabilityGapCodes.Code.AT_ELEMENT_UNSUPPORTED.code();
+            case AT_SHIFT_BY_UNSUPPORTED ->
+                    dev.unimute.failure.CapabilityGapCodes.Code.AT_SHIFT_BY_UNSUPPORTED.code();
+            case SLICE_ELEMENT_UNSUPPORTED ->
+                    dev.unimute.failure.CapabilityGapCodes.Code.SLICE_ELEMENT_UNSUPPORTED.code();
+            case SLICE_SPECIFIER_UNSUPPORTED ->
+                    dev.unimute.failure.CapabilityGapCodes.Code.SLICE_SPECIFIER_UNSUPPORTED.code();
+            case SLICE_ENDPOINT_UNMATCHED -> dev.unimute.failure.LedgerCodes.SLICE_ENDPOINT_UNMATCHED;
+            case SLICE_ENDPOINT_NOT_UNIQUE -> dev.unimute.failure.LedgerCodes.SLICE_ENDPOINT_NOT_UNIQUE;
+            case SLICE_REVERSED -> dev.unimute.failure.LedgerCodes.SLICE_REVERSED;
+            case ARG_INDEX_NEGATIVE -> dev.unimute.failure.LedgerCodes.ARG_INDEX_NEGATIVE;
+            case ARG_INDEX_OUT_OF_RANGE -> dev.unimute.failure.LedgerCodes.ARG_INDEX_OUT_OF_RANGE;
+            case ARG_INDEX_TYPE_MISMATCH -> dev.unimute.failure.LedgerCodes.ARG_INDEX_TYPE_MISMATCH;
+            case ARG_INDEX_NOT_FOUND -> dev.unimute.failure.LedgerCodes.ARG_INDEX_NOT_FOUND;
+            case ARG_INDEX_AMBIGUOUS -> dev.unimute.failure.LedgerCodes.ARG_INDEX_AMBIGUOUS;
+            case INVOCATION_HAS_NO_ARGUMENTS -> dev.unimute.failure.LedgerCodes.INVOCATION_HAS_NO_ARGUMENTS;
+            case HANDLER_SHAPE_UNSUPPORTED -> dev.unimute.failure.LedgerCodes.HANDLER_SHAPE_UNSUPPORTED;
+            case VARIABLE_PRINT_UNSUPPORTED -> dev.unimute.failure.LedgerCodes.VARIABLE_PRINT_UNSUPPORTED;
+            case VARIABLE_ORDINAL_NEGATIVE -> dev.unimute.failure.LedgerCodes.VARIABLE_ORDINAL_NEGATIVE;
+            case VARIABLE_INDEX_NEGATIVE -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_NEGATIVE;
+            case VARIABLE_ORDINAL_WITHOUT_LVT -> dev.unimute.failure.LedgerCodes.VARIABLE_ORDINAL_WITHOUT_LVT;
+            case VARIABLE_ORDINAL_NOT_FOUND -> dev.unimute.failure.LedgerCodes.VARIABLE_ORDINAL_NOT_FOUND;
+            case VARIABLE_INDEX_WITHOUT_LVT -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_WITHOUT_LVT;
+            case VARIABLE_INDEX_NOT_FOUND -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_NOT_FOUND;
+            case VARIABLE_INDEX_TYPE_MISMATCH -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_TYPE_MISMATCH;
+            case VARIABLE_INDEX_THIS -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_THIS;
+            case VARIABLE_NAME_WITHOUT_LVT -> dev.unimute.failure.LedgerCodes.VARIABLE_NAME_WITHOUT_LVT;
+            case VARIABLE_NAME_NOT_FOUND -> dev.unimute.failure.LedgerCodes.VARIABLE_NAME_NOT_FOUND;
+            case VARIABLE_NAME_AMBIGUOUS -> dev.unimute.failure.LedgerCodes.VARIABLE_NAME_AMBIGUOUS;
+            case VARIABLE_IMPLICIT_AMBIGUOUS -> dev.unimute.failure.LedgerCodes.VARIABLE_IMPLICIT_AMBIGUOUS;
+            case VARIABLE_IMPLICIT_WITHOUT_LVT -> dev.unimute.failure.LedgerCodes.VARIABLE_IMPLICIT_WITHOUT_LVT;
+            case VARIABLE_IMPLICIT_NOT_FOUND -> dev.unimute.failure.LedgerCodes.VARIABLE_IMPLICIT_NOT_FOUND;
+            case VARIABLE_OUT_OF_SCOPE -> dev.unimute.failure.LedgerCodes.VARIABLE_OUT_OF_SCOPE;
+            case AT_CONSTANT_DISCRIMINATOR_MISSING ->
+                    dev.unimute.failure.LedgerCodes.AT_CONSTANT_DISCRIMINATOR_MISSING;
+            case AT_CONSTANT_DISCRIMINATOR_CONFLICT ->
+                    dev.unimute.failure.LedgerCodes.AT_CONSTANT_DISCRIMINATOR_CONFLICT;
+            case AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED ->
+                    dev.unimute.failure.LedgerCodes.AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED;
+            case POINT_REQUIRE_UNMET -> dev.unimute.failure.LedgerCodes.POINT_REQUIRE_UNMET;
+            case POINT_EXPECT_MISMATCH -> dev.unimute.failure.LedgerCodes.POINT_EXPECT_MISMATCH;
+            case POINT_UNMATCHED -> dev.unimute.failure.LedgerCodes.POINT_UNMATCHED;
+            case POINT_ORDINAL_OUT_OF_RANGE -> dev.unimute.failure.LedgerCodes.POINT_ORDINAL_OUT_OF_RANGE;
+            case POINT_NOT_UNIQUE -> dev.unimute.failure.LedgerCodes.POINT_NOT_UNIQUE;
+            case POINT_SHIFT_OUT_OF_RANGE -> dev.unimute.failure.LedgerCodes.POINT_SHIFT_OUT_OF_RANGE;
+            case TARGET_CLASS_ABSENT -> dev.unimute.failure.LedgerCodes.TARGET_CLASS_ABSENT;
+            case TARGET_METHOD_ABSENT -> dev.unimute.failure.LedgerCodes.TARGET_MEMBER_UNRESOLVED;
         };
     }
 
