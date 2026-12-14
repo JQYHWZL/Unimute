@@ -48,6 +48,21 @@ jobs:
       - name: Compile shim classes (for --classes-from)
         run: ./gradlew --no-daemon --max-workers=2 compileJava
 
+      # 上游输入清单（tools/shim-surface/upstream-src.manifest）：jar 不进仓，按清单取并逐个核 sha256。
+      # 缓存键 = 清单本身的 sha256：清单变了就换一批，没变就免下载。
+      - name: Cache upstream inputs (keyed by manifest sha256)
+        uses: actions/cache@v4
+        with:
+          path: upstream-src
+          key: shim-upstream-${{ hashFiles('tools/shim-surface/upstream-src.manifest') }}
+          restore-keys: |
+            shim-upstream-
+
+      # 清单取不到/校验不符就**响亮失败**（脚本 exit 1，错误行带坐标与期望 sha）——
+      # 「下不到就跳过」正是上一轮「上游面只剩 2 件却看着正常」的成因。
+      - name: Fetch upstream inputs (manifest + sha256)
+        run: bash scripts/fetch-upstream-src.sh --into upstream-src
+
       # 版本 profile 里声明的库：生成器按 artifact["path"] 在库根下找。
       # 取不到不影响「生成器是否失败」的判定——它会自己把缺失说出来（unresolved 行），
       # 所以这里失败不让作业红（`|| true` 只在这一个取数步骤上，生成器本身不做兜底）。
@@ -125,7 +140,7 @@ jobs:
           python3 tools/shim-surface/shim-surface.py \
             --repo . \
             --classes-from build/classes/java/main \
-            --libraries build/shim-libs             --refs build/shim-refs \
+            --libraries upstream-src                --refs build/shim-refs \
             --tree-sha "$GITHUB_SHA" \
             --main-sha "$(git rev-parse origin/main 2>/dev/null || echo unknown)"
           rc=$?
