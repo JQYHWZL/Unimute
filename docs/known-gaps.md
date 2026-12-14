@@ -623,7 +623,27 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 
 整 jar **7388 个 class** 里，`render_type` / `minecraft:geometry` / `format_version` **各 0 命中**。
 
-> **本机未能复算**：本机没有 mojmap 索引 jar（`~/.capy/work/host-jar/` 为空），而原版 `client.jar` 是混淆名，无法按类名定位 `BlockModel$Deserializer`。上表与 0 命中结论按 155 的扫描记录引用，记「本机未取到复算」。
+**本机实测（2026-12-14，原版 `1.20.1-47.4.28.jar` 解出 7436 个 class 后按常量池 grep）**：
+
+| 混淆类（内容即…） | 它读的键（`javap -p -c` 列出的 `// String`） |
+| --- | --- |
+| `fkw$a`（BlockModel 反序列器） | `parent` / `textures` / `elements` / `display` / `overrides` / `gui_light` / `ambientocclusion` |
+| `fks$a`（BlockElement 反序列器） | `from` / `to` / `faces` / `rotation` / `angle` / `axis` / `origin` / `rescale` / `shade`；类字节里另有错误串 `Expected between 1 and 6 unique faces, got 0`、`Expected shade to be a Boolean`，以及 `grep -a` 命中的 `only -45/-22.5/0/22.5/45 allowed` |
+| `fkt$a`（BlockElementFace 反序列器） | `cullface` / `texture` / `tintindex` |
+| `fkv$a`（BlockFaceUV 反序列器） | `uv` / `rotation` |
+
+全 7436 个 class 里 `render_type` / `minecraft:geometry` / `format_version` 命中 **0 / 0 / 0**（`grep -ral --include=*.class`）。
+
+复算命令（只读）：
+
+```bash
+unzip -q 1.20.1-47.4.28.jar -d cj && cd cj
+grep -ral "only -45/-22.5/0/22.5/45 allowed" --include=*.class .   # -> ./fks$a.class
+javap -p -c 'fkw$a.class' | grep -oE '// String .*' | sort -u       # -> 上面那一列键
+for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral "$k" --include=*.class . | wc -l)"; done
+```
+
+**映射名的边界**：本机没有 official mapping 文件，`fkw$a` 等混淆类与 `BlockModel$Deserializer` 这类名字的对应按 155 的引用；**键集合与 0 命中是本机实测**，不是转述。
 
 **三条必须一起读的口径**：
 
