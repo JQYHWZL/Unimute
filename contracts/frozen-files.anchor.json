@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "ca25fc70c0f45c44ea36b7fba262dd65ea0f3b5c2159465484d248b0ddf61c3f",
+  "sha256" : "80bfec63489caab2f11ec53546945dd5da2a9652de2f520b01235073632387a2",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 58 单独一笔，冻结根内新增 0 / 变更 2 / 移除 0：build.gradle（gameTest 运行期一次补 5 枚 io.netty 族：codec/handler/resolver/transport-classes-epoll/transport-native-unix-common，真源是 1.20.1 version json 的 include_in_classpath 而不是我们的 compileOnly 表；io/netty 无自有垫片，复核为 0 个自有类）与 contracts/compat.json（loader digest 随 build.gradle 同笔重算，CompatContract.verify 返回空）。按 CLS-016 与 CLS-024 记账。",
-  "chainVersion" : "1.2.355"
+  "lastChangeReason" : "批 61b2（#676 与 #681 两笔合账，因 main 前进重切），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。本笔因 main 前进重切、链锚由 9763f40e3b668fd6 换为 #671 那条（seq 329 / 1.2.355）、内容清单一字未变。冻结根内新增 3 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/convert/TruncatedDescriptorRefusalTest.java、src/test/java/dev/unimute/host/ClientModelAmbientOcclusionTest.java、src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java。变更：src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java、src/test/java/dev/unimute/host/ClientModelIdentifierTest.java、src/test/java/dev/unimute/host/ClientModelDeclarationNoParentTest.java。第三件的测试方法有改名：dev.unimute.host.ClientModelDeclarationNoParentTest#aModelWithRuntimeGeometryIsStillAGap 改名为 dev.unimute.host.ClientModelDeclarationNoParentTest#aModelWithVanillaGeometryKeysIsAccepted，旧方法名不再存在，即 CLS-024 要求的删除需声明那一条点名的对象；改名原因是判据由带 runtime geometry 即记缺口翻成原版几何键即接受。该翻转有原版字节依据、属记账纠正而非放宽：javap -c -p -cp libs/minecraft-1.20.1-intermediary.jar 执行 net.minecraft.class_793$class_795 只出现常量串 ambientocclusion 两处、display 两处、elements 两处、gui_light 两处、overrides 两处、parent 一处、textures 两处，全类没有 render_type、没有 loader、没有 minecraft:geometry，说明这些键原版本来就能反序列化，此前记成能力缺口是记账错。另 #676 的真实崩溃点只在 convert/LoaderClaims.mixinClassesOf 的描述符读取截断处，其余入口只补上行列号与字节偏移与条目长度、并把 NativePackage 的锁段与声明段两个 try 拆开，不构成修复三处崩溃的说法；该笔产品侧改动不在冻结根内。build.gradle 未动，故 contracts/compat.json 不随本笔重算。",
+  "chainVersion" : "1.2.356"
 }
