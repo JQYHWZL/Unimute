@@ -472,6 +472,11 @@ public final class RefMap {
         record ForeignOwner(String ownerClass, String member) implements BareProjection {}
     }
 
+    /** 类名的内部名形态：refmap 的 owner 常是点分，比较前统一成斜杠。 */
+    private static String internalForm(String className) {
+        return className == null ? "" : className.replace('.', '/');
+    }
+
     /**
      * 把一个裸名按本表投影到宿主命名空间（三态见 {@link BareProjection}）。
      *
@@ -491,7 +496,9 @@ public final class RefMap {
         if (resolved == null || resolved.member() == null || resolved.member().isBlank()) {
             return new BareProjection.NotCovered(mixinClassInternalName, name);
         }
-        if (!targetClassInternalName.equals(resolved.ownerClass())) {
+        // owner 的写法两种都有：refmap 里常见点分（`net.minecraft.class_3218`），调用方给的是内部名。
+        // 只比「同一个类」，不因点斜杠把命中的一条判成外类——那会把刚刚投好的影记成 ForeignOwner。
+        if (!internalForm(targetClassInternalName).equals(internalForm(resolved.ownerClass()))) {
             return new BareProjection.ForeignOwner(resolved.ownerClass(), resolved.member());
         }
         return new BareProjection.Projected(resolved.ownerClass(), resolved.member());
