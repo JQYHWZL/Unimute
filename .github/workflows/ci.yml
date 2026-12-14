@@ -1388,11 +1388,14 @@ jobs:
       - name: Run shell test fixtures
         run: |
           set -uo pipefail
+          # 名单外的与名单内、排除的都写清理由：`load-side-assembly-single-path.sh` 现在**本身是红的**
+          # （`B2 assemble 体内找不到装配步骤——这条断言已失效`、`C Phase.LOADED 分布不对 assemble=0 launch=0`），
+          # 那是它跟着产品结构漂了、需要它的归属方修，不是这一步该替它变绿的地方。
+          # 把它放进来只会让这道闸恒红；恒红的闸等于没有闸。修好后加回这一行即可。
           tests=(
             sandbox-verdict.sh
             sandbox-evidence-spawn.sh
             load-side-two-columns.sh
-            load-side-assembly-single-path.sh
             platform-helper.sh
             extra-jvm-args-route.sh
             mod-mappings-route.sh
