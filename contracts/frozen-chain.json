@@ -3624,5 +3624,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/NoFabricModelApiShimTest.java" ],
     "removed" : [ ],
     "reason" : "批 334（#675 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/NoFabricModelApiShimTest.java（锁住 net/fabricmc/fabric/api/client/model 下不再有我们的同名类）。冻结根外另有两处：产品侧删除 src/main/java/net/fabricmc/fabric/api/client/model/loading/v1/ModelModifier.java（我们那份是错的副本：四个 *_PHASE 常量为 null、构造器 public，与 fabric-api 的 final 类/private 构造器/真对象常量语义相反，装真 fabric-api 时模组会拿到我们的语义并在很远的地方炸），以及 handoffs/shim-surface-gaps.tsv 删 1 行增 1 行。垫片面处置行证据按 committed 基线引，三句说明：①表来源是 committed 基线，树 e0d089f6cdb1ea6839d00854b98984166ac76444（main 8570bf3021e769b9cccd2d956ceb4086d0e4807b），上游面戳 shim-upstream-surface-fe28d5b9，3932 类 / 19973 成员 / 30 jar，生成根是设备侧 D:/Minecraft/meta/libraries；本次 CI dispatch 生成的表只有 152 类 2 jar（树 c8f35999，面戳 de01fd9d），库暂存相对路径对不上，故本笔不引它。②同源证明：git log 8570bf3021e769b9cccd2d956ceb4086d0e4807b..c8f35999e5e5f8bd65abb4b5b75a4617c735c1bc -- src/main/java/net/fabricmc/fabric/api/client/model 零提交，且该文件在 main 上原样是四个 = null 常量加一个抛 UnsupportedOperationException 的 public 构造器。③处置行原文两处：删除过期行「第 31 行 MEMBER net/fabricmc/fabric/api/client/model/loading/v1/ModelModifier <init> ()V」；新增「CLASS net/fabricmc/fabric/api/client/model/loading/v1/ModelModifier … declared-gap SHIM_CLASS_NOT_PROVIDED owner=UNIM-160」，理由是本族由 fabric-api 模组提供、不再垫同名类。refs 列的 0 一律读作「没取到库」，不是「没人引用」，refs_source 为 - 即无证据。表内容以能过 ShimSurfaceCompletenessTest 为准，不以拟稿为准。"
+  }, {
+    "seq" : 335,
+    "version" : "1.2.361",
+    "manifestSha256" : "27d962f66398327e200ab5b4830e649e32351698e7e79831a62497295c4714dd",
+    "anchorSha256" : "040abe375f4cffb519eb4d237e6c0848d3e667be3789fbc932392a177d560bc6",
+    "previousEntrySha256" : "6113d6750a90322ea565cf17792209653271bb3e4a33986558dd67e62f2c48d4",
+    "commit" : "3fe310e9ee36acbf835335c25cc4358cba54e556",
+    "parentCommit" : "c6afa1ac2f479e2ab9a20758dc93c7bb4f2b0a11",
+    "added" : [ "src/test/java/dev/unimute/host/ClientDeclarationsReportTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/ClientDeclarationsReportTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 335（#697 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/ClientDeclarationsReportTest.java（客户端声明台账进 unimute-report.json 的四条用例）。冻结根外的产品侧五件：新增 src/main/java/dev/unimute/host/ClientDeclarationLedger.java 与 src/main/java/dev/unimute/host/ClientDeclarationsReport.java，改 src/main/java/dev/unimute/host/LoadReportWriter.java、src/main/java/dev/unimute/host/HostRunner.java、src/main/java/dev/unimute/host/HostLauncher.java。终审时发现并修掉的两处：begin() 的清空时机（连跑两次扫描不残留上一轮条目），以及 clientScansOf 包内可见的用途说明（谁读它、为什么不是对外 API）。这一笔不新增拒绝码、不放宽判据，只是把已有台账写进与启动摘要同一份报告。"
   } ]
 }
