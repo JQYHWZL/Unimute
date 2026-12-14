@@ -488,6 +488,8 @@ public final class Watchdog {
             return;
         }
         stageIndex = index;
+        // 每一次真正的跃迁各一行（不是「少打日志」：跃迁是证据，倒退也是证据）。
+        announce("watchdog stage-advanced", "stage=" + next + " index=" + index);
     }
 
     private void markNote(String key, String value) {
