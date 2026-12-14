@@ -636,6 +636,16 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 
 **`CLIENT_UNMAPPED` 保持 2277，不许为了数字好看去抹计数**：这一栏是债的计数，不是待优化的指标。任何「解析一下就把它从缺口里划掉」的改法，都是拿数字换假绿。
 
+**2026-12-14 更正（记账纠正，不是放宽）**：上面那张分档表里 **`elements` 1235 / `display` 17 / `overrides` 13 / `ambientocclusion` 112** 四档是**我们记错了账**，不是能力缺口——原版 `BlockModel$Deserializer` 自己读这四个键（客户端 jar 里只有 1 个类命中 `ambientocclusion`，同处还读 `elements`/`textures`/`parent`/`overrides`/`gui_light`），模组 jar 也由 `PackRepositoryHook` 挂成资源包；把它们记成「我们承载不了」等于替原版重造已存在的功能。判据据此改成「**原版能反序列化的键集**」，真正的缺口只剩三族：
+
+- `render_type`（渲染分层，原版客户端 jar 里 **0 命中**，实现它的是 Forge/NeoForge 模型加载器）；
+- `minecraft:geometry`（基岩几何）；
+- `loader`（obj 等外部几何）。
+
+**`render_type` 不许顺手收下**：真实语料里有 **337** 个模型只带 `parent`+`textures`+`render_type`，收下就把它们从「未承载」报成「已承载」而客户端仍按默认 RenderType 画——那是假绿。分档表里 `render_type` 121 行与 `loader` 106 行仍是债。
+
+**扫描面的判据边界（不是缺口）**：我们只把 **`blockstates` 引用 ∪ `models/item` 入口的引用闭包**（再顺 `parent` 链）算作「被引用」，闭包外的模型**不进缺口、也不进已承载**，只按 `model-unreferenced=N` 计数（该数已进启动摘要）。因此**运行期按名取模的模型**（代码里 `new ModelResourceLocation(...)` 之类）会被计为未引用——这是判据边界，不是能力缺口，也不许拿它去解释玩家侧现象。原版 `ModelBakery` 同样只烘焙被请求的模型，闭包外的东西它也不会读。
+
 **v1 不做渲染**（对外口径）；**v1.1 的验收清单第一条就是下面两件前置**，且必须带「**真机跑通一次**」的证据：
 
 1. **`RESOURCE_RELOAD` 派发出口**（G-31）——目前只有绑定、没有派发点；
