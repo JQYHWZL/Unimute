@@ -43,7 +43,7 @@ class FabricEventDispatchTest {
         FabricEventDispatch.Outcome outcome = FabricEventDispatch.fire(
                 List.of(new FabricEventDispatch.Registration(
                         "server_lifecycle:server_started",
-                        FakeMod.class.getName(), "FakeEvents", "STARTED")),
+                        FakeMod.class.getName(), FakeMod.class.getName(), "STARTED")),
                 "server_lifecycle:server_started",
                 name -> FakeMod.class);
 
@@ -57,7 +57,7 @@ class FabricEventDispatchTest {
         FabricEventDispatch.Outcome outcome = FabricEventDispatch.fire(
                 List.of(new FabricEventDispatch.Registration(
                         "server_lifecycle:server_started",
-                        FakeMod.class.getName(), "FakeEvents", "NO_INVOKER")),
+                        FakeMod.class.getName(), FakeMod.class.getName(), "NO_INVOKER")),
                 "server_lifecycle:server_started",
                 name -> FakeMod.class);
 
@@ -70,13 +70,13 @@ class FabricEventDispatchTest {
     void aNullEventFieldAndAnUnresolvableClassAreReported() {
         FabricEventDispatch.Outcome nullField = FabricEventDispatch.fire(
                 List.of(new FabricEventDispatch.Registration(
-                        "server_lifecycle:server_started", FakeMod.class.getName(), "FakeEvents", "NULL_FIELD")),
+                        "server_lifecycle:server_started", FakeMod.class.getName(), FakeMod.class.getName(), "NULL_FIELD")),
                 "server_lifecycle:server_started", name -> FakeMod.class);
         assertEquals(1, nullField.skipped().size(), nullField.toString());
 
         FabricEventDispatch.Outcome unresolved = FabricEventDispatch.fire(
                 List.of(new FabricEventDispatch.Registration(
-                        "server_lifecycle:server_started", "demo.Absent", "FakeEvents", "STARTED")),
+                        "server_lifecycle:server_started", "demo.Absent", "demo.Absent", "STARTED")),
                 "server_lifecycle:server_started", name -> null);
         assertEquals(1, unresolved.skipped().size(), unresolved.toString());
     }
@@ -86,7 +86,7 @@ class FabricEventDispatchTest {
         CALLS.set(0);
         FabricEventDispatch.Outcome outcome = FabricEventDispatch.fire(
                 List.of(new FabricEventDispatch.Registration(
-                        "server_lifecycle:server_stopped", FakeMod.class.getName(), "FakeEvents", "STARTED")),
+                        "server_lifecycle:server_stopped", FakeMod.class.getName(), FakeMod.class.getName(), "STARTED")),
                 "server_lifecycle:server_started", name -> FakeMod.class);
 
         assertEquals(0, CALLS.get(), "不是这个事件类型就不许点着");
