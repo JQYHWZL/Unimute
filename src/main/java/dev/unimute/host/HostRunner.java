@@ -1286,6 +1286,7 @@ public final class HostRunner implements AutoCloseable {
                 + " subscriber-classes=" + subscribers.subscriberClasses().size()
                 + " hook-classes=" + hooks.scannedClasses() + " registrations=" + registrations.size()
                 + " model-files=" + models.scannedFiles() + " simple-models=" + models.mapped().size()
+                + " model-unreferenced=" + models.unreferencedModels()
                 + " unmapped=" + unmapped.size());
         return List.of(new ClientScanResult<ClientRegistration>(registrations, unmapped, true));
     }
