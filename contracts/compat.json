@@ -18,9 +18,9 @@
     "sha256" : "1add9685582393bb8a10218cc8772659e797a65339865ae6ee48e1d093c62d6b"
   }, {
     "id" : "exitCodes",
-    "version" : "1",
+    "version" : "2",
     "sources" : [ "src/main/java/dev/unimute/boot/BootMain.java" ],
-    "sha256" : "a9f7c19b8736ee2cf27b8e0011cc006879a86b83626163d6b7311b4ed92ac14c"
+    "sha256" : "390faa6131e471d8091a98ee3fafd8dd601ab2d4f1c70fbc65ab8037efc4fe1f"
   }, {
     "id" : "tsvColumns",
     "version" : "1",
