@@ -473,6 +473,20 @@ public final class Watchdog {
      *
      * <p>只报告，不中止：顺序异常本身不是拒绝理由，但必须留痕。
      */
+    /** 一次阶段推进的结论（纯函数：用例直接驱动，不必构造看门狗）。 */
+    record StageStep(boolean backwards, int newIndex) {}
+
+    /**
+     * 给定当前下标与下一个阶段下标，算出「推进 / 倒退」与**推进后的下标**。
+     * 倒退时下标不变——阶段是启动管线的进度，倒退只能是记账错，标签不许跟着往回跳。
+     */
+    static StageStep step(int previous, int index) {
+        if (previous >= 0 && index < previous) {
+            return new StageStep(true, previous);
+        }
+        return new StageStep(false, Math.max(index, previous));
+    }
+
     private void checkOrder(String next) {
         int index = STAGE_ORDER.indexOf(next);
         if (index < 0) {
@@ -480,14 +494,14 @@ public final class Watchdog {
             return;
         }
         int previous = stageIndex;
-        if (previous >= 0 && index < previous) {
-            // 阶段是启动管线的进度：倒退只能是记账错。
+        StageStep move = step(previous, index);
+        if (move.backwards()) {
             // 只记证据（这行是证据，不是噪声），**标签保持原地**——倒退着更新标签，
             // 会把「已经到主循环」显示成「卡在 registry」。
             announce("watchdog stage-backwards", "from=" + STAGE_ORDER.get(previous) + " to=" + next);
             return;
         }
-        stageIndex = index;
+        stageIndex = move.newIndex();
         // 每一次真正的跃迁各一行（不是「少打日志」：跃迁是证据，倒退也是证据）。
         announce("watchdog stage-advanced", "stage=" + next + " index=" + index);
     }
