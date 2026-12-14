@@ -2580,7 +2580,13 @@ def summarize(
         if abstained:
             lines.append(abstain_note(abstained, len(counted)))
         return "\n".join(lines), 0
-    headline = "ADVISORY" if advisory else "FAIL"
+    # 汇总行首词必须与**退出码**一致：只有 hint 时退出码是 0，却打 `FAIL:` —— 这一行在
+    # 2026-12-14 先骗了 163、再骗了主导者，于是有人据此以为「lint 面红着」，把一次越界改
+    # `plan/**` 排进了队列。判据行与退出码不一致，比没有判据更贵。
+    if errors == 0 and not advisory and not strict_hints:
+        headline = "OK (hints only)"
+    else:
+        headline = "ADVISORY" if advisory else "FAIL"
     lines.append(
         f"{headline}: {len(counted)} findings ({errors} errors, {hints} hints) "
         f"-- {len(RULES)} rules over {files} files"
