@@ -1,6 +1,5 @@
 package dev.unimute.host;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -25,10 +24,8 @@ import org.junit.jupiter.api.Test;
  * <p><b>判据在哪一类输入上会红</b>：
  * <ul>
  *   <li>{@code src/main/java/net/fabricmc/fabric/api/client/model/**} 下出现任何 {@code .java} → 红；</li>
- *   <li>取不到仓库根（{@code unimute.repoRoot} 未转发）→ 红（不是跳过）——
- *       跳过的判据等于这个位置没有检查；</li>
- *   <li>仓库根找对了但 {@code src/main/java/net/fabricmc/fabric} 本身不存在 → 红：
- *       那说明我们扫错了地方，此时「模型目录不存在」不能当合格。</li>
+ *   <li>仓库根指错（那里没有 {@code src/main/java/net/fabricmc/fabric}）→ 红（不是跳过）：
+ *       否则「模型目录不存在」会被当成合格，这条判据就永远绿。</li>
  * </ul>
  */
 class NoFabricModelApiShimTest {
@@ -64,13 +61,14 @@ class NoFabricModelApiShimTest {
                         + "而不是等运行期撞上两份定义：" + survivors);
     }
 
-    /** 仓库根：只认构建转发的 {@code unimute.repoRoot}；取不到就红，不做「CWD 往上找」的兜底。 */
+    /**
+     * 仓库根：取 Gradle 测试的工作目录（默认就是工程根），再叠一层属性覆盖给命令行用。
+     *
+     * <p>不做「找不到就过」的兜底：CWD 不是仓库根时，下面那条 {@code src/main/java/net/fabricmc/fabric}
+     * 存在性断言会直接红，而不是把「模型目录不存在」当成合格。
+     */
     private static Path repoRoot() {
         String forwarded = System.getProperty("unimute.repoRoot");
-        assertNotNull(
-                forwarded,
-                "unimute.repoRoot 未转发，且本用例没有 CWD 兜底：判据不能靠「找不到就过」。"
-                        + "构建侧转发它（build.gradle 的 test 任务），命令行跑用例时显式给 -Dunimute.repoRoot=<worktree>");
-        return Path.of(forwarded).toAbsolutePath();
+        return forwarded == null ? Path.of("").toAbsolutePath() : Path.of(forwarded).toAbsolutePath();
     }
 }
