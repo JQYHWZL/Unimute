@@ -159,33 +159,70 @@ LAND_OK=no
 if [ "$REPORT_OK" = yes ]; then
   emit ""
   emit "## 落地面（来源 unimute-report.json；讲落地程度，不是静态计划面）"
-  emit "artifact	verdicts	report-artifacts	code-counts"
-  # 最小可信解析：一份报表的 artifacts[] 里每件有 name/verdict；读不懂就 MISS。
-  # **空结果不许当通过**：解析器没跑成（rc!=0）或报表连 artifacts 键都没有，都记 MISS 并让 exit!=0。
-  # 「本发确实没有模组」（artifacts 键在、值为空）是唯一合法的空落地面，且必须显式打一行。
+  emit "artifact	verdicts	report-artifacts	client-model-unreferenced	client-closure	code-counts"
+  # 客户端声明两列（`modelUnreferenced` / `closure`）**直接取自 json 里那个对象**，报表侧不重算；
+  # 同时与逐件 stdout 的 `client declarations mod=…` 行逐字对账，不一致即 `MISMATCH client-declarations` 并 exit≠0
+  # ——同一数字两处口径，是本项目反复踩过的形态（stdout 给启动摘要、json 给报表，谁也不知道哪个是真的）。
+  # 旧产物（没有 `clientDeclarations` 键）记 `N/A(absent-in-report)` 并在表头注明，**不许当 0**；
+  # `N/A(unscanned)` 原样透出，`closure` 四态原样透出，都不做归一化。
   # `--report` 给目录时按 `runs/<制品名去 .jar>/unimute-report.json` 逐件读（装载面逐件运行的真实产物形态）。
   # 一个 jar 的报表里可以有多条 artifacts[]（随包库、次要制品）：逐件按制品名归并，verdicts 去重排序、
   # 件数单列，保证「一个 jar 一行」且不丢多出来的那几条。
-  # `clientDeclarations` 等新栏由 host/** 落地后再接（本脚本先不假装读它）。
+  # 对账用的 stdout 由 `--details <dir>` 里同名的 `<jar 去 .jar>.stdout` 提供；那一份不在就当「未对账」并计数。
   if command -v python3 >/dev/null 2>&1; then
     LAND_RAW=$(mktemp)
-    python3 - "$REPORT" >"$LAND_RAW" 2>/dev/null <<'PY'
+    python3 - "$REPORT" "$DETAILS" >"$LAND_RAW" 2>/dev/null <<'PY'
 import json, os, sys
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(newline="\n")
+
 path = sys.argv[1]
+details = sys.argv[2] if len(sys.argv) > 2 else ""
+
 files = []
 if os.path.isdir(path):
     for name in sorted(os.listdir(path)):
         candidate = os.path.join(path, name, "unimute-report.json")
         if os.path.isfile(candidate):
-            files.append((name + ".jar", candidate))
+            files.append((name, name + ".jar", candidate))
     sys.stdout.write("#REPORTINFO report-files=%d\n" % len(files))
 else:
-    files.append((None, path))
+    files.append((None, None, path))
+
 per_jar = {}
 total = 0
-for label, source in files:
+absent_jars = []
+client_mods = 0
+checked = 0
+unchecked = 0
+mismatches = []
+
+
+def stdout_client_lines(jar_stem):
+    """逐件 stdout 里的 `client declarations mod=…` 行，按 mod 名索引（取最后一条）。"""
+    if not details or not jar_stem:
+        return {}
+    candidate = os.path.join(details, jar_stem + ".stdout")
+    if not os.path.isfile(candidate):
+        return {}
+    found = {}
+    with open(candidate, encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            line = line.rstrip("\r\n")
+            if not line.startswith("client declarations mod="):
+                continue
+            fields = {}
+            for token in line.split():
+                if "=" in token:
+                    key, value = token.split("=", 1)
+                    fields[key] = value
+            name = fields.get("mod")
+            if name:
+                found[name] = fields
+    return found
+
+
+for jar_stem, label, source in files:
     try:
         data = json.load(open(source, encoding="utf-8"))
     except Exception as failure:
@@ -195,26 +232,88 @@ for label, source in files:
         sys.stderr.write("REPORT_MALFORMED %s has-no-artifacts-key\n" % source)
         raise SystemExit(1)
     codes = data.get("codeCounts") or {}
+    name = label
     for art in data.get("artifacts", []):
         total += 1
-        name = label or art.get("name") or art.get("modId") or "unnamed"
+        row_name = name or art.get("name") or art.get("modId") or "unnamed"
         verdict = art.get("verdict") or art.get("delivered") or "unknown"
-        slot = per_jar.setdefault(name, {"verdicts": set(), "count": 0, "codes": {}})
+        slot = per_jar.setdefault(row_name, {"verdicts": set(), "count": 0, "codes": {}, "client": [],
+                                             "jar": jar_stem})
         slot["verdicts"].add(verdict)
         slot["count"] += 1
         for key in codes:
             slot["codes"][key] = slot["codes"].get(key, 0) + codes[key]
+    # 客户端声明：整份报表一个键，键在但为空是合法的「没有模组声明」；键不在是旧产物。
+    row_name = name or ((data.get("artifacts") or [{}])[0].get("name") or "unnamed")
+    slot = per_jar.setdefault(row_name, {"verdicts": set(), "count": 0, "codes": {}, "client": [],
+                                         "jar": jar_stem})
+    declarations = data.get("clientDeclarations")
+    if declarations is None:
+        absent_jars.append(row_name)
+        slot["client-absent"] = True
+    else:
+        entries = declarations.get("mods") or []
+        slot["client-absent"] = False
+        slot["client"] = entries
+        client_mods += len(entries)
+        stdout_fields = stdout_client_lines(jar_stem)
+        for entry in entries:
+            mod_name = entry.get("name") or "unnamed"
+            expected = stdout_fields.get(mod_name)
+            json_pair = {"model-unreferenced": entry.get("modelUnreferenced"),
+                         "closure": entry.get("closure")}
+            if expected is None:
+                unchecked += 1
+                mismatches.append((row_name, mod_name, "stdout-line", json_pair, {}))
+                continue
+            checked += 1
+            for field, key in (("model-unreferenced", "model-unreferenced"), ("closure", "closure")):
+                left = str(json_pair[field])
+                right = expected.get(key)
+                if right is None or left != right:
+                    mismatches.append((row_name, mod_name, field, json_pair, expected))
+
 sys.stdout.write("#REPORTINFO report-artifacts=%d\n" % total)
 sys.stdout.write("#REPORTINFO report-jars=%d\n" % len(per_jar))
-for name in sorted(per_jar):
-    slot = per_jar[name]
+sys.stdout.write("#CLIENTINFO client-jars=%d client-mods=%d absent-jars=%d checked=%d unchecked=%d mismatched=%d\n"
+                 % (len(per_jar) - len(absent_jars), client_mods, len(absent_jars), checked, unchecked,
+                    len(mismatches)))
+for row_name in sorted(absent_jars):
+    sys.stdout.write("#CLIENTABSENT jar=%s\n" % row_name)
+for row_name, mod_name, field, json_side, stdout_side in sorted(mismatches):
+    sys.stdout.write("#CLIENTMISMATCH jar=%s mod=%s field=%s json=%s stdout=%s\n"
+                     % (row_name, mod_name, field, json_side.get(field),
+                        stdout_side.get(field, "<无该行>")))
+
+for row_name in sorted(per_jar):
+    slot = per_jar[row_name]
     codes = slot["codes"]
     code_text = ",".join("%s=%s" % (key, codes[key]) for key in sorted(codes)) if codes else "-"
-    sys.stdout.write("%s\t%s\t%d\t%s\n" % (name, "|".join(sorted(slot["verdicts"])), slot["count"], code_text))
+    if slot.get("client-absent", True):
+        model_text = "N/A(absent-in-report)"
+        closure_text = "N/A(absent-in-report)"
+    elif not slot["client"]:
+        model_text = "-"
+        closure_text = "-"
+    else:
+        model_text = "|".join("%s=%s" % (entry.get("name") or "unnamed", entry.get("modelUnreferenced"))
+                              for entry in sorted(slot["client"], key=lambda item: item.get("name") or ""))
+        closure_text = "|".join("%s=%s" % (entry.get("name") or "unnamed", entry.get("closure"))
+                                for entry in sorted(slot["client"], key=lambda item: item.get("name") or ""))
+    sys.stdout.write("%s\t%s\t%d\t%s\t%s\t%s\n" % (row_name, "|".join(sorted(slot["verdicts"])), slot["count"],
+                                                   model_text, closure_text, code_text))
+if mismatches:
+    raise SystemExit(3)
 PY
     LAND_RC=$?
     LAND_ROWS=$(grep -av '^#' "$LAND_RAW" 2>/dev/null | grep -av '^[[:space:]]*$' | wc -l | tr -d ' ')
-    grep -a '^#REPORTINFO' "$LAND_RAW" 2>/dev/null | tr -d '\r' | sed 's/^#REPORTINFO/#/' || true
+    grep -aE '^#(REPORTINFO|CLIENTINFO|CLIENTABSENT|CLIENTMISMATCH)' "$LAND_RAW" 2>/dev/null | tr -d '\r' \
+      | sed 's/^#/#/' || true
+    CLIENT_MISMATCH=0
+    if [ "$LAND_RC" -eq 3 ]; then
+      CLIENT_MISMATCH=1
+      LAND_RC=0
+    fi
     if [ "$LAND_RC" -ne 0 ]; then
       emit "MISS 落地面 evaluator-failed rc=$LAND_RC（解析器没跑成或报表读不懂：这一栏 N/A(unverified)，不用另一份顶）"
     elif [ "${LAND_ROWS:-0}" -eq 0 ]; then
@@ -225,6 +324,10 @@ PY
       LAND_OK=yes
     fi
     rm -f "$LAND_RAW"
+    if [ "${CLIENT_MISMATCH:-0}" -eq 1 ]; then
+      emit "## MISMATCH client-declarations json 与 stdout 的 \`client declarations\` 行对不上（上面逐条 #CLIENTMISMATCH 列了两边的值）；同一数字两处口径不许并存"
+      CLIENT_MISMATCH_FLAG=1
+    fi
   else
     emit "MISS 落地面（python3 不可用：这一栏 N/A(unverified)，不用另一份顶）"
   fi
@@ -251,4 +354,5 @@ if [ -n "$MISSING_INPUTS" ]; then
   exit 4
 fi
 [ "$LAND_OK" = yes ] || RC=1
+[ "${CLIENT_MISMATCH_FLAG:-0}" -eq 1 ] && RC=1
 exit "$RC"
