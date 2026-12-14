@@ -49,14 +49,17 @@ public final class BareNameExpansion {
     }
 
     /**
-     * SRG 裸名在 SRG→intermediary 表里的全部候选（只读，复用转换层那份表，注入层不另持一份）。
+     * SRG 裸名在 SRG→intermediary 表里的结局（只读，复用转换层那份表，注入层不另持一份）。
      *
-     * <p>0 条 = 表里没有这个名字；多条 = 同名歧义。**两种都由调用方分别记不同结局**，这里不替它挑。
+     * <p>三态原样交回调用方：**表不可用**（带缺口码）、**表里没有这个名字**、**有候选**。
+     * 折成一个空列表会让「我们这一次没看到表」变成「成员不存在」，归因直接指向模组。
      */
-    public static List<String> projectSrgBareName(String bare) {
-        return dev.unimute.convert.SrgMapping.shared()
-                .map(mapping -> mapping.projectBareCandidates(bare))
-                .orElseGet(List::of);
+    public static dev.unimute.convert.SrgMapping.BareLookup projectSrgBareName(String bare) {
+        Optional<dev.unimute.convert.SrgMapping> mapping = dev.unimute.convert.SrgMapping.shared();
+        if (mapping.isPresent()) {
+            return mapping.get().projectBareCandidates(bare);
+        }
+        return dev.unimute.convert.SrgMapping.tableUnavailable();
     }
 
     /** 一次展开的结局，三态互斥，没有第四态。 */

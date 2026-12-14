@@ -38,6 +38,17 @@ public enum InjectionRejectionCode {
      */
     TARGET_MEMBER_AMBIGUOUS,
 
+    /**
+     * SRG 形态的裸名选择器要过 SRG→intermediary 表，而这一次表<b>不可用</b>（发行物里没这两张表、
+     * 或本进程没取到合成链）。
+     *
+     * <p>与「表里没有这个名字」是两件事：那一条是查到了空、可以照实说；这一条是我们这一次没看见表，
+     * 把它当空结果放行就是把我们的视野缺口写成「成员不存在」。码名与
+     * {@code CapabilityGapCodes.Code.SRG_PROJECTION_UNAVAILABLE} 同名，按名映射即进我方债那一桶，
+     * 整件照常加载、启动摘要里逐条写明。
+     */
+    SRG_PROJECTION_UNAVAILABLE,
+
     /** 选择器驱动型注解没有给出 {@code at}。 */
     AT_MISSING,
 
