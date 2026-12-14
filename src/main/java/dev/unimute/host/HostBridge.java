@@ -264,33 +264,6 @@ public final class HostBridge {
         return null;
     }
 
-    /** 事件订阅的落点：模组交进来的监听器对象直接进 live 通道。 */
-    public static void subscribe(String point, Object listener) {
-        Objects.requireNonNull(listener, "listener");
-        EventKind kind = eventKindOf(point);
-        if (kind != null) {
-            HostEvents.Result result = requireEvents().subscribeLive(kind, modIdOrVanilla(), listener);
-            if (result instanceof HostEvents.Result.Subscribed subscribed) {
-                subscribedLines.add(subscribed.subscription().kind().key() + " <- "
-                        + subscribed.subscription().callbackClass() + "#"
-                        + subscribed.subscription().callbackMethod() + " @"
-                        + subscribed.subscription().modId());
-            }
-            return;
-        }
-        String tickPoint = tickPointOf(point);
-        if (tickPoint != null) {
-            ClientHooks.Result result = requireHooks().bindLive(modIdOrVanilla(), tickPoint, listener);
-            if (result instanceof ClientHooks.Result.Bound bound) {
-                tickLines.add("hook bound point=" + bound.binding().point() + " listener="
-                        + bound.binding().listener() + " mod=" + bound.binding().modId());
-            }
-            return;
-        }
-        throw new IllegalStateException("宿主没有这个事件/钩子注册点：" + point
-                + "（允许 " + EventKind.whitelist().keySet() + " 与 START_CLIENT_TICK/END_CLIENT_TICK）");
-    }
-
     /**
      * 客户端 tick 的派发点（{@code START_CLIENT_TICK} / {@code END_CLIENT_TICK}）：**产品路径的唯一出口**。
      *
@@ -412,22 +385,6 @@ public final class HostBridge {
             }
         }
         return null;
-    }
-
-    private static EventKind eventKindOf(String point) {
-        for (EventKind kind : EventKind.values()) {
-            if (kind.fabricConstant().endsWith("." + point)) {
-                return kind;
-            }
-        }
-        return null;
-    }
-
-    private static String tickPointOf(String point) {
-        return switch (point) {
-            case "START_CLIENT_TICK", "END_CLIENT_TICK" -> point;
-            default -> null;
-        };
     }
 
     private static HostRegistry requireRegistry() {
