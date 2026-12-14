@@ -226,12 +226,40 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # 日志摘要：`out/run.log` 一直是上传了的，但 **CI 日志里没有摘要**，于是「它停在哪儿」必须下 artifact 才知道——
+      # 真实代价：只看 run 页会把「跑满 900 秒被 deadline 杀」读成「卡在出生区 95%」（run 49350882479 就是被这么读错的）。
+      # 三行把这件事放回 run 页上；缺失同样响亮：先 ls 目录再 fail（与 unimute-report 那条同形），不许绿着没证据。
+      - name: Summarize sandbox log (fail loudly when absent)
+        if: always()
+        run: |
+          set -uo pipefail
+          src="$SANDBOX/out/run.log"
+          if [ -f "$src" ]; then
+            bytes=$(wc -c < "$src")
+            lines=$(wc -l < "$src")
+            tail_line=$(tail -n 1 "$src")
+            echo "SANDBOX_LOG bytes=$bytes lines=$lines tail=$tail_line"
+            prog_first=$(grep -a 'Preparing spawn area' "$src" | head -n 1 || true)
+            prog_last=$(grep -a 'Preparing spawn area' "$src" | tail -n 1 || true)
+            prog_count=$(grep -ac 'Preparing spawn area' "$src" || true)
+            echo "SANDBOX_LOG_PROGRESS raw-grep=${prog_count:-0} first=$prog_first last=$prog_last"
+            tick_last=$(grep -a 'client-tick point=' "$src" | tail -n 1 || true)
+            echo "SANDBOX_LOG_TICKS last=${tick_last:-none}"
+          else
+            echo "SANDBOX_LOG present=no path=$src"
+            echo "--- out 目录实际内容（$SANDBOX/out）："
+            ls -la "$SANDBOX/out" 2>&1 | head -40
+            echo "SANDBOX_LOG_MISSING kind=log-not-written —— 启动没写日志或写到了别处；不许绿着没证据"
+            exit 1
+          fi
+
       - name: Upload sandbox log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sandbox-${{ github.sha }}
+          name: sandbox-logs-${{ github.run_id }}
           path: |
             .sandbox/out/
             glx.txt
+          if-no-files-found: error
           retention-days: 7
