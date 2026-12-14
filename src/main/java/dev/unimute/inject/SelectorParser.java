@@ -267,7 +267,33 @@ abstract class SelectorParser implements InjectionAnnotationParser {
             // `method_*`，不翻的话「名字在、我们看不见」会被记成「成员不存在」——归因直接指向模组。
             // 一个裸名在宿主里可能对应**多个**名字（同一 mojmap 名的各重载各叫各的），所以逐个展开再合并：
             // 只用一个名字就会替模组少注入其余重载。
-            java.util.Set<String> hostNames = context.bareNames(targetClass, bare);
+            // SRG 形态的裸名（`m_104399_`）先过 SRG→intermediary 表：模组的 refmap 把裸名映射到 **SRG 名**，
+            // 而宿主成员表里是 intermediary 名，不过这张表就只会「同名查不到」——那会把我们视野的缺口
+            // 记成「模组写错了成员」。只有 `m_` 形态过表，别的裸名不是 SRG 名，过表只会靠巧合命中。
+            String bareForLookup = bare;
+            boolean srgTableMissed = false;
+            if (BareNameExpansion.isSrgBareName(bare)) {
+                java.util.List<String> projected = BareNameExpansion.projectSrgBareName(bare);
+                if (projected.size() > 1) {
+                    rejections.add(refuse(context, InjectionRejectionCode.TARGET_MEMBER_AMBIGUOUS,
+                            "裸名选择器 " + bare + " 在 SRG→intermediary 表里有多条同名候选：" + projected
+                                    + "；不替模组挑一个（挑错会把注入静默挪到另一个成员上）"));
+                    continue;
+                }
+                if (projected.size() == 1) {
+                    String resolved = projected.get(0);
+                    int srgParen = resolved.indexOf('(');
+                    int srgColon = resolved.indexOf(':');
+                    bareForLookup = srgParen > 0
+                            ? resolved.substring(0, srgParen)
+                            : (srgColon > 0 ? resolved.substring(0, srgColon) : resolved);
+                    System.out.println("bare-srg-projected bare=" + bare + " -> " + resolved
+                            + " owner=" + targetClass);
+                } else {
+                    srgTableMissed = true;
+                }
+            }
+            java.util.Set<String> hostNames = context.bareNames(targetClass, bareForLookup);
             boolean expandedAny = false;
             String absentTrace = "";
             for (String hostName : hostNames) {
@@ -279,7 +305,8 @@ abstract class SelectorParser implements InjectionAnnotationParser {
                                     + "；" + unresolvable.reason()));
                     case BareNameExpansion.Result.Absent absent -> absentTrace = "在 " + absent.targetClass()
                             + " 的成员表（含父类与接口，" + absent.declaredMethods() + " 条方法）里没有任何同名方法"
-                            + (hostName.equals(bare) ? "" : "（制品写 " + bare + "，投影成 " + hostName + " 后查）");
+                            + (hostName.equals(bare) ? "" : "（制品写 " + bare + "，投影成 " + hostName + " 后查）")
+                            + (srgTableMissed ? "；查过 SRG 表但表里没有这个名字，不是 SRG 形态的裸名也没有" : "");
                     case BareNameExpansion.Result.Expanded expanded -> {
                         expandedAny = true;
                         for (String resolved : expanded.methods()) {
