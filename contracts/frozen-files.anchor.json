@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "34669de715ea7edf1f20baa5cee56612a94db95c34d01b2915b3023e6b5ea19a",
+  "sha256" : "2712f5a6d054ac0b17d253730ea32846b4b1d31d968e0e09f7fa156ef3aeb10f",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 332（#685 单独一笔，原计划与 #689 并批、因 #689 自己那一发冒出非链条红而拆开），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/failure/ArgRefusalCodeAlignmentGuardTest.java（拒绝码表两向对齐守卫：登记但从未产出的码、以及产出点抛出的裸串未登记，两个方向各有用例；对 enum 到 code() 到 Refusals.* 的链条逐条解析，并把排除项按 event/crash 分别计数）。产品侧不在冻结根内：src/main/java/dev/unimute/failure/LedgerCodes.java（16 处裸串收敛到常量）、src/main/java/dev/unimute/inject/InjectionEngine.java（产出点改用登记常量）。这一笔的性质是「登记与产出对齐」，不放宽任何拒绝判据，也不新增码名：#685 未新增拒绝码，只把已有码的产出点与登记表对齐。",
-  "chainVersion" : "1.2.358"
+  "lastChangeReason" : "批 333（#689 单笔），按 CLS-016（契约冻结门禁）与 CLS-024（门禁自证：链锚定提交历史、删除需声明）记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/ClientModelValueShapeTest.java（模型键的取值与形态校验：vanilla 能反序列化的取值才接受，形状不对仍记缺口；并锁住启动摘要行的 closure 四态与嵌套 jar 未扫描的承认方式）。产品侧不在冻结根内：src/main/java/dev/unimute/host/ClientModelScanner.java（带出 blockstatesPresent 与 nestedJars 两个值）、src/main/java/dev/unimute/host/HostRunner.java（摘要行收敛成唯一产出点 clientSummary，并加 closure 字段）。closure 四态互斥：complete / none / partial,nested-unscanned=N / unscanned；nestedJars>0 时只能落 partial ——「none」断言没有 blockstates，而嵌套 jar 根本没看过时二者并存不自洽，所以该形态直接判 partial。未扫描时印 N/A(unscanned) 而不是印 0：印 0 会被读成「看过且没有」。这一笔不改判据的严格度，只是把「我们看没看过」从日志挪进玩家可见的摘要行。",
+  "chainVersion" : "1.2.359"
 }
