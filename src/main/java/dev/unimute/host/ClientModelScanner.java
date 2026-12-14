@@ -159,13 +159,20 @@ final class ClientModelScanner {
                     ClientRule.MODEL,
                     ClientRule.MODEL.field(),
                     entryName + " " + problem,
-                    "这个模型不是简单模型（只认 parent、字符串 textures，以及不参与几何的元数据键"
-                            + " credit/format_version/__comment/__info/texture_size/gui_light/base）；"
-                            + "越界键要的是运行期几何或状态机，我们的渲染面还不承载",
+                    "这个模型声明了 render_type / minecraft:geometry / loader 里的某一族（我们的渲染面还没实现"
+                            + "渲染分层与外部几何）；原版反序列化器会忽略未知键、按 parent/textures 把它当普通模型画，"
+                            + "所以后果是**几何缺失或画错**，不是这个模型加载不了",
                     entryName));
             return;
         }
         String parent = root.path("parent").asText("");
+        // 这一格从缺口台账里消失了，必须留下它去哪了的证据（与 no-parent 同一约定）：
+        // ambientocclusion 由原版反序列化器读、真实渲染器兑现，收下它不改变任何观感。
+        JsonNode ambientOcclusion = root.get("ambientocclusion");
+        if (ambientOcclusion != null && ambientOcclusion.isBoolean()) {
+            System.out.println("client-model ambient-occlusion model=" + identifier
+                    + " value=" + ambientOcclusion.booleanValue() + " source=" + entryName);
+        }
         Map<String, String> textures = new TreeMap<>();
         JsonNode textureNode = root.path("textures");
         Iterator<Map.Entry<String, JsonNode>> fields = textureNode.fields();
@@ -215,64 +222,78 @@ final class ClientModelScanner {
     }
 
     /**
-     * 与几何无关的元数据键：原版与上游加载器都不拿它们塑造几何。
+     * 判据改成「**原版能反序列化的键集**」，而不是「我们描述得了的键集」。
      *
-     * <p>{@code credit} 是 Blockbench 的署名文本，{@code format_version} 是模型格式版本号，
-     * {@code __comment} / {@code __info} 是注释，{@code texture_size} 只在没有 {@code elements} 时才参与
-     * UV 推算（有几何的模型本来就被判结构性），{@code gui_light} 与 {@code base} 是界面提示。
-     * 把它们当结构性非法键，等于把一个只带署名的正常模型记成「我们承载不了」。
+     * <p>依据（原始客户端 jar 常量池）：{@code BlockModel$Deserializer} 读
+     * {@code parent}/{@code textures}/{@code elements}/{@code display}/{@code overrides}/{@code gui_light}/
+     * {@code ambientocclusion}；{@code BlockElement$Deserializer} 读
+     * {@code from}/{@code to}/{@code faces}/{@code rotation}/{@code origin}/{@code angle}/{@code axis}；
+     * {@code BlockElementFace$Deserializer} 读 {@code cullface}/{@code texture}/{@code tintindex}；
+     * {@code BlockFaceUV$Deserializer} 读 {@code uv}/{@code rotation}。
+     * 这些模型原版会画，而且模组 jar 已由 {@code host/builtin/PackRepositoryHook} 挂成资源包 ——
+     * 把它们记成「我们承载不了」是我们自己的记账错。
      *
-     * <p>**不放进来的是**：{@code elements} / {@code display} / {@code overrides} / {@code loader}
-     * （真几何与运行期状态机），以及 {@code render_type} / {@code ambientocclusion}——
-     * 后两个改了渲染分层与遮蔽，收下却不真用就是假绿。
+     * <p><b>真正没实现的只有三族</b>（仍逐条记缺口，见 {@link #UNIMPLEMENTED_GEOMETRY_KEYS}）：
+     * {@code render_type}（渲染分层）、{@code minecraft:geometry}（基岩几何）、{@code loader}（obj 等外部几何）。
+     * 原版反序列化器按已知键取值、**遇未知键不报错**、只当普通模型画（用 {@code parent}/{@code textures}），
+     * 所以带这三族的模型后果是**几何缺失或画错**，不是「原版读不了」。
+     *
+     * <p>其余未知键（{@code credit} / {@code format_version} / {@code __comment} / {@code texture_size} /
+     * {@code base} 等）原版一律忽略：它们不改变任何一个字节的几何。
      */
-    private static final java.util.Set<String> GEOMETRY_NEUTRAL_KEYS = java.util.Set.of(
-            "credit", "format_version", "__comment", "__info", "texture_size", "gui_light", "base");
+    private static final java.util.Set<String> UNIMPLEMENTED_GEOMETRY_KEYS =
+            java.util.Set.of("render_type", "minecraft:geometry", "loader");
 
     /**
-     * {@code null} 表示可以规范化；否则是**全部**越界键的描述（首个 + 是否还有其它）。
+     * {@code null} 表示可以规范化；否则是**全部**未实现族的描述（首个 + 还有哪些）。
      *
      * <p>以前这里按字段顺序返回遇到的第一个非法键，于是报表里看到 {@code <credit>} 会以为原因是署名——
-     * 同一份 JSON 里其实还带 {@code elements}。只报首键会让人按错误的键去分桶，所以这里把全部越界键写出来。
+     * 同一份 JSON 里其实还带 {@code elements}。只报首键会让人按错误的键去分桶，所以这里把全部缺口键写出来。
+     *
+     * <p>键集口径见 {@link #UNIMPLEMENTED_GEOMETRY_KEYS}：只有三族算缺口，其余键原版本来就忽略或读取。
+     * 类型错了（{@code textures} 不是对象、{@code parent} 不是字符串、{@code ambientocclusion} 不是布尔）
+     * 仍然落缺口——那是原版也读不出来的形态，不替模组猜一个缺省值。
      */
     private static String structuralProblem(JsonNode root) {
         if (root == null || !root.isObject()) {
             return "<root 不是对象>";
         }
-        java.util.List<String> offending = new java.util.ArrayList<>();
-        Iterator<String> names = root.fieldNames();
-        while (names.hasNext()) {
-            String name = names.next();
-            if ("parent".equals(name) || GEOMETRY_NEUTRAL_KEYS.contains(name)) {
-                continue;
+        JsonNode textures = root.get("textures");
+        if (textures != null) {
+            if (!textures.isObject()) {
+                return "<textures 不是对象>";
             }
-            if ("textures".equals(name)) {
-                JsonNode textures = root.get(name);
-                if (!textures.isObject()) {
-                    return "<textures 不是对象>";
+            Iterator<JsonNode> values = textures.elements();
+            while (values.hasNext()) {
+                if (!values.next().isTextual()) {
+                    return "<textures 里有非字符串值>";
                 }
-                Iterator<JsonNode> values = textures.elements();
-                while (values.hasNext()) {
-                    if (!values.next().isTextual()) {
-                        return "<textures 里有非字符串值>";
-                    }
-                }
-                continue;
             }
-            offending.add(name);
-        }
-        if (!offending.isEmpty()) {
-            java.util.List<String> rest = offending.subList(1, offending.size());
-            return "<" + offending.get(0) + ">"
-                    + (rest.isEmpty()
-                            ? "（唯一的越界键）"
-                            : "（另有 " + rest.size() + " 个越界键：" + String.join("、", rest) + "）");
         }
         JsonNode parent = root.get("parent");
         if (parent != null && !parent.isTextual()) {
             return "<parent 不是字符串>";
         }
-        return null;
+        JsonNode ambientOcclusion = root.get("ambientocclusion");
+        if (ambientOcclusion != null && !ambientOcclusion.isBoolean()) {
+            return "<ambientocclusion 不是布尔值>";
+        }
+        java.util.List<String> gapKeys = new java.util.ArrayList<>();
+        Iterator<String> names = root.fieldNames();
+        while (names.hasNext()) {
+            String name = names.next();
+            if (UNIMPLEMENTED_GEOMETRY_KEYS.contains(name)) {
+                gapKeys.add(name);
+            }
+        }
+        if (gapKeys.isEmpty()) {
+            return null;
+        }
+        java.util.List<String> rest = gapKeys.subList(1, gapKeys.size());
+        return "<" + gapKeys.get(0) + ">"
+                + (rest.isEmpty()
+                        ? "（唯一的缺口键）"
+                        : "（另有 " + rest.size() + " 个缺口键：" + String.join("、", rest) + "）");
     }
 
     /**

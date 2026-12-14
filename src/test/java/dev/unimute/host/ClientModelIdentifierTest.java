@@ -22,7 +22,8 @@ import org.junit.jupiter.api.io.TempDir;
  * 实测：`FarmersDelight` **765 → 0**、`Patchouli` **18 → 7**（剩下的 7 是 `<__info>` 复合模型与
  * Forge 客户端总线，属真缺口，不是这条）。
  *
- * <p>两个方向：规范路径必须通过且**不产缺口**；复合模型（带 elements/display/overrides）仍按缺口记。
+ * <p>两个方向：规范路径必须通过且**不产缺口**；带 elements/display 的复合模型同样收（原版自己画这些几何），
+ * 真正的缺口只剩 render_type / minecraft:geometry / loader 三族。
  */
 class ClientModelIdentifierTest {
 
@@ -42,18 +43,14 @@ class ClientModelIdentifierTest {
     }
 
     @Test
-    void aModelWithElementsIsStillRecordedAsUnsupported(@TempDir Path directory) throws IOException {
+    void aModelWithElementsIsAcceptedBecauseVanillaDrawsIt(@TempDir Path directory) throws IOException {
         Path jar = modelJar(directory, "patchouli", "item/book_completion",
                 "{\"elements\":[],\"display\":{}}");
 
         ClientModelScanner.Scan scan = ClientModelScanner.scan(jar);
 
-        assertTrue(
-                scan.mapped().isEmpty(),
-                "带 elements/display 的复合模型不属于简单模型，不许被当成已承载：" + scan.mapped());
-        assertTrue(
-                !scan.unmapped().isEmpty(),
-                "复合模型仍要记缺口（我们没承载这类形状）：" + scan.mapped());
+        assertEquals(1, scan.mapped().size(), "elements/display 是原版读的键，不该记成我方缺口：" + scan.unmapped());
+        assertTrue(scan.unmapped().isEmpty(), "这一格不该再出现在缺口台账里：" + scan.unmapped());
     }
 
     private static Path modelJar(Path directory, String namespace, String path, String json) throws IOException {
