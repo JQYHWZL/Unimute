@@ -48,13 +48,13 @@ class ClientModelDeclarationNoParentTest {
     }
 
     @Test
-    void aModelWithRuntimeGeometryIsStillAGap(@TempDir Path dir) throws IOException {
+    void aModelWithVanillaGeometryKeysIsAccepted(@TempDir Path dir) throws IOException {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(artifactWithModels(dir,
                 "assets/demo/models/item/geometry.json",
                 "{\"parent\":\"minecraft:block/cube_all\",\"elements\":[]}"));
 
-        assertEquals(1, scan.unmapped().size(), "非简单模型仍只记缺口（本笔不许顺手放宽）：" + scan.unmapped());
-        assertEquals(0, scan.mapped().size(), "带 elements 的模型不得混进声明");
+        assertEquals(1, scan.mapped().size(), "elements 是原版自己画的几何，不该记缺口：" + scan.unmapped());
+        assertTrue(scan.unmapped().isEmpty(), "这一格不该再出现在缺口台账里：" + scan.unmapped());
     }
 
     @Test
