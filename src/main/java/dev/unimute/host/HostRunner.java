@@ -1255,7 +1255,7 @@ public final class HostRunner implements AutoCloseable {
      *
      * <p>与 {@link #eventScansOf} 共用一份扫描结果：两栏各扫一遍就是两份判据，将来必然对不上。
      */
-    private static List<ClientScanResult<ClientRegistration>> clientScansOf(
+    static List<ClientScanResult<ClientRegistration>> clientScansOf(
             String modId,
             EventSubscriberScanner.Scan subscribers,
             ClientHookScanner.Scan hooks,

@@ -101,6 +101,25 @@ class ClientDeclarationsReportTest {
         assertFalse(mod.path("modelUnreferenced").asText().equals("0"), mod.toString());
     }
 
+    @Test
+    void aSecondScanDoesNotKeepTheFirstScansEntries(@TempDir Path dir) throws IOException {
+        ClientModelScanner.Scan first = ClientModelScanner.scan(jar(dir, Map.of(
+                "assets/demo/blockstates/chair.json", "{\"variants\":{\"\":{\"model\":\"demo:block/chair\"}}}",
+                "assets/demo/models/block/chair.json", "{\"parent\":\"minecraft:block/cube_all\"}")));
+        ClientDeclarationLedger.begin();
+        HostRunner.clientScansOf("modA", EventSubscriberScanner.scan(Map.of()),
+                ClientHookScanner.scan(Map.of()), first);
+        assertEquals(1, ClientDeclarationLedger.snapshot().mods().size(), "第一次扫描要记一条");
+
+        // 第二次：一件没有客户端声明的制品（mods=none 那一段）。台账必须清空，不许残留上一轮。
+        ClientDeclarationLedger.begin();
+        HostRunner.clientScansOf("modB", EventSubscriberScanner.scan(Map.of()),
+                ClientHookScanner.scan(Map.of()), ClientModelScanner.Scan.notScanned());
+        assertTrue(ClientDeclarationLedger.snapshot().mods().isEmpty(),
+                "第二次扫描不许残留第一次的条目（账只在内存里攒着、清空时机不对就是这个形态）："
+                        + ClientDeclarationLedger.snapshot().mods());
+    }
+
     private static Path jar(Path dir, Map<String, String> entries) throws IOException {
         Map<String, byte[]> files = new LinkedHashMap<>();
         entries.forEach((name, json) -> files.put(name, json.getBytes(StandardCharsets.UTF_8)));
