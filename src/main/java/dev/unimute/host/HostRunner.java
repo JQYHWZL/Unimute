@@ -888,6 +888,7 @@ public final class HostRunner implements AutoCloseable {
         }
 
         collect(dispatch(EventKind.SERVER_STARTED, "started"), gaps, failures);
+        fireFabricServerStarted(out);
         for (int tick = 0; tick < ticks && failures.isEmpty(); tick++) {
             ClientHooks.TickDispatch start = clientHooks.fireTick(CLIENT_TICK_START, tick);
             ClientHooks.TickDispatch end = clientHooks.fireTick(CLIENT_TICK_END, tick);
@@ -1406,8 +1407,9 @@ public final class HostRunner implements AutoCloseable {
      */
     static Map<String, ModDeclarations> declarationsOf(List<UmIr.Mod> mods, Map<String, Path> jarsByFileName)
             throws IOException {
-        // 一次扫描开始：清掉上一轮的客户端读数，再逐件记（与 stdout 摘要行同一批对象）。
+        // 一次扫描开始：清掉上一轮的客户端读数与 Fabric 订阅登记，再逐件记（与 stdout 摘要行同一批对象）。
         ClientDeclarationLedger.begin();
+        FabricRegistrationLedger.begin();
         Map<String, ModDeclarations> declarations = new LinkedHashMap<>();
         for (UmIr.Mod mod : mods) {
             // 一件制品可能是嵌套的（{@code 外层.jar!/内层.jar}）：用同一个解析器读它里的类，
@@ -1427,6 +1429,7 @@ public final class HostRunner implements AutoCloseable {
             RegistrySiteScanner.Scan sites = RegistrySiteScanner.scan(classBytes);
             EventSubscriberScanner.Scan subscribers = EventSubscriberScanner.scan(classBytes);
             FabricEventScanner.Scan fabric = FabricEventScanner.scan(classBytes);
+            FabricRegistrationLedger.addAll(fabric.registrations());
             ClientHookScanner.Scan hooks = ClientHookScanner.scan(classBytes);
             ClientModelScanner.Scan models =
                     ClientModelScanner.scan(jarsByFileName.get(mod.artifact().fileName()));
@@ -1692,6 +1695,38 @@ public final class HostRunner implements AutoCloseable {
     }
 
     /** 一次派发：模组缺陷进拒绝列表，接不到监听器的、以及荷载不全时抛异常的进缺口列表（同一条只记一次）。 */
+    /**
+     * Fabric 竖切：{ SERVER_STARTED} 这一处发火点（与 Forge 那栏同一时刻，不新造判定）。
+     *
+     * <p>派发形态是「反射读模组类上的事件字段 → 调事件对象的 { invoker()}」：listener 数组与派发语义
+     * 都在 fabric-api 里，我们只负责点着那一个对象。点不着的一律单独一行打出来（`skipped` 的原因是
+     * 一次性的、最需要被看见的信息，不许只留在对象里）。
+     */
+    private static void fireFabricServerStarted(Consumer<String> out) {
+        FabricEventDispatch.Outcome fabric = FabricEventDispatch.fire(
+                FabricRegistrationLedger.snapshot(), EventKind.SERVER_STARTED.key(), HostRunner::resolveModClass);
+        out.accept("fabric-dispatched=" + fabric.fired().size()
+                + " event=" + EventKind.SERVER_STARTED.key()
+                + " candidates=" + FabricRegistrationLedger.snapshot().size());
+        if (!fabric.skipped().isEmpty()) {
+            out.accept("fabric-dispatch skipped=" + fabric.skipped().size() + " " + fabric.skipped());
+        }
+    }
+
+    /** 按当前线程的上下文类加载器解析模组类；解析不到时打一行说清是谁，不静默返回 null。 */
+    private static Class<?> resolveModClass(String name) {
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        try {
+            return Class.forName(name, false, loader);
+        } catch (ClassNotFoundException absent) {
+            System.out.println("fabric-dispatch class-absent name=" + name + " reason=" + absent.getMessage());
+            return null;
+        } catch (LinkageError broken) {
+            System.out.println("fabric-dispatch class-linkage-error name=" + name + " reason=" + broken);
+            return null;
+        }
+    }
+
     private static void collect(HostEvents.Dispatch dispatch, List<Gap> gaps, List<LoadRefusal> failures) {
         failures.addAll(asRefusals(dispatch.failures()));
         for (HostEvents.Subscription subscription : dispatch.unresolved()) {
