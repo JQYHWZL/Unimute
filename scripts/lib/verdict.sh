@@ -24,6 +24,7 @@
 #   3  加载器自身崩溃（未捕获异常、装配层自检失败）
 #   4  脚本到点杀了子进程（超时，只证明它当时还活着）
 #   5  子进程退出但没有任何判决行（「没判决」不是「被拒绝」）
+#   6  到达 `--stop-when` 目标后我们主动停（判决 goal：走到了那一步，其后未观察）
 #
 # 用法：
 #   . "$HERE/lib/verdict.sh"
@@ -45,6 +46,9 @@ UNIMUTE_GAME_CRASH_RE='#@!@# Game crashed!|crash-reports/crash-[0-9]{4}-[0-9]{2}
 # 会在逐件 PASS 之后打 `REFUSED strict: …`，那才是判决。
 UNIMUTE_REFUSAL_RE='^UNIMUTE_LAUNCH_REFUSED code=|^REFUSED([[:space:]]|$)|^refusal '
 UNIMUTE_PASS_RE='^PASS([[:space:]]|$)'
+# 目标式停止的判决行（BootMain 在到达 --stop-when 目标时打出）：它是**一个判决**，不是「没判决」。
+# 但它的含义窄：只证明「进世界 + 够数目的 END_CLIENT_TICK」，不证明此后的运行。
+UNIMUTE_GOAL_RE='^STOP_GOAL '
 
 # 命中行数（0 也算数，返回非零退出码是 grep 的约定，不是错）。
 unimute_count() {
@@ -59,6 +63,7 @@ unimute_lag_lines() { unimute_count "$1" "$UNIMUTE_LAG_RE"; }
 unimute_progress_steps() { unimute_count "$1" 'UNIMUTE_PROGRESS'; }
 unimute_step_lines() { unimute_count "$1" 'UNIMUTE_PROGRESS step=[A-Z_]+'; }
 unimute_tick_lines() { unimute_count "$1" 'TICKPROBE'; }
+unimute_goal_lines() { unimute_count "$1" "$UNIMUTE_GOAL_RE"; }
 unimute_main_exceptions() { unimute_count "$1" 'Exception in thread "main"'; }
 unimute_game_crash_lines() { unimute_count "$1" "$UNIMUTE_GAME_CRASH_RE"; }
 
@@ -88,13 +93,17 @@ unimute_handover_ok() {
     printf '%s' "$handover"
 }
 
-# 判决行归类：refused / pass / none。一条都没有就是 none —— 那一档的含义只有「没跑起来」。
+# 判决行归类：refused / pass / goal / none。一条都没有就是 none —— 那一档的含义只有「没跑起来」。
+# 次序 refused > pass > goal：`--strict` 会在逐件 PASS 之后再打 REFUSED，拒绝永远压过放行；
+# goal 是「我们叫停时走到了哪一步」，它比 PASS 弱（没跑到自己收尾），所以排在 PASS 之后。
 unimute_judgement() {
     local log=$1
     if grep -a -q -E "$UNIMUTE_REFUSAL_RE" "$log" 2>/dev/null; then
         echo refused
     elif grep -a -q -E "$UNIMUTE_PASS_RE" "$log" 2>/dev/null; then
         echo pass
+    elif grep -a -q -E "$UNIMUTE_GOAL_RE" "$log" 2>/dev/null; then
+        echo goal
     else
         echo none
     fi
@@ -143,6 +152,10 @@ unimute_verdict() {
             5) verdict=NO_DECISION ;;
             *) verdict=UNKNOWN_STOP ;;
         esac
+    elif [ "$judgement" = goal ]; then
+        # 我们自己叫停（到达 --stop-when 目标）。走到那一步就是结论：不因为「没跑到自己收尾」降级，
+        # 也不新增判决词——区分靠 judgement=goal 与 stop=goal 两个字段，多一个词就多一处翻译。
+        verdict=RAN_HANDOVER
     elif [ "$exit_code" = 2 ]; then
         # 参数错是我们自己这一侧的判决（用法/路径），不是制品被拒。
         verdict=USAGE
@@ -171,6 +184,11 @@ unimute_no_judgement_report() {
         pass)
             headline=$(grep -a -m1 -E "$UNIMUTE_PASS_RE" "$log" 2>/dev/null)
             echo "JUDGEMENT pass 判决行=${headline}"
+            return 0
+            ;;
+        goal)
+            headline=$(grep -a -m1 -E "$UNIMUTE_GOAL_RE" "$log" 2>/dev/null)
+            echo "JUDGEMENT goal 判决行=${headline}（走到了目标那一步；停点之后未观察）"
             return 0
             ;;
     esac
