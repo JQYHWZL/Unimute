@@ -1431,7 +1431,14 @@ public final class LoaderClaims {
             }
         }
         detail.append("；条目长度=").append(content == null ? 0 : content.length).append(" 字节");
-        if (broken instanceof com.fasterxml.jackson.core.io.JsonEOFException) {
+        // 「截断」与「语法写错」要分开写：前者在文件末尾失败，后者在中间失败。
+        // 不能只认 `JsonEOFException`：同一种截断，Jackson 在「对象/数组中间」报的是 `JsonParseException`
+        // （originalMessage 为 `Unexpected end-of-input within/between … entries`），只有部分形态才抛 `JsonEOFException`。
+        String original = broken.getOriginalMessage() == null ? "" : broken.getOriginalMessage();
+        boolean ended = broken instanceof com.fasterxml.jackson.core.io.JsonEOFException
+                || original.contains("end-of-input")
+                || original.contains("Unexpected end-of-input");
+        if (ended) {
             detail.append("；输入在读取中结束（文件被截断的形态），不是键名/取值写错");
         }
         return new UnreadableDescriptorException(format, descriptor, detail.toString(), broken);
