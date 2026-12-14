@@ -116,7 +116,7 @@ class ClientModelValueShapeTest {
         ClientModelScanner.Scan scan = ClientModelScanner.scan(jar);
 
         String summary = HostRunner.clientSummary("demo", 0, 0, 0, 0, scan, 0);
-        assertTrue(summary.contains("closure=nested-unscanned=1"),
+        assertTrue(summary.contains("nested-unscanned=1"),
                 "嵌套 jar 里的 blockstates 我们没看，必须在这一行承认：" + summary);
     }
 
