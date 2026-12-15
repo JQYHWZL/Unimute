@@ -3732,5 +3732,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java", "src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java", "src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java", "src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java" ],
     "removed" : [ ],
     "reason" : "批 343（#722 第二笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 3 / 变更 1 / 移除 0。新增：src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java、src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java、src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java。变更：src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java，改的是一行期望串——从「Unimute 版本 (1.20.1) 加构建戳后缀」改成「再加一截来源说明」，判据由「标题只有加载器版本与 MC 版本」翻成「标题必须说得出缺什么」（无包内清单时带来源说明），属判据翻转不是放宽：该件其余断言（不许出现内部轮次、戳只许是短 sha）一条未删未弱，且期望用同一个纯函数 UnimuteEntry.versionNote 拼、不另写一份字面量。走这条而不是「只在窗口标题叠加来源」的理由：后者会让标题与主菜单左下角不一致，而窗口标题没有用例钉住。冻结根外的产品面：boot/BuildStamp.java（新增 source() 取值器，区分 entry-jar / property / absent 与两个 incomplete 形态）、boot/UnimuteEntry.java（来源说明由 EventCodes.UNVERSIONED_SOURCE 常量带出，无裸串）、boot/ui/BootProgress.java、boot/ui/SplashArbitration.java、boot/ui/SplashText.java、host/builtin/ModsScreen.java，以及 .github/workflows/ci.yml（上传 UI 截图 artifact）。"
+  }, {
+    "seq" : 344,
+    "version" : "1.2.370",
+    "manifestSha256" : "3e3f08d86d8e854fb870b9f071ee74d938c837ed7a461ed7f9188b4a6c9a89ca",
+    "anchorSha256" : "a5bac2246ee453cbed71028bda3740eec9e9831c18586aad3d191001cf815ed4",
+    "previousEntrySha256" : "c847852b71167715a4a1187e691562b87beaf393bddec1310c0b5375172755a6",
+    "commit" : "ce3cf6f56205701a4107d39be73b27779005a956",
+    "parentCommit" : "f6b41c48cbf600230ba13ccf21d4eeaf147fd8ee",
+    "added" : [ "src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 344（#731 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java（四条合成嵌套制品用例）。冻结根外的产品面：src/main/java/dev/unimute/host/InjectionWiring.java。判据：refmap 按 mixin 配置声明的名字读，读不到再按约定候选兜底；配置本身读不出来（配置在但解析失败）改成抛，不再折成「没声明」。这条不是放宽而是收紧：以前「读不出来」被当成「没有声明」继续走，于是正常模组的 refmap 被静默跳过、成员名投影查不到时还会被记成模组侧缺口；现在读不出来就明确失败并带上原文，找不到与没声明在数据里是两个值。这一笔不改投影判据的宽度、不新增拒绝码。"
   } ]
 }
