@@ -134,7 +134,18 @@ public final class HostLauncher {
      * 这里与那条入口**同目录、同格式**：内容是 {@link ArbitrationSummary#playerLines}，没有发现时也写（clean 行），
      * 这样「没写」与「没发现」在文件层面就能分开。
      */
-    static void writeArbitrationFile(
+    /**
+     * 裁决摘要落盘之后的通知：界面在启动早期就要读这一格，而文件是装配阶段才有的——
+     * 那个「读早于写」只能靠写方在写完时叫醒读者来消，不能靠改文案。
+     */
+    private static volatile java.util.function.Consumer<Path> arbitrationWritten = file -> { };
+
+    /** 登记裁决摘要写完之后的回调（界面重读用；只有一个读者，后登记者覆盖）。 */
+    public static void onArbitrationWritten(java.util.function.Consumer<Path> sink) {
+        arbitrationWritten = java.util.Objects.requireNonNull(sink, "sink");
+    }
+
+    public static void writeArbitrationFile(
             List<String> gameArgs, List<Path> modJars, List<UmIr.Mod> mods, Consumer<String> out)
             throws IOException {
         Path gameDir = gameDirFor(gameArgs);
@@ -161,6 +172,7 @@ public final class HostLauncher {
                 dev.unimute.host.arbitration.ArbitrationSummary.playerLines(
                         prepared.result(), dev.unimute.host.arbitration.ArbitrationSummary.Text.EN)));
         out.accept("arbitration file=" + file + " findings=" + prepared.result().findings().size());
+        arbitrationWritten.accept(file);
     }
 
     private static Path gameDirFor(List<String> gameArgs) {
