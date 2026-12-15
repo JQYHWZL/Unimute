@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "156802b9c689381f7b52999f0dbc56ac88000ed46ba3b3bc5ee4baa7502ddcd1",
+  "sha256" : "556ad7b01d41850546bb9671547d77ea551e7f4b8dbff1c534824473925708c5",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 348（#746 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 2 / 移除 0。新增：src/test/java/dev/unimute/boot/EarlyVersionTextAsciiTest.java（逐字符断言早期版本串每个字符都小于等于 0x7F，并保留「反例仍必须被拒」那一条）。变更：src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java、src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java——两件都只改分隔符（U+00B7 中点改成 ASCII 的斜杠），断言一条未删未弱，方向相反的守卫（有真实版本时串里连分隔符都不许出现）仍在，只是跟着新分隔符走。判据本身没有放宽：SplashText.requireAscii 一字未改。产品侧改动 src/main/java/dev/unimute/boot/UnimuteEntry.java 不在冻结根内，同样只改分隔符并补了注释说明为什么必须 ASCII——这一串会烤进启动屏 PNG，此前它把「没有版本」这条诊断用自己的分隔符判成了 UI_EARLY_TEXT_NOT_ASCII 并拒绝启动，且只有无版本产物会触发（发行件不触发），所以更该钉死。",
-  "chainVersion" : "1.2.374"
+  "lastChangeReason" : "批 349（#747 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/ui/ArbitrationRereadOrderTest.java。冻结根外的产品面：src/main/java/dev/unimute/boot/UnimuteEntry.java、src/main/java/dev/unimute/boot/ui/BootProgress.java、src/main/java/dev/unimute/host/HostLauncher.java。改动：界面读仲裁文件的时点从「宿主写之前」改成「写完之后再读一次」——宿主写完通过 onArbitrationWritten 通知，界面复用同一个 recordNotes 读法再读一遍；第一次那行 absent 原样保留，因为它记录的正是「读的时点比写的早」这一事实，是本条缺陷的证据，不许为了消掉它改文案（观测不许为了让报表好看而被抹掉）。这一笔不新增拒绝码、不放宽判据。",
+  "chainVersion" : "1.2.375"
 }
