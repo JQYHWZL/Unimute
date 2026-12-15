@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.371",
+  "frozenVersion" : "1.2.372",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 345（#737 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java。冻结根外的产品面：src/main/java/dev/unimute/boot/ui/SplashArbitration.java、src/main/java/dev/unimute/boot/ui/SplashText.java、src/main/java/dev/unimute/boot/ui/BootProgress.java。判据：读方按写方 playerLines 的结构解析——一条结论占 5 行、用编号行计数，而不是按总行数当条数（此前一条结论会被显示成 5 条拼在一起）。新增 LEGACY_FORMAT 与 UNRECOGNIZED 两态：写方是旧一版时内容不丢、台账点名；格式认不出时屏上直说「格式不认识（加载器与界面不是同一版）」。这一笔不新增拒绝码、不放宽判据，只把「读方按总行数猜条数」换成「按写方声明的结构读」，并把两种不认识的形态显式分出来。",
-    "added" : [ "src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java" ],
+    "reason" : "批 346（#730 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java。冻结根外的产品面：src/main/java/dev/unimute/host/HostLauncher.java。改动：产品启动路径补写 unimute-arbitration.txt——此前写方只挂在没人用的 LoaderMain 上，产品走的是 HostLauncher，于是界面上永远是「loader wrote no status」。这不是新增能力，是把「写方挂错了地方」这件事纠正：同一份仲裁文件，写的人必须是真正被调用的那条路径。这一笔不新增拒绝码、不放宽判据。另：本笔原 head 还带一份 logs/2026-12-15-1.log.gz，已由作者按「仓库树不做证据仓库」的口径追加一笔删除提交去掉（未改写历史），故本笔文件面只有上面两项。",
+    "added" : [ "src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1768,6 +1768,11 @@
     "added" : [ "src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 346（#730 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java。冻结根外的产品面：src/main/java/dev/unimute/host/HostLauncher.java。改动：产品启动路径补写 unimute-arbitration.txt——此前写方只挂在没人用的 LoaderMain 上，产品走的是 HostLauncher，于是界面上永远是「loader wrote no status」。这不是新增能力，是把「写方挂错了地方」这件事纠正：同一份仲裁文件，写的人必须是真正被调用的那条路径。这一笔不新增拒绝码、不放宽判据。另：本笔原 head 还带一份 logs/2026-12-15-1.log.gz，已由作者按「仓库树不做证据仓库」的口径追加一笔删除提交去掉（未改写历史），故本笔文件面只有上面两项。",
+    "added" : [ "src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2005,6 +2010,7 @@
     "src/test/java/dev/unimute/host/AccessWidenerApplicationTest.java" : [ "aClassLevelAccessibleEntryWidensTheClassItself", "aClassWithoutAnyDeclarationKeepsItsBytesUntouched", "aDeclaredPrivateMemberIsWidenedInTheWrittenBytes", "clear", "transitiveDeclarationWidensAndIsCountedSeparatelyWithItsCaveat", "visit" ],
     "src/test/java/dev/unimute/host/AccessWidenerReachAccountingTest.java" : [ "clear", "reachedSeparatesNotOnThisPathFromNothingToWiden" ],
     "src/test/java/dev/unimute/host/AdaptGapNotRefusalTest.java" : [ "clientHookWithAKnownAnchorProducesNoGap", "recognizedEventSubscriptionProducesNoGap", "recognizedRegistryCallProducesNoGap", "unrecognizedClientDeclarationIsAGapNotARefusal", "unrecognizedEventSubscriptionIsAGapNotARefusal", "unrecognizedRegistryCallIsAGapAndTheModStillBinds" ],
+    "src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java" : [ "writesTheSameSummaryFileTheSplashReads" ],
     "src/test/java/dev/unimute/host/BindingFailureStaysDeliveredTest.java" : [ "duplicateRegistrationIsPartiallyEffectiveAndStillWritesTheReport", "theSameFailureThroughTheRefusedChannelDiesBeforeAnythingIsWritten" ],
     "src/test/java/dev/unimute/host/BuiltinHookCancellableDeclaredTest.java" : [ "aHandlerThatNeverCancelsNeedsNoDeclaration", "everyBuiltinHandlerThatCancelsOrWritesBackDeclaresCancellable", "readsAsHook", "scannedWithInject", "theCheckerAcceptsAFixtureThatDeclaresCancellable", "theCheckerFlagsAFixtureWhoseAnnotationForgetsCancellable", "visit", "visitMethodInsn" ],
     "src/test/java/dev/unimute/host/CallbackInfoBehaviourTest.java" : [ "cancelStopsTheTargetMethodBeforeItsRemainingBody", "cancelWithoutCancellableThrowsTheUpstreamExceptionType", "println", "readingAnUnsetReturnValueYieldsTheZeroValue" ],
@@ -3383,6 +3389,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/AdaptGapNotRefusalTest.java",
     "sha256" : "acb81f3b98adde70f8d1a6fcf723baa43fe4f25683fabe5174b2f1d312f6e519"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java",
+    "sha256" : "5b39263246e52ee6862444de37a0eb81aaf57bd84dd59193ba9cc5ab3d745486"
   }, {
     "path" : "src/test/java/dev/unimute/host/BindingFailureStaysDeliveredTest.java",
     "sha256" : "339fd760a60d6469a5007a84f742bb1f1eb69f7beeab90475a4cd726f125344a"
