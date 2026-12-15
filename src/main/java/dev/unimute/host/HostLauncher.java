@@ -126,6 +126,43 @@ public final class HostLauncher {
 
     /** 接缝拒绝：码 + 证据。调用方折成退出码与拒绝记录，不在这里 {@code System.exit}。 */
     /** 游戏目录：给了 {@code --gameDir} 就用它，没给就落在当前目录（选择要能落盘，不能因为缺参数就无处可写）。 */
+    /**
+     * 落 {@code <gameDir>/unimute-arbitration.txt}：界面上「本次启动说明」那一格读的就是它。
+     *
+     * <p>此前唯一的写方是 {@code LoaderMain} 这条验收入口，而产品走 {@code assemble}/{@code launch}——
+     * 文件不存在，界面就读成「loader wrote no status」，玩家看到的是一句「加载器没说话」。
+     * 这里与那条入口**同目录、同格式**：内容是 {@link ArbitrationSummary#playerLines}，没有发现时也写（clean 行），
+     * 这样「没写」与「没发现」在文件层面就能分开。
+     */
+    static void writeArbitrationFile(
+            List<String> gameArgs, List<Path> modJars, List<UmIr.Mod> mods, Consumer<String> out)
+            throws IOException {
+        Path gameDir = gameDirFor(gameArgs);
+        Path modsRoot = modJars.isEmpty() ? gameDir.resolve("mods") : modJars.get(0).toAbsolutePath().getParent();
+        Map<String, Path> byFileName = new java.util.TreeMap<>();
+        for (Path jar : modJars) {
+            byFileName.put(jar.getFileName().toString(), jar);
+        }
+        dev.unimute.host.arbitration.LaunchArbitration.Inputs inputs =
+                new dev.unimute.host.arbitration.LaunchArbitration.Inputs(
+                        modsRoot,
+                        Path.of("rules/compat-families.json"),
+                        Path.of("rules/overlap-scope.json"),
+                        Path.of("preflight/injection-surface"),
+                        Path.of("contracts/domain-ledgers.json"),
+                        gameDir.resolve("config/unimute")
+                                .resolve(dev.unimute.host.arbitration.LaunchArbitration.CHOICES_FILE));
+        dev.unimute.host.arbitration.LaunchArbitration.Prepared prepared =
+                dev.unimute.host.arbitration.LaunchArbitration.prepare(
+                        inputs, dev.unimute.host.arbitration.ArbitrationArtifact.fromIr(mods, byFileName),
+                        List.of(), java.time.Instant.now());
+        Path file = gameDir.resolve("unimute-arbitration.txt");
+        java.nio.file.Files.writeString(file, String.join(System.lineSeparator(),
+                dev.unimute.host.arbitration.ArbitrationSummary.playerLines(
+                        prepared.result(), dev.unimute.host.arbitration.ArbitrationSummary.Text.EN)));
+        out.accept("arbitration file=" + file + " findings=" + prepared.result().findings().size());
+    }
+
     private static Path gameDirFor(List<String> gameArgs) {
         return LoadReportWriter.gameDirOf(gameArgs).orElseGet(() -> Path.of(".").toAbsolutePath());
     }
@@ -387,6 +424,8 @@ public final class HostLauncher {
         for (Path modJar : modJars) {
             jarsByFileName.put(modJar.getFileName().toString(), modJar);
         }
+        // 裁决摘要在装配之前落盘：界面「本次启动说明」那一格读的就是这份文件，产品路径不写就等于没说话。
+        writeArbitrationFile(gameArgs, List.copyOf(jarsByFileName.values()), planned.mods(), out);
         // 资源栈的输入就位：被接受的每个制品一份（mod id + 制品名 + jar）。列表顺序即包优先级顺序（靠后者胜），
         // 与入口点/注册用的是同一个装载序，玩家看到的顺序才不会在「谁盖住谁」与「谁先初始化」之间错位。
         List<PackStackState.Accepted> packInputs = new ArrayList<>();
