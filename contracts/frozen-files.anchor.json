@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "2a8fe2ef136bfdafe45d32737e493c8488485d44a561d8e0241cba9f6168bd4b",
+  "sha256" : "12f68de82b9a8be901c11e6231821bffa1b396288e96f029f0aecaa3cdd86350",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 342（#722 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java。冻结根外的产品面：src/main/java/dev/unimute/host/builtin/ModsScreen.java、src/main/java/dev/unimute/host/builtin/ModsScreenView.java。改动：Mods 屏补整屏遮罩与不透明面板（此前面板半透明，底下的世界与残影会透上来，读不清）；底栏按钮矩形改由面板推出，不再用 height-26 这类与面板无关的常量写死；绘制层序与 Tab 顺序由 widgetPlan() 单一来源决定，绘制与命中共用同一份顺序，避免出现「看得见但点不到」与「点得到但看不见」。这一笔不改判据、不新增拒绝码，只把屏幕布局的唯一来源收拢。",
-  "chainVersion" : "1.2.368"
+  "lastChangeReason" : "批 343（#722 第二笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 3 / 变更 1 / 移除 0。新增：src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java、src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java、src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java。变更：src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java，改的是一行期望串——从「Unimute 版本 (1.20.1) 加构建戳后缀」改成「再加一截来源说明」，判据由「标题只有加载器版本与 MC 版本」翻成「标题必须说得出缺什么」（无包内清单时带来源说明），属判据翻转不是放宽：该件其余断言（不许出现内部轮次、戳只许是短 sha）一条未删未弱，且期望用同一个纯函数 UnimuteEntry.versionNote 拼、不另写一份字面量。走这条而不是「只在窗口标题叠加来源」的理由：后者会让标题与主菜单左下角不一致，而窗口标题没有用例钉住。冻结根外的产品面：boot/BuildStamp.java（新增 source() 取值器，区分 entry-jar / property / absent 与两个 incomplete 形态）、boot/UnimuteEntry.java（来源说明由 EventCodes.UNVERSIONED_SOURCE 常量带出，无裸串）、boot/ui/BootProgress.java、boot/ui/SplashArbitration.java、boot/ui/SplashText.java、host/builtin/ModsScreen.java，以及 .github/workflows/ci.yml（上传 UI 截图 artifact）。",
+  "chainVersion" : "1.2.369"
 }
