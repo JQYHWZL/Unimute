@@ -253,6 +253,19 @@ public enum TransformRejectionCode {
     /** 处理器把 Mixin 类自己当类型用（NEW / checkcast / 类常量），合入后没有对应物。 */
     MERGE_SELF_TYPE_REFERENCE,
 
+    /**
+     * 混入类的静态初始化体我们搬不了：它的体用了局部变量槽。
+     *
+     * <p><b>结局是带码拒绝，不是「记债继续」</b>——这是「能力缺口记债继续」原则的一处明示例外，理由见
+     * {@code docs/known-gaps.md}：静态初始化被跳过后，它赋值的静态字段恒为 {@code null}，玩家那边看到的是
+     * 加载器在游戏初始化里抛 {@code NullPointerException}，没人能从那条栈追到「我们少搬了一段初始化」。
+     * 推迟成运行期莫名 null 比当场拒绝更糟。
+     *
+     * <p><b>归因 {@code LOADER_DEFECT}</b>：上游 Mixin 能把这段体并进目标类的 {@code <clinit>}，而两段体共用同一个
+     * 局部变量数组时我们没有第二套槽编号，接进去就会与宿主那一段互相踩槽。这是我们的合入范围没覆盖，不是模组写错。
+     */
+    MERGE_STATIC_INIT_UNIMPLEMENTED,
+
     /** 实例处理器要注入的目标方法是 {@code static}，没有 {@code this} 可传给处理器。 */
     MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD
 }
