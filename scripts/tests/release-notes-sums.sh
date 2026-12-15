@@ -215,6 +215,30 @@ else
     fail "N2 期望 rc=3 且打印那个假串，实际 rc=$rc 原文=$out"
 fi
 
+# —— N3 同一份文件被 glob 与 --notes 各点一次 → 只能算 1 份 ——
+# 这是 12-15 那发真实产物的形态：范围 glob 给绝对路径、release-notes.sh 的 --notes 给相对路径，
+# 旧版按字符串去重，于是 `files=2`、`notes=4`（同一个文件与同样两个 sha 各数两遍）。
+n3="$WORK/scope-dedupe"
+mkdir -p "$n3/build/release"
+{
+    echo "# 本发生成的发布说明"
+    echo ""
+    echo "- loader sha256 $jar_sha"
+} >"$n3/build/release/RELEASE-NOTES-0.0.0-fixture.md"
+cp "$rel/SHA256SUMS" "$n3/build/release/SHA256SUMS"
+out=$( cd "$n3" && bash "$VERIFY" --root "$n3" --notes build/release/RELEASE-NOTES-0.0.0-fixture.md 2>&1 )
+rc=$?
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q 'files=1'; then
+    pass "N3 glob 与 --notes 指向同一份 → 只算 1 份"
+else
+    fail "N3 期望 rc=0 且 files=1，实际 rc=$rc 原文=$out"
+fi
+if printf '%s' "$out" | grep -q 'NOTES_SHA ok notes=1 '; then
+    pass "N3 串也只数一遍（notes=1）"
+else
+    fail "N3 串被数了多遍：$out"
+fi
+
 # —— G SHA256SUMS 由 dist-release.sh 在同一次打包里写出（与 jar 同目录、三行、且与字节一致）——
 # 走 `--artifact-from` 分支：不需要真编译，但会真跑 dist-release 的入口时间归一、构建戳、清单与校验和自检。
 # dist-release 拒绝在脏树上打包（那是对的），所以脏树上这条只能跳过——跳过要打出来，不许装成通过。
