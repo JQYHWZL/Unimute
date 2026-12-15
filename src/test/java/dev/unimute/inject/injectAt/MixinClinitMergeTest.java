@@ -66,8 +66,10 @@ class MixinClinitMergeTest {
             methods.add(new TransformFixtures.MethodSpec(CLINIT_NAME, "()V", Opcodes.ACC_STATIC, visitor -> {
                 visitor.visitLdcInsn("a");
                 visitor.visitLdcInsn("b");
+                // 接口上的静态方法：指令是 INVOKESTATIC，但符号引用必须是 InterfaceMethodref（最后一个参数 true），
+                // 否则 JVM 判 IncompatibleClassChangeError: must be InterfaceMethodref constant。
                 visitor.visitMethodInsn(Opcodes.INVOKESTATIC, "java/util/List", "of",
-                        "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;", false);
+                        "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;", true);
                 visitor.visitFieldInsn(Opcodes.PUTSTATIC, MIXIN, "NS", "Ljava/util/List;");
                 visitor.visitInsn(Opcodes.RETURN);
             }));
