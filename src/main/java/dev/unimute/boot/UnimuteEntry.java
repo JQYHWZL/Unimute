@@ -612,7 +612,27 @@ public final class UnimuteEntry {
         if (BuildStamp.UNVERSIONED.equals(launcherVersion)) {
             launcherVersion = System.getProperty("minecraft.launcher.version", launcherVersion);
         }
-        return "Unimute " + launcherVersion + " (" + mcVersion + ")" + BuildStamp.titleSuffix();
+        String text = "Unimute " + launcherVersion + " (" + mcVersion + ")" + BuildStamp.titleSuffix();
+        // 落到回退值说明**这份产物自己没带版本**（没有包内清单）：{@code 0.0.0-unversioned} 不是版本号，
+        // 所以标题上要把来源说出来，否则玩家会把它当成一个正常版本（截图里那句
+        // `Unimute 0.0.0-unversioned (1.20.1) - unknown` 就是这样：两个 unknown 谁也没说自己是什么）。
+        // 有包内清单（发行件）时一个字都不加——那一串是产物自己的声明。
+        String note = versionNote(BuildStamp.UNVERSIONED.equals(launcherVersion), BuildStamp.current().source());
+        return note.isEmpty() ? text : text + " · " + note;
+    }
+
+    /**
+     * 版本来源那一截（纯函数，用例钉住两档与「不用加」）。
+     *
+     * <p>两种「没有版本」要分开说：{@code source=absent} 是整份清单都没有（直接跑 classes 目录），
+     * 那时构建戳同样没有；戳从别处读到了（{@code property} / {@code entry-jar}）则只缺版本本身。
+     * 把两者说成同一句，读的人会去查一个并不缺的东西。
+     */
+    static String versionNote(boolean unversioned, String stampSource) {
+        if (!unversioned) {
+            return "";
+        }
+        return "absent".equals(stampSource) ? "no packaged version or build stamp" : "version not packaged";
     }
 
     /**
