@@ -628,15 +628,45 @@ public final class BootProgress implements AutoCloseable {
      *
      * <p>四档用四句话，其中「宿主没写」与「写了但空」都<b>不进</b>「0 条」那个形状——把这两件事写成 0，
      * 玩家会以为本次启动确实干干净净，而其中一种是我们的写方没做到。
+     *
+     * <p>{@code ABSENT} 再分两态（{@link #absentShape}）：**本次启动还没走到仲裁那一步**，与
+     * **这一版宿主根本不写这个文件**（界面比加载器新）。两者的下一步动作完全不同——前者是等，后者是换宿主；
+     * 合成一句「加载器没有写入状态」等于把玩家丢在原地。
      */
     private String notesHeaderText() {
         SplashArbitration.Snapshot snapshot = arbitration;
         return switch (snapshot.status()) {
             case PRESENT -> snapshot.lines().size() + " " + text.get("noteLines");
-            case ABSENT -> text.get("notesNone");
+            case ABSENT -> text.get(absentShape(seen) == AbsentShape.UNREACHED
+                    ? "notesAbsentUnreached"
+                    : "notesAbsentNoWriter");
             case EMPTY -> text.get("notesEmpty");
             case UNREADABLE -> text.get("notesUnreadable");
         };
+    }
+
+    /** {@code ABSENT} 的两态：宿主到底走没走到流水线。 */
+    enum AbsentShape {
+        /** 宿主连第一条自己的台账都没打：本次启动还没走到仲裁那一步（可能是拒绝、可能是没接管）。 */
+        UNREACHED,
+        /** 宿主打了自己的台账，却没写说明文件：这一版宿主不写（界面比加载器新）。 */
+        NO_WRITER
+    }
+
+    /**
+     * {@code ABSENT} 该说哪一句（纯函数，两向都钉）：
+     *
+     * <p>只有**宿主自己打的**那三条标记算数（{@link SplashStep#CLASS_TABLE}、{@link SplashStep#INJECT}、
+     * {@link SplashStep#ENTRYPOINT}）。客户端日志那三格（主类执行 / 点火 / 窗口）**不计**——
+     * 原版直通（宿主没接管）时它们照样会出现，拿它当「宿主跑过了」的证据就会把「没接管」说成「宿主旧」。
+     */
+    static AbsentShape absentShape(java.util.Set<SplashStep> observed) {
+        for (SplashStep step : List.of(SplashStep.CLASS_TABLE, SplashStep.INJECT, SplashStep.ENTRYPOINT)) {
+            if (observed.contains(step)) {
+                return AbsentShape.NO_WRITER;
+            }
+        }
+        return AbsentShape.UNREACHED;
     }
 
     /** 说明格的下行：第一条原文（写方给的行是 ASCII，符合早期界面口径）；没有内容时说出是哪个文件。 */

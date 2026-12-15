@@ -88,7 +88,7 @@ public final class ModsScreen {
      * <p>此前是 {@code 0xE0…}（88%），底下的按钮与世界像素能透出 12%——截图里「文字发灰、底下透出世界」
      * 除了缺遮罩，面板自己也在透。原版 Mods 屏的面板就是不透明的，这里照它。
      */
-    private static final int PANEL_COLOR = 0xFF101010;
+    static final int PANEL_COLOR = 0xFF101010;
 
     /**
      * 整屏遮罩：画在所有面板与控件之下，把「屏打开之前留在帧缓冲里的那些像素」压掉。
@@ -102,12 +102,12 @@ public final class ModsScreen {
      * 没有哪一帧会重画它），{@code 0xC0} 会把它按 25% 透出来。{@code 0xF0} 只剩 6%：亮度 198 的按钮面
      * 乘下来约 12，与面板底的 16 分不开；同时它仍然是半透明（不是把世界盖死）。
      */
-    private static final int MASK_COLOR = 0xF0101010;
+    static final int MASK_COLOR = 0xF0101010;
 
-    private static final int TOOLTIP_COLOR = 0xF0100010;
-    private static final int TEXT_COLOR = 0xFFFFFF;
-    private static final int HEADLINE_COLOR = 0xFFFF80;
-    private static final int FOOTER_COLOR = 0xA0A0A0;
+    static final int TOOLTIP_COLOR = 0xF0100010;
+    static final int TEXT_COLOR = 0xFFFFFF;
+    static final int HEADLINE_COLOR = 0xFFFF80;
+    static final int FOOTER_COLOR = 0xA0A0A0;
 
     /**
      * 一帧的绘制层，**自下而上**。
