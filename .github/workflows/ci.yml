@@ -1394,6 +1394,7 @@ jobs:
           # 把它放进来只会让这道闸恒红；恒红的闸等于没有闸。修好后加回这一行即可。
           tests=(
             sandbox-verdict.sh
+            release-gate-check.sh
             sandbox-evidence-spawn.sh
             load-side-two-columns.sh
             platform-helper.sh
