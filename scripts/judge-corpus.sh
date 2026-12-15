@@ -28,6 +28,8 @@ set -uo pipefail
 USAGE="用法: judge-corpus.sh --corpus <dir> --dist <dir> --libraries <dir> [--version-json <json>] [--host <client.jar>] [--mappings <tiny>] [--out <dir>] [--timeout <秒>] [--batch-timeout <秒>] [--mode single|batch|both]"
 CORPUS=""; DIST=""; LIBRARIES=""; VERSION_JSON=""; HOST=""; MAPPINGS=""
 OUT="build/judge-reports"; LIMIT=180; BATCH_LIMIT=1800; MODE=both
+# 取证据时要用绝对路径（理由见逐件循环里 UNIMUTE_DUMP_UNMAPPED 那段）。
+OUT_ABS=""
 
 fail() { echo "JUDGE_CORPUS_FAILED kind=$1 $2" >&2; exit 3; }
 
@@ -109,6 +111,7 @@ ARGS=(--mappings "$MAPPINGS" --libraries "$LIBRARIES")
 [ -n "$VERSION_JSON" ] && ARGS+=(--version-json "$VERSION_JSON")
 
 rm -rf "$OUT"; mkdir -p "$OUT/logs" "$OUT/runs"
+OUT_ABS="$(cd "$OUT" && pwd)"
 # Windows 的 argv 上限约 32 KB，而一个真实库根（meta/libraries 几千个 jar）拼出来的 classpath
 # 轻松超过它：实测 `Argument list too long`、自检 exit=126，而那个形态读起来像「主类找不到」。
 # JVM 的 @argfile 不受这个上限约束，Linux 上行为完全一致，所以 classpath 一律走参数文件。
@@ -299,7 +302,9 @@ if [ "$MODE" = single ] || [ "$MODE" = both ]; then
     # 它只影响「留一份可解析的样本」，不参与任何判据——默认路径的命令行与产物一字不变。
     # 落点是 logs/（那份目录会进 artifact），文件名带制品名，避免多件互相覆盖。
     if [ "${UNIMUTE_DUMP_UNMAPPED:-0}" = "1" ]; then
-      per_args+=(--dump-unmapped "$OUT/logs/$name.unmapped.tsv")
+      # **必须绝对路径**：下面的 java 是在 `cd "$rundir"` 之后起的，相对路径会在那个子目录里解析，
+      # 而 `dumpUnmapped` 不建父目录 → `NoSuchFileException` → 每件都 `EXIT=3`（实测：整批 45 件全崩）。
+      per_args+=(--dump-unmapped "$OUT_ABS/logs/$name.unmapped.tsv")
     fi
     ( cd "$rundir" || exit 3; timeout "$LIMIT" java "@$CP_ARG_FILE" dev.unimute.host.LoaderMain "${per_args[@]}" "$HOST" "$jar" ) \
       > "$OUT/logs/$name.stdout" 2> "$OUT/logs/$name.stderr"
