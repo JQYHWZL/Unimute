@@ -70,8 +70,9 @@ notes="$rel/RELEASE-NOTES-0.0.0-fixture.md"
 # —— B 两侧一致 → 绿（--sums 不给，走「同目录 SHA256SUMS」这个默认）——
 out=$(bash "$VERIFY" --notes "$notes" 2>&1)
 rc=$?
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q 'NOTES_SHA ok notes=2 '; then
-    pass "B 说明里的两个 sha 都命中（默认取同目录 SHA256SUMS）"
+ok_line=$(printf '%s\n' "$out" | grep -m1 'NOTES_SHA ok notes=2 ')
+if [ "$rc" -eq 0 ] && [ -n "$ok_line" ]; then
+    pass "B 说明里的两个 sha 都命中：$ok_line"
 else
     fail "B 期望 rc=0 且 notes=2，实际 rc=$rc 原文=$out"
 fi
@@ -89,8 +90,10 @@ else
 fi
 out=$(bash "$VERIFY" --notes "$bad" --sums "$rel/SHA256SUMS" 2>&1)
 rc=$?
-if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q "NOTES_SHA_MISSING hash=$mutated "; then
-    pass "C 说明改一个字符 → 红，并打印那个串"
+miss_line=$(printf '%s\n' "$out" | grep -m1 "NOTES_SHA_MISSING hash=$mutated ")
+fail_line=$(printf '%s\n' "$out" | grep -m1 'NOTES_SHA_FAILED kind=sha-not-in-sums')
+if [ "$rc" -eq 3 ] && [ -n "$miss_line" ]; then
+    pass "C 说明改一个字符 → 红：$miss_line | $fail_line"
 else
     fail "C 期望 rc=3 且打印 NOTES_SHA_MISSING hash=$mutated，实际 rc=$rc 原文=$out"
 fi
@@ -120,8 +123,10 @@ else
 fi
 out=$(bash "$VERIFY" --notes "$notes" --sums "$cpy/SHA256SUMS" 2>&1)
 rc=$?
-if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q "NOTES_SHA_MISSING hash=$jar_sha "; then
-    pass "D 删掉 jar 那一行、说明不改 → 红，并打印那个串"
+miss_line=$(printf '%s\n' "$out" | grep -m1 "NOTES_SHA_MISSING hash=$jar_sha ")
+fail_line=$(printf '%s\n' "$out" | grep -m1 'NOTES_SHA_FAILED kind=sha-not-in-sums')
+if [ "$rc" -eq 3 ] && [ -n "$miss_line" ]; then
+    pass "D 删掉 jar 那一行、说明不改 → 红：$miss_line | $fail_line"
 else
     fail "D 期望 rc=3 且打印 NOTES_SHA_MISSING hash=$jar_sha，实际 rc=$rc 原文=$out"
 fi
@@ -183,10 +188,11 @@ case_g() {
         fail "G dist-release 跑挂 rc=$rc 原文=$(printf '%s' "$out" | tail -n 3)"
         return 0
     fi
-    if printf '%s' "$out" | grep -q 'DIST_SHA256SUMS .*files=3 '; then
-        pass "G dist-release 打完包就打出 DIST_SHA256SUMS files=3"
+    sums_line=$(printf '%s\n' "$out" | grep -m1 'DIST_SHA256SUMS ')
+    if [ -n "$sums_line" ] && printf '%s' "$sums_line" | grep -q 'files=3 '; then
+        pass "G 打完包就写出校验和：$sums_line"
     else
-        fail "G 输出里没有 DIST_SHA256SUMS files=3，原文=$(printf '%s' "$out" | tail -n 3)"
+        fail "G 期望 DIST_SHA256SUMS … files=3，实际=${sums_line:-<无该行>}"
     fi
     if [ -f "$g/out/SHA256SUMS" ] && [ -f "$g/out/unimute-loader.jar" ]; then
         pass "G SHA256SUMS 与 jar 同目录"
