@@ -101,14 +101,21 @@ else
 fi
 
 # ---------- 3. 嵌套模块当提供者 ----------
-# 证据：来源标识带 `<外层>.jar!/<模块>.jar`（NestedModules 的嵌套条目命名）。
+# 证据：来源标识必须**同时**带外层制品名与内层模块名（`<外层>.jar!/<模块>.jar`，NestedModules 的嵌套条目命名）。
+# 上一版这里是 `grep -m1 -E 'jar!/'`：任意一行含 `!/` 就 PASS —— 与「嵌套模块当提供者」毫无关系，
+# 而 mixinextras / twelvemonkeys / Registrate 都带 `!/` 行，于是这一项**无论实际怎样都是绿的**（XKX-109）。
+# 现在要求两段都在同一行、且内层是 fabric-api 家族的模块名；一行 `!/` 但拼不成这个形状 → ABSENT 并把那行贴出来。
+nested_pat='[A-Za-z0-9._+~-]+\.jar!/fabric-api[a-z0-9._+~-]*\.jar'
+nested_src=$(grep -a -m1 -E "$nested_pat" "$index" 2>/dev/null | cut -c1-240)
+any_nested=$(grep -a -m1 -E '\.jar!/[^ ]+\.jar' "$index" 2>/dev/null | cut -c1-240)
 nested=$(first_hit 'fabric-api-base.jar')
-nested_src=$(grep -a -m1 -E 'jar!/' "$index" 2>/dev/null | cut -c1-240)
 no_provider=$(first_hit '没有任何制品提供 fabric-api-base')
 if [ -n "$no_provider" ]; then
     emit nest-provider FAIL "$no_provider"
 elif [ -n "$nested_src" ]; then
     emit nest-provider PASS "$nested_src"
+elif [ -n "$any_nested" ]; then
+    emit nest-provider ABSENT "有 '!/' 行但没有『外层.jar!/fabric-api-*.jar』这个形状（不许拿任意 '!/' 行当通过）：$any_nested"
 elif [ -n "$nested" ]; then
     emit nest-provider ABSENT "见到 fabric-api-base 但没有带 '!/' 的来源标识：$nested"
 else
@@ -117,12 +124,16 @@ fi
 
 # ---------- 4. exclusive-prefix-from-mod ----------
 # 证据：host/HostClassLoader.java:947 `exclusive-prefix-from-mod name=<internal> definedBy=<loader>`
-exclusive=$(first_hit 'exclusive-prefix-from-mod name=')
+# 两个字段**必须在同一行**：上一版只认 `name=`，一行只有 name 没有 definedBy 也会 PASS。
+exclusive=$(grep -a -m1 -E 'exclusive-prefix-from-mod name=[^ ]+ definedBy=[^ ]+' "$index" 2>/dev/null | cut -c1-240)
+partial_exclusive=$(first_hit 'exclusive-prefix-from-mod name=')
 conflicting=$(first_hit 'ConflictingClassException')
 if [ -n "$conflicting" ]; then
     emit exclusive-prefix FAIL "$conflicting"
 elif [ -n "$exclusive" ]; then
     emit exclusive-prefix PASS "$exclusive"
+elif [ -n "$partial_exclusive" ]; then
+    emit exclusive-prefix ABSENT "有 exclusive-prefix-from-mod 行但缺 definedBy=（字段不全是证据不全）：$partial_exclusive"
 else
     emit exclusive-prefix ABSENT "未出现 exclusive-prefix-from-mod（本次组件里可能没有自带事件 API 的模组）"
 fi
