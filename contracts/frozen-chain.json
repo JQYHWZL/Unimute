@@ -3852,5 +3852,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java" ],
     "removed" : [ ],
     "reason" : "批 353（#758 单笔，UNIM-174），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java。冻结根外的产品面：src/main/java/dev/unimute/inject/injectAt/MixinMerge.java。改动：混入类 implements 的模组接口没有并进宿主类头——宿主不实现该接口，模组侧 instanceof 判类型就落空（Not a hookable fire block: Block{minecraft:air} 即此形态；line 128 的 athrow 是 instanceof 守卫，不是注册表查询）。本笔把混入链上宿主还没有的接口并进类头，并把实现它们的 public 非静态非抽象方法一起搬、不许改名——宿主已有同名同描述符时让位宿主那份（否则重复方法定义会让校验器拒）。没动注入落点与回调时机：这一笔只补类头与实现方法，不改任何注入点。"
+  }, {
+    "seq" : 354,
+    "version" : "1.2.380",
+    "manifestSha256" : "b3f7462b71a70f44813590a8340e3749d950897aaeece440eb7a55c7402f197e",
+    "anchorSha256" : "4c0fa1febda72164a0a3caf9ab74d962fc591e07fd68dcf79c44413f3e14b2bd",
+    "previousEntrySha256" : "c2775a786f737ee3f2959be5ababc773b262bcb3da5adcbe107b6e5a9b469f73",
+    "commit" : "96657dce12b4aecc6ecd14826487e19ed71ec63f",
+    "parentCommit" : "51fb38152e8d28b35fed142906dfe1726fedcccb",
+    "added" : [ "src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 354（#760 单笔，UNIM-174），按 CLS-016 与 CLS-024 记账。冻结根内新增 2 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java、src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java。冻结根外的产品面：新增 src/main/java/dev/unimute/inject/MemberNameSyntax.java（判据唯一实现），改 src/main/java/dev/unimute/inject/injectAt/{MixinMerge,OutputBytecodeVerifier,TransformRejectionCode}.java、src/main/java/dev/unimute/host/{HostClassLoader,WrittenBytecodeVerification}.java、src/main/java/dev/unimute/failure/LedgerCodes.java；文档新增 docs/bytecode-write-rules.md。缺陷：把 name + descriptor 当方法名写出宿主，产生 ClassFormatError: Illegal method name onLoadBlockEntity(L...;)V。修法：判据迁到 inject/MemberNameSyntax 单一实现，两个出口都调它——出口甲是注入改写后的 OutputBytecodeVerifier#verify（OUTPUT_MEMBER_NAME_ILLEGAL），出口乙是 defineClass 之前的 WrittenBytecodeVerification#requireValid 与 HostClassLoader#findClass 无条件调用（WRITTEN_BYTECODE_INVALID / LOADER_DEFECT），出口乙兜住「不经注入改写、直接写宿主」的路径。docs/bytecode-write-rules.md 写明「宿主已有该键」分支必须把名字位与描述符位显式分开传，不许拼成一个串。本笔动了 host/** 三行调用，L5 当前无活跃线程且已获授权，无竞争。"
   } ]
 }
