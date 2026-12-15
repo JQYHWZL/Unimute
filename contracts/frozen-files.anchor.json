@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "81fbb885ef0cc9a1f2739e7f530868815cf37bc0316f0ae3ec6f42e20b0d1f5c",
+  "sha256" : "971450fed884c9033399e4062f01095ef8ab2af7e54226dfad2b57dba6f18426",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 345（#737 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java。冻结根外的产品面：src/main/java/dev/unimute/boot/ui/SplashArbitration.java、src/main/java/dev/unimute/boot/ui/SplashText.java、src/main/java/dev/unimute/boot/ui/BootProgress.java。判据：读方按写方 playerLines 的结构解析——一条结论占 5 行、用编号行计数，而不是按总行数当条数（此前一条结论会被显示成 5 条拼在一起）。新增 LEGACY_FORMAT 与 UNRECOGNIZED 两态：写方是旧一版时内容不丢、台账点名；格式认不出时屏上直说「格式不认识（加载器与界面不是同一版）」。这一笔不新增拒绝码、不放宽判据，只把「读方按总行数猜条数」换成「按写方声明的结构读」，并把两种不认识的形态显式分出来。",
-  "chainVersion" : "1.2.371"
+  "lastChangeReason" : "批 346（#730 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java。冻结根外的产品面：src/main/java/dev/unimute/host/HostLauncher.java。改动：产品启动路径补写 unimute-arbitration.txt——此前写方只挂在没人用的 LoaderMain 上，产品走的是 HostLauncher，于是界面上永远是「loader wrote no status」。这不是新增能力，是把「写方挂错了地方」这件事纠正：同一份仲裁文件，写的人必须是真正被调用的那条路径。这一笔不新增拒绝码、不放宽判据。另：本笔原 head 还带一份 logs/2026-12-15-1.log.gz，已由作者按「仓库树不做证据仓库」的口径追加一笔删除提交去掉（未改写历史），故本笔文件面只有上面两项。",
+  "chainVersion" : "1.2.372"
 }
