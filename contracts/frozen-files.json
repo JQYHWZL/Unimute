@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.377",
+  "frozenVersion" : "1.2.378",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 351（#753 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 0 / 变更 1 / 移除 0。变更：src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java（67b1a6a1 系列改到 29331273 系列；登记过的方法名 factsOnAHostClassWithoutAnAcceptedPlanAreDropped 与 withoutAnyAcceptedPlanNoRenameIsInstalled 一条未改，本轮只作新增）。新增三条用例正是能证伪今天这个 bug 的形态：anotherMixinWithAPlanOnTheSameHostDoesNotOpenTheDoor（同宿主异 mixin）、theSameMixinWithAPlanOnAnotherHostDoesNotOpenTheDoor（同 mixin 异宿主）、theGateLineIsPrintedEvenWhenNothingWasDropped 与 theGateLineReachesStdoutBeforeAnyRefusal（门行到 stdout，含空集也打）。冻结根外的产品面：src/main/java/dev/unimute/host/LoaderPipeline.java、src/main/java/dev/unimute/host/MemberNamespace.java。判据改动：门改按 (mixin, 宿主类) 对求交——此前只按宿主类，同一宿主上别的 mixin 的计划能替「没有计划的 mixin」开门；崩路径之前把门结论打到 stdout（MEMBER_NAMESPACE gate=… pairs-dropped=…），此前只在异常 detail 里，事故现场一行都找不到。归因 LOADER_DEFECT：这是我们判据粒度错，不是模组缺声明。",
-    "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java（67b1a6a14778f7141eb78a295be9d49e3e138e1eb0a53e61b7e3821291563183 → 293312736f3892df183c6373b1b9186b48d5193a44d0424e834be68a3bb8c332）" ],
+    "reason" : "批 352（#755 单笔，发布阻断项），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java。冻结根外的产品面：src/main/java/dev/unimute/inject/injectAt/MixinMerge.java、src/main/java/dev/unimute/inject/injectAt/TransformRejectionCode.java、src/main/java/dev/unimute/failure/LedgerCodes.java，以及文档 docs/known-gaps.md。改动：混入类的静态初始化此前完全没被合入（MixinMerge 里 clinit 出现 0 次），于是 @Unique static final 字段恒为 null，装真实模组必崩；本笔把混入 <clinit> 体内联进宿主 <clinit>——putstatic 写 static final 只在本类 <clinit> 内合法（JVMS 6.5 的类初始化限制），所以不用 helper 方法；内联前摘掉体尾的 RETURN。新增拒绝码 MERGE_STATIC_INIT_UNIMPLEMENTED，用于「混入 <clinit> 体使用了局部槽」这一形态，且明确是带码拒绝而不是记债继续——这是「能力缺口记债继续」原则的明示例外，理由已写进 docs/known-gaps.md（换一种形态把代码搬进新方法就会改变局部变量表语义，等于替模组改语义）。",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1798,6 +1798,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java（67b1a6a14778f7141eb78a295be9d49e3e138e1eb0a53e61b7e3821291563183 → 293312736f3892df183c6373b1b9186b48d5193a44d0424e834be68a3bb8c332）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 352（#755 单笔，发布阻断项），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java。冻结根外的产品面：src/main/java/dev/unimute/inject/injectAt/MixinMerge.java、src/main/java/dev/unimute/inject/injectAt/TransformRejectionCode.java、src/main/java/dev/unimute/failure/LedgerCodes.java，以及文档 docs/known-gaps.md。改动：混入类的静态初始化此前完全没被合入（MixinMerge 里 clinit 出现 0 次），于是 @Unique static final 字段恒为 null，装真实模组必崩；本笔把混入 <clinit> 体内联进宿主 <clinit>——putstatic 写 static final 只在本类 <clinit> 内合法（JVMS 6.5 的类初始化限制），所以不用 helper 方法；内联前摘掉体尾的 RETURN。新增拒绝码 MERGE_STATIC_INIT_UNIMPLEMENTED，用于「混入 <clinit> 体使用了局部槽」这一形态，且明确是带码拒绝而不是记债继续——这是「能力缺口记债继续」原则的明示例外，理由已写进 docs/known-gaps.md（换一种形态把代码搬进新方法就会改变局部变量表语义，等于替模组改语义）。",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2321,6 +2326,7 @@
     "src/test/java/dev/unimute/inject/injectAt/InjectTransformTest.java" : [ "absentHandlerIsRefusedWithCode", "absentInvokeTargetIsRefusedWithCode", "explicitMinusOneOrdinalMeansAllMatchesRatherThanARefusal", "handlerWithArgumentsIsRefusedWithCode", "headInsertsHandlerCallBeforeFirstInstruction", "headOrdinalBeyondTheSingleSiteIsRefusedWithCode", "invokeInjectionLandsBeforeEveryMatchingCall", "invokeOrdinalSelectsOnlyThatCall", "malformedInvokeTargetIsRefusedWithCode", "nonStaticHandlerIsRefusedWithCode", "oneRefusalDiscardsEveryPlan", "ordinalBeyondMatchesIsRefusedWithCode", "packageVisibleHandlerInAnotherPackageIsRefusedWithCode", "redirectPlanIsRefusedByInjectTransform", "returnInjectionLandsBeforeEveryReturn", "returnOrdinalSelectsOnlyThatReturn", "tailInjectionPointLandsBeforeTheLastReturn", "targetClassMismatchIsRefusedWithCode", "targetMethodAbsentFromClassIsRefusedWithCode", "unreadableHostIsRefusedWithCode", "unregisteredMixinClassIsRefusedWithCode" ],
     "src/test/java/dev/unimute/inject/injectAt/MergeArgHandlerTest.java" : [ "aMemberTheMixinDoesNotDeclareIsRefusedInsteadOfSilentlySkipped", "instanceArgHandlerIsMergedIntoTheHostByMemberName" ],
     "src/test/java/dev/unimute/inject/injectAt/MergedReceiverTypeTest.java" : [ "declares", "mergedInstanceHandlerIsInvokedOnTheHostClass", "mergedStaticHandlerTakesTheHostTypeWhereTheMixinUsedToBe", "overwriteBodyDoesNotKeepTheMixinInLambdaCallSites", "visitFieldInsn", "visitInvokeDynamicInsn", "visitLdcInsn", "visitMethodInsn", "visitTypeInsn" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java" : [ "aHostWithoutAnInitialiserGainsOneCarryingTheMergedBody", "aStaticInitialiserThatUsesLocalSlotsIsRefusedWithItsOwnCode", "frames", "invokeHostInited", "invokeNames", "mergingTheSameMixinTwiceInlinesTheBodyOnce", "theStaticInitialiserOfTheMixinRunsInsideTheHostInitialiser", "visitFieldInsn", "visitFrame", "visitMaxs", "withoutTheStaticInitialiserTheSameFixtureReadsNullAndThrows" ],
     "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" : [ "anExplicitOrdinalInjectsExactlyOneSite", "handlerCalls", "visitMethodInsn", "withoutOrdinalEveryMatchingCallSiteGetsTheInjection" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointFirstMatchTest.java" : [ "call", "multiCandidateEndpointTakesTheFirstAndSaysWhichOne", "singleCandidateEndpointWritesNoSelectionNote" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointUniquenessTest.java" : [ "call", "endpointMatchingNothingIsRefusedAsUnmatched", "endpointMatchingSeveralInstructionsIsRefusedWithEveryCandidateListed", "memberName", "uniqueEndpointPairIsApplied" ],
@@ -4275,6 +4281,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MergedReceiverTypeTest.java",
     "sha256" : "8e0556d6890b19c78eb2a8edbf4c290863c281a9c2fe47992cfa633b209e0169"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java",
+    "sha256" : "b8119ad3fb3630948ab4fecb49501b39c451c998cfad5782ba2e51e80f58128c"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java",
     "sha256" : "c49edbed533df9562eae0b265939d7e962293f18a74d8ec80b0c30e93b125034"
