@@ -8,7 +8,8 @@
 
 - 产品：`unimute`，版本 `0.1.0-beta1`。
 - 源码：`headSha = e765a43c07f524aafbcdb37e5da8a128901caf8f`，`jarDate = 2026-12-13T17:20:26Z`。
-- 产物：`unimute-loader.jar` sha256 `e67c99880848005e89739596b46967a2d7d296a895b94a8e6e8b4a0b7c53db0a`；`unimute-libs` sha256 `ea1e2fdd663abdf63fbcc9e52b5151c6ab3782f3958f23d5f10d2246381db0ba`；随包 libraries 计数 `9`。
+- 产物：`unimute-loader.jar`、`unimute-libs`；随包 libraries 计数 `9`。来源：run `49139840103` / head `e765a43c07f524aafbcdb37e5da8a128901caf8f` / artifact `dist-release-e765a43c…`（artifact 名以 head 前 8 位开头；id 未取到）。
+- **本发产物的 sha256 见随包的 `SHA256SUMS`**：本文件是入库的历史快照，换 head 重打包后这两个值必然变，所以这里不写死。
 - 用途：Minecraft 1.20.1 上装载 Fabric / Forge / NeoForge 三类模组制品。三种加载器只作为**输入格式**，运行期主导是我们自己的宿主。
 
 ### 1.1 本次构建的核对（三行，均取自生成那一次）
