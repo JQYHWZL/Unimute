@@ -44,6 +44,12 @@
 #   --stop-when <spec> 到达目标就主动停（转发给 BootMain）：world-ticks[:N] = 进世界且累计够 N 条
 #                      END_CLIENT_TICK（默认 N=20）。命中后 stop=goal、judgement=goal，退出码 6；
 #                      不给则与旧版一致（只有 --timeout 一条出口，healthy 客户端一律跑到 deadline）。
+#   --entry-class <fqcn>
+#                     入口主类，默认 dev.unimute.boot.UnimuteEntry。换成 net.minecraft.client.main.Main
+#                     就是「卸载后用原版主类起一次」那条验法——**在这里解析一次，别在调用方重建命令行**：
+#                     实测有人为了换主类去拆再拼渲染好的命令行，四次全死在引号/空格上（最后一根稻草是带空格的
+#                     JVM 参数被按空白拆开）。只校验形态（点分、不含空白/引号），类不存在在启动时由 JVM 报
+#                     `Could not find or load main class` 并进证据块——不在脚本里假装能用默认入口兜底。
 #   --probe           构建并装上 tick 探针（scripts/tickprobe）
 #   --log <file>      日志文件（默认 <sandbox>/out/run-<时间戳>.log）
 #   --no-run          只把命令行打印出来，不启动
@@ -113,6 +119,8 @@ LOG=""
 RUN=1
 QUICKPLAY=""
 STOP_WHEN=""
+# 入口主类：默认我们的入口；`--entry-class` 可换成原版主类（验「卸载后仍能起」）。
+ENTRY_CLASS="dev.unimute.boot.UnimuteEntry"
 MAX_HEAP=${UNIMUTE_MAX_HEAP:-2G}
 METASPACE=${UNIMUTE_METASPACE:-512m}
 VERSION=${UNIMUTE_VERSION:-1.20.1}
@@ -137,6 +145,7 @@ while [ $# -gt 0 ]; do
         --timeout) TIMEOUT=$2; shift 2 ;;
         --quickplay) QUICKPLAY=$2; shift 2 ;;
         --stop-when) STOP_WHEN=$2; shift 2 ;;
+        --entry-class) ENTRY_CLASS=$2; shift 2 ;;
         --probe) PROBE=1; shift ;;
         --log) LOG=$2; shift 2 ;;
         --entry-jar) ENTRY_JAR_OVERRIDE=$2; shift 2 ;;
@@ -237,10 +246,20 @@ TOOLCP="$(classpath "$WORKTREE/build/classes/java/main" ${TOOL_JAR_LIST[@]+"${TO
 # 而干净 runner 上那份目录根本不存在（`JAVA_RUNTIME_MISSING`）。这里钉住的是本脚本自己用的那个 java，
 # 并且打一行说清楚钉的是谁——两种来源不许在日志里长得一样。
 echo "SANDBOX_JAVA java=$JAVA source=JAVA_HOME"
+# 入口主类形态校验：点分、每段是合法标识符、不含空白与引号。
+# 类不存在**不在这里判**（游戏主类在 game jar 里，脚本不打开它）：那种情形由 JVM 报
+# `Could not find or load main class <fqcn>`，落到证据块的 stderr 首行——明说原因，不静默回退默认入口。
+if printf '%s' "$ENTRY_CLASS" | grep -q -e '[[:space:]]' -e '"' -e "'"; then
+    fail "[ENTRY_CLASS_INVALID] 入口主类里不能有空白或引号：<$ENTRY_CLASS>（要换主类请用 --entry-class <fqcn>，不要在调用方拼命令行）"
+fi
+if ! printf '%s' "$ENTRY_CLASS" | grep -Eq '^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)+$'; then
+    fail "[ENTRY_CLASS_INVALID] 入口主类不是点分的全限定名：<$ENTRY_CLASS>"
+fi
+
 BOOT_CMD=("$JAVA" -cp "$TOOLCP" dev.unimute.boot.BootMain run
     --meta "$(cygpath -w "$META")" --game-dir "$(cygpath -w "$RUN_DIR")"
     --java "$(cygpath -w "$JAVA")"
-    --entry dev.unimute.boot.UnimuteEntry --entry-jar "$(cygpath -w "$ENTRY_JAR")"
+    --entry "$ENTRY_CLASS" --entry-jar "$(cygpath -w "$ENTRY_JAR")"
     --timeout "$TIMEOUT" --max-heap "$MAX_HEAP" --metaspace "$METASPACE" --version "$VERSION"
     ${GAME_ARG_LIST[@]+"${GAME_ARG_LIST[@]}"})
 # 映射表与仓库根走 JVM 属性：接缝没有映射表就只剩官方名一条路，按 MAPPINGS_ABSENT 拒绝。
@@ -360,7 +379,7 @@ RECIPE="$LOG.recipe"
 printf '%q ' "${BOOT_CMD[@]}" > "$RECIPE"
 printf '\n' >> "$RECIPE"
 
-echo "SANDBOX_RUN sandbox=$SANDBOX gameDir=$RUN_DIR version=$VERSION timeout=${TIMEOUT}s probe=$PROBE quickplay=${QUICKPLAY:-none} stop_when=${STOP_WHEN:-none} heap=$MAX_HEAP game_args=${#GAME_ARG_LIST[@]}"
+echo "SANDBOX_RUN sandbox=$SANDBOX gameDir=$RUN_DIR version=$VERSION timeout=${TIMEOUT}s probe=$PROBE quickplay=${QUICKPLAY:-none} stop_when=${STOP_WHEN:-none} entry_class=$ENTRY_CLASS heap=$MAX_HEAP game_args=${#GAME_ARG_LIST[@]}"
 # 出生区推进的**速率**只有配着这段墙钟才有意义：绝对点数取决于这台机器这段时间有多挤，
 # 而判据脚本要把它当证据打出来（同一份代码实测 300 秒涨 40 点、600 秒涨 17 点）。
 LAUNCH_STARTED=$(date +%s)
