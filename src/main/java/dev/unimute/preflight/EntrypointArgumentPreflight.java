@@ -157,7 +157,8 @@ public final class EntrypointArgumentPreflight {
                     mod.mod().id(),
                     where + " 的参数类型 " + ordered(missing) + " 不在宿主可提供清单内；宿主目前只能提供 "
                             + ordered(provider.suppliedTypes()) + "。宿主没有这些类型在 INIT 阶段的对象来源，"
-                            + "运行期无法调用该入口点，按默认拒绝处理——模组本身合法，缺的是宿主能力"));
+                            + "运行期无法调用该入口点：这一条入口点本次不调用，模组其余部分照常加载"
+                            + "——模组本身合法，缺的是宿主能力"));
             return;
         }
         admissions.add(new Admission(
