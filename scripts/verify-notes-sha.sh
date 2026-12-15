@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# 发布文档里的每个 64 位十六进制串，必须能在 `SHA256SUMS` 里 grep 到。
+# 发布文档里的每个 64 位十六进制串，必须能在本发的 `SHA256SUMS` 里 grep 到。
 #
-# 扫描范围**只看发布文档**，写在下面、并在输出里打印 `scope=`：
-#   docs/release-notes-v1.md   +  docs/release-notes-*.md  +  docs/RELEASE-NOTES-*.md
-#   `--notes <file>` 额外点名的文件（`scripts/release-notes.sh` 拼装出来的 build/release/RELEASE-NOTES-*.md）
+# 扫描范围**只看打包生成的那份发布说明**（写在下面、并在输出里打印 `scope=`）：
+#   build/release/RELEASE-NOTES-*.md      （`scripts/release-notes.sh` 在本发拼装出来的那份）
+#   `--notes <file>` 额外点名的文件
 #
-# **明确不扫** `handoffs/**`、`docs/round*-delivery.md` 这类证据与裁决记录：那里的 64 位串本身就是当轮读数，
-# 不是发布件。把它们纳入，要么被迫截成短前缀、要么让当轮读数无法逐字复核——那等于把证据抹掉。
+# **入册文档（`docs/release-notes-*` / `docs/RELEASE-NOTES-*`）不扫**，理由是同源问题而不是懒：
+# 发布文档里能出现的 sha **只有「本发产物」的**；入册文档写的是某一次历史 build 的产物 sha256，
+# 它和「本发 SHA256SUMS」天然不同源 —— 每次换 head 重新打包，它必然判红，而那个红不代表任何缺陷。
+# 历史读数改用 `run id + head + artifact id` 指认（sha 与单次 build 绑定，不能当历史坐标）。
+#
+# 同理**明确不扫** `handoffs/**`、`docs/round*-delivery.md` 这类证据与裁决记录：那里的 64 位串就是当轮读数，
+# 把它们纳入只会逼人截成短前缀——那等于把证据抹掉。
 # 范围收窄是这条判据的一部分，所以 scope 必须能在输出里读到，而不是藏在一句注释里。
 #
 # 为什么需要这条判据：说明里的产物 sha256 由 `scripts/release-notes.sh` 从 `build-manifest.json` 取，
@@ -31,7 +36,7 @@ SUMS=
 NOTES=()
 
 # 扫描范围（只用这三种形状；新增形状必须写进这里，不许用「所有 .md」偷懒扫全仓）。
-SCOPE_SPEC='docs/release-notes-v1.md docs/release-notes-*.md docs/RELEASE-NOTES-*.md'
+SCOPE_SPEC='build/release/RELEASE-NOTES-*.md'
 
 usage() {
   echo "NOTES_SHA_USAGE [--root <dir>] [--sums <file>] [--notes <file> ...]" >&2
@@ -62,10 +67,7 @@ sums_files=$(grep -cE '^[0-9a-f]{64}  ' "$SUMS" || true)
 SCAN_LIST=$(mktemp) || fail tmp "mktemp 失败"
 trap 'rm -f "$SCAN_LIST"' EXIT
 {
-  for rel in docs/release-notes-v1.md; do
-    [ -f "$ROOT/$rel" ] && printf '%s\n' "$ROOT/$rel"
-  done
-  for p in "$ROOT"/docs/release-notes-*.md "$ROOT"/docs/RELEASE-NOTES-*.md; do
+  for p in "$ROOT"/build/release/RELEASE-NOTES-*.md; do
     [ -f "$p" ] && printf '%s\n' "$p"
   done
   for p in ${NOTES[@]+"${NOTES[@]}"}; do
@@ -76,7 +78,7 @@ trap 'rm -f "$SCAN_LIST"' EXIT
 scan_count=$(wc -l <"$SCAN_LIST" | tr -d ' ')
 echo "NOTES_SHA scope=$SCOPE_SPEC files=$scan_count"
 if [ "${scan_count:-0}" -eq 0 ]; then
-  fail no-scope-file "在 $ROOT 下没有找到任何发布文档（scope=$SCOPE_SPEC）
+  fail no-scope-file "在 $ROOT 下没有找到本发生成的发布说明（scope=$SCOPE_SPEC）
 —— 「没有可校验的东西」不许与「全都校验过」同形"
 fi
 
