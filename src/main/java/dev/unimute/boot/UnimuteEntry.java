@@ -618,7 +618,10 @@ public final class UnimuteEntry {
         // `Unimute 0.0.0-unversioned (1.20.1) - unknown` 就是这样：两个 unknown 谁也没说自己是什么）。
         // 有包内清单（发行件）时一个字都不加——那一串是产物自己的声明。
         String note = versionNote(BuildStamp.UNVERSIONED.equals(launcherVersion), BuildStamp.current().source());
-        return note.isEmpty() ? text : text + " · " + note;
+        // 分隔符必须是 ASCII：这一串会**烤进启动屏的 PNG**（{@code BrandPack} → {@code SplashText.requireAscii}），
+        // 而早期界面只许 ASCII。此前这里用 U+00B7（中点），于是「没有版本」这条诊断被它自己的分隔符
+        // 判成 `UI_EARLY_TEXT_NOT_ASCII` 并拒绝启动——只有无版本产物会红（发行件不触发），所以更该钉死。
+        return note.isEmpty() ? text : text + " / " + note;
     }
 
     /**

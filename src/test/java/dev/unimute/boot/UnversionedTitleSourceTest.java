@@ -40,7 +40,7 @@ class UnversionedTitleSourceTest {
             String note = UnimuteEntry.versionNote(true, BuildStamp.current().source());
             assertTrue(text.startsWith("Unimute " + BuildStamp.UNVERSIONED + " (1.20.1)"),
                     "回退值本身要留在串里（它是产物自报的那一格），实际: " + text);
-            assertTrue(text.endsWith(" · " + note),
+            assertTrue(text.endsWith(" / " + note),
                     "标题尾部必须写出「这一格缺的是什么」，实际: " + text + " / note=" + note);
             assertTrue(note.contains("version"),
                     "来源那一句里得出现 version，否则玩家读不出是版本没打包: " + note);
@@ -81,7 +81,7 @@ class UnversionedTitleSourceTest {
      * 差异本身可断言：两条 `versionString` 唯一的区别就是来源那一截。
      *
      * <p>这条用例钉的是「屏幕说得出缺什么」这一点，而不是某一句文案：无清单时串尾必须是
-     * ` · <versionNote(true, …)>`，有真实版本时串里连那个分隔符都不许出现。
+     * ` / <versionNote(true, …)>`，有真实版本时串里连那个分隔符都不许出现（分隔符必须是 ASCII：这一串会烤进启动屏 PNG）。
      */
     @Test
     void theTitleDiffersOnlyByTheSourceNoteWhenNothingIsPackaged() {
@@ -94,11 +94,11 @@ class UnversionedTitleSourceTest {
             System.setProperty("minecraft.launcher.version", "0.9.9");
             String versioned = UnimuteEntry.versionString("1.20.1");
             String note = UnimuteEntry.versionNote(true, BuildStamp.current().source());
-            assertTrue(unversioned.endsWith(" · " + note),
+            assertTrue(unversioned.endsWith(" / " + note),
                     "无清单时标题尾部必须跟着来源那一截，实际: " + unversioned);
-            assertFalse(versioned.contains(" · "),
+            assertFalse(versioned.contains(" / "),
                     "有真实版本时标题里不许出现来源那一截，实际: " + versioned);
-            assertEquals(versioned.replace("0.9.9", BuildStamp.UNVERSIONED) + " · " + note, unversioned,
+            assertEquals(versioned.replace("0.9.9", BuildStamp.UNVERSIONED) + " / " + note, unversioned,
                     "两条串唯一的区别只该是版本本身与来源那一截: versioned=" + versioned
                             + " unversioned=" + unversioned);
         } finally {
