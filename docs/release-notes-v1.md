@@ -19,7 +19,7 @@
 
 ## 2. 装载面读数（真实制品；只判不装载、不启动游戏）
 
-证据前缀 **E1**：run `49551657526` / head `e4fe5c493c68a8413a63b65ea0730cbdf8768991` / artifact `load-side-acceptance-e4fe5c49…` / `load-side/summary-load.tsv` sha256 `ece0efc49ecaa88b9536bb022369bc99358174cba65954c43af3351fdc55da36`（出处：`handoffs/two-face-reading-e4fe5c49.md` 的「同源凭据」节）。
+证据前缀 **E1**：run `49551657526` / head `e4fe5c493c68a8413a63b65ea0730cbdf8768991` / artifact `load-side-acceptance-e4fe5c49…` / `load-side/summary-load.tsv` 输入指纹（前 8 位）`ece0efc4`（**非发布件，仅指认输入**；完整 sha256 见 `handoffs/two-face-reading-e4fe5c49.md` 的「同源凭据」节，不属于 `SHA256SUMS`）（出处：`handoffs/two-face-reading-e4fe5c49.md` 的「同源凭据」节）。
 
 1. 本批真实制品的装载面读数：**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|1 件}}全生效**（`PASS(load)`）、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|28 件}}进入了运行期但仍有未生效明细**（`PARTIAL_LOAD`）、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|16 件}}在装配阶段被拒绝**（`REFUSED`）；分母固定为 **{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|45 件}}**。以上四个数同 `run 49551657526` / head `e4fe5c49…`（来源：`handoffs/two-face-reading-e4fe5c49.md` 表 A）。
 2. 进入运行期的那批里，**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|23 件}}的未生效明细出现在 GAP 明细中**（`gap-lines>0`），**另有 {{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|5 件}}的债不在 GAP 明细里**（`gap-lines=0` 而 `not-effective-lines>0`，只能从 `LoadReport` 的其它明细看到）。两数同发同引用。
