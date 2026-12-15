@@ -47,7 +47,7 @@ class PlayerVisibleVersionTest {
             // 版本来源那一截（UNIM-171）：测试 JVM 里跑的是 classes 目录、没有包内清单，
             // 所以回退值后面必须跟一句「缺的是什么」——期望用同一个纯函数拼，不另写一份字面量。
             assertEquals("Unimute " + CommandPlanner.LAUNCHER_VERSION + " (1.20.1)" + BuildStamp.titleSuffix()
-                            + " · " + UnimuteEntry.versionNote(true, BuildStamp.current().source()),
+                            + " / " + UnimuteEntry.versionNote(true, BuildStamp.current().source()),
                     text);
             assertFalse(text.toLowerCase(Locale.ROOT).contains("round"),
                     "渲染出来的版本串里出现了内部轮次：" + text);
