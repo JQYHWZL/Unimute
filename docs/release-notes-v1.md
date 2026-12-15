@@ -19,12 +19,12 @@
 
 ## 2. 装载面读数（真实制品；只判不装载、不启动游戏）
 
-证据前缀 **E1**：run `49114973489` / head `118075d49ecb0385eb09edb049195954dcfa66cb` / artifact `16678422025` / `load-side/summary-load.tsv` sha256 `c093773cccfbb9774c1a77273f1b779a933b3f91f7dbd898c84da261633aea0a`。
+证据前缀 **E1**：run `49551657526` / head `e4fe5c493c68a8413a63b65ea0730cbdf8768991` / artifact `load-side-acceptance-e4fe5c49…` / `load-side/summary-load.tsv` sha256 `ece0efc49ecaa88b9536bb022369bc99358174cba65954c43af3351fdc55da36`（出处：`handoffs/two-face-reading-e4fe5c49.md` 的「同源凭据」节）。
 
-1. 本批真实制品的装载面读数：**{{run:49114973489|118075d49ecb0385eb09edb049195954dcfa66cb|1 件}}全生效**（`PASS(load)`）、**{{run:49114973489|118075d49ecb0385eb09edb049195954dcfa66cb|26 件}}进入了运行期但仍有未生效明细**（`PARTIAL_LOAD`）、**{{run:49114973489|118075d49ecb0385eb09edb049195954dcfa66cb|18 件}}在装配阶段被拒绝**（`REFUSED`）；分母固定为 **{{run:49114973489|118075d49ecb0385eb09edb049195954dcfa66cb|45 件}}**。
-2. 进入运行期的那批里，**{{run:49114973489|118075d49ecb0385eb09edb049195954dcfa66cb|21 件}}的未生效明细出现在 GAP 明细中**（`gap-lines>0`），**另有 {{run:49114973489|118075d49ecb0385eb09edb049195954dcfa66cb|5 件}}的债不在 GAP 明细里**（`gap-lines=0` 而 `not-effective-lines>0`，只能从 `LoadReport` 的其它明细看到）。
-3. 本批制品的 **`NOT_MEASURED` 为 {{run:49114973489|118075d49ecb0385eb09edb049195954dcfa66cb|0}}**。`not-effective-lines` 列上的 **{{run:49114973489|118075d49ecb0385eb09edb049195954dcfa66cb|18 处 "-"}} 全部落在被拒绝的制品上**——它表示「装配阶段就被拒、没有进入运行期」，**不是**「判决 PASS 但注入面没评估」。
-4. 本组读数的前提是语料里放了 `fabric-api`：`fabric-api-staged=`**{{run:49114973489|118075d49ecb0385eb09edb049195954dcfa66cb|yes}}**。按四态口径，只有 `no` 或 `UNKNOWN` 会让该组读数不进发布数字。
+1. 本批真实制品的装载面读数：**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|1 件}}全生效**（`PASS(load)`）、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|28 件}}进入了运行期但仍有未生效明细**（`PARTIAL_LOAD`）、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|16 件}}在装配阶段被拒绝**（`REFUSED`）；分母固定为 **{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|45 件}}**。以上四个数同 `run 49551657526` / head `e4fe5c49…`（来源：`handoffs/two-face-reading-e4fe5c49.md` 表 A）。
+2. 进入运行期的那批里，**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|23 件}}的未生效明细出现在 GAP 明细中**（`gap-lines>0`），**另有 {{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|5 件}}的债不在 GAP 明细里**（`gap-lines=0` 而 `not-effective-lines>0`，只能从 `LoadReport` 的其它明细看到）。两数同发同引用。
+3. 被拒绝的那 **{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|16 件}}**在装载面无缺口读数——表 A 里它们的 `partial-report-artifacts` / `gap-detail-lines` 记 `-`（不是 0）。`NOT_MEASURED` 与本表自洽校验见 `handoffs/two-face-reading-e4fe5c49.md`：`gap-lines=1098 == kind=GAP 行数=1098`。
+4. 本组读数的前提是语料里放了 `fabric-api`：表 A 内有 `fabric-api-0.92.12+1.20.1.jar` 一件。**`fabric-api-staged` 栏本表未给，记「未取到」**——按四态口径，只有 `no` 或 `UNKNOWN` 会让该组读数不进发布数字，所以这一栏缺了就要在下一次读数里补。
 5. 上列数字的口径是**装载面**（`HostLauncher.assemble` 真装配、不启动游戏）。它与**计划面**（转换 + 预检，不装载）**两栏并列**给出，**不合并成一个通过率**；同一批的计划面读数另见「计划面」一栏。
 
 **不写进本说明的三种写法**：任何单一「通过率 / 可用率」（全生效件数极少，折成百分比会被读成「几乎跑不动」）；把「债在 GAP 明细里」与「债不在 GAP 明细里」两批合并成一句「部分可用」；把被拒绝的制品写成「没生效」（被拒是没进运行期，与「进了但带债」不同屏比较）。
@@ -33,10 +33,12 @@
 
 | 栏 | 数 | 出处 |
 | --- | --- | --- |
-| `model-unreferenced`（被声明但**没有任何引用闭包覆盖**的模型） | `{{run:<run-id>|<40 位 head>|model-unreferenced 数}}` | 与装载面同发（或按权威表指定） |
-| `closure`（进入引用闭包、会被原版装载的模型） | `{{run:<run-id>|<40 位 head>|closure 数}}` | 同上 |
+| 声明数（`client-mods`） | `{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|166 条}}` | 表 B「客户端声明两列」，直接从 `clientDeclarations.mods[]` 取，与逐件 stdout 的 `client declarations mod=…` 行逐字对上 |
+| 对账（`checked` / `mismatched`） | `{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|166 条 / 0 条}}` | 同上；`client-jars=45`、`absent-jars=0`、`unchecked=0` |
 
-两栏各带 `run + head`，**不合成一个数**，也不进 §2 的件数与比率。
+**两栏各带 `run + head`，不合成一个数**，也不进 §2 的件数与比率。
+
+> **未取到**：原先设想的 `model-unreferenced` / `closure` 两列**本表没有**（表 B 只有上面两栏），记「未取到」；等逐件 tsv 补出这两列再填，不从日志里摘。
 
 ## 3. 运行期证据（`gameTest` 首次真跑）
 
@@ -51,7 +53,9 @@
 
 ## 4. 计划面读数
 
-{{run:<同发 run-id>|<同发 40 位 head>|`ACCEPTANCE_BATCH group=all` 那一行原文}}
+同发（`run 49551657526` / head `e4fe5c49…`）的计划面：**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|4 件}}`PLAN_OK`**、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|25 件}}`PLAN_PARTIAL`**、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|1 件}}`REFUSED_OURS`**、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|7 件}}`REFUSED_MOD_DEFECT`**、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|8 件}}`REFUSED_MOD_DEPENDENCY`**（合计 45）。
+
+**计划面与装载面两栏并列，不合并成一个通过率**：同一件在两面的判决可以不同（例：`Patchouli-1.20.1-85-FORGE.jar` 计划面 `PLAN_OK`、装载面 `PARTIAL_LOAD`），逐件对照见 `handoffs/two-face-reading-e4fe5c49.md` 表 A。
 
 ## 5. 不覆盖什么
 
