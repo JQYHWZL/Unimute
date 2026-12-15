@@ -253,6 +253,16 @@ public enum TransformRejectionCode {
     /** 处理器把 Mixin 类自己当类型用（NEW / checkcast / 类常量），合入后没有对应物。 */
     MERGE_SELF_TYPE_REFERENCE,
 
+    /**
+     * 混入类的静态初始化体我们搬不了：它的体用了局部变量槽。
+     *
+     * <p><b>归我方债</b>：上游 Mixin 把这段体并进目标类的 {@code <clinit>}，两段体共用同一个局部变量数组而
+     * 上游另有自己的槽分配；我们内联时没有第二套编号，接进去就会与宿主那一段互相踩槽。所以这一档带码拒绝、
+     * 不写一份「可能对」的字节——半搬的后果是宿主读到一个恒为 null 的静态字段（{@code <clinit>} 里 NPE），
+     * 那比少一个功能难查得多。
+     */
+    MERGE_STATIC_INIT_UNIMPLEMENTED,
+
     /** 实例处理器要注入的目标方法是 {@code static}，没有 {@code this} 可传给处理器。 */
     MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD
 }
