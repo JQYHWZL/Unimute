@@ -65,11 +65,73 @@
 
 ## 6. MixinExtras 与「一族」条目
 
-一个总数说明不了问题：读者无法判断是「少支持了一样东西」还是「这一族我们全没做」。所以本说明里凡出现「一族 / N 件」，都必须能下钻到逐件：制品名、缺的注解或形态（带码）、证据行（`run id + head` 或 `文件:行`）。
+一个总数说明不了问题：读者无法判断是「少支持了一样东西」还是「这一族我们全没做」。所以凡出现「一族 / N 件」，都应能下钻到逐件：制品名、缺的形态（带码）、证据行原文。
 
-- **MixinExtras**：{{未取到:G-29 尚未立项，逐件清单（制品名 / 缺的注解或形态带码 / 证据行）未生成}}
-- **家族歧义与继承余量**：{{未取到:逐件清单未生成；只按 docs/known-gaps.md 的条目编号引用}}
-- **装载面三族余量**（`CLIENT_UNMAPPED` / `EVENT_UNMAPPED` / `CLIENT_GUI_CUSTOMIZE`）：{{未取到:逐件清单未生成；口径见 docs/known-gaps.md}}
+### 6.1 逐件表实际给了哪些列（先对照，再抄）
+
+来源：`handoffs/two-face-reading-e4fe5c49-per-artifact.tsv`（45 数据行，文件头注明 `run=49551657526` / `head=e4fe5c49…`，全表同一发）。
+
+| 我们要的列 | 本表是否有 | 说明 |
+| --- | --- | --- |
+| `artifact` | **有** | 第 1 列 `artifact` |
+| `shape`（缺失形态或码） | **无** | 只有 `first-gap`（**每件一条首条码**），不是全量形态清单 |
+| `evidence`（证据行原文） | **无** | 无任何日志原文列 |
+| `run` | **有（表头）** | 不在数据列里，在文件头注释 `run=49551657526` |
+| `head` | **有（表头）** | 同上，`head=e4fe5c49…` |
+
+**所以下面三张清单只能给「首条缺口码 = 该族」的件**，不是全量命中清单；`shape` 与 `evidence` 两列记「**未取到：本表无该列**」。
+
+### 6.2 MixinExtras
+
+`first-gap` 列里 **`MIXIN_INJECTOR_UNSUPPORTED` 0 行**。这**不等于**「没有被 MixinExtras 命中」——`first-gap` 只取每件的第一条码，MixinExtras 若排在某件缺口的第二条就不会出现在这一列。
+
+- **未取到：本表无 `shape` / `evidence` 列**，也没有按码聚合的逐件明细，因此本版**给不出** MixinExtras 的逐件清单。
+- 下一次要补：`shape`（每件的注入族码）与 `evidence`（该件的 `refusal`/`DEBT` 原文），来源应为 `load-side` 的逐件 stdout（`load-side/logs/<artifact>.stdout`，与表 A 同一发 `run 49551657526`）。
+
+### 6.3 家族歧义与继承余量
+
+本表 `first-gap=LOADER_FAMILY_AMBIGUOUS` 的件：
+
+| 制品名 | 首条缺口码 | run | head |
+| --- | --- | --- | --- |
+| `BadOptimizations-3.0.1-1.20.1.jar` | `LOADER_FAMILY_AMBIGUOUS` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+
+**行数与正文口径不同，以表为准并说明分母**：表内 **1 行**（只数首条码）、`docs/known-gaps.md` G-18 行写「家族歧义 2 件」——两者分母不同（前者=首条码件数，后者=该族命中件数），**不是**同一口径的偏差。`shape` / `evidence` 记「未取到」。
+
+### 6.4 装载面三族余量（`CLIENT_UNMAPPED` / `EVENT_UNMAPPED` / `CLIENT_GUI_CUSTOMIZE`）
+
+本表 `first-gap` 命中这三族的件：
+
+| 制品名 | 首条缺口码 | run | head |
+| --- | --- | --- | --- |
+| `sodium-fabric-0.5.13+mc1.20.1.jar` | `CLIENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `FarmersDelight-1.20.1-1.3.4.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `Patchouli-1.20.1-85-FABRIC.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `Patchouli-1.20.1-85-FORGE.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `Placebo-1.20.1-8.6.3.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `PuzzlesLib-v8.1.36-1.20.1-Forge.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `architectury-9.2.14-forge.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `balm-forge-1.20.1-7.3.44.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `create-1.20.1-6.0.8.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `curios-forge-5.14.1+1.20.1.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `embeddium-0.3.31+mc1.20.1.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `fabric-api-0.92.12+1.20.1.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `geckolib-forge-1.20.1-4.8.6.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `journeymap-forge-1.20.1-6.0.8.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `modernfix-forge-5.28.9+mc1.20.1.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `modmenu-7.2.2.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `touhoulittlemaid-1.5.3-forge+mc1.20.1.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `trinkets-3.7.2.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+| `xaerominimap-forge-1.20.1-26.6.0.jar` | `EVENT_UNMAPPED` | `49551657526` | `e4fe5c493c68a8413a63b65ea0730cbdf8768991` |
+
+**行数与口径**：表内 **19 行**（`CLIENT_UNMAPPED` 1 + `EVENT_UNMAPPED` 18，只数首条码）。本版正文另有「`CLIENT_UNMAPPED 2277 行`」「`EVENT_UNMAPPED 542 行`」——那是**行数**，与本表的**首条码件数**不同分母，两处不可相加或互推。`shape` / `evidence` 记「未取到」。
+
+### 6.5 下一次要补什么
+
+| 缺的列 | 来源应为 |
+| --- | --- |
+| `shape`（每件的注入族码 / 缺口形态） | `load-side/logs/<artifact>.stdout` 的 `refusal` / `DEBT` 行按件聚合（同一发 `run 49551657526`） |
+| `evidence`（证据行原文） | 同上，取该行原文，不改写 |
 
 ## 7. 数字口径
 
