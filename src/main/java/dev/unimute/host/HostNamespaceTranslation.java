@@ -51,6 +51,31 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
             new java.util.concurrent.atomic.AtomicLong();
     private static final java.util.concurrent.atomic.AtomicLong MEMBER_TRANSLATED =
             new java.util.concurrent.atomic.AtomicLong();
+    /** 裸名投影的五态计数：一次 dispatch 就能把「没走到 / 表空 / 键形态不对 / 三态分布」全分开。 */
+    private static final java.util.concurrent.atomic.AtomicLong BARE_REQUESTED =
+            new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong BARE_PROJECTED =
+            new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong BARE_NOT_COVERED =
+            new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong BARE_FOREIGN =
+            new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong BARE_UNAVAILABLE =
+            new java.util.concurrent.atomic.AtomicLong();
+
+    /** 裸名投影的自证行：五态各一列，0 也照打——否则「没走到」与「走到了但三态都是 0」分不清。 */
+    static String bareProjectionLine() {
+        return "injection bare-projection requested=" + BARE_REQUESTED.get()
+                + " projected=" + BARE_PROJECTED.get()
+                + " not-covered=" + BARE_NOT_COVERED.get()
+                + " foreign=" + BARE_FOREIGN.get()
+                + " unavailable=" + BARE_UNAVAILABLE.get()
+                + " refmaps=" + REFMAP_SIZE;
+    }
+
+    /** 本次装配手上有的 refmap 张数：0 说明这条路上根本没读到表，与「键对不上」是两件事。 */
+    private static volatile int REFMAP_SIZE;
+
     /** refmap 命中数：与 translated 分开计，否则「表里没翻出」与「refmap 根本没读到」分不清。 */
     private static final java.util.concurrent.atomic.AtomicLong MEMBER_FROM_REFMAP =
             new java.util.concurrent.atomic.AtomicLong();
@@ -91,6 +116,12 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         MEMBER_REQUESTED.set(0);
         MEMBER_TRANSLATED.set(0);
         MEMBER_FROM_REFMAP.set(0);
+        BARE_REQUESTED.set(0);
+        BARE_PROJECTED.set(0);
+        BARE_NOT_COVERED.set(0);
+        BARE_FOREIGN.set(0);
+        BARE_UNAVAILABLE.set(0);
+        REFMAP_SIZE = refMaps.size();
         List<HostNameMappings> tables = ModByteProjection.srgBridge()
                 .map(ModByteProjection.SrgBridge::tables)
                 .orElse(List.of());
@@ -151,9 +182,16 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         // 缺席用 Optional 表达、并落成 {@code Unavailable} 那一态带出去：
         // 早先用「表为空就返回空集」的写法，会把「这张表没拿到」与「表里没有这个名字」折成同一个返回值，
         // 而那正是今天 `NULL-GUARD-DEFAULT` 抓的形态（同一个判据里两条口径）。
+        BARE_REQUESTED.incrementAndGet();
         RefMap.BareProjection projection = refMapFor(mixinClassInternal)
                 .map(map -> map.projectBareName(mixinClassInternal, translatedClassInternal, name))
                 .orElseGet(() -> new RefMap.BareProjection.Unavailable(mixinClassInternal, name));
+        switch (projection) {
+            case RefMap.BareProjection.Projected ignored -> BARE_PROJECTED.incrementAndGet();
+            case RefMap.BareProjection.ForeignOwner ignored -> BARE_FOREIGN.incrementAndGet();
+            case RefMap.BareProjection.NotCovered ignored -> BARE_NOT_COVERED.incrementAndGet();
+            case RefMap.BareProjection.Unavailable ignored -> BARE_UNAVAILABLE.incrementAndGet();
+        }
         if (projection instanceof RefMap.BareProjection.Projected projected) {
             MEMBER_FROM_REFMAP.incrementAndGet();
             // 只回名字：上游对裸名的语义是「该名字的全部重载」，重载展开由调用方按宿主成员表做。
@@ -170,8 +208,13 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
 
     /** 混合类 → 该制品的 refmap；两种键写法都试（JSON 的键没有统一形态）。没有就是空。 */
     private java.util.Optional<RefMap> refMapFor(String mixinClassInternal) {
-        return java.util.Optional.ofNullable(refMaps.get(mixinClassInternal))
-                .or(() -> java.util.Optional.ofNullable(refMaps.get(mixinClassInternal.replace('/', '.'))));
+        for (String key : RefMap.mixinKeyForms(mixinClassInternal)) {
+            java.util.Optional<RefMap> found = java.util.Optional.ofNullable(refMaps.get(key));
+            if (found.isPresent()) {
+                return found;
+            }
+        }
+        return java.util.Optional.empty();
     }
 
     /** refmap 的成员值 → 裸名：方法取 {@code name(desc)} 的 name，字段取 {@code name:desc} 的 name。 */
@@ -188,9 +231,9 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
     private Optional<String> refMapName(String mixinClassInternal, String name, String descriptor) {
         // 「这个混合类没有 refmap」与「refmap 里没有这一条」都是正常缺席，用 Optional 链表达：
         // null 守卫一旦返回空，读代码的人分不清它是「缺席」还是「漏了」。
-        return Optional.ofNullable(refMaps.get(mixinClassInternal))
-                .or(() -> Optional.ofNullable(refMaps.get(mixinClassInternal.replace('/', '.'))))
-                .flatMap(map -> List.of(mixinClassInternal, mixinClassInternal.replace('/', '.')).stream()
+        // 键的写法三态共用一份（{@link RefMap#mixinKeyForms}）：点分输入、内部名表，只试一个方向等于没试。
+        return refMapFor(mixinClassInternal)
+                .flatMap(map -> RefMap.mixinKeyForms(mixinClassInternal).stream()
                         .flatMap(mixinKey -> List.of(name + descriptor, name + ":" + descriptor, name).stream()
                                 .map(key -> map.renameMemberExact(mixinKey, key)))
                         .flatMap(Optional::stream)
