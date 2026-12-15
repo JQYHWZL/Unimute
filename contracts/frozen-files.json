@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.367",
+  "frozenVersion" : "1.2.368",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 341（#702 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/convert/RefMapBareNameProjectionTest.java（四条：Projected / NotCovered / ForeignOwner / Unavailable 各一条）。冻结根外的产品面：src/main/java/dev/unimute/convert/RefMap.java、src/main/java/dev/unimute/inject/SrgMemberProjection.java（补 translateBareName，default 未动）、src/main/java/dev/unimute/host/HostNamespaceTranslation.java。判据：裸名选择器查成员前先按该制品自己的 refmap 投影成 owner#name(desc)，结果是四态——Projected（投影出来了）/ NotCovered（表读了但没有这个名字，归我方债）/ ForeignOwner（只记 bare-refmap-foreign，不判成员不存在）/ Unavailable（这一份混合类没有可用表）；map==null 的静默空返回已消除，absence 由 Unavailable 带出去，而不许折成空集——否则「我们没取到表」与「查了这个名字不存在」在数据上同形。不改判据宽度、不把找不到当放过。",
-    "added" : [ "src/test/java/dev/unimute/convert/RefMapBareNameProjectionTest.java" ],
+    "reason" : "批 342（#722 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java。冻结根外的产品面：src/main/java/dev/unimute/host/builtin/ModsScreen.java、src/main/java/dev/unimute/host/builtin/ModsScreenView.java。改动：Mods 屏补整屏遮罩与不透明面板（此前面板半透明，底下的世界与残影会透上来，读不清）；底栏按钮矩形改由面板推出，不再用 height-26 这类与面板无关的常量写死；绘制层序与 Tab 顺序由 widgetPlan() 单一来源决定，绘制与命中共用同一份顺序，避免出现「看得见但点不到」与「点得到但看不见」。这一笔不改判据、不新增拒绝码，只把屏幕布局的唯一来源收拢。",
+    "added" : [ "src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1748,6 +1748,11 @@
     "added" : [ "src/test/java/dev/unimute/convert/RefMapBareNameProjectionTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 342（#722 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java。冻结根外的产品面：src/main/java/dev/unimute/host/builtin/ModsScreen.java、src/main/java/dev/unimute/host/builtin/ModsScreenView.java。改动：Mods 屏补整屏遮罩与不透明面板（此前面板半透明，底下的世界与残影会透上来，读不清）；底栏按钮矩形改由面板推出，不再用 height-26 这类与面板无关的常量写死；绘制层序与 Tab 顺序由 widgetPlan() 单一来源决定，绘制与命中共用同一份顺序，避免出现「看得见但点不到」与「点得到但看不见」。这一笔不改判据、不新增拒绝码，只把屏幕布局的唯一来源收拢。",
+    "added" : [ "src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2174,6 +2179,7 @@
     "src/test/java/dev/unimute/host/builtin/LoadOutcomeModelTest.java" : [ "artifactThatCannotBeJudgedIsARowTooAndIsCounted", "narrowScreenWrapsInsteadOfTruncatingTheReason", "numbersComeFromTheSameObjectThatIsWrittenToTheReportFile", "pagesCoverEveryRowAndRefuseToRenderAnEmptyPageInsteadOfDroppingRows", "refusedArtifactOccupiesARowJustLikeTheOnesThatLoaded", "reportThatCannotBeComputedShowsUnknownInsteadOfZero" ],
     "src/test/java/dev/unimute/host/builtin/ModsButtonSelftestTriggerTest.java" : [ "aLookalikeModeDoesNotTrigger", "aLookalikeModeWithActionsDoesNotTrigger", "absentPropertyDoesNotTrigger", "clearProperty", "modsWithAnActionSequenceTriggers", "plainModsTriggers" ],
     "src/test/java/dev/unimute/host/builtin/ModsCountsLineTest.java" : [ "aMissingSummaryIsNotSilentlyTreatedAsEmpty", "aRefusedArtifactNeverCountsAsLoaded", "anUnavailableReportSaysUnknownInsteadOfZero", "countsComeFromTheReportsOwnSummaryNotFromASecondCalculation" ],
+    "src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java" : [ "everyWidgetSitsOnAPanel", "everyWidgetStaysInsideTheWindow", "inside", "onSomePanel", "overlaps", "theBottomButtonsSitInsideTheFooter", "theFooterNeverOverlapsTheListArea", "theMaskCoversTheWholeWindowAndIsPaintedFirst", "theTabOrderMatchesTheVisualOrder", "toString", "visibleRows" ],
     "src/test/java/dev/unimute/host/builtin/ModsScreenLayoutTest.java" : [ "aSmallWindowStillProducesSaneRects", "assertNoOverlap", "theFooterHasRoomForTwoTextLines", "theSearchBoxStopsBeforeTheSortButton", "theTextBearingRectsNeverOverlap" ],
     "src/test/java/dev/unimute/host/builtin/ModsScreenPagingTest.java" : [ "anEmptyDetailHasOnlyPageZero", "contentShorterThanOneScreenStillSitsOnPageZero", "endGoesToTheLastPagesFirstLine", "keysWeDoNotHandleSaySo", "pageDownFromASectionStartMovesByOnePage", "pageDownNeverPassesTheLastPage", "pageUpAndHomeGoBackwardsAndStopAtZero" ],
     "src/test/java/dev/unimute/host/builtin/ModsScreenRowGeometryTest.java" : [ "hitTestIsTheInverseOfRowPlacementForEveryScrollOffset", "theOldFormulaWithoutScrollOffsetLandsOnADifferentRow" ],
@@ -3924,6 +3930,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/builtin/ModsCountsLineTest.java",
     "sha256" : "26c5ec34a42d532ebe2958c01fd5fcdd3b4d1bc19c2f5d8133b6c14be8d59f87"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java",
+    "sha256" : "5a086f04b3f03a83cd3842dd35373c8c999da7feb5f1288a42957a087dc6df5f"
   }, {
     "path" : "src/test/java/dev/unimute/host/builtin/ModsScreenLayoutTest.java",
     "sha256" : "6b12c9aa744187d9bcd932bf607ef85d6845222db667f198214df6de9dca02f4"

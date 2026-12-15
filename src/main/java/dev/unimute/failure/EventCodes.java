@@ -303,6 +303,20 @@ public final class EventCodes {
     public static final String UNSELECTED_DESCRIPTOR_DECLARATION = "UNSELECTED_DESCRIPTOR_DECLARATION";
 
     /**
+     * 这份 jar 没有携带构建清单（{@code /unimute-build.properties} 不在），版本与来源无法确认。
+     *
+     * <p>人话：这份 jar 没有携带构建清单，版本与来源无法确认。
+     *
+     * <p>为什么算事件而不是拒绝：构建清单只回答「这是谁、哪一次构建出来的」，不回答「这份制品能不能
+     * 加载」。没有它我们照旧按 UMIR 判据处理模组，判决不受影响；把它记成拒绝，等于把一个打包形态问题
+     * 变成一次加载失败，而玩家看到的会是「加载器拒绝了我的模组」。
+     *
+     * <p>与版本串 {@code version=0.0.0-unversioned} 是同一件事的两半：版本串答「我们对外报什么版本」，
+     * 这个码答「那个版本号为什么不可信」。只有一半时，读报表的人会把占位版本当成真版本。
+     */
+    public static final String UNVERSIONED_SOURCE = "UNVERSIONED_SOURCE";
+
+    /**
      * 放行前的 trace 自检没过：**装配期崩溃标记**，不是拒绝。
      *
      * <p>它讲的是「我们自己装配出来的 trace 不成立」（inputs 为空、记账记重、阶段序列断了）——全由我们生成，
@@ -346,6 +360,7 @@ public final class EventCodes {
             MANIFEST_PATH_UNSAFE,
             NESTED_MOD_ID_COLLIDES,
             UNSELECTED_DESCRIPTOR_DECLARATION,
+            UNVERSIONED_SOURCE,
             TRACE_INVALID);
 
     private EventCodes() {}

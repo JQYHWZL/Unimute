@@ -65,20 +65,123 @@ public final class ModsScreen {
     /** 排序按钮（A-Z / Z-A）的宽度：搜索框的右边界由它扣出来，文字因此不会压到按钮上。 */
     private static final int SORT_WIDTH = 44;
 
-    /** 底栏按钮行的高度与它离窗口底的距离（与 {@code buildWidgets} 里那两个按钮同一份）。 */
+    /**
+     * 底栏按钮行的高度、宽度，以及按钮行下边界离**底栏面板下边界**的距离。
+     *
+     * <p>三个数只被 {@link #layout} 用：按钮矩形由底栏矩形推出来，不再有「建控件一处、画面板一处」
+     * 两套算式——此前 y 写 {@code height - 26}、底栏面板底写 {@code height - 8}，按钮因此比面板多探 2px，
+     * 下沿露出屏外的残留像素（截图里 Done / Open Folder 就像被裁掉一截）。
+     */
     private static final int BUTTON_HEIGHT = 20;
     private static final int BUTTON_BOTTOM_GAP = 6;
+    /** 底栏动作按钮的宽度（Done / Open Folder 同宽，放不下时按底栏宽度收窄）。 */
+    private static final int ACTION_WIDTH = 120;
     /** 面板内边距：底色不许顶到窗口边，字也不许贴着面板边起笔。 */
     private static final int PADDING = 8;
     /** 两块面板之间的缝：左侧列表与右侧详情各占一块，谁也不压谁。 */
     private static final int GAP = 8;
     /** 行距的额外留白；行距本身由字体行高算（{@code class_327#field_2000}），不写死。 */
     private static final int LINE_GAP = 3;
-    private static final int PANEL_COLOR = 0xE0101010;
+    /**
+     * 面板底色：**不透明**。
+     *
+     * <p>此前是 {@code 0xE0…}（88%），底下的按钮与世界像素能透出 12%——截图里「文字发灰、底下透出世界」
+     * 除了缺遮罩，面板自己也在透。原版 Mods 屏的面板就是不透明的，这里照它。
+     */
+    private static final int PANEL_COLOR = 0xFF101010;
+
+    /**
+     * 整屏遮罩：画在所有面板与控件之下，把「屏打开之前留在帧缓冲里的那些像素」压掉。
+     *
+     * <p>为什么必须有它：1.20.1 的 {@code class_437#method_25420}（{@code renderBackground}）只在
+     * {@code client.world != null} 时画（字节码里就是一条 {@code ifnull}），而这一屏是从标题屏点开的，
+     * 于是整屏**一条背景都没画**，标题屏的按钮与全景原样留在下面——截图中间那道 8px 缝里
+     * 「半截按钮」、两侧与下沿透出的世界像素，全是这个原因。
+     *
+     * <p>为什么取 {@code 0xF0} 而不是原版那一档 {@code 0xC0}：屏打开时底下是**上一屏的残留**（不是世界，
+     * 没有哪一帧会重画它），{@code 0xC0} 会把它按 25% 透出来。{@code 0xF0} 只剩 6%：亮度 198 的按钮面
+     * 乘下来约 12，与面板底的 16 分不开；同时它仍然是半透明（不是把世界盖死）。
+     */
+    private static final int MASK_COLOR = 0xF0101010;
+
     private static final int TOOLTIP_COLOR = 0xF0100010;
     private static final int TEXT_COLOR = 0xFFFFFF;
     private static final int HEADLINE_COLOR = 0xFFFF80;
     private static final int FOOTER_COLOR = 0xA0A0A0;
+
+    /**
+     * 一帧的绘制层，**自下而上**。
+     *
+     * <p>这四层此前是乱的：原版的按钮由 {@code super.method_25394} 画在「我们画面板」之前，
+     * 于是半透明面板盖在按钮上（字发灰）；遮罩根本不存在。现在顺序固定成
+     * 遮罩 → 面板 → 控件（按钮）→ 文字，由 {@link ModsScreenView#method_25394} 逐层调用，
+     * 并且每一层画之前都记一笔到 {@link #painted}，帧末用 {@link #layerOrderViolation} 自证。
+     */
+    enum Layer {
+        MASK,
+        PANELS,
+        WIDGETS,
+        CONTENT
+    }
+
+    /** 本帧应有的层序（唯一来源）：用例断言它，绘制路径也按它自证。 */
+    static final List<Layer> FRAME = List.of(Layer.MASK, Layer.PANELS, Layer.WIDGETS, Layer.CONTENT);
+
+    /** 本帧实际画过的层，按调用顺序追加；{@link #beginFrame} 清空。 */
+    private static final List<Layer> painted = new java.util.ArrayList<>(FRAME.size());
+
+    /** 上一次报过的层序违规（同一句只报一次，别每帧刷屏）。 */
+    private static String lastLayerViolation = "-";
+
+    /** 帧首：清账。**必须**在 {@link #paintBackdrop} 之前调，否则上一帧的层会串进来。 */
+    static void beginFrame() {
+        painted.clear();
+    }
+
+    /** 记一笔「这一层正在画」。绘制入口自己调，别的路径不许写这个列表。 */
+    static void painted(Layer layer) {
+        painted.add(layer);
+    }
+
+    /** 控件层（原版的按钮由 {@code super.method_25394} 画）即将开始：记账点写在调用点旁边，不改绘制顺序。 */
+    static void enterWidgets() {
+        painted(Layer.WIDGETS);
+    }
+
+    /**
+     * 层序判据（纯函数）：{@code order} 不是 {@link #FRAME} 的前缀就返回一句人话，是就返回 {@code null}。
+     *
+     * <p>写成纯函数是为了让用例能在**不起游戏**的情况下钉住它，并且能钉住反例：
+     * {@code [PANELS, MASK]} 必须被判成违规——只断言正例的话，这个判据可能从没真的分过类。
+     */
+    static String layerOrderViolation(List<Layer> order) {
+        List<Layer> expected = FRAME.subList(0, Math.min(order.size(), FRAME.size()));
+        if (expected.equals(order)) {
+            return null;
+        }
+        return "绘制顺序应为 " + FRAME + "，本帧实际 " + order;
+    }
+
+    /** 本帧画过的层，形如 {@code mask>panels>widgets>content}（几何自证行与用例读它）。 */
+    static String layerEvidence() {
+        StringBuilder text = new StringBuilder();
+        for (Layer layer : painted) {
+            if (text.length() > 0) {
+                text.append('>');
+            }
+            text.append(layer.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        return text.toString();
+    }
+
+    /** 帧末自证：层序与 {@link #FRAME} 不符就写一行（同一句只写一次）。 */
+    private static void reportLayerOrder() {
+        String violation = layerOrderViolation(List.copyOf(painted));
+        if (violation != null && !violation.equals(lastLayerViolation)) {
+            lastLayerViolation = violation;
+            System.out.println("unimute ui mods layer-order violated: " + violation);
+        }
+    }
 
     /**
      * 右栏摘要里「放弃了多少能力」那一行的前缀：**第三方口吻**（主语是加载器，不是「我们」）。
@@ -313,37 +416,29 @@ public final class ModsScreen {
         ScreenSupport.invoke(ScreenSupport.declaredMethod(screen.getClass(), "method_37067"), screen);
         // 第一行是报告摘要（进入这一屏先看到「进了多少 / 共多少 / 带缺口多少」），制品从第二行起。
         String summaryLabel = summaryLabel();
-        ScreenSupport.addButton(screen, api.fit(font, summaryLabel, layout.summary().width()),
-                layout.summary().left(), layout.summary().top(),
-                layout.summary().width(), layout.summary().height(), ModsScreen::selectSummary);
         rowLabels = new String[rows.size()];
         rowLabelsElided = new boolean[rows.size()];
         rowSubtitles = new String[rows.size()];
+        int widest = 0;
+        List<RowSlot> visible = new java.util.ArrayList<>(count);
         for (int index = 0; index < rows.size(); index++) {
             LoadOutcomeModel.Row entry = rows.get(index);
             rowLabels[index] = entry.artifact();
             rowSubtitles[index] = subtitle(entry);
         }
-        int widest = 0;
         for (int index = listOffset; index < listOffset + count; index++) {
-            final int row = index;
             String fitted = api.fit(font, rowLabels[index], rowLabelWidth());
             rowLabelsElided[index] = !fitted.equals(rowLabels[index]);
             widest = Math.max(widest, api.fontWidth(font, rowLabels[index]));
-            ScreenSupport.addButton(screen, fitted, rowsLeft(), rowTop(top, listOffset, index),
-                    rowLabelWidth(), ROW_HEIGHT - 4, () -> select(row));
+            visible.add(new RowSlot(index, fitted));
         }
-        // 底部按钮按 Forge ModListScreen.init() 的排法：Done 在最左那一块（Forge: dimensions(listWidth+6,
-        // height-26, 200, 20)），其余动作排在它右边。文案用英文（门面默认英文）。
-        // 排序按钮贴左列表头右上角：文案就是**当前**方向（点一下换向），与 Forge 的排序控件同一语义。
-        // 排序按钮落在搜索行右端、由同一个矩形给出位置：搜索文字因此永远画不到它上面。
-        ScreenSupport.addButton(screen, descending ? "Z-A" : "A-Z",
-                layout.sort().left(), layout.sort().top(), layout.sort().width(), layout.sort().height(),
-                ModsScreen::toggleSort);
-        ScreenSupport.addButton(screen, "Done", listPanelLeft() + 6, layout.buttonsTop(), 120, BUTTON_HEIGHT,
-                ModsScreen::closeScreen);
-        ScreenSupport.addButton(screen, "Open Folder", listPanelLeft() + 132, layout.buttonsTop(), 120,
-                BUTTON_HEIGHT, ModsScreen::openModsFolder);
+        // 控件的顺序只来自 widgetPlan：Tab 焦点顺序（原版按添加顺序排）与视觉的上下顺序因此是同一份。
+        List<Widget> plan = widgetPlan(layout, descending ? "Z-A" : "A-Z",
+                api.fit(font, summaryLabel, layout.summary().width()), listOffset, visible);
+        for (Widget widget : plan) {
+            ScreenSupport.addButton(screen, widget.label(), widget.rect().left(), widget.rect().top(),
+                    widget.rect().width(), widget.rect().height(), actionOf(widget));
+        }
         listOverflow = rows.size() - count;
         if (!trace) {
             return;
@@ -356,11 +451,107 @@ public final class ModsScreen {
         System.out.println("unimute ui mods screen init rows=" + rows.size() + " shown=" + count
                 + " selected=" + selected + " elided=" + countElided()
                 + " rowWidth=" + rowLabelWidth() + " maxRowLabelWidth=" + widest
+                + " widgets=[" + widgetEvidence(plan) + "]"
                 + " counts=[" + summaryLabel + "]");
     }
 
+    /** 控件 id：Tab 顺序与按钮动作都按 id 分派。不用标签当键——标签会随排序方向变。 */
+    static final String ID_SORT = "sort";
+    static final String ID_SUMMARY = "summary";
+    static final String ID_ROW = "row:";
+    static final String ID_DONE = "done";
+    static final String ID_OPEN_FOLDER = "open-folder";
+
+    /** 左列的一行：全局行号 + 已经省略好的标签。 */
+    record RowSlot(int index, String label) {}
+
+    /** 一枚控件：id、文案、矩形、行号（非行控件为 {@code -1}）。 */
+    record Widget(String id, String label, Rect rect, int row) {}
+
     /**
-     * 生成类的 {@code renderWithTooltip}：先让原版画背景与按钮，再铺两块面板。
+     * 这一屏全部控件的位置与**添加顺序**——也就是原版的 Tab 顺序。
+     *
+     * <p>顺序按视觉从上到下：排序按钮（搜索行右端）→ 摘要行 → 制品行 → 底栏的 Done、Open Folder。
+     * 此前添加顺序是「摘要 → 制品行 → 排序按钮 → Done → Open Folder」，Tab 从列表底部跳回屏幕顶上的
+     * A-Z、再跳回最底下，视觉在下的焦点在上。现在这份列表是唯一顺序来源，建控件就按它逐条 add。
+     *
+     * @param listOffset 左列滚到第几件（行矩形由 {@link #rowRect} 算，偏移只在那一处出现）
+     */
+    static List<Widget> widgetPlan(Layout layout, String sortLabel, String summaryLabel,
+                                   int listOffset, List<RowSlot> rows) {
+        List<Widget> plan = new java.util.ArrayList<>(rows.size() + 4);
+        plan.add(new Widget(ID_SORT, sortLabel, layout.sort(), -1));
+        plan.add(new Widget(ID_SUMMARY, summaryLabel, layout.summary(), -1));
+        for (RowSlot row : rows) {
+            plan.add(new Widget(ID_ROW + row.index(), row.label(), rowRect(layout, listOffset, row.index()),
+                    row.index()));
+        }
+        plan.add(new Widget(ID_DONE, "Done", layout.done(), -1));
+        plan.add(new Widget(ID_OPEN_FOLDER, "Open Folder", layout.openFolder(), -1));
+        return List.copyOf(plan);
+    }
+
+    /** 控件 id → 按下时做什么。未知 id 带码抛：悄悄不接动作等于按了没反应。 */
+    private static Runnable actionOf(Widget widget) {
+        if (ID_SORT.equals(widget.id())) {
+            return ModsScreen::toggleSort;
+        }
+        if (ID_SUMMARY.equals(widget.id())) {
+            return ModsScreen::selectSummary;
+        }
+        if (ID_DONE.equals(widget.id())) {
+            return ModsScreen::closeScreen;
+        }
+        if (ID_OPEN_FOLDER.equals(widget.id())) {
+            return ModsScreen::openModsFolder;
+        }
+        if (widget.id().startsWith(ID_ROW)) {
+            return () -> select(widget.row());
+        }
+        throw new IllegalStateException(ScreenSupport.SCREEN_UNRESOLVED + ": 控件计划里出现未知 id " + widget.id());
+    }
+
+    /** 控件计划的一行证据：{@code sort@172,8,44,17,done@16,446,120,20}，验收按它核坐标。 */
+    static String widgetEvidence(List<Widget> plan) {
+        StringBuilder text = new StringBuilder();
+        for (Widget widget : plan) {
+            if (text.length() > 0) {
+                text.append(',');
+            }
+            Rect rect = widget.rect();
+            text.append(widget.id()).append('@').append(rect.left()).append(',').append(rect.top())
+                    .append(',').append(rect.width()).append(',').append(rect.height());
+        }
+        return text.toString();
+    }
+
+    /**
+     * 整屏底子：先遮罩、再三块面板 —— 层序 {@link Layer#MASK} → {@link Layer#PANELS}。
+     *
+     * <p><b>必须在原版画按钮之前跑</b>（{@link ModsScreenView#method_25394} 里就是那么排的）：遮罩在最下、
+     * 面板在按钮之下、文字在按钮之上。此前面板是在按钮之后画的，半透明面板正好盖在按钮上，
+     * 字看起来发灰；遮罩则根本不存在，于是屏打开前留在帧缓冲里的标题屏按钮与全景从缝里透出来。
+     */
+    static void paintBackdrop(Object screen, Object graphics) {
+        ScreenSupport.Api api = ScreenSupport.api();
+        Layout layout = layoutOf(screen);
+        painted(Layer.MASK);
+        api.fill(graphics, layout.backdrop().left(), layout.backdrop().top(),
+                layout.backdrop().right(), layout.backdrop().bottom(), MASK_COLOR);
+        painted(Layer.PANELS);
+        for (Rect panel : List.of(layout.listPanel(), layout.detailPanel(), layout.footer())) {
+            api.fill(graphics, panel.left(), panel.top(), panel.right(), panel.bottom(), PANEL_COLOR);
+        }
+        // 编辑态：给搜索框垫一层浅底，玩家一眼看出「现在打字进这里」，而不是只有光标在跳。
+        if (searchFocused) {
+            api.fill(graphics, layout.search().left() - 2, layout.search().top() - 1,
+                    layout.search().right() + 2, layout.search().bottom() + 1, SEARCH_FIELD_COLOR);
+        }
+    }
+
+    /**
+     * 生成类的 {@code renderWithTooltip}：面板与遮罩已经由 {@link #paintBackdrop} 铺好、按钮由原版画过，
+     * 这里只画**文字这一层**（{@link Layer#CONTENT}）。
      *
      * <p>行距由字体行高算（只留 1px 的 10px 行距会把上下两行糊在一起）；详情区与底栏各有裁剪盒；
      * 面板各有内边距。
@@ -371,22 +562,16 @@ public final class ModsScreen {
         Object font = ScreenSupport.field(screen, "field_22793");
         ScreenSupport.Api api = ScreenSupport.api();
         int pitch = api.fontHeight(font) + LINE_GAP;
+        painted(Layer.CONTENT);
 
         List<LoadOutcomeModel.Row> rows = rows();
-        int bottom = contentBottom(height);
-        int detailLeft = detailPanelLeft();
-        int detailRight = width - PADDING;
+        Layout layout = layoutOf(screen);
+        int bottom = layout.list().bottom();
+        int detailLeft = layout.detailPanel().left();
+        int detailRight = layout.detailPanel().right();
         int detailTextLeft = detailLeft + PADDING;
         int detailTextWidth = Math.max(40, detailRight - PADDING - detailTextLeft);
 
-        Layout layout = layoutOf(screen);
-        api.fill(graphics, listPanelLeft(), PADDING, listPanelRight(), bottom, PANEL_COLOR);
-        api.fill(graphics, detailLeft, PADDING, detailRight, bottom, PANEL_COLOR);
-        // 编辑态：给搜索框垫一层浅底，玩家一眼看出「现在打字进这里」，而不是只有光标在跳。
-        if (searchFocused) {
-            api.fill(graphics, layout.search().left() - 2, layout.search().top() - 1,
-                    layout.search().right() + 2, layout.search().bottom() + 1, SEARCH_FIELD_COLOR);
-        }
         // 搜索行：文字按搜索框的宽度省略，右边界已经扣掉排序按钮——曾经这一串直接画到按钮上面。
         api.draw(graphics, font,
                 api.fit(font, searchText(searchFocused, filter, rows.size(), totalRows()), layout.search().width()),
@@ -443,8 +628,6 @@ public final class ModsScreen {
         drawScrollbar(api, graphics, detail.size(), detailTop, detailBottom, detailRight);
         reportGeometry(api, font, layout, width, height, rows.size(), pitch, detailTextLeft, detailTextWidth, detail);
 
-        api.fill(graphics, layout.footer().left(), layout.footer().top(), layout.footer().right(),
-                layout.footer().bottom(), PANEL_COLOR);
         // 说明文字只画在按钮行**之上**那块矩形里，最多两行——此前它从底栏顶部一路往下画，
         // 正好压住 Done / Open Folder（截图里那处叠字）。
         api.scissorOn(graphics, layout.footerText().left(), layout.footerText().top(),
@@ -457,6 +640,7 @@ public final class ModsScreen {
         api.scissorOff(graphics);
 
         tooltip(api, font, graphics, layout, width, height, mouseX, mouseY, pitch);
+        reportLayerOrder();
     }
 
     /**
@@ -556,8 +740,8 @@ public final class ModsScreen {
         for (String line : detail) {
             detailMax = Math.max(detailMax, api.fontWidth(font, line));
         }
-        int bottom = contentBottom(height);
-        int footerTop = height - FOOTER_HEIGHT;
+        int bottom = layout.list().bottom();
+        int footerTop = layout.footer().top();
         int rowMax = 0;
         for (String label : rowLabels) {
             if (label != null) {
@@ -566,15 +750,17 @@ public final class ModsScreen {
         }
         geometryPrinted++;
         System.out.println("unimute ui mods layout"
-                + " list=[" + listPanelLeft() + "," + PADDING + "," + listPanelRight() + "," + bottom + "]"
-                + " detail=[" + detailPanelLeft() + "," + PADDING + "," + (width - PADDING) + "," + bottom + "]"
+                + " list=[" + layout.listPanel().left() + "," + layout.listPanel().top() + ","
+                + layout.listPanel().right() + "," + layout.listPanel().bottom() + "]"
+                + " detail=[" + layout.detailPanel().left() + "," + layout.detailPanel().top() + ","
+                + layout.detailPanel().right() + "," + layout.detailPanel().bottom() + "]"
                 + " detailText=[" + detailTextLeft + "," + layout.summary().top() + "," + detailTextWidth + "]"
                 + " rowsTop=" + layout.summary().top()
                 + " rowWidth=" + rowLabelWidth()
                 + " maxRowLabelWidth=" + rowMax
                 + " lineHeight=" + pitch
-                + " footer=[" + listPanelLeft() + "," + footerTop + "," + (width - PADDING) + ","
-                + (height - PADDING) + "]"
+                + " footer=[" + layout.footer().left() + "," + layout.footer().top() + ","
+                + layout.footer().right() + "," + layout.footer().bottom() + "]"
                 + " scissor=detail[" + detailTextLeft + "," + layout.summary().top() + ","
                 + (width - PADDING * 2) + "," + (bottom - PADDING) + "]"
                 + ",footer[" + (listPanelLeft() + PADDING) + "," + (footerTop + 2) + ","
@@ -582,6 +768,12 @@ public final class ModsScreen {
                 + " detailLines=" + detail.size()
                 + " detailMaxLineWidth=" + detailMax
                 + " visibleRows=" + visibleRows
+                + " done=[" + layout.done().left() + "," + layout.done().top() + ","
+                + layout.done().width() + "," + layout.done().height() + "]"
+                + " openFolder=[" + layout.openFolder().left() + "," + layout.openFolder().top() + ","
+                + layout.openFolder().width() + "," + layout.openFolder().height() + "]"
+                + " layers=" + layerEvidence()
+                + " expectedLayers=" + FRAME
                 + " sectionLines=[" + sectionEvidence() + "]"
                 + " repeat=" + (geometryRepeats + 1));
         geometryLoggedKey = key;
@@ -638,37 +830,54 @@ public final class ModsScreen {
      * 底栏说明压住 Done。三处都来自「同一个位置在绘制与命中两边各算一次」，所以现在先算矩形，
      * 再按矩形画、按矩形命中，两块若重叠用例会当场红。
      *
-     * @param search     搜索框（右边界已扣掉排序按钮与间距）
-     * @param sort       排序按钮（A-Z / Z-A）
-     * @param summary    汇总行（左列第一格，可点选）
-     * @param list       左列整块（含汇总行与滚动提示的可用高度）
-     * @param footer     底栏整块
-     * @param footerText 底栏说明文字（按钮行之上，最多两行）
-     * @param buttonsTop 底栏按钮行的上边界
-     * @param pitch      行距（字高 + 间隙），说明文字的折行与行数由它算
+     * @param backdrop    整屏遮罩（恒为 {@code 0,0,width,height}）：屏打开前留在帧缓冲里的像素靠它压掉
+     * @param search      搜索框（右边界已扣掉排序按钮与间距）
+     * @param sort        排序按钮（A-Z / Z-A）
+     * @param summary     汇总行（左列第一格，可点选）
+     * @param listPanel   左列面板（画的那块底，从内边距起）
+     * @param detailPanel 右列详情面板（画的那块底）
+     * @param list        左列内容区（含汇总行与滚动提示的可用高度）
+     * @param footer      底栏整块
+     * @param footerText  底栏说明文字（按钮行之上，最多两行）
+     * @param done        底栏「Done」按钮
+     * @param openFolder  底栏「Open Folder」按钮
+     * @param buttonsTop  底栏按钮行的上边界
+     * @param pitch       行距（字高 + 间隙），说明文字的折行与行数由它算
      */
     record Layout(
-            Rect search, Rect sort, Rect summary, Rect list, Rect footer, Rect footerText,
+            Rect backdrop, Rect search, Rect sort, Rect summary, Rect listPanel, Rect detailPanel,
+            Rect list, Rect footer, Rect footerText, Rect done, Rect openFolder,
             int buttonsTop, int pitch) {
 
         Layout {
+            java.util.Objects.requireNonNull(backdrop, "layout.backdrop");
             java.util.Objects.requireNonNull(search, "layout.search");
             java.util.Objects.requireNonNull(sort, "layout.sort");
             java.util.Objects.requireNonNull(summary, "layout.summary");
+            java.util.Objects.requireNonNull(listPanel, "layout.listPanel");
+            java.util.Objects.requireNonNull(detailPanel, "layout.detailPanel");
             java.util.Objects.requireNonNull(list, "layout.list");
             java.util.Objects.requireNonNull(footer, "layout.footer");
             java.util.Objects.requireNonNull(footerText, "layout.footerText");
+            java.util.Objects.requireNonNull(done, "layout.done");
+            java.util.Objects.requireNonNull(openFolder, "layout.openFolder");
         }
 
         /** 第一件制品所在行的上边界：汇总行占的是它上面那一格。 */
         int firstRowTop() {
             return summary.top() + ROW_HEIGHT;
         }
+
+        /** 画了底色的三块面板：控件必须完整落在其中一块里，不许跨在缝上。 */
+        List<Rect> panels() {
+            return List.of(listPanel, detailPanel, footer);
+        }
     }
 
     /** 按窗口与字体算出这一屏的矩形。绘制、命中、建控件三处都调它，不各算一遍。 */
     static Layout layout(int width, int height, int fontHeight, int lineGap) {
         int pitch = Math.max(1, fontHeight + lineGap);
+        Rect backdrop = new Rect(0, 0, width, height);
         int searchTop = PADDING;
         int searchBottom = searchTop + pitch;
         int sortLeft = listPanelRight() - SORT_WIDTH - 2;
@@ -681,14 +890,24 @@ public final class ModsScreen {
         // 写死 26 的后果是高 DPI / 大字号下字被裁、行与行相撞。
         int summaryHeight = Math.min(ROW_HEIGHT - 2, Math.max(fontHeight + 4, 16));
         Rect summary = new Rect(rowsLeft(), summaryTop, listPanelRight() - PADDING, summaryTop + summaryHeight);
+        Rect listPanel = new Rect(listPanelLeft(), PADDING, listPanelRight(), contentBottom(height));
+        Rect detailPanel = new Rect(detailPanelLeft(), PADDING, width - PADDING, contentBottom(height));
         Rect list = new Rect(listPanelLeft(), summaryTop, listPanelRight(), contentBottom(height));
         int footerTop = height - FOOTER_HEIGHT;
         Rect footer = new Rect(listPanelLeft(), footerTop, width - PADDING, height - PADDING);
-        int buttonsTop = height - BUTTON_BOTTOM_GAP - BUTTON_HEIGHT;
+        // 按钮行从**底栏矩形**推出来：下边界在面板内 6px，上边界由按钮高扣。此前 y 用 height-26 另算一遍，
+        // 与面板底（height-8）不同源，按钮比面板多探 2px——下沿露出的就是屏外残留的像素。
+        int buttonsBottom = footer.bottom() - BUTTON_BOTTOM_GAP;
+        int buttonsTop = buttonsBottom - BUTTON_HEIGHT;
+        int actionWidth = Math.max(40, Math.min(ACTION_WIDTH, (footer.width() - PADDING * 2 - GAP) / 2));
+        Rect done = new Rect(footer.left() + PADDING, buttonsTop,
+                footer.left() + PADDING + actionWidth, buttonsBottom);
+        Rect openFolder = new Rect(done.right() + GAP, buttonsTop, done.right() + GAP + actionWidth, buttonsBottom);
         Rect footerText = new Rect(
                 listPanelLeft() + PADDING, footerTop + 4,
                 width - PADDING * 2, Math.max(footerTop + 4, buttonsTop - 2));
-        return new Layout(search, sort, summary, list, footer, footerText, buttonsTop, pitch);
+        return new Layout(backdrop, search, sort, summary, listPanel, detailPanel, list, footer, footerText,
+                done, openFolder, buttonsTop, pitch);
     }
 
     /** 从屏幕对象取宽度/高度/字体，算出矩形：命中（点击）与绘制走同一个入口。 */
@@ -745,6 +964,12 @@ public final class ModsScreen {
     /** 行按钮的宽度：标签最多占这么宽，再长就省略。 */
     private static int rowLabelWidth() {
         return LIST_WIDTH - 8;
+    }
+
+    /** 一行按钮的矩形（{@code ROW_HEIGHT - 4} 是行间留白）：建控件与用例共用这一份。 */
+    static Rect rowRect(Layout layout, int listOffset, int index) {
+        int top = rowTop(layout.summary().top(), listOffset, index);
+        return new Rect(rowsLeft(), top, rowsLeft() + rowLabelWidth(), top + ROW_HEIGHT - 4);
     }
 
     private static int countElided() {
