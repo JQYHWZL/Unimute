@@ -461,6 +461,9 @@ jobs:
           # 判据与理由由 `judge-corpus.sh` 逐件写进 `logs/namespace.log` 与产物抬头。
           # 把它交给加载器是另一件事——`LoaderMain --target-namespace <ns>`（L5 正在加）；那个参数进 main
           # 之后这里补一行 `--target-namespace`，上面的判据不动。
+          # 取证据开关（**不改判据**）：让每件多落一份 `logs/<artifact>.unmapped.tsv`，
+          # 给 IDE 当 `--dump-unmapped` 的真样本夹具。脚本侧默认关闭，只有这里显式传 1 才产出。
+          export UNIMUTE_DUMP_UNMAPPED=1
           bash scripts/judge-corpus.sh \
             --corpus "$UNIMUTE_MC_CORPUS_1_20_1" \
             --dist build/loader-dist \
