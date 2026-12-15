@@ -3708,5 +3708,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/convert/RefMapBareNameProjectionTest.java" ],
     "removed" : [ ],
     "reason" : "批 341（#702 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/convert/RefMapBareNameProjectionTest.java（四条：Projected / NotCovered / ForeignOwner / Unavailable 各一条）。冻结根外的产品面：src/main/java/dev/unimute/convert/RefMap.java、src/main/java/dev/unimute/inject/SrgMemberProjection.java（补 translateBareName，default 未动）、src/main/java/dev/unimute/host/HostNamespaceTranslation.java。判据：裸名选择器查成员前先按该制品自己的 refmap 投影成 owner#name(desc)，结果是四态——Projected（投影出来了）/ NotCovered（表读了但没有这个名字，归我方债）/ ForeignOwner（只记 bare-refmap-foreign，不判成员不存在）/ Unavailable（这一份混合类没有可用表）；map==null 的静默空返回已消除，absence 由 Unavailable 带出去，而不许折成空集——否则「我们没取到表」与「查了这个名字不存在」在数据上同形。不改判据宽度、不把找不到当放过。"
+  }, {
+    "seq" : 342,
+    "version" : "1.2.368",
+    "manifestSha256" : "2a8fe2ef136bfdafe45d32737e493c8488485d44a561d8e0241cba9f6168bd4b",
+    "anchorSha256" : "46a7e3cbb5918f73b99989139467c5cf6fc79e556216266229203c59a3f01e33",
+    "previousEntrySha256" : "26ca4c5e2c68a6b5de45eef03a8dd13d327ead75d57151676dfcc781278fc3c3",
+    "commit" : "fa992e4e1fe77f040882e39a91d364c72ab58eff",
+    "parentCommit" : "78cc51d3ffd51ad6978a55612cadf870fa3370f7",
+    "added" : [ "src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 342（#722 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java。冻结根外的产品面：src/main/java/dev/unimute/host/builtin/ModsScreen.java、src/main/java/dev/unimute/host/builtin/ModsScreenView.java。改动：Mods 屏补整屏遮罩与不透明面板（此前面板半透明，底下的世界与残影会透上来，读不清）；底栏按钮矩形改由面板推出，不再用 height-26 这类与面板无关的常量写死；绘制层序与 Tab 顺序由 widgetPlan() 单一来源决定，绘制与命中共用同一份顺序，避免出现「看得见但点不到」与「点得到但看不见」。这一笔不改判据、不新增拒绝码，只把屏幕布局的唯一来源收拢。"
   } ]
 }
