@@ -50,6 +50,13 @@ if [ "$VERIFY" = "yes" ]; then
   exit 0
 fi
 
+# 重算必须是「同一次打包的同两份字节」：`SHA256SUMS` 唯一的产出点是 `scripts/dist-release.sh`
+# 在同一次打包里调本脚本。别的地方（CI 的核对步骤、人手工跑）再算一次允许，但必须逐字节相同——
+# 不同就说明产物在打包之后被换过，或者有两处各算了一份。冻结一个「真值」比多算几次便宜得多。
+PREV=
+if [ -f "$OUT" ]; then
+  PREV=$(mktemp 2>/dev/null) && cp "$OUT" "$PREV" || PREV=
+fi
 rm -f "$OUT"
 # 收录规则写死，不用通配：发布件是**枚举**出来的，未来多一个文件必须在这里显式加一行，
 # 免得某个临时文件被悄悄算进「发布件」。
@@ -81,4 +88,14 @@ grep -qE "^[0-9a-f]{64}  SHA256SUMS$" "$OUT" && fail checksums-self "生成时�
 lines=$(grep -cE '^[0-9a-f]{64}  ' "$OUT" || true)
 bad=$(grep -cvE '^[0-9a-f]{64}  .+$' "$OUT" || true)
 [ "${bad:-0}" -eq 0 ] || fail checksums-format "$OUT 有 $bad 行不是「hash + 两个空格 + 名字」"
+if [ -n "${PREV:-}" ]; then
+  if cmp -s "$PREV" "$OUT"; then
+    echo "CHECKSUMS regenerated=identical path=$OUT"
+  else
+    diff -u "$PREV" "$OUT" 2>&1 | head -n 10 >&2
+    rm -f "$PREV"
+    fail checksums-drift "$OUT 重算后与已有内容不同（产物在打包之后被换过，或有两处各算了一份）"
+  fi
+  rm -f "$PREV"
+fi
 echo "CHECKSUMS wrote=$OUT files=$lines excludes_self=yes"
