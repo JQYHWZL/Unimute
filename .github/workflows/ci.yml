@@ -43,6 +43,22 @@ on:
         description: 'mixed-format：本次实际覆盖了哪几种格式，例如 fabric+forge（无 neoforge 样本时明写）'
         required: false
         default: ''
+      # 只给装载面用：true 时再跑一遍**整批**装配（45 件一个 JVM、一次 assemble），
+      # 这一面才回答得了「玩家把这一批一起装上会怎样」，也是依赖族能不能分类的唯一依据。
+      load_batch:
+        description: 'load-side：true 则额外跑整批装配（一个 JVM、一次 assemble；约 20 分钟）'
+        required: false
+        default: 'false'
+      # 只给 dist-release 用：`true` 时在打包全绿之后打 `v<version>` tag（并回读远端确认可见）。
+      # 默认 false：打 tag 是不可逆动作，不能因为「顺手跑了一次 dispatch」就发生。
+      tag:
+        description: 'dist-release：true 则在打包成功后打 v<version> tag（已存在且指向别的 head 则红）'
+        required: false
+        default: 'false'
+      cache_salt:
+        description: '可选：写进 Gradle 缓存键的后缀，用于人为制造一次 miss（量「有缓存 vs 无缓存」耗时对照）'
+        required: false
+        default: ''
       # 只给 xver 用：跨版本相容性判定在**真实制品**上跑一遍（不是夹具）。
       # 两个带 sha256 的固定 URL 写在这个 job 里：钉住的就是这两件，换了就是换了证据。
       xver:
@@ -67,10 +83,44 @@ on:
         default: 'all'
 
 jobs:
-  # `build` 在**所有**事件上跑，`workflow_dispatch` 也是。理由：2026-12-04 那一发只带了
-  # `commit-trailer` + `freeze`，`build: skipped` —— 于是「手动推一发拿一份全量读数」这件事
-  # 走不通，而 `skipped` 既不是通过也不是没跑，它读起来像绿。要数字就得让这个入口真的编译、真的测。
+  # doc-only 快车道（2026-12-13 用户要求加速）：PR 只动文档路径时跳过 `build`，只跑轻量作业。
+  #
+  # 判据与风险都写死在这里：
+  #   1. **宁可慢，不许漏**——文件面里出现任何非文档路径就照跑 build（`non_doc>0` 即 false）；
+  #   2. 路径判定必须**可复核**：job summary 打一行 `DOC_ONLY files=<n> doc=<n> non_doc=<n> paths=<规则>`，
+  #      合的人一眼能看到它凭哪个文件面跳的，不用去翻 workflow；
+  #   3. 不给必需检查集添新入口：`build` 只是被 skip，不是被替换（GitHub 把 skipped 的必需检查视为通过）。
+  doc-only:
+    name: doc-only gate (paths)
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      doc_only: ${{ steps.classify.outputs.doc_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: classify
+        run: |
+          set -uo pipefail
+          base="origin/${{ github.base_ref }}"
+          git fetch --no-tags origin "${{ github.base_ref }}" >/dev/null 2>&1 || true
+          files=$(git diff --name-only --no-renames "$base"...HEAD 2>/dev/null || true)
+          n=$(printf '%s' "$files" | grep -c . || true)
+          non_doc=$(printf '%s' "$files" | grep -vE '^(docs/|handoffs/|[^/]+[.]md$)' | grep -c . || true)
+          doc=$((n - non_doc))
+          doc_only=false
+          if [ "$n" -gt 0 ] && [ "$non_doc" -eq 0 ]; then doc_only=true; fi
+          echo "doc_only=$doc_only" >> "$GITHUB_OUTPUT"
+          echo "DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only paths=docs/**,handoffs/**,root-md"
+          echo "**DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only** -- rules: docs/**, handoffs/**, root *.md; any non-doc path runs build" >> "$GITHUB_STEP_SUMMARY"
+
+
   build:
+    # doc-only PR 跳过编译与全量测试：本作业没有可编译的东西时，跑它只是烧 10 分钟。
+    # `needs` 里的 doc-only 只在 PR 上产出结论；其它事件（push/dispatch）里它不存在，条件自然为真。
+    needs: [doc-only]
+    if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true')
     runs-on: ubuntu-latest
     steps:
       # 必须取全历史：ContractIntegrityTest#chainIsAnchoredToGitHistory 与 ChainRewriteBoundaryTest
@@ -93,6 +143,8 @@ jobs:
       - name: Cache Gradle
         id: gradle-cache
         uses: ./.github/actions/gradle-cache
+        with:
+          salt: ${{ inputs.cache_salt }}
 
       # 1.20.1 的 mojmap 表是按 Mojang 官方字节算出来的派生品，不进版本控制（仓库已转公开）。
       # 所以编译之前先按清单钉的 sha256 现场取一次原始字节、重算、核字节与 sha256——
@@ -201,11 +253,18 @@ jobs:
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
           test --continue
 
-      # IDE（UNID-1）要「对一件制品拿到判决，但不装载」——我们这边的默认路径本来就是只判不跑
-      # （`--run` 才真执行），卡点是**没有可分发的加载器**，不是能力。所以这里打一份：
-      # `unimute-loader.jar`（主类 `dev.unimute.host.LoaderMain`）+ 依赖 + `classpath.txt` +
-      # `mappings-sha256.txt`（内容寻址）+ `README.txt`。不动 `build.gradle`：只用 JDK 的 `jar`
-      # 与已有的 `printRuntimeClasspath`。
+      # Mods 屏的两张布局图：由 `ModsScreenChromeTest#theScreenDrawsBothSizesIntoTheScreenshotDirectory`
+      # 按屏自己那份 layout / widgetPlan / 层序画出来（无头 Java2D，不是实机 GL 帧，图内写着这句）。
+      # `if: always()` 与 `if-no-files-found: error` 都必要：Test 红（含记账红）时图仍然生成，
+      # 而一旦图真的没生成，宁可多红一条也不许静默少一件证据。
+      - name: Upload UI screenshots (Mods screen, 854x480 and 1280x720)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: build/ui-shots
+          if-no-files-found: error
+
       - name: Loader distribution (judge-only, no install)
         if: always() && steps.build.outcome == 'success'
         run: bash scripts/loader-dist.sh
@@ -402,6 +461,9 @@ jobs:
           # 判据与理由由 `judge-corpus.sh` 逐件写进 `logs/namespace.log` 与产物抬头。
           # 把它交给加载器是另一件事——`LoaderMain --target-namespace <ns>`（L5 正在加）；那个参数进 main
           # 之后这里补一行 `--target-namespace`，上面的判据不动。
+          # 取证据开关（**不改判据**）：让每件多落一份 `logs/<artifact>.unmapped.tsv`，
+          # 给 IDE 当 `--dump-unmapped` 的真样本夹具。脚本侧默认关闭，只有这里显式传 1 才产出。
+          export UNIMUTE_DUMP_UNMAPPED=1
           bash scripts/judge-corpus.sh \
             --corpus "$UNIMUTE_MC_CORPUS_1_20_1" \
             --dist build/loader-dist \
@@ -433,7 +495,8 @@ jobs:
           # 库根只用来 resolve 路径。不并库的索引 coverage 只能停在 INCOMPLETE——那会把正常模组判成我方债。
           bash scripts/host-index.sh --out build/host-index \
             --library-version-json libs/version-json/1.20.1-47.4.28.json \
-            --library-root "$RUNNER_TEMP/smoke-libs"
+            --library-root "$RUNNER_TEMP/smoke-libs" \
+            --library-manifest "$RUNNER_TEMP/smoke-libs/library-manifest.tsv"
 
       - name: Upload host index
         if: always()
@@ -441,6 +504,123 @@ jobs:
         with:
           name: host-index
           path: build/host-index
+          retention-days: 7
+          if-no-files-found: warn
+
+      # L3 读数落盘：解析率与联结表曝光量这些数不再只活在「某次会话」里——产物落盘、sha256 当场打印。
+      # 口径见 `handoffs/readout-provenance-requirements.md`（R2）：文档引用的每个数都要能从产物里 grep 到。
+      # 证伪形态是「扰动输入后数与 sha256 都变」，所以这一步真的跑两遍（全量语料 / 单件语料）：
+      # 任一遍数不变或 sha 不变就判失败——那说明判据没读输入，产物只是个稳定常量。
+      # 渲染组解析率的输入清单（`render_targets.csv`）从未入库，这一步明写跳过，不假装它跑过。
+      - name: "L3 readouts (content-addressed) + perturbation self-check"
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          set -uo pipefail
+          OUT=build/readouts
+          mkdir -p "$OUT"
+          CP="build/loader-dist/unimute-loader.jar:build/loader-dist/lib/*"
+          MOJMAP_INDEX=$(awk '$1=="mojmap" {print $3}' build/host-index/index-pins.txt 2>/dev/null | head -n1)
+          MOJMAP_TEXT=build/mojang-inputs/artifacts/1.20.1/client-mappings.txt
+          # 联结键必须是**混淆坐标**：投影把 ProGuard 文本（obf→mojmap）与 tiny 表按 ns0 联结，
+          # 所以这里给 `official→…→intermediary` 那张；给 `mojmap→intermediary` 会按 mojmap 名联结，
+          # 联结不上而把解析率算低（实测 2825 而不是本表应有的量级）。
+          INTERMEDIARY=libs/maps/official-mojmap-intermediary-d725f882.tiny
+          for input in "$MOJMAP_INDEX" "$MOJMAP_TEXT" "$INTERMEDIARY"; do
+            if [ ! -f "$input" ]; then echo "READOUT_FAILED kind=missing-input path=$input"; exit 3; fi
+            echo "readout.input path=$input sha256=$(sha256sum "$input" | cut -d' ' -f1)"
+          done
+          CORPUS=${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}
+          if [ ! -d "$CORPUS" ]; then echo "READOUT_FAILED kind=missing-corpus path=$CORPUS"; exit 3; fi
+
+          run_unjoined() {
+            java -cp "$CP" dev.unimute.preflight.host.HostUnjoinedExposureMain \
+              --skeleton-jar "$MOJMAP_INDEX" \
+              --mojmap "$MOJMAP_TEXT" \
+              --intermediary "$INTERMEDIARY" \
+              --corpus-dir "$1" --out "$2"
+          }
+
+          run_unjoined "$CORPUS" "$OUT/unjoined-exposure.txt" > "$OUT/unjoined-exposure.log" 2>&1
+          code=$?
+          cat "$OUT/unjoined-exposure.log"
+          if [ "$code" != "0" ]; then echo "READOUT_FAILED kind=exit exit=$code"; exit 3; fi
+          full_sha=$(grep -m1 '^readout.sha256=' "$OUT/unjoined-exposure.log" | cut -d'=' -f2 || true)
+          full_jars=$(grep -m1 '^corpus.jars=' "$OUT/unjoined-exposure.txt" | cut -d'=' -f2 || true)
+          full_resolved=$(grep -m1 '^exposure.RESOLVED=' "$OUT/unjoined-exposure.txt" | cut -d'=' -f2 || true)
+          if [ -z "$full_sha" ] || [ -z "$full_resolved" ]; then
+            echo "READOUT_FAILED kind=no-readout-line sha=$full_sha resolved=$full_resolved"; exit 3
+          fi
+
+          rm -rf "$RUNNER_TEMP/perturbed-corpus"
+          mkdir -p "$RUNNER_TEMP/perturbed-corpus"
+          one=$(find "$CORPUS" -type f -name '*.jar' 2>/dev/null | sort | head -n1)
+          if [ -z "$one" ]; then echo "READOUT_FAILED kind=no-corpus-jar"; exit 3; fi
+          cp "$one" "$RUNNER_TEMP/perturbed-corpus/"
+          echo "readout.perturbation.input=$(basename "$one") sha256=$(sha256sum "$one" | cut -d' ' -f1)"
+          run_unjoined "$RUNNER_TEMP/perturbed-corpus" "$OUT/perturbation.txt" > "$OUT/perturbation.log" 2>&1
+          code=$?
+          cat "$OUT/perturbation.log"
+          if [ "$code" != "0" ]; then echo "READOUT_FAILED kind=perturbation-exit exit=$code"; exit 3; fi
+          pert_sha=$(grep -m1 '^readout.sha256=' "$OUT/perturbation.log" | cut -d'=' -f2 || true)
+          pert_resolved=$(grep -m1 '^exposure.RESOLVED=' "$OUT/perturbation.txt" | cut -d'=' -f2 || true)
+          echo "PERTURB full.jars=$full_jars full.resolved=$full_resolved pert.resolved=$pert_resolved"
+          if [ "$full_sha" = "$pert_sha" ]; then
+            echo "READOUT_FAILED kind=perturbation-sha-unchanged sha=$full_sha"; exit 3
+          fi
+          if [ "$full_resolved" = "$pert_resolved" ]; then
+            echo "READOUT_FAILED kind=perturbation-numbers-unchanged resolved=$full_resolved"; exit 3
+          fi
+
+          echo "READOUT ok name=unjoined-exposure sha256=$full_sha lines=$(wc -l < "$OUT/unjoined-exposure.txt" | tr -d ' ')"
+          echo "READOUT ok name=perturbation sha256=$pert_sha lines=$(wc -l < "$OUT/perturbation.txt" | tr -d ' ')"
+          echo "READOUT skipped name=render-coverage reason=targets-list-not-in-repo"
+          {
+            echo '### L3 readouts (unjoined exposure, full corpus)'
+            echo '```'
+            cat "$OUT/unjoined-exposure.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload L3 readouts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l3-readouts
+          path: build/readouts
+          retention-days: 30
+          if-no-files-found: warn
+
+      # 归属翻向：拿「上一发的 judge/summary.tsv」当基线，回答「这次把哪些原本算我方债的条目推到了模组头上」。
+      # 基线取不到就明说 UNKNOWN(no-baseline)——不许用「这一发自己」当基线，那会让翻向恒为 0。
+      - name: Attribution flips (against previous judge summary)
+        if: always()
+        run: |
+          set +e
+          mkdir -p build/judge-baseline
+          gh api "/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=judge-summary-latest&per_page=1" --jq '.artifacts[0].id' > build/judge-baseline/id.txt 2>/dev/null
+          aid=$(cat build/judge-baseline/id.txt 2>/dev/null)
+          if [ -n "$aid" ] && [ "$aid" != "null" ]; then
+            gh api "/repos/${GITHUB_REPOSITORY}/actions/artifacts/$aid/zip" > build/judge-baseline/baseline.zip 2>/dev/null
+            unzip -o -q build/judge-baseline/baseline.zip -d build/judge-baseline 2>/dev/null
+          fi
+          base=build/judge-baseline/summary.tsv
+          [ -f "$base" ] || base=""
+          if [ -n "$base" ]; then
+            bash scripts/attribution-flips.sh --current build/judge-reports/summary.tsv --baseline "$base" > build/judge-reports/attribution-flips.md 2>&1
+          else
+            bash scripts/attribution-flips.sh --current build/judge-reports/summary.tsv > build/judge-reports/attribution-flips.md 2>&1
+          fi
+          cat build/judge-reports/attribution-flips.md
+          cat build/judge-reports/attribution-flips.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          exit 0
+
+      # 把这一发的 summary.tsv 发成固定名小 artifact：下一发拿它当基线（按内容比较，不用「最新版」语义猜）。
+      - name: Publish judge summary as baseline (small artifact)
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: judge-summary-latest
+          path: build/judge-reports/summary.tsv
           retention-days: 7
           if-no-files-found: warn
 
@@ -1004,9 +1184,15 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('build.gradle') }}
           restore-keys: |
             gradle-${{ runner.os }}-
+
+      # `src/gameTest` 与 `src/test` 的 classpath 里都没有语料 jar：不接这一行，
+      # 「装真 fabric-api 时某能力由模组提供」这类用例只能 assumeTrue 跳过（假绿）或直接常红。
+      # 与其它作业同形：语料/库/版本 json 由这个 composite action 统一落盘并导出环境变量。
+      - name: CI inputs (Mojang libraries + 1.20.1 corpus)
+        uses: ./.github/actions/mc-inputs
 
       - name: Run gameTest
         run: >
@@ -1200,6 +1386,63 @@ jobs:
   #   pull_request      → base.sha..head.sha
   #   push              → before..sha（before 全零 = 新分支 → ROOT <sha>，只判一条）
   #   workflow_dispatch → ROOT <sha>（只判被派的那一条，照实写 range=ROOT..）
+  # 判据夹具真的跑（`scripts/tests/**`）。
+  #
+  # 为什么必须有这一步：`scripts/tests/*.sh` 长期「写了但没人跑」——CI 只跑过 commit-trailer 那一支，
+  # 其余夹具从没被执行过。**没有执行者的夹具比没有夹具更糟**：它让人以为这个位置有守卫
+  # （今天的 `Corpus1201ProductionPathTest` 就因为缺输入永远 SKIPPED，形同不存在）。
+  #
+  # 名单是**显式**的：这里只跑不依赖 gradle / 语料 / 网络的纯夹具；要那些输入的（fetch-*、headless-version、
+  # judge-class-vocabulary…）另算，不进这一步——把跑不动的东西塞进来，只会换来一条恒红或恒绿的噪声。
+  # 每条都打 `SHELL_TEST file=… cases=… failed=…`，所以「跑了几条用例」是可读的，不是只有「步骤成功」。
+  shell-tests:
+    name: shell tests (判据夹具真的跑)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run shell test fixtures
+        run: |
+          set -uo pipefail
+          # `load-side-assembly-single-path.sh` 曾因「取体失效」恒红（按名字取到 assemble 的委派重载，
+          # B2/C 无从成立），已由 #713 修好（改按特征取承担装配的那一版），现列回名单。
+          tests=(
+            sandbox-verdict.sh
+            release-gate-check.sh
+            release-notes-sums.sh
+            sandbox-evidence-spawn.sh
+            load-side-two-columns.sh
+            load-side-assembly-single-path.sh
+            platform-helper.sh
+            extra-jvm-args-route.sh
+            mod-mappings-route.sh
+            entry-jar-required.sh
+            entry-jar-build-gate.sh
+            brand-leaks-scope.sh
+            runtime-libs.sh
+          )
+          files=0
+          failed=0
+          total_cases=0
+          for t in "${tests[@]}"; do
+            files=$((files + 1))
+            rc=0
+            out=$(bash "scripts/tests/$t" 2>&1) || rc=$?
+            cases=$(printf '%s\n' "$out" | grep -cE '^(PASS|FAIL)[[:space:]]' || true)
+            bad=$(printf '%s\n' "$out" | grep -cE '^FAIL[[:space:]]' || true)
+            total_cases=$((total_cases + cases))
+            if [ "$rc" -eq 0 ]; then
+              echo "SHELL_TEST ok file=$t rc=0 cases=$cases failed=$bad"
+            else
+              echo "SHELL_TEST FAILED file=$t rc=$rc cases=$cases failed=$bad"
+              printf '%s\n' "$out" | tail -40
+              failed=$((failed + 1))
+            fi
+            echo "- \`$t\` cases=$cases failed=$bad rc=$rc" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "SHELL_TESTS files=$files cases=$total_cases failed=$failed"
+          echo "**SHELL_TESTS files=$files cases=$total_cases failed=$failed**" >> "$GITHUB_STEP_SUMMARY"
+          [ "$failed" -eq 0 ]
+
   commit-trailer:
     runs-on: ubuntu-latest
     steps:
@@ -1213,6 +1456,29 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # 机械自检：`path: |` 块标量里的 `#` **不是注释**，会被当成一条路径（名字就叫「# …」）。
+      # 配上 `if-no-files-found: warn` 它只产生一条「文件不存在」warning，作业照绿——而 warning 正是
+      # 掩盖缺件的第一层噪声（今天已经因为「逐件 stdout 只落到 warning」丢过一次证据）。
+      # 这类坑只有机械抓靠得住：把每个 path 块里的 `#` 行逐行打出来并判失败。
+      - name: Artifact path blocks must not contain comment lines
+        run: |
+          set -uo pipefail
+          bad=$(awk '
+            /path: \|/ { match($0, /^ */); ind = RLENGTH; inblk = 1; next }
+            inblk {
+              if ($0 ~ /^[[:space:]]*$/) next
+              match($0, /^ */); cur = RLENGTH
+              if (cur <= ind) { inblk = 0; next }
+              if ($0 ~ /^[[:space:]]*#/) printf "%d: %s\n", NR, $0
+            }' .github/workflows/ci.yml)
+          if [ -n "$bad" ]; then
+            echo 'WORKFLOW_YAML_FAILED kind=comment-inside-path-block —— 块标量里的 # 会被当成一条路径：'
+            printf '%s\n' "$bad"
+            echo '改法：把说明挪到 `path: |` 之上（块外），清单里只留路径。'
+            exit 1
+          fi
+          echo 'workflow path blocks: no comment lines'
 
       - name: Derive the range from the event
         id: range
@@ -1286,7 +1552,7 @@ jobs:
   #
   # 非必需检查：不在必需检查集里、没有 job needs 它；但表出不来 / 对账不过就红（同 batch 的硬要求）。
   load-side-acceptance:
-    name: load-side acceptance (assemble, not a required check)
+    name: load-side acceptance (slow job ~20min, main+dispatch only; assemble, not a required check)
     if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     needs: [build]
     runs-on: ubuntu-latest
@@ -1320,7 +1586,7 @@ jobs:
           set +e
           set -uo pipefail
           : > build/acceptance.log
-          bash scripts/acceptance-run.sh --group all --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}" --dist build/loader-dist --libraries "${UNIMUTE_MC_LIBRARIES:?mc-inputs did not export the libraries path}" --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/acceptance 2>&1 | tee build/acceptance.log
+          bash scripts/acceptance-run.sh --group all --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}" --dist build/loader-dist --libraries "${UNIMUTE_MC_LIBRARIES:?mc-inputs did not export the libraries path}" --version-json "${UNIMUTE_MC_VERSION_JSON:?mc-inputs did not export the vanilla version json}" --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/acceptance 2>&1 | tee build/acceptance.log
           rc=${PIPESTATUS[0]}
           grep -m1 '^ACCEPTANCE_GROUP ' build/acceptance.log | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^out=/) { sub(/^out=/, "", $i); print $i; exit } }' > build/acceptance.run-dir
           echo "plan_exit=$rc run_dir=$(cat build/acceptance.run-dir)"
@@ -1377,7 +1643,127 @@ jobs:
           grep -E '^LOAD_SIDE ' build/load-side.log | tail -2
           exit 0
 
+      # 整批面（仅 dispatch 且 load_batch=true）：45 件**一个 JVM、一次 assemble**。
+      # 这一面回答的是「玩家把它们一起装上会怎样」，也是依赖族「有货没找到 vs 真没有」的唯一判据；
+      # 与逐件面是两个问题，读数分开出，不合成一个数。
+      - name: "Load side (batch mode: all artifacts in one assembly)"
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.load_batch == 'true'
+        run: |
+          set +e
+          set -uo pipefail
+          : > build/load-side-batch.log
+          start=$(date +%s)
+          bash scripts/load-side-acceptance.sh --batch --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?}" --dist build/loader-dist --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --libraries "$RUNNER_TEMP/mc-client-libs" --out build/load-side-batch 2>&1 | tee build/load-side-batch.log
+          rc=${PIPESTATUS[0]}
+          echo "batch_exit=$rc elapsed_s=$(( $(date +%s) - start ))"
+          grep -E '^LOAD_SIDE |^providers_total=|^batch\.dedupe |^LOAD_UNRESOLVED |^\[batch-|^LOAD_REFUSED_BATCH |^LOAD_BATCH_OUR_DEBT |^batch\.(stdout|stderr)\(head\)|^batch group=' build/load-side-batch.log | tail -80
+          # driver_ok：整批类失败先看 stderr 头几行——`error: package … does not exist` 这类是**驱动**问题（CP/路径），
+          # 不是判决；只有探针确实跑起来并给出码/读数才算「整批面真的测过」。
+          driver_ok=1
+          if grep -qaE 'error: package .* does not exist|LOAD_SIDE_FAILED|Could not find or load main class' build/load-side-batch.log; then driver_ok=0; fi
+          if ! grep -qaE '^LOAD_SIDE group=batch-' build/load-side-batch.log; then driver_ok=0; fi
+          echo "batch_driver_ok=$driver_ok"
+          printf '**batch_driver_ok=%s** — 整批面（%s）\n\n' "$driver_ok" "$(grep -aE '^LOAD_SIDE group=batch-all' build/load-side-batch.log | tail -1)" >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
       # 两面并列表 + 对账；表出不来或对账不过 -> exit 1（与 batch 同一条硬要求）。
+      # 把逐件 stdout 里的 CLIENT_UNMAPPED 行抽成一个**小文件**进 artifact。
+      # 理由：装载面逐件日志不上传（45 份可能几百 MB），但「这一族长什么样」必须可复核——
+      # 没有原文，读的人只能看到条数，而条数分不清「适配面没实现 / 扫描器判据错 / 声明畸形」。
+      # 装载面余量三族固定一栏（2026-12-13 项目经理定）：件 → 首条码 → 三族是否出现 → 归因。
+      # 只做聚合，不新造判定；逐族行数没有数据就不打印（见 runbook 8.15 关于两个数不同源的说明）。
+      - name: "Load-face remainder (three families, aggregate only)"
+        if: always()
+        run: |
+          set +e
+          out=build/load-side/remainder-three-families.md
+          bash scripts/load-face-remainder.sh --summary build/load-side/summary-load.tsv > "$out" 2>&1
+          cat "$out"
+          cat "$out" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          exit 0
+
+      # 逐件报表的可见读数：**有还是没有、几件有几件没有**。这一步不 fail——
+      # assemble 路径是否落盘还没被真实读数确认过，先让它可见，再由读数决定是否升级成判据。
+      - name: "Count per-artifact unimute-report.json (visibility, not a gate)"
+        if: always()
+        run: |
+          set +e
+          total=$(ls -d build/load-side/runs/*/ 2>/dev/null | wc -l | tr -d ' ')
+          have=$(ls build/load-side/runs/*/unimute-report.json 2>/dev/null | wc -l | tr -d ' ')
+          echo "LOAD_SIDE_REPORTS have=$have total=$total"
+          if [ "$have" != "$total" ]; then
+            echo "LOAD_SIDE_REPORTS_NOTE 有 $((total - have)) 件没写出 unimute-report.json（可见、不判失败；若长期为 0 则该路径不落盘）"
+          fi
+
+      - name: "Extract CLIENT_UNMAPPED lines (small artifact)"
+        if: always()
+        run: |
+          set +e
+          out=build/load-side/client-unmapped.txt
+          : > "$out"
+          if [ -d build/load-side/logs ]; then
+            for f in build/load-side/logs/*.stdout; do
+              [ -f "$f" ] || continue
+              grep -a 'CLIENT_UNMAPPED' "$f" 2>/dev/null | sed "s|^|$(basename "$f" .stdout)	|" >> "$out"
+            done
+          fi
+          echo "CLIENT_UNMAPPED lines=$(wc -l < "$out") bytes=$(wc -c < "$out")"
+
+      # 注入面与事件侧的那几行，和 client-unmapped 一样抽成小文件：几百字节，但它们是
+      # 「注入真的应用了几处」与「模组自己的 EventFactory 被采用」的唯一制品内证据。
+      # 整传 logs/ 之后这些行理论上也能取到；抽小文件只是让「一眼看到」成为可能，两者不冲突。
+      - name: "Extract injection/event lines (small artifact)"
+        if: always()
+        run: |
+          set +e
+          out=build/load-side/injection-summary.txt
+          : > "$out"
+          if [ -d build/load-side/logs ]; then
+            for f in build/load-side/logs/*.stdout; do
+              [ -f "$f" ] || continue
+              name=$(basename "$f" .stdout)
+              # 注入面。**注意探针与 LoaderMain 打的是两种行**，别照抄别人的字符串去 grep：
+              #   探针（本作业）：`injection=<applied>/<total>`、`injection-class-table <n>`、
+              #                   `class-transform-section applied=<n>`、`access-widener … applied=<n>`
+              #   LoaderMain（计划/运行面）：`injection applied=… located=… refused=… classes=…`
+              # 探针这条链上**没有** `injection applied=` 这串字，实测 0 行——只抓那一串会得到空文件而看着像「0 处注入」。
+              grep -a -E '^injection=[0-9]+/[0-9]+|injection=[0-9]+/[0-9]+|injection-class-table|class-transform-section applied=|access-widener .*applied=|injection (applied|located|refused)=' "$f" 2>/dev/null \
+                | sed "s|^|$name	|" >> "$out"
+              # 事件侧：模组自己的 EventFactory / 独占前缀被采用的那一行
+              grep -a 'exclusive-prefix-from-mod' "$f" 2>/dev/null | sed "s|^|$name	|" >> "$out"
+            done
+          fi
+          echo "injection/event lines=$(wc -l < "$out") bytes=$(wc -c < "$out")"
+          echo "injection/event counts: injection_x_of_y=$(grep -a -c 'injection=[0-9]*/[0-9]*' "$out") classes_rows=$(grep -a -c 'injection-class-table' "$out") exclusive_prefix=$(grep -a -c 'exclusive-prefix-from-mod' "$out")"
+          if [ ! -s "$out" ]; then
+            echo 'INJECTION_SUMMARY_EMPTY —— 逐件 stdout 里没有 injection/exclusive-prefix 行：注入面读数按「未取到」记，不许记 0'
+          fi
+
+      # 缺口按「码 × 规则」聚合（add-only）：一行一个 `code<TAB>rule<TAB>count`，
+      # 让「哪一族最大」由数据回答。脚本自带自检：sum(count) != 带码明细行数 就 exit 3。
+      # 日志目录不存在时记「没跑起来」（与上面抽取步骤同一口径），不把输入缺失当成聚合失败。
+      - name: "Aggregate gaps by code x rule (small artifact)"
+        if: always()
+        run: |
+          set +e
+          if [ ! -d build/load-side/logs ]; then
+            echo "CODE_BY_RULE_SKIPPED reason=logs-absent（装载面没跑起来，不是聚合失败）"
+            exit 0
+          fi
+          bash scripts/load-side/code-by-rule.sh --logs build/load-side/logs --out build/load-side/code-by-rule.tsv
+          rc=$?
+          echo "code_by_rule_exit=$rc"
+          if [ -s build/load-side/code-by-rule.tsv ]; then
+            {
+              echo '**装载面缺口按码 × 规则（前 10，count 降序）**'
+              echo ''
+              echo '```'
+              head -n 11 build/load-side/code-by-rule.tsv
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$rc"
+
       - name: Roll the two-face table
         if: always()
         run: |
@@ -1398,7 +1784,12 @@ jobs:
             echo '--- LOAD_SIDE lines:'; grep -E '^LOAD_SIDE' build/load-side.log 2>&1 | head -5
             exit 1
           fi
-          bash scripts/acceptance-ci-report.sh --run "$run_dir" --load "$load_summary" --load-log build/load-side.log --manifest scripts/corpus-1201.tsv --dist build/loader-dist/unimute-loader.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/load-side/report.md --title "acceptance: plan face vs load face (45 real artifacts)" || { echo 'REPORT_FAILED kind=report detail=roller-exit'; exit 1; }
+          # 规则见 handoffs/acceptance-runbook.md §4.9：fabric-api 配套状态从计划面 ACCEPTANCE_BATCH 行取（两面同源）；取不到传空，报表写 UNKNOWN。
+          # 值域是 yes|no|not-needed|unset，`not-needed` 带连字符——正则必须收 `[a-z-]`，
+          # 否则 `[a-z]*` 只吃到 `not`，报表会把 not-needed 印成一个谁也没定义过的值。
+          fabric_api=$(grep -ao 'fabric-api-staged=[a-z-]*' build/acceptance.log 2>/dev/null | tail -1 | cut -d= -f2)
+          echo "fabric-api-staged=${fabric_api:-<none>}"
+          bash scripts/acceptance-ci-report.sh --run "$run_dir" --fabric-api-staged "${fabric_api:-}" --load "$load_summary" --load-log build/load-side.log --manifest scripts/corpus-1201.tsv --dist build/loader-dist/unimute-loader.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/load-side/report.md --title "acceptance: plan face vs load face (45 real artifacts)" || { echo 'REPORT_FAILED kind=report detail=roller-exit'; exit 1; }
           if [ ! -s build/load-side/report.md ]; then echo 'REPORT_FAILED kind=report detail=empty-report'; exit 1; fi
           if grep -q '装载面分码分布：total=0 ' build/load-side/report.md; then echo 'REPORT_FAILED kind=load-side detail=no-artifact-measured（45 件全 NOT_MEASURED 不是读数）'; exit 1; fi
           if grep -q '计划面分码分布：measured=0 ' build/load-side/report.md; then echo 'REPORT_FAILED kind=plan-side detail=no-artifact-measured'; exit 1; fi
@@ -1406,15 +1797,20 @@ jobs:
           if [ -z "$headline" ]; then headline="LOAD_SIDE_MISSING（装载面没出读数）"; fi
           pass_load=$(printf '%s' "$headline" | sed -n 's/.*PASS(load)=\([0-9]*\).*/\1/p')
           echo "summary_headline=PASS(load)=${pass_load:-MISSING}"
+          # job summary 只是「顺带写出去的一份」：写不进去不许把整个读数步骤判红
+          # （读数的判据是上面那些 REPORT_FAILED；摘要写失败只记一行）。
+          set +e
           printf '**PASS(load)=%s** — %s\n\n> `PASS(load)` 是 45 件里 `gaps==0` 的件数；`PARTIAL_LOAD` 是债，不算通过。比率必须与分布同屏，不许单独出现。\n\n' "${pass_load:-MISSING}" "$headline" >> "$GITHUB_STEP_SUMMARY"
           # 分母无效时，头条必须自己说清「哪几件、为什么」——只写 NOT_APPLICABLE 会让读的人以为数据缺了几件而不知道是缺件。
-          dnr=$(grep -acE '^\[load [0-9]+\] artifact=.*class=DID_NOT_RUN' build/load-side.log)
+          # GitHub Actions 的 run 步骤默认是 `bash -e`：grep 无匹配返回 1 会把整步判红
+          # （实测：DID_NOT_RUN=0 那一发就死在这里，读数本身是好的）。所以取数必须兜住退出码。
+          dnr=$(grep -acE '^\[load [0-9]+\] artifact=.*class=DID_NOT_RUN' build/load-side.log || true)
           echo "summary_did_not_run=${dnr}"
           if [ "$dnr" != "0" ]; then
             { printf '**分母无效：DID_NOT_RUN=%s/45 —— 这一面不出比率。逐件具名原因：**\n\n' "$dnr"; grep -aE '^[[:space:]]*verdict=LOAD_NOT_RUN' build/load-side.log | sed -n 's/^[[:space:]]*verdict=LOAD_NOT_RUN artifact=\([^ ]*\) reason=\(.*\)$/- `\1` — \2/p'; printf '\n'; } >> "$GITHUB_STEP_SUMMARY"
             grep -aE '^[[:space:]]*verdict=LOAD_NOT_RUN' build/load-side.log | sed -n 's/^[[:space:]]*verdict=LOAD_NOT_RUN artifact=\([^ ]*\) reason=\(.*\)$/[DID_NOT_RUN] \1 :: \2/p' | head -10
           fi
-          cat build/load-side/report.md >> "$GITHUB_STEP_SUMMARY"
+          cat build/load-side/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "SUMMARY_WRITE_FAILED detail=report-to-step-summary"
 
       # 并列汇总（只加这一步，不动上面装载面的逻辑）：逐件表 + 三张汇总 + 四行头条，
       # 并把「可比」当断言——两面制品集合不等、命名空间没喂、命名空间判据分叉，任一不成立即 exit 3。
@@ -1448,6 +1844,11 @@ jobs:
             echo '_逐件表见产物 `per-artifact.tsv`；三张汇总与分歧清单见 `two-face.md`。_'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # 产物清单的说明（**必须写在 `path: |` 之外**：块标量里的 `#` 不是注释，会被当成一条路径）：
+      # - `logs/` 整目录要传：逐件 stdout/stderr 是「拒绝还是崩溃」三项同看的唯一凭据；
+      #   逐条明细 `<artifact>.jar.detail.txt` 也落在这里，聚合表靠它逐条复算。只传摘录等于要求别人相信我们的汇总。
+      # - `remainder-three-families.md` 是余量三族的聚合表（#574）；`injection-summary.txt` 是注入面/事件侧的小文件（#580）；
+      #   `fabric-api.txt` 是 `LOAD_SIDE_FABRIC_API` 那行的落地件（#598/#603）。
       - name: Upload the two-face report
         if: always()
         uses: actions/upload-artifact@v4
@@ -1457,7 +1858,17 @@ jobs:
             build/load-side/report.md
             build/load-side/summary-load.tsv
             build/load-side/README.txt
+            build/load-side/fabric-api.txt
+            build/load-side/client-unmapped.txt
+            build/load-side/code-by-rule.tsv
+            build/load-side/remainder-three-families.md
+            build/load-side/injection-summary.txt
             build/load-side/not-run.txt
+            build/load-side/logs/
+            build/load-side/runs/*/unimute-report.json
+            build/load-side-batch.log
+            build/load-side-batch/logs/
+            build/load-side-batch/summary-load.tsv
             build/two-face/per-artifact.tsv
             build/two-face/two-face.md
             build/two-face/headline.txt
@@ -1522,7 +1933,7 @@ jobs:
           set +e
           set -uo pipefail
           : > build/acceptance.log
-          bash scripts/acceptance-run.sh --group "${{ inputs.group || 'all' }}" --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}" --dist build/loader-dist --libraries "${UNIMUTE_MC_LIBRARIES:?mc-inputs did not export the libraries path}" --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/acceptance 2>&1 | tee build/acceptance.log
+          bash scripts/acceptance-run.sh --group "${{ inputs.group || 'all' }}" --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}" --dist build/loader-dist --libraries "${UNIMUTE_MC_LIBRARIES:?mc-inputs did not export the libraries path}" --version-json "${UNIMUTE_MC_VERSION_JSON:?mc-inputs did not export the vanilla version json}" --host build/mojang-inputs/artifacts/1.20.1/client.jar --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" --out build/acceptance 2>&1 | tee build/acceptance.log
           rc=${PIPESTATUS[0]}
           grep -m1 '^ACCEPTANCE_GROUP ' build/acceptance.log | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^out=/) { sub(/^out=/, "", $i); print $i; exit } }' > build/acceptance.run-dir
           echo "judge_exit=$rc run_dir=$(cat build/acceptance.run-dir)"
@@ -1555,3 +1966,172 @@ jobs:
           path: |
             build/acceptance
           if-no-files-found: warn
+
+  # 发行件打包（只在 workflow_dispatch 上跑；本机按恢复令不跑构建，所以"同一个树打两次"也在 runner 上做）。
+  #
+  # 判据分两栏，都是**量出来的**，不许自己给自己发证明：
+  #   ① 同一棵树、同一 `SOURCE_DATE_EPOCH` 打两次，逐文件 sha256 必须相同 → `DIST_REPRO identical=yes`；
+  #   ② 产物清单（`build-manifest.json`）里 `rebuiltTwiceIdentical` 的值来自 ① 的结果，**不是硬编码**；
+  #      所以最终发布的那份清单是在 ① 之后再写的（`--artifact-from`），发布件本身不参与"被比较的那两轮"。
+  dist-release:
+    name: dist release (packaging + reproducibility, dispatch only)
+    if: always() && github.event_name == 'workflow_dispatch'
+    needs: [build]
+    runs-on: ubuntu-latest
+    # 打 tag 需要写权限；这是本仓唯一一处 contents: write，且只在这个作业、只在 tag=true 时用。
+    permissions:
+      contents: write
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download the loader distribution
+        uses: actions/download-artifact@v4
+        with:
+          name: loader-dist
+          path: build/loader-dist
+
+      # 时间戳唯一来源：head 提交时间。墙钟**不进产物**，只写进日志与 job summary。
+      - name: Packaging A (epoch = head commit time)
+        run: |
+          set -uo pipefail
+          epoch=$(git log -1 --format=%ct HEAD)
+          echo "source_epoch=$epoch utc=$(date -u -d "@$epoch" +%Y-%m-%dT%H:%M:%SZ)"
+          echo "$epoch" > build/dist-epoch.txt
+          # `tee` 到文件：本仓 `gh api actions/jobs/<id>/logs` 常返回 404/0 字节，
+          # 失败原因必须能随 artifact 取回来，否则「红了但不知道为什么」会再演一次。
+          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --dist build/loader-dist --out build/release-a --rebuilt-identical pending 2>&1 | tee build/dist-a.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Packaging B (same tree, same epoch)
+        run: |
+          set -uo pipefail
+          epoch=$(cat build/dist-epoch.txt)
+          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --dist build/loader-dist --out build/release-b --rebuilt-identical pending 2>&1 | tee build/dist-b.log
+          exit ${PIPESTATUS[0]}
+
+      # 逐文件比：文件名集合一致 + 每个文件 sha256 一致。少一个文件也算不同。
+      - name: Reproducibility check (A vs B)
+        run: |
+          set -uo pipefail
+          a=build/release-a; b=build/release-b
+          ( cd "$a" && sha256sum $(ls | sort) > ../release-a.sha256 )
+          ( cd "$b" && sha256sum $(ls | sort) > ../release-b.sha256 )
+          echo '--- A:'; cat build/release-a.sha256
+          echo '--- B:'; cat build/release-b.sha256
+          if ! diff -u build/release-a.sha256 build/release-b.sha256; then
+            echo "DIST_REPRO identical=no files=$(wc -l < build/release-a.sha256)（同一棵树两次打包不一致：时间戳/顺序还有一处没归一）"
+            exit 1
+          fi
+          echo "DIST_REPRO identical=yes files=$(wc -l < build/release-a.sha256)"
+
+      # 发布件在比对之后才写清单：`rebuiltTwiceIdentical` 取上面那一步的真实结果。
+      - name: Finalize the release manifest
+        run: |
+          set -uo pipefail
+          epoch=$(cat build/dist-epoch.txt)
+          # 最终清单还要带上 inputs（映射表/库集合）：所以 --dist 一并传，artifacts 才从 release-a 取。
+          SOURCE_DATE_EPOCH=$epoch bash scripts/dist-release.sh --artifact-from build/release-a --dist build/loader-dist --out build/release --rebuilt-identical true
+          echo "DIST_PACKAGED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)（墙钟只到这里：不进产物、不进清单）"
+          echo '--- build-manifest.json:'; cat build/release/build-manifest.json
+          {
+            echo '### dist release'
+            echo ''
+            echo '```'
+            cat build/release/build-manifest.json
+            echo '```'
+            echo ''
+            echo "- 可复现：$(cat build/dist-epoch.txt | sed 's/^/epoch=/')（同一棵树打两次逐文件一致）"
+            echo "- 墙钟：$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # 版本号唯一来源的反例自检：单 source 通过、两条 version 必须红、零条必须红。
+      - name: Version source self-test
+        run: bash scripts/release-version.sh --self-test
+
+      # 三处必须同源：build.gradle 的 version、清单里的 version、产物文件名里的 version。
+      - name: Version consistency (gradle vs manifest vs artifact name)
+        run: |
+          set -uo pipefail
+          gradle=$(bash scripts/release-version.sh)
+          manifest=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' build/release/build-manifest.json | head -n1)
+          artifact=$(ls build/release | sed -n 's/^unimute-libs-\(.*\)\.zip$/\1/p' | head -n1)
+          echo "RELEASE version_sources=1 gradle=$gradle manifest=$manifest artifact=$artifact"
+          if [ "$gradle" != "$manifest" ] || [ "$gradle" != "$artifact" ]; then
+            echo "RELEASE_FAILED kind=version-mismatch detail=gradle=$gradle manifest=$manifest artifact=$artifact"
+            exit 1
+          fi
+
+      - name: Checksums (SHA256SUMS)
+        run: |
+          set -uo pipefail
+          bash scripts/checksums.sh --dir build/release
+          bash scripts/checksums.sh --dir build/release --verify
+
+      - name: Release notes (assembled, evidence-checked)
+        run: |
+          set -uo pipefail
+          version=$(bash scripts/release-version.sh)
+          bash scripts/release-notes.sh             --manifest build/release/build-manifest.json             --skeleton docs/release-notes-v1.md             --known-gaps docs/known-gaps.md             --out "build/release/RELEASE-NOTES-${version}.md"
+
+      # 打 tag：只在全绿之后、只打 v<version>、已存在且指向别的 head 就红，打完必须回读远端。
+      - name: Tag the release (dispatch tag=true only)
+        if: inputs.tag == 'true'
+        run: |
+          set -uo pipefail
+          version=$(bash scripts/release-version.sh)
+          tag="v${version}"
+          head=$(git rev-parse HEAD)
+          remote=$(git ls-remote --tags origin "refs/tags/${tag}" | awk '{print $1}' | head -n1)
+          if [ -n "$remote" ]; then
+            # 已存在的 tag 不许移动：它指向哪个 head，那个 head 就是这一版的来源。
+            if [ "$remote" != "$head" ]; then
+              echo "RELEASE_FAILED kind=tag-exists detail=${tag} 已指向 ${remote}，本次 head=${head}（不移动 tag）"
+              exit 1
+            fi
+            echo "RELEASE tag=${tag} already-at-head=yes"
+          else
+            git tag -a "$tag" -m "unimute ${version} (head ${head})" "$head"
+            git push origin "refs/tags/${tag}"
+          fi
+          # 回读远端：「推送成功」与「远端可见」是两件事（本机网络今天断过多次）。
+          back=$(git ls-remote --tags origin "refs/tags/${tag}" | awk '{print $1}' | head -n1)
+          if [ "$back" != "$head" ]; then
+            echo "RELEASE_FAILED kind=tag-not-visible detail=${tag} ls-remote=${back:-<none>} head=${head}"
+            exit 1
+          fi
+          echo "RELEASE tag=${tag} visible=yes head=${head}"
+
+      # 失败也要把这些留下：打包的诊断（含 DIST_RELEASE_FAILED 行）与两轮清单。
+      - name: Upload packaging diagnostics (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-release-diag-${{ github.sha }}
+          path: |
+            build/dist-a.log
+            build/dist-b.log
+            build/release-a/build-manifest.json
+            build/release-b/build-manifest.json
+          if-no-files-found: warn
+
+      - name: Upload the release
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-release-${{ github.sha }}
+          path: |
+            build/release/unimute-loader.jar
+            build/release/unimute-libs-*.zip
+            build/release/build-manifest.json
+            build/release/SHA256SUMS
+            build/release/RELEASE-NOTES-*.md
+          if-no-files-found: error

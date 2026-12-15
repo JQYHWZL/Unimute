@@ -1,0 +1,119 @@
+# 读数报表（装载面逐件 / 装载面按码 / 落地面）。数字全部由 scripts/two-face-report.sh 从输入算出，无手写栏。
+# run=49551657526 head=e4fe5c493c68a8413a63b65ea0730cbdf8768991
+# inputs: summary=ece0efc49ecaa88b9536bb022369bc99358174cba65954c43af3351fdc55da36 details=c9ed33bc37e88bfa98723dbbe198df8e2ac225486fe581986d64d6996181eeac report=23071fffc02487e156b9ed9421d411139565653bbbbc5fef633d8cd6d1dfe059
+# generated-by: bash scripts/two-face-report.sh --summary <tsv> [--details <dir>] [--report <json>] --run-id <id> --head <sha>
+
+## 装载面逐件（来源 summary-load.tsv，列按表头名取）
+artifact	class	gap-artifacts	gap-lines	first-gap	gap-codes
+BadOptimizations-3.0.1-1.20.1.jar	PARTIAL_LOAD	1	2	LOADER_FAMILY_AMBIGUOUS	LOADER_FAMILY_AMBIGUOUS,NESTED_LIBRARY_SKIPPED
+Botania-1.20.1-456-FABRIC.jar	REFUSED		-	-	-
+FarmersDelight-1.20.1-1.3.4.jar	PARTIAL_LOAD	1	131	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED,NESTED_LIBRARY_SKIPPED,REGISTRY_UNMAPPED
+Jade-1.20.1-Forge-11.13.3.jar	PARTIAL_LOAD	1	0	-	-
+Patchouli-1.20.1-85-FABRIC.jar	PARTIAL_LOAD	1	4	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED
+Patchouli-1.20.1-85-FORGE.jar	PARTIAL_LOAD	1	12	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED,REGISTRY_UNMAPPED
+Placebo-1.20.1-8.6.3.jar	PARTIAL_LOAD	1	18	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED,REGISTRY_UNMAPPED
+PuzzlesLib-v8.1.36-1.20.1-Forge.jar	PARTIAL_LOAD	2	13	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED,NESTED_LIBRARY_SKIPPED,REGISTRY_UNMAPPED
+Steam_Rails-1.7.3+forge-mc1.20.1.jar	REFUSED		-	-	-
+True_POWER_of_Maid-1.20.1-1.2.3.jar	REFUSED		-	-	-
+appleskin-fabric-mc1.20.1-2.5.2.jar	PARTIAL_LOAD	2	3	CLIENT_UNMAPPED	CLIENT_UNMAPPED,NESTED_JAR_UNSUPPORTED
+architectury-9.2.14-fabric.jar	REFUSED		-	-	-
+architectury-9.2.14-forge.jar	PARTIAL_LOAD	1	124	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED,CLIENT_UNMAPPED,EVENT_UNMAPPED,REGISTRY_UNMAPPED
+balm-forge-1.20.1-7.3.44.jar	PARTIAL_LOAD	2	15	EVENT_UNMAPPED	EVENT_UNMAPPED
+c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar	PARTIAL_LOAD	11	0	-	-
+cloth-config-11.1.136-forge.jar	PARTIAL_LOAD	1	0	-	-
+continuity-3.0.0+1.20.1.forge.jar	REFUSED		-	-	-
+create-1.20.1-6.0.8.jar	PARTIAL_LOAD	3	259	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED,NESTED_LIBRARY_SKIPPED,REGISTRY_UNMAPPED
+create-fabric-6.0.8.1+build.1744-mc1.20.1.jar	PARTIAL_LOAD	20	89	ARG_TRANSFORM_UNIMPLEMENTED	ARG_TRANSFORM_UNIMPLEMENTED,CLIENT_UNMAPPED,NESTED_JAR_UNSUPPORTED,REGISTRY_UNMAPPED
+createaddition-fabric+1.20.1-1.3.4.jar	REFUSED		-	-	-
+curios-forge-5.14.1+1.20.1.jar	PARTIAL_LOAD	1	20	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED
+embeddium-0.3.31+mc1.20.1.jar	PARTIAL_LOAD	2	17	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED,NESTED_LIBRARY_SKIPPED
+entityculling-forge-1.12.2-mc1.20.1.jar	REFUSED		-	-	-
+fabric-api-0.92.12+1.20.1.jar	PARTIAL_LOAD	44	74	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED
+fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar	PASS	0	0	-	-
+geckolib-fabric-1.20.1-4.8.6.jar	REFUSED		-	-	-
+geckolib-forge-1.20.1-4.8.6.jar	PARTIAL_LOAD	1	8	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED,NESTED_LIBRARY_SKIPPED
+indium-1.0.36+mc1.20.1.jar	REFUSED		-	-	-
+iris-1.7.6+mc1.20.1.jar	REFUSED		-	-	-
+jei-1.20.1-fabric-15.75.0.243.jar	REFUSED		-	-	-
+journeymap-forge-1.20.1-6.0.8.jar	PARTIAL_LOAD	3	34	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED,CLIENT_UNMAPPED,EVENT_UNMAPPED,NESTED_LIBRARY_SKIPPED
+krypton-0.2.3.jar	PARTIAL_LOAD	1	0	-	-
+lithium-fabric-mc1.20.1-0.11.4.jar	PARTIAL_LOAD	1	0	-	-
+modernfix-forge-5.28.9+mc1.20.1.jar	PARTIAL_LOAD	1	11	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED,EVENT_UNMAPPED,LOADER_FAMILY_AMBIGUOUS,NESTED_LIBRARY_SKIPPED,REGISTRY_UNMAPPED
+modmenu-7.2.2.jar	PARTIAL_LOAD	5	9	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED
+oculus-mc1.20.1-1.8.0.jar	PARTIAL_LOAD	1	1	NESTED_LIBRARY_SKIPPED	NESTED_LIBRARY_SKIPPED
+sodium-extra-0.5.9+mc1.20.1.jar	REFUSED		-	-	-
+sodium-fabric-0.5.13+mc1.20.1.jar	PARTIAL_LOAD	4	2	CLIENT_UNMAPPED	CLIENT_UNMAPPED
+solmaid-1.1.1-1.20.1.jar	REFUSED		-	-	-
+supplementaries-1.20-3.1.45-fabric.jar	REFUSED		-	-	-
+touhoulittlemaid-1.5.3-forge+mc1.20.1.jar	PARTIAL_LOAD	1	211	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED,REGISTRY_UNMAPPED
+trinkets-3.7.2.jar	PARTIAL_LOAD	3	7	CLIENT_UNMAPPED	CLIENT_UNMAPPED,EVENT_UNMAPPED,NESTED_JAR_UNSUPPORTED
+waystones-forge-1.20.1-14.1.21.jar	REFUSED		-	-	-
+xaerominimap-forge-1.20.1-26.6.0.jar	PARTIAL_LOAD	2	34	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED,EVENT_UNMAPPED,REGISTRY_UNMAPPED
+yet_another_config_lib_v3-3.6.6+1.20.1-fabric.jar	REFUSED		-	-	-
+
+## 装载面按码（来源 gap-detail 的 kind=GAP 行）
+code	lines	bucket
+EVENT_UNMAPPED	542	unclassified
+CLIENT_UNMAPPED	456	CR002,CR003,CR005
+REGISTRY_UNMAPPED	65	unclassified
+NESTED_JAR_UNSUPPORTED	18	unclassified
+NESTED_LIBRARY_SKIPPED	10	unclassified
+CLIENT_GUI_CUSTOMIZE_UNDISPATCHED	4	unclassified
+LOADER_FAMILY_AMBIGUOUS	2	unclassified
+ARG_TRANSFORM_UNIMPLEMENTED	1	unclassified
+
+# gap-detail-lines(GAP 行数)=1098
+
+## 落地面（来源 unimute-report.json；讲落地程度，不是静态计划面）
+artifact	verdicts	report-artifacts	client-model-unreferenced	client-closure	code-counts
+#REPORTINFO report-files=45
+#REPORTINFO report-artifacts=183
+#REPORTINFO report-jars=45
+#CLIENTINFO client-jars=45 client-mods=166 absent-jars=0 checked=166 unchecked=0 mismatched=0
+BadOptimizations-3.0.1-1.20.1.jar	PARTIALLY_EFFECTIVE|UNKNOWN	2	badoptimizations=N/A(unscanned)|com_github_llamalad7_mixinextras=N/A(unscanned)	badoptimizations=unscanned|com_github_llamalad7_mixinextras=unscanned	ENTRYPOINT_NOT_REACHED=2,LOADER_FAMILY_AMBIGUOUS=2,NESTED_LIBRARY_SKIPPED=2,TARGET_CLASS_ABSENT=100,UNMAPPED_ANNOTATION=6
+Botania-1.20.1-456-FABRIC.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=3
+FarmersDelight-1.20.1-1.3.4.jar	PARTIALLY_EFFECTIVE	1	farmersdelight=1	farmersdelight=partial,nested-unscanned=1	CLIENT_UNMAPPED=95,ENTRYPOINT_NOT_REACHED=1,EVENT_UNMAPPED=21,NESTED_LIBRARY_SKIPPED=1,REGISTRY_UNMAPPED=14,TARGET_CLASS_ABSENT=14,UNMAPPED_ANNOTATION=1
+Jade-1.20.1-Forge-11.13.3.jar	PARTIALLY_EFFECTIVE	1	jade=N/A(unscanned)	jade=unscanned	ENTRYPOINT_NOT_REACHED=1,TARGET_CLASS_ABSENT=4
+Patchouli-1.20.1-85-FABRIC.jar	PARTIALLY_EFFECTIVE|UNKNOWN	2	fiber=N/A(unscanned)|patchouli=0	fiber=unscanned|patchouli=partial,nested-unscanned=1	CLIENT_UNMAPPED=6,ENTRYPOINT_NOT_REACHED=4,EVENT_UNMAPPED=2,TARGET_MEMBER_UNRESOLVED=14
+Patchouli-1.20.1-85-FORGE.jar	PARTIALLY_EFFECTIVE	1	patchouli=0	patchouli=none	CLIENT_UNMAPPED=2,ENTRYPOINT_NOT_REACHED=1,EVENT_UNMAPPED=7,REGISTRY_UNMAPPED=3,TARGET_CLASS_ABSENT=16
+Placebo-1.20.1-8.6.3.jar	PARTIALLY_EFFECTIVE	1	placebo=N/A(unscanned)	placebo=unscanned	CLIENT_UNMAPPED=3,ENTRYPOINT_NOT_REACHED=1,EVENT_UNMAPPED=9,REGISTRY_UNMAPPED=6,TARGET_CLASS_ABSENT=6
+PuzzlesLib-v8.1.36-1.20.1-Forge.jar	PARTIALLY_EFFECTIVE	2	puzzlesaccessapi=N/A(unscanned)|puzzleslib=N/A(unscanned)	puzzlesaccessapi=unscanned|puzzleslib=unscanned	CLIENT_UNMAPPED=8,ENTRYPOINT_NOT_REACHED=4,EVENT_UNMAPPED=12,NESTED_LIBRARY_SKIPPED=2,REGISTRY_UNMAPPED=4
+Steam_Rails-1.7.3+forge-mc1.20.1.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=1
+True_POWER_of_Maid-1.20.1-1.2.3.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=3
+appleskin-fabric-mc1.20.1-2.5.2.jar	PARTIALLY_EFFECTIVE	2	appleskin=N/A(unscanned)|cloth-config=N/A(unscanned)	appleskin=unscanned|cloth-config=unscanned	AT_CUSTOM_INJECTION_POINT_UNSUPPORTED=2,CLIENT_UNMAPPED=4,ENTRYPOINT_NOT_REACHED=4,NESTED_JAR_UNSUPPORTED=2,TARGET_CLASS_ABSENT=2,TARGET_MEMBER_UNRESOLVED=16
+architectury-9.2.14-fabric.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=1
+architectury-9.2.14-forge.jar	PARTIALLY_EFFECTIVE	1	architectury=N/A(unscanned)	architectury=unscanned	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED=1,CLIENT_UNMAPPED=6,ENTRYPOINT_NOT_REACHED=1,EVENT_UNMAPPED=98,REGISTRY_UNMAPPED=19
+balm-forge-1.20.1-7.3.44.jar	PARTIALLY_EFFECTIVE	2	balm=N/A(unscanned)|kuma_api=N/A(unscanned)	balm=unscanned|kuma_api=unscanned	ENTRYPOINT_NOT_REACHED=4,EVENT_UNMAPPED=30,TARGET_CLASS_ABSENT=54,TARGET_MEMBER_UNRESOLVED=2
+c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar	FULLY_EFFECTIVE|PARTIALLY_EFFECTIVE|UNKNOWN	27	c2me=N/A(unscanned)|c2me-base=N/A(unscanned)|c2me-client-uncapvd=N/A(unscanned)|c2me-fixes-chunkio-threading-issues=N/A(unscanned)|c2me-fixes-general-threading-issues=N/A(unscanned)|c2me-fixes-worldgen-threading-issues=N/A(unscanned)|c2me-fixes-worldgen-vanilla-bugs=N/A(unscanned)|c2me-notickvd=N/A(unscanned)|c2me-opts-allocs=N/A(unscanned)|c2me-opts-chunk-access=N/A(unscanned)|c2me-opts-chunkio=N/A(unscanned)|c2me-opts-math=N/A(unscanned)|c2me-opts-scheduling=N/A(unscanned)|c2me-opts-worldgen-general=N/A(unscanned)|c2me-opts-worldgen-vanilla=N/A(unscanned)|c2me-rewrites-chunk-serializer=N/A(unscanned)|c2me-rewrites-chunkio=N/A(unscanned)|c2me-server-utils=N/A(unscanned)|c2me-threading-chunkio=N/A(unscanned)|c2me-threading-lighting=N/A(unscanned)|c2me-threading-worldgen=N/A(unscanned)|com_electronwill_night-config_core=N/A(unscanned)|com_electronwill_night-config_toml=N/A(unscanned)|com_ibm_async_asyncutil=N/A(unscanned)|mixinextras=N/A(unscanned)|net_objecthunter_exp4j=N/A(unscanned)|org_threadly_threadly=N/A(unscanned)	c2me=unscanned|c2me-base=unscanned|c2me-client-uncapvd=unscanned|c2me-fixes-chunkio-threading-issues=unscanned|c2me-fixes-general-threading-issues=unscanned|c2me-fixes-worldgen-threading-issues=unscanned|c2me-fixes-worldgen-vanilla-bugs=unscanned|c2me-notickvd=unscanned|c2me-opts-allocs=unscanned|c2me-opts-chunk-access=unscanned|c2me-opts-chunkio=unscanned|c2me-opts-math=unscanned|c2me-opts-scheduling=unscanned|c2me-opts-worldgen-general=unscanned|c2me-opts-worldgen-vanilla=unscanned|c2me-rewrites-chunk-serializer=unscanned|c2me-rewrites-chunkio=unscanned|c2me-server-utils=unscanned|c2me-threading-chunkio=unscanned|c2me-threading-lighting=unscanned|c2me-threading-worldgen=unscanned|com_electronwill_night-config_core=unscanned|com_electronwill_night-config_toml=unscanned|com_ibm_async_asyncutil=unscanned|mixinextras=unscanned|net_objecthunter_exp4j=unscanned|org_threadly_threadly=unscanned	ACCESSOR_FIELD_ABSENT=594,AT_TARGET_ABSENT_IN_METHOD=108,ENTRYPOINT_NOT_REACHED=108,INVOKER_METHOD_ABSENT=405,MERGE_MEMBER_ABSENT=108,POINT_UNMATCHED=54,REDIRECT_AT_KIND_UNSUPPORTED=81,SELECTOR_MALFORMED=81,SKIPPED_OPTIONAL_TARGET=108,TARGET_MEMBER_UNRESOLVED=486,UNMAPPED_ANNOTATION=54
+cloth-config-11.1.136-forge.jar	PARTIALLY_EFFECTIVE	1	cloth_config=N/A(unscanned)	cloth_config=unscanned	ENTRYPOINT_NOT_REACHED=1
+continuity-3.0.0+1.20.1.forge.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=1
+create-1.20.1-6.0.8.jar	PARTIALLY_EFFECTIVE	3	create=299|flywheel=N/A(unscanned)|ponder=N/A(unscanned)	create=partial,nested-unscanned=4|flywheel=unscanned|ponder=unscanned	CLIENT_UNMAPPED=312,ENTRYPOINT_NOT_REACHED=9,EVENT_UNMAPPED=432,NESTED_LIBRARY_SKIPPED=6,REGISTRY_UNMAPPED=27,TARGET_CLASS_ABSENT=18
+create-fabric-6.0.8.1+build.1744-mc1.20.1.jar	PARTIALLY_EFFECTIVE|UNKNOWN	23	com_electronwill_night-config_core=N/A(unscanned)|com_electronwill_night-config_toml=N/A(unscanned)|com_google_code_findbugs_jsr305=N/A(unscanned)|create=299|flywheel=N/A(unscanned)|forgeconfigapiport=N/A(unscanned)|milk=N/A(unscanned)|ponder=N/A(unscanned)|porting_lib_accessors=N/A(unscanned)|porting_lib_base=N/A(unscanned)|porting_lib_brewing=N/A(unscanned)|porting_lib_client_events=N/A(unscanned)|porting_lib_entity=N/A(unscanned)|porting_lib_extensions=N/A(unscanned)|porting_lib_model_generators=N/A(unscanned)|porting_lib_models=N/A(unscanned)|porting_lib_networking=N/A(unscanned)|porting_lib_obj_loader=N/A(unscanned)|porting_lib_tags=N/A(unscanned)|porting_lib_tool_actions=N/A(unscanned)|porting_lib_transfer=N/A(unscanned)|reach-entity-attributes=N/A(unscanned)|registrate-fabric=N/A(unscanned)	com_electronwill_night-config_core=unscanned|com_electronwill_night-config_toml=unscanned|com_google_code_findbugs_jsr305=unscanned|create=partial,nested-unscanned=22|flywheel=unscanned|forgeconfigapiport=unscanned|milk=unscanned|ponder=unscanned|porting_lib_accessors=unscanned|porting_lib_base=unscanned|porting_lib_brewing=unscanned|porting_lib_client_events=unscanned|porting_lib_entity=unscanned|porting_lib_extensions=unscanned|porting_lib_model_generators=unscanned|porting_lib_models=unscanned|porting_lib_networking=unscanned|porting_lib_obj_loader=unscanned|porting_lib_tags=unscanned|porting_lib_tool_actions=unscanned|porting_lib_transfer=unscanned|reach-entity-attributes=unscanned|registrate-fabric=unscanned	ARG_HANDLER_DESCRIPTOR_MISMATCH=23,ARG_TRANSFORM_UNIMPLEMENTED=46,AT_ELEMENT_UNSUPPORTED=23,AT_TARGET_MISSING=23,CLIENT_UNMAPPED=1518,ENTRYPOINT_NOT_REACHED=483,INVOKER_METHOD_ABSENT=46,INVOKER_TARGET_ABSTRACT=23,MERGE_MEMBER_ABSENT=23,MIXIN_REQUIRE_COUNT_UNMET=46,NESTED_JAR_UNSUPPORTED=368,REGISTRY_UNMAPPED=138,TARGET_CLASS_ABSENT=184,TARGET_MEMBER_NOT_INDEXED=23,TARGET_MEMBER_UNRESOLVED=3542,UNMAPPED_ANNOTATION=1380
+createaddition-fabric+1.20.1-1.3.4.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=3
+curios-forge-5.14.1+1.20.1.jar	PARTIALLY_EFFECTIVE	1	curios=N/A(unscanned)	curios=unscanned	CLIENT_UNMAPPED=1,ENTRYPOINT_NOT_REACHED=1,EVENT_UNMAPPED=19
+embeddium-0.3.31+mc1.20.1.jar	PARTIALLY_EFFECTIVE	2	embeddium=N/A(unscanned)|rubidium=N/A(unscanned)	embeddium=unscanned|rubidium=unscanned	CLIENT_UNMAPPED=16,ENTRYPOINT_NOT_REACHED=4,EVENT_UNMAPPED=16,NESTED_LIBRARY_SKIPPED=2
+entityculling-forge-1.12.2-mc1.20.1.jar	REFUSED	1	-	-	ENTRYPOINT_ARGUMENT_UNSUPPORTED=1
+fabric-api-0.92.12+1.20.1.jar	FULLY_EFFECTIVE|PARTIALLY_EFFECTIVE|UNKNOWN	54	fabric-api=N/A(unscanned)|fabric-api-base=N/A(unscanned)|fabric-api-lookup-api-v1=N/A(unscanned)|fabric-biome-api-v1=N/A(unscanned)|fabric-block-api-v1=N/A(unscanned)|fabric-block-view-api-v2=N/A(unscanned)|fabric-blockrenderlayer-v1=N/A(unscanned)|fabric-client-tags-api-v1=N/A(unscanned)|fabric-command-api-v1=N/A(unscanned)|fabric-command-api-v2=N/A(unscanned)|fabric-commands-v0=N/A(unscanned)|fabric-containers-v0=N/A(unscanned)|fabric-content-registries-v0=N/A(unscanned)|fabric-convention-tags-v1=N/A(unscanned)|fabric-crash-report-info-v1=N/A(unscanned)|fabric-data-attachment-api-v1=N/A(unscanned)|fabric-data-generation-api-v1=N/A(unscanned)|fabric-dimensions-v1=N/A(unscanned)|fabric-entity-events-v1=N/A(unscanned)|fabric-events-interaction-v0=N/A(unscanned)|fabric-events-lifecycle-v0=N/A(unscanned)|fabric-game-rule-api-v1=N/A(unscanned)|fabric-item-api-v1=N/A(unscanned)|fabric-item-group-api-v1=N/A(unscanned)|fabric-key-binding-api-v1=N/A(unscanned)|fabric-keybindings-v0=N/A(unscanned)|fabric-lifecycle-events-v1=N/A(unscanned)|fabric-loot-api-v2=N/A(unscanned)|fabric-loot-tables-v1=N/A(unscanned)|fabric-message-api-v1=N/A(unscanned)|fabric-mining-level-api-v1=N/A(unscanned)|fabric-model-loading-api-v1=N/A(unscanned)|fabric-models-v0=N/A(unscanned)|fabric-networking-api-v1=N/A(unscanned)|fabric-networking-v0=N/A(unscanned)|fabric-object-builder-api-v1=N/A(unscanned)|fabric-particles-v1=N/A(unscanned)|fabric-recipe-api-v1=N/A(unscanned)|fabric-registry-sync-v0=N/A(unscanned)|fabric-renderer-api-v1=N/A(unscanned)|fabric-renderer-indigo=N/A(unscanned)|fabric-renderer-registries-v1=N/A(unscanned)|fabric-rendering-data-attachment-v1=N/A(unscanned)|fabric-rendering-fluids-v1=N/A(unscanned)|fabric-rendering-v0=N/A(unscanned)|fabric-rendering-v1=N/A(unscanned)|fabric-resource-conditions-api-v1=N/A(unscanned)|fabric-resource-loader-v0=N/A(unscanned)|fabric-screen-api-v1=N/A(unscanned)|fabric-screen-handler-api-v1=N/A(unscanned)|fabric-sound-api-v1=N/A(unscanned)|fabric-tag-api-v1=N/A(unscanned)|fabric-transfer-api-v1=N/A(unscanned)	fabric-api=unscanned|fabric-api-base=unscanned|fabric-api-lookup-api-v1=unscanned|fabric-biome-api-v1=unscanned|fabric-block-api-v1=unscanned|fabric-block-view-api-v2=unscanned|fabric-blockrenderlayer-v1=unscanned|fabric-client-tags-api-v1=unscanned|fabric-command-api-v1=unscanned|fabric-command-api-v2=unscanned|fabric-commands-v0=unscanned|fabric-containers-v0=unscanned|fabric-content-registries-v0=unscanned|fabric-convention-tags-v1=unscanned|fabric-crash-report-info-v1=unscanned|fabric-data-attachment-api-v1=unscanned|fabric-data-generation-api-v1=unscanned|fabric-dimensions-v1=unscanned|fabric-entity-events-v1=unscanned|fabric-events-interaction-v0=unscanned|fabric-events-lifecycle-v0=unscanned|fabric-game-rule-api-v1=unscanned|fabric-item-api-v1=unscanned|fabric-item-group-api-v1=unscanned|fabric-key-binding-api-v1=unscanned|fabric-keybindings-v0=unscanned|fabric-lifecycle-events-v1=unscanned|fabric-loot-api-v2=unscanned|fabric-loot-tables-v1=unscanned|fabric-message-api-v1=unscanned|fabric-mining-level-api-v1=unscanned|fabric-model-loading-api-v1=unscanned|fabric-models-v0=unscanned|fabric-networking-api-v1=unscanned|fabric-networking-v0=unscanned|fabric-object-builder-api-v1=unscanned|fabric-particles-v1=unscanned|fabric-recipe-api-v1=unscanned|fabric-registry-sync-v0=unscanned|fabric-renderer-api-v1=unscanned|fabric-renderer-indigo=unscanned|fabric-renderer-registries-v1=unscanned|fabric-rendering-data-attachment-v1=unscanned|fabric-rendering-fluids-v1=unscanned|fabric-rendering-v0=unscanned|fabric-rendering-v1=unscanned|fabric-resource-conditions-api-v1=unscanned|fabric-resource-loader-v0=unscanned|fabric-screen-api-v1=unscanned|fabric-screen-handler-api-v1=unscanned|fabric-sound-api-v1=unscanned|fabric-tag-api-v1=unscanned|fabric-transfer-api-v1=unscanned	ACCESSOR_FIELD_ABSENT=4212,ARG_HANDLER_DESCRIPTOR_MISMATCH=54,AT_KIND_UNSUPPORTED=108,AT_TARGET_MALFORMED=108,CLIENT_UNMAPPED=3456,ENTRYPOINT_NOT_REACHED=1242,EVENT_UNMAPPED=540,INTERNAL_DEFECT=54,INVOKER_METHOD_ABSENT=378,MERGE_MEMBER_ABSENT=54,MIXIN_REQUIRE_COUNT_UNMET=702,MIXIN_TARGET_COVERAGE_UNPROVEN=54,POINT_UNMATCHED=108,SELECTOR_MALFORMED=54,TARGET_CLASS_ABSENT=162,TARGET_CLASS_NOT_INDEXED=432,TARGET_MEMBER_NOT_INDEXED=432,TARGET_MEMBER_UNRESOLVED=17280,TARGET_OVERRIDE_AMBIGUOUS=108,UNMAPPED_ANNOTATION=486
+fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar	UNKNOWN	14	fabric-language-kotlin=N/A(unscanned)|org_jetbrains_kotlin_kotlin-reflect=N/A(unscanned)|org_jetbrains_kotlin_kotlin-stdlib=N/A(unscanned)|org_jetbrains_kotlin_kotlin-stdlib-jdk7=N/A(unscanned)|org_jetbrains_kotlin_kotlin-stdlib-jdk8=N/A(unscanned)|org_jetbrains_kotlinx_atomicfu-jvm=N/A(unscanned)|org_jetbrains_kotlinx_kotlinx-coroutines-core-jvm=N/A(unscanned)|org_jetbrains_kotlinx_kotlinx-coroutines-jdk8=N/A(unscanned)|org_jetbrains_kotlinx_kotlinx-datetime-jvm=N/A(unscanned)|org_jetbrains_kotlinx_kotlinx-io-bytestring-jvm=N/A(unscanned)|org_jetbrains_kotlinx_kotlinx-io-core-jvm=N/A(unscanned)|org_jetbrains_kotlinx_kotlinx-serialization-cbor-jvm=N/A(unscanned)|org_jetbrains_kotlinx_kotlinx-serialization-core-jvm=N/A(unscanned)|org_jetbrains_kotlinx_kotlinx-serialization-json-jvm=N/A(unscanned)	fabric-language-kotlin=unscanned|org_jetbrains_kotlin_kotlin-reflect=unscanned|org_jetbrains_kotlin_kotlin-stdlib=unscanned|org_jetbrains_kotlin_kotlin-stdlib-jdk7=unscanned|org_jetbrains_kotlin_kotlin-stdlib-jdk8=unscanned|org_jetbrains_kotlinx_atomicfu-jvm=unscanned|org_jetbrains_kotlinx_kotlinx-coroutines-core-jvm=unscanned|org_jetbrains_kotlinx_kotlinx-coroutines-jdk8=unscanned|org_jetbrains_kotlinx_kotlinx-datetime-jvm=unscanned|org_jetbrains_kotlinx_kotlinx-io-bytestring-jvm=unscanned|org_jetbrains_kotlinx_kotlinx-io-core-jvm=unscanned|org_jetbrains_kotlinx_kotlinx-serialization-cbor-jvm=unscanned|org_jetbrains_kotlinx_kotlinx-serialization-core-jvm=unscanned|org_jetbrains_kotlinx_kotlinx-serialization-json-jvm=unscanned	-
+geckolib-fabric-1.20.1-4.8.6.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=1
+geckolib-forge-1.20.1-4.8.6.jar	PARTIALLY_EFFECTIVE	1	geckolib=1	geckolib=partial,nested-unscanned=1	CLIENT_UNMAPPED=3,ENTRYPOINT_NOT_REACHED=1,EVENT_UNMAPPED=4,NESTED_LIBRARY_SKIPPED=1,TARGET_CLASS_ABSENT=3
+indium-1.0.36+mc1.20.1.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=3
+iris-1.7.6+mc1.20.1.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=1
+jei-1.20.1-fabric-15.75.0.243.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=2
+journeymap-forge-1.20.1-6.0.8.jar	PARTIALLY_EFFECTIVE	3	commonnetworking=N/A(unscanned)|journeymap=N/A(unscanned)|journeymap_api=N/A(unscanned)	commonnetworking=unscanned|journeymap=unscanned|journeymap_api=unscanned	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED=3,CLIENT_UNMAPPED=12,ENTRYPOINT_NOT_REACHED=9,EVENT_UNMAPPED=84,INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT=6,NESTED_LIBRARY_SKIPPED=3,SELECTOR_MALFORMED=6,TARGET_CLASS_ABSENT=192
+krypton-0.2.3.jar	PARTIALLY_EFFECTIVE|UNKNOWN	2	com_velocitypowered_velocity-native=N/A(unscanned)|krypton=N/A(unscanned)	com_velocitypowered_velocity-native=unscanned|krypton=unscanned	ACCESSOR_FIELD_ABSENT=2,ENTRYPOINT_NOT_REACHED=6,TARGET_MEMBER_NOT_INDEXED=2,TARGET_MEMBER_UNRESOLVED=28,TARGET_OVERRIDE_AMBIGUOUS=2
+lithium-fabric-mc1.20.1-0.11.4.jar	PARTIALLY_EFFECTIVE	1	lithium=N/A(unscanned)	lithium=unscanned	ENTRYPOINT_NOT_REACHED=1
+modernfix-forge-5.28.9+mc1.20.1.jar	PARTIALLY_EFFECTIVE	1	modernfix=N/A(unscanned)	modernfix=unscanned	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED=1,ENTRYPOINT_NOT_REACHED=1,EVENT_UNMAPPED=6,LOADER_FAMILY_AMBIGUOUS=1,NESTED_LIBRARY_SKIPPED=1,REGISTRY_UNMAPPED=2
+modmenu-7.2.2.jar	PARTIALLY_EFFECTIVE|UNKNOWN	6	fabric-api-base=N/A(unscanned)|fabric-key-binding-api-v1=N/A(unscanned)|fabric-lifecycle-events-v1=N/A(unscanned)|fabric-resource-loader-v0=N/A(unscanned)|fabric-screen-api-v1=N/A(unscanned)|modmenu=N/A(unscanned)	fabric-api-base=unscanned|fabric-key-binding-api-v1=unscanned|fabric-lifecycle-events-v1=unscanned|fabric-resource-loader-v0=unscanned|fabric-screen-api-v1=unscanned|modmenu=unscanned	ACCESSOR_FIELD_ABSENT=24,CLIENT_UNMAPPED=6,ENTRYPOINT_NOT_REACHED=18,EVENT_UNMAPPED=48,MIXIN_REQUIRE_COUNT_UNMET=18,TARGET_CLASS_NOT_INDEXED=12,TARGET_MEMBER_NOT_INDEXED=12,TARGET_MEMBER_UNRESOLVED=456
+oculus-mc1.20.1-1.8.0.jar	PARTIALLY_EFFECTIVE	1	oculus=N/A(unscanned)	oculus=unscanned	ENTRYPOINT_NOT_REACHED=1,NESTED_LIBRARY_SKIPPED=1
+sodium-extra-0.5.9+mc1.20.1.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=2
+sodium-fabric-0.5.13+mc1.20.1.jar	PARTIALLY_EFFECTIVE|UNKNOWN	6	fabric-api-base=N/A(unscanned)|fabric-block-view-api-v2=N/A(unscanned)|fabric-rendering-data-attachment-v1=N/A(unscanned)|fabric-rendering-fluids-v1=N/A(unscanned)|fabric-resource-loader-v0=N/A(unscanned)|sodium=N/A(unscanned)	fabric-api-base=unscanned|fabric-block-view-api-v2=unscanned|fabric-rendering-data-attachment-v1=unscanned|fabric-rendering-fluids-v1=unscanned|fabric-resource-loader-v0=unscanned|sodium=unscanned	ARG_HANDLER_DESCRIPTOR_MISMATCH=6,CLIENT_UNMAPPED=12,ENTRYPOINT_NOT_REACHED=12,INTERNAL_DEFECT=6,MERGE_MEMBER_ABSENT=6,MIXIN_REQUIRE_COUNT_UNMET=6,TARGET_MEMBER_NOT_INDEXED=12,TARGET_MEMBER_UNRESOLVED=90
+solmaid-1.1.1-1.20.1.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=1
+supplementaries-1.20-3.1.45-fabric.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=1
+touhoulittlemaid-1.5.3-forge+mc1.20.1.jar	PARTIALLY_EFFECTIVE	1	touhou_little_maid=333	touhou_little_maid=complete	CLIENT_UNMAPPED=83,ENTRYPOINT_NOT_REACHED=1,EVENT_UNMAPPED=125,REGISTRY_UNMAPPED=3
+trinkets-3.7.2.jar	PARTIALLY_EFFECTIVE	3	cardinal-components-base=N/A(unscanned)|cardinal-components-entity=N/A(unscanned)|trinkets=N/A(unscanned)	cardinal-components-base=unscanned|cardinal-components-entity=unscanned|trinkets=unscanned	ACCESSOR_FIELD_ABSENT=9,AT_KIND_UNSUPPORTED=3,CLIENT_UNMAPPED=15,ENTRYPOINT_NOT_REACHED=15,EVENT_UNMAPPED=3,INVOKER_METHOD_ABSENT=6,MERGE_MEMBER_ABSENT=3,NESTED_JAR_UNSUPPORTED=3,TARGET_MEMBER_UNRESOLVED=144
+waystones-forge-1.20.1-14.1.21.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=1
+xaerominimap-forge-1.20.1-26.6.0.jar	PARTIALLY_EFFECTIVE	2	xaerolib=N/A(unscanned)|xaerominimap=N/A(unscanned)	xaerolib=unscanned|xaerominimap=unscanned	CLIENT_GUI_CUSTOMIZE_UNDISPATCHED=2,ENTRYPOINT_NOT_REACHED=4,EVENT_UNMAPPED=64,REGISTRY_UNMAPPED=2,TARGET_CLASS_ABSENT=54
+yet_another_config_lib_v3-3.6.6+1.20.1-fabric.jar	REFUSED	1	-	-	DEPENDENCY_MISSING=1
+
+## 自洽校验 OK gap-lines(summary 第4列之和)=1098 kind=GAP(detail 行数)=1098

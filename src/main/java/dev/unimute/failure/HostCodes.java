@@ -273,6 +273,43 @@ public final class HostCodes {
      */
     public static final String LOAD_REPORT_NOTHING_ASSEMBLED = "LOAD_REPORT_NOTHING_ASSEMBLED";
 
+    // ── 启动期宿主码：原先各宿主类自己持一份同名常量，按要求搬到这里，字面值只在这是非处定义 ──
+
+    /** 宿主类加载器建不起来：类表、注入变换或加载器构造本身失败。玩家看到的是：这次启动停住，日志点名断在哪一步。 */
+    public static final String HOST_LOADER_UNRESOLVED = "HOST_LOADER_UNRESOLVED";
+
+    /** 兼容垫片装不进宿主加载器：加载器建起来了，垫片面自己的强链接断在这里。玩家看到的是：这次启动停住，日志点名是哪份垫片。 */
+    public static final String SHIM_INSTALL_UNRESOLVED = "SHIM_INSTALL_UNRESOLVED";
+
+    /** 模组类加载器建不起来：制品字节或声明上失败。玩家看到的是：这次启动停住，日志点名哪件制品的哪份字节。 */
+    public static final String MOD_LOADER_UNRESOLVED = "MOD_LOADER_UNRESOLVED";
+
+    /** 游戏内加载期绑定建不起来：声明扫描或绑定点装配失败（注册表还没到这一步）。 */
+    public static final String GAME_BINDING_UNRESOLVED = "GAME_BINDING_UNRESOLVED";
+
+    /**
+     * 主类存在、方法签名也对，但 {@code main} 不可调用（访问修饰符或实参类型不符）。
+     *
+     * <p>与 {@link #GAME_MAIN_ABSENT} 分开：那一条是「找不到主类」，这一条是「找到了却不是我们以为的那个方法」。
+     * 合成一条会让读的人去查类名，而问题在签名。
+     */
+    public static final String GAME_MAIN_NOT_INVOCABLE = "GAME_MAIN_NOT_INVOCABLE";
+
+    /** 登记了 N 个入口点、只执行了 M 个（N≠M）：接缝自己掉了执行，证据写清两个数与差在哪几条。 */
+    public static final String ENTRYPOINT_PENDING_MISMATCH = "ENTRYPOINT_PENDING_MISMATCH";
+
+    /** 宿主加载器里解析不到游戏主类（或其 {@code main([Ljava/lang/String;)V}）。 */
+    public static final String GAME_MAIN_ABSENT = "GAME_MAIN_ABSENT";
+
+    /** 游戏主类 {@code main} 抛了异常，证据带首帧。 */
+    public static final String GAME_MAIN_THREW = "GAME_MAIN_THREW";
+
+    /** 宿主加载器里找不到某个类：证据带缺失类名、加载器、codeSource 与 {@code resource=null}。 */
+    public static final String HOST_CLASS_ABSENT = "HOST_CLASS_ABSENT";
+
+    /** 同一个类被两份字节要求定义（同名不同源）：我们不替玩家选，带两边的来源停下。 */
+    public static final String HOST_CLASS_CONFLICT = "HOST_CLASS_CONFLICT";
+
     private static final Map<String, String[]> REGISTRY = registry();
 
     private HostCodes() {}
@@ -339,6 +376,16 @@ public final class HostCodes {
                 "环境（构建目录被重建：不归模组，也不归我们的代码缺陷）"});
         table.put(LOAD_REPORT_NOTHING_ASSEMBLED, new String[] {"报告在装配完成前被取走，本次一件制品都没装配出来",
                 "我方记账（真实原因由触发它的那个码说明）"});
+        table.put(HOST_LOADER_UNRESOLVED, new String[] {"宿主类加载器建不起来（类表 / 注入变换 / 构造失败）", "我方缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(SHIM_INSTALL_UNRESOLVED, new String[] {"兼容垫片装不进宿主加载器", "我方缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(MOD_LOADER_UNRESOLVED, new String[] {"模组类加载器建不起来（制品字节或声明上失败）", "我方缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(GAME_BINDING_UNRESOLVED, new String[] {"游戏内加载期绑定建不起来（声明扫描 / 绑定点装配失败）", "我方缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(GAME_MAIN_NOT_INVOCABLE, new String[] {"主类在、方法签名也对，但 main 不可调用", "我方缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(ENTRYPOINT_PENDING_MISMATCH, new String[] {"登记了 N 个入口点、只执行了 M 个（N≠M）", "我方缺陷（LOADER_DEFECT，exit 3）"});
+        table.put(GAME_MAIN_ABSENT, new String[] {"宿主加载器里解析不到游戏主类", "环境或我方缺陷（按证据分）"});
+        table.put(GAME_MAIN_THREW, new String[] {"游戏主类 main 抛了异常（证据带首帧）", "模组或我方缺陷（按首帧归属）"});
+        table.put(HOST_CLASS_ABSENT, new String[] {"宿主加载器里找不到某个类", "我方缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(HOST_CLASS_CONFLICT, new String[] {"同一个类被两份字节要求定义（同名不同源）", "冲突（带两边来源，停下让玩家决定）"});
         return Map.copyOf(table);
     }
 

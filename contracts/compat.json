@@ -5,12 +5,12 @@
     "id" : "loader",
     "version" : "0.1.0-beta1",
     "sources" : [ "build.gradle" ],
-    "sha256" : "61f2d1fa4fa24e81955c9bdc28b315dc76af13f2b4e6270406272a9e8cf5b433"
+    "sha256" : "6f98c9c907d73c233d95caacc8121e0b9c74d95d4a428c796ee362e4651238d7"
   }, {
     "id" : "umir",
     "version" : "1.0.0",
     "sources" : [ "src/main/java/dev/unimute/ir/UmIr.java", "schema/umir-v1.schema.json", "schema/umir-v2.schema.json" ],
-    "sha256" : "1dec4e971cefc8274ce23288b954b194c5d3a605717610496095f5211af93b00"
+    "sha256" : "3af927cd64bc7aa24a03f5a4506e5bb348eaca45b40379dd6f0cb18c485c0736"
   }, {
     "id" : "cli",
     "version" : "1",
@@ -18,9 +18,9 @@
     "sha256" : "1add9685582393bb8a10218cc8772659e797a65339865ae6ee48e1d093c62d6b"
   }, {
     "id" : "exitCodes",
-    "version" : "1",
+    "version" : "2",
     "sources" : [ "src/main/java/dev/unimute/boot/BootMain.java" ],
-    "sha256" : "a9f7c19b8736ee2cf27b8e0011cc006879a86b83626163d6b7311b4ed92ac14c"
+    "sha256" : "390faa6131e471d8091a98ee3fafd8dd601ab2d4f1c70fbc65ab8037efc4fe1f"
   }, {
     "id" : "tsvColumns",
     "version" : "1",

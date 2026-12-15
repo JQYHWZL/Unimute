@@ -5,6 +5,7 @@ import dev.unimute.preflight.host.JarInjectionTargetRegistry;
 import dev.unimute.convert.GapLedger;
 import dev.unimute.failure.Attribution;
 import dev.unimute.failure.CrashDiagnostic;
+import dev.unimute.failure.HostCodes;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.RefusalTally;
 import dev.unimute.failure.Refusals;
@@ -732,6 +733,22 @@ public final class LoaderMain {
                 for (String line : nestedNoteLines(pipeline.nestedNotes())) {
                     out.println(line);
                 }
+                // 事件面与客户端面的能力缺口：此前只在装载期（HostRunner → EventBinder / ClientBinder）产出，
+                // 计划面一行都没有——于是「32 件里 12 件的首条码」在判分那一面是隐形的。这里用**同一个扫描器、
+                // 同一枚码**把它在计划面也印出来：不新造码、不改判决（制品在运行期不因此被拒，计划面也不拒）。
+                // declarations 只算一次：两个面读的是同一份，算两遍就会有两份「同一事实」。
+                Map<String, Path> planJarsByFileName = new LinkedHashMap<>();
+                for (Path jar : modJars) {
+                    planJarsByFileName.put(jar.getFileName().toString(), jar);
+                }
+                Map<String, HostRunner.ModDeclarations> planDeclarations =
+                        HostRunner.declarationsOf(planned.mods(), planJarsByFileName);
+                for (String line : eventGapLines(planDeclarations)) {
+                    out.println(line);
+                }
+                for (String line : clientGapLines(planDeclarations)) {
+                    out.println(line);
+                }
                 for (String note : pipeline.formatNotes()) {
                     out.println("format " + note);
                 }
@@ -1137,12 +1154,12 @@ public final class LoaderMain {
      * 索引里同名类来自两份不同代字节：带码拒绝，不做就近取舍。
      *
      * <p>为什么不是崩溃：这是输入（库 jar 集合）的形态，不是我们不变量被破坏，所以走
-     * {@value #HOST_CLASS_CONFLICT} + 两个来源，而不是 {@code INTERNAL_DEFECT} 的首三帧。
+     * {@value HostCodes#HOST_CLASS_CONFLICT} + 两个来源，而不是 {@code INTERNAL_DEFECT} 的首三帧。
      */
     private static int refuseClassConflict(
             dev.unimute.preflight.host.HostClassIndex.ConflictingClassException conflict, PrintStream out) {
         LoadRefusal refusal = Refusals.refuse(new dev.unimute.failure.FailureClassifier.Draft(
-                HOST_CLASS_CONFLICT,
+                HostCodes.HOST_CLASS_CONFLICT,
                 "host-index",
                 "CLS-022",
                 conflict.getMessage(),
@@ -1215,6 +1232,62 @@ public final class LoaderMain {
                 + " expected=" + first.expected() + " actual=" + first.actual();
     }
 
+    /**
+     * 计划面的「事件面能力缺口」行：与装载期同一扫描器、同一枚码（{@link dev.unimute.failure.CapabilityGapCodes.Code#EVENT_UNMAPPED}）。
+     *
+     * <p>为什么计划面也要出：事件缺口此前只在 {@code HostRunner} 里经 {@code EventBinder} 产出，
+     * 而判分走的是计划路径——于是「这个模组装了，但它订阅的事件我们派不了」在判决那一面一个字都没有。
+     * 这里不新造判据、不改判决，只把已经有的事实搬到看得见的地方。
+     */
+    private static List<String> eventGapLines(List<UmIr.Mod> mods, List<Path> modJars) throws IOException {
+        if (mods.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Path> byFileName = new LinkedHashMap<>();
+        for (Path jar : modJars) {
+            byFileName.put(jar.getFileName().toString(), jar);
+        }
+        return eventGapLines(HostRunner.declarationsOf(mods, byFileName));
+    }
+
+    /** 计划面的「事件面能力缺口」行（同一份 declarations，供两处共用一次扫描）。 */
+    private static List<String> eventGapLines(Map<String, HostRunner.ModDeclarations> declarations) {
+        List<String> lines = new ArrayList<>();
+        for (Map.Entry<String, HostRunner.ModDeclarations> entry : declarations.entrySet()) {
+            for (dev.unimute.adapt.event.EventScanResult scan : entry.getValue().events()) {
+                for (dev.unimute.adapt.event.UnmappedEventSubscription unmapped : scan.unmapped()) {
+                    lines.add("DEBT 放弃：" + unmapped.code() + " 模组=" + entry.getKey() + " " + unmapped.message()
+                            + "（计划面可见性：这条在装载期同样记，计划面此前看不见）");
+                }
+            }
+        }
+        return lines;
+    }
+
+    /**
+     * 计划面的「客户端声明能力缺口」行：与装载期 {@code adapt/client/ClientBinder} 同一份 declarations、同一枚码。
+     *
+     * <p><b>为什么必须补这一处</b>：{@code CLIENT_UNMAPPED} 此前**只有装载期一个产出点**，
+     * 计划面的逐条明细里这个码一次都不出现——于是按码聚合的报表把它读成「0 条」，
+     * 而这条债早在扫描时就量化过了。装载面能印、计划面印不出来，是同一个事实有两种可见性，
+     * 不是两种事实。
+     */
+    private static List<String> clientGapLines(Map<String, HostRunner.ModDeclarations> declarations) {
+        List<String> lines = new ArrayList<>();
+        for (Map.Entry<String, HostRunner.ModDeclarations> entry : declarations.entrySet()) {
+            for (dev.unimute.adapt.client.ClientScanResult<dev.unimute.adapt.client.ClientRegistration> scan
+                    : entry.getValue().client()) {
+                for (dev.unimute.adapt.client.UnmappedClientDeclaration unmapped : scan.unmapped()) {
+                    lines.add("DEBT 放弃："
+                            + dev.unimute.failure.CapabilityGapCodes.Code.CLIENT_UNMAPPED.code()
+                            + " 模组=" + entry.getKey() + " " + unmapped.message()
+                            + "（计划面可见性：这条在装载期同样记，计划面此前看不见）");
+                }
+            }
+        }
+        return lines;
+    }
+
     private static int usage(PrintStream err, String problem) {
         return refuseUsage(err, problem);
     }
@@ -1260,9 +1333,6 @@ public final class LoaderMain {
      * 「模组写的是官方名，我们当成 intermediary 名去查」，查不到时那句「这个类不存在」会算在模组头上。
      */
     static final String TARGET_NAMESPACE_FLAG = "--target-namespace";
-
-    /** 索引里同名类来自两份不同代字节：带码拒绝，不就近取舍。 */
-    static final String HOST_CLASS_CONFLICT = "HOST_CLASS_CONFLICT";
 
     /**
      * 未承载声明的完整清单出口：{@code --dump-unmapped <path>}，省略路径则写 stdout。
@@ -1615,7 +1685,11 @@ public final class LoaderMain {
         if (!report.gaps().isEmpty()) {
             out.println("DEGRADED " + report.gaps().size() + " gaps");
             for (Map.Entry<String, Integer> count : report.gapCountByCode().entrySet()) {
-                out.println("gap-count " + count.getKey() + " x" + count.getValue());
+                // 「按声明计数」写进这一行：它**不是**从上面那些行的行数数出来的，
+                // 而是按码分组的声明数——两者在事件缺口上曾经不等（同一件事印了两遍），
+                // 谁拿行数当缺口数就会把数字翻倍。
+                out.println("gap-count " + count.getKey() + " x" + count.getValue()
+                        + "（按声明计数，不是按输出行数）");
             }
         }
         // 落地程度三态与通过率判决是两条轴：这一行只说「进没进运行期、有没有缺口」。
@@ -1753,7 +1827,7 @@ public final class LoaderMain {
             if (refused) {
                 continue;
             }
-            if (!applicableOnThisPlatform(library)) {
+            if (!dev.unimute.preflight.host.LibraryApplicability.isMergeableArtifact(library)) {
                 // 平台不适用的库不计入声明的分母：版本 json 里 linux/macos 的 natives 在 Windows 上
                 // 本来就不该被加载。把它们算成「声明了但没解析到」会让 coverage 永远 INCOMPLETE——
                 // 而那是把「这一版不需要它」写成「我们缺件」，方向正好反了。

@@ -642,6 +642,17 @@ public final class HostNameMappings {
     }
 
     /** 混淆类名 → 目标命名空间类名；没有对照时原样返回（未混淆的类本来就该同名）。 */
+    /**
+     * 这一侧映射的**类**对照表（源命名空间内部名 → 本侧内部名），只读快照。
+     *
+     * <p>给「按已装好的映射表建别名表」用：装配方手上常常只有 {@link HostMemberProjection}（它持着两侧的
+     * {@code HostNameMappings}），而装别名需要「mojmap 名 → intermediary 名」这一列。任何一条都不经过猜测——
+     * 表里没有的类不会出现在结果里。
+     */
+    public Map<String, String> classTable() {
+        return Map.copyOf(targetBySource);
+    }
+
     public String classNameOrSame(String sourceInternalName) {
         return targetBySource.getOrDefault(sourceInternalName, sourceInternalName);
     }

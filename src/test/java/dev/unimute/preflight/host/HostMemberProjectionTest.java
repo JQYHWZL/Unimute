@@ -1,12 +1,14 @@
 package dev.unimute.preflight.host;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.objectweb.asm.ClassWriter;
@@ -85,18 +87,24 @@ class HostMemberProjectionTest {
     }
 
     @Test
-    void nameOnlyReferenceThatMatchesTwoMembersIsRefused(@TempDir Path directory) throws IOException {
+    void nameOnlyReferenceThatMatchesTwoMembersIsMultipleListingBoth(@TempDir Path directory) throws IOException {
         Fixture fixture = fixture(directory);
 
-        HostMemberProjection.Resolution.Unresolved unresolved = unresolved(
-                fixture.projection().resolve(fixture.index(), MOJMAP, INTERMEDIARY, "net/minecraft/class_2", "field_2"));
+        // 旧断言编码的是「替上游挑落点」——与上游 Mixin 语义相反：@At 的 ordinal 缺省 -1 表示全部命中、多条逐条注入。
+        // 所以这一档的正确结局不是「解析失败」也不是「挑一个」，而是 **Multiple 且把两条都列出来**。
+        HostMemberProjection.Resolution.Multiple multiple = assertInstanceOf(
+                HostMemberProjection.Resolution.Multiple.class,
+                fixture.projection().resolve(fixture.index(), MOJMAP, INTERMEDIARY, "net/minecraft/class_2", "field_2"),
+                "方法与字段同名时必须报 Multiple 并列出两条，挑落点是把上游的选择权拿走了");
 
+        List<String> members = multiple.matches().stream()
+                .map(HostMemberProjection.Resolution.Resolved::member)
+                .sorted()
+                .toList();
         assertEquals(
-                HostMemberProjection.Reason.MEMBER_NAME_AMBIGUOUS,
-                unresolved.reason(),
-                "方法与字段同名时不许挑一个，必须要求补描述符");
-        assertTrue(unresolved.detail().contains("count:I"), unresolved.detail());
-        assertTrue(unresolved.detail().contains("count()I"), unresolved.detail());
+                List.of("count()I", "count:I"),
+                members,
+                "两条都必须列出（方法一条、字段一条），少列一条就等于替上游做了选择: " + multiple.matches());
     }
 
     @Test

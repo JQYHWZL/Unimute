@@ -183,9 +183,9 @@ class ClassCoverageTest {
                 JarInjectionTargetRegistry.withIndex(HostClassIndex.ofClassesDirectory(classes), null);
         assertTrue(caller.libraryJarCount().isEmpty(), "调用方自建的索引：库数量我们没取到，不许拿 0 冒充");
         assertEquals(
-                "coverage=UNKNOWN libs=? source=caller-index provenance=none",
+                "coverage=UNKNOWN libs=absent source=caller-index provenance=none",
                 caller.attributionEvidence("net/minecraft/Entity"),
-                "没取到的数印成 -，判决与依据一次成行，调用方拿不到拆开取的机会");
+                "没取到的数印成 absent（`-` 与 `?` 都是历史写法，统一到 absent），判决与依据一次成行，调用方拿不到拆开取的机会");
         assertEquals(
                 // 判定翻转（2026-11-30，L3 分档落地）：客户端 jar + 库清单**没问过制品表**，按「缺的东西能点名」
                 // 只能答 INCOMPLETE；同一条路现在有 sha256 指纹，provenance 因此是 present。

@@ -452,10 +452,46 @@ dependencies {
     gameTestImplementation files(atViewJarFile, 'libs/minecraft-1.20.1-intermediary.jar')
     gameTestImplementation files('libs/gson-2.10.1.jar', 'libs/fastutil-8.5.9.jar',
             'libs/authlib-4.0.43.jar', 'libs/datafixerupper-6.0.8.jar',
-            'libs/mojang-math-1.20.1.jar', 'libs/joml-1.10.5.jar', 'libs/guava-31.1-jre.jar')
+            'libs/mojang-math-1.20.1.jar', 'libs/joml-1.10.5.jar', 'libs/guava-31.1-jre.jar',
+            // com.mojang:logging 我们 vendored 在 libs/logging-1.1.1.jar（与 main 的 compileOnly 同一份来源），
+            // gameTest 第一次真跑就撞 NoClassDefFoundError: com/mojang/logging/LogUtils——缺的是库，不是用例。
+            'libs/logging-1.1.1.jar',
+            // 同一处 classpath 的第三个缺口：`LogUtils` 自己返回 `org.slf4j.Logger`，补上 logging 之后
+            // 立刻露出 `org.slf4j.MarkerFactory`（build.gradle 上面那条 compileOnly 的注释早就预告过）。
+            'libs/slf4j-api-2.0.1.jar')
     gameTestImplementation 'com.electronwill.night-config:core:3.6.4'
     gameTestImplementation 'com.electronwill.night-config:toml:3.6.4'
     gameTestImplementation 'com.mojang:brigadier:1.1.8'
+    // commons-lang3 在 main 里是 compileOnly（运行期由游戏侧坐标提供），我们**没有**它的垫片；
+    // gameTest 是**跑**的用例，运行期缺它就会在类初始化时炸（MC 自己也用它）。所以这里补一份 runtimeOnly。
+    // `org.apache.maven:maven-artifact` **刻意不加**：main 真正 import 的正是我们自有的 5 个
+    // `org.apache.maven.artifact.versioning.*` 垫片，再把真 jar 放进运行期就是同一个 FQN 两份定义。
+    gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'
+    // netty-common：`class_155`（bootstrap 基类）的 `<clinit>` 要 `io.netty.util.ResourceLeakDetector$Level`，
+    // 而 main 里 netty 全是 compileOnly、运行期一份都没有。我们**没有** `io/netty/**` 的自有垫片，
+    // 所以可以放进真 jar（有垫片的话就是同一个 FQN 两份定义，那一条与 maven-artifact 同理）。
+    // 只加 netty-common：`ResourceLeakDetector` 在它里面，buffer/transport 等真撞了再加。
+    gameTestRuntimeOnly 'io.netty:netty-common:4.1.82.Final'
+    // netty-buffer / netty-transport：与 netty-common 同一条理由（main 里全是 compileOnly、我们无 `io/netty/**` 垫片），
+    // 依据取自上面 main 那两行 compileOnly 的注释：`FriendlyByteBuf`（class_2540）的父类型是
+    // `io.netty.buffer.ByteBuf`；`FutureListeners#free/isLocalChannel/union` 的签名里有 `Channel` /
+    // `ChannelFutureListener` / `LocalChannel`（在 transport，不在 buffer/common）。版本同 4.1.82.Final。
+    gameTestRuntimeOnly 'io.netty:netty-buffer:4.1.82.Final'
+    gameTestRuntimeOnly 'io.netty:netty-transport:4.1.82.Final'
+    // 剩下 5 枚一次补齐：它们都是 1.20.1 version json 里 `include_in_classpath: true` 且尚缺的 io.netty 族
+    // （去掉 linux-* 两个 classifier——那两条带 os 规则，Windows 上不适用）。
+    // 一次加完而不是点着加：`class_2246`(Blocks) → `class_1802`(Items) → `class_1299`(EntityType) →
+    // `class_1297`(Entity) → `class_2943`(DataTracker) 这条链后面还挂着 handler/resolver，
+    // 只补 codec 极可能下一发再撞。真源是 version json 的 include_in_classpath，不是我们的 compileOnly 表。
+    gameTestRuntimeOnly 'io.netty:netty-codec:4.1.82.Final'
+    gameTestRuntimeOnly 'io.netty:netty-handler:4.1.82.Final'
+    gameTestRuntimeOnly 'io.netty:netty-resolver:4.1.82.Final'
+    gameTestRuntimeOnly 'io.netty:netty-transport-classes-epoll:4.1.82.Final'
+    gameTestRuntimeOnly 'io.netty:netty-transport-native-unix-common:4.1.82.Final'
+    // failureaccess：`InternalFutureFailureAccess` 不在 guava-31.1-jre.jar 里，它在独立的
+    // `com.google.guava:failureaccess:1.0.1`（1.20.1 version json 的 libraries 段原文，与 guava 同源，不另挑）。
+    // 我们也没有 `com/google/common/util/concurrent/**` 的自有垫片，故可放真 jar。
+    gameTestRuntimeOnly 'com.google.guava:failureaccess:1.0.1'
 }
 
 tasks.register('gameTest', Test) {

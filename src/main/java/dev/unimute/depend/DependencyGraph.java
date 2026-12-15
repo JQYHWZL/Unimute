@@ -137,10 +137,14 @@ public final class DependencyGraph {
     private final List<Edge> edges = new ArrayList<>();
 
     private DependencyGraph(
-            Map<String, LoadedMod> byModId, java.util.Set<String> providedIds, DependencySources sources) {
+            Map<String, LoadedMod> byModId,
+            java.util.Set<String> providedIds,
+            DependencySources sources,
+            Map<String, String> provides) {
         this.byModId = byModId;
         this.providedIds = java.util.Set.copyOf(providedIds);
         this.sources = sources;
+        this.provides = Map.copyOf(provides);
     }
 
     /** 解析素材：本次装载的模组 + 夹带载荷 + 垫片覆盖。第 3–5 档只从这里取。 */
@@ -154,6 +158,17 @@ public final class DependencyGraph {
 
     /** 由 {@code provides} 顶上的 id → 提供者；报表据此回答「是谁顶的」。 */
     private final Map<String, String> providedBy = new TreeMap<>();
+
+    /**
+     * 声明了 {@code provides} 的 id → 声明它的制品 modId。
+     *
+     * <p>必须进构造而不是只在求值末尾读一遍：判据次序是「先问有没有真实提供方，再问身份表」，
+     * 而 {@code provides} 就是「真实提供方」的第二种形态（第一种是同名制品本身）。
+     * 只在末尾读，会让 {@code fabric} 这类「由 fabric-api 的 provides 顶着、同时又在身份表里」的 id
+     * 永远走不到区间求值——4 件真实制品（createaddition / Patchouli / supplementaries / trinkets）
+     * 的区间从来没被求过值，碰巧满足而已。
+     */
+    private final Map<String, String> provides;
 
     /** 一个参与求值的模组：身份 + 来源格式 + 版本 + 它声明的依赖。 */
     private record LoadedMod(
@@ -177,11 +192,14 @@ public final class DependencyGraph {
      * 正常 Fabric 制品被拒成 {@code DEPENDENCY_MISSING}。
      *
      * <p>这张表只用于「不作依赖判定」，身份查询仍按来源格式回答。
+     *
+     * <p>{@code fabric-api} 刻意不在这张表里：它由独立的 fabric-api 模组提供字节，我们不垫它的类，
+     * 也就不能替它作答「已满足」。模组声明依赖它而集合里没有那个模组时，走依赖缺失那条码，
+     * 而不是放过之后在运行期撞 {@code NoClassDefFoundError}。
      */
     public static final java.util.Map<String, String> PLATFORM_IDENTITIES = java.util.Map.of(
             "minecraft", "fabric",
             "fabricloader", "fabric",
-            "fabric-api", "fabric",
             // 四件真实制品把 java / fabric 声明成必需依赖（审查员 45 件整组跑报出来的 8 条里占 8 条）：
             // JVM 是我们提供的，`fabric` 这个 id 也由我们按来源格式作答，两者都不参与依赖判定。
             "java", "platform",
@@ -279,7 +297,7 @@ public final class DependencyGraph {
             byModId.put(modId, new LoadedMod(
                     modId, DependencySources.formatOf(mod), mod.mod().version(), dependenciesOf(mod)));
         }
-        DependencyGraph graph = new DependencyGraph(byModId, providedIds, sources);
+        DependencyGraph graph = new DependencyGraph(byModId, providedIds, sources, provides);
         for (LoadedMod mod : byModId.values()) {
             graph.evaluateMod(mod, graph.refusals);
         }
@@ -438,7 +456,39 @@ public final class DependencyGraph {
         String id = declaration.modId();
         String range = declaration.versionRange();
         boolean rangeDeclared = VersionRange.declaresRange(range);
-        if (providedIds.contains(id)) {
+        // 集合里真有这件制品时，一律走版本求值，**不许**先被平台身份表截走：
+        // 身份表回答的是「这个 id 由我们按来源格式作答」，而依赖声明要问的是「集合里那件制品
+        // 自己声明了什么版本」。两者混用时，一件版本完全合规的制品会被判成不满足，
+        // 而玩家看到的理由是「依赖没装对」——与事实相反。
+        // 判据次序（2026-12-13 定）：**先问有没有真实提供方，再问身份表**。
+        // 「真实提供方」有两种形态：集合里有同名制品，或集合里有制品用 {@code provides} 顶着这个 id。
+        // 两种都要走区间求值；只有两者都不存在时，才轮到「平台身份由我们作答」那一档。
+        // 反例（真实读数）：{@code fabric} 既在身份表里、又由 {@code fabric-api} 的 provides 顶着，
+        // 于是 4 件制品的区间从来没被求过值——fabric-api 缺席或版本旧时它们仍判满足，静默通过比缺件更难查。
+        String providingModId = provides.get(id);
+        if (providingModId != null) {
+            LoadedMod provider = byModId.get(providingModId);
+            if (provider != null) {
+                VersionRange.Match provided = matchOf(rangeDeclared, range, provider.version());
+                if (provided == VersionRange.Match.UNCERTAIN) {
+                    refusals.add(uncertain(mod, declaration, provider.version()));
+                    return;
+                }
+                if (provided == VersionRange.Match.DOES_NOT_MATCH) {
+                    refusals.add(missing(mod, declaration, "提供方 " + providingModId + " 用 provides 声明提供 "
+                            + id + "，但它的版本 \"" + provider.version() + "\" 不落在声明范围"
+                            + phraseOf(declaration) + " 里（安装侧：装错了版本）"));
+                    return;
+                }
+                resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.RANGE,
+                        provider.modId(),
+                        "由 " + providingModId + "@" + provider.version() + " 的 provides 声明提供，" 
+                                + rangePhrase(rangeDeclared, range),
+                        true));
+                return;
+            }
+        }
+        if (!byModId.containsKey(id) && providedIds.contains(id)) {
             // 平台身份 / 宿主提供的 id：由我们作答，不在模组集合里是正常形态，不是缺依赖。
             resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.PLATFORM,
                     "platform", "平台身份由加载器作答（" + PLATFORM_IDENTITIES.getOrDefault(id, id) + "）", false));
@@ -513,6 +563,18 @@ public final class DependencyGraph {
         // 第 6 档：都不行。REQUIRED 拒，其余只记一行（建议性依赖缺失不阻断加载）。
         String attribution = attributionOf(id);
         if (declaration.kind() == UmIr.DependencyKind.REQUIRED) {
+            if (inventoryIncomplete(declaration)) {
+                // 项目经理裁定（2026-12-13）：{@code inventory=incomplete} 一出现，归因必定是我方债——
+                // 「我们没把全场的提供方算全」不是模组写错，所以**不许整批拒**：记一行、继续加载。
+                // 整批拒只留给真正的模组冲突/缺陷（有可重算的最小见证）；玩家多装一件就把整批打死，
+                // 代价比我们带着一条已知缺口继续跑高得多。
+                resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.UNRESOLVED, "",
+                        "inventory=incomplete：模组 " + mod.modId() + " 的必需依赖 " + id + "（范围"
+                                + phraseOf(declaration) + "）在本次装载集合里查不到，而这次素材被判成不全"
+                                + "（制品自带 JiJ 与我们的垫片两档没有参与判定）——我方债，本次不阻断加载；"
+                                + "补全夹带清单或收窄判定粒度之后再重判", true));
+                return;
+            }
             refusals.add(unresolved(mod, declaration));
             return;
         }
@@ -599,7 +661,14 @@ public final class DependencyGraph {
         }
         if (DependencySources.platformModule(declaration.modId())) {
             return unresolvable(mod, declaration, "没有任何制品提供 " + declaration.modId()
-                    + "，它属于平台自带模块：本加载器还没提供这一块（我方债）");
+                    + "，它属于平台自带模块：本加载器还没提供这一块（我方债）",
+                    // 自述就是「我方债」时，归因不许落在模组头上：同一行里说「这是模组问题」又写「这是我们的债」，
+                    // 读者只能信一个，而通常信了错的那个（2026-12-13：11 件被记成 REFUSED_MOD_DEPENDENCY 的同时
+                    // detail 结尾写着「（我方债）」）。归因在这里与话术同源，不再各写一份。
+                    new Attribution.LoaderInternal(
+                            "depend/DependencyGraph",
+                            "平台自带模块应当由我们的等价物顶上：本加载器还没提供这一块",
+                            true));
         }
         if (!sources.allTiers()) {
             // 这一次交上来的素材被判成不全：第 3 档（制品自带）与第 5 档（垫片）这次没有参与判定。
@@ -647,17 +716,15 @@ public final class DependencyGraph {
     }
 
     /** 六档都不行的拒绝：明细要写清缺哪个 id、要求什么范围、我们查过哪些来源。 */
-    private LoadRefusal unresolvable(LoadedMod mod, UmIr.Dependency declaration, String attribution) {
+    private LoadRefusal unresolvable(
+            LoadedMod mod, UmIr.Dependency declaration, String attributionText, Attribution attribution) {
         return Refusals.refuse(new FailureClassifier.Draft(
                 Refusals.DEPENDENCY_UNRESOLVABLE,
                 mod.modId() + " -> " + declaration.modId(),
                 "CLS-006",
                 "模组 " + mod.modId() + " 声明必需依赖 " + declaration.modId() + "（范围"
-                        + phraseOf(declaration) + "），六档解析全部落空：" + attribution,
-                new Attribution.SingleModArtifact(
-                        mod.modId(),
-                        declaration.kind() + " 依赖声明 " + declaration.modId(),
-                        List.of(pointerOf(declaration)))));
+                        + phraseOf(declaration) + "），六档解析全部落空：" + attributionText,
+                attribution));
     }
 
     private void rejectWhenPresent(LoadedMod mod, UmIr.Dependency declaration, List<LoadRefusal> refusals) {
@@ -733,6 +800,18 @@ public final class DependencyGraph {
             }
         }
         return true;
+    }
+
+    /**
+     * 这次「查不到」是否落在「素材不全」那一档（与我方 {@link #unresolved} 的分档顺序**同一处判据**）。
+     *
+     * <p>顺序必须与 {@code unresolved(...)} 一致：手上有货但版本不合 → 安装侧；平台自带模块 → 我方债；
+     * 素材不全 → 我方债（不阻断）；其余 → 安装侧。顺序一乱，同一条依赖会在两处得到不同结论。
+     */
+    private boolean inventoryIncomplete(UmIr.Dependency declaration) {
+        return !sources.allTiers()
+                && sources.anyWithId(declaration.modId()).isEmpty()
+                && !DependencySources.platformModule(declaration.modId());
     }
 
     private LoadRefusal missing(LoadedMod mod, UmIr.Dependency declaration, String detail) {

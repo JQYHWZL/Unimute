@@ -72,6 +72,16 @@ public enum TransformRejectionCode {
     SLICE_REVERSED,
 
     /**
+     * 改写后的字节码里出现了不合法 JVM 成员名（含 {@code ( ) ; [ / . < >} 或空白）。
+     *
+     * <p><b>归我们</b>：名字是各个改写器自己拼的，模组的声明里不可能有这种东西。这条检查挂在「字节交给
+     * 类加载器之前」的公共出口上，所以任何一条写出路径拼错名字都会在这里被抓到，而不是等到 {@code defineClass}
+     * 抛 {@code ClassFormatError: Illegal method name}——那时首帧指向我们的改写产物，玩家看到的是游戏崩了。
+     * 真实事故：合入时把 {@code name+descriptor} 整串当成了方法名，宿主 {@code class_2818} 直接装不上。
+     */
+    OUTPUT_MEMBER_NAME_ILLEGAL,
+
+    /**
      * 改写后的字节码没过 ASM 的分析式校验器：栈形状、局部变量槽或帧与改写后的指令不符。
      *
      * <p>这是<b>能力缺口</b>而不是模组的问题：模组的注解读懂了、注入点也找到了，是我们写出的字节码不对。
@@ -223,6 +233,8 @@ public enum TransformRejectionCode {
      * 与「实例处理器打在 static 目标上（真的不成立）」才分得开。
      */
     ARG_INSTANCE_HANDLER_UNIMPLEMENTED,
+    /** MixinExtras 的「改返回值」两族（{@code @ModifyExpressionValue} / {@code @ModifyReturnValue}）尚未实现变换。 */
+    MODIFY_VALUE_UNIMPLEMENTED,
 
     /** 实参族处理器的形状与被改写的那一格类型不符（要求 {@code (T)T}）。 */
     ARG_HANDLER_DESCRIPTOR_MISMATCH,
@@ -250,6 +262,19 @@ public enum TransformRejectionCode {
 
     /** 处理器把 Mixin 类自己当类型用（NEW / checkcast / 类常量），合入后没有对应物。 */
     MERGE_SELF_TYPE_REFERENCE,
+
+    /**
+     * 混入类的静态初始化体我们搬不了：它的体用了局部变量槽。
+     *
+     * <p><b>结局是带码拒绝，不是「记债继续」</b>——这是「能力缺口记债继续」原则的一处明示例外，理由见
+     * {@code docs/known-gaps.md}：静态初始化被跳过后，它赋值的静态字段恒为 {@code null}，玩家那边看到的是
+     * 加载器在游戏初始化里抛 {@code NullPointerException}，没人能从那条栈追到「我们少搬了一段初始化」。
+     * 推迟成运行期莫名 null 比当场拒绝更糟。
+     *
+     * <p><b>归因 {@code LOADER_DEFECT}</b>：上游 Mixin 能把这段体并进目标类的 {@code <clinit>}，而两段体共用同一个
+     * 局部变量数组时我们没有第二套槽编号，接进去就会与宿主那一段互相踩槽。这是我们的合入范围没覆盖，不是模组写错。
+     */
+    MERGE_STATIC_INIT_UNIMPLEMENTED,
 
     /** 实例处理器要注入的目标方法是 {@code static}，没有 {@code this} 可传给处理器。 */
     MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD

@@ -158,6 +158,17 @@ public final class RefMap {
                     continue;
                 }
                 Entry entry = split(value.asText());
+                // 类名与成员必须来自同一侧：成员条目的**键**里带着源侧 owner、**值**里带着靶侧 owner。
+                // 只认「裸类名条目」来建类改名表是不够的 —— fabric-rendering-v1 这类 refmap 只有成员条目
+                // （`Lnet/minecraft/client/render/WorldRenderer;reload()V` -> `Lnet/minecraft/class_761;method_3279()V`），
+                // 于是类名停在 yarn 拼写上、成员却是 intermediary，最后报出 `WorldRenderer#method_3279` 这种
+                // 两边各取一半的目标（真实制品锚见 handoffs/refmap-direction-evidence.md）。
+                // 显式的裸类名条目优先：这里只在还没有该 owner 的映射时补一条。
+                if (entry != null && entry.targetClass() != null) {
+                    ownerOf(item.getKey()).ifPresent(sourceOwner -> refMap.classRenames
+                            .computeIfAbsent(dotted(mixin.getKey()), key -> new LinkedHashMap<>())
+                            .putIfAbsent(sourceOwner, dotted(entry.targetClass())));
+                }
                 if (entry != null) {
                     // 命名空间按**原文**统计：{@link #mapsToSrgOnly()} 说的是「这张表本身写的是 SRG」，
                     // 投影之后每条都变成官方名，用投影后的形态统计会让那个判据永远为假。
@@ -225,6 +236,20 @@ public final class RefMap {
      * @param value refmap 的值原文
      * @return 映射后的点分类名；不是类条目就是空
      */
+    /**
+     * 成员选择器键里的源侧 owner：{@code Lnet/minecraft/client/render/WorldRenderer;reload()V} → {@code net.minecraft.client.render.WorldRenderer}。
+     *
+     * <p>只认 {@code L…;} 这一种形态（成员选择器的标准写法）；拿不到就返回空，由调用方按「这条补不出来」处理，
+     * 不在这里猜一个类名。
+     */
+    private static Optional<String> ownerOf(String key) {
+        // 结构让分支不存在：能取到 owner 才产出值，取不到自然是 empty（SC003 要的正是这个形态）。
+        return Optional.ofNullable(key)
+                .filter(text -> text.startsWith("L") && text.indexOf(';') > 1)
+                .map(text -> text.substring(1, text.indexOf(';')).replace('/', '.'))
+                .filter(owner -> !owner.isBlank());
+    }
+
     private static Optional<String> classTarget(String key, String value) {
         // 冒号是「这是成员」的铁证：字段条目 {@code seed -> field_35125:J} 的键和值都不带括号、不带分号、
         // 也不以 L 开头，只看前三个条件会把它们当成类级重命名——那样字段条目会从成员表里整批消失，
@@ -419,6 +444,90 @@ public final class RefMap {
      */
     public List<String> unreadableValues() {
         return List.copyOf(unreadableValues);
+    }
+
+    /**
+     * 裸名选择器（{@code @Inject(method = "tick")}）按<b>制品自己的 refmap</b> 投影的三态结局。
+     *
+     * <p><b>为什么必须是三态</b>：裸名在宿主成员表里查不到有三种完全不同的原因，把它们折成一个「成员不存在」
+     * 就是把我们的视野缺口记到模组头上：
+     *
+     * <ul>
+     *   <li>{@link Projected}：refmap 里有这一条、且它声明的 owner 就是本次目标类——投影成宿主成员名，继续解析；</li>
+     *   <li>{@link NotCovered}：refmap 里根本没有这个名字——**我们的债**（{@code TARGET_MEMBER_NOT_INDEXED} 一类），
+     *       不是「模组的成员不存在」；</li>
+     *   <li>{@link ForeignOwner}：refmap 有这一条，但它声明在另一个类上——不投影，且必须可见（调用方落一行），
+     *       因为「refmap 说这条不属于我」与「我们不认识这个名字」在玩家眼里长得一样。</li>
+     * </ul>
+     */
+    public sealed interface BareProjection {
+
+        /** refmap 覆盖了这个裸名，且它声明的 owner 就是目标类：{@code member} 是宿主成员的 {@code name+descriptor}。 */
+        record Projected(String ownerClass, String member) implements BareProjection {}
+
+        /** refmap 里没有这个名字：看不见的是我们，不是模组。 */
+        record NotCovered(String mixinClass, String name) implements BareProjection {}
+
+        /** refmap 有这一条，但它声明在别的类上：不投影，调用方必须把这件事落成一行可见记录。 */
+        record ForeignOwner(String ownerClass, String member) implements BareProjection {}
+
+        /**
+         * 这一份混合类**没有可用的表**（制品没带 refmap，或表里没有这个混合类）。
+         *
+         * <p>它必须与 {@link NotCovered} 分开：后者是「表读了、里面没这个名字」（我方可判的债），
+         * 前者是「表都没拿到」（连判都没有依据）。折成一个返回值，就是把「我们没取到」写成「查到了没有」。
+         */
+        record Unavailable(String mixinClass, String name) implements BareProjection {}
+    }
+
+    /** 混合类键的候选写法（去重、保序）：原名 → 点分 → 内部名。 */
+    public static java.util.List<String> mixinKeyForms(String mixinClass) {
+        java.util.LinkedHashSet<String> forms = new java.util.LinkedHashSet<>();
+        forms.add(mixinClass);
+        forms.add(mixinClass.replace('/', '.'));
+        forms.add(mixinClass.replace('.', '/'));
+        return java.util.List.copyOf(forms);
+    }
+
+    /** 类名的内部名形态：refmap 的 owner 常是点分，比较前统一成斜杠。 */
+    private static String internalForm(String className) {
+        return className == null ? "" : className.replace('.', '/');
+    }
+
+    /**
+     * 把一个裸名按本表投影到宿主命名空间（三态见 {@link BareProjection}）。
+     *
+     * <p>查表复用 {@link #resolve}：它先按原文命中 refmap 的键，再按「同名 + 描述符相容」兜底，兜底只在唯一时成立。
+     * 混合类的键两种写法（内部名 / 点分）都要试——refmap 的 JSON 键没有统一形态。
+     *
+     * @param mixinClassInternalName 混合类（refmap 的键）
+     * @param targetClassInternalName 已经翻译到宿主命名空间的目标类（判 {@link BareProjection.ForeignOwner} 用）
+     * @param name 制品里写的裸名，例如 {@code tick}
+     */
+    public BareProjection projectBareName(
+            String mixinClassInternalName, String targetClassInternalName, String name) {
+        // 混合类的键**三种写法都可能出现**：调用方给点分（IR 的 `className` 就是点分），
+        // refmap 的 JSON 键在真实制品里是内部名，而 `refMaps` 那张 Map 又被按内部名登记。
+        // 只试一个方向（斜杠→点）在「输入本来就是点分」时等于没试——这正是投影一条都没发生的原因。
+        Resolved resolved = null;
+        for (String candidate : mixinKeyForms(mixinClassInternalName)) {
+            resolved = resolve(candidate, name);
+            if (resolved != null) {
+                break;
+            }
+        }
+        if (resolved == null || resolved.member() == null || resolved.member().isBlank()) {
+            return new BareProjection.NotCovered(mixinClassInternalName, name);
+        }
+        // owner 的写法两种都有：refmap 里常见点分（`net.minecraft.class_3218`），调用方给的是内部名。
+        // 只比「同一个类」，不因点斜杠把命中的一条判成外类——那会把刚刚投好的影记成 ForeignOwner。
+        // 对外一律交**内部名**：整条链（宿主类表、成员表、调用方）都用斜杠形态，交点分会让下游多一次换算，
+        // 而「两处各换一次」正是坐标对不上的老路。
+        String owner = internalForm(resolved.ownerClass());
+        if (!internalForm(targetClassInternalName).equals(owner)) {
+            return new BareProjection.ForeignOwner(owner, resolved.member());
+        }
+        return new BareProjection.Projected(owner, resolved.member());
     }
 
     /**

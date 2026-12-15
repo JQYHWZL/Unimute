@@ -28,16 +28,17 @@ fail() { echo "FAIL  $1"; FAILED=$((FAILED + 1)); }
 
 [ -f "$FILE" ] || { echo "FAIL  找不到 $FILE"; exit 1; }
 
-# 取一个方法的体：从含 `$2` 的那一行起，到下一个与它同缩进的 `    }` 为止（本仓的排版就是这个形态）。
-method_body() { # $1 file $2 signature-fragment
-  awk -v sig="$2" '
-    index($0, sig) && !started { started = 1 }
-    started { print }
-    started && /^    \}/ { exit }
-  ' "$1"
-}
-
-assemble_body=$(method_body "$FILE" "public static Assembly assemble(")
+# 取「真正承担装配」的那一版 assemble：三级重载里前两版只是委派，只有最后一版会
+# `new LoaderPipeline()` / `InjectionWiring.apply(`。按这个特征取体，别按名字取第一个——
+# 按名字取会拿到委派那一版，于是 B2/C 永远红（2026-12-14 实测）。
+assemble_body=$(awk '
+  /public static Assembly assemble\(/ { capturing = 1; buf = "" }
+  capturing { buf = buf $0 ORS }
+  capturing && /^    \}/ {
+    if (buf ~ /new LoaderPipeline\(\)/ || buf ~ /InjectionWiring\.apply\(/) { printf "%s", buf; exit }
+    capturing = 0
+  }
+' "$FILE")
 # 4 个 launch 重载里，只有「起游戏那一版」体内有 seamedRun 调用；按这个特征挑出它的体（全部 ASCII）。
 launch_body=$(awk '
   /^    static void launch\(/ { capturing = 1; buf = "" }

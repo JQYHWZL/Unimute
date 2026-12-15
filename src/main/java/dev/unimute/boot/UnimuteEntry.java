@@ -4,6 +4,7 @@ import dev.unimute.boot.ui.BootFailure;
 import dev.unimute.boot.ui.BootFailureWindow;
 import dev.unimute.boot.ui.BootProgress;
 import dev.unimute.boot.ui.BrandPack;
+import dev.unimute.failure.HostCodes;
 import dev.unimute.boot.ui.WindowTitle;
 import dev.unimute.boot.watchdog.Watchdog;
 import java.io.IOException;
@@ -165,8 +166,10 @@ public final class UnimuteEntry {
             // 所以玩家的 `--strict` 必须在这里出现一次，否则「加了没生效」在日志上仍是空的。
             System.out.println("UNIMUTE_LAUNCH asm version=" + asmVersion()
                     + " strict=" + strict.enabled() + " source=" + strict.source());
+            String versionSource = BuildStamp.versionSource();
             System.out.println("UNIMUTE_VERSION version=" + BuildStamp.version()
-                    + " source=" + BuildStamp.versionSource()
+                    + " source=" + versionSource
+                    + ("absent".equals(versionSource) ? " code=" + dev.unimute.failure.EventCodes.UNVERSIONED_SOURCE : "")
                     + " jar=" + BuildStamp.origin()
                     + " property=" + System.getProperty("minecraft.launcher.version", "absent"));
             // 窗口标题由游戏自己按 `minecraft.launcher.version` 拼（我们改名那条路只在门闩开了之后覆盖它）。
@@ -436,6 +439,8 @@ public final class UnimuteEntry {
             // 选择界面在交给宿主之前装好：宿主仲裁时问它，问不到就按「不挑边」拒绝装载。
             installChoiceWindow();
             Watchdog.stage(Watchdog.STAGE_HOST_LOADER, "HostLauncher.launch hostJar=" + request.hostJar(), 0);
+            // 界面在 begin 时就读过那一格了，而文件是宿主装配阶段才落的：写完之后再读一次。
+            HostLauncher.onArbitrationWritten(progress::arbitrationWritten);
             HostLauncher.launch(LaunchRequest.passThrough(args), request.hostJar(), request.mappings(),
                     request.libraries(), request.modJars(), strict.enabled());
             progress.succeeded();
@@ -465,12 +470,12 @@ public final class UnimuteEntry {
      * （当时常量还没进本层的可见面），现在 {@link HostLauncher} 已经把它们登记成 public 常量，这里直接引用。
      */
     private static final java.util.Set<String> FATAL_CODES = java.util.Set.of(
-            HostLauncher.GAME_MAIN_THREW,
-            HostLauncher.HOST_LOADER_UNRESOLVED,
-            HostLauncher.SHIM_INSTALL_UNRESOLVED,
-            HostLauncher.MOD_LOADER_UNRESOLVED,
-            HostLauncher.GAME_BINDING_UNRESOLVED,
-            HostLauncher.GAME_MAIN_NOT_INVOCABLE,
+            HostCodes.GAME_MAIN_THREW,
+            HostCodes.HOST_LOADER_UNRESOLVED,
+            HostCodes.SHIM_INSTALL_UNRESOLVED,
+            HostCodes.MOD_LOADER_UNRESOLVED,
+            HostCodes.GAME_BINDING_UNRESOLVED,
+            HostCodes.GAME_MAIN_NOT_INVOCABLE,
             dev.unimute.failure.CrashDiagnostic.CODE);
 
     /** 这一码是不是「加载器层面无法继续」：是则按崩溃处置，否则按条款拒绝。 */
@@ -555,7 +560,7 @@ public final class UnimuteEntry {
      * 归因错一格，看的人就会去翻错的那一层。
      */
     private static String crashSource(String code) {
-        if (code.equals(HostLauncher.GAME_MAIN_THREW)) {
+        if (code.equals(HostCodes.GAME_MAIN_THREW)) {
             return "game-main";
         }
         if (code.equals(dev.unimute.failure.CrashDiagnostic.CODE)) {
@@ -609,7 +614,30 @@ public final class UnimuteEntry {
         if (BuildStamp.UNVERSIONED.equals(launcherVersion)) {
             launcherVersion = System.getProperty("minecraft.launcher.version", launcherVersion);
         }
-        return "Unimute " + launcherVersion + " (" + mcVersion + ")" + BuildStamp.titleSuffix();
+        String text = "Unimute " + launcherVersion + " (" + mcVersion + ")" + BuildStamp.titleSuffix();
+        // 落到回退值说明**这份产物自己没带版本**（没有包内清单）：{@code 0.0.0-unversioned} 不是版本号，
+        // 所以标题上要把来源说出来，否则玩家会把它当成一个正常版本（截图里那句
+        // `Unimute 0.0.0-unversioned (1.20.1) - unknown` 就是这样：两个 unknown 谁也没说自己是什么）。
+        // 有包内清单（发行件）时一个字都不加——那一串是产物自己的声明。
+        String note = versionNote(BuildStamp.UNVERSIONED.equals(launcherVersion), BuildStamp.current().source());
+        // 分隔符必须是 ASCII：这一串会**烤进启动屏的 PNG**（{@code BrandPack} → {@code SplashText.requireAscii}），
+        // 而早期界面只许 ASCII。此前这里用 U+00B7（中点），于是「没有版本」这条诊断被它自己的分隔符
+        // 判成 `UI_EARLY_TEXT_NOT_ASCII` 并拒绝启动——只有无版本产物会红（发行件不触发），所以更该钉死。
+        return note.isEmpty() ? text : text + " / " + note;
+    }
+
+    /**
+     * 版本来源那一截（纯函数，用例钉住两档与「不用加」）。
+     *
+     * <p>两种「没有版本」要分开说：{@code source=absent} 是整份清单都没有（直接跑 classes 目录），
+     * 那时构建戳同样没有；戳从别处读到了（{@code property} / {@code entry-jar}）则只缺版本本身。
+     * 把两者说成同一句，读的人会去查一个并不缺的东西。
+     */
+    static String versionNote(boolean unversioned, String stampSource) {
+        if (!unversioned) {
+            return "";
+        }
+        return "absent".equals(stampSource) ? "no packaged version or build stamp" : "version not packaged";
     }
 
     /**

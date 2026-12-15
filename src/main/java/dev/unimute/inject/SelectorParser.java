@@ -267,7 +267,51 @@ abstract class SelectorParser implements InjectionAnnotationParser {
             // `method_*`，不翻的话「名字在、我们看不见」会被记成「成员不存在」——归因直接指向模组。
             // 一个裸名在宿主里可能对应**多个**名字（同一 mojmap 名的各重载各叫各的），所以逐个展开再合并：
             // 只用一个名字就会替模组少注入其余重载。
-            java.util.Set<String> hostNames = context.bareNames(targetClass, bare);
+            // SRG 形态的裸名（`m_104399_`）先过 SRG→intermediary 表：模组的 refmap 把裸名映射到 **SRG 名**，
+            // 而宿主成员表里是 intermediary 名，不过这张表就只会「同名查不到」——那会把我们视野的缺口
+            // 记成「模组写错了成员」。只有 `m_` 形态过表，别的裸名不是 SRG 名，过表只会靠巧合命中。
+            String bareForLookup = bare;
+            boolean srgTableMissed = false;
+            boolean srgTableUnavailable = false;
+            boolean srgTableAmbiguous = false;
+            if (BareNameExpansion.isSrgBareName(bare)) {
+                switch (BareNameExpansion.projectSrgBareName(bare)) {
+                    case dev.unimute.convert.SrgMapping.BareLookup.TableUnavailable unavailable -> {
+                        rejections.add(refuse(context, InjectionRejectionCode.SRG_PROJECTION_UNAVAILABLE,
+                                "裸名选择器 " + bare + " 是 SRG 名，但 SRG→intermediary 表这一次不可用（"
+                                        + unavailable.code() + "：" + unavailable.detail()
+                                        + "）；投影不了它，不许当成「表里没有这个名字」"));
+                        srgTableUnavailable = true;
+                    }
+                    case dev.unimute.convert.SrgMapping.BareLookup.NotInTable notInTable ->
+                            srgTableMissed = notInTable.name().equals(bare);
+                    case dev.unimute.convert.SrgMapping.BareLookup.Candidates candidates -> {
+                        if (candidates.members().size() > 1) {
+                            rejections.add(refuse(context, InjectionRejectionCode.TARGET_MEMBER_AMBIGUOUS,
+                                    "裸名选择器 " + bare + " 在 SRG→intermediary 表里有多条同名候选："
+                                            + candidates.members()
+                                            + "；不替模组挑一个（挑错会把注入静默挪到另一个成员上）"));
+                            srgTableAmbiguous = true;
+                        } else {
+                            String resolved = candidates.members().get(0);
+                            int srgParen = resolved.indexOf('(');
+                            int srgColon = resolved.indexOf(':');
+                            bareForLookup = srgParen > 0
+                                    ? resolved.substring(0, srgParen)
+                                    : (srgColon > 0 ? resolved.substring(0, srgColon) : resolved);
+                            System.out.println("bare-srg-projected bare=" + bare + " -> " + resolved
+                                    + " owner=" + targetClass);
+                        }
+                    }
+                }
+                if (srgTableAmbiguous || srgTableUnavailable) {
+                    // 多条同名候选已记 TARGET_MEMBER_AMBIGUOUS；表不可用已带码记下「投影不了」。
+                    // 两种都不再拿 SRG 原文去查宿主成员表——那会再记一条「成员不存在」，
+                    // 把我们自己这一档写成了模组的问题。
+                    continue;
+                }
+            }
+            java.util.Set<String> hostNames = context.bareNames(targetClass, bareForLookup);
             boolean expandedAny = false;
             String absentTrace = "";
             for (String hostName : hostNames) {
@@ -279,7 +323,8 @@ abstract class SelectorParser implements InjectionAnnotationParser {
                                     + "；" + unresolvable.reason()));
                     case BareNameExpansion.Result.Absent absent -> absentTrace = "在 " + absent.targetClass()
                             + " 的成员表（含父类与接口，" + absent.declaredMethods() + " 条方法）里没有任何同名方法"
-                            + (hostName.equals(bare) ? "" : "（制品写 " + bare + "，投影成 " + hostName + " 后查）");
+                            + (hostName.equals(bare) ? "" : "（制品写 " + bare + "，投影成 " + hostName + " 后查）")
+                            + (srgTableMissed ? "；查过 SRG 表但表里没有这个名字，不是 SRG 形态的裸名也没有" : "");
                     case BareNameExpansion.Result.Expanded expanded -> {
                         expandedAny = true;
                         for (String resolved : expanded.methods()) {
@@ -386,7 +431,12 @@ abstract class SelectorParser implements InjectionAnnotationParser {
                                 + "，那不是合法的成员选择器"));
                 continue;
             }
-            if (!TargetChecks.requireDeclared(context, targetClass, resolved.get().selector(), rejections)) {
+            // 选择器描述符里**尾部连续的 handler 形参**（`CallbackInfo` 家族）必须先剥掉：
+            // Mixin 的语义是「这些形参由引擎提供，不参与目标成员的签名匹配」，而我们把整串拿去查宿主成员表，
+            // 于是 `endWorldTick(Ljava/util/function/BooleanSupplier;L…CallbackInfo;)V` 这种正常写法被记成
+            // 「成员不存在」——真实语料里 296 条全是这个形状。只剥尾部的，中间位置原样留着（那是真重载）。
+            Member effective = handlerTailTrimmed(context, targetClass, resolved.get());
+            if (!TargetChecks.requireDeclared(context, targetClass, effective.selector(), rejections)) {
                 continue;
             }
             // 注入点盯住的那条指令（`@At(target = …)`）与选择器同一套坐标系，一并翻到宿主命名空间：
@@ -400,8 +450,8 @@ abstract class SelectorParser implements InjectionAnnotationParser {
                 }
                 plans.add(new InjectionPlan(
                         targetClass,
-                        resolved.get().name(),
-                        Optional.of(resolved.get().descriptor()),
+                        effective.name(),
+                        Optional.of(effective.descriptor()),
                         kind,
                         context.handlerMember(),
                         Optional.of(hostAt),
@@ -414,8 +464,8 @@ abstract class SelectorParser implements InjectionAnnotationParser {
             for (ConstantMatch constant : constants) {
                 plans.add(new InjectionPlan(
                         targetClass,
-                        resolved.get().name(),
-                        Optional.of(resolved.get().descriptor()),
+                        effective.name(),
+                        Optional.of(effective.descriptor()),
                         kind,
                         context.handlerMember(),
                         Optional.of(hostAt),
@@ -499,6 +549,81 @@ abstract class SelectorParser implements InjectionAnnotationParser {
     }
 
     /** 已拆分并校验过的目标成员。 */
+    /**
+     * 剥掉描述符**尾部连续的** handler 形参（Mixin 的 `CallbackInfo` 家族）后，这个成员在目标类里存在就用它。
+     *
+     * <p>只用成员表判定（{@code inventory().declaredMethods}）：剥完在类里找不到，就退回原文，按老路记拒绝——
+     * 不猜、不放过。原文本来就在类里存在时也直接返回（先精确、后剥离，次序与「名字+描述符」那条一致）。
+     */
+    private static Member handlerTailTrimmed(ParseContext context, String targetClass, Member member) {
+        Optional<Set<String>> declared = context.inventory().declaredMethods(targetClass);
+        if (declared.isEmpty() || declared.get().contains(member.selector())) {
+            return member;
+        }
+        String trimmed = stripHandlerTail(member.descriptor());
+        if (trimmed.equals(member.descriptor())) {
+            return member;
+        }
+        Member candidate = new Member(member.name(), trimmed);
+        return declared.get().contains(candidate.selector()) ? candidate : member;
+    }
+
+    /**
+     * 描述符尾部连续的 handler 形参剥掉：只认 {@code org/spongepowered/asm/mixin/injection/callback/} 下的类型
+     * （{@code CallbackInfo}、{@code CallbackInfoReturnable}、{@code LocalCapture} 与将来同包的子类）。
+     *
+     * <p><b>只剥尾部、且必须连续</b>：中间位置出现这类类型只可能是作者真的这么写，剥了会把两个真实重载配错。
+     * 描述符不是方法形态（没有括号）时原样返回，由既有形态判据去拒。
+     */
+    static String stripHandlerTail(String descriptor) {
+        if (descriptor == null || !descriptor.startsWith("(")) {
+            return descriptor;
+        }
+        int close = descriptor.indexOf(')');
+        if (close < 0) {
+            return descriptor;
+        }
+        List<String> params = new ArrayList<>();
+        int index = 1;
+        while (index < close) {
+            int start = index;
+            while (descriptor.charAt(index) == '[') {
+                index++;
+            }
+            if (descriptor.charAt(index) == 'L') {
+                int semicolon = descriptor.indexOf(';', index);
+                if (semicolon < 0) {
+                    return descriptor;
+                }
+                index = semicolon + 1;
+            } else {
+                index++;
+            }
+            params.add(descriptor.substring(start, index));
+        }
+        int keep = params.size();
+        while (keep > 0 && isHandlerArgument(params.get(keep - 1))) {
+            keep--;
+        }
+        if (keep == params.size()) {
+            return descriptor;
+        }
+        StringBuilder rebuilt = new StringBuilder("(");
+        for (int i = 0; i < keep; i++) {
+            rebuilt.append(params.get(i));
+        }
+        return rebuilt.append(descriptor, close, descriptor.length()).toString();
+    }
+
+    /** handler 形参：{@code @CallbackInfo} 家族所在的包下的类型。 */
+    private static boolean isHandlerArgument(String param) {
+        String type = param;
+        while (type.startsWith("[")) {
+            type = type.substring(1);
+        }
+        return type.startsWith("Lorg/spongepowered/asm/mixin/injection/callback/");
+    }
+
     record Member(String name, String descriptor) {
 
         String selector() {

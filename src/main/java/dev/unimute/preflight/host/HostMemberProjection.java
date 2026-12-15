@@ -446,6 +446,77 @@ public final class HostMemberProjection {
     }
 
     /**
+     * 映射表里这个类有没有叫这个名字的成员（方法或字段，任一拼写侧都算）。
+     *
+     * <p>用途只有一个：判「这个成员名在我们的表里能不能表达」。原版的成员名一定有映射行，
+     * 所以「整条继承链上都查不到这个名字」说明它不是原版成员——只可能来自 Forge/NeoForge 补丁客户端
+     * 或别的加载器追加的成员面。那种情况下我们**不能**说「这个成员不存在」，只能记我方视野缺口（G-28）。
+     *
+     * @param dottedClass 点分类名（索引拼写或 mojmap 拼写都行）
+     * @param memberName  只给名字，不带描述符
+     */
+    /**
+     * 映射表里这个类上「叫这个名字」的成员，各自的描述符（mojmap 侧）。
+     *
+     * <p>用途只有一个：判「名字翻得过去、但形态与请求不同」这一档。实测形态（PuzzlesLib）：
+     * 原版 `LootTable#pools` 是 `LootPool[]`，模组按 `java.util.List` 取；`BlockColors#blockColors` 原版不是 `Map`。
+     * 那是 Forge 侧对同一字段处理过的形态，属我方能力面，不是「模组写错成员」。
+     *
+     * @return 该名字在映射表里的全部描述符；名字不存在时为空集
+     */
+    public java.util.Set<String> mappedDescriptors(String dottedClass, String memberName) {
+        Objects.requireNonNull(dottedClass, "类名不得为空");
+        Objects.requireNonNull(memberName, "成员名不得为空");
+        String internal = dottedClass.trim().replace('/', '/');
+        java.util.Set<String> descriptors = new java.util.TreeSet<>();
+        for (HostNameMappings.MemberEntry entry : toMojmapSide.memberEntries()) {
+            if (!entry.mappedName().equals(memberName)) {
+                continue;
+            }
+            String ownerInMojmap = toMojmapSide.classNameOrSame(entry.owner());
+            if (!ownerInMojmap.equals(dottedClass.replace('.', '/'))) {
+                continue;
+            }
+            descriptors.add(toMojmapSide.remapDescriptor(entry.descriptor()));
+        }
+        return java.util.Set.copyOf(descriptors);
+    }
+
+    public boolean mapsMemberNamed(String dottedClass, String memberName) {
+        Objects.requireNonNull(dottedClass, "类名不得为空");
+        Objects.requireNonNull(memberName, "成员名不得为空");
+        String dotted = dottedClass.trim().replace('/', '.');
+        String inIntermediary = projectClassTo(intermediaryNamespace, dotted);
+        String inMojmap = projectClassTo(mojmapNamespace, dotted);
+        // 两张表各用自己那一侧的名字当键：backward 是（intermediary owner, intermediary 名），
+        // forward 是（mojmap owner, mojmap 名）。名字可能在任一侧被写出来，两侧都问。
+        return !nameOnlyToMojmap.getOrDefault(new NameKey(inIntermediary, memberName), Set.of()).isEmpty()
+                || !nameOnlyToIntermediary.getOrDefault(new NameKey(inMojmap, memberName), Set.of()).isEmpty()
+                || !nameOnlyToMojmap.getOrDefault(new NameKey(inMojmap, memberName), Set.of()).isEmpty()
+                || !nameOnlyToIntermediary.getOrDefault(new NameKey(inIntermediary, memberName), Set.of()).isEmpty();
+    }
+
+    /**
+     * 宿主索引里这个类挂在哪种拼写下。
+     *
+     * <p>索引由装配方建：默认路建在 <b>intermediary</b>（真实客户端 jar 的中间名），另一条路建在 mojmap。
+     * 解析一律先把类名投到 mojmap 再查，于是「索引是 intermediary」这一格每一次都查空，
+     * 结论被写成 {@code CLASS_MAPPED_BUT_NOT_INDEXED}——**我们的索引拼写没人问过，却记成模组的成员不存在**。
+     *
+     * <p><b>只在原拼写查不到时才回落</b>（先 mojmap，再请求方原样给的拼写）。这一条是收窄的边界：
+     * 两个拼写都无条件试会把不属于这一格的行带进成员级（lithium 1→39 的那次回退就是这么来的）。
+     *
+     * @return 索引里查得到的那个写法；都查不到时返回 {@code mojmapDotted}（让既有「类不在索引里」的判据照原样出码）
+     */
+    private String indexedSpelling(HostClassIndex index, String givenClass, String mojmapDotted) {
+        if (index.facts(mojmapDotted).isPresent()) {
+            return mojmapDotted;
+        }
+        String asGiven = givenClass.trim().replace('/', '.');
+        return index.facts(asGiven).isPresent() ? asGiven : mojmapDotted;
+    }
+
+    /**
      * SRG 形成员名（{@code m_117118_} / {@code f_12345_}）换成官方名：同一个成员的第三种拼写。
      *
      * <p>只在唯一命中时换。一条都对不上、或同一个 SRG 名对应多个官方名时原样返回——
@@ -499,6 +570,10 @@ public final class HostMemberProjection {
         member = srgSpelling(className, member.trim());
         String mojmapClass = projectClassTo(mojmapNamespace, className);
         String dotted = mojmapClass.replace('/', '.');
+        // 索引里这个类真实挂在哪个拼写下：索引可能建在 intermediary（默认路），也可能建在 mojmap。
+        // 只在「按 mojmap 查不到」时才回落到请求方给的那个拼写——收窄的回落，不是「两种拼写都试」：
+        // 后者会把不属于这一格的行也带进成员级（lithium 1→39 那次的形态）。
+        String indexDotted = indexedSpelling(index, className, dotted);
 
         MemberText text;
         try {
@@ -515,18 +590,25 @@ public final class HostMemberProjection {
         Set<String> visited = new LinkedHashSet<>();
         Set<String> unindexed = new TreeSet<>();
         if (text.descriptor() == null) {
-            return resolveByName(index, classNamespace, memberNamespace, dotted, member, text, visited);
+            return resolveByName(
+                    index, classNamespace, memberNamespace, dotted, indexDotted, member, text, visited);
         }
 
         String toNamespace = memberNamespace.equals(mojmapNamespace) ? intermediaryNamespace : mojmapNamespace;
         List<Candidate> candidates = candidates(index, mojmapClass, memberNamespace, text);
         for (Candidate candidate : candidates) {
-            Optional<String> declaring = declaringClass(index, dotted, candidate.member(), visited, unindexed);
+            // **每条候选单独一份 visited**：共用时第一条候选（mojmap 拼写）会把整条继承链记成「走过」，
+            // 后面那条真正能在索引里落地的候选（identity，索引拼写）一进 declaringClass 就把每一环跳过，
+            // 于是「宿主里明明有这一格」被判成「类没索引」——@Accessor 的目标字段全踩这一条。
+            Set<String> walkedForCandidate = new LinkedHashSet<>();
+            Optional<String> declaring =
+                    declaringClass(index, indexDotted, candidate.member(), walkedForCandidate, unindexed);
+            visited.addAll(walkedForCandidate);
             if (declaring.isPresent()) {
                 return new Resolution.Resolved(
                         memberNamespace,
                         toNamespace,
-                        dotted,
+                        indexDotted,
                         candidate.member(),
                         text.kind(),
                         candidate.projection(),
@@ -535,6 +617,46 @@ public final class HostMemberProjection {
             }
         }
 
+        if (index.facts(indexDotted).isEmpty()) {
+            boolean mappedClass = isMappedClass(classNamespace, dotted);
+            Reason reason = mappedClass ? Reason.CLASS_MAPPED_BUT_NOT_INDEXED : Reason.CLASS_NOT_MAPPED_AND_NOT_INDEXED;
+            return refuse(
+                    reason,
+                    dotted,
+                    candidates.get(0).member(),
+                    describeAbsentClass(index, classNamespace, dotted, mappedClass));
+        }
+        if (!indexDotted.equals(dotted)) {
+            // 回落只允许把「查得到」的查出来。这里一条候选都没在索引拼写下落地，就说明这不是
+            // 「类拼写不对」那一格——交回原拼写的旧判据，那里会把「类不在索引」如实记成我们的视野缺口。
+            // 反例形态（2026-12-13 实测）：无条件回落时 lithium 1→39、modernfix 0→126、fabric-api 0→107，
+            // 归因从「我们看不见」翻成「模组写错了成员」，那是把我们的缺口记到模组账上。
+            return refuseThroughMojmap(
+                    index, classNamespace, memberNamespace, dotted, member, candidates, text, visited, unindexed);
+        }
+        Reason reason = candidates.stream().anyMatch(candidate -> candidate.projection() != Projection.IDENTITY)
+                ? Reason.MEMBER_NOT_IN_CLASS
+                : Reason.MEMBER_NOT_MAPPED;
+        return refuse(reason, dotted, candidates.get(0).member(), describeAbsentMember(
+                index, memberNamespace, dotted, member, candidates, text, visited, unindexed));
+    }
+
+    /**
+     * 按<b>原</b>拼写（mojmap）给出的那句话照旧判：类不在索引 → 我们的视野缺口；类在而成员不在 → 成员不存在。
+     *
+     * <p>只在「换到索引拼写也没有一条候选落地」时才走到这里。存在的意义是：回落不许把
+     * 「我们看不见这个类」翻成「模组写错了成员」——两句话在报表里的归因方向相反。
+     */
+    private Resolution refuseThroughMojmap(
+            HostClassIndex index,
+            String classNamespace,
+            String memberNamespace,
+            String dotted,
+            String member,
+            List<Candidate> candidates,
+            MemberText text,
+            Set<String> visited,
+            Set<String> unindexed) {
         if (index.facts(dotted).isEmpty()) {
             boolean mappedClass = isMappedClass(classNamespace, dotted);
             Reason reason = mappedClass ? Reason.CLASS_MAPPED_BUT_NOT_INDEXED : Reason.CLASS_NOT_MAPPED_AND_NOT_INDEXED;
@@ -561,30 +683,42 @@ public final class HostMemberProjection {
             String classNamespace,
             String memberNamespace,
             String dotted,
+            String indexDotted,
             String member,
             MemberText text,
             Set<String> visited) {
         String toNamespace = memberNamespace.equals(mojmapNamespace) ? intermediaryNamespace : mojmapNamespace;
-        if (index.facts(dotted).isEmpty()) {
+        if (index.facts(indexDotted).isEmpty()) {
             boolean mappedClass = isMappedClass(classNamespace, dotted);
             Reason reason = mappedClass ? Reason.CLASS_MAPPED_BUT_NOT_INDEXED : Reason.CLASS_NOT_MAPPED_AND_NOT_INDEXED;
             return refuse(
                     reason, dotted, text.name(), describeAbsentClass(index, classNamespace, dotted, mappedClass));
         }
-        Set<String> mojmapNames = mojmapNamesOf(index, dotted, memberNamespace.equals(mojmapNamespace), text.name());
+        Set<String> mojmapNames =
+                mojmapNamesOf(index, indexDotted, memberNamespace.equals(mojmapNamespace), text.name());
         Set<String> matches = new TreeSet<>();
         Set<String> unindexed = new TreeSet<>();
         for (String name : mojmapNames) {
-            matches.addAll(membersNamed(index, dotted, name, visited, unindexed));
+            matches.addAll(membersNamed(index, indexDotted, name, visited, unindexed));
+        }
+        if (matches.isEmpty() && !indexDotted.equals(dotted)) {
+            return refuse(
+                    isMappedClass(classNamespace, dotted)
+                            ? Reason.CLASS_MAPPED_BUT_NOT_INDEXED
+                            : Reason.CLASS_NOT_MAPPED_AND_NOT_INDEXED,
+                    dotted,
+                    text.name(),
+                    describeAbsentClass(index, classNamespace, dotted, isMappedClass(classNamespace, dotted)));
         }
         if (matches.size() == 1) {
             String member2 = matches.iterator().next();
-            Optional<String> declaring = declaringClass(index, dotted, member2, new LinkedHashSet<>(), unindexed);
+            Optional<String> declaring =
+                    declaringClass(index, indexDotted, member2, new LinkedHashSet<>(), unindexed);
             if (declaring.isPresent()) {
                 return new Resolution.Resolved(
                         memberNamespace,
                         toNamespace,
-                        dotted,
+                        indexDotted,
                         member2,
                         member2.contains("(") ? HostNameMappings.MemberKind.METHOD : HostNameMappings.MemberKind.FIELD,
                         Projection.REFERENCE_SHAPE_INCOMPLETE,
@@ -599,7 +733,11 @@ public final class HostMemberProjection {
                 HostNameMappings.MemberKind kind = match.contains("(")
                         ? HostNameMappings.MemberKind.METHOD
                         : HostNameMappings.MemberKind.FIELD;
-                Optional<String> declaring = declaringClass(index, dotted, match, visited, unindexed);
+                // 每次都用**新的** visited：共用同一个集合时，前一档 membersNamed 已经把链上的类记进去了，
+                // declaringClass 一进来就把每一环都当成「走过」跳过，于是「多命中」永远落成
+                // MEMBER_NAME_AMBIGUOUS —— 上游语义是全部命中，这一档本该是 Multiple。
+                Optional<String> declaring =
+                        declaringClass(index, indexDotted, match, new LinkedHashSet<>(), unindexed);
                 if (declaring.isEmpty()) {
                     // 有一条命中说不出声明者，就不再声称这是「全部命中」：那会把一部分命中说成全部。
                     return refuse(
@@ -613,7 +751,7 @@ public final class HostMemberProjection {
                 all.add(new Resolution.Resolved(
                         memberNamespace,
                         toNamespace,
-                        dotted,
+                        indexDotted,
                         match,
                         kind,
                         Projection.REFERENCE_SHAPE_INCOMPLETE,
@@ -641,7 +779,10 @@ public final class HostMemberProjection {
         if (sameNamespace) {
             return Set.of(name);
         }
-        Map<NameKey, Set<String>> table = nameOnlyToMojmap;
+        // 两个方向都查：成员名可能写成任一命名空间，而索引只认自己的那一套拼写。
+        // 只查一个方向时，「索引是 intermediary、成员名写 mojmap」那一格永远空着
+        // （class_4599#put → method_23798 就是这么被判成「成员不存在」的），
+        // 类名在映射表里明明有对照——那是把我们的缺口记到模组账上。
         Set<String> names = new TreeSet<>();
         names.add(name);
         Set<String> pending = new LinkedHashSet<>(List.of(dotted));
@@ -652,8 +793,14 @@ public final class HostMemberProjection {
             if (!visited.add(current)) {
                 continue;
             }
+            // 两张名字表各有自己的**键命名空间**：backward 的键是（intermediary owner, intermediary 名），
+            // forward 的键是（mojmap owner, mojmap 名）。拿同一个键去查两张表时，只有「名字在两侧恰好同名」
+            // 的那几条能命中——modernfix 的 `class_4599#put`（映射表里是 `method_23798`，宿主里有）就是这样
+            // 被判成「确实不存在」的：我们查了 forward 表，却用 intermediary 的 owner 与名字去当键。
             String inIntermediary = projectClassTo(intermediaryNamespace, current);
-            names.addAll(table.getOrDefault(new NameKey(inIntermediary, name), Set.of()));
+            String inMojmap = projectClassTo(mojmapNamespace, current);
+            names.addAll(nameOnlyToMojmap.getOrDefault(new NameKey(inIntermediary, name), Set.of()));
+            names.addAll(nameOnlyToIntermediary.getOrDefault(new NameKey(inMojmap, name), Set.of()));
             index.superTypes(current).ifPresent(pending::addAll);
         }
         return names;

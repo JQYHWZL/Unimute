@@ -22,7 +22,9 @@ import org.objectweb.asm.Opcodes;
  * 是<b>子类那一层先命中</b>，取最具体的那个声明——覆写不是歧义。只有同一层里出现多个候选才算歧义
  * （例如两个接口各自声明了同名同描述符的成员），那时由调用方拒绝并列全候选。
  *
- * <p>只读本层已经拿到的 class 字节；链上缺类时返回 {@link Lookup#missing}，不猜也不联网补。
+ * <p>只读本层已经拿到的 class 字节；链上缺类时返回 {@link Lookup.NotInInput}（我们没看清），
+ * 读全了仍然没有这个成员才是 {@link Lookup.Absent}（正面否定）。两态不许合流：人话都是「找不到」，
+ * 归因方向相反。
  */
 final class HostMembers {
 
@@ -32,8 +34,26 @@ final class HostMembers {
         /** 唯一声明者。 */
         record Found(String declaredBy, String member) implements Lookup {}
 
-        /** 本类与可见的父类/接口都没有声明这个成员。 */
-        record Missing(String detail) implements Lookup {}
+        /**
+         * 「没有这个成员」的两态：人话相同，归因相反。
+         *
+         * <p>此前它就是一个 {@code Missing(String detail)} 记录，于是装载面的
+         * {@code TARGET_MEMBER_UNRESOLVED} 把「我们没索引到」与「看全了确实没有」合成一个数——
+         * 报表侧再怎么分桶也只能读自由文本。拆开之后，产出点按类型各写各的码。
+         */
+        sealed interface Missing extends Lookup {
+            String detail();
+        }
+
+        /**
+         * 我们没看全：请求的类、链上的某一环，或核对这个成员所需的父类型字节码不在本次输入里。
+         *
+         * <p>这一档是**我方视野缺口**，不许写成「模组的目标不存在」。
+         */
+        record NotInInput(String detail) implements Missing {}
+
+        /** 看全了：类及其可见父类型都没有声明这个成员（正面否定，归模组）。 */
+        record Absent(String detail) implements Missing {}
 
         /** 多个父类型各声明了一份；调用方必须拒绝，不能挑第一个。 */
         record Ambiguous(java.util.List<String> declaredBy) implements Lookup {}
@@ -95,6 +115,16 @@ final class HostMembers {
     }
 
     /**
+     * 这条结论是「我们没看清」还是「看全了没有」。
+     *
+     * <p>{@code true} 只对 {@link Lookup.NotInInput}：本次输入里没有核对所需的字节，结论只能记我方债。
+     * 调用方拿到 {@link Lookup.Missing} 时先问这一句，再决定写哪个码。
+     */
+    static boolean notInInput(Lookup lookup) {
+        return lookup instanceof Lookup.NotInInput;
+    }
+
+    /**
      * 找出成员的真实声明者。
      *
      * @param internalName 请求的类（内部名）
@@ -115,11 +145,11 @@ final class HostMembers {
         if (member.startsWith("<init>") || member.startsWith("<clinit>")) {
             ClassInfo self = classes.get(internalName);
             if (self == null) {
-                return new Lookup.Missing("请求的类 " + internalName + " 的字节码不在本次输入里，无法核对 " + member);
+                return new Lookup.NotInInput("请求的类 " + internalName + " 的字节码不在本次输入里，无法核对 " + member);
             }
             return self.methods().contains(member)
                     ? new Lookup.Found(internalName, member)
-                    : new Lookup.Missing("类 " + internalName + " 自己没有声明 " + member
+                    : new Lookup.Absent("类 " + internalName + " 自己没有声明 " + member
                             + "（构造器与静态初始化器不继承，父类上的同名成员不是它的成员）");
         }
         Set<String> unreadable = new TreeSet<>();
@@ -160,10 +190,10 @@ final class HostMembers {
             next = new java.util.ArrayList<>();
         }
         if (!unreadable.isEmpty()) {
-            return new Lookup.Missing("继承链上这些类的字节码不在本次输入里：" + unreadable
+            return new Lookup.NotInInput("继承链上这些类的字节码不在本次输入里：" + unreadable
                     + "；缺链条目就无法证明声明者，不能改成按名字猜");
         }
-        return new Lookup.Missing("类 " + internalName + " 及其可见父类型都没有声明 " + member);
+        return new Lookup.Absent("类 " + internalName + " 及其可见父类型都没有声明 " + member);
     }
 
     /**
@@ -198,16 +228,16 @@ final class HostMembers {
             current = info.superName();
         }
         if (!unreadable.isEmpty()) {
-            return new Lookup.Missing("字段声明者要沿 " + internalName + " 的超类链核对，但链条上这些类不在本次输入里："
+            return new Lookup.NotInInput("字段声明者要沿 " + internalName + " 的超类链核对，但链条上这些类不在本次输入里："
                     + unreadable + "；缺链条目就无法证明声明者，不猜");
         }
         if (!interfaceDeclarers.isEmpty()) {
-            return new Lookup.Missing("字段 " + member + " 在 " + internalName
+            return new Lookup.Absent("字段 " + member + " 在 " + internalName
                     + " 的超类链上没有声明，只在接口 " + interfaceDeclarers
                     + " 上出现过：接口不承载实例字段，影子字段无处可挂；若该字段声明在实现类上，"
                     + "@Mixin 的目标应指向那个实现类");
         }
-        return new Lookup.Missing("类 " + internalName + " 及其超类链都没有声明字段 " + member);
+        return new Lookup.Absent("类 " + internalName + " 及其超类链都没有声明字段 " + member);
     }
 
     /**
@@ -232,13 +262,13 @@ final class HostMembers {
      */
     Lookup overridingDeclarer(String internalName, String member, boolean supertypeDeclarationProven) {
         if (!member.contains("(")) {
-            return new Lookup.Missing("字段 " + member + " 不走覆写关系：字段没有覆写语义");
+            return new Lookup.Absent("字段 " + member + " 不走覆写关系：字段没有覆写语义");
         }
         String name = member.substring(0, member.indexOf('('));
         String descriptor = member.substring(member.indexOf('('));
         ClassInfo target = classes.get(internalName);
         if (target == null) {
-            return new Lookup.Missing("目标类 " + internalName + " 的字节码不在本次输入里，无法核对覆写关系");
+            return new Lookup.NotInInput("目标类 " + internalName + " 的字节码不在本次输入里，无法核对覆写关系");
         }
         // 接口方法在实现类上的覆写，按 JVM 规范必然是「公共实例方法」：接口方法隐含 public，
         // 而静态方法不能实现接口方法，bridge/synthetic 是由编译器生成的转发体、不是实现本身。
@@ -258,7 +288,7 @@ final class HostMembers {
             }
         }
         if (candidates.isEmpty()) {
-            return new Lookup.Missing("目标类 " + internalName + " 没有描述符为 " + descriptor
+            return new Lookup.Absent("目标类 " + internalName + " 没有描述符为 " + descriptor
                     + " 的公共实例方法（只有私有/静态/合成的同描述符方法时，它不是接口方法的实现）");
         }
         if (candidates.size() > 1) {
@@ -271,11 +301,11 @@ final class HostMembers {
         }
         SupertypeCheck check = declaredBySupertype(target, name + descriptor);
         if (!check.unreadable().isEmpty()) {
-            return new Lookup.Missing("覆写关系要沿 " + internalName + " 的父类型链核对，但链上这些类不在本次输入里："
+            return new Lookup.NotInInput("覆写关系要沿 " + internalName + " 的父类型链核对，但链上这些类不在本次输入里："
                     + check.unreadable() + "；缺链条目无法证明覆写关系，不猜");
         }
         if (!check.declared()) {
-            return new Lookup.Missing("描述符 " + descriptor + " 在 " + internalName
+            return new Lookup.Absent("描述符 " + descriptor + " 在 " + internalName
                     + " 的父类型上没有以 " + name + " 声明过，不属于覆写关系");
         }
         return new Lookup.Override(internalName, candidates.get(0), name);

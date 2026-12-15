@@ -44,7 +44,11 @@ class PlayerVisibleVersionTest {
                     "--username", "Player", "--version", "1.20.1", "--gameDir", "run"});
             // 构建戳跟在同一处（` · 55a81f89`）：`e92ab4c93` 之后版本串尾部多这一截，
             // 这条断言停在加戳之前，比代码旧，所以按「基础串 + 同一个后缀」重写。
-            assertEquals("Unimute " + CommandPlanner.LAUNCHER_VERSION + " (1.20.1)" + BuildStamp.titleSuffix(), text);
+            // 版本来源那一截（UNIM-171）：测试 JVM 里跑的是 classes 目录、没有包内清单，
+            // 所以回退值后面必须跟一句「缺的是什么」——期望用同一个纯函数拼，不另写一份字面量。
+            assertEquals("Unimute " + CommandPlanner.LAUNCHER_VERSION + " (1.20.1)" + BuildStamp.titleSuffix()
+                            + " / " + UnimuteEntry.versionNote(true, BuildStamp.current().source()),
+                    text);
             assertFalse(text.toLowerCase(Locale.ROOT).contains("round"),
                     "渲染出来的版本串里出现了内部轮次：" + text);
             // 戳只许是短 sha：分支名（`round19/integration` 这类）一旦跟上去，

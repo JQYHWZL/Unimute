@@ -41,6 +41,15 @@
 #   --sandbox <dir>   沙箱根目录（默认 ~/.capy/work/mc-sandbox）
 #   --timeout <秒>    子进程上限（默认 240）
 #   --quickplay <世界> 进单人世界（追加 --quickPlaySingleplayer <世界>）；世界骨架用 scripts/worldgen.sh 造
+#   --stop-when <spec> 到达目标就主动停（转发给 BootMain）：world-ticks[:N] = 进世界且累计够 N 条
+#                      END_CLIENT_TICK（默认 N=20）。命中后 stop=goal、judgement=goal，退出码 6；
+#                      不给则与旧版一致（只有 --timeout 一条出口，healthy 客户端一律跑到 deadline）。
+#   --entry-class <fqcn>
+#                     入口主类，默认 dev.unimute.boot.UnimuteEntry。换成 net.minecraft.client.main.Main
+#                     就是「卸载后用原版主类起一次」那条验法——**在这里解析一次，别在调用方重建命令行**：
+#                     实测有人为了换主类去拆再拼渲染好的命令行，四次全死在引号/空格上（最后一根稻草是带空格的
+#                     JVM 参数被按空白拆开）。只校验形态（点分、不含空白/引号），类不存在在启动时由 JVM 报
+#                     `Could not find or load main class` 并进证据块——不在脚本里假装能用默认入口兜底。
 #   --probe           构建并装上 tick 探针（scripts/tickprobe）
 #   --log <file>      日志文件（默认 <sandbox>/out/run-<时间戳>.log）
 #   --no-run          只把命令行打印出来，不启动
@@ -109,6 +118,9 @@ PROBE=0
 LOG=""
 RUN=1
 QUICKPLAY=""
+STOP_WHEN=""
+# 入口主类：默认我们的入口；`--entry-class` 可换成原版主类（验「卸载后仍能起」）。
+ENTRY_CLASS="dev.unimute.boot.UnimuteEntry"
 MAX_HEAP=${UNIMUTE_MAX_HEAP:-2G}
 METASPACE=${UNIMUTE_METASPACE:-512m}
 VERSION=${UNIMUTE_VERSION:-1.20.1}
@@ -132,6 +144,8 @@ while [ $# -gt 0 ]; do
         --sandbox) SANDBOX=$2; shift 2 ;;
         --timeout) TIMEOUT=$2; shift 2 ;;
         --quickplay) QUICKPLAY=$2; shift 2 ;;
+        --stop-when) STOP_WHEN=$2; shift 2 ;;
+        --entry-class) ENTRY_CLASS=$2; shift 2 ;;
         --probe) PROBE=1; shift ;;
         --log) LOG=$2; shift 2 ;;
         --entry-jar) ENTRY_JAR_OVERRIDE=$2; shift 2 ;;
@@ -232,10 +246,20 @@ TOOLCP="$(classpath "$WORKTREE/build/classes/java/main" ${TOOL_JAR_LIST[@]+"${TO
 # 而干净 runner 上那份目录根本不存在（`JAVA_RUNTIME_MISSING`）。这里钉住的是本脚本自己用的那个 java，
 # 并且打一行说清楚钉的是谁——两种来源不许在日志里长得一样。
 echo "SANDBOX_JAVA java=$JAVA source=JAVA_HOME"
+# 入口主类形态校验：点分、每段是合法标识符、不含空白与引号。
+# 类不存在**不在这里判**（游戏主类在 game jar 里，脚本不打开它）：那种情形由 JVM 报
+# `Could not find or load main class <fqcn>`，落到证据块的 stderr 首行——明说原因，不静默回退默认入口。
+if printf '%s' "$ENTRY_CLASS" | grep -q -e '[[:space:]]' -e '"' -e "'"; then
+    fail "[ENTRY_CLASS_INVALID] 入口主类里不能有空白或引号：<$ENTRY_CLASS>（要换主类请用 --entry-class <fqcn>，不要在调用方拼命令行）"
+fi
+if ! printf '%s' "$ENTRY_CLASS" | grep -Eq '^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)+$'; then
+    fail "[ENTRY_CLASS_INVALID] 入口主类不是点分的全限定名：<$ENTRY_CLASS>"
+fi
+
 BOOT_CMD=("$JAVA" -cp "$TOOLCP" dev.unimute.boot.BootMain run
     --meta "$(cygpath -w "$META")" --game-dir "$(cygpath -w "$RUN_DIR")"
     --java "$(cygpath -w "$JAVA")"
-    --entry dev.unimute.boot.UnimuteEntry --entry-jar "$(cygpath -w "$ENTRY_JAR")"
+    --entry "$ENTRY_CLASS" --entry-jar "$(cygpath -w "$ENTRY_JAR")"
     --timeout "$TIMEOUT" --max-heap "$MAX_HEAP" --metaspace "$METASPACE" --version "$VERSION"
     ${GAME_ARG_LIST[@]+"${GAME_ARG_LIST[@]}"})
 # 映射表与仓库根走 JVM 属性：接缝没有映射表就只剩官方名一条路，按 MAPPINGS_ABSENT 拒绝。
@@ -315,6 +339,13 @@ if [ -n "$QUICKPLAY" ]; then
     BOOT_CMD+=(--game-arg --quickPlaySingleplayer --game-arg "$QUICKPLAY")
 fi
 
+# 目标式停止：只在给了值时转发（空值 = 不启用，与旧版一致）。语法由 BootMain 一处判，
+# 这里不另写一份——两份判据迟早会漂，而漂了的表现是「配了却没停」。
+if [ -n "$STOP_WHEN" ]; then
+    BOOT_CMD+=(--stop-when "$STOP_WHEN")
+    echo "SANDBOX_STOP_WHEN spec=$STOP_WHEN（到达目标即停；stop=goal 与 stop=deadline 是两种结局）"
+fi
+
 if [ "$RUN" = "0" ]; then
     printf '%q ' "${BOOT_CMD[@]}"; echo
     exit 0
@@ -348,7 +379,7 @@ RECIPE="$LOG.recipe"
 printf '%q ' "${BOOT_CMD[@]}" > "$RECIPE"
 printf '\n' >> "$RECIPE"
 
-echo "SANDBOX_RUN sandbox=$SANDBOX gameDir=$RUN_DIR version=$VERSION timeout=${TIMEOUT}s probe=$PROBE quickplay=${QUICKPLAY:-none} heap=$MAX_HEAP game_args=${#GAME_ARG_LIST[@]}"
+echo "SANDBOX_RUN sandbox=$SANDBOX gameDir=$RUN_DIR version=$VERSION timeout=${TIMEOUT}s probe=$PROBE quickplay=${QUICKPLAY:-none} stop_when=${STOP_WHEN:-none} entry_class=$ENTRY_CLASS heap=$MAX_HEAP game_args=${#GAME_ARG_LIST[@]}"
 # 出生区推进的**速率**只有配着这段墙钟才有意义：绝对点数取决于这台机器这段时间有多挤，
 # 而判据脚本要把它当证据打出来（同一份代码实测 300 秒涨 40 点、600 秒涨 17 点）。
 LAUNCH_STARTED=$(date +%s)
@@ -403,10 +434,12 @@ step_lines=$(unimute_step_lines "$LOG")
 # 「跑起来过」的正数自证：进度行、atlas、出生区，任一项非零就说明 JVM 真的进到过我们的引导链里。
 run_evidence=$(unimute_run_evidence "$LOG")
 child_exit=$(grep -a -o -m1 -E 'CHILD_EXIT -?[0-9]+' "$LOG" | cut -d' ' -f2)
-# 谁结束了这一次：`deadline` = 我们的脚本到点杀了子进程（EXIT_TIMEOUT=4），`child-exit` = 子进程自己退出。
-# 这两者在报表上必须分开：契约里「跑起来了」要求的是后者，前者只证明它还活着。
+# 谁结束了这一次：`deadline` = 我们的脚本到点杀了子进程（EXIT_TIMEOUT=4），`goal` = 到达 --stop-when
+# 目标后我们主动叫停（EXIT_GOAL=6，**这是判决**），`child-exit` = 子进程自己退出。
+# 三者在报表上必须分开：deadline 只证明它还活着，goal 证明它走到了那一步，child-exit 才是它自己收尾。
 case "${CODE:-1}" in
     4) stop_reason=deadline ;;
+    6) stop_reason=goal ;;
     *) stop_reason=child-exit ;;
 esac
 # 游戏自己崩的证据也数一份，只用于打印：归因已经在放置判决的那个函数里做完。
@@ -427,7 +460,11 @@ echo "refusal:      ${refusal_code:-none}   failure_page: ${failure_code:-none}"
 echo "atlas:        $atlas"
 echo "spawn area:   $spawn_lines lines over ${elapsed}s wall clock  first=${spawn_first:-none} last=${spawn_last:-none}"
 echo "tick lines:   $tick_lines   first=${tick_first:-none} last=${tick_last:-none}"
-echo "stop:         $stop_reason   (deadline = 脚本到点杀了子进程，只证明它当时还活着；这一档不是通过)"
+stop_note="(deadline = 脚本到点杀了子进程，只证明它当时还活着；这一档不是通过)"
+if [ "$stop_reason" = goal ]; then
+    stop_note="(goal = 到达 --stop-when 目标后主动停：进世界且累计够数目的 END_CLIENT_TICK；停点之后未观察)"
+fi
+echo "stop:         $stop_reason   $stop_note"
 echo "main loop:    $lag_lines line(s) matching \"Can't keep up | 后运行了\"（主循环判据）"
 echo "brand leaks:  $brand / surface=$brand_surface   (品牌面里的 Forge/FML/earlydisplay/KnotClient，必须为 0)$brand_note"
 echo 'main exceptions: '"$crashes"

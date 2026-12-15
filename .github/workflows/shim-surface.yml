@@ -1,0 +1,207 @@
+# 手动触发的 shim 面板生成作业（**不是必需检查**，也不进 PR 的 required checks）。
+#
+# 用途只有一个：校验仓库里手写的 `handoffs/shim-surface-gaps.tsv` 能不能被生成器复现。
+# 本机禁跑 Python（用户 2026-12-13 恢复令），所以「生成器跑一遍」只能在这里做；
+# 生成结果作为 artifact 上传（**不提交、不改仓库**），谁要 diff 就 `gh run download` 那一份。
+#
+# 三条口径（Captain 定）：
+#   1. 只在 workflow_dispatch 下跑——不进 PR 必需检查，也不因为慢而挡住正常 PR；
+#   2. artifact 名固定 `shim-surface-generated`，方便 `gh run download <run> -n shim-surface-generated` 后直接 diff；
+#   3. 退出码只反映**生成器本身是否失败**。「与仓库里的 TSV 不一致」**不许**让作业红——
+#      那是人要用它做的判断，不该由它替人做（所以 diff 只打印、只进 artifact）。
+name: shim-surface (generated baseline, dispatch only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shim-surface:
+    name: shim-surface generator (dispatch only, not a required check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: CI inputs (1.20.1 corpus)
+        uses: ./.github/actions/mc-inputs
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-shim-surface-${{ hashFiles('**/*.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      # 我们自己的垫片类：生成器要读它们的成员面，所以先编译。构建产物只在本作业里用，不提交。
+      - name: Compile shim classes (for --classes-from)
+        run: ./gradlew --no-daemon --max-workers=2 compileJava
+
+      # 上游输入清单（tools/shim-surface/upstream-src.manifest）：jar 不进仓，按清单取并逐个核 sha256。
+      # 缓存键 = 清单本身的 sha256：清单变了就换一批，没变就免下载。
+      - name: Cache upstream inputs (keyed by manifest sha256)
+        uses: actions/cache@v4
+        with:
+          path: upstream-src
+          key: shim-upstream-${{ hashFiles('tools/shim-surface/upstream-src.manifest') }}
+          restore-keys: |
+            shim-upstream-
+
+      # 清单取不到/校验不符就**响亮失败**（脚本 exit 1，错误行带坐标与期望 sha）——
+      # 「下不到就跳过」正是上一轮「上游面只剩 2 件却看着正常」的成因。
+      - name: Fetch upstream inputs (manifest + sha256)
+        run: bash scripts/fetch-upstream-src.sh --into upstream-src
+
+      # 版本 profile 里声明的库：生成器按 artifact["path"] 在库根下找。
+      # 取不到不影响「生成器是否失败」的判定——它会自己把缺失说出来（unresolved 行），
+      # 所以这里失败不让作业红（`|| true` 只在这一个取数步骤上，生成器本身不做兜底）。
+      - name: Stage library profile (best effort)
+        run: |
+          set +e
+          bash scripts/fetch-loader-libs.sh --into build/shim-libs \
+            --version-json libs/version-json/1.20.1-47.4.28.json 2>&1 | tail -20
+          echo "stage_exit=${PIPESTATUS[0]} libs=$(find build/shim-libs -name '*.jar' 2>/dev/null | wc -l)"
+          exit 0
+
+      # 语料引用面（--refs）：`tools/shim-surface/shim-surface.py` 的 `read_reference_surface` 只读
+      # 传入目录**顶层**的 `refs.*.tsv`（不递归、不读 class 树、更不读解包出的 .class）。
+      # 所以这里先用 refmatrix 的 `--emit-refs-tsv` 把语料扫成那个格式，再把生成器指过去。
+      #
+      # 判据是 `refs.*.tsv` 的**文件数**（一件制品一个文件），生成器表头会写 `<N> artifacts`，N 必须等于
+      # `scripts/corpus-1201.tsv` 的件数。不够就红（`REFS_TSV_MISSING have=<n> want=45`）：
+      # 上一版解包了 45 件、报 `refs.staged=45`，生成器却读到 `0 artifacts`（它不读 class 树），
+      # 表头 digest 是空内容的 sha（e3b0c44…）——跑成功、diff 几乎没变的假绿就是这么来的。
+      - name: Emit corpus refs (refmatrix --emit-refs-tsv)
+        run: |
+          set -uo pipefail
+          corpus_tree=build/shim-corpus
+          refs=build/shim-refs
+          rm -rf "$corpus_tree" "$refs"
+          mkdir -p "$corpus_tree" "$refs"
+          corpus="${UNIMUTE_MC_CORPUS_1_20_1:-}"
+          if [ -z "$corpus" ] || [ ! -d "$corpus" ]; then
+            echo "REFS_TSV_MISSING have=0 want=45 reason=corpus-env-missing env=UNIMUTE_MC_CORPUS_1_20_1 value=${corpus:-<unset>}"
+            exit 1
+          fi
+          staged=0
+          missing=0
+          while IFS="$(printf '	')" read -r group filename rest; do
+            [ "$group" = "group" ] && continue
+            [ -n "$filename" ] || continue
+            # 语料根可能是扁平的，也可能一件一个子目录：只按**文件名**定位，不猜层级。
+            src=$(find "$corpus" -maxdepth 2 -type f -name "$filename" 2>/dev/null | sort | head -1)
+            if [ -z "$src" ]; then missing=$((missing + 1)); continue; fi
+            dest="$corpus_tree/$group/${filename%.jar}"
+            mkdir -p "$dest"
+            unzip -q -o "$src" -d "$dest" >/dev/null 2>&1 && staged=$((staged + 1))
+          done < scripts/corpus-1201.tsv
+          echo "refs.staged=$staged refs.missing=$missing corpus=$corpus"
+          set +e
+          python3 tools/refmatrix/refmatrix.py --repo . --corpus "$corpus_tree" \
+            --emit-refs-tsv "$refs" --refs-only --out build/refmatrix
+          rc=$?
+          echo "refmatrix_exit=$rc"
+          if [ "$rc" -ne 0 ]; then
+            echo "REFS_TSV_MISSING have=0 want=45 reason=refmatrix-failed exit=$rc"
+            exit 1
+          fi
+          have=$(find "$refs" -maxdepth 1 -type f -name 'refs.*.tsv' | wc -l)
+          classrefs=$(find "$refs" -maxdepth 1 -type f -name 'classrefs.*.tsv' | wc -l)
+          echo "refs.tsv.have=$have want=45 classrefs.files=$classrefs refs.dir=$refs"
+          if [ "$have" -ne 45 ]; then
+            echo "REFS_TSV_MISSING have=$have want=45"
+            ls -1 "$refs" | head -5
+            exit 1
+          fi
+
+      # 生成器本身失败（异常、参数错、输入缺失到跑不动）就让作业红——这是作业唯一该替人做的判断。
+      - name: Generate shim surface
+        run: |
+          set -uo pipefail
+          mkdir -p build/shim-surface
+          # 运行前先把仓库里那一份保存下来，后面 diff 才有对照（生成的会覆盖它，但我们不提交）。
+          if [ -f handoffs/shim-surface-gaps.tsv ]; then
+            cp handoffs/shim-surface-gaps.tsv build/shim-surface/shim-surface-gaps.committed.tsv
+          else
+            : > build/shim-surface/shim-surface-gaps.committed.tsv
+            echo "NOTE committed handoffs/shim-surface-gaps.tsv 不存在——对照为空"
+          fi
+          python3 tools/shim-surface/shim-surface.py \
+            --repo . \
+            --classes-from build/classes/java/main \
+            --libraries upstream-src                --refs build/shim-refs \
+            --tree-sha "$GITHUB_SHA" \
+            --main-sha "$(git rev-parse origin/main 2>/dev/null || echo unknown)"
+          rc=$?
+          echo "generator_exit=$rc"
+          # 生成物归拢到一个目录，便于整体上传（生成器按固定路径写，这里只做收集）。
+          for f in libs/shim-upstream-surface-*.tsv libs/shim-upstream-surface-*.properties handoffs/shim-surface-gaps.tsv; do
+            [ -f "$f" ] && cp "$f" build/shim-surface/ 2>/dev/null
+          done
+          ls -l build/shim-surface || true
+          exit "$rc"
+
+      # 表头判据：生成器写出的 `# refs: … (<N> artifacts digest=…)` 里的 N 必须是 45——那才是
+      # 「产出方真的把引用面喂进去了」的证据。N≠45 一律记「形态没对齐」，不许拿去 diff 手写表。
+      - name: Verify refs reached the generator (want=45 artifacts)
+        if: always()
+        run: |
+          set -uo pipefail
+          table=handoffs/shim-surface-gaps.tsv
+          line=$(grep -a -m1 '^# refs: ' "$table" 2>/dev/null || true)
+          echo "refs.line=$line"
+          n=$(printf '%s' "$line" | sed -n 's/.*(\([0-9][0-9]*\) artifacts.*/\1/p')
+          echo "refs.artifacts=${n:-none} want=45"
+          if [ "${n:-0}" != "45" ]; then
+            echo "REFS_TSV_MISSING have=${n:-0} want=45"
+            exit 1
+          fi
+
+      # 与仓库里手写的那份对照：**只打印、只进 artifact，绝不让作业红**（口径 3）。
+      - name: Compare with committed table (informational only)
+        if: always()
+        run: |
+          set +e
+          committed=build/shim-surface/shim-surface-gaps.committed.tsv
+          generated=build/shim-surface/shim-surface-gaps.tsv
+          out=build/shim-surface/gaps.diff
+          : > "$out"
+          if [ -f "$committed" ] && [ -f "$generated" ]; then
+            diff -u "$committed" "$generated" > "$out"
+            echo "diff_exit=$?"
+            echo "diff_lines=$(wc -l < "$out")"
+            head -n 60 "$out"
+          else
+            echo "COMPARE_SKIPPED reason=missing-input committed=$([ -f "$committed" ] && echo yes || echo no) generated=$([ -f "$generated" ] && echo yes || echo no)"
+          fi
+          refs_line=$(grep -a -m1 '^# refs: ' build/shim-surface/shim-surface-gaps.tsv 2>/dev/null || echo '# refs: <未取到>')
+          {
+            echo '**shim-surface（生成器，dispatch only）**'
+            echo ''
+            echo "自证：\`$refs_line\`" 
+            echo ''
+            echo '```'
+            echo "diff_lines=$(wc -l < "$out" 2>/dev/null || echo 0)（不一致不影响作业结论：口径 3）"
+            head -n 20 "$out" 2>/dev/null
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Upload generated surface
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shim-surface-generated
+          path: build/shim-surface/
+          if-no-files-found: warn

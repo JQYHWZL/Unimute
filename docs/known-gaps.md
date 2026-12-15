@@ -30,7 +30,38 @@
 每条都带码：码是唯一入口，报表按码聚合；码表在 `failure/CapabilityGapCodes`、
 `failure/LedgerCodes`（注入台账，第三族）、`failure/Refusals`（制品级拒绝）。
 
-## 缺口索引（26 条）
+## 明示例外：「能力缺口记债继续」在这一档不适用（2026-12-16 主导者与项目经理同时批）
+
+**这一条不按「记债 + 继续加载」办，而是带码拒绝。** 下一笔看到它的人不要再按默认口径把它推一遍。
+
+- **码**：`LedgerCodes.MERGE_STATIC_INIT_UNIMPLEMENTED`（注入台账第三族，产出点唯一：`inject/injectAt/MixinMerge`）。
+- **输入形态**：混入类的 `<clinit>` 体用了局部变量槽（`max_locals > 0`，或体里出现任何 `*LOAD`/`*STORE`/`IINC` 的槽号）。
+- **处置**：整条合入拒绝，理由写清「这条混入的静态初始化我们搬不了（用了局部槽）」。归因 `LOADER_DEFECT`
+  （我们合入范围没覆盖），不是模组的错。
+- **为什么这里不做「记债继续」**：混入的静态初始化被跳过后，它赋值的静态字段恒为 `null`。玩家那边看到的不是
+  「少了一个功能」，而是**加载器在游戏初始化里抛 `NullPointerException`**（`Registries.<clinit>` 里那一次就是这样），
+  没人能从那条栈追到「我们少搬了一段初始化」。**推迟成运行期莫名 null 比当场拒绝更糟**，所以这一档的结局只能是拒绝。
+- **为什么不能「猜着拼」**：内联进宿主 `<clinit>` 意味着两段体共用同一个局部变量数组，宿主那一段的槽号已经写死，
+  我们的体再用同一批槽就是互相踩；仓里没有第二套槽编号，猜出来的字节是「看起来对、跑起来错」。
+- **证伪（这一档真的会分类一次）**：`src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java#aStaticInitialiserThatUsesLocalSlotsIsRefusedWithItsOwnCode`
+  ——同一份夹具，唯一变量是混入 `<clinit>` 体里多一条 `ASTORE 0`，判决从「合入成功」变成这个码。
+
+## 第二阶段（移出 v1 范围）
+
+2026-12-13 用户定了第一版发布范围，下面四项**移出 v1**：不阻塞发布，也不再排活。它们**不进**下面的缺口索引（索引只收「v1 要还的债」），也**不改任何既有 G 条目的状态**——G 条目讲的仍然是我们自己的缺口，与本节的发布范围划分是两回事。
+
+**总口径（一句可 grep 的话）：本版验收只看代码 / 日志 / 报错；任何需要截图或界面走查才能验的项目，一律不属于 v1 交付面。** 下表每一项的「为什么不在 v1」，几乎都能落回这一句。
+
+| 移出的项 | 现状（照实） | 为什么不在 v1 |
+| --- | --- | --- |
+| IDE 原生包读取（`META-INF/unimute/declare.json`、`content.json`、`lock.json`） | 半完成：清单格式与读取链都没有闭合，也没有一条用例证明「读出来的清单能驱动一次装载」 | IDE 侧仍处于半完成阶段；v1 以 jar 制品的装载为准 |
+| 自有 API 平台 | 未建。v1 提供的是为兼容模组而垫的三类面（fabric-loader 面、Forge/NeoForge 面、MixinExtras 面），不是自有 API | v1 不做自有 API 生态 |
+| 自有模组构建 | 未建 | 我们目前没有自有模组，构建链没有消费者 |
+| Mods 屏多加载器归属（界面上的模组来源/归属展示） | 界面代码在，但没有验收口径：不截图、不做界面走查，就没有一条证据能说明它「对」 | 我们不做 UI 验收、不看界面；验收只看代码 / 日志 / 报错三样，所以这块在 v1 里既不能验，也不该承诺 |
+
+引用口径：谈这四项时一律写「**不在 v1 范围**」或「第二阶段」；**不许把它们写成 v1 交付面的一部分**——那会让读者以为 v1 包含它们。
+
+## 缺口索引（28 条）
 
 **这一节是下一轮派活的来源**：每条缺口都写成「怎么算修好 / 谁去修 / 怎么验证修好了」。
 §一–§九 是原有叙述（成因、教训、修前读数），一字未删，只在每条前面加了 `<a id="g-NN"></a>` 锚点供本表跳转。
@@ -45,7 +76,7 @@
 
 | 编号 | 一句话缺口 | 归属线程/层 | 证伪形态 | 验证入口 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| G-01 | 注入请求的字节码改写未落地：`@ModifyArg` / `@ModifyArgs` / `@ModifyConstant` 的参数与常量改写，以及 MixinExtras 族（`WrapOperation` / `ModifyExpressionValue` / `ModifyReturnValue` / `WrapMethod`）——两个码同属这一笔 | L4 `inject/**` | `UNIMUTE_TASKS="test" bash ~/.capy/work/unimute-build.sh . --tests '*ModifyArgAppliedShapeTest*' --tests '*InjectorMetaAnnotationsAreObservationsTest*'`：前者绿 = 参数改写已落地；后者仍把 `WrapOperation` 记成 `MIXIN_INJECTOR_UNSUPPORTED` = 第二半未修 | `src/test/java/dev/unimute/inject/arg/ModifyArgAppliedShapeTest.java` | open |
+| G-01 | 注入请求的字节码改写**只剩两块没落地**：`@ModifyArgs` 一族（缺 `org/spongepowered/…/invoke/arg/Args` 垫片，`InjectionEngine#hasRewrite` 对它返回 false）与 MixinExtras 注入族（`WrapOperation` / `ModifyExpressionValue` / `ModifyReturnValue` / `WrapMethod`）。`@ModifyArg` / `@ModifyConstant` 的改写已落地并有字节级正例（2026-12-13 核，原叙述「参数与常量变换一律未实现」是旧的） | L4 `inject/**` | 跑 `UNIMUTE_TASKS="test" bash ~/.capy/work/unimute-build.sh . --tests '*ModifyArgAppliedShapeTest*'`（3 条全绿 = 参数改写落地，已核）；跑 `--tests '*InjectorMetaAnnotationsAreObservationsTest*'`：仍把 `WrapOperation` 记成 `MIXIN_INJECTOR_UNSUPPORTED` = MixinExtras 半未修。整行转 `fixed` 要等这两块都有落地用例 | `src/test/java/dev/unimute/inject/arg/ModifyArgAppliedShapeTest.java` | open |
 | G-02 | 上游启动插件阶段（`META-INF/services/…`）看见了但没有阶段可落 | L1 码 + L6 `boot/**` | 造一件带 `META-INF/services/cpw.mods.modlauncher.api.ITransformationService` 的探针启动一次：日志出现 `LAUNCH_PLUGIN_UNSUPPORTED` = 仍未修，出现插件执行行 = 修好。今天 `grep -rl LaunchPlugin src/test scripts` 为 0 | 无入口 | 无入口 |
 | G-03 | 入口点描述符里的某类参数宿主提供不了实参 | L5 `host/**` | `--tests '*EntrypointArgumentProviderTest*'` 绿，且 `bash scripts/judge-corpus.sh` 逐件 `refusal` 行里 `ENTRYPOINT_ARGUMENT_UNSUPPORTED` 计数为 0 | `src/test/java/dev/unimute/host/EntrypointArgumentProviderTest.java` | open |
 | G-04 | 成员级「加载器视野没覆盖到这个拼写」 | L3 `preflight/host/**` | 今天 `--tests '*ViewTargetCoverageUnprovenTest*'` 绿的是「未覆盖 → 产出该码」；修好后同一输入必须改判成 `MIXIN_TARGET_*_UNRESOLVED`（模组缺陷），该用例随之改断言 | 无入口 | 无入口 |
@@ -56,9 +87,9 @@
 | G-09 | P5 命名空间：同单元重复事实、已带前缀的名字、存盘整份清理、裁定重复调用共同导致误改名 | L2 `plan/**` + `convert/member/**` | 判定面对 lithium / krypton / sodium 各跑一次：逐件行出现 `member-namespace … renamed=0`，且 `MEMBER_RENAMED` 与引用陈旧拒绝各 0 行；`--tests '*MemberNamespace*Test*'` 绿 | `src/test/java/dev/unimute/plan/MemberNamespaceIdempotenceTest.java` | fixed(ea9e61d2b + 三件 renamed=0) |
 | G-10 | 方法体 `Code` 字节的直接比较需要自写 class 读取器（ASM 9.11.1 没有 `readBytecode`），今天只有类文件级 sha 快路径 | L4 `inject/**` | `grep -rn "readBytecode" src/main/java` 命中我们的读取器且被 A4 落点比较调用，同时一次双加载器注入的启动摘要出现快路径命中计数（今天这类输入必走归一化慢路径） | 无入口 | 无入口 |
 | G-11 | 同一落点上两条不同注入的指令级合成（相同前缀 + 不同后缀合并成一段新代码） | L4 `inject/**` | 造一件两条 `@Inject` 打同一 `@At` 的探针模组（`scripts/probe-mod`）：日志里两条处理器的探针 token 都出现、且出现「合成」行；今天的结局只有「一份代码两个名字」或「玩家选择」 | 无入口 | 无入口 |
-| G-12 | `LoadReport.abandonedLines()` / `CapabilityGap#carryReport` 只有测试在调（启动摘要、Mods 屏、`unimute-report.json` 应同源） | L1 `failure/**` + L5 消费 | `--tests '*FacadeGapReachesAbandonedSummaryTest*'` 绿，且一次真实启动的摘要出现「本次加载我们放弃了什么」节、内容与 `unimute-report.json` 同源；只有测试绿而摘要没有该节 = 仍未接 | `src/test/java/dev/unimute/host/FacadeGapReachesAbandonedSummaryTest.java` | open |
+| G-12 | `LoadReport.abandonedLines()` / `CapabilityGap#carryReport` 曾只由测试调用 | L1 `failure/**` + L5 消费 | 已核（2026-12-13）：`HostLauncher#reportAbandoned` 印 `abandoned-section artifacts=… lines=…` 与逐条 `abandoned …`，数据取自 `report.abandonedLines()`；Mods 屏模型 `LoadOutcomeModel.from(Optional<LoadReport>)` 读同一个对象。读数：`--tests '*FacadeGapReachesAbandonedSummaryTest*'` → `tests=3 skipped=0 failures=0 errors=0`；真实沙箱启动日志 `36-A-boot.log:4971` 有 `abandoned-section artifacts=3 lines=676`（该日志 2026-12-06，非本轮重跑） | `src/test/java/dev/unimute/host/FacadeGapReachesAbandonedSummaryTest.java` | fixed(b68d53a38 + d31ab40c6 + 用例 3 绿 + 36-A-boot.log:4971) |
 | G-13 | `convert/GapLedger#reconcile` 把声明总数写成 `carried + gaps.size()`，差值恒 0，对账从上线起没生效过 | L2 `convert/**` | 造一件「声明数 ≠ 携带数」的制品走 `LoaderPipeline`，reconcile 必须抛；今天同一输入不抛（恒等） | 无入口 | 无入口 |
-| G-14 | `scripts/sandbox-run.sh` 把 `exit=1` 直接记 `refused`、不看判决行 → 崩溃与拒绝同形 | L6 `scripts/**` | 用一件已知崩溃的制品跑 `bash scripts/sandbox-run.sh <…>`：`SANDBOX_VERDICT` 行必须给 `verdict=CRASHED`（或 `DID_NOT_RUN`）；出现 `verdict=REFUSED` 而日志里没有 `refusal` 判决行 = 未修 | `scripts/sandbox-run.sh` | open |
+| G-14 | `scripts/sandbox-run.sh` 曾把 `exit=1` 直接记 `refused`、不看判决行 → 崩溃与拒绝同形 | L6 `scripts/**` | 已核（2026-12-13）：`sandbox-run.sh` 里 `refused` 这个词 0 次出现（`grep -n refused scripts/sandbox-run.sh` 无输出），归因统一走它第 95 行 source 的 `scripts/lib/verdict.sh`；三份同退出码（都是 1）的日志实跑该函数得 `REFUSED` / `CRASHED` / `DID_NOT_RUN` 三种结论——退出码不再决定归因 | `scripts/sandbox-run.sh` | fixed(cd725b1c6 + 三档实跑 REFUSED/CRASHED/DID_NOT_RUN) |
 | G-15 | 五档装载顺序第 1 档在生产路径恒为假阴性（`registersIntoVanillaRegistry` / `overridesVanillaData` 恒 `Signal.UNKNOWN`） | L5 `host/**` | 一次真实整批启动的摘要里第 1 档件数 > 0；今天 `--tests '*LoadOrderTest*'` 绿的正是「证据不足退第 3 档」，修好后该用例改判 | 无入口 | 无入口 |
 | G-16 | 模组字节残留门的结局③（表里有映射、输出仍是原名 → `WRITTEN_BYTECODE_INVALID`）没在真实输入上分过类 | L5 `host/**` | 两代映射表拼接、绕过 `ModByteProjection.project` 的写字节路径、表退化三类中任一类真实或构造输入被它拒一次，附制品名 + sha + 台账原文 | 无入口 | 无入口 |
 | G-17 | `PLAN_REGISTRATION_ID_TWICE` 在 `LoaderPipeline#planUniqueness` 上拿到的是空事实表，生产路径不可达 | L1 `plan/**` + L5 接线 | 造一件同一制品两个单元声称同一 `registryKey#namespace:path` 的制品走 `LoaderPipeline.convert → planUniqueness`，台账出现该码；今天传进去的是空表 | 无入口 | 无入口 |
@@ -71,12 +102,18 @@
 | G-24 | `coerceReturnType` / `captureTargetArgs` 无读者，`@Redirect` / `@ModifyArg` 处理器返回值不按签名强转 | L4 `inject/**` | 扫参评制品每条 `@Redirect` / `@ModifyArg` 处理器：`Type.getReturnType(handler.descriptor()) != Type.getReturnType(calledDescriptor)` 的条数 > 0 即触发，命中后引擎调用点必须生成 `CHECKCAST` / `I2J` 并有用例 | 无入口 | 无入口 |
 | G-25 | 形状档案删除后的反向闸门（发行件里 `semantic/shape` 条目数必须为 0） | L6 `scripts/**` | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；有条目时退出 1 并逐条打印；缺产物退出 2 = 没跑起来 | `scripts/check-dist-has-no-shape-assets.sh` | open |
 | G-26 | `ENTRYPOINT_INACCESSIBLE` 在当前运行形态不可达（`Constructor#trySetAccessible()` 对未命名模块里的类返回 true） | L5 `host/**` | `--tests '*PrivateConstructorEntrypointTest*'` 绿 = 仍不可达（断言 `Outcome.Ran`）；它变红 = 第一次真实触发，届时改为断言该码 | `src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java` | open |
+| G-27 | 成员名写 mojmap、索引是 intermediary 时，裸名与带描述符的引用仍然对不上（本笔修好「类名拼写」后暴露，modernfix 121 条假缺口） | L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：`refusal` 行里 `MIXIN_TARGET_MEMBER_UNRESOLVED` 计数降为 0，且 32 件前后表无任何一件上涨；今天是 121 条，样本 `net.minecraft.class_4599#put`（映射表里是 `method_23798`，宿主里有） | `scripts/judge-corpus.sh` | open |
+| G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片面 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方债**码（宿主能力面缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；修前 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | fixed(09b2bd1d3 + modernfix 成员级 8→0、32 件 `MEMBER_UNRESOLVED` 13→0 / `MEMBER_NOT_PROVEN` 0→13、合计 gaps 542→542) |
+| G-29 | **MixinExtras 注入族**（`@WrapOperation`/`@WrapWithCondition`/`@ModifyExpressionValue`/`@ModifyReceiver`/`@ModifyReturnValue`/`@Local`/`@Share`）：13 件真实制品命中、全部只到带码拒绝，一条都没落地；注入面此前对这些注解静默 `continue` | L4 `inject/**` | load-side 那一发的 artifact 里 `supplementaries-1.20-3.1.45-fabric.jar` 的 stdout 必须出现带码行、且理由含 `@com.llamalad7.mixinextras.sugar.Local`（全限定名）；今天未取到（`--run` 路径 `classes=0`，注入面不可观测），逐件表见 §G-29 | `scripts/load-side/HostAssembleProbe.java` | open |
+| G-30 | **SRG refmap 的表输入**：`mixinConfig.refmap-srg` 这一族（18 件 / 210 行）的翻译层**已在**（`SrgMapping.projectMember` / `RefMap.unprojectedSrg`），缺的是 SRG→official 表没被 `SrgMapping` 认的路径接上——接受面日志今天打的是 `srg-mapping maps-source=classpath` | L2 `convert/**` + L6 取数 | 判据：接受面日志的 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`，且 `mixinConfig.refmap-srg` 行数下降（18 件里仅 `Jade` 可能因此变干净，其余 17 件仍带别的缺口——**收益是减行、不翻转判决**）；修法见 §G-30 | `scripts/mojang-inputs.tsv` | open |
+| G-31 | **`RESOURCE_RELOAD` / `CLIENT_RESOURCES` 绑了但没有派发出口**：`ClientHook.RESOURCE_RELOAD` 被扫描器认出来并绑进 `ClientHooks`，但全仓没有一个派发点——订阅登记了、运行期永远不会被调用，**连缺口行都不产生** | L5 `host/**` + `adapt/client/**` | 判据是「派发行存在」，不是「重载能用」：今天 `grep -rn "fireResourceReload" src/main/java` 为 0，`ClientHooks` 只有 `fireTick`；修好后启动摘要应出现 `resource-reload` 派发行、台账有对应 `APPLIED`，且该行能从 `scripts/load-side-acceptance.sh` 的产物里 grep 到。今天 0 行 = **不可观测**，不是「已生效」 | `scripts/load-side-acceptance.sh` | open |
+| G-32 | **模型渲染面未承载（三档，2026-12-14 改判）**：模组自带的模型只作为声明被记录、**没有读者**；真正没承载的是三族 **Forge 扩展键**：`render_type` 121 / `minecraft:geometry`（基岩格式）115 / `loader`（obj 等外部几何）106。原列的 `elements`(1235)、`ambientocclusion`(112)、`display`(17)、`overrides`(13) **是记账错**——原版反序列器本来就读它们（见正文），已划掉 | L5 `host/**`；v1.1 含 L4 `inject/**` | 判据是「三族的键被承载」：今天 `CLIENT_UNMAPPED` 分档里这三族命中、且原版 `BlockModel$Deserializer` 的常量池里 `render_type`/`minecraft:geometry`/`format_version` **各 0 命中**（整 jar 7388 个 class）。**掉的是账、不是能力**：划掉四档后 `CLIENT_UNMAPPED` 由 2277 降到约 875（按分档相减是 900，差 25 说明分档有重叠，精确值未取到）。**不许靠「解析即抹除计数」让 CR005 归零** | `scripts/load-side-acceptance.sh` | open |
 
 **读表须知三条**：
 
 1. **G-01 是同一笔债的两个出口**（`ARG_TRANSFORM_UNIMPLEMENTED` 与 `MIXIN_INJECTOR_UNSUPPORTED`），派活时当一项，不要让这两行各被派一次。
 2. **§四「明确不在范围内」不入表**：那是威胁模型声明，不是我们欠着的功能；硬塞进来会把「不在威胁模型内」读成「我们欠着」。
-3. **`open` 不等于「本轮验过它还开着」**：本轮只做了索引，没有重跑每一条；文末「复核提示」列了叙述与今天的代码可能不符的三条。
+3. **`open` 不等于「没核过」**：2026-12-13 复核了三条疑似过期的叙述，两条按证据转 `fixed`、一条按半笔写实（见文末「复核结果」）。其余 `open` 行本轮没重跑。
 
 ## 无入口：12 条没有验证入口的缺口（下一轮派活的来源）
 
@@ -97,13 +134,34 @@
 | G-22 | 安装程序没在真实启动器上跑过 | 一台装了官方 / PCL2 / HMCL 的机器与一次真实安装 + 启动 | L6（需要人配合） |
 | G-24 | `coerceReturnType` 无读者 | 全语料扫「处理器返回类型 ≠ 被替换调用返回类型」的作业 | L4 |
 
-## 复核提示（本轮索引时看到、未运行验证，不改状态）
+## 复核结果（2026-12-13：把「文档里说的」与「代码里做的」对上）
 
-索引过程里逐条核了入口是否存在，顺带看到三处**叙述与今天的代码可能不符**。本轮没有跑它们，所以状态照旧；下一轮第一条命令就该是这三条：
+索引时看到三处叙述与代码可能不符。第二天逐条取证，**能贴原文与读数的才改状态**：
 
-1. **G-01**：`src/test/java/dev/unimute/inject/arg/**` 已有 8 个类（`ModifyArgAppliedShapeTest`、`ModifyArgsTest`、`ModifyArgsIndexTest`、`ModifyConstantEngineTest`…）且带落地断言，§一 的「改写未实现」可能已过期。要么带 sha 改成 `fixed`，要么把这一行收窄到 MixinExtras 族。
-2. **G-12**：`src/main/java/dev/unimute/host/HostLauncher.java:1073` 已经在调 `report.abandonedLines()`，注释自述「此前全仓只有测试在调」。同 G-01 处理。
-3. **G-14**：`scripts/sandbox-run.sh` 现在把归因交给 `scripts/lib/verdict.sh`（脚本头写明 `DID_NOT_RUN` / `CRASHED` / `REFUSED` 三档），与 §三 那句「`:160` 把 `exit=1` 直接记 `refused`」不符；但没有跑过一件崩溃制品，所以仍记 `open`。
+### G-14 → `fixed(cd725b1c6 …)`：`exit=1` 不再被当成拒绝
+
+- 原文：`scripts/sandbox-run.sh` 里 **`refused` 一次都不出现**（`grep -n refused scripts/sandbox-run.sh` 无输出），第 95 行 `. "$HERE/lib/verdict.sh"` 是唯一归因入口；`scripts/lib/verdict.sh` 的 `unimute_verdict()` 按「判决行 > 崩溃 > 退出码」排优先级，`USAGE`（退出码 2）、`DID_NOT_RUN`（无判决行且无崩溃证据）各占一档。引入提交 `cd725b1c6`（2026-12-12，`sandbox: 判决行优先，退出码不再当拒绝`）。
+- 读数：三份**退出码都写 1** 的日志喂同一个函数，得到三种结论：
+
+```
+refused  exit=1  verdict=REFUSED judgement=refused refusal=MOD_DEFECT/MOD_METADATA_MISSING crash=none run_evidence=0
+crashed  exit=1  verdict=CRASHED judgement=none refusal=none crash=main run_evidence=0
+notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_evidence=0
+```
+
+- 未取证的：整机 `sandbox-run.sh` 一次崩溃启动（本轮没起 MC），所以这一格只到函数级。
+
+### G-12 → `fixed(b68d53a38 + d31ab40c6 …)`：摘要与 Mods 屏读同一份 `LoadReport`
+
+- 原文：`host/HostLauncher.java:1073` `List<String> lines = report.abandonedLines();`，随后 `out.accept("abandoned-section artifacts=" + report.artifacts().size() + " lines=" + lines.size());` 与逐条 `out.accept("abandoned " + line)`；Mods 屏一侧 `host/builtin/LoadOutcomeModel.from(Optional<LoadReport>)` 读的是同一个对象。引入提交 `b68d53a38`（2026-11-30，启动摘要）与 `d31ab40c6`（2026-12-01，模组屏与制品详情读同一份报告）。
+- 读数：`--tests '*FacadeGapReachesAbandonedSummaryTest*'` → `tests="3" skipped="0" failures="0" errors="0"`（`recordedFacadeGapIsPrintedWithItsCodeSubjectAndAttribution`、`noGapStillPrintsAnExplicitNone`、`unattributedGapSaysUnattributedInsteadOfGuessing`）；另有一份真实沙箱启动日志的摘要行 `abandoned-section artifacts=3 lines=676`（`~/.capy/work/m1/sandbox/out/36-A-boot.log:4971`，2026-12-06 那次启动，**不是本轮重跑**）。
+- 未取证的：本轮没有重新起 MC，所以「这一版字节也印」靠的是调用点未变（`b68d53a38` 至今）+ 用例 + 旧日志三样，而不是一次新启动。
+
+### G-01 → 仍是 `open`，但叙述按实情收窄
+
+- 原文：`inject/InjectionEngine.java` 的 `hasRewrite(ArgKind kind)` = `kind != ArgKind.MODIFY_ARGS`——**只有 `@ModifyArgs` 没有改写实现**（缺 `Args` 一族垫片），`@ModifyArg` / `@ModifyConstant` 已经真的写字节。
+- 读数：`--tests '*ModifyArgAppliedShapeTest*'` 三条全绿（`rewritingTheFirstOfTwoArgumentsLeavesVerifiableBytes` / `rewritingTheLastOfTwoArgumentsLeavesVerifiableBytes` / `rewritingArgumentsOfAnInstanceTargetLeavesVerifiableBytes`），`BUILD SUCCESSFUL in 2m 29s`。
+- 为什么**不**整体转 `fixed`：这一行同时挂着 `MIXIN_INJECTOR_UNSUPPORTED`（MixinExtras 族仍只记缺口），`@ModifyArgs` 也仍在产 `ARG_TRANSFORM_UNIMPLEMENTED`。「改写未实现」这句对这两块仍然成立，只有「参数与常量变换一律未实现」是旧的。
 
 ## 一、能力缺口（加载器自身的债）
 
@@ -435,3 +493,212 @@ bash ~/.capy/work/runlog.sh gap8 -- javap -p -c <artifact.jar>  # 处理器返�
   - 证据用例：`src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java`（断言 `Outcome.Ran`；它变红即说明运行形态变了、该分支第一次被真实触发，届时改为断言该码）。
   - **机械触发条件**：`Constructor#trySetAccessible()`（或 `Method#trySetAccessible()`）对入口类返回 `false`；等价形态是入口类落在**具名模块**或**隐藏类**里。
   - 按项目口径：本笔的产出点在当前形态下**未分过类**，不算验过。
+
+<a id="g-27"></a>
+## 十、成员名命名空间：mojmap 成员名对不上 intermediary 索引（#本笔暴露）
+
+`HostMemberProjection` 的类名拼写问题已在 2026-12-13 修掉（`indexedSpelling()`：先按 mojmap 查类，查不到才回落到
+请求方原样给的拼写，且**只有据此真的找到成员才采信**）。修好之后 Forge 线一批件从 `PLAN_PARTIAL` 走到 `PLAN_OK`
+（architectury 9→0、journeymap 30→0、balm 11→0、BadOptimizations 28→0），32 件 gaps 合计 735→666。
+
+**暴露出来的下一族**：`modernfix-forge-5.28.9` 修前在**更早一层**就整件被拒（`MIXIN_TARGET_SIGNATURE_MISMATCH`），
+所以修前它的成员级一条都没产生；那一层被修好后它继续往下走，产生 **121 条 `MIXIN_TARGET_MEMBER_UNRESOLVED`**，
+形态是「成员名写 mojmap、索引是 intermediary」。报告里必须两栏并列读：
+
+- `gaps` 73→211 与判决 `REFUSED_OURS`→`PLAN_PARTIAL` 是两件事：前者是**暴露**，后者是**从「整件不可用」变成「可用但有债」**；
+- 这 121 条是本笔暴露的既有假缺口，不是本笔引入。
+
+**样本（贴齐三样）**：目标 `net.minecraft.class_4599#put`；映射表 `mojmap-intermediary-a577a487.tiny` 里
+`m (Lit/unimi/dsi/fastutil/objects/Object2ObjectLinkedOpenHashMap;Lnet/minecraft/client/renderer/RenderType;)V put method_23798`；
+宿主类事实里 `method_23798(...)` 就声明在 `class_4599` 上——**成员存在，是我们没把 mojmap 名字翻过去**，归我方债。
+
+**试过但不够**：名称表「两个方向都查」（`nameOnlyToMojmap` ∪ `nameOnlyToIntermediary`）只消掉 5 条（211→206）。
+
+**设计前提**：需要一张 **owner 级「名字 ↔ 描述符」双向表**（同一 owner 下 mojmap 名与 intermediary 名按
+「名字 + 描述符」配对，而不是只按名字），才能在不放宽判据的前提下把裸名与带描述符两种写法都翻过去；
+只按名字配对会在同一 owner 有多条同名重载时选错落点。
+
+**证伪形态**：`modernfix` 单跑 `MIXIN_TARGET_MEMBER_UNRESOLVED` 归零，且 32 件前后表没有任何一件上涨。
+
+<a id="g-28"></a>
+## 十一、Forge 追加成员：宿主能力面缺口，不许记成「模组写错成员」
+
+G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 条**不是查表问题**，是**宿主能力面**问题：
+
+- 调试打印给出的 owner 全是 Forge 补丁类：`net.minecraftforge.registries.NamespacedWrapper#freeze`、
+  `net.minecraftforge.resource.PathPackResources#getNamespaces` / `#getRootResource` / `#listResources`、
+  `getCapability`（`net.minecraft.class_1309` 上的 Forge 能力方法）、`flywheel$injectForRender`；
+- 这些成员**只存在于 Forge 打补丁的 1.20.1 客户端**里，我们的宿主是原版客户端 + 垫片，
+  `mojmap-intermediary-*.tiny` 也不覆盖 Forge 追加成员——所以「翻不过去」与「宿主里没有」是同一件事；
+- 它们的形态与「模组写错成员」在报表上**一模一样**（都是 `MIXIN_TARGET_MEMBER_UNRESOLVED`），
+  而这是本项目反复踩的那条线：**把我们的债记到模组头上**。
+
+**归因要求**：这一族必须记为「宿主能力面缺口（我方债）」，计入缺口桶、计入 `PARTIAL`，
+**不许**以 `MIXIN_TARGET_MEMBER_UNRESOLVED` 的形态出现在制品账上。
+
+**裁决口径（暂定）**：owner 是 `net/minecraftforge/**`、`net/neoforged/**`、`net/fabricmc/**` 这类
+**上游加载器/API 包前缀**，或成员名在映射表里查不到任何对照且 owner 属于 Forge 补丁面时，归我方债。
+**新增拒绝码或新分桶要先报主导者**——本文件此条只登记缺口形态与归因口径，不改码表。
+
+**证伪形态**：`modernfix` 单跑，这 8 条不再以 `MIXIN_TARGET_MEMBER_UNRESOLVED` 出现（换成我方债码或改判），
+其余件的缺口数与判决不变。
+
+**跑法条件**：本条的 `542`（32 件合计 gaps）是**未传 `--version-json`** 的跑法所得，与补参后的读数不可直接比较；
+补参会改变 `coverage` 那一格，进而改变「类没解析到」这一档的降级路径。
+
+<a id="g-29"></a>
+## 十二、MixinExtras 注入族：13 件命中、带码拒绝 11 + 依赖先拒 2、静默放过 0
+
+**口径限制（先读这段，否则数字会被读错）**
+
+- 只扫语料 jar 的**顶层 `.class`**、按描述符计数：**顶层 86 次**；嵌套 `META-INF/jars/*.jar` 内另有约 **38 次**
+  （整包扫描 124 次），那部分记 **未取到**，不是不存在；
+- **「目标方法」列取不到**：描述符扫描不给注解元素的 `method=` 原文；要那一列得走 `MixinClassReader` 的解析面，属另一件事。
+
+| 制品 | 命中注解（顶层次数） | 处置 | 证据 |
+| --- | --- | --- | --- |
+| Steam_Rails-1.7.3+forge | WrapOperation 39 / Local 25 / ModifyExpressionValue 9 / ModifyReceiver 1 / ModifyReturnValue 1 / Share 1 | 带码 `MIXIN_INJECTOR_UNSUPPORTED`（76 行） | run 49133524829 的 `judge-reports`，逐件 stdout |
+| modernfix-5.28.9 | WrapOperation 17 / Local 16 / ModifyExpressionValue 10 / Share 7 / ModifyReturnValue 4 | 带码（48 行） | 同上 |
+| supplementaries-3.1.45 | WrapOperation 11 / Local 11 / ModifyReturnValue 8 / ModifyExpressionValue 5 / Share 2 | 带码（35 行） | 同上 |
+| create-fabric-6.0.8.1 | ModifyExpressionValue 11 / Local 6 / WrapOperation 4 / ModifyReceiver 1 / ModifyReturnValue 1 | 带码（148 行） | 同上 |
+| create-1.20.1-6.0.8 | ModifyExpressionValue 5 / Local 3 / WrapOperation 2 / ModifyReturnValue 1 | 带码（9 行） | 同上 |
+| geckolib-fabric-4.8.6 | WrapOperation 5 | 带码（10 行） | 同上 |
+| embeddium-0.3.31 | ModifyExpressionValue 1 / ModifyReturnValue 2 / Local 1 | **0 行**（与合入前一致） | 同上 |
+| FarmersDelight-1.3.4 | WrapOperation 1 / Local 1 | 带码（1 行） | 同上 |
+| True_POWER_of_Maid-1.2.3 | WrapOperation 1 | 带码（1 行） | 同上 |
+| continuity-3.0.0.forge | ModifyReturnValue 1 | 带码（1 行） | 同上 |
+| iris-1.7.6 | WrapOperation 2 / WrapWithCondition 1 / Local 1 | 带码（7 行；该件本身在依赖阶段先被拒） | 同上 |
+| jei-15.75.0.243 | WrapOperation 2 | 带码（2 行；同上） | 同上 |
+| BadOptimizations-3.0.1 | WrapOperation 2 / ModifyExpressionValue 2 / ModifyReturnValue 2 / Share 2 | 带码（3 行） | 同上 |
+
+**小计（脚注）**：13 件命中 / 顶层 86 次 / 带码拒绝 11 件、依赖先拒 2 件 / **静默放过 0 件**。
+
+**「静默放过 0」的依据**：`convert/GapLedger.java:211-213`（`INJECTOR_ANNOTATIONS.contains(declaration)` →
+`MIXIN_INJECTOR_UNSUPPORTED`），族名表在 `convert/MixinClassReader` 的 `MIXIN_FAMILY_PREFIXES`（含
+`Lcom/llamalad7/mixinextras/`）——声明只要进到转换面就一定有码。
+
+**注入面那半**：此前 `inject/InjectionPlanParser#isInjectionDeclaration` 只放行
+`org/spongepowered/asm/mixin/injection/**` 与 `gen/`，MixinExtras 注解在分派循环里被**静默 `continue`**
+（既无计划也无拒绝）。`#628` 已修：`injector/` 与 `sugar/` 两个命名空间都纳入、落到既有带码分支，
+拒绝理由对 MixinExtras 用全限定名。**正向证据仍未取到**——`LoaderMain --run` 路径 `classes=0`，注入面不可观测；
+并入发布闸门那次启动（见 `handoffs/release-gate-launch-checklist.md` 第 2 项）。**本条状态是 `open`，正向待并入启动面。**
+
+<a id="g-30"></a>
+## 十三、SRG refmap 的表输入：翻译层已在，缺的是表
+
+`mixinConfig.refmap-srg` 这一族在 45 件上命中 **18 件 / 210 行**，主因不是「我们没写翻译」，而是**表没接到**：
+
+- 翻译层已实现：`convert/FabricConverter.java:1585-1601`（Forge / NeoForge 同形）里 `SrgMapping.shared()` →
+  `RefMap.parse(..., srgMapping, profile)` → `activeRefMap.unprojectedSrg()`，**逐条**投影，投不出来的才记账；
+- `SrgMapping.shared()` 的表来源按序：`-Dunimute.srgMapping` → 环境变量 `UNIMUTE_SRG_MAPPING` →
+  仓库 `libs/srg_to_official_1.20.1.tsrg` → Forge gradle 缓存（`convert/SrgMapping.java:167-169`）；
+- 接受面实测：**三条都没命中**——`scripts/**` 里没有任何地方设 `-D` 或该环境变量（`grep -rn "srgMapping\|SRG_MAPPING" scripts/` 零命中），
+  仓库里也没有 `libs/*.tsrg`；日志打的是 `srg-mapping maps-source=classpath`，即退到了两表合成链。
+- CI **已经在下载** MCP 配置：`scripts/mojang-inputs.tsv:55` 按 sha256 pin 了
+  `mcp_config-1.20.1.zip`（`a5bca7ed…`）并派生出 `libs/version-tables/1.20.1-srg-c9dfed11.tsv.gz`——
+  但那张派生表的路径/形态都不是 `SrgMapping` 认的那一个，**「已在下载」不等于「已接上」**。
+
+**以后怎么做（可执行短句，不用重新追一遍）**
+
+1. 在 CI 里从**已 pin 的** `mcp_config-1.20.1.zip` 解出 `config/joined.tsrg`（pin 与 sha 现成，别新增外部下载）；
+2. 用 `-Dunimute.srgMapping=<解出的 joined.tsrg 路径>` 启动接受面（不必进仓，8.7 MiB）；
+3. **生效判据**：日志里 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`。
+
+**收益口径**：减行、不翻转判决——18 件里只有 `Jade-1.20.1-Forge-11.13.3` 的码集只有这一枚（可能变干净），
+其余 17 件同时带 `MIXIN_INJECTOR_UNSUPPORTED` / `MIXIN_PLUGIN_UNSUPPORTED` / `MIXIN_REQUIRE_COUNT_UNSUPPORTED` /
+`MIXIN_TARGET_WILDCARD_UNSUPPORTED` / `EVENT_UNMAPPED` / `METADATA_KEY_UNSUPPORTED` 等，喂对表只会降行数。
+
+**未验证**：派生表 `1.20.1-srg-c9dfed11.tsv.gz` 会不会被 `SrgMapping.parseOrFail` 接受——本机没有该文件，不凭格式猜。
+
+<a id="g-31"></a>
+## 十四、`RESOURCE_RELOAD` / `CLIENT_RESOURCES`：绑上了，但没有任何派发出口（2026-12-14 登记）
+
+**事实（只读核，三处静态证据）**：
+
+1. 枚举里有一条：`adapt/client/ClientHook.java:18` `RESOURCE_RELOAD(...)`，别名 `CLIENT_RESOURCES`（`:21`）。
+2. 扫描器会把它绑进去：`host/ClientHookScanner.java:168` `emit(ClientHook.RESOURCE_RELOAD, "CLIENT_RESOURCES", …)`；绑定路径是 `adapt/client/ClientBinder.java:49 bind(...)` → `:79 hooks.bind(modId, hook, point, listener)`。
+3. **没有派发出口**：`host/ClientHooks.java` 只有 `fireTick`（`:147`），全仓 grep 不到 `fireResourceReload` 一类方法，`HostBridge` 也没有资源面钩子。`net/fabricmc/fabric/api/resource/ResourceManagerHelper.java:42` 的 javadoc 自己写着「扫描与运行期调用是两件事」——这句话正是本条要登记的形态。
+
+**形态**：与 Fabric 事件那次同族——**注册了、永远不调用、连缺口行都不产生**。玩家看到的是「订阅了资源重载，重载发生时什么也没发生」，日志里一个字都没有。
+
+**不是「未实现资源重载」**：重载本身是原版行为，缺的是**我们这边把绑定交出去的那一步**（派发点）。写成「未实现资源重载」会让下一个人去重写原版逻辑。
+
+**消解条件**：在原版资源重载路径上接一个派发点（与 `ClientTickDispatch` 同形态：宿主侧 fire、启动摘要打一行、台账记 `APPLIED`），并配一条正例：一条真实或构造的注册在重载后确实被调用。落地判据 = 一次带 `run id + head` 的 `resource-reload` 派发行。
+
+<a id="g-32"></a>
+## 十五、模型渲染面未承载（2026-12-14 改判：七档 → 三档）
+
+**改判依据（155 对原版客户端 jar 的常量池扫描）**：原版自己就读这些键——
+
+| 原版反序列器 | 它读的键 |
+| --- | --- |
+| `BlockModel$Deserializer` | `parent` / `textures` / `elements` / `display` / `overrides` / `gui_light` / `ambientocclusion` |
+| `BlockElement$Deserializer` | `from` / `to` / `faces` / `rotation`（错误串原文 `only -45/-22.5/0/22.5/45 allowed`） |
+| `BlockElementFace$Deserializer` | `cullface` / `texture` / `tintindex` |
+| `BlockFaceUV$Deserializer` | `uv` / `rotation` |
+
+整 jar **7388 个 class** 里，`render_type` / `minecraft:geometry` / `format_version` **各 0 命中**。
+
+**本机实测（2026-12-14，原版 `1.20.1-47.4.28.jar` 解出 7436 个 class 后按常量池 grep）**：
+
+| 混淆类（内容即…） | 它读的键（`javap -p -c` 列出的 `// String`） |
+| --- | --- |
+| `fkw$a`（BlockModel 反序列器） | `parent` / `textures` / `elements` / `display` / `overrides` / `gui_light` / `ambientocclusion` |
+| `fks$a`（BlockElement 反序列器） | `from` / `to` / `faces` / `rotation` / `angle` / `axis` / `origin` / `rescale` / `shade`；类字节里另有错误串 `Expected between 1 and 6 unique faces, got 0`、`Expected shade to be a Boolean`，以及 `grep -a` 命中的 `only -45/-22.5/0/22.5/45 allowed` |
+| `fkt$a`（BlockElementFace 反序列器） | `cullface` / `texture` / `tintindex` |
+| `fkv$a`（BlockFaceUV 反序列器） | `uv` / `rotation` |
+
+全 7436 个 class 里 `render_type` / `minecraft:geometry` / `format_version` 命中 **0 / 0 / 0**（`grep -ral --include=*.class`）。
+
+复算命令（只读）：
+
+```bash
+unzip -q 1.20.1-47.4.28.jar -d cj && cd cj
+grep -ral "only -45/-22.5/0/22.5/45 allowed" --include=*.class .   # -> ./fks$a.class
+javap -p -c 'fkw$a.class' | grep -oE '// String .*' | sort -u       # -> 上面那一列键
+for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral "$k" --include=*.class . | wc -l)"; done
+```
+
+**映射名的边界**：本机没有 official mapping 文件，`fkw$a` 等混淆类与 `BlockModel$Deserializer` 这类名字的对应按 155 的引用；**键集合与 0 命中是本机实测**，不是转述。
+
+**三条必须一起读的口径**：
+
+1. **这不是能力变化**：划掉的四档是**我们的记账错**（原版会解析它们、模组 jar 已作为资源包挂上），不是我们新获得了能力。`CLIENT_UNMAPPED` 会从 **2277 降到约 875**（按分档相减为 900，两者差 25 说明分档有重叠，精确值未取到）——**掉的是记账错，不是修好了渲染面**。
+2. **表现口径**：原版反序列器**遇未知键不报错、只当普通模型画**（用它能读到的 `parent` / `textures`）。所以我们缺的那三族表现是**几何缺失或画错，不是加载失败**。
+3. **v1.1 的范围是「给 Forge 扩展键补承载」**（三档），不再是「写转换器」。
+
+**真正没承载的三档（`CLIENT_UNMAPPED` 2277 行里；不许合并成一个「渲染面」总数）**：
+
+| 分档 | 行数 | 含义 |
+| --- | --- | --- |
+| `render_type` | 121 | Forge 的渲染层/类型键 |
+| `minecraft:geometry` | 115 | 基岩版几何格式（另一种模型格式） |
+| `loader` | 106 | obj 等外部几何加载器 |
+
+出处：2277 行见 `handoffs/load-face-distribution.md` §8（artifact `16690841738` / run `49143079832` / head `31c846af9`）；逐档明细未随产物落盘，记「未取到逐档原文」。
+
+**划掉的四档（记账错，别再统计）**：`elements` 1235 / `ambientocclusion` 112 / `display` 17 / `overrides` 13。
+
+**2026-12-14 更正（记账纠正，不是放宽）**：上面那张分档表里 **`elements` 1235 / `display` 17 / `overrides` 13 / `ambientocclusion` 112** 四档是**我们记错了账**，不是能力缺口——原版 `BlockModel$Deserializer` 自己读这四个键（客户端 jar 里只有 1 个类命中 `ambientocclusion`，同处还读 `elements`/`textures`/`parent`/`overrides`/`gui_light`），模组 jar 也由 `PackRepositoryHook` 挂成资源包；把它们记成「我们承载不了」等于替原版重造已存在的功能。判据据此改成「**原版能反序列化的键集**」，真正的缺口只剩三族：
+
+- `render_type`（渲染分层，原版客户端 jar 里 **0 命中**，实现它的是 Forge/NeoForge 模型加载器）；
+- `minecraft:geometry`（基岩几何）；
+- `loader`（obj 等外部几何）。
+
+**`render_type` 不许顺手收下**：真实语料里有 **337** 个模型只带 `parent`+`textures`+`render_type`，收下就把它们从「未承载」报成「已承载」而客户端仍按默认 RenderType 画——那是假绿。分档表里 `render_type` 121 行与 `loader` 106 行仍是债。
+
+**扫描面的判据边界（不是缺口）**：我们只把 **`blockstates` 引用 ∪ `models/item` 入口的引用闭包**（再顺 `parent` 链）算作「被引用」，闭包外的模型**不进缺口、也不进已承载**，只按 `model-unreferenced=N` 计数（该数已进启动摘要）。因此**运行期按名取模的模型**（代码里 `new ModelResourceLocation(...)` 之类）会被计为未引用——这是判据边界，不是能力缺口，也不许拿它去解释玩家侧现象。原版 `ModelBakery` 同样只烘焙被请求的模型，闭包外的东西它也不会读。
+
+**仍然有效的两条禁令**：`CLIENT_UNMAPPED` 不许为了数字好看去抹计数；**不许靠「解析即抹除计数」让 CR005 归零**——掉计数只能来自「原版本来就读这个键」这类记账纠正，且必须在这一节写明掉的是账。
+
+### v1.1 分族排期（逐族给「现状 / 承载点 / 工期 / 证伪」；**工期是估算**）
+
+**三族验收输入完全不同，不合并成一个「模型渲染面」进度数。**
+
+| 族 | 现状 | 承载点 | 工期（估算） | 证伪形态 |
+| --- | --- | --- | --- | --- |
+| `minecraft:geometry` 115 | 155 实测：maid 的 **17 个** `blockstates/*.json` 里 **0 个**引用 `bedrock/`，原版 `ModelBakery` 从不问这些文件 → 这一族大概率也要**改判为记账错** | 等 168 的「只报被 blockstates / item 引用闭包覆盖的模型」那一笔合入后再写结论；合入后本族应从计数里消失 | **0.5 天**（估算） | 两向：①闭包内被引用的模型仍被报 = 漏；②闭包外不再计数、但闭包内其它键不许被误删 = 过 |
+| `render_type` 121 | **真能力缺口**；观感是**画错**（渲染层不对），不是「模型没有」 | 原版 `ItemBlockRenderTypes.setRenderLayer`（1.20.1 有该 API——按上游 API 口径；本机原版 jar 是混淆名，**未按名复核**）；**本仓调用点 = 0**，只有 3 处 javadoc 提及。需 `adapt/client` 声明 + `host/**` 注册点调用 | **1.5–2 天**（估算） | 造一件声明 `render_type` 的模型：注册后该层被真正采用（渲染层在日志/台账可见）；**扰动**：去掉声明后回到原层，且不误改其它族 |
+| `loader` 106 | **真能力缺口**。Forge `ModelLoaderRegistry` 本仓 **0 命中**；`ObjModel.parse` **0 命中**（仓内 25 处 `ObjModel` 全是 generator 的 `ObjModelBuilder` 桩） | 需自实现 OBJ 解析 + 注册 loader 分派 | **2.5–3 天**（估算） | **顶点数 == `.obj` 的 `v` 行数，且面数 == `f` 行数**——只看顶点会被「读了 `mtllib` 却没读 `f`」骗过；扰动：删掉 `v` 行一处，两个数必须同时变 |
+
+**v1.1 验收（第一条仍是两件前置，见 §3 的 `RESOURCE_RELOAD` 与模型装载钩子）**：阶段①只证明钩子被调用（`#673`），之后才是三族键的承载；落地判据 = 一次带 `run id + head` 的读数里这三族命中为 0 且无新异常。

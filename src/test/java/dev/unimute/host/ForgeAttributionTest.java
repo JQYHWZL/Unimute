@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.convert.forge.ForgeTomlFixtures;
 import dev.unimute.failure.FailureKind;
 import dev.unimute.failure.RefusalTally;
+import dev.unimute.preflight.host.JarInjectionTargetRegistry;
 import dev.unimute.testsupport.ModJarBuilder;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -19,7 +21,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * 合法 Forge 制品的归因：有转换器之后，它不得再被判成「加载器没有转换器」，也不得把我们的缺口记到模组头上。
  *
- * <p>这条测试原来是「合法 Forge 制品必须因缺转换器而被拒并给出 {@code SOURCE_LOADER_UNSUPPORTED}」。
+ * <p>这条测试原来是「合法 Forge 制品必须因缺转换器而被拒并给出 {@code SOURCE_LOADER_UNSUPPORTED}」
+ * （该码已于 2026-12-13 随 13 个零产出码一并删除，此处只作历史说明）。
  * 转换层落地之后前提变了：同一个制品必须真实走完 CONVERT → PREFLIGHT。留下来钉住的是**归因**那一半，
  * 它比「是否通过」更稳定——任何一个阶段拒绝时，责任必须落在证据所在的位置。
  *
@@ -60,14 +63,21 @@ class ForgeAttributionTest {
                                 true, "(Lnet/minecraftforge/eventbus/api/IEventBus;)V")))
                 .write(directory.resolve("mods"));
 
-        LoaderPipeline.Verdict verdict = LoaderPipeline.loadAgainstHostJar(List.of(forgeArtifact), host);
+        LoaderPipeline pipeline = new LoaderPipeline();
+        LoaderPipeline.Verdict verdict = pipeline.load(List.of(forgeArtifact),
+                JarInjectionTargetRegistry.fromHostJar(host));
 
-        LoaderPipeline.Verdict.Refused refused =
-                assertInstanceOf(LoaderPipeline.Verdict.Refused.class, verdict, () -> "宿主不提供 Forge 的事件总线: " + verdict);
-        assertEquals("ENTRYPOINT_ARGUMENT_UNSUPPORTED", refused.refusals().get(0).code());
-        RefusalTally tally = refused.tally();
-        assertEquals(1, tally.count(RefusalTally.Bucket.CAPABILITY_GAP), "宿主实参能力不足属于我们的缺口");
-        assertEquals(0, tally.count(RefusalTally.Bucket.MOD_DEFECT), "不得把宿主能力不足记成模组缺陷");
+        LoaderPipeline.Verdict.Planned planned = assertInstanceOf(
+                LoaderPipeline.Verdict.Planned.class,
+                verdict,
+                () -> "宿主不提供 Forge 事件总线时，那是我们没实现的参数形态：该入口点记债不调用，"
+                        + "模组其余部分照跑，不再整件拒绝: " + verdict);
+        assertEquals(List.of("exampleforge"), planned.modIds(), "合法制品不得因一条入口点缺口而消失");
+        assertTrue(
+                pipeline.unmappedDebts().stream().anyMatch(line -> line.startsWith("放弃：")
+                        && line.contains("ENTRYPOINT_ARGUMENT_UNSUPPORTED")
+                        && line.contains("IEventBus")),
+                () -> "缺口必须逐条点名缺哪个实参类型并进启动摘要的「放弃：…」: " + pipeline.unmappedDebts());
     }
 
     /**

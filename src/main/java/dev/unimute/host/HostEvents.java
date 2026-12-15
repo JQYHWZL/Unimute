@@ -218,35 +218,6 @@ public final class HostEvents {
      *
      * @param listener 模组交进来的监听器对象；识别不出可调用方法的形状时按缺口拒绝，不假装登记成功
      */
-    public Result subscribeLive(EventKind kind, String modId, Object listener) {
-        Objects.requireNonNull(modId, "modId");
-        Objects.requireNonNull(listener, "listener");
-        if (kind == null) {
-            return new Result.Rejected(HostFailure.refuseLoaderGap(
-                    "host-events",
-                    dev.unimute.failure.CapabilityGapCodes.Code.EVENT_TYPE_UNSUPPORTED.code(),
-                    "CLS-004",
-                    modId,
-                    "模组 " + modId + " 订阅了宿主没有的事件类型：宿主只有 " + EventKind.byKey().keySet() + " 六种"));
-        }
-        java.lang.reflect.Method callable = callableMethodOf(listener);
-        if (callable == null) {
-            return new Result.Rejected(HostFailure.refuseLoaderGap(
-                    "host-events",
-                    dev.unimute.failure.CapabilityGapCodes.Code.EVENT_LISTENER_UNRESOLVED.code(),
-                    "CLS-004",
-                    modId,
-                    "模组 " + modId + " 交给事件的监听器 " + listener.getClass().getName()
-                            + " 没有可调用的单参方法，宿主无法派发"));
-        }
-        Result subscribed = subscribe(modId, kind, listener.getClass().getName(), callable.getName());
-        if (subscribed instanceof Result.Subscribed subscribedOne) {
-            live.put(
-                    subscribedOne.subscription().key(),
-                    new LiveListener(listener.getClass().getName(), callable.getName(), listener));
-        }
-        return subscribed;
-    }
 
     /**
      * 监听器对象上唯一的单参方法：lambda 与匿名类都只有一个，接口的默认方法不算。

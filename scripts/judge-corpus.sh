@@ -28,6 +28,8 @@ set -uo pipefail
 USAGE="用法: judge-corpus.sh --corpus <dir> --dist <dir> --libraries <dir> [--version-json <json>] [--host <client.jar>] [--mappings <tiny>] [--out <dir>] [--timeout <秒>] [--batch-timeout <秒>] [--mode single|batch|both]"
 CORPUS=""; DIST=""; LIBRARIES=""; VERSION_JSON=""; HOST=""; MAPPINGS=""
 OUT="build/judge-reports"; LIMIT=180; BATCH_LIMIT=1800; MODE=both
+# 取证据时要用绝对路径（理由见逐件循环里 UNIMUTE_DUMP_UNMAPPED 那段）。
+OUT_ABS=""
 
 fail() { echo "JUDGE_CORPUS_FAILED kind=$1 $2" >&2; exit 3; }
 
@@ -109,6 +111,7 @@ ARGS=(--mappings "$MAPPINGS" --libraries "$LIBRARIES")
 [ -n "$VERSION_JSON" ] && ARGS+=(--version-json "$VERSION_JSON")
 
 rm -rf "$OUT"; mkdir -p "$OUT/logs" "$OUT/runs"
+OUT_ABS="$(cd "$OUT" && pwd)"
 # Windows 的 argv 上限约 32 KB，而一个真实库根（meta/libraries 几千个 jar）拼出来的 classpath
 # 轻松超过它：实测 `Argument list too long`、自检 exit=126，而那个形态读起来像「主类找不到」。
 # JVM 的 @argfile 不受这个上限约束，Linux 上行为完全一致，所以 classpath 一律走参数文件。
@@ -151,6 +154,9 @@ fi
 # 两面各写一份判断迟早分叉，而分叉的表现是「两面数字不同」，没人分得清是判据不同还是制品不同。
 # shellcheck source=lib/artifact-namespace.sh
 . "$(cd "$(dirname "$0")/lib" && pwd)/artifact-namespace.sh"
+# 环境观测码（INSTANCE_*）与缺口口径的分界线：它们不得进 first-code、不得计入 gap-lines、0 权重。
+# shellcheck source=lib/env-observation.sh
+. "$(cd "$(dirname "$0")/lib" && pwd)/env-observation.sh"
 
 # 拒绝桶与码：`refusal BUCKET/CODE …` 优先，其次判决行上的 `code=…`；空码按 class 单列，不并格。
 #
@@ -208,6 +214,35 @@ first_bucket_of_log() {
   printf '%s' "$value"
 }
 
+# 结构性依赖（corpus-structural）：依赖声明指向的件**不在这一批里**，且范围我们能解析
+# （所以码只会是 DEPENDENCY_UNRESOLVABLE / DEPENDENCY_MISSING——范围解析失败是另一个码）。
+# 这一档不是我们的债、也不是模组写错，不该进 first-code、不该计入缺口；它要单独成列，
+# 并在报告里显示件数——否则读表的人会以为这些件「判过了」。
+# 判据只认描述符里的 modId（`scripts/lib/corpus-modids.sh`），不按制品名猜。
+structural_dep_of_log() { # $1 log $2 modids.tsv -> 命中时打印该码
+  local log=$1 modids=$2 code dep
+  code=$(first_code_of_log "$log")
+  case "$code" in
+    DEPENDENCY_UNRESOLVABLE|DEPENDENCY_MISSING) : ;;
+    *) return 0 ;;
+  esac
+  dep=$(grep -m1 -E '^refusal [A-Z_]*/(DEPENDENCY_UNRESOLVABLE|DEPENDENCY_MISSING) ' "$log" \
+    | sed -n 's/.* subject=.*-> \([A-Za-z0-9_.-]*\) detail=.*/\1/p')
+  [ -n "$dep" ] || return 0
+  # 平台自带 / Fabric API 子模块这类 id 由我们作答，**不**归结构性——缺它们是我们的债。
+  case "$dep" in
+    minecraft|forge|neoforge|fabricloader|fabric|java|unimute) return 0 ;;
+    fabric-*) return 0 ;;
+  esac
+  # 判定面是**逐件一个 JVM**：这一件的装载集合里只有它自己，所以任何跨制品的依赖都不在那个集合里——
+  # 这就是「依赖件不在同一批装载集合里」的直接形态，与 modId 清单无关。
+  # modId 清单只用来打一行诊断（这个缺件在语料里到底有没有），不参与分类。
+  if [ -s "$modids" ] && awk -F'\t' -v want="$dep" '$1==want { found=1 } END { exit found ? 0 : 1 }' "$modids"; then
+    echo "structural.needs-in-corpus dep=$dep=yes（语料里有这件，逐件面的装载集合里没有）" >&2
+  fi
+  printf '%s' "$code"
+}
+
 summarize() { # $1 summary.tsv $2 标题
   local summary=$1 title=$2
   awk -F'\t' -v title="$title" 'NR>1 { total++; klass[$2]++ }
@@ -248,7 +283,11 @@ aggregate_codes() { # $1 summary.tsv $2 codes.tsv
 # ---------- single：逐件独立进程 ----------
 if [ "$MODE" = single ] || [ "$MODE" = both ]; then
   SUMMARY="$OUT/summary.tsv"
-  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\n' > "$SUMMARY"
+  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\tenv-first\tstructural\n' > "$SUMMARY"
+  # 语料 modId 清单：回答「依赖件在不在这一批里」只认描述符，不按名字猜。
+  CORPUS_MODIDS="$OUT/logs/corpus-modids.tsv"
+  bash "$JUDGE_CORPUS_LIB/corpus-modids.sh" "$CORPUS" > "$CORPUS_MODIDS" 2>/dev/null || : > "$CORPUS_MODIDS"
+  echo "corpus.modids=$(wc -l < "$CORPUS_MODIDS" | tr -d ' ') rows path=$CORPUS_MODIDS"
   judged=0
   while IFS= read -r jar; do
     [ -n "$jar" ] || continue
@@ -259,6 +298,14 @@ if [ "$MODE" = single ] || [ "$MODE" = both ]; then
     read -r art_format art_ns art_reason <<< "$(artifact_namespace "$jar")"
     echo "target-namespace=$art_ns artifact=$name format=$art_format reason=$art_reason" | tee -a "$NSTRACE"
     per_args=("${ARGS[@]}" --target-namespace "$art_ns")
+    # 取证据专用开关，**默认关闭**：只有显式给 UNIMUTE_DUMP_UNMAPPED=1 时才落逐条未承载声明。
+    # 它只影响「留一份可解析的样本」，不参与任何判据——默认路径的命令行与产物一字不变。
+    # 落点是 logs/（那份目录会进 artifact），文件名带制品名，避免多件互相覆盖。
+    if [ "${UNIMUTE_DUMP_UNMAPPED:-0}" = "1" ]; then
+      # **必须绝对路径**：下面的 java 是在 `cd "$rundir"` 之后起的，相对路径会在那个子目录里解析，
+      # 而 `dumpUnmapped` 不建父目录 → `NoSuchFileException` → 每件都 `EXIT=3`（实测：整批 45 件全崩）。
+      per_args+=(--dump-unmapped "$OUT_ABS/logs/$name.unmapped.tsv")
+    fi
     ( cd "$rundir" || exit 3; timeout "$LIMIT" java "@$CP_ARG_FILE" dev.unimute.host.LoaderMain "${per_args[@]}" "$HOST" "$jar" ) \
       > "$OUT/logs/$name.stdout" 2> "$OUT/logs/$name.stderr"
     rc=$?
@@ -267,15 +314,21 @@ if [ "$MODE" = single ] || [ "$MODE" = both ]; then
     log="$OUT/logs/$name.stdout"
     verdict=$(grep -m1 -E '^(PASS|REFUSED)' "$log" || true)
     gaps=$(gaps_of_log "$log")
-    bucket=""; code=""
+    bucket=""; code=""; envfirst=""; structural=""
     if [ -n "$verdict" ]; then
       bucket=$(first_bucket_of_log "$log"); code=$(first_code_of_log "$log")
       if [ -z "$code" ]; then code=$(printf '%s' "$verdict" | sed -n 's/.*code=\([A-Za-z0-9_]*\).*/\1/p'); fi
+      # 环境观测码不是缺口：挪进 env-first 单独一栏，不许参与 first-code
+      # （CI 语料没有 mods/ 祖先，混进 first-code 会让每件都像「有缺口」）。
+      if is_env_observation_code "$code"; then envfirst="$code"; code=""; fi
+      # 结构性依赖（依赖件不在这一批、范围可解析）同理：单独成列、0 权重。
+      structural=$(structural_dep_of_log "$log" "$CORPUS_MODIDS")
+      if [ -n "$structural" ]; then code=""; fi
     fi
     klass=$(classify "$verdict" "$bucket" "$code" "$gaps" "$(surface_of_log "$log")")
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-      "$name" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$rc" "$seconds" >> "$SUMMARY"
-    echo "[single $judged/$COUNT] artifact=$name class=$klass gaps=$gaps rc=$rc first=${code:-none}"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+      "$name" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$rc" "$seconds" "${envfirst:-}" "${structural:-}" >> "$SUMMARY"
+    echo "[single $judged/$COUNT] artifact=$name class=$klass gaps=$gaps rc=$rc first=${code:-none} env-first=${envfirst:--} structural=${structural:--}"
   done <<< "$ARTIFACTS"
 
   summarize "$SUMMARY" "判定面读数（single：逐件独立进程；转化 + 预检 + 静态计划，未注入、未进世界）" > "$OUT/table.txt"
@@ -287,7 +340,7 @@ fi
 # ---------- batch：整批一次装载（依赖闭包也在集合里，通过率只认这一份） ----------
 if [ "$MODE" = batch ] || [ "$MODE" = both ]; then
   BSUMMARY="$OUT/summary-batch.tsv"
-  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\n' > "$BSUMMARY"
+  printf 'artifact\tclass\tverdict\tbucket\tfirst-code\tgaps\texit\tseconds\tenv-first\tstructural\n' > "$BSUMMARY"
   mkdir -p "$OUT/runs/batch"
   started=$(date +%s)
   # shellcheck disable=SC2086
@@ -345,13 +398,13 @@ if [ "$MODE" = batch ] || [ "$MODE" = both ]; then
     surface=$(awk -F'\t' -v want="$file" '$1==want {print $3; exit}' "$ARTIFACT_GAPS")
     [ -n "${surface:-}" ] || surface=evaluated
     klass=$(classify "$verdict" "$bucket" "$code" "$gaps" "$surface")
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-      "$file" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$brc" "$bseconds" >> "$BSUMMARY"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+      "$file" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$brc" "$bseconds" "-" "-" >> "$BSUMMARY"
   done < <(awk '/^PASS /{print $2} /^REFUSED [^ ]+ /{ if ($2 !~ /^code=/) print $2 }' "$blog" | sort -u)
 
   # 整批级拒绝（**没有点名制品**的那些）才单列一行；已经按制品记过的，不再补一行假的。
   if grep -qE '^REFUSED$' "$blog" && ! grep -qE '^REFUSED [^ ]+ ' "$blog"; then
-    printf '(batch)\tREFUSED_OURS\tREFUSED\t\t\t%s\t%s\n' 0 "$brc" >> "$BSUMMARY"
+    printf '(batch)\tREFUSED_OURS\tREFUSED\t\t\t%s\t%s\t-\t-\n' 0 "$brc" >> "$BSUMMARY"
   fi
   if [ "$(wc -l < "$BSUMMARY")" -le 1 ]; then
     echo "JUDGE_CORPUS_FAILED kind=batch-no-verdict exit=$brc"

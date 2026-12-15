@@ -47,6 +47,12 @@ final class Backup {
      */
     static Done create(Path root, String installId, String installerVersion, List<String> existing, List<String> created) {
         Path directory = root.resolve(DIRECTORY).resolve(STAMP.format(Instant.now()));
+        // 时间戳目录名是「这一轮新建的备份」的唯一标识：同名目录已经存在，说明它属于别的某一次安装，
+        // 往里写会覆盖那一份的清单——那不是「我们本轮的东西」，既不能覆盖也不能在失败时顺手删掉。
+        if (Files.exists(directory)) {
+            throw new InstallRefusal(InstallCodes.INSTALL_BACKUP_FAILED,
+                    "已存在同名备份目录（同一秒内的第二次安装？）：" + directory + "；不覆盖既有备份");
+        }
         Map<String, String> files = new LinkedHashMap<>();
         try {
             Files.createDirectories(directory.resolve("files"));
@@ -151,6 +157,27 @@ final class Backup {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
         } catch (NoSuchAlgorithmException absent) {
             throw new IllegalStateException("运行环境没有 SHA-256", absent);
+        }
+    }
+
+    /**
+     * 删掉写完文件后留下的空目录（一层层往上，到 {@code root} 为止，不含 root）——
+     * 否则「目录形态」回不到安装前。回滚与失败还原共用这一份。
+     */
+    static void pruneEmptyParents(Path root, Path directory) throws IOException {
+        Path current = directory;
+        while (current != null && !current.equals(root) && current.startsWith(root)) {
+            if (!Files.isDirectory(current) || !isEmptyDirectory(current)) {
+                return;
+            }
+            Files.delete(current);
+            current = current.getParent();
+        }
+    }
+
+    private static boolean isEmptyDirectory(Path directory) throws IOException {
+        try (java.util.stream.Stream<Path> entries = Files.list(directory)) {
+            return entries.findAny().isEmpty();
         }
     }
 

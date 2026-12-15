@@ -39,6 +39,8 @@ TITLE="batch acceptance"
 DIST=""
 MAPPINGS=""
 LOAD_LOG=""
+# 规则见 handoffs/acceptance-runbook.md §4.9：报表单列 fabric-api-staged，no 时必须同屏写「读点不可比」。
+FABRIC_API_STAGED=""
 
 usage() {
     echo "usage: acceptance-ci-report.sh --run <dir> [--load <summary-load.tsv>] [--load-log <driver log>] [--manifest m] [--out f] [--artifact-tsv f] [--dist jar] [--mappings tiny] [--title t]" >&2
@@ -50,6 +52,7 @@ while [ $# -gt 0 ]; do
         --run) [ $# -ge 2 ] || usage; RUN=$2; shift 2 ;;
         --load) [ $# -ge 2 ] || usage; LOAD=$2; shift 2 ;;
         --load-log) [ $# -ge 2 ] || usage; LOAD_LOG=$2; shift 2 ;;
+        --fabric-api-staged) [ $# -ge 2 ] || usage; FABRIC_API_STAGED=$2; shift 2 ;;
         --manifest) [ $# -ge 2 ] || usage; MANIFEST=$2; shift 2 ;;
         --out) [ $# -ge 2 ] || usage; OUT=$2; shift 2 ;;
         --artifact-tsv) [ $# -ge 2 ] || usage; ARTIFACT_TSV=$2; shift 2 ;;
@@ -118,7 +121,8 @@ if [ -n "$EVID_MISSING" ]; then
 fi
 echo "COMPARABILITY corpus=$CORPUS_COUNT manifest_sha256=$MANIFEST_SHA dist=${DIST:-<none>} mappings=${MAPPINGS:-<none>} ns_plan=${NS_PLAN} ns_load=${NS_LOAD} missing=${EVID_MISSING:-none}" >&2
 
-report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOAD:-}" \
+report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOAD:-}" -v fabric_api="${FABRIC_API_STAGED:-}" \
+    -v loadfabric="$([ -n "${LOAD:-}" ] && printf '%s' "$(dirname "${LOAD}")/fabric-api.txt")" \
     -v evcorpus="$CORPUS_EVID" -v evdist="$DIST_EVID" -v evns="$NS_EVID" -v evmap="$MAP_EVID" '
     function klass_of(k) {
         # 计划面显示层映射（见文件头）。装载面的类别名本来就是 LOAD_OK 一类，原样透传。
@@ -126,6 +130,31 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         if (k == "PARTIAL") return "PLAN_PARTIAL"
         if (k == "LOAD_OK" || k == "LOAD_PASS") return "LOAD_OK"
         return k
+    }
+    # 装载面按**表头名**取列（runbook §「下游读表一律按表头名取列」）：列还会长，写死列号迟早错一位。
+    # fallback 只在表头缺这个名字时才用，用了就打一行 position-fallback 自证——兜底可以存在，
+    # 但静默兜底等于把「表头变了」这件事藏起来。
+    function col(name, fallback,   i) {
+        if (name in load_col) return load_col[name]
+        if (fallback > 0) {
+            if (!(name in col_fallback)) {
+                col_fallback[name] = 1
+                fallback_names = fallback_names (fallback_names == "" ? "" : ",") name
+            }
+            return fallback
+        }
+        return 0
+    }
+    # 一个逻辑列在表里可能有两个名字（改名过渡期）：`#580` 把 `gap-artifacts` / `gap-lines` 改成了
+    # `partial-report-artifacts` / `gap-detail-lines`，产出侧现在写的是**新名**。
+    # 读侧必须**新旧都认、新名优先**：否则改名一上线，读侧就长期走位置兜底——数也许还对，
+    # 但「按名字取列」这条判据名存实亡（#649 那发实测就是 `position-fallback(gap-artifacts,gap-lines)`）。
+    # 位置兜底保留（旧产物还在），但**用到了哪个名字必须写进自证行**。
+    function col2(primary, alias, fallback, slot) {
+        if (primary in load_col) { col_resolved[slot] = primary; return load_col[primary] }
+        if (alias in load_col) { col_resolved[slot] = alias; return load_col[alias] }
+        col_resolved[slot] = "position-fallback"
+        return col(primary, fallback)
     }
     BEGIN {
         while ((getline line < manifest) > 0) {
@@ -138,14 +167,37 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
             manifest_order[++manifest_count] = f[2]
         }
         close(manifest)
+        # 装载面的配套证据行：由 load-side-acceptance.sh 同时写进 OUT/fabric-api.txt（随 artifact 上传）。
+        # 只在 CI 步骤日志里的证据等于不存在，所以读不到就印 ABSENT，绝不当成 needed=yes。
+        if (loadfabric != "") {
+            while ((getline line < loadfabric) > 0) {
+                if (line ~ /^LOAD_SIDE_FABRIC_API/) { load_fabric = line }
+            }
+            close(loadfabric)
+        }
         if (loadfile != "") {
             while ((getline line < loadfile) > 0) {
-                if (line ~ /^artifact\t/) continue
                 if (line == "") continue
+                if (line ~ /^artifact\t/) {
+                    # 表头名 → 列号（去掉行尾的 CR：这份表是 shell 在 Windows runner 上也写过的）。
+                    n = split(line, h, "\t")
+                    load_col_count = n
+                    for (i = 1; i <= n; i++) { gsub(/\r/, "", h[i]); load_col[h[i]] = i }
+                    continue
+                }
                 split(line, l, "\t")
-                load_class[l[1]] = l[2]
-                load_gaps[l[1]] = l[3]
-                load_seen[l[1]] = 1
+                aname = l[col("artifact", 1)]
+                if (aname == "") continue
+                load_class[aname] = l[col("class", 2)]
+                # 两个数**不许互相替换**：第 3 列是件数（gap-artifacts = PARTIALLY_EFFECTIVE 的报告件数），
+                # 第 4 列才是行数（gap-lines = Kind.GAP 的明细条数）。此前这里只读第 3 列却印成「行」，
+                # 于是 c2me(11/0) 与 cloth-config(1/0) 被印成「件数=2 / 行数=12」——两个数都反了。
+                load_gapa[aname] = l[col2("partial-report-artifacts", "gap-artifacts", 3, "artifacts")]
+                load_gapl[aname] = l[col2("gap-detail-lines", "gap-lines", 4, "lines")]
+                load_nel[aname] = l[col("not-effective-lines", 0)]
+                load_seen[aname] = 1
+                envname = l[col("env-first", 10)]
+                if (envname != "" && envname != "-") { env_load[envname]++; env_load_total++ }
             }
             close(loadfile)
         }
@@ -164,10 +216,15 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         row_group[name] = g
         row_plan[name] = klass
         row_plan_gaps[name] = gaps
+        if ($9 != "" && $9 != "-") { env_plan[$9]++; env_plan_total++ }
+        if ($10 != "" && $10 != "-") { struct_plan[$10]++; struct_plan_total++; struct_names = struct_names (struct_names == "" ? "" : ", ") name }
         if (klass == "NOT_MEASURED") { plan_notmeasured[g]++; next }
         plan_measured[g]++
-        if (klass == "PASS") plan_ok[g]++
-        else if (klass == "PARTIAL") plan_partial[g]++
+        # 两个词表都要认：judge-corpus 现在（UNIM-156 之后）打的是 PLAN_OK / PLAN_PARTIAL，
+        # 老树上是 PASS / PARTIAL。只认一种的后果是整批落进 other——#518 那发就是这样红的
+        # （`PLAN_OK=0 … other=25`，读数其实没错，是滚轮不认新词）。
+        if (klass == "PASS" || klass == "PLAN_OK") plan_ok[g]++
+        else if (klass == "PARTIAL" || klass == "PLAN_PARTIAL") plan_partial[g]++
         else if (klass == "REFUSED_OURS") plan_ours[g]++
         else if (klass ~ /^REFUSED_MOD_/) plan_mod[g]++
         else if (klass == "NOT_RUN") plan_notrun[g]++
@@ -186,13 +243,15 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
 
         # ---- 逐件表：plan 与 load 两列并列 ----
         printf "| artifact | group | plan | plan-gaps | load | load-gaps |\n| --- | --- | --- | --- | --- | --- |\n"
+        # load-gaps 这一栏印的是**件数**（gap-artifacts = LoadReport.summary().gaps），不是行数；
+        # 行数在上一节的三栏表里有单独一栏。
         for (i = 1; i <= manifest_count; i++) {
             name = manifest_order[i]
             g = group_of[name]
             plan = (name in seen) ? klass_of(row_plan[name]) : "NOT_MEASURED"
             pgaps = (name in seen) ? row_plan_gaps[name] : "-"
             load = (name in load_seen) ? klass_of(load_class[name]) : "-"
-            lgaps = (name in load_seen) ? load_gaps[name] : "-"
+            lgaps = (name in load_seen) ? load_gapa[name] : "-"
             printf "| %s | %s | %s | %s | %s | %s |\n", name, g, plan, pgaps, load, lgaps
         }
 
@@ -226,6 +285,28 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
         else printf " -> RECONCILE_FAILED（分组合计 / 整体 / 清单三者对不上）\n"
         printf "注：`overall` 是清单里的一个**分组名**（不属于 maid/create/render 的那批件），不是「全部」。\n"
 
+        # ---- 环境行（0 权重）：必须单列，且不许参与任何比率 ----
+        # 这类码（INSTANCE_*）回答的是「运行环境长什么样」，与制品声明无关；CI 语料没有 mods/ 祖先，
+        # 于是每件都会带一行。把它们混进 first-gap 会让统计读成「一堆制品有缺口」，而它们一件都不算缺口。
+        printf "\n#### 环境行（0 权重，不计入任何比率）\n\n"
+        printf "| 面 | 件数 | 分码 |\n| --- | --- | --- |\n"
+        envp = ""; for (k in env_plan) { gsub(/ /, "", k); envp = envp (envp == "" ? "" : ", ") k "(" env_plan[k] ")" }
+        envl = ""; for (k in env_load) { envl = envl (envl == "" ? "" : ", ") k "(" env_load[k] ")" }
+        printf "| 计划面 | %d | %s |\n", env_plan_total + 0, (envp == "" ? "-" : envp)
+        printf "| 装载面 | %d | %s |\n", env_load_total + 0, (envl == "" ? "-" : envl)
+        printf "\n判据：环境行**不得**改变任何比率——`plan_rate` / `load_rate` 的分母只看 measured，与上表无关；\n"
+        printf "同一批件加上或去掉环境行，比率必须完全相同。环境码只出现在这一节和 `env-first` 列，不出现在 `first-gap` / `first-code` 里。\n"
+
+        # ---- 结构性依赖（0 权重）：依赖件不在本批、且范围我们能解析 ----
+        # 这一档既不是我们的债、也不是模组写错；把它显示出来是为了让人知道「这些件为什么没被真正判过」。
+        printf "\n#### 结构性依赖（0 权重；依赖件不在这一批，且范围我们能解析）\n\n"
+        printf "| 面 | 件数 | 分码 | 件名 |\n| --- | --- | --- | --- |\n"
+        struct_codes = ""; for (k in struct_plan) { struct_codes = struct_codes (struct_codes == "" ? "" : ", ") k "(" struct_plan[k] ")" }
+        printf "| 计划面 | %d | %s | %s |\n", struct_plan_total + 0, (struct_codes == "" ? "-" : struct_codes), (struct_names == "" ? "-" : struct_names)
+        printf "\n这一档**不进** `first-code`、**不计入**缺口、**不影响**任何比率；件名在这里，是为了让语料方能按名单补件。\n"
+        printf "判据：依赖是否在本批，只认各 jar 描述符里的 modId（`scripts/lib/corpus-modids.sh`），不按名字猜；\n"
+        printf "平台自带 / Fabric API 子模块这类由我们作答的 id **不**归这一档——那是我们的债。\n"
+
         # ---- 装载面按组（有 --load 才出） ----
         if (loadfile != "") {
             l_meas = 0; l_ok = 0; l_part = 0; l_ref = 0; l_notrun = 0; l_other = 0; l_gapa = 0; l_gapl = 0; l_nm = 0
@@ -236,22 +317,47 @@ report=$(awk -F'\t' -v manifest="$MANIFEST" -v title="$TITLE" -v loadfile="${LOA
                 if (lc == "LOAD_OK" || lc == "PASS") l_ok++
                 else if (lc == "PARTIAL_LOAD") l_part++
                 else if (lc == "REFUSED") l_ref++
-                else if (lc == "DID_NOT_RUN" || lc == "NOT_RUN") l_notrun++
+                else if (lc ~ /^DID_NOT_RUN/ || lc == "NOT_RUN") l_notrun++
                 else l_other++
-                if (load_gaps[a] ~ /^[0-9]+$/ && load_gaps[a] + 0 > 0) l_gapa++
+                if (load_gapa[a] ~ /^[0-9]+$/ && load_gapa[a] + 0 > 0) l_gapa++
             }
             for (i = 1; i <= manifest_count; i++) if (!(manifest_order[i] in load_seen)) l_nm++
+            # fabric-api 已不是平台身份（它由独立模组提供）。按要求把配套状态打在装载面一节上方。
+            # 四态分开印，**不许折**（审计 B）：yes=需要且已放入；no=需要但语料缺件，该组读点不可比；
+            # not-needed=本组没有任何制品声明它，这一栏对该组不适用（旧写法把它也印成 no，于是每组合格地挨了一次「不可比」）；
+            # unset=这项状态没被算过——那是脚本路径问题，要看得见，不许伪装成 no。
+            if (fabric_api == "no") printf "\n注意：**语料未含 fabric-api，该组读点不可比**（声明 REQUIRED fabric-api 的制品会被按依赖缺失拒绝，那是正确行为、不是产品变差）。\n"
+            else if (fabric_api == "not-needed") printf "\n说明：本组没有制品在 depends 里声明 fabric-api，这一栏不适用（不是「缺件」，也不是「未测」）。\n"
+            else if (fabric_api == "unset") printf "\n警告：**fabric-api 配套状态没被算过**（脚本路径问题，不是读数），本组这一栏不可用。\n"
+            printf "\nfabric-api-staged=%s\n", (fabric_api == "" ? "UNKNOWN(未传入 --fabric-api-staged)" : fabric_api)
+            # 两面同源的证据行：它必须在 artifact 里出现，否则「语料里有没有这件 jar」永远只能从 CI 步骤日志猜。
+            if (load_fabric != "") printf "%s\n（同一行也在 `load-side/fabric-api.txt`：装载面的语料事实，与上面计划面的 `fabric-api-staged` 是两个量）\n", load_fabric
+            else printf "\nLOAD_SIDE_FABRIC_API=ABSENT（artifact 里没有这一行：按未取到处理，不许当成 needed=yes / present=yes）\n"
             printf "\n#### 装载面（HostLauncher.assemble，不启动游戏；判据 LoadReport.gaps==0）\n\n"
-            printf "| total | LOAD_OK | PARTIAL_LOAD | REFUSED | DID_NOT_RUN | NOT_MEASURED | gap-artifacts | gap-lines | load_rate |\n"
-            printf "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
-            # gap-artifacts = 有缺口的件数（= PARTIALLY_EFFECTIVE 件数）；gap-lines 只作对照，两者单位不同、不许互相替换。
-            gaplines_sum = 0
-            for (a in load_seen) if (load_gaps[a] ~ /^[0-9]+$/) gaplines_sum += load_gaps[a] + 0
+            printf "| total | LOAD_OK | PARTIAL_LOAD | REFUSED | DID_NOT_RUN | NOT_MEASURED | partial-report-artifacts（件数） | gap-detail-lines（行数） | not-effective-lines（未生效明细） | load_rate |\n"
+            printf "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+            # 三栏三源，单位不同（runbook §4.8）：件数 / GAP 明细行数 / 全部没生效明细行数。
+            # 旧名 gap-artifacts / gap-lines → 新名 partial-report-artifacts / gap-detail-lines；读侧按表头名取列，改名不靠位置。
+            # `-` 是「没测到」，不是 0；有 `-` 时把和报成全量就是撒谎，所以同时报出「几件没测到」。
+            gaplines_sum = 0; gaplines_unknown = 0
+            nel_sum = 0; nel_unknown = 0
+            for (a in load_seen) {
+                if (load_gapl[a] ~ /^[0-9]+$/) gaplines_sum += load_gapl[a] + 0; else gaplines_unknown++
+                if (load_nel[a] ~ /^[0-9]+$/) nel_sum += load_nel[a] + 0; else nel_unknown++
+            }
+            nel_cell = sprintf("%d", nel_sum)
+            if (nel_unknown > 0) nel_cell = sprintf("%s(%d 件未测到)", nel_cell, nel_unknown)
             if (l_notrun + l_nm + l_other == 0 && l_meas > 0) rate = sprintf("%.4f", l_ok / l_meas)
             else rate = sprintf("NOT_APPLICABLE(denominator-invalid: DID_NOT_RUN=%d NOT_MEASURED=%d other=%d)", l_notrun, l_nm, l_other)
-            printf "| %d | %d | %d | %d | %d | %d | %d | %d | %s |\n", l_meas, l_ok, l_part, l_ref, l_notrun, l_nm, l_gapa, gaplines_sum, rate
-            printf "\n装载面分码分布：total=%d | LOAD_OK=%d PARTIAL_LOAD=%d REFUSED=%d DID_NOT_RUN=%d NOT_MEASURED=%d other=%d；gap-artifacts=%d 件（债），gap-lines=%d 行（对照）\n",
-                   l_meas, l_ok, l_part, l_ref, l_notrun, l_nm, l_other, l_gapa, gaplines_sum
+            printf "| %d | %d | %d | %d | %d | %d | %d | %d | %s | %s |\n", l_meas, l_ok, l_part, l_ref, l_notrun, l_nm, l_gapa, gaplines_sum, nel_cell, rate
+            printf "\n装载面分码分布：total=%d | LOAD_OK=%d PARTIAL_LOAD=%d REFUSED=%d DID_NOT_RUN=%d NOT_MEASURED=%d other=%d；partial-report-artifacts=%d 件（债），gap-detail-lines=%d 行（GAP 明细），not-effective-lines=%s（全部没生效明细；`-` 的件不计入和）\n",
+                   l_meas, l_ok, l_part, l_ref, l_notrun, l_nm, l_other, l_gapa, gaplines_sum, nel_cell
+            if (gaplines_unknown > 0)
+                printf "gap-detail-lines 有 %d 件没测到（表里该栏是 `-`）：这一栏的和对这几件不成立，别把和当全量。\n", gaplines_unknown
+            if (fallback_names != "")
+                printf "\nload-columns=position-fallback(%s)：summary-load.tsv 的表头缺这些名字，按位置兜底——表头真变了，先查那个。\n", fallback_names
+            else
+                printf "\nload-columns=by-name（表头 %d 列；件数列=%s 行数列=%s）\n", load_col_count, col_resolved["artifacts"], col_resolved["lines"]
             if (l_notrun + l_nm + l_other > 0)
                 printf "装载面 load_rate=NOT_APPLICABLE(denominator-invalid)：DID_NOT_RUN 与 NOT_MEASURED 既不是通过也不是拒绝。\n"
             else

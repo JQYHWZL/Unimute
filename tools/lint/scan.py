@@ -2210,6 +2210,66 @@ def check_non_ascii_command(script: ScriptFile) -> Iterator[Finding]:
         quote_state = advance_quote(code, "")
 
 
+# Every C0 control byte except tab, newline and carriage return. Those three are ordinary text in a
+# script; the rest are never typed on purpose -- they appear when an escape sequence was mangled on
+# the way in.
+CONTROL_BYTES = frozenset(range(0x00, 0x20)) - {0x09, 0x0A, 0x0D}
+
+# Control bytes are not debt to be baselined: a whitelist entry may not consume them, because the
+# failure they cause is silent (the script runs and answers "no") rather than loud.
+UNBUDGETABLE_RULES = frozenset({"SCRIPT-CONTROL-CHAR"})
+
+
+@rule(
+    "SCRIPT-CONTROL-CHAR",
+    "error",
+    "A C0 control byte in a shell/PowerShell/batch script.",
+    prevents=(
+        "A control byte is invisible in an editor, a diff and a quoter, but the shell and the tools "
+        "it feeds read it as data. A sed replacement meant to read backreference 1 (backslash, "
+        "one) was written as a literal 0x01, so the substitution matched nothing for the whole life "
+        "of the check: the fabric-api dependency probe answered 'no' on every run while the reading "
+        "was reported as 'not comparable', and nothing in the log said a byte was wrong."
+    ),
+    correct_fix=(
+        "Write the escape for the shell you are in, not the character it produces: inside a sed "
+        "replacement that is backslash-one, inside printf that is \\\\1 or \\\\001 depending on what "
+        "you mean. Then read the line back verbatim (grep -n) -- a successful bash -n does not prove "
+        "the bytes you meant are the bytes on disk."
+    ),
+    applies_to="script",
+)
+def check_control_bytes(script: ScriptFile) -> Iterator[Finding]:
+    """SCRIPT-CONTROL-CHAR.
+
+    Scope is the file's bytes, not a parse of them: a control byte has no syntax role in any of the
+    three dialects, and the defect this rule exists for survived every syntactic check because the
+    parser was happy with it. Tab, newline and carriage return stay legal -- they carry structure,
+    they are the whitespace every editor inserts, and flagging them would make the rule fire on the
+    whole tree and be turned off.
+
+    One finding per line rather than one per byte: the line is the unit a reader fixes, and a
+    mangled paste usually lands several bytes on one line.
+    """
+    for number, text in enumerate(script.lines, start=1):
+        for column, char in enumerate(text, start=1):
+            code = ord(char)
+            if code not in CONTROL_BYTES:
+                continue
+            yield Finding(
+                script.path,
+                number,
+                column,
+                "SCRIPT-CONTROL-CHAR",
+                "error",
+                "control byte {hex} (U+{code:04X}) in this script -- a control byte is data to the "
+                "shell, never syntax; write the escape instead (sed replacement: backslash-one is "
+                "the literal text, 0x01 is not) and read the line back with grep -n".format(
+                    hex=hex(code), code=code
+                ),
+            )
+            break
+
 
 HEREDOC = re.compile("<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_.-]*)")
 SHELL_HEREDOC_VERBS = {"bash", "sh", "zsh", "dash", "ksh"}
@@ -2228,6 +2288,52 @@ def heredoc_start(code: str, suffix: str) -> Optional[Tuple[str, bool]]:
         return None
     verb = word_before(code, match.start())
     return match.group(1), verb in SHELL_HEREDOC_VERBS
+
+
+# `.github/**/*.yml` 是**第二个脚本面**：workflow 与 composite action 的 `run: |` 块里是货真价实的 shell。
+#
+# 为什么单开一趟而不是把这些 YAML 塞进脚本面：脚本面的其它规则（如 CMD-NON-ASCII）是**按 shell 语法**读行的，
+# 拿它们去读 YAML 会误报（YAML 的 `key: value` 在它们眼里是命令词）。这一趟只跑「文件字节里不该出现的字符」那类规则，
+# 判据一个字不改，只扩扫描面。
+YAML_SUFFIXES = {".yml", ".yaml"}
+YAML_SCRIPT_RULES = frozenset({"SCRIPT-CONTROL-CHAR"})
+
+
+def collect_workflows(roots: Sequence[Path]) -> List[Path]:
+    files: List[Path] = []
+    for root in roots:
+        if root.is_file():
+            if root.suffix.lower() in YAML_SUFFIXES:
+                files.append(root)
+            continue
+        if not root.is_dir():
+            continue
+        files.extend(
+            sorted(
+                path
+                for path in root.rglob("*")
+                if path.is_file() and path.suffix.lower() in YAML_SUFFIXES
+            )
+        )
+    return files
+
+
+def scan_workflows(roots: Sequence[Path]) -> Tuple[List[Finding], int]:
+    findings: List[Finding] = []
+    scanned = 0
+    for path in collect_workflows(roots):
+        raw = path.read_bytes()
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            text = raw.decode("latin-1")
+        script = ScriptFile(display(path), text)
+        scanned += 1
+        for registered in RULES:
+            if registered.rule_id in YAML_SCRIPT_RULES:
+                findings.extend(registered.check(script))
+    findings.sort(key=lambda item: (item.path, item.line, item.column, item.rule_id))
+    return findings, scanned
 
 
 def collect_scripts(roots: Sequence[Path]) -> List[Path]:
@@ -2335,7 +2441,9 @@ def scan_scripts(roots: Sequence[Path]) -> Tuple[List[Finding], int, Whitelist]:
         # The budget consumes the pre-existing sites (lowest line first), so a file may not grow past
         # its baseline. Going under is silent: a cleanup needs no ceremony, growth needs a reason.
         local.sort(key=lambda item: (item.line, item.column, item.rule_id))
-        findings.extend(local[budgets.get(name, 0):])
+        budgeted = [item for item in local if item.rule_id not in UNBUDGETABLE_RULES]
+        findings.extend(item for item in local if item.rule_id in UNBUDGETABLE_RULES)
+        findings.extend(budgeted[budgets.get(name, 0):])
     findings.sort(key=lambda item: (item.path, item.line, item.column, item.rule_id))
     return findings, scanned, whitelist
 
@@ -2386,6 +2494,15 @@ def collect_files(roots: Sequence[Path]) -> List[Path]:
             raise ScanError(f"no such path: {root}")
         files.extend(sorted(path for path in root.rglob("*.java") if path.is_file()))
     return files
+
+
+# YAML 面扫了几个文件。模块级只是为了不改报告函数的签名（它的调用点不止一处，一改就漏）。
+WORKFLOW_FILES_SCANNED = 0
+
+
+def workflow_note() -> str:
+    """YAML 面的扫描计数：**0 也要说 0**——「没扫」不许读成「扫过且干净」。"""
+    return f"; workflows scanned: {WORKFLOW_FILES_SCANNED}"
 
 
 def display(path: Path) -> str:
@@ -2457,19 +2574,25 @@ def summarize(
             f"({', '.join(registered.rule_id for registered in RULES)})"
         )
         lines.append(f"structures scanned: {structures}")
-        lines.append(f"scripts scanned: {scripts} (whitelisted: {whitelisted})")
+        lines.append(f"scripts scanned: {scripts} (whitelisted: {whitelisted})" + workflow_note())
         lines.extend(expired_lines(expired))
         lines.extend(registry_note)
         if abstained:
             lines.append(abstain_note(abstained, len(counted)))
         return "\n".join(lines), 0
-    headline = "ADVISORY" if advisory else "FAIL"
+    # 汇总行首词必须与**退出码**一致：只有 hint 时退出码是 0，却打 `FAIL:` —— 这一行在
+    # 2026-12-14 先骗了 163、再骗了主导者，于是有人据此以为「lint 面红着」，把一次越界改
+    # `plan/**` 排进了队列。判据行与退出码不一致，比没有判据更贵。
+    if errors == 0 and not advisory and not strict_hints:
+        headline = "OK (hints only)"
+    else:
+        headline = "ADVISORY" if advisory else "FAIL"
     lines.append(
         f"{headline}: {len(counted)} findings ({errors} errors, {hints} hints) "
         f"-- {len(RULES)} rules over {files} files"
     )
     lines.append(f"structures scanned: {structures}")
-    lines.append(f"scripts scanned: {scripts} (whitelisted: {whitelisted})")
+    lines.append(f"scripts scanned: {scripts} (whitelisted: {whitelisted})" + workflow_note())
     lines.extend(expired_lines(expired))
     lines.extend(registry_note)
     width = max(len(registered.rule_id) for registered in RULES)
@@ -3207,6 +3330,30 @@ SCRIPT_SELF_TEST_CASES: List[Tuple[str, str, str, bool]] = [
         'run_case a b \\n    "中文" 1\n',
         False,
     ),
+    (
+        "SCRIPT-CONTROL-CHAR",
+        'mangled-backreference-in-sed-replacement.sh',
+        "sed -e 's/(.*)/" + chr(0x01) + "/' file\n",
+        True,
+    ),
+    (
+        "SCRIPT-CONTROL-CHAR",
+        'backreference-written-as-backslash-one.sh',
+        "sed -e 's/(.*)/\\1/' file\n",
+        False,
+    ),
+    (
+        "SCRIPT-CONTROL-CHAR",
+        'tab-and-crlf-stay-legal.sh',
+        "a\tb\r\n",
+        False,
+    ),
+    (
+        "SCRIPT-CONTROL-CHAR",
+        'escape-sequence-typed-out.sh',
+        "printf '\\001\\033[0m'\n",
+        False,
+    ),
 ]
 def self_test() -> int:
     failures: List[str] = []
@@ -3283,6 +3430,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="skip the script pass (scripts/**, tools/**/*.sh|.ps1|.bat)",
     )
     parser.add_argument(
+        "--no-workflows",
+        action="store_true",
+        help="skip the YAML pass (.github/**/*.yml|yaml: runs only SCRIPT-CONTROL-CHAR)",
+    )
+    parser.add_argument(
+        "--workflow-root",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="root for the YAML pass (default: .github); repeatable",
+    )
+    parser.add_argument(
         "--script-root",
         action="append",
         default=[],
@@ -3310,6 +3469,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             else [Path(item) for item in args.script_root] or [Path("scripts"), Path("tools")]
         )
         script_findings, script_files, whitelist = scan_scripts(script_roots)
+        workflow_roots = (
+            [] if args.no_workflows else [Path(item) for item in args.workflow_root] or [Path(".github")]
+        )
+        workflow_findings, workflow_files = scan_workflows(workflow_roots)
+        global WORKFLOW_FILES_SCANNED
+        WORKFLOW_FILES_SCANNED = workflow_files
+        script_findings.extend(workflow_findings)
         for bad in whitelist.invalid:
             raise ScanError(
                 "unreadable whitelist entry, want '<path> <budget> <reason> <expires-YYYY-MM-DD>': " + bad

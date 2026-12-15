@@ -312,24 +312,59 @@ def sha256(path):
     return digest.hexdigest()
 
 
+MANIFEST = Path("tools/shim-surface/upstream-src.manifest")
+
+
+def read_manifest(repo):
+    """上游输入的**唯一清单**（坐标 + 相对路径 + sha256 + classes + source + url）。
+
+    有它就不用再去 profile 里猜「哪条该有 jar」：清单本身就是契约。
+    返回 None 表示这份仓里没有清单（旧行为：只按 profile 的 downloads.artifact 取）。
+    """
+    path = repo / MANIFEST
+    if not path.is_file():
+        return None
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#") or line.startswith("coordinate"):
+            continue
+        parts = line.split("	")
+        if len(parts) < 4:
+            continue
+        rows.append((parts[0], parts[1], parts[2], int(parts[3])))
+    return rows
+
+
 def collect_upstream(repo, libraries, class_map, srg_methods, srg_fields):
     by_descriptor, by_name = defaultdict(set), defaultdict(set)
     for (_owner, name, descriptor), mapped in srg_methods.items():
         by_descriptor[(name, descriptor)].add(mapped)
         by_name[name].add(mapped)
 
-    profile = json.loads((repo / PROFILE).read_text(encoding="utf-8"))
     jars = []
-    for library in profile["libraries"]:
-        artifact = library.get("downloads", {}).get("artifact") or {}
-        if "path" not in artifact:
-            continue
-        path = libraries / artifact["path"]
-        if path.exists():
-            jars.append((library["name"], artifact["path"], path, library["name"].startswith("net.minecraftforge")))
-    fabric_api = Path.home() / ".capy" / "work" / FABRIC_API
-    if fabric_api.exists():
-        jars.append(("net.fabricmc:fabric-api:0.92.2+1.20.1", FABRIC_API, fabric_api, False))
+    missing = []
+    manifest = read_manifest(repo)
+    if manifest is not None:
+        # 清单优先：它把「该有哪些 jar」写死了，缺一件就是缺一件（记进 missing，不静默跳过）。
+        for coordinate, relative, _sha, _classes in manifest:
+            path = libraries / relative
+            if path.exists():
+                jars.append((coordinate, relative, path, coordinate.startswith("net.minecraftforge")))
+            else:
+                missing.append(coordinate)
+    else:
+        profile = json.loads((repo / PROFILE).read_text(encoding="utf-8"))
+        for library in profile["libraries"]:
+            artifact = library.get("downloads", {}).get("artifact") or {}
+            if "path" not in artifact:
+                continue
+            path = libraries / artifact["path"]
+            if path.exists():
+                jars.append((library["name"], artifact["path"], path,
+                             library["name"].startswith("net.minecraftforge")))
+        fabric_api = Path.home() / ".capy" / "work" / FABRIC_API
+        if fabric_api.exists():
+            jars.append(("net.fabricmc:fabric-api:0.92.2+1.20.1", FABRIC_API, fabric_api, False))
 
     classes, source, original, member_original, unresolved = {}, {}, {}, {}, []
     for name, relative, path, project in jars:
@@ -372,7 +407,7 @@ def collect_upstream(repo, libraries, class_map, srg_methods, srg_fields):
             classes[owner_i] = projected
             source[owner_i] = name
             original[owner_i] = owner
-    return classes, source, original, member_original, unresolved, jars
+    return classes, source, original, member_original, unresolved, jars, missing
 
 
 def main(argv):
@@ -382,8 +417,15 @@ def main(argv):
 
     class_map, _methods, _fields = read_tiny(repo / MOJMAP_INTERMEDIARY)
     _c, srg_methods, srg_fields = read_tiny(repo / SRG_INTERMEDIARY)
-    upstream, source, upstream_owner, member_original, unresolved, jars = collect_upstream(
+    upstream, source, upstream_owner, member_original, unresolved, jars, missing = collect_upstream(
         repo, libraries, class_map, srg_methods, srg_fields)
+    if missing:
+        print("MISSING_UPSTREAM_JARS n=%d" % len(missing))
+        for coordinate in missing:
+            print("  missing-upstream jar=%s" % coordinate)
+    manifest_path = repo / MANIFEST
+    manifest_sha = sha256(manifest_path) if manifest_path.is_file() else "none"
+    incomplete = ("上游输入缺 %d 件：%s" % (len(missing), ", ".join(missing))) if missing else ""
     if unresolved:
         print("unresolved SRG member names: %d (not compared, listed below)" % len(unresolved))
         for row in sorted(unresolved)[:20]:
@@ -428,7 +470,11 @@ def main(argv):
         "mappings.class.sha256=%s" % sha256(repo / MOJMAP_INTERMEDIARY),
         "mappings.member=%s" % Path(SRG_INTERMEDIARY).name,
         "mappings.member.sha256=%s" % sha256(repo / SRG_INTERMEDIARY),
+        "upstream_manifest=%s" % manifest_sha,
+        "missing-jar=%d" % len(missing),
     ]
+    for coordinate in missing:
+        properties.append("missing.jar.%s=%s" % (coordinate, "清单里有、库根下不存在（上游输入缺件）"))
     for name, relative, path, _project in jars:
         members = sum(1 for owner in upstream if source[owner] == name)
         if members:
@@ -551,10 +597,18 @@ def main(argv):
         mem = ours[name]
         upstream_class = upstream_owner.get(name, "")
         if name not in upstream:
-            table.append(row("CLASS", name, "", "", "", "", "own-class", "CLASS_NOT_UPSTREAM",
-                             "上游基线的 jar 里没有这个类：要么是我们自己的实现助手，要么基线的 jar 不全",
-                             "无需动作：自有类；若它其实是上游类型，先补基线 jar"))
-            counts["own-class"] += 1
+            if missing:
+                # 输入不全时，「我们自己的类」与「基线没给这个类」必须区分得开：
+                # 这里一律记 undetermined，并把缺的坐标列全（不是只给个数）。
+                table.append(row("CLASS", name, "", "", "", "", "undetermined", "UPSTREAM_INPUT_INCOMPLETE",
+                                 incomplete,
+                                 "先补上游输入再判：缺件未补齐之前，这一行不下任何 own-class 结论"))
+                counts["undetermined"] += 1
+            else:
+                table.append(row("CLASS", name, "", "", "", "", "own-class", "CLASS_NOT_UPSTREAM",
+                                 "上游基线的 jar 里没有这个类：要么是我们自己的实现助手，要么基线的 jar 不全",
+                                 "无需动作：自有类；若它其实是上游类型，先补基线 jar"))
+                counts["own-class"] += 1
             continue
         up = upstream[name]
         uvis, ovis = visible(up), visible(mem)
@@ -673,9 +727,13 @@ def main(argv):
     (repo / "handoffs" / "shim-surface-priority.tsv").write_text(
         "\n".join(priority) + "\n", encoding="utf-8", newline="\n")
 
-    print("gap table: missing=%d (open %d) extra=%d (open %d) absent-class=%d own-class=%d marks=%d"
+    print("gap table: missing=%d (open %d) extra=%d (open %d) absent-class=%d own-class=%d "
+          "undetermined=%d marks=%d"
           % (len(missing), len(open_missing), len(extra), len(open_extra),
-             counts["absent-class"], counts["own-class"], len(marks)))
+             counts["absent-class"], counts["own-class"], counts["undetermined"], len(marks)))
+    if missing:
+        print("SHIM_UPSTREAM_INCOMPLETE missing-jar=%d（own-class 已全部降级为 undetermined；先补上游输入）"
+              % len(missing))
     print("shim.surface missing=%d referenced=%d extra=%d gaps=%d unassigned=%d"
           % (len(missing), len(referenced), len(extra), len(open_missing), len(unassigned)))
     print("reference surface: %s" % refs_source)

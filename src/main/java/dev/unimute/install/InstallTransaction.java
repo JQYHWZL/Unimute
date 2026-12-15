@@ -99,28 +99,104 @@ final class InstallTransaction {
         String installId = UUID.randomUUID().toString();
         Backup.Done backup = Backup.create(root, installId, TOOL_VERSION, existing, created);
 
-        byte[] versionBytes = versionJsonBytes(shape, bootJarVersion);
-        write(versionJson, versionBytes);
-        write(jarTarget, readBootJar(bootJar));
-        if (!profilesRelative.isEmpty()) {
-            write(profilesTarget, withProfileEntry(profilesTarget, shape.versionId()));
+        List<String> written = new ArrayList<>();
+        // 事务边界：备份建好之后任何一步失败，实例都必须回到安装前——已经落过盘的用**本轮**备份还原，
+        // 一笔都没落盘就只收回本轮备份。旧备份（别的某一次安装的）一律不碰。
+        try {
+            byte[] versionBytes = versionJsonBytes(shape, bootJarVersion);
+            write(versionJson, versionBytes);
+            written.add(versionJsonRelative());
+            write(jarTarget, readBootJar(bootJar));
+            written.add(bootJarRelative(bootJarVersion));
+            if (!profilesRelative.isEmpty()) {
+                write(profilesTarget, withProfileEntry(profilesTarget, shape.versionId()));
+                written.add(profilesRelative);
+            }
+            java.util.Map<String, String> installed = new java.util.LinkedHashMap<>();
+            for (String relative : created) {
+                Path target = root.resolve(relative);
+                if (Files.isRegularFile(target)) {
+                    installed.put(relative, Backup.sha256(target));
+                }
+            }
+            InstallLedger ledger = new InstallLedger(installId, TOOL_VERSION, bootJarVersion,
+                    backup.directory().getFileName().toString(), created, java.util.Map.copyOf(installed));
+            write(ledgerPath, ledger.toJsonBytes());
+            written.add(LEDGER);
+
+            out.println("INSTALL_OK installId=" + installId + " version=" + VERSION_ID
+                    + " backup=" + backup.directory().getFileName());
+            out.println("BACKUP files=" + backup.files().size() + " created=" + created.size()
+                    + " dir=" + backup.directory());
+            return ledger;
+        } catch (InstallRefusal failed) {
+            rollbackOrDiscard(root, backup, written, failed);
+            throw failed;
         }
-        java.util.Map<String, String> installed = new java.util.LinkedHashMap<>();
-        for (String relative : created) {
-            Path written = root.resolve(relative);
-            if (Files.isRegularFile(written)) {
-                installed.put(relative, Backup.sha256(written));
+    }
+
+    /**
+     * 失败边界：一笔都没落盘 → 只收回本轮备份；已经落过盘 → 先用本轮备份把替换过的文件还原、
+     * 把我们新建的文件删掉，再收回备份。
+     *
+     * <p>只删备份就够了的形态只有「还没动实例」。一旦某一笔已经落盘（典型是 {@code --reinstall}
+     * 替换了既有版本 json），那份原件只存在于本轮备份里——这时删备份等于把原件一起删掉。
+     */
+    private static void rollbackOrDiscard(Path root, Backup.Done backup, List<String> written, InstallRefusal failed) {
+        if (!written.isEmpty()) {
+            restoreFromBackup(root, backup, written, failed);
+        }
+        discardBackupDirectory(root, backup.directory(), failed);
+    }
+
+    private static void restoreFromBackup(Path root, Backup.Done backup, List<String> written, InstallRefusal failed) {
+        for (java.util.Map.Entry<String, String> entry : backup.files().entrySet()) {
+            Path source = backup.directory().resolve("files").resolve(entry.getKey());
+            try {
+                Backup.writeAtomically(root.resolve(entry.getKey()), Files.readAllBytes(source));
+            } catch (IOException stuck) {
+                throw new InstallRefusal(InstallCodes.INSTALL_ROLLBACK_MISMATCH,
+                        "失败后还原不下去（" + entry.getKey() + "）：" + stuck + "；原拒绝 " + failed.line()
+                                + "；本轮备份留在 " + backup.directory());
             }
         }
-        InstallLedger ledger = new InstallLedger(installId, TOOL_VERSION, bootJarVersion,
-                backup.directory().getFileName().toString(), created, java.util.Map.copyOf(installed));
-        write(ledgerPath, ledger.toJsonBytes());
+        for (String relative : written) {
+            if (backup.files().containsKey(relative)) {
+                continue;
+            }
+            Path file = root.resolve(relative);
+            try {
+                Files.deleteIfExists(file);
+                Backup.pruneEmptyParents(root, file.getParent());
+            } catch (IOException stuck) {
+                throw new InstallRefusal(InstallCodes.INSTALL_ROLLBACK_MISMATCH,
+                        "失败后删不掉我们新建的文件（" + relative + "）：" + stuck + "；原拒绝 " + failed.line()
+                                + "；本轮备份留在 " + backup.directory());
+            }
+        }
+        for (java.util.Map.Entry<String, String> entry : backup.files().entrySet()) {
+            if (!Backup.sha256(root.resolve(entry.getKey())).equals(entry.getValue())) {
+                throw new InstallRefusal(InstallCodes.INSTALL_ROLLBACK_MISMATCH,
+                        "还原后哈希不符：" + entry.getKey() + "；原拒绝 " + failed.line()
+                                + "；本轮备份留在 " + backup.directory());
+            }
+        }
+    }
 
-        out.println("INSTALL_OK installId=" + installId + " version=" + VERSION_ID
-                + " backup=" + backup.directory().getFileName());
-        out.println("BACKUP files=" + backup.files().size() + " created=" + created.size()
-                + " dir=" + backup.directory());
-        return ledger;
+    /** 删掉本轮刚建的备份目录（含它在 {@code unimute-backup/} 下成为空目录的那一层）。 */
+    private static void discardBackupDirectory(Path root, Path directory, InstallRefusal failed) {
+        try {
+            try (java.util.stream.Stream<Path> walk = Files.walk(directory)) {
+                for (Path path : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(path);
+                }
+            }
+            Backup.pruneEmptyParents(root, directory.getParent());
+        } catch (IOException stuck) {
+            // 原拒绝要保住（它是这次失败的真因），同时不许把「备份没收回」藏起来。
+            throw new InstallRefusal(InstallCodes.INSTALL_BACKUP_FAILED,
+                    "拒绝后删不掉本轮备份（" + directory + "）：" + stuck + "；原拒绝 " + failed.line());
+        }
     }
 
     private static byte[] readBootJar(Path bootJar) {

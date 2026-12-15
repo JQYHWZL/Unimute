@@ -382,6 +382,7 @@ public final class BootProgress implements AutoCloseable {
             case ABSENT -> "absent";
             case EMPTY -> "empty";
             case PRESENT -> "present";
+            case LEGACY_FORMAT -> "shape-unknown";
             case UNREADABLE -> throw new IllegalStateException("UNREADABLE 已由拒绝汇落过台账，不该走到这里");
         } + " lines=" + arbitration.lines().size()
                 + (arbitration.reason().isEmpty() ? "" : " reason=" + arbitration.reason()));
@@ -393,6 +394,17 @@ public final class BootProgress implements AutoCloseable {
      * <p>零模组就明说零模组；有模组就读 {@code unimute-report.json}，<b>报告里写什么就显示什么</b>：
      * 被拒的模组也占一行，状态缺了就写「未知」，读不到就写「报告不可用」——空列表会被读成「没有模组」。
      */
+    /**
+     * 宿主把裁决摘要写完之后的第二次读：第一次读发生在装配之前，那时文件还不存在，
+     * 那一行 {@code arbitration=absent} 说的是「读的时点比写的时点早」，不是「没有说明」。
+     *
+     * <p>这一格显示的是文件里写的内容，所以必须在写完之后再读一次——顺序问题只能靠顺序解决。
+     */
+    public void arbitrationWritten(Path file) {
+        recordNotes(file.toAbsolutePath().getParent());
+        out.println("UNIMUTE_PROGRESS arbitrationRead=after-host-write file=" + file);
+    }
+
     public void begin(Path gameDirectory, List<Path> modJars) {
         out.println("UNIMUTE_PROGRESS mods=" + modJars.size());
         recordNotes(gameDirectory);
@@ -628,20 +640,55 @@ public final class BootProgress implements AutoCloseable {
      *
      * <p>四档用四句话，其中「宿主没写」与「写了但空」都<b>不进</b>「0 条」那个形状——把这两件事写成 0，
      * 玩家会以为本次启动确实干干净净，而其中一种是我们的写方没做到。
+     *
+     * <p>{@code ABSENT} 再分两态（{@link #absentShape}）：**本次启动还没走到仲裁那一步**，与
+     * **这一版宿主根本不写这个文件**（界面比加载器新）。两者的下一步动作完全不同——前者是等，后者是换宿主；
+     * 合成一句「加载器没有写入状态」等于把玩家丢在原地。
      */
     private String notesHeaderText() {
         SplashArbitration.Snapshot snapshot = arbitration;
         return switch (snapshot.status()) {
-            case PRESENT -> snapshot.lines().size() + " " + text.get("noteLines");
-            case ABSENT -> text.get("notesNone");
+            case PRESENT -> SplashArbitration.items(snapshot.lines()) + " " + text.get("noteLines");
+            case ABSENT -> text.get(absentShape(seen) == AbsentShape.UNREACHED
+                    ? "notesAbsentUnreached"
+                    : "notesAbsentNoWriter");
             case EMPTY -> text.get("notesEmpty");
             case UNREADABLE -> text.get("notesUnreadable");
+            case LEGACY_FORMAT -> text.get("notesLegacyFormat");
         };
+    }
+
+    /** {@code ABSENT} 的两态：宿主到底走没走到流水线。 */
+    enum AbsentShape {
+        /** 宿主连第一条自己的台账都没打：本次启动还没走到仲裁那一步（可能是拒绝、可能是没接管）。 */
+        UNREACHED,
+        /** 宿主打了自己的台账，却没写说明文件：这一版宿主不写（界面比加载器新）。 */
+        NO_WRITER
+    }
+
+    /**
+     * {@code ABSENT} 该说哪一句（纯函数，两向都钉）：
+     *
+     * <p>只有**宿主自己打的**那三条标记算数（{@link SplashStep#CLASS_TABLE}、{@link SplashStep#INJECT}、
+     * {@link SplashStep#ENTRYPOINT}）。客户端日志那三格（主类执行 / 点火 / 窗口）**不计**——
+     * 原版直通（宿主没接管）时它们照样会出现，拿它当「宿主跑过了」的证据就会把「没接管」说成「宿主旧」。
+     */
+    static AbsentShape absentShape(java.util.Set<SplashStep> observed) {
+        for (SplashStep step : List.of(SplashStep.CLASS_TABLE, SplashStep.INJECT, SplashStep.ENTRYPOINT)) {
+            if (observed.contains(step)) {
+                return AbsentShape.NO_WRITER;
+            }
+        }
+        return AbsentShape.UNREACHED;
     }
 
     /** 说明格的下行：第一条原文（写方给的行是 ASCII，符合早期界面口径）；没有内容时说出是哪个文件。 */
     private String notesLineText() {
         SplashArbitration.Snapshot snapshot = arbitration;
+        if (snapshot.status() == SplashArbitration.Status.LEGACY_FORMAT) {
+            // 形状不认识时仍然把第一条原文摊出来：玩家据此能看出写方到底写了什么，不必再翻文件。
+            return "· " + snapshot.lines().get(0);
+        }
         if (!snapshot.available()) {
             return text.get("notesFile") + ": " + SplashArbitration.SUMMARY_FILE;
         }
@@ -654,7 +701,7 @@ public final class BootProgress implements AutoCloseable {
         return switch (arbitration.status()) {
             case PRESENT -> new java.awt.Color(0xFFD08A);
             case ABSENT -> new java.awt.Color(0x8A8A8A);
-            case EMPTY, UNREADABLE -> new java.awt.Color(0xFF9A9A);
+            case EMPTY, UNREADABLE, LEGACY_FORMAT -> new java.awt.Color(0xFF9A9A);
         };
     }
 

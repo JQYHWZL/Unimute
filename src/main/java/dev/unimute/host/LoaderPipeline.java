@@ -134,6 +134,14 @@ public final class LoaderPipeline {
      */
     private final List<ArtifactOutcome> artifactOutcomes = new ArrayList<>();
 
+    /**
+     * 本次只当**提供方**、不参与判决的模组（{@code --inventory} 那边转出来的）。
+     *
+     * <p>它们进依赖求值的候选表与夹带清单，<b>不进</b> {@link #artifactOutcomes}、不进 {@code LOAD_ARTIFACT}
+     * 行、不进通过率分母：「没判过」的件出现在分母里，比「提供方找不到」更贵——前者会让通过率凭空变好看。
+     */
+    private final List<UmIr.Mod> inventoryMods = new ArrayList<>();
+
     /** 能力缺口造成的欠账（{@code UNMAPPED_DECLARATIONS} 一族）：默认继续加载，进启动摘要逐条写。 */
     private final List<String> unmappedDebts = new ArrayList<>();
 
@@ -553,10 +561,22 @@ public final class LoaderPipeline {
      * <p>宿主作答的身份（{@code minecraft} / {@code forge} / …）不扣掉声明，改为按「已提供 id」交给求值器：
      * 同一条结论，但会留下第 0 档的解析记录——扣掉的做法让「这件声明为谁满足」在报表里不存在。
      */
-    private DependencyGraph.Outcome resolveDependencies(List<UmIr.Mod> mods) {
+    private DependencyGraph.Outcome resolveDependencies(List<UmIr.Mod> mods, List<UmIr.Mod> inventory) {
         List<String> missingBundled = new ArrayList<>();
         List<DependencySources.Candidate> candidates = new ArrayList<>();
+        // 候选表从「判定集合 + 提供方集合」合并建：提供方可能只出现在 inventory 里（玩家把它装在另一批）。
+        // 判定集合仍是 mods——inventory 的件不许因此获得判决，只许被当成「谁提供了这个 id」。
+        List<UmIr.Mod> providers = new ArrayList<>(mods);
+        java.util.Set<String> knownIds = new java.util.LinkedHashSet<>();
         for (UmIr.Mod mod : mods) {
+            knownIds.add(mod.artifact().fileName() + "|" + mod.mod().id());
+        }
+        for (UmIr.Mod mod : inventory) {
+            if (knownIds.add(mod.artifact().fileName() + "|" + mod.mod().id())) {
+                providers.add(mod);
+            }
+        }
+        for (UmIr.Mod mod : providers) {
             String modId = mod.mod().id();
             String fileName = mod.artifact().fileName();
             // 内嵌模块（JiJ）的 `artifact().fileName()` 是**内层 jar 名**，而 `bundledByArtifact` 与
@@ -907,8 +927,38 @@ public final class LoaderPipeline {
         AccessWidenerEngine.install(wideners);
     }
 
-    /** CONVERT 阶段：制品 → UMIR。任一份制品被拒绝即整体拒绝（CLS-006）。 */
+    /** CONVERT 阶段（判定集合 = 提供方集合）：制品 → UMIR。任一份制品被拒绝即整体拒绝（CLS-006）。 */
     public Stage convert(List<Path> ordered) throws IOException {
+        return convert(ordered, List.of());
+    }
+
+    /**
+     * CONVERT 阶段：判定 {@code ordered}，另把 {@code inventory} 里**不在判定集合内**的件当提供方取材。
+     *
+     * <p><b>取材与入账必须分开</b>：inventory 的件要给出 {@code UmIr.Mod} 与它的夹带清单（第 3 档），
+     * 否则「提供方在另一个集合里」这种形态永远解不出；但它们不许落进 {@code artifactOutcomes}、不许进
+     * {@code LOAD_ARTIFACT} 行、不许进分母——那些是「判过的件」的账。
+     */
+    public Stage convert(List<Path> ordered, List<Path> inventory) throws IOException {
+        Stage judged = convertJudged(ordered);
+        java.util.Set<Path> judgedPaths = new java.util.LinkedHashSet<>();
+        for (Path path : ordered) {
+            judgedPaths.add(path.toAbsolutePath().normalize());
+        }
+        for (Path path : inventory) {
+            if (judgedPaths.contains(path.toAbsolutePath().normalize())) {
+                continue;
+            }
+            Stage outcome = convertOne(path);
+            if (outcome instanceof Stage.Converted converted) {
+                inventoryMods.addAll(converted.mods());
+            }
+            // 取材失败不记账也不拒绝：inventory 是「我们手上有哪些提供方」的线索，不是判决对象。
+        }
+        return judged;
+    }
+
+    private Stage convertJudged(List<Path> ordered) throws IOException {
         List<UmIr.Mod> mods = new ArrayList<>();
         // 单元是制品级事实：逐件收，合并成这一批的清单（与 mods 的合并同源，不重新展开一遍）。
         List<UmIr.LoadUnit> units = new ArrayList<>();
@@ -1649,24 +1699,97 @@ public final class LoaderPipeline {
      * <p>为什么单独一个方法而不是写在 {@code preflight} 里：{@code preflight} 会被缺口轮次重复调用，
      * 而这里必须只有第一次到达。
      */
-    private void judgeMemberNamespace() {
+    private void judgeMemberNamespace(dev.unimute.preflight.MixinPreflight.Plan plan) {
+        List<dev.unimute.plan.MemberAddition> gated = gatedByAcceptedPlans(memberAdditions, plan);
         dev.unimute.plan.MemberNamespacePlan.Decision members =
-                dev.unimute.plan.MemberNamespacePlan.decide(MEMBER_NAMESPACE_RULES, memberAdditions, configRoot);
+                dev.unimute.plan.MemberNamespacePlan.decide(MEMBER_NAMESPACE_RULES, gated, configRoot);
         members.ledger().forEach(line -> formatNotes.add("member-namespace " + line));
         members.risks().forEach(line -> formatNotes.add("member-namespace " + line));
         // 渲染档风险行：单独一节，带既有码；**只做展示**，不参与 gaps 计数、不改变任何判决。
         // 与 decide() 同处一次判定，所以每次加载只打一遍（重判不重复打印）。
         java.util.List<dev.unimute.plan.MemberNamespacePlan.RenderRiskLine> renderRisks =
-                dev.unimute.plan.MemberNamespacePlan.renderRiskLines(memberAdditions);
+                dev.unimute.plan.MemberNamespacePlan.renderRiskLines(gated);
         renderRisks.forEach(line -> formatNotes.add("member-namespace-render " + line.code() + " " + line.text()));
         formatNotes.add("member-namespace-render rows=" + renderRisks.size() + " gaps-source=unchanged");
-        formatNotes.add("member-namespace renamed=" + members.renamed() + " facts=" + memberAdditions.size()
+        formatNotes.add("member-namespace renamed=" + members.renamed() + " facts=" + gated.size()
+                + "/" + memberAdditions.size()
                 + " store=" + members.store().map(java.nio.file.Path::toString).orElse("none"));
         if (configRoot == null) {
             formatNotes.add("member-namespace store=none —— 本次没有游戏目录，改谁不落盘，"
                     + "下次启动可能改另一个人（这是事实，不是警告）");
         }
         memberNamespace = members;
+    }
+
+    /**
+     * 事实门：只有「本次**至少有一条被接受的注入计划**」的宿主类上的成员才进改名表。
+     *
+     * <p>为什么必须这一道门：合入是由计划驱动的（{@code MixinMerge} 只对「有计划的宿主类」被调用），
+     * 没有计划 ⇒ 那个 {@code @Unique} 成员**根本没有进宿主字节**。而 IR 侧的事实是「这个 mixin 声明了它、
+     * 目标是那个类」——两句话都对，但对的不是同一件事：按 IR 排改名，就会去改一条根本不存在的声明。
+     * 2026-12-16 的 {@code MEMBER_NAMESPACE_DECLARATION_ABSENT}（{@code class_310#probeI}）就是这一形态：
+     * 探针的 {@code @Inject(method="tick")} 是裸 mojmap 名且没有 refmap，选择器没解析成计划。
+     *
+     * <p>不做的事：不替这类成员补回退、不把它们记成缺口——它们是「没合入」的事实，由注入侧的
+     * {@code TARGET_METHOD_ABSENT} 一类台账负责说话；这里只负责**不按它们排改名**，并留一行说明。
+     */
+    List<dev.unimute.plan.MemberAddition> gatedByAcceptedPlans(
+            List<dev.unimute.plan.MemberAddition> facts, dev.unimute.preflight.MixinPreflight.Plan plan) {
+        // 判据粒度是 **(mixin, 宿主类) 这一对**，不是宿主类：只按宿主类开门的后果是「同一宿主上任何一个
+        // 有计划的 mixin 都能替别人开门」——2026-12-16 gate 重跑就是被这个粒度放过的（探针自己没计划，
+        // 而同批里 fabric-api 一类的客户端 mixin 在 class_310 上有计划）。
+        java.util.Set<String> plannedPairs = new java.util.LinkedHashSet<>();
+        for (java.util.List<dev.unimute.preflight.MixinPreflight.SlotClaim> claims : plan.bySlot().values()) {
+            for (dev.unimute.preflight.MixinPreflight.SlotClaim claim : claims) {
+                plannedPairs.add(mixinOf(claim.declaredBy()) + "|" + claim.targetClass().replace('.', '/'));
+            }
+        }
+        List<dev.unimute.plan.MemberAddition> gated = new ArrayList<>();
+        java.util.Set<String> dropped = new java.util.TreeSet<>();
+        for (dev.unimute.plan.MemberAddition fact : facts) {
+            String owner = fact.key().owner().replace('.', '/');
+            String pair = mixinOf(fact.sourceRef()) + "|" + owner;
+            if (plannedPairs.contains(pair)) {
+                gated.add(fact);
+            } else {
+                dropped.add(pair);
+            }
+        }
+        formatNotesForGate(dropped, facts.size() - gated.size());
+        return List.copyOf(gated);
+    }
+
+    /**
+     * 事实/计划里的 mixin 身份：{@code MemberAddition.sourceRef} 形如 {@code 类名#成员}，
+     * {@code SlotClaim.declaredBy} 就是类名本身。两侧都归一化成内部名（斜杠），否则点分/斜杠混用会让求交永远为空。
+     */
+    static String mixinOf(String sourceRef) {
+        int hash = sourceRef.indexOf('#');
+        String owner = hash < 0 ? sourceRef : sourceRef.substring(0, hash);
+        return owner.trim().replace('.', '/');
+    }
+
+    /**
+     * 门这一行的自证：挡掉了什么要说清，**一条没挡也要打一行**。
+     *
+     * <p>为什么空集也打：{@code renamed=… facts=gated/total} 只有在读者已经知道它隐含 {@code gated == total}
+     * 时才够用，而下一个读日志的人不会知道。判据要在日志里自证，不靠读者推理——所以两种结局各有一行，
+     * 且都带 {@code facts-dropped=}，一眼能分清「门没挡东西」与「日志里根本没有门」。
+     */
+    private void formatNotesForGate(java.util.Set<String> droppedPairs, int droppedFacts) {
+        String line = droppedPairs.isEmpty()
+                ? "MEMBER_NAMESPACE gate=accepted-plan pairs-dropped=0 facts-dropped=0"
+                        + " —— 每条改名事实的 (mixin, 宿主类) 本次都有被接受的计划，门没有挡掉任何一条"
+                        + "（空集也打这一行：判据在日志里自证，不靠读者推理）"
+                : "MEMBER_NAMESPACE gate=no-accepted-plan pairs-dropped=" + droppedPairs.size() + " "
+                        + droppedPairs + " facts-dropped=" + droppedFacts
+                        + " —— 这些 (mixin, 宿主类) 本次一条注入计划都没被接受，成员不会进宿主字节，"
+                        + "改名表不许按它们排（MEMBER_NAMESPACE_DECLARATION_ABSENT 的直接成因，归 LOADER_DEFECT："
+                        + "是我们判据的粒度错，不是模组缺声明）";
+        formatNotes.add("member-namespace " + line.substring("MEMBER_NAMESPACE ".length()));
+        // 判决行在 stdout：这一行必须**在**任何改写/拒绝之前落到 stdout，否则最需要它的那次运行里读不到
+        // （2026-12-16：崩在 InjectionWiring，摘要从未生成，日志里一行 gate= 都找不到）。
+        System.out.println(line);
     }
 
 
@@ -1723,15 +1846,14 @@ public final class LoaderPipeline {
                     ir.mod().id(), targets, threadEntryNamed, provided, clinitLanding, landings));
         }
         int renderUnits = 0;
-        for (dev.unimute.plan.RenderTier.Subject subject : subjects) {
-            if (RENDER_PIPELINE_REPLACING.contains(subject.unitId())) {
-                formatNotes.add("render-tier pipeline-replacing unit=" + subject.unitId() + " source=self-id");
-            }
-        }
         for (dev.unimute.plan.RenderTier.Verdict verdict
                 : dev.unimute.plan.RenderTier.classify(subjects, RENDER_PIPELINE_REPLACING)) {
             if (verdict.renderTarget()) {
                 renderUnits++;
+            }
+            if (verdict.pipelineReplacing()) {
+                // 判据在 RenderTier 里算过一次，这里只印它的结论——不再自己查集合。
+                formatNotes.add("render-tier pipeline-replacing unit=" + verdict.unitId() + " source=self-id");
             }
             for (String line : verdict.risks()) {
                 formatNotes.add("render-tier " + line);
@@ -1757,26 +1879,33 @@ public final class LoaderPipeline {
                         .clause(debt.clause()).subject(debt.subject()).detail(debt.detail()).render());
             }
         }
-        // P5：成员命名空间的裁定必须在任何字节被改写之前做完，结果装进字节层（ModByteProjection / InjectionWiring）。
-        // 只做一次：本方法在缺口轮次里会被再调（摘掉注入声明再判一次），重算会把同一批事实再裁定一遍，
-        // 而字节层已经按上一轮的结论改过名——两层前缀就是这么叠出来的。事实在转换期已经收齐，不会因再判而变。
-        if (memberNamespace == null) {
-            judgeMemberNamespace();
-        }
-        MemberNamespace.install(memberNamespace.renames());
         renderTierLines(mods);
         MixinPreflight.Result result = preflight.check(mods, host);
         if (result instanceof MixinPreflight.Result.Refused refused) {
             return new Stage.Refused(refused.refusals());
         }
-        if (result instanceof MixinPreflight.Result.Accepted accepted) {
-            return new Stage.Planned(accepted.plan());
+        if (!(result instanceof MixinPreflight.Result.Accepted accepted)) {
+            return new Stage.Refused(List.of(refuseUnknownOutcome(mods.get(0).artifact().fileName(), result)));
         }
-        return new Stage.Refused(List.of(refuseUnknownOutcome(mods.get(0).artifact().fileName(), result)));
+        // P5：成员命名空间的裁定必须在任何字节被改写之前做完（字节改写发生在 InjectionWiring.apply，
+        // 在 preflight 之后），但它必须**晚于注入计划**：合入由计划驱动，没有计划的宿主类根本不会有这些成员。
+        // 顺序颠倒的后果是拿 IR 的「声明」当「已发生」——2026-12-16 的 MEMBER_NAMESPACE_DECLARATION_ABSENT 就是它。
+        // 只做一次：本方法在缺口轮次里会被再调（摘掉注入声明再判一次），重算会把同一批事实再裁定一遍，
+        // 而字节层已经按上一轮的结论改过名——两层前缀就是这么叠出来的。
+        if (memberNamespace == null) {
+            judgeMemberNamespace(accepted.plan());
+        }
+        MemberNamespace.install(memberNamespace.renames());
+        return new Stage.Planned(accepted.plan());
     }
 
     public Verdict load(List<Path> modJars, InjectionTargetRegistry host) throws IOException {
-        Stage converted = convert(ordered(modJars));
+        return load(modJars, List.of(), host);
+    }
+
+    /** 判定 {@code modJars}，另把 {@code inventory} 当提供方（不判、不进分母）。 */
+    public Verdict load(List<Path> modJars, List<Path> inventory, InjectionTargetRegistry host) throws IOException {
+        Stage converted = convert(ordered(modJars), ordered(inventory));
         if (converted instanceof Stage.Refused refused) {
             return new Verdict.Refused(refused.refusals(), List.of());
         }
@@ -1790,7 +1919,7 @@ public final class LoaderPipeline {
         List<LoadRefusal> preflightRefusals = new ArrayList<>();
         // 依赖判定本身是「先收全部 modIds 与依赖声明、再一次判」——跨集合依赖（A 依赖 B、B 只是排在后面）
         // 因此成立；单件隔离才会产生「A 缺 B」那种假拒。收齐之后按 modId 归因，被拒的剔出去、其余继续。
-        DependencyGraph.Verdict dependencies = resolveDependencies(survivors).verdict();
+        DependencyGraph.Verdict dependencies = resolveDependencies(survivors, inventoryMods).verdict();
         if (dependencies instanceof DependencyGraph.Verdict.Refused refusedDependencies) {
             // 冲突类（依赖冲突）一律整组拒绝：不做「先到者胜、后者摘掉」，那等于替玩家挑一个模组。
             if (refusedDependencies.refusals().stream().anyMatch(LoaderPipeline::isConflict)) {

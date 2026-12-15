@@ -145,12 +145,15 @@ public interface InjectionTargetRegistry {
          * 日志与拒绝理由里的同一行写法：
          * {@code coverage=COMPLETE libs=3 source=client-jar+libraries provenance=none}。
          *
-         * <p>没有库条数时印 {@code libs=?}，**不印 {@code libs=0}**：那一栏的用途是「我们凭什么说索引完整」，
-         * 一个没取到的 0 会把「不知道」读成「一条都没并」，而后者恰恰是「索引不全」的证据——同一行字，
-         * 两个相反的结论。问号让人回去补证据，0 让人直接下判断。
+         * <p>没有库条数时印 {@code libs=absent}，**不印 {@code libs=0}，也不再印 {@code libs=?}**：
+         * 那一栏的用途是「我们凭什么说索引完整」，一个没取到的 0 会把「不知道」读成「一条都没并」，
+         * 而后者恰恰是「索引不全」的证据——同一行字，两个相反的结论。
+         *
+         * <p>问号同样不合格：`?` 与 `absent` 指向同一个事实却长得像两种来源，读的人会以为有两处产出方。
+         * 「不知道」在报表里只有一个写法：{@code absent}（缺席是显式事实，不是留白）。
          */
         public String describe() {
-            String libs = libraryJarCount != null ? Integer.toString(libraryJarCount) : "?";
+            String libs = libraryJarCount != null ? Integer.toString(libraryJarCount) : "absent";
             return "coverage=" + coverage + " libs=" + libs + " " + source.describe();
         }
     }
@@ -226,6 +229,27 @@ public interface InjectionTargetRegistry {
             public Member {
                 requireText(name, "member.name");
                 requireText(descriptor, "member.descriptor");
+            }
+        }
+
+        /**
+         * 目标**不适用**：目标链依赖的类由第三方模组提供、而那个模组不在本次集合里。
+         *
+         * <p>为什么必须与 {@link Unresolved} 分开：这不是「我们没做到」，也不是「模组写坏了」——
+         * 是玩家没装那件可选兼容的模组。记成缺口会把玩家的安装事实算成我们的债；不记又成了静默少做。
+         * 所以它带一枚**台账码**（{@code SKIPPED_OPTIONAL_TARGET}），由消费方记一行可见的「跳过」，
+         * 既不产生 refusal、也不进 gaps 与分母。
+         *
+         * <p>{@code reason} 不许为空：跳过不留痕就还是静默少做（与本类
+         * {@code preflight/MixinPreflight.OptionalMixinInapplicable} 同一条规矩）。
+         */
+        record Skipped(String targetClass, String member, String ledgerCode, String reason)
+                implements Resolution {
+            public Skipped {
+                requireText(targetClass, "targetClass");
+                requireText(member, "member");
+                requireText(ledgerCode, "ledgerCode");
+                requireText(reason, "reason");
             }
         }
 

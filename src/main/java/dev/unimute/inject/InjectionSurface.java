@@ -134,7 +134,8 @@ public record InjectionSurface(
                     case REDIRECT -> Kind.REDIRECT;
                     case INJECT -> Kind.INJECT;
                     case ACCESSOR, INVOKER -> Kind.ACCESSOR;
-                    case MODIFY_ARG, MODIFY_VARIABLE, MODIFY_CONSTANT -> Kind.OTHERS;
+                    case MODIFY_ARG, MODIFY_VARIABLE, MODIFY_CONSTANT,
+                            MODIFY_EXPRESSION_VALUE, MODIFY_RETURN_VALUE -> Kind.OTHERS;
                 };
             }
         }

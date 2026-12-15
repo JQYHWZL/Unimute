@@ -39,6 +39,21 @@ on:
         options: [none, probe]
         required: false
         default: none
+      entry_class:
+        # 入口主类：留空 = 我们的入口（默认）。填 net.minecraft.client.main.Main 就是
+        # 「卸载后用原版主类起一次」那条验法——脚本里解析一次，别在调用方重建命令行
+        # （实测有人为换主类去拆再拼渲染好的命令行，四次全死在引号/空格上）。
+        description: '入口主类全限定名（留空 = dev.unimute.boot.UnimuteEntry）'
+        required: false
+        default: ''
+      stop_when:
+        # 目标式停止：进世界 + 累计够 N 条 END_CLIENT_TICK 就主动停，判 judgement=goal。
+        # 为什么需要它：不给的话 healthy 客户端只有「跑到 deadline 被杀」一个结局，于是
+        # `stop=deadline` + `judgement=none` 成了**成功形态的默认值**（run 49350882479、49364931788 都是这样），
+        # 报表上「跑得动」与「跑不动」同形。留空 = 不启用（与旧行为一致）。
+        description: '到达目标就主动停：world-ticks[:N]（默认 N=20）；留空 = 只在 --timeout 到点时停'
+        required: false
+        default: 'world-ticks'
 
 permissions:
   contents: read
@@ -170,13 +185,22 @@ jobs:
           cat "$SANDBOX/run/options.txt"
 
       - name: Launch under Xvfb
+        env:
+          INPUT_ENTRY_CLASS: ${{ inputs.entry_class }}
         run: |
           set -euo pipefail
+          entry_class_arg=()
+          if [ -n "${INPUT_ENTRY_CLASS:-}" ]; then
+            entry_class_arg=(--entry-class "$INPUT_ENTRY_CLASS")
+          fi
+          echo "SANDBOX_ENTRY_CLASS requested=${INPUT_ENTRY_CLASS:-<default>} argv=${entry_class_arg[*]:-<none>}"
           xvfb-run -a -s "-screen 0 854x480x24" \
             bash scripts/sandbox-run.sh --sandbox "$SANDBOX" \
               --timeout "${{ inputs.timeout_seconds }}" \
               --log "$SANDBOX/out/run.log" \
               --entry-jar "$SANDBOX/dist-entry.jar" \
+              "${entry_class_arg[@]}" \
+              --stop-when "${{ inputs.stop_when }}" \
               --quickplay unimute-probe
         continue-on-error: true
 
@@ -197,12 +221,69 @@ jobs:
           if [ "${{ inputs.mods }}" = "probe" ]; then extra="--expect-entrypoint"; fi
           bash scripts/sandbox-evidence.sh --log "$SANDBOX/out/run.log" --machine cloud $extra
 
+      # 报表侧要的机器可读产物：`unimute-report.json` 写在 gameDir 根下，之前**完全没上传**——
+      # 于是 two-face-report.sh 的计划面只能写 MISS。这里把它带出来，且**缺失要响亮**：
+      # 默默没有正是今天的形态（报表侧只看到一个空栏，不知道是「没生成」还是「没上传」）。
+      - name: Collect unimute-report.json (fail loudly when absent)
+        if: always()
+        run: |
+          set -uo pipefail
+          src="$SANDBOX/run/unimute-report.json"
+          mkdir -p build/unimute-report
+          if [ -f "$src" ]; then
+            cp "$src" build/unimute-report/
+            echo "UNIMUTE_REPORT present=yes path=$src bytes=$(wc -c < "$src")"
+          else
+            echo "UNIMUTE_REPORT present=no path=$src"
+            echo "--- gameDir 实际内容（$SANDBOX/run）："
+            ls -la "$SANDBOX/run" 2>&1 | head -40
+            echo "UNIMUTE_REPORT_MISSING kind=report-not-written —— 启动没写报表或写到了别处；不许绿着没产物"
+            exit 1
+          fi
+
+      - name: Upload unimute-report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unimute-report-${{ github.run_id }}
+          path: build/unimute-report
+          if-no-files-found: warn
+          retention-days: 7
+
+      # 日志摘要：`out/run.log` 一直是上传了的，但 **CI 日志里没有摘要**，于是「它停在哪儿」必须下 artifact 才知道——
+      # 真实代价：只看 run 页会把「跑满 900 秒被 deadline 杀」读成「卡在出生区 95%」（run 49350882479 就是被这么读错的）。
+      # 三行把这件事放回 run 页上；缺失同样响亮：先 ls 目录再 fail（与 unimute-report 那条同形），不许绿着没证据。
+      - name: Summarize sandbox log (fail loudly when absent)
+        if: always()
+        run: |
+          set -uo pipefail
+          src="$SANDBOX/out/run.log"
+          if [ -f "$src" ]; then
+            bytes=$(wc -c < "$src")
+            lines=$(wc -l < "$src")
+            tail_line=$(tail -n 1 "$src")
+            echo "SANDBOX_LOG bytes=$bytes lines=$lines tail=$tail_line"
+            prog_first=$(grep -a 'Preparing spawn area' "$src" | head -n 1 || true)
+            prog_last=$(grep -a 'Preparing spawn area' "$src" | tail -n 1 || true)
+            prog_count=$(grep -ac 'Preparing spawn area' "$src" || true)
+            echo "SANDBOX_LOG_PROGRESS raw-grep=${prog_count:-0} first=$prog_first last=$prog_last"
+            tick_last=$(grep -a 'client-tick point=' "$src" | tail -n 1 || true)
+            echo "SANDBOX_LOG_TICKS last=${tick_last:-none}"
+          else
+            echo "SANDBOX_LOG present=no path=$src"
+            echo "--- out 目录实际内容（$SANDBOX/out）："
+            ls -la "$SANDBOX/out" 2>&1 | head -40
+            echo "SANDBOX_LOG_MISSING kind=log-not-written —— 启动没写日志或写到了别处；不许绿着没证据"
+            exit 1
+          fi
+
       - name: Upload sandbox log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sandbox-${{ github.sha }}
+          name: sandbox-logs-${{ github.run_id }}
           path: |
             .sandbox/out/
             glx.txt
+          if-no-files-found: error
           retention-days: 7

@@ -19,6 +19,7 @@ import dev.unimute.adapt.registry.RegistryScanResult;
 import dev.unimute.adapt.registry.UnmappedRegistryCall;
 import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.failure.LoadRefusal;
+import dev.unimute.failure.Refusals;
 import dev.unimute.ir.UmIr;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -272,9 +273,19 @@ public final class HostRunner implements AutoCloseable {
             requireText(declaration, "gap.declaration");
         }
 
-        /** 一行可审计记录：{@code GAP <code> mod=<id> decl=<声明>}。 */
+        /**
+         * 一行可审计记录：{@code GAP <code> mod=<id> decl=<声明>}。
+         *
+         * <p><b>{@code decl=} 那一段默认不出，{@code -Dunimute.verboseEventGaps=true} 才出</b>
+         * （只对事件缺口生效）：同一条事件声明此前会被印两遍——一遍是这里带 {@code decl=} 的形式，
+         * 一遍是启动摘要里「放弃：…」那条玩家视图。按行聚合时整批数字因此翻倍（实测 curios 48 行 =
+         * 23 条真实缺口 × 2 + 汇总 1 + 提示 1）。判据是「一件事一行」：玩家视图常显，
+         * 排查视图收进开关，两边都不丢信息。
+         */
         public String line() {
-            return "GAP " + code + " mod=" + modId + " decl=" + declaration;
+            boolean verbose = Boolean.getBoolean("unimute.verboseEventGaps");
+            boolean eventGap = dev.unimute.failure.CapabilityGapCodes.Code.EVENT_UNMAPPED.code().equals(code);
+            return "GAP " + code + " mod=" + modId + (eventGap && !verbose ? "" : " decl=" + declaration);
         }
     }
 
@@ -514,7 +525,14 @@ public final class HostRunner implements AutoCloseable {
      */
     static Map<String, ModClassLoader> openModLoaders(
             List<UmIr.Mod> mods, Map<String, Path> jarsByFileName, ClassLoader parent) throws IOException {
-        return openModLoaders(mods, jarsByFileName, parent, null);
+        return openModLoaders(mods, jarsByFileName, parent, null, null);
+    }
+
+    /** 同上，带唯一类集合，但不问玩家（夹具与没有界面的调用方）。 */
+    static Map<String, ModClassLoader> openModLoaders(
+            List<UmIr.Mod> mods, Map<String, Path> jarsByFileName, ClassLoader parent, LoadClassSet classes)
+            throws IOException {
+        return openModLoaders(mods, jarsByFileName, parent, classes, null);
     }
 
     /**
@@ -525,10 +543,21 @@ public final class HostRunner implements AutoCloseable {
      *                （夹具 / 只跑单模组的路径），那时每个模组按自己的制品建一份。
      */
     static Map<String, ModClassLoader> openModLoaders(
-            List<UmIr.Mod> mods, Map<String, Path> jarsByFileName, ClassLoader parent, LoadClassSet classes)
+            List<UmIr.Mod> mods,
+            Map<String, Path> jarsByFileName,
+            ClassLoader parent,
+            LoadClassSet classes,
+            ContainerChoices.Choice choice)
             throws IOException {
         // 一次装载的容器身份从这里开始：上表若不清，同一 JVM 里同 id 装载两次会撞「元数据已经声明过了」。
         dev.unimute.host.shims.ForgeModContainers.reset();
+        // 一个 mod id 只对应一个容器（上游语义）。同一个 id 落在多件单元上是合法形态（两件父制品各带一份
+        // 同一个库），但容器只有一个：先按 payload 归类，同字节去重、不同字节带码拒绝——两条都不许落到
+        // 垫片那句「元数据已经声明过了」的 IllegalStateException 上（那会把整批装载打成 DID_NOT_RUN）。
+        ContainerPlan containerPlan = containerPlan(mods, choice);
+        for (String note : containerPlan.notes()) {
+            System.out.println(note);
+        }
         // 每个制品里**哪些容器是模组自己的**：先收齐再开加载器，因为「随包依赖库」正是补集——
         // 同一个制品里没有自己模组身份的那几层嵌套 jar（真机是 create…jar!/META-INF/jarjar/
         // Registrate-MC1.20-1.3.3.jar）不属于任何模组，但它们必须对**打包它的那个模组**可见，
@@ -546,7 +575,7 @@ public final class HostRunner implements AutoCloseable {
                             : ArtifactSources.outerFileName(artifact));
         }
         Map<String, ModClassLoader> opened = new LinkedHashMap<>();
-        for (UmIr.Mod mod : mods) {
+        for (UmIr.Mod mod : containerPlan.keep()) {
             Optional<Path> resolved = ArtifactSources.outerPath(jarsByFileName, mod.artifact().fileName());
             if (resolved.isEmpty()) {
                 // 同样不许抛：没有路径是我们的债，记一行、跳过这件的加载器，
@@ -611,6 +640,136 @@ public final class HostRunner implements AutoCloseable {
                     + " exposed=0：父加载器不是 HostClassLoader，宿主类里的注入代码解析不到模组类");
         }
         return opened;
+    }
+
+    /**
+     * 一次装载里「每件单元要不要建容器」的判决：同 id 多件单元按 payload 归类。
+     *
+     * <p>上游的容器是 <b>按 mod id</b> 建的（{@code ForgeModContainers.forMod(id)}），所以同一个 id 只能有一个容器。
+     * 而「同一个 id 落在多件单元上」本身是合法形态：两件父制品各自把同一个库打进 {@code META-INF/jars/}
+     * （{@code NESTED_LIBRARY_UNISOLATED} 隔离缺口）。此前这里没有归类，第二件直接把
+     * {@code ModContainer#declareMetadata} 调第二次 → 垫片抛「元数据已经声明过了」→ 整批 {@code DID_NOT_RUN}。
+     *
+     * <p>三档，与转换期同口径：
+     *
+     * <ul>
+     *   <li>同 id、payload 逐字节相同 → 留一份（按制品名字典序取第一个），其余跳过并打一行 note；</li>
+     *   <li>同 id、payload 不同 → {@link DuplicateModIdUnits} 带码拒绝（容器只有一个，谁生效无法决定，
+     *       不做先到者胜）；</li>
+     *   <li>不同 id → 原样通过。</li>
+     * </ul>
+     *
+     * <p>payload 身份取 {@code UmIr.Artifact#sha256()}——转换期记下的那一份字节摘要（内嵌单元是**内层 jar
+     * 自己的**字节，见 {@code SourceJar#sub}），不需要在这里重读 jar。
+     */
+    static ContainerPlan containerPlan(List<UmIr.Mod> mods) {
+        return containerPlan(mods, null);
+    }
+
+    /**
+     * 同上，另接「同 id 不同 payload 时问玩家用哪一份」的接缝。
+     *
+     * @param choice 玩家选择；{@code null} 表示没有接缝（夹具、或调用方明确不问）——那时不同 payload
+     *               一律按 {@link DuplicateModIdUnits} 带码拒绝，与接线前同形
+     */
+    static ContainerPlan containerPlan(List<UmIr.Mod> mods, ContainerChoices.Choice choice) {
+        Map<String, List<UmIr.Mod>> byId = new LinkedHashMap<>();
+        for (UmIr.Mod mod : mods) {
+            byId.computeIfAbsent(mod.mod().id(), unused -> new ArrayList<>()).add(mod);
+        }
+        List<UmIr.Mod> keep = new ArrayList<>();
+        List<String> notes = new ArrayList<>();
+        for (Map.Entry<String, List<UmIr.Mod>> entry : byId.entrySet()) {
+            List<UmIr.Mod> units = entry.getValue();
+            if (units.size() == 1) {
+                keep.add(units.get(0));
+                continue;
+            }
+            Set<String> payloads = new LinkedHashSet<>();
+            for (UmIr.Mod unit : units) {
+                payloads.add(unit.artifact().sha256());
+            }
+            if (payloads.size() > 1) {
+                Optional<String> picked = choice == null ? Optional.empty() : choice.decide(entry.getKey(), units);
+                if (picked.isEmpty()) {
+                    throw new DuplicateModIdUnits(entry.getKey(), units);
+                }
+                List<UmIr.Mod> sorted = new ArrayList<>(units);
+                sorted.sort(Comparator.comparing(unit -> unit.artifact().fileName()));
+                List<String> dropped = new ArrayList<>();
+                UmIr.Mod kept = null;
+                for (UmIr.Mod unit : sorted) {
+                    if (unit.artifact().fileName().equals(picked.get())) {
+                        kept = unit;
+                    } else {
+                        dropped.add(unit.artifact().fileName());
+                    }
+                }
+                if (kept == null) {
+                    // 选择回了一个不在这一批里的制品名：不许就地挑一个顶替，那是接线错。
+                    throw new IllegalStateException("容器选择回了不在这批里的制品：" + picked.get()
+                            + "（id=" + entry.getKey() + "，在场 " + sorted.stream()
+                                    .map(unit -> unit.artifact().fileName()).toList() + "）");
+                }
+                notes.add("同 id 多 payload，按玩家选择装载 id=" + entry.getKey() + " kept="
+                        + kept.artifact().fileName() + " dropped=" + String.join(",", dropped)
+                        + " sha256=" + kept.artifact().sha256()
+                        + " —— 一个 mod id 只对应一个容器；选择已落盘，下一次同集合不再问");
+                keep.add(kept);
+                continue;
+            }
+            List<UmIr.Mod> sorted = new ArrayList<>(units);
+            sorted.sort(Comparator.comparing(unit -> unit.artifact().fileName()));
+            List<String> dropped = new ArrayList<>();
+            for (int index = 1; index < sorted.size(); index++) {
+                dropped.add(sorted.get(index).artifact().fileName());
+            }
+            notes.add("同 id 同 payload，已去重 id=" + entry.getKey() + " kept="
+                    + sorted.get(0).artifact().fileName() + " dropped=" + String.join(",", dropped)
+                    + " sha256=" + sorted.get(0).artifact().sha256()
+                    + " —— 一个 mod id 只对应一个容器；两份字节相同，去重不少任何代码");
+            keep.add(sorted.get(0));
+        }
+        return new ContainerPlan(List.copyOf(keep), List.copyOf(notes));
+    }
+
+    /** 容器计划：留下建容器的单元 + 必须打出来的一行行 note（去重不是静默的）。 */
+    record ContainerPlan(List<UmIr.Mod> keep, List<String> notes) {}
+
+    /**
+     * 同一个 mod id 的多件单元 payload 不同：容器只有一个，谁生效无法决定。
+     *
+     * <p>带码（{@code MOD_ID_DECLARED_TWICE}，与转换期同一条码）抛给接缝层，由它折成带码拒绝——
+     * 它不是「加载器崩了」，所以不许落到 {@code MOD_LOADER_UNRESOLVED} 那条通用兜底上。
+     */
+    static final class DuplicateModIdUnits extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        private final String code = Refusals.MOD_ID_DECLARED_TWICE;
+
+        DuplicateModIdUnits(String modId, List<UmIr.Mod> units) {
+            super(detail(modId, units));
+        }
+
+        String code() {
+            return code;
+        }
+
+        private static String detail(String modId, List<UmIr.Mod> units) {
+            List<String> each = new ArrayList<>();
+            for (UmIr.Mod unit : units) {
+                String sha = unit.artifact().sha256();
+                // 指纹取前 12 位：界面选项里给的是 sha8（前 8 位），这里多给 4 位只为把两份报错日志也能区分开，
+                // 前 8 位与选项完全一致。
+                each.add(unit.artifact().fileName() + "#" + (sha.length() > 12 ? sha.substring(0, 12) : sha));
+            }
+            List<String> sorted = new ArrayList<>(each);
+            java.util.Collections.sort(sorted);
+            return "模组 id " + modId + " 落在 " + units.size() + " 件单元上，payload 不同："
+                    + String.join("、", sorted)
+                    + "；一个 mod id 只对应一个容器，谁生效无法决定——按重复声明带码拒绝，不做先到者胜";
+        }
     }
 
     /**
@@ -729,6 +888,7 @@ public final class HostRunner implements AutoCloseable {
         }
 
         collect(dispatch(EventKind.SERVER_STARTED, "started"), gaps, failures);
+        fireFabricServerStarted(out);
         for (int tick = 0; tick < ticks && failures.isEmpty(); tick++) {
             ClientHooks.TickDispatch start = clientHooks.fireTick(CLIENT_TICK_START, tick);
             ClientHooks.TickDispatch end = clientHooks.fireTick(CLIENT_TICK_END, tick);
@@ -1008,8 +1168,9 @@ public final class HostRunner implements AutoCloseable {
      *   <li>只认出类级注解、方法一条都没认出来 → 一条类级记录。同一件事只记一次，不与方法级叠加。</li>
      * </ul>
      */
-    private static List<EventScanResult> eventScansOf(String modId, EventSubscriberScanner.Scan subscribers) {
-        if (!subscribers.scanned()) {
+    private static List<EventScanResult> eventScansOf(
+            String modId, EventSubscriberScanner.Scan subscribers, FabricEventScanner.Scan fabric) {
+        if (!subscribers.scanned() && !fabric.scanned()) {
             return List.of();
         }
         List<EventSubscription> subscriptions = new ArrayList<>();
@@ -1034,11 +1195,26 @@ public final class HostRunner implements AutoCloseable {
                         UndispatchedClientEvents.CODE));
                 continue;
             }
+            // 先查「我们真的 post 过它吗」：垫片自己会投递一大批 Forge 事件（tick、living tick、
+            // 玩家 clone/startTracking、FMLCommonSetup…）。这类订阅**运行期收得到**，把它记成
+            // EVENT_UNMAPPED 是账本朝悲观方向说谎。表里每一行都带投递点（PostedForgeEvents），
+            // 没有投递点的事件不放行——②档（真的没人 post）照旧记缺口。
+            if (PostedForgeEvents.isPosted(eventType)) {
+                System.out.println("EVENT_DISPATCHED_BY_SHIM mod=" + modId + " event=" + eventType
+                        + " site=" + PostedForgeEvents.siteOf(eventType)
+                        + " callback=" + callback.className() + "#" + callback.method());
+                continue;
+            }
             EventKind kind = FORGE_EVENT_KINDS.get(eventType);
             if (kind == null) {
                 String reason = parentEventReason(eventType).orElseGet(() -> "订阅的 Forge 事件类型 " + eventType
-                        + " 不在宿主的规范事件身份表里（只有 " + FORGE_EVENT_KINDS.keySet()
-                        + " 这六种）：这条不会被派发，是我们没承载，不是模组写错了");
+                        + " 不在宿主的规范事件身份表里（只有 " + FORGE_EVENT_KINDS.keySet() + " 这六种）"
+                        // 「已投递但没解析」与「真没人投递」是两件事，读日志的人必须当场分得清：
+                        // 能走到这一行的是**已投递表里也没有**的那些（在表内的订阅在前一步就打了
+                        // EVENT_DISPATCHED_BY_SHIM 并 continue），所以这里把表与它的规模一并写出来，
+                        // 让「表里有几条、这条不在其中」是一个可核对的读数，而不是一句「没承载」。
+                        + "，且不在已投递表里（PostedForgeEvents，共 " + PostedForgeEvents.posted().size()
+                        + " 条：没有任何代码 post 这个类型）：这条不会被派发，是我们没承载，不是模组写错了");
                 unmapped.add(new UnmappedEventSubscription(
                         EventRule.EVENT_TYPE,
                         EventRule.EVENT_TYPE.field(),
@@ -1068,20 +1244,32 @@ public final class HostRunner implements AutoCloseable {
         }
         // 一条自证行：扫到几条回调、其中几条真的成了订阅、几条进了缺口。三个数必须是同一次取出的，
         // 分开取会印出「callbacks=7 subscriptions=0 却说全接上了」这种自相矛盾的行。
+        // Fabric 那一栏与 Forge 同一行、同一份 Scan（`fabric-*` 两列），两栏分开取就是两份判据。
         System.out.println("event declarations mod=" + modId + " scanned=" + subscribers.scannedClasses()
                 + " subscribers=" + subscribers.subscriberClasses().size()
                 + " callbacks=" + subscribers.callbacks().size()
                 + " subscriptions=" + subscriptions.size()
-                + " unmapped=" + unmapped.size());
-        return List.of(new EventScanResult(subscriptions, unmapped, true));
+                + " unmapped=" + unmapped.size()
+                + " fabric-scanned=" + fabric.scannedClasses()
+                + " fabric-subscriptions=" + fabric.result().subscriptions().size()
+                + " fabric-unmapped=" + fabric.result().unmapped().size());
+        List<EventScanResult> results = new ArrayList<>();
+        results.add(new EventScanResult(subscriptions, unmapped, true));
+        if (fabric.scanned()) {
+            results.add(fabric.result());
+        }
+        return List.copyOf(results);
     }
 
     /**
      * 同一批类在客户端声明那一栏的形式：客户端侧的总线同样没接。
      *
      * <p>与 {@link #eventScansOf} 共用一份扫描结果：两栏各扫一遍就是两份判据，将来必然对不上。
+     *
+     * <p><b>包内可见仅供同包用例走产品记账路径</b>（{@code ClientDeclarationsReportTest} 用它验
+     * 「第二次扫描不残留第一次条目」）；产品调用点只有 {@link HostRunner} 自己。
      */
-    private static List<ClientScanResult<ClientRegistration>> clientScansOf(
+    static List<ClientScanResult<ClientRegistration>> clientScansOf(
             String modId,
             EventSubscriberScanner.Scan subscribers,
             ClientHookScanner.Scan hooks,
@@ -1101,20 +1289,43 @@ public final class HostRunner implements AutoCloseable {
                     SUBSCRIBER_REASON,
                     className));
         }
-        // 人话行：走上游能加载、我们跳过了的模型要单独说一句。只在台账里躺一行等于没告诉玩家。
-        long skippedNoParent = models.unmapped().stream()
-                .filter(entry -> entry.shape().endsWith("parent=<缺省>"))
-                .count();
-        if (skippedNoParent > 0) {
-            System.out.println("client models mod=" + modId + " skipped-no-parent=" + skippedNoParent
-                    + "（这些模型没有父模型：原版把缺省 parent 当 null，是能加载的；我们还没支持，跳过了，已记缺口）");
+        // 人话行：**缺省 parent 的模型不再是缺口**——原版把它当 null、属于合法形态，我们已按声明收下。
+        // 所以这里从「缺口台账里数」改成「扫描结果自报」，行尾也从 skipped-no-parent 改成 models-without-parent：
+        // 同一件事换了记账方向，读数必须跟着换，否则这一格会永远显示 0 而没人知道为什么。
+        if (models.modelsWithoutParent() > 0) {
+            System.out.println("client models mod=" + modId + " models-without-parent=" + models.modelsWithoutParent()
+                    + "（这些模型没有父模型：原版把缺省 parent 当 null，是合法形态；我们已按声明收下，不再记缺口）");
         }
-        System.out.println("client declarations mod=" + modId + " scanned=" + subscribers.scannedClasses()
-                + " subscriber-classes=" + subscribers.subscriberClasses().size()
-                + " hook-classes=" + hooks.scannedClasses() + " registrations=" + registrations.size()
-                + " model-files=" + models.scannedFiles() + " simple-models=" + models.mapped().size()
-                + " unmapped=" + unmapped.size());
+        System.out.println(clientSummary(modId, subscribers.scannedClasses(),
+                subscribers.subscriberClasses().size(), hooks.scannedClasses(), registrations.size(),
+                models, unmapped.size()));
+        // 同一批对象再记一条进台账：落盘（unimute-report.json）读的就是它，不重算。
+        ClientDeclarationLedger.add(ClientDeclarationsReport.entryOf(
+                modId, subscribers.scannedClasses(), subscribers.subscriberClasses().size(),
+                hooks.scannedClasses(), registrations.size(), models, unmapped.size()));
         return List.of(new ClientScanResult<ClientRegistration>(registrations, unmapped, true));
+    }
+
+    /**
+     * 客户端声明的**启动摘要行**（一份，唯一产出点）。闭包可见性（{@code closure=}）与未引用模型数
+     * （{@code model-unreferenced=}）必须在这同一行里：只打在日志里的信号，报表读不到，等于不存在。
+     */
+    static String clientSummary(
+            String modId,
+            int scannedClasses,
+            int subscriberClasses,
+            int hookClasses,
+            int registrations,
+            ClientModelScanner.Scan models,
+            int unmapped) {
+        return "client declarations mod=" + modId + " scanned=" + scannedClasses
+                + " subscriber-classes=" + subscriberClasses
+                + " hook-classes=" + hookClasses + " registrations=" + registrations
+                + " model-files=" + models.scannedFiles() + " simple-models=" + models.mapped().size()
+                + " model-unreferenced="
+                + (models.scanned() ? String.valueOf(models.unreferencedModels()) : "N/A(unscanned)")
+                + " closure=" + models.closure()
+                + " unmapped=" + unmapped;
     }
 
     /**
@@ -1196,6 +1407,9 @@ public final class HostRunner implements AutoCloseable {
      */
     static Map<String, ModDeclarations> declarationsOf(List<UmIr.Mod> mods, Map<String, Path> jarsByFileName)
             throws IOException {
+        // 一次扫描开始：清掉上一轮的客户端读数与 Fabric 订阅登记，再逐件记（与 stdout 摘要行同一批对象）。
+        ClientDeclarationLedger.begin();
+        FabricRegistrationLedger.begin();
         Map<String, ModDeclarations> declarations = new LinkedHashMap<>();
         for (UmIr.Mod mod : mods) {
             // 一件制品可能是嵌套的（{@code 外层.jar!/内层.jar}）：用同一个解析器读它里的类，
@@ -1214,12 +1428,14 @@ public final class HostRunner implements AutoCloseable {
             Map<String, byte[]> classBytes = resolved.get();
             RegistrySiteScanner.Scan sites = RegistrySiteScanner.scan(classBytes);
             EventSubscriberScanner.Scan subscribers = EventSubscriberScanner.scan(classBytes);
+            FabricEventScanner.Scan fabric = FabricEventScanner.scan(classBytes);
+            FabricRegistrationLedger.addAll(fabric.registrations());
             ClientHookScanner.Scan hooks = ClientHookScanner.scan(classBytes);
             ClientModelScanner.Scan models =
                     ClientModelScanner.scan(jarsByFileName.get(mod.artifact().fileName()));
             declarations.put(mod.mod().id(), new ModDeclarations(
                     registryScansOf(mod.mod().id(), sites),
-                    eventScansOf(mod.mod().id(), subscribers),
+                    eventScansOf(mod.mod().id(), subscribers, fabric),
                     clientScansOf(mod.mod().id(), subscribers, hooks, models),
                     models.mapped(),
                     sites,
@@ -1479,6 +1695,37 @@ public final class HostRunner implements AutoCloseable {
     }
 
     /** 一次派发：模组缺陷进拒绝列表，接不到监听器的、以及荷载不全时抛异常的进缺口列表（同一条只记一次）。 */
+    /**
+     * Fabric 竖切：{ SERVER_STARTED} 这一处发火点（与 Forge 那栏同一时刻，不新造判定）。
+     *
+     * <p>派发形态是「反射读模组类上的事件字段 → 调事件对象的 { invoker()}」：listener 数组与派发语义
+     * 都在 fabric-api 里，我们只负责点着那一个对象。点不着的一律单独一行打出来（`skipped` 的原因是
+     * 一次性的、最需要被看见的信息，不许只留在对象里）。
+     */
+    private static void fireFabricServerStarted(Consumer<String> out) {
+        FabricEventDispatch.Outcome fabric = FabricEventDispatch.fire(
+                FabricRegistrationLedger.snapshot(), EventKind.SERVER_STARTED.key(), HostRunner::resolveModClass);
+        out.accept("fabric-dispatched=" + fabric.fired().size()
+                + " event=" + EventKind.SERVER_STARTED.key()
+                + " candidates=" + FabricRegistrationLedger.snapshot().size());
+        if (!fabric.skipped().isEmpty()) {
+            out.accept("fabric-dispatch skipped=" + fabric.skipped().size() + " " + fabric.skipped());
+        }
+    }
+
+    /** 按当前线程的上下文类加载器解析模组类；解析不到时打一行说清是谁，不静默返回 null。 */
+    private static Class<?> resolveModClass(String name) {
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        try {
+            return Class.forName(name, false, loader);
+        } catch (ClassNotFoundException absent) {
+            // 抛出而不是返回 null：上层那一个 catch 会带码记台账，这里再记一次就是双份。
+            throw new IllegalStateException("fabric-dispatch class-absent name=" + name, absent);
+        } catch (LinkageError broken) {
+            throw new IllegalStateException("fabric-dispatch class-linkage-error name=" + name, broken);
+        }
+    }
+
     private static void collect(HostEvents.Dispatch dispatch, List<Gap> gaps, List<LoadRefusal> failures) {
         failures.addAll(asRefusals(dispatch.failures()));
         for (HostEvents.Subscription subscription : dispatch.unresolved()) {
