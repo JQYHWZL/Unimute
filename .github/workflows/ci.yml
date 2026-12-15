@@ -253,6 +253,18 @@ jobs:
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
           test --continue
 
+      # Mods 屏的两张布局图：由 `ModsScreenChromeTest#theScreenDrawsBothSizesIntoTheScreenshotDirectory`
+      # 按屏自己那份 layout / widgetPlan / 层序画出来（无头 Java2D，不是实机 GL 帧，图内写着这句）。
+      # `if: always()` 与 `if-no-files-found: error` 都必要：Test 红（含记账红）时图仍然生成，
+      # 而一旦图真的没生成，宁可多红一条也不许静默少一件证据。
+      - name: Upload UI screenshots (Mods screen, 854x480 and 1280x720)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: build/ui-shots
+          if-no-files-found: error
+
       - name: Loader distribution (judge-only, no install)
         if: always() && steps.build.outcome == 'success'
         run: bash scripts/loader-dist.sh

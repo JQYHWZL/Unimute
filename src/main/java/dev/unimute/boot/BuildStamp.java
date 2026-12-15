@@ -169,6 +169,17 @@ public final class BuildStamp {
         return tree;
     }
 
+    /**
+     * 这次构建戳是从哪儿读到的：{@code entry-jar} / {@code property} / {@code absent}
+     * （以及两个 {@code -incomplete} 形态）。
+     *
+     * <p>为什么要把这个值单独给出来：窗口标题要说清「没有版本」是哪一种缺——**没有包内清单**（整份都没打包进来）
+     * 与**清单在但戳缺项**是两件不同的事，混成一句话会把读的人引到错的下一步。
+     */
+    public String source() {
+        return source;
+    }
+
     private static BuildStamp resolve() {
         Optional<Properties> packaged = packaged();
         if (packaged.isPresent()) {
