@@ -47,6 +47,40 @@ EOS
 expect_status "A 嵌套形状正确" "$(run_gate "$A" nest-provider)" PASS
 expect_status "A exclusive 两字段齐" "$(run_gate "$A" exclusive-prefix)" PASS
 
+# —— A2 产品真实形状：`!/` 之后还有一层 `META-INF/jars/`（UNIM-172 那一发的原行）→ 必须 PASS
+#    只要求 `X.jar!/fabric-api*.jar` 的那一版在这里会判 ABSENT，也就是把真证据判掉（假红）。
+A2="$WORK/a2"
+mkdir -p "$A2"
+cat >"$A2/load.log" <<'EOS'
+modclass mod=fabric-api-base artifact=fabric-api-0.92.12+1.20.1.jar!/META-INF/jars/fabric-api-base-0.92.12.jar container=fabric-api-0.92.12+1.20.1.jar!/META-INF/jars/fabric-api-base-0.92.12.jar set=own classes=14 entrypoint=- present=none
+EOS
+expect_status "A2 真实形状（!/ + META-INF/jars/）" "$(run_gate "$A2" nest-provider)" PASS
+
+# —— A3 合法嵌套但不是提供者：BadOptimizations 的 `jarjar` 嵌套（同一发原行）→ ABSENT。
+#    旧版 `grep 'jar!/'` 正是拿这一行判 PASS 的，也就是假绿；这里同时钉住「不许把形状当通过」。
+A3="$WORK/a3"
+mkdir -p "$A3"
+cat >"$A3/load.log" <<'EOS'
+modclass mod=badoptimizations artifact=BadOptimizations-3.0.1-1.20.1.jar container=BadOptimizations-3.0.1-1.20.1.jar+BadOptimizations-3.0.1-1.20.1.jar!/META-INF/jarjar/mixinextras-forge-0.2.1.jar set=own classes=87 entrypoint=me.thosea.bado
+EOS
+expect_status "A3 合法嵌套但不是 fabric-api 提供者" "$(run_gate "$A3" nest-provider)" ABSENT
+
+# —— H 第 2 项：日志里明确有 MixinExtras 载体、但没有任何 `@com.llamalad7.mixinextras.` 带码行 →
+#    ABSENT，但 detail 必须按日志说「在装载里」，不许写「没有这个制品」（两者读者要做的事不同）。
+H="$WORK/h"
+mkdir -p "$H"
+cat >"$H/load.log" <<'EOS'
+modclass mod=com_github_llamalad7_mixinextras artifact=BadOptimizations-3.0.1-1.20.1.jar!/META-INF/jars/mixinextras-fabric-0.2.1.jar container=BadOptimizations-3.0.1-1.20.1.jar!/META-INF/jars/mixinextras-fabric-0.2.1.jar set=own classes=105 entrypoint=- present=none
+injection applied=4 located=4 refused=0 classes=105
+EOS
+h_line=$(run_gate "$H" mixinextras)
+expect_status "H 有载体、无带码行" "$h_line" ABSENT
+if printf '%s' "$h_line" | grep -q 'MixinExtras 在本次装载里'; then
+    pass "H detail 按日志说「在装载里」"
+else
+    fail "H detail 与日志不符：${h_line:-<无该行>}"
+fi
+
 # —— B 只有 `!/` 但没有 fabric-api 模块名 → 必须 ABSENT（上一版这里会 PASS，这就是那条假绿）
 B="$WORK/b"
 mkdir -p "$B"
