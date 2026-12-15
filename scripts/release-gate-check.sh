@@ -63,14 +63,36 @@ count_hit() {
 
 # ---------- 1. P5 运行期读回 ----------
 # 证据：MemberNamespacePlan 的 MEMBER_RENAMED 行 + 探针自己的 UNIMUTE_MEMBER_PROBE ok side=… value=…
+#
+# 「引用没跟着改」只认**真实异常形态**，不认说明文字（UNIM-172 实测的假 FAIL）：
+# 产品在 `host/patch/HostPatches.java:31` 打的那行说明写着「…需要它们的模组会在链接期撞 NoSuchMethodError」，
+# 旧版按关键词 `NoSuchMethodError` 命中它 → 一条正常说明被判成运行期链接失败。说明文字与真实异常的区别是**形状**：
+#   真实异常头：`java.lang.NoSuchFieldError: <成员名>`（或 `NoSuchMethodError: <签名>`），冒号后面必须有内容，
+#               且下面 12 行内要有 `\tat ` 栈帧（`Exception in thread "main"` 那一路一定带）；
+#   说明文字  ：句子里出现 `NoSuchMethodError` 这个词，既没有「冒号 + 成员名」的头，也没有栈帧。
+# 两条任一成立才算真实异常：①整行带 `java.lang.NoSuch…Error: ` 完整头；②同类头 + 紧随的 `at ` 栈帧。
 renamed=$(first_hit 'MEMBER_RENAMED owner=')
 probe=$(first_hit 'UNIMUTE_MEMBER_PROBE ok side=')
-ref_error=$(first_hit 'NoSuchFieldError')
-if [ -z "$ref_error" ]; then
-    ref_error=$(first_hit 'NoSuchMethodError')
-fi
+ref_error=""
+ref_frame=""
+cand_lines=$(grep -a -n -E '(java\.lang\.)?NoSuch(Field|Method)Error: [^[:space:]]' "$index" 2>/dev/null | cut -d: -f1 | head -n 5 || true)
+for cand in $cand_lines; do
+    [ -n "$cand" ] || continue
+    cand_text=$(sed -n "${cand}p" "$index" 2>/dev/null | cut -c1-240)
+    frame=$(sed -n "$((cand + 1)),$((cand + 12))p" "$index" 2>/dev/null | grep -a -m1 -E '^[[:space:]]+at [A-Za-z_$]' || true)
+    if printf '%s' "$cand_text" | grep -q -E 'java\.lang\.NoSuch(Field|Method)Error: '; then
+        ref_error=$cand_text
+        ref_frame=$frame
+        break
+    fi
+    if [ -n "$frame" ]; then
+        ref_error=$cand_text
+        ref_frame=$frame
+        break
+    fi
+done
 if [ -n "$ref_error" ]; then
-    emit p5-readback FAIL "引用没跟着改：$ref_error"
+    emit p5-readback FAIL "引用没跟着改（真实异常头 + 栈帧=${ref_frame:-未见}）：$ref_error"
 elif [ -n "$renamed" ] && [ -n "$probe" ]; then
     emit p5-readback PASS "$probe"
 elif [ -n "$renamed" ]; then
