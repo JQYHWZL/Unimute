@@ -222,7 +222,12 @@ public final class MixinMerge {
             return refuseMixinUnreadable(malformed);
         }
 
+        // 混入类自己 implements 的接口必须跟着落到宿主：上游 Mixin 把它当成目标类的接口，
+        // 而模组就是拿 `block instanceof XxxHooks` 判的（fabric 的 FlammableBlockRegistryImpl 就是），
+        // 少了这一步，注入落点再对也会在守卫那里炸成「Not a hookable fire block」。
+        InterfaceMerge implementations = interfaceMerge(tree, host);
         Set<String> needed = new LinkedHashSet<>(handlerMembers);
+        needed.addAll(implementations.members());
         List<StaticInit> inits = staticInitialisers(tree, host);
         for (StaticInit init : inits) {
             if (!init.unsafeReason().isEmpty()) {
@@ -243,7 +248,8 @@ public final class MixinMerge {
 
         Set<String> emittedMethods = new TreeSet<>(closure.methods());
         emittedMethods.removeAll(keptOut);
-        if (emittedMethods.isEmpty() && closure.fields().isEmpty() && inits.isEmpty()) {
+        if (emittedMethods.isEmpty() && closure.fields().isEmpty() && inits.isEmpty()
+                && implementations.interfaces().isEmpty()) {
             return new Applied(hostBytes, Map.of());
         }
         Map<String, String> methodNames = new TreeMap<>();
@@ -254,6 +260,12 @@ public final class MixinMerge {
             return projected == null || projected.isBlank() ? key : projected;
         };
         for (String key : emittedMethods) {
+            if (implementations.members().contains(key)) {
+                // 接口实现的方法名一个字母都不能动：改名就等于没实现那个接口（宿主自己已有同名同描述符的成员时
+                // 早已在 interfaceMerge 里让位给宿主那一份，不会走到这里）。
+                methodNames.put(key, tree.member(key).name());
+                continue;
+            }
             String projectedKey = projectKey.apply(key);
             String emitted = host.members().containsKey(projectedKey) ? projectedKey : emittedName(host, tree, key);
             if (!emitted.equals(tree.member(key).name())) {
@@ -338,6 +350,22 @@ public final class MixinMerge {
         Remap remap = new Remap(hostInternal, methodNames, fieldNames, closure.shadows(), tree.owners());
         try {
             new ClassReader(hostBytes).accept(new ClassVisitor(Opcodes.ASM9, writer) {
+                /** 宿主类头：把混入类自己 {@code implements} 的接口接上去（其余一字不改）。 */
+                @Override
+                public void visit(int version, int access, String name, String signature, String superName,
+                        String[] interfaces) {
+                    if (implementations.interfaces().isEmpty()) {
+                        super.visit(version, access, name, signature, superName, interfaces);
+                        return;
+                    }
+                    List<String> merged = new ArrayList<>();
+                    if (interfaces != null) {
+                        merged.addAll(List.of(interfaces));
+                    }
+                    merged.addAll(implementations.interfaces());
+                    super.visit(version, access, name, signature, superName, merged.toArray(new String[0]));
+                }
+
                 /**
                  * 宿主已有 {@code <clinit>}：把混入类的静态初始化体接在它的**第一条指令之前**。
                  *
@@ -724,6 +752,68 @@ public final class MixinMerge {
                 int parameter, String descriptor, boolean visible) {
             return null;
         }
+    }
+
+    /** 混入链要并进宿主类头的接口，加上实现它们的成员键。 */
+    private record InterfaceMerge(List<String> interfaces, Set<String> members) {
+
+        private InterfaceMerge {
+            interfaces = List.copyOf(interfaces);
+            members = Set.copyOf(members);
+        }
+    }
+
+    /**
+     * 混入类自己 {@code implements} 的接口要不要并进宿主，以及实现它们的成员是哪几个。
+     *
+     * <p><b>为什么必须并</b>：上游 Mixin 把混入类的接口当成<b>目标类</b>的接口，模组就按那个接口判类型
+     * （fabric 的 {@code FlammableBlockRegistryImpl.getInstance} 第一句是
+     * {@code if (!(block instanceof FireBlockHooks)) throw new RuntimeException("Not a hookable fire block: " + block);}）。
+     * 接口不并进宿主时，注入落点、回调时机全都对，模组照样在构造器里炸——而且看起来像「回调对象错了」，
+     * 那是最容易把人引到改注入时机上的假线索。
+     *
+     * <p><b>实现怎么定</b>：{@code javac} 保证具体混入类一定实现了自己声明的接口，所以把混入链上
+     * {@code public}、非 {@code static}、非 {@code abstract}、非 {@code <init>}/{@code <clinit>}、非 {@code @Shadow}
+     * 的方法一并搬走就够了，不需要读接口自己的字节（那字节常常不在本次输入里）。
+     *
+     * <p><b>这些方法不许改名</b>：名字一改就不实现那个接口了。宿主自己已经声明了同名同描述符的成员时，
+     * 让位给宿主那一份——接口已经由它满足。
+     */
+    private static InterfaceMerge interfaceMerge(Tree tree, MemberScan host) {
+        Set<String> present = new LinkedHashSet<>(host.interfaces());
+        List<String> adopted = new ArrayList<>();
+        for (MemberScan scan : tree.scans()) {
+            for (String implemented : scan.interfaces()) {
+                if (present.add(implemented)) {
+                    adopted.add(implemented);
+                }
+            }
+        }
+        if (adopted.isEmpty()) {
+            return new InterfaceMerge(List.of(), Set.of());
+        }
+        Set<String> members = new TreeSet<>();
+        for (MemberScan scan : tree.scans()) {
+            for (Map.Entry<String, Member> entry : scan.members().entrySet()) {
+                Member member = entry.getValue();
+                if (member.kind() != Member.Kind.METHOD || member.shadow()) {
+                    continue;
+                }
+                if (member.name().equals(CLINIT) || member.name().equals("<init>")) {
+                    continue;
+                }
+                if ((member.access() & Opcodes.ACC_PUBLIC) == 0
+                        || (member.access() & Opcodes.ACC_STATIC) != 0
+                        || (member.access() & Opcodes.ACC_ABSTRACT) != 0) {
+                    continue;
+                }
+                if (host.members().containsKey(entry.getKey())) {
+                    continue;
+                }
+                members.add(entry.getKey());
+            }
+        }
+        return new InterfaceMerge(adopted, members);
     }
 
     /** 静态初始化体里指向同族另一个类的成员引用：那种引用改指宿主之后未必有对应物，要单独核。 */
