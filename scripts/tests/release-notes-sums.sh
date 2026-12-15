@@ -68,7 +68,7 @@ notes="$rel/RELEASE-NOTES-0.0.0-fixture.md"
 } >"$notes"
 
 # —— B 两侧一致 → 绿（--sums 不给，走「同目录 SHA256SUMS」这个默认）——
-out=$(bash "$VERIFY" --notes "$notes" 2>&1)
+out=$(bash "$VERIFY" --root "$rel" --notes "$notes" 2>&1)
 rc=$?
 ok_line=$(printf '%s\n' "$out" | grep -m1 'NOTES_SHA ok notes=2 ')
 if [ "$rc" -eq 0 ] && [ -n "$ok_line" ]; then
@@ -88,7 +88,7 @@ if grep -q "$mutated" "$bad"; then
 else
     fail "C 夹具没改成（$jar_sha → $mutated），这条断言等于没测"
 fi
-out=$(bash "$VERIFY" --notes "$bad" --sums "$rel/SHA256SUMS" 2>&1)
+out=$(bash "$VERIFY" --root "$rel" --notes "$bad" --sums "$rel/SHA256SUMS" 2>&1)
 rc=$?
 miss_line=$(printf '%s\n' "$out" | grep -m1 "NOTES_SHA_MISSING hash=$mutated ")
 fail_line=$(printf '%s\n' "$out" | grep -m1 'NOTES_SHA_FAILED kind=sha-not-in-sums')
@@ -121,7 +121,7 @@ if [ "$rc" -eq 0 ]; then
 else
     fail "D 期望缺行对 sha256sum -c 不可见（rc=0），实际 rc=$rc 原文=$out"
 fi
-out=$(bash "$VERIFY" --notes "$notes" --sums "$cpy/SHA256SUMS" 2>&1)
+out=$(bash "$VERIFY" --root "$rel" --notes "$notes" --sums "$cpy/SHA256SUMS" 2>&1)
 rc=$?
 miss_line=$(printf '%s\n' "$out" | grep -m1 "NOTES_SHA_MISSING hash=$jar_sha ")
 fail_line=$(printf '%s\n' "$out" | grep -m1 'NOTES_SHA_FAILED kind=sha-not-in-sums')
@@ -139,7 +139,7 @@ fi
 # —— E 说明里一个 64 位串都没有 → 红（「没有可校验的东西」不许与「全都校验过」同形）——
 nohash="$WORK/notes-no-hash.md"
 printf '# 说明\n\n这一版没有写任何 sha。\n' >"$nohash"
-out=$(bash "$VERIFY" --notes "$nohash" --sums "$rel/SHA256SUMS" 2>&1)
+out=$(bash "$VERIFY" --root "$rel" --notes "$nohash" --sums "$rel/SHA256SUMS" 2>&1)
 rc=$?
 if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q 'kind=no-hash-in-notes'; then
     pass "E 说明里没有 64 位串 → 红"
@@ -148,13 +148,64 @@ else
 fi
 
 # —— F SHA256SUMS 不存在 → 红（不许把「没取到」当「没问题」）——
-out=$(bash "$VERIFY" --notes "$notes" --sums "$WORK/nonexistent/SHA256SUMS" 2>&1)
+out=$(bash "$VERIFY" --root "$rel" --notes "$notes" --sums "$WORK/nonexistent/SHA256SUMS" 2>&1)
 rc=$?
 if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q 'kind=sums-missing'; then
     pass "F SHA256SUMS 不存在 → 红"
 else
     fail "F 期望 rc=3 且 kind=sums-missing，实际 rc=$rc 原文=$out"
 fi
+
+# —— N1 扫描范围只覆盖发布文档：`handoffs/**` 里放一个 64 位假串**不许**触发红 ——
+# 范围收窄的理由：handoffs / delivery 记录里的 64 位串是当轮读数（证据），不是发布件；
+# 把它们纳入只会逼人截成短前缀，等于把证据抹掉。这条用例证明范围真的收窄了，不是嘴上说。
+n1="$WORK/scope-notes"
+mkdir -p "$n1/docs" "$n1/handoffs" "$n1/build/release"
+fake=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+{
+    echo "# 发布说明骨架"
+    echo ""
+    echo "- loader sha256 \`$jar_sha\`"
+} >"$n1/docs/release-notes-v1.md"
+echo "- 当轮读数摘要 sha256 \`$fake\`（证据，不是发布件）" >"$n1/handoffs/reading.md"
+cp "$rel/SHA256SUMS" "$n1/build/release/SHA256SUMS"
+out=$(bash "$VERIFY" --root "$n1" 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ]; then
+    pass "N1 handoffs 里的 64 位串不进扫描范围（rc=0）"
+else
+    fail "N1 期望 rc=0（handoffs 不该被扫），实际 rc=$rc 原文=$out"
+fi
+if printf '%s' "$out" | grep -q "NOTES_SHA scope=docs/release-notes-v1.md"; then
+    pass "N1 输出里打出了 scope="
+else
+    fail "N1 输出里没有 scope=，实际原文=$out"
+fi
+if printf '%s' "$out" | grep -q "$fake"; then
+    fail "N1 handoffs 里那个假串被算进判据了：$out"
+else
+    pass "N1 那个假串没有出现在输出里"
+fi
+
+# —— N2 发布文档（两个 glob 各一种写法）里放一个假串 → 必须红 ——
+for pattern in 'docs/RELEASE-NOTES-0.0.0-fixture.md' 'docs/release-notes-extra.md'; do
+    n2="$WORK/scope-$(basename "$pattern")"
+    mkdir -p "$n2/docs" "$n2/build/release"
+    {
+        echo "# 发布说明"
+        echo ""
+        echo "- loader sha256 \`$jar_sha\`"
+        echo "- 假串 \`$fake\`"
+    } >"$n2/$pattern"
+    cp "$rel/SHA256SUMS" "$n2/build/release/SHA256SUMS"
+    out=$(bash "$VERIFY" --root "$n2" 2>&1)
+    rc=$?
+    if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q "NOTES_SHA_MISSING hash=$fake"; then
+        pass "N2 $pattern 里的假串 → 红"
+    else
+        fail "N2 $pattern 期望 rc=3 且打印那个假串，实际 rc=$rc 原文=$out"
+    fi
+done
 
 # —— G SHA256SUMS 由 dist-release.sh 在同一次打包里写出（与 jar 同目录、三行、且与字节一致）——
 # 走 `--artifact-from` 分支：不需要真编译，但会真跑 dist-release 的入口时间归一、构建戳、清单与校验和自检。
