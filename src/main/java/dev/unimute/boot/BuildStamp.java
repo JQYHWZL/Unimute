@@ -41,9 +41,6 @@ public final class BuildStamp {
      */
     public static final String UNVERSIONED = "0.0.0-unversioned";
 
-    /** 版本串来源缺席时的码：标题栏与摘要都靠它区分「没带清单」与「版本就是 0.0.0」。 */
-    public static final String UNVERSIONED_SOURCE = "UNVERSIONED_SOURCE";
-
     /**
      * 产物自报的版本号：读自己这份 jar 的 {@code Implementation-Version}。
      *
