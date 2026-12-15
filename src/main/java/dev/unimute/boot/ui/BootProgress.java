@@ -382,6 +382,7 @@ public final class BootProgress implements AutoCloseable {
             case ABSENT -> "absent";
             case EMPTY -> "empty";
             case PRESENT -> "present";
+            case LEGACY_FORMAT -> "shape-unknown";
             case UNREADABLE -> throw new IllegalStateException("UNREADABLE 已由拒绝汇落过台账，不该走到这里");
         } + " lines=" + arbitration.lines().size()
                 + (arbitration.reason().isEmpty() ? "" : " reason=" + arbitration.reason()));
@@ -636,12 +637,13 @@ public final class BootProgress implements AutoCloseable {
     private String notesHeaderText() {
         SplashArbitration.Snapshot snapshot = arbitration;
         return switch (snapshot.status()) {
-            case PRESENT -> snapshot.lines().size() + " " + text.get("noteLines");
+            case PRESENT -> SplashArbitration.items(snapshot.lines()) + " " + text.get("noteLines");
             case ABSENT -> text.get(absentShape(seen) == AbsentShape.UNREACHED
                     ? "notesAbsentUnreached"
                     : "notesAbsentNoWriter");
             case EMPTY -> text.get("notesEmpty");
             case UNREADABLE -> text.get("notesUnreadable");
+            case LEGACY_FORMAT -> text.get("notesLegacyFormat");
         };
     }
 
@@ -672,6 +674,10 @@ public final class BootProgress implements AutoCloseable {
     /** 说明格的下行：第一条原文（写方给的行是 ASCII，符合早期界面口径）；没有内容时说出是哪个文件。 */
     private String notesLineText() {
         SplashArbitration.Snapshot snapshot = arbitration;
+        if (snapshot.status() == SplashArbitration.Status.LEGACY_FORMAT) {
+            // 形状不认识时仍然把第一条原文摊出来：玩家据此能看出写方到底写了什么，不必再翻文件。
+            return "· " + snapshot.lines().get(0);
+        }
         if (!snapshot.available()) {
             return text.get("notesFile") + ": " + SplashArbitration.SUMMARY_FILE;
         }
@@ -684,7 +690,7 @@ public final class BootProgress implements AutoCloseable {
         return switch (arbitration.status()) {
             case PRESENT -> new java.awt.Color(0xFFD08A);
             case ABSENT -> new java.awt.Color(0x8A8A8A);
-            case EMPTY, UNREADABLE -> new java.awt.Color(0xFF9A9A);
+            case EMPTY, UNREADABLE, LEGACY_FORMAT -> new java.awt.Color(0xFF9A9A);
         };
     }
 
