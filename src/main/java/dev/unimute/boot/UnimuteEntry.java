@@ -439,6 +439,8 @@ public final class UnimuteEntry {
             // 选择界面在交给宿主之前装好：宿主仲裁时问它，问不到就按「不挑边」拒绝装载。
             installChoiceWindow();
             Watchdog.stage(Watchdog.STAGE_HOST_LOADER, "HostLauncher.launch hostJar=" + request.hostJar(), 0);
+            // 界面在 begin 时就读过那一格了，而文件是宿主装配阶段才落的：写完之后再读一次。
+            HostLauncher.onArbitrationWritten(progress::arbitrationWritten);
             HostLauncher.launch(LaunchRequest.passThrough(args), request.hostJar(), request.mappings(),
                     request.libraries(), request.modJars(), strict.enabled());
             progress.succeeded();
