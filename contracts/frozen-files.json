@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.372",
+  "frozenVersion" : "1.2.373",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 346（#730 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java。冻结根外的产品面：src/main/java/dev/unimute/host/HostLauncher.java。改动：产品启动路径补写 unimute-arbitration.txt——此前写方只挂在没人用的 LoaderMain 上，产品走的是 HostLauncher，于是界面上永远是「loader wrote no status」。这不是新增能力，是把「写方挂错了地方」这件事纠正：同一份仲裁文件，写的人必须是真正被调用的那条路径。这一笔不新增拒绝码、不放宽判据。另：本笔原 head 还带一份 logs/2026-12-15-1.log.gz，已由作者按「仓库树不做证据仓库」的口径追加一笔删除提交去掉（未改写历史），故本笔文件面只有上面两项。",
-    "added" : [ "src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java" ],
-    "changed" : [ ],
+    "reason" : "批 347（#741 复活 #520），按 CLS-016 与 CLS-024 记账。冻结根内新增 0 / 变更 2 / 移除 0。变更：src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java、src/test/java/dev/unimute/host/ForgeAttributionTest.java。判据从「未列名参数形态 → 整件拒绝」改成「记我方债 + 该入口点本次不调用、模组其余照跑」；描述符不成立的三类（java.lang.Class 形态坏、构造器返回非 void、非方法描述符）仍整件拒绝并落 CODE_DESCRIPTOR_MALFORMED / LOADER_DEFECT，两类不许混；--strict 语义未动。共 5 处期望改写（EntrypointArgumentPreflightTest 4 条含 provider 段、ForgeAttributionTest 1 条），逐条为 Refused 改成 Accepted/debts 或 Planned/unmappedDebts，并把码、归因（能力缺口 1、模组缺陷 0）与 detail 点名缺哪个类型一并断言，不是删断言。另有一处方法改名必须在删除清单里点名：dev.unimute.preflight.EntrypointArgumentPreflightTest#assertUnlistedParameterIsRefused 改名为 dev.unimute.preflight.EntrypointArgumentPreflightTest#assertUnlistedParameterIsRecordedAsDebt——同一意图、按新口径改名（旧名说的是「被拒绝」，新口径是「记成债」），不是删测试，旧名不再存在即 deletedTestMethodsAreNamedInTheFailure 点名的对象。未改的六处按作者正文的列表：描述符不成立两条、入口点歧义一条、EntrypointAttributionOrderTest 与 HostEntrypointTest 两条断的是运行期 HostRunner 不经预检、CapabilityGapCodesTest 与 WildcardSelectorGapTest 只引用码名。冻结根外的产品面：src/main/java/dev/unimute/preflight/EntrypointArgumentPreflight.java、src/main/java/dev/unimute/host/LoaderPipeline.java。",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/ForgeAttributionTest.java（38495cbef7e17b2609ddf6f48cfca3e61feb0cce0e9221f0ec11843b8191cc2e → e1c9680a614be28369b98a521ba62c0b16abd9667a11bd6960b943d5ed8ede53）", "src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java（5df5cf8e9edd3660c7eecf8751d62b1c569a4d29965a87b037640699dcc24e19 → db93d2b6bb6db2619ae8bafd367b29ca83a2c043f2341ce5f2415cc04fdec269）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1773,6 +1773,11 @@
     "added" : [ "src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 347（#741 复活 #520），按 CLS-016 与 CLS-024 记账。冻结根内新增 0 / 变更 2 / 移除 0。变更：src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java、src/test/java/dev/unimute/host/ForgeAttributionTest.java。判据从「未列名参数形态 → 整件拒绝」改成「记我方债 + 该入口点本次不调用、模组其余照跑」；描述符不成立的三类（java.lang.Class 形态坏、构造器返回非 void、非方法描述符）仍整件拒绝并落 CODE_DESCRIPTOR_MALFORMED / LOADER_DEFECT，两类不许混；--strict 语义未动。共 5 处期望改写（EntrypointArgumentPreflightTest 4 条含 provider 段、ForgeAttributionTest 1 条），逐条为 Refused 改成 Accepted/debts 或 Planned/unmappedDebts，并把码、归因（能力缺口 1、模组缺陷 0）与 detail 点名缺哪个类型一并断言，不是删断言。另有一处方法改名必须在删除清单里点名：dev.unimute.preflight.EntrypointArgumentPreflightTest#assertUnlistedParameterIsRefused 改名为 dev.unimute.preflight.EntrypointArgumentPreflightTest#assertUnlistedParameterIsRecordedAsDebt——同一意图、按新口径改名（旧名说的是「被拒绝」，新口径是「记成债」），不是删测试，旧名不再存在即 deletedTestMethodsAreNamedInTheFailure 点名的对象。未改的六处按作者正文的列表：描述符不成立两条、入口点歧义一条、EntrypointAttributionOrderTest 与 HostEntrypointTest 两条断的是运行期 HostRunner 不经预检、CapabilityGapCodesTest 与 WildcardSelectorGapTest 只引用码名。冻结根外的产品面：src/main/java/dev/unimute/preflight/EntrypointArgumentPreflight.java、src/main/java/dev/unimute/host/LoaderPipeline.java。",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/ForgeAttributionTest.java（38495cbef7e17b2609ddf6f48cfca3e61feb0cce0e9221f0ec11843b8191cc2e → e1c9680a614be28369b98a521ba62c0b16abd9667a11bd6960b943d5ed8ede53）", "src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java（5df5cf8e9edd3660c7eecf8751d62b1c569a4d29965a87b037640699dcc24e19 → db93d2b6bb6db2619ae8bafd367b29ca83a2c043f2341ce5f2415cc04fdec269）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2337,7 +2342,7 @@
     "src/test/java/dev/unimute/plan/RenderTierTest.java" : [ "blaze3dPlaintextTargetIsARenderUnit", "coverageLineSaysKnownOnlyWithMeasuredNumbers", "declaredPipelineReplacementIsARenderUnit", "hookOrderIsUndecidedOnlyWhenTwoInjectionsShareALanding", "initializerTouchingMemberIsFlagged", "ordinaryUnitGetsNoRiskLines", "rendererPackageTargetIsARenderUnit", "threadAffinityIsUnprovenWithoutTheEntryReferenceAndDisappearsWithIt" ],
     "src/test/java/dev/unimute/plan/RenderTierVerdictFlagTest.java" : [ "theFlagIsFalseForOrdinaryUnits", "theFlagIsTrueForTheReplacingUnitEvenWithoutRenderTargets", "theFlagMatchesAnIndependentRecheck" ],
     "src/test/java/dev/unimute/preflight/CoverageEvidenceAbsentTest.java" : [ "aKnownLibraryCountIsStillPrintedAsItsNumber", "unknownLibraryCountIsPrintedAsAbsentNotAsAQuestionMark" ],
-    "src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java" : [ "assertUnlistedParameterIsRefused", "constructedArtifactWithoutParametersIsExplicitlyAdmitted", "constructorDescriptorReturningSomethingElseIsRefusedAsMalformed", "descriptorThatIsNotAMethodDescriptorIsRefusedAsMalformed", "entrypointAskingForAnUnlistedTypeIsRefusedNamingTheMissingType", "entrypointTakingAJavaLangStringIsRefusedNamingTheType", "entrypointTakingAnUnknownThirdPartyTypeIsRefusedNamingTheType", "entrypointTakingBusAndContainerIsExplicitlyAdmittedThroughThePipeline", "preflightJudgmentFollowsTheProvidersDeclarationInsteadOfAnInternalList", "singleSideModClassIsNotAnEntrypointAmbiguity", "twoBothSideModClassesStayAnExplicitAmbiguityRefusal" ],
+    "src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java" : [ "assertUnlistedParameterIsRecordedAsDebt", "constructedArtifactWithoutParametersIsExplicitlyAdmitted", "constructorDescriptorReturningSomethingElseIsRefusedAsMalformed", "descriptorThatIsNotAMethodDescriptorIsRefusedAsMalformed", "entrypointAskingForAnUnlistedTypeIsRefusedNamingTheMissingType", "entrypointTakingAJavaLangStringIsRefusedNamingTheType", "entrypointTakingAnUnknownThirdPartyTypeIsRefusedNamingTheType", "entrypointTakingBusAndContainerIsExplicitlyAdmittedThroughThePipeline", "preflightJudgmentFollowsTheProvidersDeclarationInsteadOfAnInternalList", "singleSideModClassIsNotAnEntrypointAmbiguity", "twoBothSideModClassesStayAnExplicitAmbiguityRefusal" ],
     "src/test/java/dev/unimute/preflight/HostInjectionTargetTest.java" : [ "bareMemberNameResolvesWhenUniqueAndMalformedTextIsStillRefused", "classPresenceAloneDoesNotResolveMember", "constructorsAndStaticInitializersAreResolvedFromTheMemberTable", "corruptClassAbortsIndexingInsteadOfBeingSkipped", "emptyHostResolvesNothingAndStillConstructs", "indexIsDeterministicRegardlessOfEntryOrder", "indexesClassesDirectoryAsHost", "preflightAcceptsWhenHostDeclaresTarget", "preflightRefusesWhenHostLacksTarget", "resolved", "resolvesDeclaredMethodInHostJar", "writeClassFiles" ],
     "src/test/java/dev/unimute/preflight/MixinClassSideTest.java" : [ "bothSidedClassesStayOnBothHosts", "clientOnlyClassCannotCauseAnExclusiveConflictOnAServerHost", "clientOnlyClassIsSkippedOnAServerHostBeforeTargetResolution", "onlyTheInapplicableClassIsSkippedWhenAConfigMixesSides", "serverOnlyClassIsSkippedOnAClientHost" ],
     "src/test/java/dev/unimute/preflight/MixinPreflightTest.java" : [ "acceptedPlanIsDeterministicAndComplete", "allRefusalsAreReportedNotJustTheFirst", "eachModAlonePassesButTogetherConflict", "missingTargetClassWithCompleteIndexIsTheModsDeclarationsFault", "missingTargetClassWithIncompleteIndexIsOurDebt", "nonExclusiveStrategiesDoNotConflict", "oneModOverwritingAndInjectingTheSameTargetIsNotAConflict", "optionalMixinsMissingTargetPassAndAreRecordedInThePlan" ],
@@ -3517,7 +3522,7 @@
     "sha256" : "6873ff5abd872880dc5eda8630ec9ed6484a5a41d7d366027b01ce9cb72d1ddd"
   }, {
     "path" : "src/test/java/dev/unimute/host/ForgeAttributionTest.java",
-    "sha256" : "38495cbef7e17b2609ddf6f48cfca3e61feb0cce0e9221f0ec11843b8191cc2e"
+    "sha256" : "e1c9680a614be28369b98a521ba62c0b16abd9667a11bd6960b943d5ed8ede53"
   }, {
     "path" : "src/test/java/dev/unimute/host/ForgeCancelableClassSurfaceTest.java",
     "sha256" : "f1f666001dd22cc1e0d9de14a1ca46fd121d2788b3daa1ded68025cd36660e0f"
@@ -4372,7 +4377,7 @@
     "sha256" : "f0b97b82d442cddada820d16c6f9ef8d3b5fa475873675078be3e49734e98d24"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java",
-    "sha256" : "5df5cf8e9edd3660c7eecf8751d62b1c569a4d29965a87b037640699dcc24e19"
+    "sha256" : "db93d2b6bb6db2619ae8bafd367b29ca83a2c043f2341ce5f2415cc04fdec269"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/HostInjectionTargetTest.java",
     "sha256" : "b21697197d0afcf625abbaafa1a500290ea235274196ce6526c8ef67900f7e9f"
