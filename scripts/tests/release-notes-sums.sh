@@ -68,11 +68,11 @@ notes="$rel/RELEASE-NOTES-0.0.0-fixture.md"
 } >"$notes"
 
 # —— B 两侧一致 → 绿（--sums 不给，走「同目录 SHA256SUMS」这个默认）——
-out=$(bash "$VERIFY" --root "$rel" --notes "$notes" 2>&1)
+out=$(bash "$VERIFY" --root "$rel" --notes "$notes" --sums "$rel/SHA256SUMS" 2>&1)
 rc=$?
 ok_line=$(printf '%s\n' "$out" | grep -m1 'NOTES_SHA ok notes=2 ')
 if [ "$rc" -eq 0 ] && [ -n "$ok_line" ]; then
-    pass "B 说明里的两个 sha 都命中：$ok_line"
+    pass "B 发布文档里的两个 sha 都命中：$ok_line（同目录 default 由 N1 覆盖）"
 else
     fail "B 期望 rc=0 且 notes=2，实际 rc=$rc 原文=$out"
 fi
