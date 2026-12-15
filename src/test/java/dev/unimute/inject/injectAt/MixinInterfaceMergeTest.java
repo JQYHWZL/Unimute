@@ -90,7 +90,7 @@ class MixinInterfaceMergeTest {
                 "混入类 implements 的接口必须并进宿主类头，实际 " + interfacesOf(applied.hostBytes()));
 
         Object instance = newInstance(applied.hostBytes());
-        assertInstanceOf(Class.forName(HOOKS.replace('/', '.')), instance,
+        assertTrue(hooksOf(instance).isInstance(instance),
                 "模组拿 instanceof 判类型：宿主不实现那个接口，它就会在构造器里抛「不是 hookable」");
         assertEquals("hooked", probe(instance), "接口方法要真的调到我们搬过来的那份实现");
     }
@@ -108,7 +108,7 @@ class MixinInterfaceMergeTest {
         assertFalse(interfacesOf(applied.hostBytes()).contains(HOOKS),
                 "混入类没声明这个接口时不许凭空给宿主加上，实际 " + interfacesOf(applied.hostBytes()));
         Object instance = newInstance(applied.hostBytes());
-        assertFalse(Class.forName(HOOKS.replace('/', '.')).isInstance(instance),
+        assertFalse(hooksOf(instance).isInstance(instance),
                 "没有那个接口时 instanceof 必须为假");
     }
 
@@ -149,9 +149,14 @@ class MixinInterfaceMergeTest {
         return loader.loadClass(HOST.replace('/', '.')).getDeclaredConstructor().newInstance();
     }
 
+    /** 接口类必须从**加载宿主那个加载器**取：用测试类自己的 loader 只会 ClassNotFound。 */
+    private static Class<?> hooksOf(Object instance) throws ClassNotFoundException {
+        return instance.getClass().getClassLoader().loadClass(HOOKS.replace('/', '.'));
+    }
+
     /** 经接口调用实现方法：类型关系与实现体一次验完。 */
     private static String probe(Object instance) throws Exception {
-        return (String) Class.forName(HOOKS.replace('/', '.')).getMethod("probe").invoke(instance);
+        return (String) hooksOf(instance).getMethod("probe").invoke(instance);
     }
 
     private static byte[] classFile(String className, String superName, int access, List<String> interfaces,
