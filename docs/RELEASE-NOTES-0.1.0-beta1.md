@@ -28,7 +28,7 @@
 4. 本组读数的前提是语料里放了 `fabric-api`：**`fabric-api-staged=yes`**（同 E1）。按四态口径，只有 `no` 或 `UNKNOWN` 会让该组读数不进发布数字。
 5. 上列数字的口径是**装载面**（`HostLauncher.assemble` 真装配、不启动游戏）。它与**计划面**（转换 + 预检，不装载）**两栏并列**给出，**不合并成一个通过率**；同一批的计划面读数另见「计划面」一栏。
 
-> 脚注：相对 `51d154cb`（`run 49350873969`），`entityculling-forge-1.12.2-mc1.20.1.jar` 由 `REFUSED (ENTRYPOINT_ARGUMENT_UNSUPPORTED)` 转为 `PARTIAL_LOAD`（该入口点本次不调用，其余三件装载并装配成功）；发布头合计 `1 / 29 / 15`（`run 49620147881` / head `fdb1f082218f38239cedfca7cea43efd0d2c4a48`）。
+> 脚注：相对 `51d154cb`（`run 49350873969`），`entityculling-forge-1.12.2-mc1.20.1.jar` 由 `REFUSED (ENTRYPOINT_ARGUMENT_UNSUPPORTED)` 转为 `PARTIAL_LOAD`（该入口点本次不调用，其余三件装载并装配成功）；发布头合计 `1 / 29 / 15`（`run 49628959292` / head `2c4024d83b5a2799eb63c3062460498057a737f0`）。
 
 > 引用说明：本节 §2 的读数来自 `run 49114973489` / head `118075d49ecb0385eb09edb049195954dcfa66cb`（入库快照那一发），**不是**本发 head 的读数。
 
