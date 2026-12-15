@@ -1,6 +1,7 @@
 package dev.unimute.host;
 
 import dev.unimute.failure.HostCodes;
+import dev.unimute.inject.MemberNameSyntax;
 import dev.unimute.preflight.host.HostClassView;
 
 import java.io.ByteArrayOutputStream;
@@ -903,6 +904,12 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             bytes = InterfaceInjection.apply(internal, bytes, this::resolvableSuper);
             // 写回校验：变换字节与重映射字节都是我们自己写出来的，坏了必须在这里带码拒绝，
             // 而不是等 JVM 在链接期抛一个指不回「谁写坏了」的 VerifyError。
+            // 名字语法（{@code MemberNameSyntax}）属于**每一份**字节，不随下面那两个条件分叉：不经注入改写
+            // 直接写出的宿主类同样会在 {@code defineClass} 撞 {@code ClassFormatError}，而那时栈里只剩加载器。
+            Optional<String> illegalName = MemberNameSyntax.illegalMember(bytes);
+            if (illegalName.isPresent()) {
+                throw new WrittenBytecodeVerification.WrittenBytecodeInvalid(name, illegalName.get());
+            }
             if (transformed.containsKey(internal) || (game != null && game.covers(internal))) {
                 WrittenBytecodeVerification.requireValid(name, bytes);
             } else if (game != null && startsWith(internal, GAME_NAMESPACE_PREFIXES)) {

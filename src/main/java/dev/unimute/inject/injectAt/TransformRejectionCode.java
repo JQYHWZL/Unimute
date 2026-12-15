@@ -72,6 +72,16 @@ public enum TransformRejectionCode {
     SLICE_REVERSED,
 
     /**
+     * 改写后的字节码里出现了不合法 JVM 成员名（含 {@code ( ) ; [ / . < >} 或空白）。
+     *
+     * <p><b>归我们</b>：名字是各个改写器自己拼的，模组的声明里不可能有这种东西。这条检查挂在「字节交给
+     * 类加载器之前」的公共出口上，所以任何一条写出路径拼错名字都会在这里被抓到，而不是等到 {@code defineClass}
+     * 抛 {@code ClassFormatError: Illegal method name}——那时首帧指向我们的改写产物，玩家看到的是游戏崩了。
+     * 真实事故：合入时把 {@code name+descriptor} 整串当成了方法名，宿主 {@code class_2818} 直接装不上。
+     */
+    OUTPUT_MEMBER_NAME_ILLEGAL,
+
+    /**
      * 改写后的字节码没过 ASM 的分析式校验器：栈形状、局部变量槽或帧与改写后的指令不符。
      *
      * <p>这是<b>能力缺口</b>而不是模组的问题：模组的注解读懂了、注入点也找到了，是我们写出的字节码不对。
