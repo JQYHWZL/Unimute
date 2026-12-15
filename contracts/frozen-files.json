@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.368",
+  "frozenVersion" : "1.2.369",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 342（#722 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java。冻结根外的产品面：src/main/java/dev/unimute/host/builtin/ModsScreen.java、src/main/java/dev/unimute/host/builtin/ModsScreenView.java。改动：Mods 屏补整屏遮罩与不透明面板（此前面板半透明，底下的世界与残影会透上来，读不清）；底栏按钮矩形改由面板推出，不再用 height-26 这类与面板无关的常量写死；绘制层序与 Tab 顺序由 widgetPlan() 单一来源决定，绘制与命中共用同一份顺序，避免出现「看得见但点不到」与「点得到但看不见」。这一笔不改判据、不新增拒绝码，只把屏幕布局的唯一来源收拢。",
-    "added" : [ "src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java" ],
-    "changed" : [ ],
+    "reason" : "批 343（#722 第二笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 3 / 变更 1 / 移除 0。新增：src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java、src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java、src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java。变更：src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java，改的是一行期望串——从「Unimute 版本 (1.20.1) 加构建戳后缀」改成「再加一截来源说明」，判据由「标题只有加载器版本与 MC 版本」翻成「标题必须说得出缺什么」（无包内清单时带来源说明），属判据翻转不是放宽：该件其余断言（不许出现内部轮次、戳只许是短 sha）一条未删未弱，且期望用同一个纯函数 UnimuteEntry.versionNote 拼、不另写一份字面量。走这条而不是「只在窗口标题叠加来源」的理由：后者会让标题与主菜单左下角不一致，而窗口标题没有用例钉住。冻结根外的产品面：boot/BuildStamp.java（新增 source() 取值器，区分 entry-jar / property / absent 与两个 incomplete 形态）、boot/UnimuteEntry.java（来源说明由 EventCodes.UNVERSIONED_SOURCE 常量带出，无裸串）、boot/ui/BootProgress.java、boot/ui/SplashArbitration.java、boot/ui/SplashText.java、host/builtin/ModsScreen.java，以及 .github/workflows/ci.yml（上传 UI 截图 artifact）。",
+    "added" : [ "src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java", "src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java", "src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java（ebd91246cb472b132ced83a4a6b8a7db2cfc28ac0e78f5c4e75a99340a20ba0c → 91b021b6f559439781d44a8e3d3f452529a708bc1e3dbeb416c475056e5622fe）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1753,6 +1753,11 @@
     "added" : [ "src/test/java/dev/unimute/host/builtin/ModsScreenChromeTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 343（#722 第二笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 3 / 变更 1 / 移除 0。新增：src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java、src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java、src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java。变更：src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java，改的是一行期望串——从「Unimute 版本 (1.20.1) 加构建戳后缀」改成「再加一截来源说明」，判据由「标题只有加载器版本与 MC 版本」翻成「标题必须说得出缺什么」（无包内清单时带来源说明），属判据翻转不是放宽：该件其余断言（不许出现内部轮次、戳只许是短 sha）一条未删未弱，且期望用同一个纯函数 UnimuteEntry.versionNote 拼、不另写一份字面量。走这条而不是「只在窗口标题叠加来源」的理由：后者会让标题与主菜单左下角不一致，而窗口标题没有用例钉住。冻结根外的产品面：boot/BuildStamp.java（新增 source() 取值器，区分 entry-jar / property / absent 与两个 incomplete 形态）、boot/UnimuteEntry.java（来源说明由 EventCodes.UNVERSIONED_SOURCE 常量带出，无裸串）、boot/ui/BootProgress.java、boot/ui/SplashArbitration.java、boot/ui/SplashText.java、host/builtin/ModsScreen.java，以及 .github/workflows/ci.yml（上传 UI 截图 artifact）。",
+    "added" : [ "src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java", "src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java", "src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java（ebd91246cb472b132ced83a4a6b8a7db2cfc28ac0e78f5c4e75a99340a20ba0c → 91b021b6f559439781d44a8e3d3f452529a708bc1e3dbeb416c475056e5622fe）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1784,6 +1789,7 @@
     "src/test/java/dev/unimute/boot/LaunchRequestHostJarPropertyTest.java" : [ "bothRoutesMissingNamesTheProperty", "hostJarComesFromThePropertyWhenItIsNotOnTheClasspath", "propertyJarIsNeverTreatedAsALibraryEvenWhenItIsOnTheClasspath", "propertyPointingAtAMissingFileIsRefusedWithACode", "propertyPointingAtANonGameJarIsRefusedWithACode" ],
     "src/test/java/dev/unimute/boot/LaunchRequestTest.java" : [ "configuredMappingsMustExist", "hostJarIsRecognisedByContentNotByFileName", "missingClientJarIsRefusedWithACodeInsteadOfGuessing", "modJarsAreSortedForDeterminism" ],
     "src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java" : [ "launcherVersionIsAPlayerReadableVersionNumber", "versionMergeUsesTheSameConstant", "versionStringShowsOnlyTheLauncherVersionAndTheVanillaVersion" ],
+    "src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java" : [ "aBuildWithoutAPackagedVersionSaysSoOnTheTitle", "aPackagedVersionIsShownWithoutTheSourceNote", "restore", "theNoteSeparatesTheTwoWaysOfHavingNoVersion", "theTitleDiffersOnlyByTheSourceNoteWhenNothingIsPackaged" ],
     "src/test/java/dev/unimute/boot/launcher/Pcl2VersionJsonTest.java" : [ "generatedAliasIsReadBackByOurOwnParser", "generatedAliasTakesAssetIndexAndJavaVersionFromSourceOrBase", "inheritedLibrariesAndArgumentsAreNotRepeated", "libraryPath", "missingAssetIndexOnBothSidesIsRefused", "missingBaseIdIsRefused", "versionIdMustBeASinglePathSegment" ],
     "src/test/java/dev/unimute/boot/launcher/VersionMergeDocumentTest.java" : [ "childHeapFlagReplacesTheParentOneExactlyOnce", "classpathOptionsAreDroppedFromBothSides", "installerOnlyLibrariesWithoutArtifactAreDropped", "librariesAreUnionedByNameWithChildWinning", "mergedDocumentIsSelfContainedAndDeterministic", "perturbingOneLibraryPathChangesTheMergedDocument", "resolveStillAppendsBothSidesWithoutDeduplication", "twoTokenOptionIsDeduplicatedByOptionName" ],
     "src/test/java/dev/unimute/boot/launcher/VersionMergeTest.java" : [ "auditNamesEveryGapOfAnIncompleteAlias", "auditRefusesAnAliasWithoutInheritanceInsteadOfPassingIt", "bootstrapMainIsOnlyRecognisedWhenThePropertyIsCarried", "classpathKeepsParentJarFirstThenParentLibrariesThenAliasLibraries", "library", "missingLibraryIsNamedInsteadOfSilentlySkipped", "quickplayArgumentsAreAppendedOnceAndRefusedWhenAlreadyPresent", "rulesDropForeignOperatingSystemsAndNativesStayOutOfClasspath", "unboundPlaceholderIsReportedNotSubstitutedWithEmptyString" ],
@@ -1794,6 +1800,7 @@
     "src/test/java/dev/unimute/boot/ui/BootProgressLogWatchTest.java" : [ "appendsAfterTheOffsetAreSeen", "chineseLogDoesNotShrinkTheOffsetBecauseBothSidesAreBytes", "rebuiltLogIsReadFromTheHead", "staleLogIsNotEvidenceForThisLaunch" ],
     "src/test/java/dev/unimute/boot/ui/BootProgressTest.java" : [ "headlessModePrintsOneLinePerPhase", "phasesKeepTheOrderAndTheChineseLabelsTheUserSees", "unknownTextKeyIsRejectedInsteadOfFallingBack" ],
     "src/test/java/dev/unimute/boot/ui/BrandPackTest.java" : [ "enablingTwiceKeepsOneEntryAndOtherKeysUntouched", "writesAReadableTextureAndEnablesThePack" ],
+    "src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java" : [ "aHostThatPrintedItsOwnLedgerIsSaidToHaveNoWriter", "aLaunchThatOnlyHasItsOwnArgumentStepIsSaidToBeUnreached", "clientSideStagesAreNotEvidenceThatTheHostRan", "theTwoSentencesExistInBothTablesAndSayDifferentThings" ],
     "src/test/java/dev/unimute/boot/ui/SplashGapListMatchesCountTest.java" : [ "aSkippedInjectionIsCountedAndListed", "theCardListAndTheGapCountUseExactlyTheSameStatusSet" ],
     "src/test/java/dev/unimute/boot/ui/SplashLayoutTest.java" : [ "progressBarSitsBelowEveryRow", "rowsNeverOverlapAndStayInsideTheContentWidth" ],
     "src/test/java/dev/unimute/boot/ui/SplashModReportFreshnessTest.java" : [ "freshFileFromAnotherRunIsStillStale", "jvmStartedAtMillis", "reportWrittenByThisRunIsUsedForTheState", "run", "staleReportDoesNotRenameThisRunsArtifact", "twoConsecutiveRunsReportDifferentArtifacts" ],
@@ -2185,6 +2192,7 @@
     "src/test/java/dev/unimute/host/builtin/ModsScreenRowGeometryTest.java" : [ "hitTestIsTheInverseOfRowPlacementForEveryScrollOffset", "theOldFormulaWithoutScrollOffsetLandsOnADifferentRow" ],
     "src/test/java/dev/unimute/host/builtin/ModsScreenSearchModelTest.java" : [ "bothTheModIdAndTheDisplayNameMatchCaseInsensitively", "filteredKeepsOrderAndDropsNonMatches", "matchingOnlyTheArtifactNameWouldMissTheModIdHit", "playerFacingCopyUsesThirdPerson", "theCountsAreWrittenAsMatchesOverTotal", "theSearchLogLineCanBeReadFieldByField" ],
     "src/test/java/dev/unimute/host/builtin/ModsScreenSectionTest.java" : [ "aSectionAppearsOnceEvenWithManyEntries", "codesGoToTheirOwnSection", "emptyLossesProduceNoSection", "sectionOrderFollowsTheRuleTableNotTheInputOrder", "theSameInputGivesTheSameOrderEveryTime" ],
+    "src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java" : [ "drawWidget", "fit", "render", "theScreenDrawsBothSizesIntoTheScreenshotDirectory" ],
     "src/test/java/dev/unimute/host/builtin/TitleFooterTextTest.java" : [ "carriesLoaderNameVersionAndModCount", "staysAsciiBecauseTheFontMayNotBeLoaded", "withoutACountPrintsIdentityOnlyAndNeverInventsZero" ],
     "src/test/java/dev/unimute/host/builtin/packs/PackMergeTest.java" : [ "mergeNeverTouchesTheUpstreamTable", "mergeReturnsANewMapWithUpstreamFirstAndOursLast", "mergingWithNothingOfOursStillReturnsACopy", "theResultIsReadOnlySoAFailedWriteShoutsImmediately" ],
     "src/test/java/dev/unimute/host/cli/CliSurfaceTest.java" : [ "convertOnlyWritesUmirsAndPlan", "gapsReportsCodeClauseSubjectAndDetail", "planOnlyPrintsTheSameFieldsAsTheContract", "versionAnswersAllFiveFields", "versionRefusesWhenManifestIsMissing" ],
@@ -2744,7 +2752,10 @@
     "sha256" : "145a34dd522aa3726fac6f825416fee3190d377757a9a96fc17ad22ebd1a265c"
   }, {
     "path" : "src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java",
-    "sha256" : "ebd91246cb472b132ced83a4a6b8a7db2cfc28ac0e78f5c4e75a99340a20ba0c"
+    "sha256" : "91b021b6f559439781d44a8e3d3f452529a708bc1e3dbeb416c475056e5622fe"
+  }, {
+    "path" : "src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java",
+    "sha256" : "5db366946b092bc36f3d94265aed3714856389556ec6c9888f4fb79575e0da54"
   }, {
     "path" : "src/test/java/dev/unimute/boot/launcher/Pcl2VersionJsonTest.java",
     "sha256" : "3482183d2ed9e27b42a26bd5f74d0140813702729c9ee83dfe3912224df8e18a"
@@ -2775,6 +2786,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/boot/ui/BrandPackTest.java",
     "sha256" : "446489ba18c84fd39e7178b5d84006cad54eaf0eda0b9cf6012a5be849eeebb3"
+  }, {
+    "path" : "src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java",
+    "sha256" : "5f3327257eb4cd124e0046d4babb80544a9069d86065c6b86567c21c943f3314"
   }, {
     "path" : "src/test/java/dev/unimute/boot/ui/SplashGapListMatchesCountTest.java",
     "sha256" : "69c7b93ce88e401d408496ec3f583ac26907ea6b3e8f779ee698a7a40a96a281"
@@ -3948,6 +3962,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/builtin/ModsScreenSectionTest.java",
     "sha256" : "e927b7c6e5abdfe98bbf502fcb83cb4652e6961156a926db2f6f31769fde146f"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java",
+    "sha256" : "c89190ab8caf8f68c9651eadfb3da8d71049109d621807853bb4f078d1d4f090"
   }, {
     "path" : "src/test/java/dev/unimute/host/builtin/TitleFooterTextTest.java",
     "sha256" : "3accd348e771b3764133cca1885eae87198a54008a8be5769e5901794a511d57"
