@@ -279,4 +279,18 @@ else
 fi
 echo "DIST_MANIFEST ok path=$MANIFEST rebuiltTwiceIdentical=$REBUILT"
 
+# ---- 自检 5：SHA256SUMS 就在这次打包里写出（与 jar 同目录、同一次运行、同一个 head） -----------
+# 为什么写在这里而不是 CI 里再单独算一遍：校验和与产物必须是**同一次打包的同两份字节**。
+# 分开两步，中间任何一步换了文件（或换了树），两边都能各自自洽而对不上——读者拿到的 jar 与
+# 拿到的校验和就是两回事，且谁都不会红。生成实现只此一处（`scripts/checksums.sh`），这里只调用。
+SUMS="$OUT/SHA256SUMS"
+bash "$REPO/scripts/checksums.sh" --dir "$OUT" || fail checksums "生成 $SUMS 失败（见上面 RELEASE_FAILED 行）"
+[ -f "$SUMS" ] || fail checksums-missing "打完包却没有 $SUMS"
+SUMS_FILES=$(grep -cE '^[0-9a-f]{64}  ' "$SUMS" || true)
+# 三行才叫齐：loader jar + libs zip + manifest。少一行说明某个发布件没被打进这次包，
+# 而「少一行」的 SHA256SUMS 与「齐三行」的在外观上都是合法校验和文件（`sha256sum -c` 照样全 OK）。
+[ "${SUMS_FILES:-0}" -ge 3 ] || fail checksums-count "$SUMS 只有 ${SUMS_FILES:-0} 行（应为 3：loader jar + libs zip + manifest）"
+bash "$REPO/scripts/checksums.sh" --dir "$OUT" --verify || fail checksums-verify "$SUMS 与本次产物字节对不上"
+echo "DIST_SHA256SUMS path=$SUMS files=$SUMS_FILES dir=same-as-jar"
+
 echo "DIST_RELEASE_OK out=$OUT version=$VERSION head=$HEAD_SHA loader_sha256=$LOADER_SHA epoch=$EPOCH jar_date=$JAR_DATE"

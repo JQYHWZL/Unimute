@@ -1395,6 +1395,7 @@ jobs:
           tests=(
             sandbox-verdict.sh
             release-gate-check.sh
+            release-notes-sums.sh
             sandbox-evidence-spawn.sh
             load-side-two-columns.sh
             platform-helper.sh
