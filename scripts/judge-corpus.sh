@@ -295,6 +295,12 @@ if [ "$MODE" = single ] || [ "$MODE" = both ]; then
     read -r art_format art_ns art_reason <<< "$(artifact_namespace "$jar")"
     echo "target-namespace=$art_ns artifact=$name format=$art_format reason=$art_reason" | tee -a "$NSTRACE"
     per_args=("${ARGS[@]}" --target-namespace "$art_ns")
+    # 取证据专用开关，**默认关闭**：只有显式给 UNIMUTE_DUMP_UNMAPPED=1 时才落逐条未承载声明。
+    # 它只影响「留一份可解析的样本」，不参与任何判据——默认路径的命令行与产物一字不变。
+    # 落点是 logs/（那份目录会进 artifact），文件名带制品名，避免多件互相覆盖。
+    if [ "${UNIMUTE_DUMP_UNMAPPED:-0}" = "1" ]; then
+      per_args+=(--dump-unmapped "$OUT/logs/$name.unmapped.tsv")
+    fi
     ( cd "$rundir" || exit 3; timeout "$LIMIT" java "@$CP_ARG_FILE" dev.unimute.host.LoaderMain "${per_args[@]}" "$HOST" "$jar" ) \
       > "$OUT/logs/$name.stdout" 2> "$OUT/logs/$name.stderr"
     rc=$?
