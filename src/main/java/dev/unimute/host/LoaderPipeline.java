@@ -1699,24 +1699,71 @@ public final class LoaderPipeline {
      * <p>为什么单独一个方法而不是写在 {@code preflight} 里：{@code preflight} 会被缺口轮次重复调用，
      * 而这里必须只有第一次到达。
      */
-    private void judgeMemberNamespace() {
+    private void judgeMemberNamespace(dev.unimute.preflight.MixinPreflight.Plan plan) {
+        List<dev.unimute.plan.MemberAddition> gated = gatedByAcceptedPlans(memberAdditions, plan);
         dev.unimute.plan.MemberNamespacePlan.Decision members =
-                dev.unimute.plan.MemberNamespacePlan.decide(MEMBER_NAMESPACE_RULES, memberAdditions, configRoot);
+                dev.unimute.plan.MemberNamespacePlan.decide(MEMBER_NAMESPACE_RULES, gated, configRoot);
         members.ledger().forEach(line -> formatNotes.add("member-namespace " + line));
         members.risks().forEach(line -> formatNotes.add("member-namespace " + line));
         // 渲染档风险行：单独一节，带既有码；**只做展示**，不参与 gaps 计数、不改变任何判决。
         // 与 decide() 同处一次判定，所以每次加载只打一遍（重判不重复打印）。
         java.util.List<dev.unimute.plan.MemberNamespacePlan.RenderRiskLine> renderRisks =
-                dev.unimute.plan.MemberNamespacePlan.renderRiskLines(memberAdditions);
+                dev.unimute.plan.MemberNamespacePlan.renderRiskLines(gated);
         renderRisks.forEach(line -> formatNotes.add("member-namespace-render " + line.code() + " " + line.text()));
         formatNotes.add("member-namespace-render rows=" + renderRisks.size() + " gaps-source=unchanged");
-        formatNotes.add("member-namespace renamed=" + members.renamed() + " facts=" + memberAdditions.size()
+        formatNotes.add("member-namespace renamed=" + members.renamed() + " facts=" + gated.size()
+                + "/" + memberAdditions.size()
                 + " store=" + members.store().map(java.nio.file.Path::toString).orElse("none"));
         if (configRoot == null) {
             formatNotes.add("member-namespace store=none —— 本次没有游戏目录，改谁不落盘，"
                     + "下次启动可能改另一个人（这是事实，不是警告）");
         }
         memberNamespace = members;
+    }
+
+    /**
+     * 事实门：只有「本次**至少有一条被接受的注入计划**」的宿主类上的成员才进改名表。
+     *
+     * <p>为什么必须这一道门：合入是由计划驱动的（{@code MixinMerge} 只对「有计划的宿主类」被调用），
+     * 没有计划 ⇒ 那个 {@code @Unique} 成员**根本没有进宿主字节**。而 IR 侧的事实是「这个 mixin 声明了它、
+     * 目标是那个类」——两句话都对，但对的不是同一件事：按 IR 排改名，就会去改一条根本不存在的声明。
+     * 2026-12-16 的 {@code MEMBER_NAMESPACE_DECLARATION_ABSENT}（{@code class_310#probeI}）就是这一形态：
+     * 探针的 {@code @Inject(method="tick")} 是裸 mojmap 名且没有 refmap，选择器没解析成计划。
+     *
+     * <p>不做的事：不替这类成员补回退、不把它们记成缺口——它们是「没合入」的事实，由注入侧的
+     * {@code TARGET_METHOD_ABSENT} 一类台账负责说话；这里只负责**不按它们排改名**，并留一行说明。
+     */
+    List<dev.unimute.plan.MemberAddition> gatedByAcceptedPlans(
+            List<dev.unimute.plan.MemberAddition> facts, dev.unimute.preflight.MixinPreflight.Plan plan) {
+        java.util.Set<String> plannedHosts = new java.util.LinkedHashSet<>();
+        for (java.util.List<dev.unimute.preflight.MixinPreflight.SlotClaim> claims : plan.bySlot().values()) {
+            for (dev.unimute.preflight.MixinPreflight.SlotClaim claim : claims) {
+                plannedHosts.add(claim.targetClass().replace('.', '/'));
+            }
+        }
+        List<dev.unimute.plan.MemberAddition> gated = new ArrayList<>();
+        java.util.Set<String> dropped = new java.util.TreeSet<>();
+        for (dev.unimute.plan.MemberAddition fact : facts) {
+            String owner = fact.key().owner().replace('.', '/');
+            if (plannedHosts.contains(owner)) {
+                gated.add(fact);
+            } else {
+                dropped.add(owner);
+            }
+        }
+        formatNotesForGate(dropped, facts.size() - gated.size());
+        return List.copyOf(gated);
+    }
+
+    /** 被门挡掉的事实必须说清：哪几个宿主类、几条，以及为什么（不许静默少算）。 */
+    private void formatNotesForGate(java.util.Set<String> droppedOwners, int droppedFacts) {
+        if (droppedOwners.isEmpty()) {
+            return;
+        }
+        formatNotes.add("member-namespace gate=no-accepted-plan hosts=" + droppedOwners.size() + " "
+                + droppedOwners + " facts-dropped=" + droppedFacts
+                + " —— 这些宿主类本次一条注入计划都没被接受，成员不会进宿主字节，改名表不许按它们排"
+                + "（MEMBER_NAMESPACE_DECLARATION_ABSENT 的直接成因）");
     }
 
 
@@ -1798,22 +1845,24 @@ public final class LoaderPipeline {
         if (arguments instanceof EntrypointArgumentPreflight.Result.Refused refused) {
             return new Stage.Refused(refused.refusals());
         }
-        // P5：成员命名空间的裁定必须在任何字节被改写之前做完，结果装进字节层（ModByteProjection / InjectionWiring）。
-        // 只做一次：本方法在缺口轮次里会被再调（摘掉注入声明再判一次），重算会把同一批事实再裁定一遍，
-        // 而字节层已经按上一轮的结论改过名——两层前缀就是这么叠出来的。事实在转换期已经收齐，不会因再判而变。
-        if (memberNamespace == null) {
-            judgeMemberNamespace();
-        }
-        MemberNamespace.install(memberNamespace.renames());
         renderTierLines(mods);
         MixinPreflight.Result result = preflight.check(mods, host);
         if (result instanceof MixinPreflight.Result.Refused refused) {
             return new Stage.Refused(refused.refusals());
         }
-        if (result instanceof MixinPreflight.Result.Accepted accepted) {
-            return new Stage.Planned(accepted.plan());
+        if (!(result instanceof MixinPreflight.Result.Accepted accepted)) {
+            return new Stage.Refused(List.of(refuseUnknownOutcome(mods.get(0).artifact().fileName(), result)));
         }
-        return new Stage.Refused(List.of(refuseUnknownOutcome(mods.get(0).artifact().fileName(), result)));
+        // P5：成员命名空间的裁定必须在任何字节被改写之前做完（字节改写发生在 InjectionWiring.apply，
+        // 在 preflight 之后），但它必须**晚于注入计划**：合入由计划驱动，没有计划的宿主类根本不会有这些成员。
+        // 顺序颠倒的后果是拿 IR 的「声明」当「已发生」——2026-12-16 的 MEMBER_NAMESPACE_DECLARATION_ABSENT 就是它。
+        // 只做一次：本方法在缺口轮次里会被再调（摘掉注入声明再判一次），重算会把同一批事实再裁定一遍，
+        // 而字节层已经按上一轮的结论改过名——两层前缀就是这么叠出来的。
+        if (memberNamespace == null) {
+            judgeMemberNamespace(accepted.plan());
+        }
+        MemberNamespace.install(memberNamespace.renames());
+        return new Stage.Planned(accepted.plan());
     }
 
     public Verdict load(List<Path> modJars, InjectionTargetRegistry host) throws IOException {
