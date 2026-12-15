@@ -8,9 +8,11 @@ import java.util.Optional;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
+import java.util.regex.Pattern;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -44,6 +46,9 @@ import org.objectweb.asm.tree.analysis.SimpleVerifier;
  * {@code INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT}——那时它说的是「类表缺字节」，不是「改写坏了」。
  */
 public final class OutputBytecodeVerifier {
+
+    /** JVM 非限定名里不许出现的字符（{@code <init>}/{@code <clinit>} 由调用方另判）。 */
+    private static final Pattern ILLEGAL_NAME = Pattern.compile("[()\\[;/.<>\\s]");
 
     /**
      * 一处校验失败。
@@ -88,6 +93,10 @@ public final class OutputBytecodeVerifier {
             return Optional.of(refuseOutput("<unreadable>", "<class>", -1,
                     "改写后的字节码连解析都过不去: " + Failures.messageOf(malformed)));
         }
+        Optional<Failure> illegalName = illegalMemberName(node);
+        if (illegalName.isPresent()) {
+            return illegalName;
+        }
         Type currentType = Type.getObjectType(node.name);
         Type superType = node.superName == null ? null : Type.getObjectType(node.superName);
         List<Type> interfaces = new ArrayList<>();
@@ -124,6 +133,43 @@ public final class OutputBytecodeVerifier {
                 : className + "#" + member + " 第 " + instruction + " 条指令";
         return new Failure(new TransformRejection(TransformRejectionCode.INJECT_OUTPUT_BYTECODE_INVALID,
                 className, member, "<output>", where + " —— " + reason));
+    }
+
+    /**
+     * 成员名必须是合法 JVM 名：出现 {@code ( ) ; [ / . < >} 或空白，这份字节一进 {@code defineClass} 就是
+     * {@code ClassFormatError: Illegal method name}（{@code <init>}/{@code <clinit>} 是唯二的例外）。
+     *
+     * <p><b>为什么放在这里</b>：名字是各个改写器各拼各的——合入、实参族、生成式成员、补丁各有一条写出路径。
+     * 唯一能兜住全部路径的地方是「字节交给类加载器之前」这一次校验；每条路径各写一遍检查，漏一条就回到今天这形态。
+     * 真实事故：合入时把 {@code name+descriptor} 整串当成了名字，宿主 {@code class_2818} 直接装不上。
+     */
+    private static Optional<Failure> illegalMemberName(ClassNode node) {
+        for (MethodNode method : node.methods) {
+            if (!legalMethodName(method.name)) {
+                return Optional.of(refuseIllegalName(node.name, method.name + method.desc, "方法名"));
+            }
+        }
+        for (FieldNode field : node.fields) {
+            if (ILLEGAL_NAME.matcher(field.name).find()) {
+                return Optional.of(refuseIllegalName(node.name, field.name + field.desc, "字段名"));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean legalMethodName(String name) {
+        if ("<init>".equals(name) || "<clinit>".equals(name)) {
+            return true;
+        }
+        return !ILLEGAL_NAME.matcher(name).find();
+    }
+
+    private static Failure refuseIllegalName(String className, String member, String what) {
+        return new Failure(new TransformRejection(TransformRejectionCode.OUTPUT_MEMBER_NAME_ILLEGAL,
+                className, member, "<output>",
+                className + "#" + member + " —— 写出的" + what + "不是合法 JVM 名"
+                        + "（不许出现 ( ) ; [ / . < > 与空白，<init>/<clinit> 除外）："
+                        + "这份字节一进 defineClass 就是 ClassFormatError，所以在这里拒绝，不交给类加载器"));
     }
 
     /**

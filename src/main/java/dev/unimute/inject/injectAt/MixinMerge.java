@@ -266,8 +266,7 @@ public final class MixinMerge {
                 methodNames.put(key, tree.member(key).name());
                 continue;
             }
-            String projectedKey = projectKey.apply(key);
-            String emitted = host.members().containsKey(projectedKey) ? projectedKey : emittedName(host, tree, key);
+            String emitted = mergedName(host, tree, key, projectKey.apply(key));
             if (!emitted.equals(tree.member(key).name())) {
                 renameSink.accept("merged member renamed " + key + " -> " + emitted + " (declaredBy="
                         + tree.declarerOf(key) + ")");
@@ -275,8 +274,7 @@ public final class MixinMerge {
             methodNames.put(key, emitted);
         }
         for (String key : closure.fields()) {
-            String projectedKey = projectKey.apply(key);
-            String emitted = host.members().containsKey(projectedKey) ? projectedKey : emittedName(host, tree, key);
+            String emitted = mergedName(host, tree, key, projectKey.apply(key));
             if (!emitted.equals(tree.member(key).name())) {
                 renameSink.accept("merged member renamed " + key + " -> " + emitted + " (declaredBy="
                         + tree.declarerOf(key) + ")");
@@ -531,9 +529,15 @@ public final class MixinMerge {
      *
      * <p>前缀完全由 Mixin 类名推出（简单名 + 全名哈希前 8 位），没有任何随机量或递增序号：
      * 同一份输入两次必须得到同一套字节码，否则「同树可比」这件事就没了。
+     *
+     * <p><b>名字位只许放名字，不许放键</b>：{@code key} 是 {@code name+descriptor}
+     * （{@code onLoadBlockEntity(Lnet/minecraft/class_2586;…)V}）。把它写进 method 的 name 位，JVM 在
+     * {@code defineClass} 直接判 {@code ClassFormatError: Illegal method name}。两个混入类声明同签名处理器时
+     * 必然走到这条分支（{@code class_2818} 那一发就是 client 与 server 两个 {@code WorldChunkMixin}
+     * 各有一个 {@code onLoadBlockEntity}），历史上这里正好把键当成了名字。
      */
-    private static String emittedName(MemberScan host, Tree tree, String key) {
-        if (!host.members().containsKey(key)) {
+    private static String mergedName(MemberScan host, Tree tree, String key, String projectedKey) {
+        if (!host.members().containsKey(key) && !host.members().containsKey(projectedKey)) {
             return tree.member(key).name();
         }
         String declarer = tree.declarerOf(key);
