@@ -26,6 +26,7 @@ public final class InstallerMain {
               --boot-version <ver>    入口 jar 版本号（默认从 jar 文件名推）
               --reinstall             已安装时重装（旧文件进备份）
               --print-merged-json     只打印将落盘的版本 json 字节，不写任何文件
+              --purge-backup          rollback 之后连备份目录一起删掉（默认保留并打印 BACKUP retained=… files=N）
             """;
 
     private InstallerMain() {}
@@ -61,7 +62,7 @@ public final class InstallerMain {
                     return 0;
                 }
                 case "rollback" -> {
-                    Rollback.run(root, out);
+                    Rollback.run(root, out, options.containsKey("purge-backup"));
                     return 0;
                 }
                 case "print-merged-json" -> {
@@ -140,7 +141,7 @@ public final class InstallerMain {
                 throw new InstallRefusal(InstallCodes.INSTALL_DIR_ABSENT, "无法识别的参数位置：" + argument);
             }
             String key = argument.substring(2);
-            if (key.equals("reinstall") || key.equals("print-merged-json")) {
+            if (key.equals("reinstall") || key.equals("print-merged-json") || key.equals("purge-backup")) {
                 options.put(key, "true");
             } else if (index + 1 < args.length) {
                 options.put(key, args[++index]);
