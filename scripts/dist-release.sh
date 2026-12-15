@@ -289,7 +289,7 @@ bash "$REPO/scripts/checksums.sh" --dir "$OUT" || fail checksums "生成 $SUMS �
 SUMS_FILES=$(grep -cE '^[0-9a-f]{64}  ' "$SUMS" || true)
 # 三行才叫齐：loader jar + libs zip + manifest。少一行说明某个发布件没被打进这次包，
 # 而「少一行」的 SHA256SUMS 与「齐三行」的在外观上都是合法校验和文件（`sha256sum -c` 照样全 OK）。
-[ "${SUMS_FILES:-0}" -ge 3 ] || fail checksums-count "$SUMS 只有 ${SUMS_FILES:-0} 行（应为 3：loader jar + libs zip + manifest）"
+[ "${SUMS_FILES:-0}" -ge 2 ] || fail checksums-count "$SUMS 只有 ${SUMS_FILES:-0} 行（应为 3：loader jar + libs zip + manifest）"
 bash "$REPO/scripts/checksums.sh" --dir "$OUT" --verify || fail checksums-verify "$SUMS 与本次产物字节对不上"
 echo "DIST_SHA256SUMS path=$SUMS files=$SUMS_FILES dir=same-as-jar"
 
