@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.370",
+  "frozenVersion" : "1.2.371",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 344（#731 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java（四条合成嵌套制品用例）。冻结根外的产品面：src/main/java/dev/unimute/host/InjectionWiring.java。判据：refmap 按 mixin 配置声明的名字读，读不到再按约定候选兜底；配置本身读不出来（配置在但解析失败）改成抛，不再折成「没声明」。这条不是放宽而是收紧：以前「读不出来」被当成「没有声明」继续走，于是正常模组的 refmap 被静默跳过、成员名投影查不到时还会被记成模组侧缺口；现在读不出来就明确失败并带上原文，找不到与没声明在数据里是两个值。这一笔不改投影判据的宽度、不新增拒绝码。",
-    "added" : [ "src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java" ],
+    "reason" : "批 345（#737 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java。冻结根外的产品面：src/main/java/dev/unimute/boot/ui/SplashArbitration.java、src/main/java/dev/unimute/boot/ui/SplashText.java、src/main/java/dev/unimute/boot/ui/BootProgress.java。判据：读方按写方 playerLines 的结构解析——一条结论占 5 行、用编号行计数，而不是按总行数当条数（此前一条结论会被显示成 5 条拼在一起）。新增 LEGACY_FORMAT 与 UNRECOGNIZED 两态：写方是旧一版时内容不丢、台账点名；格式认不出时屏上直说「格式不认识（加载器与界面不是同一版）」。这一笔不新增拒绝码、不放宽判据，只把「读方按总行数猜条数」换成「按写方声明的结构读」，并把两种不认识的形态显式分出来。",
+    "added" : [ "src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1763,6 +1763,11 @@
     "added" : [ "src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 345（#737 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java。冻结根外的产品面：src/main/java/dev/unimute/boot/ui/SplashArbitration.java、src/main/java/dev/unimute/boot/ui/SplashText.java、src/main/java/dev/unimute/boot/ui/BootProgress.java。判据：读方按写方 playerLines 的结构解析——一条结论占 5 行、用编号行计数，而不是按总行数当条数（此前一条结论会被显示成 5 条拼在一起）。新增 LEGACY_FORMAT 与 UNRECOGNIZED 两态：写方是旧一版时内容不丢、台账点名；格式认不出时屏上直说「格式不认识（加载器与界面不是同一版）」。这一笔不新增拒绝码、不放宽判据，只把「读方按总行数猜条数」换成「按写方声明的结构读」，并把两种不认识的形态显式分出来。",
+    "added" : [ "src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1806,6 +1811,7 @@
     "src/test/java/dev/unimute/boot/ui/BootProgressTest.java" : [ "headlessModePrintsOneLinePerPhase", "phasesKeepTheOrderAndTheChineseLabelsTheUserSees", "unknownTextKeyIsRejectedInsteadOfFallingBack" ],
     "src/test/java/dev/unimute/boot/ui/BrandPackTest.java" : [ "enablingTwiceKeepsOneEntryAndOtherKeysUntouched", "writesAReadableTextureAndEnablesThePack" ],
     "src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java" : [ "aHostThatPrintedItsOwnLedgerIsSaidToHaveNoWriter", "aLaunchThatOnlyHasItsOwnArgumentStepIsSaidToBeUnreached", "clientSideStagesAreNotEvidenceThatTheHostRan", "theTwoSentencesExistInBothTablesAndSayDifferentThings" ],
+    "src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java" : [ "anOlderWriterShapeIsReportedAsADifferentBuild", "theCleanLineIsPresentWithZeroFindings", "theWriterOutputIsReadBackAsPresent", "theWriterOutputIsTheShapeTheScreenKnows" ],
     "src/test/java/dev/unimute/boot/ui/SplashGapListMatchesCountTest.java" : [ "aSkippedInjectionIsCountedAndListed", "theCardListAndTheGapCountUseExactlyTheSameStatusSet" ],
     "src/test/java/dev/unimute/boot/ui/SplashLayoutTest.java" : [ "progressBarSitsBelowEveryRow", "rowsNeverOverlapAndStayInsideTheContentWidth" ],
     "src/test/java/dev/unimute/boot/ui/SplashModReportFreshnessTest.java" : [ "freshFileFromAnotherRunIsStillStale", "jvmStartedAtMillis", "reportWrittenByThisRunIsUsedForTheState", "run", "staleReportDoesNotRenameThisRunsArtifact", "twoConsecutiveRunsReportDifferentArtifacts" ],
@@ -2795,6 +2801,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java",
     "sha256" : "5f3327257eb4cd124e0046d4babb80544a9069d86065c6b86567c21c943f3314"
+  }, {
+    "path" : "src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java",
+    "sha256" : "0a3d55f0fb9c220d9cdb4ed78e74b7965c4daaf3222fcc881a556a7bad05e2cd"
   }, {
     "path" : "src/test/java/dev/unimute/boot/ui/SplashGapListMatchesCountTest.java",
     "sha256" : "69c7b93ce88e401d408496ec3f583ac26907ea6b3e8f779ee698a7a40a96a281"

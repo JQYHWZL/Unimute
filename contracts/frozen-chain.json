@@ -3744,5 +3744,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java" ],
     "removed" : [ ],
     "reason" : "批 344（#731 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java（四条合成嵌套制品用例）。冻结根外的产品面：src/main/java/dev/unimute/host/InjectionWiring.java。判据：refmap 按 mixin 配置声明的名字读，读不到再按约定候选兜底；配置本身读不出来（配置在但解析失败）改成抛，不再折成「没声明」。这条不是放宽而是收紧：以前「读不出来」被当成「没有声明」继续走，于是正常模组的 refmap 被静默跳过、成员名投影查不到时还会被记成模组侧缺口；现在读不出来就明确失败并带上原文，找不到与没声明在数据里是两个值。这一笔不改投影判据的宽度、不新增拒绝码。"
+  }, {
+    "seq" : 345,
+    "version" : "1.2.371",
+    "manifestSha256" : "81fbb885ef0cc9a1f2739e7f530868815cf37bc0316f0ae3ec6f42e20b0d1f5c",
+    "anchorSha256" : "5819fe5ed4d333381cdd63238224284066b14e87955adf09c51d704729c5b7b1",
+    "previousEntrySha256" : "ca775063c2b2b5afbd163ad0b918d58533dd7cad5cd67e2315dfc30aeaabdf4a",
+    "commit" : "09c6169ea26e2fbe52f5ce0a5abacde0fabb350c",
+    "parentCommit" : "86dd3a182ed8d2399ba09157635a7210a7718ad0",
+    "added" : [ "src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 345（#737 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/ui/SplashArbitrationFormatTest.java。冻结根外的产品面：src/main/java/dev/unimute/boot/ui/SplashArbitration.java、src/main/java/dev/unimute/boot/ui/SplashText.java、src/main/java/dev/unimute/boot/ui/BootProgress.java。判据：读方按写方 playerLines 的结构解析——一条结论占 5 行、用编号行计数，而不是按总行数当条数（此前一条结论会被显示成 5 条拼在一起）。新增 LEGACY_FORMAT 与 UNRECOGNIZED 两态：写方是旧一版时内容不丢、台账点名；格式认不出时屏上直说「格式不认识（加载器与界面不是同一版）」。这一笔不新增拒绝码、不放宽判据，只把「读方按总行数猜条数」换成「按写方声明的结构读」，并把两种不认识的形态显式分出来。"
   } ]
 }
