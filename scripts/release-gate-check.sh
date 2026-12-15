@@ -121,7 +121,7 @@ fi
 #   ③ 现在：外层制品名 + `!/` + 可选的嵌套前缀 + `fabric-api` 家族模块名，三段同一行同现才算 PASS。
 # 「是不是提供者」不由形状单独认定：形状合规但不是 fabric-api 家族的嵌套（mixinextras / twelvemonkeys 等）
 # 原样打印并记 ABSENT —— 它们是合法嵌入形态，只是「谁提供 fabric-api-base」这件事由下一行的显式证据回答。
-nested_pat='jar!/'
+nested_pat='[A-Za-z0-9._+~-]+\.jar!/(META-INF/(jars|jarjar)/)?fabric-api[a-z0-9._+~-]*\.jar'
 nested_src=$(grep -a -m1 -E "$nested_pat" "$index" 2>/dev/null | cut -c1-240)
 any_nested=$(grep -a -m1 -E '\.jar!/[^ ]+\.jar' "$index" 2>/dev/null | cut -c1-240)
 nested=$(first_hit 'fabric-api-base.jar')
