@@ -19,6 +19,9 @@ import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
 
 /**
  * Mixin 类合入宿主：把处理器（以及它顺手要用到的成员）搬进宿主类，让注入能以 {@code this.handler()}
@@ -272,7 +275,7 @@ public final class MixinMerge {
         // 只在「它确实被搬」或「它是 @Shadow（本来就属于宿主）」时成立，其余一律拒绝，不半搬。
         for (StaticInit init : inits) {
             for (FamilyReference reference
-                    : familyReferencesOutside(init.declarer(), tree)) {
+                    : familyReferencesOutside(init, tree)) {
                 Member target = tree.member(reference.key());
                 boolean carried = reference.method()
                         ? methodNames.containsKey(reference.key())
@@ -635,19 +638,36 @@ public final class MixinMerge {
         return shape;
     }
 
-    /** 把一个混入类的 {@code <clinit>} 体原样接到宿主的 {@code <clinit>} 里（成员引用跟着改名，多出来的栈深由调用方兜）。 */
+    /**
+     * 把一个混入类的 {@code <clinit>} 体接进宿主的 {@code <clinit>}：成员引用走同一套 {@link Remap}。
+     *
+     * <p><b>体末尾那条 {@code RETURN} 一律摘掉</b>：接在宿主 {@code <clinit>} 前面时，它后面的宿主代码就成了
+     * <b>不可达</b>，而 52 版以上的不可达段同样要求栈帧，宿主的体又没有——JVM 判
+     * {@code VerifyError: Expecting a stack map frame}，报在宿主类上。摘掉之后控制顺着落进宿主自己那段，
+     * 由它结尾的 {@code RETURN} 收尾；宿主原本没有 {@code <clinit>} 时由调用方补一条。
+     */
     private static void spliceStaticInitialisers(List<StaticInit> inits, Remap remap, MethodVisitor into) {
         for (StaticInit init : inits) {
-            new ClassReader(init.bytes()).accept(new ClassVisitor(Opcodes.ASM9) {
-                @Override
-                public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
-                        String[] exceptions) {
-                    if (!CLINIT.equals(name) || !CLINIT_DESCRIPTOR.equals(descriptor)) {
-                        return null;
-                    }
-                    return new RemappingMethodVisitor(new BodyOnly(into), remap);
+            ClassNode node = new ClassNode();
+            new ClassReader(init.bytes()).accept(node, 0);
+            for (MethodNode method : node.methods) {
+                if (!CLINIT.equals(method.name) || !CLINIT_DESCRIPTOR.equals(method.desc)) {
+                    continue;
                 }
-            }, 0);
+                dropTerminalReturn(method);
+                method.accept(new RemappingMethodVisitor(new BodyOnly(into), remap));
+            }
+        }
+    }
+
+    /** 摘掉体末尾那条 {@code RETURN}（沿最后一条<b>指令</b>找，跳过它后面的标签与行号）。 */
+    private static void dropTerminalReturn(MethodNode method) {
+        AbstractInsnNode last = method.instructions.getLast();
+        while (last != null && last.getOpcode() < 0) {
+            last = last.getPrevious();
+        }
+        if (last != null && last.getOpcode() == Opcodes.RETURN) {
+            method.instructions.remove(last);
         }
     }
 
@@ -660,9 +680,10 @@ public final class MixinMerge {
     }
 
     /**
-     * 一段被搬走的方法体：只要指令与标签，不要它自己的 {@code visitCode}/{@code visitMaxs}/{@code visitEnd}。
+     * 一段被搬走的方法体：只要指令与标签，不要它自己的方法头与注解。
      *
-     * <p>这三条是「方法从这里开始/结束」的边界，接在宿主的 {@code <clinit>} 后面会把宿主的方法就此截断。
+     * <p>{@code visitCode}/{@code visitMaxs}/{@code visitEnd} 是「方法从这里开始/结束」的边界，接在宿主的
+     * {@code <clinit>} 后面会把宿主的方法就此截断；注解属于混入类自己，也不该跟着搬过去。
      */
     private static final class BodyOnly extends MethodVisitor {
 
@@ -681,6 +702,28 @@ public final class MixinMerge {
 
         @Override
         public void visitParameter(String name, int access) {}
+
+        @Override
+        public org.objectweb.asm.AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+            return null;
+        }
+
+        @Override
+        public org.objectweb.asm.AnnotationVisitor visitAnnotationDefault() {
+            return null;
+        }
+
+        @Override
+        public org.objectweb.asm.AnnotationVisitor visitTypeAnnotation(
+                int typeRef, org.objectweb.asm.TypePath typePath, String descriptor, boolean visible) {
+            return null;
+        }
+
+        @Override
+        public org.objectweb.asm.AnnotationVisitor visitParameterAnnotation(
+                int parameter, String descriptor, boolean visible) {
+            return null;
+        }
     }
 
     /** 静态初始化体里指向同族另一个类的成员引用：那种引用改指宿主之后未必有对应物，要单独核。 */
@@ -693,14 +736,10 @@ public final class MixinMerge {
      * 换到合入这一步就看不见「父混入类的成员被声明在父混入类名下」的引用——它进不了闭合，于是不会被搬，
      * 而 {@link Remap} 会把它的 owner 改成宿主。结果是核过了、写出来指向一个不存在的成员，比直接拒更贵。
      */
-    private static List<FamilyReference> familyReferencesOutside(String declarer, Tree tree) {
-        byte[] bytes = tree.bytesOf(declarer);
-        if (bytes == null) {
-            return List.of();
-        }
+    private static List<FamilyReference> familyReferencesOutside(StaticInit init, Tree tree) {
         List<FamilyReference> found = new ArrayList<>();
         Set<String> owners = tree.owners();
-        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+        new ClassReader(init.bytes()).accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
             public MethodVisitor visitMethod(
                     int access, String name, String descriptor, String signature, String[] exceptions) {
@@ -710,7 +749,7 @@ public final class MixinMerge {
                 return new MethodVisitor(Opcodes.ASM9) {
                     @Override
                     public void visitFieldInsn(int opcode, String owner, String fieldName, String fieldDescriptor) {
-                        if (owners.contains(owner) && !owner.equals(declarer)) {
+                        if (owners.contains(owner) && !owner.equals(init.declarer())) {
                             found.add(new FamilyReference(false, fieldName + fieldDescriptor, owner));
                         }
                     }
@@ -718,7 +757,7 @@ public final class MixinMerge {
                     @Override
                     public void visitMethodInsn(int opcode, String owner, String invoked, String invokedDescriptor,
                             boolean isInterface) {
-                        if (owners.contains(owner) && !owner.equals(declarer)) {
+                        if (owners.contains(owner) && !owner.equals(init.declarer())) {
                             found.add(new FamilyReference(true, invoked + invokedDescriptor, owner));
                         }
                     }
@@ -917,11 +956,6 @@ public final class MixinMerge {
                 }
             }
             return null;
-        }
-
-        private byte[] bytesOf(String name) {
-            MemberScan scan = scanOf(name);
-            return scan == null ? null : scan.bytes();
         }
     }
 
