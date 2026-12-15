@@ -64,15 +64,23 @@ sums_files=$(grep -cE '^[0-9a-f]{64}  ' "$SUMS" || true)
 [ "${sums_files:-0}" -gt 0 ] || fail sums-empty "$SUMS 里没有任何「sha256  名字」行（空文件与「没有发布件」长得一样，一律记失败）"
 
 # 收集要扫的文件：范围内实际存在的 + 显式点名的。去重后逐份判。
+# 去重必须按**物理路径**：`release-notes.sh` 给的那一份走 `--notes`（相对路径），范围 glob 给的是绝对路径，
+# 同一个文件会被数成两份（12-15 那发就是 `files=2` 而实际只有 1 份，`notes=` 也跟着翻倍）。先归一成绝对路径再 sort -u。
+abspath() {
+  case "$1" in
+    /*|[A-Za-z]:[/\\]*) printf '%s' "$1" ;;
+    *) printf '%s/%s' "$PWD" "$1" ;;
+  esac
+}
 SCAN_LIST=$(mktemp) || fail tmp "mktemp 失败"
 trap 'rm -f "$SCAN_LIST"' EXIT
 {
   for p in "$ROOT"/build/release/RELEASE-NOTES-*.md; do
-    [ -f "$p" ] && printf '%s\n' "$p"
+    [ -f "$p" ] && abspath "$p" && printf '\n'
   done
   for p in ${NOTES[@]+"${NOTES[@]}"}; do
     [ -f "$p" ] || fail notes-missing "点名的发布文档不存在：$p"
-    printf '%s\n' "$p"
+    abspath "$p" && printf '\n'
   done
 } | sort -u >"$SCAN_LIST"
 scan_count=$(wc -l <"$SCAN_LIST" | tr -d ' ')
