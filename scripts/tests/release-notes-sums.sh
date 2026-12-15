@@ -156,56 +156,64 @@ else
     fail "F 期望 rc=3 且 kind=sums-missing，实际 rc=$rc 原文=$out"
 fi
 
-# —— N1 扫描范围只覆盖发布文档：`handoffs/**` 里放一个 64 位假串**不许**触发红 ——
-# 范围收窄的理由：handoffs / delivery 记录里的 64 位串是当轮读数（证据），不是发布件；
-# 把它们纳入只会逼人截成短前缀，等于把证据抹掉。这条用例证明范围真的收窄了，不是嘴上说。
+# —— N1 扫描范围只看「本发生成的那份说明」：入册文档与 `handoffs/**` 里放 64 位假串**不许**触发红 ——
+# 理由是同源：发布文档里能出现的 sha 只有「本发产物」的；入册文档写的是某一次历史 build 的 sha256，
+# 与本发 SHA256SUMS 天然不同源，每次换 head 必红。历史读数用 run id + head + artifact id 指认。
 n1="$WORK/scope-notes"
 mkdir -p "$n1/docs" "$n1/handoffs" "$n1/build/release"
 fake=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 {
+    echo "# 入册的发布说明"
+    echo ""
+    echo "- 历史产物 loader sha256 $fake（某次历史 build 的产物，与本发不同源）"
+} >"$n1/docs/RELEASE-NOTES-0.0.0-fixture.md"
+{
     echo "# 发布说明骨架"
     echo ""
-    echo "- loader sha256 \`$jar_sha\`"
+    echo "- 历史读数 sha256 $fake"
 } >"$n1/docs/release-notes-v1.md"
-echo "- 当轮读数摘要 sha256 \`$fake\`（证据，不是发布件）" >"$n1/handoffs/reading.md"
+echo "- 当轮读数摘要 sha256 $fake（证据，不是发布件）" >"$n1/handoffs/reading.md"
+{
+    echo "# 本发生成的发布说明"
+    echo ""
+    echo "- loader sha256 $jar_sha"
+} >"$n1/build/release/RELEASE-NOTES-0.0.0-fixture.md"
 cp "$rel/SHA256SUMS" "$n1/build/release/SHA256SUMS"
 out=$(bash "$VERIFY" --root "$n1" 2>&1)
 rc=$?
 if [ "$rc" -eq 0 ]; then
-    pass "N1 handoffs 里的 64 位串不进扫描范围（rc=0）"
+    pass "N1 入册文档与 handoffs 里的 64 位串不进扫描范围（rc=0）"
 else
-    fail "N1 期望 rc=0（handoffs 不该被扫），实际 rc=$rc 原文=$out"
+    fail "N1 期望 rc=0（入册文档与 handoffs 都不该被扫），实际 rc=$rc 原文=$out"
 fi
-if printf '%s' "$out" | grep -q "NOTES_SHA scope=docs/release-notes-v1.md"; then
-    pass "N1 输出里打出了 scope="
+if printf '%s' "$out" | grep -q 'NOTES_SHA scope=build/release/RELEASE-NOTES-\*.md files=1'; then
+    pass "N1 输出里打出了 scope= 且只扫到 1 份（本发生成的那份）"
 else
-    fail "N1 输出里没有 scope=，实际原文=$out"
+    fail "N1 scope 行不对（应为 build/release/RELEASE-NOTES-*.md files=1），实际原文=$out"
 fi
 if printf '%s' "$out" | grep -q "$fake"; then
-    fail "N1 handoffs 里那个假串被算进判据了：$out"
+    fail "N1 入册文档/handoffs 里那个假串被算进判据了：$out"
 else
     pass "N1 那个假串没有出现在输出里"
 fi
 
-# —— N2 发布文档（两个 glob 各一种写法）里放一个假串 → 必须红 ——
-for pattern in 'docs/RELEASE-NOTES-0.0.0-fixture.md' 'docs/release-notes-extra.md'; do
-    n2="$WORK/scope-$(basename "$pattern")"
-    mkdir -p "$n2/docs" "$n2/build/release"
-    {
-        echo "# 发布说明"
-        echo ""
-        echo "- loader sha256 \`$jar_sha\`"
-        echo "- 假串 \`$fake\`"
-    } >"$n2/$pattern"
-    cp "$rel/SHA256SUMS" "$n2/build/release/SHA256SUMS"
-    out=$(bash "$VERIFY" --root "$n2" 2>&1)
-    rc=$?
-    if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q "NOTES_SHA_MISSING hash=$fake"; then
-        pass "N2 $pattern 里的假串 → 红"
-    else
-        fail "N2 $pattern 期望 rc=3 且打印那个假串，实际 rc=$rc 原文=$out"
-    fi
-done
+# —— N2 本发生成的那份说明里放一个假串 → 必须红 ——
+n2="$WORK/scope-generated"
+mkdir -p "$n2/build/release"
+{
+    echo "# 本发生成的发布说明"
+    echo ""
+    echo "- loader sha256 $jar_sha"
+    echo "- 假串 $fake"
+} >"$n2/build/release/RELEASE-NOTES-0.0.0-fixture.md"
+cp "$rel/SHA256SUMS" "$n2/build/release/SHA256SUMS"
+out=$(bash "$VERIFY" --root "$n2" 2>&1)
+rc=$?
+if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q "NOTES_SHA_MISSING hash=$fake"; then
+    pass "N2 本发生成的那份说明里的假串 → 红"
+else
+    fail "N2 期望 rc=3 且打印那个假串，实际 rc=$rc 原文=$out"
+fi
 
 # —— G SHA256SUMS 由 dist-release.sh 在同一次打包里写出（与 jar 同目录、三行、且与字节一致）——
 # 走 `--artifact-from` 分支：不需要真编译，但会真跑 dist-release 的入口时间归一、构建戳、清单与校验和自检。
