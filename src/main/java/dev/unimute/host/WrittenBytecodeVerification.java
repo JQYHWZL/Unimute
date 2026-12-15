@@ -1,9 +1,11 @@
 package dev.unimute.host;
 
+import dev.unimute.inject.MemberNameSyntax;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
@@ -78,6 +80,14 @@ final class WrittenBytecodeVerification {
             reader = new ClassReader(bytes);
         } catch (RuntimeException malformed) {
             throw new WrittenBytecodeInvalid(binaryName + " <class>", "类文件头读不出来: " + malformed);
+        }
+        // 名字语法先查：这一档与「栈形状」不同，它不依赖帧、也不依赖版本，任何版本都得过。
+        // 判据只有一处定义（{@code inject/MemberNameSyntax}）——注入改写之后那一道出口调的是同一份。
+        // 为什么不放在改写器里：不经注入改写直接写出的宿主类也要过这一道，而 `ClassFormatError` 一旦落到
+        // 玩家机器上，栈里只剩加载器，看不出是谁写的这个名字。
+        Optional<String> illegalName = MemberNameSyntax.illegalMember(bytes);
+        if (illegalName.isPresent()) {
+            throw new WrittenBytecodeInvalid(binaryName, illegalName.get());
         }
         if (reader.readUnsignedShort(6) < FRAMED_VERSION) {
             return;

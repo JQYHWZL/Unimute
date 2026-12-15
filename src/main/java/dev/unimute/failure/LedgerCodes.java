@@ -276,6 +276,7 @@ public final class LedgerCodes {
     public static final String MERGE_MIXIN_UNREADABLE = "MERGE_MIXIN_UNREADABLE";
     public static final String MERGE_SHADOW_MEMBER_ABSENT = "MERGE_SHADOW_MEMBER_ABSENT";
     public static final String MERGE_MEMBER_ABSENT = "MERGE_MEMBER_ABSENT";
+    public static final String OUTPUT_MEMBER_NAME_ILLEGAL = "OUTPUT_MEMBER_NAME_ILLEGAL";
     public static final String MERGE_SELF_TYPE_REFERENCE = "MERGE_SELF_TYPE_REFERENCE";
     public static final String MERGE_STATIC_INIT_UNIMPLEMENTED = "MERGE_STATIC_INIT_UNIMPLEMENTED";
     public static final String MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD = "MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD";
@@ -448,6 +449,7 @@ public final class LedgerCodes {
         map.put(MERGE_MIXIN_UNREADABLE, "混入类字节读不动，@Shadow 成员一条都合不进去");
         map.put(MERGE_SHADOW_MEMBER_ABSENT, "混入类声明的 @Shadow 成员在目标类与它的父类型里都不存在");
         map.put(MERGE_MEMBER_ABSENT, "混入类自己的方法或字段要合进目标类时找不到落点");
+        map.put(OUTPUT_MEMBER_NAME_ILLEGAL, "改写后写进宿主的成员名不是合法 JVM 名（含 ( ) ; [ / . < > 或空白），一进 defineClass 就是 ClassFormatError：是我们拼错了名字");
         map.put(MERGE_SELF_TYPE_REFERENCE, "混入成员里出现了指向混入类自身类型的引用，合入之后那个类型在运行期不存在");
         map.put(MERGE_STATIC_INIT_UNIMPLEMENTED, "混入类的静态初始化体用了局部变量槽，接进宿主 <clinit> 会与宿主那一段互相踩槽：这一档我们没实现");
         map.put(MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD, "要合入的实例成员落在 static 方法或字段的位置上，形状对不上");
