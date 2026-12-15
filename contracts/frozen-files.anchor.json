@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "7159fa71160de021206549833422499f2c6196f9a9d8580440250b14f4ec78b5",
+  "sha256" : "15b58f98e7b23e62cedc4bcf7b5f02a85d00c3621ea4e5a6025642add2b13dc0",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 352（#755 单笔，发布阻断项），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java。冻结根外的产品面：src/main/java/dev/unimute/inject/injectAt/MixinMerge.java、src/main/java/dev/unimute/inject/injectAt/TransformRejectionCode.java、src/main/java/dev/unimute/failure/LedgerCodes.java，以及文档 docs/known-gaps.md。改动：混入类的静态初始化此前完全没被合入（MixinMerge 里 clinit 出现 0 次），于是 @Unique static final 字段恒为 null，装真实模组必崩；本笔把混入 <clinit> 体内联进宿主 <clinit>——putstatic 写 static final 只在本类 <clinit> 内合法（JVMS 6.5 的类初始化限制），所以不用 helper 方法；内联前摘掉体尾的 RETURN。新增拒绝码 MERGE_STATIC_INIT_UNIMPLEMENTED，用于「混入 <clinit> 体使用了局部槽」这一形态，且明确是带码拒绝而不是记债继续——这是「能力缺口记债继续」原则的明示例外，理由已写进 docs/known-gaps.md（换一种形态把代码搬进新方法就会改变局部变量表语义，等于替模组改语义）。",
-  "chainVersion" : "1.2.378"
+  "lastChangeReason" : "批 353（#758 单笔，UNIM-174），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java。冻结根外的产品面：src/main/java/dev/unimute/inject/injectAt/MixinMerge.java。改动：混入类 implements 的模组接口没有并进宿主类头——宿主不实现该接口，模组侧 instanceof 判类型就落空（Not a hookable fire block: Block{minecraft:air} 即此形态；line 128 的 athrow 是 instanceof 守卫，不是注册表查询）。本笔把混入链上宿主还没有的接口并进类头，并把实现它们的 public 非静态非抽象方法一起搬、不许改名——宿主已有同名同描述符时让位宿主那份（否则重复方法定义会让校验器拒）。没动注入落点与回调时机：这一笔只补类头与实现方法，不改任何注入点。",
+  "chainVersion" : "1.2.379"
 }
