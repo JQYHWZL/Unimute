@@ -1755,9 +1755,18 @@ public final class LoaderPipeline {
         return List.copyOf(gated);
     }
 
-    /** 被门挡掉的事实必须说清：哪几个宿主类、几条，以及为什么（不许静默少算）。 */
+    /**
+     * 门这一行的自证：挡掉了什么要说清，**一条没挡也要打一行**。
+     *
+     * <p>为什么空集也打：{@code renamed=… facts=gated/total} 只有在读者已经知道它隐含 {@code gated == total}
+     * 时才够用，而下一个读日志的人不会知道。判据要在日志里自证，不靠读者推理——所以两种结局各有一行，
+     * 且都带 {@code facts-dropped=}，一眼能分清「门没挡东西」与「日志里根本没有门」。
+     */
     private void formatNotesForGate(java.util.Set<String> droppedOwners, int droppedFacts) {
         if (droppedOwners.isEmpty()) {
+            formatNotes.add("member-namespace gate=accepted-plan hosts-dropped=0 facts-dropped=0"
+                    + " —— 每条改名事实的宿主类本次都有已接受计划，门没有挡掉任何一条"
+                    + "（空集也打这一行：判据在日志里自证，不靠读者推理）");
             return;
         }
         formatNotes.add("member-namespace gate=no-accepted-plan hosts=" + droppedOwners.size() + " "
