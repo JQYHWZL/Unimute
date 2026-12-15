@@ -105,7 +105,7 @@ fi
 # 上一版这里是 `grep -m1 -E 'jar!/'`：任意一行含 `!/` 就 PASS —— 与「嵌套模块当提供者」毫无关系，
 # 而 mixinextras / twelvemonkeys / Registrate 都带 `!/` 行，于是这一项**无论实际怎样都是绿的**（XKX-109）。
 # 现在要求两段都在同一行、且内层是 fabric-api 家族的模块名；一行 `!/` 但拼不成这个形状 → ABSENT 并把那行贴出来。
-nested_pat='jar!/'
+nested_pat='[A-Za-z0-9._+~-]+\.jar!/fabric-api[a-z0-9._+~-]*\.jar'
 nested_src=$(grep -a -m1 -E "$nested_pat" "$index" 2>/dev/null | cut -c1-240)
 any_nested=$(grep -a -m1 -E '\.jar!/[^ ]+\.jar' "$index" 2>/dev/null | cut -c1-240)
 nested=$(first_hit 'fabric-api-base.jar')
