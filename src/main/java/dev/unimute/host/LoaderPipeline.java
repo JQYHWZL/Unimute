@@ -1845,6 +1845,14 @@ public final class LoaderPipeline {
         if (arguments instanceof EntrypointArgumentPreflight.Result.Refused refused) {
             return new Stage.Refused(refused.refusals());
         }
+        if (arguments instanceof EntrypointArgumentPreflight.Result.Accepted admitted) {
+            // 入口点参数形态我们没实现：**这一条入口点本次不调用，模组其余部分照跑**。
+            // 整批拒绝的代价是「多装一件就全崩」，而玩家装的正是整包 forge 模组；按我方债逐条进摘要。
+            for (LoadRefusal debt : admitted.debts()) {
+                unmappedDebts.add("放弃：" + debt.code() + " " + dev.unimute.failure.RefusalLine.fields()
+                        .clause(debt.clause()).subject(debt.subject()).detail(debt.detail()).render());
+            }
+        }
         renderTierLines(mods);
         MixinPreflight.Result result = preflight.check(mods, host);
         if (result instanceof MixinPreflight.Result.Refused refused) {
