@@ -169,7 +169,7 @@ public final class UnimuteEntry {
             String versionSource = BuildStamp.versionSource();
             System.out.println("UNIMUTE_VERSION version=" + BuildStamp.version()
                     + " source=" + versionSource
-                    + ("absent".equals(versionSource) ? " code=" + BuildStamp.UNVERSIONED_SOURCE : "")
+                    + ("absent".equals(versionSource) ? " code=" + dev.unimute.failure.EventCodes.UNVERSIONED_SOURCE : "")
                     + " jar=" + BuildStamp.origin()
                     + " property=" + System.getProperty("minecraft.launcher.version", "absent"));
             // 窗口标题由游戏自己按 `minecraft.launcher.version` 拼（我们改名那条路只在门闩开了之后覆盖它）。
