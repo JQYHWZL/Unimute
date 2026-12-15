@@ -56,7 +56,7 @@ class MemberNamespacePlanGateTest {
         assertEquals(HOST_WITH_PLAN, gated.get(0).key().owner(), "留下来的必须是有计划的那个宿主类");
         assertTrue(
                 pipeline.formatNotes().stream().anyMatch(line -> line.startsWith("member-namespace gate=no-accepted-plan")
-                        && line.contains(HOST_WITHOUT_PLAN.replace('/', '.'))),
+                        && line.contains(HOST_WITHOUT_PLAN)),
                 () -> "被挡掉的事实必须留一行说明（哪几个宿主类、几条），不许静默少算: " + pipeline.formatNotes());
     }
 
