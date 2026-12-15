@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "8e13a4fbc578f110fa06a659d899a64a0d1f062d43b190b9dd049547f440893f",
+  "sha256" : "4742b413be19fce019a7661585fa7cbc0fe53bdb4940fcc58d332c758cd7d70e",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 350（#748 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java。冻结根外产品面：src/main/java/dev/unimute/host/LoaderPipeline.java。改动：裁定顺序改为 MixinPreflight.check → judgeMemberNamespace(acceptedPlan) → install，事实门先用粗粒度判据「该宿主类本次至少有一条已接受 SlotClaim」——因为合入由计划驱动，没有计划的宿主类上的 @Unique 成员根本没进宿主字节，按 IR 的声明排改名会去改一条不存在的声明（2026-12-16 的 MEMBER_NAMESPACE_DECLARATION_ABSENT / class_310#probeI 就是这个形态）。被挡掉的事实留一行 member-namespace gate=no-accepted-plan，带宿主类集合与 facts-dropped 条数；一条没挡时也打一行 gate=accepted-plan hosts-dropped=0 facts-dropped=0（判据在日志里自证，不靠读者从 renamed=facts=gated/total 反推）。缓存 memberNamespace == null 保留并有用例钉住；闭包收窄另开一笔。合并后核过：unmappedDebts 与 EntrypointArgumentPreflight 的引用仍在（10 处 / 6 处），LoaderPipeline 的改动为纯叠加（无「丢掉 main 旧 P5 块」）。",
-  "chainVersion" : "1.2.376"
+  "lastChangeReason" : "批 351（#753 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 0 / 变更 1 / 移除 0。变更：src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java（67b1a6a1 系列改到 29331273 系列；登记过的方法名 factsOnAHostClassWithoutAnAcceptedPlanAreDropped 与 withoutAnyAcceptedPlanNoRenameIsInstalled 一条未改，本轮只作新增）。新增三条用例正是能证伪今天这个 bug 的形态：anotherMixinWithAPlanOnTheSameHostDoesNotOpenTheDoor（同宿主异 mixin）、theSameMixinWithAPlanOnAnotherHostDoesNotOpenTheDoor（同 mixin 异宿主）、theGateLineIsPrintedEvenWhenNothingWasDropped 与 theGateLineReachesStdoutBeforeAnyRefusal（门行到 stdout，含空集也打）。冻结根外的产品面：src/main/java/dev/unimute/host/LoaderPipeline.java、src/main/java/dev/unimute/host/MemberNamespace.java。判据改动：门改按 (mixin, 宿主类) 对求交——此前只按宿主类，同一宿主上别的 mixin 的计划能替「没有计划的 mixin」开门；崩路径之前把门结论打到 stdout（MEMBER_NAMESPACE gate=… pairs-dropped=…），此前只在异常 detail 里，事故现场一行都找不到。归因 LOADER_DEFECT：这是我们判据粒度错，不是模组缺声明。",
+  "chainVersion" : "1.2.377"
 }
