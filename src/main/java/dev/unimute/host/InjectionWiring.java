@@ -515,11 +515,41 @@ public final class InjectionWiring {
     private static java.util.Optional<dev.unimute.convert.RefMap> readRefMap(
             ArtifactSources.Source artifact, UmIr.MixinConfig config) {
         // 「这条约定文件名不在制品里」是正常缺席，用 Optional 链表达；读到了才解析，解析失败走 refuse*。
-        return dev.unimute.convert.RefMap.conventionalCandidates(config.configEntry()).stream()
-                .map(artifact::bytesOf)
-                .flatMap(java.util.Optional::stream)
-                .findFirst()
-                .flatMap(bytes -> parseRefMap(bytes, config));
+        for (String candidate : refmapLookupOrder(artifact, config.configEntry())) {
+            java.util.Optional<byte[]> bytes = artifact.bytesOf(candidate);
+            if (bytes.isPresent()) {
+                return parseRefMap(bytes.get(), config);
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    /**
+     * refmap 的查找次序：**配置自己声明的 {@code "refmap"} 排第一**，其后才是按文件名约定猜的候选。
+     *
+     * <p><b>为什么必须读声明</b>：真实制品把对照文件写成 {@code fabric-lifecycle-events-v1-refmap.json}
+     * （配置里 {@code "refmap": "…"} 指的就是它），而按约定猜出来的是 {@code fabric-lifecycle-events-v1.refmap.json}
+     * 与 {@code …mixins.json.refmap.json} —— 两个都不存在，于是 refmaps=0、整件制品的裸名全部落 Unavailable。
+     * 自证行实测：fabric-api 那件 requested=305 projected=0 refmaps=0，另一件有表的是 requested=8 projected=8 refmaps=35。
+     */
+    static java.util.List<String> refmapLookupOrder(ArtifactSources.Source artifact, String configEntry) {
+        java.util.LinkedHashSet<String> order = new java.util.LinkedHashSet<>();
+        artifact.bytesOf(configEntry).ifPresent(bytes -> declaredRefmap(bytes).ifPresent(order::add));
+        order.addAll(dev.unimute.convert.RefMap.conventionalCandidates(configEntry));
+        return java.util.List.copyOf(order);
+    }
+
+    /** 配置里声明的 refmap 文件名；没声明或读不出来时为空（读不出来由别的路径留痕，这里不重复记）。 */
+    static java.util.Optional<String> declaredRefmap(byte[] configJson) {
+        try {
+            String declared = new com.fasterxml.jackson.databind.ObjectMapper()
+                    .readTree(configJson)
+                    .path("refmap")
+                    .asText("");
+            return declared.isBlank() ? java.util.Optional.empty() : java.util.Optional.of(declared);
+        } catch (IOException unreadable) {
+            return java.util.Optional.empty();
+        }
     }
 
     /** 解析一份 refmap：读不出来时走 {@link #refuseRefMap} 留痕，不静默当成「没有对照」。 */
