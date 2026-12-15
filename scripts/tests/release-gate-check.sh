@@ -47,6 +47,39 @@ EOS
 expect_status "A 嵌套形状正确" "$(run_gate "$A" nest-provider)" PASS
 expect_status "A exclusive 两字段齐" "$(run_gate "$A" exclusive-prefix)" PASS
 
+# —— J 产品说明文字里出现 `NoSuchMethodError` 这个词 → 不许判 FAIL ——
+# 这是 UNIM-172 实测的假 FAIL：`host/patch/HostPatches.java:31` 那行说明写着
+# 「…需要它们的模组会在链接期撞 NoSuchMethodError」，旧版按关键词把它当成运行期链接失败。
+J="$WORK/j"
+mkdir -p "$J"
+cat >"$J/load.log" <<'EOS'
+MEMBER_RENAMED owner=class_1234 name=a->field_1
+UNIMUTE_MEMBER_PROBE ok side=client value=7
+static-member-patch unavailable code=STATIC_MEMBER_PATCH_UNAVAILABLE table-rows=12 donors=absent note=表里有 12 行要补，但本次分发没带 donor 产物（META-INF/unimute-patch-donors.properties 不在）：这些成员一个都不会长出来，需要它们的模组会在链接期撞 NoSuchMethodError
+EOS
+expect_status "J 说明文字里的 NoSuchMethodError 不算异常" "$(run_gate "$J" p5-readback)" PASS
+
+# —— K 真实异常（java.lang 完整头 + 栈帧）→ 必须 FAIL ——
+# 真实日志的栈帧以制表符缩进，这里用空格等价表示（判据只要求 `at ` 前有空白）。
+K="$WORK/k"
+mkdir -p "$K"
+cat >"$K/load.log" <<'EOS'
+MEMBER_RENAMED owner=class_1234 name=a->field_1
+UNIMUTE_MEMBER_PROBE ok side=client value=7
+Exception in thread "main" java.lang.NoSuchFieldError: field_1
+  at com.example.examplemod.Thing.<clinit>(Thing.java:12)
+EOS
+expect_status "K java.lang 完整异常头 + 栈帧" "$(run_gate "$K" p5-readback)" FAIL
+
+# —— K2 裸异常头（无 java.lang 前缀）但有栈帧 → 也必须 FAIL ——
+K2="$WORK/k2"
+mkdir -p "$K2"
+cat >"$K2/load.log" <<'EOS'
+NoSuchMethodError: 'void com.example.examplemod.Thing.tick()'
+  at com.example.examplemod.Thing.tick(Thing.java:30)
+EOS
+expect_status "K2 裸异常头 + 栈帧" "$(run_gate "$K2" p5-readback)" FAIL
+
 # —— A2 产品真实形状：`!/` 之后还有一层 `META-INF/jars/`（UNIM-172 那一发的原行）→ 必须 PASS
 #    只要求 `X.jar!/fabric-api*.jar` 的那一版在这里会判 ABSENT，也就是把真证据判掉（假红）。
 A2="$WORK/a2"
