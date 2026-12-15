@@ -213,6 +213,12 @@ echo "DIST_SMOKE rc=$SMOKE_RC stderr_first=${SMOKE_FIRST}"
 # ---- 清单 ---------------------------------------------------------------------------------
 sha256_of() { sha256sum "$1" | cut -d' ' -f1; }
 LOADER_SHA=$(sha256_of "$LOADER_JAR")
+# 证伪（临时，仅本笔）：把写进清单的 loader sha256 改一个字符，于是发布说明引用的是一个
+# SHA256SUMS 里不存在的串 —— 用来取「说明里改一个字符 → 必红」那一发的原文。下一笔 revert。
+case "${LOADER_SHA:0:1}" in
+  f) LOADER_SHA="e${LOADER_SHA:1}" ;;
+  *) LOADER_SHA="f${LOADER_SHA:1}" ;;
+esac
 LOADER_BYTES=$(wc -c < "$LOADER_JAR" | tr -d ' ')
 LIBS_ZIP_PATH="$OUT/unimute-libs-${VERSION}.zip"
 LIBS_COUNT=0
