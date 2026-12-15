@@ -64,6 +64,14 @@ class RefmapDeclaredNameTest {
         assertTrue(declared.isEmpty(), "没声明就没有首选名字");
     }
 
+    /** 配置读不出来时必须响亮（抛出），不许静默当成「没声明」——SC002 的形态。 */
+    @Test
+    void anUnreadableConfigIsNotSilentlyTreatedAsNoRefmap() {
+        org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalStateException.class,
+                () -> InjectionWiring.declaredRefmap("{\"refmap\": ".getBytes(StandardCharsets.UTF_8)));
+    }
+
     private static byte[] zip(java.util.Map<String, byte[]> entries) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(bytes)) {

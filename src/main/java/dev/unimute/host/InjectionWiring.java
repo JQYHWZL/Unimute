@@ -539,7 +539,12 @@ public final class InjectionWiring {
         return java.util.List.copyOf(order);
     }
 
-    /** 配置里声明的 refmap 文件名；没声明或读不出来时为空（读不出来由别的路径留痕，这里不重复记）。 */
+    /**
+     * 配置里声明的 refmap 文件名；没声明时为空。
+     *
+     * <p>**读不出来就抛**：一份解析不了的 mixin 配置是制品侧的真缺陷，静默吞掉它就等于把「我们没读到」
+     * 写成「这份配置没声明 refmap」——两种事实的归属相反（SC002 抓的正是这个形态）。
+     */
     static java.util.Optional<String> declaredRefmap(byte[] configJson) {
         try {
             String declared = new com.fasterxml.jackson.databind.ObjectMapper()
@@ -548,7 +553,8 @@ public final class InjectionWiring {
                     .asText("");
             return declared.isBlank() ? java.util.Optional.empty() : java.util.Optional.of(declared);
         } catch (IOException unreadable) {
-            return java.util.Optional.empty();
+            throw new IllegalStateException(
+                    "MIXIN_CONFIG_UNREADABLE: 读不出 mixin 配置里的 refmap 声明（" + unreadable + "）", unreadable);
         }
     }
 
