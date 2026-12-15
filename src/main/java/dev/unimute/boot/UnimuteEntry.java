@@ -166,8 +166,10 @@ public final class UnimuteEntry {
             // 所以玩家的 `--strict` 必须在这里出现一次，否则「加了没生效」在日志上仍是空的。
             System.out.println("UNIMUTE_LAUNCH asm version=" + asmVersion()
                     + " strict=" + strict.enabled() + " source=" + strict.source());
+            String versionSource = BuildStamp.versionSource();
             System.out.println("UNIMUTE_VERSION version=" + BuildStamp.version()
-                    + " source=" + BuildStamp.versionSource()
+                    + " source=" + versionSource
+                    + ("absent".equals(versionSource) ? " code=" + BuildStamp.UNVERSIONED_SOURCE : "")
                     + " jar=" + BuildStamp.origin()
                     + " property=" + System.getProperty("minecraft.launcher.version", "absent"));
             // 窗口标题由游戏自己按 `minecraft.launcher.version` 拼（我们改名那条路只在门闩开了之后覆盖它）。
