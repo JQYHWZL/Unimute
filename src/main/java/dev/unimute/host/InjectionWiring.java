@@ -704,6 +704,9 @@ public final class InjectionWiring {
         // 成员翻译的自证行：请求多少次、翻出多少条。没有这一行时，「接线没生效」与「接了但一条也没命中」
         // 在日志里长得一样——两者要做的下一件事完全不同。
         lines.add(HostNamespaceTranslation.memberProjectionLine());
+        // 裸名投影的自证单独走 stdout，**不进台账**：台账行是既有用例逐个断言的语法，
+        // 多一行会让 InjectionWiringBuiltinSectionTest 三条红（已实测），而它要证明的只是「这次投影有没有发生」。
+        System.out.println(HostNamespaceTranslation.bareProjectionLine());
         // 分栏点：引擎一次跑完两种来源，这里按「这条台账属于谁」切开，**不重跑引擎**——
         // 重跑会把同一处宿主类改两次，而分栏只是报表归属，不是第二遍变换。
         List<InjectionEngine.LedgerEntry> builtinSources = new ArrayList<>();

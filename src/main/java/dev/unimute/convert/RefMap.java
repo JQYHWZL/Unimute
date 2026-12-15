@@ -480,6 +480,15 @@ public final class RefMap {
         record Unavailable(String mixinClass, String name) implements BareProjection {}
     }
 
+    /** 混合类键的候选写法（去重、保序）：原名 → 点分 → 内部名。 */
+    public static java.util.List<String> mixinKeyForms(String mixinClass) {
+        java.util.LinkedHashSet<String> forms = new java.util.LinkedHashSet<>();
+        forms.add(mixinClass);
+        forms.add(mixinClass.replace('/', '.'));
+        forms.add(mixinClass.replace('.', '/'));
+        return java.util.List.copyOf(forms);
+    }
+
     /** 类名的内部名形态：refmap 的 owner 常是点分，比较前统一成斜杠。 */
     private static String internalForm(String className) {
         return className == null ? "" : className.replace('.', '/');
@@ -497,9 +506,15 @@ public final class RefMap {
      */
     public BareProjection projectBareName(
             String mixinClassInternalName, String targetClassInternalName, String name) {
-        Resolved resolved = resolve(mixinClassInternalName, name);
-        if (resolved == null && mixinClassInternalName.indexOf('/') >= 0) {
-            resolved = resolve(mixinClassInternalName.replace('/', '.'), name);
+        // 混合类的键**三种写法都可能出现**：调用方给点分（IR 的 `className` 就是点分），
+        // refmap 的 JSON 键在真实制品里是内部名，而 `refMaps` 那张 Map 又被按内部名登记。
+        // 只试一个方向（斜杠→点）在「输入本来就是点分」时等于没试——这正是投影一条都没发生的原因。
+        Resolved resolved = null;
+        for (String candidate : mixinKeyForms(mixinClassInternalName)) {
+            resolved = resolve(candidate, name);
+            if (resolved != null) {
+                break;
+            }
         }
         if (resolved == null || resolved.member() == null || resolved.member().isBlank()) {
             return new BareProjection.NotCovered(mixinClassInternalName, name);
