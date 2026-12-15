@@ -43,10 +43,16 @@ final class SplashArbitration {
         ABSENT,
         /** 写了但是空的（写方缺陷：无发现时也必须写一行 clean）。 */
         EMPTY,
-        /** 有内容。 */
+        /** 有内容，且形状是这一版界面认识的那一种。 */
         PRESENT,
         /** 文件在，读不出来。 */
-        UNREADABLE
+        UNREADABLE,
+        /**
+         * 文件在、读得动，但**形状不是这一版界面认识的**：写方与界面不是同一版（写方旧了少一个字段，
+         * 或者新到界面还没跟上）。单列一档，是因为它与「空」和「读不出来」的处置都不同——
+         * 它证明写方确实跑到了那一步，只是两边契约对不上。
+         */
+        LEGACY_FORMAT
     }
 
     /** 读到的东西：状态 + 有效行 + 为什么（{@link Status#PRESENT} 时为空串）。 */
@@ -92,7 +98,78 @@ final class SplashArbitration {
                     + dev.unimute.failure.HostCodes.UI_ARBITRATION_SUMMARY_EMPTY + " reason=" + reason);
             return new Snapshot(Status.EMPTY, List.of(), reason);
         }
+        Shape shape = shapeOf(kept);
+        if (shape == Shape.UNRECOGNIZED) {
+            String reason = "盘上那份 " + SUMMARY_FILE + " 的形状不是这一版界面认识的那一种"
+                    + "（写方与界面不是同一版）";
+            out.accept("UNIMUTE_PROGRESS arbitration=shape-unknown lines=" + kept.size()
+                    + " first=\"" + kept.get(0) + "\" reason=" + reason);
+            return new Snapshot(Status.LEGACY_FORMAT, List.copyOf(kept), reason);
+        }
         return new Snapshot(Status.PRESENT, List.copyOf(kept), "");
+    }
+
+    /**
+     * 这一版界面认识的两种形状：{@link Shape#ITEMS}（写方主编出的编号清单）与 {@link Shape#CLEAN}
+     * （没有发现时那单独一行）。其余一律 {@link Shape#UNRECOGNIZED}。
+     */
+    enum Shape {
+        ITEMS,
+        CLEAN,
+        UNRECOGNIZED
+    }
+
+    /**
+     * 写方每条结论固定五行：{@code N. <header>} 之后依次是四条缩进字段（{@code what:} / {@code why:} /
+     * {@code do:} / {@code sides:}）。这一份是**跨侧契约**：形状对不上就是两边版本不一致，
+     * 那时既不许当成空、也不许当成「没问题」，要单独说出来。
+     */
+    private static final List<String> ITEM_FIELDS = List.of("what:", "why:", "do:", "sides:");
+
+    /** 写方编号行的形状：{@code 1. [critical] …}。 */
+    private static final java.util.regex.Pattern ITEM_LINE =
+            java.util.regex.Pattern.compile("^[0-9]+\\. .*");
+
+    /**
+     * 这份内容是哪一种形状（纯函数，用例两向钉住）。
+     *
+     * <p>判据只认**结构**，不认措辞：写方将来改文案不该让界面报「不认识」，而改结构必须报——
+     * 界面按结构取「几条」与「第一条」，结构一变，那两个数就不再可信。
+     */
+    static Shape shapeOf(List<String> lines) {
+        if (lines.size() == 1 && !ITEM_LINE.matcher(lines.get(0)).matches()) {
+            return Shape.CLEAN;
+        }
+        int cursor = 0;
+        while (cursor < lines.size()) {
+            if (!ITEM_LINE.matcher(lines.get(cursor)).matches()) {
+                return Shape.UNRECOGNIZED;
+            }
+            cursor++;
+            for (String field : ITEM_FIELDS) {
+                if (cursor >= lines.size() || !lines.get(cursor).strip().startsWith(field)) {
+                    return Shape.UNRECOGNIZED;
+                }
+                cursor++;
+            }
+        }
+        return cursor == 0 ? Shape.CLEAN : Shape.ITEMS;
+    }
+
+    /**
+     * 这份内容里有几条结论（写方的编号行数，不是总行数）。
+     *
+     * <p>为什么必须数编号行：写方一条结论占五行，界面那一格写的是「几条」——按行数算会把一条结论
+     * 说成五条，玩家会以为冲突有五处。
+     */
+    static int items(List<String> lines) {
+        int count = 0;
+        for (String line : lines) {
+            if (ITEM_LINE.matcher(line).matches()) {
+                count++;
+            }
+        }
+        return count;
     }
 
     /**
