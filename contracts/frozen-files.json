@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.375",
+  "frozenVersion" : "1.2.376",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 349（#747 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/ui/ArbitrationRereadOrderTest.java。冻结根外的产品面：src/main/java/dev/unimute/boot/UnimuteEntry.java、src/main/java/dev/unimute/boot/ui/BootProgress.java、src/main/java/dev/unimute/host/HostLauncher.java。改动：界面读仲裁文件的时点从「宿主写之前」改成「写完之后再读一次」——宿主写完通过 onArbitrationWritten 通知，界面复用同一个 recordNotes 读法再读一遍；第一次那行 absent 原样保留，因为它记录的正是「读的时点比写的早」这一事实，是本条缺陷的证据，不许为了消掉它改文案（观测不许为了让报表好看而被抹掉）。这一笔不新增拒绝码、不放宽判据。",
-    "added" : [ "src/test/java/dev/unimute/boot/ui/ArbitrationRereadOrderTest.java" ],
+    "reason" : "批 350（#748 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java。冻结根外产品面：src/main/java/dev/unimute/host/LoaderPipeline.java。改动：裁定顺序改为 MixinPreflight.check → judgeMemberNamespace(acceptedPlan) → install，事实门先用粗粒度判据「该宿主类本次至少有一条已接受 SlotClaim」——因为合入由计划驱动，没有计划的宿主类上的 @Unique 成员根本没进宿主字节，按 IR 的声明排改名会去改一条不存在的声明（2026-12-16 的 MEMBER_NAMESPACE_DECLARATION_ABSENT / class_310#probeI 就是这个形态）。被挡掉的事实留一行 member-namespace gate=no-accepted-plan，带宿主类集合与 facts-dropped 条数；一条没挡时也打一行 gate=accepted-plan hosts-dropped=0 facts-dropped=0（判据在日志里自证，不靠读者从 renamed=facts=gated/total 反推）。缓存 memberNamespace == null 保留并有用例钉住；闭包收窄另开一笔。合并后核过：unmappedDebts 与 EntrypointArgumentPreflight 的引用仍在（10 处 / 6 处），LoaderPipeline 的改动为纯叠加（无「丢掉 main 旧 P5 块」）。",
+    "added" : [ "src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1788,6 +1788,11 @@
     "added" : [ "src/test/java/dev/unimute/boot/ui/ArbitrationRereadOrderTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 350（#748 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java。冻结根外产品面：src/main/java/dev/unimute/host/LoaderPipeline.java。改动：裁定顺序改为 MixinPreflight.check → judgeMemberNamespace(acceptedPlan) → install，事实门先用粗粒度判据「该宿主类本次至少有一条已接受 SlotClaim」——因为合入由计划驱动，没有计划的宿主类上的 @Unique 成员根本没进宿主字节，按 IR 的声明排改名会去改一条不存在的声明（2026-12-16 的 MEMBER_NAMESPACE_DECLARATION_ABSENT / class_310#probeI 就是这个形态）。被挡掉的事实留一行 member-namespace gate=no-accepted-plan，带宿主类集合与 facts-dropped 条数；一条没挡时也打一行 gate=accepted-plan hosts-dropped=0 facts-dropped=0（判据在日志里自证，不靠读者从 renamed=facts=gated/total 反推）。缓存 memberNamespace == null 保留并有用例钉住；闭包收窄另开一笔。合并后核过：unmappedDebts 与 EntrypointArgumentPreflight 的引用仍在（10 处 / 6 处），LoaderPipeline 的改动为纯叠加（无「丢掉 main 旧 P5 块」）。",
+    "added" : [ "src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2127,6 +2132,7 @@
     "src/test/java/dev/unimute/host/MappingTablePinningTest.java" : [ "aDevelopmentTreeWithoutAnyManifestIsOnlyRecordedNotRefused", "aMatchingManifestLetsTheTablesThroughAndCountsBoth", "aTableWithoutItsManifestLineIsRefused", "oneChangedByteIsRefusedWithTheTableNameAndBothHashes", "reset", "sha256" ],
     "src/test/java/dev/unimute/host/MappingsAbsentRefusalTest.java" : [ "launchRefusesWithoutMappingsInsteadOfThrowingNullPointer", "loaderItselfGuardsAgainstNullPaths", "refusedAssemblyStillHasAReportSource" ],
     "src/test/java/dev/unimute/host/MemberNamespaceFactsTest.java" : [ "overwrittenAccessorAndInvokerMembersAreNotAdditions", "shadowedMembersAreNotAdditions", "theSameBytesWithoutTheAnnotationStayAdditions" ],
+    "src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java" : [ "factsOnAHostClassWithoutAnAcceptedPlanAreDropped", "reset", "theGateLineIsPrintedEvenWhenNothingWasDropped", "theSamePipelineJudgesOnceAcrossRoundsAndAFreshOneJudgesAgain", "withTheGateOffTheSafetyNetStillFires", "withoutAnyAcceptedPlanNoRenameIsInstalled" ],
     "src/test/java/dev/unimute/host/MemberNamespaceRewriteTest.java" : [ "aCleanRewritePassesVerification", "aMissingDeclarationIsRefusedWithTheAbsentCode", "aStaleReferenceIsRefusedWithTheStaleCode", "anOverloadReferenceIsReportedAsAmbiguousNeverAsStale", "contains", "renamedMemberAndItsCallSiteAreBothRewritten", "reset", "rewriteIsDeterministicForTheSameInput", "withoutAPlanTheSameArrayComesBack" ],
     "src/test/java/dev/unimute/host/MixinClassBytesAbsentTest.java" : [ "bytesAbsentIsReportedAsTheRegisteredGapWithClassAndConfig", "conversionRefusesTheSameArtifactFirstSoTheHostGapNeverFires" ],
     "src/test/java/dev/unimute/host/ModByteResidueGateTest.java" : [ "aCleanProjectedClassIsPassedWithoutAnyRecord", "aMappedResidueIsRefusedWithClassMemberAndByteOffset", "aResidueIsNotPassedSilently", "aResidueTheTableDoesNotCoverIsNeverRefused", "anUncoveredSrgResidueIsRecordedAsAGapAndLoadingContinues", "describe", "reset", "theGateRefusesAnUnprojectedMappedNameWithEvidence", "theSameSrgResidueIsNotGappedOnceItsTableIsInstalled" ],
@@ -3712,6 +3718,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/MemberNamespaceFactsTest.java",
     "sha256" : "cf1702a5777a2baa5b676a144d760870f542d949901d2cc532409f6fbf7c8bd7"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java",
+    "sha256" : "67b1a6a14778f7141eb78a295be9d49e3e138e1eb0a53e61b7e3821291563183"
   }, {
     "path" : "src/test/java/dev/unimute/host/MemberNamespaceRewriteTest.java",
     "sha256" : "87f9538c6f318805fd2904e39903b0e4ca3ef07c1f68a5d47638f18f2cfe54aa"
