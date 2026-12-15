@@ -65,6 +65,7 @@ public final class SplashText {
         ZH.put("notes", "本次启动说明");
         ZH.put("notesAbsentUnreached", "还没有状态：本次启动还没走到裁决那一步");
         ZH.put("notesAbsentNoWriter", "这一版宿主不写本次启动说明（界面比加载器新）");
+        ZH.put("notesLegacyFormat", "说明的格式不认识（加载器与界面不是同一版）");
         ZH.put("notesEmpty", "说明是空的（写方缺陷）");
         ZH.put("notesUnreadable", "说明读不出来");
         ZH.put("notesFile", "文件");
@@ -103,6 +104,7 @@ public final class SplashText {
         EN.put("notes", "startup notes");
         EN.put("notesAbsentUnreached", "no status yet: this launch has not reached the arbitration step");
         EN.put("notesAbsentNoWriter", "this loader build writes no status file (screen is newer than the loader)");
+        EN.put("notesLegacyFormat", "unrecognized status format (loader and screen are different builds)");
         EN.put("notesEmpty", "empty (writer defect)");
         EN.put("notesUnreadable", "unreadable");
         EN.put("notesFile", "file");
