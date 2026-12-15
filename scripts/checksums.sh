@@ -61,7 +61,7 @@ rm -f "$OUT"
 # 收录规则写死，不用通配：发布件是**枚举**出来的，未来多一个文件必须在这里显式加一行，
 # 免得某个临时文件被悄悄算进「发布件」。
 {
-  for name in build-manifest.json; do
+  for name in unimute-loader.jar build-manifest.json; do
     [ -f "$DIR/$name" ] && printf '%s\n' "$name"
   done
   for libs in "$DIR"/unimute-libs-*.zip; do
