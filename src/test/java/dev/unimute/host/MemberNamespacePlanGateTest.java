@@ -60,6 +60,28 @@ class MemberNamespacePlanGateTest {
                 () -> "被挡掉的事实必须留一行说明（哪几个宿主类、几条），不许静默少算: " + pipeline.formatNotes());
     }
 
+    /**
+     * 一条都没挡掉时，门这一行**也必须出现**（{@code hosts-dropped=0 facts-dropped=0}）。
+     *
+     * <p>为什么要钉：{@code renamed=… facts=gated/total} 只有在读者知道它隐含 {@code gated == total} 时才够用，
+     * 而下一个读日志的人不会知道。判据在日志里自证，不靠推理——所以空集这一行不许被「没东西可报」省掉。
+     */
+    @Test
+    void theGateLineIsPrintedEvenWhenNothingWasDropped() {
+        List<MemberAddition> facts = List.of(fact(HOST_WITH_PLAN, "probe", "I", MemberKey.Kind.FIELD));
+        LoaderPipeline pipeline = new LoaderPipeline();
+
+        List<MemberAddition> gated =
+                pipeline.gatedByAcceptedPlans(facts, planWithOneClaimOn(HOST_WITH_PLAN));
+
+        assertEquals(1, gated.size(), "有已接受计划的宿主类成员必须留下");
+        assertTrue(
+                pipeline.formatNotes().stream().anyMatch(line -> line.startsWith("member-namespace gate=accepted-plan")
+                        && line.contains("hosts-dropped=0") && line.contains("facts-dropped=0")),
+                () -> "一条没挡也要打一行（带上 facts-dropped=0），否则读者分不清「没挡」与「日志里没有门」: "
+                        + pipeline.formatNotes());
+    }
+
     /** 反向：全都没有计划时改名表为空——这正是「探针不再自拒」的那一半。 */
     @Test
     void withoutAnyAcceptedPlanNoRenameIsInstalled() {
