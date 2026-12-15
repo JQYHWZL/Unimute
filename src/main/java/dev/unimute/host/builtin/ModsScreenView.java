@@ -76,8 +76,23 @@ public final class ModsScreenView extends class_437 {
         return ModsScreen.mouseScrolled(mouseX, mouseY, amount) | super.method_25401(mouseX, mouseY, amount);
     }
 
+    /**
+     * 绘制：**三段顺序是有意义的，不许调换**（判据在 {@code ModsScreen.FRAME} 与用例里）。
+     *
+     * <ol>
+     *   <li>{@link ModsScreen#paintBackdrop}：整屏遮罩 + 三块面板底；</li>
+     *   <li>{@code super.method_25394}：原版画的按钮（Done / Open Folder / 列表行…）压在面板**之上**——
+     *       此前这一段在面板之前，半透明面板盖住按钮，字看着发灰；</li>
+     *   <li>{@link ModsScreen#render}：文字、裁剪盒、悬停提示，压在按钮之上。</li>
+     * </ol>
+     *
+     * <p>三段都是直线调用，本屏字节里依旧没有跳转指令（这一格是注入落点）。
+     */
     @Override
     public void method_25394(class_332 graphics, int mouseX, int mouseY, float delta) {
+        ModsScreen.beginFrame();
+        ModsScreen.paintBackdrop(this, graphics);
+        ModsScreen.enterWidgets();
         super.method_25394(graphics, mouseX, mouseY, delta);
         // 鼠标坐标要传下去：行内被省略的标签靠悬停把全文摊开，没有坐标就没有那条路。
         ModsScreen.render(this, graphics, mouseX, mouseY);
