@@ -186,4 +186,12 @@ fi
 
 grep -q '本版不签名' "$OUT" || fail notes-signing-disclaimer-missing "发布说明里没有「本版不签名」那一句"
 
-echo "NOTES ok version=$VERSION placeholders_resolved=$RESOLVED remaining=0 evidence_absent=$ABSENT known_gaps_rows=$GAPS_ROWS known_gaps_no_entry_rows=$GAPS_NO_ENTRY_ROWS signing_disclaimer=present out=$OUT"
+# ---- 说明里的 sha 必须可校验：与发布件同目录的 SHA256SUMS 里必须 grep 得到 ------------------
+# 说明里的产物 sha256 来自清单，`SHA256SUMS` 来自产物字节；两者是两条路径算出来的同一个主张。
+# 这条判据放在「说明被写出来的地方」，所以**不存在一份引用了校验和不认识的 sha 的说明**：
+# 要么它通过，要么说明根本没被产出（而不是产出了一份没人能核的）。
+SUMS_OUT="$(dirname "$OUT")/SHA256SUMS"
+bash "$REPO/scripts/verify-notes-sha.sh" --root "$REPO" --sums "$SUMS_OUT" --notes "$OUT" \
+  || fail notes-sha-unverifiable "发布文档里有 sha 在 $SUMS_OUT 里 grep 不到（见上面 NOTES_SHA_MISSING 行）"
+
+echo "NOTES ok version=$VERSION placeholders_resolved=$RESOLVED remaining=0 evidence_absent=$ABSENT known_gaps_rows=$GAPS_ROWS known_gaps_no_entry_rows=$GAPS_NO_ENTRY_ROWS signing_disclaimer=present notes_sha=verified out=$OUT"

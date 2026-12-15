@@ -1404,6 +1404,8 @@ jobs:
           # B2/C 无从成立），已由 #713 修好（改按特征取承担装配的那一版），现列回名单。
           tests=(
             sandbox-verdict.sh
+            release-gate-check.sh
+            release-notes-sums.sh
             sandbox-evidence-spawn.sh
             load-side-two-columns.sh
             load-side-assembly-single-path.sh
