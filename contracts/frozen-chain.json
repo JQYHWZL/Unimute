@@ -3828,5 +3828,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java" ],
     "removed" : [ ],
     "reason" : "批 351（#753 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 0 / 变更 1 / 移除 0。变更：src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java（67b1a6a1 系列改到 29331273 系列；登记过的方法名 factsOnAHostClassWithoutAnAcceptedPlanAreDropped 与 withoutAnyAcceptedPlanNoRenameIsInstalled 一条未改，本轮只作新增）。新增三条用例正是能证伪今天这个 bug 的形态：anotherMixinWithAPlanOnTheSameHostDoesNotOpenTheDoor（同宿主异 mixin）、theSameMixinWithAPlanOnAnotherHostDoesNotOpenTheDoor（同 mixin 异宿主）、theGateLineIsPrintedEvenWhenNothingWasDropped 与 theGateLineReachesStdoutBeforeAnyRefusal（门行到 stdout，含空集也打）。冻结根外的产品面：src/main/java/dev/unimute/host/LoaderPipeline.java、src/main/java/dev/unimute/host/MemberNamespace.java。判据改动：门改按 (mixin, 宿主类) 对求交——此前只按宿主类，同一宿主上别的 mixin 的计划能替「没有计划的 mixin」开门；崩路径之前把门结论打到 stdout（MEMBER_NAMESPACE gate=… pairs-dropped=…），此前只在异常 detail 里，事故现场一行都找不到。归因 LOADER_DEFECT：这是我们判据粒度错，不是模组缺声明。"
+  }, {
+    "seq" : 352,
+    "version" : "1.2.378",
+    "manifestSha256" : "7159fa71160de021206549833422499f2c6196f9a9d8580440250b14f4ec78b5",
+    "anchorSha256" : "4aefba086efeec92dd7a96f40dcd7c206c8fc7527bb2020ab28a13e99fb422d2",
+    "previousEntrySha256" : "68d3f1f7938f53876752d5d7b7e1a57d2ae1d6bff66a19ead4936cc06adf77cd",
+    "commit" : "56c464d2f2467a11ef4e53f8fac19d55025984bc",
+    "parentCommit" : "fdb1f082218f38239cedfca7cea43efd0d2c4a48",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 352（#755 单笔，发布阻断项），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java。冻结根外的产品面：src/main/java/dev/unimute/inject/injectAt/MixinMerge.java、src/main/java/dev/unimute/inject/injectAt/TransformRejectionCode.java、src/main/java/dev/unimute/failure/LedgerCodes.java，以及文档 docs/known-gaps.md。改动：混入类的静态初始化此前完全没被合入（MixinMerge 里 clinit 出现 0 次），于是 @Unique static final 字段恒为 null，装真实模组必崩；本笔把混入 <clinit> 体内联进宿主 <clinit>——putstatic 写 static final 只在本类 <clinit> 内合法（JVMS 6.5 的类初始化限制），所以不用 helper 方法；内联前摘掉体尾的 RETURN。新增拒绝码 MERGE_STATIC_INIT_UNIMPLEMENTED，用于「混入 <clinit> 体使用了局部槽」这一形态，且明确是带码拒绝而不是记债继续——这是「能力缺口记债继续」原则的明示例外，理由已写进 docs/known-gaps.md（换一种形态把代码搬进新方法就会改变局部变量表语义，等于替模组改语义）。"
   } ]
 }

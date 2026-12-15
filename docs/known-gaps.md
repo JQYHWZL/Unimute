@@ -30,6 +30,22 @@
 每条都带码：码是唯一入口，报表按码聚合；码表在 `failure/CapabilityGapCodes`、
 `failure/LedgerCodes`（注入台账，第三族）、`failure/Refusals`（制品级拒绝）。
 
+## 明示例外：「能力缺口记债继续」在这一档不适用（2026-12-16 主导者与项目经理同时批）
+
+**这一条不按「记债 + 继续加载」办，而是带码拒绝。** 下一笔看到它的人不要再按默认口径把它推一遍。
+
+- **码**：`LedgerCodes.MERGE_STATIC_INIT_UNIMPLEMENTED`（注入台账第三族，产出点唯一：`inject/injectAt/MixinMerge`）。
+- **输入形态**：混入类的 `<clinit>` 体用了局部变量槽（`max_locals > 0`，或体里出现任何 `*LOAD`/`*STORE`/`IINC` 的槽号）。
+- **处置**：整条合入拒绝，理由写清「这条混入的静态初始化我们搬不了（用了局部槽）」。归因 `LOADER_DEFECT`
+  （我们合入范围没覆盖），不是模组的错。
+- **为什么这里不做「记债继续」**：混入的静态初始化被跳过后，它赋值的静态字段恒为 `null`。玩家那边看到的不是
+  「少了一个功能」，而是**加载器在游戏初始化里抛 `NullPointerException`**（`Registries.<clinit>` 里那一次就是这样），
+  没人能从那条栈追到「我们少搬了一段初始化」。**推迟成运行期莫名 null 比当场拒绝更糟**，所以这一档的结局只能是拒绝。
+- **为什么不能「猜着拼」**：内联进宿主 `<clinit>` 意味着两段体共用同一个局部变量数组，宿主那一段的槽号已经写死，
+  我们的体再用同一批槽就是互相踩；仓里没有第二套槽编号，猜出来的字节是「看起来对、跑起来错」。
+- **证伪（这一档真的会分类一次）**：`src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java#aStaticInitialiserThatUsesLocalSlotsIsRefusedWithItsOwnCode`
+  ——同一份夹具，唯一变量是混入 `<clinit>` 体里多一条 `ASTORE 0`，判决从「合入成功」变成这个码。
+
 ## 第二阶段（移出 v1 范围）
 
 2026-12-13 用户定了第一版发布范围，下面四项**移出 v1**：不阻塞发布，也不再排活。它们**不进**下面的缺口索引（索引只收「v1 要还的债」），也**不改任何既有 G 条目的状态**——G 条目讲的仍然是我们自己的缺口，与本节的发布范围划分是两回事。
