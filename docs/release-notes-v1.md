@@ -11,6 +11,12 @@
 - 产物：`unimute-loader.jar` sha256 `{{from-manifest:loader-sha256}}`；`unimute-libs` sha256 `{{from-manifest:libs-sha256}}`；随包 libraries 计数 `{{from-manifest:libraries-count}}`。
 - 用途：Minecraft 1.20.1 上装载 Fabric / Forge / NeoForge 三类模组制品。三种加载器只作为**输入格式**，运行期主导是我们自己的宿主。
 
+### 1.1 本版不含安装程序
+
+**本版不含安装程序**（安装器尚在验收，beta2 提供）。随包只有 `unimute-loader.jar` 与 `unimute-libs-…jar`，**没有可执行安装器**。
+
+**手动安装路径尚未在真实启动器上验证**——依据：`docs/installer-codes.md` 的「未验证」一节写着「安装程序未在真实启动器（官方启动器 / PCL2 / HMCL）上做过端到端验证」，`docs/launcher-pcl2.md` 写着「这台机器上没有装 PCL2，所以本文没有『在 PCL2 里点启动成功』的实测」。**因此本说明不提供手装步骤**；急用可参考 `handoffs/install-manual-unverified.md`（每步都标了证据状态），失败请把 `UNIMUTE_VERSION` 相关行与启动日志一并反馈。
+
 ## 2. 装载面读数（真实制品；只判不装载、不启动游戏）
 
 证据前缀 **E1**：run `49114973489` / head `118075d49ecb0385eb09edb049195954dcfa66cb` / artifact `16678422025` / `load-side/summary-load.tsv` sha256 `c093773cccfbb9774c1a77273f1b779a933b3f91f7dbd898c84da261633aea0a`。
@@ -22,6 +28,15 @@
 5. 上列数字的口径是**装载面**（`HostLauncher.assemble` 真装配、不启动游戏）。它与**计划面**（转换 + 预检，不装载）**两栏并列**给出，**不合并成一个通过率**；同一批的计划面读数另见「计划面」一栏。
 
 **不写进本说明的三种写法**：任何单一「通过率 / 可用率」（全生效件数极少，折成百分比会被读成「几乎跑不动」）；把「债在 GAP 明细里」与「债不在 GAP 明细里」两批合并成一句「部分可用」；把被拒绝的制品写成「没生效」（被拒是没进运行期，与「进了但带债」不同屏比较）。
+
+### 2.1 客户端声明面（两栏并列，**不并进通过率**）
+
+| 栏 | 数 | 出处 |
+| --- | --- | --- |
+| `model-unreferenced`（被声明但**没有任何引用闭包覆盖**的模型） | `{{run:<run-id>|<40 位 head>|model-unreferenced 数}}` | 与装载面同发（或按权威表指定） |
+| `closure`（进入引用闭包、会被原版装载的模型） | `{{run:<run-id>|<40 位 head>|closure 数}}` | 同上 |
+
+两栏各带 `run + head`，**不合成一个数**，也不进 §2 的件数与比率。
 
 ## 3. 运行期证据（`gameTest` 首次真跑）
 
@@ -36,7 +51,7 @@
 
 ## 4. 计划面读数
 
-{{未取到:本版发布说明没有携带同批计划面的独立 run 读数（本稿只绑定了装载面 E1）；需要时按 handoffs/load-side-reading-protocol.md v2 补 `ACCEPTANCE_BATCH group=all` 的 run id + head}}
+{{run:<同发 run-id>|<同发 40 位 head>|`ACCEPTANCE_BATCH group=all` 那一行原文}}
 
 ## 5. 不覆盖什么
 
