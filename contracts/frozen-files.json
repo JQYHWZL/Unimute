@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.369",
+  "frozenVersion" : "1.2.370",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 343（#722 第二笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 3 / 变更 1 / 移除 0。新增：src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java、src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java、src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java。变更：src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java，改的是一行期望串——从「Unimute 版本 (1.20.1) 加构建戳后缀」改成「再加一截来源说明」，判据由「标题只有加载器版本与 MC 版本」翻成「标题必须说得出缺什么」（无包内清单时带来源说明），属判据翻转不是放宽：该件其余断言（不许出现内部轮次、戳只许是短 sha）一条未删未弱，且期望用同一个纯函数 UnimuteEntry.versionNote 拼、不另写一份字面量。走这条而不是「只在窗口标题叠加来源」的理由：后者会让标题与主菜单左下角不一致，而窗口标题没有用例钉住。冻结根外的产品面：boot/BuildStamp.java（新增 source() 取值器，区分 entry-jar / property / absent 与两个 incomplete 形态）、boot/UnimuteEntry.java（来源说明由 EventCodes.UNVERSIONED_SOURCE 常量带出，无裸串）、boot/ui/BootProgress.java、boot/ui/SplashArbitration.java、boot/ui/SplashText.java、host/builtin/ModsScreen.java，以及 .github/workflows/ci.yml（上传 UI 截图 artifact）。",
-    "added" : [ "src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java", "src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java", "src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java" ],
-    "changed" : [ "src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java（ebd91246cb472b132ced83a4a6b8a7db2cfc28ac0e78f5c4e75a99340a20ba0c → 91b021b6f559439781d44a8e3d3f452529a708bc1e3dbeb416c475056e5622fe）" ],
+    "reason" : "批 344（#731 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java（四条合成嵌套制品用例）。冻结根外的产品面：src/main/java/dev/unimute/host/InjectionWiring.java。判据：refmap 按 mixin 配置声明的名字读，读不到再按约定候选兜底；配置本身读不出来（配置在但解析失败）改成抛，不再折成「没声明」。这条不是放宽而是收紧：以前「读不出来」被当成「没有声明」继续走，于是正常模组的 refmap 被静默跳过、成员名投影查不到时还会被记成模组侧缺口；现在读不出来就明确失败并带上原文，找不到与没声明在数据里是两个值。这一笔不改投影判据的宽度、不新增拒绝码。",
+    "added" : [ "src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1758,6 +1758,11 @@
     "added" : [ "src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java", "src/test/java/dev/unimute/boot/ui/SplashAbsentShapeTest.java", "src/test/java/dev/unimute/host/builtin/ModsScreenShotTest.java" ],
     "changed" : [ "src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java（ebd91246cb472b132ced83a4a6b8a7db2cfc28ac0e78f5c4e75a99340a20ba0c → 91b021b6f559439781d44a8e3d3f452529a708bc1e3dbeb416c475056e5622fe）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 344（#731 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java（四条合成嵌套制品用例）。冻结根外的产品面：src/main/java/dev/unimute/host/InjectionWiring.java。判据：refmap 按 mixin 配置声明的名字读，读不到再按约定候选兜底；配置本身读不出来（配置在但解析失败）改成抛，不再折成「没声明」。这条不是放宽而是收紧：以前「读不出来」被当成「没有声明」继续走，于是正常模组的 refmap 被静默跳过、成员名投影查不到时还会被记成模组侧缺口；现在读不出来就明确失败并带上原文，找不到与没声明在数据里是两个值。这一笔不改投影判据的宽度、不新增拒绝码。",
+    "added" : [ "src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2118,6 +2123,7 @@
     "src/test/java/dev/unimute/host/ProjectionSemanticVersionTest.java" : [ "aNewClassInEitherSemanticPackageChangesTheVersion", "changedClassBytesChangeTheVersion", "identicalTreesGiveIdenticalVersionsAndMissingPackagesDisableIt" ],
     "src/test/java/dev/unimute/host/ProtectionDomainLocationTest.java" : [ "hostClassesReportTheJarTheLoaderServes", "modClassesCarryNoCertificatesAtAll", "modClassesReportTheirOwnArtifactAsTheCodeSource" ],
     "src/test/java/dev/unimute/host/RealArtifactTraceTest.java" : [ "contractRelevantChangeMovesTheDivergenceIntoEvents", "forgeArtifactIsRefusedInsideTheTraceAtConvert", "goldenTracesMatchAFreshRun", "harmlessMetadataChangeKeepsTheTraceIdentical", "matchesAt", "requireCorpus", "sameArtifactTwiceIsByteIdentical", "sha256" ],
+    "src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java" : [ "aConfigWithoutARefmapKeyYieldsTheConventionalCandidatesOnly", "aDeclaredNameThatDoesNotExistFallsBackToTheConventionalCandidates", "anUnreadableConfigIsNotSilentlyTreatedAsNoRefmap", "theDeclaredRefmapNameComesFirstAndIsFoundInsideTheNestedLayer" ],
     "src/test/java/dev/unimute/host/RefusalCodesComeFromTheRegistryTest.java" : [ "clientUnmappedIsTheRegisteredConstant", "dispatchGapCodeIsTheRegisteredConstant", "registryValueClassOutsideTheWhitelistIsTheRegisteredConstant", "unknownEventTypeCodeIsTheRegisteredConstant" ],
     "src/test/java/dev/unimute/host/RefusalTallyEvidenceTest.java" : [ "accessWidenerCountsAsOurCapabilityGapNotALoaderDefect", "brokenMetadataCountsAsModDefectNotGap", "exclusiveSlotFightCountsAsConflictNotGap", "forgeAccessTransformerDeclarationIsRecordedAsOurDebtNotAHardRefusal", "forgeArtifactWithoutAModClassCountsAsModDefect", "healthyModIsPlannedAndProducesNoRefusal", "hostMissingTheTargetForARequiredMixinCountsAsOurDebtAndLoadsWithTheGap" ],
     "src/test/java/dev/unimute/host/RefusedReportVerdictDerivationTest.java" : [ "aRowNobodyNamedStillCarriesRefusalEvidence", "everyRefusedRowCanBeRecomputedFromItsOwnDetails" ],
@@ -3740,6 +3746,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/RealArtifactTraceTest.java",
     "sha256" : "bd48b74ae5cadbdc0a7222f51b050bb1714b12bc05b26c091d1d499276013593"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/RefmapDeclaredNameTest.java",
+    "sha256" : "c31b53d41a7df372e44d93bae8a0cdc09c6488a0065e0a400d2ca54f963e09f4"
   }, {
     "path" : "src/test/java/dev/unimute/host/RefusalCodesComeFromTheRegistryTest.java",
     "sha256" : "d516b9ef389ed2f8c16fa4fe4c5914907d57d07efa46d2e6823a6ae97cd09fc1"
