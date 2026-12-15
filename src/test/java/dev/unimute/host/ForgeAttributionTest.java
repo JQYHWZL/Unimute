@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.convert.forge.ForgeTomlFixtures;
 import dev.unimute.failure.FailureKind;
 import dev.unimute.failure.RefusalTally;
+import dev.unimute.preflight.host.JarInjectionTargetRegistry;
 import dev.unimute.testsupport.ModJarBuilder;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -61,14 +63,21 @@ class ForgeAttributionTest {
                                 true, "(Lnet/minecraftforge/eventbus/api/IEventBus;)V")))
                 .write(directory.resolve("mods"));
 
-        LoaderPipeline.Verdict verdict = LoaderPipeline.loadAgainstHostJar(List.of(forgeArtifact), host);
+        LoaderPipeline pipeline = new LoaderPipeline();
+        LoaderPipeline.Verdict verdict = pipeline.load(List.of(forgeArtifact),
+                JarInjectionTargetRegistry.fromHostJar(host));
 
-        LoaderPipeline.Verdict.Refused refused =
-                assertInstanceOf(LoaderPipeline.Verdict.Refused.class, verdict, () -> "宿主不提供 Forge 的事件总线: " + verdict);
-        assertEquals("ENTRYPOINT_ARGUMENT_UNSUPPORTED", refused.refusals().get(0).code());
-        RefusalTally tally = refused.tally();
-        assertEquals(1, tally.count(RefusalTally.Bucket.CAPABILITY_GAP), "宿主实参能力不足属于我们的缺口");
-        assertEquals(0, tally.count(RefusalTally.Bucket.MOD_DEFECT), "不得把宿主能力不足记成模组缺陷");
+        LoaderPipeline.Verdict.Planned planned = assertInstanceOf(
+                LoaderPipeline.Verdict.Planned.class,
+                verdict,
+                () -> "宿主不提供 Forge 事件总线时，那是我们没实现的参数形态：该入口点记债不调用，"
+                        + "模组其余部分照跑，不再整件拒绝: " + verdict);
+        assertEquals(List.of("exampleforge"), planned.modIds(), "合法制品不得因一条入口点缺口而消失");
+        assertTrue(
+                pipeline.unmappedDebts().stream().anyMatch(line -> line.startsWith("放弃：")
+                        && line.contains("ENTRYPOINT_ARGUMENT_UNSUPPORTED")
+                        && line.contains("IEventBus")),
+                () -> "缺口必须逐条点名缺哪个实参类型并进启动摘要的「放弃：…」: " + pipeline.unmappedDebts());
     }
 
     /**
