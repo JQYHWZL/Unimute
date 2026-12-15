@@ -124,10 +124,9 @@ class MixinClinitMergeTest {
 
         assertEquals(List.of(
                         "call java/util/List of (Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;",
-                        "insn " + Opcodes.PUTSTATIC,
                         "insn " + Opcodes.RETURN),
                 TransformFixtures.steps(applied.hostBytes(), CLINIT),
-                "新建的 <clinit> 就是接进来的体 + 一条 RETURN");
+                "新建的 <clinit> 就是接进来的体 + 一条 RETURN：体末尾那条 RETURN 摘掉了，否则它后面的宿主代码不可达");
         assertEquals(List.of(NS_PUT), fieldInsns(applied.hostBytes(), CLINIT),
                 "赋值目标是宿主类里的 NS");
         assertEquals(0, maxs(applied.hostBytes(), CLINIT).get(1), "体不占局部变量槽，新建的 <clinit> 也不留槽");
@@ -183,7 +182,7 @@ class MixinClinitMergeTest {
         MixinMerge.Refused refused = assertInstanceOf(MixinMerge.Refused.class, merge(host(), mixin));
         assertEquals(TransformRejectionCode.MERGE_STATIC_INIT_UNIMPLEMENTED, refused.code(),
                 "用局部变量槽的静态初始化是我们没实现，不是一个笼统的合入失败，实际 " + refused.reason());
-        assertTrue(refused.reason().contains(MIXIN.replace('/', '.')),
+        assertTrue(refused.reason().contains(MIXIN),
                 "拒绝理由要点名是哪个混入类，实际 " + refused.reason());
     }
 
