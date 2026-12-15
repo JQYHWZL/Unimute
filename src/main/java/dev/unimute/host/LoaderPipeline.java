@@ -1735,24 +1735,38 @@ public final class LoaderPipeline {
      */
     List<dev.unimute.plan.MemberAddition> gatedByAcceptedPlans(
             List<dev.unimute.plan.MemberAddition> facts, dev.unimute.preflight.MixinPreflight.Plan plan) {
-        java.util.Set<String> plannedHosts = new java.util.LinkedHashSet<>();
+        // 判据粒度是 **(mixin, 宿主类) 这一对**，不是宿主类：只按宿主类开门的后果是「同一宿主上任何一个
+        // 有计划的 mixin 都能替别人开门」——2026-12-16 gate 重跑就是被这个粒度放过的（探针自己没计划，
+        // 而同批里 fabric-api 一类的客户端 mixin 在 class_310 上有计划）。
+        java.util.Set<String> plannedPairs = new java.util.LinkedHashSet<>();
         for (java.util.List<dev.unimute.preflight.MixinPreflight.SlotClaim> claims : plan.bySlot().values()) {
             for (dev.unimute.preflight.MixinPreflight.SlotClaim claim : claims) {
-                plannedHosts.add(claim.targetClass().replace('.', '/'));
+                plannedPairs.add(mixinOf(claim.declaredBy()) + "|" + claim.targetClass().replace('.', '/'));
             }
         }
         List<dev.unimute.plan.MemberAddition> gated = new ArrayList<>();
         java.util.Set<String> dropped = new java.util.TreeSet<>();
         for (dev.unimute.plan.MemberAddition fact : facts) {
             String owner = fact.key().owner().replace('.', '/');
-            if (plannedHosts.contains(owner)) {
+            String pair = mixinOf(fact.sourceRef()) + "|" + owner;
+            if (plannedPairs.contains(pair)) {
                 gated.add(fact);
             } else {
-                dropped.add(owner);
+                dropped.add(pair);
             }
         }
         formatNotesForGate(dropped, facts.size() - gated.size());
         return List.copyOf(gated);
+    }
+
+    /**
+     * 事实/计划里的 mixin 身份：{@code MemberAddition.sourceRef} 形如 {@code 类名#成员}，
+     * {@code SlotClaim.declaredBy} 就是类名本身。两侧都归一化成内部名（斜杠），否则点分/斜杠混用会让求交永远为空。
+     */
+    static String mixinOf(String sourceRef) {
+        int hash = sourceRef.indexOf('#');
+        String owner = hash < 0 ? sourceRef : sourceRef.substring(0, hash);
+        return owner.trim().replace('.', '/');
     }
 
     /**
@@ -1762,17 +1776,20 @@ public final class LoaderPipeline {
      * 时才够用，而下一个读日志的人不会知道。判据要在日志里自证，不靠读者推理——所以两种结局各有一行，
      * 且都带 {@code facts-dropped=}，一眼能分清「门没挡东西」与「日志里根本没有门」。
      */
-    private void formatNotesForGate(java.util.Set<String> droppedOwners, int droppedFacts) {
-        if (droppedOwners.isEmpty()) {
-            formatNotes.add("member-namespace gate=accepted-plan hosts-dropped=0 facts-dropped=0"
-                    + " —— 每条改名事实的宿主类本次都有已接受计划，门没有挡掉任何一条"
-                    + "（空集也打这一行：判据在日志里自证，不靠读者推理）");
-            return;
-        }
-        formatNotes.add("member-namespace gate=no-accepted-plan hosts=" + droppedOwners.size() + " "
-                + droppedOwners + " facts-dropped=" + droppedFacts
-                + " —— 这些宿主类本次一条注入计划都没被接受，成员不会进宿主字节，改名表不许按它们排"
-                + "（MEMBER_NAMESPACE_DECLARATION_ABSENT 的直接成因）");
+    private void formatNotesForGate(java.util.Set<String> droppedPairs, int droppedFacts) {
+        String line = droppedPairs.isEmpty()
+                ? "MEMBER_NAMESPACE gate=accepted-plan pairs-dropped=0 facts-dropped=0"
+                        + " —— 每条改名事实的 (mixin, 宿主类) 本次都有被接受的计划，门没有挡掉任何一条"
+                        + "（空集也打这一行：判据在日志里自证，不靠读者推理）"
+                : "MEMBER_NAMESPACE gate=no-accepted-plan pairs-dropped=" + droppedPairs.size() + " "
+                        + droppedPairs + " facts-dropped=" + droppedFacts
+                        + " —— 这些 (mixin, 宿主类) 本次一条注入计划都没被接受，成员不会进宿主字节，"
+                        + "改名表不许按它们排（MEMBER_NAMESPACE_DECLARATION_ABSENT 的直接成因，归 LOADER_DEFECT："
+                        + "是我们判据的粒度错，不是模组缺声明）";
+        formatNotes.add("member-namespace " + line.substring("MEMBER_NAMESPACE ".length()));
+        // 判决行在 stdout：这一行必须**在**任何改写/拒绝之前落到 stdout，否则最需要它的那次运行里读不到
+        // （2026-12-16：崩在 InjectionWiring，摘要从未生成，日志里一行 gate= 都找不到）。
+        System.out.println(line);
     }
 
 
