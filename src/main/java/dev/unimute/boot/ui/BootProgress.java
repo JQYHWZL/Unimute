@@ -394,6 +394,17 @@ public final class BootProgress implements AutoCloseable {
      * <p>零模组就明说零模组；有模组就读 {@code unimute-report.json}，<b>报告里写什么就显示什么</b>：
      * 被拒的模组也占一行，状态缺了就写「未知」，读不到就写「报告不可用」——空列表会被读成「没有模组」。
      */
+    /**
+     * 宿主把裁决摘要写完之后的第二次读：第一次读发生在装配之前，那时文件还不存在，
+     * 那一行 {@code arbitration=absent} 说的是「读的时点比写的时点早」，不是「没有说明」。
+     *
+     * <p>这一格显示的是文件里写的内容，所以必须在写完之后再读一次——顺序问题只能靠顺序解决。
+     */
+    public void arbitrationWritten(Path file) {
+        recordNotes(file.toAbsolutePath().getParent());
+        out.println("UNIMUTE_PROGRESS arbitrationRead=after-host-write file=" + file);
+    }
+
     public void begin(Path gameDirectory, List<Path> modJars) {
         out.println("UNIMUTE_PROGRESS mods=" + modJars.size());
         recordNotes(gameDirectory);
