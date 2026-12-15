@@ -19,7 +19,7 @@
 
 ## 2. 装载面读数（真实制品；只判不装载、不启动游戏）
 
-证据前缀 **E1**：run `49114973489` / head `118075d49ecb0385eb09edb049195954dcfa66cb` / artifact `16678422025` / `load-side/summary-load.tsv` sha256 `c093773cccfbb9774c1a77273f1b779a933b3f91f7dbd898c84da261633aea0a`。
+证据前缀 **E1**：run `49114973489` / head `118075d49ecb0385eb09edb049195954dcfa66cb` / artifact `16678422025` / `load-side/summary-load.tsv` 输入指纹（前 8 位）`c093773c`（**非发布件，仅指认输入**；完整 sha256 不在 `SHA256SUMS` 里，见那次 run 的读数交接）。
 
 1. 本批真实制品的装载面读数：**1 件全生效**（`PASS(load)`）、**26 件进入了运行期但仍有未生效明细**（`PARTIAL_LOAD`）、**18 件在装配阶段被拒绝**（`REFUSED`）；分母固定为 **45 件**。以上四个数同 E1（run `49114973489` / head `118075d49ecb0385eb09edb049195954dcfa66cb`）。
 2. 进入运行期的那批里，**21 件**的未生效明细出现在 GAP 明细中（`gap-lines>0`），**另有 5 件**的债不在 GAP 明细里（`gap-lines=0` 而 `not-effective-lines>0`，只能从 `LoadReport` 的其它明细看到）。两数同 E1。
