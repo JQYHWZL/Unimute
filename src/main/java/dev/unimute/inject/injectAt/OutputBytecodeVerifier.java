@@ -1,5 +1,6 @@
 package dev.unimute.inject.injectAt;
 
+import dev.unimute.inject.MemberNameSyntax;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -87,6 +88,12 @@ public final class OutputBytecodeVerifier {
         } catch (RuntimeException malformed) {
             return Optional.of(refuseOutput("<unreadable>", "<class>", -1,
                     "改写后的字节码连解析都过不去: " + Failures.messageOf(malformed)));
+        }
+        Optional<String> illegalName = MemberNameSyntax.illegalMember(classBytes);
+        if (illegalName.isPresent()) {
+            return Optional.of(new Failure(new TransformRejection(
+                    TransformRejectionCode.OUTPUT_MEMBER_NAME_ILLEGAL, node.name, "<output>", "<output>",
+                    illegalName.get())));
         }
         Type currentType = Type.getObjectType(node.name);
         Type superType = node.superName == null ? null : Type.getObjectType(node.superName);

@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.379",
+  "frozenVersion" : "1.2.380",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 353（#758 单笔，UNIM-174），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java。冻结根外的产品面：src/main/java/dev/unimute/inject/injectAt/MixinMerge.java。改动：混入类 implements 的模组接口没有并进宿主类头——宿主不实现该接口，模组侧 instanceof 判类型就落空（Not a hookable fire block: Block{minecraft:air} 即此形态；line 128 的 athrow 是 instanceof 守卫，不是注册表查询）。本笔把混入链上宿主还没有的接口并进类头，并把实现它们的 public 非静态非抽象方法一起搬、不许改名——宿主已有同名同描述符时让位宿主那份（否则重复方法定义会让校验器拒）。没动注入落点与回调时机：这一笔只补类头与实现方法，不改任何注入点。",
-    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java" ],
+    "reason" : "批 354（#760 单笔，UNIM-174），按 CLS-016 与 CLS-024 记账。冻结根内新增 2 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java、src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java。冻结根外的产品面：新增 src/main/java/dev/unimute/inject/MemberNameSyntax.java（判据唯一实现），改 src/main/java/dev/unimute/inject/injectAt/{MixinMerge,OutputBytecodeVerifier,TransformRejectionCode}.java、src/main/java/dev/unimute/host/{HostClassLoader,WrittenBytecodeVerification}.java、src/main/java/dev/unimute/failure/LedgerCodes.java；文档新增 docs/bytecode-write-rules.md。缺陷：把 name + descriptor 当方法名写出宿主，产生 ClassFormatError: Illegal method name onLoadBlockEntity(L...;)V。修法：判据迁到 inject/MemberNameSyntax 单一实现，两个出口都调它——出口甲是注入改写后的 OutputBytecodeVerifier#verify（OUTPUT_MEMBER_NAME_ILLEGAL），出口乙是 defineClass 之前的 WrittenBytecodeVerification#requireValid 与 HostClassLoader#findClass 无条件调用（WRITTEN_BYTECODE_INVALID / LOADER_DEFECT），出口乙兜住「不经注入改写、直接写宿主」的路径。docs/bytecode-write-rules.md 写明「宿主已有该键」分支必须把名字位与描述符位显式分开传，不许拼成一个串。本笔动了 host/** 三行调用，L5 当前无活跃线程且已获授权，无竞争。",
+    "added" : [ "src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1808,6 +1808,11 @@
     "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 354（#760 单笔，UNIM-174），按 CLS-016 与 CLS-024 记账。冻结根内新增 2 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java、src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java。冻结根外的产品面：新增 src/main/java/dev/unimute/inject/MemberNameSyntax.java（判据唯一实现），改 src/main/java/dev/unimute/inject/injectAt/{MixinMerge,OutputBytecodeVerifier,TransformRejectionCode}.java、src/main/java/dev/unimute/host/{HostClassLoader,WrittenBytecodeVerification}.java、src/main/java/dev/unimute/failure/LedgerCodes.java；文档新增 docs/bytecode-write-rules.md。缺陷：把 name + descriptor 当方法名写出宿主，产生 ClassFormatError: Illegal method name onLoadBlockEntity(L...;)V。修法：判据迁到 inject/MemberNameSyntax 单一实现，两个出口都调它——出口甲是注入改写后的 OutputBytecodeVerifier#verify（OUTPUT_MEMBER_NAME_ILLEGAL），出口乙是 defineClass 之前的 WrittenBytecodeVerification#requireValid 与 HostClassLoader#findClass 无条件调用（WRITTEN_BYTECODE_INVALID / LOADER_DEFECT），出口乙兜住「不经注入改写、直接写宿主」的路径。docs/bytecode-write-rules.md 写明「宿主已有该键」分支必须把名字位与描述符位显式分开传，不许拼成一个串。本笔动了 host/** 三行调用，L5 当前无活跃线程且已获授权，无竞争。",
+    "added" : [ "src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2230,6 +2235,7 @@
     "src/test/java/dev/unimute/host/ViewTargetCoverageUnprovenTest.java" : [ "machineReadablePrefixIsStable", "uncoveredClassKeepsTheRequestedName", "uncoveredClassSaysHowMuchWeCoveredAndWhyWeCannotDecide" ],
     "src/test/java/dev/unimute/host/ViewTargetMirrorTest.java" : [ "absentClassGivesTheSameCodeAndAttributionOnBothSides", "absentMemberDivergesOnlyThroughTheViewsOwnAnswerNotThroughASecondTable" ],
     "src/test/java/dev/unimute/host/WrittenBytecodeVerificationTest.java" : [ "arrayElementOpcodeMismatchIsRejectedWithCodeAndLocation", "methodDescriptor", "realRewriteIsAcceptedAndKeepsArrayDimensions", "requireInputs", "validMultiDimensionalArrayLoadIsAccepted" ],
+    "src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java" : [ "aMemberNamedWithItsDescriptorIsRefusedBeforeDefineClass", "anOrdinaryClassPassesTheSameBoundary" ],
     "src/test/java/dev/unimute/host/arbitration/ArbitrationArtifactMirrorTest.java" : [ "mirrorAndProductEntryAgreeOnTheSameInput", "nestedFlagComesFromTheFileNameOnBothEntries" ],
     "src/test/java/dev/unimute/host/arbitration/ArbitrationChoicesTest.java" : [ "corruptFileThrowsWithARepairInstruction", "decideCapturesTheChosenSideAndDisabledSet", "fingerprintSensitivity", "missingFileIsAnEmptyChoiceSetNotAnError", "recordThenReloadFindsTheChoice", "recordingTheSameFingerprintReplacesInsteadOfAppending", "unknownVersionIsReportedAndIgnored" ],
     "src/test/java/dev/unimute/host/arbitration/ArbitratorBreakVersionRangeTest.java" : [ "aBreakWithoutARangeStillApplies", "aHalfOpenRangeThatCoversThePresentVersionStillBlocks", "aHalfOpenRangeThatDoesNotCoverThePresentVersionIsNotAConflict", "anExactMavenIntervalAppliesOnlyToThatExactVersion", "anUndecidableVersionQualifierKeepsTheFindingButSaysSo", "patchNumbersCompareAsNumbersNotAsText" ],
@@ -2333,6 +2339,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MergedReceiverTypeTest.java" : [ "declares", "mergedInstanceHandlerIsInvokedOnTheHostClass", "mergedStaticHandlerTakesTheHostTypeWhereTheMixinUsedToBe", "overwriteBodyDoesNotKeepTheMixinInLambdaCallSites", "visitFieldInsn", "visitInvokeDynamicInsn", "visitLdcInsn", "visitMethodInsn", "visitTypeInsn" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java" : [ "aHostWithoutAnInitialiserGainsOneCarryingTheMergedBody", "aStaticInitialiserThatUsesLocalSlotsIsRefusedWithItsOwnCode", "frames", "invokeHostInited", "invokeNames", "mergingTheSameMixinTwiceInlinesTheBodyOnce", "theStaticInitialiserOfTheMixinRunsInsideTheHostInitialiser", "visitFieldInsn", "visitFrame", "visitMaxs", "withoutTheStaticInitialiserTheSameFixtureReadsNullAndThrows" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java" : [ "probe", "theInterfaceOfTheMixinReachesTheHostTogetherWithItsImplementation", "visit", "withoutTheInterfaceOnTheMixinTheHostDoesNotImplementIt" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" : [ "aMemberNamedWithItsDescriptorIsRefusedAtTheCommonExit", "anOrdinaryLegalNamePassesTheSameExit", "twoMixinsWithTheSameHandlerSignatureBothGetLegalNames" ],
     "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" : [ "anExplicitOrdinalInjectsExactlyOneSite", "handlerCalls", "visitMethodInsn", "withoutOrdinalEveryMatchingCallSiteGetsTheInjection" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointFirstMatchTest.java" : [ "call", "multiCandidateEndpointTakesTheFirstAndSaysWhichOne", "singleCandidateEndpointWritesNoSelectionNote" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointUniquenessTest.java" : [ "call", "endpointMatchingNothingIsRefusedAsUnmatched", "endpointMatchingSeveralInstructionsIsRefusedWithEveryCandidateListed", "memberName", "uniqueEndpointPairIsApplied" ],
@@ -3985,6 +3992,9 @@
     "path" : "src/test/java/dev/unimute/host/WrittenBytecodeVerificationTest.java",
     "sha256" : "217a25a4c79c6d749e478c24e63172e550a893d8958627034523ddca58df990a"
   }, {
+    "path" : "src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java",
+    "sha256" : "ffb5874fcaa385a75b3da0e883a7143fbeff3fa2492794613a2d4731587dfebf"
+  }, {
     "path" : "src/test/java/dev/unimute/host/arbitration/ArbitrationArtifactMirrorTest.java",
     "sha256" : "90c20a8e768ae5c3e9b9f65b0a1d3e37a320025e8084ea1c972adb68a7145187"
   }, {
@@ -4293,6 +4303,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java",
     "sha256" : "6d1b933e3763a6329763af68703aee75da5565fbd493e86106bfea75c58da474"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java",
+    "sha256" : "16622dc4a6d98e0efbb4c2fc316db61c263d34bcd4be8abc7f6fded9c3ad0344"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java",
     "sha256" : "c49edbed533df9562eae0b265939d7e962293f18a74d8ec80b0c30e93b125034"
