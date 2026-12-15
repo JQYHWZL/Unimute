@@ -1,0 +1,216 @@
+#!/usr/bin/env bash
+# `scripts/verify-notes-sha.sh`（说明里的 sha 必须能在 SHA256SUMS 里 grep 到）与
+# `scripts/dist-release.sh` 的「SHA256SUMS 在同一次打包里写出」两条判据的夹具。
+#
+# 为什么两个方向都要有：
+#   只断言「对的输入是绿的」证明不了这条判据会红；只断言「问错的那一行确实能被 sha256sum -c 认」
+#   又给了反方向的错觉。所以这里把两个方向都钉死：
+#     ① 说明里改一个字符 → 必红（并且要把改坏的那个串打印出来）；
+#     ② SHA256SUMS 少一行、说明不改 → 也必红。② 是这条判据存在的理由：缺一行的校验和文件
+#        在 `sha256sum -c` 下**照样全 OK**（剩下一行格式合法、文件也对），于是「只校验校验和自己」
+#        的写法在 ② 上会过——D 用例把这件事直接量出来，而不是写在注释里。
+#
+# 用法：bash scripts/tests/release-notes-sums.sh
+set -uo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$HERE/../.." && pwd)
+VERIFY="$REPO/scripts/verify-notes-sha.sh"
+CHECKSUMS="$REPO/scripts/checksums.sh"
+DIST="$REPO/scripts/dist-release.sh"
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+
+FAILED=0
+CASES=0
+PASSED=0
+
+pass() { echo "PASS  $1"; CASES=$((CASES + 1)); PASSED=$((PASSED + 1)); }
+fail() { echo "FAIL  $1"; CASES=$((CASES + 1)); FAILED=$((FAILED + 1)); }
+
+# —— 合成一份发布目录：三个发布件 + 由 checksums.sh 生成的 SHA256SUMS ——
+rel="$WORK/rel"
+mkdir -p "$rel"
+printf 'fake loader jar\n' >"$rel/unimute-loader.jar"
+printf 'fake libs zip\n' >"$rel/unimute-libs-0.0.0-fixture.zip"
+printf '{ "version": "0.0.0-fixture" }\n' >"$rel/build-manifest.json"
+
+out=$(bash "$CHECKSUMS" --dir "$rel" 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q 'CHECKSUMS wrote='; then
+    pass "A checksums 生成 SHA256SUMS"
+else
+    fail "A checksums 生成失败 rc=$rc 原文=$out"
+fi
+
+n=$(grep -cE '^[0-9a-f]{64}  ' "$rel/SHA256SUMS" || true)
+if [ "$n" -eq 3 ]; then
+    pass "A SHA256SUMS 三行（loader jar + libs zip + manifest）"
+else
+    fail "A SHA256SUMS 行数=$n，应为 3"
+fi
+
+jar_sha=$(grep -E '  unimute-loader\.jar$' "$rel/SHA256SUMS" | cut -d' ' -f1)
+libs_sha=$(grep -E '  unimute-libs-.*\.zip$' "$rel/SHA256SUMS" | cut -d' ' -f1)
+if [ -n "${jar_sha:-}" ] && [ -n "${libs_sha:-}" ]; then
+    pass "A 取得到 jar 与 libs 的 sha256"
+else
+    fail "A 取不出 jar/libs 的 sha256（jar=${jar_sha:-<空>} libs=${libs_sha:-<空>}）"
+fi
+
+# —— 说明文件（与发布件同目录，和 dist-release 之后的布局一样）——
+notes="$rel/RELEASE-NOTES-0.0.0-fixture.md"
+{
+    echo "# Unimute 0.0.0-fixture 发布说明"
+    echo ""
+    echo "- \`unimute-loader.jar\` sha256 \`$jar_sha\`"
+    echo "- \`unimute-libs\` sha256 \`$libs_sha\`"
+} >"$notes"
+
+# —— B 两侧一致 → 绿（--sums 不给，走「同目录 SHA256SUMS」这个默认）——
+out=$(bash "$VERIFY" --notes "$notes" 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q 'NOTES_SHA ok notes=2 '; then
+    pass "B 说明里的两个 sha 都命中（默认取同目录 SHA256SUMS）"
+else
+    fail "B 期望 rc=0 且 notes=2，实际 rc=$rc 原文=$out"
+fi
+
+# —— C ①：说明里改一个字符 → 必红，且打印那个串 ——
+first=${jar_sha:0:1}
+rest=${jar_sha:1}
+if [ "$first" = "a" ]; then mutated="b$rest"; else mutated="a$rest"; fi
+bad="$WORK/notes-one-char.md"
+sed "s/$jar_sha/$mutated/" "$notes" >"$bad"
+if grep -q "$mutated" "$bad"; then
+    pass "C 夹具自己先核：改坏的串确实写进了说明"
+else
+    fail "C 夹具没改成（$jar_sha → $mutated），这条断言等于没测"
+fi
+out=$(bash "$VERIFY" --notes "$bad" --sums "$rel/SHA256SUMS" 2>&1)
+rc=$?
+if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q "NOTES_SHA_MISSING hash=$mutated "; then
+    pass "C 说明改一个字符 → 红，并打印那个串"
+else
+    fail "C 期望 rc=3 且打印 NOTES_SHA_MISSING hash=$mutated，实际 rc=$rc 原文=$out"
+fi
+if printf '%s' "$out" | grep -q "NOTES_SHA hash=$libs_sha status=ok"; then
+    pass "C 只有改坏的那个串红，另一个串仍然 ok"
+else
+    fail "C 另一个串（libs）不该跟着红，实际原文=$out"
+fi
+
+# —— D ②：SHA256SUMS 删掉 jar 那一行、说明不改 → 必红 ——
+# 同时量出「缺行对 sha256sum -c 不可见」：不量这一条，② 就只是注释里的一句话。
+cpy="$WORK/copy"
+cp -r "$rel" "$cpy"
+grep -v '  unimute-loader\.jar$' "$rel/SHA256SUMS" >"$cpy/SHA256SUMS"
+trimmed=$(grep -cE '^[0-9a-f]{64}  ' "$cpy/SHA256SUMS" || true)
+if [ "$trimmed" -eq 2 ]; then
+    pass "D 夹具自己先核：SHA256SUMS 只剩 2 行"
+else
+    fail "D 夹具没删掉那一行（剩 $trimmed 行）"
+fi
+out=$(bash "$CHECKSUMS" --dir "$cpy" --verify 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ]; then
+    pass "D 缺一行时 sha256sum -c 仍全 OK —— 所以必须由说明侧判据来挡"
+else
+    fail "D 期望缺行对 sha256sum -c 不可见（rc=0），实际 rc=$rc 原文=$out"
+fi
+out=$(bash "$VERIFY" --notes "$notes" --sums "$cpy/SHA256SUMS" 2>&1)
+rc=$?
+if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q "NOTES_SHA_MISSING hash=$jar_sha "; then
+    pass "D 删掉 jar 那一行、说明不改 → 红，并打印那个串"
+else
+    fail "D 期望 rc=3 且打印 NOTES_SHA_MISSING hash=$jar_sha，实际 rc=$rc 原文=$out"
+fi
+if printf '%s' "$out" | grep -q "NOTES_SHA hash=$libs_sha status=ok"; then
+    pass "D 只有被删掉的那一行红，剩下的串仍然 ok"
+else
+    fail "D 另一个串（libs）不该跟着红，实际原文=$out"
+fi
+
+# —— E 说明里一个 64 位串都没有 → 红（「没有可校验的东西」不许与「全都校验过」同形）——
+nohash="$WORK/notes-no-hash.md"
+printf '# 说明\n\n这一版没有写任何 sha。\n' >"$nohash"
+out=$(bash "$VERIFY" --notes "$nohash" --sums "$rel/SHA256SUMS" 2>&1)
+rc=$?
+if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q 'kind=no-hash-in-notes'; then
+    pass "E 说明里没有 64 位串 → 红"
+else
+    fail "E 期望 rc=3 且 kind=no-hash-in-notes，实际 rc=$rc 原文=$out"
+fi
+
+# —— F SHA256SUMS 不存在 → 红（不许把「没取到」当「没问题」）——
+out=$(bash "$VERIFY" --notes "$notes" --sums "$WORK/nonexistent/SHA256SUMS" 2>&1)
+rc=$?
+if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q 'kind=sums-missing'; then
+    pass "F SHA256SUMS 不存在 → 红"
+else
+    fail "F 期望 rc=3 且 kind=sums-missing，实际 rc=$rc 原文=$out"
+fi
+
+# —— G SHA256SUMS 由 dist-release.sh 在同一次打包里写出（与 jar 同目录、三行、且与字节一致）——
+# 走 `--artifact-from` 分支：不需要真编译，但会真跑 dist-release 的入口时间归一、构建戳、清单与校验和自检。
+# dist-release 拒绝在脏树上打包（那是对的），所以脏树上这条只能跳过——跳过要打出来，不许装成通过。
+case_g() {
+    if [ -n "$(git -C "$REPO" status --porcelain 2>/dev/null)" ]; then
+        echo "NOTE  G 工作树脏，跳过 dist-release 的 SHA256SUMS 生成取证（dist-release 自身拒绝在脏树上打包）"
+        return 0
+    fi
+    epoch=$(git -C "$REPO" log -1 --format=%ct 2>/dev/null)
+    jar_date=$(date -u -d "@$epoch" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || jar_date=$(date -u -r "$epoch" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)
+    if [ -z "${jar_date:-}" ]; then
+        fail "G 取不到 jar_date（epoch=${epoch:-<空>}）"
+        return 0
+    fi
+    g="$WORK/g"
+    mkdir -p "$g/stage" "$g/in"
+    printf 'time=%s\n' "$jar_date" >"$g/stage/unimute-build.properties"
+    if ! ( cd "$g/stage" && jar --create --date="$jar_date" --file "$g/in/unimute-loader.jar" unimute-build.properties ) >/dev/null 2>&1; then
+        fail "G 造不出假 loader jar（jar --create 失败）"
+        return 0
+    fi
+    if ! ( cd "$g/stage" && jar --create --date="$jar_date" --file "$g/in/unimute-libs-0.0.0-fixture.zip" unimute-build.properties ) >/dev/null 2>&1; then
+        fail "G 造不出假 libs zip"
+        return 0
+    fi
+    out=$(SOURCE_DATE_EPOCH="$epoch" bash "$DIST" --artifact-from "$g/in" --out "$g/out" \
+        --version 0.0.0-fixture --epoch "$epoch" --rebuilt-identical pending 2>&1)
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        fail "G dist-release 跑挂 rc=$rc 原文=$(printf '%s' "$out" | tail -n 3)"
+        return 0
+    fi
+    if printf '%s' "$out" | grep -q 'DIST_SHA256SUMS .*files=3 '; then
+        pass "G dist-release 打完包就打出 DIST_SHA256SUMS files=3"
+    else
+        fail "G 输出里没有 DIST_SHA256SUMS files=3，原文=$(printf '%s' "$out" | tail -n 3)"
+    fi
+    if [ -f "$g/out/SHA256SUMS" ] && [ -f "$g/out/unimute-loader.jar" ]; then
+        pass "G SHA256SUMS 与 jar 同目录"
+    else
+        fail "G $g/out 里缺少 SHA256SUMS 或 jar"
+    fi
+    n=$(grep -cE '^[0-9a-f]{64}  ' "$g/out/SHA256SUMS" 2>/dev/null || true)
+    if [ "$n" -eq 3 ]; then
+        pass "G 同一次打包产出的 SHA256SUMS 是三行"
+    else
+        fail "G 同一次打包产出的 SHA256SUMS 行数=$n，应为 3"
+    fi
+    out=$(bash "$CHECKSUMS" --dir "$g/out" --verify 2>&1)
+    rc=$?
+    if [ "$rc" -eq 0 ]; then
+        pass "G 同一次打包产出的 SHA256SUMS 与产物字节一致"
+    else
+        fail "G 同一次打包产出的 SHA256SUMS 与产物对不上 rc=$rc 原文=$out"
+    fi
+}
+case_g
+
+if [ "$FAILED" -gt 0 ]; then
+    echo "RELEASE_NOTES_SUMS TEST FAILED=$FAILED cases=$CASES passed=$PASSED"
+    exit 1
+fi
+echo "RELEASE_NOTES_SUMS OK cases=$CASES passed=$PASSED"
