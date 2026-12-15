@@ -53,7 +53,7 @@ class MemberNamespacePlanGateTest {
 
     /** 正例：有计划的那一对留下，另一对被挡掉，并且挡掉这件事留一行说明。 */
     @Test
-    void factsWhoseMixinHasNoAcceptedPlanAreDropped() {
+    void factsOnAHostClassWithoutAnAcceptedPlanAreDropped() {
         List<MemberAddition> facts = List.of(
                 fact(MIXIN_WITH_PLAN, HOST, "probe", "I"),
                 fact(MIXIN_NO_PLAN, HOST, "probe", "I"));
@@ -84,6 +84,21 @@ class MemberNamespacePlanGateTest {
 
         assertTrue(gated.isEmpty(),
                 "同一宿主、另一个 mixin 有计划，不许把这条事实放行（按宿主类判就会放行）: " + gated);
+    }
+
+    /**
+     * 全都没有计划时改名事实为空——这正是「探针不再自拒」的那一半。
+     *
+     * <p>（方法名沿用第一批冻结时登记的名字；判据已从「宿主类」收窄成「(mixin, 宿主类)」，语义仍成立。）
+     */
+    @Test
+    void withoutAnyAcceptedPlanNoRenameIsInstalled() {
+        List<MemberAddition> facts = List.of(fact(MIXIN_NO_PLAN, HOST, "probe", "I"));
+        LoaderPipeline pipeline = new LoaderPipeline();
+
+        List<MemberAddition> gated = pipeline.gatedByAcceptedPlans(facts, new MixinPreflight.Plan(Map.of()));
+
+        assertTrue(gated.isEmpty(), "没有任何已接受计划时不许有改名事实: " + gated);
     }
 
     /** 反向：同一 mixin 的计划在别的宿主类上，也不许放行。 */
