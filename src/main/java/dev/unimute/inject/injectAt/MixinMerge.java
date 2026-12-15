@@ -39,6 +39,16 @@ import org.objectweb.asm.Type;
  *
  * <p>不猜的地方：{@code @Shadow} 成员宿主里没有、或引用到的成员在整条 Mixin 继承链上都没有声明时拒绝；
  * 方法体里出现把 Mixin 类自己当类型用（NEW/checkcast/类常量）时拒绝。
+ *
+ * <p>混入类的静态初始化跟着搬：上游 Mixin 合并连 {@code <clinit>} 一起合，我们只搬成员时，
+ * 那份 {@code private static final} 的赋值永远跑不到，字段恒为 {@code null}——真实制品（fabric-api 的
+ * {@code SimpleRegistryMixin.VANILLA_NAMESPACES}）就是这样在 {@code Registries.<clinit>} 里炸成
+ * {@code ExceptionInInitializerError} 的。做法是把这段体**内联进宿主 {@code <clinit>} 的第一条指令之前**
+ * （宿主没有就新建一个）。
+ *
+ * <p>为什么不能搬成一个静态方法再在 {@code <clinit>} 里调它：{@code putstatic} 写 {@code static final} 字段时，
+ * JVMS §6.5 要求指令出现在本类的 {@code <clinit>} 里，否则运行期 {@code IllegalAccessError}。而静态赋值
+ * 也绝不许挪进实例方法——那改的是初始化时机。
  */
 public final class MixinMerge {
 
@@ -47,6 +57,9 @@ public final class MixinMerge {
     private static final String UNIQUE = MIXIN_ANNOTATION_PREFIX + "Unique;";
     private static final String COERCE = MIXIN_ANNOTATION_PREFIX + "injection/Coerce;";
     private static final String MERGED_PREFIX = "unimute$";
+    private static final String CLINIT = "<clinit>";
+    private static final String CLINIT_DESCRIPTOR = "()V";
+    private static final String CLINIT_KEY = CLINIT + CLINIT_DESCRIPTOR;
 
     /** 合入结果：宿主字节码 + 处理器成员到宿主成员的对应表（键是 {@code mixinClass#member}）。 */
     public sealed interface Result permits Applied, Refused {}
@@ -207,7 +220,15 @@ public final class MixinMerge {
         }
 
         Set<String> needed = new LinkedHashSet<>(handlerMembers);
-        Closure closure = closure(tree, needed);
+        List<StaticInit> inits = staticInitialisers(tree, host);
+        for (StaticInit init : inits) {
+            if (!init.unsafeReason().isEmpty()) {
+                return new Refused(TransformRejectionCode.MERGE_STATIC_INIT_UNIMPLEMENTED,
+                        "混入类 " + init.declarer() + " 的静态初始化没法安全合入宿主 " + hostInternal + "："
+                                + init.unsafeReason() + "；整段不搬，不写一份「可能对」的字节");
+            }
+        }
+        Closure closure = closure(tree, needed, inits);
         if (closure.problem().isPresent()) {
             return new Refused(closure.problemCode().orElse(TransformRejectionCode.MERGE_MEMBER_ABSENT),
                     closure.problem().get());
@@ -219,7 +240,7 @@ public final class MixinMerge {
 
         Set<String> emittedMethods = new TreeSet<>(closure.methods());
         emittedMethods.removeAll(keptOut);
-        if (emittedMethods.isEmpty() && closure.fields().isEmpty()) {
+        if (emittedMethods.isEmpty() && closure.fields().isEmpty() && inits.isEmpty()) {
             return new Applied(hostBytes, Map.of());
         }
         Map<String, String> methodNames = new TreeMap<>();
@@ -246,6 +267,26 @@ public final class MixinMerge {
                         + tree.declarerOf(key) + ")");
             }
             fieldNames.put(key, emitted);
+        }
+        // 静态初始化里若引用了**另一个混入类**声明的成员，合入后这条引用会改指宿主、而那个成员未必搬得过来：
+        // 只在「它确实被搬」或「它是 @Shadow（本来就属于宿主）」时成立，其余一律拒绝，不半搬。
+        for (StaticInit init : inits) {
+            for (FamilyReference reference
+                    : familyReferencesOutside(init.declarer(), tree)) {
+                Member target = tree.member(reference.key());
+                boolean carried = reference.method()
+                        ? methodNames.containsKey(reference.key())
+                        : fieldNames.containsKey(reference.key());
+                boolean shadow = target != null && target.shadow();
+                if (carried || shadow) {
+                    continue;
+                }
+                return new Refused(TransformRejectionCode.MERGE_MEMBER_ABSENT,
+                        "静态初始化 " + init.declarer() + "#" + CLINIT_KEY + " 引用了同族混入类 "
+                                + reference.owner() + " 声明的 " + reference.key()
+                                + "，而那条成员没有随这次合入搬进宿主 " + hostInternal
+                                + "；搬了这一半，静态赋值会写到一个不存在的成员上");
+            }
         }
         // 核对的是**该 Mixin 声明的每一条 @Shadow**，不只是处理器链路里引用到的那几条。
         // 上游在预处理阶段就逐条核对声明，缺了就抛 InvalidMixinException；我们此前只查被引用到的，
@@ -294,6 +335,36 @@ public final class MixinMerge {
         Remap remap = new Remap(hostInternal, methodNames, fieldNames, closure.shadows(), tree.owners());
         try {
             new ClassReader(hostBytes).accept(new ClassVisitor(Opcodes.ASM9, writer) {
+                /**
+                 * 宿主已有 {@code <clinit>}：把混入类的静态初始化体接在它的**第一条指令之前**。
+                 *
+                 * <p>为什么必须是最前面：{@code <clinit>} 的体可能读同一个类的静态字段，我们的赋值晚一步就是
+                 * 读到本次初始化之前的值。
+                 *
+                 * <p>为什么栈深要兜一下：宿主自己那段的 {@code max_stack} 只够它自己用，接进来的体可能更深，
+                 * 而 {@code ClassWriter(0)} 不会再算一遍。少写这一位就是 {@code VerifyError}，而错误落在宿主类上。
+                 */
+                @Override
+                public MethodVisitor visitMethod(
+                        int access, String name, String descriptor, String signature, String[] exceptions) {
+                    MethodVisitor plain = super.visitMethod(access, name, descriptor, signature, exceptions);
+                    if (inits.isEmpty() || !CLINIT.equals(name) || !CLINIT_DESCRIPTOR.equals(descriptor)) {
+                        return plain;
+                    }
+                    return new MethodVisitor(Opcodes.ASM9, plain) {
+                        @Override
+                        public void visitCode() {
+                            super.visitCode();
+                            spliceStaticInitialisers(inits, remap, this);
+                        }
+
+                        @Override
+                        public void visitMaxs(int maxStack, int maxLocals) {
+                            super.visitMaxs(Math.max(maxStack, splicedMaxStack(inits)), maxLocals);
+                        }
+                    };
+                }
+
                 @Override
                 public void visitEnd() {
                     for (MemberScan source : tree.scans()) {
@@ -304,6 +375,23 @@ public final class MixinMerge {
                         }
                         new ClassReader(source.bytes())
                                 .accept(new Copier(writer, remap, localMethods, localFields), 0);
+                    }
+                    for (StaticInit init : inits) {
+                        // 搬过的记号：常量值由类文件直接给，不产生任何 <clinit> 代码，运行期也不占状态。
+                        super.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL
+                                        | Opcodes.ACC_SYNTHETIC, markerName(init.declarer()), "Z", null,
+                                Boolean.TRUE)
+                                .visitEnd();
+                    }
+                    if (!inits.isEmpty() && !host.members().containsKey(CLINIT_KEY)) {
+                        // 宿主原本没有静态初始化：新建一个，体就是接进来的那几段，再接一条 RETURN。
+                        MethodVisitor fresh = super.visitMethod(Opcodes.ACC_STATIC, CLINIT, CLINIT_DESCRIPTOR,
+                                null, null);
+                        fresh.visitCode();
+                        spliceStaticInitialisers(inits, remap, fresh);
+                        fresh.visitInsn(Opcodes.RETURN);
+                        fresh.visitMaxs(splicedMaxStack(inits), 0);
+                        fresh.visitEnd();
                     }
                     super.visitEnd();
                 }
@@ -456,8 +544,197 @@ public final class MixinMerge {
         return new Closure(Set.of(), Set.of(), Set.of(), Optional.of(code), Optional.of(reason));
     }
 
-    /** 从处理器出发做闭合：处理器调用的本族方法继续展开，本族字段登记（{@code @Shadow} 的单独记）。 */
-    private static Closure closure(Tree tree, Set<String> needed) {
+    /**
+     * 一段要合入宿主 {@code <clinit>} 的静态初始化。
+     *
+     * @param declarer 声明它的混入类
+     * @param bytes    那个类的字节（只取它的 {@code <clinit>}）
+     * @param maxStack 它的体的栈深：搬进宿主之后宿主的 {@code <clinit>} 至少要这么大
+     * @param unsafeReason 空串 = 可以搬；非空 = 为什么不能搬（带码拒绝用）
+     */
+    private record StaticInit(String declarer, byte[] bytes, int maxStack, String unsafeReason) {}
+
+    /**
+     * 哪些混入类的静态初始化要合进去。
+     *
+     * <p><b>为什么是内联进 {@code <clinit>} 而不是搬成一个静态方法再调</b>：{@code putstatic} 写
+     * {@code static final} 字段时，JVMS §6.5 要求「字段声明在本类，且指令出现在本类的 {@code <clinit>} 里」，
+     * 否则运行期抛 {@code IllegalAccessError: Update to static final field … attempted from a different method}。
+     * 真实制品恰好是这个形态（{@code SimpleRegistryMixin.VANILLA_NAMESPACES} 是
+     * {@code ACC_PRIVATE|ACC_STATIC|ACC_FINAL}），搬成独立方法等于把 NPE 换成另一个必崩。
+     * 上游 Mixin 也是把这段体并进目标类的 {@code <clinit>}。
+     *
+     * <p><b>为什么拒绝「体里用了局部变量槽」的静态初始化</b>：内联进宿主 {@code <clinit>} 意味着两段体共用同一个
+     * 局部变量数组。宿主那一段的槽已经按它自己的编号写死，我们的体再用同一批槽就是互相踩。壳里没有第二套编号，
+     * 所以这种形态不搬（带码拒绝），不写一份「可能对」的字节。<b>栈帧不用动</b>：不占局部变量槽的体里，
+     * 帧的「locals 与上一帧相同」这一类压缩编码在搬前搬后逐字相同——入口状态与源方法一致，宿主原有的帧也照旧
+     * 相对同一个空 locals 算，所以两段体的帧可以原样接起来。
+     *
+     * <p><b>搬过的记号</b>：宿主里已有 {@code unimute$clinit$<hash>} 这个常量字段就说明这份初始化已经在里面了
+     * （两条合入路径撞在同一个宿主上）。不搬第二次：静态初始化跑两遍是副作用跑两遍，不是幂等。
+     */
+    private static List<StaticInit> staticInitialisers(Tree tree, MemberScan host) {
+        List<StaticInit> planned = new ArrayList<>();
+        List<MemberScan> scans = tree.scans();
+        for (int index = scans.size() - 1; index >= 0; index--) {
+            MemberScan source = scans.get(index);
+            if (!source.members().containsKey(CLINIT_KEY)) {
+                continue;
+            }
+            if (host.members().containsKey(markerName(source.name()) + "Z")) {
+                continue;
+            }
+            int[] body = initShape(source.bytes());
+            String unsafe = body[1] > 0
+                    ? "它的体用了 " + body[1] + " 个局部变量槽；内联进宿主 <clinit> 会与宿主自己那段的槽号互相踩"
+                    : "";
+            planned.add(new StaticInit(source.name(), source.bytes(), body[0], unsafe));
+        }
+        return planned;
+    }
+
+    /** 搬过的记号：一个带 ConstantValue 的 {@code boolean} 常量，不产生任何 {@code <clinit>} 代码。 */
+    private static String markerName(String declarer) {
+        return MERGED_PREFIX + "clinit$" + nameHash(declarer);
+    }
+
+    /**
+     * 静态初始化体的两项读数：需要的栈深，以及它用掉的局部变量槽数。
+     *
+     * <p>槽数取 {@code max_locals} 与「真的写了某个槽」两者的大者：{@code max_locals} 只由 javac 写在 Code 属性里，
+     * 而我们自己的合成夹具可能两者不一致，判「会不会踩槽」要按实际指令来。
+     */
+    private static int[] initShape(byte[] bytes) {
+        int[] shape = {0, 0};
+        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(
+                    int access, String name, String descriptor, String signature, String[] exceptions) {
+                if (!CLINIT.equals(name) || !CLINIT_DESCRIPTOR.equals(descriptor)) {
+                    return null;
+                }
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitMaxs(int maxStack, int maxLocals) {
+                        shape[0] = Math.max(shape[0], maxStack);
+                        shape[1] = Math.max(shape[1], maxLocals);
+                    }
+
+                    @Override
+                    public void visitVarInsn(int opcode, int varIndex) {
+                        shape[1] = Math.max(shape[1], varIndex + 1);
+                    }
+
+                    @Override
+                    public void visitIincInsn(int varIndex, int increment) {
+                        shape[1] = Math.max(shape[1], varIndex + 1);
+                    }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return shape;
+    }
+
+    /** 把一个混入类的 {@code <clinit>} 体原样接到宿主的 {@code <clinit>} 里（成员引用跟着改名，多出来的栈深由调用方兜）。 */
+    private static void spliceStaticInitialisers(List<StaticInit> inits, Remap remap, MethodVisitor into) {
+        for (StaticInit init : inits) {
+            new ClassReader(init.bytes()).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
+                        String[] exceptions) {
+                    if (!CLINIT.equals(name) || !CLINIT_DESCRIPTOR.equals(descriptor)) {
+                        return null;
+                    }
+                    return new RemappingMethodVisitor(new BodyOnly(into), remap);
+                }
+            }, 0);
+        }
+    }
+
+    private static int splicedMaxStack(List<StaticInit> inits) {
+        int max = 0;
+        for (StaticInit init : inits) {
+            max = Math.max(max, init.maxStack());
+        }
+        return max;
+    }
+
+    /**
+     * 一段被搬走的方法体：只要指令与标签，不要它自己的 {@code visitCode}/{@code visitMaxs}/{@code visitEnd}。
+     *
+     * <p>这三条是「方法从这里开始/结束」的边界，接在宿主的 {@code <clinit>} 后面会把宿主的方法就此截断。
+     */
+    private static final class BodyOnly extends MethodVisitor {
+
+        private BodyOnly(MethodVisitor delegate) {
+            super(Opcodes.ASM9, delegate);
+        }
+
+        @Override
+        public void visitCode() {}
+
+        @Override
+        public void visitMaxs(int maxStack, int maxLocals) {}
+
+        @Override
+        public void visitEnd() {}
+
+        @Override
+        public void visitParameter(String name, int access) {}
+    }
+
+    /** 静态初始化体里指向同族另一个类的成员引用：那种引用改指宿主之后未必有对应物，要单独核。 */
+    private record FamilyReference(boolean method, String key, String owner) {}
+
+    /**
+     * 一条 {@code <clinit>} 体里指向<b>别的</b>混入类的成员引用。
+     *
+     * <p>为什么单独扫一遍：成员引用记录（{@link MemberScan#references()}）只收集 {@code owner} 等于本类的那些，
+     * 换到合入这一步就看不见「父混入类的成员被声明在父混入类名下」的引用——它进不了闭合，于是不会被搬，
+     * 而 {@link Remap} 会把它的 owner 改成宿主。结果是核过了、写出来指向一个不存在的成员，比直接拒更贵。
+     */
+    private static List<FamilyReference> familyReferencesOutside(String declarer, Tree tree) {
+        byte[] bytes = tree.bytesOf(declarer);
+        if (bytes == null) {
+            return List.of();
+        }
+        List<FamilyReference> found = new ArrayList<>();
+        Set<String> owners = tree.owners();
+        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(
+                    int access, String name, String descriptor, String signature, String[] exceptions) {
+                if (!CLINIT.equals(name) || !CLINIT_DESCRIPTOR.equals(descriptor)) {
+                    return null;
+                }
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitFieldInsn(int opcode, String owner, String fieldName, String fieldDescriptor) {
+                        if (owners.contains(owner) && !owner.equals(declarer)) {
+                            found.add(new FamilyReference(false, fieldName + fieldDescriptor, owner));
+                        }
+                    }
+
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String invoked, String invokedDescriptor,
+                            boolean isInterface) {
+                        if (owners.contains(owner) && !owner.equals(declarer)) {
+                            found.add(new FamilyReference(true, invoked + invokedDescriptor, owner));
+                        }
+                    }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return found;
+    }
+
+    /**
+     * 从处理器出发做闭合：处理器调用的本族方法继续展开，本族字段登记（{@code @Shadow} 的单独记）。
+     *
+     * <p>静态初始化的引用也进同一条闭合：只被 {@code <clinit>} 引用的字段（fabric-api 的
+     * {@code VANILLA_NAMESPACES} 就是这种）必须跟着搬，否则 {@code putstatic} 写到一个没搬过来的字段上。
+     */
+    private static Closure closure(Tree tree, Set<String> needed, List<StaticInit> inits) {
         Set<String> methods = new TreeSet<>();
         Set<String> fields = new TreeSet<>();
         Set<String> shadows = new TreeSet<>();
@@ -468,6 +745,14 @@ public final class MixinMerge {
                         "计划声明的处理器 " + member + " 不在 " + tree.root() + " 的成员表里");
             }
             work.add(member);
+        }
+        for (StaticInit init : inits) {
+            for (Reference reference : tree.clinitReferences(init.declarer())) {
+                Optional<Closure> problem = follow(tree, reference, CLINIT_KEY, "静态初始化", work, fields, shadows);
+                if (problem.isPresent()) {
+                    return problem.get();
+                }
+            }
         }
         while (!work.isEmpty()) {
             String member = work.removeFirst();
@@ -486,29 +771,44 @@ public final class MixinMerge {
             }
             methods.add(member);
             for (Reference reference : tree.references(member)) {
-                if (reference.kind() == Reference.Kind.SELF_TYPE) {
-                    return refuseClosure(TransformRejectionCode.MERGE_SELF_TYPE_REFERENCE,
-                            "处理器 " + member + " 把 Mixin 类自己当类型用（" + reference.detail()
-                                    + "）；合入后这份类型引用没有对应物");
-                }
-                Member target = tree.member(reference.member());
-                if (target == null) {
-                    return refuseClosure(TransformRejectionCode.MERGE_MEMBER_ABSENT,
-                            "成员 " + member + " 引用了 " + reference.member() + "，而 " + tree.root()
-                                    + " 及其父类型都没有声明它" + probed(tree));
-                }
-                if (target.shadow()) {
-                    shadows.add(reference.member());
-                    continue;
-                }
-                if (reference.kind() == Reference.Kind.METHOD) {
-                    work.add(reference.member());
-                } else {
-                    fields.add(reference.member());
+                Optional<Closure> problem = follow(tree, reference, member, "处理器", work, fields, shadows);
+                if (problem.isPresent()) {
+                    return problem.get();
                 }
             }
         }
         return new Closure(methods, fields, shadows, Optional.empty(), Optional.empty());
+    }
+
+    /**
+     * 一处成员引用怎么进闭合：本族方法继续展开、字段登记、{@code @Shadow} 记在影子表里、把 Mixin 类自己当类型用就拒。
+     *
+     * @param from {@code <clinit>()V} 或处理器成员键，只用于拒绝理由
+     * @param noun 拒绝理由里的主语：处理器说「处理器」，静态初始化说「静态初始化」
+     */
+    private static Optional<Closure> follow(Tree tree, Reference reference, String from, String noun,
+            Deque<String> work, Set<String> fields, Set<String> shadows) {
+        if (reference.kind() == Reference.Kind.SELF_TYPE) {
+            return Optional.of(refuseClosure(TransformRejectionCode.MERGE_SELF_TYPE_REFERENCE,
+                    noun + " " + from + " 把 Mixin 类自己当类型用（" + reference.detail()
+                            + "）；合入后这份类型引用没有对应物"));
+        }
+        Member target = tree.member(reference.member());
+        if (target == null) {
+            return Optional.of(refuseClosure(TransformRejectionCode.MERGE_MEMBER_ABSENT,
+                    "成员 " + from + " 引用了 " + reference.member() + "，而 " + tree.root()
+                            + " 及其父类型都没有声明它" + probed(tree)));
+        }
+        if (target.shadow()) {
+            shadows.add(reference.member());
+            return Optional.empty();
+        }
+        if (reference.kind() == Reference.Kind.METHOD) {
+            work.add(reference.member());
+        } else {
+            fields.add(reference.member());
+        }
+        return Optional.empty();
     }
 
     /**
@@ -602,6 +902,26 @@ public final class MixinMerge {
 
         private List<Reference> references(String member) {
             return references.getOrDefault(member, List.of());
+        }
+
+        /** 某个类自己的 {@code <clinit>} 引用了什么：同一键在不同混入类里各有一份体，不能按扁平表取。 */
+        private List<Reference> clinitReferences(String declarer) {
+            MemberScan scan = scanOf(declarer);
+            return scan == null ? List.of() : scan.references().getOrDefault(CLINIT_KEY, List.of());
+        }
+
+        private MemberScan scanOf(String name) {
+            for (MemberScan scan : scans) {
+                if (scan.name().equals(name)) {
+                    return scan;
+                }
+            }
+            return null;
+        }
+
+        private byte[] bytesOf(String name) {
+            MemberScan scan = scanOf(name);
+            return scan == null ? null : scan.bytes();
         }
     }
 
