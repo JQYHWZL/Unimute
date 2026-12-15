@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.373",
+  "frozenVersion" : "1.2.374",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 347（#741 复活 #520），按 CLS-016 与 CLS-024 记账。冻结根内新增 0 / 变更 2 / 移除 0。变更：src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java、src/test/java/dev/unimute/host/ForgeAttributionTest.java。判据从「未列名参数形态 → 整件拒绝」改成「记我方债 + 该入口点本次不调用、模组其余照跑」；描述符不成立的三类（java.lang.Class 形态坏、构造器返回非 void、非方法描述符）仍整件拒绝并落 CODE_DESCRIPTOR_MALFORMED / LOADER_DEFECT，两类不许混；--strict 语义未动。共 5 处期望改写（EntrypointArgumentPreflightTest 4 条含 provider 段、ForgeAttributionTest 1 条），逐条为 Refused 改成 Accepted/debts 或 Planned/unmappedDebts，并把码、归因（能力缺口 1、模组缺陷 0）与 detail 点名缺哪个类型一并断言，不是删断言。另有一处方法改名必须在删除清单里点名：dev.unimute.preflight.EntrypointArgumentPreflightTest#assertUnlistedParameterIsRefused 改名为 dev.unimute.preflight.EntrypointArgumentPreflightTest#assertUnlistedParameterIsRecordedAsDebt——同一意图、按新口径改名（旧名说的是「被拒绝」，新口径是「记成债」），不是删测试，旧名不再存在即 deletedTestMethodsAreNamedInTheFailure 点名的对象。未改的六处按作者正文的列表：描述符不成立两条、入口点歧义一条、EntrypointAttributionOrderTest 与 HostEntrypointTest 两条断的是运行期 HostRunner 不经预检、CapabilityGapCodesTest 与 WildcardSelectorGapTest 只引用码名。冻结根外的产品面：src/main/java/dev/unimute/preflight/EntrypointArgumentPreflight.java、src/main/java/dev/unimute/host/LoaderPipeline.java。",
-    "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/host/ForgeAttributionTest.java（38495cbef7e17b2609ddf6f48cfca3e61feb0cce0e9221f0ec11843b8191cc2e → e1c9680a614be28369b98a521ba62c0b16abd9667a11bd6960b943d5ed8ede53）", "src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java（5df5cf8e9edd3660c7eecf8751d62b1c569a4d29965a87b037640699dcc24e19 → db93d2b6bb6db2619ae8bafd367b29ca83a2c043f2341ce5f2415cc04fdec269）" ],
+    "reason" : "批 348（#746 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 2 / 移除 0。新增：src/test/java/dev/unimute/boot/EarlyVersionTextAsciiTest.java（逐字符断言早期版本串每个字符都小于等于 0x7F，并保留「反例仍必须被拒」那一条）。变更：src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java、src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java——两件都只改分隔符（U+00B7 中点改成 ASCII 的斜杠），断言一条未删未弱，方向相反的守卫（有真实版本时串里连分隔符都不许出现）仍在，只是跟着新分隔符走。判据本身没有放宽：SplashText.requireAscii 一字未改。产品侧改动 src/main/java/dev/unimute/boot/UnimuteEntry.java 不在冻结根内，同样只改分隔符并补了注释说明为什么必须 ASCII——这一串会烤进启动屏 PNG，此前它把「没有版本」这条诊断用自己的分隔符判成了 UI_EARLY_TEXT_NOT_ASCII 并拒绝启动，且只有无版本产物会触发（发行件不触发），所以更该钉死。",
+    "added" : [ "src/test/java/dev/unimute/boot/EarlyVersionTextAsciiTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java（91b021b6f559439781d44a8e3d3f452529a708bc1e3dbeb416c475056e5622fe → d0a89d1a1c9a81c3163db9fe74dd446e28dbe4b049f9d4d411563e776f8d4bd5）", "src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java（5db366946b092bc36f3d94265aed3714856389556ec6c9888f4fb79575e0da54 → a7dcb4e214e9c2f0a4b5ad455a3928efba0e06dbf4c74d2950516d9563aea5c7）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1778,6 +1778,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/host/ForgeAttributionTest.java（38495cbef7e17b2609ddf6f48cfca3e61feb0cce0e9221f0ec11843b8191cc2e → e1c9680a614be28369b98a521ba62c0b16abd9667a11bd6960b943d5ed8ede53）", "src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java（5df5cf8e9edd3660c7eecf8751d62b1c569a4d29965a87b037640699dcc24e19 → db93d2b6bb6db2619ae8bafd367b29ca83a2c043f2341ce5f2415cc04fdec269）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 348（#746 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 2 / 移除 0。新增：src/test/java/dev/unimute/boot/EarlyVersionTextAsciiTest.java（逐字符断言早期版本串每个字符都小于等于 0x7F，并保留「反例仍必须被拒」那一条）。变更：src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java、src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java——两件都只改分隔符（U+00B7 中点改成 ASCII 的斜杠），断言一条未删未弱，方向相反的守卫（有真实版本时串里连分隔符都不许出现）仍在，只是跟着新分隔符走。判据本身没有放宽：SplashText.requireAscii 一字未改。产品侧改动 src/main/java/dev/unimute/boot/UnimuteEntry.java 不在冻结根内，同样只改分隔符并补了注释说明为什么必须 ASCII——这一串会烤进启动屏 PNG，此前它把「没有版本」这条诊断用自己的分隔符判成了 UI_EARLY_TEXT_NOT_ASCII 并拒绝启动，且只有无版本产物会触发（发行件不触发），所以更该钉死。",
+    "added" : [ "src/test/java/dev/unimute/boot/EarlyVersionTextAsciiTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java（91b021b6f559439781d44a8e3d3f452529a708bc1e3dbeb416c475056e5622fe → d0a89d1a1c9a81c3163db9fe74dd446e28dbe4b049f9d4d411563e776f8d4bd5）", "src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java（5db366946b092bc36f3d94265aed3714856389556ec6c9888f4fb79575e0da54 → a7dcb4e214e9c2f0a4b5ad455a3928efba0e06dbf4c74d2950516d9563aea5c7）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1804,6 +1809,7 @@
     "src/test/java/dev/unimute/boot/BootRefusalTest.java" : [ "missingJavaRuntimeAndMissingLibraryJarAreRefusedWithCodeAndPath" ],
     "src/test/java/dev/unimute/boot/BootVersionStringTest.java" : [ "versionStringIsOursAndCarriesTheVanillaVersionInParentheses" ],
     "src/test/java/dev/unimute/boot/CommandPlannerTest.java" : [ "versionJsonIsRenderedIntoTheExactCommandLine" ],
+    "src/test/java/dev/unimute/boot/EarlyVersionTextAsciiTest.java" : [ "aPackagedTitleIsAsciiToo", "anUnversionedTitleIsAsciiAndStillSaysWhatIsMissing", "requireAscii", "restore", "theSeparatorThatBrokeTheLaunchIsStillRejectedByTheGate" ],
     "src/test/java/dev/unimute/boot/FatalCodesAreConstantsTest.java" : [ "capabilityGapsAreNeverCrashCodes", "everyFatalCodeIsTheSameStringAsItsConstant" ],
     "src/test/java/dev/unimute/boot/JvmMemoryTest.java" : [ "defaultsAreFixedAndInjectedIntoTheChildJvm", "explicitSizesArePassedThroughVerbatim", "malformedSizesAreRefusedWithTheOptionName" ],
     "src/test/java/dev/unimute/boot/LaunchRequestHostJarPropertyTest.java" : [ "bothRoutesMissingNamesTheProperty", "hostJarComesFromThePropertyWhenItIsNotOnTheClasspath", "propertyJarIsNeverTreatedAsALibraryEvenWhenItIsOnTheClasspath", "propertyPointingAtAMissingFileIsRefusedWithACode", "propertyPointingAtANonGameJarIsRefusedWithACode" ],
@@ -2762,6 +2768,9 @@
     "path" : "src/test/java/dev/unimute/boot/CommandPlannerTest.java",
     "sha256" : "217417afc981f226395eea6cd64a0b7d4a147c41b48c96a03f7bd5c8f56d1f8e"
   }, {
+    "path" : "src/test/java/dev/unimute/boot/EarlyVersionTextAsciiTest.java",
+    "sha256" : "408ab95bfff2e73c185625c8275eb9ea02abc3923dbea053c6582df436d624fa"
+  }, {
     "path" : "src/test/java/dev/unimute/boot/FatalCodesAreConstantsTest.java",
     "sha256" : "485c9b0a19cbad9f38b98c91c489335c4dd0115295958919f9c0d1c749b500ea"
   }, {
@@ -2775,10 +2784,10 @@
     "sha256" : "145a34dd522aa3726fac6f825416fee3190d377757a9a96fc17ad22ebd1a265c"
   }, {
     "path" : "src/test/java/dev/unimute/boot/PlayerVisibleVersionTest.java",
-    "sha256" : "91b021b6f559439781d44a8e3d3f452529a708bc1e3dbeb416c475056e5622fe"
+    "sha256" : "d0a89d1a1c9a81c3163db9fe74dd446e28dbe4b049f9d4d411563e776f8d4bd5"
   }, {
     "path" : "src/test/java/dev/unimute/boot/UnversionedTitleSourceTest.java",
-    "sha256" : "5db366946b092bc36f3d94265aed3714856389556ec6c9888f4fb79575e0da54"
+    "sha256" : "a7dcb4e214e9c2f0a4b5ad455a3928efba0e06dbf4c74d2950516d9563aea5c7"
   }, {
     "path" : "src/test/java/dev/unimute/boot/launcher/Pcl2VersionJsonTest.java",
     "sha256" : "3482183d2ed9e27b42a26bd5f74d0140813702729c9ee83dfe3912224df8e18a"
