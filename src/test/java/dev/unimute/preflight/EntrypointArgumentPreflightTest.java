@@ -15,6 +15,7 @@ import dev.unimute.host.EntrypointArgumentProvider;
 import dev.unimute.host.LoaderPipeline;
 import dev.unimute.host.NeoForgeEntrypointArguments;
 import dev.unimute.ir.UmIr;
+import dev.unimute.preflight.host.JarInjectionTargetRegistry;
 import dev.unimute.testsupport.ModJarBuilder;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -28,7 +29,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 入口点参数契约的验收：预检对每个入口点只给「明确通过」与「明确拒绝」，且拒绝码、归因与统计桶都定死。
+ * 入口点参数契约的验收：预检对每个入口点给「明确通过」/「明确通过但记一条我方债」/「明确拒绝」三态之一，
+ * 且码、归因与统计桶都定死。
+ *
+ * <p>三态的分界（2026-12-13 裁定）：参数类型不在宿主可提供清单内 = **我方债**（这一条入口点本次不调用，
+ * 模组其余部分照跑，债逐条进启动摘要的「放弃：…」）；描述符本身不成立 = **整件拒绝**（转换产物不可信，
+ * 是加载器缺陷，不是能力缺口）。两者不许混。
  *
  * <h2>为什么断言「参数检查本身通过」</h2>
  *
@@ -82,36 +88,48 @@ class EntrypointArgumentPreflightTest {
         assertEquals(List.of("neomod"), planned.modIds());
     }
 
-    /** 必做 3 的验收点 2：清单外的参数类型被明确拒绝，码为新码，detail 点明缺哪个类型。 */
+    /**
+     * 必做 3 的验收点 2：清单外的参数类型记一条**我方债**（不再整件拒绝），码为新码，detail 点明缺哪个类型。
+     *
+     * <p>2026-12-13 裁定：{@code ENTRYPOINT_ARGUMENT_UNSUPPORTED} 是「我们没实现这种参数形态」，属我方债；
+     * 整件拒绝的代价是「多装一件模组就全崩」（实测 entityculling-forge 一件在，21 件整体
+     * {@code LOAD_REFUSED_BATCH}）。所以这一条入口点本次不调用、**模组其余部分照跑**，
+     * 债逐条进启动摘要的「放弃：…」。描述符不成立那三类仍然是整件拒绝，见下面两条用例。
+     */
     @Test
     void entrypointAskingForAnUnlistedTypeIsRefusedNamingTheMissingType(@TempDir Path directory) throws IOException {
         Path host = hostJar(directory.resolve("host"));
         Path mod = neoForgeJar(directory.resolve("mods"), "neomod-dist.jar", "(" + DIST_DESCRIPTOR + ")V");
 
-        EntrypointArgumentPreflight.Result.Refused direct = assertInstanceOf(
-                EntrypointArgumentPreflight.Result.Refused.class,
-                preflight.check(List.of(converted(mod)), NeoForgeEntrypointArguments.declared()));
-        assertEquals(1, direct.refusals().size());
-        assertEquals(EntrypointArgumentPreflight.CODE_ARGUMENT_UNSUPPORTED, direct.refusals().get(0).code());
-        assertEquals(FailureKind.LOADER_DEFECT, direct.refusals().get(0).kind(), "缺的是宿主能力，不是模组缺陷");
+        EntrypointArgumentPreflight.Result.Accepted direct = assertInstanceOf(
+                EntrypointArgumentPreflight.Result.Accepted.class,
+                preflight.check(List.of(converted(mod)), NeoForgeEntrypointArguments.declared()),
+                "清单外参数是「我们没实现」，记债继续，不是整件拒绝");
+        assertEquals(1, direct.debts().size(), "一条入口点一条债: " + direct.debts());
+        LoadRefusal debt = direct.debts().get(0);
+        assertEquals(EntrypointArgumentPreflight.CODE_ARGUMENT_UNSUPPORTED, debt.code());
+        assertEquals("neomod", debt.subject());
+        assertEquals(FailureKind.LOADER_DEFECT, debt.kind(), "缺的是宿主能力，不是模组缺陷");
+        assertTrue(debt.detail().contains(DIST), "detail 必须写出缺哪个参数类型: " + debt.detail());
+        assertTrue(debt.detail().contains(BUS) && debt.detail().contains(CONTAINER),
+                "detail 必须写出宿主目前能提供哪些类型: " + debt.detail());
+        assertTrue(direct.admissions().isEmpty(), "这一条入口点本次不调用（它没有进 admissions）");
 
-        LoaderPipeline.Verdict.Refused refused = assertInstanceOf(
-                LoaderPipeline.Verdict.Refused.class, LoaderPipeline.loadAgainstHostJar(List.of(mod), host));
-        LoadRefusal refusal = refused.refusals().get(0);
-        assertEquals(EntrypointArgumentPreflight.CODE_ARGUMENT_UNSUPPORTED, refusal.code());
-        assertEquals("neomod", refusal.subject());
-        assertTrue(refusal.detail().contains(DIST), "detail 必须写出缺哪个参数类型: " + refusal.detail());
-        assertTrue(refusal.detail().contains(BUS) && refusal.detail().contains(CONTAINER),
-                "detail 必须写出宿主目前能提供哪些类型: " + refusal.detail());
-
-        RefusalTally tally = refused.tally();
-        assertEquals(1, tally.count(RefusalTally.Bucket.CAPABILITY_GAP), "参数不受支持属能力缺口");
-        assertEquals(0, tally.count(RefusalTally.Bucket.MOD_DEFECT), "模组本身合法，不得判成 MOD_DEFECT");
-        assertEquals(0, tally.count(RefusalTally.Bucket.LOADER_DEFECT), "缺口不得并入加载器缺陷计数");
+        LoaderPipeline pipeline = new LoaderPipeline();
+        LoaderPipeline.Verdict.Planned planned = assertInstanceOf(
+                LoaderPipeline.Verdict.Planned.class,
+                pipeline.load(List.of(mod), JarInjectionTargetRegistry.fromHostJar(host)),
+                "整件不再被拒：入口点记债，模组其余部分进运行期");
+        assertEquals(List.of("neomod"), planned.modIds());
+        assertTrue(
+                pipeline.unmappedDebts().stream().anyMatch(line -> line.startsWith("放弃：")
+                        && line.contains(EntrypointArgumentPreflight.CODE_ARGUMENT_UNSUPPORTED)
+                        && line.contains(DIST)),
+                () -> "债必须逐条进启动摘要的「放弃：…」: " + pipeline.unmappedDebts());
     }
 
     /**
-     * 复核项 23 的一半：{@code (Ljava/lang/String;)V} 的 {@code @Mod} 类不得被放行。
+     * 复核项 23 的一半：{@code (Ljava/lang/String;)V} 的 {@code @Mod} 类必须记债并点名那个类型。
      *
      * <p>第四轮的构造器判定只问「有没有唯一 public 构造器」，不看它的参数，于是任意单一 public 构造器
      * 都得到 {@code Planned}。第五轮把参数交给本预检后，{@code String} 不在宿主可提供清单内，
@@ -120,42 +138,45 @@ class EntrypointArgumentPreflightTest {
      */
     @Test
     void entrypointTakingAJavaLangStringIsRefusedNamingTheType(@TempDir Path directory) throws IOException {
-        assertUnlistedParameterIsRefused(directory, "neomod-string.jar", "Ljava/lang/String;", "java/lang/String");
+        assertUnlistedParameterIsRecordedAsDebt(directory, "neomod-string.jar", "Ljava/lang/String;", "java/lang/String");
     }
 
     /**
-     * 复核项 23 的另一半：{@code (Lcom/other/Unknown;)V}——宿主与制品都没有的类型，同样不得放行。
+     * 复核项 23 的另一半：{@code (Lcom/other/Unknown;)V}——宿主与制品都没有的类型，判定必须与 {@code String} 相同。
      *
-     * <p>与 {@code String} 的区别只在于「谁也不知道这个类」，判定必须相同：清单外就是清单外，
-     * 不因类型是否有名而放宽。detail 同样必须点名缺哪个类型。
+     * <p>区别只在于「谁也不知道这个类」：清单外就是清单外，不因类型是否有名而放宽。detail 同样必须点名缺哪个类型。
      */
     @Test
     void entrypointTakingAnUnknownThirdPartyTypeIsRefusedNamingTheType(@TempDir Path directory) throws IOException {
-        assertUnlistedParameterIsRefused(directory, "neomod-unknown.jar", "Lcom/other/Unknown;", "com/other/Unknown");
+        assertUnlistedParameterIsRecordedAsDebt(directory, "neomod-unknown.jar", "Lcom/other/Unknown;", "com/other/Unknown");
     }
 
-    private void assertUnlistedParameterIsRefused(
+    private void assertUnlistedParameterIsRecordedAsDebt(
             Path directory, String fileName, String parameterDescriptor, String expectedType) throws IOException {
         Path host = hostJar(directory.resolve("host"));
         Path mod = neoForgeJar(directory.resolve("mods"), fileName, "(" + parameterDescriptor + ")V");
 
-        EntrypointArgumentPreflight.Result.Refused direct = assertInstanceOf(
-                EntrypointArgumentPreflight.Result.Refused.class,
+        EntrypointArgumentPreflight.Result.Accepted direct = assertInstanceOf(
+                EntrypointArgumentPreflight.Result.Accepted.class,
                 preflight.check(List.of(converted(mod)), NeoForgeEntrypointArguments.declared()),
-                "清单外参数类型必须在预检里被明确拒绝");
-        assertEquals(EntrypointArgumentPreflight.CODE_ARGUMENT_UNSUPPORTED, direct.refusals().get(0).code());
-        assertEquals(FailureKind.LOADER_DEFECT, direct.refusals().get(0).kind(), "缺的是宿主能力，不是模组缺陷");
+                "清单外参数类型必须记成一条我方债");
+        assertEquals(EntrypointArgumentPreflight.CODE_ARGUMENT_UNSUPPORTED, direct.debts().get(0).code());
+        assertEquals(FailureKind.LOADER_DEFECT, direct.debts().get(0).kind(), "缺的是宿主能力，不是模组缺陷");
+        assertTrue(direct.admissions().isEmpty(), "该入口点本次不调用");
+        assertEquals(
+                1,
+                RefusalTally.of(direct.debts()).count(RefusalTally.Bucket.CAPABILITY_GAP),
+                "债按能力缺口计，不进加载器缺陷桶");
+        assertEquals(0, RefusalTally.of(direct.debts()).count(RefusalTally.Bucket.MOD_DEFECT));
 
-        LoaderPipeline.Verdict.Refused refused = assertInstanceOf(
-                LoaderPipeline.Verdict.Refused.class,
+        LoaderPipeline.Verdict.Planned planned = assertInstanceOf(
+                LoaderPipeline.Verdict.Planned.class,
                 LoaderPipeline.loadAgainstHostJar(List.of(mod), host),
-                "生产入口不得把任意单一 public 构造器放行成 Planned；实际给出了: ");
-        assertEquals(EntrypointArgumentPreflight.CODE_ARGUMENT_UNSUPPORTED, refused.refusals().get(0).code());
+                "入口点参数不支持不许再让整件制品消失，模组其余部分必须进运行期");
+        assertEquals(List.of("neomod"), planned.modIds());
         assertTrue(
-                refused.refusals().get(0).detail().contains(expectedType),
-                "detail 必须点名缺哪个类型: " + refused.refusals().get(0).detail());
-        assertEquals(1, refused.tally().count(RefusalTally.Bucket.CAPABILITY_GAP));
-        assertEquals(0, refused.tally().count(RefusalTally.Bucket.MOD_DEFECT));
+                direct.debts().get(0).detail().contains(expectedType),
+                "detail 必须点名缺哪个类型: " + direct.debts().get(0).detail());
     }
 
     /** 必做 3 的验收点 3：预检判定只读 provider 的声明，换一个能力更窄的 provider 判定随之改变。 */
@@ -175,13 +196,15 @@ class EntrypointArgumentPreflightTest {
                 "provider 提供 IEventBus 时，(IEventBus)V 必须通过");
         assertEquals(List.of(BUS), accepted.admissions().get(0).argumentTypes());
 
-        EntrypointArgumentPreflight.Result.Refused refused = assertInstanceOf(
-                EntrypointArgumentPreflight.Result.Refused.class,
+        EntrypointArgumentPreflight.Result.Accepted narrower = assertInstanceOf(
+                EntrypointArgumentPreflight.Result.Accepted.class,
                 preflight.check(List.of(busAndContainer), onlyBus),
-                "同一个 provider 说不了 ModContainer，(IEventBus, ModContainer)V 必须被拒绝");
-        assertEquals(EntrypointArgumentPreflight.CODE_ARGUMENT_UNSUPPORTED, refused.refusals().get(0).code());
-        assertTrue(refused.refusals().get(0).detail().contains(CONTAINER),
-                "detail 必须点名缺 ModContainer: " + refused.refusals().get(0).detail());
+                "同一个 provider 说不了 ModContainer：(IEventBus, ModContainer)V 记一条债，不整件拒绝");
+        assertEquals(1, narrower.debts().size());
+        assertEquals(EntrypointArgumentPreflight.CODE_ARGUMENT_UNSUPPORTED, narrower.debts().get(0).code());
+        assertTrue(narrower.debts().get(0).detail().contains(CONTAINER),
+                "detail 必须点名缺 ModContainer: " + narrower.debts().get(0).detail());
+        assertTrue(narrower.admissions().isEmpty(), "该入口点本次不调用");
 
         assertInstanceOf(
                 EntrypointArgumentPreflight.Result.Accepted.class,

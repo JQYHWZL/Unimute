@@ -3768,5 +3768,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java" ],
     "removed" : [ ],
     "reason" : "批 346（#730 单笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java。冻结根外的产品面：src/main/java/dev/unimute/host/HostLauncher.java。改动：产品启动路径补写 unimute-arbitration.txt——此前写方只挂在没人用的 LoaderMain 上，产品走的是 HostLauncher，于是界面上永远是「loader wrote no status」。这不是新增能力，是把「写方挂错了地方」这件事纠正：同一份仲裁文件，写的人必须是真正被调用的那条路径。这一笔不新增拒绝码、不放宽判据。另：本笔原 head 还带一份 logs/2026-12-15-1.log.gz，已由作者按「仓库树不做证据仓库」的口径追加一笔删除提交去掉（未改写历史），故本笔文件面只有上面两项。"
+  }, {
+    "seq" : 347,
+    "version" : "1.2.373",
+    "manifestSha256" : "24bf4cbae80de4fa888aec7f97cb365877f1a36808be6205d9730a146486d034",
+    "anchorSha256" : "32b3b2ff9ae29f15e6a0ffea0934efe4419079cec7d5d06e0ceb1d2f6ec3ff88",
+    "previousEntrySha256" : "a28a6c637ffefbea9b15c5487f17f0365e7aaf2f7210064977d624f795ee83f8",
+    "commit" : "13562817f0c4d137ae066d19d1fea0ec99fa2408",
+    "parentCommit" : "6c50136abf04190169dfc17dbf9392a91d616d6a",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/ForgeAttributionTest.java", "src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 347（#741 复活 #520），按 CLS-016 与 CLS-024 记账。冻结根内新增 0 / 变更 2 / 移除 0。变更：src/test/java/dev/unimute/preflight/EntrypointArgumentPreflightTest.java、src/test/java/dev/unimute/host/ForgeAttributionTest.java。判据从「未列名参数形态 → 整件拒绝」改成「记我方债 + 该入口点本次不调用、模组其余照跑」；描述符不成立的三类（java.lang.Class 形态坏、构造器返回非 void、非方法描述符）仍整件拒绝并落 CODE_DESCRIPTOR_MALFORMED / LOADER_DEFECT，两类不许混；--strict 语义未动。共 5 处期望改写（EntrypointArgumentPreflightTest 4 条含 provider 段、ForgeAttributionTest 1 条），逐条为 Refused 改成 Accepted/debts 或 Planned/unmappedDebts，并把码、归因（能力缺口 1、模组缺陷 0）与 detail 点名缺哪个类型一并断言，不是删断言。另有一处方法改名必须在删除清单里点名：dev.unimute.preflight.EntrypointArgumentPreflightTest#assertUnlistedParameterIsRefused 改名为 dev.unimute.preflight.EntrypointArgumentPreflightTest#assertUnlistedParameterIsRecordedAsDebt——同一意图、按新口径改名（旧名说的是「被拒绝」，新口径是「记成债」），不是删测试，旧名不再存在即 deletedTestMethodsAreNamedInTheFailure 点名的对象。未改的六处按作者正文的列表：描述符不成立两条、入口点歧义一条、EntrypointAttributionOrderTest 与 HostEntrypointTest 两条断的是运行期 HostRunner 不经预检、CapabilityGapCodesTest 与 WildcardSelectorGapTest 只引用码名。冻结根外的产品面：src/main/java/dev/unimute/preflight/EntrypointArgumentPreflight.java、src/main/java/dev/unimute/host/LoaderPipeline.java。"
   } ]
 }
