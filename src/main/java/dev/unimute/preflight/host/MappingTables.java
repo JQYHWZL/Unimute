@@ -218,6 +218,36 @@ public final class MappingTables {
         return locate(name -> name.equals(fileName), fileName);
     }
 
+    /**
+     * 这份随仓数据**在不在**：只列名、**不读字节**。
+     *
+     * <p>为什么需要它：清单（语义）与发行物（字节）是两件事——发行物按策略只打一部分表
+     * （`scripts/loader-dist.sh` 明确跳过两份零运行期读者的表）。选表时若只看清单，就会选中
+     * 「声明了但这一份没随仓」的表，然后在下游被读成「没有表」。这个问题必须在**选表**时问，
+     * 而不是等到读字节失败；也不该为了问一句「在不在」就把 7 MB 读进来。
+     */
+    public static boolean hasNamed(String fileName) throws IOException {
+        for (Path jar : jarSources()) {
+            if (jarHas(jar, fileName)) {
+                return true;
+            }
+        }
+        for (Path directory : mapDirectories()) {
+            if (Files.isRegularFile(directory.resolve(fileName))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** jar 里有没有这一份（只看条目名）。 */
+    private static boolean jarHas(Path jar, String fileName) throws IOException {
+        String entryName = MAPS_RESOURCE + fileName;
+        try (ZipFile zip = new ZipFile(jar.toFile(), StandardCharsets.UTF_8)) {
+            return zip.getEntry(entryName) != null;
+        }
+    }
+
     /** 位置解析的**唯一**实现：先 jar（发行物形态），再文件系统（显式开关），命中即返回；多份不猜。 */
     private static Optional<Found> locate(java.util.function.Predicate<String> wanted, String wantedLabel)
             throws IOException {

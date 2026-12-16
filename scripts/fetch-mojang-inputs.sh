@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# 按 sha 现场取回 Mojang 派生数据（`libs/version-tables/*.tsv.gz` 与 `libs/maps/*.tiny`）。
+# 按 sha 现场取回 Mojang 派生数据（生成的表落 `build/fetched-tables/`，映射表落 `libs/maps/`）。
+#
+# 为什么生成物不落 `libs/version-tables/`：那个目录只放**随仓**表与 `manifest.json`，
+# 而清单把 53 张不随仓的表显式声明为 `absent`——`VersionTables.recordAbsent` 的判据是
+# 「声明没随仓就不许有文件」，现场生成一张进去就会让任何消费方当场拒绝（2026-12-16 实测）。
+# 一句话：**「环境里有张表」与「我们声明用哪张表」必须分开**。
 #
 # 为什么需要它：这些文件不是可下载的 Mojang 文件，是**按 Mojang 官方字节算出来的派生品**
 # （`tools/version-table/gen.py` / `compose-mapping.py`）。仓库转公开之后它们不进版本控制，
@@ -61,9 +66,12 @@ USER_AGENT = "unimute-ci/1.0 (+https://github.com/gongchanwangzilin/Unimute)"
 USAGE = ("用法: fetch-mojang-inputs.sh [--manifest scripts/mojang-inputs.tsv] "
          "[--sources tools/version-table/sources.json] [--require <sel>[,<sel>...]] "
          "[--defer <sel>[,<sel>...]] [--check] [--artifacts <目录>] [--libraries-root <目录>] "
-         "[--out-dir libs/version-tables]")
+         "[--out-dir build/fetched-tables]")
 
 ROOT = os.environ.get("UNIMUTE_REPO_ROOT") or os.getcwd()
+
+# 生成物相对仓库根的路径前缀（`--out-dir` 决定）；选择子与清单行都按它比。
+OUT_DIR_REL = "build/fetched-tables"
 
 
 def fail(kind, detail):
@@ -77,7 +85,9 @@ def parse(argv):
                "require": "all", "defer": "", "check": False,
                "artifacts": os.path.join(ROOT, "build", "mojang-inputs", "artifacts"),
                "libraries_root": os.path.join(ROOT, "build", "mojang-inputs", "libraries"),
-               "out_dir": os.path.join(ROOT, "libs", "version-tables")}
+               # 生成物落**构建目录**：`libs/version-tables/` 只放随仓表与清单（manifest 声明 absent 的格子
+               # 不许有文件），现场生成的表属于「环境里有」，不属于「我们声明用哪张」。
+               "out_dir": os.path.join(ROOT, "build", "fetched-tables")}
     position = 0
     while position < len(argv):
         token = argv[position]
@@ -92,6 +102,8 @@ def parse(argv):
             print(USAGE); sys.exit(0)
         else:
             print("不认识的参数 %s\n%s" % (token, USAGE)); sys.exit(2)
+    options["out_dir_rel"] = os.path.relpath(options["out_dir"], ROOT).replace(os.sep, "/")
+    globals()["OUT_DIR_REL"] = options["out_dir_rel"]
     return options
 
 
@@ -140,8 +152,13 @@ def select(rows, selectors, option_name):
             hits = [row for row in rows if row["path"].startswith(stem) and row["path"].endswith(".tiny")]
         elif "/" in selector:
             version, _, namespace = selector.partition("/")
-            prefix = "libs/version-tables/%s-%s-" % (version, namespace)
-            hits = [row for row in rows if row["path"].startswith(prefix) and row["path"].endswith(".tsv.gz")]
+            prefix = OUT_DIR_REL + "/%s-%s-" % (version, namespace)
+            # 清单里既可能有旧路径（曾生成进 libs/version-tables），也可能有新路径；两处都认，
+            # 免得一次目录搬迁让「清单里一件都对不上」变成判据坏。
+            legacy = "libs/version-tables/%s-%s-" % (version, namespace)
+            hits = [row for row in rows
+                    if (row["path"].startswith(prefix) or row["path"].startswith(legacy))
+                    and row["path"].endswith(".tsv.gz")]
         if not hits:
             fail("bad-selector", "%s=%s 在清单里一件都对不上" % (option_name, selector))
         for row in hits:
