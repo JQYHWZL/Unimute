@@ -4044,5 +4044,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
     "removed" : [ ],
     "reason" : "provisional 表态笔：CodeTableReconciliation 加 Provisional（reason + reachableWhen 必填，空即违规）并把 DECLARE_SCHEMA_UNSUPPORTED 标 provisional、输出单列一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java；挂 CLS-004"
+  }, {
+    "seq" : 370,
+    "version" : "1.2.396",
+    "manifestSha256" : "f75931d7622191f8a2d878cc85a6b5237cc43c1fef78c0571feac827723389c8",
+    "anchorSha256" : "46d9d53e9e05a3d18f8b4d967c194d689baf502c26f3bb0b89071fa9b198cd7e",
+    "previousEntrySha256" : "8a97b835f1ed7542c9ca8b0effadb985ff3066dfaa5d096137dad3dd304a0b5b",
+    "commit" : "46d51d8d9c32b2ff72e8f5a9fc3fcac199b00bae",
+    "parentCommit" : "9a36fb0763b6b48649ce821944f78082bd6cf679",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java" ],
+    "removed" : [ ],
+    "reason" : "provisional 笔修正：applicableProvisional 只取本树登记过的条目（夹具树不该替真实仓库的登记情况背锅，CI 上 CodeTableReconciliationTest#detectsAllThreeKindsOfDriftOnAFixtureTree 因此红过），并补一条夹具树方向的用例；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java；挂 CLS-004"
   } ]
 }

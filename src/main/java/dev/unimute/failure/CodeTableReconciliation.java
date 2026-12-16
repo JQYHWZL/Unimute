@@ -247,10 +247,28 @@ public final class CodeTableReconciliation {
         report.testOnly.sort(Finding.ORDER);
         report.bareLiterals.sort(Finding.ORDER);
         report.unregisteredProduction.sort(Finding.ORDER);
-        report.provisional.addAll(PROVISIONAL);
-        report.violations.addAll(provisionalProblems(PROVISIONAL, refusalCodes));
+        report.provisional.addAll(applicableProvisional(refusalCodes));
+        report.violations.addAll(provisionalProblems(report.provisional, refusalCodes));
         report.violations.sort(Comparator.naturalOrder());
         return report;
+    }
+
+    /**
+     * 只取**这棵树里确实登记过**的 provisional 条目。
+     *
+     * <p>为什么按表过滤而不是一律报违规：夹具树只复制了它要验的那几个码，`DECLARE_SCHEMA_UNSUPPORTED` 在那种树上
+     * 本来就不存在——把「它不在这棵树上」判成违规，等于让每一棵夹具树都替真实仓库的登记情况背锅。
+     * 「标了码表里没有的码必须违规」这条判据仍然在：它由 {@link #provisionalProblems} 承担（那条函数不看树），
+     * 真实仓库上「它必须已登记」由 {@code CodeTableProvisionalSectionTest} 钉住。
+     */
+    static List<Provisional> applicableProvisional(Set<String> registeredCodes) {
+        List<Provisional> applicable = new ArrayList<>();
+        for (Provisional entry : PROVISIONAL) {
+            if (registeredCodes.contains(entry.code())) {
+                applicable.add(entry);
+            }
+        }
+        return applicable;
     }
 
     /**
