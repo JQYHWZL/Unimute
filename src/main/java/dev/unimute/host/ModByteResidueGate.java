@@ -188,6 +188,55 @@ final class ModByteResidueGate {
      */
     private record Reference(String name, String where) {}
 
+    /**
+     * 一份类文件里出现的全部类名（去重、升序）。与残留闸门**共用同一次扫描**：
+     * 需求面（{@code ShimDemandReport}）与闸门看的位置必须一致，否则又会长出「一边看得见、一边看不见」的缝。
+     */
+    static List<String> referencedClasses(String binaryName, byte[] bytes) {
+        java.util.TreeSet<String> names = new java.util.TreeSet<>();
+        for (Reference reference : scan(binaryName, bytes)) {
+            names.add(reference.name());
+        }
+        return List.copyOf(names);
+    }
+
+    /** 注解里的类型（{@code @Mixin(targets=…)} 这类是字符串不在内，注解类型本身与枚举/嵌套注解在）。 */
+    private static final class AnnotationScanner extends org.objectweb.asm.AnnotationVisitor {
+
+        private final Scanner owner;
+
+        private final String where;
+
+        private AnnotationScanner(Scanner owner, String where) {
+            super(Opcodes.ASM9);
+            this.owner = owner;
+            this.where = where;
+        }
+
+        @Override
+        public void visit(String name, Object value) {
+            if (value instanceof Type type) {
+                owner.addType(type, where + " 注解值 " + name);
+            }
+        }
+
+        @Override
+        public void visitEnum(String name, String descriptor, String value) {
+            owner.addDescriptor(descriptor, where + " 注解枚举 " + name);
+        }
+
+        @Override
+        public org.objectweb.asm.AnnotationVisitor visitAnnotation(String name, String descriptor) {
+            owner.addDescriptor(descriptor, where + " 嵌套注解 " + name);
+            return this;
+        }
+
+        @Override
+        public org.objectweb.asm.AnnotationVisitor visitArray(String name) {
+            return this;
+        }
+    }
+
     private static List<Reference> scan(String binaryName, byte[] bytes) {
         Scanner scanner = new Scanner();
         try {
@@ -219,11 +268,30 @@ final class ModByteResidueGate {
         }
 
         @Override
+        public org.objectweb.asm.AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+            addDescriptor(descriptor, "类注解");
+            return new AnnotationScanner(this, "类注解");
+        }
+
+        @Override
+        public org.objectweb.asm.AnnotationVisitor visitTypeAnnotation(
+                int typeRef, org.objectweb.asm.TypePath typePath, String descriptor, boolean visible) {
+            addDescriptor(descriptor, "类类型注解");
+            return new AnnotationScanner(this, "类类型注解");
+        }
+
+        @Override
         public FieldVisitor visitField(
                 int access, String name, String descriptor, String signature, Object value) {
             addDescriptor(descriptor, "字段 " + name + " 的描述符");
             noteSignature(signature, false, "字段 " + name + " 的签名");
-            return null;
+            return new org.objectweb.asm.FieldVisitor(Opcodes.ASM9) {
+                @Override
+                public org.objectweb.asm.AnnotationVisitor visitAnnotation(String annotation, boolean visible) {
+                    addDescriptor(annotation, "字段 " + name + " 的注解");
+                    return new AnnotationScanner(Scanner.this, "字段 " + name + " 的注解");
+                }
+            };
         }
 
         @Override
@@ -365,6 +433,19 @@ final class ModByteResidueGate {
             super(Opcodes.ASM9);
             this.owner = owner;
             this.method = method;
+        }
+
+        @Override
+        public org.objectweb.asm.AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+            owner.addDescriptor(descriptor, method + " 的方法注解");
+            return new AnnotationScanner(owner, method + " 的方法注解");
+        }
+
+        @Override
+        public org.objectweb.asm.AnnotationVisitor visitParameterAnnotation(
+                int parameter, String descriptor, boolean visible) {
+            owner.addDescriptor(descriptor, method + " 的参数注解");
+            return new AnnotationScanner(owner, method + " 的参数注解");
         }
 
         @Override

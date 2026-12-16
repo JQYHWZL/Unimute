@@ -48,10 +48,54 @@ public final class MojmapIntermediaryTableMain {
                     "用法: build --mojmap <client-mappings.txt> --intermediary <mappings.tiny> --out <dir>\n"
                             + "      check --table <mojmap-intermediary-*.tiny> --jar <制品.jar> [--jar …]");
         }
-        switch (args[0]) {
-            case "build" -> build(options(args));
-            case "check" -> check(options(args));
-            default -> throw new IllegalArgumentException("不认识的子命令: " + args[0]);
+        try {
+            switch (args[0]) {
+                case "build" -> build(options(args));
+                case "check" -> check(options(args));
+                default -> throw new IllegalArgumentException("不认识的子命令: " + args[0]);
+            }
+        } catch (NestedJarUnsupported nested) {
+            failWith(nested);
+        }
+    }
+
+    private static void failWith(NestedJarUnsupported nested) {
+        failWith(nested, System.out, System::exit);
+    }
+
+    /**
+     * 拒绝的结局：**先印判决行**（{@code REFUSED <码>: <人话>}），**再**退出 {@value #EXIT_REFUSED}。
+     *
+     * <p>只看退出码分不清「拒绝 / 崩溃 / 参数错」（1 与 JVM 未捕获异常同数），所以码必须在退出**之前**
+     * 落到 stdout；顺序颠倒等于把「静默继续」换成了「静默退出」，运维一样无法归因。
+     * 流与退出动作拆成参数，是为了让用例走同一条路：捕获那一刻的 stdout 与退出码，断言判决行已经在了。
+     */
+    static void failWith(
+            NestedJarUnsupported nested, java.io.PrintStream out, java.util.function.IntConsumer exit) {
+        out.println("REFUSED " + NESTED_JAR_CODE + ": " + nested.getMessage());
+        out.flush();
+        exit.accept(EXIT_REFUSED);
+    }
+
+    /** 输入里的制品带着一张这一扫读不到的类表（嵌套 jar）时的退出码：拒绝，不是做完，也不是崩了。 */
+    static final int EXIT_REFUSED = 1;
+
+    /** 见到嵌套 jar 就拒绝时印的码名（与上面那个退出码同一行出现，读日志的人一眼可判）。 */
+    static final String NESTED_JAR_CODE = "MOJMAP_TABLE_SCAN_NESTED_JAR";
+
+    /**
+     * 扫到的制品里有嵌套 jar（Fabric 的 JiJ：{@code META-INF/jars/*.jar}）。
+     *
+     * <p>这一步只扫外层条目，而嵌套里的类引用一条都不参与解析——报表却照样给出
+     * 「引用 N 条、未解析 0 条」。跳过的东西就这么变成了产品输入（表和覆盖结论都按它写），
+     * 所以只有「外层条目全读得完」才产出，见到嵌套 jar 就带码拒绝。
+     */
+    static final class NestedJarUnsupported extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        NestedJarUnsupported(String artifact, String entry) {
+            super(artifact + " 里的 " + entry + " 是嵌套 jar，而这一步只扫外层条目："
+                    + "嵌套里的类引用会一条都不参与解析，报表却照样给出「全部解析到了」");
         }
     }
 
@@ -303,6 +347,10 @@ public final class MojmapIntermediaryTableMain {
             java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 java.util.zip.ZipEntry entry = entries.nextElement();
+                if (entry.getName().endsWith(".jar")) {
+                    // 嵌套 jar 里的类是这一扫的盲区：不拒绝就等于把「没看见」写成「没有」。
+                    throw new NestedJarUnsupported(jar.getFileName().toString(), entry.getName());
+                }
                 if (!entry.getName().endsWith(".class")) {
                     skipped++;
                     continue;

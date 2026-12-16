@@ -51,6 +51,18 @@ public final class ForgeEntrypointArguments implements EntrypointArgumentProvide
         });
     }
 
+    /**
+     * 只用于判据面：只有能力声明，没有实参来源。
+     *
+     * <p>判据只问「按这一线装载时我们供不供得出这个类型」，不问怎么把对象造出来——那要等加载器就绪
+     * （{@link #on(ClassLoader)}）。两者分开，判据面才不会拖着一个类加载器。
+     */
+    public static ForgeEntrypointArguments declared() {
+        return new ForgeEntrypointArguments(binaryName -> {
+            throw new IllegalStateException("判据面的 Forge 实参来源不构造对象: " + binaryName);
+        });
+    }
+
     @Override
     public Set<String> suppliedTypes() {
         return Set.copyOf(ForgeCompat.SUPPLIED_TYPES);

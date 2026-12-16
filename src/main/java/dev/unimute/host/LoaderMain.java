@@ -727,7 +727,7 @@ public final class LoaderMain {
                 // 改走 EXIT_ERROR(3) + INTERNAL_DEFECT：退出码与判决行两个维度都把它与「模组被拒」分开。
                 requireSelfConsistentTrace(
                         TraceValidator.problems(trace, !planned.modIds().isEmpty()));
-                printPlanned(planned, out);
+                printPlanned(planned, modJars, out);
                 // 第二层嵌套载荷的缺口：convert 侧已经产出到 pipeline.nestedNotes()，而 CLI 判决路径此前零引用，
                 // 于是三层嵌套的制品判 PASS、内层 jar 静默消失、stdout 一行都没有。这里逐条印出来。
                 for (String line : nestedNoteLines(pipeline.nestedNotes())) {
@@ -2368,7 +2368,8 @@ public final class LoaderMain {
         throw new IllegalStateException("内核返回了未登记的结果类型: " + outcome);
     }
 
-    private static void printPlanned(LoaderPipeline.Verdict.Planned planned, PrintStream out) {
+    private static void printPlanned(
+            LoaderPipeline.Verdict.Planned planned, List<Path> modJars, PrintStream out) {
         // 判决行只打一次，且由逐件结果算：只要有一件 gaps>0 或对账不出来，首行就是 REFUSED。
         // 曾经这里无条件打 PASS、下面再逐件打 REFUSED，任何脚本读第一行都会把 15 条缺口的制品记成通过。
         boolean allClean = planned.modIds().stream().allMatch(modId -> {
@@ -2422,7 +2423,10 @@ public final class LoaderMain {
         for (List<MixinPreflight.SlotClaim> claims : planned.plan().bySlot().values()) {
             allClaims.addAll(claims);
         }
-        out.println(ShimDemandReport.pendingLine(ShimDemandReport.collect(allClaims)));
+        dev.unimute.preflight.host.ShimDemand demand = ShimDemandReport.collect(allClaims, modJars);
+        out.println(ShimDemandReport.pendingLine(demand));
+        // 点名缺的那些垫片类：需求面已经收到全部类引用（不只注入目标），这一行让「缺谁」在启动摘要里可见。
+        out.println(ShimDemandReport.missingLine(demand));
         // 模组类投影用的是哪份表：`tables=0` 也要印（那时 source=none）——「表没装上」必须是一个可见形态，
         // 否则它只能靠 dump 与输入逐字节相同才看得出来。
         out.println(ModByteProjection.summaryLine());

@@ -174,9 +174,30 @@ def main() -> int:
             origin[key] = args.merge_with
 
     ordered = list(tables.values())
-    versioned = {entry["version"] for entry in ordered}
-    lineage = [version for version in args.lineage if version in versioned]
-    missing = sorted(versioned - set(lineage))
+    # out-dir 里上一版 manifest 标了 absent 的条目要**原样带过来**：它们是「生成过、但没随仓」的表，
+    # 带着 client.jar 指纹与覆盖声明。上一版程序会把它们连版本一起从 lineage 里滤掉，于是下次重算
+    # 就悄悄丢了 52 条 provenance——那正是消费方要显式报出来的那一格。
+    carried: list[dict] = []
+    previous_tables: list[dict] = []
+    previous_manifest = args.out_dir / "manifest.json"
+    if previous_manifest.is_file():
+        previous = json.loads(previous_manifest.read_text(encoding="utf-8"))
+        previous_tables = previous.get("tables", [])
+        if previous.get("formatVersion") != 1:
+            fail(str(previous_manifest) + " 的 formatVersion 不是 1")
+        for entry in previous.get("tables", []):
+            if "absent" not in entry or entry_key(entry) in tables:
+                continue
+            if (args.out_dir / entry["path"]).is_file():
+                fail(str(args.out_dir / entry["path"]) + " 就在 out-dir 里，而清单把它标成 absent："
+                     + "两边只能有一边说真话，先把文件挪走或把标记去掉")
+            if not isinstance(entry.get("absent"), str) or not entry["absent"].strip():
+                fail(str(previous_manifest) + ":" + entry_key(entry) + " 的 absent 必须是一句非空理由")
+            carried.append(entry)
+
+    declared = {entry["version"] for entry in ordered} | {entry["version"] for entry in carried}
+    lineage = [version for version in args.lineage if version in declared]
+    missing = sorted(declared - set(lineage))
     if missing:
         fail("这些版本有表却不在 --lineage 里：" + ", ".join(missing))
     aliases = parse_aliases(args.alias, lineage)
@@ -195,11 +216,20 @@ def main() -> int:
     document = {"formatVersion": 1, "lineage": lineage}
     if aliases:
         document["aliases"] = aliases
-    document["tables"] = ordered
+    # 顺序：上一版 manifest 里已有的条目保持原位（重算一个目录不该产出一份全文件重排的 diff），
+    # 新出现的条目按 lineage 位置排在后面。消费方不依赖顺序，但人要对得清「这一版改了什么」。
+    position = {version: index for index, version in enumerate(lineage)}
+    previous_position = {entry_key(entry): index for index, entry in enumerate(previous_tables)}
+    by_key = {entry_key(entry): entry for entry in ordered + carried}
+    document["tables"] = sorted(
+        by_key.values(),
+        key=lambda entry: (previous_position.get(entry_key(entry), len(previous_position)),
+                           position[entry["version"]]))
     (args.out_dir / "manifest.json").write_text(
         json.dumps(document,
                    ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8")
+        encoding="utf-8",
+        newline="\n")
     for entry in ordered:
         print("manifest-from-properties: " + entry_key(entry)
               + " classes=" + str(entry["classes"]) + " members=" + str(entry["members"])
@@ -207,7 +237,8 @@ def main() -> int:
               + " from=" + origin[entry_key(entry)].name
               + " sha=" + entry["sha256"][:12])
     print("manifest-from-properties: 写入 " + str(args.out_dir / "manifest.json")
-          + "（" + str(len(ordered)) + " 张表，lineage " + ", ".join(lineage) + "）")
+          + "（随仓 " + str(len(ordered)) + " 张、声明未随仓 " + str(len(carried)) + " 张，lineage "
+          + ", ".join(lineage) + "）")
     return 0
 
 

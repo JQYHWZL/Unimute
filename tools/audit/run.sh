@@ -24,8 +24,17 @@ selfcheck="$(native "$here/selfcheck.py")"
 scanner="$(native "$here/hidden_audit.py")"
 # 基线：选版本号最大的那一份，且**从不覆盖**——不同口径的数不许并成一个，
 # 所以口径变了就新建一个文件，旧文件原样留着。
+#
+# **什么时候才允许回落到旧基线（v8 及更早）**——只有一种情形：
+#   在**同一个提交**上，用**基线文件 meta 里记的那把工具**（`tool_sha`）跑出来的报告，
+#   与你手上的报告做比较。也就是「同工具 + 同树 + 同 shapes + 同 shim_prefix_version」四件齐。
+# 任何一件不齐就不许回落：v9 之后命中位置与 silent-skip 判据都变过，拿 v8 比会在
+# `HE2-*` 与 `silent-skip` 两族上产生纯格式性 churn，而「0 回归」会变成**假绿**。
+# 真要跨口径对比，只能像 2026-12-16 那样做：把旧工具单独 checkout 出来在**同一棵树**上重扫，
+# 再比集合——那份结论可以引用，`run.sh` 里的自动比较不行。
 baseline_file=""
-for candidate in "$here/baseline/hidden-audit-baseline-v8.json" \
+for candidate in "$here/baseline/hidden-audit-baseline-v9.json" \
+                 "$here/baseline/hidden-audit-baseline-v8.json" \
                  "$here/baseline/hidden-audit-baseline-v7.json" \
                  "$here/baseline/hidden-audit-baseline-v6.json" \
                  "$here/baseline/hidden-audit-baseline-v5.json" \

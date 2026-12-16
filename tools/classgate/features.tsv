@@ -1,0 +1,41 @@
+# 便利功能锚点表：每一行 = 一个「模组作者会用到的东西」+ 判它在不在的几个类。
+# 格式：loader<TAB>feature<TAB>anchors(分号分隔)<TAB>category<TAB>为什么这一行值得单列
+# category: loader-api（加载器必须提供）| mixin-runtime（Mixin 运行期）| launcher（启动链/launch plugin）| mod-provided（模组提供，加载器不该管）| devtool（编译期/工具链）
+fabric	加载器入口与模组对象	net/fabricmc/loader/api/FabricLoader;net/fabricmc/loader/api/ModContainer	loader-api	模组第一行代码就是 FabricLoader.getInstance()
+fabric	entrypoint 机制	net/fabricmc/loader/api/entrypoint/EntrypointContainer;net/fabricmc/api/ModInitializer;net/fabricmc/api/ClientModInitializer;net/fabricmc/api/DedicatedServerModInitializer	loader-api	fabric.mod.json 的 entrypoints 全靠这一组
+fabric	环境枚举与 OnlyIn 语义	net/fabricmc/api/EnvType;net/fabricmc/api/Environment	loader-api	客户端/服务端分流的最基础判断
+fabric	模组元数据	net/fabricmc/loader/api/metadata/ModMetadata	loader-api	读 mods.toml/fabric.mod.json 的受众面
+fabric	版本与依赖谓词	net/fabricmc/loader/api/Version;net/fabricmc/loader/api/metadata/version/VersionPredicate	loader-api	depends 解析必须用它，不能自己造字符串比较
+fabric	映射解析（反射/签名）	net/fabricmc/loader/api/MappingResolver	loader-api	跨命名空间反射的唯一正路
+fabric	对象共享（跨模组传实例）	net/fabricmc/loader/api/ObjectShare	loader-api	模组间互操作 API，缺了就只能靠反射
+fabric	语言适配器（Kotlin 等）	net/fabricmc/loader/api/LanguageAdapter;net/fabricmc/loader/language/LanguageAdapter;net/fabricmc/loader/api/LanguageAdapterException	loader-api	fabric-language-kotlin 直接链旧位置的那个类
+fabric	entrypoint 异常类型	net/fabricmc/loader/api/EntrypointException	loader-api	模组会 catch 它，链接期就要在
+fabric	access widener	net/fabricmc/accesswidener/AccessWidener	loader-api	Fabric 的 AT 等价物
+fabric	Fabric API 本体（模组，不是加载器）	net/fabricmc/fabric/api/event/Event;net/fabricmc/fabric/api/event/EventFactory	mod-provided	这一族是 fabric-api 这件模组提供的，加载器只需要能把它当模组装上
+forge	事件总线	net/minecraftforge/eventbus/api/IEventBus;net/minecraftforge/eventbus/api/Event;net/minecraftforge/eventbus/api/SubscribeEvent;net/minecraftforge/eventbus/EventBus	loader-api	Forge 模组的骨架
+forge	@Mod 与自动总线订阅	net/minecraftforge/fml/common/Mod;net/minecraftforge/fml/common/Mod$EventBusSubscriber	loader-api	@Mod 是 Forge 的唯一入口约定
+forge	DeferredRegister / RegistryObject	net/minecraftforge/registries/DeferredRegister;net/minecraftforge/registries/RegistryObject;net/minecraftforge/registries/ForgeRegistries	loader-api	现代 Forge 注册的标配，缺了几乎所有模组起不来
+forge	模组发现面（forgespi）	net/minecraftforge/forgespi/locating/IModProvider;net/minecraftforge/forgespi/locating/IModFile;net/minecraftforge/forgespi/language/IModLanguageProvider	loader-api	modLocator/IModProvider 是 Forge 的模组发现协议
+forge	ModLoadingContext / ModContainer	net/minecraftforge/fml/ModLoadingContext;net/minecraftforge/fml/ModContainer	loader-api	模组拿 config/eventbus/dispatcher 的入口
+forge	配置系统（ForgeConfigSpec）	net/minecraftforge/common/ForgeConfigSpec;net/minecraftforge/fml/config/IConfigSpec	loader-api	Forge 配置的事实标准；依赖 night-config（外部）
+forge	网络通道	net/minecraftforge/network/NetworkRegistry;net/minecraftforge/network/simple/SimpleChannel;net/minecraftforge/network/NetworkInstance	loader-api	联机模组的命门
+forge	资源/数据包重载钩子	net/minecraftforge/client/event/RegisterClientReloadListenersEvent;net/minecraftforge/event/AddReloadListenerEvent	loader-api	资源包/数据包类模组（Jade、Patchouli）全靠它
+forge	方块/物品基类与扩展面	net/minecraftforge/common/extensions/IForgeBlock;net/minecraftforge/common/extensions/IForgeItem;net/minecraftforge/common/capabilities/Capability	loader-api	Forge 的「扩展接口」范式，混入原版类
+forge	accesstransformer	net/minecraftforge/accesstransformer/AccessTransformer;net/minecraftforge/accesstransformer/INameHandler	loader-api	Forge 的 AT；modernfix 直接实现它
+forge	launch plugin 扩展点	cpw/mods/modlauncher/api/ILaunchPluginService;cpw/mods/modlauncher/LaunchPluginHandler	launcher	modernfix 这类模组实现它；不给就是整类模组进不来
+forge	securejarhandler / 模组 jar 处理	cpw/mods/jarhandling/SecureJar;cpw/mods/securejarhandler/SecureJarHandler	launcher	JarJar 嵌套模组的底层
+forge	模组列表 / 模组间通信 / 加载路径	net/minecraftforge/fml/ModList;net/minecraftforge/fml/InterModComms;net/minecraftforge/fml/loading/FMLPaths;net/minecraftforge/fml/ModLoader	loader-api	模组互相发现与传消息的便利面，缺了就只能靠反射
+forge	服务端生命周期	net/minecraftforge/server/ServerLifecycleHooks	loader-api	服务端模组的启动/停止钩子
+forge	MinecraftForge 静态门面	net/minecraftforge/common/MinecraftForge;net/minecraftforge/common/ForgeConfig	loader-api	模组最常用的静态入口（ForgeConfig 是 306 条里的高频缺）
+mixin	@Mixin 注解族	org/spongepowered/asm/mixin/Mixin;org/spongepowered/asm/mixin/Shadow;org/spongepowered/asm/mixin/Overwrite;org/spongepowered/asm/mixin/Unique;org/spongepowered/asm/mixin/Final;org/spongepowered/asm/mixin/Mutable;org/spongepowered/asm/mixin/Intrinsic	mixin-runtime	每个 Mixin 类的字面量依赖
+mixin	注入点注解族	org/spongepowered/asm/mixin/injection/Inject;org/spongepowered/asm/mixin/injection/At;org/spongepowered/asm/mixin/injection/Redirect;org/spongepowered/asm/mixin/injection/ModifyVariable;org/spongepowered/asm/mixin/injection/ModifyArg;org/spongepowered/asm/mixin/injection/ModifyArgs;org/spongepowered/asm/mixin/injection/ModifyConstant	mixin-runtime	注入类模组的全部表达力都在这
+mixin	访问器生成	org/spongepowered/asm/mixin/gen/Accessor;org/spongepowered/asm/mixin/gen/Invoker	mixin-runtime	@Accessor/@Invoker 的生成依赖它
+mixin	Mixin 环境与服务	org/spongepowered/asm/mixin/MixinEnvironment;org/spongepowered/asm/service/MixinService;org/spongepowered/asm/launch/MixinBootstrap	mixin-runtime	启动/关停 Mixin 子系统的入口
+mixin	扩展点（IExtension）	org/spongepowered/asm/mixin/transformer/ext/IExtension;org/spongepowered/asm/mixin/injection/struct/InjectionInfo	mixin-runtime	True_POWER_of_Maid 这类模组自己扩注入器
+neoforge	事件总线（bus）	net/neoforged/bus/api/IEventBus;net/neoforged/bus/api/Event;net/neoforged/bus/api/SubscribeEvent	loader-api	NeoForge 的骨架
+neoforge	@Mod 与 ModContainer	net/neoforged/fml/common/Mod;net/neoforged/fml/ModContainer	loader-api	NeoForge 唯一入口约定
+neoforge	ModLoadingContext / 加载路径	net/neoforged/fml/ModLoadingContext;net/neoforged/fml/loading/FMLPaths	loader-api	模组拿环境/配置目录的入口
+neoforge	注册系统	net/neoforged/neoforge/registries/DeferredRegister;net/neoforged/neoforge/registries/NeoForgeRegistries	loader-api	NeoForge 把注册表整套重写了
+neoforge	配置系统	net/neoforged/neoforge/common/ModConfigSpec	loader-api	NeoForge 的 ForgeConfigSpec 等价物
+neoforge	侧别注解	net/neoforged/api/distmarker/OnlyIn	loader-api	客户端/服务端分流
+neoforge	NeoForge 全量 API（neoforge 包）	net/neoforged/neoforge/common/NeoForgeConfig	loader-api	整个 net/neoforged/neoforge/** 家族，垫片里一个没有

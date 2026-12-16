@@ -1,5 +1,6 @@
 package dev.unimute.host.patch;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -134,6 +135,11 @@ class DonorMapCoverageTest {
             provenance.setProperty(key, "value-for-" + key);
         }
 
-        ForgePatchMembers.validateProvenance(provenance);
+        // 先判夹具不是空转：必需键清单若被清空，这条用例会以「什么都没核」的方式变绿。
+        assertTrue(ForgePatchMembers.REQUIRED_PROVENANCE_KEYS.size() >= 3,
+                "必需 provenance 键少得可疑（" + ForgePatchMembers.REQUIRED_PROVENANCE_KEYS + "）：夹具会把下面那条判成空转");
+        assertDoesNotThrow(
+                () -> ForgePatchMembers.validateProvenance(provenance),
+                "照必需键逐条填好的 provenance 被拒了——拒绝面比登记面宽");
     }
 }
