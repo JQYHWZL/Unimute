@@ -201,9 +201,14 @@ def _pool(data: bytes):
     return class_index, name_type, utf8, refs
 
 
-def method_refs(path: str) -> set[tuple[str, str]]:
-    """从 class 文件常量池抽 (owner 内部名, 方法名)。纯 Python，不调 javap。"""
-    found: set[tuple[str, str]] = set()
+def method_refs(path: str) -> set[tuple[str, str, str]]:
+    """从 class 文件常量池抽 (owner 内部名, 方法名, 描述符)。纯 Python，不调 javap。
+
+    **描述符必须一起抽**：`getCapability(Capability)` 与 `getCapability(Capability, Direction)`
+    是两个不同签名，模组调哪个就得有哪个。只按名字统计会让实现方少补一个重载，
+    然后在运行期 `NoSuchMethodError` —— 那是最难查的一类。
+    """
+    found: set[tuple[str, str, str]] = set()
     try:
         with zipfile.ZipFile(path) as jar:
             for name in jar.namelist():
@@ -220,8 +225,9 @@ def method_refs(path: str) -> set[tuple[str, str]]:
                         continue
                     owner = utf8.get(owner_at, "")
                     member = utf8.get(pair[0], "")
+                    descriptor = utf8.get(pair[1], "")
                     if owner.startswith("net/minecraft/"):
-                        found.add((owner, member))
+                        found.add((owner, member, descriptor))
     except (zipfile.BadZipFile, OSError):
         pass
     return found
@@ -268,17 +274,17 @@ def main() -> int:
 
     jars = sorted(f for f in os.listdir(args.corpus) if f.endswith(".jar"))
     print("语料 jar 数:", len(jars))
-    hits: dict[tuple[str, str], set[str]] = collections.defaultdict(set)
+    hits: dict[tuple[str, str, str], set[str]] = collections.defaultdict(set)
     for index, jar in enumerate(jars, 1):
         refs = method_refs(os.path.join(args.corpus, jar))
-        for owner, member in refs:
+        for owner, member, descriptor in refs:
             internal = class_map.get(owner, owner)
             mapped = member_map.get(member, member)
             if internal.startswith("net/minecraftforge/"):
                 continue
             if mapped in resolve_owner(surface, args.host, internal):
                 continue
-            hits[(internal, mapped)].add(jar)
+            hits[(internal, mapped, descriptor)].add(jar)
         print("  [%d/%d] %s refs=%d" % (index, len(jars), jar, len(refs)), flush=True)
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
@@ -296,8 +302,8 @@ def main() -> int:
     print("写入:", args.out, "行数:", len(hits))
     print()
     print("%-46s %-26s %s" % ("owner.intermediary", "member", "artifacts"))
-    for (owner, member), artifacts in sorted(hits.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:25]:
-        print("%-46s %-26s %d" % (owner, member, len(artifacts)))
+    for (owner, member, descriptor), artifacts in sorted(hits.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:25]:
+        print("%-46s %-24s %-52s %d" % (owner, member, descriptor[:50], len(artifacts)))
     return 0
 
 
