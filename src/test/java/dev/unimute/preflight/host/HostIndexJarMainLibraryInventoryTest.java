@@ -30,6 +30,30 @@ class HostIndexJarMainLibraryInventoryTest {
     private static final String LIBRARY = "com.example:liba:1.0.0";
     private static final String LIBRARY_PATH = "com/example/liba/1.0.0/liba-1.0.0.jar";
 
+    /**
+     * 版本清单点的版本不在库里、但同一 {@code group:artifact} 的**更高版本**在：按 CI 拉库脚本的同一条规则归位。
+     *
+     * <p>真实形态：1.20.1 清单点 {@code gson:2.10}，拉库脚本「同一 group:artifact 只留最高版本」留下的是
+     * {@code 2.10.1} 并打了 {@code library-skip reason=duplicate-version}。只按坐标要路径，就把这条**按规则
+     * 故意不取**的库判成缺件——同一份判断写成了两处，整次索引生成直接拒绝（CI 实测 exit=1）。
+     */
+    @Test
+    void aHigherResolvedVersionStandsInForTheDeclaredOne(@TempDir Path directory) throws IOException {
+        Path root = Files.createDirectories(directory.resolve("libs"));
+        writeJar(root.resolve("com/example/liba/1.0.1/liba-1.0.1.jar"), "com/example/liba/Thing.class");
+
+        String stdout = run(directory, root, "refuse", LIBRARY);
+
+        assertTrue(stdout.contains("library-list substituted coordinate=com.example:liba"),
+                "归位这件事必须逐条打印出来，读者才知道并进去的不是清单上那一版：" + stdout);
+        assertFalse(stdout.contains("library-list missing"),
+                "有更高版本可归位时不许记成缺件：" + stdout);
+        assertTrue(stdout.contains("libraries.declared=1 libraries.resolved=1"),
+                "归位后这一条仍在分母里、也算解析到了：" + stdout);
+        assertTrue(stdout.contains("coverage=HOST_COMPLETE"), "没有真缺件才允许说 COMPLETE：" + stdout);
+    }
+
+    /** 缺件仍然必须拒：整个 group:artifact 一个版本都没有时，不许靠「归位」蒙混过去。 */
     @Test
     void missingLibraryRefusesToProduceAnIndex(@TempDir Path directory) throws IOException {
         Path root = Files.createDirectories(directory.resolve("libs"));
