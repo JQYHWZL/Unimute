@@ -3948,5 +3948,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/version-identity.json", "src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java", "src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java", "src/test/java/dev/unimute/contract/VersionIdentityTableTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java", "src/test/java/dev/unimute/host/LoaderMainMappingSourceTest.java", "src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java" ],
     "removed" : [ ],
     "reason" : "批 361d 合并冻结（#785 + #786 + #794 + #792 + mcp 身份笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 4 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java、src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java、src/test/java/dev/unimute/host/LoaderMainMappingSourceTest.java、src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java。变更：contracts/version-identity.json（新增一条 id=mcp 身份，取值 20230612.114412，依据写 build.gradle:95 的客户端 jar 文件名与 sha256 e2e940fe、docs/round13-boot.md:94 的 --fml.mcpVersion、docs/launcher-pcl2.md:85 的 PCL2_VERSION_JSON game、handoffs/acceptance-runbook.md:625 的 de.oceanlabs.mcp:mcp_config:1.20.1-20230612.114412 四份仓内原文，并注明 MCP 版本是客户端 jar 的 build 戳、非独立语义版本）、src/test/java/dev/unimute/contract/VersionIdentityTableTest.java（REQUIRED_IDENTITIES 加 mcp，只加名字不改断言）、src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java（#792 的 13 处字面量改引用常量后同步守卫用例的期望）。#785 那一笔：映射表查询 CLI（preflight/host/MappingLookupMain.java）与其用例，另含一份 handoffs/mapping-lookup-cli-contract.md 调用契约文档。#786 那一笔：LoaderMain 的 --mappings 来源改为经 MappingLibrary 单一入口，配 LoaderMainMappingSourceTest。#794 那一笔：MCPVersion 按身份表真作答（getMCPVersion 与 getMCPandMCVersion 走 LoaderIdentity.versionOf，缺身份时透出 VERSION_IDENTITY_ABSENT）。#792 那一笔：13 处裸字面量改成引用 Refusals 常量，对账器三类违规 26 降 0、二类 13 降 0，docs/refusal-codes.json 由导出器重出（非契约本体）。本批另登记 Refusals.VERSION_IDENTITY_ABSENT（加入 DECLARED_CODES）、CodeLabels 补人话（Owner.LOADER_DEFECT）、LoaderIdentity 两处裸串改引用常量并在理由中说明字符串与归因未变，新增 VersionIdentityAbsentCodeTest 证明该码真会产出（删掉 mcp 行后问 versionOf 抛出该码、换回真实契约后答得出）。五笔文件面两两交集为 0，本批从 #793 合入后的新 main 重切，链在新树上重算。"
+  }, {
+    "seq" : 362,
+    "version" : "1.2.388",
+    "manifestSha256" : "38ea333d6bf345e3c00354a0d5c95540a159555ded2ef7a33cd42cd9916f0629",
+    "anchorSha256" : "ee4e0e7e6c6cca512d16ba07661a382b371b2eb9ff18eabeeeae6ebcba71bb06",
+    "previousEntrySha256" : "b4d4a640d44c9e56dc2dafd693f9271a2949c0686979fa120dee67e0509f2632",
+    "commit" : "0f8e43f2f01359be6eda2344d47265142873e20a",
+    "parentCommit" : "60fa5fd36675573bfeac72492e80e6d5e3fd38e2",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java", "src/test/java/dev/unimute/host/MappingTablePinningTest.java", "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java", "src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 361d 重冻：#792 换头 04a329daf→6fa9df5cf 补回漏撤的 REGISTRY_NOT_BOOTSTRAPPED 钉子，三份映射表用例把 unimute.repoRoot 改成 @BeforeEach 记录 + @AfterEach 还原（既有状态泄漏被本批 fork 边界挪位暴露，非本批内容缺陷）；新增 0 / 变更 4 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java、src/test/java/dev/unimute/host/MappingTablePinningTest.java、src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java、src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java；挂 CLS-006"
   } ]
 }

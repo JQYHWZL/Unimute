@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.387",
+  "frozenVersion" : "1.2.388",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 361d 合并冻结（#785 + #786 + #794 + #792 + mcp 身份笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 4 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java、src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java、src/test/java/dev/unimute/host/LoaderMainMappingSourceTest.java、src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java。变更：contracts/version-identity.json（新增一条 id=mcp 身份，取值 20230612.114412，依据写 build.gradle:95 的客户端 jar 文件名与 sha256 e2e940fe、docs/round13-boot.md:94 的 --fml.mcpVersion、docs/launcher-pcl2.md:85 的 PCL2_VERSION_JSON game、handoffs/acceptance-runbook.md:625 的 de.oceanlabs.mcp:mcp_config:1.20.1-20230612.114412 四份仓内原文，并注明 MCP 版本是客户端 jar 的 build 戳、非独立语义版本）、src/test/java/dev/unimute/contract/VersionIdentityTableTest.java（REQUIRED_IDENTITIES 加 mcp，只加名字不改断言）、src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java（#792 的 13 处字面量改引用常量后同步守卫用例的期望）。#785 那一笔：映射表查询 CLI（preflight/host/MappingLookupMain.java）与其用例，另含一份 handoffs/mapping-lookup-cli-contract.md 调用契约文档。#786 那一笔：LoaderMain 的 --mappings 来源改为经 MappingLibrary 单一入口，配 LoaderMainMappingSourceTest。#794 那一笔：MCPVersion 按身份表真作答（getMCPVersion 与 getMCPandMCVersion 走 LoaderIdentity.versionOf，缺身份时透出 VERSION_IDENTITY_ABSENT）。#792 那一笔：13 处裸字面量改成引用 Refusals 常量，对账器三类违规 26 降 0、二类 13 降 0，docs/refusal-codes.json 由导出器重出（非契约本体）。本批另登记 Refusals.VERSION_IDENTITY_ABSENT（加入 DECLARED_CODES）、CodeLabels 补人话（Owner.LOADER_DEFECT）、LoaderIdentity 两处裸串改引用常量并在理由中说明字符串与归因未变，新增 VersionIdentityAbsentCodeTest 证明该码真会产出（删掉 mcp 行后问 versionOf 抛出该码、换回真实契约后答得出）。五笔文件面两两交集为 0，本批从 #793 合入后的新 main 重切，链在新树上重算。",
-    "added" : [ "src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java", "src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java", "src/test/java/dev/unimute/host/LoaderMainMappingSourceTest.java", "src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java" ],
-    "changed" : [ "contracts/version-identity.json（9ef296378c734dcd5d66ddaebeb32e1630503f011809ea9b711b33459d4f4207 → f8a6cd82aa9e83b157c76106104a88e97992d0425a10364975c0f764206df573）", "src/test/java/dev/unimute/contract/VersionIdentityTableTest.java（b6005ded720d3f5fec89d5bc9dde9052917437f8b4e91a5ee067f4ec56173f98 → 05b42a065984f58ccfc8c917dd9e95d976244c23b022814c8941ece571b34123）", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java（1fe995d65d6e8dcbde9bab8eef237bf247ec7493e89953677f491dad958a50ae → e3b7f33efcf38966b6bf76cc3471baf9f5711cab6647fb465b6d0756ed64815b）" ],
+    "reason" : "批 361d 重冻：#792 换头 04a329daf→6fa9df5cf 补回漏撤的 REGISTRY_NOT_BOOTSTRAPPED 钉子，三份映射表用例把 unimute.repoRoot 改成 @BeforeEach 记录 + @AfterEach 还原（既有状态泄漏被本批 fork 边界挪位暴露，非本批内容缺陷）；新增 0 / 变更 4 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java、src/test/java/dev/unimute/host/MappingTablePinningTest.java、src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java、src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java；挂 CLS-006",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java（e3b7f33efcf38966b6bf76cc3471baf9f5711cab6647fb465b6d0756ed64815b → 49078a53aa5e9da6f5b419cb3f58ff5097eb8c657f071abac975fe1339ed6363）", "src/test/java/dev/unimute/host/MappingTablePinningTest.java（607e090889e8a3ecbb8f3004b4fa725bbe79aa4902fe4ac544e3c10320d6f658 → 13681a0bf302f8fcac91f9822f2db6d1f01d987943c0f7545e8a4089b0e68785）", "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java（bb8c3c5f47df649d1308e075e8222a4d42184b230b2cfc59aa77cb8fb3ee2924 → d6cecc10b2d9c5d47185a0dd8a232738c1f32a5c77b08943df4fe212180638d6）", "src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java（3b2b0370d25e20a45e7dabc4cb80f6e35c4f264942ddd09e1987977cc3d12e9d → 7a944d8a6c91de1911646deea97559bd3c5736df353b69eef2fac3c66afea513）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1848,6 +1848,11 @@
     "added" : [ "src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java", "src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java", "src/test/java/dev/unimute/host/LoaderMainMappingSourceTest.java", "src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java" ],
     "changed" : [ "contracts/version-identity.json（9ef296378c734dcd5d66ddaebeb32e1630503f011809ea9b711b33459d4f4207 → f8a6cd82aa9e83b157c76106104a88e97992d0425a10364975c0f764206df573）", "src/test/java/dev/unimute/contract/VersionIdentityTableTest.java（b6005ded720d3f5fec89d5bc9dde9052917437f8b4e91a5ee067f4ec56173f98 → 05b42a065984f58ccfc8c917dd9e95d976244c23b022814c8941ece571b34123）", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java（1fe995d65d6e8dcbde9bab8eef237bf247ec7493e89953677f491dad958a50ae → e3b7f33efcf38966b6bf76cc3471baf9f5711cab6647fb465b6d0756ed64815b）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 361d 重冻：#792 换头 04a329daf→6fa9df5cf 补回漏撤的 REGISTRY_NOT_BOOTSTRAPPED 钉子，三份映射表用例把 unimute.repoRoot 改成 @BeforeEach 记录 + @AfterEach 还原（既有状态泄漏被本批 fork 边界挪位暴露，非本批内容缺陷）；新增 0 / 变更 4 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java、src/test/java/dev/unimute/host/MappingTablePinningTest.java、src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java、src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java；挂 CLS-006",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java（e3b7f33efcf38966b6bf76cc3471baf9f5711cab6647fb465b6d0756ed64815b → 49078a53aa5e9da6f5b419cb3f58ff5097eb8c657f071abac975fe1339ed6363）", "src/test/java/dev/unimute/host/MappingTablePinningTest.java（607e090889e8a3ecbb8f3004b4fa725bbe79aa4902fe4ac544e3c10320d6f658 → 13681a0bf302f8fcac91f9822f2db6d1f01d987943c0f7545e8a4089b0e68785）", "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java（bb8c3c5f47df649d1308e075e8222a4d42184b230b2cfc59aa77cb8fb3ee2924 → d6cecc10b2d9c5d47185a0dd8a232738c1f32a5c77b08943df4fe212180638d6）", "src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java（3b2b0370d25e20a45e7dabc4cb80f6e35c4f264942ddd09e1987977cc3d12e9d → 7a944d8a6c91de1911646deea97559bd3c5736df353b69eef2fac3c66afea513）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2191,7 +2196,7 @@
     "src/test/java/dev/unimute/host/LoggerSurfaceTest.java" : [ "close", "demandRowReferringToMarkerManager", "everyMarkerMemberWeDeclareIsBackedByACorpusDemandRow", "flush", "placeholdersAreReplacedInsteadOfSwallowed", "publish", "theFixedArityOverloadsExistInTheCompiledInterface" ],
     "src/test/java/dev/unimute/host/MappingNamespacesTest.java" : [ "aTableWithoutAnOfficialColumnIsRefusedListingActualColumns", "officialPrefersItsCanonicalSpellingWhenBothColumnsExist", "officialResolvesToTheMojmapColumnOfOur1201Table", "wholeJarRewriteFeedsTinyRemapperTheResolvedNamespace" ],
     "src/test/java/dev/unimute/host/MappingRoleHeaderTest.java" : [ "malformedHeadersAreRefusedWithTheActualHeader", "threeColumnHeaderIsReadAsOfficialToIntermediary", "twoColumnHeaderKeepsItsRole" ],
-    "src/test/java/dev/unimute/host/MappingTablePinningTest.java" : [ "aDevelopmentTreeWithoutAnyManifestIsOnlyRecordedNotRefused", "aMatchingManifestLetsTheTablesThroughAndCountsBoth", "aTableWithoutItsManifestLineIsRefused", "oneChangedByteIsRefusedWithTheTableNameAndBothHashes", "reset", "sha256" ],
+    "src/test/java/dev/unimute/host/MappingTablePinningTest.java" : [ "aDevelopmentTreeWithoutAnyManifestIsOnlyRecordedNotRefused", "aMatchingManifestLetsTheTablesThroughAndCountsBoth", "aTableWithoutItsManifestLineIsRefused", "captureRepoRoot", "oneChangedByteIsRefusedWithTheTableNameAndBothHashes", "reset", "sha256" ],
     "src/test/java/dev/unimute/host/MappingsAbsentRefusalTest.java" : [ "launchRefusesWithoutMappingsInsteadOfThrowingNullPointer", "loaderItselfGuardsAgainstNullPaths", "refusedAssemblyStillHasAReportSource" ],
     "src/test/java/dev/unimute/host/MemberNamespaceFactsTest.java" : [ "overwrittenAccessorAndInvokerMembersAreNotAdditions", "shadowedMembersAreNotAdditions", "theSameBytesWithoutTheAnnotationStayAdditions" ],
     "src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java" : [ "anotherMixinWithAPlanOnTheSameHostDoesNotOpenTheDoor", "factsOnAHostClassWithoutAnAcceptedPlanAreDropped", "reset", "theGateLineIsPrintedEvenWhenNothingWasDropped", "theGateLineReachesStdoutBeforeAnyRefusal", "theSameMixinWithAPlanOnAnotherHostDoesNotOpenTheDoor", "theSamePipelineJudgesOnceAcrossRoundsAndAFreshOneJudgesAgain", "withTheGateOffTheSafetyNetStillFires", "withoutAnyAcceptedPlanNoRenameIsInstalled" ],
@@ -2493,8 +2498,8 @@
     "src/test/java/dev/unimute/preflight/host/JarInjectionTargetProjectionTest.java" : [ "productionPreflightAcceptsWhatItRefusedWithoutTheProjection", "projectionNeverInventsAMemberThatTheHostDoesNotDeclare", "registryWithProjectionResolvesToMojmapCoordinates", "registryWithoutProjectionRefusesTheIntermediaryTarget", "tick" ],
     "src/test/java/dev/unimute/preflight/host/LibraryMergeableArtifactTest.java" : [ "aDeclaredArtifactCountsEvenWithAClassifierInItsName", "aNativesClassifierVariantIsNotCountedInTheDenominator", "aRuleThatExcludesThisPlatformStillWins", "aThreePartCoordinateWithoutDownloadsStillCounts" ],
     "src/test/java/dev/unimute/preflight/host/LoadedClassSetTest.java" : [ "classFromNestedModuleOfTheSameArtifactResolves", "classThatExistsNowhereIsNamedAndUncoveredStaysDistinct" ],
-    "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java" : [ "aMissingManifestIsRefusedInsteadOfGuessedFromFileNames", "aTableWhoseBytesDifferFromTheManifestIsRefused", "anExactNamespaceSetWinsOverAWiderTableThatAlsoContainsIt", "anUndeclaredVersionIsRefusedWithWhatTheManifestActuallyHas", "classInAnswersInTheRequestedNamespaceAndAcceptsDottedOrSlashed", "coverageTellsAbsentApartFromNeverLookedAt", "entry", "manifest", "membersCarryNameDescriptorAndKind", "openPicksTheTableByVersionAndNamespacesAndDescribesTheBytesItGot", "projectMovesClassNamesBetweenTheTwoNamespaces", "quoted", "reset", "twoTablesContainingTheSamePairAreNotGuessedBetween" ],
-    "src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java" : [ "anAbsentTableIsRefusedWithItsRegisteredCode", "codeOf", "everyInputLineGetsExactlyOneAnswerAndItMatchesTheLibraryApi", "isolate", "reset", "theSameInputProducesByteIdenticalOutputTwice" ],
+    "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java" : [ "aMissingManifestIsRefusedInsteadOfGuessedFromFileNames", "aTableWhoseBytesDifferFromTheManifestIsRefused", "anExactNamespaceSetWinsOverAWiderTableThatAlsoContainsIt", "anUndeclaredVersionIsRefusedWithWhatTheManifestActuallyHas", "captureRepoRoot", "classInAnswersInTheRequestedNamespaceAndAcceptsDottedOrSlashed", "coverageTellsAbsentApartFromNeverLookedAt", "entry", "manifest", "membersCarryNameDescriptorAndKind", "openPicksTheTableByVersionAndNamespacesAndDescribesTheBytesItGot", "projectMovesClassNamesBetweenTheTwoNamespaces", "quoted", "reset", "twoTablesContainingTheSamePairAreNotGuessedBetween" ],
+    "src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java" : [ "anAbsentTableIsRefusedWithItsRegisteredCode", "captureRepoRoot", "codeOf", "everyInputLineGetsExactlyOneAnswerAndItMatchesTheLibraryApi", "isolate", "reset", "theSameInputProducesByteIdenticalOutputTwice" ],
     "src/test/java/dev/unimute/preflight/host/MappingManifestTest.java" : [ "everyTableInTheRepositoryIsRegisteredAndItsBytesMatchTheDeclaredSha256", "everyTinyTableInTheDirectoryIsRegistered", "theDeclaredSemanticsAreWhatTheTableItselfSays", "theManifestDeclaresTheFormatVersionTheLibraryUnderstands" ],
     "src/test/java/dev/unimute/preflight/host/MappingProfileAbsentTest.java" : [ "requestingAVersionWithoutAProfileIsRefusedWithItsOwnCode", "theExistingProfileStillResolvesOnTheDefaultPath", "theNewCodeHasAPlayerFacingLabel", "theOptionalAccessorDoesNotFallBackToTheDefaultVersion" ],
     "src/test/java/dev/unimute/preflight/host/MappingProfileClientMappingsTest.java" : [ "absentCarryingMappingTablesIsRejected", "absentProfileIsAcceptedAndForbidsProjection", "absentWithRequiredRemapIsRejected", "jsonForAnUnmappedVersionLoadsAndAnswersItsVersion", "presentWithIdentityRemapIsRejected", "profileJsonWithoutClientMappingsIsRejected" ],
@@ -3482,7 +3487,7 @@
     "sha256" : "0d8c69e9c7e2ad07159c0aa25454ad5b58384be6ad6cdd7095a8bde0d811156f"
   }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java",
-    "sha256" : "e3b7f33efcf38966b6bf76cc3471baf9f5711cab6647fb465b6d0756ed64815b"
+    "sha256" : "49078a53aa5e9da6f5b419cb3f58ff5097eb8c657f071abac975fe1339ed6363"
   }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalTallyEventCodeInvariantTest.java",
     "sha256" : "d173408316b972ba9536ffe2339c4abd287dfc41eaf9e7d9eef844df074ecbbf"
@@ -3812,7 +3817,7 @@
     "sha256" : "bb50fc9f1fdb28038fec48c08e420f9dbef87c0fe2a3864c05c63e91afc36a35"
   }, {
     "path" : "src/test/java/dev/unimute/host/MappingTablePinningTest.java",
-    "sha256" : "607e090889e8a3ecbb8f3004b4fa725bbe79aa4902fe4ac544e3c10320d6f658"
+    "sha256" : "13681a0bf302f8fcac91f9822f2db6d1f01d987943c0f7545e8a4089b0e68785"
   }, {
     "path" : "src/test/java/dev/unimute/host/MappingsAbsentRefusalTest.java",
     "sha256" : "eacd0eb3afaa130281c99c5c4c1c9c681be56d7f362e1fc5bf005df8655eddff"
@@ -4718,10 +4723,10 @@
     "sha256" : "0e593848ceff92b8536236d0887e5e8e852904fc72867c3e998c232fa1f72800"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java",
-    "sha256" : "bb8c3c5f47df649d1308e075e8222a4d42184b230b2cfc59aa77cb8fb3ee2924"
+    "sha256" : "d6cecc10b2d9c5d47185a0dd8a232738c1f32a5c77b08943df4fe212180638d6"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java",
-    "sha256" : "3b2b0370d25e20a45e7dabc4cb80f6e35c4f264942ddd09e1987977cc3d12e9d"
+    "sha256" : "7a944d8a6c91de1911646deea97559bd3c5736df353b69eef2fac3c66afea513"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/MappingManifestTest.java",
     "sha256" : "1c187c2c81e20820537cf953f397eb13b11016b9c40c3a112fcb5127bd474e42"

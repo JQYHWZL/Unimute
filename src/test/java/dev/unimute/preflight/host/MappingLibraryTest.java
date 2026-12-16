@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +43,16 @@ class MappingLibraryTest {
             "");
 
     private String previousRepoRoot;
+
+    /**
+     * 在 {@code @BeforeEach} 里记下构建系统转发的 {@code unimute.repoRoot}（理由同
+     * {@code MappingTablePinningTest}：在夹具里记会让不碰这一项的用例拿 {@code null} 去还原，
+     * 把同一 JVM 里后面用例的随仓表清掉）。
+     */
+    @BeforeEach
+    void captureRepoRoot() {
+        previousRepoRoot = System.getProperty(MappingTables.REPO_ROOT_PROPERTY);
+    }
 
     @AfterEach
     void reset() {
@@ -272,7 +283,6 @@ class MappingLibraryTest {
         if (!manifestJson.isEmpty()) {
             Files.writeString(maps.resolve(MappingLibrary.MANIFEST_FILE), manifestJson, StandardCharsets.UTF_8);
         }
-        previousRepoRoot = System.getProperty(MappingTables.REPO_ROOT_PROPERTY);
         System.setProperty(MappingTables.REPO_ROOT_PROPERTY, directory.resolve("no-repo").toString());
         System.setProperty(MappingTables.DIR_PROPERTY, maps.toString());
         MappingTables.resetForTest();

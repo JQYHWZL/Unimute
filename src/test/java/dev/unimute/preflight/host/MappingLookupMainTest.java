@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,16 @@ class MappingLookupMainTest {
             "");
 
     private String previousRepoRoot;
+
+    /**
+     * 在 {@code @BeforeEach} 里记下构建系统转发的 {@code unimute.repoRoot}：放到 {@link #isolate(Path)} 里记，
+     * 第二次调用就把假路径当成「上一个值」，{@code @AfterEach} 便用它覆盖真值——同一 JVM 里后面的用例
+     * 于是找不到随仓表（批次 361d 上 {@code BareNameSrgProjectionTest} 的那三条红就这么来的）。
+     */
+    @BeforeEach
+    void captureRepoRoot() {
+        previousRepoRoot = System.getProperty(MappingTables.REPO_ROOT_PROPERTY);
+    }
 
     @AfterEach
     void reset() {
@@ -159,7 +170,6 @@ class MappingLookupMainTest {
 
     /** 把仓库根指到不存在的目录：产品默认入口就不会去读本仓的 `libs/maps`，用例只看到自己那份夹具。 */
     private void isolate(Path directory) {
-        previousRepoRoot = System.getProperty(MappingTables.REPO_ROOT_PROPERTY);
         System.setProperty(MappingTables.REPO_ROOT_PROPERTY, directory.resolve("no-repo").toString());
         MappingTables.resetForTest();
     }
