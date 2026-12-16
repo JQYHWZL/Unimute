@@ -13,21 +13,41 @@ import java.util.List;
  * 两条产品入口（接缝 {@code HostLauncher} 与命令行 {@code LoaderMain}）都调这一个函数，
  * 「什么时候补」因此只有一处答案。
  *
- * <p><b>没有 donor 产物时的处置</b>：不装补丁，并打一行说明。这一行与
- * {@code HostClassLoader} 那条 {@code STATIC_MEMBER_PATCH_UNAVAILABLE} 门面缺口是同一件事的两个出口
- * （一个给日志读者、一个给「本次加载我们放弃了什么」），都指向同一个码。**不许静默**：
- * 少装了的后果是模组撞 {@code NoSuchMethodError}，而报错指向模组自己。
+ * <p><b>三道门禁，各自一句话</b>：①本次启动一个模组都没有 ⇒ 不装（补出来的成员没有消费者，且零模组对照要求
+ * 原版类字节与游戏 jar 逐字节相同）；②带了模组但分发没带 donor 产物 ⇒ 不装 + 打一行说明（这条与
+ * {@code HostClassLoader} 那条 {@code STATIC_MEMBER_PATCH_UNAVAILABLE} 门面缺口是同一件事的两个出口：一个给
+ * 日志读者、一个给「本次加载我们放弃了什么」，都指向同一个码，**不许静默**——少装了的后果是模组撞
+ * {@code NoSuchMethodError}，而报错指向模组自己）；③两者都在 ⇒ 装配并自证目标类清单。
  */
 public final class HostPatches {
 
     private HostPatches() {}
 
-    /** 装一次、只读。没有 donor 产物时什么都不装，只留一行说明。 */
-    public static void install() {
+    /**
+     * 装一次、只读。
+     *
+     * @param modCount 本次启动计划里的制品数。**0 ⇒ 一份补丁都不装**：补丁面的成员补的是「模组字节
+     *        {@code invokevirtual} 到原版类」的那条调用，一个模组都没有时没有任何字节会调它们；而补丁一旦装上，
+     *        原版类就不再是原版字节，零模组对照（{@code §3.2}：原版类字节与游戏 jar 逐字节相同）当场失效。
+     *        <p>这条门禁与 {@link ForgePatchMembers#donorsBundled()} 是**两件事**，不许互相折：donor 回答
+     *        「这次分发包里有没有补出来的成员字节」（发布产物永远带），本参数回答「这次启动有没有消费者」。
+     *        零模组 + 带 donor 正是 2026-12-17 那次 {@code ClassFormatError: Arguments can't fit into locals}
+     *        的入口条件：门禁只问 donor，于是零模组也把补丁装进了原版类。
+     */
+    public static void install(int modCount) {
         int tableRows = ForgeVanillaPatchTable.entries().size();
+        if (modCount == 0) {
+            // 与「没带 donor」分开报：两者都不装，但读者要能分清「没有消费者」与「分发漏了产物」。
+            System.out.println("static-member-patch skipped reason=no-mods targets=0 table-rows=" + tableRows
+                    + " note=本次启动没有模组：补丁面的成员没有消费者，原版类字节按原样定义"
+                    + "（零模组对照要求与游戏 jar 逐字节相同）");
+            // 仍然走一次空装配：表是静态的，第二次装配（同进程里再来一次启动）不能继承上一次的目标类。
+            StaticMemberPatch.install(List.of());
+            return;
+        }
         // 一次调用传两份：`StaticMemberPatch.install` 是整体替换表，分两次装会静默覆盖前一份。
-        // 能力成员（`BlockEntity`/`Entity` 的 `getCapability`）**也放在 donor 分支里**：零模组/无 donor 时
-        // `patches` 为空 ⇒ 原版类字节一字不改（§3.2 由构造保证，不依赖调用点记得短路）。
+        // 能力成员（`BlockEntity`/`Entity` 的 `getCapability`）与 donor 那份**同一次**装上：`patches` 为空
+        // 时一条补丁都不装 ⇒ 原版类字节一字不改。上面两道门禁（零模组、无 donor）都走这条短路。
         // 代价写在 docs/known-gaps.md：无 donor 的 Forge 装载本来就在 patch 处带码拒绝，那里少这四个成员不是新增缺陷。
         java.util.List<StaticMemberPatch> patches = new java.util.ArrayList<>();
         if (!ForgePatchMembers.donorsBundled()) {
