@@ -38,19 +38,19 @@ public class WorldWorkerManager {
         }
         index = 0;
         IWorker worker = getNext();
-        if (worker == null) {
-            return;
-        }
-        long budget = 50L - (System.currentTimeMillis() - startTime);
-        if (budget < 10L) {
-            budget = 10L;
-        }
-        budget += System.currentTimeMillis();
-        while (System.currentTimeMillis() < budget && worker != null) {
-            if (!worker.doWork()) {
-                remove(worker);
+        // 没有可用 worker 时什么都不做——写成嵌套块而不是早退，空分支就不存在了（SC003）。
+        if (worker != null) {
+            long budget = 50L - (System.currentTimeMillis() - startTime);
+            if (budget < 10L) {
+                budget = 10L;
             }
-            worker = getNext();
+            budget += System.currentTimeMillis();
+            while (worker != null && System.currentTimeMillis() < budget) {
+                if (!worker.doWork()) {
+                    remove(worker);
+                }
+                worker = getNext();
+            }
         }
     }
 

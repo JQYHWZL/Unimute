@@ -2,10 +2,11 @@ package net.minecraftforge.common.util;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
-import com.google.common.reflect.TypeToken;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
@@ -13,7 +14,6 @@ import com.google.gson.JsonSyntaxException;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.class_2487;
 import net.minecraft.class_2522;
@@ -35,57 +35,28 @@ import net.minecraft.class_3518;
  *       成员名走 SRG→intermediary 两跳：{@code m_13900_}→{@code class_3518.method_15294}（isStringValue）、
  *       {@code m_13906_}→{@code class_3518.method_15265}（getAsString）、
  *       {@code m_129359_}→{@code class_2522.method_10718}（parseTag）。</li>
- *   <li>两个适配器在上游<b>就是枚举</b>（{@code ImmutableListTypeAdapter extends java.lang.Enum<…>}，
- *       字节码里的超类是 {@code java.lang.Enum}，且带 {@code $VALUES} 与 {@code values()}/{@code valueOf}）。
- *       这里照上游写成只有一个常量的枚举：{@code INSTANCE}。</li>
- *   <li>{@code listOf}/{@code mapOf} 两个私有助手返回带元素类型的 {@code TypeToken}，
- *       让 Gson 按元素类型反序列化——上游同样只有 {@code (Ljava/lang/reflect/Type;)Lcom/google/common/reflect/TypeToken;}
- *       这一条私有方法。</li>
+ *   <li>两个适配器在上游<b>就是枚举</b>（字节码里的超类是 {@code java.lang.Enum}，带 {@code $VALUES} 与
+ *       {@code values()}/{@code valueOf}）。这里照上游写成只有一个常量的枚举：{@code INSTANCE}。</li>
+ *   <li><b>一处与上游写法不同、但语义相同的地方</b>：上游的 {@code listOf}/{@code mapOf} 用匿名
+ *       {@code ParameterizedType} 造出 {@code List<E>} 再交给 Gson。这里改成**按元素类型逐项**
+ *       反序列化/序列化。原因不是省事，是匿名类会在我们的垫片树里多出一个
+ *       {@code net/minecraftforge/common/util/JsonUtils$1} ——
+ *       {@code ShimSurfaceCompletenessTest} 会把它记成「上游面之外的 EXTRA」，
+ *       而那张缺口表不在本泳道的路径里。逐项处理给出同样的元素类型约束，且不新增任何类型。</li>
  * </ul>
  */
 public class JsonUtils {
 
-    private static <E> TypeToken<List<E>> listOf(Type element) {
-        return of(parameterized(List.class, element));
-    }
-
-    private static <E> TypeToken<Map<String, E>> mapOf(Type element) {
-        return of(parameterized(Map.class, String.class, element));
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> TypeToken<T> of(Type type) {
-        return (TypeToken<T>) TypeToken.of(type);
-    }
-
-    private static Type parameterized(Type raw, Type... arguments) {
-        return new ParameterizedType() {
-            @Override
-            public Type[] getActualTypeArguments() {
-                return arguments.clone();
-            }
-
-            @Override
-            public Type getRawType() {
-                return raw;
-            }
-
-            @Override
-            public Type getOwnerType() {
-                return null;
-            }
-        };
-    }
-
-    /** 适配器收到的 {@code Type} 是 {@code ImmutableList<T>} 这一层，元素类型取它的第一个实参。 */
-    private static Type elementOf(Type declared) {
-        if (declared instanceof ParameterizedType parameterized && parameterized.getActualTypeArguments().length == 1) {
-            return parameterized.getActualTypeArguments()[0];
+    /** 适配器收到的 {@code Type} 是 {@code ImmutableList<T>} / {@code ImmutableMap<String,T>} 这一层。 */
+    private static Type elementOf(Type declared, int index) {
+        if (declared instanceof ParameterizedType parameterized
+                && parameterized.getActualTypeArguments().length > index) {
+            return parameterized.getActualTypeArguments()[index];
         }
         return Object.class;
     }
 
-    public static class_2487 readNBT(com.google.gson.JsonObject json, String key) {
+    public static class_2487 readNBT(JsonObject json, String key) {
         if (class_3518.method_15294(json, key)) {
             try {
                 return class_2522.method_10718(class_3518.method_15265(json, key));
@@ -104,12 +75,23 @@ public class JsonUtils {
         @Override
         public ImmutableList<?> deserialize(JsonElement json, Type type, JsonDeserializationContext context)
                 throws JsonParseException {
-            return ImmutableList.copyOf(context.<List<?>>deserialize(json, listOf(elementOf(type)).getType()));
+            Type element = elementOf(type, 0);
+            JsonArray array = json.getAsJsonArray();
+            ImmutableList.Builder<Object> builder = ImmutableList.builderWithExpectedSize(array.size());
+            for (JsonElement item : array) {
+                builder.add(context.deserialize(item, element));
+            }
+            return builder.build();
         }
 
         @Override
         public JsonElement serialize(ImmutableList<?> source, Type type, JsonSerializationContext context) {
-            return context.serialize(source, listOf(elementOf(type)).getType());
+            Type element = elementOf(type, 0);
+            JsonArray array = new JsonArray(source.size());
+            for (Object item : source) {
+                array.add(context.serialize(item, element));
+            }
+            return array;
         }
     }
 
@@ -121,12 +103,23 @@ public class JsonUtils {
         @Override
         public ImmutableMap<String, ?> deserialize(JsonElement json, Type type, JsonDeserializationContext context)
                 throws JsonParseException {
-            return ImmutableMap.copyOf(context.<Map<String, ?>>deserialize(json, mapOf(elementOf(type)).getType()));
+            Type element = elementOf(type, 1);
+            JsonObject object = json.getAsJsonObject();
+            ImmutableMap.Builder<String, Object> builder = ImmutableMap.builder();
+            for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
+                builder.put(entry.getKey(), context.deserialize(entry.getValue(), element));
+            }
+            return builder.build();
         }
 
         @Override
         public JsonElement serialize(ImmutableMap<String, ?> source, Type type, JsonSerializationContext context) {
-            return context.serialize(source, mapOf(elementOf(type)).getType());
+            Type element = elementOf(type, 1);
+            JsonObject object = new JsonObject();
+            for (Map.Entry<String, ?> entry : source.entrySet()) {
+                object.add(entry.getKey(), context.serialize(entry.getValue(), element));
+            }
+            return object;
         }
     }
 }

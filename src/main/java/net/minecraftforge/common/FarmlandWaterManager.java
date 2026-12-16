@@ -70,11 +70,10 @@ public class FarmlandWaterManager {
     }
 
     public static boolean hasBlockWaterTicket(class_4538 level, class_2338 pos) {
+        // getTicketManager 走 computeIfAbsent，**不会返回 null**，所以这里没有 null 守卫：
+        // 上游那条 `if (manager == null) return false;` 在它的实现下是防御性的，在我们的实现下是死分支。
         ChunkTicketManager<class_243> manager = getTicketManager(
                 new class_1923(pos.method_10263() >> 4, pos.method_10260() >> 4), level);
-        if (manager == null) {
-            return false;
-        }
         class_243 point = new class_243(
                 pos.method_10263() + 0.5D, pos.method_10264() + 0.5D, pos.method_10260() + 0.5D);
         Collection<SimpleTicket<class_243>> tickets = manager.getTickets();
@@ -88,10 +87,9 @@ public class FarmlandWaterManager {
 
     static void removeTickets(class_2818 chunk) {
         Map<class_1923, ChunkTicketManager<class_243>> map = customWaterHandler.get(chunk.method_12200());
-        if (map == null) {
-            return;
+        if (map != null) {
+            map.remove(chunk.method_12004());
         }
-        map.remove(chunk.method_12004());
     }
 
     private static ChunkTicketManager<class_243> getTicketManager(class_1923 pos, class_4538 level) {
