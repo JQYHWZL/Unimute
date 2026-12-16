@@ -56,9 +56,13 @@ import java.util.zip.ZipFile;
  * JVM 的 {@code checkCerts} 直接拒绝）：
  *
  * <ol>
- *   <li><b>宿主独占包</b>（{@link #EXCLUSIVE_PREFIXES}）：{@code net.minecraft.**}、{@code com.mojang.**}
+ *   <li><b>宿主独占包</b>（{@link #EXCLUSIVE_PREFIXES} = {@link #IDENTITY_PREFIXES} ∪
+ *        {@link #MOD_FIRST_PREFIXES}）：{@code net.minecraft.**}、{@code com.mojang.**}
  *       与我们的垫片包，字节只由本加载器给出，<b>永不委派父加载器</b>。找不到字节就带码失败
- *       （{@link HostCodes#HOST_CLASS_ABSENT}），不回落——回落正是混源的来源：同一包里一部分类带 signer、一部分不带。</li>
+ *       （{@link HostCodes#HOST_CLASS_ABSENT}），不回落——回落正是混源的来源：同一包里一部分类带 signer、一部分不带。
+ *       其中**模组优先族**（{@code net/fabricmc/fabric/**} 这类上游当模组发的 API 面）先问模组装载器，
+ *       模组里没有这个类才由我们出字节；身份族（{@code net/fabricmc/api/**}、事件总线、mixin 引擎）
+ *       即使模组自带同名类也仍由我们作答。</li>
  *   <li><b>平台包</b>（{@link #PLATFORM_PREFIXES}）：{@code java.**}、{@code javax.**}、{@code jdk.**}、
  *       {@code sun.**}、{@code com.sun.**} 一律委派父加载器。<b>这是正确路径，不是回落</b>：那是 JDK，
  *       我们既没有也不该有它们的字节；把 {@code java.*} 也做成 child-first，第一个 {@code String} 就会
@@ -122,13 +126,53 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             SHIM_IMPL_PACKAGE);
 
     /**
-     * 由本加载器独占定义的包前缀（内部名形态）。判据是「这个包里的类一定由我们提供字节」：
-     * 游戏本体、Mojang 侧的运行时库、以及全部兼容垫片。交集为空才谈得上「同一 package 两种来源」，
-     * 这里把交集直接排成空集。
+     * 身份族：**垫片独占**的包前缀（内部名形态）。这一族回答「谁在加载你」——模组入口接口
+     * （{@code net/fabricmc/api/}）、加载器自称（{@code net/fabricmc/loader/}）、事件总线与 FML 生命周期
+     * （{@code net/minecraftforge/eventbus/}、{@code net/minecraftforge/fml/}）、版本身份
+     * （{@code net/minecraftforge/versions/}）、mixin 引擎（{@code org/spongepowered/}）、
+     * 游戏本体与 Mojang 侧运行期库，以及我们自己的垫片实现。
+     *
+     * <p>为什么这些**即使模组自带同名类也必须由我们作答**：模组按这些类型分支
+     * （{@code instanceof ModInitializer}、{@code IEventBus} 的类型身份、{@code CallbackInfo} 的描述符）。
+     * 被模组自带的那一份顶掉，等于把「谁在加载」交回上游，违反唯一主导原则。
+     *
+     * <p>广义的两项 {@code net/fabricmc/} 与 {@code net/minecraftforge/} 留在表里当**未定子树的兜底**：
+     * 判据写不出的前缀（{@code net/minecraftforge/network} 这类）按现状独占。{@link #MOD_FIRST_PREFIXES}
+     * 里那几项是从这两项里**开出来的口子**，判定时先判那一张。
      */
-    static final List<String> EXCLUSIVE_PREFIXES = List.of(
-            "net/minecraft/", "com/mojang/", "net/fabricmc/", "net/minecraftforge/", "net/neoforged/",
+    static final List<String> IDENTITY_PREFIXES = List.of(
+            "net/minecraft/", "com/mojang/", "net/neoforged/",
+            "net/fabricmc/", "net/minecraftforge/",
             "org/spongepowered/", BUILTIN_PACKAGE, SHIM_IMPL_PACKAGE);
+
+    /**
+     * 模组优先族：**模组自带时以模组为准**，垫片只作兜底。
+     *
+     * <p>判据是「上游把这一面当模组发」：Fabric API 本身是一个独立模组（{@code net/fabricmc/fabric/**}
+     * 自带事件 API 与 mixin），Forge 的 {@code common/capabilities/items/fluids/registries} 是发给模组用的
+     * API 面——模组自带的那一份就是同一份契约的模组侧实现，比我们的桩新。
+     *
+     * <p>这一族**必须先于** {@link #IDENTITY_PREFIXES} 判定：它们的父前缀在身份族里是兜底项，
+     * 先判身份族会让这里的口子永远打不开（装 fabric-api 之后模组从 {@code net.fabricmc.fabric.**}
+     * 拿到我们带 {@code SHIM_MEMBER_UNIMPLEMENTED} 的桩，正是这么来的）。
+     */
+    static final List<String> MOD_FIRST_PREFIXES = List.of(
+            "net/fabricmc/fabric/",
+            "net/minecraftforge/common/",
+            "net/minecraftforge/capabilities/",
+            "net/minecraftforge/items/",
+            "net/minecraftforge/fluids/",
+            "net/minecraftforge/registries/");
+
+    /**
+     * 由本加载器独占定义的包前缀（内部名形态）= {@link #IDENTITY_PREFIXES} ∪ {@link #MOD_FIRST_PREFIXES}。
+     *
+     * <p>判据是「这个包里的类一定由我们提供字节」：游戏本体、Mojang 侧的运行时库、以及全部兼容垫片。
+     * 交集为空才谈得上「同一 package 两种来源」，这里把交集直接排成空集。
+     * 「模组优先族先问模组装载器」这件事只发生在 {@link #loadClass}，不是把表拆散：这张表仍然是
+     * 「由谁定义」的唯一答案来源，{@link #SHIM_PREFIXES} 的子集关系也仍然靠它守。
+     */
+    static final List<String> EXCLUSIVE_PREFIXES = concat(IDENTITY_PREFIXES, MOD_FIRST_PREFIXES);
 
     /**
      * 由原版 jar 提供的命名空间：这里的类**必须**过改写器，字节从别处来就是绕过了它。
@@ -717,13 +761,19 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * <ol>
      *   <li>垫片包（{@code dev.unimute.host.builtin.**}）先于 {@code dev.unimute.**} 判定：它们要解析 MC 类型，
      *       必须由本加载器定义；剩下的 {@code dev.unimute.**} 一律转发给创建本加载器的那个加载器。</li>
-     *   <li>宿主独占包 child-first：<b>先问自己，且不问父层</b>。</li>
+     *   <li>宿主独占包 child-first：<b>先问自己，且不问父层</b>。这一族里**模组优先族先问模组装载器**
+     *       （见 {@link #defineModFirst}），身份族直接由我们定义。</li>
      *   <li>平台包与其余第三方库父层优先。</li>
      * </ol>
      */
     @Override
     protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
         String internal = name.replace('.', '/');
+        if (startsWith(internal, MOD_FIRST_PREFIXES)) {
+            // 模组优先族的分流必须先于独占表：这些前缀的父前缀（`net/fabricmc/`、`net/minecraftforge/`）
+            // 就在独占表里，先判那一张则这里永远进不来。
+            return defineModFirst(name, internal, resolve);
+        }
         if (startsWith(internal, EXCLUSIVE_PREFIXES)) {
             return defineExclusive(name, resolve);
         }
@@ -800,6 +850,38 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             }
             return loaded;
         }
+    }
+
+    /**
+     * 模组优先族的分流：**先问模组装载器**，模组里没有这个类才轮到垫片兜底。
+     *
+     * <p>三种结局，而且**两条路径必须是两个结果**——折成一条，「我们读坏了」就被写成「模组没有它」：
+     * <ul>
+     *   <li>模组里有这个类 → 拿模组装载器定义的那个实例（不复制字节，类型身份只有一个）；</li>
+     *   <li>模组里没有 → 走 {@link #defineExclusive}，即既有的 {@link #ownBytes} 链（垫片兜底）；</li>
+     *   <li>模组说有、字节读不出来 → {@link ModClassLoader#loadOwn} 带着
+     *       {@code MOD_CLASS_BYTES_UNREADABLE} 抛出去。这里**不捕、不落垫片**：静默落到垫片会让
+     *       「我们读坏了」以「模组没有它」的样子继续加载，玩家拿到的是我们的桩而日志里一片安静。</li>
+     * </ul>
+     *
+     * <p>胜者每次都要说出来一行：装 fabric-api 之后这一类是 1307 个，玩家要能看出「这批类是谁给的」。
+     */
+    private Class<?> defineModFirst(String name, String internal, boolean resolve) throws ClassNotFoundException {
+        Class<?> fromMod = modClass(name);
+        if (fromMod == null) {
+            System.out.println("shim-vs-mod name=" + internal + " family=MOD_FIRST winner=shim"
+                    + " shim.bytes=" + (shimBytes(internal).isPresent() ? "present" : "absent")
+                    + " mods=" + String.join(",", exposedModIds())
+                    + " rule=模组里没有这个类，走垫片兜底");
+            return defineExclusive(name, resolve);
+        }
+        // 模组那一份由模组装载器定义，本加载器不替它 resolveClass：链接期缺什么属于模组字节的账，
+        // 在那里解析出来的原因才点得回模组（与 findClass 里那条既有兜底同一口径）。
+        System.out.println("shim-vs-mod name=" + internal + " family=MOD_FIRST winner=mod"
+                + " definedBy=" + fromMod.getClassLoader().getName()
+                + " shim.bytes=" + (shimBytes(internal).isPresent() ? "present(被模组顶掉)" : "absent")
+                + " rule=模组自带即用模组，垫片只作兜底");
+        return fromMod;
     }
 
     /**
@@ -1238,6 +1320,14 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             }
         }
         return false;
+    }
+
+    /** 两张前缀表拼成 {@link #EXCLUSIVE_PREFIXES}：拼起来而不是手抄一份，第二份真值迟早会漂。 */
+    private static List<String> concat(List<String> first, List<String> second) {
+        List<String> all = new java.util.ArrayList<>(first.size() + second.size());
+        all.addAll(first);
+        all.addAll(second);
+        return List.copyOf(all);
     }
 
     private static String reasonOf(Exception unusable) {
