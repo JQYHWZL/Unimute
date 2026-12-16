@@ -42,6 +42,34 @@
 | --- | --- | --- | --- |
 | `NewRegistryEvent#toString()` | `"NewRegistryEvent"` | **`"RegistryEvent.NewRegistry"`** | 只影响日志/字符串比较；**但这是可核对的差异**：上游常量池里就是 `RegistryEvent.NewRegistry` |
 
+
+## 复核更正（2026-12-17 晚）：A 组 4 条**全部降级**，`definitely-fake` 真撒谎 = **0 条**
+
+我把 A 组四条逐个拿"这个常量在我们当前状态下是不是事实"重判了一遍，**四条都不是撒谎**：
+
+| 类#成员 | 我原先的判定 | 复核后的判定 | 依据（原文） |
+| --- | --- | --- | --- |
+| `ForgeConfigSpec#isLoaded()` | 恒 `false` = 撒谎 | **不是撒谎，是能力缺口** | 我们的 `ForgeConfigSpec` **根本没有 `childConfig` 字段**（`grep -n childConfig` 只命中 javadoc 两处）。没有字段 = 没有"以加载态"，`false` 是事实；且类 javadoc 已写明「没有配置文件读取器，当前值恒等于默认值」。**不能因「玩家配置不生效」判成撒谎**——那是我们没实现读配置，属缺口 |
+| `DatagenModLoader#isRunningDataGen()` | 恒 `false` = 撒谎 | **不是撒谎** | 上游体是 `getstatic runningDataGen; ireturn`——**一个静态标志**。我们从不跑 datagen，标志恒 false，返回值是事实 |
+| `ForgeRegistry#getDefaultKey()` | `null` = 撒谎 | **不是撒谎** | 上游体是 `getfield defaultKey; areturn`。我们 `ForgeRegistry` 里**没有 `defaultKey` 字段、也没有 `setDefaultKey`**（grep 空），从未设置过默认键，`null` 是事实 |
+| `Tags#init()` | 空体 = 撒谎 | **不是撒谎，但记一条边界** | 上游体是 5 个 `invokestatic Tags$X.init`。我们**没有那五个嵌套 `init()`**（`grep "static void init()"` 只命中外层一个），所以空体是「没有可委派对象」的事实。**真正未验证的是「我们的 tag 有没有真的注册进原版 tag 系统」**，那不是 `init()` 语义漂移能回答的 |
+
+### 结论修正
+
+`definitely-fake` 这一档**真撒谎 = 0 条**。9 条全部是「**我们的体比上游短，但在我们当前状态下返回的是事实**」，
+其中 3 条背后是**能力缺口**（无配置读取、无 datagen、无默认键/tag 注册），1 条是**值真不同**（`NewRegistryEvent#toString`）。
+
+### 判据的错在哪（第四次要紧的自我更正）
+
+`definitely-fake` 的判据是**形状**（我们 <3 条指令、上游有真实调用），而「撒谎」的判据必须是**值**：
+`return false` 与 `return childConfig != null` 在**当前状态下**可能给出同一个值。
+
+**正确判据要去比常量值**：从两边常量池取该方法的返回值（`ACONST_NULL` / `ICONST_x` / `LDC`），
+若我们的值 == 上游在该状态下的值 → 不是漂移；否则才是。**形状判据只能用来排序，不能用来定级。**
+
+这条修正后，`NewRegistryEvent#toString()` 是唯一确认的**值级漂移**（我们 `"NewRegistryEvent"`、上游常量池 `"RegistryEvent.NewRegistry"`），
+而它是靠**读常量池**判出来的，不是靠形状。
+
 ## 建议的处置顺序
 
 1. **A 组 4 条**先修——它们是「对模组撒谎」，且 `ForgeConfigSpec#isLoaded()` 会让**所有用 Forge 配置的模组**配置不生效，影响面最大；
