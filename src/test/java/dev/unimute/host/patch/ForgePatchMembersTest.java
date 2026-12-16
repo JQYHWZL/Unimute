@@ -90,7 +90,7 @@ class ForgePatchMembersTest {
         assertTrue(!ForgePatchMembers.donorsBundled(),
                 "测试环境本来就没有 donor 产物；这条断言本身就是「判据是 provenance 清单在不在」的证据");
 
-        String printed = captureOut(HostPatches::install);
+        String printed = captureOut(() -> HostPatches.install(1));
 
         assertTrue(printed.contains("static-member-patch unavailable"),
                 "没带 donor 时必须有一行说明，不许静默: " + printed);

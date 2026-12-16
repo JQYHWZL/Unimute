@@ -8,6 +8,7 @@ import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 
 /**
  * 给原版类补 {@code getCapability}：`BlockEntity` 与 `Entity` 各两个重载。
@@ -81,8 +82,26 @@ public final class ForgeCapabilityMembers implements StaticMemberPatch {
                 "net/minecraftforge/common/capabilities/ICapabilityProvider", MEMBER,
                 "(" + CAPABILITY + DIRECTION + ")" + LAZY, true);
         method.visitInsn(Opcodes.ARETURN);
-        method.visitMaxs(3, withDirection ? 3 : 1);
+        // max_locals 必须装得下「this + 全部参数」，max_stack 是上面那条数据流的峰值（两条配方都是 3）。
+        // 手填常数曾经把 1 参重载写成 max_locals=1（实例方法只留了一个字），而 maxs 是原样写进字节的
+        // （`ClassWriter(0)` = COMPUTE_NONE）：零模组装载时 JVM 在 defineClass 里直接
+        // `ClassFormatError: Arguments can't fit into locals`，一个类都定义不出来。
+        // 所以宽度从描述符算，不按重载个数手数；`CapabilityPatchByteShapeTest` 会把补出来的字节真的定义一次。
+        method.visitMaxs(3, maxLocals(Opcodes.ACC_PUBLIC, descriptor));
         method.visitEnd();
+    }
+
+    /**
+     * JVMS 2.6.1：局部变量表要装下 {@code (access & ACC_STATIC) ? 0 : 1} 个 {@code this} 字，加上每个参数按宽度
+     * （{@code long}/{@code double} 占两个字）累加的结果。参数宽度只认描述符——按「几条配方、几个参数」手数，
+     * 下一份配方一改就会重演 {@code max_locals} 少算一次的事故。
+     */
+    static int maxLocals(int access, String descriptor) {
+        int locals = (access & Opcodes.ACC_STATIC) == 0 ? 1 : 0;
+        for (Type argument : Type.getArgumentTypes(descriptor)) {
+            locals += argument.getSize();
+        }
+        return locals;
     }
 
     /** class 里是不是已经有 {@code getCapability}（任一形态）：有就说明被补过，再补会写重复成员。 */
