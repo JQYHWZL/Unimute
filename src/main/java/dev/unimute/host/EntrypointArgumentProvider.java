@@ -18,7 +18,7 @@ public interface EntrypointArgumentProvider {
 
     /**
      * 宿主能提供的参数类型集合。这是唯一的能力声明：预检的判定与运行时的取参都从这里派生，
-     * 不允许另立一份清单。对象类型用内部二进制名（{@code net/neoforged/bus/api/IEventBus}），
+     * 不允许另立一份清单。对象类型用内部二进制名（{@code net/minecraftforge/eventbus/api/IEventBus}），
      * 基本类型与数组用描述符文本（{@code I}、{@code [Ljava/lang/String;}）。
      */
     Set<String> suppliedTypes();

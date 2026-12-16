@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
  */
 class EntrypointArgumentProviderTest {
 
-    private static final String DIST = "net/neoforged/api/distmarker/Dist";
-    private static final String TWO_ARGS = "(Lnet/neoforged/bus/api/IEventBus;Lnet/neoforged/fml/ModContainer;)V";
+    private static final String DIST = "net/minecraftforge/api/distmarker/Dist";
+    private static final String TWO_ARGS = "(Lnet/minecraftforge/eventbus/api/IEventBus;Lnet/minecraftforge/fml/ModContainer;)V";
 
     @Test
     void declarationSourceIsTheSingleSuppliedTypesTable() {
@@ -48,7 +48,7 @@ class EntrypointArgumentProviderTest {
 
         IllegalArgumentException refused = assertThrows(
                 IllegalArgumentException.class,
-                () -> provider.argumentsFor("com.example.neoforge.NeoExampleMod", "(Lnet/neoforged/api/distmarker/Dist;)V"));
+                () -> provider.argumentsFor("com.example.neoforge.NeoExampleMod", "(Lnet/minecraftforge/api/distmarker/Dist;)V"));
 
         assertTrue(refused.getMessage().contains(DIST), refused.getMessage());
         assertTrue(refused.getMessage().contains(NeoForgeEntrypointArguments.EVENT_BUS),
