@@ -60,4 +60,36 @@ public final class NetworkHooks {
         return new UnsupportedOperationException("NETWORK_TRANSPORT_UNSUPPORTED: NetworkHooks." + what
                 + "(" + detail + ") 需要真实连接，我们还没有网络层。这一条是能力缺口，不是模组的问题");
     }
+
+    /**
+     * 由连接判断对端类型（对标上游 {@code NetworkHooks.getConnectionType(Supplier)}）。
+     *
+     * <p>上游字节：取 {@code connection.get().channel()} 后交给通道重载。三个重载的关系照上游：
+     * {@code Supplier<Connection>} → {@code Channel}、{@code ChannelHandlerContext} → {@code Channel}、
+     * 通道重载读 {@code NetworkConstants.FML_NETVERSION} 的旗标再
+     * {@code ConnectionType.forVersionFlag(...)}。
+     */
+    public static ConnectionType getConnectionType(java.util.function.Supplier<net.minecraft.class_2535> connection) {
+        // 未实现：上游走 Forge 给 NetworkManager 补的 Connection#channel()，而我们的宿主是
+        // vanilla-intermediary（class_2535 里 channel 是 private 字段 field_11651，没有访问器）。
+        // 按「不返回假值」抛，而不是猜一个 VANILLA 出去——猜错会让装了 Forge 的对端被当原版。
+        throw new UnsupportedOperationException(
+                CONNECTION_CHANNEL_ACCESSOR_ABSENT + " getConnectionType(Supplier<Connection>)："
+                        + "intermediary 的 class_2535 没有可用的 channel() 访问器（channel 是 private field_11651），"
+                        + "上游靠的是 Forge 给 NetworkManager 打的补丁方法。"
+                        + " upstream=net.minecraftforge.network.NetworkHooks#getConnectionType(Supplier)");
+    }
+
+    /** 缺前置时的常量，便于报表按码聚合。 */
+    public static final String CONNECTION_CHANNEL_ACCESSOR_ABSENT = "CONNECTION_CHANNEL_ACCESSOR_ABSENT";
+
+    /** 由 Netty 上下文判断对端类型（对标上游 {@code getConnectionType(ChannelHandlerContext)}）。 */
+    public static ConnectionType getConnectionType(io.netty.channel.ChannelHandlerContext context) {
+        return getConnectionType(context.channel());
+    }
+
+    private static ConnectionType getConnectionType(io.netty.channel.Channel channel) {
+        String flag = channel.attr(NetworkConstants.FML_NETVERSION).get();
+        return flag == null ? ConnectionType.VANILLA : ConnectionType.forVersionFlag(flag);
+    }
 }
