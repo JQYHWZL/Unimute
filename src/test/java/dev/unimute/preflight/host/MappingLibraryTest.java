@@ -154,10 +154,23 @@ class MappingLibraryTest {
                 "intermediary", "net/minecraft/", 2, 3)));
         MappingLibrary library = MappingLibrary.open("1.20.1", "mojmap", "intermediary");
 
-        assertEquals(MappingLibrary.Coverage.COVERED, library.coverage("mojmap", "net/minecraft/client"),
+        MappingLibrary.Coverage covered = library.coverage("mojmap", "net/minecraft/client");
+        assertEquals(MappingLibrary.Area.COVERED, covered.area(),
                 "表覆盖了这个前缀：查不到就能当「表里没有」");
-        assertEquals(MappingLibrary.Coverage.UNCOVERED, library.coverage("mojmap", "it/unimi/dsi"),
+        assertEquals("net/minecraft/", covered.root(), "命中的包根要说出来：裁的是这一块");
+        assertEquals(2, covered.classesBySide().get("mojmap"), "左侧落在根下的类数");
+        assertEquals(2, covered.classesBySide().get("intermediary"), "右侧落在根下的类数");
+        assertEquals(2, covered.paired(), "两侧真的成对的条数");
+        assertEquals("coverage=COVERED prefix=net/minecraft/client root=net/minecraft/"
+                        + " classes={mojmap=2, intermediary=2} paired=2",
+                covered.describe(),
+                "判据不许只有一个布尔：裁剩多少要能一眼看见");
+
+        MappingLibrary.Coverage uncovered = library.coverage("mojmap", "it/unimi/dsi");
+        assertEquals(MappingLibrary.Area.UNCOVERED, uncovered.area(),
                 "这个前缀我们从没看过：查不到**不**构成「它不存在」的证据");
+        assertTrue(uncovered.classesBySide().isEmpty() && uncovered.paired() == 0,
+                "未覆盖时不能带出任何计数——那些数会让人以为我们比过");
         assertEquals(List.of("net/minecraft/"), library.coverageRoots("intermediary"));
     }
 
