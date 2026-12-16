@@ -51,6 +51,17 @@
 
 `libs/version-tables/README.md` 自己写着 53 张表压缩后约 53.9 MB（解压约 768 MB）——「全部提交进仓库」这个前提从未成立过。这一格必须在方案里正面回答，不能靠「以后再说」。
 
+**口径修正（183 实测反驳，Captain 采纳，我按此改）**：我原稿建议「每条版本线一份 manifest」，**不拆**。理由两条：
+
+1. **`lineage` 是全局版本顺序的唯一来源。** 拆掉之后它没有单一的家，而今天唯一能做的跨线问题——1.20.1 ↔ 26.4 对照——恰恰需要全局谱系；
+2. **13 份各写一遍别名就是新的漂移源**：`26.1` 既是规范名又有别名 `1.22`，同一份别名写 13 遍，迟早不一致，而不一致时谁是对的没有来源。
+
+改成：**一份逻辑 manifest + `materialized` 逐条标记 + 「全有或全无」的粒度收到本次请求 + 需要分文件时用 `manifest.d/` 分片合成一份逻辑 manifest。**
+
+- `materialized: true|false` 逐条标——「这版有表」与「这版登记了但没落盘」在数据里是两个值，不需要用文字解释；
+- 「全有或全无」判的是**本次请求涉及的那几条**是否都 `materialized`，而不是整份 53 条；
+- 分片（`manifest.d/*.json`）在装载时合成一份逻辑 manifest，`lineage` 与 `aliases` 仍然只有一份。
+
 ### 1.5 命名空间能力：只认 TSRG2 一种 SRG 拼写
 
 `convert/MemberNamespace.java:41` 的 `SRG_NAME = [mfp]_\d+_`、`:58` 的 `SRG_TYPED_NAME = [mfp]_\d+_[BCDFIJSZV]`，都是 TSRG2（1.17+）拼写。**legacy SRG（`func_1234_a` / `field_1234_a`）不在任何一格**；MCP 类名（`net/minecraft/item/Item`）也没有命名空间常量可填——`HostMemberProjection` 只有 `INTERMEDIARY` / `MOJMAP`。
@@ -64,15 +75,15 @@
 | 区段 | 结论 | 证据 |
 | --- | --- | --- |
 | 1.13–1.14.3 | 只有混淆名，成员级不可判（`member.judgeable=false`） | **仓内**：`libs/version-tables/README.md` 第三档 |
-| 1.14.4–1.16.5 | 有 mojmap，但制品侧疑为 MCP 名 + legacy SRG | **[外部·未核]** |
+| 1.14.4–1.16.5 | legacy SRG **成立**（已由 183 实测，见下） | **实测**，我未复算 |
 
-**[外部·未核]**：1.14.4–1.16.5 的 Forge 制品编译目标是否为 MCP 名 + legacy SRG。一件 1.16.5 制品即可定论：
+**183 的实测（照抄，我未复算）**：JEI 1.16.5 里 `func_71410_x` 出现 60 次、共 471 个不同的 legacy 名；同一批统计里 legacy 拼写 754/316 条、TSRG 拼写 0/0 条；Forge 1.16.5 universal jar 里 legacy 3067 条、TSRG 0 条。
 
-```bash
-unzip -p <1.16.5.jar> '*.class' | strings | grep -Eo 'func_[0-9]+_[a-zA-Z]+' | sort -u | head
-```
+**结论随之改写（这是本轮第二处被实测推翻的推断）**：1.13–1.16.5 **不需要第三套命名权威**——legacy SRG 就是那套权威的现状形态，我们缺的是**每版本一份 legacy-SRG 成员表**（`func_`/`field_` 拼写），不是缺一套新映射体系。缺的是数据，不是体系。
 
-输出非空 ⇒ 该段需要第三套命名权威（MCP + legacy SRG），A 案在这一段不成立。
+A 案在这一段的失败原因因此更精确：**不是「没有权威」，是「没有表」，而且 `MemberNamespace.java:184-185` 连判据都没有**（legacy 名被判成 `MOJMAP`，见上）。
+
+仍在未核清单里的是**生成可行性**：Forge 各版本的 `mcp_config` 能否导出每版本完整的 legacy 名 → obf 对照，以及授权与体积（见 §4）。
 
 ### 1.6 垫片树是单版本的
 
@@ -103,7 +114,7 @@ unzip -p <1.16.5.jar> '*.class' | strings | grep -Eo 'func_[0-9]+_[a-zA-Z]+' | s
 | 线 | A 够不够 | 为什么 |
 | --- | --- | --- |
 | 1.13–1.14.3 | 不够 | 只有混淆名，成员级不可判（仓内证据：`member.judgeable=false`），四格里没有一格能填 |
-| 1.14.4–1.16.5 | 不够（外部事实，待一件制品） | 差异在命名权威（MCP 名 + legacy SRG），且 legacy SRG 会被 `MemberNamespace.java:184` 判成 `MOJMAP` → 归因翻转（§1.5） |
+| 1.14.4–1.16.5 | 不够，但缺的是**数据**不是体系 | legacy SRG 已实测成立（183）；缺**每版本 legacy-SRG 成员表**，且 `MemberNamespace.java:184` 会把 legacy 名判成 `MOJMAP` → 归因翻转（§1.5） |
 | 1.18–1.20.4 | 够（但仍要重建垫片） | 差异主要落在命名空间；描述符族在 1.20.4 尚未变（§2 B 的实测） |
 | 1.20.5–1.21.x | 不够 | 注册 API 语义变了（组件化），不是名字变了 |
 | 26.x | 够 | identity（`symtab/lineage.json` 的 26.3-snapshot-2 note） |
@@ -116,7 +127,9 @@ unzip -p <1.16.5.jar> '*.class' | strings | grep -Eo 'func_[0-9]+_[a-zA-Z]+' | s
 
 **结局机制（复核更正）**：不是「`gaps>0` → `PARTIALLY_EFFECTIVE` 到不了 PASS」这么轻。真实路径是：legacy SRG 原文被当作**官方名**去查索引 → 查不到 → 产出 `MERGE_SHADOW_MEMBER_ABSENT` 这类**结构码** → **归因翻转成「制品缺陷」**。
 
-两者都不进通过率分子，但后者把我们没实现的命名权威记成模组写错。**用户那句话的机制形态因此更难看**：报表上「装载成功、少量结构码、判决是被拒（归模组）」，而红的那一栏指向的其实是我们。
+两者都不进通过率分子，但后者把我们的债记成模组写错。
+
+**注意这一段的性质（183 实测后修正）**：legacy SRG 数据**可得**（1.16.5 实测成立），所以 1.13–1.16.5 是**债**——补每版本 legacy 成员表 + 加 legacy 判据即可；只有 1.13–1.14.3 那段是真墙（`member.judgeable=false`，没有官方映射可建成员表）。**用户那句话的机制形态因此更难看**：报表上「装载成功、少量结构码、判决是被拒（归模组）」，而红的那一栏指向的其实是我们。
 
 ### 方案 B：版本线 + 能力档位，档案只是数据
 
@@ -264,15 +277,15 @@ unzip -p <1.16.5.jar> '*.class' | strings | grep -Eo 'func_[0-9]+_[a-zA-Z]+' | s
 
 ### 3.5 「承认这条版本线做不了」的判据
 
-**第一档与第二档可脚本判定；第三档在补齐定义之前不可脚本判定，这里按复核意见把它写成可测定义，不写成形容词。**
+**第一档与第二档可脚本判定；第三档的㈠㈡是事实判定（各有可引用的原文/日志），㈢按复核意见写成可测定义。三者都不许用形容词。**
 
 | 档 | 判据（全部满足才成立） | 落点 |
 | --- | --- | --- |
 | **可支持** | ①该线至少 1 件真实制品 `gaps=0`（PASS 口径）；②该线所有 `ON` 能力都有产出点与反向用例 | `contracts/version-identity.json` 该线 `supported=true` + `docs/known-gaps.md` 一行 |
 | **只拒绝** | ①有档案；②该线每件真实制品的首个拒绝码**全部**落在该线 `OFF` 能力声明的码集合里（`libs/version-lines/<line>.json` 的每条 `OFF` 必须带 `codes[]`；不是 `UNMAPPED_DECLARATIONS` / `MERGE_*` 这类结构码） | 拒绝码表登记 + Mods 屏显示「不支持的版本：X（能力 Y 未实现）」 |
-| **做不了（放弃）** | 见下方三段精确定义，三段缺一不可 | `contracts/version-identity.json` 增 `unsupportedVersions` + `unsupportedBasis`；`docs/known-gaps.md` 写明该码与该线；UI 按「不支持的版本」显示 |
+| **做不了（放弃）** | 满足 ㈠㈡㈢ 任一条并留下证据：㈠该线**确实**拿不到可再分发的命名数据（`member.judgeable=false`，或每版本 legacy 表无法从公开来源导出——注意 legacy SRG 已被 183 实测证明可得，**不再构成放弃理由**）；㈡该线在官方版本 json 上无法把原版拉到主菜单（atlas 12 条 + spawn 进度）；㈢连续两轮「首个非能力-OFF 拒绝码」不变且落在结构码白名单里，见下方可测定义 | `contracts/version-identity.json` 增 `unsupportedVersions` + `unsupportedBasis`；`docs/known-gaps.md` 写明该码与该线；UI 按「不支持的版本」显示 |
 
-**第三档的可测定义**（原稿写「连续两轮首个非能力拒绝码不变」，四个词都不可判定；复核逐条点出，这里补齐）：
+**㈢的可测定义**（原稿写「连续两轮首个非能力拒绝码不变」，四个词都不可判定；复核逐条点出，这里补齐）：
 
 1. **「一轮」= 一次 `--clean check` + 该线语料逐件跑一遍**，两次事件都要有可引用的指纹：`--clean check` 记 head sha，语料运行记 `records/<line>/run-<head8>.tsv`。两次记录之间的 head 不同才算两轮（同一 head 上重跑不算）。
 2. **「首个」= 归一化后的字典序第一个**，键是 `(件名, 码)` 二元组，件名取制品文件名、码取 `refusal` 行的码字段。排序键写死在这里，不许按时间、不许按行号。
@@ -282,14 +295,15 @@ unzip -p <1.16.5.jar> '*.class' | strings | grep -Eo 'func_[0-9]+_[a-zA-Z]+' | s
 
 脚本落点：`tools/version-line/decide.py --line <line> --run-a <tsv> --run-b <tsv>`，输出三值 `progress | wall | NOT_MEASURED`。**判定权在脚本，模型的输出只用来解释。**
 
-判据 ③ 的意义仍在：**如果卡住我们的东西每轮都在变（在补的能力里），那是进度；如果两轮不变且落在结构码白名单里，那是墙。** 差别只在「写得成脚本」这一件事上。
+㈢的意义仍在：**如果卡住我们的东西每轮都在变（在补的能力里），那是进度；如果两轮不变且落在结构码白名单里，那是墙。** 差别只在「写得成脚本」这一件事上。
 
 ### 3.6 明确否掉的
 
 1. **给 45 个版本各建一条档案**（A 的极端形态）：档案之外的三轴不变，得到 45 条「能装载」和 1 条「能玩」。
 2. **按版本号比较归族**：`symtab/VersionLineage.java` 的 javadoc 已写明 `"26.3".compareTo("1.20.1")` 会把 26.3 判成更早；归族只能读 `lineage` 区段。
 3. **把 obf 表当 mojmap 用**：会把「命名空间差异」说成「模组引用了不存在的东西」（`libs/version-tables/README.md` 原话）。
-4. **让 `VersionTables.load` 变成「部分可用」**：那会让「这版没表」与「这版没这个符号」混成一个答案。正确做法是**每条线一份 manifest**，不是放宽一份 manifest。
+4. **让 `VersionTables.load` 变成「每线一份 manifest」**：183 实测反驳，我采纳——见 §1.4 末尾的口径修正。
+5. **让 `VersionTables.load` 在整份装载上「部分可用」**：那会让「这版没表」与「这版没这个符号」混成一个答案。粒度只在本次请求上收窄（`materialized` 标记），不拆文件、不放宽语义。
 5. **把 `net/neoforged` 6 类桩当支撑**：桩会让 NeoForge 制品被 Forge 路线接走、装载成功、运行期崩，比直接拒绝贵。
 
 ---
@@ -298,9 +312,9 @@ unzip -p <1.16.5.jar> '*.class' | strings | grep -Eo 'func_[0-9]+_[a-zA-Z]+' | s
 
 | 事实 | 影响 | 验证 |
 | --- | --- | --- |
-| 1.14.4–1.16.5 制品是 MCP 名 + legacy SRG | 决定 L2 是否需要第三套命名权威 | `unzip -p <1.16.5.jar> '*.class' \| strings \| grep -Eo 'func_[0-9]+_[a-zA-Z]+' \| sort -u \| head` |
+| 每版本 legacy-SRG 成员表能否生成、体积多少、授权如何 | 决定 1.13–1.16.5 的工期（不再是「要不要做」） | 从 Forge 各版本 `mcp_config` 导一份 `func_`/`field_` → obf 表，量体积并与 183 的 471 个名抽样对齐 |
 | `neoforge.mods.toml` 具体从哪一版起 | L5/L6 的断点现在只能定界在 (1.20.4, 1.21] | 1.20.5、1.20.6 各一件 NeoForge 制品：`unzip -l <jar> \| grep -c neoforge.mods.toml` 与 `javap` 式扫 `net/neoforged` 引用数 |
-| 1.17 独有 `fmllegacy` 包根 | 决定 L3 是否单独成线 | `unzip -l <1.17.1-forge.jar> \| grep fmllegacy` |
+| 1.17 模组是否真的引用 `fmllegacy` | 决定 L3 是否单独成线 | 183 实测：Forge 自身字节 1222 条，**两件真实模组 0 条** → 目前无正面证据说明模组会引用它，L3 是否成线改由引导形态与入口点签名决定 |
 | 1.19.3 创造模式标签重写 | 决定 L4 内部是否需要再断 | 比对 1.19.2 / 1.19.3 的 `CreativeModeTab` 注册调用面 |
 | L6 内部是否有 DataComponents 断点 | 决定 1.20.5–1.21.11 是否要拆成两条 | 一件 1.20.5 NeoForge 制品里 `DataComponentType` 的引用 |
 | 26.4 是否存在 | 用户口径到 26.4；我们数据到 26.3 | `libs/version-tables/manifest.json` 的 `lineage` 未含 26.4 |
