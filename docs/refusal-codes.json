@@ -37,6 +37,7 @@
     {"code": "DEPENDENCY_RANGE_UNPARSEABLE", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-002", "zh_hint": "这个模组写的版本区间是合法写法，但加载器的求值器还读不了；游戏可以继续，这条依赖没有被核对。"},
     {"code": "DEPENDENCY_UNRESOLVABLE", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-028", "zh_hint": "这个模组要求的依赖版本范围解析不出来，按规则拒绝加载，游戏没有启动；这是模组本身的问题，请向该模组作者报告。"},
     {"code": "ELEMENT_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组用了加载器还不支持的注解元素；游戏可以继续，那处注入不会生效。"},
+    {"code": "ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH", "kind": "refusal", "category": "LOADER_DEFECT", "clause": "CLS-004", "zh_hint": "加载器给入口方法准备的实参类型与方法的形参对不上，这件模组这次没有加载；不是模组写错了。"},
     {"code": "ENTRYPOINT_ARGUMENT_SOURCE_MISSING", "kind": "refusal", "category": "LOADER_DEFECT", "clause": "CLS-004", "zh_hint": "加载器没能给这个模组的入口方法准备实参，这件模组这次没有加载；不是模组写错了。"},
     {"code": "ENTRYPOINT_ARGUMENT_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-004", "zh_hint": "这个模组的入口需要一种启动参数，加载器还不支持；游戏可以继续，它的初始化可能拿不到这些参数。"},
     {"code": "ENTRYPOINT_CLASS_ABSENT", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个模组的描述里写了一个入口类，但包里没有这个类；这件模组这次没有加载。"},
