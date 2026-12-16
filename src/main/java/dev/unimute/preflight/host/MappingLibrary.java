@@ -3,6 +3,8 @@ package dev.unimute.preflight.host;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -98,6 +100,68 @@ public final class MappingLibrary {
         record Hit(MappingLibrary library) implements Resolution {}
 
         record Absent(String code, String detail) implements Resolution {}
+    }
+
+    /**
+     * 一张**由调用方交进来的**表是什么来历：我们声明过的那一份 / 外部表 / 名字对得上但字节被换过 / 根本不在。
+     *
+     * <p>为什么要有它：命令行入口（{@code --mappings}）收的是**玩家自己的表**（Fabric 安装目录里的
+     * {@code mappings.tiny}），它的字节永远不会等于我们随仓的那份。拿它去对档案 sha 等于把「玩家用自己表」
+     * 判成错误——那是误杀；但也不能让它静默进来，否则「给错表不报错」那条裂缝又开了。
+     *
+     * <p>所以按<b>内容寻址</b>分四档，每档各自是一个值：
+     *
+     * <ul>
+     *   <li>{@link Supplied.Declared}：sha256 与清单里某一条相同——**就是**我们声明的那份（哪怕文件被改过名）；</li>
+     *   <li>{@link Supplied.Replaced}：文件名与清单某一-条相同、字节不同——有人换过或改坏了它，不许当声明表用；</li>
+     *   <li>{@link Supplied.External}：清单里没有它的字节——外部表，**不核过不等于「没有」**，也不等于「已核」；</li>
+     *   <li>{@link Supplied.Missing}：文件不在。</li>
+     * </ul>
+     *
+     * <p>清单本身取不到时不猜：一律 {@link Supplied.External}（无从声称它是我们的）。
+     */
+    public static Supplied classify(Path table) throws IOException {
+        if (!Files.isRegularFile(table)) {
+            return new Supplied.Missing();
+        }
+        String actual = MappingTables.sha256(Files.readAllBytes(table));
+        java.util.Optional<List<Entry>> entries = manifestOrEmpty();
+        if (entries.isEmpty()) {
+            return new Supplied.External(actual);
+        }
+        for (Entry entry : entries.get()) {
+            if (entry.sha256().equalsIgnoreCase(actual)) {
+                return new Supplied.Declared(entry.file(), entry.sha256(), entry.namespaces());
+            }
+        }
+        String name = table.getFileName().toString();
+        for (Entry entry : entries.get()) {
+            if (entry.file().equals(name)) {
+                return new Supplied.Replaced(entry.file(), entry.sha256(), actual);
+            }
+        }
+        return new Supplied.External(actual);
+    }
+
+    /** {@link #classify} 的四档；每一档的后续动作不同，所以是类型不是布尔。 */
+    public sealed interface Supplied {
+
+        /** 内容就是清单里声明的那一份。 */
+        record Declared(String file, String sha256, List<String> namespaces) implements Supplied {
+
+            public Declared {
+                namespaces = List.copyOf(namespaces);
+            }
+        }
+
+        /** 外部传入的表：清单里没有它的字节。 */
+        record External(String sha256) implements Supplied {}
+
+        /** 名字对得上、字节对不上：它声称是我们那份，却不是。 */
+        record Replaced(String file, String declaredSha256, String actualSha256) implements Supplied {}
+
+        /** 文件不在。 */
+        record Missing() implements Supplied {}
     }
 
     /** 按版本打开的两态版本；缺席返回 {@link Resolution.Absent}，不抛。 */
