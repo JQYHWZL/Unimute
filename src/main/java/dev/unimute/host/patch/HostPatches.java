@@ -25,8 +25,13 @@ public final class HostPatches {
     /** 装一次、只读。没有 donor 产物时什么都不装，只留一行说明。 */
     public static void install() {
         int tableRows = ForgeVanillaPatchTable.entries().size();
+        // 一次调用传两份：`StaticMemberPatch.install` 是整体替换表，分两次装会静默覆盖前一份。
+        // 能力成员（BlockEntity/Entity 的 getCapability）与 donor 无关，永远装。
+        java.util.List<StaticMemberPatch> patches = new java.util.ArrayList<>();
+        patches.add(new ForgeCapabilityMembers());
         if (!ForgePatchMembers.donorsBundled()) {
             // 缺口台账只在这里记一条：装载器构造时还不知道装配点会做什么，那一侧报过就是假账。
+            StaticMemberPatch.install(patches);
             dev.unimute.host.HostClassLoader.reportStaticMemberPatchUnavailable();
             System.out.println("static-member-patch unavailable code=" + HostLauncher.STATIC_MEMBER_PATCH_UNAVAILABLE
                     + " table-rows=" + tableRows + " donors=absent"
@@ -35,7 +40,8 @@ public final class HostPatches {
                     + "需要它们的模组会在链接期撞 NoSuchMethodError");
             return;
         }
-        StaticMemberPatch.install(List.of(new ForgePatchMembers(ForgePatchMembers.bundledDonors())));
+        patches.add(new ForgePatchMembers(ForgePatchMembers.bundledDonors()));
+        StaticMemberPatch.install(patches);
         System.out.println("static-member-patch installed classes=" + StaticMemberPatch.targetCount()
                 + " table-rows=" + tableRows + " donors=present");
     }
