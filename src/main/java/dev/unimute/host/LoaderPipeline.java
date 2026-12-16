@@ -1147,8 +1147,14 @@ public final class LoaderPipeline {
      * 在依赖判定眼里根本没带这两个模组——一条「声明的依赖不在装载集里」的 {@code DEPENDENCY_MISSING}
      * 把正常模组判死。这是**误杀**，不是缺口。
      *
+     * <p><b>内嵌层必须用外层同一个档</b>：档案与投影表都由装配点递下去，本方法不自己再取一次。
+     * 走无参入口（{@code collect(Path)}）就会按 {@code MappingProfile.minecraft1201()} 从头取一份，
+     * 于是同一次运行里外层按装配点的档、内嵌按 1.20.1——日志上看不出来，只有内嵌件的注入目标
+     * 落在一套不存在的名字上。
+     *
      * <p>合并顺序：外层在前（外层若已在转换结果里就跳过），内嵌按条目路径字典序——由
-     * {@link NestedModules#collect(Path)} 给的顺序决定，本方法不再排一次。
+     * {@link NestedModules#collect(Path, dev.unimute.preflight.host.MappingProfile,
+     * dev.unimute.convert.TargetProjection)} 给的顺序决定，本方法不再排一次。
      *
      * <p><b>同 id 的内嵌件不在这里去重。</b>去重会让一个真装了嵌套库的制品少掉整整一层，而日志里一个字都没有；
      * 判「同 id 算不算冲突」只有 {@link ModIdScopes} 一份判据：同一个父制品里两份同 id 是
@@ -1164,7 +1170,7 @@ public final class LoaderPipeline {
         if (!(converted instanceof Stage.Converted convertedStage)) {
             throw new IllegalStateException("单制品转换只能返回 Converted 或 Refused，实际 " + converted);
         }
-        NestedModules.Result nested = NestedModules.collect(path);
+        NestedModules.Result nested = NestedModules.collect(path, profile, targetProjection);
         if (nested instanceof NestedModules.Result.Refused refused) {
             return new Stage.Refused(List.of(refused.refusal()));
         }
