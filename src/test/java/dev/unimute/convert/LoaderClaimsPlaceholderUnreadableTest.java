@@ -121,24 +121,31 @@ class LoaderClaimsPlaceholderUnreadableTest {
         return ModJarBuilder.NEOFORGE_METADATA + "\n[properties]\n" + propertyLine + "\n";
     }
 
-    /** 合法 TOML：多行字符串里带 `=` 与方括号、跨行数组、依赖表——都不许被读成「读不完」。 */
+    /**
+     * 合法 TOML：行尾注释（含表头行上的）、多行字面量里带 `=`/方括号/`#`、跨行数组、依赖表。
+     *
+     * <p>行尾注释那一列是真事故：`[[mods]] #mandatory` 这种写法在 placebo / modernfix / xaerominimap 三件
+     * 真实制品里都有，第一版判据把表头行当成「既不是表头也不是键值对」，三件正常制品整件被判 Unreadable。
+     * 这条用例现在把它们钉在这里。
+     */
     private static final String ORDINARY_TOML = """
-            modLoader="javafml"
-            loaderVersion="[4,)"
+            # 行尾注释与多行字面量都是真实制品里最常见的形态
+            modLoader="javafml" #mandatory
+            loaderVersion="[4,)" #mandatory
             license="MIT"
             description='''
-            A description with = signs and [brackets] inside it.
+            A description with = signs, [brackets] and # inside it.
             '''
             icon=["assets/neomod/icon_1.png",
               "assets/neomod/icon_2.png"]
 
-            [[mods]]
-            modId="neomod"
+            [[mods]] #mandatory
+            modId="neomod" #mandatory
             version="1.2.3"
 
-            [[dependencies.neomod]]
+            [[dependencies.neomod]] #mandatory
             modId="neoforge"
-            type="required"
+            type="required" #mandatory
             versionRange="[47.1,48)"
             """;
 }

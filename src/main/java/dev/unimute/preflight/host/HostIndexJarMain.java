@@ -88,11 +88,20 @@ public final class HostIndexJarMain {
         try {
             code = run(args, out, err);
         } catch (LibraryPathUnresolved refused) {
-            // 判决行在 stdout：退出码 1 与「加载器崩溃」同数，只读退出码分不清这一次是拒绝还是崩了。
-            out.println(LIBRARY_PATH_UNRESOLVED + ": " + refused.getMessage());
-            code = EXIT_REFUSED;
+            code = failWith(refused, out);
         }
         System.exit(code);
+    }
+
+    /**
+     * 拒绝的结局：stdout 一行「码: 证据」+ 退出码 {@value #EXIT_REFUSED}。
+     *
+     * <p>判决行必须在 stdout：退出码 1 与「加载器崩溃」同数，只读退出码分不清这一次是拒绝还是崩了。
+     * 方法名是静态检查认得的那一个（{@code failWith}）：拒绝是一等结局，不许在 catch 里只剩一句日志。
+     */
+    static int failWith(LibraryPathUnresolved refused, PrintStream out) {
+        out.println(LIBRARY_PATH_UNRESOLVED + ": " + refused.getMessage());
+        return EXIT_REFUSED;
     }
 
     /**

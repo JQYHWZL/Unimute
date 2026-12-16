@@ -1155,19 +1155,24 @@ public final class LoaderClaims {
                 }
                 continue;
             }
-            if (bare.isEmpty() || bare.startsWith("#")) {
+            if (bare.isEmpty()) {
+                continue;
+            }
+            // 行尾注释是真实制品最常见的形态（`[[mods]] #mandatory`、`type="required" #mandatory`），
+            // 必须先剥掉再判形态——否则表头行会被当成「既不是表头也不是键值对」而整件制品被拒。
+            String content = stripComment(bare).strip();
+            if (content.isEmpty()) {
+                // 整行注释：这一行没有键值，但它被读过了。
                 continue;
             }
             if (arrayDepth > 0) {
-                arrayDepth = Math.max(0, arrayDepth + brackets(bare));
+                arrayDepth = Math.max(0, arrayDepth + brackets(content));
                 continue;
             }
-            if (bare.startsWith("[") && bare.endsWith("]")) {
+            if (content.startsWith("[") && content.endsWith("]")) {
                 // 表头：`[properties]` / `[[dependencies.foo]]`。它们不含任何键值。
                 continue;
             }
-            int comment = bare.indexOf('#');
-            String content = (comment < 0 ? bare : bare.substring(0, comment)).strip();
             int separator = content.indexOf('=');
             if (separator < 0) {
                 throw tomlUnreadable(format, descriptor, lineNumber, line, "既不是表头也不是键值对");
@@ -1206,6 +1211,31 @@ public final class LoaderClaims {
             }
         }
         return null;
+    }
+
+    /** 去掉行尾注释：只认引号**外面**的 `#`（`description = "a # b"` 里的不是注释）。 */
+    private static String stripComment(String line) {
+        boolean inDouble = false;
+        boolean inSingle = false;
+        for (int index = 0; index < line.length(); index++) {
+            char current = line.charAt(index);
+            if (inDouble) {
+                if (current == '"' && line.charAt(Math.max(0, index - 1)) != '\\') {
+                    inDouble = false;
+                }
+            } else if (inSingle) {
+                if (current == '\'') {
+                    inSingle = false;
+                }
+            } else if (current == '"') {
+                inDouble = true;
+            } else if (current == '\'') {
+                inSingle = true;
+            } else if (current == '#') {
+                return line.substring(0, index);
+            }
+        }
+        return line;
     }
 
     /** 数引号**外面**的方括号净层数：`description = "a[0]"` 里的方括号不是数组。 */
@@ -1436,11 +1466,6 @@ public final class LoaderClaims {
             }
         }
         return Optional.empty();
-    }
-
-    private static String stripComment(String line) {
-        int hash = line.indexOf('#');
-        return hash < 0 ? line : line.substring(0, hash);
     }
 
     /** 制品里带指定注解的类级注解的类（内部名，已排序）。 */
