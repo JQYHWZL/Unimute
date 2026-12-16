@@ -51,7 +51,9 @@ class ShimDefinedByOneLoaderTest {
             "net.fabricmc.loader.api.metadata.ModMetadata",
             "net.fabricmc.loader.api.metadata.ModOrigin",
             "net.fabricmc.loader.api.SemanticVersion",
-            "net.fabricmc.loader.api.Version");
+            "net.fabricmc.loader.api.Version",
+            "net.fabricmc.api.EnvType",
+            "net.fabricmc.api.ModInitializer");
 
     /** 探针类：由模组装载器定义，符号引用按 `mod → host → app` 解析，与真实模组同一条链。 */
     private static final String PROBE = "probe.ContainerProbe";
@@ -123,10 +125,40 @@ class ShimDefinedByOneLoaderTest {
         }
     }
 
+    /**
+     * 枚举跨加载器的 {@code ==} 必须仍成立。
+     *
+     * <p>为什么单独钉这一条：{@code net.fabricmc.loader} 那一族有 7 处引用 {@code net.fabricmc.api.EnvType}，
+     * 所以这两族必须同时交给应用加载器。只搬一族时，模组写 {@code FabricLoader.getInstance().getEnvironmentType()
+     * == EnvType.CLIENT} 会拿到「类型对、常量对象不同」的结果——**静默变假**，比 CCE 难查得多
+     * （没有异常，只是分支走错）。这条用例的失败形态就是它。
+     */
+    @Test
+    void envTypeEnumConstantsAreTheSameObjectsAcrossLoaders(@TempDir Path directory) throws Exception {
+        Path hostJar = emptyHostJar(directory.resolve("host.jar"));
+        Path modJar = probeModJar(directory);
+        ClassLoader app = HostClassLoader.class.getClassLoader();
+
+        try (HostClassLoader host = HostClassLoader.open(hostJar, Map.of());
+                ModClassLoader mod = ModClassLoader.open(PROBE_MOD_ID, modJar, host)) {
+            Class<?> modSide = Class.forName("net.fabricmc.api.EnvType", false, mod);
+            Class<?> ourSide = Class.forName("net.fabricmc.api.EnvType", false, app);
+            assertSame(ourSide, modSide, "EnvType 只能有一个定义者");
+            assertTrue(modSide.isEnum(), "EnvType 必须是枚举（上游就是枚举，模组按它 switch/比对）");
+            Object[] ours = ourSide.getEnumConstants();
+            Object[] theirSide = modSide.getEnumConstants();
+            assertEquals(ours.length, theirSide.length, "枚举常量个数必须一致");
+            assertTrue(ours.length > 0, "枚举里没有常量，这条判据形同未检查");
+            for (int index = 0; index < ours.length; index++) {
+                assertSame(ours[index], theirSide[index],
+                        "EnvType 的每个常量都必须是同一个对象：两侧不同的话，模组的 `== EnvType.CLIENT` 静默变假");
+            }
+        }
+    }
+
     /** 共享表同理：模组拿到的是应用侧对象，模组侧那份 {@code ObjectShare} 必须认它。 */
     @Test
-    void objectShareCrossesTheBoundary(@TempDir Path directory) throws Exception {
-        Path hostJar = emptyHostJar(directory.resolve("host.jar"));
+    void objectShareCrossesTheBoundary(@TempDir Path directory) throws Exception {        Path hostJar = emptyHostJar(directory.resolve("host.jar"));
         Path modJar = probeModJar(directory);
         try (HostClassLoader host = HostClassLoader.open(hostJar, Map.of());
                 ModClassLoader mod = ModClassLoader.open(PROBE_MOD_ID, modJar, host)) {
