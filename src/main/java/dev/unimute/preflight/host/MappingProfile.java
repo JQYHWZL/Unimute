@@ -495,7 +495,15 @@ public record MappingProfile(
         return Optional.ofNullable(byVersion().get(key));
     }
 
-    /** 真有档案的版本清单（升序）。消费方拿它做「不支持」的拒绝文案，不许自己另写一份。 */
+    /**
+     * 真有档案的版本清单（升序）。消费方拿它做「不支持」的拒绝文案，不许自己另写一份。
+     *
+     * <p><b>这一栏的含义是「我们真能服务这一版」，不是「我们手上有一份档案」。</b>
+     * 把还不能服务的版本列进来，等于对玩家承诺「我们能服务它」——那是另一种假绿：
+     * 拒绝文案会说「已支持」，运行起来却缺垫片、缺语料、缺引导链。
+     * 先写好但还不能服务的档案放 `libs/version-tables/profiles/`（数据，不进 classpath 索引），
+     * 等管线真能服务时把索引指过去。
+     */
     public static Set<String> supportedVersions() {
         return dev.unimute.preflight.version.ProfileSpecs.supportedVersions();
     }
