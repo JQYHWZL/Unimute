@@ -170,12 +170,21 @@ public final class MappingLibrary {
         if (entries.isEmpty()) {
             return new Resolution.Absent(MappingTables.ABSENT_CODE, MANIFEST_MISSING);
         }
-        java.util.Optional<Entry> selected = lookup(entries.get(), version, List.of(namespaces));
+        java.util.Optional<Chosen> selected = lookup(entries.get(), version, List.of(namespaces));
         if (selected.isEmpty()) {
             return new Resolution.Absent(MappingTables.ABSENT_CODE,
                     absenceDetail(entries.get(), version, List.of(namespaces)));
         }
-        return new Resolution.Hit(new MappingLibrary(version, load(selected.get())));
+        Chosen chosen = selected.get();
+        if (!chosen.entry().file().equals(chosen.preferred().file())) {
+            String notice = "mapping-library table=fallback requested=" + chosen.preferred().file()
+                    + " used=" + chosen.entry().file()
+                    + " reason=declared-but-not-shipped —— 清单首选那份没随这个发行物打进去，"
+                    + "退到同版本里另一张含同一组命名空间的表";
+            System.out.println(notice);
+            FALLBACKS.add(notice);
+        }
+        return new Resolution.Hit(new MappingLibrary(version, load(chosen.entry())));
     }
 
     /**
@@ -525,15 +534,43 @@ public final class MappingLibrary {
         return List.copyOf(values);
     }
 
-    /** 选择规则见 {@link #open}；「不猜」在这里落地。多个同样好的候选仍然抛（那是我们的数据自相矛盾）。 */
-    private static java.util.Optional<Entry> lookup(List<Entry> entries, String version, List<String> namespaces) {
+    /**
+     * 本次启动发生过的「清单首选那份没随包」记录（去重升序）。**启动摘要**读它，不只日志读——
+     * 玩家有权知道「这次用的是哪张表」，否则「表对不对」只能靠翻日志。
+     */
+    private static final List<String> FALLBACKS = java.util.Collections.synchronizedList(new ArrayList<>());
+
+    /** 启动摘要用：本次启动的退表记录（去重、升序）。 */
+    public static List<String> fallbackNotices() {
+        synchronized (FALLBACKS) {
+            return List.copyOf(new TreeSet<>(FALLBACKS));
+        }
+    }
+
+    /** 测试复位：这是进程内状态，两向用例必须各自从干净状态起跑（同 {@code MappingTables.resetForTest}）。 */
+    public static void resetNoticesForTest() {
+        FALLBACKS.clear();
+    }
+
+    /** 选中的那一条，以及**按清单首选**的那一条（两者不同 = 首选那份没随仓，已退到另一张）。 */
+    private record Chosen(Entry entry, Entry preferred) {}
+
+    /**
+     * 选择规则见 {@link #open}；「不猜」在这里落地。多个同样好的候选仍然抛（那是我们的数据自相矛盾）。
+     *
+     * <p>首选算出来之后还要问一句**这一份在不在这里**（{@link MappingTables#hasNamed}）：清单是语义，
+     * 发行物按策略只打一部分表。首选那份没打进去时退到同版本里另一张**真的在**、且含同一组命名空间的表，
+     * 并把这件事印出来；一张都不在就把首选原样交回，让 {@code load} 点着它的名字报缺席。
+     */
+    private static java.util.Optional<Chosen> lookup(
+            List<Entry> entries, String version, List<String> namespaces) throws IOException {
         Set<String> wanted = new LinkedHashSet<>(namespaces);
         List<Entry> sameVersion = entries.stream().filter(entry -> entry.version().equals(version)).toList();
         List<Entry> exact = sameVersion.stream()
                 .filter(entry -> new LinkedHashSet<>(entry.namespaces()).equals(wanted))
                 .toList();
         if (exact.size() == 1) {
-            return java.util.Optional.of(exact.get(0));
+            return settle(exact.get(0), sameVersion, wanted);
         }
         if (exact.size() > 1) {
             throw new IllegalStateException("语义清单里有两行命名空间完全相同（" + files(exact)
@@ -543,13 +580,30 @@ public final class MappingLibrary {
                 .filter(entry -> entry.namespaces().containsAll(wanted))
                 .toList();
         if (containing.size() == 1) {
-            return java.util.Optional.of(containing.get(0));
+            return settle(containing.get(0), sameVersion, wanted);
         }
         if (!containing.isEmpty()) {
             throw new IllegalStateException("语义清单里有多张表都含 " + wanted + "（" + files(containing)
                     + "）：不猜哪一张，请把命名空间写全到刚好一对");
         }
         return java.util.Optional.empty();
+    }
+
+    /** 首选那份在不在这里；不在就退到同版本里另一张**真的在**且含同一组命名空间的表。 */
+    private static java.util.Optional<Chosen> settle(
+            Entry preferred, List<Entry> sameVersion, Set<String> wanted) throws IOException {
+        if (MappingTables.hasNamed(preferred.file())) {
+            return java.util.Optional.of(new Chosen(preferred, preferred));
+        }
+        for (Entry candidate : sameVersion) {
+            if (candidate.file().equals(preferred.file()) || !candidate.namespaces().containsAll(wanted)) {
+                continue;
+            }
+            if (MappingTables.hasNamed(candidate.file())) {
+                return java.util.Optional.of(new Chosen(candidate, preferred));
+            }
+        }
+        return java.util.Optional.of(new Chosen(preferred, preferred));
     }
 
     private static List<String> files(List<Entry> entries) {

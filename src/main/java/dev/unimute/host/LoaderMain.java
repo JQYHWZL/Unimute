@@ -2495,6 +2495,11 @@ public final class LoaderMain {
         // 模组类投影用的是哪份表：`tables=0` 也要印（那时 source=none）——「表没装上」必须是一个可见形态，
         // 否则它只能靠 dump 与输入逐字节相同才看得出来。
         out.println(ModByteProjection.summaryLine());
+        // 本次退过表吗（清单首选那份没随发行物打进去）：这一行进**启动摘要**，不只进日志——
+        // 「这次用的是哪张表」是玩家的知情权，而不是我们内部的调试细节。
+        for (String notice : dev.unimute.preflight.host.MappingLibrary.fallbackNotices()) {
+            out.println(notice);
+        }
         // 计划期攒下的宿主缺口（跨父同名库未隔离等）：与启动摘要同一个台账，谁先读到谁打印，
         // 这样「只出计划不启动」的那条路上这些行也不会消失——否则同一批制品走两条路径会有两份不同的话。
         for (String gap : ModByteProjection.drainHostGaps()) {
