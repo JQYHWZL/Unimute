@@ -180,10 +180,13 @@ def recompute(version: str, entry: dict, plan: dict, cache: Path, out_dir: Path,
                     "--mappings-sha1", mapping_sha1]
     elif mapping_file is not None:
         command += ["--tiny", mapping_file, "--names-authority", "official"]
-    else:
-        # 没有官方映射的版本：名字是 jar 自己的混淆名，成员级不可判——清单里那张表就是
-        # `members=0` / `member.judgeable=false` 的形态，生成时也必须一档（`--no-members`）。
+    elif str(entry.get("source", {}).get("member.judgeable", "")).lower() == "false":
+        # 没有官方映射**且**清单自己说成员级不可判（1.13–1.14.3）：只有类行，`--no-members`。
+        # 这一档与下面 identity 档必须分开——两者都「没有映射表」，但一个不可判、一个自带官方名。
         command += ["--no-members", "--names-authority", "obfuscated"]
+    else:
+        # 去混淆版本（26.x）：jar 里就是官方名，成员级可判——按 identity 档生成，**不收窄到只有类行**。
+        command += ["--names-authority", "official"]
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode != 0:
         return {"state": "generator-failed", "detail": (result.stderr or result.stdout)[-400:],
