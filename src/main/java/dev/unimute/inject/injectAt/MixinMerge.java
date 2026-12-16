@@ -441,9 +441,13 @@ public final class MixinMerge {
             // 描述符必须跟 Copier 写出去的那份一致：合入后成员签名里凡是「混响类自身」的类型都会被换成宿主类，
             // 而发调用处压进第一个形参位的是宿主的 this。登记原样描述符会让两句话对不上——宿主类地址被塞进
             // 一个仍写着混响类的形参，校验器判 Argument 1: expected Lmixin; but found Lhost;。
+            // {@code ownerIsInterface} 必须照实报：宿主是接口（fabric 的 {@code OxidizableMixin} 就是往接口
+            // {@code class_5955} 里合一个 private static 处理器）时，调用点的符号引用必须是
+            // {@code InterfaceMethodref}——这里写死 false，JVM 在第一次调用就抛
+            // {@code IncompatibleClassChangeError: Method … must be InterfaceMethodref constant}。
             handlers.put(mixin.name().replace('/', '.') + "#" + key, new HandlerMethod(
                     hostInternal, methodNames.get(key), remap.descriptor(member.descriptor()),
-                    member.access(), false, member.coerced(), member.returnCoerced()));
+                    member.access(), isInterface(hostBytes), member.coerced(), member.returnCoerced()));
         }
         return new Applied(writer.toByteArray(), handlers);
     }
