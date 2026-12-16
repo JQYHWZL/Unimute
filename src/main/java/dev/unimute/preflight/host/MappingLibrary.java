@@ -235,6 +235,60 @@ public final class MappingLibrary {
     }
 
     /**
+     * 成员名从一个命名空间投到另一个：**名字 + 描述符缺一不可**。
+     *
+     * <p>只按名字或只按描述符定位成员会命中同描述符的另一条（私有助手、lambda 体与公开实现同签名是常态），
+     * 而落点错一处的症状是「注入成功、打在没人走的方法里」——所以这条查询的入参是四件套，
+     * 少一件就没有答案，不是「宽松一点也行」。
+     *
+     * <p>实现只有一份：{@code NamespaceViews.projectMethod}（{@code preflight/host} 那一栏的成员级唯一实现）。
+     * 类名与描述符都接受点分或斜杠形态，返回的是**目标命名空间的斜杠形态**。
+     */
+    public Optional<String> project(
+            String from, String to, String owner, String memberName, String descriptor) {
+        table.requireKnown(from);
+        table.requireKnown(to);
+        return table.views.projectMethod(from, to, canonical(owner), memberName, descriptor);
+    }
+
+    /**
+     * 不带 owner 的成员查询：按 (名字, 描述符) 在全表里找，**唯一才回答**。
+     *
+     * <p>给「手上只有 SRG 名与描述符、没有声明类」的消费方（shim 生成器、refmap 裸名）用。
+     * 三条结局各自是值：唯一命中 / 确实没有 / 多条不猜——折成一个空值会让「同名多条」被读成「不存在」，
+     * 而这两件事的后续动作相反。
+     */
+    public BareMember lookupBare(String from, String to, String memberName, String descriptor) {
+        table.requireKnown(from);
+        table.requireKnown(to);
+        List<String> candidates = table.bareCandidates(from, to, memberName, descriptor);
+        if (candidates.isEmpty()) {
+            return new BareMember.Absent(memberName, descriptor);
+        }
+        return candidates.size() == 1
+                ? new BareMember.Unique(candidates.get(0))
+                : new BareMember.Ambiguous(List.copyOf(candidates));
+    }
+
+    /** 无 owner 成员查询的三态。没有第四态（没有「部分命中」这种东西）。 */
+    public sealed interface BareMember {
+
+        /** 全表只有一条对得上。 */
+        record Unique(String target) implements BareMember {}
+
+        /** 表里没有这一条（覆盖判据见 {@link #coverage}：UNCOVERED 时这个否定不构成证据）。 */
+        record Absent(String name, String descriptor) implements BareMember {}
+
+        /** 同名 + 同描述符多条：不猜，原样交回调用方。 */
+        record Ambiguous(List<String> candidates) implements BareMember {
+
+            public Ambiguous {
+                candidates = List.copyOf(candidates);
+            }
+        }
+    }
+
+    /**
      * 某个类在某个命名空间里登记过的成员；表里没有这个类就是空表。
      *
      * <p>名字与描述符都是该命名空间的写法，种类由描述符形态判定（{@code (} 开头是方法）——
@@ -479,6 +533,7 @@ public final class MappingLibrary {
         private final Map<String, Set<String>> classesByNamespace = new LinkedHashMap<>();
         private final Map<String, List<String>> rootsByNamespace = new LinkedHashMap<>();
         private final Map<String, Map<String, List<MemberFact>>> membersByNamespaceOwner = new LinkedHashMap<>();
+        private final Map<String, List<HostNameMappings.MemberEntry>> rowsByPair = new java.util.concurrent.ConcurrentHashMap<>();
 
         private Table(Entry entry, HostNameMappings.NamespaceViews views) {
             this.entry = entry;
@@ -583,6 +638,32 @@ public final class MappingLibrary {
                 byOwner = membersByNamespaceOwner.computeIfAbsent(namespace, this::readMembers);
             }
             return byOwner.getOrDefault(className, List.of());
+        }
+
+        /** 全表按 (名字, 描述符) 找目标名；走的是 {@code pair()} 的成员对照，不另建索引。 */
+        private List<String> bareCandidates(String from, String to, String memberName, String descriptor) {
+            List<String> found = new ArrayList<>();
+            for (HostNameMappings.MemberEntry row : rowsOfPair(from, to)) {
+                if (row.name().equals(memberName) && row.descriptor().equals(descriptor)) {
+                    found.add(row.mappedName());
+                }
+            }
+            found.sort(java.util.Comparator.naturalOrder());
+            return List.copyOf(new java.util.LinkedHashSet<>(found));
+        }
+
+        /**
+         * 一对命名空间的成员行，按 (owner, 名字, 描述符) 去重：{@code pair()} 把同一份成员表同时喂给
+         * methods 与 fields，同一行会出现两次——描述符形态就是这两类成员的区别。
+         */
+        private List<HostNameMappings.MemberEntry> rowsOfPair(String from, String to) {
+            return rowsByPair.computeIfAbsent(from + '\u0000' + to, key -> {
+                Map<String, HostNameMappings.MemberEntry> distinct = new java.util.LinkedHashMap<>();
+                for (HostNameMappings.MemberEntry row : pairOf(from, to).memberEntries()) {
+                    distinct.putIfAbsent(row.owner() + ' ' + row.name() + ' ' + row.descriptor(), row);
+                }
+                return List.copyOf(distinct.values());
+            });
         }
 
         /** 一次索引：按 owner 归并成员。{@code pair()} 把同一份成员表同时喂给 methods 与 fields，所以按 (名字, 描述符) 去重。 */
