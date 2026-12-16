@@ -161,6 +161,15 @@ public final class Refusals {
     public static final String MIXIN_SLICE_UNSUPPORTED = MIXIN_SLICE_MALFORMED;
 
     /**
+     * 版本声明表（{@code contracts/version-identity.json}）读不到，或表里没有要问的那个身份。
+     *
+     * <p>为什么归加载器缺陷：这张表是我们的契约，模组只是问「你是什么版本」。表缺、表坏、表里没这一行，
+     * 都是我们自己没准备好，不是模组写错。产出点见 {@code dev.unimute.host.shims.LoaderIdentity}：
+     * {@code versionOf(String)}（表里没有该 id）与 {@code readContract()}（表根本没找到）。
+     */
+    public static final String VERSION_IDENTITY_ABSENT = "VERSION_IDENTITY_ABSENT";
+
+    /**
      * 同一个宿主插槽被多个模组以排他策略（{@code OVERWRITE}）占用。
      *
      * <p>归 {@code MOD_CONFLICT}：每个模组单独存在时预检都通过，组合之后不可能同时生效——这是两件制品之间
@@ -859,6 +868,7 @@ public final class Refusals {
     }
 
     private static final java.util.Set<String> DECLARED_CODES = java.util.Set.of(
+            VERSION_IDENTITY_ABSENT,
             MEMBER_NAMESPACE_DECLARATION_ABSENT,
             MEMBER_NAMESPACE_REFERENCE_STALE,
             PLAN_REGISTRATION_ID_TWICE,
