@@ -531,8 +531,28 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      */
     @Override
     protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+        String internal = name.replace('.', '/');
         Class<?> loaded = findLoadedClass(name);
-        if (loaded == null && classes.find(name.replace('.', '/')).isPresent()) {
+        if (loaded == null && HostClassLoader.identityOwned(internal)) {
+            // 身份族**父优先，不吃模组自带的那一份**：模组 jar 里带一份同名接口是常见形态
+            // （fabric-loader 的 API、jar-in-jar 里混进来的 mixin），child-first 会让模组加载器自己 define 一份，
+            // 于是模组侧对宿主交出去的对象强转就是「两个名字一模一样的 ClassCastException」——
+            // 与「同一接口两个定义者」是同一条不变量（真机 head 57c46bb2）。
+            try {
+                loaded = getParent().loadClass(name);
+            } catch (ClassNotFoundException hostAbsent) {
+                // 宿主没有这个类：模组自带的是它唯一的一份（典型：整包 mixin 库里我们没垫的类）。
+                // 这时用模组自己那份是正确的结局，但必须说出来——静默会让人以为这族只有我们在提供。
+                if (classes.find(internal).isPresent()) {
+                    System.out.println("identity-class-from-mod name=" + internal + " mod=" + modId
+                            + " reason=宿主没有这个类，用模组自带的那一份");
+                    loaded = findClass(name);
+                } else {
+                    throw hostAbsent;
+                }
+            }
+        }
+        if (loaded == null && classes.find(internal).isPresent()) {
             // <b>模组自己的类必须 child-first</b>：它就在本加载器的类集合里，而本加载器是唯一会给它跑
             // ModByteProjection 的地方。父层（宿主加载器）若答得上来，返回的是**没有投影过的原字节**，
             // 于是模组代码里仍是 mojmap 名，撞上宿主 intermediary 类型就报 NoSuchFieldError——
