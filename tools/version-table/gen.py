@@ -439,6 +439,28 @@ def library_jar_paths(version_json, libraries_root):
     return paths, absent
 
 
+def library_records(version_json, libraries_root):
+    """每条库 jar 的「来源 + 指纹」：坐标、相对路径、自算 sha256、官方下载地址、字节数。
+
+    只记**真取到的那几份**：没取到的记进 `libraries.absent`（那是「缺」），这里不出行（不能把没取到的写成 0）。
+    """
+    doc = json.load(open(version_json, "r", encoding="utf-8"))
+    rows = []
+    for lib in doc.get("libraries", []):
+        artifact = (lib.get("downloads") or {}).get("artifact")
+        if not artifact or not artifact.get("path"):
+            continue
+        rel = artifact["path"]
+        path = os.path.join(libraries_root, rel)
+        if not os.path.exists(path):
+            continue
+        with open(path, "rb") as handle:
+            digest = hashlib.sha256(handle.read()).hexdigest()
+        rows.append((lib.get("name", ""), rel, digest, artifact.get("url") or "-",
+                     str(os.path.getsize(path))))
+    return rows
+
+
 def prefix_index(packages):
     """包前缀（内部名写法，以 / 结尾）→ 命中它的类名集合，用于写覆盖范围。"""
     counts = {}
@@ -558,6 +580,7 @@ def main(argv=None):
 
     lib_names = set()
     absent_libs = []
+    library_record_name, library_record_digest = "", ""
     if args.version_json:
         paths, absent = library_jar_paths(args.version_json, args.libraries_root or "")
         absent_libs = sorted(absent)
@@ -567,6 +590,20 @@ def main(argv=None):
                     if entry.endswith(".class") and not entry.startswith("META-INF/"):
                         owner = entry[:-6]
                         lib_names.add(classmap.get(owner, owner))
+
+    if args.version_json:
+        records = library_records(args.version_json, args.libraries_root or "")
+        if records:
+            record_path = os.path.join(
+                args.out_dir, "%s-%s.libraries.tsv" % (args.version, args.namespace))
+            library_record_name = os.path.basename(record_path)
+            body = ["# 每个库 jar 的来源与指纹（自算 sha256；url 来自该版本的官方 version json）",
+                    "coordinate	path	sha256	url	size"]
+            body.extend("\t".join(row) for row in records)
+            payload = ("\n".join(body) + "\n").encode("utf-8")
+            with open(record_path, "wb") as handle:
+                handle.write(payload)
+            library_record_digest = hashlib.sha256(payload).hexdigest()
 
     class_set = {r[1] for r in rows if r[0] == "CLASS"}
     for name in sorted(lib_names - class_set):
@@ -632,6 +669,9 @@ def main(argv=None):
             classes, sum(1 for r in rows if r[0] != "CLASS"), member_stats),
         "libraries.count": str(len(lib_names)),
         "libraries.absent": str(len(absent_libs)),
+        # 库面也要能复算：每个 jar 的来源与指纹落一份旁表，manifest 里只放它的名字与 sha256。
+        "libraries.record": library_record_name if library_record_name else "-",
+        "libraries.record.sha256": library_record_digest if library_record_digest else "-",
         # 名字的权威性单独一栏：没有官方映射的版本，这里写 obfuscated，命名空间也写成 obf，
         # 判定侧因此不会把混淆名当官方名用（它要的是 mojmap/intermediary 的表）。
         "names.authority": args.names_authority,
