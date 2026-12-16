@@ -86,7 +86,8 @@ public final class VersionTables {
         this.lineage = lineage;
         this.tables = tables;
         this.aliases = aliases;
-        this.absent = absent;
+        // 排序后的不可变视图：报表里印出来的缺席清单必须每次一样，否则「同一棵树两次跑出两行」就没法对比。
+        this.absent = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(absent));
     }
 
     /** 版本顺序（旧 → 新），原样来自 manifest。 */
@@ -205,21 +206,12 @@ public final class VersionTables {
                 throw new TableRejected(XVersionCodes.TABLE_REJECTED,
                         "同一 (version, namespace) 出现两张表：" + entryKey);
             }
-            java.util.Optional<String> absentReason = absentReason(node, manifestPath);
-            if (absentReason.isPresent()) {
-                Path file = root.resolve(path);
-                if (Files.isRegularFile(file)) {
-                    throw new TableRejected(XVersionCodes.TABLE_REJECTED,
-                            manifestPath + ": 表 " + entryKey + " 声明了 " + ABSENT_KEY + "，但文件就在 " + path
-                                    + "：清单说没随仓、磁盘上有，两边只能有一边说真话");
-                }
-                absent.put(entryKey, absentReason.get());
-                declaredVersions.add(version);
+            declaredVersions.add(version);
+            if (recordAbsent(root, node, manifestPath, entryKey, path, absent)) {
                 continue;
             }
             Loaded loaded = readTable(root, node, manifestPath);
             tables.put(key(loaded.table().identity().version(), loaded.table().identity().namespace()), loaded);
-            declaredVersions.add(loaded.table().identity().version());
         }
         for (String version : declaredVersions) {
             if (!lineage.contains(version)) {
@@ -238,20 +230,32 @@ public final class VersionTables {
     }
 
     /**
-     * 表条目的 {@value #ABSENT_KEY}：缺席理由。缺这个键就是「该随仓」，返回空；写了就**不许是空串**——
-     * 一句空理由与「没写」在报表上不可区分，而这两件事的后续动作相反（一个去补表，一个去看清单）。
+     * 这条表条目是不是「声明了没随仓」：是就登记并返回真，不是就返回假（由调用方去读字节）。
+     *
+     * <p>三种坏形态都在这里拒绝：理由为空（一句空理由与「没写」在报表上不可区分，而两者后续动作相反）、
+     * 声明了 absence 却又有文件（清单说没随仓、磁盘上有，只能有一边说真话）。
      */
-    private static java.util.Optional<String> absentReason(JsonNode node, Path manifestPath) {
-        JsonNode absentNode = node.get(ABSENT_KEY);
-        if (absentNode == null) {
-            return java.util.Optional.empty();
-        }
-        if (!absentNode.isTextual() || absentNode.asText().isBlank()) {
-            throw new TableRejected(XVersionCodes.TABLE_REJECTED,
-                    manifestPath + ": " + node.path("path").asText("") + " 的 " + ABSENT_KEY
-                            + " 必须是一句非空的缺席理由");
-        }
-        return java.util.Optional.of(absentNode.asText());
+    private static boolean recordAbsent(
+            Path root,
+            JsonNode node,
+            Path manifestPath,
+            String entryKey,
+            String path,
+            Map<String, String> absent) {
+        java.util.Optional.ofNullable(node.get(ABSENT_KEY)).ifPresent(declared -> {
+            if (!declared.isTextual() || declared.asText().isBlank()) {
+                throw new TableRejected(XVersionCodes.TABLE_REJECTED,
+                        manifestPath + ": " + entryKey + " 的 " + ABSENT_KEY + " 必须是一句非空的缺席理由");
+            }
+            if (Files.isRegularFile(root.resolve(path))) {
+                throw new TableRejected(XVersionCodes.TABLE_REJECTED,
+                        manifestPath + ": 表 " + entryKey + " 声明了 " + ABSENT_KEY + "，但文件就在 " + path
+                                + "：清单说没随仓、磁盘上有，两边只能有一边说真话");
+            }
+            absent.put(entryKey, declared.asText());
+        });
+        // 「登记进 absent 了」就是缺席；没登记就是该随仓。这里不按 null 有无分支，那一格由登记表本身回答。
+        return absent.containsKey(entryKey);
     }
 
     /**
@@ -319,7 +323,9 @@ public final class VersionTables {
         String declared = requireText(node, "sha256", where).toLowerCase(java.util.Locale.ROOT);
         Path file = root.resolve(path);
         if (!Files.isRegularFile(file)) {
-            throw new TableRejected(XVersionCodes.TABLE_REJECTED, where + ": 表文件不存在 " + path);
+            throw new TableRejected(XVersionCodes.TABLE_REJECTED,
+                    where + ": 清单**说这条随仓**（没有 " + ABSENT_KEY + " 键），但磁盘上没有 " + path
+                            + "：这一格与「声明了没随仓」不是一回事——前者是清单与磁盘漂了，后者是我们明知没有");
         }
         // 表可以是 .tsv 或 .tsv.gz：指纹始终取解压后那份内容（见 SymbolTable#bytesOf）。
         byte[] bytes = SymbolTable.bytesOf(file);
