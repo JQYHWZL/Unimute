@@ -62,8 +62,28 @@ class CodeTableProvisionalSectionTest {
                 "provisional 的码必须先是登记过的码，否则「已知不可达」记的是一个不存在的码：" + unknown);
     }
 
-    /** 跑一遍真对账：provisional 条目必须出现在报告里，且**不**落在三类里（它是单列的一节）。 */
+    /**
+     * 夹具树方向：一棵只复制了别的码的小树，不该因为「provisional 的码不在它里面」而红。
+     *
+     * <p>这条是 CI 上实测踩出来的：`CodeTableReconciliationTest#detectsAllThreeKindsOfDriftOnAFixtureTree`
+     * 的小树里没有 `DECLARE_SCHEMA_UNSUPPORTED`，第一版把全局 `PROVISIONAL` 照单全收，于是那棵树平白多出一条违规。
+     */
     @Test
+    void aTreeWithoutTheProvisionalCodeSeesNoProvisionalEntryAndNoViolation() {
+        Set<String> fixtureCodes = Set.of("SOME_FIXTURE_CODE");
+
+        assertEquals(
+                List.of(),
+                CodeTableReconciliation.applicableProvisional(fixtureCodes),
+                "夹具树里没有这个码时不许把它列进来，否则那棵树会平白多一条违规");
+        assertEquals(
+                List.of(),
+                CodeTableReconciliation.provisionalProblems(
+                        CodeTableReconciliation.applicableProvisional(fixtureCodes), fixtureCodes),
+                "没有适用条目的树不该有 provisional 违规");
+    }
+
+    /** 跑一遍真对账：provisional 条目必须出现在报告里，且**不**落在三类里（它是单列的一节）。 */    @Test
     void theRunningReportListsItSeparatelyFromTheThreeFindings() throws IOException {
         CodeTableReconciliation.Report report =
                 CodeTableReconciliation.run(Path.of(System.getProperty("unimute.repoRoot", ".")));
