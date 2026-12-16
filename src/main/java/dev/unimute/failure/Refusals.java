@@ -344,6 +344,18 @@ public final class Refusals {
     public static final String MAPPING_TABLE_UNPINNED = "MAPPING_TABLE_UNPINNED";
 
     /**
+     * 本次安装里根本找不到某张必需的映射表（按内容寻址的前缀一张都没命中）：**拒绝加载**。
+     *
+     * <p>归 {@code LOADER_DEFECT}：表是加载器自带的数据，缺了它只能说明这次安装不完整，
+     * 不是模组写错。与 {@link #MAPPING_TABLE_SHA_MISMATCH} / {@link #MAPPING_TABLE_UNPINNED} 分开：
+     * 那两条是「拿到了但不对/没登记」，这条是「一张都没有」。三者合成一个码，读报表的人分不清该重下发行包、
+     * 还是该补清单、还是该查自己的安装。
+     *
+     * <p>detail 必须给出查过的位置（jar 与目录两张表）与要找的前缀。
+     */
+    public static final String MAPPING_TABLE_ABSENT = "MAPPING_TABLE_ABSENT";
+
+    /**
      * 描述文件里有字段的类型或格式写错了，或者同一个名字声明了两遍。
      *
      * <p><b>什么情况才算命中</b>：字段类型不对 / 同一 modId 在同一制品里出现两遍。
@@ -813,6 +825,7 @@ public final class Refusals {
             UNMAPPED_DECLARATIONS,
             MAPPING_TABLE_SHA_MISMATCH,
             MAPPING_TABLE_UNPINNED,
+            MAPPING_TABLE_ABSENT,
             MOD_METADATA_AMBIGUOUS,
             MOD_METADATA_MISSING,
             MOD_METADATA_UNREADABLE,

@@ -1,0 +1,56 @@
+{
+  "generated_top_level": 320,
+  "nested_included": 179,
+  "skipped": 157,
+  "placeholders": 93,
+  "files_with_super_ctor_defaults": 1,
+  "files_with_assumed_noarg_super": 15,
+  "reasons": {
+    "nested-depth2-skipped": 23,
+    "synthetic-name": 23,
+    "record-needs-declaration": 33,
+    "enum-needs-constants": 20,
+    "super-without-unique-ctor": 43,
+    "types-unresolved": 9,
+    "super-unresolved": 6
+  },
+  "manual_by_category": {
+    "nested-depth>1": 23,
+    "not-a-defect": 23,
+    "record": 33,
+    "enum": 20,
+    "super-ctors": 43,
+    "unresolved-types": 9,
+    "unresolved-super": 6
+  },
+  "upstream_sha256": {
+    "forge-1.20.1-47.4.28-universal": "9a6e4341cb5fc92ac6efdea4a9bc7e83cdec75c0f996f9af376c58af7ea7bf97",
+    "fmlloader-1.20.1-47.4.28": "9c26db7ee5ae50e0d3d493fe2f07dd4a10d61c1e678203af97986e45c269f414",
+    "fmlcore-1.20.1-47.4.28": "2c947ee5f7a9263acf0080a940d1f333f16b0ad2f8a8f63bc1ac0fc123a9836e",
+    "forgespi-7.0.1": "2298eaba25d066afd9b329de7f75e7bf78ef47f3045e6ecb0e40428d875e4b84",
+    "eventbus-6.2.33": "c9c9aab0979e08a0489fc497ba433276648d5192608e53535bad881dfe14d712",
+    "accesstransformers-8.0.4": "3225e2a513f658df686fe8b2ae5b4808525851a2c238ce65e38847cc4ffc6441",
+    "JarJarFileSystems-0.3.19": "beaa1875dd433f2dd152395c3e3c52ef2bb99f20b74860a07d70f7c4626e56d4",
+    "modlauncher-10.0.9": "a9b3dcde1434d02702a251ef1d0671dbc90250b349778e1c27151d86c2a4aa81",
+    "securejarhandler-2.1.10": "7ec9207f47bc8847a16566b9a3b4ced8d073c49592897eb30ce2aaf643fdfcab"
+  },
+  "unmapped_minecraft_names": {
+    "com/mojang/serialization/Codec": 36,
+    "com/mojang/serialization/DynamicOps": 6,
+    "com/mojang/serialization/Lifecycle": 6,
+    "com/mojang/serialization/DataResult": 3,
+    "com/mojang/brigadier/suggestion/SuggestionsBuilder": 3,
+    "com/mojang/datafixers/util/Either": 3,
+    "com/mojang/authlib/GameProfile": 2,
+    "com/mojang/brigadier/tree/RootCommandNode": 2,
+    "com/mojang/brigadier/tree/CommandNode": 2,
+    "com/mojang/brigadier/CommandDispatcher": 2,
+    "com/mojang/brigadier/arguments/ArgumentType": 2,
+    "com/mojang/brigadier/StringReader": 2,
+    "com/mojang/brigadier/context/CommandContext": 2,
+    "com/mojang/serialization/codecs/BaseMapCodec": 1,
+    "com/mojang/serialization/MapLike": 1,
+    "com/mojang/brigadier/Command": 1,
+    "com/mojang/brigadier/builder/ArgumentBuilder": 1
+  }
+}
