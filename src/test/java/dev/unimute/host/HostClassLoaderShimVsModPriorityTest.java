@@ -106,9 +106,14 @@ class HostClassLoaderShimVsModPriorityTest {
 
             assertSame(host, loaded.getClassLoader(),
                     "模组里没有这个类时必须由垫片兜底：这是模组优先路径的另一半，两条都要有正向用例");
-            assertTrue(loaded.getDeclaredMethods().length > 0,
-                    "垫片那份有方法表；拿到的若是别的类，这条会红");
-            assertTrue(HostClassLoader.shimBytes(internal).isPresent(), "兜底的字节来源必须真是我们的垫片");
+            assertFalse(mod.contains(FABRIC_API_CLASS),
+                    "前置事实：模组确实不带这个类——否则测的是模组赢那一条");
+            // 形态证据不能靠反射：垫片的方法签名引用 MC 类型，空宿主 jar 下 {getDeclaredMethods} 会去解析
+            // net.minecraft.class_6862 并抛 HOST_CLASS_ABSENT（CI 实测过）。用字节判：垫片那份的类名就是它。
+            byte[] shimBytes = HostClassLoader.shimBytes(internal).orElseThrow(
+                    () -> new AssertionError("兜底的字节来源必须真是我们的垫片：" + internal));
+            assertEquals(FABRIC_API_CLASS, new org.objectweb.asm.ClassReader(shimBytes).getClassName().replace('/', '.'),
+                    "垫片字节必须就是这个名字的类，不能是别处的同名文件");
         }
     }
 
