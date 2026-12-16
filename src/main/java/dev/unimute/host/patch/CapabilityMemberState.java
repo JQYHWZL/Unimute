@@ -2,6 +2,8 @@ package dev.unimute.host.patch;
 
 import com.google.common.collect.MapMaker;
 import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.Map;
 import java.util.Objects;
 import java.util.WeakHashMap;
@@ -46,6 +48,16 @@ public final class CapabilityMemberState {
         return attach(ENTITIES, entity, "Entity");
     }
 
+    /** 给这个方块实体挂一个能力提供者（后续能力注册侧的入口；同一实例上按注册顺序转发）。 */
+    public static void registerForBlockEntity(Object blockEntity, ICapabilityProvider provider) {
+        attached(BLOCK_ENTITIES, blockEntity, "BlockEntity").register(provider);
+    }
+
+    /** 给这个实体挂一个能力提供者（同上）。 */
+    public static void registerForEntity(Object entity, ICapabilityProvider provider) {
+        attached(ENTITIES, entity, "Entity").register(provider);
+    }
+
     /**
      * 懒建 + 并发只建一份。
      *
@@ -54,8 +66,13 @@ public final class CapabilityMemberState {
      */
     private static ICapabilityProvider attach(
             Map<Object, ICapabilityProvider> table, Object instance, String family) {
+        return attached(table, instance, family);
+    }
+
+    private static InstanceCapabilities attached(
+            Map<Object, ICapabilityProvider> table, Object instance, String family) {
         Objects.requireNonNull(instance, family + " 实例不得为空：能力状态必须挂在真实实例上");
-        return table.computeIfAbsent(instance, holder -> new InstanceCapabilities(family));
+        return (InstanceCapabilities) table.computeIfAbsent(instance, holder -> new InstanceCapabilities(family));
     }
 
     /**
@@ -68,6 +85,7 @@ public final class CapabilityMemberState {
     static final class InstanceCapabilities implements ICapabilityProvider {
 
         private final String family;
+        private final List<ICapabilityProvider> providers = new CopyOnWriteArrayList<>();
 
         private InstanceCapabilities(String family) {
             this.family = family;
@@ -78,9 +96,29 @@ public final class CapabilityMemberState {
             return family;
         }
 
+        private void register(ICapabilityProvider provider) {
+            providers.add(Objects.requireNonNull(provider, "能力提供者不得为空"));
+        }
+
+        /**
+         * 按注册顺序转发，语义照垫片里 {@code CapabilityDispatcher#getCapability}：
+         * 任一提供者返回 {@code null} 就抛（上游那句「return {@code LazyOptional.empty()} instead!」），
+         * 第一个 {@code isPresent()} 的即为答案，全都不认得就是空。
+         *
+         * <p><b>不对 {@code capability} 做空检查</b>：上游没有这一条，我们不发明判据。
+         */
         @Override
         public <T> LazyOptional<T> getCapability(Capability<T> capability, class_2350 facing) {
-            Objects.requireNonNull(capability, "能力类型不得为空：查什么能力必须说清楚");
+            for (ICapabilityProvider provider : providers) {
+                LazyOptional<T> answer = provider.getCapability(capability, facing);
+                if (answer == null) {
+                    throw new IllegalStateException("能力提供者 " + provider.getClass().getTypeName()
+                            + " 的 getCapability 返回了 null；应当返回 LazyOptional.empty()");
+                }
+                if (answer.isPresent()) {
+                    return answer;
+                }
+            }
             return LazyOptional.empty();
         }
     }
