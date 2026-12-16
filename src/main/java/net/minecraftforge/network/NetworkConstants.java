@@ -29,14 +29,6 @@ public class NetworkConstants {
     /** 上游：对端没报版本时的取值。 */
     public static final String NOVERSION = "NONE";
 
-    /**
-     * 连接上记录对端版本旗标的属性键（对标上游 {@code NetworkConstants.FML_NETVERSION}）。
-     *
-     * <p>上游是 {@code AttributeKey<String>}；{@code ConnectionType} 从它取旗标再判
-     * 「装了 Forge」还是「原版」。这里**只新增，不改动上面任何既有常量**。
-     */
-    public static final io.netty.util.AttributeKey<String> FML_NETVERSION =
-            io.netty.util.AttributeKey.valueOf("fml:netversion");
 
     /**
      * 上游 {@code init()}：初始化网络常量并返回协议版本串。

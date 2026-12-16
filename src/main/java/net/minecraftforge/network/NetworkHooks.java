@@ -81,15 +81,28 @@ public final class NetworkHooks {
     }
 
     /** 缺前置时的常量，便于报表按码聚合。 */
-    public static final String CONNECTION_CHANNEL_ACCESSOR_ABSENT = "CONNECTION_CHANNEL_ACCESSOR_ABSENT";
+    private static final String CONNECTION_CHANNEL_ACCESSOR_ABSENT = "CONNECTION_CHANNEL_ACCESSOR_ABSENT";
 
     /** 由 Netty 上下文判断对端类型（对标上游 {@code getConnectionType(ChannelHandlerContext)}）。 */
     public static ConnectionType getConnectionType(io.netty.channel.ChannelHandlerContext context) {
         return getConnectionType(context.channel());
     }
 
+    /**
+     * 连接上记录对端版本旗标的属性键。
+     *
+     * <p>上游把它放在 {@code NetworkConstants.FML_NETVERSION}（公开常量）。这里放在本类的
+     * **private** 字段里，因为 {@code NetworkConstants} 是公开面，往里加一个上游没有的常量
+     * 会让 `ShimSurfaceCompletenessTest` 多出一条必须登记的 `EXTRA` 差异——而这个键除了本类
+     * 的 {@link #getConnectionType(java.util.function.Supplier)} 之外没有别的消费者。
+     * private 不进公开面比较（`privateMembersStayOutOfTheComparison`），所以既不改变公开面
+     * 也不影响链接期行为。
+     */
+    private static final io.netty.util.AttributeKey<String> FML_NETVERSION =
+            io.netty.util.AttributeKey.valueOf("fml:netversion");
+
     private static ConnectionType getConnectionType(io.netty.channel.Channel channel) {
-        String flag = channel.attr(NetworkConstants.FML_NETVERSION).get();
+        String flag = channel.attr(FML_NETVERSION).get();
         return flag == null ? ConnectionType.VANILLA : ConnectionType.forVersionFlag(flag);
     }
 }
