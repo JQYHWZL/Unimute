@@ -212,6 +212,7 @@ public final class CodeTableReconciliation {
             }
             countReferences(file, mainReferences, null, refusalValues, gapValues);
             collectBareLiterals(file, refusalCodes, declaredValues, constantNameOfValue, gapValues, report);
+            collectDuplicateDefinitions(file, refusalCodes, declaredValues, report);
             collectUnregisteredEmissions(
                     file, refusalCodes, declaredValues, eventSet, ledgerSet, hostValues, codeConstants, report);
         }
@@ -576,6 +577,32 @@ public final class CodeTableReconciliation {
                     file.path() + ":" + file.lineOf(literal.start()),
                     "产出点写的是裸字符串，没引用常量",
                     "机械改成引用 " + constant));
+        }
+    }
+
+    /**
+     * 同一枚码的<b>第二处定义</b>：{@code static final String X = "REGISTERED_CODE";} 写在码表之外。
+     *
+     * <p>为什么单列一条：这类声明在语法上是「有声明」，于是裸串检查（只看产出点实参）与三类检查
+     * （只看拒绝汇实参）都看不见它；但它把码串复制到了第二个地方——改码表时只改一处，两处就开始漂移。
+     * {@code preflight/host/MappingTables#ABSENT_CODE} 就是这样躺了很久：产品一直在抛
+     * {@code MAPPING_TABLE_ABSENT}，而码表里根本没有这个名字。
+     */
+    private static void collectDuplicateDefinitions(
+            SourceFile file, Set<String> registered, Set<String> declared, Report report) {
+        for (Literal literal : file.literals()) {
+            String value = literal.value();
+            if (!registered.contains(value) && !declared.contains(value)) {
+                continue;
+            }
+            if (!isDeclarationInitializer(file, literal)) {
+                continue;
+            }
+            report.bareLiterals.add(new Finding(
+                    value,
+                    file.path() + ":" + file.lineOf(literal.start()),
+                    "码串在码表之外又定义了一遍（同一个码两处定义）",
+                    "改成引用码表里的常量（Refusals.X / CapabilityGapCodes.Code.X.code()），别把码串抄第二份"));
         }
     }
 
