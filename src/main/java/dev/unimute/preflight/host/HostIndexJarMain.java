@@ -405,9 +405,14 @@ public final class HostIndexJarMain {
                     }
                 }
                 if (!found) {
-                    if (!allowMissingLibraries) {
+                    if (libraryManifest == null && !allowMissingLibraries) {
                         // 缺一件库 = 索引少一整片类，而下游会把这些类读成「这一版本来就没有」，转而去怪模组。
-                        // 所以默认拒绝产出：要么补齐库，要么显式声明「这一轮就按缺的跑」。
+                        // 所以**由这一侧产出台账时**默认拒绝产出：要么补齐库，要么显式声明「这一轮就按缺的跑」。
+                        //
+                        // 调用方给了 --library-manifest（CI 走这条）时不由这一侧判：那份台账是它跑出来的，
+                        // natives 之类的平台变体在它那边已经被按规则排除并记成 excluded-by-rule，条数与理由
+                        // 都以它为准。这一侧再判一次，就是「一份判断两处实现」——实测会把 netty 的
+                        // linux-aarch_64 变体判成缺件，让整次索引生成拒绝。
                         throw new LibraryPathUnresolved(coordinate, relative,
                                 "在 " + libraryRoots.size() + " 个 --library-root 下都找不到");
                     }
