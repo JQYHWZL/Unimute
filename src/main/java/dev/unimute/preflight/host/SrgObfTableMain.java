@@ -52,7 +52,50 @@ public final class SrgObfTableMain {
         if (!"build".equals(args[0])) {
             throw new IllegalArgumentException("不认识的子命令: " + args[0]);
         }
-        build(options);
+        try {
+            build(options);
+        } catch (NestedJarUnsupported nested) {
+            failWith(nested);
+        }
+    }
+
+    private static void failWith(NestedJarUnsupported nested) {
+        failWith(nested, System.out, System::exit);
+    }
+
+    /**
+     * 拒绝的结局：**先印判决行**（{@code REFUSED <码>: <人话>}），**再**退出 {@value #EXIT_REFUSED}。
+     *
+     * <p>只看退出码分不清「拒绝 / 崩溃 / 参数错」（1 与 JVM 未捕获异常同数），所以码必须在退出**之前**
+     * 落到 stdout；顺序颠倒等于把「静默继续」换成了「静默退出」，运维一样无法归因。
+     * 流与退出动作拆成参数，是为了让用例走同一条路：捕获那一刻的 stdout 与退出码，断言判决行已经在了。
+     */
+    static void failWith(
+            NestedJarUnsupported nested, java.io.PrintStream out, java.util.function.IntConsumer exit) {
+        out.println("REFUSED " + NESTED_JAR_CODE + ": " + nested.getMessage());
+        out.flush();
+        exit.accept(EXIT_REFUSED);
+    }
+
+    /** 输入里的制品带着一张这一扫读不到的类表（嵌套 jar）时的退出码：拒绝，不是做完，也不是崩了。 */
+    static final int EXIT_REFUSED = 1;
+
+    /** 见到嵌套 jar 就拒绝时印的码名（与上面那个退出码同一行出现，读日志的人一眼可判）。 */
+    static final String NESTED_JAR_CODE = "SRG_OBF_TABLE_SCAN_NESTED_JAR";
+
+    /**
+     * 扫到的制品里有嵌套 jar（Fabric 的 JiJ：{@code META-INF/jars/*.jar}）。
+     *
+     * <p>{@link #readMembers} 只读外层条目：嵌套里的类是它的盲区，而「核对过的成员数」「客户端 jar 的类数」
+     * 两个数照样会被写成产物的 provenance。跳过的东西变成了产品输入，所以见到嵌套 jar 就带码拒绝。
+     */
+    static final class NestedJarUnsupported extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        NestedJarUnsupported(String artifact, String entry) {
+            super(artifact + " 里的 " + entry + " 是嵌套 jar，而这一步只读外层条目："
+                    + "嵌套里的类与成员一条都不参与核对，provenance 却照样把它们写成「核过了」");
+        }
     }
 
     private static void build(Map<String, List<String>> options) throws IOException {
@@ -379,7 +422,13 @@ public final class SrgObfTableMain {
         }
     }
 
-    private static JarMembers readMembers(Path jar, TreeSet<String> wanted) throws IOException {
+    /**
+     * 读 {@code wanted} 这几个类的成员表；顺带核一件事——这个 jar 里有没有我们读不到的嵌套 jar。
+     *
+     * <p>包内可见是给用例的：这条路（外层条目 + 嵌套 jar 拒绝）必须由**产品走的同一个方法**来验，
+     * 另写一个测试专用的读法就等于验了另一条路。
+     */
+    static JarMembers readMembers(Path jar, TreeSet<String> wanted) throws IOException {
         Map<String, Members> tables = new TreeMap<>();
         int classEntries = 0;
         try (ZipFile zip = new ZipFile(jar.toFile())) {
@@ -387,6 +436,10 @@ public final class SrgObfTableMain {
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
                 String name = entry.getName();
+                if (name.endsWith(".jar")) {
+                    // 嵌套 jar 里的类是这一扫的盲区：不拒绝就等于把「没看见」写成「没有」。
+                    throw new NestedJarUnsupported(jar.getFileName().toString(), name);
+                }
                 if (!name.endsWith(".class")) {
                     continue;
                 }

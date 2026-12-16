@@ -475,6 +475,19 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
         /** 上游无参构造器（模组最常见的第一行就是 {@code new ForgeConfigSpec.Builder()}）。 */
         public Builder() {}
 
+        /**
+         * 对 builder 做一段配置的回调（对标上游 {@code ForgeConfigSpec.Builder.BuilderConsumer}）。
+         *
+         * <p>上游形态是 {@code public interface BuilderConsumer { void accept(Builder); }}，
+         * 声明在 {@code Builder} 里、只有一个抽象成员，所以是函数式接口——模组的
+         * {@code .configure(...)} 一族写法可以直接传 lambda / 方法引用。
+         */
+        @FunctionalInterface
+        public interface BuilderConsumer {
+
+            void accept(Builder builder);
+        }
+
         /** 给下一个声明加一行注释；注释只影响配置文件的可读性，不影响取值。 */
         public Builder comment(String comment) {
             pendingComments.add(Objects.requireNonNull(comment, "comment"));

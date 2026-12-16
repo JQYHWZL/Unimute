@@ -1,0 +1,635 @@
+package dev.unimute.preflight.host;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * 自建映射表库的**第一阶段**：一个入口 + 四个查询，后端只有 tiny。
+ *
+ * <h2>它替掉的是什么</h2>
+ *
+ * <p>此前「哪张表给哪个版本、哪个命名空间」这件事散在四处：{@code SrgMapping} 按文件名前缀试、
+ * {@code ClassNamespaceProjection} 按另一个前缀试、{@code LoaderMain} 从命令行收、{@code MappingProfile.sources}
+ * 声明了却没人读。于是「档案说用 A 表、命令行给 B 表」不报错。这里把「给我 (版本, 命名空间)」收成一个入口：
+ *
+ * <pre>{@code
+ * MappingLibrary library = MappingLibrary.open("1.20.1", "mojmap", "intermediary");
+ * library.project("mojmap", "intermediary", "net/minecraft/client/Minecraft");
+ * }</pre>
+ *
+ * <h2>表自足：查询不接受「命名空间清单」这类喂料</h2>
+ *
+ * <p>调用方只说「查这个命名空间里的这个名字」，命名空间集合、覆盖前缀、行数全部由表自己给出：
+ * 命名空间读表头、覆盖前缀与行数由类行现算。清单（{@code libs/maps/manifest.json}）只负责三件表里读不出来的事——
+ * <b>这张表属于哪个版本</b>、<b>它该是哪一对命名空间</b>、<b>它的 sha256 是多少</b>。
+ *
+ * <p>{@code rows} 与 {@code coverage} 两栏的逐项一致由 {@code MappingManifestTest} 在构建期钉住；
+ * 运行期只核 sha256 与表头命名空间（这两条决定「选中的是不是这份数据」，错了就该停）。
+ *
+ * <h2>为什么只有 tiny 一个后端</h2>
+ *
+ * <p>tiny 是「两个命名空间对照」，version-table 是「单命名空间符号清单」——语义不同，不许用一个接口假装它们一样
+ * （{@code libs/version-tables/} 的后端放第二批）。所以这个类只认 tiny v2 表头，读到别的东西是坏表，不是「另一种表」。
+ *
+ * <h2>查不到 ≠ 不存在</h2>
+ *
+ * <p>查询返回空只说明**这张表里没有这一行**。要回答「目标真的不存在」还是「我们根本没看过那个包」，
+ * 用 {@link #coverage(String, String)}：{@link Coverage#UNCOVERED} 那一侧的否定不能当成事实。
+ */
+public final class MappingLibrary {
+
+    /** 语义清单的文件名（与 {@code libs/maps/*.tiny} 同目录，发行物里同在 {@code META-INF/unimute/maps/}）。 */
+    public static final String MANIFEST_FILE = "manifest.json";
+
+    /** 清单格式版本：字段改名就要涨这个数，读不懂就拒绝，不猜。 */
+    public static final int FORMAT_VERSION = 1;
+
+    /** 本类认的唯一后端。版本表后端是另一种语义，见类注释。 */
+    public static final String BACKEND = "tiny-v2";
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private final String version;
+    private final Table table;
+
+    private MappingLibrary(String version, Table table) {
+        this.version = version;
+        this.table = table;
+    }
+
+    /**
+     * 按「版本 + 命名空间」打开一张表。
+     *
+     * <p>选择规则写死，不许猜：清单里**命名空间集合完全相同**的那一行优先；没有完全相同的，才取唯一一张
+     * 包含全部所需命名空间的表；有多张、或一张都没有，都拒绝并列出清单里到底有什么。
+     *
+     * @throws MappingTables.MissingTableException 清单里没有这个组合（{@value MappingTables#ABSENT_CODE}）
+     * @throws MappingTables.RefusedException      表的实际字节与清单登记的 sha256 不符
+     *                                             （{@value MappingTables#SHA_MISMATCH_CODE}）
+     */
+    public static MappingLibrary open(String version, String... namespaces) throws IOException {
+        return switch (find(version, namespaces)) {
+            case Resolution.Hit hit -> hit.library();
+            case Resolution.Absent absent -> throw new MappingTables.MissingTableException(
+                    absent.code(), absent.detail());
+        };
+    }
+
+    /**
+     * 「打开」的两态：命中，或缺席（带码 + 证据）。
+     *
+     * <p>缺席为什么是值而不是异常：它是**这次没有表**这个事实，不是程序出错。消费方（SRG 合成链、类级投影）
+     * 对它的结局是「如实记一笔、然后按没有投影继续走」，而 try/catch 会把这个结局伪装成「异常被吞」——
+     * 本仓的静态检查（SC002/SC004）正是靠这一点抓「静默降级」，所以这里把两态做成类型。
+     * **字节与清单对不上**不走这条路：那是加载器缺陷，照样抛（{@code RefusedException}）。
+     */
+    public sealed interface Resolution {
+
+        record Hit(MappingLibrary library) implements Resolution {}
+
+        record Absent(String code, String detail) implements Resolution {}
+    }
+
+    /** 按版本打开的两态版本；缺席返回 {@link Resolution.Absent}，不抛。 */
+    public static Resolution find(String version, String... namespaces) throws IOException {
+        java.util.Optional<List<Entry>> entries = manifestOrEmpty();
+        if (entries.isEmpty()) {
+            return new Resolution.Absent(MappingTables.ABSENT_CODE, MANIFEST_MISSING);
+        }
+        java.util.Optional<Entry> selected = lookup(entries.get(), version, List.of(namespaces));
+        if (selected.isEmpty()) {
+            return new Resolution.Absent(MappingTables.ABSENT_CODE,
+                    absenceDetail(entries.get(), version, List.of(namespaces)));
+        }
+        return new Resolution.Hit(new MappingLibrary(version, load(selected.get())));
+    }
+
+    /**
+     * 不给版本号的入口：**清单里只有一个版本声明了这组命名空间**时才用，其它情况一律拒绝。
+     *
+     * <p>为什么需要它：{@code convert} 那一栏的消费方（SRG 两表合成链、官方名→intermediary 类级投影）
+     * 在调用点拿不到目标版本——它们按制品逐个跑，版本是装配层的事。此前它们靠「文件名前缀唯一」来选表，
+     * 那正是这条改造要消掉的「按名字猜」。这里把猜测换成一条判据：**清单里只有一版这么声明，才认那一版**；
+     * 多版声明就列出来拒绝，因为「挑一版」在数据层是没有依据的。
+     */
+    public static MappingLibrary openDeclared(String... namespaces) throws IOException {
+        return switch (findDeclared(namespaces)) {
+            case Resolution.Hit hit -> hit.library();
+            case Resolution.Absent absent -> throw new MappingTables.MissingTableException(
+                    absent.code(), absent.detail());
+        };
+    }
+
+    /** 按「清单里唯一声明了这组命名空间的那一版」打开的两态版本；缺席返回 {@link Resolution.Absent}，不抛。 */
+    public static Resolution findDeclared(String... namespaces) throws IOException {
+        java.util.Optional<List<Entry>> maybeEntries = manifestOrEmpty();
+        if (maybeEntries.isEmpty()) {
+            return new Resolution.Absent(MappingTables.ABSENT_CODE, MANIFEST_MISSING);
+        }
+        List<Entry> entries = maybeEntries.get();
+        Set<String> wanted = new LinkedHashSet<>(List.of(namespaces));
+        Set<String> versions = new TreeSet<>();
+        for (Entry entry : entries) {
+            if (entry.namespaces().containsAll(wanted)) {
+                versions.add(entry.version());
+            }
+        }
+        if (versions.size() != 1) {
+            return new Resolution.Absent(
+                    MappingTables.ABSENT_CODE,
+                    versions.isEmpty()
+                            ? "语义清单 " + MANIFEST_FILE + " 里没有任何一张表同时含 " + wanted
+                                    + "；清单登记过的版本=" + versions(entries)
+                            : "语义清单 " + MANIFEST_FILE + " 里 " + versions + " 这几个版本都声明了 " + wanted
+                                    + "：不给版本号就无法定哪一版");
+        }
+        return find(versions.iterator().next(), namespaces);
+    }
+
+    private static String absenceDetail(List<Entry> entries, String version, List<String> namespaces) {
+        return "语义清单 " + MANIFEST_FILE + " 里没有版本 " + version + " 且同时含 " + namespaces + " 的表；"
+                + "清单登记过的版本=" + versions(entries) + "，这个版本的表=" + files(
+                        entries.stream().filter(entry -> entry.version().equals(version)).toList());
+    }
+
+    /**
+     * 语义清单：找不到是**一个值**（空），读到了但读不懂/不合格式才是异常。
+     *
+     * <p>这一格必须与「表缺席」同一个结局：没有清单时同样无从选表，消费方该拿到的是
+     * {@link Resolution.Absent}（带码），而不是一个异常——异常会被下游当成「我们崩了」，
+     * 而定性应当是「这次没有可用的表」。
+     */
+    private static java.util.Optional<List<Entry>> manifestOrEmpty() throws IOException {
+        return MappingTables.findNamed(MANIFEST_FILE)
+                .map(found -> parse(found.text(), found.label()));
+    }
+
+    private static List<Entry> manifestEntries() throws IOException {
+        return manifestOrEmpty().orElseThrow(() -> new MappingTables.MissingTableException(
+                MappingTables.ABSENT_CODE, MANIFEST_MISSING));
+    }
+
+    private static final String MANIFEST_MISSING =
+            "libs/maps/" + MANIFEST_FILE + " 读不到：没有语义清单就无从知道「哪个版本用哪张表」，"
+                    + "而按文件名猜正是这条改造要消掉的做法";
+
+    /** 这个库服务的目标 Minecraft 版本。 */
+    public String version() {
+        return version;
+    }
+
+    /** 本库的后端；第一阶段恒为 {@value #BACKEND}。 */
+    public String backend() {
+        return BACKEND;
+    }
+
+    /** 选中那张表的语义 + 事实（清单里写的与表里数的）。 */
+    public TableFact table() {
+        return table.fact();
+    }
+
+    /**
+     * 选中那张表的**解析视图**（tiny 后端的唯一解析实现：{@code fromTinyV2AllPairs}）。
+     *
+     * <p>给「要把两张表联结起来」的消费方（SRG 的两表合成链）用：它需要按源命名空间取成员行，
+     * 而四个查询是「按类问」的，表达不了一次跨两表的联结。给视图而不是给原文，是为了不让消费方
+     * 再写一份 tiny 解析——这一栏本来就有六份，改造的目的就是减，不是加。
+     */
+    public HostNameMappings.NamespaceViews views() {
+        return table.views;
+    }
+
+    /**
+     * 某个类在某个命名空间里的写法；表里没有就是空。
+     *
+     * <p>入参点分与斜杠都收，返回**斜杠形态**（与 tiny 表内容、与 JVM 内部名同一个约定）；
+     * 点分形态由调用方自己转，转换只该有一处。
+     */
+    public Optional<String> classIn(String namespace, String className) {
+        String internal = canonical(className);
+        return table.classesIn(namespace).contains(internal) ? Optional.of(internal) : Optional.empty();
+    }
+
+    /**
+     * 类名从一个命名空间投到另一个；表里没有这个类就是空。
+     *
+     * <p>{@code from}/{@code to} 必须同时出现在这张表的表头里，否则抛
+     * {@link IllegalArgumentException}（{@code NAMESPACE_PAIR_ABSENT}）——「这一对不存在」与
+     * 「这个类没映射」是两种事，折成一个空值会让下游把缺表读成缺名字。
+     */
+    public Optional<String> project(String from, String to, String className) {
+        String internal = canonical(className);
+        table.requireKnown(from);
+        table.requireKnown(to);
+        return table.views.projectClass(from, to, internal);
+    }
+
+    /**
+     * 某个类在某个命名空间里登记过的成员；表里没有这个类就是空表。
+     *
+     * <p>名字与描述符都是该命名空间的写法，种类由描述符形态判定（{@code (} 开头是方法）——
+     * tiny 的 {@code m}/{@code f} 行本来就是靠这个分的，而按 {@code pair()} 装出来的表两种成员共用一份 map。
+     */
+    public List<MemberFact> members(String namespace, String className) {
+        return table.membersIn(namespace, canonical(className));
+    }
+
+    /**
+     * 这个前缀在不在表的覆盖范围里。
+     *
+     * <p>{@link Coverage#UNCOVERED} 的意思只有一个：**我们没看过那个包**，所以从这张表里查不到东西不构成
+     * 「它不存在」的证据。这正是 {@code ViewCoverage} 三档里的第三档，不许折进「不存在」。
+     */
+    public Coverage coverage(String namespace, String prefix) {
+        return table.coverage(namespace, canonical(prefix));
+    }
+
+    /** 这个命名空间里量到的包根（升序）；{@code ""} 表示该侧保留上游混淆名、没有包结构。 */
+    public List<String> coverageRoots(String namespace) {
+        return table.coverageRoots(namespace);
+    }
+
+    /** 一行自述：读日志的人要能看出「这次查的是哪一份字节」。 */
+    public String describe() {
+        TableFact fact = table.fact();
+        return "mapping-library backend=" + BACKEND + " version=" + version
+                + " table=" + fact.file() + " sha256=" + fact.sha256()
+                + " namespaces=" + String.join(",", fact.namespaces())
+                + " rows.classes=" + fact.classes() + " rows.members=" + fact.members()
+                + " coverage=" + String.join(",", fact.coverage());
+    }
+
+    /**
+     * 覆盖判定的**证据**：不只一个布尔。
+     *
+     * <p>为什么必须有这几个数：{@code COVERED} 会被读成「全 jar 都看过了」，而实际只比了这一块。
+     * 于是裁定「不存在」时，读的人分不清「真的没有」与「我们只看了这个前缀」。把裁剩多少写出来，
+     * 那句话才有凭据——判据不能只有一个布尔，这是本仓记过很多次的那条。
+     *
+     * @param namespace    调用方问的那一侧
+     * @param prefix       规范化后的入参（{@code /} 分隔）
+     * @param root         实锤命中的包根；未覆盖时为空串
+     * @param area         两态，没有第三态「部分覆盖」——那等于替调用方猜这一格的否定有多硬
+     * @param classesBySide 本表**每个**命名空间落在 {@code root} 下的类数（左/右两侧各一个数）
+     * @param paired        其中两侧都有对照行的条数（{@code root} 之外的不算）
+     */
+    public record Coverage(
+            String namespace,
+            String prefix,
+            String root,
+            Area area,
+            java.util.Map<String, Integer> classesBySide,
+            int paired) {
+
+        public Coverage {
+            classesBySide = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(classesBySide));
+        }
+
+        /** 一行自述：{@code coverage=COVERED prefix=net/minecraft/ root=net/minecraft/ classes={mojmap=7095, intermediary=7405} paired=7423}。 */
+        public String describe() {
+            return "coverage=" + area + " prefix=" + (prefix.isEmpty() ? "(root)" : prefix)
+                    + " root=" + (root.isEmpty() ? "(none)" : root)
+                    + " classes=" + classesBySide + " paired=" + paired;
+        }
+    }
+
+    /** 覆盖两态。 */
+    public enum Area {
+        COVERED,
+        UNCOVERED
+    }
+
+    /** 一条成员事实：两个字段都是请求的那个命名空间的写法。 */
+    public record MemberFact(String name, String descriptor, HostNameMappings.MemberKind kind) {}
+
+    /** 一张表的自述：清单给的语义 + 表里现数的事实。 */
+    public record TableFact(
+            String file,
+            String sha256,
+            List<String> namespaces,
+            String from,
+            String to,
+            List<String> coverage,
+            int classes,
+            int members,
+            String source) {
+
+        public TableFact {
+            namespaces = List.copyOf(namespaces);
+            coverage = List.copyOf(coverage);
+        }
+    }
+
+    private static String canonical(String name) {
+        return name.replace('.', '/');
+    }
+
+    // ── 清单 ────────────────────────────────────────────────────────────────────────────
+
+    /** 清单里的一行；只装「表里读不出来」的语义与入口信息。 */
+    private record Entry(
+            String file,
+            String sha256,
+            String version,
+            List<String> namespaces,
+            String from,
+            String to,
+            String source) {}
+
+    private static List<Entry> parse(String text, String label) {
+        JsonNode root;
+        try {
+            root = JSON.readTree(text);
+        } catch (IOException malformed) {
+            throw new IllegalStateException("语义清单 " + label + " 不是合法 JSON：" + malformed, malformed);
+        }
+        int formatVersion = root.path("formatVersion").asInt(-1);
+        if (formatVersion != FORMAT_VERSION) {
+            throw new IllegalStateException("语义清单 " + label + " 的 formatVersion=" + formatVersion
+                    + "，本类只认 " + FORMAT_VERSION + "：读不懂就不猜");
+        }
+        List<Entry> entries = new ArrayList<>();
+        Set<String> files = new LinkedHashSet<>();
+        for (JsonNode node : root.path("tables")) {
+            Entry entry = entry(node, label);
+            if (!files.add(entry.file())) {
+                throw new IllegalStateException(
+                        "语义清单 " + label + " 里 " + entry.file() + " 登记了两遍：同一份文件只该有一行");
+            }
+            entries.add(entry);
+        }
+        if (entries.isEmpty()) {
+            throw new IllegalStateException("语义清单 " + label + " 里一张表都没有：清单在但没有内容，等于没有清单");
+        }
+        return List.copyOf(entries);
+    }
+
+    private static Entry entry(JsonNode node, String label) {
+        List<String> namespaces = textList(node, "namespaces", label);
+        if (namespaces.size() < 2) {
+            throw new IllegalStateException("语义清单 " + label + " 的一行 namespaces=" + namespaces
+                    + "：tiny 表至少两个命名空间，少于两个不是这张表");
+        }
+        return new Entry(
+                text(node, "file", label),
+                text(node, "sha256", label),
+                text(node, "version", label),
+                namespaces,
+                text(node, "from", label),
+                text(node, "to", label),
+                node.path("source").path("generator").asText(""));
+    }
+
+    private static String text(JsonNode node, String field, String label) {
+        String value = node.path(field).asText("");
+        if (value.isBlank()) {
+            throw new IllegalStateException("语义清单 " + label + " 有一行缺 " + field + "：" + node);
+        }
+        return value;
+    }
+
+    private static List<String> textList(JsonNode node, String field, String label) {
+        List<String> values = new ArrayList<>();
+        node.path(field).forEach(value -> values.add(value.asText("")));
+        if (values.isEmpty() || values.stream().anyMatch(String::isBlank)) {
+            throw new IllegalStateException("语义清单 " + label + " 有一行的 " + field + " 是空的：" + node);
+        }
+        return List.copyOf(values);
+    }
+
+    /** 选择规则见 {@link #open}；「不猜」在这里落地。多个同样好的候选仍然抛（那是我们的数据自相矛盾）。 */
+    private static java.util.Optional<Entry> lookup(List<Entry> entries, String version, List<String> namespaces) {
+        Set<String> wanted = new LinkedHashSet<>(namespaces);
+        List<Entry> sameVersion = entries.stream().filter(entry -> entry.version().equals(version)).toList();
+        List<Entry> exact = sameVersion.stream()
+                .filter(entry -> new LinkedHashSet<>(entry.namespaces()).equals(wanted))
+                .toList();
+        if (exact.size() == 1) {
+            return java.util.Optional.of(exact.get(0));
+        }
+        if (exact.size() > 1) {
+            throw new IllegalStateException("语义清单里有两行命名空间完全相同（" + files(exact)
+                    + "）：同一版本同一组命名空间只该有一张表");
+        }
+        List<Entry> containing = sameVersion.stream()
+                .filter(entry -> entry.namespaces().containsAll(wanted))
+                .toList();
+        if (containing.size() == 1) {
+            return java.util.Optional.of(containing.get(0));
+        }
+        if (!containing.isEmpty()) {
+            throw new IllegalStateException("语义清单里有多张表都含 " + wanted + "（" + files(containing)
+                    + "）：不猜哪一张，请把命名空间写全到刚好一对");
+        }
+        return java.util.Optional.empty();
+    }
+
+    private static List<String> files(List<Entry> entries) {
+        return entries.stream().map(Entry::file).toList();
+    }
+
+    private static List<String> versions(List<Entry> entries) {
+        Set<String> versions = new TreeSet<>();
+        entries.forEach(entry -> versions.add(entry.version()));
+        return List.copyOf(versions);
+    }
+
+    /** 选中的那一行 → 可查的表：先取到字节、再核 sha256、再核表头命名空间与清单一致。 */
+    private static Table load(Entry entry) throws IOException {
+        MappingTables.Resolution resolution = MappingTables.find(entry.file());
+        if (!(resolution instanceof MappingTables.Resolution.Hit hit)) {
+            throw new MappingTables.MissingTableException(
+                    MappingTables.ABSENT_CODE,
+                    "清单登记的 " + entry.file() + " 取不到：" + ((MappingTables.Resolution.Absent) resolution).detail());
+        }
+        String actual = MappingTables.sha256(hit.found().content());
+        if (!actual.equalsIgnoreCase(entry.sha256())) {
+            throw new MappingTables.RefusedException(
+                    MappingTables.SHA_MISMATCH_CODE,
+                    "表 " + entry.file() + " 的实际 sha256=" + actual + "，清单 " + MANIFEST_FILE
+                            + " 写的是 " + entry.sha256() + "：清单与字节对不上时，任何按这张表算出来的名字都不可信");
+        }
+        HostNameMappings.NamespaceViews views =
+                HostNameMappings.fromTinyV2AllPairs(hit.found().text(), hit.found().label());
+        if (!views.namespaces().equals(entry.namespaces())) {
+            throw new IllegalStateException("清单 " + MANIFEST_FILE + " 说 " + entry.file() + " 的命名空间是 "
+                    + entry.namespaces() + "，表头实际是 " + views.namespaces()
+                    + "：清单按表头选表，两者不符时选出来的那一张可能是另一对列");
+        }
+        return new Table(entry, views);
+    }
+
+    // ── 一张表 ──────────────────────────────────────────────────────────────────────────
+
+    /** 选中的那张表：查询内部用的类名集合与成员索引按需建一次。 */
+    private static final class Table {
+
+        private final Entry entry;
+        private final HostNameMappings.NamespaceViews views;
+        private final Map<String, Set<String>> classesByNamespace = new LinkedHashMap<>();
+        private final Map<String, List<String>> rootsByNamespace = new LinkedHashMap<>();
+        private final Map<String, Map<String, List<MemberFact>>> membersByNamespaceOwner = new LinkedHashMap<>();
+
+        private Table(Entry entry, HostNameMappings.NamespaceViews views) {
+            this.entry = entry;
+            this.views = views;
+        }
+
+        private TableFact fact() {
+            return new TableFact(
+                    entry.file(),
+                    entry.sha256(),
+                    views.namespaces(),
+                    entry.from(),
+                    entry.to(),
+                    coverageRoots(entry.to()),
+                    classesIn(entry.from()).size(),
+                    memberCount(),
+                    entry.source());
+        }
+
+        private void requireKnown(String namespace) {
+            if (!views.knowsNamespace(namespace)) {
+                throw new IllegalArgumentException("NAMESPACE_UNKNOWN: 表 " + entry.file() + " 的表头只有 "
+                        + views.namespaces() + "，没有 " + namespace);
+            }
+        }
+
+        private Set<String> classesIn(String namespace) {
+            requireKnown(namespace);
+            synchronized (classesByNamespace) {
+                return classesByNamespace.computeIfAbsent(namespace, this::readClassNames);
+            }
+        }
+
+        private Set<String> readClassNames(String namespace) {
+            List<String> others = views.namespaces().stream().filter(other -> !other.equals(namespace)).toList();
+            Set<String> names = new TreeSet<>();
+            for (String other : others) {
+                views.pair(namespace, other)
+                        .ifPresent(pair -> names.addAll(pair.classTable().keySet()));
+            }
+            return Set.copyOf(names);
+        }
+
+        private List<String> coverageRoots(String namespace) {
+            requireKnown(namespace);
+            synchronized (rootsByNamespace) {
+                return rootsByNamespace.computeIfAbsent(namespace, key -> {
+                    Set<String> roots = new TreeSet<>();
+                    classesIn(key).forEach(name -> roots.add(root(name)));
+                    return List.copyOf(roots);
+                });
+            }
+        }
+
+        /**
+         * 覆盖判定的证据组装：先定命中的包根，再按**这个根**数两侧各有多少类、其中多少真的成对。
+         *
+         * <p>计数只按命中的根裁（不是整张表）：这正是「先裁再比」——不裁的集合差会把第三方库算成新增。
+         */
+        Coverage coverage(String namespace, String prefix) {
+            String wanted = prefix.endsWith("/") ? prefix : prefix + "/";
+            java.util.Optional<String> matched = coverageRoots(namespace).stream()
+                    .filter(root -> root.isEmpty() || wanted.startsWith(root) || root.startsWith(wanted))
+                    .findFirst();
+            if (matched.isEmpty()) {
+                return new Coverage(namespace, prefix, "", Area.UNCOVERED, java.util.Map.of(), 0);
+            }
+            String root = matched.get();
+            java.util.Map<String, Integer> bySide = new java.util.LinkedHashMap<>();
+            for (String side : views.namespaces()) {
+                int count = 0;
+                for (String name : classesIn(side)) {
+                    if (under(root, name)) {
+                        count++;
+                    }
+                }
+                bySide.put(side, count);
+            }
+            int paired = 0;
+            for (String name : pairOf(entry.from(), entry.to()).classTable().keySet()) {
+                if (under(root, name)) {
+                    paired++;
+                }
+            }
+            return new Coverage(namespace, prefix, root, Area.COVERED, bySide, paired);
+        }
+
+        private HostNameMappings pairOf(String from, String to) {
+            return views.pair(from, to).orElseThrow(() -> new IllegalStateException(
+                    "表 " + entry.file() + " 没有 " + from + "→" + to + " 这一对（表头只有 " + views.namespaces() + "）"));
+        }
+
+        /** 空根 = 该侧没有包结构（混淆名），此时整张表都算在这个前缀下。 */
+        private static boolean under(String root, String name) {
+            return root.isEmpty() || name.startsWith(root);
+        }
+
+        private List<MemberFact> membersIn(String namespace, String className) {
+            requireKnown(namespace);
+            Map<String, List<MemberFact>> byOwner;
+            synchronized (membersByNamespaceOwner) {
+                byOwner = membersByNamespaceOwner.computeIfAbsent(namespace, this::readMembers);
+            }
+            return byOwner.getOrDefault(className, List.of());
+        }
+
+        /** 一次索引：按 owner 归并成员。{@code pair()} 把同一份成员表同时喂给 methods 与 fields，所以按 (名字, 描述符) 去重。 */
+        private Map<String, List<MemberFact>> readMembers(String namespace) {
+            List<String> others = views.namespaces().stream().filter(other -> !other.equals(namespace)).toList();
+            Map<String, Map<String, MemberFact>> merged = new LinkedHashMap<>();
+            for (String other : others) {
+                views.pair(namespace, other).ifPresent(pair -> {
+                    for (HostNameMappings.MemberEntry member : pair.memberEntries()) {
+                        merged.computeIfAbsent(member.owner(), owner -> new LinkedHashMap<>())
+                                .putIfAbsent(member.name() + "|" + member.descriptor(), new MemberFact(
+                                        member.name(),
+                                        member.descriptor(),
+                                        kindOf(member.descriptor())));
+                    }
+                });
+            }
+            Map<String, List<MemberFact>> byOwner = new LinkedHashMap<>();
+            merged.forEach((owner, members) -> byOwner.put(
+                    owner,
+                    members.values().stream()
+                            .sorted(Comparator.comparing(MemberFact::name).thenComparing(MemberFact::descriptor))
+                            .toList()));
+            return byOwner;
+        }
+
+        private int memberCount() {
+            Map<String, List<MemberFact>> all = readMembers(entry.from());
+            int total = 0;
+            for (List<MemberFact> members : all.values()) {
+                total += members.size();
+            }
+            return total;
+        }
+    }
+
+    /** 描述符形态就是 tiny 的 {@code m}/{@code f} 判别：方法带括号，字段是一个类型描述符。 */
+    private static HostNameMappings.MemberKind kindOf(String descriptor) {
+        return descriptor.startsWith("(") ? HostNameMappings.MemberKind.METHOD : HostNameMappings.MemberKind.FIELD;
+    }
+
+    /** 包根：两段为限（够把 {@code net/minecraft/} 与 {@code net/fabricmc/} 分开），无包名记 {@code ""}。 */
+    private static String root(String internalName) {
+        String[] parts = internalName.split("/");
+        if (parts.length <= 1) {
+            return "";
+        }
+        return parts.length == 2 ? parts[0] + "/" : parts[0] + "/" + parts[1] + "/";
+    }
+}

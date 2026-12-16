@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -137,10 +138,14 @@ class PlanSurvivorsTest {
     @Test
     void nestedModuleInsideAnInputArtifactPassesTheGuard(@TempDir Path directory) throws IOException {
         Path outer = directory.resolve("outer.jar");
-        LoaderPipeline.requireSurvivorsWithinArtifacts(
-                List.of(umIr("outer.jar!/META-INF/jars/inner.jar", "innermod")),
-                List.of(outer),
-                List.of("innermod"));
+        // 判据是「守卫认了这条内嵌模块」：它不抛就是放行。反例在同一族的另两条用例里（同一个 modId 两次、
+        // 制品不属于本次输入），三条只差一个变量，所以这条若恒抛/恒放都藏不住。
+        assertDoesNotThrow(
+                () -> LoaderPipeline.requireSurvivorsWithinArtifacts(
+                        List.of(umIr("outer.jar!/META-INF/jars/inner.jar", "innermod")),
+                        List.of(outer),
+                        List.of("innermod")),
+                "外层在本次输入里，内嵌模块必须放行");
     }
 
     /** 守卫反例：同一个 modId 两个幸存者必须被抓住（唯一性没做完）。 */

@@ -71,6 +71,25 @@ public final class HostIndexJarBuilder {
     public static final String PROVENANCE_ENTRY = "META-INF/unimute-host-index.properties";
 
     /**
+     * 逐包类数记账表：{@code 包<TAB>源 jar 类数<TAB>产物类数}，一行一个包，按包名升序。
+     *
+     * <p>为什么这张表必须进产物：源 jar 与产物<b>不在同一个命名空间</b>。{@code com/mojang/blaze3d/platform/NativeImage}
+     * 在 intermediary 里叫 {@code net/minecraft/class_1011}（官方 tiny 表里逐行可查），所以拿两份 jar 的包路径直接相减，
+     * 会把每一个被映射过的类都算成「少收了」——那不是缺口，是拿两套名字比大小。表按<b>投影后</b>的包记账，
+     * 于是逐包对照不需要读者再做一次命名空间换算；产物里多出来的包（overlay、垫片）也各占一行，不会被并进源那几行。
+     */
+    public static final String PACKAGE_LEDGER_ENTRY = "META-INF/unimute-host-index-packages.tsv";
+
+    /**
+     * 产物比源 jar 少收了类时的码。
+     *
+     * <p>它不是拒绝码（那条通道讲「哪个制品因为哪条条款被拒」），而是**生成期缺陷**：索引生成器自己收漏了类，
+     * 后面所有「这个类不存在」的结论都会集体错到模组头上。所以这条必须以一行带码的正文抛出来，
+     * 附逐包差额清单（哪个包、少哪几个类名），不许只报一个总数。
+     */
+    public static final String COVERAGE_GAP_CODE = "HOST_INDEX_COVERAGE_GAP";
+
+    /**
      * 垫片类清单：一个类一行（点分、升序）。
      *
      * <p>为什么必须单独一张表：从索引 jar 建索引时，一个 jar 只有一个来源种类，读不到每个类原来的来源。
@@ -92,10 +111,25 @@ public final class HostIndexJarBuilder {
      */
     public static final String SHIM_COMPLETE_ENTRY = "META-INF/unimute-shim-complete.tsv";
 
-    /** 垫片包前缀（L5 给的事实：同一只 loader jar 里 {@code dev/unimute/**} 是加载器本体，不是垫片）。 */
+    /**
+     * 垫片包前缀（L5 给的事实：同一只 loader jar 里 {@code dev/unimute/**} 是加载器本体，不是垫片）。
+     *
+     * <p><b>{@code org/apache/} 收窄成 {@code org/apache/logging/}，依据三条：</b>
+     * <ol>
+     *   <li>垫片树里 {@code org/apache/} 下只有两族：{@code logging/log4j}（10 个类，模组会链）
+     *       与 {@code maven/artifact/versioning}（2 个类，Maven 版本解析，构建期用，运行期没有模组会链）；</li>
+     *   <li>{@code org/apache/commons/**} 是上游库（commons-lang3/commons-io），归库面不归垫片面：
+     *       实测 42 件 1.20.1 制品里有 165 条引用落在 {@code org/apache/commons/**}，收窄前会被
+     *       {@link #isShimPackage} 记成「垫片需求」，于是「你没放库」被统计成「你缺垫片」；</li>
+     *   <li>运行时那份清单（{@code HostClassLoader.SHIM_PREFIXES}）本来就不含 {@code org/apache/}，
+     *       两处刻度不一致正是本文件第 105 行注释里点名的毛病。</li>
+     * </ol>
+     *
+     * <p>收窄对 log4j 的行为**不变**：{@code org/apache/logging/log4j/**} 仍在前缀内。
+     */
     private static final List<String> SHIM_PREFIXES = List.of(
-            "net/minecraftforge/", "net/fabricmc/", "org/spongepowered/", "org/apache/", "cpw/mods/",
-            "net/neoforged/");
+            "net/minecraftforge/", "net/fabricmc/", "org/spongepowered/", "org/apache/logging/",
+            "cpw/mods/", "net/neoforged/");
 
     /**
      * 这个类名是不是落在垫片包里（{@code net/minecraftforge/**} 这类）。
@@ -377,7 +411,8 @@ public final class HostIndexJarBuilder {
         Objects.requireNonNull(naming, "命名空间对照不得为空");
         Objects.requireNonNull(extraJars, "overlay 列表不得为空，没有就传 List.of()");
 
-        Map<String, SourceClass> sources = readClasses(source);
+        SourceScan scan = scanSource(source);
+        Map<String, SourceClass> sources = scan.classes();
         Map<String, byte[]> entries = new TreeMap<>();
         Map<String, String> ownerByEntry = new LinkedHashMap<>();
         for (SourceClass sourceClass : sources.values()) {
@@ -563,6 +598,10 @@ public final class HostIndexJarBuilder {
             entries.put(NAME_INDEX_ENTRY, (String.join("\n", nameIndex.rows()) + "\n")
                     .getBytes(StandardCharsets.UTF_8));
         }
+        // 逐包记账：源侧按**投影后**的包数，产物侧按条目路径数。这张表既是产物的一部分，
+        // 也是「产物收全了没有」这道闸门的读数来源——两处用同一个函数算，不许各写一份。
+        PackageLedger ledger = packageLedger(sources, naming, entries.keySet());
+        entries.put(PACKAGE_LEDGER_ENTRY, ledger.tsv());
         // 只数 .class 条目：这时 entries 里已经混进了对照表（TSV），把它丢进 ClassReader 会直接炸。
         int syntheticMembers = syntheticMembers(classOnly(entries));
         int methodsWithCode = methodsWithCode(classOnly(entries));
@@ -594,6 +633,16 @@ public final class HostIndexJarBuilder {
                 + "source.shim.jars=" + (shimJar == null ? 0 : 1) + "\n"
                 + "source.shim.classes=" + shimClasses.size() + "\n"
                 + "source.shim.classes.complete=" + verifiedShimClasses.size() + "\n"
+                // 源 jar 的 .class 条目原始条数与「留名排除」条数：`source.classes` 只有在这两个数一起印出来时
+                // 才不是「我们收完的数」——读者能自己拿 `unzip -l | grep -c '\.class$'` 对上 raw 那一格。
+                + "source.class.entries.raw=" + scan.rawEntries() + "\n"
+                + "source.classes.excluded=" + scan.excluded().size() + "\n"
+                + "source.classes.excluded.names=" + scan.excludedNames() + "\n"
+                + "source.packages=" + ledger.rows().size() + "\n"
+                // 差额必须恒为 0：不为 0 时这里根本走不到（生成期就抛了），但 0 也要印——
+                // 「没印」与「印了 0」在报表里是两件事。
+                + "source.packages.short=" + ledger.gaps().size() + "\n"
+                + "source.package.ledger.sha256=" + sha256Of(ledger.tsv()) + "\n"
                 // 合成成员（lambda 体 / bridge）必须留在索引里，且**数得出来**：模组用 @Inject/@Redirect 打
                 // lambda 体是常见手法，索引里没有它们，这一类注入在我们的视野里根本不存在，
                 // 症状却写成「模组请求的成员不存在」——把我们的债记到模组头上。0 也要印。
@@ -601,6 +650,9 @@ public final class HostIndexJarBuilder {
         entries.put(PROVENANCE_ENTRY, provenanceText.getBytes(StandardCharsets.UTF_8));
 
         writeJar(target, entries);
+        // 逐类 + 逐包复核一次，而且**两侧都从落盘文件数**：读者看到的那份字节，不是我们手里那份。
+        // 逐类回答「少的是谁」，逐包回答「这个包收全了没有」——只做逐包会在「丢一个、补一个」时静默通过。
+        verifyCoverage(source, target, naming);
         // 再按读者视角复核一次：从落盘文件重新数，与 provenance 自称的数不一致就抛。
         // （L4 实测过拿骨架当可改写字节 → 13 条 INJECT_OUTPUT_BYTECODE_INVALID；自证行若自己说谎，
         //  下游那道闸就只能靠猜。）
@@ -1156,27 +1208,78 @@ public final class HostIndexJarBuilder {
         return HexFormat.of().formatHex(digest.digest());
     }
 
+    /**
+     * 一次源 jar 扫描的三种数：读成的类、jar 里 {@code .class} 条目的**原始条数**、以及「哪一条没收、为什么」。
+     *
+     * <p>三者缺一，{@code source.classes} 就又变成「我们收完的数」——自己给自己作证：静默跳过时两个数一起变小，
+     * 任何断言都照样通过，而读者看到的仍然是一个漂亮的数。原始条数是从 zip 目录独立数出来的，与解析结果无关。
+     */
+    record SourceScan(Map<String, SourceClass> classes, int rawEntries, Map<String, String> excluded) {
+
+        SourceScan {
+            classes = Collections.unmodifiableMap(classes);
+            excluded = Collections.unmodifiableMap(excluded);
+        }
+
+        /** 逐条写出「哪一条没收、为什么」；一项都没有时写 {@code none}，不写空串。 */
+        String excludedNames() {
+            if (excluded.isEmpty()) {
+                return "none";
+            }
+            List<String> rows = new ArrayList<>();
+            for (Map.Entry<String, String> entry : excluded.entrySet()) {
+                rows.add(entry.getKey() + "(" + entry.getValue() + ")");
+            }
+            return String.join(",", rows);
+        }
+    }
+
     private static Map<String, SourceClass> readClasses(Path clientJar) throws IOException {
+        return scanSource(clientJar).classes();
+    }
+
+    /**
+     * 扫一个源 jar，并把「收不进来的条目」逐条留名。
+     *
+     * <p>三种收不进来的形态，以前都是静默跳过（连计数都没有）：{@code META-INF/} 下的 {@code .class}
+     * （多版本载荷）、模块描述符、以及**两个条目声明同一个内部类名**（后者此前是 {@code put} 覆盖，
+     * 先到的那个连同它的成员表一起消失，且没有任何痕迹）。前两种是规范允许的排除，第三种是缺陷形态；
+     * 三种都必须能被读到，因为「少收了类」与「源里就没有这个类」在索引里长得一模一样。
+     */
+    static SourceScan scanSource(Path jar) throws IOException {
         Map<String, SourceClass> sources = new TreeMap<>();
-        try (InputStream raw = Files.newInputStream(clientJar);
-                ZipInputStream zip = new ZipInputStream(raw)) {
+        Map<String, String> excluded = new TreeMap<>();
+        Map<String, String> firstEntryByClass = new LinkedHashMap<>();
+        int[] raw = new int[1];
+        try (InputStream rawStream = Files.newInputStream(jar);
+                ZipInputStream zip = new ZipInputStream(rawStream)) {
             ZipEntry entry = zip.getNextEntry();
             while (entry != null) {
                 String name = entry.getName();
-                if (!entry.isDirectory() && name.endsWith(CLASS_SUFFIX) && !name.startsWith(JAR_METADATA_PREFIX)) {
-                    ClassFactsReader reader = read(zip, name);
-                    if (!MODULE_INFO.equals(reader.className())) {
-                        sources.put(
-                                reader.className(),
-                                new SourceClass(
-                                        reader.className(),
-                                        reader.access(),
-                                        reader.superName(),
-                                        reader.isInterface(),
-                                        reader.methods(),
-                                        reader.fields(),
-                                        reader.interfaces(),
-                                        reader.nested()));
+                if (!entry.isDirectory() && name.endsWith(CLASS_SUFFIX)) {
+                    raw[0]++;
+                    if (name.startsWith(JAR_METADATA_PREFIX)) {
+                        excluded.put(name, "位于 " + JAR_METADATA_PREFIX + " 下，按规范不投影");
+                    } else {
+                        ClassFactsReader reader = read(zip, name);
+                        String first = firstEntryByClass.putIfAbsent(reader.className(), name);
+                        if (MODULE_INFO.equals(reader.className())) {
+                            excluded.put(name, "模块描述符，没有类事实可投影");
+                        } else if (first != null) {
+                            excluded.put(name, "与条目 " + first + " 声明同一个内部类名 " + reader.className());
+                        } else {
+                            sources.put(
+                                    reader.className(),
+                                    new SourceClass(
+                                            reader.className(),
+                                            reader.access(),
+                                            reader.superName(),
+                                            reader.isInterface(),
+                                            reader.methods(),
+                                            reader.fields(),
+                                            reader.interfaces(),
+                                            reader.nested()));
+                        }
                     }
                 }
                 zip.closeEntry();
@@ -1184,9 +1287,15 @@ public final class HostIndexJarBuilder {
             }
         }
         if (sources.isEmpty()) {
-            throw new IllegalArgumentException("客户端 jar 里没有任何 class 条目，无法投影: " + clientJar.getFileName());
+            throw new IllegalArgumentException("客户端 jar 里没有任何 class 条目，无法投影: " + jar.getFileName());
         }
-        return sources;
+        if (raw[0] != sources.size() + excluded.size()) {
+            // 这条不等式成立的唯一可能是「有条目既没读成类、也没被记名」——静默少算的入口就在那里。
+            throw new IllegalStateException("源 jar 的 .class 条目数对不上账: " + jar.getFileName() + " 原始条目 " + raw[0]
+                    + "，读成类 " + sources.size() + "，留名排除 " + excluded.size()
+                    + "。三者不等说明有条目在没人记录的地方消失了");
+        }
+        return new SourceScan(sources, raw[0], excluded);
     }
 
     private static ClassFactsReader read(ZipInputStream zip, String origin) throws IOException {
@@ -1741,6 +1850,165 @@ public final class HostIndexJarBuilder {
             }
         }
         return methodsWithCode(classes);
+    }
+
+    /**
+     * 逐包记账：{@code rows} 是 {@code 包<TAB>源 类数<TAB>产物 类数}，{@code gaps} 是「缺的包 → 缺的类」。
+     *
+     * <p>两侧的口径写在名字里，免得再被拿错：<b>源侧</b>是「源类名按本次命名空间对照投影之后落在哪个包」，
+     * <b>产物侧</b>是产物条目路径所在的包。用投影后的名字记账，是因为拿 {@code ehk} 这种混淆名跟
+     * {@code net/minecraft/class_1011} 比包名，永远比不出任何有意义的东西：两边本来就是两套名字。
+     */
+    record PackageLedger(List<String> rows, Map<String, List<String>> gaps) {
+
+        PackageLedger {
+            rows = List.copyOf(rows);
+            gaps = Collections.unmodifiableMap(gaps);
+        }
+
+        byte[] tsv() {
+            StringBuilder text = new StringBuilder();
+            text.append("# 逐包类数：包\t源 jar 类数\t产物类数（源侧按投影后的包计，产物侧按条目路径计）\n");
+            for (String row : rows) {
+                text.append(row).append('\n');
+            }
+            return text.toString().getBytes(StandardCharsets.UTF_8);
+        }
+
+        /** 差额的人话版本：哪个包、源几类、产物几类、少了哪几个类名（每包最多列 20 个，其余写条数）。 */
+        String describeGap() {
+            int missing = gaps.values().stream().mapToInt(List::size).sum();
+            StringBuilder text = new StringBuilder(COVERAGE_GAP_CODE)
+                    .append(": 索引产物比源 jar 少收 ")
+                    .append(missing)
+                    .append(" 个类，")
+                    .append(gaps.size())
+                    .append(" 个包的类数少于源 jar。逐包差额（源 / 产物）与缺类清单 = [");
+            boolean first = true;
+            for (Map.Entry<String, List<String>> gap : gaps.entrySet()) {
+                String row = rowOf(gap.getKey());
+                if (!first) {
+                    text.append("; ");
+                }
+                first = false;
+                text.append(gap.getKey()).append(' ').append(row);
+                List<String> names = gap.getValue();
+                if (!names.isEmpty()) {
+                    List<String> shown = names.subList(0, Math.min(20, names.size()));
+                    text.append(" 缺: ").append(String.join(", ", shown));
+                    if (names.size() > shown.size()) {
+                        text.append(" 其余 ").append(names.size() - shown.size()).append(" 条略");
+                    }
+                }
+            }
+            return text.append(']').toString();
+        }
+
+        /** 该包在记账表里的原文一行；表里没有这个包时写出「表里没有」，不编一个数。 */
+        private String rowOf(String pkg) {
+            for (String row : rows) {
+                if (row.startsWith(pkg + "\t")) {
+                    String[] cells = row.split("\t", -1);
+                    return cells[1] + " / " + cells[2];
+                }
+            }
+            return "表里没有这一行";
+        }
+    }
+
+    /**
+     * 算逐包记账，并在任何一包少于源 jar 时把它记成差额。
+     *
+     * <p>差额有两种来源，必须分开看：<b>逐类</b>缺（源类投影后的条目名不在产物里）能点名到类；
+     * 只有<b>包计数</b>不足（丢了一个又补了一个同类）点不出名字，但也要把包列出来——它的存在说明
+     * 产物里混进了不属于本次源的东西，或者某一步把条目换成了别的类。
+     */
+    static PackageLedger packageLedger(
+            Map<String, SourceClass> sources, HostNameMappings naming, Set<String> productEntries) {
+        Map<String, Integer> sourceCounts = new TreeMap<>();
+        Map<String, List<String>> gaps = new TreeMap<>();
+        for (SourceClass sourceClass : sources.values()) {
+            String mapped = naming.classNameOrSame(sourceClass.name());
+            sourceCounts.merge(packageOf(mapped), 1, Integer::sum);
+            if (!productEntries.contains(mapped + CLASS_SUFFIX)) {
+                gaps.computeIfAbsent(packageOf(mapped), key -> new ArrayList<>())
+                        .add(sourceClass.name() + " -> " + mapped);
+            }
+        }
+        Map<String, Integer> productCounts = new TreeMap<>();
+        for (String entryName : productEntries) {
+            if (entryName.endsWith(CLASS_SUFFIX)) {
+                productCounts.merge(
+                        packageOf(entryName.substring(0, entryName.length() - CLASS_SUFFIX.length())), 1, Integer::sum);
+            }
+        }
+        Set<String> packages = new TreeSet<>(sourceCounts.keySet());
+        packages.addAll(productCounts.keySet());
+        List<String> rows = new ArrayList<>();
+        for (String pkg : packages) {
+            int fromSource = sourceCounts.getOrDefault(pkg, 0);
+            int inProduct = productCounts.getOrDefault(pkg, 0);
+            rows.add(pkg + "\t" + fromSource + "\t" + inProduct);
+            if (inProduct < fromSource) {
+                gaps.computeIfAbsent(pkg, key -> new ArrayList<>());
+            }
+        }
+        return new PackageLedger(rows, gaps);
+    }
+
+    /**
+     * 产物对源 jar 的类覆盖：<b>逐类在场 + 逐包不少于源</b>，两栏缺一不可。
+     *
+     * <p>为什么产品里必须有这道闸门：索引少收一个类，下游看到的是「模组请求的类不存在」，而那句话会被
+     * 记到模组头上——本仓库为这个形态付过一次代价。此前没有任何一步把「源 jar 有几个类、产物有几个」
+     * 对起来，于是「收漏了」与「源里本来就没有」在产物里长得一模一样。
+     *
+     * @param sourceJar  源 jar（客户端 jar，或客户端 jar 与库合并后的合成源）
+     * @param productJar 索引产物；读的是落盘文件，不是生成器手里那份
+     * @throws IllegalStateException 带 {@link #COVERAGE_GAP_CODE}，正文逐包列出缺类
+     */
+    public static void verifyCoverage(Path sourceJar, Path productJar, HostNameMappings naming) throws IOException {
+        Objects.requireNonNull(naming, "命名空间对照不得为空");
+        SourceScan scan = scanSource(requireFile(sourceJar, "sourceJar"));
+        verifyCoverage(scan.classes(), naming, entryNames(requireFile(productJar, "productJar")));
+    }
+
+    private static void verifyCoverage(
+            Map<String, SourceClass> sources, HostNameMappings naming, Set<String> productEntries) {
+        PackageLedger ledger = packageLedger(sources, naming, productEntries);
+        if (!ledger.gaps().isEmpty()) {
+            for (String row : ledger.rows()) {
+                System.out.println("coverage.package=" + row.replace('\t', ' '));
+            }
+            throw new IllegalStateException(ledger.describeGap());
+        }
+    }
+
+    /** 一个 jar 的条目名（不含目录条目）：产物侧的包计数只读这个，不解析字节。 */
+    private static Set<String> entryNames(Path jar) throws IOException {
+        Set<String> names = new TreeSet<>();
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            for (ZipEntry entry : Collections.list(zip.entries())) {
+                if (!entry.isDirectory()) {
+                    names.add(entry.getName());
+                }
+            }
+        }
+        return names;
+    }
+
+    /** 内部名所在包；默认包（没有 {@code /}）单独一档，免得被并进空串后消失。 */
+    private static String packageOf(String internalName) {
+        int slash = internalName.lastIndexOf('/');
+        return slash < 0 ? "(default)" : internalName.substring(0, slash);
+    }
+
+    private static String sha256Of(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException unsupported) {
+            throw new IllegalStateException("JVM 必须提供 SHA-256", unsupported);
+        }
     }
 
     private static byte[] provenance(

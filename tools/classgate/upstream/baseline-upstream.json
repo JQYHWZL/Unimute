@@ -1,0 +1,400 @@
+{
+  "surfaces": {
+    "fabric-1.20.1": {
+      "loader": "fabric",
+      "mc": "1.20.1",
+      "sources": [
+        {
+          "id": "fabric-loader-0.15.11",
+          "kind": "jar",
+          "ref": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.15.11/fabric-loader-0.15.11.jar",
+          "classes": 683
+        }
+      ],
+      "total": 683,
+      "status": {
+        "ABSENT": 546,
+        "SHIM": 34,
+        "SKIP_SYNTHETIC": 103
+      },
+      "duty": {
+        "api": 51,
+        "legacy": 3,
+        "impl": 629
+      },
+      "must_absent": 10,
+      "same_version": true,
+      "legacy_absent": 3,
+      "other_version": 0,
+      "synthetic_skipped": 103,
+      "top_absent": [
+        {
+          "class": "net/fabricmc/loader/api/EntrypointException",
+          "duty": "api",
+          "used_by": 1
+        },
+        {
+          "class": "net/fabricmc/loader/language/LanguageAdapter",
+          "duty": "api",
+          "used_by": 1
+        },
+        {
+          "class": "net/fabricmc/loader/language/LanguageAdapter$Options",
+          "duty": "api",
+          "used_by": 1
+        },
+        {
+          "class": "net/fabricmc/api/EnvironmentInterface",
+          "duty": "api",
+          "used_by": 0
+        },
+        {
+          "class": "net/fabricmc/api/EnvironmentInterfaces",
+          "duty": "api",
+          "used_by": 0
+        },
+        {
+          "class": "net/fabricmc/loader/api/metadata/version/VersionComparisonOperator",
+          "duty": "api",
+          "used_by": 0
+        },
+        {
+          "class": "net/fabricmc/loader/language/JavaLanguageAdapter",
+          "duty": "api",
+          "used_by": 0
+        },
+        {
+          "class": "net/fabricmc/loader/language/LanguageAdapter$MissingSuperclassBehavior",
+          "duty": "api",
+          "used_by": 0
+        },
+        {
+          "class": "net/fabricmc/loader/language/LanguageAdapter$Options$Builder",
+          "duty": "api",
+          "used_by": 0
+        },
+        {
+          "class": "net/fabricmc/loader/language/LanguageAdapterException",
+          "duty": "api",
+          "used_by": 0
+        }
+      ],
+      "must_absent_by_duty": {
+        "api": 10
+      },
+      "must_absent_classes": [
+        "net/fabricmc/api/EnvironmentInterface",
+        "net/fabricmc/api/EnvironmentInterfaces",
+        "net/fabricmc/loader/api/EntrypointException",
+        "net/fabricmc/loader/api/metadata/version/VersionComparisonOperator",
+        "net/fabricmc/loader/language/JavaLanguageAdapter",
+        "net/fabricmc/loader/language/LanguageAdapter",
+        "net/fabricmc/loader/language/LanguageAdapter$MissingSuperclassBehavior",
+        "net/fabricmc/loader/language/LanguageAdapter$Options",
+        "net/fabricmc/loader/language/LanguageAdapter$Options$Builder",
+        "net/fabricmc/loader/language/LanguageAdapterException"
+      ]
+    },
+    "fabric-1.21.1": {
+      "loader": "fabric",
+      "mc": "1.21.1",
+      "sources": [
+        {
+          "id": "fabric-loader-0.16.14",
+          "kind": "jar",
+          "ref": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.16.14/fabric-loader-0.16.14.jar",
+          "classes": 712
+        }
+      ],
+      "total": 712,
+      "status": {
+        "ABSENT": 0,
+        "OTHER_VERSION": 571,
+        "SHIM": 34,
+        "SKIP_SYNTHETIC": 107
+      },
+      "duty": {
+        "api": 51,
+        "legacy": 3,
+        "impl": 658
+      },
+      "must_absent": 0,
+      "same_version": false,
+      "legacy_absent": 0,
+      "other_version": 571,
+      "synthetic_skipped": 107,
+      "top_absent": [],
+      "must_absent_by_duty": {},
+      "must_absent_classes": []
+    },
+    "forge-1.20.1": {
+      "loader": "forge",
+      "mc": "1.20.1",
+      "sources": [
+        {
+          "id": "forge-1.20.1-47.4.28-universal",
+          "kind": "jar",
+          "ref": "https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-universal.jar",
+          "classes": 1168
+        },
+        {
+          "id": "fmlloader-1.20.1-47.4.28",
+          "kind": "jar",
+          "ref": "https://maven.minecraftforge.net/net/minecraftforge/fmlloader/1.20.1-47.4.28/fmlloader-1.20.1-47.4.28.jar",
+          "classes": 126
+        },
+        {
+          "id": "fmlcore-1.20.1-47.4.28",
+          "kind": "jar",
+          "ref": "https://maven.minecraftforge.net/net/minecraftforge/fmlcore/1.20.1-47.4.28/fmlcore-1.20.1-47.4.28.jar",
+          "classes": 77
+        },
+        {
+          "id": "forgespi-7.0.1",
+          "kind": "jar",
+          "ref": "https://maven.minecraftforge.net/net/minecraftforge/forgespi/7.0.1/forgespi-7.0.1.jar",
+          "classes": 34
+        },
+        {
+          "id": "eventbus-6.2.33",
+          "kind": "jar",
+          "ref": "https://maven.minecraftforge.net/net/minecraftforge/eventbus/6.2.33/eventbus-6.2.33.jar",
+          "classes": 41
+        },
+        {
+          "id": "accesstransformers-8.0.4",
+          "kind": "jar",
+          "ref": "https://maven.minecraftforge.net/net/minecraftforge/accesstransformers/8.0.4/accesstransformers-8.0.4.jar",
+          "classes": 41
+        },
+        {
+          "id": "JarJarFileSystems-0.3.19",
+          "kind": "jar",
+          "ref": "https://maven.minecraftforge.net/net/minecraftforge/JarJarFileSystems/0.3.19/JarJarFileSystems-0.3.19.jar",
+          "classes": 20
+        },
+        {
+          "id": "modlauncher-10.0.9",
+          "kind": "jar",
+          "ref": "https://maven.minecraftforge.net/cpw/mods/modlauncher/10.0.9/modlauncher-10.0.9.jar",
+          "classes": 85
+        },
+        {
+          "id": "securejarhandler-2.1.10",
+          "kind": "jar",
+          "ref": "https://maven.minecraftforge.net/cpw/mods/securejarhandler/2.1.10/securejarhandler-2.1.10.jar",
+          "classes": 44
+        }
+      ],
+      "total": 1636,
+      "status": {
+        "ABSENT": 0,
+        "DECLARED_GAP": 807,
+        "SHIM": 739,
+        "SKIP_SYNTHETIC": 90
+      },
+      "duty": {
+        "impl": 171,
+        "api": 258,
+        "mc-extension": 1173,
+        "spi": 34
+      },
+      "must_absent": 0,
+      "same_version": true,
+      "legacy_absent": 0,
+      "other_version": 0,
+      "synthetic_skipped": 90,
+      "top_absent": [],
+      "must_absent_by_duty": {},
+      "must_absent_classes": []
+    },
+    "neoforge-1.20.1": {
+      "loader": "neoforge",
+      "mc": "1.20.1",
+      "sources": [
+        {
+          "id": "fml1201",
+          "kind": "git",
+          "ref": "https://github.com/neoforged/FancyModLoader#1.20.1",
+          "classes": 173
+        },
+        {
+          "id": "nf1201",
+          "kind": "git",
+          "ref": "https://github.com/neoforged/NeoForge#1.20.1",
+          "classes": 653
+        }
+      ],
+      "total": 826,
+      "status": {
+        "ABSENT": 7,
+        "DECLARED_GAP": 391,
+        "SHIM": 416,
+        "SKIP_SYNTHETIC": 12
+      },
+      "duty": {
+        "mc-extension": 653,
+        "api": 80,
+        "impl": 93
+      },
+      "must_absent": 6,
+      "same_version": true,
+      "legacy_absent": 0,
+      "other_version": 0,
+      "synthetic_skipped": 12,
+      "top_absent": [
+        {
+          "class": "net/minecraftforge/client/extensions/IAbstractWidgetExtension",
+          "duty": "mc-extension",
+          "used_by": 0
+        },
+        {
+          "class": "net/minecraftforge/common/damagesource/IDeathMessageProvider",
+          "duty": "mc-extension",
+          "used_by": 0
+        },
+        {
+          "class": "net/minecraftforge/common/damagesource/IScalingFunction",
+          "duty": "mc-extension",
+          "used_by": 0
+        },
+        {
+          "class": "net/minecraftforge/common/data/ForgeDamageTypeTagsProvider",
+          "duty": "mc-extension",
+          "used_by": 0
+        },
+        {
+          "class": "net/minecraftforge/event/GetEnchantmentLevelEvent",
+          "duty": "mc-extension",
+          "used_by": 0
+        },
+        {
+          "class": "net/minecraftforge/fml/ICrashCallable",
+          "duty": "api",
+          "used_by": 0
+        }
+      ],
+      "must_absent_by_duty": {
+        "mc-extension": 5,
+        "api": 1
+      },
+      "must_absent_classes": [
+        "net/minecraftforge/client/extensions/IAbstractWidgetExtension",
+        "net/minecraftforge/common/damagesource/IDeathMessageProvider",
+        "net/minecraftforge/common/damagesource/IScalingFunction",
+        "net/minecraftforge/common/data/ForgeDamageTypeTagsProvider",
+        "net/minecraftforge/event/GetEnchantmentLevelEvent",
+        "net/minecraftforge/fml/ICrashCallable"
+      ]
+    },
+    "neoforge-1.21.1": {
+      "loader": "neoforge",
+      "mc": "1.21.1",
+      "sources": [
+        {
+          "id": "fml1211",
+          "kind": "git",
+          "ref": "https://github.com/neoforged/FancyModLoader#1.21.1",
+          "classes": 191
+        },
+        {
+          "id": "nf1211",
+          "kind": "git",
+          "ref": "https://github.com/neoforged/NeoForge#1.21.1",
+          "classes": 962
+        }
+      ],
+      "total": 1153,
+      "status": {
+        "ABSENT": 0,
+        "OTHER_VERSION": 1040,
+        "SHIM": 2,
+        "SKIP_SYNTHETIC": 111
+      },
+      "duty": {
+        "api": 80,
+        "impl": 87,
+        "mc-extension": 962,
+        "spi": 24
+      },
+      "must_absent": 0,
+      "same_version": false,
+      "legacy_absent": 0,
+      "other_version": 1040,
+      "synthetic_skipped": 111,
+      "top_absent": [],
+      "must_absent_by_duty": {},
+      "must_absent_classes": []
+    }
+  },
+  "inputs": {
+    "manifest": "manifest.tsv",
+    "rules": "responsibility-rules.tsv",
+    "host": "minecraft-1.20.1-intermediary.jar",
+    "digests": {
+      "fabric-loader-0.15.11": "f58fca271b5b48dd4f8faad792b09002439e8444d50af670b8493de3b2d85f08",
+      "fabric-loader-0.16.14": "9ed7b7f4197153ad97d71b4b9cd9148989e8f0c600934b035ce45f3ef003efc0",
+      "forge-1.20.1-47.4.28-universal": "9a6e4341cb5fc92ac6efdea4a9bc7e83cdec75c0f996f9af376c58af7ea7bf97",
+      "fmlloader-1.20.1-47.4.28": "9c26db7ee5ae50e0d3d493fe2f07dd4a10d61c1e678203af97986e45c269f414",
+      "fmlcore-1.20.1-47.4.28": "2c947ee5f7a9263acf0080a940d1f333f16b0ad2f8a8f63bc1ac0fc123a9836e",
+      "forgespi-7.0.1": "2298eaba25d066afd9b329de7f75e7bf78ef47f3045e6ecb0e40428d875e4b84",
+      "eventbus-6.2.33": "c9c9aab0979e08a0489fc497ba433276648d5192608e53535bad881dfe14d712",
+      "accesstransformers-8.0.4": "3225e2a513f658df686fe8b2ae5b4808525851a2c238ce65e38847cc4ffc6441",
+      "JarJarFileSystems-0.3.19": "beaa1875dd433f2dd152395c3e3c52ef2bb99f20b74860a07d70f7c4626e56d4",
+      "modlauncher-10.0.9": "a9b3dcde1434d02702a251ef1d0671dbc90250b349778e1c27151d86c2a4aa81",
+      "securejarhandler-2.1.10": "7ec9207f47bc8847a16566b9a3b4ced8d073c49592897eb30ce2aaf643fdfcab",
+      "fml1201": "21267b88a5d98a16437d836bd90c4f85a76fe8d6",
+      "nf1201": "a3317fc07a2b36793b8b87c19dd4b05265135d7c",
+      "fml1211": "44982c69cddbb01b27318dfcac0b3c707b3e94a9",
+      "nf1211": "2ffbdab6d4ef41bce895fbeb14cca0795af239f0"
+    }
+  },
+  "diffs": {
+    "fabric": {
+      "from": "fabric-1.20.1",
+      "to": "fabric-1.21.1",
+      "added": 41,
+      "added_must": 0,
+      "added_by_duty": {
+        "impl": 41
+      },
+      "shimmed": 0,
+      "sample": []
+    },
+    "neoforge": {
+      "from": "neoforge-1.20.1",
+      "to": "neoforge-1.21.1",
+      "added": 1042,
+      "added_must": 955,
+      "added_by_duty": {
+        "api": 80,
+        "impl": 87,
+        "mc-extension": 851,
+        "spi": 24
+      },
+      "shimmed": 2,
+      "sample": [
+        "net/neoforged/fml/CrashReportCallables",
+        "net/neoforged/fml/DeferredWorkQueue",
+        "net/neoforged/fml/IBindingsProvider",
+        "net/neoforged/fml/ICrashReportHeader",
+        "net/neoforged/fml/IExtensionPoint",
+        "net/neoforged/fml/ISystemReportExtender",
+        "net/neoforged/fml/InterModComms",
+        "net/neoforged/fml/Logging",
+        "net/neoforged/fml/LogicalSide",
+        "net/neoforged/fml/ModContainer",
+        "net/neoforged/fml/ModList",
+        "net/neoforged/fml/ModLoader",
+        "net/neoforged/fml/ModLoadingContext",
+        "net/neoforged/fml/ModLoadingException",
+        "net/neoforged/fml/ModLoadingIssue",
+        "net/neoforged/fml/ModWorkManager",
+        "net/neoforged/fml/VersionChecker",
+        "net/neoforged/fml/common/EventBusSubscriber",
+        "net/neoforged/fml/common/Mod",
+        "net/neoforged/fml/common/asm/ListGeneratorAdapter"
+      ]
+    }
+  }
+}

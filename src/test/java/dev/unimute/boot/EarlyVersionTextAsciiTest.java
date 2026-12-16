@@ -58,6 +58,12 @@ class EarlyVersionTextAsciiTest {
         try {
             System.setProperty("minecraft.launcher.version", "0.9.9");
             String text = UnimuteEntry.versionString("1.20.1");
+            // 期望值由产品同一条规则推导（本进程产物自己的 manifest 优先、属性只兜底），不把串写死：
+            // 发行件上这条用例读到的就是 manifest 里那一版，写死 0.9.9 会在那种树上假红。
+            String expectedVersion =
+                    BuildStamp.UNVERSIONED.equals(BuildStamp.version()) ? "0.9.9" : BuildStamp.version();
+            assertTrue(text.contains(expectedVersion),
+                    "标题里必须出现本次要显示的版本（取其来源规则见 BuildStamp），实际: " + text);
             requireAscii(text);
             SplashText.requireAscii("加载屏纹理版本串", text);
         } finally {
