@@ -1,0 +1,478 @@
+class	path	status	reason	placeholders	nested
+net/minecraftforge/client/gui/LoadingErrorScreen$LoadingEntryList$LoadingMessageEntry		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/client/gui/ModListScreen$SortType$1		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/client/gui/ModListScreen$SortType$2		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/client/model/CompositeModel$Baked$Builder		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/client/model/CompositeModel$Data$Builder		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/client/model/generators/ModelBuilder$ElementBuilder$FaceBuilder		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/client/model/generators/ModelBuilder$ElementBuilder$RotationBuilder		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/client/model/generators/ModelBuilder$TransformsBuilder$TransformVecBuilder		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/client/model/generators/MultiPartBlockStateBuilder$PartBuilder$ConditionGroup		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/common/ForgeConfigSpec$Builder$1		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/common/ForgeConfigSpec$Builder$2		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/common/ForgeConfigSpec$Builder$BuilderConsumer		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/common/ForgeMod$2$1		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/common/ForgeMod$3$1		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/common/ForgeMod$4$1		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/common/world/ModifiableBiomeInfo$BiomeInfo$Builder		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/common/world/ModifiableStructureInfo$StructureInfo$Builder		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/jarjar/nio/pathfs/PathFSUtils$1$1		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/jarjar/nio/pathfs/PathFSUtils$2$1		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/network/NetworkEvent$PacketDispatcher$NetworkManagerDispatcher		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/network/simple/SimpleChannel$MessageBuilder$ToBooleanBiFunction		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/registries/GameData$BlockCallbacks$1		skipped	nested-depth2-skipped	0	0
+net/minecraftforge/server/command/EnumArgument$Info$Template		skipped	nested-depth2-skipped	0	0
+cpw/mods/jarhandling/JarMetadata	cpw\mods\jarhandling\JarMetadata.java	generated	upstream=securejarhandler-2.1.10	0	0
+cpw/mods/jarhandling/impl/ManifestVerifier$1Expected		skipped	synthetic-name	0	0
+cpw/mods/jarhandling/impl/ManifestVerifier	cpw\mods\jarhandling\impl\ManifestVerifier.java	generated	upstream=securejarhandler-2.1.10	0	1
+cpw/mods/jarhandling/impl/ModuleJarMetadata	cpw\mods\jarhandling\impl\ModuleJarMetadata.java	generated	upstream=securejarhandler-2.1.10	0	2
+cpw/mods/jarhandling/impl/SecureJarVerifier	cpw\mods\jarhandling\impl\SecureJarVerifier.java	generated	upstream=securejarhandler-2.1.10	0	3
+cpw/mods/jarhandling/impl/SimpleJarMetadata		skipped	record-needs-declaration	0	0
+cpw/mods/modlauncher/ArgumentHandler$1		skipped	synthetic-name	0	0
+cpw/mods/modlauncher/ArgumentHandler$DiscoveryData		skipped	record-needs-declaration	0	0
+cpw/mods/modlauncher/ArgumentHandler	cpw\mods\modlauncher\ArgumentHandler.java	generated	upstream=modlauncher-10.0.9	0	2
+cpw/mods/modlauncher/BootstrapLaunchConsumer	cpw\mods\modlauncher\BootstrapLaunchConsumer.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/ClassTransformer	cpw\mods\modlauncher\ClassTransformer.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/DefaultLaunchHandlerService	cpw\mods\modlauncher\DefaultLaunchHandlerService.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/EnumerationHelper$1		skipped	synthetic-name	0	0
+cpw/mods/modlauncher/EnumerationHelper	cpw\mods\modlauncher\EnumerationHelper.java	generated	upstream=modlauncher-10.0.9	0	1
+cpw/mods/modlauncher/InvalidLauncherSetupException	cpw\mods\modlauncher\InvalidLauncherSetupException.java	generated	upstream=modlauncher-10.0.9;super=ASSUMED_NOARG	0	0
+cpw/mods/modlauncher/LaunchPluginHandler	cpw\mods\modlauncher\LaunchPluginHandler.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/LaunchServiceHandler	cpw\mods\modlauncher\LaunchServiceHandler.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/LaunchServiceHandlerDecorator		skipped	record-needs-declaration	0	0
+cpw/mods/modlauncher/LogMarkers	cpw\mods\modlauncher\LogMarkers.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/ModuleLayerHandler$LayerInfo		skipped	record-needs-declaration	0	0
+cpw/mods/modlauncher/ModuleLayerHandler$PathOrJar		skipped	record-needs-declaration	0	0
+cpw/mods/modlauncher/ModuleLayerHandler	cpw\mods\modlauncher\ModuleLayerHandler.java	generated	upstream=modlauncher-10.0.9	0	2
+cpw/mods/modlauncher/NameMappingServiceDecorator	cpw\mods\modlauncher\NameMappingServiceDecorator.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/NameMappingServiceHandler	cpw\mods\modlauncher\NameMappingServiceHandler.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/PredicateVisitor	cpw\mods\modlauncher\PredicateVisitor.java	generated	upstream=modlauncher-10.0.9;super=ASSUMED_NOARG	0	0
+cpw/mods/modlauncher/ProtectionDomainHelper	cpw\mods\modlauncher\ProtectionDomainHelper.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/TestingLaunchHandlerService	cpw\mods\modlauncher\TestingLaunchHandlerService.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/TransformList	cpw\mods\modlauncher\TransformList.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/TransformStore	cpw\mods\modlauncher\TransformStore.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/TransformTargetLabel$LabelType		skipped	enum-needs-constants	0	0
+cpw/mods/modlauncher/TransformTargetLabel	cpw\mods\modlauncher\TransformTargetLabel.java	generated	upstream=modlauncher-10.0.9	0	1
+cpw/mods/modlauncher/TransformationServiceDecorator	cpw\mods\modlauncher\TransformationServiceDecorator.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/TransformationServicesHandler	cpw\mods\modlauncher\TransformationServicesHandler.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/TransformerAuditTrail	cpw\mods\modlauncher\TransformerAuditTrail.java	generated	upstream=modlauncher-10.0.9	0	1
+cpw/mods/modlauncher/TransformerClassWriter	cpw\mods\modlauncher\TransformerClassWriter.java	generated	upstream=modlauncher-10.0.9;super=ASSUMED_NOARG	0	1
+cpw/mods/modlauncher/TransformerHolder	cpw\mods\modlauncher\TransformerHolder.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/TransformerVote	cpw\mods\modlauncher\TransformerVote.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/TransformingClassLoader		skipped	super-without-unique-ctor:cpw/mods/cl/ModuleClassLoader	0	0
+cpw/mods/modlauncher/TransformingClassLoaderBuilder	cpw\mods\modlauncher\TransformingClassLoaderBuilder.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/VoteDeadlockException	cpw\mods\modlauncher\VoteDeadlockException.java	generated	upstream=modlauncher-10.0.9;super=ASSUMED_NOARG	0	0
+cpw/mods/modlauncher/VoteRejectedException	cpw\mods\modlauncher\VoteRejectedException.java	generated	upstream=modlauncher-10.0.9;super=ASSUMED_NOARG	0	0
+cpw/mods/modlauncher/VotingContext	cpw\mods\modlauncher\VotingContext.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/api/IEnvironment	cpw\mods\modlauncher\api\IEnvironment.java	generated	upstream=modlauncher-10.0.9	0	1
+cpw/mods/modlauncher/api/ITransformationService$OptionResult		skipped	types-unresolved:joptsimple/OptionSpec	0	0
+cpw/mods/modlauncher/api/ITransformationService$Resource		skipped	record-needs-declaration	0	0
+cpw/mods/modlauncher/api/ITransformationService	cpw\mods\modlauncher\api\ITransformationService.java	generated	upstream=modlauncher-10.0.9	0	2
+cpw/mods/modlauncher/api/ITransformer$TargetType		skipped	enum-needs-constants	0	0
+cpw/mods/modlauncher/api/ITransformer	cpw\mods\modlauncher\api\ITransformer.java	generated	upstream=modlauncher-10.0.9	0	2
+cpw/mods/modlauncher/api/ITransformerActivity$Type		skipped	enum-needs-constants	0	0
+cpw/mods/modlauncher/api/ITransformerActivity	cpw\mods\modlauncher\api\ITransformerActivity.java	generated	upstream=modlauncher-10.0.9	0	1
+cpw/mods/modlauncher/api/ITransformerAuditTrail	cpw\mods\modlauncher\api\ITransformerAuditTrail.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/api/ITransformerVotingContext	cpw\mods\modlauncher\api\ITransformerVotingContext.java	generated	upstream=modlauncher-10.0.9	0	4
+cpw/mods/modlauncher/api/IncompatibleEnvironmentException	cpw\mods\modlauncher\api\IncompatibleEnvironmentException.java	generated	upstream=modlauncher-10.0.9;super=ASSUMED_NOARG	0	0
+cpw/mods/modlauncher/api/TransformerVoteResult		skipped	enum-needs-constants	0	0
+cpw/mods/modlauncher/log/ExtraDataTextRenderer		skipped	types-unresolved:org/apache/logging/log4j/core/pattern/TextRenderer	0	0
+cpw/mods/modlauncher/log/MLClassLoaderContextSelector		skipped	super-unresolved:org/apache/logging/log4j/core/selector/ClassLoaderContextSelector	0	0
+cpw/mods/modlauncher/log/TransformingThrowablePatternConverter		skipped	super-unresolved:org/apache/logging/log4j/core/pattern/ThrowablePatternConverter	0	0
+cpw/mods/modlauncher/serviceapi/ITransformerDiscoveryService	cpw\mods\modlauncher\serviceapi\ITransformerDiscoveryService.java	generated	upstream=modlauncher-10.0.9	0	0
+cpw/mods/modlauncher/util/ServiceLoaderUtils	cpw\mods\modlauncher\util\ServiceLoaderUtils.java	generated	upstream=modlauncher-10.0.9	0	0
+net/minecraftforge/accesstransformer/AccessTransformer$FinalState		skipped	enum-needs-constants	0	0
+net/minecraftforge/accesstransformer/AccessTransformer$Modifier		skipped	enum-needs-constants	0	0
+net/minecraftforge/accesstransformer/AccessTransformer	net\minecraftforge\accesstransformer\AccessTransformer.java	generated	upstream=accesstransformers-8.0.4	0	2
+net/minecraftforge/accesstransformer/AccessTransformerEngine		skipped	enum-needs-constants	0	0
+net/minecraftforge/accesstransformer/ClassTarget	net\minecraftforge\accesstransformer\ClassTarget.java	generated	upstream=accesstransformers-8.0.4	0	0
+net/minecraftforge/accesstransformer/FieldTarget		skipped	super-without-unique-ctor:net/minecraftforge/accesstransformer/Target	0	0
+net/minecraftforge/accesstransformer/INameHandler	net\minecraftforge\accesstransformer\INameHandler.java	generated	upstream=accesstransformers-8.0.4	0	0
+net/minecraftforge/accesstransformer/IdentityNameHandler	net\minecraftforge\accesstransformer\IdentityNameHandler.java	generated	upstream=accesstransformers-8.0.4	0	0
+net/minecraftforge/accesstransformer/InnerClassTarget		skipped	super-without-unique-ctor:net/minecraftforge/accesstransformer/Target	0	0
+net/minecraftforge/accesstransformer/MethodTarget		skipped	super-without-unique-ctor:net/minecraftforge/accesstransformer/Target	0	0
+net/minecraftforge/accesstransformer/Target	net\minecraftforge\accesstransformer\Target.java	generated	upstream=accesstransformers-8.0.4	0	0
+net/minecraftforge/accesstransformer/TargetType		skipped	enum-needs-constants	0	0
+net/minecraftforge/accesstransformer/TransformerProcessor$1		skipped	synthetic-name	0	0
+net/minecraftforge/accesstransformer/TransformerProcessor	net\minecraftforge\accesstransformer\TransformerProcessor.java	generated	upstream=accesstransformers-8.0.4	0	1
+net/minecraftforge/accesstransformer/WildcardTarget		skipped	super-without-unique-ctor:net/minecraftforge/accesstransformer/Target	0	0
+net/minecraftforge/accesstransformer/generated/AtLexer		skipped	super-unresolved:org/antlr/v4/runtime/Lexer	0	0
+net/minecraftforge/accesstransformer/generated/AtParser		skipped	super-unresolved:org/antlr/v4/runtime/Parser	0	0
+net/minecraftforge/accesstransformer/generated/AtParserBaseListener		skipped	types-unresolved:org/antlr/v4/runtime/ParserRuleContext,org/antlr/v4/runtime/tree/ErrorNode,org/antlr/v4/runtime/tree/TerminalNode	0	0
+net/minecraftforge/accesstransformer/generated/AtParserBaseVisitor		skipped	super-unresolved:org/antlr/v4/runtime/tree/AbstractParseTreeVisitor	0	0
+net/minecraftforge/accesstransformer/generated/AtParserListener		skipped	types-unresolved:org/antlr/v4/runtime/tree/ParseTreeListener	0	0
+net/minecraftforge/accesstransformer/generated/AtParserVisitor		skipped	types-unresolved:org/antlr/v4/runtime/tree/ParseTreeVisitor	0	0
+net/minecraftforge/accesstransformer/parser/AccessTransformVisitor	net\minecraftforge\accesstransformer\parser\AccessTransformVisitor.java	generated	upstream=accesstransformers-8.0.4	0	0
+net/minecraftforge/accesstransformer/parser/AccessTransformerList	net\minecraftforge\accesstransformer\parser\AccessTransformerList.java	generated	upstream=accesstransformers-8.0.4	0	0
+net/minecraftforge/accesstransformer/parser/AtParserErrorListener		skipped	super-unresolved:org/antlr/v4/runtime/BaseErrorListener	0	0
+net/minecraftforge/accesstransformer/parser/ModifierProcessor	net\minecraftforge\accesstransformer\parser\ModifierProcessor.java	generated	upstream=accesstransformers-8.0.4	0	0
+net/minecraftforge/accesstransformer/service/AccessTransformerService	net\minecraftforge\accesstransformer\service\AccessTransformerService.java	generated	upstream=accesstransformers-8.0.4	0	0
+net/minecraftforge/accesstransformer/service/ServiceNameHandler	net\minecraftforge\accesstransformer\service\ServiceNameHandler.java	generated	upstream=accesstransformers-8.0.4	0	0
+net/minecraftforge/client/ClientForgeMod	net\minecraftforge\client\ClientForgeMod.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/ColorResolverManager	net\minecraftforge\client\ColorResolverManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/DimensionSpecialEffectsManager	net\minecraftforge\client\DimensionSpecialEffectsManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/EntitySpectatorShaderManager	net\minecraftforge\client\EntitySpectatorShaderManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/ExtendedServerListData		skipped	record-needs-declaration	0	0
+net/minecraftforge/client/FireworkShapeFactoryRegistry	net\minecraftforge\client\FireworkShapeFactoryRegistry.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/client/ForgeRenderTypes		skipped	enum-needs-constants	0	0
+net/minecraftforge/client/NamedRenderTypeManager	net\minecraftforge\client\NamedRenderTypeManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/PresetEditorManager	net\minecraftforge\client\PresetEditorManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/RecipeBookManager	net\minecraftforge\client\RecipeBookManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/RenderTypeHelper	net\minecraftforge\client\RenderTypeHelper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/StencilManager	net\minecraftforge\client\StencilManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/event/ClientPlayerChangeGameTypeEvent	net\minecraftforge\client\event\ClientPlayerChangeGameTypeEvent.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/event/RegisterDimensionSpecialEffectsEvent	net\minecraftforge\client\event\RegisterDimensionSpecialEffectsEvent.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/event/RegisterNamedRenderTypesEvent	net\minecraftforge\client\event\RegisterNamedRenderTypesEvent.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/event/RegisterPresetEditorsEvent	net\minecraftforge\client\event\RegisterPresetEditorsEvent.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/event/RegisterTextureAtlasSpriteLoadersEvent	net\minecraftforge\client\event\RegisterTextureAtlasSpriteLoadersEvent.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/event/RenderItemInFrameEvent	net\minecraftforge\client\event\RenderItemInFrameEvent.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/event/ScreenshotEvent	net\minecraftforge\client\event\ScreenshotEvent.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/event/sound/PlayStreamingSourceEvent	net\minecraftforge\client\event\sound\PlayStreamingSourceEvent.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/event/sound/SoundEngineLoadEvent	net\minecraftforge\client\event\sound\SoundEngineLoadEvent.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/gui/ClientTooltipComponentManager	net\minecraftforge\client\gui\ClientTooltipComponentManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/gui/CreativeTabsScreenPage	net\minecraftforge\client\gui\CreativeTabsScreenPage.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/gui/LoadingErrorScreen		skipped	super-without-unique-ctor:net/minecraft/class_421	0	0
+net/minecraftforge/client/gui/ModListScreen		skipped	super-without-unique-ctor:net/minecraft/class_437	0	0
+net/minecraftforge/client/gui/ModMismatchDisconnectedScreen		skipped	super-without-unique-ctor:net/minecraft/class_437	0	0
+net/minecraftforge/client/gui/ScreenUtils	net\minecraftforge\client\gui\ScreenUtils.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/gui/TitleScreenModUpdateIndicator		skipped	super-without-unique-ctor:net/minecraft/class_437	0	0
+net/minecraftforge/client/gui/widget/ExtendedButton		skipped	super-without-unique-ctor:net/minecraft/class_4185	0	0
+net/minecraftforge/client/gui/widget/ForgeSlider		skipped	super-without-unique-ctor:net/minecraft/class_357	0	0
+net/minecraftforge/client/gui/widget/ModListWidget		skipped	super-without-unique-ctor:net/minecraft/class_4280	0	0
+net/minecraftforge/client/gui/widget/ScrollPanel	net\minecraftforge\client\gui\widget\ScrollPanel.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/gui/widget/UnicodeGlyphButton		skipped	super-without-unique-ctor:net/minecraftforge/client/gui/widget/ExtendedButton	0	0
+net/minecraftforge/client/loading/ClientModLoader	net\minecraftforge\client\loading\ClientModLoader.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/loading/ForgeLoadingOverlay		skipped	types-unresolved:net/minecraftforge/fml/earlydisplay/DisplayWindow	0	0
+net/minecraftforge/client/loading/NoVizFallback	net\minecraftforge\client\loading\NoVizFallback.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/CompositeModel	net\minecraftforge\client\model\CompositeModel.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	3
+net/minecraftforge/client/model/DynamicFluidContainerModel	net\minecraftforge\client\model\DynamicFluidContainerModel.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	3
+net/minecraftforge/client/model/ElementsModel	net\minecraftforge\client\model\ElementsModel.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/client/model/EmptyModel$Baked		skipped	super-without-unique-ctor:net/minecraft/class_1093	0	0
+net/minecraftforge/client/model/EmptyModel	net\minecraftforge\client\model\EmptyModel.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/client/model/ExtendedBlockModelDeserializer	net\minecraftforge\client\model\ExtendedBlockModelDeserializer.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/ForgeFaceData		skipped	record-needs-declaration	0	0
+net/minecraftforge/client/model/IDynamicBakedModel	net\minecraftforge\client\model\IDynamicBakedModel.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/IModelBuilder	net\minecraftforge\client\model\IModelBuilder.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	2
+net/minecraftforge/client/model/ItemLayerModel	net\minecraftforge\client\model\ItemLayerModel.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/client/model/QuadTransformers	net\minecraftforge\client\model\QuadTransformers.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/SeparateTransformsModel	net\minecraftforge\client\model\SeparateTransformsModel.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	2
+net/minecraftforge/client/model/generators/IGeneratedBlockState	net\minecraftforge\client\model\generators\IGeneratedBlockState.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/generators/loaders/CompositeModelBuilder		skipped	super-without-unique-ctor:net/minecraftforge/client/model/generators/CustomLoaderBuilder	0	0
+net/minecraftforge/client/model/generators/loaders/DynamicFluidContainerModelBuilder		skipped	super-without-unique-ctor:net/minecraftforge/client/model/generators/CustomLoaderBuilder	0	0
+net/minecraftforge/client/model/generators/loaders/ItemLayerModelBuilder		skipped	super-without-unique-ctor:net/minecraftforge/client/model/generators/CustomLoaderBuilder	0	0
+net/minecraftforge/client/model/geometry/BlockGeometryBakingContext	net\minecraftforge\client\model\geometry\BlockGeometryBakingContext.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/client/model/geometry/GeometryLoaderManager	net\minecraftforge\client\model\geometry\GeometryLoaderManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/geometry/IGeometryBakingContext	net\minecraftforge\client\model\geometry\IGeometryBakingContext.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/geometry/IGeometryLoader	net\minecraftforge\client\model\geometry\IGeometryLoader.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/geometry/IUnbakedGeometry	net\minecraftforge\client\model\geometry\IUnbakedGeometry.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/geometry/SimpleUnbakedGeometry	net\minecraftforge\client\model\geometry\SimpleUnbakedGeometry.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/geometry/StandaloneGeometryBakingContext	net\minecraftforge\client\model\geometry\StandaloneGeometryBakingContext.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/client/model/geometry/UnbakedGeometryHelper	net\minecraftforge\client\model\geometry\UnbakedGeometryHelper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/lighting/ForgeModelBlockRenderer	net\minecraftforge\client\model\lighting\ForgeModelBlockRenderer.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/obj/ObjLoader	net\minecraftforge\client\model\obj\ObjLoader.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/obj/ObjMaterialLibrary	net\minecraftforge\client\model\obj\ObjMaterialLibrary.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/client/model/obj/ObjTokenizer	net\minecraftforge\client\model\obj\ObjTokenizer.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/pipeline/QuadBakingVertexConsumer$Buffered		skipped	super-without-unique-ctor:net/minecraftforge/client/model/pipeline/QuadBakingVertexConsumer	0	0
+net/minecraftforge/client/model/pipeline/QuadBakingVertexConsumer	net\minecraftforge\client\model\pipeline\QuadBakingVertexConsumer.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/client/model/pipeline/RemappingVertexPipeline	net\minecraftforge\client\model\pipeline\RemappingVertexPipeline.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/pipeline/TransformingVertexPipeline		skipped	super-without-unique-ctor:net/minecraftforge/client/model/pipeline/VertexConsumerWrapper	0	0
+net/minecraftforge/client/model/pipeline/VertexConsumerWrapper	net\minecraftforge\client\model\pipeline\VertexConsumerWrapper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/renderable/BakedModelRenderable$Context		skipped	record-needs-declaration	0	0
+net/minecraftforge/client/model/renderable/BakedModelRenderable	net\minecraftforge\client\model\renderable\BakedModelRenderable.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/client/model/renderable/CompositeRenderable	net\minecraftforge\client\model\renderable\CompositeRenderable.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	5
+net/minecraftforge/client/model/renderable/IRenderable	net\minecraftforge\client\model\renderable\IRenderable.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/client/model/renderable/ITextureRenderTypeLookup	net\minecraftforge\client\model\renderable\ITextureRenderTypeLookup.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/BasicItemListing	net\minecraftforge\common\BasicItemListing.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/BiomeManager$BiomeType		skipped	enum-needs-constants	0	0
+net/minecraftforge/common/BiomeManager	net\minecraftforge\common\BiomeManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	3
+net/minecraftforge/common/DungeonHooks$DungeonMob		skipped	super-without-unique-ctor:net/minecraft/class_6008$class_6009	0	0
+net/minecraftforge/common/DungeonHooks	net\minecraftforge\common\DungeonHooks.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/FarmlandWaterManager	net\minecraftforge\common\FarmlandWaterManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/ForgeConfig	net\minecraftforge\common\ForgeConfig.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	3
+net/minecraftforge/common/ForgeI18n	net\minecraftforge\common\ForgeI18n.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/ForgeInternalHandler	net\minecraftforge\common\ForgeInternalHandler.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/ForgeStatesProvider	net\minecraftforge\common\ForgeStatesProvider.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/ForgeTier	net\minecraftforge\common\ForgeTier.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/IExtensibleEnum	net\minecraftforge\common\IExtensibleEnum.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/IMinecartCollisionHandler	net\minecraftforge\common\IMinecartCollisionHandler.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/LenientUnboundedMapCodec	net\minecraftforge\common\LenientUnboundedMapCodec.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/TierSortingRegistry$1		skipped	synthetic-name	0	0
+net/minecraftforge/common/TierSortingRegistry$SyncPacket		skipped	record-needs-declaration	0	0
+net/minecraftforge/common/TierSortingRegistry	net\minecraftforge\common\TierSortingRegistry.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	3
+net/minecraftforge/common/VillagerTradingManager	net\minecraftforge\common\VillagerTradingManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/WorldWorkerManager	net\minecraftforge\common\WorldWorkerManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/capabilities/AutoRegisterCapability	net\minecraftforge\common\capabilities\AutoRegisterCapability.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/command/EntitySelectorManager	net\minecraftforge\common\command\EntitySelectorManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/command/IEntitySelectorType	net\minecraftforge\common\command\IEntitySelectorType.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/crafting/AbstractIngredient		skipped	super-without-unique-ctor:net/minecraft/class_1856	0	0
+net/minecraftforge/common/crafting/CompoundIngredient	net\minecraftforge\common\crafting\CompoundIngredient.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/crafting/ConditionalAdvancement	net\minecraftforge\common\crafting\ConditionalAdvancement.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/crafting/ConditionalRecipe	net\minecraftforge\common\crafting\ConditionalRecipe.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	3
+net/minecraftforge/common/crafting/DifferenceIngredient	net\minecraftforge\common\crafting\DifferenceIngredient.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/crafting/IRecipeContainer	net\minecraftforge\common\crafting\IRecipeContainer.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/crafting/IntersectionIngredient	net\minecraftforge\common\crafting\IntersectionIngredient.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/crafting/MultiItemValue	net\minecraftforge\common\crafting\MultiItemValue.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/crafting/PartialNBTIngredient	net\minecraftforge\common\crafting\PartialNBTIngredient.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/crafting/StrictNBTIngredient	net\minecraftforge\common\crafting\StrictNBTIngredient.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/crafting/VanillaIngredientSerializer	net\minecraftforge\common\crafting\VanillaIngredientSerializer.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/crafting/conditions/AndCondition	net\minecraftforge\common\crafting\conditions\AndCondition.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/crafting/conditions/ConditionContext	net\minecraftforge\common\crafting\conditions\ConditionContext.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/crafting/conditions/FalseCondition	net\minecraftforge\common\crafting\conditions\FalseCondition.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/crafting/conditions/IConditionBuilder	net\minecraftforge\common\crafting\conditions\IConditionBuilder.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/crafting/conditions/ItemExistsCondition	net\minecraftforge\common\crafting\conditions\ItemExistsCondition.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/crafting/conditions/OrCondition	net\minecraftforge\common\crafting\conditions\OrCondition.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/crafting/conditions/TrueCondition	net\minecraftforge\common\crafting\conditions\TrueCondition.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/data/BlockTagsProvider		skipped	super-without-unique-ctor:net/minecraft/class_7889	0	0
+net/minecraftforge/common/data/DatapackBuiltinEntriesProvider		skipped	super-without-unique-ctor:net/minecraft/class_5475	0	0
+net/minecraftforge/common/data/ForgeBiomeTagsProvider		skipped	super-without-unique-ctor:net/minecraft/class_6957	0	0
+net/minecraftforge/common/data/ForgeBlockTagsProvider		skipped	super-without-unique-ctor:net/minecraftforge/common/data/BlockTagsProvider	0	0
+net/minecraftforge/common/data/ForgeEntityTypeTagsProvider		skipped	super-without-unique-ctor:net/minecraft/class_2467	0	0
+net/minecraftforge/common/data/ForgeFluidTagsProvider		skipped	super-without-unique-ctor:net/minecraft/class_2469	0	0
+net/minecraftforge/common/data/ForgeItemTagsProvider		skipped	super-without-unique-ctor:net/minecraft/class_7805	0	0
+net/minecraftforge/common/data/ForgeLootTableProvider		skipped	super-without-unique-ctor:net/minecraft/class_2438	0	0
+net/minecraftforge/common/data/ForgeRecipeProvider	net\minecraftforge\common\data\ForgeRecipeProvider.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/data/ForgeSpriteSourceProvider		skipped	super-without-unique-ctor:net/minecraftforge/common/data/SpriteSourceProvider	0	0
+net/minecraftforge/common/data/GlobalLootModifierProvider	net\minecraftforge\common\data\GlobalLootModifierProvider.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/data/JsonCodecProvider	net\minecraftforge\common\data\JsonCodecProvider.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/data/ParticleDescriptionProvider$1		skipped	synthetic-name	0	0
+net/minecraftforge/common/data/ParticleDescriptionProvider	net\minecraftforge\common\data\ParticleDescriptionProvider.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/data/SoundDefinitionsProvider$1		skipped	synthetic-name	0	0
+net/minecraftforge/common/data/SoundDefinitionsProvider	net\minecraftforge\common\data\SoundDefinitionsProvider.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/data/SpriteSourceProvider		skipped	super-without-unique-ctor:net/minecraftforge/common/data/JsonCodecProvider	0	0
+net/minecraftforge/common/data/VanillaSoundDefinitionsProvider		skipped	super-without-unique-ctor:net/minecraftforge/common/data/SoundDefinitionsProvider	0	0
+net/minecraftforge/common/extensions/IForgeBoat	net\minecraftforge\common\extensions\IForgeBoat.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/extensions/IForgeFluid	net\minecraftforge\common\extensions\IForgeFluid.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/extensions/IForgeFluidState	net\minecraftforge\common\extensions\IForgeFluidState.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/extensions/IForgeLevel	net\minecraftforge\common\extensions\IForgeLevel.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/extensions/IForgeLevelChunk	net\minecraftforge\common\extensions\IForgeLevelChunk.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/extensions/IForgePlayer	net\minecraftforge\common\extensions\IForgePlayer.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/extensions/IForgeRawTagBuilder	net\minecraftforge\common\extensions\IForgeRawTagBuilder.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/extensions/IForgeTransformation	net\minecraftforge\common\extensions\IForgeTransformation.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/loot/CanToolPerformAction	net\minecraftforge\common\loot\CanToolPerformAction.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/loot/LootModifierManager		skipped	super-without-unique-ctor:net/minecraft/class_4309	0	0
+net/minecraftforge/common/property/Properties	net\minecraftforge\common\property\Properties.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/ticket/AABBTicket	net\minecraftforge\common\ticket\AABBTicket.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/ticket/ChunkTicketManager	net\minecraftforge\common\ticket\ChunkTicketManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/ticket/ITicketGetter	net\minecraftforge\common\ticket\ITicketGetter.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/ticket/ITicketManager	net\minecraftforge\common\ticket\ITicketManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/ticket/SimpleTicket	net\minecraftforge\common\ticket\SimpleTicket.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/util/CenterChunkPosComparator	net\minecraftforge\common\util\CenterChunkPosComparator.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/util/ConcatenatedListView	net\minecraftforge\common\util\ConcatenatedListView.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/util/DummySavedData	net\minecraftforge\common\util\DummySavedData.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/util/FakePlayerFactory$FakePlayerKey		skipped	record-needs-declaration	0	0
+net/minecraftforge/common/util/FakePlayerFactory	net\minecraftforge\common\util\FakePlayerFactory.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/util/HexDumper	net\minecraftforge\common\util\HexDumper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/util/ItemStackMap	net\minecraftforge\common\util\ItemStackMap.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/util/JsonUtils$1		skipped	synthetic-name	0	0
+net/minecraftforge/common/util/JsonUtils$2		skipped	synthetic-name	0	0
+net/minecraftforge/common/util/JsonUtils$3		skipped	synthetic-name	0	0
+net/minecraftforge/common/util/JsonUtils$4		skipped	synthetic-name	0	0
+net/minecraftforge/common/util/JsonUtils$ImmutableListTypeAdapter		skipped	enum-needs-constants	0	0
+net/minecraftforge/common/util/JsonUtils$ImmutableMapTypeAdapter		skipped	enum-needs-constants	0	0
+net/minecraftforge/common/util/JsonUtils	net\minecraftforge\common\util\JsonUtils.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	6
+net/minecraftforge/common/util/LevelCapabilityData	net\minecraftforge\common\util\LevelCapabilityData.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/util/LogMessageAdapter		skipped	types-unresolved:org/apache/logging/log4j/util/StringBuilderFormattable	0	0
+net/minecraftforge/common/util/NonNullLazy	net\minecraftforge\common\util\NonNullLazy.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/util/Size2i	net\minecraftforge\common\util\Size2i.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/util/SortedProperties	net\minecraftforge\common\util\SortedProperties.java	generated	upstream=forge-1.20.1-47.4.28-universal;super=ASSUMED_NOARG	0	0
+net/minecraftforge/common/util/TablePrinter	net\minecraftforge\common\util\TablePrinter.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/util/TextTable$1		skipped	synthetic-name	0	0
+net/minecraftforge/common/util/TextTable$Alignment		skipped	enum-needs-constants	0	0
+net/minecraftforge/common/util/TextTable	net\minecraftforge\common\util\TextTable.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	4
+net/minecraftforge/common/util/TriPredicate	net\minecraftforge\common\util\TriPredicate.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/world/BiomeModifier$Phase		skipped	enum-needs-constants	0	0
+net/minecraftforge/common/world/BiomeModifier	net\minecraftforge\common\world\BiomeModifier.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/world/ForgeBiomeModifiers$AddFeaturesBiomeModifier		skipped	record-needs-declaration	0	0
+net/minecraftforge/common/world/ForgeBiomeModifiers$AddSpawnsBiomeModifier		skipped	record-needs-declaration	0	0
+net/minecraftforge/common/world/ForgeBiomeModifiers$RemoveFeaturesBiomeModifier		skipped	record-needs-declaration	0	0
+net/minecraftforge/common/world/ForgeBiomeModifiers$RemoveSpawnsBiomeModifier		skipped	record-needs-declaration	0	0
+net/minecraftforge/common/world/ForgeBiomeModifiers	net\minecraftforge\common\world\ForgeBiomeModifiers.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	4
+net/minecraftforge/common/world/ForgeChunkManager	net\minecraftforge\common\world\ForgeChunkManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	4
+net/minecraftforge/common/world/MobSpawnSettingsBuilder	net\minecraftforge\common\world\MobSpawnSettingsBuilder.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/world/ModifiableBiomeInfo$BiomeInfo		skipped	record-needs-declaration	0	0
+net/minecraftforge/common/world/ModifiableBiomeInfo	net\minecraftforge\common\world\ModifiableBiomeInfo.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/world/ModifiableStructureInfo$StructureInfo		skipped	record-needs-declaration	0	0
+net/minecraftforge/common/world/ModifiableStructureInfo	net\minecraftforge\common\world\ModifiableStructureInfo.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/world/NoneBiomeModifier	net\minecraftforge\common\world\NoneBiomeModifier.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/world/NoneStructureModifier	net\minecraftforge\common\world\NoneStructureModifier.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/world/PieceBeardifierModifier	net\minecraftforge\common\world\PieceBeardifierModifier.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/common/world/StructureModifier$Phase		skipped	enum-needs-constants	0	0
+net/minecraftforge/common/world/StructureModifier	net\minecraftforge\common\world\StructureModifier.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/common/world/StructureSettingsBuilder	net\minecraftforge\common\world\StructureSettingsBuilder.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/energy/EmptyEnergyStorage	net\minecraftforge\energy\EmptyEnergyStorage.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/entity/PartEntity		skipped	super-without-unique-ctor:net/minecraft/class_1297	0	0
+net/minecraftforge/event/entity/living/LivingMakeBrainEvent		skipped	super-without-unique-ctor:net/minecraftforge/event/entity/living/LivingEvent	0	0
+net/minecraftforge/eventbus/api/BusBuilder	net\minecraftforge\eventbus\api\BusBuilder.java	generated	upstream=eventbus-6.2.33	0	0
+net/minecraftforge/eventbus/api/EventListenerHelper	net\minecraftforge\eventbus\api\EventListenerHelper.java	generated	upstream=eventbus-6.2.33	0	0
+net/minecraftforge/fluids/DispenseFluidContainer	net\minecraftforge\fluids\DispenseFluidContainer.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/fluids/FluidInteractionRegistry$InteractionInformation		skipped	record-needs-declaration	0	0
+net/minecraftforge/fluids/FluidInteractionRegistry	net\minecraftforge\fluids\FluidInteractionRegistry.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	3
+net/minecraftforge/fluids/ForgeFlowingFluid	net\minecraftforge\fluids\ForgeFlowingFluid.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	3
+net/minecraftforge/fluids/IFluidBlock	net\minecraftforge\fluids\IFluidBlock.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/fluids/capability/FluidHandlerBlockEntity	net\minecraftforge\fluids\capability\FluidHandlerBlockEntity.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/fluids/capability/ItemFluidContainer		skipped	super-without-unique-ctor:net/minecraft/class_1792	0	0
+net/minecraftforge/fluids/capability/templates/EmptyFluidHandler	net\minecraftforge\fluids\capability\templates\EmptyFluidHandler.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/fluids/capability/templates/FluidHandlerItemStack$SwapEmpty		skipped	super-without-unique-ctor:net/minecraftforge/fluids/capability/templates/FluidHandlerItemStack	0	0
+net/minecraftforge/fluids/capability/templates/FluidHandlerItemStack	net\minecraftforge\fluids\capability\templates\FluidHandlerItemStack.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	2
+net/minecraftforge/fluids/capability/templates/FluidHandlerItemStackSimple$SwapEmpty		skipped	super-without-unique-ctor:net/minecraftforge/fluids/capability/templates/FluidHandlerItemStackSimple	0	0
+net/minecraftforge/fluids/capability/templates/FluidHandlerItemStackSimple	net\minecraftforge\fluids\capability\templates\FluidHandlerItemStackSimple.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	2
+net/minecraftforge/fluids/capability/templates/VoidFluidHandler	net\minecraftforge\fluids\capability\templates\VoidFluidHandler.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/fluids/capability/wrappers/BlockWrapper	net\minecraftforge\fluids\capability\wrappers\BlockWrapper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/fluids/capability/wrappers/BucketPickupHandlerWrapper	net\minecraftforge\fluids\capability\wrappers\BucketPickupHandlerWrapper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/fluids/capability/wrappers/FluidBlockWrapper	net\minecraftforge\fluids\capability\wrappers\FluidBlockWrapper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/fluids/capability/wrappers/FluidBucketWrapper	net\minecraftforge\fluids\capability\wrappers\FluidBucketWrapper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/fml/Bindings	net\minecraftforge\fml\Bindings.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/I18NParser	net\minecraftforge\fml\I18NParser.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/IBindingsProvider	net\minecraftforge\fml\IBindingsProvider.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/IModLoadingState	net\minecraftforge\fml\IModLoadingState.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/IModStateProvider	net\minecraftforge\fml\IModStateProvider.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/IModStateTransition	net\minecraftforge\fml\IModStateTransition.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	1
+net/minecraftforge/fml/LoadingFailedException	net\minecraftforge\fml\LoadingFailedException.java	generated	upstream=fmlcore-1.20.1-47.4.28;super=ASSUMED_NOARG	0	0
+net/minecraftforge/fml/Logging	net\minecraftforge\fml\Logging.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/ModLoadingException	net\minecraftforge\fml\ModLoadingException.java	generated	upstream=fmlcore-1.20.1-47.4.28;super=ASSUMED_NOARG	0	0
+net/minecraftforge/fml/ModLoadingPhase		skipped	enum-needs-constants	0	0
+net/minecraftforge/fml/ModLoadingState		skipped	record-needs-declaration	0	0
+net/minecraftforge/fml/ModStateManager	net\minecraftforge\fml\ModStateManager.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/ModWorkManager	net\minecraftforge\fml\ModWorkManager.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	3
+net/minecraftforge/fml/NoopTransition		skipped	record-needs-declaration	0	0
+net/minecraftforge/fml/OptionalMod	net\minecraftforge\fml\OptionalMod.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/StartupMessageManager	net\minecraftforge\fml\StartupMessageManager.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/ThreadSelector		skipped	enum-needs-constants	0	0
+net/minecraftforge/fml/VersionChecker$1		skipped	synthetic-name	0	0
+net/minecraftforge/fml/VersionChecker$CheckResult		skipped	record-needs-declaration	0	0
+net/minecraftforge/fml/VersionChecker$Status		skipped	enum-needs-constants	0	0
+net/minecraftforge/fml/VersionChecker	net\minecraftforge\fml\VersionChecker.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	3
+net/minecraftforge/fml/common/asm/CapabilityTokenSubclass$1		skipped	synthetic-name	0	0
+net/minecraftforge/fml/common/asm/CapabilityTokenSubclass	net\minecraftforge\fml\common\asm\CapabilityTokenSubclass.java	generated	upstream=fmlloader-1.20.1-47.4.28	0	2
+net/minecraftforge/fml/common/asm/ObjectHolderDefinalize$VanillaObjectHolderData		skipped	record-needs-declaration	0	0
+net/minecraftforge/fml/common/asm/ObjectHolderDefinalize	net\minecraftforge\fml\common\asm\ObjectHolderDefinalize.java	generated	upstream=fmlloader-1.20.1-47.4.28	0	1
+net/minecraftforge/fml/common/asm/RuntimeEnumExtender	net\minecraftforge\fml\common\asm\RuntimeEnumExtender.java	generated	upstream=fmlloader-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/core/ModStateProvider	net\minecraftforge\fml\core\ModStateProvider.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/fml/core/ParallelTransition		skipped	record-needs-declaration	0	0
+net/minecraftforge/fml/server/ServerMain	net\minecraftforge\fml\server\ServerMain.java	generated	upstream=fmlloader-1.20.1-47.4.28	0	1
+net/minecraftforge/fml/util/CertificateHelper	net\minecraftforge\fml\util\CertificateHelper.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/util/EnhancedRuntimeException$1		skipped	synthetic-name	0	0
+net/minecraftforge/fml/util/EnhancedRuntimeException$2		skipped	synthetic-name	0	0
+net/minecraftforge/fml/util/EnhancedRuntimeException$3		skipped	synthetic-name	0	0
+net/minecraftforge/fml/util/EnhancedRuntimeException	net\minecraftforge\fml\util\EnhancedRuntimeException.java	generated	upstream=fmlcore-1.20.1-47.4.28;super=ASSUMED_NOARG	0	4
+net/minecraftforge/fml/util/LoaderException	net\minecraftforge\fml\util\LoaderException.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/fml/util/LoaderExceptionModCrash	net\minecraftforge\fml\util\LoaderExceptionModCrash.java	generated	upstream=fmlcore-1.20.1-47.4.28	0	0
+net/minecraftforge/forge/snapshots/ForgeSnapshotsMod	net\minecraftforge\forge\snapshots\ForgeSnapshotsMod.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/forge/snapshots/ForgeSnapshotsModClient	net\minecraftforge\forge\snapshots\ForgeSnapshotsModClient.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/forgespi/Environment	net\minecraftforge\forgespi\Environment.java	generated	upstream=forgespi-7.0.1	0	1
+net/minecraftforge/forgespi/coremod/ICoreModFile	net\minecraftforge\forgespi\coremod\ICoreModFile.java	generated	upstream=forgespi-7.0.1	0	0
+net/minecraftforge/forgespi/coremod/ICoreModProvider	net\minecraftforge\forgespi\coremod\ICoreModProvider.java	generated	upstream=forgespi-7.0.1	0	0
+net/minecraftforge/forgespi/language/ILifecycleEvent	net\minecraftforge\forgespi\language\ILifecycleEvent.java	generated	upstream=forgespi-7.0.1	0	0
+net/minecraftforge/forgespi/language/IModLanguageProvider	net\minecraftforge\forgespi\language\IModLanguageProvider.java	generated	upstream=forgespi-7.0.1	0	1
+net/minecraftforge/forgespi/language/MavenVersionAdapter	net\minecraftforge\forgespi\language\MavenVersionAdapter.java	generated	upstream=forgespi-7.0.1	0	0
+net/minecraftforge/forgespi/locating/ForgeFeature$BooleanFeatureTest		skipped	record-needs-declaration	0	0
+net/minecraftforge/forgespi/locating/ForgeFeature$Bound		skipped	record-needs-declaration	0	0
+net/minecraftforge/forgespi/locating/ForgeFeature$MissingFeatureTest		skipped	record-needs-declaration	0	0
+net/minecraftforge/forgespi/locating/ForgeFeature$VersionFeatureTest		skipped	record-needs-declaration	0	0
+net/minecraftforge/forgespi/locating/ForgeFeature	net\minecraftforge\forgespi\locating\ForgeFeature.java	generated	upstream=forgespi-7.0.1	0	5
+net/minecraftforge/forgespi/locating/IDependencyLocator	net\minecraftforge\forgespi\locating\IDependencyLocator.java	generated	upstream=forgespi-7.0.1	0	0
+net/minecraftforge/forgespi/locating/IModDirectoryLocatorFactory	net\minecraftforge\forgespi\locating\IModDirectoryLocatorFactory.java	generated	upstream=forgespi-7.0.1	0	0
+net/minecraftforge/forgespi/locating/IModLocator$ModFileOrException		skipped	record-needs-declaration	0	0
+net/minecraftforge/forgespi/locating/IModLocator	net\minecraftforge\forgespi\locating\IModLocator.java	generated	upstream=forgespi-7.0.1	0	1
+net/minecraftforge/forgespi/locating/ModFileFactory	net\minecraftforge\forgespi\locating\ModFileFactory.java	generated	upstream=forgespi-7.0.1	0	1
+net/minecraftforge/forgespi/locating/ModFileLoadingException	net\minecraftforge\forgespi\locating\ModFileLoadingException.java	generated	upstream=forgespi-7.0.1;super=ASSUMED_NOARG	0	0
+net/minecraftforge/gametest/BlockPosValueConverter		skipped	types-unresolved:joptsimple/ValueConverter	0	0
+net/minecraftforge/gametest/ForgeGameTestHooks	net\minecraftforge\gametest\ForgeGameTestHooks.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/gametest/GameTestHolder	net\minecraftforge\gametest\GameTestHolder.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/gametest/GameTestMain	net\minecraftforge\gametest\GameTestMain.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/gametest/PrefixGameTestTemplate	net\minecraftforge\gametest\PrefixGameTestTemplate.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/internal/BrandingControl	net\minecraftforge\internal\BrandingControl.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/internal/ForgeBindings$1		skipped	synthetic-name	0	0
+net/minecraftforge/internal/ForgeBindings	net\minecraftforge\internal\ForgeBindings.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/internal/TextComponentMessageFormatHandler	net\minecraftforge\internal\TextComponentMessageFormatHandler.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/items/VanillaInventoryCodeHooks	net\minecraftforge\items\VanillaInventoryCodeHooks.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/items/wrapper/ShulkerItemStackInvWrapper	net\minecraftforge\items\wrapper\ShulkerItemStackInvWrapper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/jarjar/nio/AbstractPath$1		skipped	synthetic-name	0	0
+net/minecraftforge/jarjar/nio/AbstractPath	net\minecraftforge\jarjar\nio\AbstractPath.java	generated	upstream=JarJarFileSystems-0.3.19	0	1
+net/minecraftforge/jarjar/nio/layzip/LayeredZipFileSystemProvider$1		skipped	synthetic-name	0	0
+net/minecraftforge/jarjar/nio/layzip/LayeredZipFileSystemProvider	net\minecraftforge\jarjar\nio\layzip\LayeredZipFileSystemProvider.java	generated	upstream=JarJarFileSystems-0.3.19	0	2
+net/minecraftforge/jarjar/nio/pathfs/PathFSUtils$1		skipped	synthetic-name	0	0
+net/minecraftforge/jarjar/nio/pathfs/PathFSUtils$2		skipped	synthetic-name	0	0
+net/minecraftforge/jarjar/nio/pathfs/PathFSUtils	net\minecraftforge\jarjar\nio\pathfs\PathFSUtils.java	generated	upstream=JarJarFileSystems-0.3.19	0	2
+net/minecraftforge/jarjar/nio/pathfs/PathFileSystem	net\minecraftforge\jarjar\nio\pathfs\PathFileSystem.java	generated	upstream=JarJarFileSystems-0.3.19;super=ASSUMED_NOARG	0	0
+net/minecraftforge/jarjar/nio/pathfs/PathFileSystemProvider	net\minecraftforge\jarjar\nio\pathfs\PathFileSystemProvider.java	generated	upstream=JarJarFileSystems-0.3.19;super=ASSUMED_NOARG	0	0
+net/minecraftforge/jarjar/nio/pathfs/PathPath	net\minecraftforge\jarjar\nio\pathfs\PathPath.java	generated	upstream=JarJarFileSystems-0.3.19	0	0
+net/minecraftforge/jarjar/nio/util/LambdaExceptionUtils	net\minecraftforge\jarjar\nio\util\LambdaExceptionUtils.java	generated	upstream=JarJarFileSystems-0.3.19	0	5
+net/minecraftforge/jarjar/nio/util/Lazy	net\minecraftforge\jarjar\nio\util\Lazy.java	generated	upstream=JarJarFileSystems-0.3.19	0	0
+net/minecraftforge/logging/CrashReportAnalyser	net\minecraftforge\logging\CrashReportAnalyser.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/logging/CrashReportExtender	net\minecraftforge\logging\CrashReportExtender.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/logging/PacketDump	net\minecraftforge\logging\PacketDump.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/network/ConfigSync	net\minecraftforge\network\ConfigSync.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/network/ConnectionData$ModMismatchData		skipped	record-needs-declaration	0	0
+net/minecraftforge/network/ConnectionData	net\minecraftforge\network\ConnectionData.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/network/ConnectionType		skipped	enum-needs-constants	0	0
+net/minecraftforge/network/DualStackUtils	net\minecraftforge\network\DualStackUtils.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/network/HandshakeHandler	net\minecraftforge\network\HandshakeHandler.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/network/HandshakeMessages	net\minecraftforge\network\HandshakeMessages.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	8
+net/minecraftforge/network/LoginWrapper	net\minecraftforge\network\LoginWrapper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/network/MCRegisterPacketHandler	net\minecraftforge\network\MCRegisterPacketHandler.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/network/NetworkInitialization	net\minecraftforge\network\NetworkInitialization.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/network/NetworkInstance	net\minecraftforge\network\NetworkInstance.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/network/ServerStatusPing		skipped	record-needs-declaration	0	0
+net/minecraftforge/network/filters/CommandTreeCleaner	net\minecraftforge\network\filters\CommandTreeCleaner.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/network/filters/ForgeConnectionNetworkFilter		skipped	super-without-unique-ctor:net/minecraftforge/network/filters/VanillaPacketFilter	0	0
+net/minecraftforge/network/filters/NetworkFilters	net\minecraftforge\network\filters\NetworkFilters.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/network/filters/VanillaConnectionNetworkFilter		skipped	super-without-unique-ctor:net/minecraftforge/network/filters/VanillaPacketFilter	0	0
+net/minecraftforge/network/filters/VanillaPacketFilter	net\minecraftforge\network\filters\VanillaPacketFilter.java	generated	upstream=forge-1.20.1-47.4.28-universal;super=ASSUMED_NOARG	0	0
+net/minecraftforge/network/filters/VanillaPacketSplitter$RemoteCompatibility		skipped	enum-needs-constants	0	0
+net/minecraftforge/network/filters/VanillaPacketSplitter	net\minecraftforge\network\filters\VanillaPacketSplitter.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/registries/DataPackRegistriesHooks	net\minecraftforge\registries\DataPackRegistriesHooks.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/ForgeDeferredRegistriesSetup	net\minecraftforge\registries\ForgeDeferredRegistriesSetup.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/ForgeRegistryTag	net\minecraftforge\registries\ForgeRegistryTag.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/ForgeRegistryTagManager	net\minecraftforge\registries\ForgeRegistryTagManager.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/IForgeRegistryModifiable	net\minecraftforge\registries\IForgeRegistryModifiable.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/ILockableRegistry	net\minecraftforge\registries\ILockableRegistry.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/IdMappingEvent$IdRemapping		skipped	record-needs-declaration	0	0
+net/minecraftforge/registries/IdMappingEvent	net\minecraftforge\registries\IdMappingEvent.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	2
+net/minecraftforge/registries/NamespacedDefaultedWrapper	net\minecraftforge\registries\NamespacedDefaultedWrapper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/registries/NamespacedWrapper		skipped	super-without-unique-ctor:net/minecraft/class_2370	0	0
+net/minecraftforge/registries/ObjectHolder	net\minecraftforge\registries\ObjectHolder.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/ObjectHolderRef	net\minecraftforge\registries\ObjectHolderRef.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/holdersets/AndHolderSet	net\minecraftforge\registries\holdersets\AndHolderSet.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/holdersets/AnyHolderSet		skipped	record-needs-declaration	0	0
+net/minecraftforge/registries/holdersets/CompositeHolderSet	net\minecraftforge\registries\holdersets\CompositeHolderSet.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/holdersets/HolderSetType	net\minecraftforge\registries\holdersets\HolderSetType.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/holdersets/ICustomHolderSet	net\minecraftforge\registries\holdersets\ICustomHolderSet.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/holdersets/NotHolderSet	net\minecraftforge\registries\holdersets\NotHolderSet.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/registries/holdersets/OrHolderSet	net\minecraftforge\registries\holdersets\OrHolderSet.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/resource/DelegatingPackResources		skipped	super-without-unique-ctor:net/minecraft/class_3255	0	0
+net/minecraftforge/resource/PathPackResources		skipped	super-without-unique-ctor:net/minecraft/class_3255	0	0
+net/minecraftforge/resource/ResourcePackLoader$1		skipped	synthetic-name	0	0
+net/minecraftforge/resource/ResourcePackLoader	net\minecraftforge\resource\ResourcePackLoader.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/server/LanguageHook	net\minecraftforge\server\LanguageHook.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/command/ChunkGenWorker	net\minecraftforge\server\command\ChunkGenWorker.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/command/CommandHelper	net\minecraftforge\server\command\CommandHelper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/command/ConfigCommand	net\minecraftforge\server\command\ConfigCommand.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/server/command/DimensionsCommand	net\minecraftforge\server\command\DimensionsCommand.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/command/EntityCommand	net\minecraftforge\server\command\EntityCommand.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/server/command/EnumArgument	net\minecraftforge\server\command\EnumArgument.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/server/command/ForgeCommand	net\minecraftforge\server\command\ForgeCommand.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/command/GenerateCommand	net\minecraftforge\server\command\GenerateCommand.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/command/ModIdArgument	net\minecraftforge\server\command\ModIdArgument.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/command/ModListCommand	net\minecraftforge\server\command\ModListCommand.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/command/TPSCommand	net\minecraftforge\server\command\TPSCommand.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/command/TagsCommand	net\minecraftforge\server\command\TagsCommand.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/command/TextComponentHelper	net\minecraftforge\server\command\TextComponentHelper.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/command/TrackCommand	net\minecraftforge\server\command\TrackCommand.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	5
+net/minecraftforge/server/console/ConsoleCommandCompleter		skipped	types-unresolved:org/jline/reader/Completer,org/jline/reader/LineReader,org/jline/reader/ParsedLine	0	0
+net/minecraftforge/server/console/TerminalHandler	net\minecraftforge\server\console\TerminalHandler.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/loading/ServerModLoader	net\minecraftforge\server\loading\ServerModLoader.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/permission/PermissionAPI	net\minecraftforge\server\permission\PermissionAPI.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/permission/events/PermissionGatherEvent	net\minecraftforge\server\permission\events\PermissionGatherEvent.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	2
+net/minecraftforge/server/permission/exceptions/UnregisteredPermissionException	net\minecraftforge\server\permission\exceptions\UnregisteredPermissionException.java	generated	upstream=forge-1.20.1-47.4.28-universal;super=ASSUMED_NOARG	0	0
+net/minecraftforge/server/permission/handler/DefaultPermissionHandler	net\minecraftforge\server\permission\handler\DefaultPermissionHandler.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/permission/handler/IPermissionHandler	net\minecraftforge\server\permission\handler\IPermissionHandler.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/permission/handler/IPermissionHandlerFactory	net\minecraftforge\server\permission\handler\IPermissionHandlerFactory.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/permission/nodes/PermissionDynamicContext	net\minecraftforge\server\permission\nodes\PermissionDynamicContext.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/permission/nodes/PermissionDynamicContextKey		skipped	record-needs-declaration	0	0
+net/minecraftforge/server/permission/nodes/PermissionNode	net\minecraftforge\server\permission\nodes\PermissionNode.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	1
+net/minecraftforge/server/permission/nodes/PermissionType	net\minecraftforge\server\permission\nodes\PermissionType.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/permission/nodes/PermissionTypes	net\minecraftforge\server\permission\nodes\PermissionTypes.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/timings/ForgeTimings	net\minecraftforge\server\timings\ForgeTimings.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/server/timings/TimeTracker	net\minecraftforge\server\timings\TimeTracker.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0
+net/minecraftforge/versions/mcp/MCPVersion	net\minecraftforge\versions\mcp\MCPVersion.java	generated	upstream=forge-1.20.1-47.4.28-universal	0	0

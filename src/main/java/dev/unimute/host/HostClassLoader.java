@@ -118,7 +118,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 且每一个前缀下真的有类文件。
      */
     static final List<String> SHIM_PREFIXES = List.of(
-            "net/fabricmc/", "net/minecraftforge/", "net/neoforged/", "org/spongepowered/", BUILTIN_PACKAGE,
+            "net/fabricmc/", "net/minecraftforge/", "org/spongepowered/", BUILTIN_PACKAGE,
             SHIM_IMPL_PACKAGE);
 
     /**

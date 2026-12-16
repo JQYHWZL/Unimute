@@ -1,0 +1,16 @@
+# MC 版本线 → 该线可用的 fabric-loader 数量与最新兼容版本；period-correct 未取（无发布日期）
+mc_version	fabric_loader_supported	available_versions	newest_compatible	note
+1.13.2	NO	0		meta 返回 HTTP 400：该 MC 版本没有 fabric-loader 支持（fabric-loader 从 1.14 起才有）
+1.14.4	YES	255	0.20.1	meta 最新可用 0.20.1；period-correct 版本需要发布日期，meta 不给，未取
+1.15.2	YES	255	0.20.1	meta 最新可用 0.20.1；period-correct 版本需要发布日期，meta 不给，未取
+1.16.5	YES	255	0.20.1	meta 最新可用 0.20.1；period-correct 版本需要发布日期，meta 不给，未取
+1.17.1	YES	255	0.20.1	meta 最新可用 0.20.1；period-correct 版本需要发布日期，meta 不给，未取
+1.18.2	YES	255	0.20.1	meta 最新可用 0.20.1；period-correct 版本需要发布日期，meta 不给，未取
+1.19.2	YES	255	0.20.1	meta 最新可用 0.20.1；period-correct 版本需要发布日期，meta 不给，未取
+1.19.4	YES	255	0.20.1	meta 最新可用 0.20.1；period-correct 版本需要发布日期，meta 不给，未取
+1.20.1	YES	255	0.20.1	钉住 0.15.11（依据：contracts/version-identity.json 的 fabricloader 身份），meta 最新可用 0.20.1
+1.20.4	YES	255	0.20.1	meta 最新可用 0.20.1；period-correct 版本需要发布日期，meta 不给，未取
+1.20.6	YES	255	0.20.1	meta 最新可用 0.20.1；period-correct 版本需要发布日期，meta 不给，未取
+1.21.1	YES	255	0.20.1	钉住 0.16.14（依据：tools/classgate/upstream/manifest.tsv 的 fabric-loader-0.16.14 行），meta 最新可用 0.20.1
+1.21.4	YES	255	0.20.1	meta 最新可用 0.20.1；period-correct 版本需要发布日期，meta 不给，未取
+1.21.5	YES	255	0.20.1	meta 最新可用 0.20.1；period-correct 版本需要发布日期，meta 不给，未取

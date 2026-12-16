@@ -279,6 +279,8 @@ public final class LedgerCodes {
     public static final String OUTPUT_MEMBER_NAME_ILLEGAL = "OUTPUT_MEMBER_NAME_ILLEGAL";
     public static final String MERGE_SELF_TYPE_REFERENCE = "MERGE_SELF_TYPE_REFERENCE";
     public static final String MERGE_STATIC_INIT_UNIMPLEMENTED = "MERGE_STATIC_INIT_UNIMPLEMENTED";
+    public static final String MERGE_FINAL_FIELD_WRITE = "MERGE_FINAL_FIELD_WRITE";
+    public static final String HOST_FIELD_FINAL_DROPPED = "HOST_FIELD_FINAL_DROPPED";
     public static final String MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD = "MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD";
 
     /**
@@ -452,6 +454,8 @@ public final class LedgerCodes {
         map.put(OUTPUT_MEMBER_NAME_ILLEGAL, "改写后写进宿主的成员名不是合法 JVM 名（含 ( ) ; [ / . < > 或空白），一进 defineClass 就是 ClassFormatError：是我们拼错了名字");
         map.put(MERGE_SELF_TYPE_REFERENCE, "混入成员里出现了指向混入类自身类型的引用，合入之后那个类型在运行期不存在");
         map.put(MERGE_STATIC_INIT_UNIMPLEMENTED, "混入类的静态初始化体用了局部变量槽，接进宿主 <clinit> 会与宿主那一段互相踩槽：这一档我们没实现");
+        map.put(MERGE_FINAL_FIELD_WRITE, "处理器要写宿主的 static final 字段，而 JVMS 只允许在该字段声明类自己的 <clinit> 里写：是我们把这条写搬到了普通方法里");
+        map.put(HOST_FIELD_FINAL_DROPPED, "按上游语义认下了模组的 @Shadow @Mutable：摎掉了宿主那条原版字段的 final（只动访问标志，不动字段值与方法体）");
         map.put(MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD, "要合入的实例成员落在 static 方法或字段的位置上，形状对不上");
 
         map.put(INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT, "校验器拿到的类表里没有这条引用指向的类型：我们没把类型交进去，不是字节被写坏了");

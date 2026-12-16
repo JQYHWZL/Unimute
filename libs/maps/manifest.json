@@ -1,0 +1,82 @@
+{
+  "formatVersion": 1,
+  "note": "libs/maps/ 下每张 tiny 表一行的语义清单。sha256 = 文件字节的 SHA-256（十六进制），与 build.gradle 的 verifyMapSnapshots、preflight/host/MappingTables.sha256 同一个算法、同一份事实；文件名末尾那 8 位就是它的前 8 位。rows 由文件现数（c 行 / m+f 行）。coverage 是在 to 命名空间（运行期那一侧）量出的包根：official 那一侧保留上游混淆名、没有「包」可言，不参与这一栏。读法只有一处：preflight/host/MappingLibrary。",
+  "tables": [
+    {
+      "file": "mojmap-intermediary-a577a487.tiny",
+      "sha256": "a577a487b2e5d317ae4822db658b5a01bff10de43173e803d686ea6dad140fec",
+      "version": "1.20.1",
+      "namespaces": ["mojmap", "intermediary"],
+      "from": "mojmap",
+      "to": "intermediary",
+      "coverage": ["com/mojang/", "net/minecraft/"],
+      "rows": {"classes": 7423, "members": 68666},
+      "source": {
+        "properties": "mojmap-intermediary-a577a487.properties",
+        "generator": "dev.unimute.preflight.host.MojmapIntermediaryTableMain",
+        "upstream": {"mojmap": "client-mappings-1.20.1.txt", "intermediary": "mappings.tiny"}
+      }
+    },
+    {
+      "file": "mojmap-srg-780bea7c.tiny",
+      "sha256": "780bea7c8ea83bc11fe3f61bf89627b8dfd9d52c7820ab0648c555c1c8772658",
+      "version": "1.20.1",
+      "namespaces": ["mojmap", "srg"],
+      "from": "mojmap",
+      "to": "srg",
+      "coverage": ["com/mojang/", "net/minecraft/"],
+      "rows": {"classes": 7436, "members": 96612},
+      "source": {
+        "properties": "mojmap-srg-780bea7c.properties",
+        "generator": "dev.unimute.preflight.host.MojmapSrgTableMain",
+        "upstream": {"mojmap": "client-mappings-1.20.1.txt", "srg": "joined.tsrg"}
+      }
+    },
+    {
+      "file": "official-mojmap-intermediary-d725f882.tiny",
+      "sha256": "d725f882fa627d7353354fe208ba577b11edb6dd306a3f5c1f9c22b96f010176",
+      "version": "1.20.1",
+      "namespaces": ["official", "mojmap", "intermediary"],
+      "from": "official",
+      "to": "intermediary",
+      "middle": "mojmap",
+      "coverage": ["com/mojang/", "net/minecraft/"],
+      "rows": {"classes": 7423, "members": 68666},
+      "source": {
+        "properties": "official-mojmap-intermediary-d725f882.properties",
+        "generator": "tools/version-table/compose-mapping.py",
+        "upstream": {"official": "client-1.20.1.txt", "tiny": "mojmap-intermediary-a577a487.tiny"}
+      }
+    },
+    {
+      "file": "official-srg-1ad74819.tiny",
+      "sha256": "1ad74819bb7101491d38b6b6d889d56e3f6ddb3c844c01ea14d1e0b6396c060b",
+      "version": "1.20.1",
+      "namespaces": ["official", "srg"],
+      "from": "official",
+      "to": "srg",
+      "coverage": ["com/mojang/", "net/minecraft/"],
+      "rows": {"classes": 7436, "members": 80654},
+      "source": {
+        "properties": "official-srg-1ad74819.properties",
+        "generator": "tools/version-table/compose-mapping.py",
+        "upstream": {"official": "client-1.20.1.txt", "memberNames": "mojmap-srg-780bea7c.tiny"}
+      }
+    },
+    {
+      "file": "srg-intermediary-a11f5271.tiny",
+      "sha256": "a11f52716d44b9df3153cd1f539579cd5b71f4604c15f51c456b49d034a92d49",
+      "version": "1.20.1",
+      "namespaces": ["srg", "intermediary"],
+      "from": "srg",
+      "to": "intermediary",
+      "coverage": ["com/mojang/", "net/minecraft/"],
+      "rows": {"classes": 7423, "members": 68666},
+      "source": {
+        "properties": "srg-intermediary-a11f5271.properties",
+        "generator": "dev.unimute.preflight.host.SrgIntermediaryTableMain",
+        "upstream": {"srg": "joined.tsrg", "intermediary": "mappings.tiny"}
+      }
+    }
+  ]
+}

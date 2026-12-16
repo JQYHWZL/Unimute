@@ -78,8 +78,8 @@ class RealArtifactTest {
 
     private static final String HOST_ENTRY = "net/minecraft/client/MinecraftClient.class";
     private static final String MOD_CLASS = "com.example.neoforge.NeoExampleMod";
-    private static final String BUS = "Lnet/neoforged/bus/api/IEventBus;";
-    private static final String CONTAINER = "Lnet/neoforged/fml/ModContainer;";
+    private static final String BUS = "Lnet/minecraftforge/eventbus/api/IEventBus;";
+    private static final String CONTAINER = "Lnet/minecraftforge/fml/ModContainer;";
 
     @Test
     void everyRealArtifactEndsInAPlanOrASpecificRefusal(@TempDir Path directory) throws IOException {

@@ -53,7 +53,7 @@
 
 **映射**：制品里恰好一个类带 `Lnet/neoforged/fml/common/Mod;` 时，把它的**唯一一个 public 构造器**搬到
 `UmIr.Slot.INIT` 上：`methodName="<init>"`，`descriptor` = **字节码里实测的那个描述符**（例如
-`(Lnet/neoforged/bus/api/IEventBus;Lnet/neoforged/fml/ModContainer;)V`）。
+`(Lnet/minecraftforge/eventbus/api/IEventBus;Lnet/minecraftforge/fml/ModContainer;)V`）。
 
 **为什么记录真实描述符，而不是编一个约定**：第三轮要求 `()V`，等于要求真实模组符合一个它们从不遵守的形态。
 真实 NeoForge 模组的 `@Mod` 类构造器由 FML 在模组构造阶段注入实参（`IEventBus`、`ModContainer`、`Dist` 等），

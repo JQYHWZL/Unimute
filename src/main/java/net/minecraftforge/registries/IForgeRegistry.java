@@ -179,4 +179,39 @@ public interface IForgeRegistry<T> extends Iterable<T> {
         void onAdd(IForgeRegistryInternal<V> owner, RegistryManager stage, int id, class_5321<V> key, V obj,
                 V oldObj);
     }
+
+    /** 注册表进入 {@code bake} 阶段时的回调（上游 {@code IForgeRegistry.BakeCallback}）。 */
+    @FunctionalInterface
+    interface BakeCallback<V> {
+
+        void onBake(IForgeRegistryInternal<V> owner, RegistryManager stage);
+    }
+
+    /** 注册表被清空时的回调（上游 {@code IForgeRegistry.ClearCallback}）。 */
+    @FunctionalInterface
+    interface ClearCallback<V> {
+
+        void onClear(IForgeRegistryInternal<V> owner, RegistryManager stage);
+    }
+
+    /** 注册表刚被创建时的回调（上游 {@code IForgeRegistry.CreateCallback}）。 */
+    @FunctionalInterface
+    interface CreateCallback<V> {
+
+        void onCreate(IForgeRegistryInternal<V> owner, RegistryManager stage);
+    }
+
+    /** 缺号时给一个「占位对象」（上游 {@code IForgeRegistry.MissingFactory}）。 */
+    @FunctionalInterface
+    interface MissingFactory<V> {
+
+        V createMissing(class_2960 key, boolean isNetwork);
+    }
+
+    /** 注册表校验阶段的回调（上游 {@code IForgeRegistry.ValidateCallback}）。 */
+    @FunctionalInterface
+    interface ValidateCallback<V> {
+
+        void onValidate(IForgeRegistryInternal<V> owner, RegistryManager stage, int id, class_2960 key, V obj);
+    }
 }
