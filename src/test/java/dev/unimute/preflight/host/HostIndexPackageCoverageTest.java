@@ -77,7 +77,12 @@ class HostIndexPackageCoverageTest {
 
         HostClassIndex index = HostClassIndex.ofJar(product);
         assertEquals(
-                Set.of(NATIVE_IMAGE, POSE_STACK, RENDER_SYSTEM, SERIALIZATION, DATAFIXERS),
+                Set.of(
+                        NATIVE_IMAGE.replace('/', '.'),
+                        POSE_STACK.replace('/', '.'),
+                        RENDER_SYSTEM.replace('/', '.'),
+                        SERIALIZATION.replace('/', '.'),
+                        DATAFIXERS.replace('/', '.')),
                 index.classNames(),
                 "被映射过的类以目标名在场，未混淆的类以原名在场——两种都必须在，不许只留一种");
         Map<String, String> provenance = provenanceOf(product);
