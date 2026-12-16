@@ -259,26 +259,26 @@ public final class Stubs {
     public Map<String, Integer> tally = Map.of(); // EXPECT: empty-collection-field/MED
 
     /** 谓词只有一条 return false。 */
-    public boolean cancellable() {
-        return false; // EXPECT: stub-return/HIGH
+    public boolean cancellable() { // EXPECT: stub-return/HIGH
+        return false;
     }
 
     /** 方法名承诺回答「角色是什么」，方法体只有一条 null。 */
-    public String describeRole() {
-        return null; // EXPECT: stub-return/HIGH
+    public String describeRole() { // EXPECT: stub-return/HIGH
+        return null;
     }
 
     /** 方法体只有一条空集合返回。 */
-    public Map<String, String> declarations() {
-        return Map.of(); // EXPECT: stub-empty-collection/HIGH
+    public Map<String, String> declarations() { // EXPECT: stub-empty-collection/HIGH
+        return Map.of();
     }
 
     /** 前面的分支没覆盖到的情形被兜底默认值顶替。 */
-    public int countHandlers(String name) {
+    public int countHandlers(String name) { // EXPECT: stub-return/MED
         if (name.isEmpty()) {
             return 0;
         }
-        return 0; // EXPECT: stub-return/MED
+        return 0;
     }
 
     /** 产品路径里可到达的「不支持」。 */
