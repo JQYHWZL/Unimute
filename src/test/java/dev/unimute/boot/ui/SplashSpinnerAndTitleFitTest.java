@@ -83,10 +83,16 @@ class SplashSpinnerAndTitleFitTest {
     @Test
     void aTitleThatFitsIsReturnedUnchanged() {
         int available = BootProgress.rows().get(0).width;
-        String normal = "Unimute 0.1.0-beta1 (1.20.1) - 4647b884";
-        assertTrue(BootProgress.textWidth(TITLE_FONT, normal) <= available,
-                "前提：这条串放得下（日志实测 398px / avail 496）");
-        assertEquals(normal, BootProgress.fitTitle(normal, TITLE_FONT, available),
+        // 字体随平台变（CI 是 Linux、本机是 Windows），所以「放得下」不能靠写死的 px 或写死的串：
+        // 用实现自己那把尺子把候选串收到放得下为止，再断言「放得下 ⇒ 原样返回」。
+        String candidate = "Unimute 0.1.0-beta1 (1.20.1) - 4647b884";
+        String fitting = candidate;
+        while (BootProgress.textWidth(TITLE_FONT, fitting) > available && fitting.length() > 1) {
+            fitting = fitting.substring(0, fitting.length() - 1);
+        }
+        assertTrue(BootProgress.textWidth(TITLE_FONT, fitting) <= available,
+                "收不出一个放得下的串（avail=" + available + "）: " + fitting);
+        assertEquals(fitting, BootProgress.fitTitle(fitting, TITLE_FONT, available),
                 "放得下就必须原样返回：省略只能用于超宽，不许把正常版砍掉");
     }
 }
