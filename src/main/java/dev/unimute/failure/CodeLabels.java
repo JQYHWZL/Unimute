@@ -621,6 +621,11 @@ public final class CodeLabels {
                 "等加载器补上这个成员；缺的是哪个接口的哪个成员见证据段。",
                 "CLS-006"));
         register(map, new Label(
+                CapabilityGapCodes.Code.ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM.code(), Owner.LOADER_DEBT,
+                "加载器还没实现潜影盒物品的容器能力：箱子照常能用，靠这项能力的部分（例如 Forge 的库存接口）不会生效。",
+                "等加载器补上潜影盒的容器能力；是哪种潜影盒见证据段。",
+                "CLS-006"));
+        register(map, new Label(
                 CapabilityGapCodes.Code.SHIM_MEMBER_UNIMPLEMENTED.code(), Owner.LOADER_DEBT,
                 "这个模组调用的加载器接口加载器声明了、但还实现不了；游戏可以继续，那部分功能不会生效。",
                 "等加载器落地它背后的机制（事件总线 / 标签 / 网络握手这类）；被调用的是哪个成员见证据段。",
