@@ -1,3 +1,39 @@
+# 报告口径澄清（2026-12-17，最优先读这一段）
+
+**「真撒谎 0 条」这句话作废，不许进任何报表。** 它是我换统计口径造成的，而**代码一行没改**。
+
+同一份数据我给过两个数（4 与 0），必须有一个作废，作废的是 **0**。正确的说法只有一句：
+
+> **A 组 4 条仍在，未修；它们是「能力缺口」的表现（没有配置读取器 / 没有 datagen / 没有默认键 / 没有 tag 注册委派），
+> 不是「撒谎」。`496a29626` 只改了分类与一条 `toString` 的值，没改这四条的体。**
+
+四处的当前原文（`496a29626` 之后未变）：
+
+```java
+// 1. ForgeConfigSpec#isLoaded()
+public boolean isLoaded() { return false; }
+
+// 2. Tags#init()
+public static void init() { }
+
+// 3. DatagenModLoader#isRunningDataGen()
+public static boolean isRunningDataGen() { return false; }
+
+// 4. ForgeRegistry#getDefaultKey()
+public class_2960 getDefaultKey() { return null; }
+```
+
+**「撒谎」与「能力缺口」的区别，决定了它们进哪张表**：
+
+| 判据 | 结论 | 进哪张表 |
+| --- | --- | --- |
+| **值**（我们的常量在我们当前状态下是不是事实） | 四条都不与上游矛盾 → 不是撒谎 | 漂移审计（本表）：**不记缺陷** |
+| **能力**（模组按它分支会不会走错） | 会走错，且静默 | **缺口台账**：记我方债 |
+
+两个结论**不是替代关系**。我先前把「不是撒谎」写成「整体没有撒谎类问题」，把「不记漂移缺陷」读成了「没问题」——
+**那是把口径切换说成了修复完成**。这次更正就是为了不让它继续被这么读。
+
+---
 # 垫片语义漂移：9 条 `definitely-fake` 的逐条判定
 
 > 表：`handoffs/shim-semantic-drift.tsv`（450 行）　脚本：`tools/classgate/shims/forge/semantic_drift.py`
