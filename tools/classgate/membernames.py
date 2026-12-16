@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """membernames —— forge/neoforge 上游**成员名**的 SRG → intermediary 两跳。
 
+**状态：保留、不参与生成。** 项目经理裁定：成员名查询的唯一实现归 `preflight/host` 的
+`MappingLibrary`（只读 CLI `MappingLookupMain`，176 在加），生成器届时用 subprocess 调它。
+在此之前本文件**不许扩功能**，也不许被 `make_shims` 引用——两套映射判据一定会分叉。
+下面这份实现只是把两跳的语义写清楚，供 CLI 落地后对照。
+
 为什么需要它（实测出来的，不是推的）：forge universal jar 是「mojmap 类名 + SRG 成员名」的混血
 ——`QuadBakingVertexConsumer.class` 里类型是 `net/minecraft/core/Direction`，成员却是 `m_137469_`。
 只按 `mojmap→intermediary` 映类名，成员名原样留下，后果有两层：
