@@ -4080,5 +4080,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java", "src/test/java/dev/unimute/host/HostShimSourceTest.java" ],
     "removed" : [ ],
     "reason" : "批 361j 重冻：两条红线断言改写成不变量（不写「谁 define 它」这个机制）——HostShimSourceTest 的入口接口判据改成 assertSame(模组侧, 宿主侧)（一个名字一个 Class 对象，172 那个 ClassCastException 的最小复现），HostClassLoaderShimVsModPriorityTest 改成「同一个 Class 对象」+「解析到的必须是垫片全量字节」；方法名一律保留原名（改名在机判上等于删掉既有测试）；新增 0 / 变更 2 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostShimSourceTest.java、src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java；挂 CLS-004"
+  }, {
+    "seq" : 373,
+    "version" : "1.2.400",
+    "manifestSha256" : "c921b3b1cdc6297e8d6d95c706c3ae1586a1f0f094e62d950c625d28e877579c",
+    "anchorSha256" : "73ca2712391bc615406f79901b1f144c3b28eb118c145ebe6ad26e556d142ba1",
+    "previousEntrySha256" : "fb877e36b229b71213639b9f4655173fec51f0351152dff774223edadb1dee20",
+    "commit" : "722cb3d1f89da3795fa81206078dc50499b44c00",
+    "parentCommit" : "c81c4ff17aed4c9166eefffc77e52c408e0429eb",
+    "added" : [ "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 361j 并入 #821：身份族在模组加载器里父优先（ModClassLoader 走 HostClassLoader.identityOwned 同一个判据，宿主没有时用模组自带那份并打印 identity-class-from-mod），修掉「模组自带身份族同名类 ? 两个 Class ? 模组侧强转 ClassCastException」这条真没满足的需求；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java；挂 CLS-004"
   } ]
 }

@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "ad0d0e27a8fb6cae8ba28a7d5d64c287ece18246cc418ba8cf5f8ceaa27cd976",
+  "sha256" : "c921b3b1cdc6297e8d6d95c706c3ae1586a1f0f094e62d950c625d28e877579c",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 361j 重冻：两条红线断言改写成不变量（不写「谁 define 它」这个机制）——HostShimSourceTest 的入口接口判据改成 assertSame(模组侧, 宿主侧)（一个名字一个 Class 对象，172 那个 ClassCastException 的最小复现），HostClassLoaderShimVsModPriorityTest 改成「同一个 Class 对象」+「解析到的必须是垫片全量字节」；方法名一律保留原名（改名在机判上等于删掉既有测试）；新增 0 / 变更 2 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostShimSourceTest.java、src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.399"
+  "lastChangeReason" : "批 361j 并入 #821：身份族在模组加载器里父优先（ModClassLoader 走 HostClassLoader.identityOwned 同一个判据，宿主没有时用模组自带那份并打印 identity-class-from-mod），修掉「模组自带身份族同名类 ? 两个 Class ? 模组侧强转 ClassCastException」这条真没满足的需求；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.400"
 }
