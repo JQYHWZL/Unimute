@@ -12,10 +12,10 @@ package dev.unimute.convert.nativepackage;
 public final class NativeCodes {
 
     /** lock 自证链不符（含 lock 缺失、declare/content 摘要不符、payload 摘要不符、sidecar 不符或缺失）。 */
-    public static final String PACKAGE_LOCK_MISMATCH = "PACKAGE_LOCK_MISMATCH";
+    public static final String PACKAGE_LOCK_MISMATCH = dev.unimute.failure.Refusals.PACKAGE_LOCK_MISMATCH;
 
     /** declare 的 {@code umirVersion} 我们不认识（只认 1.0.0）。 */
-    public static final String DECLARE_SCHEMA_UNSUPPORTED = "DECLARE_SCHEMA_UNSUPPORTED";
+    public static final String DECLARE_SCHEMA_UNSUPPORTED = dev.unimute.failure.Refusals.DECLARE_SCHEMA_UNSUPPORTED;
 
     /** declare 与包内 native 描述符不一致：以 declare 为准，但留一行证据（不是拒绝）。 */
     public static final String DECLARATION_CONFLICT = "declaration.conflict";
