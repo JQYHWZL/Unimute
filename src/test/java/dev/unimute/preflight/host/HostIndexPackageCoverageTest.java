@@ -61,11 +61,11 @@ class HostIndexPackageCoverageTest {
 
         Map<String, int[]> ledger = ledgerOf(product);
         assertEquals(
-                List.of("com/mojang/blaze3d", "com/mojang/datafixers", "com/mojang/serialization", "net/minecraft"),
+                List.of("com/mojang/blaze3d/systems", "com/mojang/datafixers", "com/mojang/serialization", "net/minecraft"),
                 List.copyOf(ledger.keySet()),
                 "记账表要按包名升序逐包列全：漏一包就等于那一包没人看");
-        assertEquals(1, ledger.get("com/mojang/blaze3d")[0], "未混淆的 blaze3d 类留在 blaze3d 里");
-        assertEquals(1, ledger.get("com/mojang/blaze3d")[1]);
+        assertEquals(1, ledger.get("com/mojang/blaze3d/systems")[0], "未混淆的 blaze3d 类留在 blaze3d 里（包是 systems 这一层）");
+        assertEquals(1, ledger.get("com/mojang/blaze3d/systems")[1]);
         assertEquals(2, ledger.get("net/minecraft")[0], "被映射的两个类在源侧也记在它们**投影后**所在的包上");
         assertEquals(2, ledger.get("net/minecraft")[1]);
         for (Map.Entry<String, int[]> row : ledger.entrySet()) {
