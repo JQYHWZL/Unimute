@@ -30,8 +30,9 @@ class MojmapIntermediaryTableMainTest {
 
         MojmapIntermediaryTableMain.Scan scan = MojmapIntermediaryTableMain.scanJar(jar);
 
-        assertTrue(scan.classes().contains("fixture/Good"),
-                "普通 jar 里的类必须进结果，实际：" + scan.classes());
+        // 这个入口收的是**引用到的类型**，不是「条目里的类名」：解析到那个 class 条目才会读到它的父类引用。
+        assertTrue(scan.classes().contains("java/lang/Object"),
+                "普通 jar 里的类必须被解析到（它的父类引用会进结果），实际：" + scan.classes());
         int nonClassEntries = nonClassEntryCount(jar);
         assertTrue(nonClassEntries >= 1, "夹具里必须真有非 class 条目，否则下面那条断言是空转");
         assertEquals(nonClassEntries, scan.skippedEntries(),
