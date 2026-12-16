@@ -67,6 +67,17 @@ public final class BootProgress implements AutoCloseable {
     private static final int BAR_HEIGHT = 10;
     private static final int BAR_FROM_BOTTOM = 30;
 
+    /**
+     * 转圈的尺寸与它离窗口底的距离。
+     *
+     * <p>此前转圈画在 {@code (getWidth()-74, 26, 34, 34)}——**正落在标题行矩形里**（{@code rows().get(0)}
+     * 是 {@code (32, 26, 496, 32)}）。标题标签是透明的，弧从文字背后扫过，每 60 ms 转 12°，
+     * 于是版本串看起来「一闪一闪」；串越长越明显（长串会被硬裁到 x=528，正好压进 486..520 的弧区）。
+     * 现在固定在进度条下方那一格留白里，**与任何一行文字都不相交**（判据见 {@code SplashSpinnerAndTitleFitTest}）。
+     */
+    private static final int SPIN_SIZE = 14;
+    private static final int SPIN_BOTTOM_GAP = 4;
+
     /** 行序：标题 / 阶段 / 模组汇总 / 模组逐行 / 状态 / 统计。 */
     private static final int TITLE_ROW = 0;
     private static final int STEP_ROW = 1;
@@ -267,6 +278,40 @@ public final class BootProgress implements AutoCloseable {
         return fits;
     }
 
+    /**
+     * 转圈的包围盒（纯函数，绘制与用例共用这一份）。
+     *
+     * <p>右下角、进度条下方那一格：{@code y} 从窗口底往上 {@code SPIN_BOTTOM_GAP + SPIN_SIZE}，
+     * 因此恒在最后一行文字与进度条之下；{@code x} 与内容右边界对齐（{@code MARGIN_X}）。
+     */
+    static java.awt.Rectangle spinBounds(int width, int height) {
+        return new java.awt.Rectangle(width - MARGIN_X - SPIN_SIZE, height - SPIN_BOTTOM_GAP - SPIN_SIZE,
+                SPIN_SIZE, SPIN_SIZE);
+    }
+
+    /**
+     * 标题串按可用宽度省略（ASCII 省略号 {@code "..."}）。
+     *
+     * <p>为什么不靠 JLabel 自己裁：它会把一句话**砍在中途**（裁在 x=528 处，半个字），
+     * 而玩家读到的版本串从此既不是完整的、也看不出「这里被砍了」。
+     * 砍的时候保留串首（版本 + 构建戳），并把「被砍过」这件事画出来。
+     */
+    static String fitTitle(String version, Font font, int available) {
+        if (textWidth(font, version) <= available) {
+            return version;
+        }
+        String ellipsis = "...";
+        int room = available - textWidth(font, ellipsis);
+        if (room <= 0) {
+            return ellipsis;
+        }
+        int end = version.length();
+        while (end > 0 && textWidth(font, version.substring(0, end)) > room) {
+            end--;
+        }
+        return version.substring(0, end) + ellipsis;
+    }
+
     private static BootProgress openWindow(String version, Path gameDirectory, PrintStream out) {
         Font font = pickFont();
         // 早期一律英文（ASCII），**不**因为 AWT 这个字体能画 CJK 就切中文：屏幕上那几行不一定由它画，
@@ -296,7 +341,9 @@ public final class BootProgress implements AutoCloseable {
         title.setFont(font.deriveFont(Font.BOLD, 22f));
         title.setForeground(new Color(0xE6E6E6));
         title.setBounds(rows.get(TITLE_ROW));
+        // 先对**完整串**留证（那一行 px/avail 是验收读的原文），再按可用宽度省略后上屏。
         checkFits("splash-title", version, title.getFont(), rows.get(TITLE_ROW).width, out);
+        title.setText(fitTitle(version, title.getFont(), rows.get(TITLE_ROW).width));
         JLabel stepLabel = new JLabel();
         stepLabel.setFont(font.deriveFont(Font.PLAIN, 16f));
         stepLabel.setForeground(new Color(0x9AD1FF));
@@ -985,7 +1032,8 @@ public final class BootProgress implements AutoCloseable {
 
             g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.setColor(new Color(0x5FB2F5));
-            g.draw(new Arc2D.Double(getWidth() - 74, 26, 34, 34, angle, 260, Arc2D.OPEN));
+            java.awt.Rectangle spin = spinBounds(getWidth(), getHeight());
+            g.draw(new Arc2D.Double(spin.x, spin.y, spin.width, spin.height, angle, 260, Arc2D.OPEN));
             g.dispose();
         }
     }
