@@ -64,10 +64,7 @@ class RefusalTableAlignmentGuardTest {
             Map.entry(
                     "MC_VERSION_UNDECLARED | REGISTERED_ONLY",
                     "它是观察，不是缺口：既有用例 TargetVersionGateTest 明令它不许进缺口栏，正确归宿是观测码表；"
-                            + "迁移要改那条冻结用例，须冻结笔"),
-            Map.entry(
-                    "REGISTRY_NOT_BOOTSTRAPPED | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点调注册表时注册表还没建起来"));
+                            + "迁移要改那条冻结用例，须冻结笔"));
 
     @Test
     void everyDeclaredCodeHasAProductionPoint() throws IOException {
