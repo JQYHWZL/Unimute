@@ -31,7 +31,7 @@ package net.minecraftforge.versions.mcp;
 public class MCPVersion {
 
     /** 身份表里缺的那一条：这两个成员要它才能作答。与拒绝码同形的常量，便于报表按码聚合。 */
-    public static final String MCP_IDENTITY_ABSENT = "MCP_IDENTITY_ABSENT";
+    private static final String MCP_IDENTITY_ABSENT = "MCP_IDENTITY_ABSENT";
 
     public static String getMCVersion() {
         return dev.unimute.host.shims.LoaderIdentity.minecraft();

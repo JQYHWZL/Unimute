@@ -22,7 +22,7 @@ import net.minecraft.class_3176;
 public final class TerminalHandler {
 
     /** 缺前置时的常量，便于报表按码聚合。 */
-    public static final String JLINE_ABSENT = "JLINE_ABSENT";
+    private static final String JLINE_ABSENT = "JLINE_ABSENT";
 
     private TerminalHandler() {}
 
