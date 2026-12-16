@@ -98,9 +98,12 @@ class HostNamespaceOwnershipTest {
     @Test
     void seamLaunchPrintsTheSameLineAtTheSamePlace(@TempDir Path directory) throws Exception {
         requireLibraryJars();
+        // 夹具里的类必须是**整份重写真的会产出**的那一类：自造名（`probe/Widget`）在换名表里没有
+        // 对应的 intermediary 名，重写产出里取不到它，装配阶段就以写回校验拒（WRITTEN_BYTECODE_INVALID），
+        // 走不到本用例要验的那一步。这里用一个表里真实存在的官方名，使装配走完、接缝在解析主类时才拒。
         Path host = ModJarBuilder.write(directory, "host.jar", Map.of(
-                "net/minecraft/probe/Widget.class", ModJarBuilder.classBytes(HostNamespaceOwnershipTest.class.getName())));
-        Path tiny = tinyMappings(directory);
+                SEAM_PROBE_CLASS + ".class", ModJarBuilder.classBytes(SEAM_PROBE_CLASS.replace('/', '.'))));
+        Path tiny = tinyMappingsWithOneRewritableClass(directory);
 
         List<String> lines = new ArrayList<>();
         // 假宿主 jar 里没有客户端主类，接缝会在解析 Main 时拒绝——摘要已经打完了，这正是要验的位置。
@@ -261,6 +264,27 @@ class HostNamespaceOwnershipTest {
                     + "；来源 D:/Minecraft/meta/libraries 的 1.20.1 坐标（brigadier 1.1.8 / datafixerupper 6.0.8 / "
                     + "authlib 4.0.43），或把 UNIMUTE_MC_LIBRARIES 指到本机 libraries 目录");
         }
+    }
+
+    /**
+     * 接缝那条用例的假宿主类：**映射表里真实存在的一对**（official → intermediary）。
+     *
+     * <p>为什么不能自造名字（旧夹具用的 {@code net/minecraft/probe/Widget}）：整份重写只会产出
+     * 「表里登记过、且换名后与原名不同」的类，自造名的产出为空，装配阶段就被写回校验拒掉，
+     * 走不到「解析主类失败」那一步。
+     */
+    private static final String SEAM_PROBE_CLASS = "net/minecraft/world/item/Item";
+
+    /** 只登记上面那一个类、且带真实 intermediary 名的 Tiny v2（接缝用例专用，别处仍用 {@link #tinyMappings}）。 */
+    private static Path tinyMappingsWithOneRewritableClass(Path directory) throws IOException {
+        Files.createDirectories(directory);
+        Path tiny = directory.resolve("intermediary-1.20.1-one-class.tiny");
+        Files.writeString(
+                tiny,
+                "tiny\t2\t0\tofficial\tmojmap\tintermediary\n"
+                        + "c\t" + SEAM_PROBE_CLASS + "\t" + SEAM_PROBE_CLASS + "\tnet/minecraft/class_1799\n",
+                StandardCharsets.UTF_8);
+        return tiny;
     }
 
     /** 只有映射头的 Tiny v2：所有类原样保留名字，这一步要验的是库类归属，不是改名。 */

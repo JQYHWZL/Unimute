@@ -26,13 +26,6 @@ final class RemappedGameClasses {
     /** 内部类按「外部类 + $ + 原简单名」回退时打的降级码：用别的名字顶上去必须留痕。 */
     static final String INNER_NAME_DEGRADED = "REWRITE_INNER_NAME_DEGRADED";
 
-    /**
-     * 旧版单类兜底（只改类名与自引用）——已删除。整份重写没产出某一类时改为带码拒绝
-     * （{@code WRITTEN_BYTECODE_INVALID}），不再产出过不了残留闸门的弱化字节。
-     * 常量保留只为让历史日志里的这个键仍可被搜到。
-     */
-    static final String REMAP_CLASS_FALLBACK = "REMAP_CLASS_FALLBACK";
-
     private final Map<String, byte[]> officialBytes;
     private final IntermediaryNames names;
     private final List<Path> libraries;
