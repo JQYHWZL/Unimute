@@ -4020,5 +4020,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java", "src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java", "src/test/java/dev/unimute/preflight/host/ProguardMappingsTest.java" ],
     "removed" : [ ],
     "reason" : "批 361g 合并冻结：#799（IForgeItem#initCapabilities 的 17 种潜影盒 dossier + 语义漂移表）+ #804（ProGuard 映射后端 ProguardMappings/MappingQueries）+ #807（HostClassLoader 垫片与模组同名类的优先级）+ 本线程登记 ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM（CapabilityGapCodes + REGISTERED + Family.HOST_SIDE + CodeLabels + IForgeItem 改引用常量 + 导出器重出 docs/refusal-codes.json + src/gameTest 正例）；新增 3 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java、src/test/java/dev/unimute/preflight/host/ProguardMappingsTest.java、src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java；逐条变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 清单加新码，断言未变）；挂 CLS-006"
+  }, {
+    "seq" : 368,
+    "version" : "1.2.394",
+    "manifestSha256" : "a6ea7e91941ee50df289b6b6d957305d01fcdcaa4a4ea64a0f7085ad5fdce13e",
+    "anchorSha256" : "60d214cc79e1eb0f0e9d88630e08efc9b7aa03775bc845952ccd7031b6f1de92",
+    "previousEntrySha256" : "55c33d823131ea79a78f4887702d1ebaf4b87ed531e17332b08fc658cac38d61",
+    "commit" : "edbc6f1c5852b01dac0ce1e6c27586ce0af90342",
+    "parentCommit" : "cc571ae30a6c77e2ee63865aa5cda76369d2c611",
+    "added" : [ "src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ],
+    "reason" : "入口点实参形态笔：登记 ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH（LOADER_DEFECT，CLS-004）并把 EntrypointInvoker 的 IllegalArgumentException 分支从 refuseModDefect 改成 refuseLoaderGap + 新码，detail 带 0 基下标；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java；挂 CLS-004"
   } ]
 }
