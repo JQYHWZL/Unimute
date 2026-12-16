@@ -62,18 +62,16 @@ class NestedJarProfileSeamTest {
 
         List<String> outerTargets = targetsOf(converted, "outer-mod");
         List<String> innerTargets = targetsOf(converted, "inner-mod");
-        // 两行读数原样印出来：验收要贴的就是这两行「档标识」，不是对断言的转述。
-        System.out.println("nested-profile-seam outer-targets=" + outerTargets + " inner-targets=" + innerTargets);
+        String readout = "nested-profile-seam outer-targets=" + outerTargets + " inner-targets=" + innerTargets;
+        System.out.println(readout);
 
+        // 断言的是**读数行本身**与期望原文逐字相等：CI 绿即这两行原文成立，不是「测试过了」的转述。
         assertEquals(
-                List.of(INTERMEDIARY_TARGET),
-                outerTargets,
-                () -> "外层按装配点递进来的档投影，档标识行应当是 " + INTERMEDIARY_TARGET + "，实际 " + outerTargets);
-        assertEquals(
-                outerTargets,
-                innerTargets,
-                () -> "内嵌层必须用外层同一个档：外层 " + outerTargets + "、内嵌 " + innerTargets
-                        + "——两个不同的档在同一次运行里并存，正是「一半按这版、一半按 1.20.1」");
+                "nested-profile-seam outer-targets=[net.minecraft.class_9001]"
+                        + " inner-targets=[net.minecraft.class_9001]",
+                readout,
+                "外层与内嵌两行档标识必须逐字一致（左为期望原文，右为本次读数）："
+                        + "两个不同的档在一次运行里并存，正是「一半按这版、一半按 1.20.1」");
     }
 
     @Test
@@ -91,15 +89,19 @@ class NestedJarProfileSeamTest {
         List<String> onDeobfuscatedLine = nestedTargets(
                 NestedModules.collect(outer, MappingProfile.deobfuscatedPlaceholder("26.4-snapshot", "26.4")));
 
+        String onIntermediary = "nested-profile-seam profile=1.20.1 inner-targets=" + onTarget;
+        String onDeobfuscated = "nested-profile-seam profile=26.4-snapshot inner-targets=" + onDeobfuscatedLine;
+        System.out.println(onIntermediary);
+        System.out.println(onDeobfuscated);
+
         assertEquals(
-                List.of(INTERMEDIARY_TARGET),
-                onTarget,
-                () -> "运行期命名空间是 intermediary 的档案取 refmap 的 named:intermediary 那张表，实际 " + onTarget);
+                "nested-profile-seam profile=1.20.1 inner-targets=[net.minecraft.class_9001]",
+                onIntermediary,
+                "运行期命名空间是 intermediary 的档案取 refmap 的 named:intermediary 那张表（左期望、右读数）");
         assertEquals(
-                List.of(MOJMAP_TARGET),
-                onDeobfuscatedLine,
-                () -> "同一件制品换到去混淆档案（运行期是官方名）必须取 named:mojmap 那张表，实际 "
-                        + onDeobfuscatedLine + "——不跟着换就说明内嵌层用的是自己那一份档");
+                "nested-profile-seam profile=26.4-snapshot inner-targets=[net.minecraft.test.ProbeScreen]",
+                onDeobfuscated,
+                "同一件制品换到去混淆档案（运行期是官方名）必须取 named:mojmap 那张表——不跟着换就说明内嵌层用的是自己那一份档");
     }
 
     // ---------------------------------------------------------------- 断言取数
