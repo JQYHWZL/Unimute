@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "d98c270877291a847d6a5c927da656615894cb008d82e6c79e58d5bcfcb98a6f",
+  "sha256" : "2e301a784e55b153786f073b8a632d2dd042e0344fa9db7000a43e596cb65f24",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 361e2 合并冻结：#796 放弃注入摘要 + #798 能力成员状态与 ForgeCapabilityMembers/HostPatches + #795 渲染器 API 垫片；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/AbandonedInjectionSummaryTest.java、src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java、src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java、src/test/java/net/minecraftforge/common/capabilities/CapabilityStateDispatchTest.java；挂 CLS-006",
-  "chainVersion" : "1.2.389"
+  "lastChangeReason" : "批 361f 合并冻结：#800 映射表 jar 解析与 loader-dist 回读核 sha + #794 三笔后续（普查脚本与交接表）+ #775 版本表现场生成物搬出随仓目录与 ProfileSpecs；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java、src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java、src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java、src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java；挂 CLS-006",
+  "chainVersion" : "1.2.390"
 }

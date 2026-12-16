@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.389",
+  "frozenVersion" : "1.2.390",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 361e2 合并冻结：#796 放弃注入摘要 + #798 能力成员状态与 ForgeCapabilityMembers/HostPatches + #795 渲染器 API 垫片；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/AbandonedInjectionSummaryTest.java、src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java、src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java、src/test/java/net/minecraftforge/common/capabilities/CapabilityStateDispatchTest.java；挂 CLS-006",
-    "added" : [ "src/test/java/dev/unimute/host/AbandonedInjectionSummaryTest.java", "src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java", "src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java", "src/test/java/net/minecraftforge/common/capabilities/CapabilityStateDispatchTest.java" ],
+    "reason" : "批 361f 合并冻结：#800 映射表 jar 解析与 loader-dist 回读核 sha + #794 三笔后续（普查脚本与交接表）+ #775 版本表现场生成物搬出随仓目录与 ProfileSpecs；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java、src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java、src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java、src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java；挂 CLS-006",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java", "src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java", "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java", "src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1858,6 +1858,11 @@
     "added" : [ "src/test/java/dev/unimute/host/AbandonedInjectionSummaryTest.java", "src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java", "src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java", "src/test/java/net/minecraftforge/common/capabilities/CapabilityStateDispatchTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 361f 合并冻结：#800 映射表 jar 解析与 loader-dist 回读核 sha + #794 三笔后续（普查脚本与交接表）+ #775 版本表现场生成物搬出随仓目录与 ProfileSpecs；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java、src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java、src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java、src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java；挂 CLS-006",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java", "src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java", "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java", "src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2506,6 +2511,7 @@
     "src/test/java/dev/unimute/preflight/host/JarInjectionTargetProjectionTest.java" : [ "productionPreflightAcceptsWhatItRefusedWithoutTheProjection", "projectionNeverInventsAMemberThatTheHostDoesNotDeclare", "registryWithProjectionResolvesToMojmapCoordinates", "registryWithoutProjectionRefusesTheIntermediaryTarget", "tick" ],
     "src/test/java/dev/unimute/preflight/host/LibraryMergeableArtifactTest.java" : [ "aDeclaredArtifactCountsEvenWithAClassifierInItsName", "aNativesClassifierVariantIsNotCountedInTheDenominator", "aRuleThatExcludesThisPlatformStillWins", "aThreePartCoordinateWithoutDownloadsStillCounts" ],
     "src/test/java/dev/unimute/preflight/host/LoadedClassSetTest.java" : [ "classFromNestedModuleOfTheSameArtifactResolves", "classThatExistsNowhereIsNamedAndUncoveredStaysDistinct" ],
+    "src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java" : [ "aDeclaredTableTheArtifactDoesNotShipFallsBackToAnotherTableOfTheSamePair", "captureProperties", "entry", "reset", "restore", "sha256", "theCliAnswersTheSameFromInsideTheJarAsFromTheRepository", "theTableIsReadFromInsideTheJarAndCarriesTheSameBytes" ],
     "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java" : [ "aMissingManifestIsRefusedInsteadOfGuessedFromFileNames", "aTableWhoseBytesDifferFromTheManifestIsRefused", "anExactNamespaceSetWinsOverAWiderTableThatAlsoContainsIt", "anUndeclaredVersionIsRefusedWithWhatTheManifestActuallyHas", "captureRepoRoot", "classInAnswersInTheRequestedNamespaceAndAcceptsDottedOrSlashed", "coverageTellsAbsentApartFromNeverLookedAt", "entry", "manifest", "membersCarryNameDescriptorAndKind", "openPicksTheTableByVersionAndNamespacesAndDescribesTheBytesItGot", "projectMovesClassNamesBetweenTheTwoNamespaces", "quoted", "reset", "twoTablesContainingTheSamePairAreNotGuessedBetween" ],
     "src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java" : [ "anAbsentTableIsRefusedWithItsRegisteredCode", "captureRepoRoot", "codeOf", "everyInputLineGetsExactlyOneAnswerAndItMatchesTheLibraryApi", "isolate", "reset", "theSameInputProducesByteIdenticalOutputTwice" ],
     "src/test/java/dev/unimute/preflight/host/MappingManifestTest.java" : [ "everyTableInTheRepositoryIsRegisteredAndItsBytesMatchTheDeclaredSha256", "everyTinyTableInTheDirectoryIsRegistered", "theDeclaredSemanticsAreWhatTheTableItselfSays", "theManifestDeclaresTheFormatVersionTheLibraryUnderstands" ],
@@ -2539,12 +2545,15 @@
     "src/test/java/dev/unimute/preflight/selector/SelectorShapesTest.java" : [ "everyRowAgreesOnBothShapeAndDisposition", "everyShapeAppearsInTheTable", "quantifiersStayDistinctAndBareQuantifierIsNotMalformed", "wildcardAndRegexAreOurGapWhileMalformedIsTheModsDefect" ],
     "src/test/java/dev/unimute/preflight/selector/SelectorWildcardTest.java" : [ "wildcardPrefixIsALegalFormWeDoNotInterpret", "wildcardStaysDistinctFromRegexAndFromMissingMembers" ],
     "src/test/java/dev/unimute/preflight/version/ConflictScanTest.java" : [ "aDeclarationThatContradictsTheSymbolsIsAConflict", "bothVersionsAreNeededSoNoSingleVersionCanSatisfyIt", "missingTheSameClassEverywhereIsNotAConflict", "oneVersionCoversEverythingSoThereIsNoConflict" ],
+    "src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java" : [ "fetchScriptGeneratesIntoTheBuildDirectoryNotTheShippedOne", "generatedTableIsReadableThroughItsExplicitPath", "shippedDirectoryHasNoFileForAnEntryDeclaredAbsent" ],
     "src/test/java/dev/unimute/preflight/version/FixtureJars.java" : [ "name" ],
+    "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java" : [ "addingAVersionIsAFileAndAnIndexLineNotACodeChange", "clearOverride", "indexPointingAVersionAtAnotherVersionsSpecIsRejected", "removingTheSpecIsAMissingProfileNotAFallbackToSomeOtherVersion" ],
     "src/test/java/dev/unimute/preflight/version/RenamesTest.java" : [ "aFullyRenamedClassIsMatchedByItsMemberSurface", "aRelocatedClassIsOneCandidateWithThePackageAsEvidence", "aSmallSurfaceIsNotEnoughEvidence", "libraryClassesOutsideMemberCoverageAreNotCandidates", "theRelationHasADirection", "twoCandidatesLeaveThePairUnprovenInsteadOfPickingOne" ],
     "src/test/java/dev/unimute/preflight/version/TestTables.java" : [ "corruptFirstSha", "lineage", "writeManifest" ],
     "src/test/java/dev/unimute/preflight/version/VersionDetectTest.java" : [ "aDeclaredRangeSelectsTheVersionsItCovers", "aDescriptorThatOnlyConstrainsTheLoaderIsStillListedAndStaysUnconstrained", "aFewIntermediaryLeftoversDoNotFlipAMojmapArtifact", "anOpenEndedRangeCoversEveryKnownVersion", "anUnreadableRangeIsUncertainRatherThanMatched", "libraryClassesNamedInOfficialStyleDoNotFlipAnIntermediaryArtifact", "noDescriptorMeansNoConstraintNotAnUnreadableOne" ],
     "src/test/java/dev/unimute/preflight/version/VersionTablesAbsentTest.java" : [ "aLineageVersionWithNoEntryAtAllIsStillRefused", "anAbsentEntryWhoseFileIsOnDiskIsRefused", "anAbsentEntryWithoutAReasonIsRefused", "appendAbsent", "loadFinishesWithDeclaredAbsentTablesAndReportsThem", "theRepositoriesOwnManifestLoadsAndEveryDeclaredTableIsAccountedFor" ],
     "src/test/java/dev/unimute/preflight/version/VersionTablesAliasTest.java" : [ "aliasThatIsAlsoARealVersionIsRejected", "oldNameResolvesToTheSameTableWithoutBecomingAVersion", "unknownRootKeyIsStillRejected", "writeAliasTables" ],
+    "src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java" : [ "askingForTheDeclaredAbsentTableIsRejectedWithTheReason", "declaredAbsentTableDoesNotBlockTheOneOnDisk", "entryThatClaimsToShipButHasNoFileIsRejected", "ledgerSaysWhichTablesThisCheckoutActuallyHas" ],
     "src/test/java/dev/unimute/preflight/version/XVersionCodesCoverageTest.java" : [ "everyRegisteredCodeHasAnEmitter" ],
     "src/test/java/dev/unimute/preflight/version/XVersionJudgeTest.java" : [ "aDescriptorWithObjectTypesStaysOneSelector", "aLedgerCannotRecordAnAffirmativeVerdictOnPartialView", "aMemberInheritedFromTheJdkIsUnprovenNotAbsent", "aMemberMissingFromACoveredClassIsAbsentEvenWhenTheChainReachesTheJdk", "aTableWithoutHierarchyCannotAccuseTheArtifactOfAMissingInheritedMember", "absentClassIsReportedAsClassNotMember", "absentMemberIsReportedWithEvidence", "arrayOperandIsRecordedAsItsElementClassNotAsADescriptor", "callsOnlyExistingApiIsExistingOnly", "fingerprintMismatchAbortsInsteadOfGuessing", "halfCheckedCallsIsNotAnAffirmativeClaim", "mixinInjectionIsHostModification", "mixinTargetClassAbsentIsTouchingSomethingNotThere", "modificationTurnsOnlyOnTheArtifact", "namesOnlyClassIsUncheckedNotAbsent", "namesOnlyHierarchyLeavesModificationUnproven", "primitiveArraysAreNotAVersionQuestion", "sameArtifactTwoVersionsIsDecidedByData", "shadowMemberAbsentIsReported", "targetMembersThatWereNotIndexedLeaveTheTargetsVerdictUnproven", "uncoveredPrefixNeverBlamesTheArtifact", "unknownVersionAbortsAndNeverFallsBack" ],
     "src/test/java/dev/unimute/report/CodesContractTest.java" : [ "canonicalShaMatchesTheDocumentedAlgorithm", "everyEntryCarriesCodeCategoryPlayerAndFix", "everyLabelledCodeIsExported", "generatorIsIdempotent", "sha256Hex", "writtenArtifactsMatchTheGenerator" ],
@@ -4740,6 +4749,9 @@
     "path" : "src/test/java/dev/unimute/preflight/host/LoadedClassSetTest.java",
     "sha256" : "0e593848ceff92b8536236d0887e5e8e852904fc72867c3e998c232fa1f72800"
   }, {
+    "path" : "src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java",
+    "sha256" : "86ebca4cb306d3377133997234f87000b38f0ec55c4d0e356971a5fd73d70fb9"
+  }, {
     "path" : "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java",
     "sha256" : "d6cecc10b2d9c5d47185a0dd8a232738c1f32a5c77b08943df4fe212180638d6"
   }, {
@@ -4839,8 +4851,14 @@
     "path" : "src/test/java/dev/unimute/preflight/version/ConflictScanTest.java",
     "sha256" : "87354dd2bb7396b165092d4638eb284fc697c47208a62dcd7df4572172b15c63"
   }, {
+    "path" : "src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java",
+    "sha256" : "5f73adf8b0fac8285fea931e0fdfe34a9bea241f54f2a071e41e26d7071a9f4f"
+  }, {
     "path" : "src/test/java/dev/unimute/preflight/version/FixtureJars.java",
     "sha256" : "5e3badc68db95ca7e96b58b7db7a0ea54ba929b0665ad88b0173b236b5a73b39"
+  }, {
+    "path" : "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java",
+    "sha256" : "c0bbfd017f4aa2fb0dbfab5848eb08b5814a669b15dcf2ece03285866da813f1"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/version/RenamesTest.java",
     "sha256" : "939ac59103fbf5329b37f614e0ce2edbdb9a2a12a2f6897c7705466938fbbfbb"
@@ -4856,6 +4874,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/preflight/version/VersionTablesAliasTest.java",
     "sha256" : "294616bd6172e691be21a78bc35a45fb58c1a2a8affd478770c23433f140654a"
+  }, {
+    "path" : "src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java",
+    "sha256" : "f951889bf5b479d1aa4cd56c356ee3e634e15b0ac0f6b08481b52c4b9c40c48c"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/version/XVersionCodesCoverageTest.java",
     "sha256" : "0cca95fadea7ebffc20d37c911d4b9801c27401bce7a9ca1c6f3594882b93dd1"
