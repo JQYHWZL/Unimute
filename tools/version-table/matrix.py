@@ -158,20 +158,36 @@ def tier_of(has_table: bool, log: dict) -> tuple:
     return "S5", "—（这条线已经进世界）"
 
 
-def host_jar_line(versions: list, host_dirs: list) -> str:
-    """这条线的 host jar 能不能取到。取不到写 UNJUDGED：是「没做」还是「做不了」，读的人要能分开。"""
+def host_jar_line(versions: list, manifest: Path, host_dirs: list) -> str:
+    """这条线的 host jar 能不能取到。取不到写 UNJUDGED：是「没做」还是「做不了」，读的人要能分开。
+
+    **版本由清单声明，不从文件名猜**：HostIndexJarMain 的产物是内容寻址的
+    （`client-intermediary-<sha8>.jar`），名字里没有版本；按名字匹配版本一定会配错，
+    而配错的方向是「拿另一版的宿主视野去判这一版的存在性」。
+    """
+    recorded = {}
+    if manifest.is_file():
+        document = json.loads(manifest.read_text(encoding="utf-8"))
+        for entry in document.get("hostJars", []):
+            recorded[entry["version"]] = entry
+    for version in versions:
+        entry = recorded.get(version)
+        if entry is not None:
+            return "有 %s sha256=%s（源 client.jar sha256=%s）" % (
+                entry["jar"], entry["sha256"][:8], entry["source.jar.sha256"][:8])
     for version in versions:
         for directory in host_dirs:
             if not directory.is_dir():
                 continue
-            for candidate in sorted(directory.glob("minecraft-%s-*.jar" % version)):
-                digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
-                return "有 %s sha256=%s" % (candidate.name, digest[:8])
-    return "UNJUDGED（本机没有该版本的 host jar；可用 sources.json 的 client.jar 按 host-index 生成器产出）"
+            for pattern in ("minecraft-%s-*.jar" % version, "*-%s-*.jar" % version):
+                for candidate in sorted(directory.glob(pattern)):
+                    digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
+                    return "有 %s sha256=%s" % (candidate.name, digest[:8])
+    return "UNJUDGED（本机没有该版本的 host jar；输入见 tools/version-table/host-line.py 的探测结果）"
 
 
 def measure(root: Path, tables_dir: Path, log_path: Path | None, corpus: Path | None,
-            host_dirs: list) -> list:
+            host_dirs: list, host_manifest: Path | None = None) -> list:
     sources = json.loads((root / "tools/version-table/sources.json").read_text(encoding="utf-8"))
     manifest = json.loads((tables_dir / "manifest.json").read_text(encoding="utf-8"))
     by_version = {}
@@ -221,7 +237,7 @@ def measure(root: Path, tables_dir: Path, log_path: Path | None, corpus: Path | 
             "versions": ",".join(versions),
             "档案": ("%d/%d 可复算" % (len(archives), len(versions))
                      + ("" if not missing_sources else "（UNJUDGED: " + ",".join(missing_sources) + " 无下载记录）")),
-            "host jar": host_jar_line(versions, host_dirs),
+            "host jar": host_jar_line(versions, host_manifest or tables_dir / "host-jars.json", host_dirs),
             "表": ("%d 张登记，%d 张字节在库" % (len(registered), len(materialized))
                    + ("" if not unjudged else "；UNJUDGED " + str(len(unjudged)))),
             "垫片树": ("%d 类" % shim_total) if line == "1.20" else "无",
