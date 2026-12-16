@@ -174,6 +174,12 @@ public final class CodeLabels {
                 "把游戏目录里的启动报告与本次答的版本一并交给加载器维护者；补上这一版的档案后可以直接再试。",
                 "CLS-028"));
         register(map, new Label(
+                Refusals.VERSION_IDENTITY_ABSENT, Owner.LOADER_DEFECT,
+                "加载器没有读到自己的版本声明文件，或里面没有要问的那一项，这次没有启动；"
+                        + "这不是模组的问题，是加载器安装不完整或这张表缺了一行。",
+                "重新安装完整的加载器发行包（版本声明文件跟着发行包走）；若刚补过身份，确认表里那一行在。",
+                "CLS-028"));
+        register(map, new Label(
                 Refusals.COMPAT_MANIFEST_ABSENT, Owner.LOADER_DEFECT,
                 "加载器没有读到自己的版本身份文件，这次没有启动；这不是模组的问题，是加载器安装不完整。",
                 "重新安装完整的加载器发行包（版本身份文件跟着发行包走）；不要只替换单个 jar。",
@@ -873,6 +879,71 @@ public final class CodeLabels {
                 Refusals.MAPPING_TABLE_UNPINNED, Owner.MOD_DEFECT,
                 "发行包里的映射表没有在发行清单里登记，加载器按规则拒绝加载，游戏没有启动；请重新下载完整发行包。",
                 "换成清单里登记过的那份映射表，或重新下载完整发行包；表名与清单已登记的键见证据段。",
+                "CLS-004"));
+        register(map, new Label(
+                Refusals.ENTRYPOINT_ARGUMENT_SOURCE_MISSING, Owner.LOADER_DEFECT,
+                "加载器没能给这个模组的入口方法准备实参，这件模组这次没有加载；不是模组写错了。",
+                "模组作者无需改动。把游戏目录里的启动报告连同这一行码交给加载器维护者。",
+                "CLS-004"));
+        register(map, new Label(
+                Refusals.ENTRYPOINT_DESCRIPTOR_MALFORMED, Owner.MOD_DEFECT,
+                "这个模组入口方法的签名写得不对，加载器没法按它调用，这件模组这次没有加载。",
+                "把入口方法的签名改成与声明逐字一致（名字与参数类型都对齐）后重新打包。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.ENTRYPOINT_INVOCATION_FAILED, Owner.MOD_DEFECT,
+                "这个模组的入口方法执行时抛出了异常，这件模组这次没有加载；其余模组不受影响。",
+                "改掉入口方法里抛异常的那一处后重新打包。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.ENTRYPOINT_METHOD_ABSENT, Owner.MOD_DEFECT,
+                "这个模组声明的入口方法在它的代码里不存在，这件模组这次没有加载。",
+                "补上声明里那个入口方法，或把声明改成实际存在的方法。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.ENTRYPOINT_UNEXPECTED_FAILURE, Owner.LOADER_DEFECT,
+                "这个模组的入口方法执行时出现了加载器认不出的一类失败，只有这件模组停了。",
+                "模组作者无需改动。把游戏目录里的启动报告交给加载器维护者。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.HOOK_MEMBER_NOT_PUBLIC, Owner.LOADER_DEFECT,
+                "加载器生成的注入代码访问了一个访问不到的成员，这次注入没有生效。",
+                "模组作者无需改动。把游戏目录里的启动报告交给加载器维护者。",
+                "CLS-004"));
+        register(map, new Label(
+                Refusals.MOD_CLASS_BYTES_UNREADABLE, Owner.LOADER_DEFECT,
+                "加载器自己的两张类清单对不上，这个模组的类读不出来，这件模组这次没有加载。",
+                "模组作者无需改动。把游戏目录里的启动报告交给加载器维护者。",
+                "CLS-004"));
+        register(map, new Label(
+                Refusals.MOD_CLASS_INIT_FAILED, Owner.MOD_DEFECT,
+                "这个模组的类在初始化时抛出了异常，这件模组这次没有加载。",
+                "改掉类初始化里抛异常的那一处后重新打包。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.MOD_CLASS_LINK_FAILED, Owner.MOD_DEFECT,
+                "这个模组的类没能被装载（校验失败或缺了父类成员），这件模组这次没有加载。",
+                "改成与它依赖的类一致（补齐继承的成员或修正字节码）后重新打包。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.REGISTRY_NOT_BOOTSTRAPPED, Owner.LOADER_DEFECT,
+                "入口方法在游戏还没准备好之前就要用注册表，这件模组这次没有加载；原因在加载器的启动顺序。",
+                "模组作者无需改动。把游戏目录里的启动报告交给加载器维护者。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.PACKAGE_LOCK_MISMATCH, Owner.MOD_DEFECT,
+                "这个模组自带的原生包与它自己的校验记录对不上，这件模组这次没有加载。",
+                "用打包工具重新生成一份带校验记录的完整原生包后重新打包。",
+                "CLS-006"));
+        register(map, new Label(
+                Refusals.DECLARE_SCHEMA_UNSUPPORTED, Owner.LOADER_DEFECT,
+                "这个模组的原生包声明了一份加载器还不认识的格式版本，这件模组这次没有加载。",
+                "模组作者无需改动。把游戏目录里的启动报告交给加载器维护者。",
+                "CLS-006"));
+        register(map, new Label(
+                Refusals.MAPPING_TABLE_ABSENT, Owner.LOADER_DEFECT,
+                "加载器要用的映射表在本次安装里一张都没找到，这次没有装载；这不是模组的问题，是加载器自带的数据不齐。",
+                "模组作者无需改动。把游戏目录里的启动报告连同查过的位置交给加载器维护者，补齐这一份数据后可以直接再试。",
                 "CLS-004"));
 
         register(map, new Label(

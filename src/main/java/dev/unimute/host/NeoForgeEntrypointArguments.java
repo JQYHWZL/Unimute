@@ -26,11 +26,25 @@ import org.objectweb.asm.Type;
  */
 public final class NeoForgeEntrypointArguments implements EntrypointArgumentProvider {
 
-    /** NeoForge 事件总线的二进制名。注入的总线必须是该模组自己的那条，而不是全局总线。 */
-    public static final String EVENT_BUS = "net/neoforged/bus/api/IEventBus";
+    /**
+     * NeoForge 事件总线的二进制名。注入的总线必须是该模组自己的那条，而不是全局总线。
+     *
+     * <p><b>1.20.1 的包名是 {@code net/minecraftforge}，不是 {@code net/neoforged}。</b>上游字节：
+     * {@code net/minecraftforge/eventbus/api/IEventBus.class} 落在 1.20.1 世代的 {@code eventbus-6.0.5.jar}；
+     * 1.20.1 的 NeoForge 制品 {@code geckolib-neoforge-1.20.1-4.4.9.jar} 引用的是这个 forge 包名，
+     * 全件 {@code Lnet/neoforged/} 引用数为 **0**；而 1.21.1 的 NeoForge 制品
+     * （{@code cloth-config-15.0.140-neoforge.jar}）里有 91 个类引用 {@code Lnet/neoforged/}。
+     * {@code net/neoforged/**} 是 1.21 线的名字，放在这里等于把 1.20.1 的入口点参数判成「我们不知道这个类型」。
+     */
+    public static final String EVENT_BUS = "net/minecraftforge/eventbus/api/IEventBus";
 
-    /** NeoForge 模组容器句柄的二进制名。 */
-    public static final String MOD_CONTAINER = "net/neoforged/fml/ModContainer";
+    /**
+     * NeoForge 模组容器句柄的二进制名。
+     *
+     * <p>上游字节：{@code net/minecraftforge/fml/ModContainer.class} 在 {@code fmlcore-1.20.1-47.4.28.jar}
+     * （该 jar 里 {@code net/neoforged/} 条目数为 0）。
+     */
+    public static final String MOD_CONTAINER = "net/minecraftforge/fml/ModContainer";
 
     /** 宿主可提供的入口点参数类型：唯一声明源，预检与运行时都从这里读。 */
     public static final Set<String> SUPPLIED_TYPES = Set.of(EVENT_BUS, MOD_CONTAINER);

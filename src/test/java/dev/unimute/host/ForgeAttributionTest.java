@@ -60,7 +60,7 @@ class ForgeAttributionTest {
                         ForgeTomlFixtures.MOD_CLASS,
                         "exampleforge",
                         List.of(new ForgeTomlFixtures.ConstructorSpec(
-                                true, "(Lnet/minecraftforge/eventbus/api/IEventBus;)V")))
+                                true, "(Lnet/minecraftforge/api/distmarker/Dist;)V")))
                 .write(directory.resolve("mods"));
 
         LoaderPipeline pipeline = new LoaderPipeline();
@@ -76,7 +76,7 @@ class ForgeAttributionTest {
         assertTrue(
                 pipeline.unmappedDebts().stream().anyMatch(line -> line.startsWith("放弃：")
                         && line.contains("ENTRYPOINT_ARGUMENT_UNSUPPORTED")
-                        && line.contains("IEventBus")),
+                        && line.contains("Dist")),
                 () -> "缺口必须逐条点名缺哪个实参类型并进启动摘要的「放弃：…」: " + pipeline.unmappedDebts());
     }
 

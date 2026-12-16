@@ -25,7 +25,7 @@ class VersionIdentityTableTest {
 
     private static final Path TABLE = Path.of("contracts", "version-identity.json");
     private static final List<String> REQUIRED_IDENTITIES =
-            List.of("minecraft", "forge", "neoforge", "fabricloader", "fabric");
+            List.of("minecraft", "forge", "neoforge", "fabricloader", "fabric", "mcp");
 
     private static List<String> identitiesOf(com.fasterxml.jackson.databind.JsonNode root) {
         List<String> ids = new ArrayList<>();

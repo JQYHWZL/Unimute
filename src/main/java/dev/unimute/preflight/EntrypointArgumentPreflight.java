@@ -45,7 +45,7 @@ public final class EntrypointArgumentPreflight {
             CapabilityGapCodes.Code.ENTRYPOINT_ARGUMENT_UNSUPPORTED.code();
 
     /** 入口点描述符不成立（加载器缺陷，不是能力缺口）。 */
-    public static final String CODE_DESCRIPTOR_MALFORMED = "ENTRYPOINT_DESCRIPTOR_MALFORMED";
+    public static final String CODE_DESCRIPTOR_MALFORMED = dev.unimute.failure.Refusals.ENTRYPOINT_DESCRIPTOR_MALFORMED;
 
     private static final String CONSTRUCTOR = "<init>";
     private static final String INITIALIZER = "<clinit>";
@@ -83,13 +83,29 @@ public final class EntrypointArgumentPreflight {
         }
     }
 
+    /** 单一供货表：所有制品对同一份能力声明判（历史上判据面就是这么用的）。 */
     public Result check(List<UmIr.Mod> mods, EntrypointArgumentProvider provider) {
+        return check(mods, sourceLoader -> provider);
+    }
+
+    /**
+     * 按**制品所属线**选供货表：{@code sourceLoader} → 那一线自己的能力声明。
+     *
+     * <p>为什么必须按线分流：1.20.1 的 Forge 线与 NeoForge 线**类型名恰好相同**
+     * （{@code net/minecraftforge/eventbus/api/IEventBus}、{@code net/minecraftforge/fml/ModContainer}），
+     * 一张表判所有制品时，「哪一线供得出」这件事在判据里根本表达不出来——Forge 线的缺口会被 NeoForge 的表抹掉，
+     * 反过来也一样。真正该问的是「这个制品按它自己的线装载时，我们供不供得出这个类型」。
+     *
+     * @param byLine 制品 {@code sourceLoader} → 该线的能力声明
+     */
+    public Result check(List<UmIr.Mod> mods, java.util.function.Function<String, EntrypointArgumentProvider> byLine) {
         List<UmIr.Mod> ordered = new ArrayList<>(mods);
         ordered.sort(Comparator.comparing(mod -> mod.mod().id()));
         List<Admission> admissions = new ArrayList<>();
         List<LoadRefusal> refusals = new ArrayList<>();
         List<LoadRefusal> debts = new ArrayList<>();
         for (UmIr.Mod mod : ordered) {
+            EntrypointArgumentProvider provider = byLine.apply(mod.sourceLoader());
             for (UmIr.Entrypoint entrypoint : mod.entrypoints()) {
                 examine(mod, entrypoint, provider, admissions, refusals, debts);
             }

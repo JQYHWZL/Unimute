@@ -61,6 +61,15 @@ public final class HostIndexJarMain {
     /** 库根的查找根（可重复）：版本 json 只给 maven 相对路径，这里提供根目录。 */
     private static final String LIBRARY_ROOT_FLAG = "--library-root";
 
+    /**
+     * 缺件时的处置：默认 {@code refuse}。
+     *
+     * <p>缺一件库就是索引少一整片类，而下游会把它们读成「这一版本来就没有」，转而去怪模组——
+     * 那正是「跳过的东西变成产品输入」。所以默认拒绝产出；{@code tolerate} 是**显式**的宽松档，
+     * 按缺件继续，但缺的每一条都进台账（{@code missing} 一档），coverage 因此说 INCOMPLETE。
+     */
+    private static final String MISSING_LIBRARIES_FLAG = "--missing-libraries";
+
     /** 库清单的机器可读台账：每行 {@code coordinate<TAB>status<TAB>reason<TAB>path}，status 三档见 {@link #readLibraryManifest}。 */
     private static final String LIBRARY_MANIFEST_FLAG = "--library-manifest";
     private static final String SRG_FLAG = "--srg";
@@ -75,7 +84,146 @@ public final class HostIndexJarMain {
     public static void main(String[] args) throws IOException {
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         PrintStream err = new PrintStream(System.err, true, StandardCharsets.UTF_8);
-        System.exit(run(args, out, err));
+        int code;
+        try {
+            code = run(args, out, err);
+        } catch (LibraryPathUnresolved refused) {
+            code = failWith(refused, out);
+        }
+        System.exit(code);
+    }
+
+    /**
+     * 拒绝的结局：stdout 一行「码: 证据」+ 退出码 {@value #EXIT_REFUSED}。
+     *
+     * <p>判决行必须在 stdout：退出码 1 与「加载器崩溃」同数，只读退出码分不清这一次是拒绝还是崩了。
+     * 方法名是静态检查认得的那一个（{@code failWith}）：拒绝是一等结局，不许在 catch 里只剩一句日志。
+     */
+    static int failWith(LibraryPathUnresolved refused, PrintStream out) {
+        out.println("REFUSED " + LIBRARY_PATH_UNRESOLVED + ": " + refused.getMessage());
+        out.flush();
+        return EXIT_REFUSED;
+    }
+
+    /**
+     * 输入里有一条库算不出来时的退出码：与 {@link #EXIT_PLANNED}、{@link #EXIT_USAGE} 分开。
+     *
+     * <p>同数于 {@code LoaderMain#EXIT_REFUSED}（1）：这一次生成本身被拒绝，不是做完，也不是崩了。
+     */
+    static final int EXIT_REFUSED = 1;
+
+    /**
+     * 「这一条库会从索引里静默消失」的码名。
+     *
+     * <p>与 {@link #USAGE_CODE} 同类：它不是拒绝码（拒绝码回答「哪个产物因为哪条条款被拒」），
+     * 它回答「这次生成为什么没有产出」，所以同样不登记进 {@code Refusals}。
+     */
+    static final String LIBRARY_PATH_UNRESOLVED = "HOST_INDEX_LIBRARY_PATH_UNRESOLVED";
+
+    /**
+     * 版本清单里有一条库既没有下载路径、也解析不出 maven 坐标。
+     *
+     * <p>这是「算不出来」而不是「缺件」：缺件有坐标可写进 missing 一档，算不出来连它是谁都点不出来。
+     * 不产出索引是因为 coverage 会把它算成「本来就没有」——那正是「跳过的东西变成产品输入」。
+     */
+    static final class LibraryPathUnresolved extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        LibraryPathUnresolved(String coordinate, String relative, String why) {
+            super(coordinate + "（" + relative + "）" + why
+                    + "：索引会少这一片类，而下游会把它们读成「这一版本来就没有」。"
+                    + "补齐库，或用 " + MISSING_LIBRARIES_FLAG + " tolerate 显式声明按缺的跑");
+        }
+    }
+
+    /** 库根下解析到的一个版本（{@code group:artifact} 下的一个 {@code artifact-<version>.jar}）。 */
+    record VersionedJar(String version, Path jar) {}
+
+    /**
+     * 磁盘上这个 {@code group:artifact} 已经解析到的版本（只认 {@code artifact-<version>.jar}，分类器变体不算）。
+     *
+     * <p>为什么要这一步：库里留下哪一版由拉库脚本决定（同一 group:artifact 只留最高版本），而版本 json
+     * 点的是清单上那一版。只按坐标要路径，会把「按规则故意不取的那一条」判成缺件；按 group:artifact
+     * 归位再判，两边就是同一条规则。
+     */
+    static java.util.List<VersionedJar> resolvedVersions(java.util.List<Path> roots, String coordinate)
+            throws IOException {
+        String[] parts = coordinate.split(":");
+        java.util.List<VersionedJar> found = new java.util.ArrayList<>();
+        if (parts.length < 2 || parts[0].isBlank() || parts[1].isBlank()) {
+            return found;
+        }
+        Path baseTail = Path.of(parts[0].replace('.', '/')).resolve(parts[1]);
+        for (Path root : roots) {
+            Path base = root.resolve(baseTail);
+            if (!java.nio.file.Files.isDirectory(base)) {
+                continue;
+            }
+            try (java.util.stream.Stream<Path> versionDirectories = java.nio.file.Files.list(base)) {
+                for (Path versionDirectory : versionDirectories.sorted().toList()) {
+                    String version = versionDirectory.getFileName().toString();
+                    Path jar = versionDirectory.resolve(parts[1] + "-" + version + ".jar");
+                    if (java.nio.file.Files.isRegularFile(jar)) {
+                        found.add(new VersionedJar(version, jar));
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    /** 已解析到的最高版本；同版本多份时按路径定序，结果与线程调度无关。 */
+    static java.util.Optional<VersionedJar> highestVersion(java.util.List<VersionedJar> candidates) {
+        return candidates.stream()
+                .max(java.util.Comparator.comparing(VersionedJar::version, HostIndexJarMain::compareVersions)
+                        .thenComparing(entry -> entry.jar().toString()));
+    }
+
+    /** 点分数字版本按段比；任一侧不是点分数字时退化成字符串比（确定性优先，不猜「2.10-rc1」的大小）。 */
+    static int compareVersions(String left, String right) {
+        java.util.List<Integer> leftSegments = numericSegments(left);
+        java.util.List<Integer> rightSegments = numericSegments(right);
+        if (leftSegments.isEmpty() || rightSegments.isEmpty()) {
+            return left.compareTo(right);
+        }
+        int width = Math.max(leftSegments.size(), rightSegments.size());
+        for (int index = 0; index < width; index++) {
+            int leftSegment = index < leftSegments.size() ? leftSegments.get(index) : 0;
+            int rightSegment = index < rightSegments.size() ? rightSegments.get(index) : 0;
+            if (leftSegment != rightSegment) {
+                return Integer.compare(leftSegment, rightSegment);
+            }
+        }
+        return 0;
+    }
+
+    private static java.util.List<Integer> numericSegments(String version) {
+        java.util.List<Integer> segments = new java.util.ArrayList<>();
+        for (String segment : version.trim().split("\\.", -1)) {
+            if (segment.isEmpty() || !segment.chars().allMatch(Character::isDigit)) {
+                return java.util.List.of();
+            }
+            segments.add(Integer.parseInt(segment));
+        }
+        return segments;
+    }
+
+    /**
+     * 把版本清单的展开结果写成台账（{@code coordinate<TAB>status<TAB>reason<TAB>path}），读回仍走
+     * {@link #readLibraryManifest}——一个格式、一份解析实现，免得「按 json 展开」与「按台账读」两处漂。
+     *
+     * <p>「后声明的赢」在这里就是同一坐标后写覆盖前写：与 classpath 语义一致。
+     */
+    static Path writeVersionJsonInventory(java.util.Map<String, String[]> inventory) throws IOException {
+        Path manifest = java.nio.file.Files.createTempFile("unimute-library-manifest-", ".tsv");
+        StringBuilder text = new StringBuilder("coordinate\tstatus\treason\tpath\n");
+        for (java.util.Map.Entry<String, String[]> entry : inventory.entrySet()) {
+            String[] row = entry.getValue();
+            text.append(entry.getKey()).append('\t').append(row[0]).append('\t').append(row[1])
+                    .append('\t').append(row[2]).append('\n');
+        }
+        java.nio.file.Files.write(manifest, text.toString().getBytes(StandardCharsets.UTF_8));
+        return manifest;
     }
 
     /**
@@ -99,6 +247,7 @@ public final class HostIndexJarMain {
         Path libraryList = null;
         Path libraryManifest = null;
         Path libraryVersionJson = null;
+        String missingLibraries = "refuse";
         java.util.List<Path> libraryRoots = new java.util.ArrayList<>();
         for (int index = 4; index < args.length; index += 2) {
             if (index + 1 >= args.length) {
@@ -110,6 +259,7 @@ public final class HostIndexJarMain {
                 case LIBRARY_LIST_FLAG -> libraryList = Path.of(args[index + 1]);
                 case LIBRARY_VERSION_JSON_FLAG -> libraryVersionJson = Path.of(args[index + 1]);
                 case LIBRARY_ROOT_FLAG -> libraryRoots.add(Path.of(args[index + 1]));
+                case MISSING_LIBRARIES_FLAG -> missingLibraries = args[index + 1];
                 case LIBRARY_MANIFEST_FLAG -> libraryManifest = Path.of(args[index + 1]);
                 case SRG_FLAG -> srgTable = Path.of(args[index + 1]);
                 case MOJMAP_FLAG -> mojmapTable = Path.of(args[index + 1]);
@@ -128,6 +278,10 @@ public final class HostIndexJarMain {
         if ((srgTable == null) != (mojmapTable == null)) {
             return usage(out, err, "--srg 与 --mojmap 必须同时给：只有一边就答不出 SRG 成员的官方名");
         }
+        if (!missingLibraries.equals("refuse") && !missingLibraries.equals("tolerate")) {
+            return usage(out, err, MISSING_LIBRARIES_FLAG + " 只接受 refuse 或 tolerate，收到: " + missingLibraries);
+        }
+        boolean allowMissingLibraries = missingLibraries.equals("tolerate");
         Path clientJar = Path.of(args[0]);
         Path mappingFile = Path.of(args[2]);
         String unusable = firstMissingInput(
@@ -178,34 +332,43 @@ public final class HostIndexJarMain {
             // 同一 group:artifact 在版本清单里出现多次是常态（Forge profile 会同时列 gson 2.10 与 2.10.1）：
             // 启动器的语义是**后声明的赢**（classpath 顺序），这里照做但逐条打印，绝不静默。
             java.util.List<String> listedCoordinates = new java.util.ArrayList<>();
+            // 台账：每一条都记下它去哪了。没这一栏，「我们排除了 49 条 / 缺了 3 条」就又一次从报表上消失，
+            // 而 declared 与 resolved 会双双等于「并进去的条数」——拿自己的数给自己作证。
+            java.util.Map<String, String[]> inventory = new java.util.LinkedHashMap<>();
+            int libraryIndex = 0;
             com.fasterxml.jackson.databind.JsonNode root;
             try (java.io.InputStream input = java.nio.file.Files.newInputStream(libraryVersionJson)) {
                 root = new com.fasterxml.jackson.databind.ObjectMapper().readTree(input);
             }
             for (com.fasterxml.jackson.databind.JsonNode library : root.path("libraries")) {
+                libraryIndex++;
+                String declared = library.path("name").asText("");
+                String relative = library.path("downloads").path("artifact").path("path").asText("");
+                if (relative.isBlank()) {
+                    relative = mavenPathOf(declared);
+                }
+                String coordinate = coordinateOf(declared, relative);
+                if (coordinate.isBlank()) {
+                    // 坐标读不出来也要有一条自己的台账行：匿名坐标折成同一条会让两条坏条目变成一条。
+                    coordinate = "unnamed-library-" + libraryIndex;
+                }
                 // 同一个判据两处共用：平台适用 **且** 是主 artifact（分类器变体的 natives 不算）。
                 // 生成器这侧也曾按「平台适用」就算一条，于是 natives 进了分母，coverage 永远 INCOMPLETE。
                 if (!LibraryApplicability.isMergeableArtifact(library)) {
-                    continue;
-                }
-                String relative = library.path("downloads").path("artifact").path("path").asText("");
-                if (relative.isBlank()) {
-                    relative = mavenPathOf(library.path("name").asText(""));
-                }
-                if (relative.isBlank()) {
+                    inventory.put(coordinate, new String[] {"excluded-by-rule", "natives-or-classifier-variant", ""});
                     continue;
                 }
                 if (!relative.endsWith(".jar")) {
                     // 版本 json 里也有非 jar 载荷（Forge 安装器的 `@lzma` 内嵌包这类）：它们不是类库，
-                    // 记一行说明并跳过，不把它们算成「声明了却没解析到」。
+                    // 记进台账（不进分母），不把它们算成「声明了却没解析到」。
                     out.println("library-list skipped non-jar relative=" + relative);
+                    inventory.put(coordinate, new String[] {"excluded-by-rule", "non-jar", relative});
                     continue;
                 }
                 boolean found = false;
                 for (Path root0 : libraryRoots) {
                     Path candidate = root0.resolve(relative);
                     if (java.nio.file.Files.isRegularFile(candidate)) {
-                        String coordinate = coordinateOf(library.path("name").asText(""), relative);
                         int previous = listedCoordinates.indexOf(coordinate);
                         if (previous >= 0) {
                             out.println("library-list deduplicated coordinate=" + coordinate
@@ -216,19 +379,58 @@ public final class HostIndexJarMain {
                             listed.add(candidate);
                             listedCoordinates.add(coordinate);
                         }
+                        inventory.put(coordinate, new String[] {"included", "", candidate.toString()});
                         found = true;
                         break;
                     }
                 }
                 if (!found) {
-                    // 缺件是事实，不是噪声：记一行并让 declared 保持在清单条数上（resolved 会因此小于 declared）。
+                    // 坐标点的版本在库根下没有，但同一个 group:artifact 的**别的版本**在：
+                    // CI 拉库的脚本按设计「同一 group:artifact 多版本只留最高版本」
+                    // （`scripts/fetch-loader-libs.sh`，`library-skip reason=duplicate-version`），
+                    // 而版本 json 里点的是低版本（1.20.1 清单点 gson:2.10，实际留的是 2.10.1）。
+                    // 照坐标逐条要路径就把「按规则故意不取的那一条」判成缺件——同一份判断写成了两处。
+                    // 这里按同一条规则先归位（取已解析到的最高版本），归位不到才判缺件。
+                    java.util.Optional<VersionedJar> substituted =
+                            highestVersion(resolvedVersions(libraryRoots, coordinate));
+                    if (substituted.isPresent()) {
+                        Path candidate = substituted.get().jar();
+                        out.println("library-list substituted coordinate=" + coordinate
+                                + " declared=" + relative + " resolved=" + candidate.getFileName()
+                                + " reason=highest-resolved-version");
+                        listed.add(candidate);
+                        listedCoordinates.add(coordinate);
+                        inventory.put(coordinate, new String[] {"included", "substituted-highest-version", candidate.toString()});
+                        found = true;
+                    }
+                }
+                if (!found) {
+                    if (libraryManifest == null && !allowMissingLibraries) {
+                        // 缺一件库 = 索引少一整片类，而下游会把这些类读成「这一版本来就没有」，转而去怪模组。
+                        // 所以**由这一侧产出台账时**默认拒绝产出：要么补齐库，要么显式声明「这一轮就按缺的跑」。
+                        //
+                        // 调用方给了 --library-manifest（CI 走这条）时不由这一侧判：那份台账是它跑出来的，
+                        // natives 之类的平台变体在它那边已经被按规则排除并记成 excluded-by-rule，条数与理由
+                        // 都以它为准。这一侧再判一次，就是「一份判断两处实现」——实测会把 netty 的
+                        // linux-aarch_64 变体判成缺件，让整次索引生成拒绝。
+                        throw new LibraryPathUnresolved(coordinate, relative,
+                                "在 " + libraryRoots.size() + " 个 --library-root 下都找不到");
+                    }
+                    // 显式要求宽松档时缺件仍是事实，不是噪声：进 missing 一档，declared 才会大于 resolved。
                     out.println("library-list missing relative=" + relative);
+                    inventory.put(coordinate, new String[] {"missing", "not-found-under-library-root", relative});
                 }
             }
             libraryList = java.nio.file.Files.createTempFile("unimute-library-list-", ".txt");
             java.nio.file.Files.write(libraryList,
                     String.join(System.lineSeparator(), listed.stream().map(Path::toString).toList())
                             .getBytes(StandardCharsets.UTF_8));
+            // 台账由**展开这一步**写，读回仍走 readLibraryManifest——一个格式、一份解析实现，
+            // 免得「按 json 展开」与「按台账读」两处对同一条库给出两种结论。
+            // 调用方自己给了台账（CI 走这条）就用它的：那份台账是它跑出来并核过的，不该被这一轮覆盖。
+            if (libraryManifest == null) {
+                libraryManifest = writeVersionJsonInventory(inventory);
+            }
         }
         if (libraryList != null) {
             java.util.List<String> lines = java.nio.file.Files.readAllLines(libraryList, StandardCharsets.UTF_8);
@@ -442,7 +644,9 @@ public final class HostIndexJarMain {
         err.println("用法: HostIndexJarMain <client.jar> <"
                 + MOJMAP + "|" + INTERMEDIARY
                 + "> <mapping-file> <out.jar|目录> [--alias <固定名文件>] [--extra <运行时补进来的 jar>]…"
-                + " [--srg <tsrg2> --mojmap <client.txt>] [--shim <我们的 loader-dist jar>]");
+                + " [--srg <tsrg2> --mojmap <client.txt>] [--shim <我们的 loader-dist jar>]"
+                + " [--library-version-json <版本 json> --library-root <库根>…]"
+                + " [" + MISSING_LIBRARIES_FLAG + " refuse|tolerate]");
         err.println("  --extra 的类按 mojmap 原名写入；给 --srg/--mojmap 时它们的成员名一并从 SRG 换成 mojmap");
         return EXIT_USAGE;
     }
