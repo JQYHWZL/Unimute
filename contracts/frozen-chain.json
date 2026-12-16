@@ -3900,5 +3900,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/WrittenCallFamilyAtDefineTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java" ],
     "removed" : [ ],
     "reason" : "批 357（#764 单笔，D-2 接口成员引用种类），按 CLS-016 与 CLS-024 记账。冻结根内新增 2 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/WrittenCallFamilyAtDefineTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java。冻结根外的产品面：src/main/java/dev/unimute/inject/injectAt/MixinMerge.java、src/main/java/dev/unimute/host/WrittenBytecodeVerification.java。缺陷：MixinMerge 的 ownerIsInterface 从上线起写死 false（MixinMerge:446），而 InjectTransform / ArgTransform / ConstantTransform 都按它选指令族，于是宿主是接口时仍写 Methodref / invokevirtual，JVM 抛 IncompatibleClassChangeError … must be InterfaceMethodref constant（实测宿主 class_5955 是接口、mixin OxidizableMixin 也是接口）。修法：照实报 isInterface(hostBytes)，无兜底；并在 WrittenBytecodeVerification#requireValid 加 selfCallFamilyMismatch（只判 owner == 本类，别的 owner 本层无类表、判不出不判，边界写进 javadoc），复用既有码 WRITTEN_BYTECODE_INVALID。"
+  }, {
+    "seq" : 358,
+    "version" : "1.2.384",
+    "manifestSha256" : "fce0dbe4e5498ebf6bb29ac85f0dfc715aa1561ed3f3289b5d0400550212317d",
+    "anchorSha256" : "773ef6abb4167892976b1b4fa9cbb96c91759ddd2856da3ac5db103bf13dc28f",
+    "previousEntrySha256" : "d84c7d52d2bd42f16ad487162fa0b68e3eb11e2ed3db8974fcb8b717460749a3",
+    "commit" : "42ce2f342b60f3b34809021994338d6dd6ee742a",
+    "parentCommit" : "98a80b61725da8eaf508f2c87707348f929ed056",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java", "src/test/java/dev/unimute/preflight/host/MappingManifestTest.java", "src/test/java/dev/unimute/preflight/version/VersionTablesAbsentTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java", "src/test/java/dev/unimute/preflight/host/MappingManifestTest.java", "src/test/java/dev/unimute/preflight/version/VersionTablesAbsentTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 358（#765 单笔，映射表库第一段），按 CLS-016 与 CLS-024 记账。冻结根内新增 3 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java、src/test/java/dev/unimute/preflight/host/MappingManifestTest.java、src/test/java/dev/unimute/preflight/version/VersionTablesAbsentTest.java。冻结根外的产品面与数据：新增 src/main/java/dev/unimute/preflight/host/MappingLibrary.java 与 libs/maps/manifest.json，改 src/main/java/dev/unimute/preflight/host/MappingTables.java、preflight/version/{VersionTables,XVersionMain}.java、convert/{SrgMapping,ClassNamespaceProjection}.java、libs/version-tables/{README.md,manifest.json}、tools/version-table/manifest-from-properties.py。判据要点：映射表的解析层收进 MappingLibrary 单一入口（谁提供表、从哪读、manifest 指纹），消费方 SrgMapping 与 ClassNamespaceProjection 改为经它取；表缺席或指纹不符时带码拒绝而不是按空表继续。libs/maps/manifest.json 与 libs/version-tables/** 是数据文件，不在 ContractFreezer.ROOTS 内，故不进冻结清单（与 Captain/项目经理口径一致）。"
   } ]
 }
