@@ -442,13 +442,14 @@ public final class EntrypointInvoker {
         } catch (InvocationTargetException thrown) {
             throw aware(loader, modId, entrypoint, "入口点方法抛出异常", thrown.getCause());
         } catch (IllegalArgumentException mismatch) {
-            throw new ModClassLoader.HostFailureException(HostFailure.refuseModDefect(
+            // 归因：实参是我们自己供的（EntrypointArgumentProvider / 各加载器族的实参映射），供错了是加载器的债。
+            // 归成 MOD_DEFECT 会让玩家去删一个正确的模组，而问题在这一侧的实参构造。
+            throw new ModClassLoader.HostFailureException(HostFailure.refuseLoaderGap(
+                    COMPONENT,
+                    HostFailure.ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH,
+                    "CLS-004",
                     modId,
-                    HostFailure.ENTRYPOINT_DESCRIPTOR_MALFORMED,
-                    "CLS-022",
-                    "入口点 " + entrypoint.className() + "#" + entrypoint.methodName() + entrypoint.descriptor()
-                            + " 的实参与声明描述符不一致: " + mismatch.getMessage(),
-                    List.of(entrypoint.classEntry(), entrypoint.origin().pointer())));
+                    shapeMismatchDetail(entrypoint, method.getParameterTypes(), supplied, mismatch.getMessage())));
         } catch (IllegalAccessException refused) {
             throw new ModClassLoader.HostFailureException(HostFailure.refuseLoaderGap(
                     COMPONENT,
@@ -462,6 +463,87 @@ public final class EntrypointInvoker {
         } finally {
             thread.setContextClassLoader(previousContext);
         }
+    }
+
+    /**
+     * 「实参与形参对不上」这一行 detail 的**唯一来源**：产出点与用例都取它。
+     *
+     * <p>下标是 **0 基**（与 {@code Object[] supplied} 一致），并写明实参个数、那一格的实际类型与形参期望类型——
+     * 只写「类型不匹配」的话，读的人还得再猜一次是哪一格。
+     */
+    static String shapeMismatchDetail(
+            UmIr.Entrypoint entrypoint, Class<?>[] parameterTypes, Object[] supplied, String reflectionMessage) {
+        int mismatchAt = firstShapeMismatch(supplied, parameterTypes);
+        String where = mismatchAt < 0
+                ? "逐个比过类型也没找到不符的那一格，反射自己报的是：" + reflectionMessage
+                : "第 " + mismatchAt + " 个（0 基）是 " + describeShape(supplied[mismatchAt])
+                        + "，形参要 " + parameterTypes[mismatchAt].getName();
+        return "入口点 " + entrypoint.className() + "#" + entrypoint.methodName() + entrypoint.descriptor()
+                + " 的实参与形参对不上：我们供了 " + supplied.length + " 个，" + where;
+    }
+
+    /**
+     * 第一个「实参与形参对不上」的下标（**0 基**，与 {@code Object[] supplied} 的下标一致）；全对得上返回 {@code -1}。
+     *
+     * <p>{@code Method.invoke} 抛的 {@code IllegalArgumentException} 不带下标，所以这一格必须我们自己算——
+     * 否则 detail 只能写「类型不匹配」，读的人还得再猜一次是哪一格。
+     *
+     * <p>归一同反射的接受规则：引用类型按 {@code isInstance}；基本类型按装箱 + 数值拓宽
+     * （{@code byte → short/int/long/float/double} 这类），否则会把反射本来接受的实参报成不符。
+     */
+    static int firstShapeMismatch(Object[] supplied, Class<?>[] parameterTypes) {
+        if (supplied.length != parameterTypes.length) {
+            return -1;
+        }
+        for (int index = 0; index < supplied.length; index++) {
+            if (!accepts(parameterTypes[index], supplied[index])) {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean accepts(Class<?> parameter, Object value) {
+        if (value == null) {
+            return !parameter.isPrimitive();
+        }
+        if (!parameter.isPrimitive()) {
+            return parameter.isInstance(value);
+        }
+        if (parameter == boolean.class) {
+            return value instanceof Boolean;
+        }
+        if (parameter == char.class) {
+            return value instanceof Character;
+        }
+        if (parameter == byte.class) {
+            return value instanceof Byte;
+        }
+        if (parameter == short.class) {
+            return value instanceof Byte || value instanceof Short;
+        }
+        if (parameter == int.class) {
+            return value instanceof Byte || value instanceof Short || value instanceof Character
+                    || value instanceof Integer;
+        }
+        if (parameter == long.class) {
+            return value instanceof Byte || value instanceof Short || value instanceof Character
+                    || value instanceof Integer || value instanceof Long;
+        }
+        if (parameter == float.class) {
+            return value instanceof Byte || value instanceof Short || value instanceof Character
+                    || value instanceof Integer || value instanceof Long || value instanceof Float;
+        }
+        if (parameter == double.class) {
+            return value instanceof Byte || value instanceof Short || value instanceof Character
+                    || value instanceof Integer || value instanceof Long || value instanceof Float
+                    || value instanceof Double;
+        }
+        return false;
+    }
+
+    private static String describeShape(Object value) {
+        return value == null ? "null" : value.getClass().getName();
     }
 
     /** 异常链里有没有原版引导守卫（{@code IllegalStateException: Not bootstrapped}）。 */

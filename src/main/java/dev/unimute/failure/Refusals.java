@@ -822,8 +822,23 @@ public final class Refusals {
     /** 实参来源为入口点返回的对象个数与描述符要求不一致，或宿主执行器根本没装该类型的实参来源。产出点：{@code host/EntrypointInvoker.java:245,264}。 */
     public static final String ENTRYPOINT_ARGUMENT_SOURCE_MISSING = "ENTRYPOINT_ARGUMENT_SOURCE_MISSING";
 
-    /** 入口点描述符不是合法方法描述符，或把 {@code <clinit>} 当入口点。产出点：{@code host/EntrypointInvoker.java:447,588}、{@code preflight/EntrypointArgumentPreflight.java:48}。 */
+    /** 入口点描述符不是合法方法描述符，或把 {@code <clinit>} 当入口点。产出点：{@code host/EntrypointInvoker.java:588}、{@code preflight/EntrypointArgumentPreflight.java:48}。 */
     public static final String ENTRYPOINT_DESCRIPTOR_MALFORMED = "ENTRYPOINT_DESCRIPTOR_MALFORMED";
+
+    /**
+     * 入口点的**实参与形参对不上**：描述符与实参个数都核过，仍然在 {@code Method.invoke} 处被反射拒绝。
+     *
+     * <p>与 {@link #ENTRYPOINT_DESCRIPTOR_MALFORMED} 是两件事，不许合成一个码：那个说的是「描述符本身不合法」
+     * 或「声明的成员跟制品对不上」（模组的债）；这个说的是**我们供的对象类型与形参不符**——实参来自宿主
+     * （{@code EntrypointArgumentProvider} / 各加载器族的实参映射），供错了是我们的债，归 {@code LOADER_DEFECT}。
+     * 归成模组缺陷会让玩家去删一个正确的模组，而问题在我们这一侧的实参构造。
+     *
+     * <p>detail 必须带下标：{@code k} 是**第一个不匹配的实参下标（0 基）**，另写清实参个数 N、实参实际类型与形参期望类型。
+     * 只写「类型不匹配」的话，读的人还得再猜一次是哪一格。
+     *
+     * <p>产出点：{@code host/EntrypointInvoker.java} 的 {@code call(...)} 里那处 {@code IllegalArgumentException} 分支。
+     */
+    public static final String ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH = "ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH";
 
     /** 入口点自身抛了异常。产出点：{@code host/EntrypointInvoker.java:578}。 */
     public static final String ENTRYPOINT_INVOCATION_FAILED = "ENTRYPOINT_INVOCATION_FAILED";
@@ -951,6 +966,7 @@ public final class Refusals {
             COMPAT_MANIFEST_ABSENT,
             ENTRYPOINT_ARGUMENT_SOURCE_MISSING,
             ENTRYPOINT_DESCRIPTOR_MALFORMED,
+            ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH,
             ENTRYPOINT_INVOCATION_FAILED,
             ENTRYPOINT_METHOD_ABSENT,
             ENTRYPOINT_UNEXPECTED_FAILURE,

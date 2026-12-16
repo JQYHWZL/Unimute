@@ -891,6 +891,11 @@ public final class CodeLabels {
                 "模组作者无需改动。把游戏目录里的启动报告连同这一行码交给加载器维护者。",
                 "CLS-004"));
         register(map, new Label(
+                Refusals.ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH, Owner.LOADER_DEFECT,
+                "加载器给入口方法准备的实参类型与方法的形参对不上，这件模组这次没有加载；不是模组写错了。",
+                "模组作者无需改动。把游戏目录里的启动报告连同这一行码交给加载器维护者（报告里会写明是第几个实参）。",
+                "CLS-004"));
+        register(map, new Label(
                 Refusals.ENTRYPOINT_DESCRIPTOR_MALFORMED, Owner.MOD_DEFECT,
                 "这个模组入口方法的签名写得不对，加载器没法按它调用，这件模组这次没有加载。",
                 "把入口方法的签名改成与声明逐字一致（名字与参数类型都对齐）后重新打包。",

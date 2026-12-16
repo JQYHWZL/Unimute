@@ -95,6 +95,9 @@ public record HostFailure(String code, String subject, String clause, String det
     public static final String ENTRYPOINT_INVOCATION_FAILED = dev.unimute.failure.Refusals.ENTRYPOINT_INVOCATION_FAILED;
     /** 入口点描述符不是合法方法描述符，或把 {@code <clinit>} 当入口点。 */
     public static final String ENTRYPOINT_DESCRIPTOR_MALFORMED = dev.unimute.failure.Refusals.ENTRYPOINT_DESCRIPTOR_MALFORMED;
+    /** 入口点的实参与形参对不上（我们自己供的对象类型与形参不符）。 */
+    public static final String ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH =
+            dev.unimute.failure.Refusals.ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH;
     /**
      * 本次加载的报告（{@code <gameDir>/unimute-report.json}）写不出来：目录建不起来、磁盘不可写、路径被占用。
      *
