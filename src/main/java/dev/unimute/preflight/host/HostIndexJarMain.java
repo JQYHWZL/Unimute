@@ -136,6 +136,78 @@ public final class HostIndexJarMain {
         }
     }
 
+    /** 库根下解析到的一个版本（{@code group:artifact} 下的一个 {@code artifact-<version>.jar}）。 */
+    record VersionedJar(String version, Path jar) {}
+
+    /**
+     * 磁盘上这个 {@code group:artifact} 已经解析到的版本（只认 {@code artifact-<version>.jar}，分类器变体不算）。
+     *
+     * <p>为什么要这一步：库里留下哪一版由拉库脚本决定（同一 group:artifact 只留最高版本），而版本 json
+     * 点的是清单上那一版。只按坐标要路径，会把「按规则故意不取的那一条」判成缺件；按 group:artifact
+     * 归位再判，两边就是同一条规则。
+     */
+    static java.util.List<VersionedJar> resolvedVersions(java.util.List<Path> roots, String coordinate)
+            throws IOException {
+        String[] parts = coordinate.split(":");
+        java.util.List<VersionedJar> found = new java.util.ArrayList<>();
+        if (parts.length < 2 || parts[0].isBlank() || parts[1].isBlank()) {
+            return found;
+        }
+        Path baseTail = Path.of(parts[0].replace('.', '/')).resolve(parts[1]);
+        for (Path root : roots) {
+            Path base = root.resolve(baseTail);
+            if (!java.nio.file.Files.isDirectory(base)) {
+                continue;
+            }
+            try (java.util.stream.Stream<Path> versionDirectories = java.nio.file.Files.list(base)) {
+                for (Path versionDirectory : versionDirectories.sorted().toList()) {
+                    String version = versionDirectory.getFileName().toString();
+                    Path jar = versionDirectory.resolve(parts[1] + "-" + version + ".jar");
+                    if (java.nio.file.Files.isRegularFile(jar)) {
+                        found.add(new VersionedJar(version, jar));
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    /** 已解析到的最高版本；同版本多份时按路径定序，结果与线程调度无关。 */
+    static java.util.Optional<VersionedJar> highestVersion(java.util.List<VersionedJar> candidates) {
+        return candidates.stream()
+                .max(java.util.Comparator.comparing(VersionedJar::version, HostIndexJarMain::compareVersions)
+                        .thenComparing(entry -> entry.jar().toString()));
+    }
+
+    /** 点分数字版本按段比；任一侧不是点分数字时退化成字符串比（确定性优先，不猜「2.10-rc1」的大小）。 */
+    static int compareVersions(String left, String right) {
+        java.util.List<Integer> leftSegments = numericSegments(left);
+        java.util.List<Integer> rightSegments = numericSegments(right);
+        if (leftSegments.isEmpty() || rightSegments.isEmpty()) {
+            return left.compareTo(right);
+        }
+        int width = Math.max(leftSegments.size(), rightSegments.size());
+        for (int index = 0; index < width; index++) {
+            int leftSegment = index < leftSegments.size() ? leftSegments.get(index) : 0;
+            int rightSegment = index < rightSegments.size() ? rightSegments.get(index) : 0;
+            if (leftSegment != rightSegment) {
+                return Integer.compare(leftSegment, rightSegment);
+            }
+        }
+        return 0;
+    }
+
+    private static java.util.List<Integer> numericSegments(String version) {
+        java.util.List<Integer> segments = new java.util.ArrayList<>();
+        for (String segment : version.trim().split("\\.", -1)) {
+            if (segment.isEmpty() || !segment.chars().allMatch(Character::isDigit)) {
+                return java.util.List.of();
+            }
+            segments.add(Integer.parseInt(segment));
+        }
+        return segments;
+    }
+
     /**
      * 把版本清单的展开结果写成台账（{@code coordinate<TAB>status<TAB>reason<TAB>path}），读回仍走
      * {@link #readLibraryManifest}——一个格式、一份解析实现，免得「按 json 展开」与「按台账读」两处漂。
@@ -310,6 +382,26 @@ public final class HostIndexJarMain {
                         inventory.put(coordinate, new String[] {"included", "", candidate.toString()});
                         found = true;
                         break;
+                    }
+                }
+                if (!found) {
+                    // 坐标点的版本在库根下没有，但同一个 group:artifact 的**别的版本**在：
+                    // CI 拉库的脚本按设计「同一 group:artifact 多版本只留最高版本」
+                    // （`scripts/fetch-loader-libs.sh`，`library-skip reason=duplicate-version`），
+                    // 而版本 json 里点的是低版本（1.20.1 清单点 gson:2.10，实际留的是 2.10.1）。
+                    // 照坐标逐条要路径就把「按规则故意不取的那一条」判成缺件——同一份判断写成了两处。
+                    // 这里按同一条规则先归位（取已解析到的最高版本），归位不到才判缺件。
+                    java.util.Optional<VersionedJar> substituted =
+                            highestVersion(resolvedVersions(libraryRoots, coordinate));
+                    if (substituted.isPresent()) {
+                        Path candidate = substituted.get().jar();
+                        out.println("library-list substituted coordinate=" + coordinate
+                                + " declared=" + relative + " resolved=" + candidate.getFileName()
+                                + " reason=highest-resolved-version");
+                        listed.add(candidate);
+                        listedCoordinates.add(coordinate);
+                        inventory.put(coordinate, new String[] {"included", "substituted-highest-version", candidate.toString()});
+                        found = true;
                     }
                 }
                 if (!found) {
