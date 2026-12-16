@@ -28,9 +28,9 @@ public record HostFailure(String code, String subject, String clause, String det
     /** 模组自己的类被引用但既不在制品里、也不在父加载器可见范围内：证据不足以判定责任方。 */
     public static final String MOD_CLASS_UNRESOLVED = dev.unimute.failure.CapabilityGapCodes.Code.MOD_CLASS_UNRESOLVED.code();
     /** 模组字节码在装载/链接阶段被 JVM 拒绝（校验失败、缺父类成员等）：缺陷在制品内部。 */
-    public static final String MOD_CLASS_LINK_FAILED = "MOD_CLASS_LINK_FAILED";
+    public static final String MOD_CLASS_LINK_FAILED = dev.unimute.failure.Refusals.MOD_CLASS_LINK_FAILED;
     /** 模组类的静态初始化器抛了异常。 */
-    public static final String MOD_CLASS_INIT_FAILED = "MOD_CLASS_INIT_FAILED";
+    public static final String MOD_CLASS_INIT_FAILED = dev.unimute.failure.Refusals.MOD_CLASS_INIT_FAILED;
     /**
      * 类集合里有这个名字，却顺着登记它的那个容器读不出字节（读取口缺失或容器拒绝该条目）。
      *
@@ -38,14 +38,14 @@ public record HostFailure(String code, String subject, String clause, String det
      * 与模组写什么无关。此前这条走的是裸 {@code IllegalStateException}，一路冒到进程边界被记成
      * {@code GAME_MAIN_THREW}——一个模组的类读不出来把整场启动杀了。
      */
-    public static final String MOD_CLASS_BYTES_UNREADABLE = "MOD_CLASS_BYTES_UNREADABLE";
+    public static final String MOD_CLASS_BYTES_UNREADABLE = dev.unimute.failure.Refusals.MOD_CLASS_BYTES_UNREADABLE;
     /**
      * 入口点执行器里逃出了一条没有被分类的异常：既不是我们已知的失败形态（{@link HostFailure}），
      * 也不是模组自己抛的（那会被包成 {@code ENTRYPOINT_INVOCATION_FAILED}）。
      *
      * <p>归 {@code LOADER_DEFECT}，并且**只停这个模组**：模组级的失败不许升级成整场启动失败。
      */
-    public static final String ENTRYPOINT_UNEXPECTED_FAILURE = "ENTRYPOINT_UNEXPECTED_FAILURE";
+    public static final String ENTRYPOINT_UNEXPECTED_FAILURE = dev.unimute.failure.Refusals.ENTRYPOINT_UNEXPECTED_FAILURE;
     /**
      * 模组要调用的成员在我们提供的垫片类型上不存在（{@code NoSuchMethodError} / {@code NoSuchFieldError} /
      * {@code AbstractMethodError}，且被点名的 owner 是 {@code net.minecraftforge.*} / {@code net.fabricmc.*} /
@@ -74,7 +74,7 @@ public record HostFailure(String code, String subject, String clause, String det
      * 注入处理器调用的成员不是 public：处理器被合进原版类，调用点就住在那个类里，
      * 跨包访问非 public 成员得到 {@code IllegalAccessError}——那是加载器自己的缺陷，不是模组的。
      */
-    public static final String HOOK_MEMBER_NOT_PUBLIC = "HOOK_MEMBER_NOT_PUBLIC";
+    public static final String HOOK_MEMBER_NOT_PUBLIC = dev.unimute.failure.Refusals.HOOK_MEMBER_NOT_PUBLIC;
     /**
      * 我们自己写出来的字节（重映射产物 / 注入产物）在 {@code defineClass} 之前没过数据流校验：
      * 缺陷在加载器写回这一侧，与模组无关。
@@ -86,15 +86,15 @@ public record HostFailure(String code, String subject, String clause, String det
      */
     public static final String WRITTEN_BYTECODE_INVALID = dev.unimute.failure.Refusals.WRITTEN_BYTECODE_INVALID;
     /** 入口点方法在声明类及其父类里都不存在（name+descriptor 精确匹配）。 */
-    public static final String ENTRYPOINT_METHOD_ABSENT = "ENTRYPOINT_METHOD_ABSENT";
+    public static final String ENTRYPOINT_METHOD_ABSENT = dev.unimute.failure.Refusals.ENTRYPOINT_METHOD_ABSENT;
     /** 实例入口点没有可用的无参构造器，无法实例化。 */
     public static final String ENTRYPOINT_CONSTRUCTOR_ABSENT = dev.unimute.failure.Refusals.ENTRYPOINT_CONSTRUCTOR_ABSENT;
     /** 入口点的类或方法存在但不可访问（private、隐藏类等）。 */
     public static final String ENTRYPOINT_INACCESSIBLE = dev.unimute.failure.Refusals.ENTRYPOINT_INACCESSIBLE;
     /** 入口点自身抛了异常。 */
-    public static final String ENTRYPOINT_INVOCATION_FAILED = "ENTRYPOINT_INVOCATION_FAILED";
+    public static final String ENTRYPOINT_INVOCATION_FAILED = dev.unimute.failure.Refusals.ENTRYPOINT_INVOCATION_FAILED;
     /** 入口点描述符不是合法方法描述符，或把 {@code <clinit>} 当入口点。 */
-    public static final String ENTRYPOINT_DESCRIPTOR_MALFORMED = "ENTRYPOINT_DESCRIPTOR_MALFORMED";
+    public static final String ENTRYPOINT_DESCRIPTOR_MALFORMED = dev.unimute.failure.Refusals.ENTRYPOINT_DESCRIPTOR_MALFORMED;
     /**
      * 本次加载的报告（{@code <gameDir>/unimute-report.json}）写不出来：目录建不起来、磁盘不可写、路径被占用。
      *
@@ -125,13 +125,13 @@ public record HostFailure(String code, String subject, String clause, String det
      * 而我们的入口点执行发生在那之前——任何碰原版注册表的入口点都必然撞上 {@code Not bootstrapped}。
      * 把它记成 {@code MOD_CLASS_INIT_FAILED} 等于告诉玩家「这个模组坏了」，而它可能完全正常。
      */
-    public static final String REGISTRY_NOT_BOOTSTRAPPED = "REGISTRY_NOT_BOOTSTRAPPED";
+    public static final String REGISTRY_NOT_BOOTSTRAPPED = dev.unimute.failure.Refusals.REGISTRY_NOT_BOOTSTRAPPED;
 
     /** 游戏起来之后崩了，但我们没能把异常导到原版崩溃页：页面接不上，玩家仍看不见。 */
 
 
     /** 参数类型在宿主可提供清单内，但执行器没有安装该类型的实参来源。 */
-    public static final String ENTRYPOINT_ARGUMENT_SOURCE_MISSING = "ENTRYPOINT_ARGUMENT_SOURCE_MISSING";
+    public static final String ENTRYPOINT_ARGUMENT_SOURCE_MISSING = dev.unimute.failure.Refusals.ENTRYPOINT_ARGUMENT_SOURCE_MISSING;
 
     /** 模组声明的平台规范标识：模组的入口点/类必须遵守制品内自洽的名字与签名。 */
     static final String ENTRYPOINT_SPEC = "umir-entrypoint-v1";
