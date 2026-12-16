@@ -324,7 +324,7 @@ public final class NeoForgeConverter {
         Outcome run() {
             if (scan.modTables().isEmpty()) {
                 refuseModDefect(
-                        "NEOFORGE_MOD_METADATA_MISSING_FIELD",
+                        Refusals.NEOFORGE_MOD_METADATA_MISSING_FIELD,
                         MODS_TOML + " 缺少 [[mods]] 表：NeoForge 用 [[mods]] 声明 modId 与 version，"
                                 + "没有它就无法确定模组身份",
                         List.of(MODS_TOML + "#[[mods]]"),
@@ -332,7 +332,7 @@ public final class NeoForgeConverter {
             }
             if (scan.modTables().size() > 1) {
                 refuseModDefect(
-                        "NEOFORGE_MOD_METADATA_INVALID",
+                        Refusals.NEOFORGE_MOD_METADATA_INVALID,
                         "存在 " + scan.modTables().size() + " 个 [[mods]] 表（起始行 "
                                 + scan.modTables().stream().map(ParsedTable::startLine).toList()
                                 + "）：v1 只表达单模组制品，无法在不猜测的前提下把它们归属到一个模组",
@@ -456,7 +456,7 @@ public final class NeoForgeConverter {
             Field version = table.require("version");
             if (!MOD_ID.matcher(modId.value()).matches()) {
                 refuseModDefect(
-                        "NEOFORGE_MOD_METADATA_INVALID",
+                        Refusals.NEOFORGE_MOD_METADATA_INVALID,
                         "[[mods]] 的 modId=\"" + modId.value() + "\" 不满足 UMIR 的模组标识规则 ^[a-z0-9_-]{2,64}$"
                                 + "（NeoForge 的资源位置同样只允许小写字母、数字、下划线与连字符）",
                         List.of(MODS_TOML + "#line " + modId.lineNumber()),
@@ -502,7 +502,7 @@ public final class NeoForgeConverter {
                     .toList();
             if (!unsupported.isEmpty()) {
                 refuseModDefect(
-                        "NEOFORGE_MOD_VERSION_PLACEHOLDER_UNSUPPORTED",
+                        Refusals.NEOFORGE_MOD_VERSION_PLACEHOLDER_UNSUPPORTED,
                         "[[mods]] 的 version=\"" + declared + "\" 含占位符 " + unsupported + "；NeoForge 只定义 "
                                 + JAR_VERSION_PLACEHOLDER + "（取 " + MANIFEST_ENTRY + " 的 " + IMPLEMENTATION_VERSION
                                 + "），其余占位符没有可判定的取值来源，拒绝把未解析的文本当版本号放行",
@@ -515,7 +515,7 @@ public final class NeoForgeConverter {
         private String jarImplementationVersion(String declared, int lineNumber) {
             if (!jar.has(MANIFEST_ENTRY)) {
                 refuseModDefect(
-                        "NEOFORGE_MOD_VERSION_PLACEHOLDER_UNRESOLVED",
+                        Refusals.NEOFORGE_MOD_VERSION_PLACEHOLDER_UNRESOLVED,
                         "[[mods]] 的 version=\"" + declared + "\" 依赖 " + JAR_VERSION_PLACEHOLDER + "，但制品里没有 "
                                 + MANIFEST_ENTRY + "：没有 " + IMPLEMENTATION_VERSION + " 可代入，拒绝把占位符当版本号",
                         List.of(MODS_TOML + "#line " + lineNumber, MANIFEST_ENTRY + " (缺失)"),
@@ -531,7 +531,7 @@ public final class NeoForgeConverter {
             }
             if (values.isEmpty() || values.get(0).isEmpty()) {
                 refuseModDefect(
-                        "NEOFORGE_MOD_VERSION_PLACEHOLDER_UNRESOLVED",
+                        Refusals.NEOFORGE_MOD_VERSION_PLACEHOLDER_UNRESOLVED,
                         "[[mods]] 的 version=\"" + declared + "\" 依赖 " + JAR_VERSION_PLACEHOLDER + "，" + MANIFEST_ENTRY
                                 + " 存在但主节没有可用的 " + IMPLEMENTATION_VERSION + "（实测主节属性："
                                 + (attributes.isEmpty() ? "无" : attributes)
@@ -599,7 +599,7 @@ public final class NeoForgeConverter {
             List<ModClass> candidates = bothSides.isEmpty() ? annotated : bothSides;
             if (candidates.size() > 1) {
                 refuseModDefect(
-                        "NEOFORGE_ENTRYPOINT_AMBIGUOUS",
+                        Refusals.NEOFORGE_ENTRYPOINT_AMBIGUOUS,
                         "找到 " + candidates.size() + " 个双侧声明的 @" + MOD_ANNOTATION_NAME + " 类（"
                                 + candidates.stream().map(ModClass::describe).toList()
                                 + "）：多模组 jar 与多重入口在 v1 里没有表达，无法在不猜测的前提下选出唯一入口点",
@@ -610,7 +610,7 @@ public final class NeoForgeConverter {
             String declaredId = only.annotationValue();
             if (declaredId != null && !declaredId.isBlank() && !declaredId.equals(identity.id())) {
                 refuseModDefect(
-                        "NEOFORGE_ENTRYPOINT_MOD_ID_MISMATCH",
+                        Refusals.NEOFORGE_ENTRYPOINT_MOD_ID_MISMATCH,
                         "@Mod(\"" + declaredId + "\") 声明的模组标识与 [[mods]] 的 modId=\""
                                 + identity.id() + "\" 不一致：两份身份声明互相矛盾，无法判定哪一个是该模组的真实标识",
                         List.of(only.entry() + "#@Mod", MODS_TOML + "#[[mods]]"),
@@ -618,7 +618,7 @@ public final class NeoForgeConverter {
             }
             if (only.publicConstructors().size() != 1) {
                 refuseModDefect(
-                        "NEOFORGE_ENTRYPOINT_CONSTRUCTOR_NOT_UNIQUE",
+                        Refusals.NEOFORGE_ENTRYPOINT_CONSTRUCTOR_NOT_UNIQUE,
                         "@Mod 类 " + only.className() + " 有 " + only.publicConstructors().size()
                                 + " 个 public 构造器（实测全部构造器："
                                 + (only.constructors().isEmpty()
@@ -697,7 +697,7 @@ public final class NeoForgeConverter {
                 String pointer = MODS_TOML + "#line " + config.lineNumber();
                 if (declared.putIfAbsent(config.value(), pointer) != null) {
                     refuseModDefect(
-                            "NEOFORGE_MOD_METADATA_INVALID",
+                            Refusals.NEOFORGE_MOD_METADATA_INVALID,
                             "[[mixins]] 重复声明 config=\"" + config.value() + "\"（第 " + config.lineNumber()
                                     + " 行）：同一份 Mixin 配置被声明两次，无法判定哪一次生效",
                             List.of(MODS_TOML + "#line " + config.lineNumber()),
@@ -710,7 +710,7 @@ public final class NeoForgeConverter {
                 }
             } catch (ManifestMixinConfigs.Malformed malformed) {
                 refuseModDefect(
-                        "NEOFORGE_MANIFEST_INVALID",
+                        Refusals.NEOFORGE_MANIFEST_INVALID,
                         malformed.getMessage(),
                         malformed.evidence(),
                         ManifestMixinConfigs.MANIFEST_ENTRY);
@@ -1518,7 +1518,7 @@ public final class NeoForgeConverter {
                         closeTable();
                         kind = Kind.UNSUPPORTED;
                         issues.add(new Issue(
-                                "NEOFORGE_MOD_METADATA_INVALID",
+                                Refusals.NEOFORGE_MOD_METADATA_INVALID,
                                 MODS_TOML + " 第 " + broken.lineNumber() + " 行不是合法的表头：" + broken.problem(),
                                 List.of(MODS_TOML + "#line " + broken.lineNumber())));
                     }
@@ -1601,7 +1601,7 @@ public final class NeoForgeConverter {
                 for (String required : REQUIRED_KEYS.getOrDefault(name, Set.of())) {
                     if (!fields.containsKey(required)) {
                         issues.add(new Issue(
-                                "NEOFORGE_MOD_METADATA_MISSING_FIELD",
+                                Refusals.NEOFORGE_MOD_METADATA_MISSING_FIELD,
                                 header() + " 块（第 " + startLine + " 行）缺少必填字段 " + required + "（"
                                         + REQUIRED_REASONS.get(required) + "）",
                                 List.of(MODS_TOML + "#line " + startLine)));
@@ -1651,7 +1651,7 @@ public final class NeoForgeConverter {
                 int close = literal.indexOf('}', open);
                 if (close < 0) {
                     issues.add(new Issue(
-                            "NEOFORGE_MOD_METADATA_INVALID",
+                            Refusals.NEOFORGE_MOD_METADATA_INVALID,
                             MODS_TOML + " 第 " + line + " 行的 mods 行内表没有闭合的 }",
                             List.of(MODS_TOML + "#line " + line)));
                     return;
@@ -1698,11 +1698,11 @@ public final class NeoForgeConverter {
                     }
                 }
                 case NeoForgeModsToml.Assignment.MalformedLine malformed -> issues.add(new Issue(
-                        "NEOFORGE_MOD_METADATA_INVALID",
+                        Refusals.NEOFORGE_MOD_METADATA_INVALID,
                         MODS_TOML + " 第 " + field.firstLine() + " 行不是可解析的键值对：" + malformed.problem(),
                         List.of(MODS_TOML + "#line " + field.firstLine())));
                 case NeoForgeModsToml.Assignment.MalformedValue malformed -> issues.add(new Issue(
-                        "NEOFORGE_MOD_METADATA_INVALID",
+                        Refusals.NEOFORGE_MOD_METADATA_INVALID,
                         MODS_TOML + " 第 " + field.firstLine() + " 行的字段 " + malformed.key() + " 取值无法读取："
                                 + malformed.problem(),
                         List.of(MODS_TOML + "#line " + field.firstLine())));
@@ -1717,7 +1717,7 @@ public final class NeoForgeConverter {
                     Field previous = fields.put(values.key(), new Field(values.value(), field.firstLine()));
                     if (previous != null) {
                         issues.add(new Issue(
-                                "NEOFORGE_MOD_METADATA_INVALID",
+                                Refusals.NEOFORGE_MOD_METADATA_INVALID,
                                 header() + " 块（第 " + startLine + " 行）内重复声明字段 " + values.key()
                                         + "，TOML 不允许同表重复键",
                                 List.of(pointer)));
@@ -1732,7 +1732,7 @@ public final class NeoForgeConverter {
                 case NeoForgeModsToml.Assignment.NonText nonText -> {
                     if (mappedOrPresentational.contains(nonText.key())) {
                         issues.add(new Issue(
-                                "NEOFORGE_MOD_METADATA_INVALID",
+                                Refusals.NEOFORGE_MOD_METADATA_INVALID,
                                 header() + " 的键 " + nonText.key() + " 取值 " + nonText.literal() + " 是 TOML "
                                         + nonText.type().label() + " 字面量，而该字段要求字符串",
                                 List.of(pointer)));
@@ -1745,12 +1745,12 @@ public final class NeoForgeConverter {
                     }
                 }
                 case NeoForgeModsToml.Assignment.MalformedLine malformed -> issues.add(new Issue(
-                        "NEOFORGE_MOD_METADATA_INVALID",
+                        Refusals.NEOFORGE_MOD_METADATA_INVALID,
                         MODS_TOML + " 第 " + field.firstLine() + " 行（" + header() + " 块内）不是可解析的键值对："
                                 + malformed.problem(),
                         List.of(pointer)));
                 case NeoForgeModsToml.Assignment.MalformedValue malformed -> issues.add(new Issue(
-                        "NEOFORGE_MOD_METADATA_INVALID",
+                        Refusals.NEOFORGE_MOD_METADATA_INVALID,
                         MODS_TOML + " 第 " + field.firstLine() + " 行（" + header() + " 块内）的字段 " + malformed.key()
                                 + " 取值无法读取：" + malformed.problem(),
                         List.of(pointer)));

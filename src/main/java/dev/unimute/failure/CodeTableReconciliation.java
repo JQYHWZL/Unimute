@@ -40,16 +40,20 @@ import java.util.stream.Stream;
  *
  * <ol>
  *   <li>「产出点」= {@code src/main/java} 里出现的该码常量标识符，或该码字面量。声明面/标签面/归因面
- *       （{@code Refusals}、{@code CapabilityGapCodes}、{@code EventCodes}、{@code CodeLabels}、
- *       {@code AttributionTable}）不算产出点：它们把码记在表里，但从不抛。</li>
+ *       （{@code Refusals}、{@code CapabilityGapCodes}、{@code EventCodes}、{@code LedgerCodes}、
+ *       {@code CodeLabels}、{@code AttributionTable}）不算产出点：它们把码记在表里，但从不抛。</li>
  *   <li>「裸字符串」= 出现在 {@code src/main/java} 非声明面文件里的、值等于某个已登记/已声明码的字符串字面量。</li>
  *   <li>「三类」= 出现在拒绝汇调用（{@code refuse*} / {@code capabilityGap} / {@code decline*} 等）里的、
  *       形如码名的字符串字面量，而它既没登记也没有常量声明。只按码形态扫全仓会把 ASM 指令名（{@code ICONST_0}）、
  *       阶段名（{@code STAGE_MODS_SCAN}）一起算进来，所以判据限定在拒绝汇实参位置。</li>
  *   <li>事件码不进拒绝码表：{@link EventCodes} 的任意取值出现在登记表里即违规（进统计会把通过率的分母判死）。</li>
+ *   <li><b>台账码同理</b>：{@link LedgerCodes} 是第三族（一条注入计划没按原样执行的原因），它既不进
+ *       {@link RefusalTally} 也不进通过率分母，**不是拒绝码**。它的取值出现在登记表里即违规；反过来，
+ *       它自己的常量也不算「拒绝码产出点」——此前这张表没被认出来，104 条台账码被报成「拒绝码产出点没登记」，
+ *       等于把观测码往拒绝码表里推。两张表各有各的登记面，混进来才是缺陷。</li>
  * </ol>
  *
- * <p>这里读的是<b>源码文本</b>，不是编译产物：对账的对象就是这三份文本里的名字，编译产物里裸串照样是裸串。
+ * <p>这里读的是<b>源码文本</b>，不是编译产物：对账的对象就是这几份文本里的名字，编译产物里裸串照样是裸串。
  * 由 {@code scripts/reconcile-code-tables.sh} 在仓库根直接跑（单文件源码启动，不需要先构建）。
  */
 public final class CodeTableReconciliation {
@@ -59,12 +63,14 @@ public final class CodeTableReconciliation {
     private static final String gapCodesFile = "src/main/java/dev/unimute/failure/CapabilityGapCodes.java";
     private static final String eventCodesFile = "src/main/java/dev/unimute/failure/EventCodes.java";
     private static final String hostCodesFile = "src/main/java/dev/unimute/failure/HostCodes.java";
+    private static final String ledgerCodesFile = "src/main/java/dev/unimute/failure/LedgerCodes.java";
 
     /** 把码记在表里、但从不抛的文件：出现在这些文件里不算「有产出点」。 */
     private static final Set<String> bookkeeping = Set.of(
             refusalsFile,
             gapCodesFile,
             eventCodesFile,
+            ledgerCodesFile,
             "src/main/java/dev/unimute/failure/CodeLabels.java",
             "src/main/java/dev/unimute/failure/AttributionTable.java");
 
@@ -111,6 +117,7 @@ public final class CodeTableReconciliation {
         public int registeredCodes;
         public int refusalConstants;
         public int gapConstants;
+        public int ledgerConstants;
         public int mainFiles;
         public int testFiles;
 
@@ -158,11 +165,16 @@ public final class CodeTableReconciliation {
         Map<String, String> hostValues = Files.isRegularFile(root.resolve(hostCodesFile))
                 ? constantValues(root.resolve(hostCodesFile), "HostCodes", report)
                 : absentHostCodes(report);
+        // 注入台账码是第三族（不进 tally、不进通过率分母），与拒绝码表并列而不是被登记进去的那一半。
+        Map<String, String> ledgerValues = Files.isRegularFile(root.resolve(ledgerCodesFile))
+                ? constantValues(root.resolve(ledgerCodesFile), "LedgerCodes", report)
+                : absentLedgerCodes(report);
         report.registeredCodes = registered.size();
         Set<String> refusalCodes = new TreeSet<>(registered);
         refusalCodes.removeAll(report.crashMarked);
         report.refusalConstants = new TreeSet<>(refusalValues.values()).size();
         report.gapConstants = gapValues.size();
+        report.ledgerConstants = ledgerValues.size();
 
         Set<String> declaredValues = new TreeSet<>();
         declaredValues.addAll(refusalValues.values());
@@ -171,7 +183,8 @@ public final class CodeTableReconciliation {
         refusalValues.forEach((name, value) -> constantNameOfValue.putIfAbsent(value, "Refusals." + name));
 
         Set<String> eventSet = new TreeSet<>(eventValues.values());
-        checkTablesLineUp(registered, declaredValues, eventSet, report);
+        Set<String> ledgerSet = new TreeSet<>(ledgerValues.values());
+        checkTablesLineUp(registered, declaredValues, eventSet, ledgerSet, report);
 
         List<SourceFile> mainFiles = readTree(root.resolve("src/main/java"), report);
         List<SourceFile> testFiles = readTree(root.resolve("src/test/java"), report);
@@ -200,7 +213,7 @@ public final class CodeTableReconciliation {
             countReferences(file, mainReferences, null, refusalValues, gapValues);
             collectBareLiterals(file, refusalCodes, declaredValues, constantNameOfValue, gapValues, report);
             collectUnregisteredEmissions(
-                    file, refusalCodes, declaredValues, eventSet, hostValues, codeConstants, report);
+                    file, refusalCodes, declaredValues, eventSet, ledgerSet, hostValues, codeConstants, report);
         }
         for (SourceFile file : testFiles) {
             countReferences(file, testReferences, firstTestSite, refusalValues, gapValues);
@@ -266,6 +279,19 @@ public final class CodeTableReconciliation {
     private static Map<String, String> absentHostCodes(Report report) {
         report.notes.add(hostCodesFile + " 不在仓库里：本次按「没有宿主诊断表」对账，"
                 + "那张表里的码若在产出点出现，会被算成三类（不是漏报，是这张表读不到）");
+        return Map.of();
+    }
+
+    /**
+     * 仓库里没有 {@code LedgerCodes} 时照旧说一句，然后按空表继续。
+     *
+     * <p>为什么值得单写一条：这张表存在时，它让一百多条台账码不再是「拒绝码产出点没登记」；
+     * 它读不到时，那一百多条会全部变成假的「三类」，读的人会以为台账码忘了登记进拒绝表——
+     * 那是把两族码合成一族的错，比漏报一条更贵。所以「读不到」必须自己说出来。
+     */
+    private static Map<String, String> absentLedgerCodes(Report report) {
+        report.notes.add(ledgerCodesFile + " 不在仓库里：本次按「没有台账码表」对账，"
+                + "台账码在产出点出现时会被算成三类（不是漏报，是这张表读不到）");
         return Map.of();
     }
 
@@ -350,11 +376,21 @@ public final class CodeTableReconciliation {
 
     /** 三张表之间的形态违规（不进三类，直接阻塞）。 */
     private static void checkTablesLineUp(
-            Set<String> registered, Set<String> declaredValues, Set<String> eventValues, Report report) {
+            Set<String> registered,
+            Set<String> declaredValues,
+            Set<String> eventValues,
+            Set<String> ledgerValues,
+            Report report) {
         for (String event : eventValues) {
             if (registered.contains(event)) {
                 report.violations.add("事件码 " + event + " 出现在拒绝码表 " + registrationFile
                         + " 里：记账事件码不许进拒绝码表（它会把通过率的分母判死）");
+            }
+        }
+        for (String ledger : ledgerValues) {
+            if (registered.contains(ledger) && !declaredValues.contains(ledger)) {
+                report.violations.add("台账码 " + ledger + " 出现在拒绝码表 " + registrationFile
+                        + " 里：注入台账码是第三族（不进 tally、不进通过率分母），登记进拒绝表会多算一次拒绝");
             }
         }
         for (String code : registered) {
@@ -563,6 +599,7 @@ public final class CodeTableReconciliation {
             Set<String> registered,
             Set<String> declared,
             Set<String> eventValues,
+            Set<String> ledgerValues,
             Map<String, String> hostValues,
             Map<String, String> codeConstants,
             Report report) {
@@ -570,6 +607,7 @@ public final class CodeTableReconciliation {
         knownCodes.addAll(registered);
         knownCodes.addAll(declared);
         knownCodes.addAll(eventValues);
+        knownCodes.addAll(ledgerValues);
         knownCodes.addAll(hostValues.values());
         Set<Integer> seen = new TreeSet<>();
         Matcher matcher = call.matcher(file.masked());
@@ -602,6 +640,11 @@ public final class CodeTableReconciliation {
                 if (!codeShape.matcher(value).matches()) {
                     continue;
                 }
+                // 只认「码参数」，不认拼进人话里的常量：`… + SETTING_ENVIRONMENT + …` 里的那个变量
+                // 值是环境变量名（UNIMUTE_MOD_MAPPINGS），不是码。判据按形态——紧挨 `+` 的标识符在拼串。
+                if (isConcatenated(file.masked(), open + identifiers.start(), open + identifiers.end())) {
+                    continue;
+                }
                 if (knownCodes.contains(value) || !seen.add(open + identifiers.start())) {
                     continue;
                 }
@@ -626,6 +669,29 @@ public final class CodeTableReconciliation {
         String prefix = file.masked().substring(from, literal.start());
         String suffix = file.masked().substring(literal.end(), Math.min(file.masked().length(), literal.end() + 8));
         return declarationPrefix.matcher(prefix).find() && declarationSuffix.matcher(suffix).find();
+    }
+
+    /**
+     * 这个标识符是不是被拼进了字符串（{@code … + IDENT + …}）。
+     *
+     * <p>为什么需要这一条：拒绝汇的实参里常有一段人话，例如
+     * {@code refuse(code, "模板 … " + SETTING_ENVIRONMENT + " 都没有给 …")}。那里的常量值是
+     * <b>环境变量名</b>（{@code UNIMUTE_MOD_MAPPINGS}），形态恰好也是大写加下划线，于是被算成
+     * 「拒绝汇在抛一个没登记的码」。假缺口比真缺口更贵：它会让人去给一个环境变量名补登记。
+     * 判据按形态认——紧挨 {@code +} 的标识符在拼串，不是码参数。
+     */
+    private static boolean isConcatenated(String masked, int start, int end) {
+        int before = start - 1;
+        while (before >= 0 && Character.isWhitespace(masked.charAt(before))) {
+            before--;
+        }
+        int after = end;
+        while (after < masked.length() && Character.isWhitespace(masked.charAt(after))) {
+            after++;
+        }
+        boolean plusBefore = before >= 0 && masked.charAt(before) == '+';
+        boolean plusAfter = after < masked.length() && masked.charAt(after) == '+';
+        return plusBefore || plusAfter;
     }
 
     private static int matchingParen(String masked, int open) {
@@ -664,6 +730,7 @@ public final class CodeTableReconciliation {
                 + "（EventCodes 另表，只查混入）");
         out.println("登记 " + report.registeredCodes + " 条；常量声明 " + (report.refusalConstants + report.gapConstants)
                 + " 条（拒绝 " + report.refusalConstants + " / 缺口 " + report.gapConstants + "）；"
+                + "台账码 " + report.ledgerConstants + " 条（第三族，不进拒绝码表）；"
                 + "扫描 src/main/java " + report.mainFiles + " 个文件、src/test/java " + report.testFiles + " 个文件");
         out.println();
         out.println("内部崩溃标记 " + report.crashMarked.size() + " 条（不算拒绝码，不参与下列三类）："

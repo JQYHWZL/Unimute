@@ -77,8 +77,12 @@ public record LoadRefusal(
      */
     @Override
     public String toString() {
+        // 缺口行多一格 family：那是「这笔债归哪一栏修」，由 CapabilityGapCodes 的家族表给。
+        // 台账码/事件码没有族，fields() 里那段就不印——缺段是记账错，印空段同样是。
+        RefusalLine.Fields fields = RefusalLine.fields().clause(clause).subject(subject);
+        CapabilityGapCodes.familyOf(code).ifPresent(family -> fields.family(family.name()));
         return RefusalLine.head(RefusalTally.bucketOf(this).name(), code) + " "
-                + RefusalLine.fields().clause(clause).subject(subject).detail(detail).render();
+                + fields.detail(detail).render();
     }
 
     /**
