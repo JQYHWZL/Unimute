@@ -4008,5 +4008,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java" ],
     "removed" : [ ],
     "reason" : "批 361i 合并冻结：#808 余下提交 4dd63f5af 加宿主补丁取证开关 -Dunimute.dumpHostPatches（before/after 落盘 + 按类指纹），StaticMemberPatch/HostPatches 接该开关；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java；挂 CLS-006"
+  }, {
+    "seq" : 367,
+    "version" : "1.2.393",
+    "manifestSha256" : "5cf3ebc9e7038802fc77d83c737f5d0db379b728aa492c2116acbe7225e91eca",
+    "anchorSha256" : "42a423cdae964d04317b79d60236ff90aa280826e97cbe98e914e748216bf762",
+    "previousEntrySha256" : "9e6234115f9d7602f463bea0936630dc2509b25146dfe56fe8efefe4fd49459e",
+    "commit" : "90ecbd9eff434d612ee73151428c35b482a65d8c",
+    "parentCommit" : "1183227554af86fd3629354c7041db333f60a62d",
+    "added" : [ "src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java", "src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java", "src/test/java/dev/unimute/preflight/host/ProguardMappingsTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java", "src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java", "src/test/java/dev/unimute/preflight/host/ProguardMappingsTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 361g 合并冻结：#799（IForgeItem#initCapabilities 的 17 种潜影盒 dossier + 语义漂移表）+ #804（ProGuard 映射后端 ProguardMappings/MappingQueries）+ #807（HostClassLoader 垫片与模组同名类的优先级）+ 本线程登记 ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM（CapabilityGapCodes + REGISTERED + Family.HOST_SIDE + CodeLabels + IForgeItem 改引用常量 + 导出器重出 docs/refusal-codes.json + src/gameTest 正例）；新增 3 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java、src/test/java/dev/unimute/preflight/host/ProguardMappingsTest.java、src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java；逐条变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 清单加新码，断言未变）；挂 CLS-006"
   } ]
 }
