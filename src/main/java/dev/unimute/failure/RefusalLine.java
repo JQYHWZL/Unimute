@@ -122,6 +122,7 @@ public final class RefusalLine {
         private Optional<String> code = Optional.empty();
         private Optional<String> clause = Optional.empty();
         private Optional<String> subject = Optional.empty();
+        private Optional<String> family = Optional.empty();
         private Optional<String> reason = Optional.empty();
         private Optional<String> detail = Optional.empty();
 
@@ -142,6 +143,15 @@ public final class RefusalLine {
             return this;
         }
 
+        /**
+         * 缺口族：这笔债归哪一栏修。只有能力缺口码有这一格，抄的不是码表里的另一份名单——
+         * 值由 {@link CapabilityGapCodes#familyOf(String)} 给，产出点只管印。
+         */
+        public Fields family(String value) {
+            this.family = Optional.of(requireText(value, "fields.family"));
+            return this;
+        }
+
         public Fields reason(String value) {
             this.reason = Optional.of(requireText(value, "fields.reason"));
             return this;
@@ -158,6 +168,7 @@ public final class RefusalLine {
                             code.map(value -> "code=" + value),
                             clause.map(value -> "clause=" + value),
                             subject.map(value -> "subject=" + value),
+                            family.map(value -> "family=" + value),
                             reason.map(value -> "reason=" + value),
                             detail.map(value -> "detail=" + value))
                     .flatMap(Optional::stream)
