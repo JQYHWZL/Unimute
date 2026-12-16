@@ -178,25 +178,31 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * **由应用加载器定义、本加载器只转发**的垫片族：一个名字一个定义者。
      *
      * <p>为什么必须这样：这几族是「会被模组侧强转的对象类型」（{@code ModContainer}、{@code ModMetadata}、
-     * {@code ObjectShare}、{@code SemanticVersion}、{@code IEventBus}…），而我们自己的实现类
+     * {@code ObjectShare}、{@code SemanticVersion}…），而我们自己的实现类
      * （{@code dev.unimute.host.FabricModIndex} 这类）由应用加载器定义。宿主再 define 一份，
      * 同一个名字就有两个 {@code Class}：模组按自己那份强转、我们按自己那份实现，运行期是
      * {@code ClassCastException: dev.unimute.host.FabricModIndex$Container cannot be cast to
      * net.fabricmc.loader.api.ModContainer}——**报错里两个名字一模一样**，那正是两份定义的指纹
      * （真机 head {@code 57c46bb2}，172 的 `fabric-api` 单件与三件组合全部 REFUSED）。
      *
-     * <p>**只收闭包 MC-free 的族**（实测：族内对 {@code net.minecraft.*} 的引用行数为 0）。交给应用加载器的
-     * 前提是它解析得动：它看不见 {@code net/minecraft/**}，所以 {@code net.minecraftforge/fml/**}
-     * （经 {@code fml/common/Mod.java:59} 的 {@code MinecraftForge.EVENT_BUS} 传递到 MC 密集的
-     * {@code common/**}）与 {@code versions/**} 留在宿主。
+     * <p>**只收闭包 MC-free、且不引用宿主侧实现包的族**（两条都由
+     * {@code ShimDefinedByOneLoaderTest#delegatedFamiliesReferenceOnlyApplicationVisibleTypes} 机械check）：
+     * <ul>
+     *   <li>{@code net/fabricmc/api/} 必须与 {@code loader/} 同时进来——后者的
+     *       {@code ModEnvironment}/{@code FabricLoader#getEnvironmentType} 返回前者定义的 {@code EnvType} 枚举，
+     *       分开定义会让模组的 {@code == EnvType.CLIENT} 静默变假；</li>
+     *   <li>{@code net/minecraftforge/eventbus/} **不能**进来：它的 {@code EventBus} 垫片引用
+     *       {@code dev/unimute/host/shims/ForgeEventBus}（宿主定义、持有订阅表），搬进应用加载器就是第二份事件总线状态；</li>
+     *   <li>{@code net/minecraftforge/fml/} 与 {@code versions/} 不能进来：经
+     *       {@code fml/common/Mod.java:59} 的 {@code MinecraftForge.EVENT_BUS} 传递到 MC 密集的 {@code common/**}。</li>
+     * </ul>
      *
-     * <p>这三个前缀仍被 {@link #EXCLUSIVE_PREFIXES} 的广义项覆盖——表没拆，
+     * <p>这两个前缀仍被 {@link #EXCLUSIVE_PREFIXES} 的广义项覆盖——表没拆，
      * 只是「谁 define」换成应用加载器（见 {@link #defineByApplicationLoader}）。
      */
     static final List<String> APP_DEFINED_SHIM_PREFIXES = List.of(
             "net/fabricmc/api/",
-            "net/fabricmc/loader/",
-            "net/minecraftforge/eventbus/");
+            "net/fabricmc/loader/");
 
     /**
      * 由原版 jar 提供的命名空间：这里的类**必须**过改写器，字节从别处来就是绕过了它。

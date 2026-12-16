@@ -148,12 +148,9 @@ class ShimDefinedByOneLoaderTest {
         Set<String> seen = new LinkedHashSet<>();
         List<String> queue = new ArrayList<>(BOUNDARY_TYPES);
         queue.add("net.fabricmc.loader.api.FabricLoader");
-        queue.add("net.minecraftforge.eventbus.api.IEventBus");
-        queue.add("net.minecraftforge.eventbus.api.Event");
-        queue.add("net.minecraftforge.eventbus.api.EventPriority");
-        queue.add("net.minecraftforge.eventbus.api.SubscribeEvent");
-        queue.add("net.minecraftforge.eventbus.api.Cancelable");
-        queue.add("net.minecraftforge.eventbus.EventBus");
+        queue.add("net.fabricmc.api.ModInitializer");
+        queue.add("net.fabricmc.api.EnvType");
+        queue.add("net.fabricmc.loader.launch.common.FabricLauncher");
 
         List<String> missing = new ArrayList<>();
         List<String> forbidden = new ArrayList<>();
