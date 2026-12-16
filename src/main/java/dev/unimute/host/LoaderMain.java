@@ -670,6 +670,11 @@ public final class LoaderMain {
         for (String debt : pipeline.unmappedDebts()) {
             out.println("DEBT " + debt);
         }
+        // 「本次加载放弃的注入」独立一节：这一节回答的是「哪个注入目标没落下」，与上面按码聚合的 DEBT 行
+        // 是两种可见性。数据来自预检的真实拒绝记录（不是预测表）；没有放弃时印一行「无」。
+        for (String line : LoaderPipeline.abandonedInjectionLines(pipeline.abandonedInjections())) {
+            out.println(line);
+        }
         // 逐件一行：缺口必须能分到件上，否则「缺口件不进分子」这条口径在整组的 stdout 上执行不了
         // （此前只有 tally 里的总数 11，谁带着那 11 条要再猜一次）。
         for (LoaderPipeline.ArtifactOutcome outcome : pipeline.artifactOutcomes()) {

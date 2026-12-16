@@ -145,6 +145,52 @@ public final class LoaderPipeline {
     /** 能力缺口造成的欠账（{@code UNMAPPED_DECLARATIONS} 一族）：默认继续加载，进启动摘要逐条写。 */
     private final List<String> unmappedDebts = new ArrayList<>();
 
+    /** 本次真正被摘掉的注入（结构化）：启动摘要「放弃的注入」那一节的唯一来源，来自预检的真实拒绝记录。 */
+    private final List<AbandonedInjection> abandonedInjections = new ArrayList<>();
+
+    /**
+     * 一条被放弃的注入：目标、结局码、能力归属。
+     *
+     * @param target     注入目标（类 + 成员 + 描述符，取自拒绝记录的 {@code subject}，不是从文案里猜）
+     * @param code       结局码（例如 {@code MIXIN_TARGET_CLASS_UNRESOLVED}）
+     * @param capability 能力归属；**指不出来就写 {@link #CAPABILITY_UNKNOWN}**，不许编
+     */
+    public record AbandonedInjection(String target, String code, String capability) {
+
+        public AbandonedInjection {
+            target = target == null || target.isBlank() ? "<未命名目标>" : target;
+            code = code == null || code.isBlank() ? "<未命名码>" : code;
+            capability = capability == null || capability.isBlank() ? CAPABILITY_UNKNOWN : capability;
+        }
+    }
+
+    /** 能力归属算不出来时的取值：宁可写「未定」，也不给一个编出来的能力名。 */
+    public static final String CAPABILITY_UNKNOWN = "未定";
+
+    /**
+     * 启动摘要里「本次加载放弃的注入」那一节。
+     *
+     * <p>一行一条：目标、能力、结局码三样缺一不可——只有码没有目标，玩家看不出少的是哪个功能；
+     * 只有目标没有码，报表按码聚合时这一条会消失。没有放弃任何注入时只印一行「无」，
+     * 不与「有缺口」打同一行（两种情形必须能分辨）。
+     */
+    public static List<String> abandonedInjectionLines(List<AbandonedInjection> abandoned) {
+        if (abandoned.isEmpty()) {
+            return List.of("本次加载放弃的注入：无");
+        }
+        List<String> lines = new ArrayList<>();
+        lines.add("本次加载放弃的注入：" + abandoned.size() + " 条");
+        for (AbandonedInjection injection : abandoned) {
+            lines.add("  - " + injection.target() + " 能力=" + injection.capability() + " 结局=" + injection.code());
+        }
+        return List.copyOf(lines);
+    }
+
+    /** 本次真正被摘掉的注入（预检的真实结果，不是预测表）。 */
+    public List<AbandonedInjection> abandonedInjections() {
+        return List.copyOf(abandonedInjections);
+    }
+
     /**
      * 同一批欠账按**制品**归档：逐件判决行的 {@code gaps=} 就是从这里数出来的。
      *
@@ -1997,6 +2043,12 @@ public final class LoaderPipeline {
             }
             java.util.Set<String> blamed = new java.util.TreeSet<>();
             for (LoadRefusal gap : gaps) {
+                // 注入面的拒绝才进「放弃的注入」那一节：它回答的是「哪个注入目标没落下」。
+                if (gap.code().startsWith("MIXIN_") || gap.code().startsWith("INJECT_")
+                        || gap.code().startsWith("AT_") || gap.code().startsWith("SLICE_")
+                        || gap.code().startsWith("REDIRECT_") || gap.code().startsWith("ARG_")) {
+                    abandonedInjections.add(new AbandonedInjection(gap.subject(), gap.code(), CAPABILITY_UNKNOWN));
+                }
                 String line = "放弃：" + gap.code() + " " + dev.unimute.failure.RefusalLine.fields()
                         .clause(gap.clause()).subject(gap.subject()).detail(gap.detail()).render();
                 java.util.Optional<String> blamee = debtOwnerOf(gap);
