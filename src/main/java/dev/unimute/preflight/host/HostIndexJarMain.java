@@ -100,7 +100,8 @@ public final class HostIndexJarMain {
      * 方法名是静态检查认得的那一个（{@code failWith}）：拒绝是一等结局，不许在 catch 里只剩一句日志。
      */
     static int failWith(LibraryPathUnresolved refused, PrintStream out) {
-        out.println(LIBRARY_PATH_UNRESOLVED + ": " + refused.getMessage());
+        out.println("REFUSED " + LIBRARY_PATH_UNRESOLVED + ": " + refused.getMessage());
+        out.flush();
         return EXIT_REFUSED;
     }
 
