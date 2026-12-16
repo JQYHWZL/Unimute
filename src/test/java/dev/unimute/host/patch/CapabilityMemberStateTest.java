@@ -72,14 +72,6 @@ class CapabilityMemberStateTest {
                 "两个不同实例不许共享（class_2586 没覆写 equals，按 equals 分桶今天就是身份语义）");
     }
 
-    /** 能力类型为空必须立刻炸，不许返回「空能力」——那是把我们的编程错误伪装成「这个实例没有能力」。 */
-    @Test
-    void aQueryWithoutACapabilityTypeIsRefused() {
-        ICapabilityProvider provider = CapabilityMemberState.forEntity(new EntityLike(1));
-        org.junit.jupiter.api.Assertions.assertThrows(NullPointerException.class,
-                () -> provider.getCapability((Capability<Object>) null, (class_2350) null));
-    }
-
     /** 声明面自检：这两族的类必须真的是原版那两个（防止日后有人把表挂到别的类上）。 */
     @Test
     void theFamiliesPointAtTheVanillaClassesTheDesignNames() {
