@@ -1397,6 +1397,20 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         return List.copyOf(all);
     }
 
+    /**
+     * 「这个类名归我们独占，模组自带也不算」的唯一判据——{@link ModClassLoader} 也读这一处。
+     *
+     * <p><b>为什么必须共用一份</b>：判据在两处各写一次，就会出现「宿主认为模组不许覆盖、模组加载器却让它
+     * child-first 定义」——两处都自洽、结果却分叉，而症状是模组侧一句名字一模一样的
+     * {@code ClassCastException}（真机 head {@code 57c46bb2} 与随后那条 `ModInitializer` 都是这么来的）。
+     *
+     * <p>次序与 {@link #loadClass} 一致：{@link #MOD_FIRST_PREFIXES} 是**从身份族里开出来的口子**，
+     * 模组自带时要赢（{@code net/fabricmc/fabric/**} 的 fabric-api 那份就是较新实现），所以先排除它们。
+     */
+    static boolean identityOwned(String internal) {
+        return startsWith(internal, IDENTITY_PREFIXES) && !startsWith(internal, MOD_FIRST_PREFIXES);
+    }
+
     private static String reasonOf(Exception unusable) {
         String message = unusable.getMessage();
         return message == null || message.isBlank()
