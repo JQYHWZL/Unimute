@@ -66,41 +66,31 @@ class RefusalTableAlignmentGuardTest {
                     "它是观察，不是缺口：既有用例 TargetVersionGateTest 明令它不许进缺口栏，正确归宿是观测码表；"
                             + "迁移要改那条冻结用例，须冻结笔"),
             Map.entry(
-                    "DECLARE_SCHEMA_UNSUPPORTED | UNREGISTERED",
-                    "声明面在 convert/nativepackage/NativeCodes（L2）：产出点是 native 包声明版本不认"),
-            Map.entry(
-                    "PACKAGE_LOCK_MISMATCH | UNREGISTERED",
-                    "声明面在 convert/nativepackage/NativeCodes（L2）：产出点是包锁与制品不一致"),
-            Map.entry(
-                    "ENTRYPOINT_ARGUMENT_SOURCE_MISSING | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点参数来源缺失"),
-            Map.entry(
-                    "ENTRYPOINT_DESCRIPTOR_MALFORMED | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点描述符不成形"),
-            Map.entry(
-                    "ENTRYPOINT_INVOCATION_FAILED | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点调用抛异常"),
-            Map.entry(
-                    "ENTRYPOINT_METHOD_ABSENT | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点方法不存在"),
-            Map.entry(
-                    "ENTRYPOINT_UNEXPECTED_FAILURE | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点未预期失败"),
-            Map.entry(
-                    "HOOK_MEMBER_NOT_PUBLIC | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是回调成员不是 public"),
-            Map.entry(
-                    "MOD_CLASS_BYTES_UNREADABLE | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是模组类字节读不出"),
-            Map.entry(
-                    "MOD_CLASS_INIT_FAILED | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是模组类静态初始化抛出"),
-            Map.entry(
-                    "MOD_CLASS_LINK_FAILED | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是模组类链接失败"),
-            Map.entry(
                     "REGISTRY_NOT_BOOTSTRAPPED | UNREGISTERED",
                     "声明面在 host/HostFailure（L5）：产出点是入口点调注册表时注册表还没建起来"));
+
+    /**
+     * 已登记但产出点还写着字面量的 13 处：登记侧归本笔，**改引用归各自泳道**（host/**、convert/**、
+     * preflight/ 不在本笔路径里）。钉在这里是为了让「差多少、归谁」在代码里可读：
+     * 一处改完就必须从这里撤掉，多出来的即红。
+     */
+    private static final Map<String, String> PENDING_LITERAL_SWAP = Map.ofEntries(
+            Map.entry("MOD_CLASS_LINK_FAILED @src/main/java/dev/unimute/host/HostFailure.java:31", "L5（host/**）"),
+            Map.entry("MOD_CLASS_INIT_FAILED @src/main/java/dev/unimute/host/HostFailure.java:33", "L5（host/**）"),
+            Map.entry("MOD_CLASS_BYTES_UNREADABLE @src/main/java/dev/unimute/host/HostFailure.java:41", "L5（host/**）"),
+            Map.entry("ENTRYPOINT_UNEXPECTED_FAILURE @src/main/java/dev/unimute/host/HostFailure.java:48", "L5（host/**）"),
+            Map.entry("HOOK_MEMBER_NOT_PUBLIC @src/main/java/dev/unimute/host/HostFailure.java:77", "L5（host/**）"),
+            Map.entry("ENTRYPOINT_METHOD_ABSENT @src/main/java/dev/unimute/host/HostFailure.java:89", "L5（host/**）"),
+            Map.entry("ENTRYPOINT_INVOCATION_FAILED @src/main/java/dev/unimute/host/HostFailure.java:95", "L5（host/**）"),
+            Map.entry("ENTRYPOINT_DESCRIPTOR_MALFORMED @src/main/java/dev/unimute/host/HostFailure.java:97", "L5（host/**）"),
+            Map.entry("REGISTRY_NOT_BOOTSTRAPPED @src/main/java/dev/unimute/host/HostFailure.java:128", "L5（host/**）"),
+            Map.entry("ENTRYPOINT_ARGUMENT_SOURCE_MISSING @src/main/java/dev/unimute/host/HostFailure.java:134",
+                    "L5（host/**）"),
+            Map.entry("ENTRYPOINT_DESCRIPTOR_MALFORMED @src/main/java/dev/unimute/preflight/EntrypointArgumentPreflight.java:48", "preflight/（待定）"),
+            Map.entry("PACKAGE_LOCK_MISMATCH @src/main/java/dev/unimute/convert/nativepackage/NativeCodes.java:15",
+                    "L2（convert/**）"),
+            Map.entry("DECLARE_SCHEMA_UNSUPPORTED @src/main/java/dev/unimute/convert/nativepackage/NativeCodes.java:18",
+                    "L2（convert/**）"));
 
     @Test
     void everyDeclaredCodeHasAProductionPoint() throws IOException {
@@ -141,14 +131,15 @@ class RefusalTableAlignmentGuardTest {
     void productionSitesReferenceConstantsNotBareStrings() throws IOException {
         CodeTableReconciliation.Report report = reconcile();
 
-        List<String> sites = report.bareLiterals.stream()
+        Set<String> observed = new TreeSet<>(report.bareLiterals.stream()
                 .map(finding -> finding.code() + " @" + finding.source())
-                .toList();
-        assertTrue(
-                sites.isEmpty(),
-                () -> "GUARD bare-literal declared=true produced=裸串 —— 产出点把码写成了字面量，"
-                        + "同一个码于是有了两处定义（改名只改一处就会漂移）。改成引用 Refusals/LedgerCodes 的常量: "
-                        + sites);
+                .toList());
+        assertEquals(
+                new TreeSet<>(PENDING_LITERAL_SWAP.keySet()),
+                observed,
+                () -> "GUARD bare-literal declared=true produced=裸串 —— 生产点把码写成了字面量，"
+                        + "同一个码于是有了两处定义。多出来的要改成引用常量（Refusals.X），"
+                        + "钉住的 13 处改完就撤掉它: observed=" + observed);
     }
 
     @Test
