@@ -92,10 +92,25 @@ public final class HostIndexJarBuilder {
      */
     public static final String SHIM_COMPLETE_ENTRY = "META-INF/unimute-shim-complete.tsv";
 
-    /** 垫片包前缀（L5 给的事实：同一只 loader jar 里 {@code dev/unimute/**} 是加载器本体，不是垫片）。 */
+    /**
+     * 垫片包前缀（L5 给的事实：同一只 loader jar 里 {@code dev/unimute/**} 是加载器本体，不是垫片）。
+     *
+     * <p><b>{@code org/apache/} 收窄成 {@code org/apache/logging/}，依据三条：</b>
+     * <ol>
+     *   <li>垫片树里 {@code org/apache/} 下只有两族：{@code logging/log4j}（10 个类，模组会链）
+     *       与 {@code maven/artifact/versioning}（2 个类，Maven 版本解析，构建期用，运行期没有模组会链）；</li>
+     *   <li>{@code org/apache/commons/**} 是上游库（commons-lang3/commons-io），归库面不归垫片面：
+     *       实测 42 件 1.20.1 制品里有 165 条引用落在 {@code org/apache/commons/**}，收窄前会被
+     *       {@link #isShimPackage} 记成「垫片需求」，于是「你没放库」被统计成「你缺垫片」；</li>
+     *   <li>运行时那份清单（{@code HostClassLoader.SHIM_PREFIXES}）本来就不含 {@code org/apache/}，
+     *       两处刻度不一致正是本文件第 105 行注释里点名的毛病。</li>
+     * </ol>
+     *
+     * <p>收窄对 log4j 的行为**不变**：{@code org/apache/logging/log4j/**} 仍在前缀内。
+     */
     private static final List<String> SHIM_PREFIXES = List.of(
-            "net/minecraftforge/", "net/fabricmc/", "org/spongepowered/", "org/apache/", "cpw/mods/",
-            "net/neoforged/");
+            "net/minecraftforge/", "net/fabricmc/", "org/spongepowered/", "org/apache/logging/",
+            "cpw/mods/", "net/neoforged/");
 
     /**
      * 这个类名是不是落在垫片包里（{@code net/minecraftforge/**} 这类）。
