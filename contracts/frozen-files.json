@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.390",
+  "frozenVersion" : "1.2.391",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 361f 合并冻结：#800 映射表 jar 解析与 loader-dist 回读核 sha + #794 三笔后续（普查脚本与交接表）+ #775 版本表现场生成物搬出随仓目录与 ProfileSpecs；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java、src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java、src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java、src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java；挂 CLS-006",
-    "added" : [ "src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java", "src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java", "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java", "src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java" ],
-    "changed" : [ ],
+    "reason" : "批 361h 合并冻结：#808 把 ForgeCapabilityMembers 的 max_locals 改成按 (access & ACC_STATIC ? 0 : 1) + 参数宽度算（原写死 (3, 3|1)、COMPUTE_NONE，1 参重载少算 this），HostPatches.install(int modCount) 在 0 时一份都不装；新增 1 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java；逐条变更 src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java（签名加了 modCount，断言一字未动）；挂 CLS-006",
+    "added" : [ "src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java（4c6248ec485b9bdd6c9c5f76f467104613cdbf0e01f6239ce42dcaff83a761ea → 90f42942efb7c8d71fe7c0f91b2b82fb01a4f51b1acf100e1a70c8e382fc2da0）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1863,6 +1863,11 @@
     "added" : [ "src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java", "src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java", "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java", "src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 361h 合并冻结：#808 把 ForgeCapabilityMembers 的 max_locals 改成按 (access & ACC_STATIC ? 0 : 1) + 参数宽度算（原写死 (3, 3|1)、COMPUTE_NONE，1 参重载少算 this），HostPatches.install(int modCount) 在 0 时一份都不装；新增 1 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java；逐条变更 src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java（签名加了 modCount，断言一字未动）；挂 CLS-006",
+    "added" : [ "src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java（4c6248ec485b9bdd6c9c5f76f467104613cdbf0e01f6239ce42dcaff83a761ea → 90f42942efb7c8d71fe7c0f91b2b82fb01a4f51b1acf100e1a70c8e382fc2da0）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2323,6 +2328,7 @@
     "src/test/java/dev/unimute/host/logging/LogBuilderKindTest.java" : [ "accessFlags", "atInfoBuilderSubstitutesParameters", "classImplementingLogBuilderLinks", "close", "detach", "everyRegisteredShimIsReadable", "flush", "getFormattedMessage", "getMessage", "getName", "logBuilderBytesDeclareInterface", "logMessageUsesFormattedTextAndItsOwnThrowable", "markerAndLocationRaiseInsteadOfPretending", "probeDetectsConcreteClassInInterfaces", "publish", "shippedShimsKeepUpstreamClassOrInterfaceKind", "withThrowableKeepsMessageAndAttachesCause" ],
     "src/test/java/dev/unimute/host/packs/ModResourceLedgerTest.java" : [ "illegalEntryNameIsRecordedButNeverServed", "malformedArchiveIsRefusedWithArtifactAndEntryNames", "samePathFromTwoModsIsAnOverrideAndTagsLangAreMerges", "twoBuildsOfTheSameModAreOneCountedLineNotAFakeOverride" ],
     "src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java" : [ "blockEntitiesAreKeyedByEqualsWhichIsIdentityForThemToday", "equals", "hashCode", "theFamiliesPointAtTheVanillaClassesTheDesignNames", "theSameInstanceAlwaysGetsTheSameProvider", "twoEntitiesWithTheSameIdDoNotShareState" ],
+    "src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java" : [ "everyRecipeDeclaresEnoughLocalsForThisPlusItsArguments", "expectedMaxLocals", "thePatchedClassIsAcceptedByTheJvm", "visitMaxs", "zeroModsInstallNothingAndTheVanillaBytesComeBackUntouched" ],
     "src/test/java/dev/unimute/host/patch/DonorMapCoverageTest.java" : [ "aMalformedMapLineIsRefusedInsteadOfBeingDropped", "aMissingRowIsNamedWithItsTargetClassInsteadOfBeingSkipped", "anEntryMissingFromTheArchiveIsRefusedWithTheCodeNotSkipped", "completeProvenancePassesWithoutComplaint", "provenanceMissingARequiredKeyIsRefused", "theLookupTakesTheEntryNameFromTheMapNotFromTheLabel", "theRealShapedMapCoversEveryTableRow" ],
     "src/test/java/dev/unimute/host/patch/DonorMemberShapeTest.java" : [ "attributionIsChosenByShapeNotByAHardCodedSentence", "descriptorTableSeesBothMethodsAndFields", "dropLastParameter", "missingDonorBytesAreNotBlamedOnTheShape", "parameterCountCountsArraysAndObjectsOnce", "patchThrowsTheMismatchCodeEndToEnd", "sameNameWithADifferentDescriptorIsReportedAsAShapeMismatch", "sameNameWithADifferentParameterCountIsBlamedOnTheOverloadNotOnNamespaces", "trulyAbsentMemberIsNotReportedAsAShapeMismatch" ],
     "src/test/java/dev/unimute/host/patch/DonorResourceResolutionTest.java" : [ "aPackageRelativeOnlyLayoutIsNotWhatWeLookFor", "text", "thePublishedLayoutIsFoundByRootRelativeNames" ],
@@ -4185,6 +4191,9 @@
     "path" : "src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java",
     "sha256" : "31af9c497e22b5cd2ea6f6af62db46c2434add43a9eec3cb08af539f4c201e12"
   }, {
+    "path" : "src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java",
+    "sha256" : "8c9b018c0a35ae4cbcfd6af9bac664297946d2d11b592dc4c221dc90fa53ce8f"
+  }, {
     "path" : "src/test/java/dev/unimute/host/patch/DonorMapCoverageTest.java",
     "sha256" : "5556b651a82bbab27650cb0aa69a6b867d8ae9996aaeb713ee8e4dfe70751a15"
   }, {
@@ -4198,7 +4207,7 @@
     "sha256" : "a4cca9415b6ff1ea9e53ae7658b2380a0381a13b08cb03b005b0185d498e0e76"
   }, {
     "path" : "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java",
-    "sha256" : "4c6248ec485b9bdd6c9c5f76f467104613cdbf0e01f6239ce42dcaff83a761ea"
+    "sha256" : "90f42942efb7c8d71fe7c0f91b2b82fb01a4f51b1acf100e1a70c8e382fc2da0"
   }, {
     "path" : "src/test/java/dev/unimute/host/patch/ProgrammaticDonorLookupTest.java",
     "sha256" : "7973885fb8453bb0b39e3ee35a380b9bc5f248dd845af9693c667e9d8eb5cf4c"

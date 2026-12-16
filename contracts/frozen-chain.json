@@ -3984,5 +3984,17 @@
     "changed" : [ "src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java", "src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java", "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java", "src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java" ],
     "removed" : [ ],
     "reason" : "批 361f 合并冻结：#800 映射表 jar 解析与 loader-dist 回读核 sha + #794 三笔后续（普查脚本与交接表）+ #775 版本表现场生成物搬出随仓目录与 ProfileSpecs；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java、src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java、src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java、src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java；挂 CLS-006"
+  }, {
+    "seq" : 365,
+    "version" : "1.2.391",
+    "manifestSha256" : "e4f59ea35bbd0fdeeb779ee2bc53425161ae18b11996b3b3d38f6d19276c37e2",
+    "anchorSha256" : "bd6fa2807a2bae62282bb332836c03aa10d454d34392545d77737c55970d1443",
+    "previousEntrySha256" : "71f978aa07bc420b3fef0746e52d62f6ca5277ed5806adf96063da49f8333824",
+    "commit" : "217e83ac8c43c9b5058fc736df4172c94a1a3cd1",
+    "parentCommit" : "da9751f6ee74c8c37de9a0a8dbabf820fa6698f2",
+    "added" : [ "src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java", "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 361h 合并冻结：#808 把 ForgeCapabilityMembers 的 max_locals 改成按 (access & ACC_STATIC ? 0 : 1) + 参数宽度算（原写死 (3, 3|1)、COMPUTE_NONE，1 参重载少算 this），HostPatches.install(int modCount) 在 0 时一份都不装；新增 1 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java；逐条变更 src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java（签名加了 modCount，断言一字未动）；挂 CLS-006"
   } ]
 }
