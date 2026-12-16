@@ -69,29 +69,6 @@ class RefusalTableAlignmentGuardTest {
                     "REGISTRY_NOT_BOOTSTRAPPED | UNREGISTERED",
                     "声明面在 host/HostFailure（L5）：产出点是入口点调注册表时注册表还没建起来"));
 
-    /**
-     * 已登记但产出点还写着字面量的 13 处：登记侧归本笔，**改引用归各自泳道**（host/**、convert/**、
-     * preflight/ 不在本笔路径里）。钉在这里是为了让「差多少、归谁」在代码里可读：
-     * 一处改完就必须从这里撤掉，多出来的即红。
-     */
-    private static final Map<String, String> PENDING_LITERAL_SWAP = Map.ofEntries(
-            Map.entry("MOD_CLASS_LINK_FAILED @src/main/java/dev/unimute/host/HostFailure.java:31", "L5（host/**）"),
-            Map.entry("MOD_CLASS_INIT_FAILED @src/main/java/dev/unimute/host/HostFailure.java:33", "L5（host/**）"),
-            Map.entry("MOD_CLASS_BYTES_UNREADABLE @src/main/java/dev/unimute/host/HostFailure.java:41", "L5（host/**）"),
-            Map.entry("ENTRYPOINT_UNEXPECTED_FAILURE @src/main/java/dev/unimute/host/HostFailure.java:48", "L5（host/**）"),
-            Map.entry("HOOK_MEMBER_NOT_PUBLIC @src/main/java/dev/unimute/host/HostFailure.java:77", "L5（host/**）"),
-            Map.entry("ENTRYPOINT_METHOD_ABSENT @src/main/java/dev/unimute/host/HostFailure.java:89", "L5（host/**）"),
-            Map.entry("ENTRYPOINT_INVOCATION_FAILED @src/main/java/dev/unimute/host/HostFailure.java:95", "L5（host/**）"),
-            Map.entry("ENTRYPOINT_DESCRIPTOR_MALFORMED @src/main/java/dev/unimute/host/HostFailure.java:97", "L5（host/**）"),
-            Map.entry("REGISTRY_NOT_BOOTSTRAPPED @src/main/java/dev/unimute/host/HostFailure.java:128", "L5（host/**）"),
-            Map.entry("ENTRYPOINT_ARGUMENT_SOURCE_MISSING @src/main/java/dev/unimute/host/HostFailure.java:134",
-                    "L5（host/**）"),
-            Map.entry("ENTRYPOINT_DESCRIPTOR_MALFORMED @src/main/java/dev/unimute/preflight/EntrypointArgumentPreflight.java:48", "preflight/（待定）"),
-            Map.entry("PACKAGE_LOCK_MISMATCH @src/main/java/dev/unimute/convert/nativepackage/NativeCodes.java:15",
-                    "L2（convert/**）"),
-            Map.entry("DECLARE_SCHEMA_UNSUPPORTED @src/main/java/dev/unimute/convert/nativepackage/NativeCodes.java:18",
-                    "L2（convert/**）"));
-
     @Test
     void everyDeclaredCodeHasAProductionPoint() throws IOException {
         CodeTableReconciliation.Report report = reconcile();
@@ -131,15 +108,14 @@ class RefusalTableAlignmentGuardTest {
     void productionSitesReferenceConstantsNotBareStrings() throws IOException {
         CodeTableReconciliation.Report report = reconcile();
 
-        Set<String> observed = new TreeSet<>(report.bareLiterals.stream()
+        List<String> sites = report.bareLiterals.stream()
                 .map(finding -> finding.code() + " @" + finding.source())
-                .toList());
-        assertEquals(
-                new TreeSet<>(PENDING_LITERAL_SWAP.keySet()),
-                observed,
+                .toList();
+        assertTrue(
+                sites.isEmpty(),
                 () -> "GUARD bare-literal declared=true produced=裸串 —— 生产点把码写成了字面量，"
-                        + "同一个码于是有了两处定义。多出来的要改成引用常量（Refusals.X），"
-                        + "钉住的 13 处改完就撤掉它: observed=" + observed);
+                        + "同一个码于是有了两处定义（改名只改一处就会漂移）。改成引用 Refusals/LedgerCodes 的常量: "
+                        + sites);
     }
 
     @Test
