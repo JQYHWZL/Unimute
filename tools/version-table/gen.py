@@ -340,6 +340,7 @@ def scan_jar(jar_path, classmap, methodmap, fieldmap, package_of, full_prefixes)
     rows = []
     classes = 0
     stats = {"classes.mapped": 0, "classes.identity": 0,
+             "classes.identity.already-named": 0, "classes.identity.no-official-row": 0,
              "members.mapped": 0, "members.identity": 0, "members.indexed": 0}
     with zipfile.ZipFile(jar_path) as z:
         for entry in z.namelist():
@@ -348,6 +349,14 @@ def scan_jar(jar_path, classmap, methodmap, fieldmap, package_of, full_prefixes)
             facts = read_class(z.read(entry))
             owner = classmap.get(facts["name"], facts["name"])
             stats["classes.mapped" if owner != facts["name"] else "classes.identity"] += 1
+            if owner == facts["name"]:
+                # identity 有两种，混成一个数就会让人以为「48 个没映射上」：
+                #   already-named      —— 官方映射里有**恒等行**（这个名字在官方那里本来就不变）
+                #   no-official-row    —— 官方映射里根本没有这一行
+                # 前者是「名字权威已经声明过不变」，后者是「我们手上没有这个名字的来源」。两者的债不同。
+                dotted = facts["name"].replace("/", ".")
+                stats["classes.identity.already-named" if dotted in classmap
+                      else "classes.identity.no-official-row"] += 1
             full = any(owner.startswith(p) for p in full_prefixes)
             coverage = "full" if full else "names-only"
             classes += 1
@@ -446,6 +455,52 @@ def packages_of(classes):
 
 
 # ---------------------------------------------------------------- main
+
+
+def invocation_of(args) -> str:
+    """复算这一次生成要敲的命令。
+
+    路径一律只剩基名：自述里不许出现本机绝对路径（`ProvenancePaths` 的规矩），
+    能复算靠的是自述里那几个 sha256 与官方 URL，不是「我机器上这个路径」。
+    """
+    parts = ["python tools/version-table/gen.py",
+             "--version " + args.version,
+             "--namespace " + args.namespace]
+    if args.jar:
+        parts.append("--jar <" + os.path.basename(args.jar) + ">")
+    if args.tiny:
+        parts.append("--tiny <" + os.path.basename(args.tiny) + ">")
+    if args.client_name:
+        parts.append("--client-name " + args.client_name)
+    for prefix in args.coverage or ["net/minecraft/"]:
+        parts.append("--coverage " + prefix)
+    if args.no_members:
+        parts.append("--no-members")
+    parts.append("--out-dir <out-dir>")
+    return " ".join(parts)
+
+
+def selfcheck_line(classes: int, members: int, stats: dict) -> str:
+    """自洽等式：mapped + identity 必须回到总行数。
+
+    等式不成立时**抛**，不是写进自述让人自己看：一份「7388+48=7411」的自述与一份没自述的表
+    在事后读起来一模一样，而前者至少让人以为算过。
+    """
+    class_mapped = stats.get("classes.mapped", 0)
+    class_identity = stats.get("classes.identity", 0)
+    member_mapped = stats.get("members.mapped", 0)
+    member_identity = stats.get("members.identity", 0)
+    if class_mapped + class_identity != classes:
+        raise SystemExit(
+            "classes 对不上：mapped %d + identity %d = %d，但扫到 %d 个类——"
+            "两份数出自同一段循环，对不上说明统计被改坏了" % (
+                class_mapped, class_identity, class_mapped + class_identity, classes))
+    if member_mapped + member_identity != members:
+        raise SystemExit(
+            "members 对不上：mapped %d + identity %d = %d，但表里有 %d 条成员行" % (
+                member_mapped, member_identity, member_mapped + member_identity, members))
+    return "classes %d+%d=%d;members %d+%d=%d" % (
+        class_mapped, class_identity, classes, member_mapped, member_identity, members)
 
 
 def main(argv=None):
@@ -560,8 +615,21 @@ def main(argv=None):
                           if mapping_format == "identity" else "names from the mapping table"),
         "classes.mapped": str(member_stats.get("classes.mapped", -1)),
         "classes.identity": str(member_stats.get("classes.identity", -1)),
+        "classes.identity.reasons": (
+            # 没有映射表时（26.x 起客户端就发官方名），「官方映射里没有这一行」是废话：
+            # 那一版的权威就是字节自己。单独记一档，免得以后有人把它读成「我们没取到映射」。
+            ("identity-dialect=%d" % member_stats.get("classes.identity", 0))
+            if not args.tiny else
+            "already-named=%d no-official-row=%d" % (
+                member_stats.get("classes.identity.already-named", -1),
+                member_stats.get("classes.identity.no-official-row", -1))),
         "members.mapped": str(member_stats.get("members.mapped", -1)),
         "members.identity": str(member_stats.get("members.identity", -1)),
+        # 复算链路三件套之二：命令行原样（路径已折成基名）与自洽等式。
+        # 光有 sha256 只说明「我读的是这份字节」，还得说清「用哪条命令、怎么算出来的」。
+        "generator.args": invocation_of(args),
+        "counts.selfcheck": selfcheck_line(
+            classes, sum(1 for r in rows if r[0] != "CLASS"), member_stats),
         "libraries.count": str(len(lib_names)),
         "libraries.absent": str(len(absent_libs)),
         # 名字的权威性单独一栏：没有官方映射的版本，这里写 obfuscated，命名空间也写成 obf，

@@ -52,7 +52,8 @@
     "26.1.1",
     "26.1.2",
     "26.2",
-    "26.3"
+    "26.3",
+    "26.4"
   ],
   "aliases": {
     "26.1": [
@@ -1239,10 +1240,10 @@
     {
       "version": "1.20.1",
       "namespace": "mojmap",
-      "path": "1.20.1-mojmap-fbf042a3.tsv.gz",
-      "sha256": "fbf042a347208fdd3963cd6f40742d2d37e0d1aee5acca088fd1c90a553a6ecd",
-      "rows": 129591,
-      "classes": 32979,
+      "path": "1.20.1-mojmap-5b06df46.tsv.gz",
+      "sha256": "5b06df4626587dd9ff8b360a920b9aca526f7189bf40879daef7baa1e96f416b",
+      "rows": 104048,
+      "classes": 7436,
       "members": 96612,
       "hierarchy": true,
       "coverage": [
@@ -1266,17 +1267,20 @@
         "mappings.note": "names from the mapping table",
         "classes.mapped": "7388",
         "classes.identity": "48",
+        "classes.identity.reasons": "already-named=48 no-official-row=0",
         "members.mapped": "95418",
         "members.identity": "1194",
-        "libraries.count": "25543",
+        "generator.args": "python tools/version-table/gen.py --version 1.20.1 --namespace mojmap --jar <client.jar> --tiny <client-mappings.txt> --client-name 1.20.1-client.jar --coverage net/minecraft/ --out-dir <out-dir>",
+        "counts.selfcheck": "classes 7388+48=7436;members 95418+1194=96612",
+        "libraries.count": "0",
         "libraries.absent": "0",
         "names.authority": "official",
         "member.judgeable": "true",
-        "generated.at": "2026-12-02T14:58:19Z",
-        "generator.sha256": "3da44d227e04c87bcb77fe5ac6693fef16a94a64e89791eb2eb651d9dd5cd88e"
+        "generated.at": "2026-12-16T15:04:43Z",
+        "generator.sha256": "c0e25dc8315662b360cef99b998cce03b47f0bcfddd7e4c8a808ecf8bb5a820f"
       },
       "generator": "tools/version-table/gen.py",
-      "generator.version": "3da44d227e04"
+      "generator.version": "c0e25dc83156"
     },
     {
       "version": "1.20.1",
@@ -2265,6 +2269,51 @@
       },
       "generator": "tools/version-table/gen.py",
       "generator.version": "32848f93c00e"
+    },
+    {
+      "version": "26.4",
+      "namespace": "mojmap",
+      "path": "26.4-mojmap-934ad68f.tsv.gz",
+      "sha256": "934ad68f6c24f0521d411ada3aff0cec6f2e1eb6aa864a0c49a60551e4e0d7be",
+      "rows": 167290,
+      "classes": 11760,
+      "members": 155530,
+      "hierarchy": true,
+      "coverage": [
+        {
+          "prefix": "net/minecraft/",
+          "members": true
+        }
+      ],
+      "source": {
+        "client.jar": "26.4-client.jar",
+        "client.classes": "11760",
+        "client.jar.sha256": "14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3",
+        "client.jar.sha1": "4c2bf9e253762186ec9d85a4583ace96caa2a82e",
+        "client.jar.url": "https://piston-data.mojang.com/v1/objects/4c2bf9e253762186ec9d85a4583ace96caa2a82e/client.jar",
+        "version.url": "https://piston-meta.mojang.com/v1/packages/bd4b52d05a8ff49bef228d21b9ea5f60fda1d70a/26.4.json",
+        "mappings": "-",
+        "mappings.sha256": "-",
+        "mappings.sha1": "-",
+        "mappings.url": "-",
+        "mappings.format": "identity",
+        "mappings.note": "names taken from the jar as-is; this version ships official names",
+        "classes.mapped": "0",
+        "classes.identity": "11760",
+        "classes.identity.reasons": "identity-dialect=11760",
+        "members.mapped": "0",
+        "members.identity": "155530",
+        "generator.args": "python tools/version-table/gen.py --version 26.4 --namespace mojmap --jar <client.jar> --client-name 26.4-client.jar --coverage net/minecraft/ --out-dir <out-dir>",
+        "counts.selfcheck": "classes 0+11760=11760;members 0+155530=155530",
+        "libraries.count": "0",
+        "libraries.absent": "0",
+        "names.authority": "official",
+        "member.judgeable": "true",
+        "generated.at": "2026-12-16T15:07:56Z",
+        "generator.sha256": "7c46a961148cf2f59350973631da7ea307729a60123cfbc91d8effb88d341781"
+      },
+      "generator": "tools/version-table/gen.py",
+      "generator.version": "7c46a961148c"
     }
   ]
 }
