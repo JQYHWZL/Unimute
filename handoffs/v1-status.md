@@ -28,3 +28,8 @@
 3. **第 2、4 摊的读数**：仓内没有绑定 run 的原文，全部记「未取到」；第 4 摊的三个计数与「继承 6 行归视野」以 52b 合入后的读数为准。
 4. **第 9 摊的六发**：我只核到其中一发（`49141326615` / head `9f6dbb5e…`）；其余五发的 run id 未在仓内落盘，**未取到**。
 5. **`CLIENT_UNMAPPED` 的逐码表**：`CR005 1962 + CR002 313 + CR003 2 = 2277` 由项目经理给出，仓内没有落盘逐码表；**未取到逐码原文**，要下钻先补这份表。
+
+**这批垫片的两种处境必须分开读**（2026-12-16）：
+- **没装 fabric-api 时**：`net/fabricmc/fabric/**` 这批是我们**唯一的实现**——有用；
+- **装了 fabric-api 时**：上游是**一个模组**、同名类有自己的真实现，而现行 `EXCLUSIVE_PREFIXES` 让**我们的垫片赢**（`HostClassLoader.java:726-728` → `defineExclusive` → `findClass`；`:1056-1062` 的 `ownBytes` 链里**没有** `modClass`），模组拿到的是我们的桩。174 正在改成「`fabric/**` 模组优先、`api/**`+`loader/**` 垫片独占」；改完之前新加同族垫片会把这条债做大。
+- 逐类清单：`handoffs/fabric-api-overlapping-shims.tsv`（我们垫的 75 个 FQN × 上游 fabric-api 0.92.12，实测 **overlap 75 / ours-only 0**）——「模组自带 ⇒ 模组赢」用例的真实输入候选就是这 75 个。
