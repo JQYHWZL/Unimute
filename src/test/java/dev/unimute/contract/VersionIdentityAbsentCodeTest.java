@@ -61,7 +61,7 @@ class VersionIdentityAbsentCodeTest {
 
         IllegalStateException thrown = assertThrows(
                 IllegalStateException.class,
-                () -> dev.unimute.host.shims.LoaderIdentity.versionOf("mcp"),
+                () -> dev.unimute.host.LoaderIdentity.versionOf("mcp"),
                 "表里没有 mcp 这一行时必须抛，不许返回默认值");
         assertTrue(
                 thrown.getMessage().startsWith(Refusals.VERSION_IDENTITY_ABSENT),
@@ -72,7 +72,7 @@ class VersionIdentityAbsentCodeTest {
         resetCaches();
         assertEquals(
                 "20230612.114412",
-                dev.unimute.host.shims.LoaderIdentity.versionOf("mcp"),
+                dev.unimute.host.LoaderIdentity.versionOf("mcp"),
                 "换回真实契约后，同一个问题必须答得出来——否则上面那次抛可能只是「表根本读不到」");
     }
 
@@ -92,7 +92,7 @@ class VersionIdentityAbsentCodeTest {
 
     private static void resetCaches() throws Exception {
         for (String name : new String[] {"versions", "lines", "source"}) {
-            Field field = dev.unimute.host.shims.LoaderIdentity.class.getDeclaredField(name);
+            Field field = dev.unimute.host.LoaderIdentity.class.getDeclaredField(name);
             field.setAccessible(true);
             field.set(null, null);
         }

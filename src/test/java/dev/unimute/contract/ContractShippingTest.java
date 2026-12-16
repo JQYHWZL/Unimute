@@ -3,7 +3,7 @@ package dev.unimute.contract;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.unimute.host.shims.LoaderIdentity;
+import dev.unimute.host.LoaderIdentity;
 import java.io.InputStream;
 import org.junit.jupiter.api.Test;
 

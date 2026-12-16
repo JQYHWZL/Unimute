@@ -130,8 +130,9 @@ class HostClassLoaderShimVsModPriorityTest {
 
             Class<?> loaded = host.loadClass(FABRIC_IDENTITY_CLASS);
 
-            assertSame(host, loaded.getClassLoader(),
-                    "入口接口是加载器身份：模组自带同名类也必须由我们作答，否则 instanceof 与入口点判定当场失效");
+            assertSame(HostClassLoader.class.getClassLoader(), loaded.getClassLoader(),
+                    "结论不变——身份族垫片赢，模组自带的同名类不许抢；但定义者现在钉在**应用**加载器上"
+                            + "（一个名字一个定义者）：改回宿主定义时这条必须红。实际定义者是 " + loaded.getClassLoader());
             assertTrue(loaded.isInterface(), "我们那版是 interface；模组那版是普通类——形态差证明拿到的是垫片");
         }
     }

@@ -2,7 +2,6 @@ package dev.unimute.host;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.unimute.host.shims.LoaderIdentity;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
