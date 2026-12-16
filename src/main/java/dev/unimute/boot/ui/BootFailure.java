@@ -18,7 +18,7 @@ import java.util.Optional;
 import dev.unimute.boot.BuildStamp;
 import dev.unimute.failure.LoadReport;
 import dev.unimute.host.ClientBrand;
-import dev.unimute.host.shims.LoaderIdentity;
+import dev.unimute.host.LoaderIdentity;
 import dev.unimute.report.CrashPage;
 
 /**

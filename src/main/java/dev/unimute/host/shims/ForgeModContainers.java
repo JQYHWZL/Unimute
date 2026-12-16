@@ -69,7 +69,7 @@ public final class ForgeModContainers {
      */
     private static ModContainer declared(ModContainer container) {
         if (UNOWNED.equals(container.getModId())) {
-            container.declareMetadata("Minecraft", dev.unimute.host.shims.LoaderIdentity.minecraft(),
+            container.declareMetadata("Minecraft", dev.unimute.host.LoaderIdentity.minecraft(),
                     java.util.List.of());
         }
         return container;
