@@ -1,0 +1,13 @@
+{
+  "profile": "26.4",
+  "minecraftVersion": "26.4",
+  "artifactNamespaces": {},
+  "runtimeNamespace": "mojmap",
+  "runtimeRemap": "identity",
+  "clientMappings": "absent",
+  "sources": {},
+  "identityAliases": ["mojmap"],
+  "namespaceTiers": ["artifact-refmap", "format"],
+  "loaderVersionLines": [],
+  "formats": {}
+}
