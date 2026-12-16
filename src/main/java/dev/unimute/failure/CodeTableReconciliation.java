@@ -114,6 +114,8 @@ public final class CodeTableReconciliation {
         public final List<Finding> testOnly = new ArrayList<>();
         public final List<Finding> bareLiterals = new ArrayList<>();
         public final List<Finding> unregisteredProduction = new ArrayList<>();
+        /** 登记成 provisional 的码（按设计今天不可达，但必须写明为什么与何时可变可达）：单独一节，不混进上面几类。 */
+        public final List<Provisional> provisional = new ArrayList<>();
         public int registeredCodes;
         public int refusalConstants;
         public int gapConstants;
@@ -245,7 +247,73 @@ public final class CodeTableReconciliation {
         report.testOnly.sort(Finding.ORDER);
         report.bareLiterals.sort(Finding.ORDER);
         report.unregisteredProduction.sort(Finding.ORDER);
+        report.provisional.addAll(applicableProvisional(refusalCodes));
+        report.violations.addAll(provisionalProblems(report.provisional, refusalCodes));
+        report.violations.sort(Comparator.naturalOrder());
         return report;
+    }
+
+    /**
+     * 只取**这棵树里确实登记过**的 provisional 条目。
+     *
+     * <p>为什么按表过滤而不是一律报违规：夹具树只复制了它要验的那几个码，`DECLARE_SCHEMA_UNSUPPORTED` 在那种树上
+     * 本来就不存在——把「它不在这棵树上」判成违规，等于让每一棵夹具树都替真实仓库的登记情况背锅。
+     * 「标了码表里没有的码必须违规」这条判据仍然在：它由 {@link #provisionalProblems} 承担（那条函数不看树），
+     * 真实仓库上「它必须已登记」由 {@code CodeTableProvisionalSectionTest} 钉住。
+     */
+    static List<Provisional> applicableProvisional(Set<String> registeredCodes) {
+        List<Provisional> applicable = new ArrayList<>();
+        for (Provisional entry : PROVISIONAL) {
+            if (registeredCodes.contains(entry.code())) {
+                applicable.add(entry);
+            }
+        }
+        return applicable;
+    }
+
+    /**
+     * 一条「按设计今天不可达」的码：**必须**写明为什么不可达、什么条件下会变得可达。
+     *
+     * <p>这不是白名单的换名：白名单让条目从闸门里消失，这里条目<b>照旧出现在输出里</b>，只是被单列成一节，
+     * 并且两个字段任一为空都会变成违规——「暂时看不见」和「不用再管」是两件事，这套字段就是为了让它们不可互换。
+     */
+    public record Provisional(String code, String reason, String reachableWhen) {}
+
+    /**
+     * 登记在册的 provisional 码。**加一条就要写满两个字段**，否则审计/守卫会红。
+     *
+     * <p>{@code DECLARE_SCHEMA_UNSUPPORTED} 的对象是我们自己出的包格式（{@code META-INF/unimute/*.json} 的
+     * {@code declare.umirVersion}），第三方制品不会带这个前缀 ⇒ 在任何真实制品上不可达。它属于「我们内部契约
+     * 的代际差」，按缺口记会污染缺口栏（那一栏的目标是归零），所以在这里单独表态，而不是塞进缺口码表。
+     */
+    public static final List<Provisional> PROVISIONAL = List.of(
+            new Provisional(
+                    dev.unimute.failure.Refusals.DECLARE_SCHEMA_UNSUPPORTED,
+                    "对象是我们自己出的包格式（META-INF/unimute/*.json 的 declare.umirVersion）：第三方制品不会带这个前缀，"
+                            + "所以它在任何真实制品上不可达；它是内部契约的代际差，不是缺口。",
+                    "我们第一次对外发布原生包格式、允许第三方按它打包（届时 declare.umirVersion 会成为第三方可写的字段）"));
+
+    /**
+     * provisional 条目的自检：码必须已登记、两个字段必须非空。**返回的就是违规**，由 {@link #run} 并进报告。
+     *
+     * <p>为什么要判「码已登记」：一条 provisional 但码表里没有的条目，会让「已知不可达」看起来被记过账，
+     * 实际上那个码根本不存在——比不标更糟。
+     */
+    static List<String> provisionalProblems(List<Provisional> entries, Set<String> registeredCodes) {
+        List<String> problems = new ArrayList<>();
+        for (Provisional entry : entries) {
+            if (!registeredCodes.contains(entry.code())) {
+                problems.add("[provisional] " + entry.code() + " 不在拒绝码表里：临时代态也必须先是登记过的码");
+            }
+            if (entry.reason() == null || entry.reason().isBlank()) {
+                problems.add("[provisional] " + entry.code() + " 没写 reason：说不清「为什么今天不可达」就等于白名单");
+            }
+            if (entry.reachableWhen() == null || entry.reachableWhen().isBlank()) {
+                problems.add("[provisional] " + entry.code() + " 没写 reachableWhen："
+                        + "说不清「什么条件下会变可达」这条就永远不会被重新审视");
+            }
+        }
+        return problems;
     }
 
     private static Set<String> readRegistration(Path root, Report report) throws IOException {
@@ -774,6 +842,12 @@ public final class CodeTableReconciliation {
         printFindings(out, "[一类] 只在测试里出现（登记了，产品从不抛）", report.testOnly);
         printFindings(out, "[二类] 产出点用裸字符串（没引用常量）", report.bareLiterals);
         printFindings(out, "[三类] 产出点有、登记缺失", report.unregisteredProduction);
+        out.println("[provisional] 按设计今天不可达（单列，不进上面三类）：" + report.provisional.size() + " 条");
+        for (Provisional entry : report.provisional) {
+            out.println("  " + entry.code());
+            out.println("    reason: " + entry.reason());
+            out.println("    reachableWhen: " + entry.reachableWhen());
+        }
         out.println();
         out.println("合计：一类 " + (report.noProductionPoint.size() + report.testOnly.size())
                 + " 条 / 二类 " + report.bareLiterals.size()

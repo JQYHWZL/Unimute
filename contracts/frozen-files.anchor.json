@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "a6ea7e91941ee50df289b6b6d957305d01fcdcaa4a4ea64a0f7085ad5fdce13e",
+  "sha256" : "f75931d7622191f8a2d878cc85a6b5237cc43c1fef78c0571feac827723389c8",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "入口点实参形态笔：登记 ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH（LOADER_DEFECT，CLS-004）并把 EntrypointInvoker 的 IllegalArgumentException 分支从 refuseModDefect 改成 refuseLoaderGap + 新码，detail 带 0 基下标；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.394"
+  "lastChangeReason" : "provisional 笔修正：applicableProvisional 只取本树登记过的条目（夹具树不该替真实仓库的登记情况背锅，CI 上 CodeTableReconciliationTest#detectsAllThreeKindsOfDriftOnAFixtureTree 因此红过），并补一条夹具树方向的用例；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.396"
 }
