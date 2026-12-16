@@ -106,6 +106,30 @@ upstream_surface.py:318-320: elif not same_version:
 | `handoff-generator-defects.md` | 145 → `tools/classgate/**` 的写者 | `make_shims.py` 两个真缺陷的最小复现（20 条），以及「73 条是级联、不是缺陷」的划分 |
 | `handoff-build-wiring.md` | 145 → `build.gradle` 的写者 | 「生成器是真源」落法需要的属性 / source dir / 四条校验断言 / 迁移三步 |
 
+
+## 写垫片时避开匿名类（2026-12-16 实测）
+
+`ShimSurfaceCompletenessTest` 是拿**上游有哪些类**跟我们的树比对的，而 `new Interface(){...}` 会让 javac
+多生成一个类型。真实事故：`JsonUtils` 里用匿名 `ParameterizedType` 造 `List<E>`，于是树里多出
+`net/minecraftforge/common/util/JsonUtils$1`，测试原样报：
+
+```
+EXTRA net/minecraftforge/common/util/JsonUtils$1#getActualTypeArguments()[Ljava/lang/reflect/Type;
+EXTRA net/minecraftforge/common/util/JsonUtils$1#getOwnerType()Ljava/lang/reflect/Type;
+EXTRA net/minecraftforge/common/util/JsonUtils$1#getRawType()Ljava/lang/reflect/Type;
+—— 缺口表里没有这一行（新增差异必须先登记处置）
+```
+
+`$1` 在上游是空的，所以它一定是 EXTRA，而且**三条**。改法是让实现不产生新类型
+（`JsonUtils` 改成按元素类型逐项处理，语义相同）。
+
+同一条规则还管到另外两种形态：
+- **enum 常量体**（`INSTANCE { ... }`）与**方法引用捕获**不会产生新类，安全；
+- **lambda** 安全（`invokedynamic` 不是类），但 `Foo$1` / `Foo$2` 这类**匿名类不安全**。
+
+所以：垫片里需要「多态的小对象」时，优先用 lambda 或具名的 `private static` 成员——
+后者虽然也是一个类，但它**在缺口表里能登记**，而 `$1` 这种名字连登记都是噪声。
+
 ## 已知未做
 
 - 跨版本**缺席判定**（需要每版本的 host jar + 每版本的 mojmap→intermediary 表）。
