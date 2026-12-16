@@ -251,7 +251,7 @@ public final class MappingLibrary {
      * 「它不存在」的证据。这正是 {@code ViewCoverage} 三档里的第三档，不许折进「不存在」。
      */
     public Coverage coverage(String namespace, String prefix) {
-        return table.covers(namespace, canonical(prefix)) ? Coverage.COVERED : Coverage.UNCOVERED;
+        return table.coverage(namespace, canonical(prefix));
     }
 
     /** 这个命名空间里量到的包根（升序）；{@code ""} 表示该侧保留上游混淆名、没有包结构。 */
@@ -269,8 +269,42 @@ public final class MappingLibrary {
                 + " coverage=" + String.join(",", fact.coverage());
     }
 
-    /** 覆盖判定两态。没有第三态「部分覆盖」——那等于替调用方猜这一格的否定有多硬。 */
-    public enum Coverage {
+    /**
+     * 覆盖判定的**证据**：不只一个布尔。
+     *
+     * <p>为什么必须有这几个数：{@code COVERED} 会被读成「全 jar 都看过了」，而实际只比了这一块。
+     * 于是裁定「不存在」时，读的人分不清「真的没有」与「我们只看了这个前缀」。把裁剩多少写出来，
+     * 那句话才有凭据——判据不能只有一个布尔，这是本仓记过很多次的那条。
+     *
+     * @param namespace    调用方问的那一侧
+     * @param prefix       规范化后的入参（{@code /} 分隔）
+     * @param root         实锤命中的包根；未覆盖时为空串
+     * @param area         两态，没有第三态「部分覆盖」——那等于替调用方猜这一格的否定有多硬
+     * @param classesBySide 本表**每个**命名空间落在 {@code root} 下的类数（左/右两侧各一个数）
+     * @param paired        其中两侧都有对照行的条数（{@code root} 之外的不算）
+     */
+    public record Coverage(
+            String namespace,
+            String prefix,
+            String root,
+            Area area,
+            java.util.Map<String, Integer> classesBySide,
+            int paired) {
+
+        public Coverage {
+            classesBySide = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(classesBySide));
+        }
+
+        /** 一行自述：{@code coverage=COVERED prefix=net/minecraft/ root=net/minecraft/ classes={mojmap=7095, intermediary=7405} paired=7423}。 */
+        public String describe() {
+            return "coverage=" + area + " prefix=" + (prefix.isEmpty() ? "(root)" : prefix)
+                    + " root=" + (root.isEmpty() ? "(none)" : root)
+                    + " classes=" + classesBySide + " paired=" + paired;
+        }
+    }
+
+    /** 覆盖两态。 */
+    public enum Area {
         COVERED,
         UNCOVERED
     }
@@ -499,10 +533,47 @@ public final class MappingLibrary {
             }
         }
 
-        private boolean covers(String namespace, String prefix) {
+        /**
+         * 覆盖判定的证据组装：先定命中的包根，再按**这个根**数两侧各有多少类、其中多少真的成对。
+         *
+         * <p>计数只按命中的根裁（不是整张表）：这正是「先裁再比」——不裁的集合差会把第三方库算成新增。
+         */
+        Coverage coverage(String namespace, String prefix) {
             String wanted = prefix.endsWith("/") ? prefix : prefix + "/";
-            return coverageRoots(namespace).stream()
-                    .anyMatch(root -> root.isEmpty() || wanted.startsWith(root) || root.startsWith(wanted));
+            java.util.Optional<String> matched = coverageRoots(namespace).stream()
+                    .filter(root -> root.isEmpty() || wanted.startsWith(root) || root.startsWith(wanted))
+                    .findFirst();
+            if (matched.isEmpty()) {
+                return new Coverage(namespace, prefix, "", Area.UNCOVERED, java.util.Map.of(), 0);
+            }
+            String root = matched.get();
+            java.util.Map<String, Integer> bySide = new java.util.LinkedHashMap<>();
+            for (String side : views.namespaces()) {
+                int count = 0;
+                for (String name : classesIn(side)) {
+                    if (under(root, name)) {
+                        count++;
+                    }
+                }
+                bySide.put(side, count);
+            }
+            int paired = 0;
+            for (String name : pairOf(entry.from(), entry.to()).classTable().keySet()) {
+                if (under(root, name)) {
+                    paired++;
+                }
+            }
+            return new Coverage(namespace, prefix, root, Area.COVERED, bySide, paired);
+        }
+
+        private HostNameMappings pairOf(String from, String to) {
+            return views.pair(from, to).orElseThrow(() -> new IllegalStateException(
+                    "表 " + entry.file() + " 没有 " + from + "→" + to + " 这一对（表头只有 " + views.namespaces() + "）"));
+        }
+
+        /** 空根 = 该侧没有包结构（混淆名），此时整张表都算在这个前缀下。 */
+        private static boolean under(String root, String name) {
+            return root.isEmpty() || name.startsWith(root);
         }
 
         private List<MemberFact> membersIn(String namespace, String className) {
