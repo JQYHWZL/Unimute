@@ -3864,5 +3864,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" ],
     "removed" : [ ],
     "reason" : "批 354（#760 单笔，UNIM-174），按 CLS-016 与 CLS-024 记账。冻结根内新增 2 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java、src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java。冻结根外的产品面：新增 src/main/java/dev/unimute/inject/MemberNameSyntax.java（判据唯一实现），改 src/main/java/dev/unimute/inject/injectAt/{MixinMerge,OutputBytecodeVerifier,TransformRejectionCode}.java、src/main/java/dev/unimute/host/{HostClassLoader,WrittenBytecodeVerification}.java、src/main/java/dev/unimute/failure/LedgerCodes.java；文档新增 docs/bytecode-write-rules.md。缺陷：把 name + descriptor 当方法名写出宿主，产生 ClassFormatError: Illegal method name onLoadBlockEntity(L...;)V。修法：判据迁到 inject/MemberNameSyntax 单一实现，两个出口都调它——出口甲是注入改写后的 OutputBytecodeVerifier#verify（OUTPUT_MEMBER_NAME_ILLEGAL），出口乙是 defineClass 之前的 WrittenBytecodeVerification#requireValid 与 HostClassLoader#findClass 无条件调用（WRITTEN_BYTECODE_INVALID / LOADER_DEFECT），出口乙兜住「不经注入改写、直接写宿主」的路径。docs/bytecode-write-rules.md 写明「宿主已有该键」分支必须把名字位与描述符位显式分开传，不许拼成一个串。本笔动了 host/** 三行调用，L5 当前无活跃线程且已获授权，无竞争。"
+  }, {
+    "seq" : 355,
+    "version" : "1.2.381",
+    "manifestSha256" : "f26fe81a3f97c84fed729b5a5ad0b0429ca58d6eac61fe31a15cd629ebb7c0ec",
+    "anchorSha256" : "d923e341790ef5bb94c1c3b0dafd5011727edfdb350cc816e857a142cae21c08",
+    "previousEntrySha256" : "dd5ba9703fd5e877ca00ed73152ccfa00cb50cab340d0e7c51bfebb07f78299d",
+    "commit" : "fe5c0e9a76dc7a2004dd80f92d2d8f62ac713ed5",
+    "parentCommit" : "c0afa16d2f58264fa945d764487f461c04769ac4",
+    "added" : [ "src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 355（#763 单笔，D-1 启动屏版本号闪烁），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java（四条：旋转弧与每一行都不相交、旧弧框仍被判与标题行相交、超宽标题改 ASCII 省略号、放得下的短串原样返回）。冻结根外的产品面：src/main/java/dev/unimute/boot/ui/BootProgress.java。闪烁根因：旋转弧 (486,26,34,34) 恒落在标题行矩形 (32,26,496,32) 内，16.7 Hz 从透明 JLabel 背后扫过；长串（无版本加来源说明）被 JLabel 硬裁在 x=528，裁断段正压在弧区，于是视觉上一闪一闪。修法：①转圈移到进度条下方独立格子（spinBounds 纯函数，与 rows() 每一行都不相交）；②标题超宽改 ASCII 三点省略（checkFits 仍对完整串打 px/avail，验收证据不变）；versionString 仍是单一来源，OS 标题、主菜单与日志行仍显示完整串。判据是几何断言，且含反例：修复前那格必须被判与标题行相交、放得下的短串必须不带省略号——两个方向都钉住，避免只证明一个方向。"
   } ]
 }
