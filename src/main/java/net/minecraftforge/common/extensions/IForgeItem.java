@@ -62,4 +62,25 @@ public interface IForgeItem {
     default boolean canDisableShield(class_1799 stack, class_1799 shield, class_1309 entity, class_1309 attacker) {
         return attacker.method_42149();
     }
+
+    /**
+     * {@code ItemStack} 上这个物品的能力面（对标 Forge 1.20.1 / 47.4.x 的
+     * {@code IForgeItem#initCapabilities(ItemStack, CompoundTag)}）。
+     *
+     * <p>上游默认体是 {@code ShulkerItemStackInvWrapper.createDefaultProvider(stack)}：
+     * 潜影盒类型返回承载 inventory 的 {@code ICapabilityProvider}，其余返回 {@code null}。
+     *
+     * <p><b>我们的实现范围</b>：非潜影盒与上游一致，返回 {@code null}；**潜影盒那一段未承载**
+     * （缺 {@code ShulkerItemStackInvWrapper}），默认档返回 {@code null} 并打一行
+     * {@code GAP ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM}（见 {@link ItemCapabilityGaps}）。
+     * 按仓库「能力缺口归我方债、默认继续加载、启动摘要逐条列」的口径，这一行是可被摘要读到的，
+     * 不是静默丢弃——静默会让别的模组看不到潜影盒能力而不报任何东西。
+     */
+    default net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(
+            class_1799 stack, net.minecraft.class_2487 nbt) {
+        if (ItemCapabilityGaps.isShulker(stack.method_7909())) {
+            ItemCapabilityGaps.report(stack);
+        }
+        return null;
+    }
 }
