@@ -23,7 +23,13 @@ import org.objectweb.asm.ClassReader;
  *   <li>{@link #canApplyInterface(String)}：实现，语义照上游——模组类实现了
  *       {@code ClientModInitializer} 而我们跑在 {@code SERVER} 侧（或反过来 {@code DedicatedServerModInitializer}
  *       跑在 {@code CLIENT} 侧）时，这个类<b>不适用</b>；其余接口递归判。这条结论决定
- *       {@code RETURN_NULL} 与 {@code CRASH} 两种行为落在哪一类上，抄错等于替模组改判。</li>
+ *       {@code RETURN_NULL} 与 {@code CRASH} 两种行为落在哪一类上，抄错等于替模组改判。
+ *       <p><b>为什么「{@code stream == null} 就 {@code return false}」不改写成抛异常</b>：上游这一行的语义是
+ *       「这个接口的字节取不到，所以这个类在当前环境里<b>不适用</b>」，调用方据此跳过整个类。
+ *       改成抛 {@link ClassNotFoundException} 会把「本该安静跳过」变成「模组当场崩溃」，
+ *       而崩溃现场指向模组自己的类——那是把上游的宽容翻成我们的失败。所以这里保留上游原样的返回，
+ *       并按仓库既有的垫片范围豁免登记（{@code check/RuleScanner#shimExempt}，凭据是本类 javadoc 的
+ *       {@code upstream:} 行；产品代码 {@code dev/unimute/**} 不享受这条）。</li>
  *   <li>{@link #getClass(String, Options)}：实现。资源走 {@link FabricLauncherBase#getLauncher()} 的
  *       {@code getResourceAsStream}（与上游同一入口），取不到字节抛 {@link ClassNotFoundException}
  *       {@code "Could not find or load class <name>"}；父接口不适用时按
