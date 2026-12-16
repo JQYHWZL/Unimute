@@ -141,6 +141,24 @@ python3 classgate/classgate.py ... --baseline classgate/baseline.json --update-b
 4. **外部依赖必须当输入**，不能靠猜。→ `externals.tsv` 每行带 build.gradle 行号。
 5. **判据自己要被判**。→ `selfcheck.py` 12 条用例，正反两向，红了就不许出报表。
 
+### 六·补 `make_shims.py` 的方法论：按擦除描述符补上层抽象方法必漏三类
+
+`make_shims.py` 生成的垫片桩只镜像「上游这个类自己声明的成员」，而抽象方法常挂在父类/接口链上，需要
+在子类里补一条覆盖（否则「不是抽象的，并且未覆盖抽象方法」）。**按擦除后的描述符判/补这三类必错**（2026-12-16，7 条成员级 `compileJava` 冲突的根因）：
+
+1. **上层已有实现体**（非合成、`code=True`，含 `final`）仍被当抽象补出 → 覆盖 `final` 报错，或返回型不兼容。
+   实例：`class_2438.method_10321`（FINAL 具体）、`class_4080.method_25931`（FINAL 具体）。
+2. **泛型抽象方法被擦成 `Object`，认不出子类已用实参覆盖** → 重复补一条同擦除方法，名称冲突。
+   实例：`SimpleTicket<T>.matches(T)` 擦成 `matches(Object)`，而子类已声明 `matches(class_243)`。
+3. **补出的签名用擦除类型而非代入后的类型** → 覆盖失败。实例：`class_4080.method_18788` 的 `TT;` 应为 `Map<…>`。
+
+判据（只向保守方向收，绝不多写成员）：
+- 上层任何 `code=True` 且**非合成**的同擦除键方法 → 不补；
+- 沿继承路径把类签名的类型实参代入后，本类已声明覆盖 → 不补；
+- 其余用**代入后的源码签名**补；代入后仍残留未绑定类型变量 → **整类跳过并点名宿主成员**（`inherited-abstract-unsubstitutable:owner#member`），不产出编不过的源码。
+
+**合成桥 ≠ 具体实现**：javac 不认 `Object` 返回的合成桥实现了返回 `T`（T=`Map`）的抽象方法——把合成方法当「已实现」会漏补。`--selfcheck` 为此配了「泛型代入」与「代入不出」两条正反例。
+
 ---
 
 ## 七、自检做了什么
