@@ -874,6 +874,11 @@ public final class CodeLabels {
                 "发行包里的映射表没有在发行清单里登记，加载器按规则拒绝加载，游戏没有启动；请重新下载完整发行包。",
                 "换成清单里登记过的那份映射表，或重新下载完整发行包；表名与清单已登记的键见证据段。",
                 "CLS-004"));
+        register(map, new Label(
+                Refusals.MAPPING_TABLE_ABSENT, Owner.LOADER_DEFECT,
+                "加载器要用的映射表在本次安装里一张都没找到，这次没有装载；这不是模组的问题，是加载器自带的数据不齐。",
+                "模组作者无需改动。把游戏目录里的启动报告连同查过的位置交给加载器维护者，补齐这一份数据后可以直接再试。",
+                "CLS-004"));
 
         register(map, new Label(
                 Refusals.MOD_METADATA_INVALID, Owner.MOD_DEFECT,

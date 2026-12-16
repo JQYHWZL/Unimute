@@ -241,14 +241,14 @@ class NeoForgeConverterTest {
                         List.of(
                                 new ModJarBuilder.ConstructorSpec(true, "()V"),
                                 new ModJarBuilder.ConstructorSpec(
-                                        true, "(Lnet/neoforged/bus/api/IEventBus;)V")))
+                                        true, "(Lnet/minecraftforge/eventbus/api/IEventBus;)V")))
                 .write(directory);
 
         LoadRefusal refusal = refusal(jar);
 
         assertEquals("NEOFORGE_ENTRYPOINT_CONSTRUCTOR_NOT_UNIQUE", refusal.code());
         assertTrue(refusal.detail().contains("()V"), refusal.detail());
-        assertTrue(refusal.detail().contains("(Lnet/neoforged/bus/api/IEventBus;)V"), refusal.detail());
+        assertTrue(refusal.detail().contains("(Lnet/minecraftforge/eventbus/api/IEventBus;)V"), refusal.detail());
     }
 
     /**
@@ -289,7 +289,7 @@ class NeoForgeConverterTest {
                         MOD_CLASS,
                         "neomod",
                         List.of(new ModJarBuilder.ConstructorSpec(
-                                true, "(Lnet/neoforged/bus/api/IEventBus;Lnet/neoforged/fml/ModContainer;)V")))
+                                true, "(Lnet/minecraftforge/eventbus/api/IEventBus;Lnet/minecraftforge/fml/ModContainer;)V")))
                 .write(directory);
 
         UmIr.Mod ir = converted(jar);
@@ -297,7 +297,7 @@ class NeoForgeConverterTest {
         UmIr.Entrypoint entrypoint = ir.entrypoints().get(0);
         assertEquals("<init>", entrypoint.methodName());
         assertEquals(
-                "(Lnet/neoforged/bus/api/IEventBus;Lnet/neoforged/fml/ModContainer;)V",
+                "(Lnet/minecraftforge/eventbus/api/IEventBus;Lnet/minecraftforge/fml/ModContainer;)V",
                 entrypoint.descriptor(),
                 "入口点描述符必须是字节码里实测的那个，而不是我们编的 ()V");
         assertTrue(ir.unmappedDeclarations().isEmpty());

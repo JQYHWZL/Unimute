@@ -40,7 +40,8 @@ public final class ResourceOverlay {
      * 正是码表要防的病：报表按码聚合时会分成两栏，而它们本来是同一栏。所以这里只引用那个名字，
      * 由 {@code subject} 区分「模组包 / 玩家资源包」——同一个码，两个来源说清楚就够。
      */
-    public static final String CODE_RESOURCE_PACK_FORMAT_INCOMPATIBLE = "RESOURCE_PACK_FORMAT_INCOMPATIBLE";
+    public static final String CODE_RESOURCE_PACK_FORMAT_INCOMPATIBLE =
+            dev.unimute.failure.CapabilityGapCodes.Code.RESOURCE_PACK_FORMAT_INCOMPATIBLE.code();
 
     /** 叠放层。枚举顺序就是叠放顺序：后一层的同名文件盖住前一层。 */
     public enum Layer {

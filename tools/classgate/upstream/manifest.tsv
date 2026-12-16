@@ -2,6 +2,12 @@
 # 为什么要有这份表：旧表面表 `libs/shim-upstream-surface-*.tsv.gz` 里**没有** `net.fabricmc:fabric-loader`，
 # 也**没有** 任何 `net.neoforged:*`——不是我们不需要，是从没去看。这里把"该去看谁"写成数据。
 #
+# 2026-12-16 待补（未验证的 ref 一律不写进表）：
+#   * forge-1.16.5 / forge-1.18.2 / forge-1.19.2 / forge-1.21.1 四条线还没有行——
+#     `MinecraftForge/MinecraftForge` 的 `git/matching-refs/tags/<前缀>` 与 tags 列表页
+#     都返回 0 条，tag 命名没有确认，所以不写「大概是 1.20.1-47.x」这种推断。
+#   * fabric 侧非身份线（1.16.5/1.18.2/1.19.2 等）的 period-correct loader 版本没有发布日期可依，
+#     不写进本表；可用范围见 tools/classgate/shims/fabric/versions/mc-lines.tsv。
 # 取版本的规矩：跟 `contracts/version-identity.json` 的版本线走（1.20.1 / 1.21.1），
 # 不追最新（追最新会让"缺类"的结论每个月都变一次，没法做基线）。
 source_id	surface_id	loader	mc	kind	ref	roots	note
@@ -16,7 +22,7 @@ accesstransformers-8.0.4	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftfo
 JarJarFileSystems-0.3.19	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/net/minecraftforge/JarJarFileSystems/0.3.19/JarJarFileSystems-0.3.19.jar		"Jar-in-Jar 文件系统"
 modlauncher-10.0.9	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/cpw/mods/modlauncher/10.0.9/modlauncher-10.0.9.jar		"modlauncher（含 mod 侧要用到的 API）"
 securejarhandler-2.1.10	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/cpw/mods/securejarhandler/2.1.10/securejarhandler-2.1.10.jar		"cpw.mods.jarhandling / nodep 拼接"
-fml1201	neoforge-1.20.1	neoforge	1.20.1	git	https://github.com/neoforged/FancyModLoader#1.20.1	net/minecraftforge/fml	"NeoForge 1.20.1 的 FML：**包名仍是 net.minecraftforge/fml**（源码全树 173 个 java 无一在 net/neoforged 下）"
-nf1201	neoforge-1.20.1	neoforge	1.20.1	git	https://github.com/neoforged/NeoForge#1.20.1	net/minecraftforge	"NeoForge 1.20.1 本体：653 个 java 全在 net/minecraftforge 下；build.gradle:249 依赖 net.minecraftforge:forgespi"
-fml1211	neoforge-1.21.1	neoforge	1.21.1	git	https://github.com/neoforged/FancyModLoader#1.21.1	net/neoforged	"NeoForge 1.21.1 的 FML：net/neoforged/fml(194) + net/neoforged/neoforgespi(27)"
-nf1211	neoforge-1.21.1	neoforge	1.21.1	git	https://github.com/neoforged/NeoForge#1.21.1	net/neoforged/neoforge	"NeoForge 1.21.1 本体：net/neoforged/neoforge(956)，是补丁后的 MC 面"
+fml1201	neoforge-1.20.1	neoforge	1.20.1	git	https://github.com/neoforged/FancyModLoader#1.20.1	net/minecraftforge/fml	"NeoForge 1.20.1 的 FML：**包名仍是 net/minecraftforge/fml**（源码全树 173 个 java 无一在 net/neoforged 下）。2026-12-16 复算：`api.github.com/repos/neoforged/FancyModLoader/git/trees/1.20.1?recursive=1` → java 173 / net/neoforged 0 / net/minecraftforge 173"
+nf1201	neoforge-1.20.1	neoforge	1.20.1	git	https://github.com/neoforged/NeoForge#1.20.1	net/minecraftforge	"NeoForge 1.20.1 本体：全树在 net/minecraftforge 下；build.gradle:249 依赖 net.minecraftforge:forgespi。2026-12-16 复算：`…/repos/neoforged/NeoForge/git/trees/1.20.1?recursive=1` → java 826 / net/neoforged 0 / net/minecraftforge 826"
+fml1211	neoforge-1.21.1	neoforge	1.21.1	git	https://github.com/neoforged/FancyModLoader#1.21.1	net/neoforged	"NeoForge 1.21.1 的 FML：net/neoforged/fml + net/neoforged/neoforgespi。2026-12-16 复算：`…/FancyModLoader/git/trees/1.21.1?recursive=1` → java 234 / net/neoforged 221 / net/minecraftforge 0"
+nf1211	neoforge-1.21.1	neoforge	1.21.1	git	https://github.com/neoforged/NeoForge#1.21.1	net/neoforged/neoforge	"NeoForge 1.21.1 本体：net/neoforged/neoforge，是补丁后的 MC 面。2026-12-16 复算：`…/NeoForge/git/trees/1.21.1?recursive=1` → java 1311 / net/neoforged 1311 / net/minecraftforge 0"

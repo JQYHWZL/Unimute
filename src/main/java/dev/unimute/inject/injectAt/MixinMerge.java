@@ -58,6 +58,7 @@ public final class MixinMerge {
     private static final String MIXIN_ANNOTATION_PREFIX = "Lorg/spongepowered/asm/mixin/";
     private static final String SHADOW = MIXIN_ANNOTATION_PREFIX + "Shadow;";
     private static final String UNIQUE = MIXIN_ANNOTATION_PREFIX + "Unique;";
+    private static final String MUTABLE = MIXIN_ANNOTATION_PREFIX + "Mutable;";
     private static final String COERCE = MIXIN_ANNOTATION_PREFIX + "injection/Coerce;";
     private static final String MERGED_PREFIX = "unimute$";
     private static final String CLINIT = "<clinit>";
@@ -281,6 +282,49 @@ public final class MixinMerge {
             }
             fieldNames.put(key, emitted);
         }
+        // 处理器写宿主的 static final 字段：JVMS §6.5 只允许在**该字段声明类自己的 `<clinit>`** 里写，
+        // 而我们的处理器是普通方法，合入后一执行就是
+        // IllegalAccessError: Update to static final field … attempted from a different method。
+        //
+        // 两种结局，按**上游注解**分，不按我们的方便分：
+        //   · 混入类把它标了 `@Shadow @Mutable` ⇒ 上游语义就是「允许写」，做法是把宿主那条字段的 ACC_FINAL 摘掉。
+        //     真实例子：TheEndBiomeSourceMixin 的 `@Shadow @Mutable static Codec field_24730`
+        //     （javap 原文：flags (0x0008) ACC_STATIC + RuntimeVisibleAnnotations Shadow、Mutable），
+        //     fabric 在 `<clinit>` 的 TAIL 上用它重写 vanilla 的 CODEC。**不认 @Mutable 才是破坏上游语义**。
+        //   · 没标 `@Mutable` ⇒ 上游也不许写，带码拒绝（我们无权替它决定改原版字段的修饰符）。
+        Set<String> clearFinal = new TreeSet<>();
+        // 被写的字段里有 @Shadow（不搬、名字不改），所以名字取自「声明名」，再由真正搬过去的改名覆盖。
+        Map<String, String> writtenFields = new TreeMap<>();
+        for (String writtenKey : closure.written()) {
+            writtenFields.put(writtenKey, tree.member(writtenKey).name());
+        }
+        fieldNames.forEach(writtenFields::replace);
+        for (Map.Entry<String, String> writtenField : writtenFields.entrySet()) {
+            String field = writtenField.getKey();
+            Member declared = tree.member(field);
+            String emitted = writtenField.getValue();
+            String descriptor = declared.descriptor();
+            Member onHost = host.members().get(emitted + descriptor);
+            boolean hostFieldIsFinal = onHost != null && onHost.kind() == Member.Kind.FIELD
+                    && (onHost.access() & Opcodes.ACC_STATIC) != 0
+                    && (onHost.access() & Opcodes.ACC_FINAL) != 0;
+            if (!hostFieldIsFinal) {
+                continue;
+            }
+            if (declared.mutable()) {
+                clearFinal.add(emitted + descriptor);
+                // 「我们做了选择就必须出现在台账里」：摘 final 是可见的，带码、带类、字段、请求者与依据。
+                renameSink.accept(dev.unimute.failure.LedgerCodes.HOST_FIELD_FINAL_DROPPED
+                        + " class=" + hostInternal + " field=" + emitted + descriptor
+                        + " mixin=" + tree.declarerOf(field) + " basis=@Shadow @Mutable");
+                continue;
+            }
+            return new Refused(TransformRejectionCode.MERGE_FINAL_FIELD_WRITE,
+                    "处理器要写宿主 " + hostInternal + " 的 static final 字段 " + field + "（声明于 "
+                            + tree.declarerOf(field) + "），而混入类没有把它标 @Mutable：JVMS §6.5 只允许在这个字段"
+                            + "声明类自己的 <clinit> 里写它，处理器是普通方法，合入后一执行就是 IllegalAccessError。"
+                            + "这一档带码拒绝，不替模组决定摘掉原版字段的 final");
+        }
         // 静态初始化里若引用了**另一个混入类**声明的成员，合入后这条引用会改指宿主、而那个成员未必搬得过来：
         // 只在「它确实被搬」或「它是 @Shadow（本来就属于宿主）」时成立，其余一律拒绝，不半搬。
         for (StaticInit init : inits) {
@@ -348,6 +392,14 @@ public final class MixinMerge {
         Remap remap = new Remap(hostInternal, methodNames, fieldNames, closure.shadows(), tree.owners());
         try {
             new ClassReader(hostBytes).accept(new ClassVisitor(Opcodes.ASM9, writer) {
+                /** 被 {@code @Shadow @Mutable} 允许写的那几条字段：摘掉 ACC_FINAL（其余一字不动）。 */
+                @Override
+                public FieldVisitor visitField(int access, String name, String descriptor, String signature,
+                        Object value) {
+                    int effective = clearFinal.contains(name + descriptor) ? access & ~Opcodes.ACC_FINAL : access;
+                    return super.visitField(effective, name, descriptor, signature, value);
+                }
+
                 /** 宿主类头：把混入类自己 {@code implements} 的接口接上去（其余一字不改）。 */
                 @Override
                 public void visit(int version, int access, String name, String signature, String superName,
@@ -441,9 +493,13 @@ public final class MixinMerge {
             // 描述符必须跟 Copier 写出去的那份一致：合入后成员签名里凡是「混响类自身」的类型都会被换成宿主类，
             // 而发调用处压进第一个形参位的是宿主的 this。登记原样描述符会让两句话对不上——宿主类地址被塞进
             // 一个仍写着混响类的形参，校验器判 Argument 1: expected Lmixin; but found Lhost;。
+            // {@code ownerIsInterface} 必须照实报：宿主是接口（fabric 的 {@code OxidizableMixin} 就是往接口
+            // {@code class_5955} 里合一个 private static 处理器）时，调用点的符号引用必须是
+            // {@code InterfaceMethodref}——这里写死 false，JVM 在第一次调用就抛
+            // {@code IncompatibleClassChangeError: Method … must be InterfaceMethodref constant}。
             handlers.put(mixin.name().replace('/', '.') + "#" + key, new HandlerMethod(
                     hostInternal, methodNames.get(key), remap.descriptor(member.descriptor()),
-                    member.access(), false, member.coerced(), member.returnCoerced()));
+                    member.access(), isInterface(hostBytes), member.coerced(), member.returnCoerced()));
         }
         return new Applied(writer.toByteArray(), handlers);
     }
@@ -564,19 +620,23 @@ public final class MixinMerge {
         return slash < 0 ? internalName : internalName.substring(slash + 1);
     }
 
-    /** 要搬的成员：方法、字段、以及被引用但留在宿主的 {@code @Shadow} 成员。 */
-    private record Closure(Set<String> methods, Set<String> fields, Set<String> shadows,
+    /**
+     * 要搬的成员：方法、字段、被引用但留在宿主的 {@code @Shadow} 成员，以及**被处理器写入**的字段
+     * （后者要单独核一遍：写宿主的 {@code static final} 只许发生在该类的 {@code <clinit>} 里）。
+     */
+    private record Closure(Set<String> methods, Set<String> fields, Set<String> shadows, Set<String> written,
             Optional<TransformRejectionCode> problemCode, Optional<String> problem) {
 
         private Closure {
             methods = Set.copyOf(methods);
             fields = Set.copyOf(fields);
             shadows = Set.copyOf(shadows);
+            written = Set.copyOf(written);
         }
     }
 
     private static Closure refuseClosure(TransformRejectionCode code, String reason) {
-        return new Closure(Set.of(), Set.of(), Set.of(), Optional.of(code), Optional.of(reason));
+        return new Closure(Set.of(), Set.of(), Set.of(), Set.of(), Optional.of(code), Optional.of(reason));
     }
 
     /**
@@ -871,6 +931,7 @@ public final class MixinMerge {
         Set<String> methods = new TreeSet<>();
         Set<String> fields = new TreeSet<>();
         Set<String> shadows = new TreeSet<>();
+        Set<String> written = new TreeSet<>();
         Deque<String> work = new ArrayDeque<>();
         for (String member : needed) {
             if (tree.member(member) == null) {
@@ -881,7 +942,8 @@ public final class MixinMerge {
         }
         for (StaticInit init : inits) {
             for (Reference reference : tree.clinitReferences(init.declarer())) {
-                Optional<Closure> problem = follow(tree, reference, CLINIT_KEY, "静态初始化", work, fields, shadows);
+                Optional<Closure> problem =
+                        follow(tree, reference, CLINIT_KEY, "静态初始化", work, fields, shadows, written);
                 if (problem.isPresent()) {
                     return problem.get();
                 }
@@ -904,13 +966,13 @@ public final class MixinMerge {
             }
             methods.add(member);
             for (Reference reference : tree.references(member)) {
-                Optional<Closure> problem = follow(tree, reference, member, "处理器", work, fields, shadows);
+                Optional<Closure> problem = follow(tree, reference, member, "处理器", work, fields, shadows, written);
                 if (problem.isPresent()) {
                     return problem.get();
                 }
             }
         }
-        return new Closure(methods, fields, shadows, Optional.empty(), Optional.empty());
+        return new Closure(methods, fields, shadows, written, Optional.empty(), Optional.empty());
     }
 
     /**
@@ -920,7 +982,7 @@ public final class MixinMerge {
      * @param noun 拒绝理由里的主语：处理器说「处理器」，静态初始化说「静态初始化」
      */
     private static Optional<Closure> follow(Tree tree, Reference reference, String from, String noun,
-            Deque<String> work, Set<String> fields, Set<String> shadows) {
+            Deque<String> work, Set<String> fields, Set<String> shadows, Set<String> written) {
         if (reference.kind() == Reference.Kind.SELF_TYPE) {
             return Optional.of(refuseClosure(TransformRejectionCode.MERGE_SELF_TYPE_REFERENCE,
                     noun + " " + from + " 把 Mixin 类自己当类型用（" + reference.detail()
@@ -934,12 +996,18 @@ public final class MixinMerge {
         }
         if (target.shadow()) {
             shadows.add(reference.member());
+            if (reference.writes()) {
+                written.add(reference.member());
+            }
             return Optional.empty();
         }
         if (reference.kind() == Reference.Kind.METHOD) {
             work.add(reference.member());
         } else {
             fields.add(reference.member());
+            if (reference.writes()) {
+                written.add(reference.member());
+            }
         }
         return Optional.empty();
     }
@@ -1121,7 +1189,8 @@ public final class MixinMerge {
                 @Override
                 public void visitEnd() {
                     members.put(fieldName + descriptor, Member.field(access, fieldName, descriptor, signature,
-                            annotations.contains(SHADOW), annotations.contains(UNIQUE)));
+                            annotations.contains(SHADOW), annotations.contains(UNIQUE),
+                            annotations.contains(MUTABLE)));
                 }
             };
         }
@@ -1154,7 +1223,8 @@ public final class MixinMerge {
                 @Override
                 public void visitFieldInsn(int opcode, String owner, String fieldName, String fieldDescriptor) {
                     if (owner.equals(name)) {
-                        found.add(Reference.field(fieldName + fieldDescriptor));
+                        found.add(Reference.field(fieldName + fieldDescriptor,
+                                opcode == Opcodes.PUTSTATIC || opcode == Opcodes.PUTFIELD));
                     }
                 }
 
@@ -1225,37 +1295,50 @@ public final class MixinMerge {
 
     /** 一条成员声明。{@code coerced} 是标了 {@code @Coerce} 的形参下标，只有方法用得上。 */
     private record Member(Kind kind, int access, String name, String descriptor, String signature,
-            boolean shadow, boolean unique, Set<Integer> coerced, boolean returnCoerced) {
+            boolean shadow, boolean unique, boolean mutable, Set<Integer> coerced, boolean returnCoerced) {
 
         private enum Kind { METHOD, FIELD }
 
         private static Member method(int access, String name, String descriptor, String signature,
                 boolean shadow, boolean unique, Set<Integer> coerced, boolean returnCoerced) {
-            return new Member(Kind.METHOD, access, name, descriptor, signature, shadow, unique, coerced,
+            return new Member(Kind.METHOD, access, name, descriptor, signature, shadow, unique, false, coerced,
                     returnCoerced);
         }
 
         private static Member field(int access, String name, String descriptor, String signature,
-                boolean shadow, boolean unique) {
-            return new Member(Kind.FIELD, access, name, descriptor, signature, shadow, unique, Set.of(), false);
+                boolean shadow, boolean unique, boolean mutable) {
+            return new Member(Kind.FIELD, access, name, descriptor, signature, shadow, unique, mutable, Set.of(),
+                    false);
         }
     }
 
     /** 成员体里指向本族类的一处引用。 */
-    private record Reference(Kind kind, String member, String detail) {
+    /**
+     * 一条成员引用。
+     *
+     * @param writes 仅对字段有意义：这条引用是不是 {@code PUTFIELD}/{@code PUTSTATIC}。
+     *               写 {@code static final} 只许在声明类自己的 {@code <clinit>} 里发生（JVMS §6.5），
+     *               所以「处理器要写宿主的 final 静态字段」必须在合入前就判出来，而不是等 JVM 抛
+     *               {@code IllegalAccessError}。
+     */
+    private record Reference(Kind kind, String member, String detail, boolean writes) {
 
         private enum Kind { METHOD, FIELD, SELF_TYPE }
 
         private static Reference method(String member) {
-            return new Reference(Kind.METHOD, member, "");
+            return new Reference(Kind.METHOD, member, "", false);
         }
 
-        private static Reference field(String member) {
-            return new Reference(Kind.FIELD, member, "");
+        private static Reference field(String member, boolean writes) {
+            return new Reference(Kind.FIELD, member, "", writes);
+        }
+
+        private Reference asWrite() {
+            return new Reference(kind, member, detail, true);
         }
 
         private static Reference selfType(String detail) {
-            return new Reference(Kind.SELF_TYPE, "", detail);
+            return new Reference(Kind.SELF_TYPE, "", detail, false);
         }
     }
 
