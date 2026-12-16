@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,11 +36,16 @@ class MixinFinalFieldWriteTest {
 
     @Test
     void aShadowWriteWithMutableIsHonouredByDroppingTheHostFieldFinal() {
-        MixinMerge.Applied applied = assertInstanceOf(MixinMerge.Applied.class, merge(true, true),
+        List<String> ledger = new ArrayList<>();
+        MixinMerge.Applied applied = assertInstanceOf(MixinMerge.Applied.class, merge(true, true, ledger),
                 "上游语义：@Shadow @Mutable 就是「允许写」，做法是摘掉宿主那条字段的 ACC_FINAL");
         assertTrue(hostFieldIsFinal(applied.hostBytes()), "夹具里那条字段必须还在（是摘 final，不是删字段）");
         assertEquals(0, finalBitOf(applied.hostBytes()), "宿主字段的 ACC_FINAL 必须被摘掉，实际 flags=0x"
                 + Integer.toHexString(finalBitOf(applied.hostBytes()) + 8));
+        assertTrue(ledger.stream().anyMatch(line -> line.startsWith("HOST_FIELD_FINAL_DROPPED")
+                        && line.contains(HOST) && line.contains("CODEC") && line.contains(MIXIN)
+                        && line.contains("@Mutable")),
+                "摘 final 是我们做的选择，必须带码落台账（类/字段/哪个混入请求/依据），实际 " + ledger);
     }
 
     @Test
@@ -67,9 +73,13 @@ class MixinFinalFieldWriteTest {
      * @param mutable       混入类有没有给 {@code @Shadow} 加 {@code @Mutable}（唯一决定结局的那一位）
      */
     private static MixinMerge.Result merge(boolean hostFieldFinal, boolean mutable) {
+        return merge(hostFieldFinal, mutable, new ArrayList<>());
+    }
+
+    private static MixinMerge.Result merge(boolean hostFieldFinal, boolean mutable, List<String> ledger) {
         return MixinMerge.mergeHandlers(host(hostFieldFinal), HOST, mixin(hostFieldFinal, mutable), List.of(HANDLER),
                 Map.<String, byte[]>of(), Set.<String>of(), Map.<String, byte[]>of(), UnaryOperator.identity(),
-                unused -> { });
+                ledger::add);
     }
 
     private static byte[] host(boolean fieldFinal) {
