@@ -38,11 +38,15 @@
 
 见 `DECISIONS.tsv`。6 行全部是 `absent-in-1.20.1` / `belongs-to=1.21.1`。
 
-## 处置
+## 处置（Captain 2026-12-16 裁定：B 移除）
 
-- **1.20.1 线**：不真建。这 6 个类留存在 `src/main/java/net/neoforged/**` 的唯一理由是它们已编译进产物，
-  删不删由 Captain 裁定（删掉会改 `HostClassLoader.SHIM_PREFIXES` 的可答范围与 `HostShimSourceTest`
-  的代表类断言，属跨结论动作）。它们的 javadoc 已按本节事实改写，不再声称「对标 NeoForge 1.20.1」。
+- **1.20.1 线：已移除**。`src/main/java/net/neoforged/**` 6 个文件删除；`HostClassLoader.SHIM_PREFIXES`
+  去掉 `net/neoforged/`；`HostShimSourceTest` 的 `REPRESENTATIVE` 去掉该前缀项（该表逐项断言「读得到字节」，
+  类删了还留着这一项就是一条必红的残留）。理由：桩留在 1.20.1 产物里会让 NeoForge 制品被当成 Forge 料接走、
+  装载成功、运行期 `NoClassDefFoundError`，而报错指向模组——**把我们的债记成制品缺陷**，比直接拒绝贵一档。
+- **同一处的前缀表还有第二份**，属 L3 路径，本线程未动：`preflight/host/HostIndexJarBuilder.java:113` 的
+  `SHIM_PREFIXES` 仍含 `net/neoforged/`。两份表口径不一致要在 L3 侧跟进（只影响「需不需要垫片」的分类，
+  不影响字节来源）。
 - **1.21.1 线**：真建，按 1.21.1 上游面（`tools/classgate/upstream/manifest.tsv:21`：`net/neoforged/fml(194)`、
   `net/neoforged/neoforgespi(27)`；本体 `net/neoforged/neoforge(956)`）。这条线要求真实的
   1.21.1 上游字节，本轮**未取到 jar**（maven 不可达），所以只登记面，不落代码。
