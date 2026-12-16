@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.380",
+  "frozenVersion" : "1.2.381",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 354（#760 单笔，UNIM-174），按 CLS-016 与 CLS-024 记账。冻结根内新增 2 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java、src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java。冻结根外的产品面：新增 src/main/java/dev/unimute/inject/MemberNameSyntax.java（判据唯一实现），改 src/main/java/dev/unimute/inject/injectAt/{MixinMerge,OutputBytecodeVerifier,TransformRejectionCode}.java、src/main/java/dev/unimute/host/{HostClassLoader,WrittenBytecodeVerification}.java、src/main/java/dev/unimute/failure/LedgerCodes.java；文档新增 docs/bytecode-write-rules.md。缺陷：把 name + descriptor 当方法名写出宿主，产生 ClassFormatError: Illegal method name onLoadBlockEntity(L...;)V。修法：判据迁到 inject/MemberNameSyntax 单一实现，两个出口都调它——出口甲是注入改写后的 OutputBytecodeVerifier#verify（OUTPUT_MEMBER_NAME_ILLEGAL），出口乙是 defineClass 之前的 WrittenBytecodeVerification#requireValid 与 HostClassLoader#findClass 无条件调用（WRITTEN_BYTECODE_INVALID / LOADER_DEFECT），出口乙兜住「不经注入改写、直接写宿主」的路径。docs/bytecode-write-rules.md 写明「宿主已有该键」分支必须把名字位与描述符位显式分开传，不许拼成一个串。本笔动了 host/** 三行调用，L5 当前无活跃线程且已获授权，无竞争。",
-    "added" : [ "src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" ],
+    "reason" : "批 355（#763 单笔，D-1 启动屏版本号闪烁），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java（四条：旋转弧与每一行都不相交、旧弧框仍被判与标题行相交、超宽标题改 ASCII 省略号、放得下的短串原样返回）。冻结根外的产品面：src/main/java/dev/unimute/boot/ui/BootProgress.java。闪烁根因：旋转弧 (486,26,34,34) 恒落在标题行矩形 (32,26,496,32) 内，16.7 Hz 从透明 JLabel 背后扫过；长串（无版本加来源说明）被 JLabel 硬裁在 x=528，裁断段正压在弧区，于是视觉上一闪一闪。修法：①转圈移到进度条下方独立格子（spinBounds 纯函数，与 rows() 每一行都不相交）；②标题超宽改 ASCII 三点省略（checkFits 仍对完整串打 px/avail，验收证据不变）；versionString 仍是单一来源，OS 标题、主菜单与日志行仍显示完整串。判据是几何断言，且含反例：修复前那格必须被判与标题行相交、放得下的短串必须不带省略号——两个方向都钉住，避免只证明一个方向。",
+    "added" : [ "src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1813,6 +1813,11 @@
     "added" : [ "src/test/java/dev/unimute/host/WrittenMemberNameAtDefineTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 355（#763 单笔，D-1 启动屏版本号闪烁），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java（四条：旋转弧与每一行都不相交、旧弧框仍被判与标题行相交、超宽标题改 ASCII 省略号、放得下的短串原样返回）。冻结根外的产品面：src/main/java/dev/unimute/boot/ui/BootProgress.java。闪烁根因：旋转弧 (486,26,34,34) 恒落在标题行矩形 (32,26,496,32) 内，16.7 Hz 从透明 JLabel 背后扫过；长串（无版本加来源说明）被 JLabel 硬裁在 x=528，裁断段正压在弧区，于是视觉上一闪一闪。修法：①转圈移到进度条下方独立格子（spinBounds 纯函数，与 rows() 每一行都不相交）；②标题超宽改 ASCII 三点省略（checkFits 仍对完整串打 px/avail，验收证据不变）；versionString 仍是单一来源，OS 标题、主菜单与日志行仍显示完整串。判据是几何断言，且含反例：修复前那格必须被判与标题行相交、放得下的短串必须不带省略号——两个方向都钉住，避免只证明一个方向。",
+    "added" : [ "src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1864,6 +1869,7 @@
     "src/test/java/dev/unimute/boot/ui/SplashModReportFreshnessTest.java" : [ "freshFileFromAnotherRunIsStillStale", "jvmStartedAtMillis", "reportWrittenByThisRunIsUsedForTheState", "run", "staleReportDoesNotRenameThisRunsArtifact", "twoConsecutiveRunsReportDifferentArtifacts" ],
     "src/test/java/dev/unimute/boot/ui/SplashModsTest.java" : [ "brokenJsonIsUnavailableNotEmptyList", "emptyArtifactArrayIsUnavailableBecauseNoModBeingLoadedIsAnotherLie", "everyModTakesOneRowIncludingTheRefusedOne", "missingReportIsUnavailableNotEmptyList", "missingVerdictIsUnknownNotLoaded", "partialEffectivenessIsNotShownAsFullyLoaded", "report", "stateLabelsAreChineseAndDistinct", "unknownVerdictNameIsUnknownToo", "write" ],
     "src/test/java/dev/unimute/boot/ui/SplashReportStateTest.java" : [ "lastRunsReportIsStaleAndNotShownAsThisRunsTally", "noReportAtAllIsNoneNotStale", "reportWrittenByThisRunIsCountedAsThisRun", "run", "thisRunReportJson" ],
+    "src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java" : [ "aTitleThatFitsIsReturnedUnchanged", "aTooLongTitleIsEllipsizedInsteadOfHardCut", "theOldSpinnerBoxIsStillJudgedAsCrossingTheTitleRow", "theSpinnerNeverCrossesATextRow" ],
     "src/test/java/dev/unimute/boot/ui/SplashTerminalTest.java" : [ "crashUsesTheSameShape", "everyTerminalPathDisposesOnlyOnce", "failureLineIsOneLineWithCodeAndTruncatedDetail", "refusalShowsTheLineHoldsAndThenDisposes", "shutdownAloneDisposesTheFrame", "successHandsOverImmediately", "waitFor" ],
     "src/test/java/dev/unimute/boot/ui/WindowTitleBrandOnceTest.java" : [ "aVersionOnlyInputStillYieldsOneBrand", "brandAppearsExactlyOnceInTheWindowTitle", "occurrences" ],
     "src/test/java/dev/unimute/boot/ui/WindowTitleLoaderTest.java" : [ "bothNamespacesAreCandidates", "execute", "failureNamesEveryLoaderItTried", "gameThreadContextLoaderIsTriedFirst", "hostProvidedNameComesFirst", "intermediaryMemberNamesAreCalledWhenMojmapNamesAreAbsent", "method_4490", "missingWindowIsNotReportedAsSuccess", "nothingIsTouchedBeforeTheHostLoaderIsReady" ],
@@ -2878,6 +2884,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/boot/ui/SplashReportStateTest.java",
     "sha256" : "630b564a948345120726302442cd53676252a1b7dc77c2ee9cc3725925e453cd"
+  }, {
+    "path" : "src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java",
+    "sha256" : "e2542851859bea099a9bb238506ccfd7291a5604b1c5d394f99c56e6638612f9"
   }, {
     "path" : "src/test/java/dev/unimute/boot/ui/SplashTerminalTest.java",
     "sha256" : "c742c1da8e33b836fd4eecb8e0cd8f75ae9d81e0516d973cca185e54c7b9f3f9"
