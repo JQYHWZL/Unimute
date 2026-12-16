@@ -802,6 +802,50 @@ public final class Refusals {
      */
     public static final String PLAN_INJECTION_INCOMPARABLE = "PLAN_INJECTION_INCOMPARABLE";
 
+    /*
+     * 宿主执行面与原生包的失败码（2026-12-17 登记）。
+     *
+     * <p>这 12 个码此前只在自己那一层里以字面量存在（{@code host/HostFailure}、
+     * {@code convert/nativepackage/NativeCodes}），产品一直在抛，码表里却查不到——报表按码聚合时它们
+     * 一律落进「其它」，一条真实拒绝就此消失。每一条后面写的是它现在的产出点，改引用常量由各自泳道做。
+     */
+
+    /** 实参来源为入口点返回的对象个数与描述符要求不一致，或宿主执行器根本没装该类型的实参来源。产出点：{@code host/EntrypointInvoker.java:245,264}。 */
+    public static final String ENTRYPOINT_ARGUMENT_SOURCE_MISSING = "ENTRYPOINT_ARGUMENT_SOURCE_MISSING";
+
+    /** 入口点描述符不是合法方法描述符，或把 {@code <clinit>} 当入口点。产出点：{@code host/EntrypointInvoker.java:447,588}、{@code preflight/EntrypointArgumentPreflight.java:48}。 */
+    public static final String ENTRYPOINT_DESCRIPTOR_MALFORMED = "ENTRYPOINT_DESCRIPTOR_MALFORMED";
+
+    /** 入口点自身抛了异常。产出点：{@code host/EntrypointInvoker.java:578}。 */
+    public static final String ENTRYPOINT_INVOCATION_FAILED = "ENTRYPOINT_INVOCATION_FAILED";
+
+    /** 入口点方法在声明类及其父类、已实现接口里都不存在。产出点：{@code host/EntrypointInvoker.java:119}。 */
+    public static final String ENTRYPOINT_METHOD_ABSENT = "ENTRYPOINT_METHOD_ABSENT";
+
+    /** 入口点执行器里逃出一条没被分类的异常：既不是已知失败形态，也不是模组自己抛的。产出点：{@code host/PendingEntrypoints.java:175}。 */
+    public static final String ENTRYPOINT_UNEXPECTED_FAILURE = "ENTRYPOINT_UNEXPECTED_FAILURE";
+
+    /** 注入处理器要调的成员不是 public：处理器被合进原版类，跨包访问非 public 成员会得到 {@code IllegalAccessError}。产出点：{@code host/InjectionWiring.java:360}。 */
+    public static final String HOOK_MEMBER_NOT_PUBLIC = "HOOK_MEMBER_NOT_PUBLIC";
+
+    /** 类集合里有这个名字，却顺着登记它的容器读不出字节（两份视图对不上，不是模组的事）。产出点：{@code host/ModClassLoader.java:580}。 */
+    public static final String MOD_CLASS_BYTES_UNREADABLE = "MOD_CLASS_BYTES_UNREADABLE";
+
+    /** 模组类的静态初始化器抛了异常。产出点：{@code host/EntrypointInvoker.java:561}。 */
+    public static final String MOD_CLASS_INIT_FAILED = "MOD_CLASS_INIT_FAILED";
+
+    /** 模组字节码在装载/链接阶段被 JVM 拒绝（校验失败、缺父类成员等）。产出点：{@code host/ModClassLoader.java:296}。 */
+    public static final String MOD_CLASS_LINK_FAILED = "MOD_CLASS_LINK_FAILED";
+
+    /** 入口点执行时原版注册表还没 {@code Bootstrap.bootStrap()}：前提条件是我们自己的运行时状态。产出点：{@code host/EntrypointInvoker.java:549}。 */
+    public static final String REGISTRY_NOT_BOOTSTRAPPED = "REGISTRY_NOT_BOOTSTRAPPED";
+
+    /** 原生包的 lock 自证链不符（lock 缺失、declare/content/payload 摘要不符、sidecar 不符或缺失）。产出点：{@code convert/nativepackage/NativePackage.java:92,96,112,120,124,133,140,148,157,163,169}。 */
+    public static final String PACKAGE_LOCK_MISMATCH = "PACKAGE_LOCK_MISMATCH";
+
+    /** 原生包 declare 的 {@code umirVersion} 我们不认识（只认 1.0.0）。产出点：{@code convert/nativepackage/NativePackage.java:129}。 */
+    public static final String DECLARE_SCHEMA_UNSUPPORTED = "DECLARE_SCHEMA_UNSUPPORTED";
+
     /**
      * 本类里声明的全部拒绝码。
      *
@@ -894,7 +938,19 @@ public final class Refusals {
             NEOFORGE_ENTRYPOINT_CONSTRUCTOR_NOT_UNIQUE,
             TARGET_VERSION_UNKNOWN_LINE,
             MAPPING_PROFILE_ABSENT,
-            COMPAT_MANIFEST_ABSENT);
+            COMPAT_MANIFEST_ABSENT,
+            ENTRYPOINT_ARGUMENT_SOURCE_MISSING,
+            ENTRYPOINT_DESCRIPTOR_MALFORMED,
+            ENTRYPOINT_INVOCATION_FAILED,
+            ENTRYPOINT_METHOD_ABSENT,
+            ENTRYPOINT_UNEXPECTED_FAILURE,
+            HOOK_MEMBER_NOT_PUBLIC,
+            MOD_CLASS_BYTES_UNREADABLE,
+            MOD_CLASS_INIT_FAILED,
+            MOD_CLASS_LINK_FAILED,
+            REGISTRY_NOT_BOOTSTRAPPED,
+            PACKAGE_LOCK_MISMATCH,
+            DECLARE_SCHEMA_UNSUPPORTED);
 
     private Refusals() {}
 
