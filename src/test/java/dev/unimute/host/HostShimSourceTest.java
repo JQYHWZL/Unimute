@@ -38,7 +38,6 @@ class HostShimSourceTest {
     static {
         REPRESENTATIVE.put("net/fabricmc/", "net/fabricmc/api/ModInitializer");
         REPRESENTATIVE.put("net/minecraftforge/", "net/minecraftforge/eventbus/api/Event");
-        REPRESENTATIVE.put("net/neoforged/", "net/neoforged/bus/api/Event");
         REPRESENTATIVE.put("org/spongepowered/", "org/spongepowered/asm/mixin/injection/callback/CallbackInfo");
         REPRESENTATIVE.put("dev/unimute/host/builtin/", "dev/unimute/host/builtin/BootstrapHook");
         // 垫片实现包：代表类取事件总线——它是「由我们提供字节、被模组经反射/注入消费」那一族里

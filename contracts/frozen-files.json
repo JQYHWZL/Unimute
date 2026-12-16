@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.384",
+  "frozenVersion" : "1.2.385",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 358（#765 单笔，映射表库第一段），按 CLS-016 与 CLS-024 记账。冻结根内新增 3 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java、src/test/java/dev/unimute/preflight/host/MappingManifestTest.java、src/test/java/dev/unimute/preflight/version/VersionTablesAbsentTest.java。冻结根外的产品面与数据：新增 src/main/java/dev/unimute/preflight/host/MappingLibrary.java 与 libs/maps/manifest.json，改 src/main/java/dev/unimute/preflight/host/MappingTables.java、preflight/version/{VersionTables,XVersionMain}.java、convert/{SrgMapping,ClassNamespaceProjection}.java、libs/version-tables/{README.md,manifest.json}、tools/version-table/manifest-from-properties.py。判据要点：映射表的解析层收进 MappingLibrary 单一入口（谁提供表、从哪读、manifest 指纹），消费方 SrgMapping 与 ClassNamespaceProjection 改为经它取；表缺席或指纹不符时带码拒绝而不是按空表继续。libs/maps/manifest.json 与 libs/version-tables/** 是数据文件，不在 ContractFreezer.ROOTS 内，故不进冻结清单（与 Captain/项目经理口径一致）。",
-    "added" : [ "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java", "src/test/java/dev/unimute/preflight/host/MappingManifestTest.java", "src/test/java/dev/unimute/preflight/version/VersionTablesAbsentTest.java" ],
-    "changed" : [ ],
+    "reason" : "批 361b 合并冻结（#767 + #777 + #783 + #776 + #784 五笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 4 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/check/StaticCheckShimExemptionTest.java、src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java、src/test/java/dev/unimute/host/NestedJarProfileSeamTest.java、src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java。变更：build.gradle、contracts/compat.json、src/test/java/dev/unimute/host/HostShimSourceTest.java。#767 那一笔：22 个 CapabilityGapCodes.Family 是枚举常量而非码串，唯一读者 familyOf 与 codesOf 产品零调用、只在测试里出现，家族值从未进过判决行；本笔补两处产出点（缺口行多一格 family= 经 RefusalLine.Fields#family 进判决行与台账摘要与报告 JSON，CapabilityGapCodes#laneOf 穷举 switch 按名字读全部 24 族），一条登记都没删、没有用弃权注解。#777 那一笔：撤掉六个 net/neoforged 桩与 SHIM_PREFIXES 的代表类项，改按 shim 面清单逐条核对（HostShimSourceTest 去掉 net/neoforged 代表类项，844a3914 改为新哈希），新增 StaticCheckShimExemptionTest 三条（正向豁免、缺凭据照旧报、产品代码不享受豁免）；该分支自己 merge main 解掉 handoffs/shim-surface-gaps.tsv 冲突（以 main 表为底追加 24 条 net/fabricmc 表项，+24 与 -0，main 的 27 行删除未被加回）。#783 那一笔：build.gradle 加三条 compileOnly（org.jetbrains:annotations:24.1.0、com.google.errorprone:error_prone_annotations:2.23.0、org.jline:jline:3.12.1，注释写明上游类文件与签名需要、不进运行期、不进产物），tools/classgate 与 tools/shimgen 修生成器四类根因并撤出 Python 侧成员名两跳；contracts/compat.json 是本笔 build.gradle 改动带出来的 loader digest 重算（74367b94784645654fad08f5aa5f95088eb599f346d4ce6b1b68cd38ef88a0e7，CompatContract.verify 返回空），不是顺手重算。#776 那一笔：LoaderPipeline.withNestedModules 改走 NestedModules.collect(path, profile, targetProjection)，内嵌 jar 不再自取 MappingProfile.minecraft1201、也不再按属性来源现取投影表（此前外层按装配点的档、内嵌按 1.20.1，日志上看不出来，只有内嵌件的注入目标落在一套宿主索引里没有的名字上）。#784 那一笔：摘宿主字段 final 时带码落台账 HOST_FIELD_FINAL_DROPPED（码已登记 LedgerCodes，属本笔自己路径，不是契约新增），并配成对用例（带 mutable 时摘 final 生效、不带 mutable 时拒绝）。五笔文件面两两交集为 0，本批从 #787 合入后的新 main 重切，链在新树上重算；#782 因与 #776 同改 LoaderPipeline.java 留下一批。",
+    "added" : [ "src/test/java/dev/unimute/check/StaticCheckShimExemptionTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java", "src/test/java/dev/unimute/host/NestedJarProfileSeamTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java" ],
+    "changed" : [ "build.gradle（f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17 → 73ec844c0b07212fee53a76ba8962ff51fe8c6185372c87ae74512eb0f1c9071）", "contracts/compat.json（022c3da4ac9896c56f7a7b55e1dba924f342ea48307ba4b49ee2fbc881cbfd54 → 60145c05585bdba52d8278453364bc2f0ff27e3247eccbb67cc26d2f5c516874）", "src/test/java/dev/unimute/host/HostShimSourceTest.java（844a3914c4d526294677e4fec009929b5bc22bf4ef323769e8a705d768630247 → da190a626249f2238fd3ff7f13c32a022bde2ef91592ec805ac4e1e354df19a2）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1833,6 +1833,11 @@
     "added" : [ "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java", "src/test/java/dev/unimute/preflight/host/MappingManifestTest.java", "src/test/java/dev/unimute/preflight/version/VersionTablesAbsentTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 361b 合并冻结（#767 + #777 + #783 + #776 + #784 五笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 4 / 变更 3 / 移除 0。新增：src/test/java/dev/unimute/check/StaticCheckShimExemptionTest.java、src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java、src/test/java/dev/unimute/host/NestedJarProfileSeamTest.java、src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java。变更：build.gradle、contracts/compat.json、src/test/java/dev/unimute/host/HostShimSourceTest.java。#767 那一笔：22 个 CapabilityGapCodes.Family 是枚举常量而非码串，唯一读者 familyOf 与 codesOf 产品零调用、只在测试里出现，家族值从未进过判决行；本笔补两处产出点（缺口行多一格 family= 经 RefusalLine.Fields#family 进判决行与台账摘要与报告 JSON，CapabilityGapCodes#laneOf 穷举 switch 按名字读全部 24 族），一条登记都没删、没有用弃权注解。#777 那一笔：撤掉六个 net/neoforged 桩与 SHIM_PREFIXES 的代表类项，改按 shim 面清单逐条核对（HostShimSourceTest 去掉 net/neoforged 代表类项，844a3914 改为新哈希），新增 StaticCheckShimExemptionTest 三条（正向豁免、缺凭据照旧报、产品代码不享受豁免）；该分支自己 merge main 解掉 handoffs/shim-surface-gaps.tsv 冲突（以 main 表为底追加 24 条 net/fabricmc 表项，+24 与 -0，main 的 27 行删除未被加回）。#783 那一笔：build.gradle 加三条 compileOnly（org.jetbrains:annotations:24.1.0、com.google.errorprone:error_prone_annotations:2.23.0、org.jline:jline:3.12.1，注释写明上游类文件与签名需要、不进运行期、不进产物），tools/classgate 与 tools/shimgen 修生成器四类根因并撤出 Python 侧成员名两跳；contracts/compat.json 是本笔 build.gradle 改动带出来的 loader digest 重算（74367b94784645654fad08f5aa5f95088eb599f346d4ce6b1b68cd38ef88a0e7，CompatContract.verify 返回空），不是顺手重算。#776 那一笔：LoaderPipeline.withNestedModules 改走 NestedModules.collect(path, profile, targetProjection)，内嵌 jar 不再自取 MappingProfile.minecraft1201、也不再按属性来源现取投影表（此前外层按装配点的档、内嵌按 1.20.1，日志上看不出来，只有内嵌件的注入目标落在一套宿主索引里没有的名字上）。#784 那一笔：摘宿主字段 final 时带码落台账 HOST_FIELD_FINAL_DROPPED（码已登记 LedgerCodes，属本笔自己路径，不是契约新增），并配成对用例（带 mutable 时摘 final 生效、不带 mutable 时拒绝）。五笔文件面两两交集为 0，本批从 #787 合入后的新 main 重切，链在新树上重算；#782 因与 #776 同改 LoaderPipeline.java 留下一批。",
+    "added" : [ "src/test/java/dev/unimute/check/StaticCheckShimExemptionTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java", "src/test/java/dev/unimute/host/NestedJarProfileSeamTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java" ],
+    "changed" : [ "build.gradle（f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17 → 73ec844c0b07212fee53a76ba8962ff51fe8c6185372c87ae74512eb0f1c9071）", "contracts/compat.json（022c3da4ac9896c56f7a7b55e1dba924f342ea48307ba4b49ee2fbc881cbfd54 → 60145c05585bdba52d8278453364bc2f0ff27e3247eccbb67cc26d2f5c516874）", "src/test/java/dev/unimute/host/HostShimSourceTest.java（844a3914c4d526294677e4fec009929b5bc22bf4ef323769e8a705d768630247 → da190a626249f2238fd3ff7f13c32a022bde2ef91592ec805ac4e1e354df19a2）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -1901,6 +1906,7 @@
     "src/test/java/dev/unimute/check/SealedQualifiedLabelTest.java" : [ "count", "droppingOneQualifiedBranchStillTripsAndNamesTheDroppedType", "first", "judge", "qualifiedNestedLabelsCoveringEveryBranchAreClean", "second" ],
     "src/test/java/dev/unimute/check/StaticCheckRulesTest.java" : [ "abstainAnnotationMustCiteExistingClause", "abstainAnnotationSilencesRules", "cleanFixtureProducesNoFindings", "emptyInputIsNotAPass", "emptyRefusalSinkDeclarationsDoNotCountAsReporting", "mainSourcesProduceZeroFindings", "ruleFixturesProduceExpectedFindings", "ruleIdsAreUniqueAndBoundToClauses", "rulesAreDocumented", "sourceLine", "unparsableSourceFailsInsteadOfBeingSkipped", "x" ],
     "src/test/java/dev/unimute/check/StaticCheckSecondSinkNameTest.java" : [ "aNormalMethodThatPrintsIsNotASink", "printUsage", "reportDefect", "reportFailure", "secondSinkImplementationUnderAnotherNameIsReported", "theOneRecognizedSinkNameIsNotReported" ],
+    "src/test/java/dev/unimute/check/StaticCheckShimExemptionTest.java" : [ "nullGuardReturnNull", "shimFileWithUpstreamLineIsExemptFromTheNullGuardRule", "shimFileWithoutUpstreamLineIsStillReported", "upstreamLineDoesNotExemptProductCode" ],
     "src/test/java/dev/unimute/compat/CompatContractTest.java" : [ "changingACoveredFileWithoutBumpingTheVersionIsDrift", "checkedInManifestMatchesTheTree", "fieldsAreTheNamesTheLauncherVersionFlagReads", "writeRecomputesDigestsAndRestoresConsistency" ],
     "src/test/java/dev/unimute/contract/AnchorDeclarationSchemaTest.java" : [ "anchorRefCarriesNamespaceAndDescriptorAndForbidsUnknownKeys", "everyD7CodeIsRegisteredWithAPlayerFacingSentence", "phaseVocabularyIsExactlyTheFourBoundaryAndCallPhases", "registryWindowCarriesOpenCloseAndLateRegister", "selectorIsRequiredForCallPhasesAndForbiddenForBoundaryPhases", "stableCodesAreLabelledAsRecordsNotDefects", "topLevelRequiredFieldsAreExactlyTheSpecifiedSix", "upstreamDeclaredPhaseRequiresEvidence" ],
     "src/test/java/dev/unimute/contract/ChainGateTopologyTest.java" : [ "aBranchCutFromAnOlderBaseStillContributesItsFiles", "commit", "git", "write" ],
@@ -2062,6 +2068,7 @@
     "src/test/java/dev/unimute/failure/RefusalCycleAndImpersonationBucketTest.java" : [ "bothCodesAreDistinctFromTheUnmappedCode", "cycleCodeIsRegisteredAndBucketsAsModDefect", "impersonationCodeIsRegisteredAndBucketsAsModConflict" ],
     "src/test/java/dev/unimute/failure/RefusalDetailsTest.java" : [ "aggregatesByCodeAndNamesEveryItem", "emptyItemsIsRefused", "oversizedListsSayHowManyWereLeftOutInsteadOfHidingThem" ],
     "src/test/java/dev/unimute/failure/RefusalHeaderConsistencyTest.java" : [ "assertHeaderMatchesTally", "capabilityGapCodesAreNamedCapabilityGapInBothPlaces", "modDefectIsNamedModDefectInBothPlaces", "unregisteredCodeFallsBackToKindInBothPlaces" ],
+    "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java" : [ "everyDeclaredCodeHasAProductionPoint", "everyGapFamilyIsBothRegisteredAndReachableFromAProductionPoint", "everyProducedCodeIsRegistered", "gapLineCarriesItsFamily", "productionSitesReferenceConstantsNotBareStrings", "tablesDoNotBorrowEachOtherRegistrations" ],
     "src/test/java/dev/unimute/failure/RefusalTallyEventCodeInvariantTest.java" : [ "capabilityGapCodeStillLandsInItsBucket", "eventCodeIsRefusedAtTheTallyEntry" ],
     "src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java" : [ "bucketNeverContradictsTheAttributionTable", "singleRefusalProducesExactlyOneNonEmptyBucket", "tallyBucketReadsAttributionNotKind", "traceInvalidIsNotRegisteredAsACapabilityGapCode" ],
     "src/test/java/dev/unimute/failure/RefusalTallySkipSplitTest.java" : [ "bothSidesDefaultToZero", "injectionPointSkipsDoNotBleedIntoThePlanLevelCount", "negativeCountsAreRejectedOnEitherSide", "planLevelSkipsDoNotBleedIntoTheInjectionPointCount" ],
@@ -2186,6 +2193,7 @@
     "src/test/java/dev/unimute/host/ModifyConstantThroughWiringTest.java" : [ "constantInjectionWithoutAnyIrEntryStillLandsOnTheProductPath" ],
     "src/test/java/dev/unimute/host/ModsButtonForgeGeometryTest.java" : [ "heightStaysTwentyOnEveryScreenSizeSoItCanNeverBecomeAVerticalBar", "matchesForgeTitleScreenRowSlot", "refusesNonPositiveScreenSizeInsteadOfProducingGeometryOffscreen", "sitsInTheLeftSlotOfTheRowVanillaRealmsOccupies" ],
     "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java" : [ "observationLinesWithoutACodeDoNotBecomeGaps", "registeredCodesStillPassThroughUnchanged" ],
+    "src/test/java/dev/unimute/host/NestedJarProfileSeamTest.java" : [ "innerModuleConvertsWithTheSameProfileTheOuterUsed", "innerModuleFollowsWhicheverProfileTheOuterDeclares" ],
     "src/test/java/dev/unimute/host/NestedModuleDependencyTest.java" : [ "genuinelyMissingDependencyIsStillRefusedAndNamed", "getCommonSuperClass", "nestedModuleSatisfiesTheOuterModsDependency" ],
     "src/test/java/dev/unimute/host/NoFabricModelApiShimTest.java" : [ "noClassSurvivesUnderTheFabricModelApiNamespace" ],
     "src/test/java/dev/unimute/host/NothingAssembledReportTest.java" : [ "aReportCannotClaimBothNothingAssembledAndArtifactRows", "emptyRefusalSetIsNotABatchRefusal", "nothingAssembledCarriesCodeAndReasonAndNoArtifactRows", "nothingAssembledSurvivesTheJsonRoundTrip" ],
@@ -2361,6 +2369,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MergeArgHandlerTest.java" : [ "aMemberTheMixinDoesNotDeclareIsRefusedInsteadOfSilentlySkipped", "instanceArgHandlerIsMergedIntoTheHostByMemberName" ],
     "src/test/java/dev/unimute/inject/injectAt/MergedReceiverTypeTest.java" : [ "declares", "mergedInstanceHandlerIsInvokedOnTheHostClass", "mergedStaticHandlerTakesTheHostTypeWhereTheMixinUsedToBe", "overwriteBodyDoesNotKeepTheMixinInLambdaCallSites", "visitFieldInsn", "visitInvokeDynamicInsn", "visitLdcInsn", "visitMethodInsn", "visitTypeInsn" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java" : [ "aHostWithoutAnInitialiserGainsOneCarryingTheMergedBody", "aStaticInitialiserThatUsesLocalSlotsIsRefusedWithItsOwnCode", "frames", "invokeHostInited", "invokeNames", "mergingTheSameMixinTwiceInlinesTheBodyOnce", "theStaticInitialiserOfTheMixinRunsInsideTheHostInitialiser", "visitFieldInsn", "visitFrame", "visitMaxs", "withoutTheStaticInitialiserTheSameFixtureReadsNullAndThrows" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java" : [ "aHandlerWritingItsOwnNonFinalFieldIsMerged", "aShadowWriteWithMutableIsHonouredByDroppingTheHostFieldFinal", "aShadowWriteWithoutMutableIsRefused", "finalBitOf", "hostFieldFlags", "hostFieldIsFinal", "writeMethod" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java" : [ "aHandlerMergedIntoAClassHostStaysAClassMember", "aHandlerMergedIntoAnInterfaceHostIsRegisteredAsAnInterfaceMember" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java" : [ "probe", "theInterfaceOfTheMixinReachesTheHostTogetherWithItsImplementation", "visit", "withoutTheInterfaceOnTheMixinTheHostDoesNotImplementIt" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" : [ "aMemberNamedWithItsDescriptorIsRefusedAtTheCommonExit", "anOrdinaryLegalNamePassesTheSameExit", "twoMixinsWithTheSameHandlerSignatureBothGetLegalNames" ],
@@ -2556,13 +2565,13 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "f0a55ac5cbc92f378b94c894793c75fdf16dbafbfd02ff5a4093154312070b17"
+    "sha256" : "73ec844c0b07212fee53a76ba8962ff51fe8c6185372c87ae74512eb0f1c9071"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "022c3da4ac9896c56f7a7b55e1dba924f342ea48307ba4b49ee2fbc881cbfd54"
+    "sha256" : "60145c05585bdba52d8278453364bc2f0ff27e3247eccbb67cc26d2f5c516874"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
@@ -2956,6 +2965,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/check/StaticCheckSecondSinkNameTest.java",
     "sha256" : "aef12162b9e0a1c324b87e9c436121f6862916b08223cd200a7a228f1c3c6991"
+  }, {
+    "path" : "src/test/java/dev/unimute/check/StaticCheckShimExemptionTest.java",
+    "sha256" : "eef0a5db50ef943f02c0203ab99c62e43ca83c1d42ac2bc8ba3adc7c7cda2b6f"
   }, {
     "path" : "src/test/java/dev/unimute/compat/CompatContractTest.java",
     "sha256" : "4728f79723a7bdcf7e6126e1f2af1143d5e5b13f6b4004c361547f9d69291e3e"
@@ -3440,6 +3452,9 @@
     "path" : "src/test/java/dev/unimute/failure/RefusalHeaderConsistencyTest.java",
     "sha256" : "0d8c69e9c7e2ad07159c0aa25454ad5b58384be6ad6cdd7095a8bde0d811156f"
   }, {
+    "path" : "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java",
+    "sha256" : "1fe995d65d6e8dcbde9bab8eef237bf247ec7493e89953677f491dad958a50ae"
+  }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalTallyEventCodeInvariantTest.java",
     "sha256" : "d173408316b972ba9536ffe2339c4abd287dfc41eaf9e7d9eef844df074ecbbf"
   }, {
@@ -3675,7 +3690,7 @@
     "sha256" : "3cf6d537dc997b4bee490df6e10aeb46800dd0de417749418655fe0806ebe8de"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostShimSourceTest.java",
-    "sha256" : "844a3914c4d526294677e4fec009929b5bc22bf4ef323769e8a705d768630247"
+    "sha256" : "da190a626249f2238fd3ff7f13c32a022bde2ef91592ec805ac4e1e354df19a2"
   }, {
     "path" : "src/test/java/dev/unimute/host/IModInfoSurfaceTest.java",
     "sha256" : "de285341941024fc598440a78928286590fa2d302a876071c4826bac16ab5b54"
@@ -3811,6 +3826,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java",
     "sha256" : "139bcbe72647218c72e94e4430a1658fac216e1aadef27fb9078df609d513eb7"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/NestedJarProfileSeamTest.java",
+    "sha256" : "4eb246cc483cc6c906268db991df1b9988c09410d559360cff0f985a8e544693"
   }, {
     "path" : "src/test/java/dev/unimute/host/NestedModuleDependencyTest.java",
     "sha256" : "22be3cd23b5639d414ec4277b8eee724f9e37ae157c9779819b843033abf6cb8"
@@ -4336,6 +4354,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java",
     "sha256" : "b8119ad3fb3630948ab4fecb49501b39c451c998cfad5782ba2e51e80f58128c"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java",
+    "sha256" : "ca39728d6b458415632040123228ca50ea99bc30d3171521ae27c765ef0843c5"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java",
     "sha256" : "a06a139d85971ec51c34ad957006cd802afe3fa486d9f8ae9323a4e2419ad998"
