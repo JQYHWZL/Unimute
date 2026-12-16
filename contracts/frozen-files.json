@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.393",
+  "frozenVersion" : "1.2.394",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 361g 合并冻结：#799（IForgeItem#initCapabilities 的 17 种潜影盒 dossier + 语义漂移表）+ #804（ProGuard 映射后端 ProguardMappings/MappingQueries）+ #807（HostClassLoader 垫片与模组同名类的优先级）+ 本线程登记 ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM（CapabilityGapCodes + REGISTERED + Family.HOST_SIDE + CodeLabels + IForgeItem 改引用常量 + 导出器重出 docs/refusal-codes.json + src/gameTest 正例）；新增 3 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java、src/test/java/dev/unimute/preflight/host/ProguardMappingsTest.java、src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java；逐条变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（EXPECTED 清单加新码，断言未变）；挂 CLS-006",
-    "added" : [ "src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java", "src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java", "src/test/java/dev/unimute/preflight/host/ProguardMappingsTest.java" ],
-    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（86731265cb736774e96485624b80635d78d38324d2aa96f38c2b586a9bc79a65 → 0eb18564a81089edec548e5cea140f1b0d9394dc1b97d749d7d6493903c912da）" ],
+    "reason" : "入口点实参形态笔：登记 ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH（LOADER_DEFECT，CLS-004）并把 EntrypointInvoker 的 IllegalArgumentException 分支从 refuseModDefect 改成 refuseLoaderGap + 新码，detail 带 0 基下标；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1878,6 +1878,11 @@
     "added" : [ "src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java", "src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java", "src/test/java/dev/unimute/preflight/host/ProguardMappingsTest.java" ],
     "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（86731265cb736774e96485624b80635d78d38324d2aa96f38c2b586a9bc79a65 → 0eb18564a81089edec548e5cea140f1b0d9394dc1b97d749d7d6493903c912da）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "入口点实参形态笔：登记 ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH（LOADER_DEFECT，CLS-004）并把 EntrypointInvoker 的 IllegalArgumentException 分支从 refuseModDefect 改成 refuseLoaderGap + 新码，detail 带 0 基下标；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2150,6 +2155,7 @@
     "src/test/java/dev/unimute/host/DuplicateModIdTest.java" : [ "distinctModIdsStillPass", "twoArtifactsDeclaringTheSameModIdAreRefused" ],
     "src/test/java/dev/unimute/host/EnchantmentCategoryCreateSemanticsTest.java" : [ "aCreatedCategoryAnswersCanEnchantWithThePredicateItWasGiven", "theClassLevelAbstractFlagAndTheAbstractMethodAreBothGone" ],
     "src/test/java/dev/unimute/host/EntrypointArgumentProviderTest.java" : [ "argumentsFollowTheDescriptorOrderAndStayScopedToTheirModClass", "declarationSourceIsTheSingleSuppliedTypesTable", "declaredTypeWithoutAnInstalledSourceFailsLoudly", "installingASourceForAnUndeclaredTypeIsRefused", "typeNameIsTheSameOnBothSidesOfTheContract", "unlistedTypeIsRejectedInsteadOfGettingAPlaceholder" ],
+    "src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java" : [ "countMismatchFallsBackToTheReflectionMessage", "everyArgumentMatchingTypeHasNoMismatch", "nullForAPrimitiveParameterIsAMismatch", "secondArgumentOfWrongTypeIsReportedAsIndexOneZeroBased", "theCodeIsRegisteredAsOurOwnDebtWithAPlayerFacingLabel", "wideningPrimitiveIsNotReportedAsMismatch" ],
     "src/test/java/dev/unimute/host/EntrypointArrayParameterShapeTest.java" : [ "dimensionsComeFromDescriptorNotFromElementType", "nonArrayDimensionIsRejected", "oneDimensionalArrayStillWorks", "threeDimensionalDoubleArrayKeepsAllDimensions", "twoDimensionalIntArrayKeepsBothDimensions", "twoDimensionalObjectArrayKeepsBothDimensions" ],
     "src/test/java/dev/unimute/host/EntrypointAttributionOrderTest.java" : [ "failingStaticInitializerGetsItsOwnCodeNotALinkFailure", "noArgBody", "unsupportedArgumentsAreBlamedOnTheHostEvenWhenTheMethodIsAlsoAbsent" ],
     "src/test/java/dev/unimute/host/EntrypointContextLoaderTest.java" : [ "clearProbeProperties", "theModSeesItsOwnLoaderAndItsOwnResourcesWhileItsEntrypointRuns" ],
@@ -3640,6 +3646,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/EntrypointArgumentProviderTest.java",
     "sha256" : "05bec915195efb9fa4dc061b81df7522e1f7bee2b14581cde45e96d2920e100a"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java",
+    "sha256" : "564ff571b6acf2c68444cf5dd7ba86bc0712cd93fb3a6262c68a44dd83e1ae38"
   }, {
     "path" : "src/test/java/dev/unimute/host/EntrypointArrayParameterShapeTest.java",
     "sha256" : "8585c4443ea38d63342ded57bb8b9ec177de4e922c578aae114d9b69e0209376"
