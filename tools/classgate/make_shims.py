@@ -224,6 +224,7 @@ class Generator:
         self.provenance: list[tuple] = []
         self.generated: set[str] = set()
         self.soon: set[str] = set()          # 本轮**将要**提供的类（目标 + 依赖闭包 + 随外层产出的嵌套类）
+        self.conflicts: list[tuple[str, str, str, str]] = []   # (类, 成员, 类别, 宿主侧那个成员)
         self.excluded: set[str] = set()      # 上一轮被跳过的类：引用它的类下一轮一起跳（不动点迭代）
         self.planned_nested: set[str] = set()  # 计划随外层产出的嵌套类（用来判「计划了却没产出」）
         self.meta: dict[str, dict] = {}
@@ -353,6 +354,52 @@ class Generator:
         """
         return name, tuple(sg.params_of(mapped_desc))
 
+    def ancestor_members(self, cf) -> dict[tuple[str, tuple[str, ...]], list[tuple[str, int, str]]]:
+        """上层（接口 + 父类链）的 public/protected 成员 → {(名字, 参数表): [(宿主类, access, 原名)]}。
+
+        键用「名字 + 参数表」：Java 源码层面同名同参只能有一份，返回类型不参与。
+        """
+        out: dict[tuple[str, tuple[str, ...]], list[tuple[str, int, str]]] = {}
+        queue: list[str] = [self.map_class(name) for name in cf.interfaces]
+        if cf.super_name:
+            root = self.map_class(cf.super_name)
+            if root != "java/lang/Object":
+                queue.append(root)
+        seen: set[str] = set()
+        while queue:
+            name = queue.pop(0)
+            if name in seen:
+                continue
+            seen.add(name)
+            ancestor = self._classfile(name)
+            if ancestor is None:
+                continue
+            queue.extend(self.map_class(n) for n in ancestor.interfaces)
+            if ancestor.super_name:
+                sup = self.map_class(ancestor.super_name)
+                if sup != "java/lang/Object":
+                    queue.append(sup)
+            for member in ancestor.methods:
+                if sg.is_synthetic(member["access"]):
+                    continue
+                key = self._source_key(member["name"], self.map_desc(member["desc"]))
+                out.setdefault(key, []).append((name, member["access"], member["name"]))
+            for member in ancestor.fields:
+                if sg.is_synthetic(member["access"]):
+                    continue
+                out.setdefault((member["name"], ()), []).append(
+                    (name, member["access"], member["name"]))
+        return out
+
+    @staticmethod
+    def conflict_kind(our_access: int, ancestor_access: int) -> str | None:
+        """我们的成员与宿主同名同参成员能不能并存。纯函数，`--selfcheck` 用它做正反例。"""
+        if ancestor_access & 0x0010:                    # ACC_FINAL
+            return "final-in-host"
+        if (our_access & 0x0007) != (ancestor_access & 0x0007):   # 可见性位不一致（两个方向都算）
+            return "visibility-narrowing"
+        return None
+
     def final_conflict(self, cls: str, cf) -> str | None:
         """本类声明了上层**final** 方法的同名同参版本 → 返回那条成员，整类跳过。
 
@@ -390,48 +437,221 @@ class Generator:
                     return method["name"]
         return None
 
-    def inherited_abstract(self, cls: str, cf, declared: set[tuple[str, str]]) -> list[tuple[str, str]]:
-        """上层（接口 + 父类链）里**没有实现体**的方法，扣掉本类已经声明过的。
+    def _member_conflict(self, cls: str, cf, member, ancestry, emitted_keys) -> str | None:
+        """成员级冲突：返回类别（并记账）表示「跳过这个成员」，返回 None 表示照发。
 
-        为什么必须补：垫片只镜像「上游这个类自己声明的成员」，而抽象方法常常挂在它实现的接口上
-        （实测 `LootModifierManager extends class_4309` 缺 `method_18788`）——不补就是
-        「不是抽象的, 并且未覆盖 … 中的抽象方法」。默认方法（有 Code）不算，静态与合成不算。
+        三类都只跳**该成员**，类的其余部分照发；每条都在 `summary.json` 里点名宿主侧那个成员，
+        所以「跳过」是可核对的，不是静默少生成。
         """
-        found: list[tuple[str, str]] = []
-        seen_types: set[str] = set()
-        seen_members: set[tuple[str, str]] = set(declared)
-        queue: list[str] = [self.map_class(name) for name in cf.interfaces]
-        if cf.super_name:
-            root = self.map_class(cf.super_name)
-            if root != "java/lang/Object":
-                queue.append(root)
-        while queue:
-            name = queue.pop(0)
-            if name in seen_types or name in self.excluded:
+        mapped = self.map_desc(member["desc"])
+        # 字段描述符不是方法描述符（没有 `(...)`）：字段不能按参数表重载，键就是名字。
+        key = (self._source_key(member["name"], mapped) if mapped.startswith("(")
+               else (member["name"], ()))
+        if key in emitted_keys:
+            self.conflicts.append((cls, member["name"], "name-clash", emitted_keys[key]))
+            self.counts["skipped_conflict"] += 1
+            return "name-clash"
+        for owner, access, original in ancestry.get(key, []):
+            kind = self.conflict_kind(member["access"], access)
+            if kind is not None:
+                self.conflicts.append((cls, member["name"], kind, "%s#%s" % (owner, original)))
+                self.counts["skipped_conflict"] += 1
+                return kind
+        emitted_keys[key] = member["name"]
+        return None
+
+    @staticmethod
+    def _split_top(text: str) -> list[str]:
+        """按顶层逗号切 `A, B<C, D>` → ['A', 'B<C, D>']（尖括号嵌套内的逗号不算）。"""
+        out: list[str] = []
+        depth, cur = 0, ""
+        for ch in text:
+            if ch == "<":
+                depth += 1
+            elif ch == ">":
+                depth -= 1
+            if ch == "," and depth == 0:
+                out.append(cur.strip())
+                cur = ""
                 continue
-            seen_types.add(name)
+            cur += ch
+        if cur.strip():
+            out.append(cur.strip())
+        return out
+
+    @staticmethod
+    def _tp_names(tp_src: str | None) -> list[str]:
+        """`<T extends X, U>` → ['T', 'U']。"""
+        if not tp_src:
+            return []
+        return [part.split(" extends ")[0].split()[0].strip()
+                for part in Generator._split_top(tp_src[1:-1])]
+
+    @staticmethod
+    def _src_internal(src: str) -> str:
+        """源码类名（去掉 `<…>` 实参）→ 内部名。"""
+        return src.split("<", 1)[0].replace(".", "/")
+
+    @staticmethod
+    def _src_args(src: str) -> list[str] | None:
+        """`X<A, B>` → ['A', 'B']；无实参返回 None。"""
+        i = src.find("<")
+        if i < 0:
+            return None
+        return Generator._split_top(src[i + 1:src.rfind(">")])
+
+    @staticmethod
+    def _subst(src: str, binding: dict[str, str]) -> str:
+        """把源码类型里出现的类型变量按 binding 换成实参（整词替换，避免替换到 `T` 之外的子串）。"""
+        out = src
+        for var, val in binding.items():
+            out = re.sub(r"(?<![\w.])%s(?![\w])" % re.escape(var), val.replace("\\", "\\\\"), out)
+        return out
+
+    def _class_hdr(self, cf):
+        """类签名 → (类型形参名, (父类源码, 实参源码列表或 None) | None, [(接口源码, 实参)])；无签名返回 None。"""
+        if cf is None:
+            return None
+        sig = cf.class_signature()
+        if not sig:
+            return None
+        try:
+            tp_src, super_src, iface_srcs = javasig.parse_class(sig, self.map_class)
+        except javasig.SignatureError:
+            return None
+        return (self._tp_names(tp_src),
+                (super_src, self._src_args(super_src)) if super_src else None,
+                [(s, self._src_args(s)) for s in iface_srcs])
+
+    def _bind(self, internal: str, args: list[str] | None, current: dict[str, str]) -> dict[str, str]:
+        """上层类的类型形参 ← 本例在该处传入的实参（先按 current 代换）。"""
+        if not args:
+            return {}
+        hdr = self._class_hdr(self._classfile(internal))
+        names = hdr[0] if hdr else []
+        return dict(zip(names, [self._subst(a, current) for a in args]))
+
+    def _supertypes(self, cf, binding: dict[str, str]):
+        """cf 的直接上层 [(内部名, 绑定)]：有类签名按签名携带实参，否则按描述符取原始名（不绑定）。"""
+        hdr = self._class_hdr(cf)
+        if hdr is None:
+            names = [self.map_class(n) for n in cf.interfaces]
+            if cf.super_name:
+                names.append(self.map_class(cf.super_name))
+            return [(n, {}) for n in names if n and n != "java/lang/Object"]
+        _, super_i, iface_i = hdr
+        out = []
+        for (src, args) in ([super_i] if super_i else []) + iface_i:
+            internal = self._src_internal(src)
+            if internal and internal != "java/lang/Object":
+                out.append((internal, self._bind(internal, args, binding)))
+        return out
+
+    def _declared_source_keys(self, cf) -> set[tuple[str, tuple[str, ...]]]:
+        """本类自己声明的方法在**源码层**的 (名字, 参数表) 集合：用于识别「已覆盖某条泛型抽象方法」。"""
+        out: set[tuple[str, tuple[str, ...]]] = set()
+        for m in cf.methods:
+            if m["name"] in ("<init>", "<clinit>") or sg.is_synthetic(m["access"]):
+                continue
+            params = None
+            if m.get("sig"):
+                try:
+                    _, params, _ = javasig.parse_method(m["sig"], self.map_class)
+                except javasig.SignatureError:
+                    params = None
+            if params is None:
+                params = sg.params_of(self.map_desc(m["desc"]))
+            out.add((m["name"], tuple(params)))
+        return out
+
+    def _effective_signature(self, desc: str, sig: str | None, binding: dict[str, str]) -> tuple[list[str] | None, str | None, bool]:
+        """抽象方法的源码签名按 binding 代入实参。返回 (参数表, 返回类型, 是否仍有无法替换的类型变量)。"""
+        params = None
+        ret = None
+        if sig:
+            try:
+                _, params, ret = javasig.parse_method(sig, self.map_class)
+            except javasig.SignatureError:
+                params = None
+        mapped = self.map_desc(desc)
+        if params is None:
+            params = sg.params_of(mapped)
+            ret = sg.return_of(mapped)
+        params = [self._subst(p, binding) for p in params]
+        ret = self._subst(ret or "void", binding)
+        # 未绑定的类型变量会以裸标识符残留：形状上就是 `T`/`U` 这类单段大写名
+        # （已全限定类型里的类名前面跟着 `.`，不会被这条正则误判）。
+        unresolved = any(re.search(r"(?<![\w.])[A-Z][A-Z0-9]*(?![\w])", t) for t in params + [ret])
+        return params, ret, unresolved
+
+    def inherited_abstract(self, cls: str, cf, declared: set[tuple[str, tuple[str, ...]]]):
+        """上层（接口 + 父类链）里**真正未实现**的抽象方法，已按继承路径做类型变量替换。
+
+        为什么必须补：垫片只镜像「上游这个类自己声明的成员」，抽象方法常挂在它实现的接口上
+        （实测 `LootModifierManager extends class_4309` 缺 `method_18788`）——不补就是
+        「不是抽象的, 并且未覆盖 … 中的抽象方法」。
+
+        为什么不能只按擦除描述符补（本轮 7 条成员级冲突的根因）：擦除把泛型形参 T 写成了它的上界
+        Object，于是
+          1. 上层里**已经有实现体**的方法（含 FINAL 与合成桥）被当成"抽象未实现"重复补出，
+             撞上 `final` 冲突（`class_2438.method_10321`）或返回型不兼容（`class_4309.method_18789`）；
+          2. 本类已经用实参类型覆盖掉的泛型抽象方法（`SimpleTicket<T>.matches(T)` 在 T=class_243 下
+             即 `matches(class_243)`）被当成"未覆盖"再补一条 `matches(Object)`，两者擦除相同 → 名称冲突；
+          3. 补出来的签名用 `Object` 而不是代入实参后的 `Map<…>`（`class_4080.method_18788`）→ 覆盖失败。
+
+        所以判据（都只往**保守**方向收，绝不会多写成员）：
+          a. 上层任何一处 code=True 的同擦除键方法（final/合成桥也算实现）→ 不补；
+          b. 代入实参后，本类已声明的某方法正好覆盖它 → 不补；
+          c. 其余按**代入后的源码签名**补；仍有无法替换的类型变量则整类跳过（blocked），不产出编不过的源码。
+        返回 (plan, blocked)。plan 项：{name, owner, params, ret, mapped_desc}。
+        """
+        concrete: set = set(declared)
+        for m in cf.methods:
+            if m["name"] not in ("<init>", "<clinit>") and m["code"]:
+                concrete.add(self._source_key(m["name"], self.map_desc(m["desc"])))
+        declared_src = self._declared_source_keys(cf)
+
+        queue = list(self._supertypes(cf, {}))
+        seen: set = set()
+        abstract_methods: list = []        # (name, desc, sig, binding, owner)
+        while queue:
+            name, binding = queue.pop(0)
+            if name in seen or name in self.excluded:
+                continue
+            seen.add(name)
             ancestor = self._classfile(name)
             if ancestor is None:
                 continue
-            queue.extend(self.map_class(n) for n in ancestor.interfaces)
-            if ancestor.super_name:
-                sup = self.map_class(ancestor.super_name)
-                if sup != "java/lang/Object":
-                    queue.append(sup)
-            for method in ancestor.methods:
-                if method["name"] in ("<init>", "<clinit>"):
+            for member in ancestor.methods:
+                if member["name"] in ("<init>", "<clinit>"):
                     continue
-                if not sg.is_abstract(method["access"]) or method["code"]:
+                if member["code"]:
+                    # 合成桥/合成方法**不算**已实现：`class_4309.method_18789(...)Object` 是合成桥，
+                    # 但 javac 不认它实现了 `class_4080.method_18789(...)T`（T=Map<…>，返回型更宽），
+                    # 认了就会漏补 → 「不是抽象的，并且未覆盖抽象方法」。只信非合成实现体。
+                    if not sg.is_synthetic(member["access"]):
+                        concrete.add(self._source_key(member["name"], self.map_desc(member["desc"])))
                     continue
-                if sg.is_static(method["access"]) or sg.is_synthetic(method["access"]):
-                    continue
-                final_name = method["name"]
-                key = self._source_key(final_name, self.map_desc(method["desc"]))
-                if key in seen_members:
-                    continue
-                seen_members.add(key)
-                found.append((method["name"], method["desc"]))
-        return found
+                if (sg.is_abstract(member["access"]) and not sg.is_static(member["access"])
+                        and not sg.is_synthetic(member["access"])):
+                    abstract_methods.append((member["name"], member["desc"], member.get("sig"), binding, name))
+            queue.extend(self._supertypes(ancestor, binding))
+
+        plan: list[dict] = []
+        emitted_src: set = set()
+        for name, desc, sig, binding, owner in abstract_methods:
+            if self._source_key(name, self.map_desc(desc)) in concrete:      # 判据 a
+                continue
+            params, ret, unresolved = self._effective_signature(desc, sig, binding)
+            if unresolved:
+                return [], "%s#%s" % (owner, name)                          # 整类跳过
+            src_key = (name, tuple(params))
+            if src_key in declared_src or src_key in emitted_src:           # 判据 b
+                continue
+            emitted_src.add(src_key)
+            plan.append({"name": name, "owner": owner, "params": params,
+                         "ret": ret, "mapped_desc": self.map_desc(desc)})
+        return plan, ""
 
     # ---------------------------------------------------------------- 渲染
 
@@ -475,11 +695,6 @@ class Generator:
 
         # 成员名两跳：上游 jar 是「mojmap 类名 + SRG 成员名」，而垫片字节不经投影，留给 SRG 名就是死引用
         # （编译层表现为「未覆盖 MC 接口的抽象方法」，运行层是 NoSuchMethodError）。映射不出来就整类跳过。
-        conflict = self.final_conflict(cls, cf)
-        if conflict is not None:
-            self.skip(cls, "host-final-override:" + conflict)
-            return None
-
         # 成员名两跳（上游 jar 是「mojmap 类名 + SRG 成员名」）：查询入口归 `preflight/host` 的
         # `MappingLibrary`（只读 CLI，176 在加）。**Python 侧不许有第二份映射实现**——两套判据
         # 一定会分叉。所以在那之前，含 SRG 成员名的类一律不产出并进 worklist：
@@ -594,9 +809,13 @@ class Generator:
         lines = [indent + header + " {"]
         inner_indent = indent + "    "
 
+        ancestry = self.ancestor_members(cf)
+        emitted_keys: dict[tuple[str, tuple[str, ...]], str] = {}
         placeholders = 0
         for field, mapped in rendered_fields:
             ftype, _ = sg.java_type(mapped)
+            if not iface and self._member_conflict(cls, cf, field, ancestry, emitted_keys) is not None:
+                continue
             if sg.is_static(field["access"]) or iface:
                 if ftype in sg.ZERO:
                     value = sg.ZERO[ftype]
@@ -627,6 +846,9 @@ class Generator:
                 lines.append("")
 
         for method, mapped in rendered_methods:
+            decision = self._member_conflict(cls, cf, method, ancestry, emitted_keys)
+            if decision is not None:
+                continue
             ret = sg.return_of(mapped)
             arg_types = sg.params_of(mapped)
             method_type_params = None
@@ -670,23 +892,27 @@ class Generator:
         # 继承来的抽象方法必须补：垫片只镜像了「上游这个类自己声明的」成员，而抽象方法可能在上层
         # 接口/父类里（`LootModifierManager` 缺 `method_18788` 就是这么来的）。补的是**声明**，
         # 落点用上层那份描述符；已在上面镜像过的按 (名字, 描述符) 去重。
+        inherited_plan: list[tuple[str, str]] = []
         if not iface:
             # 去重键必须用**最终写出的**（映射后的名字 + 描述符）：上游声明的是 SRG 名 `m_48579`，
             # 上层接口写的是 `method_48579`，按原始名字比会把同一个方法写两遍。
             declared = {self._source_key(renamed[(m["name"], m["desc"])], self.map_desc(m["desc"]))
                         for m in methods}
-            for inherited_name, inherited_desc in self.inherited_abstract(cls, cf, declared):
-                mapped_desc = self.map_desc(inherited_desc)
-                member = inherited_name
-                ret_src = sg.return_of(mapped_desc)
-                params_src = ", ".join("%s a%d" % (t, i) for i, t in enumerate(sg.params_of(mapped_desc)))
+            inherited_plan, blocked_member = self.inherited_abstract(cls, cf, declared)
+            if blocked_member:
+                # 继承来的抽象方法签名含无法代入实参的类型变量：不产出编不过的源码，整类跳过并点名。
+                self.skip(cls, "inherited-abstract-unsubstitutable:" + blocked_member)
+                return None
+            for item in inherited_plan:
+                member = item["name"]
+                params_src = ", ".join("%s a%d" % (t, i) for i, t in enumerate(item["params"]))
                 lines.append('%spublic %s %s(%s) {\n'
                              '%s    throw new UnsupportedOperationException(\n'
                              '%s            "SHIM_MEMBER_UNIMPLEMENTED owner=%s member=%s%s '
                              'capability=inherited-abstract");\n'
                              '%s}'
-                             % (inner_indent, ret_src, member, params_src, inner_indent, inner_indent,
-                                cls.replace("/", "."), member, mapped_desc, inner_indent))
+                             % (inner_indent, item["ret"], member, params_src, inner_indent, inner_indent,
+                                cls.replace("/", "."), member, item["mapped_desc"], inner_indent))
                 self.counts["inherited_abstract_emitted"] += 1
 
         # 嵌套类作为成员递归渲染
@@ -746,6 +972,7 @@ class Generator:
             self.worklist = []
             self.generated = set()
             self.assumed_noarg = set()
+            self.conflicts = []          # 每轮重算：只留最末一轮的台账
             work, _blocked = self.generate_round(targets)
             missing = {c for c in work if c not in self.generated and c not in self.existing}
             missing |= {c for c in self.planned_nested if c not in self.generated}
@@ -838,6 +1065,10 @@ class Generator:
                        "files_with_assumed_noarg_super": self.counts["files_with_assumed_noarg_super"],
                        "reasons": dict(self.reasons),
                        "manual_by_category": dict(collections.Counter(r[4] for r in self.worklist)),
+                       "skipped_conflict": self.counts["skipped_conflict"],
+                       "skipped_conflict_detail": [
+                           {"class": c, "member": m, "kind": k, "host": h}
+                           for c, m, k, h in self.conflicts],
                        "upstream_sha256": self.jar_sha,
                        "unmapped_minecraft_names": dict(self.unmapped.most_common(30))}
             with open(os.path.join(self.args.out, "summary.json"), "w", encoding="utf-8") as handle:
@@ -857,7 +1088,53 @@ class Generator:
             print("  未映射的 net/minecraft 名（前 5）：", ", ".join(list(self.unmapped)[:5]))
 
 
+def selfcheck() -> int:
+    """三类冲突判据的正反例。**只测一个方向的判据永远为真**，所以每类都给两条。"""
+    g = Generator.conflict_kind
+    cases = [
+        # final-in-host：宿主 final（正例）/ 宿主非 final（反例）
+        ("final-in-host", g(0x0001, 0x0011), "final-in-host"),
+        ("final-not-in-host", g(0x0001, 0x0001), None),
+        # visibility-narrowing 两个方向：宿主 public 我们 protected（正例）/ 都是 public（反例）
+        ("visibility-host-wider", g(0x0004, 0x0001), "visibility-narrowing"),
+        ("visibility-same", g(0x0001, 0x0001), None),
+        # 反向：宿主 protected、我们 public
+        ("visibility-ours-wider", g(0x0001, 0x0004), "visibility-narrowing"),
+    ]
+    failed = [(name, got, want) for name, got, want in cases if got != want]
+    # name-clash 的正反例走真实判据（不造假对象之外的状态：只装 map_desc 与两个计数器）
+    probe = object.__new__(Generator)
+    probe.map_desc = lambda d: d
+    probe.conflicts = []
+    probe.counts = collections.Counter()
+    member = {"name": "foo", "desc": "(I)V", "access": 0x0001}
+    key = Generator._source_key("foo", "(I)V")
+    clash_positive = probe._member_conflict("Cls", None, member, {}, {key: "foo"}) == "name-clash"
+    clash_negative = probe._member_conflict("Cls", None, member, {}, {}) is None
+    for name, got, want in cases:
+        print("  %-28s got=%-22s want=%s" % (name, got, want))
+    print("  %-28s got=%-22s want=True" % ("name-clash-positive", clash_positive))
+    print("  %-28s no-conflict=%-14s want=True" % ("name-clash-negative", clash_negative))
+    # 泛型代入判据（本轮 erasure 根因）：T→class_243 后代换出实参 / 无法代入时报 unresolved。
+    probe.map_class = lambda x: x
+    subst_params, subst_ret, subst_unresolved = Generator._effective_signature(
+        probe, "(Ljava/lang/Object;)Z", "(TT;)Z", {"T": "net.minecraft.class_243"})
+    generic_positive = (subst_params == ["net.minecraft.class_243"] and subst_ret == "boolean"
+                        and not subst_unresolved)
+    _, _, unres_positive = Generator._effective_signature(probe, "(Ljava/lang/Object;)V", "(TT;)V", {})
+    print("  %-28s got=%-22s want=True" % ("generic-subst", generic_positive))
+    print("  %-28s got=%-22s want=True" % ("generic-unresolved", unres_positive))
+    if failed or not clash_positive or not clash_negative or not generic_positive or not unres_positive:
+        print("SELFCHECK FAILED")
+        return 1
+    print("SELFCHECK OK (6 cases: 3 kinds x positive/negative) + 2 generic-substitution")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if "--selfcheck" in argv:
+        # 自检不需要任何输入（不读 jar/表）：先于 argparse 处理，避免被 required 参数拦下。
+        return selfcheck()
     parser = argparse.ArgumentParser(description="按上游字节批量生成垫片桩")
     parser.add_argument("--surface", required=True)
     parser.add_argument("--manifest", required=True)
@@ -872,6 +1149,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--force-abstract", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--selfcheck", action="store_true",
+                        help="只跑三类冲突判据的正反例（各一条），不生成任何文件")
     args = parser.parse_args(argv)
     return Generator(args).run()
 
