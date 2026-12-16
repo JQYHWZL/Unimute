@@ -482,7 +482,7 @@ public final class FabricConverter {
                     "fabric.mod.json 的根必须是对象（JSON object），实际是 " + root.getNodeType()
                             + "：以数组或标量为根的元数据没有 schemaVersion/id/version 可读，是形态错误而不是缺字段",
                     List.of(MOD_JSON_ENTRY + "#"),
-                    "MOD_METADATA_ROOT_NOT_OBJECT");
+                    Refusals.MOD_METADATA_ROOT_NOT_OBJECT);
         }
 
         /** 身份与 schemaVersion 是构造 IR 的前提，失败早退。 */
@@ -494,7 +494,7 @@ public final class FabricConverter {
                         Optional.empty(),
                         "fabric.mod.json 缺少必填字段 schemaVersion",
                         List.of(MOD_JSON_ENTRY + "#/schemaVersion"),
-                        "MOD_METADATA_MISSING_FIELD");
+                        Refusals.MOD_METADATA_MISSING_FIELD);
             }
             if (!schemaVersion.isInt() || schemaVersion.asInt() != 1) {
                 unmapped.add(new UmIr.UnmappedDeclaration(
@@ -509,7 +509,7 @@ public final class FabricConverter {
                         Optional.empty(),
                         "fabric.mod.json 缺少必填字段 id（或类型不是字符串）",
                         List.of(MOD_JSON_ENTRY + "#/id"),
-                        "MOD_METADATA_MISSING_FIELD");
+                        Refusals.MOD_METADATA_MISSING_FIELD);
             }
             Optional<String> version = textual("version");
             if (version.isEmpty()) {
@@ -518,7 +518,7 @@ public final class FabricConverter {
                         Optional.empty(),
                         "fabric.mod.json 缺少必填字段 version（或类型不是字符串）",
                         List.of(MOD_JSON_ENTRY + "#/version"),
-                        "MOD_METADATA_MISSING_FIELD");
+                        Refusals.MOD_METADATA_MISSING_FIELD);
             }
             return null;
         }
@@ -703,7 +703,7 @@ public final class FabricConverter {
                 refuseModDefect(
                         "fabric.mod.json 声明了 accessWidener \"" + entry + "\"，但制品里没有该条目：访问放宽无法生效",
                         List.of(MOD_JSON_ENTRY + "#/accessWidener", entry),
-                        "ACCESS_WIDENER_INVALID");
+                        Refusals.ACCESS_WIDENER_INVALID);
                 return;
             }
             AccessWidenerFile.Outcome parsed =
@@ -712,7 +712,7 @@ public final class FabricConverter {
                 refuseModDefect(
                         "access widener 文件不可解析：" + refused.detail(),
                         List.of(entry + "#line " + refused.line()),
-                        "ACCESS_WIDENER_INVALID");
+                        Refusals.ACCESS_WIDENER_INVALID);
                 return;
             }
             AccessWidenerFile.Outcome.Parsed ok = (AccessWidenerFile.Outcome.Parsed) parsed;
