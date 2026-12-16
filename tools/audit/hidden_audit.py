@@ -1365,7 +1365,7 @@ def shape2(units: list[Unit], children=None, by_fqn=None):
                         counter += 1
                         findings.append(Finding(
                             hid=f"HE2-{counter:04d}", shape=2, category=category, severity=severity,
-                            confidence="HIGH" if sole else "MED", file=unit.rel, line=line,
+                            confidence="HIGH" if sole else "MED", file=unit.rel, line=m.line,
                             member=f"{m.owner.split('.')[-1]}#{m.name}", kind="method",
                             owner=m.owner, evidence=evidence, why_hidden=why,
                             uncertainty=uncertainty, snippet=snippet(unit, line, 3)))
@@ -1488,6 +1488,22 @@ TEXT_SOURCE_MARKERS = (
     "getResourceAsStream", "readAllBytes", ".lines(",
 )
 
+# 「留痕」不等于「有拒绝码」。项目口径（AGENTS.md「不唯一 / 静默少做不许」那一节）要的是
+# 「做了 / 不能做 / 做了一部分都要留一行」——所以一条 `println` + `continue` 是**守法形态**，
+# 把它算成 silent-skip 等于把规矩读反了。只有**跳过前什么都没说**才算静默。
+TRACE_MARKERS = (
+    "System.out", "System.err", "println", "print(", "printf(",
+    "LOG.", "LOG(", "log.", "logger", "LOGGER", "warn(", "info(", "debug(", "trace(",
+)
+
+# 「跳过的东西会变成产品输入」——这一条才是 silent-skip 值得 HIGH 的理由：被丢掉的条目
+# 会一路传成索引、映射表或描述符，最后变成「模组功能不生效而日志干净」。跳过注释 / 空行 /
+# 目录条目不属于这一类。
+PRODUCT_INPUT_MARKERS = (
+    "ZipFile", "ZipInputStream", "getNextEntry", "entries(", "jar",
+    "readString", "readAllBytes", ".tiny", ".tsv", ".toml", ".json", ".cfg", ".accesswidener",
+)
+
 
 def _field_narrow_pattern(toks, body_text):
     """正则通常提成字段（`private static final Pattern ROW = Pattern.compile("...")`），
@@ -1580,7 +1596,18 @@ def _narrow_token_pattern(toks, start, end):
 
 
 def shape8(units: list[Unit]):
-    """读文本/读表格然后比对的地方，判据的输入形态对不上就静默跳过（IrSpecDocTest 就是这个）。"""
+    """读文本/读表格然后比对的地方，判据的输入形态对不上就静默跳过。
+
+    **什么才算真 silent-skip（两条同时成立）**：
+
+    1. **没有留痕**——跳过点往上 8 行、往后 1 行的窗口里没有任何 println / 日志。
+       项目口径要的正是那一行，「`println` + `continue`」是守法形态，不是违约。
+    2. **跳过的东西会变成产品输入**——被丢掉的条目来自 jar/zip 条目、映射表、描述符
+       （`.tiny`/`.tsv`/`.toml`/`.json`/`.cfg`/`.accesswidener`）。跳过注释、空行、
+       zip 目录条目不属于这一类，降 MED 且置信 LOW，只作参考。
+
+    只满足第 1 条而不满足第 2 条的，仍然报出来但不算 HIGH：它是「少算」，不是「产品被少喂」。
+    """
     findings: list[Finding] = []
     skipped = collections.Counter()
     counter = 0
@@ -1619,6 +1646,12 @@ def shape8(units: list[Unit]):
                 skipped['读文本 + 跳过，但同方法里有 throw/拒绝路径（不报）'] += 1
                 del stats_note
                 continue
+            # 跳过前留了一行（println / 日志）就不是静默：项目口径要的正是那一行。
+            # 只看跳过点往上 7 行与往后 1 行的窗口——同方法别处的日志不能替这一处作证。
+            guard_lines = unit.lines[max(0, skip_line - 8):skip_line + 1]
+            if any(marker in "\n".join(guard_lines) for marker in TRACE_MARKERS):
+                skipped['读文本 + 跳过，但跳过前留了一行（println/日志）——项目口径要求的就是留一行'] += 1
+                continue
             pattern = _narrow_token_pattern(toks, m.body_start, m.body_end)
             if pattern is None:
                 pattern = _field_narrow_pattern(toks, body)
@@ -1634,17 +1667,22 @@ def shape8(units: list[Unit]):
                    "这类地方最贵的后果是「判据从没生效过」——两边永远相等，因为对不上的那部分从没参与比较")
             if pattern:
                 why += f"；接受集是写死的字面量集合 `{pattern}`"
+            product_input = (any(marker in body for marker in PRODUCT_INPUT_MARKERS)
+                             or any(hint in (m.name + m.owner + unit.rel).lower() for hint in
+                                    ("descriptor", "manifest", "toml", "json", "jar", "index",
+                                     "mapping", "table", "entries", "scan")))
             findings.append(Finding(
                 hid='', shape=8, category='silent-skip',
-                severity='MED' if (unit.is_test or benign) else 'HIGH',
-                confidence='LOW' if benign else ('HIGH' if pattern else 'MED'),
+                severity='MED' if (unit.is_test or benign or not product_input) else 'HIGH',
+                confidence=('LOW' if benign else ('HIGH' if pattern else 'MED')) if product_input else 'LOW',
                 file=unit.rel, line=skip_line,
                 member=m.owner + '#' + m.name, kind='method',
-                evidence=(f"接受集 `{pattern}`" if pattern else '无字面量集合（按「读文本 + continue + 无失败路径」报）'),
+                evidence=(f"接受集 `{pattern}`" if pattern else '无字面量集合（按「读文本 + continue + 无留痕」报）'),
                 owner=m.owner,
                 why_hidden=why,
                 uncertainty=("跳过条件里出现了空行/注释/无关键判断，多半是正当跳过" if benign
-                             else ('' if pattern else '没有写死的接受集，也可能是「跳过注释/空行」这类正当跳过，需人工确认')),
+                             else ('' if pattern else '没有写死的接受集，也可能是「跳过注释/空行」这类正当跳过，需人工确认')
+                                  + ('' if product_input else '；跳过的东西不进产品输入（低置信，只作参考）')),
                 snippet=unit.lines[max(0, min(m.line - 1, skip_line - 6)):skip_line + 1],
             ))
     return findings, skipped
@@ -2101,13 +2139,17 @@ def verify_locations(units: list[Unit], findings: list[Finding]) -> list[dict]:
                             "reason": f"该行不含 @ExplicitAbstain：{raw.strip()[:60]}"})
             continue
         evidence = f.evidence.replace("…", "").strip()
-        # 形态 2 指在 return / throw 那一行，证据可能被截断，所以按前缀比对
-        hit = simple in raw or (len(evidence) >= 6 and evidence[:25] in raw.strip())
+        # 证据串一律**从被报的那一行原样取**再比：证据是工具自己拼出来的（`return {expr};`），
+        # 源码里的空白未必一样（`return  false;` 两个空格）。硬编码副本会把工具自己的排版差异
+        # 报成「扫描器自身缺陷」，红得毫无意义。
+        squash = lambda s: re.sub(r"\s+", "", s)
+        # 形态 2 指在方法声明行（成员名必在）；证据行可能另有空白差异，两条都按去空白比。
+        hit = simple in raw or (len(evidence) >= 6 and squash(evidence)[:25] in squash(raw))
         # 形态 8 指在 `continue` / `if (m.matches())` 那一行，成员名按设计不在那一行上：
         # 改成「同一段片段里出现过成员名」——仍然排掉指错位置，但不逼着判据挤进同一行。
         if not hit and f.category == "silent-skip":
-            snippet = "\n".join(f.snippet or [])
-            hit = simple in snippet or simple in raw
+            snippet_text = "\n".join(f.snippet or [])
+            hit = simple in snippet_text or simple in raw
         if not hit:
             bad.append({"hid": f.hid, "file": f.file, "line": f.line,
                         "reason": f"该行既不含 {simple} 也不含证据 {evidence[:40]}：{raw.strip()[:60]}"})
