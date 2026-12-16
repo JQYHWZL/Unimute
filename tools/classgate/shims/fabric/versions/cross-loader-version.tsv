@@ -1,0 +1,816 @@
+# 跨 loader 工件差异；成员面 = 该工件 coverage 里该类的 MEMBER 行集合
+# member_diff_in = 成员面与基准工件不同的工件版本（基准不在该列里）
+class	present_in	absent_in	member_diff_in
+net/fabricmc/api/ClientModInitializer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/api/DedicatedServerModInitializer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/api/EnvType	0.15.11,0.16.14,0.20.1		
+net/fabricmc/api/Environment	0.15.11,0.16.14,0.20.1		
+net/fabricmc/api/EnvironmentInterface	0.15.11,0.16.14,0.20.1		
+net/fabricmc/api/EnvironmentInterfaces	0.15.11,0.16.14,0.20.1		
+net/fabricmc/api/ModInitializer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/DependencyException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/FabricLoader	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/ModContainer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/EntrypointException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/FabricLoader	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/api/LanguageAdapter	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/LanguageAdapterException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/MappingResolver	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/ModContainer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/ObjectShare	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/SemanticVersion	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/Version	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/VersionParsingException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/entrypoint/EntrypointContainer	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/api/entrypoint/PreLaunchEntrypoint	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/ContactInformation	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/ContactInformation$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/CustomValue	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/CustomValue$CvArray	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/CustomValue$CvObject	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/CustomValue$CvType	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/ModDependency	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/ModDependency$Kind	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/ModEnvironment	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/ModEnvironment$1	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/api/metadata/ModMetadata	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/ModOrigin	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/ModOrigin$Kind	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/Person	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/version/VersionComparisonOperator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/version/VersionComparisonOperator$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/version/VersionComparisonOperator$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/version/VersionComparisonOperator$3	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/version/VersionComparisonOperator$4	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/version/VersionComparisonOperator$5	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/version/VersionComparisonOperator$6	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/version/VersionComparisonOperator$7	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/version/VersionInterval	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/version/VersionPredicate	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/api/metadata/version/VersionPredicate$PredicateTerm	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/FabricLoaderImpl	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/FabricLoaderImpl$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/FabricLoaderImpl$InitHelper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/FormattedException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/LazyMappingResolver	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/MappingResolverImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/ModContainerImpl	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/ObjectShareImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ArgumentModCandidateFinder	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ArgumentModCandidateFinder$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/BuiltinMetadataWrapper	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/discovery/ClasspathModCandidateFinder	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/DirectoryModCandidateFinder	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/DirectoryModCandidateFinder$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/DomainObject	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/DomainObject$Mod	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/Explanation	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/Explanation$ErrorKind	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModCandidate	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/discovery/ModCandidate$1	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/discovery/ModCandidateFinder	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModCandidateFinder$ModCandidateConsumer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModCandidateImpl	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/discovery/ModCandidateImpl$1	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/discovery/ModDiscoverer	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/discovery/ModDiscoverer$ModScanTask	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/discovery/ModDiscoverer$ModScanTask$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModDiscoverer$ModScanTask$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModDiscoverer$NestedModInitData	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModDiscoverer$RewindableInputStream	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModDiscoverer$ZipEntrySource	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModLoadCondition	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModPrioSorter	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModPrioSorter$1	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/discovery/ModResolutionException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModResolver	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModSolver	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModSolver$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModSolver$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModSolver$AddModVar	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModSolver$DisableDepVar	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModSolver$Fix	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModSolver$InactiveReason	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModSolver$NegatedDomainObject	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModSolver$OptionalDepVar	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModSolver$RemoveModVar	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ModSolver$Result	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ResultAnalyzer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/ResultAnalyzer$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/discovery/ResultAnalyzer$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/RuntimeModRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/RuntimeModRemapper$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/discovery/RuntimeModRemapper$RemapInfo	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/entrypoint/EntrypointContainerImpl	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/entrypoint/EntrypointStorage	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/entrypoint/EntrypointStorage$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/entrypoint/EntrypointStorage$Entry	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/entrypoint/EntrypointStorage$NewEntry	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/entrypoint/EntrypointStorage$OldEntry	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/game/GameProvider	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/game/GameProvider$BuiltinMod	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/GameProvider$BuiltinTransform	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/game/GameProviderHelper	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/game/GameProviderHelper$FindResult	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/LibClassifier	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/LibClassifier$LibraryType	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/LoaderLibrary	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/game/minecraft/BundlerClassPathCapture	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/BundlerProcessor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/BundlerProcessor$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/Hooks	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/Log4jLogHandler	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/Log4jLogHandler$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McLibrary	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersion	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersion$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersion$Builder	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$Analyzer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$FieldStringConstantVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$FieldStringConstantVisitor$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$FieldTypeCaptureVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$InsnFwdMethodVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodConstantRetVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodConstantRetVisitor$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodConstantVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodConstantVisitor$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodStringConstantContainsVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodStringConstantContainsVisitor$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/MinecraftGameProvider	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/game/minecraft/MinecraftGameProvider$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/Slf4jLogHandler	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/Slf4jLogHandler$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/applet/AppletForcedShutdownListener	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/applet/AppletFrame	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/applet/AppletLauncher	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/applet/AppletMain	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/launchwrapper/FabricClassTransformer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/launchwrapper/FabricClientTweaker	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/launchwrapper/FabricServerTweaker	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/launchwrapper/FabricTweaker	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/game/minecraft/patch/BrandingPatch	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/patch/EntrypointPatch	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/patch/EntrypointPatchFML125	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/patch/EntrypointPatchFML125$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/patch/ModClassLoader_125_FML	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/minecraft/patch/TinyFDPatch	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/patch/GamePatch	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/game/patch/GameTransformer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricGuiEntry	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricMainWindow	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricMainWindow$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricMainWindow$2	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/gui/FabricMainWindow$CustomTreeCellRenderer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricMainWindow$CustomTreeNode	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricMainWindow$CustomTreeNode$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricMainWindow$IconInfo	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricMainWindow$IconSet	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricStatusTree	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricStatusTree$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricStatusTree$FabricBasicButtonType	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusButton	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusNode	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusTab	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/FabricLauncher	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/launch/FabricLauncherBase	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/launch/FabricLauncherBase$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/FabricMixinBootstrap	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/FabricMixinBootstrap$MixinConfigDecorator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/FabricMixinBootstrap$MixinConfigDecorator$LoaderMixinVersionEntry	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/launch/FabricMixinVersions	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/launch/FabricMixinVersions$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/launch/FabricMixinVersions$LoaderMixinVersionEntry	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/launch/MappingConfiguration	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/launch/MappingConfiguration$1	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/launch/MappingConfiguration$MappingSource	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/launch/knot/DummyClassLoader	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/DummyClassLoader$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/FabricGlobalPropertyService	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/Knot	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/launch/knot/KnotClassDelegate	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/KnotClassDelegate$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/KnotClassDelegate$ClassLoaderAccess	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/KnotClassDelegate$Metadata	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/KnotClassLoader	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/launch/knot/KnotClassLoader$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/KnotClassLoader$DynamicURLClassLoader	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/KnotClassLoaderInterface	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/KnotClient	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/KnotCompatibilityClassLoader	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/launch/knot/KnotServer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/MixinContainerHandleMod	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/launch/knot/MixinLogger	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/MixinServiceKnot	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/launch/knot/MixinServiceKnot$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/launch/knot/MixinServiceKnotBootstrap	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/knot/MixinStringPropertyKey	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/launch/server/FabricServerLauncher	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidener	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidener$1	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidener$Access	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidener$AccessOperator	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidener$ClassAccess	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidener$FieldAccess	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidener$MethodAccess	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerClassVisitor	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerClassVisitor$AccessWidenerMethodVisitor	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerFormatException	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerReader	0.15.11,0.16.14	0.20.1	0.16.14
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerReader$AccessType	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerReader$Header	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerRemapper	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerVisitor	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerWriter	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/accesswidener/EntryTriple	0.15.11,0.16.14	0.20.1	
+net/fabricmc/loader/impl/lib/classtweaker/api/AccessWidener	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/api/AccessWidener$Access	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/api/ClassTweaker	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/api/ClassTweakerReader	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/api/ClassTweakerWriter	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/api/EnumExtension	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/api/InjectedInterface	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/api/visitor/AccessWidenerVisitor	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/api/visitor/AccessWidenerVisitor$AccessType	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/api/visitor/ClassTweakerVisitor	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/classvisitor/AccessWidenerClassVisitor	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/classvisitor/AccessWidenerClassVisitor$AccessWidenerMethodVisitor	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/classvisitor/EnumExtensionClassVisitor	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/classvisitor/EnumExtensionClassVisitor$StubEnumConstantAttribute	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/classvisitor/InterfaceInjectionClassVisitor	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/classvisitor/InterfaceInjectionClassVisitor$GenericsChecker	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/classvisitor/InterfaceInjectionClassVisitor$GenericsChecker$GenericsConfirm	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/AccessWidenerImpl	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/AccessWidenerImpl$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/AccessWidenerImpl$2	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/AccessWidenerImpl$AccessOperator	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/AccessWidenerImpl$ClassAccess	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/AccessWidenerImpl$FieldAccess	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/AccessWidenerImpl$MethodAccess	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/AccessWidenerImpl$MutableAccess	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/AccessWidenerImpl$MutableAccess$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/ClassTweakerImpl	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/EnumExtensionImpl	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/InjectedInterfaceImpl	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/InjectedInterfaceImpl$RawTypeFromSignatureVisitor	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/impl/InjectedInterfaceImpl$RawTypeFromSignatureVisitor$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/reader/ClassTweakerFormatException	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/reader/ClassTweakerReaderImpl	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/reader/ClassTweakerReaderImpl$HeaderImpl	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/utils/AccessUtils	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/utils/EntryTriple	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/visitors/AccessWidenerRemapperVisitor	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/visitors/ClassTweakerRemapperVisitor	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/writer/ClassTweakerWriterImpl	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/classtweaker/writer/ClassTweakerWriterImpl$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/gson/JsonReader	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/gson/JsonToken	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/gson/MalformedJsonException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/FlatMappingVisitor	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/MappedElementKind	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/MappingFlag	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/MappingReader	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/lib/mappingio/MappingReader$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/MappingReader$2	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/MappingUtil	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/MappingVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/MappingWriter	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/adapter/FlatAsRegularMappingVisitor	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/adapter/FlatAsRegularMappingVisitor$1	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/adapter/ForwardingMappingVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/adapter/MappingDstNsReorder	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/adapter/MappingSourceNsSwitch	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/adapter/MappingSourceNsSwitch$1	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/ColumnFileReader	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSet	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSet$ClassSupport	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSet$DescSupport	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSet$ElementCommentSupport	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSet$FeaturePresence	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSet$LocalSupport	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSet$MemberSupport	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSet$MetadataSupport	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSet$NameSupport	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetBuilder	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetBuilder$1	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetBuilder$ClassSupportBuilder	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetBuilder$DescFeatureBuilder	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetBuilder$LocalSupportBuilder	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetBuilder$MemberSupportBuilder	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetBuilder$NameFeatureBuilder	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetImpl	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetImpl$ClassSupportImpl	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetImpl$DescSupportImpl	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetImpl$LocalSupportImpl	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetImpl$MemberSupportImpl	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetImpl$NameSupportImpl	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/FeatureSetUtil	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/format/MappingFormat	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/format/enigma/EnigmaDirReader	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/enigma/EnigmaDirReader$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/enigma/EnigmaDirReader$2	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/enigma/EnigmaFileReader	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/intellij/MigrationMapFileReader	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/intellij/MigrationMapFileReader$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/intellij/MigrationMapFileReader$CustomBufferedReader	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/jobf/JobfFileReader	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/proguard/ProGuardFileReader	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/simple/RecafSimpleFileReader	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/srg/JamFileReader	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/srg/SrgFileReader	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/srg/TsrgFileReader	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/format/tiny/Tiny1FileReader	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/format/tiny/Tiny2FileReader	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/format/tiny/Tiny2Util	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/AlphanumericComparator	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/mappingio/tree/HierarchyInfoProvider	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$ClassMapping	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$ElementMapping	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$FieldMapping	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$MemberMapping	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$MetadataEntry	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$MethodArgMapping	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$MethodMapping	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$MethodVarMapping	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$ClassMappingView	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$ElementMappingView	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$FieldMappingView	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$MemberMappingView	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$MetadataEntryView	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$MethodArgMappingView	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$MethodMappingView	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$MethodVarMappingView	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$ClassEntry	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$Entry	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$FieldEntry	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$GlobalMemberKey	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$MemberEntry	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$MemberKey	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$MetadataEntryImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$MethodArgEntry	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$MethodEntry	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$MethodVarEntry	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/tree/VisitOrder	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/mappingio/tree/VisitableMappingTree	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/core/ASolverFactory	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/core/EmptyVecInt	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/core/EmptyVecInt$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/core/LiteralsUtils	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/core/ReadOnlyVec	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/core/ReadOnlyVecInt	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/core/Vec	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/core/Vec$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/core/VecInt	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/core/VecInt$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/AbstractDataStructureFactory	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/card/AtLeast	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/card/MinWatchCard	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/BinaryClause	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/Clauses	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/HTClause	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/LearntBinaryClause	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/LearntHTClause	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/LearntWLClause	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/Lits	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/OriginalBinaryClause	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/OriginalHTClause	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/OriginalWLClause	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/UnitClause	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/UnitClauses	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/WLClause	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/ActivityComparator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/ActivityLCDS	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/ActivityListener	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/AgeLCDS	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/CircularBuffer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/ConflictTimer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/ConflictTimerAdapter	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/ConflictTimerContainer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Counter	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/CounterBasedPrimeImplicantStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/DataStructureFactory	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Glucose2LCDS	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/GlucoseLCDS	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Heap	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/ICDCL	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/ILits	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/IOrder	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/IPhaseSelectionStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/ISimplifier	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/LBDConflictTimer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/LearnedConstraintsDeletionStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Learner	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/LearningStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/MemoryBasedConflictTimer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Pair	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/PrimeImplicantStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/QuadraticPrimeImplicantStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/RestartStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/SearchParams	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/SizeComparator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/SizeLCDS	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$3	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$4	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$6	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$7	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$8	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/SolverStats	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Undoable	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/VarActivityListener	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/VoidTracing	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/WatcherBasedPrimeImplicantStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/learning/AbstractLearning	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/learning/MiniSATLearning	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/orders/AbstractPhaserecordingSelectionStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/orders/ActivityBasedVariableComparator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/orders/PhaseInLastLearnedClauseSelectionStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/orders/RSATPhaseSelectionStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/orders/VarOrderHeap	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/orders/VariableComparator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/restarts/ArminRestarts	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/minisat/restarts/Glucose21Restarts	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/IPBSolver	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/IPBSolverService	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/ObjectiveFunction	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/ObjectiveFunctionComparator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/OptToPBSATAdapter	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/PBSolverDecorator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/PseudoOptDecorator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/SolverFactory	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBClauseCardConstrDataStructure	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBDataStructureFactory	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBDataStructureFactory$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBDataStructureFactory$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBDataStructureFactory$INormalizer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/CompetResolutionPBLongMixedWLClauseCardConstrDataStructure	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/ICardConstructor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/IClauseConstructor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/IPBConstructor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/MaxLongWatchPBConstructor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/MinCardConstructor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/PBContainer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/UnitBinaryWLClauseConstructor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/AtLeastPB	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/AutoDivisionStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/AutoDivisionStrategy$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/AutoDivisionStrategy$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/IDataStructurePB	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/IDataStructurePB$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/IWatchPb	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/InternalMapPBStructure	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/MapPb	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/MaxWatchPb	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/MaxWatchPbLong	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/OriginalBinaryClausePB	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/OriginalHTClausePB	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/PBConstr	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/Pseudos	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/UnitClausesPB	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPbLong	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPbLong$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/core/IPBCDCLSolver	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/core/PBDataStructureFactory	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver$1$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolverResolution	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolverStats	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/orders/IOrderObjective	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/orders/VarOrderHeapObjective	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper$Negation	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/INegator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/ImplicationAnd	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/ImplicationNamer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/ImplicationRHS	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/WeightedObject	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/XplainPB	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/AssignmentOrigin	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/Constr	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/Constr$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/ContradictionException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/IConstr	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/ILogAble	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/ILogAble$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/IOptimizationProblem	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/IProblem	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/ISolver	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/ISolverService	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/IVec	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/IVecInt	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/IteratorInt	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/Lbool	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/MandatoryLiteralListener	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/Propagatable	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/RandomAccessModel	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/SearchListener	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/SearchListenerAdapter	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/TimeoutException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/UnitClauseConsumer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/UnitClauseConsumer$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/UnitClauseProvider	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/UnitClauseProvider$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/specs/UnitPropagationListener	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/AbstractClauseSelectorSolver	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/AbstractClauseSelectorSolver$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/AbstractClauseSelectorSolver$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/AbstractClauseSelectorSolver$SelectorState	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/FullClauseSelectorSolver	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/GateTranslator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/SolutionFoundListener	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/SolutionFoundListener$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/SolverDecorator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/xplain/DeletionStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/xplain/MinimizationStrategy	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/sat4j/tools/xplain/Xplain	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/AsmClassRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/AsmClassRemapper$AsmAnnotationRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/AsmClassRemapper$AsmAnnotationRemapper$AsmArrayAttributeAnnotationRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/AsmClassRemapper$AsmFieldRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/AsmClassRemapper$AsmMethodRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/AsmClassRemapper$AsmRecordComponentRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/AsmRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/BridgeHandler	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/ClassInstance	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/FileSystemReference	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/IMappingProvider	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/IMappingProvider$MappingAcceptor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/IMappingProvider$Member	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/InputTag	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/LocalInstance	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/tinyremapper/MemberInstance	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/MetaInfFixer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/MetaInfRemover	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/NonClassCopyMode	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath$Builder	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath$ResourceRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/PackageAccessChecker	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/Propagator	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$1$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$3	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$3$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$4	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$5	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$AnalyzeVisitorProvider	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$ApplyVisitorProvider	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Direction	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Extension	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$LinkedMethodPropagation	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$MrjState	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Propagation	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$StateProcessor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/TinyUtils	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/TinyUtils$MappingAdapter	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/VisitTrackingClassRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/VisitTrackingClassRemapper$VisitKind	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/api/TrClass	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/api/TrEnvironment	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/api/TrField	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/api/TrLocal	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/tinyremapper/api/TrLogger	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/api/TrLogger$Level	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/api/TrMember	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/api/TrMember$MemberType	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/api/TrMethod	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/api/TrRemapper	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension$AnalyzeVisitorProvider	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension$AnnotationTarget	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension$PreApplyVisitorProvider	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/Logger	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/Logger$Level	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/MapUtility	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/ResolveUtility	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/StringUtility	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/data/CommonData	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/data/MxClass	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/data/MxMember	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/data/Pair	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/HardTargetMixinClassVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/HardTargetMixinFieldVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/HardTargetMixinMethodVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/AccessorAnnotationVisitor	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/AccessorAnnotationVisitor$AccessorMappable	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ImplementsAnnotationVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ImplementsAnnotationVisitor$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ImplementsAnnotationVisitor$InterfaceAnnotationVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ImplementsAnnotationVisitor$SoftImplementsMappable	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/InvokerAnnotationVisitor	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/InvokerAnnotationVisitor$InvokerMappable	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/MixinAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/MixinAnnotationVisitor$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/MixinAnnotationVisitor$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/OverwriteAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/OverwriteAnnotationVisitor$OverwriteMappable	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ShadowAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ShadowAnnotationVisitor$ShadowPrefixMappable	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/data/SoftInterface	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/data/SoftInterface$Remap	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/util/CamelPrefixString	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/util/ConvertibleMappable	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/util/HardTargetMappable	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/util/IConvertibleString	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/util/IdentityString	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/util/PrefixString	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/SoftTargetMixinClassVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/SoftTargetMixinMethodVisitor	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/AccessorAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/AccessorAnnotationVisitor$AccessorSecondPassAnnotationVisitor	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/FirstPassAnnotationVisitor	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/InvokerAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/InvokerAnnotationVisitor$InvokerSecondPassAnnotationVisitor	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor$1	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor$2	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor$MixinSecondPassAnnotationVisitor	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor$MixinSecondPassAnnotationVisitor$1	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor$MixinSecondPassAnnotationVisitor$2	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/SugarLocalAnnotationVisitor	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/SugarLocalAnnotationVisitor$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/AtAnnotationVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/AtAnnotationVisitor$AtConstructorMappable	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/AtAnnotationVisitor$AtMethodMappable	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/AtAnnotationVisitor$AtSecondPassAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/AtAnnotationVisitor$AtSecondPassAnnotationVisitor$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/AtMemberMappable	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$1	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$2	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$3	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$4	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$1	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$2	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$3	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$4	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$InjectMethodMappable	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$NestedSelectorMappable	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/DefinitionAnnotationVisitor	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/DefinitionAnnotationVisitor$MemberRemappingVisitor	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/DefinitionsAnnotationVisitor	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/DefinitionsAnnotationVisitor$DefinitionRemappingVisitor	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/DescAnnotationVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/DescAnnotationVisitor$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/InjectAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyArgAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyArgsAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyConstantAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyExpressionValueAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyReceiverAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyReturnValueAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyVariableAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyVariableAnnotationVisitor$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyVariableAnnotationVisitor$ModifyVariableSecondPassAnnotationVisitor	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyVariableAnnotationVisitor$ModifyVariableSecondPassAnnotationVisitor$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/RedirectAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/SliceAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/WrapMethodAnnotationVisitor	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/WrapOperationAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/WrapWithConditionAnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/WrapWithConditionV2AnnotationVisitor	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/data/MemberInfo	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/util/LocalsMapper	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/util/NamedMappable	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/util/RegexMatcher	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/util/RegexMatcher$ParsingException	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/metadata/AbstractModMetadata	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/BuiltinModMetadata	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/BuiltinModMetadata$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/BuiltinModMetadata$Builder	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/BuiltinModMetadata$Builder$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/ContactInfoBackedPerson	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/ContactInformationImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/CustomValueImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/CustomValueImpl$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/CustomValueImpl$ArrayImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/CustomValueImpl$BooleanImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/CustomValueImpl$NullImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/CustomValueImpl$NumberImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/CustomValueImpl$ObjectImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/CustomValueImpl$StringImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/DependencyOverrides	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/DependencyOverrides$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/DependencyOverrides$Entry	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/DependencyOverrides$Operation	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/EntrypointMetadata	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/LoaderModMetadata	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/metadata/MetadataVerifier	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/metadata/ModDependencyImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/ModMetadataParser	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/ModOriginImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/ModOriginImpl$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/NestedJarEntry	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/ParseMetadataException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/ParseMetadataException$MissingField	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/ParseWarning	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/SimplePerson	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V0ModMetadata	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/metadata/V0ModMetadata$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V0ModMetadata$Mixins	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V0ModMetadataParser	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V0ModMetadataParser$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V1ModMetadata	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/metadata/V1ModMetadata$EntrypointMetadataImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V1ModMetadata$IconEntry	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V1ModMetadata$JarEntry	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V1ModMetadata$MapEntry	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V1ModMetadata$MixinEntry	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V1ModMetadata$Single	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V1ModMetadataParser	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/V1ModMetadataParser$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/metadata/VersionOverrides	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/mrj/AbstractSecureClassLoader	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/transformer/ClassStripper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/transformer/ClassStripper$1	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/transformer/EnvironmentStrippingData	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$1$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$2	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$3	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$EnvironmentAnnotationVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$EnvironmentInterfaceAnnotationVisitor	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/transformer/FabricTransformer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/transformer/PackageAccessFixer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/Arguments	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/DefaultLanguageAdapter	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/ExceptionUtil	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/ExceptionUtil$WrappedException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/FileSystemUtil	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/util/FileSystemUtil$AccessMode	0.20.1	0.15.11,0.16.14	
+net/fabricmc/loader/impl/util/FileSystemUtil$FileSystemDelegate	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/LoaderUtil	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/Localization	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/Localization$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/ManifestUtil	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/util/SimpleClassPath	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/SimpleClassPath$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/SimpleClassPath$CpEntry	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/StringUtil	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/SystemProperties	0.15.11,0.16.14,0.20.1		0.16.14,0.20.1
+net/fabricmc/loader/impl/util/UrlConversionException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/UrlUtil	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/log/BuiltinLogHandler	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/log/BuiltinLogHandler$ReplayEntry	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/log/BuiltinLogHandler$ShutdownHook	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/log/ConsoleLogHandler	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/log/Log	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/log/LogCategory	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/log/LogHandler	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/log/LogLevel	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/log/TinyRemapperLoggerAdapter	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/util/log/TinyRemapperLoggerAdapter$1	0.16.14,0.20.1	0.15.11	
+net/fabricmc/loader/impl/util/mappings/FilteringMappingVisitor	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/util/mappings/MixinIntermediaryDevRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/mappings/MixinRemapper	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/mappings/TinyRemapperMappingsHelper	0.15.11	0.16.14,0.20.1	
+net/fabricmc/loader/impl/util/version/SemanticVersionImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/version/StringVersion	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/version/VersionIntervalImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/version/VersionParser	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/version/VersionPredicateParser	0.15.11,0.16.14,0.20.1		0.20.1
+net/fabricmc/loader/impl/util/version/VersionPredicateParser$AnyVersionPredicate	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/version/VersionPredicateParser$MultiVersionPredicate	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/impl/util/version/VersionPredicateParser$SingleVersionPredicate	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/language/JavaLanguageAdapter	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/language/JavaLanguageAdapter$1	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/language/LanguageAdapter	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/language/LanguageAdapter$MissingSuperclassBehavior	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/language/LanguageAdapter$Options	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/language/LanguageAdapter$Options$Builder	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/language/LanguageAdapterException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/launch/FabricClientTweaker	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/launch/FabricServerTweaker	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/launch/common/FabricLauncher	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/launch/common/FabricLauncherBase	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/launch/knot/KnotClient	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/launch/knot/KnotServer	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/launch/server/FabricServerLauncher	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/metadata/EntrypointMetadata	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/metadata/LoaderModMetadata	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/metadata/MapBackedContactInformation	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/util/DefaultLanguageAdapter	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/util/UrlConversionException	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/util/UrlUtil	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/util/version/SemanticVersionImpl	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/util/version/SemanticVersionPredicateParser	0.15.11,0.16.14,0.20.1		
+net/fabricmc/loader/util/version/VersionParsingException	0.15.11,0.16.14,0.20.1		

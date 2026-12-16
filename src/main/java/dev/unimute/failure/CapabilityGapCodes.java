@@ -1053,6 +1053,26 @@ public final class CapabilityGapCodes {
     }
 
     /**
+     * 缺口族的归口：这一族的债<b>主要落在哪一层路径上</b>。报告里读的人据此知道该派给谁。
+     *
+     * <p>为什么不放进家族枚举自己：{@code Family} 回答的是「这一族的码归哪一类能力」，
+     * 而「归哪一层修」是随产出点漂移的事实（同一个族的码可能从两层产出）。写在这里是为了让
+     * {@link #FAMILIES} 之外还有一处<b>按名字</b>读族的地方——否则族表只有一张按码字符串查的映射表，
+     * 审计与人都看不到「这一族真的被谁用着」。新增一族而不写这里，switch 不穷举，编译期就红。
+     */
+    public static String laneOf(Family family) {
+        return switch (family) {
+            case DIAGNOSTIC_SIDE, RESOURCE_SIDE -> "L1";
+            case ACCESS_WIDENER, ENTRYPOINT_SLOT, INJECTOR, LANGUAGE_ADAPTER, MIXIN_PLUGIN, NESTED_JAR,
+                    REQUIRE_COUNT, SOURCE_SIDE -> "L2";
+            case INDEX_SIDE, MEMBER_NAMESPACE -> "L3";
+            case HANDLER_COERCION, INJECT_LAYER, SELECTOR_ARBITRATION, SLICE_FORM, SLOT_RESOLUTION -> "L4";
+            case ACCESS_TRANSFORMER, ARG_TRANSFORM, ENTRYPOINT_ARGUMENT, HOST_LEVEL, HOST_SIDE,
+                    INJECTION_SURFACE, RENDER_TIER -> "L5";
+        };
+    }
+
+    /**
      * 缺口归属的两级：这一条债<b>点不点得名</b>。
      *
      * <p>为什么不并进 {@link Code}：级别是<b>行的属性</b>，不是码的属性——同一条码在归属数据接上之前

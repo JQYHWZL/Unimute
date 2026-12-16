@@ -73,7 +73,7 @@ public final class LoaderIdentity {
         Map<String, String> table = table();
         String version = table.get(id);
         if (version == null) {
-            throw new IllegalStateException("VERSION_IDENTITY_ABSENT: 契约 " + CONTRACT + "（读自 " + source
+            throw new IllegalStateException(dev.unimute.failure.Refusals.VERSION_IDENTITY_ABSENT + ": 契约 " + CONTRACT + "（读自 " + source
                     + "）里没有身份 " + id + "；已有身份 " + new java.util.TreeSet<>(table.keySet())
                     + "。不猜一个版本号——猜出来的数字会让模组按错误版本分支");
         }
@@ -203,7 +203,7 @@ public final class LoaderIdentity {
 
     private static JsonNode readContract() {
         Located found = locate().orElseThrow(() -> new IllegalStateException(
-                "VERSION_IDENTITY_ABSENT: 找不到版本声明表 " + CONTRACT + "；找过 classpath:" + CONTRACT
+                dev.unimute.failure.Refusals.VERSION_IDENTITY_ABSENT + ": 找不到版本声明表 " + CONTRACT + "；找过 classpath:" + CONTRACT
                         + "、" + PROPERTY + "、" + "unimute.repoRoot/…、" + Path.of(CONTRACT).toAbsolutePath()
                         + "。不返回默认版本号——编出来的版本会让模组按错误版本分支"));
         source = found.label();
