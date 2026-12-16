@@ -54,3 +54,35 @@ assertArrayEquals(HostClassLoader.shimBytes("net/fabricmc/api/ModInitializer").o
 - 本文只给判据形态，不改 `host/**`，不改既有用例（三条用例的归属在 host 侧，由它的写者改）。
 - `VersionIdentityAbsentCodeTest#aContractThatDropsTheMcpRowThrowsTheRegisteredCode`（`NoSuchFieldException: versions`，
   `:95` 反射读的私有字段已改名）**与本议题无关**，归 161 那批。
+
+---
+
+# fixture 规格：反向一向（模组不带 ⇒ 垫片兜底）怎么造
+
+**先说事实**：语料里**没有现成输入**——`handoffs/fabric-api-overlapping-shims.tsv` 实测
+`net/fabricmc/fabric/**` 我们垫的 75 个类上游 fabric-api 0.92.12 **全都有**（overlap 75 / ours-only 0）。
+所以这一向必须**造**。两形状都行，第 1 种最省事。
+
+## 形状 1：最小 mod jar（推荐）
+
+| 项 | 内容 |
+| --- | --- |
+| 文件 | `@TempDir` 里现造一只 `.jar`，条目只有 `fabric.mod.json`（`{"schemaVersion":1,"id":"fixture","version":"1.0.0"}`），**不含任何 `.class`** |
+| 探针 | `net/fabricmc/api/ModInitializer`（身份族，垫片必须赢） |
+| 期望 | `host.loadClass("net.fabricmc.api.ModInitializer")` 成功；读回字节 **等于** `HostClassLoader.shimBytes("net.fabricmc.api.ModInitializer")` |
+| 对照 | 同一棵树上再跑一次「模组自带同名类」的 fixture（见 `handoffs/mod-first-test-inputs.md` ①），两条的**唯一变量是模组带不带这个类** |
+
+## 形状 2：截断的真 fabric-api
+
+| 项 | 内容 |
+| --- | --- |
+| 文件 | 把 `fabric-api-0.92.12+1.20.1.jar` 里的 `fabric-renderer-api-v1-0.92.12.jar` 整只**去掉**再打一只 |
+| 探针 | `net/fabricmc/fabric/api/renderer/v1/Renderer` |
+| 期望 | 上游这份没有该类 ⇒ 由我们的垫片供字节（字节 == `shimBytes`） |
+| 注意 | 这条**只造输入、不下载**：截断在测试里对 `@TempDir` 的副本做，别改 corpus 原件 |
+
+## 两种形状都要求的断言形态
+
+1. **字节相等**（全量 sha256 / `assertArrayEquals`），不用 `getClassLoader()`、不用类名——理由同上文「不变量 B」；
+2. **成对出现**：同一 FQN 的「模组带」与「模组不带」两条必须在同一个测试类里，否则「唯一变量是模组带不带」这句话没人能核；
+3. 反例（判据不是常量）：把 fixture 里**加上**同名类后，同一条断言必须变红——这条证明判据真的在看「谁供字节」。
