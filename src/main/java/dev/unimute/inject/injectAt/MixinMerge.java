@@ -293,18 +293,18 @@ public final class MixinMerge {
         //     fabric 在 `<clinit>` 的 TAIL 上用它重写 vanilla 的 CODEC。**不认 @Mutable 才是破坏上游语义**。
         //   · 没标 `@Mutable` ⇒ 上游也不许写，带码拒绝（我们无权替它决定改原版字段的修饰符）。
         Set<String> clearFinal = new TreeSet<>();
-        for (String field : closure.written()) {
+        Map<String, String> writtenFields = new TreeMap<>(fieldNames);
+        writtenFields.keySet().retainAll(closure.written());
+        for (Map.Entry<String, String> writtenField : writtenFields.entrySet()) {
+            String field = writtenField.getKey();
             Member declared = tree.member(field);
-            String emitted = fieldNames.getOrDefault(field, declared == null ? null : declared.name());
-            if (emitted == null) {
-                continue;
-            }
+            String emitted = writtenField.getValue();
             String descriptor = declared.descriptor();
             Member onHost = host.members().get(emitted + descriptor);
-            if (onHost == null || onHost.kind() != Member.Kind.FIELD) {
-                continue;
-            }
-            if ((onHost.access() & Opcodes.ACC_STATIC) == 0 || (onHost.access() & Opcodes.ACC_FINAL) == 0) {
+            boolean hostFieldIsFinal = onHost != null && onHost.kind() == Member.Kind.FIELD
+                    && (onHost.access() & Opcodes.ACC_STATIC) != 0
+                    && (onHost.access() & Opcodes.ACC_FINAL) != 0;
+            if (!hostFieldIsFinal) {
                 continue;
             }
             if (declared.mutable()) {
