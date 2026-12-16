@@ -136,3 +136,27 @@ EXTRA net/minecraftforge/common/util/JsonUtils$1#getRawType()Ljava/lang/reflect/
 - 每版本的 artifact 语料 → 引用热度（`--weights` 口径）。目前只有 1.20.1 的语料，
   所以「按引用面热度排」现在只能排在 1.20.1 这一条线上。
 - fml / eventbus / forgespi 三族模块（在上游是独立 jar，本表未含）。
+
+## 生成器方法论：按擦除描述符补上层抽象方法必漏三类（2026-12-16，UNIM-188）
+
+`make_shims.py` 的 `inherited_abstract()` 只镜像「上游这个类自己声明的成员」，而抽象方法常挂在父类/接口链上，
+需要在子类补一条覆盖（否则「不是抽象的，并且未覆盖抽象方法」）。**按擦除后的描述符判/补，这三类必错**——
+这是 7 条成员级 `compileJava` 冲突（`ForgeLootTableProvider` / `LootModifierManager` / `AABBTicket`）的根因：
+
+1. **上层已有实现体**（非合成、`code=True`，含 `final`）仍被当抽象补出 → 覆盖 `final` 报错或返回型不兼容。
+   实例：`class_2438.method_10321`（FINAL 具体）、`class_4080.method_25931`（FINAL 具体）。
+2. **泛型抽象方法被擦成 `Object`，认不出子类已用实参覆盖** → 重复补一条同擦除方法，名称冲突。
+   实例：`SimpleTicket<T>.matches(T)` 擦成 `matches(Object)`，而子类已声明 `matches(class_243)`。
+3. **补出的签名用擦除类型而非代入后的类型** → 覆盖失败。实例：`class_4080.method_18788` 的 `TT;` 应为 `Map<…>`。
+
+判据（只向保守方向收，绝不多写成员）：
+
+- 上层任何 `code=True` 且**非合成**的同擦除键方法 → 不补；
+- 沿继承路径把类签名的类型实参代入后，本类已声明覆盖 → 不补；
+- 其余用**代入后的源码签名**补；代入后仍残留未绑定类型变量 → **整类跳过并点名宿主成员**
+  （`inherited-abstract-unsubstitutable:owner#member`），不产出编不过的源码。
+
+**合成桥 ≠ 具体实现**：`class_4309.method_18789(...)Object` 是合成桥，javac 不认它实现了返回 `T`（`T=Map`）的抽象方法——
+把合成方法当「已实现」会漏补。`--selfcheck` 为此配了「泛型代入」与「代入不出」两条正反例。
+
+判「编译器能不能接受」时，判据输入必须是编译器实际看的那份产物（`build/at-view/*-widened.jar`），不是 `libs/` 那份。
