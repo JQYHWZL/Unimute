@@ -78,18 +78,90 @@ public final class MappingLibrary {
      *                                             （{@value MappingTables#SHA_MISMATCH_CODE}）
      */
     public static MappingLibrary open(String version, String... namespaces) throws IOException {
-        if (namespaces.length == 0) {
-            throw new IllegalArgumentException(
-                    "open 至少要一个命名空间：命名空间决定取哪张表，空集只能靠猜");
+        return switch (find(version, namespaces)) {
+            case Resolution.Hit hit -> hit.library();
+            case Resolution.Absent absent -> throw new MappingTables.MissingTableException(
+                    absent.code(), absent.detail());
+        };
+    }
+
+    /**
+     * 「打开」的两态：命中，或缺席（带码 + 证据）。
+     *
+     * <p>缺席为什么是值而不是异常：它是**这次没有表**这个事实，不是程序出错。消费方（SRG 合成链、类级投影）
+     * 对它的结局是「如实记一笔、然后按没有投影继续走」，而 try/catch 会把这个结局伪装成「异常被吞」——
+     * 本仓的静态检查（SC002/SC004）正是靠这一点抓「静默降级」，所以这里把两态做成类型。
+     * **字节与清单对不上**不走这条路：那是加载器缺陷，照样抛（{@code RefusedException}）。
+     */
+    public sealed interface Resolution {
+
+        record Hit(MappingLibrary library) implements Resolution {}
+
+        record Absent(String code, String detail) implements Resolution {}
+    }
+
+    /** 按版本打开的两态版本；缺席返回 {@link Resolution.Absent}，不抛。 */
+    public static Resolution find(String version, String... namespaces) throws IOException {
+        List<Entry> entries = manifestEntries();
+        java.util.Optional<Entry> selected = lookup(entries, version, List.of(namespaces));
+        if (selected.isEmpty()) {
+            return new Resolution.Absent(MappingTables.ABSENT_CODE,
+                    absenceDetail(entries, version, List.of(namespaces)));
         }
+        return new Resolution.Hit(new MappingLibrary(version, load(selected.get())));
+    }
+
+    /**
+     * 不给版本号的入口：**清单里只有一个版本声明了这组命名空间**时才用，其它情况一律拒绝。
+     *
+     * <p>为什么需要它：{@code convert} 那一栏的消费方（SRG 两表合成链、官方名→intermediary 类级投影）
+     * 在调用点拿不到目标版本——它们按制品逐个跑，版本是装配层的事。此前它们靠「文件名前缀唯一」来选表，
+     * 那正是这条改造要消掉的「按名字猜」。这里把猜测换成一条判据：**清单里只有一版这么声明，才认那一版**；
+     * 多版声明就列出来拒绝，因为「挑一版」在数据层是没有依据的。
+     */
+    public static MappingLibrary openDeclared(String... namespaces) throws IOException {
+        return switch (findDeclared(namespaces)) {
+            case Resolution.Hit hit -> hit.library();
+            case Resolution.Absent absent -> throw new MappingTables.MissingTableException(
+                    absent.code(), absent.detail());
+        };
+    }
+
+    /** 按「清单里唯一声明了这组命名空间的那一版」打开的两态版本；缺席返回 {@link Resolution.Absent}，不抛。 */
+    public static Resolution findDeclared(String... namespaces) throws IOException {
+        List<Entry> entries = manifestEntries();
+        Set<String> wanted = new LinkedHashSet<>(List.of(namespaces));
+        Set<String> versions = new TreeSet<>();
+        for (Entry entry : entries) {
+            if (entry.namespaces().containsAll(wanted)) {
+                versions.add(entry.version());
+            }
+        }
+        if (versions.size() != 1) {
+            return new Resolution.Absent(
+                    MappingTables.ABSENT_CODE,
+                    versions.isEmpty()
+                            ? "语义清单 " + MANIFEST_FILE + " 里没有任何一张表同时含 " + wanted
+                                    + "；清单登记过的版本=" + versions(entries)
+                            : "语义清单 " + MANIFEST_FILE + " 里 " + versions + " 这几个版本都声明了 " + wanted
+                                    + "：不给版本号就无法定哪一版");
+        }
+        return find(versions.iterator().next(), namespaces);
+    }
+
+    private static String absenceDetail(List<Entry> entries, String version, List<String> namespaces) {
+        return "语义清单 " + MANIFEST_FILE + " 里没有版本 " + version + " 且同时含 " + namespaces + " 的表；"
+                + "清单登记过的版本=" + versions(entries) + "，这个版本的表=" + files(
+                        entries.stream().filter(entry -> entry.version().equals(version)).toList());
+    }
+
+    private static List<Entry> manifestEntries() throws IOException {
         MappingTables.Found manifest = MappingTables.findNamed(MANIFEST_FILE)
                 .orElseThrow(() -> new MappingTables.MissingTableException(
                         MappingTables.ABSENT_CODE,
                         "libs/maps/" + MANIFEST_FILE + " 读不到：没有语义清单就无从知道「哪个版本用哪张表」，"
                                 + "而按文件名猜正是这条改造要消掉的做法"));
-        List<Entry> entries = parse(manifest.text(), manifest.label());
-        Entry selected = select(entries, version, List.of(namespaces));
-        return new MappingLibrary(version, load(selected));
+        return parse(manifest.text(), manifest.label());
     }
 
     /** 这个库服务的目标 Minecraft 版本。 */
@@ -105,6 +177,17 @@ public final class MappingLibrary {
     /** 选中那张表的语义 + 事实（清单里写的与表里数的）。 */
     public TableFact table() {
         return table.fact();
+    }
+
+    /**
+     * 选中那张表的**解析视图**（tiny 后端的唯一解析实现：{@code fromTinyV2AllPairs}）。
+     *
+     * <p>给「要把两张表联结起来」的消费方（SRG 的两表合成链）用：它需要按源命名空间取成员行，
+     * 而四个查询是「按类问」的，表达不了一次跨两表的联结。给视图而不是给原文，是为了不让消费方
+     * 再写一份 tiny 解析——这一栏本来就有六份，改造的目的就是减，不是加。
+     */
+    public HostNameMappings.NamespaceViews views() {
+        return table.views;
     }
 
     /**
@@ -271,15 +354,15 @@ public final class MappingLibrary {
         return List.copyOf(values);
     }
 
-    /** 选择规则见 {@link #open}；「不猜」在这里落地。 */
-    private static Entry select(List<Entry> entries, String version, List<String> namespaces) {
+    /** 选择规则见 {@link #open}；「不猜」在这里落地。多个同样好的候选仍然抛（那是我们的数据自相矛盾）。 */
+    private static java.util.Optional<Entry> lookup(List<Entry> entries, String version, List<String> namespaces) {
         Set<String> wanted = new LinkedHashSet<>(namespaces);
         List<Entry> sameVersion = entries.stream().filter(entry -> entry.version().equals(version)).toList();
         List<Entry> exact = sameVersion.stream()
                 .filter(entry -> new LinkedHashSet<>(entry.namespaces()).equals(wanted))
                 .toList();
         if (exact.size() == 1) {
-            return exact.get(0);
+            return java.util.Optional.of(exact.get(0));
         }
         if (exact.size() > 1) {
             throw new IllegalStateException("语义清单里有两行命名空间完全相同（" + files(exact)
@@ -289,19 +372,13 @@ public final class MappingLibrary {
                 .filter(entry -> entry.namespaces().containsAll(wanted))
                 .toList();
         if (containing.size() == 1) {
-            return containing.get(0);
+            return java.util.Optional.of(containing.get(0));
         }
         if (!containing.isEmpty()) {
             throw new IllegalStateException("语义清单里有多张表都含 " + wanted + "（" + files(containing)
                     + "）：不猜哪一张，请把命名空间写全到刚好一对");
         }
-        throw new MappingTables.MissingTableException(
-                MappingTables.ABSENT_CODE,
-                "语义清单 " + MANIFEST_FILE + " 里没有版本 " + version + " 且同时含 " + wanted + " 的表；"
-                        + "清单里登记过的版本=" + versions(entries) + "，"
-                        + (sameVersion.isEmpty()
-                                ? "这个版本一行都没有"
-                                : "这个版本的表=" + files(sameVersion)));
+        return java.util.Optional.empty();
     }
 
     private static List<String> files(List<Entry> entries) {
