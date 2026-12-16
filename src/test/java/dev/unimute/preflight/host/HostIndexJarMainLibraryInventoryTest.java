@@ -53,7 +53,34 @@ class HostIndexJarMainLibraryInventoryTest {
         assertTrue(stdout.contains("coverage=HOST_COMPLETE"), "没有真缺件才允许说 COMPLETE：" + stdout);
     }
 
-    /** 缺件仍然必须拒：整个 group:artifact 一个版本都没有时，不许靠「归位」蒙混过去。 */
+    /**
+     * 调用方给了台账（CI 走这条）时，**缺件由那份台账判**，这一侧不再自己拒。
+     *
+     * <p>真实形态：netty 的 {@code linux-aarch_64} 变体在版本 json 里带着 {@code downloads.artifact.path}
+     * （所以按「有 artifact 就是我们的目标」进分母），但本机库根下没有它，拉库脚本把它按规则排除并记
+     * {@code excluded-by-rule}。这一侧照坐标再判一次缺件，整次索引生成就会拒绝——同一份判断两处实现。
+     */
+    @Test
+    void aCallerSuppliedLedgerDecidesMissingInsteadOfUs(@TempDir Path directory) throws IOException {
+        Path root = Files.createDirectories(directory.resolve("libs"));
+        writeJar(root.resolve(LIBRARY_PATH), "com/example/liba/Thing.class");
+        Path ledger = directory.resolve("caller-ledger.tsv");
+        Files.writeString(
+                ledger,
+                "coordinate\tstatus\treason\tpath\n"
+                        + "com.example:liba\tincluded\t\t" + LIBRARY_PATH + "\n"
+                        + "io.netty:netty-transport-native-epoll\texcluded-by-rule\tnatives-platform\t\n",
+                StandardCharsets.UTF_8);
+
+        String stdout = runWithLedger(directory, root, ledger);
+
+        assertTrue(stdout.contains("libraries.manifest=present"), "台账必须被读进来：" + stdout);
+        assertTrue(stdout.contains("coverage=HOST_COMPLETE"),
+                "调用方的台账说没有缺件（natives 属规则内排除），这一侧不许改判：" + stdout);
+        assertTrue(stdout.contains("excluded-by-rule=1"), "排除的那一条要能被读到：" + stdout);
+    }
+
+    /** 缺件仍然必须拒：整个 group:artifact 一个版本都没有、且没有调用方台账时，不许靠「归位」蒙混过去。 */
     @Test
     void missingLibraryRefusesToProduceAnIndex(@TempDir Path directory) throws IOException {
         Path root = Files.createDirectories(directory.resolve("libs"));
@@ -109,6 +136,52 @@ class HostIndexJarMainLibraryInventoryTest {
 
     private static String run(Path directory, Path libraryRoot, String missingLibraries, String... libraries)
             throws IOException {
+        Path[] inputs = inputs(directory, libraryRoot, libraries);
+        ByteArrayOutputStream sink = new ByteArrayOutputStream();
+        int code = HostIndexJarMain.run(
+                new String[] {
+                    inputs[0].toString(),
+                    "intermediary",
+                    inputs[1].toString(),
+                    directory.resolve("index.jar").toString(),
+                    "--library-version-json",
+                    inputs[2].toString(),
+                    "--library-root",
+                    libraryRoot.toString(),
+                    "--missing-libraries",
+                    missingLibraries
+                },
+                new PrintStream(sink, true, StandardCharsets.UTF_8),
+                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
+        assertEquals(HostIndexJarMain.EXIT_PLANNED, code, "这一路必须做完：" + sink);
+        return sink.toString(StandardCharsets.UTF_8);
+    }
+
+    /** 同一份最小制品，但把调用方的台账也传进去（CI 就是这样跑的）。 */
+    private static String runWithLedger(Path directory, Path libraryRoot, Path ledger) throws IOException {
+        Path[] inputs = inputs(directory, libraryRoot, LIBRARY);
+        ByteArrayOutputStream sink = new ByteArrayOutputStream();
+        int code = HostIndexJarMain.run(
+                new String[] {
+                    inputs[0].toString(),
+                    "intermediary",
+                    inputs[1].toString(),
+                    directory.resolve("index.jar").toString(),
+                    "--library-version-json",
+                    inputs[2].toString(),
+                    "--library-root",
+                    libraryRoot.toString(),
+                    "--library-manifest",
+                    ledger.toString()
+                },
+                new PrintStream(sink, true, StandardCharsets.UTF_8),
+                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
+        assertEquals(HostIndexJarMain.EXIT_PLANNED, code, "这一路必须做完：" + sink);
+        return sink.toString(StandardCharsets.UTF_8);
+    }
+
+    /** 夹具三件：客户端 jar、映射表、版本 json。{@code run} 与 {@code runWithLedger} 共用。 */
+    private static Path[] inputs(Path directory, Path libraryRoot, String... libraries) throws IOException {
         Path classes = directory.resolve("classes");
         HostIndexNamespaceAliasTest.writeClass(classes, "net/minecraft/class_100", "method_1()V");
         Path clientJar = classJar(directory.resolve("client.jar"), classes);
@@ -127,25 +200,8 @@ class HostIndexJarMainLibraryInventoryTest {
         }
         json.append("]}");
         Files.writeString(versionJson, json.toString(), StandardCharsets.UTF_8);
-
-        ByteArrayOutputStream sink = new ByteArrayOutputStream();
-        int code = HostIndexJarMain.run(
-                new String[] {
-                    clientJar.toString(),
-                    "intermediary",
-                    naming.toString(),
-                    directory.resolve("index.jar").toString(),
-                    "--library-version-json",
-                    versionJson.toString(),
-                    "--library-root",
-                    libraryRoot.toString(),
-                    "--missing-libraries",
-                    missingLibraries
-                },
-                new PrintStream(sink, true, StandardCharsets.UTF_8),
-                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
-        assertEquals(HostIndexJarMain.EXIT_PLANNED, code, "这一路必须做完：" + sink);
-        return sink.toString(StandardCharsets.UTF_8);
+        Files.createDirectories(libraryRoot);
+        return new Path[] {clientJar, naming, versionJson};
     }
 
     private static Path classJar(Path jarFile, Path classesRoot) throws IOException {
