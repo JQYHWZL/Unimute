@@ -3972,5 +3972,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/AbandonedInjectionSummaryTest.java", "src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java", "src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java", "src/test/java/net/minecraftforge/common/capabilities/CapabilityStateDispatchTest.java" ],
     "removed" : [ ],
     "reason" : "批 361e2 合并冻结：#796 放弃注入摘要 + #798 能力成员状态与 ForgeCapabilityMembers/HostPatches + #795 渲染器 API 垫片；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/AbandonedInjectionSummaryTest.java、src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java、src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java、src/test/java/net/minecraftforge/common/capabilities/CapabilityStateDispatchTest.java；挂 CLS-006"
+  }, {
+    "seq" : 364,
+    "version" : "1.2.390",
+    "manifestSha256" : "2e301a784e55b153786f073b8a632d2dd042e0344fa9db7000a43e596cb65f24",
+    "anchorSha256" : "8cdf091eb124ec14ab137a2a809fee9f384442b70428e8a40d16708f3763e863",
+    "previousEntrySha256" : "840b38c69da7a0885e0fc0eb0c02fdbb826d8cdc035feb87acc09477a9f0d9a2",
+    "commit" : "d23ec918c97dbb1623e388e6624a46d733b1e3fb",
+    "parentCommit" : "3445734ddd2bcd5ed22a6030ef01472e0924bfc1",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java", "src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java", "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java", "src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java", "src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java", "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java", "src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 361f 合并冻结：#800 映射表 jar 解析与 loader-dist 回读核 sha + #794 三笔后续（普查脚本与交接表）+ #775 版本表现场生成物搬出随仓目录与 ProfileSpecs；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/MappingLibraryJarResolutionTest.java、src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java、src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java、src/test/java/dev/unimute/preflight/version/VersionTablesMaterializationTest.java；挂 CLS-006"
   } ]
 }
