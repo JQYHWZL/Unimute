@@ -81,10 +81,5 @@ public class DungeonHooks {
             }
             return other instanceof DungeonMob mob && mob.type == type;
         }
-
-        @Override
-        public int hashCode() {
-            return type.hashCode();
-        }
     }
 }
