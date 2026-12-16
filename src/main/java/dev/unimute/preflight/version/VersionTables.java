@@ -105,6 +105,25 @@ public final class VersionTables {
         return absent;
     }
 
+    /**
+     * 每条登记的现状，一行一条（`table.materialized=true|false version=… namespace=…`）。
+     *
+     * <p>给台账用：装载摘要与报表要能说清「这次我们手上有没有这张表、没有的那张叫什么理由」。
+     * 它**不做判定**——缺席该不该拒绝由 {@link #table(String, String)} 回答，这一栏只负责把现状摊开，
+     * 免得报表侧各自去猜「这张表在不在」。
+     */
+    public List<String> materialization() {
+        java.util.TreeSet<String> lines = new java.util.TreeSet<>();
+        for (Map.Entry<String, String> entry : absent.entrySet()) {
+            lines.add("table.materialized=false version=" + entry.getKey() + " reason=" + entry.getValue());
+        }
+        for (Loaded loaded : tables.values()) {
+            lines.add("table.materialized=true version=" + loaded.table().identity().version() + "/"
+                    + loaded.table().identity().namespace());
+        }
+        return List.copyOf(lines);
+    }
+
     /** 这个 (版本, 命名空间) 的缺席理由；有表、或清单里根本没有这个条目时为空。别名先折成规范名。 */
     public java.util.Optional<String> absent(String version, String namespace) {
         return java.util.Optional.ofNullable(absent.get(canonical(version) + "/" + namespace));

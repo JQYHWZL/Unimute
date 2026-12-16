@@ -468,7 +468,19 @@ public record MappingProfile(
      * 那边是「我们能答什么版本」的身份声明，这边是「我们真的有一份档案」的实现清单。
      * 两者的关系由用例钉住（每个 key 都必须是声明过的版本），谁也别想偷偷多出或少掉一格。
      */
-    private static final Map<String, MappingProfile> BY_VERSION = Map.of("1.20.1", minecraft1201());
+    /**
+     * 档案从数据目录读，不再是一段段手写代码——「版本是数据」这条规矩落到档案这一层的结果。
+     *
+     * <p>**不在这里缓存**：缓存一份静态快照会让「装上一个新版本的档案」必须重启进程，也会让
+     * {@code -Dunimute.profiles.dir} 在同一个进程里改不了；而档案是判据的输入，输入的来历必须当次可查。
+     * 一次读取是两份几千字节的 JSON，比「读到哪一份说不清」便宜得多。
+     *
+     * <p>读不到时不抛：静态初始化里抛会让整条类加载链崩掉，症状与「这个版本我们没实现」分不开。
+     * 空表 + {@link #requireForVersion(String)} 的带码拒绝才是可读的结局。
+     */
+    private static Map<String, MappingProfile> byVersion() {
+        return dev.unimute.preflight.version.ProfileSpecs.all();
+    }
 
     /**
      * 按 MC 版本取一份档案。
@@ -480,12 +492,20 @@ public record MappingProfile(
      */
     public static Optional<MappingProfile> forVersion(String minecraftVersion) {
         String key = requireText(minecraftVersion, "minecraftVersion").trim();
-        return Optional.ofNullable(BY_VERSION.get(key));
+        return Optional.ofNullable(byVersion().get(key));
     }
 
-    /** 真有档案的版本清单（升序）。消费方拿它做「不支持」的拒绝文案，不许自己另写一份。 */
+    /**
+     * 真有档案的版本清单（升序）。消费方拿它做「不支持」的拒绝文案，不许自己另写一份。
+     *
+     * <p><b>这一栏的含义是「我们真能服务这一版」，不是「我们手上有一份档案」。</b>
+     * 把还不能服务的版本列进来，等于对玩家承诺「我们能服务它」——那是另一种假绿：
+     * 拒绝文案会说「已支持」，运行起来却缺垫片、缺语料、缺引导链。
+     * 先写好但还不能服务的档案放 `libs/version-tables/profiles/`（数据，不进 classpath 索引），
+     * 等管线真能服务时把索引指过去。
+     */
     public static Set<String> supportedVersions() {
-        return java.util.Collections.unmodifiableSet(new java.util.TreeSet<>(BY_VERSION.keySet()));
+        return dev.unimute.preflight.version.ProfileSpecs.supportedVersions();
     }
 
     /**
@@ -500,7 +520,8 @@ public record MappingProfile(
      */
     public static MappingProfile requireForVersion(String minecraftVersion) {
         String key = requireText(minecraftVersion, "minecraftVersion").trim();
-        return forVersion(key).orElseThrow(() -> new MissingProfile(key, supportedVersions()));
+        return forVersion(key).orElseThrow(() -> new MissingProfile(
+                key, supportedVersions(), dev.unimute.preflight.version.ProfileSpecs.describe()));
     }
 
     /**
@@ -516,8 +537,21 @@ public record MappingProfile(
 
         private final transient LoadRefusal refusal;
 
-        MissingProfile(String minecraftVersion, Set<String> supported) {
-            super("目标 Minecraft " + minecraftVersion + " 没有版本档案，现有档案 " + supported);
+        /**
+         * 公开的原因：档案加载器（{@code preflight.version.ProfileSpecs}）在另一个包里，
+         * 它缺档时要抛**同一个**拒绝（同一条码），不许自己另造一个异常让报表里出现两种「缺档」。
+         */
+        public MissingProfile(String minecraftVersion, Set<String> supported) {
+            this(minecraftVersion, supported, "");
+        }
+
+        /**
+         * 带「档案读到哪一份」的版本：缺档时要能回答「是索引里没有这一版」还是「档案目录根本没读到」。
+         * 只给 {@code ProfileSpecs} 用——它知道搜索路径与上次失败原因，装配点不知道。
+         */
+        public MissingProfile(String minecraftVersion, Set<String> supported, String detail) {
+            super("目标 Minecraft " + minecraftVersion + " 没有版本档案，现有档案 " + supported
+                    + (detail.isBlank() ? "" : "；" + detail));
             this.refusal = Refusals.refuse(new FailureClassifier.Draft(
                     Refusals.MAPPING_PROFILE_ABSENT,
                     "preflight/host/MappingProfile",
@@ -539,80 +573,10 @@ public record MappingProfile(
 
     /** 1.20.1 的真实档案：制品侧按格式分（Forge／NeoForge 是 mojmap，Fabric 是 intermediary），我们侧 intermediary。 */
     public static MappingProfile minecraft1201() {
-        Map<String, String> artifactNamespaces = new LinkedHashMap<>();
-        artifactNamespaces.put("fabric", HostMemberProjection.INTERMEDIARY);
-        artifactNamespaces.put("forge", HostMemberProjection.MOJMAP);
-        artifactNamespaces.put("neoforge", HostMemberProjection.MOJMAP);
-        Map<String, MappingSource> sources = new LinkedHashMap<>();
-        sources.put(
-                "official->intermediary",
-                new MappingSource("tiny-v2", "maps/intermediary/mappings/mappings.tiny"));
-        sources.put(
-                "official->mojmap",
-                new MappingSource("proguard", "maps/client-mappings-1.20.1.txt"));
-        Map<String, ArtifactFormat> formats = new LinkedHashMap<>();
-        formats.put(
-                "fabric",
-                new ArtifactFormat(
-                        "fabric",
-                        Set.of("fabric.mod.json"),
-                        Set.of("net/fabricmc/"),
-                        Set.of()));
-        formats.put(
-                "forge",
-                new ArtifactFormat(
-                        "forge",
-                        Set.of("META-INF/mods.toml"),
-                        Set.of("net/minecraftforge/"),
-                        Set.of(
-                                "Lnet/minecraftforge/fml/common/Mod;",
-                                "Lnet/minecraftforge/eventbus/api/SubscribeEvent;")));
-        formats.put(
-                "neoforge",
-                new ArtifactFormat(
-                        "neoforge",
-                        Set.of("META-INF/neoforge.mods.toml"),
-                        Set.of("net/neoforged/", "net/minecraftforge/"),
-                        Set.of(
-                                "Lnet/minecraftforge/fml/common/Mod;",
-                                "Lnet/minecraftforge/eventbus/api/SubscribeEvent;")));
-        return new MappingProfile(
-                "1.20.1",
-                "1.20.1",
-                artifactNamespaces,
-                HostMemberProjection.INTERMEDIARY,
-                RuntimeRemap.REQUIRED,
-                ClientMappings.PRESENT,
-                sources,
-                Set.of("mojmap"),
-                List.of(TIER_ARTIFACT_REFMAP, TIER_FORMAT),
-                List.of(
-                        new LoaderVersionLine("fabric", "fabric", List.of()),
-                        new LoaderVersionLine("fabricloader", "fabricloader", List.of()),
-                        new LoaderVersionLine(
-                                "forge",
-                                "forge",
-                                List.of(
-                                        new VersionLine("43.0", "1.19.2"),
-                                        new VersionLine("44.0", "1.19.3"),
-                                        new VersionLine("45.0", "1.19.4"),
-                                        new VersionLine("46.0", "1.20"),
-                                        new VersionLine("47.1", "1.20.1"))),
-                        new LoaderVersionLine(
-                                "minecraft",
-                                MINECRAFT_IDENTITY,
-                                List.of(new VersionLine("1.20.1", "1.20.1"))),
-                        new LoaderVersionLine(
-                                "neoforge",
-                                "neoforge",
-                                List.of(
-                                        new VersionLine("47.1", "1.20.1"),
-                                        new VersionLine("20.2", "1.20.2"),
-                                        new VersionLine("20.4", "1.20.4"),
-                                        new VersionLine("20.6", "1.20.6"),
-                                        new VersionLine("21.0", "1.21"),
-                                        new VersionLine("21.1", "1.21.1")))),
-                formats);
+        // 这一版现在是数据（`src/main/resources/dev/unimute/version/profiles/1.20.1.json`），
+        // 方法名保留只为既有调用点与对拍用例：`MappingProfileTest#profileJsonLoadsIntoTheSameProfileTheFactoryBuilds`
+        // 拿**独立的内联 JSON** 与它比，等价性由那条用例守着，不是由这段代码自证。
+        return dev.unimute.preflight.version.ProfileSpecs.require("1.20.1");
     }
 
     /**

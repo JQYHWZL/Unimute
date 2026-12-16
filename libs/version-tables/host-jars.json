@@ -1,0 +1,17 @@
+{
+  "formatVersion": 1,
+  "hostJars": [
+    {
+      "version": "1.21.1",
+      "jar": "client-intermediary-4c74a547.jar",
+      "sha256": "4c74a547f2cfbfb19bb4c129330d096181cd78f011cb5b1de271ce9727acec18",
+      "bytes": 4710090,
+      "source.jar.sha256": "499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99",
+      "source.classes": "8269",
+      "index.kind": "SKELETON",
+      "generator": "unimute-host-index/2",
+      "mapping.table": "mojmap-intermediary-d858585c.tiny",
+      "mapping.table.sha256": "d858585c9ba8daaa30f107cf6d212ab3fd93acf25a272217f5a5347ba13548ae"
+    }
+  ]
+}

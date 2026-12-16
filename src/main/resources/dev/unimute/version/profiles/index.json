@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "note": "版本档案的索引：版本键 → 资源名。这里只放**产品真能服务**的版本——supportedVersions() 会被用来答「我们不支持这一版」，把还不能服务的版本列进来等于对玩家撒谎。先写好、还不能服务的 spec 放 libs/version-tables/profiles/（数据，不进 classpath），等管线能服务时把索引指向它。加一版是加一行 + 一份 JSON，不改 Java。",
+  "profiles": [
+    {
+      "version": "1.20.1",
+      "resource": "1.20.1.json"
+    }
+  ]
+}
