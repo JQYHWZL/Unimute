@@ -1,7 +1,9 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.CapabilityGapCodes;
 import net.minecraft.class_1792;
 import net.minecraft.class_1799;
+import net.minecraft.class_1802;
 import net.minecraft.class_1309;
 import net.minecraft.class_2680;
 import net.minecraft.class_3956;
@@ -61,5 +63,65 @@ public interface IForgeItem {
      */
     default boolean canDisableShield(class_1799 stack, class_1799 shield, class_1309 entity, class_1309 attacker) {
         return attacker.method_42149();
+    }
+
+    /**
+     * {@code ItemStack} 上这个物品的能力面（对标 Forge 1.20.1 / 47.4.x 的
+     * {@code IForgeItem#initCapabilities(ItemStack, CompoundTag)}）。
+     *
+     * <p>上游默认体是 {@code ShulkerItemStackInvWrapper.createDefaultProvider(stack)}：潜影盒类型返回承载
+     * inventory 的 {@code ICapabilityProvider}，其余返回 {@code null}。那个 wrapper 我们没有
+     * （`IItemHandler` + NBT 承载 + 17 个潜影盒变体判断，是一整类），所以：
+     *
+     * <ul>
+     *   <li>非潜影盒：返回 {@code null}，**与上游一致**；</li>
+     *   <li>潜影盒命中：默认返回 {@code null} 并打一行 {@code GAP}，
+     *       形如 {@code GAP ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM item=… surface=ITEMSTACK_CAPABILITY}，
+     *       归因为**我方债**（能力缺口），继续加载；{@code --strict} 下由宿主侧读这行中止（未接线）。</li>
+     * </ul>
+     *
+     * <p><b>两处与「教科书实现」不同的地方，都有理由</b>：
+     * <ol>
+     *   <li><b>没有单独的码常量、也没有单独的去重状态类</b>。接口字段一律 {@code public static final}，
+     *       往里加常量会给公开面多一条上游没有的差异（`ShimSurfaceCompletenessTest` 记成 {@code EXTRA}）；
+     *       而在同一包里新建一个包私有持有类**同样会**多一条 `EXTRA`（实测过：`ItemCapabilityGaps` 就是这么红的）。
+     *       把状态挪到 `dev/unimute/**` 是更干净的做法，但那条路径不属于本泳道，所以这里选择内联。</li>
+     *   <li><b>每次命中都打一行，未去重</b>。没有可变静态状态（接口放不了），所以放弃了「只打一次」。
+     *       潜影盒的能力查询不频繁，一行一条换成「没有状态、没有多余类型」是更小的代价；
+     *       若将来宿主侧接 `dev.unimute/**` 的缺口台账，这一行会被合并计数，届时可去掉本方法内的重复。</li>
+     * </ol>
+     *
+     * <p>17 个变体是上游 {@code createDefaultProvider} 里被逐个比较的
+     * {@code Items.f_42224_} … {@code f_42275_}，经 `srg→intermediary` 映射成 {@code class_1802.field_xxxx}，
+     * 与上游逐个对应，不是猜的。
+     */
+    default net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(
+            class_1799 stack, net.minecraft.class_2487 nbt) {
+        class_1792 item = stack.method_7909();
+        boolean shulker = item == class_1802.field_8545
+                || item == class_1802.field_8722
+                || item == class_1802.field_8380
+                || item == class_1802.field_8050
+                || item == class_1802.field_8829
+                || item == class_1802.field_8271
+                || item == class_1802.field_8548
+                || item == class_1802.field_8520
+                || item == class_1802.field_8627
+                || item == class_1802.field_8451
+                || item == class_1802.field_8213
+                || item == class_1802.field_8816
+                || item == class_1802.field_8350
+                || item == class_1802.field_8584
+                || item == class_1802.field_8461
+                || item == class_1802.field_8676
+                || item == class_1802.field_8268;
+        if (shulker) {
+            System.out.println("GAP " + CapabilityGapCodes.Code.ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM.code()
+                    + " item=" + item
+                    + " surface=ITEMSTACK_CAPABILITY"
+                    + " —— 我们没有 ShulkerItemStackInvWrapper，潜影盒的 inventory 能力不会提供；"
+                    + "默认档返回 null 并继续加载（--strict 下应中止）");
+        }
+        return null;
     }
 }

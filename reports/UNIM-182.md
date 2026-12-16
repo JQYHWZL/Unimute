@@ -77,6 +77,42 @@ Player         (B) 1      AbstractMinecart (A) 1 HopperBlockEntity (A) 1
 > `Entity` 的 (B) 签名没有直接命中，是从 `Player`/`TamableAnimal` 引用 (B) 反推出来的——
 > 它们继承自 `Entity`，如果 `Entity` 上没有这个重载，那 2 处引用就无处可落。这条记「反推」，不记「实测」。
 
+
+## `referenced_by` 列（2026-12-17 补，Captain 要求）
+
+普查原本只有两个来源：**Forge 接口声明** + **语料调用面**。两者都会漏掉**只被我们自己的垫片调用**的那一族。
+补第三列 `referenced_by = corpus | our-shims | both`：
+
+| 成员 | owner（forge） | referenced_by | 说明 |
+| --- | --- | --- | --- |
+| `getCapability`（5 个签名） | `ItemStack` / `BlockEntity` / `Entity` | `corpus` | 20 次语料引用 |
+| `getTickTime` | `MinecraftServer` | `corpus` | 语料 0 引用（只被我们的 `TPSCommand` 用，见下） |
+| `getLastUpdateTime` | `HopperBlockEntity` | `corpus` | 语料 0 引用 |
+| **`getQueriedLootTableId`** | **`LootContext`** | **`our-shims`** | **语料 0 引用，但我们自己的垫片在调** |
+
+### 新增的那一行：`getQueriedLootTableId`
+
+证据：
+
+```
+$ javap -p -cp libs/minecraft-1.20.1-intermediary.jar net.minecraft.class_47 | grep -c getQueriedLootTableId
+0                                              ← 宿主（vanilla-intermediary）面上没有
+$ grep -rln "getQueriedLootTableId" src/main/java/net/minecraftforge/
+src/main/java/net/minecraftforge/common/loot/LootContextPatchFace.java
+src/main/java/net/minecraftforge/common/loot/LootTableIdCondition.java   ← 我们自己的垫片在调
+$ 上游 universal jar 里含该名字的类
+['net/minecraftforge/common/loot/LootTableIdCondition.class']            ← 无 IForge* 接口声明
+```
+
+- `origin` = `patch(反推)`：没有 `IForge*` 接口声明，是 Forge 给 `LootContext` 打的补丁方法；
+- **本机 `classInitProbe` 里 `net.minecraftforge.common.loot.LootTableIdCondition` 报 `NoSuchMethodError: class_47.getQueriedLootTableId()`** —— 这就是它在运行期真炸过的证据；
+- `artifacts.referencing = 0`（45 件语料里没人调），所以**只扫语料的普查会让它整条消失**。
+
+### 方法论的修正
+
+「普查有两个来源」是错的，应该是**三个**：Forge 接口声明 / 语料调用面 / **我们自己的垫片**。
+前两个都可能漏掉「只有我们自己碰」的那一族，而那一族恰好会在 `classInitProbe` 或启动期直接炸在垫片自己身上。
+
 ## 证据与边界
 
 - **两个来源都扫了**：`IForgeItem` / `IForgeBlockEntity` / `IForgeEntity` 的接口声明（来源 A）+ 45 件制品的常量池 `Methodref`/`InterfaceMethodref`（来源 B）。只扫 A 会漏掉没有接口的补丁，只扫 B 会漏掉「声明了但语料没用到」的。

@@ -48,7 +48,7 @@ import java.util.TreeSet;
  * <p>查询返回空只说明**这张表里没有这一行**。要回答「目标真的不存在」还是「我们根本没看过那个包」，
  * 用 {@link #coverage(String, String)}：{@link Coverage#UNCOVERED} 那一侧的否定不能当成事实。
  */
-public final class MappingLibrary {
+public final class MappingLibrary implements MappingQueries {
 
     /** 语义清单的文件名（与 {@code libs/maps/*.tiny} 同目录，发行物里同在 {@code META-INF/unimute/maps/}）。 */
     public static final String MANIFEST_FILE = "manifest.json";
@@ -262,8 +262,21 @@ public final class MappingLibrary {
     }
 
     /** 本库的后端；第一阶段恒为 {@value #BACKEND}。 */
+    @Override
     public String backend() {
         return BACKEND;
+    }
+
+    /** 这个后端认得哪些命名空间：直接取表头（表自己说，不由调用方喂）。 */
+    @Override
+    public List<String> namespaces() {
+        return table.views.namespaces();
+    }
+
+    /** 某个命名空间里认得哪些类名（后端自检与覆盖统计用）。 */
+    @Override
+    public Set<String> classNames(String namespace) {
+        return table.classesIn(namespace);
     }
 
     /** 选中那张表的语义 + 事实（清单里写的与表里数的）。 */
@@ -288,6 +301,7 @@ public final class MappingLibrary {
      * <p>入参点分与斜杠都收，返回**斜杠形态**（与 tiny 表内容、与 JVM 内部名同一个约定）；
      * 点分形态由调用方自己转，转换只该有一处。
      */
+    @Override
     public Optional<String> classIn(String namespace, String className) {
         String internal = canonical(className);
         return table.classesIn(namespace).contains(internal) ? Optional.of(internal) : Optional.empty();
@@ -300,6 +314,7 @@ public final class MappingLibrary {
      * {@link IllegalArgumentException}（{@code NAMESPACE_PAIR_ABSENT}）——「这一对不存在」与
      * 「这个类没映射」是两种事，折成一个空值会让下游把缺表读成缺名字。
      */
+    @Override
     public Optional<String> project(String from, String to, String className) {
         String internal = canonical(className);
         table.requireKnown(from);
@@ -367,6 +382,7 @@ public final class MappingLibrary {
      * <p>名字与描述符都是该命名空间的写法，种类由描述符形态判定（{@code (} 开头是方法）——
      * tiny 的 {@code m}/{@code f} 行本来就是靠这个分的，而按 {@code pair()} 装出来的表两种成员共用一份 map。
      */
+    @Override
     public List<MemberFact> members(String namespace, String className) {
         return table.membersIn(namespace, canonical(className));
     }
@@ -377,6 +393,7 @@ public final class MappingLibrary {
      * <p>{@link Coverage#UNCOVERED} 的意思只有一个：**我们没看过那个包**，所以从这张表里查不到东西不构成
      * 「它不存在」的证据。这正是 {@code ViewCoverage} 三档里的第三档，不许折进「不存在」。
      */
+    @Override
     public Coverage coverage(String namespace, String prefix) {
         return table.coverage(namespace, canonical(prefix));
     }

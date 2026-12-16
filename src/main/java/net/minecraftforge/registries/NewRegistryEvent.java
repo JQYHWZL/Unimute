@@ -66,6 +66,6 @@ public class NewRegistryEvent extends Event implements IModBusEvent {
 
     @Override
     public String toString() {
-        return "NewRegistryEvent";
+        return "RegistryEvent.NewRegistry";
     }
 }
