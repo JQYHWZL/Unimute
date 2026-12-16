@@ -313,8 +313,10 @@ public final class MixinMerge {
             }
             if (declared.mutable()) {
                 clearFinal.add(emitted + descriptor);
-                renameSink.accept("host field made mutable " + hostInternal + "#" + emitted + descriptor
-                        + " (declaredBy=" + tree.declarerOf(field) + " @Shadow @Mutable)");
+                // 「我们做了选择就必须出现在台账里」：摘 final 是可见的，带码、带类、字段、请求者与依据。
+                renameSink.accept(dev.unimute.failure.LedgerCodes.HOST_FIELD_FINAL_DROPPED
+                        + " class=" + hostInternal + " field=" + emitted + descriptor
+                        + " mixin=" + tree.declarerOf(field) + " basis=@Shadow @Mutable");
                 continue;
             }
             return new Refused(TransformRejectionCode.MERGE_FINAL_FIELD_WRITE,
