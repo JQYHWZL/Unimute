@@ -1,5 +1,8 @@
 package dev.unimute.convert;
 
+import dev.unimute.preflight.host.HostNameMappings;
+import dev.unimute.preflight.host.MappingLibrary;
+import dev.unimute.preflight.host.MappingTables;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -44,7 +47,8 @@ import java.util.Optional;
  * <h2>映射表从哪来，以及「表不在」与「表坏了」的区别</h2>
  *
  * <p>位置按序取第一个存在的：{@code -Dunimute.srgMapping=<路径>}、环境变量 {@code UNIMUTE_SRG_MAPPING}、
- * 仓库 {@code libs/srg_to_official_1.20.1.tsrg}、Forge 的 gradle 缓存。四种都没有 ⇒ 退到两表合成链：
+ * 仓库 {@code libs/srg_to_official_1.20.1.tsrg}。**用户目录里的 gradle 缓存不再是候选**（见
+ * {@code resolveSource} 的理由：那让结论随机器变）。三档都没有 ⇒ 退到两表合成链：
  * 从当前工作目录起向上找 {@code libs/maps/}（随仓数据的布局）；还找不到才是 {@link Optional#empty()}，
  * 调用方保留「我们投影不了、逐条记缺口」的旧行为。
  *
@@ -140,23 +144,34 @@ public final class SrgMapping {
     }
 
     /**
-     * 两表合成链的表从哪儿来：只经 {@code preflight/host/MappingTables}（classpath 优先，
-     * 文件系统只在显式开发开关下）。多一个读取点，就会再出现「表在发行物里、产品一次也没读它」。
+     * 两表合成链的表从哪儿来：只经 {@link MappingLibrary}——清单选表、字节 sha256、表头命名空间都由库核。
+     *
+     * <p>此前这里直接问 {@code MappingTables} 要两张表的原文，再自己解析。现在「哪两张表」由清单回答
+     * （命名空间集合唯一命中一版才认），「字节对不对」由库核，本类只负责把两张表<联结>起来。
+     *
+     * <p>表不在时留一行带码的痕迹再给空；表**在但对不上**（清单与字节不符）不在这里接——那是加载器缺陷，
+     * 抛出去在制品判定之外炸响，不降级成「没有表」让全部 SRG 名背假缺口。
      */
     private static Optional<SrgMapping> resolveTinyPair() {
         try {
-            dev.unimute.preflight.host.MappingTables.Resolution mojmapSrg =
-                    dev.unimute.preflight.host.MappingTables.find("mojmap-srg-");
-            dev.unimute.preflight.host.MappingTables.Resolution srgIntermediary =
-                    dev.unimute.preflight.host.MappingTables.find("srg-intermediary-");
-            if (mojmapSrg instanceof dev.unimute.preflight.host.MappingTables.Resolution.Hit first
-                    && srgIntermediary instanceof dev.unimute.preflight.host.MappingTables.Resolution.Hit second) {
-                return Optional.of(parseTinyChain(
-                        first.found().text(),
-                        second.found().text(),
-                        first.found().label() + " + " + second.found().label()));
+            MappingLibrary.Resolution spelling = MappingLibrary.findDeclared("mojmap", "srg");
+            MappingLibrary.Resolution names = MappingLibrary.findDeclared("srg", "intermediary");
+            if (spelling instanceof MappingLibrary.Resolution.Absent absent) {
+                System.out.println("srg-mapping maps-source=absent code=" + absent.code()
+                        + " detail=" + absent.detail());
+                return Optional.empty();
             }
-            return Optional.empty();
+            if (names instanceof MappingLibrary.Resolution.Absent absent) {
+                System.out.println("srg-mapping maps-source=absent code=" + absent.code()
+                        + " detail=" + absent.detail());
+                return Optional.empty();
+            }
+            MappingLibrary mojmapSrg = ((MappingLibrary.Resolution.Hit) spelling).library();
+            MappingLibrary srgIntermediary = ((MappingLibrary.Resolution.Hit) names).library();
+            return Optional.of(tinyChain(
+                    mojmapSrg.views(),
+                    srgIntermediary.views(),
+                    mojmapSrg.table().file() + " + " + srgIntermediary.table().file()));
         } catch (IOException unreadable) {
             throw new UncheckedIOException(new IOException("SRG 两表合成链读不出来：" + unreadable.getMessage()
                     + "；随仓表读失败是我们的数据问题，归加载器缺陷", unreadable));
@@ -196,9 +211,19 @@ public final class SrgMapping {
                         + " 是 mojmap→srg 表，但它旁边没有 srg-intermediary-*.tiny：两表合成链需要那一半"));
     }
 
-    /** 映射表的位置：显式配置优先，其次是仓库与 Forge 缓存里的约定路径。 */
+    /**
+     * 映射表的位置：**只有我们自己声明的三档**——{@code -Dunimute.srgMapping}、环境变量
+     * {@code UNIMUTE_SRG_MAPPING}、仓内 {@code libs/srg_to_official_1.20.1.tsrg}。
+     *
+     * <p>这里曾经还有第四档：用户的 {@code ~/.gradle/caches/forge_gradle/…/srg_to_official_1.20.1.tsrg}。
+     * 它被删掉了，理由是确定性：同一个制品、同一套用例，在装了 Forge 的开发机上走 TSRG 那条路、
+     * 在 CI 上走 tiny 两表链——**结论随机器变**，那不叫数据，那叫环境状态。删掉之后「用哪张表」
+     * 只由我们声明的那三档回答；三档都没有就退到 tiny 两表链，再没有就是 `Resolution.Absent` 带码。
+     *
+     * <p>没有保留成「默认关的开关」：默认关的开关迟早会被下一个想让它跑起来的人打开。
+     */
     private static Optional<Path> resolveSource() {
-        return explicitSource().or(SrgMapping::repositorySource).or(SrgMapping::cacheSource);
+        return explicitSource().or(SrgMapping::repositorySource);
     }
 
     private static Optional<Path> explicitSource() {
@@ -219,32 +244,8 @@ public final class SrgMapping {
         return Optional.empty();
     }
 
-    private static Optional<Path> cacheSource() {
-        Path cache = Path.of(System.getProperty("user.home"), ".gradle", "caches", "forge_gradle",
-                "minecraft_user_repo", "de", "oceanlabs", "mcp", "mcp_config");
-        return existingIn(cache).stream().filter(Files::isRegularFile).findFirst();
-    }
-
     private static Optional<Path> existing(Path candidate) {
         return Files.isRegularFile(candidate) ? Optional.of(candidate) : Optional.empty();
-    }
-
-    /** 缓存目录下各版本的 {@code srg_to_official_1.20.1.tsrg}，按路径倒序（新的优先）。 */
-    private static List<Path> existingIn(Path cache) {
-        if (!Files.isDirectory(cache)) {
-            return List.of();
-        }
-        List<Path> found = new ArrayList<>();
-        try (java.util.stream.Stream<Path> versions = Files.list(cache)) {
-            versions.map(version -> version.resolve("srg_to_official_1.20.1.tsrg"))
-                    .sorted(java.util.Comparator.comparing(Path::toString).reversed())
-                    .forEach(found::add);
-        } catch (IOException unreadable) {
-            throw new UncheckedIOException(
-                    new IOException("映射表缓存目录 " + cache + " 列不出来（" + unreadable.getMessage()
-                            + "）：这是环境问题，不能当成「没有映射表」", unreadable));
-        }
-        return List.copyOf(found);
     }
 
     /** 向上找布局根的层数上限：够到 {@code build/judge-reports/runs/batch} 这种评测工作目录，又不至于满盘找。 */
@@ -315,95 +316,74 @@ public final class SrgMapping {
      * @throws IOException 文件读不出来或结构不成立（两张表的命名空间不是它该有的那两列）
      */
     public static SrgMapping parseTinyChain(Path mojmapSrg, Path srgIntermediary) throws IOException {
-        return parseTinyChain(
-                Files.readString(mojmapSrg, StandardCharsets.UTF_8),
-                Files.readString(srgIntermediary, StandardCharsets.UTF_8),
+        return tinyChain(
+                HostNameMappings.fromTinyV2AllPairs(mojmapSrg),
+                HostNameMappings.fromTinyV2AllPairs(srgIntermediary),
                 mojmapSrg + " + " + srgIntermediary);
     }
 
     /**
-     * 同一张链的**文本**入口：表以 jar 条目/classpath 资源形态存在时没有可读的文件路径。
+     * 两张表的**联结**：{@code mojmap→srg} 决定「这个成员有没有 SRG 名」，{@code srg→intermediary}
+     * 决定它落到哪个运行期名字。
      *
-     * @param label 只用于诊断消息（资源名），不参与解析
+     * <p>两张都从 {@code fromTinyV2AllPairs} 的视图取成员行，不再逐行切 tab：tiny 只有一份解析实现
+     * （{@code preflight/host}），这里那第二份是改造清单上挂过号的。视图把同一张成员表同时喂给 methods
+     * 与 fields，于是同一行会出现两次，按 (owner, 名字, 描述符) 去重——描述符形态就是这两类成员的区别。
      */
-    public static SrgMapping parseTinyChain(String mojmapSrgText, String srgIntermediaryText, String label)
-            throws IOException {
-        requireNamespaces(mojmapSrgText, List.of("mojmap", "srg"), label + " 的 mojmap→srg 那一半");
-        requireNamespaces(srgIntermediaryText, List.of("srg", "intermediary"),
+    private static SrgMapping tinyChain(
+            HostNameMappings.NamespaceViews mojmapSrg,
+            HostNameMappings.NamespaceViews srgIntermediary,
+            String label) throws IOException {
+        requireNamespaces(mojmapSrg.namespaces(), List.of("mojmap", "srg"), label + " 的 mojmap→srg 那一半");
+        requireNamespaces(srgIntermediary.namespaces(), List.of("srg", "intermediary"),
                 label + " 的 srg→intermediary 那一半");
         java.util.Set<String> covered = new java.util.HashSet<>(1 << 16);
-        readMojmapSrg(mojmapSrgText, covered, label);
-        TinyChain chain = readSrgIntermediary(srgIntermediaryText, covered, label);
-        return new SrgMapping(Map.of(), Map.of(), chain);
+        for (HostNameMappings.MemberEntry row : rowsOf(mojmapSrg, "mojmap", "srg", label)) {
+            covered.add(row.owner() + ' ' + row.mappedName());
+        }
+        Map<String, String> intermediaryClassBySrgClass = new HashMap<>(1 << 13);
+        pairOf(srgIntermediary, "srg", "intermediary", label).classTable().forEach((srgClass, intermediaryClass) -> {
+            if (!srgClass.equals(intermediaryClass)) {
+                intermediaryClassBySrgClass.put(srgClass, intermediaryClass);
+            }
+        });
+        Map<String, List<TinyRow>> rowsBySrgMember = new HashMap<>(1 << 16);
+        for (HostNameMappings.MemberEntry row : rowsOf(srgIntermediary, "srg", "intermediary", label)) {
+            rowsBySrgMember
+                    .computeIfAbsent(row.name(), name -> new ArrayList<>(1))
+                    .add(new TinyRow(kindOf(row.descriptor()), row.descriptor(), row.mappedName()));
+        }
+        return new SrgMapping(Map.of(), Map.of(),
+                new TinyChain(intermediaryClassBySrgClass, rowsBySrgMember, covered));
     }
 
-    private static void requireNamespaces(String text, List<String> expected, String label) throws IOException {
-        List<String> actual = namespacesOf(text)
-                .orElseThrow(() -> new IOException("表 " + label + " 不是 tiny v2（首行不是 tiny\\t2\\t0\\t…）"));
+    /** 一对命名空间的成员行，按 (owner, 名字, 描述符) 去重（{@code pair()} 把同一份表喂给两个 map）。 */
+    private static List<HostNameMappings.MemberEntry> rowsOf(
+            HostNameMappings.NamespaceViews views, String from, String to, String label) {
+        Map<String, HostNameMappings.MemberEntry> distinct = new java.util.LinkedHashMap<>();
+        for (HostNameMappings.MemberEntry row : pairOf(views, from, to, label).memberEntries()) {
+            distinct.putIfAbsent(row.owner() + ' ' + row.name() + ' ' + row.descriptor(), row);
+        }
+        return List.copyOf(distinct.values());
+    }
+
+    private static HostNameMappings pairOf(
+            HostNameMappings.NamespaceViews views, String from, String to, String label) {
+        return views.pair(from, to).orElseThrow(() -> new IllegalStateException(
+                "映射表 " + label + " 没有 " + from + "→" + to + " 这一对（表头只有 " + views.namespaces() + "）"));
+    }
+
+    /** tiny 的 m/{@code f} 判别就是描述符形态：方法带括号，字段是一个类型描述符。 */
+    private static char kindOf(String descriptor) {
+        return descriptor.startsWith("(") ? 'm' : 'f';
+    }
+
+    private static void requireNamespaces(List<String> actual, List<String> expected, String label)
+            throws IOException {
         if (!actual.equals(expected)) {
             throw new IOException("表 " + label + " 的命名空间是 " + actual + "，这条链要的是 " + expected
                     + "：拿两张命名空间不对的表去查，成员名会整批查空而看起来完全正常");
         }
-    }
-
-    private static java.util.Optional<List<String>> namespacesOf(String text) {
-        return text.lines().findFirst()
-                .map(header -> header.split("\t", -1))
-                .filter(parts -> parts.length >= 5 && "tiny".equals(parts[0]))
-                .map(parts -> List.of(parts[3], parts[4]));
-    }
-
-    private static void readMojmapSrg(String text, java.util.Set<String> covered, String label) {
-        List<String> lines = text.lines().toList();
-        java.util.Optional<String> currentClass = java.util.Optional.empty();
-        for (int index = 0; index < lines.size(); index++) {
-            String line = lines.get(index);
-            if (line.isBlank() || line.startsWith("tiny")) {
-                continue;
-            }
-            String[] parts = line.split("\t", -1);
-            if ("c".equals(parts[0])) {
-                currentClass = java.util.Optional.of(parts[1]);
-                continue;
-            }
-            if (parts.length >= 5 && ("f".equals(parts[1]) || "m".equals(parts[1]))) {
-                covered.add(requireOwningClass(currentClass, label, index) + ' ' + parts[4]);
-            }
-        }
-    }
-
-    private static TinyChain readSrgIntermediary(String text, java.util.Set<String> covered, String label) {
-        Map<String, String> intermediaryClassBySrgClass = new HashMap<>(1 << 13);
-        Map<String, List<TinyRow>> rowsBySrgMember = new HashMap<>(1 << 16);
-        List<String> lines = text.lines().toList();
-        java.util.Optional<String> currentClass = java.util.Optional.empty();
-        for (int index = 0; index < lines.size(); index++) {
-            String line = lines.get(index);
-            if (line.isBlank() || line.startsWith("tiny")) {
-                continue;
-            }
-            String[] parts = line.split("\t", -1);
-            if ("c".equals(parts[0])) {
-                currentClass = java.util.Optional.of(parts[1]);
-                if (!parts[1].equals(parts[2])) {
-                    intermediaryClassBySrgClass.put(parts[1], parts[2]);
-                }
-                continue;
-            }
-            if (parts.length >= 5 && ("f".equals(parts[1]) || "m".equals(parts[1]))) {
-                requireOwningClass(currentClass, label, index);
-                rowsBySrgMember
-                        .computeIfAbsent(parts[3], name -> new ArrayList<>(1))
-                        .add(new TinyRow(parts[1].charAt(0), parts[2], parts[4]));
-            }
-        }
-        return new TinyChain(intermediaryClassBySrgClass, rowsBySrgMember, covered);
-    }
-
-    /** 成员行出现在任何类行之前是**坏表**（不是空表）：与 TSRG 那条同一口径，显式失败。 */
-    private static String requireOwningClass(java.util.Optional<String> currentClass, String label, int index) {
-        return currentClass.orElseThrow(() -> new IllegalStateException(
-                "映射表 " + label + " 第 " + (index + 1) + " 行是成员行，但它前面没有任何类行：表结构不成立，按坏表拒绝"));
     }
 
     /**
