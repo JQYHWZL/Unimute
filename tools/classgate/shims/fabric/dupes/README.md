@@ -29,17 +29,26 @@ iris / oculus 会把自己用到的 fabric-api 模块打进制品里（`META-INF
 
 ## 三件真实制品的现状（`handoffs/nested-duplicate-classes.tsv`）
 
-`iris-1.7.6+mc1.20.1`、`oculus-mc1.20.1-1.8.0`、`fabric-api-0.92.2+1.20.1`：
+`iris-1.7.6+mc1.20.1`、`oculus-mc1.20.1-1.8.0`、`fabric-api-0.92.2+1.20.1`，**3222 个类全部解析成功**（`UNVERIFIED 0`）：
 
 | 来源分组 | SAME_CODE | DIFF_CODE |
 | --- | --- | --- |
-| `fabric-api-module`（`net/fabricmc/fabric/**`） | **12** | **0** |
-| `iris-itself` | 252 | 151 |
-| `third-party-embedded` | 94 | 75 |
+| `fabric-api-module`（`net/fabricmc/fabric/**`） | **20** | **0** |
+| `iris-itself` | 398 | 419 |
+| `third-party-embedded` | 162 | 375 |
+| 合计（含 ONLY_ONE 1848） | 580 | 794 |
 
-**结论（只对解析成功的类成立）**：fabric-api 模块的 12 组同名副本**代码相同**（`Event`、`BooleanFunction`、
-`NbtType`、`NodeSorting$NodeScc`、`GameOptionsMixin`、`KeyBindingAccessor`…）→ 按规矩可「只加载一份 + API 双持」。
-iris 自身与内嵌第三方库之间的 DIFF 是**两份制品（fabric 版 vs forge 版）本来就不同**，不是我们要合并的对象。
+**结论**：fabric-api 模块的 20 组同名副本**代码相同**（`Event`、`AutoInvokingEvent`、`BooleanFunction`、`NbtType`、
+`NodeSorting$NodeScc`、`EventPhaseData`、`GameOptionsMixin`、`KeyBindingAccessor`…）→ 按规矩「只加载一份 + API 双持」，
+**宿主侧不需要玩家选择**。iris 自身与内嵌第三方库的 DIFF（419 / 375）是 fabric 版与 forge 版两个不同构建，不是合并对象。
 
-**覆盖边界（必须连读）**：1549 个类解析失败，一律记 `UNVERIFIED`、**不进上表**；因此 `DIFF_CODE` 的计数是**下界**。
-失败原因集中在解析器的 `IndexError`（`wide`/`tableswitch` 的对齐与指令长度表仍有漏），下一轮先修解析器再出数。
+## 解析器修了什么（`UNVERIFIED` 1549 → 0）
+
+| 修的地方 | 症状 |
+| --- | --- |
+| `invokeinterface`/`invokedynamic`/`multianewarray` 的操作数 | 整段按大端读 → 天文数字的常量池索引（1077 类） |
+| `CONSTANT_Class` 解包 | 类名输出成常量池元组 |
+| `finally` 的 `catch_type == 0` | 按 0 查常量池 → 「索引 0 是空的」（55 类） |
+
+`SAME_CODE` / `DIFF_CODE` 随之从 **358 / 226** 变成 **580 / 794**——**只报降了 `UNVERIFIED` 而不报这两个数变了，等于把「以前没解析」当成「以前一样」。**
+

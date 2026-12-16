@@ -229,16 +229,14 @@ def decode_code(pool: list, code: bytes) -> list[tuple]:
                 if target not in position:
                     raise Unparsed("宽分支目标 %d 不在指令边界上" % target)
                 instructions.append((opcode, ("goto", position[target])))
-            elif 0xB2 <= opcode <= 0xB8 or opcode in (0x12, 0x13, 0x14, 0xBB, 0xBD, 0xC0, 0xC1, 0xB9, 0xBA):
+            elif opcode in (0xB9, 0xBA, 0xC5):
+                # invokeinterface / invokedynamic / multianewarray 的操作数是「u2 常量池索引 + 别的字节」，
+                # 整段按大端读会得到一个天文数字索引（第一版就这么把 1549 个类判成解析失败）
+                index = int.from_bytes(operands[:2], "big")
+                instructions.append((opcode, canon_pool_entry(pool, index), tuple(operands[2:])))
+            elif 0xB2 <= opcode <= 0xB8 or opcode in (0x12, 0x13, 0x14, 0xBB, 0xBD, 0xC0, 0xC1):
                 index = int.from_bytes(operands, "big")
-                if opcode == 0x12:
-                    instructions.append((opcode, canon_pool_entry(pool, index)))
-                elif opcode in (0xB9, 0xBA):
-                    instructions.append((opcode, canon_pool_entry(pool, index), operands[-1]))
-                elif opcode == 0x13 or opcode == 0x14:
-                    instructions.append((opcode, canon_pool_entry(pool, index)))
-                else:
-                    instructions.append((opcode, canon_pool_entry(pool, index)))
+                instructions.append((opcode, canon_pool_entry(pool, index)))
             else:
                 instructions.append((opcode, tuple(operands)))
         elif length == -2:
@@ -321,7 +319,11 @@ def read_member(reader: Reader, pool: list) -> dict:
             code = sub.take(code_length)
             exception_table = []
             for _ in range(sub.u2()):
-                exception_table.append((sub.u2(), sub.u2(), sub.u2(), canon_pool_entry(pool, sub.u2())))
+                start, end, handler, catch_type = sub.u2(), sub.u2(), sub.u2(), sub.u2()
+                # catch_type == 0 是 `finally`（catch any）——JVM 规范里的合法写法，
+                # 不是缺失。按 0 去查常量池会抛「索引 0 是空的」（第一版把 55 个类判成解析失败）
+                exception_table.append((start, end, handler,
+                                        None if catch_type == 0 else canon_pool_entry(pool, catch_type)))
             sub.skip(0)
             instructions = decode_code(pool, code)
             member["code"] = {"instructions": instructions,
