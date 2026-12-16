@@ -172,7 +172,7 @@ public final class RegistryBinder {
                             + "因此不按模组间冲突定责（CLS-004：证据不足默认归加载器缺陷）");
         }
         return HostFailure.refuseConflict(
-                "REGISTRY_DUPLICATE",
+                dev.unimute.failure.Refusals.REGISTRY_DUPLICATE,
                 "CLS-022",
                 detail + "；两个模组单独加载时都不冲突，同场加载即撞名",
                 List.of(existing.modId(), modId));

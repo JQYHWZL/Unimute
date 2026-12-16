@@ -29,6 +29,7 @@ public class NetworkConstants {
     /** 上游：对端没报版本时的取值。 */
     public static final String NOVERSION = "NONE";
 
+
     /**
      * 上游 {@code init()}：初始化网络常量并返回协议版本串。
      *

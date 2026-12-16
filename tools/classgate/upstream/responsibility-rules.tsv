@@ -1,0 +1,78 @@
+# 责任规则：前缀 → 责任，**长前缀优先**（代码里按长度排序，first-match-wins）。
+# 为什么是数据而不是代码：责任判断是"这口锅归谁"的立场，立场必须可被维护者改写并留下 diff。
+#
+# 六个责任的含义：
+#   api           加载器公开给模组的类型（模组会 import / implements / new）——必须由我们提供
+#   spi           服务提供者接口（模组实现它们，加载器调用）——必须由我们提供
+#   mc-extension  加载器给 MC 打的补丁类（net/minecraftforge/common 等）——必须由我们提供
+#   impl          加载器内部实现（*.loading.*、*.impl.*），模组不该引用——缺了不判红
+#   devtool       注解处理器/重映射/打包工具，不进运行期——缺了不判红
+#   mod-provided  Fabric API 本体、上游第三方库（mapping-io、night-config、log4j）
+#                 ——它们应该以 jar 形式被装进来，不是我们写垫片
+prefix	duty	依据
+net/fabricmc/fabric/	mod-provided	Fabric API 是模组集合，按 mod 装
+net/fabricmc/mappingio/	mod-provided	上游库 mapping-io
+net/fabricmc/loader/metadata/	impl	legacy 元数据实现；API 版在 loader/api/metadata（模组应改用后者）
+net/fabricmc/loader/FabricLoader	legacy	1.14 起弃用的旧入口，等价于 loader/api/FabricLoader；42 件里引用 0 件
+net/fabricmc/loader/ModContainer	legacy	同上（旧版 ModContainer）
+net/fabricmc/loader/DependencyException	legacy	旧版异常类型
+net/fabricmc/loader/	api	兜底：加载器直接子包（language/ 等，fabric-language-kotlin 真的会引用）
+net/fabricmc/loader/impl/	impl	loader 内部实现
+net/fabricmc/loader/discovery/	impl	内部发现机制
+net/fabricmc/loader/game/	impl	游戏提供者内部
+net/fabricmc/loader/launch/	impl	启动入口内部
+net/fabricmc/loader/util/	impl	内部工具
+net/fabricmc/loader/	api	net.fabricmc.loader.api.*（FabricLoader、ModContainer、metadata、version、discovery）
+net/fabricmc/api/	api	ModInitializer / ClientModInitializer / EnvType：模组入口
+net/fabricmc/accesswidener/	api	AW 解析与容器，模组/工具链会用
+net/fabricmc/transformer/	impl	类变换内部
+net/fabricmc/tinyremapper/	impl	运行期重映射内部
+net/fabricmc/	api	兜底：fabricmc 余下的都是模组可见面
+org/spongepowered/asm/launch/	impl	启动引导；且 HostClassLoader.UNSUPPORTED_SHIM_PREFIXES 已把这一族有意剔除
+org/spongepowered/asm/mixin/transformer/	impl	变换器内部
+org/spongepowered/asm/mixin/refmap/	impl	refmap 内部
+org/spongepowered/asm/mixin/struct/	impl	字节码结构内部
+org/spongepowered/asm/mixin/injection/	api	@Inject/@Redirect/@At/CallbackInfo 全在这一族
+org/spongepowered/asm/mixin/gen/	api	@Accessor/@Invoker 生成器
+org/spongepowered/asm/mixin/	api	@Mixin/@Shadow/@Unique 等注解与 MixinEnvironment
+org/spongepowered/asm/util/	impl	内部工具（Bytecode.compareFlags 之类）
+org/spongepowered/asm/service/	impl	服务装载内部
+org/spongepowered/asm/	api	兜底：ASM 补丁版的公开面
+org/spongepowered/tools/	devtool	@Mixin 注解处理器，编译期
+cpw/mods/modlauncher/launch/	impl	启动实现
+cpw/mods/modlauncher/	api	ILaunchPluginService / ITransformationService 等 SPI
+cpw/mods/jarhandling/	api	模组用它拼 union 文件系统
+cpw/mods/modlauncher/api/	api	显式并列，防被上面的兜底吃掉
+cpw/mods/	impl	余下内部
+net/minecraftforge/fml/loading/	impl	FML 装载流程内部
+net/minecraftforge/fml/javafmlmod/	api	FMLJavaModLoadingContext 等模组入口
+net/minecraftforge/fml/	api	ModLoadingContext / ModContainer / IEventBus 等
+net/minecraftforge/eventbus/api/	api	@SubscribeEvent / EventBus 模组必用
+net/minecraftforge/eventbus/	impl	总线实现
+net/minecraftforge/forgespi/	spi	模组/语言提供者实现的扩展点
+net/minecraftforge/accesstransformer/	api	AT 解析结果，coremod 会读
+net/minecraftforge/JarJarFileSystems/	impl	JiJ 文件系统
+net/minecraftforge/JarJarMetadata/	impl	JiJ 元数据
+net/minecraftforge/JarJarSelector/	impl	JiJ 选择器
+net/minecraftforge/coremods/	impl	coremod 实现
+net/minecraftforge/ForgeAutoRenamingTool/	devtool	FART 重映射，构建期
+net/minecraftforge/installertools/	devtool	安装器工具
+net/minecraftforge/srgutils/	devtool	SRG 工具
+net/minecraftforge/binarypatcher/	devtool	二进制补丁
+net/minecraftforge/jarsplitter/	devtool	切 jar
+net/minecraftforge/mergetool/	devtool	合并工具
+net/minecraftforge/unsafe/	devtool	unsafe 辅助
+net/minecraftforge/api/	api	@OnlyIn 等分发标记
+net/minecraftforge/	mc-extension	Forge 给 MC 打的补丁面（common/client/event/registries/server/network/fluids…）
+net/neoforged/fml/loading/	impl	NeoForge FML 装载流程内部
+net/neoforged/fml/javafmlmod/	api	模组入口
+net/neoforged/fml/	api	ModContainer / IEventBus / ModLoadingContext
+net/neoforged/neoforgespi/	spi	NeoForge SPI
+net/neoforged/bus/api/	api	@SubscribeEvent / EventBus（1.20.2 起改名到 net.neoforged.bus）
+net/neoforged/bus/	impl	总线实现
+net/neoforged/jarjar/	impl	JiJ
+net/neoforged/accesstransformer/	api	AT
+net/neoforged/neoforge/	mc-extension	NeoForge 补丁后的 MC 面
+net/neoforged/	api	兜底
+com/electronwill/	mod-provided	night-config：上游库
+org/apache/logging/	mod-provided	log4j：上游库（模组会拿 Logger，但不是我们写的）

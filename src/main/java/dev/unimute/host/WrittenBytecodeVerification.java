@@ -89,6 +89,10 @@ final class WrittenBytecodeVerification {
         if (illegalName.isPresent()) {
             throw new WrittenBytecodeInvalid(binaryName, illegalName.get());
         }
+        Optional<String> wrongFamily = selfCallFamilyMismatch(reader);
+        if (wrongFamily.isPresent()) {
+            throw new WrittenBytecodeInvalid(binaryName, wrongFamily.get());
+        }
         if (reader.readUnsignedShort(6) < FRAMED_VERSION) {
             return;
         }
@@ -107,6 +111,76 @@ final class WrittenBytecodeVerification {
      *
      * <p>归加载器缺陷而不是模组缺陷：字节是我们自己写出来的，模组没参与这一步。
      */
+    /**
+     * 引用指令族与目标成员归属必须一致——**对类自身的引用**这一档（{@code owner} 就是正在定义的类）。
+     *
+     * <p>判据：宿主是接口时，指向自己的静态调用必须是 {@code InterfaceMethodref}（{@code isInterface=true}），
+     * 实例调用必须是 {@code INVOKEINTERFACE}；宿主是类时反过来，静态调用不许是 {@code InterfaceMethodref}、
+     * 实例调用不许是 {@code INVOKEINTERFACE}。不一致的字节不会被「链接失败」这么温和地对待：JVM 在第一次
+     * 执行那条指令时抛 {@code IncompatibleClassChangeError: Method … must be InterfaceMethodref constant}，
+     * 而栈上只剩游戏的主线程。
+     *
+     * <p><b>真实事故（2026-12-16）</b>：{@code OxidizableMixin} 往<b>接口</b> {@code class_5955} 里合了一个
+     * {@code private static} 处理器，合入时把 {@code ownerIsInterface} 写死成 {@code false}，调用点于是用
+     * {@code Methodref} 引用接口成员，{@code method_34740} 一跑就 ICCE。
+     *
+     * <p><b>边界明写</b>：只判 {@code owner == 本类}。别的 owner 是类还是接口，本层没有类表可查，
+     * 判不出来就不判——那不是「放过」，是判据在这里不成立（编一个答案会把正常类全拒掉）。
+     */
+    private static Optional<String> selfCallFamilyMismatch(ClassReader reader) {
+        String[] problem = {null};
+        String[] self = {null};
+        boolean[] interfaceHost = {false};
+        reader.accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public void visit(int version, int access, String name, String signature, String superName,
+                    String[] interfaces) {
+                self[0] = name;
+                interfaceHost[0] = (access & Opcodes.ACC_INTERFACE) != 0;
+            }
+
+            @Override
+            public MethodVisitor visitMethod(
+                    int access, String name, String descriptor, String signature, String[] exceptions) {
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitMethodInsn(
+                            int opcode, String owner, String invoked, String invokedDescriptor, boolean isInterface) {
+                        if (problem[0] != null || !owner.equals(self[0])) {
+                            return;
+                        }
+                        String member = owner + "." + invoked + invokedDescriptor + " opcode=" + opcodeName(opcode);
+                        if (opcode == Opcodes.INVOKEINTERFACE && !interfaceHost[0]) {
+                            problem[0] = member + " —— 宿主是类，却用 INVOKEINTERFACE 引用它自己的成员";
+                            return;
+                        }
+                        if (opcode != Opcodes.INVOKEINTERFACE && interfaceHost[0] && !isInterface) {
+                            problem[0] = member + " —— 宿主是接口，引用它自己的成员必须用 InterfaceMethodref"
+                                    + " + invokeinterface（实例）或 INVOKESTATIC + InterfaceMethodref（静态），"
+                                    + "却写成了类引用；JVM 会在第一次执行时抛 IncompatibleClassChangeError";
+                            return;
+                        }
+                        if (!interfaceHost[0] && isInterface) {
+                            problem[0] = member + " —— 宿主是类，却把引用写成了 InterfaceMethodref";
+                        }
+                    }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return Optional.ofNullable(problem[0]);
+    }
+
+    /** 只认识四条调用指令；别的 opcode 不会走到这里，取不到就照原样印数字。 */
+    private static String opcodeName(int opcode) {
+        return switch (opcode) {
+            case Opcodes.INVOKEVIRTUAL -> "INVOKEVIRTUAL";
+            case Opcodes.INVOKESPECIAL -> "INVOKESPECIAL";
+            case Opcodes.INVOKESTATIC -> "INVOKESTATIC";
+            case Opcodes.INVOKEINTERFACE -> "INVOKEINTERFACE";
+            default -> Integer.toString(opcode);
+        };
+    }
+
     static final class WrittenBytecodeInvalid extends RuntimeException {
 
         private static final long serialVersionUID = 1L;

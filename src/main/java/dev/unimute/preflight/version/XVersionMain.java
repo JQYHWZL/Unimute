@@ -32,6 +32,26 @@ public final class XVersionMain {
 
     private XVersionMain() {}
 
+    /**
+     * 读符号表目录，并把「有几张表只是声明过、并不随仓」印出来。
+     *
+     * <p>为什么要在每次判定开头说这一句：缺席的表会让某几个版本的回答变成中止，而中止的**原因**只有这一处
+     * 说得出来。不印的话，读日志的人只会看到「1.14 没有表」，然后以为是上游那一版不存在符号表。
+     */
+    private static VersionTables loadTables(Path tables) throws IOException {
+        VersionTables loaded = VersionTables.load(tables);
+        if (!loaded.absentTables().isEmpty()) {
+            List<String> absent = List.copyOf(loaded.absentTables().keySet());
+            List<String> shown = absent.subList(0, Math.min(6, absent.size()));
+            System.out.println("xver-tables shipped=" + loaded.versions().size()
+                    + " absent=" + absent.size() + " absent-tables=" + shown
+                    + (shown.size() < absent.size() ? "…" : "")
+                    + " —— 这些表在清单里声明过、但没随仓（逐条见 manifest.json 的 absent 键）："
+                    + "问到它们会中止，不会产出任何「不存在」的结论");
+        }
+        return loaded;
+    }
+
     public static void main(String[] args) {
         System.exit(run(args));
     }
@@ -71,7 +91,7 @@ public final class XVersionMain {
         }
         VersionTables.Loaded loaded;
         try {
-            VersionTables tableSet = VersionTables.load(tables);
+            VersionTables tableSet = loadTables(tables);
             if (!tableSet.hasTable(target, namespace) && tableSet.hasVersion(target)) {
                 return failWith(XVersionCodes.NOT_COMPARABLE_NAMESPACE,
                         "目标 " + target + " 只有 " + tableSet.versions() + " 这些版本的 intermediary 表，"
@@ -210,7 +230,7 @@ public final class XVersionMain {
         }
         VersionDetect.Detection detection;
         try {
-            detection = VersionDetect.detect(artifact, VersionTables.load(tables));
+            detection = VersionDetect.detect(artifact, loadTables(tables));
         } catch (TableRejected rejected) {
             return failWith(rejected.code(), rejected.detail());
         } catch (IOException error) {
@@ -248,7 +268,7 @@ public final class XVersionMain {
         VersionDetect.Detection detection;
         ConflictScan.Result result;
         try {
-            tableSet = VersionTables.load(tables);
+            tableSet = loadTables(tables);
             detection = VersionDetect.detect(artifact, tableSet);
             result = ConflictScan.scan(artifact, tableSet, detection.candidates(), namespace);
         } catch (TableRejected rejected) {
@@ -281,7 +301,7 @@ public final class XVersionMain {
         SymbolTable fromTable;
         SymbolTable toTable;
         try {
-            VersionTables tableSet = VersionTables.load(tables);
+            VersionTables tableSet = loadTables(tables);
             fromTable = tableSet.table(from, namespace).table();
             toTable = tableSet.table(to, namespace).table();
         } catch (TableRejected rejected) {

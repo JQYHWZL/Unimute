@@ -68,7 +68,7 @@ public final class MappingTables {
     public static final String MANIFEST_FILE = "unimute-maps.properties";
 
     /** 表取不到时的码：我方债（表是我们发行物的一部分）。 */
-    public static final String ABSENT_CODE = "MAPPING_TABLE_ABSENT";
+    public static final String ABSENT_CODE = dev.unimute.failure.Refusals.MAPPING_TABLE_ABSENT;
 
     /**
      * 实际字节与清单不符：发行物自己不一致，拒绝加载。
@@ -195,29 +195,54 @@ public final class MappingTables {
      *                          或清单存在却缺这一行（{@value #UNPINNED_CODE}）
      */
     public static Resolution find(String prefix) throws IOException {
+        String wanted = prefix + "*" + SUFFIX;
+        Optional<Found> hit = locate(name -> matches(name, prefix), wanted);
+        if (hit.isPresent()) {
+            return accept(hit.get());
+        }
+        return new Resolution.Absent(ABSENT_CODE, absentDetail(wanted));
+    }
+
+    /**
+     * 按**完整文件名**取一份随仓数据（例如语义清单 {@code manifest.json}）。
+     *
+     * <p>与 {@link #find} 走同一套位置解析（jar 优先、文件系统只在显式开关下、同前缀多份不猜），
+     * 区别只有两点：文件名按全名精确匹配，而且**不核 {@code unimute-maps.properties} 的指纹**——
+     * 清单是那份指纹清单的上级，它核不了自己。核实际字节由调用方做（{@code MappingLibrary} 用
+     * {@link #sha256} 对清单里声明的 sha256）。
+     *
+     * <p>不带 {@code Resolution}：这一格没有能解释「为什么找不到」的码（表缺失有
+     * {@value #ABSENT_CODE}，清单缺失只可能是开发树/发行包本身不完整），调用方拿到空自己说清。
+     */
+    public static Optional<Found> findNamed(String fileName) throws IOException {
+        return locate(name -> name.equals(fileName), fileName);
+    }
+
+    /** 位置解析的**唯一**实现：先 jar（发行物形态），再文件系统（显式开关），命中即返回；多份不猜。 */
+    private static Optional<Found> locate(java.util.function.Predicate<String> wanted, String wantedLabel)
+            throws IOException {
         List<Found> fromJars = new ArrayList<>();
         for (Path jar : jarSources()) {
-            fromJars.addAll(readJar(jar, prefix));
+            fromJars.addAll(readJar(jar, wanted));
         }
-        requireUnique(fromJars, prefix);
+        requireUnique(fromJars, wantedLabel);
         Optional<Found> jarHit = fromJars.stream().findFirst();
         if (jarHit.isPresent()) {
-            return accept(jarHit.get());
+            return jarHit;
         }
         List<Found> fromDirectories = new ArrayList<>();
         for (Path directory : mapDirectories()) {
-            fromDirectories.addAll(readDirectory(directory, prefix));
+            fromDirectories.addAll(readDirectory(directory, wanted));
         }
-        requireUnique(fromDirectories, prefix);
-        Optional<Found> directoryHit = fromDirectories.stream().findFirst();
-        if (directoryHit.isPresent()) {
-            return accept(directoryHit.get());
-        }
-        return new Resolution.Absent(ABSENT_CODE,
-                "没有 " + prefix + "*" + SUFFIX + "：查过 jar=" + jarSources()
-                        + " 与目录=" + mapDirectories()
-                        + "（classpath 是发行物的真实形态；文件系统只在 -D" + DIR_PROPERTY
-                        + " / -D" + REPO_ROOT_PROPERTY + " 下才用）");
+        requireUnique(fromDirectories, wantedLabel);
+        return fromDirectories.stream().findFirst();
+    }
+
+    private static String absentDetail(String wanted) {
+        return "没有 " + wanted + "：查过 jar=" + jarSources()
+                + " 与目录=" + mapDirectories()
+                + "（classpath 是发行物的真实形态；文件系统只在 -D" + DIR_PROPERTY
+                + " / -D" + REPO_ROOT_PROPERTY + " 下才用）";
     }
 
     /** 同 {@link #find}，但取不到就抛带码异常：需要这张表才能继续的地方用它。 */
@@ -360,10 +385,10 @@ public final class MappingTables {
     }
 
     /** 同前缀多份不猜：文件名按内容寻址，「最新那一份」在这个位置没有意义。 */
-    private static void requireUnique(List<Found> found, String prefix) {
+    private static void requireUnique(List<Found> found, String wantedLabel) {
         List<String> distinct = found.stream().map(Found::label).distinct().toList();
         if (distinct.size() > 1) {
-            throw new IllegalStateException("映射表不唯一：" + distinct + "（前缀 " + prefix
+            throw new IllegalStateException("映射表不唯一：" + distinct + "（找的是 " + wantedLabel
                     + "）—— 文件名按内容寻址，没有「最新那一份」，请只留一份");
         }
     }
@@ -397,11 +422,12 @@ public final class MappingTables {
         return directories.stream().filter(Files::isDirectory).toList();
     }
 
-    private static List<Found> readDirectory(Path directory, String prefix) throws IOException {
+    private static List<Found> readDirectory(Path directory, java.util.function.Predicate<String> wanted)
+            throws IOException {
         List<Path> matches = new ArrayList<>();
         try (java.util.stream.Stream<Path> listing = Files.list(directory)) {
             listing.filter(Files::isRegularFile)
-                    .filter(candidate -> matches(candidate.getFileName().toString(), prefix))
+                    .filter(candidate -> wanted.test(candidate.getFileName().toString()))
                     .forEach(matches::add);
         }
         matches.sort(Comparator.comparing(Path::toString));
@@ -412,7 +438,7 @@ public final class MappingTables {
         return found;
     }
 
-    private static List<Found> readJar(Path jar, String prefix) throws IOException {
+    private static List<Found> readJar(Path jar, java.util.function.Predicate<String> wanted) throws IOException {
         List<Found> found = new ArrayList<>();
         try (ZipFile zip = new ZipFile(jar.toFile(), StandardCharsets.UTF_8)) {
             List<String> names = new ArrayList<>();
@@ -423,7 +449,7 @@ public final class MappingTables {
                 if (entry.isDirectory() || !name.startsWith(MAPS_RESOURCE)) {
                     continue;
                 }
-                if (matches(name.substring(MAPS_RESOURCE.length()), prefix)) {
+                if (wanted.test(name.substring(MAPS_RESOURCE.length()))) {
                     names.add(name);
                 }
             }

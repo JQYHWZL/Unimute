@@ -276,6 +276,19 @@ public enum TransformRejectionCode {
      */
     MERGE_STATIC_INIT_UNIMPLEMENTED,
 
+    /**
+     * 处理器要写宿主的 {@code static final} 字段，而 JVMS §6.5 只允许在**该字段声明类自己的 `<clinit>`** 里写。
+     *
+     * <p><b>归因在我们</b>：原 mixin 的这条写发生在它自己注入了代码的那个方法里（真实例子是
+     * {@code TheEndBiomeSourceMixin.modifyCodec} 在 {@code <clinit>} 的 {@code TAIL} 上写 vanilla 的
+     * {@code static final} {@code CODEC}），我们把处理器搬成独立方法之后，那条写就落到了非 {@code <clinit>} 的方法里，
+     * JVM 一执行就抛 {@code IllegalAccessError: Update to static final field … attempted from a different method}。
+     *
+     * <p>处置是带码拒绝，**不去 ACC_FINAL**：去掉原版字段的 final 会改它的反射语义，那是把「我们搬不动」
+     * 换成「原版行为变了」。真正修好它要把这条写提升进宿主 {@code <clinit>}，属另一笔能力。
+     */
+    MERGE_FINAL_FIELD_WRITE,
+
     /** 实例处理器要注入的目标方法是 {@code static}，没有 {@code this} 可传给处理器。 */
     MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD
 }

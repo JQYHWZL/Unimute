@@ -399,7 +399,7 @@ public final class ForgeConverter {
         Outcome run() {
             if (scan.modTables().isEmpty()) {
                 refuseModDefect(
-                        "FORGE_MOD_METADATA_MISSING_FIELD",
+                        Refusals.FORGE_MOD_METADATA_MISSING_FIELD,
                         MODS_TOML + " 缺少 [[mods]] 表：Forge 用 [[mods]] 声明 modId 与 version，"
                                 + "没有它就无法确定模组身份",
                         List.of(MODS_TOML + "#[[mods]]"));
@@ -474,7 +474,7 @@ public final class ForgeConverter {
                 Integer previous = declared.putIfAbsent(identity.id(), table.startLine());
                 if (previous != null) {
                     refuseModDefect(
-                            "FORGE_MOD_METADATA_INVALID",
+                            Refusals.FORGE_MOD_METADATA_INVALID,
                             "[[mods]] 在第 " + previous + " 行与第 " + table.startLine() + " 行都声明了 modId="
                                     + identity.id() + "：同一制品内两个模组身份相同，无法判定哪一个是该模组",
                             List.of(MODS_TOML + "#line " + previous, MODS_TOML + "#line " + table.startLine()));
@@ -670,7 +670,7 @@ public final class ForgeConverter {
             ModsTomlScan.Field version = table.require("version");
             if (!MOD_ID.matcher(modId.value()).matches()) {
                 refuseModDefect(
-                        "FORGE_MOD_METADATA_INVALID",
+                        Refusals.FORGE_MOD_METADATA_INVALID,
                         "[[mods]] 的 modId=\"" + modId.value() + "\" 不满足 UMIR 的模组标识规则 ^[a-z0-9_-]{2,64}$"
                                 + "（Forge 的资源位置同样只允许小写字母、数字、下划线与连字符）",
                         List.of(MODS_TOML + "#line " + modId.lineNumber()));
@@ -715,7 +715,7 @@ public final class ForgeConverter {
                     .toList();
             if (!unsupported.isEmpty()) {
                 refuseModDefect(
-                        "FORGE_MOD_VERSION_PLACEHOLDER_UNSUPPORTED",
+                        Refusals.FORGE_MOD_VERSION_PLACEHOLDER_UNSUPPORTED,
                         "[[mods]] 的 version=\"" + declared + "\" 含占位符 " + unsupported + "；Forge 只定义 "
                                 + JAR_VERSION_PLACEHOLDER + "（取 " + MANIFEST_ENTRY + " 的 " + IMPLEMENTATION_VERSION
                                 + "），其余占位符没有可判定的取值来源，拒绝把未解析的文本当版本号放行",
@@ -728,7 +728,7 @@ public final class ForgeConverter {
         private String jarImplementationVersion(String declared, int lineNumber) {
             if (!jar.has(MANIFEST_ENTRY)) {
                 refuseModDefect(
-                        "FORGE_MOD_VERSION_PLACEHOLDER_UNRESOLVED",
+                        Refusals.FORGE_MOD_VERSION_PLACEHOLDER_UNRESOLVED,
                         "[[mods]] 的 version=\"" + declared + "\" 依赖 " + JAR_VERSION_PLACEHOLDER + "，但制品里没有 "
                                 + MANIFEST_ENTRY + "：没有 " + IMPLEMENTATION_VERSION + " 可代入，拒绝把占位符当版本号",
                         List.of(MODS_TOML + "#line " + lineNumber, MANIFEST_ENTRY + " (缺失)"));
@@ -740,7 +740,7 @@ public final class ForgeConverter {
                 }
             }
             refuseModDefect(
-                    "FORGE_MOD_VERSION_PLACEHOLDER_UNRESOLVED",
+                    Refusals.FORGE_MOD_VERSION_PLACEHOLDER_UNRESOLVED,
                     "[[mods]] 的 version=\"" + declared + "\" 依赖 " + JAR_VERSION_PLACEHOLDER + "，" + MANIFEST_ENTRY
                             + " 存在但主节没有可用的 " + IMPLEMENTATION_VERSION + "（实测主节属性："
                             + (attributes.isEmpty() ? "无" : attributes.stream().map(ManifestAttribute::name).toList())
@@ -782,7 +782,7 @@ public final class ForgeConverter {
                 if (line.startsWith(" ")) {
                     if (attributes.isEmpty()) {
                         refuseModDefect(
-                                "FORGE_MANIFEST_MALFORMED",
+                                Refusals.FORGE_MANIFEST_MALFORMED,
                                 MANIFEST_ENTRY + " 第 " + lineNumber + " 行以空格开头，是续行形态，但它前面没有任何属性行；"
                                         + "JAR 规范里续行只能接续上一条属性，这段字节属于哪条属性不可判定",
                                 List.of(MANIFEST_ENTRY + "#line " + lineNumber));
@@ -796,7 +796,7 @@ public final class ForgeConverter {
                 int colon = line.indexOf(':');
                 if (colon <= 0) {
                     refuseModDefect(
-                            "FORGE_MANIFEST_MALFORMED",
+                            Refusals.FORGE_MANIFEST_MALFORMED,
                             MANIFEST_ENTRY + " 第 " + lineNumber + " 行既不是续行也没有 \"名字:\" 分隔符："
                                     + "主节属性无法读取，无法判定 Mixin 配置与版本占位符的取值来源",
                             List.of(MANIFEST_ENTRY + "#line " + lineNumber));
@@ -877,7 +877,7 @@ public final class ForgeConverter {
 
         private void refuseMixinConfigsInvalid(String pointer, String detail) {
             refuseModDefect(
-                    "FORGE_MANIFEST_MIXIN_CONFIGS_INVALID",
+                    Refusals.FORGE_MANIFEST_MIXIN_CONFIGS_INVALID,
                     MANIFEST_ENTRY + " 的 " + MIXIN_CONFIGS_ATTRIBUTE + " 属性无法读取：" + detail,
                     List.of(pointer));
         }
@@ -901,7 +901,7 @@ public final class ForgeConverter {
                 try {
                     candidate = ForgeModClass.read(entry, jar.requireEntry(entry));
                 } catch (ForgeModClass.UnreadableClass malformed) {
-                    refuseModDefect("FORGE_MOD_CLASS_UNREADABLE", malformed.getMessage(), List.of(entry));
+                    refuseModDefect(Refusals.FORGE_MOD_CLASS_UNREADABLE, malformed.getMessage(), List.of(entry));
                     continue;
                 }
                 if (candidate.annotated()) {
@@ -942,7 +942,7 @@ public final class ForgeConverter {
                 }
                 if (annotated.size() > 1) {
                     refuseModDefect(
-                            "FORGE_ENTRYPOINT_AMBIGUOUS",
+                            Refusals.FORGE_ENTRYPOINT_AMBIGUOUS,
                             "找到 " + annotated.size() + " 个 @" + ForgeModClass.MOD_ANNOTATION_NAME + " 类（"
                                     + annotated.stream().map(ForgeModClass::describe).toList()
                                     + "）：Forge 的 @Mod 没有侧别元素可分派，多重入口在 v1 里没有表达，"
@@ -966,7 +966,7 @@ public final class ForgeConverter {
             for (Map.Entry<String, List<ForgeModClass>> entry : byDeclaredId.entrySet()) {
                 if (!declared.contains(entry.getKey())) {
                     refuseModDefect(
-                            "FORGE_ENTRYPOINT_MOD_ID_MISMATCH",
+                            Refusals.FORGE_ENTRYPOINT_MOD_ID_MISMATCH,
                             "@Mod(\"" + entry.getKey() + "\") 声明的模组标识不在本制品的 [[mods]] 里（"
                                     + declared + "）：两份身份声明互相矛盾，无法判定哪一个是该模组的真实标识",
                             entry.getValue().stream()
@@ -976,7 +976,7 @@ public final class ForgeConverter {
             }
             if (!unattributed.isEmpty()) {
                 refuseModDefect(
-                        "FORGE_ENTRYPOINT_AMBIGUOUS",
+                        Refusals.FORGE_ENTRYPOINT_AMBIGUOUS,
                         "制品声明了 " + identities.size() + " 个模组（" + declared + "），而这些 @"
                                 + ForgeModClass.MOD_ANNOTATION_NAME + " 类没有声明取值（"
                                 + unattributed.stream().map(ForgeModClass::describe).toList()
@@ -988,7 +988,7 @@ public final class ForgeConverter {
                 List<ForgeModClass> candidates = byDeclaredId.getOrDefault(identity.id(), List.of());
                 if (candidates.size() > 1) {
                     refuseModDefect(
-                            "FORGE_ENTRYPOINT_AMBIGUOUS",
+                            Refusals.FORGE_ENTRYPOINT_AMBIGUOUS,
                             "modId=\"" + identity.id() + "\" 有 " + candidates.size() + " 个 @"
                                     + ForgeModClass.MOD_ANNOTATION_NAME + " 类（"
                                     + candidates.stream().map(ForgeModClass::describe).toList()
@@ -1011,7 +1011,7 @@ public final class ForgeConverter {
             String declaredId = only.annotationValue();
             if (declaredId != null && !declaredId.isBlank() && !declaredId.equals(identity.id())) {
                 refuseModDefect(
-                        "FORGE_ENTRYPOINT_MOD_ID_MISMATCH",
+                        Refusals.FORGE_ENTRYPOINT_MOD_ID_MISMATCH,
                         "@Mod(\"" + declaredId + "\") 声明的模组标识与 [[mods]] 的 modId=\"" + identity.id()
                                 + "\" 不一致：两份身份声明互相矛盾，无法判定哪一个是该模组的真实标识",
                         List.of(only.entry() + "#@Mod", MODS_TOML + "#[[mods]]"));
@@ -1070,7 +1070,7 @@ public final class ForgeConverter {
                 }
             }
             refuseModDefect(
-                    "FORGE_ENTRYPOINT_CONSTRUCTOR_NOT_UNIQUE",
+                    Refusals.FORGE_ENTRYPOINT_CONSTRUCTOR_NOT_UNIQUE,
                     "@Mod 类 " + only.className() + " 有 " + publicConstructors.size()
                             + " 个 public 构造器（实测全部构造器："
                             + (only.constructors().isEmpty()
@@ -1137,7 +1137,7 @@ public final class ForgeConverter {
                 String pointer = MODS_TOML + "#line " + config.lineNumber();
                 if (declared.putIfAbsent(config.value(), pointer) != null) {
                     refuseModDefect(
-                            "FORGE_MOD_METADATA_INVALID",
+                            Refusals.FORGE_MOD_METADATA_INVALID,
                             "[[mixins]] 重复声明 config=\"" + config.value() + "\"（第 " + config.lineNumber()
                                     + " 行）：同一份 Mixin 配置被声明两次，无法判定哪一次生效",
                             List.of(pointer));
