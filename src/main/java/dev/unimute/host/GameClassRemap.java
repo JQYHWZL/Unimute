@@ -155,7 +155,8 @@ final class GameClassRemap {
             for (String name : missing) {
                 System.out.println("remap class missing input=" + name
                         + " expected=" + classMap.getOrDefault(name, name)
-                        + " reason=整份重写没有产出该条目（单类兜底若接手会另报 REMAP_CLASS_FALLBACK）");
+                        + " reason=整份重写没有产出该条目（加载时会被带码拒绝 WRITTEN_BYTECODE_INVALID，"
+                        + "不再走单类兜底）");
             }
             // 一个类都没改名，等于这张表不描述这份 jar：官方名到 intermediary 名一个都没变过。
             // 这不是「这个版本正好没有混淆」，而是「我们喂了另一套名字的表」——继续往下走，
