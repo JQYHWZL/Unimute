@@ -12,7 +12,7 @@ package net.minecraftforge.versions.mcp;
  * <p><b>有意偏离上游：取值来源不同，成员面不变</b>
  * <ul>
  *   <li>上游<b>读自带 jar 的 manifest</b>；我们<b>读 {@code contracts/version-identity.json}</b>
- *       （经 {@code dev.unimute.host.shims.LoaderIdentity}，它的 {@code CONTRACT} 常量就是这个路径）。
+ *       （经 {@code dev.unimute.host.LoaderIdentity}，它的 {@code CONTRACT} 常量就是这个路径）。
  *       理由是仓库的「唯一主导原则」：版本身份只有一处来源。两处各答一次，就会出现
  *       「身份表答 {@code 47.4.28}、这里答别的」这种谁都想不到的错配——而那恰恰是
  *       {@code contracts/version-identity.json} 的 {@code note} 里点名禁止的形态。</li>
@@ -29,16 +29,16 @@ package net.minecraftforge.versions.mcp;
 public class MCPVersion {
 
     public static String getMCVersion() {
-        return dev.unimute.host.shims.LoaderIdentity.minecraft();
+        return dev.unimute.host.LoaderIdentity.minecraft();
     }
 
     public static String getMCPVersion() {
-        return dev.unimute.host.shims.LoaderIdentity.versionOf("mcp");
+        return dev.unimute.host.LoaderIdentity.versionOf("mcp");
     }
 
     public static String getMCPandMCVersion() {
-        return dev.unimute.host.shims.LoaderIdentity.versionOf("mcp")
+        return dev.unimute.host.LoaderIdentity.versionOf("mcp")
                 + "/"
-                + dev.unimute.host.shims.LoaderIdentity.versionOf("minecraft");
+                + dev.unimute.host.LoaderIdentity.versionOf("minecraft");
     }
 }

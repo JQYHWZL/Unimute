@@ -1,7 +1,7 @@
 package net.minecraftforge.fml.loading;
 
 import dev.unimute.host.FabricModIndex;
-import dev.unimute.host.shims.LoaderIdentity;
+import dev.unimute.host.LoaderIdentity;
 import java.nio.file.Path;
 import net.minecraftforge.api.distmarker.Dist;
 
