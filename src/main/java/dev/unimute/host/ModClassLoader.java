@@ -68,6 +68,14 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     /** 这个加载器服务哪些类、每类字节是什么：**唯一一份**，由 {@link LoadClassSet} 持有。 */
     private final LoadClassSet classes;
 
+    /**
+     * 身份族里「我们没垫、用了模组自带那份」的类（内部名）：**一个类只进一次台账**。
+     *
+     * <p>没有这一格，同一个类被反复请求会把 {@code abandoned-host} 那一节刷成重复行，
+     * 读的人反而看不出到底缺了几个类。
+     */
+    private final java.util.Set<String> identityFallbacksReported = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private ModClassLoader(String modId, String sourceLoader, Path jar, ClassLoader parent, LoadClassSet classes)
             throws IOException {
         super("mod:" + modId, new URL[] {jar.toUri().toURL()}, parent);
@@ -519,6 +527,25 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      * 类定义的这条路不再产生任何操作系统句柄。
      */
     /**
+     * 身份族里我们没垫的类：模组自带的那一份被采用——**这条必须进启动摘要，不是 debug 行**。
+     *
+     * <p>它意味着这一格上又有了第二个候选定义者（模组的、以及将来我们补上时的我们的）。
+     * 静默就等于把 CCE 的成因藏起来：日志里一切正常，等到模组强转宿主交出的对象时才炸，
+     * 而那时报错指向的是模组。落 {@code abandoned-host} 那一节（与「本次加载我们放弃了什么」同族）。
+     */
+    private void recordIdentityFallback(String internal) {
+        if (!identityFallbacksReported.add(internal)) {
+            return;
+        }
+        HostBridge.recordGap(
+                dev.unimute.failure.CapabilityGapCodes.Code.MOD_SHIM_MEMBER_ABSENT.code(),
+                "identity-class:" + internal,
+                "身份族 " + internal + " 我们没有垫：模组 " + modId + " 自带的那一份被采用"
+                        + "（宿主将来补上这个类时，模组侧与宿主侧就会是两个 Class；现在是模组单方定义）",
+                HostBridge.ATTRIBUTION_OURS);
+    }
+
+    /**
      * 父层与本层都说「没有」时，**把父层的理由带上**。
      *
      * <p>标准 {@code URLClassLoader} 的次序是「父层 → 本层」，两层都失败时抛的是本层那句 CNFE，
@@ -544,8 +571,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
                 // 宿主没有这个类：模组自带的是它唯一的一份（典型：整包 mixin 库里我们没垫的类）。
                 // 这时用模组自己那份是正确的结局，但必须说出来——静默会让人以为这族只有我们在提供。
                 if (classes.find(internal).isPresent()) {
-                    System.out.println("identity-class-from-mod name=" + internal + " mod=" + modId
-                            + " reason=宿主没有这个类，用模组自带的那一份");
+                    recordIdentityFallback(internal);
                     loaded = findClass(name);
                 } else {
                     throw hostAbsent;
