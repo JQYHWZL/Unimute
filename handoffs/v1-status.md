@@ -11,7 +11,11 @@
 | 5. 安装程序端到端 | 半装回滚在 `#650`（**OPEN，未合**） | **未取到**：CI 上两次启动还没跑过 | `#650` 合入 + 一次真实启动器端到端（装一次 → 版本列表出现 → 启动） | L6 + 一台真实启动器 |
 | 6. 发行件与发布说明 | 已合：可复现 dist、版本 / 校验和 / 说明生成、发布说明定稿（`#653`，merged） | 演练 run `49139840103` / head `e765a43c07f524aafbcdb37e5da8a128901caf8f`：`placeholders_resolved=9`、`remaining=0`、`evidence_absent=0`、`known_gaps_rows=41==41`、`signing_disclaimer=present`、版本三同源、`sha256sum -c` 三行 OK | **tag 与 release 未做** | 用户点头 |
 | 7. MixinExtras 收口 | G-29 已进 `docs/known-gaps.md`；`#628` 已合（不再静默 `continue`，改带码拒绝 + 全限定名 + 三条守卫用例；merged 2026-12-13T16:21:38Z） | 注入面正向证据**未取到**（`--run` 路径 `classes=0`，不可观测——零的语义取决于分母，这里分母是 0） | 一次注入面正向读数，并入发布闸门启动 | L4 / 发布闸门 |
-| 8. `net/fabricmc/fabric/**` 同名垫片 | 只撤了 `fabric/api/event/**`（比如事件 API 那一批）；**其余仍是我们提供的同名垫片** | 计数：`find src/main/java/net/fabricmc/fabric -name '*.java' | wc -l` = **60**（文件面证据，不是 run 读数）。其中 `net/fabricmc/fabric/api/client/model/loading/v1/ModelModifier.java:6-9` 的四个 phase 常量**是 `null`**、构造器直接抛 `SHIM_MEMBER_UNIMPLEMENTED`（`:12-13`）——是**错误的副本**，不是上游语义 | 按命名空间三分原则逐个判定「模组自带 / 我们垫」，`null` 常量那类先删或改成真语义；每撤一个配一条「模组自带时走模组定义」的用例 | L5（`net/fabricmc/**`）+ L2 判定归属 |
+| 8. `net/fabricmc/fabric/**` 同名垫片 | 只撤了 `fabric/api/event/**`（比如事件 API 那一批）；**其余仍是我们提供的同名垫片** | 计数：`find src/main/java/net/fabricmc/fabric -name '*.java' | wc -l` = **75**（文件面证据，不是 run 读数）。其中 `net/fabricmc/fabric/api/client/model/loading/v1/ModelModifier.java:6-9` 的四个 phase 常量**是 `null`**、构造器直接抛 `SHIM_MEMBER_UNIMPLEMENTED`（`:12-13`）——是**错误的副本**，不是上游语义 本批新增 16 个（#795）：`net/fabricmc/fabric/api/renderer/v1/Renderer`、`RendererAccess`、
+  `material/{BlendMode,MaterialFinder,MaterialView,RenderMaterial}`、
+  `mesh/{Mesh,MeshBuilder,MutableQuadView,QuadEmitter,QuadView}`、
+  `model/{FabricBakedModel,ForwardingBakedModel,SpriteFinder,WrapperBakedModel}`、
+  `render/RenderContext`（共 16 个，#795）。| | 按命名空间三分原则逐个判定「模组自带 / 我们垫」，`null` 常量那类先删或改成真语义；每撤一个配一条「模组自带时走模组定义」的用例 | L5（`net/fabricmc/**`）+ L2 判定归属 |
 | 9. `gameTest` 在 CI 上 | **历史上从未跑通过**；今天已到**第 6 发**，逐次补 classpath 坐标：429 → slf4j → bootstrapped → netty → failureaccess → netty 族 5 枚 | 我能核到的一发：run `49141326615` / head `9f6dbb5e2e45b872bc009a8206d50f96072b90d2` —— `20 tests completed, 4 failed`，4 红全是 `NoClassDefFoundError`（classpath 缺件，非断言失败）。**其余五发的 run id 未取到**（按 Captain 口述记，未在仓内落盘） | 六发全绿的第一次；本轮只到「缺件逐个补齐」 | L6（CI 作业）+ 各批补坐标的归属线程 |
 
 ## 口径：`CLIENT_UNMAPPED` 2277 行怎么读（写死，防止被合并或抹掉）
