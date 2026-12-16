@@ -26,14 +26,14 @@ public interface FabricBakedModel {
     default void emitBlockQuads(net.minecraft.class_1920 blockView, net.minecraft.class_2680 state,
                                 net.minecraft.class_2338 pos, Supplier<net.minecraft.class_5819> randomSupplier,
                                 RenderContext context) {
-        throw net.fabricmc.fabric.api.renderer.v1.mesh.IndigoCapability.unimplemented(
+        throw dev.unimute.host.shims.IndigoCapabilities.unimplemented(
                 "model.FabricBakedModel#emitBlockQuads(...)",
                 "把原版模型编码成四边形（上游走 VanillaModelEncoder，属 Indigo 渲染管线）");
     }
 
     default void emitItemQuads(net.minecraft.class_1799 stack, Supplier<net.minecraft.class_5819> randomSupplier,
                                RenderContext context) {
-        throw net.fabricmc.fabric.api.renderer.v1.mesh.IndigoCapability.unimplemented(
+        throw dev.unimute.host.shims.IndigoCapabilities.unimplemented(
                 "model.FabricBakedModel#emitItemQuads(...)",
                 "把原版物品模型编码成四边形（上游走 VanillaModelEncoder，属 Indigo 渲染管线）");
     }

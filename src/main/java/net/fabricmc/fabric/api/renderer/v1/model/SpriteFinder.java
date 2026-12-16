@@ -15,7 +15,7 @@ import net.fabricmc.fabric.api.renderer.v1.mesh.QuadView;
 public interface SpriteFinder {
 
     static SpriteFinder get(net.minecraft.class_1059 atlas) {
-        throw net.fabricmc.fabric.api.renderer.v1.mesh.IndigoCapability.unimplemented(
+        throw dev.unimute.host.shims.IndigoCapabilities.unimplemented(
                 "model.SpriteFinder#get(class_1059)", "在原版图集上建精灵索引（渲染管线侧的 SpriteFinderImpl）");
     }
 

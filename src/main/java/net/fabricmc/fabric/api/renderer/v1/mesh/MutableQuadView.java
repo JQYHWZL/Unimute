@@ -119,7 +119,7 @@ public interface MutableQuadView extends QuadView {
     }
 
     default MutableQuadView sprite(int vertexIndex, int spriteIndex, net.minecraft.class_241 uv) {
-        throw IndigoCapabilities.unimplemented(
+        throw dev.unimute.host.shims.IndigoCapabilities.unimplemented(
                 "mesh.MutableQuadView#sprite(int, int, class_241)",
                 "读原版 Vec2f（class_241）的坐标分量——它的字段在 intermediary 里是 field_*，我们没做成员级映射");
     }

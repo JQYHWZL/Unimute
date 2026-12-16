@@ -19,24 +19,7 @@ package net.fabricmc.fabric.api.renderer.v1;
  */
 public interface RendererAccess {
 
-    RendererAccess INSTANCE = new RendererAccess() {
-        @Override
-        public void registerRenderer(Renderer plugin) {
-            throw net.fabricmc.fabric.api.renderer.v1.mesh.IndigoCapability.unimplemented(
-                    "RendererAccess#registerRenderer(Renderer)", "接受并驱动一台渲染器（Indigo 渲染管线）");
-        }
-
-        @Override
-        public Renderer getRenderer() {
-            throw net.fabricmc.fabric.api.renderer.v1.mesh.IndigoCapability.unimplemented(
-                    "RendererAccess#getRenderer()", "取回已登记的渲染器（我们从未登记过）");
-        }
-
-        @Override
-        public boolean hasRenderer() {
-            return false;
-        }
-    };
+    RendererAccess INSTANCE = dev.unimute.host.shims.RendererAccessSupport.INSTANCE;
 
     void registerRenderer(Renderer plugin);
 
