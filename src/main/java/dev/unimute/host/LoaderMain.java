@@ -463,6 +463,17 @@ public final class LoaderMain {
         //
         // 判定分两段：**错误**（不在 / 被换过）当场给结局；**来历**（声明 / 外部 / 没有）留到参数全部验过
         // 之后再印——参数错那一路不许产生判决输出（那一条由既有用例钉着）。
+        // `--mojmap` 走库的 ProGuard 后端（与 tiny 同一套查询接口、各自实现）：它收的是 Mojang 版本清单里的
+        // 文本，永远不在我们随仓的清单里，所以归「外部表」那一档——按原样用、判定继续，但来历必须打出来。
+        dev.unimute.preflight.host.ProguardMappings mojmapMappings = null;
+        if (mojmap != null) {
+            try {
+                mojmapMappings = dev.unimute.preflight.host.ProguardMappings.open(mojmap, "mojmap");
+            } catch (dev.unimute.preflight.host.MappingQueries.Unreadable unreadable) {
+                // 读不懂是参数错（2），不是回落成「没有映射」：那条会把我们的缺口写成模组的缺陷。
+                return refuseUsage(err, unreadable.getMessage());
+            }
+        }
         dev.unimute.preflight.host.MappingLibrary.Supplied supplied = null;
         if (mappings != null) {
             try {
@@ -538,6 +549,9 @@ public final class LoaderMain {
                     + " namespaces=" + String.join(",", namespaceViews.namespaces())
                     + " pairs=" + (namespaceViews.namespaces().size() * (namespaceViews.namespaces().size() - 1)));
             printMappingsSource(supplied, mappings, out);
+            if (mojmapMappings != null) {
+                out.println(mojmapMappings.originLine(mojmap));
+            }
         } else {
             printMappingsSource(null, null, out);
         }
@@ -549,7 +563,7 @@ public final class LoaderMain {
             // 真客户端 jar + mojmap 命名索引 + intermediary 成员投影：这是投影接线的那条路。
             // 它替代「把宿主类改写成 intermediary 再索引」——后者只有一个命名空间，成员级判定答不上来。
             hostProjection = dev.unimute.preflight.host.HostMemberProjection.join(
-                    dev.unimute.preflight.host.HostNameMappings.fromProguardText("mojmap", mojmap),
+                    mojmapMappings.asNameMappings(),
                     dev.unimute.preflight.host.HostNameMappings.fromTinyV2("intermediary", mappings));
             ResolvedLibraries resolved = resolveLibraries(versionJson, libraryPaths, out, false);
             index = mojmapIndex(hostJar, mappings, mojmap,
@@ -2110,7 +2124,7 @@ public final class LoaderMain {
             sources.add(dev.unimute.preflight.host.HostClassIndex.IndexSource.host(library));
         }
         dev.unimute.preflight.host.HostNameMappings mojmapSide =
-                dev.unimute.preflight.host.HostNameMappings.fromProguardText("mojmap", mojmap);
+                dev.unimute.preflight.host.ProguardMappings.open(mojmap, "mojmap").asNameMappings();
         JarInjectionTargetRegistry registry =
                 JarInjectionTargetRegistry.fromClientSources(sources, mojmapSide, projection);
         out.println("host-index mojmap classes=" + registry.size() + " sources=" + sources.size());
