@@ -55,6 +55,35 @@ class MojmapIntermediaryTableMainTest {
                 "判决行上的码名是消费方的唯一线索，改名要同时改文档与脚本");
     }
 
+    /**
+     * 拒绝时必须**先出判决行、再退出**：退出码单独一个数分不清「拒绝 / 崩溃 / 参数错」，
+     * 运维要能从 stdout 读到「码 + 哪一条」。这里按退出那一刻的快照判，不做事后推测。
+     */
+    @Test
+    void theRefusalPrintsItsCodeBeforeExiting() {
+        MojmapIntermediaryTableMain.NestedJarUnsupported refused =
+                new MojmapIntermediaryTableMain.NestedJarUnsupported("artifact.jar", "META-INF/jars/inner.jar");
+        java.io.ByteArrayOutputStream sink = new java.io.ByteArrayOutputStream();
+        java.io.PrintStream out = new java.io.PrintStream(sink, true, java.nio.charset.StandardCharsets.UTF_8);
+        java.util.concurrent.atomic.AtomicInteger exitCode = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.List<String> atExit = new java.util.ArrayList<>();
+
+        MojmapIntermediaryTableMain.failWith(refused, out, code -> {
+            atExit.add(sink.toString(java.nio.charset.StandardCharsets.UTF_8));
+            exitCode.set(code);
+        });
+
+        assertEquals(MojmapIntermediaryTableMain.EXIT_REFUSED, exitCode.get(),
+                "这一次是「被拒绝」，必须与做完（0）和参数错（2）分开");
+        assertEquals(1, atExit.size(), "退出动作必须恰好发生一次");
+        String printed = atExit.get(0);
+        assertTrue(
+                printed.startsWith("REFUSED " + MojmapIntermediaryTableMain.NESTED_JAR_CODE + ": "),
+                "退出那一刻 stdout 上必须已经有「REFUSED 码: 证据」这一行，实际：" + printed);
+        assertTrue(printed.contains("META-INF/jars/inner.jar"),
+                "判决行要点名是哪一条，读日志的人才知道少的是哪一件：" + printed);
+    }
+
     /** 造一个 jar：{@code .class} 条目写真实类字节，其余条目写空内容（够 zip 用即可）。 */
     private static void jar(Path file, List<String> entries) throws IOException {
         try (java.io.OutputStream out = Files.newOutputStream(file);
