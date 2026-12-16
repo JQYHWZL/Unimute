@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "3d0d329c573a49cc0f191563ee6841fadd3f4cc82cdfae6368a9d0cb176c5434",
+  "sha256" : "fce0dbe4e5498ebf6bb29ac85f0dfc715aa1561ed3f3289b5d0400550212317d",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 357（#764 单笔，D-2 接口成员引用种类），按 CLS-016 与 CLS-024 记账。冻结根内新增 2 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/host/WrittenCallFamilyAtDefineTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java。冻结根外的产品面：src/main/java/dev/unimute/inject/injectAt/MixinMerge.java、src/main/java/dev/unimute/host/WrittenBytecodeVerification.java。缺陷：MixinMerge 的 ownerIsInterface 从上线起写死 false（MixinMerge:446），而 InjectTransform / ArgTransform / ConstantTransform 都按它选指令族，于是宿主是接口时仍写 Methodref / invokevirtual，JVM 抛 IncompatibleClassChangeError … must be InterfaceMethodref constant（实测宿主 class_5955 是接口、mixin OxidizableMixin 也是接口）。修法：照实报 isInterface(hostBytes)，无兜底；并在 WrittenBytecodeVerification#requireValid 加 selfCallFamilyMismatch（只判 owner == 本类，别的 owner 本层无类表、判不出不判，边界写进 javadoc），复用既有码 WRITTEN_BYTECODE_INVALID。",
-  "chainVersion" : "1.2.383"
+  "lastChangeReason" : "批 358（#765 单笔，映射表库第一段），按 CLS-016 与 CLS-024 记账。冻结根内新增 3 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java、src/test/java/dev/unimute/preflight/host/MappingManifestTest.java、src/test/java/dev/unimute/preflight/version/VersionTablesAbsentTest.java。冻结根外的产品面与数据：新增 src/main/java/dev/unimute/preflight/host/MappingLibrary.java 与 libs/maps/manifest.json，改 src/main/java/dev/unimute/preflight/host/MappingTables.java、preflight/version/{VersionTables,XVersionMain}.java、convert/{SrgMapping,ClassNamespaceProjection}.java、libs/version-tables/{README.md,manifest.json}、tools/version-table/manifest-from-properties.py。判据要点：映射表的解析层收进 MappingLibrary 单一入口（谁提供表、从哪读、manifest 指纹），消费方 SrgMapping 与 ClassNamespaceProjection 改为经它取；表缺席或指纹不符时带码拒绝而不是按空表继续。libs/maps/manifest.json 与 libs/version-tables/** 是数据文件，不在 ContractFreezer.ROOTS 内，故不进冻结清单（与 Captain/项目经理口径一致）。",
+  "chainVersion" : "1.2.384"
 }
