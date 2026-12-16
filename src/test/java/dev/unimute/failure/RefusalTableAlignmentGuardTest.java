@@ -223,7 +223,7 @@ class RefusalTableAlignmentGuardTest {
                     new Attribution.LoaderInternal("refusal-table-guard", "每一条缺口行都要说清这笔债归哪一栏修", true),
                     false);
             String line = refusal.toString();
-            if (!line.contains("family=" + family.name())) {
+            if (!line.contains("family=" + family.name() + ":" + CapabilityGapCodes.laneOf(family))) {
                 missing.put(family.name(), line);
             }
         }
