@@ -594,6 +594,7 @@ def main(argv=None):
     if args.version_json:
         records = library_records(args.version_json, args.libraries_root or "")
         if records:
+            os.makedirs(args.out_dir, exist_ok=True)
             record_path = os.path.join(
                 args.out_dir, "%s-%s.libraries.tsv" % (args.version, args.namespace))
             library_record_name = os.path.basename(record_path)
