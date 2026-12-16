@@ -1,481 +1,481 @@
-class	kind	public	product.refs	tier	note
-net.minecraftforge.api.distmarker.Dist	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.api.distmarker.OnlyIn	annotation	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.ChunkRenderTypeSet	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.ClientCommandHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.ClientCommandSourceStack	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.ClientMemberProbes	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.ConfigScreenHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.CreativeModeTabSearchRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.ForgeHooksClient	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.IArmPoseTransformer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.IItemDecorator	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.ItemDecoratorHandler	class	yes	1	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.client.RenderTypeGroup	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.ClientChatEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.ClientChatReceivedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.ClientPlayerNetworkEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.ComputeFovModifierEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.ContainerScreenEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.CustomizeGuiOverlayEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.EntityRenderersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.InputEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.ModelEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.MovementInputUpdateEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RecipesUpdatedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RegisterClientCommandsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RegisterClientReloadListenersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RegisterColorHandlersEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.RegisterEntitySpectatorShadersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RegisterGuiOverlaysEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RegisterItemDecorationsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RegisterKeyMappingsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RegisterParticleProvidersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RegisterRecipeBookCategoriesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RegisterShadersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RenderArmEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RenderBlockScreenEffectEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RenderGuiEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RenderGuiOverlayEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RenderHandEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RenderHighlightEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.RenderLevelStageEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RenderLivingEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.RenderNameTagEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.RenderPlayerEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.RenderTooltipEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.ScreenEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.ScreenshotEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.TextureStitchEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.ToastAddEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.ViewportEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.event.sound.PlaySoundEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.sound.PlaySoundSourceEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.sound.PlayStreamingSourceEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.event.sound.SoundEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.IForgeBakedModel	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.IForgeBlockAndTintGetter	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.IForgeDimensionSpecialEffects	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.IForgeFont	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.IForgeGuiGraphics	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.IForgeKeyMapping	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.IForgeMinecraft	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.IForgeModelBaker	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.IForgePoseStack	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.IForgeVertexConsumer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.common.ClientExtensionsLookup	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.extensions.common.IClientBlockExtensions	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.common.IClientItemExtensions	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.extensions.common.IClientMobEffectExtensions	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.gui.overlay.ForgeGui	class	yes	2	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.client.gui.overlay.GuiOverlayManager	class	yes	1	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.client.gui.overlay.IGuiOverlay	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.gui.overlay.NamedGuiOverlay	nonpublic	no	1	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.client.gui.overlay.VanillaGuiOverlay	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.BakedModelWrapper	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.model.ForgeBakedModelCalls	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.ForgeItemModelShaper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.IQuadTransformer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.model.SimpleModelState	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.data.ModelData	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.data.ModelDataManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.data.ModelProperty	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.data.MultipartModelData	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.generators.BlockModelBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.generators.BlockModelProvider	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.model.generators.BlockStateProvider	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.model.generators.ConfiguredModel	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.generators.CustomLoaderBuilder	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.model.generators.ItemModelBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.generators.ItemModelProvider	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.model.generators.ModelBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.generators.ModelFile	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.model.generators.ModelProvider	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.model.generators.MultiPartBlockStateBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.generators.VariantBlockStateBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.generators.loaders.ObjModelBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.generators.loaders.SeparateTransformsModelBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.lighting.FlatQuadLighter	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.lighting.QuadLighter	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.model.lighting.SmoothQuadLighter	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.obj.ObjModel	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.obj.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.model.pipeline.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.settings.IKeyConflictContext	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.settings.KeyConflictContext	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.settings.KeyMappingLookup	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.settings.KeyModifier	nonpublic	no	1	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.client.textures.ForgeTextureMetadata	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.textures.ITextureAtlasSpriteLoader	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.client.textures.TextureAtlasSpriteLoaderManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.client.textures.UnitTextureAtlasSprite	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.CreativeModeTabRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.DungeonHooks	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.FarmlandWaterManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.ForgeConfigSpec	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.ForgeHooks	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.ForgeMod	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.ForgeSpawnEggItem	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.IForgeShearable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.IMinecartCollisionHandler	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.IPlantable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.MinecraftForge	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.PlantType	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.SoundAction	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.SoundActions	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.Tags	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.ToolAction	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.ToolActions	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.UsernameCache	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.WorldWorkerManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.brewing.BrewingRecipe	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.brewing.BrewingRecipeRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.brewing.IBrewingRecipe	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.brewing.VanillaBrewingRecipe	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.brewing.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.capabilities.Capability	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.capabilities.CapabilityDispatcher	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.capabilities.CapabilityManager	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.capabilities.CapabilityProvider	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.capabilities.CapabilityToken	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.capabilities.ForgeCapabilities	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.capabilities.ICapabilityProvider	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.capabilities.ICapabilityProviderImpl	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.capabilities.ICapabilitySerializable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.command.EntitySelectorManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.command.IEntitySelectorType	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.crafting.CraftingHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.crafting.IIngredientSerializer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.crafting.IRecipeContainer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.crafting.IShapedRecipe	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.crafting.conditions.ICondition	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.crafting.conditions.IConditionSerializer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.crafting.conditions.ModLoadedCondition	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.crafting.conditions.NotCondition	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.crafting.conditions.TagEmptyCondition	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.crafting.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.data.ExistingFileHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.data.ForgeAdvancementProvider	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.data.LanguageProvider	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.data.SoundDefinition	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.extensions.IForgeAbstractMinecart	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeAdvancementBuilder	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeBaseRailBlock	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeBlock	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeBlockEntity	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeBlockGetter	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeBlockState	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeBucketPickup	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeCommandSourceStack	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeDispensibleContainerItem	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeEnchantment	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeEntity	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeFriendlyByteBuf	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeHolderSet	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeIntrinsicHolderTagAppender	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeItem	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeItemStack	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeLevelSummary	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeLivingEntity	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeMenuType	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeMobEffect	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeMobEffectInstance	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgePackResources	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgePotion	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeRecipeSerializer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.extensions.IForgeTagAppender	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.loot.IGlobalLootModifier	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.loot.LootContextPatchFace	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.loot.LootModifier	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.loot.LootTableIdCondition	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.loot.RefusingCodec	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.property.Properties	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.ticket.AABBTicket	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.ticket.ChunkTicketManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.ticket.ITicketGetter	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.ticket.ITicketManager	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.ticket.SimpleTicket	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.util.BlockSnapshot	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.BrainBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.FakePlayer	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.ForgeSoundType	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.HexDumper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.INBTSerializable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.util.ITeleporter	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.util.JsonUtils	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.Lazy	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.util.LazyOptional	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.LogicalSidedProvider	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.MavenVersionStringHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.MutableHashedLinkedMap	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.NonNullConsumer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.util.NonNullFunction	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.util.NonNullPredicate	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.util.NonNullSupplier	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.util.RecipeMatcher	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.Size2i	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.TextTable	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.TransformationHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.util.TriPredicate	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.common.world.BiomeGenerationSettingsBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.world.BiomeSpecialEffectsBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.common.world.ClimateSettingsBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.data.event.GatherDataEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.data.loading.DatagenModLoader	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.energy.EnergyStorage	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.energy.IEnergyStorage	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.entity.IEntityAdditionalSpawnData	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.event.AddPackFindersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.AddReloadListenerEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.AnvilUpdateEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.AttachCapabilitiesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.BuildCreativeModeTabContentsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.CommandEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.DifficultyChangeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.ForgeEventFactory	class	yes	1	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.event.GameShuttingDownEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.GrindstoneEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.event.ItemAttributeModifierEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.ItemStackedOnOtherEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.LootTableLoadEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.ModMismatchEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.OnDatapackSyncEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.PlayLevelSoundEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.RegisterCommandsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.RegisterGameTestsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.RegisterStructureConversionsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.ServerChatEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.TagsUpdatedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.TickEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.VanillaGameEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.brewing.PlayerBrewedPotionEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.brewing.PotionBrewEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.EntityAttributeCreationEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.EntityAttributeModificationEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.EntityEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.EntityJoinLevelEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.EntityLeaveLevelEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.EntityMobGriefingEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.EntityMountEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.EntityStruckByLightningEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.EntityTeleportEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.EntityTravelToDimensionEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.ProjectileImpactEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.SpawnPlacementRegisterEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.item.ItemEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.item.ItemExpireEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.item.ItemTossEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.AnimalTameEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.BabyEntitySpawnEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.EnderManAngerEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingAttackEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingBreatheEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingChangeTargetEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingConversionEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingDamageEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingDeathEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingDestroyBlockEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingDropsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingDrownEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingEntityUseItemEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingExperienceDropEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingFallEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingGetProjectileEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingHealEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingHurtEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingKnockBackEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingPackSizeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingSwapItemsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LivingUseTotemEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.LootingLevelEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.MobEffectEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.MobSpawnEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.event.entity.living.PotionColorCalculationEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.ShieldBlockEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.living.ZombieEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.AdvancementEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.AnvilRepairEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.ArrowLooseEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.ArrowNockEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.AttackEntityEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.BonemealEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.CriticalHitEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.EntityItemPickupEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.FillBucketEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.ItemFishedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.ItemTooltipEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.PermissionsChangedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.PlayerContainerEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.PlayerDestroyItemEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.PlayerEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.PlayerFlyableFallEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.PlayerInteractEvent	class	yes	1	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.event.entity.player.PlayerNegotiationEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.PlayerSetSpawnEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.PlayerSleepInBedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.PlayerSpawnPhantomsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.PlayerWakeUpEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.PlayerXpEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.SleepingLocationCheckEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.SleepingTimeCheckEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.entity.player.TradeWithVillagerEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.level.AlterGroundEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.level.BlockEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.level.ChunkDataEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.level.ChunkEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.level.ChunkTicketLevelUpdatedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.level.ChunkWatchEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.level.ExplosionEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.level.LevelEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.level.NoteBlockEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.level.PistonEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.event.level.SaplingGrowTreeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.level.SleepFinishedTimeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.server.ServerAboutToStartEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.server.ServerLifecycleEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.server.ServerStartedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.server.ServerStartingEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.server.ServerStoppedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.server.ServerStoppingEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.village.VillageSiegeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.village.VillagerTradesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.event.village.WandererTradesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.eventbus.EventBus	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.eventbus.api.Cancelable	annotation	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.eventbus.api.Event	class	yes	1	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.eventbus.api.EventPriority	nonpublic	no	2	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.eventbus.api.GenericEvent	class	yes	1	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.eventbus.api.IEventBus	interface	yes	2	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.eventbus.api.IEventBusInvokeDispatcher	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.eventbus.api.IEventExceptionHandler	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.eventbus.api.IEventListener	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.eventbus.api.IGenericEvent	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.eventbus.api.SubscribeEvent	annotation	yes	2	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fluids.FluidActionResult	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fluids.FluidStack	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fluids.FluidType	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fluids.FluidUtil	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fluids.IFluidBlock	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fluids.IFluidTank	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fluids.capability.IFluidHandler	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fluids.capability.IFluidHandlerItem	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fluids.capability.templates.FluidTank	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.CrashReportCallables	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.DeferredWorkQueue	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.DistExecutor	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.IExtensionPoint	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fml.ISystemReportExtender	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fml.InterModComms	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.LogicalSide	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.ModContainer	abstract	yes	3	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fml.ModList	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.ModLoader	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.ModLoadingContext	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.ModLoadingStage	nonpublic	no	1	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.fml.ModLoadingWarning	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.common.Mod	annotation	yes	2	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fml.config.ConfigFileTypeHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.config.ConfigTracker	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.config.IConfigEvent	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fml.config.IConfigSpec	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fml.config.ModConfig	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.event.IModBusEvent	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.fml.event.config.ModConfigEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent	class	yes	2	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.event.lifecycle.InterModProcessEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.event.lifecycle.ModLifecycleEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.event.lifecycle.ParallelDispatchEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.loading.EarlyLoadingException	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.loading.FMLEnvironment	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.loading.FMLLoader	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.loading.FMLPaths	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.loading.LoadingModList	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.loading.VersionInfo	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.loading.moddiscovery.ModClassScanner	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.loading.moddiscovery.ModFile	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.loading.moddiscovery.ModFileInfo	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.util.ObfuscationReflectionHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.util.thread.EffectiveSide	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.util.thread.SidedThreadGroup	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.fml.util.thread.SidedThreadGroups	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.forgespi.language.IConfigurable	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.forgespi.language.IModFileInfo	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.forgespi.language.IModInfo	interface	yes	3	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.forgespi.language.ModFileScanData	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.forgespi.locating.IModFile	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.forgespi.locating.IModProvider	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.items.IItemHandler	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.items.IItemHandlerModifiable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.items.ItemHandlerHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.ItemStackHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.SlotItemHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.VanillaHopperItemHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.CombinedInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.EmptyHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.EntityArmorInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.EntityEquipmentInvWrapper	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.items.wrapper.EntityHandsInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.InvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.PlayerArmorInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.PlayerInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.PlayerMainInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.PlayerOffhandInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.RangedWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.RecipeWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.items.wrapper.SidedInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.network.ConnectionType	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.network.IContainerFactory	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.network.ICustomPacket	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.network.NetworkConstants	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.network.NetworkDirection	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.network.NetworkEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.network.NetworkHooks	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.network.NetworkRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.network.PacketDistributor	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.network.PlayMessages	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.network.event.EventNetworkChannel	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.network.simple.IndexedMessageCodec	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.network.simple.SimpleChannel	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.DataPackRegistryEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.DeferredRegister	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.ForgeRegistries	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.ForgeRegistry	class	yes	1	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.registries.ForgeRegistryCodec	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.GameData	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.IForgeRegistry	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.registries.IForgeRegistryInternal	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.registries.IForgeRegistryModifiable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.registries.ILockableRegistry	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.registries.MissingMappingsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.NewRegistryEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.ObjectHolderRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.RegisterEvent	class	yes	1	B	产品代码（dev/unimute/**）消费 → 仍在主路径
-net.minecraftforge.registries.RegistryBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.RegistryManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.RegistryObject	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.StandaloneForgeRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.registries.tags.IReverseTag	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.registries.tags.ITag	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.registries.tags.ITagManager	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级
-net.minecraftforge.resource.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.server.ServerLifecycleHooks	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.server.command.ChunkGenWorker	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.server.command.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.server.console.TerminalHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.server.permission.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.versions.forge.ForgeVersion	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
-net.minecraftforge.versions.mcp.MCPVersion	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）
+class	kind	public	product.refs	tier	note	product.call_sites
+net.minecraftforge.api.distmarker.Dist	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.api.distmarker.OnlyIn	annotation	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.ChunkRenderTypeSet	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.ClientCommandHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.ClientCommandSourceStack	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.ClientMemberProbes	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.ConfigScreenHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.CreativeModeTabSearchRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.ForgeHooksClient	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.IArmPoseTransformer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.IItemDecorator	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.ItemDecoratorHandler	class	yes	1	A	实际调用点见末列；**假 B**：字符串清单/javadoc 不算消费	check/ClassInitProbe.java:77（只在字符串清单里，不是类型使用）
+net.minecraftforge.client.RenderTypeGroup	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.ClientChatEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.ClientChatReceivedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.ClientPlayerNetworkEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.ComputeFovModifierEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.ContainerScreenEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.CustomizeGuiOverlayEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.EntityRenderersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.InputEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.ModelEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.MovementInputUpdateEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RecipesUpdatedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RegisterClientCommandsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RegisterClientReloadListenersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RegisterColorHandlersEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.RegisterEntitySpectatorShadersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RegisterGuiOverlaysEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RegisterItemDecorationsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RegisterKeyMappingsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RegisterParticleProvidersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RegisterRecipeBookCategoriesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RegisterShadersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RenderArmEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RenderBlockScreenEffectEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RenderGuiEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RenderGuiOverlayEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RenderHandEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RenderHighlightEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.RenderLevelStageEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RenderLivingEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.RenderNameTagEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.RenderPlayerEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.RenderTooltipEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.ScreenEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.ScreenshotEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.TextureStitchEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.ToastAddEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.ViewportEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.event.sound.PlaySoundEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.sound.PlaySoundSourceEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.sound.PlayStreamingSourceEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.event.sound.SoundEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.IForgeBakedModel	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.IForgeBlockAndTintGetter	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.IForgeDimensionSpecialEffects	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.IForgeFont	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.IForgeGuiGraphics	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.IForgeKeyMapping	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.IForgeMinecraft	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.IForgeModelBaker	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.IForgePoseStack	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.IForgeVertexConsumer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.common.ClientExtensionsLookup	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.extensions.common.IClientBlockExtensions	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.common.IClientItemExtensions	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.extensions.common.IClientMobEffectExtensions	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.gui.overlay.ForgeGui	class	yes	2	B	实际调用点见末列；真消费	host/builtin/HudDispatch.java:7 import（另有 ClassInitProbe:78 字符串）
+net.minecraftforge.client.gui.overlay.GuiOverlayManager	class	yes	1	B	实际调用点见末列；真消费	host/builtin/HudDispatch.java:8 import
+net.minecraftforge.client.gui.overlay.IGuiOverlay	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.gui.overlay.NamedGuiOverlay	nonpublic	no	1	B	实际调用点见末列；真消费	host/builtin/HudDispatch.java:9 import
+net.minecraftforge.client.gui.overlay.VanillaGuiOverlay	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.BakedModelWrapper	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.model.ForgeBakedModelCalls	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.ForgeItemModelShaper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.IQuadTransformer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.model.SimpleModelState	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.data.ModelData	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.data.ModelDataManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.data.ModelProperty	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.data.MultipartModelData	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.generators.BlockModelBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.generators.BlockModelProvider	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.model.generators.BlockStateProvider	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.model.generators.ConfiguredModel	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.generators.CustomLoaderBuilder	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.model.generators.ItemModelBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.generators.ItemModelProvider	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.model.generators.ModelBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.generators.ModelFile	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.model.generators.ModelProvider	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.model.generators.MultiPartBlockStateBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.generators.VariantBlockStateBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.generators.loaders.ObjModelBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.generators.loaders.SeparateTransformsModelBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.lighting.FlatQuadLighter	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.lighting.QuadLighter	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.model.lighting.SmoothQuadLighter	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.obj.ObjModel	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.obj.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.model.pipeline.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.settings.IKeyConflictContext	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.settings.KeyConflictContext	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.settings.KeyMappingLookup	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.settings.KeyModifier	nonpublic	no	1	A	实际调用点见末列；**假 B**：字符串清单/javadoc 不算消费	check/ClassInitProbe.java:79（只在字符串清单里）
+net.minecraftforge.client.textures.ForgeTextureMetadata	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.textures.ITextureAtlasSpriteLoader	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.client.textures.TextureAtlasSpriteLoaderManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.client.textures.UnitTextureAtlasSprite	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.CreativeModeTabRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.DungeonHooks	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.FarmlandWaterManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.ForgeConfigSpec	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.ForgeHooks	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.ForgeMod	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.ForgeSpawnEggItem	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.IForgeShearable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.IMinecartCollisionHandler	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.IPlantable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.MinecraftForge	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.PlantType	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.SoundAction	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.SoundActions	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.Tags	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.ToolAction	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.ToolActions	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.UsernameCache	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.WorldWorkerManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.brewing.BrewingRecipe	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.brewing.BrewingRecipeRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.brewing.IBrewingRecipe	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.brewing.VanillaBrewingRecipe	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.brewing.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.capabilities.Capability	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.capabilities.CapabilityDispatcher	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.capabilities.CapabilityManager	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.capabilities.CapabilityProvider	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.capabilities.CapabilityToken	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.capabilities.ForgeCapabilities	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.capabilities.ICapabilityProvider	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.capabilities.ICapabilityProviderImpl	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.capabilities.ICapabilitySerializable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.command.EntitySelectorManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.command.IEntitySelectorType	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.crafting.CraftingHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.crafting.IIngredientSerializer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.crafting.IRecipeContainer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.crafting.IShapedRecipe	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.crafting.conditions.ICondition	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.crafting.conditions.IConditionSerializer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.crafting.conditions.ModLoadedCondition	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.crafting.conditions.NotCondition	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.crafting.conditions.TagEmptyCondition	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.crafting.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.data.ExistingFileHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.data.ForgeAdvancementProvider	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.data.LanguageProvider	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.data.SoundDefinition	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.extensions.IForgeAbstractMinecart	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeAdvancementBuilder	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeBaseRailBlock	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeBlock	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeBlockEntity	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeBlockGetter	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeBlockState	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeBucketPickup	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeCommandSourceStack	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeDispensibleContainerItem	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeEnchantment	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeEntity	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeFriendlyByteBuf	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeHolderSet	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeIntrinsicHolderTagAppender	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeItem	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeItemStack	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeLevelSummary	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeLivingEntity	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeMenuType	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeMobEffect	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeMobEffectInstance	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgePackResources	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgePotion	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeRecipeSerializer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.extensions.IForgeTagAppender	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.loot.IGlobalLootModifier	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.loot.LootContextPatchFace	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.loot.LootModifier	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.loot.LootTableIdCondition	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.loot.RefusingCodec	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.property.Properties	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.ticket.AABBTicket	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.ticket.ChunkTicketManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.ticket.ITicketGetter	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.ticket.ITicketManager	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.ticket.SimpleTicket	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.util.BlockSnapshot	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.BrainBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.FakePlayer	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.ForgeSoundType	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.HexDumper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.INBTSerializable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.util.ITeleporter	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.util.JsonUtils	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.Lazy	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.util.LazyOptional	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.LogicalSidedProvider	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.MavenVersionStringHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.MutableHashedLinkedMap	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.NonNullConsumer	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.util.NonNullFunction	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.util.NonNullPredicate	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.util.NonNullSupplier	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.util.RecipeMatcher	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.Size2i	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.TextTable	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.TransformationHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.util.TriPredicate	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.common.world.BiomeGenerationSettingsBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.world.BiomeSpecialEffectsBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.common.world.ClimateSettingsBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.data.event.GatherDataEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.data.loading.DatagenModLoader	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.energy.EnergyStorage	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.energy.IEnergyStorage	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.entity.IEntityAdditionalSpawnData	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.event.AddPackFindersEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.AddReloadListenerEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.AnvilUpdateEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.AttachCapabilitiesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.BuildCreativeModeTabContentsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.CommandEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.DifficultyChangeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.ForgeEventFactory	class	yes	1	B	实际调用点见末列；真消费	host/builtin/ClientTickHook.java:4 import
+net.minecraftforge.event.GameShuttingDownEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.GrindstoneEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.event.ItemAttributeModifierEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.ItemStackedOnOtherEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.LootTableLoadEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.ModMismatchEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.OnDatapackSyncEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.PlayLevelSoundEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.RegisterCommandsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.RegisterGameTestsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.RegisterStructureConversionsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.ServerChatEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.TagsUpdatedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.TickEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.VanillaGameEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.brewing.PlayerBrewedPotionEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.brewing.PotionBrewEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.EntityAttributeCreationEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.EntityAttributeModificationEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.EntityEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.EntityJoinLevelEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.EntityLeaveLevelEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.EntityMobGriefingEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.EntityMountEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.EntityStruckByLightningEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.EntityTeleportEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.EntityTravelToDimensionEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.ProjectileImpactEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.SpawnPlacementRegisterEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.item.ItemEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.item.ItemExpireEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.item.ItemTossEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.AnimalTameEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.BabyEntitySpawnEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.EnderManAngerEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingAttackEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingBreatheEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingChangeTargetEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingConversionEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingDamageEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingDeathEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingDestroyBlockEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingDropsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingDrownEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingEntityUseItemEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingExperienceDropEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingFallEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingGetProjectileEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingHealEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingHurtEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingKnockBackEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingPackSizeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingSwapItemsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LivingUseTotemEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.LootingLevelEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.MobEffectEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.MobSpawnEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.event.entity.living.PotionColorCalculationEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.ShieldBlockEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.living.ZombieEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.AdvancementEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.AnvilRepairEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.ArrowLooseEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.ArrowNockEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.AttackEntityEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.BonemealEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.CriticalHitEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.EntityItemPickupEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.FillBucketEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.ItemFishedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.ItemTooltipEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.PermissionsChangedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.PlayerContainerEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.PlayerDestroyItemEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.PlayerEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.PlayerFlyableFallEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.PlayerInteractEvent	class	yes	1	B	实际调用点见末列；真消费	host/builtin/PlayerInteractDispatch.java:11-12 import（含 .LeftClickBlock.Action）
+net.minecraftforge.event.entity.player.PlayerNegotiationEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.PlayerSetSpawnEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.PlayerSleepInBedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.PlayerSpawnPhantomsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.PlayerWakeUpEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.PlayerXpEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.SleepingLocationCheckEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.SleepingTimeCheckEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.entity.player.TradeWithVillagerEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.level.AlterGroundEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.level.BlockEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.level.ChunkDataEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.level.ChunkEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.level.ChunkTicketLevelUpdatedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.level.ChunkWatchEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.level.ExplosionEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.level.LevelEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.level.NoteBlockEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.level.PistonEvent	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.event.level.SaplingGrowTreeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.level.SleepFinishedTimeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.server.ServerAboutToStartEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.server.ServerLifecycleEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.server.ServerStartedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.server.ServerStartingEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.server.ServerStoppedEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.server.ServerStoppingEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.village.VillageSiegeEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.village.VillagerTradesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.event.village.WandererTradesEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.eventbus.EventBus	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.eventbus.api.Cancelable	annotation	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.eventbus.api.Event	class	yes	1	B	实际调用点见末列；真消费	host/shims/ForgeEventBus.java:6 import；CropGrow/PlayerInteractDispatch 用 Event.Result
+net.minecraftforge.eventbus.api.EventPriority	nonpublic	no	2	B	实际调用点见末列；真消费	host/shims/ForgeEventBus.java:7 import（另有 EventDispatch:42 字符串）
+net.minecraftforge.eventbus.api.GenericEvent	class	yes	1	B	实际调用点见末列；真消费	host/shims/ForgeEventBus.java:8 import
+net.minecraftforge.eventbus.api.IEventBus	interface	yes	2	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.eventbus.api.IEventBusInvokeDispatcher	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.eventbus.api.IEventExceptionHandler	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.eventbus.api.IEventListener	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.eventbus.api.IGenericEvent	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.eventbus.api.SubscribeEvent	annotation	yes	2	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fluids.FluidActionResult	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fluids.FluidStack	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fluids.FluidType	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fluids.FluidUtil	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fluids.IFluidBlock	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fluids.IFluidTank	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fluids.capability.IFluidHandler	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fluids.capability.IFluidHandlerItem	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fluids.capability.templates.FluidTank	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.CrashReportCallables	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.DeferredWorkQueue	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.DistExecutor	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.IExtensionPoint	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fml.ISystemReportExtender	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fml.InterModComms	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.LogicalSide	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.ModContainer	abstract	yes	3	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fml.ModList	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.ModLoader	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.ModLoadingContext	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.ModLoadingStage	nonpublic	no	1	B	实际调用点见末列；真消费	host/RegistryBridge.java:976 反射按名加载（运行期真消费）
+net.minecraftforge.fml.ModLoadingWarning	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.common.Mod	annotation	yes	2	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fml.config.ConfigFileTypeHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.config.ConfigTracker	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.config.IConfigEvent	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fml.config.IConfigSpec	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fml.config.ModConfig	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.event.IModBusEvent	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.fml.event.config.ModConfigEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent	class	yes	2	B	实际调用点见末列；真消费	host/RegistryBridge.java:975 反射按名加载（:952 是 javadoc）
+net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.event.lifecycle.InterModProcessEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.event.lifecycle.ModLifecycleEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.event.lifecycle.ParallelDispatchEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.loading.EarlyLoadingException	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.loading.FMLEnvironment	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.loading.FMLLoader	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.loading.FMLPaths	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.loading.LoadingModList	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.loading.VersionInfo	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.loading.moddiscovery.ModClassScanner	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.loading.moddiscovery.ModFile	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.loading.moddiscovery.ModFileInfo	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.util.ObfuscationReflectionHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.util.thread.EffectiveSide	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.util.thread.SidedThreadGroup	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.fml.util.thread.SidedThreadGroups	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.forgespi.language.IConfigurable	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.forgespi.language.IModFileInfo	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.forgespi.language.IModInfo	interface	yes	3	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.forgespi.language.ModFileScanData	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.forgespi.locating.IModFile	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.forgespi.locating.IModProvider	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.items.IItemHandler	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.items.IItemHandlerModifiable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.items.ItemHandlerHelper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.ItemStackHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.SlotItemHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.VanillaHopperItemHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.CombinedInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.EmptyHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.EntityArmorInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.EntityEquipmentInvWrapper	abstract	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.items.wrapper.EntityHandsInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.InvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.PlayerArmorInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.PlayerInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.PlayerMainInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.PlayerOffhandInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.RangedWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.RecipeWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.items.wrapper.SidedInvWrapper	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.network.ConnectionType	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.network.IContainerFactory	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.network.ICustomPacket	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.network.NetworkConstants	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.network.NetworkDirection	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.network.NetworkEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.network.NetworkHooks	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.network.NetworkRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.network.PacketDistributor	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.network.PlayMessages	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.network.event.EventNetworkChannel	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.network.simple.IndexedMessageCodec	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.network.simple.SimpleChannel	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.DataPackRegistryEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.DeferredRegister	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.ForgeRegistries	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.ForgeRegistry	class	yes	1	B	实际调用点见末列；真消费	host/shims/ForgeRegistryHandle.java:5 import
+net.minecraftforge.registries.ForgeRegistryCodec	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.GameData	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.IForgeRegistry	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.registries.IForgeRegistryInternal	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.registries.IForgeRegistryModifiable	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.registries.ILockableRegistry	interface	yes	0	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.registries.MissingMappingsEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.NewRegistryEvent	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.ObjectHolderRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.RegisterEvent	class	yes	1	A	实际调用点见末列；**假 B**：字符串清单/javadoc 不算消费	host/RegistryBridge.java:529 只在 javadoc 里
+net.minecraftforge.registries.RegistryBuilder	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.RegistryManager	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.RegistryObject	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.StandaloneForgeRegistry	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.registries.tags.IReverseTag	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.registries.tags.ITag	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.registries.tags.ITagManager	interface	yes	1	C	接口/注解/抽象：无实现，不涉及优先级	
+net.minecraftforge.resource.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.server.ServerLifecycleHooks	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.server.command.ChunkGenWorker	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.server.command.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.server.console.TerminalHandler	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.server.permission.package-info	nonpublic	no	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.versions.forge.ForgeVersion	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	
+net.minecraftforge.versions.mcp.MCPVersion	class	yes	0	A	仅模组字节消费 → 真兜底候选（垫片间互引不计）	

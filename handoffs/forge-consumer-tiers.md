@@ -1,7 +1,55 @@
 # `net/minecraftforge/**` 480 个类的 A/B/C 分档（按「谁消费它」）
 
-> 表：`handoffs/forge-consumer-tiers.tsv`（480 行）　日期：2026-12-17
+> 表：`handoffs/forge-consumer-tiers.tsv`（480 行，含 `product.call_sites` 列）　日期：2026-12-17
 
+> **表头的判据（Captain 定）：不要按包名一刀切。** `common/**` 里 A、B、C 三档都有——
+> `ForgeConfigSpec` 是 A（产品代码不调）、`ForgeEventFactory` 是 B（产品在调）。
+> 按包改会把 B 档的主实现说成兜底，**那是反过来的错误，比漏改更糟**。
+
+## 修正后读数（14 条初判 B 里有 3 条是假 B）
+
+```
+总类 480
+  A（仅模组字节消费 → 真兜底候选）   334
+  B（产品代码真消费 → 仍主路径）      11
+  C（接口/注解/抽象，无实现）        135
+```
+
+### 11 条真 B（逐条带实际调用点）
+
+| 类 | 实际调用点 |
+| --- | --- |
+| `client.gui.overlay.ForgeGui` | `host/builtin/HudDispatch.java:7` import |
+| `client.gui.overlay.GuiOverlayManager` | `host/builtin/HudDispatch.java:8` import |
+| `client.gui.overlay.NamedGuiOverlay` | `host/builtin/HudDispatch.java:9` import |
+| `event.ForgeEventFactory` | `host/builtin/ClientTickHook.java:4` import |
+| `event.entity.player.PlayerInteractEvent` | `host/builtin/PlayerInteractDispatch.java:11-12` import（含 `.LeftClickBlock.Action`） |
+| `eventbus.api.Event` | `host/shims/ForgeEventBus.java:6` import；另有两处用 `Event.Result` |
+| `eventbus.api.EventPriority` | `host/shims/ForgeEventBus.java:7` import |
+| `eventbus.api.GenericEvent` | `host/shims/ForgeEventBus.java:8` import |
+| `fml.ModLoadingStage` | `host/RegistryBridge.java:976` **反射按名加载**（运行期真消费） |
+| `fml.event.lifecycle.FMLCommonSetupEvent` | `host/RegistryBridge.java:975` **反射按名加载** |
+| `registries.ForgeRegistry` | `host/shims/ForgeRegistryHandle.java:5` import |
+
+### 3 条假 B（只有字符串清单 / 只有 javadoc，**不算消费**）
+
+| 类 | 出现处 | 为什么不算 |
+| --- | --- | --- |
+| `client.ItemDecoratorHandler` | `check/ClassInitProbe.java:77` | 只在一个**字符串清单**里（探针按名加载做初始化测试），不是类型使用，也不是运行期主路径 |
+| `client.settings.KeyModifier` | `check/ClassInitProbe.java:79` | 同上 |
+| `registries.RegisterEvent` | `host/RegistryBridge.java:529` | **只在 javadoc 里**提到 |
+
+**这 3 条按 A 档处理**（加「兜底」前提句），但要在改动记录里点名「原判 B、核后降 A」，免得下一个人看旧表对不上。
+
+## 一条值得记的判定细节：反射按名加载算真消费
+
+`ModLoadingStage` / `FMLCommonSetupEvent` 在产品代码里只出现在
+`RegistryBridge.java` 的 `load(loader, "net.minecraftforge.fml.…")` 这种**字符串**里——
+形态上像「字符串清单」，但它们是**运行期真的去加载并使用的类型**（注册表桥靠它触发事件）。
+**所以「字符串」不等于「不算消费」，要看那段字符串是不是喂给 `Class.forName`/`load`。**
+这两条与 `ClassInitProbe` 那两条的区别就在这里：前者喂给加载器，后者喂给「探针要看哪些类」的清单。
+
+---
 ## 判据（按 Captain 裁定写死）
 
 | 档 | 判据 | javadoc 该怎么改 |
