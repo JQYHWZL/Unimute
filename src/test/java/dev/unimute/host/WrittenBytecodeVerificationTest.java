@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -104,7 +105,10 @@ class WrittenBytecodeVerificationTest {
         method.visitEnd();
         writer.visitEnd();
 
-        WrittenBytecodeVerification.requireValid("fixture.GoodArrayLoad", writer.toByteArray());
+        // 判据是「这一份合法字节被闸门放行」：不抛就是放行，抛了才是它把合法形态判成非法。
+        assertDoesNotThrow(
+                () -> WrittenBytecodeVerification.requireValid("fixture.GoodArrayLoad", writer.toByteArray()),
+                "多维数组取元素的合法写法被闸门判成了非法");
     }
 
     @Test
