@@ -47,7 +47,8 @@ import java.util.Optional;
  * <h2>映射表从哪来，以及「表不在」与「表坏了」的区别</h2>
  *
  * <p>位置按序取第一个存在的：{@code -Dunimute.srgMapping=<路径>}、环境变量 {@code UNIMUTE_SRG_MAPPING}、
- * 仓库 {@code libs/srg_to_official_1.20.1.tsrg}、Forge 的 gradle 缓存。四种都没有 ⇒ 退到两表合成链：
+ * 仓库 {@code libs/srg_to_official_1.20.1.tsrg}。**用户目录里的 gradle 缓存不再是候选**（见
+ * {@code resolveSource} 的理由：那让结论随机器变）。三档都没有 ⇒ 退到两表合成链：
  * 从当前工作目录起向上找 {@code libs/maps/}（随仓数据的布局）；还找不到才是 {@link Optional#empty()}，
  * 调用方保留「我们投影不了、逐条记缺口」的旧行为。
  *
@@ -210,9 +211,19 @@ public final class SrgMapping {
                         + " 是 mojmap→srg 表，但它旁边没有 srg-intermediary-*.tiny：两表合成链需要那一半"));
     }
 
-    /** 映射表的位置：显式配置优先，其次是仓库与 Forge 缓存里的约定路径。 */
+    /**
+     * 映射表的位置：**只有我们自己声明的三档**——{@code -Dunimute.srgMapping}、环境变量
+     * {@code UNIMUTE_SRG_MAPPING}、仓内 {@code libs/srg_to_official_1.20.1.tsrg}。
+     *
+     * <p>这里曾经还有第四档：用户的 {@code ~/.gradle/caches/forge_gradle/…/srg_to_official_1.20.1.tsrg}。
+     * 它被删掉了，理由是确定性：同一个制品、同一套用例，在装了 Forge 的开发机上走 TSRG 那条路、
+     * 在 CI 上走 tiny 两表链——**结论随机器变**，那不叫数据，那叫环境状态。删掉之后「用哪张表」
+     * 只由我们声明的那三档回答；三档都没有就退到 tiny 两表链，再没有就是 `Resolution.Absent` 带码。
+     *
+     * <p>没有保留成「默认关的开关」：默认关的开关迟早会被下一个想让它跑起来的人打开。
+     */
     private static Optional<Path> resolveSource() {
-        return explicitSource().or(SrgMapping::repositorySource).or(SrgMapping::cacheSource);
+        return explicitSource().or(SrgMapping::repositorySource);
     }
 
     private static Optional<Path> explicitSource() {
@@ -233,32 +244,8 @@ public final class SrgMapping {
         return Optional.empty();
     }
 
-    private static Optional<Path> cacheSource() {
-        Path cache = Path.of(System.getProperty("user.home"), ".gradle", "caches", "forge_gradle",
-                "minecraft_user_repo", "de", "oceanlabs", "mcp", "mcp_config");
-        return existingIn(cache).stream().filter(Files::isRegularFile).findFirst();
-    }
-
     private static Optional<Path> existing(Path candidate) {
         return Files.isRegularFile(candidate) ? Optional.of(candidate) : Optional.empty();
-    }
-
-    /** 缓存目录下各版本的 {@code srg_to_official_1.20.1.tsrg}，按路径倒序（新的优先）。 */
-    private static List<Path> existingIn(Path cache) {
-        if (!Files.isDirectory(cache)) {
-            return List.of();
-        }
-        List<Path> found = new ArrayList<>();
-        try (java.util.stream.Stream<Path> versions = Files.list(cache)) {
-            versions.map(version -> version.resolve("srg_to_official_1.20.1.tsrg"))
-                    .sorted(java.util.Comparator.comparing(Path::toString).reversed())
-                    .forEach(found::add);
-        } catch (IOException unreadable) {
-            throw new UncheckedIOException(
-                    new IOException("映射表缓存目录 " + cache + " 列不出来（" + unreadable.getMessage()
-                            + "）：这是环境问题，不能当成「没有映射表」", unreadable));
-        }
-        return List.copyOf(found);
     }
 
     /** 向上找布局根的层数上限：够到 {@code build/judge-reports/runs/batch} 这种评测工作目录，又不至于满盘找。 */
