@@ -74,7 +74,7 @@ final class GameClassRemap {
      *
      * <p>为什么要在诊断里自己读一遍：{@code remapper.apply} 回调只给新名字，「哪个输入没被整份重写产出」
      * 只能拿输入名换成期望的产出名再查。少算这一层，报表上就只剩一句「少的那些走单类兜底」——
-     * 而真机日志里一条 {@code REMAP_CLASS_FALLBACK} 都没有，那句话既不准确也无从核对。
+     * 而真机日志里一条弱化字节的兜底都没产出过，那句话既不准确也无从核对。
      */
     private static java.util.Map<String, String> readClassMap(Path mappings, MappingNamespaces.Table header) {
         // 单元列号由表头解析出来，不写死 1/2：表头是 `mojmap intermediary` 时第 1 列是官方名，换成
@@ -135,8 +135,8 @@ final class GameClassRemap {
             remapper.readInputs(vanillaJar);
             remapper.apply((name, bytes) -> remapped.put(name, bytes));
             // 逐类核对，而不是只报两个数：整份重写少产出的类必须点名，并说清它的期望产出名。
-            // 真机代价：上一版只写「少的那些走单类兜底」，而整份日志一条 REMAP_CLASS_FALLBACK 都没有 ——
-            // 那句话既不准确，也无法核对到底少了谁。
+            // 真机代价：上一版只写「少的那些走单类兜底」，而整份日志里一次都没真的走过那条兜底 ——
+            // 那句话既不准确，也无法核对到底少了谁。现在少产出就带码拒绝（WRITTEN_BYTECODE_INVALID）并点名。
             // 判据必须是「这个输入**以任何一种名字**都不在产出里」，而不是「按映射表翻出来的那个名字不在」：
             // 映射表的第 1 列可能不是这份 jar 的命名（mojmap 表对 official jar），只比翻出来的名字会把
             // 正常产出大量误报成 missing（真机：7436 输入、out=7431，却报 missing=2874）。
@@ -155,7 +155,8 @@ final class GameClassRemap {
             for (String name : missing) {
                 System.out.println("remap class missing input=" + name
                         + " expected=" + classMap.getOrDefault(name, name)
-                        + " reason=整份重写没有产出该条目（单类兜底若接手会另报 REMAP_CLASS_FALLBACK）");
+                        + " reason=整份重写没有产出该条目（加载时会被带码拒绝 WRITTEN_BYTECODE_INVALID，"
+                        + "不再走单类兜底）");
             }
             // 一个类都没改名，等于这张表不描述这份 jar：官方名到 intermediary 名一个都没变过。
             // 这不是「这个版本正好没有混淆」，而是「我们喂了另一套名字的表」——继续往下走，

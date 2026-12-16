@@ -1,0 +1,22 @@
+# 上游权威来源清单：一行一个来源，`source_id` 同时是 cache 里的文件名（jar）或目录名（.git）。
+# 为什么要有这份表：旧表面表 `libs/shim-upstream-surface-*.tsv.gz` 里**没有** `net.fabricmc:fabric-loader`，
+# 也**没有** 任何 `net.neoforged:*`——不是我们不需要，是从没去看。这里把"该去看谁"写成数据。
+#
+# 取版本的规矩：跟 `contracts/version-identity.json` 的版本线走（1.20.1 / 1.21.1），
+# 不追最新（追最新会让"缺类"的结论每个月都变一次，没法做基线）。
+source_id	surface_id	loader	mc	kind	ref	roots	note
+fabric-loader-0.15.11	fabric-1.20.1	fabric	1.20.1	jar	https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.15.11/fabric-loader-0.15.11.jar		"1.20.1 期 loader；jar 内含 net/fabricmc/** 与随包 mixin"
+fabric-loader-0.16.14	fabric-1.21.1	fabric	1.21.1	jar	https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.16.14/fabric-loader-0.16.14.jar		"1.21.1 期 loader；跨版本对照用"
+forge-1.20.1-47.4.28-universal	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-universal.jar		"Forge 补丁后的 MC 面（net/minecraftforge/common 等）就在这里"
+fmlloader-1.20.1-47.4.28	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/net/minecraftforge/fmlloader/1.20.1-47.4.28/fmlloader-1.20.1-47.4.28.jar		"FML 装载器主体"
+fmlcore-1.20.1-47.4.28	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/net/minecraftforge/fmlcore/1.20.1-47.4.28/fmlcore-1.20.1-47.4.28.jar		"FML 核心（ModContainer 等）"
+forgespi-7.0.1	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/net/minecraftforge/forgespi/7.0.1/forgespi-7.0.1.jar		"SPI：模组实现/注册的扩展点"
+eventbus-6.2.33	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/net/minecraftforge/eventbus/6.2.33/eventbus-6.2.33.jar		"事件总线（1.20.1 命名空间是 net.minecraftforge/eventbus）"
+accesstransformers-8.0.4	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/net/minecraftforge/accesstransformers/8.0.4/accesstransformers-8.0.4.jar		"AT 文件解析/应用"
+JarJarFileSystems-0.3.19	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/net/minecraftforge/JarJarFileSystems/0.3.19/JarJarFileSystems-0.3.19.jar		"Jar-in-Jar 文件系统"
+modlauncher-10.0.9	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/cpw/mods/modlauncher/10.0.9/modlauncher-10.0.9.jar		"modlauncher（含 mod 侧要用到的 API）"
+securejarhandler-2.1.10	forge-1.20.1	forge	1.20.1	jar	https://maven.minecraftforge.net/cpw/mods/securejarhandler/2.1.10/securejarhandler-2.1.10.jar		"cpw.mods.jarhandling / nodep 拼接"
+fml1201	neoforge-1.20.1	neoforge	1.20.1	git	https://github.com/neoforged/FancyModLoader#1.20.1	net/minecraftforge/fml	"NeoForge 1.20.1 的 FML：**包名仍是 net.minecraftforge/fml**（源码全树 173 个 java 无一在 net/neoforged 下）"
+nf1201	neoforge-1.20.1	neoforge	1.20.1	git	https://github.com/neoforged/NeoForge#1.20.1	net/minecraftforge	"NeoForge 1.20.1 本体：653 个 java 全在 net/minecraftforge 下；build.gradle:249 依赖 net.minecraftforge:forgespi"
+fml1211	neoforge-1.21.1	neoforge	1.21.1	git	https://github.com/neoforged/FancyModLoader#1.21.1	net/neoforged	"NeoForge 1.21.1 的 FML：net/neoforged/fml(194) + net/neoforged/neoforgespi(27)"
+nf1211	neoforge-1.21.1	neoforge	1.21.1	git	https://github.com/neoforged/NeoForge#1.21.1	net/neoforged/neoforge	"NeoForge 1.21.1 本体：net/neoforged/neoforge(956)，是补丁后的 MC 面"

@@ -26,9 +26,6 @@ final class RemappedGameClasses {
     /** 内部类按「外部类 + $ + 原简单名」回退时打的降级码：用别的名字顶上去必须留痕。 */
     static final String INNER_NAME_DEGRADED = "REWRITE_INNER_NAME_DEGRADED";
 
-    /** 整份重写没输出某一项时的单类兜底：这一类只改了名字，其余引用仍是混淆名。 */
-    static final String REMAP_CLASS_FALLBACK = "REMAP_CLASS_FALLBACK";
-
     private final Map<String, byte[]> officialBytes;
     private final IntermediaryNames names;
     private final List<Path> libraries;
@@ -150,16 +147,14 @@ final class RemappedGameClasses {
             ObfuscatedNameResidue.requireNone(intermediaryInternalName, rewritten, names);
             return rewritten;
         }
-        // 整份重写没给这一项：退到单类兜底，让游戏能起来，并把这一处缺口喊出来。
-        // 这里**不过**混淆名残留那道门：兜底只改了类名与自引用，其余引用保持混淆名，过门必红——
-        // 已知代价写在 {@link SingleClassRemap} 上，不是遗漏。签名那道门照过：少泛型元数据是另一码事。
-        byte[] fallback = SingleClassRemap.rename(original, officialOf(intermediaryInternalName),
-                intermediaryInternalName);
-        SignaturePreservation.requirePreserved(intermediaryInternalName, original, fallback);
-        System.out.println(REMAP_CLASS_FALLBACK + ": 整份重写里没有这一项，只改了这个类自己的名字 "
-                + "official=" + officialOf(intermediaryInternalName) + " intermediary=" + intermediaryInternalName
-                + " table=" + remapped.size() + "（这一类内部对其余游戏类的引用仍是混淆名）");
-        return fallback;
+        // 整份重写没给这一项：旧行为是「单类兜底」——只改类名与自引用、其余引用留着混淆名，
+        // 产出的字节过不了 ObfuscatedNameResidue 那道门（仓库里两条路对同一份字节给出相反判决）。
+        // 按仓库规矩「转换要么完整要么拒绝」，不再产出弱化字节：带码拒绝并点名类。
+        throw new WrittenBytecodeVerification.WrittenBytecodeInvalid(
+                intermediaryInternalName + " <rewrite>",
+                "整份重写没有产出这一类（official=" + officialOf(intermediaryInternalName)
+                        + "，table=" + remapped.size()
+                        + "）：单类兜底只能产出过不了残留闸门的弱化字节，按「要么完整要么拒绝」拒绝定义");
     }
 
     /**
