@@ -1,11 +1,17 @@
 # ① 逐张现场重算审计（a+b+c）。判据：库面不许省；缓存复用前先核官方 sha1；与清单不一致时两份 sha 都记，不改清单。
 #
-# 1.20.1/srg 那一行：两份 sha 的差别**不是**「表错了」，也不是「当时的输入不全」——
-#   用 Forge profile 的库清单重算（version json = D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json，
-#   库根 = D:/Minecraft/meta/libraries）**逐字节复现了清单的 c9dfed11**（rows 134872 / classes 38260 /
-#   members 96612 / libraries.count 30824 / libraries.absent 42）。
-#   本表里的 53482a0a 是**用 vanilla 的库清单**（88 个 jar / 25543 个库类）算出来的——库面比 Forge 那套小 5281 个类。
-#   结论：清单那张是可复现的；差别来自「用哪一套库」。换成 53482a0a 等于把 srg 表的库面从 Forge 集换成 vanilla 集。
+# ── 1.20.1/srg：两份 sha 并存，基准保留清单那份（主导者 2026-12-16 裁定）。以后要判断该用哪张，看下面两行。
+#
+# ① 两份各自用的库清单不同：
+#    清单 c9dfed11…（基准）：Forge profile 的 version json（D:/Minecraft/meta/versions/1.20.1-47.4.28/…）
+#                           + D:/Minecraft/meta/libraries —— libraries.count=30824、libraries.absent=42。
+#                           **用这两样重算可逐字节复现**（rows 134872 / classes 38260 / members 96612）。
+#    重算 53482a0a…（不采用）：vanilla 的 version json（sources.json 指向的 1.20.1.json）+ 官方 88 个库 jar
+#                           —— libraries.count=25543，比 Forge 那套少 5281 个库类。
+#
+# ② MC 面完全相同：两份都是 7436 个 net/minecraft 类、96612 条成员行；
+#    差别 100% 落在库名字行（38260−32979 = 30824−25543 = 5281 行）。
+#    所以这不是「谁算错了」，是「换了库集」；要换必须先说清要哪套库。
 #
 # 26.3-snapshot-2 没有下载记录（sources.json 无它），记 UNJUDGED，不在本表。
 #
