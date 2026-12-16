@@ -45,7 +45,7 @@ public interface EntrypointArgumentProvider {
 }
 ```
 
-`typeName` 的取值规则：对象类型用内部二进制名（`net/neoforged/bus/api/IEventBus`），基本类型与数组用
+`typeName` 的取值规则：对象类型用内部二进制名（`net/minecraftforge/eventbus/api/IEventBus`），基本类型与数组用
 描述符文本（`I`、`[Ljava/lang/String;`）。预检与运行时都调这一处，避免同一个参数在两侧写成两个名字。
 
 宿主的实现是 `dev.unimute.host.NeoForgeEntrypointArguments`：
@@ -72,10 +72,10 @@ public interface EntrypointArgumentProvider {
 
 | 类型 | 宿主提供什么 | 为什么在清单内 |
 | --- | --- | --- |
-| `net/neoforged/bus/api/IEventBus` | 该模组自己的事件总线句柄（按 `ownerClass` 区分，不得跨模组复用） | FML 在模组构造阶段注入它，模组用它注册监听器；宿主可以自己造一条对应语义的总线，且「每个模组一条」是可复述的不变量 |
-| `net/neoforged/fml/ModContainer` | 该模组的容器句柄（标识、元数据、状态） | 同上：它是宿主对「这个模组」的表示，宿主本来就持有全部信息 |
+| `net/minecraftforge/eventbus/api/IEventBus` | 该模组自己的事件总线句柄（按 `ownerClass` 区分，不得跨模组复用） | FML 在模组构造阶段注入它，模组用它注册监听器；宿主可以自己造一条对应语义的总线，且「每个模组一条」是可复述的不变量 |
+| `net/minecraftforge/fml/ModContainer` | 该模组的容器句柄（标识、元数据、状态） | 同上：它是宿主对「这个模组」的表示，宿主本来就持有全部信息 |
 
-**为什么 `Dist` 不够格进清单**（`net/neoforged/api/distmarker/Dist`）：
+**为什么 `Dist` 不够格进清单**（`net/minecraftforge/api/distmarker/Dist`；`net/neoforged/api/distmarker/Dist` 是 1.21 线的名字）：
 
 1. **它是平台穷举常量，不是宿主分发的对象。** FML 传的是「这次加载跑在哪一侧」这一事实；加载器是
    客户端与服务端同进程的整合宿主（见 `docs/neo-forge-capabilities.md` 第 7 节的同一条前提），任何取值都是编造。

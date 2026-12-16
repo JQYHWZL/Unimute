@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,7 +38,10 @@ class WrittenMemberNameAtDefineTest {
     @Test
     void anOrdinaryClassPassesTheSameBoundary() {
         byte[] fine = classFile("bench/DefineFine", "tick");
-        WrittenBytecodeVerification.requireValid("bench.DefineFine", fine);
+        // 「同一条边界」的两向都要钉：这一条判放行，上面那条判拒绝；只有一个方向的判据是偏置的。
+        assertDoesNotThrow(
+                () -> WrittenBytecodeVerification.requireValid("bench.DefineFine", fine),
+                "合法成员名的类被同一条边界判成了非法");
     }
 
     private static byte[] classFile(String className, String methodName) {

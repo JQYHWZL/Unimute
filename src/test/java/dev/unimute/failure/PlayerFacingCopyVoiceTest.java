@@ -50,14 +50,26 @@ class PlayerFacingCopyVoiceTest {
 
     @Test
     void everyPlayerHintSpeaksInThirdPerson() {
-        requireSomethingWasScanned(playerHints());
-        requireThirdPerson(playerHints());
+        Map<String, String> hints = playerHints();
+        // 扫的码集合必须**就是** CodeLabels 全量：尺寸下限抓的是「表读空」，抓不到「漏了某一条码」——
+        // 少扫一条码时闸门照样全绿，而那一条的文案从此没人看过。两边都由产品同一个函数给。
+        assertEquals(
+                new java.util.TreeSet<>(CodeLabels.all()),
+                new java.util.TreeSet<>(hints.keySet()),
+                "闸门扫的码集合与 CodeLabels 全量不一致（少一条就是漏扫一个码）");
+        requireSomethingWasScanned(hints);
+        requireThirdPerson(hints);
     }
 
     @Test
     void everyPlayerFixSpeaksInThirdPerson() {
-        requireSomethingWasScanned(playerFixes());
-        requireThirdPerson(playerFixes());
+        Map<String, String> fixes = playerFixes();
+        assertEquals(
+                new java.util.TreeSet<>(CodeLabels.all()),
+                new java.util.TreeSet<>(fixes.keySet()),
+                "闸门扫的码集合与 CodeLabels 全量不一致（少一条就是漏扫一个码）");
+        requireSomethingWasScanned(fixes);
+        requireThirdPerson(fixes);
     }
 
     @Test

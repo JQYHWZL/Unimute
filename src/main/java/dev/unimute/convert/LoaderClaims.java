@@ -636,11 +636,12 @@ public final class LoaderClaims {
         if (jar.has(FABRIC_DESCRIPTOR)) {
             texts.add(parseOrRefuse(jar, Format.FABRIC, FABRIC_DESCRIPTOR).path("version").asText(""));
         }
-        for (String descriptor : List.of(NEOFORGE_DESCRIPTOR, FORGE_DESCRIPTOR)) {
+        for (Format tomlFormat : List.of(Format.NEOFORGE, Format.FORGE)) {
+            String descriptor = tomlFormat == Format.NEOFORGE ? NEOFORGE_DESCRIPTOR : FORGE_DESCRIPTOR;
             if (!jar.has(descriptor)) {
                 continue;
             }
-            DescriptorVersion version = versionOf(descriptor, jar);
+            DescriptorVersion version = versionOf(tomlFormat, descriptor, jar);
             if (!version.reason().isEmpty()) {
                 // 「我们主动不取」必须说出来：占位描述符的版本号是包装渠道的说明，不是格式信号。
                 // 与「这个键根本不存在」是两件事——前者是决策，后者是事实，两栏不许合成一个空串。
@@ -676,9 +677,9 @@ public final class LoaderClaims {
      */
     private record DescriptorVersion(String text, String reason) {}
 
-    private static DescriptorVersion versionOf(String descriptor, SourceJar jar) throws IOException {
+    private static DescriptorVersion versionOf(Format format, String descriptor, SourceJar jar) throws IOException {
         String text = new String(jar.requireEntry(descriptor), StandardCharsets.UTF_8);
-        if (isPlaceholderDescriptor(text)) {
+        if (isPlaceholderDescriptor(format, descriptor, text)) {
             return new DescriptorVersion(
                     "", "占位描述符（connector:placeholder=true）：version 描述的是包装/发行渠道，"
                             + "不是格式信号，因此不参与编号判定");
@@ -1110,7 +1111,7 @@ public final class LoaderClaims {
         evidence.add(annotated.isEmpty() ? "制品里没有本族的 @Mod 类" : "制品里有 " + annotated.size() + " 个本族 @Mod 类");
         evidence.add(references == 0 ? "jar 内零 " + apiPackage + " 引用" : "jar 内 " + references + " 个类引用 " + apiPackage);
         EvidenceLevel level = !annotated.isEmpty() ? EvidenceLevel.E3 : (references > 0 ? EvidenceLevel.E2 : EvidenceLevel.E0);
-        if (isPlaceholderDescriptor(text)) {
+        if (isPlaceholderDescriptor(format, descriptor, text)) {
             // 占位描述符（Sinytra Connector 的 `[properties] connector:placeholder = true`）声明的是
             // 「这个 jar 由谁打包发到这个渠道」，不是「代码针对哪套 API」。它既不能算实质化证据，
             // 也不能当格式依据——continuity 的 mods.toml 正是这种：代码全是 Fabric 的。
@@ -1130,23 +1131,169 @@ public final class LoaderClaims {
      * 真正的代码、入口点、mixin 全在 Fabric 描述符里。把它当成实质化证据，等于用包装纸给制品判身份。
      *
      * <p>只认这一个键，不推而广之：别的 `[properties]` 键（例如 `connector:ignoreDeprecated`）不影响身份。
+     *
+     * <p><b>读不完就不许回答「不是占位」</b>。这个方法给的是二值答案，而这个答案决定制品按哪个格式装载
+     * （产品输入：包装纸一旦被当成实质化证据，Fabric 制品就按 Forge 判身份）。此前对「不是 {@code key = value}
+     * 的行」一律跳过：占位标记只要写成我们不认的形态（值带引号、少了等号、写成内联表），那一行既不进结果也不报错，
+     * 于是「认不出的形态」与「没有这个键」是同一个答案。现在只有**每一行都读得完**才允许回答「不是占位」：
+     * 读不懂的行、提到了占位键却读不出布尔值的，一律按 {@code MOD_METADATA_UNREADABLE} 带码拒绝
+     * （归制品侧——文件本身写坏了，不是加载器判不了）。
      */
-    private static boolean isPlaceholderDescriptor(String toml) {
+    private static boolean isPlaceholderDescriptor(Format format, String descriptor, String toml)
+            throws UnreadableDescriptorException {
+        Boolean placeholder = null;
+        String multiline = null;
+        int arrayDepth = 0;
+        int lineNumber = 0;
         for (String line : toml.lines().toList()) {
+            lineNumber++;
             String bare = line.strip();
-            int comment = bare.indexOf('#');
-            String content = (comment < 0 ? bare : bare.substring(0, comment)).strip();
+            if (multiline != null) {
+                // 多行字符串的内容行：TOML 允许里面出现任意字符（包括 `=` 与 `[`），不参与语法判断。
+                if (bare.contains(multiline)) {
+                    multiline = null;
+                }
+                continue;
+            }
+            if (bare.isEmpty()) {
+                continue;
+            }
+            // 行尾注释是真实制品最常见的形态（`[[mods]] #mandatory`、`type="required" #mandatory`），
+            // 必须先剥掉再判形态——否则表头行会被当成「既不是表头也不是键值对」而整件制品被拒。
+            String content = stripComment(bare).strip();
+            if (content.isEmpty()) {
+                // 整行注释：这一行没有键值，但它被读过了。
+                continue;
+            }
+            if (arrayDepth > 0) {
+                arrayDepth = Math.max(0, arrayDepth + brackets(content));
+                continue;
+            }
+            if (content.startsWith("[") && content.endsWith("]")) {
+                // 表头：`[properties]` / `[[dependencies.foo]]`。它们不含任何键值。
+                continue;
+            }
             int separator = content.indexOf('=');
             if (separator < 0) {
-                continue;
+                throw tomlUnreadable(format, descriptor, lineNumber, line, "既不是表头也不是键值对");
             }
             String key = content.substring(0, separator).strip().replace("\"", "");
             String value = content.substring(separator + 1).strip();
-            if (key.equals("connector:placeholder") && value.equalsIgnoreCase("true")) {
-                return true;
+            multiline = openingMultilineDelimiter(value);
+            arrayDepth = Math.max(0, brackets(value));
+            if (key.equals(PLACEHOLDER_KEY)) {
+                placeholder = booleanValue(value, format, descriptor, lineNumber, line);
             }
         }
-        return false;
+        if (multiline != null) {
+            throw tomlUnreadable(format, descriptor, lineNumber, multiline, "打开的多行字符串到文件结束都没闭合");
+        }
+        if (placeholder == null && toml.contains(PLACEHOLDER_KEY)) {
+            // 提到了占位键、却没有任何一行读成布尔值：内联表、跨行拼写这类形态我们没读出来。
+            throw tomlUnreadable(format, descriptor, lineNumber, PLACEHOLDER_KEY,
+                    "提到了占位键却读不出它的布尔值（可能写成内联表或跨行形式）");
+        }
+        return Boolean.TRUE.equals(placeholder);
+    }
+
+    /** 占位标记的键名：Sinytra Connector 写在 {@code [properties]} 里。 */
+    private static final String PLACEHOLDER_KEY = "connector:placeholder";
+
+    /** 值里的多行字符串开引号（三引号，单双两种）：奇数个说明这一行的字符串还没闭合。 */
+    private static String openingMultilineDelimiter(String value) {
+        for (String delimiter : List.of("\"\"\"", "'''")) {
+            int count = 0;
+            for (int at = value.indexOf(delimiter); at >= 0; at = value.indexOf(delimiter, at + delimiter.length())) {
+                count++;
+            }
+            if (count % 2 == 1) {
+                return delimiter;
+            }
+        }
+        return null;
+    }
+
+    /** 去掉行尾注释：只认引号**外面**的 `#`（`description = "a # b"` 里的不是注释）。 */
+    private static String stripComment(String line) {
+        boolean inDouble = false;
+        boolean inSingle = false;
+        for (int index = 0; index < line.length(); index++) {
+            char current = line.charAt(index);
+            if (inDouble) {
+                if (current == '"' && line.charAt(Math.max(0, index - 1)) != '\\') {
+                    inDouble = false;
+                }
+            } else if (inSingle) {
+                if (current == '\'') {
+                    inSingle = false;
+                }
+            } else if (current == '"') {
+                inDouble = true;
+            } else if (current == '\'') {
+                inSingle = true;
+            } else if (current == '#') {
+                return line.substring(0, index);
+            }
+        }
+        return line;
+    }
+
+    /** 数引号**外面**的方括号净层数：`description = "a[0]"` 里的方括号不是数组。 */
+    private static int brackets(String text) {
+        int depth = 0;
+        boolean inDouble = false;
+        boolean inSingle = false;
+        for (int index = 0; index < text.length(); index++) {
+            char current = text.charAt(index);
+            if (inDouble) {
+                if (current == '"' && text.charAt(Math.max(0, index - 1)) != '\\') {
+                    inDouble = false;
+                }
+            } else if (inSingle) {
+                if (current == '\'') {
+                    inSingle = false;
+                }
+            } else if (current == '"') {
+                inDouble = true;
+            } else if (current == '\'') {
+                inSingle = true;
+            } else if (current == '[') {
+                depth++;
+            } else if (current == ']') {
+                depth--;
+            }
+        }
+        return depth;
+    }
+
+    /** 占位标记的值只接受布尔字面量（引号包起来的也算 `true`/`false`）；读不出来就拒绝，不当成 `false`。 */
+    private static Boolean booleanValue(
+            String value, Format format, String descriptor, int lineNumber, String line)
+            throws UnreadableDescriptorException {
+        String bare = value.strip();
+        boolean quoted = bare.length() >= 2
+                && ((bare.startsWith("\"") && bare.endsWith("\"")) || (bare.startsWith("'") && bare.endsWith("'")));
+        if (quoted) {
+            bare = bare.substring(1, bare.length() - 1).strip();
+        }
+        if (bare.equalsIgnoreCase("true")) {
+            return Boolean.TRUE;
+        }
+        if (bare.equalsIgnoreCase("false")) {
+            return Boolean.FALSE;
+        }
+        throw tomlUnreadable(format, descriptor, lineNumber, line, "的占位标记值不是布尔字面量（读到 `" + value + "`）");
+    }
+
+    /** 描述符里有一行我们读不懂：按 {@code MOD_METADATA_UNREADABLE}（模组缺陷）拒绝，位置与原文都要能指着说。 */
+    private static UnreadableDescriptorException tomlUnreadable(
+            Format format, String descriptor, int lineNumber, String text, String why) {
+        return new UnreadableDescriptorException(
+                format,
+                descriptor,
+                descriptor + " 第 " + lineNumber + " 行" + why + "：`" + text + "`。"
+                        + "这份 toml 决定制品按哪个格式装载，读不完就答不出「它是不是只声明包装渠道的占位描述符」",
+                new IllegalArgumentException(descriptor + " 第 " + lineNumber + " 行" + why));
     }
 
     /**
@@ -1319,11 +1466,6 @@ public final class LoaderClaims {
             }
         }
         return Optional.empty();
-    }
-
-    private static String stripComment(String line) {
-        int hash = line.indexOf('#');
-        return hash < 0 ? line : line.substring(0, hash);
     }
 
     /** 制品里带指定注解的类级注解的类（内部名，已排序）。 */
