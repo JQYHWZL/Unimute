@@ -595,9 +595,13 @@ def main(argv=None):
         records = library_records(args.version_json, args.libraries_root or "")
         if records:
             os.makedirs(args.out_dir, exist_ok=True)
+            # 旁表落 `<out-dir>/provenance/`：`libs/version-tables/` 顶层的每个 .tsv 都被判据当作「随仓表」，
+            # 生成脚本把旁表写在顶层就等于往被检查的目录里塞一个未登记的条目（CI 现场生成时会红）。
+            # 生成脚本的落点也被判据管着——这一条是 2026-12-16 的实际故障换来的。
+            os.makedirs(os.path.join(args.out_dir, "provenance"), exist_ok=True)
             record_path = os.path.join(
-                args.out_dir, "%s-%s.libraries.tsv" % (args.version, args.namespace))
-            library_record_name = os.path.basename(record_path)
+                args.out_dir, "provenance", "%s-%s.libraries.tsv" % (args.version, args.namespace))
+            library_record_name = "provenance/" + os.path.basename(record_path)
             body = ["# 每个库 jar 的来源与指纹（自算 sha256；url 来自该版本的官方 version json）",
                     "coordinate	path	sha256	url	size"]
             body.extend("\t".join(row) for row in records)
@@ -721,22 +725,18 @@ def main(argv=None):
         for key, value in properties.items():
             fh.write("%s=%s\n" % (key, value))
 
-    manifest = {"formatVersion": 1, "lineage": [args.version], "tables": [entry]}
-    if os.path.exists(manifest_path):
-        previous = json.load(open(manifest_path, "r", encoding="utf-8"))
-        kept = [t for t in previous.get("tables", [])
-                if not (t.get("version") == entry["version"] and t.get("namespace") == entry["namespace"])]
-        entry_list = kept + [entry]
-        lineage = previous.get("lineage", [])
-        for table in entry_list:
-            if table["version"] not in lineage:
-                lineage.append(table["version"])
-        if args.version in lineage and args.version not in lineage[:0]:
-            lineage = [v for v in lineage if v in {t["version"] for t in entry_list}]
-        manifest = {"formatVersion": 1, "lineage": lineage, "tables": entry_list}
-    with open(manifest_path, "w", encoding="utf-8", newline=chr(10)) as fh:
-        json.dump(manifest, fh, ensure_ascii=False, indent=2, sort_keys=False)
-        fh.write(chr(10))
+    # manifest 只有 `register.py` 能写。生成器在这里**只读不写**：
+    # 一份已有 manifest 是治理产物（lineage 顺序、aliases、absent 声明），让数据生成器顺手重写它，
+    # 就会出现 2026-12-16 的两次事故——`absent` 被抹掉、`aliases` 整段消失，而这两样都不是「生成结果」。
+    # 只有 out-dir 里**还没有** manifest 时（临时目录、用例目录）才写一份单条目的，方便对拍。
+    if not os.path.exists(manifest_path):
+        with open(manifest_path, "w", encoding="utf-8", newline=chr(10)) as fh:
+            json.dump({"formatVersion": 1, "lineage": [args.version], "tables": [entry]},
+                      fh, ensure_ascii=False, indent=2, sort_keys=False)
+            fh.write(chr(10))
+    else:
+        print("manifest-untouched " + manifest_path + "：登记请用 tools/version-table/register.py",
+              file=sys.stderr)
 
     print(json.dumps({"table": tsv_path, "sha256": digest, "rows": len(rows),
                       "classes": len(class_set), "members": entry["members"],
