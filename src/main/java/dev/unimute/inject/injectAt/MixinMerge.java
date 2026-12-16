@@ -293,8 +293,12 @@ public final class MixinMerge {
         //     fabric 在 `<clinit>` 的 TAIL 上用它重写 vanilla 的 CODEC。**不认 @Mutable 才是破坏上游语义**。
         //   · 没标 `@Mutable` ⇒ 上游也不许写，带码拒绝（我们无权替它决定改原版字段的修饰符）。
         Set<String> clearFinal = new TreeSet<>();
-        Map<String, String> writtenFields = new TreeMap<>(fieldNames);
-        writtenFields.keySet().retainAll(closure.written());
+        // 被写的字段里有 @Shadow（不搬、名字不改），所以名字取自「声明名」，再由真正搬过去的改名覆盖。
+        Map<String, String> writtenFields = new TreeMap<>();
+        for (String writtenKey : closure.written()) {
+            writtenFields.put(writtenKey, tree.member(writtenKey).name());
+        }
+        fieldNames.forEach(writtenFields::replace);
         for (Map.Entry<String, String> writtenField : writtenFields.entrySet()) {
             String field = writtenField.getKey();
             Member declared = tree.member(field);
