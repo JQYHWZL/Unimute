@@ -742,12 +742,14 @@ class Generator:
         # 继承来的抽象方法必须补：垫片只镜像了「上游这个类自己声明的」成员，而抽象方法可能在上层
         # 接口/父类里（`LootModifierManager` 缺 `method_18788` 就是这么来的）。补的是**声明**，
         # 落点用上层那份描述符；已在上面镜像过的按 (名字, 描述符) 去重。
+        inherited_plan: list[tuple[str, str]] = []
         if not iface:
             # 去重键必须用**最终写出的**（映射后的名字 + 描述符）：上游声明的是 SRG 名 `m_48579`，
             # 上层接口写的是 `method_48579`，按原始名字比会把同一个方法写两遍。
             declared = {self._source_key(renamed[(m["name"], m["desc"])], self.map_desc(m["desc"]))
                         for m in methods}
-            for inherited_name, inherited_desc in self.inherited_abstract(cls, cf, declared):
+            inherited_plan = self.inherited_abstract(cls, cf, declared)
+            for inherited_name, inherited_desc in inherited_plan:
                 mapped_desc = self.map_desc(inherited_desc)
                 member = inherited_name
                 ret_src = sg.return_of(mapped_desc)
