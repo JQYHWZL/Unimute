@@ -43,6 +43,7 @@ public final class HostPatches {
                     + "（零模组对照要求与游戏 jar 逐字节相同）");
             // 仍然走一次空装配：表是静态的，第二次装配（同进程里再来一次启动）不能继承上一次的目标类。
             StaticMemberPatch.install(List.of());
+            HostPatchDump.recordNone();
             return;
         }
         // 一次调用传两份：`StaticMemberPatch.install` 是整体替换表，分两次装会静默覆盖前一份。
@@ -58,6 +59,7 @@ public final class HostPatches {
                     + " note=表里有 " + tableRows + " 行要补，但本次分发没带 donor 产物"
                     + "（META-INF/unimute-patch-donors.properties 不在）：这些成员一个都不会长出来，"
                     + "需要它们的模组会在链接期撞 NoSuchMethodError");
+            HostPatchDump.recordNone();
             return;
         }
         patches.add(new ForgeCapabilityMembers());
