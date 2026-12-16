@@ -1,0 +1,31 @@
+# 版本线清单（B 泳道：net/minecraftforge 垫片面）
+#
+# 为什么要有这份文件：`tools/classgate/upstream/manifest.tsv` 是 Captain / 主 的路径，且只声明了
+# 1.20.1 与 1.21.1 两条线。垫片要按 1.13 → 26.4 的参数化，需要「每条线取哪只 jar、sha 是多少」的
+# 独立清单，所以 B 泳道自己持有一份，不改别人的表。
+#
+# 取版本规矩：每条 MC 线取该线**最后一个 Forge 稳定版**（不追最新 nightly，否则结论每月变一次，
+# 没法做基线——与 upstream/manifest.tsv 的口径一致）。
+#
+# 可达性：本表每一行的 URL 都用 HTTP HEAD 实测过 200（见 README.md 的实测记录）。
+# sha256 由 `surface_matrix.py --record-sha` 在下载后回填；留空 = 尚未下载，不是「不存在」。
+#
+# 字段：
+#   line          版本线标签，同时是产物目录名（tools/classgate/shims/forge/<line>/）
+#   mc            Minecraft 版本
+#   loader        fabric / forge / neoforge
+#   loader_version 加载器版本
+#   kind          jar / git
+#   url           权威来源
+#   jar           下载后的文件基名（cache 里）
+#   sha256        下载后回填的内容哈希
+line	mc	loader	loader_version	kind	url	jar	sha256
+forge-1.13.2	1.13.2	forge	25.0.219	jar	https://maven.minecraftforge.net/net/minecraftforge/forge/1.13.2-25.0.219/forge-1.13.2-25.0.219-universal.jar	forge-1.13.2-25.0.219-universal.jar	d284872e0a1c235c55c05ee9b7e2e060e937dc23acf656eef96d1591e34ecfbd
+forge-1.14.4	1.14.4	forge	28.2.0	jar	https://maven.minecraftforge.net/net/minecraftforge/forge/1.14.4-28.2.0/forge-1.14.4-28.2.0-universal.jar	forge-1.14.4-28.2.0-universal.jar	0e4ddf4923030f3994e9c7f6b64b4759ecdf940b320f460679df1414f5caffd7
+forge-1.15.2	1.15.2	forge	31.2.0	jar	https://maven.minecraftforge.net/net/minecraftforge/forge/1.15.2-31.2.0/forge-1.15.2-31.2.0-universal.jar	forge-1.15.2-31.2.0-universal.jar	13d5cb9fc1e81dde7653c87178f90037aad033fa739b7ef0bb741461e91ff148
+forge-1.16.5	1.16.5	forge	36.2.39	jar	https://maven.minecraftforge.net/net/minecraftforge/forge/1.16.5-36.2.39/forge-1.16.5-36.2.39-universal.jar	forge-1.16.5-36.2.39-universal.jar	2aa41930bca8ed63f460d0e05185a64f247342aece121cd5255c8018b76ab33c
+forge-1.17.1	1.17.1	forge	37.1.1	jar	https://maven.minecraftforge.net/net/minecraftforge/forge/1.17.1-37.1.1/forge-1.17.1-37.1.1-universal.jar	forge-1.17.1-37.1.1-universal.jar	2cc032ae95d60f03e62be4929f3ecd66354e6ed135fa3cf676ced2b2f7910a6d
+forge-1.18.2	1.18.2	forge	40.2.0	jar	https://maven.minecraftforge.net/net/minecraftforge/forge/1.18.2-40.2.0/forge-1.18.2-40.2.0-universal.jar	forge-1.18.2-40.2.0-universal.jar	df22490651a6fe07a0996c3cf59a89df0b1e74579418be98aba0ccdc7b16ab7d
+forge-1.19.2	1.19.2	forge	43.3.0	jar	https://maven.minecraftforge.net/net/minecraftforge/forge/1.19.2-43.3.0/forge-1.19.2-43.3.0-universal.jar	forge-1.19.2-43.3.0-universal.jar	f7d79bbecc259e03a412a8f906fa741cf59e014951c9c604bb1752482dd66560
+forge-1.20.1	1.20.1	forge	47.4.28	jar	https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-universal.jar	forge-1.20.1-47.4.28-universal.jar	9a6e4341cb5fc92ac6efdea4a9bc7e83cdec75c0f996f9af376c58af7ea7bf97
+forge-1.20.6	1.20.6	forge	50.1.0	jar	https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.6-50.1.0/forge-1.20.6-50.1.0-universal.jar	forge-1.20.6-50.1.0-universal.jar	7a1eb2e83346f9aaed482e1c80082e4a0702a2fbedbed1dbe8f5b6634d5f9871
