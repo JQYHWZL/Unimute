@@ -115,6 +115,52 @@ done                                                                            
 **我们不是「上游没有」,是「我们没收」——`libs/minecraft-1.20.1-intermediary.jar` 的 `com/mojang/blaze3d/**` 是 26，
 真实来源是 142。** 在修好之前，任何「这个类上游不存在」的结论在 blaze3d 命名空间里都不成立。
 
+## 同族第二种形态：类在、成员不在
+
+`blaze3d` 那条是**整类**没收到。同一次补类里还撞到**成员级**的同族缺口，两例，原文如下。
+
+### 例一：`NetworkManager.channel()` 不存在
+
+垫片 `NetworkHooks.getConnectionType(Supplier<Connection>)` 上游走 `connection.get().channel()`：
+
+```
+$ javap -p -s -cp libs/minecraft-1.20.1-intermediary.jar net.minecraft.class_2535 | grep -i channel
+  private io.netty.channel.Channel field_11651;
+    descriptor: Lio/netty/channel/Channel;
+
+$ javap -p -s -cp libs/minecraft-1.20.1-intermediary.jar net.minecraft.class_2535 | grep -A1 method_10753
+  public static net.minecraft.class_2535 method_10753(java.net.InetSocketAddress, boolean);
+    descriptor: (Ljava/net/InetSocketAddress;Z)Lnet/minecraft/class_2535;    ← 这是 connectToServer，不是 channel()
+```
+
+`channel` 在 intermediary 里是 **private 字段**，没有任何访问器；上游用的是 **Forge 给 `NetworkManager` 打的补丁方法**。
+处置：该重载抛 `CONNECTION_CHANNEL_ACCESSOR_ABSENT`，**不返回 `VANILLA`** ——
+装了 Forge 的对端会被当成原版，症状出现在离这里很远的地方。
+
+### 例二：`ServerPlayer.connection` 是 private
+
+垫片 `TextComponentHelper.isVanillaClient` 上游取 `ServerPlayer.connection`（SRG `f_8906_`）再交给上面那个重载：
+
+```
+$ javap -p -cp libs/minecraft-1.20.1-intermediary.jar net.minecraft.class_3244 | grep -E "class_2535"
+  private final net.minecraft.class_2535 field_14127;
+```
+
+同样是 **private**，上游靠 Forge 的 access transformer 放宽。**两层都缺**（字段不可读 → 拿不到连接 → 通道也没访问器），
+所以 `TextComponentHelper` **没有写**：写一个「非玩家源能用、玩家源必抛」的类，等于给调用方一个
+「看起来有了、跑起来才炸」的假象，比 `NoClassDefFoundError` 更难查。
+
+## 两种形态的区分（写 handoff 的固定维度）
+
+| 形态 | 例子 | 判据 | 修法 |
+| --- | --- | --- | --- |
+| **整类未收到** | `com/mojang/blaze3d/**` 26 vs 142 | 类名在真实 jar 里、不在我们的索引里 | 索引补全（UNIM-187） |
+| **类在、成员不在** | `class_2535` 的 `channel()`；`class_3244` 的 `field_14127` | 类在、上游用的那个成员是 private 或由 Forge AT 放宽 | 同上，且要能说清「是 vanilla 面本来没有」还是「我们收漏了」 |
+| **第三方库没进编译面** | `org.jline.reader.*` 没 `compileOnly` | 类不在任何 MC jar 里 | `build.gradle`，见 `jline-not-on-compile-classpath.md` |
+| **依赖顺序没轮到** | `ForgeCommand` 要 7 个子命令 | 类在同泳道但还没写 | 先写被依赖的 |
+
+**四种债主不同，不许混写**——混了就会有人用一个动作去盖另一个（例如给 `build.gradle` 加 `compileOnly blaze3d` 会把索引缺陷遮成假绿）。
+
 ## 修法要求（UNIM-187）
 
 1. 由 `HostIndexJarBuilder` 重出一份，**按内容寻址**（文件名带 sha，或消费方核对 `generator.class.sha256`）。
