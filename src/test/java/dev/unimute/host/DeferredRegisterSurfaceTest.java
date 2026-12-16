@@ -43,6 +43,12 @@ class DeferredRegisterSurfaceTest {
     void everyMemberAModUsesIsDeclaredWithTheUpstreamDescriptor() throws IOException {
         Map<String, String> methods = methods();
 
+        // 先判这张表本身读对了：键必须是「名字 + 描述符」。模组是按描述符链接的，
+        // 一张只有名字的表跑完下面十五条照样能全绿，而它对真实链接毫无意义。
+        assertTrue(
+                !methods.isEmpty() && methods.keySet().stream().allMatch(key -> key.contains("(")),
+                "方法表的键必须带描述符（name + descriptor），实际读到：" + methods.keySet());
+
         require(methods, "create", "(" + RESOURCE_KEY + "Ljava/lang/String;)" + RETURN);
         require(methods, "createOptional", "(" + RESOURCE_KEY + "Ljava/lang/String;)" + RETURN);
         require(methods, "create", "(Lnet/minecraftforge/registries/IForgeRegistry;Ljava/lang/String;)" + RETURN);
