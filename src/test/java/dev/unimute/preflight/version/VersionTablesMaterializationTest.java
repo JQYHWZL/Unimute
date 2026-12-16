@@ -13,27 +13,37 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 一条版本线缺表，不许打死别的版本线；但也不许把缺表当成「这版没有这些符号」。
+ * 「清单声明没随仓」与「清单说随仓但磁盘上没有」是两件事，结局必须不同。
  *
- * <p>为什么需要这一组：真实仓库里 53 张表只落了 1 张字节（其余按内容寻址现场重算），
- * 而 {@code load} 原先对**任一**登记表缺字节就抛——于是「装 1.20.1」会因为「26.4 没落盘」而失败。
- * 两个方向都要有用例：缺的那张**只在被取到时**拒绝（且消息里点名是哪一版），在盘的照常可用。
+ * <p>为什么要专门守这一格：本仓 54 张表里有 53 张不随仓（`.gitignore:25-28`），
+ * 靠 manifest 里一条 {@code absent} 声明说清「我们知道它、但它没入库」。
+ * 把这两种情形混成一种，就会出现两个方向的错：
+ *
+ * <ul>
+ *   <li>把「声明没随仓」当成「这一版没有表」——我们把自己的缺席说成上游的缺席；</li>
+ *   <li>把「说随仓却没文件」当成「少一张无所谓」——那是清单与磁盘漂了，必须当场炸。</li>
+ * </ul>
+ *
+ * <p>{@link VersionTables#materialization()} 那一行台账也是同一件事的另一半：报表侧要能直接读到
+ * 「这次手上有没有这张表」，而不是各自去 stat 目录猜。
  */
 class VersionTablesMaterializationTest {
 
     @TempDir
     Path temp;
 
-    private Path twoEntriesOneFile(Path directory) throws IOException {
+    private Path onePresentOneDeclaredAbsent(Path directory) throws IOException {
         ObjectNode manifest = TestTables.manifest();
         TestTables.lineage(manifest, "1.20.1", "26.4");
         var tables = manifest.putArray("tables");
         tables.add(TestTables.tableEntry(directory, "1.20.1",
                 List.of(TestTables.Row.type("net/minecraft/class_310")), "net/minecraft/"));
-        tables.add(TestTables.tableEntry(directory, "26.4",
-                List.of(TestTables.Row.type("net/minecraft/client/ClientPacketListener")), "net/minecraft/"));
+        ObjectNode absent = TestTables.tableEntry(directory, "26.4",
+                List.of(TestTables.Row.type("net/minecraft/client/ClientPacketListener")), "net/minecraft/");
+        absent.put("absent", "not-shipped: 本仓只随仓一张表，其余按 manifest 的复算链路现场重算");
+        tables.add(absent);
         TestTables.writeManifest(directory, manifest);
-        // 只留 1.20.1 那张的字节：26.4 的条目留在 manifest 里，文件不在盘上。
+        // 声明缺席的那张不留字节：这正是「声明了没随仓」的形态。
         for (String name : List.of(directory.toFile().list())) {
             if (name != null && name.contains("26.4")) {
                 Files.delete(directory.resolve(name));
@@ -43,34 +53,53 @@ class VersionTablesMaterializationTest {
     }
 
     @Test
-    void missingTableOfAnotherVersionLineDoesNotBlockTheOneInUse() throws IOException {
-        Path directory = twoEntriesOneFile(temp.resolve("tables"));
+    void declaredAbsentTableDoesNotBlockTheOneOnDisk() throws IOException {
+        Path directory = onePresentOneDeclaredAbsent(temp.resolve("tables"));
         VersionTables tables = VersionTables.load(directory);
 
         assertEquals(1, tables.table("1.20.1", "intermediary").table().classCount(),
-                "在盘的那条版本线必须照常可用");
-        assertTrue(tables.hasTable("26.4", "intermediary"), "26.4 是登记过的，`hasTable` 不许说没登记");
+                "在盘那张必须照常可用");
+        assertEquals("26.4/intermediary", String.join(",", tables.absentTables().keySet()),
+                "声明缺席的那张要进 absentTables（版本/命名空间）");
     }
 
     @Test
-    void materializationLedgerNamesEveryTableThatIsNotOnDisk() throws IOException {
-        Path directory = twoEntriesOneFile(temp.resolve("tables"));
-        VersionTables tables = VersionTables.load(directory);
-
-        List<String> ledger = tables.materialization();
-        assertEquals(2, ledger.size(), "每条登记一行");
-        assertTrue(ledger.stream().anyMatch(line -> line.contains("version=26.4")
-                        && line.contains("materialized=false") && line.contains("reason=file-missing")),
-                "缺表要留一行账，并点名是哪一版：" + ledger);
-    }
-
-    @Test
-    void askingForTheMissingVersionLineIsRejectedWithItsName() throws IOException {
-        Path directory = twoEntriesOneFile(temp.resolve("tables"));
+    void askingForTheDeclaredAbsentTableIsRejectedWithTheReason() throws IOException {
+        Path directory = onePresentOneDeclaredAbsent(temp.resolve("tables"));
         VersionTables tables = VersionTables.load(directory);
 
         TableRejected rejected = assertThrows(TableRejected.class, () -> tables.table("26.4", "intermediary"));
-        assertTrue(rejected.getMessage().contains("26.4") && rejected.getMessage().contains("intermediary"),
-                "拒绝必须点名哪一版哪一命名空间：" + rejected.getMessage());
+        assertTrue(rejected.getMessage().contains("26.4") && rejected.getMessage().contains("not-shipped"),
+                "拒绝要点名哪一版，并把缺席理由原样带出来：" + rejected.getMessage());
+    }
+
+    @Test
+    void ledgerSaysWhichTablesThisCheckoutActuallyHas() throws IOException {
+        Path directory = onePresentOneDeclaredAbsent(temp.resolve("tables"));
+        List<String> ledger = VersionTables.load(directory).materialization();
+
+        assertTrue(ledger.stream().anyMatch(line -> line.contains("version=26.4/intermediary")
+                && line.contains("materialized=false")), "缺席那张要留一行账：" + ledger);
+        assertTrue(ledger.stream().anyMatch(line -> line.contains("version=1.20.1/intermediary")
+                && line.contains("materialized=true")), "在盘那张也要有一行：" + ledger);
+    }
+
+    @Test
+    void entryThatClaimsToShipButHasNoFileIsRejected() throws IOException {
+        Path directory = temp.resolve("tables-dangling");
+        ObjectNode manifest = TestTables.manifest();
+        TestTables.lineage(manifest, "1.20.1");
+        manifest.putArray("tables").add(TestTables.tableEntry(directory, "1.20.1",
+                List.of(TestTables.Row.type("net/minecraft/class_310")), "net/minecraft/"));
+        TestTables.writeManifest(directory, manifest);
+        for (String name : List.of(directory.toFile().list())) {
+            if (name != null && name.endsWith(".tsv")) {
+                Files.delete(directory.resolve(name));
+            }
+        }
+
+        TableRejected rejected = assertThrows(TableRejected.class, () -> VersionTables.load(directory));
+        assertTrue(rejected.getMessage().contains("absent"), "要告诉读的人：这与「声明了没随仓」不是一回事："
+                + rejected.getMessage());
     }
 }

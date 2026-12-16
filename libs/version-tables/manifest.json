@@ -1303,7 +1303,7 @@
         "counts.selfcheck": "classes 7388+48=7436;members 95418+1194=96612",
         "libraries.count": "25543",
         "libraries.absent": "0",
-        "libraries.record": "1.20.1-mojmap.libraries.tsv",
+        "libraries.record": "provenance/1.20.1-mojmap.libraries.tsv",
         "libraries.record.sha256": "dc925a230525a86c5851bc34a2f9d13b87ef704294461fc969664b669a185cfd",
         "names.authority": "official",
         "member.judgeable": "true",
@@ -2361,7 +2361,7 @@
         "counts.selfcheck": "classes 0+11760=11760;members 0+155530=155530",
         "libraries.count": "32348",
         "libraries.absent": "0",
-        "libraries.record": "26.4-mojmap.libraries.tsv",
+        "libraries.record": "provenance/26.4-mojmap.libraries.tsv",
         "libraries.record.sha256": "c2cfbcd44cc88c10901bf0ba39b06bf2a6077b155bd7c80d3fbb73795cb13363",
         "names.authority": "official",
         "member.judgeable": "true",
@@ -2369,7 +2369,8 @@
         "generator.sha256": "266a05de31d346ce672a070ad65aa640bd3c15da63f85a9c4757db3458fc6f17"
       },
       "generator": "tools/version-table/gen.py",
-      "generator.version": "266a05de31d3"
+      "generator.version": "266a05de31d3",
+      "absent": "not-shipped: 26.4/mojmap 表未随仓（.gitignore:25-28 约定，表字节由 manifest 的复算链路现场重算）；机器上跑 tools/version-table/gen.py 即可重建"
     }
   ]
 }
