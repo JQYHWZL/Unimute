@@ -73,8 +73,18 @@ class HostShimSourceTest {
                 "没有实现的上游前缀不许假装提供字节");
     }
 
+    /**
+     * 垫片各自有**唯一定义者**，且不是我们想当然的那一侧。
+     *
+     * <p>这条用例原来叫 {@code shimClassesAreDefinedByTheHostLoaderNotTheAppLoader}：那时的事实是「垫片一律由宿主加载器定义」。
+     * 一个名字一个定义者之后，事实分成两族——{@code org.spongepowered/**} 仍由宿主定义，
+     * 而<b>加载器身份族</b>（{@code net.fabricmc.api.ModInitializer} 这类）交给**应用**加载器，
+     * 因为模组侧用自己的实现类强转它时，两份定义会让 {@code instanceof} 与入口点判定当场失效。
+     * 判据没有放宽：两族都钉「唯一定义者」，只是把定义者钉到了正确的那个加载器上。
+     */
     @Test
-    void shimClassesAreDefinedByTheHostLoaderNotTheAppLoader(@TempDir Path directory) throws Exception {
+    void eachShimFamilyHasItsSingleDefinerAndItIsTheRightLoader(@TempDir Path directory) throws Exception {
+        ClassLoader app = HostClassLoader.class.getClassLoader();
         Path hostJar = jar(directory.resolve("client.jar"), Map.of("net/minecraft/client/Main",
                 classBytes("net/minecraft/client/Main", "java/lang/Object", null)));
         try (HostClassLoader loader = HostClassLoader.open(hostJar, Map.of())) {
@@ -83,7 +93,10 @@ class HostShimSourceTest {
                     "垫片只能由宿主加载器定义：应用加载器那份同名类和它不是同一个 Class");
 
             Class<?> initializer = loader.loadClass("net.fabricmc.api.ModInitializer");
-            assertSame(loader, initializer.getClassLoader(), "Fabric 入口接口同样由宿主定义");
+            assertSame(app, initializer.getClassLoader(),
+                    "加载器身份族的垫片由应用加载器定义（与 HostClassLoader 同一只）：把它改回宿主定义，这条必须红——"
+                            + "模组侧拿自己的实现类强转这个接口，两处定义就不是同一个 Class，instanceof 与入口点判定当场失效。"
+                            + "实际定义者是 " + initializer.getClassLoader());
 
             Class<?> probe = loader.define("testmod.Probe",
                     classBytes("testmod/Probe", "java/lang/Object", "net/fabricmc/api/ModInitializer"));

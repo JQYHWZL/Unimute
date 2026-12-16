@@ -4056,5 +4056,17 @@
     "changed" : [ "src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java" ],
     "removed" : [ ],
     "reason" : "provisional 笔修正：applicableProvisional 只取本树登记过的条目（夹具树不该替真实仓库的登记情况背锅，CI 上 CodeTableReconciliationTest#detectsAllThreeKindsOfDriftOnAFixtureTree 因此红过），并补一条夹具树方向的用例；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java；挂 CLS-004"
+  }, {
+    "seq" : 371,
+    "version" : "1.2.397",
+    "manifestSha256" : "c83f0bd9aae9779a9c1286e307ca37ed8b8fc0ef1d4e173460f767d1c2063e42",
+    "anchorSha256" : "d3f1aa2f490896a87d9e97f595bc7c40f37e09c6bfd2e23e843c1c40d9db99b3",
+    "previousEntrySha256" : "b3c7c12ae8caf45821ae3e3e72f1261adfceb1ca4d468843c9898d152f4679aa",
+    "commit" : "4d9c93a067ca718c9bb3cbe41c5da2a349148f57",
+    "parentCommit" : "3bc550bf4e7f84a1513af441cb4415c8de25d65a",
+    "added" : [ "src/test/java/dev/unimute/host/ShimDefinedByOneLoaderTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/boot/ui/BootFailureVersionTableTest.java", "src/test/java/dev/unimute/contract/ContractShippingTest.java", "src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java", "src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java", "src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java", "src/test/java/dev/unimute/host/HostLoaderSignatureIsolationTest.java", "src/test/java/dev/unimute/host/HostShimSourceTest.java", "src/test/java/dev/unimute/host/LoaderIdentitySelfEvidenceTest.java", "src/test/java/dev/unimute/host/ShimDefinedByOneLoaderTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 361j 合并冻结：#816 一个名字一个定义者（LoaderIdentity 搬到 host 包、身份族垫片交应用加载器）+ 4 条既有冻结断言改指向新事实（HostShimSourceTest 的 ModInitializer 改断言「由应用加载器定义且与 HostClassLoader 同一只」、HostLoaderSignatureIsolationTest 的 SHIM_PKG 换成仍由宿主定义的 org.spongepowered、HostClassLoaderShimVsModPriorityTest 改断言垫片侧由应用加载器定义而结论仍是垫片赢、VersionIdentityAbsentCodeTest 反射对象改 dev.unimute.host.LoaderIdentity）+ 转口语义引用全部改指向后删除 dev/unimute/host/shims/LoaderIdentity（在冻结根外，不进账）；新增 1 / 变更 8 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ShimDefinedByOneLoaderTest.java；逐条变更 src/test/java/dev/unimute/host/HostShimSourceTest.java、src/test/java/dev/unimute/host/HostLoaderSignatureIsolationTest.java、src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java、src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java、src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java、src/test/java/dev/unimute/host/LoaderIdentitySelfEvidenceTest.java、src/test/java/dev/unimute/boot/ui/BootFailureVersionTableTest.java、src/test/java/dev/unimute/contract/ContractShippingTest.java；旧断言编码的是「垫片由宿主定义 / LoaderIdentity 在 contract 包」这些旧事实，新事实是一个名字一个定义者，判据本身没放宽；挂 CLS-004"
   } ]
 }
