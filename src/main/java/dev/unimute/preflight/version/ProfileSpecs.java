@@ -85,13 +85,6 @@ public final class ProfileSpecs {
         return Set.copyOf(new TreeSet<>(all().keySet()));
     }
 
-    /** 上一次加载失败的原因（成功时为 null）：报表与用例用它区分「没有这个版本」与「档案读不出来」。 */
-    private static String lastError;
-
-    public static String lastError() {
-        return lastError;
-    }
-
     /** 目录覆盖优先；没有覆盖就用 classpath。 */
     private static Optional<Path> profilesDir() {
         String configured = System.getProperty(PROFILES_DIR_PROPERTY, "");
@@ -104,12 +97,9 @@ public final class ProfileSpecs {
     private static Map<String, MappingProfile> load(Path directory) throws IOException {
         Map<String, MappingProfile> profiles = new LinkedHashMap<>();
         if (directory == null) {
+            // 索引读不到就让它抛：这是「档案目录不在」，不是「这一版我们没做」。
+            // 吞成空表会让缺档的两种原因（没做 / 档案丢了）在报文里长得一模一样。
             JsonNode index = classpathIndex();
-            if (index == null) {
-                lastError = "classpath 上没有 " + RESOURCE_ROOT + INDEX + "（也没有 -D"
-                        + PROFILES_DIR_PROPERTY + " 指向目录）";
-                return Map.of();
-            }
             for (JsonNode entry : entries(index)) {
                 String version = text(entry, "version", RESOURCE_ROOT + INDEX);
                 String resource = text(entry, "resource", RESOURCE_ROOT + INDEX);
@@ -118,9 +108,9 @@ public final class ProfileSpecs {
             return profiles;
         }
         Path index = directory.resolve(INDEX);
+        // 目录里没有索引同样是**抛**：给了目录却没有索引，是配置错，不是「这一版我们没做」。
         if (!Files.isRegularFile(index)) {
-            lastError = index + " 不存在：档案目录里必须有索引";
-            return Map.of();
+            throw new MissingIndex(index + " 不存在：档案目录里必须有索引");
         }
         for (JsonNode entry : entries(MAPPER.readTree(index.toFile()))) {
             String version = text(entry, "version", index.toString());
@@ -147,13 +137,31 @@ public final class ProfileSpecs {
         profiles.put(version, profile);
     }
 
+    /**
+     * classpath 上的索引。
+     *
+     * <p>读不到时**抛**（{@link MissingIndex}），不返回 null：返回 null 会把「档案目录不存在」变成
+     * 一个「没数据」的普通分支，调用方很容易顺手兜成空表——那正是「我们没实现这一版」与
+     * 「档案丢了」分不开的地方。调用方显式接住这个异常，把原因写进台账再返回空。
+     */
     private static JsonNode classpathIndex() throws IOException {
         ClassLoader loader = ProfileSpecs.class.getClassLoader();
-        try (InputStream stream = loader.getResourceAsStream(RESOURCE_ROOT + INDEX)) {
-            if (stream == null) {
-                return null;
-            }
+        InputStream stream = loader.getResourceAsStream(RESOURCE_ROOT + INDEX);
+        if (stream == null) {
+            throw new MissingIndex("classpath 上没有 " + RESOURCE_ROOT + INDEX
+                    + "（也没有 -D" + PROFILES_DIR_PROPERTY + " 指向目录）");
+        }
+        try (stream) {
             return MAPPER.readTree(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+        }
+    }
+
+    /** 「索引本身找不到」。不是拒绝码：拒绝码回答「哪个产物因为哪条条款被拒」，这条回答「我们没有档案目录」。 */
+    static final class MissingIndex extends IOException {
+        private static final long serialVersionUID = 1L;
+
+        MissingIndex(String message) {
+            super(message);
         }
     }
 
@@ -197,11 +205,6 @@ public final class ProfileSpecs {
     public static String describe() {
         Map<String, MappingProfile> profiles = all();
         String where = profilesDir().map(Path::toString).orElse("classpath:" + RESOURCE_ROOT);
-        StringBuilder text = new StringBuilder("profiles=" + new TreeMap<>(profiles).keySet()
-                + " source=" + where);
-        if (lastError != null) {
-            text.append(" error=").append(lastError);
-        }
-        return text.toString();
+        return "profiles=" + new TreeMap<>(profiles).keySet() + " source=" + where;
     }
 }
