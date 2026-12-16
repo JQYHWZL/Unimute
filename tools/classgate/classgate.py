@@ -43,6 +43,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import zipfile
 
@@ -715,6 +716,11 @@ def summary_lines(report: dict) -> list[str]:
            ok.get("OK_LIB", 0), ok.get("OK_SIBLING", 0), ok.get("OK_EXTERNAL", 0),
            ok.get("OK_JDK", 0)),
     ]
+    binding = report.get("version.identity")
+    if binding:
+        lines.append(
+            "classgate version.identity mc=%s identity.sha256=%s host.sha256=%s bound=%s"
+            % (binding["mc"], binding["identitySha256"][:12], binding["hostSha256"][:12], binding["boundBy"]))
     return lines
 
 
@@ -797,7 +803,60 @@ def finding_keys(report: dict, include_warnings: bool) -> set[str]:
 # ---------------------------------------------------------------- 入口
 
 
+def bind_version_identity(args: argparse.Namespace) -> dict | None:
+    """问题 6：把本次扫描的 host/mappings 绑到 contracts/version-identity.json。
+
+    不做「表是一版、jar 是另一版」的静默通过：
+      * 读 version-identity.json，取 identities[id=minecraft].version 作为**该表声称的 MC 版本**；
+      * 从 --host 文件名里取 MC 版本（如 minecraft-1.20.1-intermediary.jar → 1.20.1），两者不等即拒（退出码 3）；
+      * 任一文件读不出、算不出 sha256 也拒（不是跳过）；
+      * 返回 {mc, identitySha256, hostSha256, mappingsSha256?, boundBy: "host-jar-name"} 写进报表，供事后对照。
+    """
+    if not args.version_identity:
+        return None
+    path = args.version_identity
+    if not os.path.isfile(path):
+        raise InputMissing("version-identity 文件不存在：%s" % path)
+    try:
+        with open(path, "rb") as handle:
+            raw = handle.read()
+        contract = json.loads(raw.decode("utf-8"))
+    except (OSError, ValueError) as failed:
+        raise InputMissing("version-identity 读不出：%s（%s）" % (path, failed))
+    identities = contract.get("identities")
+    if not isinstance(identities, list):
+        raise InputMissing("version-identity 没有 identities 数组：%s" % path)
+    mc_version = None
+    for identity in identities:
+        if isinstance(identity, dict) and identity.get("id") == "minecraft":
+            mc_version = identity.get("version")
+            break
+    if not isinstance(mc_version, str) or not mc_version:
+        raise InputMissing("version-identity 里没有 id=minecraft 的版本：%s" % path)
+    match = re.search(r"(?<![0-9.])1\.\d+(?:\.\d+)?(?![0-9.])", os.path.basename(args.host))
+    if not match:
+        raise InputMissing("--host 文件名里读不出 MC 版本，无法与 version-identity 对照：%s" % args.host)
+    host_version = match.group(0)
+    if host_version != mc_version:
+        raise InputMissing(
+            "host jar 是 MC %s，但 version-identity 声称 %s（minecraft）——表与 jar 不是同一版：%s"
+            % (host_version, mc_version, path))
+    bound = {
+        "mc": mc_version,
+        "identity": os.path.basename(path),
+        "identitySha256": hashlib.sha256(raw).hexdigest(),
+        "host": os.path.basename(args.host),
+        "hostSha256": sha256_of(args.host),
+        "boundBy": "host-jar-name",
+    }
+    if args.mappings:
+        bound["mappings"] = os.path.basename(args.mappings)
+        bound["mappingsSha256"] = sha256_of(args.mappings)
+    return bound
+
+
 def run_scan(args: argparse.Namespace) -> int:
+    version_binding = bind_version_identity(args)
     universe = load_universe(args)
     paths = list(args.artifact)
     if args.corpus:
@@ -847,6 +906,8 @@ def run_scan(args: argparse.Namespace) -> int:
 
     report = build_report(verdicts, artifacts, universe,
                           args.namespace if args.namespace != "auto" else "auto", "\n".join(notes))
+    if version_binding is not None:
+        report["version.identity"] = version_binding
     for line in universe.describe():
         print(line)
     for line in summary_lines(report):
@@ -963,6 +1024,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out", help="报表输出目录")
     parser.add_argument("--externals", default="",
                         help="外部依赖前缀表（默认读同目录 externals.tsv）：这些类的缺席是设计，不判红")
+    parser.add_argument("--version-identity", dest="version_identity", default="",
+                        help="contracts/version-identity.json：绑定 host/mappings 的 MC 版本并记 sha256（问题 6）")
     parser.add_argument("--emit-verdicts", default="",
                         help="把**每条**引用连同分档写成 TSV（默认不写：平时只需要发现，不需要全表）")
     return parser
