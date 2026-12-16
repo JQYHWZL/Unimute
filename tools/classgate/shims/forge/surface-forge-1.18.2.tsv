@@ -242,7 +242,6 @@ net/minecraftforge/client/model/b3d/B3DModel$Parser	NESTED	2	16331bb55225d95a	c6
 net/minecraftforge/client/model/b3d/B3DModel$Pivot	NESTED	3	51e7d8aeb1c5a943	4aedd467e049071d
 net/minecraftforge/client/model/b3d/B3DModel$Texture	NESTED	9	6825e4617681ac9d	28167e7078070242
 net/minecraftforge/client/model/b3d/B3DModel$Vertex	NESTED	7	e39f72a32c147ed7	1f9645c3649bf90b
-net/minecraftforge/client/model/b3d/package-info	TOP	0	e3b0c44298fc1c14	e3b0c44298fc1c14
 net/minecraftforge/client/model/data/EmptyModelData	TOP	6	8b86887cfbcc4253	da12f35435bdb9cf
 net/minecraftforge/client/model/data/IDynamicBakedModel	TOP	2	c4fc07ddc02e73ba	1cd8f3f00ae09767
 net/minecraftforge/client/model/data/IModelData	TOP	3	86be98693c688e05	25b7859b48231b69
@@ -297,8 +296,6 @@ net/minecraftforge/client/model/obj/OBJModel$ModelGroup	NESTED	4	c00c1848641490c
 net/minecraftforge/client/model/obj/OBJModel$ModelMesh	NESTED	6	7bdf1bad6b3bfe92	7d3b9193a0190a09
 net/minecraftforge/client/model/obj/OBJModel$ModelObject	NESTED	5	895de2c0f256b973	1174ffb73de5c347
 net/minecraftforge/client/model/obj/OBJModel$ModelSettings	NESTED	10	800da2cae8316242	7d41b509a2fc265e
-net/minecraftforge/client/model/obj/package-info	TOP	0	e3b0c44298fc1c14	e3b0c44298fc1c14
-net/minecraftforge/client/model/package-info	TOP	0	e3b0c44298fc1c14	e3b0c44298fc1c14
 net/minecraftforge/client/model/pipeline/BakedQuadBuilder	TOP	10	40f7a52ef60fb997	c69261b52ddac953
 net/minecraftforge/client/model/pipeline/BlockInfo	TOP	19	e7558d2b244eae77	2f89f1ff6927578f
 net/minecraftforge/client/model/pipeline/ForgeBlockModelRenderer	TOP	4	873e4802a1eb2c33	db0b8374b4e53a33
@@ -314,7 +311,6 @@ net/minecraftforge/client/model/pipeline/VertexBufferConsumer	TOP	11	8c4caba66d0
 net/minecraftforge/client/model/pipeline/VertexLighterFlat	TOP	25	3cb9a13329c62b0e	7702edbf3a54ebc7
 net/minecraftforge/client/model/pipeline/VertexLighterSmoothAo	TOP	6	f8abd82a70bdbb0c	e48cc38a8399c941
 net/minecraftforge/client/model/pipeline/VertexTransformer	TOP	8	edd28d491a3bf427	d9d4a386665e99a1
-net/minecraftforge/client/model/pipeline/package-info	TOP	0	e3b0c44298fc1c14	e3b0c44298fc1c14
 net/minecraftforge/client/model/renderable/BakedRenderable	TOP	4	2169a6e256a34229	d8d32b1e00e9d4a6
 net/minecraftforge/client/model/renderable/IMultipartRenderValues	TOP	1	a17147d72cfb32b2	6986403abb38f9bc
 net/minecraftforge/client/model/renderable/IRenderable	TOP	2	6358681f9b586409	9e5b1de8a3e0fe36
@@ -399,7 +395,6 @@ net/minecraftforge/common/brewing/BrewingRecipe	TOP	7	e9f7ef7d588b3eb8	feefd9900
 net/minecraftforge/common/brewing/BrewingRecipeRegistry	TOP	10	28232a72c287c75a	21d655d986619cb4
 net/minecraftforge/common/brewing/IBrewingRecipe	TOP	3	89c65638f47e55e1	349976ed41d088f1
 net/minecraftforge/common/brewing/VanillaBrewingRecipe	TOP	4	0cf29230833fe410	503cb9aef42e1193
-net/minecraftforge/common/brewing/package-info	TOP	0	e3b0c44298fc1c14	e3b0c44298fc1c14
 net/minecraftforge/common/capabilities/Capability	TOP	4	6c9777c474376805	44dc7cf87dc40646
 net/minecraftforge/common/capabilities/CapabilityDispatcher	TOP	9	12cc6016b3dcce38	e595cb8102c17f45
 net/minecraftforge/common/capabilities/CapabilityManager	TOP	5	bb9d4503d4e3bcc7	abab89ad3e9efc80
@@ -456,7 +451,6 @@ net/minecraftforge/common/crafting/conditions/TagEmptyCondition	TOP	7	b89d903e98
 net/minecraftforge/common/crafting/conditions/TagEmptyCondition$Serializer	NESTED	7	464584494053566f	2071be6eedf7493d
 net/minecraftforge/common/crafting/conditions/TrueCondition	TOP	4	e3fb94cb2bab9af5	d8965970b680bab9
 net/minecraftforge/common/crafting/conditions/TrueCondition$Serializer	NESTED	7	052904dbd0f2f1b4	2071be6eedf7493d
-net/minecraftforge/common/crafting/package-info	TOP	0	e3b0c44298fc1c14	e3b0c44298fc1c14
 net/minecraftforge/common/data/ExistingFileHelper	TOP	9	17b409f8a2c2acb8	bf3b824f5c9166d6
 net/minecraftforge/common/data/ExistingFileHelper$IResourceType	NESTED	3	01a0cc0da6b887da	a51cc28a89079ca6
 net/minecraftforge/common/data/ExistingFileHelper$ResourceType	NESTED	4	3fcb9a836693151c	166ca8cf72325b01
@@ -473,7 +467,6 @@ net/minecraftforge/common/data/SoundDefinition	TOP	5	2542f736a93531ea	d317b04623
 net/minecraftforge/common/data/SoundDefinition$Sound	NESTED	11	b33e4ea29a90daa2	94390e4fc4d44032
 net/minecraftforge/common/data/SoundDefinition$SoundType	NESTED	4	d04cc872526a5662	b0d0431b215ba7e9
 net/minecraftforge/common/data/SoundDefinitionsProvider	TOP	13	8244b2f241ec09a3	b8a78e96a9cbc34d
-net/minecraftforge/common/data/package-info	TOP	0	e3b0c44298fc1c14	e3b0c44298fc1c14
 net/minecraftforge/common/extensions/IForgeAbstractMinecart	TOP	23	c25c6777c4bb78bd	24d2a709ba848937
 net/minecraftforge/common/extensions/IForgeAdvancementBuilder	TOP	1	92fad9789387871d	157dca92e4250458
 net/minecraftforge/common/extensions/IForgeBaseRailBlock	TOP	6	de420f14ab5c339e	97b84b44d2511aac
@@ -999,7 +992,6 @@ net/minecraftforge/registries/tags/ITagManager	TOP	8	27d4d8b1685befe6	64836727b7
 net/minecraftforge/resource/DelegatingResourcePack	TOP	11	381116bca36786be	a7f0aba3f4c36fc6
 net/minecraftforge/resource/PathResourcePack	TOP	12	63573690b11048fe	6bda92c2dacc9c40
 net/minecraftforge/resource/ResourcePackLoader	TOP	7	271f94fc1fba23a5	01c272ea8df182a7
-net/minecraftforge/resource/package-info	TOP	0	e3b0c44298fc1c14	e3b0c44298fc1c14
 net/minecraftforge/server/LanguageHook	TOP	3	c167b082e7b76b00	2596fef3ea9a8a73
 net/minecraftforge/server/ServerLifecycleHooks	TOP	11	563b8dce55ba9107	c80a1a745ea369f3
 net/minecraftforge/server/command/ChunkGenWorker	TOP	7	0946c6b94b7cac83	6449b21848edc3fb
@@ -1024,7 +1016,6 @@ net/minecraftforge/server/command/TrackCommand$StartTrackingCommand	NESTED	0	e3b
 net/minecraftforge/server/command/TrackCommand$TrackResults	NESTED	0	e3b0c44298fc1c14	e3b0c44298fc1c14
 net/minecraftforge/server/command/TrackCommand$TrackResultsBlockEntity	NESTED	0	e3b0c44298fc1c14	e3b0c44298fc1c14
 net/minecraftforge/server/command/TrackCommand$TrackResultsEntity	NESTED	0	e3b0c44298fc1c14	e3b0c44298fc1c14
-net/minecraftforge/server/command/package-info	TOP	0	e3b0c44298fc1c14	e3b0c44298fc1c14
 net/minecraftforge/server/console/ConsoleCommandCompleter	TOP	2	18d00aae85b85fdb	412cfceb02e6bf20
 net/minecraftforge/server/console/TerminalHandler	TOP	1	302ee3070a395be3	1917c607d7485590
 net/minecraftforge/server/loading/ServerModLoader	TOP	3	8280c0024982db81	812262cb2448ed95
@@ -1042,7 +1033,6 @@ net/minecraftforge/server/permission/nodes/PermissionNode	TOP	11	2cb689346719e6c
 net/minecraftforge/server/permission/nodes/PermissionNode$PermissionResolver	NESTED	1	04f4695a4abfe946	fdf09cdfc26cccf6
 net/minecraftforge/server/permission/nodes/PermissionType	TOP	5	1b0c4815327b1768	59a307c059ff68d4
 net/minecraftforge/server/permission/nodes/PermissionTypes	TOP	5	b049adeda30f9089	39f1ed691a1c5c58
-net/minecraftforge/server/permission/package-info	TOP	0	e3b0c44298fc1c14	e3b0c44298fc1c14
 net/minecraftforge/server/timings/ForgeTimings	TOP	3	af221e5457c2fa97	dc95a5c59647a4b8
 net/minecraftforge/server/timings/TimeTracker	TOP	8	6735ba289098c210	d3a09b4f546a83d5
 net/minecraftforge/versions/forge/ForgeVersion	TOP	7	862137ea9ce4bb00	a32c2a064e687ae8

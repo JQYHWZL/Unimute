@@ -2,6 +2,7 @@ package dev.unimute.convert.forge;
 
 import dev.unimute.depend.ForgeModsToml;
 import dev.unimute.depend.NeoForgeModsToml;
+import dev.unimute.failure.Refusals;
 import dev.unimute.ir.UmIr;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -254,7 +255,7 @@ final class ModsTomlScan {
                         closeTable();
                         kind = Kind.UNSUPPORTED;
                         issues.add(new Issue(
-                                "FORGE_MOD_METADATA_INVALID",
+                                Refusals.FORGE_MOD_METADATA_INVALID,
                                 PATH + " 第 " + broken.lineNumber() + " 行不是合法的表头：" + broken.problem(),
                                 List.of(PATH + "#line " + broken.lineNumber())));
                     }
@@ -397,7 +398,7 @@ final class ModsTomlScan {
                 for (String required : REQUIRED_KEYS.getOrDefault(name, Set.of())) {
                     if (!fields.containsKey(required)) {
                         issues.add(new Issue(
-                                "FORGE_MOD_METADATA_MISSING_FIELD",
+                                Refusals.FORGE_MOD_METADATA_MISSING_FIELD,
                                 header() + " 块（第 " + startLine + " 行）缺少必填字段 " + required + "（"
                                         + REQUIRED_REASONS.get(required) + "）",
                                 List.of(PATH + "#line " + startLine)));
@@ -435,11 +436,11 @@ final class ModsTomlScan {
                 case NeoForgeModsToml.Assignment.NonText nonText -> classifyTopLevelKey(
                         nonText.key(), nonText.literal(), field.firstLine(), true);
                 case NeoForgeModsToml.Assignment.MalformedLine malformed -> issues.add(new Issue(
-                        "FORGE_MOD_METADATA_INVALID",
+                        Refusals.FORGE_MOD_METADATA_INVALID,
                         PATH + " 第 " + field.firstLine() + " 行不是可解析的键值对：" + malformed.problem(),
                         List.of(PATH + "#line " + field.firstLine())));
                 case NeoForgeModsToml.Assignment.MalformedValue malformed -> issues.add(new Issue(
-                        "FORGE_MOD_METADATA_INVALID",
+                        Refusals.FORGE_MOD_METADATA_INVALID,
                         PATH + " 第 " + field.firstLine() + " 行的字段 " + malformed.key() + " 取值无法读取："
                                 + malformed.problem(),
                         List.of(PATH + "#line " + field.firstLine())));
@@ -476,7 +477,7 @@ final class ModsTomlScan {
                     return;
                 }
                 issues.add(new Issue(
-                        "FORGE_MOD_METADATA_INVALID",
+                        Refusals.FORGE_MOD_METADATA_INVALID,
                         PATH + " 第 " + lineNumber + " 行的 clientSideOnly 取值 " + value
                                 + " 不是布尔字面量，而该字段决定模组是否只存在于客户端，读不出来就无法判定侧别",
                         List.of(pointer)));
@@ -505,7 +506,7 @@ final class ModsTomlScan {
                     Field previous = fields.put(values.key(), new Field(values.value(), field.firstLine()));
                     if (previous != null) {
                         issues.add(new Issue(
-                                "FORGE_MOD_METADATA_INVALID",
+                                Refusals.FORGE_MOD_METADATA_INVALID,
                                 header() + " 块（第 " + startLine + " 行）内重复声明字段 " + values.key()
                                         + "，TOML 不允许同表重复键",
                                 List.of(pointer)));
@@ -539,7 +540,7 @@ final class ModsTomlScan {
                     }
                     if (mappedOrPresentational.contains(nonText.key())) {
                         issues.add(new Issue(
-                                "FORGE_MOD_METADATA_INVALID",
+                                Refusals.FORGE_MOD_METADATA_INVALID,
                                 header() + " 的键 " + nonText.key() + " 取值 " + nonText.literal() + " 是 TOML "
                                         + nonText.type().label() + " 字面量，而该字段要求字符串",
                                 List.of(pointer)));
@@ -552,7 +553,7 @@ final class ModsTomlScan {
                     }
                 }
                 case NeoForgeModsToml.Assignment.MalformedLine malformed -> issues.add(new Issue(
-                        "FORGE_MOD_METADATA_INVALID",
+                        Refusals.FORGE_MOD_METADATA_INVALID,
                         PATH + " 第 " + field.firstLine() + " 行（" + header() + " 块内）不是可解析的键值对："
                                 + malformed.problem(),
                         List.of(pointer)));
@@ -568,7 +569,7 @@ final class ModsTomlScan {
                         return;
                     }
                     issues.add(new Issue(
-                            "FORGE_MOD_METADATA_INVALID",
+                            Refusals.FORGE_MOD_METADATA_INVALID,
                             PATH + " 第 " + field.firstLine() + " 行（" + header() + " 块内）的字段 " + malformed.key()
                                     + " 取值无法读取：" + malformed.problem(),
                             List.of(pointer)));
