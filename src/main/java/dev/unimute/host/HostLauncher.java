@@ -354,8 +354,15 @@ public final class HostLauncher {
                     null);
         }
         IntermediaryNames names = IntermediaryNames.load(mappings, hostJar);
-        Map<String, byte[]> hostClasses = RemappedGameClasses.prepare(HostClassLoader.readClasses(hostJar), names, libraries)
-                .allBytes();
+        Map<String, byte[]> hostClasses;
+        try {
+            hostClasses = RemappedGameClasses.prepare(HostClassLoader.readClasses(hostJar), names, libraries)
+                    .allBytes();
+        } catch (WrittenBytecodeVerification.WrittenBytecodeInvalid invalid) {
+            // 游戏类改写出不来是我们自己写坏了字节（单类兜底已删，不再产出弱化字节）：按写回校验的码拒绝。
+            // 这个异常不许从装配里裸逃出去——接缝上的失败一律带码，码与被拒的类/条目一起给出。
+            throw new LaunchRefused(invalid.code(), invalid.detail(), invalid);
+        }
         // 这一行现在读的是**我们自己的解析器**对同一张映射表的看法，不是重写的依据：字节由 tiny-remapper
         // 整份重写（GameClassRemap），歧义在我们这边保留原名、在上游那边由它自己裁决。留这行是因为
         // 它是唯一能把「映射表本身对这类成员有多个答案」与上游的安静结果对上号的证据；
