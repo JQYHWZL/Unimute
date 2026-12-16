@@ -457,8 +457,25 @@ public final class LoaderMain {
         if (versionJson != null && !Files.isRegularFile(versionJson)) {
             return usage(err, "版本 json 不存在或不是普通文件: " + versionJson);
         }
-        if (mappings != null && !Files.isRegularFile(mappings)) {
-            return usage(err, "映射文件不存在或不是普通文件: " + mappings);
+        // 映射表是什么来历：由库按**内容寻址**判（我们声明的那份 / 外部表 / 名字对得上但字节被换过 / 不在）。
+        // 这里不再自己判「文件在不在、是不是普通文件」——那一格已经收进 MappingLibrary.classify，
+        // 两处各判一次迟早分叉（一处认名字、一处认字节）。
+        //
+        // 判定分两段：**错误**（不在 / 被换过）当场给结局；**来历**（声明 / 外部 / 没有）留到参数全部验过
+        // 之后再印——参数错那一路不许产生判决输出（那一条由既有用例钉着）。
+        dev.unimute.preflight.host.MappingLibrary.Supplied supplied = null;
+        if (mappings != null) {
+            try {
+                supplied = dev.unimute.preflight.host.MappingLibrary.classify(mappings);
+            } catch (IOException unreadable) {
+                return refuseUsage(err, "映射文件读不出来: " + mappings + "（" + unreadable + "）");
+            }
+            if (supplied instanceof dev.unimute.preflight.host.MappingLibrary.Supplied.Missing) {
+                return usage(err, "映射文件不存在或不是普通文件: " + mappings);
+            }
+            if (supplied instanceof dev.unimute.preflight.host.MappingLibrary.Supplied.Replaced replaced) {
+                return refuseReplacedTable(replaced, mappings, out);
+            }
         }
         if (mojmap != null && !Files.isRegularFile(mojmap)) {
             return usage(err, "mojmap 映射文件不存在或不是普通文件: " + mojmap);
@@ -520,6 +537,9 @@ public final class LoaderMain {
             out.println("host-index target-namespace " + targetNamespace
                     + " namespaces=" + String.join(",", namespaceViews.namespaces())
                     + " pairs=" + (namespaceViews.namespaces().size() * (namespaceViews.namespaces().size() - 1)));
+            printMappingsSource(supplied, mappings, out);
+        } else {
+            printMappingsSource(null, null, out);
         }
         JarInjectionTargetRegistry index;
         // 宿主投影表只建一次：注入索引与转换器用的是同一份（两处各建一份就会出现
@@ -1084,6 +1104,46 @@ public final class LoaderMain {
                 + " MOD_CONFLICT=" + byBucket.get(RefusalTally.Bucket.MOD_CONFLICT)
                 + " total=" + tally.total());
         printTallyByCode(tally, out);
+        return EXIT_REFUSED;
+    }
+
+    /**
+     * 一行写清这张表**是什么来历**：我们声明的那份 / 外部表（带码）/ 一条都没给。
+     *
+     * <p>为什么不合成一个布尔：三档的后续动作不同——「声明表」可以直接信，「外部表」要让人看见它没被核过，
+     * 「没给」则是另一条索引路径。折成一个 {@code boolean verified} 会让「外部表」与「没给」在日志里长得一样。
+     */
+    private static void printMappingsSource(
+            dev.unimute.preflight.host.MappingLibrary.Supplied supplied, Path mappings, PrintStream out) {
+        if (supplied instanceof dev.unimute.preflight.host.MappingLibrary.Supplied.Declared declared) {
+            out.println("mappings-source=declared file=" + declared.file() + " sha256=" + declared.sha256()
+                    + " namespaces=" + String.join(",", declared.namespaces())
+                    + " —— 与清单声明的那份逐字节一致");
+            return;
+        }
+        if (supplied instanceof dev.unimute.preflight.host.MappingLibrary.Supplied.External external) {
+            // 外部表（玩家自己的 Fabric mappings.tiny）：**不核过不等于「没有」，也不等于「已核」**。
+            // 照原样用、判定继续，但这一行必须打出来——否则「给错表不报错」那条裂缝就又开了。
+            out.println("mappings-source=external code=" + dev.unimute.preflight.host.MappingTables.UNPINNED_CODE
+                    + " file=" + (mappings == null ? "<none>" : mappings.getFileName()) + " sha256=" + external.sha256()
+                    + " —— 不是我们声明的那份快照，未经核验；按原样使用，判定继续");
+            return;
+        }
+        out.println("mappings-source=none —— 本次没有任何映射表：宿主按原名索引");
+    }
+
+    /**
+     * 传进来的表声称是我们声明的那份、字节却不是：**拒绝**（{@value #EXIT_REFUSED}）。
+     *
+     * <p>为什么不继续：按它算出来的每一个名字都不成立，而症状会出现在模组身上（「它引用了不存在的成员」）。
+     * 码用登记过的 {@code MAPPING_TABLE_SHA_MISMATCH}——「核过了、不符」正是这一格。
+     */
+    private static int refuseReplacedTable(
+            dev.unimute.preflight.host.MappingLibrary.Supplied.Replaced replaced, Path mappings, PrintStream out) {
+        out.println("REFUSED " + Refusals.MAPPING_TABLE_SHA_MISMATCH + ": 传进来的 " + mappings
+                + " 名字是清单里的 " + replaced.file() + "，字节却不是我们声明的那一份"
+                + "（声明 sha256=" + replaced.declaredSha256() + "，实际 sha256=" + replaced.actualSha256()
+                + "）：这张表被换过或被改坏，按它算出来的名字一条都不成立");
         return EXIT_REFUSED;
     }
 

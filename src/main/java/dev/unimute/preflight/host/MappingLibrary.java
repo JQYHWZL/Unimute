@@ -3,6 +3,8 @@ package dev.unimute.preflight.host;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -98,6 +100,68 @@ public final class MappingLibrary {
         record Hit(MappingLibrary library) implements Resolution {}
 
         record Absent(String code, String detail) implements Resolution {}
+    }
+
+    /**
+     * 一张**由调用方交进来的**表是什么来历：我们声明过的那一份 / 外部表 / 名字对得上但字节被换过 / 根本不在。
+     *
+     * <p>为什么要有它：命令行入口（{@code --mappings}）收的是**玩家自己的表**（Fabric 安装目录里的
+     * {@code mappings.tiny}），它的字节永远不会等于我们随仓的那份。拿它去对档案 sha 等于把「玩家用自己表」
+     * 判成错误——那是误杀；但也不能让它静默进来，否则「给错表不报错」那条裂缝又开了。
+     *
+     * <p>所以按<b>内容寻址</b>分四档，每档各自是一个值：
+     *
+     * <ul>
+     *   <li>{@link Supplied.Declared}：sha256 与清单里某一条相同——**就是**我们声明的那份（哪怕文件被改过名）；</li>
+     *   <li>{@link Supplied.Replaced}：文件名与清单某一-条相同、字节不同——有人换过或改坏了它，不许当声明表用；</li>
+     *   <li>{@link Supplied.External}：清单里没有它的字节——外部表，**不核过不等于「没有」**，也不等于「已核」；</li>
+     *   <li>{@link Supplied.Missing}：文件不在。</li>
+     * </ul>
+     *
+     * <p>清单本身取不到时不猜：一律 {@link Supplied.External}（无从声称它是我们的）。
+     */
+    public static Supplied classify(Path table) throws IOException {
+        if (!Files.isRegularFile(table)) {
+            return new Supplied.Missing();
+        }
+        String actual = MappingTables.sha256(Files.readAllBytes(table));
+        java.util.Optional<List<Entry>> entries = manifestOrEmpty();
+        if (entries.isEmpty()) {
+            return new Supplied.External(actual);
+        }
+        for (Entry entry : entries.get()) {
+            if (entry.sha256().equalsIgnoreCase(actual)) {
+                return new Supplied.Declared(entry.file(), entry.sha256(), entry.namespaces());
+            }
+        }
+        String name = table.getFileName().toString();
+        for (Entry entry : entries.get()) {
+            if (entry.file().equals(name)) {
+                return new Supplied.Replaced(entry.file(), entry.sha256(), actual);
+            }
+        }
+        return new Supplied.External(actual);
+    }
+
+    /** {@link #classify} 的四档；每一档的后续动作不同，所以是类型不是布尔。 */
+    public sealed interface Supplied {
+
+        /** 内容就是清单里声明的那一份。 */
+        record Declared(String file, String sha256, List<String> namespaces) implements Supplied {
+
+            public Declared {
+                namespaces = List.copyOf(namespaces);
+            }
+        }
+
+        /** 外部传入的表：清单里没有它的字节。 */
+        record External(String sha256) implements Supplied {}
+
+        /** 名字对得上、字节对不上：它声称是我们那份，却不是。 */
+        record Replaced(String file, String declaredSha256, String actualSha256) implements Supplied {}
+
+        /** 文件不在。 */
+        record Missing() implements Supplied {}
     }
 
     /** 按版本打开的两态版本；缺席返回 {@link Resolution.Absent}，不抛。 */
@@ -232,6 +296,60 @@ public final class MappingLibrary {
         table.requireKnown(from);
         table.requireKnown(to);
         return table.views.projectClass(from, to, internal);
+    }
+
+    /**
+     * 成员名从一个命名空间投到另一个：**名字 + 描述符缺一不可**。
+     *
+     * <p>只按名字或只按描述符定位成员会命中同描述符的另一条（私有助手、lambda 体与公开实现同签名是常态），
+     * 而落点错一处的症状是「注入成功、打在没人走的方法里」——所以这条查询的入参是四件套，
+     * 少一件就没有答案，不是「宽松一点也行」。
+     *
+     * <p>实现只有一份：{@code NamespaceViews.projectMethod}（{@code preflight/host} 那一栏的成员级唯一实现）。
+     * 类名与描述符都接受点分或斜杠形态，返回的是**目标命名空间的斜杠形态**。
+     */
+    public Optional<String> project(
+            String from, String to, String owner, String memberName, String descriptor) {
+        table.requireKnown(from);
+        table.requireKnown(to);
+        return table.views.projectMethod(from, to, canonical(owner), memberName, descriptor);
+    }
+
+    /**
+     * 不带 owner 的成员查询：按 (名字, 描述符) 在全表里找，**唯一才回答**。
+     *
+     * <p>给「手上只有 SRG 名与描述符、没有声明类」的消费方（shim 生成器、refmap 裸名）用。
+     * 三条结局各自是值：唯一命中 / 确实没有 / 多条不猜——折成一个空值会让「同名多条」被读成「不存在」，
+     * 而这两件事的后续动作相反。
+     */
+    public BareMember lookupBare(String from, String to, String memberName, String descriptor) {
+        table.requireKnown(from);
+        table.requireKnown(to);
+        List<String> candidates = table.bareCandidates(from, to, memberName, descriptor);
+        if (candidates.isEmpty()) {
+            return new BareMember.Absent(memberName, descriptor);
+        }
+        return candidates.size() == 1
+                ? new BareMember.Unique(candidates.get(0))
+                : new BareMember.Ambiguous(List.copyOf(candidates));
+    }
+
+    /** 无 owner 成员查询的三态。没有第四态（没有「部分命中」这种东西）。 */
+    public sealed interface BareMember {
+
+        /** 全表只有一条对得上。 */
+        record Unique(String target) implements BareMember {}
+
+        /** 表里没有这一条（覆盖判据见 {@link #coverage}：UNCOVERED 时这个否定不构成证据）。 */
+        record Absent(String name, String descriptor) implements BareMember {}
+
+        /** 同名 + 同描述符多条：不猜，原样交回调用方。 */
+        record Ambiguous(List<String> candidates) implements BareMember {
+
+            public Ambiguous {
+                candidates = List.copyOf(candidates);
+            }
+        }
     }
 
     /**
@@ -479,6 +597,7 @@ public final class MappingLibrary {
         private final Map<String, Set<String>> classesByNamespace = new LinkedHashMap<>();
         private final Map<String, List<String>> rootsByNamespace = new LinkedHashMap<>();
         private final Map<String, Map<String, List<MemberFact>>> membersByNamespaceOwner = new LinkedHashMap<>();
+        private final Map<String, List<HostNameMappings.MemberEntry>> rowsByPair = new java.util.concurrent.ConcurrentHashMap<>();
 
         private Table(Entry entry, HostNameMappings.NamespaceViews views) {
             this.entry = entry;
@@ -583,6 +702,32 @@ public final class MappingLibrary {
                 byOwner = membersByNamespaceOwner.computeIfAbsent(namespace, this::readMembers);
             }
             return byOwner.getOrDefault(className, List.of());
+        }
+
+        /** 全表按 (名字, 描述符) 找目标名；走的是 {@code pair()} 的成员对照，不另建索引。 */
+        private List<String> bareCandidates(String from, String to, String memberName, String descriptor) {
+            List<String> found = new ArrayList<>();
+            for (HostNameMappings.MemberEntry row : rowsOfPair(from, to)) {
+                if (row.name().equals(memberName) && row.descriptor().equals(descriptor)) {
+                    found.add(row.mappedName());
+                }
+            }
+            found.sort(java.util.Comparator.naturalOrder());
+            return List.copyOf(new java.util.LinkedHashSet<>(found));
+        }
+
+        /**
+         * 一对命名空间的成员行，按 (owner, 名字, 描述符) 去重：{@code pair()} 把同一份成员表同时喂给
+         * methods 与 fields，同一行会出现两次——描述符形态就是这两类成员的区别。
+         */
+        private List<HostNameMappings.MemberEntry> rowsOfPair(String from, String to) {
+            return rowsByPair.computeIfAbsent(from + '\u0000' + to, key -> {
+                Map<String, HostNameMappings.MemberEntry> distinct = new java.util.LinkedHashMap<>();
+                for (HostNameMappings.MemberEntry row : pairOf(from, to).memberEntries()) {
+                    distinct.putIfAbsent(row.owner() + ' ' + row.name() + ' ' + row.descriptor(), row);
+                }
+                return List.copyOf(distinct.values());
+            });
         }
 
         /** 一次索引：按 owner 归并成员。{@code pair()} 把同一份成员表同时喂给 methods 与 fields，所以按 (名字, 描述符) 去重。 */
