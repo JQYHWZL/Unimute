@@ -40,18 +40,23 @@
 所以「Fabric 侧造的 `Entity` 传给 NeoForge 侧方法」在类型身份上是同一个类。
 
 **打我们的那个版本**：同一个风险变成了**改写完整性**。签名对得上只是必要条件；字节没被完整改写，
-结局就是 `NoSuchMethodError` / `NoClassDefFoundError`，而报错会指回模组。**已核实的三处真实放行点**：
+结局就是 `NoSuchMethodError` / `NoClassDefFoundError`，而报错会指回模组。**已核实的放行点（一条已删、两条仍在）**：
 
-1. **`SingleClassRemap` 兜底路径故意不过残留门**。`RemappedGameClasses.rewrite` 的注释原文：
-   「这里**不过**混淆名残留那道门：兜底只改了类名与自引用，其余引用保持混淆名，过门必红」。
-   也就是说：整份重写里没有某一项时，那个类会带着混淆名引用进运行期。这是**设计上的已知放行**，不是遗漏。
+1. **`SingleClassRemap` 兜底路径——已删除，不再放行（修复包 0006）**。旧实现里
+   `RemappedGameClasses.rewrite` 整份重写没有产出时会调 `SingleClassRemap.rename` 兜底，而那条路径
+   只改类名与自引用、其余引用保持混淆名，**故意不过**混淆名残留那道门（原文：「这里**不过**混淆名残留那道门：
+   兜底只改了类名与自引用，其余引用保持混淆名，过门必红」）——等于那个类带着混淆名引用进运行期。
+   现在这一类制品改为**带码拒绝**：`rewrite` 没产出时抛 `WrittenBytecodeVerification.WrittenBytecodeInvalid`，
+   由 `LoaderMain` 的 `catch` 接住输出 `REFUSED` + `WRITTEN_BYTECODE_INVALID`，按「转换要么完整要么拒绝」处理。
+   所以这一格不再是放行点；`GameClassRemap` 的 `missing` 行文案同步改成「加载时会被带码拒绝」。
 2. **`ModByteProjection.SRG_PROJECTION_UNAVAILABLE`**：制品带 SRG 名、我们的成员表没有对应行时，
    保留 SRG 名继续跑。该常量的 javadoc 自己写明后果：运行期 `NoSuchFieldError`/`NoSuchMethodError`，报错指向模组。
 3. **反射字符串**：`Class.forName("net.minecraft.world.entity.Entity")` 这类是字符串常量，不在 ASM 的类引用图上。
    我们是否有处理——**未验证**，记未验证，不进结论。
 
 → 结论：这条提醒对我们的**正确读法**是「改写完整性是可测量的硬不变量」，
-而今天已经有两条路径在明知不完整时放行。
+而今天还有一条路径在明知不完整时放行（`SRG_PROJECTION_UNAVAILABLE`）；单类兜底那条已在修复包 0006 删掉，
+改为带码拒绝 `WRITTEN_BYTECODE_INVALID`。
 
 ### 2.2 织入（weave）顺序
 

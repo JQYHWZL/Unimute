@@ -76,7 +76,10 @@ class ClassFile:
             elif tag in (3, 4, 9, 10, 11, 12, 17, 18):
                 self.u4()
             elif tag in (5, 6):
-                self.u4()
+                # long / double 常量在常量池里占 **8 字节**（两个 slot）。原来只读 4 字节，
+                # 于是"类里出现一个 long 常量"之后整张表错位，随后抛「未知常量池 tag」。
+                # 实测 forge 1.20.1-47.4.28 的 1129 个类里有 39 个因此完全解析不了。
+                self.r.read(8)
                 index += 1
             else:
                 raise ValueError("未知常量池 tag %d" % tag)
@@ -101,17 +104,37 @@ class ClassFile:
             desc = self.utf8[self.u2()]
             attrs = self.attributes()
             self.methods.append({"access": access, "name": name, "desc": desc, "code": "Code" in attrs})
+        self.attrs = self.attributes()          # 类级属性（含 InnerClasses / Signature / 注解）
 
     def cls(self, index: int) -> str:
         return self.utf8[self.classes[index]]
 
     def attributes(self):
-        names = []
+        """返回 {属性名: 原始字节}。原来只留名字，导致 InnerClasses 的 flags（嵌套类是否 static）
+        被丢掉——`ForgeConfig$Client` 因此被当成内部类生成，而它是 static 嵌套类。"""
+        out = {}
         for _ in range(self.u2()):
-            names.append(self.utf8[self.u2()])
+            name = self.utf8[self.u2()]
             length = self.u4()
-            self.r.read(length)
-        return names
+            out[name] = self.r.read(length)
+        return out
+
+    def inner_classes(self) -> dict:
+        """InnerClasses 属性 → {内部类内部名: (access_flags, 简单名下标)}。没有该属性返回 {}。"""
+        raw = (getattr(self, "attrs", None) or {}).get("InnerClasses")
+        if not raw:
+            return {}
+        reader = io.BytesIO(raw)
+
+        def u2() -> int:
+            return struct.unpack(">H", reader.read(2))[0]
+
+        out = {}
+        for _ in range(u2()):
+            inner, _outer, simple, flags = u2(), u2(), u2(), u2()
+            if inner:
+                out[self.cls(inner)] = (flags, simple)
+        return out
 
     def u1(self):
         return struct.unpack(">B", self.r.read(1))[0]

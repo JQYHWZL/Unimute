@@ -1,0 +1,10 @@
+# 外部依赖：这些前缀的类**故意不在 libs/ 里**，由构建声明或入口 jar 的 bundled 坐标提供。
+# 格式：前缀<TAB>理由。理由为空的行拒绝加载（同 library-namespaces.tsv 的规矩）。
+# 没有这张表，第一版闸门在自家仓库上就误杀 7 条——判据必须把「谁负责提供」当输入，不能靠猜。
+com/electronwill/nightconfig/	compileOnly：build.gradle:103-104 声明，运行期由入口 jar 的 bundled 坐标提供（build.gradle:98-102、scripts/runtime-libs.sh）
+net/fabricmc/tinyremapper/	implementation：build.gradle:47 声明，随包打进产物，不在 libs/ 里单独放
+net/fabricmc/mappingio/	implementation：build.gradle:51 声明，tiny-remapper 的映射模型依赖
+org/objectweb/asm/	implementation：build.gradle:35-41 声明 asm 9.11.1 全套（tree/analysis/commons），随包打进产物
+com/mojang/brigadier/	MC 运行期库：由宿主/启动器提供，heat 不到 libs/ 不等于缺席
+org/lwjgl/	启动器侧图形栈（lwjgl），由启动器提供
+org/jetbrains/annotations/	compileOnly 注解：只在编译期出现，不参与链接期解析
