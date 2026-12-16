@@ -135,6 +135,9 @@ public interface StaticMemberPatch {
                     + " 声明了静态成员补丁（" + patch.getClass().getName() + "），但补丁返回的是原始字节——"
                     + "成员没长上去，模组会撞 NoSuchMethodError；归 LOADER_DEFECT（补丁数据与机制对不上）");
         }
+        // 取证点放在这里：这是**每一个**被改写类的唯一漏斗（能力补丁与 donor 补丁都走 apply）。
+        // 开关关着时只付一次属性读；零模组/无 donor 时根本走不到这一行（表是空的，上面就返回了原字节）。
+        dev.unimute.host.patch.HostPatchDump.record(internalName, bytes, patched);
         return patched;
     }
 

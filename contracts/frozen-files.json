@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.391",
+  "frozenVersion" : "1.2.392",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 361h 合并冻结：#808 把 ForgeCapabilityMembers 的 max_locals 改成按 (access & ACC_STATIC ? 0 : 1) + 参数宽度算（原写死 (3, 3|1)、COMPUTE_NONE，1 参重载少算 this），HostPatches.install(int modCount) 在 0 时一份都不装；新增 1 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java；逐条变更 src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java（签名加了 modCount，断言一字未动）；挂 CLS-006",
-    "added" : [ "src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java" ],
-    "changed" : [ "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java（4c6248ec485b9bdd6c9c5f76f467104613cdbf0e01f6239ce42dcaff83a761ea → 90f42942efb7c8d71fe7c0f91b2b82fb01a4f51b1acf100e1a70c8e382fc2da0）" ],
+    "reason" : "批 361i 合并冻结：#808 余下提交 4dd63f5af 加宿主补丁取证开关 -Dunimute.dumpHostPatches（before/after 落盘 + 按类指纹），StaticMemberPatch/HostPatches 接该开关；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java；挂 CLS-006",
+    "added" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1868,6 +1868,11 @@
     "added" : [ "src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java" ],
     "changed" : [ "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java（4c6248ec485b9bdd6c9c5f76f467104613cdbf0e01f6239ce42dcaff83a761ea → 90f42942efb7c8d71fe7c0f91b2b82fb01a4f51b1acf100e1a70c8e382fc2da0）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 361i 合并冻结：#808 余下提交 4dd63f5af 加宿主补丁取证开关 -Dunimute.dumpHostPatches（before/after 落盘 + 按类指纹），StaticMemberPatch/HostPatches 接该开关；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java；挂 CLS-006",
+    "added" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2334,6 +2339,7 @@
     "src/test/java/dev/unimute/host/patch/DonorResourceResolutionTest.java" : [ "aPackageRelativeOnlyLayoutIsNotWhatWeLookFor", "text", "thePublishedLayoutIsFoundByRootRelativeNames" ],
     "src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java" : [ "aSecondPatchOnAnAlreadyPatchedClassIsRefused", "anEmptyPatchListInstallsNothingSoVanillaBytesStayUntouched", "bothPatchesSurviveOneInstallAndTheCapabilityOneSurvivesAlone", "theFourRecipesLandOnTheTwoRootClassesAndNothingElse" ],
     "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java" : [ "aMissingDonorIsRefusedWithTheCodeInsteadOfBeingSkipped", "captureOut", "clearInstalledTable", "targetClassesAreTheTablesTargetClassesVerbatim", "theTableRowReallyLandsTheDonorMemberOnTheTargetClass", "withoutDonorArtifactsNothingIsInstalledAndTheLineSaysSo" ],
+    "src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java" : [ "aRealRewritePrintsChangedTrueWithTwoDifferentFingerprints", "aRewriteThatKeepsTheContentPrintsChangedFalseAndDumpsBothSides", "captureOut", "clearSwitchAndTable", "nothingPatchedSaysNoneInsteadOfStayingSilent", "switchOffPrintsNothingAtAll", "theNoneLineAlsoDisappearsWhenTheSwitchIsOff" ],
     "src/test/java/dev/unimute/host/patch/ProgrammaticDonorLookupTest.java" : [ "patchingTheRealVanillaBytesGrowsTheMemberTheJvmWillSee", "theDonorDeclaresExactlyTheMembersTheTableRowAsksFor", "theLabelResolvesThroughThePublishedNameTablePath", "thePublishedNameTableCoversThePatchTableBecauseOfTheProgrammaticEntry", "theSelfEvidenceLineNamesTargetMemberAndSource", "theTableRowNamesTheProgrammaticDonorAndItsMembers" ],
     "src/test/java/dev/unimute/inject/AccessorInvokerEngineTest.java" : [ "accessorGetterIsGeneratedAndReadsTheField", "accessorOnAbsentFieldIsRefusedWithItsOwnCode", "accessorOnFieldWithAnotherDescriptorIsRefusedAsMismatch", "accessorSetterIsGeneratedAndWritesTheField", "invokerFactoryCreatesTheTargetClass", "invokerForwardsArgumentsAndReturnValueToThePrivateMethod", "invokerOnAbsentMethodIsRefusedWithItsOwnCode", "invokerOnMethodWithAnotherDescriptorIsRefusedAsMismatch" ],
     "src/test/java/dev/unimute/inject/AccessorInvokerPlanTest.java" : [ "getterWithoutExplicitNameInflectsTheFieldFromItsPrefix", "invokerOnConstructorTargetsTheConstructorWithVoidReturn", "invokerTargetNameAndDescriptorComeFromTheHandlerItself", "invokerWithoutNameAndWithoutInflectablePrefixIsRejected", "setterWithoutExplicitNameInflectsTheFieldFromItsPrefix", "singleArgumentWithReturnValueIsRejectedAsUpstreamDoes" ],
@@ -4208,6 +4214,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java",
     "sha256" : "90f42942efb7c8d71fe7c0f91b2b82fb01a4f51b1acf100e1a70c8e382fc2da0"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java",
+    "sha256" : "6b9392702c62863e04ae391cbfc61ed197e864d7411657d3ca90292b92afce48"
   }, {
     "path" : "src/test/java/dev/unimute/host/patch/ProgrammaticDonorLookupTest.java",
     "sha256" : "7973885fb8453bb0b39e3ee35a380b9bc5f248dd845af9693c667e9d8eb5cf4c"
