@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.CapabilityGapCodes;
 import net.minecraft.class_1792;
 import net.minecraft.class_1799;
 import net.minecraft.class_1802;
@@ -115,7 +116,8 @@ public interface IForgeItem {
                 || item == class_1802.field_8676
                 || item == class_1802.field_8268;
         if (shulker) {
-            System.out.println("GAP ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM item=" + item
+            System.out.println("GAP " + CapabilityGapCodes.Code.ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM.code()
+                    + " item=" + item
                     + " surface=ITEMSTACK_CAPABILITY"
                     + " —— 我们没有 ShulkerItemStackInvWrapper，潜影盒的 inventory 能力不会提供；"
                     + "默认档返回 null 并继续加载（--strict 下应中止）");

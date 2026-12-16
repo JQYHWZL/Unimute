@@ -75,6 +75,7 @@
     {"code": "INJECT_PLAN_UNRESOLVED_AT_ARBITRATION", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "加载器自己的流水线漏回填了一步，这处注入没法继续；游戏可以继续。"},
     {"code": "INTERFACE_INJECTION_REFERENCE_UNREACHED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组引用了原版类上的一个接口，加载器没把那条接口补上；游戏可以继续，相关调用会失败。"},
     {"code": "INTERFACE_INJECTION_SUPER_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "有一段注入要把父类换成另一种实体类，字节层面加载器做不到；游戏可以继续，那段代码仍按原版跑。"},
+    {"code": "ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "加载器还没实现潜影盒物品的容器能力：箱子照常能用，靠这项能力的部分（例如 Forge 的库存接口）不会生效。"},
     {"code": "LANGUAGE_ADAPTER_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "这个模组用一种非 Java 语言写的入口，加载器还没有对应的适配层；游戏可以继续，它的初始化不会执行。"},
     {"code": "LAUNCH_CHOICES_UNREADABLE", "kind": "refusal", "category": "LOADER_DEFECT", "clause": "CLS-005", "zh_hint": "加载器读不出上次保存的注入落点选择，为了不替你猜，这次停下了；你的选择文件没有被改写。"},
     {"code": "LOADER_FAMILY_AMBIGUOUS", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-001", "zh_hint": "这件模组会自己去探 NeoForge 有没有，而 1.20.1 上加载器分不出它装的是 Forge 还是 NeoForge；游戏可以继续，它按 Forge 那条路走。"},
