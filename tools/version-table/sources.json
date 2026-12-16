@@ -53,7 +53,8 @@
     "26.1.1",
     "26.1.2",
     "26.2",
-    "26.3"
+    "26.3",
+    "26.4"
   ],
   "aliases": {
     "26.1": [
@@ -876,6 +877,22 @@
       "libraries": 114,
       "jar.named_classes": 10737,
       "jar.obfuscated_classes": 646
+    },
+    "26.4": {
+      "type": "release",
+      "releaseTime": "2026-12-08T09:55:40+00:00",
+      "version.url": "https://piston-meta.mojang.com/v1/packages/bd4b52d05a8ff49bef228d21b9ea5f60fda1d70a/26.4.json",
+      "version.sha1": "bd4b52d05a8ff49bef228d21b9ea5f60fda1d70a",
+      "client.url": "https://piston-data.mojang.com/v1/objects/4c2bf9e253762186ec9d85a4583ace96caa2a82e/client.jar",
+      "client.sha1": "4c2bf9e253762186ec9d85a4583ace96caa2a82e",
+      "client.size": 42626456,
+      "mappings.url": null,
+      "mappings.sha1": null,
+      "mappings.size": null,
+      "javaVersion": 25,
+      "libraries": 115,
+      "jar.named_classes": 11041,
+      "jar.obfuscated_classes": 719
     }
   }
 }

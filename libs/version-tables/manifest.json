@@ -52,7 +52,8 @@
     "26.1.1",
     "26.1.2",
     "26.2",
-    "26.3"
+    "26.3",
+    "26.4"
   ],
   "aliases": {
     "26.1": [
@@ -1295,17 +1296,22 @@
         "mappings.note": "names from the mapping table",
         "classes.mapped": "7388",
         "classes.identity": "48",
+        "classes.identity.reasons": "already-named=48 no-official-row=0",
         "members.mapped": "95418",
         "members.identity": "1194",
+        "generator.args": "python tools/version-table/gen.py --version 1.20.1 --namespace mojmap --jar <client.jar> --tiny <client-mappings.txt> --client-name 1.20.1-client.jar --coverage net/minecraft/ --out-dir <out-dir>",
+        "counts.selfcheck": "classes 7388+48=7436;members 95418+1194=96612",
         "libraries.count": "25543",
         "libraries.absent": "0",
+        "libraries.record": "1.20.1-mojmap.libraries.tsv",
+        "libraries.record.sha256": "dc925a230525a86c5851bc34a2f9d13b87ef704294461fc969664b669a185cfd",
         "names.authority": "official",
         "member.judgeable": "true",
-        "generated.at": "2026-12-02T14:58:19Z",
-        "generator.sha256": "3da44d227e04c87bcb77fe5ac6693fef16a94a64e89791eb2eb651d9dd5cd88e"
+        "generated.at": "2026-12-16T15:18:21Z",
+        "generator.sha256": "266a05de31d346ce672a070ad65aa640bd3c15da63f85a9c4757db3458fc6f17"
       },
       "generator": "tools/version-table/gen.py",
-      "generator.version": "3da44d227e04"
+      "generator.version": "266a05de31d3"
     },
     {
       "version": "1.20.1",
@@ -2317,6 +2323,53 @@
       },
       "generator": "tools/version-table/gen.py",
       "generator.version": "32848f93c00e"
+    },
+    {
+      "version": "26.4",
+      "namespace": "mojmap",
+      "path": "26.4-mojmap-3fea2e11.tsv.gz",
+      "sha256": "3fea2e1123ac519c4cbdca62753843be286d9364b50fea2bad7ada314876cace",
+      "rows": 199638,
+      "classes": 44108,
+      "members": 155530,
+      "hierarchy": true,
+      "coverage": [
+        {
+          "prefix": "net/minecraft/",
+          "members": true
+        }
+      ],
+      "source": {
+        "client.jar": "26.4-client.jar",
+        "client.classes": "11760",
+        "client.jar.sha256": "14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3",
+        "client.jar.sha1": "4c2bf9e253762186ec9d85a4583ace96caa2a82e",
+        "client.jar.url": "https://piston-data.mojang.com/v1/objects/4c2bf9e253762186ec9d85a4583ace96caa2a82e/client.jar",
+        "version.url": "https://piston-meta.mojang.com/v1/packages/bd4b52d05a8ff49bef228d21b9ea5f60fda1d70a/26.4.json",
+        "mappings": "-",
+        "mappings.sha256": "-",
+        "mappings.sha1": "-",
+        "mappings.url": "-",
+        "mappings.format": "identity",
+        "mappings.note": "names taken from the jar as-is; this version ships official names",
+        "classes.mapped": "0",
+        "classes.identity": "11760",
+        "classes.identity.reasons": "identity-dialect=11760",
+        "members.mapped": "0",
+        "members.identity": "155530",
+        "generator.args": "python tools/version-table/gen.py --version 26.4 --namespace mojmap --jar <client.jar> --client-name 26.4-client.jar --coverage net/minecraft/ --out-dir <out-dir>",
+        "counts.selfcheck": "classes 0+11760=11760;members 0+155530=155530",
+        "libraries.count": "32348",
+        "libraries.absent": "0",
+        "libraries.record": "26.4-mojmap.libraries.tsv",
+        "libraries.record.sha256": "c2cfbcd44cc88c10901bf0ba39b06bf2a6077b155bd7c80d3fbb73795cb13363",
+        "names.authority": "official",
+        "member.judgeable": "true",
+        "generated.at": "2026-12-16T15:20:47Z",
+        "generator.sha256": "266a05de31d346ce672a070ad65aa640bd3c15da63f85a9c4757db3458fc6f17"
+      },
+      "generator": "tools/version-table/gen.py",
+      "generator.version": "266a05de31d3"
     }
   ]
 }
