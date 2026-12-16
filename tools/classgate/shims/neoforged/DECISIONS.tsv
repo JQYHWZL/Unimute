@@ -1,0 +1,12 @@
+# net/neoforged × MC 版本线 判定表（A 泳道）
+# 判定口径：判据是「真实上游源码树里这个包存不存在」，不是我们的映射表/索引推导。
+#   evidence-evidence 里的 ①②③④ 对应 README.md 表里的四行 GitHub trees 输出（今天复算）。
+#   decision 只有三种值：absent-in-1.20.1 / present-in-line / unknown-unverified
+#   action 只有三种值：keep-absent / build-real-on-line / move-to-line
+namespace	class	mc_line	decision	belongs_to	one_line_equivalent	decision_action
+net/neoforged	net/neoforged/bus/api/Event	1.20.1	absent-in-1.20.1	1.21.1	1.21.1 线 net/neoforged/bus/api/Event；1.20.1 线等价类是 net/minecraftforge/eventbus/api/Event	keep-absent
+net/neoforged	net/neoforged/bus/api/EventPriority	1.20.1	absent-in-1.20.1	1.21.1	1.21.1 线 net/neoforged/bus/api/EventPriority；1.20.1 线等价类是 net/minecraftforge/eventbus/api/EventPriority	keep-absent
+net/neoforged	net/neoforged/bus/api/IEventBus	1.20.1	absent-in-1.20.1	1.21.1	1.21.1 线 net/neoforged/bus/api/IEventBus；1.20.1 线等价类是 net/minecraftforge/eventbus/api/IEventBus	keep-absent
+net/neoforged	net/neoforged/bus/api/SubscribeEvent	1.20.1	absent-in-1.20.1	1.21.1	1.21.1 线 net/neoforged/bus/api/SubscribeEvent；1.20.1 线等价类是 net/minecraftforge/eventbus/api/SubscribeEvent	keep-absent
+net/neoforged	net/neoforged/fml/ModContainer	1.20.1	absent-in-1.20.1	1.21.1	1.21.1 线 net/neoforged/fml/ModContainer；1.20.1 线等价类是 net/minecraftforge/fml.ModContainer	keep-absent
+net/neoforged	net/neoforged/fml/common/Mod	1.20.1	absent-in-1.20.1	1.21.1	1.21.1 线 net/neoforged/fml/common/Mod；1.20.1 线等价类是 net/minecraftforge/fml.common.Mod	keep-absent
