@@ -40,7 +40,7 @@ class MixinInterfaceHostCallFamilyTest {
     void aHandlerMergedIntoAnInterfaceHostIsRegisteredAsAnInterfaceMember() {
         MixinMerge.Applied merged = merge(INTERFACE_HOST);
 
-        HandlerMethod handler = merged.handlers().get(MIXIN + "#" + HANDLER);
+        HandlerMethod handler = merged.handlers().get(MIXIN.replace('/', '.') + "#" + HANDLER);
         assertNotNull(handler, "合入之后处理器必须登记，否则调用点找不到它");
         assertTrue(handler.ownerIsInterface(),
                 "宿主是接口时这个标志必须为 true：调用点据此选 InterfaceMethodref，"
@@ -49,7 +49,7 @@ class MixinInterfaceHostCallFamilyTest {
 
     @Test
     void aHandlerMergedIntoAClassHostStaysAClassMember() {
-        HandlerMethod handler = merge(CLASS_HOST).handlers().get(MIXIN + "#" + HANDLER);
+        HandlerMethod handler = merge(CLASS_HOST).handlers().get(MIXIN.replace('/', '.') + "#" + HANDLER);
         assertNotNull(handler, "类宿主同样要登记");
         assertFalse(handler.ownerIsInterface(), "宿主是类时不许说成接口成员：反过来会写成 invokeinterface");
     }
