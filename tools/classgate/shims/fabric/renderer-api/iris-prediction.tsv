@@ -1,0 +1,32 @@
+# 装 Iris/Oculus 时我们会看到什么（生成方 predict-iris.py）
+# 结局: resolvable-now | resolvable-next-batch | fails-at-link | fails-at-injection | unknown-not-in-closure
+artifact	class	reference	refs	verdict	code	player_sees
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/api/Environment	class-constant	8	resolvable-now	-	垫片树里有这个类，链接期可解析
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/api/client/keybinding/v1/KeyBindingHelper	class-constant	2	resolvable-now	-	垫片树里有这个类，链接期可解析
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/api/event/AutoInvokingEvent	class-constant	1	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/api/event/Event	class-constant	9	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/api/event/EventFactory	class-constant	1	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/api/util/BooleanFunction	class-constant	4	resolvable-now	-	垫片树里有这个类，链接期可解析
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/api/util/NbtType	class-constant	1	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/api/util/TriState	class-constant	12	resolvable-now	-	垫片树里有这个类，链接期可解析
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/base/event/ArrayBackedEvent	class-constant	4	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/base/event/EventFactoryImpl	class-constant	2	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/base/event/EventPhaseData	class-constant	9	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/base/event/package-info	class-constant	1	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/base/toposort/NodeSorting	class-constant	3	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/base/toposort/NodeSorting$NodeScc	class-constant	5	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/base/toposort/SortableNode	class-constant	18	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/base/toposort/package-info	class-constant	1	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/client/keybinding/KeyBindingRegistryImpl	class-constant	3	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/client/keybinding/package-info	class-constant	1	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/mixin/client/keybinding/GameOptionsMixin	class-constant	1	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/mixin/client/keybinding/KeyBindingAccessor	class-constant	3	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/mixin/client/keybinding/package-info	class-constant	1	resolved-by-artifact-own-copy	-	iris/oculus 自己打进了这份 fabric-api 模块（event / keybinding / toposort 等），运行期由制品自己的副本或同批 sibling 解析——不是我们的缺口；但要留意它与别的 fabric-api 副本重名
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/loader/api/FabricLoader	class-constant	15	resolvable-now	-	垫片树里有这个类，链接期可解析
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/loader/api/ModContainer	class-constant	1	resolvable-now	-	垫片树里有这个类，链接期可解析
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/loader/api/SemanticVersion	class-constant	1	resolvable-now	-	垫片树里有这个类，链接期可解析
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/loader/api/Version	class-constant	5	resolvable-now	-	垫片树里有这个类，链接期可解析
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/loader/api/VersionParsingException	class-constant	1	resolvable-now	-	垫片树里有这个类，链接期可解析
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/loader/api/metadata/ModMetadata	class-constant	1	resolvable-now	-	垫片树里有这个类，链接期可解析
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext	mixin-target	1	fails-at-injection	MIXIN_TARGET_CLASS_UNRESOLVED	MIXIN_TARGET_CLASS_UNRESOLVED: @Mixin(targets="net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext") 的目标类不存在（我们没有 impl 面），注入前置检查即拒绝
+oculus-mc1.20.1-1.8.0.jar	net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext	mixin-target	1	fails-at-injection	MIXIN_TARGET_CLASS_UNRESOLVED	MIXIN_TARGET_CLASS_UNRESOLVED: @Mixin(targets="net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext") 的目标类不存在（我们没有 impl 面），注入前置检查即拒绝
