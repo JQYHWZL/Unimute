@@ -708,7 +708,17 @@ public final class CapabilityGapCodes {
          * <p><b>它是缺口码：在登记表里落 gap 类，不参与通过率分母</b>，但必须出现在启动摘要「本次加载我们放弃了什么」那一节：
          * 玩家有权知道哪一部分功能我们没做。
          */
-        SHIM_MEMBER_UNIMPLEMENTED;
+        SHIM_MEMBER_UNIMPLEMENTED,
+        /**
+         * 潜影盒 {@code ItemStack} 的 capability 查询没有承载：上游 {@code IForgeItem#initCapabilities}
+         * 的 default 里给 17 种潜影盒装了一个 {@code ShulkerItemStackInvWrapper}，我们还没有那份实现。
+         *
+         * <p><b>归我方债。</b>默认档返回 {@code null} 并继续加载（箱子照常可用，只是走不到 Forge 的
+         * inventory 能力），{@code --strict} 下应中止。detail 必须点名是哪种潜影盒（{@code item=}）与哪一面
+         * （{@code surface=ITEMSTACK_CAPABILITY}）——只写「能力不支持」的话，读报表的人分不出
+         * 是「能力没做」还是「物品没认出来」。
+         */
+        ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM;
 
         /** 稳定的失败码文本，与枚举名一致。 */
         public String code() {
@@ -825,6 +835,7 @@ public final class CapabilityGapCodes {
             Code.RENDER_HOOK_ORDER_UNDECIDED.code(),
             // 2026-12-13：垫片成员面两条债（UNIM-157 的需求，HostFailure 原持字面量）。
             Code.MOD_SHIM_MEMBER_ABSENT.code(),
+            Code.ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM.code(),
             Code.SHIM_MEMBER_UNIMPLEMENTED.code());
 
     /**
@@ -948,6 +959,7 @@ public final class CapabilityGapCodes {
                 Code.MOD_ARTIFACT_UNRESOLVED,
                 Code.MOD_CLASS_UNRESOLVED,
                 Code.MOD_SHIM_MEMBER_ABSENT,
+                Code.ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM,
                 Code.SHIM_MEMBER_UNIMPLEMENTED,
                 Code.NESTED_LIBRARY_SKIPPED,
                 Code.NESTED_LIBRARY_UNISOLATED,

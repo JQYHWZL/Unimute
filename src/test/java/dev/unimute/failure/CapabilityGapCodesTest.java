@@ -117,6 +117,7 @@ class CapabilityGapCodesTest {
             "RENDER_HOOK_ORDER_UNDECIDED",
             // 2026-12-13：垫片成员面两条债（垫片漏成员 / 声明了但实现不了），两笔都归我方。
             "MOD_SHIM_MEMBER_ABSENT",
+            "ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM",
             "SHIM_MEMBER_UNIMPLEMENTED");
 
 
