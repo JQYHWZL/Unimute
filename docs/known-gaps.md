@@ -46,6 +46,10 @@
 - **证伪（这一档真的会分类一次）**：`src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java#aStaticInitialiserThatUsesLocalSlotsIsRefusedWithItsOwnCode`
   ——同一份夹具，唯一变量是混入 `<clinit>` 体里多一条 `ASTORE 0`，判决从「合入成功」变成这个码。
 
+## 已知边界：无 donor 的 Forge 装载下不装能力成员
+
+**无 donor 的 Forge 装载下，`BlockEntity`/`Entity` 的 `getCapability` 四成员不安装**——该装载本身已在 patch 处带码拒绝。
+
 ## 第二阶段（移出 v1 范围）
 
 2026-12-13 用户定了第一版发布范围，下面四项**移出 v1**：不阻塞发布，也不再排活。它们**不进**下面的缺口索引（索引只收「v1 要还的债」），也**不改任何既有 G 条目的状态**——G 条目讲的仍然是我们自己的缺口，与本节的发布范围划分是两回事。
