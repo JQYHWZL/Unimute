@@ -1,0 +1,6 @@
+# fabric-loader 工件面（类面与 MC 版本无关：同一只 jar 被多条 MC 线共用）
+# 生成方：tools/classgate/shims/fabric/versions/scan.py
+loader_version	jar_url	sha256	classes	public_members	source
+0.15.11	https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.15.11/fabric-loader-0.15.11.jar	f58fca271b5b48dd4f8faad792b09002439e8444d50af670b8493de3b2d85f08	683	3816	maven
+0.16.14	https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.16.14/fabric-loader-0.16.14.jar	9ed7b7f4197153ad97d71b4b9cd9148989e8f0c600934b035ce45f3ef003efc0	712	3995	maven
+0.20.1	https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar	d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad	770	4213	maven
