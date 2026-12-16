@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.394",
+  "frozenVersion" : "1.2.396",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "入口点实参形态笔：登记 ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH（LOADER_DEFECT，CLS-004）并把 EntrypointInvoker 的 IllegalArgumentException 分支从 refuseModDefect 改成 refuseLoaderGap + 新码，detail 带 0 基下标；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java" ],
-    "changed" : [ ],
+    "reason" : "provisional 笔修正：applicableProvisional 只取本树登记过的条目（夹具树不该替真实仓库的登记情况背锅，CI 上 CodeTableReconciliationTest#detectsAllThreeKindsOfDriftOnAFixtureTree 因此红过），并补一条夹具树方向的用例；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java（4db67140ba23d01c9262a25c75ecd156eb1f4aef2f266da4e23db6ffddccbbd7 → 67438fed864dc23fcace6be63b9a7c8e0f3902841463650d8d240103c3fb28bb）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1883,6 +1883,16 @@
     "added" : [ "src/test/java/dev/unimute/host/EntrypointArgumentShapeMismatchTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "provisional 表态笔：CodeTableReconciliation 加 Provisional（reason + reachableWhen 必填，空即违规）并把 DECLARE_SCHEMA_UNSUPPORTED 标 provisional、输出单列一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
+  }, {
+    "reason" : "provisional 笔修正：applicableProvisional 只取本树登记过的条目（夹具树不该替真实仓库的登记情况背锅，CI 上 CodeTableReconciliationTest#detectsAllThreeKindsOfDriftOnAFixtureTree 因此红过），并补一条夹具树方向的用例；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java（4db67140ba23d01c9262a25c75ecd156eb1f4aef2f266da4e23db6ffddccbbd7 → 67438fed864dc23fcace6be63b9a7c8e0f3902841463650d8d240103c3fb28bb）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2102,6 +2112,7 @@
     "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" : [ "enumAndRegisteredStringsAgree", "everyCodeComesFromADeclaredGapFamily", "registeredSetMatchesDeclaredCodesExactly", "scopeIsHostOnlyForTheHostLevelFamily", "unknownCodesAreNotTreatedAsCapabilityGaps" ],
     "src/test/java/dev/unimute/failure/CapabilityGapOwnershipTest.java" : [ "aCodeOutsideTheGapTableDoesNotFallIntoTheGapBucket", "everyGapCodeIsCountedInTheCapabilityGapBucket" ],
     "src/test/java/dev/unimute/failure/CapabilityGapTest.java" : [ "blankFieldsAreRefused", "countsAreGroupedByCodeWithoutDroppingEntries", "registeredCodeIsAcceptedAndCarriesItsEvidence", "unregisteredCodeIsRefusedAtConstruction", "vagueReasonsAreRefused" ],
+    "src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java" : [ "aTreeWithoutTheProvisionalCodeSeesNoProvisionalEntryAndNoViolation", "blankFieldsOrAnUnregisteredCodeAreViolations", "declareSchemaUnsupportedIsProvisionalWithBothFieldsFilled", "theRunningReportListsItSeparatelyFromTheThreeFindings" ],
     "src/test/java/dev/unimute/failure/CodeTableReconciliationTest.java" : [ "code", "detectsAllThreeKindsOfDriftOnAFixtureTree", "emit", "eventCodeInsideRefusalTableIsAViolation", "gap", "refusal", "registeredCodeWithoutConstantIsAViolation", "repositoryTreeKeepsTheThreeTablesInShape", "write" ],
     "src/test/java/dev/unimute/failure/EventCodesTest.java" : [ "eventCodesAreNotCapabilityGaps", "eventCodesAreNotRefusalCodes", "eventCodesAreStableAndListedOnce" ],
     "src/test/java/dev/unimute/failure/FailureTrichotomyTest.java" : [ "conflictClaimWithoutWitnessDegradesToLoaderDefect", "kindIsBoundToOneEvidenceForm", "loaderDefectWhenInjectionTargetIsMissing", "modConflictWhenTwoIndividuallyValidModsClaimSameExclusiveSlot", "modDefectWhenSingleArtifactViolatesPlatformSpec", "refusalRejectsBlankReasonAndUnknownClause", "singleModConflictSetIsNotAConflict", "unprovenAttributionDefaultsToLoaderDefect", "unresolvedAttributionWhenCoverageIsComplete" ],
@@ -3487,6 +3498,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapTest.java",
     "sha256" : "858268e62461b5474e1603628bb41c4ac02024b7f5f0555e6932f252d4461661"
+  }, {
+    "path" : "src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java",
+    "sha256" : "67438fed864dc23fcace6be63b9a7c8e0f3902841463650d8d240103c3fb28bb"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CodeTableReconciliationTest.java",
     "sha256" : "172b5b965689461b6feb8910ad1f2c9bfe25ef6625b9a79571f91e7bc212e85d"

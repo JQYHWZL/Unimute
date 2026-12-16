@@ -867,7 +867,13 @@ public final class Refusals {
     /** 原生包的 lock 自证链不符（lock 缺失、declare/content/payload 摘要不符、sidecar 不符或缺失）。产出点：{@code convert/nativepackage/NativePackage.java:92,96,112,120,124,133,140,148,157,163,169}。 */
     public static final String PACKAGE_LOCK_MISMATCH = "PACKAGE_LOCK_MISMATCH";
 
-    /** 原生包 declare 的 {@code umirVersion} 我们不认识（只认 1.0.0）。产出点：{@code convert/nativepackage/NativePackage.java:129}。 */
+    /**
+     * 原生包 declare 的 {@code umirVersion} 我们不认识（只认 1.0.0）。产出点：{@code convert/nativepackage/NativePackage.java:129}。
+     *
+     * <p><b>provisional</b>：它的对象是我们自己出的包格式（{@code META-INF/unimute/*.json} 的 {@code declare.umirVersion}），
+     * 第三方制品不带这个前缀 ⇒ 在任何真实制品上不可达；它是内部契约的代际差，不是缺口。
+     * 表态见 {@code failure/CodeTableReconciliation#PROVISIONAL}（要求写满 {@code reason} 与 {@code reachableWhen}，两者为空即违规）。
+     */
     public static final String DECLARE_SCHEMA_UNSUPPORTED = "DECLARE_SCHEMA_UNSUPPORTED";
 
     /**
