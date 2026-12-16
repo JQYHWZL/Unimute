@@ -45,6 +45,13 @@
       "basis": "Fabric API 在 1.20.1 上的版本线，仅用于回答依赖查询。**不承诺实现**：真实模组若真调 Fabric API 的类，缺的是垫片，不是版本号。",
       "tooLowMeans": "依赖 fabric-api >=0.9x 的模组被拒",
       "tooHighMeans": "模组认为 Fabric API 在、实际没有那个类，迟早在 NoClassDefFoundError 上崩"
+    },
+    {
+      "id": "mcp",
+      "version": "20230612.114412",
+      "basis": "MCP 版本是客户端 jar 的 build 戳，非独立语义版本；取值依据为客户端 jar 文件名与 Forge 启动参数。仓内四份互相独立的原文：build.gradle:95 的 net/minecraft/client/1.20.1-20230612.114412/client-…-srg.jar（注释里带 sha256 e2e940fe…）、docs/round13-boot.md:94 的 --fml.mcpVersion 20230612.114412、docs/launcher-pcl2.md:85 的 PCL2_VERSION_JSON game 20230612.114412、handoffs/acceptance-runbook.md:625 的 de.oceanlabs.mcp:mcp_config:1.20.1-20230612.114412。",
+      "tooLowMeans": "模组按更早的 MCP build 分支，走到旧的成员名与结构上（误判或错走路径）",
+      "tooHighMeans": "模组按更新的 MCP build 分支，认为那些成员在、实际不在，运行期崩且日志指向模组"
     }
   ],
   "versionLines": {
