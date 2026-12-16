@@ -102,11 +102,14 @@ public final class MappingLibrary {
 
     /** 按版本打开的两态版本；缺席返回 {@link Resolution.Absent}，不抛。 */
     public static Resolution find(String version, String... namespaces) throws IOException {
-        List<Entry> entries = manifestEntries();
-        java.util.Optional<Entry> selected = lookup(entries, version, List.of(namespaces));
+        java.util.Optional<List<Entry>> entries = manifestOrEmpty();
+        if (entries.isEmpty()) {
+            return new Resolution.Absent(MappingTables.ABSENT_CODE, MANIFEST_MISSING);
+        }
+        java.util.Optional<Entry> selected = lookup(entries.get(), version, List.of(namespaces));
         if (selected.isEmpty()) {
             return new Resolution.Absent(MappingTables.ABSENT_CODE,
-                    absenceDetail(entries, version, List.of(namespaces)));
+                    absenceDetail(entries.get(), version, List.of(namespaces)));
         }
         return new Resolution.Hit(new MappingLibrary(version, load(selected.get())));
     }
@@ -129,7 +132,11 @@ public final class MappingLibrary {
 
     /** 按「清单里唯一声明了这组命名空间的那一版」打开的两态版本；缺席返回 {@link Resolution.Absent}，不抛。 */
     public static Resolution findDeclared(String... namespaces) throws IOException {
-        List<Entry> entries = manifestEntries();
+        java.util.Optional<List<Entry>> maybeEntries = manifestOrEmpty();
+        if (maybeEntries.isEmpty()) {
+            return new Resolution.Absent(MappingTables.ABSENT_CODE, MANIFEST_MISSING);
+        }
+        List<Entry> entries = maybeEntries.get();
         Set<String> wanted = new LinkedHashSet<>(List.of(namespaces));
         Set<String> versions = new TreeSet<>();
         for (Entry entry : entries) {
@@ -155,14 +162,26 @@ public final class MappingLibrary {
                         entries.stream().filter(entry -> entry.version().equals(version)).toList());
     }
 
-    private static List<Entry> manifestEntries() throws IOException {
-        MappingTables.Found manifest = MappingTables.findNamed(MANIFEST_FILE)
-                .orElseThrow(() -> new MappingTables.MissingTableException(
-                        MappingTables.ABSENT_CODE,
-                        "libs/maps/" + MANIFEST_FILE + " 读不到：没有语义清单就无从知道「哪个版本用哪张表」，"
-                                + "而按文件名猜正是这条改造要消掉的做法"));
-        return parse(manifest.text(), manifest.label());
+    /**
+     * 语义清单：找不到是**一个值**（空），读到了但读不懂/不合格式才是异常。
+     *
+     * <p>这一格必须与「表缺席」同一个结局：没有清单时同样无从选表，消费方该拿到的是
+     * {@link Resolution.Absent}（带码），而不是一个异常——异常会被下游当成「我们崩了」，
+     * 而定性应当是「这次没有可用的表」。
+     */
+    private static java.util.Optional<List<Entry>> manifestOrEmpty() throws IOException {
+        return MappingTables.findNamed(MANIFEST_FILE)
+                .map(found -> parse(found.text(), found.label()));
     }
+
+    private static List<Entry> manifestEntries() throws IOException {
+        return manifestOrEmpty().orElseThrow(() -> new MappingTables.MissingTableException(
+                MappingTables.ABSENT_CODE, MANIFEST_MISSING));
+    }
+
+    private static final String MANIFEST_MISSING =
+            "libs/maps/" + MANIFEST_FILE + " 读不到：没有语义清单就无从知道「哪个版本用哪张表」，"
+                    + "而按文件名猜正是这条改造要消掉的做法";
 
     /** 这个库服务的目标 Minecraft 版本。 */
     public String version() {
