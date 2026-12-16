@@ -103,11 +103,27 @@ class ClassFile:
             name = self.utf8[self.u2()]
             desc = self.utf8[self.u2()]
             attrs = self.attributes()
-            self.methods.append({"access": access, "name": name, "desc": desc, "code": "Code" in attrs})
+            self.methods.append({"access": access, "name": name, "desc": desc, "code": "Code" in attrs,
+                                 "sig": self.signature_of(attrs)})
         self.attrs = self.attributes()          # 类级属性（含 InnerClasses / Signature / 注解）
 
     def cls(self, index: int) -> str:
         return self.utf8[self.classes[index]]
+
+    def signature_of(self, attrs: dict) -> str | None:
+        """Signature 属性 → JVM 签名串（泛型）。没有该属性返回 None。
+
+        为什么要它：擦除后的描述符会把 `IGeometryLoader<T extends IUnbakedGeometry<T>>` 写成裸
+        `IGeometryLoader`，于是实现类的协变返回（`ObjModel read(...)`）在源码层就成了「未覆盖抽象方法」。
+        泛型边界只能从这一格里取。
+        """
+        raw = (attrs or {}).get("Signature")
+        if not raw:
+            return None
+        return self.utf8[struct.unpack(">H", raw)[0]]
+
+    def class_signature(self) -> str | None:
+        return self.signature_of(getattr(self, "attrs", None) or {})
 
     def attributes(self):
         """返回 {属性名: 原始字节}。原来只留名字，导致 InnerClasses 的 flags（嵌套类是否 static）

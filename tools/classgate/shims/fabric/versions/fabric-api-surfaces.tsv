@@ -1,0 +1,3 @@
+# Fabric API 工件面（net/fabricmc/fabric/** 在这里，不在 fabric-loader 里）
+api_version	jar_url	sha256	classes	public_members	nested_jars
+0.92.2+1.20.1	https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.92.2+1.20.1/fabric-api-0.92.2+1.20.1.jar	4500f844c45573d039d68d3963c9885aa9de7712670216e0ad3e5df16c6770fc	1293	4550	52
