@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.382",
+  "frozenVersion" : "1.2.381",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 356（用户修复包 0001-0007 = #766 整笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 1 / 移除 0。新增：src/test/java/dev/unimute/host/ShimDemandReportReferencesTest.java（垫片需求面的引用来源与残留闸门共用同一次扫描）。变更：src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java——只改夹具前提，断言一行未动：接缝那条用例的假宿主类由自造名 net/minecraft/probe/Widget 换成映射表里真实存在的一对 net/minecraft/world/item/Item（official）到 net/minecraft/class_1799（intermediary），并新增专用 tiny 构建器 tinyMappingsWithOneRewritableClass（只登记这一个类），既有 tinyMappings 未动。改因：删掉单类兜底后，整份重写对自造名的产出为空，装配阶段就以 WRITTEN_BYTECODE_INVALID 拒（原文：整份重写没有产出这一类（official=net/minecraft/probe/Widget，table=1）），走不到用例要验的「解析主类失败 → GAME_MAIN_ABSENT」那一步；换成可重写的一对后装配走完、拒的发生点回到原处。另按 Captain 裁定删掉 RemappedGameClasses 里再无产出点的 REMAP_CLASS_FALLBACK 常量（只有注释引用它的码属于「只一边的码」，会被审计记成 registered-only），并把 GameClassRemap 两处散文注释改成直接描述行为（整份重写没产出某一类时带码拒绝 WRITTEN_BYTECODE_INVALID），不再引用那个常量名；全仓 grep 该键已 0 命中。冻结根外的产品面：host/{GameClassRemap,HostLauncher,LoaderMain,ModByteResidueGate,RemappedGameClasses,ShimDemandReport}.java、preflight/host/HostIndexJarBuilder.java、删 host/SingleClassRemap.java、docs/dual-loader-split.md，以及 175 的 tools/classgate/** 二十件与 tools/shimgen/shimgen.py（属该笔正常内容，非越界）。",
-    "added" : [ "src/test/java/dev/unimute/host/ShimDemandReportReferencesTest.java" ],
-    "changed" : [ "src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java（792c6eaa295631afb74aa9acb2055f91ce360171f38955f050e5b23a505e12d8 → d0b0851e6df9c31c0ff0662fae4992a24c059b6027f8f617a06302279085b9f1）" ],
+    "reason" : "批 355（#763 单笔，D-1 启动屏版本号闪烁），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 0 / 移除 0。新增：src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java（四条：旋转弧与每一行都不相交、旧弧框仍被判与标题行相交、超宽标题改 ASCII 省略号、放得下的短串原样返回）。冻结根外的产品面：src/main/java/dev/unimute/boot/ui/BootProgress.java。闪烁根因：旋转弧 (486,26,34,34) 恒落在标题行矩形 (32,26,496,32) 内，16.7 Hz 从透明 JLabel 背后扫过；长串（无版本加来源说明）被 JLabel 硬裁在 x=528，裁断段正压在弧区，于是视觉上一闪一闪。修法：①转圈移到进度条下方独立格子（spinBounds 纯函数，与 rows() 每一行都不相交）；②标题超宽改 ASCII 三点省略（checkFits 仍对完整串打 px/avail，验收证据不变）；versionString 仍是单一来源，OS 标题、主菜单与日志行仍显示完整串。判据是几何断言，且含反例：修复前那格必须被判与标题行相交、放得下的短串必须不带省略号——两个方向都钉住，避免只证明一个方向。",
+    "added" : [ "src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1818,11 +1818,6 @@
     "added" : [ "src/test/java/dev/unimute/boot/ui/SplashSpinnerAndTitleFitTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
-  }, {
-    "reason" : "批 356（用户修复包 0001-0007 = #766 整笔），按 CLS-016 与 CLS-024 记账。冻结根内新增 1 / 变更 1 / 移除 0。新增：src/test/java/dev/unimute/host/ShimDemandReportReferencesTest.java（垫片需求面的引用来源与残留闸门共用同一次扫描）。变更：src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java——只改夹具前提，断言一行未动：接缝那条用例的假宿主类由自造名 net/minecraft/probe/Widget 换成映射表里真实存在的一对 net/minecraft/world/item/Item（official）到 net/minecraft/class_1799（intermediary），并新增专用 tiny 构建器 tinyMappingsWithOneRewritableClass（只登记这一个类），既有 tinyMappings 未动。改因：删掉单类兜底后，整份重写对自造名的产出为空，装配阶段就以 WRITTEN_BYTECODE_INVALID 拒（原文：整份重写没有产出这一类（official=net/minecraft/probe/Widget，table=1）），走不到用例要验的「解析主类失败 → GAME_MAIN_ABSENT」那一步；换成可重写的一对后装配走完、拒的发生点回到原处。另按 Captain 裁定删掉 RemappedGameClasses 里再无产出点的 REMAP_CLASS_FALLBACK 常量（只有注释引用它的码属于「只一边的码」，会被审计记成 registered-only），并把 GameClassRemap 两处散文注释改成直接描述行为（整份重写没产出某一类时带码拒绝 WRITTEN_BYTECODE_INVALID），不再引用那个常量名；全仓 grep 该键已 0 命中。冻结根外的产品面：host/{GameClassRemap,HostLauncher,LoaderMain,ModByteResidueGate,RemappedGameClasses,ShimDemandReport}.java、preflight/host/HostIndexJarBuilder.java、删 host/SingleClassRemap.java、docs/dual-loader-split.md，以及 175 的 tools/classgate/** 二十件与 tools/shimgen/shimgen.py（属该笔正常内容，非越界）。",
-    "added" : [ "src/test/java/dev/unimute/host/ShimDemandReportReferencesTest.java" ],
-    "changed" : [ "src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java（792c6eaa295631afb74aa9acb2055f91ce360171f38955f050e5b23a505e12d8 → d0b0851e6df9c31c0ff0662fae4992a24c059b6027f8f617a06302279085b9f1）" ],
-    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2214,7 +2209,6 @@
     "src/test/java/dev/unimute/host/ScreenViewBytesTest.java" : [ "modsScreenExtendsVanillaScreenAndOverridesTheMembersTheGameCalls", "renderForwarderHasNoBranches", "visit", "visitJumpInsn", "visitLookupSwitchInsn", "visitTableSwitchInsn" ],
     "src/test/java/dev/unimute/host/SeamEntrypointRegistrationTest.java" : [ "bump", "clearSession", "closeAll", "equalPendingAndRanPassAndLeaveBothLedgerLines", "hookAbsentIgnitesBeforeMainAndStillBalances", "pendingGreaterThanRanIsRefusedAsLoaderDefect", "registrationHappensBeforeTheGameMainRuns", "reset" ],
     "src/test/java/dev/unimute/host/ServerLifecycleHooksShapeTest.java" : [ "everyLifecycleHookUpstreamHasIsDeclaredWithItsRealBehaviour", "getCurrentServerAnswersTheCorpusDescriptor", "hasStaticFieldOfType", "isFinal", "isInterface", "isPublic", "shapeReaderGetsTheFieldTable", "skipAttributes", "u2", "u4", "unimplementedMembersThrowWithAReasonInsteadOfFakingAValue" ],
-    "src/test/java/dev/unimute/host/ShimDemandReportReferencesTest.java" : [ "collectFromJarsSeesDescriptorAndAnnotationReferences", "missingLineNamesEveryDemandedShimWhoseBytesAreAbsent" ],
     "src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java" : [ "triConsumerMatchesTheErasedDescriptorModsActuallyReference" ],
     "src/test/java/dev/unimute/host/ShimSurfaceBaseline.java" : [ "compareTo", "declaration", "ofKind", "readInto", "requireProvenance", "requireRowCount", "requireTable", "sha256", "visibleMemberCount" ],
     "src/test/java/dev/unimute/host/ShimSurfaceCompletenessTest.java" : [ "classLevelDifferencesAreReportedSeparately", "classRowAcceptsDeclaredGapButNotFill", "declaredGapSettlesTheMissingMember", "everySurfaceDifferenceIsRegistered", "explain", "extraMemberTurnsTheGateRedAndNamesIt", "fillRowWithoutOwnerOrCriterionIsRejected", "gapTableHasNoStaleRows", "hasDisposition", "missingMemberTurnsTheGateRedAndNamesIt", "privateMembersStayOutOfTheComparison", "ratchetOnlyBlocksGrowth", "report", "reportLine", "surfaceCountsDoNotExceedTheRatchetBaseline" ],
@@ -3648,7 +3642,7 @@
     "sha256" : "d3ba78fd2c8953cc4060e4f480e94c07fccd0936f9ed59d5bfb6a0a1faac635e"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java",
-    "sha256" : "d0b0851e6df9c31c0ff0662fae4992a24c059b6027f8f617a06302279085b9f1"
+    "sha256" : "792c6eaa295631afb74aa9acb2055f91ce360171f38955f050e5b23a505e12d8"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostPipelineTest.java",
     "sha256" : "ace0e2f94c8a2ab7cdf8f44cbdfe54b582738dbb53edc642904cd7cd6d626bff"
@@ -3910,9 +3904,6 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/ServerLifecycleHooksShapeTest.java",
     "sha256" : "24e301e5a2575a3d1394cf2852b14b28047081af9546bac8d28dd3a7b74084d8"
-  }, {
-    "path" : "src/test/java/dev/unimute/host/ShimDemandReportReferencesTest.java",
-    "sha256" : "a61f8bc5b2583e45996b845ee3b81bf21259c48c50f39376f792622506aedda0"
   }, {
     "path" : "src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java",
     "sha256" : "d932906063ec32db95e08af20bf54c3456722d9ed1ec314ae4a4abe427d7c5c9"

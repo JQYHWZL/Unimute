@@ -101,8 +101,8 @@ class HostNamespaceOwnershipTest {
         // 夹具里的类必须是**整份重写真的会产出**的那一类：自造名（`probe/Widget`）在换名表里没有
         // 对应的 intermediary 名，重写产出里取不到它，装配阶段就以写回校验拒（WRITTEN_BYTECODE_INVALID），
         // 走不到本用例要验的那一步。这里用一个表里真实存在的官方名，使装配走完、接缝在解析主类时才拒。
-        Path host = ModJarBuilder.write(directory, "host.jar", Map.of(
-                SEAM_PROBE_CLASS + ".class", ModJarBuilder.classBytes(SEAM_PROBE_CLASS.replace('/', '.'))));
+        Path host = ModJarBuilder.write(
+                directory, "host.jar", Map.of(SEAM_PROBE_CLASS + ".class", seamProbeBytes()));
         Path tiny = tinyMappingsWithOneRewritableClass(directory);
 
         List<String> lines = new ArrayList<>();
@@ -285,6 +285,26 @@ class HostNamespaceOwnershipTest {
                         + "c\t" + SEAM_PROBE_CLASS + "\t" + SEAM_PROBE_CLASS + "\tnet/minecraft/class_1799\n",
                 StandardCharsets.UTF_8);
         return tiny;
+    }
+
+    /**
+     * 合成一个只有类头的最小类，类名就是 {@link #SEAM_PROBE_CLASS}。
+     *
+     * <p>不能用 {@code ModJarBuilder.classBytes(...)}：那个方法是从**类路径上取现成的类文件**，
+     * 而 {@code net/minecraft/world/item/Item} 不在测试类路径上（它是原版的类，由 jar 提供）。
+     * 这里只需要「名字对、能被整份重写产出」的一份字节，所以现场合成。
+     */
+    private static byte[] seamProbeBytes() {
+        org.objectweb.asm.ClassWriter writer = new org.objectweb.asm.ClassWriter(0);
+        writer.visit(
+                org.objectweb.asm.Opcodes.V17,
+                org.objectweb.asm.Opcodes.ACC_PUBLIC,
+                SEAM_PROBE_CLASS,
+                null,
+                "java/lang/Object",
+                null);
+        writer.visitEnd();
+        return writer.toByteArray();
     }
 
     /** 只有映射头的 Tiny v2：所有类原样保留名字，这一步要验的是库类归属，不是改名。 */
