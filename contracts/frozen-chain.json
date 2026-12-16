@@ -3960,5 +3960,17 @@
     "changed" : [ "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java", "src/test/java/dev/unimute/host/MappingTablePinningTest.java", "src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java", "src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java" ],
     "removed" : [ ],
     "reason" : "批 361d 重冻：#792 换头 04a329daf→6fa9df5cf 补回漏撤的 REGISTRY_NOT_BOOTSTRAPPED 钉子，三份映射表用例把 unimute.repoRoot 改成 @BeforeEach 记录 + @AfterEach 还原（既有状态泄漏被本批 fork 边界挪位暴露，非本批内容缺陷）；新增 0 / 变更 4 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java、src/test/java/dev/unimute/host/MappingTablePinningTest.java、src/test/java/dev/unimute/preflight/host/MappingLibraryTest.java、src/test/java/dev/unimute/preflight/host/MappingLookupMainTest.java；挂 CLS-006"
+  }, {
+    "seq" : 363,
+    "version" : "1.2.389",
+    "manifestSha256" : "d98c270877291a847d6a5c927da656615894cb008d82e6c79e58d5bcfcb98a6f",
+    "anchorSha256" : "a131967c2e3c1a602c6127ae438025fdac98fb8594fdffb4b5edb548b6dd7f72",
+    "previousEntrySha256" : "ab92a84d665ce1a7430667c24ef4116426d46a696b33709ab86c4aa457a3d51e",
+    "commit" : "674935b4bede61176eda1f8024b93b4412dabb06",
+    "parentCommit" : "964553d23f5b4f842e01dd4411fd25ff7762369c",
+    "added" : [ "src/test/java/dev/unimute/host/AbandonedInjectionSummaryTest.java", "src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java", "src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java", "src/test/java/net/minecraftforge/common/capabilities/CapabilityStateDispatchTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/AbandonedInjectionSummaryTest.java", "src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java", "src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java", "src/test/java/net/minecraftforge/common/capabilities/CapabilityStateDispatchTest.java" ],
+    "removed" : [ ],
+    "reason" : "批 361e2 合并冻结：#796 放弃注入摘要 + #798 能力成员状态与 ForgeCapabilityMembers/HostPatches + #795 渲染器 API 垫片；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/AbandonedInjectionSummaryTest.java、src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java、src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java、src/test/java/net/minecraftforge/common/capabilities/CapabilityStateDispatchTest.java；挂 CLS-006"
   } ]
 }
