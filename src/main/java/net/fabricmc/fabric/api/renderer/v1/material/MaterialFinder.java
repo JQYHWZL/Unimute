@@ -44,7 +44,7 @@ public interface MaterialFinder extends MaterialView {
 
     @Deprecated
     default MaterialFinder blendMode(int spriteIndex, net.minecraft.class_1921 renderLayer) {
-        throw net.fabricmc.fabric.api.renderer.v1.mesh.IndigoCapability.unimplemented(
+        throw dev.unimute.host.shims.IndigoCapabilities.unimplemented(
                 "material.MaterialFinder#blendMode(int, class_1921)",
                 "把原版 RenderLayer（class_1921）折成 BlendMode——需要渲染管线");
     }
@@ -70,7 +70,7 @@ public interface MaterialFinder extends MaterialView {
     }
 
     default MaterialFinder spriteDepth(int depth) {
-        throw net.fabricmc.fabric.api.renderer.v1.mesh.IndigoCapability.unimplemented(
+        throw dev.unimute.host.shims.IndigoCapabilities.unimplemented(
                 "material.MaterialFinder#spriteDepth(int)", "修改材质的精灵图层深度（渲染器内部状态）");
     }
 }

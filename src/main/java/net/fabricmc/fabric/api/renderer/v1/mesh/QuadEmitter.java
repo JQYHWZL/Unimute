@@ -27,6 +27,56 @@ public interface QuadEmitter extends MutableQuadView {
 
     QuadEmitter emit();
 
+    // 上游在这一层把 MutableQuadView 的每个 setter 都按协变返回类型重新声明了一遍（abstract）。
+    // 只靠继承虽然能编译、能用，但**字节码里就没有这些成员**——垫片面闸门按字节比，立刻报 17 条 MISSING。
+    // 所以这里照上游的形状显式声明：返回类型是 QuadEmitter，实现仍由 MutableQuadView 的抽象方法给。
+    @Override
+    QuadEmitter pos(int vertexIndex, float x, float y, float z);
+
+    @Override
+    QuadEmitter color(int vertexIndex, int color);
+
+    @Override
+    QuadEmitter uv(int vertexIndex, float u, float v);
+
+    @Override
+    QuadEmitter lightmap(int vertexIndex, int lightmap);
+
+    @Override
+    QuadEmitter normal(int vertexIndex, float x, float y, float z);
+
+    @Override
+    QuadEmitter spriteBake(net.minecraft.class_1058 sprite, int bakeFlags);
+
+    @Override
+    QuadEmitter sprite(int vertexIndex, int spriteIndex, net.minecraft.class_241 uv);
+
+    @Override
+    QuadEmitter cullFace(net.minecraft.class_2350 cullFace);
+
+    @Override
+    QuadEmitter nominalFace(net.minecraft.class_2350 nominalFace);
+
+    @Override
+    QuadEmitter material(net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial material);
+
+    @Override
+    QuadEmitter colorIndex(int colorIndex);
+
+    @Override
+    QuadEmitter tag(int tag);
+
+    @Override
+    QuadEmitter copyFrom(QuadView quad);
+
+    @Override
+    QuadEmitter fromVanilla(int[] quadData, int startIndex);
+
+    @Override
+    QuadEmitter fromVanilla(net.minecraft.class_777 quad,
+                            net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial material,
+                            net.minecraft.class_2350 cullFace);
+
     @Override
     default QuadEmitter pos(int vertexIndex, Vector3f pos) {
         MutableQuadView.super.pos(vertexIndex, pos);
@@ -102,7 +152,7 @@ public interface QuadEmitter extends MutableQuadView {
 
     default QuadEmitter square(net.minecraft.class_2350 nominalFace,
                                float left, float bottom, float right, float top, float depth) {
-        throw IndigoCapabilities.unimplemented("mesh.QuadEmitter#square(class_2350, float, float, float, float, float)",
+        throw dev.unimute.host.shims.IndigoCapabilities.unimplemented("mesh.QuadEmitter#square(class_2350, float, float, float, float, float)",
                 "按 Direction 的六个枚举常量分支拼四边形（需要 Direction 常量到 field_* 的成员级映射）");
     }
 }

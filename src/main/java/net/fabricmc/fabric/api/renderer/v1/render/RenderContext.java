@@ -3,7 +3,6 @@ package net.fabricmc.fabric.api.renderer.v1.render;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.renderer.v1.mesh.Mesh;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.renderer.v1.mesh.QuadView;
 
 /**
  * upstream: fabric-api 0.92.2+1.20.1 fabric-renderer-api-v1 net/fabricmc/fabric/api/renderer/v1/render/RenderContext
@@ -37,18 +36,18 @@ public interface RenderContext {
     BakedModelConsumer bakedModelConsumer();
 
     default Consumer<Mesh> fallbackConsumer() {
-        throw net.fabricmc.fabric.api.renderer.v1.mesh.IndigoCapability.unimplemented(
+        throw dev.unimute.host.shims.IndigoCapabilities.unimplemented(
                 "render.RenderContext#fallbackConsumer()", "退回「逐 quad 交给原版渲染」的消费者（渲染管线）");
     }
 
     default Consumer<Mesh> meshConsumer() {
-        throw net.fabricmc.fabric.api.renderer.v1.mesh.IndigoCapability.unimplemented(
+        throw dev.unimute.host.shims.IndigoCapabilities.unimplemented(
                 "render.RenderContext#meshConsumer()", "把 Mesh 逐条交给 emitter 的消费者（渲染管线）");
     }
 
     /** 四边形变换（上游同名嵌套接口）。 */
     interface QuadTransform {
-        boolean transform(QuadView quad);
+        boolean transform(net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView quad);
     }
 
     /** 原版模型消费回调（上游同名嵌套接口）。 */

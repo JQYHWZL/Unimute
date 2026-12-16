@@ -51,7 +51,7 @@ public interface QuadView {
 
     Vector3f copyNormal(int vertexIndex, Vector3f target);
 
-    Vector3f faceNormal(Vector3f target);
+    Vector3f faceNormal();
 
     float u(int vertexIndex);
 
@@ -100,12 +100,12 @@ public interface QuadView {
     }
 
     default net.minecraft.class_777 toBakedQuad(net.minecraft.class_1058 sprite) {
-        throw IndigoCapabilities.unimplemented("QuadView#toBakedQuad(class_1058)",
+        throw dev.unimute.host.shims.IndigoCapabilities.unimplemented("QuadView#toBakedQuad(class_1058)",
                 "构造原版 BakedQuad（class_777）并写入四边形顶点数据");
     }
 
     default net.minecraft.class_777 toBakedQuad(int spriteIndex, net.minecraft.class_1058 sprite, boolean isItem) {
-        throw IndigoCapabilities.unimplemented("QuadView#toBakedQuad(int, class_1058, boolean)",
+        throw dev.unimute.host.shims.IndigoCapabilities.unimplemented("QuadView#toBakedQuad(int, class_1058, boolean)",
                 "构造原版 BakedQuad（class_777）并写入四边形顶点数据");
     }
 }
