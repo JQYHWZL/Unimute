@@ -68,7 +68,7 @@ public final class MappingTables {
     public static final String MANIFEST_FILE = "unimute-maps.properties";
 
     /** 表取不到时的码：我方债（表是我们发行物的一部分）。 */
-    public static final String ABSENT_CODE = "MAPPING_TABLE_ABSENT";
+    public static final String ABSENT_CODE = dev.unimute.failure.Refusals.MAPPING_TABLE_ABSENT;
 
     /**
      * 实际字节与清单不符：发行物自己不一致，拒绝加载。

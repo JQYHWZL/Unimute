@@ -100,6 +100,10 @@ def surface_of_jar(path: str) -> dict[str, tuple[str, str, int]]:
             binary = name[:-6]
             if "$" in binary.rsplit("/", 1)[-1] and binary.rsplit("$", 1)[-1].isdigit():
                 continue  # 匿名类：模组无法按名引用，不进面
+            if binary.endswith("/package-info") or binary == "package-info":
+                # package-info 不是类型：它承载包级注解，没有名字可被引用。
+                # 把它算进「缺类」会让清单永远清不掉（javasource 也永远不会把它报成已提供）。
+                continue
             data = jar.read(name)
             try:
                 parsed = sg.ClassFile(data)
