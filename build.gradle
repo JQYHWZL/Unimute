@@ -29,6 +29,15 @@ dependencies {
     // 缺的是**声明**，所以在声明处补齐（脚本里补一件只会让 dist 看起来齐，`./gradlew run` 一类路径仍缺）。
     // 版本对齐 databind 2.23.0 的 gmm 要求的那一条：2.23。
     implementation 'com.fasterxml.jackson.core:jackson-annotations:2.23'
+    // 编译面认得**上游类文件自带的注解**（2026-12-16 定）：javac 读 `build/at-view/*-widened.jar` 里的
+    // 原版类时要解析注解值，缺注解类就报 `[classfile] 无法找到注解 'Contract' 的注解值 'value()'`。
+    // 实测哪两个：`net/minecraft/class_1934.class` 带 `@org.jetbrains.annotations.Contract`，
+    // `com/google/common/collect/ImmutableMap.class`（guava）带 `@com.google.errorprone.annotations.DoNotMock/DoNotCall`。
+    // 为什么不裁掉：宽视图 jar **保留上游注解原样**——它是上游字节的视图，不是我们的产物；
+    // 裁掉元数据会让「这份 jar 是不是原版」这个判断失去依据。
+    // 为什么是 compileOnly：这两个注解对运行期没有任何作用，不许进运行期 classpath、不进产物。
+    compileOnly 'org.jetbrains:annotations:24.1.0'
+    compileOnly 'com.google.errorprone:error_prone_annotations:2.23.0'
     // ASM 版本必须 ≥ 运行期 JDK 的 class file 版本：这台机器的 run JDK 是 25（major 69），
     // 任何一次意外读到平台字节（jrt 里的 java/lang/*.class）都会要求 ASM 认识 major 69。
     // 9.7.1 只到 major 67，会抛 Unsupported class file major version；9.11.1 已验过读写 69。
