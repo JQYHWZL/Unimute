@@ -43,6 +43,40 @@ net/minecraft/world/level/block/entity/HopperBlockEntity 1    继承 BlockEntity
 
 **实现量按「根」算，不是按「owner 命中数」算**：做成 3 处，另外 8 个 owner 靠继承自动成立。
 
+
+## 按签名细分（2026-12-17 补，Captain 要求）
+
+`getCapability` 有**两个不同签名**，模组调哪一个就得有哪一个，只补一个会在运行期 `NoSuchMethodError`：
+
+```
+(A) (Capability;)                        LazyOptional
+(B) (Capability; Direction;)             LazyOptional
+```
+
+按 (owner, 签名) 拆开后的真实引用面 —— **补丁点按根算是 5 个 (类 × 签名)**：
+
+| 根类 | 签名 | 引用件数 |
+| --- | --- | ---: |
+| `ItemStack` | (A) | 4 |
+| `BlockEntity` | (B) | 3 |
+| `BlockEntity` | (A) | 2 |
+| `Entity` | (A) | 2 |
+| `Entity` | (B) | 1 |
+
+其余 8 个 owner 全是这两个签名的**继承**投影，不构成独立补丁点：
+
+```
+LivingEntity   (A) 2      LocalPlayer (A) 1      ServerPlayer (A) 1
+Mob            (A) 1      TamableAnimal (B) 1    Player (A) 1
+Player         (B) 1      AbstractMinecart (A) 1 HopperBlockEntity (A) 1
+```
+
+**这条细分的用处**：`BlockEntity` 与 `Entity` 各要**两个重载**，只补 (A) 会让调用 (B) 的 4 件制品在运行期炸；
+`ItemStack` 只要 (A)。如果按「11 个 owner」或「只有 1 个签名」去做，都会少补一处。
+
+> `Entity` 的 (B) 签名没有直接命中，是从 `Player`/`TamableAnimal` 引用 (B) 反推出来的——
+> 它们继承自 `Entity`，如果 `Entity` 上没有这个重载，那 2 处引用就无处可落。这条记「反推」，不记「实测」。
+
 ## 证据与边界
 
 - **两个来源都扫了**：`IForgeItem` / `IForgeBlockEntity` / `IForgeEntity` 的接口声明（来源 A）+ 45 件制品的常量池 `Methodref`/`InterfaceMethodref`（来源 B）。只扫 A 会漏掉没有接口的补丁，只扫 B 会漏掉「声明了但语料没用到」的。
