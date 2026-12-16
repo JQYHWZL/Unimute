@@ -145,7 +145,7 @@ public interface FabricLoader {
          */
         @Override
         public String getRawGameVersion() {
-            return dev.unimute.host.shims.LoaderIdentity.minecraft();
+            return dev.unimute.host.LoaderIdentity.minecraft();
         }
 
         @Override
