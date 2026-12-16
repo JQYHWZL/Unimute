@@ -84,7 +84,7 @@ class EntrypointArgumentProviderTest {
     void typeNameIsTheSameOnBothSidesOfTheContract() {
         assertEquals(
                 NeoForgeEntrypointArguments.EVENT_BUS,
-                EntrypointArgumentProvider.typeName(org.objectweb.asm.Type.getObjectType("net/neoforged/bus/api/IEventBus")));
+                EntrypointArgumentProvider.typeName(org.objectweb.asm.Type.getObjectType("net/minecraftforge/eventbus/api/IEventBus")));
         assertEquals("I", EntrypointArgumentProvider.typeName(org.objectweb.asm.Type.INT_TYPE));
         assertEquals("[Ljava/lang/String;", EntrypointArgumentProvider.typeName(
                 org.objectweb.asm.Type.getType("[Ljava/lang/String;")));
