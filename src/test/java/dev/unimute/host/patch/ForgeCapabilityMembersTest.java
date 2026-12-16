@@ -74,6 +74,20 @@ class ForgeCapabilityMembersTest {
         assertTrue(!alone.contains("net/minecraft/class_1000"), "夹具前提：单独装时 donor 那份不在（这正是覆盖的证据形态）");
     }
 
+    /**
+     * 零模组 / 无 donor 的那条分支：`patches` 为空 ⇒ 一份补丁都不装 ⇒ 原版类字节一字不改（§3.2）。
+     *
+     * <p>**这条只是形态级的**：装配点 `HostPatches.install()` 在无 donor 时**直接 return、根本不调 install**，
+     * 所以「`patches` 为空」是结构保证（能力补丁在 donor 分支里），用例验的是「空列表装进去 = 零目标」这半段。
+     * 真正的零模组字节哈希要真跑一发才拿得到，本线程取不了，不冒充。
+     */
+    @Test
+    void anEmptyPatchListInstallsNothingSoVanillaBytesStayUntouched() {
+        StaticMemberPatch.install(List.of());
+        assertEquals(0, StaticMemberPatch.targetCount(),
+                "空补丁列表必须装出零目标：这时没有任何原版类会被改字节（零模组对照的前提）");
+    }
+
     private static StaticMemberPatch fixedTarget(String internal) {
         return new StaticMemberPatch() {
             @Override
