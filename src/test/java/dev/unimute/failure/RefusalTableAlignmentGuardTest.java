@@ -64,43 +64,7 @@ class RefusalTableAlignmentGuardTest {
             Map.entry(
                     "MC_VERSION_UNDECLARED | REGISTERED_ONLY",
                     "它是观察，不是缺口：既有用例 TargetVersionGateTest 明令它不许进缺口栏，正确归宿是观测码表；"
-                            + "迁移要改那条冻结用例，须冻结笔"),
-            Map.entry(
-                    "DECLARE_SCHEMA_UNSUPPORTED | UNREGISTERED",
-                    "声明面在 convert/nativepackage/NativeCodes（L2）：产出点是 native 包声明版本不认"),
-            Map.entry(
-                    "PACKAGE_LOCK_MISMATCH | UNREGISTERED",
-                    "声明面在 convert/nativepackage/NativeCodes（L2）：产出点是包锁与制品不一致"),
-            Map.entry(
-                    "ENTRYPOINT_ARGUMENT_SOURCE_MISSING | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点参数来源缺失"),
-            Map.entry(
-                    "ENTRYPOINT_DESCRIPTOR_MALFORMED | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点描述符不成形"),
-            Map.entry(
-                    "ENTRYPOINT_INVOCATION_FAILED | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点调用抛异常"),
-            Map.entry(
-                    "ENTRYPOINT_METHOD_ABSENT | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点方法不存在"),
-            Map.entry(
-                    "ENTRYPOINT_UNEXPECTED_FAILURE | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点未预期失败"),
-            Map.entry(
-                    "HOOK_MEMBER_NOT_PUBLIC | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是回调成员不是 public"),
-            Map.entry(
-                    "MOD_CLASS_BYTES_UNREADABLE | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是模组类字节读不出"),
-            Map.entry(
-                    "MOD_CLASS_INIT_FAILED | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是模组类静态初始化抛出"),
-            Map.entry(
-                    "MOD_CLASS_LINK_FAILED | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是模组类链接失败"),
-            Map.entry(
-                    "REGISTRY_NOT_BOOTSTRAPPED | UNREGISTERED",
-                    "声明面在 host/HostFailure（L5）：产出点是入口点调注册表时注册表还没建起来"));
+                            + "迁移要改那条冻结用例，须冻结笔"));
 
     @Test
     void everyDeclaredCodeHasAProductionPoint() throws IOException {
@@ -146,7 +110,7 @@ class RefusalTableAlignmentGuardTest {
                 .toList();
         assertTrue(
                 sites.isEmpty(),
-                () -> "GUARD bare-literal declared=true produced=裸串 —— 产出点把码写成了字面量，"
+                () -> "GUARD bare-literal declared=true produced=裸串 —— 生产点把码写成了字面量，"
                         + "同一个码于是有了两处定义（改名只改一处就会漂移）。改成引用 Refusals/LedgerCodes 的常量: "
                         + sites);
     }

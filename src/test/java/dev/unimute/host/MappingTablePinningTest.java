@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -47,6 +48,19 @@ class MappingTablePinningTest {
             "");
 
     private String previousRepoRoot;
+
+    /**
+     * 每条用例之前先记下这个 JVM 里构建系统转发进来的 {@code unimute.repoRoot}。
+     *
+     * <p>**必须在 {@code @BeforeEach} 里记**：改成在用例方法/夹具里记时，凡是不改这一项的用例，
+     * 字段就是 {@code null}，{@code @AfterEach} 于是把这个属性<b>清掉</b>——同一 JVM 里排在后面的
+     * 用例再也找不到随仓表，读到的是「表不存在」（批次 361d 上 {@code BareNameSrgProjectionTest}
+     * 就是这样红的：fork 边界因为新增用例挪了 200 个类，两个类落进了同一个 JVM）。
+     */
+    @BeforeEach
+    void captureRepoRoot() {
+        previousRepoRoot = System.getProperty(MappingTables.REPO_ROOT_PROPERTY);
+    }
 
     @AfterEach
     void reset() {
@@ -109,7 +123,6 @@ class MappingTablePinningTest {
         Files.createDirectories(maps);
         Files.writeString(maps.resolve(SRG_TABLE), SRG_BODY);
         Files.writeString(maps.resolve(SPELL_TABLE), SPELL_BODY);
-        previousRepoRoot = System.getProperty(MappingTables.REPO_ROOT_PROPERTY);
         System.setProperty(MappingTables.REPO_ROOT_PROPERTY, directory.resolve("no-repo").toString());
         System.setProperty(MappingTables.DIR_PROPERTY, maps.toString());
 

@@ -17,6 +17,25 @@
 并且映射**两跳**：类名 `mojmap→intermediary`，成员名 `srg→intermediary`（`m_` 与 `f_` **都装**，
 不装 `f_` 会把所有字段引用报成缺失——那正是第一版的问题）。
 
+## 已知边界（先读这一段，再信数字）
+
+这个脚本**只判「能不能编译」**，不判「写出来有没有人用」。两件事不是一回事：
+一个包私有的类可以完全编译通过，但它的唯一消费者如果也编不过，写出来就是**无人消费的死类**。
+所以看 `WRITABLE` 之前先看 `CONSUMER` 列（见下）。
+
+三条已知假阳性来源（**出数前必须先排除它们**）：
+
+1. **`comp_*`（record component）**：intermediary 把 record 的组件名映射成 `comp_NNN`，
+   本脚本的成员表没按 `comp` 前缀处理，会把它们报成缺失。实测 `TagsCommand` 因此多报 4 条，
+   而它实际引用的 `comp_326` / `comp_327` 在宿主里都存在。
+2. **owner 串类**：同一族名字（`Registry` / `HolderSet`）在多处出现时，`javap -c` 的注释行
+   可能把 owner 归到相邻类上，于是「A 类的成员」被记到 B 类名下。实测报过
+   `class_124#field_41552` 这种**在该类 javap 输出里根本不存在**的名字。
+3. **未映射的 SRG 名**：`m_`/`f_` 之外的命名族（`comp_`、`lambda$`、混淆单字母）不保证在表里。
+
+**判据不全时不许出数**：上面任何一条命中，就把那一行标成 `UNVERIFIED` 而不是 `BLOCKED`/`WRITABLE`。
+说不清来源的缺口不许当缺口报——这是本会话四次同形错换来的规矩。
+
 判定分三档，**不合并成一个数**：
 * `CLASS_ABSENT`    类不在宿主 jar 里（索引整类少收）
 * `MEMBER_ABSENT`   `method_xxx` / `field_xxx` 形式的成员不在（索引成员级少收）
@@ -94,22 +113,30 @@ def declared_members(jar: str, internal: str) -> tuple[set[str], str | None]:
     names: set[str] = set()
     superclass: str | None = None
     for line in out.splitlines():
-        line = line.strip()
+        stripped = line.strip()
         match = re.match(r"(?:public |protected |private )?(?:final |abstract )*(?:class|interface|enum) "
-                         r"[A-Za-z0-9_$.]+(?: extends ([A-Za-z0-9_$.]+))?", line)
+                         r"[A-Za-z0-9_$.]+(?: extends ([A-Za-z0-9_$.]+))?", stripped)
         if match and superclass is None and match.group(1):
             superclass = match.group(1).replace(".", "/")
-        match = re.search(r"([A-Za-z_$][A-Za-z0-9_$]*)\s*\(", line)
+        # **只收 public**：垫片写在 net/minecraftforge/**（与 net/minecraft/** 不同包），
+        # protected 与 package-private 在编译期都调不到。存在 ≠ 可用。
+        if not stripped.startswith("public "):
+            continue
+        match = re.search(r"([A-Za-z_$][A-Za-z0-9_$]*)\s*\(", stripped)
         if match:
             names.add(match.group(1))
-        match = re.search(r"([A-Za-z_$][A-Za-z0-9_$]*);\s*$", line)
+        match = re.search(r"([A-Za-z_$][A-Za-z0-9_$]*);\s*$", stripped)
         if match:
             names.add(match.group(1))
     return names, superclass
 
 
 def host_members(jar: str, internal: str) -> set[str] | None:
-    """宿主 jar 里**该类及其祖先链**可见的成员名；类本身不在则返回 None。
+    """宿主 jar 里**该类及其祖先链**上 **public** 的成员名；类本身不在则返回 None。
+
+    **只算 public**：垫片与 `net/minecraft/**` 不同包，protected 与 package-private 编译期都调不到。
+    「存在 ≠ 可用」——只查存在会把 `ServerPlayer.field_14127`（private）判成可用，
+    于是把 `TextComponentHelper` 误报成 WRITABLE（实测过）。
 
     **必须走祖先链**：`javap -p` 只列自己声明的成员。`BlockPos.getZ()` 这种继承来的方法
     在子类里查不到，不跟祖先链就会把它报成 `MEMBER_ABSENT` —— 实测把 4 个本来可写的类
@@ -166,8 +193,38 @@ def audit(cls: str, upstream: str, host: str, class_map: dict[str, str], member_
             elif not member.startswith("<"):
                 if member not in declared:
                     forge_added.append("%s#%s" % (owner, member))
+    head = disassembly.splitlines()[2] if len(disassembly.splitlines()) > 2 else ""
+    is_public = head.strip().startswith("public ")
     return {"class": cls, "CLASS_ABSENT": absent_class, "MEMBER_ABSENT": absent_member,
-            "FORGE_ADDED": forge_added}
+            "FORGE_ADDED": forge_added, "public": is_public}
+
+
+def consumers(cls: str, is_public: bool) -> str:
+    """谁消费它。**判的是「写出来有没有人用」，不是「能不能编译」**。
+
+    * public：模组按名可引用，本身就是消费面，写它有意义；
+    * 包私有：模组引用不到，只可能是仓内同包的类在用——那就去 `src/main/java` 里数引用，
+      数到 0 就是**无人消费的死类**，哪怕它编译一百遍都通过。
+    """
+    if is_public:
+        return "consumer=mod-facing"
+    internal = cls.replace(".", "/")
+    simple = internal.rsplit("/", 1)[-1]
+    hits = 0
+    for dirpath, _, filenames in os.walk(os.path.join(REPO, "src", "main", "java")):
+        for name in filenames:
+            if not name.endswith(".java"):
+                continue
+            path = os.path.join(dirpath, name)
+            if os.path.abspath(path).endswith(internal + ".java"):
+                continue
+            try:
+                text = io.open(path, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            if simple in text:
+                hits += 1
+    return "consumer=%s" % ("none(in-repo 0) DEAD" if hits == 0 else "in-repo %d" % hits)
 
 
 def main() -> int:
@@ -190,9 +247,10 @@ def main() -> int:
             print("%-46s ERROR %s" % (cls.split(".")[-1], result["error"]))
             continue
         blocked = bool(result["CLASS_ABSENT"] or result["MEMBER_ABSENT"] or result["FORGE_ADDED"])
-        print("%-46s %s  CLASS_ABSENT=%d MEMBER_ABSENT=%d FORGE_ADDED=%d"
+        print("%-46s %s  CLASS_ABSENT=%d MEMBER_ABSENT=%d FORGE_ADDED=%d  %s"
               % (cls.split(".")[-1], "BLOCKED" if blocked else "WRITABLE",
-                 len(result["CLASS_ABSENT"]), len(result["MEMBER_ABSENT"]), len(result["FORGE_ADDED"])))
+                 len(result["CLASS_ABSENT"]), len(result["MEMBER_ABSENT"]), len(result["FORGE_ADDED"]),
+                 consumers(cls, result["public"])))
         for key in ("CLASS_ABSENT", "MEMBER_ABSENT", "FORGE_ADDED"):
             for item in result[key]:
                 print("      %-14s %s" % (key, item))
