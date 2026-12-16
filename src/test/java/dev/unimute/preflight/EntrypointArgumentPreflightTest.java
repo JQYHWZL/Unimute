@@ -57,7 +57,7 @@ class EntrypointArgumentPreflightTest {
 
     private static final String BUS = NeoForgeEntrypointArguments.EVENT_BUS;
     private static final String CONTAINER = NeoForgeEntrypointArguments.MOD_CONTAINER;
-    private static final String DIST = "net/neoforged/api/distmarker/Dist";
+    private static final String DIST = "net/minecraftforge/api/distmarker/Dist";
     private static final String BUS_DESCRIPTOR = "Lnet/minecraftforge/eventbus/api/IEventBus;";
     private static final String CONTAINER_DESCRIPTOR = "Lnet/minecraftforge/fml/ModContainer;";
     private static final String DIST_DESCRIPTOR = "Lnet/minecraftforge/api/distmarker/Dist;";
