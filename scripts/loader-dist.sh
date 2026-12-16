@@ -426,6 +426,15 @@ for src in "$MAPS_DIR"/*.tiny "$MAPS_DIR"/*.tsrg; do
   echo "LOADER_DIST_MAPS file=$map_name sha256=$map_sha bytes=$map_bytes"
 done
 [ "${#map_names[@]}" -gt 0 ] || { rm -rf "$MAP_STAGE"; fail "maps-empty" "libs/maps 下没有任何 .tiny/.tsrg 可打"; }
+# 语义清单（每张表一行 file/sha256/namespaces/from/to/coverage/rows/source）与表一起进包。
+# 没有它，`MappingLibrary` 只能按文件名猜「哪张表是哪一版、哪两列」——那正是改造要消掉的做法；
+# 它不参与 `map.` 指纹行（清单是那份指纹的上级，核不了自己），但仍要回读核对字节。
+MAP_MANIFEST="$MAPS_DIR/manifest.json"
+[ -f "$MAP_MANIFEST" ] || { rm -rf "$MAP_STAGE"; fail "maps-manifest" "libs/maps/manifest.json 不存在：语义清单与表必须一起发"; }
+cp "$MAP_MANIFEST" "$MAP_STAGE/$MAP_RES_DIR/manifest.json" || { rm -rf "$MAP_STAGE"; fail "maps-copy" "拷 manifest.json 进暂存目录失败"; }
+map_manifest_sha=$(sha256sum "$MAP_STAGE/$MAP_RES_DIR/manifest.json" | cut -d' ' -f1)
+map_manifest_bytes=$(wc -c < "$MAP_STAGE/$MAP_RES_DIR/manifest.json" | tr -d ' ')
+echo "LOADER_DIST_MAPS manifest=present sha256=$map_manifest_sha bytes=$map_manifest_bytes"
 {
   printf 'dir=%s/\n' "$MAP_RES_DIR"
   printf 'count=%s\n' "${#map_names[@]}"
@@ -441,7 +450,8 @@ else
   map_stage_native=$MAP_STAGE
   map_jar_native=$OUT/unimute-loader.jar
 fi
-map_args=(-C "$map_stage_native" META-INF/unimute-maps.properties)
+map_args=(-C "$map_stage_native" META-INF/unimute-maps.properties
+          -C "$map_stage_native" "$MAP_RES_DIR/manifest.json")
 for map_name in "${map_names[@]}"; do
   map_args+=(-C "$map_stage_native" "$MAP_RES_DIR/$map_name")
 done
@@ -452,6 +462,8 @@ for map_i in "${!map_names[@]}"; do
   map_back=$(unzip -p "$OUT/unimute-loader.jar" "$MAP_RES_DIR/${map_names[$map_i]}" 2>/dev/null | sha256sum | cut -d' ' -f1)
   [ "$map_back" = "${map_shas[$map_i]}" ] || { rm -rf "$MAP_STAGE"; fail "maps-readback" "${map_names[$map_i]} 从 jar 里读回来的 sha256=${map_back:-<空>}，写进去的是 ${map_shas[$map_i]}"; }
 done
+map_manifest_back=$(unzip -p "$OUT/unimute-loader.jar" "$MAP_RES_DIR/manifest.json" 2>/dev/null | sha256sum | cut -d' ' -f1)
+[ "$map_manifest_back" = "$map_manifest_sha" ] || { rm -rf "$MAP_STAGE"; fail "maps-readback" "manifest.json 从 jar 里读回来的 sha256=${map_manifest_back:-<空>}，写进去的是 $map_manifest_sha"; }
 map_props_back=$(unzip -p "$OUT/unimute-loader.jar" META-INF/unimute-maps.properties 2>/dev/null | grep -c '^map\.')
 [ "$map_props_back" = "${#map_names[@]}" ] || { rm -rf "$MAP_STAGE"; fail "maps-readback" "jar 里的 META-INF/unimute-maps.properties 有 $map_props_back 行 map. 条目，应为 ${#map_names[@]}"; }
 # 收尾自证：从成品 jar 读回清单本身，把 dir / count / total.bytes 与刚才算出的对照，并印一行——
