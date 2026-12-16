@@ -387,7 +387,16 @@ public final class LoaderPipeline {
         return targetProjection.present();
     }
     private final EntrypointArgumentPreflight entrypointArguments = new EntrypointArgumentPreflight();
-    private final EntrypointArgumentProvider entrypointArgumentProvider = NeoForgeEntrypointArguments.declared();
+    /**
+     * 判据面的供货表**按制品线选**：NeoForge 线用 NeoForge 的能力声明，其余（Forge 线）用 Forge 垫片那份。
+     *
+     * <p>为什么不能一张表判所有制品：1.20.1 两条线的入口点参数**类型名相同**，一张表会让「哪一线供得出」
+     * 在判据里消失——Forge 线的缺口被 NeoForge 的表抹掉（`ForgeAttributionTest` 就是这么红的）。
+     */
+    private static final java.util.function.Function<String, EntrypointArgumentProvider> ENTRYPOINT_ARGUMENTS_BY_LINE =
+            sourceLoader -> "neoforge".equalsIgnoreCase(sourceLoader)
+                    ? NeoForgeEntrypointArguments.declared()
+                    : ForgeEntrypointArguments.declared();
     // 预检与注入共用同一个懒加载 SRG 实例：两处各建一份，就会出现「预检说成员在、注入说不在」。
     private final MixinPreflight preflight = new MixinPreflight(
             dev.unimute.inject.SrgMemberProjection.ofMemberTables(
@@ -1867,7 +1876,7 @@ public final class LoaderPipeline {
     public Stage preflight(List<UmIr.Mod> mods, InjectionTargetRegistry host) {
         // 注入面从这里起就算评估过：哪怕本次结论是拒绝，欠账也已经逐条记过了。
         injectionSurfaceEvaluated = true;
-        EntrypointArgumentPreflight.Result arguments = entrypointArguments.check(mods, entrypointArgumentProvider);
+        EntrypointArgumentPreflight.Result arguments = entrypointArguments.check(mods, ENTRYPOINT_ARGUMENTS_BY_LINE);
         if (arguments instanceof EntrypointArgumentPreflight.Result.Refused refused) {
             return new Stage.Refused(refused.refusals());
         }
