@@ -13,7 +13,7 @@ package net.minecraftforge.versions.forge;
  * <p><b>版本值只从唯一版本声明表取</b>（主导者 2026-12-06 裁定）：上游把版本从
  * {@code FMLLoader.versionInfo().forgeVersion()} 或 jar 的实现版本读出来；我们答的是
  * {@code contracts/version-identity.json} 里 {@code forge} 那一行，经
- * {@link dev.unimute.host.shims.LoaderIdentity#versionOf(String)} 读。
+ * {@link dev.unimute.host.LoaderIdentity#versionOf(String)} 读。
  * <b>本类不含任何版本字面量</b>——写一份就会和区间求值分家，出现「身份答 A、区间按 B 比」的错配。
  *
  * <p><b>实现了</b>：{@link #getVersion()}（转发版本表）、{@link #getGroup()}
@@ -41,7 +41,7 @@ public final class ForgeVersion {
 
     /** 我们作答的 Forge 版本；取自唯一版本声明表，不在这里写字面量。 */
     public static String getVersion() {
-        return dev.unimute.host.shims.LoaderIdentity.versionOf("forge");
+        return dev.unimute.host.LoaderIdentity.versionOf("forge");
     }
 
     /** 上游 {@code <clinit>} 的兜底值（{@code ldc "net.minecraftforge"}）。 */
