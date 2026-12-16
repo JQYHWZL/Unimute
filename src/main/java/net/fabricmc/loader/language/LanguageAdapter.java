@@ -5,6 +5,7 @@ import java.io.IOException;
 /**
  * 上游 {@code fabric-loader 0.15.11} 的 {@code net.fabricmc.loader.language.LanguageAdapter}（旧包名一族，
  * 上游自己标了 {@code @Deprecated}）。
+ * upstream: fabric-loader 0.15.11 net/fabricmc/loader/language/LanguageAdapter.java（default 方法返回 null 就是上游契约）
  *
  * <p><b>依据</b>：{@code fabric-loader-0.15.11-sources.jar} 里同名文件逐行对照（jar sha256 见
  * {@code tools/classgate/upstream/manifest.tsv} 的 {@code fabric-loader-0.15.11} 行）。真实的 1.20.1 制品

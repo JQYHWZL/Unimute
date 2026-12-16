@@ -12,6 +12,7 @@ import org.objectweb.asm.ClassReader;
 /**
  * 上游 {@code fabric-loader 0.15.11} 的 {@code net.fabricmc.loader.language.JavaLanguageAdapter}
  * （旧包名一族，上游标了 {@code @Deprecated}；新版在 {@code net.fabricmc.loader.impl.language}）。
+ * upstream: fabric-loader 0.15.11 net/fabricmc/loader/language/JavaLanguageAdapter.java（取不到资源即 false / ClassNotFoundException，上游原样）
  *
  * <p><b>依据</b>：{@code fabric-loader-0.15.11-sources.jar} 里同名文件逐行对照（jar sha256 见
  * {@code tools/classgate/upstream/manifest.tsv} 的 {@code fabric-loader-0.15.11} 行；上游源码里

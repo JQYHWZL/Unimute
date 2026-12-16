@@ -2,6 +2,7 @@ package net.fabricmc.loader.language;
 
 /**
  * 上游 {@code fabric-loader 0.15.11} 的 {@code net.fabricmc.loader.language.LanguageAdapterException}。
+ * upstream: fabric-loader 0.15.11 net/fabricmc/loader/language/LanguageAdapterException.java
  *
  * <p><b>依据</b>：{@code fabric-loader-0.15.11-sources.jar} 里同名文件（jar sha256 见
  * {@code tools/classgate/upstream/manifest.tsv} 的 {@code fabric-loader-0.15.11} 行）。

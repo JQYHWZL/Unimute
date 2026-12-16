@@ -2,6 +2,7 @@ package net.fabricmc.loader.api;
 
 /**
  * 上游 {@code fabric-loader 0.15.11} 的 {@code net.fabricmc.loader.api.EntrypointException}。
+ * upstream: fabric-loader 0.15.11 net/fabricmc/loader/api/EntrypointException.java（四条构造的消息原文逐字照抄）
  *
  * <p><b>依据</b>：{@code fabric-loader-0.15.11-sources.jar} 里同名文件逐行对照（jar 的 sha256 见
  * {@code tools/classgate/upstream/manifest.tsv} 的 {@code fabric-loader-0.15.11} 行）。
