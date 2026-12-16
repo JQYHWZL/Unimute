@@ -55,9 +55,18 @@ public final class SrgObfTableMain {
         try {
             build(options);
         } catch (NestedJarUnsupported nested) {
-            System.out.println(NESTED_JAR_CODE + ": " + nested.getMessage());
-            System.exit(EXIT_REFUSED);
+            failWith(nested);
         }
+    }
+
+    /**
+     * 拒绝的结局：stdout 一行「码: 证据」，退出码 {@value #EXIT_REFUSED}。
+     *
+     * <p>方法名是静态检查认得的那一个（{@code failWith}）：拒绝必须是一等结局，不许在 catch 里只剩一句日志。
+     */
+    private static void failWith(NestedJarUnsupported nested) {
+        System.out.println(NESTED_JAR_CODE + ": " + nested.getMessage());
+        System.exit(EXIT_REFUSED);
     }
 
     /** 输入里的制品带着一张这一扫读不到的类表（嵌套 jar）时的退出码：拒绝，不是做完，也不是崩了。 */

@@ -32,8 +32,10 @@ class MojmapIntermediaryTableMainTest {
 
         assertTrue(scan.classes().contains("fixture/Good"),
                 "普通 jar 里的类必须进结果，实际：" + scan.classes());
-        assertEquals(1, scan.skippedEntries(),
-                "非 class 条目（MANIFEST）要数出来——「扫过了没算」与「压根没扫」必须分得开");
+        int nonClassEntries = nonClassEntryCount(jar);
+        assertTrue(nonClassEntries >= 1, "夹具里必须真有非 class 条目，否则下面那条断言是空转");
+        assertEquals(nonClassEntries, scan.skippedEntries(),
+                "非 class 条目要逐条数出来——「扫过了没算」与「压根没扫」必须分得开");
     }
 
     @Test
@@ -61,6 +63,13 @@ class MojmapIntermediaryTableMainTest {
                 jar.write(entry.endsWith(".class") ? classBytes() : new byte[] {1});
                 jar.closeEntry();
             }
+        }
+    }
+
+    /** 期望值从**这个 jar 的内容**数出来（{@code JarOutputStream} 会自己补目录条目，写死 1 就是假红）。 */
+    private static int nonClassEntryCount(Path jar) throws IOException {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.toFile())) {
+            return (int) zip.stream().filter(entry -> !entry.getName().endsWith(".class")).count();
         }
     }
 
