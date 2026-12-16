@@ -34,6 +34,20 @@ import java.util.TreeSet;
  *   <li>缺 provenance（覆盖声明、生成者、任一源指纹）：{@code ABSENT} 就没有凭据。</li>
  * </ol>
  *
+ * <h2>「声明了，但没随仓」是一种显式状态，不是「文件不见了」</h2>
+ *
+ * <p>manifest 里的表条目可以带 {@value #ABSENT_KEY}（一句缺席理由）。这样一条**不参与读字节**，
+ * 而是进 {@link #absentTables()}，{@link #load} 照常读完整个目录。为什么必须分开：
+ *
+ * <ul>
+ *   <li>此前 52 张表登记在册、磁盘上一张都没有，{@code load()} 在读第一张时就中止，于是「跨版本判定」整条
+ *       门都打不开，而症状看起来像「这一版没有表」；</li>
+ *   <li>反过来，若把这些条目直接删掉，就丢掉了它们的 provenance（生成时用的 client.jar 指纹、覆盖声明），
+ *       以后再补表要重新推导一遍；</li>
+ *   <li>所以：**在册的照样在册，缺席的显式标缺席**。{@code absent} 条目与真文件同时存在是自相矛盾
+ *       （清单说不发货、磁盘上有），同样拒绝——两边只能有一边说真话。</li>
+ * </ul>
+ *
  * <p>{@code aliases} 是唯一一个**不含判定数据**的根键：它只回答「旧名字问你哪一张表」，指向的版本必须在
  * {@code lineage} 里，别名不许与任何真实版本同名（两个名字都能查表时谁是准的没有来源）。查询时先折成规范名
  * （{@link #table}、{@link #hasTable}、{@link #hasVersion}），{@link #lineage()} 与 {@link #versions()}
@@ -45,9 +59,13 @@ public final class VersionTables {
     public static final int FORMAT_VERSION = 1;
 
     private static final Set<String> ROOT_KEYS = Set.of("formatVersion", "lineage", "aliases", "tables");
+
+    /** 表条目里「这张表声明了但没随仓发布」的键：值是一句缺席理由（不许空）。 */
+    public static final String ABSENT_KEY = "absent";
+
     private static final Set<String> TABLE_KEYS = Set.of(
             "version", "namespace", "path", "sha256", "rows", "classes", "members",
-            "coverage", "hierarchy", "source", "generator", "generator.version");
+            "coverage", "hierarchy", "source", "generator", "generator.version", ABSENT_KEY);
 
     /** 一张表与它 manifest 里那段 source 自述：报表与证据行原样带走。 */
     public record Loaded(SymbolTable table, Map<String, Object> source) {
@@ -60,16 +78,35 @@ public final class VersionTables {
     private final List<String> lineage;
     private final Map<String, Loaded> tables;
     private final Map<String, String> aliases;
+    private final Map<String, String> absent;
 
-    private VersionTables(List<String> lineage, Map<String, Loaded> tables, Map<String, String> aliases) {
+    private VersionTables(
+            List<String> lineage, Map<String, Loaded> tables, Map<String, String> aliases,
+            Map<String, String> absent) {
         this.lineage = lineage;
         this.tables = tables;
         this.aliases = aliases;
+        this.absent = absent;
     }
 
     /** 版本顺序（旧 → 新），原样来自 manifest。 */
     public List<String> lineage() {
         return lineage;
+    }
+
+    /**
+     * 清单声明了、但本机没有那份文件的表（{@code version/namespace} → 缺席理由，升序）。
+     *
+     * <p>它回答的是**「我们知道这张表、但它没入库」**，与「这一版没有表」是两件事：照着前者去报
+     * 「这一版不用看」，等于把我们的缺席说成上游的缺席。
+     */
+    public Map<String, String> absentTables() {
+        return absent;
+    }
+
+    /** 这个 (版本, 命名空间) 的缺席理由；有表、或清单里根本没有这个条目时为空。别名先折成规范名。 */
+    public java.util.Optional<String> absent(String version, String namespace) {
+        return java.util.Optional.ofNullable(absent.get(canonical(version) + "/" + namespace));
     }
 
     /** 本集合里真有表的版本（升序按 lineage 位置）。 */
@@ -85,6 +122,13 @@ public final class VersionTables {
     /** 取一张表；没有就带码拒绝，**绝不回落到最近的版本**。别名先折成规范名。 */
     public Loaded table(String version, String namespace) {
         String canonical = canonical(version);
+        String absentReason = absent.get(canonical + "/" + namespace);
+        if (absentReason != null) {
+            throw new TableRejected(XVersionCodes.VERSION_UNSUPPORTED,
+                    "目标 " + canonical + "/" + namespace + " 的表在清单里声明为**未随仓发布**（" + ABSENT_KEY
+                            + "：" + absentReason + "）：本机没有这份字节。这与「这一版没有表」不是一回事——"
+                            + "照答会把每一条引用都算成「不存在」，而错在我们少了一张表");
+        }
         Loaded loaded = tables.get(key(canonical, namespace));
         if (loaded == null) {
             throw new TableRejected(XVersionCodes.VERSION_UNSUPPORTED,
@@ -150,30 +194,64 @@ public final class VersionTables {
         }
         Map<String, String> aliases = readAliases(manifest, lineage, manifestPath);
         Map<String, Loaded> tables = new LinkedHashMap<>();
-        Set<String> tableVersions = new TreeSet<>();
+        Map<String, String> absent = new java.util.TreeMap<>();
+        Set<String> declaredVersions = new TreeSet<>();
         for (JsonNode node : requireArray(manifest, "tables", manifestPath.toString())) {
-            Loaded loaded = readTable(root, node, manifestPath);
-            String key = key(loaded.table().identity().version(), loaded.table().identity().namespace());
-            if (tables.containsKey(key)) {
+            String version = requireText(node, "version", manifestPath.toString());
+            String namespace = requireText(node, "namespace", manifestPath.toString());
+            String path = requireText(node, "path", manifestPath.toString());
+            String entryKey = version + "/" + namespace;
+            if (tables.containsKey(key(version, namespace)) || absent.containsKey(entryKey)) {
                 throw new TableRejected(XVersionCodes.TABLE_REJECTED,
-                        "同一 (version, namespace) 出现两张表：" + key.replace('\u0000', '/'));
+                        "同一 (version, namespace) 出现两张表：" + entryKey);
             }
-            tables.put(key, loaded);
-            tableVersions.add(loaded.table().identity().version());
+            java.util.Optional<String> absentReason = absentReason(node, manifestPath);
+            if (absentReason.isPresent()) {
+                Path file = root.resolve(path);
+                if (Files.isRegularFile(file)) {
+                    throw new TableRejected(XVersionCodes.TABLE_REJECTED,
+                            manifestPath + ": 表 " + entryKey + " 声明了 " + ABSENT_KEY + "，但文件就在 " + path
+                                    + "：清单说没随仓、磁盘上有，两边只能有一边说真话");
+                }
+                absent.put(entryKey, absentReason.get());
+                declaredVersions.add(version);
+                continue;
+            }
+            Loaded loaded = readTable(root, node, manifestPath);
+            tables.put(key(loaded.table().identity().version(), loaded.table().identity().namespace()), loaded);
+            declaredVersions.add(loaded.table().identity().version());
         }
-        for (String version : tableVersions) {
+        for (String version : declaredVersions) {
             if (!lineage.contains(version)) {
                 throw new TableRejected(XVersionCodes.TABLE_REJECTED,
                         "版本「" + version + "」有表，却不在 lineage 里：它的顺序没有来源");
             }
         }
         for (String version : lineage) {
-            if (!tableVersions.contains(version)) {
+            if (!declaredVersions.contains(version)) {
                 throw new TableRejected(XVersionCodes.TABLE_REJECTED,
-                        "lineage 声明了版本「" + version + "」，却没有任何一张属于它的表");
+                        "lineage 声明了版本「" + version + "」，却没有任何一张属于它的表（连 " + ABSENT_KEY
+                                + " 条目都没有）：它凭什么排在这个位置没有来源");
             }
         }
-        return new VersionTables(List.copyOf(lineage), Map.copyOf(tables), aliases);
+        return new VersionTables(List.copyOf(lineage), Map.copyOf(tables), aliases, Map.copyOf(absent));
+    }
+
+    /**
+     * 表条目的 {@value #ABSENT_KEY}：缺席理由。缺这个键就是「该随仓」，返回空；写了就**不许是空串**——
+     * 一句空理由与「没写」在报表上不可区分，而这两件事的后续动作相反（一个去补表，一个去看清单）。
+     */
+    private static java.util.Optional<String> absentReason(JsonNode node, Path manifestPath) {
+        JsonNode absentNode = node.get(ABSENT_KEY);
+        if (absentNode == null) {
+            return java.util.Optional.empty();
+        }
+        if (!absentNode.isTextual() || absentNode.asText().isBlank()) {
+            throw new TableRejected(XVersionCodes.TABLE_REJECTED,
+                    manifestPath + ": " + node.path("path").asText("") + " 的 " + ABSENT_KEY
+                            + " 必须是一句非空的缺席理由");
+        }
+        return java.util.Optional.of(absentNode.asText());
     }
 
     /**
