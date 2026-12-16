@@ -6,6 +6,7 @@ import net.fabricmc.loader.api.VersionParsingException;
 
 /**
  * 上游 {@code fabric-loader 0.15.11} 的 {@code net.fabricmc.loader.api.metadata.version.VersionComparisonOperator}。
+ * upstream: fabric-loader 0.15.11 net/fabricmc/loader/api/metadata/version/VersionComparisonOperator.java（常量顺序 + 每个常量的 test/min/max）
  *
  * <p><b>依据</b>：{@code fabric-loader-0.15.11-sources.jar} 里同名文件逐行对照（该 jar 的 sha256
  * 与 {@code tools/classgate/upstream/manifest.tsv} 的 {@code fabric-loader-0.15.11} 行一致：
