@@ -19,7 +19,13 @@ import java.io.IOException;
  *   <li>{@link #createInstance(String, Options)}：实现，default 方法照抄上游——先请
  *       {@link JavaLanguageAdapter#getClass(String, Options)} 取类，取到才往下走；取不到返回 {@code null}
  *       （上游就是返回 {@code null}，不是抛；模组侧按 null 分支走）。{@link IOException} 折成
- *       {@link LanguageAdapterException}，消息原文 {@code "I/O error!"}。</li>
+ *       {@link LanguageAdapterException}，消息原文 {@code "I/O error!"}。
+ *       <p><b>为什么「取不到类就返回 {@code null}」不改写成抛异常／{@link java.util.Optional}</b>：
+ *       上游方法签名是「返回 {@code Object}」，对「这个类在当前环境不适用」的答复就是 {@code null}；
+ *       {@code fabric-language-kotlin} 这类模组正是按 {@code null} 分支走的。改成抛异常会把「本该跳过」
+ *       变成「崩溃」，改成 {@code Optional} 则是改上游契约（调用方的字节码按 {@code Object} 调）。
+ *       所以保留上游原样的返回，并按仓库既有的垫片范围豁免登记（{@code check/RuleScanner#shimExempt}，
+ *       凭据是本类 javadoc 的 {@code upstream:} 行）。</li>
  *   <li>{@link #createInstance(Class, Options)}：抽象，由实现方给（上游同样只有声明）。</li>
  *   <li>{@link Options#getMissingSuperclassBehavior()}：实现，返回字段值；字段没有 setter——上游只允许
  *       经 {@link Options.Builder} 设置，这里照抄这个约束（多一个 setter 会让模组按上游不存在的能力分支）。</li>
