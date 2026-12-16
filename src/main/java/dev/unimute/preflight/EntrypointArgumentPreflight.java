@@ -45,7 +45,7 @@ public final class EntrypointArgumentPreflight {
             CapabilityGapCodes.Code.ENTRYPOINT_ARGUMENT_UNSUPPORTED.code();
 
     /** 入口点描述符不成立（加载器缺陷，不是能力缺口）。 */
-    public static final String CODE_DESCRIPTOR_MALFORMED = "ENTRYPOINT_DESCRIPTOR_MALFORMED";
+    public static final String CODE_DESCRIPTOR_MALFORMED = dev.unimute.failure.Refusals.ENTRYPOINT_DESCRIPTOR_MALFORMED;
 
     private static final String CONSTRUCTOR = "<init>";
     private static final String INITIALIZER = "<clinit>";
