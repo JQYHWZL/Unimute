@@ -1,0 +1,29 @@
+# 库命名空间：上游加载器「随包发给模组」的库，不是我们要实现的垫片。
+#
+# 为什么单独一张表：`HostIndexJarBuilder.SHIM_PREFIXES` 里有 `org/apache/`，它同时盖住
+#   * `org/apache/logging/**`（log4j —— 我们的垫片，也是 Minecraft 一侧提供的 API）
+#   * `org/apache/commons/**`（commons-lang3 / commons-io —— 上游加载器发给模组的库）
+# 判据只有一个前缀表时，这两族会被判成同一件事（「我们缺垫片」），而处置人完全不同：
+# 前者要补垫片，后者要在 --libs 里把库放进去。所以「哪些前缀属于库」必须是数据。
+#
+# 顺序：这张表在「垫片树没有这个类」之后才生效，在 MC 前缀与映射表之后才生效。
+# 也就是说，先答我们的垫片，再答目标版本里的 MC 类，最后才说「这是你少放的库」。
+#
+# 列：前缀<TAB>理由。理由为空的行会被拒绝加载（空理由等于把判据关掉）。
+org/apache/commons/	Forge/NeoForge 随包发给模组的 commons-lang3、commons-io；不是垫片面
+org/apache/maven/	上游构建期库，运行期出现说明制品把自己的依赖打进来了
+org/apache/http/	上游构建期库
+com/google/common/	Guava：Minecraft 一侧提供
+com/google/gson/	Gson：Minecraft 一侧提供
+com/google/errorprone/	Guava 的编译期注解，运行期不需要
+org/slf4j/	SLF4J：Minecraft 一侧提供
+org/jetbrains/	JetBrains 注解，编译期
+org/objectweb/	ASM：入口 jar 随包提供
+it/unimi/	fastutil：Minecraft 一侧提供
+org/joml/	JOML：Minecraft 一侧提供
+org/lwjgl/	LWJGL：Minecraft 一侧提供
+io/netty/	Netty：Minecraft 一侧提供
+com/mojang/serialization/	DataFixerUpper：Minecraft 一侧提供；不是 MC 类，映射表里也没有行
+com/mojang/math/	Mojang 的 math 库：Minecraft 一侧提供
+com/mojang/brigadier/	Brigadier：Minecraft 一侧提供
+com/mojang/datafixers/	DataFixerUpper 的旧包名
