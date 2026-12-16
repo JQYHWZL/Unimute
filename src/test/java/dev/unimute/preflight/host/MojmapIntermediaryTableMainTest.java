@@ -1,0 +1,79 @@
+package dev.unimute.preflight.host;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * 扫一张制品时，**嵌套 jar 必须让它停下来**，而不是被当成「这个 jar 里没有类」。
+ *
+ * <p>这个入口（{@code scanJar} / {@code readMembers}）只读外层条目。以前对 {@code .jar} 条目直接跳过：
+ * 嵌套里的类引用一条都不参与解析，报表却照样给出「引用 N 条、未解析 0 条」——跳过的东西变成了产品输入。
+ * 现在只有外层条目全读得完才产出，见到嵌套 jar 就带码拒绝（退出码 1、判决行在 stdout）。
+ *
+ * <p>正反两条都在这里：普通 jar 照旧扫得动并把「非 class 条目」数出来；带嵌套 jar 的那一件必须带码拒。
+ */
+class MojmapIntermediaryTableMainTest {
+
+    @Test
+    void ordinaryJarIsScannedAndNonClassEntriesAreCounted(@TempDir Path directory) throws IOException {
+        Path jar = directory.resolve("ordinary.jar");
+        jar(jar, List.of("fixture/Good.class", "META-INF/MANIFEST.MF"));
+
+        MojmapIntermediaryTableMain.Scan scan = MojmapIntermediaryTableMain.scanJar(jar);
+
+        assertTrue(scan.classes().contains("fixture/Good"),
+                "普通 jar 里的类必须进结果，实际：" + scan.classes());
+        assertEquals(1, scan.skippedEntries(),
+                "非 class 条目（MANIFEST）要数出来——「扫过了没算」与「压根没扫」必须分得开");
+    }
+
+    @Test
+    void nestedJarIsRefusedInsteadOfBeingSkipped(@TempDir Path directory) throws IOException {
+        Path jar = directory.resolve("nested.jar");
+        jar(jar, List.of("fixture/Good.class", "META-INF/jars/inner.jar"));
+
+        MojmapIntermediaryTableMain.NestedJarUnsupported refused = assertThrows(
+                MojmapIntermediaryTableMain.NestedJarUnsupported.class,
+                () -> MojmapIntermediaryTableMain.scanJar(jar),
+                "嵌套 jar 里的类读不到：不拒绝就会把「没看见」写成「没有」");
+
+        assertTrue(refused.getMessage().contains("META-INF/jars/inner.jar"),
+                "理由要点名那个嵌套条目，读日志的人才知道少的是哪一件：" + refused.getMessage());
+        assertEquals("MOJMAP_TABLE_SCAN_NESTED_JAR", MojmapIntermediaryTableMain.NESTED_JAR_CODE,
+                "判决行上的码名是消费方的唯一线索，改名要同时改文档与脚本");
+    }
+
+    /** 造一个 jar：{@code .class} 条目写真实类字节，其余条目写空内容（够 zip 用即可）。 */
+    private static void jar(Path file, List<String> entries) throws IOException {
+        try (java.io.OutputStream out = Files.newOutputStream(file);
+                java.util.jar.JarOutputStream jar = new java.util.jar.JarOutputStream(out)) {
+            for (String entry : entries) {
+                jar.putNextEntry(new java.util.jar.JarEntry(entry));
+                jar.write(entry.endsWith(".class") ? classBytes() : new byte[] {1});
+                jar.closeEntry();
+            }
+        }
+    }
+
+    private static byte[] classBytes() {
+        org.objectweb.asm.ClassWriter writer = new org.objectweb.asm.ClassWriter(0);
+        writer.visit(
+                org.objectweb.asm.Opcodes.V17,
+                org.objectweb.asm.Opcodes.ACC_PUBLIC,
+                "fixture/Good",
+                null,
+                "java/lang/Object",
+                null);
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+}

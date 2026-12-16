@@ -49,9 +49,45 @@ public final class MojmapIntermediaryTableMain {
                             + "      check --table <mojmap-intermediary-*.tiny> --jar <制品.jar> [--jar …]");
         }
         switch (args[0]) {
-            case "build" -> build(options(args));
-            case "check" -> check(options(args));
+            case "build" -> {
+                try {
+                    build(options(args));
+                } catch (NestedJarUnsupported nested) {
+                    System.out.println(NESTED_JAR_CODE + ": " + nested.getMessage());
+                    System.exit(EXIT_REFUSED);
+                }
+            }
+            case "check" -> {
+                try {
+                    check(options(args));
+                } catch (NestedJarUnsupported nested) {
+                    System.out.println(NESTED_JAR_CODE + ": " + nested.getMessage());
+                    System.exit(EXIT_REFUSED);
+                }
+            }
             default -> throw new IllegalArgumentException("不认识的子命令: " + args[0]);
+        }
+    }
+
+    /** 输入里的制品带着一张这一扫读不到的类表（嵌套 jar）时的退出码：拒绝，不是做完，也不是崩了。 */
+    static final int EXIT_REFUSED = 1;
+
+    /** 见到嵌套 jar 就拒绝时印的码名（与上面那个退出码同一行出现，读日志的人一眼可判）。 */
+    static final String NESTED_JAR_CODE = "MOJMAP_TABLE_SCAN_NESTED_JAR";
+
+    /**
+     * 扫到的制品里有嵌套 jar（Fabric 的 JiJ：{@code META-INF/jars/*.jar}）。
+     *
+     * <p>这一步只扫外层条目，而嵌套里的类引用一条都不参与解析——报表却照样给出
+     * 「引用 N 条、未解析 0 条」。跳过的东西就这么变成了产品输入（表和覆盖结论都按它写），
+     * 所以只有「外层条目全读得完」才产出，见到嵌套 jar 就带码拒绝。
+     */
+    static final class NestedJarUnsupported extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        NestedJarUnsupported(String artifact, String entry) {
+            super(artifact + " 里的 " + entry + " 是嵌套 jar，而这一步只扫外层条目："
+                    + "嵌套里的类引用会一条都不参与解析，报表却照样给出「全部解析到了」");
         }
     }
 
@@ -303,6 +339,10 @@ public final class MojmapIntermediaryTableMain {
             java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 java.util.zip.ZipEntry entry = entries.nextElement();
+                if (entry.getName().endsWith(".jar")) {
+                    // 嵌套 jar 里的类是这一扫的盲区：不拒绝就等于把「没看见」写成「没有」。
+                    throw new NestedJarUnsupported(jar.getFileName().toString(), entry.getName());
+                }
                 if (!entry.getName().endsWith(".class")) {
                     skipped++;
                     continue;
