@@ -725,7 +725,7 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 入口点全部跑完之后，`ModConfigLoading` 按 `<游戏目录>/config` 把每份 TOML 读进来挂到各自的 spec 上，
 `ForgeConfigSpec#isLoaded()` 从此答真值，`ConfigValue#get()` 答的是文件里的值。
 
-两处偏离写在这里，后来者不要当成缺陷重新「修」回去：
+三处偏离写在这里，后来者不要当成缺陷重新「修」回去：
 
 1. **配置未加载时 `ConfigValue#get`/`set` 走声明侧的值**：上游此时 `get`（开发环境）抛 `IllegalStateException`、
    `set` 抛 `NullPointerException`。原因：既有冻结用例
@@ -735,6 +735,9 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
    于是 `isLoaded()` 变成 `true`（值全默认）。我们的口径是：文件不存在就不加载，
    打一行 `CONFIG_FILE_ABSENT`（点名文件与目录），`isLoaded()` 保持 `false`，模组读到的仍是声明里的默认值。
    玩家看到的值与上游一致，差别只在「有没有凭空造一个文件」与「加载状态说不说实话」。
+3. **文件监听在「纠正 + 回写」之后才挂**：上游在 `reader` 里就挂上 `FileWatcher`，而我们读进来之后紧接着要按声明纠正并回写，
+   装早了就会监听到**自己这次写**，与回写并发时可能读到写了一半的文件（症状：值看起来回到默认值）。
+   CI 上 `ConfigFileTypeHandlerTomlTest` 撞到过一次（9 变回 4），所以改由 `ConfigFileTypeHandler#watch` 在回写之后挂。
 
 另记三条实现事实（不是缺口，但换人接手时容易踩）：
 

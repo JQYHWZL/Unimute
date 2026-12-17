@@ -229,6 +229,8 @@ public class ConfigTracker {
         config.setConfigData(configData);
         config.fireEvent(IConfigEvent.loading(config));
         config.save();
+        // 监听装在这之后：上面那一步 save 会把纠正后的文件写回，装早了就会监听到自己这次写（见 ConfigFileTypeHandler#watch）。
+        config.getHandler().watch(configBasePath, config, configData);
         record(Outcome.Kind.LOADED, config, "keys=" + configData.size() + " path=" + configPath);
     }
 

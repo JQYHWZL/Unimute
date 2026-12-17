@@ -29,8 +29,10 @@ import java.util.function.Function;
  * <p><b>本实现做了什么</b>：{@link #reader} 按上游那串 builder 造出真的 {@code CommentedFileConfig}——
  * {@code sync / preserveInsertionOrder / autosave / onFileNotFound / writingMode(REPLACE)} 六条一个不少，
  * 然后 {@code load()} 真的把盘上那份 TOML 读进来；解析失败按上游包成
- * {@link ConfigLoadingException}（现在会带行号与键，见下）；加载成功后挂进
- * {@code FileWatcher} 监听改动（这就是「玩家改完文件、游戏里值跟着变」的那条线）。
+ * {@link ConfigLoadingException}（现在会带行号与键，见下）。
+ * 文件监听（{@code FileWatcher}）由 {@link #watch} 在「纠正 + 回写」完成之后挂上——这就是
+ * 「玩家改完文件、游戏里值跟着变」的那条线，而它与上游的差别（上游在 {@code reader} 里就挂）
+ * 写在该方法的注释里：装早了会被我们自己的第一次回写触发一次重读，与回写并发时可能读到半个文件。
  *
  * <p><b>语法坏掉时不回落到默认值</b>：upstream 把 nightconfig 的 {@code ParsingException} 原样包进
  * {@link ConfigLoadingException}，读盘失败于是整条加载中止。我们也一样中止，并在这条异常的消息里点名
@@ -95,13 +97,27 @@ public class ConfigFileTypeHandler {
         } catch (ParsingException broken) {
             throw new ConfigLoadingException(config, broken, configPath);
         }
+        return configData;
+    }
+
+    /**
+     * 给一份已加载、已纠正、已回写的配置挂上文件监听（{@link ConfigWatcher}）。
+     *
+     * <p><b>为什么不在 {@link #reader} 里挂</b>（上游是在那里挂的）：读进来之后紧接着要做的是「按声明纠正」，
+     * 而纠正会把文件<b>回写</b>一遍——监听器在那一刻已经装好，就会被自己这次写触发一次重读。
+     * 重读与回写并发时可能读到写了一半的文件，于是配置看起来「回到默认值」。这不是理论风险：
+     * CI 上 `ConfigFileTypeHandlerTomlTest` 就撞到过一次（值 9 变回默认 4）。
+     * 所以监听改在「纠正 + 回写」完成之后装（由 {@code ConfigTracker#openConfig} 调），语义上仍是
+     * 「文件变了就重读并派发 {@code Reloading}」，只是不监听我们自己的第一次回写。
+     */
+    public void watch(Path configBasePath, ModConfig config, CommentedFileConfig configData) {
+        Path configPath = configBasePath.resolve(config.getFileName());
         try {
             FileWatcher.defaultInstance().addWatch(configPath, new ConfigWatcher(config, configData,
                     Thread.currentThread().getContextClassLoader()));
         } catch (IOException unwatchable) {
             throw new ConfigLoadingException(config, unwatchable, configPath);
         }
-        return configData;
     }
 
     /**
