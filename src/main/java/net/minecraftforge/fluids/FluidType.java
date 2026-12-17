@@ -42,6 +42,9 @@ import net.minecraftforge.common.SoundAction;
  * <p><b>另一个没实现的</b>：{@code isVanilla()} 要拿 {@code ForgeMod.WATER_TYPE}/{@code ForgeMod.LAVA_TYPE}
  * 两个 {@code RegistryObject} 做同一性比较，而 Forge 的流体注册项在我们的注册表里没有——判据缺输入，
  * 记缺口不假判（不能写成「永远 false」，那会让真实水/岩浆的流体被当自定义流体走错分支）。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class FluidType {
 
