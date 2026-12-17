@@ -4,7 +4,7 @@
 # update this file in the same commit that changes the table
 missing.total=1492
 missing.open=942
-extra.total=236
+extra.total=247
 extra.open=89
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
