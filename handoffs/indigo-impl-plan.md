@@ -88,8 +88,8 @@
 ## 附：这 39 类的来源与纪律
 
 **39 个全部是上游真有的类，我们自封的 0 个**。依据：
-1. 它们来自 `indigo/closure.tsv`——从真实 `fabric-api-0.92.2+1.20.1` jar 的引用图上求的闭包，逐个是 jar 里的 `.class`；
-2. `handoffs/fabric-api-overlapping-shims.tsv` 实测 `ours-only = 0`。
+1. 它们来自 `indigo/closure.tsv`——从真实 `fabric-api-0.92.12+1.20.1` jar 的引用图上求的闭包（本机语料只有 0.92.12 这一版），逐个是 jar 里的 `.class`；
+2. 可复算的一句：**这 39 个在 `fabric-api-0.92.12+1.20.1.jar` 的 53 个嵌套模块（1307 个 `net/fabricmc/fabric/**` 类）里，0 缺**（178 已独立复算过）。
 
 **因此不能破的线**：`net/**` 下只放上游真有的类与成员（CREW §7）。我们自己的辅助码（已存在的
 `dev/unimute/host/shims/{IndigoCapabilities,RendererAccessSupport}`）**一律留 `dev/unimute/**`**，由垫片 default 调过去；
