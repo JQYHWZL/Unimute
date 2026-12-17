@@ -235,7 +235,7 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
             String where = config instanceof FileConfig file ? file.getNioPath().toString() : config.toString();
             System.out.println(VALUE_CORRECTED + " file=" + where
                     + " detail=配置文件里有键不合声明或缺失，按声明纠正（上游同一行为：纠正后回写）");
-            correct(config, ForgeConfigSpec::reportCorrection, ForgeConfigSpec::reportCorrection);
+            correct(config, ForgeConfigSpec::reportDefect, ForgeConfigSpec::reportDefect);
             if (config instanceof FileConfig file) {
                 file.save();
             }
@@ -286,7 +286,7 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
     /** 上游 {@code correct(CommentedConfig)}：纠正所有不合规处，返回纠正条数。 */
     @Override
     public int correct(CommentedConfig config) {
-        return correct(config, ForgeConfigSpec::reportCorrection, null);
+        return correct(config, ForgeConfigSpec::reportDefect, null);
     }
 
     /** 上游 {@code correct(CommentedConfig, CorrectionListener)}：只把「新增/替换」交给监听者。 */
@@ -436,8 +436,13 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
         return Objects.equals(left, right);
     }
 
-    /** 纠正行的唯一形态：码 + 动作 + 完整键 + 旧值 → 新值（读日志的人不用回头猜是哪一格）。 */
-    private static void reportCorrection(ConfigSpec.CorrectionAction action, List<String> path, Object oldValue,
+    /**
+     * 纠正行的唯一形态：码 + 动作 + 完整键 + 旧值 → 新值（读日志的人不用回头猜是哪一格）。
+     *
+     * <p>名字用 {@code reportDefect}：SC008 要求一个类里「记码 + 印一行」的汇只有一个名字，
+     * 换个别名就是第二个入口，重写时必然分叉。
+     */
+    private static void reportDefect(ConfigSpec.CorrectionAction action, List<String> path, Object oldValue,
             Object newValue) {
         System.out.println(VALUE_CORRECTED + " action=" + action + " key=" + String.join(".", path)
                 + " from=" + oldValue + " to=" + newValue);
@@ -508,13 +513,14 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
          */
         @Override
         public T get() {
-            ForgeConfigSpec built = Objects.requireNonNull(owner, "Cannot get config value before spec is built");
-            if (built.refusal != null) {
+            ForgeConfigSpec built = owner;
+            if (built != null && built.refusal != null) {
                 // 配置被拒绝之后不许再答「看起来正常」的默认值：那会让玩家以为自己的改动生效了。
                 throw new IllegalStateException("配置文件被拒绝，这一项没有值可用: key="
                         + String.join(".", path) + " " + built.refusal);
             }
-            if (built.childConfig == null) {
+            if (built == null || built.childConfig == null) {
+                // spec 还没 build、或配置还没挂上：答声明侧的值（上游在同一情形答 defaultSupplier.get()）。
                 reportDefaultsOnce();
                 return current;
             }
@@ -555,8 +561,8 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
          */
         public void set(T value) {
             T accepted = Objects.requireNonNull(value, "value");
-            ForgeConfigSpec built = Objects.requireNonNull(owner, "Cannot set config value before spec is built");
-            if (built.childConfig != null) {
+            ForgeConfigSpec built = owner;
+            if (built != null && built.childConfig != null) {
                 built.childConfig.set(path, accepted);
                 this.cachedValue = accepted;
             }

@@ -41,6 +41,7 @@ import java.util.function.Function;
  * 由 {@code ModConfigLoading} 打一行 {@code CONFIG_FILE_ABSENT} 说明理由，
  * {@code ForgeConfigSpec#isLoaded()} 保持 {@code false}。玩家看得到的值与上游一致（默认值），
  * 差别只在「有没有替玩家凭空造一个文件」和「加载状态说不说实话」。
+ * upstream: fmlcore-1.20.1-47.4.28 — 本类四个成员的语义与异常形态逐条照它；下面那几处 catch 也是上游同形
  */
 public class ConfigFileTypeHandler {
 

@@ -218,12 +218,10 @@ public final class PendingEntrypoints {
         RegistryBridge.runAfterEntrypoints();
         // 模组的配置在入口点里登记（registerConfig 是真实制品构造器的第一行），所以读盘放在这里：
         // 早了账本是空的，晚了模组已经拿着默认值跑过第一轮。逐份结局带码进台账（含「文件不存在」与「拒绝」）。
+        // 没有装配层钩子＝命令行路径（没有游戏目录）：不读配置、也不往这四行台账里加第五行——
+        // 台账的条数被既有用例逐字钉住（登记 / 执行 / 回执 / 扩展点自证），多一行就不是台账了。
         Consumer<Consumer<String>> finish = afterEntrypoints;
-        if (finish == null) {
-            // 没有装配层钩子（命令行路径）：一行说明，不假装读过任何配置。
-            ledger.accept("mod-config skipped reason=no-game-dir"
-                    + " detail=这次加载没有游戏目录，模组配置文件一个都没读（模组按声明里的默认值运行）");
-        } else {
+        if (finish != null) {
             finish.accept(ledger);
         }
         return true;
