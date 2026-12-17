@@ -1,0 +1,96 @@
+# Indigo impl 面：分阶段计划（**不写代码**，先定可判定目标）
+
+口径：此前的「impl 面不建、遇调用带码拒绝」改为**要建**；但**不许一次摊开**，每阶段一个可判定目标。
+
+## 0. 集合与计数（先对齐，后面所有数字都从这里来）
+
+- `tools/classgate/shims/fabric/renderer-api/capability-split.tsv` 里 `verdict=host-lacks-capability` 共 **44 行**；
+- 其中 **5 行不是 impl、也不是「要补」**——它们是 **fabric-loader 的类型、我们树里已经有**：
+  `net/fabricmc/api/Environment`、`net/fabricmc/api/ClientModInitializer`、`net/fabricmc/loader/api/FabricLoader`、
+  `net/fabricmc/loader/api/ModContainer`、`net/fabricmc/loader/api/metadata/ModMetadata`
+  （依据：`handoffs/fabric-api-overlapping-shims.tsv` 与 `capability-split.tsv` 里这 5 行 `in_shim_tree=YES`，它们是闭包里被 Indigo 引用到的 loader 面，不是 Indigo 实现）。
+- **所以要补的是 39 个类（= 44 − 5），不是 44。** 三阶段计数：**阶段① 12 / 阶段② 7 / 阶段③ 20 = 39**。
+
+- 与 `indigo/closure.tsv` 的关系：`closure.tsv` 是**闭包全集 63 行**（从 `AbstractBlockRenderContext` 出发沿 `net/fabricmc/**` 引用扩出来的所有类，含已在树里的 `api/Environment`、`api/util/TriState` 等）；
+  `capability-split.tsv` 的 44 行是其中 `host-lacks-capability` 的那一档；再扣掉 5 个「已有但当时被判成 capability」的 loader 类型，得到**要建的 39**。三个数不是同一个集合，别互相顶替。
+
+## 阶段① 顶点/四边形发射（**12 类**）
+
+`net/fabricmc/fabric/impl/client/indigo/renderer/`：
+
+| 类 | 成员数 |
+| --- | --- |
+| `mesh/MutableQuadViewImpl` | 49 |
+| `mesh/QuadViewImpl` | 39 |
+| `mesh/EncodingFormat` | 5 |
+| `mesh/MeshBuilderImpl` / `MeshBuilderImpl$Maker` / `MeshImpl` | 4 / 1 / 2 |
+| `helper/GeometryHelper` / `GeometryHelper$1` | 13 / 0 |
+| `helper/NormalHelper` | 10 |
+| `helper/TextureHelper` / `TextureHelper$VertexModifier` | 1 / 1 |
+| `render/BlockRenderInfo` | 8 |
+
+**完成判据（全部可脚本化）**：
+1. 上述 12 个名字 `HostClassLoader.shimBytes(...)` **取得到字节**（现在全空）；
+2. `capability-split.tsv` 对应 12 行 `in_shim_tree` 由 `NO` 变 `YES`；
+3. `ShimSurfaceCompletenessTest` 仍 `missing=0 / extra=0`（我们补的是上游真有的成员，不是自造面）；
+4. `iris-prediction.tsv` 里 **`fails-at-*` 的条数不增加**（该文件只有三档 verdict：`resolvable-now` / `resolved-by-artifact-own-copy` / `fails-at-injection`，**没有 `fails-at-link`**——本阶段不动 `fails-at-injection` 那 2 条）。
+
+**离渲染生效还有多远**：本阶段只让「四边形能被编码成顶点数据」这件事有实现；**渲染仍不生效**——
+`AbstractBlockRenderContext` 还不存在（阶段③），Indigo 的 `Renderer` 实例（`IndigoRenderer`）也还没有，所以此时任何 Fabric 模型仍然走不到我们的编码器。
+
+**不做的边界**：不碰 GL/shader；不自造顶点格式（`EncodingFormat` 之外）；`QuadEmitter.square` 这类依赖 `Direction` 常量的成员仍走缺口码。
+
+## 阶段② 材质与 sprite（**7 类**）
+
+| 类 | 成员数 | 归属理由 |
+| --- | --- | --- |
+| `renderer/material/MaterialViewImpl` | 29 | 阶段①的 `QuadViewImpl.material()` 的返回类型 |
+| `renderer/material/MaterialFinderImpl` | 10 | `Renderer#materialFinder` 的实现 |
+| `renderer/material/RenderMaterialImpl` | 4 | 材质的不可变载体 |
+| `renderer/helper/ColorHelper` | 5 | 顶点色 / `TriState` 折算 |
+| `impl/renderer/SpriteFinderImpl` / `$Node` / `$SpriteFinderAccess` | 4 / 0 / 1 | **`api/renderer/v1/model/SpriteFinder.get` 的唯一实现**，且**它依赖原版图集索引**（`class_1059`）——**不是「因为它属于 indigo」**（它包名在 `impl/renderer/`，不在 `impl/client/indigo/renderer/`） |
+
+**完成判据**：
+1. 7 行 `in_shim_tree=YES`、`shimBytes` 可取；
+2. `MaterialFinder.find()` 不再抛 `SHIM_MEMBER_UNIMPLEMENTED`；
+3. **`SpriteFinder.get` 的判据要写成「真调用路径不抛」，并写明前置**：上游链路是
+   `SpriteFinder.get(atlas)` → `SpriteFinderImpl.get` → `checkcast SpriteFinderImpl$SpriteFinderAccess`
+   → `invokeinterface fabric_spriteFinder()`，而 `SpriteFinderAccess` 是 fabric 自己的
+   `SpriteAtlasTextureMixin` **注入到原版 `class_1059`（SpriteAtlasTexture）** 上的（这是阶段②的**前置依赖**，归 L4 的 mixin 落地）。
+   **只补 impl 会让「带码拒绝」变成 `checkcast` 处的 `ClassCastException`**——即从我们的缺口码变成别人家的运行期崩溃，**这比缺口更贵**。
+   所以在 mixin 未落地前，本阶段只交**字节级**结论（7 行 `YES` + 字节可取），运行证据归 172。
+4. `iris-prediction.tsv` 的 **`fails-at-*` 归零**；同时把 **`resolved-by-artifact-own-copy` 单列（17 条）**——
+   那是 iris 自己 JiJ 打进来的 fabric-api 模块（本来就能解析），**制品自带 ≠ 我们提供**，不许算进「我们补齐了」。
+
+**离渲染生效还有多远**：材质与 sprite 索引就位后，四边形能带正确材质与贴图坐标，但**仍没有上下文去驱动**（阶段③）；渲染依旧不生效。
+
+**不做的边界**：不重建图集（重织由原版负责，我们只做索引）；不实现特殊材质（`Renderer#materialById` 的非标准材质）。
+
+## 阶段③ 渲染上下文（**20 类**）
+
+| 类 | 成员数 | 说明 |
+| --- | --- | --- |
+| `renderer/render/AbstractBlockRenderContext` / `$1` / `$2` / `$BakedModelConsumerImpl` | 14 / 1 / 1 / 3 | **Iris 那条 `@Mixin(targets=…)` 的目标类** |
+| `renderer/render/AbstractRenderContext` | 9 | 上面的基类 |
+| `renderer/aocalc/AoCalculator` / `$1`、`AoConfig`、`AoFace` / `$Vertex2Float` / `$WeightFunction`、`AoFaceData`、`AoVertexClampFunction`、`VanillaAoHelper` | 9/0、6、9/1/1、0、2、3 | AO 整族 |
+| `renderer/IndigoRenderer` | 6 | `Renderer` 接口的实现 |
+| `impl/client/indigo/Indigo` / `Indigo$1`、`IndigoMixinConfigPlugin` | 12/0、8 | 入口与 mixin 配置插件 |
+| `impl/renderer/RendererAccessImpl`、`VanillaModelEncoder` | 4 / 3 | `RendererAccess.INSTANCE` 的实体；「原版模型 → 四边形」编码 |
+
+**完成判据（两段，别混）**：
+1. **字节/链接级（本计划能自证）**：20 行 `in_shim_tree=YES`、`shimBytes` 可取；`AbstractBlockRenderContext` 能被 define；
+   `iris-prediction.tsv` 那 **2 条 `fails-at-injection`**（iris 与 oculus 各一条 `@Mixin(targets=…AbstractBlockRenderContext)`）
+   从「目标类不存在」变为「目标类存在」；
+2. **运行期（归 172 / 渲染组，不在本计划验收）**：`atlas=12` + `Preparing spawn area` 单调 + 无 `Exception in thread "main"`；Iris 侧出现 `injection applied`。
+
+**不做的边界**：不建 39 之外的上下文（item 侧上下文若不在清单里就不建）；AO 先照上游算法用现成 helper、不做性能优化；不接 Iris 自己的 shader 管线。
+
+## 附：这 39 类的来源与纪律
+
+**39 个全部是上游真有的类，我们自封的 0 个**。依据：
+1. 它们来自 `indigo/closure.tsv`——从真实 `fabric-api-0.92.2+1.20.1` jar 的引用图上求的闭包，逐个是 jar 里的 `.class`；
+2. `handoffs/fabric-api-overlapping-shims.tsv` 实测 `ours-only = 0`。
+
+**因此不能破的线**：`net/**` 下只放上游真有的类与成员（CREW §7）。我们自己的辅助码（已存在的
+`dev/unimute/host/shims/{IndigoCapabilities,RendererAccessSupport}`）**一律留 `dev/unimute/**`**，由垫片 default 调过去；
+不许在 `net/fabricmc/**` 下多出任何 `EXTRA`，也不许靠「加一行登记」把它抹平。
