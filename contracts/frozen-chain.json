@@ -4128,5 +4128,29 @@
     "changed" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" ],
     "removed" : [ ],
     "reason" : "批：conform 回归修复（#824）——混入类自己不算「外来包私有类型」，不再把它复制成副本（修掉 159 条合入被拒与 TaggedChoice 没长上 implements）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java；挂 CLS-004"
+  }, {
+    "seq" : 377,
+    "version" : "1.2.404",
+    "manifestSha256" : "129aca33a89fe4fa0d38a4dd6bc82f98fbe7550c537d0298055faddff44fa278",
+    "anchorSha256" : "80029741b5b06e2a21cbfbbeb1f3a05901388360cf3a3c506fb4af8edfb38ed4",
+    "previousEntrySha256" : "bfb361d73819d525e11848c25281fadb5e465cff003b8b574b773d76f988642b",
+    "commit" : "c49e9412198611e1896c469d2e1fce943bb7c6ba",
+    "parentCommit" : "a462d86228ffebf0644d6756401bc239554a38d1",
+    "added" : [ "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" ],
+    "removed" : [ ],
+    "reason" : "接口 Mixin 挂父接口 + 类字面量放行（#828）：接口型混入的成员改为挂到目标类实现的父接口上，处理器里的类字面量不再按「外来类型」拒绝；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java；挂 CLS-004"
+  }, {
+    "seq" : 378,
+    "version" : "1.2.404",
+    "manifestSha256" : "129aca33a89fe4fa0d38a4dd6bc82f98fbe7550c537d0298055faddff44fa278",
+    "anchorSha256" : "80029741b5b06e2a21cbfbbeb1f3a05901388360cf3a3c506fb4af8edfb38ed4",
+    "previousEntrySha256" : "aafd7431cd6148c86891cd09d062a7d07713afa97d10389e66f6bd8b19bffcb9",
+    "commit" : "c49e9412198611e1896c469d2e1fce943bb7c6ba",
+    "parentCommit" : "a462d86228ffebf0644d6756401bc239554a38d1",
+    "added" : [ "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" ],
+    "removed" : [ ],
+    "reason" : "接口 Mixin 挂父接口 + 类字面量放行（#828 @c1cf7ea73）：新增 inject/InterfaceMixinAdoption（把混入类声明的父接口挂到宿主类或宿主接口；包私有父接口不挂也不复制、带 MERGE_FOREIGN_TYPE_INACCESSIBLE 印一行）；MixinMerge 对 ldc 本族类且 public 放行，NEW/CHECKCAST/INSTANCEOF/ANEWARRAY 与包私有类字面量维持拒绝；InjectionEngine 接线（接口采纳在输出校验之前）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java；挂 CLS-004"
   } ]
 }
