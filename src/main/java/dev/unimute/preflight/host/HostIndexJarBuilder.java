@@ -2038,15 +2038,14 @@ public final class HostIndexJarBuilder {
             int fromSource = sourceClass.methods().size() + sourceClass.fields().size();
             sourceMembers += fromSource;
             String mapped = naming.classNameOrSame(sourceClass.name());
-            int[] inProduct = product.get(mapped);
-            if (inProduct == null) {
-                // 类本身缺失已由上面那条闸门点名；这里再记一遍只会把同一件事算成两笔账。
-                continue;
-            }
+            // 产物里没有这个类时记 0 条成员：缺类本身已由上面那条闸门点名，这里只回答「它的成员进来了几条」。
+            // 写成 getOrDefault 而不是 null 守卫，是因为「查不到就跳过」会把「成员一个都没进来」静默掉。
+            int[] inProduct = product.getOrDefault(mapped, new int[2]);
             int emitted = inProduct[0] + inProduct[1];
             productMemberCount += emitted;
             if (emitted < fromSource) {
-                memberGaps.computeIfAbsent(packageOf(mapped), key -> new ArrayList<>())
+                memberGaps
+                        .computeIfAbsent(packageOf(mapped), key -> new ArrayList<>())
                         .add(sourceClass.name() + " -> " + mapped + " 源 " + fromSource + " / 产物 " + emitted);
             }
         }
