@@ -4116,5 +4116,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java" ],
     "removed" : [ ],
     "reason" : "L4 conform 五档归位：#822 把「搬不了」的五档收拢成一个常量，本批同时登记 MERGE_FOREIGN_TYPE_INACCESSIBLE（LedgerCodes 常量 + 它自己的人话表一条）并把产出点指过去（TransformRejectionCode 加枚举值、InnerClassConforming.REJECTION 改指新码、用例断言换名）；登记与产出点同批——MERGE_SELF_TYPE_REFERENCE 是自引用、MERGE_FOREIGN_TYPE_INACCESSIBLE 是「访问不到别人的类型」，两件事不许共用一个码；另加一条台账码自检用例（反射全部 String 常量，每个都必须在 describe 里有非空人话）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java、src/test/java/dev/unimute/failure/LedgerCodesDescriptionTest.java；挂 CLS-004"
+  }, {
+    "seq" : 376,
+    "version" : "1.2.403",
+    "manifestSha256" : "f4578b1bac55aae4f5529b8821f4298c28dc6f100b08fc96f5db37bb375e4cad",
+    "anchorSha256" : "468d7b36acf92367da9bccdbb88e6ade4a46ab6467388476ffdcb3cc437aa6f1",
+    "previousEntrySha256" : "c0b976aad4c4ab8af055cdbdaea511a32fe3f4faef1bb563871d1470226fa06e",
+    "commit" : "854c7093f3a9008a01afef444d260b2bf2e09f80",
+    "parentCommit" : "50af1e6d94daf425f4af2846c75cd75d75517787",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" ],
+    "removed" : [ ],
+    "reason" : "批：conform 回归修复（#824）——混入类自己不算「外来包私有类型」，不再把它复制成副本（修掉 159 条合入被拒与 TaggedChoice 没长上 implements）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java；挂 CLS-004"
   } ]
 }

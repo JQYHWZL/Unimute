@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.402",
+  "frozenVersion" : "1.2.403",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "L4 conform 五档归位：#822 把「搬不了」的五档收拢成一个常量，本批同时登记 MERGE_FOREIGN_TYPE_INACCESSIBLE（LedgerCodes 常量 + 它自己的人话表一条）并把产出点指过去（TransformRejectionCode 加枚举值、InnerClassConforming.REJECTION 改指新码、用例断言换名）；登记与产出点同批——MERGE_SELF_TYPE_REFERENCE 是自引用、MERGE_FOREIGN_TYPE_INACCESSIBLE 是「访问不到别人的类型」，两件事不许共用一个码；另加一条台账码自检用例（反射全部 String 常量，每个都必须在 describe 里有非空人话）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java、src/test/java/dev/unimute/failure/LedgerCodesDescriptionTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/failure/LedgerCodesDescriptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java" ],
+    "reason" : "批：conform 回归修复（#824）——混入类自己不算「外来包私有类型」，不再把它复制成副本（修掉 159 条合入被拒与 TaggedChoice 没长上 implements）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1923,6 +1923,11 @@
     "added" : [ "src/test/java/dev/unimute/failure/LedgerCodesDescriptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批：conform 回归修复（#824）——混入类自己不算「外来包私有类型」，不再把它复制成副本（修掉 159 条合入被拒与 TaggedChoice 没长上 implements）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2471,6 +2476,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MergeArgHandlerTest.java" : [ "aMemberTheMixinDoesNotDeclareIsRefusedInsteadOfSilentlySkipped", "instanceArgHandlerIsMergedIntoTheHostByMemberName" ],
     "src/test/java/dev/unimute/inject/injectAt/MergedReceiverTypeTest.java" : [ "declares", "mergedInstanceHandlerIsInvokedOnTheHostClass", "mergedStaticHandlerTakesTheHostTypeWhereTheMixinUsedToBe", "overwriteBodyDoesNotKeepTheMixinInLambdaCallSites", "visitFieldInsn", "visitInvokeDynamicInsn", "visitLdcInsn", "visitMethodInsn", "visitTypeInsn" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java" : [ "aHostWithoutAnInitialiserGainsOneCarryingTheMergedBody", "aStaticInitialiserThatUsesLocalSlotsIsRefusedWithItsOwnCode", "frames", "invokeHostInited", "invokeNames", "mergingTheSameMixinTwiceInlinesTheBodyOnce", "theStaticInitialiserOfTheMixinRunsInsideTheHostInitialiser", "visitFieldInsn", "visitFrame", "visitMaxs", "withoutTheStaticInitialiserTheSameFixtureReadsNullAndThrows" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" : [ "aHandlerTouchingItsOwnPackagePrivateFieldDoesNotForkTheMixinIntoACopy", "aRealForeignPrivateTypeInTheSameFixtureIsStillConformed", "run", "visitFieldInsn", "visitMethodInsn", "visitTypeInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java" : [ "aHandlerWritingItsOwnNonFinalFieldIsMerged", "aShadowWriteWithMutableIsHonouredByDroppingTheHostFieldFinal", "aShadowWriteWithoutMutableIsRefused", "finalBitOf", "hostFieldFlags", "hostFieldIsFinal", "writeMethod" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java" : [ "aPackagePrivateInterfaceIsRefusedWithItsOwnCode", "droppingTheCopyFailsTheLinkInsteadOfSilentlyRunning", "runHandler", "theCopyKeepsTheAccessFlagsOfTheSourceInsteadOfWideningThem", "theMergedBodyStopsReferringToTheModLoaderPrivateType", "theMergedHandlerRunsWithTheCopyInTheHostLoader", "visit", "visitFieldInsn", "visitMethodInsn", "visitTypeInsn", "withoutTheModuleClassTableTheSameFixtureThrowsTheOriginalIllegalAccessError", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java" : [ "aHandlerMergedIntoAClassHostStaysAClassMember", "aHandlerMergedIntoAnInterfaceHostIsRegisteredAsAnInterfaceMember" ],
@@ -4519,6 +4525,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java",
     "sha256" : "b8119ad3fb3630948ab4fecb49501b39c451c998cfad5782ba2e51e80f58128c"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java",
+    "sha256" : "b48973a3adaa3669b2e22d4675a2d6ed3c657bf887e03064ba27b88875ad335e"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java",
     "sha256" : "ca39728d6b458415632040123228ca50ea99bc30d3171521ae27c765ef0843c5"
