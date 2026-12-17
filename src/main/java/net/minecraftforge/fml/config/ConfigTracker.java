@@ -43,7 +43,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p><b>同名文件冲突照上游拒绝</b>（{@link #trackConfig}：{@code Detected config file conflict} +
  * {@code RuntimeException("Config conflict detected!")}）：两个模组的配置写到同一个文件时，谁先谁后都是错的，
  * 让它们共用一个文件等于让一个模组读写另一个模组的键。
- * upstream: fmlcore-1.20.1-47.4.28 — 本类的成员与两步（读 / 摘）的顺序逐条照它；closeConfig 的 null 守卫也是上游同形
+ * <p><b>{@code upstream:} 凭据的范围</b>：{@link #closeConfig} 的 {@code configData == null} 提前返回是上游同形
+ * （上游 {@code closeConfig} 的第一句就是「没有已加载的数据就什么都不做」）；{@link #loadConfigs} 里逐份兜住
+ * {@code ConfigLoadingException} 的那处 catch 是<b>我们的口径</b>（上游让异常穿出去、整场加载中止），
+ * 它不吞信息：异常被折成 {@link Outcome} 交给 {@code ModConfigLoading} 落成带码的拒绝行。
+ * upstream: fmlcore-1.20.1-47.4.28
  */
 public class ConfigTracker {
 

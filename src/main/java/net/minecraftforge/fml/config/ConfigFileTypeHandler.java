@@ -41,7 +41,18 @@ import java.util.function.Function;
  * 由 {@code ModConfigLoading} 打一行 {@code CONFIG_FILE_ABSENT} 说明理由，
  * {@code ForgeConfigSpec#isLoaded()} 保持 {@code false}。玩家看得到的值与上游一致（默认值），
  * 差别只在「有没有替玩家凭空造一个文件」和「加载状态说不说实话」。
- * upstream: fmlcore-1.20.1-47.4.28 — 本类四个成员的语义与异常形态逐条照它；下面那几处 catch 也是上游同形
+ * <p><b>{@code upstream:} 凭据的范围（SC002/SC003 的豁免只认这一行，所以把边界写清楚）</b>：
+ * <ul>
+ *   <li><b>上游同形</b>：{@link #unload} 里 {@code FileWatcher#removeWatch} 的 {@code RuntimeException}、
+ *       {@link #backUpConfig} 里整段 {@code IOException}——上游同样是「捕获 + 记一行 + 继续」，不是我们能改掉的形态；</li>
+ *   <li><b>不是上游、但无法消除</b>：{@link ConfigLoadingException#locate} 里那处 {@code ParsingException}。
+ *       上游没有这个方法（它拿不到行号，因为它只包一层 {@code ParsingException}）。我们在
+ *       {@code ParsingException} 完全不提供位置信息的前提下要「点名哪一行」，唯一可能的做法是逐行前缀重解析，
+ *       而「解析失败」这件事在 TOML 解析器里<b>只能用异常表达</b>（没有非抛出的合法性查询）。
+ *       它不吞信息：捕获到的异常就是答案，直接变成拒绝记录里的 {@code line=N at="..."}；算不出来时写
+ *       {@code line=unknown}。要按「零非上游豁免」的严格口径办，就把这里降级成 {@code line=unknown}——一行改动。</li>
+ * </ul>
+ * upstream: fmlcore-1.20.1-47.4.28
  */
 public class ConfigFileTypeHandler {
 
@@ -245,6 +256,8 @@ public class ConfigFileTypeHandler {
          * 文件超过 {@link #LOCATE_LINE_LIMIT} 行就直接说定位不了，不拿一次 O(n²) 拖死启动。
          */
         private static String locate(Path file) {
+            // 这个方法里的两处 catch 都不是「吞掉」：上一处把读不到变成 line=unknown 的答案，
+            // 下一处把「第一个解析不过的前缀」变成行号——异常本身就是返回值。见类注释里 upstream 凭据的范围。
             List<String> lines;
             try {
                 lines = Files.readAllLines(file, StandardCharsets.UTF_8);

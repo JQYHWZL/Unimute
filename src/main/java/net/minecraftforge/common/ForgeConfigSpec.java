@@ -505,11 +505,20 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
         }
 
         /**
-         * 当前值。
+         * 当前值——<b>三态必须分清</b>（下一个人踩的就是把它们混成一个判断）：
          *
-         * <p>上游：配置挂上了就从那份配置里按路径取值（带缓存）；没挂上就 {@code defaultSupplier.get()}。
-         * 我们同一口径，只有一处差别写在这里而不是藏着：没挂上时答的是声明侧的值
-         * （默认值，除非有人 {@link #set} 过），而上游是「每次都重新问供应者」——对常量供应者两者相同。
+         * <ol>
+         *   <li><b>spec 还没 {@code build()}</b>（{@code owner == null}）：答声明侧的值（默认值，或 {@link #set} 写过的）。
+         *       上游在这一态连 {@code spec} 都没有、会抛；本仓既有用例就是「声明完立刻取值」，
+         *       所以这里不抛，但仍不撒谎——它答的确实是声明里的值。</li>
+         *   <li><b>已 build、配置还没挂上</b>（{@code childConfig == null}）：同样答声明侧的值，
+         *       并留一行 {@link ForgeConfigSpec#DEFAULTS_ONLY}（一次运行一行）。
+         *       这与上游「配置文件不存在」时的取值一致。</li>
+         *   <li><b>配置已挂上</b>（{@code childConfig != null}）：从那份配置按路径取值（带缓存，
+         *       {@code afterReload} 清）；解析不出该键时按上游 {@code getOrElse} 答默认值。</li>
+         * </ol>
+         *
+         * <p>另外：配置被拒绝（{@link #onConfigRefused}）之后这一态既不是默认值也不是文件值——直接抛，见方法体。
          */
         @Override
         public T get() {
