@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.410",
+  "frozenVersion" : "1.2.411",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "361v：#844 宿主索引成员覆盖对账（判据改成逐类包含、产物多出单列；上一版用两侧总数相等，产物合法增补会误红）；HostIndexJarBuilder 加成员侧覆盖对账并把 :2042 的 SC003 改成 getOrDefault 删掉静默跳过分支，scripts/host-index.sh 加成员数自证与 --verify（scripts/** 不在冻结根）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
+    "reason" : "#853：链的终点是 JDK 类型时解析面走到头——判据改成「问 JVM，且只对 ModuleLayer.boot() 拥有的包开」；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1963,6 +1963,11 @@
     "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#853：链的终点是 JDK 类型时解析面走到头——判据改成「问 JVM，且只对 ModuleLayer.boot() 拥有的包开」；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2527,6 +2532,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java" : [ "aHandlerMergedIntoAClassHostStaysAClassMember", "aHandlerMergedIntoAnInterfaceHostIsRegisteredAsAnInterfaceMember" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java" : [ "probe", "theInterfaceOfTheMixinReachesTheHostTogetherWithItsImplementation", "visit", "withoutTheInterfaceOnTheMixinTheHostDoesNotImplementIt" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" : [ "aMemberNamedWithItsDescriptorIsRefusedAtTheCommonExit", "anOrdinaryLegalNamePassesTheSameExit", "twoMixinsWithTheSameHandlerSignatureBothGetLegalNames" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java" : [ "aMemberDeclaredByAPlatformTypeIsAcceptedAndRemappedToTheHost", "aMemberThePlatformDoesNotDeclareIsStillRefused", "aMissingMemberOnOurOwnNonPlatformTypeIsStillRefused", "visitMethodInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" : [ "aClassLiteralOfANonPublicMixinIsStillRefused", "aClassLiteralOfAPublicMixinIsMergedAndResolvableAtRuntime", "aTypeInstructionOnTheMixinClassIsStillRefused", "run", "visitLdcInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" : [ "anExplicitOrdinalInjectsExactlyOneSite", "handlerCalls", "visitMethodInsn", "withoutOrdinalEveryMatchingCallSiteGetsTheInjection" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointFirstMatchTest.java" : [ "call", "multiCandidateEndpointTakesTheFirstAndSaysWhichOne", "singleCandidateEndpointWritesNoSelectionNote" ],
@@ -4620,6 +4626,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java",
     "sha256" : "16622dc4a6d98e0efbb4c2fc316db61c263d34bcd4be8abc7f6fded9c3ad0344"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java",
+    "sha256" : "ae5227bf60d899657cfcf0d04e6dcc327066e5c6ad63c4268af6fdd76af6487a"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java",
     "sha256" : "74baef2c1930d0bf9a92fe15ad68f6d8237824e37a4f73089ff0d595cb5a4bf0"
