@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.408",
+  "frozenVersion" : "1.2.409",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#834：生成器不许把仓库当缺省输出目录——forge_patch_census.py 去掉 --out 的仓库缺省、不给就退 2、--in-place 才是显式写回，另加 HandoffOutputStaysOutOfRepoTest（四向判据，CI 可跑）与 README 一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
-    "changed" : [ ],
+    "reason" : "361u 并入两笔（分两段写）：第一段 #838：注入产物落盘取证（HostClassLoader/HostPatchDump 接线，加 HostPatchDumpInjectionTest）；第二段 #840：接口 Mixin 的继承成员与采纳覆盖面（InjectionEngine/InterfaceMixinAdoption/MixinMerge 增量，加 InterfaceMixinAdoptionCoverageTest 与 MixinInheritedMemberTest），并把既有冻结用例 InterfaceMixinAdoptionTest 的 adopt 加一个 modClasses 形参、夹具补空 public 接口——形参连带、五条断言一条未动；两笔三点口径零交集；新增 3 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java、src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java；逐条变更 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java（cbf926832ee386b108beae968c8717b1e67df4c62bbfa17da4da499521876a10 → f101a3e9cf9628de70757e2cbba193ec5be3af0ea0342bc4224bb3b4356ae72d）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1953,6 +1953,11 @@
     "added" : [ "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "361u 并入两笔（分两段写）：第一段 #838：注入产物落盘取证（HostClassLoader/HostPatchDump 接线，加 HostPatchDumpInjectionTest）；第二段 #840：接口 Mixin 的继承成员与采纳覆盖面（InjectionEngine/InterfaceMixinAdoption/MixinMerge 增量，加 InterfaceMixinAdoptionCoverageTest 与 MixinInheritedMemberTest），并把既有冻结用例 InterfaceMixinAdoptionTest 的 adopt 加一个 modClasses 形参、夹具补空 public 接口——形参连带、五条断言一条未动；两笔三点口径零交集；新增 3 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java、src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java；逐条变更 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java（cbf926832ee386b108beae968c8717b1e67df4c62bbfa17da4da499521876a10 → f101a3e9cf9628de70757e2cbba193ec5be3af0ea0342bc4224bb3b4356ae72d）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2430,6 +2435,7 @@
     "src/test/java/dev/unimute/host/patch/DonorResourceResolutionTest.java" : [ "aPackageRelativeOnlyLayoutIsNotWhatWeLookFor", "text", "thePublishedLayoutIsFoundByRootRelativeNames" ],
     "src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java" : [ "aSecondPatchOnAnAlreadyPatchedClassIsRefused", "anEmptyPatchListInstallsNothingSoVanillaBytesStayUntouched", "bothPatchesSurviveOneInstallAndTheCapabilityOneSurvivesAlone", "theFourRecipesLandOnTheTwoRootClassesAndNothingElse" ],
     "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java" : [ "aMissingDonorIsRefusedWithTheCodeInsteadOfBeingSkipped", "captureOut", "clearInstalledTable", "targetClassesAreTheTablesTargetClassesVerbatim", "theTableRowReallyLandsTheDonorMemberOnTheTargetClass", "withoutDonorArtifactsNothingIsInstalledAndTheLineSaysSo" ],
+    "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java" : [ "aGeneratedClassWritesOnlyTheAfterSide", "bothSidesAreWrittenWhenTheClassExistsInTheHostJar", "listing", "nothingIsWrittenWhileTheSwitchIsOff", "restoreProperty" ],
     "src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java" : [ "aRealRewritePrintsChangedTrueWithTwoDifferentFingerprints", "aRewriteThatKeepsTheContentPrintsChangedFalseAndDumpsBothSides", "captureOut", "clearSwitchAndTable", "nothingPatchedSaysNoneInsteadOfStayingSilent", "switchOffPrintsNothingAtAll", "theNoneLineAlsoDisappearsWhenTheSwitchIsOff" ],
     "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java" : [ "capabilityStateIsPerItemStackInstance", "itemStackGrowsExactlyTheTwoGetCapabilityRecipes", "thePatchedItemStackIsAcceptedByTheJvm", "theRecipeKeyIsTheSameTripleShapeForAllThreeRootClasses" ],
     "src/test/java/dev/unimute/host/patch/ProgrammaticDonorLookupTest.java" : [ "patchingTheRealVanillaBytesGrowsTheMemberTheJvmWillSee", "theDonorDeclaresExactlyTheMembersTheTableRowAsksFor", "theLabelResolvesThroughThePublishedNameTablePath", "thePublishedNameTableCoversThePatchTableBecauseOfTheProgrammaticEntry", "theSelfEvidenceLineNamesTargetMemberAndSource", "theTableRowNamesTheProgrammaticDonorAndItsMembers" ],
@@ -2460,6 +2466,7 @@
     "src/test/java/dev/unimute/inject/InjectionGroupEngineTest.java" : [ "groupMaxExceededWithdrawsEveryAppliedRowOfTheClass", "groupMinUnmetWithdrawsEveryAppliedRowOfTheClass", "groupMinZeroIsRefusedAtParseTimeLikeUpstream", "groupWhoseMembersAllLandIsApplied", "handlerWithoutGroupAnnotationIsNotPartOfAnyGroup", "method", "unsetMinStillRequiresOneInjectionLikeUpstreamGetMinRequired" ],
     "src/test/java/dev/unimute/inject/InjectionPlanParserTest.java" : [ "accessorGetterProducesFieldPlan", "accessorHandlerShapeThatIsNeitherGetterNorSetterIsRejected", "accessorWithoutExplicitFieldNameAndWithoutAUsablePrefixIsRejected", "accessorWithoutExplicitFieldNameIsDerivedFromTheMethodPrefix", "atKindUnsupportedByThisAnnotationIsRejected", "atShiftOutsideTheVocabularyIsRejected", "bareNameWithNoOverloadIsAModFault", "classWithoutMixinAnnotationIsRejected", "declarationAnnotationIsNotTreatedAsInjection", "injectAtShiftIsReadIntoTheInjectionPoint", "injectBareNameSelectorExpandsToEveryOverload", "injectHeadProducesPlanWithTargetMethodDescriptorAndAt", "injectJumpProducesJumpPlan", "injectRemapElementIsInert", "injectSliceIsCarriedIntoThePlan", "injectTargetClassAbsentIsRejected", "injectTargetMethodAbsentIsRejected", "injectUnknownAtLiteralIsRejected", "injectWithoutAtDefaultsToHead", "injectWithoutSliceCarriesNoWindow", "mixinWithoutTargetsIsRejected", "modifyArgIndexElementIsRejected", "modifyArgInvokeKeepsAtOrdinal", "modifyConstantWithNonConstantAtKindIsRejected", "modifyVariableIndexSelectorIsRejected", "modifyVariableStoreProducesPlan", "oneRejectedHandlerDoesNotDiscardTheOthers", "overwriteTargetMethodAbsentIsRejected", "overwriteUsesHandlerMethodAsTarget", "plansAreSortedByTargetClassRegardlessOfDeclarationOrder", "redirectInvokeProducesPlanWithAtTarget", "redirectInvokeWithoutTargetIsRejected", "sliceEndpointWithUnsupportedKindIsRejected", "unmappedMethodAnnotationIsRejected" ],
     "src/test/java/dev/unimute/inject/InjectionSurfaceWriterTest.java" : [ "artifactNameCannotEscapeTheDirectory", "noDirectoryWritesNothingAndSaysSo", "theRealReaderSeesTheSameRewritesWeWrote" ],
+    "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java" : [ "anInterfaceWhoseAbstractMethodNobodyProvidesIsNotAdopted", "anInterfaceWhoseAbstractMethodTheMixinProvidesIsAdopted", "anInterfaceWhoseBytesAreUnknownIsNotAdopted", "write" ],
     "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java" : [ "aClassMixinWhoseHostIsAClassAddsTheInterfaceTheSameWay", "aClassWithoutTheMixinAnnotationTouchesNothing", "aPrivateParentInterfaceIsRefusedInsteadOfCopied", "accessOf", "anInterfaceMixinAddsItsParentInterfaceToTheHostInterface", "anInterfaceTheHostAlreadyHasIsNotAddedTwice", "visit", "write" ],
     "src/test/java/dev/unimute/inject/InvokerFactoryShapeTest.java" : [ "eachCaseSynthesizesItsOwnHost", "handlerReturningSomeOtherTypeIsRefusedWithTheSameCode", "nonStaticHandlerForAConstructorFactoryIsRefusedWithThatExactCode", "wellShapedStaticFactoryIsApplied" ],
     "src/test/java/dev/unimute/inject/LandingTristateTest.java" : [ "chosenSideWinsAndLoserIsRecordedWithTheChoice", "differentCodeWithoutChoiceRefusesAndNamesTheFirstDiff", "falsificationOneOperandApartIsNeverMerged", "handledBy", "handlerMethodsWritten", "sameCodeIsHeldOnceAndBothApiNamesSurvive", "uncomputablePayloadIsALoaderDefectNotAConflict" ],
@@ -2511,6 +2518,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" : [ "aHandlerTouchingItsOwnPackagePrivateFieldDoesNotForkTheMixinIntoACopy", "aRealForeignPrivateTypeInTheSameFixtureIsStillConformed", "run", "visitFieldInsn", "visitMethodInsn", "visitTypeInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java" : [ "aHandlerWritingItsOwnNonFinalFieldIsMerged", "aShadowWriteWithMutableIsHonouredByDroppingTheHostFieldFinal", "aShadowWriteWithoutMutableIsRefused", "finalBitOf", "hostFieldFlags", "hostFieldIsFinal", "writeMethod" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java" : [ "aPackagePrivateInterfaceIsRefusedWithItsOwnCode", "droppingTheCopyFailsTheLinkInsteadOfSilentlyRunning", "runHandler", "theCopyKeepsTheAccessFlagsOfTheSourceInsteadOfWideningThem", "theMergedBodyStopsReferringToTheModLoaderPrivateType", "theMergedHandlerRunsWithTheCopyInTheHostLoader", "visit", "visitFieldInsn", "visitMethodInsn", "visitTypeInsn", "withoutTheModuleClassTableTheSameFixtureThrowsTheOriginalIllegalAccessError", "write" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" : [ "aMemberDeclaredOnlyInTheModuleClassTableIsResolvedAndRemappedToTheHost", "aMemberNobodyDeclaresSaysEveryLinkHadBytes", "aMemberWhoseChainHasNoBytesSaysHowFarWeProbed", "anInvokeInterfaceKeepsTheInterfaceAsOwner", "visitMethodInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java" : [ "aHandlerMergedIntoAClassHostStaysAClassMember", "aHandlerMergedIntoAnInterfaceHostIsRegisteredAsAnInterfaceMember" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java" : [ "probe", "theInterfaceOfTheMixinReachesTheHostTogetherWithItsImplementation", "visit", "withoutTheInterfaceOnTheMixinTheHostDoesNotImplementIt" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" : [ "aMemberNamedWithItsDescriptorIsRefusedAtTheCommonExit", "anOrdinaryLegalNamePassesTheSameExit", "twoMixinsWithTheSameHandlerSignatureBothGetLegalNames" ],
@@ -4346,6 +4354,9 @@
     "path" : "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java",
     "sha256" : "90f42942efb7c8d71fe7c0f91b2b82fb01a4f51b1acf100e1a70c8e382fc2da0"
   }, {
+    "path" : "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java",
+    "sha256" : "9a8639a34003f90556f987821270e555bf17cb4f9155480c913ab104154daad7"
+  }, {
     "path" : "src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java",
     "sha256" : "6b9392702c62863e04ae391cbfc61ed197e864d7411657d3ca90292b92afce48"
   }, {
@@ -4436,8 +4447,11 @@
     "path" : "src/test/java/dev/unimute/inject/InjectionSurfaceWriterTest.java",
     "sha256" : "f6c8cfde3b3bfee13255a5907f6dc7711670d9f1666463b617ddf0f00a046d53"
   }, {
+    "path" : "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java",
+    "sha256" : "9e07ded677e2cf4b902f23273db1d348d750585107465d34443cdcc9ebe721a9"
+  }, {
     "path" : "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java",
-    "sha256" : "cbf926832ee386b108beae968c8717b1e67df4c62bbfa17da4da499521876a10"
+    "sha256" : "f101a3e9cf9628de70757e2cbba193ec5be3af0ea0342bc4224bb3b4356ae72d"
   }, {
     "path" : "src/test/java/dev/unimute/inject/InvokerFactoryShapeTest.java",
     "sha256" : "bba14c84df8b83075585b8cc8eb2fad215a93732b2d2c615ac88d69628e86580"
@@ -4588,6 +4602,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java",
     "sha256" : "61534269ce5df0c564fe333a166d5c9087061b8894a8863d7d2c48b8dc6971d0"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java",
+    "sha256" : "23d56cfd0cc8ef234c664cd8cba05f2a540895e7fddc5424f5341e20decdc6fc"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java",
     "sha256" : "a06a139d85971ec51c34ad957006cd802afe3fa486d9f8ae9323a4e2419ad998"

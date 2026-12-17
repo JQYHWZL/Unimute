@@ -4188,5 +4188,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
     "removed" : [ ],
     "reason" : "#834：生成器不许把仓库当缺省输出目录——forge_patch_census.py 去掉 --out 的仓库缺省、不给就退 2、--in-place 才是显式写回，另加 HandoffOutputStaysOutOfRepoTest（四向判据，CI 可跑）与 README 一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java；挂 CLS-004"
+  }, {
+    "seq" : 382,
+    "version" : "1.2.409",
+    "manifestSha256" : "9e0f63b58a9e132ab2c63a69d32891065dbdf0d3a1b120119aada1f5bb1de050",
+    "anchorSha256" : "d8da6c1467fecf4284ef0f830cbdb2e33cc75a9e4af76f06b1075927f4242740",
+    "previousEntrySha256" : "3affbc328286aa5f4cf313234200ae361a9975c33a0bea4fa16190f44c0d98bd",
+    "commit" : "3a27a3b5a6419d39888cc1439c320603f5c8fcb5",
+    "parentCommit" : "54bb16d013283d1c252dade2be051376cbaef61d",
+    "added" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" ],
+    "removed" : [ ],
+    "reason" : "361u 并入两笔（分两段写）：第一段 #838：注入产物落盘取证（HostClassLoader/HostPatchDump 接线，加 HostPatchDumpInjectionTest）；第二段 #840：接口 Mixin 的继承成员与采纳覆盖面（InjectionEngine/InterfaceMixinAdoption/MixinMerge 增量，加 InterfaceMixinAdoptionCoverageTest 与 MixinInheritedMemberTest），并把既有冻结用例 InterfaceMixinAdoptionTest 的 adopt 加一个 modClasses 形参、夹具补空 public 接口——形参连带、五条断言一条未动；两笔三点口径零交集；新增 3 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java、src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java；逐条变更 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java；挂 CLS-004"
   } ]
 }
