@@ -186,9 +186,23 @@ def main(argv: list[str]) -> int:
     if args.selfcheck:
         return selfcheck(mappings, args.host)
     if args.klass:
-        internal = args.klass.replace(".", "/")
-        print(mappings.classes.get(internal, "<未取到>"))
-        return 0
+        # 嵌套类：表里内部名是 `Outer$Inner`，源码写的是 `Outer.Inner`。
+        # 从最右侧开始把连续的点逐个换成 $（原始名先试，逐层外扩），命中即止。
+        pieces = args.klass.split(".")
+        candidates = []
+        for cut in range(len(pieces), 0, -1):
+            candidates.append(".".join(pieces[:cut]) + ("$" + "$".join(pieces[cut:]) if cut < len(pieces) else ""))
+        seen = set()
+        for candidate in candidates:
+            internal = candidate.replace(".", "/")
+            if internal in seen:
+                continue
+            seen.add(internal)
+            if internal in mappings.classes:
+                print(mappings.classes[internal])
+                return 0
+        print("<未取到>")
+        return 1
     if args.member:
         owner, name, descriptor = args.member
         owner_internal = owner.replace(".", "/")
