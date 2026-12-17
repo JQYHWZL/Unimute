@@ -58,9 +58,14 @@ class ModConfigCodesFamilyTest {
     void theTwoObservationCodesAreHostCodesAndNotRefusals() {
         assertTrue(HostCodes.all().contains(LOADED), "观测码在 HostCodes 里：" + LOADED);
         assertTrue(HostCodes.all().contains(FILE_ABSENT), "观测码在 HostCodes 里：" + FILE_ABSENT);
-        assertTrue(HostCodes.describe(LOADED).orElse("").contains("观测"), "它的人话要说明这是观测：" + LOADED);
-        assertTrue(HostCodes.describe(FILE_ABSENT).orElse("").contains("不是拒绝"),
-                "「文件不存在」不是拒绝，人话里必须说清：" + FILE_ABSENT);
+        assertTrue(HostCodes.describe(LOADED).orElse("").contains("读进来并挂上"),
+                "它的人话要说清配置真的生效了：" + LOADED);
+        assertTrue(HostCodes.attribution(LOADED).orElse("").contains("观测"),
+                "它必须是观测档（不进拒绝码表、不进缺口桶）：" + LOADED);
+        assertTrue(HostCodes.describe(FILE_ABSENT).orElse("").contains("不存在"),
+                "「文件不存在」是人话要说清的事实：" + FILE_ABSENT);
+        assertTrue(HostCodes.attribution(FILE_ABSENT).orElse("").contains("不是拒绝"),
+                "「文件不存在」不是拒绝，归因档位必须说清：" + FILE_ABSENT);
         assertTrue(!Refusals.declaredCodes().contains(LOADED),
                 "观测码不许进拒绝码表——那会把「读到了」算成一次判决：" + LOADED);
         assertTrue(!Refusals.declaredCodes().contains(FILE_ABSENT),

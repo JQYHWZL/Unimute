@@ -4272,5 +4272,17 @@
     "changed" : [ ],
     "removed" : [ ],
     "reason" : "四个配置码归位：按「会不会单独出现在判决行上」分两族——MOD_CONFIG_PARSE_BROKEN / MOD_CONFIG_LOAD_FAILED 的产出点是 REFUSED 判决行，进 Refusals + DECLARED_CODES + CodeLabels（Owner.MOD_DEFECT 过渡处置，人话写死「配置文件不是模组自带的，改它的是玩家或整合包」）+ 导出器重出 docs/refusal-codes.json；CONFIG_LOADED / CONFIG_FILE_ABSENT 是普通日志行，进 HostCodes（describe + attribution「观测」），不进拒绝码表；ModConfigCodes 四个常量值全部指回各自那一族的 L1 常量，本类不再持有字面量；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java；挂 CLS-004"
+  }, {
+    "seq" : 389,
+    "version" : "1.2.416",
+    "manifestSha256" : "df089476f690c5d70795241257eb5b8bbae3e7aa5c2998bc099fc53942939530",
+    "anchorSha256" : "ef4e09bc05d33eedfb0a8493e813a3210039f7a5b660ae435dde95632a159b0e",
+    "previousEntrySha256" : "0592795906f246064f2a2e499c5571def25f098149e9adb8ad5e5aa998833e5d",
+    "commit" : "f3d50acc9fcf6d183fb0d97db81750f6f8bd9c5d",
+    "parentCommit" : "f81521dbb538c4b155be7ed0c4cebcb72336e5d8",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java" ],
+    "removed" : [ ],
+    "reason" : "四码归位修正：产出点 ConfigTracker.java:255 的两处裸串改成引用 Refusals 常量（RefusalTableAlignmentGuardTest#productionSitesReferenceConstantsNotBareStrings 抓到的正是它），并修正用例把观测码的判据从 describe 改到 attribution（「观测」那一档在 attribution 里，不在人话里）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java；挂 CLS-004"
   } ]
 }
