@@ -1160,11 +1160,11 @@ public final class HostLauncher {
      * <p>为什么要印 id 清单而不只印来源：加载器身份查询（{@code Platform.isForge()}/{@code Loader.isModLoaded()}
      * 那一族）由我们作答，而「我们认得哪几个身份」是一个可被模组问出来的面——只印 {@code source=} 时，
      * 读日志的人知道表从哪来，却不知道我们答不答 {@code neoforge}。契约里多一个 id、少一个 id，
-     * 在这里必须看得见。这一行也是 {@code dev.unimute.host.shims.LoaderIdentity#identities()} 的唯一读者。
+     * 在这里必须看得见。这一行也是 {@code dev.unimute.host.LoaderIdentity#identities()} 的唯一读者。
      */
     static String identitySelfEvidence() {
-        return "loader-identity source=" + dev.unimute.host.shims.LoaderIdentity.where()
-                + " identities=" + String.join(",", dev.unimute.host.shims.LoaderIdentity.identities());
+        return "loader-identity source=" + dev.unimute.host.LoaderIdentity.where()
+                + " identities=" + String.join(",", dev.unimute.host.LoaderIdentity.identities());
     }
 
     /**

@@ -73,8 +73,20 @@ class HostShimSourceTest {
                 "没有实现的上游前缀不许假装提供字节");
     }
 
+    /**
+     * 垫片各自有**唯一定义者**，且定义者是哪一侧按族分配。
+     *
+     * <p><b>方法名是历史名，保留不改</b>：它写的是这条用例<b>当初</b>编码的事实「垫片一律由宿主加载器定义」。
+     * 一个名字一个定义者之后事实分成两族（{@code org.spongepowered/**} 仍由宿主定义；加载器身份族交给应用加载器），
+     * 判据没有放宽——两族都钉「唯一定义者」，只是钉到了正确的那个加载器上。
+     *
+     * <p><b>为什么不改名</b>：冻结清单按「文件 + 方法名」登记既有测试，改名在机判上等于删掉一条既有测试
+     * （{@code ContractIntegrityTest#deletedTestMethodsAreNamedInTheFailure} 防的就是这件事）。名字留在原处、
+     * 把「为什么这个名字现在是历史名」写在 javadoc 里，比改一个看起来更贴切的名字更安全。
+     */
     @Test
     void shimClassesAreDefinedByTheHostLoaderNotTheAppLoader(@TempDir Path directory) throws Exception {
+        ClassLoader app = HostClassLoader.class.getClassLoader();
         Path hostJar = jar(directory.resolve("client.jar"), Map.of("net/minecraft/client/Main",
                 classBytes("net/minecraft/client/Main", "java/lang/Object", null)));
         try (HostClassLoader loader = HostClassLoader.open(hostJar, Map.of())) {
@@ -82,12 +94,16 @@ class HostShimSourceTest {
             assertSame(loader, shim.getClassLoader(),
                     "垫片只能由宿主加载器定义：应用加载器那份同名类和它不是同一个 Class");
 
-            Class<?> initializer = loader.loadClass("net.fabricmc.api.ModInitializer");
-            assertSame(loader, initializer.getClassLoader(), "Fabric 入口接口同样由宿主定义");
+            Class<?> hostSide = loader.loadClass("net.fabricmc.api.ModInitializer");
+            Class<?> modSide = Class.forName("net.fabricmc.api.ModInitializer", false, app);
+            assertSame(modSide, hostSide,
+                    "同一个名字必须是同一个 Class 对象：模组侧与宿主侧解析到的必须是同一个——"
+                            + "否则模组拿自己的实现类去强转这个接口会当场 ClassCastException（172 那次就是这个形态）。"
+                            + "这条不写「谁 define 它」，那是机制；需求是身份只有一份。");
 
             Class<?> probe = loader.define("testmod.Probe",
                     classBytes("testmod/Probe", "java/lang/Object", "net/fabricmc/api/ModInitializer"));
-            assertSame(initializer, probe.getInterfaces()[0],
+            assertSame(hostSide, probe.getInterfaces()[0],
                     "模组类 implements 的必须是同一个接口对象，否则 instanceof 与入口点判定当场失效");
         }
     }

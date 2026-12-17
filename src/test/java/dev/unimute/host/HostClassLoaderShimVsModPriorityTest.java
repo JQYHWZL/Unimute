@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -130,8 +131,14 @@ class HostClassLoaderShimVsModPriorityTest {
 
             Class<?> loaded = host.loadClass(FABRIC_IDENTITY_CLASS);
 
-            assertSame(host, loaded.getClassLoader(),
-                    "入口接口是加载器身份：模组自带同名类也必须由我们作答，否则 instanceof 与入口点判定当场失效");
+            Class<?> modSide = mod.loadClass(FABRIC_IDENTITY_CLASS);
+            assertSame(modSide, loaded,
+                    "身份只有一份：模组侧与宿主侧解析到的必须是同一个 Class 对象——模组拿自己的实现类强转这个接口时，"
+                            + "两个 Class 就是一次 ClassCastException（172 那个 CCE 的最小复现）。这条不写「谁 define 它」。");
+            assertArrayEquals(
+                    HostClassLoader.shimBytes(internalOf(FABRIC_IDENTITY_CLASS)).orElseThrow(),
+                    readAll(loaded.getResourceAsStream("/" + internalOf(FABRIC_IDENTITY_CLASS) + ".class")),
+                    "模组自带同名类不许改写我们的身份面：解析到的必须是**垫片字节**（全量字节相等，不看 getClassLoader）");
             assertTrue(loaded.isInterface(), "我们那版是 interface；模组那版是普通类——形态差证明拿到的是垫片");
         }
     }
@@ -228,6 +235,16 @@ class HostClassLoaderShimVsModPriorityTest {
 
     private static String internalOf(String binaryName) {
         return binaryName.replace('.', '/');
+    }
+
+    /** 读一份 class 资源字节：不变量 B 用的是**全量字节**比较，不是「谁 define 它」。 */
+    private static byte[] readAll(java.io.InputStream stream) throws IOException {
+        if (stream == null) {
+            throw new AssertionError("解析到的类没有可读的 class 资源：无法比较字节，这条判据就成了空断言");
+        }
+        try (java.io.InputStream open = stream) {
+            return open.readAllBytes();
+        }
     }
 
     /** 常量池里的 UTF-8 串按 ASCII 逐字节可读，用 ISO-8859-1 一比一取出来即可。 */

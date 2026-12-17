@@ -164,7 +164,7 @@ public final class Refusals {
      * 版本声明表（{@code contracts/version-identity.json}）读不到，或表里没有要问的那个身份。
      *
      * <p>为什么归加载器缺陷：这张表是我们的契约，模组只是问「你是什么版本」。表缺、表坏、表里没这一行，
-     * 都是我们自己没准备好，不是模组写错。产出点见 {@code dev.unimute.host.shims.LoaderIdentity}：
+     * 都是我们自己没准备好，不是模组写错。产出点见 {@code dev.unimute.host.LoaderIdentity}：
      * {@code versionOf(String)}（表里没有该 id）与 {@code readContract()}（表根本没找到）。
      */
     public static final String VERSION_IDENTITY_ABSENT = "VERSION_IDENTITY_ABSENT";
