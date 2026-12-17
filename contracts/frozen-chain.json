@@ -4332,5 +4332,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java" ],
     "removed" : [ ],
     "reason" : "#870 换头：拒绝理由点名写入者方法 + JVMS 分叉（非 static final 只认 <init>），并补两条断言；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java；挂 CLS-004"
+  }, {
+    "seq" : 394,
+    "version" : "1.2.421",
+    "manifestSha256" : "5f60e752595165e0ee2f99bcc4ee2137b5e4ce8245e9e56237df2f91a17413b8",
+    "anchorSha256" : "08a852fc924440eeb58e8020540727681f148dc238de2ed38e72b252d1838412",
+    "previousEntrySha256" : "b74ba5665810d7232c288464fcc6f4b5d8e4b744b8f34fbe7e9d691865c5f81d",
+    "commit" : "de970de95b503ffa4bc66cec117293c5fcfa1bba",
+    "parentCommit" : "4c33f56b40ec72829c18de4dfae783030b880693",
+    "added" : [ "contracts/test-ratchet.json", "src/main/java/dev/unimute/contract/TestFreezeSurface.java", "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ],
+    "reason" : "CLS-016 冻结面划分：新增 TestFreezeSurface（测试面两侧的判定本体：前缀侧逐字节冻结、其余按包级棘轮）、TestSurfacePartitionTest（划分完整性 + 两侧都有人 + 拿掉一个包必生孤儿的证伪 + 棘轮单调）、contracts/test-ratchet.json（65 个包 / 777 个 java 文件 / 3130 条 @Test 名字，由 tools/gen-test-ratchet.sh 从本树生成）。本笔不改冻结行为，src/test 仍整目录逐字节冻在清单里。新增 3、变更 0、移除 0。"
   } ]
 }
