@@ -4212,5 +4212,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
     "removed" : [ ],
     "reason" : "361v：#844 宿主索引成员覆盖对账（判据改成逐类包含、产物多出单列；上一版用两侧总数相等，产物合法增补会误红）；HostIndexJarBuilder 加成员侧覆盖对账并把 :2042 的 SC003 改成 getOrDefault 删掉静默跳过分支，scripts/host-index.sh 加成员数自证与 --verify（scripts/** 不在冻结根）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java；挂 CLS-004"
+  }, {
+    "seq" : 384,
+    "version" : "1.2.411",
+    "manifestSha256" : "68bcbc23c39866ee9a53d01505aed252ce42af3000f92ae9a6b2ee8ad6eb99f5",
+    "anchorSha256" : "aa84fe18f19c6514ef180e0dc47a92c883b93bfd18ff36803d56510d50359274",
+    "previousEntrySha256" : "517241c25f575206f5c01a6e64de24db34b651ebde790ddef6cd63e8de4a10b4",
+    "commit" : "6d764e79183b0447834f47bb86d50def50a0ee58",
+    "parentCommit" : "42e1833771403e4a1fb9af31a05d754acf4a1d47",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java" ],
+    "removed" : [ ],
+    "reason" : "#853：链的终点是 JDK 类型时解析面走到头——判据改成「问 JVM，且只对 ModuleLayer.boot() 拥有的包开」；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java；挂 CLS-004"
   } ]
 }
