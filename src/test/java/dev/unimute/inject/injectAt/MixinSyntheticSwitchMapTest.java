@@ -133,6 +133,46 @@ class MixinSyntheticSwitchMapTest {
                 "副本落在宿主包下，实际 " + sink.keySet());
     }
 
+    /**
+     * 反向用例（Captain 要求）：`<clinit>` 里写了、**另一个方法里也写**的类仍要拒。
+     *
+     * <p>它证明判据不是「只要有 `<clinit>` 写就放行」——危险的是**运行期**那次写：两边会分着改同一份状态。
+     */
+    @Test
+    void aClassThatWritesInClinitAndAgainAtRuntimeIsStillRefused() {
+        MixinMerge.Result result = merge(clinitThenMutable());
+
+        MixinMerge.Refused refused = assertInstanceOf(MixinMerge.Refused.class, result,
+                "<clinit> 写过之后运行期还会写的类不许复制");
+        assertTrue(refused.reason().contains("运行期写静态字段"),
+                "理由要点名这一档，实际 " + refused.reason());
+    }
+
+    /** 夹具：`<clinit>` 里赋值，`bump()` 里再赋值一次。 */
+    private static byte[] clinitThenMutable() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        writer.visit(Opcodes.V21, Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC, TABLE, null, "java/lang/Object", null);
+        writer.visitField(Opcodes.ACC_STATIC, "$SwitchMap", "[I", null, null).visitEnd();
+        MethodVisitor clinit = writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.visitCode();
+        clinit.visitInsn(Opcodes.ICONST_1);
+        clinit.visitIntInsn(Opcodes.NEWARRAY, Opcodes.T_INT);
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, TABLE, "$SwitchMap", "[I");
+        clinit.visitInsn(Opcodes.RETURN);
+        clinit.visitMaxs(0, 0);
+        clinit.visitEnd();
+        MethodVisitor bump = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "bump", "()V", null, null);
+        bump.visitCode();
+        bump.visitInsn(Opcodes.ICONST_2);
+        bump.visitIntInsn(Opcodes.NEWARRAY, Opcodes.T_INT);
+        bump.visitFieldInsn(Opcodes.PUTSTATIC, TABLE, "$SwitchMap", "[I");
+        bump.visitInsn(Opcodes.RETURN);
+        bump.visitMaxs(0, 0);
+        bump.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
     @Test
     void aClassThatWritesStaticStateAtRuntimeIsStillRefused() {
         MixinMerge.Result result = merge(mutableState());
