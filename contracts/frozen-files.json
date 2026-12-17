@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.404",
+  "frozenVersion" : "1.2.406",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "接口 Mixin 挂父接口 + 类字面量放行（#828 @c1cf7ea73）：新增 inject/InterfaceMixinAdoption（把混入类声明的父接口挂到宿主类或宿主接口；包私有父接口不挂也不复制、带 MERGE_FOREIGN_TYPE_INACCESSIBLE 印一行）；MixinMerge 对 ldc 本族类且 public 放行，NEW/CHECKCAST/INSTANCEOF/ANEWARRAY 与包私有类字面量维持拒绝；InjectionEngine 接线（接口采纳在输出校验之前）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" ],
-    "changed" : [ ],
+    "reason" : "361o 修正：RegistryBridgeFailedInitTest 的「第二次取用」前提要真的触发初始化——getDeclaredFields 不触发 <clinit>，改成读一个静态字段；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java（dab3d70d68d70b574bbe166533980d94dacc1ef422716f16f7b92e3275d25a4c → 7e8e447c4954f8b445f4a156b37b5cc7911ff5a34bc87dda64d589046d97bfdc）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1933,6 +1933,16 @@
     "added" : [ "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "测试运行期可见面（重切重放）：build.gradle 把 libs/minecraft-1.20.1-intermediary.jar 加进 testImplementation（只测试运行期、绝不 implementation，jar 与 compileOnly/testCompileOnly 同一份 sha256 34d604be…），并补原版类 <clinit> 需要的 vendored logging-1.1.1.jar 与 slf4j-api-2.0.1.jar；build.gradle 变了要重算 loader 摘要，contracts/compat.json 由 CompatContract.write 重出（verify problems=[]）；EventWiringTest 的「荷载造不出」改成显式构造（只看得见 bootstrap 的加载器），HostPipelineTest 夹具形参改 Object、断言改成「派发真的发生」；RegistryBridge 捕 LinkageError 让同一进程里第二次取已初始化失败的类也给带码 Absent（产品缺陷，配专测 RegistryBridgeFailedInitTest）；新增 1 / 变更 4 / 移除 0；逐条新增 src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java；逐条变更 build.gradle、contracts/compat.json、src/test/java/dev/unimute/host/EventWiringTest.java、src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java" ],
+    "changed" : [ "build.gradle（73ec844c0b07212fee53a76ba8962ff51fe8c6185372c87ae74512eb0f1c9071 → 247072db5bbd49509da7d2f1c378f8957db49d1545ba8f5719b900aff8c7c4f3）", "contracts/compat.json（60145c05585bdba52d8278453364bc2f0ff27e3247eccbb67cc26d2f5c516874 → 539269e2aab05dc1dec77402c83fc11a2c880f9c6f0cf9c846ac834310aa9b9f）", "src/test/java/dev/unimute/host/EventWiringTest.java（f865df0c80a49e5c9829b366b85203469c8ac49bd4cdaf6996d9acc79abe6da7 → 16ad4087c23b8ac6382a3df132c193b21ebe59855b34c3bee21ea2aa6acd23f7）", "src/test/java/dev/unimute/host/HostPipelineTest.java（ace0e2f94c8a2ab7cdf8f44cbdfe54b582738dbb53edc642904cd7cd6d626bff → 4a479990c42147394294ede05ea2a6b6b431b4ae14e1010eabaa2a5d170da9ba）" ],
+    "removed" : [ ]
+  }, {
+    "reason" : "361o 修正：RegistryBridgeFailedInitTest 的「第二次取用」前提要真的触发初始化——getDeclaredFields 不触发 <clinit>，改成读一个静态字段；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java（dab3d70d68d70b574bbe166533980d94dacc1ef422716f16f7b92e3275d25a4c → 7e8e447c4954f8b445f4a156b37b5cc7911ff5a34bc87dda64d589046d97bfdc）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2320,6 +2330,7 @@
     "src/test/java/dev/unimute/host/RefusedReportVerdictDerivationTest.java" : [ "aRowNobodyNamedStillCarriesRefusalEvidence", "everyRefusedRowCanBeRecomputedFromItsOwnDetails" ],
     "src/test/java/dev/unimute/host/RegisterNowLandingTest.java" : [ "aRegistrationThatCannotReachTheVanillaRegistryLeavesANamedGapInsteadOfDisappearing", "install", "nothingIsReportedAsLandedWhenTheVanillaRegistryIsAbsent", "registeringWithoutAFactoryOrNameIsRefusedLoudly", "reset", "theValueFactoryIsNotCalledWhenTheLandingCannotHappen" ],
     "src/test/java/dev/unimute/host/RegistryAccountingTest.java" : [ "executableOnlyFixtureHasNoBlockedSite", "matchedSitesSplitIntoExecutableAndBlocked", "named", "summaryAcceptsAPartitionThatAddsUp", "summaryRefusesAMatchedCountItsPartitionDoesNotAddUpTo" ],
+    "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java" : [ "theSecondTouchOfAClassWhoseInitFailedIsACodedRefusalNotANoClassDefFoundError" ],
     "src/test/java/dev/unimute/host/RegistryBridgeWiringTest.java" : [ "aLoadThatDoesNotTouchTheBridgeHasNoDeferredLedgerEntry", "absentRegistryObjectIsNotPresent", "absentRegistryObjectThrowsNullPointerExceptionOnGet", "bridgeIsCalledAndTheDeferredItemIsLedgeredAsAGap", "describe", "everyDeferredEntryIsEitherLandedOrNamed", "getCommonSuperClass", "invokeSpecial", "invokeStatic", "invokeVirtual", "naming", "noArgConstructor", "print", "println", "systemOut" ],
     "src/test/java/dev/unimute/host/RegistryCallRedirectTest.java" : [ "argumentsOf", "detectionMatchesRewrite", "matchingCallIsRedirectedToTheWrapper", "opcodeName", "sameNameDifferentDescriptorIsLeftAlone", "sameSignatureDifferentOwnerIsLeftAlone", "visitMethodInsn", "wrapperDescriptorKeepsTheSameStackShape" ],
     "src/test/java/dev/unimute/host/RegistryGapRootCauseTest.java" : [ "boom", "exceptionInInitializerErrorShowsTheInnerLayer", "sameRootCauseIsExpandedOnceAndGroupedInTheSummary", "staticInitializerFailureCarriesItsReasonIntoTheGapLine" ],
@@ -2692,13 +2703,13 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "73ec844c0b07212fee53a76ba8962ff51fe8c6185372c87ae74512eb0f1c9071"
+    "sha256" : "247072db5bbd49509da7d2f1c378f8957db49d1545ba8f5719b900aff8c7c4f3"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "60145c05585bdba52d8278453364bc2f0ff27e3247eccbb67cc26d2f5c516874"
+    "sha256" : "539269e2aab05dc1dec77402c83fc11a2c880f9c6f0cf9c846ac834310aa9b9f"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
@@ -3748,7 +3759,7 @@
     "sha256" : "d95435fcb418b0da92190af58f4ff17aa4aba112826c2544d06fd829b88b1619"
   }, {
     "path" : "src/test/java/dev/unimute/host/EventWiringTest.java",
-    "sha256" : "f865df0c80a49e5c9829b366b85203469c8ac49bd4cdaf6996d9acc79abe6da7"
+    "sha256" : "16ad4087c23b8ac6382a3df132c193b21ebe59855b34c3bee21ea2aa6acd23f7"
   }, {
     "path" : "src/test/java/dev/unimute/host/FabricEventDispatchTest.java",
     "sha256" : "9f8a3bc213c785b7842b81363db4e761bbd70450d439c93d963755772c89beb5"
@@ -3835,7 +3846,7 @@
     "sha256" : "0975bf0bb175c15f67751bddb63aa9c3b775029b77f6b052831038ada9ab4587"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostPipelineTest.java",
-    "sha256" : "ace0e2f94c8a2ab7cdf8f44cbdfe54b582738dbb53edc642904cd7cd6d626bff"
+    "sha256" : "4a479990c42147394294ede05ea2a6b6b431b4ae14e1010eabaa2a5d170da9ba"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostProvidedDependenciesTest.java",
     "sha256" : "38c93166059f697ab6911853d160b92a11590e60a6e48b3af88335196d1ede3f"
@@ -4049,6 +4060,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/RegistryAccountingTest.java",
     "sha256" : "b6e6d177c75660f9456f77292779560b3a2329960bc984eabfab496931e22cf0"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java",
+    "sha256" : "7e8e447c4954f8b445f4a156b37b5cc7911ff5a34bc87dda64d589046d97bfdc"
   }, {
     "path" : "src/test/java/dev/unimute/host/RegistryBridgeWiringTest.java",
     "sha256" : "7c6d429f6bd9f19874e3570ac34f18e66ce1473c6b791cf4e460d071bc552655"

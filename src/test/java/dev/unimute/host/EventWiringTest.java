@@ -55,8 +55,16 @@ class EventWiringTest {
                 HostEvents.Result.Subscribed.class,
                 events.subscribe("probemod", EventKind.SERVER_STARTING, "probe.Mod", "onStarting"));
 
+        // 「荷载造不出」必须**显式构造**，不能靠「测试 classpath 上没有某个类」。
+        // 改前这条依赖 `MinecraftServer` 是 compileOnly、原版类也不在测试运行期：`ClassNotFound` 让荷载自然造不出，
+        // 于是断言「一个监听器都不调」永远成立——那是**借来的绿**。`testImplementation` 引入 MC 类型之后该前提消失，
+        // 派发真的成功了，这条才红出来。
+        //
+        // 现在用一个**只看得见 bootstrap 的加载器**：`net.minecraftforge.event.server.ServerStartingEvent`
+        // 在这个加载器里解析不到，荷载造不出这件事与「测试 classpath 上有没有 MC」彻底解耦，判据不变。
+        ClassLoader blindToForge = new ClassLoader(null) {};
         HostEvents.Dispatch dispatch = HostRunner.fire(
-                events, EventWiringTest.class.getClassLoader(), EventKind.SERVER_STARTING, "starting");
+                events, blindToForge, EventKind.SERVER_STARTING, "starting");
 
         // 单元测试的运行期 classpath 上没有 MinecraftServer（它是 compileOnly），事件对象造不出来。
         // 产品在这里的结局必须是「一个监听器都不调 + 一条带码的我方缺口」，不许递标记串或占位对象：

@@ -4140,5 +4140,29 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" ],
     "removed" : [ ],
     "reason" : "接口 Mixin 挂父接口 + 类字面量放行（#828 @c1cf7ea73）：新增 inject/InterfaceMixinAdoption（把混入类声明的父接口挂到宿主类或宿主接口；包私有父接口不挂也不复制、带 MERGE_FOREIGN_TYPE_INACCESSIBLE 印一行）；MixinMerge 对 ldc 本族类且 public 放行，NEW/CHECKCAST/INSTANCEOF/ANEWARRAY 与包私有类字面量维持拒绝；InjectionEngine 接线（接口采纳在输出校验之前）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java；挂 CLS-004"
+  }, {
+    "seq" : 378,
+    "version" : "1.2.405",
+    "manifestSha256" : "54eae8540aa666cb456b403a62b7bac03acff7cbd3c2177f95d3c91e5342b08d",
+    "anchorSha256" : "e7deed3145550b6c6ec9d6143b15deb2013e0de0b8c9debbeef66c5030682496",
+    "previousEntrySha256" : "6c4aa0576bc1232ad5e6e08e52fed6f8b4fe41ad8e76964590b4a58e7dea38a9",
+    "commit" : "a9f016fb5813ae10533d6a101a24c3a4fbc4af00",
+    "parentCommit" : "4039b3ea00636981ce6af07a5ca90083fc0e2031",
+    "added" : [ "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java" ],
+    "changed" : [ "build.gradle", "contracts/compat.json", "src/test/java/dev/unimute/host/EventWiringTest.java", "src/test/java/dev/unimute/host/HostPipelineTest.java" ],
+    "removed" : [ ],
+    "reason" : "测试运行期可见面（重切重放）：build.gradle 把 libs/minecraft-1.20.1-intermediary.jar 加进 testImplementation（只测试运行期、绝不 implementation，jar 与 compileOnly/testCompileOnly 同一份 sha256 34d604be…），并补原版类 <clinit> 需要的 vendored logging-1.1.1.jar 与 slf4j-api-2.0.1.jar；build.gradle 变了要重算 loader 摘要，contracts/compat.json 由 CompatContract.write 重出（verify problems=[]）；EventWiringTest 的「荷载造不出」改成显式构造（只看得见 bootstrap 的加载器），HostPipelineTest 夹具形参改 Object、断言改成「派发真的发生」；RegistryBridge 捕 LinkageError 让同一进程里第二次取已初始化失败的类也给带码 Absent（产品缺陷，配专测 RegistryBridgeFailedInitTest）；新增 1 / 变更 4 / 移除 0；逐条新增 src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java；逐条变更 build.gradle、contracts/compat.json、src/test/java/dev/unimute/host/EventWiringTest.java、src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004"
+  }, {
+    "seq" : 379,
+    "version" : "1.2.406",
+    "manifestSha256" : "a5c3ce93c89a7293ac9837131babf5cf5125db2b17921de7ddc7e753bfd8fb45",
+    "anchorSha256" : "56482c0bc08daa7f48a3c517ece49fa371a366756ff1b9c4725f34f016ee98d1",
+    "previousEntrySha256" : "5be9758268aec505abb1ea8075f3799cc76916fe6a9ebe1bfc9efe2dbdc132b1",
+    "commit" : "c76fe58c106d65232ed113c5f60b47694fd3f4b6",
+    "parentCommit" : "a9f016fb5813ae10533d6a101a24c3a4fbc4af00",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java" ],
+    "removed" : [ ],
+    "reason" : "361o 修正：RegistryBridgeFailedInitTest 的「第二次取用」前提要真的触发初始化——getDeclaredFields 不触发 <clinit>，改成读一个静态字段；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java；挂 CLS-004"
   } ]
 }
