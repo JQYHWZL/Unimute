@@ -264,8 +264,23 @@ def main() -> int:
     parser.add_argument("--upstream", default=os.path.expanduser("~/.capy/work/libs1201/forge-1.20.1-47.4.28-universal.jar"))
     parser.add_argument("--class-map", default=os.path.join(REPO, "libs", "maps", "mojmap-intermediary-a577a487.tiny"))
     parser.add_argument("--member-map", default=os.path.join(REPO, "libs", "maps", "srg-intermediary-a11f5271.tiny"))
-    parser.add_argument("--out", default=os.path.join(REPO, "handoffs", "forge-vanilla-member-patches.tsv"))
+    parser.add_argument("--out", default=None,
+                        help="输出路径。**没有缺省**：不给就退出码 2（不许悄悄写进仓库）。")
+    parser.add_argument("--in-place", action="store_true",
+                        help="写回仓库里被跟踪的 handoffs/forge-vanilla-member-patches.tsv（维护批才用）。")
     args = parser.parse_args()
+
+    if args.out is None:
+        if not args.in_place:
+            print("forge_patch_census: [CENSUS_OUT_REQUIRED] 拒绝在未指定输出时写仓库。"                              "\n  这是生成器，输出写到哪要显式说：--out <文件>；"
+                              "确实要更新被跟踪的那张表，用 --in-place。", file=sys.stderr)
+            return 2
+        args.out = os.path.join(REPO, "handoffs", "forge-vanilla-member-patches.tsv")
+    args.out = os.path.abspath(args.out)
+    tracked_dir = os.path.join(REPO, "handoffs") + os.sep
+    if args.out.startswith(tracked_dir) and not args.in_place:
+        print("forge_patch_census: [CENSUS_OUT_TRACKED] 目标落在仓库的 handoffs/ 下但没有 --in-place：" + args.out, file=sys.stderr)
+        return 2
 
     class_map, _ = read_tiny(args.class_map)
     _, member_map = read_tiny(args.member_map)
