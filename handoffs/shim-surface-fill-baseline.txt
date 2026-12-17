@@ -2,20 +2,25 @@
 # generated from tree e0d089f6cdb1ea6839d00854b98984166ac76444 (main 8570bf3021e769b9cccd2d956ceb4086d0e4807b): a conclusion without these two shas cannot be re-evaluated
 # the gate only blocks growth: above these numbers is a new gap, below them is a stale baseline the gate names out loud
 # update this file in the same commit that changes the table
-missing.total=1496
-missing.open=946
-extra.total=237
-extra.open=90
+missing.total=1492
+missing.open=942
+extra.total=236
+extra.open=89
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
 # owner.missing.total.<thread> counts every missing row of that owner, open only the fill ones
-owner.missing.total.UNIM-114=322
-owner.missing.open.UNIM-114=322
-owner.missing.total.UNIM-117=115
-owner.missing.open.UNIM-117=94
+owner.missing.total.UNIM-114=321
+owner.missing.open.UNIM-114=321
+owner.missing.total.UNIM-117=114
+owner.missing.open.UNIM-117=93
 owner.missing.total.UNIM-119=388
 owner.missing.open.UNIM-119=388
-owner.missing.total.UNIM-120=97
-owner.missing.open.UNIM-120=97
+owner.missing.total.UNIM-120=95
+owner.missing.open.UNIM-120=95
 owner.missing.total.unassigned=574
 owner.missing.open.unassigned=45
+
+# 下调原因（2026-12-17，P0-2 `/forge` 四子命令落地）：DimensionsCommand / EntityCommand /
+# EntityCommand$EntityListCommand / GenerateCommand / ModListCommand 五个类 + ModList#applyForEachModFile
+# 已经补进树，对应的 5 条 absent-class 行与 1 条 MEMBER fill 行从 shim-surface-gaps.tsv 删掉。
+# 数字取自同一棵树上 ShimSurfaceCompletenessTest 的 ratchet 输出，不是手算。
