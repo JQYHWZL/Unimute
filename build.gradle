@@ -236,6 +236,11 @@ dependencies {
     // 测试运行期缺它时报的是 `NoClassDefFoundError: com/electronwill/nightconfig/core/utils/UnmodifiableConfigWrapper`，
     // 被测的根本不是缺口行为而是类加载失败。坐标与版本跟主源那一行完全一致，不引入新版本。
     testImplementation 'com.electronwill.night-config:core:3.6.4'
+    // toml 后端：core 那行不含 TOML 解析器，而 Forge 的配置读取面按上游要能读 `.toml`。
+    // 坐标与版本跟主源 `com.electronwill.night-config:core:3.6.4` 一致，**不引入新版本、不加 vendored
+    // `files(libs/night-config-…)`**——`scripts/runtime-libs.sh` 明令 night-config 不进打包集合（同一 FQN
+    // 两份定义），运行期由 `PinnedLibraries` 按 sha256 校对后加入库集合，`compileOnly` + pin 保持原样。
+    testImplementation 'com.electronwill.night-config:toml:3.6.4'
 
 }
 
@@ -414,8 +419,13 @@ tasks.register('widenCompileView', JavaExec) {
     // 而 `atgen` 只有编译产物、没有资源目录——不挂这一行就是「规则数 0 → 产物与源 jar 逐字节相同」。
     classpath = sourceSets.atgen.runtimeClasspath + files('src/main/resources')
     mainClass = 'dev.unimute.host.CompileView'
+    // 编译期 AW 清单：与 AT 并列的第二路输入。它不是 atgen 的 classpath 资源，必须以文件形式声明成 input
+    // 并显式传参——否则缓存不认它（产物陈旧），而「没传」时编译视图会静默变窄。
+    // 清单出处与 sha256 写在它旁边的 README 里；它的唯一消费者是 `VanillaAoHelper`。
+    def awListFile = file('src/main/resources/dev/unimute/host/aw/fabric-renderer-indigo.accesswidener')
     inputs.files(file('libs/minecraft-1.20.1-intermediary.jar'),
-            file('src/main/resources/dev/unimute/host/at/forge-47.4.28.cfg'))
+            file('src/main/resources/dev/unimute/host/at/forge-47.4.28.cfg'),
+            awListFile)
     inputs.dir(mapSnapshotDir)
     outputs.file(atViewJarFile)
     def override = project.findProperty('unimute.mappings')
@@ -430,9 +440,13 @@ tasks.register('widenCompileView', JavaExec) {
         if (!file('libs/minecraft-1.20.1-intermediary.jar').exists()) {
             throw new GradleException('缺少 libs/minecraft-1.20.1-intermediary.jar：编译视图没有源 jar')
         }
+        // 「这次用的是哪份 AW 清单」必须自报：`exists=false`（文件不在）与 `exists=true` 但一条都没命中
+        // 在产物上长得一样，所以路径与存在性一起打。
+        println "compile-view aw=${awListFile.absolutePath} exists=${awListFile.exists()}"
     }
     args = ['--source', file('libs/minecraft-1.20.1-intermediary.jar').absolutePath,
-            '--out', atViewJarFile.get().asFile.absolutePath] + mappingsArg
+            '--out', atViewJarFile.get().asFile.absolutePath] + mappingsArg +
+            ['--aw', awListFile.absolutePath]
 }
 
 tasks.register('verifyCompileView', JavaExec) {
