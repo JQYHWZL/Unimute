@@ -37,6 +37,9 @@ import net.minecraftforge.common.ticket.SimpleTicket;
  *       补上它们只会得到「已定义、仓内无人消费、模组也引用不到」的死字段，所以这里<b>有意不写</b>，
  *       与仓库「已定义但无人消费是缺陷」的口径一致。</li>
  * </ul>
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class FarmlandWaterManager {
 

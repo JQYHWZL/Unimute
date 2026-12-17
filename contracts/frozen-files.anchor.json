@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "129aca33a89fe4fa0d38a4dd6bc82f98fbe7550c537d0298055faddff44fa278",
+  "sha256" : "34eb4d575ccbdd2bf7e16167f84fa5ca36d4c57cfd6f37dd51f21aa945db261e",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "接口 Mixin 挂父接口 + 类字面量放行（#828 @c1cf7ea73）：新增 inject/InterfaceMixinAdoption（把混入类声明的父接口挂到宿主类或宿主接口；包私有父接口不挂也不复制、带 MERGE_FOREIGN_TYPE_INACCESSIBLE 印一行）；MixinMerge 对 ldc 本族类且 public 放行，NEW/CHECKCAST/INSTANCEOF/ANEWARRAY 与包私有类字面量维持拒绝；InjectionEngine 接线（接口采纳在输出校验之前）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.404"
+  "lastChangeReason" : "361v：#844 宿主索引成员覆盖对账（判据改成逐类包含、产物多出单列；上一版用两侧总数相等，产物合法增补会误红）；HostIndexJarBuilder 加成员侧覆盖对账并把 :2042 的 SC003 改成 getOrDefault 删掉静默跳过分支，scripts/host-index.sh 加成员数自证与 --verify（scripts/** 不在冻结根）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.410"
 }

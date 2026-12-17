@@ -24,6 +24,9 @@ import net.minecraftforge.fml.event.IModBusEvent;
  * <p>为什么不能用 {@code Map#put} 的覆盖语义：那是**我们比上游更宽**，而更宽的代价是
  * 后注册者悄悄赢——先注册者的属性整族失效，玩家看到的是一半属性不生效，日志里一行都没有。
  * 冲突类一律显式，且要指名「哪个实体类型、先注册的是谁、现在是谁在注册」。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class EntityAttributeCreationEvent extends Event implements IModBusEvent {
 

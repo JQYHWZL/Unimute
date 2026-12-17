@@ -64,6 +64,34 @@ public final class HostPatchDump {
                 + " changed=" + changed);
     }
 
+    /**
+     * 记一条**注入输出**的取证：注入（含接口采纳、合入成员、conform 副本）写出来的那份宿主字节。
+     *
+     * <p>为什么单独一个方法、单独一个行前缀：{@code host-patch} 这一族是**静态成员补丁**的语法，零模组闸按它
+     * 数「有没有原版类被改写」（{@code host-patch none targets=0}）。注入输出混进同一族前缀，那道闸的分母会跟着变，
+     * 于是「零模组没有补丁」这句话要靠额外的过滤才成立——两条观测各走各的前缀，读的人不需要记得区分。
+     *
+     * <p>{@code before} 取宿主 jar 里那份原始字节；注入期**新生成**的类（conform 副本）在 jar 里没有对应物，
+     * 传空字节，行里会写 {@code before=none}，落盘只有 after 一侧——那正是「这个类是我们生成的」的证据。
+     */
+    public static void recordInjection(String internalName, byte[] before, byte[] after) {
+        if (!enabled()) {
+            return;
+        }
+        String directory = System.getProperty(PROPERTY);
+        String beforeSha = before.length == 0 ? "none" : CacheKey.sha256Hex(before).substring(0, PREFIX);
+        String afterSha = CacheKey.sha256Hex(after).substring(0, PREFIX);
+        boolean changed = !Arrays.equals(before, after);
+        if (before.length > 0) {
+            write(directory, internalName, "injection-before", before);
+        }
+        write(directory, internalName, "injection-after", after);
+        System.out.println("host-patch-injection class=" + internalName
+                + " before=" + beforeSha
+                + " after=" + afterSha
+                + " changed=" + changed);
+    }
+
     /** 开关打开、本次却一个类都没被补：一行点名，别让读者把「没有行」当成「证据齐全」。 */
     public static void recordNone() {
         if (!enabled()) {

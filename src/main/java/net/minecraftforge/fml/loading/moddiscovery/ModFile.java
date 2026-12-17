@@ -59,6 +59,9 @@ import net.minecraftforge.forgespi.locating.IModProvider;
  *   <li>{@link #getSubstitutionMap()}：上游用它做资源替换，我们不替换；给空表会被读成「替换过、没有替换物」；</li>
  *   <li>{@link #setSecurityStatus(SecureJar.Status)}：本宿主不校验签名，接受一个「已验证」的等级就是伪造。</li>
  * </ul>
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ModFile implements IModFile {
 

@@ -48,6 +48,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code ConfigLoadingException} 的那处 catch 是<b>我们的口径</b>（上游让异常穿出去、整场加载中止），
  * 它不吞信息：异常被折成 {@link Outcome} 交给 {@code ModConfigLoading} 落成带码的拒绝行。
  * upstream: fmlcore-1.20.1-47.4.28
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ConfigTracker {
 

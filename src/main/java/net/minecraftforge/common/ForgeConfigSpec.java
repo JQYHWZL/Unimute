@@ -81,6 +81,9 @@ import java.util.stream.Collectors;
  * {@code isCorrecting} 加五个 {@code static}），也不可能有——它全部是 {@code private}。所以「模组引用
  * {@code ForgeConfigSpec.config}」这件事在 47.4.28 上不成立，不能照着这个名字补一个字段：补出来的字段没有人会读到，
  * 只会让「矩阵里 absent 变 shim」而实际什么都没修好。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfig>
         implements IConfigSpec<ForgeConfigSpec> {

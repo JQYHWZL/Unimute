@@ -75,6 +75,9 @@ import org.apache.logging.log4j.Logger;
  * （Forge 往 {@code class_746} 上补的 {@code public} override，vanilla 里只有 {@code class_1297#method_5691()}
  * 这个 {@code protected} 版本，加宽视图里也没加宽）用 {@link ClientMemberProbes#publicMethod} 找到再调；
  * 找不到就抛，不编一个权限等级——编出来的数字会让客户端命令按错误的权限判定执行。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ClientCommandHandler {
 

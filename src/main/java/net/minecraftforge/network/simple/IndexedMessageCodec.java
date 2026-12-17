@@ -16,6 +16,9 @@ import net.minecraft.class_2540;
  * <b>未实现</b>：字节级编解码与派发（{@code build} / {@code consume} / {@code findIndex}）——
  * 它们要真的有一条连接，而那正是我们还没有的东西（见 {@code SimpleChannel} 的发送面注释）。
  * 这里不声明那些方法，而不是声明成空壳：声明了就会有模组真的调到它。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class IndexedMessageCodec {
 

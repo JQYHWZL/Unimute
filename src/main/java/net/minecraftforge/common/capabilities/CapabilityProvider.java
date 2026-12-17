@@ -62,6 +62,9 @@ import net.minecraftforge.event.AttachCapabilitiesEvent;
  * <p>没收集过就查能力一律给空（上游在没有 dispatcher 时也这样）：
  * 返回空是「这个对象还没装能力」，不是「加载器坏了」；两者不能混成同一个结果。
  * 代价写清：构造完立刻 {@code invalidateCaps()} 的对象会先触发一次收集，语义不变。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class CapabilityProvider<B extends ICapabilityProviderImpl<B>> implements ICapabilityProviderImpl<B> {
 

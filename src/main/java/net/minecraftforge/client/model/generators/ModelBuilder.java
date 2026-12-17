@@ -20,6 +20,9 @@ import net.minecraft.class_2960;
  * {@link #parent(ModelFile)}——它们只是把声明收进这张构建器（模型的父子关系与纹理键值），**不写任何文件**：
  * 我们没有数据生成器的输出端。没实现的成员（{@code element()}、{@code loader()}、{@code renderType()} 等）
  * 不在此声明，调用会得到 {@code NoSuchMethodError}，而不是一个静默丢弃的调用。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 @SuppressWarnings("unchecked")
 public class ModelBuilder<T extends ModelBuilder<T>> extends ModelFile {

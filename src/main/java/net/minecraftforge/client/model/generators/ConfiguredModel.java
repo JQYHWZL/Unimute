@@ -12,6 +12,9 @@ import java.util.Objects;
  * <p><b>实现范围</b>：{@code modelFile}/{@code rotationX}/{@code rotationY}/{@code uvLock}/{@code build}
  * 六个成员——它们只记录参数并产出一个数组，**不写文件、不碰资源**（我们没有数据生成器的输出端）。
  * 未实现的上游成员（{@code rotationX} 之外的 weight 那一套等）不声明，调用即 {@code NoSuchMethodError}。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ConfiguredModel {
 

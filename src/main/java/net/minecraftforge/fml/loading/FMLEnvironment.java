@@ -18,6 +18,9 @@ import net.minecraftforge.api.distmarker.Dist;
  * <p><b>与上游的形态差异</b>：上游这四个字段在 {@code onInitialLoad} 之前是 {@code null}/{@code false}；
  * 我们是常量式初始化（没有「加载开始之前」这个阶段）。字段本身、类型、可见性、{@code final} 与上游一致，
  * 模组读字段看到的形态不变。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class FMLEnvironment {
 

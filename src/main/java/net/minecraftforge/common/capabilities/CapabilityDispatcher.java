@@ -29,6 +29,9 @@ import net.minecraftforge.common.util.LazyOptional;
  * <p><b>与上游的唯一差别</b>：上游 {@code getCapability} 在某个 provider 返回 {@code null} 时抛
  * {@code RuntimeException} 并点名那个类——这条<b>保留</b>（它是上游的显式失败，不是我们的防御），
  * 异常类型也照抄 {@code RuntimeException}，报文与上游逐字一致。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class CapabilityDispatcher implements INBTSerializable<class_2487>, ICapabilityProvider {
 

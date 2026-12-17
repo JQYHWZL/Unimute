@@ -18,7 +18,8 @@ import net.minecraftforge.common.util.LazyOptional;
  * <p>为什么必须分族（字节依据）：`Entity`（intermediary `class_1297`）**覆写了** `equals`/`hashCode`（按实体 id），
  * 所以按 `equals` 分桶的表会让**两份 id 相同、实例不同的实体**（单人游戏客户端与集成服务端各一份、
  * 不同维度各有 id 序列）共享同一份状态；`BlockEntity`（`class_2586`）没有覆写，按 `equals` 分桶今天就是身份语义。
- * `ItemStack` 走 NBT，**不在这里**（见 `handoffs/forge-member-patch-channel.md` §4a）。
+ * `ItemStack`（`class_1799`）没有覆写 `equals`，但它的状态**按实例**挂（不在 NBT 里，理由见
+ * {@link #forItemStack(Object)} 与设计稿 §4a：把分派器塞进 NBT 需要上游那个 `capNBT` 字段，而我们不加字段）。
  *
  * <p>释放时机是 **GC**（弱键），不是 `setRemoved`/chunk 卸载/实体移除——上游在构造器里建 provider，
  * 我们改不了原版构造器，所以只能懒建 + 弱引用。代价写在设计稿里，不在这里掩盖。
@@ -36,6 +37,20 @@ public final class CapabilityMemberState {
     static final Map<Object, ICapabilityProvider> ENTITIES =
             Collections.synchronizedMap(new MapMaker().weakKeys().makeMap());
 
+    /**
+     * `ItemStack`：**身份键**弱表。
+     *
+     * <p><b>为什么是身份而不是内容</b>：上游 ItemStack 的能力分派器存在**每份实例**的 `capabilities` 字段里，
+     * 不是"内容相同的两份栈共享"。按身份分桶与上游一致；按内容分桶会让两份内容相同的栈互相污染。
+     *
+     * <p><b>已知边界（写进 `docs/known-gaps.md`）</b>：`ItemStack#copy()` 会造一份新实例，而我们挂在旧实例上的
+     * 状态不跟着走 ⇒ **副本上看不到原件的能力状态**。要消除这条，得给 `copy()` 补一条配方把状态抄到副本
+     * （同一条通道的后续一笔）；`IForgeItem#initCapabilities` 垫片已在，缺的只是那一笔。
+     * 不占码名：它在运行期没有产出点，登记就是造一个 `registered-only`。
+     */
+    static final Map<Object, ICapabilityProvider> ITEM_STACKS =
+            Collections.synchronizedMap(new MapMaker().weakKeys().makeMap());
+
     private CapabilityMemberState() {}
 
     /** 这个方块实体实例的能力提供者（同一实例永远同一份）。 */
@@ -46,6 +61,16 @@ public final class CapabilityMemberState {
     /** 这个实体实例的能力提供者（按身份：同 id 的不同实例**不共享**）。 */
     public static ICapabilityProvider forEntity(Object entity) {
         return attach(ENTITIES, entity, "Entity");
+    }
+
+    /** 这份物品栈的能力提供者（同一份栈永远同一份；`copy()` 出来的另一份是另一份，边界见字段注释）。 */
+    public static ICapabilityProvider forItemStack(Object stack) {
+        return attach(ITEM_STACKS, stack, "ItemStack");
+    }
+
+    /** 给这份物品栈挂一个能力提供者（同一份栈上按注册顺序转发）。 */
+    public static void registerForItemStack(Object stack, ICapabilityProvider provider) {
+        attached(ITEM_STACKS, stack, "ItemStack").register(provider);
     }
 
     /** 给这个方块实体挂一个能力提供者（后续能力注册侧的入口；同一实例上按注册顺序转发）。 */

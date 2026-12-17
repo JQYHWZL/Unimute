@@ -23,6 +23,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link #canonical(String)} 折出的规范名 + {@code ConcurrentHashMap}。等价性够用，因为两边都保证
  * 「同一个类型名只有一份实例」，而名字规范化（内部名 {@code a/b/C} 与点分名 {@code a.b.C}）只在
  * {@link #canonical(String)} 一处做。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public enum CapabilityManager {
 

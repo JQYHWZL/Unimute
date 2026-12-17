@@ -4140,5 +4140,77 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" ],
     "removed" : [ ],
     "reason" : "接口 Mixin 挂父接口 + 类字面量放行（#828 @c1cf7ea73）：新增 inject/InterfaceMixinAdoption（把混入类声明的父接口挂到宿主类或宿主接口；包私有父接口不挂也不复制、带 MERGE_FOREIGN_TYPE_INACCESSIBLE 印一行）；MixinMerge 对 ldc 本族类且 public 放行，NEW/CHECKCAST/INSTANCEOF/ANEWARRAY 与包私有类字面量维持拒绝；InjectionEngine 接线（接口采纳在输出校验之前）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java；挂 CLS-004"
+  }, {
+    "seq" : 378,
+    "version" : "1.2.405",
+    "manifestSha256" : "54eae8540aa666cb456b403a62b7bac03acff7cbd3c2177f95d3c91e5342b08d",
+    "anchorSha256" : "e7deed3145550b6c6ec9d6143b15deb2013e0de0b8c9debbeef66c5030682496",
+    "previousEntrySha256" : "6c4aa0576bc1232ad5e6e08e52fed6f8b4fe41ad8e76964590b4a58e7dea38a9",
+    "commit" : "a9f016fb5813ae10533d6a101a24c3a4fbc4af00",
+    "parentCommit" : "4039b3ea00636981ce6af07a5ca90083fc0e2031",
+    "added" : [ "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java" ],
+    "changed" : [ "build.gradle", "contracts/compat.json", "src/test/java/dev/unimute/host/EventWiringTest.java", "src/test/java/dev/unimute/host/HostPipelineTest.java" ],
+    "removed" : [ ],
+    "reason" : "测试运行期可见面（重切重放）：build.gradle 把 libs/minecraft-1.20.1-intermediary.jar 加进 testImplementation（只测试运行期、绝不 implementation，jar 与 compileOnly/testCompileOnly 同一份 sha256 34d604be…），并补原版类 <clinit> 需要的 vendored logging-1.1.1.jar 与 slf4j-api-2.0.1.jar；build.gradle 变了要重算 loader 摘要，contracts/compat.json 由 CompatContract.write 重出（verify problems=[]）；EventWiringTest 的「荷载造不出」改成显式构造（只看得见 bootstrap 的加载器），HostPipelineTest 夹具形参改 Object、断言改成「派发真的发生」；RegistryBridge 捕 LinkageError 让同一进程里第二次取已初始化失败的类也给带码 Absent（产品缺陷，配专测 RegistryBridgeFailedInitTest）；新增 1 / 变更 4 / 移除 0；逐条新增 src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java；逐条变更 build.gradle、contracts/compat.json、src/test/java/dev/unimute/host/EventWiringTest.java、src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004"
+  }, {
+    "seq" : 379,
+    "version" : "1.2.406",
+    "manifestSha256" : "a5c3ce93c89a7293ac9837131babf5cf5125db2b17921de7ddc7e753bfd8fb45",
+    "anchorSha256" : "56482c0bc08daa7f48a3c517ece49fa371a366756ff1b9c4725f34f016ee98d1",
+    "previousEntrySha256" : "5be9758268aec505abb1ea8075f3799cc76916fe6a9ebe1bfc9efe2dbdc132b1",
+    "commit" : "c76fe58c106d65232ed113c5f60b47694fd3f4b6",
+    "parentCommit" : "a9f016fb5813ae10533d6a101a24c3a4fbc4af00",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java" ],
+    "removed" : [ ],
+    "reason" : "361o 修正：RegistryBridgeFailedInitTest 的「第二次取用」前提要真的触发初始化——getDeclaredFields 不触发 <clinit>，改成读一个静态字段；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java；挂 CLS-004"
+  }, {
+    "seq" : 380,
+    "version" : "1.2.407",
+    "manifestSha256" : "09044a7d7423f81b73924c4820d7eb61f69b6c3cbee9d59c6a8752efe748a7b6",
+    "anchorSha256" : "86e8c0c0f1b49053ef2037c95c96c2557db4639efda3cf4cbaff76c5f727db1a",
+    "previousEntrySha256" : "86d30409d58295333a3f6b96a1c9ef4f808f6107c69677f61f481c8b0420432d",
+    "commit" : "1b345135bde12013ffc2707b723aa9e3c2851227",
+    "parentCommit" : "c578dd9ff022a8200173f0be8796ea9b9ff2d84e",
+    "added" : [ "src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java", "src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java", "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java", "src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java", "src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java", "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java", "src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java" ],
+    "removed" : [ ],
+    "reason" : "一次大冻吸收 9 笔（映射表 1.21.1 随仓 / xver 落点与守卫 / 337 个垫片 javadoc 分档 / ItemStack getCapability 第一批 / TickTime 成员走补丁表 / 成员名上溯 / mod-first 用例输入文档 / 宿主优先级不变量文档 / 成员投影两入口同答案）；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java、src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java、src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java、src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java；#834 因与 #831 同改 src/main/java/net/minecraftforge/fml/ModList.java 剔除到下一批；挂 CLS-004"
+  }, {
+    "seq" : 381,
+    "version" : "1.2.408",
+    "manifestSha256" : "d65f5114763e718250e0cacd37cb2d3fd07dc7d94035b299e89294270e8785af",
+    "anchorSha256" : "880301801e7c20c14640bd8c351ef735463a41205ce890d61bd9525d75b07ced",
+    "previousEntrySha256" : "4c98004ec8e8f6ff3718a06dca0848fbdb526f50f25cb26f901aaa034e27950a",
+    "commit" : "806f0b5a80f346c9681ec2cc210194d715cf92d7",
+    "parentCommit" : "be88a2181c7208cd93904fce4a2ab926b8c8e96e",
+    "added" : [ "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
+    "removed" : [ ],
+    "reason" : "#834：生成器不许把仓库当缺省输出目录——forge_patch_census.py 去掉 --out 的仓库缺省、不给就退 2、--in-place 才是显式写回，另加 HandoffOutputStaysOutOfRepoTest（四向判据，CI 可跑）与 README 一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java；挂 CLS-004"
+  }, {
+    "seq" : 382,
+    "version" : "1.2.409",
+    "manifestSha256" : "9e0f63b58a9e132ab2c63a69d32891065dbdf0d3a1b120119aada1f5bb1de050",
+    "anchorSha256" : "d8da6c1467fecf4284ef0f830cbdb2e33cc75a9e4af76f06b1075927f4242740",
+    "previousEntrySha256" : "3affbc328286aa5f4cf313234200ae361a9975c33a0bea4fa16190f44c0d98bd",
+    "commit" : "3a27a3b5a6419d39888cc1439c320603f5c8fcb5",
+    "parentCommit" : "54bb16d013283d1c252dade2be051376cbaef61d",
+    "added" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" ],
+    "removed" : [ ],
+    "reason" : "361u 并入两笔（分两段写）：第一段 #838：注入产物落盘取证（HostClassLoader/HostPatchDump 接线，加 HostPatchDumpInjectionTest）；第二段 #840：接口 Mixin 的继承成员与采纳覆盖面（InjectionEngine/InterfaceMixinAdoption/MixinMerge 增量，加 InterfaceMixinAdoptionCoverageTest 与 MixinInheritedMemberTest），并把既有冻结用例 InterfaceMixinAdoptionTest 的 adopt 加一个 modClasses 形参、夹具补空 public 接口——形参连带、五条断言一条未动；两笔三点口径零交集；新增 3 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java、src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java；逐条变更 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java；挂 CLS-004"
+  }, {
+    "seq" : 383,
+    "version" : "1.2.410",
+    "manifestSha256" : "34eb4d575ccbdd2bf7e16167f84fa5ca36d4c57cfd6f37dd51f21aa945db261e",
+    "anchorSha256" : "1f5d83c7f864e414d6bbfee62b70c9a7da2d77f8df01b7431a0063641bee64a3",
+    "previousEntrySha256" : "788fdb4738f7674c4039ba4a571fd6f7f3195b3103bbc14d8ff89b062cd61503",
+    "commit" : "7ddfe86e8ea81de6c7f51107e52143b614318988",
+    "parentCommit" : "170f29d77562ada517a701551cd19b7cf1bda4e1",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
+    "removed" : [ ],
+    "reason" : "361v：#844 宿主索引成员覆盖对账（判据改成逐类包含、产物多出单列；上一版用两侧总数相等，产物合法增补会误红）；HostIndexJarBuilder 加成员侧覆盖对账并把 :2042 的 SC003 改成 getOrDefault 删掉静默跳过分支，scripts/host-index.sh 加成员数自证与 --verify（scripts/** 不在冻结根）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java；挂 CLS-004"
   } ]
 }

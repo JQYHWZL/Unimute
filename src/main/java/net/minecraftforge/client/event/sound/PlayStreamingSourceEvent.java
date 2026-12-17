@@ -16,6 +16,9 @@ import net.minecraft.class_4224;
  * {@link SoundEvent.SoundSourceEvent} 提供，父类在树里已存在。
  * 参数类型：{@code class_1140}（SoundEngine）、{@code class_1113}（SoundInstance）、
  * {@code class_4224}（Channel），三者与父类构造器逐字对应。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class PlayStreamingSourceEvent extends SoundEvent.SoundSourceEvent {
 

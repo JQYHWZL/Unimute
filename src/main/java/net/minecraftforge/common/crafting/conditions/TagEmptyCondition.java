@@ -18,6 +18,9 @@ import net.minecraftforge.common.crafting.conditions.ICondition.IContext;
  * <p>判据是「这一次求值上下文里的标签成员为空」，**不是**「注册表里没有这个标签名」。
  * 两者在「标签声明了但没成员」时结果相同；标签根本不存在时这条答 {@code true}（上下文给空集合），
  * 而那正是上游的行为——别在这里改成「先查注册表里有没有」。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class TagEmptyCondition implements ICondition {
 

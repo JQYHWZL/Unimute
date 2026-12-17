@@ -34,6 +34,9 @@ import net.minecraft.class_7771;
  * 而 1.20.1 真客户端 jar 里的构造器是
  * {@code class_7764(ResourceLocation, FrameSize, NativeImage, AnimationMetadataSection)}（4 个实参，
  * {@code javap -p} 原文）。这里按真 jar 的签名构造——上游源码那一版对不上它自己声明的目标版本。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class UnitTextureAtlasSprite extends class_1058 {
 
