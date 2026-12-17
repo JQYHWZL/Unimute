@@ -61,6 +61,6 @@ net/fabricmc/fabric/api/renderer/v1/model/SpriteFinder	4	4	YES	only-not-written	
 net/fabricmc/fabric/impl/client/indigo/renderer/helper/GeometryHelper$1	4	0	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
 net/fabricmc/fabric/impl/client/indigo/renderer/mesh/MeshBuilderImpl$Maker	4	1	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
 net/fabricmc/fabric/impl/client/indigo/renderer/mesh/MeshImpl	4	2	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
-net/fabricmc/fabric/impl/renderer/SpriteFinderImpl	5	4	NO	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
-net/fabricmc/fabric/impl/renderer/SpriteFinderImpl$Node	6	0	NO	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
-net/fabricmc/fabric/impl/renderer/SpriteFinderImpl$SpriteFinderAccess	6	1	NO	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
+net/fabricmc/fabric/impl/renderer/SpriteFinderImpl	5	4	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
+net/fabricmc/fabric/impl/renderer/SpriteFinderImpl$Node	6	0	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
+net/fabricmc/fabric/impl/renderer/SpriteFinderImpl$SpriteFinderAccess	6	1	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
