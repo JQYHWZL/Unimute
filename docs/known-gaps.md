@@ -746,3 +746,23 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
   commons-lang3/nightconfig：所以 `PendingEntrypoints` 与 `HostRunner` **不许**直接引用 `ModConfigLoading`
   （改用 `PendingEntrypoints#onEntrypointsFinished` 钩子，由 `HostLauncher` 安装）。实测症状：
   `compileAtgenJava` 报 `程序包org.apache.commons.lang3.tuple不存在`。
+
+## 注入层：混入类实例初始化段的重复执行（2026-12-18）
+
+上游语义：混入类自己构造器里的**实例初始化段**要接进目标类的构造器（Mixin 的 `attachFields` 就是这件事）。
+我们此前**只搬字段、不搬这段**，于是字段恒为 `null`（真机首帧
+`NullPointerException: Cannot invoke "Event.invoker()" because "this.fabric_addObjectEvent" is null`）。
+
+现在接上了，位置与上游一致：**宿主构造器自己那次 `invokespecial <init>`（super/this 调用）之后**，
+因此**早于** `@Inject(at = TAIL)` 写在 `RETURN` 前的调用点（处理器看到的字段已初始化）。
+
+**已知代价，明写在这里：**
+
+1. **宿主有多个构造器时，每一个都会追加一次**，于是这段初始化里的**副作用会执行多次**。
+   对「给字段赋值」无害（后写覆盖），但对 `EventFactory.createArrayBacked(...)`、`new HashMap()` 这类
+   **每次都会新建对象**的语句，实际效果是「按构造器个数各建一个，最后留下的那个生效」。
+   真机例：`SimpleRegistryMixin`（三个 `Event` + `aliases`）、`AttachmentTargetsMixin`（`IdentityHashMap`）、
+   `BlockModelRendererMixin` / `ItemRendererMixin`（`ThreadLocal`）。上游 Mixin 同形，不是我们独有。
+2. **`ctor=<宿主>#<描述符> appended=<字段…>` 逐构造器一行**进注入台账，读的人能看出「这个类追加了几次」。
+3. **搬不了就拒**（不是跳过）：段内有中途 `RETURN`/`athrow`/异常表、写局部变量槽、
+   `putfield` 写本次没合入的字段、读没合入的字段 —— 一律 `MERGE_MEMBER_ABSENT` + 理由，整条合入不落。
