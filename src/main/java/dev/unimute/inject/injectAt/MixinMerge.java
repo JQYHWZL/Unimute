@@ -497,14 +497,14 @@ public final class MixinMerge {
                         int access, String name, String descriptor, String signature, String[] exceptions) {
                     MethodVisitor plain = super.visitMethod(access, name, descriptor, signature, exceptions);
                     if ("<init>".equals(name) && !instanceInits.isEmpty()) {
-                        int initMax = instanceInits.stream().mapToInt(InstanceInit::maxStack).max().orElse(0);
                         return new MethodVisitor(Opcodes.ASM9, plain) {
                             private boolean spliced;
 
                             @Override
                             public void visitMaxs(int maxStack, int maxLocals) {
-                                // 宿主构造器自己的 max_stack 只够它自己用；接进来的段可能更深。
-                                super.visitMaxs(Math.max(maxStack, initMax), maxLocals);
+                                // 与 <clinit> 同一个入口：宿主自己的栈深与各段的较大者。
+                                super.visitMaxs(splicedMaxStack(maxStack,
+                                        instanceInits.stream().mapToInt(InstanceInit::maxStack)), maxLocals);
                             }
 
                             @Override
@@ -538,7 +538,8 @@ public final class MixinMerge {
 
                         @Override
                         public void visitMaxs(int maxStack, int maxLocals) {
-                            super.visitMaxs(Math.max(maxStack, splicedMaxStack(inits)), maxLocals);
+                            super.visitMaxs(splicedMaxStack(maxStack,
+                                    inits.stream().mapToInt(StaticInit::maxStack)), maxLocals);
                         }
                     };
                 }
@@ -568,7 +569,7 @@ public final class MixinMerge {
                         fresh.visitCode();
                         spliceStaticInitialisers(inits, remap, fresh);
                         fresh.visitInsn(Opcodes.RETURN);
-                        fresh.visitMaxs(splicedMaxStack(inits), 0);
+                        fresh.visitMaxs(splicedMaxStack(0, inits.stream().mapToInt(StaticInit::maxStack)), 0);
                         fresh.visitEnd();
                     }
                     super.visitEnd();
@@ -997,12 +998,19 @@ public final class MixinMerge {
         }
     }
 
-    private static int splicedMaxStack(List<StaticInit> inits) {
-        int max = 0;
-        for (StaticInit init : inits) {
-            max = Math.max(max, init.maxStack());
-        }
-        return max;
+    /**
+     * 接进宿主方法体之后需要的栈深：宿主自己那段与各段的**较大者**。
+     *
+     * <p><b>唯一入口</b>：静态初始化（`<clinit>`）与实例初始化（`<init>`）两处都走这一个函数。
+     * 两处各写一份的后果是「改一处漏另一处」，而症状是同一种：宿主方法的 `max_stack` 只够它自己用，
+     * 接进来的段更深，JVM 在 `defineClass` 就判 `VerifyError: Operand stack overflow`
+     * （实例那一路实测撞到过：`Operand stack overflow @ new`）。
+     *
+     * @param hostMaxStack 宿主方法自己声明的栈深（新建体时传 0）
+     * @param segments     各段自己声明的栈深
+     */
+    private static int splicedMaxStack(int hostMaxStack, java.util.stream.IntStream segments) {
+        return Math.max(hostMaxStack, segments.max().orElse(0));
     }
 
     /**
