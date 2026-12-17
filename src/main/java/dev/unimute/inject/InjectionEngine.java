@@ -1,5 +1,6 @@
 package dev.unimute.inject;
 
+import dev.unimute.inject.injectAt.InnerClassConforming;
 import dev.unimute.inject.arg.ArgGap;
 import dev.unimute.inject.arg.ArgGapCode;
 import dev.unimute.inject.arg.ArgInjectionParser;
@@ -720,8 +721,11 @@ public final class InjectionEngine {
         // 处理器搬进了宿主、一个调用点都没写出去，就是「字节被改过、台账写着没做」，下游会把这份字节当成
         // 原样的宿主定义进运行期。同理，没写成的宿主也不登记「已合过」——否则 transformClass 会因此跳过它
         // 自己该做的合入，注入调用指向一个从没写出去的成员。
-        Map<String, ArgMerge> argMerges =
-                mergeArgHandlers(argByDeclaring, hosts, handlers, mixinBytes, targets.translation(), ledger);
+        // 一份回收口贯穿两条合入路径（实参族 / 注入点族）：两份回收口会让实参族搬出来的副本永远交不出去，
+        // 而引用已经在字节里改到副本上了——那正好是「引用了没有定义的类」。
+        ConformInputs conform = new ConformInputs(modClasses, hostClasses, new TreeMap<>());
+        Map<String, ArgMerge> argMerges = mergeArgHandlers(
+                argByDeclaring, hosts, handlers, mixinBytes, targets.translation(), ledger, conform);
         Map<String, HandlerMethod> allMerged = new TreeMap<>();
         for (ArgMerge merge : argMerges.values()) {
             allMerged.putAll(merge.handlers());
@@ -777,7 +781,7 @@ public final class InjectionEngine {
                     entry.getKey(), entry.getValue(),
                     carried.getOrDefault(entry.getKey(), hosts.get(entry.getKey())),
                     handlers, mixinBytes, optionalMixins, hosts, targets.translation(), targets.types(),
-                    defaultRequireOf, mergedPairs, mergedByArgs, landingChoices, landingSink);
+                    defaultRequireOf, mergedPairs, mergedByArgs, landingChoices, landingSink, conform);
             ledger.addAll(outcome.ledger());
             if (outcome.bytes() != null) {
                 transformed.put(entry.getKey(), outcome.bytes());
@@ -802,6 +806,15 @@ public final class InjectionEngine {
                 continue;
             }
             verified.put(entry.getKey(), entry.getValue());
+        }
+
+        // 副本跟着宿主类一起交付：宿主类这一笔没有落地（被拒/校验不过），它的副本也不许单独出去——
+        // 一个没有引用者的生成类进了类表，就会在报告里凭空多出一份「我们改了宿主」的字节。
+        for (Map.Entry<String, byte[]> copy : conform.sink().entrySet()) {
+            String owner = conformedOwner(copy.getKey(), verified.keySet());
+            if (owner != null) {
+                verified.put(copy.getKey(), copy.getValue());
+            }
         }
 
         List<LedgerEntry> reclassified = new ArrayList<>();
@@ -1271,7 +1284,8 @@ public final class InjectionEngine {
             Set<String> preMergedPairs,
             Map<String, HandlerMethod> preMergedHandlers,
             Map<String, String> landingChoices,
-            List<LandingArbitration.Decision> landingSink) {
+            List<LandingArbitration.Decision> landingSink,
+            ConformInputs conform) {
         List<LedgerEntry> ledger = new ArrayList<>();
         if (host == null) {
             for (InjectionPlan plan : plans) {
@@ -1435,6 +1449,7 @@ public final class InjectionEngine {
             List<String> renames = new ArrayList<>();
             MixinMerge.Result merged = MixinMerge.mergeHandlers(
                     current, hostInternal, mixin, MixinMerge.handlerNames(mergeable), mixinBytes, keptOut, classTable,
+                    conform.modClasses(), conform.hostClasses(), conform.sink(),
                     key -> translation.translateMember(hostKey(entry.getKey()), hostInternal, key)
                             .orElse(key),
                     renames::add);
@@ -2071,7 +2086,8 @@ public final class InjectionEngine {
             HandlerTable handlers,
             Map<String, byte[]> mixinBytes,
             TargetNameTranslation translation,
-            List<LedgerEntry> ledger) {
+            List<LedgerEntry> ledger,
+            ConformInputs conform) {
         Map<String, ArgMerge> merges = new TreeMap<>();
         for (Map.Entry<String, List<PlannedArg>> entry : argByDeclaring.entrySet()) {
             String hostInternal = entry.getKey();
@@ -2102,6 +2118,7 @@ public final class InjectionEngine {
                 }
                 MixinMerge.Result merged = MixinMerge.mergeHandlers(host, hostInternal, mixin, mixinEntry.getValue(),
                         mixinBytes, Set.of(), hosts,
+                        conform.modClasses(), conform.hostClasses(), conform.sink(),
                         key -> translation
                                 .translateMember(hostKey(mixinEntry.getKey()), hostInternal, key)
                                 .orElse(key),
@@ -2137,6 +2154,35 @@ public final class InjectionEngine {
             entry.getValue().addAll(kept);
         }
         return merges;
+    }
+
+    /**
+     * 合入期「模组侧包私有类型副本」的三张表：模组类表、宿主类表、副本回收口。
+     *
+     * <p>为什么打成一个形参而不是三个：这三样只在 {@code MixinMerge} 那一处被一起用掉，拆开以后每加一条合入路径
+     * 就要再传三个参数，漏传一个的后果是「这一类引用又没人管」而且编译期看不出来。
+     *
+     * @param modClasses  模组侧类表（判「归模组」「成员是不是 public」）
+     * @param hostClasses 宿主侧类表（同一个名字宿主也有就不复制）
+     * @param sink        副本内部名 → 字节；由 {@code run} 在交付前并进输出表
+     */
+    private record ConformInputs(
+            Map<String, byte[]> modClasses, Map<String, byte[]> hostClasses, Map<String, byte[]> sink) {}
+
+    /**
+     * 副本归哪个宿主：{@code <宿主内部名>$unimute$…}。认不回去说明副本不是这一笔产出的，返回 {@code null}。
+     *
+     * <p>不能按 {@code indexOf("$unimute$")} 切：宿主类名自己也可能带 {@code $}（{@code class_1761$class_7915}）。
+     */
+    private static String conformedOwner(String conformed, java.util.Collection<String> hosts) {
+        String best = null;
+        for (String host : hosts) {
+            if (conformed.startsWith(host + InnerClassConforming.MARKER)
+                    && (best == null || host.length() > best.length())) {
+                best = host;
+            }
+        }
+        return best;
     }
 
     /**

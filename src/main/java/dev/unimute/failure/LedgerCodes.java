@@ -284,6 +284,19 @@ public final class LedgerCodes {
     public static final String MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD = "MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD";
 
     /**
+     * 合入宿主方法体的字节**引用了模组侧宿主访问不到的类型**。
+     *
+     * <p>五档「搬不了」的共同结局：静态状态、接口与注解、实例外泄、跨类私有成员、命名空间未对齐——
+     * 那五档里任何一档成立，合入后的字节都会指向一个宿主看不见的类型，defineClass 之后第一次用到就
+     * {@code NoClassDefFoundError} / {@code IllegalAccessError}，而报错指向那行字节、不指向这一格。
+     *
+     * <p><b>为什么不复用 {@link #MERGE_SELF_TYPE_REFERENCE}</b>：那个码讲「自引用」——引用的是混入类自己；
+     * 这个讲「引用的是别人的类型、而我们访问不到」。合成一个码，报表按码聚合时两件事会混成一桶，
+     * 一条具体失败一个具体码。
+     */
+    public static final String MERGE_FOREIGN_TYPE_INACCESSIBLE = "MERGE_FOREIGN_TYPE_INACCESSIBLE";
+
+    /**
      * 校验器判不了这份改写：它拿到的类表里没有这条方法引用到的类型。
      *
      * <p>与 {@code INJECT_OUTPUT_BYTECODE_INVALID} 分开放：那个码说「我们的改写把字节写坏了」，
@@ -457,6 +470,7 @@ public final class LedgerCodes {
         map.put(MERGE_FINAL_FIELD_WRITE, "处理器要写宿主的 static final 字段，而 JVMS 只允许在该字段声明类自己的 <clinit> 里写：是我们把这条写搬到了普通方法里");
         map.put(HOST_FIELD_FINAL_DROPPED, "按上游语义认下了模组的 @Shadow @Mutable：摎掉了宿主那条原版字段的 final（只动访问标志，不动字段值与方法体）");
         map.put(MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD, "要合入的实例成员落在 static 方法或字段的位置上，形状对不上");
+        map.put(MERGE_FOREIGN_TYPE_INACCESSIBLE, "被合入宿主方法体的字节引用了模组侧宿主访问不到的类型（静态状态 / 接口与注解 / 实例外泄 / 跨类私有成员 / 命名空间未对齐五档之一），合入后第一次用到就会失败");
 
         map.put(INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT, "校验器拿到的类表里没有这条引用指向的类型：我们没把类型交进去，不是字节被写坏了");
         return Map.copyOf(map);
