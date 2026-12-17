@@ -1056,6 +1056,11 @@ public final class MixinMerge {
                 // 不搬、不改 owner；调用点原样保留（宿主类实现该接口后按正常虚调用解析）。
                 return Optional.empty();
             }
+            if (tree.platformDeclares(reference.member())) {
+                // 平台声明（JDK 接口/父类，例如从 java.lang.Iterable 继承来的 iterator()）：运行期由 java.base 提供，
+                // 我们既不搬也不需要搬。判据是问 JVM 要的那一格，不是「我们没它的字节」。
+                return Optional.empty();
+            }
             return Optional.of(refuseClosure(TransformRejectionCode.MERGE_MEMBER_ABSENT,
                     "成员 " + from + " 引用了 " + reference.member() + "，而 " + tree.root()
                             + " 及其父类都没有声明它" + probed(tree)));
@@ -1129,15 +1134,25 @@ public final class MixinMerge {
          */
         private final List<MemberScan> external;
         private final Set<String> missing = new TreeSet<>();
+        /**
+         * 走到**平台类**（JDK）就停下的那几格。
+         *
+         * <p>JDK 的字节不在我们任何一张类表里（它在 java.base 模块），所以「查不到」不等于「不存在」——
+         * 真机 {@code SimpleRegistryMixin#remap} 调的 {@code iterator()} 就是继承自 {@code java.lang.Iterable}
+         * 的那一格：链上每个类我们都有字节，但最后一跳进了 JDK。这一族要**问 JVM 自己**，不能按「没有声明」拒。
+         */
+        private final Set<String> platformStopped = new TreeSet<>();
         private final Map<String, MemberScan> declarers = new TreeMap<>();
         private final Map<String, MemberScan> externalDeclarers = new TreeMap<>();
         private final Map<String, List<Reference>> references = new TreeMap<>();
 
-        private Tree(MemberScan root, List<MemberScan> scans, List<MemberScan> external, Set<String> missing) {
+        private Tree(MemberScan root, List<MemberScan> scans, List<MemberScan> external, Set<String> missing,
+                Set<String> platformStopped) {
             this.root = root;
             this.scans = List.copyOf(scans);
             this.external = List.copyOf(external);
             this.missing.addAll(missing);
+            this.platformStopped.addAll(platformStopped);
             for (MemberScan scan : scans) {
                 for (Map.Entry<String, Member> entry : scan.members().entrySet()) {
                     declarers.putIfAbsent(entry.getKey(), scan);
@@ -1162,6 +1177,7 @@ public final class MixinMerge {
             List<MemberScan> scans = new ArrayList<>();
             List<MemberScan> external = new ArrayList<>();
             Set<String> absent = new TreeSet<>();
+            Set<String> platform = new TreeSet<>();
             Deque<String> queue = new ArrayDeque<>();
             Set<String> seen = new TreeSet<>();
             root.withBytes(rootBytes);
@@ -1179,9 +1195,11 @@ public final class MixinMerge {
                 byte[] familyBytes = relatives.get(current);
                 byte[] resolved = familyBytes == null ? resolution.get(current) : familyBytes;
                 if (resolved == null) {
-                    // 平台类（JDK）本来就不在我们的任何一张表里，「没有它的字节」不构成缺证据——
-                    // 把它记进 absent 会让「链上都有字节、但没人声明」这一档永远说不出口。
-                    if (!platformClass(current)) {
+                    // 平台类（JDK）本来就不在我们的任何一张表里：「没有它的字节」不构成缺证据，但也不能当成
+                    // 「没人声明」——那一格要去问 JVM（见 platformDeclares）。
+                    if (platformClass(current)) {
+                        platform.add(current);
+                    } else {
                         absent.add(current);
                     }
                     continue;
@@ -1197,7 +1215,7 @@ public final class MixinMerge {
                 }
                 queue.addAll(scan.interfaces());
             }
-            return new Tree(root, scans, external, absent);
+            return new Tree(root, scans, external, absent, platform);
         }
 
         private String root() {
@@ -1250,6 +1268,50 @@ public final class MixinMerge {
         /** 这一格是不是**外部**声明的（模组侧接口/父类）：是的话调用点原样保留，一个成员都不搬。 */
         private boolean externalDeclares(String member) {
             return externalDeclarers.containsKey(member);
+        }
+
+        /**
+         * 这一格是不是**平台类型**（JDK）声明的：链走到平台类就停了，那就问 JVM 自己。
+         *
+         * <p>为什么必须问而不是拒：{@code iterator()} 这种成员声明在 {@code java.lang.Iterable} 上，它的字节在
+         * java.base 模块里、永远不在我们的类表里。按「查不到就是没有声明」拒，等于把「JDK 提供的成员」当缺证据——
+         * 真机 {@code SimpleRegistryMixin} 的 7 条 {@code MERGE_MEMBER_ABSENT} 全是这一格。
+         *
+         * <p>判据是 {@code (名字, 描述符)} 精确匹配 {@code getMethods()/getFields()}；平台类加载不起来是**不该发生**
+         * 的事（JDK 类永远在），所以抛而不是当成「没有」。
+         */
+        private boolean platformDeclares(String member) {
+            if (platformStopped.isEmpty()) {
+                return false;
+            }
+            int paren = member.indexOf('(');
+            String name = paren < 0 ? member : member.substring(0, paren);
+            String descriptor = paren < 0 ? "" : member.substring(paren);
+            for (String platform : platformStopped) {
+                Class<?> type;
+                try {
+                    type = Class.forName(platform.replace('/', '.'), false, MixinMerge.class.getClassLoader());
+                } catch (ClassNotFoundException impossible) {
+                    throw new IllegalStateException("平台类加载不起来（JDK 类永远在，这是我们的账错了）: "
+                            + platform, impossible);
+                }
+                if (paren < 0) {
+                    for (java.lang.reflect.Field field : type.getFields()) {
+                        if (field.getName().equals(name)
+                                && org.objectweb.asm.Type.getDescriptor(field.getType()).equals(descriptor)) {
+                            return true;
+                        }
+                    }
+                } else {
+                    for (java.lang.reflect.Method method : type.getMethods()) {
+                        if (method.getName().equals(name)
+                                && org.objectweb.asm.Type.getMethodDescriptor(method).equals(descriptor)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
         }
 
         /** 外部声明者的名字，只用于理由文本。 */
