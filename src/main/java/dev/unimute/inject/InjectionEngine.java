@@ -788,6 +788,12 @@ public final class InjectionEngine {
             }
         }
 
+        // 接口 Mixin / 只声明接口的 Mixin：它们不产生任何注入计划，但上游语义要求把混入类自己声明的父接口
+        // 挂到目标类（或目标**接口**）的 interfaces 上。放在校验之前：校验器看到的就是最终那份字节。
+        InterfaceMixinAdoption.Result adoption = InterfaceMixinAdoption.adopt(mixinBytes, hostClasses, transformed);
+        adoption.hosts().forEach(transformed::put);
+        adoption.lines().forEach(System.out::println);
+
         Map<String, OutputBytecodeVerifier.Failure> brokenInput = new TreeMap<>();
         OutputBytecodeVerifier verifier = OutputBytecodeVerifier.of(hosts);
         for (String classInternal : transformed.keySet()) {
