@@ -19,6 +19,9 @@ import net.minecraftforge.eventbus.api.Cancelable;
  * 此前本类漏了它，而 {@code setCanceled(true)} 在不可取消的事件上会抛
  * {@code UnsupportedOperationException}——「阻止实体进入世界」是这类事件最常见的用法，
  * 少了注解就是运行期一调就崩。补齐后与原版派发点的语义一致。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 @Cancelable
 public class EntityJoinLevelEvent extends EntityEvent {

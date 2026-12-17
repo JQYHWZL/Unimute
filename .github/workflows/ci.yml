@@ -155,6 +155,25 @@ jobs:
           bash scripts/fetch-mojang-inputs.sh
           --require 1.20.1/mojmap
 
+      # 这条守卫放在**每个 PR 都会跑的 build job** 里，而不是只放在人工派发的 `xver` 里：
+      # 后者 `if: workflow_dispatch && inputs.xver == 'real'`，等于把守卫藏在人工触发后面。
+      # 判据是「生成步骤不许改动随仓表目录」——`git status --porcelain` 同时覆盖
+      # 「改了已跟踪文件」与「新增未跟踪文件」（后者正是 `VersionTablesAbsentTest` 会炸的形态）。
+      - name: Guard (generation must not touch the shipped table directory)
+        if: always()
+        run: |
+          set -euo pipefail
+          dirty=$(git status --porcelain -- libs/version-tables)
+          files=$(ls -1 libs/version-tables | wc -l)
+          echo "SHIPPED_DIR_GUARD files=$files status_lines=$(printf '%s' "$dirty" | grep -c . || true)"
+          printf 'SHIPPED_DIR_GUARD listing=%s\n' "$(ls -1 libs/version-tables | tr '\n' ',')"
+          if [ -n "$dirty" ]; then
+            echo "SHIPPED_DIR_GUARD FAIL: 生成步骤改动了 libs/version-tables：" >&2
+            printf '%s\n' "$dirty" >&2
+            exit 1
+          fi
+          echo "SHIPPED_DIR_GUARD ok files=$files"
+
       - name: Compile and static check
         id: build
         run: >
@@ -833,6 +852,41 @@ jobs:
             echo "exit=$? artifact=$name"
           done
 
+      # 上面那一步走的是 **intermediary** 表（从随仓索引 jar 现场生成的），它证明了判定路径能跑。
+      # 这一步补的是**另一条判定路径**：mojmap 命名空间的制品 × 清单里那张 1.20.1/mojmap 表。
+      # 为什么必须补：那张表按设计不随仓，`--tables libs/version-tables` 只会走**拒绝路径**
+      # （`XV_VERSION_UNSUPPORTED` 带码中止）——CI 上永远看不到「表在时的结论行」。
+      # 判据就是日志里这两行：`xver-result … table=1.20.1/mojmap@…` 与 `xver-judgement … findings=N`。
+      - name: Fetch the 1.20.1 mojmap table and a mojmap-namespace artifact
+        if: always()
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+          curl -fsSL -o build/xver-artifacts/architectury-9.2.14-forge.jar \
+            'https://cdn.modrinth.com/data/lhGA9TYQ/versions/1MKTLiiG/architectury-9.2.14-forge.jar'
+          echo '218b471d0b8a1f6cda14cfc1beb9eeb0df54304500acc6c5613d9b88ec65d9af  build/xver-artifacts/architectury-9.2.14-forge.jar' | sha256sum -c -
+
+      - name: Judge the mojmap artifact against the fetched 1.20.1 mojmap table
+        run: |
+          set -euo pipefail
+          CP=$(./gradlew -q --no-daemon printRuntimeClasspath | tail -n1)
+          set +e
+          java -cp "$CP" dev.unimute.preflight.version.XVersionMain \
+            --artifact build/xver-artifacts/architectury-9.2.14-forge.jar \
+            --target 1.20.1 --namespace mojmap --tables build/fetched-tables \
+            --out build/xver-architectury-mojmap.json > build/xver-mojmap.log 2>&1
+          code=$?
+          set -e
+          grep -E '^(xver-result|xver-judgement|xver-abort)' build/xver-mojmap.log | head -5 || true
+          echo "exit=$code artifact=architectury-9.2.14-forge.jar namespace=mojmap tables=build/fetched-tables"
+          # 这一步的成功必须等于「判定路径真的跑到了」，不是「命令没崩」：
+          # 缺 `xver-result`（表根本没读到）或 `xver-judgement`（没产出结论）都判失败，
+          # 否则一个因为别的原因 exit=0 的运行也会看起来通过。
+          grep -q '^xver-result .*table=1.20.1/mojmap@' build/xver-mojmap.log \
+            || { echo 'XVER_MOJMAP_NO_RESULT: 没有 xver-result 行（表没读到）' >&2; exit 1; }
+          grep -q '^xver-judgement ' build/xver-mojmap.log \
+            || { echo 'XVER_MOJMAP_NO_JUDGEMENT: 没有 xver-judgement 行（没产出结论）' >&2; exit 1; }
+
       - name: Upload the ledgers
         if: always()
         uses: actions/upload-artifact@v4
@@ -893,19 +947,23 @@ jobs:
       # `scripts/mojang-inputs.tsv` 里钉住的 sha256 现场取/算一次。取数脚本把来源分四档，
       # 结局必须归类：`state=built|cached|tracked`（做了）/ `kind=recipe-pending lane=…`（来源钉住、重算链未接）/
       # `kind=no-recipe`（我们连来源都说不清 ⇒ 停下问，不许带码红过去）。
+      # `--out-dir build/fetched-tables` 而不是 `libs/version-tables`：后者只放**随仓**表与 manifest
+      # （清单把 52 张显式声明 absent），现场生成的表属于「环境里有」。2026-12-17 的教训：
+      # 脚本默认值改了、`FetchedTablesStayOutOfTheShippedDirectoryTest` 也守住了，但**这一行显式参数
+      # 把判据绕开了**——测试守住的约束，被 workflow 自己覆盖。
       - name: Mojang inputs (every table this matrix needs)
         if: always()
         run: >
           bash scripts/fetch-mojang-inputs.sh
           --require 1.20.1/mojmap,1.20.1/srg,1.21.1/mojmap,26.3-snapshot-2/mojmap
-          --out-dir libs/version-tables
+          --out-dir build/fetched-tables
 
       - name: Assemble the mojmap / srg tables
         run: |
           set -euo pipefail
-          ls -l libs/version-tables/
+          ls -l build/fetched-tables/
           python3 tools/version-table/manifest-from-properties.py \
-            --tables libs/version-tables \
+            --tables build/fetched-tables \
             --out-dir build/xver-tables-all \
             --merge-with build/xver-tables \
             --lineage 1.20.1 1.21.1 26.3-snapshot-2
@@ -918,6 +976,24 @@ jobs:
               exit 1
             fi
           done
+
+      # 判据落成断言，而不是「我看了一眼」：这条 job 跑完后，随仓表目录必须**一字不差**。
+      # `git status --porcelain` 同时覆盖「改了已跟踪文件」与「新增未跟踪文件」两种形态；
+      # 两者都会让 `VersionTablesAbsentTest`（声明 absent 就不许有文件）在别的 job 里炸。
+      - name: Guard (shipped table directory untouched by generation)
+        if: always()
+        run: |
+          set -euo pipefail
+          dirty=$(git status --porcelain -- libs/version-tables)
+          files=$(ls -1 libs/version-tables | wc -l)
+          echo "SHIPPED_DIR_GUARD files=$files status_lines=$(printf '%s' "$dirty" | grep -c . || true)"
+          printf 'SHIPPED_DIR_GUARD listing=%s\n' "$(ls -1 libs/version-tables | tr '\n' ',')"
+          if [ -n "$dirty" ]; then
+            echo "SHIPPED_DIR_GUARD FAIL: 生成步骤改动了 libs/version-tables：" >&2
+            printf '%s\n' "$dirty" >&2
+            exit 1
+          fi
+          echo "SHIPPED_DIR_GUARD ok files=$files"
 
       - name: Fetch the pinned corpus
         if: always()

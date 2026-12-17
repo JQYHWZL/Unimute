@@ -14,6 +14,9 @@ import net.minecraftforge.fml.LogicalSide;
  * <p><b>已知缺口（归 {@code host/**}，不在这里补）</b>：宿主目前没有把游戏线程放进
  * {@link SidedThreadGroups#CLIENT}/{@link SidedThreadGroups#SERVER}，所以今天所有线程都答 {@code CLIENT}。
  * 集成服务端（单人游戏里那条 {@code Server thread}）之前，服务端线程上的取值是错的。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class EffectiveSide {
 

@@ -30,6 +30,9 @@ import java.util.Optional;
  * </ol>
  *
  * <p>{@code changes} 是 {@code transient}——上游如此，且它确实不该被序列化：它是「本对象被改过几次」的运行时计数。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class MutableHashedLinkedMap<K, V> implements Iterable<Map.Entry<K, V>> {
 

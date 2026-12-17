@@ -21,6 +21,9 @@ import com.google.common.base.Preconditions;
  *   <li>{@code toString} 照上游走 Guava 的 {@code MoreObjects.toStringHelper}，字段名 {@code width} / {@code height}，
  *       所以输出形态是 {@code Size2i{width=…, height=…}}。</li>
  * </ul>
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class Size2i {
 

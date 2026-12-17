@@ -36,6 +36,9 @@ import net.minecraft.class_6885;
  * 这里改为遍历 {@code GenerationStep.Carving} 的全部枚举值、对每个阶段取一次 {@code class_5485#method_30976}，
  * 只把<b>非空</b>的阶段写进容器：原版 {@code build()} 的容器里本来就不存在空条目
  * （{@code addCarver} 一次加一个元素），所以这与上游「按原设置的阶段表抄」得到的是同一张表。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class BiomeGenerationSettingsBuilder extends class_5485.class_7868 {
 

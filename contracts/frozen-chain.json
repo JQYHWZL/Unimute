@@ -4164,5 +4164,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java" ],
     "removed" : [ ],
     "reason" : "361o 修正：RegistryBridgeFailedInitTest 的「第二次取用」前提要真的触发初始化——getDeclaredFields 不触发 <clinit>，改成读一个静态字段；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java；挂 CLS-004"
+  }, {
+    "seq" : 380,
+    "version" : "1.2.407",
+    "manifestSha256" : "09044a7d7423f81b73924c4820d7eb61f69b6c3cbee9d59c6a8752efe748a7b6",
+    "anchorSha256" : "86e8c0c0f1b49053ef2037c95c96c2557db4639efda3cf4cbaff76c5f727db1a",
+    "previousEntrySha256" : "86d30409d58295333a3f6b96a1c9ef4f808f6107c69677f61f481c8b0420432d",
+    "commit" : "1b345135bde12013ffc2707b723aa9e3c2851227",
+    "parentCommit" : "c578dd9ff022a8200173f0be8796ea9b9ff2d84e",
+    "added" : [ "src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java", "src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java", "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java", "src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java", "src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java", "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java", "src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java" ],
+    "removed" : [ ],
+    "reason" : "一次大冻吸收 9 笔（映射表 1.21.1 随仓 / xver 落点与守卫 / 337 个垫片 javadoc 分档 / ItemStack getCapability 第一批 / TickTime 成员走补丁表 / 成员名上溯 / mod-first 用例输入文档 / 宿主优先级不变量文档 / 成员投影两入口同答案）；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java、src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java、src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java、src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java；#834 因与 #831 同改 src/main/java/net/minecraftforge/fml/ModList.java 剔除到下一批；挂 CLS-004"
   } ]
 }

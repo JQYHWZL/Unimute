@@ -23,6 +23,9 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
  *
  * <p><b>未实现</b>：派发本身（上游挂在 {@code LocalPlayer#aiStep} 更新完输入之后）。
  * 派发接上之前模组的监听器不会被调用——那是「我们还没做」，这里不伪造一个 {@code Input} 实例。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class MovementInputUpdateEvent extends PlayerEvent {
 

@@ -48,6 +48,9 @@ import net.minecraft.class_757;
  * <p>{@code Gui#render} 的覆写（{@code method_1753}）是唯一的例外：它留一次痕后调 {@code super}，
  * 即「原版 HUD 照画，但没有 Forge 的叠加层」。理由：玩家看到一个正常的原版 HUD，比看到一个异常好；
  * 而这条路径与上游的差别恰好只有「没有叠加层」，差别本身在这条痕里说清楚。
+ *
+ * <p><b>与模组的优先级</b>：本类是我们<b>主路径上的实现</b>——我们自己的宿主代码会直接调用它；
+ * 模组若自带同名类，那一份仍可覆盖（一个名字一个定义者），但本类不是兜底。
  */
 public class ForgeGui extends class_329 {
 

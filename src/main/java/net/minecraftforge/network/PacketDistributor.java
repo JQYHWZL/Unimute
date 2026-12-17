@@ -28,6 +28,9 @@ import net.minecraft.class_5321;
  * <p><b>{@code send} 的两种结局</b>：模组自建目标带着自己给的 {@code Consumer<Packet<?>>}，照上游调它
  * （真的发得出去）；我们那九个静态目标没有连接层，抛 {@code NETWORK_TRANSPORT_UNSUPPORTED}（带码、带方向与包类型）。
  * 后者是能力缺口，不是模组的问题——写在这里，因为「静默少做」不合法。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class PacketDistributor<T> {
 

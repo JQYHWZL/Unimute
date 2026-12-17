@@ -47,6 +47,9 @@ import net.minecraftforge.eventbus.api.IEventListener;
  * 模组几乎不直接 {@code new EventBus(...)}（它们拿 {@code MinecraftForge.EVENT_BUS} 或 modEventBus），
  * 声明一个假构造器只会诱使调用方走到一条我们不支持的路径上。这里提供的是无参构造器（上游私有），
  * 只为让「需要一个独立 bus 实例」的路径能跑起来——它指向的仍是同一台派发机。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class EventBus implements IEventExceptionHandler, IEventBus {
 
