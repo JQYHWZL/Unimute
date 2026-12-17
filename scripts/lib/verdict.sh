@@ -44,7 +44,13 @@ UNIMUTE_LAG_RE="Can't keep up|无法跟上|后运行了"
 UNIMUTE_GAME_CRASH_RE='#@!@# Game crashed!|crash-reports/crash-[0-9]{4}-[0-9]{2}-|CHILD_CRASH_REPORT'
 # 拒绝行：优先级高于 PASS——没有任何路径在「决定放行」之后还打一条拒绝行，反过来 `--strict`
 # 会在逐件 PASS 之后打 `REFUSED strict: …`，那才是判决。
-UNIMUTE_REFUSAL_RE='^UNIMUTE_LAUNCH_REFUSED code=|^REFUSED([[:space:]]|$)|^refusal '
+# 判决行可能**带日志前缀**：经 `[STDOUT]`、时间戳或 `[main/ERROR]:` 转一手的日志里，
+# 行首不再是判决词本身。2026-12-17 实测：同一份日志里明明有 `UNIMUTE_LAUNCH_REFUSED code=…`，
+# 旧正则因为 `^` 锚定认不出来，于是一条**有判决行的拒绝**被记成 `UNKNOWN_STOP`（「没判决」）——
+# 「没跑起来」与「有判决但没认出」是两件事，混起来就把我们的债记到环境头上。
+# 只对两条机器形态放宽（`UNIMUTE_LAUNCH_REFUSED code=` 与 `refusal <类别>/<码>`）；
+# 裸 `REFUSED` 仍要求行首——它在别处出现的概率不为零，放宽会把普通文本读成判决。
+UNIMUTE_REFUSAL_RE='(^|[[:space:]])UNIMUTE_LAUNCH_REFUSED[[:space:]]+code=|^REFUSED([[:space:]]|$)|(^|[[:space:]])refusal [A-Za-z_]+/[A-Za-z0-9_]+'
 UNIMUTE_PASS_RE='^PASS([[:space:]]|$)'
 # 目标式停止的判决行（BootMain 在到达 --stop-when 目标时打出）：它是**一个判决**，不是「没判决」。
 # 但它的含义窄：只证明「进世界 + 够数目的 END_CLIENT_TICK」，不证明此后的运行。
@@ -112,9 +118,10 @@ unimute_judgement() {
 # 拒绝码：优先逐条 `refusal <类别>/<码>`，其次引导链的 `UNIMUTE_LAUNCH_REFUSED code=<码>`。
 unimute_refusal_code() {
     local log=$1 code
-    code=$(grep -a -o -m1 -E '^refusal [A-Za-z_]+/[A-Za-z0-9_]+' "$log" 2>/dev/null | sed -E 's/^refusal //')
+    # 取码同样允许日志前缀：`-o` 只取命中的那一段，`sed` 把前缀一并吃掉。
+    code=$(grep -a -o -m1 -E 'refusal [A-Za-z_]+/[A-Za-z0-9_]+' "$log" 2>/dev/null | sed -E 's/.*refusal //')
     if [ -z "${code:-}" ]; then
-        code=$(grep -a -o -m1 -E '^UNIMUTE_LAUNCH_REFUSED code=[A-Za-z0-9_]+' "$log" 2>/dev/null | sed -E 's/.*code=//')
+        code=$(grep -a -o -m1 -E 'UNIMUTE_LAUNCH_REFUSED[[:space:]]+code=[A-Za-z0-9_]+' "$log" 2>/dev/null | sed -E 's/.*code=//')
     fi
     echo "${code:-none}"
 }
