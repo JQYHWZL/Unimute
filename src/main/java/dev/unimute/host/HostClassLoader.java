@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import dev.unimute.host.patch.HostPatchDump;
 import dev.unimute.failure.HostCodes;
 import dev.unimute.inject.MemberNameSyntax;
 import dev.unimute.preflight.host.HostClassView;
@@ -1051,6 +1052,13 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             // Forge 的 interface injection：{@code implements IForge*} 必须在 defineClass 之前长上去——
             // 模组字节里是 INVOKEINTERFACE 打到接口上，类不实现那个接口就是链接期失败。
             bytes = InterfaceInjection.apply(internal, bytes, this::resolvableSuper);
+            // 注入输出的取证：`-Dunimute.dumpHostPatches` 此前只落静态成员补丁那 9 个类，注入改写（合入成员、
+            // 接口采纳、conform 副本）写出去的字节在 dump 目录里看不见——于是「class_2378 的 supers 里有没有
+            // FabricRegistry」这类判据只能靠日志推断，不能靠字节。这里补上，前缀与 `host-patch` 分开（见
+            // HostPatchDump#recordInjection 的说明），零模组时 transformed 为空、目录仍为空。
+            if (transformed.containsKey(internal)) {
+                HostPatchDump.recordInjection(internal, jarBytes(internal).orElseGet(() -> new byte[0]), bytes);
+            }
             // 写回校验：变换字节与重映射字节都是我们自己写出来的，坏了必须在这里带码拒绝，
             // 而不是等 JVM 在链接期抛一个指不回「谁写坏了」的 VerifyError。
             // 名字语法（{@code MemberNameSyntax}）属于**每一份**字节，不随下面那两个条件分叉：不经注入改写
