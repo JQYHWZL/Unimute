@@ -18,7 +18,7 @@ net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContex
 net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext$2	1	1	NO	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
 net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext$BakedModelConsumerImpl	1	3	NO	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
 net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractRenderContext	1	9	NO	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
-net/fabricmc/fabric/impl/client/indigo/renderer/render/BlockRenderInfo	1	8	NO	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
+net/fabricmc/fabric/impl/client/indigo/renderer/render/BlockRenderInfo	1	8	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
 net/fabricmc/api/ClientModInitializer	2	0	YES	host-lacks-capability	上游 loader/api 侧类型，属运行期宿主能力，不在 Indigo 范围内
 net/fabricmc/fabric/api/renderer/v1/RendererAccess	2	4	YES	only-not-written	API 面：纯接口/纯转发，签名与转发体都能按上游源码逐行补
 net/fabricmc/fabric/api/renderer/v1/material/BlendMode	2	9	YES	only-not-written	API 面：纯接口/纯转发，签名与转发体都能按上游源码逐行补
