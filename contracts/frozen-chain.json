@@ -4164,5 +4164,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/EventWiringTest.java" ],
     "removed" : [ ],
     "reason" : "361k 修正第二处：EventWiringTest 的「荷载造不出」改成显式构造——旧断言依赖原版事件类不在测试 classpath 上（ClassNotFound 让荷载自然造不出），testImplementation 引入 MC 类型后该前提消失、派发真的成功，改为把一个只看得见 bootstrap 的加载器传进去，判据不变；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/EventWiringTest.java；挂 CLS-004"
+  }, {
+    "seq" : 380,
+    "version" : "1.2.407",
+    "manifestSha256" : "6a42df8ca6e7f4f869caf914daae147950851a95d09c075a0d6f1cef23d34b53",
+    "anchorSha256" : "fad9f89f2a548806bcd7b5457e7fe8ddbc4c769b2e6d9608939dd227f9b71d08",
+    "previousEntrySha256" : "4f08ae49a73d904a48c845c528c38d63f0a095281704944e3667ff77bb71590b",
+    "commit" : "4a54572e9b5bc99a5cb3d08efb7990fa2925ce08",
+    "parentCommit" : "99e6769d36ac9fe0b03aa76183637805a4a528e7",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/HostPipelineTest.java" ],
+    "removed" : [ ],
+    "reason" : "361k 修正第三处：HostPipelineTest 的监听器夹具参数从 String 改成 Object——那条用例从前绿的是「荷载造不出来所以没派发」，不是「派发了」；testImplementation 引入 MC 类型后 server_started 的荷载造得出来，String 形参当场 argument type mismatch，借来的绿消失；判据（entrypoint 执行、注册登记、钩子触发）一字未改；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004"
   } ]
 }

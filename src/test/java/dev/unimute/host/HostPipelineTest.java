@@ -190,8 +190,14 @@ class HostPipelineTest {
     }
 
     /**
-     * 监听器类：{@code onServerStarted(String)} 与 {@code onTick(Object)} 都是静态方法，
+     * 监听器类：{@code onServerStarted(Object)} 与 {@code onTick(Object)} 都是静态方法，
      * 各自把「被调用」这件事打到 stdout。
+     *
+     * <p><b>参数为什么是 {@code Object} 而不是 {@code String}</b>：`server_lifecycle:server_started`
+     * 递过去的是 {@code ServerStartedEvent} 实例。从前这里写 {@code String} 也能绿，是因为原版类型不在测试
+     * classpath 上、荷载构造不出来，派发整场被跳过（`delivered=0 incomplete=1`）——**断言绿的是「没派发」，
+     * 不是「派发了」**。`testImplementation` 引入 MC 类型后荷载造得出来，`String` 形参当场
+     * `IllegalArgumentException: argument type mismatch`，那条借来的绿就没了。
      */
     private static byte[] hooksClass(String internalName) {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
@@ -202,7 +208,7 @@ class HostPipelineTest {
                 internalName.replace('.', '/'), null, "java/lang/Object", null);
         constructor(writer);
         MethodVisitor started =
-                writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "onServerStarted", "(Ljava/lang/String;)V", null, null);
+                writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "onServerStarted", "(Ljava/lang/Object;)V", null, null);
         started.visitCode();
         printlnConcatenated(started, "HOOK-STARTED:", 0);
         started.visitInsn(Opcodes.RETURN);

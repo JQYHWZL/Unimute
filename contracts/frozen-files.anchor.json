@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "95d6d34516904e4cab8e326b4a4a878f88315211d7dda843fcf96c3db833a8c5",
+  "sha256" : "6a42df8ca6e7f4f869caf914daae147950851a95d09c075a0d6f1cef23d34b53",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "361k 修正第二处：EventWiringTest 的「荷载造不出」改成显式构造——旧断言依赖原版事件类不在测试 classpath 上（ClassNotFound 让荷载自然造不出），testImplementation 引入 MC 类型后该前提消失、派发真的成功，改为把一个只看得见 bootstrap 的加载器传进去，判据不变；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/EventWiringTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.406"
+  "lastChangeReason" : "361k 修正第三处：HostPipelineTest 的监听器夹具参数从 String 改成 Object——那条用例从前绿的是「荷载造不出来所以没派发」，不是「派发了」；testImplementation 引入 MC 类型后 server_started 的荷载造得出来，String 形参当场 argument type mismatch，借来的绿消失；判据（entrypoint 执行、注册登记、钩子触发）一字未改；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.407"
 }

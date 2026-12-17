@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.406",
+  "frozenVersion" : "1.2.407",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "361k 修正第二处：EventWiringTest 的「荷载造不出」改成显式构造——旧断言依赖原版事件类不在测试 classpath 上（ClassNotFound 让荷载自然造不出），testImplementation 引入 MC 类型后该前提消失、派发真的成功，改为把一个只看得见 bootstrap 的加载器传进去，判据不变；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/EventWiringTest.java；挂 CLS-004",
+    "reason" : "361k 修正第三处：HostPipelineTest 的监听器夹具参数从 String 改成 Object——那条用例从前绿的是「荷载造不出来所以没派发」，不是「派发了」；testImplementation 引入 MC 类型后 server_started 的荷载造得出来，String 形参当场 argument type mismatch，借来的绿消失；判据（entrypoint 执行、注册登记、钩子触发）一字未改；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004",
     "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/host/EventWiringTest.java（f865df0c80a49e5c9829b366b85203469c8ac49bd4cdaf6996d9acc79abe6da7 → 16ad4087c23b8ac6382a3df132c193b21ebe59855b34c3bee21ea2aa6acd23f7）" ],
+    "changed" : [ "src/test/java/dev/unimute/host/HostPipelineTest.java（ace0e2f94c8a2ab7cdf8f44cbdfe54b582738dbb53edc642904cd7cd6d626bff → 47e0882134d102a9e7d93b125d6d94382e6371fd05ee715170d6fc2540cc7351）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1943,6 +1943,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/host/EventWiringTest.java（f865df0c80a49e5c9829b366b85203469c8ac49bd4cdaf6996d9acc79abe6da7 → 16ad4087c23b8ac6382a3df132c193b21ebe59855b34c3bee21ea2aa6acd23f7）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "361k 修正第三处：HostPipelineTest 的监听器夹具参数从 String 改成 Object——那条用例从前绿的是「荷载造不出来所以没派发」，不是「派发了」；testImplementation 引入 MC 类型后 server_started 的荷载造得出来，String 形参当场 argument type mismatch，借来的绿消失；判据（entrypoint 执行、注册登记、钩子触发）一字未改；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/HostPipelineTest.java（ace0e2f94c8a2ab7cdf8f44cbdfe54b582738dbb53edc642904cd7cd6d626bff → 47e0882134d102a9e7d93b125d6d94382e6371fd05ee715170d6fc2540cc7351）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3843,7 +3848,7 @@
     "sha256" : "0975bf0bb175c15f67751bddb63aa9c3b775029b77f6b052831038ada9ab4587"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostPipelineTest.java",
-    "sha256" : "ace0e2f94c8a2ab7cdf8f44cbdfe54b582738dbb53edc642904cd7cd6d626bff"
+    "sha256" : "47e0882134d102a9e7d93b125d6d94382e6371fd05ee715170d6fc2540cc7351"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostProvidedDependenciesTest.java",
     "sha256" : "38c93166059f697ab6911853d160b92a11590e60a6e48b3af88335196d1ede3f"
