@@ -34,6 +34,19 @@ public final class HostPatches {
      *        零模组 + 带 donor 正是 2026-12-17 那次 {@code ClassFormatError: Arguments can't fit into locals}
      *        的入口条件：门禁只问 donor，于是零模组也把补丁装进了原版类。
      */
+    /**
+     * {@code getTickTime} 的语义差自证行（Captain 2026-12-17 批的 (a) 案）。
+     *
+     * <p>原版 {@code MinecraftServer} 只有<b>一个</b> {@code long[]} 计时数组，Forge 按维度拆成多份是它自己的
+     * 结构；我们拿不到那份拆分，于是对**任何** {@code ResourceKey} 都返回同一个数组。语料 0 引用，
+     * 玩家拿到可用数组比拿到异常有用——但这条差必须每次都打出来，不许静默。
+     */
+    @SuppressWarnings("unused")
+    static String tickTimeScopeLine() {
+        return "host-patch semantic member=getTickTime scope=all-dimensions"
+                + " note=getTickTime 对所有维度返回同一份数组（原版没有按维度分开的计时）";
+    }
+
     public static void install(int modCount) {
         int tableRows = ForgeVanillaPatchTable.entries().size();
         if (modCount == 0) {
@@ -67,5 +80,8 @@ public final class HostPatches {
         StaticMemberPatch.install(patches);
         System.out.println("static-member-patch installed classes=" + StaticMemberPatch.targetCount()
                 + " table-rows=" + tableRows + " donors=present");
+        // 语义差必须响亮：这条成员对所有维度返回同一份数组，与上游「按维度各一份」不同。
+        // 不打印就是「静默的语义差」，比不做更糟；所以它跟 installed 那一行一起出现，由用例钉住文本。
+        System.out.println(tickTimeScopeLine());
     }
 }
