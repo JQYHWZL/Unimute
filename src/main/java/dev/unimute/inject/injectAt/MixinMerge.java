@@ -346,24 +346,30 @@ public final class MixinMerge {
             String emitted = writtenField.getValue();
             String descriptor = declared.descriptor();
             Member onHost = host.members().get(emitted + descriptor);
+            // JVMS §6.5 的两条分叉其实是同一条规则的两个实例：写 final 字段只允许在该字段的**声明类**的
+            // 初始化方法里跑——static final 只认 <clinit>，**实例 final 只认 <init>**。所以实例 final 也要走
+            // 这一档：真机 `ResourcePackManagerMixin@construct`（@Inject 到 class_3283 的 <init>）要写
+            // `@Shadow @Final @Mutable field_14227`，只摘 static 那一侧就等于让合入后的处理器去写实例 final，
+            // 一执行就是 IllegalAccessError: Update to non-static final field … from a different method。
             boolean hostFieldIsFinal = onHost != null && onHost.kind() == Member.Kind.FIELD
-                    && (onHost.access() & Opcodes.ACC_STATIC) != 0
                     && (onHost.access() & Opcodes.ACC_FINAL) != 0;
             if (!hostFieldIsFinal) {
                 continue;
             }
+            String kind = (onHost.access() & Opcodes.ACC_STATIC) != 0 ? "static final" : "非 static final";
             if (declared.mutable()) {
                 clearFinal.add(emitted + descriptor);
                 // 「我们做了选择就必须出现在台账里」：摘 final 是可见的，带码、带类、字段、请求者与依据。
                 renameSink.accept(dev.unimute.failure.LedgerCodes.HOST_FIELD_FINAL_DROPPED
                         + " class=" + hostInternal + " field=" + emitted + descriptor
-                        + " mixin=" + tree.declarerOf(field) + " basis=@Shadow @Mutable");
+                        + " mixin=" + tree.declarerOf(field) + " basis=@Shadow @Mutable kind=" + kind);
                 continue;
             }
             return new Refused(TransformRejectionCode.MERGE_FINAL_FIELD_WRITE,
-                    "处理器要写宿主 " + hostInternal + " 的 static final 字段 " + field + "（声明于 "
+                    "处理器要写宿主 " + hostInternal + " 的 " + kind + " 字段 " + field + "（声明于 "
                             + tree.declarerOf(field) + "），而混入类没有把它标 @Mutable：JVMS §6.5 只允许在这个字段"
-                            + "声明类自己的 <clinit> 里写它，处理器是普通方法，合入后一执行就是 IllegalAccessError。"
+                            + "声明类自己的初始化方法里写它（static final → <clinit>，实例 final → <init>），"
+                            + "处理器是普通方法，合入后一执行就是 IllegalAccessError。"
                             + "这一档带码拒绝，不替模组决定摘掉原版字段的 final");
         }
         // 静态初始化里若引用了**另一个混入类**声明的成员，合入后这条引用会改指宿主、而那个成员未必搬得过来：
