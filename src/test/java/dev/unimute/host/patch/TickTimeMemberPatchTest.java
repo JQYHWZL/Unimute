@@ -165,9 +165,9 @@ class TickTimeMemberPatchTest {
                 throw new ClassNotFoundException(name);
             }
             ClassWriter writer = new ClassWriter(0);
-            writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER
-                    | Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE, "net/minecraft/class_5321", null,
-                    "java/lang/Object", null);
+            // 接口不许带 ACC_SUPER（JVM 判 Illegal class modifiers），所以只留 PUBLIC|ABSTRACT|INTERFACE。
+            writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE,
+                    "net/minecraft/class_5321", null, "java/lang/Object", null);
             writer.visitEnd();
             byte[] bytes = writer.toByteArray();
             return defineClass(name, bytes, 0, bytes.length);
