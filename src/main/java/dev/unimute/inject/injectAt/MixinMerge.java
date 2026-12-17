@@ -365,11 +365,15 @@ public final class MixinMerge {
                         + " mixin=" + tree.declarerOf(field) + " basis=@Shadow @Mutable kind=" + kind);
                 continue;
             }
+            String writer = writingMember(tree, field);
             return new Refused(TransformRejectionCode.MERGE_FINAL_FIELD_WRITE,
-                    "处理器要写宿主 " + hostInternal + " 的 " + kind + " 字段 " + field + "（声明于 "
-                            + tree.declarerOf(field) + "），而混入类没有把它标 @Mutable：JVMS §6.5 只允许在这个字段"
-                            + "声明类自己的初始化方法里写它（static final → <clinit>，实例 final → <init>），"
-                            + "处理器是普通方法，合入后一执行就是 IllegalAccessError。"
+                    "处理器 " + (writer.isEmpty() ? "（写入者解析不到）" : writer) + " 要写宿主 " + hostInternal
+                            + " 的 " + kind + " 字段 " + field + "（声明于 " + tree.declarerOf(field)
+                            + "），而混入类没有把它标 @Mutable：JVMS §6.5 只允许在该字段的**声明类自己的初始化方法**里"
+                            + "写它——" + ((onHost.access() & Opcodes.ACC_STATIC) != 0
+                                    ? "static final 只认 <clinit>"
+                                    : "非 static final 只认 <init>")
+                            + "，而写入者是合入后的普通方法，一执行就是 IllegalAccessError。"
                             + "这一档带码拒绝，不替模组决定摘掉原版字段的 final");
         }
         // 静态初始化里若引用了**另一个混入类**声明的成员，合入后这条引用会改指宿主、而那个成员未必搬得过来：
@@ -811,6 +815,26 @@ public final class MixinMerge {
      * @param fields   这段赋值覆盖的字段键（{@code name+descriptor}，已按合入规则改过名）
      */
     private record InstanceInit(String declarer, byte[] bytes, List<String> fields, int maxStack) {}
+
+    /**
+     * 谁在写这一格：沿族的成员引用表找一条「对该字段的写」的所属方法，返回 {@code name+descriptor}。
+     *
+     * <p>只为拒绝理由服务——读者要能一眼看出「是哪个处理器在写、而它为什么不在 {@code <init>} 里」。
+     * 解析不到就返回空串，理由里会写明「写入者解析不到」，不猜。
+     */
+    private static String writingMember(Tree tree, String fieldKey) {
+        for (MemberScan scan : tree.scans()) {
+            for (Map.Entry<String, List<Reference>> entry : scan.references().entrySet()) {
+                for (Reference reference : entry.getValue()) {
+                    if (reference.kind() == Reference.Kind.FIELD && reference.writes()
+                            && reference.member().equals(fieldKey)) {
+                        return entry.getKey();
+                    }
+                }
+            }
+        }
+        return "";
+    }
 
     /**
      * 混入类构造器里引用到的**本族成员**：自己字段的读写、自己方法的调用、{@code invokedynamic} 引导句柄指向的合成方法。
