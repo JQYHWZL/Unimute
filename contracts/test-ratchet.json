@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "note": "测试面的棘轮：冻结白名单之外（以及之内）的每个包都按「文件数 + @Test 方法名集合」登记。它不是白名单——集合有任何差集（增或减）都红，条目照旧出现。",
+  "semantics": "包 → 文件数 + @Test 方法名集合。集合差集（增或减）即红。唯一合法修法：冻结笔在同一笔里更新本文件，并在冻结理由里点名「旧名 → 新名」或「删了哪条、为什么」——机判读不到 PR 正文，理由栏读得到。",
+  "generation": {
+    "command": "bash gen-ratchet.sh <repo-root> contracts/test-ratchet.json（脚本内容见 PR 正文；逐文件扫 @Test/@ParameterizedTest/@RepeatedTest/@TestFactory 后的 void 方法名）",
+    "treeCommit": "7f31356b2a4bd693e8e0197e9010f0ecf9242b8b",
+    "files": 776,
+    "packages": 65,
+    "testMethods": 3125
+  },
+  "packages": {
+    "dev/unimute/host": {
+      "files": 205,
+      "tests": ["anAbandonedInjectionIsListedWithItsTargetCapabilityAndCode", "anEmptyCapabilityIsNeverPrintedAsBlank", "nothingAbandonedPrintsASingleNoneLineInsteadOfTheSection"]
+    },
+    "dev/unimute/convert": {
+      "files": 82,
+      "tests": ["anUnknownModifierStillGoesToTheUnsupportedChannel", "bareModifiersKeepTodaySemanticsFieldByField", "transitivePrefixIsParsedIntoTheBaseModifierPlusTheFlag"]
+    },
+    "dev/unimute/preflight/host": {
+      "files": 80,
+      "tests": ["aRealNameHitCarriesNoChannelMark", "aYarnAliasHitSaysSo"]
+    },
+    "dev/unimute/inject": {
+      "files": 50,
+      "tests": ["accessorGetterIsGeneratedAndReadsTheField", "accessorOnAbsentFieldIsRefusedWithItsOwnCode", "accessorOnFieldWithAnotherDescriptorIsRefusedAsMismatch", "accessorSetterIsGeneratedAndWritesTheField", "invokerFactoryCreatesTheTargetClass", "invokerForwardsArgumentsAndReturnValueToThePrivateMethod", "invokerOnAbsentMethodIsRefusedWithItsOwnCode", "invokerOnMethodWithAnotherDescriptorIsRefusedAsMismatch"]
+    },
+    "dev/unimute/failure": {
+      "files": 31,
+      "tests": ["everyDeclaredArgRefusalCodeHasAProductionPoint", "everyProducedArgRefusalCodeIsRegistered"]
+    },
+    "dev/unimute/inject/injectAt": {
+      "files": 26,
+      "tests": ["coercedReceiverIsCastToTheDeclaredTypeBeforeTheCall", "receiverParameterOfHostTypeIsPassedWithoutCast", "receiverParameterWithoutCoerceIsRefused"]
+    },
+    "dev/unimute/depend": {
+      "files": 22,
+      "tests": ["breaksDeclarationWhoseRangeMatchesIsAGenuineConflict", "dependsRangeNotSatisfiedIsAMismatchNotAConflict"]
+    },
+    "dev/unimute/boot/ui": {
+      "files": 21,
+      "tests": ["theSecondReadHappensAfterTheFileExists"]
+    },
+    "dev/unimute/contract": {
+      "files": 20,
+      "tests": ["anchorRefCarriesNamespaceAndDescriptorAndForbidsUnknownKeys", "everyD7CodeIsRegisteredWithAPlayerFacingSentence", "phaseVocabularyIsExactlyTheFourBoundaryAndCallPhases", "registryWindowCarriesOpenCloseAndLateRegister", "selectorIsRequiredForCallPhasesAndForbiddenForBoundaryPhases", "stableCodesAreLabelledAsRecordsNotDefects", "topLevelRequiredFieldsAreExactlyTheSpecifiedSix", "upstreamDeclaredPhaseRequiresEvidence"]
+    },
+    "dev/unimute/inject/arg": {
+      "files": 17,
+      "tests": ["aSharedElementIsAcceptedWhileAnUnknownOneIsNot"]
+    },
+    "dev/unimute/boot": {
+      "files": 13,
+      "tests": ["brandSuffixIsPlainAscii", "childNonUtf8LineFallsBackToTheGivenCharset", "childUtf8LineIsDecodedAsUtf8EvenWhenTheFallbackIsSqueezed", "fallbackCharsetComesFromTheNativeEncodingValue", "refusalDecisionLineSurvivesEitherDecoding", "unknownNativeEncodingFallsBackToUtf8InsteadOfThrowing"]
+    },
+    "dev/unimute/host/builtin": {
+      "files": 12,
+      "tests": ["dispatchCallsTheRegisteredTickListenerAndPrintsItsOwnEvidence", "startTickDoesNotFireTheEndTickListener"]
+    },
+    "dev/unimute/host/patch": {
+      "files": 12,
+      "tests": ["blockEntitiesAreKeyedByEqualsWhichIsIdentityForThemToday", "theFamiliesPointAtTheVanillaClassesTheDesignNames", "theSameInstanceAlwaysGetsTheSameProvider", "twoEntitiesWithTheSameIdDoNotShareState"]
+    },
+    "dev/unimute/preflight": {
+      "files": 12,
+      "tests": ["aKnownLibraryCountIsStillPrintedAsItsNumber", "unknownLibraryCountIsPrintedAsAbsentNotAsAQuestionMark"]
+    },
+    "dev/unimute/preflight/version": {
+      "files": 12,
+      "tests": ["aDeclarationThatContradictsTheSymbolsIsAConflict", "bothVersionsAreNeededSoNoSingleVersionCanSatisfyIt", "missingTheSameClassEverywhereIsNotAConflict", "oneVersionCoversEverythingSoThereIsNoConflict"]
+    },
+    "com/example/mixin": {
+      "files": 11,
+      "tests": []
+    },
+    "dev/unimute/plan": {
+      "files": 10,
+      "tests": ["differentCodeIsKeptForTheInjectionLayerToSettle", "falsificationOneOperandApartIsNeverMerged", "sameCodeMergesIntoOneEntryAndSaysWhichTwo", "uncomputablePayloadStopsWithItsCodeAndTheFirstReason"]
+    },
+    "dev/unimute/ir": {
+      "files": 9,
+      "tests": ["legacyConstructorsKeepTheDefaultsTheSchemaPromises", "negativeCountIsRefusedBecauseUpstreamUsesItToMeanUseTheDefault", "requiredCountAndCarriedDeclarationsSurviveAWriteAndRead", "zeroMeansNoCountRequirementAndSurvivesRoundTrip"]
+    },
+    "dev/unimute/decision": {
+      "files": 8,
+      "tests": ["amendmentThatTouchesAVerdictIsRefused", "amendmentWhoseTargetHashIsNotTheFrozenOneIsRefused", "legitimateAmendmentsAreReadableAsOriginalPlusStatement", "realAmendmentsValidate"]
+    },
+    "dev/unimute/host/arbitration": {
+      "files": 8,
+      "tests": ["mirrorAndProductEntryAgreeOnTheSameInput", "nestedFlagComesFromTheFileNameOnBothEntries"]
+    },
+    "dev/unimute/check": {
+      "files": 7,
+      "tests": ["compliantGuardsProduceNoFindings", "existingViolationFixtureGainsNoNewFindings", "gapFindingsAreOrderedByFileLineAndColumn", "gapFindingsPointAtTheGuardCondition", "gapViolationsHitExactlyTheMarkedLines", "newRulesAreBoundToTheSilentDegradationClause", "nonOptionalReceiversAreOutOfScope"]
+    },
+    "dev/unimute/convert/forge": {
+      "files": 7,
+      "tests": ["aBlockWithoutFileSaysSoInsteadOfGuessing", "anArrayInsideTheBlockIsKeptVerbatimRatherThanDropped", "theBlockCarriesFileNamespaceAndType", "theClassicArrayFormKeepsItsOwnDeclarationName"]
+    },
+    "dev/unimute/report": {
+      "files": 7,
+      "tests": ["canonicalShaMatchesTheDocumentedAlgorithm", "everyEntryCarriesCodeCategoryPlayerAndFix", "everyLabelledCodeIsExported", "generatorIsIdempotent", "writtenArtifactsMatchTheGenerator"]
+    },
+    "net/minecraftforge/common": {
+      "files": 7,
+      "tests": ["defaultActionSetsAreImmutableAndHoldTheUpstreamMembers", "plantTypeIsRegisteredOnDemandAndRejectsInvalidNames", "toolActionGetRegistersUnknownNamesInsteadOfReturningNull", "toolActionNamesAreTheUpstreamStringsNotTheFieldNames"]
+    },
+    "net/minecraftforge/registries": {
+      "files": 7,
+      "tests": []
+    },
+    "dev/unimute/inject/patch": {
+      "files": 6,
+      "tests": ["theBodyPutsIntoTheVanillaTableAndReturnsTheSerializer", "theDonorDeclaresOnlyTheMethodAndNoField", "theTableRowCarriesExactlyOneMemberOnTheVanillaClass"]
+    },
+    "dev/unimute/inject/redirect": {
+      "files": 6,
+      "tests": ["assignableWidthIsAcceptedAndCastBackToTheTargetType", "knownUnassignableWidthIsAModDefect", "objectReturnNeedsNoHierarchyDataAtAll", "unknownWidthIsOurOwnDebt", "widerReturnWithoutCoerceIsStillRefusedWithTheDescriptorCode"]
+    },
+    "net/minecraft": {
+      "files": 6,
+      "tests": []
+    },
+    "dev/unimute/install": {
+      "files": 5,
+      "tests": ["aFailedInstallRemovesOnlyItsOwnBackupAndKeepsAnOlderOne", "aFailedReinstallGivesTheOriginalVersionJsonBack", "aFailureOnTheSecondWriteStillRestoresTheTree", "aTargetThatCannotBeWrittenIsRefusedAndLeavesNoHalfWrittenFile", "anUnparsableProfileRefusesAfterTwoWritesAndStillRestoresTheTree", "manualReplicationOfTheDeltaProducesTheSameTree", "withoutReinstallTheWholeTreeStaysByteIdentical"]
+    },
+    "dev/unimute/preflight/selector": {
+      "files": 5,
+      "tests": ["bareDottedClassNameStaysMalformed", "brokenDescriptorsStayMalformed", "dottedOwnerMethodSelectorIsQualified", "internalNameWithDottedSeparatorIsQualified", "simpleDottedOwnerFieldSelectorIsQualified"]
+    },
+    "dev/unimute/convert/member": {
+      "files": 4,
+      "tests": ["carriedMemberFactsAreNotRecordedAsUnmappedDeclarations", "memberLevelUniqueIsCarriedAndNeverRefusesTheArtifact"]
+    },
+    "dev/unimute/testsupport": {
+      "files": 4,
+      "tests": []
+    },
+    "dev/unimute/boot/launcher": {
+      "files": 3,
+      "tests": ["generatedAliasIsReadBackByOurOwnParser", "generatedAliasTakesAssetIndexAndJavaVersionFromSourceOrBase", "inheritedLibrariesAndArgumentsAreNotRepeated", "missingAssetIndexOnBothSidesIsRefused", "missingBaseIdIsRefused", "versionIdMustBeASinglePathSegment"]
+    },
+    "dev/unimute/cache": {
+      "files": 3,
+      "tests": ["artifactShaMustBeLowercaseHex64", "directoryNameIsDeterministicAndHex64", "everyComponentChangesTheDirectory", "versionsMustBePresentAndSingleLine"]
+    },
+    "com/example/mod": {
+      "files": 2,
+      "tests": []
+    },
+    "dev/unimute/boot/watchdog": {
+      "files": 2,
+      "tests": ["everyStageConstantIsARealStageId", "theStageBudgetPropertyPrefixIsNotNamedLikeAStageId"]
+    },
+    "dev/unimute/inject/at": {
+      "files": 2,
+      "tests": ["alreadyWiderRequestsProduceSkippedLinesNotTargetLines", "appliedCounterEqualsTheNumberOfWitnessLines"]
+    },
+    "net/minecraftforge/client/model/generators": {
+      "files": 2,
+      "tests": ["addModelHandsBackThePartItselfSoTheModsCheckcastHolds", "addModelWithoutAPartRefusesWithAReason", "buildLastBeforeAddModelRefusesInsteadOfReturningNull", "partHandsOutAConfiguredModelBuilder", "theSamePropertyTwiceIsRefused", "useOrIsChainableOnThePartItBelongsTo", "writingJsonWithoutAnyPartRefusesInsteadOfEmittingAnEmptyMultipart"]
+    },
+    "net/minecraftforge/common/capabilities": {
+      "files": 2,
+      "tests": ["aRegisteredProviderIsReachedAndAnswersTheSameObjectTwice", "anUnknownCapabilityFallsThroughToEmpty"]
+    },
+    "net/minecraftforge/common/loot": {
+      "files": 2,
+      "tests": ["failsWithThePatchMemberCodeWhenTheClassLacksTheMember", "resolvesTheMemberWhenThePatchFaceIsPresent"]
+    },
+    "net/minecraftforge/common/util": {
+      "files": 2,
+      "tests": ["artifactVersionUsesTheVersionsOwnToString", "rangeHelperAlsoRefuses", "unimplementedMembersRefuseWithTheGapCode"]
+    },
+    "com/example/adep": {
+      "files": 1,
+      "tests": []
+    },
+    "com/example/blib": {
+      "files": 1,
+      "tests": []
+    },
+    "com/example/other": {
+      "files": 1,
+      "tests": []
+    },
+    "com/example/other/mixin": {
+      "files": 1,
+      "tests": []
+    },
+    "dev/unimute/adapt/identity": {
+      "files": 1,
+      "tests": ["emptyCorpusStillPrintsZeroes", "forgeLineAnswersForgeTrueAndNeoForgeFalse", "observationLineCarriesBothCountsAndEveryArtifactName", "observationLineRefusesReferrerOutsideTheForgeLineSet"]
+    },
+    "dev/unimute/compat": {
+      "files": 1,
+      "tests": ["changingACoveredFileWithoutBumpingTheVersionIsDrift", "checkedInManifestMatchesTheTree", "fieldsAreTheNamesTheLauncherVersionFlagReads", "writeRecomputesDigestsAndRestoresConsistency"]
+    },
+    "dev/unimute/convert/nativepackage": {
+      "files": 1,
+      "tests": ["abJarWithoutTheThreeFilesIsAPlainJar", "goldenPackageVerifiesAndPayloadDigestMatchesTheContract", "missingSidecarIsRefusedAsUnknownRatherThanAccepted", "noEntrypointVariantAlsoVerifies", "tamperingContentJsonIsRefused"]
+    },
+    "dev/unimute/host/builtin/packs": {
+      "files": 1,
+      "tests": ["mergeNeverTouchesTheUpstreamTable", "mergeReturnsANewMapWithUpstreamFirstAndOursLast", "mergingWithNothingOfOursStillReturnsACopy", "theResultIsReadOnlySoAFailedWriteShoutsImmediately"]
+    },
+    "dev/unimute/host/cli": {
+      "files": 1,
+      "tests": ["convertOnlyWritesUmirsAndPlan", "gapsReportsCodeClauseSubjectAndDetail", "planOnlyPrintsTheSameFieldsAsTheContract", "versionAnswersAllFiveFields", "versionRefusesWhenManifestIsMissing"]
+    },
+    "dev/unimute/host/logging": {
+      "files": 1,
+      "tests": ["atInfoBuilderSubstitutesParameters", "classImplementingLogBuilderLinks", "everyRegisteredShimIsReadable", "logBuilderBytesDeclareInterface", "logMessageUsesFormattedTextAndItsOwnThrowable", "markerAndLocationRaiseInsteadOfPretending", "probeDetectsConcreteClassInInterfaces", "shippedShimsKeepUpstreamClassOrInterfaceKind", "withThrowableKeepsMessageAndAttachesCause"]
+    },
+    "dev/unimute/host/packs": {
+      "files": 1,
+      "tests": ["illegalEntryNameIsRecordedButNeverServed", "malformedArchiveIsRefusedWithArtifactAndEntryNames", "samePathFromTwoModsIsAnOverrideAndTagsLangAreMerges", "twoBuildsOfTheSameModAreOneCountedLineNotAFakeOverride"]
+    },
+    "dev/unimute/inject/upstream": {
+      "files": 1,
+      "tests": ["upstreamTransformerTypesAreOnTheClasspath", "versionIsTheOneWePinned"]
+    },
+    "dev/unimute/schema": {
+      "files": 1,
+      "tests": ["aDocumentWithoutAVersionIsABadInputNotAnUnsupportedVersion", "aV2NativeDocumentGoesToTheV2SchemaAndStillNeedsAnOrder", "anUnknownVersionIsRefusedWithItsOwnCode", "theExistingV1SampleStillValidatesThroughTheV1Schema"]
+    },
+    "dev/unimute/spec": {
+      "files": 1,
+      "tests": ["fieldTableMatchesSchemaBothWays", "specDeclaresCapabilityBoundaryAndRefusals"]
+    },
+    "dev/unimute/symtab": {
+      "files": 1,
+      "tests": ["aTableWhoseFingerprintDoesNotMatchItsContentIsRefused", "absentSymbolAndUncoveredVersionAreTwoDifferentAnswers", "classAndMemberPresenceReadTheTableInsteadOfGuessing", "crossNamespaceOriginIsRefusedInsteadOfGuessed", "earliestKnownVersionDoesNotClaimTheSymbolIsNew", "lineageOrderComesFromTheDeclaredArrayNotFromStringOrder", "originSaysWhetherTheSymbolIsNewInThatVersion", "tableCountsMatchTheProvenanceWrittenBesideIt"]
+    },
+    "dev/unimute/testsupport/forge": {
+      "files": 1,
+      "tests": []
+    },
+    "dev/unimute/ui": {
+      "files": 1,
+      "tests": ["playerFacingSurfacesSpeakInThirdPerson", "theCheckerCatchesFirstPersonInBothLanguages", "theMethodSliceOnlyCoversTheSummaryMethods"]
+    },
+    "net/minecraft/client": {
+      "files": 1,
+      "tests": []
+    },
+    "net/minecraftforge/common/data": {
+      "files": 1,
+      "tests": ["customizedSoundSerializesOnlyTheKeysThatDeviate", "defaultSoundSerializesToABareString", "defaultsAreOmittedFromTheObjectForm", "definitionStartsWithNoSoundsAndChainsOnTheSameInstance", "emptyDefinitionIsRejectedAtSerialization", "minecraftPrefixIsStripped"]
+    },
+    "net/minecraftforge/fml": {
+      "files": 1,
+      "tests": ["aFailingDeferredTaskIsRethrownAfterTheOthersRan", "configEventFactoriesBuildTheThreeDistinctSubtypes", "deferredWorkDoesNotRunUntilTheStageFlushes"]
+    },
+    "net/minecraftforge/fml/config": {
+      "files": 1,
+      "tests": ["aMissingFileIsReportedAsAbsentAndTheDefaultStand", "aValueInTheFileIsWhatTheModReads", "brokenSyntaxIsRefusedWithTheLineAndTheRawText"]
+    },
+    "net/minecraftforge/fml/loading": {
+      "files": 1,
+      "tests": ["effectiveSideFollowsTheThreadGroup", "fmlEnvironmentAnswersRuntimeIdentity", "obfuscationReflectionHelperReadsAndWritesPrivateFields", "pathsResolveUnderGameDirAndCreateDirectories", "remapNameReturnsTheNameItWasGivenWhenTheHostAlreadyProjectedIt", "versionInfoJoinsMcWithForgeAndMcp"]
+    },
+    "org/apache/logging/log4j": {
+      "files": 1,
+      "tests": ["aTrailingThrowableStaysAnExceptionAndNeverEntersTheMessage", "fixedArityKeepsTheSamePlaceholderRuleAsTheVarargsForm", "theTenFixedArityOverloadsExistOnTheInterface"]
+    },
+    "org/jetbrains/annotations": {
+      "files": 1,
+      "tests": []
+    }
+  }
+}
