@@ -4152,5 +4152,17 @@
     "changed" : [ "build.gradle", "contracts/compat.json" ],
     "removed" : [ ],
     "reason" : "361k 修正：MC jar 一进测试运行期，原版类 <clinit> 就要 logger（com.mojang.logging.LogUtils → org.slf4j.Logger），补 vendored 的 logging-1.1.1.jar 与 slf4j-api-2.0.1.jar 到 testImplementation（CI 实测 10 条 NoClassDefFoundError: org/slf4j/Logger）；build.gradle 变了要重算 loader 摘要，compat.json 由 CompatContract.write 重出并 verify problems=[]；新增 0 / 变更 2 / 移除 0；逐条变更 build.gradle、contracts/compat.json；挂 CLS-004"
+  }, {
+    "seq" : 379,
+    "version" : "1.2.406",
+    "manifestSha256" : "95d6d34516904e4cab8e326b4a4a878f88315211d7dda843fcf96c3db833a8c5",
+    "anchorSha256" : "a9075b18f6fe98e9b019c7780aa7915398e7d54ab2435f8690282badfcc270b3",
+    "previousEntrySha256" : "a89cf481bad6b10f675945127ce75343973251f1e881a91f48e04fb8f2feb07a",
+    "commit" : "656d008b61e36766f447e2e4a7b3421161d8d26f",
+    "parentCommit" : "5f3ea075f916d3bcfde9ae43f2e6d4701a4a3db3",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/EventWiringTest.java" ],
+    "removed" : [ ],
+    "reason" : "361k 修正第二处：EventWiringTest 的「荷载造不出」改成显式构造——旧断言依赖原版事件类不在测试 classpath 上（ClassNotFound 让荷载自然造不出），testImplementation 引入 MC 类型后该前提消失、派发真的成功，改为把一个只看得见 bootstrap 的加载器传进去，判据不变；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/EventWiringTest.java；挂 CLS-004"
   } ]
 }

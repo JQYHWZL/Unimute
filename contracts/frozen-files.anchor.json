@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "aa5efa19846f4ab3da5f1cceacb7aec1d362820109cf992b793e39e23db917a0",
+  "sha256" : "95d6d34516904e4cab8e326b4a4a878f88315211d7dda843fcf96c3db833a8c5",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "361k 修正：MC jar 一进测试运行期，原版类 <clinit> 就要 logger（com.mojang.logging.LogUtils → org.slf4j.Logger），补 vendored 的 logging-1.1.1.jar 与 slf4j-api-2.0.1.jar 到 testImplementation（CI 实测 10 条 NoClassDefFoundError: org/slf4j/Logger）；build.gradle 变了要重算 loader 摘要，compat.json 由 CompatContract.write 重出并 verify problems=[]；新增 0 / 变更 2 / 移除 0；逐条变更 build.gradle、contracts/compat.json；挂 CLS-004",
-  "chainVersion" : "1.2.405"
+  "lastChangeReason" : "361k 修正第二处：EventWiringTest 的「荷载造不出」改成显式构造——旧断言依赖原版事件类不在测试 classpath 上（ClassNotFound 让荷载自然造不出），testImplementation 引入 MC 类型后该前提消失、派发真的成功，改为把一个只看得见 bootstrap 的加载器传进去，判据不变；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/EventWiringTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.406"
 }
