@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "d54de5d3463cb28c504427983b8129d4101dc97157f5304b1f073fc4338ffe41",
+  "sha256" : "79de43df9cd422d893365d609a249fa1f37a8033a289badd23c580a1ebdcb707",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "361x 并入三件事（逐条分开）：一 #856 编译视图的 AW 第二路输入（CompileView --aw + AccessWidenerEngine + fabric-renderer-indigo.accesswidener 9 行 8 条声明 + CompileViewAccessWidenerTest），并落 build.gradle 三处接线（inputs.files 加 awListFile、args 追加 --aw、doFirst 打 compile-view aw=… exists=…）；本机编译自证 aw.declarations=8 aw.applied=7，并写明这些是构建期诊断码（不进三张表）；二 build.gradle 加 testImplementation com.electronwill.night-config:toml:3.6.4（core 同坐标的 toml 后端，不加 vendored files，compileOnly + pin 不动）；三 build.gradle 变了要重算 loader 摘要，contracts/compat.json 由 CompatContract.write 重出（verify problems=[]）；新增 1 / 变更 2 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java；逐条变更 build.gradle、contracts/compat.json；挂 CLS-004",
-  "chainVersion" : "1.2.412"
+  "lastChangeReason" : "#841：Forge 配置读取器（ModConfigLoading + fml/config 面 + ForgeConfigSpec 的 loaded values）；解 main 冲突时取本分支的真加载实现并接回 main 那三份桩的兜底 javadoc；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ModConfigLoadingTest.java、src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.413"
 }
