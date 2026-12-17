@@ -30,6 +30,9 @@ import net.minecraft.class_5321;
  * intermediary 拼写，<b>不是</b> mojmap——我们运行期加载的游戏类就是 intermediary 名，写成
  * {@code net.minecraft.resources.ResourceKey} 会得到两个不同的类型身份。模组点 mojmap 名时由
  * {@code host/ModByteProjection} 投影到这里，名字齐 + 类型对齐，字段解析才成立。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class ForgeRegistries {
 

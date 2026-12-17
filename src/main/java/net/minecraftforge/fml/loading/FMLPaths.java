@@ -31,6 +31,9 @@ import java.util.Arrays;
  * 现问一次 {@link FabricModIndex#gameDir()}（宿主的启动目录只有这一个来源），并按同一顺序建目录。
  * 这样「模组在夹具里读 config 目录」不会拿到 null 去 NPE，而宿主真没记录启动目录时仍然是
  * {@link IllegalStateException}（{@code FabricModIndex} 抛的那句），不是静默的 {@code null}。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public enum FMLPaths {
 

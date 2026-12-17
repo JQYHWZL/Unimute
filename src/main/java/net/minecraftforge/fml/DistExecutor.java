@@ -29,6 +29,9 @@ import net.minecraftforge.api.distmarker.Dist;
  * <b>真的执行</b>、另一支不执行（不是返回 null 假装做了）。{@code safe*} 与 {@code unsafe*} 的差别在上游是
  * 「参数里的类型是否延后解析」，我们两边都靠 {@code Supplier} 延后取用，因此行为一致；
  * 这一点写在每个方法上，不让读者去猜。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class DistExecutor {
 

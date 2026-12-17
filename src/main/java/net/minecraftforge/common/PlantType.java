@@ -14,6 +14,9 @@ import java.util.regex.Pattern;
  *
  * <p>七个内建常量与上游同序：{@code plains}、{@code desert}、{@code beach}、{@code cave}、{@code water}、
  * {@code nether}、{@code crop}。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class PlantType {
 

@@ -21,6 +21,9 @@ import net.minecraftforge.eventbus.api.Event;
  * <p>它与 {@code RenderHandEvent} 是**两个类**：上游 javadoc 说它「是 {@code RenderHandEvent} 的更定向版本」，
  * 但那只是语义上的关系——模组按类名登记监听器，合成一个类会让
  * {@code addListener(RenderArmEvent.class, …)} 永远收不到事件，而且屏幕上手臂照画。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 @Cancelable
 public class RenderArmEvent extends Event {

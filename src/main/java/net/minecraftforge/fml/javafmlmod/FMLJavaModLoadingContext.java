@@ -22,6 +22,9 @@ import net.minecraftforge.eventbus.api.IEventBus;
  * {@code net.minecraftforge.fml.javafmlmod.FMLModContainer}，那个类型我们还没有垫片。
  * 后果要说清：模组若按这个更具体的返回类型调用，得到 {@code NoSuchMethodError}；
  * 按 {@code ModContainer} 接收的调用走父类那条描述符，能命中。记我方债。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class FMLJavaModLoadingContext extends net.minecraftforge.fml.ModLoadingContext {
 

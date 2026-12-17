@@ -33,6 +33,9 @@ import net.minecraftforge.fml.LogicalSide;
  * ① {@code setClient}/{@code setServer} 之前调 {@code get} 会 {@code NullPointerException}（静态字段是 null）；
  * ② {@code CLIENTWORLD} 客户端侧用的是 {@code Optional.of}——客户端还没进世界（{@code level == null}）时它会抛，
  * 不是给空。加载器自己用的时候要在这之前问，而不是指望它兜住。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class LogicalSidedProvider<T> {
 

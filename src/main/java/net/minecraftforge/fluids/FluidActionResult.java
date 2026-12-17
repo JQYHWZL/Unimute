@@ -15,6 +15,9 @@ import net.minecraft.class_1799;
  * 字节码不是：上游给的是 {@code ItemStack.EMPTY}。差别不在「能不能跑」——{@code FAILURE.getResult()}
  * 在我们这里返回 {@code null}，模组随后一个 {@code .isEmpty()} 就是 NPE，而 {@code FAILURE} 恰恰是
  * 「这次搬运失败了」的那条分支，等于把失败路径换成崩溃路径。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class FluidActionResult {
 

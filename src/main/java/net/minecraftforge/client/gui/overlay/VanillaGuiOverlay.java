@@ -22,6 +22,9 @@ import net.minecraft.class_2960;
  * 没有 HUD 派发路径——{@code GuiOverlayManager.init()} 没有调用点，{@code RenderGuiOverlayEvent} 也还没落地，
  * 所以这些 lambda 从来没有执行时机；而它们的上游方法体是 1000+ 行绘制代码，我们没有图形环境去核对。
  * 这里选择「结构照上游、执行即响亮失败」，不写看起来像实现却没人验过的绘制代码。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public enum VanillaGuiOverlay {
 

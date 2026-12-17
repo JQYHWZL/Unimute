@@ -6,6 +6,9 @@ package net.minecraftforge.common;
  * <p>create 侧只引用了两个（{@code BUCKET_EMPTY}、{@code BUCKET_FILL}），但公开面按上游保留：
  * 常量在这里一次性声明完，缺了它们的模组不会因为我们「语料里没见人用」而拿到
  * {@code NoSuchFieldError}。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class SoundActions {
 

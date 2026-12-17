@@ -21,6 +21,9 @@ import org.apache.maven.artifact.versioning.VersionRange;
  *
  * <p>这是登记在册的缺口，不是「大概能用」——按本仓口径，把英文文案硬编码进垫片会把「玩家看到的语言」
  * 变成一个我们自己编的字符串，比拒绝更糟。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class MavenVersionStringHelper {
 

@@ -25,6 +25,9 @@ import org.apache.commons.lang3.tuple.Pair;
  * <p><b>没声明的成员</b>：{@code getEvent} / {@code directionFor} —— 前者要 {@code NetworkEvent} 的四个子类
  * （我们还没实现），后者要四个原版包类做 {@code instanceof} 分派（同上，缺补丁面）。网络层整体未实现，
  * 这几条属于「我们没做这件事」，不在这里假装有。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public enum NetworkDirection {
 

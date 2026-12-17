@@ -27,6 +27,9 @@ import net.minecraftforge.common.util.INBTSerializable;
  * {@code ITEM_HANDLER_NBT_UNSUPPORTED} 并写明「内存容器可用、落盘不可用」。
  * 上游的 `protected NonNullList stacks` 字段也不声明（我们不知道 `class_2371` 的强制类型工厂名），
  * 依赖它的子类会拿到 {@code NoSuchFieldError}——那是成员缺口，比一个类型对不上的假字段好查。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, INBTSerializable<class_2487> {
 

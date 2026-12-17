@@ -35,6 +35,9 @@ import net.minecraftforge.network.NetworkEvent;
  * <p><b>没有的成员</b>：上游那个收 {@code NetworkInstance} 的公开构造器——{@code NetworkInstance} 这个类型
  * （通道自己的实例与版本协商状态）我们还没有；自己造一个只有名字的空壳会让它的
  * {@code getChannel()} 一类调用拿到错的东西。通道只能经 {@code NetworkRegistry#newEventChannel} 得到。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class EventNetworkChannel {
 

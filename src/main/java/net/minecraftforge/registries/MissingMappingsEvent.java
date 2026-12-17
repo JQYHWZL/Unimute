@@ -26,6 +26,9 @@ import net.minecraftforge.eventbus.api.Event;
  * <p>{@link #getMappings(class_5321, String)} 的判据照上游字节码：先把入参键与<strong>本事件的键做引用比较</strong>
  * （{@code if_acmpne}），不等就给空表；相等再按注册名的命名空间过滤。所以传一个「内容相同但不是同一个
  * {@code ResourceKey} 实例」的键会得到空表——那是上游的形态，我们不改。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class MissingMappingsEvent extends Event {
 
