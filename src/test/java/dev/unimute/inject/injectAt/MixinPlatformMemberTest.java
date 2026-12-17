@@ -36,6 +36,8 @@ class MixinPlatformMemberTest {
     private static final String HOST = "bench/PlatHost";
     private static final String MIXIN = "bench/PlatMixin";
     private static final String CONTRACT = "bench/PlatContract";
+    /** 我们自己造的接口（不是 bootstrap 类型）：用来钉「问 JVM」不许对任意类开。 */
+    private static final String OUR_CONTRACT = "bench/PlatOwnContract";
     private static final String HANDLER = "iterate()Ljava/lang/Object;";
 
     private static byte[] host() {
@@ -82,6 +84,38 @@ class MixinPlatformMemberTest {
         assertEquals(List.of("call " + Opcodes.INVOKEVIRTUAL + " " + HOST + " iterator ()Ljava/util/Iterator;"),
                 calls(applied.hostBytes()),
                 "本族调用点照旧改指宿主；运行期由 java.base 里那条继承来的实现作答，实际 " + calls(applied.hostBytes()));
+    }
+
+    /**
+     * 第三条（Captain 要求）：**非平台类型**查不到时不许走「问 JVM」。
+     *
+     * <p>夹具链的终点是我们自己造的接口（bootstrap 加载器答不上它），那一格谁也没声明——
+     * 若这条口子对着任意类开，这里就会被放行，等于把「模组侧我们没查到」也当成了存在。
+     */
+    @Test
+    void aMissingMemberOnOurOwnNonPlatformTypeIsStillRefused() {
+        byte[] host = host();
+        byte[] mixin = classFile(MIXIN, "java/lang/Object", Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER,
+                List.of(OUR_CONTRACT), List.of(new MethodSpec("iterate", "()Ljava/lang/Object;", Opcodes.ACC_PUBLIC,
+                        visitor -> {
+                            visitor.visitVarInsn(Opcodes.ALOAD, 0);
+                            visitor.visitMethodInsn(Opcodes.INVOKEVIRTUAL, MIXIN, "no_such_member",
+                                    "()Ljava/util/Iterator;", false);
+                            visitor.visitInsn(Opcodes.ARETURN);
+                        })));
+        Map<String, byte[]> mods = new TreeMap<>();
+        mods.put(OUR_CONTRACT, classFile(OUR_CONTRACT, "java/lang/Object",
+                Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT, List.of(), List.of()));
+        mods.put(MIXIN, mixin);
+
+        MixinMerge.Result result = MixinMerge.mergeHandlers(host, HOST, mixin, List.of(HANDLER), Map.of(), Set.of(),
+                Map.of(HOST, host), mods, Map.of(HOST, host), new TreeMap<>(), UnaryOperator.identity(),
+                unused -> { });
+
+        MixinMerge.Refused refused = assertInstanceOf(MixinMerge.Refused.class, result,
+                "链的终点不是 bootstrap 类型时，不许拿「问 JVM」当放行口子");
+        assertEquals(TransformRejectionCode.MERGE_MEMBER_ABSENT, refused.code(),
+                "这一档仍然记「声明的成员没有落点」，实际 " + refused.reason());
     }
 
     @Test
