@@ -1,7 +1,6 @@
 package dev.unimute.host;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -127,21 +126,23 @@ class HostPipelineTest {
                                 && line.contains("listener=" + HOOKS + "::onTick")
                                 && line.contains("mod=probemod")),
                 "每条触发证据都要带点、监听器与来源模组，否则它证不了任何事: " + hooks);
-        // 服务端启动事件这一派在这个夹具里**发不出荷载**：单元测试运行期 classpath 上没有 MinecraftServer
-        // （它是 compileOnly），事件对象造不出来。产品的结局是「一个监听器都不调 + 落一条带码的我方缺口」，
-        // 既不是模组缺陷，也不是静默成功——所以这里断的就是那条缺口，而不是一个空列表。
-        assertEquals(1, report.gaps().size(), "荷载造不出时要恰好一条缺口: " + report.gaps());
-        assertEquals(HostEvents.GAP_DISPATCH_INCOMPLETE, report.gaps().get(0).code());
-        assertEquals("probemod", report.gaps().get(0).modId());
+        // 服务端启动事件这一派**真的派发了**：`testImplementation` 引入 MC 类型之后荷载造得出来，
+        // 监听器被调用、台账记 delivered=1。
+        //
+        // 这段以前断的是相反的结论（「荷载造不出 + 一条 GAP_DISPATCH_INCOMPLETE 缺口 + 监听器不许被调用」），
+        // 那在机判上绿，是因为 `MinecraftServer` 当时是 compileOnly、测试运行期根本没有原版类型——
+        // **它绿的是「派发被跳过」，不是「派发成功」，而这条用例的名字叫 reallyRuns**。
+        // 「荷载造不出时不许拿假对象糊弄监听器」那一档现在由
+        // `EventWiringTest#dispatchRefusesToHandTheListenerASubstituteWhenThePayloadCannotBeBuilt` 显式构造并钉住，
+        // 两条用例各证一半，不再互相顶替。
+        assertEquals(List.of(), report.gaps(), "荷载这次造得出：不许再记「派发跳过」的缺口: " + report.gaps());
         assertEquals(2, report.ticks());
 
         assertTrue(stdout.contains(TOKEN), "入口点必须真的被执行（探针令牌在 stdout）: " + stdout);
-        // 真派发的证据不在这条用例里，只证我们不拿假对象糊弄监听器：桩没被打上，台账自报这一档没做到。
-        // 真正的凭据由实机启动给出：`event dispatch kind=server_lifecycle:server_started delivered=1 … payload=net.minecraftforge…`
-        // 与 `HOOK-STARTED:started`。
-        assertFalse(stdout.contains("HOOK-STARTED:started"), "荷载缺失时监听器不许被调用: " + stdout);
-        assertTrue(stdout.contains("incomplete=1"), "派发台账必须自报这一派没做到: " + stdout);
-        assertTrue(stdout.contains("payload=skipped-payload-unavailable"), "台账要写明是哪一档没做到: " + stdout);
+        assertTrue(stdout.contains("HOOK-STARTED:started"), "事件真的派发了，监听器必须被调用: " + stdout);
+        assertTrue(
+                stdout.contains("delivered=1") && stdout.contains("incomplete=0"),
+                "派发台账必须自报这一派真的送达: " + stdout);
         assertTrue(stdout.contains("HOOK-TICK:0") && stdout.contains("HOOK-TICK:1"),
                 "每个 tick 都要调一次客户端 tick 钩子: " + stdout);
     }

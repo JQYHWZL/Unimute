@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.407",
+  "frozenVersion" : "1.2.408",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "361k 修正第三处：HostPipelineTest 的监听器夹具参数从 String 改成 Object——那条用例从前绿的是「荷载造不出来所以没派发」，不是「派发了」；testImplementation 引入 MC 类型后 server_started 的荷载造得出来，String 形参当场 argument type mismatch，借来的绿消失；判据（entrypoint 执行、注册登记、钩子触发）一字未改；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004",
+    "reason" : "361k 修正第四处：HostPipelineTest 的那段断言从「荷载造不出 ? 一条缺口 + 监听器不许被调用」改成「荷载造得出 ? 派发真的发生」——旧断言在机判上绿的是「派发被跳过」，而这条用例名字叫 reallyRuns；「荷载造不出时不许糊弄」那一档由 EventWiringTest 显式构造并钉住，两条各证一半；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004",
     "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/host/HostPipelineTest.java（ace0e2f94c8a2ab7cdf8f44cbdfe54b582738dbb53edc642904cd7cd6d626bff → 47e0882134d102a9e7d93b125d6d94382e6371fd05ee715170d6fc2540cc7351）" ],
+    "changed" : [ "src/test/java/dev/unimute/host/HostPipelineTest.java（47e0882134d102a9e7d93b125d6d94382e6371fd05ee715170d6fc2540cc7351 → 9b577a93aa52de6dc30d60a7fe8fda311a16551b482f0add8d6983df7525d608）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1948,6 +1948,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/host/HostPipelineTest.java（ace0e2f94c8a2ab7cdf8f44cbdfe54b582738dbb53edc642904cd7cd6d626bff → 47e0882134d102a9e7d93b125d6d94382e6371fd05ee715170d6fc2540cc7351）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "361k 修正第四处：HostPipelineTest 的那段断言从「荷载造不出 ? 一条缺口 + 监听器不许被调用」改成「荷载造得出 ? 派发真的发生」——旧断言在机判上绿的是「派发被跳过」，而这条用例名字叫 reallyRuns；「荷载造不出时不许糊弄」那一档由 EventWiringTest 显式构造并钉住，两条各证一半；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/HostPipelineTest.java（47e0882134d102a9e7d93b125d6d94382e6371fd05ee715170d6fc2540cc7351 → 9b577a93aa52de6dc30d60a7fe8fda311a16551b482f0add8d6983df7525d608）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3848,7 +3853,7 @@
     "sha256" : "0975bf0bb175c15f67751bddb63aa9c3b775029b77f6b052831038ada9ab4587"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostPipelineTest.java",
-    "sha256" : "47e0882134d102a9e7d93b125d6d94382e6371fd05ee715170d6fc2540cc7351"
+    "sha256" : "9b577a93aa52de6dc30d60a7fe8fda311a16551b482f0add8d6983df7525d608"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostProvidedDependenciesTest.java",
     "sha256" : "38c93166059f697ab6911853d160b92a11590e60a6e48b3af88335196d1ede3f"

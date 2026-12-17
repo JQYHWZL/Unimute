@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "6a42df8ca6e7f4f869caf914daae147950851a95d09c075a0d6f1cef23d34b53",
+  "sha256" : "3c10bde630ff47ca200a1f4911be4ad33475e4c284d316122c20217988117194",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "361k 修正第三处：HostPipelineTest 的监听器夹具参数从 String 改成 Object——那条用例从前绿的是「荷载造不出来所以没派发」，不是「派发了」；testImplementation 引入 MC 类型后 server_started 的荷载造得出来，String 形参当场 argument type mismatch，借来的绿消失；判据（entrypoint 执行、注册登记、钩子触发）一字未改；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.407"
+  "lastChangeReason" : "361k 修正第四处：HostPipelineTest 的那段断言从「荷载造不出 ? 一条缺口 + 监听器不许被调用」改成「荷载造得出 ? 派发真的发生」——旧断言在机判上绿的是「派发被跳过」，而这条用例名字叫 reallyRuns；「荷载造不出时不许糊弄」那一档由 EventWiringTest 显式构造并钉住，两条各证一半；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.408"
 }
