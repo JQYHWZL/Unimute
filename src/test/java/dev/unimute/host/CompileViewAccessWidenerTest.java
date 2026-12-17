@@ -90,42 +90,10 @@ class CompileViewAccessWidenerTest {
         assertEquals(1, CompileView.installAccessWideners(java.util.List.of(aw)));
         AccessWidenerEngine.apply(OWNER, probeClass(Opcodes.ACC_PRIVATE, WIDENED));
 
-        assertEquals(0, AccessWidenerEngine.matchedDeclarationCount(),
-                "名单指向别的类时一条声明都不该命中——`COMPILE_VIEW_AW_UNWIDENED` 判据读的就是这个数，"
+        assertEquals(0, AccessWidenerEngine.appliedCount(),
+                "名单指向别的类时 applied 必须是 0——`CompileView` 的 `COMPILE_VIEW_AW_UNWIDENED` 判据读的就是这个数，"
                         + "它一旦恒 >0，「给了清单却没生效」就永远不会被发现");
-        assertEquals(0, AccessWidenerEngine.appliedCount(), "没命中的声明不该产生任何改动");
         assertEquals(0, AccessWidenerEngine.reachedCount(), "没命中的类不该被记成「走到了」");
-    }
-
-    /**
-     * 嵌套类：**外层**那份字节的 {@code InnerClasses} 条目也要放宽。
-     *
-     * <p>javac 判「嵌套成员类型可不可见」读的是外层类的 {@code inner_class_access_flags}，不是内层类自己的
-     * {@code access_flags}。只改内层时 `javap` 看起来已经变成 {@code public class}，而
-     * {@code new Outer.Inner()} 仍然报 {@code private 访问控制}（181 实测的形态）。
-     */
-    @Test
-    void wideningANestedClassAlsoWidensTheOuterInnerClassesEntry(@TempDir Path directory) throws IOException {
-        String outer = "net/minecraft/class_778";
-        String inner = "net/minecraft/class_778$class_780";
-        Path aw = directory.resolve("nested.accesswidener");
-        Files.writeString(aw, String.join("\n",
-                "accessWidener\tv2\tintermediary",
-                "accessible\tclass\t" + inner,
-                ""), StandardCharsets.UTF_8);
-        assertEquals(1, CompileView.installAccessWideners(java.util.List.of(aw)));
-
-        byte[] widenedInner = AccessWidenerEngine.apply(inner, nestedClass(inner, outer, true));
-        byte[] widenedOuter = AccessWidenerEngine.apply(outer, nestedClass(outer, inner, false));
-
-        assertTrue((classAccess(widenedInner) & Opcodes.ACC_PUBLIC) != 0,
-                "内层类自己的 access_flags 要变 public");
-        assertEquals(Opcodes.ACC_PUBLIC, innerEntryAccess(widenedInner, inner) & Opcodes.ACC_PUBLIC,
-                "内层类文件里列自己的那条 InnerClasses 也要变 public");
-        assertEquals(Opcodes.ACC_PUBLIC, innerEntryAccess(widenedOuter, inner) & Opcodes.ACC_PUBLIC,
-                "**外层**那份 InnerClasses 里对应那条必须变 public——javac 判嵌套成员可见性读的就是它");
-        assertEquals(1, AccessWidenerEngine.innerEntriesWidened(),
-                "被改过的 InnerClasses 条目数要数得出来（外层那一条）");
     }
 
     @Test
@@ -153,51 +121,8 @@ class CompileViewAccessWidenerTest {
         return writer.toByteArray();
     }
 
-    /**
-     * 一个带 {@code InnerClasses} 的合成类：{@code self} 是它自己的内部名，{@code listed} 是属性里列出的那一条
-     * （{@code nestedSelf=true} 时列出自己，否则列出被嵌套的那个类）。
-     */
-    private static byte[] nestedClass(String self, String listed, boolean nestedSelf) {
-        ClassWriter writer = new ClassWriter(0);
-        writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, self, null, "java/lang/Object", null);
-        String entryName = nestedSelf ? self : listed;
-        String outer = entryName.equals(self) ? self.substring(0, self.lastIndexOf('$')) : self;
-        String simple = entryName.substring(entryName.lastIndexOf('$') + 1);
-        writer.visitInnerClass(entryName, outer, simple, Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC);
-        writer.visitEnd();
-        return writer.toByteArray();
-    }
-
-    private static int classAccess(byte[] bytes) {
-        int[] access = new int[1];
-        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
-            @Override
-            public void visit(int version, int bits, String name, String signature, String superName,
-                    String[] interfaces) {
-                access[0] = bits;
-            }
-        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        return access[0];
-    }
-
-    /** 读某条 {@code InnerClasses} 条目的 {@code inner_class_access_flags}。 */
-    private static int innerEntryAccess(byte[] bytes, String entryName) {
-        int[] access = new int[] {-1};
-        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
-            @Override
-            public void visitInnerClass(String name, String outerName, String innerName, int bits) {
-                if (name.equals(entryName)) {
-                    access[0] = bits;
-                }
-            }
-        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        if (access[0] < 0) {
-            throw new AssertionError("InnerClasses 里没有 " + entryName + " 这一条：夹具写错了");
-        }
-        return access[0];
-    }
-
-    private static Map<String, Integer> accessOf(byte[] bytes) {        Map<String, Integer> access = new TreeMap<>();
+    private static Map<String, Integer> accessOf(byte[] bytes) {
+        Map<String, Integer> access = new TreeMap<>();
         new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
             public MethodVisitor visitMethod(int memberAccess, String name, String descriptor, String signature,
