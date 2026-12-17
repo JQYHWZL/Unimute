@@ -83,22 +83,27 @@ provenance() { # $1 jar $2 key
   unzip -p "$1" META-INF/unimute-host-index.properties 2>/dev/null | sed -n "s/^$2=//p" | head -n1
 }
 
-# 成员侧覆盖：把**源侧的 total.members 与产物侧的 members.product 摆在一起**，不等就非零退出。
-#
-# 为什么必须两个数并列：只印一个数时，「成员都在」这句话既不能被核对，也不能被证伪。
-# 2026-12-17 那次「宿主产物里有个类只剩名字」的误判，根因就是手上从来没有同一份产物的两个数。
-# `--verify <jar>` 单独跑这条（反例用得上：喂一份成员数被改过的产物，这里必须非零退出并打出两个数）。
+# 成员侧覆盖：判据是**包含**——源每一条成员（映射到本产物命名空间后）都要在产物里找得到，少一条才红。
+# 比的是同一批类、逐条成员：`members.source.missing` 由生成器按 (name, descriptor) 在落盘字节上数出来。
+# **不是两个总数相等**：产物多出来的部分（overlay 增补、桥接、合成体）是正常现象，
+# 拿相等当闸门会让任何合法增补都红——2026-12-17 CI 实测 533903 vs 542881，多的 8978 条正是垫面，
+# 而那条红读起来像「索引缺成员」，比假绿更难查。多出来的那部分单列 `members.product.extra.from.source`。
+# `--verify <jar>` 单独跑这条（反例用得上：喂一份 missing>0 的产物，这里必须非零退出并打出几个数）。
 verify_member_coverage() { # $1 jar [$2 label]
   local jar=$1 label=${2:-verify}
   [ -f "$jar" ] || fail "member-coverage" "$label 产物不存在：$jar（缺件不是「没差异」）"
-  local source_members product_members
+  local source_members from_source extra missing all_product
   source_members=$(provenance "$jar" total.members)
-  product_members=$(provenance "$jar" members.product)
+  from_source=$(provenance "$jar" members.product.from.source)
+  extra=$(provenance "$jar" members.product.extra.from.source)
+  missing=$(provenance "$jar" members.source.missing)
+  all_product=$(provenance "$jar" members.product)
   [ -n "$source_members" ] || fail "member-coverage" "$label 产物没有 total.members：源侧成员数不可核对（键缺席不是 0）"
-  [ -n "$product_members" ] || fail "member-coverage" "$label 产物没有 members.product：产物侧成员数不可核对（键缺席不是 0）"
-  echo "MEMBER_COVERAGE $label source.members=$source_members product.members=$product_members"
-  if [ "$source_members" != "$product_members" ]; then
-    fail "member-coverage" "$label 成员数不相等：源 total.members=$source_members / 产物 members.product=$product_members（缺的是哪几类，见生成器抛出的 HOST_INDEX_MEMBER_GAP 正文）"
+  [ -n "$from_source" ] || fail "member-coverage" "$label 产物没有 members.product.from.source：产物侧成员数不可核对（键缺席不是 0）"
+  [ -n "$missing" ] || fail "member-coverage" "$label 产物没有 members.source.missing：缺了几条不可核对（键缺席不是 0）"
+  echo "MEMBER_COVERAGE $label source.members=$source_members product.members.from.source=$from_source product.members.extra.from.source=${extra:-<none>} members.source.missing=$missing product.members.total=${all_product:-<none>}"
+  if [ "$missing" != "0" ]; then
+    fail "member-coverage" "$label 产物里有 $missing 条源成员找不到（源 $source_members 条；产物多出来的 ${extra:-?} 条不计入失败；缺的是哪几类，见生成器抛出的 HOST_INDEX_MEMBER_GAP 正文）"
   fi
 }
 
@@ -120,8 +125,8 @@ done
 
 mkdir -p "$OUT/logs" || fail "out-unwritable" "建不出输出目录：$OUT"
 PINS="$OUT/index-pins.txt"
-printf 'namespace\tjar\tpath\tsha256\tbytes\tformat\tgenerator.class.sha256\tsource.jar.sha256\tmapping.sha256\tsource.members\tproduct.members\n' > "$PINS"
-PINS_COLUMNS=11
+printf 'namespace\tjar\tpath\tsha256\tbytes\tformat\tgenerator.class.sha256\tsource.jar.sha256\tmapping.sha256\tsource.members\tproduct.members.from.source\tproduct.members.extra\tsource.members.missing\n' > "$PINS"
+PINS_COLUMNS=13
 
 CP="$DIST/unimute-loader.jar:$DIST/lib/*"
 
@@ -240,22 +245,25 @@ generate() { # $1 intermediary|mojmap
     echo "SHIM_GROUP namespace=$ns shim.classes=$shim_classes detail=产物里没有 META-INF/unimute-shim-classes.tsv"
   fi
 
-  # member-coverage：**两个数一起断言**。源侧 total.members 与产物侧 members.product 不等就非零退出，
-  # 并把两个数打出来。此前这里只报告「键在不在」——那正是「手上从来没有同一份产物的两个数」的来源。
-  local source_members product_members
+  # member-coverage：判据是**包含**（源每一条成员都在产物里，少一条才红），不是两个总数相等。
+  # 四个数一起进 pins：源侧条数、产物里来自源类的条数、其中源没声明的增补数、以及**找不到的条数**（必须 0）。
+  local source_members product_members product_extra product_missing product_total
   source_members=$(provenance "$jar" total.members)
-  product_members=$(provenance "$jar" members.product)
+  product_members=$(provenance "$jar" members.product.from.source)
+  product_extra=$(provenance "$jar" members.product.extra.from.source)
+  product_missing=$(provenance "$jar" members.source.missing)
+  product_total=$(provenance "$jar" members.product)
   verify_member_coverage "$jar" "namespace=$ns"
-  local coverage="present source=$source_members product=$product_members"
+  local coverage="present source=$source_members product.from.source=$product_members extra=${product_extra:-<none>} missing=$product_missing product.total=${product_total:-<none>}"
 
   # 输入那一侧也进 pin：映射表的 sha 从生成器自己的启动自证行里取（`mapping.sha256=`），
   # 不从命令行参数反推——反推出来的只是「我以为传了哪份」。
   local mapping_sha
   mapping_sha=$(sed -n 's/.*mapping\.sha256=\([0-9a-f]*\).*/\1/p' "$log" | head -n1)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
     "$ns" "$(basename "$jar")" "$jar" "$(sha256sum "$jar" | cut -d' ' -f1)" \
     "$(wc -c < "$jar" | tr -d ' ')" "$format" "$generator" "$source_sha" "${mapping_sha:-<none>}" \
-    "$source_members" "$product_members" >> "$PINS"
+    "$source_members" "$product_members" "${product_extra:-<none>}" "$product_missing" >> "$PINS"
   # 加列必须同时改表头与行格式，并当场自检「行字段数 == 表头列数」：
   # 少一个 %s 会把最后一个实参重放，写出「表头对、行错位」的表——每个数看上去还是数字，滚轮却读到别的列。
   local written
