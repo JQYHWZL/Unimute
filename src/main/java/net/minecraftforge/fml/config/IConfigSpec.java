@@ -41,6 +41,17 @@ public interface IConfigSpec<T extends IConfigSpec<T>> extends UnmodifiableConfi
 
     void acceptConfig(CommentedConfig config);
 
+    /**
+     * 配置被拒绝时把理由交给实现（<b>非上游成员</b>，默认什么都不做）。
+     *
+     * <p>存在的理由只有一个：配置读取器（{@code ConfigTracker}）要告诉 spec「这份配置坏了，别再答值」，
+     * 而它不该知道具体实现类——那段依赖会把 {@code ForgeConfigSpec}（连带 commons-lang3 与 nightconfig）
+     * 拖进「编译视图生成器」的闭包，那条 classpath 上没有这些库。默认实现是空的，所以上游形态的
+     * 实现类（没有这个概念）不受影响。
+     */
+    default void onConfigRefused(String code, String detail) {
+    }
+
     boolean isCorrecting();
 
     boolean isCorrect(CommentedConfig config);
