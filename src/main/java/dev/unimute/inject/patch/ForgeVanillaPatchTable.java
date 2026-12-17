@@ -188,6 +188,29 @@ public final class ForgeVanillaPatchTable {
 
         return List.of(
                 new Entry(
+                        "net/minecraft/server/MinecraftServer",
+                        "net.minecraft.server.MinecraftServer",
+                        dev.unimute.host.patch.ProgrammaticDonors.SERVER_TICK_TIME,
+                        List.of(new ClassPatchAppender.Member(
+                                "getTickTime", "(Lnet/minecraft/class_5321;)[J")),
+                        Kind.PATCHED_MEMBER,
+                        "net.minecraftforge.patch.MinecraftServer",
+                        "Forge 47.4.28 给 MinecraftServer 加了 getTickTime(ResourceKey)[J；"
+                                + "原版只有一个 public final long[] tickTimes，按维度分开的数组是 Forge 自己拆的",
+                        vanillaJar + " 里 net/minecraft/server/MinecraftServer 的方法表按名字+描述符搜 "
+                                + "getTickTime 命中 0 条，字段表里是 field_4573 [J"),
+                new Entry(
+                        "net/minecraft/class_2614",
+                        "net.minecraft.world.level.block.entity.HopperBlockEntity",
+                        dev.unimute.host.patch.ProgrammaticDonors.HOPPER_LAST_UPDATE,
+                        List.of(new ClassPatchAppender.Member("getLastUpdateTime", "()J")),
+                        Kind.PATCHED_MEMBER,
+                        "net.minecraftforge.patch.HopperBlockEntity",
+                        "Forge 47.4.28 的补丁面把 getLastUpdateTime()J 记在 class_2614 上"
+                                + "（libs/forge-47.4.28-surface-*.tsv 两代生成器一致）；交接清单写 BlockEntity 是错的",
+                        vanillaJar + " 里 class_2614 的方法表搜 getLastUpdateTime 命中 0 条，"
+                                + "字段表里是 field_12022 J；class_2586 没有任何可读的 long 字段"),
+                new Entry(
                         "net/minecraft/class_4970$class_4971",
                         "net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase",
                         "dev/unimute/patch/donor/BlockStateBasePatchDonor",
