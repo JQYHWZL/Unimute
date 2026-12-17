@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "72812b8c8ed4387f7cfc5e1eea56404809376f9d11968ef40ed11ca4d7ee260e",
+  "sha256" : "f4578b1bac55aae4f5529b8821f4298c28dc6f100b08fc96f5db37bb375e4cad",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "L4 conform 五档归位：#822 把「搬不了」的五档收拢成一个常量，本批同时登记 MERGE_FOREIGN_TYPE_INACCESSIBLE（LedgerCodes 常量 + 它自己的人话表一条）并把产出点指过去（TransformRejectionCode 加枚举值、InnerClassConforming.REJECTION 改指新码、用例断言换名）；登记与产出点同批——MERGE_SELF_TYPE_REFERENCE 是自引用、MERGE_FOREIGN_TYPE_INACCESSIBLE 是「访问不到别人的类型」，两件事不许共用一个码；另加一条台账码自检用例（反射全部 String 常量，每个都必须在 describe 里有非空人话）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java、src/test/java/dev/unimute/failure/LedgerCodesDescriptionTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.402"
+  "lastChangeReason" : "批：conform 回归修复（#824）——混入类自己不算「外来包私有类型」，不再把它复制成副本（修掉 159 条合入被拒与 TaggedChoice 没长上 implements）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.403"
 }
