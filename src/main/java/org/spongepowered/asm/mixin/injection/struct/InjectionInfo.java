@@ -93,7 +93,7 @@ public abstract class InjectionInfo {
     }
 
     /** 上游: 取处理器方法上那条注入注解的原始结构。 */
-    public AnnotationNode getInjectorAnnotation(IMixinInfo mixin, MethodNode method) {
+    public static AnnotationNode getInjectorAnnotation(IMixinInfo mixin, MethodNode method) {
         throw unimplemented("getInjectorAnnotation(IMixinInfo, MethodNode)", "注解结构解析");
     }
 
@@ -138,7 +138,7 @@ public abstract class InjectionInfo {
     }
 
     /** 上游: 已登记的注入注解类型集合。 */
-    public Set<Class<? extends Annotation>> getRegisteredAnnotations() {
+    public static Set<Class<? extends Annotation>> getRegisteredAnnotations() {
         throw unimplemented("getRegisteredAnnotations()", "注入器登记表");
     }
 
