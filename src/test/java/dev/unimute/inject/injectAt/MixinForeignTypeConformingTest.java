@@ -259,8 +259,9 @@ class MixinForeignTypeConformingTest {
 
         MixinMerge.Refused refused = assertInstanceOf(MixinMerge.Refused.class, result,
                 "包私有接口搬不了：模组侧的类 implements 它，副本会是另一个 Class");
-        assertEquals(TransformRejectionCode.MERGE_SELF_TYPE_REFERENCE, refused.code(),
-                "这一档的码与「混入成员引用了运行期在宿主侧不存在的类型」同族，实际 " + refused.reason());
+        assertEquals(TransformRejectionCode.MERGE_FOREIGN_TYPE_INACCESSIBLE, refused.code(),
+                "五档「搬不了」共用一个码：共同结局是「合入后的字节引用了模组侧宿主访问不到的类型」，"
+                        + "实际 " + refused.reason());
         assertTrue(refused.reason().contains(HIDDEN),
                 "拒绝理由要点名是哪个类型搬不了，实际 " + refused.reason());
         assertTrue(sink.isEmpty(), "被拒绝的合入不许把副本留在回收口里");

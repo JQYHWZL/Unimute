@@ -228,12 +228,13 @@ public final class InnerClassConforming {
     }
 
     /**
-     * 拒绝码：这一段与 {@code injection.transform/refuse} 的既有码表共用 {@code MERGE_SELF_TYPE_REFERENCE}。
+     * 拒绝码：五档「搬不了」（静态状态 / 接口与注解 / 实例外泄 / 跨类私有成员 / 命名空间未对齐）**共用一个码**
+     * {@code MERGE_FOREIGN_TYPE_INACCESSIBLE}——它们的共同结局都是「合入后的字节引用了模组侧宿主访问不到的类型」。
      *
-     * <p>为什么不新登记一枚：登记在 {@code failure/LedgerCodes}（L1 的路径），本层只能提需求。两件事说的是同一格
-     * ——「合入后的成员里有一条指向运行期在宿主侧不存在/访问不到的类型引用」。区分写在这笔拒绝的 detail 里。
+     * <p>不再借 {@code MERGE_SELF_TYPE_REFERENCE}：那个码讲「引用的是混入类自己」，与「引用的是别人的类型、我们
+     * 访问不到」是两件事；借它会让报表把两类失败混成一桶。五档之间的区分仍写在这次拒绝的 detail 里。
      */
-    static final String REJECTION = TransformRejectionCode.MERGE_SELF_TYPE_REFERENCE.name();
+    static final String REJECTION = TransformRejectionCode.MERGE_FOREIGN_TYPE_INACCESSIBLE.name();
 
     /** 副本的内部名：宿主类名 + 标记 + 源简单名 + 源全名哈希。同一份输入两次必须同样，故不含任何序号。 */
     static String conformedName(String hostInternal, String source) {
