@@ -43,6 +43,9 @@ import net.minecraftforge.fml.event.IModBusEvent;
  * 而 {@code libs/} 索引 jar 记的是**原版真相**（InnerClasses 标志 {@code 0x401c} = FINAL|STATIC|PROTECTED）。
  * 手工把这两处标志改成 {@code 0x4019}（等价于那条 AT 规则）之后，{@code javac --release 21} 零诊断——
  * 加宽视图接上之前，本分支的编译红只在此 5 处。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class BuildCreativeModeTabContentsEvent extends Event implements IModBusEvent, class_1761.class_7704 {
 

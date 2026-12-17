@@ -43,6 +43,9 @@ import net.minecraft.class_3300;
  * {@code PackOutput.Target.RESOURCE_PACK}（原版 {@code net.minecraft.data.PackOutput$Target}，intermediary
  * {@code net.minecraft.class_7784.class_7490}），对我们的树来说是**原版类**，运行时由宿主加载器提供，
  * 不需要垫片，也不许在这里再造一个同名常量——两处各写一份就是下一个「同名不等于同一个」。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class ExistingFileHelper {
 

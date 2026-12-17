@@ -24,6 +24,9 @@ import net.minecraft.class_4590;
  * {@code class_4590} = {@code Transformation}（1.20.1 的客户端 jar 里它就是
  * {@code net/minecraft/class_4590}，不是 {@code com.mojang.math} 包下的名字）。
  * 语料在方法体里构造它（{@code body}，1 个模组类），所以要真值：两个构造器与两个 getter 都是上游行为。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class SimpleModelState implements class_3665 {
 

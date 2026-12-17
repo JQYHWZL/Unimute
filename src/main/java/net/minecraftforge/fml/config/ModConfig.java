@@ -32,6 +32,9 @@ import java.nio.file.Path;
  * {@code configData == null} 抛 {@code NullPointerException}（强制转换 null 后调接口），
  * 我们抛 {@link IllegalStateException} 并点名文件——同样是「没做成」，但读日志的人知道是哪一份配置、
  * 该先让它加载。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ModConfig {
 

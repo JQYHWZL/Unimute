@@ -24,6 +24,9 @@ import java.util.Optional;
  * <p>上游还有 {@code getModObjectById}/{@code getModContainerByObject}/{@code applyForEachModFile}
  * 一类成员：它们要「模组实例」或 FML 的容器分组，我们手里没有对应实体，所以**不在本类里声明**——
  * 调用会在链接期得到 {@code NoSuchMethodError}（明确），而不是拿到一个假值（隐蔽）。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class ModList {
 
@@ -112,6 +115,23 @@ public final class ModList {
      */
     public List<net.minecraftforge.forgespi.language.IModFileInfo> getModFiles() {
         return List.copyOf(net.minecraftforge.fml.loading.LoadingModList.get().getModFiles());
+    }
+
+    /**
+     * 对本次加载的每个模组文件应用一次 {@code function}，按文件顺序返回结果流
+     * （上游描述符 {@code (Ljava/util/function/Function;)Ljava/util/stream/Stream;}）。
+     *
+     * <p>上游实现就是 {@code modFiles.stream().map(function)}；这里取的是同一张表
+     * （{@link #getModFiles()} 背后的 {@code LoadingModList} 文件清单），顺序不变、不去重。
+     *
+     * <p>为什么需要它：{@code /forge mods} 用 {@code applyForEachModFile} 列每个文件的
+     * 「定位器名 + 文件名 + 第一个 modId 与版本 + 文件内模组数」，拿不到这个成员就整条命令不可用。
+     */
+    public <T> java.util.stream.Stream<T> applyForEachModFile(
+            java.util.function.Function<net.minecraftforge.forgespi.locating.IModFile, T> function) {
+        java.util.Objects.requireNonNull(function, "function");
+        return net.minecraftforge.fml.loading.LoadingModList.get().getModFiles().stream()
+                .map(info -> function.apply(info.getFile()));
     }
 
     /**

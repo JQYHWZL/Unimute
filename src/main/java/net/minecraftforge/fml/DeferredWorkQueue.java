@@ -36,6 +36,9 @@ import java.util.function.Supplier;
  * 收进队列），所以这张队列只被「直接调 {@link #lookup} 的模组」用到。宿主接上阶段机之后，
  * {@code ParallelDispatchEvent} 应当改成往这里投递，那时 {@link #runTasks()} 才有调用方。
  * 这条差异在 {@code ParallelDispatchEvent} 的 javadoc 里也写着，两处不许各说一套。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class DeferredWorkQueue {
 

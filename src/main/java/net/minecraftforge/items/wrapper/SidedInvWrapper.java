@@ -48,6 +48,9 @@ import net.minecraftforge.items.ItemHandlerHelper;
  * {@code Objects.hashCode(side)}——对 null 返回 0，与上游取值完全相同，但不用写空分支。
  *
  * <p><b>没做的</b>：无。上游公开面全部实现。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class SidedInvWrapper implements IItemHandlerModifiable {
 

@@ -10,6 +10,9 @@ import net.minecraftforge.fml.ModLoadingStage;
  *
  * <p>上游没有给这个类加任何成员，所以这里也只声明构造器——{@code enqueueWork} 的行为与
  * 「当场执行而不是收入队列」的差异写在父类 {@link ParallelDispatchEvent} 上，不在每个子类里重复一份。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class FMLLoadCompleteEvent extends ParallelDispatchEvent {
 

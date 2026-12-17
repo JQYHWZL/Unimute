@@ -36,6 +36,9 @@ import org.objectweb.asm.Type;
  *
  * <p><b>读不动的制品不是「没有注解」</b>：jar 打不开、条目读失败一律抛
  * {@link UncheckedIOException} 并带上制品路径，不降级成空结果。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 final class ModClassScanner {
 

@@ -44,6 +44,9 @@ import net.minecraft.class_7893;
  * {@code Brain} 类上**的方法（本仓登记在 {@code inject/patch/ForgeVanillaPatchTable}）。编译期类路径上不存在它，
  * 所以这里用反射调用：**补丁在就照上游语义执行，补丁不在就抛 {@code UnsupportedOperationException}
  * 并带缺口码与成员名**，绝不在「脑子没装进去」的情况下返回一个看起来成功的 Brain。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class BrainBuilder<E extends class_1309> {
 

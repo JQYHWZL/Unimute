@@ -18,6 +18,9 @@ import net.minecraft.class_2960;
  * 绝不返回 {@code null} 或返回哨兵值兜底——那是把「补丁面没落地」伪装成「模组没设表 id」，
  * 两种结论对玩家的意义完全相反。整个 {@code class_47} 都不在视图里时由调用方的类字面量解析先失败
  * （{@code NoClassDefFoundError}），同样不会静默。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 final class LootContextPatchFace {
 

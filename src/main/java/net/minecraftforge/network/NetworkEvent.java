@@ -24,6 +24,9 @@ import net.minecraft.class_2540;
  * （没有连接 = 没有发送者、没有方向）。它们只会在处理器体里被调用，而处理器体又只由入站包触发，
  * 所以我们从来没构造过 Context；真要走到那里，抛带码的异常比回 null 好：null 会让模组往下 NPE，
  * 栈却指着模组自己的代码。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class NetworkEvent extends net.minecraftforge.eventbus.api.Event {
 

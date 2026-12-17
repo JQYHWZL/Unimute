@@ -18,6 +18,9 @@ import net.minecraftforge.common.util.LazyOptional;
  *
  * <p>公开面按 {@code javap} 原文：{@code getName} / {@code orEmpty} / {@code isRegistered} /
  * {@code addListener}，加上登记时的一次性 {@link #onRegister()}。
+ *
+ * <p><b>与模组的优先级</b>：本类是我们<b>主路径上的实现</b>——我们自己的宿主代码会直接调用它；
+ * 模组若自带同名类，那一份仍可覆盖（一个名字一个定义者），但本类不是兜底。
  */
 public class Capability<T> {
 

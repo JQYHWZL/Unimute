@@ -13,6 +13,9 @@ import net.minecraft.class_324;
  *
  * <p>语料在**构造器**里用它（{@code body}，1 个模组类），所以构造器是真值；
  * 其余成员与 {@link FlatQuadLighter} 一样是缺口（理由见 {@link QuadLighter} 的类注释）。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class SmoothQuadLighter extends QuadLighter {
 

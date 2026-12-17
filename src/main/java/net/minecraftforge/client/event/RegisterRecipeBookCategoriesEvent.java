@@ -27,6 +27,9 @@ import net.minecraftforge.fml.event.IModBusEvent;
  *
  * <p>三个 {@code Map} 都是派发方持有的活引用：写入即生效，拷贝会让登记静默丢失。
  * 列表用 {@code ImmutableList.copyOf} 是上游原样——分类列表在派发之后不应再被改。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class RegisterRecipeBookCategoriesEvent extends Event implements IModBusEvent {
 

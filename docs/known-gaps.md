@@ -707,6 +707,18 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 
 **v1.1 验收（第一条仍是两件前置，见 §3 的 `RESOURCE_RELOAD` 与模型装载钩子）**：阶段①只证明钩子被调用（`#673`），之后才是三族键的承载；落地判据 = 一次带 `run id + head` 的读数里这三族命中为 0 且无新异常。
 
+### `ItemStack#getCapability`：`copy()` 不携带能力状态（2026-12-17 记，不占码名）
+
+`class_1799` 上的 `getCapability(Capability)` / `getCapability(Capability, Direction)` 已由补丁长上去，状态挂在
+**按实例的弱键侧表**（`CapabilityMemberState.forItemStack`）。后果：`ItemStack#copy()` 造的是另一份实例，
+**副本上看不到原件的能力状态**。
+
+- 为什么不是 NBT：上游把分派器存进每份栈的 `capNBT` 字段，而本通道**不加字段**（设计稿 §4a 的风险表：
+  加字段会撞名、要与 `copy()`/序列化对齐）；不落字段就没有「跟着副本走」的存储点。
+- 消除它的一笔：在同一条通道上给 `copy()` 补一条配方，把状态抄到副本；`IForgeItem#initCapabilities` 垫片已在树里。
+- 今天触发不了：引用 `ItemStack.getCapability` 的 4 件真实制品里，同时调 `copy()` 的是 **0 件**（178 实测）。
+- 不占码名：它在运行期没有产出点，登记即 `registered-only`。
+
 ## 十二、Forge 配置读取器：已落地，两处与上游的明确偏离（2026-12-17 记）
 
 配置这一族（`ForgeConfigSpec` / `ConfigTracker` / `ConfigFileTypeHandler` / `ModConfig`）**不再是「只记账、不读盘」**：
