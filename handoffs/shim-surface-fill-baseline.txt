@@ -4,7 +4,7 @@
 # update this file in the same commit that changes the table
 missing.total=1492
 missing.open=942
-extra.total=236
+extra.total=234
 extra.open=89
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
@@ -24,3 +24,6 @@ owner.missing.open.unassigned=45
 # EntityCommand$EntityListCommand / GenerateCommand / ModListCommand 五个类 + ModList#applyForEachModFile
 # 已经补进树，对应的 5 条 absent-class 行与 1 条 MEMBER fill 行从 shim-surface-gaps.tsv 删掉。
 # 数字取自同一棵树上 ShimSurfaceCompletenessTest 的 ratchet 输出，不是手算。
+
+# 下调（2026-12-17，修饰符批）：FlatQuadLighter / SmoothQuadLighter 的 calculateShade 覆盖已删
+# （上游 QuadLighter#calculateShade 是 public static，子类不声明它），对应的 2 条 MEMBER 行从缺口表删掉。
