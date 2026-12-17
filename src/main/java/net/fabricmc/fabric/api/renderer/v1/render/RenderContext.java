@@ -13,21 +13,29 @@ import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
  * <ul>
  *   <li>{@code getEmitter()}、{@code popTransform()}、{@code pushTransform(QuadTransform)}、
  *       {@code bakedModelConsumer()}：只有声明（上游 abstract）。</li>
- *   <li>四个 default（{@code fallbackConsumer}、{@code hasTransform}、{@code isFaceCulled}、
- *       {@code itemTransformationMode}、{@code meshConsumer}）：**不实现**，全部带码抛——
- *       它们的方法体读原版状态（{@code class_2350} 方向、{@code class_811} 变换模式、物品栈的 glint 判定），
- *       属于渲染管线内部；返回 {@code false}/{@code null} 会被调用方当成「渲染器说这个面不用剔除」。</li>
+ *   <li>{@code fallbackConsumer}、{@code meshConsumer}：上游是 default，但它们的体是渲染管线内部
+ *       （把 Mesh 逐条交给 emitter / 退回原版渲染），我们不带这条管线，所以**带码抛**
+ *       （{@code IndigoCapabilities.unimplemented}）——返回空消费者会让调用方以为「已经画过了」。</li>
+ *   <li>{@code hasTransform}、{@code isFaceCulled}、{@code itemTransformationMode}：上游 default，
+ *       体是平凡常量（{@code true} / {@code false} / {@code class_811.field_4315}），
+ *       逐条照抄（2026-12-17 按上游字节码改回，此前误写成 abstract）。</li>
  * </ul>
  */
 public interface RenderContext {
 
     QuadEmitter getEmitter();
 
-    boolean hasTransform();
+    default boolean hasTransform() {
+        return true;
+    }
 
-    boolean isFaceCulled(net.minecraft.class_2350 face);
+    default boolean isFaceCulled(net.minecraft.class_2350 face) {
+        return false;
+    }
 
-    net.minecraft.class_811 itemTransformationMode();
+    default net.minecraft.class_811 itemTransformationMode() {
+        return net.minecraft.class_811.field_4315;
+    }
 
     void pushTransform(QuadTransform transform);
 

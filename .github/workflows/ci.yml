@@ -182,6 +182,17 @@ jobs:
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
           compileJava compileTestJava staticCheck
 
+      # 修饰符闸（`abstract` / `default` / `static` 必须与上游一致）。
+      # 为什么必须进 CI：这类错**编译得过**、只在运行期炸（`AbstractMethodError`），
+      # 静态检查与契约测试都看不见它；而这道闸此前只活在一条未合并的分支上，红线只有手动跑才看得见。
+      # 判据三档：`compared>0` 才说明闸真的比过东西（`compared=0` 记失败，不许当通过）；
+      # `mismatches=0`；登记差异表里不许有 `STALE-EXCEPTION`（差异消失后必须删行，否则旧理由会掩盖新回归）。
+      - name: Modifier parity (abstract / default / static vs upstream)
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          set -euo pipefail
+          python3 tools/classgate/shims/fabric/check_modifiers.py             --baseline libs/shim-upstream-surface-fe28d5b9.tsv.gz             --classes build/classes/java/main             --exceptions tools/classgate/shims/fabric/modifier-exceptions.tsv
+
       # `src/gameTest` 是**唯一能拿到真原版类型**的源集（`build.gradle` 里 `gameTest` 的 classpath 带 client jar）。
       # 它以前从没进过 CI 的任务图，于是 `ForgeEventFactory` 这类整体带原版类型的类无法被任何用例覆盖：
       # `src/test` 只有手写桩，一旦链到 `class_1936` 就 NoClassDefFoundError。

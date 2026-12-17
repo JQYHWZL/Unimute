@@ -49,7 +49,10 @@ public interface QuadEmitter extends MutableQuadView {
     QuadEmitter spriteBake(net.minecraft.class_1058 sprite, int bakeFlags);
 
     @Override
-    QuadEmitter sprite(int vertexIndex, int spriteIndex, net.minecraft.class_241 uv);
+    default QuadEmitter sprite(int vertexIndex, int spriteIndex, net.minecraft.class_241 uv) {
+        MutableQuadView.super.sprite(vertexIndex, spriteIndex, uv);
+        return this;
+    }
 
     @Override
     QuadEmitter cullFace(net.minecraft.class_2350 cullFace);
