@@ -27,6 +27,23 @@ python tools/classgate/shims/forge/surface_matrix.py --offline              # �
 `--fetch` 会把 jar 下到 `cache/`。`maven.minecraftforge.net` 对 urllib 默认 UA 返 **403**，
 所以脚本带显式 `User-Agent`（实测：curl 可以、urllib 默认不可以）。
 
+### 生成器一律不许把仓库当缺省输出目录（2026-12-17）
+
+`forge_patch_census.py` 是**生成器**，产出 `handoffs/forge-vanilla-member-patches.tsv`。
+它的 `--out` **没有缺省**：不给就退 2 并打印 `[CENSUS_OUT_REQUIRED]`；目标落在 `handoffs/` 下但没带
+`--in-place` 也退 2（`[CENSUS_OUT_TRACKED]`）。维护批要更新那张被跟踪的表时显式写：
+
+```bash
+python tools/classgate/shims/forge/forge_patch_census.py --corpus <dir> --out build/census.tsv   # 看结果
+python tools/classgate/shims/forge/forge_patch_census.py --corpus <dir> --in-place               # 写回跟踪表
+```
+
+事故根因是「缺省输出写进仓库 + 提交惯用 `git add -A`」，同一族当月出现过两次（另一次是 `.pyc` 被
+`pr_create` 一并提交）。判据在 `src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java`：
+两个负向（仓库 `handoffs/` 跑完必须干净；脚本源码里不存在指向仓库的 `--out` 缺省）加两个正向
+（不给 `--out` 退 2 且不落盘；给了 `--out` 只写到那里、仓库仍干净）。正向用空语料 + 空上游件跑，
+所以它在 CI 上也能执行，不需要跳过。
+
 ## 判据（写清楚，免得后来的人把它当万用表）
 
 1. **只数「上游面」与「我们树里的同名类」，不判「缺席」。**
