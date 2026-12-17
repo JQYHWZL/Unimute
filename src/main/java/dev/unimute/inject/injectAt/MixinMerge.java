@@ -265,6 +265,11 @@ public final class MixinMerge {
         InterfaceMerge implementations = interfaceMerge(tree, host);
         Set<String> needed = new LinkedHashSet<>(handlerMembers);
         needed.addAll(implementations.members());
+        // 实例初始化段要接进宿主构造器，它引用到的成员（自己的字段、自己的方法、以及 invokedynamic 指向的
+        // 合成 lambda）必须**一起进闭包**——否则段接过去了、引用留在模组侧：真机形态是
+        // NoSuchMethodError: class_2370.lambda$new$1(...)（构造器里的 invokedynamic 指向混入类的合成方法）。
+        CtorReferences ctorReferences = constructorReferences(tree);
+        needed.addAll(ctorReferences.methods());
         List<StaticInit> inits = staticInitialisers(tree, host);
         for (StaticInit init : inits) {
             if (!init.unsafeReason().isEmpty()) {
@@ -273,7 +278,7 @@ public final class MixinMerge {
                                 + init.unsafeReason() + "；整段不搬，不写一份「可能对」的字节");
             }
         }
-        Closure closure = closure(tree, needed, inits);
+        Closure closure = closure(tree, needed, inits, ctorReferences.fields());
         if (closure.problem().isPresent()) {
             return new Refused(closure.problemCode().orElse(TransformRejectionCode.MERGE_MEMBER_ABSENT),
                     closure.problem().get());
@@ -801,6 +806,48 @@ public final class MixinMerge {
      */
     private record InstanceInit(String declarer, byte[] bytes, List<String> fields, int maxStack) {}
 
+    /**
+     * 混入类构造器里引用到的**本族成员**：自己字段的读写、自己方法的调用、{@code invokedynamic} 引导句柄指向的合成方法。
+     *
+     * <p>这些引用和「处理器用到的成员」是同一件事的两半：段要接进宿主构造器，引用就必须跟着搬并改名，
+     * 否则接过去的那段在运行期找不到目标（{@code NoSuchMethodError: …lambda$new$1}）。
+     * 加进闭包种子之后，解析不到会在闭合期以「成员没有落点」带码拒绝，而不是留到运行期。
+     */
+    private record CtorReferences(Set<String> methods, Set<String> fields) {}
+
+    private static CtorReferences constructorReferences(Tree tree) {
+        Set<String> methods = new TreeSet<>();
+        Set<String> fields = new TreeSet<>();
+        for (MemberScan scan : tree.scans()) {
+            org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+            new ClassReader(scan.bytes()).accept(node, 0);
+            for (MethodNode ctor : node.methods) {
+                if (!"<init>".equals(ctor.name)) {
+                    continue;
+                }
+                for (AbstractInsnNode insn : ctor.instructions) {
+                    if (insn instanceof org.objectweb.asm.tree.FieldInsnNode field
+                            && field.owner.equals(node.name)) {
+                        fields.add(field.name + field.desc);
+                    }
+                    if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call
+                            && call.owner.equals(node.name) && !call.name.equals("<init>")) {
+                        methods.add(call.name + call.desc);
+                    }
+                    if (insn instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                        for (Object argument : indy.bsmArgs) {
+                            if (argument instanceof org.objectweb.asm.Handle handle
+                                    && handle.getOwner().equals(node.name)) {
+                                methods.add(handle.getName() + handle.getDesc());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return new CtorReferences(methods, fields);
+    }
+
     /** 实例初始化段这一档的两种结局：能搬的几段，或者「哪一段搬不了、为什么」。 */
     private sealed interface InitScan permits InitUsable, InitUnusable {}
 
@@ -849,13 +896,16 @@ public final class MixinMerge {
             return "构造器带异常表：接进宿主构造器会改变异常路径";
         }
         int returns = 0;
-        for (AbstractInsnNode insn : ctor.instructions) {
+        AbstractInsnNode[] instructions = ctor.instructions.toArray();
+        for (int index = 0; index < instructions.length; index++) {
+            AbstractInsnNode insn = instructions[index];
             int opcode = insn.getOpcode();
             if (opcode == Opcodes.RETURN) {
                 returns++;
             }
-            if (opcode == Opcodes.ATHROW) {
-                return "构造器里有 athrow：多出口的段不接";
+            if (opcode == Opcodes.ATHROW && !assertionScaffold(ctor.instructions.toArray(), index)) {
+                return "构造器里有 athrow：多出口的段不接（javac 给「构造器不该被调用」的混入类生成的 "
+                        + "`throw new AssertionError()` 尾部不算，那一截不搬）";
             }
             if (opcode == Opcodes.IINC || (opcode >= Opcodes.ISTORE && opcode <= Opcodes.ASTORE)) {
                 return "初始化段写局部变量槽：接进宿主构造器会与它的槽号互相踩";
@@ -872,10 +922,40 @@ public final class MixinMerge {
                         + "：接进去会写到宿主没有的那一格";
             }
         }
-        if (returns != 1) {
+        // 两条合法形态：一条 RETURN（正常构造器）；或零条 RETURN + javac 的 AssertionError 脚手架收尾
+        // （「构造器不该被调用」的混入类就是这样，段在脚手架之前结束）。
+        boolean scaffolded = segmentEnd(instructions) < instructions.length;
+        if (returns > 1 || (returns == 0 && !scaffolded)) {
             return "构造器有 " + returns + " 条 RETURN：多出口的段不接";
         }
         return "";
+    }
+
+    /**
+     * javac 会给「构造器不该被调用」的混入类生成 {@code throw new AssertionError()} 的尾部
+     * （形态：{@code NEW java/lang/AssertionError; DUP; INVOKESPECIAL <init>; ATHROW}）。
+     *
+     * <p>那一截是**脚手架**，不是初始化：段在它之前就结束（真正的初始化就是它前面那几句赋值）。
+     * 判据只认这四条连续指令，别的 {@code athrow} 一律按「多出口」拒。
+     */
+    private static boolean assertionScaffold(AbstractInsnNode[] instructions, int athrowIndex) {
+        return athrowIndex >= 3
+                && instructions[athrowIndex - 1] instanceof org.objectweb.asm.tree.MethodInsnNode init
+                && init.getOpcode() == Opcodes.INVOKESPECIAL && init.owner.equals("java/lang/AssertionError")
+                && instructions[athrowIndex - 2].getOpcode() == Opcodes.DUP
+                && instructions[athrowIndex - 3] instanceof org.objectweb.asm.tree.TypeInsnNode created
+                && created.getOpcode() == Opcodes.NEW && created.desc.equals("java/lang/AssertionError");
+    }
+
+    /** 段在哪儿结束：有 AssertionError 脚手架就在它之前，否则在 {@code RETURN} 之前。 */
+    private static int segmentEnd(AbstractInsnNode[] instructions) {
+        for (int index = instructions.length - 1; index >= 0; index--) {
+            if (instructions[index].getOpcode() == Opcodes.ATHROW
+                    && assertionScaffold(instructions, index)) {
+                return index - 3;
+            }
+        }
+        return instructions.length;
     }
 
     /** 这段赋值覆盖哪些字段（已换成合入后的名字）。 */
@@ -904,7 +984,10 @@ public final class MixinMerge {
                 continue;
             }
             boolean afterSuper = false;
-            for (AbstractInsnNode insn : method.instructions) {
+            AbstractInsnNode[] instructions = method.instructions.toArray();
+            int end = segmentEnd(instructions);
+            for (int index = 0; index < instructions.length; index++) {
+                AbstractInsnNode insn = instructions[index];
                 if (insn instanceof org.objectweb.asm.tree.LabelNode
                         || insn instanceof org.objectweb.asm.tree.LineNumberNode
                         || insn instanceof org.objectweb.asm.tree.FrameNode) {
@@ -915,7 +998,7 @@ public final class MixinMerge {
                             && call.getOpcode() == Opcodes.INVOKESPECIAL && call.name.equals("<init>");
                     continue;
                 }
-                if (insn.getOpcode() == Opcodes.RETURN) {
+                if (index >= end || insn.getOpcode() == Opcodes.RETURN) {
                     break;
                 }
                 insn.accept(writer);
@@ -1169,9 +1252,11 @@ public final class MixinMerge {
      * <p>静态初始化的引用也进同一条闭合：只被 {@code <clinit>} 引用的字段（fabric-api 的
      * {@code VANILLA_NAMESPACES} 就是这种）必须跟着搬，否则 {@code putstatic} 写到一个没搬过来的字段上。
      */
-    private static Closure closure(Tree tree, Set<String> needed, List<StaticInit> inits) {
+    private static Closure closure(Tree tree, Set<String> needed, List<StaticInit> inits,
+            Set<String> seededFields) {
         Set<String> methods = new TreeSet<>();
-        Set<String> fields = new TreeSet<>();
+        // 构造器里读写的字段也要一起搬：它们进不了「处理器可达」那条链，但段接过去之后要能写到宿主那一格。
+        Set<String> fields = new TreeSet<>(seededFields);
         Set<String> shadows = new TreeSet<>();
         Set<String> written = new TreeSet<>();
         Deque<String> work = new ArrayDeque<>();
