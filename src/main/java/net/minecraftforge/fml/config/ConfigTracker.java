@@ -251,8 +251,11 @@ public class ConfigTracker {
         outcomes.add(new Outcome(kind, config.getFileName(), config.getModId(), detail));
         if (kind == Outcome.Kind.PARSE_BROKEN || kind == Outcome.Kind.LOAD_FAILED) {
             // 被拒绝的这份配置从此不给值：模组下一次取值会带码抛，而不是拿默认值继续跑。
+            // 码一律引用 `Refusals` 的常量：同一个码两处各写一份字面量，改名只改一处就会漂移
+            // （`RefusalTableAlignmentGuardTest#productionSitesReferenceConstantsNotBareStrings` 抓的就是这个）。
             config.getSpec().onConfigRefused(kind == Outcome.Kind.PARSE_BROKEN
-                    ? "MOD_CONFIG_PARSE_BROKEN" : "MOD_CONFIG_LOAD_FAILED", detail);
+                    ? dev.unimute.failure.Refusals.MOD_CONFIG_PARSE_BROKEN
+                    : dev.unimute.failure.Refusals.MOD_CONFIG_LOAD_FAILED, detail);
         }
     }
 }

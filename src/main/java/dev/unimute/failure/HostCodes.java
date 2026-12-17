@@ -55,6 +55,22 @@ public final class HostCodes {
     public static final String UI_MODS_SCREEN_UNRESOLVED = "UI_MODS_SCREEN_UNRESOLVED";
 
     /**
+     * 模组的配置文件**读进来并挂上了**：模组此后读到的值是文件里的。
+     *
+     * <p>观测而不是判决：它在启动日志里占一行，不进拒绝码表、不进缺口桶——「读到了」不是谁的债。
+     * 产出点：{@code host/ModConfigLoading.java:111}。
+     */
+    public static final String CONFIG_LOADED = "CONFIG_LOADED";
+
+    /**
+     * 模组的配置文件**不存在**：按声明里的默认值跑，`isLoaded()` 保持假。
+     *
+     * <p><b>不是拒绝。</b>文件不存在是合法形态（玩家没改过配置），与「文件在但坏了」是两件事：
+     * 把两者折成一个词，日志里就再也分不出这轮到底有没有拒绝。产出点：{@code host/ModConfigLoading.java:113}。
+     */
+    public static final String CONFIG_FILE_ABSENT = "CONFIG_FILE_ABSENT";
+
+    /**
      * 报告里没携带身份三栏（id / 版本 / 作者），屏幕照实写「报告未携带」。
      *
      * <p>它记的是「报表缺一栏」而不是「模组没有 id」——两者在屏幕上长得一样，在数据里必须分开。
@@ -323,6 +339,8 @@ public final class HostCodes {
         table.put(UI_BUTTON_DIMENSIONS_UNRESOLVED, new String[] {"按钮尺寸解析不出", "能力缺口（我方债）"});
         table.put(CRASH_PAGE_UNAVAILABLE, new String[] {"崩溃页接不上", "能力缺口（我方债）"});
         table.put(UI_MODS_SCREEN_UNRESOLVED, new String[] {"模组屏没建成", "能力缺口（我方债）"});
+        table.put(CONFIG_LOADED, new String[] {"配置文件读进来并挂上了", "观测（不是判决，不进拒绝码表）"});
+        table.put(CONFIG_FILE_ABSENT, new String[] {"配置文件不存在，按声明里的默认值运行", "观测（不是拒绝）"});
         table.put(UI_MODS_FIELD_UNKNOWN, new String[] {"报告未携带身份三栏", "报表缺口（我方债）"});
         table.put(UI_MODS_SEARCH_UNSUPPORTED, new String[] {"搜索框里的字有不支持的字符，这一版过滤不了",
                 "能力缺口（我方债）"});
