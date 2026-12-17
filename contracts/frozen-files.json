@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.409",
+  "frozenVersion" : "1.2.412",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "361u 并入两笔（分两段写）：第一段 #838：注入产物落盘取证（HostClassLoader/HostPatchDump 接线，加 HostPatchDumpInjectionTest）；第二段 #840：接口 Mixin 的继承成员与采纳覆盖面（InjectionEngine/InterfaceMixinAdoption/MixinMerge 增量，加 InterfaceMixinAdoptionCoverageTest 与 MixinInheritedMemberTest），并把既有冻结用例 InterfaceMixinAdoptionTest 的 adopt 加一个 modClasses 形参、夹具补空 public 接口——形参连带、五条断言一条未动；两笔三点口径零交集；新增 3 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java、src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java；逐条变更 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" ],
-    "changed" : [ "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java（cbf926832ee386b108beae968c8717b1e67df4c62bbfa17da4da499521876a10 → f101a3e9cf9628de70757e2cbba193ec5be3af0ea0342bc4224bb3b4356ae72d）" ],
+    "reason" : "361x 并入三件事（逐条分开）：一 #856 编译视图的 AW 第二路输入（CompileView --aw + AccessWidenerEngine + fabric-renderer-indigo.accesswidener 9 行 8 条声明 + CompileViewAccessWidenerTest），并落 build.gradle 三处接线（inputs.files 加 awListFile、args 追加 --aw、doFirst 打 compile-view aw=… exists=…）；本机编译自证 aw.declarations=8 aw.applied=7，并写明这些是构建期诊断码（不进三张表）；二 build.gradle 加 testImplementation com.electronwill.night-config:toml:3.6.4（core 同坐标的 toml 后端，不加 vendored files，compileOnly + pin 不动）；三 build.gradle 变了要重算 loader 摘要，contracts/compat.json 由 CompatContract.write 重出（verify problems=[]）；新增 1 / 变更 2 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java；逐条变更 build.gradle、contracts/compat.json；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java" ],
+    "changed" : [ "build.gradle（247072db5bbd49509da7d2f1c378f8957db49d1545ba8f5719b900aff8c7c4f3 → dff41c73a24961d145787ba1ee9b707075f4fac810c45f7a22c4fdcf97bdf09a）", "contracts/compat.json（539269e2aab05dc1dec77402c83fc11a2c880f9c6f0cf9c846ac834310aa9b9f → 6dc9eda3ea5894a571c32bb62ef752de87236510820198f7543f33a581752735）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1958,6 +1958,21 @@
     "added" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" ],
     "changed" : [ "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java（cbf926832ee386b108beae968c8717b1e67df4c62bbfa17da4da499521876a10 → f101a3e9cf9628de70757e2cbba193ec5be3af0ea0342bc4224bb3b4356ae72d）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "361v：#844 宿主索引成员覆盖对账（判据改成逐类包含、产物多出单列；上一版用两侧总数相等，产物合法增补会误红）；HostIndexJarBuilder 加成员侧覆盖对账并把 :2042 的 SC003 改成 getOrDefault 删掉静默跳过分支，scripts/host-index.sh 加成员数自证与 --verify（scripts/** 不在冻结根）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
+  }, {
+    "reason" : "#853：链的终点是 JDK 类型时解析面走到头——判据改成「问 JVM，且只对 ModuleLayer.boot() 拥有的包开」；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
+  }, {
+    "reason" : "361x 并入三件事（逐条分开）：一 #856 编译视图的 AW 第二路输入（CompileView --aw + AccessWidenerEngine + fabric-renderer-indigo.accesswidener 9 行 8 条声明 + CompileViewAccessWidenerTest），并落 build.gradle 三处接线（inputs.files 加 awListFile、args 追加 --aw、doFirst 打 compile-view aw=… exists=…）；本机编译自证 aw.declarations=8 aw.applied=7，并写明这些是构建期诊断码（不进三张表）；二 build.gradle 加 testImplementation com.electronwill.night-config:toml:3.6.4（core 同坐标的 toml 后端，不加 vendored files，compileOnly + pin 不动）；三 build.gradle 变了要重算 loader 摘要，contracts/compat.json 由 CompatContract.write 重出（verify problems=[]）；新增 1 / 变更 2 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java；逐条变更 build.gradle、contracts/compat.json；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java" ],
+    "changed" : [ "build.gradle（247072db5bbd49509da7d2f1c378f8957db49d1545ba8f5719b900aff8c7c4f3 → dff41c73a24961d145787ba1ee9b707075f4fac810c45f7a22c4fdcf97bdf09a）", "contracts/compat.json（539269e2aab05dc1dec77402c83fc11a2c880f9c6f0cf9c846ac834310aa9b9f → 6dc9eda3ea5894a571c32bb62ef752de87236510820198f7543f33a581752735）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2221,6 +2236,7 @@
     "src/test/java/dev/unimute/host/ClientModelMetadataKeysTest.java" : [ "aBedrockGeometryModelIsStillAGap", "aLoaderModelIsStillAGapAndTheReasonSpeaksOfMissingGeometry", "aModelCarryingOnlyMetadataKeysIsAccepted", "anElementModelIsAcceptedBecauseVanillaDrawsIt", "displayAndOverridesAreAcceptedToo", "renderTypeIsNotSwallowed", "severalGapKeysAreAllListed" ],
     "src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java" : [ "aModelNobodyReferencesIsNotReportedAsAGap", "aModelReferencedByABlockstateIsStillReported", "itemModelsAreEntryPointsEvenWithoutBlockstates", "theParentChainOfAReferencedModelIsInsideTheClosure" ],
     "src/test/java/dev/unimute/host/ClientModelValueShapeTest.java" : [ "aBogusGuiLightValueIsStillAGap", "aDisplayThatIsNotAnObjectIsStillAGap", "anElementsThatIsNotAnArrayIsStillAGap", "anOverridesThatIsNotAnArrayIsStillAGap", "anUnscannedArtifactNeverPrintsZeroNoneOrComplete", "theSummaryLineSaysClosureNoneWhenThereAreNoBlockstates", "theSummaryLineSaysCompleteWhenTheClosureWasFullyReadable", "theSummaryLineSaysPartialWhenNestedJarsWereNotScanned", "theTwoGuiLightValuesVanillaAcceptsAreCarried" ],
+    "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java" : [ "aListThatWidensNothingIsVisibleAsZeroApplied", "aMissingListFileIsRefusedInsteadOfBeingTreatedAsAbsent", "clear", "describe", "describeMemberAccess", "theWidenedMemberIsPublicOnBothSidesAndTheRestStayPrivate" ],
     "src/test/java/dev/unimute/host/CompileViewSupersetTest.java" : [ "aViewThatDropsAMemberIsRefused", "aViewThatDropsAWholeClassIsRefused", "aViewThatOnlyWidensAccessOrAddsMembersIsAccepted", "constructor", "method" ],
     "src/test/java/dev/unimute/host/ConstructorAbsenceAttributionTest.java" : [ "aMissingConstructorIsReportedAsConstructorAbsenceNotMissingMethod" ],
     "src/test/java/dev/unimute/host/ConstructorEntrypointTest.java" : [ "anEntrypointDeclaredAsConstructorIsResolvedAndInvoked" ],
@@ -2522,6 +2538,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java" : [ "aHandlerMergedIntoAClassHostStaysAClassMember", "aHandlerMergedIntoAnInterfaceHostIsRegisteredAsAnInterfaceMember" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java" : [ "probe", "theInterfaceOfTheMixinReachesTheHostTogetherWithItsImplementation", "visit", "withoutTheInterfaceOnTheMixinTheHostDoesNotImplementIt" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" : [ "aMemberNamedWithItsDescriptorIsRefusedAtTheCommonExit", "anOrdinaryLegalNamePassesTheSameExit", "twoMixinsWithTheSameHandlerSignatureBothGetLegalNames" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java" : [ "aMemberDeclaredByAPlatformTypeIsAcceptedAndRemappedToTheHost", "aMemberThePlatformDoesNotDeclareIsStillRefused", "aMissingMemberOnOurOwnNonPlatformTypeIsStillRefused", "visitMethodInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" : [ "aClassLiteralOfANonPublicMixinIsStillRefused", "aClassLiteralOfAPublicMixinIsMergedAndResolvableAtRuntime", "aTypeInstructionOnTheMixinClassIsStillRefused", "run", "visitLdcInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" : [ "anExplicitOrdinalInjectsExactlyOneSite", "handlerCalls", "visitMethodInsn", "withoutOrdinalEveryMatchingCallSiteGetsTheInjection" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointFirstMatchTest.java" : [ "call", "multiCandidateEndpointTakesTheFirstAndSaysWhichOne", "singleCandidateEndpointWritesNoSelectionNote" ],
@@ -2603,6 +2620,7 @@
     "src/test/java/dev/unimute/preflight/host/HostIndexJarMainUsageTest.java" : [ "missingInputIsAUsageErrorOnStdoutAndExitCodeTwo", "usableInputProducesTheIndexAndExitsZero" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexLibraryManifestCoverageTest.java" : [ "aManifestWithoutMissingLibrariesIsCompleteAndStillShowsWhatWasExcludedByRule", "aMissingLibraryMakesItIncompleteAndNamesTheCoordinate", "aStatusOutsideTheThreeTiersIsRefusedInsteadOfBeingFoldedIntoOneOfThem" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java" : [ "aLibraryClassIsMergedIntoTheSource", "aLibraryThatOverridesAClientClassIsRefusedNamingBothSources", "classVersionOf", "theSameClassNameWithIdenticalBytesIsMergedOnce", "twoLibrariesWithTheSameClassKeepTheFirstOneAndSaySo" ],
+    "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" : [ "aClassStrippedToItsNameFailsAndNamesTheMember", "anExtraMemberIsAnAdditionNotAFailure", "everySourceMemberIsPresentInTheProduct", "losingASingleMemberIsStillAFailure", "provenanceWritesTheSourceMemberCountSeparatelyFromTheProductOne", "sourceMemberCount" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexNamespaceAliasTest.java" : [ "aliasDoesNotSwallowClassesThatWereNeverMapped", "intermediaryKeyedIndexAnswersTheMojmapNameOfAnInnerClass", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexPackageCoverageTest.java" : [ "aProductMissingOneClassFailsAndNamesThePackageAndTheClass", "anEntryThatCannotBeProjectedIsNamedInsteadOfSilentlyDropped", "appendEntry", "classEntryCount", "packagesThatOnlyTheOverlayBringsInAreNotCountedAsSourceGaps", "provenanceSourceClassesIsTheSourceJarsOwnClassEntryCount", "theLedgerCountsEveryPackageOnBothSidesAndNoClassIsMissing" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexProvenanceRefusalTest.java" : [ "clientJarWithoutAnyProvenanceClaimIsNotRefused", "indexJarFromAnotherGeneratorVersionIsRefusedWithItsCodeAndBothFingerprints", "indexJarWithTheCurrentGeneratorFingerprintIsAccepted", "unused", "writeJar" ],
@@ -2726,13 +2744,13 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "247072db5bbd49509da7d2f1c378f8957db49d1545ba8f5719b900aff8c7c4f3"
+    "sha256" : "dff41c73a24961d145787ba1ee9b707075f4fac810c45f7a22c4fdcf97bdf09a"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "539269e2aab05dc1dec77402c83fc11a2c880f9c6f0cf9c846ac834310aa9b9f"
+    "sha256" : "6dc9eda3ea5894a571c32bb62ef752de87236510820198f7543f33a581752735"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
@@ -3712,6 +3730,9 @@
     "path" : "src/test/java/dev/unimute/host/ClientModelValueShapeTest.java",
     "sha256" : "22c35cc8b70b2defe6bae7290a57ef51d5d76185b8aa3e815661f677832b1a2c"
   }, {
+    "path" : "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java",
+    "sha256" : "23c22382f19294164de6515dd10289bafa35f396566197fd0071b455459f8cad"
+  }, {
     "path" : "src/test/java/dev/unimute/host/CompileViewSupersetTest.java",
     "sha256" : "c17203828da74419a3ee8a410a9656d4dd251cf404342275610360a10859c5ba"
   }, {
@@ -4615,6 +4636,9 @@
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java",
     "sha256" : "16622dc4a6d98e0efbb4c2fc316db61c263d34bcd4be8abc7f6fded9c3ad0344"
   }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java",
+    "sha256" : "ae5227bf60d899657cfcf0d04e6dcc327066e5c6ad63c4268af6fdd76af6487a"
+  }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java",
     "sha256" : "74baef2c1930d0bf9a92fe15ad68f6d8237824e37a4f73089ff0d595cb5a4bf0"
   }, {
@@ -4857,6 +4881,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java",
     "sha256" : "57689cdec9b68ed424802e1e023bd6fba0c71418e1dc6c13777827afb7c43fb8"
+  }, {
+    "path" : "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java",
+    "sha256" : "8f51b0e10b0ae40b7134583fb7722bef48d0745dc3ef5c9a83c675ec30f51f96"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/HostIndexNamespaceAliasTest.java",
     "sha256" : "9ef57f3a5427a47e2e2b87e16a0ca58325a0ec23f725633b6ddcba0e115a58a5"
