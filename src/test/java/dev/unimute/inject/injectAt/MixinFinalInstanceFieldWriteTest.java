@@ -56,6 +56,10 @@ class MixinFinalInstanceFieldWriteTest {
         assertEquals(TransformRejectionCode.MERGE_FINAL_FIELD_WRITE, refused.code());
         assertTrue(refused.reason().contains("非 static final"),
                 "理由要写清是实例 final，实际 " + refused.reason());
+        assertTrue(refused.reason().contains("非 static final 只认 <init>"),
+                "理由要给出 JVMS 的那条分叉（实例 final 只认 <init>），实际 " + refused.reason());
+        assertTrue(refused.reason().contains(HANDLER.substring(0, HANDLER.indexOf('('))),
+                "理由要点名写入者（哪个处理器在写），实际 " + refused.reason());
     }
 
     private static MixinMerge.Result merge(boolean mutable, List<String> notes) {
