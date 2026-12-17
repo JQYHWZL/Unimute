@@ -1,6 +1,8 @@
 package dev.unimute.inject;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -12,6 +14,7 @@ import java.util.TreeSet;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
@@ -37,6 +40,10 @@ public final class InterfaceMixinAdoption {
     static final String REJECTION = dev.unimute.inject.injectAt.TransformRejectionCode
             .MERGE_FOREIGN_TYPE_INACCESSIBLE.name();
 
+    /** 「挂上去也没人实现」这一档的码：与合入侧「声明的成员没有落点」同一个码，理由里写清是哪一格。 */
+    static final String MEMBER_ABSENT = dev.unimute.inject.injectAt.TransformRejectionCode
+            .MERGE_MEMBER_ABSENT.name();
+
     private InterfaceMixinAdoption() {}
 
     /** 一次采纳的产出：改动过的宿主字节 + 逐条人话行（成功与拒绝各一种）。 */
@@ -53,13 +60,16 @@ public final class InterfaceMixinAdoption {
     /**
      * 把每个 Mixin 类声明的父接口挂到它 {@code @Mixin} 指向的宿主类上。
      *
-     * @param mixins 本批全部混入类字节（内部名 → 字节）
-     * @param hosts  宿主表（内部名 → 字节）：命中才动；命中不了说明这个目标不在本次可见范围
-     * @param current 当前已改写的宿主字节（内部名 → 字节）：有就用它当底，避免覆盖别的变换写下的接口
+     * @param mixins     本批全部混入类字节（内部名 → 字节）
+     * @param hosts      宿主表（内部名 → 字节）：命中才动；命中不了说明这个目标不在本次可见范围
+     * @param modClasses 模组类表（内部名 → 字节）：接口与实现者的字节常常只在这张表里
+     * @param current    当前已改写的宿主字节（内部名 → 字节）：有就用它当底，避免覆盖别的变换写下的接口
      */
-    public static Result adopt(Map<String, byte[]> mixins, Map<String, byte[]> hosts, Map<String, byte[]> current) {
+    public static Result adopt(Map<String, byte[]> mixins, Map<String, byte[]> hosts, Map<String, byte[]> modClasses,
+            Map<String, byte[]> current) {
         Objects.requireNonNull(mixins, "mixins");
         Objects.requireNonNull(hosts, "hosts");
+        Objects.requireNonNull(modClasses, "modClasses");
         Objects.requireNonNull(current, "current");
 
         // 宿主 → 待挂接口 → 第一个声明它的混入类（确定性：按名字排序取第一个）
@@ -98,11 +108,20 @@ public final class InterfaceMixinAdoption {
             List<String> added = new ArrayList<>();
             for (Map.Entry<String, String> candidate : hostEntry.getValue().entrySet()) {
                 String iface = candidate.getKey();
-                OptionalByte hidden = hiddenInterface(iface, hosts);
+                OptionalByte hidden = hiddenInterface(iface, hosts, modClasses);
                 if (hidden.hidden()) {
                     lines.add(REJECTION + " host=" + host + " interface=" + iface + " mixin=" + candidate.getValue()
                             + " basis=宿主类要挂的父接口在模组侧且包私有：" + hidden.reason()
                             + "；不挂也不复制（副本会是第二个 Class，模组侧 instanceof 当场分叉）");
+                    continue;
+                }
+                String uncovered = uncoveredMethod(iface, host, mixins, hosts, modClasses);
+                if (!uncovered.isEmpty()) {
+                    // 不确定性默认拒绝：挂上一个抽象方法没人实现的接口，运行期是 AbstractMethodError，
+                    // 栈上只有模组的名字，玩家与下一个人都会以为是模组的问题。
+                    lines.add(MEMBER_ABSENT + " host=" + host + " interface=" + iface + " mixin="
+                            + candidate.getValue() + " basis=接口的抽象方法没人提供：" + uncovered
+                            + "；不挂（挂上去就是运行期 AbstractMethodError，且归因不到我们）");
                     continue;
                 }
                 added.add(iface);
@@ -123,10 +142,124 @@ public final class InterfaceMixinAdoption {
     /** 包私有接口的判据：类表里有它、且没有 {@code ACC_PUBLIC}。类表里没有就判不了，按可挂处理（public 是常态）。 */
     private record OptionalByte(boolean hidden, String reason) {}
 
-    private static OptionalByte hiddenInterface(String iface, Map<String, byte[]> hosts) {
-        byte[] bytes = hosts.get(iface);
+    private static OptionalByte hiddenInterface(String iface, Map<String, byte[]> hosts, Map<String, byte[]> mods) {
+        byte[] bytes = hosts.containsKey(iface) ? hosts.get(iface) : mods.get(iface);
         boolean hidden = bytes != null && (header(bytes).access() & Opcodes.ACC_PUBLIC) == 0;
         return new OptionalByte(hidden, hidden ? "它没有 ACC_PUBLIC" : "");
+    }
+
+    /**
+     * 这个接口里**没人提供实现**的抽象方法；空串表示全都有着落。
+     *
+     * <p>三种结局，逐个方法判：接口（含它的父接口）的每个非 {@code static}/非 {@code default} 方法，必须在
+     * ① 宿主自己的继承链上，或 ② 某个以它为目标的混入类（含其父类链）里有同名同描述符的声明。
+     *
+     * <p>**判不出来也记「没人提供」**：接口或实现者的字节不在任何一张表里时，我们无法证明确实有人提供，
+     * 那就按不确定处理——不挂，带码印一行。这与全仓「不确定默认拒绝」同一条。
+     */
+    private static String uncoveredMethod(
+            String iface, String host, Map<String, byte[]> mixins, Map<String, byte[]> hosts,
+            Map<String, byte[]> mods) {
+        Set<String> required = abstractMethods(iface, hosts, mods);
+        if (required.isEmpty()) {
+            return "";
+        }
+        Set<String> provided = new LinkedHashSet<>();
+        provided.addAll(methodsOfChain(host, hosts, mods));
+        for (Map.Entry<String, byte[]> mixin : mixins.entrySet()) {
+            if (!targets(mixin.getValue()).contains(host.replace('/', '.'))) {
+                continue;
+            }
+            // 混入类自己的字节就在这张表里（它不在 modClasses / hosts 里），所以先记它自己声明的，
+            // 再沿它的父链在两张类表里继续找。漏掉第一步的后果是「提供者明明声明了，我们判成没人提供」，
+            // 那一档会把本来能挂的接口整批拒掉（真机会把 class_2370 的三条全拒）。
+            provided.addAll(declaredMethods(mixin.getValue()));
+            provided.addAll(methodsOfChain(header(mixin.getValue()).superName(), mods, hosts));
+        }
+        List<String> missing = new ArrayList<>();
+        for (String method : required) {
+            if (!provided.contains(method)) {
+                missing.add(method);
+            }
+        }
+        return String.join(", ", missing);
+    }
+
+    /** 接口（含父接口）里所有必须由实现方提供的抽象方法：{@code name+descriptor}。 */
+    private static Set<String> abstractMethods(String iface, Map<String, byte[]> hosts, Map<String, byte[]> mods) {
+        Set<String> methods = new TreeSet<>();
+        Deque<String> queue = new ArrayDeque<>();
+        Set<String> seen = new LinkedHashSet<>();
+        queue.add(iface);
+        while (!queue.isEmpty()) {
+            String current = queue.poll();
+            if (!seen.add(current)) {
+                continue;
+            }
+            byte[] bytes = hosts.containsKey(current) ? hosts.get(current) : mods.get(current);
+            if (bytes == null) {
+                // 看不到这个接口（或它的父接口）：按不确定处理，要求方由调用方记成「没人提供」。
+                methods.add(current + "（字节不在类表里，判不了）");
+                continue;
+            }
+            methods.addAll(abstractMethodsOf(bytes));
+            queue.addAll(header(bytes).interfaces());
+        }
+        return methods;
+    }
+
+    private static Set<String> abstractMethodsOf(byte[] bytes) {
+        Set<String> methods = new TreeSet<>();
+        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(
+                    int access, String name, String descriptor, String signature, String[] exceptions) {
+                boolean concrete = (access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) != 0
+                        || (access & Opcodes.ACC_ABSTRACT) == 0;
+                if (!concrete && !name.equals("<clinit>")) {
+                    methods.add(name + descriptor);
+                }
+                return null;
+            }
+        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return methods;
+    }
+
+    /** 一份字节自己声明的方法键：{@code name+descriptor}。 */
+    private static Set<String> declaredMethods(byte[] bytes) {
+        Set<String> methods = new TreeSet<>();
+        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(
+                    int access, String name, String descriptor, String signature, String[] exceptions) {
+                methods.add(name + descriptor);
+                return null;
+            }
+        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return methods;
+    }
+
+    /** 一个类（沿类表里的父链）声明的方法键：{@code name+descriptor}。 */
+    private static Set<String> methodsOfChain(String type, Map<String, byte[]> primary, Map<String, byte[]> secondary) {
+        Set<String> methods = new TreeSet<>();
+        String current = type;
+        Set<String> seen = new LinkedHashSet<>();
+        while (current != null && seen.add(current)) {
+            byte[] bytes = primary.containsKey(current) ? primary.get(current) : secondary.get(current);
+            if (bytes == null) {
+                return methods;
+            }
+            new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(
+                        int access, String name, String descriptor, String signature, String[] exceptions) {
+                    methods.add(name + descriptor);
+                    return null;
+                }
+            }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            current = header(bytes).superName();
+        }
+        return methods;
     }
 
     /** 混合类自己声明的 {@code @Mixin} 目标（与上游 {@code @Mixin.value/targets} 同一个来源，已规范成点分名）。 */

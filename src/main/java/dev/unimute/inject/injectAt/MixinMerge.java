@@ -251,7 +251,10 @@ public final class MixinMerge {
 
         Tree tree;
         try {
-            tree = Tree.of(mixin, mixinBytes, relatives);
+            Map<String, byte[]> resolution = new TreeMap<>(hostClasses);
+            resolution.putAll(modClasses);
+            resolution.putAll(relatives);
+            tree = Tree.of(mixin, mixinBytes, relatives, resolution);
         } catch (RuntimeException malformed) {
             return refuseMixinUnreadable(malformed);
         }
@@ -1048,9 +1051,14 @@ public final class MixinMerge {
         }
         Member target = tree.member(reference.member());
         if (target == null) {
+            if (tree.externalDeclares(reference.member())) {
+                // 外部声明（模组侧接口/父类）：成员本来就跑在模组加载器里，宿主类拿到的是那条继承链上的实现。
+                // 不搬、不改 owner；调用点原样保留（宿主类实现该接口后按正常虚调用解析）。
+                return Optional.empty();
+            }
             return Optional.of(refuseClosure(TransformRejectionCode.MERGE_MEMBER_ABSENT,
                     "成员 " + from + " 引用了 " + reference.member() + "，而 " + tree.root()
-                            + " 及其父类型都没有声明它" + probed(tree)));
+                            + " 及其父类都没有声明它" + probed(tree)));
         }
         if (target.shadow()) {
             shadows.add(reference.member());
@@ -1108,14 +1116,27 @@ public final class MixinMerge {
     private static final class Tree {
 
         private final MemberScan root;
+        /** **本族**：会被搬进宿主的类（混入类自己 + 它的父类型）。只有这一族进 owners、进静态初始化、进复制。 */
         private final List<MemberScan> scans;
+        /**
+         * **外部声明**：只用来回答「这一格是谁声明的」，一个成员都不搬。
+         *
+         * <p>为什么必须有它：处理器会调用**从模组侧普通接口/父类继承来的方法**（真机 {@code SimpleRegistryMixin}
+         * 调 {@code fabric_writeAttachmentsToNbt}，声明在 {@code net/fabricmc/fabric/impl/attachment/AttachmentTargetImpl}
+         * 这个接口上）。此前解析面只有「混入类自己的字节」，于是这类调用一律被判成「没有声明」并整条拒绝——
+         * 24 条 {@code MERGE_MEMBER_ABSENT} 全是这一个原因。扩的是「能查到谁」，匹配仍是
+         * {@code (owner, name, descriptor)} 精确匹配。
+         */
+        private final List<MemberScan> external;
         private final Set<String> missing = new TreeSet<>();
         private final Map<String, MemberScan> declarers = new TreeMap<>();
+        private final Map<String, MemberScan> externalDeclarers = new TreeMap<>();
         private final Map<String, List<Reference>> references = new TreeMap<>();
 
-        private Tree(MemberScan root, List<MemberScan> scans, Set<String> missing) {
+        private Tree(MemberScan root, List<MemberScan> scans, List<MemberScan> external, Set<String> missing) {
             this.root = root;
             this.scans = List.copyOf(scans);
+            this.external = List.copyOf(external);
             this.missing.addAll(missing);
             for (MemberScan scan : scans) {
                 for (Map.Entry<String, Member> entry : scan.members().entrySet()) {
@@ -1123,10 +1144,23 @@ public final class MixinMerge {
                 }
                 references.putAll(scan.references());
             }
+            for (MemberScan scan : external) {
+                for (Map.Entry<String, Member> entry : scan.members().entrySet()) {
+                    externalDeclarers.putIfAbsent(entry.getKey(), scan);
+                }
+            }
         }
 
-        private static Tree of(MemberScan root, byte[] rootBytes, Map<String, byte[]> relatives) {
+        /**
+         * 沿继承链展开。
+         *
+         * @param relatives 本批的**混入类**字节：这些类属于本族，成员会被搬
+         * @param resolution 解析面（模组类表 ∪ 宿主类表）：只用来找到「谁声明了那一格」，成员一个都不搬
+         */
+        private static Tree of(MemberScan root, byte[] rootBytes, Map<String, byte[]> relatives,
+                Map<String, byte[]> resolution) {
             List<MemberScan> scans = new ArrayList<>();
+            List<MemberScan> external = new ArrayList<>();
             Set<String> absent = new TreeSet<>();
             Deque<String> queue = new ArrayDeque<>();
             Set<String> seen = new TreeSet<>();
@@ -1142,23 +1176,37 @@ public final class MixinMerge {
                 if (!seen.add(current)) {
                     continue;
                 }
-                byte[] bytes = relatives.get(current);
-                if (bytes == null) {
-                    absent.add(current);
+                byte[] familyBytes = relatives.get(current);
+                byte[] resolved = familyBytes == null ? resolution.get(current) : familyBytes;
+                if (resolved == null) {
+                    // 平台类（JDK）本来就不在我们的任何一张表里，「没有它的字节」不构成缺证据——
+                    // 把它记进 absent 会让「链上都有字节、但没人声明」这一档永远说不出口。
+                    if (!platformClass(current)) {
+                        absent.add(current);
+                    }
                     continue;
                 }
-                MemberScan scan = MemberScan.of(bytes).withBytes(bytes);
-                scans.add(scan);
+                MemberScan scan = MemberScan.of(resolved).withBytes(resolved);
+                if (familyBytes == null) {
+                    external.add(scan);
+                } else {
+                    scans.add(scan);
+                }
                 if (scan.superName() != null) {
                     queue.add(scan.superName());
                 }
                 queue.addAll(scan.interfaces());
             }
-            return new Tree(root, scans, absent);
+            return new Tree(root, scans, external, absent);
         }
 
         private String root() {
             return root.name();
+        }
+
+        private static boolean platformClass(String internalName) {
+            return internalName.startsWith("java/") || internalName.startsWith("javax/")
+                    || internalName.startsWith("jdk/") || internalName.startsWith("sun/");
         }
 
         /** 继承链上本批没有给出字节的类：拒绝理由里要点名，读者才知道我们探到哪儿为止。 */
@@ -1170,12 +1218,44 @@ public final class MixinMerge {
             return scans;
         }
 
+        /** 整条链（本族 + 外部声明）的类名，只用于理由文本。 */
+        private Set<String> chainNames() {
+            Set<String> names = new TreeSet<>();
+            for (MemberScan scan : scans) {
+                names.add(scan.name());
+            }
+            for (MemberScan scan : external) {
+                names.add(scan.name());
+            }
+            return names;
+        }
+
+        /**
+         * 引用里「要改指宿主」的那批 owner：本族里的**类**，加上混入类自己（它可能是接口 Mixin）。
+         *
+         * <p>接口不算：{@code invokeinterface} 的 owner 必须还是那个接口。把接口 owner 改指宿主会写出一句
+         * 「语法合法、语义必炸」的字节，而 {@code WrittenBytecodeVerification} 抓不到它（owner 类型对、
+         * 方法名对，只是那句调用在运行期解析不到）。
+         */
         private Set<String> owners() {
             Set<String> owners = new TreeSet<>();
             for (MemberScan scan : scans) {
-                owners.add(scan.name());
+                if (scan.name().equals(root.name()) || (scan.classAccess & Opcodes.ACC_INTERFACE) == 0) {
+                    owners.add(scan.name());
+                }
             }
             return owners;
+        }
+
+        /** 这一格是不是**外部**声明的（模组侧接口/父类）：是的话调用点原样保留，一个成员都不搬。 */
+        private boolean externalDeclares(String member) {
+            return externalDeclarers.containsKey(member);
+        }
+
+        /** 外部声明者的名字，只用于理由文本。 */
+        private String externalDeclarerOf(String member) {
+            MemberScan declarer = externalDeclarers.get(member);
+            return declarer == null ? "" : declarer.name();
         }
 
         private Member member(String key) {
@@ -1696,9 +1776,21 @@ public final class MixinMerge {
         }
     }
 
+    /**
+     * 「查不到」的两种形态，理由必须分开写。
+     *
+     * <p>合并成一句的后果是「我们没取到字节」被读成「模组没有声明」，今天已经栽过一次——所以：
+     * <ul>
+     *   <li>链上有类**本批没有字节**（哪张表里都没有）：把探到哪儿为止列出来；</li>
+     *   <li>链上每个类**都有字节**、但没有一处声明这一格：这是真的「不存在」，不列「探到为止」。</li>
+     * </ul>
+     */
     private static String probed(Tree tree) {
         Set<String> missing = tree.missing();
-        return missing.isEmpty() ? "" : "（链上这些类本批没有字节，探到为止：" + missing + "）";
+        if (!missing.isEmpty()) {
+            return "（链上这些类本批没有字节，探到为止：" + missing + "）";
+        }
+        return "（链上每个类都有字节：" + tree.chainNames() + "，但没有一处声明这一格）";
     }
 
     private static Refused refuseMissingHandler(String key, String root) {
