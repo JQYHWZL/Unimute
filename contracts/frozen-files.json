@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.412",
+  "frozenVersion" : "1.2.414",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "361x 并入三件事（逐条分开）：一 #856 编译视图的 AW 第二路输入（CompileView --aw + AccessWidenerEngine + fabric-renderer-indigo.accesswidener 9 行 8 条声明 + CompileViewAccessWidenerTest），并落 build.gradle 三处接线（inputs.files 加 awListFile、args 追加 --aw、doFirst 打 compile-view aw=… exists=…）；本机编译自证 aw.declarations=8 aw.applied=7，并写明这些是构建期诊断码（不进三张表）；二 build.gradle 加 testImplementation com.electronwill.night-config:toml:3.6.4（core 同坐标的 toml 后端，不加 vendored files，compileOnly + pin 不动）；三 build.gradle 变了要重算 loader 摘要，contracts/compat.json 由 CompatContract.write 重出（verify problems=[]）；新增 1 / 变更 2 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java；逐条变更 build.gradle、contracts/compat.json；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java" ],
-    "changed" : [ "build.gradle（247072db5bbd49509da7d2f1c378f8957db49d1545ba8f5719b900aff8c7c4f3 → dff41c73a24961d145787ba1ee9b707075f4fac810c45f7a22c4fdcf97bdf09a）", "contracts/compat.json（539269e2aab05dc1dec77402c83fc11a2c880f9c6f0cf9c846ac834310aa9b9f → 6dc9eda3ea5894a571c32bb62ef752de87236510820198f7543f33a581752735）" ],
+    "reason" : "两笔合并（逐条）：一 #861 放宽嵌套类时同时重写外层 InnerClasses 条目、provenance 各项带单位（CompileView / AccessWidenerEngine，新增 CompileViewNestedWideningTest），本机编译自证 aw.declarations=8 aw.matched=8 aw.inner.entries.widened=3；二 #860 只在 <clinit> 自算一次的静态表可复制（枚举 switch 合成表），运行期写静态仍拒，三条反例覆盖（inject/injectAt/InnerClassConforming，新增 MixinSyntheticSwitchMapTest）；两笔三点口径零交集；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1973,6 +1973,16 @@
     "added" : [ "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java" ],
     "changed" : [ "build.gradle（247072db5bbd49509da7d2f1c378f8957db49d1545ba8f5719b900aff8c7c4f3 → dff41c73a24961d145787ba1ee9b707075f4fac810c45f7a22c4fdcf97bdf09a）", "contracts/compat.json（539269e2aab05dc1dec77402c83fc11a2c880f9c6f0cf9c846ac834310aa9b9f → 6dc9eda3ea5894a571c32bb62ef752de87236510820198f7543f33a581752735）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "#841：Forge 配置读取器（ModConfigLoading + fml/config 面 + ForgeConfigSpec 的 loaded values）；解 main 冲突时取本分支的真加载实现并接回 main 那三份桩的兜底 javadoc；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ModConfigLoadingTest.java、src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/ModConfigLoadingTest.java", "src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
+  }, {
+    "reason" : "两笔合并（逐条）：一 #861 放宽嵌套类时同时重写外层 InnerClasses 条目、provenance 各项带单位（CompileView / AccessWidenerEngine，新增 CompileViewNestedWideningTest），本机编译自证 aw.declarations=8 aw.matched=8 aw.inner.entries.widened=3；二 #860 只在 <clinit> 自算一次的静态表可复制（枚举 switch 合成表），运行期写静态仍拒，三条反例覆盖（inject/injectAt/InnerClassConforming，新增 MixinSyntheticSwitchMapTest）；两笔三点口径零交集；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2237,6 +2247,7 @@
     "src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java" : [ "aModelNobodyReferencesIsNotReportedAsAGap", "aModelReferencedByABlockstateIsStillReported", "itemModelsAreEntryPointsEvenWithoutBlockstates", "theParentChainOfAReferencedModelIsInsideTheClosure" ],
     "src/test/java/dev/unimute/host/ClientModelValueShapeTest.java" : [ "aBogusGuiLightValueIsStillAGap", "aDisplayThatIsNotAnObjectIsStillAGap", "anElementsThatIsNotAnArrayIsStillAGap", "anOverridesThatIsNotAnArrayIsStillAGap", "anUnscannedArtifactNeverPrintsZeroNoneOrComplete", "theSummaryLineSaysClosureNoneWhenThereAreNoBlockstates", "theSummaryLineSaysCompleteWhenTheClosureWasFullyReadable", "theSummaryLineSaysPartialWhenNestedJarsWereNotScanned", "theTwoGuiLightValuesVanillaAcceptsAreCarried" ],
     "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java" : [ "aListThatWidensNothingIsVisibleAsZeroApplied", "aMissingListFileIsRefusedInsteadOfBeingTreatedAsAbsent", "clear", "describe", "describeMemberAccess", "theWidenedMemberIsPublicOnBothSidesAndTheRestStayPrivate" ],
+    "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java" : [ "classAccess", "clear", "innerEntryAccess", "theOuterInnerClassesEntryIsWidenedOnlyForTheDeclaredNestedClass", "visit", "visitInnerClass" ],
     "src/test/java/dev/unimute/host/CompileViewSupersetTest.java" : [ "aViewThatDropsAMemberIsRefused", "aViewThatDropsAWholeClassIsRefused", "aViewThatOnlyWidensAccessOrAddsMembersIsAccepted", "constructor", "method" ],
     "src/test/java/dev/unimute/host/ConstructorAbsenceAttributionTest.java" : [ "aMissingConstructorIsReportedAsConstructorAbsenceNotMissingMethod" ],
     "src/test/java/dev/unimute/host/ConstructorEntrypointTest.java" : [ "anEntrypointDeclaredAsConstructorIsResolvedAndInvoked" ],
@@ -2336,6 +2347,7 @@
     "src/test/java/dev/unimute/host/ModClassLoaderAbsenceReasonTest.java" : [ "bothLayersReasonsSurviveInOneCry" ],
     "src/test/java/dev/unimute/host/ModClassLoaderExposureTest.java" : [ "loadedClassNamesIsTheWholeSetAndBytesComeFromTheSameJar", "unreadableArtifactFailsLoudlyInsteadOfReturningAnEmptySet" ],
     "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java" : [ "identityClassTheHostProvidesIsNeverTakenFromTheMod", "identityClassWeDoNotProvideFallsBackAndThatLandsInTheAbandonedSummary", "modCarriedFabricApiClassStillComesFromTheMod", "modCarriedIdentityInterfaceIsStillOurs" ],
+    "src/test/java/dev/unimute/host/ModConfigLoadingTest.java" : [ "missingConfigFileIsReportedAndLeavesTheSpecUnloaded" ],
     "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java" : [ "theSameLibraryBundledByTwoParentsKeepsLoading", "twoTopLevelArtifactsWithTheSameModIdAreStillRefused" ],
     "src/test/java/dev/unimute/host/ModJarFileSystemsTest.java" : [ "aSecondLoaderReusesTheOpenFileSystemAndOnlyTheLastOneClosesIt", "sameUriIsResolvableTwiceWhileWeHoldItAndGoneAfterWeReleaseIt" ],
     "src/test/java/dev/unimute/host/ModMappingProjectionTest.java" : [ "aMojmapTypeInsideTheClassIsRewrittenToIntermediaryWhenTheTableIsInstalled", "reset", "thePropertyPathAlsoProjectsAndSaysWhichSourceWon", "withoutAnyTableTheSummarySaysSoAndTheAbsenceIsRecorded" ],
@@ -2540,6 +2552,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" : [ "aMemberNamedWithItsDescriptorIsRefusedAtTheCommonExit", "anOrdinaryLegalNamePassesTheSameExit", "twoMixinsWithTheSameHandlerSignatureBothGetLegalNames" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java" : [ "aMemberDeclaredByAPlatformTypeIsAcceptedAndRemappedToTheHost", "aMemberThePlatformDoesNotDeclareIsStillRefused", "aMissingMemberOnOurOwnNonPlatformTypeIsStillRefused", "visitMethodInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" : [ "aClassLiteralOfANonPublicMixinIsStillRefused", "aClassLiteralOfAPublicMixinIsMergedAndResolvableAtRuntime", "aTypeInstructionOnTheMixinClassIsStillRefused", "run", "visitLdcInsn", "write" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" : [ "aClassThatWritesInClinitAndAgainAtRuntimeIsStillRefused", "aClassThatWritesStaticStateAtRuntimeIsStillRefused", "aSwitchMapInitialisedOnlyInClinitIsCopied" ],
     "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" : [ "anExplicitOrdinalInjectsExactlyOneSite", "handlerCalls", "visitMethodInsn", "withoutOrdinalEveryMatchingCallSiteGetsTheInjection" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointFirstMatchTest.java" : [ "call", "multiCandidateEndpointTakesTheFirstAndSaysWhichOne", "singleCandidateEndpointWritesNoSelectionNote" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointUniquenessTest.java" : [ "call", "endpointMatchingNothingIsRefusedAsUnmatched", "endpointMatchingSeveralInstructionsIsRefusedWithEveryCandidateListed", "memberName", "uniqueEndpointPairIsApplied" ],
@@ -2722,6 +2735,7 @@
     "src/test/java/net/minecraftforge/common/ForgeConfigSpecBuilderFaceTest.java" : [ "declaredWhitelistIsStoredAndUsedToJudgeRawValues", "defineCarriesTheDeclaredTypeAndValidator", "defineFamilyAllReturnTheDeclaredDefault", "defineInListFamilyAllReturnTheDeclaredDefault", "defineInRangeFamilyAllReturnTheDeclaredDefault", "enumSetRefusesAValueOutsideTheDeclaredWhitelist", "everyDefineEnumOverloadReturnsTheDeclaredDefault", "everyUpstreamBuilderMemberExistsInOurCompiledBytecode", "genericDefineInRangeKeepsItsRangeReadable", "listElementValidatorStillDecidesWhatIsAcceptable", "listFamilyAllReturnTheDeclaredDefault", "predicateFamilyDeclaresNoWhitelist", "rawValueOutsideTheWhitelistThrowsWithTheRawValue", "twoArgumentEnumTakesTheWholeConstantSetAsItsWhitelist", "unknownNameAndOutOfRangeOrdinalBothThrow" ],
     "src/test/java/net/minecraftforge/common/ForgeConfigSpecDefineEnumTest.java" : [ "declaredConverterAndTypeAreReadableBack", "enumGetMethodResolvesNamesAndOrdinalsPerItsSpec", "threeArgOverloadReturnsAValueThatCarriesTheDeclaredDefault", "twoArgOverloadDefaultsToNameIgnoreCaseLookup", "unknownValueThrowsInsteadOfReturningNull" ],
     "src/test/java/net/minecraftforge/common/ForgeConfigSpecGetRawTest.java" : [ "absentPathIsNullNotAnException", "bothGetRawOverloadsAnswerTheDeclaredDefault", "specInheritsTheWrapperSoGetRawComesFromTheParent", "valueContainerCountsEveryDeclaredPath" ],
+    "src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java" : [ "aRefusedConfigNeverAnswersADefaultValue", "anOutOfRangeValueIsCorrectedAndTheCorrectionNamesTheKey", "enumValueIsConvertedFromTheTextInTheConfig", "reloadingAfterTheFileChangedFlowsThroughToTheMod", "setWritesIntoTheAttachedConfigAndIsReadBack", "specIsAnIConfigSpecSoRegistrationLinks", "valuesComeFromTheAttachedConfigNotFromTheDeclaration" ],
     "src/test/java/net/minecraftforge/common/ForgeModAttributesTest.java" : [ "assertAttribute", "blockReachMatchesUpstream", "description", "entityGravityMatchesUpstream", "entityReachMatchesUpstream", "everyAttributeIsSyncable", "nameTagDistanceIsSpelledWithTag", "stepHeightIsSpelledWithoutAddition", "swimSpeedMatchesUpstream", "visitInsn", "visitLdcInsn", "visitMethodInsn" ],
     "src/test/java/net/minecraftforge/common/capabilities/CapabilityStateDispatchTest.java" : [ "aRegisteredProviderIsReachedAndAnswersTheSameObjectTwice", "anUnknownCapabilityFallsThroughToEmpty" ],
     "src/test/java/net/minecraftforge/common/capabilities/CapabilitySurfaceTest.java" : [ "erased", "extrasAreNotUpstreamMembers", "implSurfaceIsUpstreamMinusWhitelist", "parameters", "providerSurfaceIsUpstreamMinusWhitelistPlusExtras", "simpleName", "whitelistsOnlyNameUpstreamMembers" ],
@@ -3733,6 +3747,9 @@
     "path" : "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java",
     "sha256" : "23c22382f19294164de6515dd10289bafa35f396566197fd0071b455459f8cad"
   }, {
+    "path" : "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java",
+    "sha256" : "780fa44bcf1b8bf2c3d8bbbd9ac9e341c26054e6d900de8155894d3bda806336"
+  }, {
     "path" : "src/test/java/dev/unimute/host/CompileViewSupersetTest.java",
     "sha256" : "c17203828da74419a3ee8a410a9656d4dd251cf404342275610360a10859c5ba"
   }, {
@@ -4029,6 +4046,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java",
     "sha256" : "ff9c513b41f755da7e3efcc19a2a5c545c96116115eba7956292732fff2e5016"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/ModConfigLoadingTest.java",
+    "sha256" : "17489509e8d6b0796d88b1d4bc5e2764cf768bda721f11d773442a6b671d84f5"
   }, {
     "path" : "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java",
     "sha256" : "bac76f4a262b5625359bf1623586b20d53ef85abf8287574bada46e8811ff0ed"
@@ -4642,6 +4662,9 @@
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java",
     "sha256" : "74baef2c1930d0bf9a92fe15ad68f6d8237824e37a4f73089ff0d595cb5a4bf0"
   }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java",
+    "sha256" : "be1c57122edf86040777edf51e722314b64736f76a93719d8cbddf2a43f68af6"
+  }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java",
     "sha256" : "c49edbed533df9562eae0b265939d7e962293f18a74d8ec80b0c30e93b125034"
   }, {
@@ -5187,6 +5210,9 @@
   }, {
     "path" : "src/test/java/net/minecraftforge/common/ForgeConfigSpecGetRawTest.java",
     "sha256" : "5a8d65b671427ae7064b708c4bd9384067b00ef2402db735939e45a6956bf074"
+  }, {
+    "path" : "src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java",
+    "sha256" : "896345379b6cd18b3116e68e05fc46aba8518eb75620d9fb2deb451a955fdca9"
   }, {
     "path" : "src/test/java/net/minecraftforge/common/ForgeModAttributesTest.java",
     "sha256" : "f608fcefb327e2c25ab542ea8db335ae7de14ab4d58a6ebb3abcfcc6bc0cd79e"

@@ -568,6 +568,12 @@ public final class HostLauncher {
         } catch (IOException | RuntimeException | LinkageError unusable) {
             throw new LaunchRefused(HostCodes.GAME_BINDING_UNRESOLVED, "游戏内加载期绑定建不起来: " + unusable, unusable);
         }
+        // 模组配置：目录是 <游戏目录>/config（上游 FMLPaths.CONFIGDIR 同一位置），读盘时机是「入口点全部跑完」
+        // ——模组要到自己的构造器里才 registerConfig，早了账本是空的。两处装配都放在这一层：
+        // PendingEntrypoints 与 HostRunner 会被「编译视图生成器」的闭包带进另一条 classpath 编译，
+        // 在那条 classpath 上没有 nightconfig，直接引用会把整族拖进去而 compileAtgenJava 当场红。
+        ModConfigLoading.bindGameDir(LoadReportWriter.gameDirOf(gameArgs).orElse(null));
+        PendingEntrypoints.onEntrypointsFinished(ModConfigLoading::afterEntrypoints);
         // 事实到这里就齐了（注入台账 + 适配面缺口），**必须在第一次要报告之前**交给已登记好的来源：
         // 标题屏要读的数字与落盘写的是同一个对象，两边各算一遍就是「界面说 0 项、文件里 3 条」的土壤。
         // 适配面的缺口（认不出的注册/订阅/钩子形态）与注入面的缺口进同一份报告：

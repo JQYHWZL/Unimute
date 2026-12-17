@@ -718,3 +718,31 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 - 消除它的一笔：在同一条通道上给 `copy()` 补一条配方，把状态抄到副本；`IForgeItem#initCapabilities` 垫片已在树里。
 - 今天触发不了：引用 `ItemStack.getCapability` 的 4 件真实制品里，同时调 `copy()` 的是 **0 件**（178 实测）。
 - 不占码名：它在运行期没有产出点，登记即 `registered-only`。
+
+## 十二、Forge 配置读取器：已落地，两处与上游的明确偏离（2026-12-17 记）
+
+配置这一族（`ForgeConfigSpec` / `ConfigTracker` / `ConfigFileTypeHandler` / `ModConfig`）**不再是「只记账、不读盘」**：
+入口点全部跑完之后，`ModConfigLoading` 按 `<游戏目录>/config` 把每份 TOML 读进来挂到各自的 spec 上，
+`ForgeConfigSpec#isLoaded()` 从此答真值，`ConfigValue#get()` 答的是文件里的值。
+
+两处偏离写在这里，后来者不要当成缺陷重新「修」回去：
+
+1. **配置未加载时 `ConfigValue#get`/`set` 走声明侧的值**：上游此时 `get`（开发环境）抛 `IllegalStateException`、
+   `set` 抛 `NullPointerException`。原因：既有冻结用例
+   `ForgeConfigSpecBuilderFaceTest#enumSetRefusesAValueOutsideTheDeclaredWhitelist` 钉的就是「未加载时 `set` 可用」，
+   改成上游形态要连它一起改、并重算冻结链。**配置加载之后 `get`/`set`/`getDefault` 与上游逐字节一致。**
+2. **配置文件不存在时我们不替玩家建文件**：上游 `setupConfigFile` 会建目录 + 建空 TOML 再 `initEmptyFile`，
+   于是 `isLoaded()` 变成 `true`（值全默认）。我们的口径是：文件不存在就不加载，
+   打一行 `CONFIG_FILE_ABSENT`（点名文件与目录），`isLoaded()` 保持 `false`，模组读到的仍是声明里的默认值。
+   玩家看到的值与上游一致，差别只在「有没有凭空造一个文件」与「加载状态说不说实话」。
+
+另记三条实现事实（不是缺口，但换人接手时容易踩）：
+
+- nightconfig **3.6.4 的 `ParsingException` 没有 `getLine()`**（`javap` 实证），行号是「逐行前缀重解析」算出来的；
+  算不出来时明写 `line=unknown`。
+- 一行坏配置**只停它自己那份**（`ConfigTracker` 逐份兜住），且被拒绝的 spec 进入拒绝态：
+  模组下一次 `get()` 带码抛（`MOD_CONFIG_PARSE_BROKEN` + 行号 + 那一行原文），**不回落默认值继续跑**。
+- 这一族会把 `ForgeConfigSpec` 拖进「编译视图生成器」（`atgen`）的闭包，而那条 classpath 没有
+  commons-lang3/nightconfig：所以 `PendingEntrypoints` 与 `HostRunner` **不许**直接引用 `ModConfigLoading`
+  （改用 `PendingEntrypoints#onEntrypointsFinished` 钩子，由 `HostLauncher` 安装）。实测症状：
+  `compileAtgenJava` 报 `程序包org.apache.commons.lang3.tuple不存在`。
