@@ -13,6 +13,9 @@ import net.minecraftforge.fml.ModLoadingStage;
  *
  * <p>与 {@code FMLCommonSetupEvent} 分开两个类型是上游的形态，不许合并成一个「通用初始化」：
  * 模组的监听器按类型注册，合并等于把客户端专用代码在服务端也跑一遍。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class FMLClientSetupEvent extends ParallelDispatchEvent {
 
