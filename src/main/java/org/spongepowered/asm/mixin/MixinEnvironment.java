@@ -39,7 +39,7 @@ public final class MixinEnvironment {
     }
 
     /** 上游: 已注册的 mixin transformer；没有注册时为 {@code null}（我们这一态，见类注释）。 */
-    public static Object getActiveTransformer() {
+    public Object getActiveTransformer() {
         return null;
     }
 
@@ -49,7 +49,7 @@ public final class MixinEnvironment {
     }
 
     /** 上游: 兼容级（1.20.1 是 Java 17 起）。 */
-    public CompatibilityLevel getCompatibilityLevel() {
+    public static CompatibilityLevel getCompatibilityLevel() {
         return CompatibilityLevel.JAVA_17;
     }
 

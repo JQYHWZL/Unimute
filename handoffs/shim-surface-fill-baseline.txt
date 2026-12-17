@@ -2,15 +2,15 @@
 # generated from tree e0d089f6cdb1ea6839d00854b98984166ac76444 (main 8570bf3021e769b9cccd2d956ceb4086d0e4807b): a conclusion without these two shas cannot be re-evaluated
 # the gate only blocks growth: above these numbers is a new gap, below them is a stale baseline the gate names out loud
 # update this file in the same commit that changes the table
-missing.total=1492
-missing.open=942
-extra.total=247
+missing.total=1480
+missing.open=930
+extra.total=245
 extra.open=89
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
 # owner.missing.total.<thread> counts every missing row of that owner, open only the fill ones
-owner.missing.total.UNIM-114=321
-owner.missing.open.UNIM-114=321
+owner.missing.total.UNIM-114=309
+owner.missing.open.UNIM-114=309
 owner.missing.total.UNIM-117=114
 owner.missing.open.UNIM-117=93
 owner.missing.total.UNIM-119=388
@@ -24,3 +24,11 @@ owner.missing.open.unassigned=45
 # EntityCommand$EntityListCommand / GenerateCommand / ModListCommand 五个类 + ModList#applyForEachModFile
 # 已经补进树，对应的 5 条 absent-class 行与 1 条 MEMBER fill 行从 shim-surface-gaps.tsv 删掉。
 # 数字取自同一棵树上 ShimSurfaceCompletenessTest 的 ratchet 输出，不是手算。
+
+# 下调（2026-12-17，修饰符批）：FlatQuadLighter / SmoothQuadLighter 的 calculateShade 覆盖已删
+# （上游 QuadLighter#calculateShade 是 public static，子类不声明它），对应的 2 条 MEMBER 行从缺口表删掉。
+
+# 第三次下调（2026-12-17，与 origin/main f81521dbb538 合并后在**合并树**上实测）：
+# missing.total 1492→1480、missing.open 942→930、extra.total 247→245、UNIM-114 321→309。
+# 数字取自该树上 ShimSurfaceCompletenessTest 打印的 ratchet 行（extra.open=89, extra.total=245,
+# missing.open=930, missing.total=1480），不手算；不是把两边分支的数折中。

@@ -101,7 +101,7 @@ public final class ModFileScanData {
      * @throws UnsupportedOperationException 恒抛：判据依赖上游的注解白名单，我们没有那张表；
      *         返回 {@code t -> false} 会让所有注解都被当成「不关心」，比抛更坏
      */
-    public Predicate<Type> interestingAnnotations() {
+    public static Predicate<Type> interestingAnnotations() {
         throw new UnsupportedOperationException(
                 "ModFileScanData#interestingAnnotations: 上游的注解白名单我们没有，"
                         + "返回恒 false 会把所有注解读成「不关心」");

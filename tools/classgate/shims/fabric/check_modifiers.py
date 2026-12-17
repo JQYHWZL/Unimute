@@ -76,10 +76,28 @@ def classify(access: int) -> str:
     return "abstract" if access & ACC_ABSTRACT else "default"
 
 
+def read_exceptions(path: str) -> dict[tuple[str, str, str, str], dict[str, str]]:
+    """登记在案的差异：`class\tmember+desc\t上游\t我们\t码\towner\t回改条件`。"""
+    rows: dict[tuple[str, str, str, str], dict[str, str]] = {}
+    with open(path, "r", encoding="utf-8") as handle:
+        for line in handle:
+            if line.startswith("#") or not line.strip():
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) < 7:
+                raise SystemExit("登记行字段不足 7 列: " + line.rstrip())
+            owner, member, want, got, code, who, criterion = fields[:7]
+            rows[(owner, member, want, got)] = {
+                "code": code, "owner": who, "criterion": criterion}
+    return rows
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--baseline", required=True)
     parser.add_argument("--classes", default="build/classes/java/main")
+    parser.add_argument("--exceptions", default=None,
+                        help="登记在案的差异表；不给则该表为空（任何差异都算红）")
     args = parser.parse_args()
 
     if not os.path.exists(args.baseline):
@@ -92,6 +110,8 @@ def main() -> int:
     upstream = read_baseline(args.baseline)
     ours = read_ours(args.classes)
 
+    exceptions = read_exceptions(args.exceptions) if args.exceptions else {}
+    used: set[tuple[str, str, str, str]] = set()
     findings: list[str] = []
     compared = 0
     for owner, members in sorted(upstream.items()):
@@ -104,13 +124,30 @@ def main() -> int:
                 continue
             compared += 1
             want, got = classify(upstream_access), classify(our_access)
-            if want != got:
-                findings.append(f"{owner}#{key[1]} 上游={want} 我们={got}")
+            if want == got:
+                continue
+            entry = exceptions.get((owner, key[1], want, got))
+            if entry is not None:
+                used.add((owner, key[1], want, got))
+                print(f"EXCEPTED {owner}#{key[1]} 上游={want} 我们={got} "
+                      f"码={entry['code']} owner={entry['owner']}")
+                continue
+            findings.append(f"{owner}#{key[1]} 上游={want} 我们={got}")
 
     for line in findings:
         print("MISMATCH " + line)
-    print(f"OK: compared={compared} mismatches={len(findings)}")
-    return 0 if not findings else 1
+
+    # 登记表也不能长毛：差异已经不存在（或改了形）的行必须删掉，否则它会把一次新回归掩盖在旧理由下。
+    stale = [key for key in exceptions if key not in used]
+    for owner, member, want, got in stale:
+        print(f"STALE-EXCEPTION {owner}#{member} 上游={want} 我们={got}")
+
+    print(f"OK: compared={compared} mismatches={len(findings)} excepted={len(used)} "
+          f"stale-exceptions={len(stale)}")
+    if compared == 0:
+        print("compared=0：闸没生效（基准与产物没有共同成员），判失败，不许当通过", file=sys.stderr)
+        return 2
+    return 0 if not findings and not stale else 1
 
 
 if __name__ == "__main__":
