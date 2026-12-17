@@ -35,6 +35,11 @@
 3. `ShimSurfaceCompletenessTest` 仍 `missing=0 / extra=0`（我们补的是上游真有的成员，不是自造面）；
 4. `iris-prediction.tsv` 里 **`fails-at-*` 的条数不增加**（该文件只有三档 verdict：`resolvable-now` / `resolved-by-artifact-own-copy` / `fails-at-injection`，**没有 `fails-at-link`**——本阶段不动 `fails-at-injection` 那 2 条）。
 
+
+**验收粒度（2026-12-17 定）**：阶段①的 12 类**互相咬合成一个编译单元**（`MeshImpl` 引用 `EncodingFormat.TOTAL_STRIDE`
+与 `QuadViewImpl`/`MutableQuadViewImpl` 的 `data/baseIndex/load/emitDirectly/clear`），**任何一个先进树都会让 `compileJava` 红**。
+所以 1a 的 8 类**一次成型、一次编译、一次交付**；中间态不进树、不推分支。
+
 **离渲染生效还有多远**：本阶段只让「四边形能被编码成顶点数据」这件事有实现；**渲染仍不生效**——
 `AbstractBlockRenderContext` 还不存在（阶段③），Indigo 的 `Renderer` 实例（`IndigoRenderer`）也还没有，所以此时任何 Fabric 模型仍然走不到我们的编码器。
 
