@@ -4200,5 +4200,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" ],
     "removed" : [ ],
     "reason" : "361u 并入两笔（分两段写）：第一段 #838：注入产物落盘取证（HostClassLoader/HostPatchDump 接线，加 HostPatchDumpInjectionTest）；第二段 #840：接口 Mixin 的继承成员与采纳覆盖面（InjectionEngine/InterfaceMixinAdoption/MixinMerge 增量，加 InterfaceMixinAdoptionCoverageTest 与 MixinInheritedMemberTest），并把既有冻结用例 InterfaceMixinAdoptionTest 的 adopt 加一个 modClasses 形参、夹具补空 public 接口——形参连带、五条断言一条未动；两笔三点口径零交集；新增 3 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java、src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java；逐条变更 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java；挂 CLS-004"
+  }, {
+    "seq" : 383,
+    "version" : "1.2.410",
+    "manifestSha256" : "34eb4d575ccbdd2bf7e16167f84fa5ca36d4c57cfd6f37dd51f21aa945db261e",
+    "anchorSha256" : "1f5d83c7f864e414d6bbfee62b70c9a7da2d77f8df01b7431a0063641bee64a3",
+    "previousEntrySha256" : "788fdb4738f7674c4039ba4a571fd6f7f3195b3103bbc14d8ff89b062cd61503",
+    "commit" : "7ddfe86e8ea81de6c7f51107e52143b614318988",
+    "parentCommit" : "170f29d77562ada517a701551cd19b7cf1bda4e1",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
+    "removed" : [ ],
+    "reason" : "361v：#844 宿主索引成员覆盖对账（判据改成逐类包含、产物多出单列；上一版用两侧总数相等，产物合法增补会误红）；HostIndexJarBuilder 加成员侧覆盖对账并把 :2042 的 SC003 改成 getOrDefault 删掉静默跳过分支，scripts/host-index.sh 加成员数自证与 --verify（scripts/** 不在冻结根）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java；挂 CLS-004"
   } ]
 }
