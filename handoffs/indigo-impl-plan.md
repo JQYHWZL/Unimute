@@ -59,6 +59,16 @@
 
 
 
+**进度（2026-12-17）**：阶段① 12 类、阶段② 7 类**已全部进树并合入 main**（unimute#845/#847/#849/#852/#855）。
+阶段③ 已进 13 个名字：`aocalc/AoConfig`、`AoFace`(+`$Vertex2Float`/`$WeightFunction`)、`AoFaceData`、`AoVertexClampFunction`、`VanillaAoHelper`(**未进，见下**)、`Indigo`(+`$1`)、`IndigoMixinConfigPlugin`、`render/AbstractRenderContext`、`RendererAccessImpl`、`VanillaModelEncoder`、`IndigoRenderer`。
+
+**仍欠两类**：
+
+- `aocalc/VanillaAoHelper`：`class_778.method_3364(...)` 在索引 jar 里是 `private`，上游靠自带 AW 放宽。原文已收进 `tools/classgate/shims/fabric/aw/`，等编译视图放宽通道（`UNIM-187`）。
+- `render/AbstractBlockRenderContext`(+`$1`/`$2`/`$BakedModelConsumerImpl`)、`aocalc/AoCalculator`(+`$1`)：真计算且前者是 iris 的 `@Mixin(targets=…)` 目标，**需要有运行期判据时才做**。
+
+**同批修掉的既有缺陷**（均不是本次移植带来）：`QuadEmitter.sprite(int,int,class_241)` 与 `RenderContext.hasTransform/isFaceCulled/itemTransformationMode` 上游是 `default` 而我们写成 `abstract`（运行期 `AbstractMethodError`）；`BakedModelConsumer.accept(model,state)` 反向；`Indigo` 两处 `catch (IOException)` 只打日志（SC002）。判据工具 `tools/classgate/shims/fabric/check_modifiers.py`。
+
 **离渲染生效还有多远**：本阶段只让「四边形能被编码成顶点数据」这件事有实现；**渲染仍不生效**——
 `AbstractBlockRenderContext` 还不存在（阶段③），Indigo 的 `Renderer` 实例（`IndigoRenderer`）也还没有，所以此时任何 Fabric 模型仍然走不到我们的编码器。
 
