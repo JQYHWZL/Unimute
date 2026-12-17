@@ -27,6 +27,23 @@ python tools/classgate/shims/forge/surface_matrix.py --offline              # �
 `--fetch` 会把 jar 下到 `cache/`。`maven.minecraftforge.net` 对 urllib 默认 UA 返 **403**，
 所以脚本带显式 `User-Agent`（实测：curl 可以、urllib 默认不可以）。
 
+### 生成器一律不许把仓库当缺省输出目录（2026-12-17）
+
+`forge_patch_census.py` 是**生成器**，产出 `handoffs/forge-vanilla-member-patches.tsv`。
+它的 `--out` **没有缺省**：不给就退 2 并打印 `[CENSUS_OUT_REQUIRED]`；目标落在 `handoffs/` 下但没带
+`--in-place` 也退 2（`[CENSUS_OUT_TRACKED]`）。维护批要更新那张被跟踪的表时显式写：
+
+```bash
+python tools/classgate/shims/forge/forge_patch_census.py --corpus <dir> --out build/census.tsv   # 看结果
+python tools/classgate/shims/forge/forge_patch_census.py --corpus <dir> --in-place               # 写回跟踪表
+```
+
+事故根因是「缺省输出写进仓库 + 提交惯用 `git add -A`」，同一族当月出现过两次（另一次是 `.pyc` 被
+`pr_create` 一并提交）。判据在 `src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java`：
+两个负向（仓库 `handoffs/` 跑完必须干净；脚本源码里不存在指向仓库的 `--out` 缺省）加两个正向
+（不给 `--out` 退 2 且不落盘；给了 `--out` 只写到那里、仓库仍干净）。正向用空语料 + 空上游件跑，
+所以它在 CI 上也能执行，不需要跳过。
+
 ## 判据（写清楚，免得后来的人把它当万用表）
 
 1. **只数「上游面」与「我们树里的同名类」，不判「缺席」。**
@@ -160,3 +177,30 @@ EXTRA net/minecraftforge/common/util/JsonUtils$1#getRawType()Ljava/lang/reflect/
 把合成方法当「已实现」会漏补。`--selfcheck` 为此配了「泛型代入」与「代入不出」两条正反例。
 
 判「编译器能不能接受」时，判据输入必须是编译器实际看的那份产物（`build/at-view/*-widened.jar`），不是 `libs/` 那份。
+
+## 方法论：上游字节码里的成员名不能直接抄进源码（2026-12-17，P0-2 实测）
+
+照 `javap -p -c` 抄一个 Forge 命令类时，字节码里的成员名是 **SRG**（`m_82127_` / `f_256787_`），
+而我们的编译面（`libs/minecraft-1.20.1-intermediary.jar` 与 `build/at-view/*-widened.jar`）是 **intermediary**。
+两者只差一个字符的位置，抄错了报的是「找不到符号」，看起来像索引缺成员——**这是最容易走偏的一类假缺口**。
+
+| 命名空间 | 方法 | 字段 | 例 |
+| --- | --- | --- | --- |
+| SRG（上游 jar 里） | `m_` + 数字 + **尾下划线** | `f_` + 数字 + **尾下划线** | `m_82127_`、`f_256787_` |
+| intermediary（我们的编译面） | `method_` + 数字、**无尾下划线** | `field_` + 数字、**无尾下划线** | `method_9247`、`field_41241` |
+
+判据（照做即可，不要靠描述符猜）：
+
+1. **查表，不猜**：`libs/maps/mojmap-srg-780bea7c.tiny`（mojmap 名 → SRG）与
+   `libs/maps/srg-intermediary-a11f5271.tiny`（SRG → intermediary）串起来查，两张都是 tiny-v2，
+   **成员行以制表符开头**（`\tm\t<desc>\t<名1>\t<名2>`），按 `line[0] == 'm'` 判会永远查不到；
+   脚本参考 `~/.capy/work/forge-shims/map.py`（`python map.py srg m_82127_` → `method_9247`）。
+2. **描述符在两个表里不是同一个命名空间**：mojmap 表里的描述符写 `net/minecraft/commands/CommandSourceStack`，
+   srg 表里写 `net/minecraft/class_2168`，**不能拿描述符做跨表连接键**；SRG 名本身全局唯一，按名字连接。
+3. **类名同理要查**，不要从 `libs/` 的 jar 里看到什么就写什么：`net/minecraft/server/MinecraftServer`
+   在 intermediary 里既存在 `class_1132` 又存在原名条目（Forge 补丁类），
+   `getAllLevels()` 只在原名条目上；写 `class_1132` 会得到「找不到符号」，写原名才对。
+
+代价实例：第一版 6 个命令类里 5 处 `method_XXXX_` 带尾下划线，`compileJava` 一次性红 5 处
+「找不到符号 方法 method_8597_()」，而同一时刻 `javap` 直接能看到 `class_1937.method_8597()` 存在——
+**先贴字节、再下结论**在这里省下的是一轮「以为索引缺成员」的误判。

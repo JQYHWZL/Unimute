@@ -4176,5 +4176,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java", "src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java", "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java", "src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java" ],
     "removed" : [ ],
     "reason" : "一次大冻吸收 9 笔（映射表 1.21.1 随仓 / xver 落点与守卫 / 337 个垫片 javadoc 分档 / ItemStack getCapability 第一批 / TickTime 成员走补丁表 / 成员名上溯 / mod-first 用例输入文档 / 宿主优先级不变量文档 / 成员投影两入口同答案）；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java、src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java、src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java、src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java；#834 因与 #831 同改 src/main/java/net/minecraftforge/fml/ModList.java 剔除到下一批；挂 CLS-004"
+  }, {
+    "seq" : 381,
+    "version" : "1.2.408",
+    "manifestSha256" : "d65f5114763e718250e0cacd37cb2d3fd07dc7d94035b299e89294270e8785af",
+    "anchorSha256" : "880301801e7c20c14640bd8c351ef735463a41205ce890d61bd9525d75b07ced",
+    "previousEntrySha256" : "4c98004ec8e8f6ff3718a06dca0848fbdb526f50f25cb26f901aaa034e27950a",
+    "commit" : "806f0b5a80f346c9681ec2cc210194d715cf92d7",
+    "parentCommit" : "be88a2181c7208cd93904fce4a2ab926b8c8e96e",
+    "added" : [ "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
+    "removed" : [ ],
+    "reason" : "#834：生成器不许把仓库当缺省输出目录——forge_patch_census.py 去掉 --out 的仓库缺省、不给就退 2、--in-place 才是显式写回，另加 HandoffOutputStaysOutOfRepoTest（四向判据，CI 可跑）与 README 一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java；挂 CLS-004"
   } ]
 }
