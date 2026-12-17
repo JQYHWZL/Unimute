@@ -441,6 +441,19 @@ public final class MixinMerge {
                         + " basis=模组加载器里的包私有类型合入宿主类后访问不到，复制一份到宿主包（上游 InnerClassGenerator 同一手法）");
             }
         }
+        InitScan initScan;
+        try {
+            initScan = instanceInits(tree, fieldNames);
+        } catch (RuntimeException malformed) {
+            return refuseMixinUnreadable(malformed);
+        }
+        if (initScan instanceof InitUnusable unusable) {
+            return new Refused(TransformRejectionCode.MERGE_MEMBER_ABSENT,
+                    "混入类 " + unusable.declarer() + " 的实例初始化段没法安全合入宿主 " + hostInternal + "："
+                            + unusable.problem() + "；这一段不接、整条合入不落（宿主的字段会恒为 null，"
+                            + "不许把「初始化没跑」写成「已合入」）");
+        }
+        List<InstanceInit> instanceInits = initScan instanceof InitUsable usable ? usable.inits() : List.of();
         ClassWriter writer = new ClassWriter(0);
         Remap remap = new Remap(hostInternal, methodNames, fieldNames, closure.shadows(), tree.owners(),
                 conformedNames);
@@ -483,6 +496,36 @@ public final class MixinMerge {
                 public MethodVisitor visitMethod(
                         int access, String name, String descriptor, String signature, String[] exceptions) {
                     MethodVisitor plain = super.visitMethod(access, name, descriptor, signature, exceptions);
+                    if ("<init>".equals(name) && !instanceInits.isEmpty()) {
+                        int initMax = instanceInits.stream().mapToInt(InstanceInit::maxStack).max().orElse(0);
+                        return new MethodVisitor(Opcodes.ASM9, plain) {
+                            private boolean spliced;
+
+                            @Override
+                            public void visitMaxs(int maxStack, int maxLocals) {
+                                // 宿主构造器自己的 max_stack 只够它自己用；接进来的段可能更深。
+                                super.visitMaxs(Math.max(maxStack, initMax), maxLocals);
+                            }
+
+                            @Override
+                            public void visitMethodInsn(int opcode, String owner, String invoked,
+                                    String invokedDescriptor, boolean isInterface) {
+                                super.visitMethodInsn(opcode, owner, invoked, invokedDescriptor, isInterface);
+                                if (spliced || opcode != Opcodes.INVOKESPECIAL || !invoked.equals("<init>")) {
+                                    return;
+                                }
+                                spliced = true;
+                                for (InstanceInit init : instanceInits) {
+                                    spliceInstanceInit(init, remap, this);
+                                    renameSink.accept("ctor=" + hostInternal + "#" + descriptor
+                                            + " appended=" + String.join(",", init.fields())
+                                            + " mixin=" + init.declarer()
+                                            + " basis=混入类的实例初始化段接在构造器 super/this 调用之后"
+                                            + "（早于 @Inject at TAIL 的调用点）");
+                                }
+                            }
+                        };
+                    }
                     if (inits.isEmpty() || !CLINIT.equals(name) || !CLINIT_DESCRIPTOR.equals(descriptor)) {
                         return plain;
                     }
@@ -742,7 +785,144 @@ public final class MixinMerge {
         return planned;
     }
 
-    /** 搬过的记号：一个带 ConstantValue 的 {@code boolean} 常量，不产生任何 {@code <clinit>} 代码。 */
+    /**
+     * 混入类构造器里的**实例初始化段**：字段值由它自己算出来（{@code fabric_addObjectEvent = EventFactory…}），
+     * 而构造器从来不是合入目标——只搬字段不搬这段，宿主的字段就恒为 {@code null}（真机首帧
+     * {@code NullPointerException: this.fabric_addObjectEvent is null}）。
+     *
+     * <p>上游 Mixin 的 {@code attachFields} 做的就是这件事：把混入类的实例初始化段接进目标构造器。
+     * 位置取「构造器自己那次 {@code invokespecial <init>}（super/this 调用）之后」——与上游一致，
+     * 也因此**早于** {@code @Inject(at = TAIL)} 写在 {@code RETURN} 前的调用点：处理器看到的是已初始化的字段。
+     *
+     * @param declarer 声明它的混入类
+     * @param bytes    那个类的字节（只取它的 {@code <init>}）
+     * @param fields   这段赋值覆盖的字段键（{@code name+descriptor}，已按合入规则改过名）
+     */
+    private record InstanceInit(String declarer, byte[] bytes, List<String> fields, int maxStack) {}
+
+    /** 实例初始化段这一档的两种结局：能搬的几段，或者「哪一段搬不了、为什么」。 */
+    private sealed interface InitScan permits InitUsable, InitUnusable {}
+
+    private record InitUsable(List<InstanceInit> inits) implements InitScan {}
+
+    private record InitUnusable(String declarer, String problem) implements InitScan {}
+
+    /**
+     * 挑出可搬的实例初始化段；搬不了就带码拒绝，**不许跳过这一段继续**。
+     *
+     * <p>可搬的判据（缺一条就拒）：
+     * <ul>
+     *   <li>构造器只有一条 {@code RETURN}、没有 {@code ATHROW}、没有异常表——多出口的段接进去会改变控制流；</li>
+     *   <li>段里**不写局部变量**（{@code xSTORE}/{@code IINC} 一条都不许）：宿主构造器的帧按自己的槽号写下，
+     *       接进来的段占槽就是互相踩；</li>
+     *   <li>每个 {@code putfield} 写的字段都在本次合入的字段集里（{@code fieldNames}）；</li>
+     *   <li>不读**没合入**的自己字段——那种读到的必然是 null，接进去等于把 null 传播得更远。</li>
+     * </ul>
+     */
+    private static InitScan instanceInits(Tree tree, Map<String, String> fieldNames) {
+        List<InstanceInit> inits = new ArrayList<>();
+        for (MemberScan scan : tree.scans()) {
+            org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+            new ClassReader(scan.bytes()).accept(node, 0);
+            for (MethodNode ctor : node.methods) {
+                if (!"<init>".equals(ctor.name)) {
+                    continue;
+                }
+                String problem = initialiserProblem(node, ctor, fieldNames);
+                if (!problem.isEmpty()) {
+                    return new InitUnusable(scan.name(), problem);
+                }
+                List<String> written = writtenFields(node, ctor, fieldNames);
+                if (!written.isEmpty()) {
+                    inits.add(new InstanceInit(scan.name(), scan.bytes(), written, ctor.maxStack));
+                }
+            }
+        }
+        return new InitUsable(List.copyOf(inits));
+    }
+
+    /** 段能不能搬：空串可以，否则是理由。 */
+    private static String initialiserProblem(
+            org.objectweb.asm.tree.ClassNode node, MethodNode ctor, Map<String, String> fieldNames) {
+        if (ctor.tryCatchBlocks != null && !ctor.tryCatchBlocks.isEmpty()) {
+            return "构造器带异常表：接进宿主构造器会改变异常路径";
+        }
+        int returns = 0;
+        for (AbstractInsnNode insn : ctor.instructions) {
+            int opcode = insn.getOpcode();
+            if (opcode == Opcodes.RETURN) {
+                returns++;
+            }
+            if (opcode == Opcodes.ATHROW) {
+                return "构造器里有 athrow：多出口的段不接";
+            }
+            if (opcode == Opcodes.IINC || (opcode >= Opcodes.ISTORE && opcode <= Opcodes.ASTORE)) {
+                return "初始化段写局部变量槽：接进宿主构造器会与它的槽号互相踩";
+            }
+            if (insn instanceof org.objectweb.asm.tree.FieldInsnNode field
+                    && field.owner.equals(node.name) && field.getOpcode() == Opcodes.GETFIELD
+                    && !fieldNames.containsKey(field.name + field.desc)) {
+                return "初始化段读了没有合入的字段 " + field.name + field.desc + "：接进去读到的必然是 null";
+            }
+            if (insn instanceof org.objectweb.asm.tree.FieldInsnNode written
+                    && written.owner.equals(node.name) && written.getOpcode() == Opcodes.PUTFIELD
+                    && !fieldNames.containsKey(written.name + written.desc)) {
+                return "初始化段写了一个本次没合入的字段 " + written.name + written.desc
+                        + "：接进去会写到宿主没有的那一格";
+            }
+        }
+        if (returns != 1) {
+            return "构造器有 " + returns + " 条 RETURN：多出口的段不接";
+        }
+        return "";
+    }
+
+    /** 这段赋值覆盖哪些字段（已换成合入后的名字）。 */
+    private static List<String> writtenFields(
+            org.objectweb.asm.tree.ClassNode node, MethodNode ctor, Map<String, String> fieldNames) {
+        Set<String> written = new TreeSet<>();
+        for (AbstractInsnNode insn : ctor.instructions) {
+            if (insn instanceof org.objectweb.asm.tree.FieldInsnNode field
+                    && field.owner.equals(node.name) && field.getOpcode() == Opcodes.PUTFIELD) {
+                // initialiserProblem 已经核过「写的字段都在本次合入的字段集里」，这里取不到就是判据脱节。
+                String emitted = java.util.Objects.requireNonNull(fieldNames.get(field.name + field.desc),
+                        () -> "初始化段写的字段没有合入名：" + field.name + field.desc);
+                written.add(emitted + field.desc);
+            }
+        }
+        return List.copyOf(written);
+    }
+
+    /** 把一段实例初始化接进宿主构造器：super/this 调用之后、原语句之前。 */
+    private static void spliceInstanceInit(InstanceInit init, Remap remap, MethodVisitor sink) {
+        org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+        new ClassReader(init.bytes()).accept(node, 0);
+        MethodVisitor writer = new RemappingMethodVisitor(sink, remap);
+        for (MethodNode method : node.methods) {
+            if (!"<init>".equals(method.name)) {
+                continue;
+            }
+            boolean afterSuper = false;
+            for (AbstractInsnNode insn : method.instructions) {
+                if (insn instanceof org.objectweb.asm.tree.LabelNode
+                        || insn instanceof org.objectweb.asm.tree.LineNumberNode
+                        || insn instanceof org.objectweb.asm.tree.FrameNode) {
+                    continue;
+                }
+                if (!afterSuper) {
+                    afterSuper = insn instanceof org.objectweb.asm.tree.MethodInsnNode call
+                            && call.getOpcode() == Opcodes.INVOKESPECIAL && call.name.equals("<init>");
+                    continue;
+                }
+                if (insn.getOpcode() == Opcodes.RETURN) {
+                    break;
+                }
+                insn.accept(writer);
+            }
+        }
+    }
+
+    /** 搬过的记号：一个带 ConstantValue 的 {@code boolean} 常量，不产生任何 <clinit> 代码。 */
     private static String markerName(String declarer) {
         return MERGED_PREFIX + "clinit$" + nameHash(declarer);
     }
