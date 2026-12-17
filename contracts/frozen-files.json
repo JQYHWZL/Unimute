@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.407",
+  "frozenVersion" : "1.2.408",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "一次大冻吸收 9 笔（映射表 1.21.1 随仓 / xver 落点与守卫 / 337 个垫片 javadoc 分档 / ItemStack getCapability 第一批 / TickTime 成员走补丁表 / 成员名上溯 / mod-first 用例输入文档 / 宿主优先级不变量文档 / 成员投影两入口同答案）；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java、src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java、src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java、src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java；#834 因与 #831 同改 src/main/java/net/minecraftforge/fml/ModList.java 剔除到下一批；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java", "src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java", "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java", "src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java" ],
+    "reason" : "#834：生成器不许把仓库当缺省输出目录——forge_patch_census.py 去掉 --out 的仓库缺省、不给就退 2、--in-place 才是显式写回，另加 HandoffOutputStaysOutOfRepoTest（四向判据，CI 可跑）与 README 一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1948,6 +1948,11 @@
     "added" : [ "src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java", "src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java", "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java", "src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#834：生成器不许把仓库当缺省输出目录——forge_patch_census.py 去掉 --out 的仓库缺省、不给就退 2、--in-place 才是显式写回，另加 HandoffOutputStaysOutOfRepoTest（四向判据，CI 可跑）与 README 一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2250,6 +2255,7 @@
     "src/test/java/dev/unimute/host/GameCrashReportTest.java" : [ "brokenVanillaPathIsRefusedNotSwallowed", "crashes", "setInstance", "windowAbsentMeansNoCrashPage", "windowPresentRoutesTheExceptionToTheVanillaCrashPage", "write" ],
     "src/test/java/dev/unimute/host/GameLandingTest.java" : [ "close", "countIds", "getCommonSuperClass", "idsListsTheFirstThreeLandedIdentifiersInLandedOrder", "inGameBindingReportsTheGameRouteWithLandingPending", "landingOnlyMovesTheLedgerAxisAndNamesEveryItemItCouldNotPlace", "landingPrintsItsOwnLineEvenWhenNothingWasRegistered" ],
     "src/test/java/dev/unimute/host/GroupModePerArtifactJudgementTest.java" : [ "oneRefusedArtifactDoesNotStopTheOtherTwo" ],
+    "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" : [ "censusScriptHasNoRepoPointingOutDefault", "censusWithOutWritesOnlyToTheGivenPath", "censusWithoutOutIsRefused", "gitStatusUnderHandoffsIsEmpty", "merged", "python", "read" ],
     "src/test/java/dev/unimute/host/HealthMonitorAtGoalTest.java" : [ "atTheMainLoopTheVerdictIsAtGoal", "beforeTheMainLoopTheVerdictIsNotAtGoal", "reset" ],
     "src/test/java/dev/unimute/host/HealthMonitorCpuSampleTest.java" : [ "aJvmThatHasTheApiGivesARealProcessCpuReading", "anUnknownReadingIsNeverSilent" ],
     "src/test/java/dev/unimute/host/HealthMonitorTest.java" : [ "aRealBlockIsJudgedBlockedAndCarriesItsEvidence", "aSilentButProgressingLoadIsNeverJudgedBlocked", "anUnknownCpuIsTreatedAsBusyRatherThanDead", "highCpuWithoutProgressIsBusyNotBlocked", "reset" ],
@@ -3814,6 +3820,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/GroupModePerArtifactJudgementTest.java",
     "sha256" : "930cbfbd21da52c7d6cc1bd9255b8da90af017fb0e34e950d2024dc313cace09"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java",
+    "sha256" : "1fe68c9d0be8e3653aa675e52f44ba16e26285dd7d4fb2c74003532927b597ee"
   }, {
     "path" : "src/test/java/dev/unimute/host/HealthMonitorAtGoalTest.java",
     "sha256" : "871f233afcffd0040b6477db1d403247702f219edadbd11ea1479ebecfa5e699"
