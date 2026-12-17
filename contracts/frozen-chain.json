@@ -4104,5 +4104,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java" ],
     "removed" : [ ],
     "reason" : "批 361j 再并入 #821 新头 4dce3397e：身份族回落改成进启动摘要（不再只打印一行身份类来自模组），并补反例用例（宿主确实没有该身份类时用模组自带那份且进摘要）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java；挂 CLS-004"
+  }, {
+    "seq" : 375,
+    "version" : "1.2.402",
+    "manifestSha256" : "72812b8c8ed4387f7cfc5e1eea56404809376f9d11968ef40ed11ca4d7ee260e",
+    "anchorSha256" : "e937b3de50750bcab5c41e0d16556de29fd7c596ea1b6c117610235d2dc797f3",
+    "previousEntrySha256" : "c69be5cf8e35e5d2fc3cc14c99a7376a312d3c11106ba7ad15a4dcd642091d67",
+    "commit" : "fcfbd8abfb9dcfab5b780f60f315d5bed423c768",
+    "parentCommit" : "e1d30ef27b848776f883acaa0b552d03201af151",
+    "added" : [ "src/test/java/dev/unimute/failure/LedgerCodesDescriptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java" ],
+    "removed" : [ ],
+    "reason" : "L4 conform 五档归位：#822 把「搬不了」的五档收拢成一个常量，本批同时登记 MERGE_FOREIGN_TYPE_INACCESSIBLE（LedgerCodes 常量 + 它自己的人话表一条）并把产出点指过去（TransformRejectionCode 加枚举值、InnerClassConforming.REJECTION 改指新码、用例断言换名）；登记与产出点同批——MERGE_SELF_TYPE_REFERENCE 是自引用、MERGE_FOREIGN_TYPE_INACCESSIBLE 是「访问不到别人的类型」，两件事不许共用一个码；另加一条台账码自检用例（反射全部 String 常量，每个都必须在 describe 里有非空人话）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java、src/test/java/dev/unimute/failure/LedgerCodesDescriptionTest.java；挂 CLS-004"
   } ]
 }
