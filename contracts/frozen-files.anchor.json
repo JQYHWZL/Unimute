@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "c921b3b1cdc6297e8d6d95c706c3ae1586a1f0f094e62d950c625d28e877579c",
+  "sha256" : "f9f70b188d50a0c46b554a2f7edaea75e237165967280efcdc0ada5d483ebe35",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批 361j 并入 #821：身份族在模组加载器里父优先（ModClassLoader 走 HostClassLoader.identityOwned 同一个判据，宿主没有时用模组自带那份并打印 identity-class-from-mod），修掉「模组自带身份族同名类 ? 两个 Class ? 模组侧强转 ClassCastException」这条真没满足的需求；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.400"
+  "lastChangeReason" : "批 361j 再并入 #821 新头 4dce3397e：身份族回落改成进启动摘要（不再只打印一行身份类来自模组），并补反例用例（宿主确实没有该身份类时用模组自带那份且进摘要）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.401"
 }
