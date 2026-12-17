@@ -1278,15 +1278,24 @@ public final class RegistryBridge {
         return byKey;
     }
 
-    /** 一个静态字段的值；读不动、或静态初始化器炸了都折算成带码的 {@link Absent}，不返回 null 装成功。 */
+    /**
+     * 一个静态字段的值；读不动、或静态初始化器炸了都折算成带码的 {@link Absent}，不返回 null 装成功。
+     *
+     * <p><b>为什么捕 {@code LinkageError} 而不是只捕 {@code ExceptionInInitializerError}</b>：
+     * 同一个 JVM 里对**已经初始化失败过**的类再取一次，抛的是
+     * {@code NoClassDefFoundError: Could not initialize class …}——它也是 {@code LinkageError}，
+     * 但不是 {@code ExceptionInInitializerError}。只捕后者时，第一次拿到带码的 {@code Absent}、
+     * 第二次直接 {@code NoClassDefFoundError} 崩穿调用方：同一件事在同一个进程里有两种结局，
+     * 而玩家看到的是「加载器崩了」而不是「这张表这次没有」。真机上引导失败时就是这种形态。
+     */
     private static Object staticValue(Field field) {
         try {
             field.setAccessible(true);
             return field.get(null);
         } catch (IllegalAccessException denied) {
             throw new Absent(LANDING_GAP_CODE, "读不到原版注册表字段 " + field.getName() + "：" + denied);
-        } catch (ExceptionInInitializerError broken) {
-            throw new Absent(LANDING_GAP_CODE, "原版注册表集合的静态初始化失败（引导尚未发生？）：" + broken.getException());
+        } catch (LinkageError broken) {
+            throw new Absent(LANDING_GAP_CODE, "原版注册表集合的静态初始化失败（引导尚未发生？）：" + broken);
         }
     }
 
