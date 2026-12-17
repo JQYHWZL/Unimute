@@ -852,6 +852,30 @@ jobs:
             echo "exit=$? artifact=$name"
           done
 
+      # 上面那一步走的是 **intermediary** 表（从随仓索引 jar 现场生成的），它证明了判定路径能跑。
+      # 这一步补的是**另一条判定路径**：mojmap 命名空间的制品 × 清单里那张 1.20.1/mojmap 表。
+      # 为什么必须补：那张表按设计不随仓，`--tables libs/version-tables` 只会走**拒绝路径**
+      # （`XV_VERSION_UNSUPPORTED` 带码中止）——CI 上永远看不到「表在时的结论行」。
+      # 判据就是日志里这两行：`xver-result … table=1.20.1/mojmap@…` 与 `xver-judgement … findings=N`。
+      - name: Fetch the 1.20.1 mojmap table and a mojmap-namespace artifact
+        if: always()
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+          curl -fsSL -o build/xver-artifacts/architectury-9.2.14-forge.jar \
+            'https://cdn.modrinth.com/data/lhGA9TYQ/versions/1MKTLiiG/architectury-9.2.14-forge.jar'
+          echo '218b471d0b8a1f6cda14cfc1beb9eeb0df54304500acc6c5613d9b88ec65d9af  build/xver-artifacts/architectury-9.2.14-forge.jar' | sha256sum -c -
+
+      - name: Judge the mojmap artifact against the fetched 1.20.1 mojmap table
+        run: |
+          set -uo pipefail
+          CP=$(./gradlew -q --no-daemon printRuntimeClasspath | tail -n1)
+          java -cp "$CP" dev.unimute.preflight.version.XVersionMain \
+            --artifact build/xver-artifacts/architectury-9.2.14-forge.jar \
+            --target 1.20.1 --namespace mojmap --tables build/fetched-tables \
+            --out build/xver-architectury-mojmap.json
+          echo "exit=$? artifact=architectury-9.2.14-forge.jar namespace=mojmap tables=build/fetched-tables"
+
       - name: Upload the ledgers
         if: always()
         uses: actions/upload-artifact@v4
