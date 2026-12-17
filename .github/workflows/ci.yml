@@ -868,13 +868,24 @@ jobs:
 
       - name: Judge the mojmap artifact against the fetched 1.20.1 mojmap table
         run: |
-          set -uo pipefail
+          set -euo pipefail
           CP=$(./gradlew -q --no-daemon printRuntimeClasspath | tail -n1)
+          set +e
           java -cp "$CP" dev.unimute.preflight.version.XVersionMain \
             --artifact build/xver-artifacts/architectury-9.2.14-forge.jar \
             --target 1.20.1 --namespace mojmap --tables build/fetched-tables \
-            --out build/xver-architectury-mojmap.json
-          echo "exit=$? artifact=architectury-9.2.14-forge.jar namespace=mojmap tables=build/fetched-tables"
+            --out build/xver-architectury-mojmap.json > build/xver-mojmap.log 2>&1
+          code=$?
+          set -e
+          grep -E '^(xver-result|xver-judgement|xver-abort)' build/xver-mojmap.log | head -5 || true
+          echo "exit=$code artifact=architectury-9.2.14-forge.jar namespace=mojmap tables=build/fetched-tables"
+          # 这一步的成功必须等于「判定路径真的跑到了」，不是「命令没崩」：
+          # 缺 `xver-result`（表根本没读到）或 `xver-judgement`（没产出结论）都判失败，
+          # 否则一个因为别的原因 exit=0 的运行也会看起来通过。
+          grep -q '^xver-result .*table=1.20.1/mojmap@' build/xver-mojmap.log \
+            || { echo 'XVER_MOJMAP_NO_RESULT: 没有 xver-result 行（表没读到）' >&2; exit 1; }
+          grep -q '^xver-judgement ' build/xver-mojmap.log \
+            || { echo 'XVER_MOJMAP_NO_JUDGEMENT: 没有 xver-judgement 行（没产出结论）' >&2; exit 1; }
 
       - name: Upload the ledgers
         if: always()
