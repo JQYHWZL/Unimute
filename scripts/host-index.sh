@@ -78,7 +78,10 @@ resolve_unique() { # $1 角色 $2 glob
   esac
 }
 
-# 读产物里的一个 provenance 键；产物没这个键时回空串（由调用方判「该有而没有」）。
+# 文件 sha256：Windows 上 sha256sum 会因为路径里有反斜杠而在行首加一个 `\`（它是「名字被转义过」的标记），
+# 直接 cut 出来会把 `\` 带进 pins 表与 prop 尾巴。这里统一剥掉；Linux 上没有这个前缀，行为不变。
+sha256_of() { sha256sum "$1" | cut -d' ' -f1 | sed 's/^\\//'; }
+
 provenance() { # $1 jar $2 key
   unzip -p "$1" META-INF/unimute-host-index.properties 2>/dev/null | sed -n "s/^$2=//p" | head -n1
 }
@@ -128,7 +131,32 @@ PINS="$OUT/index-pins.txt"
 printf 'namespace\tjar\tpath\tsha256\tbytes\tformat\tgenerator.class.sha256\tsource.jar.sha256\tmapping.sha256\tsource.members\tproduct.members.from.source\tproduct.members.extra\tsource.members.missing\n' > "$PINS"
 PINS_COLUMNS=13
 
-CP="$DIST/unimute-loader.jar:$DIST/lib/*"
+# classpath 分隔符与路径形式按平台选：Windows 的 java 要 `;` 且只认 `C:/…`（`/c/…` 会 ClassNotFoundException），
+# 其余平台保持 `:` 与原样路径。不改 CI 行为——Linux 上 `CP` 与改前逐字节相同。
+LOADER_JAR="$DIST/unimute-loader.jar"
+LIB_GLOB="$DIST/lib/*"
+CLASSPATH_SEPARATOR=':'
+case "$(uname -s 2>/dev/null || echo unknown)" in
+  MINGW*|MSYS*|CYGWIN*)
+    CLASSPATH_SEPARATOR=';'
+    if command -v cygpath >/dev/null 2>&1; then
+      LOADER_JAR=$(cygpath -m "$DIST/unimute-loader.jar")
+      LIB_GLOB="$(cygpath -m "$DIST/lib")/*"
+    fi
+    ;;
+esac
+CP="$LOADER_JAR${CLASSPATH_SEPARATOR}$LIB_GLOB"
+
+# Windows 上还要把**交给 java 的路径**换成 `C:/…`：bash 认得 `/c/…`，java 不认（实测会被读成 `C:\c\…`）。
+# 这段只在 Windows 分支生效；Linux/CI 上所有变量一字不动。
+if [ "$CLASSPATH_SEPARATOR" = ';' ] && command -v cygpath >/dev/null 2>&1; then
+  DIST=$(cygpath -m "$DIST")
+  OUT=$(cygpath -m "$OUT")
+  CLIENT=$(cygpath -m "$CLIENT")
+  MAPS=$(cygpath -m "$MAPS")
+  MOJMAP_TEXT=$(cygpath -m "$MOJMAP_TEXT")
+  ALIAS=$(cygpath -m "$ALIAS")
+fi
 
 # 并库：清单只来自版本 json 的 libraries[]（规则求值在 Java 侧，唯一实现 LibraryApplicability），
 # 库根只用来 resolve 路径。不给就不并库（产物 coverage 会停在 INCOMPLETE，这是有意的保守）。
@@ -189,7 +217,7 @@ generate() { # $1 intermediary|mojmap
   # 否则「我们产了一份自己也读不了的索引」，而它看起来像个成功。
   [ "$format" = "$EXPECT_FORMAT" ] || fail "format" "namespace=$ns 的产物 format=${format:-<缺>}，期望 $EXPECT_FORMAT"
   [ -n "$generator" ] || fail "provenance" "namespace=$ns 的产物没有 generator.class.sha256"
-  local client_sha; client_sha=$(sha256sum "$CLIENT" | cut -d' ' -f1)
+  local client_sha; client_sha=$(sha256_of "$CLIENT")
   [ "$source_sha" = "$client_sha" ] || fail "provenance" "namespace=$ns 的 source.jar.sha256=${source_sha:-<缺>} 与本次 client.jar=$client_sha 不一致"
   [ -n "$source_classes" ] || fail "provenance" "namespace=$ns 的产物没有 source.classes"
 
@@ -261,7 +289,7 @@ generate() { # $1 intermediary|mojmap
   local mapping_sha
   mapping_sha=$(sed -n 's/.*mapping\.sha256=\([0-9a-f]*\).*/\1/p' "$log" | head -n1)
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-    "$ns" "$(basename "$jar")" "$jar" "$(sha256sum "$jar" | cut -d' ' -f1)" \
+    "$ns" "$(basename "$jar")" "$jar" "$(sha256_of "$jar")" \
     "$(wc -c < "$jar" | tr -d ' ')" "$format" "$generator" "$source_sha" "${mapping_sha:-<none>}" \
     "$source_members" "$product_members" "${product_extra:-<none>}" "$product_missing" >> "$PINS"
   # 加列必须同时改表头与行格式，并当场自检「行字段数 == 表头列数」：
@@ -269,7 +297,7 @@ generate() { # $1 intermediary|mojmap
   local written
   written=$(tail -n1 "$PINS" | awk -F'\t' '{print NF}')
   [ "$written" = "$PINS_COLUMNS" ] || fail "pins-shape" "namespace=$ns pins 行有 $written 列，表头有 $PINS_COLUMNS 列"
-  echo "HOST_INDEX ok namespace=$ns jar=$(basename "$jar") sha256=$(sha256sum "$jar" | cut -d' ' -f1) format=$format generator.class.sha256=$generator source.jar.sha256=$source_sha source.classes=$source_classes shim.classes=$shim_classes member-coverage=$coverage"
+  echo "HOST_INDEX ok namespace=$ns jar=$(basename "$jar") sha256=$(sha256_of "$jar") format=$format generator.class.sha256=$generator source.jar.sha256=$source_sha source.classes=$source_classes shim.classes=$shim_classes member-coverage=$coverage"
 }
 
 generate intermediary
