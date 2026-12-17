@@ -40,6 +40,16 @@
 与 `QuadViewImpl`/`MutableQuadViewImpl` 的 `data/baseIndex/load/emitDirectly/clear`），**任何一个先进树都会让 `compileJava` 红**。
 所以 1a 的 8 类**一次成型、一次编译、一次交付**；中间态不进树、不推分支。
 
+**边界挪动记录（2026-12-17）**：1a 按原表 8 类**无法单独编译**——`EncodingFormat`/`QuadViewImpl`/`MutableQuadViewImpl` 引到
+`api/renderer/v1/model/ModelHelper`（11）与 `material/RenderMaterialImpl`（4）/`MaterialViewImpl`（29）/`MaterialFinderImpl`（10），
+`MutableQuadViewImpl` 另引 `helper/ColorHelper`（5）。这 5 个都在那 39 类里，**总数不变**。
+所以 1a 实际是 **13 类、分两笔**：
+
+- **第一笔**：`ModelHelper` + 材质三件（纯 API + 材质，不碰顶点编码）；
+- **第二笔**：原 8 类 + `ColorHelper`。
+
+两笔各自 `compileJava` 绿、各自 PR。阶段②剩 `SpriteFinderImpl` 三件（`MaterialViewImpl/MaterialFinderImpl/RenderMaterialImpl/ColorHelper` 因编译依赖提前到 1a）。
+
 **离渲染生效还有多远**：本阶段只让「四边形能被编码成顶点数据」这件事有实现；**渲染仍不生效**——
 `AbstractBlockRenderContext` 还不存在（阶段③），Indigo 的 `Renderer` 实例（`IndigoRenderer`）也还没有，所以此时任何 Fabric 模型仍然走不到我们的编码器。
 
