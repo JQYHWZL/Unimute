@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.403",
+  "frozenVersion" : "1.2.404",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批：conform 回归修复（#824）——混入类自己不算「外来包私有类型」，不再把它复制成副本（修掉 159 条合入被拒与 TaggedChoice 没长上 implements）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" ],
+    "reason" : "接口 Mixin 挂父接口 + 类字面量放行（#828 @c1cf7ea73）：新增 inject/InterfaceMixinAdoption（把混入类声明的父接口挂到宿主类或宿主接口；包私有父接口不挂也不复制、带 MERGE_FOREIGN_TYPE_INACCESSIBLE 印一行）；MixinMerge 对 ldc 本族类且 public 放行，NEW/CHECKCAST/INSTANCEOF/ANEWARRAY 与包私有类字面量维持拒绝；InjectionEngine 接线（接口采纳在输出校验之前）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1928,6 +1928,11 @@
     "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "接口 Mixin 挂父接口 + 类字面量放行（#828 @c1cf7ea73）：新增 inject/InterfaceMixinAdoption（把混入类声明的父接口挂到宿主类或宿主接口；包私有父接口不挂也不复制、带 MERGE_FOREIGN_TYPE_INACCESSIBLE 印一行）；MixinMerge 对 ldc 本族类且 public 放行，NEW/CHECKCAST/INSTANCEOF/ANEWARRAY 与包私有类字面量维持拒绝；InjectionEngine 接线（接口采纳在输出校验之前）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2429,6 +2434,7 @@
     "src/test/java/dev/unimute/inject/InjectionGroupEngineTest.java" : [ "groupMaxExceededWithdrawsEveryAppliedRowOfTheClass", "groupMinUnmetWithdrawsEveryAppliedRowOfTheClass", "groupMinZeroIsRefusedAtParseTimeLikeUpstream", "groupWhoseMembersAllLandIsApplied", "handlerWithoutGroupAnnotationIsNotPartOfAnyGroup", "method", "unsetMinStillRequiresOneInjectionLikeUpstreamGetMinRequired" ],
     "src/test/java/dev/unimute/inject/InjectionPlanParserTest.java" : [ "accessorGetterProducesFieldPlan", "accessorHandlerShapeThatIsNeitherGetterNorSetterIsRejected", "accessorWithoutExplicitFieldNameAndWithoutAUsablePrefixIsRejected", "accessorWithoutExplicitFieldNameIsDerivedFromTheMethodPrefix", "atKindUnsupportedByThisAnnotationIsRejected", "atShiftOutsideTheVocabularyIsRejected", "bareNameWithNoOverloadIsAModFault", "classWithoutMixinAnnotationIsRejected", "declarationAnnotationIsNotTreatedAsInjection", "injectAtShiftIsReadIntoTheInjectionPoint", "injectBareNameSelectorExpandsToEveryOverload", "injectHeadProducesPlanWithTargetMethodDescriptorAndAt", "injectJumpProducesJumpPlan", "injectRemapElementIsInert", "injectSliceIsCarriedIntoThePlan", "injectTargetClassAbsentIsRejected", "injectTargetMethodAbsentIsRejected", "injectUnknownAtLiteralIsRejected", "injectWithoutAtDefaultsToHead", "injectWithoutSliceCarriesNoWindow", "mixinWithoutTargetsIsRejected", "modifyArgIndexElementIsRejected", "modifyArgInvokeKeepsAtOrdinal", "modifyConstantWithNonConstantAtKindIsRejected", "modifyVariableIndexSelectorIsRejected", "modifyVariableStoreProducesPlan", "oneRejectedHandlerDoesNotDiscardTheOthers", "overwriteTargetMethodAbsentIsRejected", "overwriteUsesHandlerMethodAsTarget", "plansAreSortedByTargetClassRegardlessOfDeclarationOrder", "redirectInvokeProducesPlanWithAtTarget", "redirectInvokeWithoutTargetIsRejected", "sliceEndpointWithUnsupportedKindIsRejected", "unmappedMethodAnnotationIsRejected" ],
     "src/test/java/dev/unimute/inject/InjectionSurfaceWriterTest.java" : [ "artifactNameCannotEscapeTheDirectory", "noDirectoryWritesNothingAndSaysSo", "theRealReaderSeesTheSameRewritesWeWrote" ],
+    "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java" : [ "aClassMixinWhoseHostIsAClassAddsTheInterfaceTheSameWay", "aClassWithoutTheMixinAnnotationTouchesNothing", "aPrivateParentInterfaceIsRefusedInsteadOfCopied", "accessOf", "anInterfaceMixinAddsItsParentInterfaceToTheHostInterface", "anInterfaceTheHostAlreadyHasIsNotAddedTwice", "visit", "write" ],
     "src/test/java/dev/unimute/inject/InvokerFactoryShapeTest.java" : [ "eachCaseSynthesizesItsOwnHost", "handlerReturningSomeOtherTypeIsRefusedWithTheSameCode", "nonStaticHandlerForAConstructorFactoryIsRefusedWithThatExactCode", "wellShapedStaticFactoryIsApplied" ],
     "src/test/java/dev/unimute/inject/LandingTristateTest.java" : [ "chosenSideWinsAndLoserIsRecordedWithTheChoice", "differentCodeWithoutChoiceRefusesAndNamesTheFirstDiff", "falsificationOneOperandApartIsNeverMerged", "handledBy", "handlerMethodsWritten", "sameCodeIsHeldOnceAndBothApiNamesSurvive", "uncomputablePayloadIsALoaderDefectNotAConflict" ],
     "src/test/java/dev/unimute/inject/LedgerDetailFormatTest.java" : [ "everyMappedCodeProducesNoLeadingWhitespace", "taggedCodePrefixesClauseAndKeepsDetailIntact", "untaggedCodeLeavesDetailUntouched" ],
@@ -2482,6 +2488,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java" : [ "aHandlerMergedIntoAClassHostStaysAClassMember", "aHandlerMergedIntoAnInterfaceHostIsRegisteredAsAnInterfaceMember" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java" : [ "probe", "theInterfaceOfTheMixinReachesTheHostTogetherWithItsImplementation", "visit", "withoutTheInterfaceOnTheMixinTheHostDoesNotImplementIt" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" : [ "aMemberNamedWithItsDescriptorIsRefusedAtTheCommonExit", "anOrdinaryLegalNamePassesTheSameExit", "twoMixinsWithTheSameHandlerSignatureBothGetLegalNames" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" : [ "aClassLiteralOfANonPublicMixinIsStillRefused", "aClassLiteralOfAPublicMixinIsMergedAndResolvableAtRuntime", "aTypeInstructionOnTheMixinClassIsStillRefused", "run", "visitLdcInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" : [ "anExplicitOrdinalInjectsExactlyOneSite", "handlerCalls", "visitMethodInsn", "withoutOrdinalEveryMatchingCallSiteGetsTheInjection" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointFirstMatchTest.java" : [ "call", "multiCandidateEndpointTakesTheFirstAndSaysWhichOne", "singleCandidateEndpointWritesNoSelectionNote" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointUniquenessTest.java" : [ "call", "endpointMatchingNothingIsRefusedAsUnmatched", "endpointMatchingSeveralInstructionsIsRefusedWithEveryCandidateListed", "memberName", "uniqueEndpointPairIsApplied" ],
@@ -4385,6 +4392,9 @@
     "path" : "src/test/java/dev/unimute/inject/InjectionSurfaceWriterTest.java",
     "sha256" : "f6c8cfde3b3bfee13255a5907f6dc7711670d9f1666463b617ddf0f00a046d53"
   }, {
+    "path" : "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java",
+    "sha256" : "cbf926832ee386b108beae968c8717b1e67df4c62bbfa17da4da499521876a10"
+  }, {
     "path" : "src/test/java/dev/unimute/inject/InvokerFactoryShapeTest.java",
     "sha256" : "bba14c84df8b83075585b8cc8eb2fad215a93732b2d2c615ac88d69628e86580"
   }, {
@@ -4543,6 +4553,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java",
     "sha256" : "16622dc4a6d98e0efbb4c2fc316db61c263d34bcd4be8abc7f6fded9c3ad0344"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java",
+    "sha256" : "74baef2c1930d0bf9a92fe15ad68f6d8237824e37a4f73089ff0d595cb5a4bf0"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java",
     "sha256" : "c49edbed533df9562eae0b265939d7e962293f18a74d8ec80b0c30e93b125034"
