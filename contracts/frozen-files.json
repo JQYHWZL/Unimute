@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.418",
+  "frozenVersion" : "1.2.419",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#868：闭包式重做「构造器段的引用（方法/字段/lambda）必须与段一起搬」——修掉 lambda$new$1 的 NoSuchMethodError 与 8 条误拒；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java" ],
+    "reason" : "#870：把「写 final 字段」的判据从只覆盖 static 扩到实例侧——@Mutable 时摘宿主 ACC_FINAL 并留台账，没标则 MERGE_FINAL_FIELD_WRITE 拒绝；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -2003,6 +2003,11 @@
     "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#870：把「写 final 字段」的判据从只覆盖 static 扩到实例侧——@Mutable 时摘宿主 ACC_FINAL 并留台账，没标则 MERGE_FINAL_FIELD_WRITE 拒绝；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2566,6 +2571,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java" : [ "aHostWithoutAnInitialiserGainsOneCarryingTheMergedBody", "aStaticInitialiserThatUsesLocalSlotsIsRefusedWithItsOwnCode", "frames", "invokeHostInited", "invokeNames", "mergingTheSameMixinTwiceInlinesTheBodyOnce", "theStaticInitialiserOfTheMixinRunsInsideTheHostInitialiser", "visitFieldInsn", "visitFrame", "visitMaxs", "withoutTheStaticInitialiserTheSameFixtureReadsNullAndThrows" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" : [ "aHandlerTouchingItsOwnPackagePrivateFieldDoesNotForkTheMixinIntoACopy", "aRealForeignPrivateTypeInTheSameFixtureIsStillConformed", "run", "visitFieldInsn", "visitMethodInsn", "visitTypeInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java" : [ "aHandlerWritingItsOwnNonFinalFieldIsMerged", "aShadowWriteWithMutableIsHonouredByDroppingTheHostFieldFinal", "aShadowWriteWithoutMutableIsRefused", "finalBitOf", "hostFieldFlags", "hostFieldIsFinal", "writeMethod" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java" : [ "aMutableShadowedInstanceFinalFieldLosesFinalAndTheMergeLands", "aNonMutableShadowedInstanceFinalFieldIsRefusedWithItsOwnCode", "fieldAccess" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java" : [ "aPackagePrivateInterfaceIsRefusedWithItsOwnCode", "droppingTheCopyFailsTheLinkInsteadOfSilentlyRunning", "runHandler", "theCopyKeepsTheAccessFlagsOfTheSourceInsteadOfWideningThem", "theMergedBodyStopsReferringToTheModLoaderPrivateType", "theMergedHandlerRunsWithTheCopyInTheHostLoader", "visit", "visitFieldInsn", "visitMethodInsn", "visitTypeInsn", "withoutTheModuleClassTableTheSameFixtureThrowsTheOriginalIllegalAccessError", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" : [ "aMemberDeclaredOnlyInTheModuleClassTableIsResolvedAndRemappedToTheHost", "aMemberNobodyDeclaresSaysEveryLinkHadBytes", "aMemberWhoseChainHasNoBytesSaysHowFarWeProbed", "anInvokeInterfaceKeepsTheInterfaceAsOwner", "visitMethodInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java" : [ "theInstanceActuallyWorksAfterMerging", "theSyntheticLambdaIsCarriedAndTheHandlePointsAtTheHost", "visitInvokeDynamicInsn" ],
@@ -4668,6 +4674,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java",
     "sha256" : "ca39728d6b458415632040123228ca50ea99bc30d3171521ae27c765ef0843c5"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java",
+    "sha256" : "969ac544995547c62445ea5dedb02db953f3090bacf8af83ed02c7bdc2b4ca90"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java",
     "sha256" : "61534269ce5df0c564fe333a166d5c9087061b8894a8863d7d2c48b8dc6971d0"

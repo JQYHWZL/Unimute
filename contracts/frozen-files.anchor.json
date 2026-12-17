@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "78473827a4197cc807a01bb17405316122eaab9b5db585e20dacc17e13df9caa",
+  "sha256" : "92c45e43e87860adb435aa4e062606be44fbcd0fd61269970bb648c2d1371c22",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#868：闭包式重做「构造器段的引用（方法/字段/lambda）必须与段一起搬」——修掉 lambda$new$1 的 NoSuchMethodError 与 8 条误拒；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.418"
+  "lastChangeReason" : "#870：把「写 final 字段」的判据从只覆盖 static 扩到实例侧——@Mutable 时摘宿主 ACC_FINAL 并留台账，没标则 MERGE_FINAL_FIELD_WRITE 拒绝；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.419"
 }

@@ -4308,5 +4308,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java" ],
     "removed" : [ ],
     "reason" : "#868：闭包式重做「构造器段的引用（方法/字段/lambda）必须与段一起搬」——修掉 lambda$new$1 的 NoSuchMethodError 与 8 条误拒；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java；挂 CLS-004"
+  }, {
+    "seq" : 392,
+    "version" : "1.2.419",
+    "manifestSha256" : "92c45e43e87860adb435aa4e062606be44fbcd0fd61269970bb648c2d1371c22",
+    "anchorSha256" : "9c9d5bd3564303149a458f3372dc36e620668248a68a26e8fe7d9cd9e20d1860",
+    "previousEntrySha256" : "e933cd0f13ead632572e34fec18e32c6c12a94cbc9d1257ea4e3da9c365692d5",
+    "commit" : "ee92001540db5c447598c63a2e5f70d16f5025f3",
+    "parentCommit" : "e25d158b2dc9dc6e4442caaa10d5cdd58760e31c",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java" ],
+    "removed" : [ ],
+    "reason" : "#870：把「写 final 字段」的判据从只覆盖 static 扩到实例侧——@Mutable 时摘宿主 ACC_FINAL 并留台账，没标则 MERGE_FINAL_FIELD_WRITE 拒绝；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java；挂 CLS-004"
   } ]
 }
