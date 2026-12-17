@@ -4296,5 +4296,17 @@
     "changed" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java", "src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java" ],
     "removed" : [ ],
     "reason" : "两笔合并（逐条）：一 #865 <init> 的字段初始化段接进宿主构造器（上游 attachFields 同形，新增 MixinInstanceInitTest）；二 #864 真 TOML 文件的三条结局 + 文件监听改在纠正与回写之后挂（修自触发重读竞态），并登记 ConfigFileTypeHandler#watch；#851 让出本批（它与 #864 同带 handoffs/shim-surface-fill-baseline.txt 基线，两份数会打架），由 182 在 #866 合入后的新 main 上重算；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java、src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java；挂 CLS-004"
+  }, {
+    "seq" : 391,
+    "version" : "1.2.418",
+    "manifestSha256" : "78473827a4197cc807a01bb17405316122eaab9b5db585e20dacc17e13df9caa",
+    "anchorSha256" : "4d622b7614c75a275cb2c481881d830eb16949b659af092ce8e4e0812720effc",
+    "previousEntrySha256" : "46e08e0b739368db72bcba44053a11fb10a7a1f28be46a804130f745488e7097",
+    "commit" : "d69f4b578e2dcf703591544e875987ae87a2ffad",
+    "parentCommit" : "f82e0fe0f8820da771326ee1b0da21bef3e0c8ad",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java" ],
+    "removed" : [ ],
+    "reason" : "#868：闭包式重做「构造器段的引用（方法/字段/lambda）必须与段一起搬」——修掉 lambda$new$1 的 NoSuchMethodError 与 8 条误拒；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java；挂 CLS-004"
   } ]
 }
