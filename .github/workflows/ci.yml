@@ -517,6 +517,13 @@ jobs:
       # 产物按内容寻址（`<源 jar 名>-<命名空间>-<sha8>.jar`），指纹由 `scripts/host-index.sh` 打印成
       # `HOST_INDEX ok …` 行并写进 `index-pins.txt`，随 artifact 一起上传。
       # 两种索引都产：Fabric 侧制品读 intermediary、Forge/NeoForge 侧读 mojmap。
+      # 成员覆盖这条闸门的条件键在 `steps.build`（**编译那一步**，不是整个 job）：测试红时它照跑（`always()`
+      # + 编译成功），只有编译没成功时它才不跑——那时的输入（loader-dist / version-json / mojang inputs）本身不成立，
+      # 无条件跑只会派生出一条「像索引缺陷」的假失败（噪声掩盖真因），所以条件不改成无条件。
+      # 但「跳过」必须可读：否则读者分不清「没差异」与「没跑」。这一行只在编译没成功时落一条显式记录，不增失败面。
+      - name: "Host index skipped (compile not green)"
+        if: always() && steps.build.outcome != 'success'
+        run: echo "HOST_INDEX_SKIPPED reason=compile-not-success build.outcome=${{ steps.build.outcome }}"
       - name: "Host index (intermediary + mojmap, content-addressed)"
         if: always() && steps.build.outcome == 'success'
         run: |

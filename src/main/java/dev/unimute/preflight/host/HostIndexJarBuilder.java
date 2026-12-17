@@ -28,6 +28,7 @@ import java.util.zip.ZipOutputStream;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
@@ -88,6 +89,15 @@ public final class HostIndexJarBuilder {
      * 附逐包差额清单（哪个包、少哪几个类名），不许只报一个总数。
      */
     public static final String COVERAGE_GAP_CODE = "HOST_INDEX_COVERAGE_GAP";
+
+    /**
+     * 产物里某个类方法/字段条数少于源 jar 时的码。
+     *
+     * <p>与 {@link #COVERAGE_GAP_CODE} 是一对：那条管「类在不在」，这条管「**类里面还有什么**」。
+     * 只有类级闸门时，一个只剩名字、成员表全空的类会安静通过——它在索引里长得像个正常类，
+     * 下游按名字找成员必然落空，而落空的结论会被写成「模组声明不存在」。
+     */
+    public static final String MEMBER_GAP_CODE = "HOST_INDEX_MEMBER_GAP";
 
     /**
      * 垫片类清单：一个类一行（点分、升序）。
@@ -604,6 +614,34 @@ public final class HostIndexJarBuilder {
         entries.put(PACKAGE_LEDGER_ENTRY, ledger.tsv());
         // 只数 .class 条目：这时 entries 里已经混进了对照表（TSV），把它丢进 ClassReader 会直接炸。
         int syntheticMembers = syntheticMembers(classOnly(entries));
+        // 产物侧的三个数：`members.product` 是**整份产物**的成员数（含 overlay 与垫片）；
+        // `members.product.from.source` 只数**来自本次源 jar 的那些类**；`members.product.extra.from.source`
+        // 是这些类里「源没声明、产物却有」的那部分（overlay 增补 / 桥接），**它是正常现象，不是失败**。
+        // 只给整份产物一个数、然后拿它跟源总数求相等，会让任何合法增补都红——而红的时候读起来像「索引缺成员」。
+        Map<String, Set<String>> emittedMembers = memberKeys(entries);
+        long productMemberCount = 0;
+        for (Set<String> keys : emittedMembers.values()) {
+            productMemberCount += keys.size();
+        }
+        long productMembersFromSource = 0;
+        long productExtraFromSource = 0;
+        long productMissingFromSource = 0;
+        for (SourceClass sourceClass : sources.values()) {
+            String mapped = naming.classNameOrSame(sourceClass.name());
+            Set<String> expected = expectedMemberKeys(naming, sourceClass);
+            Set<String> emitted = emittedMembers.getOrDefault(mapped, Set.of());
+            productMembersFromSource += emitted.size();
+            for (String key : expected) {
+                if (!emitted.contains(key)) {
+                    productMissingFromSource++;
+                }
+            }
+            for (String key : emitted) {
+                if (!expected.contains(key)) {
+                    productExtraFromSource++;
+                }
+            }
+        }
         int methodsWithCode = methodsWithCode(classOnly(entries));
         String provenanceText = new String(provenance(
                         source,
@@ -643,6 +681,13 @@ public final class HostIndexJarBuilder {
                 // 「没印」与「印了 0」在报表里是两件事。
                 + "source.packages.short=" + ledger.gaps().size() + "\n"
                 + "source.package.ledger.sha256=" + sha256Of(ledger.tsv()) + "\n"
+                // 产物侧的三个成员数与源侧那条（total.members）并列：分开写才是对账，
+                // 「成员都在」这句话本身不是证据。判据是**源每一条成员都能在产物里找到**（missing=0），
+                // 不是两个总数相等——产物多出来的那部分（overlay/桥接增补）单列成 extra，正常且可见。
+                + "members.product=" + productMemberCount + "\n"
+                + "members.product.from.source=" + productMembersFromSource + "\n"
+                + "members.product.extra.from.source=" + productExtraFromSource + "\n"
+                + "members.source.missing=" + productMissingFromSource + "\n"
                 // 合成成员（lambda 体 / bridge）必须留在索引里，且**数得出来**：模组用 @Inject/@Redirect 打
                 // lambda 体是常见手法，索引里没有它们，这一类注入在我们的视野里根本不存在，
                 // 症状却写成「模组请求的成员不存在」——把我们的债记到模组头上。0 也要印。
@@ -1783,6 +1828,65 @@ public final class HostIndexJarBuilder {
     }
 
     /**
+     * 源类在**本产物命名空间**里应该出现的成员键：方法 {@code name+descriptor}、字段 {@code name:descriptor}。
+     *
+     * <p>与 {@code emit()} 用的是同一套换算（同一个 {@link HostNameMappings}），否则比出来的是两套名字：
+     * 源侧 {@code a(Lacq;)V}、产物侧 {@code method_40266(Lnet/minecraft/class_6862;)Ljava/util/Optional;}，
+     * 直接比集合会把每一条都算成「缺」。
+     */
+    private static Set<String> expectedMemberKeys(HostNameMappings naming, SourceClass sourceClass) {
+        Set<String> keys = new TreeSet<>();
+        for (SourceMember method : sourceClass.methods()) {
+            String text = method.text();
+            int paren = text.indexOf('(');
+            keys.add(naming.methodName(sourceClass.name(), text.substring(0, paren), text.substring(paren))
+                    + naming.remapDescriptor(text.substring(paren)));
+        }
+        for (SourceMember field : sourceClass.fields()) {
+            String text = field.text();
+            int colon = text.indexOf(':');
+            keys.add(naming.fieldName(sourceClass.name(), text.substring(0, colon), text.substring(colon + 1))
+                    + ":" + naming.remapDescriptor(text.substring(colon + 1)));
+        }
+        return keys;
+    }
+
+    /**
+     * 产物字节里每个类声明的成员键（方法 {@code name+descriptor}、字段 {@code name:descriptor}），按内部类名索引。
+     *
+     * <p>为什么是集合而不是条数：条数相等可以掩盖「丢一条、补一条」，而成员查询按「名字 + 描述符」定位，
+     * 丢的那条正好会被读成「模组声明不存在」。
+     */
+    private static Map<String, Set<String>> memberKeys(Map<String, byte[]> entries) {
+        Map<String, Set<String>> keys = new TreeMap<>();
+        for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
+            if (!entry.getKey().endsWith(CLASS_SUFFIX)) {
+                continue;
+            }
+            Set<String> members = new TreeSet<>();
+            new ClassReader(entry.getValue()).accept(
+                    new ClassVisitor(Opcodes.ASM9) {
+                        @Override
+                        public MethodVisitor visitMethod(
+                                int access, String name, String descriptor, String signature, String[] exceptions) {
+                            members.add(name + descriptor);
+                            return null;
+                        }
+
+                        @Override
+                        public FieldVisitor visitField(
+                                int access, String name, String descriptor, String signature, Object value) {
+                            members.add(name + ":" + descriptor);
+                            return null;
+                        }
+                    },
+                    ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            keys.put(entry.getKey().substring(0, entry.getKey().length() - CLASS_SUFFIX.length()), members);
+        }
+        return keys;
+    }
+
+    /**
      * 产物里带 {@code ACC_SYNTHETIC} 的方法数（lambda 体、bridge、编译器生成体）。
      *
      * <p>从**落盘前**的条目字节里数，与 {@code source.shim.classes} 同一口径：这一格是「我们有没有
@@ -1808,8 +1912,7 @@ public final class HostIndexJarBuilder {
         return total[0];
     }
 
-    private static int methodsWithCode(Iterable<byte[]> classes) {
-        int[] count = new int[1];
+    private static int methodsWithCode(Iterable<byte[]> classes) {        int[] count = new int[1];
         for (byte[] bytes : classes) {
             // 列表来自我们自己的条目表，元素不可能是 null；真为 null 就是建表时漏了值，
             // 跳过它会把「这个类没有 Code」写成事实——那是把缺陷记成结论。
@@ -1957,24 +2060,30 @@ public final class HostIndexJarBuilder {
     }
 
     /**
-     * 产物对源 jar 的类覆盖：<b>逐类在场 + 逐包不少于源</b>，两栏缺一不可。
+     * 产物对源 jar 的覆盖，两栏：<b>逐类在场 + 逐包不少于源</b>（{@link #COVERAGE_GAP_CODE}），
+     * 以及<b>每个类的成员条数不少于源</b>（{@link #MEMBER_GAP_CODE}）。
      *
-     * <p>为什么产品里必须有这道闸门：索引少收一个类，下游看到的是「模组请求的类不存在」，而那句话会被
-     * 记到模组头上——本仓库为这个形态付过一次代价。此前没有任何一步把「源 jar 有几个类、产物有几个」
-     * 对起来，于是「收漏了」与「源里本来就没有」在产物里长得一模一样。
+     * <p>为什么产品里必须有这道闸门：索引少收一个类、或收了个只剩名字的空壳类，下游看到的是
+     * 「模组请求的类/成员不存在」，而那句话会被记到模组头上——本仓库为这个形态付过代价。此前没有任何一步把
+     * 「源 jar 有几个类、几个成员，产物有几个」对起来，于是「收漏了」与「源里本来就没有」在产物里长得一模一样。
+     *
+     * <p>两栏分开的理由：只做类级时，一个成员表全空的类会安静通过（类在、名字对，就是没有成员）；
+     * 只做成员级时，类整个缺失只会反映成「这个名字查不到」，点不出是哪个源类没进来。
      *
      * @param sourceJar  源 jar（客户端 jar，或客户端 jar 与库合并后的合成源）
      * @param productJar 索引产物；读的是落盘文件，不是生成器手里那份
-     * @throws IllegalStateException 带 {@link #COVERAGE_GAP_CODE}，正文逐包列出缺类
+     * @throws IllegalStateException 带 {@link #COVERAGE_GAP_CODE} 或 {@link #MEMBER_GAP_CODE}
      */
     public static void verifyCoverage(Path sourceJar, Path productJar, HostNameMappings naming) throws IOException {
         Objects.requireNonNull(naming, "命名空间对照不得为空");
         SourceScan scan = scanSource(requireFile(sourceJar, "sourceJar"));
-        verifyCoverage(scan.classes(), naming, entryNames(requireFile(productJar, "productJar")));
+        verifyCoverage(scan.classes(), naming, productMemberKeys(requireFile(productJar, "productJar")));
     }
 
     private static void verifyCoverage(
-            Map<String, SourceClass> sources, HostNameMappings naming, Set<String> productEntries) {
+            Map<String, SourceClass> sources, HostNameMappings naming, Map<String, Set<String>> product) {
+        Set<String> productEntries = new TreeSet<>();
+        product.keySet().forEach(name -> productEntries.add(name + CLASS_SUFFIX));
         PackageLedger ledger = packageLedger(sources, naming, productEntries);
         if (!ledger.gaps().isEmpty()) {
             for (String row : ledger.rows()) {
@@ -1982,19 +2091,92 @@ public final class HostIndexJarBuilder {
             }
             throw new IllegalStateException(ledger.describeGap());
         }
-    }
-
-    /** 一个 jar 的条目名（不含目录条目）：产物侧的包计数只读这个，不解析字节。 */
-    private static Set<String> entryNames(Path jar) throws IOException {
-        Set<String> names = new TreeSet<>();
-        try (ZipFile zip = new ZipFile(jar.toFile())) {
-            for (ZipEntry entry : Collections.list(zip.entries())) {
-                if (!entry.isDirectory()) {
-                    names.add(entry.getName());
+        // 成员这一栏的判据是**包含**：源每一条成员（映射到本产物命名空间后）都要在产物里找得到，少一条才红。
+        // 产物多出来的那部分单列成 extra 并打印——overlay 增补、桥接、合成体都是正常现象，
+        // 把它当失败会让任何合法增补都红，而红的时候读起来像「索引缺成员」，比假绿更难查。
+        Map<String, List<String>> memberGaps = new TreeMap<>();
+        Map<String, Integer> extraByPackage = new TreeMap<>();
+        long sourceMembers = 0;
+        long extraMembers = 0;
+        for (SourceClass sourceClass : sources.values()) {
+            String mapped = naming.classNameOrSame(sourceClass.name());
+            Set<String> expected = expectedMemberKeys(naming, sourceClass);
+            Set<String> emitted = product.getOrDefault(mapped, Set.of());
+            sourceMembers += expected.size();
+            for (String key : expected) {
+                if (!emitted.contains(key)) {
+                    memberGaps
+                            .computeIfAbsent(packageOf(mapped), packageName -> new ArrayList<>())
+                            .add(mapped + "#" + key);
+                }
+            }
+            for (String key : emitted) {
+                if (!expected.contains(key)) {
+                    extraMembers++;
+                    extraByPackage.merge(packageOf(mapped), 1, Integer::sum);
                 }
             }
         }
-        return names;
+        if (extraMembers > 0) {
+            System.out.println("members.extra.from.source=" + extraMembers + " by.package=" + extraByPackage);
+        }
+        if (!memberGaps.isEmpty()) {
+            throw new IllegalStateException(describeMemberGap(memberGaps, sourceMembers, extraMembers));
+        }
+    }
+
+    /** 成员差额的人话版本：哪个包、哪个类、源几条 / 产物几条（每包最多列 20 条，其余写数量）。 */
+    private static String describeMemberGap(
+            Map<String, List<String>> gaps, long sourceMembers, long extraMembers) {
+        int missing = gaps.values().stream().mapToInt(List::size).sum();
+        StringBuilder text = new StringBuilder(MEMBER_GAP_CODE)
+                .append(": 产物里有 ")
+                .append(missing)
+                .append(" 条源成员找不到（源成员 ")
+                .append(sourceMembers)
+                .append(" 条；产物多出来的 ")
+                .append(extraMembers)
+                .append(" 条不计入失败）。逐包差额 = [");
+        boolean first = true;
+        for (Map.Entry<String, List<String>> gap : gaps.entrySet()) {
+            if (!first) {
+                text.append("; ");
+            }
+            first = false;
+            text.append(gap.getKey()).append(' ');
+            List<String> names = gap.getValue();
+            List<String> shown = names.subList(0, Math.min(20, names.size()));
+            text.append(String.join(", ", shown));
+            if (names.size() > shown.size()) {
+                text.append(" 其余 ").append(names.size() - shown.size()).append(" 条略");
+            }
+        }
+        return text.append(']').toString();
+    }
+
+    /** 一个 jar 的条目名（不含目录条目）：产物侧的包计数只读这个，不解析字节。 */
+    /**
+     * 产物里每个类声明的方法与字段条数：读的是落盘字节，不解析我们自己的模型。
+     *
+     * <p>只给条目名不够：「类在」与「类里还有成员」是两件事，而后者才决定下游能不能按名字找到成员。
+     */
+    /**
+     * 产物里每个类的成员键集合（方法 {@code name+descriptor}、字段 {@code name:descriptor}）：读落盘字节。
+     */
+    private static Map<String, Set<String>> productMemberKeys(Path jar) throws IOException {
+        Map<String, byte[]> classes = new TreeMap<>();
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            for (ZipEntry entry : Collections.list(zip.entries())) {
+                String name = entry.getName();
+                if (entry.isDirectory() || !name.endsWith(CLASS_SUFFIX) || name.startsWith(JAR_METADATA_PREFIX)) {
+                    continue;
+                }
+                try (InputStream input = zip.getInputStream(entry)) {
+                    classes.put(name, input.readAllBytes());
+                }
+            }
+        }
+        return memberKeys(classes);
     }
 
     /** 内部名所在包；默认包（没有 {@code /}）单独一档，免得被并进空串后消失。 */

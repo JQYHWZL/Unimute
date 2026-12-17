@@ -40,7 +40,7 @@ class InterfaceMixinAdoptionTest {
         Map<String, byte[]> mixins = Map.of(MIXIN, mixin(true, List.of(EXTRA)));
         Map<String, byte[]> hosts = Map.of(HOST, host(true, List.of()));
 
-        InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of());
+        InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of(EXTRA, emptyInterface()), Map.of());
 
         assertEquals(List.of(EXTRA), interfacesOf(result.hosts().get(HOST)),
                 "宿主接口的 extends 列表里要出现混入类声明的那条父接口，实际 " + interfacesOf(result.hosts().get(HOST)));
@@ -57,7 +57,7 @@ class InterfaceMixinAdoptionTest {
         Map<String, byte[]> mixins = Map.of(MIXIN, mixin(true, List.of(EXTRA)));
         Map<String, byte[]> hosts = Map.of(HOST, host(false, List.of()));
 
-        InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of());
+        InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of(EXTRA, emptyInterface()), Map.of());
 
         assertEquals(List.of(EXTRA), interfacesOf(result.hosts().get(HOST)),
                 "类宿主走的是同一条路（implements），实际 " + interfacesOf(result.hosts().get(HOST)));
@@ -68,7 +68,7 @@ class InterfaceMixinAdoptionTest {
         Map<String, byte[]> mixins = Map.of(MIXIN, mixin(true, List.of(EXTRA)));
         Map<String, byte[]> hosts = Map.of(HOST, host(true, List.of(EXTRA)));
 
-        InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of());
+        InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of(EXTRA, emptyInterface()), Map.of());
 
         assertTrue(result.hosts().isEmpty(), "已经有的接口不许重复挂（重复会改类头字节、也会让台账说谎）");
         assertTrue(result.lines().isEmpty(), "没有改动就不该有行");
@@ -81,7 +81,7 @@ class InterfaceMixinAdoptionTest {
         hosts.put(HOST, host(true, List.of()));
         hosts.put(HIDDEN, rawInterface(HIDDEN, 0, List.of()));
 
-        InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of());
+        InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of(EXTRA, emptyInterface()), Map.of());
 
         assertTrue(result.hosts().isEmpty(), "包私有父接口不挂：副本会是第二个 Class，模组侧 instanceof 当场分叉");
         assertEquals(1, result.lines().size(), "拒绝也要留一行，实际 " + result.lines());
@@ -96,7 +96,7 @@ class InterfaceMixinAdoptionTest {
         Map<String, byte[]> mixins = Map.of(MIXIN, mixin(false, List.of(EXTRA)));
         Map<String, byte[]> hosts = Map.of(HOST, host(true, List.of()));
 
-        InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of());
+        InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of(EXTRA, emptyInterface()), Map.of());
 
         assertTrue(result.hosts().isEmpty() && result.lines().isEmpty(),
                 "没有 @Mixin 的类不是注入源，一个字节都不许动");
@@ -109,6 +109,16 @@ class InterfaceMixinAdoptionTest {
         return asInterface ? rawInterface(HOST, Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT, interfaces)
                 : classFile(HOST, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "java/lang/Object", interfaces,
                         List.of(), null);
+    }
+
+    /**
+     * 空的 public 接口：采纳侧现在要读接口的抽象方法判「有没有人提供」，所以夹具必须把字节交出来。
+     *
+     * <p>空接口没有被要求实现的方法，因此这一格不影响本文件五条用例的判据（它们判的是挂不挂、挂几条、
+     * 拒绝与否），只是把「接口字节」补上。
+     */
+    private static byte[] emptyInterface() {
+        return rawInterface(EXTRA, Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT, List.of());
     }
 
     private static byte[] rawInterface(String name, int access, List<String> interfaces) {

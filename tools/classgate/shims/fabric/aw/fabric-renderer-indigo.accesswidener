@@ -1,0 +1,9 @@
+accessWidener	v2	intermediary
+accessible	class	net/minecraft/class_846$class_851$class_4578
+accessible	class	net/minecraft/class_846$class_851$class_4578$class_7435
+accessible	class	net/minecraft/class_778$class_780
+accessible	field	net/minecraft/class_778$class_780	field_4196	[F
+accessible	field	net/minecraft/class_778$class_780	field_4194	[I
+accessible	method	net/minecraft/class_778	method_3364	(Lnet/minecraft/class_1920;Lnet/minecraft/class_2680;Lnet/minecraft/class_2338;[ILnet/minecraft/class_2350;[FLjava/util/BitSet;)V
+accessible	method	net/minecraft/class_846$class_851	method_3655	(Lnet/minecraft/class_287;)V
+accessible	method	net/minecraft/class_918	method_23182	(Lnet/minecraft/class_1087;Lnet/minecraft/class_1799;IILnet/minecraft/class_4587;Lnet/minecraft/class_4588;)V
