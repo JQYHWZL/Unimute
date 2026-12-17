@@ -19,6 +19,9 @@ import net.minecraft.class_2960;
  * 后果要说清：**模组在 {@code init()} 之前登记的自定义加载器进不了表**，而
  * {@link ForgeTextureMetadata} 在 {@code .mcmeta} 里查到查不到那个名字时按上游口径抛
  * {@code JsonSyntaxException}——所以这条缺口不会静默。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class TextureAtlasSpriteLoaderManager {
 

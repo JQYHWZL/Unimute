@@ -35,6 +35,9 @@ import net.minecraftforge.common.MinecraftForge;
  * {@code screen.renderWithTooltip(...)}；我们的客户端还没有屏幕渲染管线与这两个事件类型。
  * 抛而不是空转：空转会让「模组挂的渲染事件一次都没触发」表现成画面少东西，却没有任何一行证据。
  * 这段能力缺口已登记进本轮报告，等待 L5 的屏幕事件面落地后改真实现。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class ForgeHooksClient {
 

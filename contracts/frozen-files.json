@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.406",
+  "frozenVersion" : "1.2.407",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "361o 修正：RegistryBridgeFailedInitTest 的「第二次取用」前提要真的触发初始化——getDeclaredFields 不触发 <clinit>，改成读一个静态字段；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java；挂 CLS-004",
-    "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java（dab3d70d68d70b574bbe166533980d94dacc1ef422716f16f7b92e3275d25a4c → 7e8e447c4954f8b445f4a156b37b5cc7911ff5a34bc87dda64d589046d97bfdc）" ],
+    "reason" : "一次大冻吸收 9 笔（映射表 1.21.1 随仓 / xver 落点与守卫 / 337 个垫片 javadoc 分档 / ItemStack getCapability 第一批 / TickTime 成员走补丁表 / 成员名上溯 / mod-first 用例输入文档 / 宿主优先级不变量文档 / 成员投影两入口同答案）；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java、src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java、src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java、src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java；#834 因与 #831 同改 src/main/java/net/minecraftforge/fml/ModList.java 剔除到下一批；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java", "src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java", "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java", "src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1943,6 +1943,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java（dab3d70d68d70b574bbe166533980d94dacc1ef422716f16f7b92e3275d25a4c → 7e8e447c4954f8b445f4a156b37b5cc7911ff5a34bc87dda64d589046d97bfdc）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "一次大冻吸收 9 笔（映射表 1.21.1 随仓 / xver 落点与守卫 / 337 个垫片 javadoc 分档 / ItemStack getCapability 第一批 / TickTime 成员走补丁表 / 成员名上溯 / mod-first 用例输入文档 / 宿主优先级不变量文档 / 成员投影两入口同答案）；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java、src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java、src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java、src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java；#834 因与 #831 同改 src/main/java/net/minecraftforge/fml/ModList.java 剔除到下一批；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java", "src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java", "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java", "src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2265,6 +2270,7 @@
     "src/test/java/dev/unimute/host/IModInfoSurfaceTest.java" : [ "answersTheFourThingsWeReallyKnow", "assertUnimplemented", "dependenciesAreRealValuesFromTheConversionProduct", "displayVersionIsMavenSemantic", "everythingElseThrowsWithItsOwnCodeAndMemberName", "getModId", "interfaceDeclaresEveryUpstreamMemberWithTheUpstreamReturnType", "isMandatory", "nestedModVersionAndEnumsKeepTheUpstreamShape", "setOwner", "unboundedFieldIsPresentAndUnbounded" ],
     "src/test/java/dev/unimute/host/IndexCoverageTruthTest.java" : [ "aManifestMissingAnEntrySaysIncompleteAndNamesHowMany", "aManifestWhoseEveryEntryResolvedIsTheOnlyThingThatSaysComplete", "anExplicitJarListIsItsOwnManifest", "noManifestAtAllSaysUnknownInsteadOfComplete", "touch" ],
     "src/test/java/dev/unimute/host/IndexHitReportTest.java" : [ "everyRecordedHitLineIsPrintedAndCounted" ],
+    "src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java" : [ "aMemberDeclaredOnTheParentInterfaceIsProjectedThroughTheWalk", "aMemberNobodyDeclaresStaysUnprojectedAndIsNotPretendedToExist", "assumeIndexJar", "install", "projectOne", "reset", "theWalkDoesNotChangeAnythingForAMemberDeclaredOnTheOwnerItself", "visitMethodInsn" ],
     "src/test/java/dev/unimute/host/InjectMethodElementTypeTest.java" : [ "theDefaultIsAnEmptyArrayNotAnEmptyString", "theMethodElementIsAStringArray" ],
     "src/test/java/dev/unimute/host/InjectionWiringBuiltinSectionTest.java" : [ "builtinRefusalsNeverInflateTheModColumn", "builtinSitesAreListedOnceAndStayOutOfTheModRows", "modWithNoMixinConfigCarriesNoInjectionDetail" ],
     "src/test/java/dev/unimute/host/IntermediaryNamesColumnParityTest.java" : [ "remapAndMapClassAgreeOnTheSameName" ],
@@ -2297,6 +2303,7 @@
     "src/test/java/dev/unimute/host/MemberNamespaceFactsTest.java" : [ "overwrittenAccessorAndInvokerMembersAreNotAdditions", "shadowedMembersAreNotAdditions", "theSameBytesWithoutTheAnnotationStayAdditions" ],
     "src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java" : [ "anotherMixinWithAPlanOnTheSameHostDoesNotOpenTheDoor", "factsOnAHostClassWithoutAnAcceptedPlanAreDropped", "reset", "theGateLineIsPrintedEvenWhenNothingWasDropped", "theGateLineReachesStdoutBeforeAnyRefusal", "theSameMixinWithAPlanOnAnotherHostDoesNotOpenTheDoor", "theSamePipelineJudgesOnceAcrossRoundsAndAFreshOneJudgesAgain", "withTheGateOffTheSafetyNetStillFires", "withoutAnyAcceptedPlanNoRenameIsInstalled" ],
     "src/test/java/dev/unimute/host/MemberNamespaceRewriteTest.java" : [ "aCleanRewritePassesVerification", "aMissingDeclarationIsRefusedWithTheAbsentCode", "aStaleReferenceIsRefusedWithTheStaleCode", "anOverloadReferenceIsReportedAsAmbiguousNeverAsStale", "contains", "renamedMemberAndItsCallSiteAreBothRewritten", "reset", "rewriteIsDeterministicForTheSameInput", "withoutAPlanTheSameArrayComesBack" ],
+    "src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java" : [ "bothEntriesAgreeOnAMemberDeclaredOnTheParentInterface", "locate", "project" ],
     "src/test/java/dev/unimute/host/MixinClassBytesAbsentTest.java" : [ "bytesAbsentIsReportedAsTheRegisteredGapWithClassAndConfig", "conversionRefusesTheSameArtifactFirstSoTheHostGapNeverFires" ],
     "src/test/java/dev/unimute/host/ModByteResidueGateTest.java" : [ "aCleanProjectedClassIsPassedWithoutAnyRecord", "aMappedResidueIsRefusedWithClassMemberAndByteOffset", "aResidueIsNotPassedSilently", "aResidueTheTableDoesNotCoverIsNeverRefused", "anUncoveredSrgResidueIsRecordedAsAGapAndLoadingContinues", "describe", "reset", "theGateRefusesAnUnprojectedMappedNameWithEvidence", "theSameSrgResidueIsNotGappedOnceItsTableIsInstalled" ],
     "src/test/java/dev/unimute/host/ModClassLoaderAbsenceReasonTest.java" : [ "bothLayersReasonsSurviveInOneCry" ],
@@ -2418,7 +2425,9 @@
     "src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java" : [ "aSecondPatchOnAnAlreadyPatchedClassIsRefused", "anEmptyPatchListInstallsNothingSoVanillaBytesStayUntouched", "bothPatchesSurviveOneInstallAndTheCapabilityOneSurvivesAlone", "theFourRecipesLandOnTheTwoRootClassesAndNothingElse" ],
     "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java" : [ "aMissingDonorIsRefusedWithTheCodeInsteadOfBeingSkipped", "captureOut", "clearInstalledTable", "targetClassesAreTheTablesTargetClassesVerbatim", "theTableRowReallyLandsTheDonorMemberOnTheTargetClass", "withoutDonorArtifactsNothingIsInstalledAndTheLineSaysSo" ],
     "src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java" : [ "aRealRewritePrintsChangedTrueWithTwoDifferentFingerprints", "aRewriteThatKeepsTheContentPrintsChangedFalseAndDumpsBothSides", "captureOut", "clearSwitchAndTable", "nothingPatchedSaysNoneInsteadOfStayingSilent", "switchOffPrintsNothingAtAll", "theNoneLineAlsoDisappearsWhenTheSwitchIsOff" ],
+    "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java" : [ "capabilityStateIsPerItemStackInstance", "itemStackGrowsExactlyTheTwoGetCapabilityRecipes", "thePatchedItemStackIsAcceptedByTheJvm", "theRecipeKeyIsTheSameTripleShapeForAllThreeRootClasses" ],
     "src/test/java/dev/unimute/host/patch/ProgrammaticDonorLookupTest.java" : [ "patchingTheRealVanillaBytesGrowsTheMemberTheJvmWillSee", "theDonorDeclaresExactlyTheMembersTheTableRowAsksFor", "theLabelResolvesThroughThePublishedNameTablePath", "thePublishedNameTableCoversThePatchTableBecauseOfTheProgrammaticEntry", "theSelfEvidenceLineNamesTargetMemberAndSource", "theTableRowNamesTheProgrammaticDonorAndItsMembers" ],
+    "src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java" : [ "theAllDimensionsScopeIsStatedInTheSummaryLine", "thePatchedHopperReturnsTheVanillaField", "thePatchedServerReturnsTheVanillaTickTimesArray", "theTwoRowsAreInTheTableWithTheUpstreamSignatures" ],
     "src/test/java/dev/unimute/inject/AccessorInvokerEngineTest.java" : [ "accessorGetterIsGeneratedAndReadsTheField", "accessorOnAbsentFieldIsRefusedWithItsOwnCode", "accessorOnFieldWithAnotherDescriptorIsRefusedAsMismatch", "accessorSetterIsGeneratedAndWritesTheField", "invokerFactoryCreatesTheTargetClass", "invokerForwardsArgumentsAndReturnValueToThePrivateMethod", "invokerOnAbsentMethodIsRefusedWithItsOwnCode", "invokerOnMethodWithAnotherDescriptorIsRefusedAsMismatch" ],
     "src/test/java/dev/unimute/inject/AccessorInvokerPlanTest.java" : [ "getterWithoutExplicitNameInflectsTheFieldFromItsPrefix", "invokerOnConstructorTargetsTheConstructorWithVoidReturn", "invokerTargetNameAndDescriptorComeFromTheHandlerItself", "invokerWithoutNameAndWithoutInflectablePrefixIsRejected", "setterWithoutExplicitNameInflectsTheFieldFromItsPrefix", "singleArgumentWithReturnValueIsRejectedAsUpstreamDoes" ],
     "src/test/java/dev/unimute/inject/ArgConfigCountRequirementTest.java" : [ "configBoundAboveTheLandedCountIsRefusedWithBothNumbers", "configBoundSatisfiedByTheLandedCountIsApplied" ],
@@ -3866,6 +3875,9 @@
     "path" : "src/test/java/dev/unimute/host/IndexHitReportTest.java",
     "sha256" : "a76ca3e141fe204c22440bc867c0f128203288ae8db048b62acf7079ae5bc436"
   }, {
+    "path" : "src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java",
+    "sha256" : "e745d3c5a44fd0e09a34613245b7f93bc09a0302c6806b31f70591a02576a69f"
+  }, {
     "path" : "src/test/java/dev/unimute/host/InjectMethodElementTypeTest.java",
     "sha256" : "7187c357f8d2b1e83d90fb66ca89b772ef2156aa117fa176f790bfde97989fb2"
   }, {
@@ -3961,6 +3973,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/MemberNamespaceRewriteTest.java",
     "sha256" : "87f9538c6f318805fd2904e39903b0e4ca3ef07c1f68a5d47638f18f2cfe54aa"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java",
+    "sha256" : "4940c5346f2421fe8f4fe829819592a282c409152512a3dfd0501b4a621a0c76"
   }, {
     "path" : "src/test/java/dev/unimute/host/MixinClassBytesAbsentTest.java",
     "sha256" : "9ba672e0181dcd0fce1db5cc5788a09852f6a9b8ae5cc4900ef1112f25de8d62"
@@ -4325,8 +4340,14 @@
     "path" : "src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java",
     "sha256" : "6b9392702c62863e04ae391cbfc61ed197e864d7411657d3ca90292b92afce48"
   }, {
+    "path" : "src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java",
+    "sha256" : "f2d7b26954773db480cc027e1a3bbaa29d05fad474ba8132376ffffdf5cba55d"
+  }, {
     "path" : "src/test/java/dev/unimute/host/patch/ProgrammaticDonorLookupTest.java",
     "sha256" : "7973885fb8453bb0b39e3ee35a380b9bc5f248dd845af9693c667e9d8eb5cf4c"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java",
+    "sha256" : "4b8253266642e13cf1a7084480e662a788c862a9011d5cfcf4bf129081450b6d"
   }, {
     "path" : "src/test/java/dev/unimute/inject/AccessorInvokerEngineTest.java",
     "sha256" : "14c1819c20baeb4466d68685118bf5afbedc5605978fb33c3432e5c1b91db6e6"

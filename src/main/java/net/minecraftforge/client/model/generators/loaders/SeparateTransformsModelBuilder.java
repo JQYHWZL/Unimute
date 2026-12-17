@@ -31,6 +31,9 @@ import net.minecraftforge.common.data.ExistingFileHelper;
  * {@code ModelBuilder.toJson()}；本仓的 {@code ModelBuilder} 没有这个方法（它只收纹理键与父模型，
  * 没有元素/loader/显示变换的序列化端），所以这里抛 {@link UnsupportedOperationException}，
  * 而不是写出一份 {@code "perspectives": {}} 的假模型。补上 {@code ModelBuilder.toJson()} 后这一条才能落地。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class SeparateTransformsModelBuilder<T extends ModelBuilder<T>> extends CustomLoaderBuilder<T> {
 

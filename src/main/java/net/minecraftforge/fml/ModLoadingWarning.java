@@ -14,6 +14,9 @@ import net.minecraftforge.forgespi.language.IModInfo;
  * <p><b>formatToString</b>：上游语义是「把 i18n 键当模板、把 context 当参数格式化」。
  * 我们没有 i18n 表，所以模板原样当格式串用——这在上游也是同一个调用（{@code String.format}），
  * 差别只在于键没被翻译，看到的是模板原文而不是「missing translation」。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ModLoadingWarning {
 

@@ -34,6 +34,9 @@ import net.minecraftforge.client.ClientMemberProbes;
  * <p>{@code remove} 上游用 {@code getKey()#getKey()} 定位；原版 {@code class_304} 也没有 {@code getKey()}
  * （字段 {@code field_1655} 是私有的），所以这里按「在所属修饰键的表里移除这一个实例」，
  * 与上游语义相同（移除后该键的列表空掉时把键也删掉）。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class KeyMappingLookup {
 

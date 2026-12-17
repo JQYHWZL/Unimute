@@ -32,6 +32,9 @@ import net.minecraftforge.fml.LogicalSide;
  *
  * <p><b>本类不派发任何事件</b>：tick 的驱动方是游戏本身，我们只是让模组的监听器能链接上、能读到字段。
  * 没实现的上游成员不在此声明（调用会在链接期得到 {@code NoSuchMethodError}，而不是拿到编造的值）。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class TickEvent extends Event {
 

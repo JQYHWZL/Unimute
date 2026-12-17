@@ -14,6 +14,9 @@ import java.util.function.Function;
  * 也没有把状态写进 jar 的那一步。这不是「跑过了但没效果」的模糊状态：第一次收到函数时打一行
  * {@code GAP BLOCKSTATE_GENERATION_UNSUPPORTED}，把「我们没做这件事」写进日志与台账的同一条线上。
  * 返回自己（而不是抛）是为了让模组的数据生成代码能继续执行完——那部分错误该由它自己的日志去说。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class VariantBlockStateBuilder {
 

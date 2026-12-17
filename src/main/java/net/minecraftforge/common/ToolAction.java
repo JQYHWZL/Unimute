@@ -15,6 +15,9 @@ import java.util.Objects;
  * <p>上游 javap 原文：{@code getActions()}、{@code get(String)}、{@code name()}、{@code toString()}。
  * 我们预登记原版那一组名字；未登记的名字按上游行为**告警并返回 {@code null}**（不是抛）——
  * 上游就是这么做的，改成抛会让「查询一个自己没登记的动作」从告警变成崩溃，而调用方按上游写的是可空判断。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class ToolAction {
 

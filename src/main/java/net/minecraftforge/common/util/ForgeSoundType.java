@@ -17,6 +17,9 @@ import net.minecraft.class_3414;
  * {@code supplier.get()}，不做缓存、不做空判断——上游没做，做了会让「先取到旧值」变成新的语义差异。
  *
  * <p>成员表与上游一致：5 个 {@code Supplier} 字段 + 1 个构造器 + 5 个 getter。上游没有别的东西。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ForgeSoundType extends class_2498 {
 

@@ -25,6 +25,9 @@ import net.minecraft.class_2960;
  * <p><b>与上游的唯一差异</b>：id 那一档的数值是<b>我们这次运行内</b>分配的（见 {@link ForgeRegistry} 类文档），
  * 不与上游 {@code IdMappingEvent} 的数值一致。所以「用 compressMaps 编出来的字节流与 Forge 逐字节相同」这条
  * 不成立；「同一次运行内编出去再解回来得到同一个值」成立。写在明面上，因为模组若把 id 持久化就会碰到这条。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 final class ForgeRegistryCodec<T> implements Codec<T> {
 

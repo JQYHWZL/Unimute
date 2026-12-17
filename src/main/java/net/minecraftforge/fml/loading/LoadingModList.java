@@ -34,6 +34,9 @@ import net.minecraftforge.fml.loading.moddiscovery.ModFileInfo;
  * （{@code ModContainer#getRootPaths()}），一个文件一个 {@link ModFileInfo}，多 modId 的制品合在一份里
  * ——这正是上游 {@code ModList#getModFiles()} 的形状。按 modId 各建一份会让同一个 jar 出现多次，
  * 而 {@code getAllScanData()} 会因此把同一个文件的类扫两遍。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class LoadingModList {
 
