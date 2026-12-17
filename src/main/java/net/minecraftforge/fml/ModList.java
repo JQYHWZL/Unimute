@@ -118,6 +118,23 @@ public final class ModList {
     }
 
     /**
+     * 对本次加载的每个模组文件应用一次 {@code function}，按文件顺序返回结果流
+     * （上游描述符 {@code (Ljava/util/function/Function;)Ljava/util/stream/Stream;}）。
+     *
+     * <p>上游实现就是 {@code modFiles.stream().map(function)}；这里取的是同一张表
+     * （{@link #getModFiles()} 背后的 {@code LoadingModList} 文件清单），顺序不变、不去重。
+     *
+     * <p>为什么需要它：{@code /forge mods} 用 {@code applyForEachModFile} 列每个文件的
+     * 「定位器名 + 文件名 + 第一个 modId 与版本 + 文件内模组数」，拿不到这个成员就整条命令不可用。
+     */
+    public <T> java.util.stream.Stream<T> applyForEachModFile(
+            java.util.function.Function<net.minecraftforge.forgespi.locating.IModFile, T> function) {
+        java.util.Objects.requireNonNull(function, "function");
+        return net.minecraftforge.fml.loading.LoadingModList.get().getModFiles().stream()
+                .map(info -> function.apply(info.getFile()));
+    }
+
+    /**
      * 每个模组文件的扫描结果（上游 {@code javap -p -c}：把 {@code sortedList} 的文件的
      * {@code getScanResult()} 去重后收集）。
      *
