@@ -47,6 +47,17 @@ public final class PendingEntrypoints {
     /** 上一次加载的入口点结局：{@link #reset()} 之后仍然可读，报表在游戏退出后才装配。 */
     private static List<EntrypointOutcome> lastOutcomes = List.of();
 
+    /**
+     * 入口点全部跑完之后要执行的动作（台账落点由它决定），由装配层安装。
+     *
+     * <p><b>为什么是一个钩子而不是直接调用配置读取器</b>：模组配置的读盘属于宿主装配层
+     * （{@code ModConfigLoading}），而本类被「编译视图生成器」的闭包带进去编译——那条闭包的 classpath
+     * 没有 nightconfig 与 commons-lang3，直接引用会把 {@code ForgeConfigSpec} 拖进闭包，`compileAtgenJava`
+     * 当场红（实测：`程序包org.apache.commons.lang3.tuple不存在`）。钩子把依赖方向翻过来：
+     * 装配层知道本类，本类不知道装配层。
+     */
+    private static volatile Consumer<Consumer<String>> afterEntrypoints;
+
     private final EntrypointInvoker invoker;
     private final Consumer<String> ledger;
     private final List<Deferred> deferred = new ArrayList<>();
@@ -97,6 +108,16 @@ public final class PendingEntrypoints {
         }
         current = null;
         bootstrapped = false;
+        afterEntrypoints = null;
+    }
+
+    /**
+     * 安装「入口点全部跑完之后」的动作（一次加载装一次）。
+     *
+     * @param action 收台账落点的动作；{@code null} 表示这次加载不装（命令行路径没有游戏目录）
+     */
+    static void onEntrypointsFinished(Consumer<Consumer<String>> action) {
+        afterEntrypoints = action;
     }
 
     /**
@@ -195,6 +216,16 @@ public final class PendingEntrypoints {
                 + " types=" + dev.unimute.host.shims.ExtensionPoints.describe());
         // 入口点跑完了，延迟项都登记了，引导也过了：该落地了。它只属于这一次加载，跑完即清。
         RegistryBridge.runAfterEntrypoints();
+        // 模组的配置在入口点里登记（registerConfig 是真实制品构造器的第一行），所以读盘放在这里：
+        // 早了账本是空的，晚了模组已经拿着默认值跑过第一轮。逐份结局带码进台账（含「文件不存在」与「拒绝」）。
+        Consumer<Consumer<String>> finish = afterEntrypoints;
+        if (finish == null) {
+            // 没有装配层钩子（命令行路径）：一行说明，不假装读过任何配置。
+            ledger.accept("mod-config skipped reason=no-game-dir"
+                    + " detail=这次加载没有游戏目录，模组配置文件一个都没读（模组按声明里的默认值运行）");
+        } else {
+            finish.accept(ledger);
+        }
         return true;
     }
 
