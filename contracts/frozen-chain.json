@@ -4356,5 +4356,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/main/java/dev/unimute/contract/ContractFreezer.java" ],
     "removed" : [ ],
     "reason" : "冻结面收窄用排除集落地（白名单版会打断闸门自证用例，故保留 src/test 为根）：TEST_FILES_NOT_HASH_FROZEN 列 734 个回归用例不按哈希冻，四个 native-package 夹具继续逐字节冻；新增 4 / 变更 1 / 移除 0；逐条变更 src/main/java/dev/unimute/contract/ContractFreezer.java；挂 CLS-006"
+  }, {
+    "seq" : 396,
+    "version" : "1.2.423",
+    "manifestSha256" : "2a3dcac4b5d32faaec2831facde98eb321c07a6cc72a753ffbec3ebb61f01983",
+    "anchorSha256" : "3e0d1200249f6f61f9114423b0a37b71f29b4f2aa3b8ec98a9124011628a1586",
+    "previousEntrySha256" : "41d34f3eacad2ea75ac8d4bf8f99942e955cdd9bc8efae735aa1bff689f56bc9",
+    "commit" : "6ad9ee26dbac01ad35abdaf149fe83f1c64a6334",
+    "parentCommit" : "7f0a71c41c877af573cebda5b5a6ca3e92b1cae4",
+    "added" : [ "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java" ],
+    "changed" : [ "src/main/java/dev/unimute/contract/ContractFreezer.java" ],
+    "removed" : [ ],
+    "reason" : "冻结面划分改成取补集并可机判：HASH_FROZEN_TEST_FILES 列 87 项，src/test 其余一律取补集交给包级棘轮；新增 TestSurfacePartitionTest 断言每个 src/test 文件要么在 87 项里要么它的包在棘轮里，第四种状态即红，并带一条反向判据；新增 1 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java；逐条变更 src/main/java/dev/unimute/contract/ContractFreezer.java；挂 CLS-006"
   } ]
 }

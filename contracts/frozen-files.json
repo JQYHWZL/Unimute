@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.422",
+  "frozenVersion" : "1.2.423",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "冻结面收窄用排除集落地（白名单版会打断闸门自证用例，故保留 src/test 为根）：TEST_FILES_NOT_HASH_FROZEN 列 734 个回归用例不按哈希冻，四个 native-package 夹具继续逐字节冻；新增 4 / 变更 1 / 移除 0；逐条变更 src/main/java/dev/unimute/contract/ContractFreezer.java；挂 CLS-006",
-    "added" : [ "src/test/resources/native-package/probemod-fabric-1.20.1-no-entrypoint.jar", "src/test/resources/native-package/probemod-fabric-1.20.1-no-entrypoint.jar.sha256", "src/test/resources/native-package/probemod-fabric-1.20.1.jar", "src/test/resources/native-package/probemod-fabric-1.20.1.jar.sha256" ],
-    "changed" : [ "src/main/java/dev/unimute/contract/ContractFreezer.java（d79a544344a72a458ae4ea8c2257a134bd46841b839d2ff88acde6626a876290 → cf7aafedf88bb7d32a8c533763cd7330c8a4fc0df60bad3cf212d59a89a97fa5）" ],
+    "reason" : "冻结面划分改成取补集并可机判：HASH_FROZEN_TEST_FILES 列 87 项，src/test 其余一律取补集交给包级棘轮；新增 TestSurfacePartitionTest 断言每个 src/test 文件要么在 87 项里要么它的包在棘轮里，第四种状态即红，并带一条反向判据；新增 1 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java；逐条变更 src/main/java/dev/unimute/contract/ContractFreezer.java；挂 CLS-006",
+    "added" : [ "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java" ],
+    "changed" : [ "src/main/java/dev/unimute/contract/ContractFreezer.java（cf7aafedf88bb7d32a8c533763cd7330c8a4fc0df60bad3cf212d59a89a97fa5 → afa3b6afe74a835075494fa150c663d8e978b6dceab24b2b862ea153924fac99）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2023,6 +2023,11 @@
     "added" : [ "src/test/resources/native-package/probemod-fabric-1.20.1-no-entrypoint.jar", "src/test/resources/native-package/probemod-fabric-1.20.1-no-entrypoint.jar.sha256", "src/test/resources/native-package/probemod-fabric-1.20.1.jar", "src/test/resources/native-package/probemod-fabric-1.20.1.jar.sha256" ],
     "changed" : [ "src/main/java/dev/unimute/contract/ContractFreezer.java（d79a544344a72a458ae4ea8c2257a134bd46841b839d2ff88acde6626a876290 → cf7aafedf88bb7d32a8c533763cd7330c8a4fc0df60bad3cf212d59a89a97fa5）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "冻结面划分改成取补集并可机判：HASH_FROZEN_TEST_FILES 列 87 项，src/test 其余一律取补集交给包级棘轮；新增 TestSurfacePartitionTest 断言每个 src/test 文件要么在 87 项里要么它的包在棘轮里，第四种状态即红，并带一条反向判据；新增 1 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java；逐条变更 src/main/java/dev/unimute/contract/ContractFreezer.java；挂 CLS-006",
+    "added" : [ "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java" ],
+    "changed" : [ "src/main/java/dev/unimute/contract/ContractFreezer.java（cf7aafedf88bb7d32a8c533763cd7330c8a4fc0df60bad3cf212d59a89a97fa5 → afa3b6afe74a835075494fa150c663d8e978b6dceab24b2b862ea153924fac99）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2110,6 +2115,7 @@
     "src/test/java/dev/unimute/contract/MinecraftVersionTableTest.java" : [ "everyRowCarriesAllNineKeysAndSaysWhichVersionItDescribes", "knownVersionsPointAtExactlyTheseRows", "minecraftVersionsOf", "remapAndClientMappingsUseOnlyTheirDeclaredValues", "theBlockSaysItDoesNotTakePartInRangeEvaluation", "theTargetVersionIsMeasuredAndEveryOtherRowSaysUnverified", "theUnobfuscatedVersionDeclaresAbsentMappingsAndIdentityRemap" ],
     "src/test/java/dev/unimute/contract/RecordImmutabilityTest.java" : [ "appendingANewRecordIsStillAllowed", "assertArrayEqualsBytes", "buildRepository", "git", "reason", "rewritingAHistoryRecordAndAppendingAnAmendmentInstructionIsRejected", "rewritingWithoutAnyInstructionIsRejectedToo", "sampleCase" ],
     "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java" : [ "committedFileIsExactlyTheGeneratedText", "everyEntryCarriesTheFiveFields", "everyExportedCodeResolvesInTheTable", "everyLabelledCodeIsExported" ],
+    "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java" : [ "droppingAPackageFromTheRatchetMakesItsFilesUncovered", "everyTestFileIsEitherHashFrozenOrCoveredByItsPackageRachet", "packageOf" ],
     "src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java" : [ "aContractThatDropsTheMcpRowThrowsTheRegisteredCode", "captureProperty", "dropMcpIdentity", "resetCaches", "restoreProperty" ],
     "src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java" : [ "identityTableAgreesWithFmlloaderOnTheMcpBuildStamp", "mcpVersionInFmlloader", "mcpVersionInTable", "theProductReadingEntryAnswersTheMcpIdentity" ],
     "src/test/java/dev/unimute/contract/VersionIdentityTableTest.java" : [ "descriptorIsChosenByFormatNotByPresence", "everyAnswerIsAConcreteComparableVersion", "everyIdentityWeAnswerForIsDeclaredExactlyOnce", "everyInputFormatHasANumberingSignalThatReachesOurMinecraftVersion", "everyNumberCarriesABasisAndBothFailureDirections", "neoforgeAnswersTheForgeLineNotTheTwentyOneLine", "neoforgeModidSignalKeepsItsScopeAndCounterexample", "theObservedRangeFormsCoverAllThreeOutcomes", "unverifiedNumbersAreMarkedAsSuch" ],
@@ -2996,7 +3002,7 @@
     "sha256" : "7223b26464e498c6775131ccab00f1b2574ca667a576402b0cb78c512f720732"
   }, {
     "path" : "src/main/java/dev/unimute/contract/ContractFreezer.java",
-    "sha256" : "cf7aafedf88bb7d32a8c533763cd7330c8a4fc0df60bad3cf212d59a89a97fa5"
+    "sha256" : "afa3b6afe74a835075494fa150c663d8e978b6dceab24b2b862ea153924fac99"
   }, {
     "path" : "src/main/java/dev/unimute/contract/ContractFreezerMain.java",
     "sha256" : "61bbce3b228a5ae3253ddcb6ae19cc61d45c09b3c5d27c0fadf0a0792780bd6c"
@@ -3084,6 +3090,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java",
     "sha256" : "39daea610ebcfa875b4fc10e1673540d7758ab05157f916ee8c68f57919b8580"
+  }, {
+    "path" : "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java",
+    "sha256" : "3a300b10da3dac3d31bafc3b9aa1f02edd9a8e9dedf1b0cc67cdd6ede5ec86bd"
   }, {
     "path" : "src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java",
     "sha256" : "b6d95c48b534ee04733986231893992acdb55f1993c00b56cc5ee6f9b9d76252"

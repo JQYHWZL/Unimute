@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "7022f9db1a5ed1b20c0ed2562a0a8b0e0b4b133e472e4fc28c617554de8f001e",
+  "sha256" : "2a3dcac4b5d32faaec2831facde98eb321c07a6cc72a753ffbec3ebb61f01983",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "冻结面收窄用排除集落地（白名单版会打断闸门自证用例，故保留 src/test 为根）：TEST_FILES_NOT_HASH_FROZEN 列 734 个回归用例不按哈希冻，四个 native-package 夹具继续逐字节冻；新增 4 / 变更 1 / 移除 0；逐条变更 src/main/java/dev/unimute/contract/ContractFreezer.java；挂 CLS-006",
-  "chainVersion" : "1.2.422"
+  "lastChangeReason" : "冻结面划分改成取补集并可机判：HASH_FROZEN_TEST_FILES 列 87 项，src/test 其余一律取补集交给包级棘轮；新增 TestSurfacePartitionTest 断言每个 src/test 文件要么在 87 项里要么它的包在棘轮里，第四种状态即红，并带一条反向判据；新增 1 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java；逐条变更 src/main/java/dev/unimute/contract/ContractFreezer.java；挂 CLS-006",
+  "chainVersion" : "1.2.423"
 }
