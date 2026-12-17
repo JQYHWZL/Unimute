@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.419",
+  "frozenVersion" : "1.2.420",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#870：把「写 final 字段」的判据从只覆盖 static 扩到实例侧——@Mutable 时摘宿主 ACC_FINAL 并留台账，没标则 MERGE_FINAL_FIELD_WRITE 拒绝；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java" ],
-    "changed" : [ ],
+    "reason" : "#870 换头：拒绝理由点名写入者方法 + JVMS 分叉（非 static final 只认 <init>），并补两条断言；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java（969ac544995547c62445ea5dedb02db953f3090bacf8af83ed02c7bdc2b4ca90 → b2d15f0bc06e32dcb74139d356dc2806202c213d5c9475dace3dcb1dfa6abd04）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2007,6 +2007,11 @@
     "reason" : "#870：把「写 final 字段」的判据从只覆盖 static 扩到实例侧——@Mutable 时摘宿主 ACC_FINAL 并留台账，没标则 MERGE_FINAL_FIELD_WRITE 拒绝；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java；挂 CLS-004",
     "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java" ],
     "changed" : [ ],
+    "removed" : [ ]
+  }, {
+    "reason" : "#870 换头：拒绝理由点名写入者方法 + JVMS 分叉（非 static final 只认 <init>），并补两条断言；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java（969ac544995547c62445ea5dedb02db953f3090bacf8af83ed02c7bdc2b4ca90 → b2d15f0bc06e32dcb74139d356dc2806202c213d5c9475dace3dcb1dfa6abd04）" ],
     "removed" : [ ]
   } ],
   "testMethods" : {
@@ -4676,7 +4681,7 @@
     "sha256" : "ca39728d6b458415632040123228ca50ea99bc30d3171521ae27c765ef0843c5"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java",
-    "sha256" : "969ac544995547c62445ea5dedb02db953f3090bacf8af83ed02c7bdc2b4ca90"
+    "sha256" : "b2d15f0bc06e32dcb74139d356dc2806202c213d5c9475dace3dcb1dfa6abd04"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java",
     "sha256" : "61534269ce5df0c564fe333a166d5c9087061b8894a8863d7d2c48b8dc6971d0"

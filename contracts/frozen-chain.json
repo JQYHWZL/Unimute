@@ -4320,5 +4320,17 @@
     "changed" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java" ],
     "removed" : [ ],
     "reason" : "#870：把「写 final 字段」的判据从只覆盖 static 扩到实例侧——@Mutable 时摘宿主 ACC_FINAL 并留台账，没标则 MERGE_FINAL_FIELD_WRITE 拒绝；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java；挂 CLS-004"
+  }, {
+    "seq" : 393,
+    "version" : "1.2.420",
+    "manifestSha256" : "568b71cc952d75ffd64d1ad0ff34dfc4637da40d2dfd60154b32cfa9091b940e",
+    "anchorSha256" : "75f6d6d46b97603dc0df65d7125e23968adad986c5ecd9f3c5fddd78bacfc770",
+    "previousEntrySha256" : "9b09b638d59e4fec092d1b2e13c7b04a5c70e0f3659ee9883fcc23d08750b884",
+    "commit" : "7aaabefc2ca9bdb7fd3b15af9410bf7b86da0cc6",
+    "parentCommit" : "fa5cbd5517b3008151c8ee25cb4f2408370cbde3",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java" ],
+    "removed" : [ ],
+    "reason" : "#870 换头：拒绝理由点名写入者方法 + JVMS 分叉（非 static final 只认 <init>），并补两条断言；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/inject/injectAt/MixinFinalInstanceFieldWriteTest.java；挂 CLS-004"
   } ]
 }
