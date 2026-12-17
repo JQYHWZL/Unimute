@@ -62,6 +62,9 @@ import net.minecraft.class_6880;
  * 台账（它由装填期 bind 写入），而注册表里那条记录的 Holder 本来就是 {@code Reference}。
  *
  * @param <T> 注册值类型（{@code Item}、{@code Block}、{@code EntityType} …）
+ *
+ * <p><b>与模组的优先级</b>：本类是我们<b>主路径上的实现</b>——我们自己的宿主代码会直接调用它；
+ * 模组若自带同名类，那一份仍可覆盖（一个名字一个定义者），但本类不是兜底。
  */
 public class ForgeRegistry<T> implements IForgeRegistryInternal<T> {
 
