@@ -1281,37 +1281,54 @@ public final class MixinMerge {
          * 的事（JDK 类永远在），所以抛而不是当成「没有」。
          */
         private boolean platformDeclares(String member) {
-            if (platformStopped.isEmpty()) {
-                return false;
-            }
             int paren = member.indexOf('(');
             String name = paren < 0 ? member : member.substring(0, paren);
             String descriptor = paren < 0 ? "" : member.substring(paren);
             for (String platform : platformStopped) {
-                Class<?> type;
-                try {
-                    type = Class.forName(platform.replace('/', '.'), false, MixinMerge.class.getClassLoader());
-                } catch (ClassNotFoundException impossible) {
-                    throw new IllegalStateException("平台类加载不起来（JDK 类永远在，这是我们的账错了）: "
-                            + platform, impossible);
+                String dotted = platform.replace('/', '.');
+                // 只问**boot 模块拥有这个包**的类：这条口子一旦对着我们自己造的类开，就等于
+                // 「模组侧我们没查到」也放行，那是放宽。「不是平台类型」是判据的否定结果，不是错误。
+                if (!bootModuleOwns(dotted)) {
+                    continue;
                 }
-                if (paren < 0) {
-                    for (java.lang.reflect.Field field : type.getFields()) {
-                        if (field.getName().equals(name)
-                                && org.objectweb.asm.Type.getDescriptor(field.getType()).equals(descriptor)) {
-                            return true;
-                        }
-                    }
-                } else {
-                    for (java.lang.reflect.Method method : type.getMethods()) {
-                        if (method.getName().equals(name)
-                                && org.objectweb.asm.Type.getMethodDescriptor(method).equals(descriptor)) {
-                            return true;
-                        }
-                    }
+                if (declares(requireBootClass(dotted), name, descriptor, paren < 0)) {
+                    return true;
                 }
             }
             return false;
+        }
+
+        /** 这个点分名所在的包是不是由 boot 层的某个模块拥有（{@code java.base} 这类）。不加载类，纯判据。 */
+        private static boolean bootModuleOwns(String dottedName) {
+            int dot = dottedName.lastIndexOf('.');
+            String packageName = dot < 0 ? "" : dottedName.substring(0, dot);
+            return ModuleLayer.boot().modules().stream()
+                    .anyMatch(module -> module.getPackages().contains(packageName));
+        }
+
+        /**
+         * 取那个 boot 类。只有在 {@link #bootModuleOwns} 已经说「这个包归 boot」之后才会走到这里，
+         * 所以取不到就是我们判错了——抛出去，不折成「没有」。
+         */
+        private static Class<?> requireBootClass(String dottedName) {
+            try {
+                return Class.forName(dottedName, false, null);
+            } catch (ClassNotFoundException absent) {
+                throw new IllegalStateException("boot 模块拥有 " + dottedName + " 所在的包，却取不到这个类："
+                        + "「是不是平台类型」这条判据把自己骗了", absent);
+            }
+        }
+
+        /** 一个已加载的类型上有没有这一格（方法或字段，按名字 + 描述符精确匹配）。 */
+        private static boolean declares(Class<?> type, String name, String descriptor, boolean field) {
+            if (field) {
+                return java.util.Arrays.stream(type.getFields())
+                        .anyMatch(candidate -> candidate.getName().equals(name)
+                                && org.objectweb.asm.Type.getDescriptor(candidate.getType()).equals(descriptor));
+            }
+            return java.util.Arrays.stream(type.getMethods())
+                    .anyMatch(candidate -> candidate.getName().equals(name)
+                            && org.objectweb.asm.Type.getMethodDescriptor(candidate).equals(descriptor));
         }
 
         /** 外部声明者的名字，只用于理由文本。 */
