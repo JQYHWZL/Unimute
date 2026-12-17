@@ -137,11 +137,13 @@ public final class InnerClassConforming {
             Map<String, byte[]> sources,
             Map<String, Set<String>> members,
             Map<String, byte[]> modClasses,
-            Map<String, byte[]> hostClasses) {
+            Map<String, byte[]> hostClasses,
+            Set<String> family) {
         Objects.requireNonNull(hostInternal, "hostInternal");
         Objects.requireNonNull(sources, "sources");
         Objects.requireNonNull(modClasses, "modClasses");
         Objects.requireNonNull(hostClasses, "hostClasses");
+        Objects.requireNonNull(family, "family");
 
         Set<String> types = new TreeSet<>();
         List<Access> accesses = new ArrayList<>();
@@ -156,7 +158,7 @@ public final class InnerClassConforming {
         Map<String, String> names = new TreeMap<>();
         Deque<String> work = new ArrayDeque<>();
         for (String type : types) {
-            if (needsCopy(type, accesses, modClasses, hostClasses)) {
+            if (needsCopy(type, accesses, modClasses, hostClasses, family, hostInternal)) {
                 work.add(type);
             }
         }
@@ -188,7 +190,8 @@ public final class InnerClassConforming {
                 }
             }
             for (String type : inner) {
-                if (!names.containsKey(type) && needsCopy(type, innerAccesses, modClasses, hostClasses)) {
+                if (!names.containsKey(type)
+                        && needsCopy(type, innerAccesses, modClasses, hostClasses, family, hostInternal)) {
                     work.add(type);
                 }
             }
@@ -268,10 +271,17 @@ public final class InnerClassConforming {
      * 与「我们没判」在字节里长成同一行，而这两件事的下一步完全不同。
      */
     private static boolean needsCopy(
-            String type, List<Access> accesses, Map<String, byte[]> modClasses, Map<String, byte[]> hostClasses) {
+            String type, List<Access> accesses, Map<String, byte[]> modClasses, Map<String, byte[]> hostClasses,
+            Set<String> family, String hostInternal) {
         String candidate = Objects.requireNonNull(type, "type");
         boolean reproduces = !candidate.isEmpty() && candidate.charAt(0) != '['
-                && modClasses.containsKey(candidate) && !hostClasses.containsKey(candidate);
+                && modClasses.containsKey(candidate) && !hostClasses.containsKey(candidate)
+                // 族内类型（混入类自己与它的父类型）不复制：它们的成员本来就跟着搬进宿主、引用也会被改指宿主
+                // （Remap.owner）。把它们当外来类型复制，等于给混入类另造一份：实例字段分成两格，
+                // 处理器写的那一格没人读——真机 fabric-dimensions-v1 就是这么把
+                // TaggedChoiceMixin.failSoft 复制成 ...$unimute$TaggedChoiceMixin$<hash>，随后校验器读不到这份
+                // 生成类、整条合入被拒，宿主类因此没长上 TaggedChoiceExtension，模组侧 checkcast 抛 CCE。
+                && !family.contains(candidate) && !candidate.equals(hostInternal);
         ClassHeader header = reproduces ? header(modClasses.get(candidate)) : null;
         boolean hiddenClass = header == null || (header.access() & Opcodes.ACC_PUBLIC) == 0;
         return reproduces && (hiddenClass || accesses.stream()
