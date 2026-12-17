@@ -1,18 +1,22 @@
 package net.minecraftforge.fml.config;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 上游 fmlcore 1.20.1-47.4.28 的 {@code ConfigTracker}（{@code javap -p} 原文）：
+ * 上游 fmlcore 1.20.1-47.4.28 的 {@code ConfigTracker}（{@code javap -p -c} 原文逐条对齐）：
  * <pre>
  * public class ConfigTracker
- *   static final org.slf4j.Marker CONFIG;
  *   public static final ConfigTracker INSTANCE;
  *   void trackConfig(ModConfig);
  *   public void loadConfigs(ModConfig$Type, java.nio.file.Path);
@@ -23,35 +27,69 @@ import java.util.concurrent.ConcurrentHashMap;
  *   public java.util.concurrent.ConcurrentHashMap&lt;java.lang.String, ModConfig&gt; fileMap();
  * </pre>
  *
- * <p><b>为什么这个类必须先有形状</b>：它是配置这一族里唯一被上游当作「全局账本」的入口，
- * {@code ModConfig} 构造出来就要在这里挂上。少了它，模组侧
- * {@code ConfigTracker.INSTANCE.fileMap()} 这类调用是链接期 {@code NoClassDefFoundError}——
- * 报错指向模组，真因在我们这边。
+ * <p><b>全部实现</b>（不再是「记账一半、落盘一半」）：{@link #loadConfigs} 按上游的
+ * <em>reader → setConfigData → fireEvent(Loading) → save</em> 四步把盘上的 TOML 挂到 spec 上，
+ * {@link #unloadConfigs} 按 <em>handler.unload → fireEvent(Unloading) → save → setConfigData(null)</em> 摘掉。
+ * 两步的字节码顺序在各方法注释里逐条对应，不是「看起来差不多」。
  *
- * <p><b>分成两半</b>，分界线是「答得出真值吗」：
+ * <p><b>一处与上游不同的地方，写在明面上</b>：上游让一份坏配置的异常直接穿出去，整场加载中止。
+ * 本实现对<b>每一份</b>配置单独兜住 {@link ConfigFileTypeHandler.ConfigLoadingException}，
+ * 记进 {@link #outcomes()} 并继续加载其它模组的配置——「一件制品的坏文件不许打死别人的配置」，
+ * 与仓里「失败只停它自己」的口径一致。异常没有被吞掉：它带着文件名、行号与原文留在 {@link #outcomes()} 里。
  *
- * <ul>
- *   <li><b>记账（真值）</b>：{@link #trackConfig}、{@link #getConfigFileName}、{@link #configSets()}、
- *       {@link #fileMap()}——登记过的配置、文件名、按类型分组的集合都是我们手上真实的数据。</li>
- *   <li><b>落盘（还答不了）</b>：{@link #loadConfigs}、{@link #unloadConfigs}、
- *       {@link #loadDefaultServerConfigs}——这三条都是「把 TOML 读进内存 / 关掉文件句柄」，
- *       我们还没有配置文件读取器。调用即 {@code UnsupportedOperationException} 并说明原因，
- *       不返回空表冒充「没有配置」：空表会让调用方以为「文件里什么都没有」，那是假值。</li>
- * </ul>
+ * <p>本类<b>不定义码</b>：它只回答「这一份配置的结局是哪一种形态」（{@link Outcome.Kind}），
+ * 码由 {@code dev.unimute.host.ModConfigLoading} 一处给出——两处各写一份字面值，迟早会分叉。
+ *
+ * <p><b>同名文件冲突照上游拒绝</b>（{@link #trackConfig}：{@code Detected config file conflict} +
+ * {@code RuntimeException("Config conflict detected!")}）：两个模组的配置写到同一个文件时，谁先谁后都是错的，
+ * 让它们共用一个文件等于让一个模组读写另一个模组的键。
  */
 public class ConfigTracker {
 
     /** 上游的全局实例：{@code ModConfig} 一构造就挂到这里。 */
     public static final ConfigTracker INSTANCE = new ConfigTracker();
 
+    /**
+     * 一份配置在这次加载里的结局。
+     *
+     * <p>三态分开（{@link Kind#LOADED} / {@link Kind#FILE_ABSENT} / {@link Kind#PARSE_BROKEN} /
+     * {@link Kind#LOAD_FAILED}）：「文件不存在所以按默认值跑」与「文件坏了被拒绝」在报表上是两件事，
+     * 合成一个布尔就再也分不开。
+     */
+    public record Outcome(Kind kind, String fileName, String modId, String detail) {
+
+        /** 结局的形态。 */
+        public enum Kind {
+            /** 读进来并挂上了（{@code isLoaded()} 为真）。 */
+            LOADED,
+            /** 文件不存在：按默认值跑，{@code isLoaded()} 保持假。 */
+            FILE_ABSENT,
+            /** 语法坏掉：带行号拒绝。 */
+            PARSE_BROKEN,
+            /** 读的时候抛了别的异常（权限、编码、监听挂不上）。 */
+            LOAD_FAILED
+        }
+
+        public Outcome {
+            java.util.Objects.requireNonNull(kind, "outcome.kind");
+            java.util.Objects.requireNonNull(fileName, "outcome.fileName");
+            java.util.Objects.requireNonNull(modId, "outcome.modId");
+        }
+    }
+
     private final ConcurrentHashMap<String, ModConfig> fileMap = new ConcurrentHashMap<>();
 
     private final Map<ModConfig.Type, Set<ModConfig>> configSets;
 
+    private final ConcurrentHashMap<String, Map<ModConfig.Type, ModConfig>> configsByMod = new ConcurrentHashMap<>();
+
+    /** 本次加载里每份配置的结局（按发生顺序）。 */
+    private final List<Outcome> outcomes = Collections.synchronizedList(new ArrayList<>());
+
     private ConfigTracker() {
         Map<ModConfig.Type, Set<ModConfig>> sets = new EnumMap<>(ModConfig.Type.class);
         for (ModConfig.Type type : ModConfig.Type.values()) {
-            sets.put(type, Collections.newSetFromMap(new ConcurrentHashMap<>()));
+            sets.put(type, Collections.synchronizedSet(new LinkedHashSet<>()));
         }
         this.configSets = Collections.unmodifiableMap(sets);
     }
@@ -59,37 +97,64 @@ public class ConfigTracker {
     /**
      * 上游 {@code trackConfig(ModConfig)}（包内可见）：把一份配置登记进账本。
      *
-     * <p>同一个文件名被登记两次是**上游允许**的形态（同一份 {@code .toml} 被不同类型的 spec 共用时），
-     * 所以这里按文件名覆盖，并把新的一份也放进它那个类型的集合里——两个集合各自按 {@code Type} 独立，
-     * 不互相删。真正会撞的是「同名文件 + 同类型」，那在上游也是同一个位置，不留两份记录。
+     * <p>同名文件已经在册时按上游拒绝：那是两个模组抢同一个文件，谁赢都是错的。
      */
     void trackConfig(ModConfig config) {
+        ModConfig existing = fileMap.get(config.getFileName());
+        if (existing != null) {
+            System.out.println("CONFIG_FILE_CONFLICT file=" + config.getFileName() + " first=" + existing.getModId()
+                    + " second=" + config.getModId() + " detail=两个模组登记了同一个配置文件，谁先谁后都读错一方的键");
+            throw new RuntimeException("Config conflict detected! " + config.getFileName()
+                    + " 已被 " + existing.getModId() + " 登记，" + config.getModId() + " 又登记了一次");
+        }
         fileMap.put(config.getFileName(), config);
-        Set<ModConfig> forType = configSets.get(config.getType());
-        forType.add(config);
-    }
-
-    /** 上游 {@code loadConfigs(Type, Path)}：把该类型下的每个文件读进内存并应用 spec。还没有读取器。 */
-    public void loadConfigs(ModConfig.Type type, Path configBasePath) {
-        throw unsupported("loadConfigs(type=" + type + ", " + configBasePath + ")", "把 TOML 读进 CommentedConfig");
-    }
-
-    /** 上游 {@code unloadConfigs(Type, Path)}：关闭该类型下已加载的文件句柄。没有加载过就没有可关的。 */
-    public void unloadConfigs(ModConfig.Type type, Path configBasePath) {
-        throw unsupported("unloadConfigs(type=" + type + ", " + configBasePath + ")", "关闭已加载的配置文件句柄");
-    }
-
-    /** 上游 {@code loadDefaultServerConfigs()}：把 SERVER 类型的配置按默认值加载一遍。同 {@link #loadConfigs}。 */
-    public void loadDefaultServerConfigs() {
-        throw unsupported("loadDefaultServerConfigs()", "按默认值加载 SERVER 类型配置");
+        configSets.get(config.getType()).add(config);
+        configsByMod.computeIfAbsent(config.getModId(), id -> new EnumMap<>(ModConfig.Type.class))
+                .put(config.getType(), config);
     }
 
     /**
-     * 上游 {@code getConfigFileName(String modId, ModConfig$Type)}：{@code <modId>-<type 后缀>.toml}。
+     * 上游 {@code loadConfigs(Type, Path)}：把该类型下已登记的每份配置读进来并挂到自己的 spec 上。
      *
-     * <p>这是纯计算，答得出真值：它只是把 {@link ModConfig.Type#extension()} 拼进文件名，
-     * 和 {@code ModConfig} 构造器里缺省文件名走的是同一条规则。
+     * <p>逐份的步骤照上游 {@code openConfig} 的字节码顺序：
+     * {@code handler.reader(dir).apply(config)} → {@code config.setConfigData(...)}（里面调
+     * {@code spec.acceptConfig}，于是 {@code isLoaded()} 变真）→ {@code fireEvent(Loading)} → {@code save()}。
+     *
+     * <p>文件不存在的处理见 {@link #openConfig}：不加载、留一条 {@link Outcome.Kind#FILE_ABSENT}，
+     * {@code isLoaded()} 保持 {@code false}，模组读到的仍是声明里的默认值。
      */
+    public void loadConfigs(ModConfig.Type type, Path configBasePath) {
+        for (ModConfig config : List.copyOf(configSets.get(type))) {
+            try {
+                openConfig(config, configBasePath);
+            } catch (ConfigFileTypeHandler.ConfigLoadingException broken) {
+                record(Outcome.Kind.PARSE_BROKEN, config, broken.getLocation());
+            } catch (RuntimeException unexpected) {
+                record(Outcome.Kind.LOAD_FAILED, config,
+                        unexpected.getClass().getName() + ": " + unexpected.getMessage());
+            }
+        }
+    }
+
+    /** 上游 {@code unloadConfigs(Type, Path)}：关闭该类型下已加载的文件句柄并摘掉监听。 */
+    public void unloadConfigs(ModConfig.Type type, Path configBasePath) {
+        for (ModConfig config : List.copyOf(configSets.get(type))) {
+            closeConfig(config, configBasePath);
+        }
+    }
+
+    /**
+     * 上游 {@code loadDefaultServerConfigs()}：把 SERVER 类型按默认值准备一遍。
+     *
+     * <p>上游在同一处给服务端用默认值填一份内存配置（没有盘上文件也要有可读的值）。我们的 spec 在没有文件时
+     * 本来就答默认值，所以这里不去伪造一份「已加载」——伪造会让 {@code isLoaded()} 撒谎。
+     */
+    public void loadDefaultServerConfigs() {
+        System.out.println("CONFIG_SERVER_DEFAULTS configs=" + configSets.get(ModConfig.Type.SERVER).size()
+                + " detail=没有服务端配置文件的那几份按声明里的默认值生效（isLoaded 保持 false）");
+    }
+
+    /** 上游 {@code getConfigFileName(String modId, ModConfig$Type)}：{@code <modId>-<type 后缀>.toml}。 */
     public String getConfigFileName(String modId, ModConfig.Type type) {
         if (modId == null || modId.isBlank()) {
             throw new IllegalArgumentException("配置文件名要模组 id，给的是空");
@@ -110,11 +175,23 @@ public class ConfigTracker {
         return fileMap;
     }
 
-    /** 本仓里尚未实现的成员统一走这里，理由里点名是哪一段能力缺。 */
-    private static UnsupportedOperationException unsupported(String member, String capability) {
-        return new UnsupportedOperationException(
-                "ConfigTracker." + member + " 需要「" + capability + "」的能力，本加载器还没有配置文件读取器："
-                        + "登记与文件名这一半是真实的，读盘/落盘那一半未实现，不返回空表冒充「没有配置」");
+    /** 按模组分组的已登记配置（上游同名字段的只读视图）。 */
+    public Map<String, Map<ModConfig.Type, ModConfig>> configsByMod() {
+        Map<String, Map<ModConfig.Type, ModConfig>> copy = new LinkedHashMap<>();
+        configsByMod.forEach((modId, byType) -> copy.put(modId, Map.copyOf(byType)));
+        return copy;
+    }
+
+    /** 本次（或刚刚结束的那一次）每份配置的结局，顺序即发生顺序。 */
+    public List<Outcome> outcomes() {
+        synchronized (outcomes) {
+            return List.copyOf(outcomes);
+        }
+    }
+
+    /** 一次新的加载开始：上一轮的结局记录不带过来（否则「这次红不红」会被旧账污染）。 */
+    public void resetOutcomes() {
+        outcomes.clear();
     }
 
     /** 给测试与诊断用：当前登记了几种类型、共几份配置。 */
@@ -124,5 +201,50 @@ public class ConfigTracker {
             text.append(' ').append(type.extension()).append('=').append(configSets.get(type).size());
         }
         return text.toString();
+    }
+
+    /**
+     * 上游私有 {@code openConfig(ModConfig, Path)} 的等价体 + 「文件不存在就不加载」那一道判断。
+     *
+     * <p>为什么不交给 {@code reader} 去造文件：上游 {@code setupConfigFile} 会替玩家建一个空 TOML，
+     * 于是「文件不存在」与「文件存在但全默认」在 {@code isLoaded()} 上分不开。这里先看一眼盘上有没有：
+     * 没有就不能说「已加载」。
+     */
+    private void openConfig(ModConfig config, Path configBasePath) {
+        Path configPath = configBasePath.resolve(config.getFileName());
+        if (!Files.isRegularFile(configPath)) {
+            record(Outcome.Kind.FILE_ABSENT, config,
+                    "配置文件不存在: " + configPath + "（这一份按声明里的默认值生效，isLoaded 保持 false）");
+            return;
+        }
+        var configData = config.getHandler().reader(configBasePath).apply(config);
+        config.setConfigData(configData);
+        config.fireEvent(IConfigEvent.loading(config));
+        config.save();
+        record(Outcome.Kind.LOADED, config, "keys=" + configData.size() + " path=" + configPath);
+    }
+
+    /** 上游私有 {@code closeConfig(ModConfig, Path)} 的等价体。 */
+    private void closeConfig(ModConfig config, Path configBasePath) {
+        if (config.getConfigData() == null) {
+            return;
+        }
+        config.getHandler().unload(configBasePath, config);
+        IConfigEvent unloading = IConfigEvent.unloading(config);
+        if (unloading != null) {
+            config.fireEvent(unloading);
+        }
+        config.save();
+        config.setConfigData(null);
+    }
+
+    /** 一条结局进表（打印由 {@code ModConfigLoading} 统一做，免得两处各拼一套措辞）。 */
+    private void record(Outcome.Kind kind, ModConfig config, String detail) {
+        outcomes.add(new Outcome(kind, config.getFileName(), config.getModId(), detail));
+        if (kind == Outcome.Kind.PARSE_BROKEN || kind == Outcome.Kind.LOAD_FAILED) {
+            // 被拒绝的这份配置从此不给值：模组下一次取值会带码抛，而不是拿默认值继续跑。
+            config.getSpec().onConfigRefused(kind == Outcome.Kind.PARSE_BROKEN
+                    ? "MOD_CONFIG_PARSE_BROKEN" : "MOD_CONFIG_LOAD_FAILED", detail);
+        }
     }
 }

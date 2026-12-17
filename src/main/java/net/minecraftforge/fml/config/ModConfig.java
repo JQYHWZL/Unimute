@@ -1,25 +1,37 @@
 package net.minecraftforge.fml.config;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
+import com.electronwill.nightconfig.core.file.CommentedFileConfig;
+import com.electronwill.nightconfig.toml.TomlFormat;
 
 import net.minecraftforge.fml.ModContainer;
 
+import java.io.ByteArrayInputStream;
+import java.nio.file.Path;
+
 /**
- * 上游 fmlcore 1.20.1-47.4.28 的 {@code ModConfig}（{@code javap -p} 原文）：两个构造器
+ * 上游 fmlcore 1.20.1-47.4.28 的 {@code ModConfig}（{@code javap -p -c} 原文逐条对齐）：两个构造器
  * {@code (Type, IConfigSpec<?>, ModContainer)}、{@code (Type, IConfigSpec<?>, ModContainer, String)}，
  * 访问器 {@code getType/getFileName/getSpec/getModId/getConfigData/save/getFullPath/acceptSyncedConfig/getHandler}。
  *
- * <p><b>已实现</b>：两个构造器（文件名缺省时按上游 {@code defaultConfigName} 的规则拼
- * {@code <modId>-<type 后缀>.toml}）、{@link #getType()}、{@link #getFileName()}、{@link #getModId()}。
+ * <p><b>全部实现</b>：
+ * <ul>
+ *   <li>{@link #getConfigData()} 答盘上读进来的那份 {@code CommentedConfig}（还没加载时为 {@code null}，
+ *       与上游同一形态——上游此字段初值就是 {@code null}）；</li>
+ *   <li>{@link #setConfigData(CommentedConfig)} 把值挂到 spec 上（{@code spec.acceptConfig(data)}），
+ *       这一步就是 {@code ForgeConfigSpec#isLoaded()} 变真的地方；传 {@code null} 表示卸载；</li>
+ *   <li>{@link #getFullPath()} 答文件在盘上的位置（上游：把已加载的文件配置转成 NIO 路径）；</li>
+ *   <li>{@link #save()} 把当前这份配置写回盘（上游：{@code ((CommentedFileConfig) configData).save()}）；</li>
+ *   <li>{@link #acceptSyncedConfig(byte[])} 把服务端同步过来的 TOML 字节解析成配置本体并派发
+ *       {@code Reloading} 事件（上游字节码就是 {@code TomlFormat.instance().createParser().parse(bytes)}
+ *       → {@code setConfigData} → {@code fireEvent(reloading)}）；</li>
+ *   <li>{@link #fireEvent(IConfigEvent)} 把事件交给容器派发（{@code ModContainer#dispatchConfigEvent}）。</li>
+ * </ul>
  *
- * <p><b>已实现</b>（答真值）：{@link #getSpec()} 返回模组自己传进来的那份 spec——它就是 spec 的所有者，
- * 原样还回去是事实，不是猜测；{@link #getHandler()} 返回 TOML 处理器（与上游构造器里选的同一个）。
- *
- * <p><b>未实现</b>（调用即 {@code UnsupportedOperationException} 并说明原因，不返回假值）：
- * {@code getConfigData()}、{@code save()}、{@code getFullPath()}、{@code acceptSyncedConfig(byte[])}、
- * {@code fireEvent(IConfigEvent)}——这一族的实体是「把 TOML 读进内存、改完写回盘、把事件发到模组总线」，
- * 属于配置落盘能力，还没有。现在登记一个 {@code ModConfig} 是**真记账**（模组 id、类型、文件名都在，
- * 可从 {@code ModContainer#getConfigs()} 与 {@link ConfigTracker#fileMap()} 读回），只是没有读者会因此拿到假配置。
+ * <p><b>没加载时的 {@code save()}/{@code getFullPath()} 不返回假值</b>：上游在这里会因为
+ * {@code configData == null} 抛 {@code NullPointerException}（强制转换 null 后调接口），
+ * 我们抛 {@link IllegalStateException} 并点名文件——同样是「没做成」，但读日志的人知道是哪一份配置、
+ * 该先让它加载。
  */
 public class ModConfig {
 
@@ -46,6 +58,9 @@ public class ModConfig {
     private final ModContainer container;
 
     private final ConfigFileTypeHandler configHandler;
+
+    /** 盘上读进来的那份配置（上游同名字段 {@code private CommentedConfig configData}）。 */
+    private CommentedConfig configData;
 
     public ModConfig(Type type, IConfigSpec<?> spec, ModContainer container) {
         this(type, spec, container, defaultConfigName(type, container.getModId()));
@@ -82,9 +97,9 @@ public class ModConfig {
         return container.getModId();
     }
 
+    /** 上游 {@code getConfigData()}：盘上读进来的那份配置；还没加载时为 {@code null}。 */
     public CommentedConfig getConfigData() {
-        throw new UnsupportedOperationException(
-                "ModConfig.getConfigData 需要把 " + fileName + " 读进 nightconfig 的 CommentedConfig，本加载器尚未实现");
+        return configData;
     }
 
     /** 上游 {@code getHandler()}：这份配置用的文件处理器（TOML）。 */
@@ -92,35 +107,45 @@ public class ModConfig {
         return configHandler;
     }
 
-    /** 上游包内可见的 {@code setConfigData(CommentedConfig)}：由读取器在加载完成后回填。还没有读取器。 */
+    /**
+     * 上游包内可见的 {@code setConfigData(CommentedConfig)}：由读取器在加载完成后回填。
+     *
+     * <p>挂上即生效：{@code spec.acceptConfig(data)} 一调，spec 的 {@code isLoaded()} 就从这一刻开始为真，
+     * 模组下一次 {@code ConfigValue#get()} 读到的就是文件里的值。传 {@code null} 表示卸载。
+     */
     void setConfigData(CommentedConfig configData) {
-        throw new UnsupportedOperationException(
-                "ModConfig.setConfigData(" + fileName + ") 只由配置读取器在加载完成后调用，本加载器还没有读取器");
+        this.configData = configData;
+        this.spec.acceptConfig(configData);
     }
 
-    /** 上游包内可见的 {@code fireEvent(IConfigEvent)}：把配置生命周期事件发到该模组的事件总线。 */
+    /** 上游包内可见的 {@code fireEvent(IConfigEvent)}：把配置生命周期事件交给订阅者。 */
     void fireEvent(IConfigEvent event) {
-        throw new UnsupportedOperationException(
-                "ModConfig.fireEvent(" + event.getClass().getName() + ") 需要把事件发到模组自己的事件总线，"
-                        + "本加载器还没有配置生命周期事件派发（" + fileName + "）");
+        container.dispatchConfigEvent(event);
     }
 
-    /** 上游 {@code getFullPath()}：配置文件在配置目录下的完整路径。我们没有配置目录。 */
-    public java.nio.file.Path getFullPath() {
-        throw new UnsupportedOperationException(
-                "ModConfig.getFullPath 需要配置目录（上游取 FMLPaths.CONFIGDIR），本加载器还没有配置目录概念（"
-                        + fileName + "）");
+    /** 上游 {@code getFullPath()}：配置文件在盘上的完整路径。 */
+    public Path getFullPath() {
+        if (!(configData instanceof CommentedFileConfig file)) {
+            throw new IllegalStateException("ModConfig.getFullPath 需要已经加载的文件配置，现在没有（" + fileName
+                    + "）：先让配置加载起来，才能说出它在盘上的位置");
+        }
+        return file.getNioPath();
     }
 
-    /** 上游 {@code acceptSyncedConfig(byte[])}：服务端同步过来的配置字节。没有配置实体就无从应用。 */
+    /** 上游 {@code acceptSyncedConfig(byte[])}：服务端同步过来的配置字节 → 配置本体 → {@code Reloading} 事件。 */
     public void acceptSyncedConfig(byte[] contents) {
-        throw new UnsupportedOperationException(
-                "ModConfig.acceptSyncedConfig(" + (contents == null ? "null" : contents.length + " 字节")
-                        + ") 需要先把同步字节解成配置实体，本加载器还没有配置读取器（" + fileName + "）");
+        CommentedConfig synced = (CommentedConfig) TomlFormat.instance().createParser()
+                .parse(new ByteArrayInputStream(contents));
+        setConfigData(synced);
+        fireEvent(IConfigEvent.reloading(this));
     }
 
+    /** 上游 {@code save()}：把当前这份配置写回盘。 */
     public void save() {
-        throw new UnsupportedOperationException(
-                "ModConfig.save 需要回写 " + fileName + "，本加载器尚未实现配置落盘");
+        if (!(configData instanceof CommentedFileConfig file)) {
+            throw new IllegalStateException("ModConfig.save 需要已经加载的文件配置，现在没有（" + fileName
+                    + "）：没有文件可写，不能假装写成功——那会让模组以为玩家的改动已落盘");
+        }
+        file.save();
     }
 }

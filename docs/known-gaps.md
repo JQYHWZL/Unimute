@@ -706,3 +706,31 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 | `loader` 106 | **真能力缺口**。Forge `ModelLoaderRegistry` 本仓 **0 命中**；`ObjModel.parse` **0 命中**（仓内 25 处 `ObjModel` 全是 generator 的 `ObjModelBuilder` 桩） | 需自实现 OBJ 解析 + 注册 loader 分派 | **2.5–3 天**（估算） | **顶点数 == `.obj` 的 `v` 行数，且面数 == `f` 行数**——只看顶点会被「读了 `mtllib` 却没读 `f`」骗过；扰动：删掉 `v` 行一处，两个数必须同时变 |
 
 **v1.1 验收（第一条仍是两件前置，见 §3 的 `RESOURCE_RELOAD` 与模型装载钩子）**：阶段①只证明钩子被调用（`#673`），之后才是三族键的承载；落地判据 = 一次带 `run id + head` 的读数里这三族命中为 0 且无新异常。
+
+## 十二、Forge 配置读取器：已落地，两处与上游的明确偏离（2026-12-17 记）
+
+配置这一族（`ForgeConfigSpec` / `ConfigTracker` / `ConfigFileTypeHandler` / `ModConfig`）**不再是「只记账、不读盘」**：
+入口点全部跑完之后，`ModConfigLoading` 按 `<游戏目录>/config` 把每份 TOML 读进来挂到各自的 spec 上，
+`ForgeConfigSpec#isLoaded()` 从此答真值，`ConfigValue#get()` 答的是文件里的值。
+
+两处偏离写在这里，后来者不要当成缺陷重新「修」回去：
+
+1. **配置未加载时 `ConfigValue#get`/`set` 走声明侧的值**：上游此时 `get`（开发环境）抛 `IllegalStateException`、
+   `set` 抛 `NullPointerException`。原因：既有冻结用例
+   `ForgeConfigSpecBuilderFaceTest#enumSetRefusesAValueOutsideTheDeclaredWhitelist` 钉的就是「未加载时 `set` 可用」，
+   改成上游形态要连它一起改、并重算冻结链。**配置加载之后 `get`/`set`/`getDefault` 与上游逐字节一致。**
+2. **配置文件不存在时我们不替玩家建文件**：上游 `setupConfigFile` 会建目录 + 建空 TOML 再 `initEmptyFile`，
+   于是 `isLoaded()` 变成 `true`（值全默认）。我们的口径是：文件不存在就不加载，
+   打一行 `CONFIG_FILE_ABSENT`（点名文件与目录），`isLoaded()` 保持 `false`，模组读到的仍是声明里的默认值。
+   玩家看到的值与上游一致，差别只在「有没有凭空造一个文件」与「加载状态说不说实话」。
+
+另记三条实现事实（不是缺口，但换人接手时容易踩）：
+
+- nightconfig **3.6.4 的 `ParsingException` 没有 `getLine()`**（`javap` 实证），行号是「逐行前缀重解析」算出来的；
+  算不出来时明写 `line=unknown`。
+- 一行坏配置**只停它自己那份**（`ConfigTracker` 逐份兜住），且被拒绝的 spec 进入拒绝态：
+  模组下一次 `get()` 带码抛（`MOD_CONFIG_PARSE_BROKEN` + 行号 + 那一行原文），**不回落默认值继续跑**。
+- 这一族会把 `ForgeConfigSpec` 拖进「编译视图生成器」（`atgen`）的闭包，而那条 classpath 没有
+  commons-lang3/nightconfig：所以 `PendingEntrypoints` 与 `HostRunner` **不许**直接引用 `ModConfigLoading`
+  （改用 `PendingEntrypoints#onEntrypointsFinished` 钩子，由 `HostLauncher` 安装）。实测症状：
+  `compileAtgenJava` 报 `程序包org.apache.commons.lang3.tuple不存在`。

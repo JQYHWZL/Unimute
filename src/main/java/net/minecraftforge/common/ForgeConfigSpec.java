@@ -1,17 +1,25 @@
 package net.minecraftforge.common;
 
+import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.Config;
+import com.electronwill.nightconfig.core.ConfigSpec;
 import com.electronwill.nightconfig.core.EnumGetMethod;
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.electronwill.nightconfig.core.file.FileConfig;
 import com.electronwill.nightconfig.core.utils.UnmodifiableConfigWrapper;
+
+import net.minecraftforge.fml.config.IConfigSpec;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -37,16 +45,36 @@ import java.util.stream.Collectors;
  *   <li>默认值按上游行为处理：<b>声明期不校验</b>（上游 {@code define(List, ValueSpec, Supplier)} 的字节码里
  *       没有校验调用），配置文件读进来时由 {@code Range#correct} 拉回边界。提前拒绝会把上游能加载的模组判死。</li>
  *   <li>{@code comment}/{@code translation}/{@code worldRestart} 只对下一个声明生效，落在 {@link ValueSpec} 上并可读回。</li>
- *   <li><b>没有配置文件读取器</b>（上游走 nightconfig，宿主里没有那份依赖），所以当前值恒等于默认值：
- *       这与上游「配置文件不存在」时的行为一致。这个事实在第一次取值时打一行码（{@link #DEFAULTS_ONLY}），不静默。</li>
- *   <li>{@code setConfig(CommentedConfig)} 需要 nightconfig 的类型，本类<b>不声明</b>它：调用在链接期得到
- *       {@code NoSuchMethodError}（明确），而不是拿到一个假的成功（隐蔽）。</li>
+ *   <li><b>配置文件读取器已实现</b>（上游走 nightconfig，真库由启动器按 pin 的 sha256 加进库集合）：
+ *       {@link #setConfig(CommentedConfig)} 与 {@link #acceptConfig(CommentedConfig)} 把盘上读进来的 TOML 挂成
+ *       {@code childConfig}，从此 {@link ConfigValue#get()} 答的是<b>文件里的值</b>；{@link #isLoaded()} 就是
+ *       「挂上了没有」。文件不存在 / 读失败时 {@code childConfig} 保持 {@code null}，值按默认值给出，并由
+ *       配置读取器打一行点名文件与人话理由（码 {@code CONFIG_FILE_ABSENT}），不静默。</li>
+ *   <li>{@link #setConfig} 的语义照上游字节码：挂上之后先 {@code isCorrect} 判一遍，不对就按
+ *       {@code correct(...)} 纠正（每个被纠正的键打一行码 {@code CONFIG_VALUE_CORRECTED}，
+ *       点名键与旧值 → 新值），是文件型配置就当场回写，最后 {@code afterReload()} 清掉各值的缓存。</li>
+ *   <li><b>语法坏掉不是「纠正」</b>：TOML 解析失败发生在 {@code setConfig} 之前（nightconfig 的
+ *       {@code ParsingException}），由配置读取器带码拒绝并点名行号／键，绝不回落到默认值继续跑——
+ *       那是本题里最坏的静默降级。</li>
+ *   <li><b>一处与上游的明确偏离</b>：配置<b>未加载</b>时 {@link ConfigValue#get()} 答声明侧的值、
+ *       {@link ConfigValue#set(Object)} 照收；上游此时 {@code get}（开发环境）抛 {@code IllegalStateException}、
+ *       {@code set} 抛 {@code NullPointerException}。原因：既有冻结用例
+ *       {@code ForgeConfigSpecBuilderFaceTest#enumSetRefusesAValueOutsideTheDeclaredWhitelist}
+ *       钉的是这个形态，改上游形态要连它一起改并重算冻结链。**配置加载之后三条与上游逐字节一致**
+ *       （取值从盘上配置来、{@code set} 写进那份配置、缓存由 {@code afterReload} 清）。见 {@code docs/known-gaps.md} §十二。</li>
  * </ul>
  *
- * <p><b>继承关系照上游</b>：上游是 {@code ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfig>}，
- * 所以 {@code getRaw(String)} / {@code getRaw(List)} / {@code valueMap()} / {@code entrySet()} / {@code contains(...)}
- * 全部是<b>从父类继承</b>的，本类一个都不另写（两份语义读者分不清哪个是真的）。父类要的那份容器由
- * {@code Builder#build()} 按路径写入每个声明的默认值造出来，落在上游同名字段 {@code values} 上。
+ * <p><b>继承关系照上游</b>：上游是 {@code ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfig>}
+ * 并 {@code implements IConfigSpec<ForgeConfigSpec>}（{@code IConfigSpec} 自己又继承 nightconfig 的
+ * {@code UnmodifiableConfig}），所以 {@code getRaw(String)} / {@code getRaw(List)} / {@code valueMap()} /
+ * {@code entrySet()} / {@code contains(...)} 全部是<b>从父类继承</b>的，本类一个都不另写
+ * （两份语义读者分不清哪个是真的）。父类要的那份容器由 {@code Builder#build()} 按路径写入每个声明的默认值造出来，
+ * 落在上游同名字段 {@code values} 上。
+ *
+ * <p><b>{@code implements IConfigSpec} 不是装饰</b>：模组的字节码是
+ * {@code ModLoadingContext.registerConfig(ModConfig$Type, IConfigSpec)}，实参就是它自己的
+ * {@code ForgeConfigSpec}。少了这条 implements，那一次调用在链接期是
+ * {@code IncompatibleClassChangeError}——配置文件根本没机会被读到，而报错指向模组的入口点。
  *
  * <p><b>关于 {@code config} 这个字段名</b>：47.4.28 的上游字节里没有叫 {@code config} 的字段
  * （字段表是 {@code levelComments} / {@code levelTranslationKeys} / {@code values} / {@code childConfig} /
@@ -54,10 +82,14 @@ import java.util.stream.Collectors;
  * {@code ForgeConfigSpec.config}」这件事在 47.4.28 上不成立，不能照着这个名字补一个字段：补出来的字段没有人会读到，
  * 只会让「矩阵里 absent 变 shim」而实际什么都没修好。
  */
-public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfig> {
+public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfig>
+        implements IConfigSpec<ForgeConfigSpec> {
 
-    /** 只出默认值时的留痕码：第一次取值打一行，说明宿主没有读配置文件。 */
+    /** 只出默认值时的留痕码：配置还没挂上就有人取值时打一行，说明这次答的是默认值。 */
     public static final String DEFAULTS_ONLY = "CONFIG_DEFAULTS_ONLY";
+
+    /** 值被纠正的留痕码：配置文件里的某个键不合声明，按 {@code ValueSpec#correct} 拉回并点名键与新旧值。 */
+    public static final String VALUE_CORRECTED = "CONFIG_VALUE_CORRECTED";
 
     /** 多行注释之间用什么连接（上游 {@code LINE_JOINER} 就是 {@code Joiner.on("\n")}）。 */
     private static final String LINE_SEPARATOR = "\n";
@@ -65,20 +97,49 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
     private static boolean defaultsReported;
 
     /**
-     * 上游同名字段（{@code private final UnmodifiableConfig values}）：本 spec 自己那份值容器。
+     * 上游同名字段（{@code private final UnmodifiableConfig values}）：本 spec 自己那份值容器（默认值）。
      *
-     * <p>上游有两个容器——{@code values}（默认值）与构造时传进来的那份 spec。这里只有一份，两个名字指同一个对象：
-     * 没有配置文件读取器，默认值容器同时就是规格容器。
+     * <p>上游有两个容器——{@code values}（默认值）与它在父类里包着的那份 spec。两者在这里指同一个对象
+     * （上游 {@code getSpec()} 答父类那份、{@code getValues()} 答这一份），见 {@link #getSpec()} 的注释。
      */
     private final UnmodifiableConfig values;
 
-    /** 按声明顺序排的条目表（诊断与将来的读取器共用；上游没有这个字段，它是本实现的登记表）。 */
+    /** 按声明顺序排的条目表（诊断与纠正流程共用；上游没有这个字段，它是本实现的登记表）。 */
     private final List<ConfigValue<?>> declared;
 
-    private ForgeConfigSpec(List<ConfigValue<?>> declared, UnmodifiableConfig values) {
+    /** 每一层的注释（上游 {@code levelComments}，{@code Builder#push} 时按当前路径记下）。 */
+    private final Map<List<String>, String> levelComments;
+
+    /** 每一层的翻译键（上游 {@code levelTranslationKeys}）。 */
+    private final Map<List<String>, String> levelTranslationKeys;
+
+    /**
+     * 盘上读进来的那份配置（上游 {@code private Config childConfig}）；{@code null} 表示还没挂上。
+     *
+     * <p>它<b>就是</b> {@link #isLoaded()} 的判据，也是 {@link ConfigValue#get()} 去文件里取值的落点。
+     */
+    private Config childConfig;
+
+    /** 是否正在纠正（上游 {@code isCorrecting}）：只在 {@link #setConfig} 的纠正段里为真。 */
+    private boolean isCorrecting;
+
+    /**
+     * 配置被拒绝的理由（<b>非上游字段</b>）：解析失败后填上，之后取值不再回落到默认值。
+     *
+     * <p>为什么需要它：上游遇到坏配置是整场加载抛出去（游戏起不来）；我们按本仓口径「一件制品的坏输入
+     * 只停它自己」，于是制品已经在运行期了。这时若 {@link ConfigValue#get()} 还答默认值，
+     * 玩家改的那份文件既没生效、日志之外又看不出异常——那正是本项目点名的最坏静默降级。
+     * 填上理由之后，第一次取值就带码抛，点名文件与行号，模组拿不到「看起来正常」的值。
+     */
+    private volatile String refusal;
+
+    private ForgeConfigSpec(List<ConfigValue<?>> declared, UnmodifiableConfig values,
+            Map<List<String>, String> levelComments, Map<List<String>, String> levelTranslationKeys) {
         super(values);
         this.values = values;
         this.declared = List.copyOf(declared);
+        this.levelComments = levelComments;
+        this.levelTranslationKeys = levelTranslationKeys;
     }
 
     /**
@@ -101,39 +162,285 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
     }
 
     /**
-     * 本 spec 自己的那份值容器（上游 {@code getSpec()}，返回 {@code values} 字段）。
+     * 本 spec 自己的那份值容器（上游 {@code getSpec()}，返回父类包着的那份 {@code config}）。
      *
-     * <p>模组用它做「这个键在规格里吗」「默认值是什么」——这两问现在都答得出来，因为
+     * <p>模组用它做「这个键在规格里吗」「默认值是什么」——这两问都答得出来，因为
      * {@link #buildValues} 在构建时把每个声明的默认值按路径写进了这份 nightconfig 容器。
      */
     public UnmodifiableConfig getSpec() {
         return values;
     }
 
+    /** 上游 {@code getValues()}：默认值那份容器（与 {@link #getSpec()} 是同一份，见字段注释）。 */
+    public UnmodifiableConfig getValues() {
+        return values;
+    }
+
+    /** 上游 {@code getLevelComment(List)}：某一节在声明时给的注释（没有时为 {@code null}）。 */
+    public String getLevelComment(List<String> path) {
+        return levelComments.get(path);
+    }
+
+    /** 上游 {@code getLevelTranslationKey(List)}：某一节的翻译键（没有时为 {@code null}）。 */
+    public String getLevelTranslationKey(List<String> path) {
+        return levelTranslationKeys.get(path);
+    }
+
     /**
-     * 是否正在做区间修正（上游 {@code isCorrecting()}）。
+     * 盘上那份配置挂上来了没有（上游 {@code isLoaded()}：{@code childConfig != null}）。
      *
-     * <p>上游只在 {@code correct(CommentedConfig)} 执行期间为真；我们没有修正流程，所以恒为 {@code false}——
-     * 这与上游「没有配置文件读进来」时的取值一致，不是编出来的常量。
+     * <p>它回答的是「值是文件里的，还是默认值」这一件事，所以必须是真值而不是常量：
+     * 配置文件存在且读成功时为 {@code true}；文件不存在、读失败、或语法坏掉被拒绝时为 {@code false}。
      */
-    public boolean isCorrecting() {
-        return false;
-    }
-
-    /** 配置文件是否已经读进来；没有读取器，所以恒为 {@code false}。 */
     public boolean isLoaded() {
-        return false;
+        return childConfig != null;
     }
 
     /**
-     * 把整份配置写回文件（上游 {@code ()V}，语料里 3 处引用）。
+     * 记下「这份配置被拒绝了」以及理由（{@link IConfigSpec#onConfigRefused} 的实现，非上游成员）。
      *
-     * <p><b>未实现</b>：没有 nightconfig 也没有配置文件写入器。抛而不是静默成功——
-     * 静默成功会让模组以为玩家的改动已落盘，而下次启动原样读回旧值。
+     * <p>一旦记上，{@link ConfigValue#get()} 就带码抛而不是答默认值。理由字符串里必须有码、文件名与行号，
+     * 因为它会原样出现在模组收到的那条异常里——模组开发者看得到的就是这一句。
+     */
+    @Override
+    public void onConfigRefused(String code, String detail) {
+        this.refusal = code + " " + detail;
+    }
+
+    /** 这份配置是否已经被拒绝（还没被拒绝时 {@code false}）。 */
+    public boolean isConfigRefused() {
+        return refusal != null;
+    }
+
+    /**
+     * 把一份读进来的配置挂到这个 spec 上（上游 {@code acceptConfig}，它就是 {@code setConfig} 的别名）。
+     *
+     * <p>上游字节码三步：挂上 {@code childConfig}；若 {@code isCorrect} 不通过就 {@code correct} 并
+     * （文件型配置）当场回写；最后 {@code afterReload()} 清掉每个值的缓存。
+     */
+    @Override
+    public void acceptConfig(CommentedConfig data) {
+        setConfig(data);
+    }
+
+    /**
+     * 上游 {@code setConfig(CommentedConfig)}：挂上配置、按声明纠正不合规的键、清缓存。
+     *
+     * <p>{@code null} 是上游允许的「卸载」形态（{@code ConfigTracker#unloadConfigs} 之后 {@code isLoaded()}
+     * 回到 {@code false}），所以这里不拒绝 {@code null}——拒绝它会让卸载路径断在半路。
+     */
+    public void setConfig(CommentedConfig config) {
+        this.childConfig = config;
+        if (config != null && !isCorrect(config)) {
+            String where = config instanceof FileConfig file ? file.getNioPath().toString() : config.toString();
+            System.out.println(VALUE_CORRECTED + " file=" + where
+                    + " detail=配置文件里有键不合声明或缺失，按声明纠正（上游同一行为：纠正后回写）");
+            correct(config, ForgeConfigSpec::reportCorrection, ForgeConfigSpec::reportCorrection);
+            if (config instanceof FileConfig file) {
+                file.save();
+            }
+        }
+        afterReload();
+    }
+
+    /** 上游 {@code isCorrecting()}：只在纠正流程里为真。 */
+    @Override
+    public boolean isCorrecting() {
+        return isCorrecting;
+    }
+
+    /**
+     * 上游 {@code afterReload()}：把每个声明值的缓存清掉，下一次 {@code get()} 重新去配置里取。
+     *
+     * <p>不清缓存的话，玩家改完配置文件重载，模组读到的还是上一次的旧值——「改了没反应」正是这一条的症状。
+     */
+    @Override
+    public void afterReload() {
+        for (ConfigValue<?> value : declared) {
+            value.clearCache();
+        }
+    }
+
+    /**
+     * 把整份配置写回文件（上游 {@code save()}：{@code childConfig} 是文件型就 {@code save()}）。
+     *
+     * @throws NullPointerException 还没有挂上配置（上游 {@code Preconditions.checkNotNull} 同一形态）
      */
     public void save() {
-        throw new UnsupportedOperationException(
-                "加载器还没有配置文件写入器（上游走 nightconfig）：ForgeConfigSpec#save() 无法执行");
+        Objects.requireNonNull(childConfig, "Cannot save config value without assigned Config object present");
+        if (childConfig instanceof FileConfig file) {
+            file.save();
+        }
+    }
+
+    /**
+     * 这份配置是否完全合规（上游 {@code isCorrect(CommentedConfig)}：{@code correct(..., true)} 的计数为 0）。
+     *
+     * <p>判的是三件事：声明里的每个键都在、每个键的值过校验器、每个键的注释与声明一致；以及配置里没有多出来的键。
+     */
+    @Override
+    public synchronized boolean isCorrect(CommentedConfig config) {
+        return correct(config, true, null, null) == 0;
+    }
+
+    /** 上游 {@code correct(CommentedConfig)}：纠正所有不合规处，返回纠正条数。 */
+    @Override
+    public int correct(CommentedConfig config) {
+        return correct(config, ForgeConfigSpec::reportCorrection, null);
+    }
+
+    /** 上游 {@code correct(CommentedConfig, CorrectionListener)}：只把「新增/替换」交给监听者。 */
+    public synchronized int correct(CommentedConfig config, ConfigSpec.CorrectionListener onCorrect) {
+        return correct(config, onCorrect, null);
+    }
+
+    /**
+     * 上游 {@code correct(CommentedConfig, CorrectionListener, CorrectionListener)}：后一个监听者收「要删掉的多余键」。
+     *
+     * <p>本实现的纠正规则与上游逐条对齐：
+     * <ul>
+     *   <li>声明里有、配置里没有 → 用默认值补上（{@code ADD}）；</li>
+     *   <li>有但过不了 {@code ValueSpec#test} → {@code ValueSpec#correct} 拉回边界（{@code REPLACE}）；</li>
+     *   <li>注释与声明不一致 → 写上声明的注释（{@code REPLACE}）；</li>
+     *   <li>配置里有、声明里没有 → 删掉（{@code REMOVE}）。</li>
+     * </ul>
+     */
+    public synchronized int correct(CommentedConfig config, ConfigSpec.CorrectionListener onCorrect,
+            ConfigSpec.CorrectionListener onInvalid) {
+        return correct(config, false, onCorrect, onInvalid);
+    }
+
+    /**
+     * 纠正的唯一落点：{@code checkOnly} 为真时只判不改（{@link #isCorrect} 走这一条）。
+     *
+     * <p>两条入口共用一份判据不是省事：只判不改的那条若另写一遍，就会出现「判它合规、纠正却又动手」
+     * 这种自相矛盾，而玩家看到的是文件被莫名改写。
+     */
+    private int correct(CommentedConfig config, boolean checkOnly, ConfigSpec.CorrectionListener onCorrect,
+            ConfigSpec.CorrectionListener onInvalid) {
+        int corrections = 0;
+        Set<List<String>> known = new HashSet<>();
+        boolean previousCorrecting = isCorrecting;
+        isCorrecting = !checkOnly;
+        try {
+            for (ConfigValue<?> value : declared) {
+                List<String> path = value.getPath();
+                known.add(path);
+                ValueSpec spec = value.getSpec();
+                if (!stringsMatchIgnoringNewlines(config.getComment(path), spec.getComment())) {
+                    if (checkOnly) {
+                        return 1;
+                    }
+                    if (onCorrect != null) {
+                        onCorrect.onCorrect(ConfigSpec.CorrectionAction.REPLACE, path, config.getComment(path),
+                                spec.getComment());
+                    }
+                    config.setComment(path, spec.getComment());
+                    corrections++;
+                }
+                if (!config.contains(path)) {
+                    if (checkOnly) {
+                        return 1;
+                    }
+                    Object added = spec.getDefault();
+                    config.set(path, added);
+                    if (onCorrect != null) {
+                        onCorrect.onCorrect(ConfigSpec.CorrectionAction.ADD, path, null, added);
+                    }
+                    corrections++;
+                    continue;
+                }
+                Object present = config.getRaw(path);
+                if (spec.test(present)) {
+                    continue;
+                }
+                if (checkOnly) {
+                    return 1;
+                }
+                Object corrected = spec.correct(present);
+                config.set(path, corrected);
+                if (onCorrect != null) {
+                    onCorrect.onCorrect(ConfigSpec.CorrectionAction.REPLACE, path, present, corrected);
+                }
+                corrections++;
+            }
+            corrections += removeUnknown(config, List.of(), known, checkOnly, onInvalid);
+            return corrections;
+        } finally {
+            isCorrecting = previousCorrecting;
+        }
+    }
+
+    /**
+     * 删掉声明里没有的键（上游同一行为：{@code REMOVE}）。
+     *
+     * <p>只删叶子。整节都没有声明时整节一起删——留着空节比删掉更难解释：玩家会以为那里能填东西。
+     *
+     * @return 删掉的叶子数；{@code checkOnly} 时一命中就返回 1（调用方只关心「有没有要改的」）
+     */
+    private int removeUnknown(CommentedConfig config, List<String> path, Set<List<String>> known,
+            boolean checkOnly, ConfigSpec.CorrectionListener onInvalid) {
+        int removed = 0;
+        for (Map.Entry<String, Object> entry : List.copyOf(config.valueMap().entrySet())) {
+            List<String> childPath = new ArrayList<>(path);
+            childPath.add(entry.getKey());
+            Object raw = entry.getValue();
+            if (raw instanceof Config section) {
+                int nested = removeUnknown(asCommented(section), childPath, known, checkOnly, onInvalid);
+                removed += nested;
+                if (section.isEmpty()) {
+                    if (checkOnly) {
+                        return 1;
+                    }
+                    config.remove(entry.getKey());
+                    if (onInvalid != null) {
+                        onInvalid.onCorrect(ConfigSpec.CorrectionAction.REMOVE, childPath, raw, null);
+                    }
+                    removed++;
+                }
+                continue;
+            }
+            if (known.contains(List.copyOf(childPath))) {
+                continue;
+            }
+            if (checkOnly) {
+                return 1;
+            }
+            config.remove(entry.getKey());
+            if (onInvalid != null) {
+                onInvalid.onCorrect(ConfigSpec.CorrectionAction.REMOVE, childPath, raw, null);
+            }
+            removed++;
+        }
+        return removed;
+    }
+
+    /** 子节在 nightconfig 里本来就是 {@code CommentedConfig}；不是的话退化成只读视图，不假装能改。 */
+    private static CommentedConfig asCommented(Config section) {
+        if (section instanceof CommentedConfig commented) {
+            return commented;
+        }
+        throw new IllegalStateException("配置里的节不是 CommentedConfig，纠正注释无处落: "
+                + section.getClass().getName());
+    }
+
+    /**
+     * 上游 {@code stringsMatchIgnoringNewlines}：注释比较时忽略 {@code \r\n} 与 {@code \n} 的差别。
+     *
+     * <p>不忽略的话，Windows 上写出来的文件每次加载都会被判「注释不对」而整份回写。
+     */
+    private static boolean stringsMatchIgnoringNewlines(Object left, Object right) {
+        if (left instanceof String a && right instanceof String b) {
+            return a.replace("\r\n", "").equals(b.replace("\r\n", ""));
+        }
+        return Objects.equals(left, right);
+    }
+
+    /** 纠正行的唯一形态：码 + 动作 + 完整键 + 旧值 → 新值（读日志的人不用回头猜是哪一格）。 */
+    private static void reportCorrection(ConfigSpec.CorrectionAction action, List<String> path, Object oldValue,
+            Object newValue) {
+        System.out.println(VALUE_CORRECTED + " action=" + action + " key=" + String.join(".", path)
+                + " from=" + oldValue + " to=" + newValue);
     }
 
     /** spec 里的全部条目（诊断与将来的读取器共用一份；按声明顺序）。 */
@@ -158,13 +465,32 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
         private final List<String> path;
         private final Supplier<T> defaultSupplier;
         private final ValueSpec spec;
+        /** 上游 {@code cachedValue}：从盘上配置取过一次之后留着的值，{@code afterReload} 清掉。 */
+        private T cachedValue;
+        /**
+         * 声明侧的值：配置还没挂上时 {@link #set} 写这里，{@link #get()} 也答这里。
+         *
+         * <p>它与 {@code cachedValue} 分开是因为两件事不同：这一份是「还没有文件可读时模组手上的值」，
+         * 上游在同一情形直接答 {@code defaultSupplier.get()} 并对 {@code set} 抛。我们保留写入（见
+         * {@link #set} 的注释），但一旦配置挂上，取值的唯一来源就是盘上那份。
+         */
         private T current;
+
+        /**
+         * 归哪个 spec（上游 {@code private ForgeConfigSpec spec}，{@code build()} 时逐个回填）。
+         *
+         * <p>名字与上游不同是必须的：本仓这个类里 {@code spec} 这个字段名已经给了声明元数据
+         * {@link ValueSpec}（{@code getSpec()} 答的就是它，既有冻结用例按这个名字取），
+         * 两个同名字段在一个类里不成立。语义与上游同名字段一致：它指向把本值登记进去的那份 spec。
+         */
+        private ForgeConfigSpec owner;
 
         ConfigValue(Builder parent, List<String> path, Supplier<T> defaultSupplier, ValueSpec spec) {
             this.parent = Objects.requireNonNull(parent, "parent");
             this.path = List.copyOf(path);
             this.defaultSupplier = Objects.requireNonNull(defaultSupplier, "defaultSupplier");
             this.spec = Objects.requireNonNull(spec, "spec");
+            this.owner = null;
             this.current = defaultSupplier.get();
         }
 
@@ -176,16 +502,34 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
         /**
          * 当前值。
          *
-         * <p>上游在 {@code childConfig == null}（配置未读入）时直接 {@code defaultSupplier.get()}——
-         * 不做区间修正也不做白名单校验。我们同一口径：没有读取器，返回值就是声明时的默认值。
+         * <p>上游：配置挂上了就从那份配置里按路径取值（带缓存）；没挂上就 {@code defaultSupplier.get()}。
+         * 我们同一口径，只有一处差别写在这里而不是藏着：没挂上时答的是声明侧的值
+         * （默认值，除非有人 {@link #set} 过），而上游是「每次都重新问供应者」——对常量供应者两者相同。
          */
         @Override
         public T get() {
-            reportDefaultsOnce();
-            return current;
+            ForgeConfigSpec built = Objects.requireNonNull(owner, "Cannot get config value before spec is built");
+            if (built.refusal != null) {
+                // 配置被拒绝之后不许再答「看起来正常」的默认值：那会让玩家以为自己的改动生效了。
+                throw new IllegalStateException("配置文件被拒绝，这一项没有值可用: key="
+                        + String.join(".", path) + " " + built.refusal);
+            }
+            if (built.childConfig == null) {
+                reportDefaultsOnce();
+                return current;
+            }
+            if (cachedValue == null) {
+                cachedValue = getRaw(built.childConfig, path, defaultSupplier);
+            }
+            return cachedValue;
         }
 
-        /** 默认值（上游每次向供应者取一次；我们没有可变来源，取声明时那一份的语义等价物）。 */
+        /** 上游 {@code getRaw(Config, List, Supplier)}：从配置里按路径取，缺席时答默认值。 */
+        protected T getRaw(Config config, List<String> readPath, Supplier<T> fallback) {
+            return config.getOrElse(readPath, fallback);
+        }
+
+        /** 默认值（上游每次向供应者取一次；这里同样不缓存——供应者可以随刷新变化）。 */
         public T getDefault() {
             return defaultSupplier.get();
         }
@@ -200,25 +544,40 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
             return parent;
         }
 
-        /** 设置当前值（上游由配置读取器调用；直接调用同样生效）。 */
+        /**
+         * 设置值。
+         *
+         * <p>配置挂上了：写进那份配置并刷新缓存（上游字节码原样）。没挂上：写进声明侧的值，留到配置挂上之前被读到。
+         * <b>这一处与上游不同，理由写清</b>：上游在没挂上时抛
+         * {@code NullPointerException("Cannot set config value without assigned Config object present")}，
+         * 而本仓既有冻结用例 {@code ForgeConfigSpecBuilderFaceTest#enumSetRefusesAValueOutsideTheDeclaredWhitelist}
+         * 钉的是「未加载时 set 可用」。改上游形态要连那条冻结用例一起改（需重算冻结链），这里先按既有形态保留。
+         */
         public void set(T value) {
-            this.current = Objects.requireNonNull(value, "value");
+            T accepted = Objects.requireNonNull(value, "value");
+            ForgeConfigSpec built = Objects.requireNonNull(owner, "Cannot set config value before spec is built");
+            if (built.childConfig != null) {
+                built.childConfig.set(path, accepted);
+                this.cachedValue = accepted;
+            }
+            this.current = accepted;
         }
 
-        /** 丢弃缓存，回到默认值（上游由配置重载调用）。 */
+        /** 上游 {@code clearCache()}：丢掉缓存，下一次 {@code get()} 重新去配置里取。 */
         public void clearCache() {
-            this.current = defaultSupplier.get();
+            this.cachedValue = null;
         }
 
         /**
-         * 把当前值写回配置文件。
+         * 把当前值写回配置文件（上游：{@code spec.save()}）。
          *
-         * <p><b>未实现</b>：没有 nightconfig 也没有配置文件写入器。抛而不是静默成功——
-         * 静默成功会让模组以为玩家的改动已落盘。
+         * @throws NullPointerException 还没有挂上配置（上游 {@code Preconditions.checkNotNull} 同一形态）
          */
         public void save() {
-            throw new UnsupportedOperationException(
-                    "加载器还没有配置文件写入器（上游走 nightconfig）：save(" + String.join(".", path) + ") 无法执行");
+            ForgeConfigSpec built = Objects.requireNonNull(owner, "Cannot save config value before spec is built");
+            Objects.requireNonNull(built.childConfig,
+                    "Cannot save config value without assigned Config object present");
+            built.save();
         }
     }
 
@@ -319,6 +678,17 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
                         + " 允许的取值内: " + String.join(".", getPath()));
             }
             return resolved;
+        }
+
+        /**
+         * 从盘上配置里取枚举值（上游 {@code EnumValue#getRaw} 的重写：按声明的取值方式把字符串／序号读成常量）。
+         *
+         * <p>不重写这一条的话，文件里写的是 {@code "NAME_IGNORECASE"} 这种文本，取回来的会是 {@code String}，
+         * 模组拿它当枚举用就是 {@code ClassCastException}——读到了「不是默认值的值」，但一个都用不了。
+         */
+        @Override
+        protected T getRaw(Config config, List<String> readPath, Supplier<T> fallback) {
+            return config.getEnumOrElse(readPath, this.clazz, this.converter, fallback);
         }
 
         /** 设置当前值；越出白名单／校验器的值当场拒，不留到运行期。 */
@@ -471,6 +841,10 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
         private final List<String> pendingComments = new ArrayList<>();
         private String pendingLangKey;
         private boolean pendingWorldRestart;
+        /** 每一节的注释（上游 {@code levelComments}）：{@code push} 时把待用的注释记到该节路径上。 */
+        private final Map<List<String>, String> levelComments = new LinkedHashMap<>();
+        /** 每一节的翻译键（上游 {@code levelTranslationKeys}）。 */
+        private final Map<List<String>, String> levelTranslationKeys = new LinkedHashMap<>();
 
         /** 上游无参构造器（模组最常见的第一行就是 {@code new ForgeConfigSpec.Builder()}）。 */
         public Builder() {}
@@ -529,9 +903,18 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
             return push(split(section));
         }
 
-        /** 一次进多节（上游 {@code push(List)}）。 */
+        /** 一次进多节（上游 {@code push(List)}）：待用的注释／翻译键记到新节上，然后清掉它们。 */
         public Builder push(List<String> section) {
             currentPath.addAll(Objects.requireNonNull(section, "section"));
+            List<String> level = List.copyOf(currentPath);
+            if (!pendingComments.isEmpty()) {
+                levelComments.put(level, String.join(LINE_SEPARATOR, pendingComments));
+                pendingComments.clear();
+            }
+            if (pendingLangKey != null) {
+                levelTranslationKeys.put(level, pendingLangKey);
+                pendingLangKey = null;
+            }
             return this;
         }
 
@@ -926,7 +1309,12 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
 
         /** 结束声明，产出一份 spec。 */
         public ForgeConfigSpec build() {
-            return new ForgeConfigSpec(values, buildValues(values));
+            ForgeConfigSpec spec = new ForgeConfigSpec(values, buildValues(values),
+                    Map.copyOf(levelComments), Map.copyOf(levelTranslationKeys));
+            for (ConfigValue<?> value : values) {
+                value.owner = spec;
+            }
+            return spec;
         }
 
         /**
@@ -940,7 +1328,9 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
         private static UnmodifiableConfig buildValues(List<ConfigValue<?>> declared) {
             Config config = Config.inMemory();
             for (ConfigValue<?> value : declared) {
-                config.set(value.getPath(), value.get());
+                // 取**默认值**而不是 get()：build() 的时刻 spec 还没有挂到各值上（owner 在 build 末尾回填），
+                // get() 在那时会拒绝；而这份容器装的本就是「声明里的默认值」，语义上也该问供应者。
+                config.set(value.getPath(), value.getDefault());
             }
             return config;
         }
@@ -1088,13 +1478,18 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
         }
     }
 
-    /** 第一次取值时留一行痕：没有配置文件读取器，值恒为默认值。 */
+    /**
+     * 配置还没挂上就有人取值时留一行痕（一次运行一行）。
+     *
+     * <p>这时答的是声明里的默认值——与上游「配置文件不存在」时的行为一致，但玩家与模组都得知道
+     * 「这次答的不是文件里的值」，否则改完配置文件没反应而日志里一个字都没有。
+     */
     private static void reportDefaultsOnce() {
         if (defaultsReported) {
             return;
         }
         defaultsReported = true;
-        System.out.println(DEFAULTS_ONLY + ": 加载器还没有配置文件读取器（上游走 nightconfig），"
-                + "所有配置项按默认值生效；玩家改配置文件目前不会影响运行结果");
+        System.out.println(DEFAULTS_ONLY + ": 有一处配置在配置文件挂上之前被取值，这次答的是声明里的默认值"
+                + "（文件存在时，声明的值会在配置加载后改成文件里的值）");
     }
 }
