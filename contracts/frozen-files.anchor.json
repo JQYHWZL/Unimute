@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "79de43df9cd422d893365d609a249fa1f37a8033a289badd23c580a1ebdcb707",
+  "sha256" : "f18cda3e014cf16862a8117cea4ec19bf204002cd711c81de8fd45a8f3b98385",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#841：Forge 配置读取器（ModConfigLoading + fml/config 面 + ForgeConfigSpec 的 loaded values）；解 main 冲突时取本分支的真加载实现并接回 main 那三份桩的兜底 javadoc；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ModConfigLoadingTest.java、src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.413"
+  "lastChangeReason" : "两笔合并（逐条）：一 #861 放宽嵌套类时同时重写外层 InnerClasses 条目、provenance 各项带单位（CompileView / AccessWidenerEngine，新增 CompileViewNestedWideningTest），本机编译自证 aw.declarations=8 aw.matched=8 aw.inner.entries.widened=3；二 #860 只在 <clinit> 自算一次的静态表可复制（枚举 switch 合成表），运行期写静态仍拒，三条反例覆盖（inject/injectAt/InnerClassConforming，新增 MixinSyntheticSwitchMapTest）；两笔三点口径零交集；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.414"
 }

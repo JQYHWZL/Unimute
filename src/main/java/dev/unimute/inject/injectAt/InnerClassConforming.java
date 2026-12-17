@@ -50,8 +50,9 @@ import org.objectweb.asm.commons.Remapper;
  *
  * <p><b>复制的边界（每条都带码拒绝，不静默少做）。</b>
  * <ul>
- *   <li><b>静态状态不复制</b>：有非编译期常量的静态字段、或有带代码的 {@code <clinit>} 的类不搬——搬过去就是
- *       两份静态状态。这一档拒绝，不猜。</li>
+ *   <li><b>静态状态不复制</b>：判据是「**运行期**写静态字段」（非 {@code <clinit>} 的 {@code putstatic}）。
+ *       只在 {@code <clinit>} 里自算一次、之后只读的静态表（javac 给 switch 生成的 {@code $SwitchMap$…} 就是）
+ *       可以复制：副本各自初始化一次即自洽，上游 Mixin 对这类纯合成内部类也是原样放行。</li>
  *   <li><b>实现身份不复制</b>：接口/注解类不搬。模组侧的类 {@code implements} 它，副本是另一个 {@code Class}，
  *       {@code instanceof}/{@code checkcast} 当场失效。</li>
  *   <li><b>实例不许外泄</b>：副本造出来的实例只能留在合入字节内部（构造、当键、传给自己或 JDK 侧调用）。
@@ -302,31 +303,31 @@ public final class InnerClassConforming {
         if ((header.access() & Opcodes.ACC_ANNOTATION) != 0) {
             return "要被复制的模组类 " + source + " 是注解类型，注解不复制";
         }
-        boolean[] state = new boolean[2];
+        // 真正的危险不是「有静态字段」，而是「**运行期**写静态字段」——那种状态真的会被两边分着改。
+        // javac 给 switch 生成的合成表（`SimpleRegistryMixin$1.$SwitchMap$…`）是反例：它只在自己的
+        // <clinit> 里由枚举常量算出来、之后只读，副本各自初始化一次就完全自洽（上游 Mixin 对这类
+        // 「纯合成、静态」的内部类也是原样放行）。所以判据收在「非 <clinit> 里出现 putstatic」上。
+        boolean[] state = new boolean[1];
         new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
-            @Override
-            public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
-                boolean constant = value != null && (access & Opcodes.ACC_STATIC) != 0;
-                if ((access & Opcodes.ACC_STATIC) != 0 && !constant) {
-                    state[0] = true;
-                }
-                return null;
-            }
-
             @Override
             public MethodVisitor visitMethod(
                     int access, String name, String descriptor, String signature, String[] exceptions) {
                 if (name.equals("<clinit>")) {
-                    state[1] = true;
+                    return null;
                 }
-                return null;
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitFieldInsn(int opcode, String owner, String fieldName, String fieldDescriptor) {
+                        if (opcode == Opcodes.PUTSTATIC) {
+                            state[0] = true;
+                        }
+                    }
+                };
             }
-        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         if (state[0]) {
-            return "要被复制的模组类 " + source + " 有非编译期常量的静态字段：复制一份就是两份静态状态";
-        }
-        if (state[1]) {
-            return "要被复制的模组类 " + source + " 带自己的 <clinit>：复制一份就是把静态初始化跑两遍";
+            return "要被复制的模组类 " + source + " 在运行期写静态字段（非 <clinit> 的 putstatic）："
+                    + "复制一份就是两份会被分别修改的静态状态";
         }
         if (conformedName(hostInternal, source).length() > 900) {
             return "要被复制的模组类 " + source + " 的副本名过长";
