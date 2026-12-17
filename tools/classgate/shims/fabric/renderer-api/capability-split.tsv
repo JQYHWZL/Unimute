@@ -36,7 +36,7 @@ net/fabricmc/fabric/impl/client/indigo/renderer/aocalc/AoFace	2	9	YES	host-lacks
 net/fabricmc/fabric/impl/client/indigo/renderer/aocalc/AoFace$Vertex2Float	2	1	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
 net/fabricmc/fabric/impl/client/indigo/renderer/aocalc/AoFace$WeightFunction	2	1	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
 net/fabricmc/fabric/impl/client/indigo/renderer/aocalc/AoFaceData	2	0	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
-net/fabricmc/fabric/impl/client/indigo/renderer/aocalc/VanillaAoHelper	2	3	NO	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
+net/fabricmc/fabric/impl/client/indigo/renderer/aocalc/VanillaAoHelper	2	3	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
 net/fabricmc/fabric/impl/client/indigo/renderer/helper/NormalHelper	2	10	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
 net/fabricmc/fabric/impl/client/indigo/renderer/helper/TextureHelper	2	1	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
 net/fabricmc/fabric/impl/client/indigo/renderer/material/RenderMaterialImpl	2	4	YES	host-lacks-capability	渲染管线实现：要真的画四边形（顶点编码、AO 计算、图集索引、网格构建），宿主没有这条管线；补它不是「写个类」，是建一个渲染器
