@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,20 +19,26 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * 成员侧覆盖：产物里**每个类的方法/字段条数不得少于源 jar**，少一条就失败并点名到类。
+ * 成员侧覆盖：**产物 ⊇ 源**，逐类逐条（按 {@code name+descriptor}）比，少一条才红。
  *
- * <p>为什么类级闸门不够：176 报过一个「空壳类」——类在、名字对、成员表全空。这种类在索引里完全正常，
- * 只有下游按名字找成员时才落空，而落空的结论会被写成「模组声明不存在」。类级闸门（
- * {@link HostIndexJarBuilder#COVERAGE_GAP_CODE}）对这种形态一声不响，因为那个类确实「在」。
+ * <p>为什么判据是「包含」而不是「相等」：产物里除了源类还并进了 overlay 与垫片，overlay 会往源类上
+ * 增补成员（补丁面、桥接、合成体）。拿两个总数求相等，任何合法增补都会红——而且红的时候读起来像
+ * 「索引缺成员」，比假绿更难查。2026-12-17 CI 实测就是这一形态：`533903` vs `542881`，多的 8978 条是垫面。
  *
- * <p>三条判据：正例（成员数相等即通过）、反例（把一个类剥成空壳必须失败、且正文点名类与两个数）、
- * 以及 provenance 里 {@code members.product} 与源侧 {@code total.members} 分成两格写（一个数不能被对账）。
+ * <p>四条判据，正反各两条：
+ * <ol>
+ *   <li>正例：成员齐 → 通过，provenance 里 missing=0；</li>
+ *   <li>正例：**产物多一条**（overlay 增补那一类形态）→ 仍然通过，不许把增补当失败；</li>
+ *   <li>反例：把类剥成只剩名字的空壳 → 必须红，且点名到「类#成员键」；</li>
+ *   <li>反例的边界：只丢一条成员（不是整类）→ 也必须红，且正文点名丢的那一条。</li>
+ * </ol>
  */
 class HostIndexMemberCoverageTest {
 
@@ -41,34 +48,32 @@ class HostIndexMemberCoverageTest {
     private static final String BETA = "net/minecraft/class_2";
 
     @Test
-    void everyClassKeepsItsMemberCount(@TempDir Path directory) throws IOException {
+    void everySourceMemberIsPresentInTheProduct(@TempDir Path directory) throws IOException {
         Path source = sourceJar(directory);
         HostNameMappings naming = naming(directory);
         Path product = directory.resolve("out.jar");
 
         HostIndexJarBuilder.project(source, product, naming);
 
-        assertEquals(
-                sourceMemberCount(source),
-                productMemberCount(product),
-                "源 jar 的成员总数与产物必须相等：任何差值都说明有类的成员在投影里丢了");
         HostIndexJarBuilder.verifyCoverage(source, product, naming);
+        Map<String, String> provenance = provenanceOf(product);
+        assertEquals("0", provenance.get("members.source.missing"), "一条都不该缺，0 也要印出来");
+        assertEquals(
+                Integer.toString(sourceMemberCount(source)),
+                provenance.get("members.product.from.source"),
+                "产物里来自源类的成员条数应与源相等（这份样本没有 overlay）");
+        assertEquals("0", provenance.get("members.product.extra.from.source"), "这份样本没有增补");
     }
 
     @Test
-    void provenanceWritesTheProductMemberCountSeparatelyFromTheSourceOne(@TempDir Path directory) throws IOException {
+    void provenanceWritesTheSourceMemberCountSeparatelyFromTheProductOne(@TempDir Path directory) throws IOException {
         Path source = sourceJar(directory);
         HostNameMappings naming = naming(directory);
         Path product = directory.resolve("out.jar");
 
         HostIndexJarBuilder.project(source, product, naming);
 
-        Map<String, String> provenance =
-                HostIndexJarBuilder.provenanceIfPresent(product).orElseThrow(() -> new AssertionError("产物没有 provenance"));
-        assertEquals(
-                Integer.toString(productMemberCount(product)),
-                provenance.get("members.product"),
-                "产物侧的成员条数必须是从落盘字节数出来的那一格");
+        Map<String, String> provenance = provenanceOf(product);
         assertEquals(
                 Integer.toString(sourceMemberCount(source)),
                 provenance.get("total.members"),
@@ -76,17 +81,16 @@ class HostIndexMemberCoverageTest {
     }
 
     @Test
-    void aClassStrippedToItsNameFailsAndNamesIt(@TempDir Path directory) throws IOException {
+    void aClassStrippedToItsNameFailsAndNamesTheMember(@TempDir Path directory) throws IOException {
         Path source = sourceJar(directory);
         HostNameMappings naming = naming(directory);
         Path product = directory.resolve("out.jar");
         HostIndexJarBuilder.project(source, product, naming);
 
-        // 正例先立住：同一份产物、同一个入口，成员齐的时候不抛。缺这一半，「它永远抛」也能解释掉反例。
+        // 正例先立住：同一份产物、同一个入口，成员齐的时候不抛。
         HostIndexJarBuilder.verifyCoverage(source, product, naming);
 
-        // 把 class_1 剥成只剩名字的空壳（类还在、名字对、成员表空）——176 报过的那个形态。
-        Path shelled = replaceEntryWithShell(product, directory.resolve("shelled.jar"), ALPHA + ".class", BETA);
+        Path shelled = rewriteEntry(product, directory.resolve("shelled.jar"), ALPHA + ".class", shell(ALPHA, BETA));
         IllegalStateException thrown = assertThrows(
                 IllegalStateException.class,
                 () -> HostIndexJarBuilder.verifyCoverage(source, shelled, naming),
@@ -95,8 +99,45 @@ class HostIndexMemberCoverageTest {
         assertTrue(
                 message.startsWith(HostIndexJarBuilder.MEMBER_GAP_CODE),
                 "失败正文必须以成员侧的码开头，报表才能与「类缺失」分开聚合：" + message);
-        assertTrue(message.contains(ALPHA), "要点名哪个类少了成员：" + message);
-        assertTrue(message.contains("源 3 / 产物 0"), "两个数都要印出来（源几条 / 产物几条）：" + message);
+        assertTrue(message.contains(ALPHA + "#"), "要点名哪个类的哪条成员：" + message);
+    }
+
+    @Test
+    void losingASingleMemberIsStillAFailure(@TempDir Path directory) throws IOException {
+        Path source = sourceJar(directory);
+        HostNameMappings naming = naming(directory);
+        Path product = directory.resolve("out.jar");
+        HostIndexJarBuilder.project(source, product, naming);
+
+        // 只丢一条（类里还有别的成员）——比整类空壳更隐蔽的形态。
+        Path dropped = rewriteEntry(
+                product,
+                directory.resolve("dropped.jar"),
+                ALPHA + ".class",
+                classBytes(ALPHA, List.of("a()V"), List.of("c:I")));
+        IllegalStateException thrown = assertThrows(
+                IllegalStateException.class,
+                () -> HostIndexJarBuilder.verifyCoverage(source, dropped, naming),
+                "丢一条成员也必须红：下游按「名字+描述符」查，丢的那条会被读成「模组声明不存在」");
+        assertTrue(
+                thrown.getMessage().contains(ALPHA + "#b(I)V"),
+                "要点名丢的那一条（类#名字+描述符）：" + thrown.getMessage());
+    }
+
+    @Test
+    void anExtraMemberIsAnAdditionNotAFailure(@TempDir Path directory) throws IOException {
+        Path source = sourceJar(directory);
+        HostNameMappings naming = naming(directory);
+        Path product = directory.resolve("out.jar");
+        HostIndexJarBuilder.project(source, product, naming);
+
+        // 产物多一条（overlay 往源类上增补成员就是这一形态）：**必须通过**，否则判据还是相等判据换了个说法。
+        Path added = rewriteEntry(
+                product,
+                directory.resolve("added.jar"),
+                ALPHA + ".class",
+                classBytes(ALPHA, List.of("a()V", "b(I)V", "overlayAdded()V"), List.of("c:I")));
+        HostIndexJarBuilder.verifyCoverage(source, added, naming);
     }
 
     /** 真实形态的样本：一个类带两个方法与一个字段，另一个类带一个方法。 */
@@ -121,14 +162,13 @@ class HostIndexMemberCoverageTest {
         return HostNameMappings.fromTinyV2("intermediary", tiny);
     }
 
-    /** 源 jar 里声明的成员总数：直接按字节数，不经过生成器的模型（那样就成了自己验自己）。 */
-    private static int sourceMemberCount(Path jar) throws IOException {
-        return productMemberCount(jar);
+    private static Map<String, String> provenanceOf(Path product) throws IOException {
+        return HostIndexJarBuilder.provenanceIfPresent(product).orElseThrow(() -> new AssertionError("产物没有 provenance"));
     }
 
-    private static int productMemberCount(Path product) throws IOException {
+    /** 源 jar 里声明的成员总数：直接按字节数，不经过生成器的模型（那样就成了自己验自己）。 */    private static int sourceMemberCount(Path jar) throws IOException {
         int total = 0;
-        try (ZipFile zip = new ZipFile(product.toFile())) {
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
             for (ZipEntry entry : Collections.list(zip.entries())) {
                 if (entry.isDirectory() || !entry.getName().endsWith(".class")) {
                     continue;
@@ -137,36 +177,31 @@ class HostIndexMemberCoverageTest {
                 try (InputStream input = zip.getInputStream(entry)) {
                     bytes = input.readAllBytes();
                 }
-                int[] counts = new int[2];
-                new org.objectweb.asm.ClassReader(bytes).accept(
+                List<String> seen = new ArrayList<>();
+                new ClassReader(bytes).accept(
                         new org.objectweb.asm.ClassVisitor(Opcodes.ASM9) {
                             @Override
-                            public org.objectweb.asm.FieldVisitor visitField(
-                                    int access, String name, String descriptor, String signature, Object value) {
-                                counts[1]++;
+                            public MethodVisitor visitMethod(
+                                    int access, String name, String descriptor, String signature, String[] exceptions) {
+                                seen.add(name + descriptor);
                                 return null;
                             }
 
                             @Override
-                            public MethodVisitor visitMethod(
-                                    int access, String name, String descriptor, String signature, String[] exceptions) {
-                                counts[0]++;
+                            public FieldVisitor visitField(
+                                    int access, String name, String descriptor, String signature, Object value) {
+                                seen.add(name + ":" + descriptor);
                                 return null;
                             }
                         },
-                        org.objectweb.asm.ClassReader.SKIP_CODE
-                                | org.objectweb.asm.ClassReader.SKIP_DEBUG
-                                | org.objectweb.asm.ClassReader.SKIP_FRAMES);
-                total += counts[0] + counts[1];
+                        ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                total += seen.size();
             }
         }
         return total;
     }
 
-    /** 复制一份产物，把指定条目换成一个只剩类名与父类的空壳。 */
-    private static Path replaceEntryWithShell(Path product, Path target, String replace, String superName)
-            throws IOException {
-        String className = replace.substring(0, replace.length() - ".class".length());
+    private static byte[] shell(String className, String superName) {
         ClassWriter writer = new ClassWriter(0);
         writer.visit(
                 Opcodes.V21,
@@ -176,7 +211,11 @@ class HostIndexMemberCoverageTest {
                 superName,
                 new String[] {superName});
         writer.visitEnd();
-        byte[] shell = writer.toByteArray();
+        return writer.toByteArray();
+    }
+
+    /** 复制一份产物，把指定条目换成给定的类字节。 */
+    private static Path rewriteEntry(Path product, Path target, String replace, byte[] replacement) throws IOException {
         try (ZipFile zip = new ZipFile(product.toFile());
                 ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(target))) {
             for (ZipEntry entry : Collections.list(zip.entries())) {
@@ -185,7 +224,7 @@ class HostIndexMemberCoverageTest {
                 }
                 out.putNextEntry(new ZipEntry(entry.getName()));
                 if (entry.getName().equals(replace)) {
-                    out.write(shell);
+                    out.write(replacement);
                 } else {
                     try (InputStream input = zip.getInputStream(entry)) {
                         out.write(input.readAllBytes());
