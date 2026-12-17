@@ -25,6 +25,9 @@ import net.minecraftforge.registries.RegistryObject;
  * 需要 {@code ForgeFlowingFluid} 与真实的 {@code Fluid} 子类）、{@code LAVA_TYPE}、{@code getInstance()}。
  * 这些**故意不声明成 null 常量**——调它们会得到 {@code NoSuchFieldError}（明确），而不是一个看着像注册项、
  * 实际是 null 的假值。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class ForgeMod {
 

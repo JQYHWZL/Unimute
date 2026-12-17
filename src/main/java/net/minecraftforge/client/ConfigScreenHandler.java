@@ -41,6 +41,9 @@ import net.minecraftforge.fml.IExtensionPoint;
  * <p><b>诚实边界</b>：我们能答的只有「某个模组登记过哪个工厂」。取不到就回 {@link Optional#empty()}——
  * 这不是假值，而是「这个模组没有登记配置屏」这个事实的表示（上游也只用一个 {@code Optional} 表达它）。
  * 我们<b>不</b>实现「点开 Mods 列表那格」的界面：宿主自己的 Mods 屏读的是加载报告，不是这一个扩展点。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ConfigScreenHandler {
 

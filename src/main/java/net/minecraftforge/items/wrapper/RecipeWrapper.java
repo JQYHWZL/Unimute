@@ -29,6 +29,9 @@ import net.minecraftforge.items.IItemHandlerModifiable;
  * {@code canPlaceItem}=`method_5437`、{@code getMaxStackSize}=`method_5444`、{@code setChanged}=`method_5431`、
  * {@code stillValid}=`method_5443`、{@code startOpen}=`method_5435`、{@code stopOpen}=`method_5432`；
  * {@code clearContent}=`method_5448`（来自父接口 {@code class_3829} / {@code Clearable}）。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class RecipeWrapper implements class_1263 {
 

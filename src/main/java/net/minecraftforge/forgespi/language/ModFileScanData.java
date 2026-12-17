@@ -31,6 +31,9 @@ import org.objectweb.asm.Type;
  *   <li>{@link ClassData}：上游的嵌套记录，模组会自己 {@code new} 它（modernfix 就构造过一批），
  *       所以类型必须在，与 {@link #getClasses()} 有没有产出方是两件事。</li>
  * </ul>
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class ModFileScanData {
 

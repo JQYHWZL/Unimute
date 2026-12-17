@@ -20,6 +20,9 @@ import net.minecraftforge.fml.event.IModBusEvent;
  * 我们还没有那条派发路径（事件本身还没进启动链），所以只收着，并在第一次收取时打一行
  * {@code reload-listeners collected=N}——收了不派发这件事必须看得见，不许静默。
  * 那条派发接上之后，这一处就是唯一的落点（不另写一份）。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class RegisterClientReloadListenersEvent extends Event implements IModBusEvent {
 

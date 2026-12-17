@@ -9,6 +9,9 @@ import net.minecraftforge.fml.ModList;
  *
  * <p>判据问的是**我们自己的** {@code ModList}（本次装载的模组表），不去问任何上游加载器——
  * 唯一主导原则里「加载器身份查询由我们作答」那一条的直接体现。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ModLoadedCondition implements ICondition {
 

@@ -33,6 +33,9 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
  * 静默退化成「直接 post」会让 Placebo 那类模组以为自己拿到了逐模组包装（它用这个按需跳过别人的监听者），
  * 所以这里抛 {@link UnsupportedOperationException}——缺功能要响，不要装作有。
  * 接缝需求已登记在 {@code handoffs/UNIM-80-forgehooks-seam-requests.md}。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class ModLoader {
 

@@ -23,6 +23,9 @@ import net.minecraft.class_2540;
  * 每类都写在对应成员上：①握手段还没落地，任何需要真实连接/客户端世界的方法抛
  * {@link UnsupportedOperationException}，不返回假值；②上游 {@code SpawnEntity} 由实体构造的那条路
  * 是<b>包内私有</b>（只在 {@code handle} 里用），我们没提供——不提供的是私有面，公开面一个不少。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class PlayMessages {
 

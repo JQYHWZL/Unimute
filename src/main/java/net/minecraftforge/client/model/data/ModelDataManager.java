@@ -45,6 +45,9 @@ import net.minecraftforge.client.ClientMemberProbes;
  * {@code Level#getModelDataManager()}，这三个都不存在于本仓目前的垫片面（前两个归属别的路径）。
  * 语料从未引用它（{@code phase=-}），但**它缺失的后果要说清**：区块卸载时缓存不清理，长期跑会留内存。
  * 这条写在这里等 {@code event/level} 那一族落地后补上，不另造一个同名入口。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ModelDataManager {
 

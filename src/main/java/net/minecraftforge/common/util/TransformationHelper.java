@@ -44,6 +44,9 @@ import org.joml.Vector4f;
  * <p>编译期依赖说明：{@code com.mojang.math} 不在 {@code libs/minecraft-1.20.1-intermediary.jar} 里
  * （那份索引 jar 只含 {@code net/minecraft/**} 与部分 {@code com/mojang/blaze3d}），需要一个含客户端库类的
  * 编译期 jar；运行期由版本 json 的客户端 jar 提供。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class TransformationHelper
 {

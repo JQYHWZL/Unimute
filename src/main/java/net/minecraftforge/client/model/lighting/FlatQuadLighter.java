@@ -16,6 +16,9 @@ import net.minecraft.class_324;
  * 三个计算方法与 {@link QuadLighter#setup}/{@link QuadLighter#process} 一样是缺口——
  * 理由写在 {@link QuadLighter} 的类注释里（没有 {@code IQuadTransformer} 与 {@code ForgeModelBlockRenderer}，
  * 而我们不愿意写一份没核对过的光照数学）。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class FlatQuadLighter extends QuadLighter {
 

@@ -13,6 +13,9 @@ package net.minecraftforge.eventbus.api;
  * <p>上游 6.2.33 / 已实现：六个常量 + {@code invoke}（{@code javap -c} 原文就是
  * {@code aload_1; aload_0; invokevirtual Event.setPhase; return}，即 {@code event.setPhase(this)}）。
  * 未实现：无。
+ *
+ * <p><b>与模组的优先级</b>：本类是我们<b>主路径上的实现</b>——我们自己的宿主代码会直接调用它；
+ * 模组若自带同名类，那一份仍可覆盖（一个名字一个定义者），但本类不是兜底。
  */
 public enum EventPriority implements IEventListener {
     /** 最先。 */

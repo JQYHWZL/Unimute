@@ -20,6 +20,9 @@ import net.minecraftforge.fml.ModContainer;
  * {@code fireEvent(IConfigEvent)}——这一族的实体是「把 TOML 读进内存、改完写回盘、把事件发到模组总线」，
  * 属于配置落盘能力，还没有。现在登记一个 {@code ModConfig} 是**真记账**（模组 id、类型、文件名都在，
  * 可从 {@code ModContainer#getConfigs()} 与 {@link ConfigTracker#fileMap()} 读回），只是没有读者会因此拿到假配置。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ModConfig {
 
