@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "a5c3ce93c89a7293ac9837131babf5cf5125db2b17921de7ddc7e753bfd8fb45",
+  "sha256" : "09044a7d7423f81b73924c4820d7eb61f69b6c3cbee9d59c6a8752efe748a7b6",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "361o 修正：RegistryBridgeFailedInitTest 的「第二次取用」前提要真的触发初始化——getDeclaredFields 不触发 <clinit>，改成读一个静态字段；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.406"
+  "lastChangeReason" : "一次大冻吸收 9 笔（映射表 1.21.1 随仓 / xver 落点与守卫 / 337 个垫片 javadoc 分档 / ItemStack getCapability 第一批 / TickTime 成员走补丁表 / 成员名上溯 / mod-first 用例输入文档 / 宿主优先级不变量文档 / 成员投影两入口同答案）；新增 4 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/InheritedInterfaceMemberProjectionTest.java、src/test/java/dev/unimute/host/MemberProjectionEntryParityTest.java、src/test/java/dev/unimute/host/patch/ItemStackCapabilityMemberTest.java、src/test/java/dev/unimute/host/patch/TickTimeMemberPatchTest.java；#834 因与 #831 同改 src/main/java/net/minecraftforge/fml/ModList.java 剔除到下一批；挂 CLS-004",
+  "chainVersion" : "1.2.407"
 }
