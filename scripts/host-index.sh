@@ -17,14 +17,18 @@
 #   --maps <tiny>               official-mojmap-intermediary-<sha8>.tiny（3 列）
 #   --mojmap-text <client.txt>  fetch 回来的 ProGuard 文本（mojmap 命名的索引读它）
 #   --alias <tiny>              mojmap-intermediary-<sha8>.tiny（两列别名表）
+#   --verify <jar>              只校验、不生成：对一份已有产物跑成员侧对账（不需要任何输入件）
 #
 # 退出码：0 两份都产出且自证通过 / 2 用法或输入缺失 / 3 生成失败或自证不成立。
 # 产物抬头（stdout）逐行：
 #   HOST_INDEX ok namespace=<ns> jar=<名> sha256=<产物 sha> format=<…> generator.class.sha256=<…>
-#                source.jar.sha256=<…> source.classes=<…> shim.classes=<…> member-coverage=<present|absent>
+#                source.jar.sha256=<…> source.classes=<…> shim.classes=<…>
+#                member-coverage=present source=<源成员数> product=<产物成员数>
 # 并写 <out>/index-pins.txt：一行一份产物，列依次为
 #   namespace  jar  path  sha256  bytes  format  generator.class.sha256  source.jar.sha256  mapping.sha256
-# 用途只有一个：让报告能回答「这一次索引是哪份输入、哪个生成器产物」，而不必回头翻日志。
+#   source.members  product.members
+#   最后两列**必须相等**，不等即非零退出——只印一个数的表不能被核对，也不能被证伪。
+# 用途只有一个：让报告能回答「这一次索引是哪份输入、哪个生成器产物、成员覆盖对得上没有」，而不必回头翻日志。
 set -uo pipefail
 
 DIST="build/loader-dist"
@@ -37,9 +41,10 @@ LIBRARY_VERSION_JSON=""
 LIBRARY_MANIFEST=""
 LIBRARY_ROOTS=()
 EXPECT_FORMAT="unimute-host-index/2"
+VERIFY_JAR=""
 
 usage() {
-  echo "用法: host-index.sh [--dist <dir>] [--client <client.jar>] [--maps <tiny>] [--mojmap-text <client.txt>] [--alias <tiny>] [--out <dir>]" >&2
+  echo "用法: host-index.sh [--dist <dir>] [--client <client.jar>] [--maps <tiny>] [--mojmap-text <client.txt>] [--alias <tiny>] [--out <dir>] | [--verify <jar>]" >&2
   exit 2
 }
 
@@ -56,6 +61,7 @@ while [ $# -gt 0 ]; do
     --library-version-json) [ $# -ge 2 ] || usage; LIBRARY_VERSION_JSON=$2; shift 2 ;;
     --library-root) [ $# -ge 2 ] || usage; LIBRARY_ROOTS+=("$2"); shift 2 ;;
     --library-manifest) [ $# -ge 2 ] || usage; LIBRARY_MANIFEST=$2; shift 2 ;;
+    --verify) [ $# -ge 2 ] || usage; VERIFY_JAR=$2; shift 2 ;;
     -h|--help) usage ;;
     *) echo "不认识的参数: $1" >&2; usage ;;
   esac
@@ -72,6 +78,37 @@ resolve_unique() { # $1 角色 $2 glob
   esac
 }
 
+# 读产物里的一个 provenance 键；产物没这个键时回空串（由调用方判「该有而没有」）。
+provenance() { # $1 jar $2 key
+  unzip -p "$1" META-INF/unimute-host-index.properties 2>/dev/null | sed -n "s/^$2=//p" | head -n1
+}
+
+# 成员侧覆盖：把**源侧的 total.members 与产物侧的 members.product 摆在一起**，不等就非零退出。
+#
+# 为什么必须两个数并列：只印一个数时，「成员都在」这句话既不能被核对，也不能被证伪。
+# 2026-12-17 那次「宿主产物里有个类只剩名字」的误判，根因就是手上从来没有同一份产物的两个数。
+# `--verify <jar>` 单独跑这条（反例用得上：喂一份成员数被改过的产物，这里必须非零退出并打出两个数）。
+verify_member_coverage() { # $1 jar [$2 label]
+  local jar=$1 label=${2:-verify}
+  [ -f "$jar" ] || fail "member-coverage" "$label 产物不存在：$jar（缺件不是「没差异」）"
+  local source_members product_members
+  source_members=$(provenance "$jar" total.members)
+  product_members=$(provenance "$jar" members.product)
+  [ -n "$source_members" ] || fail "member-coverage" "$label 产物没有 total.members：源侧成员数不可核对（键缺席不是 0）"
+  [ -n "$product_members" ] || fail "member-coverage" "$label 产物没有 members.product：产物侧成员数不可核对（键缺席不是 0）"
+  echo "MEMBER_COVERAGE $label source.members=$source_members product.members=$product_members"
+  if [ "$source_members" != "$product_members" ]; then
+    fail "member-coverage" "$label 成员数不相等：源 total.members=$source_members / 产物 members.product=$product_members（缺的是哪几类，见生成器抛出的 HOST_INDEX_MEMBER_GAP 正文）"
+  fi
+}
+
+# 只校验、不生成：不需要任何输入件（库/映射/loader 都不读），因此放在输入检查之前。
+if [ -n "$VERIFY_JAR" ]; then
+  verify_member_coverage "$VERIFY_JAR" "$(basename "$VERIFY_JAR")"
+  echo "HOST_INDEX verify-only ok jar=$(basename "$VERIFY_JAR")"
+  exit 0
+fi
+
 [ -n "$MAPS" ] || MAPS=$(resolve_unique "official-mojmap-intermediary tiny" "libs/maps/official-mojmap-intermediary-*.tiny")
 [ -n "$ALIAS" ] || ALIAS=$(resolve_unique "mojmap-intermediary tiny" "libs/maps/mojmap-intermediary-*.tiny")
 
@@ -83,14 +120,10 @@ done
 
 mkdir -p "$OUT/logs" || fail "out-unwritable" "建不出输出目录：$OUT"
 PINS="$OUT/index-pins.txt"
-printf 'namespace\tjar\tpath\tsha256\tbytes\tformat\tgenerator.class.sha256\tsource.jar.sha256\tmapping.sha256\n' > "$PINS"
+printf 'namespace\tjar\tpath\tsha256\tbytes\tformat\tgenerator.class.sha256\tsource.jar.sha256\tmapping.sha256\tsource.members\tproduct.members\n' > "$PINS"
+PINS_COLUMNS=11
 
 CP="$DIST/unimute-loader.jar:$DIST/lib/*"
-
-# 读产物里的一个 provenance 键；产物没这个键时回空串（由调用方判「该有而没有」）。
-provenance() { # $1 jar $2 key
-  unzip -p "$1" META-INF/unimute-host-index.properties 2>/dev/null | sed -n "s/^$2=//p" | head -n1
-}
 
 # 并库：清单只来自版本 json 的 libraries[]（规则求值在 Java 侧，唯一实现 LibraryApplicability），
 # 库根只用来 resolve 路径。不给就不并库（产物 coverage 会停在 INCOMPLETE，这是有意的保守）。
@@ -207,20 +240,27 @@ generate() { # $1 intermediary|mojmap
     echo "SHIM_GROUP namespace=$ns shim.classes=$shim_classes detail=产物里没有 META-INF/unimute-shim-classes.tsv"
   fi
 
-  # member-coverage 这一族键是「每类成员覆盖率」的自证。现在只**报告在场与否**，不在这里断言：
-  # 断言一个还没定型的键名，会把「产物少写了键」和「我写错了键名」混成同一种红。
-  local coverage=absent
-  if unzip -p "$jar" META-INF/unimute-host-index.properties 2>/dev/null | grep -q '^member-coverage'; then
-    coverage=present
-  fi
+  # member-coverage：**两个数一起断言**。源侧 total.members 与产物侧 members.product 不等就非零退出，
+  # 并把两个数打出来。此前这里只报告「键在不在」——那正是「手上从来没有同一份产物的两个数」的来源。
+  local source_members product_members
+  source_members=$(provenance "$jar" total.members)
+  product_members=$(provenance "$jar" members.product)
+  verify_member_coverage "$jar" "namespace=$ns"
+  local coverage="present source=$source_members product=$product_members"
 
   # 输入那一侧也进 pin：映射表的 sha 从生成器自己的启动自证行里取（`mapping.sha256=`），
   # 不从命令行参数反推——反推出来的只是「我以为传了哪份」。
   local mapping_sha
   mapping_sha=$(sed -n 's/.*mapping\.sha256=\([0-9a-f]*\).*/\1/p' "$log" | head -n1)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
     "$ns" "$(basename "$jar")" "$jar" "$(sha256sum "$jar" | cut -d' ' -f1)" \
-    "$(wc -c < "$jar" | tr -d ' ')" "$format" "$generator" "$source_sha" "${mapping_sha:-<none>}" >> "$PINS"
+    "$(wc -c < "$jar" | tr -d ' ')" "$format" "$generator" "$source_sha" "${mapping_sha:-<none>}" \
+    "$source_members" "$product_members" >> "$PINS"
+  # 加列必须同时改表头与行格式，并当场自检「行字段数 == 表头列数」：
+  # 少一个 %s 会把最后一个实参重放，写出「表头对、行错位」的表——每个数看上去还是数字，滚轮却读到别的列。
+  local written
+  written=$(tail -n1 "$PINS" | awk -F'\t' '{print NF}')
+  [ "$written" = "$PINS_COLUMNS" ] || fail "pins-shape" "namespace=$ns pins 行有 $written 列，表头有 $PINS_COLUMNS 列"
   echo "HOST_INDEX ok namespace=$ns jar=$(basename "$jar") sha256=$(sha256sum "$jar" | cut -d' ' -f1) format=$format generator.class.sha256=$generator source.jar.sha256=$source_sha source.classes=$source_classes shim.classes=$shim_classes member-coverage=$coverage"
 }
 
