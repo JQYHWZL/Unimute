@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "f4578b1bac55aae4f5529b8821f4298c28dc6f100b08fc96f5db37bb375e4cad",
+  "sha256" : "129aca33a89fe4fa0d38a4dd6bc82f98fbe7550c537d0298055faddff44fa278",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "批：conform 回归修复（#824）——混入类自己不算「外来包私有类型」，不再把它复制成副本（修掉 159 条合入被拒与 TaggedChoice 没长上 implements）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.403"
+  "lastChangeReason" : "接口 Mixin 挂父接口 + 类字面量放行（#828 @c1cf7ea73）：新增 inject/InterfaceMixinAdoption（把混入类声明的父接口挂到宿主类或宿主接口；包私有父接口不挂也不复制、带 MERGE_FOREIGN_TYPE_INACCESSIBLE 印一行）；MixinMerge 对 ldc 本族类且 public 放行，NEW/CHECKCAST/INSTANCEOF/ANEWARRAY 与包私有类字面量维持拒绝；InjectionEngine 接线（接口采纳在输出校验之前）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.404"
 }
