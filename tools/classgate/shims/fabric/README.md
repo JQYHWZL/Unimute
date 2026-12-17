@@ -57,6 +57,28 @@ jar 缓存在 `~/.capy/work/fabric-version-scan/cache/`（不写进仓库）。`
    报成了「我们编的类」（`shimmed-not-upstream`）。另外 fabric-api 顶层一个类都没有——它是**打包了嵌套 jar 的容器**
    （`META-INF/jars/*.jar`，52 只），只读顶层会把 1293 个类读成 0 个。现在顶层为空时下潜一层，并把「下潜了几只」写进表里。
 
+3. **sources jar 是二手材料，不是真值**。maven 上 `fabric-renderer-api-v1` / `fabric-renderer-indigo` 的
+   `-sources.jar` 是重映射产物，直接照抄会带进三类错，本轮各撞一次：
+
+   | 形态 | 实例 | 处置 |
+   | --- | --- | --- |
+   | 类名 intermediary、**个别成员仍是 yarn** | `TextureHelper` 的 `quad.nominalFace().getId()`（intermediary 是 `method_10146()`） | 每个 MC 成员用 `yarnmap.py --member` 对一遍，**别信源码里的名字** |
+   | **`import static` 行与正文调用不一致** | `GeometryHelper` 顶部 `import static class_3532.method_20390`（那是 `clamp`），正文调 `method_15347`（`approximatelyEquals`） | 以 `yarnmap` 查出的成员名为准，改 import |
+   | **版本对不上**（最隐蔽） | 手头的 sources 是 `api 1.0.14` / `indigo 1.6.5`，而 `fabric-api-0.92.12+1.20.1.jar` 里嵌的真实模块是 **`api 3.2.2+1802ada577` / `indigo 1.5.3+85287f9f77`**；旧版本里 `ModelHelper.makeTransform` 还写着已删除的 `class_1160`（`util.math.Vector3f`），1.20.1 早就换成 `org.joml.Vector3f` | **先读嵌套 jar 的 `fabric.mod.json` 拿真实模块版本，再下同名版本的 sources**；拿不到就逐类对 `javap -c` 的真实字节码 |
+
+4. **修饰符必须与上游一致，abstract / default 尤其**。缺类会让 `compileJava` 直接红，**修饰符错了编译得过**，
+   只在运行期炸成 `AbstractMethodError`。本轮实测：`QuadEmitter.sprite(int,int,class_241)` 与
+   `RenderContext` 的 `hasTransform`／`isFaceCulled`／`itemTransformationMode` 我们都写成 `abstract`，
+   上游 1.20.1 全是 `default`（`javap` 原文 `public default …`）。判据：
+
+   ```bash
+   python tools/classgate/shims/fabric/check_modifiers.py --baseline libs/shim-upstream-surface-fe28d5b9.tsv.gz
+   # OK: compared=5715 mismatches=N
+   ```
+
+   `compared` 必须是几千量级——**`compared=0` 等于这道闸从没生效**（第一版就因为基准表 `kind` 是大写
+   `MEMBER`、member.kind 是 `M`/`F` 而静默比了 0 条，却打印 `OK`）。
+
 ## 补类清单怎么排
 
 类级对照（`tree-vs-upstream.tsv`）今天的结果：

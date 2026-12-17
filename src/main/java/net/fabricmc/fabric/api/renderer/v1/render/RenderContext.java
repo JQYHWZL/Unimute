@@ -13,21 +13,28 @@ import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
  * <ul>
  *   <li>{@code getEmitter()}、{@code popTransform()}、{@code pushTransform(QuadTransform)}、
  *       {@code bakedModelConsumer()}：只有声明（上游 abstract）。</li>
- *   <li>四个 default（{@code fallbackConsumer}、{@code hasTransform}、{@code isFaceCulled}、
- *       {@code itemTransformationMode}、{@code meshConsumer}）：**不实现**，全部带码抛——
- *       它们的方法体读原版状态（{@code class_2350} 方向、{@code class_811} 变换模式、物品栈的 glint 判定），
- *       属于渲染管线内部；返回 {@code false}/{@code null} 会被调用方当成「渲染器说这个面不用剔除」。</li>
+ *   <li>{@code hasTransform}／{@code isFaceCulled}／{@code itemTransformationMode}：**上游就是 default**，
+ *       按上游原文实现（{@code true} / {@code false} / {@code class_811.field_4315}）——
+ *       此前我们写成 abstract，模组一调就是 {@code AbstractMethodError}（`check_modifiers.py` 抓出来的）。</li>
+ *   <li>{@code fallbackConsumer}、{@code meshConsumer}：default 但**不实现**，带码抛——
+ *       它们的方法体要读渲染管线内部状态，返回假值会被调用方当成「渲染器说这个面不用剔除」。</li>
  * </ul>
  */
 public interface RenderContext {
 
     QuadEmitter getEmitter();
 
-    boolean hasTransform();
+    default boolean hasTransform() {
+        return true;
+    }
 
-    boolean isFaceCulled(net.minecraft.class_2350 face);
+    default boolean isFaceCulled(net.minecraft.class_2350 face) {
+        return false;
+    }
 
-    net.minecraft.class_811 itemTransformationMode();
+    default net.minecraft.class_811 itemTransformationMode() {
+        return net.minecraft.class_811.field_4315;
+    }
 
     void pushTransform(QuadTransform transform);
 
@@ -54,8 +61,6 @@ public interface RenderContext {
     interface BakedModelConsumer {
         void accept(net.minecraft.class_1087 model);
 
-        default void accept(net.minecraft.class_1087 model, net.minecraft.class_2680 state) {
-            accept(model);
-        }
+        void accept(net.minecraft.class_1087 model, net.minecraft.class_2680 state);
     }
 }

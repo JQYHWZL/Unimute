@@ -50,6 +50,15 @@
 
 两笔各自 `compileJava` 绿、各自 PR。阶段②剩 `SpriteFinderImpl` 三件（`MaterialViewImpl/MaterialFinderImpl/RenderMaterialImpl/ColorHelper` 因编译依赖提前到 1a）。
 
+**第二笔又发现两条引用边（2026-12-17 记）**：
+
+- `MutableQuadViewImpl:63,148` 引 `IndigoRenderer.MATERIAL_STANDARD` → **阶段③的 `IndigoRenderer` 也是 1a 的编译依赖**，随第二笔进树（6 成员，只依赖 `MeshBuilderImpl`/`MaterialFinderImpl`/`Renderer`/`class_2960`，不含 AO 与渲染上下文）；
+- `api/renderer/v1/render/RenderContext` 的 `hasTransform`/`isFaceCulled`/`itemTransformationMode` 上游是 **default**，我们此前写成 abstract → 模组调用即 `AbstractMethodError`；同批改回上游原文（`true`/`false`/`class_811.field_4315`），并把 `BakedModelConsumer.accept(model,state)` 从 default 改回 abstract。
+
+判据工具：`tools/classgate/shims/fabric/check_modifiers.py`（abstract/default/static 与上游基准逐成员对照）。
+
+
+
 **离渲染生效还有多远**：本阶段只让「四边形能被编码成顶点数据」这件事有实现；**渲染仍不生效**——
 `AbstractBlockRenderContext` 还不存在（阶段③），Indigo 的 `Renderer` 实例（`IndigoRenderer`）也还没有，所以此时任何 Fabric 模型仍然走不到我们的编码器。
 
