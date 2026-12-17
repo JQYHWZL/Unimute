@@ -193,6 +193,35 @@ expect_has "J 拒绝压过 goal" "$out" "judgement=refused"
 expect_has "J 拒绝压过 goal" "$out" "verdict=REFUSED"
 expect_lacks "J 拒绝压过 goal" "$out" "judgement=goal"
 
+# —— K 带日志前缀的引导链拒绝：经 `[STDOUT]`/时间戳转一手的日志里，判决词不在行首。
+# 2026-12-17 实测缺陷：同一份日志里有 `UNIMUTE_LAUNCH_REFUSED code=GAME_MAIN_THREW …`，
+# 旧正则 `^` 锚定认不出来 → 一条**有判决行的拒绝**被记成 `UNKNOWN_STOP`（「没判决」）。
+K="$WORK/prefixed-refusal.log"
+cat >"$K" <<'EOS'
+[20:01:02] [main/INFO]: UNIMUTE_PROGRESS step=CONVERT mod=demo
+[STDOUT] UNIMUTE_LAUNCH_REFUSED code=GAME_MAIN_THREW detail=GAME_MAIN_THREW: java.lang.IncompatibleClassChangeError
+EOS
+: >"$K.stderr"
+out=$(run_case "$K" 1 "$WORK/k.recipe")
+expect_has "K 前缀拒绝" "$out" "verdict=REFUSED"
+expect_has "K 前缀拒绝" "$out" "judgement=refused"
+expect_has "K 前缀拒绝" "$out" "refusal=GAME_MAIN_THREW"
+expect_lacks "K 前缀拒绝" "$out" "UNKNOWN_STOP"
+
+# —— L 反方向：有进度证据但**零判决行**的，仍必须是「跑到一半停住」而不是拒绝。
+# 两条一起才有意义：只做 K 的话，把 `UNKNOWN_STOP` 整段删掉也能让 K 通过。
+L="$WORK/evidence-no-judgement.log"
+cat >"$L" <<'EOS'
+[20:01:02] [main/INFO]: Created: 512x512x4 minecraft:textures/atlas/blocks.png-atlas
+[20:01:03] [main/INFO]: Preparing spawn area: 12%
+[20:01:04] [main/INFO]: Preparing spawn area: 96%
+EOS
+: >"$L.stderr"
+out=$(run_case "$L" 5 "$WORK/l.recipe")
+expect_has "L 有证据零判决" "$out" "verdict=UNKNOWN_STOP"
+expect_has "L 有证据零判决" "$out" "judgement=none"
+expect_lacks "L 有证据零判决" "$out" "verdict=REFUSED"
+
 if [ "$FAILED" -gt 0 ]; then
     echo "SANDBOX_VERDICT TEST FAILED=$FAILED cases=$CASES passed=$PASSED"
     exit 1
