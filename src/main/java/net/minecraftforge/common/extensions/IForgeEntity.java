@@ -74,11 +74,15 @@ public interface IForgeEntity {
     /**
      * 实体浸在某类流体里的高度；{@code 0} 表示不在里面。
      *
-     * <p>上游由补丁面的 {@code Entity} 实现（读 {@code forgeFluidTypeHeight}）；我们的流体高度追踪还没落地，
-     * 表恒空，因此恒 {@code 0}——理由与后果见类注释第 2 条。
+     * <p>上游由补丁面的 {@code Entity} 实现（读 {@code forgeFluidTypeHeight}）；我们的流体高度追踪还没落地。
+     * 2026-12-17 按主导者裁定把原来的 {@code return 0.0D} 改成**带码抛**：表恒空时 {@code 0} 在数学上「成立」，
+     * 但对模组来说它和「我们没追踪」不可区分——那正是静默错。补上 P1 成员通道后本方法改回 {@code abstract}。
      */
     default double getFluidTypeHeight(FluidType type) {
-        return 0.0D;
+        throw new UnsupportedOperationException(
+                "FORGE_PATCH_MEMBER_ABSENT: IForgeEntity#getFluidTypeHeight —— 上游声明为抽象、"
+                        + "实现位于补丁后的 Entity（读 forgeFluidTypeHeight 表），本宿主没有那张表；"
+                        + "返回 0.0 会让模组把「我们没追踪」读成「这实体确实不在流体里」");
     }
 
     /** 是否浸在这类流体里（上游：高度 {@code > 0}）。 */
@@ -98,6 +102,9 @@ public interface IForgeEntity {
      * 空表上这两个的取值分别是 {@code true} 与 {@code false}，所以这里直接返回 {@code forAllTypes}。
      */
     default boolean isInFluidType(BiPredicate<FluidType, Double> predicate, boolean forAllTypes) {
-        return forAllTypes;
+        throw new UnsupportedOperationException(
+                "FORGE_PATCH_MEMBER_ABSENT: IForgeEntity#isInFluidType(BiPredicate, boolean) —— 同上，"
+                        + "上游对补丁面的流体高度表做 allMatch/anyMatch；空表上的 true/false 不是「等同于上游」，"
+                        + "而是「我们没追踪」，必须响亮");
     }
 }
