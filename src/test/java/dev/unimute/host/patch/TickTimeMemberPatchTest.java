@@ -153,5 +153,24 @@ class TickTimeMemberPatchTest {
         Class<?> define(String binaryName, byte[] bytes) {
             return defineClass(binaryName, bytes, 0, bytes.length);
         }
+
+        /**
+         * 反射取方法会解析参数类型，所以 {@code net.minecraft.class_5321}（{@code ResourceKey}）必须能解析到。
+         * 我们树里没有这个类的垫片（用不到），这里现造一个空的——**只为了把参数类型解析出来**，
+         * 不是把它当产品依赖。
+         */
+        @Override
+        protected Class<?> findClass(String name) throws ClassNotFoundException {
+            if (!"net.minecraft.class_5321".equals(name)) {
+                throw new ClassNotFoundException(name);
+            }
+            ClassWriter writer = new ClassWriter(0);
+            writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER
+                    | Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE, "net/minecraft/class_5321", null,
+                    "java/lang/Object", null);
+            writer.visitEnd();
+            byte[] bytes = writer.toByteArray();
+            return defineClass(name, bytes, 0, bytes.length);
+        }
     }
 }
