@@ -1035,9 +1035,16 @@ public final class MixinMerge {
     private static Optional<Closure> follow(Tree tree, Reference reference, String from, String noun,
             Deque<String> work, Set<String> fields, Set<String> shadows, Set<String> written) {
         if (reference.kind() == Reference.Kind.SELF_TYPE) {
+            // 类字面量（`ldc ThisMixin`）是静态用法：运行期那个类由模组加载器提供，宿主加载器的模组兜底答得上，
+            // 合入后只需要「那个类存在」，不需要「宿主实例是那个类型」。真机 fabric-registry-sync-v0 的
+            // SimpleRegistryMixin.<clinit> 就是这一种（desiredAssertionStatus 与 LoggerFactory.getLogger）。
+            if (reference.staticUsage()) {
+                return Optional.empty();
+            }
             return Optional.of(refuseClosure(TransformRejectionCode.MERGE_SELF_TYPE_REFERENCE,
-                    noun + " " + from + " 把 Mixin 类自己当类型用（" + reference.detail()
-                            + "）；合入后这份类型引用没有对应物"));
+                    noun + " " + from + " 把 Mixin 类当类型用（" + reference.detail()
+                            + "）；这一种不是类字面量——合入后 this 是宿主实例、不是混入类的实例，"
+                            + "这条引用没有对应物"));
         }
         Member target = tree.member(reference.member());
         if (target == null) {
@@ -1206,6 +1213,8 @@ public final class MixinMerge {
 
         private String name = "";
         private String superName;
+        /** 类自己的访问位：方法级 {@code access} 参数在 {@code visitMethod} 的闭包里会遮蔽同名字段，所以另起一名。 */
+        private int classAccess;
         private final List<String> interfaces = new ArrayList<>();
         private final Map<String, Member> members = new TreeMap<>();
         private final Map<String, List<Reference>> references = new TreeMap<>();
@@ -1245,9 +1254,10 @@ public final class MixinMerge {
         }
 
         @Override
-        public void visit(int version, int access, String className, String signature, String parent,
+        public void visit(int version, int classAccess, String className, String signature, String parent,
                 String[] implemented) {
             name = className;
+            this.classAccess = classAccess;
             superName = parent;
             if (implemented != null) {
                 interfaces.addAll(List.of(implemented));
@@ -1329,14 +1339,17 @@ public final class MixinMerge {
                 @Override
                 public void visitTypeInsn(int opcode, String type) {
                     if (type.equals(name)) {
-                        found.add(Reference.selfType("type instruction opcode " + opcode));
+                        found.add(Reference.selfType("type instruction opcode " + opcode, false));
                     }
                 }
 
                 @Override
                 public void visitLdcInsn(Object value) {
                     if (value instanceof Type constant && name.equals(constant.getInternalName())) {
-                        found.add(Reference.selfType("class constant"));
+                        // 类字面量是**静态用法**：那个类在运行期由模组加载器提供，宿主加载器的模组兜底答得上它。
+                        // 只有 public 的混入类才放行（包私有的类从宿主类里根本访问不到，放行等于把失败推后）。
+                        found.add(Reference.selfType("class constant",
+                                (classAccess & Opcodes.ACC_PUBLIC) != 0));
                     }
                 }
 
@@ -1401,24 +1414,32 @@ public final class MixinMerge {
      *               所以「处理器要写宿主的 final 静态字段」必须在合入前就判出来，而不是等 JVM 抛
      *               {@code IllegalAccessError}。
      */
-    private record Reference(Kind kind, String member, String detail, boolean writes) {
+    private record Reference(Kind kind, String member, String detail, boolean writes, boolean staticUsage) {
 
         private enum Kind { METHOD, FIELD, SELF_TYPE }
 
         private static Reference method(String member) {
-            return new Reference(Kind.METHOD, member, "", false);
+            return new Reference(Kind.METHOD, member, "", false, false);
         }
 
         private static Reference field(String member, boolean writes) {
-            return new Reference(Kind.FIELD, member, "", writes);
+            return new Reference(Kind.FIELD, member, "", writes, false);
         }
 
         private Reference asWrite() {
-            return new Reference(kind, member, detail, true);
+            return new Reference(kind, member, detail, true, staticUsage);
         }
 
-        private static Reference selfType(String detail) {
-            return new Reference(Kind.SELF_TYPE, "", detail, false);
+        /**
+         * 一条「把混入类自己当类型用」的引用。
+         *
+         * @param staticUsage 只有 {@code ldc ThisMixin}（类字面量）这一种静态用法为 {@code true}：它不碰
+         *                    {@code this}、也不要求宿主实例是这个类型，运行期只是把那个类对象取出来；类型指令
+         *                    （{@code NEW}/{@code CHECKCAST}/{@code INSTANCEOF}/{@code ANEWARRAY}）一律为
+         *                    {@code false}——合入之后 {@code this} 是宿主实例，不是混入类的实例。
+         */
+        private static Reference selfType(String detail, boolean staticUsage) {
+            return new Reference(Kind.SELF_TYPE, "", detail, false, staticUsage);
         }
     }
 
