@@ -200,6 +200,12 @@ dependencies {
     //     那条用例一直在靠「类不存在」假装通过，要逐条报出来，不许改断言盖住。
     testImplementation files('libs/minecraft-1.20.1-intermediary.jar')
 
+    // 上面那份 jar 一进运行期，原版类的 `<clinit>` 就会去取 logger：`com.mojang.logging.LogUtils` 返回
+    // `org.slf4j.Logger`。少了这两个，症状是 `NoClassDefFoundError: org/slf4j/Logger`（CI 实测 10 条），
+    // 而报错点落在 `RegistryBridge.vanillaRegistries` 那种「反射读原版类字段」的地方——看起来像我们读坏了，
+    // 其实是测试运行期少库。用仓里同一份 vendored jar（不新增数据资产、不动版本）。
+    testImplementation files('libs/logging-1.1.1.jar', 'libs/slf4j-api-2.0.1.jar')
+
     // gson 上面是 compileOnly（运行期由原版 version json 的 libraries 提供），测试面看不见它：
     // 要在 src/test 里断言 JSON 形态就得有编译期与测试运行期两处的可见性。用仓里同一份 jar
     // （sha256 4241c14a…，与上面 compileOnly 那一行同源），不新增数据资产、不动版本。

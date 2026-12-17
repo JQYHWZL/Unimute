@@ -4140,5 +4140,17 @@
     "changed" : [ "build.gradle", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
     "removed" : [ ],
     "reason" : "测试运行期可见面：build.gradle 把 libs/minecraft-1.20.1-intermediary.jar 加进 testImplementation（只测试运行期，绝不 implementation；jar 与 compileOnly/testCompileOnly 同一份，sha256 34d604be…），让要构造 ItemStack/BlockEntity 的断言能走产品那条路而不是反射式；用例不许触发原版注册表静态初始化（需要注册表对象的走 src/gameTest 或 assumeTrue + 用例名写明）；新增 0 / 变更 1 / 移除 0；逐条变更 build.gradle；挂 CLS-004"
+  }, {
+    "seq" : 378,
+    "version" : "1.2.405",
+    "manifestSha256" : "aa5efa19846f4ab3da5f1cceacb7aec1d362820109cf992b793e39e23db917a0",
+    "anchorSha256" : "b910844d64be3fb76be681a6b9fa1cb92ba64f34d59eb35e0b84e8b3aa8bbcb7",
+    "previousEntrySha256" : "a2910cd96e98ebe5e8a5941df6ea71fa501c439327623e7f425aa78bbe5cb391",
+    "commit" : "5f3ea075f916d3bcfde9ae43f2e6d4701a4a3db3",
+    "parentCommit" : "59a6a86d4ce774da52c0c8137e4d0799e06c552f",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/compat.json" ],
+    "removed" : [ ],
+    "reason" : "361k 修正：MC jar 一进测试运行期，原版类 <clinit> 就要 logger（com.mojang.logging.LogUtils → org.slf4j.Logger），补 vendored 的 logging-1.1.1.jar 与 slf4j-api-2.0.1.jar 到 testImplementation（CI 实测 10 条 NoClassDefFoundError: org/slf4j/Logger）；build.gradle 变了要重算 loader 摘要，compat.json 由 CompatContract.write 重出并 verify problems=[]；新增 0 / 变更 2 / 移除 0；逐条变更 build.gradle、contracts/compat.json；挂 CLS-004"
   } ]
 }

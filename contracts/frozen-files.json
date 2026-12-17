@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.404",
+  "frozenVersion" : "1.2.405",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "测试运行期可见面：build.gradle 把 libs/minecraft-1.20.1-intermediary.jar 加进 testImplementation（只测试运行期，绝不 implementation；jar 与 compileOnly/testCompileOnly 同一份，sha256 34d604be…），让要构造 ItemStack/BlockEntity 的断言能走产品那条路而不是反射式；用例不许触发原版注册表静态初始化（需要注册表对象的走 src/gameTest 或 assumeTrue + 用例名写明）；新增 0 / 变更 1 / 移除 0；逐条变更 build.gradle；挂 CLS-004",
+    "reason" : "361k 修正：MC jar 一进测试运行期，原版类 <clinit> 就要 logger（com.mojang.logging.LogUtils → org.slf4j.Logger），补 vendored 的 logging-1.1.1.jar 与 slf4j-api-2.0.1.jar 到 testImplementation（CI 实测 10 条 NoClassDefFoundError: org/slf4j/Logger）；build.gradle 变了要重算 loader 摘要，compat.json 由 CompatContract.write 重出并 verify problems=[]；新增 0 / 变更 2 / 移除 0；逐条变更 build.gradle、contracts/compat.json；挂 CLS-004",
     "added" : [ ],
-    "changed" : [ "build.gradle（73ec844c0b07212fee53a76ba8962ff51fe8c6185372c87ae74512eb0f1c9071 → 7b3263f61391e32d53feda842d56f21f4c14d044a3ab4fb917f94735ae475b81）" ],
+    "changed" : [ "build.gradle（7b3263f61391e32d53feda842d56f21f4c14d044a3ab4fb917f94735ae475b81 → 247072db5bbd49509da7d2f1c378f8957db49d1545ba8f5719b900aff8c7c4f3）", "contracts/compat.json（60145c05585bdba52d8278453364bc2f0ff27e3247eccbb67cc26d2f5c516874 → 539269e2aab05dc1dec77402c83fc11a2c880f9c6f0cf9c846ac834310aa9b9f）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1933,6 +1933,11 @@
     "added" : [ ],
     "changed" : [ "build.gradle（73ec844c0b07212fee53a76ba8962ff51fe8c6185372c87ae74512eb0f1c9071 → 7b3263f61391e32d53feda842d56f21f4c14d044a3ab4fb917f94735ae475b81）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "361k 修正：MC jar 一进测试运行期，原版类 <clinit> 就要 logger（com.mojang.logging.LogUtils → org.slf4j.Logger），补 vendored 的 logging-1.1.1.jar 与 slf4j-api-2.0.1.jar 到 testImplementation（CI 实测 10 条 NoClassDefFoundError: org/slf4j/Logger）；build.gradle 变了要重算 loader 摘要，compat.json 由 CompatContract.write 重出并 verify problems=[]；新增 0 / 变更 2 / 移除 0；逐条变更 build.gradle、contracts/compat.json；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "build.gradle（7b3263f61391e32d53feda842d56f21f4c14d044a3ab4fb917f94735ae475b81 → 247072db5bbd49509da7d2f1c378f8957db49d1545ba8f5719b900aff8c7c4f3）", "contracts/compat.json（60145c05585bdba52d8278453364bc2f0ff27e3247eccbb67cc26d2f5c516874 → 539269e2aab05dc1dec77402c83fc11a2c880f9c6f0cf9c846ac834310aa9b9f）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2690,13 +2695,13 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "7b3263f61391e32d53feda842d56f21f4c14d044a3ab4fb917f94735ae475b81"
+    "sha256" : "247072db5bbd49509da7d2f1c378f8957db49d1545ba8f5719b900aff8c7c4f3"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "60145c05585bdba52d8278453364bc2f0ff27e3247eccbb67cc26d2f5c516874"
+    "sha256" : "539269e2aab05dc1dec77402c83fc11a2c880f9c6f0cf9c846ac834310aa9b9f"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
