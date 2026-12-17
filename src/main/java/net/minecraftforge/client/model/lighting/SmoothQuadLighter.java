@@ -40,11 +40,6 @@ public class SmoothQuadLighter extends QuadLighter {
         throw unimplemented("calculateLightmap");
     }
 
-    @Override
-    protected float calculateShade(float normalX, float normalY, float normalZ, boolean constantAmbientLight) {
-        throw unimplemented("calculateShade");
-    }
-
     private static UnsupportedOperationException unimplemented(String member) {
         String key = "SmoothQuadLighter#" + member;
         if (REPORTED.add(key)) {

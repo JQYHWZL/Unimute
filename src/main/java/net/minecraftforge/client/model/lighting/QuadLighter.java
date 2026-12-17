@@ -56,10 +56,12 @@ public abstract class QuadLighter {
 
     protected abstract int calculateLightmap(float[] position, byte[] normal);
 
-    protected abstract float calculateShade(float normalX, float normalY, float normalZ, boolean constantAmbientLight);
+    public static float calculateShade(float normalX, float normalY, float normalZ, boolean constantAmbientLight) {
+        throw unimplemented("calculateShade");
+    }
 
     /** 该 lightmap 值（上游在基类里有一份实现，逐 quad 复用）。 */
-    protected int getLightColor(class_1920 level, class_2338 pos, class_2680 state) {
+    protected static int getLightColor(class_1920 level, class_2338 pos, class_2680 state) {
         throw unimplemented("getLightColor");
     }
 
