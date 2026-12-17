@@ -132,7 +132,8 @@ public final class CompileView {
                 + report.skippedMember() + "(成员)" + " rules-sources=" + report.ruleSources()
                 + " source.sha256=" + report.sourceSha() + " at.sha256=" + report.rulesSha()
                 + " aw.declarations=" + AccessWidenerEngine.declaredCount()
-                + " aw.applied=" + AccessWidenerEngine.appliedCount());
+                + " aw.matched=" + AccessWidenerEngine.matchedDeclarationCount()
+                + " aw.inner.entries.widened=" + AccessWidenerEngine.innerEntriesWidened());
     }
 
     /**
@@ -237,10 +238,10 @@ public final class CompileView {
                 throw new IllegalStateException("COMPILE_VIEW_STALE: " + jar + " 的 AW 指纹是 " + recordedAw
                         + "，现在是 " + expected + "——编译期 access widener 变了，重新生成");
             }
-            int awApplied = Integer.parseInt(recorded.getProperty("aw.applied", "0"));
-            if (awApplied == 0) {
-                throw new IllegalStateException("COMPILE_VIEW_AW_UNWIDENED: " + jar + " 的 aw.applied=0，"
-                        + "给过 AW 却一条访问位都没放宽（declared=" + recorded.getProperty("aw.declarations", "?")
+            int awMatched = Integer.parseInt(recorded.getProperty("aw.declarations.matched", "0"));
+            if (awMatched == 0) {
+                throw new IllegalStateException("COMPILE_VIEW_AW_UNWIDENED: " + jar + " 的 aw.declarations.matched=0，"
+                        + "给过 AW 却一条声明都没命中任何目标（declared=" + recorded.getProperty("aw.declarations", "?")
                         + "）——它不能当编译视图用");
             }
         }
@@ -475,12 +476,12 @@ public final class CompileView {
      * 类不在这份源 jar 里 / 成员名或描述符与字节对不上 / 清单命名空间不是 intermediary。
      */
     private static void requireAccessWidenerApplied(List<Path> awFiles) {
-        if (awFiles.isEmpty() || AccessWidenerEngine.appliedCount() > 0) {
+        if (awFiles.isEmpty() || AccessWidenerEngine.matchedDeclarationCount() > 0) {
             return;
         }
         throw new IllegalStateException("COMPILE_VIEW_AW_UNWIDENED: 给了 " + awFiles.size() + " 份 access widener，"
-                + "但一条访问位都没放宽（declared=" + AccessWidenerEngine.declaredCount()
-                + " reached.classes=" + AccessWidenerEngine.reachedCount() + "）。"
+                + "但一条声明都没命中任何目标（declared=" + AccessWidenerEngine.declaredCount()
+                + " matched=0 reached.classes=" + AccessWidenerEngine.reachedCount() + "）。"
                 + "三种成因：清单里的类不在这份源 jar 里、成员名/描述符与字节对不上、清单命名空间不是 intermediary");
     }
 
@@ -494,11 +495,14 @@ public final class CompileView {
                 "source.sha256=" + sourceSha,
                 "at.sha256=" + rulesSha,
                 "at.sources=" + transformers.summary(),
-                // 编译期 AW：与 AT 并列的另一路输入。`aw.sha256=none` 表示这次没给清单——
-                // 「没给」与「给了但一条都没命中」是两件事，后者由 requireAccessWidenerApplied 带拒。
+                // 编译期 AW：与 AT 并列的另一路输入。三格单位不同，分开写**并且**各自带单位名——
+                // 挨着打印的两个数读者一定会相减，所以「声明条数」与「改了的位置数」不许看起来像同一种计数。
                 "aw.sha256=" + awSha,
                 "aw.declarations=" + awDeclarations,
-                "aw.applied=" + AccessWidenerEngine.appliedCount(),
+                "aw.declarations.matched=" + AccessWidenerEngine.matchedDeclarationCount(),
+                "aw.declarations.changed=" + AccessWidenerEngine.changedDeclarationCount(),
+                "aw.members.widened=" + AccessWidenerEngine.appliedCount(),
+                "aw.inner.entries.widened=" + AccessWidenerEngine.innerEntriesWidened(),
                 "aw.classes.reached=" + AccessWidenerEngine.reachedCount(),
                 "entries=" + entries,
                 "classes=" + classes,
