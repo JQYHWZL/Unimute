@@ -735,9 +735,13 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
    于是 `isLoaded()` 变成 `true`（值全默认）。我们的口径是：文件不存在就不加载，
    打一行 `CONFIG_FILE_ABSENT`（点名文件与目录），`isLoaded()` 保持 `false`，模组读到的仍是声明里的默认值。
    玩家看到的值与上游一致，差别只在「有没有凭空造一个文件」与「加载状态说不说实话」。
-3. **文件监听在「纠正 + 回写」之后才挂**：上游在 `reader` 里就挂上 `FileWatcher`，而我们读进来之后紧接着要按声明纠正并回写，
-   装早了就会监听到**自己这次写**，与回写并发时可能读到写了一半的文件（症状：值看起来回到默认值）。
-   CI 上 `ConfigFileTypeHandlerTomlTest` 撞到过一次（9 变回 4），所以改由 `ConfigFileTypeHandler#watch` 在回写之后挂。
+3. **文件监听在「纠正 + 回写」之后才挂**（偏离理由：**消除自触发竞态**，不是「实现方便」）。
+   上游在 `reader` 里就挂上 `FileWatcher`，而我们读进来之后紧接着要按声明纠正并回写，于是监听器会
+   **被我们自己这次写触发**一次重读；重读与回写并发时可能读到写了一半的文件（空配置），`afterReload` 再清缓存，
+   下一次 `get()` 就答默认值——玩家看到的是「我明明写了 9，游戏读到 4」。
+   CI 上 `ConfigFileTypeHandlerTomlTest` 撞到过一次（expected 9, was 4），本机同一份代码连跑 5 次都是 9：
+   **并发窗口的签名就是「本机跑不出来、CI 偶尔跑出来」**。改由 `ConfigFileTypeHandler#watch` 在回写之后挂，
+   语义不变（文件变了仍重读并派发 `Reloading`），只是不再监听我们自己那一次回写。
 
 另记三条实现事实（不是缺口，但换人接手时容易踩）：
 
