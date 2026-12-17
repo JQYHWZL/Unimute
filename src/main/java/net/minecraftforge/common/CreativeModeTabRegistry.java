@@ -25,6 +25,9 @@ import net.minecraft.class_7923;
  * <p>{@code getReloadListener()} 与 {@code sortTabs()} 里那些私有件没有声明：它们的返回/参数类型
  * （{@code PreparableReloadListener}、{@code BooleanConsumer} 的异步分派）我们这一层给不出实现，
  * 声明一个「注册了但从不重排」的监听器比不声明更糟——它看起来在工作。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class CreativeModeTabRegistry {
 

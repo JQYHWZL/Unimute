@@ -14,6 +14,9 @@ package net.minecraftforge.common.capabilities;
  * <p>与上游的差异还有一处：上游还有 {@code areCapsCompatible(CapabilityDispatcher)} 这个重载，
  * 而 {@code CapabilityDispatcher} 是另一条线（能力登记与派发）的类型，这里还没有；所以只保留
  * {@code areCapsCompatible(CapabilityProvider)}。等那条线落地时两处要合并成一份判据，不许并存两份。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 interface ICapabilityProviderImpl<B extends ICapabilityProviderImpl<B>> extends ICapabilityProvider {
 
