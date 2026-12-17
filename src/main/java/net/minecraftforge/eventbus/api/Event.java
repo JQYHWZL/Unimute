@@ -42,6 +42,9 @@ import java.util.Objects;
  *       以为自己的监听器挂上了。缺这个方法时，模组若调它得到 {@code NoSuchMethodError}，不是假值。
  *       同一族的 {@code EventListenerHelper} 也因此只有注解判据、没有 {@code ListenerList} 缓存。</li>
  * </ul>
+ *
+ * <p><b>与模组的优先级</b>：本类是我们<b>主路径上的实现</b>——我们自己的宿主代码会直接调用它；
+ * 模组若自带同名类，那一份仍可覆盖（一个名字一个定义者），但本类不是兜底。
  */
 public class Event {
 
