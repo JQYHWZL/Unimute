@@ -43,10 +43,31 @@ final class AccessWidenerEngine {
     private static final String COMPONENT = "access-widener";
 
     /** 一条要落到字节上的放宽：修饰符 + 成员名（类级条目为空串）+ 是否 transitive。 */
-    private record Statement(UmIr.AccessModifier modifier, String member, boolean transitive) {}
+    private record Statement(UmIr.AccessModifier modifier, String member, boolean transitive, int index) {}
 
     /** 当前生效的计划：内部名 → 该类上的放宽条目（键有序，保证输出确定）。 */
     private static volatile Map<String, List<Statement>> plan = Map.of();
+
+    /**
+     * 嵌套类的放宽要落到**外层**那一份字节的 {@code InnerClasses} 属性上。
+     *
+     * <p>javac 判「嵌套成员类型可不可见」读的是外层类的 {@code InnerClasses.inner_class_access_flags}，
+     * 不是内层类自己的 {@code access_flags}。只改内层时 `javap` 看起来已经从 {@code class} 变
+     * {@code public class}，而 `new Outer.Inner()` 仍然报 {@code private 访问控制}——这正是 181 实测的形态。
+     *
+     * <p>键是外层内部名，值是该外层要放宽的嵌套类条目（内部名 → 声明）。
+     */
+    private static volatile Map<String, Map<String, Statement>> innerWidening = Map.of();
+
+    /** 命中过（目标真的在字节里）的声明下标：与「改了」分开，才能把「幂等」与「没命中」说清楚。 */
+    private static final java.util.Set<Integer> matchedDeclarations = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** 真的改了访问位的声明下标。 */
+    private static final java.util.Set<Integer> changedDeclarations = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** 被改过的 {@code InnerClasses} 条目数（外层那份）。 */
+    private static final java.util.concurrent.atomic.AtomicInteger innerEntriesWidened =
+            new java.util.concurrent.atomic.AtomicInteger();
 
     private static final java.util.concurrent.atomic.AtomicInteger applied = new java.util.concurrent.atomic.AtomicInteger();
     private static final java.util.concurrent.atomic.AtomicInteger transitiveApplied =
@@ -74,6 +95,10 @@ final class AccessWidenerEngine {
     static void install(List<UmIr.AccessWidener> wideners) {
         Objects.requireNonNull(wideners, "wideners");
         Map<String, List<Statement>> built = new TreeMap<>();
+        Map<String, Map<String, Statement>> inner = new TreeMap<>();
+        matchedDeclarations.clear();
+        changedDeclarations.clear();
+        innerEntriesWidened.set(0);
         int total = 0;
         int transitive = 0;
         for (UmIr.AccessWidener widener : wideners) {
@@ -83,9 +108,14 @@ final class AccessWidenerEngine {
                 String owner = normalize(hash < 0 ? target : target.substring(0, hash));
                 String member = hash < 0 ? "" : target.substring(hash + 1).trim();
                 List<Statement> statements = built.computeIfAbsent(owner, unused -> new ArrayList<>());
-                Statement statement = new Statement(declaration.modifier(), member, declaration.transitive());
+                Statement statement = new Statement(declaration.modifier(), member, declaration.transitive(), total);
                 if (!statements.contains(statement)) {
                     statements.add(statement);
+                }
+                if (member.isEmpty() && owner.indexOf('$') > 0) {
+                    // 类级的嵌套类声明：外层那份字节的 InnerClasses 条目也要改，否则 javac 看不见它。
+                    String outer = owner.substring(0, owner.lastIndexOf('$'));
+                    inner.computeIfAbsent(outer, unused -> new TreeMap<>()).put(owner, statement);
                 }
                 total++;
                 if (declaration.transitive()) {
@@ -100,6 +130,7 @@ final class AccessWidenerEngine {
                     .thenComparing(Statement::transitive));
         }
         plan = Map.copyOf(built);
+        innerWidening = Map.copyOf(inner);
         registerShutdownReport();
         declared.set(total);
         transitiveDeclared = transitive;
@@ -123,6 +154,10 @@ final class AccessWidenerEngine {
     /** 清空计划与计数（用例之间必须回到干净状态，否则上一件的放宽会漏到下一件）。 */
     static void reset() {
         plan = Map.of();
+        innerWidening = Map.of();
+        matchedDeclarations.clear();
+        changedDeclarations.clear();
+        innerEntriesWidened.set(0);
         declared.set(0);
         transitiveDeclared = 0;
         applied.set(0);
@@ -139,18 +174,26 @@ final class AccessWidenerEngine {
         Objects.requireNonNull(internalName, "internalName");
         Objects.requireNonNull(bytes, "bytes");
         List<Statement> statements = plan.get(internalName);
-        if (statements == null || statements.isEmpty()) {
+        Map<String, Statement> innerEntries = innerWidening.get(internalName);
+        boolean hasStatements = statements != null && !statements.isEmpty();
+        boolean hasInnerEntries = innerEntries != null && !innerEntries.isEmpty();
+        if (!hasStatements && !hasInnerEntries) {
             return bytes;
         }
         boolean firstReached = reached.incrementAndGet() == 1;
-        System.out.println("access-widener reached name=" + internalName + " statements=" + statements.size());
-        Widener widener = new Widener(internalName, statements);
+        System.out.println("access-widener reached name=" + internalName + " statements="
+                + (hasStatements ? statements.size() : 0) + " inner-entries=" + (hasInnerEntries ? innerEntries.size() : 0));
+        Widener widener = new Widener(internalName, hasStatements ? statements : List.of(),
+                hasInnerEntries ? innerEntries : Map.of());
         new ClassReader(bytes).accept(widener, 0);
         if (!widener.changed) {
             return bytes;
         }
         byte[] widened = widener.bytes();
         applied.addAndGet(widener.changedStatements);
+        if (widener.innerEntriesChanged > 0) {
+            innerEntriesWidened.addAndGet(widener.innerEntriesChanged);
+        }
         if (firstReached) {
             // 打完这一类的字节之后再报：`first-reached` 那行必须已经包含本次的 applied，
             // 否则读的人会看到 reached=1 applied=0，把「这一条放宽成功了」读成「没有可改的位」。
@@ -172,14 +215,29 @@ final class AccessWidenerEngine {
         return summary("current");
     }
 
-    /** 装进来的声明条数：{@code declared>0 且 applied=0} 才是「装进去了但一条也没落地」。 */
+    /** 装进来的声明条数：{@code declared>0 且 matched=0} 才是「装了但一条都没命中」。 */
     static int declaredCount() {
         return declared.get();
     }
 
-    /** 真的改了访问位的条数：编译视图的「给了 AW 却一条没生效」判据读它。 */
+    /** 命中过（目标真的在字节里）的声明条数：给了清单却没命中就是这个数为 0。 */
+    static int matchedDeclarationCount() {
+        return matchedDeclarations.size();
+    }
+
+    /** 命中且真的改了访问位的声明条数；与 {@link #matchedDeclarationCount()} 之差 = 幂等（目标本来已放宽）。 */
+    static int changedDeclarationCount() {
+        return changedDeclarations.size();
+    }
+
+    /** 真的改了访问位的位置数（类级算一处、每个成员算一处）——与「声明条数」不是同一个单位，别相减。 */
     static int appliedCount() {
         return applied.get();
+    }
+
+    /** 被改过的 {@code InnerClasses} 条目数（外层那份）。 */
+    static int innerEntriesWidened() {
+        return innerEntriesWidened.get();
     }
 
     /** 计划里有、且真的走到 {@link #apply} 的类数：与 {@code applied=0} 合起来区分「没走到」与「走到但没有可改的位」。 */
@@ -196,10 +254,17 @@ final class AccessWidenerEngine {
      */
     static String summary(String stage) {
         int total = declared.get();
-        int changed = applied.get();
+        int matched = matchedDeclarations.size();
+        int changedCount = changedDeclarations.size();
         int transitive = transitiveDeclared;
-        String line = COMPONENT + " stage=" + stage + " declared=" + total + " reached=" + reached.get() + " applied=" + changed
-                + " missed=" + Math.max(0, total - changed)
+        // `applied=` 是历史键（= 改了访问位的**成员/类位置数**），既有断言按它读；新键各自带单位：
+        // `matched-declarations` / `changed-declarations` 是**声明**级，`inner-entries-widened` 是嵌套类条目级。
+        // 三个单位不许互相减：`declared - matched` 才是「一条都没命中的声明数」。
+        String line = COMPONENT + " stage=" + stage + " declared=" + total + " reached=" + reached.get()
+                + " applied=" + applied.get()
+                + " matched-declarations=" + matched + " changed-declarations=" + changedCount
+                + " unmatched-declarations=" + Math.max(0, total - matched)
+                + " inner-entries-widened=" + innerEntriesWidened.get()
                 + " transitive-declared=" + transitive + " transitive-applied=" + transitiveApplied.get()
                 + " scope=global（上游 transitive-* 只对依赖方生效；我们共享一个类空间，故全局放宽）";
         if (transitive == 0) {
@@ -218,15 +283,18 @@ final class AccessWidenerEngine {
 
         private final String internalName;
         private final List<Statement> statements;
+        private final Map<String, Statement> innerEntries;
         private final ClassWriter writer;
         private boolean changed;
         private int changedStatements;
+        private int innerEntriesChanged;
         private boolean changedTransitive;
 
-        private Widener(String internalName, List<Statement> statements) {
+        private Widener(String internalName, List<Statement> statements, Map<String, Statement> innerEntries) {
             super(Opcodes.ASM9, new ClassWriter(0));
             this.internalName = internalName;
             this.statements = statements;
+            this.innerEntries = innerEntries;
             this.writer = (ClassWriter) cv;
         }
 
@@ -235,14 +303,58 @@ final class AccessWidenerEngine {
                 int version, int access, String name, String signature, String superName, String[] interfaces) {
             int widened = access;
             for (Statement statement : statements) {
-                if (statement.member().isEmpty()) {
-                    widened = widenClass(widened, statement);
+                if (!statement.member().isEmpty()) {
+                    continue;
+                }
+                matchedDeclarations.add(statement.index());
+                int before = widened;
+                widened = widenClass(widened, statement);
+                if (widened != before) {
+                    changedDeclarations.add(statement.index());
                 }
             }
             if (widened != access) {
-                record(true);
+                record();
             }
             super.visit(version, widened, name, signature, superName, interfaces);
+        }
+
+        /**
+         * 嵌套类条目：{@code InnerClasses.inner_class_access_flags} 才是 javac 判可见性的那一格。
+         *
+         * <p>两种情形都要改：①这一条属于**本类自己**（内层类文件里也列着自己），此时用木类上的类级声明；
+         * ②这一条是**本类作为外层**列出的某个嵌套类，用 {@code innerWidening} 里对应的那条声明。
+         */
+        @Override
+        public void visitInnerClass(String name, String outerName, String innerName, int access) {
+            int widened = access;
+            if (name.equals(internalName)) {
+                for (Statement statement : statements) {
+                    if (!statement.member().isEmpty()) {
+                        continue;
+                    }
+                    matchedDeclarations.add(statement.index());
+                    int before = widened;
+                    widened = widenClass(widened, statement);
+                    if (widened != before) {
+                        changedDeclarations.add(statement.index());
+                    }
+                }
+            }
+            Statement entry = innerEntries.get(name);
+            if (entry != null) {
+                matchedDeclarations.add(entry.index());
+                int before = widened;
+                widened = widenClass(widened, entry);
+                if (widened != before) {
+                    changedDeclarations.add(entry.index());
+                    innerEntriesChanged++;
+                }
+            }
+            if (widened != access) {
+                record();
+            }
+            super.visitInnerClass(name, outerName, innerName, widened);
         }
 
         @Override
@@ -251,11 +363,16 @@ final class AccessWidenerEngine {
             int widened = access;
             for (Statement statement : statements) {
                 if (matchesMember(statement.member(), name, descriptor)) {
+                    matchedDeclarations.add(statement.index());
+                    int before = widened;
                     widened = widenMember(widened, statement);
+                    if (widened != before) {
+                        changedDeclarations.add(statement.index());
+                    }
                 }
             }
             if (widened != access) {
-                record(false);
+                record();
             }
             return super.visitField(widened, name, descriptor, signature, value);
         }
@@ -268,16 +385,21 @@ final class AccessWidenerEngine {
                 // AW 的成员目标带描述符（{@code 类#名字(L...)V}），IR 里那段是「名字 + 描述符」原样拼接；
                 // 这里按「成员段以名字开头」匹配：名字后面要么空（字段/无参），要么紧跟 '('，要么是字段描述符。
                 if (matchesMember(statement.member(), name, descriptor)) {
+                    matchedDeclarations.add(statement.index());
+                    int before = widened;
                     widened = widenMember(widened, statement);
+                    if (widened != before) {
+                        changedDeclarations.add(statement.index());
+                    }
                 }
             }
             if (widened != access) {
-                record(false);
+                record();
             }
             return super.visitMethod(widened, name, descriptor, signature, exceptions);
         }
 
-        private void record(boolean classLevel) {
+        private void record() {
             changed = true;
             for (Statement statement : statements) {
                 if (statement.transitive()) {

@@ -4248,5 +4248,17 @@
     "changed" : [ "src/test/java/dev/unimute/host/ModConfigLoadingTest.java", "src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java" ],
     "removed" : [ ],
     "reason" : "#841：Forge 配置读取器（ModConfigLoading + fml/config 面 + ForgeConfigSpec 的 loaded values）；解 main 冲突时取本分支的真加载实现并接回 main 那三份桩的兜底 javadoc；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ModConfigLoadingTest.java、src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java；挂 CLS-004"
+  }, {
+    "seq" : 387,
+    "version" : "1.2.414",
+    "manifestSha256" : "f18cda3e014cf16862a8117cea4ec19bf204002cd711c81de8fd45a8f3b98385",
+    "anchorSha256" : "3b151600744fb76eb9b59c8b3664e2fceaf259263125662fcad7d85fab882965",
+    "previousEntrySha256" : "808fef5d99a09e8695fc74ed9ed49adfa4bc83569f11f34c6ab1ae97d5f94b6a",
+    "commit" : "d0a2749093574e72620371f9f25508fa6a8f60f9",
+    "parentCommit" : "9b726e403b163084671b02c2603896a26b833fa9",
+    "added" : [ "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" ],
+    "removed" : [ ],
+    "reason" : "两笔合并（逐条）：一 #861 放宽嵌套类时同时重写外层 InnerClasses 条目、provenance 各项带单位（CompileView / AccessWidenerEngine，新增 CompileViewNestedWideningTest），本机编译自证 aw.declarations=8 aw.matched=8 aw.inner.entries.widened=3；二 #860 只在 <clinit> 自算一次的静态表可复制（枚举 switch 合成表），运行期写静态仍拒，三条反例覆盖（inject/injectAt/InnerClassConforming，新增 MixinSyntheticSwitchMapTest）；两笔三点口径零交集；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java；挂 CLS-004"
   } ]
 }

@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.413",
+  "frozenVersion" : "1.2.414",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#841：Forge 配置读取器（ModConfigLoading + fml/config 面 + ForgeConfigSpec 的 loaded values）；解 main 冲突时取本分支的真加载实现并接回 main 那三份桩的兜底 javadoc；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ModConfigLoadingTest.java、src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/host/ModConfigLoadingTest.java", "src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java" ],
+    "reason" : "两笔合并（逐条）：一 #861 放宽嵌套类时同时重写外层 InnerClasses 条目、provenance 各项带单位（CompileView / AccessWidenerEngine，新增 CompileViewNestedWideningTest），本机编译自证 aw.declarations=8 aw.matched=8 aw.inner.entries.widened=3；二 #860 只在 <clinit> 自算一次的静态表可复制（枚举 switch 合成表），运行期写静态仍拒，三条反例覆盖（inject/injectAt/InnerClassConforming，新增 MixinSyntheticSwitchMapTest）；两笔三点口径零交集；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1978,6 +1978,11 @@
     "added" : [ "src/test/java/dev/unimute/host/ModConfigLoadingTest.java", "src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "两笔合并（逐条）：一 #861 放宽嵌套类时同时重写外层 InnerClasses 条目、provenance 各项带单位（CompileView / AccessWidenerEngine，新增 CompileViewNestedWideningTest），本机编译自证 aw.declarations=8 aw.matched=8 aw.inner.entries.widened=3；二 #860 只在 <clinit> 自算一次的静态表可复制（枚举 switch 合成表），运行期写静态仍拒，三条反例覆盖（inject/injectAt/InnerClassConforming，新增 MixinSyntheticSwitchMapTest）；两笔三点口径零交集；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2242,6 +2247,7 @@
     "src/test/java/dev/unimute/host/ClientModelReferenceClosureTest.java" : [ "aModelNobodyReferencesIsNotReportedAsAGap", "aModelReferencedByABlockstateIsStillReported", "itemModelsAreEntryPointsEvenWithoutBlockstates", "theParentChainOfAReferencedModelIsInsideTheClosure" ],
     "src/test/java/dev/unimute/host/ClientModelValueShapeTest.java" : [ "aBogusGuiLightValueIsStillAGap", "aDisplayThatIsNotAnObjectIsStillAGap", "anElementsThatIsNotAnArrayIsStillAGap", "anOverridesThatIsNotAnArrayIsStillAGap", "anUnscannedArtifactNeverPrintsZeroNoneOrComplete", "theSummaryLineSaysClosureNoneWhenThereAreNoBlockstates", "theSummaryLineSaysCompleteWhenTheClosureWasFullyReadable", "theSummaryLineSaysPartialWhenNestedJarsWereNotScanned", "theTwoGuiLightValuesVanillaAcceptsAreCarried" ],
     "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java" : [ "aListThatWidensNothingIsVisibleAsZeroApplied", "aMissingListFileIsRefusedInsteadOfBeingTreatedAsAbsent", "clear", "describe", "describeMemberAccess", "theWidenedMemberIsPublicOnBothSidesAndTheRestStayPrivate" ],
+    "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java" : [ "classAccess", "clear", "innerEntryAccess", "theOuterInnerClassesEntryIsWidenedOnlyForTheDeclaredNestedClass", "visit", "visitInnerClass" ],
     "src/test/java/dev/unimute/host/CompileViewSupersetTest.java" : [ "aViewThatDropsAMemberIsRefused", "aViewThatDropsAWholeClassIsRefused", "aViewThatOnlyWidensAccessOrAddsMembersIsAccepted", "constructor", "method" ],
     "src/test/java/dev/unimute/host/ConstructorAbsenceAttributionTest.java" : [ "aMissingConstructorIsReportedAsConstructorAbsenceNotMissingMethod" ],
     "src/test/java/dev/unimute/host/ConstructorEntrypointTest.java" : [ "anEntrypointDeclaredAsConstructorIsResolvedAndInvoked" ],
@@ -2546,6 +2552,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" : [ "aMemberNamedWithItsDescriptorIsRefusedAtTheCommonExit", "anOrdinaryLegalNamePassesTheSameExit", "twoMixinsWithTheSameHandlerSignatureBothGetLegalNames" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java" : [ "aMemberDeclaredByAPlatformTypeIsAcceptedAndRemappedToTheHost", "aMemberThePlatformDoesNotDeclareIsStillRefused", "aMissingMemberOnOurOwnNonPlatformTypeIsStillRefused", "visitMethodInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" : [ "aClassLiteralOfANonPublicMixinIsStillRefused", "aClassLiteralOfAPublicMixinIsMergedAndResolvableAtRuntime", "aTypeInstructionOnTheMixinClassIsStillRefused", "run", "visitLdcInsn", "write" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" : [ "aClassThatWritesInClinitAndAgainAtRuntimeIsStillRefused", "aClassThatWritesStaticStateAtRuntimeIsStillRefused", "aSwitchMapInitialisedOnlyInClinitIsCopied" ],
     "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" : [ "anExplicitOrdinalInjectsExactlyOneSite", "handlerCalls", "visitMethodInsn", "withoutOrdinalEveryMatchingCallSiteGetsTheInjection" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointFirstMatchTest.java" : [ "call", "multiCandidateEndpointTakesTheFirstAndSaysWhichOne", "singleCandidateEndpointWritesNoSelectionNote" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointUniquenessTest.java" : [ "call", "endpointMatchingNothingIsRefusedAsUnmatched", "endpointMatchingSeveralInstructionsIsRefusedWithEveryCandidateListed", "memberName", "uniqueEndpointPairIsApplied" ],
@@ -3740,6 +3747,9 @@
     "path" : "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java",
     "sha256" : "23c22382f19294164de6515dd10289bafa35f396566197fd0071b455459f8cad"
   }, {
+    "path" : "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java",
+    "sha256" : "780fa44bcf1b8bf2c3d8bbbd9ac9e341c26054e6d900de8155894d3bda806336"
+  }, {
     "path" : "src/test/java/dev/unimute/host/CompileViewSupersetTest.java",
     "sha256" : "c17203828da74419a3ee8a410a9656d4dd251cf404342275610360a10859c5ba"
   }, {
@@ -4651,6 +4661,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java",
     "sha256" : "74baef2c1930d0bf9a92fe15ad68f6d8237824e37a4f73089ff0d595cb5a4bf0"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java",
+    "sha256" : "be1c57122edf86040777edf51e722314b64736f76a93719d8cbddf2a43f68af6"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java",
     "sha256" : "c49edbed533df9562eae0b265939d7e962293f18a74d8ec80b0c30e93b125034"
