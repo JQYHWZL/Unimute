@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.396",
+  "frozenVersion" : "1.2.401",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "provisional 笔修正：applicableProvisional 只取本树登记过的条目（夹具树不该替真实仓库的登记情况背锅，CI 上 CodeTableReconciliationTest#detectsAllThreeKindsOfDriftOnAFixtureTree 因此红过），并补一条夹具树方向的用例；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java；挂 CLS-004",
+    "reason" : "批 361j 再并入 #821 新头 4dce3397e：身份族回落改成进启动摘要（不再只打印一行身份类来自模组），并补反例用例（宿主确实没有该身份类时用模组自带那份且进摘要）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java；挂 CLS-004",
     "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java（4db67140ba23d01c9262a25c75ecd156eb1f4aef2f266da4e23db6ffddccbbd7 → 67438fed864dc23fcace6be63b9a7c8e0f3902841463650d8d240103c3fb28bb）" ],
+    "changed" : [ "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java（cabb14254ed9409ba7e0a2c691f0b743f7c0a37bb144c0298ce8d1a9d49118fe → ff9c513b41f755da7e3efcc19a2a5c545c96116115eba7956292732fff2e5016）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1893,6 +1893,31 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java（4db67140ba23d01c9262a25c75ecd156eb1f4aef2f266da4e23db6ffddccbbd7 → 67438fed864dc23fcace6be63b9a7c8e0f3902841463650d8d240103c3fb28bb）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 361j 合并冻结：#816 一个名字一个定义者（LoaderIdentity 搬到 host 包、身份族垫片交应用加载器）+ 4 条既有冻结断言改指向新事实（HostShimSourceTest 的 ModInitializer 改断言「由应用加载器定义且与 HostClassLoader 同一只」、HostLoaderSignatureIsolationTest 的 SHIM_PKG 换成仍由宿主定义的 org.spongepowered、HostClassLoaderShimVsModPriorityTest 改断言垫片侧由应用加载器定义而结论仍是垫片赢、VersionIdentityAbsentCodeTest 反射对象改 dev.unimute.host.LoaderIdentity）+ 转口语义引用全部改指向后删除 dev/unimute/host/shims/LoaderIdentity（在冻结根外，不进账）；新增 1 / 变更 8 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ShimDefinedByOneLoaderTest.java；逐条变更 src/test/java/dev/unimute/host/HostShimSourceTest.java、src/test/java/dev/unimute/host/HostLoaderSignatureIsolationTest.java、src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java、src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java、src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java、src/test/java/dev/unimute/host/LoaderIdentitySelfEvidenceTest.java、src/test/java/dev/unimute/boot/ui/BootFailureVersionTableTest.java、src/test/java/dev/unimute/contract/ContractShippingTest.java；旧断言编码的是「垫片由宿主定义 / LoaderIdentity 在 contract 包」这些旧事实，新事实是一个名字一个定义者，判据本身没放宽；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/ShimDefinedByOneLoaderTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/boot/ui/BootFailureVersionTableTest.java（24cfcbac66f8765788771c52bea24579e1b5242d83b444b1b48be8261341f451 → bbd63c40737c87a79908bc086c35f3c4e98f63806a6c91689f5af966a2f4ad4a）", "src/test/java/dev/unimute/contract/ContractShippingTest.java（f8f79cbe34af6941e9d049442324daa7f7328e64623fa0c992c78050f45966a2 → 8b8b47b270cc0a2db07ef5e07dac323526ebc907289d66bc63456c915f5d07d5）", "src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java（75760fd14a8061aa7cd2f6d1180cb7a6de8451d598fe648f413972e8a00602d3 → b6d95c48b534ee04733986231893992acdb55f1993c00b56cc5ee6f9b9d76252）", "src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java（0be93facce4c781fd51a7aedcbd4d2847e44d035970afa82ae80f1dd4bc62d09 → fad584c86ee762a6de2510b09d4be54962eb1ef271d16f1594c34179a3d5c147）", "src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java（ce03037109638c6b6f9722cc1e9f839d076ddab9b8747ee98c432a28ad0943a6 → ed51898e7835c803de5b20bc66970036ed47fb770dec2f949360445bd481ad91）", "src/test/java/dev/unimute/host/HostLoaderSignatureIsolationTest.java（d3ba78fd2c8953cc4060e4f480e94c07fccd0936f9ed59d5bfb6a0a1faac635e → d901a318fb6b5be27fd63840b9582afd3962b9c4f317d44c13220d800f9deb68）", "src/test/java/dev/unimute/host/HostShimSourceTest.java（da190a626249f2238fd3ff7f13c32a022bde2ef91592ec805ac4e1e354df19a2 → 03258d6c0ed1feba8a3896728fcae3e358a12867f751955235319f7e74be621e）", "src/test/java/dev/unimute/host/LoaderIdentitySelfEvidenceTest.java（7435aa1454d6c391167ef087dd942c463af692dbc6772d5aa464e42e1d37cb10 → ed7f38180fb4bf3afa3d659fc79df13a533b87bd1d7ba0712faa01564ca15284）" ],
+    "removed" : [ ]
+  }, {
+    "reason" : "批 361j 重冻：HostShimSourceTest 恢复原方法名 shimClassesAreDefinedByTheHostLoaderNotTheAppLoader（改名在机判上等于删掉一条既有测试，ContractIntegrityTest#deletedTestMethodsAreNamedInTheFailure 防的就是这件事；名字保留、把「为什么它现在是历史名」写进 javadoc，断言编码的仍是新事实——身份族垫片由应用加载器定义且与 HostClassLoader 同一只）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostShimSourceTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/HostShimSourceTest.java（03258d6c0ed1feba8a3896728fcae3e358a12867f751955235319f7e74be621e → 19e609539a2cb1de5f59a813e0224178bb036055acb27a1aa38cd2a99d4be650）" ],
+    "removed" : [ ]
+  }, {
+    "reason" : "批 361j 重冻：两条红线断言改写成不变量（不写「谁 define 它」这个机制）——HostShimSourceTest 的入口接口判据改成 assertSame(模组侧, 宿主侧)（一个名字一个 Class 对象，172 那个 ClassCastException 的最小复现），HostClassLoaderShimVsModPriorityTest 改成「同一个 Class 对象」+「解析到的必须是垫片全量字节」；方法名一律保留原名（改名在机判上等于删掉既有测试）；新增 0 / 变更 2 / 移除 0；逐条变更 src/test/java/dev/unimute/host/HostShimSourceTest.java、src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java（ed51898e7835c803de5b20bc66970036ed47fb770dec2f949360445bd481ad91 → 66ed7d02e374e0a53d94018cb7717c2c1e587f97a79960a381ce1c052f20334f）", "src/test/java/dev/unimute/host/HostShimSourceTest.java（19e609539a2cb1de5f59a813e0224178bb036055acb27a1aa38cd2a99d4be650 → 5e35734d9e322b3a3ce640ad15d427cdc9af2876ae4aa63b1c17652846623045）" ],
+    "removed" : [ ]
+  }, {
+    "reason" : "批 361j 并入 #821：身份族在模组加载器里父优先（ModClassLoader 走 HostClassLoader.identityOwned 同一个判据，宿主没有时用模组自带那份并打印 identity-class-from-mod），修掉「模组自带身份族同名类 ? 两个 Class ? 模组侧强转 ClassCastException」这条真没满足的需求；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
+  }, {
+    "reason" : "批 361j 再并入 #821 新头 4dce3397e：身份族回落改成进启动摘要（不再只打印一行身份类来自模组），并补反例用例（宿主确实没有该身份类时用模组自带那份且进摘要）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java（cabb14254ed9409ba7e0a2c691f0b743f7c0a37bb144c0298ce8d1a9d49118fe → ff9c513b41f755da7e3efcc19a2a5c545c96116115eba7956292732fff2e5016）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2250,6 +2275,7 @@
     "src/test/java/dev/unimute/host/ModByteResidueGateTest.java" : [ "aCleanProjectedClassIsPassedWithoutAnyRecord", "aMappedResidueIsRefusedWithClassMemberAndByteOffset", "aResidueIsNotPassedSilently", "aResidueTheTableDoesNotCoverIsNeverRefused", "anUncoveredSrgResidueIsRecordedAsAGapAndLoadingContinues", "describe", "reset", "theGateRefusesAnUnprojectedMappedNameWithEvidence", "theSameSrgResidueIsNotGappedOnceItsTableIsInstalled" ],
     "src/test/java/dev/unimute/host/ModClassLoaderAbsenceReasonTest.java" : [ "bothLayersReasonsSurviveInOneCry" ],
     "src/test/java/dev/unimute/host/ModClassLoaderExposureTest.java" : [ "loadedClassNamesIsTheWholeSetAndBytesComeFromTheSameJar", "unreadableArtifactFailsLoudlyInsteadOfReturningAnEmptySet" ],
+    "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java" : [ "identityClassTheHostProvidesIsNeverTakenFromTheMod", "identityClassWeDoNotProvideFallsBackAndThatLandsInTheAbandonedSummary", "modCarriedFabricApiClassStillComesFromTheMod", "modCarriedIdentityInterfaceIsStillOurs" ],
     "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java" : [ "theSameLibraryBundledByTwoParentsKeepsLoading", "twoTopLevelArtifactsWithTheSameModIdAreStillRefused" ],
     "src/test/java/dev/unimute/host/ModJarFileSystemsTest.java" : [ "aSecondLoaderReusesTheOpenFileSystemAndOnlyTheLastOneClosesIt", "sameUriIsResolvableTwiceWhileWeHoldItAndGoneAfterWeReleaseIt" ],
     "src/test/java/dev/unimute/host/ModMappingProjectionTest.java" : [ "aMojmapTypeInsideTheClassIsRewrittenToIntermediaryWhenTheTableIsInstalled", "reset", "thePropertyPathAlsoProjectsAndSaysWhichSourceWon", "withoutAnyTableTheSummarySaysSoAndTheAbsenceIsRecorded" ],
@@ -2297,6 +2323,7 @@
     "src/test/java/dev/unimute/host/ScreenViewBytesTest.java" : [ "modsScreenExtendsVanillaScreenAndOverridesTheMembersTheGameCalls", "renderForwarderHasNoBranches", "visit", "visitJumpInsn", "visitLookupSwitchInsn", "visitTableSwitchInsn" ],
     "src/test/java/dev/unimute/host/SeamEntrypointRegistrationTest.java" : [ "bump", "clearSession", "closeAll", "equalPendingAndRanPassAndLeaveBothLedgerLines", "hookAbsentIgnitesBeforeMainAndStillBalances", "pendingGreaterThanRanIsRefusedAsLoaderDefect", "registrationHappensBeforeTheGameMainRuns", "reset" ],
     "src/test/java/dev/unimute/host/ServerLifecycleHooksShapeTest.java" : [ "everyLifecycleHookUpstreamHasIsDeclaredWithItsRealBehaviour", "getCurrentServerAnswersTheCorpusDescriptor", "hasStaticFieldOfType", "isFinal", "isInterface", "isPublic", "shapeReaderGetsTheFieldTable", "skipAttributes", "u2", "u4", "unimplementedMembersThrowWithAReasonInsteadOfFakingAValue" ],
+    "src/test/java/dev/unimute/host/ShimDefinedByOneLoaderTest.java" : [ "add", "addAll", "containerHandedToAModSurvivesTheModSideCast", "delegatedFamiliesReferenceOnlyApplicationVisibleTypes", "envTypeEnumConstantsAreTheSameObjectsAcrossLoaders", "installOneMod", "isDelegatedFamily", "isForbidden", "objectShareCrossesTheBoundary", "oneNameHasOneDefinerInBothLoaders", "shimFamiliesStayInTheExclusiveTable", "versionParsedOnTheProductPathIsAcceptedByTheModSide", "visit", "visitFieldInsn", "visitMethodInsn", "visitTypeInsn" ],
     "src/test/java/dev/unimute/host/ShimDemandReportReferencesTest.java" : [ "collectFromJarsSeesDescriptorAndAnnotationReferences", "missingLineNamesEveryDemandedShimWhoseBytesAreAbsent" ],
     "src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java" : [ "triConsumerMatchesTheErasedDescriptorModsActuallyReference" ],
     "src/test/java/dev/unimute/host/ShimSurfaceBaseline.java" : [ "compareTo", "declaration", "ofKind", "readInto", "requireProvenance", "requireRowCount", "requireTable", "sha256", "visibleMemberCount" ],
@@ -2960,7 +2987,7 @@
     "sha256" : "713a3557cc3e026368fbc5b4bc80bf065887b55e94b67ac0076ede247aa412ce"
   }, {
     "path" : "src/test/java/dev/unimute/boot/ui/BootFailureVersionTableTest.java",
-    "sha256" : "24cfcbac66f8765788771c52bea24579e1b5242d83b444b1b48be8261341f451"
+    "sha256" : "bbd63c40737c87a79908bc086c35f3c4e98f63806a6c91689f5af966a2f4ad4a"
   }, {
     "path" : "src/test/java/dev/unimute/boot/ui/BootFailureWindowTest.java",
     "sha256" : "7e0899093732e783837ea568f9324e84e906f4bdb73691aa37d6091ddd3c8468"
@@ -3077,7 +3104,7 @@
     "sha256" : "89e965d9c717a49a45cfc7791dd2b50b4d14c9bb40f4b8f59d6bb5c53fe1f28b"
   }, {
     "path" : "src/test/java/dev/unimute/contract/ContractShippingTest.java",
-    "sha256" : "f8f79cbe34af6941e9d049442324daa7f7328e64623fa0c992c78050f45966a2"
+    "sha256" : "8b8b47b270cc0a2db07ef5e07dac323526ebc907289d66bc63456c915f5d07d5"
   }, {
     "path" : "src/test/java/dev/unimute/contract/DecisionValidatorIsFrozenTest.java",
     "sha256" : "20b90b8281dc0dbfb7cbe7b287f1a9eb2b901367f8e24195098387c3d45372f3"
@@ -3104,10 +3131,10 @@
     "sha256" : "39daea610ebcfa875b4fc10e1673540d7758ab05157f916ee8c68f57919b8580"
   }, {
     "path" : "src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java",
-    "sha256" : "75760fd14a8061aa7cd2f6d1180cb7a6de8451d598fe648f413972e8a00602d3"
+    "sha256" : "b6d95c48b534ee04733986231893992acdb55f1993c00b56cc5ee6f9b9d76252"
   }, {
     "path" : "src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java",
-    "sha256" : "0be93facce4c781fd51a7aedcbd4d2847e44d035970afa82ae80f1dd4bc62d09"
+    "sha256" : "fad584c86ee762a6de2510b09d4be54962eb1ef271d16f1594c34179a3d5c147"
   }, {
     "path" : "src/test/java/dev/unimute/contract/VersionIdentityTableTest.java",
     "sha256" : "05b42a065984f58ccfc8c917dd9e95d976244c23b022814c8941ece571b34123"
@@ -3767,7 +3794,7 @@
     "sha256" : "4c3f973c2b947bf2c4192f4c71a9a090beb9ced38cf1a59adfaded9d78c9b66a"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostClassLoaderShimVsModPriorityTest.java",
-    "sha256" : "ce03037109638c6b6f9722cc1e9f839d076ddab9b8747ee98c432a28ad0943a6"
+    "sha256" : "66ed7d02e374e0a53d94018cb7717c2c1e587f97a79960a381ce1c052f20334f"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostEntrypointTest.java",
     "sha256" : "1ebf3db0037b513cb2f6593e90e451f5d750987abeb14e9a588f903572f8b209"
@@ -3779,7 +3806,7 @@
     "sha256" : "de03caed24b305e9f2e0bee520634b2f639cd5144be732960f3873d94138a196"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostLoaderSignatureIsolationTest.java",
-    "sha256" : "d3ba78fd2c8953cc4060e4f480e94c07fccd0936f9ed59d5bfb6a0a1faac635e"
+    "sha256" : "d901a318fb6b5be27fd63840b9582afd3962b9c4f317d44c13220d800f9deb68"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java",
     "sha256" : "0975bf0bb175c15f67751bddb63aa9c3b775029b77f6b052831038ada9ab4587"
@@ -3794,7 +3821,7 @@
     "sha256" : "3cf6d537dc997b4bee490df6e10aeb46800dd0de417749418655fe0806ebe8de"
   }, {
     "path" : "src/test/java/dev/unimute/host/HostShimSourceTest.java",
-    "sha256" : "da190a626249f2238fd3ff7f13c32a022bde2ef91592ec805ac4e1e354df19a2"
+    "sha256" : "5e35734d9e322b3a3ce640ad15d427cdc9af2876ae4aa63b1c17652846623045"
   }, {
     "path" : "src/test/java/dev/unimute/host/IModInfoSurfaceTest.java",
     "sha256" : "de285341941024fc598440a78928286590fa2d302a876071c4826bac16ab5b54"
@@ -3857,7 +3884,7 @@
     "sha256" : "76189946f07efc1805e006b76fb9e9c568bcf0daee49c57256eb48cc68573f62"
   }, {
     "path" : "src/test/java/dev/unimute/host/LoaderIdentitySelfEvidenceTest.java",
-    "sha256" : "7435aa1454d6c391167ef087dd942c463af692dbc6772d5aa464e42e1d37cb10"
+    "sha256" : "ed7f38180fb4bf3afa3d659fc79df13a533b87bd1d7ba0712faa01564ca15284"
   }, {
     "path" : "src/test/java/dev/unimute/host/LoaderLibraryRulesTest.java",
     "sha256" : "1dab414cbd7f65b5e614029ab4caf534edc8a658b0266913012ad5cd121eeeb2"
@@ -3912,6 +3939,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/ModClassLoaderExposureTest.java",
     "sha256" : "a8201fccbc03e8a54f730f7b7ecf11811142937b4e04befad407c0b566eafc9a"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java",
+    "sha256" : "ff9c513b41f755da7e3efcc19a2a5c545c96116115eba7956292732fff2e5016"
   }, {
     "path" : "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java",
     "sha256" : "bac76f4a262b5625359bf1623586b20d53ef85abf8287574bada46e8811ff0ed"
@@ -4053,6 +4083,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/host/ServerLifecycleHooksShapeTest.java",
     "sha256" : "24e301e5a2575a3d1394cf2852b14b28047081af9546bac8d28dd3a7b74084d8"
+  }, {
+    "path" : "src/test/java/dev/unimute/host/ShimDefinedByOneLoaderTest.java",
+    "sha256" : "bb021c17abb27c9db273a577b9ed9e1afcffb0d233dffdb8d6d14685e1845827"
   }, {
     "path" : "src/test/java/dev/unimute/host/ShimDemandReportReferencesTest.java",
     "sha256" : "a61f8bc5b2583e45996b845ee3b81bf21259c48c50f39376f792622506aedda0"

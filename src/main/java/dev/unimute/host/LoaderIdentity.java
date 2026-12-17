@@ -1,4 +1,4 @@
-package dev.unimute.host.shims;
+package dev.unimute.host;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

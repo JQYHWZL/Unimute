@@ -31,7 +31,7 @@ class VersionIdentityMcpPinnedToFmlloaderTest {
 
     @Test
     void theProductReadingEntryAnswersTheMcpIdentity() {
-        String answered = dev.unimute.host.shims.LoaderIdentity.versionOf("mcp");
+        String answered = dev.unimute.host.LoaderIdentity.versionOf("mcp");
 
         assertTrue(
                 answered != null && !answered.isBlank(),

@@ -6,7 +6,7 @@ import dev.unimute.host.HostBridge;
 import dev.unimute.host.HostLoaderHandle;
 import dev.unimute.host.LoadReportHandle;
 import dev.unimute.host.PendingEntrypoints;
-import dev.unimute.host.shims.LoaderIdentity;
+import dev.unimute.host.LoaderIdentity;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;

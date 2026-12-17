@@ -68,6 +68,14 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     /** 这个加载器服务哪些类、每类字节是什么：**唯一一份**，由 {@link LoadClassSet} 持有。 */
     private final LoadClassSet classes;
 
+    /**
+     * 身份族里「我们没垫、用了模组自带那份」的类（内部名）：**一个类只进一次台账**。
+     *
+     * <p>没有这一格，同一个类被反复请求会把 {@code abandoned-host} 那一节刷成重复行，
+     * 读的人反而看不出到底缺了几个类。
+     */
+    private final java.util.Set<String> identityFallbacksReported = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private ModClassLoader(String modId, String sourceLoader, Path jar, ClassLoader parent, LoadClassSet classes)
             throws IOException {
         super("mod:" + modId, new URL[] {jar.toUri().toURL()}, parent);
@@ -519,6 +527,25 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      * 类定义的这条路不再产生任何操作系统句柄。
      */
     /**
+     * 身份族里我们没垫的类：模组自带的那一份被采用——**这条必须进启动摘要，不是 debug 行**。
+     *
+     * <p>它意味着这一格上又有了第二个候选定义者（模组的、以及将来我们补上时的我们的）。
+     * 静默就等于把 CCE 的成因藏起来：日志里一切正常，等到模组强转宿主交出的对象时才炸，
+     * 而那时报错指向的是模组。落 {@code abandoned-host} 那一节（与「本次加载我们放弃了什么」同族）。
+     */
+    private void recordIdentityFallback(String internal) {
+        if (!identityFallbacksReported.add(internal)) {
+            return;
+        }
+        HostBridge.recordGap(
+                dev.unimute.failure.CapabilityGapCodes.Code.MOD_SHIM_MEMBER_ABSENT.code(),
+                "identity-class:" + internal,
+                "身份族 " + internal + " 我们没有垫：模组 " + modId + " 自带的那一份被采用"
+                        + "（宿主将来补上这个类时，模组侧与宿主侧就会是两个 Class；现在是模组单方定义）",
+                HostBridge.ATTRIBUTION_OURS);
+    }
+
+    /**
      * 父层与本层都说「没有」时，**把父层的理由带上**。
      *
      * <p>标准 {@code URLClassLoader} 的次序是「父层 → 本层」，两层都失败时抛的是本层那句 CNFE，
@@ -531,8 +558,27 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      */
     @Override
     protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+        String internal = name.replace('.', '/');
         Class<?> loaded = findLoadedClass(name);
-        if (loaded == null && classes.find(name.replace('.', '/')).isPresent()) {
+        if (loaded == null && HostClassLoader.identityOwned(internal)) {
+            // 身份族**父优先，不吃模组自带的那一份**：模组 jar 里带一份同名接口是常见形态
+            // （fabric-loader 的 API、jar-in-jar 里混进来的 mixin），child-first 会让模组加载器自己 define 一份，
+            // 于是模组侧对宿主交出去的对象强转就是「两个名字一模一样的 ClassCastException」——
+            // 与「同一接口两个定义者」是同一条不变量（真机 head 57c46bb2）。
+            try {
+                loaded = getParent().loadClass(name);
+            } catch (ClassNotFoundException hostAbsent) {
+                // 宿主没有这个类：模组自带的是它唯一的一份（典型：整包 mixin 库里我们没垫的类）。
+                // 这时用模组自己那份是正确的结局，但必须说出来——静默会让人以为这族只有我们在提供。
+                if (classes.find(internal).isPresent()) {
+                    recordIdentityFallback(internal);
+                    loaded = findClass(name);
+                } else {
+                    throw hostAbsent;
+                }
+            }
+        }
+        if (loaded == null && classes.find(internal).isPresent()) {
             // <b>模组自己的类必须 child-first</b>：它就在本加载器的类集合里，而本加载器是唯一会给它跑
             // ModByteProjection 的地方。父层（宿主加载器）若答得上来，返回的是**没有投影过的原字节**，
             // 于是模组代码里仍是 mojmap 名，撞上宿主 intermediary 类型就报 NoSuchFieldError——

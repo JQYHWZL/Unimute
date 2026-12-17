@@ -175,6 +175,36 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     static final List<String> EXCLUSIVE_PREFIXES = concat(IDENTITY_PREFIXES, MOD_FIRST_PREFIXES);
 
     /**
+     * **由应用加载器定义、本加载器只转发**的垫片族：一个名字一个定义者。
+     *
+     * <p>为什么必须这样：这几族是「会被模组侧强转的对象类型」（{@code ModContainer}、{@code ModMetadata}、
+     * {@code ObjectShare}、{@code SemanticVersion}…），而我们自己的实现类
+     * （{@code dev.unimute.host.FabricModIndex} 这类）由应用加载器定义。宿主再 define 一份，
+     * 同一个名字就有两个 {@code Class}：模组按自己那份强转、我们按自己那份实现，运行期是
+     * {@code ClassCastException: dev.unimute.host.FabricModIndex$Container cannot be cast to
+     * net.fabricmc.loader.api.ModContainer}——**报错里两个名字一模一样**，那正是两份定义的指纹
+     * （真机 head {@code 57c46bb2}，172 的 `fabric-api` 单件与三件组合全部 REFUSED）。
+     *
+     * <p>**只收闭包 MC-free、且不引用宿主侧实现包的族**（两条都由
+     * {@code ShimDefinedByOneLoaderTest#delegatedFamiliesReferenceOnlyApplicationVisibleTypes} 机械check）：
+     * <ul>
+     *   <li>{@code net/fabricmc/api/} 必须与 {@code loader/} 同时进来——后者的
+     *       {@code ModEnvironment}/{@code FabricLoader#getEnvironmentType} 返回前者定义的 {@code EnvType} 枚举，
+     *       分开定义会让模组的 {@code == EnvType.CLIENT} 静默变假；</li>
+     *   <li>{@code net/minecraftforge/eventbus/} **不能**进来：它的 {@code EventBus} 垫片引用
+     *       {@code dev/unimute/host/shims/ForgeEventBus}（宿主定义、持有订阅表），搬进应用加载器就是第二份事件总线状态；</li>
+     *   <li>{@code net/minecraftforge/fml/} 与 {@code versions/} 不能进来：经
+     *       {@code fml/common/Mod.java:59} 的 {@code MinecraftForge.EVENT_BUS} 传递到 MC 密集的 {@code common/**}。</li>
+     * </ul>
+     *
+     * <p>这两个前缀仍被 {@link #EXCLUSIVE_PREFIXES} 的广义项覆盖——表没拆，
+     * 只是「谁 define」换成应用加载器（见 {@link #defineByApplicationLoader}）。
+     */
+    static final List<String> APP_DEFINED_SHIM_PREFIXES = List.of(
+            "net/fabricmc/api/",
+            "net/fabricmc/loader/");
+
+    /**
      * 由原版 jar 提供的命名空间：这里的类**必须**过改写器，字节从别处来就是绕过了它。
      *
      * <p>与 {@link #EXCLUSIVE_PREFIXES} 的区别是「谁定义」与「字节从哪来」的区别：垫片包
@@ -490,6 +520,11 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         if (internal.startsWith(BUILTIN_PACKAGE) && OUR_CLASSES.getResource(internal + ".class") != null) {
             return true;
         }
+        // 应用加载器定义的那几个族同样「我们提供」：那条路的字节也从 OUR_CLASSES 读，
+        // 不认这一栏会让链接失败被归成「宿主没有这个类」——把我们的构建缺件记到模组头上。
+        if (startsWith(internal, APP_DEFINED_SHIM_PREFIXES) && OUR_CLASSES.getResource(internal + ".class") != null) {
+            return true;
+        }
         return findResource(internal + ".class") != null;
     }
 
@@ -761,14 +796,19 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * <ol>
      *   <li>垫片包（{@code dev.unimute.host.builtin.**}）先于 {@code dev.unimute.**} 判定：它们要解析 MC 类型，
      *       必须由本加载器定义；剩下的 {@code dev.unimute.**} 一律转发给创建本加载器的那个加载器。</li>
-     *   <li>宿主独占包 child-first：<b>先问自己，且不问父层</b>。这一族里**模组优先族先问模组装载器**
-     *       （见 {@link #defineModFirst}），身份族直接由我们定义。</li>
+     *   <li>宿主独占包 child-first：<b>先问自己，且不问父层</b>。这一族里**应用定义族**交给应用加载器
+     *       （见 {@link #defineByApplicationLoader}，一个名字一个定义者），**模组优先族先问模组装载器**
+     *       （见 {@link #defineModFirst}），其余身份族直接由我们定义。</li>
      *   <li>平台包与其余第三方库父层优先。</li>
      * </ol>
      */
     @Override
     protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
         String internal = name.replace('.', '/');
+        if (startsWith(internal, APP_DEFINED_SHIM_PREFIXES)) {
+            // 先于独占表与模组优先族：这一族只允许应用加载器定义（见 APP_DEFINED_SHIM_PREFIXES 的说明）。
+            return defineByApplicationLoader(name, internal);
+        }
         if (startsWith(internal, MOD_FIRST_PREFIXES)) {
             // 模组优先族的分流必须先于独占表：这些前缀的父前缀（`net/fabricmc/`、`net/minecraftforge/`）
             // 就在独占表里，先判那一张则这里永远进不来。
@@ -849,6 +889,33 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 }
             }
             return loaded;
+        }
+    }
+
+    /**
+     * 应用加载器独自定义这几个族：**一个名字一个定义者**，本加载器不 define 第二份。
+     *
+     * <p>三条结局，只有一条是成功：
+     * <ul>
+     *   <li>应用加载器答得上 → 用它的那份（与 {@code dev.unimute.**} 的实现类同一个 {@code Class}，
+     *       模组侧强转因此成立）；</li>
+     *   <li>应用加载器答不上 → **带码失败**（{@link HostCodes#HOST_CLASS_ABSENT}）：同一批字节由
+     *       {@link #shimBytes} 从同一个应用加载器读，它答不上来只可能是构建缺件。
+     *       **不落到模组装载器**（那会把「垫片独占」换手给模组），**也不回落到本加载器的 define**
+     *       （那正是本条要消除的第二份定义）；</li>
+     *   <li>不 resolve：类一旦由别人的加载器定义，链接期缺什么由那条链负责，这里替它解析只会把
+     *       模组字节的账记到宿主头上。</li>
+     * </ul>
+     */
+    private Class<?> defineByApplicationLoader(String name, String internal) throws ClassNotFoundException {
+        try {
+            return OUR_CLASSES.loadClass(name);
+        } catch (ClassNotFoundException absent) {
+            System.out.println("shim-app-loader-absent name=" + internal + " requester=" + requesterOf());
+            throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name
+                    + " 属于由应用加载器独占定义的垫片族，但应用加载器答不上来（requester=" + requesterOf()
+                    + "）；这一族必须与 dev.unimute.** 由同一只加载器定义——两边各一份同名 Class 时，"
+                    + "模组侧对它的强转会抛名字一模一样的 ClassCastException", absent);
         }
     }
 
@@ -1328,6 +1395,20 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         all.addAll(first);
         all.addAll(second);
         return List.copyOf(all);
+    }
+
+    /**
+     * 「这个类名归我们独占，模组自带也不算」的唯一判据——{@link ModClassLoader} 也读这一处。
+     *
+     * <p><b>为什么必须共用一份</b>：判据在两处各写一次，就会出现「宿主认为模组不许覆盖、模组加载器却让它
+     * child-first 定义」——两处都自洽、结果却分叉，而症状是模组侧一句名字一模一样的
+     * {@code ClassCastException}（真机 head {@code 57c46bb2} 与随后那条 `ModInitializer` 都是这么来的）。
+     *
+     * <p>次序与 {@link #loadClass} 一致：{@link #MOD_FIRST_PREFIXES} 是**从身份族里开出来的口子**，
+     * 模组自带时要赢（{@code net/fabricmc/fabric/**} 的 fabric-api 那份就是较新实现），所以先排除它们。
+     */
+    static boolean identityOwned(String internal) {
+        return startsWith(internal, IDENTITY_PREFIXES) && !startsWith(internal, MOD_FIRST_PREFIXES);
     }
 
     private static String reasonOf(Exception unusable) {

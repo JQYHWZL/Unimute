@@ -3,7 +3,7 @@ package dev.unimute.boot.ui;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.unimute.host.shims.LoaderIdentity;
+import dev.unimute.host.LoaderIdentity;
 import dev.unimute.report.CrashPage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

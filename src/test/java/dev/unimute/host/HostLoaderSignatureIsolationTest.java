@@ -58,7 +58,12 @@ class HostLoaderSignatureIsolationTest {
 
     private static final String PROBE_PKG = "net.minecraft.probe";
     private static final String MOJANG_PKG = "com.mojang.blaze3d";
-    private static final String SHIM_PKG = "net.fabricmc.api";
+    /**
+     * 这条判据用的是 `org.spongepowered` 包：它**仍由宿主加载器定义**（一个名字一个定义者之后，垫片按族分配，
+     * 加载器身份族交给了应用加载器，混合注入器这一族留在宿主侧）。判据本身没变，仍是「同包两侧都留在我们这只
+     * 加载器里、且不带 signer」。
+     */
+    private static final String SHIM_PKG = "org.spongepowered";
 
     // ------------------------------------------------------------ (1) 签名隔离
 
