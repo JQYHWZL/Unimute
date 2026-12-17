@@ -16,6 +16,9 @@ import net.minecraftforge.forgespi.language.IModInfo;
  * 在我们这里<b>结构性为空</b>——描述符读不动、元数据缺失、依赖不满足的制品在**进入装载之前**就被拒绝
  * （{@code REFUSED} + 拒绝码），根本不会进到 {@code LoadingModList}；能走到这里的模组都是已经通过检查的。
  * 所以这个类今天只被声明与构造，不作为「有问题但继续加载」的通道。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class EarlyLoadingException extends RuntimeException {
 

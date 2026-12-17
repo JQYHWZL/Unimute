@@ -20,6 +20,9 @@ import net.minecraftforge.forgespi.language.IModInfo;
  * {@link #versionString()}（第一个模组的版本串）。其余上游成员读的是 {@code mods.toml} 原始树
  * （{@code getLicense}/{@code getConfigElement}/{@code getIssueURL}），转换期作为展示性键丢弃了，
  * 运行期没有真值 —— 它们按具名缺口登记，不在这里声明。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class ModFileInfo implements IModFileInfo {
 

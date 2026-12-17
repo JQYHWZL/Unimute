@@ -13,6 +13,9 @@ import net.minecraftforge.fml.event.IModBusEvent;
  * 唯一公开成员是 {@link #getConfig()}。三个子类 {@link Loading}、{@link Reloading}、{@link Unloading}
  * 只差类型——模组按类型订阅（{@code @SubscribeEvent void on(ModConfigEvent.Reloading e)}），
  * 所以类型本身是判据，不能合成一个带枚举的事件。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ModConfigEvent extends Event implements IModBusEvent, IConfigEvent {
 
