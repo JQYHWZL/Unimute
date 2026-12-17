@@ -42,6 +42,9 @@ import net.minecraft.class_2769;
  * 语料扫下来只有 {@code condition}/{@code end}，且它需要一套独立的条件组序列化端；
  * 以及上游 {@code PartBuilder.models}（类型是 {@code BlockStateProvider.ConfiguredModelList}，
  * 本仓没有那个嵌套类，声明成别的类型会让模组的 {@code getfield} 拿到 {@code NoSuchFieldError}）。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class MultiPartBlockStateBuilder {
 

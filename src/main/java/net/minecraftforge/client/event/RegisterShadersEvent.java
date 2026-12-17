@@ -20,6 +20,9 @@ import net.minecraftforge.fml.event.IModBusEvent;
  * <p><b>未实现</b>：派发本身，以及「登记完之后按顺序加载并回调 {@code onLoaded}」那一步。
  * 上游把「实例 + 回调」成对塞进列表，是因为加载器要在稍后统一编译；所以这里只入列、不编译，
  * 也不伪造「已经加载完成」——回调必须由真正的加载步骤来调。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class RegisterShadersEvent extends Event implements IModBusEvent {
 

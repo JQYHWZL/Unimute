@@ -49,6 +49,9 @@ import net.minecraft.class_7775;
  * <p>没有公开构造器：上游的构造器是 {@code private ObjModel(ModelSettings)}，唯一的产出路径是
  * {@code parse}。这次交付里那条路径缺席，所以本类只作为类型与配置值的载体存在——不会有一个
  * 「字段全是默认值」的实例流到运行期。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ObjModel implements class_1100 {
 

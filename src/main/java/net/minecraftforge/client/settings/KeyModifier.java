@@ -25,6 +25,9 @@ import net.minecraft.class_437;
  * </ul>
  * 语料在方法体里取 {@code NONE} 6 次、{@code SHIFT}/{@code CONTROL}/{@code ALT} 各 2 次，
  * 并调了 {@code isActive}/{@code matches}（各 1 类）——这三条判定都是真值，没有骨架。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public enum KeyModifier {
 

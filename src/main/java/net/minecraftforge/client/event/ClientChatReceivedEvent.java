@@ -15,6 +15,9 @@ import net.minecraftforge.eventbus.api.Event;
  * 上游它真的替换要显示的那一条，只读不改会让「隐藏某类聊天」的模组静默失效。
  *
  * <p><b>可取消</b>：上游这个事件可取消（取消就不显示这条聊天）。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 @Cancelable
 public class ClientChatReceivedEvent extends Event {

@@ -19,6 +19,9 @@ import net.minecraftforge.fml.event.IModBusEvent;
  *
  * <p><b>未实现</b>：把这张表交给 HUD 装配（{@code ForgeGui} 那一层还没有消费点）。
  * 位置关系记下来了，装配接上时直接按它排序，不另建一份顺序表——同一件事只许有一个实现。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class RegisterGuiOverlaysEvent extends Event implements IModBusEvent {
 
