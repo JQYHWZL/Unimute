@@ -44,6 +44,9 @@ import net.minecraft.class_3518;
  *       {@code ShimSurfaceCompletenessTest} 会把它记成「上游面之外的 EXTRA」，
  *       而那张缺口表不在本泳道的路径里。逐项处理给出同样的元素类型约束，且不新增任何类型。</li>
  * </ul>
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class JsonUtils {
 

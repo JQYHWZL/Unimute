@@ -34,6 +34,9 @@ import net.minecraft.class_7924;
  * <p><b>命名空间</b>：本仓库运行期与编译期统一用 intermediary 命名（见 {@code build.gradle}），
  * 所以 {@code Block}/{@code Item}/{@code Fluid}/{@code EntityType}/{@code Biome} 写的是
  * {@code class_2248}/{@code class_1792}/{@code class_3611}/{@code class_1299}/{@code class_1959}。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class Tags
 {

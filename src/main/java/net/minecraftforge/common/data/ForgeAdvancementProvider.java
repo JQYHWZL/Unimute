@@ -27,6 +27,9 @@ import net.minecraft.class_7785;
  *
  * <p>继承判定：父类型 {@code class_2409} 经 {@code javap} 为 {@code public class … implements class_2405}，
  * 非 final、构造器 public，故是 **A（真实现）**，不需要字节码加宽。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ForgeAdvancementProvider extends class_2409 {
 
