@@ -4260,5 +4260,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" ],
     "removed" : [ ],
     "reason" : "两笔合并（逐条）：一 #861 放宽嵌套类时同时重写外层 InnerClasses 条目、provenance 各项带单位（CompileView / AccessWidenerEngine，新增 CompileViewNestedWideningTest），本机编译自证 aw.declarations=8 aw.matched=8 aw.inner.entries.widened=3；二 #860 只在 <clinit> 自算一次的静态表可复制（枚举 switch 合成表），运行期写静态仍拒，三条反例覆盖（inject/injectAt/InnerClassConforming，新增 MixinSyntheticSwitchMapTest）；两笔三点口径零交集；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java；挂 CLS-004"
+  }, {
+    "seq" : 388,
+    "version" : "1.2.415",
+    "manifestSha256" : "a46fa8a615005721d641a813a9df752433f9f2609f936607e8baf102a7897a29",
+    "anchorSha256" : "7d1e10d4c1d65753b72e2f9f8e063afcd902ba0dd785772929d6ee62f1d26dbd",
+    "previousEntrySha256" : "476d7f8d6707e760a877ed9c985709cab841460b1e319dc460cae17b68b98b7a",
+    "commit" : "f81521dbb538c4b155be7ed0c4cebcb72336e5d8",
+    "parentCommit" : "0fb88436b243e6fc5040c3c86b0f69206ad66969",
+    "added" : [ "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ],
+    "reason" : "四个配置码归位：按「会不会单独出现在判决行上」分两族——MOD_CONFIG_PARSE_BROKEN / MOD_CONFIG_LOAD_FAILED 的产出点是 REFUSED 判决行，进 Refusals + DECLARED_CODES + CodeLabels（Owner.MOD_DEFECT 过渡处置，人话写死「配置文件不是模组自带的，改它的是玩家或整合包」）+ 导出器重出 docs/refusal-codes.json；CONFIG_LOADED / CONFIG_FILE_ABSENT 是普通日志行，进 HostCodes（describe + attribution「观测」），不进拒绝码表；ModConfigCodes 四个常量值全部指回各自那一族的 L1 常量，本类不再持有字面量；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java；挂 CLS-004"
   } ]
 }
