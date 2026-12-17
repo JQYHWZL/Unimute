@@ -4200,5 +4200,41 @@
     "changed" : [ "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java", "src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" ],
     "removed" : [ ],
     "reason" : "361u 并入两笔（分两段写）：第一段 #838：注入产物落盘取证（HostClassLoader/HostPatchDump 接线，加 HostPatchDumpInjectionTest）；第二段 #840：接口 Mixin 的继承成员与采纳覆盖面（InjectionEngine/InterfaceMixinAdoption/MixinMerge 增量，加 InterfaceMixinAdoptionCoverageTest 与 MixinInheritedMemberTest），并把既有冻结用例 InterfaceMixinAdoptionTest 的 adopt 加一个 modClasses 形参、夹具补空 public 接口——形参连带、五条断言一条未动；两笔三点口径零交集；新增 3 / 变更 1 / 移除 0；逐条新增 src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java、src/test/java/dev/unimute/inject/InterfaceMixinAdoptionCoverageTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java；逐条变更 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java；挂 CLS-004"
+  }, {
+    "seq" : 383,
+    "version" : "1.2.410",
+    "manifestSha256" : "34eb4d575ccbdd2bf7e16167f84fa5ca36d4c57cfd6f37dd51f21aa945db261e",
+    "anchorSha256" : "1f5d83c7f864e414d6bbfee62b70c9a7da2d77f8df01b7431a0063641bee64a3",
+    "previousEntrySha256" : "788fdb4738f7674c4039ba4a571fd6f7f3195b3103bbc14d8ff89b062cd61503",
+    "commit" : "7ddfe86e8ea81de6c7f51107e52143b614318988",
+    "parentCommit" : "170f29d77562ada517a701551cd19b7cf1bda4e1",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
+    "removed" : [ ],
+    "reason" : "361v：#844 宿主索引成员覆盖对账（判据改成逐类包含、产物多出单列；上一版用两侧总数相等，产物合法增补会误红）；HostIndexJarBuilder 加成员侧覆盖对账并把 :2042 的 SC003 改成 getOrDefault 删掉静默跳过分支，scripts/host-index.sh 加成员数自证与 --verify（scripts/** 不在冻结根）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java；挂 CLS-004"
+  }, {
+    "seq" : 384,
+    "version" : "1.2.411",
+    "manifestSha256" : "68bcbc23c39866ee9a53d01505aed252ce42af3000f92ae9a6b2ee8ad6eb99f5",
+    "anchorSha256" : "aa84fe18f19c6514ef180e0dc47a92c883b93bfd18ff36803d56510d50359274",
+    "previousEntrySha256" : "517241c25f575206f5c01a6e64de24db34b651ebde790ddef6cd63e8de4a10b4",
+    "commit" : "6d764e79183b0447834f47bb86d50def50a0ee58",
+    "parentCommit" : "42e1833771403e4a1fb9af31a05d754acf4a1d47",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java" ],
+    "removed" : [ ],
+    "reason" : "#853：链的终点是 JDK 类型时解析面走到头——判据改成「问 JVM，且只对 ModuleLayer.boot() 拥有的包开」；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinPlatformMemberTest.java；挂 CLS-004"
+  }, {
+    "seq" : 385,
+    "version" : "1.2.412",
+    "manifestSha256" : "d54de5d3463cb28c504427983b8129d4101dc97157f5304b1f073fc4338ffe41",
+    "anchorSha256" : "09bf702b1980b90a72f08eed0b567ecd47e9d9d7055915ab85f9a59ff3817866",
+    "previousEntrySha256" : "401dd1006d08c61270c21d4f6ef532cc8e4f5989ec60c1417d29a04e6ced79f7",
+    "commit" : "0b068dd33d12ca5f81b653e952d55f5ea7ac0396",
+    "parentCommit" : "ef175b55f369715db67548c51ee622384ffc1393",
+    "added" : [ "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java" ],
+    "changed" : [ "build.gradle", "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java" ],
+    "removed" : [ ],
+    "reason" : "361x 并入三件事（逐条分开）：一 #856 编译视图的 AW 第二路输入（CompileView --aw + AccessWidenerEngine + fabric-renderer-indigo.accesswidener 9 行 8 条声明 + CompileViewAccessWidenerTest），并落 build.gradle 三处接线（inputs.files 加 awListFile、args 追加 --aw、doFirst 打 compile-view aw=… exists=…）；本机编译自证 aw.declarations=8 aw.applied=7，并写明这些是构建期诊断码（不进三张表）；二 build.gradle 加 testImplementation com.electronwill.night-config:toml:3.6.4（core 同坐标的 toml 后端，不加 vendored files，compileOnly + pin 不动）；三 build.gradle 变了要重算 loader 摘要，contracts/compat.json 由 CompatContract.write 重出（verify problems=[]）；新增 1 / 变更 2 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java；逐条变更 build.gradle、contracts/compat.json；挂 CLS-004"
   } ]
 }
