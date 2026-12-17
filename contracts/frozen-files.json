@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.416",
+  "frozenVersion" : "1.2.417",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "四码归位修正：产出点 ConfigTracker.java:255 的两处裸串改成引用 Refusals 常量（RefusalTableAlignmentGuardTest#productionSitesReferenceConstantsNotBareStrings 抓到的正是它），并修正用例把观测码的判据从 describe 改到 attribution（「观测」那一档在 attribution 里，不在人话里）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java；挂 CLS-004",
-    "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java（8bd4ead22b8c699b173351389bbd156f3ed5530905c0affa5124a1d0ecd69df2 → 4eb8e5f7d43e987295fa8eb3dea2d3fad31be771fbdab203e390fd74b854c79e）" ],
+    "reason" : "两笔合并（逐条）：一 #865 <init> 的字段初始化段接进宿主构造器（上游 attachFields 同形，新增 MixinInstanceInitTest）；二 #864 真 TOML 文件的三条结局 + 文件监听改在纠正与回写之后挂（修自触发重读竞态），并登记 ConfigFileTypeHandler#watch；#851 让出本批（它与 #864 同带 handoffs/shim-surface-fill-baseline.txt 基线，两份数会打架），由 182 在 #866 合入后的新 main 上重算；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java、src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java", "src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1993,6 +1993,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java（8bd4ead22b8c699b173351389bbd156f3ed5530905c0affa5124a1d0ecd69df2 → 4eb8e5f7d43e987295fa8eb3dea2d3fad31be771fbdab203e390fd74b854c79e）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "两笔合并（逐条）：一 #865 <init> 的字段初始化段接进宿主构造器（上游 attachFields 同形，新增 MixinInstanceInitTest）；二 #864 真 TOML 文件的三条结局 + 文件监听改在纠正与回写之后挂（修自触发重读竞态），并登记 ConfigFileTypeHandler#watch；#851 让出本批（它与 #864 同带 handoffs/shim-surface-fill-baseline.txt 基线，两份数会打架），由 182 在 #866 合入后的新 main 上重算；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java、src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java", "src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2558,6 +2563,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java" : [ "aHandlerWritingItsOwnNonFinalFieldIsMerged", "aShadowWriteWithMutableIsHonouredByDroppingTheHostFieldFinal", "aShadowWriteWithoutMutableIsRefused", "finalBitOf", "hostFieldFlags", "hostFieldIsFinal", "writeMethod" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java" : [ "aPackagePrivateInterfaceIsRefusedWithItsOwnCode", "droppingTheCopyFailsTheLinkInsteadOfSilentlyRunning", "runHandler", "theCopyKeepsTheAccessFlagsOfTheSourceInsteadOfWideningThem", "theMergedBodyStopsReferringToTheModLoaderPrivateType", "theMergedHandlerRunsWithTheCopyInTheHostLoader", "visit", "visitFieldInsn", "visitMethodInsn", "visitTypeInsn", "withoutTheModuleClassTableTheSameFixtureThrowsTheOriginalIllegalAccessError", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" : [ "aMemberDeclaredOnlyInTheModuleClassTableIsResolvedAndRemappedToTheHost", "aMemberNobodyDeclaresSaysEveryLinkHadBytes", "aMemberWhoseChainHasNoBytesSaysHowFarWeProbed", "anInvokeInterfaceKeepsTheInterfaceAsOwner", "visitMethodInsn", "write" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java" : [ "aSegmentThatWritesLocalSlotsIsRefusedWithItsOwnCode", "everyConstructorGetsTheInitialiserAndEachRecordsALine", "theInitialiserRunsAndTheFieldIsNotNulle", "theInitialiserSitsBeforeAnExistingTailCallSite", "visitFieldInsn", "visitMethodInsn" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java" : [ "aHandlerMergedIntoAClassHostStaysAClassMember", "aHandlerMergedIntoAnInterfaceHostIsRegisteredAsAnInterfaceMember" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java" : [ "probe", "theInterfaceOfTheMixinReachesTheHostTogetherWithItsImplementation", "visit", "withoutTheInterfaceOnTheMixinTheHostDoesNotImplementIt" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinMemberNameSyntaxTest.java" : [ "aMemberNamedWithItsDescriptorIsRefusedAtTheCommonExit", "anOrdinaryLegalNamePassesTheSameExit", "twoMixinsWithTheSameHandlerSignatureBothGetLegalNames" ],
@@ -2756,6 +2762,7 @@
     "src/test/java/net/minecraftforge/common/util/MavenVersionStringHelperTest.java" : [ "artifactVersionUsesTheVersionsOwnToString", "rangeHelperAlsoRefuses", "unimplementedMembersRefuseWithTheGapCode" ],
     "src/test/java/net/minecraftforge/common/util/RecipeMatcherTest.java" : [ "ambiguousButSolvableYieldsAValidBijection", "differentSizesYieldNull", "ingredientWithNoCandidateYieldsNull", "uniqueCandidatesAreTakenDirectly" ],
     "src/test/java/net/minecraftforge/fml/ForgeFmlLifecycleShimsTest.java" : [ "aFailingDeferredTaskIsRethrownAfterTheOthersRan", "configEventFactoriesBuildTheThreeDistinctSubtypes", "deferredWorkDoesNotRunUntilTheStageFlushes", "matches" ],
+    "src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java" : [ "aMissingFileIsReportedAsAbsentAndTheDefaultStand", "aValueInTheFileIsWhatTheModReads", "brokenSyntaxIsRefusedWithTheLineAndTheRawText", "write" ],
     "src/test/java/net/minecraftforge/fml/loading/ForgeFmlLoadingShimsTest.java" : [ "effectiveSideFollowsTheThreadGroup", "fmlEnvironmentAnswersRuntimeIdentity", "obfuscationReflectionHelperReadsAndWritesPrivateFields", "pathsResolveUnderGameDirAndCreateDirectories", "remapNameReturnsTheNameItWasGivenWhenTheHostAlreadyProjectedIt", "versionInfoJoinsMcWithForgeAndMcp" ],
     "src/test/java/net/minecraftforge/registries/ClassBytes.java" : [ "fieldAccess", "fieldDescriptor", "fieldRefs", "hasMethod", "isInterface", "methodRefs", "skipAttributes", "u2", "u4" ],
     "src/test/java/net/minecraftforge/registries/ForgeRegistriesSurfaceTest.java" : [ "declaredFieldsAreSubsetOfUpstream", "everyGapIsNamedInTheWhitelist", "whitelistEntryWeAlreadyDeclareIsCaught", "whitelistOnlyNamesUpstreamFields" ],
@@ -4661,6 +4668,9 @@
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java",
     "sha256" : "23d56cfd0cc8ef234c664cd8cba05f2a540895e7fddc5424f5341e20decdc6fc"
   }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java",
+    "sha256" : "0fb9fe9d38072e96dd82d75f87efa0a5419cf23d0554b4d10c3fe8f0adb68640"
+  }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java",
     "sha256" : "a06a139d85971ec51c34ad957006cd802afe3fa486d9f8ae9323a4e2419ad998"
   }, {
@@ -5254,6 +5264,9 @@
   }, {
     "path" : "src/test/java/net/minecraftforge/fml/ForgeFmlLifecycleShimsTest.java",
     "sha256" : "488cb834e4f2c0c57baf04dea1e435be36caffba09f64728cfbe8eeda4167a56"
+  }, {
+    "path" : "src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java",
+    "sha256" : "098d4cd6333c83e18066df779ba3c6dfd85e0d4d7f63cfdcb69dc219ce7d5125"
   }, {
     "path" : "src/test/java/net/minecraftforge/fml/loading/ForgeFmlLoadingShimsTest.java",
     "sha256" : "8b4aba4f82b88fc7cb54247143b634fbfd00e9345938b27e071b1e69678fe947"
