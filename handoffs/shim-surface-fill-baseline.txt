@@ -4,7 +4,7 @@
 # update this file in the same commit that changes the table
 missing.total=1480
 missing.open=930
-extra.total=245
+extra.total=246
 extra.open=89
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
@@ -32,3 +32,8 @@ owner.missing.open.unassigned=45
 # missing.total 1492→1480、missing.open 942→930、extra.total 247→245、UNIM-114 321→309。
 # 数字取自该树上 ShimSurfaceCompletenessTest 打印的 ratchet 行（extra.open=89, extra.total=245,
 # missing.open=930, missing.total=1480），不手算；不是把两边分支的数折中。
+
+# 上调（2026-12-17，本批 #864 登记 ConfigFileTypeHandler#watch——新增的装配点）：extra.total 245→246。
+# 数字取自 run 50135678599 的 ratchet 行原文：
+#   「extra.total 从 245 涨到 246：新增缺口，先处置再改基线」
+# 不是手推、不是把两侧折中：本批树比 main 只多这一个公开成员，闸门自己报的就是 +1。

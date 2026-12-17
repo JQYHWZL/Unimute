@@ -725,7 +725,7 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 入口点全部跑完之后，`ModConfigLoading` 按 `<游戏目录>/config` 把每份 TOML 读进来挂到各自的 spec 上，
 `ForgeConfigSpec#isLoaded()` 从此答真值，`ConfigValue#get()` 答的是文件里的值。
 
-两处偏离写在这里，后来者不要当成缺陷重新「修」回去：
+三处偏离写在这里，后来者不要当成缺陷重新「修」回去：
 
 1. **配置未加载时 `ConfigValue#get`/`set` 走声明侧的值**：上游此时 `get`（开发环境）抛 `IllegalStateException`、
    `set` 抛 `NullPointerException`。原因：既有冻结用例
@@ -735,6 +735,13 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
    于是 `isLoaded()` 变成 `true`（值全默认）。我们的口径是：文件不存在就不加载，
    打一行 `CONFIG_FILE_ABSENT`（点名文件与目录），`isLoaded()` 保持 `false`，模组读到的仍是声明里的默认值。
    玩家看到的值与上游一致，差别只在「有没有凭空造一个文件」与「加载状态说不说实话」。
+3. **文件监听在「纠正 + 回写」之后才挂**（偏离理由：**消除自触发竞态**，不是「实现方便」）。
+   上游在 `reader` 里就挂上 `FileWatcher`，而我们读进来之后紧接着要按声明纠正并回写，于是监听器会
+   **被我们自己这次写触发**一次重读；重读与回写并发时可能读到写了一半的文件（空配置），`afterReload` 再清缓存，
+   下一次 `get()` 就答默认值——玩家看到的是「我明明写了 9，游戏读到 4」。
+   CI 上 `ConfigFileTypeHandlerTomlTest` 撞到过一次（expected 9, was 4），本机同一份代码连跑 5 次都是 9：
+   **并发窗口的签名就是「本机跑不出来、CI 偶尔跑出来」**。改由 `ConfigFileTypeHandler#watch` 在回写之后挂，
+   语义不变（文件变了仍重读并派发 `Reloading`），只是不再监听我们自己那一次回写。
 
 另记三条实现事实（不是缺口，但换人接手时容易踩）：
 
@@ -746,3 +753,23 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
   commons-lang3/nightconfig：所以 `PendingEntrypoints` 与 `HostRunner` **不许**直接引用 `ModConfigLoading`
   （改用 `PendingEntrypoints#onEntrypointsFinished` 钩子，由 `HostLauncher` 安装）。实测症状：
   `compileAtgenJava` 报 `程序包org.apache.commons.lang3.tuple不存在`。
+
+## 注入层：混入类实例初始化段的重复执行（2026-12-18）
+
+上游语义：混入类自己构造器里的**实例初始化段**要接进目标类的构造器（Mixin 的 `attachFields` 就是这件事）。
+我们此前**只搬字段、不搬这段**，于是字段恒为 `null`（真机首帧
+`NullPointerException: Cannot invoke "Event.invoker()" because "this.fabric_addObjectEvent" is null`）。
+
+现在接上了，位置与上游一致：**宿主构造器自己那次 `invokespecial <init>`（super/this 调用）之后**，
+因此**早于** `@Inject(at = TAIL)` 写在 `RETURN` 前的调用点（处理器看到的字段已初始化）。
+
+**已知代价，明写在这里：**
+
+1. **宿主有多个构造器时，每一个都会追加一次**，于是这段初始化里的**副作用会执行多次**。
+   对「给字段赋值」无害（后写覆盖），但对 `EventFactory.createArrayBacked(...)`、`new HashMap()` 这类
+   **每次都会新建对象**的语句，实际效果是「按构造器个数各建一个，最后留下的那个生效」。
+   真机例：`SimpleRegistryMixin`（三个 `Event` + `aliases`）、`AttachmentTargetsMixin`（`IdentityHashMap`）、
+   `BlockModelRendererMixin` / `ItemRendererMixin`（`ThreadLocal`）。上游 Mixin 同形，不是我们独有。
+2. **`ctor=<宿主>#<描述符> appended=<字段…>` 逐构造器一行**进注入台账，读的人能看出「这个类追加了几次」。
+3. **搬不了就拒**（不是跳过）：段内有中途 `RETURN`/`athrow`/异常表、写局部变量槽、
+   `putfield` 写本次没合入的字段、读没合入的字段 —— 一律 `MERGE_MEMBER_ABSENT` + 理由，整条合入不落。
