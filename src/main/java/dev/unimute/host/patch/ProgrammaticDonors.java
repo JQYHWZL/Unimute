@@ -116,8 +116,47 @@ public final class ProgrammaticDonors {
             "(Ljava/lang/Class;Lnet/minecraft/class_2314;)Lnet/minecraft/class_2314;";
 
     /** 全部程序化 donor 的标签，顺序稳定。 */
-    private static final List<String> LABELS =
-            List.of(ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ARGUMENT_TYPE_INFOS);
+    /** 目标原版类内部名：{@code MinecraftServer}（这一类在 1.20.1 里没有混淆名）。 */
+    static final String SERVER_TARGET = "net/minecraft/server/MinecraftServer";
+
+    /** 这份 donor 的标签，与 {@code ForgeVanillaPatchTable} 该行的 {@code donorClass()} 逐字一致。 */
+    public static final String SERVER_TICK_TIME = "dev/unimute/patch/donor/MinecraftServerTickTimeDonor";
+
+    /**
+     * {@code MinecraftServer#getTickTime(Lnet/minecraft/class_5321;)[J}：上游按维度各一份计时数组，
+     * 而原版 {@code MinecraftServer} 只有**一个** {@code public final long[] field_4573}。
+     *
+     * <p>体的处置（Captain 2026-12-17 批的 (a) 案）：**返回那唯一一个数组**，并在启动摘要打一行说明
+     * 「对所有维度返回同一份」。理由：语料 0 引用，玩家拿到一份可用数组比拿到异常有用；但语义差必须响亮，
+     * 不许静默——那一行由 {@code TickTimeMemberPatchTest} 钉住。
+     */
+    static final String GET_TICK_TIME = "getTickTime";
+    static final String GET_TICK_TIME_DESCRIPTOR = "(Lnet/minecraft/class_5321;)[J";
+    /** 原版那唯一一个计时数组（{@code javap -p} 于 {@code libs/minecraft-1.20.1-intermediary.jar}）。 */
+    static final String TICK_TIMES = "field_4573";
+    static final String TICK_TIMES_DESCRIPTOR = "[J";
+
+    /** 目标原版类内部名：{@code HopperBlockEntity}（{@code class_2614}）。 */
+    static final String HOPPER_TARGET = "net/minecraft/class_2614";
+
+    /** 这份 donor 的标签，与 {@code ForgeVanillaPatchTable} 该行的 {@code donorClass()} 逐字一致。 */
+    public static final String HOPPER_LAST_UPDATE = "dev/unimute/patch/donor/HopperLastUpdateTimeDonor";
+
+    /**
+     * {@code HopperBlockEntity#getLastUpdateTime()J}。
+     *
+     * <p><b>落点是 {@code class_2614} 不是 {@code BlockEntity}（{@code class_2586}）</b>：交接清单写的是
+     * BlockEntity，实测不是——Forge 产物面（`libs/forge-47.4.28-surface-*.tsv`，两代生成器一致）把这一行
+     * 记在 `class_2614`，而 `class_2586` 上没有任何可读的 long 字段；补到 BlockEntity 只能凭空造值。
+     */
+    static final String GET_LAST_UPDATE_TIME = "getLastUpdateTime";
+    static final String GET_LAST_UPDATE_TIME_DESCRIPTOR = "()J";
+    /** 该类的 long 字段（{@code javap -p} 同一份产物）。 */
+    static final String LAST_UPDATE_TIME = "field_12022";
+
+    private static final List<String> LABELS = List.of(
+            ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ARGUMENT_TYPE_INFOS,
+            SERVER_TICK_TIME, HOPPER_LAST_UPDATE);
 
     private ProgrammaticDonors() {}
 
@@ -144,6 +183,12 @@ public final class ProgrammaticDonors {
         }
         if (ARGUMENT_TYPE_INFOS.equals(label)) {
             return Optional.of(argumentTypeInfos());
+        }
+        if (SERVER_TICK_TIME.equals(label)) {
+            return Optional.of(serverTickTime());
+        }
+        if (HOPPER_LAST_UPDATE.equals(label)) {
+            return Optional.of(hopperLastUpdateTime());
         }
         return Optional.empty();
     }
@@ -390,5 +435,44 @@ public final class ProgrammaticDonors {
         register.visitInsn(Opcodes.ARETURN);
         register.visitMaxs(0, 0);
         register.visitEnd();
+    }
+
+    /**
+     * {@code MinecraftServer#getTickTime} 这一条 donor 的字节：{@code return this.field_4573;}。
+     *
+     * <p>不复制数组：上游也是把内部数组交出去（调用方按约定只读），复制一份会让「模组看到的计时」永远停在
+     * 第一次取到的快照上，那比共享更难查。
+     */
+    static byte[] serverTickTime() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                SERVER_TICK_TIME, null, "java/lang/Object", null);
+        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC, GET_TICK_TIME,
+                GET_TICK_TIME_DESCRIPTOR, null, null);
+        method.visitCode();
+        method.visitVarInsn(Opcodes.ALOAD, 0);
+        method.visitFieldInsn(Opcodes.GETFIELD, SERVER_TARGET, TICK_TIMES, TICK_TIMES_DESCRIPTOR);
+        method.visitInsn(Opcodes.ARETURN);
+        method.visitMaxs(0, 0);
+        method.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /** {@code HopperBlockEntity#getLastUpdateTime} 这一条 donor 的字节：{@code return this.field_12022;}。 */
+    static byte[] hopperLastUpdateTime() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                HOPPER_LAST_UPDATE, null, "java/lang/Object", null);
+        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC, GET_LAST_UPDATE_TIME,
+                GET_LAST_UPDATE_TIME_DESCRIPTOR, null, null);
+        method.visitCode();
+        method.visitVarInsn(Opcodes.ALOAD, 0);
+        method.visitFieldInsn(Opcodes.GETFIELD, HOPPER_TARGET, LAST_UPDATE_TIME, "J");
+        method.visitInsn(Opcodes.LRETURN);
+        method.visitMaxs(0, 0);
+        method.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
     }
 }
