@@ -124,7 +124,7 @@ class TestSurfacePartitionTest {
         Map<String, Integer> actualFiles = new LinkedHashMap<>();
         Map<String, String> sources = new LinkedHashMap<>();
         for (String path : testSurfacePaths()) {
-            if (TestFreezeSurface.byteFrozen(path) || !path.startsWith(TestFreezeSurface.JAVA_SOURCE_ROOT)) {
+            if (!path.startsWith(TestFreezeSurface.JAVA_SOURCE_ROOT)) {
                 continue;
             }
             String packageName = TestFreezeSurface.packageOf(path);

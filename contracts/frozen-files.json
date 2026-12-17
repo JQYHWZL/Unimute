@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.421",
+  "frozenVersion" : "1.2.422",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "CLS-016 冻结面划分：新增 TestFreezeSurface（测试面两侧的判定本体：前缀侧逐字节冻结、其余按包级棘轮）、TestSurfacePartitionTest（划分完整性 + 两侧都有人 + 拿掉一个包必生孤儿的证伪 + 棘轮单调）、contracts/test-ratchet.json（65 个包 / 777 个 java 文件 / 3130 条 @Test 名字，由 tools/gen-test-ratchet.sh 从本树生成）。本笔不改冻结行为，src/test 仍整目录逐字节冻在清单里。新增 3、变更 0、移除 0。",
-    "added" : [ "contracts/test-ratchet.json", "src/main/java/dev/unimute/contract/TestFreezeSurface.java", "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java" ],
-    "changed" : [ ],
+    "reason" : "CLS-016 修正棘轮的计数口径：变更 contracts/test-ratchet.json 让包的文件数按包内直接文件计（原实现按前缀递归，父包把子包的文件也数进来：host 登记 241 而实测 205、preflight 登记 109 而实测 12，棘轮红的时候还会说登记的名字都在）；变更 src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java 让计数不再跳过逐字节冻结的包。新增 0、变更 2、移除 0。",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（13838f6f19b875e888b7469ee1ca79732ab5189c71a10ba3a2a1865f9609c753 → 080714c73bfe3667371281eb62817b61fcfe586fb4ddbe79d203dfb48cbeebce）", "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java（576fe0791f514e9e2dd08750582ea37cdc71673f01f7f1c6f44e3eeabdeb5313 → 8981d57d3eccf135aa8a023e00df67267a8286666ce0d8c1f8c21a0621896b7c）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2018,6 +2018,11 @@
     "added" : [ "contracts/test-ratchet.json", "src/main/java/dev/unimute/contract/TestFreezeSurface.java", "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "CLS-016 修正棘轮的计数口径：变更 contracts/test-ratchet.json 让包的文件数按包内直接文件计（原实现按前缀递归，父包把子包的文件也数进来：host 登记 241 而实测 205、preflight 登记 109 而实测 12，棘轮红的时候还会说登记的名字都在）；变更 src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java 让计数不再跳过逐字节冻结的包。新增 0、变更 2、移除 0。",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（13838f6f19b875e888b7469ee1ca79732ab5189c71a10ba3a2a1865f9609c753 → 080714c73bfe3667371281eb62817b61fcfe586fb4ddbe79d203dfb48cbeebce）", "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java（576fe0791f514e9e2dd08750582ea37cdc71673f01f7f1c6f44e3eeabdeb5313 → 8981d57d3eccf135aa8a023e00df67267a8286666ce0d8c1f8c21a0621896b7c）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2809,7 +2814,7 @@
     "sha256" : "6dc9eda3ea5894a571c32bb62ef752de87236510820198f7543f33a581752735"
   }, {
     "path" : "contracts/test-ratchet.json",
-    "sha256" : "13838f6f19b875e888b7469ee1ca79732ab5189c71a10ba3a2a1865f9609c753"
+    "sha256" : "080714c73bfe3667371281eb62817b61fcfe586fb4ddbe79d203dfb48cbeebce"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
@@ -3265,7 +3270,7 @@
     "sha256" : "39daea610ebcfa875b4fc10e1673540d7758ab05157f916ee8c68f57919b8580"
   }, {
     "path" : "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java",
-    "sha256" : "576fe0791f514e9e2dd08750582ea37cdc71673f01f7f1c6f44e3eeabdeb5313"
+    "sha256" : "8981d57d3eccf135aa8a023e00df67267a8286666ce0d8c1f8c21a0621896b7c"
   }, {
     "path" : "src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java",
     "sha256" : "b6d95c48b534ee04733986231893992acdb55f1993c00b56cc5ee6f9b9d76252"

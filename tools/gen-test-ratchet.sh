@@ -57,7 +57,7 @@ commit=$(git rev-parse HEAD)
   echo '  "packages": {'
   first=1
   while IFS= read -r pkg; do
-    cnt=$(grep -c "^src/test/java/${pkg}/" "$TMP/files.txt" | tr -d ' ')
+    cnt=$(grep -cE "^src/test/java/${pkg}/[^/]+$" "$TMP/files.txt" | tr -d ' ')
     [ $first -eq 1 ] || printf ',\n'
     first=0
     printf '    "%s": {\n      "files": %s,\n      "tests": [' "$pkg" "$cnt"
