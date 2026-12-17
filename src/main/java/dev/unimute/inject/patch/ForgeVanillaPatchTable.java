@@ -169,6 +169,30 @@ public final class ForgeVanillaPatchTable {
      * <p>证据里写死了核对用的 jar 与 sha 前缀：换一份原版 jar 就等于换了一次判据，
      * 读数的人要能一眼看出这张表是对哪份字节证明的。
      */
+    /**
+     * 能力成员（{@code getCapability} 两条配方）的一行：**与其它行同一张表、同一个装配点**。
+     *
+     * <p>为什么不再是一个独立的 {@code StaticMemberPatch}：那会让「往原版类补成员」有两份实现、两个装配点，
+     * 而两处各答一次的形态在本仓反复咬人（同一 {@code @Shadow} 两个时机两种答案、两处各写一份版本表）。
+     * 通道的输入形态本来就能表达这一档——`donorClass` 指向程序化 donor 即可。
+     */
+    private static Entry capabilityRow(String target, String official, String donor) {
+        List<ClassPatchAppender.Member> members = List.of(
+                new ClassPatchAppender.Member("getCapability",
+                        "(Lnet/minecraftforge/common/capabilities/Capability;)"
+                                + "Lnet/minecraftforge/common/util/LazyOptional;"),
+                new ClassPatchAppender.Member("getCapability",
+                        "(Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/class_2350;)"
+                                + "Lnet/minecraftforge/common/util/LazyOptional;"));
+        return new Entry(target, official, donor, members, Kind.INTERFACE_DEFAULT,
+                "net/minecraftforge/common/capabilities/ICapabilityProvider",
+                "ICapabilityProvider 声明这两个签名（2 参是抽象的，1 参是把它转调成 side=null 的 default）；"
+                        + "模组字节里是 invokevirtual <原版类>.getCapability(...)，owner 是原版类，"
+                        + "垫片是另一个类型、进不了它的 vtable，所以必须补在原版类上",
+                "libs/minecraft-1.20.1-intermediary.jar 里 " + target
+                        + " 的方法表按名字+描述符搜 getCapability 命中 0 条");
+    }
+
     private static List<Entry> defaultEntries() {
         String vanillaJar = "libs/minecraft-1.20.1-intermediary.jar（sha256 34d604be01282a22…）";
 
@@ -187,6 +211,15 @@ public final class ForgeVanillaPatchTable {
                 "getPlayerDataFolder", "()Ljava/io/File;");
 
         return List.of(
+                capabilityRow("net/minecraft/class_2586",
+                        "net.minecraft.world.level.block.entity.BlockEntity",
+                        dev.unimute.host.patch.ProgrammaticDonors.CAPABILITY_BLOCK_ENTITY),
+                capabilityRow("net/minecraft/class_1297",
+                        "net.minecraft.world.entity.Entity",
+                        dev.unimute.host.patch.ProgrammaticDonors.CAPABILITY_ENTITY),
+                capabilityRow("net/minecraft/class_1799",
+                        "net.minecraft.world.item.ItemStack",
+                        dev.unimute.host.patch.ProgrammaticDonors.CAPABILITY_ITEM_STACK),
                 new Entry(
                         "net/minecraft/server/MinecraftServer",
                         "net.minecraft.server.MinecraftServer",
