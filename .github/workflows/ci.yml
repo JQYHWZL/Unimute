@@ -893,19 +893,23 @@ jobs:
       # `scripts/mojang-inputs.tsv` 里钉住的 sha256 现场取/算一次。取数脚本把来源分四档，
       # 结局必须归类：`state=built|cached|tracked`（做了）/ `kind=recipe-pending lane=…`（来源钉住、重算链未接）/
       # `kind=no-recipe`（我们连来源都说不清 ⇒ 停下问，不许带码红过去）。
+      # `--out-dir build/fetched-tables` 而不是 `libs/version-tables`：后者只放**随仓**表与 manifest
+      # （清单把 52 张显式声明 absent），现场生成的表属于「环境里有」。2026-12-17 的教训：
+      # 脚本默认值改了、`FetchedTablesStayOutOfTheShippedDirectoryTest` 也守住了，但**这一行显式参数
+      # 把判据绕开了**——测试守住的约束，被 workflow 自己覆盖。
       - name: Mojang inputs (every table this matrix needs)
         if: always()
         run: >
           bash scripts/fetch-mojang-inputs.sh
           --require 1.20.1/mojmap,1.20.1/srg,1.21.1/mojmap,26.3-snapshot-2/mojmap
-          --out-dir libs/version-tables
+          --out-dir build/fetched-tables
 
       - name: Assemble the mojmap / srg tables
         run: |
           set -euo pipefail
-          ls -l libs/version-tables/
+          ls -l build/fetched-tables/
           python3 tools/version-table/manifest-from-properties.py \
-            --tables libs/version-tables \
+            --tables build/fetched-tables \
             --out-dir build/xver-tables-all \
             --merge-with build/xver-tables \
             --lineage 1.20.1 1.21.1 26.3-snapshot-2
@@ -918,6 +922,24 @@ jobs:
               exit 1
             fi
           done
+
+      # 判据落成断言，而不是「我看了一眼」：这条 job 跑完后，随仓表目录必须**一字不差**。
+      # `git status --porcelain` 同时覆盖「改了已跟踪文件」与「新增未跟踪文件」两种形态；
+      # 两者都会让 `VersionTablesAbsentTest`（声明 absent 就不许有文件）在别的 job 里炸。
+      - name: Guard (shipped table directory untouched by generation)
+        if: always()
+        run: |
+          set -euo pipefail
+          dirty=$(git status --porcelain -- libs/version-tables)
+          files=$(ls -1 libs/version-tables | wc -l)
+          echo "SHIPPED_DIR_GUARD files=$files status_lines=$(printf '%s' "$dirty" | grep -c . || true)"
+          printf 'SHIPPED_DIR_GUARD listing=%s\n' "$(ls -1 libs/version-tables | tr '\n' ',')"
+          if [ -n "$dirty" ]; then
+            echo "SHIPPED_DIR_GUARD FAIL: 生成步骤改动了 libs/version-tables：" >&2
+            printf '%s\n' "$dirty" >&2
+            exit 1
+          fi
+          echo "SHIPPED_DIR_GUARD ok files=$files"
 
       - name: Fetch the pinned corpus
         if: always()
