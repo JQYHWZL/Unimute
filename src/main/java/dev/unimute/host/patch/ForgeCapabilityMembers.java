@@ -28,6 +28,8 @@ public final class ForgeCapabilityMembers implements StaticMemberPatch {
 
     static final String BLOCK_ENTITY = "net/minecraft/class_2586";
     static final String ENTITY = "net/minecraft/class_1297";
+    /** {@code ItemStack}：模组字节里 {@code invokevirtual class_1799.getCapability(...)}，所以类面必须真有这个成员。 */
+    static final String ITEM_STACK = "net/minecraft/class_1799";
 
     static final String PROVIDER = "Lnet/minecraftforge/common/capabilities/ICapabilityProvider;";
     static final String CAPABILITY = "Lnet/minecraftforge/common/capabilities/Capability;";
@@ -40,7 +42,7 @@ public final class ForgeCapabilityMembers implements StaticMemberPatch {
 
     @Override
     public Set<String> targetClasses() {
-        return Set.of(BLOCK_ENTITY, ENTITY);
+        return Set.of(BLOCK_ENTITY, ENTITY, ITEM_STACK);
     }
 
     @Override
@@ -48,7 +50,7 @@ public final class ForgeCapabilityMembers implements StaticMemberPatch {
         if (!targetClasses().contains(internalName)) {
             throw new IllegalArgumentException("这份补丁只负责 " + targetClasses() + "，收到的是 " + internalName);
         }
-        String attach = BLOCK_ENTITY.equals(internalName) ? "forBlockEntity" : "forEntity";
+        String attach = attachFor(internalName);
         if (declaresAnyCapability(original)) {
             throw new IllegalStateException(internalName + " 已经声明了 getCapability：重复补丁会把成员写两遍"
                     + "（JVM 判 ClassFormatError）。首次定义前只许补一次");
@@ -63,6 +65,21 @@ public final class ForgeCapabilityMembers implements StaticMemberPatch {
             }
         }, 0);
         return writer.toByteArray();
+    }
+
+    /** 目标类 → 状态侧表的入口名。按类选，不按「运行时类覆写了 equals 没有」选（设计稿 §4a 的守门口径）。 */
+    private static String attachFor(String internalName) {
+        if (BLOCK_ENTITY.equals(internalName)) {
+            return "forBlockEntity";
+        }
+        if (ITEM_STACK.equals(internalName)) {
+            return "forItemStack";
+        }
+        if (ENTITY.equals(internalName)) {
+            return "forEntity";
+        }
+        throw new IllegalArgumentException("这份补丁没有 " + internalName + " 的状态入口：新增目标类必须同时"
+                + "在 CapabilityMemberState 里给一族载体（设计稿 §4a：三族载体不同，不许共用一张表）");
     }
 
     /** 两条配方：1 参（内部转成方向为 {@code null} 的那一次）与 2 参。 */
@@ -134,6 +151,7 @@ public final class ForgeCapabilityMembers implements StaticMemberPatch {
         Set<String> ordered = new LinkedHashSet<>();
         ordered.add(BLOCK_ENTITY);
         ordered.add(ENTITY);
+        ordered.add(ITEM_STACK);
         return ordered;
     }
 }
