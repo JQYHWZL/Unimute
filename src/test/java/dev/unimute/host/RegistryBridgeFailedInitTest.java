@@ -45,14 +45,16 @@ class RegistryBridgeFailedInitTest {
                 "夹具前提：第一次取用必须真的炸在 <clinit> 里");
 
         // 第二次：同一个类已经初始化失败过——JVM 这次抛 NoClassDefFoundError（也是 LinkageError，但不是 EIIE）。
+        // 注意 `getDeclaredFields()` **不触发初始化**，所以这里必须真的去读一个静态字段。
         Class<?> sameClass = Class.forName(BROKEN_BINARY, false, loader);
+        Field probe = sameClass.getDeclaredField("PROBE");
+        probe.setAccessible(true);
         assertThrows(
                 LinkageError.class,
-                sameClass::getDeclaredFields,
+                () -> probe.get(null),
                 "夹具前提：第二次取用必须走「已初始化失败过」这条 JVM 路径");
 
         // 被测：产品在第二次取用时给出的结局必须是带码拒绝（Absent），不是 LinkageError。
-        Field probe = sameClass.getDeclaredField("PROBE");
         Method staticValue = RegistryBridge.class.getDeclaredMethod("staticValue", Field.class);
         staticValue.setAccessible(true);
 
