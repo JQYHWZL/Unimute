@@ -43,6 +43,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p><b>同名文件冲突照上游拒绝</b>（{@link #trackConfig}：{@code Detected config file conflict} +
  * {@code RuntimeException("Config conflict detected!")}）：两个模组的配置写到同一个文件时，谁先谁后都是错的，
  * 让它们共用一个文件等于让一个模组读写另一个模组的键。
+ * upstream: fmlcore-1.20.1-47.4.28 — 本类的成员与两步（读 / 摘）的顺序逐条照它；closeConfig 的 null 守卫也是上游同形
  */
 public class ConfigTracker {
 
