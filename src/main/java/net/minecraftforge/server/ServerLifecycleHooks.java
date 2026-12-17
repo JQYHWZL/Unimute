@@ -31,6 +31,9 @@ import net.minecraftforge.event.server.ServerStoppingEvent;
  * {@link UnsupportedOperationException}：进程退出由 {@code boot/**} 的唯一一处决定，服务端配置目录要读
  * 世界目录（我们还没有那一步的世界对象）。返回值可编（{@code int}、{@code Path}）不代表能答对——编一个
  * {@code Path} 出去，模组会去那里写配置文件，写到谁都不看的地方。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class ServerLifecycleHooks {
 

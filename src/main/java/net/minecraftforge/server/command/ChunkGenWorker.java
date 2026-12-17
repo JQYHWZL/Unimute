@@ -30,6 +30,9 @@ import net.minecraftforge.common.WorldWorkerManager;
  *       运算符方向只能从分支跳转读出，这里按读出的方向实现，并在下方注释里标出对应字节码形态。
  *       它只影响「多久报一次进度」，不影响生成本身。</li>
  * </ul>
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ChunkGenWorker implements WorldWorkerManager.IWorker {
 
