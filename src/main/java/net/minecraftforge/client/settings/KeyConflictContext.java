@@ -16,6 +16,9 @@ import net.minecraft.class_310;
  * IN_GAME:   isActive() = !GUI.isActive();             conflicts(other) = this == other;
  * </pre>
  * 三处都是现成的真判定，没有骨架。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public enum KeyConflictContext implements IKeyConflictContext {
 

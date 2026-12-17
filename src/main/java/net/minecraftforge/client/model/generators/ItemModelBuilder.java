@@ -14,6 +14,9 @@ import net.minecraft.class_2960;
  * 「新建一个绑定到本构建器的 {@code OverrideBuilder} 并记进 {@code overrides} 列表，返回它」。
  * 返回类型上更细的成员（{@code predicate}/{@code model}/{@code rotation}）在本仓零引用，本批不做——
  * 拿到之后继续往下链得到 {@code NoSuchMethodError}，不是假值。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ItemModelBuilder extends ModelBuilder<ItemModelBuilder> {
 

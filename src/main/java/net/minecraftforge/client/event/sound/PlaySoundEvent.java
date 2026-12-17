@@ -21,6 +21,9 @@ import net.minecraft.class_1140;
  * <p>它自己的 {@code name} 取的是**原始**声音的位置（上游字段 {@code originalSound} 与 {@code name}
  * 都在构造时定死），所以模组用 {@code setSound} 换掉声音之后，{@code getName()} 仍然是原声名——
  * 照抄这一点很重要：按「换成新声音名」实现会让按名字分支的模组读到不存在的名字。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class PlaySoundEvent extends SoundEvent {
 

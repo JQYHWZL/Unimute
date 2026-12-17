@@ -42,6 +42,9 @@ import net.minecraft.server.MinecraftServer;
  * 所以这里不写「看起来像实现」的猜测。缺失的表现是 {@code NoSuchMethodError}——指向我们没做，
  * 而不是一个假值。{@code getAdvancement} 例外：它显式抛，因为回 {@code null} 会让
  * 「这个成就存在」与「我们查不到」变成同一个结果。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class ClientCommandSourceStack extends class_2168 {
 

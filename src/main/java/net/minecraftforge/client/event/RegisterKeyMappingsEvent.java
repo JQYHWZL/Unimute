@@ -17,6 +17,9 @@ import net.minecraftforge.fml.event.IModBusEvent;
  *
  * <p><b>已实现</b>：真登记（有序、可读）、同一个 {@code KeyMapping} 实例重复登记立刻拒绝。
  * <b>未实现</b>：把这张表交给 {@code Minecraft.options.keyMappings}——那一步在客户端装配里，本层还没有消费点。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class RegisterKeyMappingsEvent extends Event implements IModBusEvent {
 

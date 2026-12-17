@@ -14,6 +14,9 @@ import net.minecraftforge.eventbus.api.Event;
  * <b>两个独立的类</b>（模组按类名 {@code addListener}），所以不能合并。
  *
  * <p><b>可取消性照抄上游</b>：{@code Pre} 可取消（取消就这一段不画），{@code Post} 不可取消。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class RenderGuiOverlayEvent extends Event {
 
