@@ -257,9 +257,12 @@ final class AccessWidenerEngine {
         int matched = matchedDeclarations.size();
         int changedCount = changedDeclarations.size();
         int transitive = transitiveDeclared;
+        // `applied=` 是历史键（= 改了访问位的**成员/类位置数**），既有断言按它读；新键各自带单位：
+        // `matched-declarations` / `changed-declarations` 是**声明**级，`inner-entries-widened` 是嵌套类条目级。
+        // 三个单位不许互相减：`declared - matched` 才是「一条都没命中的声明数」。
         String line = COMPONENT + " stage=" + stage + " declared=" + total + " reached=" + reached.get()
+                + " applied=" + applied.get()
                 + " matched-declarations=" + matched + " changed-declarations=" + changedCount
-                + " changed-members=" + applied.get()
                 + " unmatched-declarations=" + Math.max(0, total - matched)
                 + " inner-entries-widened=" + innerEntriesWidened.get()
                 + " transitive-declared=" + transitive + " transitive-applied=" + transitiveApplied.get()
