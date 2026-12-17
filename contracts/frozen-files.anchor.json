@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "129aca33a89fe4fa0d38a4dd6bc82f98fbe7550c537d0298055faddff44fa278",
+  "sha256" : "54eae8540aa666cb456b403a62b7bac03acff7cbd3c2177f95d3c91e5342b08d",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "接口 Mixin 挂父接口 + 类字面量放行（#828 @c1cf7ea73）：新增 inject/InterfaceMixinAdoption（把混入类声明的父接口挂到宿主类或宿主接口；包私有父接口不挂也不复制、带 MERGE_FOREIGN_TYPE_INACCESSIBLE 印一行）；MixinMerge 对 ldc 本族类且 public 放行，NEW/CHECKCAST/INSTANCEOF/ANEWARRAY 与包私有类字面量维持拒绝；InjectionEngine 接线（接口采纳在输出校验之前）；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/InterfaceMixinAdoptionTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.404"
+  "lastChangeReason" : "测试运行期可见面（重切重放）：build.gradle 把 libs/minecraft-1.20.1-intermediary.jar 加进 testImplementation（只测试运行期、绝不 implementation，jar 与 compileOnly/testCompileOnly 同一份 sha256 34d604be…），并补原版类 <clinit> 需要的 vendored logging-1.1.1.jar 与 slf4j-api-2.0.1.jar；build.gradle 变了要重算 loader 摘要，contracts/compat.json 由 CompatContract.write 重出（verify problems=[]）；EventWiringTest 的「荷载造不出」改成显式构造（只看得见 bootstrap 的加载器），HostPipelineTest 夹具形参改 Object、断言改成「派发真的发生」；RegistryBridge 捕 LinkageError 让同一进程里第二次取已初始化失败的类也给带码 Absent（产品缺陷，配专测 RegistryBridgeFailedInitTest）；新增 1 / 变更 4 / 移除 0；逐条新增 src/test/java/dev/unimute/host/RegistryBridgeFailedInitTest.java；逐条变更 build.gradle、contracts/compat.json、src/test/java/dev/unimute/host/EventWiringTest.java、src/test/java/dev/unimute/host/HostPipelineTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.405"
 }
