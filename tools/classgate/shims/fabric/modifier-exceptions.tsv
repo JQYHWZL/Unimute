@@ -1,0 +1,16 @@
+# 修饰符闸的登记差异表（tools/classgate/shims/fabric/check_modifiers.py --exceptions）
+# 每一行都是「我们有意与上游不同」，必须带码、owner 与回改条件；差异消失后本行要删（工具会报 STALE-EXCEPTION 并判失败）。
+# 规则（2026-12-17 主导者裁）：上游 abstract / 我们 default 时，体必须是「带码抛」或「真实现」，不许返回兜底值。
+# class	member+desc	upstream	ours	code	owner	criterion
+net/fabricmc/fabric/api/renderer/v1/render/RenderContext$BakedModelConsumer	accept(Lnet/minecraft/class_1087;Lnet/minecraft/class_2680;)V	abstract	default	SHIM_DELEGATING_DEFAULT	unassigned	我们的 default 只把 (model,state) 转发到上游那个单参 accept(model)，不产生静默错值；上游要求两个都由实现方写
+net/minecraftforge/common/extensions/IForgeBaseRailBlock	getRailDirection(Lnet/minecraft/class_2680;Lnet/minecraft/class_1922;Lnet/minecraft/class_2338;Lnet/minecraft/class_1688;)Lnet/minecraft/class_2768;	abstract	default	FORGE_PATCH_MEMBER_ABSENT	unassigned	实现落在补丁后的 BaseRailBlock；本宿主无成员注入。体已带码抛，不返回兜底值；P1 成员通道补上后改回 abstract
+net/minecraftforge/common/extensions/IForgeBaseRailBlock	isFlexibleRail(Lnet/minecraft/class_2680;Lnet/minecraft/class_1922;Lnet/minecraft/class_2338;)Z	abstract	default	FORGE_PATCH_MEMBER_ABSENT	unassigned	同上（补丁后的 BaseRailBlock）
+net/minecraftforge/common/extensions/IForgeBlock	canSustainPlant(Lnet/minecraft/class_2680;Lnet/minecraft/class_1922;Lnet/minecraft/class_2338;Lnet/minecraft/class_2350;Lnet/minecraftforge/common/IPlantable;)Z	abstract	default	FORGE_PATCH_MEMBER_ABSENT	unassigned	实现落在补丁后的 Block；本宿主无成员注入。体已带码抛
+net/minecraftforge/common/extensions/IForgeBlockEntity	getPersistentData()Lnet/minecraft/class_2487;	abstract	default	FORGE_PATCH_MEMBER_ABSENT	unassigned	实现落在补丁后的 BlockEntity；本宿主无成员注入。体已带码抛
+net/minecraftforge/common/extensions/IForgeEntity	getFluidTypeHeight(Lnet/minecraftforge/fluids/FluidType;)D	abstract	default	FORGE_PATCH_MEMBER_ABSENT	unassigned	上游读补丁面的 forgeFluidTypeHeight 表；我们没有那张表。2026-12-17 按主导者裁定把 return 0.0D 改成带码抛
+net/minecraftforge/common/extensions/IForgeEntity	isInFluidType(Ljava/util/function/BiPredicate;Z)Z	abstract	default	FORGE_PATCH_MEMBER_ABSENT	unassigned	同上；空表上的 true/false 不等于上游语义，改带码抛
+net/minecraftforge/common/extensions/IForgeIntrinsicHolderTagAppender	getKey(Ljava/lang/Object;)Lnet/minecraft/class_5321;	abstract	default	FORGE_PATCH_MEMBER_ABSENT	unassigned	实现落在补丁后的 IntrinsicHolderTagsProvider；本宿主无成员注入。体已带码抛
+net/minecraftforge/common/extensions/IForgeMobEffectInstance	getCurativeItems()Ljava/util/List;	abstract	default	SHIM_IMPLEMENTED_PER_INSTANCE	unassigned	我们是真的实现了（每实例一份列表，初值一项牛奶桶），不是兜底值；上游把实现放在补丁面，我们放在接口 default 里，语义一致
+net/minecraftforge/common/extensions/IForgeMobEffectInstance	setCurativeItems(Ljava/util/List;)V	abstract	default	SHIM_IMPLEMENTED_PER_INSTANCE	unassigned	同上，与 getCurativeItems 写同一份
+org/spongepowered/asm/mixin/injection/invoke/arg/Args	set(ILjava/lang/Object;)V	abstract	default	MIXIN_ARGS_GENERATED_SUBCLASS	unassigned	上游 abstract 是因为 ArgsClassGenerator 在装填期按实参签名生成子类；我们的变换直接持有那组实参，不需要生成子类，本类可实例化且 set 是真实现（含越界码）
+org/spongepowered/asm/mixin/injection/invoke/arg/Args	setAll([Ljava/lang/Object;)V	abstract	default	MIXIN_ARGS_GENERATED_SUBCLASS	unassigned	同上；个数不符抛 ArgumentCountException（上游同一预期值）
