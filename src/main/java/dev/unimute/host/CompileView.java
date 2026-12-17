@@ -1,5 +1,7 @@
 package dev.unimute.host;
 
+import dev.unimute.convert.AccessWidenerFile;
+import dev.unimute.ir.UmIr;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -73,12 +75,17 @@ public final class CompileView {
         Path mappingsDir = null;
         Path atAsset = null;
         Path verify = null;
+        List<Path> awFiles = new ArrayList<>();
         for (int index = 0; index < args.length; index++) {
             String argument = args[index];
             String value = index + 1 < args.length ? args[index + 1] : "";
             switch (argument) {
                 case "--source" -> {
                     source = Path.of(value);
+                    index++;
+                }
+                case "--aw" -> {
+                    awFiles.add(Path.of(value));
                     index++;
                 }
                 case "--out" -> {
@@ -103,26 +110,29 @@ public final class CompileView {
                 }
                 default -> throw new IllegalArgumentException(
                         "未知参数: " + argument
-                                + "（只接受 --source / --out / --mappings / --mappings-dir / --at / --verify）");
+                                + "（只接受 --source / --out / --mappings / --mappings-dir / --at / --aw / --verify）");
             }
         }
         if (verify != null) {
-            verify(verify, source, atAsset);
+            verify(verify, source, atAsset, awFiles);
             return;
         }
         if (source == null || out == null) {
             throw new IllegalArgumentException("用法: CompileView --source <原版索引 jar> --out <输出 jar>"
-                    + " [--mappings <a;b;c> | --mappings-dir <目录>]；核对既有产物用 --verify <widened jar>");
+                    + " [--mappings <a;b;c> | --mappings-dir <目录>] [--aw <文件>.accesswidener]…；"
+                    + "核对既有产物用 --verify <widened jar>");
         }
         if (System.getProperty(ModByteProjection.SETTING_PROPERTY) == null) {
             System.setProperty(ModByteProjection.SETTING_PROPERTY, mappingsFrom(mappingsDir));
         }
-        Report report = generate(source, out, atAsset);
+        Report report = generate(source, out, atAsset, awFiles);
         System.out.println("compile-view out=" + out + " entries=" + report.entries() + " classes=" + report.classes()
                 + " widened=" + report.widened() + " at-innerclasses=" + report.innerEntries() + " entries"
                 + " at-skips=" + report.skippedClass() + "(类)/"
                 + report.skippedMember() + "(成员)" + " rules-sources=" + report.ruleSources()
-                + " source.sha256=" + report.sourceSha() + " at.sha256=" + report.rulesSha());
+                + " source.sha256=" + report.sourceSha() + " at.sha256=" + report.rulesSha()
+                + " aw.declarations=" + AccessWidenerEngine.declaredCount()
+                + " aw.applied=" + AccessWidenerEngine.appliedCount());
     }
 
     /**
@@ -181,6 +191,14 @@ public final class CompileView {
      * 「AT 一条都没命中」的直接证据，那种产物必须拒，不能被当成合格的编译视图。
      */
     private static void verify(Path jar, Path source, Path atAsset) throws IOException {
+        verify(jar, source, atAsset, List.of());
+    }
+
+    /**
+     * 同 {@link #verify(Path, Path, Path)}，另外核对**编译期 AW 清单**：给了 {@code --aw} 就要求产物里的
+     * {@code aw.sha256} 与现在这份一致，且 {@code aw.applied>0}（与生成期的同一条判据，只是这次读的是产物自述）。
+     */
+    private static void verify(Path jar, Path source, Path atAsset, List<Path> awFiles) throws IOException {
         if (!Files.isRegularFile(jar)) {
             throw new IllegalStateException("COMPILE_VIEW_ABSENT: 找不到 " + jar);
         }
@@ -211,6 +229,20 @@ public final class CompileView {
         if (widened == 0) {
             throw new IllegalStateException("COMPILE_VIEW_UNWIDENED: " + jar + " 的 classes.widened=0，"
                     + "说明生成时 AT 一条都没命中（通常是缺映射表）——它不能当编译视图用");
+        }
+        if (!awFiles.isEmpty()) {
+            String expected = awFingerprint(awFiles);
+            String recordedAw = recorded.getProperty("aw.sha256", "none");
+            if (!expected.equals(recordedAw)) {
+                throw new IllegalStateException("COMPILE_VIEW_STALE: " + jar + " 的 AW 指纹是 " + recordedAw
+                        + "，现在是 " + expected + "——编译期 access widener 变了，重新生成");
+            }
+            int awApplied = Integer.parseInt(recorded.getProperty("aw.applied", "0"));
+            if (awApplied == 0) {
+                throw new IllegalStateException("COMPILE_VIEW_AW_UNWIDENED: " + jar + " 的 aw.applied=0，"
+                        + "给过 AW 却一条访问位都没放宽（declared=" + recorded.getProperty("aw.declarations", "?")
+                        + "）——它不能当编译视图用");
+            }
         }
         // 加宽只能是**超集**：AT 就语义而言只放宽访问位、不改成员集，补丁面只加成员、绝不减成员。
         // 少了成员的视图会让 javac 报 cannot find symbol，而那条错误看起来像「我们缺这个垫片」——
@@ -298,6 +330,22 @@ public final class CompileView {
      *                `atgen` 那个 source set 不带 resources，靠 classpath 会读到 0 条规则
      */
     static Report generate(Path source, Path out, Path atAsset) throws IOException {
+        return generate(source, out, atAsset, List.of());
+    }
+
+    /**
+     * 生成加宽视图，并把**编译期的 access widener** 一并落地。
+     *
+     * <p>为什么编译期也要这一路：上游模组（indigo/sodium 一类）靠自带 AW 放宽原版私有成员，
+     * 运行期由 {@link AccessWidenerEngine} 落地、编译期却一直空着——{@code AccessWidenerEngine.apply}
+     * 在 {@code CompileView} 里早就被调用（与 AT 同一条链），但那个进程里**从来没有人 install 过计划**，
+     * 于是它恒是 no-op。结果是「上游能调、我们编译不过」（实例：{@code aocalc/VanillaAoHelper} 调
+     * {@code class_778.method_3364}）。所以这里不是新加能力，是把一条一直空着的线接通。
+     *
+     * @param awFiles 编译期 AW 清单（上游原文，intermediary 命名空间）；空列表表示不启用这一路
+     */
+    static Report generate(Path source, Path out, Path atAsset, List<Path> awFiles) throws IOException {
+        int awDeclarations = installAccessWideners(awFiles);
         AccessTransformers transformers = AccessTransformers.parse(List.of(), atAsset);
         if (transformers.ruleCount() == 0) {
             throw new IllegalStateException("COMPILE_VIEW_UNWIDENED: AT 表里一条规则都没落到 intermediary 名上"
@@ -348,12 +396,14 @@ public final class CompileView {
                 result.write(written);
                 result.closeEntry();
             }
+            requireAccessWidenerApplied(awFiles);
             // 时间戳也是确定性的一部分：其余条目都写了 setTime(0)，provenance 这一条也必须写，
             // 否则同一份输入两次生成的 jar 只有这一条的时间不同——sha 变了，看起来像「产物不稳定」。
             ZipEntry provenanceEntry = new ZipEntry(PROVENANCE);
             provenanceEntry.setTime(0L);
             result.putNextEntry(provenanceEntry);
-            result.write(provenance(source, sourceSha, rulesSha, entryOrder.size(), classes, widened, transformers)
+            result.write(provenance(source, sourceSha, rulesSha, entryOrder.size(), classes, widened, transformers,
+                            awDeclarations, awFingerprint(awFiles))
                     .getBytes(StandardCharsets.UTF_8));
             result.closeEntry();
         }
@@ -366,8 +416,76 @@ public final class CompileView {
     record Report(int entries, int classes, int widened, int innerEntries, int skippedClass, int skippedMember,
             String ruleSources, String sourceSha, String rulesSha) {}
 
+    /**
+     * 把编译期 AW 清单装进 {@link AccessWidenerEngine}，返回声明条数。
+     *
+     * <p>{@code --aw} 没给时**装一份空计划**（而不是保留上一次的）：同一个 JVM 里它的 plan 是静态的，
+     * 不显式清空就会出现「上一次生成用过 AW、这一次没用却仍然放宽」——那种历史依赖只会在用例之间显形。
+     *
+     * <p>文件不存在与「没给这个参数」是两件事：后者按不启用处理，前者必须拒（给了一个不存在的路径，
+     * 静默当成没给会让调用方以为放宽已经生效）。
+     */
+    static int installAccessWideners(List<Path> awFiles) throws IOException {
+        AccessWidenerEngine.reset();
+        if (awFiles.isEmpty()) {
+            AccessWidenerEngine.install(List.of());
+            return 0;
+        }
+        List<UmIr.AccessWidener> wideners = new ArrayList<>();
+        int declarations = 0;
+        for (Path file : awFiles) {
+            if (!Files.isRegularFile(file)) {
+                throw new IllegalStateException("COMPILE_VIEW_AW_ABSENT: 找不到 access widener 文件 " + file);
+            }
+            String text = Files.readString(file, StandardCharsets.UTF_8);
+            AccessWidenerFile.Outcome parsed = AccessWidenerFile.parse(file.getFileName().toString(), text);
+            if (parsed instanceof AccessWidenerFile.Outcome.Refused refused) {
+                throw new IllegalStateException("COMPILE_VIEW_AW_INVALID: " + file + " 第 " + refused.line()
+                        + " 行不可解析：" + refused.detail());
+            }
+            AccessWidenerFile.Outcome.Parsed ok = (AccessWidenerFile.Outcome.Parsed) parsed;
+            declarations += ok.declarations().size();
+            wideners.add(new UmIr.AccessWidener(
+                    file.getFileName().toString(),
+                    new UmIr.Origin(
+                            "compile-view", file.toAbsolutePath().toString(), file.getFileName() + "#declarations"),
+                    ok.declarations()));
+        }
+        AccessWidenerEngine.install(wideners);
+        return declarations;
+    }
+
+    /** 清单指纹：多份按 {@code ;} 连接；没给时写 {@code none}（「没给」与「给了一份空清单」不同）。 */
+    private static String awFingerprint(List<Path> awFiles) throws IOException {
+        if (awFiles.isEmpty()) {
+            return "none";
+        }
+        List<String> parts = new ArrayList<>();
+        for (Path file : awFiles) {
+            parts.add(sha256(file));
+        }
+        return String.join(";", parts);
+    }
+
+    /**
+     * 给了 AW 却一条访问位都没放宽就拒——与 AT 的 {@code widened=0} 同形。
+     *
+     * <p>那种产物看起来完全正常（条目数、类数都对），只有 javac 在垫片里碰到那个成员时才报
+     * 「private 访问控制」；而读到的人会以为我们缺垫片。三种成因各写一句，读日志的人不用猜：
+     * 类不在这份源 jar 里 / 成员名或描述符与字节对不上 / 清单命名空间不是 intermediary。
+     */
+    private static void requireAccessWidenerApplied(List<Path> awFiles) {
+        if (awFiles.isEmpty() || AccessWidenerEngine.appliedCount() > 0) {
+            return;
+        }
+        throw new IllegalStateException("COMPILE_VIEW_AW_UNWIDENED: 给了 " + awFiles.size() + " 份 access widener，"
+                + "但一条访问位都没放宽（declared=" + AccessWidenerEngine.declaredCount()
+                + " reached.classes=" + AccessWidenerEngine.reachedCount() + "）。"
+                + "三种成因：清单里的类不在这份源 jar 里、成员名/描述符与字节对不上、清单命名空间不是 intermediary");
+    }
+
     private static String provenance(Path source, String sourceSha, String rulesSha, int entries, int classes,
-            int widened, AccessTransformers transformers) {
+            int widened, AccessTransformers transformers, int awDeclarations, String awSha) {
         return String.join("\n",
                 "# 加宽后的编译视图（生成物，不入库）",
                 "generator=dev.unimute.host.CompileView",
@@ -376,6 +494,12 @@ public final class CompileView {
                 "source.sha256=" + sourceSha,
                 "at.sha256=" + rulesSha,
                 "at.sources=" + transformers.summary(),
+                // 编译期 AW：与 AT 并列的另一路输入。`aw.sha256=none` 表示这次没给清单——
+                // 「没给」与「给了但一条都没命中」是两件事，后者由 requireAccessWidenerApplied 带拒。
+                "aw.sha256=" + awSha,
+                "aw.declarations=" + awDeclarations,
+                "aw.applied=" + AccessWidenerEngine.appliedCount(),
+                "aw.classes.reached=" + AccessWidenerEngine.reachedCount(),
                 "entries=" + entries,
                 "classes=" + classes,
                 "classes.widened=" + widened,
