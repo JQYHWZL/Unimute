@@ -858,6 +858,25 @@ public final class Refusals {
     /** 模组类的静态初始化器抛了异常。产出点：{@code host/EntrypointInvoker.java:561}。 */
     public static final String MOD_CLASS_INIT_FAILED = "MOD_CLASS_INIT_FAILED";
 
+    /**
+     * 模组的配置文件语法坏掉（TOML 解析失败）：**带码拒绝**，点名字段、行号与那一行原文，绝不回落到默认值。
+     *
+     * <p><b>归因是过渡处置</b>：坏掉的这份文本**不是模组提供的**——改它的是玩家或整合包。`Owner` 目前没有
+     * 「玩家/整合包手改坏」这一档，所以暂记 {@code MOD_DEFECT}，并在 {@code CodeLabels} 的人话里写死这层事实；
+     * 新增第七档 {@code PLAYER_CONFIG} 是单独一笔（`Owner` 的引用面是 94+70+26 处，不能与码归位混一笔）。
+     *
+     * <p>产出点：{@code host/ModConfigLoading.java:115}（`REFUSED MOD_CONFIG_PARSE_BROKEN file=… mod=…`）。
+     */
+    public static final String MOD_CONFIG_PARSE_BROKEN = "MOD_CONFIG_PARSE_BROKEN";
+
+    /**
+     * 模组的配置文件读不动（权限、编码、监听挂不上）：**带码拒绝**并带原始异常，不回落到默认值。
+     *
+     * <p>归因与 {@link #MOD_CONFIG_PARSE_BROKEN} 同（过渡记 {@code MOD_DEFECT} + 人话写明「玩家或整合包」）。
+     * 产出点：{@code host/ModConfigLoading.java:117}。
+     */
+    public static final String MOD_CONFIG_LOAD_FAILED = "MOD_CONFIG_LOAD_FAILED";
+
     /** 模组字节码在装载/链接阶段被 JVM 拒绝（校验失败、缺父类成员等）。产出点：{@code host/ModClassLoader.java:296}。 */
     public static final String MOD_CLASS_LINK_FAILED = "MOD_CLASS_LINK_FAILED";
 
@@ -980,6 +999,8 @@ public final class Refusals {
             MOD_CLASS_BYTES_UNREADABLE,
             MOD_CLASS_INIT_FAILED,
             MOD_CLASS_LINK_FAILED,
+            MOD_CONFIG_PARSE_BROKEN,
+            MOD_CONFIG_LOAD_FAILED,
             REGISTRY_NOT_BOOTSTRAPPED,
             PACKAGE_LOCK_MISMATCH,
             DECLARE_SCHEMA_UNSUPPORTED);

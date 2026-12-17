@@ -886,6 +886,16 @@ public final class CodeLabels {
                 "换成清单里登记过的那份映射表，或重新下载完整发行包；表名与清单已登记的键见证据段。",
                 "CLS-004"));
         register(map, new Label(
+                Refusals.MOD_CONFIG_PARSE_BROKEN, Owner.MOD_DEFECT,
+                "这个模组的配置文件写法坏了，加载器读不了它，这件模组这次没有加载。配置文件不是模组自带的，改它的是玩家或整合包。",
+                "把那一行改回合法写法（证据段里有行号与原文），或删掉这个文件让模组按默认值运行。",
+                "CLS-004"));
+        register(map, new Label(
+                Refusals.MOD_CONFIG_LOAD_FAILED, Owner.MOD_DEFECT,
+                "这个模组的配置文件读不动（权限或编码），这件模组这次没有加载。配置文件不是模组自带的，改它的是玩家或整合包。",
+                "检查文件权限与编码（证据段里有原始异常），或删掉这个文件让模组按默认值运行。",
+                "CLS-004"));
+        register(map, new Label(
                 Refusals.ENTRYPOINT_ARGUMENT_SOURCE_MISSING, Owner.LOADER_DEFECT,
                 "加载器没能给这个模组的入口方法准备实参，这件模组这次没有加载；不是模组写错了。",
                 "模组作者无需改动。把游戏目录里的启动报告连同这一行码交给加载器维护者。",

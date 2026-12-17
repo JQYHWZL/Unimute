@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.414",
+  "frozenVersion" : "1.2.416",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "两笔合并（逐条）：一 #861 放宽嵌套类时同时重写外层 InnerClasses 条目、provenance 各项带单位（CompileView / AccessWidenerEngine，新增 CompileViewNestedWideningTest），本机编译自证 aw.declarations=8 aw.matched=8 aw.inner.entries.widened=3；二 #860 只在 <clinit> 自算一次的静态表可复制（枚举 switch 合成表），运行期写静态仍拒，三条反例覆盖（inject/injectAt/InnerClassConforming，新增 MixinSyntheticSwitchMapTest）；两笔三点口径零交集；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java、src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" ],
-    "changed" : [ ],
+    "reason" : "四码归位修正：产出点 ConfigTracker.java:255 的两处裸串改成引用 Refusals 常量（RefusalTableAlignmentGuardTest#productionSitesReferenceConstantsNotBareStrings 抓到的正是它），并修正用例把观测码的判据从 describe 改到 attribution（「观测」那一档在 attribution 里，不在人话里）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java（8bd4ead22b8c699b173351389bbd156f3ed5530905c0affa5124a1d0ecd69df2 → 4eb8e5f7d43e987295fa8eb3dea2d3fad31be771fbdab203e390fd74b854c79e）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1983,6 +1983,16 @@
     "added" : [ "src/test/java/dev/unimute/host/CompileViewNestedWideningTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "四个配置码归位：按「会不会单独出现在判决行上」分两族——MOD_CONFIG_PARSE_BROKEN / MOD_CONFIG_LOAD_FAILED 的产出点是 REFUSED 判决行，进 Refusals + DECLARED_CODES + CodeLabels（Owner.MOD_DEFECT 过渡处置，人话写死「配置文件不是模组自带的，改它的是玩家或整合包」）+ 导出器重出 docs/refusal-codes.json；CONFIG_LOADED / CONFIG_FILE_ABSENT 是普通日志行，进 HostCodes（describe + attribution「观测」），不进拒绝码表；ModConfigCodes 四个常量值全部指回各自那一族的 L1 常量，本类不再持有字面量；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
+  }, {
+    "reason" : "四码归位修正：产出点 ConfigTracker.java:255 的两处裸串改成引用 Refusals 常量（RefusalTableAlignmentGuardTest#productionSitesReferenceConstantsNotBareStrings 抓到的正是它），并修正用例把观测码的判据从 describe 改到 attribution（「观测」那一档在 attribution 里，不在人话里）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java（8bd4ead22b8c699b173351389bbd156f3ed5530905c0affa5124a1d0ecd69df2 → 4eb8e5f7d43e987295fa8eb3dea2d3fad31be771fbdab203e390fd74b854c79e）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2215,6 +2225,7 @@
     "src/test/java/dev/unimute/failure/LoadReportSummaryTest.java" : [ "refusedArtifactsAreNotCountedAsLoaded", "theThreeCountsMatchPerVerdictTally" ],
     "src/test/java/dev/unimute/failure/LoadReportSupersededTest.java" : [ "supersededIsNeitherPositiveNorNegative", "supersededSiteKeepsTheArtifactOffFullyEffective" ],
     "src/test/java/dev/unimute/failure/LoadReportTest.java" : [ "abandonedLinesAreNotAggregated", "artifactsAndDetailsAreSortedRegardlessOfInputOrder", "jsonRoundTripKeepsUnknownAndCodes", "negativeDetailMustCarryCode", "noObservationIsUnknownNeverEffective", "partiallyEffectiveMustPointAtWhatIsMissing" ],
+    "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java" : [ "bothLabelsSayTheConfigIsNotTheModsOwnAndWhoEditsIt", "theModuleConstantsPointAtTheirFamiliesInsteadOfRepeatingLiterals", "theTwoObservationCodesAreHostCodesAndNotRefusals", "theTwoRefusalCodesAreRegisteredRefusalsWithLabels" ],
     "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java" : [ "aPlantedFirstPersonSentenceIsReported", "everyEntryFieldEqualsTheSourceThatOwnsIt", "everyPlayerFixSpeaksInThirdPerson", "everyPlayerHintSpeaksInThirdPerson", "evidenceTextMayKeepTheFirstPerson", "expect", "requireSomethingWasScanned", "requireThirdPerson", "theCommittedCodeTableSpeaksInThirdPerson", "theGateItselfFailsOnAPlantedSentence", "thirdPersonSentencesPassTheGate" ],
     "src/test/java/dev/unimute/failure/RefusalCycleAndImpersonationBucketTest.java" : [ "bothCodesAreDistinctFromTheUnmappedCode", "cycleCodeIsRegisteredAndBucketsAsModDefect", "impersonationCodeIsRegisteredAndBucketsAsModConflict" ],
     "src/test/java/dev/unimute/failure/RefusalDetailsTest.java" : [ "aggregatesByCodeAndNamesEveryItem", "emptyItemsIsRefused", "oversizedListsSayHowManyWereLeftOutInsteadOfHidingThem" ],
@@ -3650,6 +3661,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/failure/LoadReportTest.java",
     "sha256" : "922b1fcd37dc24502c884bbe2fd7891f872fdbb3df75fe911d5b49abd5eeaedf"
+  }, {
+    "path" : "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java",
+    "sha256" : "4eb8e5f7d43e987295fa8eb3dea2d3fad31be771fbdab203e390fd74b854c79e"
   }, {
     "path" : "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java",
     "sha256" : "e9e282e0a03b981f67d7ec9958bb00fbc924d0c14a3b008e11b1788ba1a9f527"
