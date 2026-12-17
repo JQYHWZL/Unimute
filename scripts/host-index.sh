@@ -260,7 +260,7 @@ generate() { # $1 intermediary|mojmap
   # 不从命令行参数反推——反推出来的只是「我以为传了哪份」。
   local mapping_sha
   mapping_sha=$(sed -n 's/.*mapping\.sha256=\([0-9a-f]*\).*/\1/p' "$log" | head -n1)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
     "$ns" "$(basename "$jar")" "$jar" "$(sha256sum "$jar" | cut -d' ' -f1)" \
     "$(wc -c < "$jar" | tr -d ' ')" "$format" "$generator" "$source_sha" "${mapping_sha:-<none>}" \
     "$source_members" "$product_members" "${product_extra:-<none>}" "$product_missing" >> "$PINS"
