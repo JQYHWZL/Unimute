@@ -183,6 +183,12 @@ final class ModByteProjection {
      */
     static void installStartupMappings(Path hostJar, Path mappingsTiny) throws IOException {
         useIndexAliasesFromJar(hostJar);
+        // 层级表按需从同一个宿主 jar 建（懒建，见 supertypesOf）：上溯要用 super/interfaces，
+        // 而别名扫描只读了类名，不带这两样。
+        hierarchyJar = hostJar;
+        HIERARCHY.clear();
+        hierarchyReads.set(0);
+        hierarchyMillis.set(0);
         installLoadCache(mappingsTiny);
         if (mappingsTiny == null) {
             installedTables = List.of();
@@ -210,6 +216,127 @@ final class ModByteProjection {
      *
      * <p><b>产品路径不调</b>——产品只有 {@link #installStartupMappings} 一个装配入口。
      */
+    /** 建层级用的宿主 jar（{@code installStartupMappings} 时记下）；null = 没有来源。 */
+    private static volatile Path hierarchyJar;
+
+    /**
+     * 单类层级缓存：{@code intermediary 类名 → [super, interfaces…]}（都是 intermediary 名）。
+     *
+     * <p>为什么按需而不是一次扫全表：实测整表扫一遍 **864 ms**，而绝大多数成员在**本类**就查得到——
+     * 让每个用户为少数几个继承成员付这份钱不划算。这里只解「那次真正需要上溯的类」并缓存。
+     */
+    private static final Map<String, List<String>> HIERARCHY = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 命中计数与耗时：交付要给「第一次命中 / 后续命中（缓存）」两个数。 */
+    private static final java.util.concurrent.atomic.AtomicLong hierarchyReads =
+            new java.util.concurrent.atomic.AtomicLong();
+
+    private static final java.util.concurrent.atomic.AtomicLong hierarchyMillis =
+            new java.util.concurrent.atomic.AtomicLong();
+
+    /**
+     * 上溯用的层级来源：**先把 mojmap 名换成表键命名空间的名字**，再在 intermediary 空间里读父链，
+     * 最后把父链换回表键命名空间。换算只走投影表（{@code classTable} 与它的逆），**不存第二份名字**。
+     *
+     * <p>返回 {@code Optional.empty()} = 「我们查不到层级」（没装 hostJar / 类不在表里 / 索引里没这个类），
+     * 与「它确实没有父类型」（空列表）是两件事。
+     */
+    private static Optional<List<String>> supertypesOf(HostNameMappings table, String tableOwner) {
+        return Optional.ofNullable(table)
+                .flatMap(named -> Optional.ofNullable(named.classTable().get(tableOwner))
+                        .flatMap(intermediary -> parentsOf(intermediary)
+                                .flatMap(parents -> backToTableSpace(named, parents))));
+    }
+
+    /** 父类型（intermediary）换回表键空间；**有一个换不回来就整条不算数**（它在表里没有名字）。 */
+    private static Optional<List<String>> backToTableSpace(HostNameMappings table, List<String> parents) {
+        List<Optional<String>> mapped = parents.stream().map(table::sourceClassName).toList();
+        return mapped.stream().allMatch(Optional::isPresent)
+                ? Optional.of(mapped.stream().map(Optional::get).toList())
+                : Optional.empty();
+    }
+
+    /**
+     * 读一个类的直接父类型（intermediary 名），按需读、读一次缓存一次。
+     *
+     * <p><b>缓存键带映射指纹</b>：同一进程里换了表（指纹变）就不许再拿旧层级——层级本身来自宿主 jar，
+     * 但「这个 intermediary 名对应哪个类」是表说的；键里不带指纹时，换了表会静默沿旧链上溯。
+     */
+    private static Optional<List<String>> parentsOf(String intermediaryName) {
+        return Optional.ofNullable(hierarchyJar)
+                .filter(java.nio.file.Files::isRegularFile)
+                .flatMap(jar -> parentsIn(jar, intermediaryName));
+    }
+
+    private static Optional<List<String>> parentsIn(Path jar, String intermediaryName) {
+        String cacheKey = mappingFingerprint + '|' + intermediaryName;
+        List<String> cached = HIERARCHY.get(cacheKey);
+        if (cached != null) {
+            return Optional.of(cached);
+        }
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.toFile(), java.nio.charset.StandardCharsets.UTF_8)) {
+            return Optional.ofNullable(zip.getEntry(intermediaryName + ".class"))
+                    .map(entry -> readParents(zip, entry, cacheKey));
+        } catch (IOException unreadable) {
+            // 宿主 jar 读不出来是环境问题：抛出去，不许当成「没有父类型」继续投影。
+            throw new java.io.UncheckedIOException(new IOException(
+                    "宿主 jar 读不出来（上溯要用 super/interfaces）：" + jar + " → " + unreadable, unreadable));
+        }
+    }
+
+    private static List<String> readParents(java.util.zip.ZipFile zip, java.util.zip.ZipEntry entry, String cacheKey) {
+        long started = System.nanoTime();
+        byte[] bytes;
+        try (java.io.InputStream stream = zip.getInputStream(entry)) {
+            bytes = stream.readAllBytes();
+        } catch (IOException unreadable) {
+            throw new java.io.UncheckedIOException(
+                    new IOException("宿主类读不出来：" + entry.getName() + " → " + unreadable, unreadable));
+        }
+        List<String>[] found = new List[] {null};
+        new org.objectweb.asm.ClassReader(bytes).accept(
+                new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                    @Override
+                    public void visit(int version, int access, String name, String signature,
+                            String superName, String[] interfaces) {
+                        List<String> parents = new ArrayList<>(1 + (interfaces == null ? 0 : interfaces.length));
+                        if (superName != null && !"java/lang/Object".equals(superName)) {
+                            parents.add(superName);
+                        }
+                        if (interfaces != null) {
+                            parents.addAll(List.of(interfaces));
+                        }
+                        found[0] = List.copyOf(parents);
+                    }
+                }, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG
+                        | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+        if (found[0] == null) {
+            throw new IllegalStateException("宿主类没有任何 visit 回调，不是合法 class：" + entry.getName());
+        }
+        long took = (System.nanoTime() - started) / 1_000_000;
+        hierarchyReads.incrementAndGet();
+        hierarchyMillis.addAndGet(took);
+        System.out.println("mod-mappings.hierarchy read=" + hierarchyReads.get() + " class=" + entry.getName()
+                + " elapsedMs=" + took + " totalMs=" + hierarchyMillis.get());
+        HIERARCHY.put(cacheKey, found[0]);
+        return found[0];
+    }
+
+    /** 一次「靠上溯才找到」的留痕：没有这一行，读日志的人分不出这次是直查还是上溯。 */
+    private static void reportInheritedMemberHit(
+            String owner, String name, String descriptor, String declaredIn, String mapped) {
+        System.out.println("mod-mappings.inherited owner=" + owner + " member=" + name + descriptor
+                + " declaredIn=" + declaredIn + " mapped=" + mapped);
+    }
+
+    /** 「没能上溯」的留痕：它是**我们的视野不够**，不是「成员不存在」。 */
+    private static void reportNotWalked(
+            String owner, String name, String descriptor,
+            dev.unimute.preflight.host.MemberLookup.Result.NotWalked notWalked) {
+        System.out.println("mod-mappings.walk-miss owner=" + owner + " member=" + name + descriptor
+                + " reason=" + notWalked.reason() + " trail=" + notWalked.trail());
+    }
+
     static void resetForTest() {
         installedTables = List.of();
         installedSpelling = null;
@@ -1483,11 +1610,26 @@ final class ModByteProjection {
                 // 构造器与合成 lambda 体本来就不被映射：它们不存在于任何映射表里。
                 return name;
             }
-            for (HostNameMappings table : tables) {
-                Optional<String> mapped = table.mappedMember(owner, name, descriptor, HostNameMappings.MemberKind.METHOD);
-                if (mapped.isPresent()) {
-                    return mapped.get();
+            // 成员名解析只有一份实现（preflight/host/MemberLookup）：先本类查、查不到沿 superclass +
+            // superinterfaces 上溯，按「名字 + 描述符」精确匹配。**不许在这里再写一份上溯**——
+            // 真机形态是 `BuiltInRegistries.BLOCK.getTagNames()`：owner 静态类型是子接口
+            // `DefaultedRegistry`、声明在父接口 `Registry`，不上溯就会把 mojmap 名发进 intermediary 宿主，
+            // 运行期 `NoSuchMethodError`。
+            dev.unimute.preflight.host.MemberLookup.Result resolved = dev.unimute.preflight.host.MemberLookup.resolve(
+                    tables, HostNameMappings.MemberKind.METHOD, owner, name, descriptor,
+                    table -> dev.unimute.host.ModByteProjection.supertypesOf(
+                            tables.isEmpty() ? null : tables.get(0), table),
+                    // 模组字节里的 owner 本来就是表的**源列写法**（mojmap），不需要换算：
+                    // 换了（`classNameOrSame` 给的是目标列 = intermediary）反而会让表的键对不上。
+                    ownerName -> ownerName);
+            if (resolved instanceof dev.unimute.preflight.host.MemberLookup.Result.Found found) {
+                if (!found.owner().equals(owner)) {
+                    reportInheritedMemberHit(owner, name, descriptor, found.owner(), found.name());
                 }
+                return found.name();
+            }
+            if (resolved instanceof dev.unimute.preflight.host.MemberLookup.Result.NotWalked notWalked) {
+                reportNotWalked(owner, name, descriptor, notWalked);
             }
             // SRG 表的描述符是 **intermediary 形态**（真机一行：{@code 	m	(…)Lnet/minecraft/class_3542$class_7292;	m_216439_	method_28140}），
             // 而模组字节码里的描述符是它自己编译时的形态（mojmap）。只按原描述符查，键的命名空间对不上，
