@@ -506,6 +506,13 @@ jobs:
       # 产物按内容寻址（`<源 jar 名>-<命名空间>-<sha8>.jar`），指纹由 `scripts/host-index.sh` 打印成
       # `HOST_INDEX ok …` 行并写进 `index-pins.txt`，随 artifact 一起上传。
       # 两种索引都产：Fabric 侧制品读 intermediary、Forge/NeoForge 侧读 mojmap。
+      # 成员覆盖这条闸门只在 build 绿时才有意义：它的输入（version-json / loader-dist / mojang inputs）
+      # 由同一个 job 前面几步产出，build 红时那些输入本身不一定成立。无条件跑会产出一条**派生失败**，
+      # 而它的正文（成员数、pins 形状）读起来像索引缺陷——噪声掩盖真因。
+      # 但「跳过」必须可读：否则读者分不清「没差异」与「没跑」。这一行把跳过写成显式记录，且不增加失败面。
+      - name: "Host index skipped (build not green)"
+        if: always() && steps.build.outcome != 'success'
+        run: echo "HOST_INDEX_SKIPPED reason=build-not-success build.outcome=${{ steps.build.outcome }}"
       - name: "Host index (intermediary + mojmap, content-addressed)"
         if: always() && steps.build.outcome == 'success'
         run: |
