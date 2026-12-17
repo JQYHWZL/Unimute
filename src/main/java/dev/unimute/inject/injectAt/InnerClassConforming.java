@@ -166,10 +166,9 @@ public final class InnerClassConforming {
             if (names.containsKey(source) || hostClasses.containsKey(source)) {
                 continue;
             }
-            byte[] bytes = modClasses.get(source);
-            if (bytes == null) {
-                continue;
-            }
+            // 工作列只收「needsCopy 为真」的类型，而那条判据要求它就在模组类表里：取不到就是我们的账错了。
+            byte[] bytes = Objects.requireNonNull(modClasses.get(source),
+                    () -> "工作列上的类型不在模组类表里: " + source);
             String problem = copyProblem(source, bytes, hostInternal);
             if (problem != null) {
                 return new Refused(REJECTION, problem);
@@ -182,9 +181,7 @@ public final class InnerClassConforming {
                 if (access.owner().equals(source)) {
                     continue;
                 }
-                Integer declared = access.memberAccess();
-                boolean privateAccess = declared != null && (declared & Opcodes.ACC_PRIVATE) != 0;
-                if (privateAccess) {
+                if (access.isPrivateMember()) {
                     return new Refused(REJECTION, "要被复制的模组类 " + source + " 访问了另一个类的私有成员 "
                             + access.owner() + "#" + access.name() + "——副本不是那个类的 nestmate，合入宿主类之后这一格"
                             + "就是 IllegalAccessError；这种形态不搬");
@@ -263,28 +260,22 @@ public final class InnerClassConforming {
         }
     }
 
-    /** 这个类型要不要复制：归模组、宿主没有、且「类本身」或「被访问到的某个成员」不是 public。 */
+    /**
+     * 这个类型要不要复制：归模组、宿主没有、且「类本身」或「被访问到的某个成员」不是 public。
+     *
+     * <p>写成单表达式加一个 {@code anyMatch}，不写「先判空再 return false」：判空早退会让「不是可复制类型」
+     * 与「我们没判」在字节里长成同一行，而这两件事的下一步完全不同。
+     */
     private static boolean needsCopy(
             String type, List<Access> accesses, Map<String, byte[]> modClasses, Map<String, byte[]> hostClasses) {
-        if (type == null || type.isEmpty() || type.charAt(0) == '[') {
-            return false;
-        }
-        if (!modClasses.containsKey(type) || hostClasses.containsKey(type)) {
-            return false;
-        }
-        ClassHeader header = header(modClasses.get(type));
-        if (header == null || (header.access() & Opcodes.ACC_PUBLIC) == 0) {
-            return true;
-        }
-        for (Access access : accesses) {
-            if (!access.owner().equals(type)) {
-                continue;
-            }
-            if (access.memberAccess() != null && (access.memberAccess() & Opcodes.ACC_PUBLIC) == 0) {
-                return true;
-            }
-        }
-        return false;
+        String candidate = Objects.requireNonNull(type, "type");
+        boolean reproduces = !candidate.isEmpty() && candidate.charAt(0) != '['
+                && modClasses.containsKey(candidate) && !hostClasses.containsKey(candidate);
+        ClassHeader header = reproduces ? header(modClasses.get(candidate)) : null;
+        boolean hiddenClass = header == null || (header.access() & Opcodes.ACC_PUBLIC) == 0;
+        return reproduces && (hiddenClass || accesses.stream()
+                .filter(access -> access.owner().equals(candidate))
+                .anyMatch(access -> access.isHiddenMember()));
     }
 
     /** 副本能不能搬：接口/注解/静态状态/没有字节，四条各带各自的理由。 */
@@ -334,18 +325,11 @@ public final class InnerClassConforming {
 
     /** 副本引用的一个类型能不能在宿主命名空间里落地：宿主表、模组表、JDK 三条路，都不是就是命名空间没对齐。 */
     private static String namespaceProblem(String type, Map<String, byte[]> modClasses, Map<String, byte[]> hostClasses) {
-        if (type == null || type.isEmpty() || type.charAt(0) == '[') {
-            return null;
-        }
-        if (hostClasses.containsKey(type) || modClasses.containsKey(type)) {
-            return null;
-        }
-        for (String prefix : PLATFORM_PREFIXES) {
-            if (type.startsWith(prefix)) {
-                return null;
-            }
-        }
-        return type;
+        String candidate = Objects.requireNonNull(type, "type");
+        boolean array = candidate.isEmpty() || candidate.charAt(0) == '[';
+        boolean known = hostClasses.containsKey(candidate) || modClasses.containsKey(candidate);
+        boolean platform = PLATFORM_PREFIXES.stream().anyMatch(candidate::startsWith);
+        return array || known || platform ? null : candidate;
     }
 
     private record ClassHeader(int access, String name, String superName) {}
@@ -368,7 +352,18 @@ public final class InnerClassConforming {
      * <p>{@code memberAccess} 为 {@code null} 表示「在模组类表里查不到这一格」（典型：从 JDK 或宿主类型继承来的
      * 成员），这时不按它判要不要复制——判不出来就不拿它当理由。
      */
-    private record Access(String owner, String name, String descriptor, boolean method, Integer memberAccess) {}
+    private record Access(String owner, String name, String descriptor, boolean method, int memberAccess) {
+
+        /** 成员不是 public 且判得出来：这是「要不要复制这个类」的一条理由。 */
+        private boolean isHiddenMember() {
+            return memberAccess != ACCESS_UNJUDGED && (memberAccess & Opcodes.ACC_PUBLIC) == 0;
+        }
+
+        /** 成员是 private 且判得出来：副本不是那个类的 nestmate，这一格搬不过去。 */
+        private boolean isPrivateMember() {
+            return memberAccess != ACCESS_UNJUDGED && (memberAccess & Opcodes.ACC_PRIVATE) != 0;
+        }
+    }
 
     /**
      * 扫一份字节里指定成员的引用：类型（含描述符、帧、句柄、常量）与成员访问。
@@ -384,7 +379,6 @@ public final class InnerClassConforming {
                     return null;
                 }
                 addDescriptor(types, descriptor);
-                addSignature(types, signature);
                 if (value instanceof Type type) {
                     addType(types, type);
                 }
@@ -398,7 +392,6 @@ public final class InnerClassConforming {
                     return null;
                 }
                 addDescriptor(types, descriptor);
-                addSignature(types, signature);
                 if (exceptions != null) {
                     types.addAll(List.of(exceptions));
                 }
@@ -471,7 +464,6 @@ public final class InnerClassConforming {
                     public void visitLocalVariable(String name, String descriptor, String signature,
                             Label start, Label end, int index) {
                         addDescriptor(types, descriptor);
-                        addSignature(types, signature);
                     }
 
                     @Override
@@ -484,13 +476,15 @@ public final class InnerClassConforming {
         }, 0);
     }
 
-    /** 一帧里的类型条目：字符串形态才带类型（整数与标签不是类型）。 */
+    /**
+     * 一帧里的类型条目：字符串形态才带类型（整数与标签不是类型）。
+     *
+     * <p>压缩帧（{@code F_SAME} 一族）的条目数组按规范就是缺席的，所以这里用「缺席即空表」而不是提前返回。
+     */
     private static void addFrame(Set<String> types, int count, Object[] entries) {
-        if (entries == null) {
-            return;
-        }
-        for (int index = 0; index < count && index < entries.length; index++) {
-            if (entries[index] instanceof String text) {
+        Object[] values = Objects.requireNonNullElse(entries, new Object[0]);
+        for (int index = 0; index < count && index < values.length; index++) {
+            if (values[index] instanceof String text) {
                 if (text.charAt(0) == '[') {
                     addDescriptor(types, text);
                 } else {
@@ -501,18 +495,15 @@ public final class InnerClassConforming {
     }
 
     private static void addDescriptor(Set<String> types, String descriptor) {
-        if (descriptor == null || descriptor.isEmpty()) {
-            return;
-        }
-        if (descriptor.startsWith("(")) {
-            Type method = Type.getMethodType(descriptor);
-            for (Type argument : method.getArgumentTypes()) {
+        Type type = Type.getType(Objects.requireNonNull(descriptor, "descriptor"));
+        if (type.getSort() == Type.METHOD) {
+            for (Type argument : type.getArgumentTypes()) {
                 addType(types, argument);
             }
-            addType(types, method.getReturnType());
+            addType(types, type.getReturnType());
             return;
         }
-        addType(types, Type.getType(descriptor));
+        addType(types, type);
     }
 
     private static void addType(Set<String> types, Type type) {
@@ -523,49 +514,36 @@ public final class InnerClassConforming {
         }
     }
 
-    /** 泛型签名里的类型同样要进面：合入字节里 {@code List<ItemGroupPosition>} 也是对该类型的一次引用。 */
-    private static void addSignature(Set<String> types, String signature) {
-        if (signature == null || signature.isEmpty()) {
-            return;
-        }
-        try {
-            new org.objectweb.asm.signature.SignatureReader(signature).accept(new org.objectweb.asm.signature.SignatureVisitor(Opcodes.ASM9) {
-                @Override
-                public void visitClassType(String name) {
-                    types.add(name);
-                }
+    /**
+     * 「这一格判不出来」：父链走出了模组类表（成员从 JDK 或宿主类型继承而来）。
+     *
+     * <p>用哨兵而不是 {@code null}：{@code null} 会逼出「判空早退」那种写法，而「判不出来」与「判出来是 public」
+     * 是两件事，不能靠同一个返回值混过去。
+     */
+    private static final int ACCESS_UNJUDGED = -1;
 
-                @Override
-                public void visitInnerClassType(String name) {
-                    types.add(name);
-                }
-            });
-        } catch (RuntimeException malformed) {
-            // 签名坏了属于制品自己的问题，不影响可访问性判定：类型面已经从描述符与指令里取到了。
-        }
-    }
-
-    /** 成员声明自己的访问位：沿类表里的父链找，找不到返回 {@code null}（判不出来就不拿它当理由）。 */
-    private static Integer declaredAccess(
+    /** 成员声明自己的访问位：沿类表里的父链找；走出模组类表就是 {@link #ACCESS_UNJUDGED}。 */
+    private static int declaredAccess(
             Map<String, byte[]> modClasses, String owner, String name, String descriptor, boolean method) {
         String current = owner;
         Set<String> seen = new LinkedHashSet<>();
         while (current != null && seen.add(current)) {
             byte[] bytes = modClasses.get(current);
             if (bytes == null) {
-                return null;
+                return ACCESS_UNJUDGED;
             }
-            Integer found = declaredAccessIn(bytes, name, descriptor, method);
-            if (found != null) {
+            int found = declaredAccessIn(bytes, name, descriptor, method);
+            if (found != ACCESS_UNJUDGED) {
                 return found;
             }
-            current = header(bytes) == null ? null : header(bytes).superName();
+            ClassHeader header = header(bytes);
+            current = header == null ? null : header.superName();
         }
-        return null;
+        return ACCESS_UNJUDGED;
     }
 
-    private static Integer declaredAccessIn(byte[] bytes, String name, String descriptor, boolean method) {
-        Integer[] found = new Integer[1];
+    private static int declaredAccessIn(byte[] bytes, String name, String descriptor, boolean method) {
+        int[] found = {ACCESS_UNJUDGED};
         new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
             public FieldVisitor visitField(int access, String fieldName, String fieldDescriptor, String signature,

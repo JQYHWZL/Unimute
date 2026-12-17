@@ -1434,14 +1434,9 @@ public final class MixinMerge {
          * {@code IllegalAccessError: failed to access class …}（真机 {@code e1d30ef27}）。
          */
         private String owner(String owner) {
-            if (owner == null) {
-                return null;
-            }
-            String copied = conformed.get(owner);
-            if (copied != null) {
-                return copied;
-            }
-            return owners.contains(owner) ? hostInternal : owner;
+            return owner == null
+                    ? null
+                    : conformed.getOrDefault(owner, owners.contains(owner) ? hostInternal : owner);
         }
 
         private String methodName(String key, String fallback) {
