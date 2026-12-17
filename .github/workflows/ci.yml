@@ -155,6 +155,25 @@ jobs:
           bash scripts/fetch-mojang-inputs.sh
           --require 1.20.1/mojmap
 
+      # 这条守卫放在**每个 PR 都会跑的 build job** 里，而不是只放在人工派发的 `xver` 里：
+      # 后者 `if: workflow_dispatch && inputs.xver == 'real'`，等于把守卫藏在人工触发后面。
+      # 判据是「生成步骤不许改动随仓表目录」——`git status --porcelain` 同时覆盖
+      # 「改了已跟踪文件」与「新增未跟踪文件」（后者正是 `VersionTablesAbsentTest` 会炸的形态）。
+      - name: Guard (generation must not touch the shipped table directory)
+        if: always()
+        run: |
+          set -euo pipefail
+          dirty=$(git status --porcelain -- libs/version-tables)
+          files=$(ls -1 libs/version-tables | wc -l)
+          echo "SHIPPED_DIR_GUARD files=$files status_lines=$(printf '%s' "$dirty" | grep -c . || true)"
+          printf 'SHIPPED_DIR_GUARD listing=%s\n' "$(ls -1 libs/version-tables | tr '\n' ',')"
+          if [ -n "$dirty" ]; then
+            echo "SHIPPED_DIR_GUARD FAIL: 生成步骤改动了 libs/version-tables：" >&2
+            printf '%s\n' "$dirty" >&2
+            exit 1
+          fi
+          echo "SHIPPED_DIR_GUARD ok files=$files"
+
       - name: Compile and static check
         id: build
         run: >
