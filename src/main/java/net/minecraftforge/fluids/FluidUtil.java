@@ -41,6 +41,9 @@ import net.minecraftforge.items.IItemHandler;
  * 不返回 {@code LazyOptional.empty()}、不返回 {@code FluidActionResult.FAILURE}——
  * 那两种「假成功/假失败」会让模组把「我们没做到」当成「这个物品没有流体能力」，
  * 于是静默换一条路走，而日志里什么都没有。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public final class FluidUtil {
 
