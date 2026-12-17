@@ -19,6 +19,9 @@ import net.minecraft.class_2960;
  * getValidate/getBake}（返回值是它们）、{@code intrusiveHolderCallback}、{@code create()}。
  * 前两组要的六个接口我们没实现（那是装填期的钩子，我们不做装填），硬声明就是链接不到的空壳；
  * {@code create()} 是包内方法、上游靠它造真表，我们造表的入口在 {@link NewRegistryEvent}。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
 public class RegistryBuilder<T> {
 
