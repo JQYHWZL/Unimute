@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "df089476f690c5d70795241257eb5b8bbae3e7aa5c2998bc099fc53942939530",
+  "sha256" : "d235acc7b928976ebdcab830b50debc26c8da0a1f8b96bdd63bbcdd4f6d87822",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "四码归位修正：产出点 ConfigTracker.java:255 的两处裸串改成引用 Refusals 常量（RefusalTableAlignmentGuardTest#productionSitesReferenceConstantsNotBareStrings 抓到的正是它），并修正用例把观测码的判据从 describe 改到 attribution（「观测」那一档在 attribution 里，不在人话里）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.416"
+  "lastChangeReason" : "三笔合并（逐条）：一 #851 修饰符闸（7 条按上游 access 改回 + 4 条上游 default 补实现 + 2 处假值改带码抛 + 11 条登记差异 + check_modifiers.py/modifier-exceptions.tsv 进仓 + ci.yml 加 Modifier parity 一步；基线由 182 在合并树上重算 missing.total=1480/extra.total=245/UNIM-114=309）；二 #865 <init> 的字段初始化段接进宿主构造器（上游 attachFields 同形，新增 MixinInstanceInitTest）；三 #864 真 TOML 文件的三条结局（isLoaded 两态、读到文件值、语法坏时 line=2 与原文且之后取值带码抛不回落默认值，新增 ConfigFileTypeHandlerTomlTest）；三笔三点口径零交集；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java、src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.417"
 }
