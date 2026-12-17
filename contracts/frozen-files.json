@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.408",
+  "frozenVersion" : "1.2.409",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "#834：生成器不许把仓库当缺省输出目录——forge_patch_census.py 去掉 --out 的仓库缺省、不给就退 2、--in-place 才是显式写回，另加 HandoffOutputStaysOutOfRepoTest（四向判据，CI 可跑）与 README 一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
+    "reason" : "361t：#844 宿主索引成员覆盖对账——HostIndexJarBuilder 加成员侧覆盖对账（HOST_INDEX_MEMBER_GAP）并把 :2042 的 SC003 改成 getOrDefault 删掉静默跳过分支（删分支不是加弃权），scripts/host-index.sh 加成员数自证段与 --verify（scripts/** 不在冻结根）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1953,6 +1953,11 @@
     "added" : [ "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "361t：#844 宿主索引成员覆盖对账——HostIndexJarBuilder 加成员侧覆盖对账（HOST_INDEX_MEMBER_GAP）并把 :2042 的 SC003 改成 getOrDefault 删掉静默跳过分支（删分支不是加弃权），scripts/host-index.sh 加成员数自证段与 --verify（scripts/** 不在冻结根）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2595,6 +2600,7 @@
     "src/test/java/dev/unimute/preflight/host/HostIndexJarMainUsageTest.java" : [ "missingInputIsAUsageErrorOnStdoutAndExitCodeTwo", "usableInputProducesTheIndexAndExitsZero" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexLibraryManifestCoverageTest.java" : [ "aManifestWithoutMissingLibrariesIsCompleteAndStillShowsWhatWasExcludedByRule", "aMissingLibraryMakesItIncompleteAndNamesTheCoordinate", "aStatusOutsideTheThreeTiersIsRefusedInsteadOfBeingFoldedIntoOneOfThem" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java" : [ "aLibraryClassIsMergedIntoTheSource", "aLibraryThatOverridesAClientClassIsRefusedNamingBothSources", "classVersionOf", "theSameClassNameWithIdenticalBytesIsMergedOnce", "twoLibrariesWithTheSameClassKeepTheFirstOneAndSaySo" ],
+    "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" : [ "aClassStrippedToItsNameFailsAndNamesIt", "everyClassKeepsItsMemberCount", "productMemberCount", "provenanceWritesTheProductMemberCountSeparatelyFromTheSourceOne", "sourceMemberCount" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexNamespaceAliasTest.java" : [ "aliasDoesNotSwallowClassesThatWereNeverMapped", "intermediaryKeyedIndexAnswersTheMojmapNameOfAnInnerClass", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexPackageCoverageTest.java" : [ "aProductMissingOneClassFailsAndNamesThePackageAndTheClass", "anEntryThatCannotBeProjectedIsNamedInsteadOfSilentlyDropped", "appendEntry", "classEntryCount", "packagesThatOnlyTheOverlayBringsInAreNotCountedAsSourceGaps", "provenanceSourceClassesIsTheSourceJarsOwnClassEntryCount", "theLedgerCountsEveryPackageOnBothSidesAndNoClassIsMissing" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexProvenanceRefusalTest.java" : [ "clientJarWithoutAnyProvenanceClaimIsNotRefused", "indexJarFromAnotherGeneratorVersionIsRefusedWithItsCodeAndBothFingerprints", "indexJarWithTheCurrentGeneratorFingerprintIsAccepted", "unused", "writeJar" ],
@@ -4840,6 +4846,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/HostIndexLibrarySourcesTest.java",
     "sha256" : "57689cdec9b68ed424802e1e023bd6fba0c71418e1dc6c13777827afb7c43fb8"
+  }, {
+    "path" : "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java",
+    "sha256" : "caf0e32958f01a6229c2850876aa5cbb225ca68656022eb31d77b9c5f33fce7a"
   }, {
     "path" : "src/test/java/dev/unimute/preflight/host/HostIndexNamespaceAliasTest.java",
     "sha256" : "9ef57f3a5427a47e2e2b87e16a0ca58325a0ec23f725633b6ddcba0e115a58a5"

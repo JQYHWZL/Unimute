@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "d65f5114763e718250e0cacd37cb2d3fd07dc7d94035b299e89294270e8785af",
+  "sha256" : "2286fcda1e5a246746b009b1bcf3c25c33b03f7437c55b87b90407a1f881015e",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#834：生成器不许把仓库当缺省输出目录——forge_patch_census.py 去掉 --out 的仓库缺省、不给就退 2、--in-place 才是显式写回，另加 HandoffOutputStaysOutOfRepoTest（四向判据，CI 可跑）与 README 一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.408"
+  "lastChangeReason" : "361t：#844 宿主索引成员覆盖对账——HostIndexJarBuilder 加成员侧覆盖对账（HOST_INDEX_MEMBER_GAP）并把 :2042 的 SC003 改成 getOrDefault 删掉静默跳过分支（删分支不是加弃权），scripts/host-index.sh 加成员数自证段与 --verify（scripts/** 不在冻结根）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java；挂 CLS-004",
+  "chainVersion" : "1.2.409"
 }

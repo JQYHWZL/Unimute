@@ -4188,5 +4188,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java" ],
     "removed" : [ ],
     "reason" : "#834：生成器不许把仓库当缺省输出目录——forge_patch_census.py 去掉 --out 的仓库缺省、不给就退 2、--in-place 才是显式写回，另加 HandoffOutputStaysOutOfRepoTest（四向判据，CI 可跑）与 README 一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java；挂 CLS-004"
+  }, {
+    "seq" : 382,
+    "version" : "1.2.409",
+    "manifestSha256" : "2286fcda1e5a246746b009b1bcf3c25c33b03f7437c55b87b90407a1f881015e",
+    "anchorSha256" : "9861dc637012b0d9a8244a988a86ccde55171b2c741fbe3f2cb38a6e1748fc97",
+    "previousEntrySha256" : "3affbc328286aa5f4cf313234200ae361a9975c33a0bea4fa16190f44c0d98bd",
+    "commit" : "ead3076fd16466db11670d1613f110ee1f942df8",
+    "parentCommit" : "c954ca1a8a74c96c4293470ecababc979e2e578d",
+    "added" : [ "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java" ],
+    "removed" : [ ],
+    "reason" : "361t：#844 宿主索引成员覆盖对账——HostIndexJarBuilder 加成员侧覆盖对账（HOST_INDEX_MEMBER_GAP）并把 :2042 的 SC003 改成 getOrDefault 删掉静默跳过分支（删分支不是加弃权），scripts/host-index.sh 加成员数自证段与 --verify（scripts/** 不在冻结根）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java；挂 CLS-004"
   } ]
 }
