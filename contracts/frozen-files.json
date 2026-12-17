@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.403",
+  "frozenVersion" : "1.2.404",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批：conform 回归修复（#824）——混入类自己不算「外来包私有类型」，不再把它复制成副本（修掉 159 条合入被拒与 TaggedChoice 没长上 implements）；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" ],
-    "changed" : [ ],
+    "reason" : "测试运行期可见面：build.gradle 把 libs/minecraft-1.20.1-intermediary.jar 加进 testImplementation（只测试运行期，绝不 implementation；jar 与 compileOnly/testCompileOnly 同一份，sha256 34d604be…），让要构造 ItemStack/BlockEntity 的断言能走产品那条路而不是反射式；用例不许触发原版注册表静态初始化（需要注册表对象的走 src/gameTest 或 assumeTrue + 用例名写明）；新增 0 / 变更 1 / 移除 0；逐条变更 build.gradle；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "build.gradle（73ec844c0b07212fee53a76ba8962ff51fe8c6185372c87ae74512eb0f1c9071 → 7b3263f61391e32d53feda842d56f21f4c14d044a3ab4fb917f94735ae475b81）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1928,6 +1928,11 @@
     "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinFamilyTypeNotConformedTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "测试运行期可见面：build.gradle 把 libs/minecraft-1.20.1-intermediary.jar 加进 testImplementation（只测试运行期，绝不 implementation；jar 与 compileOnly/testCompileOnly 同一份，sha256 34d604be…），让要构造 ItemStack/BlockEntity 的断言能走产品那条路而不是反射式；用例不许触发原版注册表静态初始化（需要注册表对象的走 src/gameTest 或 assumeTrue + 用例名写明）；新增 0 / 变更 1 / 移除 0；逐条变更 build.gradle；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "build.gradle（73ec844c0b07212fee53a76ba8962ff51fe8c6185372c87ae74512eb0f1c9071 → 7b3263f61391e32d53feda842d56f21f4c14d044a3ab4fb917f94735ae475b81）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2685,7 +2690,7 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "73ec844c0b07212fee53a76ba8962ff51fe8c6185372c87ae74512eb0f1c9071"
+    "sha256" : "7b3263f61391e32d53feda842d56f21f4c14d044a3ab4fb917f94735ae475b81"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"

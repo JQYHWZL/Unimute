@@ -186,6 +186,20 @@ dependencies {
     // 看起来像「缺垫片」。UNIM-118 因此连续两轮 CI 红。
     testCompileOnly files(atViewJarFile, 'libs/minecraft-1.20.1-intermediary.jar')
 
+    // 测试**运行期**也要能加载原版类型：上面那行只让测试**编译**看得见 MC 类型，于是任何要构造
+    // `ItemStack` / `BlockEntity` 的断言只能写成反射式，验的不是产品那条路。
+    // 只进 testImplementation——**绝不 implementation**：那是发行件，会把整个客户端带上。
+    //
+    // 三条纪律（写在附近比写在文档里更可能被下一个人看到）：
+    //  1) 用例**不许**触发原版注册表静态初始化（`Blocks` / `Items` 一碰就 `<clinit>`，`classInitProbe`
+    //     把这一族记作 REQUIRES-GAME）：需要注册表对象的用例走 `src/gameTest`，或在 `src/test` 里用
+    //     `assumeTrue` 跳过并在用例名里写明；
+    //  2) 本行只挪 classpath、不换 jar：jar 与上面 compileOnly 那一行是**同一份**
+    //     （sha256 34d604be01282a22e502bd41e3ff2cc69eb16f809bf8f59622e6eecd2cf57c70）；
+    //  3) 它改变的是**测试运行期的可见面**：落地判据是「既有用例一条都不许因此变红」——变了红说明
+    //     那条用例一直在靠「类不存在」假装通过，要逐条报出来，不许改断言盖住。
+    testImplementation files('libs/minecraft-1.20.1-intermediary.jar')
+
     // gson 上面是 compileOnly（运行期由原版 version json 的 libraries 提供），测试面看不见它：
     // 要在 src/test 里断言 JSON 形态就得有编译期与测试运行期两处的可见性。用仓里同一份 jar
     // （sha256 4241c14a…，与上面 compileOnly 那一行同源），不新增数据资产、不动版本。
