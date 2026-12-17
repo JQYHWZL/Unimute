@@ -172,6 +172,21 @@ final class AccessWidenerEngine {
         return summary("current");
     }
 
+    /** 装进来的声明条数：{@code declared>0 且 applied=0} 才是「装进去了但一条也没落地」。 */
+    static int declaredCount() {
+        return declared.get();
+    }
+
+    /** 真的改了访问位的条数：编译视图的「给了 AW 却一条没生效」判据读它。 */
+    static int appliedCount() {
+        return applied.get();
+    }
+
+    /** 计划里有、且真的走到 {@link #apply} 的类数：与 {@code applied=0} 合起来区分「没走到」与「走到但没有可改的位」。 */
+    static int reachedCount() {
+        return reached.get();
+    }
+
     /**
      * 带阶段标记的自证行。
      *
