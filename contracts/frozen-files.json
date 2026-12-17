@@ -1,10 +1,10 @@
 {
-  "frozenVersion" : "1.2.417",
+  "frozenVersion" : "1.2.418",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "两笔合并（逐条）：一 #865 <init> 的字段初始化段接进宿主构造器（上游 attachFields 同形，新增 MixinInstanceInitTest）；二 #864 真 TOML 文件的三条结局 + 文件监听改在纠正与回写之后挂（修自触发重读竞态），并登记 ConfigFileTypeHandler#watch；#851 让出本批（它与 #864 同带 handoffs/shim-surface-fill-baseline.txt 基线，两份数会打架），由 182 在 #866 合入后的新 main 上重算；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java、src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java", "src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java" ],
+    "reason" : "#868：闭包式重做「构造器段的引用（方法/字段/lambda）必须与段一起搬」——修掉 lambda$new$1 的 NoSuchMethodError 与 8 条误拒；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
   },
@@ -1998,6 +1998,11 @@
     "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java", "src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "#868：闭包式重做「构造器段的引用（方法/字段/lambda）必须与段一起搬」——修掉 lambda$new$1 的 NoSuchMethodError 与 8 条误拒；新增 2 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java、src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java；挂 CLS-004",
+    "added" : [ "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java", "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java" ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2563,6 +2568,8 @@
     "src/test/java/dev/unimute/inject/injectAt/MixinFinalFieldWriteTest.java" : [ "aHandlerWritingItsOwnNonFinalFieldIsMerged", "aShadowWriteWithMutableIsHonouredByDroppingTheHostFieldFinal", "aShadowWriteWithoutMutableIsRefused", "finalBitOf", "hostFieldFlags", "hostFieldIsFinal", "writeMethod" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinForeignTypeConformingTest.java" : [ "aPackagePrivateInterfaceIsRefusedWithItsOwnCode", "droppingTheCopyFailsTheLinkInsteadOfSilentlyRunning", "runHandler", "theCopyKeepsTheAccessFlagsOfTheSourceInsteadOfWideningThem", "theMergedBodyStopsReferringToTheModLoaderPrivateType", "theMergedHandlerRunsWithTheCopyInTheHostLoader", "visit", "visitFieldInsn", "visitMethodInsn", "visitTypeInsn", "withoutTheModuleClassTableTheSameFixtureThrowsTheOriginalIllegalAccessError", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java" : [ "aMemberDeclaredOnlyInTheModuleClassTableIsResolvedAndRemappedToTheHost", "aMemberNobodyDeclaresSaysEveryLinkHadBytes", "aMemberWhoseChainHasNoBytesSaysHowFarWeProbed", "anInvokeInterfaceKeepsTheInterfaceAsOwner", "visitMethodInsn", "write" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java" : [ "theInstanceActuallyWorksAfterMerging", "theSyntheticLambdaIsCarriedAndTheHandlePointsAtTheHost", "visitInvokeDynamicInsn" ],
+    "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java" : [ "aDifferentAthrowIsStillRefused", "aScaffoldOnlyConstructorContributesNothing", "assertionThrow", "theAssertionScaffoldTailIsDroppedAndTheAssignmentIsCarried", "visitFieldInsn", "visitInsn", "visitTypeInsn" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java" : [ "aSegmentThatWritesLocalSlotsIsRefusedWithItsOwnCode", "everyConstructorGetsTheInitialiserAndEachRecordsALine", "theInitialiserRunsAndTheFieldIsNotNulle", "theInitialiserSitsBeforeAnExistingTailCallSite", "visitFieldInsn", "visitMethodInsn" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceHostCallFamilyTest.java" : [ "aHandlerMergedIntoAClassHostStaysAClassMember", "aHandlerMergedIntoAnInterfaceHostIsRegisteredAsAnInterfaceMember" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinInterfaceMergeTest.java" : [ "probe", "theInterfaceOfTheMixinReachesTheHostTogetherWithItsImplementation", "visit", "withoutTheInterfaceOnTheMixinTheHostDoesNotImplementIt" ],
@@ -4667,6 +4674,12 @@
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinInheritedMemberTest.java",
     "sha256" : "23d56cfd0cc8ef234c664cd8cba05f2a540895e7fddc5424f5341e20decdc6fc"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitLambdaTest.java",
+    "sha256" : "f45fd48f38013ba10037b3db498d77178f18800f3b75c9f6297a1214580c7baa"
+  }, {
+    "path" : "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitScaffoldTest.java",
+    "sha256" : "5c4366caeb3ee32f22ffdb2d18a674427fa3cbb5145d4b68797752ca93de4344"
   }, {
     "path" : "src/test/java/dev/unimute/inject/injectAt/MixinInstanceInitTest.java",
     "sha256" : "0fb9fe9d38072e96dd82d75f87efa0a5419cf23d0554b4d10c3fe8f0adb68640"
