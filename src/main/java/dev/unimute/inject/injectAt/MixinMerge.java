@@ -61,6 +61,9 @@ public final class MixinMerge {
     private static final String MUTABLE = MIXIN_ANNOTATION_PREFIX + "Mutable;";
     private static final String COERCE = MIXIN_ANNOTATION_PREFIX + "injection/Coerce;";
     private static final String MERGED_PREFIX = "unimute$";
+
+    /** 台账里那一行的前缀：把「合入字节引用了模组侧包私有类型、已复制到宿主包」这件事说出来，不许静默。 */
+    private static final String CONFORMED_NOTE = "merged type conformed";
     private static final String CLINIT = "<clinit>";
     private static final String CLINIT_DESCRIPTOR = "()V";
     private static final String CLINIT_KEY = CLINIT + CLINIT_DESCRIPTOR;
@@ -197,6 +200,36 @@ public final class MixinMerge {
             Map<String, byte[]> relatives,
             Set<String> keptOut,
             Map<String, byte[]> classTable,
+            java.util.function.UnaryOperator<String> memberProjection,
+            java.util.function.Consumer<String> renameSink) {
+        return mergeHandlers(hostBytes, hostInternal, mixinBytes, handlerMembers, relatives, keptOut, classTable,
+                Map.of(), classTable, new TreeMap<>(), memberProjection, renameSink);
+    }
+
+    /**
+     * 同上，另带「合入字节引用了模组加载器里的包私有类型」这一档的处置输入。
+     *
+     * <p>为什么要这三样：合入之后的成员跑在宿主类的加载器里，而它引用到的模组类型仍在模组加载器里且包私有。
+     * JVM 的可访问性是「目标 public，或双方同一个运行期包（同加载器 + 同包名）」，两条都不成立即
+     * {@code IllegalAccessError: failed to access class …}（真机 {@code e1d30ef27} 的
+     * {@code ItemGroupsMixin$1ItemGroupPosition}）。处置按上游 Mixin 的 InnerClassGenerator：把那类复制一份到
+     * 宿主包与命名空间（见 {@link InnerClassConforming}），引用改到副本上。
+     *
+     * @param modClasses    模组侧类表（判「这个类型归模组」「它的成员是不是 public」）
+     * @param hostClasses   宿主侧类表（同一个名字在宿主里也有就不复制）
+     * @param conformedSink 副本回收口：副本内部名 → 字节，由调用方交给宿主加载器定义
+     */
+    public static Result mergeHandlers(
+            byte[] hostBytes,
+            String hostInternal,
+            byte[] mixinBytes,
+            java.util.Collection<String> handlerMembers,
+            Map<String, byte[]> relatives,
+            Set<String> keptOut,
+            Map<String, byte[]> classTable,
+            Map<String, byte[]> modClasses,
+            Map<String, byte[]> hostClasses,
+            Map<String, byte[]> conformedSink,
             java.util.function.UnaryOperator<String> memberProjection,
             java.util.function.Consumer<String> renameSink) {
         MemberScan host;
@@ -388,8 +421,26 @@ public final class MixinMerge {
                             + " 及其继承链里都不存在；合入后这条引用会指向空气");
         }
 
+        InnerClassConforming.Result conformed = InnerClassConforming.conform(
+                hostInternal, scannedSources(tree), scannedMembers(tree, emittedMethods, closure, inits),
+                modClasses, hostClasses);
+        Map<String, String> conformedNames = Map.of();
+        if (conformed instanceof InnerClassConforming.Refused refused) {
+            return new Refused(TransformRejectionCode.valueOf(refused.code()), refused.reason());
+        }
+        if (conformed instanceof InnerClassConforming.Applied applied) {
+            conformedNames = applied.names();
+            for (InnerClassConforming.Copied copy : applied.classes()) {
+                conformedSink.putIfAbsent(copy.conformed(), copy.bytes());
+                renameSink.accept(CONFORMED_NOTE
+                        + " host=" + hostInternal + " source=" + copy.source()
+                        + " conformed=" + copy.conformed()
+                        + " basis=模组加载器里的包私有类型合入宿主类后访问不到，复制一份到宿主包（上游 InnerClassGenerator 同一手法）");
+            }
+        }
         ClassWriter writer = new ClassWriter(0);
-        Remap remap = new Remap(hostInternal, methodNames, fieldNames, closure.shadows(), tree.owners());
+        Remap remap = new Remap(hostInternal, methodNames, fieldNames, closure.shadows(), tree.owners(),
+                conformedNames);
         try {
             new ClassReader(hostBytes).accept(new ClassVisitor(Opcodes.ASM9, writer) {
                 /** 被 {@code @Shadow @Mutable} 允许写的那几条字段：摘掉 ACC_FINAL（其余一字不动）。 */
@@ -1012,8 +1063,37 @@ public final class MixinMerge {
         return Optional.empty();
     }
 
+    /** 声明将被搬成员的类各自的字节：给 {@link InnerClassConforming} 的 {@code sources} 参数用。 */
+    private static Map<String, byte[]> scannedSources(Tree tree) {
+        Map<String, byte[]> sources = new TreeMap<>();
+        for (MemberScan scan : tree.scans()) {
+            sources.put(scan.name(), scan.bytes());
+        }
+        return sources;
+    }
+
     /**
-     * 一个 Mixin 类的成员索引：本族（自己 + 父类型）的成员，最近的声明优先。
+     * 每个声明者里**真的要搬**的成员键：只有搬过去的那几段字节才决定「会不会引用到模组侧包私有类型」。
+     *
+     * <p>不按整类扫的理由：模组类里没被搬的成员照旧跑在模组加载器里，它们引用什么都是合法的。按整类扫会把
+     * 「我们没搬的代码」算成要修的面，凭空多出一堆副本。
+     */
+    private static Map<String, Set<String>> scannedMembers(
+            Tree tree, Set<String> emittedMethods, Closure closure, List<StaticInit> inits) {
+        Map<String, Set<String>> members = new TreeMap<>();
+        for (String key : emittedMethods) {
+            members.computeIfAbsent(tree.declarerOf(key), unused -> new TreeSet<>()).add(key);
+        }
+        for (String key : closure.fields()) {
+            members.computeIfAbsent(tree.declarerOf(key), unused -> new TreeSet<>()).add(key);
+        }
+        for (StaticInit init : inits) {
+            members.computeIfAbsent(init.declarer(), unused -> new TreeSet<>()).add(CLINIT_KEY);
+        }
+        return members;
+    }
+
+    /** 一个 Mixin 类的成员索引：本族（自己 + 父类型）的成员，最近的声明优先。
      *
      * <p>父类型只沿本批输入里给出的字节走；链条断了就只认走得到的部分，不足的成员在闭合期报缺，
      * 不做"按名字猜一个"。
@@ -1344,10 +1424,24 @@ public final class MixinMerge {
 
     /** 把 Mixin 族的成员引用改写成宿主类的成员引用。 */
     private record Remap(String hostInternal, Map<String, String> methodNames, Map<String, String> fieldNames,
-            Set<String> shadows, Set<String> owners) {
+            Set<String> shadows, Set<String> owners, Map<String, String> conformed) {
 
+        /**
+         * 类型名总入口：先看「外来包私有类型的副本」，再把本族自己的类型换成宿主。
+         *
+         * <p>副本这一维是 {@link InnerClassConforming} 给的：合入字节里指向模组加载器包私有类型的引用，
+         * 全部改到宿主包里的那一份副本上，否则运行期就是跨加载器
+         * {@code IllegalAccessError: failed to access class …}（真机 {@code e1d30ef27}）。
+         */
         private String owner(String owner) {
-            return owner != null && owners.contains(owner) ? hostInternal : owner;
+            if (owner == null) {
+                return null;
+            }
+            String copied = conformed.get(owner);
+            if (copied != null) {
+                return copied;
+            }
+            return owners.contains(owner) ? hostInternal : owner;
         }
 
         private String methodName(String key, String fallback) {
@@ -1367,6 +1461,9 @@ public final class MixinMerge {
             for (String owner : owners) {
                 rewritten = rewritten.replace("L" + owner + ";", "L" + hostInternal + ";");
             }
+            for (Map.Entry<String, String> entry : conformed.entrySet()) {
+                rewritten = rewritten.replace("L" + entry.getKey() + ";", "L" + entry.getValue() + ";");
+            }
             return rewritten;
         }
 
@@ -1380,7 +1477,7 @@ public final class MixinMerge {
             String key = handle.getName() + handle.getDesc();
             boolean own = owners.contains(handle.getOwner());
             return new org.objectweb.asm.Handle(handle.getTag(),
-                    own ? hostInternal : handle.getOwner(),
+                    owner(handle.getOwner()),
                     own && methodNames.containsKey(key) ? methodNames.get(key) : handle.getName(),
                     descriptor(handle.getDesc()),
                     handle.isInterface());
@@ -1398,8 +1495,26 @@ public final class MixinMerge {
             return argument;
         }
 
+        /**
+         * 栈帧里的类型条目：数组形态（{@code [Lfoo;}）也要改，否则帧与描述符会指向两个不同的类型。
+         */
         private Object frameEntry(Object entry) {
-            return entry instanceof String name && owners.contains(name) ? hostInternal : entry;
+            if (!(entry instanceof String name)) {
+                return entry;
+            }
+            String mapped = conformed.get(name);
+            if (mapped != null) {
+                return mapped;
+            }
+            if (owners.contains(name)) {
+                return hostInternal;
+            }
+            String rewritten = name;
+            for (Map.Entry<String, String> conformedEntry : conformed.entrySet()) {
+                rewritten = rewritten.replace("L" + conformedEntry.getKey() + ";",
+                        "L" + conformedEntry.getValue() + ";");
+            }
+            return rewritten;
         }
     }
 
@@ -1506,7 +1621,7 @@ public final class MixinMerge {
                 super.visitMethodInsn(opcode, remap.hostInternal(), name, remap.descriptor(descriptor), isInterface);
                 return;
             }
-            super.visitMethodInsn(opcode, owner, name, remap.descriptor(descriptor), isInterface);
+            super.visitMethodInsn(opcode, remap.owner(owner), name, remap.descriptor(descriptor), isInterface);
         }
 
         /**
@@ -1531,9 +1646,12 @@ public final class MixinMerge {
 
         @Override
         public void visitLdcInsn(Object value) {
-            if (value instanceof Type constant && remap.owners().contains(constant.getInternalName())) {
-                super.visitLdcInsn(Type.getObjectType(remap.hostInternal()));
-                return;
+            if (value instanceof Type constant) {
+                String mapped = remap.owner(constant.getInternalName());
+                if (mapped != null && !mapped.equals(constant.getInternalName())) {
+                    super.visitLdcInsn(Type.getObjectType(mapped));
+                    return;
+                }
             }
             super.visitLdcInsn(value);
         }
