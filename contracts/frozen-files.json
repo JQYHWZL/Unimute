@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.400",
+  "frozenVersion" : "1.2.401",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "批 361j 并入 #821：身份族在模组加载器里父优先（ModClassLoader 走 HostClassLoader.identityOwned 同一个判据，宿主没有时用模组自带那份并打印 identity-class-from-mod），修掉「模组自带身份族同名类 ? 两个 Class ? 模组侧强转 ClassCastException」这条真没满足的需求；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java；挂 CLS-004",
-    "added" : [ "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java" ],
-    "changed" : [ ],
+    "reason" : "批 361j 再并入 #821 新头 4dce3397e：身份族回落改成进启动摘要（不再只打印一行身份类来自模组），并补反例用例（宿主确实没有该身份类时用模组自带那份且进摘要）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java（cabb14254ed9409ba7e0a2c691f0b743f7c0a37bb144c0298ce8d1a9d49118fe → ff9c513b41f755da7e3efcc19a2a5c545c96116115eba7956292732fff2e5016）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -1913,6 +1913,11 @@
     "added" : [ "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "批 361j 再并入 #821 新头 4dce3397e：身份族回落改成进启动摘要（不再只打印一行身份类来自模组），并补反例用例（宿主确实没有该身份类时用模组自带那份且进摘要）；新增 0 / 变更 1 / 移除 0；逐条变更 src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java；挂 CLS-004",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java（cabb14254ed9409ba7e0a2c691f0b743f7c0a37bb144c0298ce8d1a9d49118fe → ff9c513b41f755da7e3efcc19a2a5c545c96116115eba7956292732fff2e5016）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2270,7 +2275,7 @@
     "src/test/java/dev/unimute/host/ModByteResidueGateTest.java" : [ "aCleanProjectedClassIsPassedWithoutAnyRecord", "aMappedResidueIsRefusedWithClassMemberAndByteOffset", "aResidueIsNotPassedSilently", "aResidueTheTableDoesNotCoverIsNeverRefused", "anUncoveredSrgResidueIsRecordedAsAGapAndLoadingContinues", "describe", "reset", "theGateRefusesAnUnprojectedMappedNameWithEvidence", "theSameSrgResidueIsNotGappedOnceItsTableIsInstalled" ],
     "src/test/java/dev/unimute/host/ModClassLoaderAbsenceReasonTest.java" : [ "bothLayersReasonsSurviveInOneCry" ],
     "src/test/java/dev/unimute/host/ModClassLoaderExposureTest.java" : [ "loadedClassNamesIsTheWholeSetAndBytesComeFromTheSameJar", "unreadableArtifactFailsLoudlyInsteadOfReturningAnEmptySet" ],
-    "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java" : [ "identityClassWeDoNotProvideFallsBackToTheModsOwnCopy", "modCarriedFabricApiClassStillComesFromTheMod", "modCarriedIdentityInterfaceIsStillOurs" ],
+    "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java" : [ "identityClassTheHostProvidesIsNeverTakenFromTheMod", "identityClassWeDoNotProvideFallsBackAndThatLandsInTheAbandonedSummary", "modCarriedFabricApiClassStillComesFromTheMod", "modCarriedIdentityInterfaceIsStillOurs" ],
     "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java" : [ "theSameLibraryBundledByTwoParentsKeepsLoading", "twoTopLevelArtifactsWithTheSameModIdAreStillRefused" ],
     "src/test/java/dev/unimute/host/ModJarFileSystemsTest.java" : [ "aSecondLoaderReusesTheOpenFileSystemAndOnlyTheLastOneClosesIt", "sameUriIsResolvableTwiceWhileWeHoldItAndGoneAfterWeReleaseIt" ],
     "src/test/java/dev/unimute/host/ModMappingProjectionTest.java" : [ "aMojmapTypeInsideTheClassIsRewrittenToIntermediaryWhenTheTableIsInstalled", "reset", "thePropertyPathAlsoProjectsAndSaysWhichSourceWon", "withoutAnyTableTheSummarySaysSoAndTheAbsenceIsRecorded" ],
@@ -3936,7 +3941,7 @@
     "sha256" : "a8201fccbc03e8a54f730f7b7ecf11811142937b4e04befad407c0b566eafc9a"
   }, {
     "path" : "src/test/java/dev/unimute/host/ModClassLoaderIdentityOwnershipTest.java",
-    "sha256" : "cabb14254ed9409ba7e0a2c691f0b743f7c0a37bb144c0298ce8d1a9d49118fe"
+    "sha256" : "ff9c513b41f755da7e3efcc19a2a5c545c96116115eba7956292732fff2e5016"
   }, {
     "path" : "src/test/java/dev/unimute/host/ModIdDuplicateVersusBundledLibraryTest.java",
     "sha256" : "bac76f4a262b5625359bf1623586b20d53ef85abf8287574bada46e8811ff0ed"
