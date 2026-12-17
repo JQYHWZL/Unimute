@@ -423,7 +423,7 @@ public final class MixinMerge {
 
         InnerClassConforming.Result conformed = InnerClassConforming.conform(
                 hostInternal, scannedSources(tree), scannedMembers(tree, emittedMethods, closure, inits),
-                modClasses, hostClasses);
+                modClasses, hostClasses, tree.owners());
         Map<String, String> conformedNames = Map.of();
         if (conformed instanceof InnerClassConforming.Refused refused) {
             return new Refused(TransformRejectionCode.valueOf(refused.code()), refused.reason());
