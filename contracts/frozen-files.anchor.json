@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "d65f5114763e718250e0cacd37cb2d3fd07dc7d94035b299e89294270e8785af",
+  "sha256" : "d54de5d3463cb28c504427983b8129d4101dc97157f5304b1f073fc4338ffe41",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "#834：生成器不许把仓库当缺省输出目录——forge_patch_census.py 去掉 --out 的仓库缺省、不给就退 2、--in-place 才是显式写回，另加 HandoffOutputStaysOutOfRepoTest（四向判据，CI 可跑）与 README 一节；新增 1 / 变更 0 / 移除 0；逐条新增 src/test/java/dev/unimute/host/HandoffOutputStaysOutOfRepoTest.java；挂 CLS-004",
-  "chainVersion" : "1.2.408"
+  "lastChangeReason" : "361x 并入三件事（逐条分开）：一 #856 编译视图的 AW 第二路输入（CompileView --aw + AccessWidenerEngine + fabric-renderer-indigo.accesswidener 9 行 8 条声明 + CompileViewAccessWidenerTest），并落 build.gradle 三处接线（inputs.files 加 awListFile、args 追加 --aw、doFirst 打 compile-view aw=… exists=…）；本机编译自证 aw.declarations=8 aw.applied=7，并写明这些是构建期诊断码（不进三张表）；二 build.gradle 加 testImplementation com.electronwill.night-config:toml:3.6.4（core 同坐标的 toml 后端，不加 vendored files，compileOnly + pin 不动）；三 build.gradle 变了要重算 loader 摘要，contracts/compat.json 由 CompatContract.write 重出（verify problems=[]）；新增 1 / 变更 2 / 移除 0；逐条新增 src/test/java/dev/unimute/host/CompileViewAccessWidenerTest.java；逐条变更 build.gradle、contracts/compat.json；挂 CLS-004",
+  "chainVersion" : "1.2.412"
 }

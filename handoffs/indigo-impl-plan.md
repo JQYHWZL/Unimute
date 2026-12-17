@@ -50,6 +50,35 @@
 
 两笔各自 `compileJava` 绿、各自 PR。阶段②剩 `SpriteFinderImpl` 三件（`MaterialViewImpl/MaterialFinderImpl/RenderMaterialImpl/ColorHelper` 因编译依赖提前到 1a）。
 
+**第二笔又发现两条引用边（2026-12-17 记）**：
+
+- `MutableQuadViewImpl:63,148` 引 `IndigoRenderer.MATERIAL_STANDARD` → **阶段③的 `IndigoRenderer` 也是 1a 的编译依赖**，随第二笔进树（6 成员，只依赖 `MeshBuilderImpl`/`MaterialFinderImpl`/`Renderer`/`class_2960`，不含 AO 与渲染上下文）；
+- `api/renderer/v1/render/RenderContext` 的 `hasTransform`/`isFaceCulled`/`itemTransformationMode` 上游是 **default**，我们此前写成 abstract → 模组调用即 `AbstractMethodError`；同批改回上游原文（`true`/`false`/`class_811.field_4315`），并把 `BakedModelConsumer.accept(model,state)` 从 default 改回 abstract。
+
+判据工具：`tools/classgate/shims/fabric/check_modifiers.py`（abstract/default/static 与上游基准逐成员对照）。
+
+
+
+**进度（2026-12-17）**：阶段① 12 类、阶段② 7 类**已全部进树并合入 main**（unimute#845/#847/#849/#852/#855）。
+阶段③ 已进 13 个名字：`aocalc/AoConfig`、`AoFace`(+`$Vertex2Float`/`$WeightFunction`)、`AoFaceData`、`AoVertexClampFunction`、`VanillaAoHelper`(**未进，见下**)、`Indigo`(+`$1`)、`IndigoMixinConfigPlugin`、`render/AbstractRenderContext`、`RendererAccessImpl`、`VanillaModelEncoder`、`IndigoRenderer`。
+
+**阶段③ 剩余类的可达性表（2026-12-17，常量池实扫 + 编译器实录）**
+
+| 类 | 引到的 MC 类型（常量池实扫） | 要 AW | 真计算 | 结论 |
+| --- | --- | --- | --- | --- |
+| `aocalc/VanillaAoHelper` | `class_1920` `class_2338` `class_2350` `class_2680` `class_778` | **要**：`class_778.method_3364(...)` 索引里 private（编译器实录） | 否 | 等 AW 通道 |
+| `aocalc/AoCalculator`(+`$1`) | `class_1920` `class_1944` `class_2338` `class_2338$class_2339` `class_2350` `class_2680` `class_3532` `class_761` `class_778` `class_778$class_780` | **要**：`class_778$class_780` 私有嵌套（编译器实录 70/94 行）+ 依赖 `VanillaAoHelper`（175 行） | 部分 | 与上一行同链，一起补 |
+| `render/AbstractBlockRenderContext`(+`$1`/`$2`/`$BakedModelConsumerImpl`) | `class_1920` `class_1921` `class_2338` `class_2338$class_2339` `class_2350` `class_2680` `class_4588` `class_761` `class_811`（子类另有 `class_1087`） | 未验 | **是**（`class_4588` 顶点消费者 + 光照/变换模式） | 等运行期判据（iris `@Mixin(targets=…)` 目标） |
+
+**扫描的能力边界**（写下来防止过度解读）：`tools/classgate/classfile.py` 的 `refs` 只给**类级**引用，看不到成员的 access，也看不到 `InnerClasses` 里声明的 private 嵌套——所以「要 AW」这一列的依据是**编译器原文**，不是扫描推断；扫描只用来证明「引到了哪个原版类」。
+
+**仍欠两类**：
+
+- `aocalc/VanillaAoHelper`：`class_778.method_3364(...)` 在索引 jar 里是 `private`，上游靠自带 AW 放宽。原文已收进 `tools/classgate/shims/fabric/aw/`，等编译视图放宽通道（`UNIM-187`）。
+- `render/AbstractBlockRenderContext`(+`$1`/`$2`/`$BakedModelConsumerImpl`)、`aocalc/AoCalculator`(+`$1`)：真计算且前者是 iris 的 `@Mixin(targets=…)` 目标，**需要有运行期判据时才做**。
+
+**同批修掉的既有缺陷**（均不是本次移植带来）：`QuadEmitter.sprite(int,int,class_241)` 与 `RenderContext.hasTransform/isFaceCulled/itemTransformationMode` 上游是 `default` 而我们写成 `abstract`（运行期 `AbstractMethodError`）；`BakedModelConsumer.accept(model,state)` 反向；`Indigo` 两处 `catch (IOException)` 只打日志（SC002）。判据工具 `tools/classgate/shims/fabric/check_modifiers.py`。
+
 **离渲染生效还有多远**：本阶段只让「四边形能被编码成顶点数据」这件事有实现；**渲染仍不生效**——
 `AbstractBlockRenderContext` 还不存在（阶段③），Indigo 的 `Renderer` 实例（`IndigoRenderer`）也还没有，所以此时任何 Fabric 模型仍然走不到我们的编码器。
 
