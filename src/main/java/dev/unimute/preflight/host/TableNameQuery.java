@@ -46,10 +46,15 @@ final class TableNameQuery implements NameQuery {
         for (Path path : tables) {
             try {
                 query.entries.add(new Entry(path, HostNameMappings.fromTinyV2AllPairs(path)));
-            } catch (IOException | RuntimeException unreadableTable) {
-                // 读不出来是一种答案，不是崩溃：一次启动要把「缺哪几张表」的全貌交出去。
-                query.unreadable.add(path + "：" + unreadableTable.getClass().getSimpleName()
-                        + (unreadableTable.getMessage() == null ? "" : " " + unreadableTable.getMessage()));
+            } catch (IOException unreadableTable) {
+                // 读不出来是一种答案，不是崩溃（open 不许抛），但**必须同时进拒绝记录**：
+                // 只塞进本地 list 就是静默处理——SC002 与 uniform-lint 都这么判，而且判得对：
+                // 台账没有这一行，报表就只剩「没有表」，看不出「哪张表坏了」。
+                String detail = path + "：" + unreadableTable.getClass().getSimpleName()
+                        + (unreadableTable.getMessage() == null ? "" : " " + unreadableTable.getMessage());
+                dev.unimute.host.HostBridge.recordGap(
+                        TABLE_UNREADABLE, path.toString(), detail, dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
+                query.unreadable.add(detail);
             }
         }
         return query;
