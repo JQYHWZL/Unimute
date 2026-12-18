@@ -20,11 +20,15 @@ class VersionTableLayersTest {
     @Test
     void layerOrderIsSharedThenPartition() {
         List<java.nio.file.Path> layers = VersionTableLayers.layerDirectories("1.21.1", "maps");
-        assertEquals(2, layers.size(), "叠层只有两层：shared 与分区");
-        assertEquals("libs/version-tables/shared/maps", layers.get(0).toString().replace('\\', '/'),
+        assertEquals(3, layers.size(), "maps 这一线有三层：shared、分区、旧层 libs/maps");
+        assertEquals("libs/version-tables/shared/maps", layers.get(0).toString().replace('\', '/'),
                 "第一层必须是 shared（共用先铺，分区再覆盖）");
-        assertEquals("libs/version-tables/1.21.1/maps", layers.get(1).toString().replace('\\', '/'),
+        assertEquals("libs/version-tables/1.21.1/maps", layers.get(1).toString().replace('\', '/'),
                 "第二层必须是分区自己");
+        assertEquals("libs/maps", layers.get(2).toString().replace('\', '/'),
+                "第三层是旧层：1.20.1 的表还在 libs/maps（冻结不变量不许搬），只能垫在最底下");
+        assertEquals(2, VersionTableLayers.layerDirectories("1.21.1", "at").size(),
+                "别的分类线没有旧层：libs/maps 里只有映射表");
     }
 
     @Test
