@@ -73,8 +73,7 @@ class RefusalTemplateFillTest {
                 .user()
                 .orElseThrow();
 
-        String text = String.join("
-", user.lines());
+        String text = String.join("\n", user.lines());
         assertFalse(text.contains("{"), "玩家面绝不许出现 {…}：" + text);
         assertEquals(3, user.lines().size(), "三段仍在（填不满退通用句，不退场）：" + text);
         assertTrue(text.contains(RefusalTemplate.NEUTRAL_CAUSE), "原因段退到通用句：" + text);
@@ -96,8 +95,7 @@ class RefusalTemplateFillTest {
                 .user()
                 .orElseThrow();
 
-        assertTrue(String.join("
-", user.lines()).contains("touhou_little_maid"), user.lines().toString());
+        assertTrue(String.join("\n", user.lines()).contains("touhou_little_maid"), user.lines().toString());
     }
 
     @Test

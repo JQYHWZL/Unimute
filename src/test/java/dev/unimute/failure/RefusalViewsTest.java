@@ -90,8 +90,7 @@ class RefusalViewsTest {
                 .user()
                 .orElseThrow();
 
-        String text = String.join("
-", user.lines());
+        String text = String.join("\n", user.lines());
         assertFalse(text.contains("class_"), "定位里不许出现内部类名：" + text);
         assertFalse(text.contains("#"), "定位里不许出现「类#成员」定位：" + text);
         assertEquals(3, user.lines().size(), "丢掉对象之后三段仍在：" + text);
