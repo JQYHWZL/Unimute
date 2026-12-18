@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.unimute.contract.ClauseRegistry;
+import dev.unimute.corpus.RealCorpus;
 import dev.unimute.failure.FailureKind;
 import dev.unimute.schema.JsonSchemaLite;
 import dev.unimute.testsupport.HostViews;
@@ -37,15 +38,21 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <p>四条断言：落盘 trace 与现场重跑逐字节一致；同一制品两次运行相同；
  * 改一个契约无关字段（描述/显示名）trace 不变；改一个契约相关字段（模组标识）比对器指向 events 的第一处分歧。
- * 真实制品本身不入库，语料缺失时跳过；`UNIMUTE_REAL_MODS_STRICT=1` 时**失败**（经 {@link #requireCorpus}，
+ * 真实制品本身不入库，语料目录由 `UNIMUTE_MC_CORPUS_1_21_1` 指；CI 本轮没有它，缺席时带
+ * `CORPUS_ABSENT family=neoforge-trace` 痕迹跳过（经 {@link RealCorpus#skipAbsent1211}，
  * 不是 abort——abort 在 Gradle 里记成 skipped，「没跑」会被读成「通过」）。
  */
 class RealArtifactTraceTest {
 
     private static final Path REPOSITORY_ROOT = ClauseRegistry.resolveRepositoryRoot();
-    private static final Path CORPUS = Path.of(System.getProperty("user.home"), ".capy", "work", "round4", "mods");
+    /** 1.21.1 语料：CI 本轮没有它，缺席时带痕迹跳过（{@code family=neoforge-trace cases=5}）。 */
+    private static Path requireCorpus1211() {
+        if (!RealCorpus.has1211()) {
+            RealCorpus.skipAbsent1211("neoforge-trace", 5);
+        }
+        return RealCorpus.corpus1211();
+    }
     private static final Path TRACE_DIR = REPOSITORY_ROOT.resolve("records/round8/traces");
-    private static final boolean STRICT = "1".equals(System.getenv("UNIMUTE_REAL_MODS_STRICT"));
 
     private static final String CLOTH_CONFIG = "cloth-config-15.0.140-neoforge.jar";
     private static final String FERRITE = "ferritecore-7.0.3-fabric.jar";
@@ -173,10 +180,7 @@ class RealArtifactTraceTest {
     }
 
     private static Path corpusJar(String artifact) {
-        Path jar = CORPUS.resolve(artifact);
-        boolean present = Files.isRegularFile(jar);
-        requireCorpus(present, jar);
-        return jar;
+        return RealCorpus.requireArtifact(requireCorpus1211(), artifact);
     }
 
     private static List<Path> traceFiles() throws IOException {
@@ -186,28 +190,9 @@ class RealArtifactTraceTest {
         }
         for (Path file : files) {
             String artifact = JsonSchemaLite.readJson(file).path("artifact").asText("");
-            requireCorpus(Files.isRegularFile(CORPUS.resolve(artifact)), CORPUS.resolve(artifact));
+            RealCorpus.requireArtifact(requireCorpus1211(), artifact);
         }
         return files;
-    }
-
-    /**
-     * 语料缺席时的唯一出口：宽容模式跳过，**严格模式失败**。
-     *
-     * <p>此前两处都写 {@code Assumptions.assumeTrue(present || !STRICT, …)}——严格模式下也是
-     * {@code TestAbortedException}，Gradle 记成 skipped。于是「设了 STRICT 想抓语料缺失」的人
-     * 拿到一片绿，读到的却是「没跑」，而不是「跑了、缺东西」。这正是我们自己禁止的形态：
-     * 「没跑」不许被读成「通过」。
-     */
-    private static void requireCorpus(boolean present, Path where) {
-        if (present) {
-            return;
-        }
-        if (STRICT) {
-            Assertions.fail("真实制品语料缺失: " + where + "（UNIMUTE_REAL_MODS_STRICT=1）——"
-                    + "严格模式下缺席是失败，不是跳过");
-        }
-        Assumptions.assumeTrue(false, "真实制品语料缺失: " + where);
     }
 
     /** 打一个「补丁 jar」：只改一个条目，其余字节与顺序保持不变，文件名与原件相同。 */
