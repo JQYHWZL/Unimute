@@ -182,9 +182,26 @@ public final class ProgrammaticDonors {
     static final String FORCED_POSE = "forcedPose";
     static final String FORCED_POSE_DESCRIPTOR = "Lnet/minecraft/class_4050;";
 
+    /** 目标原版类内部名：{@code ExperienceOrb}（{@code class_1303}）。 */
+    static final String EXPERIENCE_ORB_TARGET = "net/minecraft/class_1303";
+
+    /**
+     * 字段<b>替换</b>的 donor 标签：同一个槽、同一个描述符，只是把声明换成上游那份。
+     *
+     * <p>Forge 会放宽原版字段的访问标志（这里是 {@code private int} → {@code public int}），
+     * 而在我们宿主里 {@code private} 那条照样在类上——不放宽，模组按 Forge 编译的 {@code GETFIELD}
+     * 在第一次访问就是 {@code IllegalAccessError}。字段没有体，「替换」换的就是访问标志/签名/常量值。
+     */
+    public static final String EXPERIENCE_ORB_EXPERIENCE = "dev/unimute/patch/donor/ExperienceOrbExperienceFieldDonor";
+
+    /** 上游那个字段的名字与描述符，以及上游放宽后的访问标志（{@code public}）。 */
+    static final String EXPERIENCE = "field_6159";
+    static final String EXPERIENCE_DESCRIPTOR = "I";
+    static final int EXPERIENCE_ACCESS = Opcodes.ACC_PUBLIC;
+
     private static final List<String> LABELS = List.of(
             ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ARGUMENT_TYPE_INFOS,
-            SERVER_TICK_TIME, HOPPER_LAST_UPDATE, PLAYER_FORCED_POSE,
+            SERVER_TICK_TIME, HOPPER_LAST_UPDATE, PLAYER_FORCED_POSE, EXPERIENCE_ORB_EXPERIENCE,
             CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK);
 
     private ProgrammaticDonors() {}
@@ -221,6 +238,9 @@ public final class ProgrammaticDonors {
         }
         if (PLAYER_FORCED_POSE.equals(label)) {
             return Optional.of(playerForcedPose());
+        }
+        if (EXPERIENCE_ORB_EXPERIENCE.equals(label)) {
+            return Optional.of(experienceOrbExperience());
         }
         if (CAPABILITY_ENTITY.equals(label)) {
             return Optional.of(capabilityDonor(CAPABILITY_ENTITY, "forEntity"));
@@ -529,6 +549,20 @@ public final class ProgrammaticDonors {
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
                 PLAYER_FORCED_POSE, null, "java/lang/Object", null);
         writer.visitField(Opcodes.ACC_PRIVATE, FORCED_POSE, FORCED_POSE_DESCRIPTOR, null, null).visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /**
+     * 字段替换 donor：声明上游那份访问标志，字段名与描述符与目标类里那条逐字相同。
+     *
+     * <p>装配器只按「名字 + 描述符」找到目标类里那条既有字段，再把声明换成这里的——<b>不会新增一个槽</b>。
+     */
+    static byte[] experienceOrbExperience() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                EXPERIENCE_ORB_EXPERIENCE, null, "java/lang/Object", null);
+        writer.visitField(EXPERIENCE_ACCESS, EXPERIENCE, EXPERIENCE_DESCRIPTOR, null, null).visitEnd();
         writer.visitEnd();
         return writer.toByteArray();
     }
