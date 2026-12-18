@@ -392,7 +392,7 @@ public final class LoaderPipeline {
      * <p>本字段必须声明在用到它的字段之前：字段初始化按声明顺序执行。
      */
     private final MappingProfile profile =
-            MappingProfile.requireForVersion(dev.unimute.convert.TargetVersion.TARGET_MINECRAFT);
+            MappingProfile.requireForVersion(dev.unimute.versions.Versions.minecraft());
 
     // 运行期命名空间按**目标版本**的档案给（制品自己的版本声明由转换器逐件判）。
     private TargetProjection targetProjection = TargetProjection.shared(profile);
