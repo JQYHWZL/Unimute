@@ -22,6 +22,9 @@ import java.util.Optional;
  */
 public final class RefusalViews {
 
+    /** 内部类名形态：出现在玩家视图里就说明我们没把话说成人话。 */
+    private static final java.util.regex.Pattern CLASS_NAME = java.util.regex.Pattern.compile("class_\\d+");
+
     /** 用户视图固定三段，顺序固定：原因 → 定位 → 动作。 */
     public record User(String reason, String where, String action) {
 
@@ -55,6 +58,22 @@ public final class RefusalViews {
 
     /** 一次渲染的结果。{@code user} 为空表示这个码还没登记人话（开发者视图仍然给出）。 */
     public record Both(Optional<User> user, Developer developer) {}
+
+    /**
+     * 玩家看到的「定位」只能是人能认的东西（模组 id、界面名）。带 {@code #}（{@code 类#成员} 形态）或
+     * {@code class_NNN} 的一律当「说不清」处理：**宁可不给对象，也不把内部名漏给玩家。**
+     *
+     * <p>为什么不是「过滤掉内部名、剩下照说」：那样会得到半句话（"在 里找不到"），比不说更糟。
+     */
+    private static String userSubject(String subject) {
+        if (subject.isBlank()) {
+            return "";
+        }
+        if (subject.contains("#") || CLASS_NAME.matcher(subject).find()) {
+            return "";
+        }
+        return subject;
+    }
 
     /** 「这是谁的问题」的五句：由 {@link CodeLabels.Owner} 决定，渲染器不按码名特判。 */
     private static String ownerPhrase(CodeLabels.Owner owner) {
@@ -114,25 +133,50 @@ public final class RefusalViews {
      */
     public static Both of(
             String code, String subject, String detail, String evidence, java.util.Map<String, String> facts) {
+        return CodeLabels.of(code)
+                .map(label -> of(label, subject, detail, evidence, facts))
+                .orElseGet(() -> of(null, subject, detail, evidence, facts, code));
+    }
+
+    /**
+     * 直接吃一份标签：**唯一**的渲染实现，也是「161 换数据源」与「用例喂带占位符的模板」的入口。
+     *
+     * <p>{@code label} 为空表示这个码还没登记人话：开发者视图照给，用户视图缺席（不编）。
+     *
+     * @param label 码表里那一行；只有这里会读它的 {@code player}/{@code fix}/{@code owner}/{@code clause}
+     */
+    public static Both of(
+            CodeLabels.Label label, String subject, String detail, String evidence,
+            java.util.Map<String, String> facts) {
+        String code = label == null ? "" : label.code();
+        return of(label, subject, detail, evidence, facts, code);
+    }
+
+    private static Both of(
+            CodeLabels.Label label, String subject, String detail, String evidence,
+            java.util.Map<String, String> facts, String code) {
         String evidenceText = evidence.isBlank() ? "（产出点未附证据）" : evidence;
-        Optional<CodeLabels.Label> label = CodeLabels.of(code);
-        CodeLabels.Owner owner = label.map(CodeLabels.Label::owner).orElse(CodeLabels.Owner.LOADER_DEFECT);
+        CodeLabels.Owner owner = label == null ? CodeLabels.Owner.LOADER_DEFECT : label.owner();
         RefusalTemplate.Filled filled = RefusalTemplate.fill(
-                label.map(CodeLabels.Label::player).orElse(""),
-                label.map(CodeLabels.Label::fix).orElse(""),
+                label == null ? "" : label.player(),
+                label == null ? "" : label.fix(),
                 facts,
                 owner);
         Developer developer = new Developer(
                 code,
                 subject,
                 owner.name(),
-                label.map(CodeLabels.Label::clause).orElse("-"),
+                label == null ? "-" : label.clause(),
                 detail,
                 evidenceText,
                 suggestion(owner),
                 filled.templateNote().orElse(""));
-        String where = subject.isBlank() ? ownerPhrase(owner) : ownerPhrase(owner) + "：" + subject;
-        Optional<User> user = label.map(found -> new User(filled.reason(), where, filled.action()));
+        String where = userSubject(subject).isEmpty()
+                ? ownerPhrase(owner)
+                : ownerPhrase(owner) + "：" + userSubject(subject);
+        Optional<User> user = label == null
+                ? Optional.empty()
+                : Optional.of(new User(filled.reason(), where, filled.action()));
         return new Both(user, developer);
     }
 }
