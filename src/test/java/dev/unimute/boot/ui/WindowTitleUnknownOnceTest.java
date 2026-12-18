@@ -17,12 +17,24 @@ import org.junit.jupiter.api.Test;
  */
 class WindowTitleUnknownOnceTest {
 
+    /** 产品真实形态：`versionString` 已经把 `- unknown` 折掉，标题里只剩一个 unknown 与原因段。 */
+    @Test
+    void theProductFormCarriesExactlyOneUnknownAndKeepsTheReason() {
+        String productForm = "Unimute unknown (1.20.1) / no packaged version or build stamp";
+
+        String title = BootProgress.windowTitle(productForm);
+
+        assertEquals(productForm, title, "已折好的形态不许再被改写");
+        assertEquals(1, countUnknown(title), "unknown 只许出现一次：" + title);
+        assertTrue(title.contains("no packaged version or build stamp"), "原因段不许被折掉：" + title);
+    }
+
+    /** 兜底：万一哪条路径仍带着重复的那半截，窗口标题这一层也要把它折成一个。 */
     @Test
     void duplicatedUnknownIsFoldedToOneAndKeepsTheReason() {
         String title = BootProgress.windowTitle(
                 "Unimute unknown (1.20.1) - unknown / no packaged version or build stamp");
 
-        assertEquals("Unimute unknown (1.20.1) - no packaged version or build stamp", title);
         assertEquals(1, countUnknown(title), "unknown 只许出现一次：" + title);
         assertTrue(title.contains("no packaged version or build stamp"), "原因不许被折掉：" + title);
     }
