@@ -22,6 +22,9 @@ import java.util.Optional;
  */
 public final class RefusalViews {
 
+    /** 内部类名形态：出现在玩家视图里就说明我们没把话说成人话。 */
+    private static final java.util.regex.Pattern CLASS_NAME = java.util.regex.Pattern.compile("class_\\d+");
+
     /** 用户视图固定三段，顺序固定：原因 → 定位 → 动作。 */
     public record User(String reason, String where, String action) {
 
@@ -55,6 +58,22 @@ public final class RefusalViews {
 
     /** 一次渲染的结果。{@code user} 为空表示这个码还没登记人话（开发者视图仍然给出）。 */
     public record Both(Optional<User> user, Developer developer) {}
+
+    /**
+     * 玩家看到的「定位」只能是人能认的东西（模组 id、界面名）。带 {@code #}（{@code 类#成员} 形态）或
+     * {@code class_NNN} 的一律当「说不清」处理：**宁可不给对象，也不把内部名漏给玩家。**
+     *
+     * <p>为什么不是「过滤掉内部名、剩下照说」：那样会得到半句话（"在 里找不到"），比不说更糟。
+     */
+    private static String userSubject(String subject) {
+        if (subject.isBlank()) {
+            return "";
+        }
+        if (subject.contains("#") || CLASS_NAME.matcher(subject).find()) {
+            return "";
+        }
+        return subject;
+    }
 
     /** 「这是谁的问题」的五句：由 {@link CodeLabels.Owner} 决定，渲染器不按码名特判。 */
     private static String ownerPhrase(CodeLabels.Owner owner) {
@@ -131,7 +150,9 @@ public final class RefusalViews {
                 evidenceText,
                 suggestion(owner),
                 filled.templateNote().orElse(""));
-        String where = subject.isBlank() ? ownerPhrase(owner) : ownerPhrase(owner) + "：" + subject;
+        String where = userSubject(subject).isEmpty()
+                ? ownerPhrase(owner)
+                : ownerPhrase(owner) + "：" + userSubject(subject);
         Optional<User> user = label.map(found -> new User(filled.reason(), where, filled.action()));
         return new Both(user, developer);
     }
