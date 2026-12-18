@@ -74,7 +74,8 @@ class HostPatchDumpTest {
     void aRealRewritePrintsChangedTrueWithTwoDifferentFingerprints(@TempDir Path directory)
             throws Exception {
         System.setProperty(HostPatchDump.PROPERTY, directory.toString());
-        StaticMemberPatch.install(List.of(new ForgeCapabilityMembers()));
+        StaticMemberPatch.install(List.of(
+                new ForgePatchMembers(label -> ProgrammaticDonors.bytes(label).orElse(null))));
         byte[] input = emptyClass(ENTITY);
 
         String printed = captureOut(() -> StaticMemberPatch.apply(ENTITY, input));

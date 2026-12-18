@@ -4380,5 +4380,29 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/contract/GateSelfProofTest.java" ],
     "removed" : [ ],
     "reason" : "CLS-016 样本仓库夹具改两处：变更 src/test/java/dev/unimute/contract/GateSelfProofTest.java 让样本仓库的重算理由点名冻结侧证据夹具 src/test/resources/sample-evidence.json（否则门禁在删除声明之前就先按「理由未点名任何变动路径」拒绝，用例验到的就不是删除声明那道闸），并让新用例的理由引用样本仓库里真实登记的 CLS-012。新增 0、变更 1、移除 0。"
+  }, {
+    "seq" : 398,
+    "version" : "1.2.425",
+    "manifestSha256" : "4fb5ed90ffb3b43265ba131322ac89672e81fdc6a07c1768ad5fce73b6d94cd7",
+    "anchorSha256" : "e1ca6fd38748f5c9bd7436b5c6f8f837880967e5d1423623079ffd036bebd3f7",
+    "previousEntrySha256" : "6f031a436bc2662ddca0e69b25ce527470191ea0fbedf17802eac99e001ca345",
+    "commit" : "0e7b0a7a2fa662f58d5aa3cc61811a5c0c396697",
+    "parentCommit" : "f7b4712e7f71e065a461103bb592ffe0eb2b8d29",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "CLS-016 测试面棘轮随 #843 下调：变更 contracts/test-ratchet.json——dev/unimute/host/patch 的 ForgeCapabilityMembersTest 整体移除，它的四条断言（theFourRecipesLandOnTheTwoRootClassesAndNothingElse、aSecondPatchOnAnAlreadyPatchedClassIsRefused、bothPatchesSurviveOneInstallAndTheCapabilityOneSurvivesAlone、anEmptyPatchListInstallsNothingSoVanillaBytesStayUntouched）随之消失，去向不是丢账：能力配方并进 ForgeVanillaPatchTable 之后，配方与根类的对应落在 CapabilityRecipesSourceTest#theMirrorAndTheProductTablePickTheSameRows，空补丁列表不动原版字节落在 CapabilityPatchByteShapeTest#zeroModsInstallNothingAndTheVanillaBytesComeBackUntouched，重复安装与本例存活落在 ItemStackCapabilityMemberTest 与 HostPatchDumpTest 的既有四例；同笔按生成器实测登记 #873 与 #875 已合入的新用例名与文件数。新增 0、变更 1、移除 0。"
+  }, {
+    "seq" : 399,
+    "version" : "1.2.426",
+    "manifestSha256" : "5e3e4f4356fde0d593fdf7f804d6ae257edee40d112f493d84ce6bb32af30221",
+    "anchorSha256" : "6cdde0f2863f5a7a8c809280231f730b32729ee43bf3e5c6879daaca91beb76a",
+    "previousEntrySha256" : "8a5e3c955f4c293eca57431afbd0dad300af9a2fbcbe12a491dc1fc62638bbb9",
+    "commit" : "756a76792a0aa477d61e998063e528f6f5aef94c",
+    "parentCommit" : "19f3080cb00f00d035cc968e8475395ba1b850ab",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java" ],
+    "removed" : [ ],
+    "reason" : "CLS-016 新码连带的两道登记闸：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 把 HOST_INDEX_TARGET_ABSENT 补进独立清单（那张清单不与枚举同源，正是它有用的原因），变更 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java 按规矩把「登记先于产出」钉住并写明撤钉条件——产出点是 187 的投影校验，落地即撤。新增 0、变更 2、移除 0。"
   } ]
 }

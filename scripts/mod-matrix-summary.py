@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""随机模组矩阵：50 组结论 → 一张表 + 两栏聚合。
+
+用户口径（2026-12-18）：**不许只给总通过率**。所以这里按「结局」与「首帧码」各给一张计数表，
+`UNVERIFIED`（未取到）单独一栏——它既不是通过也不是失败，混进任何一个数里都是撒谎。
+
+用法：
+  python3 scripts/mod-matrix-summary.py --dir matrix --out reports/mod-matrix-<head>.md \
+      [--expect 50] [--head <sha>] [--seed <seed>]
+"""
+import argparse
+import glob
+import json
+import os
+import sys
+from collections import Counter
+
+VERDICT_ORDER = ["RAN_HANDOVER", "REFUSED", "CRASHED", "UNVERIFIED"]
+
+
+def load(dir_path):
+    records = []
+    for path in sorted(glob.glob(os.path.join(dir_path, "*.json"))):
+        name = os.path.basename(path)
+        if not name.split(".")[0].isdigit():
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                record = json.load(handle)
+        except (OSError, json.JSONDecodeError) as error:
+            record = {"group": int(name.split(".")[0]), "verdict": "UNVERIFIED",
+                      "outcome_detail": f"json-unreadable:{type(error).__name__}", "first_frame_code": None,
+                      "culprit": None, "elapsed_seconds": None,
+                      "injection": {"applied": None, "located": None, "refused": None, "classes": None},
+                      "atlas_cycle_max": 0, "spawn": {"monotonic": False, "last": None}}
+        record.setdefault("group", int(name.split(".")[0]))
+        records.append(record)
+    records.sort(key=lambda r: r.get("group", 0))
+    return records
+
+
+def cell(value):
+    if value is None or value == "":
+        return "—"
+    text = str(value).replace("|", "\\|")
+    return text if len(text) <= 120 else text[:117] + "…"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dir", default="matrix")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--expect", type=int, default=50)
+    parser.add_argument("--head", default=None)
+    parser.add_argument("--seed", default=None)
+    parser.add_argument("--per-group", type=int, default=20)
+    args = parser.parse_args()
+
+    records = load(args.dir)
+    if not records:
+        print(f"MATRIX_SUMMARY_FAILED kind=no-json dir={args.dir}", file=sys.stderr)
+        return 3
+
+    provenance = {}
+    provenance_path = os.path.join(args.dir, "provenance.json")
+    if os.path.isfile(provenance_path):
+        try:
+            with open(provenance_path, "r", encoding="utf-8") as handle:
+                provenance = json.load(handle)
+        except (OSError, json.JSONDecodeError):
+            provenance = {}
+
+    counts = Counter(record.get("verdict") for record in records)
+    code_counts = Counter()
+    for record in records:
+        verdict = record.get("verdict")
+        code = record.get("refusal_code") if verdict == "REFUSED" else record.get("first_frame_code")
+        if verdict in ("REFUSED", "CRASHED") and code:
+            code_counts[(verdict, code)] += 1
+    culprit_counts = Counter(
+        (record.get("culprit") or {}).get("artifact")
+        for record in records if (record.get("culprit") or {}).get("artifact")
+    )
+
+    seed = args.seed or (records[0].get("seed") if records else None)
+    lines = []
+    lines.append(f"# 随机模组矩阵：{len(records)} / {args.expect} 组")
+    lines.append("")
+    lines.append(f"- head：`{args.head or (records[0].get('head') or 'unknown')}`")
+    lines.append(f"- seed：`{seed}`　每组：{args.per_group} 件")
+    if provenance:
+        for key in ("ci_run_id", "ci_run_url", "entry_artifact", "entry_jar_sha256",
+                    "loader_dist_artifact", "loader_dist_sha256", "corpus_manifest_sha256"):
+            if provenance.get(key):
+                lines.append(f"- {key}：`{provenance[key]}`")
+    missing = args.expect - len(records)
+    if missing > 0:
+        lines.append(f"- **缺 {missing} 组**：这些组连结论文件都没有，按「未取到」处理，不在下面任何一栏的分子里")
+    lines.append("")
+    lines.append("判据：`RAN_HANDOVER` = 有 `handover=` + 单轮 atlas ≥ 12 + 出生区单调（或既有世界进档）三件同时成立；"
+                 "`REFUSED` 带码；`CRASHED` 带首帧第一行与第一处 `at mod:`；`UNVERIFIED` = 未取到（没跑起来/超时/取件失败）。")
+    lines.append("")
+
+    # ---- 聚合一：按结局
+    lines.append("## 按结局聚合")
+    lines.append("")
+    lines.append("| 结局 | 组数 | 占比 |")
+    lines.append("| --- | --- | --- |")
+    for verdict in VERDICT_ORDER:
+        got = counts.get(verdict, 0)
+        lines.append(f"| {verdict} | {got} | {got * 100.0 / len(records):.1f}% |")
+    others = {k: v for k, v in counts.items() if k not in VERDICT_ORDER}
+    for verdict, got in sorted(others.items(), key=lambda item: str(item[0])):
+        lines.append(f"| {verdict} | {got} | {got * 100.0 / len(records):.1f}% |")
+    lines.append("")
+
+    # ---- 聚合二：按首帧码
+    lines.append("## 按首帧码聚合（拒绝码 / 崩溃异常类）")
+    lines.append("")
+    if code_counts:
+        lines.append("| 结局 | 首帧码 | 组数 |")
+        lines.append("| --- | --- | --- |")
+        for (verdict, code), got in code_counts.most_common():
+            lines.append(f"| {verdict} | `{cell(code)}` | {got} |")
+    else:
+        lines.append("（没有 REFUSED / CRASHED 组：这一栏为空不是缺数据，是这一批没有这两种结局）")
+    lines.append("")
+
+    # ---- 归因：先炸的制品
+    lines.append("## 哪一件先炸（能归因的组）")
+    lines.append("")
+    if culprit_counts:
+        lines.append("| 制品 | 组数 |")
+        lines.append("| --- | --- |")
+        for artifact, got in culprit_counts.most_common(15):
+            lines.append(f"| `{cell(artifact)}` | {got} |")
+    else:
+        lines.append("（没有可归因的崩溃组）")
+    lines.append("")
+
+    # ---- 明细
+    lines.append("## 逐组明细")
+    lines.append("")
+    lines.append("| 组 | 结局 | 细分 | 首帧码 | 先炸制品 | atlas | spawn | 注入 a/l/r/c | 耗时 |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    for record in records:
+        injection = record.get("injection") or {}
+        injection_text = "/".join(str(injection.get(key)) if injection.get(key) is not None else "—"
+                                  for key in ("applied", "located", "refused", "classes"))
+        spawn = record.get("spawn") or {}
+        spawn_text = f"{'单调' if spawn.get('monotonic') else '非单调'}:{spawn.get('last')}"
+        culprit = (record.get("culprit") or {}).get("artifact")
+        lines.append(
+            f"| {record.get('group')} | {record.get('verdict')} | {cell(record.get('outcome_detail'))} "
+            f"| {cell(record.get('first_frame_code'))} | {cell(culprit)} | {record.get('atlas_cycle_max')} "
+            f"| {cell(spawn_text)} | {cell(injection_text)} | {record.get('elapsed_seconds')}s |")
+    lines.append("")
+
+    unverified = [record for record in records if record.get("verdict") == "UNVERIFIED"]
+    lines.append("## 未取到（UNVERIFIED）单独一栏")
+    lines.append("")
+    if unverified:
+        lines.append("| 组 | 原因 |")
+        lines.append("| --- | --- |")
+        for record in unverified:
+            lines.append(f"| {record.get('group')} | {cell(record.get('outcome_detail'))} |")
+    else:
+        lines.append("（这一批没有未取到的组）")
+    lines.append("")
+
+    text = "\n".join(lines) + "\n"
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
+    with open(args.out, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    print(f"MATRIX_SUMMARY ok=1 groups={len(records)} expected={args.expect} out={args.out} "
+          f"verdicts={dict(counts)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -77,9 +77,9 @@ class CapabilityMemberStateTest {
      */
     @Test
     void theFamiliesPointAtTheVanillaClassesTheDesignNames() {
-        assertEquals("net/minecraft/class_1297", ForgeCapabilityMembers.ENTITY,
+        assertEquals("net/minecraft/class_1297", CapabilityRecipes.ENTITY,
                 "Entity 的 intermediary 名：设计稿 §0 里那条 root(实测·经子类 owner) 指的就是它");
-        assertEquals("net/minecraft/class_2586", ForgeCapabilityMembers.BLOCK_ENTITY,
+        assertEquals("net/minecraft/class_2586", CapabilityRecipes.BLOCK_ENTITY,
                 "BlockEntity 的 intermediary 名");
     }
 }

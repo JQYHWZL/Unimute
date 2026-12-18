@@ -154,9 +154,22 @@ public final class ProgrammaticDonors {
     /** 该类的 long 字段（{@code javap -p} 同一份产物）。 */
     static final String LAST_UPDATE_TIME = "field_12022";
 
+    /** 能力成员（getCapability）三个族的 donor 标签：体是「取本实例的状态载体 + 转发」。 */
+    public static final String CAPABILITY_ENTITY = "dev/unimute/patch/donor/CapabilityEntityDonor";
+    public static final String CAPABILITY_BLOCK_ENTITY = "dev/unimute/patch/donor/CapabilityBlockEntityDonor";
+    public static final String CAPABILITY_ITEM_STACK = "dev/unimute/patch/donor/CapabilityItemStackDonor";
+
+    static final String CAPABILITY_STATE = "dev/unimute/host/patch/CapabilityMemberState";
+    static final String CAPABILITY_PROVIDER = "Lnet/minecraftforge/common/capabilities/ICapabilityProvider;";
+    static final String CAPABILITY_DESCRIPTOR = "Lnet/minecraftforge/common/capabilities/Capability;";
+    static final String CAPABILITY_FACING = "Lnet/minecraft/class_2350;";
+    static final String CAPABILITY_LAZY = "Lnet/minecraftforge/common/util/LazyOptional;";
+    static final String PROVIDER_OWNER = "net/minecraftforge/common/capabilities/ICapabilityProvider";
+
     private static final List<String> LABELS = List.of(
             ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ARGUMENT_TYPE_INFOS,
-            SERVER_TICK_TIME, HOPPER_LAST_UPDATE);
+            SERVER_TICK_TIME, HOPPER_LAST_UPDATE,
+            CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK);
 
     private ProgrammaticDonors() {}
 
@@ -189,6 +202,15 @@ public final class ProgrammaticDonors {
         }
         if (HOPPER_LAST_UPDATE.equals(label)) {
             return Optional.of(hopperLastUpdateTime());
+        }
+        if (CAPABILITY_ENTITY.equals(label)) {
+            return Optional.of(capabilityDonor(CAPABILITY_ENTITY, "forEntity"));
+        }
+        if (CAPABILITY_BLOCK_ENTITY.equals(label)) {
+            return Optional.of(capabilityDonor(CAPABILITY_BLOCK_ENTITY, "forBlockEntity"));
+        }
+        if (CAPABILITY_ITEM_STACK.equals(label)) {
+            return Optional.of(capabilityDonor(CAPABILITY_ITEM_STACK, "forItemStack"));
         }
         return Optional.empty();
     }
@@ -474,5 +496,45 @@ public final class ProgrammaticDonors {
         method.visitEnd();
         writer.visitEnd();
         return writer.toByteArray();
+    }
+
+    /**
+     * 能力成员 donor：两条配方（1 参 = 2 参传 {@code null}，上游 {@code ICapabilityProvider} 的默认体语义）。
+     *
+     * <p>体只有一句「取本实例的状态载体 + 转发」：`ALOAD 0 → CapabilityMemberState.forX(Object) →
+     * 压能力与方向 → INVOKEINTERFACE getCapability`。不加字段、不改构造器。
+     *
+     * @param label  本份 donor 的内部名（与表里那一行的 {@code donorClass()} 逐字一致）
+     * @param attach {@code CapabilityMemberState} 里该族的入口名（按类选，不许共用一张表）
+     */
+    static byte[] capabilityDonor(String label, String attach) {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                label, null, "java/lang/Object", null);
+        capabilityMember(writer, attach, false);
+        capabilityMember(writer, attach, true);
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    private static void capabilityMember(ClassWriter writer, String attach, boolean withFacing) {
+        String descriptor = "(" + CAPABILITY_DESCRIPTOR + (withFacing ? CAPABILITY_FACING : "")
+                + ")" + CAPABILITY_LAZY;
+        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC, "getCapability", descriptor, null, null);
+        method.visitCode();
+        method.visitVarInsn(Opcodes.ALOAD, 0);
+        method.visitMethodInsn(Opcodes.INVOKESTATIC, CAPABILITY_STATE, attach,
+                "(Ljava/lang/Object;)" + CAPABILITY_PROVIDER, false);
+        method.visitVarInsn(Opcodes.ALOAD, 1);
+        if (withFacing) {
+            method.visitVarInsn(Opcodes.ALOAD, 2);
+        } else {
+            method.visitInsn(Opcodes.ACONST_NULL);
+        }
+        method.visitMethodInsn(Opcodes.INVOKEINTERFACE, PROVIDER_OWNER, "getCapability",
+                "(" + CAPABILITY_DESCRIPTOR + CAPABILITY_FACING + ")" + CAPABILITY_LAZY, true);
+        method.visitInsn(Opcodes.ARETURN);
+        method.visitMaxs(0, 0);
+        method.visitEnd();
     }
 }
