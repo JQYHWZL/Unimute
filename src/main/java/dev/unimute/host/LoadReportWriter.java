@@ -312,11 +312,8 @@ public final class LoadReportWriter {
      * 否则「填不满」这件事只活在渲染器的内存里。没缺记号时返回空串（报告不因此多一行）。
      */
     private static String templateNote(LoadRefusal refusal) {
-        return dev.unimute.host.report.RefusalViews.of(refusal, "")
-                .developer()
-                .templateNote()
-                .map(note -> " | " + note)
-                .orElse("");
+        String note = dev.unimute.host.report.RefusalViews.of(refusal, "").developer().templateNote();
+        return note.isBlank() ? "" : " | " + note;
     }
 
     /** 一条「已放行的制品里被拒的声明」：记 GAP，不记 REFUSED——REFUSED 严格等于没进运行期。 */
