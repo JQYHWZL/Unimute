@@ -1,6 +1,7 @@
 package dev.unimute.failure;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,6 +43,9 @@ import org.junit.jupiter.api.Test;
  */
 class PlayerFacingCopyVoiceTest {
 
+    /** 台账族的 kind。它的说明在 detail 里，不在 zh_hint：界的另一侧是「我们与开发者读到的」。 */
+    private static final String LEDGER_KIND = "ledger";
+
     /** 玩家可见文案里不许出现的第一人称。判据是词，不是「我」字——「你会看到」这类第二人称是正常的。 */
     private static final List<String> FIRST_PERSON = List.of("我们", "我方", "咱们", "本宿主");
 
@@ -82,6 +86,14 @@ class PlayerFacingCopyVoiceTest {
         assertTrue(entries.isArray() && entries.size() >= MIN_LABELS, "码表条目数异常：" + entries.size());
         Map<String, String> hints = new LinkedHashMap<>();
         for (JsonNode entry : entries) {
+            if (LEDGER_KIND.equals(entry.path("kind").asText())) {
+                // 台账码的说明在 detail 里，不在 zh_hint：那个字段是「玩家读到的那句话」，
+                // 台账写的是「目标成员命中多条，无法判定落点」这类开发者措辞。缺席必须被点名，
+                // 不能让 asText() 读成空串后「扫了但什么也没扫到」。
+                assertFalse(entry.path("detail").asText().isBlank(), "台账条目必须有 detail：" + entry);
+                continue;
+            }
+            assertFalse(entry.path("zh_hint").asText().isBlank(), "标签族条目必须有 zh_hint：" + entry);
             hints.put(entry.path("code").asText(), entry.path("zh_hint").asText());
         }
         requireThirdPerson(hints);
@@ -108,9 +120,20 @@ class PlayerFacingCopyVoiceTest {
         }
         Map<String, String> drift = new LinkedHashMap<>();
         java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        java.util.Set<String> ledgerSeen = new java.util.LinkedHashSet<>();
         for (JsonNode entry : entries) {
             String code = entry.path("code").asText();
             seen.add(code);
+            if (LEDGER_KIND.equals(entry.path("kind").asText())) {
+                // 台账族没有标签（CodeLabels 里查不到它，这是刻意的：台账码不是玩家文案）。
+                // 它的唯一来源是 LedgerCodes#describe，字段是 detail。
+                ledgerSeen.add(code);
+                expect(drift, code, "detail", entry.path("detail").asText(),
+                        LedgerCodes.describe(code).orElseThrow(() -> new AssertionError(
+                                "台账码没有说明文案：" + code)));
+                expect(drift, code, "kind", entry.path("kind").asText(), LEDGER_KIND);
+                continue;
+            }
             CodeLabels.Label label = CodeLabels.require(code);
             expect(drift, code, "kind", entry.path("kind").asText(), gapCodes.contains(code) ? "gap" : "refusal");
             expect(drift, code, "category", entry.path("category").asText(), label.owner().name());
@@ -118,7 +141,13 @@ class PlayerFacingCopyVoiceTest {
             expect(drift, code, "zh_hint", entry.path("zh_hint").asText(), label.player());
         }
         assertTrue(drift.isEmpty(), "码表字段与它的来源不一致（码.字段=产物值→来源值）：" + drift);
-        assertEquals(new java.util.TreeSet<>(CodeLabels.all()), new java.util.TreeSet<>(seen),
+        java.util.Set<String> expectedLedger = new java.util.TreeSet<>(LedgerCodes.all());
+        expectedLedger.removeAll(CodeLabels.all());
+        assertEquals(expectedLedger, new java.util.TreeSet<>(ledgerSeen),
+                "台账族必须恰好是「台账码减去已带标签的那些」：多一条是表外造词，少一条是漏渲染");
+        java.util.Set<String> seenLabelled = new java.util.TreeSet<>(seen);
+        seenLabelled.removeAll(ledgerSeen);
+        assertEquals(new java.util.TreeSet<>(CodeLabels.all()), seenLabelled,
                 "码的集合必须与 CodeLabels 全量一致：多一条是表外造词，少一条是漏渲染");
     }
 
