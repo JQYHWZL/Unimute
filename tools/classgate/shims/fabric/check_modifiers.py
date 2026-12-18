@@ -219,6 +219,19 @@ def index_sources(repo: str) -> dict[str, str]:
     return table
 
 
+def source_of(sources: dict[str, str], owner: str) -> str:
+    """内部名 → 源文件；嵌套类逐级退到外层（`Outer$Inner` 的成员写在外层文件里）。"""
+    name = owner
+    while name:
+        path = sources.get(name)
+        if path:
+            return path
+        if "$" not in name:
+            break
+        name = name.rsplit("$", 1)[0]
+    return ""
+
+
 def source_line(path: str, owner_internal: str, member: str) -> str:
     """成员在源码里的 `文件:行`；找不到写 `-`（**不猜**）。"""
     if not path or not os.path.isfile(path):
@@ -344,10 +357,14 @@ def main() -> int:
                     continue
                 if any(visibility(a) in ("public", "protected") for a in accesses):
                     continue
+                want = visibility(max(accesses, key=lambda a: VISIBILITY_RANK[visibility(a)]))
+                got = visibility(our_access)
+                # 同词不是差异：第一次真跑就是漏了这一句，凭空造出 36 行「上游=package 我们=package」。
+                if want == got:
+                    continue
                 rows.append({
                     "bucket": "excess", "owner": owner, "member": member,
-                    "want": visibility(max(accesses, key=lambda a: VISIBILITY_RANK[visibility(a)])),
-                    "got": visibility(our_access), "basis": "jar-name",
+                    "want": want, "got": got, "basis": "jar-name",
                     "refs": refs.get((owner, member_name, descriptor), 0),
                 })
 
@@ -364,8 +381,8 @@ def main() -> int:
 
     findings.sort(key=lambda r: (-int(r["refs"]), str(r["bucket"]), str(r["owner"]), str(r["member"])))
     for row in findings:
-        path = sources.get(str(row["owner"]))
-        where = source_line(path or "", str(row["owner"]), str(row["member"]).split("(", 1)[0])
+        path = source_of(sources, str(row["owner"]))
+        where = source_line(path, str(row["owner"]), str(row["member"]).split("(", 1)[0])
         print("MISMATCH bucket=%s %s#%s 上游=%s 我们=%s refs=%s basis=%s at=%s"
               % (row["bucket"], row["owner"], row["member"], row["want"], row["got"],
                  row["refs"], row["basis"], where))
