@@ -193,9 +193,9 @@ jobs:
           set -euo pipefail
           python3 tools/classgate/shims/fabric/check_modifiers.py             --baseline libs/shim-upstream-surface-fe28d5b9.tsv.gz             --classes build/classes/java/main             --exceptions tools/classgate/shims/fabric/modifier-exceptions.tsv
 
-      # 判据自己要被判：12 条纯函数用例（可见性/final/形态各两向 + 误杀向），
+      # 判据自己要被判：纯函数用例（可见性/final/形态各两向 + 误杀向），条数以脚本自己打的 cases= 为准——
       # 四条已修真缺陷各配一条「改回原样必须红」。不跑它，就等于这道闸从没在「该红」的那一侧响过。
-      - name: Modifier parity self-test (criteria, 12 cases)
+      - name: Modifier parity self-test (criteria)
         if: always() && steps.build.outcome == 'success'
         run: python3 tools/classgate/shims/fabric/check_modifiers_selftest.py
 
