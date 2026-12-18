@@ -815,6 +815,7 @@ public final class CapabilityGapCodes {
             Code.CLIENT_UNMAPPED.code(),
             Code.MOD_CLASS_UNRESOLVED.code(),
             Code.MOD_MAPPINGS_ABSENT.code(),
+            Code.MOD_MAPPINGS_WALK_MISS.code(),
             Code.MAPPING_NAMESPACE_COLUMN_ABSENT.code(),
             Code.SRG_PROJECTION_UNAVAILABLE.code(),
             Code.METADATA_KEY_UNSUPPORTED.code(),
