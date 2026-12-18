@@ -42,6 +42,14 @@ public final class CapabilityGapCodes {
          * 我方债：进 gaps、判决 PARTIALLY_EFFECTIVE、`--strict` 才中止。
          */
         MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED,
+        /**
+         * 模组自带 API 的成员投影走不到：它的配置类/注册类没能对上游戏里的成员，那块功能整条不生效。
+         *
+         * <p>**我方债**（{@code LOADER_DEBT}）：模组按上游写法写了成员，是我们的成员投影视野不够。
+         * 玩家侧后果是「改了 config 没反应」——必须有一行带码的证据，否则这件事只活在日志里。
+         * 与 {@code CONFIG_FILE_*} 那一族分开：那个说「两个模组抢一个文件名」，这个说「我们的投影没走到」。
+         */
+        MOD_MAPPINGS_WALK_MISS,
         /** 宿主索引里没有这个类。 */
         MIXIN_TARGET_CLASS_UNRESOLVED,
         /**
@@ -979,6 +987,7 @@ public final class CapabilityGapCodes {
         put(
                 map,
                 Family.HOST_SIDE,
+                Code.MOD_MAPPINGS_WALK_MISS,
                 Code.CLIENT_HOOK_UNRESOLVED,
                 Code.CLIENT_UNMAPPED,
                 Code.ENTRYPOINT_METHOD_REFERENCE_UNRESOLVED,

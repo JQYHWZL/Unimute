@@ -335,9 +335,51 @@ final class ModByteProjection {
             dev.unimute.preflight.host.MemberLookup.Result.NotWalked notWalked) {
         System.out.println("mod-mappings.walk-miss owner=" + owner + " member=" + name + descriptor
                 + " reason=" + notWalked.reason() + " trail=" + notWalked.trail());
+        recordWalkMissGap(owner, name, descriptor, notWalked.reason());
+    }
+
+    /** 摘要里最多记这么多条 walk-miss：同一个模组会为几十个成员各走一次，逐次记会把玩家摘要淹掉。 */
+    static final int WALK_MISS_GAP_LIMIT = 20;
+
+    /** 已经记过缺口的成员：重复查询只留日志行，不再往摘要里加第二条。 */
+    private static final java.util.Set<String> walkMissGaps = new java.util.LinkedHashSet<>();
+
+    /** 超出上限之后是否已经记过那一条「还有更多」。 */
+    private static boolean walkMissOverflowRecorded;
+
+    /**
+     * 把一次 walk-miss 记进宿主门面缺口台账（玩家摘要里那三段）。
+     *
+     * <p>为什么要有上限与去重：这个入口按**成员**触发，一个模组的配置类会连着走几十次；不去重会把
+     * 「本次加载我们放弃了什么」那一节变成同一件事的复读，去重但不封顶则会把它变成几百行。
+     * 超出的部分只留日志行，并在摘要里记**一条**「还有更多」——数量不丢，噪音受控。
+     */
+    static void recordWalkMissGap(String owner, String name, String descriptor, String reason) {
+        String key = owner + "#" + name + descriptor;
+        if (!walkMissGaps.add(key)) {
+            return;
+        }
+        if (walkMissGaps.size() <= WALK_MISS_GAP_LIMIT) {
+            dev.unimute.host.HostBridge.recordGap(
+                    dev.unimute.failure.CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(),
+                    owner,
+                    "member=" + name + descriptor + " reason=" + reason,
+                    dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
+            return;
+        }
+        if (!walkMissOverflowRecorded) {
+            walkMissOverflowRecorded = true;
+            dev.unimute.host.HostBridge.recordGap(
+                    dev.unimute.failure.CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(),
+                    "（更多）",
+                    "walk-miss 超过 " + WALK_MISS_GAP_LIMIT + " 条，其余只留日志行 mod-mappings.walk-miss",
+                    dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
+        }
     }
 
     static void resetForTest() {
+        walkMissGaps.clear();
+        walkMissOverflowRecorded = false;
         installedTables = List.of();
         installedSpelling = null;
         installedSource = "none";
