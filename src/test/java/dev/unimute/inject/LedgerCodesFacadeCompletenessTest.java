@@ -82,6 +82,23 @@ class LedgerCodesFacadeCompletenessTest {
                 "门面只许转发，不许自写值——两份各写一字面量，改名一次就会静默分叉：" + drifted);
     }
 
+    @Test
+    void theTwoConstantSetsAreEqualNotJustOverlapping() throws IOException {
+        java.util.Set<String> facade = declared(INJECT_ROOT.resolve("LedgerCodes.java")).keySet();
+        java.util.Set<String> canonical =
+                declared(Path.of("src/main/java/dev/unimute/failure/LedgerCodes.java")).keySet();
+
+        java.util.Set<String> missing = new java.util.TreeSet<>(canonical);
+        missing.removeAll(facade);
+        java.util.Set<String> extra = new java.util.TreeSet<>(facade);
+        extra.removeAll(canonical);
+
+        assertEquals(new java.util.TreeSet<String>(), missing,
+                "门面少了这些转发：`inject` 包内一旦按裸名引用它们就是「变量不存在」——" + missing);
+        assertEquals(new java.util.TreeSet<String>(), extra,
+                "门面多出了码表里没有的码：那是自造的一份真相——" + extra);
+    }
+
     /** 一个文件里 {@code public static final String X = <表达式>;} 的清单。 */
     private static java.util.Map<String, String> declared(Path file) throws IOException {
         java.util.Map<String, String> declared = new java.util.LinkedHashMap<>();
