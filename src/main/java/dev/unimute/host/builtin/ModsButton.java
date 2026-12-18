@@ -144,7 +144,8 @@ public final class ModsButton {
     private static final String PRESS_ACTION = "net.minecraft.class_4185$class_4241";
 
     /** 上一次装过的屏幕实例；同一个实例再来一次就跳过（见 {@code attach()} 里的幂等判据）。 */
-    private static volatile Object installedScreen;
+    /** 本进程是否成功装过一次：用来把「首次装」与「重建后补装」在日志里分开。 */
+    private static volatile boolean installedOnce;
 
     private ModsButton() {}
 
@@ -214,12 +215,18 @@ public final class ModsButton {
         Object screen = fieldValue(client, "field_1755");
         // 幂等：同一个屏幕只装一次。真机日志里这一行几何**打了两遍、坐标完全相同**——
         // 说明 install 被调了两次（同一个 widget 进 children 两次，第二次会盖掉第一次的 z 序/父级）。
-        // 判据放在「拿到屏幕之后」：不同屏幕（返回标题屏、换分辨率重建）仍然各装各的。
-        if (screen == installedScreen) {
-            System.out.println("mods-button skip=already-installed screen=" + screen.getClass().getName());
+        // 幂等判据是「**当前** children 里到底有没有我们那个按钮」，不是「是不是同一个屏幕对象」：
+        // `Screen#init()` 每次重建都会清空 children，而对象引用不变——按对象认会让重建之后走 skip，
+        // 于是按钮消失、Realms 回到整行（实机截图与日志「split=done 却没有按钮」同时成立的那次就是它）。
+        if (hasOurButton(screen)) {
+            System.out.println("mods-button skip=present screen=" + screen.getClass().getName()
+                    + " note=当前 children 里已经有我们的按钮，Realms 保持劈好的状态");
             return;
         }
-        installedScreen = screen;
+        System.out.println("mods-button " + (installedOnce ? "reinstalled after re-init" : "installed")
+                + " screen=" + screen.getClass().getName()
+                + (installedOnce ? " note=上一次装过，重建后 children 被清空，这次补装并重做 Realms 劈分" : ""));
+        installedOnce = true;
         Class<?> pressActionType = load(host, PRESS_ACTION);
         // 装之前先把目标屏幕与它已有的子控件数记下来：只印我们要装的坐标证明不了按钮进了 children。
         Object before = childrenCount(screen);
@@ -340,6 +347,24 @@ public final class ModsButton {
             refuseUnreadable(TEXT + " 上没有 getString()，认不出 Realms 按钮：" + absent);
             return java.util.Optional.empty();
         }
+    }
+
+    /**
+     * 当前屏幕的子控件里有没有我们那个 Mods 按钮（按文案认）。
+     *
+     * <p>为什么按文案而不是按屏幕对象：{@code Screen#init()} 重建时会清空 children，对象引用不变，
+     * 于是「同一个对象」既可能是装好的、也可能是刚被清空的。只有「在这一份 children 里找得到」才等价于
+     * 「玩家看得见」。
+     */
+    private static boolean hasOurButton(Object screen) {
+        Class<?> textType = load(HostLoaderHandle.get(), TEXT);
+        return stringMethod(textType)
+                .flatMap(getString -> childrenOf(screen)
+                        .map(children -> children.stream()
+                                .anyMatch(widget -> labelOf(widget, textType, getString)
+                                        .map(label -> label.equals(MODS_LABEL))
+                                        .orElse(false))))
+                .orElse(false);
     }
 
     /** 子控件里第一个文案含 {@code Realms} 的那一个。 */

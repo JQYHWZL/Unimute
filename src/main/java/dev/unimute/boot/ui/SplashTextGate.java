@@ -42,8 +42,16 @@ final class SplashTextGate {
      * 分散到各个调用点，迟早会有一处把清空记成抑制，`suppressed` 就不再是「我们少画了几次」的账。
      */
     String textFor(Font font, String text) {
-        String ascii = asciiOf(text);
-        if (!ascii.equals(text == null ? "" : text)) {
+        return Optional.ofNullable(text)
+                .filter(candidate -> !candidate.isEmpty())
+                .map(SplashTextGate::asciiOf)
+                .map(ascii -> countTransliteration(ascii, text))
+                .orElse("");
+    }
+
+    /** 改写过就记一次账；没改写就原样交出（这条差值只在「有内容的串」上算，空值不上来）。 */
+    private String countTransliteration(String ascii, String original) {
+        if (!ascii.equals(original)) {
             transliterated++;
         }
         return ascii;
@@ -58,12 +66,14 @@ final class SplashTextGate {
      * （Mods 屏、报错屏），那些仍走 {@link #canDrawText}。
      */
     static String asciiOf(String text) {
-        // 判空走 Optional 而不是提前 return：那种「null 就返回默认值」的分支在静态检查里
-        // 与「静默吞掉一次失败」同形（SC003），而这里真正想表达的是「没有串就是空串」这一条值语义。
-        String source = Optional.ofNullable(text).orElse("");
-        StringBuilder kept = new StringBuilder(source.length());
-        source.codePoints().filter(cp -> cp < 128).forEach(kept::appendCodePoint);
-        String collapsed = kept.toString().replaceAll("\s{2,}", " ").strip();
+        StringBuilder kept = new StringBuilder(text.length());
+        text.codePoints().filter(cp -> cp < 128).forEach(kept::appendCodePoint);
+        // 连续空白折叠成单个空格：不用正则——这一层的字符串里出现反斜杠已经被吃掉过一次，
+        // 用 replace 循环是不可被转义破坏的写法。
+        String collapsed = kept.toString().strip();
+        while (collapsed.contains("  ")) {
+            collapsed = collapsed.replace("  ", " ");
+        }
         return collapsed.isEmpty() ? "?" : collapsed;
     }
 
