@@ -18,6 +18,7 @@ import java.util.Optional;
 import dev.unimute.boot.BuildStamp;
 import dev.unimute.failure.LoadReport;
 import dev.unimute.host.ClientBrand;
+import dev.unimute.host.report.RefusalViews;
 import dev.unimute.host.LoaderIdentity;
 import dev.unimute.report.CrashPage;
 
@@ -112,8 +113,30 @@ public final class BootFailure {
         }
     }
 
-    /** 失败页上的全部内容。{@code code} 单独一格：码是结论里最该先被看到的部分，不许只藏在长文里。 */
-    public record Page(String code, String conclusion, String firstFrame, Evidence evidence) {
+    /**
+     * 失败页上的全部内容。
+     *
+     * <p>{@code code} 与 {@code firstFrame} 是**开发者视图**（分别在报告的 {@code views.developer()} 与
+     * {@code crash-reports/*.txt} 里也有），玩家视图是 {@link #playerLines()} 那三段。
+     * 两者同源：都由同一个 {@code code} 经 {@link RefusalViews} 渲染，页面只是换一种排法。
+     */
+    public record Page(String code, String conclusion, String firstFrame, Evidence evidence,
+                       RefusalViews.Both views) {
+
+        /** 旧形状（没有视图那一格）：调用方只给了码与结论。用户视图按同一份对象现渲染。 */
+        public Page(String code, String conclusion, String firstFrame, Evidence evidence) {
+            this(code, conclusion, firstFrame, evidence, RefusalViews.of(code, "", conclusion, ""));
+        }
+
+        /** 玩家视图那三段（原因 / 定位 / 动作）；这个码没登记人话时为空列表。 */
+        public java.util.List<String> playerLines() {
+            return views.user().map(RefusalViews.User::lines).orElse(java.util.List.of());
+        }
+
+        /** 开发者视图全文（码 / 对象 / 归属 / 条款 / 明细 / 证据 / 修法建议）。 */
+        public java.util.List<String> developerLines() {
+            return views.developer().lines();
+        }
 
         /** stdout 上的一行：证据落在哪、结论是什么，脚本按它判有没有落盘。 */
         public String statusLine() {
@@ -137,7 +160,8 @@ public final class BootFailure {
                 code,
                 conclusion(text, kind, code, detail),
                 firstFrame(original, detail),
-                write(gameDirectory, kind, code, detail, original));
+                write(gameDirectory, kind, code, detail, original),
+                RefusalViews.of(code, "", detail, "启动前失败页：证据见 crash-reports 与 unimute-report.json"));
     }
 
     /**

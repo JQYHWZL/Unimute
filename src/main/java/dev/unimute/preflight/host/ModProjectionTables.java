@@ -77,9 +77,31 @@ public final class ModProjectionTables {
         Optional<HostNameMappings> memberTable = primaryIsSrg
                 // 启动行给的本来就是 SRG 表：成员名那一半已经在 tables 里，别装第二份。
                 ? Optional.empty()
-                : companion("srg-intermediary-", SRG, INTERMEDIARY, notes);
+                : companion(mappingsTiny, "srg-intermediary-", SRG, INTERMEDIARY, notes);
         memberTable.ifPresent(tables::add);
-        Optional<HostNameMappings> spelling = companion("mojmap-srg-", MOJMAP, SRG, notes);
+        Optional<HostNameMappings> spelling = companion(mappingsTiny, "mojmap-srg-", MOJMAP, SRG, notes);
+        // 自证行：把**实际选中的**表名与内容指纹一起打出来。没有这一行，「三张表是不是同一版本」
+        // 只能靠读者相信调用方传对了路径——读数混版时报表上完全看不出来。
+        // 版本目录声明了成套表时，配套表必须成套：notes 是给人看的，硬拒是给流水线的（145 2026-12-18 裁）。
+        // 判据是「这个目录声明了成套版本」，不是「缺表就一定拒」——显式只给一张表的老形态仍然合法：
+        // 那说明调用方本来就只要一张，不是我们没配齐。
+        Path manifest = manifestOf(mappingsTiny);
+        if (manifest != null) {
+            List<String> missingSet = new ArrayList<>();
+            if (memberTable.isEmpty() && !primaryIsSrg) {
+                missingSet.add("srg-intermediary-");
+            }
+            if (spelling.isEmpty()) {
+                missingSet.add("mojmap-srg-");
+            }
+            if (!missingSet.isEmpty()) {
+                throw new IllegalStateException("code=PROJECTION_SET_INCOMPLETE version-set="
+                        + manifest.getFileName() + " missing=" + missingSet + " directory="
+                        + manifest.toAbsolutePath().getParent()
+                        + " —— 这个目录声明了成套投影表，缺一张就不装配：混版读数比缺表更难查");
+            }
+        }
+        notes.add("projection-set primary=" + describe(mappingsTiny));
         return new Assembled(tables, spelling, notes);
     }
 
@@ -90,22 +112,70 @@ public final class ModProjectionTables {
      * @param targetNamespace 解析时取哪一列当目标（成员名表是 {@code intermediary}，拼写表是 {@code srg}）
      */
     private static Optional<HostNameMappings> companion(
-            String prefix, String sourceNamespace, String targetNamespace, List<String> notes) throws IOException {
-        MappingTables.Resolution resolution = MappingTables.find(prefix);
-        if (resolution instanceof MappingTables.Resolution.Hit hit) {
-            MappingTables.Found found = hit.found();
-            requireDirection(namespacesOf(found.text()), sourceNamespace, found.label());
-            return Optional.of(HostNameMappings.fromTinyV2(targetNamespace, found.text(), found.label()));
+            Path primary, String prefix, String sourceNamespace, String targetNamespace, List<String> notes)
+            throws IOException {
+        // 只在**给定表所在的目录**里找成套表：全局前缀搜索（MappingTables.find）在「同时存在两个版本的
+        // 表」时必然混版——把启动行指到 1.21.1 那套，它仍会去 libs/maps 下取 1.20.1 那张，
+        // 读数与不指定完全一样，而报表看不出来。这里宁可「找不到就报缺」，也不跨目录猜。
+        Path directory = primary.toAbsolutePath().getParent();
+        List<Path> candidates = new ArrayList<>();
+        if (directory != null && Files.isDirectory(directory)) {
+            try (java.util.stream.Stream<Path> listing = Files.list(directory)) {
+                listing.filter(candidate -> {
+                            String fileName = candidate.getFileName().toString();
+                            return fileName.startsWith(prefix) && fileName.endsWith(".tiny");
+                        })
+                        .sorted()
+                        .forEach(candidates::add);
+            }
         }
-        MappingTables.Resolution.Absent absent = (MappingTables.Resolution.Absent) resolution;
-        notes.add(prefix + "*=absent code=" + absent.code() + " " + absent.detail()
-                + " —— 缺这一张时模组字节里的"
-                + (SRG.equals(sourceNamespace) ? " SRG 成员名" : " mojmap 描述符拼写")
-                + "翻不过去，运行期会以 NoSuchFieldError/NoSuchMethodError 出现在模组身上");
-        return Optional.empty();
+        if (candidates.size() > 1) {
+            notes.add("code=PROJECTION_SET_AMBIGUOUS prefix=" + prefix + " directory=" + directory
+                    + " candidates=" + candidates.stream().map(candidate -> candidate.getFileName().toString()).toList()
+                    + " —— 同一目录里有多份同名前缀的表，不猜哪一份是对的");
+            return Optional.empty();
+        }
+        if (candidates.isEmpty()) {
+            notes.add("code=PROJECTION_SET_INCOMPLETE missing=" + prefix + " directory=" + directory
+                    + " —— 缺这一张时模组字节里的"
+                    + (SRG.equals(sourceNamespace) ? " SRG 成员名" : " mojmap 描述符拼写")
+                    + "翻不过去，运行期会以 NoSuchFieldError/NoSuchMethodError 出现在模组身上；"
+                    + "不退回全局搜索（两个版本的表同时存在时那条路必然混版）");
+            return Optional.empty();
+        }
+        Path found = candidates.get(0);
+        String text = Files.readString(found, java.nio.charset.StandardCharsets.UTF_8);
+        String label = found.toString();
+        requireDirection(namespacesOf(text), sourceNamespace, label);
+        return Optional.of(HostNameMappings.fromTinyV2(targetNamespace, text, label));
     }
 
-    /** 一张表的命名空间列表（第一个是源、最后一个是目标）；读不出来就是坏表，显式失败。 */
+    /** 目录里声明了成套版本清单就返回它；没有就是老形态单表，不按成套口径判。 */
+    private static Path manifestOf(Path primary) {
+        Path directory = primary.toAbsolutePath().getParent();
+        Path manifest = directory == null ? null : directory.resolve("manifest.json");
+        return manifest != null && Files.isRegularFile(manifest) ? manifest : null;
+    }
+
+    /** 一张表的自证形态：文件名 + 内容 sha8（读不出来就报读不出来，不编指纹）。 */
+    private static String describe(Path table) throws IOException {
+        byte[] bytes = Files.readAllBytes(table);
+        java.security.MessageDigest digest;
+        try {
+            digest = java.security.MessageDigest.getInstance("SHA-256");
+        } catch (java.security.NoSuchAlgorithmException absent) {
+            throw new IllegalStateException("这个 JVM 没有 SHA-256：投影表自证无法生成", absent);
+        }
+        byte[] hash = digest.digest(bytes);
+        StringBuilder text = new StringBuilder();
+        for (int index = 0; index < 4; index++) {
+            text.append(Character.forDigit((hash[index] >> 4) & 0xF, 16))
+                    .append(Character.forDigit(hash[index] & 0xF, 16));
+        }
+        return table.getFileName() + " sha8=" + text;
+    }
+
+    /** 一张表的命名空间列表（第一个是源、最后是目标）；读不出来就是坏表，显式失败。 */
     static List<String> headerNamespaces(Path table) throws IOException {
         return namespacesOf(Files.readString(table, java.nio.charset.StandardCharsets.UTF_8));
     }

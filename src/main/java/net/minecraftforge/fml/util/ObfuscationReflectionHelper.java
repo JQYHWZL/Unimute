@@ -218,7 +218,7 @@ public class ObfuscationReflectionHelper {
 
     /** 构造器找不到。 */
     public static class UnknownConstructorException extends RuntimeException {
-        UnknownConstructorException(String message) {
+        public UnknownConstructorException(String message) {
             super(message);
         }
     }

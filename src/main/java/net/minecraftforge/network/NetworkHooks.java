@@ -29,7 +29,7 @@ import net.minecraft.class_1297;
  */
 public final class NetworkHooks {
 
-    private NetworkHooks() {}
+    public NetworkHooks() {}
 
     /** 打开一个容器界面（上游：把 {@code MenuProvider} 的容器类型与标题发给玩家）。 */
     public static void openScreen(class_3222 player, class_3908 menu) {

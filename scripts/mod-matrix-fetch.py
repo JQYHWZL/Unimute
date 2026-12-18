@@ -60,9 +60,11 @@ def read_manifest(path):
             if len(cells) != len(header):
                 raise SystemExit(f"MANIFEST_MALFORMED line={line_no} cells={len(cells)} want={len(header)}")
             record = dict(zip(header, cells))
-            for required in ("filename", "url", "sha256"):
+            for required in ("filename", "url"):
                 if not record.get(required):
                     raise SystemExit(f"MANIFEST_MISSING_FIELD line={line_no} field={required}")
+            if not (record.get("sha256") or record.get("sha512")):
+                raise SystemExit(f"MANIFEST_MISSING_CHECKSUM line={line_no}（sha256 与 sha512 至少要有一样）")
             rows.append(record)
     if not rows:
         raise SystemExit("MANIFEST_EMPTY")
@@ -87,6 +89,28 @@ def discard(path, quarantine_dir, why):
         return
     except OSError as error:
         raise SystemExit(f"FILE_UNDISCARDABLE path={path} why={why} error={type(error).__name__}")
+
+
+def expected_digest(row):
+    """清单里登记的那一栏就是判据：有 sha256 核 sha256，没有就核 sha512。
+
+    为什么允许只有 sha512：Modrinth 的版本接口只登记 sha1/sha512，千件级清单若都要 sha256 就得
+    逐件下载一遍（小时级）。而校验和的作用是「同一 URL 的字节变了要被抓到」——sha512 同样做得到。
+    """
+    if row.get("sha256"):
+        return "sha256", row["sha256"].lower()
+    return "sha512", row["sha512"].lower()
+
+
+def file_digest(path, algorithm):
+    digest = hashlib.new(algorithm)
+    with open(path, "rb") as handle:
+        while True:
+            chunk = handle.read(1 << 20)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def mod_identity(jar_path):
@@ -139,9 +163,11 @@ def mod_identity(jar_path):
     return ids, packages
 
 
-def download(url, target, sha256, size):
+def download(row, target):
     # 每个文件一条总时限：urllib 的 timeout 只管单次 socket 操作，遇到「服务器一点点吐字节」
     # 它会一直活着——实测卡在最后两件上十分钟不动。总时限到就断，记 failed，不拖住整组。
+    url = row["url"]
+    size = row.get("size_bytes")
     deadline_seconds = 300
     for attempt in range(1, 4):
         started = time.monotonic()
@@ -155,11 +181,11 @@ def download(url, target, sha256, size):
                     if not chunk:
                         break
                     handle.write(chunk)
-            with open(target, "rb") as handle:
-                digest = hashlib.sha256(handle.read()).hexdigest()
+            algorithm, wanted = expected_digest(row)
+            digest = file_digest(target, algorithm)
             actual_size = os.path.getsize(target)
-            if digest != sha256:
-                return f"sha256-mismatch:{digest[:12]}"
+            if digest != wanted:
+                return f"{algorithm}-mismatch:{digest[:12]}"
             if size and actual_size != int(size):
                 return f"size-mismatch:{actual_size}!={size}"
             return None
@@ -188,6 +214,9 @@ def main():
     parser.add_argument("--out", required=True, help="模组落盘目录（通常是 <sandbox>/run/mods）")
     parser.add_argument("--report", required=True)
     parser.add_argument("--cache", default=None, help="跨组共用的取件缓存目录（按 sha256 核对后才复用）")
+    parser.add_argument("--mc-version", default="1.20.1",
+                        help="本组样本所属的 MC 版本。**只记录、不过滤**：过滤发生在生成清单的那一步"
+                             "（scripts/mod-matrix-manifest.py），这样同一组两次跑不会因为上游排序变了而换制品。")
     parser.add_argument("--distinct-mods", action="store_true",
                         help="同一个 mod id 只收一件：按排序键依次取件，已出现过的 id 跳过，直到取满 --count 件。"
                              "清单里有同一模组的多加载器版本（geckolib/architectury/Patchouli/create 各有 fabric+forge 两件），"
@@ -218,24 +247,23 @@ def main():
         cached = os.path.join(cache_dir, row["filename"]) if cache_dir else None
         state = "ok"
         detail = None
+        algorithm, wanted = expected_digest(row)
         if cached and os.path.isfile(cached):
-            with open(cached, "rb") as handle:
-                digest = hashlib.sha256(handle.read()).hexdigest()
-            if digest == row["sha256"]:
+            digest = file_digest(cached, algorithm)
+            if digest == wanted:
                 shutil.copyfile(cached, target)
                 detail = "cache"
             else:
                 discard(cached, os.path.join(os.path.dirname(os.path.abspath(args.report)), "skipped"),
-                        "cache-entry-sha256-mismatch")
+                        "cache-entry-checksum-mismatch")
         if os.path.isfile(target):
-            with open(target, "rb") as handle:
-                digest = hashlib.sha256(handle.read()).hexdigest()
-            if digest != row["sha256"]:
-                state, detail = "failed", f"cached-sha256-mismatch:{digest[:12]}"
+            digest = file_digest(target, algorithm)
+            if digest != wanted:
+                state, detail = "failed", f"cached-{algorithm}-mismatch:{digest[:12]}"
                 discard(target, os.path.join(os.path.dirname(os.path.abspath(args.report)), "skipped"),
-                        "leftover-sha256-mismatch")
+                        "leftover-checksum-mismatch")
         if state == "ok" and not os.path.isfile(target):
-            detail = download(row["url"], target, row["sha256"], row.get("size_bytes"))
+            detail = download(row, target)
             state = "ok" if detail is None else "failed"
         if state == "ok" and cached and detail != "cache":
             shutil.copyfile(target, cached)
@@ -256,12 +284,14 @@ def main():
         position += 1
         if primary:
             seen_ids.setdefault(primary, row["filename"])
-        print(f"MATRIX_SAMPLE i={position} group={args.group} filename={row['filename']} sha256={row['sha256']}")
+        print(f"MATRIX_SAMPLE i={position} group={args.group} filename={row['filename']} {algorithm}={wanted}")
         mods.append({
             "filename": row["filename"],
             "group": row.get("group", ""),
             "url": row["url"],
-            "sha256": row["sha256"],
+            "sha256": row.get("sha256") or "",
+            "sha512": row.get("sha512") or "",
+            "verified_with": algorithm,
             "size_bytes": int(row["size_bytes"]) if row.get("size_bytes") else None,
             "state": state,
             "detail": detail,
@@ -278,6 +308,7 @@ def main():
         "seed": args.seed,
         "count": args.count,
         "distinct_mods": bool(args.distinct_mods),
+        "mc_version": args.mc_version,
         "manifest": os.path.abspath(args.manifest),
         "manifest_sha256": manifest_sha,
         "mods": mods,

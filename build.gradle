@@ -107,13 +107,15 @@ dependencies {
     compileOnly 'org.apache.commons:commons-lang3:3.12.0'
     compileOnly 'org.apache.maven:maven-artifact:3.8.5'
 
-    // night-config 与上面两个同理，但多一条理由：它**在入口 jar 的 bundled 坐标里**（scripts/runtime-libs.sh:104、
-    // entry-jar-libs-check.sh:32-33 都有锚点），模组引用它时我们要暴露那份真库，不在 src/main/java 下另写最小面。
-    // 所以这里只给编译期可见性：IConfigSpec 继承真库的 UnmodifiableConfig，没有它连签名都声明不出来。
-    // **必须 compileOnly，不许 implementation**——我们不打 nightconfig 进产物，打进去就是同一个 FQN 两份定义，
-    // 与 IEventBus 那次父子加载器各一份是同一种错。版本照 1.20.1 的 version json 取，不另挑。
-    compileOnly 'com.electronwill.night-config:core:3.6.4'
-    compileOnly 'com.electronwill.night-config:toml:3.6.4'
+    // night-config **必须随入口 jar 发**，不能像上面两个那样指望运行期已有：Forge config 垫片一族引用了 13 个
+    // night-config 类型，`IConfigSpec` 甚至 extends 真库的 `UnmodifiableConfig`；而 vanilla 1.20.1 的
+    // meta libraries 里 `*night*` 命中 0 条——「由 MC 侧运行期提供」那个前提只在装了 Forge 的客户端成立，
+    // 在我们自己的启动器里不成立（199 在真实启动上验过）。所以这两个坐标进打包集合，由宿主加载器暴露给模组。
+    //
+    // 版本照 1.20.1 的 version json 取，不另挑。同一 FQN 两份定义的风险在这里由「只发这一份」承担：
+    // scripts/runtime-libs.sh 会把这两个坐标当硬要求核对，缺一即失败。
+    implementation 'com.electronwill.night-config:core:3.6.4'
+    implementation 'com.electronwill.night-config:toml:3.6.4'
 
     // brigadier：`net.minecraftforge.client.event.RegisterClientCommandsEvent` 的签名里有
     // `com.mojang.brigadier.CommandDispatcher`，而 `libs/minecraft-1.20.1-intermediary.jar` 里没有它。
@@ -265,6 +267,64 @@ tasks.named('processResources') {
         into 'contracts'
     }
 }
+
+// 构建戳：把「这一次构建是哪一份」在**构建期**写进资源，运行时只读它，不再各自去猜。
+//
+// 为什么要在构建期生成而不是运行时读 git：运行时根本没有仓库（发行件里没有 .git），
+// 而「跑 classes 目录的开发形态」以前会印出 0.0.0-unversioned——那是个假值（长得像合法版本号），
+// 「没有戳」与「这是 0.0.0 这一版」在屏幕上分不出来。现在缺戳就写 unknown + 失败原因。
+//
+// version 的唯一来源仍是本文件的 `version = '…'`：这里只是把它**抄进戳里**，
+// 于是窗口标题 / 品牌行 / Mod 屏抬头 / 日志首行四处读的是同一份产物里的同一串。
+def versionStampDir = layout.buildDirectory.dir('generated/version-stamp')
+def gitText = { List<String> command ->
+    try {
+        def process = new ProcessBuilder(command).redirectErrorStream(true).start()
+        def output = process.inputStream.getText('UTF-8').trim()
+        def status = process.waitFor()
+        if (status != 0) {
+            return [value: '', problem: command.join(' ') + ' 失败: exit=' + status + ' ' + output.readLines().findAll { it }.take(1).join(' ')]
+        }
+        return [value: output, problem: '']
+    } catch (Exception failure) {
+        return [value: '', problem: command.join(' ') + ' 无法执行: ' + failure.message]
+    }
+}
+// 重出两份已入库的机器可读产物（contracts/compat.json 与 docs/refusal-codes.json）。
+//
+// 它们过去只能从测试里调到，于是「仓内产物过期」这条红要靠跑测试才发现（CI 十几分钟）。
+// 有了这个入口，一条命令就能重出，且幂等：两个产出都由表内容决定，不含时间戳与绝对路径。
+// 它不碰清单与锚文件——那是 freezeContract 的职责。
+tasks.register('freezeCodegen', JavaExec) {
+    group = 'build'
+    description = '重生成 contracts/compat.json 与 docs/refusal-codes.json（幂等，不读写清单）'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'dev.unimute.contract.FreezeCodegenMain'
+    args project.rootDir.absolutePath
+}
+
+tasks.register('generateVersionStamp') {
+    def outputDir = versionStampDir
+    outputs.dir(outputDir)
+    doLast {
+        def describe = gitText(['git', 'describe', '--tags', '--always', '--dirty'])
+        def sha = gitText(['git', 'rev-parse', '--short', 'HEAD'])
+        def problems = [describe.problem, sha.problem].findAll { it }
+        def lines = [
+            '# 由 build.gradle 的 generateVersionStamp 生成；运行期只读这一份。',
+            'version=' + project.version,
+            'describe=' + (describe.value ?: ''),
+            'sha=' + (sha.value ?: ''),
+            'time=' + java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS),
+            'missing=' + problems.join(' | ')
+        ]
+        def stamp = new File(outputDir.get().asFile, 'unimute-build.properties')
+        stamp.parentFile.mkdirs()
+        stamp.setText(lines.join(System.lineSeparator()) + System.lineSeparator(), 'UTF-8')
+    }
+}
+sourceSets.main.resources.srcDir(versionStampDir)
+tasks.named('processResources') { dependsOn 'generateVersionStamp' }
 
 tasks.named('test') {
     useJUnitPlatform()
