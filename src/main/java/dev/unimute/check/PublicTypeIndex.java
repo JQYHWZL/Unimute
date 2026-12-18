@@ -69,11 +69,7 @@ final class PublicTypeIndex {
 
     /** 这个名字在别的包里有没有 public 类型；返回那些包名（不含 {@code currentPackage}）。 */
     Set<String> packagesOtherThan(String simpleName, String currentPackage) {
-        Set<String> packages = packagesBySimpleName.get(simpleName);
-        if (packages == null) {
-            return Set.of();
-        }
-        Set<String> others = new TreeSet<>(packages);
+        Set<String> others = new TreeSet<>(packagesBySimpleName.getOrDefault(simpleName, Set.of()));
         others.remove(currentPackage);
         return others;
     }
