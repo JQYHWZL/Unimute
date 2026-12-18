@@ -1016,12 +1016,15 @@ public final class InjectionEngine {
             return Optional.empty();
         }
         String owner = literal.substring(ld + 1, semi);
-        Optional<MemberSelectorText> tail = MemberSelectorText.parse(literal.substring(semi + 1));
-        if (tail.isEmpty()) {
-            return Optional.empty();
-        }
-        String name = tail.get().name();
-        String descriptor = tail.get().descriptor();
+        return MemberSelectorText.parse(literal.substring(semi + 1))
+                .flatMap(tail -> retargetLiteral(literal, ld, owner, tail, translation, mixinInternal));
+    }
+
+    /** {@link #translateTargetLiteral} 的第二段：拆开之后按宿主命名空间重写 owner 与 name，描述符原样接回。 */
+    private static Optional<String> retargetLiteral(String literal, int ownerStart, String owner,
+            MemberSelectorText tail, TargetNameTranslation translation, String mixinInternal) {
+        String name = tail.name();
+        String descriptor = tail.descriptor();
         String translatedOwner = switch (translation.translate(owner)) {
             case TargetNameTranslation.Outcome.Translated mapped -> mapped.internalName();
             case TargetNameTranslation.Outcome.ModOwnClass own -> own.internalName();
@@ -1034,7 +1037,7 @@ public final class InjectionEngine {
         String translatedName = translation
                 .translateMemberName(mixinInternal, translatedOwner, name, descriptor)
                 .orElse(name);
-        return Optional.of(literal.substring(0, ld) + "L" + translatedOwner + ";"
+        return Optional.of(literal.substring(0, ownerStart) + "L" + translatedOwner + ";"
                 + MemberSelectorText.selectorOf(translatedName, descriptor));
     }
 
