@@ -1,0 +1,59 @@
+package dev.unimute.preflight.host;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/**
+ * 叠层读取的判据：顺序固定（`shared → 分区`）、自证行同时说出「用了哪几层」与「缺哪几层」、
+ * 分层不许静默、未知分区与未知分类线都要拒。
+ *
+ * <p>为什么这几条是判据而不是风格：叠层不说话时，「这一版没有这张表」与「这一版用了 shared 那张」
+ * 在报表上长得一样，而修法相反；分区键随便起名时，「哪些表是共用」这个判断本身就没有依据。
+ */
+class VersionTableLayersTest {
+
+    @Test
+    void layerOrderIsSharedThenPartition() {
+        List<java.nio.file.Path> layers = VersionTableLayers.layerDirectories("1.21.1", "maps");
+        assertEquals(2, layers.size(), "叠层只有两层：shared 与分区");
+        assertEquals("libs/version-tables/shared/maps", layers.get(0).toString().replace('\\', '/'),
+                "第一层必须是 shared（共用先铺，分区再覆盖）");
+        assertEquals("libs/version-tables/1.21.1/maps", layers.get(1).toString().replace('\\', '/'),
+                "第二层必须是分区自己");
+    }
+
+    @Test
+    void theSelfProofLineNamesBothTheLayersUsedAndTheLayersMissing() {
+        VersionTableLayers.Resolved resolved = new VersionTableLayers.Resolved(
+                java.nio.file.Path.of("libs/version-tables/1.21.1/maps/x.tiny"),
+                List.of("1.21.1/maps"), List.of("shared/maps"));
+        String line = resolved.selfProof("1.21.1", "maps");
+        assertTrue(line.startsWith("TABLE_LAYERS version=1.21.1 category=maps "), "自证行要可 grep：" + line);
+        assertTrue(line.contains("used=1.21.1/maps"), "要说清用了哪几层：" + line);
+        assertTrue(line.contains("missing=shared/maps"), "要同时说清缺哪几层：" + line);
+    }
+
+    @Test
+    void unknownPartitionOrCategoryIsRefused() {
+        assertThrows(IllegalArgumentException.class,
+                () -> VersionTableLayers.layerDirectories("9.9.9", "maps"),
+                "未知分区必须拒：分区键随便起名时，「哪些表是共用」就没有依据");
+        assertThrows(IllegalArgumentException.class,
+                () -> VersionTableLayers.layerDirectories("1.21.1", "whatever"),
+                "未知分类线必须拒：只认 maps/at/patch/identity/shim");
+    }
+
+    @Test
+    void anEmptyLayerSetIsAbsenceNotAnEmptyTable() throws IOException {
+        // 骨架目录里没有 .tiny：解析结果必须是「没有这张表」，而不是「有一张空表」。
+        assertTrue(VersionTableLayers.resolve("1.21.1", "at", "nonexistent-").isEmpty(),
+                "两层都没有这张表时返回空——空表会让下游以为「表在、只是没行」");
+        assertTrue(VersionTableLayers.CATEGORIES.containsAll(List.of("maps", "at", "patch", "identity", "shim")),
+                "五条分类线要都在常量里：少一条会让那类表无处安放");
+    }
+}
