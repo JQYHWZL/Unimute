@@ -4,10 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -62,19 +60,15 @@ class UnsupportedShimBoundaryTest {
     }
 
     /**
-     * 客户端 jar 与映射表缺就红（G-2 口径）；**混入包缺时带痕迹跳过**。
+     * 三样输入缺任一就红——**包括混入包**。
      *
-     * <p>混入包 {@code mixin-0.8.5} 不在原版版本 json 里（它是加载器侧的库），仓里也没有，
-     * 所以 CI 目前取不到它——把它当硬失败只会让这条永久红，红成噪音。用与 1.21.1 语料同一套痕迹：
-     * {@code grep -c '^CORPUS_ABSENT' } 就是这个族没跑的条数，只许降不许升。
+     * <p>混入包曾经是唯一取不到的那样（不在原版版本 json 里、仓里也没有），只能以痕迹 skip 存在。
+     * 现在 {@code scripts/fetch-mojang-inputs.sh} 按登记的 sha256 把它抓进
+     * {@code build/mojang-inputs/libraries}（{@code LOADER_LIBRARIES}，坐标与哈希取自
+     * {@code libs/shim-upstream-surface-*.properties}），所以它不再是「取不到的东西」，
+     * 也就不再允许以 skip 存在（UNIM-204 G-2/G-1）。
      */
     private static void assumeRealJars() {
-        RealHostInputs.require();
-        if (!Files.isRegularFile(MIXIN_JAR)) {
-            String line = "CORPUS_ABSENT family=shim-boundary cases=2 expect=" + RealHostInputs.MIXIN_RELATIVE
-                    + " dir=" + RealHostInputs.libraries() + " why=input-missing mixin-not-in-vanilla-libraries";
-            System.out.println(line);
-            assumeTrue(false, line);
-        }
+        RealHostInputs.requireWithMixin();
     }
 }
