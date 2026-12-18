@@ -305,6 +305,8 @@ public final class LedgerCodes {
     public static final String INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT = "INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT";
 
     /** 全部台账码，顺序固定；{@link #all()} 与 {@link #tryOf(String)} 都读这一份。 */
+    public static final String MIXIN_PLUGIN_GATED_UNKNOWN = "MIXIN_PLUGIN_GATED_UNKNOWN";
+
     private static final Map<String, String> DESCRIPTIONS = descriptions();
 
     private LedgerCodes() {}
@@ -319,6 +321,8 @@ public final class LedgerCodes {
         map.put(TARGET_CLASS_ABSENT, "目标类不在宿主里");
         map.put(TARGET_PROVIDED_BY_PLATFORM, "目标由平台提供，我们不注入");
         map.put(SKIPPED_OPTIONAL_TARGET, "可选目标缺席，按上游语义跳过");
+        map.put(MIXIN_PLUGIN_GATED_UNKNOWN,
+                "该 mixin 的应用由配置 plugin 在运行期决定，静态判不了：记我们没看清，不记成做了、也不记成没做");
         map.put(HANDLER_ABSENT, "处理器方法不存在");
         map.put(HANDLER_OWNER_UNAVAILABLE, "处理器 owner 类拿不到");
         map.put(OVERWRITE_TARGET_ALREADY_REPLACED, "同一落点已被另一条计划写过");
