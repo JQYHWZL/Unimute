@@ -17,7 +17,7 @@ on:
     # 不靠人手动 `gh workflow run` 派发（30 分钟一轮靠人肉不可靠）。
     branches: [main, unimute_and_other_fixes, batch/next]
   pull_request:
-    branches: [main, unimute_and_other_fixes]
+    branches: [main, unimute_and_other_fixes, batch/next]
   workflow_dispatch:
     inputs:
       # 只给 freeze 用：在哪条 ref 上重算冻结清单（默认批次分支——设备不再跑构建之后，
@@ -325,6 +325,49 @@ jobs:
           --max-workers=2
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
           test --continue
+
+      # 「补丁后才有」目标的对账。三样输入在 CI 里都可复算：1.21.1 原版客户端
+      # （`fetch-mojang-inputs.sh` → `build/mojang-inputs/artifacts/1.21.1/client.jar`）、仓内映射表
+      # `libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny`、AT 配置（在 Forge
+      # universal jar 的 `META-INF/accesstransformer.cfg` 里）。**补丁后客户端不进 CI**：maven 同坐标没有
+      # `-client` 分类（实测 404），那份是 Forge installer 把补丁打进原版字节后本地生成的；补丁面改用
+      # **入库台账 + provenance**（`libs/version-tables/patched-member/patched-ledger-1.21.1.*`，`#987`）。
+      - name: patched-member claim count
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          set -uo pipefail
+          bash scripts/fetch-mojang-inputs.sh --require 1.21.1/mojmap
+          vanilla=build/mojang-inputs/artifacts/1.21.1/client.jar
+          universal=build/at-patched/forge-1.21.1-52.1.20-universal.jar
+          mkdir -p build/at-patched
+          curl -fsSL -o "$universal"             https://maven.minecraftforge.net/net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-universal.jar
+          unzip -p "$universal" META-INF/accesstransformer.cfg > build/at-patched/accesstransformer.cfg
+          # 原版侧半：同一份 jar 自比对。自比对下补丁面为 0 是预期，这一步要的是 `at-lines` 这个数——
+          # 它掉到 0 就说明原版侧整片解析失败，下游所有「目标不存在」的结论会一起失真。
+          UNIMUTE_CLASSES=build/classes/java/main bash scripts/at-patched-ledger.sh             --version 1.21.1             --vanilla "$vanilla"             --patched "$vanilla"             --cfg build/at-patched/accesstransformer.cfg             --table libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny             --out build/at-patched-ledger
+          surface=$(ls -t build/at-patched-ledger/at-surface-1.21.1-*.tsv | head -1)
+          at_lines=$(awk -F'	' 'NR>1 && $1 ~ /^AT_/ {count++} END {print count+0}' "$surface")
+          echo "patched-member claim count: vanilla-side at-lines=$at_lines surface=$surface"
+          if [ "$at_lines" -eq 0 ]; then
+            echo "AT_PATCHED_CLAIM_FAILED kind=vanilla-side-empty at-lines=0 surface=$surface"
+            echo "原版侧一条 AT 规则都没解析到：下游「目标不存在」的结论会集体失真，先修解析再谈对账。"
+            exit 1
+          fi
+          # 补丁面两侧条数：入库台账自带的 channel/code 与装配通道按 kind→channel 重算的口径必须一致，
+          # 条数必须等于 `.properties` 的 `rows.total`。不等即红——两侧一起对，不许单边调数。
+          ledger=libs/version-tables/patched-member/patched-ledger-1.21.1.tsv
+          ledger_props=libs/version-tables/patched-member/patched-ledger-1.21.1.properties
+          if [ -f "$ledger" ] && [ -f "$ledger_props" ]; then
+            expected=$(awk -F= '$1=="rows.total"{print $2}' "$ledger_props")
+            echo "$expected" > build/at-patched-ledger.expected
+            echo "patched-member claim count: ledger=$ledger rows.total=$expected"
+            UNIMUTE_CLASSES=build/classes/java/main bash scripts/patched-member-claim.sh --ledger "$ledger" --expect build/at-patched-ledger.expected --out build/at-patched-ledger
+            claim=$(cat build/at-patched-ledger/claim.count)
+            echo "patched-member claim count: aligned claim=$claim expected=$expected"
+          else
+            echo "patched-member claim count: waiting-for=入库台账 $ledger + $ledger_props"
+            echo "  本 step 目前只核原版侧半（at-lines=$at_lines）；台账到场后条数比对自动生效。"
+          fi
 
       # Mods 屏的两张布局图：由 `ModsScreenChromeTest#theScreenDrawsBothSizesIntoTheScreenshotDirectory`
       # 按屏自己那份 layout / widgetPlan / 层序画出来（无头 Java2D，不是实机 GL 帧，图内写着这句）。
@@ -1692,8 +1735,19 @@ jobs:
               fi
               ;;
             *)
-              # workflow_dispatch（以及任何其它事件）：只判被派的那一条
-              base=ROOT
+              # workflow_dispatch（以及任何其它事件）：**与 PR 同一口径**——以批次分支为基线。
+              #
+              # 此前这里是 `base=ROOT`，于是判的是整条历史；而历史里本来就有两笔 bot trailer
+              # （4e424bc3 / b0626a05，属把批次合进来时带进的旧账），所以任何 dispatch 都会红。
+              # 后果不止一条：`freeze` 作业也是 dispatch 触发，它会被这条旧账卡死。
+              # 探测这一步的红曾经看起来像「探针证明闸门会响」，实际它走的是另一条判据。
+              git fetch --no-tags --quiet origin batch/next:refs/remotes/origin/batch/next 2>/dev/null || true
+              if git rev-parse --verify --quiet origin/batch/next >/dev/null 2>&1; then
+                base='origin/batch/next'
+              else
+                base=ROOT
+                echo "TRAILER_RANGE_NOTE origin/batch/next 取不到，退回 ROOT（会含历史旧账）"
+              fi
               head='${{ github.sha }}'
               ;;
           esac
