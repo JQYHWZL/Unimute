@@ -721,6 +721,13 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-006"));
 
+        // evidence: 期望的映射表目录 + 实际存在的条目
+        register(map, new Label(
+                CapabilityGapCodes.Code.COMPILE_VIEW_MAPPINGS_ABSENT.code(), Owner.LOADER_DEBT,
+                "加载器的映射表快照缺失，部分名字对不上；游戏可以继续，对不上的那部分改动不会生效。",
+                "无需操作，已记录。",
+                "CLS-006"));
+
         // evidence: 那个类的内部名 + 索引里的查询键
         register(map, new Label(
                 CapabilityGapCodes.Code.HOST_INDEX_TARGET_ABSENT.code(), Owner.LOADER_DEBT,
