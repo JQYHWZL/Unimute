@@ -377,6 +377,19 @@ final class HostMembers {
     /** 父类型链核对的结果：声明与否，以及链上读不到的类。 */
     private record SupertypeCheck(boolean declared, Set<String> unreadable) {}
 
+    /**
+     * 这个类**自己**声明的方法（不看父类/接口）。
+     *
+     * <p>为什么单独要这一份：构造器与静态初始化器**不继承**（JVMS §8.2、§2.9），
+     * 把 {@code method = "<init>"} 展开成「可见成员里的每个 {@code <init>(…)}」会把父类的构造器也算进来——
+     * 真机形态：`TheEndBiomeSourceMixin` 的目标类 {@code class_2169} 只有 {@code <init>(class_6880 ×5)}，
+     * 而展开却产出了 {@code <init>()V}（那是父类链上的），随后按「类自己没有声明」被拒。
+     */
+    Set<String> ownMembers(String internalName) {
+        ClassInfo info = classes.get(internalName);
+        return info == null ? Set.of() : Set.copyOf(info.methods());
+    }
+
     /** 这个类自己（不看父类）声明了这个成员吗。 */
     private boolean declaresMemberAt(String internalName, String member) {
         ClassInfo info = classes.get(internalName);
