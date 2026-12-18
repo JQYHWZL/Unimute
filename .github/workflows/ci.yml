@@ -903,6 +903,25 @@ jobs:
         id: gradle-cache
         uses: ./.github/actions/gradle-cache
 
+      # `freezeCodegen` 产出两件 codegen（`contracts/compat.json`、`docs/refusal-codes.json`）。
+      # 任务在 `#1018` 合入前不存在，所以只容忍「任务不存在」这一种失败——其它失败照常红，
+      # 否则这条容错会把真正的 codegen 崩溃也吞掉。
+      - name: Freeze codegen (tolerant until #1018 lands)
+        run: |
+          set -uo pipefail
+          out=$(bash scripts/gradle-with-retry.sh --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m" freezeCodegen 2>&1)
+          rc=$?
+          printf '%s\n' "$out"
+          if [ "$rc" -ne 0 ]; then
+            if printf '%s' "$out" | grep -q "Task 'freezeCodegen' not found"; then
+              echo "freezeCodegen task absent (waiting for #1018)"
+              exit 0
+            fi
+            echo "FREEZE_CODEGEN_FAILED rc=$rc"
+            exit "$rc"
+          fi
+
       - name: Freeze contract
         run: >
           bash scripts/gradle-with-retry.sh
@@ -940,6 +959,18 @@ jobs:
             contracts/test-ratchet.json
           retention-days: 7
           if-no-files-found: error
+
+      # 两件 codegen 单独上传：任务缺失时它们本来就不存在，这里**不判红**，
+      # 但存在时与四件清单一同交付（六件）。缺件的情况由上面那步的 `freezeCodegen task absent` 行说明。
+      - name: Upload codegen products (present only when #1018 has landed)
+        uses: actions/upload-artifact@v4
+        with:
+          name: frozen-codegen-${{ inputs.ref || github.ref_name }}-${{ github.sha }}
+          path: |
+            contracts/compat.json
+            docs/refusal-codes.json
+          retention-days: 7
+          if-no-files-found: ignore
 
   xver:
     if: github.event_name == 'workflow_dispatch' && inputs.xver == 'real'
