@@ -83,8 +83,9 @@ public final class BootProgress implements AutoCloseable {
     private static final int STEP_ROW = 1;
     private static final int MOD_SUMMARY_ROW = 2;
     private static final int FIRST_MOD_ROW = 3;
-    private static final int STATUS_ROW = FIRST_MOD_ROW + MOD_ROWS;
-    private static final int COUNT_ROW = STATUS_ROW + 1;
+    /** 尾部四行的基准行：统计 / 说明抬头 / 说明正文 / 状态。 */
+    private static final int TAIL_BASE_ROW = FIRST_MOD_ROW + MOD_ROWS;
+    private static final int COUNT_ROW = TAIL_BASE_ROW;
     /**
      * 「本次启动说明」两行：上行写清单有几条（或写为什么没有），下行写第一条原文。
      *
@@ -93,9 +94,16 @@ public final class BootProgress implements AutoCloseable {
      */
     private static final int NOTES_HEADER_ROW = COUNT_ROW + 1;
     private static final int NOTES_ROW = NOTES_HEADER_ROW + 1;
+    /**
+     * 状态块：**尾部最底下那一行**，左对齐、紧贴进度条上方——用户要的「移到左下角」就是这一格。
+     *
+     * <p>此前它在尾部第一行（统计之上），读起来像「另起一段」；而玩家在等的时候最想看的正是这一行，
+     * 它必须落在视线自然的收尾位置，而不是夹在中间。
+     */
+    private static final int STATUS_ROW = NOTES_ROW + 1;
 
-    /** 尾部连续几行（状态 / 统计 / 说明抬头 / 说明正文）：{@code rows()} 按这个数字发矩形，不手数。 */
-    private static final int TAIL_ROWS = NOTES_ROW - STATUS_ROW + 1;
+    /** 尾部连续几行（统计 / 说明抬头 / 说明正文 / 状态）：{@code rows()} 按这个数字发矩形，不手数。 */
+    private static final int TAIL_ROWS = STATUS_ROW - TAIL_BASE_ROW + 1;
 
     /**
      * 版面自上而下每一行的矩形——<b>摆放和验收共用这一份</b>。
@@ -104,7 +112,7 @@ public final class BootProgress implements AutoCloseable {
      * 还会回来，而且回来的时候没有任何东西会红。
      */
     static List<java.awt.Rectangle> rows() {
-        List<java.awt.Rectangle> rows = new java.util.ArrayList<>(NOTES_ROW + 1);
+        List<java.awt.Rectangle> rows = new java.util.ArrayList<>(STATUS_ROW + 1);
         int y = 26;
         rows.add(new java.awt.Rectangle(MARGIN_X, y, CONTENT_WIDTH, TITLE_HEIGHT));
         y += TITLE_HEIGHT + ROW_GAP;
@@ -123,9 +131,9 @@ public final class BootProgress implements AutoCloseable {
             rows.add(new java.awt.Rectangle(MARGIN_X, y, CONTENT_WIDTH, LINE_HEIGHT - 2));
             y += LINE_HEIGHT;
         }
-        if (rows.size() != NOTES_ROW + 1) {
+        if (rows.size() != STATUS_ROW + 1) {
             throw new IllegalStateException("版面行数与行序常量不一致: 发出 " + rows.size()
-                    + " 行，行序常量要求 " + (NOTES_ROW + 1) + " 行");
+                    + " 行，行序常量要求 " + (STATUS_ROW + 1) + " 行");
         }
         return List.copyOf(rows);
     }
@@ -171,6 +179,9 @@ public final class BootProgress implements AutoCloseable {
 
     /** 已经打过「界面置顶」那行没有（只打一次，日志里不刷屏）。 */
     private volatile boolean overlayAnnounced;
+
+    /** 文本闸：字形没就绪时一行都不画，并记账（「没画」与「画了空白」不许同形）。 */
+    private final SplashTextGate textGate = new SplashTextGate();
 
     private final SplashText text;
     private final PrintStream out;
@@ -341,6 +352,54 @@ public final class BootProgress implements AutoCloseable {
         out.println((fits ? "ui truncation ok" : "ui truncation risk")
                 + " where=" + where + " text=\"" + text + "\" px=" + px + " avail=" + available);
         return fits;
+    }
+
+    /**
+     * 进度条的包围盒（绘制与用例共用这一份）。
+     *
+     * <p>抽出来的理由与 {@link #spinBounds} 相同：状态块「在进度条之上」这条判据必须拿同一个矩形去比，
+     * 两处各算一份的话，条的位置一动，那条断言就变成空话。
+     */
+    /**
+     * 状态块在 {@link #rows()} 里的下标。
+     *
+     * <p>给用例用的：版面行序一改，这个数就跟着变，用例不必自己数（手数的下标会在某次加行之后
+     * 静默指向另一行，而那条断言仍然「通过」）。
+     */
+    static int statusRowIndex() {
+        return STATUS_ROW;
+    }
+
+    static java.awt.Rectangle barBounds(int width, int height) {
+        return new java.awt.Rectangle(MARGIN_X, height - BAR_FROM_BOTTOM,
+                width - MARGIN_X * 2, BAR_HEIGHT);
+    }
+
+    /**
+     * 这个字体此刻画不画得出这串字——**全界面唯一的判据**，见 {@link SplashTextGate#canDrawText}。
+     */
+    static boolean canDrawText(java.awt.Font font, String text) {
+        return SplashTextGate.canDrawText(font, text);
+    }
+
+    /**
+     * 滚动追加：只留最近 {@code capacity} 行、**顺序不变、不清空**，超了丢最早的那条。
+     *
+     * <p>为什么不是「满了就清空重来」：清空会让玩家在那一瞬间读到一整块空白，而滚动只是丢最早的——
+     * 屏幕上永远是「到目前为止最近发生的事」，最多丢历史。
+     *
+     * @return 新的行表（入参不被修改；容量 {@code <= 0} 时返回空表）
+     */
+    static List<String> appendLine(List<String> lines, String line, int capacity) {
+        java.util.List<String> merged = new java.util.ArrayList<>(lines == null ? java.util.List.of() : lines);
+        merged.add(line == null ? "" : line);
+        if (capacity <= 0) {
+            return java.util.List.of();
+        }
+        while (merged.size() > capacity) {
+            merged.remove(0);
+        }
+        return java.util.List.copyOf(merged);
     }
 
     /**
@@ -751,14 +810,14 @@ public final class BootProgress implements AutoCloseable {
         int done = observed();
         String mods = modSummary;
         view.ifPresent(present -> SwingUtilities.invokeLater(() -> {
-            present.stepLabel().setText(text.get("phase") + " " + Math.max(1, Math.min(done, SplashStep.count()))
+            show(present.stepLabel(), text.get("phase") + " " + Math.max(1, Math.min(done, SplashStep.count()))
                     + "/" + SplashStep.count() + " · " + stepLabel(current));
-            present.modLabel().setText(text.get("mod") + ": " + mods);
+            show(present.modLabel(), text.get("mod") + ": " + mods);
             renderModRows(present);
-            present.countLabel().setText(text.get("observed") + " " + done + " / " + text.get("total") + " "
+            show(present.countLabel(), text.get("observed") + " " + done + " / " + text.get("total") + " "
                     + SplashStep.count());
-            present.notesHeader().setText(text.get("notes") + ": " + notesHeaderText());
-            present.notesLine().setText(notesLineText());
+            show(present.notesHeader(), text.get("notes") + ": " + notesHeaderText());
+            show(present.notesLine(), notesLineText());
             present.notesLine().setForeground(notesColor());
             present.panel().setProgress(done / (float) SplashStep.count());
             present.panel().repaint();
@@ -878,10 +937,25 @@ public final class BootProgress implements AutoCloseable {
         };
     }
 
+    /**
+     * 把一串字放到标签上，**先过文本闸**：字形没就绪就清空标签并记一次抑制。
+     *
+     * <p>为什么统一走这一处：标签、统计、说明正文若各写一次 {@code canDisplayUpTo} 比较，
+     * 只要有一处漏改，界面上就会出现「一半方块字、一半空白」，而没人能从截图里看出是哪一处漏了。
+     */
+    private void show(javax.swing.JLabel label, String value) {
+        label.setText(textGate.gate(label.getFont(), value));
+    }
+
+    /** 本次启动被抑制过几次绘制：验收口径里「没画」与「没有这一行」必须能分开。 */
+    int suppressedDraws() {
+        return textGate.suppressed();
+    }
+
     private void showStatus(String line) {
         out.println("UNIMUTE_PROGRESS status=" + line);
         view.ifPresent(present -> SwingUtilities.invokeLater(() -> {
-            present.statusLabel().setText(line);
+            show(present.statusLabel(), line);
             present.panel().repaint();
             dumpFrame(present.panel());
         }));
@@ -964,6 +1038,8 @@ public final class BootProgress implements AutoCloseable {
             timer.cancel();
         }
         out.println("UNIMUTE_PROGRESS splash_closed reason=" + reason + (detail == null ? "" : " detail=" + detail));
+        // 我们少画了东西也要记账：N 恒为 0 时照样打一行——零值不是「没跑」，缺这一行才是静默。
+        out.println("splash-text suppressed=" + textGate.suppressed());
         terminal.shutdown();
     }
 
@@ -1140,12 +1216,11 @@ public final class BootProgress implements AutoCloseable {
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            int barTop = getHeight() - BAR_FROM_BOTTOM;
-            int barWidth = getWidth() - MARGIN_X * 2;
+            java.awt.Rectangle bar = barBounds(getWidth(), getHeight());
             g.setColor(new Color(0x1E252D));
-            g.fillRoundRect(MARGIN_X, barTop, barWidth, BAR_HEIGHT, 8, 8);
+            g.fillRoundRect(bar.x, bar.y, bar.width, bar.height, 8, 8);
             g.setColor(new Color(0x5FB2F5));
-            g.fillRoundRect(MARGIN_X, barTop, (int) (barWidth * progress), BAR_HEIGHT, 8, 8);
+            g.fillRoundRect(bar.x, bar.y, (int) (bar.width * progress), bar.height, 8, 8);
 
             g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.setColor(new Color(0x5FB2F5));
