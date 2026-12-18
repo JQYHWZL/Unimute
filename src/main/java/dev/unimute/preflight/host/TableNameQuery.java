@@ -1,43 +1,40 @@
 package dev.unimute.preflight.host;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
- * {@link NameQuery} 的表驱动实现：按 {@code (from, to)} 给每张表建一格索引，查不到时带上「哪张表、期望什么」。
+ * {@link NameQuery} 的表驱动实现：按需用 {@code NamespaceViews.pair(from, to)} 定位方向，查不到时带具体码 + 具体表路径。
  *
- * <p><b>当前状态：表集合的索引与自证已接线，类/成员查询尚未接到底层表解析</b>（见
- * {@link #LOOKUP_NOT_WIRED}）。这一步卡在「{@code HostNameMappings} 里按 (from,to) 取类名 / 取成员名的
- * 方法名」上——本机不允许跑编译（CRW 22），猜一个方法名就会把红推到批次 CI，所以先落可编译的骨架，
- * 由 182 确认调用形态后补齐。骨架对查询一律答 {@code Unavailable} 并写明原因，**不会假装 Resolved 或
- * NotDeclared**：假值比缺口更贵。
+ * <p>接线形态照 182 给的原文：类走 {@code pair → resolveClass} 三分派（{@code Mapped}/{@code Identity} 都算
+ * {@code Resolved}，只有 {@code Absent} 才是 {@code NotDeclared}）；成员走 {@code mappedMember}，**空时先看
+ * {@code memberRowCount}**——为 0 表示该类两侧同名、表里本来就不会有行，那是 {@code Resolved(原名)} 而不是缺；
+ * 描述符不在 {@code from} 命名空间时先 {@code projectMethod} 再查，否则键对不上。
+ *
+ * <p>索引方式：每张表存一份 {@code NamespaceViews}，方向在查询时用 {@code pair(from,to)} 现问。
+ * 不预先枚举方向——枚举要靠「视图声明了哪些方向」的额外 API，多猜一个方法名就是把红推给批次 CI。
  */
 final class TableNameQuery implements NameQuery {
 
-    /** 查询面尚未接线（不是拒绝码，是本层内部的可辨识串）。 */
-    static final String LOOKUP_NOT_WIRED = "NAME_QUERY_LOOKUP_NOT_WIRED";
-
     /** 表集合里没有覆盖这个方向的表。 */
-    static final String NO_TABLE = "NAME_QUERY_NO_TABLE";
+    static final String NO_TABLE = "NAME_QUERY_NAMESPACE_PAIR_ABSENT";
 
     /** 表读不出来或表头不成形。 */
     static final String TABLE_UNREADABLE = "NAME_QUERY_TABLE_UNREADABLE";
 
-    /** 表集合自相矛盾（同一方向有多张表、或声明覆盖的命名空间与实际表不一致）。 */
+    /** 表集合自相矛盾（同一方向多张表、或声明覆盖与实际不一致）。 */
     static final String SET_INCONSISTENT = "NAME_QUERY_SET_INCONSISTENT";
 
+    /** 一张表与它的视图。 */
+    private record Entry(Path path, HostNameMappings.NamespaceViews views) {}
+
     private final Scope scope;
-
-    /** 方向 → 命中该方向的表（保序）；一个方向多张表时视为自相矛盾，不猜。 */
-    private final Map<String, List<Path>> byDirection = new LinkedHashMap<>();
-
-    /** 读不出来的表与原因（自证与缺表汇总都要带上）。 */
+    private final List<Entry> entries = new ArrayList<>();
     private final List<String> unreadable = new ArrayList<>();
 
     private TableNameQuery(Scope scope) {
@@ -46,14 +43,12 @@ final class TableNameQuery implements NameQuery {
 
     static NameQuery open(Scope scope, List<Path> tables) {
         TableNameQuery query = new TableNameQuery(scope);
-        for (Path table : tables) {
+        for (Path path : tables) {
             try {
-                List<String> namespaces = ModProjectionTables.headerNamespaces(table);
-                String direction = namespaces.get(0) + "->" + namespaces.get(namespaces.size() - 1);
-                query.byDirection.computeIfAbsent(direction, ignored -> new ArrayList<>()).add(table);
-            } catch (IOException | IllegalArgumentException unreadableTable) {
+                query.entries.add(new Entry(path, HostNameMappings.fromTinyV2AllPairs(path)));
+            } catch (IOException | RuntimeException unreadableTable) {
                 // 读不出来是一种答案，不是崩溃：一次启动要把「缺哪几张表」的全貌交出去。
-                query.unreadable.add(table + "：" + unreadableTable.getClass().getSimpleName()
+                query.unreadable.add(path + "：" + unreadableTable.getClass().getSimpleName()
                         + (unreadableTable.getMessage() == null ? "" : " " + unreadableTable.getMessage()));
             }
         }
@@ -67,71 +62,126 @@ final class TableNameQuery implements NameQuery {
 
     @Override
     public Answer classIn(String fromNamespace, String toNamespace, String internalName) {
-        Answer availability = tablesFor(fromNamespace, toNamespace);
-        if (availability != null) {
-            return availability;
+        Located located = locate(fromNamespace, toNamespace);
+        if (located.unavailable() != null) {
+            return located.unavailable();
         }
-        return notWired(fromNamespace, toNamespace, internalName);
+        HostNameMappings table = located.table();
+        return switch (table.resolveClass(internalName)) {
+            case HostNameMappings.ClassResolution.Mapped mapped ->
+                    new Answer.Resolved(table.namespace(), mapped.target());
+            case HostNameMappings.ClassResolution.Identity ignored ->
+                    new Answer.Resolved(table.namespace(), internalName);
+            case HostNameMappings.ClassResolution.Absent absent ->
+                    new Answer.NotDeclared(scope, table.namespace(), internalName, absent.reason());
+        };
     }
 
     @Override
     public Answer memberIn(String fromNamespace, String toNamespace, String ownerInternalName, String memberName,
             String descriptor) {
-        Answer availability = tablesFor(fromNamespace, toNamespace);
-        if (availability != null) {
-            return availability;
+        Located located = locate(fromNamespace, toNamespace);
+        if (located.unavailable() != null) {
+            return located.unavailable();
         }
-        return notWired(fromNamespace, toNamespace, ownerInternalName + "#" + memberName + descriptor);
+        HostNameMappings table = located.table();
+        HostNameMappings.MemberKind kind =
+                descriptor.startsWith("(") ? HostNameMappings.MemberKind.METHOD : HostNameMappings.MemberKind.FIELD;
+
+        Optional<String> mapped = table.mappedMember(ownerInternalName, memberName, descriptor, kind);
+        if (mapped.isEmpty()) {
+            // 描述符可能不在 from 命名空间里：先投影再查，否则键对不上——那是「查不到」里最像「表缺行」的一种。
+            Optional<String> projected = located.views()
+                    .projectMethod(fromNamespace, toNamespace, ownerInternalName, memberName, descriptor);
+            if (projected.isPresent() && !projected.get().equals(descriptor)) {
+                mapped = table.mappedMember(ownerInternalName, memberName, projected.get(), kind);
+            }
+        }
+        if (mapped.isPresent()) {
+            return new Answer.Resolved(table.namespace(), mapped.get());
+        }
+        int rows = table.memberRowCount(ownerInternalName);
+        if (rows == 0) {
+            // 「空」不等于「缺」：该类两侧同名时表里本来就不会有它的一行。
+            return new Answer.Resolved(table.namespace(), memberName);
+        }
+        return new Answer.NotDeclared(scope, table.namespace(), ownerInternalName + "#" + memberName + descriptor,
+                "映射表(namespace=" + table.namespace() + "，登记 " + rows + " 条 " + ownerInternalName
+                        + " 的成员)里没有 " + memberName + descriptor);
     }
 
     @Override
     public Answer tablesSelfConsistent() {
         if (!unreadable.isEmpty()) {
             return new Answer.Unavailable(TABLE_UNREADABLE, "这些表读不出来：" + unreadable + "；本次表集合="
-                    + byDirection.values().stream().flatMap(List::stream).toList());
+                    + entries.stream().map(entry -> entry.path().getFileName()).toList());
         }
-        for (Map.Entry<String, List<Path>> entry : byDirection.entrySet()) {
-            if (entry.getValue().size() > 1) {
-                return new Answer.Unavailable(SET_INCONSISTENT, "方向 " + entry.getKey() + " 有多张表："
-                        + entry.getValue() + "；同一个方向用哪一张必须唯一，两张一起用就是混版");
+        // 两种混版各查一遍：同一方向多张表、作用域声明的命名空间没有任何一张表覆盖。
+        for (String from : scope.namespaces()) {
+            for (String to : scope.namespaces()) {
+                if (from.equals(to)) {
+                    continue;
+                }
+                List<Path> hits = new ArrayList<>();
+                for (Entry entry : entries) {
+                    if (entry.views().pair(from, to).isPresent()) {
+                        hits.add(entry.path());
+                    }
+                }
+                if (hits.size() > 1) {
+                    return new Answer.Unavailable(SET_INCONSISTENT, "方向 " + from + "->" + to + " 有多张表：" + hits
+                            + "；同一个方向用哪一张必须唯一，两张一起用就是混版");
+                }
             }
         }
         List<String> covered = new ArrayList<>();
-        for (String direction : byDirection.keySet()) {
-            for (String side : direction.split("->")) {
-                if (!covered.contains(side)) {
-                    covered.add(side);
+        for (Entry entry : entries) {
+            for (String from : scope.namespaces()) {
+                for (String to : scope.namespaces()) {
+                    if (!from.equals(to) && entry.views().pair(from, to).isPresent()) {
+                        for (String side : List.of(from, to)) {
+                            if (!covered.contains(side)) {
+                                covered.add(side);
+                            }
+                        }
+                    }
                 }
             }
         }
         if (!covered.containsAll(scope.namespaces())) {
-            return new Answer.Unavailable(SET_INCONSISTENT, "作用域声明覆盖 " + scope.namespaces() + "，而表集合实际只覆盖 "
-                    + covered + "（版本 " + scope.version() + "）：声明与实际不一致时读数不可用");
+            return new Answer.Unavailable(SET_INCONSISTENT, "作用域声明覆盖 " + scope.namespaces()
+                    + "，而表集合实际只覆盖 " + covered + "（版本 " + scope.version() + "）：声明与实际不一致时读数不可用");
         }
-        return new Answer.Resolved("set", "consistent=" + byDirection.keySet() + " tables="
-                + byDirection.values().stream().flatMap(List::stream).map(Path::getFileName).toList());
+        return new Answer.Resolved("set", "consistent tables=" + entries.stream()
+                .map(entry -> entry.path().getFileName().toString()).toList());
     }
 
-    /** 这个方向有没有可用的表；有就返回 {@code null}（继续查），没有就返回 {@link Answer.Unavailable}。 */
-    private Answer tablesFor(String fromNamespace, String toNamespace) {
-        String direction = fromNamespace + "->" + toNamespace;
-        List<Path> tables = byDirection.getOrDefault(direction, List.of());
-        if (tables.isEmpty()) {
-            return new Answer.Unavailable(NO_TABLE, "没有 " + direction + " 这一方向的表：本次表集合覆盖 "
-                    + byDirection.keySet() + "；读不出来的表 " + (unreadable.isEmpty() ? "无" : unreadable)
-                    + "；作用域 version=" + scope.version() + " namespaces=" + scope.namespaces());
-        }
-        if (tables.size() > 1) {
-            return new Answer.Unavailable(SET_INCONSISTENT, "方向 " + direction + " 有多张表：" + tables);
-        }
-        return null;
-    }
+    /** 方向定位结果：要么唯一一张表（带视图），要么一条 {@link Answer.Unavailable}。 */
+    private record Located(HostNameMappings table, HostNameMappings.NamespaceViews views, Answer unavailable) {}
 
-    private Answer notWired(String fromNamespace, String toNamespace, String what) {
+    private Located locate(String fromNamespace, String toNamespace) {
         String direction = fromNamespace + "->" + toNamespace;
-        Path table = byDirection.get(direction).get(0);
-        return new Answer.Unavailable(LOOKUP_NOT_WIRED, "表集合已定位到 " + table + "（方向 " + direction
-                + "），但查询面尚未接到底层表解析：问的是 " + what
-                + "。此时不回答 Resolved/NotDeclared——那两种结论都要有真实查表依据");
+        List<Entry> hits = new ArrayList<>();
+        for (Entry entry : entries) {
+            if (entry.views().pair(fromNamespace, toNamespace).isPresent()) {
+                hits.add(entry);
+            }
+        }
+        if (hits.isEmpty()) {
+            return new Located(null, null, new Answer.Unavailable(NO_TABLE, "没有 " + direction + " 这一方向的表：本次表集合="
+                    + entries.stream().map(entry -> entry.path().getFileName()).toList()
+                    + "；读不出来的表 " + (unreadable.isEmpty() ? "无" : unreadable)
+                    + "；作用域 version=" + scope.version() + " namespaces=" + scope.namespaces()));
+        }
+        if (hits.size() > 1) {
+            return new Located(null, null, new Answer.Unavailable(SET_INCONSISTENT, "方向 " + direction + " 有多张表："
+                    + hits.stream().map(entry -> entry.path()).toList()));
+        }
+        Entry only = hits.get(0);
+        Optional<HostNameMappings> table = only.views().pair(fromNamespace, toNamespace);
+        return table.map(found -> new Located(found, only.views(), null))
+                .orElseGet(() -> new Located(null, null, new Answer.Unavailable(NO_TABLE,
+                        "方向 " + direction + " 在 " + only.path() + " 里问不到：" + (unreadable.isEmpty()
+                                ? "视图没给出这一对" : "读不出来的表 " + unreadable))));
     }
 }
