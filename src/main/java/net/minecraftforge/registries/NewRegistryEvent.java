@@ -61,10 +61,25 @@ public class NewRegistryEvent extends Event implements IModBusEvent {
         }
         IForgeRegistry<V> registry = (IForgeRegistry<V>) (IForgeRegistry<?>)
                 StandaloneForgeRegistry.of(name.toString());
+        // 建表参数里的默认键（上游把 builder.getDefault() 存进表的 defaultKey 字段）。本仓没有那张表对象，
+        // 记进 RegistrationDefaults：getDefaultKey() 与启动摘要那一节读的是同一份数据。
+        dev.unimute.host.RegistrationDefaults.declareByMod(name.toString(), defaultKeyOf(builder));
         if (callback != null) {
             callback.accept(registry);
         }
         return () -> registry;
+    }
+
+    /**
+     * 建表参数里声明的默认键（{@code RegistryBuilder#setDefaultKey(...)}），没有声明时是 {@code null}。
+     *
+     * <p>上游在这一步把 {@code builder.getDefault()} 存进表的 {@code defaultKey} 字段；本仓没有那张表对象，
+     * 所以把它交给建表工厂记进 {@code RegistrationDefaults}——那是同一份数据的唯一存放处，
+     * {@code getDefaultKey()} 与启动摘要都从那里读。
+     */
+    private static String defaultKeyOf(RegistryBuilder<?> builder) {
+        class_2960 declared = builder.getDefault();
+        return declared == null ? null : declared.toString();
     }
 
     @Override

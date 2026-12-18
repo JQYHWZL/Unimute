@@ -299,6 +299,41 @@ class LogBuilderKindTest {
         public String getName() {
             return "noop";
         }
+
+        @Override
+        public Marker addParents(Marker... markers) {
+            return this;
+        }
+
+        @Override
+        public Marker[] getParents() {
+            return new Marker[0];
+        }
+
+        @Override
+        public boolean hasParents() {
+            return false;
+        }
+
+        @Override
+        public boolean isInstanceOf(Marker marker) {
+            return marker == this;
+        }
+
+        @Override
+        public boolean isInstanceOf(String name) {
+            return "noop".equals(name);
+        }
+
+        @Override
+        public boolean remove(Marker marker) {
+            return false;
+        }
+
+        @Override
+        public Marker setParents(Marker... markers) {
+            return this;
+        }
     }
 
     /** 一条只用一次的日志记录捕获：挂一个自己的 handler，不碰全局配置。 */
