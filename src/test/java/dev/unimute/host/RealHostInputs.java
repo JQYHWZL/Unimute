@@ -45,7 +45,7 @@ final class RealHostInputs {
     private static final String MOJANG_ROOM = "build/mojang-inputs/artifacts/1.20.1";
 
     /** 混入包坐标：1.20.1 的 mixin 0.8.5，库集里就是这个相对路径。 */
-    private static final String MIXIN_RELATIVE = "org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar";
+    static final String MIXIN_RELATIVE = "org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar";
 
     private RealHostInputs() {}
 
@@ -83,8 +83,20 @@ final class RealHostInputs {
         return repoRoot().resolve(MOJANG_ROOM).resolve("version.json");
     }
 
-    /** 库目录：覆盖变量优先，否则退回本机 meta 库集。 */
+    /**
+     * 库目录：优先 {@code build/mojang-inputs/libraries}——那是 {@code scripts/fetch-mojang-inputs.sh}
+     * 按版本 json 生成的一整套（CI 的 build 作业在 {@code Test} 之前就跑它，88 个 jar）。
+     *
+     * <p>**不优先 {@code UNIMUTE_MC_LIBRARIES}**：CI 里那个变量由 {@code mc-inputs} 导出，内容是
+     * {@code fetch-mc-libraries.sh} 的 {@code REQUIRED} 三条坐标（brigadier / datafixerupper / authlib），
+     * 是「命名空间归属」那道门的最小集，**不是一棵库树**。早先把它当库树用，`ClassLinkSweepTest`
+     * 一跑就 `NoSuchFileException: …httpclient-4.5.13.jar`——闸门第一次真的开，撞出来的就是这个。
+     */
     static Path libraries() {
+        Path generated = repoRoot().resolve(MOJANG_ROOM).resolveSibling("libraries");
+        if (Files.isDirectory(generated)) {
+            return generated;
+        }
         String override = System.getenv(LIBRARIES_ENV);
         if (override != null && !override.isBlank()) {
             return Path.of(override).toAbsolutePath().normalize();
@@ -105,11 +117,6 @@ final class RealHostInputs {
     /** 「客户端 jar + 映射表 + 版本 json」（{@code ClassLinkSweepTest} 还要读库清单）。 */
     static void requireWithVersionJson() {
         requireInputs(clientJar(), mappings(), versionJson());
-    }
-
-    /** 「客户端 jar + 映射表 + 混入包」（{@code UnsupportedShimBoundaryTest}）。 */
-    static void requireWithMixin() {
-        requireInputs(clientJar(), mappings(), mixinJar());
     }
 
     /**
