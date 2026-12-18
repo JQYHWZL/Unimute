@@ -29,8 +29,10 @@ import org.junit.jupiter.api.Test;
  * <ol>
  *   <li><b>夹具进摘要，逐字</b>：一条例外 + 一条 plugin-gated 的输入，摘要输出必须<b>逐字</b>包含那两行
  *       ——不是「含某个词」，是整行相同。含糊的包含判据会让措辞漂移照样绿；</li>
- *   <li><b>玩家视图不带实现细节</b>：三节的所有行里不许出现码形态（{@code FORGE_PATCH_MEMBER_ABSENT} 这类）
- *       与 {@code class_123} 这种内部名。它们留在报告文件与证据行里；摘要读的人是玩家；</li>
+ *   <li><b>玩家视图不带实现细节，但两列分开判</b>：<b>人话句子</b>里不许出现码形态
+ *       （{@code FORGE_PATCH_MEMBER_ABSENT} 这类）、{@code class_123} 这种内部名与 {@code net/minecraft} 包路径；
+ *       <b>标识符列</b>（{@code 类#成员}）相反——保留点分全限定名（开发者和整合包作者靠它定位），只禁内部名。
+ *       一条正则同时管两件事，必然一边假绿一边误伤（2026-12-18 主导者口径）；</li>
  *   <li><b>两份不许漂</b>：产品里那 11 条必须与闸门表 {@code tools/classgate/shims/fabric/modifier-exceptions.tsv}
  *       逐条一致（码 / 成员 / 人话），且第 8 列 why-not-simple <b>一个字都不进产品</b>——那是设计推理；</li>
  *   <li><b>默认键真的答出来</b>：上游 {@code GameData#init()} 给 {@code minecraft:item} 声明了
@@ -93,17 +95,66 @@ class StartupGaveUpSectionsTest {
                 "节头三个数必须与逐条行一致: " + out);
     }
 
+    /**
+     * 判据（2026-12-18 主导者口径）：<b>被禁的三种形态只针对人话句子</b>，标识符列（{@code 类#成员}）保留全限定名
+     * ——开发者和整合包作者靠它定位。
+     *
+     * <p>所以这里<b>只扫人话</b>：例外的第 7 列，加上 plugin-gated / registration-default 两节（它们整行就是人话，没有标识符列）。
+     * 标识符列另有一条自己的判据（{@link #theIdentifierColumnKeepsItsFullyQualifiedNameButNoIntermediaryName}）。
+     *
+     * <p>为什么必须分开：「{@code net.minecraftforge.…}」与「{@code net/minecraft}」只差一个点，
+     * 一条正则同时管两件事时，斜杠形态会让标识符那一列变成**假绿**；反过来拿点分形态去扫标识符，正常行也会红。
+     */
     @Test
-    void noSummaryLineCarriesACodeShapeOrAnIntermediaryClassName() throws IOException {
+    void humanSentencesCarryNoCodeShapeNoIntermediaryClassAndNoNamespacePath() throws IOException {
         MixinPreflight.Plan plan = planWithOneConditionalSkip();
-        List<String> lines = new StartupGaveUp(
+        StartupGaveUp summary = new StartupGaveUp(
                 ModifierExceptions.entries(),
                 StartupGaveUp.pluginGated(Optional.of(plan)),
-                RegistrationDefaults.entries()).lines();
+                RegistrationDefaults.entries());
 
-        for (String line : lines) {
-            assertFalse(CODE_SHAPE.matcher(line).find(), "摘要里出现了码形态（玩家读不懂内部枚举值）: " + line);
-            assertFalse(INTERMEDIARY_CLASS.matcher(line).find(), "摘要里出现了 class_123 这种内部名: " + line);
+        List<String> sentences = new ArrayList<>();
+        for (ModifierExceptions.Entry entry : summary.modifierExceptions()) {
+            sentences.add(entry.human());
+        }
+        for (RegistrationDefaults.Entry entry : summary.registrationDefaults()) {
+            sentences.add(entry.line());
+        }
+        for (StartupGaveUp.PluginGated skip : summary.pluginGated()) {
+            sentences.add(skip.modId() + " " + skip.mixin() + " " + skip.target());
+        }
+        assertFalse(sentences.isEmpty(), "没有可扫的人话等于这条判据恒真");
+
+        for (String sentence : sentences) {
+            assertFalse(CODE_SHAPE.matcher(sentence).find(), "人话里出现了码形态（玩家读不懂内部枚举值）: " + sentence);
+            assertFalse(INTERMEDIARY_CLASS.matcher(sentence).find(), "人话里出现了 class_123 这种内部名: " + sentence);
+            assertFalse(sentence.contains("net/minecraft"), "人话里出现了包路径（玩家读不懂）: " + sentence);
+        }
+    }
+
+    /**
+     * 标识符列的另一半判据：**保留**全限定名（点分），但**不许**是 intermediary 名。
+     *
+     * <p>两件事在这一列上是相反的：`net.minecraftforge.common.extensions.IForgeBaseRailBlock#getRailDirection`
+     * 是给人查的（允许、也是必须的），`net/minecraft/class_1921` 是内部名（禁止）。
+     * 一条正则管两件事，就会出现「为了拦后者把前者也拦掉」或「为了留前者把后者放过」。
+     */
+    @Test
+    void theIdentifierColumnKeepsItsFullyQualifiedNameButNoIntermediaryName() {
+        List<ModifierExceptions.Entry> entries = ModifierExceptions.entries();
+
+        for (ModifierExceptions.Entry entry : entries) {
+            String identifier = entry.member();
+            assertTrue(identifier.matches("[A-Za-z0-9_.$]+#[A-Za-z0-9_$<>]+"),
+                    "标识符列必须是 点分类名#成员：: " + identifier);
+            assertTrue(identifier.contains("."), "标识符列保留全限定名（开发者和整合包作者靠它定位）: " + identifier);
+            assertFalse(INTERMEDIARY_CLASS.matcher(identifier).find(),
+                    "标识符列不许出现 class_123 这种内部名: " + identifier);
+            assertFalse(identifier.contains("/"), "标识符列用点分名，不用内部名斜杠形态: " + identifier);
+            // 渲染的那一行必须是「标识符 + ：+ 人话」，两列不许混进彼此
+            assertEquals("modifier-exception " + identifier + "：" + entry.human(),
+                    "modifier-exception " + ModifierExceptions.line(entry),
+                    "标识符与人话必须各就各位: " + identifier);
         }
     }
 
