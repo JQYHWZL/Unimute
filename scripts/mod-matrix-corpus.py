@@ -104,11 +104,25 @@ def main():
     args = parser.parse_args()
 
     rows = {}
-    if args.keep_existing and os.path.isfile(args.keep_existing):
-        with open(args.keep_existing, "r", encoding="utf-8") as handle:
+    # 可续跑：输入清单与输出文件都先读回来（发现是幂等的，重跑只补缺的那部分）。
+    # 本机今天掉线十几次，一次跑满 1000 件不现实；每 25 件落一次盘，掉线后接着跑。
+    for source in (args.keep_existing, args.out):
+        if not source or not os.path.isfile(source):
+            continue
+        with open(source, "r", encoding="utf-8") as handle:
             for row in csv.DictReader(handle, delimiter="\t"):
-                rows[row["url"]] = {key: row.get(key, "") for key in HEADER}
-        print(f"CORPUS_KEEP existing={len(rows)} from={args.keep_existing}")
+                if row.get("url"):
+                    rows[row["url"]] = {key: row.get(key, "") for key in HEADER}
+        print(f"CORPUS_KEEP existing={len(rows)} from={source}")
+
+    def flush():
+        """把当前 rows 落盘：掉线重跑时这就是进度，不必从零再发现一遍。"""
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
+        with open(args.out, "w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=HEADER, delimiter="\t", lineterminator="\n")
+            writer.writeheader()
+            for row in sorted(rows.values(), key=lambda item: item["filename"]):
+                writer.writerow(row)
 
     projects = discover(args.mc, args.count)
     added = 0
@@ -143,12 +157,7 @@ def main():
     print(f"CORPUS_DONE mc={args.mc} rows={len(rows)} added={added} skipped={skipped}")
     if len(rows) < args.count:
         print(f"CORPUS_SHORT rows={len(rows)} < {args.count}（发现面不够，如实报，不拿别的版本顶）", file=sys.stderr)
-    os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
-    with open(args.out, "w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=HEADER, delimiter="\t", lineterminator="\n")
-        writer.writeheader()
-        for row in sorted(rows.values(), key=lambda item: item["filename"]):
-            writer.writerow(row)
+    flush()
     print(f"CORPUS_WRITTEN out={args.out} rows={len(rows)}")
     return 0
 
