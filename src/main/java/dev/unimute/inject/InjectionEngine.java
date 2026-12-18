@@ -776,14 +776,37 @@ public final class InjectionEngine {
         }
 
         Map<String, byte[]> transformed = new TreeMap<>(carried);
+        // 逐源依次应用：同一个方法被多家改是常态（CREW 23），按**确定的顺序**一家一家落，
+        // 每落一家立刻对它碰过的类跑一次校验——校验器与写回口是同一份（OutputBytecodeVerifier），
+        // 不为这条路另写一个。顺序取「该类的计划表里各声明源的首次出现位置」，而计划表是按
+        // {@code mixins} 列表顺序（parseMixin 逐份追加）填的，所以同一输入两次运行的应用顺序逐字相同。
+        OutputBytecodeVerifier perSourceVerifier = OutputBytecodeVerifier.of(hosts);
         for (Map.Entry<String, List<InjectionPlan>> entry : injectPlansByClass.entrySet()) {
-            ClassTransform outcome = transformClass(
-                    entry.getKey(), entry.getValue(),
-                    carried.getOrDefault(entry.getKey(), hosts.get(entry.getKey())),
-                    handlers, mixinBytes, optionalMixins, hosts, targets.translation(), targets.types(),
-                    defaultRequireOf, mergedPairs, mergedByArgs, landingChoices, landingSink, conform);
-            ledger.addAll(outcome.ledger());
-            if (outcome.bytes() != null) {
+            Map<String, List<InjectionPlan>> bySource = new java.util.LinkedHashMap<>();
+            for (InjectionPlan plan : entry.getValue()) {
+                bySource.computeIfAbsent(plan.sourceRef().mixinClass(), unused -> new ArrayList<>()).add(plan);
+            }
+            for (Map.Entry<String, List<InjectionPlan>> source : bySource.entrySet()) {
+                byte[] current = transformed.getOrDefault(entry.getKey(), hosts.get(entry.getKey()));
+                ClassTransform outcome = transformClass(
+                        entry.getKey(), source.getValue(), current,
+                        handlers, mixinBytes, optionalMixins, hosts, targets.translation(), targets.types(),
+                        defaultRequireOf, mergedPairs, mergedByArgs, landingChoices, landingSink, conform);
+                ledger.addAll(outcome.ledger());
+                if (outcome.bytes() == null) {
+                    continue;
+                }
+                Optional<OutputBytecodeVerifier.Failure> failure = perSourceVerifier.verify(outcome.bytes());
+                if (failure.isPresent()) {
+                    // 点名是哪一家把字节写坏的：没有这一行，读者只知道「这个类过不了校验」，
+                    // 而下一个动作（派给谁修）取决于它。
+                    ledger.add(new LedgerEntry(source.getKey(), "<source>", "INJECT", entry.getKey(),
+                            "<class>", "<at>", "", Status.REFUSED,
+                            LedgerCodes.INJECT_OUTPUT_BYTECODE_INVALID, "",
+                            "经 " + source.getKey() + " 应用之后字节非法（这一步的字节不采用，保留上一家的结果）："
+                                    + failure.get().describe()));
+                    continue;
+                }
                 transformed.put(entry.getKey(), outcome.bytes());
             }
         }
