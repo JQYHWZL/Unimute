@@ -543,7 +543,13 @@ public final class HostLauncher {
         // 缺类扫描自成一段、与上面四段之间留一行空行：那四段的条数被冻结用例钉着，多一行就会让
         // 「摘要说了什么」的既有断言假红；而这一节回答的是另一个问题（装载后还有哪些类型引用解析不到）。
         out.accept("");
-        reportReferenceScan(gameArgs, classTable, planned.classSet(), mappings, out);
+        // 扫描放到守护线程：它要过 3 万多个类的字节，挡在主路径上就是「窗口迟迟不出现」。
+        // 判据仍然是全量（CREW 24），只是它跑在主线程之外——装载结论不依赖它的结论，它出的是清单。
+        Consumer<String> scanOut = out;
+        Thread scanner = new Thread(() -> reportReferenceScan(gameArgs, classTable, planned.classSet(),
+                mappings, scanOut), "unimute-reference-scan");
+        scanner.setDaemon(true);
+        scanner.start();
         // 缺席与内置站点各占一节，排在模组行之后：两者都不占制品的判决账。
         // 为什么不放进 {@link #reportInjection}：那四段的条数是冻结用例钉着的（2 + ledgerLines + gaps），
         // 多一段就会让「摘要说了什么」的既有断言假红——归到哪一栏是产品口径，不该顺手改摘要的形状。
@@ -1247,6 +1253,17 @@ public final class HostLauncher {
      */
     private static void reportReferenceScan(
             List<String> gameArgs, Map<String, byte[]> classTable, LoadClassSet modClasses,
+            Path mappings, Consumer<String> out) {
+        try {
+            scanReferences(gameArgs, classTable, modClasses, mappings, out);
+        } catch (IOException unreadable) {
+            // 读不出来就是没扫：这一行必须出现，否则「扫了 0 个未解析」与「根本没扫」同形。
+            out.accept("references unavailable code=REFERENCE_SCAN_IO detail=" + unreadable);
+        }
+    }
+
+    private static void scanReferences(
+            List<String> gameArgs, Map<String, byte[]> classTable, LoadClassSet modClasses,
             Path mappings, Consumer<String> out) throws IOException {
         String version = versionArgument(gameArgs);
         if (version == null) {
@@ -1267,12 +1284,15 @@ public final class HostLauncher {
                     + " namespaces=" + namespaces);
             return;
         }
+        // 进度三行：没有 started/finished 时，「没跑完」与「没配」在日志里同形（今天那次异步扫描就这么消失的）。
+        out.accept("references started classes=" + runtime.size());
         NameQuery query = NameQuery.open(new NameQuery.Scope(version, namespaces), List.of(mappings));
         HostReferenceScan.Report report = HostReferenceScan.run(
                 runtime, query, namespaces.get(0), namespaces.get(namespaces.size() - 1));
         for (String line : report.summaryLines(10)) {
             out.accept(line);
         }
+        out.accept("references finished classes=" + runtime.size());
     }
 
     /** 命令行里的 {@code --version} 值；没有就返回 null（扫描不猜目标版本，缺就是缺）。 */

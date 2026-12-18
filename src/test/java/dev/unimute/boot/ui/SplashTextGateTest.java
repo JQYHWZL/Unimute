@@ -8,78 +8,68 @@ import java.awt.Font;
 import org.junit.jupiter.api.Test;
 
 /**
- * 「字形没就绪就一行都不画」的判据，双向都验。
+ * 加载屏文字**一律 ASCII**，两向都验。
  *
- * <p>为什么不是「有没有中文字体」而是「这个字体此刻画不画得出这串字」：早期界面画 CJK 时资源还没读完，
- * 逻辑字体的 fallback 会画成方块字（tofu），而「后来变回来了」只说明字库没问题、是时序问题。
- * 所以闸门问的是**此刻**，未就绪就清空标签并记一次抑制。
+ * <p>为什么不是「字体画不画得出」为止损：实机证据是 `splash-text suppressed=0` 而屏幕上仍是一片方块——
+ * 那个字体声称有字形、渲染出来却是豆腐块。所以判据从「检测」改成「根治」：加载屏这一层根本不许出现 CJK，
+ * 中文只出现在字体确实可用之后的界面（Mods 屏、报错屏），那些仍走 {@link SplashTextGate#canDrawText}。
  *
- * <p>两个方向缺一不可：只验「不可画时为 0」会让闸门退化成「永远不画」也算通过；
- * 只验「可画时大于 0」会让它退化成「永远画」也算通过。
+ * <p>两向：中文行必须被改写成 ASCII 且仍然显示；ASCII 行必须原样通过（不许被折叠或丢字）。
  */
 class SplashTextGateTest {
 
-    /** 私用区码位：正常字体画不出它，用它保证「这一串此刻画不出来」。 */
-    private static final String UNDRAWABLE = "\uE000\uE001";
-
     private static final Font FONT = new Font("Dialog", Font.PLAIN, 12);
 
+    /** 一行典型的中文状态：加载屏早期真实会出现的那种。 */
+    private static final String CHINESE = "阶段 3/7 · 字节码注入 · 模组=0 · 12s";
+
     @Test
-    void undrawableTextIsSuppressedInsteadOfDrawnAsTofu() {
+    void aChineseLineIsRewrittenToAsciiAndStillShown() {
         SplashTextGate gate = new SplashTextGate();
 
-        String shown = gate.gate(FONT, UNDRAWABLE);
+        String shown = gate.textFor(FONT, CHINESE);
 
-        assertEquals("", shown, "画不出就不许把原串交给标签（那就是方块字）");
-        assertEquals(0, gate.draws(), "画不出时不许记成绘制");
-        assertEquals(1, gate.suppressed(), "画不出要记一次抑制：『没画』与『没有这一行』必须能分开");
+        assertTrue(shown.chars().allMatch(code -> code < 128), "加载屏这一层不许出现非 ASCII：" + shown);
+        assertFalse(shown.isBlank(), "改写成 ASCII 之后仍必须显示（不许退回「不画」那一档）");
+        assertTrue(shown.contains("3/7"), "数字与结构要留下，玩家还得看得懂进度：" + shown);
+        assertEquals(1, gate.transliterated(), "换过一次写法就要记一次账");
     }
 
     @Test
-    void asciiTextIsDrawn() {
+    void anAsciiLinePassesThroughUnchanged() {
         SplashTextGate gate = new SplashTextGate();
 
-        String shown = gate.gate(FONT, "phase 1/7");
+        String shown = gate.textFor(FONT, "phase 3/7 - inject - mods=0 - 12s");
 
-        assertEquals("phase 1/7", shown);
-        assertEquals(1, gate.draws(), "能画就必须画");
-        assertEquals(0, gate.suppressed());
+        assertEquals("phase 3/7 - inject - mods=0 - 12s", shown, "ASCII 行不许被折叠或丢字");
+        assertEquals(0, gate.transliterated());
+        assertEquals(1, gate.draws(), "ASCII 行是画出来的，记在 draws 上");
     }
 
-    /**
-     * 序列：先不可画、后变可画——第一次 0 次绘制 + 1 次抑制，第二次补上一次绘制。
-     *
-     * <p>这条钉的是「抑制不是永久的」：字形就绪之后必须恢复，否则玩家整场启动都看不到那一行。
-     */
+    /** 纯中文（一个 ASCII 字符都没有）也必须留下可读占位，而不是空行或方块。 */
     @Test
-    void suppressionIsPerAttemptAndRecoversWhenTextBecomesDrawable() {
-        SplashTextGate gate = new SplashTextGate();
-        assertEquals("", gate.gate(FONT, UNDRAWABLE));
-        assertEquals(0, gate.draws());
-        assertEquals(1, gate.suppressed());
+    void aLineWithNoAsciiAtAllBecomesAReadablePlaceholder() {
+        String shown = SplashTextGate.asciiOf("读不出来");
 
-        assertEquals("ok", gate.gate(FONT, "ok"));
-        assertEquals(1, gate.draws(), "字形就绪后必须恢复绘制");
-        assertEquals(1, gate.suppressed(), "上一格的抑制记录不许被这次绘制抹掉");
+        assertFalse(shown.isBlank());
+        assertEquals("?", shown, "整行没有 ASCII 时就一个字面占位，玩家知道这行存在");
     }
 
-    /** 空串不构成一次绘制，也不记抑制：清空标签是常规动作，不是被拦下的绘制。 */
+    /** 空值清空标签且不记账：清空不是一次改写。 */
     @Test
-    void clearingALabelIsNeitherADrawNorASuppression() {
+    void clearingALabelIsNeitherADrawNorATransliteration() {
         SplashTextGate gate = new SplashTextGate();
 
-        assertEquals("", gate.gate(FONT, ""));
-        assertEquals("", gate.gate(FONT, null));
-
-        assertEquals(0, gate.draws());
-        assertEquals(0, gate.suppressed());
+        assertEquals("", gate.textFor(FONT, ""));
+        assertEquals("", gate.textFor(FONT, null));
+        assertEquals(0, gate.transliterated());
     }
 
-    /** 判据本身是纯函数：同一个字体同一串给定，答案不受调用次数影响。 */
+    /** 判据本身仍是纯函数，供中文界面（Mods 屏 / 报错屏）继续使用。 */
     @Test
-    void theJudgementItselfIsPure() {
-        assertFalse(BootProgress.canDrawText(FONT, UNDRAWABLE));
-        assertTrue(BootProgress.canDrawText(FONT, "abc"));
+    void theDrawabilityJudgementStaysAvailableForChineseScreens() {
+        assertTrue(BootProgress.canDrawText(FONT, "abc"), "ASCII 必须判得出");
         assertFalse(BootProgress.canDrawText(FONT, ""), "空串不算画得出");
+        assertFalse(BootProgress.canDrawText(null, "abc"), "没有字体就不算画得出");
     }
 }

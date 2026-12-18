@@ -944,7 +944,7 @@ public final class BootProgress implements AutoCloseable {
      * 只要有一处漏改，界面上就会出现「一半方块字、一半空白」，而没人能从截图里看出是哪一处漏了。
      */
     private void show(javax.swing.JLabel label, String value) {
-        label.setText(textGate.gate(label.getFont(), value));
+        label.setText(textGate.textFor(label.getFont(), value));
     }
 
     /** 本次启动被抑制过几次绘制：验收口径里「没画」与「没有这一行」必须能分开。 */
@@ -1039,7 +1039,8 @@ public final class BootProgress implements AutoCloseable {
         }
         out.println("UNIMUTE_PROGRESS splash_closed reason=" + reason + (detail == null ? "" : " detail=" + detail));
         // 我们少画了东西也要记账：N 恒为 0 时照样打一行——零值不是「没跑」，缺这一行才是静默。
-        out.println("splash-text suppressed=" + textGate.suppressed());
+        out.println("splash-text suppressed=" + textGate.suppressed()
+                + " transliterated=" + textGate.transliterated());
         terminal.shutdown();
     }
 
