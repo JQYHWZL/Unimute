@@ -41,7 +41,7 @@ import net.minecraftforge.common.MinecraftForge;
  */
 public final class ForgeHooksClient {
 
-    private ForgeHooksClient() {
+    public ForgeHooksClient() {
     }
 
     /** 上游:960：把模组想追加的模型 id 交给 {@code ModelEvent.RegisterAdditional}。 */

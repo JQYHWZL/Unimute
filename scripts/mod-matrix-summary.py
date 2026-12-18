@@ -11,6 +11,7 @@
 import argparse
 import glob
 import json
+import re
 import os
 import sys
 from collections import Counter
@@ -22,7 +23,10 @@ def load(dir_path):
     records = []
     for path in sorted(glob.glob(os.path.join(dir_path, "*.json"))):
         name = os.path.basename(path)
-        if not name.split(".")[0].isdigit():
+        # 只认 `<组号>.json`：同目录里还有 `logs/<组号>.fetch.json`（取件报告），
+        # 按 `split('.')[0]` 判会把 `0.fetch.json` 当第二条组 0 的结论——
+        # 实测这让汇总表出现 10 行「5 组」并有 5 行结局是空的。
+        if not re.fullmatch(r"\d+\.json", name):
             continue
         try:
             with open(path, "r", encoding="utf-8") as handle:
@@ -82,12 +86,14 @@ def main():
         for record in records if (record.get("culprit") or {}).get("artifact")
     )
 
+    versions = sorted({record.get("mc_version") or "1.20.1" for record in records})
     seed = args.seed or (records[0].get("seed") if records else None)
     lines = []
     lines.append(f"# 随机模组矩阵：{len(records)} / {args.expect} 组")
     lines.append("")
     lines.append(f"- head：`{args.head or (records[0].get('head') or 'unknown')}`")
     lines.append(f"- seed：`{seed}`　每组：{args.per_group} 件")
+    lines.append(f"- 版本轴：{' / '.join(versions)}（**每栏独立计数，不合成总通过率**）")
     if provenance:
         for key in ("ci_run_id", "ci_run_url", "entry_artifact", "entry_jar_sha256",
                     "loader_dist_artifact", "loader_dist_sha256", "corpus_manifest_sha256"):
@@ -101,8 +107,22 @@ def main():
                  "`REFUSED` 带码；`CRASHED` 带首帧第一行与第一处 `at mod:`；`UNVERIFIED` = 未取到（没跑起来/超时/取件失败）。")
     lines.append("")
 
-    # ---- 聚合一：按结局
-    lines.append("## 按结局聚合")
+    # ---- 聚合一：按结局（逐版本分栏）
+    for version in versions:
+        scoped = [record for record in records if (record.get("mc_version") or "1.20.1") == version]
+        scoped_counts = Counter(record.get("verdict") for record in scoped)
+        lines.append(f"## 按结局聚合 — MC {version}（{len(scoped)} 组）")
+        lines.append("")
+        lines.append("| 结局 | 组数 | 占比 |")
+        lines.append("| --- | --- | --- |")
+        for verdict in VERDICT_ORDER:
+            got = scoped_counts.get(verdict, 0)
+            lines.append(f"| {verdict} | {got} | {got * 100.0 / len(scoped):.1f}% |")
+        for verdict, got in sorted({k: v for k, v in scoped_counts.items() if k not in VERDICT_ORDER}.items(),
+                                   key=lambda item: str(item[0])):
+            lines.append(f"| {verdict} | {got} | {got * 100.0 / len(scoped):.1f}% |")
+        lines.append("")
+    lines.append("## 按结局聚合 — 汇总（仅供参考，**不作通过率**）")
     lines.append("")
     lines.append("| 结局 | 组数 | 占比 |")
     lines.append("| --- | --- | --- |")
@@ -141,8 +161,8 @@ def main():
     # ---- 明细
     lines.append("## 逐组明细")
     lines.append("")
-    lines.append("| 组 | 结局 | 细分 | 首帧码 | 先炸制品 | atlas | spawn | 注入 a/l/r/c | 耗时 |")
-    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    lines.append("| 版本 | 组 | 结局 | 细分 | 首帧码 | 先炸制品 | atlas | spawn | 注入 a/l/r/c | 耗时 |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for record in records:
         injection = record.get("injection") or {}
         injection_text = "/".join(str(injection.get(key)) if injection.get(key) is not None else "—"
@@ -151,7 +171,7 @@ def main():
         spawn_text = f"{'单调' if spawn.get('monotonic') else '非单调'}:{spawn.get('last')}"
         culprit = (record.get("culprit") or {}).get("artifact")
         lines.append(
-            f"| {record.get('group')} | {record.get('verdict')} | {cell(record.get('outcome_detail'))} "
+            f"| {record.get('mc_version') or '1.20.1'} | {record.get('group')} | {record.get('verdict')} | {cell(record.get('outcome_detail'))} "
             f"| {cell(record.get('first_frame_code'))} | {cell(culprit)} | {record.get('atlas_cycle_max')} "
             f"| {cell(spawn_text)} | {cell(injection_text)} | {record.get('elapsed_seconds')}s |")
     lines.append("")

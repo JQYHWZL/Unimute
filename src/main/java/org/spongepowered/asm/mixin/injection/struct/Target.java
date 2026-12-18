@@ -47,7 +47,7 @@ public class Target implements Comparable<Target>, Iterable<AbstractInsnNode> {
 
     private final InjectionNodes injectionNodes = new InjectionNodes();
 
-    private Target(ClassNode classNode, MethodNode method) {
+    public Target(ClassNode classNode, MethodNode method) {
         this.classNode = classNode;
         this.method = method;
         this.insns = method.instructions;

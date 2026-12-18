@@ -23,7 +23,7 @@ public class ConfiguredModel {
     public final int rotationY;
     public final boolean uvLock;
 
-    private ConfiguredModel(ModelFile model, int rotationX, int rotationY, boolean uvLock) {
+    public ConfiguredModel(ModelFile model, int rotationX, int rotationY, boolean uvLock) {
         this.model = model;
         this.rotationX = rotationX;
         this.rotationY = rotationY;
@@ -58,8 +58,13 @@ public class ConfiguredModel {
      * <p>多段方块状态里，这些模型要落到 {@code part()} 开出的那一段上——所以这个建造器记着宿主，
      * {@link Builder#addModel()} 才有地方可挂。{@code builder()} 那个无参入口仍然造独立模型
      * （{@code build()} 交数组），两者不互相顶替。
+     *
+     * <p><b>可见性是包私有，照上游</b>（{@code javap -p} 原文是 {@code static …builder(MultiPartBlockStateBuilder)}，
+     * 没有 {@code public}）。此前我们写成 {@code public static}，那会让模组写出**上游编译不过**的代码：
+     * 在我们这儿能过、换回真 Forge 就红——**我们比上游宽松同样是缺陷**（2026-12-18 按
+     * {@code reports/upstream-static-audit.md} 第二条改回）。
      */
-    public static Builder builder(MultiPartBlockStateBuilder multipart) {
+    static Builder builder(MultiPartBlockStateBuilder multipart) {
         return new Builder(Objects.requireNonNull(multipart, "multipart"));
     }
 
@@ -76,7 +81,7 @@ public class ConfiguredModel {
         private ConfiguredModel lastBuilt;
 
         /** 独立模型的建造器（{@code ConfiguredModel.builder()} 那条路）。 */
-        public Builder() {
+        Builder() {
             this.multipart = null;
         }
 

@@ -33,9 +33,9 @@ command -v "$PY" >/dev/null 2>&1 || PY=python3
 command -v "$PY" >/dev/null 2>&1 || { echo "MATRIX_USAGE kind=no-python" >&2; exit 2; }
 
 GROUP=""; SEED=""; SANDBOX="$REPO/.sandbox"; OUT="$REPO/matrix"
-MANIFEST="$REPO/scripts/corpus-1201.tsv"; COUNT=20; TIMEOUT=600; WORLD=unimute-matrix
+MANIFEST=""; COUNT=20; TIMEOUT=600; WORLD=unimute-matrix; MC_VERSION_AXIS=1.20.1
 ENTRY_JAR=""; TOOLS_DIR=""; MOD_MAPPINGS=""; ARTIFACT_NOTE=""
-PREPARE=0; LAUNCH=1; MC_VERSION=1.20.1
+PREPARE=0; LAUNCH=1; DISTINCT=1; MC_VERSION=1.20.1
 
 usage() {
     cat >&2 <<'USAGE'
@@ -45,13 +45,16 @@ usage() {
   --entry-jar <jar>    被测产物（入口 jar）。不给就 --no-launch。
   --sandbox <dir>      沙箱根目录（默认 <repo>/.sandbox）
   --out <dir>          结论与日志目录（默认 <repo>/matrix）
-  --manifest <tsv>     清单（默认 scripts/corpus-1201.tsv）
+  --mc-version <ver>   本组样本所属 MC 版本（默认 1.20.1）。清单默认取 scripts/corpus-<ver 去点号>.tsv，
+                       例如 1.21.1 → scripts/corpus-1211.tsv；取不到就失败，不拿别的版本顶。
+  --manifest <tsv>     清单（默认按 --mc-version 推导）
   --count N            每组件数（默认 20）
   --timeout <秒>       客户端上限（默认 600）
   --world <名字>       --quickPlaySingleplayer 用的世界名（默认 unimute-matrix）
   --mod-mappings <tiny> 模组字节 mojmap→intermediary 投影表（默认 libs/maps/mojmap-intermediary-*.tiny）
   --tools-dir <dir>    tool jar 来源（通常是 CI 的 loader-dist/lib）
   --artifact-note <s>  写进结论的产物自证（run id / artifact id / sha256）
+  --same-mod-id-twice  允许同一 mod id 的两件制品同时入组（默认不允许，见下）
   --prepare            先把 meta / assets / mappings / 世界骨架 / 工具 jar 备齐
   --no-launch          只抽样取件并写一条 UNVERIFIED(no-launch)，不启客户端
 USAGE
@@ -66,6 +69,7 @@ while [ $# -gt 0 ]; do
         --sandbox) SANDBOX=${2:-}; shift 2 ;;
         --out) OUT=${2:-}; shift 2 ;;
         --manifest) MANIFEST=${2:-}; shift 2 ;;
+        --mc-version) MC_VERSION_AXIS=${2:-}; shift 2 ;;
         --count) COUNT=${2:-}; shift 2 ;;
         --timeout) TIMEOUT=${2:-}; shift 2 ;;
         --world) WORLD=${2:-}; shift 2 ;;
@@ -73,6 +77,7 @@ while [ $# -gt 0 ]; do
         --tools-dir) TOOLS_DIR=${2:-}; shift 2 ;;
         --artifact-note) ARTIFACT_NOTE=${2:-}; shift 2 ;;
         --prepare) PREPARE=1; shift ;;
+        --same-mod-id-twice) DISTINCT=0; shift ;;
         --no-launch) LAUNCH=0; shift ;;
         -h|--help) usage ;;
         *) echo "MATRIX_USAGE kind=unknown-option $1" >&2; usage ;;
@@ -89,7 +94,12 @@ OUT=$(native "$OUT")
 [ -n "$TOOLS_DIR" ] && TOOLS_DIR=$(native "$TOOLS_DIR")
 [ -n "$MOD_MAPPINGS" ] && MOD_MAPPINGS=$(native "$MOD_MAPPINGS")
 
-[ -f "$MANIFEST" ] || { echo "MATRIX_USAGE kind=no-manifest path=$MANIFEST" >&2; exit 2; }
+if [ -z "$MANIFEST" ]; then
+    MANIFEST="$REPO/scripts/corpus-$(printf '%s' "$MC_VERSION_AXIS" | tr -d '.').tsv"
+fi
+# 沙箱里的原版也要跟着版本轴走：拿 1.20.1 的客户端去装 1.21.1 的制品，测的就不是制品了。
+MC_VERSION="$MC_VERSION_AXIS"
+[ -f "$MANIFEST" ] || { echo "MATRIX_USAGE kind=no-manifest mc=$MC_VERSION_AXIS path=$MANIFEST（该版本没有钉住的清单；先用 scripts/mod-matrix-manifest.py 生成，不许拿别的版本顶）" >&2; exit 2; }
 if [ "$LAUNCH" = "1" ]; then
     [ -n "$ENTRY_JAR" ] || { echo "MATRIX_USAGE kind=no-entry-jar（要启动就必须点名被测产物；现场自打 jar 不在本脚本的选项里）" >&2; exit 2; }
     [ -f "$ENTRY_JAR" ] || { echo "MATRIX_USAGE kind=entry-jar-missing path=$ENTRY_JAR" >&2; exit 2; }
@@ -128,19 +138,26 @@ if [ "$PREPARE" = "1" ]; then
     done
 fi
 
+# 抽样口径：默认**同一 mod id 只收一件**。清单里 geckolib / architectury / Patchouli / create
+# 各有 fabric 与 forge 两件同一模组的制品；不设这一条时，一组抽到两件就必然被我们自己的仲裁判
+# `MOD_ID_DUPLICATE`（那是正确的拒绝，但它让「这 20 件有没有进世界」这个问题无从回答）。
+# 要按最原始的口径（允许同 id 两件）就加 `--same-mod-id-twice`。
+
 # ---------------------------------------------------------------- 抽样 + 取件
 # 每次都清空 run/mods：上一组留下的 jar 会让「这 20 件」变成 20 件 + 别人的残留，
 # 而结论上完全看不出来（模组列表是数出来的，不是点出来的）。
 rm -rf "$SANDBOX/run/mods"
 mkdir -p "$SANDBOX/run/mods"
-echo "MATRIX_FETCH_BEGIN group=$GROUP seed=$SEED count=$COUNT manifest=$MANIFEST"
+echo "MATRIX_FETCH_BEGIN group=$GROUP seed=$SEED count=$COUNT distinct=$DISTINCT mc=$MC_VERSION_AXIS manifest=$MANIFEST"
+distinct_arg=()
+[ "$DISTINCT" = "1" ] && distinct_arg=(--distinct-mods)
 "$PY" scripts/mod-matrix-fetch.py --manifest "$MANIFEST" --group "$GROUP" --seed "$SEED" \
     --count "$COUNT" --out "$SANDBOX/run/mods" --report "$FETCH_REPORT" \
-    --cache "$SANDBOX/mod-cache"
+    --cache "$SANDBOX/mod-cache" --mc-version "$MC_VERSION_AXIS" "${distinct_arg[@]}"
 fetch_status=$?
 echo "MATRIX_FETCH_END status=$fetch_status"
 
-JUDGE_ARGS=(--log "$LOG" --out "$GROUP_JSON" --group "$GROUP" --seed "$SEED" --fetch-report "$FETCH_REPORT")
+JUDGE_ARGS=(--log "$LOG" --out "$GROUP_JSON" --group "$GROUP" --seed "$SEED" --fetch-report "$FETCH_REPORT" --mc-version "$MC_VERSION_AXIS")
 [ -n "$ARTIFACT_NOTE" ] && JUDGE_ARGS+=(--artifact "$ARTIFACT_NOTE")
 
 if [ ! -f "$FETCH_REPORT" ]; then
