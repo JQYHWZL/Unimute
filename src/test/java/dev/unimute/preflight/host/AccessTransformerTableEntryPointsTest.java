@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class AccessTransformerTableEntryPointsTest {
 
     private static final String VERSION = "1.21.1";
-    private static final String ANCHOR = "libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny";
+    private static final String ANCHOR = "libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny";
 
     /** 一条只有 `srg → intermediary` 那一跳才翻得到的成员（1.21.1 的 AT 里就是这么写的）。 */
     private static final String SRG_OWNER = "net/minecraft/client/Minecraft";
