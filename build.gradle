@@ -268,6 +268,51 @@ tasks.named('processResources') {
     }
 }
 
+// 构建戳：把「这一次构建是哪一份」在**构建期**写进资源，运行时只读它，不再各自去猜。
+//
+// 为什么要在构建期生成而不是运行时读 git：运行时根本没有仓库（发行件里没有 .git），
+// 而「跑 classes 目录的开发形态」以前会印出 0.0.0-unversioned——那是个假值（长得像合法版本号），
+// 「没有戳」与「这是 0.0.0 这一版」在屏幕上分不出来。现在缺戳就写 unknown + 失败原因。
+//
+// version 的唯一来源仍是本文件的 `version = '…'`：这里只是把它**抄进戳里**，
+// 于是窗口标题 / 品牌行 / Mod 屏抬头 / 日志首行四处读的是同一份产物里的同一串。
+def versionStampDir = layout.buildDirectory.dir('generated/version-stamp')
+def gitText = { List<String> command ->
+    try {
+        def process = new ProcessBuilder(command).redirectErrorStream(true).start()
+        def output = process.inputStream.getText('UTF-8').trim()
+        def status = process.waitFor()
+        if (status != 0) {
+            return [value: '', problem: command.join(' ') + ' 失败: exit=' + status + ' ' + output.readLines().findAll { it }.take(1).join(' ')]
+        }
+        return [value: output, problem: '']
+    } catch (Exception failure) {
+        return [value: '', problem: command.join(' ') + ' 无法执行: ' + failure.message]
+    }
+}
+tasks.register('generateVersionStamp') {
+    def outputDir = versionStampDir
+    outputs.dir(outputDir)
+    doLast {
+        def describe = gitText(['git', 'describe', '--tags', '--always', '--dirty'])
+        def sha = gitText(['git', 'rev-parse', '--short', 'HEAD'])
+        def problems = [describe.problem, sha.problem].findAll { it }
+        def lines = [
+            '# 由 build.gradle 的 generateVersionStamp 生成；运行期只读这一份。',
+            'version=' + project.version,
+            'describe=' + (describe.value ?: ''),
+            'sha=' + (sha.value ?: ''),
+            'time=' + java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS),
+            'missing=' + problems.join(' | ')
+        ]
+        def stamp = new File(outputDir.get().asFile, 'unimute-build.properties')
+        stamp.parentFile.mkdirs()
+        stamp.setText(lines.join(System.lineSeparator()) + System.lineSeparator(), 'UTF-8')
+    }
+}
+sourceSets.main.resources.srcDir(versionStampDir)
+tasks.named('processResources') { dependsOn 'generateVersionStamp' }
+
 tasks.named('test') {
     useJUnitPlatform()
     // 有界堆 + 定期换 JVM：这台机器 16 GB，六条层线程同时编时测试 JVM 会以
