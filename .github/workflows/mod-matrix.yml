@@ -1,0 +1,272 @@
+name: mod-matrix
+
+# 随机模组矩阵：一组 20 件真实制品，一趟真沙箱启动，一条结论。
+#
+# 为什么是 workflow_dispatch：一组要 8~13 分钟（拉原版 profile + 素材 + 真客户端进世界），
+# 50 组是几百个 runner 分钟。挂 push 会把每次推送的成本乘上 50；这里只手动派、分批派。
+#
+# 被测产物**不许现场手打**：主 job 从 main 上最近一次成功的 ci 运行里取两件 CI 制品——
+#   `unimute-build-<sha>`  里是 `dist/unimute-boot-*.jar`（玩家机器上真正跑的那只入口 jar）
+#   `loader-dist`          里是 `lib/*.jar`（BootMain 要用的运行时库）与产物自证
+# 两者的 run id / sha256 都写进 matrix/provenance.json，汇总表抬头照抄——这样「这份结论是哪一版跑出来的」
+# 不靠谁记性。
+#
+# 50 组可以一次派（GitHub 上限内），也可以分批：`groups: 0-4` 先验脚本，`groups: 0-49` 全量。
+
+on:
+  workflow_dispatch:
+    inputs:
+      groups:
+        description: '组号列表：区间或逗号分隔，例如 0-4 或 0,7,9,49'
+        required: false
+        default: '0-4'
+      seed:
+        description: '抽样种子（同一 seed+group+清单 = 同一组 20 件）'
+        required: false
+        default: '20261218'
+      mods_per_group:
+        description: '每组件数'
+        required: false
+        default: '20'
+      timeout_seconds:
+        description: '客户端上限（秒）。2 核 llvmpipe 上 600 只到 96%，默认 900'
+        required: false
+        default: '900'
+      max_parallel:
+        description: '同时跑几组（受账户并发上限约束，超了会排队）'
+        required: false
+        default: '10'
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  MC_VERSION: '1.20.1'
+  SANDBOX: ${{ github.workspace }}/.sandbox
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: 'llvmpipe'
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      groups: ${{ steps.expand.outputs.groups }}
+      count: ${{ steps.expand.outputs.count }}
+    steps:
+      # 组号在一步里展开成矩阵：`0-4` → 5 个 job。写死成 50 个 job 会让「先派 5 组验脚本」
+      # 这件事必须改文件才能做，而改文件正是最容易被顺手改错的环节。
+      - name: Expand group list
+        id: expand
+        env:
+          SPEC: ${{ inputs.groups }}
+        run: |
+          set -euo pipefail
+          python3 - "$SPEC" <<'PY' > groups.json
+          import json, sys
+          spec = sys.argv[1].strip()
+          groups = []
+          for part in spec.split(","):
+              part = part.strip()
+              if not part:
+                  continue
+              if "-" in part:
+                  low, high = part.split("-", 1)
+                  groups.extend(range(int(low), int(high) + 1))
+              else:
+                  groups.append(int(part))
+          groups = sorted(set(g for g in groups if 0 <= g <= 49))
+          if not groups:
+              raise SystemExit("MATRIX_PLAN_FAILED kind=empty-group-list")
+          print(json.dumps({"group": groups}))
+          PY
+          count=$(python3 -c "import json;print(len(json.load(open('groups.json'))['group']))")
+          echo "MATRIX_PLAN groups=$count spec=$SPEC"
+          echo "groups=$(cat groups.json)" >> "$GITHUB_OUTPUT"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+  matrix:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.max_parallel) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.groups) }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # 原版 profile / 素材对象 / 映射表在 50 个 job 之间共用：缓存命中时省掉 200+ MB 下载。
+      - name: Cache vanilla meta
+        uses: actions/cache@v4
+        with:
+          path: .sandbox/meta
+          key: modmatrix-${{ runner.os }}-${{ env.MC_VERSION }}-v1
+          restore-keys: |
+            modmatrix-${{ runner.os }}-
+
+      # 被测产物：main 上最近一次成功 ci 的两件制品。取不到就**停**（这一步红了，结论文件由后面的
+      # always() 步骤写成 UNVERIFIED(artifact-missing)——「没取到产物」不是「模组不行」）。
+      - name: Fetch main artifacts
+        id: artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          run=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=1")
+          run_id=$(printf '%s' "$run" | jq -r '.workflow_runs[0].id')
+          head_sha=$(printf '%s' "$run" | jq -r '.workflow_runs[0].head_sha')
+          html_url=$(printf '%s' "$run" | jq -r '.workflow_runs[0].html_url')
+          [ "$run_id" != "null" ] || { echo "MATRIX_ARTIFACT_FAILED kind=no-successful-ci-run-on-main"; exit 3; }
+          echo "MATRIX_CI run_id=$run_id head=$head_sha url=$html_url"
+          mkdir -p staging
+          # 两件制品分别解到不同目录：`gh run download -n X -D dir` 是把**内容**解进 dir（不是 dir/X），
+          # 两件同解一处会互相覆盖（实测报 `openat README.txt: file exists`）。
+          gh run download "$run_id" -R "$REPO" -n "unimute-build-$head_sha" -D staging/build-art
+          gh run download "$run_id" -R "$REPO" -n "loader-dist" -D staging/loader-dist-art
+          cp -r staging/build-art/. .
+          entry=$(ls dist/unimute-boot-*.jar 2>/dev/null | head -n1 || true)
+          [ -n "$entry" ] || { echo "MATRIX_ARTIFACT_FAILED kind=entry-jar-not-in-artifact run=$run_id"; ls -R dist staging | head -40; exit 3; }
+          echo "MATRIX_ENTRY jar=$entry sha256=$(sha256sum "$entry" | cut -d' ' -f1)"
+          loader_sha=$(sha256sum staging/loader-dist-art/unimute-loader.jar | cut -d' ' -f1)
+          loader_id=$(gh api "repos/$REPO/actions/runs/$run_id/artifacts" \
+            --jq ".artifacts[] | select(.name==\"loader-dist\") | .id")
+          build_id=$(gh api "repos/$REPO/actions/runs/$run_id/artifacts" \
+            --jq ".artifacts[] | select(.name==\"unimute-build-$head_sha\") | .id")
+          {
+            echo "run_id=$run_id"
+            echo "head_sha=$head_sha"
+            echo "entry=$entry"
+            echo "entry_sha=$(sha256sum "$entry" | cut -d' ' -f1)"
+            echo "loader_sha=$loader_sha"
+            echo "loader_id=$loader_id"
+            echo "build_id=$build_id"
+            echo "url=$html_url"
+          } > matrix-provenance.env
+          cat matrix-provenance.env
+
+      - name: Display and software GL
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgl1-mesa-dri libglx-mesa0 mesa-utils
+          install -m 0755 scripts/linux/cygpath-shim.sh /usr/local/bin/cygpath
+          xvfb-run -a -s "-screen 0 854x480x24" glxinfo -B | tee glx.txt
+          grep -qE 'OpenGL core profile version string: [34]\.[0-9]' glx.txt || { echo "NO_GL32_CORE_CONTEXT"; exit 3; }
+          grep -q 'llvmpipe' glx.txt || { echo "NOT_LLVMPIPE"; exit 3; }
+
+      - name: Write provenance
+        if: always()
+        run: |
+          set -uo pipefail
+          mkdir -p matrix
+          . ./matrix-provenance.env 2>/dev/null || true
+          python3 - <<PY
+          import json, os
+          data = {
+              "ci_run_id": "${run_id:-}",
+              "ci_run_url": "${url:-}",
+              "ci_head_sha": "${head_sha:-}",
+              "entry_artifact": "${entry:-}",
+              "entry_jar_sha256": "${entry_sha:-}",
+              "loader_dist_sha256": "${loader_sha:-}",
+              "loader_dist_artifact_id": "${loader_id:-}",
+              "build_artifact_id": "${build_id:-}",
+          }
+          with open("matrix/provenance.json", "w", encoding="utf-8") as handle:
+              json.dump(data, handle, ensure_ascii=False, indent=2)
+          print("MATRIX_PROVENANCE", json.dumps(data, ensure_ascii=False))
+          PY
+
+      - name: Run group
+        id: run
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -uo pipefail
+          . ./matrix-provenance.env 2>/dev/null || true
+          note="ci_run=${run_id:-unknown} entry=${entry:-unknown} entry_sha256=${entry_sha:-unknown} loader_dist_sha256=${loader_sha:-unknown}"
+          xvfb-run -a -s "-screen 0 854x480x24" \
+            bash scripts/mod-matrix.sh \
+              --group "$GROUP" \
+              --seed "${{ inputs.seed }}" \
+              --sandbox "$SANDBOX" \
+              --out matrix \
+              --count "${{ inputs.mods_per_group }}" \
+              --timeout "${{ inputs.timeout_seconds }}" \
+              --entry-jar "${entry:-dist/missing.jar}" \
+              --tools-dir staging/loader-dist-art/lib \
+              --artifact-note "$note" \
+              --prepare
+
+      - name: Write verdict stub if the job died early
+        if: always()
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -uo pipefail
+          if [ -f "matrix/$GROUP.json" ]; then
+            echo "MATRIX_JSON_PRESENT group=$GROUP"
+            exit 0
+          fi
+          mkdir -p matrix/logs
+          : > "matrix/logs/$GROUP.log"
+          python3 scripts/mod-matrix-judge.py --log "matrix/logs/$GROUP.log" --out "matrix/$GROUP.json" \
+            --group "$GROUP" --seed "${{ inputs.seed }}" \
+            --reason "job-failed-before-launch（见本 job 的步骤日志：制品/镜像/依赖准备没成功）" || true
+
+      - name: Upload verdict and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-matrix-${{ matrix.group }}
+          path: |
+            matrix/${{ matrix.group }}.json
+            matrix/provenance.json
+            matrix/logs/${{ matrix.group }}.*
+          retention-days: 14
+          if-no-files-found: warn
+
+  summarize:
+    needs: matrix
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect verdicts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mod-matrix-*
+          path: collected
+          merge-multiple: true
+
+      - name: Summarize
+        run: |
+          set -euo pipefail
+          mkdir -p matrix
+          find collected -name '*.json' -exec cp {} matrix/ \; 2>/dev/null || true
+          head_sha=$(git rev-parse HEAD)
+          python3 scripts/mod-matrix-summary.py --dir matrix \
+            --out "reports/mod-matrix-${head_sha:0:9}.md" \
+            --expect "${{ needs.plan.outputs.count }}" --head "$head_sha" --seed "${{ inputs.seed }}" \
+            --per-group "${{ inputs.mods_per_group }}"
+          cat "reports/mod-matrix-${head_sha:0:9}.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-matrix-report
+          path: reports/mod-matrix-*.md
+          retention-days: 30
+          if-no-files-found: error
