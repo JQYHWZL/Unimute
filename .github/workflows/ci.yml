@@ -2254,3 +2254,151 @@ jobs:
             build/release/SHA256SUMS
             build/release/RELEASE-NOTES-*.md
           if-no-files-found: error
+
+  # ---------------------------------------------------------------------------------------------
+  # judge 分片（UNIM-204 / CI 提速）：judge 那 472s 是 build 里唯一的大头，按制品切成 4 片并行。
+  #
+  # 为什么是**独立作业**而不是 build 里的一个 step：GitHub Actions 的 matrix 只能作用在 job 上。
+  # dist 因此必须从「同一 job 里的目录」变成制品契约——`build` 末尾的
+  # 「Dist content contract」把逐文件 sha256 写成 SHA256SUMS，这里先核再跑，
+  # 保证 4 片吃的是同一份 dist（`DIST sha8=…` 自证行）。
+  #
+  # 这一轮**保留** build 里的老 judge 步骤做 45 件全量对照；对照绿之后同一笔内删掉老步骤。
+  # ---------------------------------------------------------------------------------------------
+  judge-shards:
+    needs: [build]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Mojang inputs (client jar for the judgment surface)
+        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+
+      - uses: ./.github/actions/mc-inputs
+
+      - name: Loader runtime libraries (same set the dist smoke used)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/smoke-libs
+          key: loader-libs-${{ runner.os }}-${{ hashFiles('libs/version-json/*.json') }}
+
+      - name: Fetch loader runtime libraries
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-loader-libs.sh --into "$RUNNER_TEMP/smoke-libs" \
+            --version-json "$GITHUB_WORKSPACE/libs/version-json/1.20.1-47.4.28.json"
+
+      - name: Download loader dist (content-addressed contract)
+        uses: actions/download-artifact@v4
+        with:
+          name: loader-dist
+          path: build/loader-dist
+
+      - name: Verify loader dist against its SHA256SUMS
+        run: |
+          set -euo pipefail
+          cd build/loader-dist
+          test -f SHA256SUMS || { echo "DIST_SHA_MISSING 制品里没有 SHA256SUMS，分片无法自证用的是同一份 dist"; exit 1; }
+          sha256sum -c SHA256SUMS > /dev/null
+          echo "DIST sha8=$(sha256sum SHA256SUMS | cut -c1-8) files=$(grep -c . SHA256SUMS || true) verified=yes"
+
+      - name: "Judge shard ${{ matrix.shard }}/4"
+        run: |
+          set -uo pipefail
+          export UNIMUTE_DUMP_UNMAPPED=1
+          bash scripts/judge-corpus.sh \
+            --corpus "$UNIMUTE_MC_CORPUS_1_20_1" \
+            --dist build/loader-dist \
+            --libraries "$RUNNER_TEMP/smoke-libs" \
+            --version-json "$GITHUB_WORKSPACE/libs/version-json/1.20.1-47.4.28.json" \
+            --host build/mojang-inputs/artifacts/1.20.1/client.jar \
+            --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" \
+            --shard "${{ matrix.shard }}/4" \
+            --out "build/judge-parts/shard-${{ matrix.shard }}"
+
+      - name: Upload shard ${{ matrix.shard }} parts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: judge-part-${{ matrix.shard }}
+          path: build/judge-parts/shard-${{ matrix.shard }}
+          if-no-files-found: error
+
+  # 聚合：只从**合并后**的 summary 重算派生表（同一份 lib），并把两遍 judge 的结论逐件对照。
+  judge-merge:
+    needs: [build, judge-shards]
+    if: always() && needs.judge-shards.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download every shard
+        uses: actions/download-artifact@v4
+        with:
+          pattern: judge-part-*
+          merge-multiple: false
+          path: build/judge-parts-raw
+
+      - name: Download the single-run judge reports (comparison baseline)
+        if: always()
+        uses: actions/download-artifact@v4
+        with:
+          name: judge-reports
+          path: build/judge-single
+        continue-on-error: true
+
+      - name: Aggregate shards
+        run: |
+          set -euo pipefail
+          # actions/download-artifact 的 pattern 会保留制品名目录，整理成 judge-merge.sh 要的形状。
+          for index in 1 2 3 4; do
+            mkdir -p "build/judge-parts/shard-$index"
+            cp -Rf "build/judge-parts-raw/judge-part-$index/." "build/judge-parts/shard-$index/" 2>/dev/null || true
+          done
+          bash scripts/tests/judge-merge-test.sh
+          bash scripts/judge-merge.sh --parts build/judge-parts --shards 4 --out build/judge-reports
+
+      - name: "Compare sharded vs single run (all artifacts, per-row)"
+        run: |
+          set -uo pipefail
+          single="build/judge-single/summary.tsv"
+          sharded="build/judge-reports/summary.tsv"
+          if [ ! -f "$single" ]; then
+            echo "JUDGE_EQUIV skipped reason=single-run-reports-not-available"
+            exit 0
+          fi
+          diff_rows=$(awk -F'\t' 'NR==FNR { if (FNR>1) { key=$1; single[key]=$5"\t"$6 } next }
+            FNR>1 { key=$1; sharded[key]=$5"\t"$6 }
+            END {
+              for (k in single) if (!(k in sharded)) { print "missing-in-sharded\t" k; bad=1 }
+              for (k in sharded) if (!(k in single)) { print "missing-in-single\t" k; bad=1 }
+              for (k in single) if ((k in sharded) && single[k] != sharded[k]) {
+                print "differs\t" k "\tsingle=" single[k] "\tsharded=" sharded[k]; bad=1
+              }
+              exit bad
+            }' "$single" "$sharded" 2>&1) && verdict=yes || verdict=no
+          echo "JUDGE_EQUIV artifacts=$(($(grep -c . "$single" || true) - 1)) equal=$verdict"
+          if [ "$verdict" = "no" ]; then
+            echo "JUDGE_EQUIV_DIFF 逐件差异（artifact / single 的 first-code+gaps / sharded 的同一对）："
+            printf '%s\n' "$diff_rows"
+            exit 1
+          fi
+
+      - name: Upload judgment-surface reports (sharded)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: judge-reports-sharded
+          path: build/judge-reports
+          if-no-files-found: error
