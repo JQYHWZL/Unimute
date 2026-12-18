@@ -218,14 +218,14 @@ public final class ModsButton {
         // 幂等判据是「**当前** children 里到底有没有我们那个按钮」，不是「是不是同一个屏幕对象」：
         // `Screen#init()` 每次重建都会清空 children，而对象引用不变——按对象认会让重建之后走 skip，
         // 于是按钮消失、Realms 回到整行（实机截图与日志「split=done 却没有按钮」同时成立的那次就是它）。
-        if (hasOurButton(screen)) {
-            System.out.println("mods-button skip=present screen=" + screen.getClass().getName()
-                    + " note=当前 children 里已经有我们的按钮，Realms 保持劈好的状态");
+        boolean present = hasOurButton(screen);
+        String phase = installPhase(present, installedOnce);
+        System.out.println("mods-button " + phase + " screen=" + screen.getClass().getName()
+                + (present ? " note=当前 children 里已经有我们的按钮，Realms 保持劈好的状态" : "")
+                + (!present && installedOnce ? " note=上一次装过，重建后 children 被清空，这次补装并重做 Realms 劈分" : ""));
+        if (present) {
             return;
         }
-        System.out.println("mods-button " + (installedOnce ? "reinstalled after re-init" : "installed")
-                + " screen=" + screen.getClass().getName()
-                + (installedOnce ? " note=上一次装过，重建后 children 被清空，这次补装并重做 Realms 劈分" : ""));
         installedOnce = true;
         Class<?> pressActionType = load(host, PRESS_ACTION);
         // 装之前先把目标屏幕与它已有的子控件数记下来：只印我们要装的坐标证明不了按钮进了 children。
@@ -347,6 +347,18 @@ public final class ModsButton {
             refuseUnreadable(TEXT + " 上没有 getString()，认不出 Realms 按钮：" + absent);
             return java.util.Optional.empty();
         }
+    }
+
+    /**
+     * 这一次 `install()` 属于哪一档——**纯函数**，三种结局互斥，日志与用例读同一份。
+     *
+     * <p>三档是这一整族缺陷的判据：`skip=present`（当前 children 里已经有，什么都不用做）/
+     * `reinstalled after re-init`（上次装过、这次 children 里没了，说明 `init()` 重建清空过）/
+     * `installed`（第一次）。**旧的 `skip=already-installed` 按屏幕对象判，会把第二档误报成第一档**，
+     * 于是按钮消失而日志说「已装」。
+     */
+    static String installPhase(boolean present, boolean installedOnce) {
+        return present ? "skip=present" : (installedOnce ? "reinstalled after re-init" : "installed");
     }
 
     /**
