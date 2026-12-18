@@ -91,6 +91,25 @@ public final class StandaloneForgeRegistry<T> implements IForgeRegistry<T> {
                 name -> new StandaloneForgeRegistry<>(name));
     }
 
+    /**
+     * 模组建表那条路：把 {@code RegistryBuilder#setDefaultKey(...)} 声明的默认键一起带进来。
+     *
+     * <p>为什么要带：{@code getDefaultKey()} 此前对任何表都答 {@code null}，于是模组用默认项做兜底
+     * （{@code getValue(getDefaultKey())}）时拿不到自己声明过的那个键。键记进
+     * {@code RegistrationDefaults}，同一份数据既回答模组、也进启动摘要那一节。
+     *
+     * @param defaultKey 建表时声明的默认键；{@code null} 表示没声明（那时 {@code getDefaultKey()} 答 null，
+     *                   与上游「字段没赋值」同一结局，不编一个值）
+     */
+    @SuppressWarnings("unchecked")
+    public static <T> StandaloneForgeRegistry<T> of(String registryName, String defaultKey) {
+        Objects.requireNonNull(registryName, "registryName");
+        StandaloneForgeRegistry<T> registry = (StandaloneForgeRegistry<T>) CANONICAL.computeIfAbsent(
+                registryName, name -> new StandaloneForgeRegistry<>(name));
+        dev.unimute.host.RegistrationDefaults.declareByMod(registryName, defaultKey);
+        return registry;
+    }
+
     /** 宿主侧的身份入口，与 {@code ForgeRegistry#registryKeyName()} 同名同语义（诊断与台账用）。 */
     public String registryKeyName() {
         return this.registryName;
@@ -164,10 +183,17 @@ public final class StandaloneForgeRegistry<T> implements IForgeRegistry<T> {
         }
     }
 
-    /** 上游:45——这张表没有「默认项」，给上游「没设默认」时的取值。 */
+    /**
+     * 上游:45——这张表的默认项。
+     *
+     * <p>默认键由建表参数给：`NewRegistryEvent#create(RegistryBuilder)` 把模组的 `setDefaultKey(...)` 带进来
+     * （见 {@link #of(String, String)}），数据存在 {@code RegistrationDefaults} 一处，
+     * 所以「回答模组」与「印进启动摘要」读的是同一个值。没有声明过就是 {@code null}——上游同一取值。
+     */
     @Override
     public class_2960 getDefaultKey() {
-        return null;
+        String declared = dev.unimute.host.RegistrationDefaults.declaredDefault(this.registryName);
+        return declared == null ? null : new class_2960(declared);
     }
 
     @Override
