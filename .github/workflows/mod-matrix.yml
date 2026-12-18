@@ -24,6 +24,14 @@ on:
         description: '抽样种子（同一 seed+group+清单 = 同一组 20 件）'
         required: false
         default: '20261218'
+      ci_branch:
+        description: '被测产物的来源分支：矩阵取该分支上最近一次成功 ci 的 unimute-build-<sha> + loader-dist'
+        required: false
+        default: 'main'
+      mc_version:
+        description: '样本版本轴：只从该版本钉住的清单里取样（scripts/corpus-<ver>.tsv），沙箱也用该版本的原版'
+        required: false
+        default: '1.20.1'
       mods_per_group:
         description: '每组件数'
         required: false
@@ -127,7 +135,8 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          run=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=1")
+          # 产物来源分支可切：批次流水线（batch/next）绿之前，main 上可能还没有含修复的 build。
+          run=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=${{ inputs.ci_branch }}&status=success&per_page=1")
           run_id=$(printf '%s' "$run" | jq -r '.workflow_runs[0].id')
           head_sha=$(printf '%s' "$run" | jq -r '.workflow_runs[0].head_sha')
           html_url=$(printf '%s' "$run" | jq -r '.workflow_runs[0].html_url')
@@ -206,7 +215,7 @@ jobs:
               --seed "${{ inputs.seed }}" \
               --sandbox "$SANDBOX" \
               --out matrix \
-              --count "${{ inputs.mods_per_group }}" \
+              --mc-version "${{ inputs.mc_version }}"               --count "${{ inputs.mods_per_group }}" \
               --timeout "${{ inputs.timeout_seconds }}" \
               --entry-jar "${entry:-dist/missing.jar}" \
               --tools-dir staging/loader-dist-art/lib \
