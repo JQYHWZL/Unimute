@@ -40,8 +40,8 @@ class ConfigRegistrationReachesTrackerTest {
     @Test
     void aConfigRegisteredThroughTheContainerIsVisibleToTheReadSide() {
         ForgeConfigSpec spec = spec();
-        ModConfig config = new ModConfig(ModConfig.Type.COMMON, spec, new ModContainer(MOD_ID));
-        ModContainer container = new ModContainer(MOD_ID);
+        ModConfig config = new ModConfig(ModConfig.Type.COMMON, spec, container());
+        ModContainer container = container();
 
         container.addConfig(config);
 
@@ -56,8 +56,8 @@ class ConfigRegistrationReachesTrackerTest {
     @Test
     void registeringTheSameInstanceTwiceIsIdempotent() {
         ForgeConfigSpec spec = spec();
-        ModConfig config = new ModConfig(ModConfig.Type.COMMON, spec, new ModContainer(MOD_ID));
-        ModContainer container = new ModContainer(MOD_ID);
+        ModConfig config = new ModConfig(ModConfig.Type.COMMON, spec, container());
+        ModContainer container = container();
 
         container.addConfig(config);
         container.addConfig(config);
@@ -74,6 +74,11 @@ class ConfigRegistrationReachesTrackerTest {
         assertFalse(ConfigTracker.INSTANCE.configSets().get(ModConfig.Type.COMMON).stream()
                         .anyMatch(config -> FILE_NAME.equals(config.getFileName())),
                 "按类型那张表里也不许凭空出现这一份");
+    }
+
+    /** {@code ModContainer} 是抽象类（上游只有 {@code protected ModContainer(String,String)}）：测试用匿名子类拿到真实例。 */
+    private static ModContainer container() {
+        return new ModContainer(MOD_ID, MOD_ID) { };
     }
 
     private static ForgeConfigSpec spec() {
