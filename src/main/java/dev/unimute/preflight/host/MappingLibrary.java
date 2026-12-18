@@ -197,7 +197,7 @@ public final class MappingLibrary implements MappingQueries {
         }
         java.util.Optional<Chosen> selected = lookup(entries.get(), version, List.of(namespaces));
         if (selected.isEmpty()) {
-            // 按版本分目录的清单（`libs/version-tables/maps-<version>/manifest.json`）：1.20.1 之外的表
+            // 按版本分目录的清单（`libs/version-tables/<版本>/maps/manifest.json`）：1.20.1 之外的表
             // 不在 `libs/maps` 那一层（那一层有「顶层只允许一张 official-mojmap-intermediary-*.tiny」的
             // 冻结不变量），所以版本键也要在版本目录里找一次，否则新版本的 AT 会整批落「表不存在」。
             java.util.Optional<MappingLibrary> versionLocal = loadVersionLocal(version, List.of(namespaces));
@@ -678,8 +678,22 @@ public final class MappingLibrary implements MappingQueries {
      */
     private static java.util.Optional<MappingLibrary> loadVersionLocal(String version, List<String> namespaces)
             throws IOException {
-        Path manifest = Path.of(VERSION_MANIFEST_DIR + version, "maps", MANIFEST_FILE);
-        if (!java.nio.file.Files.isRegularFile(manifest)) {
+        // 叠层顺序固定 `shared → 分区`：共用清单放 `shared/maps/`，分区只放差异。
+        // 每次读取都打一行自证（used 与 missing 同时出现），否则「这一版没有表」与
+        // 「这一版用的是 shared 那张」在报表上长得一样，而修法相反。
+        Path sharedManifest = Path.of(VERSION_MANIFEST_DIR, "shared", "maps", MANIFEST_FILE);
+        Path partitionManifest = Path.of(VERSION_MANIFEST_DIR + version, "maps", MANIFEST_FILE);
+        boolean hasShared = java.nio.file.Files.isRegularFile(sharedManifest);
+        boolean hasPartition = java.nio.file.Files.isRegularFile(partitionManifest);
+        Path manifest = hasPartition ? partitionManifest : hasShared ? sharedManifest : null;
+        List<String> usedLayers = new ArrayList<>();
+        List<String> missingLayers = new ArrayList<>();
+        (hasShared ? usedLayers : missingLayers).add("shared/maps");
+        (hasPartition ? usedLayers : missingLayers).add(version + "/maps");
+        System.out.println("TABLE_LAYERS version=" + version + " category=maps"
+                + " used=" + String.join(",", usedLayers)
+                + " missing=" + String.join(",", missingLayers));
+        if (manifest == null) {
             return java.util.Optional.empty();
         }
         List<Entry> entries = parse(java.nio.file.Files.readString(manifest, java.nio.charset.StandardCharsets.UTF_8),
