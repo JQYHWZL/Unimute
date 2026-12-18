@@ -152,10 +152,10 @@ public final class BootProgress implements AutoCloseable {
      */
     static java.awt.Rectangle statusBlockBounds(int width, int height) {
         int blockWidth = Math.max(width - STATUS_MARGIN * 2, 1);
-        // 底边必须留在进度条**上方**：条占 `[h-BAR_FROM_BOTTOM, h-BAR_FROM_BOTTOM+BAR_HEIGHT)`，
-        // 而「贴底」与「不压条」在同一格里不可能同时满足——所以「贴底」取的是「贴着这条底带」，
-        // 而不是「离窗口底 ≤16px」。这两条判据的冲突已报主导者，按可满足的那一版实现。
-        int y = height - BAR_FROM_BOTTOM - LINE_HEIGHT - STATUS_MARGIN;
+        // 底边必须留在进度条**上方**，并留 4px 间隙：条占 `[h-BAR_FROM_BOTTOM, …+BAR_HEIGHT)`。
+        // 「离窗口底 ≤16px」与「不压条」在同一格里不可能同时成立（主导者已作废那一条），
+        // 现行判据是「块下边界 ≤ 进度条上沿 − 4」。
+        int y = height - BAR_FROM_BOTTOM - STATUS_MARGIN - LINE_HEIGHT - 4;
         return new java.awt.Rectangle(STATUS_MARGIN, y, blockWidth, LINE_HEIGHT);
     }
 

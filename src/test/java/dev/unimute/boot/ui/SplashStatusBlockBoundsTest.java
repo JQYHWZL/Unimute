@@ -26,10 +26,10 @@ class SplashStatusBlockBoundsTest {
             Rectangle block = BootProgress.statusBlockBounds(size[0], size[1]);
 
             assertTrue(block.x <= 16, size[0] + "x" + size[1] + "：左边界必须贴着左边，实际 x=" + block.x);
-            // 「贴底」取「贴着进度条上方那条底带」：进度条本身就占着窗口最底下 30px，
-            // 要求「离窗口底 ≤16px」与「不压进度条」在同一格里不可能同时成立（已报主导者）。
-            assertTrue(block.y + block.height >= size[1] - 60,
-                    size[0] + "x" + size[1] + "：下边界必须落在底部那条带上，实际底边 " + (block.y + block.height));
+            // 主导者作废了「离窗口底 ≤16px」（与「不压进度条」不能同时成立），现行判据是
+            // 「块下边界 ≤ 进度条上沿 − 4」，见下面的 theStatusBlockNeverCrossesTheProgressBar。
+            assertTrue(block.y + block.height >= size[1] - 80,
+                    size[0] + "x" + size[1] + "：状态块必须落在底部那条带上，实际底边 " + (block.y + block.height));
             assertTrue(block.x >= 0 && block.y >= 0 && block.x + block.width <= size[0],
                     size[0] + "x" + size[1] + "：整块必须在窗口内，实际 " + block);
         }
@@ -43,9 +43,9 @@ class SplashStatusBlockBoundsTest {
 
             assertFalse(block.intersects(bar),
                     size[0] + "x" + size[1] + "：状态块 " + block + " 压在进度条 " + bar + " 上");
-            assertTrue(block.y + block.height <= bar.y,
+            assertTrue(block.y + block.height <= bar.y - 4,
                     size[0] + "x" + size[1] + "：状态块底边 " + (block.y + block.height)
-                            + " 必须在进度条顶边 " + bar.y + " 之上");
+                            + " 必须在进度条顶边 " + bar.y + " 之上至少 4px");
         }
     }
 
@@ -55,7 +55,7 @@ class SplashStatusBlockBoundsTest {
         Rectangle middle = new Rectangle(200, 120, 300, 18);
 
         assertFalse(middle.x <= 16, "反例本身要成立：它确实不在左边");
-        assertFalse(middle.y + middle.height >= 338 - 60, "反例本身要成立：它确实不在底部那条带上");
+        assertFalse(middle.y + middle.height >= 338 - 80, "反例本身要成立：它确实不在底部那条带上");
     }
 
     /** 反例②：把块挪到进度条那一格——不相交那条必须判红。 */
