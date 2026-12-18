@@ -76,6 +76,15 @@ managed() {
     esac
 }
 
+commit_acks() { git log --format=%B "$BASE_REF..$HEAD_REF" 2>/dev/null || true; }
+
+# 记账有两个来源：PR 正文（pull_request 触发，正文里写）与 range 内的提交 message（push 触发）。
+# 批次分支的 CI 是 push 触发、**没有 PR 正文**，只认正文的话批次里删任何受管路径都注定红；
+# 反过来只认提交 message 会让「PR 正文里写了、提交里没写」的老写法失效。所以合并成一个串再匹配，
+# 而不是两处各判一次——各判一次会在「一边有、一边没有」时得出两个不同结论。
+ACK_SOURCES="$PR_BODY
+$(commit_acks)"
+
 UNACKED=()
 ACKED=()
 while IFS= read -r path; do
@@ -84,12 +93,18 @@ while IFS= read -r path; do
         continue
     fi
     # 接受两种记法：精确路径，或「旧 → 新」的改名记账。
-    if grep -Fq "$MARKER" <<<"$PR_BODY" && grep -F "$path" <<<"$PR_BODY"; then
+    if grep -Fq "$MARKER" <<<"$ACK_SOURCES" && grep -F "$path" <<<"$ACK_SOURCES"; then
         ACKED+=("$path")
     else
         UNACKED+=("$path")
     fi
 done <<<"$DELETED"
+
+# 豁免逐行打出来：批次里一次删十几条时，「哪几条被记账了」必须能一行一对地核，
+# 否则绿灯只证明「总数对得上」，证明不了「对的是这几条」。
+for path in "${ACKED[@]+"${ACKED[@]}"}"; do
+    echo "DELETE_GATE exempt: $path"
+done
 
 if [ ${#UNACKED[@]} -eq 0 ]; then
     echo "DELETE_GATE ok deleted=${#ACKED[@]} 全部已记账"
@@ -108,5 +123,3 @@ cat <<'HINT'
   DELETES-APPROVED: src/main/java/dev/unimute/x/Old.java → src/main/java/dev/unimute/y/New.java — 改名
 HINT
 exit 1
-
-commit_acks() { git log --format=%B "$BASE_REF..$HEAD_REF" 2>/dev/null || true; }
