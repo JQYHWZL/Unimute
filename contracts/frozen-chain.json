@@ -4404,5 +4404,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java" ],
     "removed" : [ ],
     "reason" : "CLS-016 新码连带的两道登记闸：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 把 HOST_INDEX_TARGET_ABSENT 补进独立清单（那张清单不与枚举同源，正是它有用的原因），变更 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java 按规矩把「登记先于产出」钉住并写明撤钉条件——产出点是 187 的投影校验，落地即撤。新增 0、变更 2、移除 0。"
+  }, {
+    "seq" : 400,
+    "version" : "1.2.427",
+    "manifestSha256" : "2749ec14a3845f7ff1efa91323161ee0a34ec590ed6169e5b232dbb1d967fde9",
+    "anchorSha256" : "bb16d15480247f2da0e1a0474d972fda57cd893a8361339e9e9b62543374d8d6",
+    "previousEntrySha256" : "1f08dcf91095f5021db61534fede1864817b8c40747bc16af76c0f98876b8da8",
+    "commit" : "1c3bb455501feef4ffaa8dd5bb8d7d1d9e273ca4",
+    "parentCommit" : "26092e7ddb37a628089fe1ad29aa4c9499de247b",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "CLS-016 新增两个测试包并登记既有累积：变更 contracts/test-ratchet.json——dev/unimute/client（3 文件 / 7 条用例）与 dev/unimute/common（1 文件 / 1 条用例）是本批新出现的包，棘轮里没有键就没有守卫，落地即「第四种状态」，所以先由生成器把它们写进登记表；同笔按实测登记 inject 与 preflight/version 两包随前几笔合入的累积。新增 0、变更 1、移除 0。"
   } ]
 }
