@@ -33,29 +33,28 @@ class ItemStackCapabilityMemberTest {
 
     @Test
     void itemStackGrowsExactlyTheTwoGetCapabilityRecipes() {
-        ForgeCapabilityMembers patch = new ForgeCapabilityMembers();
 
-        Set<String> before = members(emptyClass(ForgeCapabilityMembers.ITEM_STACK));
-        Set<String> after = members(patch.patch(ForgeCapabilityMembers.ITEM_STACK,
-                emptyClass(ForgeCapabilityMembers.ITEM_STACK)));
+        Set<String> before = members(emptyClass(CapabilityRecipes.ITEM_STACK));
+        Set<String> after = members(CapabilityRecipes.patch(CapabilityRecipes.ITEM_STACK,
+                emptyClass(CapabilityRecipes.ITEM_STACK)));
         Set<String> grown = new TreeSet<>(after);
         grown.removeAll(before);
 
         assertEquals(new TreeSet<>(List.of(
-                        "getCapability(" + ForgeCapabilityMembers.CAPABILITY + ")" + ForgeCapabilityMembers.LAZY,
-                        "getCapability(" + ForgeCapabilityMembers.CAPABILITY
-                                + ForgeCapabilityMembers.DIRECTION + ")" + ForgeCapabilityMembers.LAZY)),
+                        "getCapability(" + CapabilityRecipes.CAPABILITY + ")" + CapabilityRecipes.LAZY,
+                        "getCapability(" + CapabilityRecipes.CAPABILITY
+                                + CapabilityRecipes.DIRECTION + ")" + CapabilityRecipes.LAZY)),
                 grown, "ItemStack 上只能多这两条 getCapability（多一条就是替原版/上游发明成员）");
     }
 
     @Test
     void thePatchedItemStackIsAcceptedByTheJvm() {
-        byte[] patched = new ForgeCapabilityMembers()
-                .patch(ForgeCapabilityMembers.ITEM_STACK, emptyClass(ForgeCapabilityMembers.ITEM_STACK));
+        byte[] patched = CapabilityRecipes
+                .patch(CapabilityRecipes.ITEM_STACK, emptyClass(CapabilityRecipes.ITEM_STACK));
 
         Object defined = org.junit.jupiter.api.Assertions.assertDoesNotThrow(
                 () -> new DefiningLoader().define(
-                        ForgeCapabilityMembers.ITEM_STACK.replace('/', '.'), patched),
+                        CapabilityRecipes.ITEM_STACK.replace('/', '.'), patched),
                 "补完之后必须能定义：格式错（max_locals 装不下 this 与参数）在 defineClass 里就响，"
                         + "症状是「零模组也起不来」");
         assertTrue(defined != null);
@@ -63,15 +62,15 @@ class ItemStackCapabilityMemberTest {
 
     @Test
     void theRecipeKeyIsTheSameTripleShapeForAllThreeRootClasses() {
-        Set<String> recipes = new TreeSet<>(ForgeCapabilityMembers.recipes());
+        Set<String> recipes = new TreeSet<>(CapabilityRecipes.recipes());
 
         List<String> expected = new ArrayList<>();
-        for (String root : List.of(ForgeCapabilityMembers.BLOCK_ENTITY,
-                ForgeCapabilityMembers.ENTITY, ForgeCapabilityMembers.ITEM_STACK)) {
-            expected.add(root + "#getCapability(" + ForgeCapabilityMembers.CAPABILITY + ")"
-                    + ForgeCapabilityMembers.LAZY);
-            expected.add(root + "#getCapability(" + ForgeCapabilityMembers.CAPABILITY
-                    + ForgeCapabilityMembers.DIRECTION + ")" + ForgeCapabilityMembers.LAZY);
+        for (String root : List.of(CapabilityRecipes.BLOCK_ENTITY,
+                CapabilityRecipes.ENTITY, CapabilityRecipes.ITEM_STACK)) {
+            expected.add(root + "#getCapability(" + CapabilityRecipes.CAPABILITY + ")"
+                    + CapabilityRecipes.LAZY);
+            expected.add(root + "#getCapability(" + CapabilityRecipes.CAPABILITY
+                    + CapabilityRecipes.DIRECTION + ")" + CapabilityRecipes.LAZY);
         }
         assertEquals(new TreeSet<>(expected), recipes,
                 "三元键必须三个类同形：按方法名建表会漏重载，按 owner 建表会在子类上重复声明父类成员");

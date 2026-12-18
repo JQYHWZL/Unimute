@@ -2758,13 +2758,16 @@ public final class InjectionEngine {
 
     private static TargetMethodInventory inventoryOf(Map<String, byte[]> hosts, HostMembers members) {
         Map<String, Set<String>> declarations = new TreeMap<>();
+        Map<String, Set<String>> own = new TreeMap<>();
         for (Map.Entry<String, byte[]> entry : hosts.entrySet()) {
             if (!isClassFile(entry.getValue())) {
                 continue;
             }
             declarations.put(entry.getKey(), members.visibleMembers(entry.getKey()));
+            // 构造器与静态初始化器不继承：{@code method = "<init>"} 的展开只认「自己声明的那一份」。
+            own.put(entry.getKey(), members.ownMembers(entry.getKey()));
         }
-        return TargetMethodInventory.of(declarations);
+        return TargetMethodInventory.of(declarations, own);
     }
 
     /** 只按 class 文件魔数筛一遍：不是 class 的字节不参与清单，交给变换/定位阶段给带码的拒绝。 */
