@@ -34,17 +34,22 @@ public final class RefusalViews {
     /** 开发者视图：码、对象、归属、条款、明细、证据，外加一句修法建议。 */
     public record Developer(
             String code, String subject, String owner, String clause, String detail, String evidence,
-            String suggestion) {
+            String suggestion, String templateNote) {
 
         public List<String> lines() {
-            return List.of(
-                    "code: " + code,
-                    "subject: " + subject,
-                    "owner: " + owner,
-                    "clause: " + clause,
-                    "detail: " + detail,
-                    "evidence: " + evidence,
-                    "suggestion: " + suggestion);
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            lines.add("code: " + code);
+            lines.add("subject: " + subject);
+            lines.add("owner: " + owner);
+            lines.add("clause: " + clause);
+            lines.add("detail: " + detail);
+            lines.add("evidence: " + evidence);
+            lines.add("suggestion: " + suggestion);
+            // 模板哪一格没填上只写在开发者视图：玩家那段已退回通用句，这里要能看出退的原因。
+            if (!templateNote.isBlank()) {
+                lines.add(templateNote);
+            }
+            return List.copyOf(lines);
         }
     }
 
@@ -83,6 +88,12 @@ public final class RefusalViews {
         return of(refusal.code(), refusal.subject(), refusal.detail(), evidence);
     }
 
+    /** 同上，外加模板占位符的具体值（缺口台账里已经知道的那个依赖 / 那个类名）。 */
+    public static Both of(
+            dev.unimute.failure.LoadRefusal refusal, String evidence, java.util.Map<String, String> facts) {
+        return of(refusal.code(), refusal.subject(), refusal.detail(), evidence, facts);
+    }
+
     /**
      * 渲染一份拒绝。
      *
@@ -92,9 +103,25 @@ public final class RefusalViews {
      * @param evidence 证据原文（我们查过什么）；空串表示产出点没给
      */
     public static Both of(String code, String subject, String detail, String evidence) {
+        return of(code, subject, detail, evidence, java.util.Map.of());
+    }
+
+    /**
+     * 同上，外加模板占位符的具体值。
+     *
+     * @param facts 模板里 {@code {dependency}} 这类记号对应的值；缺哪一个，那一段就退到通用句
+     *              （见 {@link RefusalTemplate}），并且只有开发者视图会写明哪个记号没填上
+     */
+    public static Both of(
+            String code, String subject, String detail, String evidence, java.util.Map<String, String> facts) {
         String evidenceText = evidence.isBlank() ? "（产出点未附证据）" : evidence;
         Optional<CodeLabels.Label> label = CodeLabels.of(code);
         CodeLabels.Owner owner = label.map(CodeLabels.Label::owner).orElse(CodeLabels.Owner.LOADER_DEFECT);
+        RefusalTemplate.Filled filled = RefusalTemplate.fill(
+                label.map(CodeLabels.Label::player).orElse(""),
+                label.map(CodeLabels.Label::fix).orElse(""),
+                facts,
+                owner);
         Developer developer = new Developer(
                 code,
                 subject,
@@ -102,9 +129,10 @@ public final class RefusalViews {
                 label.map(CodeLabels.Label::clause).orElse("-"),
                 detail,
                 evidenceText,
-                suggestion(owner));
+                suggestion(owner),
+                filled.templateNote().orElse(""));
         String where = subject.isBlank() ? ownerPhrase(owner) : ownerPhrase(owner) + "：" + subject;
-        Optional<User> user = label.map(found -> new User(found.player(), where, found.fix()));
+        Optional<User> user = label.map(found -> new User(filled.reason(), where, filled.action()));
         return new Both(user, developer);
     }
 }
