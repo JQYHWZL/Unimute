@@ -486,6 +486,19 @@ public final class CapabilityGapCodes {
          */
         HOST_INDEX_PROVENANCE_MISMATCH,
         /**
+         * 投影后的字节引用了一个宿主命名空间里的类，而**我们的索引里没有它**。
+         *
+         * <p>与 {@link #HOST_INDEX_PROVENANCE_MISMATCH} 分开放：那条说「索引是旧的」，这条说「索引里没有这个类」
+         * ——前者是索引的版本问题（拒），后者是我们视野的覆盖问题（记账）。也不同于
+         * {@code MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT}：那一档是「模组点名的目标类找不到」，
+         * 这一档是**我们自己的改写结果**引用的类不在索引里，模组连这个名字都没写过。
+         *
+         * <p>归我方债（{@code LOADER_DEBT} + {@code Family.HOST_SIDE}）：结局是记账 + 继续加载，
+         * {@code --strict} 下才拒。detail 必须点名那个类与它在索引里的查询键，否则读日志的人无法判断
+         * 是「原版确实没有」（那是我们判错了）还是「索引没覆盖到」（那是我们没做到）。
+         */
+        HOST_INDEX_TARGET_ABSENT,
+        /**
          * 计划进仲裁时**描述符仍然是空的**：说明 L3 的回填那一步没跑完。
          *
          * <p>它记的是**我们自己流水线漏了一节**，不是模组写错了：L3 认得出该回填成什么之后就一定会有值，
@@ -793,6 +806,7 @@ public final class CapabilityGapCodes {
             Code.MIXIN_TARGET_MEMBER_NOT_PROVEN.code(),
             Code.MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN.code(),
             Code.HOST_INDEX_PROVENANCE_MISMATCH.code(),
+            Code.HOST_INDEX_TARGET_ABSENT.code(),
             Code.INJECT_PLAN_UNRESOLVED_AT_ARBITRATION.code(),
             Code.MOD_ARTIFACT_UNRESOLVED.code(),
             Code.INJECTION_NO_PLAN.code(),
@@ -966,7 +980,8 @@ public final class CapabilityGapCodes {
                 Code.REGISTRY_SLOT_UNSUPPORTED,
                 Code.REGISTRY_UNMAPPED,
                 Code.REGISTRY_VALUE_ABSENT,
-                Code.REGISTRY_VALUE_CLASS_UNSUPPORTED);
+                Code.REGISTRY_VALUE_CLASS_UNSUPPORTED,
+                Code.HOST_INDEX_TARGET_ABSENT);
         put(map, Family.INDEX_SIDE, Code.HOST_INDEX_PROVENANCE_MISMATCH, Code.MOD_CLASS_NOT_PROJECTED);
         put(
                 map,
