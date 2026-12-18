@@ -68,12 +68,24 @@ record ParseContext(
                         case TargetNameTranslation.Outcome.NotInVersion absent -> parsed.owner();
                         case TargetNameTranslation.Outcome.NotIndexed absent -> parsed.owner();
                     };
-                    String name = translation
+                    String translatedName = translation
                             .translateMemberName(mixinClassInternal(), owner, parsed.name(), parsed.descriptor())
                             .orElse(parsed.name());
+                    // 翻译器有时把「名字 + 描述符」整串交回来（refmap 的值就是那个形态：`<init>(L…;)V`）。
+                    // 不拆开的话，构造器名的校验会看到 `<init>()V` 里那个 '(' 并按「非法方法名」拒——
+                    // 2026-12-18 组 5 的整批 20 件就是这么被拒的（日志：`atTarget.name 不是合法的方法名: <init>()V`）。
+                    String name = translatedName;
+                    String descriptor = parsed.descriptor();
+                    int parenthesis = translatedName.indexOf('(');
+                    if (parenthesis > 0) {
+                        name = translatedName.substring(0, parenthesis);
+                        if (descriptor.isEmpty()) {
+                            descriptor = translatedName.substring(parenthesis);
+                        }
+                    }
                     return new InjectionPoint(at.kind(),
                             java.util.Optional.of(new dev.unimute.inject.injectAt.AtTarget(
-                                    owner, name, parsed.descriptor()).describe()),
+                                    owner, name, descriptor).describe()),
                             at.ordinal(), at.shift(), at.shiftAmount(), at.opcode(), at.constant());
                 })
                 .orElse(at);
