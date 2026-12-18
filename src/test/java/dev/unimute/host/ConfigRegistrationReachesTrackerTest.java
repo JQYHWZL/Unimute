@@ -78,7 +78,18 @@ class ConfigRegistrationReachesTrackerTest {
 
     /** {@code ModContainer} 是抽象类（上游只有 {@code protected ModContainer(String,String)}）：测试用匿名子类拿到真实例。 */
     private static ModContainer container() {
-        return new ModContainer(MOD_ID, MOD_ID) { };
+        // ModContainer 的两个抽象成员是上游就有的（matches/getMod）；夹具只需要一个能承载配置的真实例。
+        return new ModContainer(MOD_ID, MOD_ID) {
+            @Override
+            public boolean matches(Object mod) {
+                return mod == this;
+            }
+
+            @Override
+            public Object getMod() {
+                return this;
+            }
+        };
     }
 
     private static ForgeConfigSpec spec() {
