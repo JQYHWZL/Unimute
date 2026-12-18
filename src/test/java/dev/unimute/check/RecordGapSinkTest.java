@@ -9,7 +9,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * SC002 认「记了缺口台账」的两向证据：<b>全限定</b>与<b>裸名</b> {@code recordGap} 都算已记账，只有真没记账才红。
+ * SC002 认「记了缺口台账」的两向证据：以 {@code .recordGap} 结尾的被调用表达式算已记账（全限定与裸名同形），
+ * 只有真没记账才红。
  *
  * <p>为什么这条要单列：判据只看方法名的**最后一段**，于是 {@code dev.unimute.host.HostBridge.recordGap(...)}
  * 与 {@code recordGap(...)} 必须同形通过；而第一版的名字集合里根本没有 {@code recordGap}，
