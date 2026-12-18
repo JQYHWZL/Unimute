@@ -27,6 +27,10 @@
           "ref": "SC002"
         },
         {
+          "kind": "RULE",
+          "ref": "SC010"
+        },
+        {
           "kind": "TEST",
           "ref": "dev.unimute.check.GapRulesTest#existingViolationFixtureGainsNoNewFindings"
         }
