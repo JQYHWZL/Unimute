@@ -144,9 +144,9 @@ public final class ForgePatchMembers implements StaticMemberPatch {
                         + " 的字节被改成了补丁后的形态，补丁表里却没有这一行——"
                         + "说不清是谁改的字节比少记一行更糟"));
         for (FieldKey field : appended) {
-            System.out.println("patched-field class=" + internalName.replace('/', '.')
-                    + " field=" + field.name()
-                    + " descriptor=" + field.descriptor()
+            System.out.println(dev.unimute.failure.LedgerCodes.PATCHED_FIELD_APPLIED
+                    + " class=" + internalName.replace('/', '.')
+                    + "#" + field.name() + "(" + field.descriptor() + ")"
                     + " action=APPEND"
                     + " row=" + row.targetClass()
                     + " source=" + row.donorClass());

@@ -131,15 +131,15 @@ class PatchedFieldTierBTest {
         }
 
         List<String> lines = captured.toString(StandardCharsets.UTF_8).lines()
-                .filter(line -> line.startsWith("patched-field "))
+                .filter(line -> line.startsWith(dev.unimute.failure.LedgerCodes.PATCHED_FIELD_APPLIED + " "))
                 .toList();
         assertEquals(1, lines.size(), "每装配一个字段记一行，实得：" + lines);
         String line = lines.get(0);
-        assertTrue(line.contains("class=net.minecraft.class_1657"), line);
-        assertTrue(line.contains("field=" + FIELD), line);
-        assertTrue(line.contains("descriptor=" + FIELD_DESCRIPTOR), line);
+        assertTrue(line.contains("class=net.minecraft.class_1657#" + FIELD + "(" + FIELD_DESCRIPTOR + ")"),
+                "detail 必须点名 类#字段(描述符)：" + line);
         assertTrue(line.contains("action=APPEND"), line);
-        assertTrue(line.contains("source=" + ProgrammaticDonors.PLAYER_FORCED_POSE), line);
+        assertTrue(line.contains("row=net/minecraft/class_1657"), line);
+        assertTrue(line.contains("source=" + ProgrammaticDonors.PLAYER_FORCED_POSE), "来源行要点名：" + line);
     }
 
     @Test
@@ -156,6 +156,37 @@ class PatchedFieldTierBTest {
 
         assertEquals("", captured.toString(StandardCharsets.UTF_8).trim(),
                 "字节没变就不许记「装了一个字段」——台账只认真发生的差集");
+    }
+
+    @Test
+    void twoRowsForOneClassBothLandInsteadOfOnlyTheFirstRow() {
+        byte[] target = classWithInstanceFields();
+        ForgeVanillaPatchTable.Entry first = syntheticRow("donor/A", new ClassPatchAppender.Member("alpha", "I"));
+        ForgeVanillaPatchTable.Entry second = syntheticRow("donor/B", new ClassPatchAppender.Member("beta", "J"));
+        byte[] donorA = classWithInstanceFields("alpha", "I");
+        byte[] donorB = classWithInstanceFields("beta", "J");
+
+        ClassPatchAppender.Result result = ForgeVanillaPatchTable.applyRows(List.of(first, second), target,
+                label -> "donor/A".equals(label) ? donorA : donorB);
+
+        assertTrue(result.applied(), result.detail());
+        List<String> landed = parse(result.bytes()).fields.stream().map(field -> field.name).toList();
+        assertEquals(List.of("alpha", "beta"), landed,
+                "两行的成员必须都装上——只取第一行就是「静默少做」：" + landed);
+    }
+
+    @Test
+    void twoRowsClaimingTheSameMemberFailInsteadOfFirstWriterWins() {
+        byte[] target = classWithInstanceFields();
+        ForgeVanillaPatchTable.Entry first = syntheticRow("donor/A", new ClassPatchAppender.Member("alpha", "I"));
+        ForgeVanillaPatchTable.Entry second = syntheticRow("donor/B", new ClassPatchAppender.Member("alpha", "I"));
+        byte[] donorA = classWithInstanceFields("alpha", "I");
+
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> ForgeVanillaPatchTable.applyRows(List.of(first, second), target, label -> donorA));
+
+        assertTrue(refused.getMessage().contains("alphaI"), "要点名撞的成员：" + refused.getMessage());
+        assertTrue(refused.getMessage().contains("先到者胜"), "要说明为什么不是先到者胜：" + refused.getMessage());
     }
 
     @Test
@@ -182,6 +213,13 @@ class PatchedFieldTierBTest {
                 return stream.readAllBytes();
             }
         }
+    }
+
+    /** 合成一行：用于「同一个目标类两行」的装配判据，不进真实表。 */
+    private static ForgeVanillaPatchTable.Entry syntheticRow(String donor, ClassPatchAppender.Member member) {
+        return new ForgeVanillaPatchTable.Entry("dev/unimute/inject/patch/FieldFixture", "fixture", donor,
+                List.of(member), ForgeVanillaPatchTable.Kind.PATCHED_FIELD,
+                "dev/unimute/inject/patch/FieldFixture", "上游证据", "原版证据");
     }
 
     private static byte[] classWithInstanceField(String name, String descriptor) {
