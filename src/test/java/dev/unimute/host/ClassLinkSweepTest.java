@@ -2,7 +2,6 @@ package dev.unimute.host;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import dev.unimute.host.WrittenBytecodeVerification.WrittenBytecodeInvalid;
 import java.io.IOException;
@@ -51,13 +50,10 @@ import org.objectweb.asm.Type;
  */
 class ClassLinkSweepTest {
 
-    private static final Path CLIENT_JAR = Path.of(
-            "D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar");
-    private static final Path MAPPINGS = Path.of(
-            "C:/Users/Administrator/.capy/work/host-jar/maps/intermediary/mappings/mappings.tiny");
-    private static final Path VERSION_JSON = Path.of(
-            "D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json");
-    private static final Path LIBRARIES = Path.of("D:/Minecraft/meta/libraries");
+    private static final Path CLIENT_JAR = RealHostInputs.clientJar();
+    private static final Path MAPPINGS = RealHostInputs.mappings();
+    private static final Path VERSION_JSON = RealHostInputs.versionJson();
+    private static final Path LIBRARIES = RealHostInputs.libraries();
 
     private static final List<String> JDK_PREFIXES = List.of(
             "java/", "javax/", "jdk/", "sun/", "com/sun/", "org/w3c/", "org/xml/");
@@ -259,8 +255,8 @@ class ClassLinkSweepTest {
     }
 
     private static void assumeRealJar() {
-        assumeTrue(Files.isRegularFile(CLIENT_JAR) && Files.isRegularFile(MAPPINGS),
-                "本机缺少真实客户端 jar 或映射表，跳过（这两条是验收项，不许在这里假装通过）");
+        // 缺输入不跳过：跳过会让这条判据在任何没有输入的机器上重新变成「没跑」（UNIM-204 G-2）。
+        RealHostInputs.requireWithVersionJson();
     }
 
     private static final int SAMPLES = 20;

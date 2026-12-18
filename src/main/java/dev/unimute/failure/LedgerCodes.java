@@ -281,6 +281,31 @@ public final class LedgerCodes {
     public static final String MERGE_STATIC_INIT_UNIMPLEMENTED = "MERGE_STATIC_INIT_UNIMPLEMENTED";
     public static final String MERGE_FINAL_FIELD_WRITE = "MERGE_FINAL_FIELD_WRITE";
     public static final String HOST_FIELD_FINAL_DROPPED = "HOST_FIELD_FINAL_DROPPED";
+
+    /**
+     * 我们把一个<b>字段</b>装配到了原版类上（Forge 补丁形态的字段：上游在原版类上补了这个槽）。
+     *
+     * <p>这是「我们做的一件事」，不是拒绝——所以进台账码这一族，不进拒绝码族。记账的用途只有一个：
+     * 字段与方法不一样，方法落地之后模组那次调用能解析；字段落地之后「模组能读到它」与「它一直是默认值」
+     * 在日志里长得一样，没有这一行就说不清补了哪个槽、它从表里哪一行来。
+     *
+     * <p>detail 必须点名 {@code 类#字段(描述符)} 与来源行（目标类 + donor 标签），
+     * 否则读日志的人只看到「某个类被补过」，与「什么都没记」等价。
+     */
+    public static final String PATCHED_FIELD_APPLIED = "PATCHED_FIELD_APPLIED";
+
+    /**
+     * 配对注入的**写侧**落不上，改为在上游原位置补写了那个字段。
+     *
+     * <p>这是**我们做的一件事**，不是一次放弃——与 {@link #HOST_FIELD_FINAL_DROPPED} 同族：
+     * 写侧注入点没匹配上（模组给的那张形状与我们看到的对不上），我们没有整条放弃，而是在上游原本的
+     * 写位置补了同一条赋值。落进台账是为了「玩家看到的那次写入到底是谁写的」可查，
+     * 而不是进拒绝桶——制品照常加载。
+     *
+     * <p>detail 必须点名三样：{@code mixin#字段}、触发回退时我们自己产出的拒码、以及补写的落点，
+     * 少一样就分不清「我们补上了」和「我们悄悄跳过了」。
+     */
+    public static final String PAIRED_WRITE_FALLBACK_APPLIED = "PAIRED_WRITE_FALLBACK_APPLIED";
     public static final String MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD = "MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD";
 
     /**
@@ -304,9 +329,14 @@ public final class LedgerCodes {
      */
     public static final String INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT = "INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT";
 
-    /** 全部台账码，顺序固定；{@link #all()} 与 {@link #tryOf(String)} 都读这一份。 */
+    /**
+     * 带 plugin 的 mixin 配置：应不应用由插件在运行期决定，静态判不了。
+     *
+     * <p>记「我们没看清」，不记成做了、也不记成没做。
+     */
     public static final String MIXIN_PLUGIN_GATED_UNKNOWN = "MIXIN_PLUGIN_GATED_UNKNOWN";
 
+    /** 全部台账码，顺序固定；{@link #all()}、{@link #describe(String)} 与 {@link #isLedgerCode(String)} 都读这一份。 */
     private static final Map<String, String> DESCRIPTIONS = descriptions();
 
     private LedgerCodes() {}
@@ -473,6 +503,8 @@ public final class LedgerCodes {
         map.put(MERGE_STATIC_INIT_UNIMPLEMENTED, "混入类的静态初始化体用了局部变量槽，接进宿主 <clinit> 会与宿主那一段互相踩槽：这一档我们没实现");
         map.put(MERGE_FINAL_FIELD_WRITE, "处理器要写宿主的 static final 字段，而 JVMS 只允许在该字段声明类自己的 <clinit> 里写：是我们把这条写搬到了普通方法里");
         map.put(HOST_FIELD_FINAL_DROPPED, "按上游语义认下了模组的 @Shadow @Mutable：摎掉了宿主那条原版字段的 final（只动访问标志，不动字段值与方法体）");
+        map.put(PATCHED_FIELD_APPLIED, "把一个字段装配到原版类上（Forge 补丁形态）：detail 点名 类#字段(描述符) 与来源行，说明这个槽是谁、从哪一行来的");
+        map.put(PAIRED_WRITE_FALLBACK_APPLIED, "配对注入的写侧没落上，改在上游原位置补写了那个字段：写入照旧发生，但补的这一处要按台账里的 mixin#字段 与落点复核");
         map.put(MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD, "要合入的实例成员落在 static 方法或字段的位置上，形状对不上");
         map.put(MERGE_FOREIGN_TYPE_INACCESSIBLE, "被合入宿主方法体的字节引用了模组侧宿主访问不到的类型（静态状态 / 接口与注解 / 实例外泄 / 跨类私有成员 / 命名空间未对齐五档之一），合入后第一次用到就会失败");
 
@@ -488,6 +520,16 @@ public final class LedgerCodes {
      */
     public static boolean isLedgerCode(String code) {
         return code != null && DESCRIPTIONS.containsKey(code);
+    }
+
+    /**
+     * 全部台账码，按名字升序。
+     *
+     * <p>顺序固定是为了让导出物（{@code docs/refusal-codes.json}）与统计逐字节可比：
+     * 同一份登记两次导出必须相同，否则「产物与生成结果逐字节相等」那条判据每天都会误报。
+     */
+    public static java.util.List<String> all() {
+        return java.util.List.copyOf(new java.util.TreeSet<>(DESCRIPTIONS.keySet()));
     }
 
     /** 该码的一句人话说明；未知码返回空（不猜）。 */

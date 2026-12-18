@@ -20,7 +20,7 @@ import net.minecraftforge.common.data.ExistingFileHelper;
  */
 public abstract class BlockModelProvider extends ModelProvider<BlockModelBuilder> {
 
-    protected BlockModelProvider(class_7784 output, String modid, ExistingFileHelper existingFileHelper) {
+    public BlockModelProvider(class_7784 output, String modid, ExistingFileHelper existingFileHelper) {
         super(output, modid, BLOCK_FOLDER, location -> new BlockModelBuilder(location, existingFileHelper),
                 existingFileHelper);
     }

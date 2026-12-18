@@ -1,0 +1,59 @@
+{
+  "profile": "1.21.1",
+  "minecraftVersion": "1.21.1",
+  "artifactNamespaces": {
+    "forge": "mojmap",
+    "neoforge": "mojmap"
+  },
+  "runtimeNamespace": "mojmap",
+  "runtimeRemap": "required",
+  "clientMappings": "present",
+  "sources": {
+    "official->mojmap": {
+      "kind": "version-table",
+      "path": "libs/version-tables/1.21.1-mojmap-058c9c6a.tsv.gz"
+    }
+  },
+  "identityAliases": ["mojmap"],
+  "namespaceTiers": ["artifact-refmap", "format"],
+  "loaderVersionLines": [
+    { "loader": "forge", "identityKey": "forge", "knownLines": [
+        { "line": "43.0", "minecraftVersion": "1.19.2" },
+        { "line": "44.0", "minecraftVersion": "1.19.3" },
+        { "line": "45.0", "minecraftVersion": "1.19.4" },
+        { "line": "46.0", "minecraftVersion": "1.20" },
+        { "line": "47.1", "minecraftVersion": "1.20.1" },
+        { "line": "48.0", "minecraftVersion": "1.20.2" },
+        { "line": "49.0", "minecraftVersion": "1.20.4" },
+        { "line": "50.0", "minecraftVersion": "1.20.6" },
+        { "line": "51.0", "minecraftVersion": "1.21" },
+        { "line": "52.0", "minecraftVersion": "1.21.1" } ] },
+    { "loader": "minecraft", "identityKey": "minecraft",
+      "knownLines": [ { "line": "1.21.1", "minecraftVersion": "1.21.1" } ] },
+    { "loader": "neoforge", "identityKey": "neoforge", "knownLines": [
+        { "line": "20.2", "minecraftVersion": "1.20.2" },
+        { "line": "20.4", "minecraftVersion": "1.20.4" },
+        { "line": "20.6", "minecraftVersion": "1.20.6" },
+        { "line": "21.0", "minecraftVersion": "1.21" },
+        { "line": "21.1", "minecraftVersion": "1.21.1" },
+        { "line": "47.1", "minecraftVersion": "1.20.1" } ] }
+  ],
+  "formats": {
+    "forge": {
+      "descriptorEntries": ["META-INF/mods.toml"],
+      "apiPackages": ["net/minecraftforge/"],
+      "apiAnnotations": [
+        "Lnet/minecraftforge/fml/common/Mod;",
+        "Lnet/minecraftforge/eventbus/api/SubscribeEvent;"
+      ]
+    },
+    "neoforge": {
+      "descriptorEntries": ["META-INF/neoforge.mods.toml"],
+      "apiPackages": ["net/neoforged/", "net/minecraftforge/"],
+      "apiAnnotations": [
+        "Lnet/minecraftforge/fml/common/Mod;",
+        "Lnet/minecraftforge/eventbus/api/SubscribeEvent;"
+      ]
+    }
+  }
+}

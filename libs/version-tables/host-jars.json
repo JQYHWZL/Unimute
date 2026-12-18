@@ -3,15 +3,38 @@
   "hostJars": [
     {
       "version": "1.21.1",
-      "jar": "client-intermediary-4c74a547.jar",
-      "sha256": "4c74a547f2cfbfb19bb4c129330d096181cd78f011cb5b1de271ce9727acec18",
-      "bytes": 4710090,
+      "jar": "1.21.1-52.1.20-intermediary-40f892d0.jar",
+      "sha256": "40f892d03d741f6d983e1bdc5bf61f19d612052bd905b415972b86ecaeeed23d",
+      "bytes": 4700928,
       "source.jar.sha256": "499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99",
       "source.classes": "8269",
       "index.kind": "SKELETON",
       "generator": "unimute-host-index/2",
-      "mapping.table": "mojmap-intermediary-d858585c.tiny",
-      "mapping.table.sha256": "d858585c9ba8daaa30f107cf6d212ab3fd93acf25a272217f5a5347ba13548ae"
+      "source.jar": "1.21.1-52.1.20.jar",
+      "generator.class.sha256": "daee6f76ba4a10c6436a423b6bb33c1ab3ccd7cc5f72adaca41efd61a498904b",
+      "source.interfaces": "1140",
+      "source.classes.with.fields": "5969",
+      "namespace": "intermediary",
+      "mapping.table": "official-mojmap-intermediary-33d365d0.tiny",
+      "mapping.table.sha256": "33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b",
+      "mapping.table.path": "libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny"
+    },
+    {
+      "version": "1.21.1",
+      "jar": "1.21.1-52.1.20-mojmap-c5f39228.jar",
+      "sha256": "c5f392289dbc6c24210e82e5018db3d6e89898d1fa21b83cd305acc82d1be0ad",
+      "bytes": 5997538,
+      "source.jar.sha256": "499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99",
+      "source.classes": "8269",
+      "index.kind": "SKELETON",
+      "generator": "unimute-host-index/2",
+      "source.jar": "1.21.1-52.1.20.jar",
+      "generator.class.sha256": "daee6f76ba4a10c6436a423b6bb33c1ab3ccd7cc5f72adaca41efd61a498904b",
+      "source.interfaces": "1140",
+      "source.classes.with.fields": "5969",
+      "namespace": "mojmap",
+      "mapping.table": "client-mappings.txt",
+      "mapping.table.sha256": "140c47931cccc8fc9e4c22d7603e2d714d1a953a146f51ea7397d95c955536ec"
     }
   ]
 }

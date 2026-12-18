@@ -22,6 +22,10 @@ import net.minecraftforge.fml.event.IModBusEvent;
  */
 public abstract class ModelEvent extends Event {
 
+    /** 上游这个构造器是 protected：事件类只给子类与事件总线用，模组不直接 new 基类。 */
+    protected ModelEvent() {
+    }
+
     /** 附加模型：模组把自己的模型 id 交进来，让烘焙器一并处理。 */
     public static class RegisterAdditional extends ModelEvent implements IModBusEvent {
 

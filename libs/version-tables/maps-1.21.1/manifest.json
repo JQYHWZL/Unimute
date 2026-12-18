@@ -1,0 +1,88 @@
+{
+  "formatVersion": 1,
+  "note": "1.21.1 的映射表清单。**为什么不登记在 libs/maps/manifest.json**：那一层有冻结不变量（顶层只允许一张 official-mojmap-intermediary-*.tiny，由 OfficialMojmapIntermediaryTableTest 守着）且 MappingManifestTest 要求该层每张 .tiny 都登记；1.21.1 的表按版本分目录，清单随版本走。消费方按 version + from/to 选表，文件名按 sha256 前 8 位内容寻址。",
+  "tables": [
+    {
+      "file": "official-mojmap-intermediary-33d365d0.tiny",
+      "sha256": "33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b",
+      "version": "1.21.1",
+      "namespaces": [
+        "official",
+        "mojmap",
+        "intermediary"
+      ],
+      "from": "official",
+      "to": "intermediary",
+      "coverage": [
+        "com/mojang/",
+        "net/minecraft/"
+      ],
+      "rows": {
+        "classes": 8254,
+        "members": 76989
+      },
+      "source": {
+        "properties": "official-mojmap-intermediary-33d365d0.properties",
+        "generator": "tools/version-table/compose-official-intermediary.py",
+        "upstream": {
+          "official": "client-mappings.txt",
+          "mojmap": "mojmap-intermediary-d858585c.tiny"
+        }
+      }
+    },
+    {
+      "file": "mojmap-srg-4273cfaa.tiny",
+      "sha256": "4273cfaa1ae4136ed25f56a1c79260f21fd144d1df4bf8289d24ef63ab4ed68e",
+      "version": "1.21.1",
+      "namespaces": [
+        "mojmap",
+        "srg"
+      ],
+      "from": "mojmap",
+      "to": "srg",
+      "coverage": [
+        "com/mojang/",
+        "net/minecraft/"
+      ],
+      "rows": {
+        "classes": 8269,
+        "members": 111338
+      },
+      "source": {
+        "properties": "mojmap-srg-4273cfaa.properties",
+        "generator": "dev.unimute.preflight.host.MojmapSrgTableMain",
+        "upstream": {
+          "mojmap": "client-mappings.txt",
+          "srg": "joined.tsrg"
+        }
+      }
+    },
+    {
+      "file": "srg-intermediary-a4bc5988.tiny",
+      "sha256": "a4bc598882944035828641a6f4a24baea79deb9bccf67218abc5e57773cf1d46",
+      "version": "1.21.1",
+      "namespaces": [
+        "srg",
+        "intermediary"
+      ],
+      "from": "srg",
+      "to": "intermediary",
+      "coverage": [
+        "com/mojang/",
+        "net/minecraft/"
+      ],
+      "rows": {
+        "classes": 8254,
+        "members": 78922
+      },
+      "source": {
+        "properties": "srg-intermediary-a4bc5988.properties",
+        "generator": "dev.unimute.preflight.host.SrgIntermediaryTableMain",
+        "upstream": {
+          "srg": "joined.tsrg",
+          "intermediary": "1.21.1-mappings.tiny"
+        }
+      }
+    }
+  ]
+}
