@@ -87,14 +87,33 @@ public final class RealCorpus {
         return requireDirectory(Path.of(corpora), ENV_1_21_1);
     }
 
-    /** 语料里点名的一件：不在就红（能走到这里说明语料已声明在场）。 */
+    /**
+     * 语料里点名的一件：不在就红（能走到这里说明语料已声明在场）。
+     *
+     * <p>**按文件名递归找，不按平铺查**：{@code scripts/fetch-mc-corpus.sh} 落盘用的是
+     * {@code <into>/<group>/<filename>}（分组子目录），平铺查会一律查不到——那会让「语料齐全」
+     * 被读成「语料被改坏了」，是我们在 UNIM-204 里反复治的那个形态。
+     */
     public static Path requireArtifact(Path corpus, String fileName) {
-        Path jar = corpus.resolve(fileName);
-        if (!Files.isRegularFile(jar)) {
-            throw new IllegalStateException("语料里缺这一件: " + jar
-                    + "；语料目录已声明在场（" + corpus + "），缺件是语料被改坏了，不是本环境不适用");
+        Path flat = corpus.resolve(fileName);
+        if (Files.isRegularFile(flat)) {
+            return flat;
         }
-        return jar;
+        try (var walk = Files.walk(corpus)) {
+            Path found = walk.filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().equals(fileName))
+                    .sorted()
+                    .findFirst()
+                    .orElse(null);
+            if (found != null) {
+                return found;
+            }
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException("读不了语料目录: " + corpus, failure);
+        }
+        throw new IllegalStateException("语料里缺这一件: " + flat
+                + "（目录 " + corpus + " 下按文件名递归也没找到）；语料目录已声明在场，"
+                + "缺件是语料被改坏了，不是本环境不适用");
     }
 
     /**
