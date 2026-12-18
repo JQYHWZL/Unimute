@@ -763,16 +763,38 @@ public final class AccessTransformerSurfaceMain {
     }
 
     /**
-     * 版本键选出来的那张三列表的**文件位置**：先看版本目录（`libs/version-tables/maps-<version>/`）。
+     * 版本键对应锚表的**文件位置**，走与清单同一套叠层：`shared/maps` → `<版本>/maps`。
      *
-     * <p>为什么需要它：走 `MappingLibrary` 时只拿到「语义 + 命名空间视图」，拿不到文件路径；
-     * 而装配成套投影表必须给一个锚文件（配套表在锚表所在目录里找）。找不到就是 `null`，
-     * 由调用方按「只有一张表」的老形态如实传下去，不猜。
+     * <p>为什么必须同层：锚表与清单若来自不同层，「用的是哪张表」就会有两种答案，而读数看起来都正常；
+     * 每次解析都打一行 `TABLE_LAYERS` 自证（`used=` 与 `missing=` 同时出现），让这句话可核对。
+     *
+     * <p>两层都没有 → `null`，由调用方按「只有一张表」的老形态如实传下去，不猜。
      */
     private static Path anchorForVersion(String version) {
-        Path directory = Path.of("libs/version-tables/" + version + "/maps");
+        java.util.List<Path> layers = java.util.List.of(
+                Path.of("libs/version-tables", "shared", "maps"),
+                Path.of("libs/version-tables/" + version + "/maps"));
+        java.util.List<String> used = new java.util.ArrayList<>();
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        java.util.Optional<Path> chosen = java.util.Optional.empty();
+        for (Path directory : layers) {
+            java.util.List<Path> tables = anchorTables(directory);
+            if (tables.isEmpty()) {
+                missing.add(directory.toString().replace(java.io.File.separatorChar, '/'));
+                continue;
+            }
+            used.add(directory.toString().replace(java.io.File.separatorChar, '/'));
+            chosen = java.util.Optional.of(tables.get(0));
+        }
+        System.out.println("TABLE_LAYERS version=" + version + " category=maps"
+                + " used=" + String.join(",", used) + " missing=" + String.join(",", missing));
+        return chosen.orElse(null);
+    }
+
+    /** 一个层里的锚表候选；同层多份不猜（列出来拒绝，取舍会把错误埋进读数）。 */
+    private static java.util.List<Path> anchorTables(Path directory) {
         if (!Files.isDirectory(directory)) {
-            return null;
+            return java.util.List.of();
         }
         try (java.util.stream.Stream<Path> listing = Files.list(directory)) {
             java.util.List<Path> tables = listing
@@ -780,9 +802,14 @@ public final class AccessTransformerSurfaceMain {
                     .filter(path -> path.getFileName().toString().endsWith(".tiny"))
                     .sorted()
                     .toList();
-            return tables.size() == 1 ? tables.get(0) : null;
+            if (tables.size() > 1) {
+                throw new IllegalStateException("叠层 " + directory + " 里锚表命中 " + tables.size() + " 份（"
+                        + tables.stream().map(path -> path.getFileName().toString()).toList()
+                        + "）：同层多份不猜，取舍会把错误埋进读数");
+            }
+            return tables;
         } catch (java.io.IOException unreadable) {
-            throw new IllegalStateException("版本目录读不出来：" + directory, unreadable);
+            throw new IllegalStateException("层目录读不出来：" + directory, unreadable);
         }
     }
 
