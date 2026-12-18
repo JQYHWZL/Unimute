@@ -65,41 +65,72 @@ public final class BuildStamp {
             return declared;
         }
         // 退一步读构建期生成的戳：跑 classes 目录的开发形态没有 manifest，但有 generateVersionStamp 的产物。
-        Properties stamp = loadStamp();
-        String fromStamp = stamp == null ? null : stamp.getProperty("version");
-        if (fromStamp != null && !fromStamp.isBlank()) {
-            return fromStamp;
-        }
-        return MISSING;
+        return stamp()
+                .map(stamp -> stamp.getProperty("version", "").trim())
+                .filter(fromStamp -> !fromStamp.isBlank())
+                .orElse(MISSING);
     }
 
     /**
-     * 缺戳时的原因：哪条 git 命令失败、返回了什么；连资源都没有时说明「构建期没生成」。
+     * 缺戳的原因：**枚举而不是一句自由文本**。
      *
-     * <p>它必须与 {@link #MISSING} 同一处打印——只印 {@code unknown} 而不印原因，读日志的人分不清
-     * 「这一份没有版本戳」与「打戳那一步坏了」，两种情况的处置完全不同。
+     * <p>为什么要是枚举：调用方要按它分支（`NO_RESOURCE` 是「构建期那一步没跑」，
+     * `GIT_FAILED` 是「跑了但 git 不配合」，两者处置不同），而自由文本只能被人读。
+     * 它同时是「不拿 `unknown` 字面量兜底」的落点——缺戳时给的是**一个有名字的原因**。
      */
-    public static String missingReason() {
-        Properties stamp = loadStamp();
-        if (stamp == null) {
-            return "no-stamp-resource（构建期没生成 " + RESOURCE + "：既不是入口 jar 形态，也不是 generateVersionStamp 产物）";
+    public enum MissingReason {
+        /** 包内根本没有那份戳：既不是入口 jar 形态，也不是 generateVersionStamp 的产物。 */
+        NO_RESOURCE,
+        /** 戳在，但构建期那几条 git 命令失败了（原因在戳的 {@code missing=} 里）。 */
+        GIT_FAILED,
+        /** 戳在且 git 正常，但 manifest 没渲染版本。 */
+        MANIFEST_ABSENT;
+
+        /** 给人看的一句：连同构建期记下的原始失败文本一起给。 */
+        public String describe(String raw) {
+            return switch (this) {
+                case NO_RESOURCE -> "no-stamp-resource（构建期没生成 " + RESOURCE
+                        + "：既不是入口 jar 形态，也不是 generateVersionStamp 产物）";
+                case GIT_FAILED -> "git-failed（" + raw + "）";
+                case MANIFEST_ABSENT -> "manifest-absent（打包器没渲染 Implementation-Version）";
+            };
         }
-        String missing = stamp.getProperty("missing", "").trim();
-        return missing.isEmpty() ? "manifest 里没有 Implementation-Version（打包器没渲染版本）" : missing;
     }
 
-    /** 读包内那份构建戳；读不到返回 null（不编）。 */
-    private static Properties loadStamp() {
-        try (InputStream stream = BuildStamp.class.getResourceAsStream(RESOURCE)) {
-            if (stream == null) {
-                return null;
-            }
-            Properties properties = new Properties();
-            properties.load(new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
-            return properties;
+    /** 缺戳的原因；戳本身读得出来但没记失败原因时，按 {@link MissingReason#MANIFEST_ABSENT} 论。 */
+    public static MissingReason missingReason() {
+        return stamp()
+                .map(stamp -> stamp.getProperty("missing", "").trim().isEmpty()
+                        ? MissingReason.MANIFEST_ABSENT
+                        : MissingReason.GIT_FAILED)
+                .orElse(MissingReason.NO_RESOURCE);
+    }
+
+    /** 缺戳原因 + 构建期记下的原始失败文本，一句话写进日志。 */
+    public static String missingReasonText() {
+        String raw = stamp().map(stamp -> stamp.getProperty("missing", "").trim()).orElse("");
+        return missingReason().describe(raw);
+    }
+
+    /**
+     * 读包内那份构建戳。
+     *
+     * <p>读不到时返回空——**「没有这份资源」是一个答案，不是一次失败**（跑 classes 目录的开发形态就是没有）；
+     * 但**读到了却解析不了**要抛，带码带原因：那说明戳被写坏了，而「戳坏了」与「没有戳」的处置完全不同。
+     */
+    private static Optional<Properties> stamp() {
+        return Optional.ofNullable(BuildStamp.class.getResourceAsStream(RESOURCE)).map(BuildStamp::parse);
+    }
+
+    private static Properties parse(InputStream stream) {
+        Properties properties = new Properties();
+        try (InputStream open = stream) {
+            properties.load(new java.io.InputStreamReader(open, java.nio.charset.StandardCharsets.UTF_8));
         } catch (IOException unreadable) {
-            return null;
+            throw new IllegalStateException(
+                    "构建戳读到了却解析不了：" + RESOURCE + " —— " + unreadable.getMessage(), unreadable);
         }
+        return properties;
     }
 
     /** 版本串是从哪来的：{@code manifest} 表示这份产物自己带着版本，{@code absent} 表示没有戳。 */
