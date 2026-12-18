@@ -171,7 +171,7 @@ public final class BootFailureWindow {
         // 0) 玩家视图：原因 / 定位 / 动作。玩家的第一眼必须是「我该做什么」，
         //    码与首帧降到下面那一块（开发者区）——它们在报告与崩溃记录里仍有全文，不丢。
         if (!page.playerLines().isEmpty()) {
-            root.add(field(blocks, "player", String.join(NEWLINE, page.playerLines()),
+            root.add(field(blocks, "player", String.join(Character.toString(10), page.playerLines()),
                     font.deriveFont(Font.BOLD, 14f), ALARM, true, DETAIL_ROWS));
             root.add(Box.createVerticalStrut(12));
         }
