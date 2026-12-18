@@ -1,10 +1,13 @@
 package dev.unimute.inject.patch;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 「Forge 往原版类上补了哪些成员」的表——{@link ClassPatchAppender} 的数据来源。
@@ -395,8 +398,37 @@ public final class ForgeVanillaPatchTable {
 
     private static List<Entry> sorted(List<Entry> entries) {
         List<Entry> copy = new ArrayList<>(entries);
-        copy.sort((left, right) -> left.targetClass().compareTo(right.targetClass()));
+        // 唯一性键是「目标类 + 声明接口」而不是只有目标类：同一个原版类可以让两个不同接口各声明一批成员
+        //（ItemStack 同时实现 ICapabilityProvider 与 IForgeItemStack），那两批成员本来就不可能合成一行——
+        // 硬合成只会让 declaredBy 这一栏说谎。排序键跟着唯一性键走，两点一起改才不会留下「字典序对了但配对错乱」。
+        copy.sort(Comparator.comparing(Entry::targetClass).thenComparing(Entry::declaredBy));
+        List<String> problems = duplicateMemberProblems(copy);
+        if (!problems.isEmpty()) {
+            throw new IllegalArgumentException("补丁表有重复成员：" + problems);
+        }
         return List.copyOf(copy);
+    }
+
+    /**
+     * 同一目标类下，同一个「名字 + 描述符」不许跨两行出现。
+     *
+     * <p>唯一性键放宽成「目标类 + 声明接口」之后，重复可以靠**拆行**躲开：把同一个成员拆到两行、声明成两个接口，
+     * 每行各自合法，装配到同一个类上却会追加两遍——那正是 {@code ClassFormatError} 的来源。
+     * 所以这条判据按「目标类」汇总所有行来查，不比行内。
+     */
+    static List<String> duplicateMemberProblems(List<Entry> entries) {
+        Map<String, Set<String>> seen = new LinkedHashMap<>();
+        List<String> problems = new ArrayList<>();
+        for (Entry entry : entries) {
+            for (ClassPatchAppender.Member member : entry.members()) {
+                Set<String> keys = seen.computeIfAbsent(entry.targetClass(), ignored -> new LinkedHashSet<>());
+                String key = member.name() + member.descriptor();
+                if (!keys.add(key)) {
+                    problems.add(entry.targetClass() + "#" + key + "（跨行重复，装配时会追加两遍）");
+                }
+            }
+        }
+        return List.copyOf(problems);
     }
 
     private static String requireText(String value, String field) {
