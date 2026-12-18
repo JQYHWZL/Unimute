@@ -261,6 +261,7 @@
     {"code": "OVERWRITE_TARGET_ALREADY_REPLACED", "kind": "ledger", "detail": "同一落点已被另一条计划写过"},
     {"code": "PACKAGE_LOCK_MISMATCH", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个模组自带的原生包与它自己的校验记录对不上，这件模组这次没有加载。"},
     {"code": "PAIRED_WRITE_FALLBACK_APPLIED", "kind": "ledger", "detail": "配对注入的写侧没落上，改在上游原位置补写了那个字段：写入照旧发生，但补的这一处要按台账里的 mixin#字段 与落点复核"},
+    {"code": "PATCHED_FIELD_APPLIED", "kind": "ledger", "detail": "把一个字段装配到原版类上（Forge 补丁形态）：detail 点名 类#字段(描述符) 与来源行，说明这个槽是谁、从哪一行来的"},
     {"code": "PLAN_INJECTION_INCOMPARABLE", "kind": "refusal", "category": "LOADER_DEFECT", "clause": "CLS-004", "zh_hint": "加载器判断两处注入是不是同一处时没能算出结果，因此停下了这次启动；比较能力不足的是加载器，不是模组写错了。"},
     {"code": "PLAN_REGISTRATION_ID_TWICE", "kind": "refusal", "category": "LOADER_DEFECT", "clause": "CLS-004", "zh_hint": "加载器在装载前编排模组功能时，把同一个注册项算了两遍，因此停下了这次启动；这一处重复出在加载器自己排计划这一步，不是模组写错了。"},
     {"code": "POINT_EXPECT_MISMATCH", "kind": "ledger", "detail": "注入点匹配数与注解断言的 expect 不符"},
