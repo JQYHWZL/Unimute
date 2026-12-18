@@ -30,6 +30,15 @@ public final class VersionTableLayers {
     private static final Path ROOT = Path.of("libs/version-tables");
     private static final String SHARED = "shared";
 
+    /**
+     * 旧层：1.20.1 的表目前仍住在 `libs/maps`（那一层有冻结不变量：顶层只允许一张
+     * `official-mojmap-intermediary-*.tiny`，由 `OfficialMojmapIntermediaryTableTest` 守着）。
+     * 在冻结批允许改那条用例之前，这些表**不许搬**——搬了就违反判据 1 之外的冻结约束，
+     * 而不搬又不能让读取断档，所以把 `libs/maps` 作为**最低优先层的旧层**接进来：
+     * 叠层顺序变成 `shared → 分区 → 旧层`，旧层只在上面两层都没有时才被读到（并写进自证行）。
+     */
+    private static final Path LEGACY = Path.of("libs/maps");
+
     /** 一次解析的结果：选中的文件、实际读到的层、缺的层。 */
     public record Resolved(Path file, List<String> usedLayers, List<String> missingLayers) {
 
@@ -38,6 +47,11 @@ public final class VersionTableLayers {
             return "TABLE_LAYERS version=" + versionKey + " category=" + category
                     + " used=" + String.join(",", usedLayers)
                     + " missing=" + String.join(",", missingLayers);
+        }
+
+        /** 这次读到的文件是不是来自旧层（`libs/maps`）：是的话读数要带一句「还没搬」。 */
+        public boolean fromLegacy() {
+            return usedLayers.stream().anyMatch(layer -> layer.equals("libs/maps"));
         }
     }
 
@@ -56,6 +70,10 @@ public final class VersionTableLayers {
         if (!CATEGORIES.contains(category)) {
             throw new IllegalArgumentException("未知分类线「" + category + "」：只认 " + CATEGORIES);
         }
+        // 第三条只有映射那一线接旧层：`libs/maps` 里装的全是映射表，别的分类线它没有对应目录。
+        if ("maps".equals(category)) {
+            return List.of(ROOT.resolve(SHARED).resolve(category), ROOT.resolve(partition).resolve(category), LEGACY);
+        }
         return List.of(ROOT.resolve(SHARED).resolve(category), ROOT.resolve(partition).resolve(category));
     }
 
@@ -70,7 +88,9 @@ public final class VersionTableLayers {
         List<String> missing = new ArrayList<>();
         Path chosen = null;
         for (Path directory : layerDirectories(partition, category)) {
-            String layer = ROOT.relativize(directory).toString().replace('\\', '/');
+            String layer = directory.equals(LEGACY)
+                    ? "libs/maps"
+                    : ROOT.relativize(directory).toString().replace('\', '/');
             List<Path> hits = listByPrefix(directory, prefix);
             if (hits.isEmpty()) {
                 missing.add(layer);
