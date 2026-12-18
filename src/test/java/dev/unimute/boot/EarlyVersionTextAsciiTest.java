@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  * <pre>
  * UNIMUTE_LAUNCH_REFUSED code=INTERNAL_DEFECT … UI_EARLY_TEXT_NOT_ASCII:
  *   早期上屏文案出现非 ASCII（加载屏纹理版本串）：
- *   「Unimute 0.0.0-unversioned (1.20.1) - unknown · no packaged version or build stamp」
+ *   「Unimute 0.0.0-unversioned (1.20.1) · no packaged version or build stamp」
  * </pre>
  *
  * <p>很讽刺也很典型：**「这份产物没有版本」这条诊断，用它自己的分隔符把启动拒了**；
@@ -74,7 +74,7 @@ class EarlyVersionTextAsciiTest {
     @Test
     void theSeparatorThatBrokeTheLaunchIsStillRejectedByTheGate() {
         // 事故原文（含 U+00B7）。闸门必须仍然拒它——否则「早期只许 ASCII」这条就被这次修复悄悄放宽了。
-        String asRefused = "Unimute 0.0.0-unversioned (1.20.1) - unknown \u00B7 no packaged version or build stamp";
+        String asRefused = "Unimute 0.0.0-unversioned (1.20.1)  \u00B7 no packaged version or build stamp";
         assertThrows(IllegalStateException.class,
                 () -> SplashText.requireAscii("加载屏纹理版本串", asRefused),
                 "闸门放过了含中点的版本串——那不是修复，是把判据挪开了");
