@@ -133,19 +133,40 @@ public final class RefusalViews {
      */
     public static Both of(
             String code, String subject, String detail, String evidence, java.util.Map<String, String> facts) {
+        return CodeLabels.of(code)
+                .map(label -> of(label, subject, detail, evidence, facts))
+                .orElseGet(() -> of(null, subject, detail, evidence, facts, code));
+    }
+
+    /**
+     * 直接吃一份标签：**唯一**的渲染实现，也是「161 换数据源」与「用例喂带占位符的模板」的入口。
+     *
+     * <p>{@code label} 为空表示这个码还没登记人话：开发者视图照给，用户视图缺席（不编）。
+     *
+     * @param label 码表里那一行；只有这里会读它的 {@code player}/{@code fix}/{@code owner}/{@code clause}
+     */
+    public static Both of(
+            CodeLabels.Label label, String subject, String detail, String evidence,
+            java.util.Map<String, String> facts) {
+        String code = label == null ? "" : label.code();
+        return of(label, subject, detail, evidence, facts, code);
+    }
+
+    private static Both of(
+            CodeLabels.Label label, String subject, String detail, String evidence,
+            java.util.Map<String, String> facts, String code) {
         String evidenceText = evidence.isBlank() ? "（产出点未附证据）" : evidence;
-        Optional<CodeLabels.Label> label = CodeLabels.of(code);
-        CodeLabels.Owner owner = label.map(CodeLabels.Label::owner).orElse(CodeLabels.Owner.LOADER_DEFECT);
+        CodeLabels.Owner owner = label == null ? CodeLabels.Owner.LOADER_DEFECT : label.owner();
         RefusalTemplate.Filled filled = RefusalTemplate.fill(
-                label.map(CodeLabels.Label::player).orElse(""),
-                label.map(CodeLabels.Label::fix).orElse(""),
+                label == null ? "" : label.player(),
+                label == null ? "" : label.fix(),
                 facts,
                 owner);
         Developer developer = new Developer(
                 code,
                 subject,
                 owner.name(),
-                label.map(CodeLabels.Label::clause).orElse("-"),
+                label == null ? "-" : label.clause(),
                 detail,
                 evidenceText,
                 suggestion(owner),
@@ -153,7 +174,9 @@ public final class RefusalViews {
         String where = userSubject(subject).isEmpty()
                 ? ownerPhrase(owner)
                 : ownerPhrase(owner) + "：" + userSubject(subject);
-        Optional<User> user = label.map(found -> new User(filled.reason(), where, filled.action()));
+        Optional<User> user = label == null
+                ? Optional.empty()
+                : Optional.of(new User(filled.reason(), where, filled.action()));
         return new Both(user, developer);
     }
 }
