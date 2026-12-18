@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.430",
+  "frozenVersion" : "1.2.431",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "CLS-016 第三族接进对账：变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 让「导出码都能在 CodeLabels 查到」这条按族收窄——台账码的来源是 LedgerCodes（由 kind=ledger 那条判据核），不在 CodeLabels 里；配套把 CodeTableReconciliation 的码表读取跳过 kind=ledger 的条目（该文件在 failure/ 下，不在冻结根）。台账码若算进拒绝码表，三表对账会天天报，真问题就藏在噪声里。新增 0、变更 1、移除 0。",
+    "reason" : "CLS-016 用例改名记账：变更 contracts/test-ratchet.json——dev/unimute/inject/patch 里登记的 entriesAreSortedAndTargetsAreUnique 改名为 entriesAreSortedByTargetAndDeclaredByAndThePairIsUnique，并新增 theSameMemberMayNotAppearAcrossTwoRowsOfOneTarget（跨行重复的反例：唯一性键放宽后重复可以靠拆行躲开）。旧名不留：它编码的「一个目标类只能有一行」正是要废掉的那条不变量；同一意图由新用例与那条反例表达。新增 0、变更 1、移除 0。",
     "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（2638970b21d94b6fed3d540180ddc763b5490b66505b1a31e3c8558abdb71e2f → 4723a04d6762bbc33bbc73ffb01388cd5052b1727838be10701b6090e241ff69）" ],
+    "changed" : [ "contracts/test-ratchet.json（f7d30a399455c3cf58a1ca6939b7fadf2c4a369a075234e69b688ddcb261f7be → 930a50e76914aee1dc26f4469b0bead69e3e07a96cbee6cfea7aab0b74dab373）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2063,6 +2063,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（2638970b21d94b6fed3d540180ddc763b5490b66505b1a31e3c8558abdb71e2f → 4723a04d6762bbc33bbc73ffb01388cd5052b1727838be10701b6090e241ff69）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "CLS-016 用例改名记账：变更 contracts/test-ratchet.json——dev/unimute/inject/patch 里登记的 entriesAreSortedAndTargetsAreUnique 改名为 entriesAreSortedByTargetAndDeclaredByAndThePairIsUnique，并新增 theSameMemberMayNotAppearAcrossTwoRowsOfOneTarget（跨行重复的反例：唯一性键放宽后重复可以靠拆行躲开）。旧名不留：它编码的「一个目标类只能有一行」正是要废掉的那条不变量；同一意图由新用例与那条反例表达。新增 0、变更 1、移除 0。",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（f7d30a399455c3cf58a1ca6939b7fadf2c4a369a075234e69b688ddcb261f7be → 930a50e76914aee1dc26f4469b0bead69e3e07a96cbee6cfea7aab0b74dab373）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2606,6 +2611,7 @@
     "src/test/java/dev/unimute/inject/SliceEndpointRefusalTest.java" : [ "recognizedEndpointStillLandsSoTheGuardIsNotOverRefusing", "storeEndpointIsRefusedWithItsOwnCodeInsteadOfWideningToTheWholeMethod" ],
     "src/test/java/dev/unimute/inject/SrgMemberProjectionMojmapTest.java" : [ "aMemberDeclaredOnAParentClassStillProjects", "aMemberTheMappingHasNeverHeardOfIsAbsent", "anAmbiguousNameAcrossClassesIsNotGuessed", "identityClassWithoutMemberRowsIsNotMistakenForAbsence", "mixedSelectorKeepsTheNameItAlreadyHas", "mojmapFieldIsProjectedByNameAndDescriptor", "mojmapMethodSelectorAlsoProjectsDescriptorTypes", "overloadsWithTheSameNameStayDistinguishable" ],
     "src/test/java/dev/unimute/inject/StrictGapEscalationTest.java" : [ "aCountBoundAloneNoLongerImpliesStrictMode", "defaultModeKeepsTheGapAndStillCarriesTheOtherDeclaration", "handler", "strictModeTurnsTheSameGapIntoARejectionWithTheSameCode" ],
+    "src/test/java/dev/unimute/inject/TargetLiteralColonSplitTest.java" : [ "bareDescriptorsPassThroughUnchanged", "fieldSelectorSplitDropsTheColon", "fieldTargetLiteralWithPrimitiveDescriptorHandsAsmACleanDescriptor", "fieldTargetLiteralWithTypeDescriptorHandsAsmACleanDescriptor", "literalWithoutDescriptorIsNotGuessed", "methodTargetLiteralKeepsItsDescriptorUnchanged", "primitiveFieldSelectorSplitDropsTheColon" ],
     "src/test/java/dev/unimute/inject/ZeroMatchCountRefusalTest.java" : [ "aDifferentLocateReasonIsNeverReclassifiedAsACountRefusal", "configDefaultRequireBelowBoundIsACountRefusalWithBothNumbers", "configDefaultRequireZeroKeepsTheSkipAndNeverRefuses" ],
     "src/test/java/dev/unimute/inject/ZeroMatchSkipReachesAbandonedSummaryTest.java" : [ "skipWithoutAReasonCannotReachTheSummary", "zeroMatchSkipBecomesASummaryLineNamingTheTarget" ],
     "src/test/java/dev/unimute/inject/arg/ArgAtElementVocabularyTest.java" : [ "aSharedElementIsAcceptedWhileAnUnknownOneIsNot" ],
@@ -2655,7 +2661,7 @@
     "src/test/java/dev/unimute/inject/injectAt/TransformRuntimeTest.java" : [ "transformedClassRunsInjectedAndRedirectedHandlersInOrder" ],
     "src/test/java/dev/unimute/inject/patch/ArgumentTypeInfosRegisterByClassTest.java" : [ "opName", "theBodyPutsIntoTheVanillaTableAndReturnsTheSerializer", "theDonorDeclaresOnlyTheMethodAndNoField", "theTableRowCarriesExactlyOneMemberOnTheVanillaClass", "visitFieldInsn", "visitInsn", "visitMethodInsn", "visitVarInsn" ],
     "src/test/java/dev/unimute/inject/patch/ClassPatchAppenderTest.java" : [ "appendsStaticMemberAndRebasesOwnerToTargetClass", "copiesInstanceFieldWithItsOwnAccess", "emptyTableIsSkippedNotSilentlyApplied", "methodsNamed", "refusesWhenDonorLacksTheMember", "replaceIsIdempotent", "replaceRefusesWhenTargetLacksTheMember", "replacesExistingMethodBody", "secondPassIsIdempotent" ],
-    "src/test/java/dev/unimute/inject/patch/ForgeVanillaPatchTableTest.java" : [ "blankEvidenceIsRefusedAtConstruction", "declares", "entriesAreSortedAndTargetsAreUnique", "everyEntryCarriesBothEvidenceLines", "everyMemberIsAbsentFromTheRealVanillaBytes", "interfaceDefaultEntriesNameTheirDeclaringInterface", "lookupOfAnUnlistedClassReturnsEmptyRatherThanGuessing", "missingDonorIsRefusedRatherThanSilentlySkipped", "vanillaJarIsTheOneTheEvidenceLinesCite" ],
+    "src/test/java/dev/unimute/inject/patch/ForgeVanillaPatchTableTest.java" : [ "blankEvidenceIsRefusedAtConstruction", "declares", "entriesAreSortedByTargetAndDeclaredByAndThePairIsUnique", "everyEntryCarriesBothEvidenceLines", "everyMemberIsAbsentFromTheRealVanillaBytes", "interfaceDefaultEntriesNameTheirDeclaringInterface", "lookupOfAnUnlistedClassReturnsEmptyRatherThanGuessing", "missingDonorIsRefusedRatherThanSilentlySkipped", "theSameMemberMayNotAppearAcrossTwoRowsOfOneTarget", "vanillaJarIsTheOneTheEvidenceLinesCite" ],
     "src/test/java/dev/unimute/inject/patch/ItemPropertiesNoRepairTest.java" : [ "opName", "setNoRepairClearsCanRepairAndReturnsThis", "theDonorDeclaresTheFieldAndTheMethod", "theTableRowCarriesTheFieldAndTheMethodOnTheVanillaClass", "visitFieldInsn", "visitInsn", "visitVarInsn" ],
     "src/test/java/dev/unimute/inject/patch/LootContextQueriedLootTableIdTest.java" : [ "opName", "theDonorDeclaresTheFieldAndBothMethods", "theGetterFallsBackToTheUnknownConstantAndNotToNull", "theSetterKeepsTheFirstWriteOnly", "theTableRowCarriesAllThreeMembers", "visitFieldInsn", "visitFrame", "visitInsn", "visitJumpInsn" ],
     "src/test/java/dev/unimute/inject/patch/PatchedMemberReaderSideTest.java" : [ "donorWithoutTheMemberIsRefusedWithACode", "patchedVanillaClassExposesTheMemberToTheJvm", "patchingTwiceIsIdempotentNotDuplicating" ],
@@ -2702,6 +2708,7 @@
     "src/test/java/dev/unimute/preflight/ProductionPathCodesTest.java" : [ "assertRequired", "bareSelectorResolvesByUniqueNameInsteadOfBeingIntercepted", "constructorSelectorIsPlannedInsteadOfRefusedThroughThePipeline", "malformedSelectorWithParenthesisReachesMalformedThroughThePipeline", "productionRefusalsAreBucketedByAttributionNotByRequirement", "staticInitializerSelectorDoesNotFailTheLoadAnymore", "truncatedDescriptorIsRefusedWithMalformedCode" ],
     "src/test/java/dev/unimute/preflight/SideCompatibilityTest.java" : [ "clientModLoadsOnTheIntegratedHostAndKeepsItsSideInThePlan", "compatibilityOnlyCaresAboutTheDeclaredSidesNotAboutWhichClassesExist", "serverOnlyModIsSkippedWithEvidenceInsteadOfRefusedOnAClientOnlyHost", "sideIncompatibleClaimsAreSkippedBeforeTargetResolution", "sideIncompatibleClaimsCannotCauseAConflict" ],
     "src/test/java/dev/unimute/preflight/SlotClaimDeclaredByTest.java" : [ "blankDeclaredByIsRejectedInsteadOfSilentlyDegradingTheKey", "twoMixinsOfTheSameModDeclaringOneMemberCarryDifferentDeclaredBy" ],
+    "src/test/java/dev/unimute/preflight/host/AccessTransformerSurfaceTest.java" : [ "aMalformedLineKeepsItsOwnRowItsOwnCodeAndItsRawText", "aMemberTheTableHasNoRowForIsOurDebtAndUsesTheUnresolvedCode", "aTableWhoseBytesAreNotTheDeclaredOneIsRefusedWithItsCode", "aTargetThatOnlyThePatchedClientHasIsNotCarriedAndSaysWhy", "notCarried", "onlyTable", "setUp", "theSameInputsProduceTheSameTableBytesTwice", "theThreeShapesVanillaBytesCanCarryAreAllCarried" ],
     "src/test/java/dev/unimute/preflight/host/AliasHitTraceTest.java" : [ "aRealNameHitCarriesNoChannelMark", "aYarnAliasHitSaysSo", "put" ],
     "src/test/java/dev/unimute/preflight/host/BareDescriptorIsNotConstructorTest.java" : [ "descriptorWithoutNameIsRefusedAsMissingNameNotAsConstructor", "explicitConstructorSelectorIsResolvedAsAnInitializerTarget" ],
     "src/test/java/dev/unimute/preflight/host/ClassAbsenceNamespaceTest.java" : [ "aNameNoMappingKnowsIsStillReportedAsOutsideTheHost", "intermediaryTargetAgainstAnOfficialKeyedIndexIsReportedAsWiringNotAbsence" ],
@@ -2866,7 +2873,7 @@
     "sha256" : "6dc9eda3ea5894a571c32bb62ef752de87236510820198f7543f33a581752735"
   }, {
     "path" : "contracts/test-ratchet.json",
-    "sha256" : "f7d30a399455c3cf58a1ca6939b7fadf2c4a369a075234e69b688ddcb261f7be"
+    "sha256" : "930a50e76914aee1dc26f4469b0bead69e3e07a96cbee6cfea7aab0b74dab373"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
