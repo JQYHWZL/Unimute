@@ -1688,12 +1688,8 @@ public final class FabricConverter {
                     boolean generated = injection.strategy() == UmIr.InjectionStrategy.ACCESSOR
                             || injection.strategy() == UmIr.InjectionStrategy.INVOKER;
                     if (generated) {
-                        String accessorSelector = member;
                         MixinMemberTranslation.Outcome accessor =
-                                MixinMemberTranslation.translate(activeRefMap, mixinSelector, memberTarget, accessorSelector);
-                        accessor.gap().ifPresent(reason -> unmapped.add(new UmIr.UnmappedDeclaration(
-                                "mixinAccessor.target-yarn (" + accessorSelector + ") (" + configEntry + ")",
-                                classEntry, reason)));
+                                MixinMemberTranslation.translate(activeRefMap, mixinSelector, memberTarget, member);
                         memberTarget = accessor.ownerInternal();
                         member = accessor.member();
                     }
@@ -1753,13 +1749,8 @@ public final class FabricConverter {
                                         + "制品自带的 refmap 里也没有它的条目，形态判不出来（我方债）："
                                         + "不能据此断言 " + targetClass + " 上没有该成员"));
                     }
-                    java.util.List<String> sliceGaps = new ArrayList<>();
-                    UmIr.Slice slice = MixinMemberTranslation.translateSlice(
-                            activeRefMap, mixinSelector, memberTarget, injection.slice(), sliceGaps);
-                    for (String gap : sliceGaps) {
-                        unmapped.add(new UmIr.UnmappedDeclaration(
-                                "mixinAt.target-yarn (" + configEntry + ")", classEntry, gap));
-                    }
+                    UmIr.Slice slice =
+                            MixinMemberTranslation.translateSlice(activeRefMap, mixinSelector, memberTarget, injection.slice());
                     targets.add(new UmIr.InjectionTarget(
                             memberTarget,
                             member,
