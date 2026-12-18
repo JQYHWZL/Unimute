@@ -79,11 +79,16 @@ public final class VersionBucket {
         Path tables = TABLES;
         if (Files.isDirectory(tables)) {
             try (Stream<Path> listing = Files.list(tables)) {
-                listing.filter(Files::isDirectory)
-                        .map(path -> path.getFileName().toString())
-                        .filter(name -> name.startsWith("maps-"))
-                        .map(name -> name.substring("maps-".length()))
-                        .forEach(keys::add);
+                // 分区布局：桶 = 有 `<分区>/maps/` 的那一档；旧布局 `maps-<版本>/` 一并认（1.20.1 的表还在 libs/maps，
+                // 而历史版本目录在冻结批之前不搬），两种写法都从同一个事实出发：这一版有没有自己的映射表目录。
+                listing.filter(Files::isDirectory).forEach(directory -> {
+                    String name = directory.getFileName().toString();
+                    if (Files.isDirectory(directory.resolve("maps"))) {
+                        keys.add(name);
+                    } else if (name.startsWith("maps-")) {
+                        keys.add(name.substring("maps-".length()));
+                    }
+                });
             } catch (IOException unreadable) {
                 // 读不出来不是「没有桶」：那是我们自己的数据问题，不许降级成空表。
                 throw new IllegalStateException("映射表目录读不出来：" + tables, unreadable);

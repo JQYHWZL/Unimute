@@ -770,7 +770,7 @@ public final class AccessTransformerSurfaceMain {
      * 由调用方按「只有一张表」的老形态如实传下去，不猜。
      */
     private static Path anchorForVersion(String version) {
-        Path directory = Path.of("libs/version-tables/maps-" + version);
+        Path directory = Path.of("libs/version-tables/" + version + "/maps");
         if (!Files.isDirectory(directory)) {
             return null;
         }
