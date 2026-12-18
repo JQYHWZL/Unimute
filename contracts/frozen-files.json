@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.428",
+  "frozenVersion" : "1.2.430",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "CLS-016 并入 #905 并重生成棘轮：变更 contracts/test-ratchet.json——新增测试包 dev/unimute/server（1 文件 / 1 条用例，TimeTracker#trackEnd 的 null 分支），棘轮里没有键就没有守卫；同笔按实测登记本批其余几笔带进来的用例名。新增 0、变更 1、移除 0。",
+    "reason" : "CLS-016 第三族接进对账：变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 让「导出码都能在 CodeLabels 查到」这条按族收窄——台账码的来源是 LedgerCodes（由 kind=ledger 那条判据核），不在 CodeLabels 里；配套把 CodeTableReconciliation 的码表读取跳过 kind=ledger 的条目（该文件在 failure/ 下，不在冻结根）。台账码若算进拒绝码表，三表对账会天天报，真问题就藏在噪声里。新增 0、变更 1、移除 0。",
     "added" : [ ],
-    "changed" : [ "contracts/test-ratchet.json（4aa1383fb33d62297f521eb8237780542c9b896c5a34dcd1233b644efe2cd01f → f7d30a399455c3cf58a1ca6939b7fadf2c4a369a075234e69b688ddcb261f7be）" ],
+    "changed" : [ "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（2638970b21d94b6fed3d540180ddc763b5490b66505b1a31e3c8558abdb71e2f → 4723a04d6762bbc33bbc73ffb01388cd5052b1727838be10701b6090e241ff69）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2053,6 +2053,16 @@
     "added" : [ ],
     "changed" : [ "contracts/test-ratchet.json（4aa1383fb33d62297f521eb8237780542c9b896c5a34dcd1233b644efe2cd01f → f7d30a399455c3cf58a1ca6939b7fadf2c4a369a075234e69b688ddcb261f7be）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "CLS-016 导出器加台账族：变更 src/main/java/dev/unimute/contract/RefusalCodesExport.java（kind 三取一 refusal/gap/ledger，台账族无 category 与 clause、说明写在 detail，reportVersion 1→2，新增 overlap.ledgerAlsoLabelled 列出七个跨族码）；变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（旧断言「每条都带五个字段且 kind 只有两种」→ 新断言「按族验字段集，台账族禁 category/clause/zh_hint、必须有 detail」，并新增三族分开筛的判据）；变更 src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java（旧断言「所有条目的 zh_hint 都必须第三方口吻」→ 新断言「只有玩家读到的那一族必须有 zh_hint，台账族必须有 detail 且等于 LedgerCodes.describe 的原文」——扫描域按字段名划，不在闸门里加例外）。新增 0、变更 3、移除 0。",
+    "added" : [ ],
+    "changed" : [ "src/main/java/dev/unimute/contract/RefusalCodesExport.java（c0e92f4834ebe69f49c5000f86b8fc7e079867b5feeeb766948006f736052fe3 → 59855725d616a2aee7c12337eb37b98fb17f7a4da5f617112a6ecc2ecdbc0dc2）", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（39daea610ebcfa875b4fc10e1673540d7758ab05157f916ee8c68f57919b8580 → 2638970b21d94b6fed3d540180ddc763b5490b66505b1a31e3c8558abdb71e2f）", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java（e9e282e0a03b981f67d7ec9958bb00fbc924d0c14a3b008e11b1788ba1a9f527 → 4dc85320792d22b8d7ca1e89bbc54efbdc89c72b5d44f18609d19f348860ab11）" ],
+    "removed" : [ ]
+  }, {
+    "reason" : "CLS-016 第三族接进对账：变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 让「导出码都能在 CodeLabels 查到」这条按族收窄——台账码的来源是 LedgerCodes（由 kind=ledger 那条判据核），不在 CodeLabels 里；配套把 CodeTableReconciliation 的码表读取跳过 kind=ledger 的条目（该文件在 failure/ 下，不在冻结根）。台账码若算进拒绝码表，三表对账会天天报，真问题就藏在噪声里。新增 0、变更 1、移除 0。",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（2638970b21d94b6fed3d540180ddc763b5490b66505b1a31e3c8558abdb71e2f → 4723a04d6762bbc33bbc73ffb01388cd5052b1727838be10701b6090e241ff69）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2143,7 +2153,7 @@
     "src/test/java/dev/unimute/contract/GateSelfProofTest.java" : [ "amendment", "amendmentCannotExemptEvidenceParsing", "chainEntryMayNotSmuggleUndeclaredChanges", "commit", "deletingAProtectedFileNeedsARemovalRecord", "forgedChainEntryIsRejectedBecauseItsCommitIsNotInHistory", "gateImplementationItselfIsFrozen", "git", "hashOfManifestEntry", "onlyTheByteFrozenSideOfTheTestSurfaceEntersTheManifest", "reason", "sampleCase", "traceVersionDifferenceIsReportedFirst", "write" ],
     "src/test/java/dev/unimute/contract/MinecraftVersionTableTest.java" : [ "everyRowCarriesAllNineKeysAndSaysWhichVersionItDescribes", "knownVersionsPointAtExactlyTheseRows", "minecraftVersionsOf", "remapAndClientMappingsUseOnlyTheirDeclaredValues", "theBlockSaysItDoesNotTakePartInRangeEvaluation", "theTargetVersionIsMeasuredAndEveryOtherRowSaysUnverified", "theUnobfuscatedVersionDeclaresAbsentMappingsAndIdentityRemap" ],
     "src/test/java/dev/unimute/contract/RecordImmutabilityTest.java" : [ "appendingANewRecordIsStillAllowed", "assertArrayEqualsBytes", "buildRepository", "git", "reason", "rewritingAHistoryRecordAndAppendingAnAmendmentInstructionIsRejected", "rewritingWithoutAnyInstructionIsRejectedToo", "sampleCase" ],
-    "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java" : [ "committedFileIsExactlyTheGeneratedText", "everyEntryCarriesTheFiveFields", "everyExportedCodeResolvesInTheTable", "everyLabelledCodeIsExported" ],
+    "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java" : [ "committedFileIsExactlyTheGeneratedText", "everyEntryCarriesTheFieldsItsFamilyHas", "everyExportedCodeResolvesInTheTable", "everyLabelledCodeIsExported", "theThreeFamiliesAreSeparatelyFilterable" ],
     "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java" : [ "aPackageMissingFromTheRatchetLeavesOrphans", "bothSidesArePopulated", "byteFrozenPrefixesStayNarrow", "entriesAreGuarded", "everyTestFileFallsOnExactlyOneSide", "ratchetNeverShrinks", "theByteFrozenRuleAndTheManifestAgreeExactly" ],
     "src/test/java/dev/unimute/contract/VersionIdentityAbsentCodeTest.java" : [ "aContractThatDropsTheMcpRowThrowsTheRegisteredCode", "captureProperty", "dropMcpIdentity", "resetCaches", "restoreProperty" ],
     "src/test/java/dev/unimute/contract/VersionIdentityMcpPinnedToFmlloaderTest.java" : [ "identityTableAgreesWithFmlloaderOnTheMcpBuildStamp", "mcpVersionInFmlloader", "mcpVersionInTable", "theProductReadingEntryAnswersTheMcpIdentity" ],
@@ -3045,7 +3055,7 @@
     "sha256" : "61bbce3b228a5ae3253ddcb6ae19cc61d45c09b3c5d27c0fadf0a0792780bd6c"
   }, {
     "path" : "src/main/java/dev/unimute/contract/RefusalCodesExport.java",
-    "sha256" : "c0e92f4834ebe69f49c5000f86b8fc7e079867b5feeeb766948006f736052fe3"
+    "sha256" : "59855725d616a2aee7c12337eb37b98fb17f7a4da5f617112a6ecc2ecdbc0dc2"
   }, {
     "path" : "src/main/java/dev/unimute/contract/TestFreezeSurface.java",
     "sha256" : "4e8884606e1453f7a9dcb173189f2f357e2bc8f3181335498079e4a8d722d8fc"
@@ -3129,7 +3139,7 @@
     "sha256" : "4752601e63f0fabf13554562e3b1e2bb44fa4cfbbac2fb5dc01916cc4434f4ac"
   }, {
     "path" : "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java",
-    "sha256" : "39daea610ebcfa875b4fc10e1673540d7758ab05157f916ee8c68f57919b8580"
+    "sha256" : "4723a04d6762bbc33bbc73ffb01388cd5052b1727838be10701b6090e241ff69"
   }, {
     "path" : "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java",
     "sha256" : "99ec6b341f22fcd21737d802650c8f1cd35c9095641f4edb8b5c80bb40184255"
@@ -3225,7 +3235,7 @@
     "sha256" : "4eb8e5f7d43e987295fa8eb3dea2d3fad31be771fbdab203e390fd74b854c79e"
   }, {
     "path" : "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java",
-    "sha256" : "e9e282e0a03b981f67d7ec9958bb00fbc924d0c14a3b008e11b1788ba1a9f527"
+    "sha256" : "4dc85320792d22b8d7ca1e89bbc54efbdc89c72b5d44f18609d19f348860ab11"
   }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalCycleAndImpersonationBucketTest.java",
     "sha256" : "b54d0df36ea34399da4b8f2ed8df5f7c3e0c1efe7889d5d90a8ce9168670b60c"
