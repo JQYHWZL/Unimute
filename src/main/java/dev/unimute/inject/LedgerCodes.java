@@ -17,6 +17,16 @@ public final class LedgerCodes {
     // 两个类各写一次字面量，改名一次就会静默分叉（同名不同义在报表里看不出来），
     // 而人类可读标签只在 failure 那一处，两边分裂后标签会指向另一个码。
 
+    /**
+     * 我们的改写把字节写坏了（写回口或逐源校验发现的）。
+     *
+     * <p>为什么必须在这张门面里也列一条：{@code inject} 包内写裸名 {@code LedgerCodes.X} 时，javac 解析到
+     * **同包**的这个门面（同包类遮蔽 import），门面少一列就等于「变量不存在」——2026-12-18 的
+     * {@code compileAtgenJava} 就是被这一条堵住的（`location: class LedgerCodes`，两个同名类同名不同量）。
+     */
+    public static final String INJECT_OUTPUT_BYTECODE_INVALID =
+            dev.unimute.failure.LedgerCodes.INJECT_OUTPUT_BYTECODE_INVALID;
+
     /** 目标类在宿主、参评集制品与平台类里都不存在。 */
     public static final String TARGET_CLASS_ABSENT = dev.unimute.failure.LedgerCodes.TARGET_CLASS_ABSENT;
 
