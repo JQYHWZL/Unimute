@@ -321,7 +321,16 @@ public final class BootProgress implements AutoCloseable {
      * 而那正是 2026-11-29 用户截图里的那串。
      */
     static String windowTitle(String version) {
-        return version;
+        // dev 形态下版本与来源都可能答 `unknown`，两个叠在标题栏上更难读：**只留第一个**，
+        // 后面那个连同它自己的分隔符一起折掉，但**原因要留**（「no packaged version or build stamp」
+        // 是玩家唯一能据此行动的信息）。两种分隔符都见过：` - unknown / …` 与 ` / unknown - …`。
+        String[] halves = version.split(" [-/] ", 2);
+        if (halves.length < 2 || !halves[1].startsWith("unknown")) {
+            return version;
+        }
+        String tail = halves[1].substring("unknown".length()).strip();
+        String reason = tail.startsWith("/") || tail.startsWith("-") ? tail.substring(1).strip() : tail;
+        return reason.isEmpty() ? halves[0] : halves[0] + " - " + reason;
     }
 
     /** 一行字的像素宽度：用一张 1×1 图取 {@code FontMetrics}，无头环境同样算得出。 */
