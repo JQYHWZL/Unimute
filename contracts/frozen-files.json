@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.424",
+  "frozenVersion" : "1.2.425",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "CLS-016 样本仓库夹具改两处：变更 src/test/java/dev/unimute/contract/GateSelfProofTest.java 让样本仓库的重算理由点名冻结侧证据夹具 src/test/resources/sample-evidence.json（否则门禁在删除声明之前就先按「理由未点名任何变动路径」拒绝，用例验到的就不是删除声明那道闸），并让新用例的理由引用样本仓库里真实登记的 CLS-012。新增 0、变更 1、移除 0。",
+    "reason" : "CLS-016 测试面棘轮随 #843 下调：变更 contracts/test-ratchet.json——dev/unimute/host/patch 的 ForgeCapabilityMembersTest 整体移除，它的四条断言（theFourRecipesLandOnTheTwoRootClassesAndNothingElse、aSecondPatchOnAnAlreadyPatchedClassIsRefused、bothPatchesSurviveOneInstallAndTheCapabilityOneSurvivesAlone、anEmptyPatchListInstallsNothingSoVanillaBytesStayUntouched）随之消失，去向不是丢账：能力配方并进 ForgeVanillaPatchTable 之后，配方与根类的对应落在 CapabilityRecipesSourceTest#theMirrorAndTheProductTablePickTheSameRows，空补丁列表不动原版字节落在 CapabilityPatchByteShapeTest#zeroModsInstallNothingAndTheVanillaBytesComeBackUntouched，重复安装与本例存活落在 ItemStackCapabilityMemberTest 与 HostPatchDumpTest 的既有四例；同笔按生成器实测登记 #873 与 #875 已合入的新用例名与文件数。新增 0、变更 1、移除 0。",
     "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/contract/GateSelfProofTest.java（59e0f659d0a97fc3650fb25b1fca1e22bbed41aa4b6acc9fe46cb4fd0b6be4be → f7541013ffdcb02e0d2d88d7ae101919fb4274a2694b30edfdac9b73844b78b9）" ],
+    "changed" : [ "contracts/test-ratchet.json（080714c73bfe3667371281eb62817b61fcfe586fb4ddbe79d203dfb48cbeebce → 167e644280b68d647fa3246e6ac95dbe8ca2d85b11fd2a38ee2586f6b2f5b66a）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2033,6 +2033,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/contract/GateSelfProofTest.java（59e0f659d0a97fc3650fb25b1fca1e22bbed41aa4b6acc9fe46cb4fd0b6be4be → f7541013ffdcb02e0d2d88d7ae101919fb4274a2694b30edfdac9b73844b78b9）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "CLS-016 测试面棘轮随 #843 下调：变更 contracts/test-ratchet.json——dev/unimute/host/patch 的 ForgeCapabilityMembersTest 整体移除，它的四条断言（theFourRecipesLandOnTheTwoRootClassesAndNothingElse、aSecondPatchOnAnAlreadyPatchedClassIsRefused、bothPatchesSurviveOneInstallAndTheCapabilityOneSurvivesAlone、anEmptyPatchListInstallsNothingSoVanillaBytesStayUntouched）随之消失，去向不是丢账：能力配方并进 ForgeVanillaPatchTable 之后，配方与根类的对应落在 CapabilityRecipesSourceTest#theMirrorAndTheProductTablePickTheSameRows，空补丁列表不动原版字节落在 CapabilityPatchByteShapeTest#zeroModsInstallNothingAndTheVanillaBytesComeBackUntouched，重复安装与本例存活落在 ItemStackCapabilityMemberTest 与 HostPatchDumpTest 的既有四例；同笔按生成器实测登记 #873 与 #875 已合入的新用例名与文件数。新增 0、变更 1、移除 0。",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（080714c73bfe3667371281eb62817b61fcfe586fb4ddbe79d203dfb48cbeebce → 167e644280b68d647fa3246e6ac95dbe8ca2d85b11fd2a38ee2586f6b2f5b66a）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2510,10 +2515,11 @@
     "src/test/java/dev/unimute/host/packs/ModResourceLedgerTest.java" : [ "illegalEntryNameIsRecordedButNeverServed", "malformedArchiveIsRefusedWithArtifactAndEntryNames", "samePathFromTwoModsIsAnOverrideAndTagsLangAreMerges", "twoBuildsOfTheSameModAreOneCountedLineNotAFakeOverride" ],
     "src/test/java/dev/unimute/host/patch/CapabilityMemberStateTest.java" : [ "blockEntitiesAreKeyedByEqualsWhichIsIdentityForThemToday", "equals", "hashCode", "theFamiliesPointAtTheVanillaClassesTheDesignNames", "theSameInstanceAlwaysGetsTheSameProvider", "twoEntitiesWithTheSameIdDoNotShareState" ],
     "src/test/java/dev/unimute/host/patch/CapabilityPatchByteShapeTest.java" : [ "everyRecipeDeclaresEnoughLocalsForThisPlusItsArguments", "expectedMaxLocals", "thePatchedClassIsAcceptedByTheJvm", "visitMaxs", "zeroModsInstallNothingAndTheVanillaBytesComeBackUntouched" ],
+    "src/test/java/dev/unimute/host/patch/CapabilityRecipes.java" : [ "maxLocals" ],
+    "src/test/java/dev/unimute/host/patch/CapabilityRecipesSourceTest.java" : [ "theMirrorAndTheProductTablePickTheSameRows" ],
     "src/test/java/dev/unimute/host/patch/DonorMapCoverageTest.java" : [ "aMalformedMapLineIsRefusedInsteadOfBeingDropped", "aMissingRowIsNamedWithItsTargetClassInsteadOfBeingSkipped", "anEntryMissingFromTheArchiveIsRefusedWithTheCodeNotSkipped", "completeProvenancePassesWithoutComplaint", "provenanceMissingARequiredKeyIsRefused", "theLookupTakesTheEntryNameFromTheMapNotFromTheLabel", "theRealShapedMapCoversEveryTableRow" ],
     "src/test/java/dev/unimute/host/patch/DonorMemberShapeTest.java" : [ "attributionIsChosenByShapeNotByAHardCodedSentence", "descriptorTableSeesBothMethodsAndFields", "dropLastParameter", "missingDonorBytesAreNotBlamedOnTheShape", "parameterCountCountsArraysAndObjectsOnce", "patchThrowsTheMismatchCodeEndToEnd", "sameNameWithADifferentDescriptorIsReportedAsAShapeMismatch", "sameNameWithADifferentParameterCountIsBlamedOnTheOverloadNotOnNamespaces", "trulyAbsentMemberIsNotReportedAsAShapeMismatch" ],
     "src/test/java/dev/unimute/host/patch/DonorResourceResolutionTest.java" : [ "aPackageRelativeOnlyLayoutIsNotWhatWeLookFor", "text", "thePublishedLayoutIsFoundByRootRelativeNames" ],
-    "src/test/java/dev/unimute/host/patch/ForgeCapabilityMembersTest.java" : [ "aSecondPatchOnAnAlreadyPatchedClassIsRefused", "anEmptyPatchListInstallsNothingSoVanillaBytesStayUntouched", "bothPatchesSurviveOneInstallAndTheCapabilityOneSurvivesAlone", "theFourRecipesLandOnTheTwoRootClassesAndNothingElse" ],
     "src/test/java/dev/unimute/host/patch/ForgePatchMembersTest.java" : [ "aMissingDonorIsRefusedWithTheCodeInsteadOfBeingSkipped", "captureOut", "clearInstalledTable", "targetClassesAreTheTablesTargetClassesVerbatim", "theTableRowReallyLandsTheDonorMemberOnTheTargetClass", "withoutDonorArtifactsNothingIsInstalledAndTheLineSaysSo" ],
     "src/test/java/dev/unimute/host/patch/HostPatchDumpInjectionTest.java" : [ "aGeneratedClassWritesOnlyTheAfterSide", "bothSidesAreWrittenWhenTheClassExistsInTheHostJar", "listing", "nothingIsWrittenWhileTheSwitchIsOff", "restoreProperty" ],
     "src/test/java/dev/unimute/host/patch/HostPatchDumpTest.java" : [ "aRealRewritePrintsChangedTrueWithTwoDifferentFingerprints", "aRewriteThatKeepsTheContentPrintsChangedFalseAndDumpsBothSides", "captureOut", "clearSwitchAndTable", "nothingPatchedSaysNoneInsteadOfStayingSilent", "switchOffPrintsNothingAtAll", "theNoneLineAlsoDisappearsWhenTheSwitchIsOff" ],
@@ -2525,6 +2531,7 @@
     "src/test/java/dev/unimute/inject/ArgConfigCountRequirementTest.java" : [ "configBoundAboveTheLandedCountIsRefusedWithBothNumbers", "configBoundSatisfiedByTheLandedCountIsApplied" ],
     "src/test/java/dev/unimute/inject/AtDescGapTest.java" : [ "argHandler", "injectHandler", "injectWithDescIsAGapAndTheOtherDeclarationOfTheSameClassStillPlans", "injectWithoutDescIsUnchanged", "modifyArgWithDescIsAGapAndTheOtherDeclarationOfTheSameClassStillPlans", "modifyArgWithoutDescIsUnchanged", "writeDesc" ],
     "src/test/java/dev/unimute/inject/AtElementVocabularyTest.java" : [ "anElementTheInjectFamilyDoesNotKnowIsRefusedAndNamed", "theSharedVocabularyIsTheSixElementsBothFamiliesExplain" ],
+    "src/test/java/dev/unimute/inject/AtTargetProjectionTest.java" : [ "aTranslatedAtTargetFindsItsInstruction", "anUntranslatedAtTargetStillMisses", "assertEqualsRefused", "describe", "writeInject" ],
     "src/test/java/dev/unimute/inject/AtZeroMatchSkippedTest.java" : [ "oneMatchIsApplied", "zeroMatchIsSkippedWithItsCodeAndNeverApplied" ],
     "src/test/java/dev/unimute/inject/BareNameExpansionTest.java" : [ "aSyntheticLambdaBodyIsItsOwnNameAndIsNotFilteredOut", "everyOverloadOfTheNameIsExpandedIncludingThePrivateOne", "expandedResultRefusesToBeEmpty", "method", "nameThatTheClassDoesNotDeclareIsAbsentWithTheCountWeChecked", "unreadableBytesAreUnresolvableNotAbsent" ],
     "src/test/java/dev/unimute/inject/BareNameSrgProjectionTest.java" : [ "aBareNameTheSrgTableDoesNotKnowSaysSoInTheRefusal", "aNameTheTableDoesNotHaveIsNotTheSameAsAnUnavailableTable", "anSrgBareNameIsProjectedToItsIntermediaryMember", "anUnavailableTableIsReportedWithItsOwnCode", "onlyTheSrgSpellingGoesThroughTheTable", "restore", "tableState" ],
@@ -2752,6 +2759,7 @@
     "src/test/java/dev/unimute/preflight/version/ConflictScanTest.java" : [ "aDeclarationThatContradictsTheSymbolsIsAConflict", "bothVersionsAreNeededSoNoSingleVersionCanSatisfyIt", "missingTheSameClassEverywhereIsNotAConflict", "oneVersionCoversEverythingSoThereIsNoConflict" ],
     "src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java" : [ "fetchScriptGeneratesIntoTheBuildDirectoryNotTheShippedOne", "generatedTableIsReadableThroughItsExplicitPath", "shippedDirectoryHasNoFileForAnEntryDeclaredAbsent" ],
     "src/test/java/dev/unimute/preflight/version/FixtureJars.java" : [ "name" ],
+    "src/test/java/dev/unimute/preflight/version/ProfileSpecsLoaderLinesTest.java" : [ "aBrokenKnownLineIsRefusedInsteadOfBecomingAnEmptyDefault", "clearOverride", "declaredButEmptyIsNotTheSameAsNotDeclared", "forgeAndNeoForgeLinesComeFromTheProfileNotFromCode", "noVersionLiteralLivesInTheVersionCodePaths", "profilesExposeEveryLoadedVersionKeyedByVersion", "theOnlyPieceOfDebtLeftInMappingProfileIsTheOne176IsRemoving", "theUnionEntryPointIsWhatVersionsShouldRead" ],
     "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java" : [ "addingAVersionIsAFileAndAnIndexLineNotACodeChange", "clearOverride", "indexPointingAVersionAtAnotherVersionsSpecIsRejected", "removingTheSpecIsAMissingProfileNotAFallbackToSomeOtherVersion" ],
     "src/test/java/dev/unimute/preflight/version/RenamesTest.java" : [ "aFullyRenamedClassIsMatchedByItsMemberSurface", "aRelocatedClassIsOneCandidateWithThePackageAsEvidence", "aSmallSurfaceIsNotEnoughEvidence", "libraryClassesOutsideMemberCoverageAreNotCandidates", "theRelationHasADirection", "twoCandidatesLeaveThePairUnprovenInsteadOfPickingOne" ],
     "src/test/java/dev/unimute/preflight/version/TestTables.java" : [ "corruptFirstSha", "lineage", "writeManifest" ],
@@ -2824,7 +2832,7 @@
     "sha256" : "6dc9eda3ea5894a571c32bb62ef752de87236510820198f7543f33a581752735"
   }, {
     "path" : "contracts/test-ratchet.json",
-    "sha256" : "080714c73bfe3667371281eb62817b61fcfe586fb4ddbe79d203dfb48cbeebce"
+    "sha256" : "167e644280b68d647fa3246e6ac95dbe8ca2d85b11fd2a38ee2586f6b2f5b66a"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
