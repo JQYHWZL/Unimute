@@ -20,6 +20,10 @@ import java.util.function.Function;
  */
 public class VariantBlockStateBuilder {
 
+    /** 上游这个构造器是包私有（只由同包的 BlockStateProvider 造）。 */
+    VariantBlockStateBuilder() {
+    }
+
     /** 能力缺口码：方块状态生成这一族我们还没承载。 */
     static final String GENERATION_GAP = "BLOCKSTATE_GENERATION_UNSUPPORTED";
 
