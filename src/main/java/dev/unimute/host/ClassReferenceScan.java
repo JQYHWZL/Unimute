@@ -113,13 +113,14 @@ public final class ClassReferenceScan {
         }
 
         private void addDescriptor(String descriptor, String where) {
-            if (descriptor == null || descriptor.isEmpty()) {
-                return;
-            }
-            addType(Type.getType(descriptor), where + ":return");
-            for (Type argument : Type.getArgumentTypes(descriptor)) {
-                addType(argument, where + ":param");
-            }
+            java.util.Optional.ofNullable(descriptor)
+                    .filter(text -> !text.isEmpty())
+                    .ifPresent(text -> {
+                        addType(Type.getType(text), where + ":return");
+                        for (Type argument : Type.getArgumentTypes(text)) {
+                            addType(argument, where + ":param");
+                        }
+                    });
         }
 
         /**
@@ -129,35 +130,35 @@ public final class ClassReferenceScan {
          * （`(Lfoo/Bar;)V` 的 sort 是 METHOD，不是 OBJECT）——那正是「清单里少了半张表还很干净」的形态。
          */
         private void addFieldDescriptor(String descriptor, String where) {
-            if (descriptor == null || descriptor.isEmpty()) {
-                return;
-            }
-            Type type = Type.getType(descriptor);
-            if (type.getSort() == Type.METHOD) {
-                addType(type.getReturnType(), where + ":return");
-                for (Type argument : type.getArgumentTypes()) {
-                    addType(argument, where + ":param");
-                }
-                return;
-            }
-            addType(type, where);
+            Type type = java.util.Optional.ofNullable(descriptor)
+                    .filter(text -> !text.isEmpty())
+                    .map(Type::getType)
+                    .orElseThrow(() -> new IllegalStateException(
+                            "字段/方法描述符是空值：调用方必须按「有没有」分派（" + where + "），空值到这里说明上游判据漏了一档"));
+            java.util.Optional.of(type)
+                    .filter(found -> found.getSort() == Type.METHOD)
+                    .ifPresentOrElse(found -> {
+                        addType(found.getReturnType(), where + ":return");
+                        for (Type argument : found.getArgumentTypes()) {
+                            addType(argument, where + ":param");
+                        }
+                    }, () -> addType(type, where));
         }
 
         private void addSignature(String signature, String where) {
-            if (signature == null || signature.isEmpty()) {
-                return;
-            }
-            new SignatureReader(signature).accept(new SignatureVisitor(Opcodes.ASM9) {
-                @Override
-                public void visitClassType(String name) {
-                    add(name, where);
-                }
+            java.util.Optional.ofNullable(signature)
+                    .filter(text -> !text.isEmpty())
+                    .ifPresent(text -> new SignatureReader(text).accept(new SignatureVisitor(Opcodes.ASM9) {
+                        @Override
+                        public void visitClassType(String name) {
+                            add(name, where);
+                        }
 
-                @Override
-                public void visitInnerClassType(String name) {
-                    add(name, where);
-                }
-            });
+                        @Override
+                        public void visitInnerClassType(String name) {
+                            add(name, where);
+                        }
+                    }));
         }
 
         private void addAnnotation(String descriptor) {
@@ -277,11 +278,10 @@ public final class ClassReferenceScan {
         }
 
         private void addHandle(Handle handle, String where) {
-            if (handle == null) {
-                return;
-            }
-            addTarget.accept(handle.getOwner(), where + ":owner");
-            addFieldDescriptor.accept(handle.getDesc(), where + ":desc");
+            java.util.Optional.ofNullable(handle).ifPresent(present -> {
+                addTarget.accept(present.getOwner(), where + ":owner");
+                addFieldDescriptor.accept(present.getDesc(), where + ":desc");
+            });
         }
 
         private void addConstant(Object value, String where) {
