@@ -619,9 +619,12 @@ public final class BootProgress implements AutoCloseable {
         if (closed) {
             return;
         }
+        // 这一行与 `step=` 那族共用同一个时间基准（`elapsedMillis()`），于是「慢」与「卡死」在
+        // 任何一次运行里都能分出形态：没有它，一条停在半路的轨迹与一条正在推进的轨迹逐字相同。
         out.println("UNIMUTE_PROGRESS phase=" + next.name() + " label=" + labelFor(next)
                 + " handled=" + handled + " total=" + totalCount
-                + " mod=" + (mod == null || mod.isBlank() ? "-" : mod));
+                + " mod=" + (mod == null || mod.isBlank() ? "-" : mod)
+                + " elapsed_ms=" + elapsedMillis());
     }
 
     /** 阶段文案：中文表可用就用中文，否则英文。 */
