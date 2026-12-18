@@ -93,7 +93,7 @@ final class RealHostInputs {
      * 一跑就 `NoSuchFileException: …httpclient-4.5.13.jar`——闸门第一次真的开，撞出来的就是这个。
      */
     static Path libraries() {
-        Path generated = repoRoot().resolve(MOJANG_ROOM).resolveSibling("libraries");
+        Path generated = repoRoot().resolve("build/mojang-inputs/libraries");
         if (Files.isDirectory(generated)) {
             return generated;
         }
