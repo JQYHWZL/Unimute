@@ -123,6 +123,20 @@ public final class ProgrammaticDonors {
     public static final String SERVER_TICK_TIME = "dev/unimute/patch/donor/MinecraftServerTickTimeDonor";
 
     /**
+     * {@code ItemStack#getBurnTime(RecipeType)} 的 donor 标签：体是 {@code return -1;}。
+     *
+     * <p>上游这条成员由 {@code IForgeItemStack} 的 default 给出，字节码就是 {@code iconst_m1 / ireturn}：
+     * <b>{@code -1} 是「这个物品不是燃料」的哨兵</b>，{@code ForgeHooks#getBurnTime} 拿它决定要不要回落到
+     * 原版燃料表。所以它不是假值——把它换成 {@code 0} 会让「不是燃料」与「燃料烧 0 tick」变成同一个答案。
+     */
+    public static final String ITEM_STACK_BURN_TIME = "dev/unimute/patch/donor/ItemStackBurnTimeDonor";
+
+    /** 这条 donor 提供的方法名与描述符（{@code RecipeType} 在 intermediary 里是 {@code class_3956}）。 */
+    static final String GET_BURN_TIME = "getBurnTime";
+
+    static final String GET_BURN_TIME_DESCRIPTOR = "(Lnet/minecraft/class_3956;)I";
+
+    /**
      * {@code MinecraftServer#getTickTime(Lnet/minecraft/class_5321;)[J}：上游按维度各一份计时数组，
      * 而原版 {@code MinecraftServer} 只有**一个** {@code public final long[] field_4573}。
      *
@@ -201,7 +215,8 @@ public final class ProgrammaticDonors {
 
     private static final List<String> LABELS = List.of(
             ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ARGUMENT_TYPE_INFOS,
-            SERVER_TICK_TIME, HOPPER_LAST_UPDATE, PLAYER_FORCED_POSE, EXPERIENCE_ORB_EXPERIENCE,
+            SERVER_TICK_TIME, ITEM_STACK_BURN_TIME, HOPPER_LAST_UPDATE, PLAYER_FORCED_POSE,
+            EXPERIENCE_ORB_EXPERIENCE,
             CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK);
 
     private ProgrammaticDonors() {}
@@ -232,6 +247,9 @@ public final class ProgrammaticDonors {
         }
         if (SERVER_TICK_TIME.equals(label)) {
             return Optional.of(serverTickTime());
+        }
+        if (ITEM_STACK_BURN_TIME.equals(label)) {
+            return Optional.of(itemStackBurnTime());
         }
         if (HOPPER_LAST_UPDATE.equals(label)) {
             return Optional.of(hopperLastUpdateTime());
@@ -606,4 +624,24 @@ public final class ProgrammaticDonors {
         method.visitMaxs(0, 0);
         method.visitEnd();
     }
+
+    /**
+     * {@code ItemStack#getBurnTime} 这一条 donor 的字节：{@code return -1;}。
+     *
+     * <p>体里没有 {@code this}、没有字段读取：这条成员不需要原版实例状态，{@code -1} 本身就是上游语义。
+     */
+    static byte[] itemStackBurnTime() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                ITEM_STACK_BURN_TIME, null, "java/lang/Object", null);
+        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC, GET_BURN_TIME,
+                GET_BURN_TIME_DESCRIPTOR, null, null);
+        method.visitCode();
+        method.visitInsn(Opcodes.ICONST_M1);
+        method.visitInsn(Opcodes.IRETURN);
+        method.visitMaxs(0, 0);
+        method.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+}
 }

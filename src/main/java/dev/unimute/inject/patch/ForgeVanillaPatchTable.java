@@ -307,6 +307,19 @@ public final class ForgeVanillaPatchTable {
                         "net.minecraft.world.item.ItemStack",
                         dev.unimute.host.patch.ProgrammaticDonors.CAPABILITY_ITEM_STACK),
                 new Entry(
+                        "net/minecraft/class_1799",
+                        "net.minecraft.world.item.ItemStack",
+                        dev.unimute.host.patch.ProgrammaticDonors.ITEM_STACK_BURN_TIME,
+                        List.of(new ClassPatchAppender.Member(
+                                "getBurnTime", "(Lnet/minecraft/class_3956;)I")),
+                        Kind.INTERFACE_DEFAULT,
+                        "net/minecraftforge/common/extensions/IForgeItemStack",
+                        "IForgeItemStack#getBurnTime 的 default 体是 iconst_m1 / ireturn（-1 = 这个物品不是燃料，"
+                                + "不是假值：ForgeHooks#getBurnTime 就拿它决定要不要回落到原版燃料表）；"
+                                + "模组字节里是 invokevirtual ItemStack.getBurnTime(...)，owner 是原版类，"
+                                + "垫片是另一个类型、进不了它的 vtable，所以必须补在原版类上",
+                        vanillaJar + " 里 class_1799 的方法表按名字+描述符搜 getBurnTime 命中 0 条"),
+                new Entry(
                         "net/minecraft/server/MinecraftServer",
                         "net.minecraft.server.MinecraftServer",
                         dev.unimute.host.patch.ProgrammaticDonors.SERVER_TICK_TIME,
