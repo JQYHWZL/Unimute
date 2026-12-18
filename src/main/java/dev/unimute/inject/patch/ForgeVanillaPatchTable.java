@@ -44,7 +44,17 @@ public final class ForgeVanillaPatchTable {
         /** 真补在原版类上的方法：体来自补丁后的原版字节。 */
         PATCHED_MEMBER,
         /** 上游以接口 default 提供、原版类里没有这一行：体必须照接口 default 抄。 */
-        INTERFACE_DEFAULT
+        INTERFACE_DEFAULT,
+        /**
+         * 真补在原版类上的<b>字段</b>：没有方法体可搬，要落的只是「这个名字 + 这个描述符 + 上游那份访问标志」。
+         *
+         * <p><b>为什么单独一档而不是并进 {@link #PATCHED_MEMBER}</b>：字段没有体，装配失败的原因也只有两种
+         * （表里没有 / 目标类不含），与「方法体搬不动」是两回事；并且字段的判据天生是
+         * <b>名字 + 描述符</b>成对——只按名字取会命中同名的另一条重载或另一个类型的字段，
+         * 那正是 173 那次 {@code Ambiguous} 的形态。单独一档之后，构造器可以强制「这一档的成员必须全是字段」，
+         * 把「字段行里混进一条方法」变成建表即失败，而不是等到装配时才落错。
+         */
+        PATCHED_FIELD
     }
 
     /**
@@ -89,6 +99,16 @@ public final class ForgeVanillaPatchTable {
             }
             members = copy;
             Objects.requireNonNull(kind, "patch.entry.kind");
+            if (kind == Kind.PATCHED_FIELD) {
+                for (ClassPatchAppender.Member member : members) {
+                    if (member.isMethod()) {
+                        throw new IllegalArgumentException(targetClass + " 标成字段补丁，成员里却有一条方法 "
+                                + member.name() + member.descriptor()
+                                + "：这一档只回答「原版类要长一个字段」，方法的体从哪来是另一件事；"
+                                + "混着放会让「字段已落、方法没落」看起来像一行整体成功");
+                    }
+                }
+            }
             declaredBy = requireText(declaredBy, "patch.entry.declaredBy");
             upstreamEvidence = requireText(upstreamEvidence, "patch.entry.upstreamEvidence");
             vanillaEvidence = requireText(vanillaEvidence, "patch.entry.vanillaEvidence");
@@ -342,6 +362,21 @@ public final class ForgeVanillaPatchTable {
                         vanillaJar + " 里 class_47 的字段只有 field_44881/field_923/field_44490/field_927，"
                                 + "方法表里 queriedLootTableId、getQueriedLootTableId、setQueriedLootTableId "
                                 + "三样命中 0 条（整个类里没有任何名字含 Queried）"),
+                new Entry(
+                        "net/minecraft/class_1657",
+                        "net.minecraft.world.entity.player.Player",
+                        dev.unimute.host.patch.ProgrammaticDonors.PLAYER_FORCED_POSE,
+                        List.of(new ClassPatchAppender.Member(
+                                "forcedPose", "Lnet/minecraft/class_4050;")),
+                        Kind.PATCHED_FIELD,
+                        "net/minecraft/class_1657",
+                        "Forge 47.4.28 给 Player 补了 private net.minecraft.world.entity.Pose forcedPose"
+                                + "（forge-1.20.1-47.4.28-client.jar 里 net/minecraft/world/entity/player/Player"
+                                + " 的字段表，javap -p 实读；它与 setForcedPose/getForcedPose 同属一处补丁，"
+                                + "字段是那两条方法的状态载体），原版 class_1657 没有这一行",
+                        vanillaJar + " 里 class_1657 的字段表按名字搜 forcedPose 命中 0 条（javap -p 实读）；"
+                                + "类里唯一的 Pose 形态字段是 static final Map field_18134，"
+                                + "不是实例上的 Pose"),
                 new Entry(
                         "net/minecraft/class_4095",
                         "net.minecraft.world.entity.ai.Brain",
