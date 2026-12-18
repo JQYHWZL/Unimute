@@ -188,6 +188,9 @@ def main():
     parser.add_argument("--out", required=True, help="模组落盘目录（通常是 <sandbox>/run/mods）")
     parser.add_argument("--report", required=True)
     parser.add_argument("--cache", default=None, help="跨组共用的取件缓存目录（按 sha256 核对后才复用）")
+    parser.add_argument("--mc-version", default="1.20.1",
+                        help="本组样本所属的 MC 版本。**只记录、不过滤**：过滤发生在生成清单的那一步"
+                             "（scripts/mod-matrix-manifest.py），这样同一组两次跑不会因为上游排序变了而换制品。")
     parser.add_argument("--distinct-mods", action="store_true",
                         help="同一个 mod id 只收一件：按排序键依次取件，已出现过的 id 跳过，直到取满 --count 件。"
                              "清单里有同一模组的多加载器版本（geckolib/architectury/Patchouli/create 各有 fabric+forge 两件），"
@@ -278,6 +281,7 @@ def main():
         "seed": args.seed,
         "count": args.count,
         "distinct_mods": bool(args.distinct_mods),
+        "mc_version": args.mc_version,
         "manifest": os.path.abspath(args.manifest),
         "manifest_sha256": manifest_sha,
         "mods": mods,
