@@ -290,6 +290,19 @@ def gitText = { List<String> command ->
         return [value: '', problem: command.join(' ') + ' 无法执行: ' + failure.message]
     }
 }
+// 重出两份已入库的机器可读产物（contracts/compat.json 与 docs/refusal-codes.json）。
+//
+// 它们过去只能从测试里调到，于是「仓内产物过期」这条红要靠跑测试才发现（CI 十几分钟）。
+// 有了这个入口，一条命令就能重出，且幂等：两个产出都由表内容决定，不含时间戳与绝对路径。
+// 它不碰清单与锚文件——那是 freezeContract 的职责。
+tasks.register('freezeCodegen', JavaExec) {
+    group = 'build'
+    description = '重生成 contracts/compat.json 与 docs/refusal-codes.json（幂等，不读写清单）'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'dev.unimute.contract.FreezeCodegenMain'
+    args project.rootDir.absolutePath
+}
+
 tasks.register('generateVersionStamp') {
     def outputDir = versionStampDir
     outputs.dir(outputDir)
