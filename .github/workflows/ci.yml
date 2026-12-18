@@ -305,6 +305,25 @@ jobs:
         if: always() && steps.build.outcome == 'success'
         run: bash scripts/loader-dist.sh
 
+      # dist 的**内容契约**：把逐文件 sha256 落在制品旁边，让「4 片用的是不是同一份 dist」
+      # 变成可核的事实而不是口头断言。分片跑时 `judge-shards` 先核这份再跑，并打
+      # `DIST sha8=<…>` 自证行。
+      - name: Dist content contract (sha256 beside the artifact)
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          set -euo pipefail
+          cd build/loader-dist
+          find . -type f ! -name 'SHA256SUMS' | LC_ALL=C sort | xargs -r sha256sum > SHA256SUMS
+          echo "DIST files=$(grep -c . SHA256SUMS || true) sha8=$(sha256sum SHA256SUMS | cut -c1-8)"
+
+      - name: Upload loader dist (content-addressed contract)
+        if: always() && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: loader-dist
+          path: build/loader-dist
+          if-no-files-found: error
+
       # 整批库（版本 json 的 libraries[]）约 65 MiB：按 json 的内容哈希缓存，换 json 就是换一批。
       # 命中时取数脚本打 `state=cached`，仍逐件核 sha1 与字节数——缓存不是豁免，只是省流量。
       - name: Cache loader runtime libraries (version json)
