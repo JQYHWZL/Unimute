@@ -76,7 +76,7 @@ public class ConfiguredModel {
         private ConfiguredModel lastBuilt;
 
         /** 独立模型的建造器（{@code ConfiguredModel.builder()} 那条路）。 */
-        public Builder() {
+        Builder() {
             this.multipart = null;
         }
 
