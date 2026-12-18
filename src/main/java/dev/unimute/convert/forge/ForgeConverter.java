@@ -930,13 +930,21 @@ public final class ForgeConverter {
          */
         private List<List<UmIr.Entrypoint>> resolveEntrypoints(List<UmIr.Identity> identities) {
             List<ForgeModClass> annotated = scanModClasses();
+            // 身份数自证：{{[[mods]]}} 表数才是身份数。取件报告里的 mod_ids 会把依赖的 modId
+            // （minecraft、forge…）一起列出来，两个数不同不是「折成一个身份」，是两张表的单位不同。
+            System.out.println("forge-identities count=" + identities.size() + " ids="
+                    + identities.stream().map(UmIr.Identity::id).toList()
+                    + " annotated-classes=" + annotated.size() + " classes=" + scannedClassEntries
+                    + " entries=" + jar.entryNames().size());
             if (identities.size() == 1) {
                 UmIr.Identity only = identities.get(0);
                 if (annotated.isEmpty()) {
                     refuseModDefect(
                             dev.unimute.failure.CapabilityGapCodes.Code.FORGE_ENTRYPOINT_ABSENT.code(),
-                            "扫描了 " + scannedClassEntries + " 个类条目（共 " + jar.entryNames().size()
-                                    + " 个条目；META-INF/ 下的模块描述符与多版本目录不参与扫描）都没有找到带 @"
+                            "扫描了 " + scannedClassEntries + " 个类条目（共 " + scannedClassEntries
+                                    + " 个类条目；制品另含 " + (jar.entryNames().size() - scannedClassEntries)
+                                    + " 个非类条目，如 mixin 配置、refmap、MANIFEST、嵌套 jar——"
+                                    + "这些不是类条目，不能与类条目相除当覆盖率）都没有找到带 @"
                                     + ForgeModClass.MOD_ANNOTATION_NAME + " 的类；Forge 的模组入口就是这个注解的类，"
                                     + "缺失时没有可加载的入口点",
                             List.of(MODS_TOML));
