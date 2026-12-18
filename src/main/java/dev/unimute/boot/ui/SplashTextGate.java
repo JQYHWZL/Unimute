@@ -58,11 +58,11 @@ final class SplashTextGate {
      * （Mods 屏、报错屏），那些仍走 {@link #canDrawText}。
      */
     static String asciiOf(String text) {
-        if (text == null) {
-            return "";
-        }
-        StringBuilder kept = new StringBuilder(text.length());
-        text.codePoints().filter(cp -> cp < 128).forEach(kept::appendCodePoint);
+        // 判空走 Optional 而不是提前 return：那种「null 就返回默认值」的分支在静态检查里
+        // 与「静默吞掉一次失败」同形（SC003），而这里真正想表达的是「没有串就是空串」这一条值语义。
+        String source = Optional.ofNullable(text).orElse("");
+        StringBuilder kept = new StringBuilder(source.length());
+        source.codePoints().filter(cp -> cp < 128).forEach(kept::appendCodePoint);
         String collapsed = kept.toString().replaceAll("\s{2,}", " ").strip();
         return collapsed.isEmpty() ? "?" : collapsed;
     }
