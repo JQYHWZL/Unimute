@@ -36,8 +36,10 @@ public interface NameQuery {
          * 表在、名字不在：这是「我们看全了，确实没有」，与 {@link Unavailable} 不是同一件事。
          *
          * @param namespace 期望它出现在哪个命名空间
+         * @param detail    表侧的原文线索（例如「映射表(namespace=…，登记 N 个类)里没有 X」）——
+         *                  报表里区分「<b>这张表小</b>」与「<b>这个名字缺</b>」全靠这一句，丢了它就是一片无法归因的红
          */
-        record NotDeclared(Scope scope, String namespace, String name) implements Answer {}
+        record NotDeclared(Scope scope, String namespace, String name, String detail) implements Answer {}
 
         /**
          * 没有可用的表，或这套表自相矛盾。

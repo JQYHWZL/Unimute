@@ -41,7 +41,8 @@ class NameQueryContractTest {
 
             @Override
             public Answer memberIn(String fromNamespace, String toNamespace, String owner, String name, String desc) {
-                return new Answer.NotDeclared(SCOPE, toNamespace, owner + "#" + name + desc);
+                return new Answer.NotDeclared(SCOPE, toNamespace, owner + "#" + name + desc,
+                        "映射表(namespace=" + toNamespace + "，登记 17 条 " + owner + " 的成员)里没有 " + name + desc);
             }
 
             @Override
@@ -55,6 +56,9 @@ class NameQueryContractTest {
                 NameQuery.Answer.NotDeclared.class, fake.memberIn("mojmap", "intermediary", "class_1", "tick", "()V"));
         assertEquals("intermediary", notDeclared.namespace(), "NotDeclared 要说清期望它出现在哪一侧");
         assertTrue(notDeclared.name().contains("class_1#tick()V"), "NotDeclared 要带完整的问句，便于台账点名");
+        assertTrue(
+                notDeclared.detail().contains("登记 17 条"),
+                "detail 要带表侧原文线索——报表靠它区分「这张表小」与「这个名字缺」：" + notDeclared.detail());
 
         NameQuery.Answer.Unavailable unavailable =
                 assertInstanceOf(NameQuery.Answer.Unavailable.class, fake.tablesSelfConsistent());
@@ -74,8 +78,8 @@ class NameQueryContractTest {
         assertEquals(TableNameQuery.NO_TABLE, unavailable.code());
         assertTrue(unavailable.detail().contains("srg->intermediary"), "要写出缺的是哪个方向：" + unavailable.detail());
         assertTrue(
-                unavailable.detail().contains("mojmap->intermediary"),
-                "还要写出本次覆盖了哪些方向，否则读者不知道手上有什么：" + unavailable.detail());
+                unavailable.detail().contains("1111aaaa"),
+                "还要写出本次手上是哪几张表，否则读者不知道有什么可用：" + unavailable.detail());
     }
 
     @Test
