@@ -197,6 +197,21 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 
 ## 二、真实语料上的已知缺口
 
+<a id="g-balm-config"></a>
+- **经 Balm 自己的配置 API 注册的配置：我们走不到它的继承层**（`solmaid` 实测）｜**待偿**｜码 `MEMBER_PROJECTION_UNAVAILABLE`
+  - 归因：**我方债**（成员投影的覆盖缺口），不是模组写错。
+  - 原文（两条 walk-miss，逐字）：
+    ```
+    mod-mappings.walk-miss owner=net/blay09/mods/balm/api/module/BalmModule member=registerConfig(Lnet/blay09/mods/balm/api/config/BalmConfig;)V
+    mod-mappings.walk-miss owner=net/blay09/mods/balm/api/config/BalmConfig  member=registerConfig(Ljava/lang/Class;)Lnet/blay09/mods/balm/api/config/schema/BalmConfigSchema;
+    ```
+  - 玩家侧影响一句话：**这个模组的配置不会生效，也不会出现在配置屏**；游戏其余部分正常。
+  - 后果链：成员投影解析不到这两条 → `ModConfigLoading` 的 tracker 里没有任何 spec 被登记 → 台账里 `mod-config none` 是**真话**（不是「没有配置」，是「我们没看见」）。
+  - 证据行：`solmaid` 那一发日志里 `mod-config none …` 的原文与 entry jar sha —— **未取到**（我没有那一发的日志与 sha，登记时不许编；取到后补进这一条）。
+  - **触发面（按形态检索）**：模组**不直接实现 Forge/NeoForge 的 `IConfigSpec`，而是经第三方库（Balm 一族）自己的配置 API 注册**。以后见到 `balm`、`registerConfig(BalmConfig)` 这类形态，先按本条判断，别重新派活。
+  - 消解条件：成员投影要能顺着第三方库的继承层走到 `BalmModule#registerConfig` 的两个重载；落地后本条从 `待偿` 改为 `fixed(<sha>)` 并附一条正例（`solmaid` 的配置进 tracker）。
+
+
 <a id="g-07"></a>
 - **Forge 制品的 SRG 成员命名空间**：`touhoulittlemaid-1.5.3-forge` 一件 10 条缺口，其中 9 条是
   SRG 名称没投影到选择器上（`MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN` 一族）。其余 44/45 件转换零缺口。
