@@ -42,8 +42,7 @@ public class VariantBlockStateBuilder {
      * 之前写成 {@code Object...} 擦除成 {@code Object[]}，模组按 {@code (Function;[Lclass_2769;)V}
      * 调用就是 {@code NoSuchMethodError}——看起来像「我们没实现」，实际是我们签名写错了。
      */
-    @SafeVarargs
-    public final VariantBlockStateBuilder forAllStatesExcept(
+    public VariantBlockStateBuilder forAllStatesExcept(
             Function<Object, ConfiguredModel[]> stateFunction, net.minecraft.class_2769<?>... ignoredProperties) {
         Objects.requireNonNull(stateFunction, "stateFunction");
         Objects.requireNonNull(ignoredProperties, "ignoredProperties");
