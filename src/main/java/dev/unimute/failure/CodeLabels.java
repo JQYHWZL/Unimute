@@ -1227,6 +1227,16 @@ public final class CodeLabels {
                 "去掉其中一个模组，或换成对同一版本都满足的版本；两个制品与冲突的最小集见证据段。",
                 "CLS-006"));
         register(map, new Label(
+                CapabilityGapCodes.Code.UI_BUTTON_FIXED_BAND.code(), Owner.LOADER_DEBT,
+                "这次没读到屏幕尺寸，模组按钮放的位置与平时不同；游戏可以继续。",
+                "不需要你做什么；若按钮挡到别的东西，把这一行发给整合包作者。",
+                "CLS-006"));
+        register(map, new Label(
+                CapabilityGapCodes.Code.UI_MODS_FIELD_UNREADABLE.code(), Owner.LOADER_DEBT,
+                "模组列表里有一格信息没读出来，那里会显示成问号；游戏可以继续。",
+                "不需要你做什么；缺的是哪一格见同名的证据行。",
+                "CLS-006"));
+        register(map, new Label(
                 CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(), Owner.LOADER_DEBT,
                 "这个模组自带的一套接口没能对上游戏里的成员，它的配置与注册可能整条不生效；游戏可以继续。",
                 "先把证据段那行日志发给整合包作者；模组作者无需改动，等我们补映射。",
