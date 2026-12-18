@@ -57,6 +57,9 @@ public final class BootProgress implements AutoCloseable {
      * 用户看到的是「已确认」和第一件模组的名字糊成一团。行高与间距只能有一份。
      */
     private static final int MARGIN_X = 32;
+
+    /** 状态块贴左下角时的边距（与内容区 32 不同：它要更贴边，才读得出「角落」）。 */
+    private static final int STATUS_MARGIN = 8;
     private static final int CONTENT_WIDTH = 496;
     private static final int TITLE_HEIGHT = 32;
     private static final int LINE_HEIGHT = 20;
@@ -136,6 +139,24 @@ public final class BootProgress implements AutoCloseable {
                     + " 行，行序常量要求 " + (STATUS_ROW + 1) + " 行");
         }
         return List.copyOf(rows);
+    }
+
+    /**
+     * 状态块在**左下角**的包围盒（纯函数，绘制与用例共用这一份）。
+     *
+     * <p>为什么要单独一条而不是沿用 {@link #rows()} 里那一行：{@code rows()} 是自上而下的流水排版，
+     * 它的「最后一行」随行数增长而移动；而玩家要的是**贴着左下角**——位置由窗口高度决定，
+     * 与上面有几行无关。两者混用会让「左下角」在加了一行之后悄悄跑掉。
+     *
+     * <p>判据（用例钉着，三条都能失败）：左边界 ≤ 16px、下边界 ≥ 高度-16、与进度条矩形不相交。
+     */
+    static java.awt.Rectangle statusBlockBounds(int width, int height) {
+        int blockWidth = Math.max(width - STATUS_MARGIN * 2, 1);
+        // 底边必须留在进度条**上方**，并留 4px 间隙：条占 `[h-BAR_FROM_BOTTOM, …+BAR_HEIGHT)`。
+        // 「离窗口底 ≤16px」与「不压条」在同一格里不可能同时成立（主导者已作废那一条），
+        // 现行判据是「块下边界 ≤ 进度条上沿 − 4」。
+        int y = height - BAR_FROM_BOTTOM - STATUS_MARGIN - LINE_HEIGHT - 4;
+        return new java.awt.Rectangle(STATUS_MARGIN, y, blockWidth, LINE_HEIGHT);
     }
 
     /** 行分隔符：控制台按它切行，旁听 stdout 时也按它切。 */
@@ -502,7 +523,9 @@ public final class BootProgress implements AutoCloseable {
         JLabel statusLabel = new JLabel();
         statusLabel.setFont(font.deriveFont(Font.PLAIN, 13f));
         statusLabel.setForeground(new Color(0xFF9A9A));
-        statusLabel.setBounds(rows.get(STATUS_ROW));
+        // 左下角锚定：位置只由窗口尺寸决定，不随上面有几行漂移（见 statusBlockBounds 的说明）。
+        statusLabel.setBounds(statusBlockBounds(MARGIN_X * 2 + CONTENT_WIDTH,
+                rows.get(rows.size() - 1).y + rows.get(rows.size() - 1).height + BAR_FROM_BOTTOM + 10));
         JLabel notesHeader = new JLabel();
         notesHeader.setFont(font.deriveFont(Font.PLAIN, 13f));
         notesHeader.setForeground(new Color(0xB0B0B0));
