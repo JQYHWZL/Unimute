@@ -323,13 +323,15 @@ public final class ClassPatchAppender {
      * <p>字段没有指令可比，这三项就是它的全部内容。判「已经落过」只能靠它们——只看访问标志会让
      * 「标志相同、常量值不同」被判成已落，而那正是静态常量补丁最要紧的那一半。
      */
-    private static boolean sameDeclaration(FieldNode left, FieldNode right) {
-        if (left == null || right == null) {
-            return false;
-        }
-        return left.access == right.access
-                && Objects.equals(left.signature, right.signature)
-                && Objects.equals(left.value, right.value);
+    private static boolean sameDeclaration(FieldNode existing, FieldNode donor) {
+        // 两个参数都不做 null 判断，因为调用点已经把缺席判成了别的东西：donor 没有这条字段时在装配前就带码拒，
+        // 目标类没有这条字段时在替换分支里直接抛。在这里再返回一个 false，等于把「缺席」折成「声明不同」，
+        // 于是缺席会变成一次静默的替换尝试。
+        Objects.requireNonNull(existing, "patch.field.existing");
+        Objects.requireNonNull(donor, "patch.field.donor");
+        return existing.access == donor.access
+                && Objects.equals(existing.signature, donor.signature)
+                && Objects.equals(existing.value, donor.value);
     }
 
     private static ClassNode read(byte[] bytes) {
