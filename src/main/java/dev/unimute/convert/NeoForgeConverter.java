@@ -1248,8 +1248,24 @@ public final class NeoForgeConverter {
                                     activeRefMap, targetProjection, className, target.owner()))
                             .orElse(targetClass);
                     String member = qualified.map(MemberNamespace.QualifiedSelector::member).orElse(injection.targetMember());
+                    String mixinSelector = classEntry.substring(0, classEntry.length() - 6);
+                    // @Accessor/@Invoker 的目标写在源码命名空间里，而它要访问的字段/方法常被声明在父类上：
+                    // 名字与 owner 必须由同一张表一起给出，否则我们会在错误的类上找成员并报成成员不存在。
+                    // 收口在 MixinMemberTranslation —— at.target 的落点走的是同一个方法。
+                    boolean generated = injection.strategy() == UmIr.InjectionStrategy.ACCESSOR
+                            || injection.strategy() == UmIr.InjectionStrategy.INVOKER;
+                    if (generated) {
+                        String accessorSelector = member;
+                        MixinMemberTranslation.Outcome accessor =
+                                MixinMemberTranslation.translate(activeRefMap, mixinSelector, memberTarget, accessorSelector);
+                        accessor.gap().ifPresent(reason -> unmapped.add(new UmIr.UnmappedDeclaration(
+                                "mixinAccessor.target-yarn (" + accessorSelector + ") (" + configEntry + ")",
+                                classEntry, reason)));
+                        memberTarget = accessor.ownerInternal();
+                        member = accessor.member();
+                    }
                     RefMap.Resolved mapped =
-                            activeRefMap.resolve(classEntry.substring(0, classEntry.length() - 6), member);
+                            generated ? null : activeRefMap.resolve(mixinSelector, member);
                     if (mapped != null) {
                         member = mapped.member();
                         if (mapped.wildcard()) {
@@ -1308,12 +1324,19 @@ public final class NeoForgeConverter {
                                         + "制品自带的 refmap 里也没有它的条目，形态判不出来（我方债）："
                                         + "不能据此断言 " + targetClass + " 上没有该成员"));
                     }
+                    java.util.List<String> sliceGaps = new ArrayList<>();
+                    UmIr.Slice slice = MixinMemberTranslation.translateSlice(
+                            activeRefMap, mixinSelector, memberTarget, injection.slice(), sliceGaps);
+                    for (String gap : sliceGaps) {
+                        unmapped.add(new UmIr.UnmappedDeclaration(
+                                "mixinAt.target-yarn (" + configEntry + ")", classEntry, gap));
+                    }
                     targets.add(new UmIr.InjectionTarget(
                             memberTarget,
                             member,
                             injection.strategy(),
                             new UmIr.Origin(SOURCE_LOADER, jar.qualify(classEntry), injection.location()),
-                            injection.slice(),
+                            slice,
                             space.ir(),
                             declaredRequire));
                 }
