@@ -35,7 +35,7 @@ command -v "$PY" >/dev/null 2>&1 || { echo "MATRIX_USAGE kind=no-python" >&2; ex
 GROUP=""; SEED=""; SANDBOX="$REPO/.sandbox"; OUT="$REPO/matrix"
 MANIFEST="$REPO/scripts/corpus-1201.tsv"; COUNT=20; TIMEOUT=600; WORLD=unimute-matrix
 ENTRY_JAR=""; TOOLS_DIR=""; MOD_MAPPINGS=""; ARTIFACT_NOTE=""
-PREPARE=0; LAUNCH=1; DISTINCT=1; MC_VERSION=1.20.1
+PREPARE=0; LAUNCH=1; MC_VERSION=1.20.1
 
 usage() {
     cat >&2 <<'USAGE'
@@ -52,7 +52,6 @@ usage() {
   --mod-mappings <tiny> 模组字节 mojmap→intermediary 投影表（默认 libs/maps/mojmap-intermediary-*.tiny）
   --tools-dir <dir>    tool jar 来源（通常是 CI 的 loader-dist/lib）
   --artifact-note <s>  写进结论的产物自证（run id / artifact id / sha256）
-  --same-mod-id-twice  允许同一 mod id 的两件制品同时入组（默认不允许，见下）
   --prepare            先把 meta / assets / mappings / 世界骨架 / 工具 jar 备齐
   --no-launch          只抽样取件并写一条 UNVERIFIED(no-launch)，不启客户端
 USAGE
@@ -74,7 +73,6 @@ while [ $# -gt 0 ]; do
         --tools-dir) TOOLS_DIR=${2:-}; shift 2 ;;
         --artifact-note) ARTIFACT_NOTE=${2:-}; shift 2 ;;
         --prepare) PREPARE=1; shift ;;
-        --same-mod-id-twice) DISTINCT=0; shift ;;
         --no-launch) LAUNCH=0; shift ;;
         -h|--help) usage ;;
         *) echo "MATRIX_USAGE kind=unknown-option $1" >&2; usage ;;
@@ -130,22 +128,15 @@ if [ "$PREPARE" = "1" ]; then
     done
 fi
 
-# 抽样口径：默认**同一 mod id 只收一件**。清单里 geckolib / architectury / Patchouli / create
-# 各有 fabric 与 forge 两件同一模组的制品；不设这一条时，一组抽到两件就必然被我们自己的仲裁判
-# `MOD_ID_DUPLICATE`（那是正确的拒绝，但它让「这 20 件有没有进世界」这个问题无从回答）。
-# 要按最原始的口径（允许同 id 两件）就加 `--same-mod-id-twice`。
-
 # ---------------------------------------------------------------- 抽样 + 取件
 # 每次都清空 run/mods：上一组留下的 jar 会让「这 20 件」变成 20 件 + 别人的残留，
 # 而结论上完全看不出来（模组列表是数出来的，不是点出来的）。
 rm -rf "$SANDBOX/run/mods"
 mkdir -p "$SANDBOX/run/mods"
-echo "MATRIX_FETCH_BEGIN group=$GROUP seed=$SEED count=$COUNT distinct=$DISTINCT manifest=$MANIFEST"
-distinct_arg=()
-[ "$DISTINCT" = "1" ] && distinct_arg=(--distinct-mods)
+echo "MATRIX_FETCH_BEGIN group=$GROUP seed=$SEED count=$COUNT manifest=$MANIFEST"
 "$PY" scripts/mod-matrix-fetch.py --manifest "$MANIFEST" --group "$GROUP" --seed "$SEED" \
     --count "$COUNT" --out "$SANDBOX/run/mods" --report "$FETCH_REPORT" \
-    --cache "$SANDBOX/mod-cache" "${distinct_arg[@]}"
+    --cache "$SANDBOX/mod-cache"
 fetch_status=$?
 echo "MATRIX_FETCH_END status=$fetch_status"
 

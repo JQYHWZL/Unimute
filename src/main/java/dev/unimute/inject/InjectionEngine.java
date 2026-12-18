@@ -994,8 +994,21 @@ public final class InjectionEngine {
                 at.opcode(), at.constant()));
     }
 
-    /** {@code L<owner>;<name><descriptor>}（字段用 {@code :<descriptor>}）：只翻 owner 与 name，描述符原样。 */
-    private static Optional<String> translateTargetLiteral(String literal, TargetNameTranslation translation,
+    /**
+     * {@code L<owner>;<name><descriptor>}（字段用 {@code :<descriptor>}）：只翻 owner 与 name，描述符原样。
+     *
+     * <p><b>名字与描述符的切分只走 {@link MemberSelectorText} 这一处实现</b>。这里曾经自己切了一刀：
+     * 先找 {@code '('}、找不到再把 {@code ':'} 的位置当切点，然后用 {@code rest.substring(split)} 取描述符——
+     * 字段形态的冒号因此被留在描述符里（{@code :Z}、{@code :Lnet/minecraft/class_293;}）。那串冒号开头的
+     * 字串进了 {@code HostNameMappings#remapDescriptor}，由 ASM 的 {@code Type.getType} 抛
+     * {@code IllegalArgumentException: Invalid descriptor: :…}，一路翻成装载层的 {@code INTERNAL_DEFECT}。
+     * 现在整条尾巴交给同一个解析器，字段分支按 {@code MemberSelectorText#selectorOf} 拼回去（冒号由它重新加，
+     * 不在描述符里）。
+     *
+     * <p>包可见是为了让用例能只拿「字面量形态」当唯一变量：任何一条 {@code Lowner;name:desc} 的字面量都不许
+     * 产出冒号开头的描述符，这条判据在这层验比在装载层看崩溃便宜得多。
+     */
+    static Optional<String> translateTargetLiteral(String literal, TargetNameTranslation translation,
             String mixinInternal) {
         int ld = literal.indexOf('L');
         int semi = ld < 0 ? -1 : literal.indexOf(';', ld);
@@ -1003,15 +1016,15 @@ public final class InjectionEngine {
             return Optional.empty();
         }
         String owner = literal.substring(ld + 1, semi);
-        String rest = literal.substring(semi + 1);
-        int paren = rest.indexOf('(');
-        int colon = rest.indexOf(':');
-        int split = paren >= 0 ? paren : colon;
-        if (split <= 0) {
-            return Optional.empty();
-        }
-        String name = rest.substring(0, split);
-        String descriptor = rest.substring(split);
+        return MemberSelectorText.parse(literal.substring(semi + 1))
+                .flatMap(tail -> retargetLiteral(literal, ld, owner, tail, translation, mixinInternal));
+    }
+
+    /** {@link #translateTargetLiteral} 的第二段：拆开之后按宿主命名空间重写 owner 与 name，描述符原样接回。 */
+    private static Optional<String> retargetLiteral(String literal, int ownerStart, String owner,
+            MemberSelectorText tail, TargetNameTranslation translation, String mixinInternal) {
+        String name = tail.name();
+        String descriptor = tail.descriptor();
         String translatedOwner = switch (translation.translate(owner)) {
             case TargetNameTranslation.Outcome.Translated mapped -> mapped.internalName();
             case TargetNameTranslation.Outcome.ModOwnClass own -> own.internalName();
@@ -1024,7 +1037,8 @@ public final class InjectionEngine {
         String translatedName = translation
                 .translateMemberName(mixinInternal, translatedOwner, name, descriptor)
                 .orElse(name);
-        return Optional.of(literal.substring(0, ld) + "L" + translatedOwner + ";" + translatedName + descriptor);
+        return Optional.of(literal.substring(0, ownerStart) + "L" + translatedOwner + ";"
+                + MemberSelectorText.selectorOf(translatedName, descriptor));
     }
 
     private void parseMixin(
