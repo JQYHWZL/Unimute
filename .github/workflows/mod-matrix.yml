@@ -36,11 +36,6 @@ on:
         description: '同时跑几组（受账户并发上限约束，超了会排队）'
         required: false
         default: '10'
-      same_mod_id_twice:
-        description: '允许同一 mod id 的两件制品同时入组（默认禁止：清单里 geckolib/architectury/Patchouli/create 各有 fabric+forge 两件，抽到两件就必然自己造出 MOD_ID_DUPLICATE）'
-        type: boolean
-        required: false
-        default: false
 
 permissions:
   contents: read
@@ -211,7 +206,6 @@ jobs:
               --entry-jar "${entry:-dist/missing.jar}" \
               --tools-dir staging/loader-dist-art/lib \
               --artifact-note "$note" \
-              ${{ inputs.same_mod_id_twice && '--same-mod-id-twice' || '' }} \
               --prepare
 
       - name: Write verdict stub if the job died early
@@ -243,7 +237,7 @@ jobs:
           if-no-files-found: warn
 
   summarize:
-    needs: [matrix, plan]
+    needs: matrix
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
