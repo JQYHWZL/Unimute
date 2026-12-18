@@ -58,6 +58,47 @@ class RefusalTemplateFillTest {
     }
 
     @Test
+    void aPlaceholderTemplateWithNoFactsNeverReachesThePlayerWithBraces() {
+        // 造一条**带占位符**的模板：这才是「玩家面会不会漏 {」的真形态。
+        // 之前这条判据只能证明「已登记的模板恰好没有占位符」，那天来一条带 {mod} 的就会原样印给玩家。
+        CodeLabels.Label label = new CodeLabels.Label(
+                Refusals.DEPENDENCY_MISSING,
+                CodeLabels.Owner.MOD_DEFECT,
+                "这个模组要求 {dependency} 必须存在，而这次没有装上。",
+                "把 {dependency} 装上，或去掉这条必需依赖。",
+                "CLS-006");
+
+        RefusalViews.User user = RefusalViews.of(
+                        label, "maid__solmaid-1.1.1-1.20.1.jar", "缺依赖", "查过加载集合 1 件", Map.of())
+                .user()
+                .orElseThrow();
+
+        String text = String.join("\n", user.lines());
+        assertFalse(text.contains("{"), "玩家面绝不许出现 {…}：" + text);
+        assertEquals(3, user.lines().size(), "三段仍在（填不满退通用句，不退场）：" + text);
+        assertTrue(text.contains(RefusalTemplate.NEUTRAL_CAUSE), "原因段退到通用句：" + text);
+        assertTrue(text.contains(RefusalTemplate.ACTION_SEND_EVIDENCE), "动作段退到兜底句：" + text);
+    }
+
+    @Test
+    void aPlaceholderTemplateWithFactsNamesTheThing() {
+        CodeLabels.Label label = new CodeLabels.Label(
+                Refusals.DEPENDENCY_MISSING,
+                CodeLabels.Owner.MOD_DEFECT,
+                "这个模组要求 {dependency} 必须存在，而这次没有装上。",
+                "把 {dependency} 装上，或去掉这条必需依赖。",
+                "CLS-006");
+
+        RefusalViews.User user = RefusalViews.of(
+                        label, "maid__solmaid-1.1.1-1.20.1.jar", "缺依赖", "查过加载集合 1 件",
+                        Map.of("dependency", "touhou_little_maid"))
+                .user()
+                .orElseThrow();
+
+        assertTrue(String.join("\n", user.lines()).contains("touhou_little_maid"), user.lines().toString());
+    }
+
+    @Test
     void theRendererKeepsThreeSectionsAndLeaksNoBraces() {
         LoadRefusal refusal = new LoadRefusal(
                 Refusals.DEPENDENCY_MISSING,
