@@ -499,6 +499,22 @@ public final class CapabilityGapCodes {
          */
         HOST_INDEX_TARGET_ABSENT,
         /**
+         * 编译视图要用的映射表快照不存在（目录不在，或目录里没有那份前缀文件）。
+         *
+         * <p>归我方债（{@code LOADER_DEBT}）：编译视图是我们自己的宿主侧投影工具，映射表是它的输入；
+         * 输入不在，少的是我们那一份数据，不是模组的声明。结局是记账 + 继续，缺的那部分名字对不上。
+         */
+        COMPILE_VIEW_MAPPINGS_ABSENT,
+        /**
+         * 模组字节里引用了一个类，而我们在本加载器里解析不到它。
+         *
+         * <p>归因**两栏**：命中垫片族前缀（{@code net/fabricmc/**}、{@code net/minecraftforge/**}、
+         * {@code org/spongepowered/**} 等上游包名）是**我方债**——那些类型本该由我们提供；
+         * 其余一律 {@code unattributed}，**判成模组债之前必须先证「库清单齐全 + 嵌套层已展开」**，
+         * 否则就是把我们的视野缺口写成模组的缺陷（那条路今天已经走过一次）。
+         */
+        CLASS_REFERENCE_UNRESOLVED,
+        /**
          * 计划进仲裁时**描述符仍然是空的**：说明 L3 的回填那一步没跑完。
          *
          * <p>它记的是**我们自己流水线漏了一节**，不是模组写错了：L3 认得出该回填成什么之后就一定会有值，
@@ -807,6 +823,8 @@ public final class CapabilityGapCodes {
             Code.MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN.code(),
             Code.HOST_INDEX_PROVENANCE_MISMATCH.code(),
             Code.HOST_INDEX_TARGET_ABSENT.code(),
+            Code.COMPILE_VIEW_MAPPINGS_ABSENT.code(),
+            Code.CLASS_REFERENCE_UNRESOLVED.code(),
             Code.INJECT_PLAN_UNRESOLVED_AT_ARBITRATION.code(),
             Code.MOD_ARTIFACT_UNRESOLVED.code(),
             Code.INJECTION_NO_PLAN.code(),
@@ -981,7 +999,9 @@ public final class CapabilityGapCodes {
                 Code.REGISTRY_UNMAPPED,
                 Code.REGISTRY_VALUE_ABSENT,
                 Code.REGISTRY_VALUE_CLASS_UNSUPPORTED,
-                Code.HOST_INDEX_TARGET_ABSENT);
+                Code.HOST_INDEX_TARGET_ABSENT,
+                Code.COMPILE_VIEW_MAPPINGS_ABSENT,
+                Code.CLASS_REFERENCE_UNRESOLVED);
         put(map, Family.INDEX_SIDE, Code.HOST_INDEX_PROVENANCE_MISMATCH, Code.MOD_CLASS_NOT_PROJECTED);
         put(
                 map,
