@@ -325,6 +325,62 @@ public final class ClassReferenceSweep {
      * @param referrers       引用者（含未被加载的模组类；{@code loaded} 标出哪一种）
      * @param undefinedReason 判定「有条目但没定义」时贴出来的排除规则原文；没有就给空串
      */
+    /**
+     * 一个来源的输入：坐标 + 内容指纹 + 它提供的类型。
+     *
+     * <p>三个都要：坐标回答「在哪」，指纹回答「是不是同一份」（快照自证靠它），类型回答「提供了什么」。
+     * 只记名字的来源会让快照无法复算——同一份输入两次跑出两份报告，清单就没人敢信。
+     *
+     * @param source    来源种类
+     * @param coord     坐标：{@code library:g:a:v} / {@code mod:x.jar!/entry} / {@code nested:outer!/inner} …
+     * @param digest    该来源的内容指纹（jar 的 sha256，或类字节集合的稳定校验和）
+     * @param typeNames 这个来源提供的类型内部名
+     */
+    public record SourceInput(Source source, String coord, String digest, Set<String> typeNames) {
+        public SourceInput {
+            Objects.requireNonNull(source, "sourceInput.source");
+            Objects.requireNonNull(coord, "sourceInput.coord");
+            Objects.requireNonNull(digest, "sourceInput.digest");
+            typeNames = Set.copyOf(Objects.requireNonNull(typeNames, "sourceInput.typeNames"));
+        }
+    }
+
+    /**
+     * 把七类来源折成一张快照。
+     *
+     * <p>**输入顺序无关**：每个类型的来源列表按 (source, coord) 排序后再定指纹，所以「先装谁后装谁」
+     * 不会让清单抖动——那正是实时查加载器最大的毛病。
+     */
+    public static Snapshot snapshotOf(List<SourceInput> inputs) {
+        Objects.requireNonNull(inputs, "inputs");
+        Map<String, List<Presence>> presences = new TreeMap<>();
+        for (SourceInput input : inputs) {
+            Presence presence = new Presence(input.source(), input.coord(), input.digest());
+            for (String type : input.typeNames()) {
+                presences.computeIfAbsent(type, ignored -> new ArrayList<>()).add(presence);
+            }
+        }
+        return Snapshot.of(presences);
+    }
+
+    /** 上一次装载的结论：启动摘要与 Mod 屏读**同一个对象**（两条路径各算一份必然出两个数）。 */
+    private static volatile Result last;
+
+    /** 登记本次结论（装载结束时调一次）；同时被摘要与 Mod 屏读到。 */
+    public static void publish(Result result) {
+        last = Objects.requireNonNull(result, "result");
+    }
+
+    /** 本次运行登记过的结论；还没跑过时为空，不是「零缺类」。 */
+    public static Optional<Result> last() {
+        return Optional.ofNullable(last);
+    }
+
+    /** 用例之间清掉登记值（静态状态不许串）。 */
+    public static void reset() {
+        last = null;
+    }
+
     public static Result sweep(Snapshot snapshot, List<Referrer> referrers, String undefinedReason) {
         Objects.requireNonNull(snapshot, "snapshot");
         Objects.requireNonNull(referrers, "referrers");
