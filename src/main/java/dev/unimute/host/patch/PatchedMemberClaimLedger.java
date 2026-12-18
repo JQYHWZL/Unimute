@@ -142,7 +142,7 @@ public final class PatchedMemberClaimLedger {
     public static List<Claim> claimsFromLedger(String ledgerTsv) {
         Objects.requireNonNull(ledgerTsv, "claim.ledger");
         List<Claim> claims = new ArrayList<>();
-        String[] lines = ledgerTsv.split("\R");
+        List<String> lines = ledgerTsv.lines().toList();
         boolean headerSeen = false;
         for (String raw : lines) {
             if (raw.isBlank() || raw.startsWith("#")) {
