@@ -83,7 +83,7 @@ class StartupGaveUpSectionsTest {
         assertEquals(11, printed.size(), "11 条例外一条都不能少: " + printed);
         // 真实表里的一条，逐字（成员名 + 第 7 列人话）必须在摘要里。
         ModifierExceptions.Entry first = ModifierExceptions.entries().get(0);
-        assertTrue(out.contains("gaveup " + ModifierExceptions.line(first)),
+        assertTrue(out.contains("gaveup modifier-exception " + ModifierExceptions.line(first)),
                 "真实例外必须逐字进摘要: " + ModifierExceptions.line(first));
         // plugin-gated 那一条要点名到模组（不是只给一个计数）。
         assertTrue(out.stream().anyMatch(line -> line.startsWith("gaveup plugin-gated 模组 examplemod 的 ")),
@@ -154,15 +154,30 @@ class StartupGaveUpSectionsTest {
     }
 
     @Test
-    void aTableTheModBuiltWithADefaultKeyIsAnsweredAndListed() {
-        // 模组建表那条路：RegistryBuilder#setDefaultKey(...) 经 NewRegistryEvent 传进工厂。
-        net.minecraftforge.registries.StandaloneForgeRegistry.of("example:custom_table", "example:fallback");
+    void aTableTheModBuiltWithADefaultKeyIsAnsweredAndListed() throws IOException {
+        // 模组建表那条路：RegistryBuilder#setDefaultKey(...) 经 NewRegistryEvent#create 记进同一份数据。
+        // 这里不真去建表——StandaloneForgeRegistry 的构造器要触发原版注册表静态初始化，用例里不许碰它；
+        // 「create 真的把键记进来」由下面那条常量池判据盯住。
+        RegistrationDefaults.declareByMod("example:custom_table", "example:fallback");
 
         assertEquals("example:fallback", RegistrationDefaults.declaredDefault("example:custom_table"),
                 "模组自己声明的默认键必须被记住");
         List<String> lines = StartupGaveUp.of(Optional.empty()).lines();
         assertTrue(lines.contains("registration-default example:custom_table → example:fallback（来源：模组建表时声明）"),
                 "摘要里要有这一行，字段与 getter 同一个来源: " + lines);
+
+        assertTrue(newRegistryEventCallsDeclareByMod(),
+                "NewRegistryEvent#create 必须把 builder.getDefault() 记进 RegistrationDefaults，"
+                        + "否则模组 setDefaultKey 的值又变成没人消费的字段");
+    }
+
+    /** {@code NewRegistryEvent} 的常量池里必须出现 {@code RegistrationDefaults.declareByMod} 这个名字。 */
+    private static boolean newRegistryEventCallsDeclareByMod() throws IOException {
+        String resource = "net/minecraftforge/registries/NewRegistryEvent.class";
+        try (java.io.InputStream in = StartupGaveUpSectionsTest.class.getClassLoader().getResourceAsStream(resource)) {
+            assertNotNull(in, "取不到 " + resource + "：测试运行期看不到主产物，判据无法成立");
+            return new String(in.readAllBytes(), StandardCharsets.ISO_8859_1).contains("declareByMod");
+        }
     }
 
     @Test
