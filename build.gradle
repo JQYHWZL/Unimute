@@ -107,13 +107,15 @@ dependencies {
     compileOnly 'org.apache.commons:commons-lang3:3.12.0'
     compileOnly 'org.apache.maven:maven-artifact:3.8.5'
 
-    // night-config 与上面两个同理，但多一条理由：它**在入口 jar 的 bundled 坐标里**（scripts/runtime-libs.sh:104、
-    // entry-jar-libs-check.sh:32-33 都有锚点），模组引用它时我们要暴露那份真库，不在 src/main/java 下另写最小面。
-    // 所以这里只给编译期可见性：IConfigSpec 继承真库的 UnmodifiableConfig，没有它连签名都声明不出来。
-    // **必须 compileOnly，不许 implementation**——我们不打 nightconfig 进产物，打进去就是同一个 FQN 两份定义，
-    // 与 IEventBus 那次父子加载器各一份是同一种错。版本照 1.20.1 的 version json 取，不另挑。
-    compileOnly 'com.electronwill.night-config:core:3.6.4'
-    compileOnly 'com.electronwill.night-config:toml:3.6.4'
+    // night-config **必须随入口 jar 发**，不能像上面两个那样指望运行期已有：Forge config 垫片一族引用了 13 个
+    // night-config 类型，`IConfigSpec` 甚至 extends 真库的 `UnmodifiableConfig`；而 vanilla 1.20.1 的
+    // meta libraries 里 `*night*` 命中 0 条——「由 MC 侧运行期提供」那个前提只在装了 Forge 的客户端成立，
+    // 在我们自己的启动器里不成立（199 在真实启动上验过）。所以这两个坐标进打包集合，由宿主加载器暴露给模组。
+    //
+    // 版本照 1.20.1 的 version json 取，不另挑。同一 FQN 两份定义的风险在这里由「只发这一份」承担：
+    // scripts/runtime-libs.sh 会把这两个坐标当硬要求核对，缺一即失败。
+    implementation 'com.electronwill.night-config:core:3.6.4'
+    implementation 'com.electronwill.night-config:toml:3.6.4'
 
     // brigadier：`net.minecraftforge.client.event.RegisterClientCommandsEvent` 的签名里有
     // `com.mojang.brigadier.CommandDispatcher`，而 `libs/minecraft-1.20.1-intermediary.jar` 里没有它。
