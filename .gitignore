@@ -6,6 +6,10 @@ dist/
 # 沙箱/CI 跑完落在仓里的临时产物（glx 探针、启动复现配方）。
 # 留在树里会让每次跑完工作树都脏，而脏树最容易让人 `git add -A` 顺手提交一堆垃圾。
 .tmp-art/
+# 随机模组矩阵：`.sandbox/` 是隔离沙箱（原版 meta + 20 件模组 + 世界骨架），
+# `matrix/` 是每组的结论与日志（CI 里作为 artifact 上传，不进版本控制）。
+.sandbox/
+matrix/
 
 # Mojang 派生数据（2026-12-04 用户明令）：仓库转公开之后，按 Mojang 官方字节算出来的**版本符号表**
 # 不进版本控制，由 `scripts/fetch-mojang-inputs.sh` 现场按 `scripts/mojang-inputs.tsv` 钉住的 sha256
