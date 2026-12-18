@@ -59,7 +59,7 @@ public class ConfiguredModel {
      * {@link Builder#addModel()} 才有地方可挂。{@code builder()} 那个无参入口仍然造独立模型
      * （{@code build()} 交数组），两者不互相顶替。
      */
-    public static Builder builder(MultiPartBlockStateBuilder multipart) {
+    static Builder builder(MultiPartBlockStateBuilder multipart) {
         return new Builder(Objects.requireNonNull(multipart, "multipart"));
     }
 
