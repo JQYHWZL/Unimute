@@ -200,6 +200,9 @@ dependencies {
     //     （sha256 34d604be01282a22e502bd41e3ff2cc69eb16f809bf8f59622e6eecd2cf57c70）；
     //  3) 它改变的是**测试运行期的可见面**：落地判据是「既有用例一条都不许因此变红」——变了红说明
     //     那条用例一直在靠「类不存在」假装通过，要逐条报出来，不许改断言盖住。
+    // brigadier：`CommandRegisterHookTest` 要真的拿到 CommandDispatcher 实例（反射绕不开运行期缺类）。
+    // 与 compileOnly 那条同坐标；只进测试面，不进发行件。
+    testImplementation 'com.mojang:brigadier:1.1.8'
     testImplementation files('libs/minecraft-1.20.1-intermediary.jar')
 
     // 上面那份 jar 一进运行期，原版类的 `<clinit>` 就会去取 logger：`com.mojang.logging.LogUtils` 返回
