@@ -55,9 +55,11 @@ public final class StaticCheckRunner {
             failOnParseErrors(diagnostics, javaFiles);
             Trees trees = Trees.instance(task);
             RuleScanner.SealedIndex sealedIndex = RuleScanner.SealedIndex.of(units);
+            // SC010 需要「这个名字在别的包是不是也有一个 public 类」——只有把全部单元放在一起才看得出来。
+            PublicTypeIndex publicTypes = PublicTypeIndex.of(units);
             List<Finding> findings = new ArrayList<>();
             for (CompilationUnitTree unit : units) {
-                findings.addAll(RuleScanner.scan(unit, trees, displayName(unit), sealedIndex));
+                findings.addAll(RuleScanner.scan(unit, trees, displayName(unit), sealedIndex, publicTypes));
             }
             findings.sort(Comparator.comparing(Finding::file)
                     .thenComparingLong(Finding::line)
