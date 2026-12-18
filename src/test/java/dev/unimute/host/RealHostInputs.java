@@ -109,6 +109,11 @@ final class RealHostInputs {
         return libraries().resolve(MIXIN_RELATIVE);
     }
 
+    /** 「客户端 jar + 映射表 + 混入包」（{@code UnsupportedShimBoundaryTest}）。 */
+    static void requireWithMixin() {
+        requireInputs(clientJar(), mappings(), mixinJar());
+    }
+
     /** 只要「客户端 jar + 映射表」两样（四个类用它）。 */
     static void require() {
         requireInputs(clientJar(), mappings());
