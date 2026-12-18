@@ -47,7 +47,17 @@ public final class ForgeVanillaPatchTable {
         /** 真补在原版类上的方法：体来自补丁后的原版字节。 */
         PATCHED_MEMBER,
         /** 上游以接口 default 提供、原版类里没有这一行：体必须照接口 default 抄。 */
-        INTERFACE_DEFAULT
+        INTERFACE_DEFAULT,
+        /**
+         * 真补在原版类上的<b>字段</b>：没有方法体可搬，要落的只是「这个名字 + 这个描述符 + 上游那份访问标志」。
+         *
+         * <p><b>为什么单独一档而不是并进 {@link #PATCHED_MEMBER}</b>：字段没有体，装配失败的原因也只有两种
+         * （表里没有 / 目标类不含），与「方法体搬不动」是两回事；并且字段的判据天生是
+         * <b>名字 + 描述符</b>成对——只按名字取会命中同名的另一条重载或另一个类型的字段，
+         * 那正是 173 那次 {@code Ambiguous} 的形态。单独一档之后，构造器可以强制「这一档的成员必须全是字段」，
+         * 把「字段行里混进一条方法」变成建表即失败，而不是等到装配时才落错。
+         */
+        PATCHED_FIELD
     }
 
     /**
@@ -92,6 +102,16 @@ public final class ForgeVanillaPatchTable {
             }
             members = copy;
             Objects.requireNonNull(kind, "patch.entry.kind");
+            if (kind == Kind.PATCHED_FIELD) {
+                for (ClassPatchAppender.Member member : members) {
+                    if (member.isMethod()) {
+                        throw new IllegalArgumentException(targetClass + " 标成字段补丁，成员里却有一条方法 "
+                                + member.name() + member.descriptor()
+                                + "：这一档只回答「原版类要长一个字段」，方法的体从哪来是另一件事；"
+                                + "混着放会让「字段已落、方法没落」看起来像一行整体成功");
+                    }
+                }
+            }
             declaredBy = requireText(declaredBy, "patch.entry.declaredBy");
             upstreamEvidence = requireText(upstreamEvidence, "patch.entry.upstreamEvidence");
             vanillaEvidence = requireText(vanillaEvidence, "patch.entry.vanillaEvidence");
@@ -116,12 +136,23 @@ public final class ForgeVanillaPatchTable {
      */
     public static List<ClassPatchAppender.Member> membersOf(String targetInternalName) {
         Objects.requireNonNull(targetInternalName, "patch.lookup.internalName");
+        List<ClassPatchAppender.Member> members = new ArrayList<>();
+        for (Entry entry : rowsFor(targetInternalName)) {
+            members.addAll(entry.members());
+        }
+        return List.copyOf(members);
+    }
+
+    /** 某个目标类在表里的全部行，顺序与表一致；表里没有这个类时是空表。 */
+    static List<Entry> rowsFor(String targetInternalName) {
+        Objects.requireNonNull(targetInternalName, "patch.rows.internalName");
+        List<Entry> rows = new ArrayList<>();
         for (Entry entry : ENTRIES) {
             if (entry.targetClass().equals(targetInternalName)) {
-                return entry.members();
+                rows.add(entry);
             }
         }
-        return List.of();
+        return List.copyOf(rows);
     }
 
     /**
@@ -140,10 +171,54 @@ public final class ForgeVanillaPatchTable {
         Objects.requireNonNull(targetInternalName, "patch.apply.internalName");
         Objects.requireNonNull(vanillaBytes, "patch.apply.vanillaBytes");
         Objects.requireNonNull(donors, "patch.apply.donors");
-        for (Entry entry : ENTRIES) {
-            if (!entry.targetClass().equals(targetInternalName)) {
-                continue;
+        List<Entry> rows = rowsFor(targetInternalName);
+        if (rows.isEmpty()) {
+            return new ClassPatchAppender.Result(
+                    vanillaBytes, "", "", "表里没有 " + targetInternalName + "，不改这份字节", true);
+        }
+        return applyRows(rows, vanillaBytes, donors);
+    }
+
+    /**
+     * 按行装配同一个目标类的全部补丁：<b>每一行都要落地，不许只取第一行</b>。
+     *
+     * <p><b>为什么必须逐行装配</b>：一个原版类可以同时需要两种形态的成员（接口 default 的方法 + 补丁自己加的
+     * 字段），表按「目标类 + 声明方」分行写。只取第一条匹配行时，后一行的成员会被<b>静默丢掉</b>——
+     * 类照常定义、模组那条调用/那次字段访问在运行期失败，而日志里只有「这个类被补过」。
+     *
+     * <p><b>两行要落同一个成员时显式失败</b>：那说明表写错了（同一目标类下「名字 + 描述符」只该有一行负责），
+     * 先到者胜会让「落的是谁的实现」取决于建表顺序——与确定性同族的问题，不在这里放过。
+     *
+     * @param rows   同一目标类的全部行，顺序与表一致
+     * @param start  定义前的原始字节
+     * @param donors 来源类字节的提供方；取不到返回 null
+     * @return 补完的字节，或带码拒绝，或显式的跳过
+     */
+    static ClassPatchAppender.Result applyRows(
+            List<Entry> rows, byte[] start, java.util.function.Function<String, byte[]> donors) {
+        Objects.requireNonNull(rows, "patch.rows");
+        Objects.requireNonNull(start, "patch.rows.start");
+        Objects.requireNonNull(donors, "patch.rows.donors");
+        if (rows.isEmpty()) {
+            throw new IllegalArgumentException("applyRows 收到了空行表：调用方应当在表里没有这个类时直接原样返回");
+        }
+        java.util.Map<String, String> owner = new java.util.LinkedHashMap<>();
+        for (Entry entry : rows) {
+            for (ClassPatchAppender.Member member : entry.members()) {
+                String key = member.name() + member.descriptor();
+                String previous = owner.putIfAbsent(
+                        key, entry.targetClass() + "@" + entry.declaredBy());
+                if (previous != null) {
+                    throw new IllegalStateException("补丁表里 " + entry.targetClass() + " 的同一成员 " + key
+                            + " 被两行同时声明（" + previous + " 与 " + entry.targetClass() + "@"
+                            + entry.declaredBy() + "）：先到者胜会让落地的是谁的实现取决于建表顺序");
+                }
             }
+        }
+        byte[] current = start;
+        List<String> sites = new ArrayList<>();
+        List<String> details = new ArrayList<>();
+        for (Entry entry : rows) {
             byte[] donor = donors.apply(entry.donorClass());
             if (donor == null) {
                 return ClassPatchAppender.Result.refused(dev.unimute.inject.LedgerCodes.CLIENT_RENDER_TYPE_PATCH_ABSENT,
@@ -152,9 +227,17 @@ public final class ForgeVanillaPatchTable {
                                 + "不补的话模组对它的调用会在运行期变成 NoSuchMethodError，"
                                 + "而日志里长得像模组的错");
             }
-            return ClassPatchAppender.apply(vanillaBytes, donor, entry.members());
+            ClassPatchAppender.Result result = ClassPatchAppender.apply(current, donor, entry.members());
+            if (!result.applied()) {
+                // 拒绝与「已经是补丁后形态」都原样交给调用方：首次定义一个类时出现跳过，说明这一行的成员
+                // 本就在原版字节里（表写错了）或上一行已经落过（上面那条冲突判据会先拦），两处都要响。
+                return result;
+            }
+            current = result.bytes();
+            sites.add(result.site());
+            details.add(entry.officialName() + "：" + result.detail());
         }
-        return new ClassPatchAppender.Result(vanillaBytes, "", "", "表里没有 " + targetInternalName + "，不改这份字节", true);
+        return new ClassPatchAppender.Result(current, String.join(";", sites), "", String.join("；", details), false);
     }
 
     /** 表里所有目标类内部名，顺序稳定。 */
@@ -345,6 +428,21 @@ public final class ForgeVanillaPatchTable {
                         vanillaJar + " 里 class_47 的字段只有 field_44881/field_923/field_44490/field_927，"
                                 + "方法表里 queriedLootTableId、getQueriedLootTableId、setQueriedLootTableId "
                                 + "三样命中 0 条（整个类里没有任何名字含 Queried）"),
+                new Entry(
+                        "net/minecraft/class_1657",
+                        "net.minecraft.world.entity.player.Player",
+                        dev.unimute.host.patch.ProgrammaticDonors.PLAYER_FORCED_POSE,
+                        List.of(new ClassPatchAppender.Member(
+                                "forcedPose", "Lnet/minecraft/class_4050;")),
+                        Kind.PATCHED_FIELD,
+                        "net/minecraft/class_1657",
+                        "Forge 47.4.28 给 Player 补了 private net.minecraft.world.entity.Pose forcedPose"
+                                + "（forge-1.20.1-47.4.28-client.jar 里 net/minecraft/world/entity/player/Player"
+                                + " 的字段表，javap -p 实读；它与 setForcedPose/getForcedPose 同属一处补丁，"
+                                + "字段是那两条方法的状态载体），原版 class_1657 没有这一行",
+                        vanillaJar + " 里 class_1657 的字段表按名字搜 forcedPose 命中 0 条（javap -p 实读）；"
+                                + "类里唯一的 Pose 形态字段是 static final Map field_18134，"
+                                + "不是实例上的 Pose"),
                 new Entry(
                         "net/minecraft/class_4095",
                         "net.minecraft.world.entity.ai.Brain",
