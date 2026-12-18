@@ -662,9 +662,16 @@ public final class SourceJar {
      * @param entry 相对当前视图的条目名，如 {@code com/example/Foo.class}
      */
     public boolean has(String entry) {
-        if (entry == null || entry.isBlank()) {
-            return false;
-        }
+        // 空/空白不是「制品里没有这个条目」，而是「调用方给了一个查不了的名字」。用 Optional 表达这种缺席，
+        // 而不是一个返回默认值的早退分支：分支写法会把「查不了」与「查到了没有」压成同一个 false。
+        return java.util.Optional.ofNullable(entry)
+                .filter(name -> !name.isBlank())
+                .map(this::present)
+                .orElse(false);
+    }
+
+    /** {@link #has(String)} 的实体：名字已确认非空，只看制品里有没有。 */
+    private boolean present(String entry) {
         String exact = base + entry;
         if (entries.containsKey(exact)) {
             return true;
