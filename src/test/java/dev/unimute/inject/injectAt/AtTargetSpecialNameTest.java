@@ -49,6 +49,38 @@ class AtTargetSpecialNameTest {
     }
 
     @Test
+    void theRefmapKeyFormWithoutOwnerIsAccepted() {
+        AtTarget bare = AtTarget.parse("<init>")
+                .orElseThrow(() -> new AssertionError("refmap 的键可以是裸 \"<init>\"，不许拒"));
+        assertEquals("", bare.owner(), "无 owner 形态：owner 就是空");
+        assertEquals("<init>", bare.name());
+        assertEquals("", bare.descriptor());
+
+        AtTarget withDescriptor = AtTarget.parse("<init>()V")
+                .orElseThrow(() -> new AssertionError("refmap 的键也可以是 \"<init>()V\""));
+        assertEquals("<init>", withDescriptor.name());
+        assertEquals("()V", withDescriptor.descriptor());
+        assertEquals("<init>()V", withDescriptor.describe(), "无 owner 时 describe 不带 L…; 前缀");
+    }
+
+    @Test
+    void theRefmapValueFormWithOwnerIsAccepted() {
+        AtTarget value = AtTarget.parse("Lnet/minecraft/class_1792;<init>(Lnet/minecraft/class_1793;)V")
+                .orElseThrow(() -> new AssertionError("refmap 的值形态一直合法"));
+
+        assertEquals("net/minecraft/class_1792", value.owner());
+        assertEquals("<init>", value.name());
+        assertEquals("(Lnet/minecraft/class_1793;)V", value.descriptor());
+        assertEquals("Lnet/minecraft/class_1792;<init>(Lnet/minecraft/class_1793;)V", value.describe());
+    }
+
+    @Test
+    void aBareOrdinaryNameIsNotAnAtTarget() {
+        assertTrue(AtTarget.parse("tick()V").isEmpty(),
+                "无 owner 的形态只对 <init>/<clinit> 成立；tick()V 是选择器，不是 @At 目标");
+    }
+
+    @Test
     void anIllegalNameIsStillRefused() {
         assertTrue(AtTarget.parse("Lnet/minecraft/class_1;bad name()V").isEmpty(),
                 "含空格的名字不是合法 JVM 名，必须仍然拒");
