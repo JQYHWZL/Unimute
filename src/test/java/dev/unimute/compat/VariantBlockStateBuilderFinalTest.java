@@ -1,4 +1,4 @@
-package dev.unimute.client;
+package dev.unimute.compat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -60,7 +60,7 @@ class VariantBlockStateBuilderFinalTest {
     @Test
     void theJudgementCanSeeFinalAtAll() throws Exception {
         MethodFacts control = methodsOf("test",
-                "dev/unimute/client/VariantBlockStateBuilderFinalTest$FinalControl")
+                "dev/unimute/compat/VariantBlockStateBuilderFinalTest$FinalControl")
                 .stream()
                 .filter(m -> m.name().equals("finalMethod"))
                 .findFirst()
