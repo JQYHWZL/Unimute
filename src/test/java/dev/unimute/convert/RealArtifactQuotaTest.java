@@ -4,10 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import dev.unimute.corpus.RealCorpus;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.zip.ZipFile;
@@ -16,15 +15,15 @@ import org.junit.jupiter.api.Test;
 /**
  * 真实大制品必须能进得来：配额是按真实语料的画像定的，不是按想象定的。
  *
- * <p>语料在仓库外（{@code ~/.capy/work/r13/corpus/}，13 个 Modrinth 下载件，含四个大制品），
- * 不提交进仓库；目录不在时用 {@code assumeTrue} 带着路径跳过，不静默通过。
+ * <p>语料在仓库外（{@code scripts/corpus-1201.tsv} 那 45 件 1.20.1 制品，含四个大制品），不提交进仓库；
+ * 目录由 {@code UNIMUTE_MC_CORPUS_1_20_1} 指（CI 的 {@code mc-inputs} 导出）。
+ * **缺语料直接失败，不跳过**：CI 一定会把它落盘，这里缺席只可能是环境被改坏了（UNIM-204 G-1）。
  *
  * <p>这一条钉住的是我们自己的回归：条目数上限曾是 5000，四个真实大模组（Steam n Rails 24524 条、
  * create-fabric 13334 条、create 12338 条、女仆 5124 条）因此被整个拒收，而它们本身完全合法。
  */
 class RealArtifactQuotaTest {
 
-    private static final Path CORPUS = Path.of(System.getProperty("user.home"), ".capy", "work", "r13", "corpus");
 
     /** 改动前的条目数上限：用来证明这四个制品的拒收确实来自我们的旧配额，而不是制品本身。 */
     private static final int FORMER_MAX_ENTRY_COUNT = 5000;
@@ -38,13 +37,9 @@ class RealArtifactQuotaTest {
 
     @Test
     void everyRealArtifactInTheCorpusOpensUnderTheNewQuotas() throws IOException {
-        assumeTrue(Files.isDirectory(CORPUS), "真实语料目录不在本机，跳过（路径: " + CORPUS + "）");
-
-        List<Path> jars;
-        try (var walk = Files.walk(CORPUS)) {
-            jars = walk.filter(path -> path.toString().endsWith(".jar")).sorted().toList();
-        }
-        assumeTrue(jars.size() >= 4, "真实语料不完整，跳过（找到 " + jars.size() + " 个 jar）");
+        Path corpus = RealCorpus.require1201();
+        List<Path> jars = RealCorpus.jars(corpus);
+        assertTrue(jars.size() >= 4, "1.20.1 语料至少要有 4 件，实际找到 " + jars.size() + " 个 jar（目录: " + corpus + "）");
 
         for (Path jar : jars) {
             SourceJar.Outcome outcome = SourceJar.read(jar);
@@ -67,16 +62,10 @@ class RealArtifactQuotaTest {
 
     @Test
     void theFourLargeArtifactsThatTheFormerEntryCapRejectedNowPass() throws IOException {
-        assumeTrue(Files.isDirectory(CORPUS), "真实语料目录不在本机，跳过（路径: " + CORPUS + "）");
+        Path corpus = RealCorpus.require1201();
 
         for (String fileName : LARGE_ARTIFACTS) {
-            Path jar;
-            try (var walk = Files.walk(CORPUS)) {
-                jar = walk.filter(path -> path.getFileName().toString().equals(fileName))
-                        .findFirst()
-                        .orElse(null);
-            }
-            assumeTrue(jar != null, "语料缺少 " + fileName + "，跳过");
+            Path jar = RealCorpus.requireArtifact(corpus, fileName);
 
             long count = allEntryCount(jar);
             assertTrue(

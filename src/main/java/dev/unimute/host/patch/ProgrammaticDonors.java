@@ -166,9 +166,25 @@ public final class ProgrammaticDonors {
     static final String CAPABILITY_LAZY = "Lnet/minecraftforge/common/util/LazyOptional;";
     static final String PROVIDER_OWNER = "net/minecraftforge/common/capabilities/ICapabilityProvider";
 
+    /** 目标原版类内部名：{@code Player}（{@code class_1657}）。 */
+    static final String PLAYER_TARGET = "net/minecraft/class_1657";
+
+    /**
+     * 字段补丁的 donor 标签，与 {@code ForgeVanillaPatchTable} 该行的 {@code donorClass()} 逐字一致。
+     *
+     * <p><b>这一档的 donor 里只有字段、没有方法体</b>：上游补的是
+     * {@code private net.minecraft.world.entity.Pose forcedPose}，字段没有体可搬，
+     * 装配就是把「名字 + 描述符 + 上游那份访问标志」照抄到目标类上。
+     */
+    public static final String PLAYER_FORCED_POSE = "dev/unimute/patch/donor/PlayerForcedPoseDonor";
+
+    /** 上游那个字段的名字与描述符（{@code net.minecraft.world.entity.Pose} ↔ {@code class_4050}）。 */
+    static final String FORCED_POSE = "forcedPose";
+    static final String FORCED_POSE_DESCRIPTOR = "Lnet/minecraft/class_4050;";
+
     private static final List<String> LABELS = List.of(
             ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ARGUMENT_TYPE_INFOS,
-            SERVER_TICK_TIME, HOPPER_LAST_UPDATE,
+            SERVER_TICK_TIME, HOPPER_LAST_UPDATE, PLAYER_FORCED_POSE,
             CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK);
 
     private ProgrammaticDonors() {}
@@ -202,6 +218,9 @@ public final class ProgrammaticDonors {
         }
         if (HOPPER_LAST_UPDATE.equals(label)) {
             return Optional.of(hopperLastUpdateTime());
+        }
+        if (PLAYER_FORCED_POSE.equals(label)) {
+            return Optional.of(playerForcedPose());
         }
         if (CAPABILITY_ENTITY.equals(label)) {
             return Optional.of(capabilityDonor(CAPABILITY_ENTITY, "forEntity"));
@@ -494,6 +513,22 @@ public final class ProgrammaticDonors {
         method.visitInsn(Opcodes.LRETURN);
         method.visitMaxs(0, 0);
         method.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /**
+     * 字段补丁 donor：只声明上游那个字段，不声明任何方法。
+     *
+     * <p>访问标志照上游那份字节抄（{@code private}）：落地后原版类上多出来的就是这个形态。
+     * 这份 donor 里没有任何方法，是**有意**的——字段行的判据只有「名字 + 描述符 + 访问标志」，
+     * 多写一条方法只会让这一行的失败原因变成两件事。
+     */
+    static byte[] playerForcedPose() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                PLAYER_FORCED_POSE, null, "java/lang/Object", null);
+        writer.visitField(Opcodes.ACC_PRIVATE, FORCED_POSE, FORCED_POSE_DESCRIPTOR, null, null).visitEnd();
         writer.visitEnd();
         return writer.toByteArray();
     }
