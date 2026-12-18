@@ -4416,5 +4416,17 @@
     "changed" : [ "contracts/test-ratchet.json" ],
     "removed" : [ ],
     "reason" : "CLS-016 新增两个测试包并登记既有累积：变更 contracts/test-ratchet.json——dev/unimute/client（3 文件 / 7 条用例）与 dev/unimute/common（1 文件 / 1 条用例）是本批新出现的包，棘轮里没有键就没有守卫，落地即「第四种状态」，所以先由生成器把它们写进登记表；同笔按实测登记 inject 与 preflight/version 两包随前几笔合入的累积。新增 0、变更 1、移除 0。"
+  }, {
+    "seq" : 401,
+    "version" : "1.2.428",
+    "manifestSha256" : "f3a5b012f69ea6429b342a4d97390800fd42824ac497887b5f2fafd10ad6f7d5",
+    "anchorSha256" : "0e51525bd8e512548e9ff7e3a35a2665e3f705065dbeffc40cbbc1757d1a20c2",
+    "previousEntrySha256" : "d53c3bee86dcb07328b59df3ae31052c98bfac68a1326a039abfd11cd3626c04",
+    "commit" : "ad2c3f32c62c61e71c2370cb4ca83aaba722ac40",
+    "parentCommit" : "1c55ed651e581e0982ff86c7c3b730d1187a56e1",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "CLS-016 并入 #905 并重生成棘轮：变更 contracts/test-ratchet.json——新增测试包 dev/unimute/server（1 文件 / 1 条用例，TimeTracker#trackEnd 的 null 分支），棘轮里没有键就没有守卫；同笔按实测登记本批其余几笔带进来的用例名。新增 0、变更 1、移除 0。"
   } ]
 }
