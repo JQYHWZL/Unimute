@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.net.URL;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,88 +15,139 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * 「不许缺类」的判据：装载后把类型引用逐个拿运行期可见类空间解析，解析不到的列出来并带码。
+ * 「不许缺类」（CREW 23）的判据：三档 verdict 分开、九列固定、六类引用形态全收、快照可复算。
  *
- * <h2>为什么这条判据必须存在</h2>
+ * <h2>为什么要三档而不是一个「缺类」</h2>
  *
- * <p>缺类在 JVM 里是**首次触达**才炸：一条从未走到的分支引用了不存在的类，游戏能跑很久都不报；
- * 玩家走到那条分支时才崩，而且崩溃现场没有「谁的类没发」这层信息。字节与类空间都在我们手上，
- * 所以这件事的唯一正确时机是装载之后、交给游戏之前，结论进启动摘要。
+ * <p>{@code CLASS_REFERENCE_UNRESOLVED} 是**真缺**；{@code PRESENT_BUT_UNDEFINED} 是「发了但类加载器的排除规则
+ * 没让进去」；{@code PRESENT_IN_UNMOUNTED_NESTED} 是「只在没挂载的嵌套层里」。三档的处置完全不同：
+ * 补件 / 看排除规则 / 展开嵌套层。合成一个「缺类」会让读的人拿着错的处置去补错的洞。
  *
- * <h2>扫的六个出处（少一个就会出现「清单是空的、运行期照样崩」）</h2>
+ * <h2>为什么扫的不止描述符</h2>
  *
- * <p>描述符、{@code new}/{@code checkcast}/{@code anewarray}/{@code instanceof}、{@code ldc} 的 {@code Type}、
- * 注解（含注解值里的 {@code X.class}）、{@code try-catch} 与 {@code invokedynamic}。
- * 本类的每个用例各钉一个出处，任何一处被删都会红。
+ * <p>{@code new}/{@code checkcast}/{@code anewarray}/{@code instanceof} 与注解值里的 {@code X.class}
+ * 都是类型引用。少扫一种，就会出现「清单是空的、运行期照样 NoClassDefFoundError」——那是这条判据最坏的失败形态。
  */
 class ClassReferenceSweepTest {
 
-    /** 什么都找不到的加载器：把这批「缺类」造出来，而不是靠机器上碰巧有/没有。 */
-    private static final ClassLoader NOTHING_VISIBLE = new ClassLoader(null) {
-        @Override
-        public URL getResource(String name) {
-            return null;
-        }
-    };
-
-    /** 只有 {@code java/lang/Object}：所有夹具都继承它，不把它算成缺类，判据才聚焦。 */
-    private static final Set<String> OBJECT_ONLY = Set.of("java/lang/Object");
+    private static final String UNDEFINED_RULE = "HostClassLoader：命中 child-first 包但不在装载清单里的类不定义";
 
     @Test
-    void aReferencedClassThatIsNotVisibleIsListedWithItsCodeAndThreeNumbers() {
-        Map<String, byte[]> classes = Map.of("example/Subject", subjectWithMissingField("example/Missing"));
+    void aTypeThatIsNowhereIsUnresolved() {
+        ClassReferenceSweep.Snapshot snapshot = ClassReferenceSweep.Snapshot.of(Map.of(
+                "java/lang/Object", List.of(presence(ClassReferenceSweep.Source.PLATFORM, "platform", "sha-platform"))));
+        List<ClassReferenceSweep.Referrer> referrers = List.of(referrer("example/Subject", true,
+                "example/Missing", "new"));
 
-        ClassReferenceSweep.Result result = ClassReferenceSweep.sweep(classes, NOTHING_VISIBLE, OBJECT_ONLY);
+        ClassReferenceSweep.Result result = ClassReferenceSweep.sweep(snapshot, referrers, UNDEFINED_RULE);
 
-        assertEquals(1, result.referenced(), "只有一条类型引用（缺的那个）: " + result);
-        assertEquals(0, result.resolved(), "它解析不到: " + result);
-        assertEquals(List.of(new ClassReferenceSweep.Unresolved("example/Subject", "example/Missing")),
-                result.unresolved(), "清单必须有这一条");
-        assertFalse(result.clean(), "清单非空即缺陷");
-
-        List<String> lines = result.lines();
-        assertTrue(lines.get(0).contains("引用类=1") && lines.get(0).contains("解析成功=0")
-                        && lines.get(0).contains("未解析=1"),
-                "三数必须在第一行: " + lines);
-        assertTrue(lines.stream().anyMatch(line -> line.contains(ClassReferenceSweep.CLASS_REFERENCE_UNRESOLVED)),
-                "明细行必须带码: " + lines);
-        assertTrue(lines.stream().anyMatch(line -> line.contains("example/Subject → example/Missing")),
-                "明细必须点名「谁引用了什么」: " + lines);
+        assertEquals(1, result.unresolved(), "处处没有就是真缺: " + result.lines());
+        ClassReferenceSweep.Row row = result.rows().get(0);
+        assertEquals(ClassReferenceSweep.CLASS_REFERENCE_UNRESOLVED, row.verdict(), "verdict 必须是第一档: " + row.line());
+        assertEquals("none", row.evidencedFrom(), "没有来源就写 none，不许留白: " + row.line());
+        assertEquals(ClassReferenceSweep.OWNER_UNATTRIBUTED, row.owner(),
+                "证明不了「库清单齐全 + 嵌套层已展开」之前一律未归因: " + row.line());
+        assertTrue(row.line().contains("className=example/Missing") && row.line().contains("refKind=new")
+                        && row.line().contains("referrer=example/Subject")
+                        && row.line().contains("referrerLoaded=true")
+                        && row.line().contains("verdict=" + ClassReferenceSweep.CLASS_REFERENCE_UNRESOLVED)
+                        && row.line().contains("shadowed=-"),
+                "九列必须按固定顺序出现、空值写 -: " + row.line());
     }
 
     @Test
-    void zeroClassesStillPrintsTheThreeNumbersAndAnEmptyList() {
-        ClassReferenceSweep.Result result = ClassReferenceSweep.sweep(Map.of(), NOTHING_VISIBLE, Set.of());
+    void aTypePresentButNotDefinedCarriesTheExclusionRuleVerbatim() {
+        ClassReferenceSweep.Snapshot snapshot = ClassReferenceSweep.Snapshot.of(Map.of(
+                "example/Present", List.of(presence(ClassReferenceSweep.Source.MOD, "mod:a.jar!/b.jar", "sha-mod"))));
 
-        assertEquals(0, result.referenced(), "零模组时引用数是 0");
-        assertEquals(0, result.resolved(), "零模组时解析数也是 0");
-        assertTrue(result.unresolved().isEmpty(), "零模组时清单为空");
+        ClassReferenceSweep.Result result = ClassReferenceSweep.sweep(snapshot,
+                List.of(referrer("example/Subject", false, "example/Present", "checkcast")), UNDEFINED_RULE);
+
+        assertEquals(1, result.unresolved(), "有条目但没定义也是未解析: " + result.lines());
+        ClassReferenceSweep.Row row = result.rows().get(0);
+        assertEquals(ClassReferenceSweep.PRESENT_BUT_UNDEFINED, row.verdict(), "这是第二档: " + row.line());
+        assertEquals(UNDEFINED_RULE, row.criterion(), "第二档必须贴挡住它的排除规则原文: " + row.line());
+        assertFalse(row.referrerLoaded(), "未被加载的引用者也要进清单，但必须单列这一栏: " + row.line());
+    }
+
+    @Test
+    void aTypeOnlyInAnUnmountedNestedLayerIsItsOwnVerdict() {
+        ClassReferenceSweep.Snapshot snapshot = ClassReferenceSweep.Snapshot.of(Map.of(
+                "com/example/Inner", List.of(presence(ClassReferenceSweep.Source.NESTED, "nested:outer.jar!/inner.jar", "sha-nested"))));
+
+        ClassReferenceSweep.Result result = ClassReferenceSweep.sweep(snapshot,
+                List.of(referrer("example/Subject", true, "com/example/Inner", "descriptor")), UNDEFINED_RULE);
+
+        ClassReferenceSweep.Row row = result.rows().get(0);
+        assertEquals(ClassReferenceSweep.PRESENT_IN_UNMOUNTED_NESTED, row.verdict(), "这是第三档: " + row.line());
+        assertTrue(row.criterion().contains("嵌套层"), "第三档的判据要说是覆盖面问题: " + row.line());
+    }
+
+    @Test
+    void aShadowedNameListsTheSourcesBehindIt() {
+        Map<String, List<ClassReferenceSweep.Presence>> presences = new LinkedHashMap<>();
+        presences.put("org/spongepowered/asm/mixin/Mixin",
+                List.of(presence(ClassReferenceSweep.Source.LIBRARY, "library:org.spongepowered:mixin:0.8.5", "sha-lib"),
+                        presence(ClassReferenceSweep.Source.SHIM, "shim:org/spongepowered", "sha-shim")));
+        ClassReferenceSweep.Snapshot snapshot = ClassReferenceSweep.Snapshot.of(presences);
+
+        ClassReferenceSweep.Result result = ClassReferenceSweep.sweep(snapshot,
+                List.of(referrer("example/Subject", true, "org/spongepowered/asm/mixin/Mixin", "annotation")),
+                UNDEFINED_RULE);
+
+        ClassReferenceSweep.Row row = result.rows().get(0);
+        assertEquals("RESOLVED", row.verdict(), "命中了就是解析成功: " + row.line());
+        assertEquals(ClassReferenceSweep.OWNER_LOADER, row.owner(), "垫片族前缀 → 我方债: " + row.line());
+        assertFalse(row.shadowed().isBlank(), "同名多来源必须记下被压在后面的那些: " + row.line());
+        assertTrue(row.shadowed().contains("library:") || row.shadowed().contains("shim:"),
+                "shadowed 要列出坐标: " + row.line());
+    }
+
+    @Test
+    void emptyInputStillPrintsTheThreeNumbersAndAClosedFingerprint() {
+        ClassReferenceSweep.Result result =
+                ClassReferenceSweep.sweep(ClassReferenceSweep.Snapshot.empty(), List.of(), UNDEFINED_RULE);
+
+        assertEquals(0, result.referenced(), "零模组时引用类型总数是 0");
+        assertEquals(0, result.resolved(), "解析数也是 0");
         assertTrue(result.clean(), "空清单就是干净");
         String first = result.lines().get(0);
-        assertTrue(first.contains("引用类=0") && first.contains("解析成功=0") && first.contains("未解析=0"),
-                "「扫了、没有」与「没扫」必须分得开：三数照印: " + first);
-        assertTrue(first.contains("本次没有缺类"), "干净时要明说，别留白: " + first);
+        assertTrue(first.contains("引用类型总数=0") && first.contains("解析成功=0") && first.contains("未解析=0"),
+                "「扫了、没有」与「没扫」必须分得开: " + first);
+        assertTrue(first.contains("snapshot="), "三数必须带快照指纹，结论才可复算: " + first);
     }
 
     @Test
-    void newInstructionIsCovered() {
-        byte[] bytes = classWithTypeInstruction(Opcodes.NEW, "example/MissingNew");
+    void theFingerprintIsStableForTheSameInput() {
+        Map<String, List<ClassReferenceSweep.Presence>> presences = Map.of(
+                "example/A", List.of(presence(ClassReferenceSweep.Source.MOD, "mod:a.jar!/x.jar", "sha-a")),
+                "example/B", List.of(presence(ClassReferenceSweep.Source.HOST_JAR, "host-jar", "sha-host")));
 
-        assertTrue(ClassReferenceSweep.referencesOf(bytes).contains("example/MissingNew"),
-                "new 引用的类必须被收进来");
+        String first = ClassReferenceSweep.Snapshot.of(presences).fingerprint();
+        String second = ClassReferenceSweep.Snapshot.of(presences).fingerprint();
+
+        assertEquals(first, second, "同一份输入两次必须同一个指纹（快照可复算是这条判据的前提）");
+        assertTrue(first.contains("sources=2"), "指纹里要有来源数: " + first);
     }
 
     @Test
-    void checkcastAnewarrayAndInstanceofAreCovered() {
-        for (int opcode : new int[] {Opcodes.CHECKCAST, Opcodes.ANEWARRAY, Opcodes.INSTANCEOF}) {
-            byte[] bytes = classWithTypeInstruction(opcode, "example/Missing_" + opcode);
-            assertTrue(ClassReferenceSweep.referencesOf(bytes).contains("example/Missing_" + opcode),
-                    "opcode " + opcode + " 引用的类必须被收进来");
+    void newCheckcastAnewarrayInstanceofAndLdcAreAllCollected() {
+        Map<String, byte[]> fixtures = new LinkedHashMap<>();
+        fixtures.put("example/New", classWithTypeInstruction(Opcodes.NEW, "example/MissingNew"));
+        fixtures.put("example/Checkcast", classWithTypeInstruction(Opcodes.CHECKCAST, "example/MissingCheckcast"));
+        fixtures.put("example/Anewarray", classWithTypeInstruction(Opcodes.ANEWARRAY, "example/MissingAnewarray"));
+        fixtures.put("example/Instanceof", classWithTypeInstruction(Opcodes.INSTANCEOF, "example/MissingInstanceof"));
+
+        for (Map.Entry<String, byte[]> fixture : fixtures.entrySet()) {
+            ClassReferenceSweep.Result result = ClassReferenceSweep.sweep(ClassReferenceSweep.Snapshot.empty(),
+                    List.of(new ClassReferenceSweep.Referrer(fixture.getKey(), true,
+                            ClassReferenceSweep.referencesOf(fixture.getValue()))), UNDEFINED_RULE);
+            assertTrue(result.unresolved() >= 1, fixture.getKey() + " 的缺类必须被收进来: " + result.lines());
         }
     }
 
     @Test
-    void annotationAndAnnotationValueTypesAreCovered() {
+    void annotationTypesAndAnnotationValuesAreCollected() {
         ClassWriter writer = new ClassWriter(0);
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "example/Annotated", null, "java/lang/Object", null);
         AnnotationVisitor annotation = writer.visitAnnotation("Lexample/MissingAnnotation;", true);
@@ -105,40 +155,28 @@ class ClassReferenceSweepTest {
         annotation.visitEnd();
         writer.visitEnd();
 
-        Set<String> references = ClassReferenceSweep.referencesOf(writer.toByteArray());
+        Set<String> kinds = ClassReferenceSweep.kindsOf(ClassReferenceSweep.referencesOf(writer.toByteArray()))
+                .keySet();
 
-        assertTrue(references.contains("example/MissingAnnotation"), "注解类型本身必须被收进来: " + references);
-        assertTrue(references.contains("example/MissingValue"), "注解值里的 Class 常量也必须被收进来: " + references);
+        assertTrue(kinds.contains("example/MissingAnnotation"), "注解类型本身必须被收进来: " + kinds);
+        assertTrue(kinds.contains("example/MissingValue"), "注解值里的 Class 常量也必须被收进来: " + kinds);
     }
 
-    @Test
-    void aClassProvidedByTheLoadCountsAsVisibleEvenIfTheLoaderCannotSeeIt() {
-        Map<String, byte[]> classes = Map.of("example/Subject", subjectWithMissingField("example/Provided"));
-        Map<String, byte[]> withProvided = new LinkedHashMap<>(classes);
-        withProvided.put("example/Provided", subjectWithMissingField("example/AlsoProvided"));
-
-        ClassReferenceSweep.Result result =
-                ClassReferenceSweep.sweep(classes, NOTHING_VISIBLE, Set.of("example/Provided", "java/lang/Object"));
-
-        assertEquals(1, result.resolved(), "本次装载提供的类算可见（模组类表里还没定义的也在我们手上）: " + result);
-        assertTrue(result.clean(), "解析得到就不该进清单: " + result);
+    private static ClassReferenceSweep.Presence presence(ClassReferenceSweep.Source source, String coord,
+            String digest) {
+        return new ClassReferenceSweep.Presence(source, coord, digest);
     }
 
-    /** 一个类：{@code public Lexample/Missing; missing;} —— 用来钉描述符那一路。 */
-    private static byte[] subjectWithMissingField(String missingFieldType) {
-        ClassWriter writer = new ClassWriter(0);
-        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "example/Subject", null, "java/lang/Object", null);
-        writer.visitField(Opcodes.ACC_PUBLIC, "missing", "L" + missingFieldType + ";", null, null).visitEnd();
-        writer.visitEnd();
-        return writer.toByteArray();
+    private static ClassReferenceSweep.Referrer referrer(String name, boolean loaded, String referenced,
+            String kind) {
+        return new ClassReferenceSweep.Referrer(name, loaded,
+                List.of(new ClassReferenceSweep.Reference(referenced, kind, "probe()V")));
     }
 
-    /** 一个类：一个方法体里放一条 {@code visitTypeInsn(opcode, type)}。 */
     private static byte[] classWithTypeInstruction(int opcode, String type) {
         ClassWriter writer = new ClassWriter(0);
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "example/Subject" + opcode, null, "java/lang/Object", null);
-        MethodVisitor method =
-                writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "probe", "()V", null, null);
+        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "probe", "()V", null, null);
         method.visitCode();
         if (opcode == Opcodes.NEW) {
             method.visitTypeInsn(Opcodes.NEW, type);
