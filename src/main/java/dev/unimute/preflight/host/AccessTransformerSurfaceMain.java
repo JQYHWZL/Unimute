@@ -85,14 +85,28 @@ public final class AccessTransformerSurfaceMain {
             surface(options(args));
         } catch (Refused refused) {
             // 判决行先落地再退出：只看退出码分不清「拒绝 / 崩溃 / 参数错」（1 与未捕获异常同数）。
-            System.out.println("REFUSED " + refused.code() + ": " + refused.getMessage());
-            System.out.flush();
-            System.exit(EXIT_REFUSED);
+            failWith(refused, System.out, System::exit);
         } catch (IOException error) {
-            System.out.println("ERROR 读不到输入: " + error.getMessage());
-            System.out.flush();
-            System.exit(EXIT_ERROR);
+            failWith(error, System.out, System::exit);
         }
+    }
+
+    /**
+     * 拒绝的结局：**先印判决行，再**退出。{@code failWith} 这个名字是仓库认可的失败汇名之一
+     * （{@code RuleScanner.SINK_NAMES}），catch 里调它才不算「静默处理」——SC002 只认「抛出」或「走拒绝汇」。
+     * 流与退出动作拆成参数，是为了让用例走同一条路：捕获那一刻的 stdout 与退出码，断言判决行已经在了。
+     */
+    static void failWith(Refused refused, java.io.PrintStream out, java.util.function.IntConsumer exit) {
+        out.println("REFUSED " + refused.code() + ": " + refused.getMessage());
+        out.flush();
+        exit.accept(EXIT_REFUSED);
+    }
+
+    /** 输入读不出来：路径给错了，不是判决，所以退出码与码位都分开。 */
+    static void failWith(IOException error, java.io.PrintStream out, java.util.function.IntConsumer exit) {
+        out.println("ERROR 读不到输入: " + error.getMessage());
+        out.flush();
+        exit.accept(EXIT_ERROR);
     }
 
     /** 拒绝：带码，不吞。 */
@@ -308,8 +322,9 @@ public final class AccessTransformerSurfaceMain {
                 : AccessTransformerResolver.MemberKind.FIELD;
         AccessTransformerResolver.MemberTarget member = resolver.resolveMember(mojmapName, rule.member(), memberKind);
         if (!member.present()) {
+            String subject = mojmapName + "#" + rule.member() + rule.descriptor();
             return new Row(kind, "NOT_CARRIED", CapabilityGapCodes.Code.ACCESS_TRANSFORMER_UNRESOLVED.code(),
-                    "TABLE_GAP", mojmapName + "#" + rule.member(), target, written, rule.source(),
+                    "TABLE_GAP", subject, target, written, rule.source(),
                     "成员名翻不到 intermediary：" + member.reason());
         }
         List<String> resolvedNames = new ArrayList<>(new TreeSet<>(member.names()));
