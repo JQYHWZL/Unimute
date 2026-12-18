@@ -17,7 +17,9 @@ import java.util.Optional;
 public record AtTarget(String owner, String name, String descriptor) {
 
     public AtTarget {
-        if (!isInternalName(owner)) {
+        // owner 允许为空：refmap 的**键**有三种形态，其中 `"<init>"` 与 `"<init>()V"` 只给名字、不给 owner。
+        // 空 owner 不是「随便写的名字」——它只由 {@link #parse} 为这两种形态产出；带 owner 的形态仍逐字校验。
+        if (!owner.isEmpty() && !isInternalName(owner)) {
             throw new IllegalArgumentException("atTarget.owner 不是合法的内部类名: " + owner);
         }
         if (!isMemberName(name)) {
@@ -38,27 +40,36 @@ public record AtTarget(String owner, String name, String descriptor) {
      */
     public static Optional<AtTarget> parse(String literal) {
         String text = literal == null ? "" : literal.trim();
-        if (!text.startsWith("L")) {
-            return Optional.empty();
+        // 三种形态都合法（refmap 的键与值各是其中两种）：
+        //   ① {@code "<init>"}                   —— 特殊名，无 owner、无描述符；
+        //   ② {@code "<init>()V"}                —— 特殊名 + 描述符，无 owner；
+        //   ③ {@code "L…;<init>(…)V"}            —— owner + 特殊名 + 描述符。
+        // 判据按形态解析（可选 {@code L…;} 前缀 + 名字 + 可选描述符），**不给 {@code <init>} 开白名单**：
+        // 普通名字仍然要求描述符，特殊名才允许缺席——那是 JVM 的规则，不是我们的特例。
+        String owner = "";
+        String tail = text;
+        if (text.startsWith("L")) {
+            int ownerEnd = text.indexOf(';');
+            if (ownerEnd <= 1) {
+                return Optional.empty();
+            }
+            owner = text.substring(1, ownerEnd);
+            tail = text.substring(ownerEnd + 1);
         }
-        int ownerEnd = text.indexOf(';');
-        if (ownerEnd <= 1) {
-            return Optional.empty();
-        }
-        String owner = text.substring(1, ownerEnd);
-        String tail = text.substring(ownerEnd + 1);
         int parenthesis = tail.indexOf('(');
-        if (parenthesis < 0) {
-            // 裸构造器名：{@code Lnet/minecraft/class_1792;<init>}。refmap 里键就是这个形态、值才带描述符，
-            // 上游 ModLauncher/Forge 的 @At(target=) 也这样写；把它判成非法会把正常制品整批判死。
-            return isSpecialMethodName(tail) ? Optional.of(new AtTarget(owner, tail, "")) : Optional.empty();
-        }
-        if (parenthesis == 0) {
+        String name = parenthesis < 0 ? tail : tail.substring(0, parenthesis);
+        String descriptor = parenthesis < 0 ? "" : tail.substring(parenthesis);
+        if (!isMemberName(name)) {
             return Optional.empty();
         }
-        String name = tail.substring(0, parenthesis);
-        String descriptor = tail.substring(parenthesis);
-        if (!isInternalName(owner) || !isMemberName(name) || !isMethodDescriptor(descriptor)) {
+        if (descriptor.isEmpty() ? !isSpecialMethodName(name) : !isMethodDescriptor(descriptor)) {
+            return Optional.empty();
+        }
+        if (!owner.isEmpty() && !isInternalName(owner)) {
+            return Optional.empty();
+        }
+        if (owner.isEmpty() && !isSpecialMethodName(name)) {
+            // 无 owner 的形态只对特殊方法名成立（refmap 的两种键）。`tick()V` 这种是选择器，不是目标。
             return Optional.empty();
         }
         return Optional.of(new AtTarget(owner, name, descriptor));
@@ -66,7 +77,7 @@ public record AtTarget(String owner, String name, String descriptor) {
 
     /** 还原成 {@code at.target} 原文形态，用于拒绝理由与测试断言。 */
     public String describe() {
-        return "L" + owner + ";" + name + descriptor;
+        return owner.isEmpty() ? name + descriptor : "L" + owner + ";" + name + descriptor;
     }
 
     /** {@code <init>}/{@code <clinit>}：JVM 里唯二的特殊方法名，可以不带描述符。 */
