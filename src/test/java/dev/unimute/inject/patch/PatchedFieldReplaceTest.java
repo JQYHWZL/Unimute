@@ -58,18 +58,22 @@ class PatchedFieldReplaceTest {
     }
 
     @Test
-    void replacingAMissingFieldIsRefusedInsteadOfAppendingOne() {
+    void replacingAMissingFieldFailsOnOurOwnTableDataInsteadOfAppendingOne() {
         byte[] target = classWithFields("other", "I");
         byte[] donor = classWithFields(FIELD, FIELD_DESCRIPTOR);
 
-        ClassPatchAppender.Result refused = ClassPatchAppender.apply(target, donor,
-                List.of(new ClassPatchAppender.Member(FIELD, FIELD_DESCRIPTOR,
-                        ClassPatchAppender.Mode.REPLACE)));
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> ClassPatchAppender.apply(target, donor,
+                        List.of(new ClassPatchAppender.Member(FIELD, FIELD_DESCRIPTOR,
+                                ClassPatchAppender.Mode.REPLACE))));
 
-        assertFalse(refused.applied(), "目标类没有这个字段时不许改成「追加一份」");
-        assertEquals(dev.unimute.inject.LedgerCodes.CLIENT_RENDER_TYPE_PATCH_ABSENT, refused.code());
-        assertTrue(refused.detail().contains("替换与新增是两件事"), refused.detail());
-        assertTrue(refused.bytes() == null, "拒绝时不许交出半成品字节");
+        // 表说要 REPLACE 而目标没有这条：是我们表里的数据错，不该变成玩家可见的拒绝码。
+        assertTrue(refused.getMessage().contains("action=REPLACE"),
+                "要点名这条表行的动作：" + refused.getMessage());
+        assertTrue(refused.getMessage().contains(FIELD + " descriptor=" + FIELD_DESCRIPTOR),
+                "要点名名字与描述符：" + refused.getMessage());
+        assertTrue(refused.getMessage().contains("替换与新增是两件事"),
+                "要说明为什么不追加：" + refused.getMessage());
     }
 
     @Test
