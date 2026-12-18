@@ -168,10 +168,23 @@ public final class MappingLibrary implements MappingQueries {
     public static Resolution find(String version, String... namespaces) throws IOException {
         java.util.Optional<List<Entry>> entries = manifestOrEmpty();
         if (entries.isEmpty()) {
+            // 主清单读不到时先问版本目录：1.20.1 之外的表与清单都在 `libs/version-tables/maps-<version>/` 下，
+            // 只在主清单里找会让新版本整批落「表不存在」。
+            java.util.Optional<MappingLibrary> versionLocal = loadVersionLocal(version, List.of(namespaces));
+            if (versionLocal.isPresent()) {
+                return new Resolution.Hit(versionLocal.get());
+            }
             return new Resolution.Absent(MappingTables.ABSENT_CODE, MANIFEST_MISSING);
         }
         java.util.Optional<Chosen> selected = lookup(entries.get(), version, List.of(namespaces));
         if (selected.isEmpty()) {
+            // 按版本分目录的清单（`libs/version-tables/maps-<version>/manifest.json`）：1.20.1 之外的表
+            // 不在 `libs/maps` 那一层（那一层有「顶层只允许一张 official-mojmap-intermediary-*.tiny」的
+            // 冻结不变量），所以版本键也要在版本目录里找一次，否则新版本的 AT 会整批落「表不存在」。
+            java.util.Optional<MappingLibrary> versionLocal = loadVersionLocal(version, List.of(namespaces));
+            if (versionLocal.isPresent()) {
+                return new Resolution.Hit(versionLocal.get());
+            }
             return new Resolution.Absent(MappingTables.ABSENT_CODE,
                     absenceDetail(entries.get(), version, List.of(namespaces)));
         }
@@ -634,6 +647,58 @@ public final class MappingLibrary implements MappingQueries {
     }
 
     /** 选中的那一行 → 可查的表：先取到字节、再核 sha256、再核表头命名空间与清单一致。 */
+    /** 版本目录清单的位置：`libs/version-tables/maps-<version>/manifest.json`。 */
+    private static final String VERSION_MANIFEST_DIR = "libs/version-tables/maps-";
+
+    /**
+     * 在**版本目录**里按版本 + 命名空间找表；找不到返回空（由调用方按「表不存在」拒绝，不静默退回 identity）。
+     *
+     * <p>码分两种结局：目录/清单不在 → {@link MappingTables#ABSENT_CODE}（我们没做这一版）；
+     * 清单在、但里面没有同时含这组命名空间的表 → 同一码但 detail 说清「表在、不覆盖」，
+     * 因为那时退回 identity 会让整批 SRG 成员看似「解析成功」其实是原样透传。
+     */
+    private static java.util.Optional<MappingLibrary> loadVersionLocal(String version, List<String> namespaces)
+            throws IOException {
+        Path manifest = Path.of(VERSION_MANIFEST_DIR + version, MANIFEST_FILE);
+        if (!java.nio.file.Files.isRegularFile(manifest)) {
+            return java.util.Optional.empty();
+        }
+        List<Entry> entries = parse(java.nio.file.Files.readString(manifest, java.nio.charset.StandardCharsets.UTF_8),
+                manifest.toString());
+        java.util.Optional<Chosen> chosen = lookup(entries, version, namespaces);
+        if (chosen.isEmpty()) {
+            throw new MappingTables.MissingTableException(MappingTables.ABSENT_CODE,
+                    "版本目录清单 " + manifest + " 里没有同时含 " + namespaces + " 且 version=" + version
+                            + " 的表（它声明了 " + versions(entries) + "）：这一版有表、但不覆盖这组命名空间，"
+                            + "退回 identity 会让整批成员看似解析成功而其实是原样透传");
+        }
+        Entry entry = chosen.get().entry();
+        Path file = manifest.getParent().resolve(entry.file());
+        return java.util.Optional.of(new MappingLibrary(version, loadAt(entry, file)));
+    }
+
+    /** 与 {@link #load(Entry)} 同一套核对（sha256 + 表头命名空间），只是字节从给定路径读而不是从库目录找。 */
+    private static Table loadAt(Entry entry, Path file) throws IOException {
+        if (!java.nio.file.Files.isRegularFile(file)) {
+            throw new MappingTables.MissingTableException(MappingTables.ABSENT_CODE,
+                    "版本目录清单登记的 " + entry.file() + " 取不到：" + file);
+        }
+        byte[] content = java.nio.file.Files.readAllBytes(file);
+        String actual = MappingTables.sha256(content);
+        if (!actual.equalsIgnoreCase(entry.sha256())) {
+            throw new MappingTables.RefusedException(MappingTables.SHA_MISMATCH_CODE,
+                    "表 " + entry.file() + " 的实际 sha256=" + actual + "，清单写的是 " + entry.sha256()
+                            + "：清单与字节对不上时，按它算出来的名字都不可信");
+        }
+        HostNameMappings.NamespaceViews views = HostNameMappings.fromTinyV2AllPairs(
+                new String(content, java.nio.charset.StandardCharsets.UTF_8), file.toString());
+        if (!views.namespaces().equals(entry.namespaces())) {
+            throw new IllegalStateException("清单说 " + entry.file() + " 的命名空间是 " + entry.namespaces()
+                    + "，表头实际是 " + views.namespaces() + "：按表头选表，两者不符时选出来的可能是另一对列");
+        }
+        return new Table(entry, views);
+    }
+
     private static Table load(Entry entry) throws IOException {
         MappingTables.Resolution resolution = MappingTables.find(entry.file());
         if (!(resolution instanceof MappingTables.Resolution.Hit hit)) {
