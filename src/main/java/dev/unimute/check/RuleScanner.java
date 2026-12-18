@@ -82,8 +82,13 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
      */
     private static final Set<String> REGISTERED_HOST_CODES = HostCodes.all();
 
+    /**
+     * 认可的拒绝汇方法名。{@code recordGap} 必须在这里：宿主侧的缺口台账就这一个入口，
+     * 而判据只看**最后一段方法名**（`dev.unimute.host.HostBridge.recordGap(...)` 与裸 `recordGap(...)` 同形），
+     * 于是全限定写法不会再被判成「catch 里什么都没记账」。
+     */
     private static final Set<String> SINK_NAMES =
-            Set.of("refuse", "emitRefusal", "reportDefect", "requirePresent", "failWith");
+            Set.of("refuse", "emitRefusal", "reportDefect", "requirePresent", "failWith", "recordGap");
     /** 拒绝记录的唯一构造入口：对它的调用不依赖调用点命名，总是构成合法出路。 */
     private static final List<String> REFUSALS_RECEIVERS = List.of("Refusals", "dev.unimute.failure.Refusals");
     private static final List<String> EMPTY_FACTORIES =
