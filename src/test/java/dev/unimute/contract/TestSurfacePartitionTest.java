@@ -20,9 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 测试面划分的守门用例：{@code src/test} 下每个文件要么逐字节冻在清单里，要么落进包级棘轮，
  * <b>没有第三种状态</b>——两侧都不落的文件在门禁眼里等于不存在，而它偏偏能改判据。
  *
- * <p>本类只验划分与棘轮这两件事；「清单里逐字节冻的 {@code src/test} 条目恰好等于前缀规则算出的集合」
- * 由冻结行为收窄的那一笔（第二步）在本类里补上——在那之前清单里还是整个 {@code src/test}，
- * 断言相等只会验到一个尚未成立的期望。
+ * <p>本类验三件事：划分本身没有第三种状态、棘轮只涨不降、以及清单里逐字节冻的 {@code src/test} 条目
+ * 恰好等于前缀规则算出的集合（相等而不是包含——规则改了而清单没重生成时，包含关系照样绿）。
  */
 class TestSurfacePartitionTest {
 
@@ -159,6 +158,31 @@ class TestSurfacePartitionTest {
             }
         }
         return ratchet.packages().containsKey(packageName);
+    }
+
+    /**
+     * 清单里逐字节冻的 {@code src/test} 条目 <b>恰好等于</b> 前缀规则算出的集合（相等而不是包含）。
+     *
+     * <p>这一条是「规则改了但清单没重生成」的唯一拦法：包含只说明「清单里至少有规则说的那些」，
+     * 规则扩了、清单没跟上时它照样绿；相等才会在两者错开的第一时间红。
+     */
+    @Test
+    void theByteFrozenRuleAndTheManifestAgreeExactly() throws IOException {
+        TestFreezeSurface.Ratchet ratchet = TestFreezeSurface.readRatchet(REPOSITORY);
+        TreeSet<String> expected = new TreeSet<>();
+        for (String path : testSurfacePaths()) {
+            if (TestFreezeSurface.classify(path, ratchet) == TestFreezeSurface.Coverage.BYTE_FROZEN) {
+                expected.add(path);
+            }
+        }
+        TreeSet<String> registered = new TreeSet<>();
+        for (String path : ContractFreezer.readManifest(REPOSITORY).keySet()) {
+            if (TestFreezeSurface.isOnTestSurface(path)) {
+                registered.add(path);
+            }
+        }
+        assertEquals(expected, registered, "前缀规则与清单里的 src/test 条目必须完全相等");
+        assertTrue(!expected.isEmpty(), "逐字节冻结侧一个文件都没有：规则写坏了");
     }
 
     @Test
