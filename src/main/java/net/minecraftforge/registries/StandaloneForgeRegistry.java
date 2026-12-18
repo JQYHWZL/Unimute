@@ -164,10 +164,17 @@ public final class StandaloneForgeRegistry<T> implements IForgeRegistry<T> {
         }
     }
 
-    /** 上游:45——这张表没有「默认项」，给上游「没设默认」时的取值。 */
+    /**
+     * 上游:45——这张表的默认项。
+     *
+     * <p>默认键由建表参数给：`NewRegistryEvent#create(RegistryBuilder)` 把模组的 `setDefaultKey(...)` 记进
+     * {@code RegistrationDefaults}（同一份数据既回答模组、也进启动摘要），所以这里只查那一处。
+     * 没有声明过就是 {@code null}——上游同一取值（`defaultKey` 字段没赋值就是 null）。
+     */
     @Override
     public class_2960 getDefaultKey() {
-        return null;
+        String declared = dev.unimute.host.RegistrationDefaults.declaredDefault(this.registryName);
+        return declared == null ? null : new class_2960(declared);
     }
 
     @Override
