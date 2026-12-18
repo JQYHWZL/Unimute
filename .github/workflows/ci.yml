@@ -17,7 +17,7 @@ on:
     # 不靠人手动 `gh workflow run` 派发（30 分钟一轮靠人肉不可靠）。
     branches: [main, unimute_and_other_fixes, batch/next]
   pull_request:
-    branches: [main, unimute_and_other_fixes]
+    branches: [main, unimute_and_other_fixes, batch/next]
   workflow_dispatch:
     inputs:
       # 只给 freeze 用：在哪条 ref 上重算冻结清单（默认批次分支——设备不再跑构建之后，
