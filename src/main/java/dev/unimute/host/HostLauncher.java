@@ -1382,6 +1382,11 @@ public final class HostLauncher {
             out.accept("abandoned-host none（宿主门面本次没有缺口：AT、界面、事件派发面上没有「加载器未做到」的事）");
         } else {
             for (HostBridge.FacadeGap gap : facadeGaps) {
+                // 玩家面先出（原因/定位/动作三段），开发者面那一行照原样跟着——**只追加，不替换**：
+                // 既有读者按 `abandoned-host <码>` 检索，删掉那一行等于把他们的检索键拿掉。
+                for (String playerLine : gap.playerLines()) {
+                    out.accept("abandoned-host-player " + playerLine);
+                }
                 out.accept("abandoned-host " + gap.line());
             }
         }
