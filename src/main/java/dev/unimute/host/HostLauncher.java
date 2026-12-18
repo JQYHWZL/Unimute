@@ -189,6 +189,35 @@ public final class HostLauncher {
      * {@code host} 已经在别处引用 {@code dev.unimute.boot.*}（{@code ClientBrand}、{@code HealthMonitor}、
      * {@code HostClassLoader}），这一处不引入新的依赖方向。
      */
+    /**
+     * 七来源快照 + 被服务类的引用解析（CREW 23）。
+     *
+     * <p>前置：宿主加载器已建好——快照描述的是它此刻的可见面。被服务的类 = 注入产物 + 模组类表，
+     * 也就是「我们即将交给游戏的东西」；不在这一集里的原版/库类只当来源，不当引用者。
+     */
+    private static ClassReferenceSweep.Result sweepClassReferences(
+            LoaderPipeline.Verdict.Planned planned,
+            InjectionWiring.Applied injection,
+            Path hostJar,
+            List<Path> libraries,
+            Map<String, Path> jarsByFileName) {
+        Map<String, byte[]> served = new LinkedHashMap<>(injection.transformedClasses());
+        for (String internal : planned.classSet().internalNames()) {
+            byte[] bytes = planned.classSet().bytesOf(internal);
+            if (bytes != null) {
+                served.putIfAbsent(internal, bytes);
+            }
+        }
+        ClassReferenceSweep.Snapshot snapshot = ClassSpaceAssembly.snapshot(
+                hostJar, libraries, served, List.copyOf(jarsByFileName.values()), Map.of());
+        List<ClassReferenceSweep.Referrer> referrers = new java.util.ArrayList<>();
+        for (Map.Entry<String, byte[]> entry : served.entrySet()) {
+            referrers.add(new ClassReferenceSweep.Referrer(entry.getKey(), true,
+                    ClassReferenceSweep.referencesOf(entry.getValue())));
+        }
+        return ClassReferenceSweep.sweep(snapshot, referrers, "");
+    }
+
     static Path gameDirFor(List<String> gameArgs) throws LaunchRefused {
         return LoadReportWriter.gameDirOf(gameArgs).orElseThrow(() -> new LaunchRefused(
                 dev.unimute.boot.BootCode.GAME_DIRECTORY_MISSING.name(),
@@ -537,10 +566,19 @@ public final class HostLauncher {
         // 整个游戏生命周期都在这个 TCCL 里：不关、不恢复。恢复成父加载器会让运行期后加载的类
         // 走回原版字节，等于接缝只在前几秒存在。
         Thread.currentThread().setContextClassLoader(loader);
-        // 「不许缺类」（CREW 23）的接线点：判定内核在 dev.unimute.host.ClassReferenceSweep（三档 verdict + 快照指纹）。
-        // 这里不放半接线：快照的七类来源（platform / library / host-jar / shim / host-injected / mod / nested）
-        // 必须一次接全，否则清单会少来源、把正常类报成缺类——那比不接线更贵。下一笔按 ClassReferenceSweep.snapshotOf(...)
-        // 接七来源、publish 一份结论，摘要与 Mod 屏读同一个指纹。
+        // 「不许缺类」（CREW 23）：装载结束后一次性取类空间快照，再把被服务类的类型引用逐个解析。
+        // 快照而不是实时查加载器：清单要进报告、要能被人复算，实时查会让同一个制品两次跑出两份清单。
+        ClassReferenceSweep.Result classReferences =
+                sweepClassReferences(planned, injection, hostJar, libraries, jarsByFileName);
+        ClassReferenceSweep.publish(classReferences);
+        for (String line : classReferences.lines()) {
+            out.accept(line);
+        }
+        if (!classReferences.clean()) {
+            HostBridge.recordGap(ClassReferenceSweep.CLASS_REFERENCE_UNRESOLVED, "类引用",
+                    classReferences.unresolved() + " 个类型在运行期类空间里解析不到（逐条见 class-reference 行）",
+                    HostBridge.ATTRIBUTION_OURS);
+        }
         HostLoaderHandle.set(loader);
         try {
             ForgeCompat.install();
