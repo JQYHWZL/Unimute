@@ -38,7 +38,11 @@ class ClassSpaceAssemblyTest {
                         "net/minecraftforge/common/ForgeHooks", new byte[] {2}),
                 List.of(), Map.of());
 
-        assertEquals(3, snapshot.size(), "三个类各进一条来源: " + snapshot.fingerprint());
+        // 四条来源：platform（client.jar）、library（guava.jar）、shim（垫片前缀那一族）、host-injected。
+        // 垫片单列是产品注释 ClassSpaceAssembly 写定的，同一条用例后面几条断言也要求 shim 来源存在——
+        // 数字必须与它们一致，否则这条断言与本用例自身矛盾。
+        assertEquals(4, snapshot.size(), "四个来源各一条（platform/library/shim/host-injected）: "
+                + snapshot.fingerprint());
         assertTrue(snapshot.fingerprint().contains("host-jar:"), "platform 来源要带坐标: " + snapshot.fingerprint());
         assertTrue(snapshot.fingerprint().contains("library:guava.jar"), "库来源要逐件带坐标: " + snapshot.fingerprint());
         assertTrue(snapshot.fingerprint().contains("shim:upstream-prefixes"),
