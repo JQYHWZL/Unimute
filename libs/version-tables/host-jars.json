@@ -3,6 +3,23 @@
   "hostJars": [
     {
       "version": "1.21.1",
+      "jar": "1.21.1-52.1.20-mojmap-c5f39228.jar",
+      "sha256": "c5f392289dbc6c24210e82e5018db3d6e89898d1fa21b83cd305acc82d1be0ad",
+      "bytes": 5997538,
+      "source.jar.sha256": "499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99",
+      "source.classes": "8269",
+      "index.kind": "SKELETON",
+      "generator": "unimute-host-index/2",
+      "source.jar": "1.21.1-52.1.20.jar",
+      "generator.class.sha256": "daee6f76ba4a10c6436a423b6bb33c1ab3ccd7cc5f72adaca41efd61a498904b",
+      "source.interfaces": "1140",
+      "source.classes.with.fields": "5969",
+      "namespace": "mojmap",
+      "mapping.table": "client-mappings.txt",
+      "mapping.table.sha256": "140c47931cccc8fc9e4c22d7603e2d714d1a953a146f51ea7397d95c955536ec"
+    },
+    {
+      "version": "1.21.1",
       "jar": "client-intermediary-4c74a547.jar",
       "sha256": "4c74a547f2cfbfb19bb4c129330d096181cd78f011cb5b1de271ce9727acec18",
       "bytes": 4710090,
@@ -10,8 +27,17 @@
       "source.classes": "8269",
       "index.kind": "SKELETON",
       "generator": "unimute-host-index/2",
+      "source.jar": "client.jar",
+      "generator.class.sha256": "2618bdb9ee58a4a7a031ef20b87c9edf26b6412281d3a4416437ce409c48b4df",
+      "source.interfaces": "1140",
+      "source.classes.with.fields": "5969",
+      "namespace": "intermediary",
       "mapping.table": "mojmap-intermediary-d858585c.tiny",
-      "mapping.table.sha256": "d858585c9ba8daaa30f107cf6d212ab3fd93acf25a272217f5a5347ba13548ae"
+      "mapping.table.sha256": "d858585c9ba8daaa30f107cf6d212ab3fd93acf25a272217f5a5347ba13548ae",
+      "reproducible": "no",
+      "reproducible.checked": "2026-12-18：同一条命令（本机 1.21.1 客户端 jar + libs 里那张 2 列 mojmap→intermediary 表）",
+      "reproducible.result": "得到 d5438898…，mapped.classes=2 / mapped.members=0 / ratio=0.0000",
+      "reproducible.reason": "缺 official→mojmap→intermediary 的三列表：客户端 jar 的类名是混淆名，而仓里那张表的第一列是 mojmap。这只产物是上一版生成器（generator.class.sha256=2618bdb9…）用一份已不在库里的三列表建的，**不能当今天的基准**"
     }
   ]
 }
