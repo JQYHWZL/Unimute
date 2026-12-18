@@ -865,6 +865,10 @@ public class ForgeEventFactory {
             class_2170.class_5364 environment, class_7157 context) {
         RegisterCommandsEvent event = new RegisterCommandsEvent(dispatcher, environment, context);
         MinecraftForge.EVENT_BUS.post(event);
+        // Forge 自己那七个 /forge 子命令也挂在同一个分发器上——上游是在原版 Commands 的构造里 new 一次
+        // ForgeCommand；我们这边原版类不归我们改，所以把它放在同一条「命令正在注册」的钩子上：
+        // 模组在事件里注册，我们在事件之后注册，两边用的是同一个入口，不存在第二条注册路径。
+        new net.minecraftforge.server.command.ForgeCommand(dispatcher);
     }
 
     // ---------------------------------------------------------------- 实体尺寸 / 转化 / 传送
