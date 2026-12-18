@@ -113,23 +113,26 @@ class StartupGaveUpSectionsTest {
                 StartupGaveUp.pluginGated(Optional.of(plan)),
                 RegistrationDefaults.entries());
 
-        List<String> sentences = new ArrayList<>();
-        for (ModifierExceptions.Entry entry : summary.modifierExceptions()) {
-            sentences.add(entry.human());
+        // 扫**渲染出来的行**，而不是自己去拼句子：拼出来的「人话」会顺手把标识符塞进来
+        // （第一版就是这么错的——把 plugin-gated 的 target `net/minecraft/class_1921#method_1()V` 当人话扫了）。
+        // 标识符列只到第一个「：」为止，之后才是人话；其余行（标题、plugin-gated、registration-default）整行都是人话。
+        List<String> humanText = new ArrayList<>();
+        for (String line : summary.lines()) {
+            humanText.add(line.startsWith("modifier-exception ")
+                    ? line.substring(line.indexOf('：') + 1)
+                    : line);
         }
-        for (RegistrationDefaults.Entry entry : summary.registrationDefaults()) {
-            sentences.add(entry.line());
-        }
-        for (StartupGaveUp.PluginGated skip : summary.pluginGated()) {
-            sentences.add(skip.modId() + " " + skip.mixin() + " " + skip.target());
-        }
-        assertFalse(sentences.isEmpty(), "没有可扫的人话等于这条判据恒真");
+        assertTrue(humanText.size() >= 20, "扫的行数太少等于这条判据没跑: " + humanText.size());
 
-        for (String sentence : sentences) {
+        for (String sentence : humanText) {
             assertFalse(CODE_SHAPE.matcher(sentence).find(), "人话里出现了码形态（玩家读不懂内部枚举值）: " + sentence);
             assertFalse(INTERMEDIARY_CLASS.matcher(sentence).find(), "人话里出现了 class_123 这种内部名: " + sentence);
             assertFalse(sentence.contains("net/minecraft"), "人话里出现了包路径（玩家读不懂）: " + sentence);
         }
+        // 反过来钉住「切对了」：标识符列确实被切掉了，而不是靠没人拼 target 蒙过。
+        assertTrue(summary.lines().stream().noneMatch(line -> line.startsWith("plugin-gated ")
+                        && line.contains("/")),
+                "plugin-gated 渲染行不许带内部名；带斜杠说明 target 被印上屏了: " + summary.lines());
     }
 
     /**
