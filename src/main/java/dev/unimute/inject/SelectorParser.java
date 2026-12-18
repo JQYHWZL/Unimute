@@ -444,7 +444,17 @@ abstract class SelectorParser implements InjectionAnnotationParser {
             }
             // 注入点盯住的那条指令（`@At(target = …)`）与选择器同一套坐标系，一并翻到宿主命名空间：
             // 宿主字节里只有一套名字，不翻的话匹配一条都落不上，而落空会被读成「模组的 @At 写错了」。
-            InjectionPoint hostAt = context.hostAtTarget(at, targetClass);
+            InjectionPoint hostAt;
+            try {
+                hostAt = context.hostAtTarget(at, targetClass);
+            } catch (IllegalArgumentException malformed) {
+                // 一个 `@At(target = …)` 判不了，只拒这一处：不许冒到装载层把整批制品一起拒掉
+                // （2026-12-18 组 5：20 件因为一条 `<init>` 目标全灭）。点名 mixin 类与字面量原文。
+                rejections.add(refuse(context, InjectionRejectionCode.AT_TARGET_MALFORMED,
+                        "mixin=" + context.mixinClass() + " 的注入点目标判不了："
+                                + at.target().orElse("<none>") + " —— " + malformed.getMessage()));
+                continue;
+            }
             if (constants.isEmpty()) {
                 if (kind.requiresConstant()) {
                     // 判别式一个都没读出来（全被拒）：此时既不能按「没有判别式」放行，也不能造一条
