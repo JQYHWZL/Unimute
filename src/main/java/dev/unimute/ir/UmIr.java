@@ -357,6 +357,7 @@ public final class UmIr {
      *              {@code WindowMixin#wrapGlfwCreateWindow} 写 {@code require=0}）。按配置级执行等于把软注入
      *              变必注入，零匹配就硬失败——那是误杀，不是能力缺口。
      */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record InjectionTarget(
             String targetClass,
             String member,
@@ -420,6 +421,7 @@ public final class UmIr {
      *             {@link #FINAL_PRIORITY}」——只对那个成员生效，不改变本类对别的成员的次序。
      *             所以查询走 {@link #effectivePriority(UmIr.MixinConfig, String)}，参数里必须带目标成员。
      */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record MixinClass(
             String className,
             String classEntry,
