@@ -202,10 +202,22 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T> {
         return getEntries().isEmpty();
     }
 
-    /** 上游:45——我们不持有「默认项」这个状态，给上游「没设默认」时的取值。 */
+    /**
+     * 上游:45——这张表的默认项。
+     *
+     * <p>数据来自 {@code dev.unimute.host.RegistrationDefaults}：上游在 {@code GameData#init()} 里用
+     * {@code RegistryBuilder#setDefaultKey(...)} 逐张表声明（{@code minecraft:item → minecraft:air} 这类，
+     * 逐条见那个类的 javadoc），构造器把它存进 {@code defaultKey} 字段，本方法原样返回。
+     *
+     * <p>此前这里<b>无条件返回 {@code null}</b>：模组拿默认键做兜底（{@code getValue(getDefaultKey())}、
+     * {@code Objects.requireNonNull(...)}）时，分不清「上游没有默认项」与「我们把声明的那个丢了」，
+     * 而后者会让本来正常的模组在我们这边崩。没有默认项的表仍然返回 {@code null}——上游同一取值，
+     * 编一个会让 {@code getValue(getDefaultKey())} 静默取到与该表无关的值。
+     */
     @Override
     public class_2960 getDefaultKey() {
-        return null;
+        String declared = dev.unimute.host.RegistrationDefaults.declaredDefault(this.registryName);
+        return declared == null ? null : new class_2960(declared);
     }
 
     /**

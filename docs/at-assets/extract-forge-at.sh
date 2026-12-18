@@ -100,25 +100,46 @@ verify() {
     cfg="$dir/$file"
     [ -f "$cfg" ] || { printf 'MISMATCH %s 点名的 %s 不在\n' "$props" "$file"; return 1; }
 
-    local declared actual bytes_declared bytes_actual rules_declared rules_actual entry_declared
+    # header.lines=N：这份文件在上游正文之前有 N 行我们自己写的头注释（来源/语法说明）。
+    # 有它，对账基准就是**正文**而不是整份文件：sha256(去掉前 N 行) == upstream.entry.sha256。
+    # 没有它（默认 0），基准是整份文件本身——那是「字节完全一致」的形态。
+    local header
+    header="$(sed -n 's/^header\.lines=//p' "$props" | head -1)"
+    header="${header:-0}"
+    case "$header" in
+        ''|*[!0-9]*) printf 'MISMATCH %s header.lines 不是非负整数：%s\n' "$props" "$header"; return 1 ;;
+    esac
+
+    local body_tmp
+    body_tmp="$(mktemp)"
+    if [ "$header" -gt 0 ]; then
+        tail -n "+$((header + 1))" "$cfg" > "$body_tmp"
+    else
+        cat "$cfg" > "$body_tmp"
+    fi
+
+    local declared actual body_actual entry_declared bytes_declared bytes_actual rules_declared rules_actual
     declared="$(sed -n 's/^file\.sha256=//p' "$props" | head -1)"
     entry_declared="$(sed -n 's/^upstream\.entry\.sha256=//p' "$props" | head -1)"
     actual="$(sha256_of_file "$cfg")"
+    body_actual="$(sha256_of_file "$body_tmp")"
     bytes_declared="$(sed -n 's/^upstream\.entry\.bytes=//p' "$props" | head -1)"
-    bytes_actual="$(wc -c < "$cfg" | tr -d ' ')"
+    bytes_actual="$(wc -c < "$body_tmp" | tr -d ' ')"
     rules_declared="$(sed -n 's/^upstream\.entry\.rules=//p' "$props" | head -1)"
-    rules_actual="$(rules_of_file "$cfg")"
+    rules_actual="$(rules_of_file "$body_tmp")"
+    rm -f "$body_tmp"
 
     local problem=""
     [ "$declared" = "$actual" ] || problem="$problem file.sha256=$declared 实际=$actual"
-    [ "$entry_declared" = "$actual" ] || problem="$problem upstream.entry.sha256=$entry_declared 实际=$actual"
-    [ "$bytes_declared" = "$bytes_actual" ] || problem="$problem bytes=$bytes_declared 实际=$bytes_actual"
-    [ "$rules_declared" = "$rules_actual" ] || problem="$problem rules=$rules_declared 实际=$rules_actual"
+    [ "$entry_declared" = "$body_actual" ] || problem="$problem 正文 sha=$body_actual upstream.entry.sha256=$entry_declared"
+    [ "$bytes_declared" = "$bytes_actual" ] || problem="$problem 正文字节=$bytes_declared 实际=$bytes_actual"
+    [ "$rules_declared" = "$rules_actual" ] || problem="$problem 正文规则=$rules_declared 实际=$rules_actual"
     if [ -n "$problem" ]; then
         printf 'MISMATCH %s:%s\n' "$file" "$problem"
         return 1
     fi
-    printf 'OK %s sha256=%s bytes=%s rules=%s\n' "$file" "$actual" "$bytes_actual" "$rules_actual"
+    printf 'OK %s sha256=%s header.lines=%s 正文 sha256=%s bytes=%s rules=%s\n' \
+        "$file" "$actual" "$header" "$body_actual" "$bytes_actual" "$rules_actual"
 }
 
 case "${1:-}" in
