@@ -1,0 +1,102 @@
+package dev.unimute.host.report;
+
+import dev.unimute.failure.CodeLabels;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * 一份拒绝对象的<b>两种渲染</b>：给人看的三段、给开发者看的全部。
+ *
+ * <p>为什么要有这个类（用户原话：「我并没有看到给用户的操作，只看到了给开发者的这些信息」）：
+ * 拒绝本身是对的，但台阶上只有码、首帧与类名——那是写给我们自己看的。同一个对象必须能同时回答
+ * 「玩家要做什么」与「我去哪查」两个问题，而且两个答案必须同源：<b>两处各拼一份文案，
+ * 迟早会出现「屏上说装 X、报告里说是 Y」</b>，那时谁都不知道该信哪一个。
+ *
+ * <p>同源靠构造保证，不靠自觉：两个视图都从<b>同一个</b> `code` 与 `subject` 出发，
+ * 人话与指路取自 {@link CodeLabels}（全仓唯一的码 → 归属 / 人话 / 指路表），
+ * 证据取自产出点。本类<b>不新增任何一句面向玩家的文案</b>；唯一的字面量是
+ * {@link Owner#playerPhrase()} 那五句「这是谁的问题」——它由枚举决定，不是文案。
+ *
+ * <p>未登记的码（{@link CodeLabels#of} 为空）不给用户视图：那种情况下我们连一句人话都没有，
+ * 编一句「未知错误」比不显示更糟（那正是 {@code CodeLabels} 明令禁止的词）。
+ */
+public final class RefusalViews {
+
+    /** 用户视图固定三段，顺序固定：原因 → 定位 → 动作。 */
+    public record User(String reason, String where, String action) {
+
+        /** 屏上逐行的原文；标签就是三段的名字，别的地方不再拼。 */
+        public List<String> lines() {
+            return List.of("原因：" + reason, "定位：" + where, "动作：" + action);
+        }
+    }
+
+    /** 开发者视图：码、对象、归属、条款、明细、证据，外加一句修法建议。 */
+    public record Developer(
+            String code, String subject, String owner, String clause, String detail, String evidence,
+            String suggestion) {
+
+        public List<String> lines() {
+            return List.of(
+                    "code: " + code,
+                    "subject: " + subject,
+                    "owner: " + owner,
+                    "clause: " + clause,
+                    "detail: " + detail,
+                    "evidence: " + evidence,
+                    "suggestion: " + suggestion);
+        }
+    }
+
+    /** 一次渲染的结果。{@code user} 为空表示这个码还没登记人话（开发者视图仍然给出）。 */
+    public record Both(Optional<User> user, Developer developer) {}
+
+    /** 「这是谁的问题」的五句：由 {@link CodeLabels.Owner} 决定，渲染器不按码名特判。 */
+    private static String ownerPhrase(CodeLabels.Owner owner) {
+        return switch (owner) {
+            case LOADER_DEBT -> "加载器这边还没做到（模组作者不需要改）";
+            case LOADER_DEFECT -> "加载器自身的问题（请把报告交给开发者）";
+            case MOD_DEFECT -> "模组自己写得不对";
+            case MOD_CONFLICT -> "两个模组的声明互相冲突";
+            case ENVIRONMENT -> "这台机器上的环境不满足";
+            case OBSERVATION -> "一条观察，不影响加载";
+        };
+    }
+
+    /** 修法建议的形状也由归属决定：不同归属的人要做的不是同一件事。 */
+    private static String suggestion(CodeLabels.Owner owner) {
+        return switch (owner) {
+            case LOADER_DEBT -> "这一条记在加载器账上：模组作者无需改动，等我们修好后这一件会自动恢复。";
+            case LOADER_DEFECT -> "带 crash-reports 里那一份与 unimute-report.json 交给我们；先看 detail 与 evidence 两段。";
+            case MOD_DEFECT -> "按上面 fix 那一段改模组声明（描述符、入口类或依赖键），改完重新打包。";
+            case MOD_CONFLICT -> "按上面 fix 那一段处理掉其中一方；冲突的最小见证在 evidence 段。";
+            case ENVIRONMENT -> "按上面 fix 那一段装/升级/对齐对应的那一个东西。";
+            case OBSERVATION -> "无需动作；这一条只进报告，不进拒绝。";
+        };
+    }
+
+    /**
+     * 渲染一份拒绝。
+     *
+     * @param code     稳定码名（与产出点引用的一致）
+     * @param subject  受影响对象（模组 id 或 {@code 类#成员}）
+     * @param detail   产出点给的明细原文
+     * @param evidence 证据原文（我们查过什么）；空串表示产出点没给
+     */
+    public static Both of(String code, String subject, String detail, String evidence) {
+        String evidenceText = evidence.isBlank() ? "（产出点未附证据）" : evidence;
+        Optional<CodeLabels.Label> label = CodeLabels.of(code);
+        CodeLabels.Owner owner = label.map(CodeLabels.Label::owner).orElse(CodeLabels.Owner.LOADER_DEFECT);
+        Developer developer = new Developer(
+                code,
+                subject,
+                owner.name(),
+                label.map(CodeLabels.Label::clause).orElse("-"),
+                detail,
+                evidenceText,
+                suggestion(owner));
+        String where = subject.isBlank() ? ownerPhrase(owner) : ownerPhrase(owner) + "：" + subject;
+        Optional<User> user = label.map(found -> new User(found.player(), where, found.fix()));
+        return new Both(user, developer);
+    }
+}
