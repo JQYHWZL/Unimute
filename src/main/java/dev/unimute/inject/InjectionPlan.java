@@ -87,6 +87,20 @@ public record InjectionPlan(
      * <p>装配层把计划挪到成员的真实声明者身上时走这里：只换「打哪儿」，不许把作者写在注解上的
      * 捕获模式丢掉——丢一次，处理器就会少收一组局部变量，而字节码照样能生成。
      */
+    /**
+     * 只换注入点（{@code @At}），其余每一维原样保留。
+     *
+     * <p>为什么需要它：{@code @At(target = "L…;name(desc)")} 里的类名与成员名是**制品那一套命名空间**写的
+     * （Fabric 制品用 mojmap/yarn 名）。不翻译就会拿一个宿主里不存在的名字去匹配指令，结果是「注入点一处都没匹配」——
+     * 真机形态：`MixinClientMixin` 的 `beforeScreenTick`（`@At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/Screen;tick()V")`）
+     * 被判 `MIXIN_REQUIRE_COUNT_UNMET 0/1`，于是配对的 `afterScreenTick`（TAIL）在 `tickingScreen` 仍为 null 时触发，
+     * 模组自己的 `ScreenEvents.afterTick` 抛 `NullPointerException: Screen cannot be null`。
+     */
+    public InjectionPlan withAt(InjectionPoint point) {
+        return new InjectionPlan(targetClass, targetMethod, declaredDescriptor, kind, handler, java.util.Optional.of(point),
+                slice, sourceRef, cancellable, selector, declaredBy, require, expect, constant, allow, group, locals);
+    }
+
     public InjectionPlan withDeclaring(String declaringInternal) {
         String dotted = declaringInternal.replace('/', '.');
         return new InjectionPlan(

@@ -968,6 +968,65 @@ public final class InjectionEngine {
     private static final List<String> MISSING_TYPE_MARKERS =
             List.of("ClassNotFoundException: ", "NoClassDefFoundError: ");
 
+    /**
+     * 把 {@code @At(target = "L…;name(desc)")} 里的类名与成员名翻进**宿主命名空间**。
+     *
+     * <p>为什么必须在收集计划这一步做：匹配发生在宿主字节里，而制品写的名字属于它自己的命名空间
+     * （Fabric 制品是 mojmap/yarn）。不翻的后果不是「少匹配一条」，而是**配对的一半消失**——
+     * 真机 `fabric-screen-api-v1`：`beforeScreenTick`（`INVOKE Screen;tick()V`）落 0/1 被拒，
+     * 而 `afterScreenTick`（TAIL）照常落；后者读 `tickingScreen`（前者才会写它），于是模组自己的
+     * `ScreenEvents.afterTick` 抛 `NullPointerException: Screen cannot be null`。
+     *
+     * <p>失败一侧不猜：翻译不出来（NotInVersion / NotIndexed）就保留原文，由注入点解析照常判「一处都没匹配」并带码拒绝。
+     */
+    private static InjectionPlan projectAtTarget(InjectionPlan plan, TargetNameTranslation translation,
+            String mixinInternal) {
+        if (plan.at().isEmpty() || plan.at().get().target().isEmpty()) {
+            return plan;
+        }
+        InjectionPoint at = plan.at().get();
+        String literal = at.target().get();
+        Optional<String> rewritten = translateTargetLiteral(literal, translation, mixinInternal);
+        if (rewritten.isEmpty() || rewritten.get().equals(literal)) {
+            return plan;
+        }
+        return plan.withAt(new InjectionPoint(at.kind(), rewritten, at.ordinal(), at.shift(), at.shiftAmount(),
+                at.opcode(), at.constant()));
+    }
+
+    /** {@code L<owner>;<name><descriptor>}（字段用 {@code :<descriptor>}）：只翻 owner 与 name，描述符原样。 */
+    private static Optional<String> translateTargetLiteral(String literal, TargetNameTranslation translation,
+            String mixinInternal) {
+        int ld = literal.indexOf('L');
+        int semi = ld < 0 ? -1 : literal.indexOf(';', ld);
+        if (semi < 0) {
+            return Optional.empty();
+        }
+        String owner = literal.substring(ld + 1, semi);
+        String rest = literal.substring(semi + 1);
+        int paren = rest.indexOf('(');
+        int colon = rest.indexOf(':');
+        int split = paren >= 0 ? paren : colon;
+        if (split <= 0) {
+            return Optional.empty();
+        }
+        String name = rest.substring(0, split);
+        String descriptor = rest.substring(split);
+        String translatedOwner = switch (translation.translate(owner)) {
+            case TargetNameTranslation.Outcome.Translated mapped -> mapped.internalName();
+            case TargetNameTranslation.Outcome.ModOwnClass own -> own.internalName();
+            case TargetNameTranslation.Outcome.NotInVersion absent -> "";
+            case TargetNameTranslation.Outcome.NotIndexed notIndexed -> "";
+        };
+        if (translatedOwner.isEmpty()) {
+            return Optional.empty();
+        }
+        String translatedName = translation
+                .translateMemberName(mixinInternal, translatedOwner, name, descriptor)
+                .orElse(name);
+        return Optional.of(literal.substring(0, ld) + "L" + translatedOwner + ";" + translatedName + descriptor);
+    }
+
     private void parseMixin(
             MixinSource mixin,
             TargetMethodInventory inventory,
@@ -1055,7 +1114,7 @@ public final class InjectionEngine {
         for (InjectionPlan plan : ((InjectionPlanResult.Accepted) parsed).plans()) {
             injectPlansByClass
                     .computeIfAbsent(hostKey(plan.targetClass()), unused -> new ArrayList<>())
-                    .add(plan);
+                    .add(projectAtTarget(plan, translation, mixin.className()));
         }
     }
 
