@@ -187,10 +187,34 @@ started_at=$(date +%s)
 UNIMUTE_MAPPINGS="$MAPPINGS_TABLE" \
     bash scripts/sandbox-run.sh --sandbox "$SANDBOX" --timeout "$TIMEOUT" --log "$LOG" \
         --entry-jar "$ENTRY_JAR" --quickplay "$WORLD" \
-        --mod-mappings "$MOD_MAPPINGS" > "$OUT/logs/$GROUP.sandbox.txt" 2>&1
+        --mod-mappings "$MOD_MAPPINGS" > "$OUT/logs/$GROUP.sandbox.txt" 2>&1 &
+launch_pid=$!
+
+# 带码拒绝之后客户端并不退出——它把失败页摆出来等窗口关掉，headless 下一直挂到 `--timeout`。
+# 实测 900s 与 1800s 两种上限里，被拒的组都把整个预算烧完，而判决在头一两分钟就写进日志了。
+# 所以这里做「判决一出现就收工」：等到第一行判决（拒绝 / 未捕获异常 / 沙箱判决行），再给 60 秒收拾，
+# 还在跑就结束它。**判定仍只看日志**，提前结束不会伪造结论，只是不再为一张没人看的失败页付费。
+GRACE=60
+stop_reason=child-exit
+while kill -0 "$launch_pid" 2>/dev/null; do
+    if grep -aqE 'UNIMUTE_LAUNCH_REFUSED code=|Exception in thread "main"|SANDBOX_VERDICT verdict=' "$LOG" 2>/dev/null; then
+        deadline=$(( $(date +%s) + GRACE ))
+        while kill -0 "$launch_pid" 2>/dev/null && [ "$(date +%s)" -lt "$deadline" ]; do sleep 3; done
+        if kill -0 "$launch_pid" 2>/dev/null; then
+            stop_reason=early-stop
+            kill -TERM "$launch_pid" 2>/dev/null
+            sleep 5
+            kill -KILL "$launch_pid" 2>/dev/null
+            pkill -f "dev.unimute.boot.UnimuteEntry" 2>/dev/null
+        fi
+        break
+    fi
+    sleep 5
+done
+wait "$launch_pid" 2>/dev/null
 launch_status=$?
 elapsed=$(( $(date +%s) - started_at ))
-echo "MATRIX_LAUNCH_END group=$GROUP exit=$launch_status elapsed=${elapsed}s"
+echo "MATRIX_LAUNCH_END group=$GROUP exit=$launch_status elapsed=${elapsed}s stop=$stop_reason"
 
 # ---------------------------------------------------------------- 判定
 "$PY" scripts/mod-matrix-judge.py "${JUDGE_ARGS[@]}" --elapsed "$elapsed" --exit-code "$launch_status"
