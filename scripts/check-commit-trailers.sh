@@ -157,7 +157,9 @@ run_render() {
         range_label="${base}..${head}"
         # 按 sha 排序：`git rev-list` 对同一秒创建的多条提交的次序不保证跨进程稳定，
         # 而判据要求「两次运行逐行 diff 为空」。排序把次序这件事从 git 手里拿走。
-        sha_list=$(git rev-list "${base_full}..${head_full}" | LC_ALL=C sort)
+        # **只数本分支独有的非合并提交**：`--no-merges` 把「把批次分支合进来」这种
+        # 合并提交本身排除掉——它不是本笔写的；被它带进来的历史由下面的区间负责排除。
+        sha_list=$(git rev-list --no-merges "${base_full}..${head_full}" | LC_ALL=C sort)
         local rc=$?
         if [ "$rc" -ne 0 ]; then
             fail_kind rev-list-failed "range=${range_label}"
