@@ -1167,6 +1167,57 @@ final class ModByteProjection {
         return environment == null ? "" : environment;
     }
 
+    /**
+     * 启动期自证：**我打算读哪几张映射表、每张的绝对路径、在不在、多大、sha256**。
+     *
+     * <p>为什么要在装表之前单独打一行：真实事故是 `MOD_MAPPINGS_ABSENT`——命令行给的是**相对路径**
+     * （`libs\maps\mojmap-intermediary-a577a487.tiny`），而那次启动的 CWD 不是仓库根，于是「文件不存在」。
+     * 表其实一直在仓库里。原来这条只在 {@link #requireReadable} 里带出相对路径，读到的人无法区分
+     * 「表没打进来」与「我们站错了目录」。
+     *
+     * <p>所以这一行把三件事同时摊开：**原样的 setting、本次进程的 CWD、每条被解析成的绝对路径**。
+     * `relative=true` 就是这次事故的形态（有相对段），`exists=false` 是它的后果。
+     */
+    static List<String> mappingEvidence() {
+        String raw = setting();
+        List<String> lines = new ArrayList<>();
+        lines.add("mod-mappings evidence setting=" + (raw.isBlank() ? "<empty>" : raw)
+                + " cwd=" + Path.of("").toAbsolutePath());
+        if (raw.isBlank()) {
+            return lines;
+        }
+        for (String piece : raw.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) {
+            if (piece.isBlank()) {
+                continue;
+            }
+            Path parsed = Path.of(piece);
+            Path absolute = parsed.toAbsolutePath().normalize();
+            lines.add("mod-mappings evidence table=" + absolute
+                    + " relative=" + !parsed.isAbsolute()
+                    + " exists=" + Files.exists(absolute)
+                    + " bytes=" + sizeOrZero(absolute)
+                    + " sha256=" + shaOrMissing(absolute));
+        }
+        return lines;
+    }
+
+    /** 表读不到时不算哈希：算不出来就写 `missing`，不许写空串冒充「算过」。 */
+    private static String shaOrMissing(Path path) {
+        try {
+            return dev.unimute.cache.CacheKey.sha256Hex(Files.readAllBytes(path));
+        } catch (IOException unreadable) {
+            return "missing";
+        }
+    }
+
+    private static long sizeOrZero(Path path) {
+        try {
+            return Files.size(path);
+        } catch (IOException unreadable) {
+            return 0L;
+        }
+    }
+
     private static void requireReadable(Path path) {
         if (!Files.isReadable(path)) {
             throw new ModClassLoader.HostFailureException(HostFailure.refuseLoaderGap(
