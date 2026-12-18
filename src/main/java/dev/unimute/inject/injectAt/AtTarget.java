@@ -23,7 +23,10 @@ public record AtTarget(String owner, String name, String descriptor) {
         if (!isMemberName(name)) {
             throw new IllegalArgumentException("atTarget.name 不是合法的方法名: " + name);
         }
-        if (!isMethodDescriptor(descriptor)) {
+        // 描述符可以缺席，但只对 {@code <init>}/{@code <clinit>} 成立：构造器注入不需要描述符也成立
+        // （refmap 的**键**就是裸 {@code <init>}，值才带描述符）。普通方法缺席描述符仍按非法拒——
+        // 那是「不知道指的是哪条重载」，与「构造器只有一个名字」是两件事。
+        if (descriptor.isEmpty() ? !isSpecialMethodName(name) : !isMethodDescriptor(descriptor)) {
             throw new IllegalArgumentException("atTarget.descriptor 不是合法的方法描述符: " + descriptor);
         }
     }
@@ -45,7 +48,12 @@ public record AtTarget(String owner, String name, String descriptor) {
         String owner = text.substring(1, ownerEnd);
         String tail = text.substring(ownerEnd + 1);
         int parenthesis = tail.indexOf('(');
-        if (parenthesis <= 0) {
+        if (parenthesis < 0) {
+            // 裸构造器名：{@code Lnet/minecraft/class_1792;<init>}。refmap 里键就是这个形态、值才带描述符，
+            // 上游 ModLauncher/Forge 的 @At(target=) 也这样写；把它判成非法会把正常制品整批判死。
+            return isSpecialMethodName(tail) ? Optional.of(new AtTarget(owner, tail, "")) : Optional.empty();
+        }
+        if (parenthesis == 0) {
             return Optional.empty();
         }
         String name = tail.substring(0, parenthesis);
@@ -59,6 +67,11 @@ public record AtTarget(String owner, String name, String descriptor) {
     /** 还原成 {@code at.target} 原文形态，用于拒绝理由与测试断言。 */
     public String describe() {
         return "L" + owner + ";" + name + descriptor;
+    }
+
+    /** {@code <init>}/{@code <clinit>}：JVM 里唯二的特殊方法名，可以不带描述符。 */
+    private static boolean isSpecialMethodName(String text) {
+        return "<init>".equals(text) || "<clinit>".equals(text);
     }
 
     private static boolean isInternalName(String text) {
