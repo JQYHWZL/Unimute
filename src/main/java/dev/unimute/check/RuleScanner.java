@@ -222,6 +222,10 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
                     "第二个「记码 + 印一行」的失败汇：" + node.getName() + "——只许 reportDefect 这一个名字，"
                             + "别名就是第二个入口，重写时必然分叉");
         }
+        // SC010：方法签名上的类型位置（返回类型、形参、throws）同样只许写 import 或全限定名。
+        judgeTypePosition(node.getReturnType());
+        node.getParameters().forEach(parameter -> judgeTypePosition(parameter.getType()));
+        node.getThrows().forEach(this::judgeTypePosition);
         return super.visitMethod(node, unused);
     }
 
@@ -253,6 +257,8 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
                             "已登记诊断码的第二份字面量定义：" + node.getName() + " = \"" + code
                                     + "\"——登记与产出分处两地，报表按码聚合时对不上号；改为引用 HostCodes 里的同名常量"));
         }
+        // SC010：变量声明处的类型位置（字段、局部变量、形参）。
+        judgeTypePosition(node.getType());
         return super.visitVariable(node, unused);
     }
 
@@ -1081,20 +1087,6 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
         node.getImplementsClause().forEach(this::judgeTypePosition);
         node.getPermitsClause().forEach(this::judgeTypePosition);
         return super.visitClass(node, unused);
-    }
-
-    @Override
-    public Void visitVariable(VariableTree node, Void unused) {
-        judgeTypePosition(node.getType());
-        return super.visitVariable(node, unused);
-    }
-
-    @Override
-    public Void visitMethod(MethodTree node, Void unused) {
-        judgeTypePosition(node.getReturnType());
-        node.getParameters().forEach(parameter -> judgeTypePosition(parameter.getType()));
-        node.getThrows().forEach(this::judgeTypePosition);
-        return super.visitMethod(node, unused);
     }
 
     @Override
