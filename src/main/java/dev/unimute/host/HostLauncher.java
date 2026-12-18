@@ -1388,7 +1388,7 @@ public final class HostLauncher {
         // 三节：修饰符差异 / 按条件适用跳过的注入 / 注册表默认键。数据与渲染都出自 {@link StartupGaveUp}——
         // 这三件此前各自算得出来、各自没人看（例外只在闸门 TSV 里、plugin-gated 只在预检的一个计数里、
         // 默认键被存下来又丢掉），现在一处合成、逐行印出；这里不二次聚合、不再数一遍。
-        StartupGaveUp gaveUp = StartupGaveUp.of(plan);
+        StartupGaveUp gaveUp = dev.unimute.host.builtin.LoadOutcomeModel.gaveUp(plan);
         out.accept("gaveup-section modifier-exceptions=" + gaveUp.modifierExceptions().size()
                 + " plugin-gated=" + gaveUp.pluginGated().size()
                 + " registration-defaults=" + gaveUp.registrationDefaults().size());

@@ -196,6 +196,19 @@ public record LoadOutcomeModel(String headline, List<Row> rows, int gaps, int re
      * <p><b>搜索过滤不影响这一行</b>：它写的是这次加载的全体，不是当前筛出来的那几件。
      * 筛过以后显示成「3/15」会让人以为只加载了三件。
      */
+    /**
+     * 启动摘要三节（修饰符差异 / 按条件适用跳过 / 注册默认键）的**唯一数据入口**。
+     *
+     * <p>三节的数据形状归 {@code StartupGaveUp}，渲染也只有它的 {@code lines()} 一处——本方法只做「从这里进门」：
+     * 界面侧（Mods 屏）与启动摘要读同一个对象，谁都不许自己再数一遍。**不在这里算，也不在这里拼字符串**：
+     * 复制一份判据或一份渲染，就是「摘要说 11 条、界面说 9 条」的老路。
+     *
+     * @param plan 预检计划；整批被拒那一路没有计划，传 {@code Optional.empty()}
+     */
+    public static dev.unimute.host.StartupGaveUp gaveUp(Optional<dev.unimute.preflight.MixinPreflight.Plan> plan) {
+        return dev.unimute.host.StartupGaveUp.of(plan);
+    }
+
     public static String countsLine(LoadReport.Summary summary) {
         Objects.requireNonNull(summary, "summary");
         return "Mods: " + summary.loaded() + "/" + summary.total() + " (gaps: " + summary.gaps() + " mods)";
