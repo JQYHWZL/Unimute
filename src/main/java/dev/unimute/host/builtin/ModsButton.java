@@ -230,10 +230,12 @@ public final class ModsButton {
         // 建完再改坐标就等于「先出版本、再决定放哪」——那种顺序在日志里一定对不上。
         java.util.Optional<Placement> split = realmsButton(screen)
                 .flatMap(realms -> splitRealms(realms, width, height));
-        Geometry geometry = split.map(Placement::geometry)
-                .orElseGet(() -> ownRowGeometry(width, height));
-        String row = split.map(Placement::row).orElse("own-row");
-        String anchor = split.map(Placement::anchor).orElse("row3");
+        // 两种落点走同一个纯函数：`split` 只是「Realms 劈开没有」这一个布尔，
+        // 于是「劈开那一格」与「兜底独占一行」都能在没有真屏幕的用例里逐字断言。
+        Placement placement = split.orElseGet(() -> placementFor(false, width, height));
+        Geometry geometry = placement.geometry();
+        String row = placement.row();
+        String anchor = placement.anchor();
         Object mods = sized(builder(host, pressActionType, MODS_LABEL, ModsButton::openMods),
                 geometry.x(), geometry.y(), geometry.width(), geometry.height());
         invoke(addChild(screen, mods), screen, mods);
@@ -248,7 +250,7 @@ public final class ModsButton {
     }
 
     /** 一次布局的落点，以及「怎么定的」那两栏：日志里的 {@code row=} / {@code anchor=} 就是它们。 */
-    private record Placement(Geometry geometry, String row, String anchor) {}
+    record Placement(Geometry geometry, String row, String anchor) {}
 
     /**
      * 把原版 Realms 那一行劈成两格：右格给 Realms，左格留给我们的按钮。
@@ -267,9 +269,7 @@ public final class ModsButton {
         if (!written) {
             return java.util.Optional.empty();
         }
-        return java.util.Optional.of(new Placement(
-                new Geometry(screenWidth / 2 + FORGE_ROW_LEFT, y, FORGE_BUTTON_WIDTH, FORGE_BUTTON_HEIGHT),
-                "realms-split", "Realms"));
+        return java.util.Optional.of(placementFor(true, screenWidth, screenHeight));
     }
 
     /**
@@ -278,14 +278,35 @@ public final class ModsButton {
      * <p>只有认不出 Realms 时才走这里；走这里说明我们没有碰任何原版按钮的几何。
      */
     private static Geometry ownRowGeometry(int screenWidth, int screenHeight) {
+        return placementFor(false, screenWidth, screenHeight).geometry();
+    }
+
+    /**
+     * 两种落点的**唯一**算式：劈开 Realms 时占 Realms 那一行的左半格，劈不开时退到 {@code Quit Game}
+     * 下面独占一行。
+     *
+     * <p><b>为什么单独抽出来</b>：这条兜底分支此前在 `src/test` 里 0 命中——只在纸上。
+     * 抽成纯函数之后，「劈开」与「劈不开」两种形态都能在没有真屏幕的用例里逐字断言，
+     * 而产品走的仍是这里（{@code attach()} 调它），不是用例另写一份。
+     *
+     * <p>几何两条都从同一组 Forge 常量算：{@code y = h/4 + 48 + (劈开 ? 48 : 108)}，
+     * {@code x = w/2 - 100}——427×240 上是 (113,156) 与 (113,216)。
+     *
+     * @param realmsSplit Realms 那一格有没有真的写进去（{@code splitRealms} 的返回值）
+     */
+    static Placement placementFor(boolean realmsSplit, int screenWidth, int screenHeight) {
         if (screenWidth <= 0 || screenHeight <= 0) {
             throw new IllegalArgumentException("屏幕宽高必须为正：width=" + screenWidth + " height=" + screenHeight);
         }
-        return new Geometry(
-                screenWidth / 2 + FORGE_ROW_LEFT,
-                screenHeight / 4 + FORGE_ROW_DOWN + OWN_ROW_DOWN,
-                FORGE_BUTTON_WIDTH,
-                FORGE_BUTTON_HEIGHT);
+        int rowY = screenHeight / 4 + FORGE_ROW_DOWN + FORGE_ROW_DOWN;
+        // 兜底那一行要**夹在屏内**：247×240 这类缩放下 `rowY + 108` 会到 264，底部 284 直接掉出屏幕——
+        // 「按钮装了、children 也涨了、玩家什么也没看见」。夹到贴底仍在屏内，且仍在 Quit 那一行下面。
+        int lowest = screenHeight - FORGE_BUTTON_HEIGHT;
+        int y = realmsSplit ? rowY : Math.min(rowY + OWN_ROW_DOWN, lowest);
+        return new Placement(
+                new Geometry(screenWidth / 2 + FORGE_ROW_LEFT, y, FORGE_BUTTON_WIDTH, FORGE_BUTTON_HEIGHT),
+                realmsSplit ? "realms-split" : "own-row",
+                realmsSplit ? "Realms" : "row3");
     }
 
     /**

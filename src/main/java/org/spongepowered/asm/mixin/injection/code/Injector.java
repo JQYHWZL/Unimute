@@ -34,7 +34,7 @@ public abstract class Injector {
     /** 上游: 注入器作为处理器的方法节点。 */
     protected MethodNode methodNode;
 
-    protected Injector(InjectionInfo info, String methodName) {
+    public Injector(InjectionInfo info, String methodName) {
         this.info = info;
         throw unimplemented("Injector(InjectionInfo, String)",
                 "注入器构造要解析处理器方法并建立写入上下文");
@@ -88,7 +88,7 @@ public abstract class Injector {
         /** 上游: 返回值是否按处理器签名强转。 */
         protected boolean coerceReturnType = false;
 
-        protected InjectorData(Target target, String returnType) {
+        public InjectorData(Target target, String returnType) {
             if (target != null) {
                 Type type = returnType == null ? null : Type.getType(returnType);
                 this.coerceReturnType = type != null && !"V".equals(type.getDescriptor());

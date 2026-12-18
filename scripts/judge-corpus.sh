@@ -28,6 +28,9 @@ set -uo pipefail
 USAGE="用法: judge-corpus.sh --corpus <dir> --dist <dir> --libraries <dir> [--version-json <json>] [--host <client.jar>] [--mappings <tiny>] [--out <dir>] [--timeout <秒>] [--batch-timeout <秒>] [--mode single|batch|both]"
 CORPUS=""; DIST=""; LIBRARIES=""; VERSION_JSON=""; HOST=""; MAPPINGS=""
 OUT="build/judge-reports"; LIMIT=180; BATCH_LIMIT=1800; MODE=both
+# 分片：`i/N`，缺省 `1/1`（= 今天的行为，一次跑全量）。N>1 时按制品名排序后的轮转切分，
+# 结果与文件系统顺序无关，同一份语料两次切分完全一致。
+SHARD="1/1"
 # 取证据时要用绝对路径（理由见逐件循环里 UNIMUTE_DUMP_UNMAPPED 那段）。
 OUT_ABS=""
 
@@ -71,6 +74,7 @@ while [ $# -gt 0 ]; do
     --timeout) [ $# -ge 2 ] || { echo "$USAGE" >&2; exit 2; }; LIMIT=$2; shift 2 ;;
     --batch-timeout) [ $# -ge 2 ] || { echo "$USAGE" >&2; exit 2; }; BATCH_LIMIT=$2; shift 2 ;;
     --mode) [ $# -ge 2 ] || { echo "$USAGE" >&2; exit 2; }; MODE=$2; shift 2 ;;
+    --shard) [ $# -ge 2 ] || { echo "$USAGE" >&2; exit 2; }; SHARD=$2; shift 2 ;;
     -h|--help) echo "$USAGE"; exit 2 ;;
     *) echo "$USAGE"; exit 2 ;;
   esac
@@ -130,7 +134,29 @@ fi
 NSTRACE="$OUT/logs/namespace.log"; : > "$NSTRACE"
 
 ARTIFACTS=$(find "$CORPUS" -type f -name '*.jar' | sort)
+SHARD_INDEX=${SHARD%%/*}
+SHARD_COUNT=${SHARD##*/}
+case "$SHARD_INDEX" in ''|*[!0-9]*) fail "usage" "--shard 需要 i/N，i 是整数，实际：$SHARD" ;; esac
+case "$SHARD_COUNT" in ''|*[!0-9]*) fail "usage" "--shard 需要 i/N，N 是正整数，实际：$SHARD" ;; esac
+[ "$SHARD_COUNT" -ge 1 ] || fail "usage" "--shard 的 N 至少是 1，实际：$SHARD"
+[ "$SHARD_INDEX" -ge 1 ] && [ "$SHARD_INDEX" -le "$SHARD_COUNT" ] || fail "usage" "--shard 的 i 必须在 1..N 之内，实际：$SHARD"
+if [ "$SHARD_COUNT" -gt 1 ] && [ "$MODE" = batch ]; then
+  fail "usage" "--mode batch 与分片冲突：整批装载要一次看全语料，分片只会切碎它"
+fi
+if [ "$SHARD_COUNT" -gt 1 ]; then
+  # 轮转切分：排序后取第 i, i+N, i+2N… 件。排序让结果与文件系统顺序无关；
+  # 轮转让少数几个大件（create-fabric / Steam_Rails 这类）分散到不同片，
+  # 避免「按件数平分」把三件大料全塞进同一片。确定性规则，两次切分逐件相同。
+  SHARD_ARTIFACTS=$(printf '%s\n' "$ARTIFACTS" | awk -v i="$SHARD_INDEX" -v n="$SHARD_COUNT" 'NF && ((++k - 1) % n) == (i - 1)')
+  ARTIFACTS=$SHARD_ARTIFACTS
+fi
 COUNT=$(printf '%s\n' "$ARTIFACTS" | grep -c . || true)
+echo "JUDGE_SHARD shard=$SHARD artifacts=$COUNT"
+# 整批装载只在第 1 片上跑：它要一次看全语料（依赖闭包也在集合里），切碎就没有意义。
+if [ "$SHARD_COUNT" -gt 1 ] && [ "$SHARD_INDEX" -ne 1 ]; then
+  echo "JUDGE_SHARD_BATCH skipped index=$SHARD_INDEX/$SHARD_COUNT reason=batch-loads-whole-corpus-only-on-shard-1"
+  MODE=single
+fi
 [ "$COUNT" -gt 0 ] || fail "corpus-empty" "$CORPUS 下没有 jar"
 
 # 先自证这条 classpath 起得来：无参数跑 LoaderMain 必须**退出 2（参数错）**。不是 2 就说明这条
@@ -243,42 +269,9 @@ structural_dep_of_log() { # $1 log $2 modids.tsv -> 命中时打印该码
   printf '%s' "$code"
 }
 
-summarize() { # $1 summary.tsv $2 标题
-  local summary=$1 title=$2
-  awk -F'\t' -v title="$title" 'NR>1 { total++; klass[$2]++ }
-    END {
-      printf "%s\n", title
-      printf "口径：**只判不装载**（plan 阶段），PLAN_OK 不可与验收（装载）的 PASS 比较；\n"
-      printf "      PLAN_OK 只给全量欠账 gaps=0 的干净件（注入面没评估过的行记 NOT_MEASURED）；\n"
-      printf "      PLAN_PARTIAL（gaps>0）记 REFUSED（我方债），不进分子；\n"
-      printf "      REFUSED_MOD_* = 四类非我方问题（模组冲突 / 重名 / 重复模组 / 不正常依赖）；\n"
-      printf "      NOT_RUN = stdout 里没有判决行，记「没跑起来」，不是「被拒绝」；\n"
-      printf "      NOT_MEASURED = 判决 PASS 但注入面没评估（整批更早阶段被拒）：全量欠账没算过，不进分子。\n"
-      printf "total=%d\n", total
-      split("PLAN_OK PLAN_PARTIAL REFUSED_OURS REFUSED_MOD_CONFLICT REFUSED_MOD_DEPENDENCY REFUSED_MOD_DEFECT NOT_RUN NOT_MEASURED", order, " ")
-      for (i in order) printf "  %-24s %d\n", order[i], klass[order[i]]
-    }' "$summary"
-}
-
-# 干净件的**名字**要单列：只看「PLAN_OK 3」，没人能回答「哪三件」。判据是 gaps=0，
-# 而 gaps 是会随喂表口径变化的（喂了目标命名空间之后，有的件才第一次被看出带债），
-# 所以名单必须逐发可见，别让「件数」替人做判断。
-plan_ok_names() { # $1 summary.tsv $2 标签
-  local summary=$1 label=$2 count
-  count=$(awk -F'\t' 'NR>1 && $2=="PLAN_OK"' "$summary" | wc -l | tr -d ' ')
-  echo "PLAN_OK 件（$label，$count 件，判据 gaps=0，仅计划阶段）："
-  if [ "$count" = 0 ]; then
-    echo "  （0 件：本次这一栏没有零缺口件）"
-  else
-    awk -F'\t' 'NR>1 && $2=="PLAN_OK" { printf "  %s\n", $1 }' "$summary"
-  fi
-}
-
-aggregate_codes() { # $1 summary.tsv $2 codes.tsv
-  awk -F'\t' 'NR>1 { key=$5; if (key=="") key="(none:" $2 ")"; bucket=$4; if (bucket=="") bucket="-"; c[key"\t"bucket]++; files[key"\t"bucket]=files[key"\t"bucket]","$1 }
-    END { print "code\tbucket\tcount\tartifacts"; for (k in c) { n=split(k,parts,"\t"); printf "%s\t%s\t%d\t%s\n", parts[1], parts[2], c[k], substr(files[k],2) } }' \
-    "$1" | { read -r header; echo "$header"; sort -t$'\t' -k3,3nr; } > "$2"
-}
+# 聚合逻辑只有一份：`scripts/lib/judge-aggregate.sh`，本脚本与 `judge-merge.sh` 各 source 一次。
+JUDGE_SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+. "$JUDGE_SCRIPT_DIR/lib/judge-aggregate.sh"
 
 # ---------- single：逐件独立进程 ----------
 if [ "$MODE" = single ] || [ "$MODE" = both ]; then

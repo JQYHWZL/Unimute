@@ -29,7 +29,7 @@ public final class MinecraftForge {
      */
     public static final IEventBus EVENT_BUS = dev.unimute.host.shims.ForgeEventBus.INSTANCE;
 
-    private MinecraftForge() {}
+    public MinecraftForge() {}
 
     /**
      * 登记一个带 {@link SubscribeEvent} 方法的对象到游戏事件总线。
