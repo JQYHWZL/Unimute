@@ -102,3 +102,18 @@ tally CAPABILITY_GAP=0 LOADER_SELF_DEFECT=0 LOADER_DEFECT=0 MOD_DEFECT=1 MOD_CON
    没有档案支撑——那不是可复盘的证据，是碰运气。
 
 所以第 6 格④的判据从「未验」改成：**先决条件如上四条；四条都成立前，1.21.1 引导链的证据不存在**。
+
+## 附录二：引导链四条先决条件逐条对账（2026-12-19）
+
+「1.21.1 零模组客户端能起」这件事，拆成四条，逐条给状态与证据。
+
+| # | 先决条件 | 状态 | 证据 / 阻塞点 |
+| --- | --- | --- | --- |
+| 1 | 1.21.1 的启动配置（别名 json 或 `sandbox-run.sh` 参数） | **阻塞** | 两条路都要一份**当次构建的入口 jar**：`scripts/pcl2-alias.sh` 的 `--entry-jar`、`scripts/sandbox-run.sh` 的 `--entry-jar`。设备上现存的 `~/.capy/work/mc-sandbox/gate-20261216-000933/unimute-entry-59c934b6d.jar` 是 2026-12-16 的旧产物，按本仓「dist 不可信」口径不能当证据。设备已禁止跑构建（CREW 22），所以这一条**要等 CI 产出入口 jar**，或用一次被批准的实机构建 |
+| 2 | `LaunchRequest` 的 `hostJar` / `mappings` 装配 | **成立**（无需改产品代码） | `LaunchRequest.java:33`（`-Dunimute.mappings`）与 `:42`（`-Dunimute.hostJar`）；`scripts/sandbox-run.sh:268` 已逐项注入并逐项校验。产品里**没有**按版本选这套输入的代码（`git grep -ln "host-jars" -- src/main/java` 与 `git grep -ln "maps-1.21.1" -- src/main/java` 都为空）——这是设计：**一个版本一份启动配置**，版本键落在启动器那一层。宿主 jar 按内容核（`LaunchRequest#carriesGameMain` 要 `net/minecraft/client/main/Main.class`），1.21.1 的 mojmap 命名客户端带它 |
+| 3 | 沙箱按 1.21.1 `--version-json` 解析库/资源/原生集 | **成立** | 用 `--version-json D:/Minecraft/meta/versions/1.21.1-52.1.20/1.21.1-52.1.20.json` 跑 `LoaderMain`：`host-index-library-dedup kept=96 shadowed=278`、`host-index coverage=COMPLETE libs=96 source=client-jar+libraries provenance=present indexed=36658`。**口径如实**：本机唯一的 1.21.1 版本 json 是 Forge profile（`assetIndex=17`，`libraries=171`，`javaVersion=21`；`D:/Minecraft/meta/assets/indexes/17.json` 与 `natives/1.21.1-52.1.20` 都在），所以这套库计数含 Forge 侧条目，不是纯 vanilla 的读数 |
+| 4 | 起一次客户端 | **未做** | 依赖第 1 条；且按 CREW 22，实机启动要 Captain/用户明确批准的那一次 |
+
+**结论**：四条里 **2、3 已成立且可复算**；**1 是唯一硬阻塞**（入口 jar 要当次构建产物，而设备已停构建）；
+4 因此没做。第 1 条一旦有当次入口 jar，剩下的就是「`--version-json` 指 1.21.1 + `--entry-jar` 指我们那份 +
+`--mappings` 指三列表 + `--meta` 指 `D:/Minecraft/meta`」，`sandbox-run.sh` 已支持全部这些参数。
