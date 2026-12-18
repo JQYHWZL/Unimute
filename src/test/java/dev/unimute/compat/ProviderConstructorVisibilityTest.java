@@ -1,4 +1,4 @@
-package dev.unimute.client;
+package dev.unimute.compat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -80,7 +80,7 @@ class ProviderConstructorVisibilityTest {
 
     @Test
     void theJudgementCanTellProtectedFromPublic() throws Exception {
-        MethodFacts control = methodsOf("test", "dev/unimute/client/ProviderConstructorVisibilityTest$ProtectedControl")
+        MethodFacts control = methodsOf("test", "dev/unimute/compat/ProviderConstructorVisibilityTest$ProtectedControl")
                 .stream()
                 .filter(m -> m.name().equals("<init>") && m.isProtected())
                 .findFirst()
