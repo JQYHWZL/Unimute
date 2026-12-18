@@ -28,6 +28,9 @@ set -uo pipefail
 USAGE="用法: judge-corpus.sh --corpus <dir> --dist <dir> --libraries <dir> [--version-json <json>] [--host <client.jar>] [--mappings <tiny>] [--out <dir>] [--timeout <秒>] [--batch-timeout <秒>] [--mode single|batch|both]"
 CORPUS=""; DIST=""; LIBRARIES=""; VERSION_JSON=""; HOST=""; MAPPINGS=""
 OUT="build/judge-reports"; LIMIT=180; BATCH_LIMIT=1800; MODE=both
+# 分片：`i/N`，缺省 `1/1`（= 今天的行为，一次跑全量）。N>1 时按制品名排序后的轮转切分，
+# 结果与文件系统顺序无关，同一份语料两次切分完全一致。
+SHARD="1/1"
 # 取证据时要用绝对路径（理由见逐件循环里 UNIMUTE_DUMP_UNMAPPED 那段）。
 OUT_ABS=""
 
@@ -71,6 +74,7 @@ while [ $# -gt 0 ]; do
     --timeout) [ $# -ge 2 ] || { echo "$USAGE" >&2; exit 2; }; LIMIT=$2; shift 2 ;;
     --batch-timeout) [ $# -ge 2 ] || { echo "$USAGE" >&2; exit 2; }; BATCH_LIMIT=$2; shift 2 ;;
     --mode) [ $# -ge 2 ] || { echo "$USAGE" >&2; exit 2; }; MODE=$2; shift 2 ;;
+    --shard) [ $# -ge 2 ] || { echo "$USAGE" >&2; exit 2; }; SHARD=$2; shift 2 ;;
     -h|--help) echo "$USAGE"; exit 2 ;;
     *) echo "$USAGE"; exit 2 ;;
   esac
@@ -130,7 +134,29 @@ fi
 NSTRACE="$OUT/logs/namespace.log"; : > "$NSTRACE"
 
 ARTIFACTS=$(find "$CORPUS" -type f -name '*.jar' | sort)
+SHARD_INDEX=${SHARD%%/*}
+SHARD_COUNT=${SHARD##*/}
+case "$SHARD_INDEX" in ''|*[!0-9]*) fail "usage" "--shard 需要 i/N，i 是整数，实际：$SHARD" ;; esac
+case "$SHARD_COUNT" in ''|*[!0-9]*) fail "usage" "--shard 需要 i/N，N 是正整数，实际：$SHARD" ;; esac
+[ "$SHARD_COUNT" -ge 1 ] || fail "usage" "--shard 的 N 至少是 1，实际：$SHARD"
+[ "$SHARD_INDEX" -ge 1 ] && [ "$SHARD_INDEX" -le "$SHARD_COUNT" ] || fail "usage" "--shard 的 i 必须在 1..N 之内，实际：$SHARD"
+if [ "$SHARD_COUNT" -gt 1 ] && [ "$MODE" = batch ]; then
+  fail "usage" "--mode batch 与分片冲突：整批装载要一次看全语料，分片只会切碎它"
+fi
+if [ "$SHARD_COUNT" -gt 1 ]; then
+  # 轮转切分：排序后取第 i, i+N, i+2N… 件。排序让结果与文件系统顺序无关；
+  # 轮转让少数几个大件（create-fabric / Steam_Rails 这类）分散到不同片，
+  # 避免「按件数平分」把三件大料全塞进同一片。确定性规则，两次切分逐件相同。
+  SHARD_ARTIFACTS=$(printf '%s\n' "$ARTIFACTS" | awk -v i="$SHARD_INDEX" -v n="$SHARD_COUNT" 'NF && ((++k - 1) % n) == (i - 1)')
+  ARTIFACTS=$SHARD_ARTIFACTS
+fi
 COUNT=$(printf '%s\n' "$ARTIFACTS" | grep -c . || true)
+echo "JUDGE_SHARD shard=$SHARD artifacts=$COUNT"
+# 整批装载只在第 1 片上跑：它要一次看全语料（依赖闭包也在集合里），切碎就没有意义。
+if [ "$SHARD_COUNT" -gt 1 ] && [ "$SHARD_INDEX" -ne 1 ]; then
+  echo "JUDGE_SHARD_BATCH skipped index=$SHARD_INDEX/$SHARD_COUNT reason=batch-loads-whole-corpus-only-on-shard-1"
+  MODE=single
+fi
 [ "$COUNT" -gt 0 ] || fail "corpus-empty" "$CORPUS 下没有 jar"
 
 # 先自证这条 classpath 起得来：无参数跑 LoaderMain 必须**退出 2（参数错）**。不是 2 就说明这条
