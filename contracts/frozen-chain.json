@@ -4500,5 +4500,17 @@
     "changed" : [ "build.gradle", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
     "removed" : [ ],
     "reason" : "CLS-016 版本号单一来源的第一步：变更 build.gradle 增加 generateVersionStamp——构建期把 version（唯一来源仍是本文件的 version 声明）、git describe、短 sha、UTC 构建时刻与失败原因写进 build/generated/version-stamp/unimute-build.properties，并作为 main 资源收进产物；同笔把 BuildStamp 的缺戳取值从 0.0.0-unversioned（长得像合法版本号的假值）改成 unknown，并新增 missingReason() 说明哪条 git 命令失败、返回了什么。新增 0、变更 1、移除 0。"
+  }, {
+    "seq" : 408,
+    "version" : "1.2.435",
+    "manifestSha256" : "c23a55b4c14c40794cd947ab5f6f776da0560187bec617c1e71e6d1b4d4c4825",
+    "anchorSha256" : "304eadb3c752c798b558ec1cc0d0b5798e07e84aa8fd2d869e5f9a86c1d9c021",
+    "previousEntrySha256" : "c435aedf48fa0b6000ce719832672daeb8e2a4befb7a49258cbddcd3aa7e5f4a",
+    "commit" : "cd17a4022ec416869a615201024c9b7e29bbcf0b",
+    "parentCommit" : "fe0423dbf2415b06d8cff13f091f60eb518e8834",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" ],
+    "removed" : [ ],
+    "reason" : "CLS-016 新码连带独立清单：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 把 COMPILE_VIEW_MAPPINGS_ABSENT 补进那张独立清单（清单不与枚举同源，漏登记正是它要抓的形态）；同笔在 failure/CapabilityGapCodes.java 登记该码（LOADER_DEBT / Family.HOST_SIDE）、CodeLabels 补人话、host/CompileView.java 两处裸串改引用常量，后三者不在冻结根。新增 0、变更 1、移除 0。"
   } ]
 }
