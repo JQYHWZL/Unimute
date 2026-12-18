@@ -337,8 +337,12 @@ for _extra in ${EXTRA_JVM_ARG_LIST[@]+"${EXTRA_JVM_ARG_LIST[@]}"}; do
                 _map_piece=${_map_rest%%"$MOD_MAPPINGS_SEP"*}
                 if [ "$_map_piece" = "$_map_rest" ]; then _map_rest=""; else _map_rest=${_map_rest#*"$MOD_MAPPINGS_SEP"}; fi
                 [ -n "$_map_piece" ] || fail "[MAPPINGS_ARG_RELATIVE] $_map_key 里有空项（分隔符连写）：$_map_value"
+                # 绝对路径只认两种形态，**不用方括号写盘符分隔符**：bash 的 case 在 bracket 里把反斜杠当转义，
+                # `[A-Za-z]:[\/]` 实际只等于 `/`，于是 `C:\work\a.tiny` 会被判成相对路径（实测过）。
+                # 盘符形态只判「C:」前缀，斜杠到底哪种交给后面的 `-f` 兜底——那里对两种分隔符都成立。
                 case "$_map_piece" in
-                    /*|[A-Za-z]:[\/]*) ;;
+                    /*) ;;
+                    [A-Za-z]:*) ;;
                     *) fail "[MAPPINGS_ARG_RELATIVE] $_map_key 给了相对路径 \"$_map_piece\"（CWD 一变就指向别处）：$_map_value" ;;
                 esac
                 [ -f "$_map_piece" ] || fail "[MAPPINGS_ARG_MISSING] $_map_key 指的表不存在：$_map_piece"
