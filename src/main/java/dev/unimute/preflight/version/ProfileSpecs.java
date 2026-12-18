@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
@@ -66,6 +67,42 @@ public final class ProfileSpecs {
         }
     }
 
+    /**
+     * 已加载的档案集合，键是版本键。`loaderLines(loader)` 与 `Versions` 都从这里读，
+     * **这是版本线的唯一数据来源**。返回的是不可变快照：调用方改不动档案。
+     */
+    public static Map<String, MappingProfile> profiles() {
+        return Map.copyOf(all());
+    }
+
+    /**
+     * 某个加载器在**所有**已加载档案里的版本线（编号 → MC 版本），按编号排序。
+     *
+     * <p>这是 `Versions.loaderLines(loader)` 该读的那一份：加一版只加数据，代码不动。
+     *
+     * <p>**同一编号在两份档案里指向不同 MC 版本时直接抛**——那时不管选哪一条都是编的，
+     * 而静默取先到者会让「1.20.1 答 47.1、1.20.2 答 47.4」这种错配挂着看不出来。
+     */
+    public static List<MappingProfile.VersionLine> loaderLines(String loader) {
+        SortedMap<String, String> byLine = new TreeMap<>();
+        for (MappingProfile profile : all().values()) {
+            if (!profile.loaders().contains(loader)) {
+                continue;
+            }
+            for (MappingProfile.VersionLine known : profile.knownLines(loader)) {
+                String previous = byLine.putIfAbsent(known.line(), known.minecraftVersion());
+                if (previous != null && !previous.equals(known.minecraftVersion())) {
+                    throw new IllegalStateException("版本线自相矛盾：加载器 " + loader + " 的编号 "
+                            + known.line() + " 在不同档案里分别指向 " + previous + " 与 "
+                            + known.minecraftVersion() + "；选哪一条都是编的，先改档案");
+                }
+            }
+        }
+        return byLine.entrySet().stream()
+                .map(entry -> new MappingProfile.VersionLine(entry.getKey(), entry.getValue()))
+                .toList();
+    }
+
     /** 按版本取一份；没有就是空，**绝不兜底成别的版本**。 */
     public static Optional<MappingProfile> find(String minecraftVersion) {
         return Optional.ofNullable(all().get(minecraftVersion));
@@ -78,6 +115,34 @@ public final class ProfileSpecs {
             throw new MappingProfile.MissingProfile(minecraftVersion, new TreeSet<>(all().keySet()));
         }
         return profile;
+    }
+
+    /**
+     * 某个加载器的「编号 → MC 版本」版本线，来自**已加载的档案**（`profiles/*.json` 的
+     * `loaderVersionLines`）。这是版本线的唯一数据来源：代码里不许再有第二份数字。
+     *
+     * <p>两种「空」不是一回事，调用方必须能分开：
+     *
+     * <ul>
+     *   <li>档案里**没有声明**这个加载器 → 空列表加 {@link #hasLoader(String)} 为假：这一版确实没有它的已知编号；</li>
+     *   <li>档案里声明了但 `knownLines` 写坏了（空串、缺字段）→ {@link MappingProfile#load} 在读取时就抛
+     *       {@link IllegalArgumentException}，**不会**变成「空就当没有」。</li>
+     * </ul>
+     */
+    public static List<MappingProfile.VersionLine> loaderLines(String loader, String minecraftVersion) {
+        Optional<MappingProfile> profile = find(minecraftVersion);
+        if (profile.isEmpty()) {
+            throw new MappingProfile.MissingProfile(minecraftVersion, new TreeSet<>(all().keySet()));
+        }
+        if (!profile.get().loaders().contains(loader)) {
+            return List.of();
+        }
+        return List.copyOf(profile.get().knownLines(loader));
+    }
+
+    /** 本档案有没有声明这个加载器。**「没声明」与「声明了但为空」是两件事**，调用方要能分开。 */
+    public static boolean hasLoader(String loader, String minecraftVersion) {
+        return find(minecraftVersion).map(profile -> profile.loaders().contains(loader)).orElse(false);
     }
 
     /** 当前能回答的版本键。 */
