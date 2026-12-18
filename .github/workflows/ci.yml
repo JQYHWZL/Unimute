@@ -13,7 +13,9 @@ name: ci
 # 拒绝路径原样留着：理由是空白串时任务照拒。
 on:
   push:
-    branches: [main, unimute_and_other_fixes]
+    # `batch/next` 是设备不再跑构建之后**唯一的验证面**：批次分支一有提交就自己跑，
+    # 不靠人手动 `gh workflow run` 派发（30 分钟一轮靠人肉不可靠）。
+    branches: [main, unimute_and_other_fixes, batch/next]
   pull_request:
     branches: [main, unimute_and_other_fixes]
   workflow_dispatch:
