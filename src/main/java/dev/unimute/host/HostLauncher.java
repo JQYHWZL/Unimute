@@ -420,7 +420,8 @@ public final class HostLauncher {
                         HostCodes.HOST_LOADER_UNRESOLVED,
                         "预检拒绝但没有给出拒绝记录：一件制品都没有被交给加载器");
                 writeReport(gameArgs, reportSource.get(), Set.of(), out, LoadReportWriter.Phase.LOADED);
-                reportAbandoned(reportSource.get(), out);
+                // 预检整批拒绝：一件都没放行，没有静态计划可报，所以三节里的 plugin-gated 只能是「0 条」。
+                reportAbandoned(reportSource.get(), java.util.Optional.empty(), out);
                 throw new LaunchRefused(
                         refused.refusals().isEmpty() ? INTERNAL_DEFECT : refused.refusals().get(0).code(),
                         refused.refusals().isEmpty() ? "预检拒绝但没有给出拒绝记录" : refused.refusals().get(0).detail(),
@@ -467,7 +468,8 @@ public final class HostLauncher {
         // 曾经这一行只挂在 LoaderMain 这条入口上，而产品走 HostLauncher.launch，于是日志里连「AT 读了 0 个文件」
         // 都看不见，与「AT 根本没被装配」长得一模一样。
         dev.unimute.inject.at.AccessTransformerEngine.install(mappings,
-                List.copyOf(jarsByFileName.values()), index.hostView().internalNames());
+                List.copyOf(jarsByFileName.values()), index.hostView().internalNames(),
+                dev.unimute.inject.at.AccessTransformerEngine.versionKey());
         // access 位白名单（Ingredient 的 FINAL、EnchantmentCategory 的 ABSTRACT）：与 AT 同一个时机。
         ClassTransforms.install();
         // 往原版类里补成员（Forge 补丁面）：与 AT 同一个时机——任何原版类被定义之前。装晚了就是静默少补，
@@ -633,7 +635,7 @@ public final class HostLauncher {
                 // 落地之后再落一份 phase=loaded：落地之前的快照必然 registered=0，
                 // 没有这一份，「落地到底发生没发生」在文件里与日志里都没有证据。
                 writeReport(gameArgs, armedReport, armedModIds, out, LoadReportWriter.Phase.LOADED, landed);
-                reportAbandoned(armedReport, out);
+                reportAbandoned(armedReport, java.util.Optional.of(planned.plan()), out);
             });
         });
         // 注册表在这一刻之后才「已激活」：模组构造期读 ForgeRegistries.ITEMS 拿到的是句柄（我们不给 null），
@@ -1185,8 +1187,25 @@ public final class HostLauncher {
      *
      * <p>为什么它必须在摘要里而不只在文件里：{@code LoadReport.abandonedLines()} 此前全仓只有测试在调，
      * 于是「本次加载我们放弃了什么」这一屏在真实启动里从没出现过——台账算出 1887 条缺口也没人看得见。
+     *
+     * <p><b>测试专用镜像</b>：这个两参数版本只给用例用（{@code FacadeGapReachesAbandonedSummaryTest} 等），
+     * 它等价于「没有被拒的制品、因此没有预检计划」那一档，实现上直接转发到三参数版本，
+     * {@code StartupGaveUpSectionsTest} 断言两者在同一输入上逐行相同，所以它不是第二条渲染路径。
      */
     static void reportAbandoned(LoadReport report, Consumer<String> out) {
+        reportAbandoned(report, java.util.Optional.empty(), out);
+    }
+
+    /**
+     * 同上，另带这一次加载的预检计划（被拒的那一路没有计划，传 {@link java.util.Optional#empty()}）。
+     *
+     * <p>三节（修饰符差异 / 按条件适用跳过的注入 / 注册表默认键）的数据与渲染都只有一份：
+     * {@link StartupGaveUp}。这里只做转发——在本方法里另算一遍，就会出现「摘要一节三处、说法三套」。
+     */
+    static void reportAbandoned(
+            LoadReport report,
+            java.util.Optional<dev.unimute.preflight.MixinPreflight.Plan> plan,
+            Consumer<String> out) {
         // 缺表时被放过的那几件：按用户口径记缺口、继续加载、逐条打印；--strict 才中止。
         for (String gap : ModByteProjection.drainHostGaps()) {
             out.accept(gap);
@@ -1218,6 +1237,16 @@ public final class HostLauncher {
             for (HostBridge.FacadeGap gap : facadeGaps) {
                 out.accept("abandoned-host " + gap.line());
             }
+        }
+        // 三节：修饰符差异 / 按条件适用跳过的注入 / 注册表默认键。数据与渲染都出自 {@link StartupGaveUp}——
+        // 这三件此前各自算得出来、各自没人看（例外只在闸门 TSV 里、plugin-gated 只在预检的一个计数里、
+        // 默认键被存下来又丢掉），现在一处合成、逐行印出；这里不二次聚合、不再数一遍。
+        StartupGaveUp gaveUp = StartupGaveUp.of(plan);
+        out.accept("gaveup-section modifier-exceptions=" + gaveUp.modifierExceptions().size()
+                + " plugin-gated=" + gaveUp.pluginGated().size()
+                + " registration-defaults=" + gaveUp.registrationDefaults().size());
+        for (String line : gaveUp.lines()) {
+            out.accept("gaveup " + line);
         }
         // 玩家那一版：一件一行、人话、自带「还能不能玩」。上面那批是台账（机器可读），
         // 这一批是屏幕与摘要里给人读的同一件事——两批同源（同一份 LoadReport），不各算一遍。

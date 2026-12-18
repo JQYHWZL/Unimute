@@ -166,11 +166,14 @@ the LGPL 2.1"）。随仓只放这份清单与它的来源自述，**不放许�
 ### 8.3 三个前置，顺序不许反
 
 1. **A（代码）**：`AccessTransformerEngine.install(mappings, jars, hostClasses)` **没有版本参数**，
-   `index.txt` 是扁平清单、无版本键。cfg 先落进去 = 两个版本的 widening 每次启动一起加载，
-   1.20.1 的规则会去打 1.21.1 的表。必须先做「按版本选集合」。
+   `index.txt` 原本是扁平清单、无版本键。cfg 先落进去 = 两个版本的 widening 每次启动一起加载，
+   1.20.1 的规则会去打 1.21.1 的表。必须先做「按版本选集合」——`#926` 正在把清单改成
+   `<mc>-forge-<loader> <文件名>` 的版本键形态（`1.20.1-forge-47.4.28 forge-47.4.28.cfg`），
+   落 1.21.1 那行时要写成 `1.21.1-forge-52.1.20 forge-52.1.20-ca17680a.cfg`，
+   **在它落地前不要把 1.21.1 的行加进扁平清单**（加了就是两个版本一起加载）。
 2. **B（数据）**：只入 cfg 只到 **188/395**。206 条是 SRG 名，要 1.21.1 的 `srg → intermediary` 表
    （`libs/maps/manifest.json` 目前只有 1.20.1 的那几张）。
-3. **C（数据）**：cfg + `.properties` 自述 + `index.txt` 一行。
+3. **C（数据）**：cfg + `.properties` 自述 + `index.txt` 一行（版本键形态，见上）。
 
 反序没有意义：cfg 先落而选择逻辑仍扁平，等于给 1.20.1 加 395 条注定判缺口的声明。
 
@@ -190,13 +193,32 @@ unzip -p <universal.jar> META-INF/accesstransformer.cfg | sha256sum
 
 自述十一项：`file` / `file.sha256` / `upstream.artifact` / `upstream.url` / `upstream.jar.sha256` /
 `upstream.entry` / `upstream.entry.sha256` / `upstream.entry.bytes` / `upstream.entry.rules` /
-`license` / `generator`。`verify` 的判据是 `file.sha256 == sha256(文件) == upstream.entry.sha256`，
-外加字节数与规则条数一致——**「字节一致」是这套名字能自证的前提**，所以抽取时不许加头注释。
+`license` / `generator`；带头的文件多一项可选 `header.lines=N`。
 
-两条与既有那份 47.4.28 有关的事实（不改它，只记着）：
+### 8.5 两种形态，判据不同但都是字节级
 
-- 我们仓里那份 `forge-47.4.28.cfg` 是「上游正文 + 12 行头注释」，正文与上游**逐行相同**（457 条），
-  但头注释里写「468 条 widening」，与实测差 11；它也无法满足「文件 sha == entry sha」这条核对。
-  新那份按 §8.4 的形态落，就不会再有这两个问题。
-- 头注释里那一行 `sha256: 9a6e4341…` 是 **jar** 的摘要，不是 entry 的（entry 是 `4893ed49…`）。
-  自述把两者分开写（`upstream.jar.sha256` / `upstream.entry.sha256`），就是为了让「拿哪个 sha 对账」不再靠读注释。
+| 形态 | 文件 | `verify` 的判据 |
+| --- | --- | --- |
+| **无头**（新资产默认） | `forge-<loader>-<entry sha8>.cfg`，与上游条目逐字节相同 | `file.sha256 == sha256(文件) == upstream.entry.sha256`、字节数、条数 |
+| **有头**（历史文件保留） | `forge-47.4.28.cfg`，正文与上游逐字节相同，前面 12 行是我们写的来源/语法说明 | `sha256(去掉前 `header.lines` 行) == upstream.entry.sha256`，另加 `file.sha256 == sha256(整份文件)`、正文字节数与条数 |
+
+有头这一档为什么必须存在、又为什么必须是 12 行：4 处 javadoc 按**含头的文件行号**点名规则
+（`CompileView.java:35` → `:98`、`ModByteProjection.java:1259` → `:220`、`IForgeMenuType.java:17` → `:258`、
+`BuildCreativeModeTabContentsEvent.java:41` → `第 261 行`），头多一行少一行这些引用就全部指错。
+判据是「正文逐字节相同」而不是「文件逐字节相同」——两者不是一回事，`header.lines` 就是把这件事记下来的那一栏。
+
+两份实测（`verify` 原样输出）：
+
+```
+OK forge-47.4.28.cfg sha256=c4543c85ca94800d5f63d2afa52003df00f18638fdea2ff70d4d7f668ef24634 header.lines=12 正文 sha256=4893ed495fdeb55fa03015822e6a15bb0fc1be8893c48b1b2471335bf78785a7 bytes=55381 rules=457
+OK forge-52.1.20-ca17680a.cfg sha256=ca17680a38ebd7503d49ccc6fa8bd0c626e87895efc0314be43dc5486a760468 header.lines=0 正文 sha256=ca17680a38ebd7503d49ccc6fa8bd0c626e87895efc0314be43dc5486a760468 bytes=48981 rules=395
+```
+
+反例（把 `forge-47.4.28.cfg` 正文里一行 `default` 改成 `protected` 后）：
+
+```
+MISMATCH forge-47.4.28.cfg: file.sha256=c4543c85… 实际=73346dcf… 正文 sha=cf58f7d0… upstream.entry.sha256=4893ed49… 正文字节=55381 实际=55383
+```
+
+`forge-47.4.28.cfg` 的头注释已按上面的数字改正：第 3 行的条数 `468 → 457`；原来那行 `sha256:` 拆成
+`jar.sha256:` 与 `entry.sha256:` 两栏——前者是 jar 的摘要，后者是条目（也是正文）的摘要，两者不是一个东西。
