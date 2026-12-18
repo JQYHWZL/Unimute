@@ -76,6 +76,14 @@ public final class RefusalViews {
     }
 
     /**
+     * 直接吃一份结构化拒绝记录：字段与 {@link #of(String, String, String, String)} 一一对应，
+     * 让调用方不必自己拆 {@code LoadRefusal}——拆一次就多一处「码从哪儿取」的分叉。
+     */
+    public static Both of(dev.unimute.failure.LoadRefusal refusal, String evidence) {
+        return of(refusal.code(), refusal.subject(), refusal.detail(), evidence);
+    }
+
+    /**
      * 渲染一份拒绝。
      *
      * @param code     稳定码名（与产出点引用的一致）
