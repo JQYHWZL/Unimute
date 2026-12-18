@@ -36,9 +36,12 @@ class PatchedMemberClaimLedgerTest {
         List<PatchedMemberClaimLedger.Claim> claims = PatchedMemberClaimLedger.claims(surface);
 
         assertEquals(2, claims.size(), "只该认领两类补丁目标，实得：" + claims);
-        assertEquals(PatchedMemberClaimLedger.CHANNEL_MEMBER, claims.get(0).channel(),
-                "按 subject 升序，ItemStack 排在 Zombie 前面（'n' < 'w'）：" + claims);
-        assertEquals(PatchedMemberClaimLedger.CHANNEL_CLASS, claims.get(1).channel(), claims.get(1).toString());
+        // 顺序口径由产品两处（claims / claimsFromLedger）同一条比较器定死：subject 升序。
+        // 字符串比较在 "net.minecraft.world." 之后先看子包名：entity < item，所以 Zombie（类那一行）在前。
+        assertEquals(PatchedMemberClaimLedger.CHANNEL_CLASS, claims.get(0).channel(),
+                "按 subject 升序，net.minecraft.world.entity.npc.Zombie 排在 net.minecraft.world.item.ItemStack 前："
+                        + claims);
+        assertEquals(PatchedMemberClaimLedger.CHANNEL_MEMBER, claims.get(1).channel(), claims.get(1).toString());
         assertTrue(claims.stream().allMatch(claim ->
                         PatchedMemberClaimLedger.REACH_FAILURE_CODE.equals(claim.code())),
                 "走不到时的码必须与装配器的拒绝码同一枚：" + claims);
