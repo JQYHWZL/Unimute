@@ -50,7 +50,7 @@ public class RegisterEvent extends Event implements IModBusEvent {
      * @param forgeRegistry 我们的表句柄（与 {@code vanillaRegistry} 是同一张表）
      * @param vanillaRegistry 原版注册表实例：落地就落在它上面，类型只能是 {@code Object}（见类注释）
      */
-    public RegisterEvent(class_5321<?> registryKey, IForgeRegistry<Object> forgeRegistry, Object vanillaRegistry) {
+    RegisterEvent(class_5321<?> registryKey, IForgeRegistry<Object> forgeRegistry, Object vanillaRegistry) {
         this.registryKey = Objects.requireNonNull(registryKey, "registryKey");
         this.forgeRegistry = Objects.requireNonNull(forgeRegistry, "forgeRegistry");
         this.vanillaRegistry = Objects.requireNonNull(vanillaRegistry, "vanillaRegistry");

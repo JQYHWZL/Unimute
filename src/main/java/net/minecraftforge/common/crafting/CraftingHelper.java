@@ -62,7 +62,7 @@ public final class CraftingHelper {
     private static final Map<class_2960, IIngredientSerializer<?>> INGREDIENTS_BY_ID = new LinkedHashMap<>();
     private static final Map<IIngredientSerializer<?>, class_2960> INGREDIENT_IDS = new LinkedHashMap<>();
 
-    private CraftingHelper() {
+    public CraftingHelper() {
     }
 
     /** 登记一个条件序列化器，返回入参本身（上游同形）。 */
