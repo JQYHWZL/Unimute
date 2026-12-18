@@ -41,11 +41,13 @@ CASES: list[tuple[str, int, int, list[tuple[str, str, str]]]] = [
      PUBLIC, PUBLIC, []),
 
     # —— 可见性：上游包私有、我们 public → 我们更宽 → excess ——
-    ("ConfiguredModel#builder 重载：上游包私有 / 我们 public",
-     0, PUBLIC | STATIC, [("excess", "package", "public")]),
+    # 上游那条重载本来就是 `static`（javap: `static Builder<..> builder(MultiPartBlockStateBuilder)`），
+    # 所以上游 access 是 STATIC 而不是 0；写成 0 会让「形态」也报一条，把这条用例变成两件事。
+    ("ConfiguredModel#builder 重载：上游包私有 static / 我们 public static",
+     STATIC, PUBLIC | STATIC, [("excess", "package", "public")]),
     # 反向改回去（public → 包私有）必须不再红
-    ("ConfiguredModel#builder 重载：两边都包私有",
-     0, STATIC, []),
+    ("ConfiguredModel#builder 重载：两边都包私有 static",
+     STATIC, STATIC, []),
 
     # —— final：上游非 final、我们带 final → 我们禁止了上游允许的覆写 → missing ——
     ("defineEnum varargs：上游非 final / 我们 final",
