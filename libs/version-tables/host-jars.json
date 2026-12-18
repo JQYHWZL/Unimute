@@ -3,6 +3,23 @@
   "hostJars": [
     {
       "version": "1.21.1",
+      "jar": "1.21.1-52.1.20-intermediary-40f892d0.jar",
+      "sha256": "40f892d03d741f6d983e1bdc5bf61f19d612052bd905b415972b86ecaeeed23d",
+      "bytes": 4700928,
+      "source.jar.sha256": "499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99",
+      "source.classes": "8269",
+      "index.kind": "SKELETON",
+      "generator": "unimute-host-index/2",
+      "source.jar": "1.21.1-52.1.20.jar",
+      "generator.class.sha256": "daee6f76ba4a10c6436a423b6bb33c1ab3ccd7cc5f72adaca41efd61a498904b",
+      "source.interfaces": "1140",
+      "source.classes.with.fields": "5969",
+      "namespace": "intermediary",
+      "mapping.table": "official-mojmap-intermediary-33d365d0.tiny",
+      "mapping.table.sha256": "33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b"
+    },
+    {
+      "version": "1.21.1",
       "jar": "1.21.1-52.1.20-mojmap-c5f39228.jar",
       "sha256": "c5f392289dbc6c24210e82e5018db3d6e89898d1fa21b83cd305acc82d1be0ad",
       "bytes": 5997538,
@@ -37,7 +54,9 @@
       "reproducible": "no",
       "reproducible.checked": "2026-12-18：同一条命令（本机 1.21.1 客户端 jar + libs 里那张 2 列 mojmap→intermediary 表）",
       "reproducible.result": "得到 d5438898…，mapped.classes=2 / mapped.members=0 / ratio=0.0000",
-      "reproducible.reason": "缺 official→mojmap→intermediary 的三列表：客户端 jar 的类名是混淆名，而仓里那张表的第一列是 mojmap。这只产物是上一版生成器（generator.class.sha256=2618bdb9…）用一份已不在库里的三列表建的，**不能当今天的基准**"
+      "reproducible.reason": "缺 official→mojmap→intermediary 的三列表：客户端 jar 的类名是混淆名，而仓里那张表的第一列是 mojmap。这只产物是上一版生成器（generator.class.sha256=2618bdb9…）用一份已不在库里的三列表建的，**不能当今天的基准**",
+      "superseded.by": "1.21.1-52.1.20-intermediary-40f892d0.jar",
+      "superseded.reason": "它的三列表已不在库里、今天重算不出来；用本仓现成输入重建的是 40f892d0（mapped.classes=8220 / ratio=0.6869）。留着它是为了别把旧读数洗掉"
     }
   ]
 }

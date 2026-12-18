@@ -97,8 +97,14 @@ class HostJarManifestTest {
     void oneEntryPerVersionAndNamespace() throws IOException {
         Set<String> seen = new TreeSet<>();
         for (JsonNode entry : entries()) {
+            if (entry.hasNonNull("superseded.by")) {
+                // 被取代的旧声明留着是为了不把旧读数洗掉，它不是「当前那一只」，不参与唯一性。
+                assertTrue(entry.hasNonNull("superseded.reason"),
+                        entry.path("jar").asText() + " 标了 superseded.by 却没写为什么被取代");
+                continue;
+            }
             String key = entry.path("version").asText() + "/" + entry.path("namespace").asText("");
-            assertTrue(seen.add(key), "同一版本同一命名空间只能有一条索引声明：" + key);
+            assertTrue(seen.add(key), "同一版本同一命名空间只能有一条**当前**索引声明：" + key);
         }
     }
 
