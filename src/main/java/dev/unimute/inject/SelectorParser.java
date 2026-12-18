@@ -381,7 +381,10 @@ abstract class SelectorParser implements InjectionAnnotationParser {
             List<InjectionPlan> plans,
             List<InjectionRejection> rejections) {
         for (String targetClass : context.targetClasses()) {
-            Optional<Set<String>> declared = context.inventory().declaredMethods(targetClass);
+            // 只认这个类**自己**声明的那一份：构造器与静态初始化器不继承（JVMS §2.9/§8.2）。
+            // 用「可见成员」展开会把父类的 <init> 也算进来——真机形态：class_2169 只有 <init>(class_6880 ×5)，
+            // 展开却产出 <init>()V（父类链上的），随后按「类自己没有声明」被拒。
+            Optional<Set<String>> declared = context.inventory().ownDeclaredMethods(targetClass);
             if (declared.isEmpty()) {
                 rejections.add(refuse(context, InjectionRejectionCode.TARGET_CLASS_ABSENT,
                         "宿主清单里没有目标类 " + targetClass + "，无法核对 " + name));
