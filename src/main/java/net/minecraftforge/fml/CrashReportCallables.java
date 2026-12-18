@@ -23,7 +23,7 @@ public final class CrashReportCallables {
 
     private static final List<ISystemReportExtender> CALLABLES = new ArrayList<>();
 
-    private CrashReportCallables() {
+    public CrashReportCallables() {
     }
 
     public static void registerCrashCallable(ISystemReportExtender extender) {

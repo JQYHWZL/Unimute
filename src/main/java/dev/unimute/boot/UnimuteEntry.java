@@ -161,6 +161,13 @@ public final class UnimuteEntry {
         int exit;
         try (BootProgress progress = BootProgress.open(versionString(args), gameDirectory)) {
             progress.begin(gameDirectory, request.modJars());
+            // 第一格（读取启动参数）的证据行：`SplashStep.ARGUMENTS` 只认它。
+            // 此前那一格在窗口建好时就被无条件记成已确认，于是界面上「1/7」是白送的一格，
+            // 与被卡在第一步长得一模一样。这一行把「参数真的读完了」变成可核对的事实。
+            System.out.println("UNIMUTE_ARGS gameArgs=" + args.length
+                    + " version=" + versionString(args)
+                    + " gameDir=" + gameDirectory
+                    + " mods=" + request.modJars().size());
             System.out.println(request.describe());
             // 真启动这一行才每次都打（`report(...)` 只在 `--unimute-selfcheck` 那条路上跑），
             // 所以玩家的 `--strict` 必须在这里出现一次，否则「加了没生效」在日志上仍是空的。

@@ -40,7 +40,7 @@ public final class ServerLifecycleHooks {
     /** 当前在跑的服务端；{@code null} 表示没有（客户端进程里恒为 {@code null}，与上游一致）。 */
     private static volatile MinecraftServer currentServer;
 
-    private ServerLifecycleHooks() {}
+    public ServerLifecycleHooks() {}
 
     /** 没有服务端在跑时返回 {@code null}——上游就是这么答的，不是我们缺值。 */
     public static MinecraftServer getCurrentServer() {

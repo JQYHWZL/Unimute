@@ -126,6 +126,13 @@ public final class MappingLibrary implements MappingQueries {
         }
         String actual = MappingTables.sha256(Files.readAllBytes(table));
         java.util.Optional<List<Entry>> entries = manifestOrEmpty();
+        // 版本目录里的表由**同目录的清单**声明（`libs/version-tables/maps-<version>/manifest.json`）：
+        // 只查主清单会把它们一律判成「外部表」，于是同一个文件经 `--table` 与经 `--version` 两条入口
+        // 得到两种描述——两个数并存时，谁都能挑一个对外说。
+        java.util.Optional<List<Entry>> local = siblingManifest(table);
+        if (local.isPresent()) {
+            entries = java.util.Optional.of(local.get());
+        }
         if (entries.isEmpty()) {
             return new Supplied.External(actual);
         }
@@ -141,6 +148,18 @@ public final class MappingLibrary implements MappingQueries {
             }
         }
         return new Supplied.External(actual);
+    }
+
+    /** 表所在目录里的清单（版本目录形态）；没有就是空。 */
+    private static java.util.Optional<List<Entry>> siblingManifest(Path table) throws IOException {
+        Path directory = table.toAbsolutePath().getParent();
+        Path manifest = directory == null ? null : directory.resolve(MANIFEST_FILE);
+        if (manifest == null || !java.nio.file.Files.isRegularFile(manifest)) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(parse(
+                java.nio.file.Files.readString(manifest, java.nio.charset.StandardCharsets.UTF_8),
+                manifest.toString()));
     }
 
     /** {@link #classify} 的四档；每一档的后续动作不同，所以是类型不是布尔。 */

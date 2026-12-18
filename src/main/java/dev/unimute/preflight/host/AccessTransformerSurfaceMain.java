@@ -167,11 +167,6 @@ public final class AccessTransformerSurfaceMain {
 
         TableChoice table = chooseTable(options, version);
         HostNameMappings toIntermediary = table.mojmapToIntermediary();
-        // 产品路径用的那一套表：`mojmap → intermediary` 之外还要 `srg → intermediary`，
-        // 否则 cfg 里写着 SRG 成员名的那 207 条一条都翻不过去（量具上就是那个 188/395）。
-        // 这里走的是运行期同一个装配点（ModProjectionTables.assemble），不另写一份判据。
-        List<HostNameMappings> resolverTables = table.resolverTables();
-        System.out.println("AT_TABLES version=" + version + " tables=" + table.tablesDescribe());
 
         Map<String, ClassFacts> vanilla = readJar(client);
         Map<String, ClassFacts> patchedFacts = patched.isPresent() ? readJar(patched.get()) : Map.of();
@@ -181,8 +176,7 @@ public final class AccessTransformerSurfaceMain {
         int atLines = 0;
         int nestedSkipped = 0;
         List<String> sources = new ArrayList<>();
-        AccessTransformerResolver resolver =
-                new AccessTransformerResolver(resolverTables, java.util.Set.of());
+        AccessTransformerResolver resolver = table.resolver();
         for (Path at : ats) {
             AtSource source = readAt(at);
             nestedSkipped += source.nestedSkipped();
@@ -338,13 +332,30 @@ public final class AccessTransformerSurfaceMain {
                 ? ""
                 : resolver.projectDescriptor(rule.descriptor());
 
-        Presence presence = presence(vanilla, patched, mojmapName, rule.member(), rule.descriptor(), memberKind);
+        // 字节事实按 mojmap 名建索引：SRG 写的规则必须先反查拼写，否则每条都会被判成「两边都没有」。
+        Optional<String> vanillaSpelling =
+                table.vanillaSpelling(mojmapName, rule.member(), rule.descriptor(), memberKind);
+        if (isSrgName(rule.member()) && vanillaSpelling.isEmpty()) {
+            // 翻不过去就不能说「字节里没有」——我们根本没把名字摆到能查的那个拼写上。
+            // 「查不到」与「不存在」在这里是两件事，混成 ABSENT_EVERYWHERE 会把我们的缺口记成字节的事实。
+            return new Row(kind, "NOT_CARRIED", CapabilityGapCodes.Code.ACCESS_TRANSFORMER_UNRESOLVED.code(),
+                    "SPELLING_UNRESOLVED", mojmapName + "#" + rule.member() + rule.descriptor(), target,
+                    written, rule.source(),
+                    "SRG 名 " + rule.member() + " 在拼写表（mojmap→srg）里找不到唯一对应的 mojmap 名："
+                            + "这一步翻不过去就没法查原版字节，记我们的缺口，不记成「字节里没有」");
+        }
+        String presenceName = vanillaSpelling.orElse(rule.member());
+        String spellingNote = presenceName.equals(rule.member())
+                ? ""
+                : "（SRG 名 " + rule.member() + " 在原版字节里写作 " + presenceName + "）";
+        Presence presence =
+                presence(vanilla, patched, mojmapName, presenceName, rule.descriptor(), memberKind);
         String subject = mojmapName + "#" + rule.member() + rule.descriptor();
         return switch (presence) {
             case IN_VANILLA -> new Row(kind, "CARRIED", "", "VANILLA_PRESENT", subject,
                     target + "#" + intermediaryMember + intermediaryDescriptor, written, rule.source(),
-                    "成员在原版字节里（" + presenceNames(vanilla.get(mojmapName), rule.member(), rule.descriptor())
-                            + "）：define 前改 access 位即可承载");
+                    "成员在原版字节里（" + presenceNames(vanilla.get(mojmapName), presenceName, rule.descriptor())
+                            + "）" + spellingNote + "：define 前改 access 位即可承载");
             case IN_PATCHED_ONLY -> new Row(kind, "NOT_CARRIED",
                     CapabilityGapCodes.Code.ACCESS_TRANSFORMER_TARGET_ABSENT.code(), "PATCHED_ONLY_MEMBER",
                     subject, target + "#" + intermediaryMember + intermediaryDescriptor, written, rule.source(),
@@ -357,7 +368,7 @@ public final class AccessTransformerSurfaceMain {
                     CapabilityGapCodes.Code.ACCESS_TRANSFORMER_TARGET_ABSENT.code(), "NEEDS_DESCRIPTOR",
                     subject, target + "#" + intermediaryMember, written, rule.source(),
                     "没写描述符而原版里同名成员不止一个：按名字选一个等于我们替模组猜，"
-                            + "候选=" + sameName(vanilla.get(mojmapName), rule.member(), memberKind));
+                            + "候选=" + sameName(vanilla.get(mojmapName), presenceName, memberKind) + spellingNote);
         };
     }
 
@@ -628,11 +639,41 @@ public final class AccessTransformerSurfaceMain {
      * <p>**表对不上就带码拒绝整次产出**，理由与宿主索引那一格相同：拿一张过期表当基准，
      * 得出的每一条「模组要的成员不存在」都会指向模组，而模组是对的。
      */
-    record TableChoice(HostNameMappings mojmapToIntermediary, String describe,
-            List<HostNameMappings> resolverTables, String tablesDescribe) {
+    /**
+     * 名字判据与它手里的表。{@code resolver} 必须与运行期同一套：{@code AccessTransformerResolver.of(...)} 会把
+     * 同目录下的配套表一起装上（{@code mojmap→intermediary} + {@code srg→intermediary} + 拼写表 {@code mojmap→srg}），
+     * 这正是 AT 那条链的两跳。自己只装一张表，SRG 写的规则会整批落「表翻不过去」——那是判据缺表，不是模组的问题。
+     */
+    record TableChoice(
+            HostNameMappings mojmapToIntermediary,
+            AccessTransformerResolver resolver,
+            Optional<HostNameMappings> spelling,
+            String describe) {
 
-        TableChoice(HostNameMappings mojmapToIntermediary, String describe, List<HostNameMappings> resolverTables) {
-            this(mojmapToIntermediary, describe, resolverTables, describe);
+        /**
+         * 一条规则的成员名在**原版字节那个命名空间**（mojmap）里怎么写。
+         *
+         * <p>AT 里的成员名可能是 SRG（`f_90817_`），而字节事实是按 mojmap 名建的索引：拿 SRG 名去查 mojmap 索引
+         * 永远查不到，于是每条 SRG 规则都会被判成「两边都没有」——那不是字节的事实，是我们的判据拿错了拼写。
+         * 拼写表（{@code mojmap→srg}）反查一次就能给出对应的 mojmap 名；查不到就保留原文，并在理由里写明。
+         */
+        Optional<String> vanillaSpelling(
+                String owner, String written, String descriptor, AccessTransformerResolver.MemberKind kind) {
+            if (!isSrgName(written)) {
+                return Optional.of(written);
+            }
+            HostNameMappings.MemberKind tableKind = kind == AccessTransformerResolver.MemberKind.METHOD
+                    ? HostNameMappings.MemberKind.METHOD
+                    : HostNameMappings.MemberKind.FIELD;
+            return spelling.flatMap(table -> {
+                if (descriptor.isEmpty()) {
+                    // 裸字段名（AT 的常见写法）：拼写表的字段行带描述符，按「无描述符」去匹配会一条都命中不了。
+                    // 这一档按 owner + 名字取，唯一解才算数——多个就不猜，退回原文并在理由里说明。
+                    java.util.Set<String> names = table.sourceMemberNames(owner, written, tableKind);
+                    return names.size() == 1 ? Optional.of(names.iterator().next()) : Optional.<String>empty();
+                }
+                return table.sourceMemberName(owner, written, descriptor, tableKind);
+            });
         }
     }
 
@@ -640,6 +681,8 @@ public final class AccessTransformerSurfaceMain {
         Optional<String> explicit = optional(options, "table");
         String describe;
         HostNameMappings.NamespaceViews views;
+        AccessTransformerResolver resolver = null;
+        Optional<HostNameMappings> spelling = Optional.empty();
         if (explicit.isPresent()) {
             Path table = Path.of(explicit.get());
             describe = switch (MappingLibrary.classify(table)) {
@@ -658,6 +701,12 @@ public final class AccessTransformerSurfaceMain {
                         Refusals.MAPPING_TABLE_ABSENT, table + " 不存在");
             };
             views = HostNameMappings.fromTinyV2AllPairs(table);
+            ModProjectionTables.Assembled assembled = ModProjectionTables.assemble(table);
+            for (String note : assembled.notes()) {
+                System.out.println("assemble.note " + note);
+            }
+            resolver = new AccessTransformerResolver(assembled.projectionTables(), java.util.Set.of());
+            spelling = assembled.spelling();
         } else {
             MappingLibrary.Resolution resolution = MappingLibrary.find(version, "mojmap", "intermediary");
             if (!(resolution instanceof MappingLibrary.Resolution.Hit hit)) {
@@ -674,63 +723,67 @@ public final class AccessTransformerSurfaceMain {
                     describe + " 的表头里没有 mojmap → intermediary 这一对（表头=" + views.namespaces()
                             + "）：AT 的类名与描述符是 mojmap 写法，缺这一对就一条都翻不过去");
         }
-        return new TableChoice(pair.get(), describe, assembleResolverTables(explicit.orElse(null), version),
-                describe);
+        if (resolver == null) {
+            // 走 `MappingLibrary`（按版本键选表）时也要装**成套**投影表：只装 `mojmap → intermediary`
+            // 这一对时，cfg 里写着 SRG 成员名的那一批会整批落 `TABLE_GAP`——那不是缺行，是我们少装了一张表。
+            Path anchor = anchorForVersion(version);
+            if (anchor == null) {
+                resolver = new AccessTransformerResolver(List.of(pair.get()), java.util.Set.of());
+            } else {
+                ModProjectionTables.Assembled assembled = ModProjectionTables.assemble(anchor);
+                resolver = new AccessTransformerResolver(assembled.projectionTables(), java.util.Set.of());
+                spelling = assembled.spelling();
+            }
+        }
+        if (!resolver.hasTables()) {
+            throw new Refused(Refusals.MAPPING_TABLE_ABSENT, describe + " 装不进任何一张投影表");
+        }
+        return new TableChoice(pair.get(), resolver, spelling, describe);
     }
 
-    /** 版本 → 锚表文件：先看版本目录（`libs/version-tables/maps-<version>/`），再看 `libs/maps`。 */
-    private static Path anchorForVersion(String version) throws IOException {
-        if (!(MappingLibrary.find(version, "mojmap", "intermediary")
-                instanceof MappingLibrary.Resolution.Hit hit)) {
-            return null;
+    /** SRG 成员名形态（{@code m_12345_} / {@code f_118468_}）：与 {@code HostNameMappings} 同一判据。 */
+    static boolean isSrgName(String name) {
+        if (name.length() < 4 || (name.charAt(0) != 'm' && name.charAt(0) != 'f') || name.charAt(1) != '_') {
+            return false;
         }
-        Path versionLocal = Path.of("libs/version-tables/maps-" + version, hit.library().table().file());
-        if (Files.isRegularFile(versionLocal)) {
-            return versionLocal;
+        if (name.charAt(name.length() - 1) != '_') {
+            return false;
         }
-        Path legacy = Path.of("libs/maps", hit.library().table().file());
-        return Files.isRegularFile(legacy) ? legacy : null;
-    }
-
-    /**
-     * 解析器要用的**成套**表：以选中的那张 {@code mojmap → intermediary} 为锚，把同目录里的
-     * {@code srg → intermediary} 与 {@code mojmap → srg} 一起装上（运行期 {@link ModProjectionTables} 就是这么装的）。
-     *
-     * <p>为什么不在这里自己找 srg 表：两处各写一份「哪张表配哪张表」的判据，迟早漂；
-     * 而漂了之后的症状是「SRG 名整批翻不到」，读日志的人会去改判据，越改越远。
-     */
-    private static List<HostNameMappings> assembleResolverTables(String explicitTable, String version) {
-        try {
-            Path anchor = explicitTable != null ? Path.of(explicitTable) : anchorForVersion(version);
-            if (anchor == null || !Files.isRegularFile(anchor)) {
-                throw new Refused(Refusals.MAPPING_TABLE_ABSENT,
-                        "找不到版本 " + version + " 的 mojmap→intermediary 表文件（试过 "
-                                + "libs/version-tables/maps-" + version + " 与 libs/maps）："
-                                + "没有锚表就装不出成套投影表，SRG 写法的成员会整批落「表缺行」");
+        for (int index = 2; index < name.length() - 1; index++) {
+            if (!Character.isDigit(name.charAt(index))) {
+                return false;
             }
-            ModProjectionTables.Assembled assembled =
-                    ModProjectionTables.assemble(anchor, anchor.toAbsolutePath().getParent());
-            List<HostNameMappings> tables = assembled.projectionTables();
-            // 成套的判据是**投影表有几张**：装配点先给 mojmap→intermediary 的锚，再把 srg→intermediary 那张
-            // 追加进来。只看某张表的 `namespace()` 会误判——成员名表的实例是以 intermediary 为目标建的。
-            if (tables.size() < 2) {
-                throw new Refused(Refusals.MAPPING_TABLE_ABSENT,
-                        "锚表 " + anchor.getFileName() + " 旁边没有 srg→intermediary 这一跳（装出 " + tables.size()
-                                + " 张）：缺它时 cfg 里 SRG 写法的成员会被判成「我们表里没有」，"
-                                + "而那不是模组的错，是我们的表没成套");
-            }
-            return tables;
-        } catch (IOException | RuntimeException assembly) {
-            // 装不上不是「可以退回只有一张表」：那会让 SRG 那 207 条静默变成「表缺行」。
-            throw new Refused(Refusals.MAPPING_TABLE_ABSENT,
-                    "投影表装不成套（" + assembly.getMessage() + "）：缺 srg→intermediary 这一跳时，"
-                            + "cfg 里 SRG 写法的成员会整批被判成「我们表里没有」，那不是模组的错");
         }
+        return true;
     }
 
     /** 指纹只印前 12 位：整串留在产物自述里，人读的那一行够判别即可。 */
     private static String head(String sha) {
         return sha.length() <= 12 ? sha : sha.substring(0, 12) + "…";
+    }
+
+    /**
+     * 版本键选出来的那张三列表的**文件位置**：先看版本目录（`libs/version-tables/maps-<version>/`）。
+     *
+     * <p>为什么需要它：走 `MappingLibrary` 时只拿到「语义 + 命名空间视图」，拿不到文件路径；
+     * 而装配成套投影表必须给一个锚文件（配套表在锚表所在目录里找）。找不到就是 `null`，
+     * 由调用方按「只有一张表」的老形态如实传下去，不猜。
+     */
+    private static Path anchorForVersion(String version) {
+        Path directory = Path.of("libs/version-tables/maps-" + version);
+        if (!Files.isDirectory(directory)) {
+            return null;
+        }
+        try (java.util.stream.Stream<Path> listing = Files.list(directory)) {
+            java.util.List<Path> tables = listing
+                    .filter(path -> path.getFileName().toString().startsWith("official-mojmap-intermediary-"))
+                    .filter(path -> path.getFileName().toString().endsWith(".tiny"))
+                    .sorted()
+                    .toList();
+            return tables.size() == 1 ? tables.get(0) : null;
+        } catch (java.io.IOException unreadable) {
+            throw new IllegalStateException("版本目录读不出来：" + directory, unreadable);
+        }
     }
 
     // ------------------------------------------------------------------------------------------
