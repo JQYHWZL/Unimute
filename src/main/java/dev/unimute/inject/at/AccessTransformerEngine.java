@@ -73,7 +73,7 @@ public final class AccessTransformerEngine {
      * @param jars 全部模组制品（含被拒的也无妨：AT 是声明面，与制品判决无关）
      * @param hostClasses 宿主类表（intermediary 内部名）：用来判「目标类真的不存在」还是「我们没投影过去」
      */
-    public static void install(Path mappings, List<Path> jars, Set<String> hostClasses) {
+    public static void install(Path mappings, List<Path> jars, Set<String> hostClasses, String versionKey) {
         List<AccessTransformerRule> rules = new ArrayList<>();
         List<AccessTransformerParser.Defect> defects = new ArrayList<>();
         int modFiles = 0;
@@ -81,7 +81,7 @@ public final class AccessTransformerEngine {
         for (Path jar : jars) {
             modFiles += readJar(jar, rules, defects);
         }
-        bundledFiles += readBundled(rules, defects);
+        bundledFiles += readBundled(rules, defects, versionKey);
         for (AccessTransformerParser.Defect defect : defects) {
             System.out.println(defect.report());
         }
@@ -329,7 +329,69 @@ public final class AccessTransformerEngine {
         }
     }
 
-    private static int readBundled(List<AccessTransformerRule> rules, List<AccessTransformerParser.Defect> defects) {
+    /**
+     * 本次该加载哪一组 widening：MC 版本 + 加载器身份，数字都从 {@link Versions} 取，不在这里写死。
+     *
+     * <p>为什么需要版本键：清单以前是扁平的，第二份 cfg 一落仓，两个版本的 widening 会每次启动一起加载，
+     * 1.20.1 的规则会去打 1.21.1 的表（实测形态：47.4.28 的 457 条在 1.21.1 上产 282 条
+     * {@code ACCESS_TRANSFORMER_TARGET_ABSENT}）。
+     */
+    public static String versionKey() {
+        return dev.unimute.versions.Versions.minecraft() + "-forge-" + dev.unimute.versions.Versions.loader("forge");
+    }
+
+    /**
+     * 一处清单选组结果。
+     *
+     * @param files    本次该读的文件（只含当前版本那一组）
+     * @param problems 清单自身的问题（旧扁平条目、本版本那一组不存在）：交调用方按缺口打出来，不许静默少加载
+     */
+    public record BundledSelection(List<String> files, List<String> problems) {}
+
+    /**
+     * 从清单文本里选出 versionKey 那一组。清单格式：mc 版本 + 加载器身份 + 文件名，空格分隔；井号之后是注释。
+     *
+     * <p>两种情形都要带出来而不是跳过：①一行只有文件名、没有版本键（旧扁平清单）；②本版本那一组不存在。
+     * 「静默少加载」在这两类上都会让玩家少功能却没有任何痕迹。
+     */
+    public static BundledSelection selectBundledFiles(String indexText, String versionKey) {
+        List<String> files = new ArrayList<>();
+        List<String> problems = new ArrayList<>();
+        List<String> known = new ArrayList<>();
+        int line = 0;
+        for (String raw : indexText.split("\\R")) {
+            line++;
+            String text = raw;
+            int hash = text.indexOf('#');
+            if (hash >= 0) {
+                text = text.substring(0, hash);
+            }
+            text = text.trim();
+            if (text.isEmpty()) {
+                continue;
+            }
+            String[] parts = text.split("\\s+");
+            if (parts.length < 2) {
+                problems.add("AT 清单第 " + line + " 行没有版本键（应为 版本键 + 空格 + 文件名）：\""
+                        + text + "\" ——不知道它属于哪个版本，整份一起加载会让别的版本的规则打本次的表，这一条不加载");
+                continue;
+            }
+            if (!known.contains(parts[0])) {
+                known.add(parts[0]);
+            }
+            if (parts[0].equals(versionKey)) {
+                files.add(parts[1]);
+            }
+        }
+        if (files.isEmpty()) {
+            problems.add("AT 清单里没有本次版本那一组（key=" + versionKey + "，清单里有 " + known
+                    + "）：这份版本的 Forge widening 一条都不会加载，撞上去的模组会 IllegalAccessError 而报错指向它自己");
+        }
+        return new BundledSelection(List.copyOf(files), List.copyOf(problems));
+    }
+
+    private static int readBundled(
+            List<AccessTransformerRule> rules, List<AccessTransformerParser.Defect> defects, String versionKey) {
         ClassLoader loader = AccessTransformerEngine.class.getClassLoader();
         InputStream index = loader.getResourceAsStream(BUNDLED_INDEX);
         if (index == null) {
@@ -346,17 +408,13 @@ public final class AccessTransformerEngine {
             throw new IllegalStateException("AT 清单读不出来（classpath 资源）：" + BUNDLED_INDEX + " → " + unreadable,
                     unreadable);
         }
+        BundledSelection selection = selectBundledFiles(new String(text, StandardCharsets.UTF_8), versionKey);
+        for (String problem : selection.problems()) {
+            System.out.println(new AccessTransformerProgram.Gap(
+                    AccessTransformerCodes.SOURCE_MISSING, BUNDLED_INDEX, problem).line());
+        }
         int files = 0;
-        for (String line : new String(text, StandardCharsets.UTF_8).split("\\R")) {
-            String name = line;
-            int hash = name.indexOf('#');
-            if (hash >= 0) {
-                name = name.substring(0, hash);
-            }
-            name = name.trim();
-            if (name.isEmpty()) {
-                continue;
-            }
+        for (String name : selection.files()) {
             String resource = BUNDLED_DIR + name;
             InputStream content = loader.getResourceAsStream(resource);
             if (content == null) {
