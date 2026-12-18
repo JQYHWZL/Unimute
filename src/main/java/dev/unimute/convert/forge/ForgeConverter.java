@@ -134,6 +134,9 @@ public final class ForgeConverter {
     public static final String SOURCE_LOADER = ForgeModsToml.SOURCE_LOADER;
     public static final String METADATA_SPEC = ForgeModsToml.PLATFORM_SPEC + " + [[mods]] + [[mixins]]";
 
+    /** Forge 的 lowcode 语言提供者：这类制品没有代码入口是正常形态。 */
+    private static final String LOWCODE_LOADER = "lowcodefml";
+
     private static final String MODS_TOML = ForgeModsToml.PATH;
 
     /** Forge 1.20.1 {@code FMLModContainer.constructMod} 优先取用的构造器参数类型。 */
@@ -938,7 +941,13 @@ public final class ForgeConverter {
                     + " entries=" + jar.entryNames().size());
             if (identities.size() == 1) {
                 UmIr.Identity only = identities.get(0);
-                if (annotated.isEmpty()) {
+                // lowcode 语言提供者的制品按定义没有代码入口：这里判「入口点缺失」就是把正常形态判成缺陷，
+                // 而且会把一件正常制品整件拒掉。判据与 FormatScope.FORGE_LOWCODE 同一口径。
+                if (annotated.isEmpty() && LOWCODE_LOADER.equals(scan.topLevelScalars().get("modLoader"))) {
+                    System.out.println("forge-entrypoints lowcode modId=" + only.id()
+                            + " modLoader=lowcodefml classes=" + scannedClassEntries
+                            + " —— lowcode 制品无代码入口，是正常形态，不判入口点缺失");
+                } else if (annotated.isEmpty()) {
                     refuseModDefect(
                             dev.unimute.failure.CapabilityGapCodes.Code.FORGE_ENTRYPOINT_ABSENT.code(),
                             "扫描了 " + scannedClassEntries + " 个类条目（共 " + scannedClassEntries
