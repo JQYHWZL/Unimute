@@ -8,8 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.unimute.ir.UmIr;
 import dev.unimute.preflight.host.MappingProfile;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -153,7 +151,7 @@ class RefMapTranslateMemberTest {
                 map, MIXIN, "net/minecraft/class_1234", "method_9876(I)V");
 
         assertEquals("method_9876(I)V", outcome.member(), "制品已经写对了形态，再翻一次会把它挪走");
-        assertTrue(outcome.gap().isEmpty(), "已经是运行期命名空间的名字不记债");
+        assertEquals("net/minecraft/class_1234", outcome.ownerInternal());
     }
 
     @Test
@@ -171,16 +169,13 @@ class RefMapTranslateMemberTest {
                 new UmIr.SliceAt(
                         UmIr.SliceAtKind.INVOKE, "Lnet/minecraft/client/render/WorldRenderer;reload()V", -1),
                 null);
-        List<String> gaps = new ArrayList<>();
-
         UmIr.Slice after = MixinMemberTranslation.translateSlice(
-                map, MIXIN, "net/minecraft/class_1234", before, gaps);
+                map, MIXIN, "net/minecraft/class_1234", before);
 
         assertEquals(
                 "Lnet/minecraft/class_761;method_3279()V",
                 after.from().target(),
                 "at.target 的落点与 @Accessor 的目标走同一个方法，并带上映射表声明的 owner");
-        assertTrue(gaps.isEmpty());
     }
 
     @Test
@@ -189,12 +184,9 @@ class RefMapTranslateMemberTest {
                 { "mappings": { "%s": { "RETURN": "Lnet/minecraft/class_761;method_1()V" } } }
                 """.formatted(MIXIN));
         UmIr.Slice before = new UmIr.Slice(null, new UmIr.SliceAt(UmIr.SliceAtKind.JUMP, "RETURN", -1));
-        List<String> gaps = new ArrayList<>();
-
         UmIr.Slice after = MixinMemberTranslation.translateSlice(
-                map, MIXIN, "net/minecraft/class_1234", before, gaps);
+                map, MIXIN, "net/minecraft/class_1234", before);
 
         assertEquals("RETURN", after.to().target(), "JUMP 的 target 是枚举名，不是成员名——按成员翻会把它改成别的字");
-        assertTrue(gaps.isEmpty(), "不是成员名的端点不许记债：那不是我们翻不出来");
     }
 }
