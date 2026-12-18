@@ -1,4 +1,4 @@
-package dev.unimute.common;
+package dev.unimute.compat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -60,7 +60,7 @@ class ForgeConfigSpecDefineEnumFinalTest {
 
     @Test
     void reflectionCanSeeFinalAtAll() throws Exception {
-        List<MethodFacts> methods = methodsOf("test", "dev/unimute/common/ForgeConfigSpecDefineEnumFinalTest$FinalControl");
+        List<MethodFacts> methods = methodsOf("test", "dev/unimute/compat/ForgeConfigSpecDefineEnumFinalTest$FinalControl");
         MethodFacts control = methods.stream()
                 .filter(m -> m.name().equals("finalMethod"))
                 .findFirst()
