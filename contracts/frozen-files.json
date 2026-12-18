@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.435",
+  "frozenVersion" : "1.2.436",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "CLS-016 新码连带独立清单：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 把 COMPILE_VIEW_MAPPINGS_ABSENT 补进那张独立清单（清单不与枚举同源，漏登记正是它要抓的形态）；同笔在 failure/CapabilityGapCodes.java 登记该码（LOADER_DEBT / Family.HOST_SIDE）、CodeLabels 补人话、host/CompileView.java 两处裸串改引用常量，后三者不在冻结根。新增 0、变更 1、移除 0。",
+    "reason" : "CLS-016 登记 CLASS_REFERENCE_UNRESOLVED（182 的缺类扫描等它）：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 的独立清单与 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java 的「登记先于产出」钉子（写明撤钉条件：三个 verdict 分开产出、引用清单非空不得当成零缺口）；同笔登记常量与族、CodeLabels 人话，二者不在冻结根。新增 0、变更 2、移除 0。",
     "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（bf6f50fac692be7d416dd8e0d9213db715006944b5a4b1b79c23f608d44a6bd9 → 42d19425955e64f0eb18bab74be599734f67593c5c01bb480224d1e61b18151f）" ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（42d19425955e64f0eb18bab74be599734f67593c5c01bb480224d1e61b18151f → 85cd5fa45c64406e18519c01b059fc5814f947251efc4225265dd188721527c3）", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java（612bf5814cfe4683913e50eab5d1e25c6c6a82ff08d1d256936495ab379a1cf6 → 97ef1d6464c748d95d4556f8399edb590dc2b2f725f15bcda4f2ed6e6177114c）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2088,6 +2088,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（bf6f50fac692be7d416dd8e0d9213db715006944b5a4b1b79c23f608d44a6bd9 → 42d19425955e64f0eb18bab74be599734f67593c5c01bb480224d1e61b18151f）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "CLS-016 登记 CLASS_REFERENCE_UNRESOLVED（182 的缺类扫描等它）：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 的独立清单与 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java 的「登记先于产出」钉子（写明撤钉条件：三个 verdict 分开产出、引用清单非空不得当成零缺口）；同笔登记常量与族、CodeLabels 人话，二者不在冻结根。新增 0、变更 2、移除 0。",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（42d19425955e64f0eb18bab74be599734f67593c5c01bb480224d1e61b18151f → 85cd5fa45c64406e18519c01b059fc5814f947251efc4225265dd188721527c3）", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java（612bf5814cfe4683913e50eab5d1e25c6c6a82ff08d1d256936495ab379a1cf6 → 97ef1d6464c748d95d4556f8399edb590dc2b2f725f15bcda4f2ed6e6177114c）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3231,7 +3236,7 @@
     "sha256" : "a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java",
-    "sha256" : "42d19425955e64f0eb18bab74be599734f67593c5c01bb480224d1e61b18151f"
+    "sha256" : "85cd5fa45c64406e18519c01b059fc5814f947251efc4225265dd188721527c3"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapOwnershipTest.java",
     "sha256" : "c758e93966b3b34bd0d3e66fff7ad50d1bf98fd8131319155f66a33e3dd1e47f"
@@ -3294,7 +3299,7 @@
     "sha256" : "0d8c69e9c7e2ad07159c0aa25454ad5b58384be6ad6cdd7095a8bde0d811156f"
   }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java",
-    "sha256" : "612bf5814cfe4683913e50eab5d1e25c6c6a82ff08d1d256936495ab379a1cf6"
+    "sha256" : "97ef1d6464c748d95d4556f8399edb590dc2b2f725f15bcda4f2ed6e6177114c"
   }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalTallyEventCodeInvariantTest.java",
     "sha256" : "d173408316b972ba9536ffe2339c4abd287dfc41eaf9e7d9eef844df074ecbbf"

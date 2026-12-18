@@ -721,6 +721,13 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-006"));
 
+        // evidence: referrer 类 + 引用点（refSite）+ 我们查过的库清单与嵌套层
+        register(map, new Label(
+                CapabilityGapCodes.Code.CLASS_REFERENCE_UNRESOLVED.code(), Owner.LOADER_DEBT,
+                "某个类在本加载器里找不到，用到它的那部分功能不会生效。",
+                "无需操作，已记录；缺的是哪个类与哪处引用见证据段。",
+                "CLS-006"));
+
         // evidence: 期望的映射表目录 + 实际存在的条目
         register(map, new Label(
                 CapabilityGapCodes.Code.COMPILE_VIEW_MAPPINGS_ABSENT.code(), Owner.LOADER_DEBT,

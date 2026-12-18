@@ -70,6 +70,7 @@ class CapabilityGapCodesTest {
             "HOST_INDEX_PROVENANCE_MISMATCH",
             "HOST_INDEX_TARGET_ABSENT",
             "COMPILE_VIEW_MAPPINGS_ABSENT",
+            "CLASS_REFERENCE_UNRESOLVED",
             "INJECT_PLAN_UNRESOLVED_AT_ARBITRATION",
             "MOD_ARTIFACT_UNRESOLVED",
             "INJECTION_NO_PLAN",

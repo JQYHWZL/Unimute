@@ -4512,5 +4512,17 @@
     "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" ],
     "removed" : [ ],
     "reason" : "CLS-016 新码连带独立清单：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 把 COMPILE_VIEW_MAPPINGS_ABSENT 补进那张独立清单（清单不与枚举同源，漏登记正是它要抓的形态）；同笔在 failure/CapabilityGapCodes.java 登记该码（LOADER_DEBT / Family.HOST_SIDE）、CodeLabels 补人话、host/CompileView.java 两处裸串改引用常量，后三者不在冻结根。新增 0、变更 1、移除 0。"
+  }, {
+    "seq" : 409,
+    "version" : "1.2.436",
+    "manifestSha256" : "bb4c0f9f6a2bcb9f927d094035e8f9833b041f3347cf2ea62835399ce59cbcf7",
+    "anchorSha256" : "5b1074c6c6e6d282e344890c987c7fd77e91d9fc36d9d4f1395e11ea20f9c08f",
+    "previousEntrySha256" : "8f33803fb66417702c7a22d60faed02868d4b974bf1556e461d33f279855fa00",
+    "commit" : "c788d774379778c1d73fa881eaeae6719ae2aa29",
+    "parentCommit" : "cd17a4022ec416869a615201024c9b7e29bbcf0b",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java" ],
+    "removed" : [ ],
+    "reason" : "CLS-016 登记 CLASS_REFERENCE_UNRESOLVED（182 的缺类扫描等它）：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 的独立清单与 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java 的「登记先于产出」钉子（写明撤钉条件：三个 verdict 分开产出、引用清单非空不得当成零缺口）；同笔登记常量与族、CodeLabels 人话，二者不在冻结根。新增 0、变更 2、移除 0。"
   } ]
 }
