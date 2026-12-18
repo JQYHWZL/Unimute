@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "4e698ebcc4c97f28724cfcb131b7e1224593f9c00bd85bfa05de3b5ae9a53f5d",
+  "sha256" : "4fb5ed90ffb3b43265ba131322ac89672e81fdc6a07c1768ad5fce73b6d94cd7",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "CLS-016 样本仓库夹具改两处：变更 src/test/java/dev/unimute/contract/GateSelfProofTest.java 让样本仓库的重算理由点名冻结侧证据夹具 src/test/resources/sample-evidence.json（否则门禁在删除声明之前就先按「理由未点名任何变动路径」拒绝，用例验到的就不是删除声明那道闸），并让新用例的理由引用样本仓库里真实登记的 CLS-012。新增 0、变更 1、移除 0。",
-  "chainVersion" : "1.2.424"
+  "lastChangeReason" : "CLS-016 测试面棘轮随 #843 下调：变更 contracts/test-ratchet.json——dev/unimute/host/patch 的 ForgeCapabilityMembersTest 整体移除，它的四条断言（theFourRecipesLandOnTheTwoRootClassesAndNothingElse、aSecondPatchOnAnAlreadyPatchedClassIsRefused、bothPatchesSurviveOneInstallAndTheCapabilityOneSurvivesAlone、anEmptyPatchListInstallsNothingSoVanillaBytesStayUntouched）随之消失，去向不是丢账：能力配方并进 ForgeVanillaPatchTable 之后，配方与根类的对应落在 CapabilityRecipesSourceTest#theMirrorAndTheProductTablePickTheSameRows，空补丁列表不动原版字节落在 CapabilityPatchByteShapeTest#zeroModsInstallNothingAndTheVanillaBytesComeBackUntouched，重复安装与本例存活落在 ItemStackCapabilityMemberTest 与 HostPatchDumpTest 的既有四例；同笔按生成器实测登记 #873 与 #875 已合入的新用例名与文件数。新增 0、变更 1、移除 0。",
+  "chainVersion" : "1.2.425"
 }

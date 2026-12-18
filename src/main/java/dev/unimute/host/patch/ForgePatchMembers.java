@@ -144,7 +144,9 @@ public final class ForgePatchMembers implements StaticMemberPatch {
                 continue;
             }
             for (Map.Entry<String, String> declared : donorMembers.entrySet()) {
-                if (!declared.getKey().equals(member.name())) {
+                // 键是「名字+描述符」：按名字退化成「同名」时要求名字后面紧跟 '('，
+                // 免得 getCapability 命中 getCapabilityXxx。
+                if (!declared.getKey().startsWith(member.name() + "(")) {
                     continue;
                 }
                 findings.add(targetInternalName + "#" + member.name()
@@ -228,7 +230,9 @@ public final class ForgePatchMembers implements StaticMemberPatch {
     }
 
     private static void merge(Map<String, String> members, String name, String descriptor) {
-        members.merge(name, descriptor, (existing, added) -> existing + " / " + added);
+        // 键必须是「名字+描述符」：同一个名字在一份 donor 里常常有两条重载（能力成员天生如此），
+        // 按名字做键会把它们合并成一条，于是要么配错对、要么把「都正确」报成形态不符。
+        members.put(name + descriptor, descriptor);
     }
 
     /** 本次分发有没有带 donor 产物：判据是 provenance 清单在不在，不是「表里有几行」。 */
