@@ -721,6 +721,13 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-006"));
 
+        // evidence: 那个类的内部名 + 索引里的查询键
+        register(map, new Label(
+                CapabilityGapCodes.Code.HOST_INDEX_TARGET_ABSENT.code(), Owner.LOADER_DEBT,
+                "加载器改写后的代码引用了一个游戏里的类，而加载器手上的类索引里没有它；游戏可以继续，涉及这个类的改动可能不生效。",
+                "模组作者无需改动。",
+                "CLS-006"));
+
         // evidence: 仲裁入口处的计划数 + 仍然为空的选择器
         register(map, new Label(
                 CapabilityGapCodes.Code.INJECT_PLAN_UNRESOLVED_AT_ARBITRATION.code(), Owner.LOADER_DEBT,
