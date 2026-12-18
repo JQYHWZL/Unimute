@@ -131,6 +131,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 删除闸：批次里删掉已合入的受管文件（`src/**` 下的 `.java`、`libs/**` 下的表与资产、
+      # `handoffs/**` 下的文件）必须在 PR 正文里逐路径记账
+      #     DELETES-APPROVED: <路径> — <理由>
+      # 缺一条即红，并把缺的路径全部列出来。判据在 `scripts/guards/check-approved-deletes.sh`。
+      #
+      # 为什么要有这道闸：单亲提交 a992c86a3 误删 16 个已合入文件（含 TrackCommand / TPSCommand /
+      # MixinMemberTranslation 这类功能代码），删除本身没有任何机制会喊一声。
+      #
+      # 只拦删除不拦改名：`--diff-filter=D` 天然不含 R。`git mv` 之后相似度太低被算成 D+A 的改名，
+      # 用 `DELETES-APPROVED: 旧 → 新 — 改名` 记账即可。
+      #
+      # 放在 checkout 之后、编译之前：这是零成本的前置判据，红了不必再烧十分钟编译。
+      - name: Delete gate (removed tracked files need an approval line)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          # 先跑这条闸自己的四态自测：无记账必红、记账齐全必绿、git mv 不拦、无删除不拦。
+          bash scripts/guards/tests/check-approved-deletes-test.sh
+          bash scripts/guards/check-approved-deletes.sh --base "$BASE_REF" --head HEAD
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
