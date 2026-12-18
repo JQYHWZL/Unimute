@@ -126,6 +126,56 @@ public final class PatchedMemberClaimLedger {
         return List.copyOf(claims);
     }
 
+    /**
+     * 从<b>入库的补丁后台账</b>（{@code libs/version-tables/patched-member/patched-ledger-*.tsv}）读出认领行。
+     *
+     * <p>为什么还要这一档：补丁后客户端不进 CI，所以 CI 里没有能重算补丁面的输入；能对的是**这份入库数据
+     * 与装配通道认领口径是否一致**——每一行的 {@code kind} 必须落在我认得的两类上，{@code channel} 必须
+     * 等于该类的通道（{@code PATCHED_ONLY_CLASS → assembly-patched-class}），{@code code} 不许为空。
+     * 任何一条不满足就抛：入库数据与认领口径分叉时，条数相等也没有意义。
+     *
+     * <p>列序：{@code kind, subject, intermediary, channel, code, why}（1 起）。
+     *
+     * @param ledgerTsv 入库台账全文
+     * @return 认领行，按 subject 升序（与 {@link #claims(String)} 同一顺序口径）
+     */
+    public static List<Claim> claimsFromLedger(String ledgerTsv) {
+        Objects.requireNonNull(ledgerTsv, "claim.ledger");
+        List<Claim> claims = new ArrayList<>();
+        String[] lines = ledgerTsv.split("\R");
+        boolean headerSeen = false;
+        for (String raw : lines) {
+            if (raw.isBlank() || raw.startsWith("#")) {
+                continue;
+            }
+            if (!headerSeen) {
+                headerSeen = true;
+                continue;
+            }
+            String[] columns = raw.split("	", -1);
+            if (columns.length < 6) {
+                throw new IllegalArgumentException("入库台账行不足 6 列（实际 " + columns.length + "）：" + raw);
+            }
+            String kind = columns[0];
+            if (!NATURE_CLASS.equals(kind) && !NATURE_MEMBER.equals(kind)) {
+                throw new IllegalArgumentException("入库台账里出现我不认得的 kind=" + kind + "：" + raw
+                        + "；认领口径与数据分叉时必须停下，不许把它算成「其它」那一档");
+            }
+            boolean patchedClass = NATURE_CLASS.equals(kind);
+            String expectedChannel = patchedClass ? CHANNEL_CLASS : CHANNEL_MEMBER;
+            if (!expectedChannel.equals(columns[3])) {
+                throw new IllegalArgumentException("kind=" + kind + " 的 channel 应该是 " + expectedChannel
+                        + "，台账里写的是 " + columns[3] + "：" + raw);
+            }
+            if (columns[4].isBlank()) {
+                throw new IllegalArgumentException("走不到时的码不许为空：" + raw);
+            }
+            claims.add(new Claim(kind, columns[1], columns[2], columns[3], columns[4], columns[5]));
+        }
+        claims.sort((left, right) -> left.subject().compareTo(right.subject()));
+        return List.copyOf(claims);
+    }
+
     /** 台账全文：表头 + 每行七列。 */
     public static String tsv(List<Claim> claims) {
         Objects.requireNonNull(claims, "claim.tsv");
@@ -143,18 +193,22 @@ public final class PatchedMemberClaimLedger {
      */
     public static void main(String[] args) throws IOException {
         Path surface = null;
+        Path ledger = null;
         Path out = null;
         for (int index = 0; index < args.length; index++) {
             switch (args[index]) {
                 case "--surface" -> surface = Path.of(args[++index]);
+                case "--ledger" -> ledger = Path.of(args[++index]);
                 case "--out" -> out = Path.of(args[++index]);
                 default -> throw new IllegalArgumentException("不认识的参数: " + args[index]);
             }
         }
-        if (surface == null || out == null) {
-            throw new IllegalArgumentException("用法: --surface <surface.tsv> --out <dir>");
+        if (out == null || (surface == null && ledger == null)) {
+            throw new IllegalArgumentException("用法: --surface <surface.tsv> | --ledger <patched-ledger.tsv> --out <dir>");
         }
-        List<Claim> claims = claims(Files.readString(surface, StandardCharsets.UTF_8));
+        List<Claim> claims = ledger != null
+                ? claimsFromLedger(Files.readString(ledger, StandardCharsets.UTF_8))
+                : claims(Files.readString(surface, StandardCharsets.UTF_8));
         Files.createDirectories(out);
         Files.writeString(out.resolve("claim.tsv"), tsv(claims), StandardCharsets.UTF_8);
         Files.writeString(out.resolve("claim.count"), claims.size() + "\n", StandardCharsets.UTF_8);
