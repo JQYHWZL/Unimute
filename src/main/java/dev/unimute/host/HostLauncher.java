@@ -532,27 +532,10 @@ public final class HostLauncher {
         // 整个游戏生命周期都在这个 TCCL 里：不关、不恢复。恢复成父加载器会让运行期后加载的类
         // 走回原版字节，等于接缝只在前几秒存在。
         Thread.currentThread().setContextClassLoader(loader);
-        // 「不许缺类」（CREW 23）：装载之后、交给游戏之前，把所有被加载类里的类型引用拿运行期可见类空间解析一遍。
-        // 缺一条就是一条：三数 + 前 10 条进启动摘要，并同时记一条门面缺口（与摘要同源），
-        // 不许等首次触达时的 NoClassDefFoundError——那条路径发生在玩家机器上，我们看不见。
-        Map<String, byte[]> referenceClasses = new LinkedHashMap<>(injection.transformedClasses());
-        for (String internal : planned.classSet().internalNames()) {
-            byte[] bytes = planned.classSet().bytesOf(internal);
-            if (bytes != null) {
-                referenceClasses.putIfAbsent(internal, bytes);
-            }
-        }
-        ClassReferenceSweep.Result classReferences =
-                ClassReferenceSweep.sweep(referenceClasses, loader, planned.classSet().internalNames());
-        for (String line : classReferences.lines()) {
-            out.accept(line);
-        }
-        if (!classReferences.clean()) {
-            HostBridge.recordGap(ClassReferenceSweep.CLASS_REFERENCE_UNRESOLVED, "类引用",
-                    classReferences.unresolved().size()
-                            + " 条类型引用在运行期类空间里解析不到（逐条见 class-reference 行）",
-                    HostBridge.ATTRIBUTION_OURS);
-        }
+        // 「不许缺类」（CREW 23）的接线点：判定内核在 dev.unimute.host.ClassReferenceSweep（三档 verdict + 快照指纹）。
+        // 这里不放半接线：快照的七类来源（platform / library / host-jar / shim / host-injected / mod / nested）
+        // 必须一次接全，否则清单会少来源、把正常类报成缺类——那比不接线更贵。下一笔按 ClassReferenceSweep.snapshotOf(...)
+        // 接七来源、publish 一份结论，摘要与 Mod 屏读同一个指纹。
         HostLoaderHandle.set(loader);
         try {
             ForgeCompat.install();
