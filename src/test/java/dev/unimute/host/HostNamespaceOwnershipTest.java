@@ -105,6 +105,11 @@ class HostNamespaceOwnershipTest {
                 directory, "host.jar", Map.of(SEAM_PROBE_CLASS + ".class", seamProbeBytes()));
         Path tiny = tinyMappingsWithOneRewritableClass(directory);
 
+        // 游戏目录必须**先存在**：装配成功后 `HostLauncher` 会立刻往 gameDir 里写
+        // unimute-arbitration.txt，目录不存在就抛 NoSuchFileException，用例会以 IOException 收场
+        // 而不是它要验的 GAME_MAIN_ABSENT（`CommandPlanner` 也把「目录必须已存在」写成契约）。
+        java.nio.file.Files.createDirectories(directory.resolve("run"));
+
         List<String> lines = new ArrayList<>();
         // 假宿主 jar 里没有客户端主类，接缝会在解析 Main 时拒绝——摘要已经打完了，这正是要验的位置。
         // `--gameDir` 必须给：`HostLauncher#gameDirFor` 已改成「只有命令行给的 --gameDir 才算数」
