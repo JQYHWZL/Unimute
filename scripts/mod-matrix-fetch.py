@@ -168,24 +168,34 @@ def main():
     parser.add_argument("--out", required=True, help="模组落盘目录（通常是 <sandbox>/run/mods）")
     parser.add_argument("--report", required=True)
     parser.add_argument("--cache", default=None, help="跨组共用的取件缓存目录（按 sha256 核对后才复用）")
+    parser.add_argument("--distinct-mods", action="store_true",
+                        help="同一个 mod id 只收一件：按排序键依次取件，已出现过的 id 跳过，直到取满 --count 件。"
+                             "清单里有同一模组的多加载器版本（geckolib/architectury/Patchouli/create 各有 fabric+forge 两件），"
+                             "不设这一条时一组里抽到两件就必然撞 MOD_ID_DUPLICATE——而那不是模组的问题，"
+                             "是这一组的取样把同一个模组装了两次。")
     args = parser.parse_args()
 
     rows = read_manifest(args.manifest)
     if args.count > len(rows):
         raise SystemExit(f"COUNT_EXCEEDS_MANIFEST count={args.count} rows={len(rows)}")
-    picked = deterministic_sample(rows, args.seed, args.group, args.count)
+    ordered = deterministic_sample(rows, args.seed, args.group, len(rows))
+    picked = ordered[:args.count]
 
     os.makedirs(args.out, exist_ok=True)
     manifest_sha = hashlib.sha256(open(args.manifest, "rb").read()).hexdigest()
 
     mods = []
+    skipped = []
     cache_dir = args.cache
     if cache_dir:
         os.makedirs(cache_dir, exist_ok=True)
-    for index, row in enumerate(picked, start=1):
+    seen_ids = {}
+    position = 0
+    for row in (ordered if args.distinct_mods else picked):
+        if len(mods) >= args.count:
+            break
         target = os.path.join(args.out, row["filename"])
         cached = os.path.join(cache_dir, row["filename"]) if cache_dir else None
-        print(f"MATRIX_SAMPLE i={index} group={args.group} filename={row['filename']} sha256={row['sha256']}")
         state = "ok"
         detail = None
         if cached and os.path.isfile(cached):
@@ -210,6 +220,18 @@ def main():
         ids, packages = ([], [])
         if state == "ok":
             ids, packages = mod_identity(target)
+        primary = ids[0] if ids else None
+        if args.distinct_mods and primary and primary in seen_ids:
+            skipped.append({"filename": row["filename"], "mod_id": primary,
+                            "duplicate_of": seen_ids[primary],
+                            "detail": "same-mod-id(both loader builds sampled; 只收一件，避免自己造出 MOD_ID_DUPLICATE)"})
+            os.remove(target)
+            print(f"MATRIX_SKIP reason=same-mod-id id={primary} filename={row['filename']} kept={seen_ids[primary]}")
+            continue
+        position += 1
+        if primary:
+            seen_ids.setdefault(primary, row["filename"])
+        print(f"MATRIX_SAMPLE i={position} group={args.group} filename={row['filename']} sha256={row['sha256']}")
         mods.append({
             "filename": row["filename"],
             "group": row.get("group", ""),
@@ -222,7 +244,7 @@ def main():
             "mod_ids": ids,
             "packages": packages,
         })
-        print(f"MATRIX_ARTIFACT i={index} filename={row['filename']} state={state}"
+        print(f"MATRIX_ARTIFACT i={position} filename={row['filename']} state={state}"
               + (f" detail={detail}" if detail else "")
               + f" mod_id={(ids[0] if ids else 'none')}")
 
@@ -230,9 +252,11 @@ def main():
         "group": args.group,
         "seed": args.seed,
         "count": args.count,
+        "distinct_mods": bool(args.distinct_mods),
         "manifest": os.path.abspath(args.manifest),
         "manifest_sha256": manifest_sha,
         "mods": mods,
+        "skipped_same_mod_id": skipped,
         "failed": [mod["filename"] for mod in mods if mod["state"] != "ok"],
     }
     with open(args.report, "w", encoding="utf-8") as handle:
