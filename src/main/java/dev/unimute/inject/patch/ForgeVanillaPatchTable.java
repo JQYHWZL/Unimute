@@ -133,12 +133,23 @@ public final class ForgeVanillaPatchTable {
      */
     public static List<ClassPatchAppender.Member> membersOf(String targetInternalName) {
         Objects.requireNonNull(targetInternalName, "patch.lookup.internalName");
+        List<ClassPatchAppender.Member> members = new ArrayList<>();
+        for (Entry entry : rowsFor(targetInternalName)) {
+            members.addAll(entry.members());
+        }
+        return List.copyOf(members);
+    }
+
+    /** 某个目标类在表里的全部行，顺序与表一致；表里没有这个类时是空表。 */
+    static List<Entry> rowsFor(String targetInternalName) {
+        Objects.requireNonNull(targetInternalName, "patch.rows.internalName");
+        List<Entry> rows = new ArrayList<>();
         for (Entry entry : ENTRIES) {
             if (entry.targetClass().equals(targetInternalName)) {
-                return entry.members();
+                rows.add(entry);
             }
         }
-        return List.of();
+        return List.copyOf(rows);
     }
 
     /**
@@ -157,10 +168,54 @@ public final class ForgeVanillaPatchTable {
         Objects.requireNonNull(targetInternalName, "patch.apply.internalName");
         Objects.requireNonNull(vanillaBytes, "patch.apply.vanillaBytes");
         Objects.requireNonNull(donors, "patch.apply.donors");
-        for (Entry entry : ENTRIES) {
-            if (!entry.targetClass().equals(targetInternalName)) {
-                continue;
+        List<Entry> rows = rowsFor(targetInternalName);
+        if (rows.isEmpty()) {
+            return new ClassPatchAppender.Result(
+                    vanillaBytes, "", "", "表里没有 " + targetInternalName + "，不改这份字节", true);
+        }
+        return applyRows(rows, vanillaBytes, donors);
+    }
+
+    /**
+     * 按行装配同一个目标类的全部补丁：<b>每一行都要落地，不许只取第一行</b>。
+     *
+     * <p><b>为什么必须逐行装配</b>：一个原版类可以同时需要两种形态的成员（接口 default 的方法 + 补丁自己加的
+     * 字段），表按「目标类 + 声明方」分行写。只取第一条匹配行时，后一行的成员会被<b>静默丢掉</b>——
+     * 类照常定义、模组那条调用/那次字段访问在运行期失败，而日志里只有「这个类被补过」。
+     *
+     * <p><b>两行要落同一个成员时显式失败</b>：那说明表写错了（同一目标类下「名字 + 描述符」只该有一行负责），
+     * 先到者胜会让「落的是谁的实现」取决于建表顺序——与确定性同族的问题，不在这里放过。
+     *
+     * @param rows   同一目标类的全部行，顺序与表一致
+     * @param start  定义前的原始字节
+     * @param donors 来源类字节的提供方；取不到返回 null
+     * @return 补完的字节，或带码拒绝，或显式的跳过
+     */
+    static ClassPatchAppender.Result applyRows(
+            List<Entry> rows, byte[] start, java.util.function.Function<String, byte[]> donors) {
+        Objects.requireNonNull(rows, "patch.rows");
+        Objects.requireNonNull(start, "patch.rows.start");
+        Objects.requireNonNull(donors, "patch.rows.donors");
+        if (rows.isEmpty()) {
+            throw new IllegalArgumentException("applyRows 收到了空行表：调用方应当在表里没有这个类时直接原样返回");
+        }
+        java.util.Map<String, String> owner = new java.util.LinkedHashMap<>();
+        for (Entry entry : rows) {
+            for (ClassPatchAppender.Member member : entry.members()) {
+                String key = member.name() + member.descriptor();
+                String previous = owner.putIfAbsent(
+                        key, entry.targetClass() + "@" + entry.declaredBy());
+                if (previous != null) {
+                    throw new IllegalStateException("补丁表里 " + entry.targetClass() + " 的同一成员 " + key
+                            + " 被两行同时声明（" + previous + " 与 " + entry.targetClass() + "@"
+                            + entry.declaredBy() + "）：先到者胜会让落地的是谁的实现取决于建表顺序");
+                }
             }
+        }
+        byte[] current = start;
+        List<String> sites = new ArrayList<>();
+        List<String> details = new ArrayList<>();
+        for (Entry entry : rows) {
             byte[] donor = donors.apply(entry.donorClass());
             if (donor == null) {
                 return ClassPatchAppender.Result.refused(dev.unimute.inject.LedgerCodes.CLIENT_RENDER_TYPE_PATCH_ABSENT,
@@ -169,9 +224,17 @@ public final class ForgeVanillaPatchTable {
                                 + "不补的话模组对它的调用会在运行期变成 NoSuchMethodError，"
                                 + "而日志里长得像模组的错");
             }
-            return ClassPatchAppender.apply(vanillaBytes, donor, entry.members());
+            ClassPatchAppender.Result result = ClassPatchAppender.apply(current, donor, entry.members());
+            if (!result.applied()) {
+                // 拒绝与「已经是补丁后形态」都原样交给调用方：首次定义一个类时出现跳过，说明这一行的成员
+                // 本就在原版字节里（表写错了）或上一行已经落过（上面那条冲突判据会先拦），两处都要响。
+                return result;
+            }
+            current = result.bytes();
+            sites.add(result.site());
+            details.add(entry.officialName() + "：" + result.detail());
         }
-        return new ClassPatchAppender.Result(vanillaBytes, "", "", "表里没有 " + targetInternalName + "，不改这份字节", true);
+        return new ClassPatchAppender.Result(current, String.join(";", sites), "", String.join("；", details), false);
     }
 
     /** 表里所有目标类内部名，顺序稳定。 */
