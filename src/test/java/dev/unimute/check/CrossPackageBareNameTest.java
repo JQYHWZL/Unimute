@@ -25,6 +25,7 @@ class CrossPackageBareNameTest {
                 ROOT.resolve("other/PublicType.java"),
                 ROOT.resolve("violating/PublicType.java"),
                 ROOT.resolve("violating/BareUse.java"),
+                ROOT.resolve("violating/SelfOnly.java"),
                 ROOT.resolve("clean/ImportedUse.java"),
                 ROOT.resolve("clean/QualifiedUse.java"),
                 ROOT.resolve("net/minecraftforge/sc010/ShimBare.java")));

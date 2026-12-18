@@ -69,19 +69,14 @@ final class PublicTypeIndex {
 
     /** 这个名字在别的包里有没有 public 类型；返回那些包名（不含 {@code currentPackage}）。 */
     Set<String> packagesOtherThan(String simpleName, String currentPackage) {
-        Set<String> packages = packagesBySimpleName.get(simpleName);
-        if (packages == null) {
-            return Set.of();
-        }
-        Set<String> others = new TreeSet<>(packages);
+        Set<String> others = new TreeSet<>(packagesBySimpleName.getOrDefault(simpleName, Set.of()));
         others.remove(currentPackage);
         return others;
     }
 
     /** 这个名字在给定包里有没有类型（**不限可见性**：同包私有类同样遮蔽，裸名指的就是它自己）。 */
     boolean declaredIn(String simpleName, String packageName) {
-        Set<String> packages = anyPackagesBySimpleName.get(simpleName);
-        return packages != null && packages.contains(packageName);
+        return anyPackagesBySimpleName.getOrDefault(simpleName, Set.of()).contains(packageName);
     }
 
     /** 空索引：单文件的旧入口（没有跨单元视野）不判这条规则，避免「看不见别的包」被当成「没有别的包」。 */
