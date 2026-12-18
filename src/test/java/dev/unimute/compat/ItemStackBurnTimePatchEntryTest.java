@@ -7,7 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.unimute.host.patch.ProgrammaticDonors;
 import dev.unimute.inject.patch.ClassPatchAppender;
 import dev.unimute.inject.patch.ForgeVanillaPatchTable;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
+import java.util.zip.ZipFile;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
@@ -39,6 +42,16 @@ class ItemStackBurnTimePatchEntryTest {
     private static final String MEMBER = "getBurnTime";
 
     private static final String DESCRIPTOR = "(Lnet/minecraft/class_3956;)I";
+
+    private static final String VANILLA_JAR = "libs/minecraft-1.20.1-intermediary.jar";
+
+    private static final String CAPABILITY_ONE_ARG =
+            "getCapability(Lnet/minecraftforge/common/capabilities/Capability;)"
+                    + "Lnet/minecraftforge/common/util/LazyOptional;";
+
+    private static final String CAPABILITY_TWO_ARG =
+            "getCapability(Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/class_2350;)"
+                    + "Lnet/minecraftforge/common/util/LazyOptional;";
 
     @Test
     void donorIsRegistered() {
@@ -99,6 +112,41 @@ class ItemStackBurnTimePatchEntryTest {
                 .findFirst()
                 .orElseThrow();
         assertTrue(member.mode() != null, "成员的追加模式不能为空");
+    }
+
+    /**
+     * 两行都得装上——这是「唯一性键从类改成类+声明接口」之后新增的形态。
+     *
+     * <p>走的必须是产品那条路（{@code applyTo} → {@code rowsFor} → {@code applyRows}），
+     * 不是测试自己拼成员表：只取第一行时类照常定义、燃料那条静默不落，
+     * 模组的调用在运行期才炸，而日志里只写着「这个类被补过」。
+     */
+    @Test
+    void bothRowsOfOneTargetClassLandThroughTheProductPath() throws IOException {
+        List<ForgeVanillaPatchTable.Entry> rows = ForgeVanillaPatchTable.entries().stream()
+                .filter(entry -> entry.targetClass().equals(TARGET))
+                .toList();
+        assertEquals(2, rows.size(), "class_1799 上应当有两行（能力配方一条、燃料一条），实际：" + rows);
+        assertEquals(2, rows.stream().map(ForgeVanillaPatchTable.Entry::declaredBy).distinct().count(),
+                "两行的 declaredBy 必须不同：同一目标类下同一成员只许一行负责");
+
+        byte[] vanilla;
+        try (ZipFile jar = new ZipFile(VANILLA_JAR)) {
+            try (InputStream stream = jar.getInputStream(jar.getEntry(TARGET + ".class"))) {
+                vanilla = stream.readAllBytes();
+            }
+        }
+        ClassPatchAppender.Result result = ForgeVanillaPatchTable.applyTo(
+                TARGET, vanilla, label -> ProgrammaticDonors.bytes(label).orElse(null));
+        assertTrue(result.applied(), "两行都该落地，实际：" + result.detail());
+
+        ClassNode node = new ClassNode();
+        new ClassReader(result.bytes()).accept(node, 0);
+        List<String> landed = node.methods.stream().map(m -> m.name + m.desc).toList();
+        assertTrue(landed.contains(MEMBER + DESCRIPTOR),
+                "applyRows 只装了第一行：燃料那条没落，" + landed);
+        assertTrue(landed.contains(CAPABILITY_ONE_ARG), "能力那条 1 参没落，" + landed);
+        assertTrue(landed.contains(CAPABILITY_TWO_ARG), "能力那条 2 参没落，" + landed);
     }
 
     @Test
