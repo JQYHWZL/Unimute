@@ -185,6 +185,26 @@ public final class BootProgress implements AutoCloseable {
     private volatile SplashStep step = SplashStep.ARGUMENTS;
     /** 真正见过证据的格子。计数用它，**不用序号**——否则跳过一格也会被算成「已确认」。 */
     private final java.util.Set<SplashStep> seen = java.util.EnumSet.noneOf(SplashStep.class);
+
+    /**
+     * 本次启动的起点：所有进度行都带 {@code elapsed_ms=}。
+     *
+     * <p>加上它之前，我们的进度行与注入行没有任何时间信息，于是「这一步很慢」与「这一步卡死了」
+     * 在任何一次运行里都是同一种输出——玩家贴截图说「卡在 1/7」，而我们只能靠人肉复现去分这两种。
+     */
+    private final long startedAt = System.nanoTime();
+
+    /** 正在做的那一格：第一个还没有证据的格子。进度行与状态格都读它，不再拿「最大已确认」冒充「正在做」。 */
+    private volatile SplashStep current = SplashStep.ARGUMENTS;
+
+    /** 心跳：每 {@link #HEARTBEAT_MILLIS} 一行带累计计数的进度，收摊时取消。 */
+    private volatile java.util.Timer heartbeat;
+
+    /** 已经宣告过「正在做」的格子：同一格不重复宣告（心跳负责在那之后报平安）。 */
+    private final java.util.Set<SplashStep> began = java.util.EnumSet.noneOf(SplashStep.class);
+
+    /** 心跳间隔：慢与卡死的分界线。 */
+    static final long HEARTBEAT_MILLIS = 30_000L;
     private volatile String modSummary = "";
     private volatile SplashMods.Snapshot mods = SplashMods.unavailable("");
     private volatile SplashArbitration.Snapshot arbitration =
@@ -200,6 +220,51 @@ public final class BootProgress implements AutoCloseable {
                 .map(Path::of);
         this.terminal = SplashTerminal.of(this::showStatus, this::disposeFrame);
         this.tap = stdoutToTap.map(original -> new StepTap(original, this::onStdoutLine));
+        this.heartbeat = heartbeatOf();
+    }
+
+    /**
+     * 心跳：每 {@link #HEARTBEAT_MILLIS} 一行「还在第几格、已过多久、累积确认几格」。
+     *
+     * <p><b>为什么必须有</b>：没有它，「这一步很慢」与「这一步卡死」在日志上是同一份输出——
+     * 玩家贴截图说「卡在 1/7」，我们只能靠人肉复现去分这两种。心跳是守护线程、随 {@link #shutdown} 取消，
+     * 每次启动只有一条，不刷屏。
+     */
+    private java.util.Timer heartbeatOf() {
+        java.util.Timer timer = new java.util.Timer("unimute-progress-heartbeat", true);
+        timer.scheduleAtFixedRate(new java.util.TimerTask() {
+            @Override
+            public void run() {
+                heartbeatTick();
+            }
+        }, HEARTBEAT_MILLIS, HEARTBEAT_MILLIS);
+        return timer;
+    }
+
+    /**
+     * 包内可见的注入点：测试直接喂一行 stdout。
+     *
+     * <p>走的就是 {@link StepTap} 调的那一个方法——测试若自己另写一条「按标记判格」的路，
+     * 验的就不是产品在跑的那条了。
+     */
+    void feedStdoutLine(String line) {
+        onStdoutLine(line);
+    }
+
+    /** 心跳那一行本身：与进度行走同一个前缀与同一组字段，读的人不必记两套语法。 */
+    void heartbeatTick() {
+        if (closed) {
+            return;
+        }
+        out.println("UNIMUTE_PROGRESS step=" + current.name() + " phase=heartbeat"
+                + " label=" + stepLabel(current) + " confirmed=" + seen.size()
+                + " total=" + SplashStep.count() + " elapsed_ms=" + elapsedMillis());
+        out.flush();
+    }
+
+    /** 从打开界面到此刻的毫秒数：所有进度行的时间基准只有这一处。 */
+    private long elapsedMillis() {
+        return (System.nanoTime() - startedAt) / 1_000_000L;
     }
 
     /** 打开启动界面；无图形环境时返回只打日志的实现。 */
@@ -392,7 +457,9 @@ public final class BootProgress implements AutoCloseable {
             }
         });
         Runtime.getRuntime().addShutdownHook(new Thread(() -> progress.shutdown("jvm-exit", null)));
-        progress.observe(SplashStep.ARGUMENTS);
+        // 这里只宣告「正在做第一格」，**不把第一格记成已确认**：确认要等它自己那行证据
+        // （`UNIMUTE_ARGS`）。此前无条件 observe 一次，于是玩家看到的 1/7 是白送的一格。
+        progress.announceCurrent();
         SwingUtilities.invokeLater(() -> {
             frame.setAlwaysOnTop(true);
             frame.setVisible(true);
@@ -408,7 +475,10 @@ public final class BootProgress implements AutoCloseable {
 
     /** 无图形环境的实现：逐阶段一行日志。用例也走这里，不依赖显示器。 */
     static BootProgress headless(PrintStream out) {
-        return new BootProgress(SplashText.forGlyphs(false), out, Optional.empty(), Optional.empty());
+        BootProgress progress = new BootProgress(SplashText.forGlyphs(false), out, Optional.empty(), Optional.empty());
+        // 无头也宣告第一格：日志读者与窗口读者读的是同一套 `begin` / `confirmed` / `heartbeat` 语法。
+        progress.announceCurrent();
+        return progress;
     }
 
     /**
@@ -630,9 +700,42 @@ public final class BootProgress implements AutoCloseable {
         if (reached.ordinal() > step.ordinal()) {
             step = reached;
         }
-        out.println("UNIMUTE_PROGRESS step=" + reached.name() + " label=" + stepLabel(reached)
-                + " confirmed=" + seen.size() + " total=" + SplashStep.count());
+        out.println(progressLine("confirmed", reached));
+        announceCurrent();
         render();
+    }
+
+    /**
+     * 宣告「现在正在做哪一格」：第一个还没有证据的格子。
+     *
+     * <p>有了 {@code begin} 行，日志里就有「进入某格」与「确认某格」两种时刻，中间隔多久是可读的事实；
+     * 没有它，一格推进只能靠「下一行 confirmed 里带着这个时间戳」反推，第一步尤其什么都看不出来。
+     */
+    private void announceCurrent() {
+        firstUnconfirmed()
+                .filter(next -> next != current || !began.contains(next))
+                .ifPresent(next -> {
+                    current = next;
+                    began.add(next);
+                    out.println(progressLine("begin", next));
+                });
+    }
+
+    /** 第一个还没有证据的格子；全部确认过时是空的（此时没有「正在做」这一档）。 */
+    private java.util.Optional<SplashStep> firstUnconfirmed() {
+        for (SplashStep candidate : SplashStep.values()) {
+            if (!seen.contains(candidate)) {
+                return java.util.Optional.of(candidate);
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    /** 一行进度：`phase=` 区分 begin / confirmed / heartbeat，`elapsed_ms=` 让「慢」与「卡死」不同形。 */
+    private String progressLine(String phase, SplashStep target) {
+        return "UNIMUTE_PROGRESS step=" + target.name() + " phase=" + phase
+                + " label=" + stepLabel(target) + " confirmed=" + seen.size()
+                + " total=" + SplashStep.count() + " elapsed_ms=" + elapsedMillis();
     }
 
     /** 已确认的格子数。 */
@@ -737,7 +840,14 @@ public final class BootProgress implements AutoCloseable {
             return "· " + snapshot.lines().get(0);
         }
         if (!snapshot.available()) {
-            return text.get("notesFile") + ": " + SplashArbitration.SUMMARY_FILE;
+            // 「还没有状态」这一句此前只说「会议那一步没到」，玩家读成「卡住了」——真相常常是**正在做某一步**。
+            // 所以这一行改成「当前正在做哪一格 + 已经过了多久」，文件照旧点名，读者不必再翻别的行。
+            String doing = firstUnconfirmed()
+                    .map(running -> text.get("notesRunning") + " · " + stepLabel(running)
+                            + " · " + (elapsedMillis() / 1000L) + "s · "
+                            + text.get("notesFile") + ": " + SplashArbitration.SUMMARY_FILE)
+                    .orElseGet(() -> text.get("notesFile") + ": " + SplashArbitration.SUMMARY_FILE);
+            return "· " + doing;
         }
         String first = snapshot.lines().get(0);
         int rest = snapshot.lines().size() - 1;
@@ -846,6 +956,10 @@ public final class BootProgress implements AutoCloseable {
             return;
         }
         closed = true;
+        java.util.Timer timer = heartbeat;
+        if (timer != null) {
+            timer.cancel();
+        }
         out.println("UNIMUTE_PROGRESS splash_closed reason=" + reason + (detail == null ? "" : " detail=" + detail));
         terminal.shutdown();
     }
