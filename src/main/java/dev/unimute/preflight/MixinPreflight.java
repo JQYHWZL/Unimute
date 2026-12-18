@@ -228,23 +228,51 @@ public final class MixinPreflight {
     public record SideInapplicable(
             String modId, String target, UmIr.Side modSide, UmIr.Side hostSide, UmIr.Origin origin) {}
 
+    /**
+     * 带 {@code MixinConfigPlugin} 的 mixin 配置：里面的 mixin 是否应用由插件在 {@code onLoad} 里决定，
+     * **静态判不了**。所以它们的注入计划记 {@code UNKNOWN}（{@code reason=plugin-gated}）：
+     * 记 {@code APPLIED} 是「判不了当成做了」，记 {@code GAP} 是「判不了当成没做」，两种都是编造。
+     */
+    public record PluginGatedMixin(String modId, String configId, String pluginClass, int mixins) {
+        public PluginGatedMixin {
+            if (modId == null || modId.isBlank()) {
+                throw new IllegalArgumentException("pluginGated.modId 不得为空：摘要要能点名是哪个模组");
+            }
+            if (configId == null || configId.isBlank()) {
+                throw new IllegalArgumentException("pluginGated.configId 不得为空：台账要能回到源条目");
+            }
+        }
+
+        /** 这一档唯一的理由名，写在台账行与摘要行里。 */
+        public static final String REASON = "plugin-gated";
+    }
+
     /** 确定性静态计划：插槽键 → 按 modId 排序的占用声明，外加按声明跳过与因侧别不生效的两类可选项。 */
     public record Plan(
             Map<String, List<SlotClaim>> bySlot,
             List<OptionalMixinInapplicable> optionalInapplicable,
-            List<SideInapplicable> sideInapplicable) {
+            List<SideInapplicable> sideInapplicable,
+            List<PluginGatedMixin> pluginGated) {
         public Plan {
             bySlot = Map.copyOf(bySlot);
             optionalInapplicable = List.copyOf(optionalInapplicable);
             sideInapplicable = List.copyOf(sideInapplicable);
+            pluginGated = List.copyOf(pluginGated);
         }
 
         public Plan(Map<String, List<SlotClaim>> bySlot) {
-            this(bySlot, List.of(), List.of());
+            this(bySlot, List.of(), List.of(), List.of());
         }
 
         public Plan(Map<String, List<SlotClaim>> bySlot, List<OptionalMixinInapplicable> optionalInapplicable) {
-            this(bySlot, optionalInapplicable, List.of());
+            this(bySlot, optionalInapplicable, List.of(), List.of());
+        }
+
+        public Plan(
+                Map<String, List<SlotClaim>> bySlot,
+                List<OptionalMixinInapplicable> optionalInapplicable,
+                List<SideInapplicable> sideInapplicable) {
+            this(bySlot, optionalInapplicable, sideInapplicable, List.of());
         }
 
         /**
@@ -301,6 +329,46 @@ public final class MixinPreflight {
                         + "或者有、但它们的目标类都解析到了）";
             }
             return "mixin.skipped.plugin=" + count + " names=[" + String.join(",", conditionalSkippedNames()) + "]";
+        }
+
+        /**
+         * 启动摘要那一行：{@code mixin.unknown.plugin-gated=<N> mods=[…]}。
+         *
+         * <p>与 {@link #conditionalSkipLine()} 是两件事：那一行说「目标缺席所以跳过」（已发生的事实），
+         * 这一行说「插件可能根本不应用它，我们静态判不了」（视野债）。合成一行，报表上就分不出
+         * 「我们跳了」与「我们不知道」。
+         */
+        public String pluginGatedUnknownLine() {
+            if (pluginGated.isEmpty()) {
+                return "mixin.unknown.plugin-gated=0 mods=[]"
+                        + " code=" + dev.unimute.failure.LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN
+                        + " reason=本次没有带 MixinConfigPlugin 的配置（静态检查覆盖面完整）";
+            }
+            java.util.TreeSet<String> mods = new java.util.TreeSet<>();
+            int mixins = 0;
+            for (PluginGatedMixin entry : pluginGated) {
+                mods.add(entry.modId());
+                mixins += entry.mixins();
+            }
+            return "mixin.unknown.plugin-gated=" + mixins
+                    + " mods=[" + String.join(",", mods) + "]"
+                    + " code=" + dev.unimute.failure.LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN
+                    + " reason=" + PluginGatedMixin.REASON
+                    + "：以下 " + mods.size() + " 个模组的 mixin 应用受运行时插件控制，静态检查覆盖不到";
+        }
+
+        /** 台账条目：每条插件闸门的配置一行 {@code UNKNOWN reason=plugin-gated}。 */
+        public java.util.List<String> pluginGatedUnknownEntries() {
+            java.util.List<String> rows = new java.util.ArrayList<>();
+            for (PluginGatedMixin entry : pluginGated) {
+                rows.add("UNKNOWN code=" + dev.unimute.failure.LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN
+                        + " reason=" + PluginGatedMixin.REASON
+                        + " mod=" + entry.modId()
+                        + " config=" + entry.configId()
+                        + " plugin=" + entry.pluginClass()
+                        + " mixins=" + entry.mixins());
+            }
+            return java.util.List.copyOf(rows);
         }
 
         /** 侧别与宿主不兼容、因此不进入计划的注入数；不计入任何拒绝桶。 */
@@ -712,6 +780,26 @@ public final class MixinPreflight {
         return buildPlan(mods, List.of(), List.of(), hostSide, slots);
     }
 
+    /**
+     * 配置里 {@code plugin} 字段写的插件类名；没写返回 {@code null}。
+     *
+     * <p>判据用转换阶段留下的事实（{@link UmIr.MixinConfig#ignoredKeys()} 里那条
+     * {@code mixinConfig.plugin (=类名) (条目)}），不在这里重新猜一次来源——两处各判一次迟早会分歧。
+     */
+    static String configPluginClass(UmIr.MixinConfig config) {
+        for (String key : config.ignoredKeys()) {
+            String prefix = "mixinConfig.plugin (=";
+            if (key.startsWith(prefix)) {
+                int end = key.indexOf(')', prefix.length());
+                if (end > prefix.length()) {
+                    return key.substring(prefix.length(), end);
+                }
+                return "";
+            }
+        }
+        return null;
+    }
+
     private Plan buildPlan(
             List<UmIr.Mod> mods,
             List<OptionalMixinInapplicable> optional,
@@ -723,8 +811,16 @@ public final class MixinPreflight {
             skipped.add(targetKey(entry.mixinClass(), entry.target(), entry.origin()));
         }
         Map<String, List<SlotClaim>> bySlot = new TreeMap<>();
+        List<PluginGatedMixin> pluginGated = new ArrayList<>();
         for (UmIr.Mod mod : mods) {
             for (UmIr.MixinConfig config : mod.mixins()) {
+                // 配置里带 MixinConfigPlugin 时，mixin 应不应用由插件在 onLoad 里决定；我们不执行插件，
+                // 所以它的注入计划只能是 UNKNOWN(reason=plugin-gated)。这一档只加记录，不改任何既有判据。
+                String pluginClass = configPluginClass(config);
+                if (pluginClass != null) {
+                    pluginGated.add(new PluginGatedMixin(mod.mod().id(), config.configId(), pluginClass,
+                            config.mixins().size()));
+                }
                 for (UmIr.MixinClass mixinClass : config.mixins()) {
                     if (!mixinClass.side().appliesTo(hostSide)) {
                         continue;
@@ -778,6 +874,9 @@ public final class MixinPreflight {
                 .thenComparing(SideInapplicable::target)
                 .thenComparing(entry -> entry.origin().path())
                 .thenComparing(entry -> entry.origin().pointer()));
-        return new Plan(sorted, sortedOptional, sortedSideSkipped);
+        List<PluginGatedMixin> sortedPluginGated = new ArrayList<>(pluginGated);
+        sortedPluginGated.sort(Comparator.comparing(PluginGatedMixin::modId)
+                .thenComparing(PluginGatedMixin::configId));
+        return new Plan(sorted, sortedOptional, sortedSideSkipped, sortedPluginGated);
     }
 }
