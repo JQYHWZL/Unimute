@@ -75,7 +75,26 @@ class LoaderVersionLineMatchesProfileTest {
         }
     }
 
-    /** 「43」与「43.0」是同一条编号；打印格式不同不代表数据漂了。 */
+    /**
+     * 给人读的那一行**逐字钉住**：现在它印 `43`，而档案写 `43.0`。
+     *
+     * <p>这不是「上游的毛病」、也不是「表现细节无所谓」——**这是我们自己两处不一致**（项目规则：
+     * 只有能用改我们自己的代码消除的，就必须修）。修法是把 `LoaderVersionLine#knownLines` 改成
+     * 打印档案里的原样编号，让玩家看到的编号就是我们查表用的编号。
+     *
+     * <p>在修之前，这条断言的作用是**不许它变**：谁把格式改成第三种写法（`43.0.0`、`43`、`43.0`
+     * 之外的东西），这里立刻红；修好之后这条会红一次，同时把期望值改成档案写法即可。
+     */
+    @Test
+    void thePrintedLineIsPinnedSoItCannotDriftIntoAThirdShape() {
+        assertEquals("forge 43、44、45、46、47.1", LoaderVersionLine.knownLines("forge"));
+        assertEquals("neoforge 47.1、20.2、20.4、20.6、21、21.1", LoaderVersionLine.knownLines("neoforge"));
+    }
+
+    /**
+     * 「43」与「43.0」是同一条编号：比**语义**时归一，比**打印**时逐字钉住（见上一条用例）。
+     * 归一不是替这处不一致开脱，只是让「集合对不对」与「印得对不对」两条判据各管一件事。
+     */
     private static String canonical(String line) {
         return line.contains(".") ? line : line + ".0";
     }
