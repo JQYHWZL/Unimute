@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""随机模组矩阵：按 (seed, group) 确定性抽样并取件。
+
+抽样是**纯函数**：清单内容 + seed + group 决定取哪 20 件，没有 RNG、没有时钟、没有 pick 序。
+排序键是 `sha256(f"{seed}\\t{group}\\t{filename}")`，所以同一份清单在任何机器、任何次运行都得同一组。
+
+取件口径（与 scripts/fetch-mc-corpus.sh 同源）：
+  * URL 只用清单里 pin 的 Modrinth 不可变版本地址；
+  * 落盘后核 sha256 与字节数，**两条都核**；
+  * 任何一件取不到就记 `failed`，**不顶替、不换件**——换一件会让「这 20 件」变成另一组 20 件，
+    组号与结论就对不上了。
+
+输出两样东西：
+  * 模组目录里放成功的 jar（调用方决定目录，通常是 <sandbox>/run/mods）；
+  * --report 的 JSON：抽样结果、逐件状态、每件的 mod id 与包前缀（供崩溃归因用）。
+
+末行机器可读：`MATRIX_FETCH ok=1 count=20 failed=0 report=…`（有失败则 ok=0，退 4）。
+"""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import sys
+import urllib.error
+import urllib.request
+import time
+import zipfile
+
+UA = "unimute-mod-matrix/1 (github actions; corpus pin)"
+
+# 上游包前缀：这些包里的类不是模组的（宿主索引、垫片、JDK 与常见第三方），崩溃归因时不算在模组头上。
+NOT_MOD_PREFIXES = (
+    "java/", "javax/", "jdk/", "sun/", "com/sun/",
+    "net/minecraft/", "com/mojang/",
+    "net/fabricmc/", "net/minecraftforge/", "cpw/mods/", "org/spongepowered/",
+    "dev/unimute/", "org/apache/", "org/slf4j/", "com/google/", "org/objectweb/",
+    "com/electronwill/", "it/unimi/", "io/netty/",
+)
+
+
+def deterministic_sample(rows, seed, group, count):
+    keyed = []
+    for row in rows:
+        key = hashlib.sha256(f"{seed}\t{group}\t{row['filename']}".encode("utf-8")).hexdigest()
+        keyed.append((key, row))
+    keyed.sort(key=lambda pair: pair[0])
+    return [row for _, row in keyed[:count]]
+
+
+def read_manifest(path):
+    rows = []
+    with open(path, "r", encoding="utf-8") as handle:
+        header = handle.readline().rstrip("\n").split("\t")
+        for line_no, line in enumerate(handle, start=2):
+            line = line.rstrip("\n")
+            if not line.strip():
+                continue
+            cells = line.split("\t")
+            if len(cells) != len(header):
+                raise SystemExit(f"MANIFEST_MALFORMED line={line_no} cells={len(cells)} want={len(header)}")
+            record = dict(zip(header, cells))
+            for required in ("filename", "url", "sha256"):
+                if not record.get(required):
+                    raise SystemExit(f"MANIFEST_MISSING_FIELD line={line_no} field={required}")
+            rows.append(record)
+    if not rows:
+        raise SystemExit("MANIFEST_EMPTY")
+    return rows
+
+
+def mod_identity(jar_path):
+    """从制品自己的描述符里读 mod id；读不到就是空，不猜。"""
+    ids = []
+    try:
+        with zipfile.ZipFile(jar_path) as jar:
+            names = jar.namelist()
+            for descriptor in ("fabric.mod.json", "META-INF/mods.toml", "META-INF/neoforge.mods.toml"):
+                if descriptor not in names:
+                    continue
+                raw = jar.read(descriptor).decode("utf-8", "replace")
+                if descriptor.endswith(".json"):
+                    try:
+                        parsed = json.loads(raw)
+                        if isinstance(parsed, dict) and parsed.get("id"):
+                            ids.append(str(parsed["id"]))
+                    except json.JSONDecodeError:
+                        pass
+                else:
+                    for line in raw.splitlines():
+                        stripped = line.strip()
+                        if stripped.startswith("modId"):
+                            _, _, value = stripped.partition("=")
+                            value = value.strip().strip('"').strip("'")
+                            if value:
+                                ids.append(value)
+    except (zipfile.BadZipFile, OSError):
+        return [], []
+    packages = []
+    try:
+        with zipfile.ZipFile(jar_path) as jar:
+            seen = set()
+            for name in jar.namelist():
+                if not name.endswith(".class") or name.startswith("META-INF/"):
+                    continue
+                if any(name.startswith(prefix) for prefix in NOT_MOD_PREFIXES):
+                    continue
+                parts = name.split("/")
+                if len(parts) < 2:
+                    continue
+                prefix = "/".join(parts[:2])
+                if prefix not in seen:
+                    seen.add(prefix)
+                    packages.append(prefix)
+                if len(packages) >= 400:
+                    break
+    except (zipfile.BadZipFile, OSError):
+        return ids, []
+    return ids, packages
+
+
+def download(url, target, sha256, size):
+    # 每个文件一条总时限：urllib 的 timeout 只管单次 socket 操作，遇到「服务器一点点吐字节」
+    # 它会一直活着——实测卡在最后两件上十分钟不动。总时限到就断，记 failed，不拖住整组。
+    deadline_seconds = 300
+    for attempt in range(1, 4):
+        started = time.monotonic()
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(request, timeout=30) as response, open(target, "wb") as handle:
+                while True:
+                    if time.monotonic() - started > deadline_seconds:
+                        raise TimeoutError(f"deadline {deadline_seconds}s")
+                    chunk = response.read(1 << 20)
+                    if not chunk:
+                        break
+                    handle.write(chunk)
+            with open(target, "rb") as handle:
+                digest = hashlib.sha256(handle.read()).hexdigest()
+            actual_size = os.path.getsize(target)
+            if digest != sha256:
+                return f"sha256-mismatch:{digest[:12]}"
+            if size and actual_size != int(size):
+                return f"size-mismatch:{actual_size}!={size}"
+            return None
+        except urllib.error.HTTPError as error:
+            if error.code in (404, 410):
+                return f"http-{error.code}"
+        except (urllib.error.URLError, OSError, TimeoutError) as error:
+            if os.path.exists(target):
+                os.remove(target)
+            if attempt == 3:
+                return f"transport:{type(error).__name__}"
+            time.sleep(2 * attempt)
+        except Exception as error:  # noqa: BLE001 - 任何别的形态都记下来，不吞成「成功」
+            if os.path.exists(target):
+                os.remove(target)
+            return f"error:{type(error).__name__}"
+    return "transport:retries-exhausted"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--manifest", required=True)
+    parser.add_argument("--group", type=int, required=True)
+    parser.add_argument("--seed", required=True)
+    parser.add_argument("--count", type=int, default=20)
+    parser.add_argument("--out", required=True, help="模组落盘目录（通常是 <sandbox>/run/mods）")
+    parser.add_argument("--report", required=True)
+    parser.add_argument("--cache", default=None, help="跨组共用的取件缓存目录（按 sha256 核对后才复用）")
+    args = parser.parse_args()
+
+    rows = read_manifest(args.manifest)
+    if args.count > len(rows):
+        raise SystemExit(f"COUNT_EXCEEDS_MANIFEST count={args.count} rows={len(rows)}")
+    picked = deterministic_sample(rows, args.seed, args.group, args.count)
+
+    os.makedirs(args.out, exist_ok=True)
+    manifest_sha = hashlib.sha256(open(args.manifest, "rb").read()).hexdigest()
+
+    mods = []
+    cache_dir = args.cache
+    if cache_dir:
+        os.makedirs(cache_dir, exist_ok=True)
+    for index, row in enumerate(picked, start=1):
+        target = os.path.join(args.out, row["filename"])
+        cached = os.path.join(cache_dir, row["filename"]) if cache_dir else None
+        print(f"MATRIX_SAMPLE i={index} group={args.group} filename={row['filename']} sha256={row['sha256']}")
+        state = "ok"
+        detail = None
+        if cached and os.path.isfile(cached):
+            with open(cached, "rb") as handle:
+                digest = hashlib.sha256(handle.read()).hexdigest()
+            if digest == row["sha256"]:
+                shutil.copyfile(cached, target)
+                detail = "cache"
+            else:
+                os.remove(cached)
+        if os.path.isfile(target):
+            with open(target, "rb") as handle:
+                digest = hashlib.sha256(handle.read()).hexdigest()
+            if digest != row["sha256"]:
+                state, detail = "failed", f"cached-sha256-mismatch:{digest[:12]}"
+                os.remove(target)
+        if state == "ok" and not os.path.isfile(target):
+            detail = download(row["url"], target, row["sha256"], row.get("size_bytes"))
+            state = "ok" if detail is None else "failed"
+        if state == "ok" and cached and detail != "cache":
+            shutil.copyfile(target, cached)
+        ids, packages = ([], [])
+        if state == "ok":
+            ids, packages = mod_identity(target)
+        mods.append({
+            "filename": row["filename"],
+            "group": row.get("group", ""),
+            "url": row["url"],
+            "sha256": row["sha256"],
+            "size_bytes": int(row["size_bytes"]) if row.get("size_bytes") else None,
+            "state": state,
+            "detail": detail,
+            "path": target if state == "ok" else None,
+            "mod_ids": ids,
+            "packages": packages,
+        })
+        print(f"MATRIX_ARTIFACT i={index} filename={row['filename']} state={state}"
+              + (f" detail={detail}" if detail else "")
+              + f" mod_id={(ids[0] if ids else 'none')}")
+
+    report = {
+        "group": args.group,
+        "seed": args.seed,
+        "count": args.count,
+        "manifest": os.path.abspath(args.manifest),
+        "manifest_sha256": manifest_sha,
+        "mods": mods,
+        "failed": [mod["filename"] for mod in mods if mod["state"] != "ok"],
+    }
+    with open(args.report, "w", encoding="utf-8") as handle:
+        json.dump(report, handle, ensure_ascii=False, indent=2)
+
+    failed = len(report["failed"])
+    print(f"MATRIX_FETCH ok={1 if failed == 0 else 0} count={len(mods)} failed={failed} report={args.report}")
+    return 0 if failed == 0 else 4
+
+
+if __name__ == "__main__":
+    sys.exit(main())
