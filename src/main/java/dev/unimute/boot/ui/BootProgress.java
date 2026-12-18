@@ -83,8 +83,9 @@ public final class BootProgress implements AutoCloseable {
     private static final int STEP_ROW = 1;
     private static final int MOD_SUMMARY_ROW = 2;
     private static final int FIRST_MOD_ROW = 3;
-    private static final int STATUS_ROW = FIRST_MOD_ROW + MOD_ROWS;
-    private static final int COUNT_ROW = STATUS_ROW + 1;
+    /** 尾部四行的基准行：统计 / 说明抬头 / 说明正文 / 状态。 */
+    private static final int TAIL_BASE_ROW = FIRST_MOD_ROW + MOD_ROWS;
+    private static final int COUNT_ROW = TAIL_BASE_ROW;
     /**
      * 「本次启动说明」两行：上行写清单有几条（或写为什么没有），下行写第一条原文。
      *
@@ -93,9 +94,16 @@ public final class BootProgress implements AutoCloseable {
      */
     private static final int NOTES_HEADER_ROW = COUNT_ROW + 1;
     private static final int NOTES_ROW = NOTES_HEADER_ROW + 1;
+    /**
+     * 状态块：**尾部最底下那一行**，左对齐、紧贴进度条上方——用户要的「移到左下角」就是这一格。
+     *
+     * <p>此前它在尾部第一行（统计之上），读起来像「另起一段」；而玩家在等的时候最想看的正是这一行，
+     * 它必须落在视线自然的收尾位置，而不是夹在中间。
+     */
+    private static final int STATUS_ROW = NOTES_ROW + 1;
 
-    /** 尾部连续几行（状态 / 统计 / 说明抬头 / 说明正文）：{@code rows()} 按这个数字发矩形，不手数。 */
-    private static final int TAIL_ROWS = NOTES_ROW - STATUS_ROW + 1;
+    /** 尾部连续几行（统计 / 说明抬头 / 说明正文 / 状态）：{@code rows()} 按这个数字发矩形，不手数。 */
+    private static final int TAIL_ROWS = STATUS_ROW - TAIL_BASE_ROW + 1;
 
     /**
      * 版面自上而下每一行的矩形——<b>摆放和验收共用这一份</b>。
@@ -104,7 +112,7 @@ public final class BootProgress implements AutoCloseable {
      * 还会回来，而且回来的时候没有任何东西会红。
      */
     static List<java.awt.Rectangle> rows() {
-        List<java.awt.Rectangle> rows = new java.util.ArrayList<>(NOTES_ROW + 1);
+        List<java.awt.Rectangle> rows = new java.util.ArrayList<>(STATUS_ROW + 1);
         int y = 26;
         rows.add(new java.awt.Rectangle(MARGIN_X, y, CONTENT_WIDTH, TITLE_HEIGHT));
         y += TITLE_HEIGHT + ROW_GAP;
@@ -123,9 +131,9 @@ public final class BootProgress implements AutoCloseable {
             rows.add(new java.awt.Rectangle(MARGIN_X, y, CONTENT_WIDTH, LINE_HEIGHT - 2));
             y += LINE_HEIGHT;
         }
-        if (rows.size() != NOTES_ROW + 1) {
+        if (rows.size() != STATUS_ROW + 1) {
             throw new IllegalStateException("版面行数与行序常量不一致: 发出 " + rows.size()
-                    + " 行，行序常量要求 " + (NOTES_ROW + 1) + " 行");
+                    + " 行，行序常量要求 " + (STATUS_ROW + 1) + " 行");
         }
         return List.copyOf(rows);
     }
@@ -1030,6 +1038,8 @@ public final class BootProgress implements AutoCloseable {
             timer.cancel();
         }
         out.println("UNIMUTE_PROGRESS splash_closed reason=" + reason + (detail == null ? "" : " detail=" + detail));
+        // 我们少画了东西也要记账：N 恒为 0 时照样打一行——零值不是「没跑」，缺这一行才是静默。
+        out.println("splash-text suppressed=" + textGate.suppressed());
         terminal.shutdown();
     }
 
