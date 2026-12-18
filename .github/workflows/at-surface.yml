@@ -1,0 +1,64 @@
+name: at-surface
+
+# AT surface 的常驻读数（CRW 20/22/24）：在 CI 上跑，不在设备上跑。
+#
+# 它回答三件事，而且三件事以前都是人手工起 JVM 量的：
+#   ① 这次选了哪几张投影表（`AT_TABLES version=… tables=…`）——「三张表是不是同一版本」必须可核；
+#   ② AT 各档计数（`at-surface …`）——我们承载了多少条 widening；
+#   ③ CARRIED 是多少、缺表是什么形态。
+#
+# 预算：批次门禁上限 6 分钟，所以首个 job **只跑两份 AT 输入**（随加载器发布的那一份 + 1 份真实语料），
+# 45 件全收会超预算。稳定（连续两批绿、单次 ≤3 分钟）之后再谈扩到 5 件、10 件。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, batch/next]
+
+jobs:
+  at-surface:
+    name: at-surface (bundled cfg + 1 corpus cfg)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Loader dist (与批次门禁同一批产物，不另配 classpath)
+        run: bash scripts/loader-dist.sh
+
+      - name: Pick one corpus artifact (确定取哪一件，不随机)
+        id: corpus
+        run: |
+          set -uo pipefail
+          row="$(awk -F'\t' '!/^#/ && NF>=2 {print $0; exit}' scripts/corpus-1201.tsv)"
+          [ -n "$row" ] || { echo "AT_SURFACE_INPUT_ERROR corpus-1201.tsv 里没有可用行"; exit 1; }
+          name="$(printf '%s' "$row" | awk -F'\t' '{print $NF}')"
+          jar="$(find "$UNIMUTE_MC_CORPUS_1_20_1" -type f -name "$(basename "$name")" | head -1)"
+          [ -n "$jar" ] || { echo "AT_SURFACE_INPUT_ERROR 语料里找不到 $name（语料目录 $UNIMUTE_MC_CORPUS_1_20_1）"; exit 1; }
+          echo "jar=$jar" >> "$GITHUB_OUTPUT"
+          echo "CORPUS_JAR=$jar"
+
+      - name: AT surface (bundled 1.20.1 cfg + 1 corpus jar)
+        env:
+          AT_SURFACE_CLASSPATH: "build/loader-dist/unimute-loader.jar:build/loader-dist/lib/*"
+        run: |
+          set -uo pipefail
+          bash scripts/at-surface-run.sh \
+            --client "$(find "$UNIMUTE_MC_CORPUS_1_20_1/.." -maxdepth 3 -name client.jar | head -1)" \
+            --table libs/version-tables/maps-1.20.1 \
+            --at src/main/resources/dev/unimute/host/at/forge-47.4.28.cfg \
+            --at "${{ steps.corpus.outputs.jar }}" \
+            --out build/at-surface
+
+      - name: Upload读数
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: at-surface
+          path: build/at-surface
+          if-no-files-found: warn
