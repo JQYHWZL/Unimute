@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * SC010 的可执行证据：<b>本包也有同名类型</b>时的裸名要红，其余一律不红。
+ * SC010 的可执行证据：<b>本包存在同名类型且本文件确实 import 了另一个包的同名类型</b>才判红；其余一律不红。
  *
  * <p>为什么判据收窄到「本包也有同名类型」：第一版把「另一个包里有同名 public 类」本身当成红，
  * 于是在垫片包上炸出一片噪音（{@code ILaunchPluginService} 里那些裸 {@code Phase} 是**上游自己的**嵌套类型，
