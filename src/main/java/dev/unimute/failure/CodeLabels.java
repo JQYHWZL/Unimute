@@ -1227,6 +1227,11 @@ public final class CodeLabels {
                 "去掉其中一个模组，或换成对同一版本都满足的版本；两个制品与冲突的最小集见证据段。",
                 "CLS-006"));
         register(map, new Label(
+                CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(), Owner.LOADER_DEBT,
+                "这个模组自带的一套接口没能对上游戏里的成员，它的配置与注册可能整条不生效；游戏可以继续。",
+                "先把证据段那行日志发给整合包作者；模组作者无需改动，等我们补映射。",
+                "CLS-006"));
+        register(map, new Label(
                 Refusals.DEPENDENCY_MISSING, Owner.MOD_DEFECT,
                 "这个模组要求另一个模组必须存在，而这次没有装上；这件模组这次没有加载。",
                 "把被要求的模组装上，或去掉这条必需依赖；缺的是哪一个见证据段。",
