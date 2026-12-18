@@ -13,9 +13,9 @@ name: ci
 # 拒绝路径原样留着：理由是空白串时任务照拒。
 on:
   push:
-    # `batch/next` 是设备不再跑构建之后**唯一的验证面**：批次分支一有提交就自己跑，
-    # 不靠人手动 `gh workflow run` 派发（30 分钟一轮靠人肉不可靠）。
-    branches: [main, unimute_and_other_fixes, batch/next]
+    # 批次分支**不再随 push 自动跑**：每次合入都触发一发会把队伍排满，而失败清单要
+    # 一轮集齐、一次派发、一次显全部错。批次验证改由 148 每轮 `workflow_dispatch --ref batch/next`。
+    branches: [main, unimute_and_other_fixes]
   pull_request:
     branches: [main, unimute_and_other_fixes, batch/next]
   workflow_dispatch:
