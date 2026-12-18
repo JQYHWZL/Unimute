@@ -802,7 +802,7 @@ public final class InjectionEngine {
                     // 而下一个动作（派给谁修）取决于它。
                     ledger.add(new LedgerEntry(source.getKey(), "<source>", "INJECT", entry.getKey(),
                             "<class>", "<at>", "", Status.REFUSED,
-                            LedgerCodes.INJECT_OUTPUT_BYTECODE_INVALID, "",
+                            dev.unimute.failure.LedgerCodes.INJECT_OUTPUT_BYTECODE_INVALID, "",
                             "经 " + source.getKey() + " 应用之后字节非法（这一步的字节不采用，保留上一家的结果）："
                                     + failure.get().describe()));
                     continue;
