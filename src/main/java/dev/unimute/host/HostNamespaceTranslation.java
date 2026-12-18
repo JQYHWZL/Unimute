@@ -80,25 +80,6 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
     private static final java.util.concurrent.atomic.AtomicLong MEMBER_FROM_REFMAP =
             new java.util.concurrent.atomic.AtomicLong();
 
-    /**
-     * refmap 这一跳的缺口分列：**这个混合类有没有表**（{@code absent}）与**表里有没有这个名字**（{@code nokey}）
-     * 是两件事。折成一个数，就等于把「我们没拿到表」写成「表里查到了没有」。
-     */
-    private static final java.util.concurrent.atomic.AtomicLong MEMBER_REFMAP_ABSENT =
-            new java.util.concurrent.atomic.AtomicLong();
-    private static final java.util.concurrent.atomic.AtomicLong MEMBER_REFMAP_NOKEY =
-            new java.util.concurrent.atomic.AtomicLong();
-
-    /** SRG 与 mojmap↔intermediary 两跳各自未命中数：三张表分开记，并成一个数就看不出是哪一跳没用。 */
-    private static final java.util.concurrent.atomic.AtomicLong MEMBER_SRG_MISS =
-            new java.util.concurrent.atomic.AtomicLong();
-    private static final java.util.concurrent.atomic.AtomicLong MEMBER_MOJMAP_MISS =
-            new java.util.concurrent.atomic.AtomicLong();
-
-    /** 三跳全空：这一条只剩「不编名字」这一种正确结局，注入点由台账带码拒绝。 */
-    private static final java.util.concurrent.atomic.AtomicLong MEMBER_NOT_COVERED =
-            new java.util.concurrent.atomic.AtomicLong();
-
     private HostNamespaceTranslation(
             Map<String, byte[]> hostClasses, List<HostNameMappings> tables, Map<String, RefMap> refMaps) {
         this.hostClasses = Map.copyOf(hostClasses);
@@ -110,13 +91,7 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
     static String memberProjectionLine() {
         return "injection member-projection requested=" + MEMBER_REQUESTED.get() + " translated=" + MEMBER_TRANSLATED.get()
                 + " via-refmap=" + MEMBER_FROM_REFMAP.get()
-                + " refmap-absent=" + MEMBER_REFMAP_ABSENT.get()
-                + " refmap-nokey=" + MEMBER_REFMAP_NOKEY.get()
-                + " srg-miss=" + MEMBER_SRG_MISS.get()
-                + " mojmap-miss=" + MEMBER_MOJMAP_MISS.get()
-                + " not-covered=" + MEMBER_NOT_COVERED.get()
                 + " tables=" + ModByteProjection.srgBridge().map(bridge -> bridge.tables().size()).orElse(0)
-                + " refmaps=" + REFMAP_SIZE
                 + (MEMBER_REQUESTED.get() == 0 ? "（本次一条成员选择器都没走到翻译：接线没生效）" : "");
     }
 
@@ -141,11 +116,6 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         MEMBER_REQUESTED.set(0);
         MEMBER_TRANSLATED.set(0);
         MEMBER_FROM_REFMAP.set(0);
-        MEMBER_REFMAP_ABSENT.set(0);
-        MEMBER_REFMAP_NOKEY.set(0);
-        MEMBER_SRG_MISS.set(0);
-        MEMBER_MOJMAP_MISS.set(0);
-        MEMBER_NOT_COVERED.set(0);
         BARE_REQUESTED.set(0);
         BARE_PROJECTED.set(0);
         BARE_NOT_COVERED.set(0);
@@ -183,33 +153,15 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         Objects.requireNonNull(name, "translateMemberName.name");
         String shape = descriptor == null ? "" : descriptor;
         MEMBER_REQUESTED.incrementAndGet();
-        boolean refMapPresent = refMapFor(mixinClassInternal).isPresent();
         Optional<String> fromRefMap = refMapName(mixinClassInternal, name, shape);
         fromRefMap.ifPresent(ignored -> MEMBER_FROM_REFMAP.incrementAndGet());
-        if (fromRefMap.isEmpty()) {
-            (refMapPresent ? MEMBER_REFMAP_NOKEY : MEMBER_REFMAP_ABSENT).incrementAndGet();
-        }
         String candidate = fromRefMap.orElse(name);
-        // 两跳各自都问一次再选：短路求值会让「第二跳本来能不能翻」永远没有数，
-        // 而判据要的正是「三张表各自未命中多少」。选择顺序不变（SRG 先、表后）。
-        Optional<String> fromSrg = srgName(candidate, shape);
-        Optional<String> fromTable = tableName(translatedClassInternal, candidate, shape);
-        if (fromSrg.isEmpty()) {
-            MEMBER_SRG_MISS.incrementAndGet();
-        }
-        if (fromTable.isEmpty()) {
-            MEMBER_MOJMAP_MISS.incrementAndGet();
-        }
-        Optional<String> projected = fromSrg.or(() -> fromTable);
+        Optional<String> projected = srgName(candidate, shape).or(() -> tableName(translatedClassInternal, candidate, shape));
         if (projected.isPresent()) {
             MEMBER_TRANSLATED.incrementAndGet();
             return projected;
         }
-        Optional<String> translated = fromRefMap.filter(value -> !value.equals(name));
-        if (translated.isEmpty()) {
-            MEMBER_NOT_COVERED.incrementAndGet();
-        }
-        return translated;
+        return fromRefMap.filter(translated -> !translated.equals(name));
     }
 
     /**

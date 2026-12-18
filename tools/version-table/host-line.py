@@ -122,7 +122,7 @@ def verdict(client: dict, mappings: dict, inter: dict) -> tuple:
     return "UNJUDGED", mappings.get("reason", "")
 
 
-def record_built(version, jar_path, manifest_path, mapping_table=None, namespace=None):
+def record_built(version, jar_path, manifest_path, mapping_table=None):
     """把一只已建好的 host 索引 jar 记进清单：**版本由人显式给**，不从文件名猜。
 
     内容寻址的文件名里没有版本（`client-intermediary-<sha8>.jar`），从名字猜版本一定会猜错；
@@ -148,14 +148,6 @@ def record_built(version, jar_path, manifest_path, mapping_table=None, namespace
         "index.kind": values.get("index.kind", "-"),
         "generator": values.get("format", "-"),
     }
-    # 这三项是「这份产物能自证」的必要条件：没有它们，消费方分不清
-    # 「接口本来就没有实例字段」和「我们把字段写漏了」——这一栏仓里已为它付过代价。
-    for key in ("source.jar", "generator.class.sha256", "source.interfaces", "source.classes.with.fields"):
-        value = values.get(key)
-        if value not in (None, ""):
-            record[key] = value
-    if namespace is not None:
-        record["namespace"] = namespace
     if mapping_table is not None:
         table = Path(mapping_table)
         record["mapping.table"] = table.name
@@ -184,9 +176,7 @@ def main(argv=None) -> int:
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--record-built", default=None,
                         help="版本=已建好的 host 索引 jar 路径（多组用逗号分隔），把版本显式记进清单")
-    parser.add_argument("--mapping-table", default=None, help="建这只索引用的映射表")
-    parser.add_argument("--namespace", default=None,
-                        help="这只索引的命名空间（intermediary / mojmap）：jar 名里既没有版本也没有命名空间，都不许靠猜")
+    parser.add_argument("--mapping-table", default=None, help="建这只索引用的 mojmap→intermediary 表")
     parser.add_argument("--host-manifest", type=Path,
                         default=Path("libs/version-tables/host-jars.json"))
     args = parser.parse_args(argv)
@@ -194,7 +184,7 @@ def main(argv=None) -> int:
     if args.record_built:
         for pair in args.record_built.split(","):
             version, _, jar = pair.partition("=")
-            record_built(version.strip(), jar.strip(), args.host_manifest, args.mapping_table, args.namespace)
+            record_built(version.strip(), jar.strip(), args.host_manifest, args.mapping_table)
         return 0
 
     sources = json.loads((args.root / "tools/version-table/sources.json").read_text(encoding="utf-8"))
