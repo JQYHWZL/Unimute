@@ -395,7 +395,7 @@ public final class CliSurface {
             LoaderPipeline pipeline, LoaderPipeline.Stage.Converted converted, int gapCount) {
         List<String> lines = new ArrayList<>();
         lines.add("plan contract=" + CONTRACT_VERSION);
-        lines.add("plan target.minecraft=" + dev.unimute.convert.TargetVersion.TARGET_MINECRAFT);
+        lines.add("plan target.minecraft=" + dev.unimute.versions.Versions.minecraft());
         lines.add("plan target.namespace=" + pipeline.profile().runtimeNamespace());
         lines.add("plan mod.count=" + converted.mods().size());
         for (int index = 0; index < converted.mods().size(); index++) {

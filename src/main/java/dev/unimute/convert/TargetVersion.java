@@ -33,7 +33,14 @@ import java.util.Locale;
 public sealed interface TargetVersion {
 
     /** 目标 MC 版本：整个加载器只服务这一个版本。 */
-    String TARGET_MINECRAFT = "1.20.1";
+    /**
+     * 目标 Minecraft 版本：**唯一来源**是 {@code Versions}（身份表），这里只转发。
+     *
+     * <p>此前这里是自带的字符串常量，与档案、CLI 默认值各存一份——同一个号两处副本，错配只是时间问题。
+     */
+    static String targetMinecraft() {
+        return dev.unimute.versions.Versions.minecraft();
+    }
 
     /** 目标版本对得上。 */
     record Accept() implements TargetVersion {}
@@ -151,7 +158,7 @@ public sealed interface TargetVersion {
         if (!minecraftRanges.isEmpty()) {
             List<String> unreadable = new ArrayList<>();
             for (String clause : minecraftRanges) {
-                Boolean matches = VersionRange.matchesOrNull(clause, TARGET_MINECRAFT);
+                Boolean matches = VersionRange.matchesOrNull(clause, targetMinecraft());
                 if (matches == null) {
                     unreadable.add(clause);
                 } else if (matches) {
@@ -161,7 +168,7 @@ public sealed interface TargetVersion {
             }
             if (unreadable.isEmpty()) {
                 return new Mismatch(from + " 声明 minecraft " + minecraftRanges + "（modId=minecraft 的依赖行），目标版本 "
-                        + TARGET_MINECRAFT + " 不在该范围内");
+                        + targetMinecraft() + " 不在该范围内");
             }
             // 子句之间是「任一成立即可」，所以只要有一条读不懂就不能判「不满足」：
             // 那一条可能正是唯一成立的那条。整串拒绝，并把读不懂的子句逐条交出去。
@@ -214,7 +221,7 @@ public sealed interface TargetVersion {
                 return new UnknownLine(entry.source() + " 的 " + loader + " 版本 \"" + entry.range()
                         + "\" 指向一条我们没有的编号线（已知编号只到 " + LoaderVersionLine.knownLines(loader)
                         + "）：认不出这一代，按「不确定默认拒绝」不进运行期；"
-                        + "本加载器只服务 " + TARGET_MINECRAFT);
+                        + "本加载器只服务 " + targetMinecraft());
             }
         }
         return new Undeclared(descriptor + " 里 " + loader + " 的加载器版本证据（"
@@ -232,12 +239,12 @@ public sealed interface TargetVersion {
 
     private static TargetVersion verdictOf(Inferred inferred, String loader) {
         String wanted = inferred.minecraft();
-        int order = compare(wanted, TARGET_MINECRAFT);
+        int order = compare(wanted, targetMinecraft());
         if (order > 0) {
             // 加载器版本反推出的 MC 版本比我们新：这是硬证据——制品是给别的版本编的，不是我们没实现。
             LoaderVersion evidence = inferred.evidence();
             return new Mismatch(evidence.source() + " 的 " + loader + " 版本 \"" + evidence.range() + "\" 指向 MC "
-                    + wanted + "，而本加载器只服务 " + TARGET_MINECRAFT + "（制品目标版本不符）");
+                    + wanted + "，而本加载器只服务 " + targetMinecraft() + "（制品目标版本不符）");
         }
         // 相等是正对上，比我们老只是下限更低、可能仍然兼容：两种都放行。
         return new Accept();
@@ -287,7 +294,7 @@ public sealed interface TargetVersion {
     /** 便于日志与验收打印的一行结论。 */
     static String describe(TargetVersion verdict) {
         return switch (verdict) {
-            case Accept accept -> "目标版本匹配 " + TARGET_MINECRAFT;
+            case Accept accept -> "目标版本匹配 " + targetMinecraft();
             case Mismatch mismatch -> "目标版本不匹配：" + mismatch.detail();
             case Undeclared undeclared -> "目标版本未声明：" + undeclared.detail();
             case Unparseable unparseable -> "MC 版本范围语法不合法：" + unparseable.raw();
