@@ -11,6 +11,7 @@
 import argparse
 import glob
 import json
+import re
 import os
 import sys
 from collections import Counter
@@ -22,7 +23,10 @@ def load(dir_path):
     records = []
     for path in sorted(glob.glob(os.path.join(dir_path, "*.json"))):
         name = os.path.basename(path)
-        if not name.split(".")[0].isdigit():
+        # 只认 `<组号>.json`：同目录里还有 `logs/<组号>.fetch.json`（取件报告），
+        # 按 `split('.')[0]` 判会把 `0.fetch.json` 当第二条组 0 的结论——
+        # 实测这让汇总表出现 10 行「5 组」并有 5 行结局是空的。
+        if not re.fullmatch(r"\d+\.json", name):
             continue
         try:
             with open(path, "r", encoding="utf-8") as handle:
