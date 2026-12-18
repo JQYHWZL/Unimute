@@ -28,6 +28,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # `loader-dist.sh` 要 `build/classes/java/main` 下有 `dev/unimute`，而这个 workflow
+      # 此前没有任何编译步骤，于是它在 main 上一直红在 `LOADER_DIST_FAILED kind=no-classes`。
+      # 编译入口与 `build` 作业同一个（`gradle-with-retry.sh` + `classes`），产物同源；
+      # 显式写在 workflow 里，读的人一眼看得出本作业依赖什么。
+      - name: Compile classes (loader-dist reads build/classes/java/main)
+        run: >
+          bash scripts/gradle-with-retry.sh
+          --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
+          classes
+
       - name: Loader dist (与批次门禁同一批产物，不另配 classpath)
         run: bash scripts/loader-dist.sh
 
