@@ -326,13 +326,12 @@ jobs:
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
           test --continue
 
-      # 「补丁后才有」目标的对账（原版侧半）。三样输入在 CI 里都可复算：1.21.1 原版客户端
-      # （`fetch-mojang-inputs.sh`，落在 `build/mojang-inputs/artifacts/1.21.1/client.jar`）、仓内映射表
+      # 「补丁后才有」目标的对账。三样输入在 CI 里都可复算：1.21.1 原版客户端
+      # （`fetch-mojang-inputs.sh` → `build/mojang-inputs/artifacts/1.21.1/client.jar`）、仓内映射表
       # `libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny`、AT 配置（在 Forge
-      # universal jar 的 `META-INF/accesstransformer.cfg` 里，universal 走 maven 200）。
-      # **补丁后客户端不进 CI**：maven 同坐标没有 `-client` 分类（实测 404），那份是 Forge installer 把补丁
-      # 打进原版字节后本地生成的；补丁面改用**入库台账 + provenance**（183 提供），本 step 只核原版侧半与
-      # 两侧条数——原版侧整片变空（`at.lines=0`）会让下游所有「目标不存在」的结论一起失去意义，所以它必须红。
+      # universal jar 的 `META-INF/accesstransformer.cfg` 里）。**补丁后客户端不进 CI**：maven 同坐标没有
+      # `-client` 分类（实测 404），那份是 Forge installer 把补丁打进原版字节后本地生成的；补丁面改用
+      # **入库台账 + provenance**（`libs/version-tables/patched-member/patched-ledger-1.21.1.*`，`#987`）。
       - name: patched-member claim count
         if: always() && steps.build.outcome == 'success'
         run: |
@@ -343,8 +342,8 @@ jobs:
           mkdir -p build/at-patched
           curl -fsSL -o "$universal"             https://maven.minecraftforge.net/net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-universal.jar
           unzip -p "$universal" META-INF/accesstransformer.cfg > build/at-patched/accesstransformer.cfg
-          # 同一份 jar 自比对：验证 AT 规则在原版侧仍全部解析得到。自比对下补丁面为 0 是**预期**，
-          # 这一步要的是 `at.lines` 这个数——它掉到 0 就说明原版侧整片解析失败。
+          # 原版侧半：同一份 jar 自比对。自比对下补丁面为 0 是预期，这一步要的是 `at-lines` 这个数——
+          # 它掉到 0 就说明原版侧整片解析失败，下游所有「目标不存在」的结论会一起失真。
           UNIMUTE_CLASSES=build/classes/java/main bash scripts/at-patched-ledger.sh             --version 1.21.1             --vanilla "$vanilla"             --patched "$vanilla"             --cfg build/at-patched/accesstransformer.cfg             --table libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny             --out build/at-patched-ledger
           surface=$(ls -t build/at-patched-ledger/at-surface-1.21.1-*.tsv | head -1)
           at_lines=$(awk -F'	' 'NR>1 && $1 ~ /^AT_/ {count++} END {print count+0}' "$surface")
@@ -354,16 +353,20 @@ jobs:
             echo "原版侧一条 AT 规则都没解析到：下游「目标不存在」的结论会集体失真，先修解析再谈对账。"
             exit 1
           fi
-          # 补丁面的两侧条数：仓内台账（183 入库）与装配通道的认领条数。台账还没入库时**响亮地说在等谁**，
-          # 不静默跳过的写法是打一行具名等待并保持绿——它测的是「数据还没到」而不是「判据通过」。
-          ledger=handoffs/at-patched-ledger.tsv
-          count_file=handoffs/at-patched-ledger.count
-          if [ -f "$ledger" ] && [ -f "$count_file" ]; then
-            UNIMUTE_CLASSES=build/classes/java/main bash scripts/patched-member-claim.sh               --surface "$surface" --expect "$count_file" --out build/at-patched-ledger
-            echo "patched-member claim count: aligned"
+          # 补丁面两侧条数：入库台账自带的 channel/code 与装配通道按 kind→channel 重算的口径必须一致，
+          # 条数必须等于 `.properties` 的 `rows.total`。不等即红——两侧一起对，不许单边调数。
+          ledger=libs/version-tables/patched-member/patched-ledger-1.21.1.tsv
+          ledger_props=libs/version-tables/patched-member/patched-ledger-1.21.1.properties
+          if [ -f "$ledger" ] && [ -f "$ledger_props" ]; then
+            expected=$(awk -F= '$1=="rows.total"{print $2}' "$ledger_props")
+            echo "$expected" > build/at-patched-ledger.expected
+            echo "patched-member claim count: ledger=$ledger rows.total=$expected"
+            UNIMUTE_CLASSES=build/classes/java/main bash scripts/patched-member-claim.sh --ledger "$ledger" --expect build/at-patched-ledger.expected --out build/at-patched-ledger
+            claim=$(cat build/at-patched-ledger/claim.count)
+            echo "patched-member claim count: aligned claim=$claim expected=$expected"
           else
-            echo "patched-member claim count: waiting-for=183 入库 $ledger + $count_file"
-            echo "  本 step 目前只核原版侧半（at-lines=$at_lines）；补丁面条数比对在台账入库后自动生效。"
+            echo "patched-member claim count: waiting-for=入库台账 $ledger + $ledger_props"
+            echo "  本 step 目前只核原版侧半（at-lines=$at_lines）；台账到场后条数比对自动生效。"
           fi
 
       # Mods 屏的两张布局图：由 `ModsScreenChromeTest#theScreenDrawsBothSizesIntoTheScreenshotDirectory`
