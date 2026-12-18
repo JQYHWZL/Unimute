@@ -372,8 +372,9 @@ public final class AccessTransformerEngine {
             }
             String[] parts = text.split("\\s+");
             if (parts.length < 2) {
-                problems.add("AT 清单第 " + line + " 行没有版本键（应为 版本键 + 空格 + 文件名）：\""
-                        + text + "\" ——不知道它属于哪个版本，整份一起加载会让别的版本的规则打本次的表，这一条不加载");
+                problems.add("reason=flat-entry versionKey=" + versionKey + " line=" + line + " index=\""
+                        + text + "\" ——AT 清单这一行没有版本键（应为 版本键 + 空格 + 文件名）：不知道它属于哪个版本，"
+                        + "整份一起加载会让别的版本的规则打本次的表，这一条不加载");
                 continue;
             }
             if (!known.contains(parts[0])) {
@@ -384,8 +385,9 @@ public final class AccessTransformerEngine {
             }
         }
         if (files.isEmpty()) {
-            problems.add("AT 清单里没有本次版本那一组（key=" + versionKey + "，清单里有 " + known
-                    + "）：这份版本的 Forge widening 一条都不会加载，撞上去的模组会 IllegalAccessError 而报错指向它自己");
+            problems.add("reason=group-absent versionKey=" + versionKey + " index=" + known
+                    + " ——AT 清单里没有本次版本那一组：这份版本的 Forge widening 一条都不会加载，"
+                    + "撞上去的模组会 IllegalAccessError 而报错指向它自己");
         }
         return new BundledSelection(List.copyOf(files), List.copyOf(problems));
     }

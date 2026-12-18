@@ -53,7 +53,8 @@ class AccessTransformerBundledSelectionTest {
         assertTrue(selection.files().isEmpty(), "没有这个版本那一组就是不加载，不许退回「全部加载」");
         assertEquals(1, selection.problems().size(), "必须带出一条缺口，否则就是静默少加载");
         String problem = selection.problems().get(0);
-        assertTrue(problem.contains("1.19.2-forge-43.2.0"), "缺口要报出请求的键：" + problem);
+        assertTrue(problem.contains("reason=group-absent"), "两处缺口复用同一个码，可辨识性只能靠 detail：" + problem);
+        assertTrue(problem.contains("versionKey=1.19.2-forge-43.2.0"), "缺口要报出请求的键：" + problem);
         assertTrue(problem.contains("1.20.1-forge-47.4.28"), "还要说出清单里有什么，否则读者没法修：" + problem);
     }
 
@@ -72,7 +73,10 @@ class AccessTransformerBundledSelectionTest {
                 selection.problems().stream().anyMatch(text -> text.contains("forge-47.4.28.cfg")),
                 "那条文件名要出现在缺口里，否则看不出是哪一行：" + selection.problems());
         assertTrue(
-                selection.problems().stream().anyMatch(text -> text.contains("1.20.1-forge-47.4.28")),
+                selection.problems().stream().anyMatch(text -> text.contains("reason=flat-entry")),
+                "扁平条目要能与「版本组没配」分开（同一个码，靠 detail 区分）：" + selection.problems());
+        assertTrue(
+                selection.problems().stream().anyMatch(text -> text.contains("reason=group-absent")),
                 "同时要报「本版本那一组不存在」：" + selection.problems());
     }
 }
