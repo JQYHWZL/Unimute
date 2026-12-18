@@ -384,7 +384,7 @@ public final class ClassReferenceSweep {
     public static Result sweep(Snapshot snapshot, List<Referrer> referrers, String undefinedReason) {
         Objects.requireNonNull(snapshot, "snapshot");
         Objects.requireNonNull(referrers, "referrers");
-        String reason = undefinedReason == null ? "" : undefinedReason;
+        String reason = java.util.Optional.ofNullable(undefinedReason).orElse("");
 
         Set<String> types = new TreeSet<>();
         List<Row> rows = new ArrayList<>();
@@ -445,16 +445,13 @@ public final class ClassReferenceSweep {
     }
 
     private static String shadowedOf(List<Presence> presences, Presence mounted) {
-        if (mounted == null || presences.size() < 2) {
-            return "";
-        }
-        List<String> others = new ArrayList<>();
-        for (Presence presence : presences) {
-            if (!presence.equals(mounted)) {
-                others.add(presence.source().name() + ":" + presence.coord());
-            }
-        }
-        return String.join(",", others);
+        return java.util.Optional.ofNullable(mounted)
+                .filter(hit -> presences.size() >= 2)
+                .map(hit -> presences.stream()
+                        .filter(presence -> !presence.equals(hit))
+                        .map(presence -> presence.source().name() + ":" + presence.coord())
+                        .collect(java.util.stream.Collectors.joining(",")))
+                .orElse("");
     }
 
     private static String ownerOf(String internalName) {
@@ -467,7 +464,7 @@ public final class ClassReferenceSweep {
     }
 
     private static String dashIfBlank(String value) {
-        return value == null || value.isBlank() ? "-" : value;
+        return java.util.Optional.ofNullable(value).filter(text -> !text.isBlank()).orElse("-");
     }
 
     /**
@@ -513,40 +510,35 @@ public final class ClassReferenceSweep {
         }
 
         private void add(String internalName, String kind) {
-            if (internalName == null || internalName.isEmpty() || internalName.equals(self)) {
-                return;
-            }
-            String name = internalName.startsWith("[")
-                    ? Type.getType(internalName).getElementType().getInternalName()
-                    : internalName;
-            references.add(new Reference(name, kind, site));
+            java.util.Optional.ofNullable(internalName)
+                    .filter(name -> !name.isEmpty() && !name.equals(self))
+                    .map(name -> name.startsWith("[") ? Type.getType(name).getElementType().getInternalName() : name)
+                    .ifPresent(name -> references.add(new Reference(name, kind, site)));
         }
 
         private void addType(Type type, String kind) {
-            if (type == null) {
-                return;
-            }
-            if (type.getSort() == Type.ARRAY) {
-                addType(type.getElementType(), kind);
-                return;
-            }
-            if (type.getSort() == Type.OBJECT) {
-                add(type.getInternalName(), kind);
-            }
+            java.util.Optional.ofNullable(type).ifPresent(present -> {
+                if (present.getSort() == Type.ARRAY) {
+                    addType(present.getElementType(), kind);
+                } else if (present.getSort() == Type.OBJECT) {
+                    add(present.getInternalName(), kind);
+                }
+            });
         }
 
         private void addDescriptor(String descriptor, String kind) {
-            if (descriptor == null || descriptor.isEmpty()) {
-                return;
-            }
-            if (descriptor.startsWith("(")) {
-                for (Type argument : Type.getArgumentTypes(descriptor)) {
-                    addType(argument, kind);
-                }
-                addType(Type.getReturnType(descriptor), kind);
-                return;
-            }
-            addType(Type.getType(descriptor), kind);
+            java.util.Optional.ofNullable(descriptor)
+                    .filter(text -> !text.isEmpty())
+                    .ifPresent(text -> {
+                        if (text.startsWith("(")) {
+                            for (Type argument : Type.getArgumentTypes(text)) {
+                                addType(argument, kind);
+                            }
+                            addType(Type.getReturnType(text), kind);
+                        } else {
+                            addType(Type.getType(text), kind);
+                        }
+                    });
         }
 
         @Override
