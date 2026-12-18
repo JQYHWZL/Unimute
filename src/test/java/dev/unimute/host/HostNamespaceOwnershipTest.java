@@ -107,9 +107,14 @@ class HostNamespaceOwnershipTest {
 
         List<String> lines = new ArrayList<>();
         // 假宿主 jar 里没有客户端主类，接缝会在解析 Main 时拒绝——摘要已经打完了，这正是要验的位置。
+        // `--gameDir` 必须给：`HostLauncher#gameDirFor` 已改成「只有命令行给的 --gameDir 才算数」
+        // （缺了就带码拒绝，不再回退进程当前目录）。不给的话这条用例会先撞 GAME_DIRECTORY_MISSING，
+        // 走不到它要验的那一步。
         HostLauncher.LaunchRefused refused = assertThrows(
                 HostLauncher.LaunchRefused.class,
-                () -> HostLauncher.launch(List.of(), host, tiny, libraryJars(), List.of(), lines::add));
+                () -> HostLauncher.launch(
+                        List.of("--gameDir", directory.resolve("run").toString()),
+                        host, tiny, libraryJars(), List.of(), lines::add));
         assertEquals(HostCodes.GAME_MAIN_ABSENT, refused.code(), refused.getMessage());
 
         int owned = lines.indexOf(HostClassLoader.namespaceOwnedLine());

@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import dev.unimute.failure.CapabilityGapCodes;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -63,8 +64,9 @@ import org.objectweb.asm.TypePath;
  */
 public final class ClassReferenceSweep {
 
-    /** 处处没有：真缺。 */
-    public static final String CLASS_REFERENCE_UNRESOLVED = "CLASS_REFERENCE_UNRESOLVED";
+    /** 处处没有：真缺。码表只有一处来源（{@link CapabilityGapCodes.Code#CLASS_REFERENCE_UNRESOLVED}），这里不另写一份字面量。 */
+    public static final String CLASS_REFERENCE_UNRESOLVED =
+            CapabilityGapCodes.Code.CLASS_REFERENCE_UNRESOLVED.code();
 
     /** 有条目但类加载器没定义它（被排除规则挡住）。 */
     public static final String PRESENT_BUT_UNDEFINED = "PRESENT_BUT_UNDEFINED";

@@ -223,7 +223,7 @@ public final class ModsButton {
         boolean present = hasOurButton(screen);
         String phase = installPhase(present, installedOnce);
         System.out.println("mods-button " + phase + " screen=" + screen.getClass().getName()
-                + (present ? " note=当前 children 里已经有我们的按钮，Realms 保持劈好的状态" : "")
+                + (present ? " note=当前 children 里已有 Unimute 的按钮，Realms 保持劈分状态" : "")
                 + (!present && installedOnce ? " note=上一次装过，重建后 children 被清空，这次补装并重做 Realms 劈分" : ""));
         if (present) {
             return;
