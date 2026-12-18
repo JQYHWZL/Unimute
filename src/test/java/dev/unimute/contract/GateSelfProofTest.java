@@ -130,7 +130,7 @@ class GateSelfProofTest {
         repo.commit("ratchet 里没有 dev/unimute 了");
         IllegalArgumentException refused = assertThrows(
                 IllegalArgumentException.class, () -> ContractFreezer.freeze(repo.root,
-                        "CLS-016 样本：棘轮里去掉 dev/unimute 的登记，新增 0 项、变更 1 项、移除 0 项——涉及 contracts/test-ratchet.json"));
+                        "CLS-012 样本：棘轮里去掉 dev/unimute 的登记，新增 0 项、变更 1 项、移除 0 项——涉及 contracts/test-ratchet.json"));
         assertTrue(refused.getMessage().contains("第四种状态"), refused.getMessage());
         assertTrue(refused.getMessage().contains("SampleTest.java"), refused.getMessage());
     }
@@ -367,7 +367,7 @@ class GateSelfProofTest {
         }
 
         private static String reason(int added, int changed, int removed) {
-            return "CLS-012 归档：新增 %d 项、变更 %d 项、移除 %d 项——样本仓库里的重算，涉及 records/round2/monitoring-2001.json、src/test/java/dev/unimute/SampleTest.java 与 contracts/frozen-chain.json"
+            return "CLS-012 归档：新增 %d 项、变更 %d 项、移除 %d 项——样本仓库里的重算，涉及 records/round2/monitoring-2001.json、src/test/resources/sample-evidence.json、src/test/java/dev/unimute/SampleTest.java 与 contracts/frozen-chain.json"
                     .formatted(added, changed, removed);
         }
     }
