@@ -91,7 +91,7 @@ class PerSourceApplicationTest {
                 List.of(source(FIRST, "firstOnTick"), source(SECOND, "secondOnTick")),
                 new InjectionEngine.Targets(
                         Map.of(HOST.replace('.', '/'),
-                                TransformFixtures.host("tick", "()V", TransformFixtures.EMPTY_VOID)),
+                                TransformFixtures.host(HOST, "tick", "()V", TransformFixtures.EMPTY_VOID)),
                         Map.of(), null),
                 false, Map.of());
     }

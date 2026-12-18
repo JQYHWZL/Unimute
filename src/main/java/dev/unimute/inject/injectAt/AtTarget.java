@@ -104,6 +104,11 @@ public record AtTarget(String owner, String name, String descriptor) {
     }
 
     private static boolean memberNameCharacters(String text) {
+        if (text.indexOf('<') >= 0 || text.indexOf('>') >= 0) {
+            // JVMS 4.2.2：方法名里除 `<init>` / `<clinit>` 之外不许出现 `<` `>`。
+            // 原来这一族只在「不是标识符字符」那一支里被放过，于是 `<init>x` 也能过。
+            return isSpecialMethodName(text);
+        }
         boolean identifier = false;
         for (int index = 0; index < text.length(); index++) {
             char character = text.charAt(index);
