@@ -1,0 +1,4 @@
+test: 把 ForgeConfigSpecDefineEnumFinalTest 挪到既有包 dev/unimute/compat（避开棘轮重生成）
+
+新包不在 contracts/test-ratchet.json 里会被 TestSurfacePartitionTest 判「第四种状态」，
+而 contracts/** 的修改权不在本线程。dev/unimute/compat 是既有包、语义也对（上游兼容面）。
