@@ -1617,6 +1617,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # 架构图的三条判据（类名可 grep / MD 与 JSON 层清单一致 / 四种图例各至少一次）。
+      # 它不进 `tests=(...)` 名单：那份名单是「夹具真的跑」的语义，这一条是文档完整性。
+      - name: Architecture map is still true
+        run: bash scripts/arch-map-check.sh .
       - name: Run shell test fixtures
         run: |
           set -uo pipefail
