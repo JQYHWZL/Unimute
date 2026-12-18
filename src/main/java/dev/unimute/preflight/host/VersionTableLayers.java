@@ -86,7 +86,7 @@ public final class VersionTableLayers {
     public static Optional<Resolved> resolve(String partition, String category, String prefix) throws IOException {
         List<String> used = new ArrayList<>();
         List<String> missing = new ArrayList<>();
-        Path chosen = null;
+        java.util.Optional<Path> chosen = java.util.Optional.empty();
         for (Path directory : layerDirectories(partition, category)) {
             String layer = directory.equals(LEGACY)
                     ? "libs/maps"
@@ -102,12 +102,9 @@ public final class VersionTableLayers {
                         + "）：同一层里同名不同字节的表只能靠取舍合并，而取舍会把错误埋进读数");
             }
             used.add(layer);
-            chosen = hits.get(0);
+            chosen = java.util.Optional.of(hits.get(0));
         }
-        if (chosen == null) {
-            return Optional.empty();
-        }
-        return Optional.of(new Resolved(chosen, List.copyOf(used), List.copyOf(missing)));
+        return chosen.map(path -> new Resolved(path, List.copyOf(used), List.copyOf(missing)));
     }
 
     /** 这一版**实际存在**的分类线（有目录即可，不代表有表）：用于「哪些线这一版还没做」的读数。 */
