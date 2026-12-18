@@ -123,12 +123,6 @@ def main(argv: list[str]) -> int:
             counts[verdict] = counts.get(verdict, 0) + 1
             rows.append((artifact, name, "mixin-target", count, verdict, code, line))
 
-    # 零输入不写盘：`--artifact` 没给（或路径给错）时 rows 为空，旧版会静默把整张表覆盖成空表。
-    # 「生成器把仓库当缺省输出目录」这条坑的第二次形态——空输入 + 就地覆盖 = 数据丢失。
-    if not rows:
-        print("REFUSED artifacts=0 rows=0：不覆盖 " + args.out + "（没读到任何制品，先查 --artifact）", file=sys.stderr)
-        return 2
-
     with io.open(args.out, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("# 装 Iris/Oculus 时我们会看到什么（生成方 predict-iris.py）\n")
         handle.write("# 结局: resolvable-now | resolvable-next-batch | fails-at-link | fails-at-injection | unknown-not-in-closure\n")
