@@ -1201,20 +1201,44 @@ final class ModByteProjection {
         return lines;
     }
 
-    /** 表读不到时不算哈希：算不出来就写 `missing`，不许写空串冒充「算过」。 */
+    /**
+     * 表的内容指纹：**文件不在**写 {@code missing}；**文件在但读不出来**带码抛出。
+     *
+     * <p>两种结局此前同形（都写 {@code missing}），于是「这张表没发」与「这张表发了但我读不动」
+     * 在证据行里长得一模一样——读的人会去查发布，而问题在我们这边。读失败一律抛：
+     * 那是一次真实的 I/O 故障，不该被降级成「算不出来」。
+     */
     private static String shaOrMissing(Path path) {
+        return java.util.Optional.of(path)
+                .filter(Files::exists)
+                .map(ModByteProjection::sha256OrThrow)
+                .orElse("missing");
+    }
+
+    private static String sha256OrThrow(Path path) {
         try {
             return dev.unimute.cache.CacheKey.sha256Hex(Files.readAllBytes(path));
         } catch (IOException unreadable) {
-            return "missing";
+            throw new java.io.UncheckedIOException(
+                    "表存在但读不出来（" + path.getFileName() + "）：缺席与失败是两件事，这条不降级成 missing",
+                    unreadable);
         }
     }
 
+    /** 表的大小：文件不在写 0（证据行里的「没有」），文件在但读不出来同样带码抛出。 */
     private static long sizeOrZero(Path path) {
+        return java.util.Optional.of(path)
+                .filter(Files::exists)
+                .map(ModByteProjection::sizeOrThrow)
+                .orElse(0L);
+    }
+
+    private static long sizeOrThrow(Path path) {
         try {
             return Files.size(path);
         } catch (IOException unreadable) {
-            return 0L;
+            throw new java.io.UncheckedIOException(
+                    "表存在但读不出大小（" + path.getFileName() + "）：缺席与失败是两件事", unreadable);
         }
     }
 
