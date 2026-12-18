@@ -667,18 +667,13 @@ public final class SourceJar {
      * 随嵌套层数变化，那既不是制品的中央目录事实，也不是本视图的事实。
      */
     public Set<String> entryNames() {
-        Set<String> names = new TreeSet<>();
-        for (String name : entries.keySet()) {
-            if (!name.startsWith(base)) {
-                continue;
-            }
-            String relative = name.substring(base.length());
-            if (relative.contains(NESTED_SEPARATOR)) {
-                continue;
-            }
-            names.add(relative);
-        }
-        return names;
+        // 两个「不满足就跳过」的条件写成过滤链，而不是两个 continue 分支：跳过条件是可枚举的过滤谓词，
+        // 写成分支会让「这里静默少了多少条」只能靠读代码才知道（lint 的 NULL-GUARD-DEFAULT 抓的就是这个形状）。
+        return entries.keySet().stream()
+                .filter(name -> name.startsWith(base))
+                .map(name -> name.substring(base.length()))
+                .filter(relative -> !relative.contains(NESTED_SEPARATOR))
+                .collect(java.util.stream.Collectors.toCollection(TreeSet::new));
     }
 
     /**
