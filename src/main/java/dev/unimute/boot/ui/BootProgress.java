@@ -321,7 +321,16 @@ public final class BootProgress implements AutoCloseable {
      * 而那正是 2026-11-29 用户截图里的那串。
      */
     static String windowTitle(String version) {
-        return version;
+        // dev 形态下版本与来源都可能答 `unknown`，两个叠在标题栏上更难读：**只留第一个**，
+        // 后面那个连同它自己的分隔符一起折掉，但**原因要留**（「no packaged version or build stamp」
+        // 是玩家唯一能据此行动的信息）。两种分隔符都见过：` - unknown / …` 与 ` / unknown - …`。
+        String[] halves = version.split(" [-/] ", 2);
+        if (halves.length < 2 || !halves[1].startsWith("unknown")) {
+            return version;
+        }
+        String tail = halves[1].substring("unknown".length()).strip();
+        String reason = tail.startsWith("/") || tail.startsWith("-") ? tail.substring(1).strip() : tail;
+        return reason.isEmpty() ? halves[0] : halves[0] + " - " + reason;
     }
 
     /** 一行字的像素宽度：用一张 1×1 图取 {@code FontMetrics}，无头环境同样算得出。 */
@@ -944,7 +953,7 @@ public final class BootProgress implements AutoCloseable {
      * 只要有一处漏改，界面上就会出现「一半方块字、一半空白」，而没人能从截图里看出是哪一处漏了。
      */
     private void show(javax.swing.JLabel label, String value) {
-        label.setText(textGate.gate(label.getFont(), value));
+        label.setText(textGate.textFor(label.getFont(), value));
     }
 
     /** 本次启动被抑制过几次绘制：验收口径里「没画」与「没有这一行」必须能分开。 */
@@ -1039,7 +1048,8 @@ public final class BootProgress implements AutoCloseable {
         }
         out.println("UNIMUTE_PROGRESS splash_closed reason=" + reason + (detail == null ? "" : " detail=" + detail));
         // 我们少画了东西也要记账：N 恒为 0 时照样打一行——零值不是「没跑」，缺这一行才是静默。
-        out.println("splash-text suppressed=" + textGate.suppressed());
+        out.println("splash-text suppressed=" + textGate.suppressed()
+                + " transliterated=" + textGate.transliterated());
         terminal.shutdown();
     }
 
