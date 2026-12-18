@@ -147,7 +147,7 @@ public final class HostLauncher {
 
     public static void writeArbitrationFile(
             List<String> gameArgs, List<Path> modJars, List<UmIr.Mod> mods, Consumer<String> out)
-            throws IOException {
+            throws IOException, LaunchRefused {
         Path gameDir = gameDirFor(gameArgs);
         Path modsRoot = modJars.isEmpty() ? gameDir.resolve("mods") : modJars.get(0).toAbsolutePath().getParent();
         Map<String, Path> byFileName = new java.util.TreeMap<>();
@@ -175,8 +175,26 @@ public final class HostLauncher {
         arbitrationWritten.accept(file);
     }
 
-    private static Path gameDirFor(List<String> gameArgs) {
-        return LoadReportWriter.gameDirOf(gameArgs).orElseGet(() -> Path.of(".").toAbsolutePath());
+    /**
+     * 游戏目录：**只认命令行给的 {@code --gameDir}**，缺了就带码拒绝。
+     *
+     * <p>此前这里回退 {@code Path.of(".").toAbsolutePath()}，于是运行期产物（{@code unimute-report.json}、
+     * 崩溃报告、模组配置、界面缓存）落到**进程当前目录**：同一个 CWD 起两次，两份输出叠在一起，
+     * 「这份报告是哪一次启动的」就再也答不出来——而报告正是我们判断误归因的唯一入口。
+     * 182 用 {@code .gitignore} 兜了一手，那是治表：真正的修法是**不接受缺参**。
+     *
+     * <p>码用 {@code BootCode.GAME_DIRECTORY_MISSING}（语义唯一匹配：「游戏目录不存在，命令行
+     * {@code --gameDir} 不允许由我们代建"）。不新登一枚同义码：同一件事两个码，报表按码聚合时会分叉。
+     * {@code host} 已经在别处引用 {@code dev.unimute.boot.*}（{@code ClientBrand}、{@code HealthMonitor}、
+     * {@code HostClassLoader}），这一处不引入新的依赖方向。
+     */
+    static Path gameDirFor(List<String> gameArgs) throws LaunchRefused {
+        return LoadReportWriter.gameDirOf(gameArgs).orElseThrow(() -> new LaunchRefused(
+                dev.unimute.boot.BootCode.GAME_DIRECTORY_MISSING.name(),
+                "缺 --gameDir：运行期产物（unimute-report.json、崩溃报告、模组配置）会落到进程当前目录，"
+                        + "这会让两次运行共用同一份输出、分不清哪份报告属于哪一次启动；"
+                        + "请在命令行给出 --gameDir",
+                null));
     }
 
     public static final class LaunchRefused extends Exception {
