@@ -52,6 +52,8 @@ public final class ContractFreezer {
             "src/main/java/dev/unimute/decision/EffectiveRecords.java",
             // 记录类型判据的本体：判据不在冻结根里，等于「闸门的实现可以被改而账上看不见」。
             "src/main/java/dev/unimute/decision/DecisionRecordValidator.java",
+            // 测试面：只有判据本体与证据夹具逐字节冻（见 TestFreezeSurface#BYTE_FROZEN_PREFIXES），
+            // 其余按 contracts/test-ratchet.json 的包级棘轮守卫。两侧都不落的文件在 hashTree 里直接抛。
             "src/test",
             "records");
 
@@ -510,6 +512,11 @@ public final class ContractFreezer {
      * 冻结根内的每一处改动仍然必须被某个条目点名，这才是链要守的东西。
      */
     static boolean coveredByRoots(String path) {
+        if (ratchetGuarded(path)) {
+            // 测试面的棘轮侧不进清单，也就不可能出现在任何链条目的 changed 里：
+            // 要求它「被声明」等于要求一件账上根本没有的事。它由包级棘轮守卫。
+            return false;
+        }
         for (String root : ROOTS) {
             if (path.equals(root) || path.startsWith(root + "/")) {
                 return true;
@@ -923,6 +930,7 @@ public final class ContractFreezer {
 
     static Map<String, String> hashTree(Path repositoryRoot) throws IOException {
         Map<String, String> hashes = new TreeMap<>();
+        TestFreezeSurface.Ratchet ratchet = null;
         for (String root : ROOTS) {
             Path absolute = repositoryRoot.resolve(root);
             for (Path file : filesUnder(absolute)) {
@@ -930,10 +938,31 @@ public final class ContractFreezer {
                 if (LEDGER_PATHS.contains(relative)) {
                     continue;
                 }
+                if (ratchetGuarded(relative)) {
+                    // 惰性读棘轮：没有棘轮侧文件的仓库（各种临时仓库夹具）不该被迫造一份棘轮。
+                    if (ratchet == null) {
+                        ratchet = TestFreezeSurface.readRatchet(repositoryRoot);
+                    }
+                    if (TestFreezeSurface.classify(relative, ratchet)
+                            == TestFreezeSurface.Coverage.RATCHET_GUARDED) {
+                        continue;
+                    }
+                }
                 hashes.put(relative, sha256Hex(Files.readAllBytes(file)));
             }
         }
         return hashes;
+    }
+
+    /**
+     * 测试面里不逐字节冻结的那一侧：{@code src/test} 下不属于判据本体与证据夹具的文件。
+     *
+     * <p>它由 {@code contracts/test-ratchet.json} 的包级棘轮守卫（文件数只许涨、{@code @Test} 名字消失即红），
+     * 不进清单。两侧的定义都在 {@link TestFreezeSurface} 里，这里只引用同一个判据——两处各写一份时，
+     * 「清单里冻的是哪些」与「棘轮守的是哪些」会悄悄错开，而错开的那部分在门禁眼里不存在。
+     */
+    private static boolean ratchetGuarded(String relative) {
+        return TestFreezeSurface.isOnTestSurface(relative) && !TestFreezeSurface.byteFrozen(relative);
     }
 
     private static List<Path> filesUnder(Path root) throws IOException {

@@ -65,15 +65,23 @@ class GateSelfProofTest {
                 "锚点之后出现的未声明改动必须被拒: " + problems);
     }
 
+    /**
+     * 删除一个**逐字节冻结**的测试面文件必须有删除声明。
+     *
+     * <p>旧断言：删除 {@code src/test/java/dev/unimute/SampleTest.java}（整目录冻结时代它是清单项）。
+     * 新断言：删除 {@code src/test/resources/sample-evidence.json}——测试面里仍逐字节冻结的那一侧
+     * （证据夹具），删除它同样必须配删除记录。**强度没降**：仍然是「没有删除声明就拒绝重算」，
+     * 变的只是被删的那个文件从「整个 src/test」收窄到「测试面的冻结侧」；棘轮侧由下一条用例负责。
+     */
     @Test
     void deletingAProtectedFileNeedsARemovalRecord(@TempDir Path repository) throws Exception {
         TempRepo repo = TempRepo.create(repository);
         repo.commit("baseline");
-        repo.freeze(4, 0, 0);
-        String registered = hashOfManifestEntry(repo.root, "src/test/java/dev/unimute/SampleTest.java");
+        repo.freeze(5, 0, 0);
+        String registered = hashOfManifestEntry(repo.root, "src/test/resources/sample-evidence.json");
         repo.commit("freeze");
 
-        Files.delete(repo.root.resolve("src/test/java/dev/unimute/SampleTest.java"));
+        Files.delete(repo.root.resolve("src/test/resources/sample-evidence.json"));
         IllegalArgumentException refused = assertThrows(
                 IllegalArgumentException.class, () -> repo.freeze(0, 0, 1));
         assertTrue(refused.getMessage().contains("删除声明"), refused.getMessage());
@@ -83,12 +91,48 @@ class GateSelfProofTest {
                   "recordType": "REMOVAL",
                   "recordId": "REM-9001",
                   "removed": [
-                    {"path": "src/test/java/dev/unimute/SampleTest.java", "sha256": "%s", "reason": "样本仓库里的删除声明"}
+                    {"path": "src/test/resources/sample-evidence.json", "sha256": "%s", "reason": "样本仓库里的删除声明"}
                   ]
                 }
                 """.formatted(registered));
         ContractFreezer.Outcome outcome = repo.freeze(1, 0, 1);
-        assertEquals(List.of("src/test/java/dev/unimute/SampleTest.java"), outcome.removed());
+        assertEquals(List.of("src/test/resources/sample-evidence.json"), outcome.removed());
+    }
+
+    /**
+     * 测试面棘轮侧的两个分支，一次验完：<b>冻结侧进清单、棘轮侧不进清单</b>；而棘轮侧的前提是
+     * 「它的包确实登记在册」——把登记抹掉，重算必须当场拒绝，不许静默把它当成不存在。
+     *
+     * <p>后一半是这一条的存在理由：收窄之后，一个包里既没冻、也没登记的用例文件在门禁眼里等于不存在，
+     * 而它偏偏能改判据。所以「不进清单」必须与「登记在册」同时成立，"跳过"才是合法的。
+     */
+    @Test
+    void onlyTheByteFrozenSideOfTheTestSurfaceEntersTheManifest(@TempDir Path repository) throws Exception {
+        TempRepo repo = TempRepo.create(repository);
+        repo.commit("baseline");
+        repo.freeze(5, 0, 0);
+
+        JsonNode manifest = JsonSchemaLite.readJson(repo.root.resolve(ContractFreezer.MANIFEST_PATH));
+        List<String> covered = new java.util.ArrayList<>();
+        manifest.path("files").forEach(entry -> covered.add(entry.path("path").asText()));
+        assertTrue(covered.contains("src/test/resources/sample-evidence.json"),
+                "测试面的冻结侧必须在清单里: " + covered);
+        assertTrue(!covered.contains("src/test/java/dev/unimute/SampleTest.java"),
+                "棘轮侧不进清单（它由 contracts/test-ratchet.json 守卫）: " + covered);
+
+        repo.write(TestFreezeSurface.RATCHET_PATH, """
+                {
+                  "version": 1,
+                  "generation": {"files": 1, "packages": 1, "testMethods": 1},
+                  "packages": {"com/example/other": {"files": 1, "tests": ["otherCase"]}}
+                }
+                """);
+        repo.commit("ratchet 里没有 dev/unimute 了");
+        IllegalArgumentException refused = assertThrows(
+                IllegalArgumentException.class, () -> ContractFreezer.freeze(repo.root,
+                        "CLS-012 样本：棘轮里去掉 dev/unimute 的登记，新增 0 项、变更 1 项、移除 0 项——涉及 contracts/test-ratchet.json"));
+        assertTrue(refused.getMessage().contains("第四种状态"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("SampleTest.java"), refused.getMessage());
     }
 
     @Test
@@ -238,6 +282,17 @@ class GateSelfProofTest {
                         void sampleCase() {}
                     }
                     """);
+            // 测试面划分（第十轮）：src/test 只有判据本体与证据夹具逐字节冻，其余靠包级棘轮守。
+            // 样本仓库也必须登记，否则 SampleTest 会落进「第四种状态」而被 hashTree 拒绝——那正是判据要的，
+            // 但会让这一批自证用例变成在验夹具的事。
+            repo.write(TestFreezeSurface.RATCHET_PATH, """
+                    {
+                      "version": 1,
+                      "generation": {"files": 1, "packages": 1, "testMethods": 1},
+                      "packages": {"dev/unimute": {"files": 1, "tests": ["sampleCase"]}}
+                    }
+                    """);
+            repo.write("src/test/resources/sample-evidence.json", "{\"sample\": \"evidence\"}\n");
             repo.write("contracts/verification-commands.json",
                     Files.readString(ClauseRegistry.resolveRepositoryRoot()
                             .resolve("contracts/verification-commands.json")));
@@ -312,7 +367,7 @@ class GateSelfProofTest {
         }
 
         private static String reason(int added, int changed, int removed) {
-            return "CLS-012 归档：新增 %d 项、变更 %d 项、移除 %d 项——样本仓库里的重算，涉及 records/round2/monitoring-2001.json、src/test/java/dev/unimute/SampleTest.java 与 contracts/frozen-chain.json"
+            return "CLS-012 归档：新增 %d 项、变更 %d 项、移除 %d 项——样本仓库里的重算，涉及 records/round2/monitoring-2001.json、src/test/resources/sample-evidence.json、src/test/java/dev/unimute/SampleTest.java 与 contracts/frozen-chain.json"
                     .formatted(added, changed, removed);
         }
     }
