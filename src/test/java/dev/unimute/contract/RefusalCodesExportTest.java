@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.failure.CodeLabels;
+import dev.unimute.failure.LedgerCodes;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -61,18 +63,84 @@ class RefusalCodesExportTest {
     }
 
     @Test
-    void everyEntryCarriesTheFiveFields() throws Exception {
+    void everyEntryCarriesTheFieldsItsFamilyHas() throws Exception {
         JsonNode root = new ObjectMapper().readTree(Files.readString(REFUSAL_CODES, StandardCharsets.UTF_8));
         JsonNode entries = root.path("entries");
         assertTrue(entries.isArray() && entries.size() > 0, "entries 必须是非空数组");
         for (JsonNode entry : entries) {
-            for (String field : new String[] {"code", "kind", "category", "clause", "zh_hint"}) {
+            for (String field : new String[] {"code", "kind"}) {
                 assertTrue(entry.hasNonNull(field), "条目缺字段 " + field + "：" + entry);
                 assertFalse(entry.path(field).asText().isBlank(), "字段 " + field + " 是空白：" + entry);
             }
-            assertTrue(entry.path("kind").asText().equals("gap") || entry.path("kind").asText().equals("refusal"),
-                    "kind 只有 gap / refusal 两种取值：" + entry);
+            String kind = entry.path("kind").asText();
+            switch (kind) {
+                case "refusal", "gap" -> {
+                    for (String field : new String[] {"category", "clause", "zh_hint"}) {
+                        assertTrue(entry.hasNonNull(field), kind + " 条目缺字段 " + field + "：" + entry);
+                        assertFalse(entry.path(field).asText().isBlank(), "字段 " + field + " 是空白：" + entry);
+                    }
+                    assertFalse(entry.has("detail"), "标签族条目不该带 detail：" + entry);
+                }
+                case "ledger" -> {
+                    // 台账码没有归属方、也没有契约条款：出现这两个字段说明有人替一条放弃编了责任方。
+                    assertFalse(entry.has("category"), "台账码不该带 category（没有归属方）：" + entry);
+                    assertFalse(entry.has("clause"), "台账码不该带 clause（没有条款）：" + entry);
+                    // 说明走 detail 而不是 zh_hint：zh_hint 是玩家读到那句话的字段，它后面站着第三方口吻闸门。
+                    assertFalse(entry.has("zh_hint"), "台账码的说明不许占用 zh_hint：" + entry);
+                    assertTrue(entry.hasNonNull("detail"), "台账条目缺 detail：" + entry);
+                    assertFalse(entry.path("detail").asText().isBlank(), "detail 是空白：" + entry);
+                }
+                default -> assertEquals("refusal|gap|ledger", kind, "kind 只有三族：" + entry);
+            }
         }
+    }
+
+    /**
+     * 三族必须能分开筛，且筛出来的东西与三张源表一一对上。
+     *
+     * <p>没有这一条，{@code kind} 就只是个装饰字段：写错了没人发现，漏掉一族也没人发现。
+     * 「同名的码出现在两族里」由 {@code overlap} 显式列出——那种码按标签族导出一次，
+     * 名字在 overlap 里查得到，于是「ledger 一族少了谁」是能算出来的，不是靠数字猜的。
+     */
+    @Test
+    void theThreeFamiliesAreSeparatelyFilterable() throws Exception {
+        JsonNode root = new ObjectMapper().readTree(Files.readString(REFUSAL_CODES, StandardCharsets.UTF_8));
+        Set<String> ledger = new TreeSet<>();
+        Set<String> labelled = new TreeSet<>();
+        Set<String> kinds = new TreeSet<>();
+        Set<String> gaps = new TreeSet<>();
+        for (JsonNode entry : root.path("entries")) {
+            String kind = entry.path("kind").asText();
+            kinds.add(kind);
+            if ("ledger".equals(kind)) {
+                ledger.add(entry.path("code").asText());
+            } else {
+                labelled.add(entry.path("code").asText());
+            }
+            if ("gap".equals(kind)) {
+                gaps.add(entry.path("code").asText());
+            }
+        }
+        assertEquals(Set.of("gap", "ledger", "refusal"), kinds, "三族都必须出现，且不许有第四种 kind");
+
+        Set<String> overlaps = new TreeSet<>();
+        for (JsonNode code : root.path("overlap").path("ledgerAlsoLabelled")) {
+            overlaps.add(code.asText());
+        }
+        Set<String> expectedOverlap = new TreeSet<>(LedgerCodes.all());
+        expectedOverlap.retainAll(CodeLabels.all());
+        assertEquals(expectedOverlap, overlaps, "overlap 必须恰好是「台账码 ∩ 标签码」");
+
+        Set<String> expectedLedger = new TreeSet<>(LedgerCodes.all());
+        expectedLedger.removeAll(overlaps);
+        assertEquals(expectedLedger, ledger, "kind=ledger 的集合必须等于台账码减去 overlap");
+
+        Set<String> expectedGap = new TreeSet<>();
+        for (CapabilityGapCodes.Code code : CapabilityGapCodes.Code.values()) {
+            expectedGap.add(code.code());
+        }
+        assertEquals(expectedGap, gaps, "kind=gap 的集合必须等于 CapabilityGapCodes 的登记");
+        assertTrue(labelled.containsAll(gaps), "缺口码必须同时出现在标签族里: " + gaps);
     }
 
     private static Set<String> exportedCodes() throws Exception {
