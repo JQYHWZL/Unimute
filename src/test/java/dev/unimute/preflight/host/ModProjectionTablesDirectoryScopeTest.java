@@ -2,6 +2,7 @@ package dev.unimute.preflight.host;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
@@ -40,6 +41,29 @@ class ModProjectionTablesDirectoryScopeTest {
         assertFalse(
                 assembled.notes().stream().anyMatch(note -> note.contains("libs/maps")),
                 "不许再出现全局搜索的痕迹——那正是混版的入口：" + assembled.notes());
+    }
+
+    @Test
+    void aDeclaredVersionSetRefusesToAssembleWhileATableIsMissing(@TempDir Path directory) throws Exception {
+        Path primary = directory.resolve("official-mojmap-intermediary-dddd4444.tiny");
+        Files.writeString(primary, PRIMARY, StandardCharsets.UTF_8);
+        Files.writeString(directory.resolve("manifest.json"), "{\"version\":\"1.21.1\"}", StandardCharsets.UTF_8);
+
+        IllegalStateException refusal =
+                assertThrows(IllegalStateException.class, () -> ModProjectionTables.assemble(primary));
+
+        assertTrue(refusal.getMessage().contains("code=PROJECTION_SET_INCOMPLETE"), refusal.getMessage());
+        assertTrue(refusal.getMessage().contains("missing=[") && refusal.getMessage().contains("mojmap-srg-"), "要点名缺的是哪一张：" + refusal.getMessage());
+    }
+
+    @Test
+    void aLegacySingleTableWithoutManifestIsStillAccepted(@TempDir Path directory) throws Exception {
+        Path primary = directory.resolve("official-mojmap-intermediary-eeee5555.tiny");
+        Files.writeString(primary, PRIMARY, StandardCharsets.UTF_8);
+
+        ModProjectionTables.Assembled assembled = ModProjectionTables.assemble(primary);
+
+        assertEquals(1, assembled.projectionTables().size(), "没有版本清单时，显式只给一张表是合法形态，不许被硬拒误伤");
     }
 
     @Test
