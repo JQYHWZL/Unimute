@@ -112,6 +112,24 @@ class FacadeGapReachesAbandonedSummaryTest {
                 "原有那两行的内容与顺序不变——加玩家三段不许压缩或重排它们：" + developer);
     }
 
+    @Test
+    void addingMoreGapsNeverRemovesOrRewritesTheExistingLines() {
+        HostBridge.recordGap(HostCodes.UI_BUTTON_BUILD_FAILED, "TitleScreen mods 按钮",
+                "按钮没建起来：method_2932 不在宿主类表里", HostBridge.ATTRIBUTION_OURS);
+        List<String> one = summary();
+
+        HostBridge.recordGap(HostCodes.UI_SPLASH_STATUS_FAILED, "启动画面状态字", "画不出来", HostBridge.ATTRIBUTION_OURS);
+        HostBridge.recordGap(HostCodes.UI_BUTTON_BUILD_FAILED, "InGameHud 按钮", "第二处按钮", HostBridge.ATTRIBUTION_OURS);
+        List<String> three = summary();
+
+        // 条数那一行本来就会变（gaps=1 → gaps=3），其余每一行必须**逐字仍在、顺序不变**。
+        List<String> oneBody = one.stream().filter(line -> !line.startsWith("abandoned-host gaps=")).toList();
+        List<String> threeBody = three.stream().filter(line -> !line.startsWith("abandoned-host gaps=")).toList();
+        assertTrue(threeBody.size() > oneBody.size(), "多记两条缺口，摘要必须变长：" + threeBody);
+        assertEquals(oneBody, threeBody.subList(0, oneBody.size()),
+                "原有行必须逐字仍在且顺序不变——「为了控长度把几条压成一句」会在这里红：" + threeBody);
+    }
+
     private static List<String> summary() {
         List<String> lines = new ArrayList<>();
         HostLauncher.reportAbandoned(LoadReport.empty(), lines::add);
