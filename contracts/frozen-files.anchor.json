@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "3f1e415ac963a93e7539a146cb540aac6fdbf05e526fea0a93d522d663817448",
+  "sha256" : "32e2c7b3dcce5497110a3c8966ec17c498b0b287a837e0392442019958af33a0",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "CLS-016 导出器加台账族：变更 src/main/java/dev/unimute/contract/RefusalCodesExport.java（kind 三取一 refusal/gap/ledger，台账族无 category 与 clause、说明写在 detail，reportVersion 1→2，新增 overlap.ledgerAlsoLabelled 列出七个跨族码）；变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（旧断言「每条都带五个字段且 kind 只有两种」→ 新断言「按族验字段集，台账族禁 category/clause/zh_hint、必须有 detail」，并新增三族分开筛的判据）；变更 src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java（旧断言「所有条目的 zh_hint 都必须第三方口吻」→ 新断言「只有玩家读到的那一族必须有 zh_hint，台账族必须有 detail 且等于 LedgerCodes.describe 的原文」——扫描域按字段名划，不在闸门里加例外）。新增 0、变更 3、移除 0。",
-  "chainVersion" : "1.2.429"
+  "lastChangeReason" : "CLS-016 第三族接进对账：变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 让「导出码都能在 CodeLabels 查到」这条按族收窄——台账码的来源是 LedgerCodes（由 kind=ledger 那条判据核），不在 CodeLabels 里；配套把 CodeTableReconciliation 的码表读取跳过 kind=ledger 的条目（该文件在 failure/ 下，不在冻结根）。台账码若算进拒绝码表，三表对账会天天报，真问题就藏在噪声里。新增 0、变更 1、移除 0。",
+  "chainVersion" : "1.2.430"
 }

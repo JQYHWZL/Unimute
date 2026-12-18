@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.429",
+  "frozenVersion" : "1.2.430",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "CLS-016 导出器加台账族：变更 src/main/java/dev/unimute/contract/RefusalCodesExport.java（kind 三取一 refusal/gap/ledger，台账族无 category 与 clause、说明写在 detail，reportVersion 1→2，新增 overlap.ledgerAlsoLabelled 列出七个跨族码）；变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（旧断言「每条都带五个字段且 kind 只有两种」→ 新断言「按族验字段集，台账族禁 category/clause/zh_hint、必须有 detail」，并新增三族分开筛的判据）；变更 src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java（旧断言「所有条目的 zh_hint 都必须第三方口吻」→ 新断言「只有玩家读到的那一族必须有 zh_hint，台账族必须有 detail 且等于 LedgerCodes.describe 的原文」——扫描域按字段名划，不在闸门里加例外）。新增 0、变更 3、移除 0。",
+    "reason" : "CLS-016 第三族接进对账：变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 让「导出码都能在 CodeLabels 查到」这条按族收窄——台账码的来源是 LedgerCodes（由 kind=ledger 那条判据核），不在 CodeLabels 里；配套把 CodeTableReconciliation 的码表读取跳过 kind=ledger 的条目（该文件在 failure/ 下，不在冻结根）。台账码若算进拒绝码表，三表对账会天天报，真问题就藏在噪声里。新增 0、变更 1、移除 0。",
     "added" : [ ],
-    "changed" : [ "src/main/java/dev/unimute/contract/RefusalCodesExport.java（c0e92f4834ebe69f49c5000f86b8fc7e079867b5feeeb766948006f736052fe3 → 59855725d616a2aee7c12337eb37b98fb17f7a4da5f617112a6ecc2ecdbc0dc2）", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（39daea610ebcfa875b4fc10e1673540d7758ab05157f916ee8c68f57919b8580 → 2638970b21d94b6fed3d540180ddc763b5490b66505b1a31e3c8558abdb71e2f）", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java（e9e282e0a03b981f67d7ec9958bb00fbc924d0c14a3b008e11b1788ba1a9f527 → 4dc85320792d22b8d7ca1e89bbc54efbdc89c72b5d44f18609d19f348860ab11）" ],
+    "changed" : [ "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（2638970b21d94b6fed3d540180ddc763b5490b66505b1a31e3c8558abdb71e2f → 4723a04d6762bbc33bbc73ffb01388cd5052b1727838be10701b6090e241ff69）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2058,6 +2058,11 @@
     "added" : [ ],
     "changed" : [ "src/main/java/dev/unimute/contract/RefusalCodesExport.java（c0e92f4834ebe69f49c5000f86b8fc7e079867b5feeeb766948006f736052fe3 → 59855725d616a2aee7c12337eb37b98fb17f7a4da5f617112a6ecc2ecdbc0dc2）", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（39daea610ebcfa875b4fc10e1673540d7758ab05157f916ee8c68f57919b8580 → 2638970b21d94b6fed3d540180ddc763b5490b66505b1a31e3c8558abdb71e2f）", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java（e9e282e0a03b981f67d7ec9958bb00fbc924d0c14a3b008e11b1788ba1a9f527 → 4dc85320792d22b8d7ca1e89bbc54efbdc89c72b5d44f18609d19f348860ab11）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "CLS-016 第三族接进对账：变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 让「导出码都能在 CodeLabels 查到」这条按族收窄——台账码的来源是 LedgerCodes（由 kind=ledger 那条判据核），不在 CodeLabels 里；配套把 CodeTableReconciliation 的码表读取跳过 kind=ledger 的条目（该文件在 failure/ 下，不在冻结根）。台账码若算进拒绝码表，三表对账会天天报，真问题就藏在噪声里。新增 0、变更 1、移除 0。",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（2638970b21d94b6fed3d540180ddc763b5490b66505b1a31e3c8558abdb71e2f → 4723a04d6762bbc33bbc73ffb01388cd5052b1727838be10701b6090e241ff69）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3134,7 +3139,7 @@
     "sha256" : "4752601e63f0fabf13554562e3b1e2bb44fa4cfbbac2fb5dc01916cc4434f4ac"
   }, {
     "path" : "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java",
-    "sha256" : "2638970b21d94b6fed3d540180ddc763b5490b66505b1a31e3c8558abdb71e2f"
+    "sha256" : "4723a04d6762bbc33bbc73ffb01388cd5052b1727838be10701b6090e241ff69"
   }, {
     "path" : "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java",
     "sha256" : "99ec6b341f22fcd21737d802650c8f1cd35c9095641f4edb8b5c80bb40184255"
