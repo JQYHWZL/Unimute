@@ -9,12 +9,12 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * SC010 的可执行证据：跨包裸名要红并点名两处，写 import / 全限定名都不许红。
+ * SC010 的可执行证据：<b>本包也有同名类型</b>时的裸名要红，其余一律不红。
  *
- * <p>三向都要，因为这条规则的误报面比漏报面更贵：`MappingProfile` 那四处全限定引用是**合法**写法，
- * 一旦被这条规则判红，人就会去改那种写法（或者干脆关掉闸门），而真正要拦的「同包类遮蔽 import」反而没人管了。
- *
- * <p>索引必须一次喂进多个编译单元才成立：单看一个文件看不出「这个名字在别的包里也有一个 public 类」。
+ * <p>为什么判据收窄到「本包也有同名类型」：第一版把「另一个包里有同名 public 类」本身当成红，
+ * 于是在垫片包上炸出一片噪音（{@code ILaunchPluginService} 里那些裸 {@code Phase} 是**上游自己的**嵌套类型，
+ * 与 {@code dev.unimute.host.Phase} 无关）。误报会把规则变成噪音源，而噪音源的结局是被关掉——
+ * 那比没有这条规则更糟。三条不判的形态各有一条正向用例，缺一条就是单向偏置。
  */
 class CrossPackageBareNameTest {
 
@@ -23,13 +23,15 @@ class CrossPackageBareNameTest {
     private static List<Finding> scanAll() throws IOException {
         return StaticCheckRunner.check(List.of(
                 ROOT.resolve("other/PublicType.java"),
+                ROOT.resolve("violating/PublicType.java"),
                 ROOT.resolve("violating/BareUse.java"),
                 ROOT.resolve("clean/ImportedUse.java"),
-                ROOT.resolve("clean/QualifiedUse.java")));
+                ROOT.resolve("clean/QualifiedUse.java"),
+                ROOT.resolve("net/minecraftforge/sc010/ShimBare.java")));
     }
 
     @Test
-    void bareCrossPackageNameIsReportedWithBothPlaces() throws IOException {
+    void bareNameWithASameNamedTypeInTheSamePackageIsReported() throws IOException {
         List<Finding> sc010 = scanAll().stream()
                 .filter(finding -> finding.rule() == RuleId.SC010)
                 .toList();
@@ -49,11 +51,22 @@ class CrossPackageBareNameTest {
     }
 
     @Test
-    void importAndFullyQualifiedNameAreNeverReported() throws IOException {
+    void importFullyQualifiedNameAndShimPackagesAreNeverReported() throws IOException {
+        List<Finding> quiet = scanAll().stream()
+                .filter(finding -> finding.rule() == RuleId.SC010)
+                .filter(finding -> !finding.file().endsWith("BareUse.java"))
+                .toList();
+
+        assertEquals(List.of(), quiet, () -> "import / 全限定名 / 垫片包都是合法写法，不许报：" + quiet);
+    }
+
+    @Test
+    void aPackageWithoutItsOwnSameNamedTypeIsNeverReported() throws IOException {
+        // clean/ 下两个文件所在的包没有同名类型：裸名与 import 都不该被判。
         List<Finding> clean = scanAll().stream()
                 .filter(finding -> finding.file().contains("/clean/"))
                 .toList();
 
-        assertEquals(List.of(), clean, () -> "import 与全限定名都是合法写法，不许报：" + clean);
+        assertEquals(List.of(), clean, () -> "本包无同名类型时没有遮蔽风险，不许报：" + clean);
     }
 }
