@@ -69,6 +69,7 @@ public final class SplashText {
         ZH.put("notesEmpty", "说明是空的（写方缺陷）");
         ZH.put("notesUnreadable", "说明读不出来");
         ZH.put("notesFile", "文件");
+        ZH.put("notesRunning", "正在进行");
         ZH.put("noteLines", "条");
 
         EN.put("title", "Unimute");
@@ -108,6 +109,7 @@ public final class SplashText {
         EN.put("notesEmpty", "empty (writer defect)");
         EN.put("notesUnreadable", "unreadable");
         EN.put("notesFile", "file");
+        EN.put("notesRunning", "working on");
         EN.put("noteLines", "item(s)");
     }
 
