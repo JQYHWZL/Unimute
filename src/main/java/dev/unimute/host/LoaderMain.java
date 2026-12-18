@@ -1629,7 +1629,8 @@ public final class LoaderMain {
         // 随加载器发布在 classpath 上（dev/unimute/host/at/），不读玩家磁盘上的 forge-*-universal.jar。
         dev.unimute.inject.at.AccessTransformerEngine.install(mappings,
                 new java.util.ArrayList<>(new java.util.LinkedHashSet<>(jarsByFileName.values())),
-                hostIndex.hostView().internalNames());
+                hostIndex.hostView().internalNames(),
+                dev.unimute.inject.at.AccessTransformerEngine.versionKey());
         // access 位白名单：与 AT 同一个时机（任何原版类被定义之前）。
         ClassTransforms.install();
         // 往原版类里补成员：与接缝同一个装配点、同一个时机（任何原版类被定义之前）。

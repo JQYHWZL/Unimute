@@ -108,7 +108,16 @@ public final class SrgMemberProjection implements TargetNameTranslation {
             @Override
             public Optional<String> translateMemberName(
                     String mixinClassInternal, String translatedClassInternal, String name, String descriptor) {
-                return members.translateMemberName(mixinClassInternal, translatedClassInternal, name, descriptor);
+                // 第一顺位是制品自己的 refmap（它按混合类为每条注解字符串写了对照），它那时有
+                // 「refmap / mojmap↔intermediary / SRG 三跳各自未命中」的分列；
+                // 只有它三跳全空时才交给这一层自己那份（SRG 表 + 成员表）。
+                // 反过来（先问这一层）会让 refmap 那一跳在产品路上一次都走不到——
+                // 那正是「两处入口，产品走 A、测试走 B」的形态，也是这条计数器一开始全 0 的原因。
+                Optional<String> viaArtifact = classes.translateMemberName(
+                        mixinClassInternal, translatedClassInternal, name, descriptor);
+                return viaArtifact.isPresent()
+                        ? viaArtifact
+                        : members.translateMemberName(mixinClassInternal, translatedClassInternal, name, descriptor);
             }
 
             @Override
@@ -164,9 +173,41 @@ public final class SrgMemberProjection implements TargetNameTranslation {
     public Optional<String> translateMemberName(
             String mixinClassInternal, String translatedClassInternal, String requestedName, String requestedDescriptor) {
         if (hasSrgPrefix(requestedName)) {
-            return srgMember(translatedClassInternal, requestedName + requestedDescriptor);
+            return srgName(translatedClassInternal, requestedName, requestedDescriptor);
         }
         return project(translatedClassInternal, requestedName, requestedDescriptor).map(Projected::name);
+    }
+
+    /**
+     * SRG 名 → 官方<b>名字</b>：描述符只用来在表里定条目，<b>绝不进入返回值</b>。
+     *
+     * <p>为什么不能借用 {@link #srgMember}：那个入口服务的是「整个选择器」（{@code translateMember}），
+     * 返回值本来就带描述符后缀。借用来求名字时后缀会粘在名字上——{@code f_1_} + {@code I} 变成
+     * {@code trackedI}、{@code m_1_} + {@code ()V} 变成 {@code tick()V}。调用方拿到它当名字再拼一次描述符，
+     * 落点就是一个不存在的成员：**不崩，但注入报「成员不存在」——我们的缺陷被记成模组的缺陷（假缺口）**。
+     *
+     * <p>两条查法都要：带描述符那条能在方法重载里定到对的那一条（表里 {@code m_1_ ()V} 与 {@code m_1_ (I)V}
+     * 是两行），纯名字那条是字段的常态（tsrg2 的字段行本来只有 {@code SRG 名 + 官方名} 两列）。
+     */
+    private Optional<String> srgName(String translatedClassInternal, String requestedName, String requestedDescriptor) {
+        Matcher srg = SRG_NAME.matcher(requestedName);
+        String name = srg.find() ? srg.group() : requestedName;
+        Optional<String> viaDescriptor = mappings
+                .flatMap(table -> table.officialMember(translatedClassInternal, name + requestedDescriptor))
+                .map(text -> withoutDescriptor(text, requestedDescriptor));
+        Optional<String> local = viaDescriptor
+                .or(() -> mappings.flatMap(table -> table.officialMember(translatedClassInternal, name)));
+        return local.or(() -> mappings
+                .map(table -> table.officialCandidates(translatedClassInternal, name + requestedDescriptor))
+                .filter(candidates -> candidates.size() == 1)
+                .map(candidates -> withoutDescriptor(candidates.get(0), requestedDescriptor)));
+    }
+
+    /** 去掉表回显在名字后面的那段描述符；不是那段就不动（官方名恰好以同样字符结尾时不许被截）。 */
+    private static String withoutDescriptor(String text, String descriptor) {
+        return !descriptor.isEmpty() && text.endsWith(descriptor)
+                ? text.substring(0, text.length() - descriptor.length())
+                : text;
     }
 
     /**

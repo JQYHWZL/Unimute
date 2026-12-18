@@ -214,7 +214,8 @@ public final class ClassPatchAppender {
                 return plain == null ? null : new RebaseVisitor(plain, donorName, targetName);
             }
         });
-        for (Member member : toAdd) {
+        List<Member> orderedAdd = orderedForAppend(toAdd);
+        for (Member member : orderedAdd) {
             String key = member.name() + member.descriptor();
             if (member.isMethod()) {
                 MethodNode method = donorMethods.get(key);
@@ -253,13 +254,32 @@ public final class ClassPatchAppender {
         }
         writer.visitEnd();
         List<String> done = new ArrayList<>();
-        toAdd.forEach(member -> done.add(member.toString()));
+        orderedAdd.forEach(member -> done.add(member.toString()));
         toReplace.forEach(member -> done.add("=" + member.name() + member.descriptor()));
         return Result.applied(writer.toByteArray(),
                 targetName.replace('/', '.') + "#" + String.join(",", done),
                 "落 " + done.size() + " 项（追加 " + toAdd.size() + "、改实现 " + toReplace.size() + "）"
                         + (alreadyThere.isEmpty() ? ""
                         : "；另有 " + alreadyThere.size() + " 项早就是补丁后的形态：" + String.join(", ", alreadyThere)));
+    }
+
+    /**
+     * 追加顺序：<b>字段先，按「名字 + 描述符」排序；方法在后，保持表里的顺序</b>。
+     *
+     * <p>字段之间没有「先定义后引用」的约束，产出字节因此不该取决于建表时的书写顺序——否则「表里两行互换」
+     * 这种纯排版改动也会改字节，两次构建的哈希对不上，读的人会去找一个不存在的改动。方法保持表里顺序是
+     * 因为已有的行在台账与 dump 里按那个顺序被引用过，改顺序只会让历史读数不可比。
+     */
+    private static List<Member> orderedForAppend(List<Member> members) {
+        List<Member> fields = new ArrayList<>();
+        List<Member> methods = new ArrayList<>();
+        for (Member member : members) {
+            (member.isMethod() ? methods : fields).add(member);
+        }
+        fields.sort((left, right) -> (left.name() + left.descriptor())
+                .compareTo(right.name() + right.descriptor()));
+        fields.addAll(methods);
+        return fields;
     }
 
     private static ClassNode read(byte[] bytes) {

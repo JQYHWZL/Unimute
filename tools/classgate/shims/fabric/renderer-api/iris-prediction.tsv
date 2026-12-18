@@ -28,5 +28,5 @@ iris-1.7.6+mc1.20.1.jar	net/fabricmc/loader/api/SemanticVersion	class-constant	1
 iris-1.7.6+mc1.20.1.jar	net/fabricmc/loader/api/Version	class-constant	5	resolvable-now	-	垫片树里有这个类，链接期可解析
 iris-1.7.6+mc1.20.1.jar	net/fabricmc/loader/api/VersionParsingException	class-constant	1	resolvable-now	-	垫片树里有这个类，链接期可解析
 iris-1.7.6+mc1.20.1.jar	net/fabricmc/loader/api/metadata/ModMetadata	class-constant	1	resolvable-now	-	垫片树里有这个类，链接期可解析
-iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext	mixin-target	1	fails-at-injection	MIXIN_TARGET_CLASS_UNRESOLVED	MIXIN_TARGET_CLASS_UNRESOLVED: @Mixin(targets="net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext") 的目标类不存在（我们没有 impl 面），注入前置检查即拒绝
-oculus-mc1.20.1-1.8.0.jar	net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext	mixin-target	1	fails-at-injection	MIXIN_TARGET_CLASS_UNRESOLVED	MIXIN_TARGET_CLASS_UNRESOLVED: @Mixin(targets="net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext") 的目标类不存在（我们没有 impl 面），注入前置检查即拒绝
+iris-1.7.6+mc1.20.1.jar	net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext	mixin-target	1	resolvable-now	-	垫片树里有这个类，链接期可解析
+oculus-mc1.20.1-1.8.0.jar	net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext	mixin-target	1	resolvable-now	-	垫片树里有这个类，链接期可解析

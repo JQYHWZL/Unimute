@@ -4452,5 +4452,29 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java" ],
     "removed" : [ ],
     "reason" : "CLS-016 第三族接进对账：变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 让「导出码都能在 CodeLabels 查到」这条按族收窄——台账码的来源是 LedgerCodes（由 kind=ledger 那条判据核），不在 CodeLabels 里；配套把 CodeTableReconciliation 的码表读取跳过 kind=ledger 的条目（该文件在 failure/ 下，不在冻结根）。台账码若算进拒绝码表，三表对账会天天报，真问题就藏在噪声里。新增 0、变更 1、移除 0。"
+  }, {
+    "seq" : 404,
+    "version" : "1.2.431",
+    "manifestSha256" : "df1f1c7dd3d22c54eade73d15bb3504e4bb8404452573acc26aeb80fa654c6b1",
+    "anchorSha256" : "74f2c8949f3204b75ec9de738edbb0b7df10166811bc5759d7bef17f480ced86",
+    "previousEntrySha256" : "fcb8d1f1979f29320558fa81bfcefe199ecb512121e8461cd4e0e41b8fa24376",
+    "commit" : "7c4acf718d41035365c56f53b1c91a357236b452",
+    "parentCommit" : "a93dfae25be82a6f05eab85b4d7f34a1e3175894",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "CLS-016 用例改名记账：变更 contracts/test-ratchet.json——dev/unimute/inject/patch 里登记的 entriesAreSortedAndTargetsAreUnique 改名为 entriesAreSortedByTargetAndDeclaredByAndThePairIsUnique，并新增 theSameMemberMayNotAppearAcrossTwoRowsOfOneTarget（跨行重复的反例：唯一性键放宽后重复可以靠拆行躲开）。旧名不留：它编码的「一个目标类只能有一行」正是要废掉的那条不变量；同一意图由新用例与那条反例表达。新增 0、变更 1、移除 0。"
+  }, {
+    "seq" : 405,
+    "version" : "1.2.432",
+    "manifestSha256" : "07f6e976d0fe57c5ecae7cd265b59b22c0fbdce67d93b9be861004119b373033",
+    "anchorSha256" : "9b65bdf1e396d7a6a993dfd422022dfcc7fc788b922871f173586deb4dad142d",
+    "previousEntrySha256" : "a279096c1b8c67c778cbf62e2c7307212561981c96e852f7332e80f4ddf28313",
+    "commit" : "a59ad44bc819aa7d3ba9800a6161a5e3be6dd6ae",
+    "parentCommit" : "4160338f1580a746e16178951722e3b2bbea7da0",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "CLS-016 记账：#923 的语料输入改为真取件——变更 contracts/test-ratchet.json：新增包 dev/unimute/corpus（RealCorpus，1 文件）与 dev/unimute/host 下的 RealHostInputs；对应的删除是四个把不存在的输入补成假值的私有辅助方法（src/test/java 的 WrittenBytecodeVerificationTest#clientJar、RealArtifactTest#requireCorpus、RealArtifactTraceTest#requireCorpus、WrittenBytecodeVerificationTest#requireInputs 由四参改无参），它们让用例靠假输入假装跑过，属假输入不是断言；同笔按实测追平 #930 恢复文件之后 compat、convert、host、inject、preflight 几包的文件数。新增 0、变更 1、移除 0。"
   } ]
 }
