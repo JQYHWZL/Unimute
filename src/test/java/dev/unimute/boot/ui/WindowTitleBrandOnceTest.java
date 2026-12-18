@@ -1,5 +1,7 @@
 package dev.unimute.boot.ui;
 
+import dev.unimute.boot.CommandPlanner;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,7 +19,7 @@ import org.junit.jupiter.api.Test;
  */
 class WindowTitleBrandOnceTest {
 
-    private static final String BRAND = "Unimute 0.1.0-round13 (1.20.1)";
+    private static final String BRAND = "Unimute " + CommandPlanner.LAUNCHER_VERSION + " (1.20.1)";
 
     @Test
     void brandAppearsExactlyOnceInTheWindowTitle() {
