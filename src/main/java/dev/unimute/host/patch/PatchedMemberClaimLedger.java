@@ -1,5 +1,6 @@
 package dev.unimute.host.patch;
 
+import dev.unimute.failure.LedgerCodes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -36,8 +37,9 @@ public final class PatchedMemberClaimLedger {
     /** 认领类别：补丁后才有这个成员，装配通道在定义前把它追加/改写到原版类上。 */
     public static final String CHANNEL_MEMBER = "assembly-patched-member";
 
-    /** 走不到时的码：与 {@code ClassPatchAppender}/{@code StaticMemberPatch} 的拒绝码同一枚，不另造。 */
-    public static final String REACH_FAILURE_CODE = "CLIENT_RENDER_TYPE_PATCH_ABSENT";
+    /** 走不到时的码：与 {@code ClassPatchAppender}/{@code StaticMemberPatch} 的拒绝码同一枚。
+     *  引用台账码表里的常量——同一枚码写两处定义，码唯一性闸门会把它算成两个来源。 */
+    public static final String REACH_FAILURE_CODE = LedgerCodes.CLIENT_RENDER_TYPE_PATCH_ABSENT;
 
     /** 输入表里表示「AT 打不到」的 verdict 值；其它 verdict 的行不归本台账。 */
     static final String NOT_CARRIED = "NOT_CARRIED";
