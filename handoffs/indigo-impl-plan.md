@@ -72,6 +72,23 @@
 
 **扫描的能力边界**（写下来防止过度解读）：`tools/classgate/classfile.py` 的 `refs` 只给**类级**引用，看不到成员的 access，也看不到 `InnerClasses` 里声明的 private 嵌套——所以「要 AW」这一列的依据是**编译器原文**，不是扫描推断；扫描只用来证明「引到了哪个原版类」。
 
+**承载状态（2026-12-18，规则 14 口径：不用「上游如何」结题）**
+
+`capability-split.tsv` 的 **63 行全部 `in_shim_tree=YES`**——indigo 闭包整族已进树。阶段③ 20 类全部落地，含
+`render/AbstractBlockRenderContext`(+`$1`/`$2`/`$BakedModelConsumerImpl`)。
+
+**两类曾经的阻塞，按「我们还没承载 X，因为 Y，修法 Z」重写**（都已偿清，留档备查）：
+
+| 曾经的说法 | 正确的写法 | 修法 | 状态 |
+| --- | --- | --- | --- |
+| 「上游 AW 放宽，我们没有」 | 我们还没承载**编译视图的放宽通道** | ①成员级：`AccessWidenerEngine` 吃上游 AW 原文（已收进 `tools/classgate/shims/fabric/aw/`，附 sha256）；②嵌套类级：放宽 `A$B` 时同时重写外层 `A` 的 `InnerClasses.inner_class_access_flags` | 已承载（`VanillaAoHelper`、`AoCalculator` 因此进树） |
+| 「`AbstractBlockRenderContext` 要等运行期判据」 | 我们还没承载它的**编译位**，因为 imports 里有一处嵌套类导入被压成裸名（`import BakedModelConsumer;`） | 补全为 `RenderContext.BakedModelConsumer` | 已承载（编译即通过） |
+
+**方法教训（写进这里防止复发）**：「真计算」与「能不能进树」是两个判据。前者决定运行期有效性，后者只看能否编译链接。
+把它们混成一个判据，代价是阶段③ 最后 4 个类白等一轮。**先问「能否编译链接」，能就先落字节级；运行期有效性单列一栏。**
+
+**扫描的能力边界**（写下来防止过度解读）：`tools/classgate/classfile.py` 的 `refs` 只给**类级**引用，看不到成员的 access，也看不到 `InnerClasses` 里声明的 private 嵌套——所以「要 AW」这一列的依据是**编译器原文**，不是扫描推断；扫描只用来证明「引到了哪个原版类」。
+
 **仍欠两类**：
 
 - `aocalc/VanillaAoHelper`：`class_778.method_3364(...)` 在索引 jar 里是 `private`，上游靠自带 AW 放宽。原文已收进 `tools/classgate/shims/fabric/aw/`，等编译视图放宽通道（`UNIM-187`）。

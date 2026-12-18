@@ -108,7 +108,16 @@ public final class SrgMemberProjection implements TargetNameTranslation {
             @Override
             public Optional<String> translateMemberName(
                     String mixinClassInternal, String translatedClassInternal, String name, String descriptor) {
-                return members.translateMemberName(mixinClassInternal, translatedClassInternal, name, descriptor);
+                // 第一顺位是制品自己的 refmap（它按混合类为每条注解字符串写了对照），它那时有
+                // 「refmap / mojmap↔intermediary / SRG 三跳各自未命中」的分列；
+                // 只有它三跳全空时才交给这一层自己那份（SRG 表 + 成员表）。
+                // 反过来（先问这一层）会让 refmap 那一跳在产品路上一次都走不到——
+                // 那正是「两处入口，产品走 A、测试走 B」的形态，也是这条计数器一开始全 0 的原因。
+                Optional<String> viaArtifact = classes.translateMemberName(
+                        mixinClassInternal, translatedClassInternal, name, descriptor);
+                return viaArtifact.isPresent()
+                        ? viaArtifact
+                        : members.translateMemberName(mixinClassInternal, translatedClassInternal, name, descriptor);
             }
 
             @Override
