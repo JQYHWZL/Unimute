@@ -4,8 +4,8 @@
 # update this file in the same commit that changes the table
 missing.total=1480
 missing.open=930
-extra.total=246
-extra.open=89
+extra.total=245
+extra.open=88
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
 # owner.missing.total.<thread> counts every missing row of that owner, open only the fill ones
@@ -37,3 +37,6 @@ owner.missing.open.unassigned=45
 # 数字取自 run 50135678599 的 ratchet 行原文：
 #   「extra.total 从 245 涨到 246：新增缺口，先处置再改基线」
 # 不是手推、不是把两侧折中：本批树比 main 只多这一个公开成员，闸门自己报的就是 +1。
+
+# 下调（2026-12-18，ConfiguredModel#builder 可见性批）：builder(MultiPartBlockStateBuilder) 改回包私有后，
+# 缺口表里那条「我们多给了 public」的 MEMBER 行删掉；数字取自同一棵树上该用例的 ratchet 输出。
