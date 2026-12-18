@@ -197,22 +197,11 @@ class TagsCommand {
     private static Stream<String> allElementNames(class_6885.class_6888<?> tag) {
         return tag.method_40239()
                 .map(holder -> holder.method_40229().map(
-                        elementKey -> elementKey.method_29177().toString(), ValueNames::decoded));
+                        elementKey -> elementKey.method_29177().toString(), value -> String.valueOf(value)));
     }
 
     private static Stream<String> tagsOf(class_6880<?> holder) {
         return holder.method_40228().map(tagKey -> tagKey.comp_327().toString());
-    }
-
-    /** 上游 {@code getTags()} 那条链里 {@code Either} 右侧的 {@code toString}（字节码是 {@code Object#toString}）。 */
-    private static final class ValueNames {
-
-        private ValueNames() {
-        }
-
-        static String decoded(Object value) {
-            return String.valueOf(value);
-        }
     }
 
     private static class_5250 createMessage(
