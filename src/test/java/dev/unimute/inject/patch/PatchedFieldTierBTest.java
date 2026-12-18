@@ -1,5 +1,6 @@
 package dev.unimute.inject.patch;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -7,8 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.host.patch.ForgePatchMembers;
 import dev.unimute.host.patch.ProgrammaticDonors;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.zip.ZipFile;
 import org.junit.jupiter.api.Test;
@@ -114,6 +118,62 @@ class PatchedFieldTierBTest {
                 "来源没装配时必须带码，不许当成「这一行不用补」：" + refused.getMessage());
     }
 
+    @Test
+    void everyAssembledFieldGetsOneLedgerLine() throws IOException {
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        PrintStream stdout = System.out;
+        try {
+            System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+            new ForgePatchMembers(label -> ProgrammaticDonors.bytes(label).orElse(null))
+                    .patch(PLAYER, vanillaBytes(PLAYER));
+        } finally {
+            System.setOut(stdout);
+        }
+
+        List<String> lines = captured.toString(StandardCharsets.UTF_8).lines()
+                .filter(line -> line.startsWith("patched-field "))
+                .toList();
+        assertEquals(1, lines.size(), "每装配一个字段记一行，实得：" + lines);
+        String line = lines.get(0);
+        assertTrue(line.contains("class=net.minecraft.class_1657"), line);
+        assertTrue(line.contains("field=" + FIELD), line);
+        assertTrue(line.contains("descriptor=" + FIELD_DESCRIPTOR), line);
+        assertTrue(line.contains("action=APPEND"), line);
+        assertTrue(line.contains("source=" + ProgrammaticDonors.PLAYER_FORCED_POSE), line);
+    }
+
+    @Test
+    void theLedgerStaysSilentWhenNothingWasAppended() throws IOException {
+        byte[] vanilla = vanillaBytes(PLAYER);
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        PrintStream stdout = System.out;
+        try {
+            System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+            ForgePatchMembers.announceFields(PLAYER, vanilla, vanilla);
+        } finally {
+            System.setOut(stdout);
+        }
+
+        assertEquals("", captured.toString(StandardCharsets.UTF_8).trim(),
+                "字节没变就不许记「装了一个字段」——台账只认真发生的差集");
+    }
+
+    @Test
+    void appendedFieldOrderDoesNotDependOnTheTableOrder() {
+        byte[] target = classWithInstanceFields();
+        byte[] donor = classWithInstanceFields("zeta", "Z", "alpha", "J");
+        ClassPatchAppender.Member alpha = new ClassPatchAppender.Member("alpha", "J");
+        ClassPatchAppender.Member zeta = new ClassPatchAppender.Member("zeta", "Z");
+
+        byte[] ascending = ClassPatchAppender.apply(target, donor, List.of(alpha, zeta)).bytes();
+        byte[] descending = ClassPatchAppender.apply(target, donor, List.of(zeta, alpha)).bytes();
+
+        assertArrayEquals(ascending, descending,
+                "字段落序只由「名字 + 描述符」决定：表里两行互换这种排版改动不许改字节");
+        List<String> landed = parse(ascending).fields.stream().map(field -> field.name).toList();
+        assertEquals(List.of("alpha", "zeta"), landed, "字段按名字排序追加，实得：" + landed);
+    }
+
     // ---------------------------------------------------------------- 夹具
 
     private static byte[] vanillaBytes(String internalName) throws IOException {
@@ -125,10 +185,18 @@ class PatchedFieldTierBTest {
     }
 
     private static byte[] classWithInstanceField(String name, String descriptor) {
+        return classWithInstanceFields(name, descriptor);
+    }
+
+    /** 夹具类：按「名字, 描述符」成对给出实例字段，顺序原样写进类里。 */
+    private static byte[] classWithInstanceFields(String... namesAndDescriptors) {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         String internal = "dev/unimute/inject/patch/FieldFixture";
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, internal, null, "java/lang/Object", null);
-        writer.visitField(Opcodes.ACC_PRIVATE, name, descriptor, null, null).visitEnd();
+        for (int index = 0; index < namesAndDescriptors.length; index += 2) {
+            writer.visitField(Opcodes.ACC_PRIVATE, namesAndDescriptors[index], namesAndDescriptors[index + 1],
+                    null, null).visitEnd();
+        }
         writer.visitEnd();
         return writer.toByteArray();
     }

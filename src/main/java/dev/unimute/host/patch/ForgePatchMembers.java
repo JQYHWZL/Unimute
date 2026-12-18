@@ -100,6 +100,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
                     + "（首次定义不该出现）。跳过会让成员的缺失变成运行期的 NoSuchMethodError");
         }
         if (result.applied()) {
+            announceFields(internalName, original, result.bytes());
             return result.bytes();
         }
         if (CLIENT_RENDER_TYPE_PATCH_ABSENT.equals(result.code())) {
@@ -114,6 +115,84 @@ public final class ForgePatchMembers implements StaticMemberPatch {
         }
         throw new IllegalStateException(result.code() + ": " + internalName + " 补成员失败：" + result.detail());
     }
+
+    /**
+     * 每装配一个<b>字段</b>记一行台账：哪个类、哪个字段、什么描述符、来自表里哪一行、动作是什么。
+     *
+     * <p><b>为什么字段要单独记</b>：方法和字段在上游是两件事——方法有体，落地之后模组那次调用能解析；
+     * 字段只是一个槽，落地之后「模组能读到它」与「它一直是默认值」在日志里长得一样。不记这一行，
+     * 玩家与后来者能看到的只有「宿主补了某个类」，看不出补了哪个槽、它是从哪一行来的。
+     *
+     * <p><b>判据取自字节差，不取表里的成员列表</b>：表说「要落 A、B」，而实际只落了 A（B 早就是补丁后形态）
+     * 时，按表记账会把 B 也记成「这次装的」。差集只认「这批字节里多出来的那个字段」。
+     *
+     * <p>顺序按「名字 + 描述符」排序：同一份表在两次启动里给出的行必须逐字相同，与线程调度无关。
+     *
+     * @param internalName 目标原版类的内部名
+     * @param before       装配前的字节
+     * @param after        装配后的字节
+     */
+    public static void announceFields(String internalName, byte[] before, byte[] after) {
+        List<FieldKey> appended = appendedFields(before, after);
+        if (appended.isEmpty()) {
+            return;
+        }
+        ForgeVanillaPatchTable.Entry row = ForgeVanillaPatchTable.entries().stream()
+                .filter(candidate -> candidate.targetClass().equals(internalName))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("类 " + internalName
+                        + " 的字节被改成了补丁后的形态，补丁表里却没有这一行——"
+                        + "说不清是谁改的字节比少记一行更糟"));
+        for (FieldKey field : appended) {
+            System.out.println("patched-field class=" + internalName.replace('/', '.')
+                    + " field=" + field.name()
+                    + " descriptor=" + field.descriptor()
+                    + " action=APPEND"
+                    + " row=" + row.targetClass()
+                    + " source=" + row.donorClass());
+        }
+    }
+
+    /** 一批字节相对另一批多出来的字段，按「名字 + 描述符」排序。 */
+    private static List<FieldKey> appendedFields(byte[] before, byte[] after) {
+        Set<String> existing = fieldSignatures(before);
+        List<FieldKey> appended = new ArrayList<>();
+        for (FieldKey field : fieldsOf(after)) {
+            if (!existing.contains(field.name() + field.descriptor())) {
+                appended.add(field);
+            }
+        }
+        appended.sort((left, right) -> (left.name() + left.descriptor())
+                .compareTo(right.name() + right.descriptor()));
+        return appended;
+    }
+
+    /** 字段的身份是「名字 + 描述符」：同名字段可以有多个类型，按名字成键会互相覆盖。 */
+    private static Set<String> fieldSignatures(byte[] classBytes) {
+        Set<String> signatures = new LinkedHashSet<>();
+        for (FieldKey field : fieldsOf(classBytes)) {
+            signatures.add(field.name() + field.descriptor());
+        }
+        return signatures;
+    }
+
+    private static List<FieldKey> fieldsOf(byte[] classBytes) {
+        List<FieldKey> fields = new ArrayList<>();
+        new org.objectweb.asm.ClassReader(classBytes).accept(
+                new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                    @Override
+                    public org.objectweb.asm.FieldVisitor visitField(
+                            int access, String name, String descriptor, String signature, Object value) {
+                        fields.add(new FieldKey(name, descriptor));
+                        return null;
+                    }
+                }, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG
+                        | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+        return fields;
+    }
+
+    /** 一个字段的名字与描述符：台账行的两个必填项。 */
+    private record FieldKey(String name, String descriptor) {}
 
     /**
      * 目标类的补丁成员里，有没有「donor 有同名成员、描述符却不一致」的。
