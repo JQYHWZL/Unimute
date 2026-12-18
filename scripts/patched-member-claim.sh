@@ -16,7 +16,7 @@
 # 退出码：0 出数且与期望相等；3 生成失败；4 条数与 183 那一侧不等（明确报「判据分叉」，不自行调数）。
 set -uo pipefail
 
-SURFACE=""; EXPECT=""; OUT=""
+SURFACE=""; LEDGER=""; EXPECT=""; OUT=""
 usage() {
   echo "用法: patched-member-claim.sh --surface <surface.tsv> --expect <count-file> --out <dir>" >&2
   exit 2
@@ -24,21 +24,23 @@ usage() {
 while [ $# -gt 0 ]; do
   case "$1" in
     --surface) SURFACE=${2:-}; shift 2 ;;
+    --ledger) LEDGER=${2:-}; shift 2 ;;
     --expect) EXPECT=${2:-}; shift 2 ;;
     --out) OUT=${2:-}; shift 2 ;;
     -h|--help) usage ;;
     *) echo "不认识的参数: $1" >&2; usage ;;
   esac
 done
-[ -n "$SURFACE" ] && [ -n "$EXPECT" ] && [ -n "$OUT" ] || usage
-for f in "$SURFACE" "$EXPECT"; do
+[ -n "$EXPECT" ] && [ -n "$OUT" ] || usage
+[ -n "$SURFACE" ] || [ -n "$LEDGER" ] || usage
+for f in "${SURFACE:-$LEDGER}" "$EXPECT"; do
   [ -f "$f" ] || { echo "AT_PATCHED_CLAIM_FAILED kind=input-absent file=$f" >&2; exit 3; }
 done
 CLASSES=${UNIMUTE_CLASSES:-build/classes/java/main}
 DEPS=${UNIMUTE_DEPS:-}
 
 java -Dstdout.encoding=UTF-8 -cp "$CLASSES${DEPS:+;$DEPS}" \
-  dev.unimute.host.patch.PatchedMemberClaimLedger --surface "$SURFACE" --out "$OUT"
+  dev.unimute.host.patch.PatchedMemberClaimLedger     ${SURFACE:+--surface "$SURFACE"} ${LEDGER:+--ledger "$LEDGER"} --out "$OUT"
 status=$?
 if [ $status -ne 0 ]; then
   echo "AT_PATCHED_CLAIM_FAILED kind=producer-refused exit=$status" >&2
