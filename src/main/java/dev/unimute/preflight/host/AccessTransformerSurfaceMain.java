@@ -176,8 +176,7 @@ public final class AccessTransformerSurfaceMain {
         int atLines = 0;
         int nestedSkipped = 0;
         List<String> sources = new ArrayList<>();
-        AccessTransformerResolver resolver =
-                new AccessTransformerResolver(List.of(toIntermediary), java.util.Set.of());
+        AccessTransformerResolver resolver = table.resolver();
         for (Path at : ats) {
             AtSource source = readAt(at);
             nestedSkipped += source.nestedSkipped();
@@ -333,13 +332,30 @@ public final class AccessTransformerSurfaceMain {
                 ? ""
                 : resolver.projectDescriptor(rule.descriptor());
 
-        Presence presence = presence(vanilla, patched, mojmapName, rule.member(), rule.descriptor(), memberKind);
+        // 字节事实按 mojmap 名建索引：SRG 写的规则必须先反查拼写，否则每条都会被判成「两边都没有」。
+        Optional<String> vanillaSpelling =
+                table.vanillaSpelling(mojmapName, rule.member(), rule.descriptor(), memberKind);
+        if (isSrgName(rule.member()) && vanillaSpelling.isEmpty()) {
+            // 翻不过去就不能说「字节里没有」——我们根本没把名字摆到能查的那个拼写上。
+            // 「查不到」与「不存在」在这里是两件事，混成 ABSENT_EVERYWHERE 会把我们的缺口记成字节的事实。
+            return new Row(kind, "NOT_CARRIED", CapabilityGapCodes.Code.ACCESS_TRANSFORMER_UNRESOLVED.code(),
+                    "SPELLING_UNRESOLVED", mojmapName + "#" + rule.member() + rule.descriptor(), target,
+                    written, rule.source(),
+                    "SRG 名 " + rule.member() + " 在拼写表（mojmap→srg）里找不到唯一对应的 mojmap 名："
+                            + "这一步翻不过去就没法查原版字节，记我们的缺口，不记成「字节里没有」");
+        }
+        String presenceName = vanillaSpelling.orElse(rule.member());
+        String spellingNote = presenceName.equals(rule.member())
+                ? ""
+                : "（SRG 名 " + rule.member() + " 在原版字节里写作 " + presenceName + "）";
+        Presence presence =
+                presence(vanilla, patched, mojmapName, presenceName, rule.descriptor(), memberKind);
         String subject = mojmapName + "#" + rule.member() + rule.descriptor();
         return switch (presence) {
             case IN_VANILLA -> new Row(kind, "CARRIED", "", "VANILLA_PRESENT", subject,
                     target + "#" + intermediaryMember + intermediaryDescriptor, written, rule.source(),
-                    "成员在原版字节里（" + presenceNames(vanilla.get(mojmapName), rule.member(), rule.descriptor())
-                            + "）：define 前改 access 位即可承载");
+                    "成员在原版字节里（" + presenceNames(vanilla.get(mojmapName), presenceName, rule.descriptor())
+                            + "）" + spellingNote + "：define 前改 access 位即可承载");
             case IN_PATCHED_ONLY -> new Row(kind, "NOT_CARRIED",
                     CapabilityGapCodes.Code.ACCESS_TRANSFORMER_TARGET_ABSENT.code(), "PATCHED_ONLY_MEMBER",
                     subject, target + "#" + intermediaryMember + intermediaryDescriptor, written, rule.source(),
@@ -352,7 +368,7 @@ public final class AccessTransformerSurfaceMain {
                     CapabilityGapCodes.Code.ACCESS_TRANSFORMER_TARGET_ABSENT.code(), "NEEDS_DESCRIPTOR",
                     subject, target + "#" + intermediaryMember, written, rule.source(),
                     "没写描述符而原版里同名成员不止一个：按名字选一个等于我们替模组猜，"
-                            + "候选=" + sameName(vanilla.get(mojmapName), rule.member(), memberKind));
+                            + "候选=" + sameName(vanilla.get(mojmapName), presenceName, memberKind) + spellingNote);
         };
     }
 
@@ -623,12 +639,50 @@ public final class AccessTransformerSurfaceMain {
      * <p>**表对不上就带码拒绝整次产出**，理由与宿主索引那一格相同：拿一张过期表当基准，
      * 得出的每一条「模组要的成员不存在」都会指向模组，而模组是对的。
      */
-    record TableChoice(HostNameMappings mojmapToIntermediary, String describe) {}
+    /**
+     * 名字判据与它手里的表。{@code resolver} 必须与运行期同一套：{@code AccessTransformerResolver.of(...)} 会把
+     * 同目录下的配套表一起装上（{@code mojmap→intermediary} + {@code srg→intermediary} + 拼写表 {@code mojmap→srg}），
+     * 这正是 AT 那条链的两跳。自己只装一张表，SRG 写的规则会整批落「表翻不过去」——那是判据缺表，不是模组的问题。
+     */
+    record TableChoice(
+            HostNameMappings mojmapToIntermediary,
+            AccessTransformerResolver resolver,
+            Optional<HostNameMappings> spelling,
+            String describe) {
+
+        /**
+         * 一条规则的成员名在**原版字节那个命名空间**（mojmap）里怎么写。
+         *
+         * <p>AT 里的成员名可能是 SRG（`f_90817_`），而字节事实是按 mojmap 名建的索引：拿 SRG 名去查 mojmap 索引
+         * 永远查不到，于是每条 SRG 规则都会被判成「两边都没有」——那不是字节的事实，是我们的判据拿错了拼写。
+         * 拼写表（{@code mojmap→srg}）反查一次就能给出对应的 mojmap 名；查不到就保留原文，并在理由里写明。
+         */
+        Optional<String> vanillaSpelling(
+                String owner, String written, String descriptor, AccessTransformerResolver.MemberKind kind) {
+            if (!isSrgName(written)) {
+                return Optional.of(written);
+            }
+            HostNameMappings.MemberKind tableKind = kind == AccessTransformerResolver.MemberKind.METHOD
+                    ? HostNameMappings.MemberKind.METHOD
+                    : HostNameMappings.MemberKind.FIELD;
+            return spelling.flatMap(table -> {
+                if (descriptor.isEmpty()) {
+                    // 裸字段名（AT 的常见写法）：拼写表的字段行带描述符，按「无描述符」去匹配会一条都命中不了。
+                    // 这一档按 owner + 名字取，唯一解才算数——多个就不猜，退回原文并在理由里说明。
+                    java.util.Set<String> names = table.sourceMemberNames(owner, written, tableKind);
+                    return names.size() == 1 ? Optional.of(names.iterator().next()) : Optional.<String>empty();
+                }
+                return table.sourceMemberName(owner, written, descriptor, tableKind);
+            });
+        }
+    }
 
     static TableChoice chooseTable(Map<String, List<String>> options, String version) throws IOException {
         Optional<String> explicit = optional(options, "table");
         String describe;
         HostNameMappings.NamespaceViews views;
+        AccessTransformerResolver resolver = null;
+        Optional<HostNameMappings> spelling = Optional.empty();
         if (explicit.isPresent()) {
             Path table = Path.of(explicit.get());
             describe = switch (MappingLibrary.classify(table)) {
@@ -647,6 +701,12 @@ public final class AccessTransformerSurfaceMain {
                         Refusals.MAPPING_TABLE_ABSENT, table + " 不存在");
             };
             views = HostNameMappings.fromTinyV2AllPairs(table);
+            ModProjectionTables.Assembled assembled = ModProjectionTables.assemble(table);
+            for (String note : assembled.notes()) {
+                System.out.println("assemble.note " + note);
+            }
+            resolver = new AccessTransformerResolver(assembled.projectionTables(), java.util.Set.of());
+            spelling = assembled.spelling();
         } else {
             MappingLibrary.Resolution resolution = MappingLibrary.find(version, "mojmap", "intermediary");
             if (!(resolution instanceof MappingLibrary.Resolution.Hit hit)) {
@@ -663,7 +723,30 @@ public final class AccessTransformerSurfaceMain {
                     describe + " 的表头里没有 mojmap → intermediary 这一对（表头=" + views.namespaces()
                             + "）：AT 的类名与描述符是 mojmap 写法，缺这一对就一条都翻不过去");
         }
-        return new TableChoice(pair.get(), describe);
+        if (resolver == null) {
+            // 没有显式路径（走 MappingLibrary）时只装这一对：那是「只有一张表」的形态，如实传下去。
+            resolver = new AccessTransformerResolver(List.of(pair.get()), java.util.Set.of());
+        }
+        if (!resolver.hasTables()) {
+            throw new Refused(Refusals.MAPPING_TABLE_ABSENT, describe + " 装不进任何一张投影表");
+        }
+        return new TableChoice(pair.get(), resolver, spelling, describe);
+    }
+
+    /** SRG 成员名形态（{@code m_12345_} / {@code f_118468_}）：与 {@code HostNameMappings} 同一判据。 */
+    static boolean isSrgName(String name) {
+        if (name.length() < 4 || (name.charAt(0) != 'm' && name.charAt(0) != 'f') || name.charAt(1) != '_') {
+            return false;
+        }
+        if (name.charAt(name.length() - 1) != '_') {
+            return false;
+        }
+        for (int index = 2; index < name.length() - 1; index++) {
+            if (!Character.isDigit(name.charAt(index))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** 指纹只印前 12 位：整串留在产物自述里，人读的那一行够判别即可。 */
