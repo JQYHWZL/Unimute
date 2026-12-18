@@ -340,9 +340,11 @@ public final class SrgMemberProjection implements TargetNameTranslation {
             return local;
         }
         // 声明在父类上：tsrg 的行挂在**真实声明者**那一行，请求给的是子类。全表只有一个候选才采用。
+        // 候选**已经**是「名字+描述符」（officialCandidates 按契约把描述符拼好了），所以这里不再接 suffix——
+        // 再接一次就是 tick()V()V，落点不存在，会以「成员不存在」的假缺口出现。
         return mappings.map(table -> table.officialCandidates(translatedClassInternal, name + suffix))
                 .filter(candidates -> candidates.size() == 1)
-                .map(candidates -> candidates.get(0) + suffix);
+                .map(candidates -> candidates.get(0));
     }
 
     /**
