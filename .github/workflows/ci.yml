@@ -1602,8 +1602,19 @@ jobs:
               fi
               ;;
             *)
-              # workflow_dispatch（以及任何其它事件）：只判被派的那一条
-              base=ROOT
+              # workflow_dispatch（以及任何其它事件）：**与 PR 同一口径**——以批次分支为基线。
+              #
+              # 此前这里是 `base=ROOT`，于是判的是整条历史；而历史里本来就有两笔 bot trailer
+              # （4e424bc3 / b0626a05，属把批次合进来时带进的旧账），所以任何 dispatch 都会红。
+              # 后果不止一条：`freeze` 作业也是 dispatch 触发，它会被这条旧账卡死。
+              # 探测这一步的红曾经看起来像「探针证明闸门会响」，实际它走的是另一条判据。
+              git fetch --no-tags --quiet origin batch/next:refs/remotes/origin/batch/next 2>/dev/null || true
+              if git rev-parse --verify --quiet origin/batch/next >/dev/null 2>&1; then
+                base='origin/batch/next'
+              else
+                base=ROOT
+                echo "TRAILER_RANGE_NOTE origin/batch/next 取不到，退回 ROOT（会含历史旧账）"
+              fi
               head='${{ github.sha }}'
               ;;
           esac
