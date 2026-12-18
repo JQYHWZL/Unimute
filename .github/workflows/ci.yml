@@ -277,6 +277,12 @@ jobs:
 
       - name: Test
         if: always()
+        env:
+          # 「本次运行声明语料必须在场」：1.20.1 那 45 件（`mc-inputs` → `UNIMUTE_MC_CORPUS_1_20_1`）
+          # 缺席即红，不再静默变成 skipped —— 此前 23 条真实制品用例正因为只靠 assumeTrue 而永久没跑
+          # （UNIM-204 G-1）。1.21.1 族明确不在它的管辖内：CI 至今没有该版本语料，用 STRICT 去要求它
+          # 只会让红变成噪音、盖住真回归；那一族走 `CORPUS_ABSENT` 痕迹跳过，条数只许降不许升。
+          UNIMUTE_REAL_MODS_STRICT: "1"
         run: >
           bash scripts/gradle-with-retry.sh
           --max-workers=2
