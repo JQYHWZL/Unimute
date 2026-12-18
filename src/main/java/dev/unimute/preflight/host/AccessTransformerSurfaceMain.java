@@ -678,7 +678,11 @@ public final class AccessTransformerSurfaceMain {
     }
 
     static TableChoice chooseTable(Map<String, List<String>> options, String version) throws IOException {
-        Optional<String> explicit = optional(options, "table");
+        // `--table` 显式给的优先；没给就先看**版本目录**（`libs/version-tables/<版本>/maps/manifest.json`）。
+        // 为什么不是直接问 MappingLibrary：它只认全局清单 `libs/maps/manifest.json`（1.20.1 那一层），
+        // 而 1.21.1 这类成套表随版本分目录，全局清单里根本没有它们——只问 MappingLibrary 会得到「这一版没有表」。
+        Optional<String> explicit = optional(options, "table")
+                .or(() -> versionDirectoryTable(version).map(Path::toString));
         String describe;
         HostNameMappings.NamespaceViews views;
         AccessTransformerResolver resolver = null;
@@ -763,7 +767,63 @@ public final class AccessTransformerSurfaceMain {
     }
 
     /**
-     * 版本键选出来的那张三列表的**文件位置**：先看版本目录（`libs/version-tables/maps-<version>/`）。
+     * 版本目录里登记的那张 `official → intermediary` 表（`libs/version-tables/<版本>/maps/manifest.json`）。
+     *
+     * <p>只挑**一张**：优先 `official → intermediary`，其次 `mojmap → intermediary`；同一档里出现两张就不猜
+     * （返回空，交给后面的 `MappingLibrary` 或 `--table` 决定）——「随便挑一张」在本仓是禁手。
+     *
+     * <p>这里只读清单的**选表**字段（`from` / `to` / `file`），不重实现清单语义：sha 核对、命名空间视图、
+     * 成套配套表的装配仍然走 {@code MappingLibrary.classify} 与 {@code ModProjectionTables.assemble}。
+     */
+    static Optional<Path> versionDirectoryTable(String version) {
+        Path manifest = Path.of("libs", "version-tables", version, "maps", MappingLibrary.MANIFEST_FILE);
+        if (!Files.isRegularFile(manifest)) {
+            return Optional.empty();
+        }
+        com.fasterxml.jackson.databind.JsonNode root;
+        try {
+            root = new com.fasterxml.jackson.databind.ObjectMapper().readTree(Files.readString(manifest, StandardCharsets.UTF_8));
+        } catch (IOException unreadable) {
+            throw new java.io.UncheckedIOException("版本目录的映射清单读不出来：" + manifest, unreadable);
+        }
+        java.util.List<com.fasterxml.jackson.databind.JsonNode> candidates = new ArrayList<>();
+        for (com.fasterxml.jackson.databind.JsonNode entry : root.path("tables")) {
+            String from = entry.path("from").asText("");
+            String to = entry.path("to").asText("");
+            if ("intermediary".equals(to) && ("official".equals(from) || "mojmap".equals(from))) {
+                candidates.add(entry);
+            }
+        }
+        for (String preferred : java.util.List.of("official", "mojmap")) {
+            java.util.List<com.fasterxml.jackson.databind.JsonNode> picked = candidates.stream()
+                    .filter(entry -> entry.path("from").asText("").equals(preferred))
+                    .filter(entry -> !entry.path("file").asText("").isBlank())
+                    .distinct()
+                    .toList();
+            if (picked.size() != 1) {
+                continue;
+            }
+            com.fasterxml.jackson.databind.JsonNode chosen = picked.get(0);
+            Path table = manifest.getParent().resolve(chosen.path("file").asText());
+            if (!Files.isRegularFile(table)) {
+                throw new Refused(Refusals.MAPPING_TABLE_ABSENT,
+                        "版本目录的清单点了 " + chosen.path("file").asText() + "，文件却不在：" + table);
+            }
+            // 按内容寻址：清单说的 sha256 与文件字节必须一致。版本目录的清单是这一版的唯一自述，
+            // 它和字节对不上时，拿它算出来的每一条「模组要的成员不存在」都会指向模组。
+            String declared = chosen.path("sha256").asText("");
+            if (!declared.isBlank() && !declared.equalsIgnoreCase(sha256Of(table))) {
+                throw new Refused(Refusals.MAPPING_TABLE_SHA_MISMATCH,
+                        table + " 与版本清单 " + manifest + " 登记的不符（清单 " + head(declared) + " vs 实际 "
+                                + head(sha256Of(table)) + "）");
+            }
+            return Optional.of(table);
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * 版本键选出来的那张三列表的**文件位置**：先看版本目录（`libs/version-tables/<版本>/maps/`）。
      *
      * <p>为什么需要它：走 `MappingLibrary` 时只拿到「语义 + 命名空间视图」，拿不到文件路径；
      * 而装配成套投影表必须给一个锚文件（配套表在锚表所在目录里找）。找不到就是 `null`，

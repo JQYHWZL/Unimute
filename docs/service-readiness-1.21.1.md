@@ -10,7 +10,7 @@
 
 | # | 面 | 现状 | 判据（怎么验的 / 证据在哪） | 缺什么才能开 |
 | --- | --- | --- | --- | --- |
-| 1 | **映射表（版本成套）** | **就绪**：三张表在仓（`official-mojmap-intermediary-33d365d0` 8254 类 / 76989 成员、`mojmap-srg-4273cfaa`、`srg-intermediary-a4bc5988`），清单 `libs/version-tables/maps-1.21.1/manifest.json` 按 `version + from/to` 登记；产品**只从给定表所在目录**取成套表（`#939`：删掉全局前缀搜索；声明了版本清单而缺配套时硬拒 `PROJECTION_SET_INCOMPLETE`） | **默认路径实测**（不设 `-Dunimute.mapsDir`，见 §复算 A）打出自我证行：`assemble.note projection-set primary=official-mojmap-intermediary-33d365d0.tiny sha8=33d365d0` | 无（本格已收口）。**但**随加载器发布的 AT 清单按 `AccessTransformerEngine.versionKey()` 选组，该键取 `Versions.minecraft()`（现答 1.20.1）——`1.21.1-forge-52.1.20` 这组在身份表能答 1.21.1 之前**不会被选中**（契约改动归 `主`，且须在引导链先决条件满足之后） |
+| 1 | **映射表（版本成套）** | **就绪**：三张表在仓（`official-mojmap-intermediary-33d365d0` 8254 类 / 76989 成员、`mojmap-srg-4273cfaa`、`srg-intermediary-a4bc5988`），清单 `libs/version-tables/1.21.1/maps/manifest.json` 按 `version + from/to` 登记；产品**只从给定表所在目录**取成套表（`#939`：删掉全局前缀搜索；声明了版本清单而缺配套时硬拒 `PROJECTION_SET_INCOMPLETE`） | **默认路径实测**（不设 `-Dunimute.mapsDir`，见 §复算 A）打出自我证行：`assemble.note projection-set primary=official-mojmap-intermediary-33d365d0.tiny sha8=33d365d0` | 无（本格已收口）。**但**随加载器发布的 AT 清单按 `AccessTransformerEngine.versionKey()` 选组，该键取 `Versions.minecraft()`（现答 1.20.1）——`1.21.1-forge-52.1.20` 这组在身份表能答 1.21.1 之前**不会被选中**（契约改动归 `主`，且须在引导链先决条件满足之后） |
 | 2 | **AT / inline patch 承载面** | **就绪**：**395 / 395**（类级 57 / 字段 116 / 方法 222），`TABLE_GAP=0`、`ABSENT_EVERYWHERE=0`、`SPELLING_UNRESOLVED=0`；补丁面另计 11 类 + 1591 成员 + 569 处 access 放宽 | **默认路径**命令见 §复算 A（不设 `-Dunimute.mapsDir`），产物 `at-surface-1.21.1-9dc171b5.tsv`（与临时拷贝那一发**同一 sha**）；三档读数 `188/206/1 → 188/0/207 → 395/0/0`（缺表 / 缺拼写反查 / 修好后），拼写反查由 `#942` 修 | 无。复核判据固定为 `CARRIED + TABLE_GAP + ABSENT_EVERYWHERE + SPELLING_UNRESOLVED == 395` 且后三项为 0；`AT subject ∩ PATCHED_ONLY_* = 0`，补丁面与 AT 无关 |
 | 3 | **宿主索引** | 两个命名空间各一条：mojmap `1.21.1-52.1.20-mojmap-c5f39228.jar`、intermediary `client-intermediary-4c74a547.jar`（后者 `reproducible: no` + 原因） | `HostJarManifestTest` 三条判据（按内容寻址 / 源 jar 对得上 / 重建不出来就要说）；清单 `libs/version-tables/host-jars.json`（2 条，2231 字节，blob `7d78d247`，与 `1cb24ce9a` 逐字节一致） | 中继那条的输入 `mojmap-intermediary-d858585c.tiny` **不在 `libs/maps/`**，从仓里的输入复现不出来（`reproducible: no` 是有意登记）。补法是 #915 那条三列表路线 |
 | 4 | **profiles（档案目录）** | `libs/version-tables/profiles/1.21.1.json` 存在，但**零读者** | `libs/version-tables/profiles/README.md`「谁在读这份目录」一节：读 `profiles/*.json` 的入口只有 `ProfileSpecs`（classpath `dev/unimute/version/profiles/index.json` 或 `-Dunimute.profiles.dir`），`libs/version-tables/profiles/` 不在 classpath，`build.gradle` 零引用 | 无（这一格本来就不该被当成「可以服务」的信号）。要服务某版本，唯一动作是往 `resources/.../profiles/index.json` 加一行 |
@@ -19,7 +19,7 @@
 
 ## 复算
 
-**A. AT 承载面（第 2 格）** —— **默认路径**（成套表就在 `libs/version-tables/maps-1.21.1/`，不设 `mapsDir`）：
+**A. AT 承载面（第 2 格）** —— **默认路径**（成套表就在 `libs/version-tables/1.21.1/maps/`，不设 `mapsDir`）：
 
 ```bash
 java -Dunimute.repoRoot=$PWD \
@@ -28,7 +28,7 @@ java -Dunimute.repoRoot=$PWD \
   --version 1.21.1 \
   --client  <mojmap 命名的 1.21.1 客户端 jar> \
   --patched <forge-1.21.1-52.1.20-client.jar> \
-  --table   libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny \
+  --table   libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny \
   --at      src/main/resources/dev/unimute/host/at/forge-52.1.20-ca17680a.cfg \
   --out     ~/.capy/work/at-surface-52120
 ```
@@ -69,7 +69,7 @@ grep -rn "version-tables/profiles" --include=*.java --include=*.gradle . | grep 
 
 ```bash
 java -Dunimute.repoRoot=<repo> -cp <classes + runtime libs> dev.unimute.host.LoaderMain \
-  --mappings libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny \
+  --mappings libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny \
   <1.21.1 客户端 jar（mojmap 名）> <jei-1.21.1-neoforge-19.76.1.484.jar>
 ```
 
@@ -110,7 +110,7 @@ tally CAPABILITY_GAP=0 LOADER_SELF_DEFECT=0 LOADER_DEFECT=0 MOD_DEFECT=1 MOD_CON
 | # | 先决条件 | 状态 | 证据 / 阻塞点 |
 | --- | --- | --- | --- |
 | 1 | 1.21.1 的启动配置（别名 json 或 `sandbox-run.sh` 参数） | **阻塞** | 两条路都要一份**当次构建的入口 jar**：`scripts/pcl2-alias.sh` 的 `--entry-jar`、`scripts/sandbox-run.sh` 的 `--entry-jar`。设备上现存的 `~/.capy/work/mc-sandbox/gate-20261216-000933/unimute-entry-59c934b6d.jar` 是 2026-12-16 的旧产物，按本仓「dist 不可信」口径不能当证据。设备已禁止跑构建（CREW 22），所以这一条**要等 CI 产出入口 jar**，或用一次被批准的实机构建 |
-| 2 | `LaunchRequest` 的 `hostJar` / `mappings` 装配 | **成立**（无需改产品代码） | `LaunchRequest.java:33`（`-Dunimute.mappings`）与 `:42`（`-Dunimute.hostJar`）；`scripts/sandbox-run.sh:268` 已逐项注入并逐项校验。产品里**没有**按版本选这套输入的代码（`git grep -ln "host-jars" -- src/main/java` 与 `git grep -ln "maps-1.21.1" -- src/main/java` 都为空）——这是设计：**一个版本一份启动配置**，版本键落在启动器那一层。宿主 jar 按内容核（`LaunchRequest#carriesGameMain` 要 `net/minecraft/client/main/Main.class`），1.21.1 的 mojmap 命名客户端带它 |
+| 2 | `LaunchRequest` 的 `hostJar` / `mappings` 装配 | **成立**（无需改产品代码） | `LaunchRequest.java:33`（`-Dunimute.mappings`）与 `:42`（`-Dunimute.hostJar`）；`scripts/sandbox-run.sh:268` 已逐项注入并逐项校验。**引导产品路径**里没有按版本选这套输入的代码（`git grep -ln "host-jars" -- src/main/java` 为空；`boot/**` 与 `host/**` 都不读版本目录）——这是设计：**一个版本一份启动配置**，版本键落在启动器那一层。按版本目录取映射表的能力在**分析工具**那一侧（`preflight/host/AccessTransformerSurfaceMain#versionDirectoryTable`），不参与启动。宿主 jar 按内容核（`LaunchRequest#carriesGameMain` 要 `net/minecraft/client/main/Main.class`），1.21.1 的 mojmap 命名客户端带它 |
 | 3 | 沙箱按 1.21.1 `--version-json` 解析库/资源/原生集 | **成立** | 用 `--version-json D:/Minecraft/meta/versions/1.21.1-52.1.20/1.21.1-52.1.20.json` 跑 `LoaderMain`：`host-index-library-dedup kept=96 shadowed=278`、`host-index coverage=COMPLETE libs=96 source=client-jar+libraries provenance=present indexed=36658`。**口径如实**：本机唯一的 1.21.1 版本 json 是 Forge profile（`assetIndex=17`，`libraries=171`，`javaVersion=21`；`D:/Minecraft/meta/assets/indexes/17.json` 与 `natives/1.21.1-52.1.20` 都在），所以这套库计数含 Forge 侧条目，不是纯 vanilla 的读数 |
 | 4 | 起一次客户端 | **未做** | 依赖第 1 条；且按 CREW 22，实机启动要 Captain/用户明确批准的那一次 |
 

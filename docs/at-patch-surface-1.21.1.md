@@ -101,7 +101,7 @@ java -cp "$CP" dev.unimute.preflight.host.AccessTransformerSurfaceMain \
   --version 1.21.1 \
   --client  ~/.capy/work/client-libs-flat/client-1.21.1-official.jar \
   --patched ~/.capy/work/client-libs-flat/forge-1.21.1-52.1.20-client.jar \
-  --table   ~/.capy/work/vt/maps-1.21.1/mojmap-intermediary-d858585c.tiny \
+  --table   libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny \
   --at      ~/.capy/work/xv121/jei-1.21.1-neoforge-19.76.1.484.jar \
   --at      ~/.capy/work/xv121/jade.jar \
   --at      ~/.capy/work/xv121/cloth-config-15.0.140-neoforge.jar \

@@ -57,7 +57,7 @@
 
 1. **进程内缓存**：`Versions.snapshot()` 是静态 double-checked 缓存（`Versions.java:123` 起），长跑进程要重启才看得见契约变化；档案侧 `ProfileSpecs.all()` 每调用重读，没有缓存。
 2. **已发布的 dist**：入口 jar 把 `resources/.../profiles/index.json` 打进包里，撤回仓里的文件不会改已发布的包——回滚必须**重发**，否则老包继续对外宣称两版。
-3. **产物清单不必动**：`libs/version-tables/host-jars.json` 与 `libs/version-tables/maps-1.21.1/manifest.json` 是**输入清单**，与「服务面」无关；回滚时保留，下次再开不用重做。同理 `src/main/resources/dev/unimute/host/at/index.txt` 里 `1.21.1-forge-52.1.20` 那一行也**不用删**——它在版本键对不上时不会被选中，是惰性数据。
+3. **产物清单不必动**：`libs/version-tables/host-jars.json` 与 `libs/version-tables/1.21.1/maps/manifest.json` 是**输入清单**，与「服务面」无关；回滚时保留，下次再开不用重做。同理 `src/main/resources/dev/unimute/host/at/index.txt` 里 `1.21.1-forge-52.1.20` 那一行也**不用删**——它在版本键对不上时不会被选中，是惰性数据。
 
 ## 5. 风险：1.21.1 上还没承载的 API 面会以什么形态出现
 
