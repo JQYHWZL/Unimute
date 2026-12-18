@@ -315,6 +315,16 @@ jobs:
               gh run download "$rid" -R "$REPO" -p 'mod-matrix-*' -D "staging/runs/$rid"                 || echo "MATRIX_MERGE_SKIP run=$rid（取不到，记未取到；不拿别的 run 顶）"
             done
           fi
+      # 合并**之前**先对「本 run 的原始分片」断言一次：合并器会把同名重复抹平，
+      # 只在合并后断言就可能让「本 run 里某组有重复产物」这件事消失得无声无息。
+      - name: Assert buckets before merge (this run)
+        run: |
+          set -euo pipefail
+          python3 scripts/mod-matrix-summary.py --dir staging/this --assert-only             --label run --per-group "${{ inputs.mods_per_group }}" --out /dev/null
+
+      - name: Merge runs
+        run: |
+          set -euo pipefail
           python3 scripts/mod-matrix-merge.py --from staging --out matrix
 
       - name: Summarize

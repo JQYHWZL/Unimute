@@ -69,15 +69,26 @@ def artifact_bucket(record_by_group, row):
         if group_verdict == "UNVERIFIED":
             return "DID_NOT_RUN"
         owner = bucket_of(record_by_group.get(row["group"], {}))
-        return "NON_OURS" if owner.startswith("非我方") else "REFUSED_OURS"
+        if owner.startswith("非我方"):
+            return "NON_OURS"
+        if owner == "未分类":
+            return "UNKNOWN_OWNER"
+        return "REFUSED_OURS"
     if verdict in ("DID_NOT_RUN", "UNKNOWN", ""):
         return "DID_NOT_RUN"
+    # 「缺口是债，不是通过」：只要这一件带 gaps，就不是 clean——**不许按 verdict 字符串判**。
+    gaps = row.get("gaps")
     if verdict in ("PASS", "FULLY_EFFECTIVE"):
-        return "PASS(clean)"
+        return "REFUSED_OURS" if (gaps or 0) > 0 else "PASS(clean)"
     if verdict == "PARTIALLY_EFFECTIVE":
         return "REFUSED_OURS"
     owner = bucket_of(record_by_group.get(row["group"], {}))
-    return "NON_OURS" if owner.startswith("非我方") else "REFUSED_OURS"
+    if owner.startswith("非我方"):
+        return "NON_OURS"
+    if owner == "未分类":
+        # 算不清的不许混进「我方债」——那会把「不知道」写成「是我们的错」。
+        return "UNKNOWN_OWNER"
+    return "REFUSED_OURS"
 
 
 def bucket_of(record):
@@ -100,8 +111,13 @@ def bucket_of(record):
 
 
 def load(dir_path):
+    """收结论：**递归**找 `<组号>.json`。
+
+    递归是为了能在「合并之前」直接对着原始分片目录断言一次（每个 artifact 解成
+    `<dir>/mod-matrix-<组>/<组>.json`），而不是只能对着合并后的目录断言。
+    """
     records = []
-    for path in sorted(glob.glob(os.path.join(dir_path, "*.json"))):
+    for path in sorted(glob.glob(os.path.join(dir_path, "**", "*.json"), recursive=True)):
         name = os.path.basename(path)
         # 只认 `<组号>.json`：同目录里还有 `logs/<组号>.fetch.json`（取件报告），
         # 按 `split('.')[0]` 判会把 `0.fetch.json` 当第二条组 0 的结论——
@@ -138,6 +154,9 @@ def main():
     parser.add_argument("--head", default=None)
     parser.add_argument("--seed", default=None)
     parser.add_argument("--per-group", type=int, default=20)
+    parser.add_argument("--assert-only", action="store_true",
+                        help="只跑四桶断言并打一行 `MATRIX_ASSERT <label>=…`，不写报表（合并前后各跑一次用）")
+    parser.add_argument("--label", default="merged", help="断言标签：run（合并前）/ merged（合并后）")
     args = parser.parse_args()
 
     records = load(args.dir)
@@ -165,6 +184,18 @@ def main():
         (record.get("culprit") or {}).get("artifact")
         for record in records if (record.get("culprit") or {}).get("artifact")
     )
+
+    # `--assert-only`：合并前后各断言一次用。判据与报表里那一条是同一条，不另写一份。
+    if args.assert_only:
+        rows = artifact_rows(records, args.per_group)
+        by_group = {record.get("group"): record for record in records}
+        buckets = Counter(artifact_bucket(by_group, row) for row in rows)
+        expected = len(records) * args.per_group
+        total = sum(buckets.values())
+        ok = 1 if total == expected else 0
+        print(f"MATRIX_ASSERT label={args.label} groups={len(records)} buckets-sum={total} "
+              f"expected={expected} ok={ok} buckets={dict(buckets)}")
+        return 0 if ok else 4
 
     versions = sorted({record.get("mc_version") or "1.20.1" for record in records})
     seed = args.seed or (records[0].get("seed") if records else None)
@@ -266,13 +297,13 @@ def main():
     lines.append("")
     lines.append("| 桶 | 件数 |")
     lines.append("| --- | --- |")
-    for name in ("PASS(clean)", "REFUSED_OURS", "NON_OURS", "DID_NOT_RUN"):
+    for name in ("PASS(clean)", "REFUSED_OURS", "NON_OURS", "UNKNOWN_OWNER", "DID_NOT_RUN"):
         lines.append(f"| {name} | {art_buckets.get(name, 0)} |")
     lines.append("")
     total = sum(art_buckets.values())
     if total == expected:
-        lines.append(f"判据 `MATRIX_ASSERT buckets-sum={total} expected={expected} ok=1`（四桶相加 == 组数 × 每组件数）")
-        print(f"MATRIX_ASSERT buckets-sum={total} expected={expected} ok=1")
+        lines.append(f"判据 `MATRIX_ASSERT {args.label}=1 buckets-sum={total} expected={expected}`（五桶相加 == 组数 × 每组件数）")
+        print(f"MATRIX_ASSERT label={args.label} buckets-sum={total} expected={expected} ok=1")
         if fallback_rows:
             lines.append("")
             lines.append(f"其中 **{fallback_rows} 行是组级回退**（这一组在报表写出前就停了，没有逐件判定面）："
@@ -280,7 +311,7 @@ def main():
     else:
         lines.append(f"**判据失败** `MATRIX_ASSERT buckets-sum={total} expected={expected} ok=0`——"
                      "有件没落进任何桶，或取件报告缺件；这一栏不许当通过率的分母")
-        print(f"MATRIX_ASSERT buckets-sum={total} expected={expected} ok=0")
+        print(f"MATRIX_ASSERT label={args.label} buckets-sum={total} expected={expected} ok=0")
     lines.append("")
 
     superseded_path = os.path.join(args.dir, "superseded.json")
