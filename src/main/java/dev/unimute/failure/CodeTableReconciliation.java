@@ -324,6 +324,12 @@ public final class CodeTableReconciliation {
             if (!matcher.find()) {
                 continue;
             }
+            // 台账族（kind=ledger）来自 LedgerCodes，不在这张表的拒绝/缺口常量里对账——
+            // 它由 ledgerSet 那一侧核。把它算进 registered 会让「三张表对不上」天天报，
+            // 而真正的问题（拒绝码表少了一条）就藏在那片噪声里。
+            if (line.contains("\"kind\": \"ledger\"")) {
+                continue;
+            }
             codes.add(matcher.group(1));
             if (line.contains("\"crashMarker\": true")) {
                 report.crashMarked.add(matcher.group(1));
