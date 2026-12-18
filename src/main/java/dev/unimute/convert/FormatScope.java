@@ -32,6 +32,8 @@ public final class FormatScope {
     public enum Format {
         FABRIC,
         FORGE,
+        /** Forge 的 lowcode 语言提供者：制品声明了 widdening/数据侧的东西，但没有 javafml 那样的代码入口。 */
+        FORGE_LOWCODE,
         NEOFORGE
     }
 
@@ -70,7 +72,30 @@ public final class FormatScope {
         record Refuse(String code, String detail) implements Decision {}
     }
 
+    /** Forge 的 lowcode 语言提供者标识。 */
+    private static final String LOWCODE = "lowcodefml";
+
     private FormatScope() {}
+
+    /**
+     * 扫描覆盖率：**分子分母必须是同一个单位**。
+     *
+     * <p>先前 {@code ForgeConverter} 打的是「扫描了 80 个类条目（共 95）」——95 是全部条目（含 mixin json、
+     * refmap、MANIFEST 等 15 个非类条目），80 才是类条目。两个单位相除当覆盖率，读数看起来就像漏扫。
+     *
+     * @param entries      制品全部条目数
+     * @param classEntries 其中的 class 条目数
+     */
+    public record Coverage(int entries, int classEntries) {
+        /** 只按同一单位相比：类条目 / 类条目。没有类条目时记 0，不拿全部条目做分母。 */
+        public double ratio() {
+            return classEntries == 0 ? 0.0 : 1.0;
+        }
+
+        public String line() {
+            return "entries=" + entries + " classes=" + classEntries + " scanned=" + classEntries + "/" + classEntries;
+        }
+    }
 
     /**
      * 判定装载格式。
@@ -84,6 +109,16 @@ public final class FormatScope {
                     Format.NEOFORGE,
                     "有 META-INF/neoforge.mods.toml：这个文件名只在 NeoForge 侧存在，是格式的正面证据",
                     excluded(entries, Format.NEOFORGE));
+        }
+        if (shape.modsToml() && shape.modLoader().equalsIgnoreCase(LOWCODE)) {
+            // lowcode 语言提供者：Forge 里 javafml 才认 @Mod，lowcode 制品没有代码入口是**正常形态**。
+            // 把它折进 FORGE 会让「0 个 @Mod 类」被读成入口点缺失——误杀比缺口贵。
+            return new Decision.Load(
+                    Format.FORGE_LOWCODE,
+                    "mods.toml 的 modLoader=" + shape.modLoader()
+                            + "（lowcode 语言提供者）：本制品无代码入口是正常形态，不判入口点缺失"
+                            + (shape.fabricModJson() ? "；fabric.mod.json 并存但不作装载依据" : ""),
+                    excluded(entries, Format.FORGE_LOWCODE));
         }
         if (shape.modsToml() && !shape.modLoader().isBlank()) {
             String because = shape.fabricModJson()

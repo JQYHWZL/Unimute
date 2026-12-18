@@ -64,4 +64,30 @@ class FormatScopeTest {
         assertEquals("MOD_METADATA_MISSING", refusal.code());
         assertTrue(refusal.detail().contains("modLoader=\"\""), "拒绝要把读到的形态原样交出去：" + refusal.detail());
     }
+
+    @Test
+    void lowcodeJarsHaveNoCodeEntryAndThatIsNormal() {
+        // 与下一条唯一变量是 modLoader：同一份条目、同一个双描述符形态。
+        FormatScope.Decision.Load lowcode = assertInstanceOf(
+                FormatScope.Decision.Load.class,
+                FormatScope.decide(new FormatScope.Shape(true, "lowcodefml", true, 1, false), ENTRIES));
+        assertEquals(FormatScope.Format.FORGE_LOWCODE, lowcode.format(), "lowcode 独立成一档，不折进 FORGE");
+        assertTrue(lowcode.reason().contains("正常形态"), "理由要写明「无代码入口是正常形态」：" + lowcode.reason());
+
+        FormatScope.Decision.Load javafml = assertInstanceOf(
+                FormatScope.Decision.Load.class,
+                FormatScope.decide(new FormatScope.Shape(true, "javafml", true, 1, false), ENTRIES));
+        assertEquals(FormatScope.Format.FORGE, javafml.format(), "javafml 才是要认 @Mod 的那一档");
+    }
+
+    @Test
+    void coverageNeverDividesClassNameByAllEntries() {
+        FormatScope.Coverage mixed = new FormatScope.Coverage(95, 80);
+        assertEquals("entries=95 classes=80 scanned=80/80", mixed.line(),
+                "分母必须是类条目数，不许拿全部条目（含 15 个非类）当分母");
+        assertEquals(1.0, mixed.ratio(), 0.0);
+
+        FormatScope.Coverage onlyClasses = new FormatScope.Coverage(80, 80);
+        assertEquals(1.0, onlyClasses.ratio(), 0.0, "只有类条目的 jar：分子分母相等");
+    }
 }
