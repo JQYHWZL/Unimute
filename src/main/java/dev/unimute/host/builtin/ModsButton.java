@@ -123,6 +123,15 @@ public final class ModsButton {
     /** 名字查不到、按形态兜底命中时留的码：兜底成功也要能查到「这次是猜的」。 */
     public static final String MEMBER_BY_SHAPE = "UI_BUTTON_MEMBER_BY_SHAPE";
 
+    /**
+     * 「退到固定带」这条降级路径的标记。
+     *
+     * <p>为什么必须与正常安装不同形：固定带是「读不到屏幕宽高」时的退路，几何与正常路径完全不同
+     * （`x=8`、贴底那一行）。此前它只打 {@code UI_BUTTON_DIMENSIONS_UNRESOLVED} 就继续，日志里剩下的
+     * 一行与成功安装几乎一样——「按钮在哪、为什么在那」读不出来。**尚未在码表登记**，登记后换成常量引用。
+     */
+    static final String UI_BUTTON_FIXED_BAND = "UI_BUTTON_FIXED_BAND";
+
     /** 证据要读的一个字段读不出来：那一格标 {@code ?}，装配继续——证据读不出来不该让按钮装不上。 */
     public static final String FIELD_UNREADABLE = "UI_MODS_FIELD_UNREADABLE";
     /** 控件的文案成员（{@code class_339#getMessage()}，返回 {@code class_2561}）。 */
@@ -240,6 +249,7 @@ public final class ModsButton {
                 geometry.x(), geometry.y(), geometry.width(), geometry.height());
         invoke(addChild(screen, mods), screen, mods);
         printGeometryReadback(screen, MODS_LABEL, mods);
+        verifyLandedOnScreen(screen, mods, width, height);
         System.out.println("unimute ui mods button x=" + geometry.x() + " y=" + geometry.y()
                 + " w=" + geometry.width() + " h=" + geometry.height()
                 + " screen=" + width + "x" + height + " row=" + row + " anchor=" + anchor
@@ -494,6 +504,8 @@ public final class ModsButton {
             java.util.OptionalInt screenWidth, java.util.OptionalInt screenHeight) {
         int fallbackWidth = screenWidth.orElse(DEFAULT_SCREEN_WIDTH);
         int fallbackHeight = screenHeight.orElse(DEFAULT_SCREEN_HEIGHT);
+        System.out.println(UI_BUTTON_FIXED_BAND + ": 退到固定带（读不到屏幕宽高，几何与正常安装不同）screen="
+                + screen.getClass().getName());
         System.out.println(HostCodes.UI_BUTTON_DIMENSIONS_UNRESOLVED + ": " + screen.getClass().getName()
                 + " 上读不到 width=" + SCREEN_WIDTH_FIELD + " / height=" + SCREEN_HEIGHT_FIELD
                 + "（实际 width=" + (screenWidth.isPresent() ? "measured" : "missing")
@@ -523,6 +535,35 @@ public final class ModsButton {
      */
     // 名字不叫 report：SC008 只许 reportDefect 作为「记码 + 印一行」的汇名，别的名字一出现就是第二个入口，
     // 重写时必然分叉。这里只回读并打印几何，不落码，所以叫回读。
+    /**
+     * 装完后的**回读断言**：从按钮自己身上读回来的几何必须在屏内。
+     *
+     * <p>为什么不能只信入参：入参是我们想放的位置，回读是它真的被放在了哪。`addChild` 之后控件归属
+     * 目标屏幕，任何一步（父级布局、控件自带的最小尺寸）都可能把它挪出去——那正是「装了但看不见」的形态。
+     * 判据取「整块在 0..宽 / 0..高 之内」，越界就打 {@code UI_BUTTON_BUILD_FAILED} 并写明实际矩形，
+     * **不许静默成功**。
+     */
+    private static void verifyLandedOnScreen(Object screen, Object button, int width, int height) {
+        Object x = geometry(button, X_FIELD);
+        Object y = geometry(button, Y_FIELD);
+        Object w = geometry(button, WIDTH_FIELD);
+        Object h = geometry(button, HEIGHT_FIELD);
+        if (!(x instanceof Integer ix) || !(y instanceof Integer iy)
+                || !(w instanceof Integer iw) || !(h instanceof Integer ih)) {
+            System.out.println(HostCodes.UI_BUTTON_BUILD_FAILED + ": 回读几何不是整数，无法判在屏内 screen="
+                    + screen.getClass().getName() + " x=" + x + " y=" + y + " w=" + w + " h=" + h);
+            return;
+        }
+        boolean inside = ix >= 0 && iy >= 0 && ix + iw <= width && iy + ih <= height;
+        System.out.println("unimute ui button inside=" + inside + " rect=" + ix + "," + iy + "," + iw + "x" + ih
+                + " screen=" + width + "x" + height);
+        if (!inside) {
+            System.out.println(HostCodes.UI_BUTTON_BUILD_FAILED + ": 按钮回读矩形落在屏幕外 rect="
+                    + ix + "," + iy + "," + iw + "x" + ih + " screen=" + width + "x" + height
+                    + "——这就是「装了但看不见」，不许当成功");
+        }
+    }
+
     private static void printGeometryReadback(Object screen, String label, Object button) {
         // 打的是四个几何字段本身：x=22760、y=22761、w=22758、h=22759（见 X_FIELD 那段的字节码依据）。
         // 此前这里把 22758/22759 写成 x/y，于是「120x20 的按钮」在日志里读起来像「x=120 y=20」——
