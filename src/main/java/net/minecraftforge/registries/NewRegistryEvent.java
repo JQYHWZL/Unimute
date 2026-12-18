@@ -60,7 +60,10 @@ public class NewRegistryEvent extends Event implements IModBusEvent {
                     + "本加载器在 create 这一行就报，因为之后没有任何地方能再确认它是哪张表");
         }
         IForgeRegistry<V> registry = (IForgeRegistry<V>) (IForgeRegistry<?>)
-                StandaloneForgeRegistry.of(name.toString(), defaultKeyOf(builder));
+                StandaloneForgeRegistry.of(name.toString());
+        // 建表参数里的默认键（上游把 builder.getDefault() 存进表的 defaultKey 字段）。本仓没有那张表对象，
+        // 记进 RegistrationDefaults：getDefaultKey() 与启动摘要那一节读的是同一份数据。
+        dev.unimute.host.RegistrationDefaults.declareByMod(name.toString(), defaultKeyOf(builder));
         if (callback != null) {
             callback.accept(registry);
         }
