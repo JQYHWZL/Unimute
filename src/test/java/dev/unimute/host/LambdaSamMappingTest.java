@@ -3,10 +3,8 @@ package dev.unimute.host;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,10 +31,8 @@ import org.objectweb.asm.Type;
  */
 class LambdaSamMappingTest {
 
-    private static final Path CLIENT_JAR = Path.of(
-            "D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar");
-    private static final Path MAPPINGS = Path.of(
-            "C:/Users/Administrator/.capy/work/host-jar/maps/intermediary/mappings/mappings.tiny");
+    private static final Path CLIENT_JAR = RealHostInputs.clientJar();
+    private static final Path MAPPINGS = RealHostInputs.mappings();
     private static final String LAMBDA_METAFACTORY = "java/lang/invoke/LambdaMetafactory";
 
     /** 扫多少个含 lambda 的类：真实 jar 里足够多，几十个就够证明判据而不是抽样运气。 */
@@ -186,8 +182,8 @@ class LambdaSamMappingTest {
     }
 
     private static void assumeRealJar() {
-        assumeTrue(Files.isRegularFile(CLIENT_JAR) && Files.isRegularFile(MAPPINGS),
-                "本机缺少真实客户端 jar 或映射表，跳过（这条是验收项，不许在这里假装通过）");
+        // 缺输入不跳过：跳过会让这条判据在任何没有输入的机器上重新变成「没跑」（UNIM-204 G-2）。
+        RealHostInputs.require();
     }
 
     /** 一条调用点：在哪个方法里、调用点名、它实现的接口、SAM 的描述符、引导方法 owner。 */

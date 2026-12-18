@@ -4,10 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -25,12 +23,9 @@ import org.junit.jupiter.api.Test;
  */
 class UnsupportedShimBoundaryTest {
 
-    private static final Path CLIENT_JAR = Path.of(
-            "D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar");
-    private static final Path MAPPINGS = Path.of(
-            "C:/Users/Administrator/.capy/work/host-jar/maps/intermediary/mappings/mappings.tiny");
-    private static final Path MIXIN_JAR = Path.of(
-            "D:/Minecraft/meta/libraries/org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar");
+    private static final Path CLIENT_JAR = RealHostInputs.clientJar();
+    private static final Path MAPPINGS = RealHostInputs.mappings();
+    private static final Path MIXIN_JAR = RealHostInputs.mixinJar();
 
     private static final String TWEAKER = "org.spongepowered.asm.launch.MixinTweaker";
     private static final String MIXIN_ANNOTATION = "org.spongepowered.asm.mixin.Mixin";
@@ -65,8 +60,7 @@ class UnsupportedShimBoundaryTest {
     }
 
     private static void assumeRealJars() {
-        assumeTrue(
-                Files.isRegularFile(CLIENT_JAR) && Files.isRegularFile(MAPPINGS) && Files.isRegularFile(MIXIN_JAR),
-                "本机缺少客户端 jar / 映射表 / 混入包，跳过（这条是验收项，不许在这里假装通过）");
+        // 缺输入不跳过：跳过会让这条判据在任何没有输入的机器上重新变成「没跑」（UNIM-204 G-2）。
+        RealHostInputs.requireWithMixin();
     }
 }
