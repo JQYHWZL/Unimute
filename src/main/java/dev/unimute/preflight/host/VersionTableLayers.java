@@ -90,7 +90,7 @@ public final class VersionTableLayers {
         for (Path directory : layerDirectories(partition, category)) {
             String layer = directory.equals(LEGACY)
                     ? "libs/maps"
-                    : ROOT.relativize(directory).toString().replace('\\', '/');
+                    : ROOT.relativize(directory).toString().replace(java.io.File.separatorChar, '/');
             List<Path> hits = listByPrefix(directory, prefix);
             if (hits.isEmpty()) {
                 missing.add(layer);
