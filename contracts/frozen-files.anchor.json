@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "32e2c7b3dcce5497110a3c8966ec17c498b0b287a837e0392442019958af33a0",
+  "sha256" : "df1f1c7dd3d22c54eade73d15bb3504e4bb8404452573acc26aeb80fa654c6b1",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "CLS-016 第三族接进对账：变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 让「导出码都能在 CodeLabels 查到」这条按族收窄——台账码的来源是 LedgerCodes（由 kind=ledger 那条判据核），不在 CodeLabels 里；配套把 CodeTableReconciliation 的码表读取跳过 kind=ledger 的条目（该文件在 failure/ 下，不在冻结根）。台账码若算进拒绝码表，三表对账会天天报，真问题就藏在噪声里。新增 0、变更 1、移除 0。",
-  "chainVersion" : "1.2.430"
+  "lastChangeReason" : "CLS-016 用例改名记账：变更 contracts/test-ratchet.json——dev/unimute/inject/patch 里登记的 entriesAreSortedAndTargetsAreUnique 改名为 entriesAreSortedByTargetAndDeclaredByAndThePairIsUnique，并新增 theSameMemberMayNotAppearAcrossTwoRowsOfOneTarget（跨行重复的反例：唯一性键放宽后重复可以靠拆行躲开）。旧名不留：它编码的「一个目标类只能有一行」正是要废掉的那条不变量；同一意图由新用例与那条反例表达。新增 0、变更 1、移除 0。",
+  "chainVersion" : "1.2.431"
 }

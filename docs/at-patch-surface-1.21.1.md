@@ -82,12 +82,14 @@
 ## 五、这一面还不能回答什么（如实登记）
 
 - **Forge 52.1.20 自带的 widening 集没有随仓**：`src/main/resources/dev/unimute/host/at/index.txt` 里只有
-  `forge-47.4.28.cfg`。1.21.1 上「模组假设 Forge 那批 widening 已生效」这一格因此**没有数据**，
-  运行时会是 `ACCESS_TRANSFORMER_SOURCE_MISSING`。补法是把 Forge 52.1.20 的那份 cfg 按同一形状入仓。
+  `forge-47.4.28.cfg`。这一格缺数据的后果**不是**一条 `ACCESS_TRANSFORMER_SOURCE_MISSING`，见 §八。
 - **嵌套 jar 里的 AT 没读**：本次三件输入 `nested.skipped=0`；真有 JiJ 时会计数并进自述
   （`source.at.nested.skipped`），不静默。要读嵌套，得先把嵌套也在制品里的条目扫进来。
 - **补丁面只按「原版 vs 补丁后」两份客户端量**：它回答「模组假设存在的成员在原版里有没有」，
   不回答「我们装配通道已经补到哪一步」——后者归装配通道的台账。
+- **本工具只装 `mojmap → intermediary` 一张表**：SRG 名的规则（`m_10595_` 这类）一律落 `TABLE_GAP`。
+  运行期解析器同时装 `srg → intermediary`，所以「表翻不过去」这一栏在补齐 SRG 表之前，
+  不能直接读成「这个版本的规则全都失效」。
 
 ## 六、复现
 
@@ -126,3 +128,75 @@ java -cp "$CP" dev.unimute.preflight.host.AccessTransformerSurfaceMain \
 | `written` | cfg 原文行 | 拒绝时贴原文 |
 | `origin` | 哪个 jar 的哪份 cfg / `patched-jar` | 追到来源 |
 | `reason` | 人话 | 回答「这条为什么被拒」 |
+
+## 八、Forge widening 集：1.21.1 缺的那一格，与入仓的三个前置
+
+`src/main/resources/dev/unimute/host/at/` 下的 `*.cfg` 取自 Forge universal jar 的
+`META-INF/accesstransformer.cfg`，按 **LGPL 2.1** 随附（上游 jar 内 `LICENSE.txt` 原话：
+"Unless noted below, Minecraft Forge, Forge Mod Loader, and all parts herein are licensed under the terms of
+the LGPL 2.1"）。随仓只放这份清单与它的来源自述，**不放许可全文**。
+
+### 8.1 1.21.1 那份的确切来源
+
+| 项 | 值 |
+| --- | --- |
+| 坐标 | `net.minecraftforge:forge:1.21.1-52.1.20:universal` |
+| URL | `https://maven.minecraftforge.net/net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-universal.jar` |
+| jar sha256 | `aab8963864486381c1db99e2508e57baca3914c17b9ded66d264d9c5289e864c` |
+| 条目 | `META-INF/accesstransformer.cfg`，sha256 `ca17680a38ebd7503d49ccc6fa8bd0c626e87895efc0314be43dc5486a760468` |
+| 规模 | 48981 字节 / 405 行 / 395 条规则（57 类级 + 338 成员级，其中 207 条成员写的是 SRG 名） |
+
+### 8.2 缺这一格时今天**不**报 `SOURCE_MISSING`
+
+`ACCESS_TRANSFORMER_SOURCE_MISSING`（Owner=`LOADER_DEBT`、clause CLS-006、玩家文案「游戏可以继续，
+部分功能可能出错」）只在两种情形产出：`index.txt` 读不到，或 `index.txt` 点名的文件不在 classpath。
+结局是**记缺口 + 继续加载**，`--strict` 下由入口统一中止——**不是拒绝**。
+
+1.21.1 上实际发生的是另一种：`index.txt` 里唯一那份是 47.4.28，引擎拿 1.21.1 的表去投影 1.20.1 的规则，
+落不上的**每条规则各产一条** `ACCESS_TRANSFORMER_TARGET_ABSENT`，同时 Forge widening 静默缺。实测：
+
+```
+47.4.28 的 457 条 @1.21.1：151 承载 / 282 表翻不过去 / 24 两份字节里都没有
+52.1.20 的 395 条 @1.21.1：188 承载 / 206 表翻不过去 / 1  两份字节里都没有
+```
+
+**判据写清**：缺数据 → 缺口（`SOURCE_MISSING`，继续）；规则翻不过去 → 缺口（`TARGET_ABSENT`，继续）；
+两者的共同后果是模组撞 `IllegalAccessError` 而报错指向它自己。只有 `--strict` 才把它变成中止。
+
+### 8.3 三个前置，顺序不许反
+
+1. **A（代码）**：`AccessTransformerEngine.install(mappings, jars, hostClasses)` **没有版本参数**，
+   `index.txt` 是扁平清单、无版本键。cfg 先落进去 = 两个版本的 widening 每次启动一起加载，
+   1.20.1 的规则会去打 1.21.1 的表。必须先做「按版本选集合」。
+2. **B（数据）**：只入 cfg 只到 **188/395**。206 条是 SRG 名，要 1.21.1 的 `srg → intermediary` 表
+   （`libs/maps/manifest.json` 目前只有 1.20.1 的那几张）。
+3. **C（数据）**：cfg + `.properties` 自述 + `index.txt` 一行。
+
+反序没有意义：cfg 先落而选择逻辑仍扁平，等于给 1.20.1 加 395 条注定判缺口的声明。
+
+### 8.4 抽取与对账（`docs/at-assets/extract-forge-at.sh`）
+
+```bash
+# 有 jar 的机器上：抽出来的 cfg 与 jar 内条目**字节一致**（不加头注释），名字取 entry sha256 前 8 位
+bash docs/at-assets/extract-forge-at.sh extract \
+  <forge-<mc>-<loader>-universal.jar> 1.21.1 52.1.20 <out-dir>
+
+# 不需要 jar（CI 走这条）：核对仓里那份与自述是否自洽
+bash docs/at-assets/extract-forge-at.sh verify src/main/resources/dev/unimute/host/at/forge-52.1.20-ca17680a.properties
+
+# 独立第三人对账（与脚本无关的一条命令）
+unzip -p <universal.jar> META-INF/accesstransformer.cfg | sha256sum
+```
+
+自述十一项：`file` / `file.sha256` / `upstream.artifact` / `upstream.url` / `upstream.jar.sha256` /
+`upstream.entry` / `upstream.entry.sha256` / `upstream.entry.bytes` / `upstream.entry.rules` /
+`license` / `generator`。`verify` 的判据是 `file.sha256 == sha256(文件) == upstream.entry.sha256`，
+外加字节数与规则条数一致——**「字节一致」是这套名字能自证的前提**，所以抽取时不许加头注释。
+
+两条与既有那份 47.4.28 有关的事实（不改它，只记着）：
+
+- 我们仓里那份 `forge-47.4.28.cfg` 是「上游正文 + 12 行头注释」，正文与上游**逐行相同**（457 条），
+  但头注释里写「468 条 widening」，与实测差 11；它也无法满足「文件 sha == entry sha」这条核对。
+  新那份按 §8.4 的形态落，就不会再有这两个问题。
+- 头注释里那一行 `sha256: 9a6e4341…` 是 **jar** 的摘要，不是 entry 的（entry 是 `4893ed49…`）。
+  自述把两者分开写（`upstream.jar.sha256` / `upstream.entry.sha256`），就是为了让「拿哪个 sha 对账」不再靠读注释。
