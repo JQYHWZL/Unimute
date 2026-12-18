@@ -74,7 +74,7 @@ class EarlyVersionTextAsciiTest {
     @Test
     void theSeparatorThatBrokeTheLaunchIsStillRejectedByTheGate() {
         // 事故原文（含 U+00B7）。闸门必须仍然拒它——否则「早期只许 ASCII」这条就被这次修复悄悄放宽了。
-        String asRefused = "Unimute 0.0.0-unversioned (1.20.1)  \u00B7 no packaged version or build stamp";
+        String asRefused = "Unimute 0.0.0-unversioned (1.20.1) \u00B7 no packaged version or build stamp";
         assertThrows(IllegalStateException.class,
                 () -> SplashText.requireAscii("加载屏纹理版本串", asRefused),
                 "闸门放过了含中点的版本串——那不是修复，是把判据挪开了");
