@@ -10,7 +10,11 @@ import java.lang.annotation.Target;
  * 未实现的元素（{@code slice}、{@code require}、{@code expect}、{@code locals}、{@code id}、{@code remap}）
  * 由 {@code dev.unimute.inject.InjectParser} 显式拒绝，而不是静默忽略——「带着不生效的注解」比「拒绝」危险。
  */
-@Retention(RetentionPolicy.CLASS)
+// 保留期必须是 RUNTIME（上游就是 RUNTIME）。写成 CLASS 时，模组用反射
+// Class#getAnnotation(Inject.class) 读到的是 null ——「自建注入清单」那类路径会把带注解的处理器
+// 判成「没有注解」而静默不注入；而走 ASM 读 CLASS 依然读得到，两条路径一个看得见一个看不见，
+// 这正是这个错长期没被发现的原因。由 reports/upstream-static-audit.md 与 MixinAnnotationRetentionTest 钉住。
+@Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
 public @interface Inject {
 

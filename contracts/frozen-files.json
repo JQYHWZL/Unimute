@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.425",
+  "frozenVersion" : "1.2.426",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "CLS-016 测试面棘轮随 #843 下调：变更 contracts/test-ratchet.json——dev/unimute/host/patch 的 ForgeCapabilityMembersTest 整体移除，它的四条断言（theFourRecipesLandOnTheTwoRootClassesAndNothingElse、aSecondPatchOnAnAlreadyPatchedClassIsRefused、bothPatchesSurviveOneInstallAndTheCapabilityOneSurvivesAlone、anEmptyPatchListInstallsNothingSoVanillaBytesStayUntouched）随之消失，去向不是丢账：能力配方并进 ForgeVanillaPatchTable 之后，配方与根类的对应落在 CapabilityRecipesSourceTest#theMirrorAndTheProductTablePickTheSameRows，空补丁列表不动原版字节落在 CapabilityPatchByteShapeTest#zeroModsInstallNothingAndTheVanillaBytesComeBackUntouched，重复安装与本例存活落在 ItemStackCapabilityMemberTest 与 HostPatchDumpTest 的既有四例；同笔按生成器实测登记 #873 与 #875 已合入的新用例名与文件数。新增 0、变更 1、移除 0。",
+    "reason" : "CLS-016 新码连带的两道登记闸：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 把 HOST_INDEX_TARGET_ABSENT 补进独立清单（那张清单不与枚举同源，正是它有用的原因），变更 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java 按规矩把「登记先于产出」钉住并写明撤钉条件——产出点是 187 的投影校验，落地即撤。新增 0、变更 2、移除 0。",
     "added" : [ ],
-    "changed" : [ "contracts/test-ratchet.json（080714c73bfe3667371281eb62817b61fcfe586fb4ddbe79d203dfb48cbeebce → 167e644280b68d647fa3246e6ac95dbe8ca2d85b11fd2a38ee2586f6b2f5b66a）" ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（0eb18564a81089edec548e5cea140f1b0d9394dc1b97d749d7d6493903c912da → bf6f50fac692be7d416dd8e0d9213db715006944b5a4b1b79c23f608d44a6bd9）", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java（49078a53aa5e9da6f5b419cb3f58ff5097eb8c657f071abac975fe1339ed6363 → 612bf5814cfe4683913e50eab5d1e25c6c6a82ff08d1d256936495ab379a1cf6）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2038,6 +2038,11 @@
     "added" : [ ],
     "changed" : [ "contracts/test-ratchet.json（080714c73bfe3667371281eb62817b61fcfe586fb4ddbe79d203dfb48cbeebce → 167e644280b68d647fa3246e6ac95dbe8ca2d85b11fd2a38ee2586f6b2f5b66a）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "CLS-016 新码连带的两道登记闸：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 把 HOST_INDEX_TARGET_ABSENT 补进独立清单（那张清单不与枚举同源，正是它有用的原因），变更 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java 按规矩把「登记先于产出」钉住并写明撤钉条件——产出点是 187 的投影校验，落地即撤。新增 0、变更 2、移除 0。",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（0eb18564a81089edec548e5cea140f1b0d9394dc1b97d749d7d6493903c912da → bf6f50fac692be7d416dd8e0d9213db715006944b5a4b1b79c23f608d44a6bd9）", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java（49078a53aa5e9da6f5b419cb3f58ff5097eb8c657f071abac975fe1339ed6363 → 612bf5814cfe4683913e50eab5d1e25c6c6a82ff08d1d256936495ab379a1cf6）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2544,6 +2549,7 @@
     "src/test/java/dev/unimute/inject/ExpectZeroCountTest.java" : [ "expectZeroWithOneMatchIsRefused", "noExpectOnTheSameFixtureIsApplied" ],
     "src/test/java/dev/unimute/inject/HostLoaderDeliveryTest.java" : [ "absentLoaderIsDeliveredAsNullAndNotReplacedByTheContextLoader", "sinkReceivesTheExactSameLoaderInstance", "targetsWithoutLoaderSaySoInsteadOfPretending" ],
     "src/test/java/dev/unimute/inject/HostMembersCoverageTest.java" : [ "aHoleInTheSuperChainTurnsAPositiveAbsenceIntoOurOwnGap", "memberDeclaredOnTheClassItselfIsFound", "method", "missingClassBytecodeIsOurOwnCoverageGap", "wholeChainReadAndMemberAbsentIsAPositiveAbsence" ],
+    "src/test/java/dev/unimute/inject/InitSelectorExpansionTest.java" : [ "aBareInitSelectorExpandsToTheClassesOwnConstructorsOnly", "aClassWithoutAnyConstructorIsStillRefusedWithItsCode", "describe", "writeConstructor" ],
     "src/test/java/dev/unimute/inject/InjectConstantPointEngineTest.java" : [ "argsOnAHeadPointAreRecordedAsAGapNotRefused", "expandZeroConditionsIsRefusedBecauseWeOnlyMatchExplicitConstantInstructions", "indexOfHandler", "landsBeforeTheConstantTheDiscriminatorSelects", "method", "missingDiscriminatorIsRefusedInsteadOfMatchingEverything", "ordinalCountsOnlyMatchingInstructionSoTheSecondConstantIsTheTarget", "shiftBeforeMovesTheLandingOneInstructionEarlier", "sliceEndpointConstantBoundsTheSearchWindow", "twoDiscriminatorsAreRefusedLikeUpstream" ],
     "src/test/java/dev/unimute/inject/InjectCountElementsTest.java" : [ "allowBelowOneIsIgnoredInsteadOfBeingAnUpperBound", "expectMinusOneMeansUseTheConfigAndIsAccepted", "oneElementWithARealValueStillProducesItsBound", "requireBelowMinusOneIsStillRefused", "requireMinusOneMeansUseTheConfigAndIsAccepted" ],
     "src/test/java/dev/unimute/inject/InjectionDetailsTest.java" : [ "emptyLedgerIsUnknownNotEverythingApplied", "everyLedgerRowBecomesItsOwnReportRow", "locatedRowKeepsItsCodeAndSaysWhyItDidNotLand", "refusalWithoutCodeIsAnErrorInsteadOfAPass", "skippedOptionalTargetIsReportedAsSkipped" ],
@@ -2759,6 +2765,7 @@
     "src/test/java/dev/unimute/preflight/version/ConflictScanTest.java" : [ "aDeclarationThatContradictsTheSymbolsIsAConflict", "bothVersionsAreNeededSoNoSingleVersionCanSatisfyIt", "missingTheSameClassEverywhereIsNotAConflict", "oneVersionCoversEverythingSoThereIsNoConflict" ],
     "src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java" : [ "fetchScriptGeneratesIntoTheBuildDirectoryNotTheShippedOne", "generatedTableIsReadableThroughItsExplicitPath", "shippedDirectoryHasNoFileForAnEntryDeclaredAbsent" ],
     "src/test/java/dev/unimute/preflight/version/FixtureJars.java" : [ "name" ],
+    "src/test/java/dev/unimute/preflight/version/LoaderVersionLineMatchesProfileTest.java" : [ "aLoaderWithoutACodedLineListSaysSoInsteadOfInventingOne", "assertOneOf", "canonical", "everyProfileLineIsAnsweredTheSameByTheLoaderSide", "theHumanReadableLineListComesFromTheSameTable", "theLoaderSideKnowsNoLineTheProfileDoesNot", "thePrintedLineIsPinnedToTheKnownShapesAndNoThirdOne" ],
     "src/test/java/dev/unimute/preflight/version/ProfileSpecsLoaderLinesTest.java" : [ "aBrokenKnownLineIsRefusedInsteadOfBecomingAnEmptyDefault", "clearOverride", "declaredButEmptyIsNotTheSameAsNotDeclared", "forgeAndNeoForgeLinesComeFromTheProfileNotFromCode", "noVersionLiteralLivesInTheVersionCodePaths", "profilesExposeEveryLoadedVersionKeyedByVersion", "theOnlyPieceOfDebtLeftInMappingProfileIsTheOne176IsRemoving", "theUnionEntryPointIsWhatVersionsShouldRead" ],
     "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java" : [ "addingAVersionIsAFileAndAnIndexLineNotACodeChange", "clearOverride", "indexPointingAVersionAtAnotherVersionsSpecIsRejected", "removingTheSpecIsAMissingProfileNotAFallbackToSomeOtherVersion" ],
     "src/test/java/dev/unimute/preflight/version/RenamesTest.java" : [ "aFullyRenamedClassIsMatchedByItsMemberSurface", "aRelocatedClassIsOneCandidateWithThePackageAsEvidence", "aSmallSurfaceIsNotEnoughEvidence", "libraryClassesOutsideMemberCoverageAreNotCandidates", "theRelationHasADirection", "twoCandidatesLeaveThePairUnprovenInsteadOfPickingOne" ],
@@ -3150,7 +3157,7 @@
     "sha256" : "a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java",
-    "sha256" : "0eb18564a81089edec548e5cea140f1b0d9394dc1b97d749d7d6493903c912da"
+    "sha256" : "bf6f50fac692be7d416dd8e0d9213db715006944b5a4b1b79c23f608d44a6bd9"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapOwnershipTest.java",
     "sha256" : "c758e93966b3b34bd0d3e66fff7ad50d1bf98fd8131319155f66a33e3dd1e47f"
@@ -3213,7 +3220,7 @@
     "sha256" : "0d8c69e9c7e2ad07159c0aa25454ad5b58384be6ad6cdd7095a8bde0d811156f"
   }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java",
-    "sha256" : "49078a53aa5e9da6f5b419cb3f58ff5097eb8c657f071abac975fe1339ed6363"
+    "sha256" : "612bf5814cfe4683913e50eab5d1e25c6c6a82ff08d1d256936495ab379a1cf6"
   }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalTallyEventCodeInvariantTest.java",
     "sha256" : "d173408316b972ba9536ffe2339c4abd287dfc41eaf9e7d9eef844df074ecbbf"
