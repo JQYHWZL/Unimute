@@ -4440,5 +4440,17 @@
     "changed" : [ "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java" ],
     "removed" : [ ],
     "reason" : "CLS-016 导出器加台账族：变更 src/main/java/dev/unimute/contract/RefusalCodesExport.java（kind 三取一 refusal/gap/ledger，台账族无 category 与 clause、说明写在 detail，reportVersion 1→2，新增 overlap.ledgerAlsoLabelled 列出七个跨族码）；变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（旧断言「每条都带五个字段且 kind 只有两种」→ 新断言「按族验字段集，台账族禁 category/clause/zh_hint、必须有 detail」，并新增三族分开筛的判据）；变更 src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java（旧断言「所有条目的 zh_hint 都必须第三方口吻」→ 新断言「只有玩家读到的那一族必须有 zh_hint，台账族必须有 detail 且等于 LedgerCodes.describe 的原文」——扫描域按字段名划，不在闸门里加例外）。新增 0、变更 3、移除 0。"
+  }, {
+    "seq" : 403,
+    "version" : "1.2.430",
+    "manifestSha256" : "32e2c7b3dcce5497110a3c8966ec17c498b0b287a837e0392442019958af33a0",
+    "anchorSha256" : "720ee01520f826a81db0814b3ca7a4bce763c8af8a79308bfc536800a6417aa1",
+    "previousEntrySha256" : "49bd13674e33a96f30fdc36a2b626c8bbc087b9315ed0abc8c8c3346cb251a97",
+    "commit" : "a992c86a3c7a3109656400f03a1606e976f23a13",
+    "parentCommit" : "1cb24ce9aaf01c581b75922d62464cfdbc61d7c8",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java" ],
+    "removed" : [ ],
+    "reason" : "CLS-016 第三族接进对账：变更 src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 让「导出码都能在 CodeLabels 查到」这条按族收窄——台账码的来源是 LedgerCodes（由 kind=ledger 那条判据核），不在 CodeLabels 里；配套把 CodeTableReconciliation 的码表读取跳过 kind=ledger 的条目（该文件在 failure/ 下，不在冻结根）。台账码若算进拒绝码表，三表对账会天天报，真问题就藏在噪声里。新增 0、变更 1、移除 0。"
   } ]
 }

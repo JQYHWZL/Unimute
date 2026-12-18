@@ -46,6 +46,10 @@ class RefusalCodesExportTest {
     void everyExportedCodeResolvesInTheTable() throws Exception {
         Set<String> extra = new TreeSet<>();
         for (String code : exportedCodes()) {
+            // 台账族的来源是 LedgerCodes，本来就不在 CodeLabels 里；它们由 kind=ledger 那条判据核。
+            if (LedgerCodes.isLedgerCode(code)) {
+                continue;
+            }
             if (CodeLabels.of(code).isEmpty()) {
                 extra.add(code);
             }
