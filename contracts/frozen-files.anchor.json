@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "e7dc5ad5bfbf9f9c5ae62fc1d55113c0c5d130254ad7a82005696aa1e4492a21",
+  "sha256" : "3f8fc097b3134f837591d6df6606cb2eec8beb67627b516dde09c2ea22d5a60a",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "CLS-016 修正棘轮的计数口径：变更 contracts/test-ratchet.json 让包的文件数按包内直接文件计（原实现按前缀递归，父包把子包的文件也数进来：host 登记 241 而实测 205、preflight 登记 109 而实测 12，棘轮红的时候还会说登记的名字都在）；变更 src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java 让计数不再跳过逐字节冻结的包。新增 0、变更 2、移除 0。",
-  "chainVersion" : "1.2.422"
+  "lastChangeReason" : "CLS-016 测试面收窄：变更 src/main/java/dev/unimute/contract/ContractFreezer.java 让 hashTree 与 coveredByRoots 按 TestFreezeSurface 的划分处理 src/test（判据本体与证据夹具仍逐字节冻，其余交给 contracts/test-ratchet.json 的包级棘轮），变更 src/test/java/dev/unimute/contract/GateSelfProofTest.java 与 src/test/java/dev/unimute/contract/RecordImmutabilityTest.java 的样本仓库补上棘轮登记、并把「删一个受保护文件要删除声明」的样本改成冻结侧的证据夹具、新增一条两个分支各有断言的自证用例，变更 src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java 补上「前缀规则集合 == 清单里 src/test 条目」的相等断言；新增 records/round19/removal-1911.json 逐条声明 704 个棘轮侧文件离开清单。新增 1、变更 4、移除 704。",
+  "chainVersion" : "1.2.423"
 }

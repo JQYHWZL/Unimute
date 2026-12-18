@@ -131,6 +131,15 @@ class RecordImmutabilityTest {
                     void sampleCase() {}
                 }
                 """);
+        // 测试面划分（第十轮）：src/test 只有判据本体与证据夹具逐字节冻，其余靠包级棘轮守。
+        // 样本仓库必须登记，否则 SampleTest 会落进「第四种状态」而被 hashTree 拒绝。
+        Files.writeString(repository.resolve(TestFreezeSurface.RATCHET_PATH), """
+                {
+                  "version": 1,
+                  "generation": {"files": 1, "packages": 1, "testMethods": 1},
+                  "packages": {"dev/unimute": {"files": 1, "tests": ["sampleCase"]}}
+                }
+                """);
         Files.writeString(repository.resolve("records/round2/monitoring-2001.json"), """
                 {
                   "recordType": "MONITORING",
