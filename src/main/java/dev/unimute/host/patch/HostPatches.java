@@ -75,7 +75,6 @@ public final class HostPatches {
             HostPatchDump.recordNone();
             return;
         }
-        patches.add(new ForgeCapabilityMembers());
         patches.add(new ForgePatchMembers(ForgePatchMembers.bundledDonors()));
         StaticMemberPatch.install(patches);
         System.out.println("static-member-patch installed classes=" + StaticMemberPatch.targetCount()

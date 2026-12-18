@@ -56,7 +56,13 @@ class DonorMapCoverageTest {
     @Test
     void aMissingRowIsNamedWithItsTargetClassInsteadOfBeingSkipped() {
         Map<String, String> map = new LinkedHashMap<>(ForgePatchMembers.parseDonorMap(REAL_SHAPED_MAP));
-        String dropped = ForgeVanillaPatchTable.entries().get(0).donorClass();
+        // 夹具取样：补丁表按目标类排序，首行可能是**程序化 donor**（那几行本来就不该出现在名表里，
+        // 见 ForgePatchMembers.coverageProblems），删它只会验到「正确跳过」。所以要挑第一条真正来自名表的行。
+        ForgeVanillaPatchTable.Entry sampled = ForgeVanillaPatchTable.entries().stream()
+                .filter(entry -> ProgrammaticDonors.bytes(entry.donorClass()).isEmpty())
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("补丁表里没有任何一行来自 donor 名表：这条用例的前提没了"));
+        String dropped = sampled.donorClass();
         map.remove(dropped);
 
         List<String> problems = ForgePatchMembers.coverageProblems(map);
@@ -64,7 +70,7 @@ class DonorMapCoverageTest {
         assertEquals(1, problems.size(), "少一行就只该报一行，多报说明判据在数别的东西: " + problems);
         assertTrue(problems.get(0).contains(dropped),
                 "缺的那一行必须点名它是哪一份 donor，否则读日志的人不知道补哪个: " + problems);
-        assertTrue(problems.get(0).contains(ForgeVanillaPatchTable.entries().get(0).targetClass()),
+        assertTrue(problems.get(0).contains(sampled.targetClass()),
                 "同时要说清它补的是哪个原版类: " + problems);
     }
 

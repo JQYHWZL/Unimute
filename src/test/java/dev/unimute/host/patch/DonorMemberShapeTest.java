@@ -196,7 +196,8 @@ class DonorMemberShapeTest {
     void descriptorTableSeesBothMethodsAndFields() {
         byte[] donor = donorWith("probe/Donor", "value", "I", "call", "()V");
         var members = ForgePatchMembers.memberDescriptors(donor);
-        assertTrue(members.containsKey("value"), "字段要读出来: " + members);
-        assertTrue(members.containsKey("call"), "方法要读出来: " + members);
+        // 键是「名字+描述符」：同一份 donor 里同名重载必须能分开，否则形态诊断会把两条重载配错对。
+        assertTrue(members.containsKey("valueI"), "字段要读出来: " + members);
+        assertTrue(members.containsKey("call()V"), "方法要读出来: " + members);
     }
 }

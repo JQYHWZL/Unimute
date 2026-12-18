@@ -18,7 +18,7 @@ import org.objectweb.asm.Opcodes;
 /**
  * 补出来的字节**能不能被 JVM 接受**——不是「成员在不在」。
  *
- * <p>为什么要有这一条：`ForgeCapabilityMembersTest` 判的是 `(类, 名, 描述符)` 三元长上去了没有，而
+ * <p>为什么要有这一条：`CapabilityRecipesTest` 判的是 `(类, 名, 描述符)` 三元长上去了没有，而
  * `ClassWriter(0)`（`COMPUTE_NONE`）会把 `visitMaxs` 的两个数**原样写进字节**。2026-12-17 的候选就是
  * 1 参重载写了 `max_locals=1`（实例方法只留了一个字，装不下 `this` + 那一个参数），四条配方全在、
  * 三元全对，而零模组装载时 JVM 在 `defineClass` 里直接
@@ -26,17 +26,16 @@ import org.objectweb.asm.Opcodes;
  * ——一个类都定义不出来。成员表看不见这件事，只有「真的定义一次」看得见。
  *
  * <p>两条判据各自独立：①`max_locals` 按 JVMS 2.6.1 从 access + 描述符**在用例里另算一遍**（不调产品的
- * {@link ForgeCapabilityMembers#maxLocals}，否则只是把实现抄成断言）；②把补出来的字节交给一个干净的
+ * {@link CapabilityRecipes#maxLocals}，否则只是把实现抄成断言）；②把补出来的字节交给一个干净的
  * loader 定义一次，异常就是失败。
  */
 class CapabilityPatchByteShapeTest {
 
     @Test
     void everyRecipeDeclaresEnoughLocalsForThisPlusItsArguments() {
-        ForgeCapabilityMembers patch = new ForgeCapabilityMembers();
 
-        for (String root : List.of(ForgeCapabilityMembers.BLOCK_ENTITY, ForgeCapabilityMembers.ENTITY)) {
-            byte[] patched = patch.patch(root, emptyClass(root));
+        for (String root : List.of(CapabilityRecipes.BLOCK_ENTITY, CapabilityRecipes.ENTITY)) {
+            byte[] patched = CapabilityRecipes.patch(root, emptyClass(root));
             List<String> seen = new ArrayList<>();
             new ClassReader(patched).accept(new ClassVisitor(Opcodes.ASM9) {
                 @Override
@@ -63,10 +62,9 @@ class CapabilityPatchByteShapeTest {
 
     @Test
     void thePatchedClassIsAcceptedByTheJvm() {
-        ForgeCapabilityMembers patch = new ForgeCapabilityMembers();
 
-        for (String root : List.of(ForgeCapabilityMembers.BLOCK_ENTITY, ForgeCapabilityMembers.ENTITY)) {
-            byte[] patched = patch.patch(root, emptyClass(root));
+        for (String root : List.of(CapabilityRecipes.BLOCK_ENTITY, CapabilityRecipes.ENTITY)) {
+            byte[] patched = CapabilityRecipes.patch(root, emptyClass(root));
             String binaryName = root.replace('/', '.');
             assertDoesNotThrow(() -> new DefiningLoader().define(binaryName, patched),
                     root + " 补完之后必须能定义：格式错（max_locals 装不下参数）在 defineClass 里就响，"
@@ -80,12 +78,12 @@ class CapabilityPatchByteShapeTest {
      */
     @Test
     void zeroModsInstallNothingAndTheVanillaBytesComeBackUntouched() {
-        byte[] vanilla = emptyClass(ForgeCapabilityMembers.ENTITY);
+        byte[] vanilla = emptyClass(CapabilityRecipes.ENTITY);
 
         HostPatches.install(0);
 
         assertEquals(0, StaticMemberPatch.targetCount(), "零模组必须装出零目标");
-        assertSame(vanilla, StaticMemberPatch.apply(ForgeCapabilityMembers.ENTITY, vanilla),
+        assertSame(vanilla, StaticMemberPatch.apply(CapabilityRecipes.ENTITY, vanilla),
                 "零模组时 apply 必须原样交回同一个数组：字节逐字节相同是结构保证，不是「恰好一样」");
     }
 
@@ -142,6 +140,6 @@ class CapabilityPatchByteShapeTest {
 
     @SuppressWarnings("unused")
     private static Set<String> unusedRecipesAnchor() {
-        return ForgeCapabilityMembers.recipes();
+        return CapabilityRecipes.recipes();
     }
 }
