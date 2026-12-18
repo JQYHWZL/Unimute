@@ -10,6 +10,7 @@ import dev.unimute.host.packs.PackStackState;
 import dev.unimute.inject.InjectionEngine;
 import dev.unimute.ir.UmIr;
 import dev.unimute.preflight.host.JarInjectionTargetRegistry;
+import dev.unimute.preflight.host.NameQuery;
 import dev.unimute.report.GapNotice;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -510,6 +511,10 @@ public final class HostLauncher {
                 planned.mods(), jarsByFileName, classTable, HostTypeAssignability.of(index), strict);
         HostClassLoader.reportNamespaceOwnership(out);
         reportInjection(injection, classTable.size(), hostClasses.size(), libraries.size(), out);
+        // 缺类扫描自成一段、与上面四段之间留一行空行：那四段的条数被冻结用例钉着，多一行就会让
+        // 「摘要说了什么」的既有断言假红；而这一节回答的是另一个问题（装载后还有哪些类型引用解析不到）。
+        out.accept("");
+        reportReferenceScan(gameArgs, classTable, planned.classSet(), mappings, out);
         // 缺席与内置站点各占一节，排在模组行之后：两者都不占制品的判决账。
         // 为什么不放进 {@link #reportInjection}：那四段的条数是冻结用例钉着的（2 + ledgerLines + gaps），
         // 多一段就会让「摘要说了什么」的既有断言假红——归到哪一栏是产品口径，不该顺手改摘要的形状。
@@ -1203,6 +1208,60 @@ public final class HostLauncher {
         for (HostRunner.Gap gap : injection.gaps()) {
             out.accept(gap.line());
         }
+    }
+
+    /**
+     * 装载完成后的缺类扫描：把本次真的会进运行期的那份类字节，交给
+     * {@link ClassReferenceScan} 抽引用、{@link HostReferenceScan} 判决。
+     *
+     * <p><b>为什么用装载后的类集，而不是预检那一套</b>：预检看到的是制品声明的类型；装载后才存在的
+     * 东西（注入产物、conform 副本、桥接类）全在这一层，拿预检集去判会把「我们自己注入时生成的引用」
+     * 整片漏掉——那正好是最容易缺的一批。
+     *
+     * <p><b>为什么 {@code Unavailable} 不并进未解析</b>：一个是「没带表，看没看全都不知道」，
+     * 一个是「表看全了、这个名字确实不在」。并桶会让报表把「我们瞎了」记成「模组缺类」。
+     *
+     * <p><b>为什么分母来自字节扫描</b>：分母一旦跟着表走，缺表时它会退化成 0，
+     * 「一次也没查」与「查了全对」在报表上就同形了。
+     */
+    private static void reportReferenceScan(
+            List<String> gameArgs, Map<String, byte[]> classTable, LoadClassSet modClasses,
+            Path mappings, Consumer<String> out) throws IOException {
+        String version = versionArgument(gameArgs);
+        if (version == null) {
+            out.accept("references skipped reason=no-version 命令行没有 --version，扫描不猜目标版本");
+            return;
+        }
+        Map<String, byte[]> runtime = new LinkedHashMap<>(classTable);
+        for (String name : modClasses.internalNames()) {
+            byte[] bytes = modClasses.bytesOf(name);
+            if (bytes != null) {
+                runtime.putIfAbsent(name, bytes);
+            }
+        }
+        List<String> namespaces = dev.unimute.preflight.host.HostNameMappings
+                .fromTinyV2AllPairs(mappings).namespaces();
+        if (namespaces.size() < 2) {
+            out.accept("references skipped reason=namespace-pair-absent mappings=" + mappings
+                    + " namespaces=" + namespaces);
+            return;
+        }
+        NameQuery query = NameQuery.open(new NameQuery.Scope(version, namespaces), List.of(mappings));
+        HostReferenceScan.Report report = HostReferenceScan.run(
+                runtime, query, namespaces.get(0), namespaces.get(namespaces.size() - 1));
+        for (String line : report.summaryLines(10)) {
+            out.accept(line);
+        }
+    }
+
+    /** 命令行里的 {@code --version} 值；没有就返回 null（扫描不猜目标版本，缺就是缺）。 */
+    private static String versionArgument(List<String> gameArgs) {
+        for (int index = 0; index + 1 < gameArgs.size(); index++) {
+            if ("--version".equals(gameArgs.get(index)) && !gameArgs.get(index + 1).isBlank()) {
+                return gameArgs.get(index + 1);
+            }
+        }
+        return null;
     }
 
     /**
