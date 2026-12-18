@@ -50,6 +50,25 @@ class SplashStatusBlockGeometryTest {
         assertTrue(status.y > brand.y + brand.height, "状态块在品牌行之下，实际 " + status + " vs " + brand);
     }
 
+    /**
+     * 状态块是**最后一行**、紧贴进度条之上：这就是「左下角」的可判定形态。
+     *
+     * <p>判据写成「它是 rows() 的最后一行，且与进度条之间只隔一小段留白」——不钉具体像素，
+     * 版面整体上下移动时这条仍然成立；而「夹在中间」的旧版面会立刻判红（那一版它在第 9 行、离进度条 70px）。
+     */
+    @Test
+    void theStatusBlockSitsAtTheBottomLeftJustAboveTheBar() {
+        List<Rectangle> rows = BootProgress.rows();
+        Rectangle status = rows.get(BootProgress.statusRowIndex());
+        Rectangle last = rows.get(rows.size() - 1);
+
+        assertEquals(last, status, "状态块必须是最后一行（旧版面里它在统计之上，不是左下角）");
+        Rectangle bar = BootProgress.barBounds(560, 338);
+        int gap = bar.y - (status.y + status.height);
+        assertTrue(gap >= 0 && gap <= 20,
+                "状态块底边到进度条顶边的留白应当很小（这是『紧贴条上方』的形态），实际 " + gap + "px");
+    }
+
     /** 反例：把状态块挪到进度条那一格，上面两条断言必须判红——否则它们是恒真的。 */
     @Test
     void aStatusBlockSittingOnTheBarIsJudgedAsCrossing() {
