@@ -1257,7 +1257,11 @@ public final class HostLauncher {
         try {
             scanReferences(gameArgs, classTable, modClasses, mappings, out);
         } catch (IOException unreadable) {
-            // 读不出来就是没扫：这一行必须出现，否则「扫了 0 个未解析」与「根本没扫」同形。
+            // 读不出来就是没扫。**先记账再印行**：只印不记账时，「我们瞎了」在报表里没有对应条目，
+            // 而「扫了 0 个未解析」与「根本没扫」在摘要上是同一个形态——这正是这类降级最贵的地方。
+            HostBridge.recordGap(dev.unimute.boot.BootCode.MAPPINGS_UNREADABLE.name(), "引用扫描",
+                    "映射表读不出来，本次引用扫描没有结果（" + unreadable.getMessage() + "）",
+                    HostBridge.ATTRIBUTION_OURS);
             out.accept("references unavailable code=REFERENCE_SCAN_IO detail=" + unreadable);
         }
     }
