@@ -62,6 +62,10 @@ class RefusalTableAlignmentGuardTest {
                     "产出点是 L5 的注册装配（同一制品内重复注册）；跨制品的同 id 撞名走 REGISTRY_DUPLICATE，"
                             + "两者不是同一个码"),
             Map.entry(
+                    "HOST_INDEX_TARGET_ABSENT | REGISTERED_ONLY",
+                    "产出点是 187 的投影校验（宿主命名空间里查不到被引用的那个类时记账）：L1 先登记常量、"
+                            + "L3 同批给产出点；它是本轮唯一被接受的「登记先于产出」，产出点落地即撤掉这条钉子"),
+            Map.entry(
                     "MC_VERSION_UNDECLARED | REGISTERED_ONLY",
                     "它是观察，不是缺口：既有用例 TargetVersionGateTest 明令它不许进缺口栏，正确归宿是观测码表；"
                             + "迁移要改那条冻结用例，须冻结笔"));
