@@ -30,6 +30,13 @@ HANDOVER_RE = re.compile(r"UNIMUTE_PROGRESS .*handover=([a-zA-Z-]+)")
 REFUSAL_RE = re.compile(r"UNIMUTE_LAUNCH_REFUSED code=([A-Z0-9_]+)")
 INJECTION_RE = re.compile(r"injection applied=(\d+) located=(\d+) refused=(\d+) classes=(\d+)")
 AT_MOD_RE = re.compile(r"\bat mod:([A-Za-z0-9_.\-]+)//")
+# 每件一行：`artifact mod=<名字> gaps=<n> verdict=<VERDICT>`（`HostLauncher.java:1198` 产出）。
+# 这是**判定面**（加载器对每件的判决），与组级运行结论是两条轴，两列分别落表，不许互相代替。
+ARTIFACT_LINE_RE = re.compile(r"^artifact mod=(?P<name>.+?) gaps=(?P<gaps>\d+) verdict=(?P<verdict>[A-Z_]+)")
+# 冲突的最小见证：`mod-id-scope-duplicate id=… sources=a.jar#…,b.jar#…`（仲裁）
+# 与 `模组 X 声明 BREAKS Y`（依赖冲突）——两处都点名了「哪两件」，此前没进结论。
+DUP_WITNESS_RE = re.compile(r"mod-id-scope-duplicate id=(?P<id>\S+) sources=(?P<sources>[^\s]+)")
+BREAKS_WITNESS_RE = re.compile(r"模组 (?P<mod>\S+) 声明 BREAKS (?P<target>[^，,\s]+)")
 FRAME_RE = re.compile(r"^\s+at ([\w$.]+)")
 EXCEPTION_RE = re.compile(r"^(?:Exception in thread \"main\"\s+)?([\w$.]+(?:Exception|Error|Throwable))(?::\s*(.*))?$")
 
@@ -92,6 +99,28 @@ def judge(log_path, elapsed, exit_code, fetch_report):
                         or "CHILD_CRASH" in line]
     crash = main_exception is not None or bool(game_crash_lines)
 
+    # 逐件行（判定面）：一组 20 行；整批被拒时 20 行全同，所以它只回答「加载器怎么判这一件」，
+    # 不回答「这 20 件一起有没有进世界」——后者是组级 verdict。
+    artifacts = []
+    for line in lines:
+        found = ARTIFACT_LINE_RE.match(line)
+        if found:
+            artifacts.append({
+                "name": found.group("name"),
+                "gaps": int(found.group("gaps")),
+                "verdict": found.group("verdict"),
+            })
+
+    # 阶段：把「走到哪一步」与「结局」分开——停在装配阶段的组与跑进世界的组，同一判决码含义完全不同。
+    if handover is not None or atlas_total > 0:
+        stage = "RUN"
+    elif any(INJECTION_RE.search(line) for line in lines):
+        stage = "INJECTION"
+    elif artifacts:
+        stage = "ASSEMBLY"
+    else:
+        stage = "STARTUP"
+
     considered = 0 if main_exception else 0
     at_mod_frames = []
     for line in lines:
@@ -137,6 +166,21 @@ def judge(log_path, elapsed, exit_code, fetch_report):
                 culprit = {"artifact": hits[0]["filename"], "mod_id": (hits[0].get("mod_ids") or [None])[0],
                            "frame": line.strip(), "how": "package-prefix"}
                 break
+
+    # 冲突类：把两件一起记进 culprit（`如何` 标明来源），这是 m AtTarget 那类之外唯一能指到制品的形态。
+    if culprit is None and refusal in ("DEPENDENCY_CONFLICT", "MOD_ID_DUPLICATE", "MOD_ID_DECLARED_TWICE"):
+        witness = None
+        for line in lines:
+            dup = DUP_WITNESS_RE.search(line)
+            if dup:
+                witness = {"mod_ids": [dup.group("id")], "artifacts": [part.split("#")[0] for part in dup.group("sources").split(",")], "how": "id-duplicate-witness"}
+                break
+            breaks = BREAKS_WITNESS_RE.search(line)
+            if breaks:
+                witness = {"mod_ids": [breaks.group("mod"), breaks.group("target")], "artifacts": [], "how": "dependency-breaks-witness"}
+                break
+        if witness is not None:
+            culprit = witness
 
     first_frame_code = None
     first_line = None
@@ -202,10 +246,23 @@ def judge(log_path, elapsed, exit_code, fetch_report):
         "first_at_mod": first_at_mod,
         "frame_lines_considered": considered,
         "culprit": culprit,
+        "stage": stage,
+        "artifacts": artifacts,
         "elapsed_seconds": elapsed,
         "exit_code": exit_code,
         "run_evidence_lines": run_evidence,
     }
+
+
+def culprit_label(culprit):
+    """一行里怎么印「哪一件先炸」：单件给制品名，冲突见证给两件（或两个 mod id）。"""
+    if not culprit:
+        return "none"
+    if culprit.get("artifact"):
+        return culprit["artifact"]
+    if culprit.get("artifacts"):
+        return "+".join(culprit["artifacts"])
+    return "+".join(culprit.get("mod_ids") or []) or "unknown"
 
 
 def main():
@@ -275,7 +332,7 @@ def main():
     print(f"MATRIX_RESULT group={args.group} verdict={result['verdict']} detail={result['outcome_detail']!r} "
           f"first_frame_code={result['first_frame_code']} atlas={result['atlas_cycle_max']} "
           f"spawn_last={result['spawn']['last']} at_mod={result['at_mod_frames']} "
-          f"culprit={result['culprit']['artifact'] if result['culprit'] else 'none'} "
+          f"culprit={culprit_label(result['culprit'])} "
           f"elapsed={result['elapsed_seconds']}s out={args.out}")
     return 0
 
