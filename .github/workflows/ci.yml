@@ -969,10 +969,18 @@ jobs:
             exit 1
           fi
 
+      # 产物名里不能有 `/`，而 `inputs.ref` 与 `github.ref_name` 在批次分支上都是 `batch/next`。
+      # 实测（run 50382658005）：`freezeContract` 全过、allowlist 放行，死在最后这步——
+      # `The artifact name is not valid: frozen-contracts-batch/next-8249a82d2… Contains the following character: Forward slash /`。
+      # 只把 `/` 换成 `-`：下划线、点、连字符本来就是合法字符，多改写别的等于给下游取件的人出新规则。
+      - name: Artifact slug (branch names contain '/')
+        id: slug
+        run: echo "slug=$(printf '%s' '${{ inputs.ref || github.ref_name }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
+
       - name: Upload frozen manifests
         uses: actions/upload-artifact@v4
         with:
-          name: frozen-contracts-${{ inputs.ref || github.ref_name }}-${{ github.sha }}
+          name: frozen-contracts-${{ steps.slug.outputs.slug }}-${{ github.sha }}
           path: |
             contracts/frozen-files.json
             contracts/frozen-files.anchor.json
@@ -986,7 +994,7 @@ jobs:
       - name: Upload codegen products (present only when #1018 has landed)
         uses: actions/upload-artifact@v4
         with:
-          name: frozen-codegen-${{ inputs.ref || github.ref_name }}-${{ github.sha }}
+          name: frozen-codegen-${{ steps.slug.outputs.slug }}-${{ github.sha }}
           path: |
             contracts/compat.json
             docs/refusal-codes.json
