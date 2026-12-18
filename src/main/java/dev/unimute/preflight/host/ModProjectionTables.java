@@ -59,6 +59,17 @@ public final class ModProjectionTables {
      * @throws IOException 给定的表读不出来（那是我们自己的数据问题，不许降级成「没有表」）
      */
     public static Assembled assemble(Path mappingsTiny) throws IOException {
+        return assemble(mappingsTiny, null);
+    }
+
+    /**
+     * 同上，但**配套表只在给定目录里找**（{@code null} = 全局搜索，保持既有行为）。
+     *
+     * <p>为什么需要按目录找：1.20.1 之外的表按版本分目录（`libs/version-tables/maps-<version>/`），
+     * 全局搜索只会命中 `libs/maps` 那一套——症状是「装出 1 张表」而 `srg→intermediary` 缺位，
+     * 于是 cfg 里 SRG 写法的成员整批被判成「表缺行」。
+     */
+    public static Assembled assemble(Path mappingsTiny, Path companionDirectory) throws IOException {
         List<String> notes = new ArrayList<>();
         List<String> namespaces = headerNamespaces(mappingsTiny);
         HostNameMappings primary = HostNameMappings.fromTinyV2AllPairs(mappingsTiny)
@@ -77,9 +88,10 @@ public final class ModProjectionTables {
         Optional<HostNameMappings> memberTable = primaryIsSrg
                 // 启动行给的本来就是 SRG 表：成员名那一半已经在 tables 里，别装第二份。
                 ? Optional.empty()
-                : companion("srg-intermediary-", SRG, INTERMEDIARY, notes);
+                : companion(companionDirectory, "srg-intermediary-", SRG, INTERMEDIARY, notes);
         memberTable.ifPresent(tables::add);
-        Optional<HostNameMappings> spelling = companion("mojmap-srg-", MOJMAP, SRG, notes);
+        Optional<HostNameMappings> spelling =
+                companion(companionDirectory, "mojmap-srg-", MOJMAP, SRG, notes);
         return new Assembled(tables, spelling, notes);
     }
 
@@ -90,8 +102,11 @@ public final class ModProjectionTables {
      * @param targetNamespace 解析时取哪一列当目标（成员名表是 {@code intermediary}，拼写表是 {@code srg}）
      */
     private static Optional<HostNameMappings> companion(
-            String prefix, String sourceNamespace, String targetNamespace, List<String> notes) throws IOException {
-        MappingTables.Resolution resolution = MappingTables.find(prefix);
+            Path directory, String prefix, String sourceNamespace, String targetNamespace, List<String> notes)
+            throws IOException {
+        MappingTables.Resolution resolution = directory == null
+                ? MappingTables.find(prefix)
+                : findIn(directory, prefix);
         if (resolution instanceof MappingTables.Resolution.Hit hit) {
             MappingTables.Found found = hit.found();
             requireDirection(namespacesOf(found.text()), sourceNamespace, found.label());
@@ -103,6 +118,33 @@ public final class ModProjectionTables {
                 + (SRG.equals(sourceNamespace) ? " SRG 成员名" : " mojmap 描述符拼写")
                 + "翻不过去，运行期会以 NoSuchFieldError/NoSuchMethodError 出现在模组身上");
         return Optional.empty();
+    }
+
+    /** 在指定目录里按前缀找表（同前缀多份时**不猜**：列出来拒绝）。 */
+    private static MappingTables.Resolution findIn(Path directory, String prefix) throws IOException {
+        if (!Files.isDirectory(directory)) {
+            return new MappingTables.Resolution.Absent(MappingTables.ABSENT_CODE,
+                    "目录不存在：" + directory);
+        }
+        List<Path> hits;
+        try (java.util.stream.Stream<Path> listing = Files.list(directory)) {
+            hits = listing.filter(path -> path.getFileName().toString().startsWith(prefix))
+                    .filter(path -> path.getFileName().toString().endsWith(".tiny"))
+                    .sorted()
+                    .toList();
+        }
+        if (hits.isEmpty()) {
+            return new MappingTables.Resolution.Absent(MappingTables.ABSENT_CODE,
+                    directory + " 里没有 " + prefix + "*.tiny");
+        }
+        if (hits.size() > 1) {
+            throw new MappingTables.RefusedException(MappingTables.SHA_MISMATCH_CODE,
+                    directory + " 里同前缀 " + prefix + " 命中 " + hits.size() + " 份（" + hits
+                            + "）：同名不同字节的表只能靠取舍合并，而取舍会把错误埋进索引");
+        }
+        Path found = hits.get(0);
+        return new MappingTables.Resolution.Hit(new MappingTables.Found(
+                found.getFileName().toString(), Files.readAllBytes(found), found.toString()));
     }
 
     /** 一张表的命名空间列表（第一个是源、最后一个是目标）；读不出来就是坏表，显式失败。 */

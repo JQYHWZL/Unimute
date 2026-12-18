@@ -167,6 +167,11 @@ public final class AccessTransformerSurfaceMain {
 
         TableChoice table = chooseTable(options, version);
         HostNameMappings toIntermediary = table.mojmapToIntermediary();
+        // 产品路径用的那一套表：`mojmap → intermediary` 之外还要 `srg → intermediary`，
+        // 否则 cfg 里写着 SRG 成员名的那 207 条一条都翻不过去（量具上就是那个 188/395）。
+        // 这里走的是运行期同一个装配点（ModProjectionTables.assemble），不另写一份判据。
+        List<HostNameMappings> resolverTables = table.resolverTables();
+        System.out.println("AT_TABLES version=" + version + " tables=" + table.tablesDescribe());
 
         Map<String, ClassFacts> vanilla = readJar(client);
         Map<String, ClassFacts> patchedFacts = patched.isPresent() ? readJar(patched.get()) : Map.of();
@@ -177,7 +182,7 @@ public final class AccessTransformerSurfaceMain {
         int nestedSkipped = 0;
         List<String> sources = new ArrayList<>();
         AccessTransformerResolver resolver =
-                new AccessTransformerResolver(List.of(toIntermediary), java.util.Set.of());
+                new AccessTransformerResolver(resolverTables, java.util.Set.of());
         for (Path at : ats) {
             AtSource source = readAt(at);
             nestedSkipped += source.nestedSkipped();
@@ -623,7 +628,13 @@ public final class AccessTransformerSurfaceMain {
      * <p>**表对不上就带码拒绝整次产出**，理由与宿主索引那一格相同：拿一张过期表当基准，
      * 得出的每一条「模组要的成员不存在」都会指向模组，而模组是对的。
      */
-    record TableChoice(HostNameMappings mojmapToIntermediary, String describe) {}
+    record TableChoice(HostNameMappings mojmapToIntermediary, String describe,
+            List<HostNameMappings> resolverTables, String tablesDescribe) {
+
+        TableChoice(HostNameMappings mojmapToIntermediary, String describe, List<HostNameMappings> resolverTables) {
+            this(mojmapToIntermediary, describe, resolverTables, describe);
+        }
+    }
 
     static TableChoice chooseTable(Map<String, List<String>> options, String version) throws IOException {
         Optional<String> explicit = optional(options, "table");
@@ -663,7 +674,58 @@ public final class AccessTransformerSurfaceMain {
                     describe + " 的表头里没有 mojmap → intermediary 这一对（表头=" + views.namespaces()
                             + "）：AT 的类名与描述符是 mojmap 写法，缺这一对就一条都翻不过去");
         }
-        return new TableChoice(pair.get(), describe);
+        return new TableChoice(pair.get(), describe, assembleResolverTables(explicit.orElse(null), version),
+                describe);
+    }
+
+    /** 版本 → 锚表文件：先看版本目录（`libs/version-tables/maps-<version>/`），再看 `libs/maps`。 */
+    private static Path anchorForVersion(String version) throws IOException {
+        if (!(MappingLibrary.find(version, "mojmap", "intermediary")
+                instanceof MappingLibrary.Resolution.Hit hit)) {
+            return null;
+        }
+        Path versionLocal = Path.of("libs/version-tables/maps-" + version, hit.library().table().file());
+        if (Files.isRegularFile(versionLocal)) {
+            return versionLocal;
+        }
+        Path legacy = Path.of("libs/maps", hit.library().table().file());
+        return Files.isRegularFile(legacy) ? legacy : null;
+    }
+
+    /**
+     * 解析器要用的**成套**表：以选中的那张 {@code mojmap → intermediary} 为锚，把同目录里的
+     * {@code srg → intermediary} 与 {@code mojmap → srg} 一起装上（运行期 {@link ModProjectionTables} 就是这么装的）。
+     *
+     * <p>为什么不在这里自己找 srg 表：两处各写一份「哪张表配哪张表」的判据，迟早漂；
+     * 而漂了之后的症状是「SRG 名整批翻不到」，读日志的人会去改判据，越改越远。
+     */
+    private static List<HostNameMappings> assembleResolverTables(String explicitTable, String version) {
+        try {
+            Path anchor = explicitTable != null ? Path.of(explicitTable) : anchorForVersion(version);
+            if (anchor == null || !Files.isRegularFile(anchor)) {
+                throw new Refused(Refusals.MAPPING_TABLE_ABSENT,
+                        "找不到版本 " + version + " 的 mojmap→intermediary 表文件（试过 "
+                                + "libs/version-tables/maps-" + version + " 与 libs/maps）："
+                                + "没有锚表就装不出成套投影表，SRG 写法的成员会整批落「表缺行」");
+            }
+            ModProjectionTables.Assembled assembled =
+                    ModProjectionTables.assemble(anchor, anchor.toAbsolutePath().getParent());
+            List<HostNameMappings> tables = assembled.projectionTables();
+            // 成套的判据是**投影表有几张**：装配点先给 mojmap→intermediary 的锚，再把 srg→intermediary 那张
+            // 追加进来。只看某张表的 `namespace()` 会误判——成员名表的实例是以 intermediary 为目标建的。
+            if (tables.size() < 2) {
+                throw new Refused(Refusals.MAPPING_TABLE_ABSENT,
+                        "锚表 " + anchor.getFileName() + " 旁边没有 srg→intermediary 这一跳（装出 " + tables.size()
+                                + " 张）：缺它时 cfg 里 SRG 写法的成员会被判成「我们表里没有」，"
+                                + "而那不是模组的错，是我们的表没成套");
+            }
+            return tables;
+        } catch (IOException | RuntimeException assembly) {
+            // 装不上不是「可以退回只有一张表」：那会让 SRG 那 207 条静默变成「表缺行」。
+            throw new Refused(Refusals.MAPPING_TABLE_ABSENT,
+                    "投影表装不成套（" + assembly.getMessage() + "）：缺 srg→intermediary 这一跳时，"
+                            + "cfg 里 SRG 写法的成员会整批被判成「我们表里没有」，那不是模组的错");
+        }
     }
 
     /** 指纹只印前 12 位：整串留在产物自述里，人读的那一行够判别即可。 */

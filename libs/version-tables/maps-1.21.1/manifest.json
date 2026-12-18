@@ -7,7 +7,9 @@
       "sha256": "33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b",
       "version": "1.21.1",
       "namespaces": [
-        ""
+        "official",
+        "mojmap",
+        "intermediary"
       ],
       "from": "official",
       "to": "intermediary",
