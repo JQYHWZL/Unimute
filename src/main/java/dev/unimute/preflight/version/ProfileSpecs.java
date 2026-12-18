@@ -10,12 +10,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
@@ -76,15 +76,18 @@ public final class ProfileSpecs {
     }
 
     /**
-     * 某个加载器在**所有**已加载档案里的版本线（编号 → MC 版本），按编号排序。
+     * 某个加载器在**所有**已加载档案里的版本线（编号 → MC 版本），**按对应的 MC 版本排序**。
      *
      * <p>这是 `Versions.loaderLines(loader)` 该读的那一份：加一版只加数据，代码不动。
+     *
+     * <p>排序键是 MC 版本而不是编号字面：NeoForge 的 {@code 47.1} 排在 {@code 20.2} 后面（1.20.1 早于 1.20.2），
+     * 而按字符串排会把它排到最后——给人读的那一行、拒绝理由里的「已知编号只到哪一代」都会跟着错。
      *
      * <p>**同一编号在两份档案里指向不同 MC 版本时直接抛**——那时不管选哪一条都是编的，
      * 而静默取先到者会让「1.20.1 答 47.1、1.20.2 答 47.4」这种错配挂着看不出来。
      */
     public static List<MappingProfile.VersionLine> loaderLines(String loader) {
-        SortedMap<String, String> byLine = new TreeMap<>();
+        Map<String, String> byLine = new LinkedHashMap<>();
         for (MappingProfile profile : all().values()) {
             if (!profile.loaders().contains(loader)) {
                 continue;
@@ -98,9 +101,50 @@ public final class ProfileSpecs {
                 }
             }
         }
-        return byLine.entrySet().stream()
-                .map(entry -> new MappingProfile.VersionLine(entry.getKey(), entry.getValue()))
-                .toList();
+        List<MappingProfile.VersionLine> ordered = new ArrayList<>(byLine.size());
+        byLine.forEach((line, minecraft) -> ordered.add(new MappingProfile.VersionLine(line, minecraft)));
+        ordered.sort(Comparator.comparing(
+                        (MappingProfile.VersionLine line) -> segments(line.minecraftVersion()),
+                        ProfileSpecs::compareSegments)
+                .thenComparing(line -> segments(line.line()), ProfileSpecs::compareSegments));
+        return List.copyOf(ordered);
+    }
+
+    /** 点分数字段（{@code 1.21.1} → [1, 21, 1]）：排序用，非数字一律停。 */
+    private static List<Integer> segments(String text) {
+        List<Integer> segments = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        for (int index = 0; index < text.length(); index++) {
+            char character = text.charAt(index);
+            if (Character.isDigit(character)) {
+                current.append(character);
+                continue;
+            }
+            if (character == '.') {
+                if (current.length() > 0) {
+                    segments.add(Integer.valueOf(current.toString()));
+                    current.setLength(0);
+                }
+                continue;
+            }
+            break;
+        }
+        if (current.length() > 0) {
+            segments.add(Integer.valueOf(current.toString()));
+        }
+        return segments;
+    }
+
+    private static int compareSegments(List<Integer> left, List<Integer> right) {
+        int length = Math.max(left.size(), right.size());
+        for (int index = 0; index < length; index++) {
+            int l = index < left.size() ? left.get(index) : 0;
+            int r = index < right.size() ? right.get(index) : 0;
+            if (l != r) {
+                return Integer.compare(l, r);
+            }
+        }
+        return 0;
     }
 
     /** 按版本取一份；没有就是空，**绝不兜底成别的版本**。 */
