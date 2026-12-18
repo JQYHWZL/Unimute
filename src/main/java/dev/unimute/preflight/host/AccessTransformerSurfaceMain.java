@@ -724,8 +724,16 @@ public final class AccessTransformerSurfaceMain {
                             + "）：AT 的类名与描述符是 mojmap 写法，缺这一对就一条都翻不过去");
         }
         if (resolver == null) {
-            // 没有显式路径（走 MappingLibrary）时只装这一对：那是「只有一张表」的形态，如实传下去。
-            resolver = new AccessTransformerResolver(List.of(pair.get()), java.util.Set.of());
+            // 走 `MappingLibrary`（按版本键选表）时也要装**成套**投影表：只装 `mojmap → intermediary`
+            // 这一对时，cfg 里写着 SRG 成员名的那一批会整批落 `TABLE_GAP`——那不是缺行，是我们少装了一张表。
+            Path anchor = anchorForVersion(version);
+            if (anchor == null) {
+                resolver = new AccessTransformerResolver(List.of(pair.get()), java.util.Set.of());
+            } else {
+                ModProjectionTables.Assembled assembled = ModProjectionTables.assemble(anchor);
+                resolver = new AccessTransformerResolver(assembled.projectionTables(), java.util.Set.of());
+                spelling = assembled.spelling();
+            }
         }
         if (!resolver.hasTables()) {
             throw new Refused(Refusals.MAPPING_TABLE_ABSENT, describe + " 装不进任何一张投影表");
@@ -752,6 +760,30 @@ public final class AccessTransformerSurfaceMain {
     /** 指纹只印前 12 位：整串留在产物自述里，人读的那一行够判别即可。 */
     private static String head(String sha) {
         return sha.length() <= 12 ? sha : sha.substring(0, 12) + "…";
+    }
+
+    /**
+     * 版本键选出来的那张三列表的**文件位置**：先看版本目录（`libs/version-tables/maps-<version>/`）。
+     *
+     * <p>为什么需要它：走 `MappingLibrary` 时只拿到「语义 + 命名空间视图」，拿不到文件路径；
+     * 而装配成套投影表必须给一个锚文件（配套表在锚表所在目录里找）。找不到就是 `null`，
+     * 由调用方按「只有一张表」的老形态如实传下去，不猜。
+     */
+    private static Path anchorForVersion(String version) {
+        Path directory = Path.of("libs/version-tables/maps-" + version);
+        if (!Files.isDirectory(directory)) {
+            return null;
+        }
+        try (java.util.stream.Stream<Path> listing = Files.list(directory)) {
+            java.util.List<Path> tables = listing
+                    .filter(path -> path.getFileName().toString().startsWith("official-mojmap-intermediary-"))
+                    .filter(path -> path.getFileName().toString().endsWith(".tiny"))
+                    .sorted()
+                    .toList();
+            return tables.size() == 1 ? tables.get(0) : null;
+        } catch (java.io.IOException unreadable) {
+            throw new IllegalStateException("版本目录读不出来：" + directory, unreadable);
+        }
     }
 
     // ------------------------------------------------------------------------------------------
