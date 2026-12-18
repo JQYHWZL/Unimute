@@ -128,12 +128,14 @@ public final class ModsButton {
      *
      * <p>为什么必须与正常安装不同形：固定带是「读不到屏幕宽高」时的退路，几何与正常路径完全不同
      * （`x=8`、贴底那一行）。此前它只打 {@code UI_BUTTON_DIMENSIONS_UNRESOLVED} 就继续，日志里剩下的
-     * 一行与成功安装几乎一样——「按钮在哪、为什么在那」读不出来。**尚未在码表登记**，登记后换成常量引用。
+     * 一行与成功安装几乎一样——「按钮在哪、为什么在那」读不出来。
      */
-    static final String UI_BUTTON_FIXED_BAND = "UI_BUTTON_FIXED_BAND";
+    private static final String UI_BUTTON_FIXED_BAND =
+            dev.unimute.failure.CapabilityGapCodes.Code.UI_BUTTON_FIXED_BAND.code();
 
     /** 证据要读的一个字段读不出来：那一格标 {@code ?}，装配继续——证据读不出来不该让按钮装不上。 */
-    public static final String FIELD_UNREADABLE = "UI_MODS_FIELD_UNREADABLE";
+    public static final String FIELD_UNREADABLE =
+            dev.unimute.failure.CapabilityGapCodes.Code.UI_MODS_FIELD_UNREADABLE.code();
     /** 控件的文案成员（{@code class_339#getMessage()}，返回 {@code class_2561}）。 */
     private static final String MESSAGE = "method_25369";
 
