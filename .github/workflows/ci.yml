@@ -20,6 +20,12 @@ on:
     branches: [main, unimute_and_other_fixes]
   workflow_dispatch:
     inputs:
+      # 只给 freeze 用：在哪条 ref 上重算冻结清单（默认批次分支——设备不再跑构建之后，
+      # 批次分支是唯一验证面，冻结也从这里出）。
+      ref:
+        description: 'freeze：在哪个 ref 上重算（默认 batch/next）'
+        required: false
+        default: 'batch/next'
       # 只给 probe 用：一条测试的全限定名（可带通配）。留空则跑 freeze。
       tests:
         description: '只跑这些测试（gradle --tests 的取值，例如 dev.unimute.foo.BarTest）'
@@ -785,8 +791,12 @@ jobs:
       # 全历史的 checkout 里照样报红 —— 三条链用例的红就是这么来的。
       # 后果之二：浅克隆里 `git rev-parse HEAD^` 失败，链条目 parentCommit 一直写成空串
       # （seq 196–201 实看六条全空），那是这处在跑的证据，不是可选字段。
+      #
+      # `ref` 显式指定：设备不再跑构建之后，冻结只能从这里出，而默认对象是批次分支
+      # `batch/next`（`inputs.ref` 缺省即那条），不是 dispatch 时恰好选中的那条。
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 0
 
       - name: Set up JDK
@@ -812,14 +822,31 @@ jobs:
         env:
           CONTRACT_CHANGE_REASON: ${{ inputs.reason }}
 
+      # 冻结的产物面只有这四个文件。多出任何一个都说明 `freezeContract` 顺手改了别的东西——
+      # 那种情况下把四个文件交出去，冻结笔会连带提交一笔没人审过的改动。
+      # 这一条同时是「作业不写仓库」的正向证据：作业里没有任何 push，唯一的产出是下面的 artifact。
+      - name: Only the four frozen files may change
+        run: |
+          set -euo pipefail
+          git diff --name-only | LC_ALL=C sort | tee /tmp/freeze-changed.txt
+          echo "FREEZE_CHANGED count=$(grep -c . /tmp/freeze-changed.txt || true)"
+          offenders=$(grep -v -x -F -e "contracts/frozen-files.json" -e "contracts/frozen-files.anchor.json" \
+            -e "contracts/frozen-chain.json" -e "contracts/test-ratchet.json" /tmp/freeze-changed.txt || true)
+          if [ -n "$offenders" ]; then
+            echo "FREEZE_EXTRA_CHANGES 以下路径不属于冻结产物面，拒绝交付："
+            printf '%s\n' "$offenders"
+            exit 1
+          fi
+
       - name: Upload frozen manifests
         uses: actions/upload-artifact@v4
         with:
-          name: frozen-contracts-${{ github.sha }}
+          name: frozen-contracts-${{ inputs.ref || github.ref_name }}-${{ github.sha }}
           path: |
             contracts/frozen-files.json
             contracts/frozen-files.anchor.json
             contracts/frozen-chain.json
+            contracts/test-ratchet.json
           retention-days: 7
           if-no-files-found: error
 
