@@ -98,7 +98,11 @@ public abstract class ModContainer {
      * 但记的是真账（类型、文件名、模组 id 都能从 {@link #getConfigs()} 读回）。
      */
     public void addConfig(net.minecraftforge.fml.config.ModConfig config) {
-        configs.put(Objects.requireNonNull(config, "config").getType(), config);
+        net.minecraftforge.fml.config.ModConfig registered = Objects.requireNonNull(config, "config");
+        configs.put(registered.getType(), registered);
+        // 同一个入口：容器收下的这一份立刻进读盘账本。此前只有上面那一行，于是读盘那一步（ConfigTracker）
+        // 永远看不到模组登记的配置——探针实测过「入口点跑了、账本仍是空」。
+        net.minecraftforge.fml.config.ConfigRegistration.track(registered);
     }
 
     /** 本容器登记过的配置文件，按类型枚举序（不是登记序：同类型只有一份）。 */
