@@ -42,7 +42,7 @@ public abstract class BlockStateProvider implements class_2405 {
      */
     private final BlockModelProvider blockModels;
 
-    protected BlockStateProvider(class_7784 output, String modid, ExistingFileHelper existingFileHelper) {
+    public BlockStateProvider(class_7784 output, String modid, ExistingFileHelper existingFileHelper) {
         this.output = Objects.requireNonNull(output, "output");
         this.modid = Objects.requireNonNull(modid, "modid");
         this.existingFileHelper = Objects.requireNonNull(existingFileHelper, "existingFileHelper");
