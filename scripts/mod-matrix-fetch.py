@@ -69,6 +69,26 @@ def read_manifest(path):
     return rows
 
 
+def discard(path, quarantine_dir, why):
+    """把一个不该留在 mods 目录里的文件挪走；挪不动就带话失败，绝不留着让它被装进去。
+
+    Windows 上刚读完/正在写的 jar 仍被句柄占着（实测 `WinError 32`），所以先 `os.replace` 到隔离目录，
+    再退到 `os.remove`；两条都失败就明确失败——「跳过的件还躺在 mods 里」是最坏的形态：
+    它会让这一组的实际装载集合与报表上的 20 件对不上。
+    """
+    os.makedirs(quarantine_dir, exist_ok=True)
+    try:
+        os.replace(path, os.path.join(quarantine_dir, os.path.basename(path)))
+        return
+    except OSError:
+        pass
+    try:
+        os.remove(path)
+        return
+    except OSError as error:
+        raise SystemExit(f"FILE_UNDISCARDABLE path={path} why={why} error={type(error).__name__}")
+
+
 def mod_identity(jar_path):
     """从制品自己的描述符里读 mod id；读不到就是空，不猜。"""
     ids = []
@@ -205,13 +225,15 @@ def main():
                 shutil.copyfile(cached, target)
                 detail = "cache"
             else:
-                os.remove(cached)
+                discard(cached, os.path.join(os.path.dirname(os.path.abspath(args.report)), "skipped"),
+                        "cache-entry-sha256-mismatch")
         if os.path.isfile(target):
             with open(target, "rb") as handle:
                 digest = hashlib.sha256(handle.read()).hexdigest()
             if digest != row["sha256"]:
                 state, detail = "failed", f"cached-sha256-mismatch:{digest[:12]}"
-                os.remove(target)
+                discard(target, os.path.join(os.path.dirname(os.path.abspath(args.report)), "skipped"),
+                        "leftover-sha256-mismatch")
         if state == "ok" and not os.path.isfile(target):
             detail = download(row["url"], target, row["sha256"], row.get("size_bytes"))
             state = "ok" if detail is None else "failed"
@@ -225,7 +247,10 @@ def main():
             skipped.append({"filename": row["filename"], "mod_id": primary,
                             "duplicate_of": seen_ids[primary],
                             "detail": "same-mod-id(both loader builds sampled; 只收一件，避免自己造出 MOD_ID_DUPLICATE)"})
-            os.remove(target)
+            # 不让「跳过的那一件」留在 mods 目录里（那等于照旧装进去），也不能假定能删掉：
+            # Windows 上刚读完的 jar 仍被句柄占着（实测 WinError 32），所以先挪到 report 同级的 skipped/。
+            discard(target, os.path.join(os.path.dirname(os.path.abspath(args.report)), "skipped"),
+                    "same-mod-id-skip")
             print(f"MATRIX_SKIP reason=same-mod-id id={primary} filename={row['filename']} kept={seen_ids[primary]}")
             continue
         position += 1
