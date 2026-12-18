@@ -1,0 +1,126 @@
+package dev.unimute.host.builtin;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.unimute.host.HostClassLoader;
+import dev.unimute.host.InjectionWiring;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+
+/**
+ * 命令注册钩子的两条判据：<b>在真实原版字节上真的装上了</b>、<b>目标类不在时带码缺席</b>。
+ *
+ * <p>为什么这两条都要走 {@code InjectionWiring}：内置钩子最容易死在「看起来装了」——计划生成了、
+ * 站点没落上，而日志里既没有 applied 也没有 reason。这里用产品走的那条装配路径，一次真字节、一次缺类，
+ * 两种结局都必须在这一节里写出来。
+ */
+class CommandRegisterHookTest {
+
+    private static final String VANILLA_JAR = "libs/minecraft-1.20.1-intermediary.jar";
+    private static final String HOOK = "dev.unimute.host.builtin.CommandRegisterHook";
+    private static final String COMMANDS = "net.minecraft.class_2170";
+
+    @Test
+    void theHookLandsOnTheRealCommnadsConstructor() throws IOException {
+        InjectionWiring.Applied applied = InjectionWiring.apply(
+                List.of(), Map.of(), HostClassLoader.readClasses(Path.of(VANILLA_JAR)));
+
+        List<String> sites = applied.builtinSites();
+        String line = sites.stream()
+                .filter(candidate -> candidate.contains("mixin=" + HOOK))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("内置站点里没有这个钩子：" + sites));
+        assertTrue(line.contains("target=" + COMMANDS + "#<init>"),
+                "要打在 Commands 的构造器上：" + line);
+        assertTrue(line.contains("state=applied"),
+                "真实原版字节里这个构造器在，站点必须真的落上：" + line);
+    }
+
+    @Test
+    void anAbsentCommandsClassIsNamedWithACodeInsteadOfDisappearing(@TempDir Path directory) throws IOException {
+        InjectionWiring.Applied applied = InjectionWiring.apply(
+                List.of(), Map.of(), HostClassLoader.readClasses(bareHostJar(directory)));
+
+        List<String> sites = applied.builtinSites();
+        String line = sites.stream()
+                .filter(candidate -> candidate.contains("mixin=" + HOOK))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("目标类不在时钩子从站点清单里消失了：" + sites));
+        assertTrue(line.contains("state=absent"), "目标类不在就是缺席：" + line);
+        assertTrue(line.contains("reason=") && !line.contains("reason= "),
+                "缺席必须带原因码，不许静默不挂：" + line);
+    }
+
+    @Test
+    void theSameDispatcherIsDispatchedOnlyOnceAndLeavesATrace() {
+        // 分发器按反射造：brigadier 在产品 classpath 上（运行时由宿主 jar 提供），但不在测试编译类路径上。
+        // 这里要验的是「同一个实例只投一次」，用的就是分发器实例本身，不必把那个类型拖进测试编译面。
+        Object dispatcher = newDispatcher();
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        PrintStream stdout = System.out;
+        try {
+            System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+            CommandRegisterDispatch.fire(dispatcher, null, null);
+            CommandRegisterDispatch.fire(dispatcher, null, null);
+        } finally {
+            System.setOut(stdout);
+        }
+
+        List<String> lines = captured.toString(StandardCharsets.UTF_8).lines().toList();
+        assertEquals(1,
+                lines.stream().filter(line -> line.startsWith("command-register point=")).count(),
+                "同一个分发器只许投一次事件（第二次会被 /forge 的安装方有意抛 already-registered）：" + lines);
+        List<String> skipped = lines.stream()
+                .filter(line -> line.startsWith("forge-command already-installed dispatcher="))
+                .toList();
+        assertEquals(1, skipped.size(), "第二次要留一行痕迹，否则「跳过」在日志里看不出来：" + lines);
+        assertTrue(skipped.get(0).matches("forge-command already-installed dispatcher=[0-9a-f]+"),
+                "痕迹要带分发器身份：" + skipped.get(0));
+    }
+
+    private static Object newDispatcher() {
+        try {
+            return Class.forName("com.mojang.brigadier.CommandDispatcher").getDeclaredConstructor().newInstance();
+        } catch (ReflectiveOperationException unavailable) {
+            throw new AssertionError("测试运行期拿不到 brigadier 的 CommandDispatcher："
+                    + "这条用例要的正是分发器实例本身", unavailable);
+        }
+    }
+
+    /** 只含一个与钩子无关的类的宿主 jar：所有内置站点因此全部缺席。 */
+    private static Path bareHostJar(Path directory) throws IOException {
+        Path jar = directory.resolve("bare-host.jar");
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "net/example/HostWidget",
+                null, "java/lang/Object", null);
+        MethodVisitor constructor = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        constructor.visitCode();
+        constructor.visitVarInsn(Opcodes.ALOAD, 0);
+        constructor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        constructor.visitInsn(Opcodes.RETURN);
+        constructor.visitMaxs(0, 0);
+        constructor.visitEnd();
+        writer.visitEnd();
+        try (OutputStream out = Files.newOutputStream(jar); ZipOutputStream zip = new ZipOutputStream(out)) {
+            zip.putNextEntry(new ZipEntry("net/example/HostWidget.class"));
+            zip.write(writer.toByteArray());
+            zip.closeEntry();
+        }
+        return jar;
+    }
+}

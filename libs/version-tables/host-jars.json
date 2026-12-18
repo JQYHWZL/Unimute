@@ -17,7 +17,7 @@
       "namespace": "intermediary",
       "mapping.table": "official-mojmap-intermediary-33d365d0.tiny",
       "mapping.table.sha256": "33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b",
-      "mapping.table.path": "libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny"
+      "mapping.table.path": "libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny"
     },
     {
       "version": "1.21.1",

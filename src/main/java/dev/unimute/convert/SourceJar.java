@@ -648,8 +648,41 @@ public final class SourceJar {
         return sha1;
     }
 
+    /**
+     * 这个视图里有没有这个条目——**包括嵌套 jar 里的条目**。
+     *
+     * <p>判据分两步：先试精确条目（本层中央目录里的那条），再试「任一层嵌套 + 内层」的组合。
+     * 此前只有第一步，而嵌套内容在条目表里带 {@code <nested>!/} 前缀，于是「制品里有没有这个条目」
+     * 对嵌套内容**从上线起永远答 false**：{@code fabric-api} 一个制品就有 53 个嵌套模块，
+     * 按这条判据会被整批误判成「我们没找到」。这种错法最贵的地方是它看起来是制品的问题。
+     *
+     * <p>第二步用后缀匹配而不是子串：{@code endsWith("!/" + entry)} 只接受「某一层嵌套之下恰好是这个条目」，
+     * 不会把 {@code a!/b/Foo.class} 当成 {@code Foo.class}（那是另一个条目）。
+     *
+     * @param entry 相对当前视图的条目名，如 {@code com/example/Foo.class}
+     */
     public boolean has(String entry) {
-        return entries.containsKey(base + entry);
+        // 空/空白不是「制品里没有这个条目」，而是「调用方给了一个查不了的名字」。用 Optional 表达这种缺席，
+        // 而不是一个返回默认值的早退分支：分支写法会把「查不了」与「查到了没有」压成同一个 false。
+        return java.util.Optional.ofNullable(entry)
+                .filter(name -> !name.isBlank())
+                .map(this::present)
+                .orElse(false);
+    }
+
+    /** {@link #has(String)} 的实体：名字已确认非空，只看制品里有没有。 */
+    private boolean present(String entry) {
+        String exact = base + entry;
+        if (entries.containsKey(exact)) {
+            return true;
+        }
+        String underSomeNested = NESTED_SEPARATOR + entry;
+        for (String name : entries.keySet()) {
+            if (name.startsWith(base) && name.endsWith(underSomeNested)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 缺失即抛出：调用方必须把它转成拒绝记录，不能当成“空内容”。 */

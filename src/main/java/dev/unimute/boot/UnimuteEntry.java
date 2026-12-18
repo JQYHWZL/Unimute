@@ -161,6 +161,13 @@ public final class UnimuteEntry {
         int exit;
         try (BootProgress progress = BootProgress.open(versionString(args), gameDirectory)) {
             progress.begin(gameDirectory, request.modJars());
+            // 第一格（读取启动参数）的证据行：`SplashStep.ARGUMENTS` 只认它。
+            // 此前那一格在窗口建好时就被无条件记成已确认，于是界面上「1/7」是白送的一格，
+            // 与被卡在第一步长得一模一样。这一行把「参数真的读完了」变成可核对的事实。
+            System.out.println("UNIMUTE_ARGS gameArgs=" + args.length
+                    + " version=" + versionString(args)
+                    + " gameDir=" + gameDirectory
+                    + " mods=" + request.modJars().size());
             System.out.println(request.describe());
             // 真启动这一行才每次都打（`report(...)` 只在 `--unimute-selfcheck` 那条路上跑），
             // 所以玩家的 `--strict` 必须在这里出现一次，否则「加了没生效」在日志上仍是空的。
@@ -619,7 +626,13 @@ public final class UnimuteEntry {
         // 所以标题上要把来源说出来，否则玩家会把它当成一个正常版本（截图里那句
         // `Unimute 0.0.0-unversioned (1.20.1) - unknown` 就是这样：两个 unknown 谁也没说自己是什么）。
         // 有包内清单（发行件）时一个字都不加——那一串是产物自己的声明。
-        String note = versionNote(BuildStamp.UNVERSIONED.equals(launcherVersion), BuildStamp.current().source());
+        boolean unversioned = BuildStamp.UNVERSIONED.equals(launcherVersion);
+        String note = versionNote(unversioned, BuildStamp.current().source());
+        // 没有版本时，戳后缀那一段也是 `unknown`；再拼上 note 就成了「unknown (1.20.1) - unknown / no packaged …」，
+        // 两个 unknown 叠着读起来像两件缺失。只在 note 会说原因时才折掉后缀那一个——原因才是玩家能行动的信息。
+        if (unversioned && !note.isEmpty()) {
+            text = text.replaceFirst(" - unknown$", "");
+        }
         // 分隔符必须是 ASCII：这一串会**烤进启动屏的 PNG**（{@code BrandPack} → {@code SplashText.requireAscii}），
         // 而早期界面只许 ASCII。此前这里用 U+00B7（中点），于是「没有版本」这条诊断被它自己的分隔符
         // 判成 `UI_EARLY_TEXT_NOT_ASCII` 并拒绝启动——只有无版本产物会红（发行件不触发），所以更该钉死。

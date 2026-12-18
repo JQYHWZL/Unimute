@@ -721,6 +721,20 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-006"));
 
+        // evidence: referrer 类 + 引用点（refSite）+ 我们查过的库清单与嵌套层
+        register(map, new Label(
+                CapabilityGapCodes.Code.CLASS_REFERENCE_UNRESOLVED.code(), Owner.LOADER_DEBT,
+                "某个类在本加载器里找不到，用到它的那部分功能不会生效。",
+                "无需操作，已记录；缺的是哪个类与哪处引用见证据段。",
+                "CLS-006"));
+
+        // evidence: 期望的映射表目录 + 实际存在的条目
+        register(map, new Label(
+                CapabilityGapCodes.Code.COMPILE_VIEW_MAPPINGS_ABSENT.code(), Owner.LOADER_DEBT,
+                "加载器的映射表快照缺失，部分名字对不上；游戏可以继续，对不上的那部分改动不会生效。",
+                "无需操作，已记录。",
+                "CLS-006"));
+
         // evidence: 那个类的内部名 + 索引里的查询键
         register(map, new Label(
                 CapabilityGapCodes.Code.HOST_INDEX_TARGET_ABSENT.code(), Owner.LOADER_DEBT,
@@ -1211,6 +1225,21 @@ public final class CodeLabels {
                 Refusals.DEPENDENCY_CONFLICT, Owner.MOD_CONFLICT,
                 "有两个模组对同一个依赖提出了互相矛盾的版本要求，加载器没法同时满足；游戏没有启动。",
                 "去掉其中一个模组，或换成对同一版本都满足的版本；两个制品与冲突的最小集见证据段。",
+                "CLS-006"));
+        register(map, new Label(
+                CapabilityGapCodes.Code.UI_BUTTON_FIXED_BAND.code(), Owner.LOADER_DEBT,
+                "这次没读到屏幕尺寸，模组按钮放的位置与平时不同；游戏可以继续。",
+                "不需要你做什么；若按钮挡到别的东西，把这一行发给整合包作者。",
+                "CLS-006"));
+        register(map, new Label(
+                CapabilityGapCodes.Code.UI_MODS_FIELD_UNREADABLE.code(), Owner.LOADER_DEBT,
+                "模组列表里有一格信息没读出来，那里会显示成问号；游戏可以继续。",
+                "不需要你做什么；缺的是哪一格见同名的证据行。",
+                "CLS-006"));
+        register(map, new Label(
+                CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(), Owner.LOADER_DEBT,
+                "这个模组自带的一套接口没能对上游戏里的成员，它的配置与注册可能整条不生效；游戏可以继续。",
+                "先把证据段那行日志发给整合包作者；模组作者无需改动，等我们补映射。",
                 "CLS-006"));
         register(map, new Label(
                 Refusals.DEPENDENCY_MISSING, Owner.MOD_DEFECT,

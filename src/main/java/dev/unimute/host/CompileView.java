@@ -154,7 +154,7 @@ public final class CompileView {
                     : Path.of(configured);
         }
         if (!Files.isDirectory(resolved)) {
-            throw new IllegalStateException("COMPILE_VIEW_MAPPINGS_ABSENT: 映射表目录不存在 " + resolved
+            throw new IllegalStateException(dev.unimute.failure.CapabilityGapCodes.Code.COMPILE_VIEW_MAPPINGS_ABSENT.code() + ": 映射表目录不存在 " + resolved
                     + "（AT 的类名是 mojmap、jar 里是 intermediary，没有映射表就一条规则都命不中；"
                     + "用 --mappings 或 --mappings-dir 指定）");
         }
@@ -171,7 +171,7 @@ public final class CompileView {
             }
             matches.sort(java.util.Comparator.comparing(Path::toString));
             if (matches.isEmpty()) {
-                throw new IllegalStateException("COMPILE_VIEW_MAPPINGS_ABSENT: " + resolved + " 里没有 " + prefix
+                throw new IllegalStateException(dev.unimute.failure.CapabilityGapCodes.Code.COMPILE_VIEW_MAPPINGS_ABSENT.code() + ": " + resolved + " 里没有 " + prefix
                         + "*.tiny —— 缺这一张表，AT 里那部分规则会整批命不中");
             }
             if (matches.size() > 1) {
