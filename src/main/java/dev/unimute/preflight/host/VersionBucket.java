@@ -1,6 +1,7 @@
 package dev.unimute.preflight.host;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import dev.unimute.preflight.version.ProfileSpecs;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
