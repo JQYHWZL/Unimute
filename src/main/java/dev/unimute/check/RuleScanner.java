@@ -1157,27 +1157,47 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
             return;
         }
         String packageName = unit.getPackageName() == null ? "" : unit.getPackageName().toString();
-        if (publicTypes.declaredIn(name, packageName)) {
-            // 同包同名类在场时裸名指的是它自己：这是合法写法，不是「引用了另一个包」。
+        if (shimPackage(packageName)) {
+            // 垫片包按上游形态写：那里的裸名是**上游自己的**嵌套类型用法（`ILaunchPluginService.Phase`），
+            // 与我们某个包里恰好同名的类型无关。整包豁免，见 CREW 的「谁提供类，三分」。
             return;
         }
-        if (importedSimpleNames.contains(name) || wildcardPackages.stream().anyMatch(
-                imported -> publicTypes.declaredIn(name, imported))) {
+        if (!publicTypes.declaredIn(name, packageName)) {
+            // 判据的核心：**本包也声明了同名类型**才有遮蔽风险。
+            // 本包没有同名类型时，裸名要么是 import 进来的（写明了要哪一个），要么根本编译不过——都不该报。
             return;
         }
-        Set<String> elsewhere = publicTypes.packagesOtherThan(name, packageName);
-        if (elsewhere.isEmpty()) {
+        if (fullNameConflicts(name, packageName).isEmpty()) {
+            // 本包有同名类型、但别的包里没有同名 public 类：没有第二个候选，不构成歧义。
             return;
         }
-        List<String> declaredAt = publicTypes.declarationsOutside(name, packageName);
+        List<String> declaredAt = fullNameConflicts(name, packageName);
         report(
                 RuleId.SC010,
                 node,
                 "[SC010] 本包裸名引用了另一个包的类：" + name + "（使用处 " + file + ":" + lineOf(node)
-                        + "；声明处 " + String.join(", ", declaredAt) + "）"
+                        + "；声明处 " + String.join(", ", declaredAt) + "；本包也有同名类型，裸名指向本包那一个）"
                         + System.lineSeparator() + "正确写法：import " + declaredAt.get(0) + "; 或写全限定名"
                         + System.lineSeparator()
                         + "为什么：同包类会遮蔽 import；javac 只会说 location: class " + name);
+    }
+
+    /** 垫片包：这些目录下的类按上游形态写，裸名用得多且合法，整包豁免。 */
+    private static boolean shimPackage(String packageName) {
+        String path = packageName.replace('.', '/');
+        for (String root : SHIM_ROOTS) {
+            if ((path + "/").startsWith(root)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 别的包里与本包同名的 public 类型全名；空表示没有第二个候选。 */
+    private List<String> fullNameConflicts(String name, String packageName) {
+        return publicTypes.packagesOtherThan(name, packageName).isEmpty()
+                ? List.of()
+                : publicTypes.declarationsOutside(name, packageName);
     }
 
     private long lineOf(Tree tree) {
