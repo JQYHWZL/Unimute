@@ -1618,7 +1618,20 @@ jobs:
           head=''
           case "${{ github.event_name }}" in
             pull_request)
-              base='${{ github.event.pull_request.base.sha }}'
+              # **判据只看本分支独有的非合并提交**：此前用 base.sha（= main 的尖端），
+              # 于是 `batch/next` 被合进 PR 分支时带进来的历史也被算成本笔的提交——
+              # 183 实测 `range=431a0ebda..f61600110 commits=57 trailers=2 result=FAIL`，
+              # 那两笔带 bot trailer 的（4e424bc3 / b0626a05）是批次分支的历史，不是那一笔的。
+              #
+              # 批次分支存在时以它为基线（`batch/next..HEAD` 恰好是本分支独有的提交）；
+              # 拿不到就退回 base.sha 并打印原因——**不许静默变成「没判」**。
+              git fetch --no-tags --quiet origin batch/next:refs/remotes/origin/batch/next 2>/dev/null || true
+              if git rev-parse --verify --quiet origin/batch/next >/dev/null 2>&1; then
+                base='origin/batch/next'
+              else
+                base='${{ github.event.pull_request.base.sha }}'
+                echo "TRAILER_RANGE_NOTE origin/batch/next 取不到，退回 base.sha=${base}"
+              fi
               head='${{ github.event.pull_request.head.sha }}'
               ;;
             push)
