@@ -218,6 +218,7 @@ def main():
     parser.add_argument("--exit-code", type=int, default=None)
     parser.add_argument("--fetch-report", default=None)
     parser.add_argument("--head", default=None)
+    parser.add_argument("--mc-version", default=None)
     parser.add_argument("--artifact", default=None, help="被测产物的自证行（run id / artifact id / sha256）")
     parser.add_argument("--reason", default=None, help="外部原因直接判 UNVERIFIED（例如制品下载失败）")
     args = parser.parse_args()
@@ -255,6 +256,7 @@ def main():
     result["group"] = args.group
     result["seed"] = args.seed
     result["head"] = args.head
+    result["mc_version"] = args.mc_version
     result["artifact"] = args.artifact
     result["log"] = args.log
     result["mods"] = [
