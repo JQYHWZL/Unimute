@@ -1639,6 +1639,7 @@ jobs:
             entry-jar-build-gate.sh
             brand-leaks-scope.sh
             runtime-libs.sh
+            char-literal-guard.sh
           )
           files=0
           failed=0
