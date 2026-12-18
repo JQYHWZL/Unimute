@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "7319915457cdfe733d4ce276abc9341f00f00f02522447c349ccb901ec96a4db",
+  "sha256" : "3568e04bbb688d3af67c61091ac15fb69dffa8b798f2f3acdb23cafe27d4b148",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "CLS-016 night-config 必须随入口 jar 发：变更 build.gradle 把 com.electronwill.night-config 的 core 与 toml 两个坐标从 compileOnly 改成 implementation（Forge config 垫片引用 13 个 night-config 类型，IConfigSpec 继承真库的 UnmodifiableConfig，而 vanilla 1.20.1 的 meta libraries 里 *night* 命中 0 条——「由 MC 侧运行期提供」这条前提在 199 的真实启动上被证伪）；scripts/runtime-libs.sh 的拒绝判据同时翻转成正判据（两个坐标缺一即失败），该文件不在冻结根。新增 0、变更 1、移除 0。",
-  "chainVersion" : "1.2.433"
+  "lastChangeReason" : "CLS-016 版本号单一来源的第一步：变更 build.gradle 增加 generateVersionStamp——构建期把 version（唯一来源仍是本文件的 version 声明）、git describe、短 sha、UTC 构建时刻与失败原因写进 build/generated/version-stamp/unimute-build.properties，并作为 main 资源收进产物；同笔把 BuildStamp 的缺戳取值从 0.0.0-unversioned（长得像合法版本号的假值）改成 unknown，并新增 missingReason() 说明哪条 git 命令失败、返回了什么。新增 0、变更 1、移除 0。",
+  "chainVersion" : "1.2.434"
 }

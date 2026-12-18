@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.433",
+  "frozenVersion" : "1.2.434",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "CLS-016 night-config 必须随入口 jar 发：变更 build.gradle 把 com.electronwill.night-config 的 core 与 toml 两个坐标从 compileOnly 改成 implementation（Forge config 垫片引用 13 个 night-config 类型，IConfigSpec 继承真库的 UnmodifiableConfig，而 vanilla 1.20.1 的 meta libraries 里 *night* 命中 0 条——「由 MC 侧运行期提供」这条前提在 199 的真实启动上被证伪）；scripts/runtime-libs.sh 的拒绝判据同时翻转成正判据（两个坐标缺一即失败），该文件不在冻结根。新增 0、变更 1、移除 0。",
+    "reason" : "CLS-016 版本号单一来源的第一步：变更 build.gradle 增加 generateVersionStamp——构建期把 version（唯一来源仍是本文件的 version 声明）、git describe、短 sha、UTC 构建时刻与失败原因写进 build/generated/version-stamp/unimute-build.properties，并作为 main 资源收进产物；同笔把 BuildStamp 的缺戳取值从 0.0.0-unversioned（长得像合法版本号的假值）改成 unknown，并新增 missingReason() 说明哪条 git 命令失败、返回了什么。新增 0、变更 1、移除 0。",
     "added" : [ ],
-    "changed" : [ "build.gradle（dff41c73a24961d145787ba1ee9b707075f4fac810c45f7a22c4fdcf97bdf09a → 521fa7d87751fe31ad026ea30752484603c48d70a366b075ad9b59a8eb993d50）" ],
+    "changed" : [ "build.gradle（521fa7d87751fe31ad026ea30752484603c48d70a366b075ad9b59a8eb993d50 → 70cb635ad15d4ed5d4713f733f42adc147d2022f3ae365a211334b3f436b4f9b）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2078,6 +2078,11 @@
     "added" : [ ],
     "changed" : [ "build.gradle（dff41c73a24961d145787ba1ee9b707075f4fac810c45f7a22c4fdcf97bdf09a → 521fa7d87751fe31ad026ea30752484603c48d70a366b075ad9b59a8eb993d50）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "CLS-016 版本号单一来源的第一步：变更 build.gradle 增加 generateVersionStamp——构建期把 version（唯一来源仍是本文件的 version 声明）、git describe、短 sha、UTC 构建时刻与失败原因写进 build/generated/version-stamp/unimute-build.properties，并作为 main 资源收进产物；同笔把 BuildStamp 的缺戳取值从 0.0.0-unversioned（长得像合法版本号的假值）改成 unknown，并新增 missingReason() 说明哪条 git 命令失败、返回了什么。新增 0、变更 1、移除 0。",
+    "added" : [ ],
+    "changed" : [ "build.gradle（521fa7d87751fe31ad026ea30752484603c48d70a366b075ad9b59a8eb993d50 → 70cb635ad15d4ed5d4713f733f42adc147d2022f3ae365a211334b3f436b4f9b）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2514,7 +2519,7 @@
     "src/test/java/dev/unimute/host/SignatureMappingTest.java" : [ "anonymousInnerClassKeepsItsParentTypeArgument", "assumeRealJar", "classSignatureAndGenericMethodSignatureSurvive", "dottedInnerClassSignatureIsMapped", "losingASignatureIsRefusedNamingTheClassAndMember", "methodSignatures", "signatureOf", "test", "visit" ],
     "src/test/java/dev/unimute/host/SrgMemberNameProjectionTest.java" : [ "aMissingTableIsRefusedWithACode", "aSrgFieldNameIsProjectedThroughTheSrgMemberTable", "aSrgFieldWithNoRowStaysOriginalAndIsRecordedAsAGap", "captureRepoRoot", "entry", "reset", "restore" ],
     "src/test/java/dev/unimute/host/SrgMemberNamesShapeTest.java" : [ "ordinaryNamesPassThroughRemapUnchanged", "shapeAcceptsOnlySrgMemberNames", "unresolvedSrgNameIsEmptyNotNullTheOriginal" ],
-    "src/test/java/dev/unimute/host/StartupGaveUpSectionsTest.java" : [ "aTableTheModBuiltWithADefaultKeyIsAnsweredAndListed", "clearModDeclaredTables", "newRegistryEventCallsDeclareByMod", "noSummaryLineCarriesACodeShapeOrAnIntermediaryClassName", "oneExceptionAndOnePluginGatedAppearVerbatimInTheSummary", "theProductTableMatchesTheGateTableAndTheWhyColumnStaysOutOfTheProduct", "theRealSummaryCarriesEveryExceptionAndATraceableConditionalSkip", "theTwoArgumentSummaryIsTheSameSummaryWithoutAPlan", "upstreamDeclaredDefaultsAreAnsweredInsteadOfNull" ],
+    "src/test/java/dev/unimute/host/StartupGaveUpSectionsTest.java" : [ "aTableTheModBuiltWithADefaultKeyIsAnsweredAndListed", "clearModDeclaredTables", "humanSentencesCarryNoCodeShapeNoIntermediaryClassAndNoNamespacePath", "newRegistryEventCallsDeclareByMod", "oneExceptionAndOnePluginGatedAppearVerbatimInTheSummary", "theIdentifierColumnKeepsItsFullyQualifiedNameButNoIntermediaryName", "theProductTableMatchesTheGateTableAndTheWhyColumnStaysOutOfTheProduct", "theRealSummaryCarriesEveryExceptionAndATraceableConditionalSkip", "theTwoArgumentSummaryIsTheSameSummaryWithoutAPlan", "upstreamDeclaredDefaultsAreAnsweredInsteadOfNull" ],
     "src/test/java/dev/unimute/host/StartupSummaryLinesTest.java" : [ "startupSummaryAlwaysPrintsTheConditionalSkipSummaryLine", "startupSummaryPrintsShimDemandAsPendingInsteadOfAZeroCoverage" ],
     "src/test/java/dev/unimute/host/StaticMemberPatchTargetsEvidenceTest.java" : [ "anEmptyTableStillPrintsItsOwnZeroLine", "captureOut", "resetInstalledTable", "theAssemblyLineNamesEveryPatchedClassAndItsPatch" ],
     "src/test/java/dev/unimute/host/StaticMemberPatchUnavailableEvidenceTest.java" : [ "theMissingRouteIsRecordedAndReachesTheAbandonedSummary" ],
@@ -2626,6 +2631,7 @@
     "src/test/java/dev/unimute/inject/SelectorHandlerTailTest.java" : [ "aDescriptorWithoutHandlerArgumentsIsUnchanged", "aHandlerArgumentInTheMiddleIsNotStripped", "aTrailingCallbackInfoIsStripped", "aTrailingCallbackInfoReturnableIsStrippedToo", "arraysOfPrimitivesDoNotConfuseTheParser", "severalTrailingHandlerArgumentsAreAllStripped" ],
     "src/test/java/dev/unimute/inject/SliceDispositionSplitTest.java" : [ "endpointKindWeDidNotImplementIsAGapAndTheClassStillParses", "endpointThatCannotBeOneInstructionStillRejectsTheWholeClass" ],
     "src/test/java/dev/unimute/inject/SliceEndpointRefusalTest.java" : [ "recognizedEndpointStillLandsSoTheGuardIsNotOverRefusing", "storeEndpointIsRefusedWithItsOwnCodeInsteadOfWideningToTheWholeMethod" ],
+    "src/test/java/dev/unimute/inject/SrgInheritedSelectorProjectionTest.java" : [ "selectorDeclaredOnAParentKeepsExactlyOneDescriptor", "selectorOnTheDeclaringClassItselfIsUnaffected" ],
     "src/test/java/dev/unimute/inject/SrgMemberNameDescriptorGlueTest.java" : [ "srgFieldNameComesBackWithoutItsDescriptor", "srgMethodNameComesBackWithoutItsDescriptor", "wholeSrgSelectorStillComesBackWithItsDescriptor" ],
     "src/test/java/dev/unimute/inject/SrgMemberProjectionMojmapTest.java" : [ "aMemberDeclaredOnAParentClassStillProjects", "aMemberTheMappingHasNeverHeardOfIsAbsent", "anAmbiguousNameAcrossClassesIsNotGuessed", "identityClassWithoutMemberRowsIsNotMistakenForAbsence", "mixedSelectorKeepsTheNameItAlreadyHas", "mojmapFieldIsProjectedByNameAndDescriptor", "mojmapMethodSelectorAlsoProjectsDescriptorTypes", "overloadsWithTheSameNameStayDistinguishable" ],
     "src/test/java/dev/unimute/inject/StrictGapEscalationTest.java" : [ "aCountBoundAloneNoLongerImpliesStrictMode", "defaultModeKeepsTheGapAndStillCarriesTheOtherDeclaration", "handler", "strictModeTurnsTheSameGapIntoARejectionWithTheSameCode" ],
@@ -2794,6 +2800,7 @@
     "src/test/java/dev/unimute/preflight/host/MemberPairProjectionTest.java" : [ "descriptorSpaceIsTheSourceNamespaceNotTheFirstColumn", "threeColumnTableProjectsEveryPair", "twoColumnTableProjectsBothDirectionsWithDescriptors" ],
     "src/test/java/dev/unimute/preflight/host/MemberPairRoundTripTest.java" : [ "descriptor", "descriptorRewriteFallbacksAreCountedNotSwallowed", "everyMemberRoundTripsThroughEveryOrderedPair", "name", "spelling" ],
     "src/test/java/dev/unimute/preflight/host/MemberTranslationContractTest.java" : [ "aMemberThatTheHostDoesNotDeclareIsReportedAsUnresolvedNotAsSilence", "fromMappingsGivesATranslatorThatFindsAnIntermediaryMemberOnAMojmapIndexedHost", "namespaceSpellingsGivesTheThreeWaysToNameAClass", "tick" ],
+    "src/test/java/dev/unimute/preflight/host/ModProjectionTablesDirectoryScopeTest.java" : [ "missingCompanionIsReportedInsteadOfFallingBackToAGlobalSearch", "theChosenSetCarriesItsOwnFingerprint", "twoCandidatesInTheSameDirectoryAreNotGuessed" ],
     "src/test/java/dev/unimute/preflight/host/MojmapIntermediaryTableMainTest.java" : [ "jar", "nestedJarIsRefusedInsteadOfBeingSkipped", "nonClassEntryCount", "ordinaryJarIsScannedAndNonClassEntriesAreCounted", "theRefusalPrintsItsCodeBeforeExiting" ],
     "src/test/java/dev/unimute/preflight/host/OfficialMojmapIntermediaryTableTest.java" : [ "theTableCarriesClassesAndMembersInThreeNamespaces" ],
     "src/test/java/dev/unimute/preflight/host/OfficialNameTargetProjectionTest.java" : [ "officialNameTargetIsStillRefusedWhenTheTableCarriesNoMojmapColumn", "officialNameTargetResolvesWhenTheTableHasAMojmapColumn" ],
@@ -2887,7 +2894,7 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "521fa7d87751fe31ad026ea30752484603c48d70a366b075ad9b59a8eb993d50"
+    "sha256" : "70cb635ad15d4ed5d4713f733f42adc147d2022f3ae365a211334b3f436b4f9b"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "ad4cf39470532ec94bdc815bf8721e4fa4559738e1bd9bc0eeea469af5631182"

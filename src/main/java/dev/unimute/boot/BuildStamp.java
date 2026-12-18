@@ -33,13 +33,19 @@ public final class BuildStamp {
     public static final String UNKNOWN = "unknown";
 
     /**
-     * 产物里没有版本戳时的取值（直接跑 classes 目录的开发形态）。
+     * 产物里没有版本戳时的取值。
      *
-     * <p>它不是发行版本号，也不冒充某一个：{@code 0.0.0} + {@code -unversioned} 说的就是「这一份没有版本戳」。
-     * 玩家可见的版本串仍要是「主.次.修订 + 可选小写标记」的形态（见 {@code PlayerVisibleVersionTest}），
-     * 所以不写成 {@code unknown}——那既不是版本号，也读不出「为什么没有」。
+     * <p>旧值是 {@code 0.0.0-unversioned}——**那是个假值**：它长得像一个合法版本号（三段数字 + 小写标记），
+     * 于是「这一份没有版本戳」在屏幕上与「这是 0.0.0 这一版」无法分辨。假值比缺口贵：缺口至少知道自己缺什么。
+     *
+     * <p>现在一律 {@code unknown}，并在同一处日志里多打一行 {@link #missingReason()}——
+     * 缺戳时必须一眼看出是缺戳，以及**为什么**缺（哪条 git 命令失败、返回了什么）。
      */
-    public static final String UNVERSIONED = "0.0.0-unversioned";
+    public static final String MISSING = "unknown";
+
+    /** 旧名，值已改为 {@link #MISSING}：留着只为不打断既有引用，新代码请用 {@link #MISSING}。 */
+    @Deprecated
+    public static final String UNVERSIONED = MISSING;
 
     /**
      * 产物自报的版本号：读自己这份 jar 的 {@code Implementation-Version}。
@@ -55,10 +61,45 @@ public final class BuildStamp {
     public static String version() {
         Package owner = BuildStamp.class.getPackage();
         String declared = owner == null ? null : owner.getImplementationVersion();
-        if (declared == null || declared.isBlank()) {
-            return UNVERSIONED;
+        if (declared != null && !declared.isBlank()) {
+            return declared;
         }
-        return declared;
+        // 退一步读构建期生成的戳：跑 classes 目录的开发形态没有 manifest，但有 generateVersionStamp 的产物。
+        Properties stamp = loadStamp();
+        String fromStamp = stamp == null ? null : stamp.getProperty("version");
+        if (fromStamp != null && !fromStamp.isBlank()) {
+            return fromStamp;
+        }
+        return MISSING;
+    }
+
+    /**
+     * 缺戳时的原因：哪条 git 命令失败、返回了什么；连资源都没有时说明「构建期没生成」。
+     *
+     * <p>它必须与 {@link #MISSING} 同一处打印——只印 {@code unknown} 而不印原因，读日志的人分不清
+     * 「这一份没有版本戳」与「打戳那一步坏了」，两种情况的处置完全不同。
+     */
+    public static String missingReason() {
+        Properties stamp = loadStamp();
+        if (stamp == null) {
+            return "no-stamp-resource（构建期没生成 " + RESOURCE + "：既不是入口 jar 形态，也不是 generateVersionStamp 产物）";
+        }
+        String missing = stamp.getProperty("missing", "").trim();
+        return missing.isEmpty() ? "manifest 里没有 Implementation-Version（打包器没渲染版本）" : missing;
+    }
+
+    /** 读包内那份构建戳；读不到返回 null（不编）。 */
+    private static Properties loadStamp() {
+        try (InputStream stream = BuildStamp.class.getResourceAsStream(RESOURCE)) {
+            if (stream == null) {
+                return null;
+            }
+            Properties properties = new Properties();
+            properties.load(new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+            return properties;
+        } catch (IOException unreadable) {
+            return null;
+        }
     }
 
     /** 版本串是从哪来的：{@code manifest} 表示这份产物自己带着版本，{@code absent} 表示没有戳。 */

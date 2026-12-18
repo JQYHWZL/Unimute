@@ -4488,5 +4488,17 @@
     "changed" : [ "build.gradle" ],
     "removed" : [ ],
     "reason" : "CLS-016 night-config 必须随入口 jar 发：变更 build.gradle 把 com.electronwill.night-config 的 core 与 toml 两个坐标从 compileOnly 改成 implementation（Forge config 垫片引用 13 个 night-config 类型，IConfigSpec 继承真库的 UnmodifiableConfig，而 vanilla 1.20.1 的 meta libraries 里 *night* 命中 0 条——「由 MC 侧运行期提供」这条前提在 199 的真实启动上被证伪）；scripts/runtime-libs.sh 的拒绝判据同时翻转成正判据（两个坐标缺一即失败），该文件不在冻结根。新增 0、变更 1、移除 0。"
+  }, {
+    "seq" : 407,
+    "version" : "1.2.434",
+    "manifestSha256" : "3568e04bbb688d3af67c61091ac15fb69dffa8b798f2f3acdb23cafe27d4b148",
+    "anchorSha256" : "e514ec254b7a305aa748cee70bd377c50e7998e020eb08d04f9e8f990dfd0c20",
+    "previousEntrySha256" : "45de84a014669ab476c48289d5a896ad8c2ffd15826ed720b3db2b771e45ac99",
+    "commit" : "53c7e3043cf0f697aaf90abad1234d82b5d801f9",
+    "parentCommit" : "8bcb36770a60ba939ba6b0f311c4d7f6202b47cd",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
+    "removed" : [ ],
+    "reason" : "CLS-016 版本号单一来源的第一步：变更 build.gradle 增加 generateVersionStamp——构建期把 version（唯一来源仍是本文件的 version 声明）、git describe、短 sha、UTC 构建时刻与失败原因写进 build/generated/version-stamp/unimute-build.properties，并作为 main 资源收进产物；同笔把 BuildStamp 的缺戳取值从 0.0.0-unversioned（长得像合法版本号的假值）改成 unknown，并新增 missingReason() 说明哪条 git 命令失败、返回了什么。新增 0、变更 1、移除 0。"
   } ]
 }
