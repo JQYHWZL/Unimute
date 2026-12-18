@@ -45,7 +45,7 @@ public final class Tags
     {
     }
 
-    private Tags() {}
+    public Tags() {}
 
     /**
      * 建一个 {@code forge:} 命名空间的标签键。
@@ -168,7 +168,7 @@ public final class Tags
         public static final class_6862<class_2248> NEEDS_GOLD_TOOL = tag(class_7924.field_41254, "needs_gold_tool");
         public static final class_6862<class_2248> NEEDS_NETHERITE_TOOL = tag(class_7924.field_41254, "needs_netherite_tool");
 
-        private Blocks() {}
+        public Blocks() {}
     }
 
     /** 实体类型标签（{@code minecraft:entity_type} 注册表）。 上游 1 条。 */
@@ -176,7 +176,7 @@ public final class Tags
     {
         public static final class_6862<class_1299<?>> BOSSES = tag(class_7924.field_41266, "bosses");
 
-        private EntityTypes() {}
+        public EntityTypes() {}
     }
 
     /** 物品标签（{@code minecraft:item} 注册表）。 上游 181 条。 */
@@ -364,7 +364,7 @@ public final class Tags
         public static final class_6862<class_1792> ARMORS_LEGGINGS = tag(class_7924.field_41197, "armors/leggings");
         public static final class_6862<class_1792> ARMORS_BOOTS = tag(class_7924.field_41197, "armors/boots");
 
-        private Items() {}
+        public Items() {}
     }
 
     /** 流体标签（{@code minecraft:fluid} 注册表）。 上游 2 条。 */
@@ -373,7 +373,7 @@ public final class Tags
         public static final class_6862<class_3611> MILK = tag(class_7924.field_41270, "milk");
         public static final class_6862<class_3611> GASEOUS = tag(class_7924.field_41270, "gaseous");
 
-        private Fluids() {}
+        public Fluids() {}
     }
 
     /** 生物群系标签（{@code minecraft:worldgen/biome} 注册表）。 上游 46 条。 */
@@ -426,6 +426,6 @@ public final class Tags
         public static final class_6862<class_1959> IS_SLOPE = tag(class_7924.field_41236, "is_slope");
         public static final class_6862<class_1959> IS_MOUNTAIN = tag(class_7924.field_41236, "is_mountain");
 
-        private Biomes() {}
+        public Biomes() {}
     }
 }
