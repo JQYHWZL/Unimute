@@ -75,7 +75,37 @@ class LoaderVersionLineMatchesProfileTest {
         }
     }
 
-    /** 「43」与「43.0」是同一条编号；打印格式不同不代表数据漂了。 */
+    /**
+     * 给人读的那一行**逐字钉住**：现在它印 `43`，档案写 `43.0`——这是我们自己两处不一致
+     * （项目规则：能用改我们自己的代码消除的，就必须修）。修法是把 `knownLines` 改成打印
+     * 档案里的原样编号，让玩家看到的编号就是查表用的编号；那一笔归 176（`depend/**`）。
+     *
+     * <p>所以这里**接受恰好两种形态**：现在的写法，和修好以后的写法（档案原样）。
+     * 不用「修好即红」那种钉子——那会把红落到 176 的 PR 上，变成谁改谁挨罚；
+     * 这样写既能让第三形态（`43.0.0` 之类）立刻红，也不会让正确修复触发失败。
+     */
+    @Test
+    void thePrintedLineIsPinnedToTheKnownShapesAndNoThirdOne() {
+        assertOneOf(
+                LoaderVersionLine.knownLines("forge"),
+                "forge 43、44、45、46、47.1",
+                "forge 43.0、44.0、45.0、46.0、47.1");
+        assertOneOf(
+                LoaderVersionLine.knownLines("neoforge"),
+                "neoforge 47.1、20.2、20.4、20.6、21、21.1",
+                "neoforge 47.1、20.2、20.4、20.6、21.0、21.1");
+    }
+
+    private static void assertOneOf(String actual, String beforeFix, String afterFix) {
+        assertTrue(actual.equals(beforeFix) || actual.equals(afterFix),
+                "给人读的编号行只允许两种形态（修前 / 修后），实际是：" + actual);
+    }
+
+    /**
+     * 「43」与「43.0」是同一条编号：比**语义**时归一，比**打印**时逐字钉住（见上一条用例）。
+     * 归一不是替这处不一致开脱，只是让「集合对不对」与「印得对不对」两条判据各管一件事
+     * （后者接受修前/修后恰好两种形态，见上一条用例）。
+     */
     private static String canonical(String line) {
         return line.contains(".") ? line : line + ".0";
     }
