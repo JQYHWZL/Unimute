@@ -108,3 +108,5 @@ cat <<'HINT'
   DELETES-APPROVED: src/main/java/dev/unimute/x/Old.java → src/main/java/dev/unimute/y/New.java — 改名
 HINT
 exit 1
+
+commit_acks() { git log --format=%B "$BASE_REF..$HEAD_REF" 2>/dev/null || true; }
