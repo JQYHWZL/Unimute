@@ -648,8 +648,34 @@ public final class SourceJar {
         return sha1;
     }
 
+    /**
+     * 这个视图里有没有这个条目——**包括嵌套 jar 里的条目**。
+     *
+     * <p>判据分两步：先试精确条目（本层中央目录里的那条），再试「任一层嵌套 + 内层」的组合。
+     * 此前只有第一步，而嵌套内容在条目表里带 {@code <nested>!/} 前缀，于是「制品里有没有这个条目」
+     * 对嵌套内容**从上线起永远答 false**：{@code fabric-api} 一个制品就有 53 个嵌套模块，
+     * 按这条判据会被整批误判成「我们没找到」。这种错法最贵的地方是它看起来是制品的问题。
+     *
+     * <p>第二步用后缀匹配而不是子串：{@code endsWith("!/" + entry)} 只接受「某一层嵌套之下恰好是这个条目」，
+     * 不会把 {@code a!/b/Foo.class} 当成 {@code Foo.class}（那是另一个条目）。
+     *
+     * @param entry 相对当前视图的条目名，如 {@code com/example/Foo.class}
+     */
     public boolean has(String entry) {
-        return entries.containsKey(base + entry);
+        if (entry == null || entry.isBlank()) {
+            return false;
+        }
+        String exact = base + entry;
+        if (entries.containsKey(exact)) {
+            return true;
+        }
+        String underSomeNested = NESTED_SEPARATOR + entry;
+        for (String name : entries.keySet()) {
+            if (name.startsWith(base) && name.endsWith(underSomeNested)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 缺失即抛出：调用方必须把它转成拒绝记录，不能当成“空内容”。 */
