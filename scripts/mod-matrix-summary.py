@@ -33,6 +33,53 @@ CONFLICT_PREFIXES = ("MOD_ID_DUPLICATE", "MOD_ID_DECLARED_TWICE", "DEPENDENCY_",
 MOD_DEFECT_PREFIXES = ("MOD_", "TARGET_VERSION_MISMATCH", "CLS-")
 
 
+def artifact_rows(records, per_group):
+    """把「组级结论」摊成「逐件行」：件级判决只来自判定面（`artifact … verdict=`），
+    没有判定面（装配前就停了）的组，按取件清单把 20 件逐条记 `DID_NOT_RUN`。
+
+    两条轴写在同一张表的两个列上：`stage` 说明这组走到哪一步、`verdict` 是加载器对这件怎么判。
+    合成一条「件的通过率」就是把两条轴折成一条，那正是 197 与我都反对的。
+    """
+    rows = []
+    for record in records:
+        stage = record.get("stage") or "UNKNOWN"
+        judged = record.get("artifacts") or []
+        if judged:
+            for art in judged:
+                rows.append({"version": record.get("mc_version") or "1.20.1", "group": record.get("group"),
+                             "artifact": art.get("name"), "stage": stage, "verdict": art.get("verdict"),
+                             "gaps": art.get("gaps")})
+        else:
+            # 没有判定面（这一组在报表写出前就停了）：逐件行回退到**组级**判决，并标 `group-level`
+            # 前缀——它不是「每件各自被这样判」，只是「这 20 件一起得到这个结局」。
+            fallback = "GROUP:" + str(record.get("verdict"))
+            for mod in (record.get("mods") or [])[:per_group]:
+                rows.append({"version": record.get("mc_version") or "1.20.1", "group": record.get("group"),
+                             "artifact": mod.get("filename"), "stage": stage, "verdict": fallback, "gaps": None})
+    return rows
+
+
+def artifact_bucket(record_by_group, row):
+    """四桶：PASS(clean) / REFUSED_OURS / NON_OURS / DID_NOT_RUN，任何一件必须恰好落一个。"""
+    verdict = (row.get("verdict") or "").upper()
+    if verdict.startswith("GROUP:"):
+        group_verdict = verdict.split(":", 1)[1]
+        if group_verdict == "RAN_HANDOVER":
+            return "PASS(clean)"
+        if group_verdict == "UNVERIFIED":
+            return "DID_NOT_RUN"
+        owner = bucket_of(record_by_group.get(row["group"], {}))
+        return "NON_OURS" if owner.startswith("非我方") else "REFUSED_OURS"
+    if verdict in ("DID_NOT_RUN", "UNKNOWN", ""):
+        return "DID_NOT_RUN"
+    if verdict in ("PASS", "FULLY_EFFECTIVE"):
+        return "PASS(clean)"
+    if verdict == "PARTIALLY_EFFECTIVE":
+        return "REFUSED_OURS"
+    owner = bucket_of(record_by_group.get(row["group"], {}))
+    return "NON_OURS" if owner.startswith("非我方") else "REFUSED_OURS"
+
+
 def bucket_of(record):
     """一条结论归到哪一档：我方债 / 模组缺陷 / 冲突 / 未取到 / 未分类。"""
     verdict = record.get("verdict")
@@ -208,6 +255,51 @@ def main():
             f"| {cell(record.get('first_frame_code'))} | {cell(culprit)} | {record.get('atlas_cycle_max')} "
             f"| {cell(spawn_text)} | {cell(injection_text)} | {record.get('elapsed_seconds')}s |")
     lines.append("")
+
+    # ---- 逐件表（判定面）+ 四桶断言
+    rows = artifact_rows(records, args.per_group)
+    by_group = {record.get("group"): record for record in records}
+    art_buckets = Counter(artifact_bucket(by_group, row) for row in rows)
+    expected = len(records) * args.per_group
+    fallback_rows = sum(1 for row in rows if str(row.get("verdict") or "").startswith("GROUP:"))
+    lines.append("## 逐件（判定面）四桶")
+    lines.append("")
+    lines.append("| 桶 | 件数 |")
+    lines.append("| --- | --- |")
+    for name in ("PASS(clean)", "REFUSED_OURS", "NON_OURS", "DID_NOT_RUN"):
+        lines.append(f"| {name} | {art_buckets.get(name, 0)} |")
+    lines.append("")
+    total = sum(art_buckets.values())
+    if total == expected:
+        lines.append(f"判据 `MATRIX_ASSERT buckets-sum={total} expected={expected} ok=1`（四桶相加 == 组数 × 每组件数）")
+        print(f"MATRIX_ASSERT buckets-sum={total} expected={expected} ok=1")
+        if fallback_rows:
+            lines.append("")
+            lines.append(f"其中 **{fallback_rows} 行是组级回退**（这一组在报表写出前就停了，没有逐件判定面）："
+                         "它们回答的是「这 20 件一起得到什么结局」，不是「每件各自怎么判」。")
+    else:
+        lines.append(f"**判据失败** `MATRIX_ASSERT buckets-sum={total} expected={expected} ok=0`——"
+                     "有件没落进任何桶，或取件报告缺件；这一栏不许当通过率的分母")
+        print(f"MATRIX_ASSERT buckets-sum={total} expected={expected} ok=0")
+    lines.append("")
+
+    superseded_path = os.path.join(args.dir, "superseded.json")
+    if os.path.isfile(superseded_path):
+        try:
+            with open(superseded_path, "r", encoding="utf-8") as handle:
+                superseded = (json.load(handle) or {}).get("superseded") or []
+        except (OSError, json.JSONDecodeError):
+            superseded = []
+        lines.append("## 补跑覆盖（同一组保留 ci_run 更大的那份）")
+        lines.append("")
+        if superseded:
+            lines.append("| 组 | 保留 run | 被覆盖 run |")
+            lines.append("| --- | --- | --- |")
+            for item in superseded:
+                lines.append(f"| {item.get('group')} | {item.get('kept_run')} | {item.get('superseded_run')} |")
+        else:
+            lines.append("（无覆盖：本表每组只有一份结论）")
+        lines.append("")
 
     # ---- 聚合三：按「谁的账」分桶（1000 件的第一轮输出靠它一眼看清）
     buckets = Counter(bucket_of(record) for record in records)
