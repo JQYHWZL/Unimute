@@ -155,13 +155,16 @@ public final class ClassPatchAppender {
         for (MethodNode method : target.methods) {
             targetMethods.put(method.name + method.desc, method);
         }
-        Set<String> targetHas = new LinkedHashSet<>(targetMethods.keySet());
+        Map<String, FieldNode> targetFields = new LinkedHashMap<>();
         for (FieldNode field : target.fields) {
-            targetHas.add(field.name + field.desc);
+            targetFields.put(field.name + field.desc, field);
         }
+        Set<String> targetHas = new LinkedHashSet<>(targetMethods.keySet());
+        targetHas.addAll(targetFields.keySet());
 
         List<Member> toAdd = new ArrayList<>();
         List<Member> toReplace = new ArrayList<>();
+        List<Member> toReplaceFields = new ArrayList<>();
         List<String> alreadyThere = new ArrayList<>();
         Set<String> planned = new LinkedHashSet<>();
         for (Member member : members) {
@@ -175,7 +178,26 @@ public final class ClassPatchAppender {
                                 + "而日志里长得像模组的错");
             }
             if (member.mode() == Mode.REPLACE) {
-                MethodNode existing = member.isMethod() ? targetMethods.get(key) : null;
+                if (!member.isMethod()) {
+                    // 字段没有体，「替换」换的是**声明**（访问标志 / 泛型签名 / ConstantValue）。
+                    // 上游这一类补丁最常见的形态就是改访问标志：同一个槽、同一个描述符，只是从 private 变 public。
+                    FieldNode existingField = targetFields.get(key);
+                    if (existingField == null) {
+                        return Result.refused(LedgerCodes.CLIENT_RENDER_TYPE_PATCH_ABSENT,
+                                "补丁表要求替换 " + targetName.replace('/', '.') + "#" + key
+                                        + " 的声明，但目标类里没有这个字段；替换与新增是两件事——"
+                                        + "照着「没有就加一个」去做，类上会多出一个原版之外的槽，"
+                                        + "而模组读到的仍是原来那一个");
+                    }
+                    if (sameDeclaration(existingField, donorFields.get(key))) {
+                        alreadyThere.add(key);
+                        continue;
+                    }
+                    toReplaceFields.add(member);
+                    planned.add(key);
+                    continue;
+                }
+                MethodNode existing = targetMethods.get(key);
                 if (existing == null) {
                     return Result.refused(LedgerCodes.CLIENT_RENDER_TYPE_PATCH_ABSENT,
                             "补丁表要求改 " + targetName.replace('/', '.') + "#" + key
@@ -197,12 +219,20 @@ public final class ClassPatchAppender {
             toAdd.add(member);
             planned.add(key);
         }
-        if (toAdd.isEmpty() && toReplace.isEmpty()) {
+        if (toAdd.isEmpty() && toReplace.isEmpty() && toReplaceFields.isEmpty()) {
             return Result.skipped(targetName.replace('/', '.'),
                     "目标类已经是补丁后的形态（" + String.join(", ", alreadyThere) + "），不再改这份字节");
         }
         for (Member member : toReplace) {
             target.methods.remove(targetMethods.get(member.name() + member.descriptor()));
+        }
+        for (Member member : toReplaceFields) {
+            FieldNode existingField = targetFields.get(member.name() + member.descriptor());
+            FieldNode donorField = donorFields.get(member.name() + member.descriptor());
+            // 只换声明本身：名字与描述符在查表时已经逐字相等，这里改的是访问标志、泛型签名与常量值。
+            existingField.access = donorField.access;
+            existingField.signature = donorField.signature;
+            existingField.value = donorField.value;
         }
 
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
@@ -256,9 +286,11 @@ public final class ClassPatchAppender {
         List<String> done = new ArrayList<>();
         orderedAdd.forEach(member -> done.add(member.toString()));
         toReplace.forEach(member -> done.add("=" + member.name() + member.descriptor()));
+        toReplaceFields.forEach(member -> done.add("=" + member.name() + member.descriptor()));
         return Result.applied(writer.toByteArray(),
                 targetName.replace('/', '.') + "#" + String.join(",", done),
-                "落 " + done.size() + " 项（追加 " + toAdd.size() + "、改实现 " + toReplace.size() + "）"
+                "落 " + done.size() + " 项（追加 " + toAdd.size() + "、改实现 " + toReplace.size()
+                        + "、改字段声明 " + toReplaceFields.size() + "）"
                         + (alreadyThere.isEmpty() ? ""
                         : "；另有 " + alreadyThere.size() + " 项早就是补丁后的形态：" + String.join(", ", alreadyThere)));
     }
@@ -280,6 +312,21 @@ public final class ClassPatchAppender {
                 .compareTo(right.name() + right.descriptor()));
         fields.addAll(methods);
         return fields;
+    }
+
+    /**
+     * 两条字段声明是不是同一份：访问标志、泛型签名、常量值都相同。
+     *
+     * <p>字段没有指令可比，这三项就是它的全部内容。判「已经落过」只能靠它们——只看访问标志会让
+     * 「标志相同、常量值不同」被判成已落，而那正是静态常量补丁最要紧的那一半。
+     */
+    private static boolean sameDeclaration(FieldNode left, FieldNode right) {
+        if (left == null || right == null) {
+            return false;
+        }
+        return left.access == right.access
+                && Objects.equals(left.signature, right.signature)
+                && Objects.equals(left.value, right.value);
     }
 
     private static ClassNode read(byte[] bytes) {
