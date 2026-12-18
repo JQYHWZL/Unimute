@@ -183,11 +183,14 @@ public final class ClassPatchAppender {
                     // 上游这一类补丁最常见的形态就是改访问标志：同一个槽、同一个描述符，只是从 private 变 public。
                     FieldNode existingField = targetFields.get(key);
                     if (existingField == null) {
-                        return Result.refused(LedgerCodes.CLIENT_RENDER_TYPE_PATCH_ABSENT,
-                                "补丁表要求替换 " + targetName.replace('/', '.') + "#" + key
-                                        + " 的声明，但目标类里没有这个字段；替换与新增是两件事——"
-                                        + "照着「没有就加一个」去做，类上会多出一个原版之外的槽，"
-                                        + "而模组读到的仍是原来那一个");
+                        // 表说要 REPLACE、目标类里却没有这条字段：是**我们表里的数据**错了。它不该变成一条
+                        // 玩家可见的拒绝码（那会让玩家以为模组有问题），也不该走「没有就追加一份」——那会在类上
+                        // 多出一个原版之外的槽，而模组读到的仍是原来那一个。装配期直接抛，是我们自己的账在响。
+                        throw new IllegalStateException("补丁表行 target=" + targetName.replace('/', '.')
+                                + " name=" + member.name() + " descriptor=" + member.descriptor()
+                                + " action=REPLACE：目标类的字段表里没有这条（实有 "
+                                + targetFields.keySet().stream().sorted().toList()
+                                + "）——替换与新增是两件事，这条表数据本身要改");
                     }
                     if (sameDeclaration(existingField, donorFields.get(key))) {
                         alreadyThere.add(key);
