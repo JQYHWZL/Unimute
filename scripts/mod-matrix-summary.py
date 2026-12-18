@@ -18,6 +18,39 @@ from collections import Counter
 
 VERDICT_ORDER = ["RAN_HANDOVER", "REFUSED", "CRASHED", "UNVERIFIED"]
 
+# 拒绝码按「谁的账」分桶。这不是新的判据，只是把 `refusal` 已带的码按既有三分法（我方债 / 模组缺陷 / 冲突）
+# 与「未取到」分开，好让第一轮 1000 件的输出**一次给出分桶计数**而不是一长串码。
+# 判据来源：码名自带前缀（MOD_ / DEPENDENCY_ / 互相冲突）与我方专有码（INTERNAL_DEFECT 等）。
+LOADER_DEBT_CODES = {
+    "INTERNAL_DEFECT", "WRITTEN_BYTECODE_INVALID", "HOST_LOADER_UNRESOLVED", "GAME_MAIN_ABSENT",
+    "GAME_MAIN_THREW", "MAPPINGS_ABSENT", "MOD_MAPPINGS_ABSENT", "UNMAPPED_DECLARATIONS",
+    "CLASS_REFERENCE_UNRESOLVED", "TRACE_INVALID", "AT_TARGET_MALFORMED", "MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT",
+    "MIXIN_TARGET_CLASS_UNRESOLVED", "MERGE_SHADOW_MEMBER_ABSENT", "FRAME_HIERARCHY_UNRESOLVED",
+    "ENTRYPOINT_INVOCATION_FAILED", "SHIM_MEMBER_UNIMPLEMENTED", "FORGE_ENTRYPOINT_ABSENT",
+    "NEOFORGE_ENTRYPOINT_ABSENT", "STATIC_MEMBER_PATCH_UNAVAILABLE",
+}
+CONFLICT_PREFIXES = ("MOD_ID_DUPLICATE", "MOD_ID_DECLARED_TWICE", "DEPENDENCY_", "PROVIDES_IMPERSONATES")
+MOD_DEFECT_PREFIXES = ("MOD_", "TARGET_VERSION_MISMATCH", "CLS-")
+
+
+def bucket_of(record):
+    """一条结论归到哪一档：我方债 / 模组缺陷 / 冲突 / 未取到 / 未分类。"""
+    verdict = record.get("verdict")
+    if verdict == "UNVERIFIED":
+        return "未取到"
+    if verdict == "RAN_HANDOVER":
+        return "进世界"
+    if verdict == "CRASHED":
+        return "崩溃（试跑期）"
+    code = record.get("refusal_code") or record.get("first_frame_code") or ""
+    if code in LOADER_DEBT_CODES:
+        return "我方债（加载器缺陷/能力缺口）"
+    if any(code.startswith(prefix) for prefix in CONFLICT_PREFIXES):
+        return "非我方（冲突/依赖）"
+    if any(code.startswith(prefix) for prefix in MOD_DEFECT_PREFIXES):
+        return "非我方（模组缺陷）"
+    return "未分类"
+
 
 def load(dir_path):
     records = []
@@ -174,6 +207,16 @@ def main():
             f"| {record.get('mc_version') or '1.20.1'} | {record.get('group')} | {record.get('verdict')} | {cell(record.get('outcome_detail'))} "
             f"| {cell(record.get('first_frame_code'))} | {cell(culprit)} | {record.get('atlas_cycle_max')} "
             f"| {cell(spawn_text)} | {cell(injection_text)} | {record.get('elapsed_seconds')}s |")
+    lines.append("")
+
+    # ---- 聚合三：按「谁的账」分桶（1000 件的第一轮输出靠它一眼看清）
+    buckets = Counter(bucket_of(record) for record in records)
+    lines.append("## 按归属分桶")
+    lines.append("")
+    lines.append("| 档 | 组数 |")
+    lines.append("| --- | --- |")
+    for name, got in buckets.most_common():
+        lines.append(f"| {name} | {got} |")
     lines.append("")
 
     unverified = [record for record in records if record.get("verdict") == "UNVERIFIED"]
