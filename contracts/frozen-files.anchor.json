@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "3568e04bbb688d3af67c61091ac15fb69dffa8b798f2f3acdb23cafe27d4b148",
+  "sha256" : "bb4c0f9f6a2bcb9f927d094035e8f9833b041f3347cf2ea62835399ce59cbcf7",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "CLS-016 版本号单一来源的第一步：变更 build.gradle 增加 generateVersionStamp——构建期把 version（唯一来源仍是本文件的 version 声明）、git describe、短 sha、UTC 构建时刻与失败原因写进 build/generated/version-stamp/unimute-build.properties，并作为 main 资源收进产物；同笔把 BuildStamp 的缺戳取值从 0.0.0-unversioned（长得像合法版本号的假值）改成 unknown，并新增 missingReason() 说明哪条 git 命令失败、返回了什么。新增 0、变更 1、移除 0。",
-  "chainVersion" : "1.2.434"
+  "lastChangeReason" : "CLS-016 登记 CLASS_REFERENCE_UNRESOLVED（182 的缺类扫描等它）：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 的独立清单与 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java 的「登记先于产出」钉子（写明撤钉条件：三个 verdict 分开产出、引用清单非空不得当成零缺口）；同笔登记常量与族、CodeLabels 人话，二者不在冻结根。新增 0、变更 2、移除 0。",
+  "chainVersion" : "1.2.436"
 }

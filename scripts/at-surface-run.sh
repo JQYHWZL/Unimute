@@ -10,7 +10,7 @@
 #
 # 三个输入各自是什么（必须与 CI 的产物对齐，指错一个读数就没有意义）：
 #   --client  Mojang 官方客户端 jar（unpatched）：CI 由 scripts/fetch-mojang-inputs.sh 落盘（见其 :206/:287）。
-#   --table   一套**同版本**的投影表目录，例如 libs/version-tables/maps-1.21.1/：
+#   --table   一套**同版本**的投影表目录，例如 libs/version-tables/1.21.1/maps/：
 #             目录里必须有 official-mojmap-intermediary-*.tiny、mojmap-srg-*.tiny、srg-intermediary-*.tiny
 #             三张（或它的 manifest.json 声明了这一组）。装配器只在**这个目录**里找配套表，跨目录找会混版。
 #   --patched 补丁后的客户端（含 Forge patched 成员）。**没有它时读数是有偏的**：只在补丁后才存在的

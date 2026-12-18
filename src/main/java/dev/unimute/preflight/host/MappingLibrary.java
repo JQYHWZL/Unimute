@@ -667,7 +667,7 @@ public final class MappingLibrary implements MappingQueries {
 
     /** 选中的那一行 → 可查的表：先取到字节、再核 sha256、再核表头命名空间与清单一致。 */
     /** 版本目录清单的位置：`libs/version-tables/maps-<version>/manifest.json`。 */
-    private static final String VERSION_MANIFEST_DIR = "libs/version-tables/maps-";
+    private static final String VERSION_MANIFEST_DIR = "libs/version-tables/";
 
     /**
      * 在**版本目录**里按版本 + 命名空间找表；找不到返回空（由调用方按「表不存在」拒绝，不静默退回 identity）。
@@ -678,7 +678,7 @@ public final class MappingLibrary implements MappingQueries {
      */
     private static java.util.Optional<MappingLibrary> loadVersionLocal(String version, List<String> namespaces)
             throws IOException {
-        Path manifest = Path.of(VERSION_MANIFEST_DIR + version, MANIFEST_FILE);
+        Path manifest = Path.of(VERSION_MANIFEST_DIR + version, "maps", MANIFEST_FILE);
         if (!java.nio.file.Files.isRegularFile(manifest)) {
             return java.util.Optional.empty();
         }

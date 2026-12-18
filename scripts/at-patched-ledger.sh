@@ -14,7 +14,7 @@
 # 用法（CI）：
 #   UNIMUTE_CLASSES=build/classes/java/main UNIMUTE_DEPS=<gson:asm:jackson…> \
 #   bash scripts/at-patched-ledger.sh --version 1.21.1 --vanilla <jar> --patched <jar> --cfg <cfg> \
-#        --table libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny --out build/at-patched-ledger
+#        --table libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny --out build/at-patched-ledger
 #
 # 产物：
 #   <out>/surface.tsv            承载面原始表（9 列，见 AccessTransformerSurfaceMain.COLUMNS）

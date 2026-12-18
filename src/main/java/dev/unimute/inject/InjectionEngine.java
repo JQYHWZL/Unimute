@@ -793,21 +793,23 @@ public final class InjectionEngine {
                         handlers, mixinBytes, optionalMixins, hosts, targets.translation(), targets.types(),
                         defaultRequireOf, mergedPairs, mergedByArgs, landingChoices, landingSink, conform);
                 ledger.addAll(outcome.ledger());
-                if (outcome.bytes() == null) {
-                    continue;
-                }
-                Optional<OutputBytecodeVerifier.Failure> failure = perSourceVerifier.verify(outcome.bytes());
-                if (failure.isPresent()) {
-                    // 点名是哪一家把字节写坏的：没有这一行，读者只知道「这个类过不了校验」，
-                    // 而下一个动作（派给谁修）取决于它。
-                    ledger.add(new LedgerEntry(source.getKey(), "<source>", "INJECT", entry.getKey(),
-                            "<class>", "<at>", "", Status.REFUSED,
-                            LedgerCodes.INJECT_OUTPUT_BYTECODE_INVALID, "",
-                            "经 " + source.getKey() + " 应用之后字节非法（这一步的字节不采用，保留上一家的结果）："
-                                    + failure.get().describe()));
-                    continue;
-                }
-                transformed.put(entry.getKey(), outcome.bytes());
+                // 这一源没有改写这个类时 `bytes()` 为空——「没有输出」不是一个需要守卫的缺失：台账里已经有
+                // 它的 REFUSED/LOCATED 行说明原因，字节保持上一家的结果即可。用 Optional 链表达这件事，
+                // 而不是 `if (bytes == null) continue;`——后者让读代码的人分不清「没产出」与「产出是空」。
+                Optional.ofNullable(outcome.bytes()).ifPresent(bytes -> {
+                    Optional<OutputBytecodeVerifier.Failure> failure = perSourceVerifier.verify(bytes);
+                    if (failure.isPresent()) {
+                        // 点名是哪一家把字节写坏的：没有这一行，读者只知道「这个类过不了校验」，
+                        // 而下一个动作（派给谁修）取决于它。
+                        ledger.add(new LedgerEntry(source.getKey(), "<source>", "INJECT", entry.getKey(),
+                                "<class>", "<at>", "", Status.REFUSED,
+                                dev.unimute.failure.LedgerCodes.INJECT_OUTPUT_BYTECODE_INVALID, "",
+                                "经 " + source.getKey() + " 应用之后字节非法（这一步的字节不采用，保留上一家的结果）："
+                                        + failure.get().describe()));
+                        return;
+                    }
+                    transformed.put(entry.getKey(), bytes);
+                });
             }
         }
 
