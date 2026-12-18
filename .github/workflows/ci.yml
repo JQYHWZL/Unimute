@@ -333,9 +333,26 @@ jobs:
       # `-client` 分类（实测 404），那份是 Forge installer 把补丁打进原版字节后本地生成的；补丁面改用
       # **入库台账 + provenance**（`libs/version-tables/patched-member/patched-ledger-1.21.1.*`，`#987`）。
       - name: patched-member claim count
-        if: always() && steps.build.outcome == 'success'
+        if: always()
         run: |
           set -uo pipefail
+          # 先判「有没有可跑的东西」：编译没绿时 `build/classes/java/main` 可能是残缺的，这时跑产物只会
+          # 多红一条、盖住真正的红。这一步的作用是「在 build 阶段就把两个数打出来」，所以缺产物时也**打一行
+          # 具名等待**而不是整步消失——消失与被跳过在日志里长得一样（step 列表能看出来，但读日志的人看不出来）。
+          ledger_jar_ready=0
+          if [ -f build/classes/java/main/dev/unimute/host/patch/PatchedMemberClaimLedger.class ]; then
+            ledger_jar_ready=1
+          fi
+          ledger=libs/version-tables/patched-member/patched-ledger-1.21.1.tsv
+          ledger_props=libs/version-tables/patched-member/patched-ledger-1.21.1.properties
+          rows_total=$(awk -F= '$1=="rows.total"{print $2}' "$ledger_props" 2>/dev/null || true)
+          rows_actual=$(( $(wc -l < "$ledger" 2>/dev/null || echo 1) - 1 ))
+          echo "patched-member claim count: ledger-rows=$rows_actual rows.total=${rows_total:-<absent>}"
+          if [ "$ledger_jar_ready" -ne 1 ]; then
+            echo "patched-member claim count: waiting-for=classes(compile not green)"
+            echo "  入库台账本身已可数：ledger-rows=$rows_actual（这一行不依赖编译产物）。"
+            exit 0
+          fi
           bash scripts/fetch-mojang-inputs.sh --require 1.21.1/mojmap
           vanilla=build/mojang-inputs/artifacts/1.21.1/client.jar
           universal=build/at-patched/forge-1.21.1-52.1.20-universal.jar
