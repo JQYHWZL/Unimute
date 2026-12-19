@@ -119,8 +119,9 @@ public final class NestedModules {
                     java.util.Map<String, String> bundled =
                             byOuter.computeIfAbsent(entry.outerArtifact(), outer -> new java.util.TreeMap<>());
                     if (entry.nested()) {
-                        // 同一外层里同 id 出现两次（复式夹带）时保留第一个：载荷清单只回答「带了哪个版本」，
-                        // 「带了两份」由 NestedModules 自己的冲突判据管，不在这里静默叠加。
+                        // 同一外层里同 id 出现两次（复式夹带）：**留下哪一份必须显式**，不许 putIfAbsent
+                        // 吃掉第二份不说一声。依据是声明序（上游 JarJar 也是「求交后取第一个命中」），
+                        // 而「丢掉了哪些版本」由 collectBundledFacts 逐条印出来。
                         bundled.putIfAbsent(entry.modId(), entry.version());
                     }
                 }
@@ -330,6 +331,9 @@ public final class NestedModules {
         }
         Map<String, List<Entry>> grouped = byModId(entries);
         notes.addAll(collisionNotes(grouped));
+        // 载荷清单的去重事实要在**去重之前**取：去重之后同一外层里就不再有第二份可说了。
+        notes.addAll(bundledDuplicateFacts(
+                grouped.values().stream().flatMap(List::stream).toList()));
         Optional<LoadRefusal> declaredTwice = collisionRefusal(grouped, jar);
         if (declaredTwice.isPresent()) {
             return new Result.Refused(declaredTwice.get());
@@ -352,6 +356,46 @@ public final class NestedModules {
                     + "判决仍按制品级元数据缺失拒绝");
         }
         return new Result.Collected(entries, notes);
+    }
+
+    /**
+     * 同一外层制品夹带同一个 mod id 两次（复式夹带）时的**留痕**：留下哪一份、丢掉了哪些版本、依据是什么。
+     *
+     * <p>为什么必须有这一行：载荷清单（{@code bundledByArtifact}）每个 id 只留一个版本，另一个被吃掉——
+     * 而玩家/报表拿到的只是「由 X 夹带了 id@v」。留下的是哪一份、另一份是什么版本，此前一个字都没有，
+     * 于是「依赖被另一个版本的载荷满足」这件事在日志里不可见。上游同样是「求交后取第一个命中」，
+     * 不是取最高，所以这一行还必须写清依据，让读的人不必去猜我们用的是哪条规则。
+     */
+    static List<String> bundledDuplicateFacts(List<Entry> entries) {
+        Map<String, List<Entry>> byOuterAndId = new LinkedHashMap<>();
+        for (Entry entry : entries) {
+            if (!entry.nested()) {
+                continue;
+            }
+            byOuterAndId.computeIfAbsent(entry.outerArtifact() + "\u0000" + entry.modId(),
+                    unused -> new ArrayList<>()).add(entry);
+        }
+        List<String> facts = new ArrayList<>();
+        for (Map.Entry<String, List<Entry>> group : byOuterAndId.entrySet()) {
+            List<Entry> same = group.getValue();
+            if (same.size() < 2) {
+                continue;
+            }
+            Entry kept = same.get(0);
+            List<String> dropped = new ArrayList<>();
+            for (Entry candidate : same.subList(1, same.size())) {
+                dropped.add(candidate.version());
+            }
+            facts.add(EventCodes.NESTED_MOD_ID_COLLIDES + " artifact=" + kept.outerArtifact()
+                    + " id=" + kept.modId()
+                    + " jij-same-id kept=" + kept.version()
+                    + " dropped=" + String.join(",", dropped)
+                    + " rule=" + (same.size() > 1 ? "声明序（求交后取第一个命中）" : "仅此一份")
+                    + " reason=同一外层制品夹带了同一个 mod id 的多份载荷，载荷清单每个 id 只留一份；"
+                    + "留下的是声明序第一份（上游 JarJar 同规则），被丢掉的版本见 dropped");
+        }
+        facts.sort(String::compareTo);
+        return facts;
     }
 
     /**
