@@ -814,11 +814,6 @@ public final class CodeLabels {
                 "CLS-005"));
 
         register(map, new Label(
-                Refusals.CLIENT_DUPLICATE_HOOK, Owner.MOD_CONFLICT,
-                "这个模组在同一个客户端界面上接管了两次，加载器按冲突处理拒绝加载，游戏没有启动。",
-                "去掉这个模组里重复挂接的那一份，或换成没有重复挂接的版本；两处挂接点见证据段。",
-                "CLS-001"));
-        register(map, new Label(
                 Refusals.CRITICAL_DEPENDENCY_CONFLICT, Owner.MOD_CONFLICT,
                 "两个模组都想独占同一类功能的实现，两件互相冲突，无法同时加载；去掉其中一个再启动。",
                 "去掉其中一个模组，或换成不再各自独占同一领域的版本；两件制品与领域名见证据段。",
