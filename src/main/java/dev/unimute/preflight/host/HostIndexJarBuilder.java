@@ -641,7 +641,7 @@ public final class HostIndexJarBuilder {
         PackageLedger ledger = packageLedger(sources, naming, entries.keySet());
         entries.put(PACKAGE_LEDGER_ENTRY, ledger.tsv());
         // 只数 .class 条目：这时 entries 里已经混进了对照表（TSV），把它丢进 ClassReader 会直接炸。
-        int syntheticMembers = syntheticMembers(classOnly(entries));
+        int syntheticMemberCount = syntheticMembers(classOnly(entries));
         // 产物侧的三个数：`members.product` 是**整份产物**的成员数（含 overlay 与垫片）；
         // `members.product.from.source` 只数**来自本次源 jar 的那些类**；`members.product.extra.from.source`
         // 是这些类里「源没声明、产物却有」的那部分（overlay 增补 / 桥接），**它是正常现象，不是失败**。
@@ -671,6 +671,10 @@ public final class HostIndexJarBuilder {
             }
         }
         int methodsWithCode = methodsWithCode(classOnly(entries));
+        // 合成成员（lambda 体、bridge、枚举的 $values、$SwitchMap 持有类里的方法…）带出来多少个。
+        // 这一格是「我们有没有把它们带出来」的唯一凭据：判据上**不该滤掉**，但一旦被滤掉，
+        // 索引看上去仍然完好，只有那一类注入永远解析不到，而拒绝理由会指向模组。
+        int syntheticMembers = syntheticMembers(classOnly(entries));
         String provenanceText = new String(provenance(
                         source,
                         overlays,
@@ -700,6 +704,9 @@ public final class HostIndexJarBuilder {
                 + "source.shim.jars=" + (shimJar == null ? 0 : 1) + "\n"
                 + "source.shim.classes=" + shimClasses.size() + "\n"
                 + "source.shim.classes.complete=" + verifiedShimClasses.size() + "\n"
+                // 合成成员随产物走：这条「本视图含合成成员」的事实要能被读到，而不是靠读者相信我们没滤。
+                // 消费方据此分辨「这个类本来没有 values()」与「我们把合成成员丢了」。
+                + "index.synthetic.members=" + syntheticMembers + "\n"
                 // 源 jar 的 .class 条目原始条数与「留名排除」条数：`source.classes` 只有在这两个数一起印出来时
                 // 才不是「我们收完的数」——读者能自己拿 `unzip -l | grep -c '\.class$'` 对上 raw 那一格。
                 + "source.class.entries.raw=" + scan.rawEntries() + "\n"
@@ -734,6 +741,11 @@ public final class HostIndexJarBuilder {
         if (reread != methodsWithCode) {
             throw new IllegalStateException("索引 jar 的 index.methods.with.code 自称 " + methodsWithCode
                     + "，从落盘文件读出 " + reread + "，自证与产物不一致: " + target);
+        }
+        int syntheticReread = syntheticMembersInJar(target);
+        if (syntheticReread != syntheticMemberCount) {
+            throw new IllegalStateException("索引 jar 的 index.synthetic.members 自称 " + syntheticMemberCount
+                    + "，从落盘文件读出 " + syntheticReread + "，自证与产物不一致: " + target);
         }
         // 「投影出的类数」只能是「类名真的换过的类数」：取 sources.size() 会让这一栏与源类数完全相同，
         // 而下游拿它当覆盖率的分母时会算出一个漂亮的假数。
@@ -2094,6 +2106,23 @@ public final class HostIndexJarBuilder {
             }
         }
         return methodsWithCode(classes);
+    }
+
+    /** 同一套数法，但读的是落盘文件：合成成员到底有没有进产物，以读者拿到的那份字节为准。 */
+    static int syntheticMembersInJar(Path jar) throws IOException {
+        List<byte[]> classes = new ArrayList<>();
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            Enumeration<? extends ZipEntry> items = zip.entries();
+            while (items.hasMoreElements()) {
+                ZipEntry entry = items.nextElement();
+                if (!entry.isDirectory() && entry.getName().endsWith(CLASS_SUFFIX)) {
+                    try (InputStream stream = zip.getInputStream(entry)) {
+                        classes.add(stream.readAllBytes());
+                    }
+                }
+            }
+        }
+        return syntheticMembers(classes);
     }
 
     /**
