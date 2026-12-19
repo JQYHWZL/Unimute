@@ -101,9 +101,9 @@ public final class ModProjectionTables {
                         + " —— 这个目录声明了成套投影表，缺一张就不装配：混版读数比缺表更难查");
             }
         }
-        // 不进 notes()：notes 是缺口通道（用例断言「三张表都齐时不许有缺口行」），
-        // 而这只是「本次主表是哪一份」的事实。
-        System.out.println("projection-set primary=" + describe(mappingsTiny));
+        // 进 notes()：`ModProjectionTablesDirectoryScopeTest#theChosenSetCarriesItsOwnFingerprint`
+        // 要求「有且只有一条自证行」——这一行就是它。
+        notes.add("projection-set primary=" + describe(mappingsTiny));
         return new Assembled(tables, spelling, notes);
     }
 
@@ -152,10 +152,9 @@ public final class ModProjectionTables {
             if (packaged instanceof MappingTables.Resolution.Hit hit) {
                 String text = new String(hit.found().content(), java.nio.charset.StandardCharsets.UTF_8);
                 String label = hit.found().label();
-                // **不进 notes()**：notes 是「缺口行」的通道（`SrgMemberNameProjectionTest` 断言
-                // 「三张表都齐时不许有缺口行」），而这里三张表是齐的——只是取自发行物 jar 而不是目录。
-                // 事实照打（stdout），别让它读成缺口。
-                System.out.println("projection-set-source=packaged prefix=" + prefix + " label=" + label
+                // 进 notes()：`SrgMemberNameProjectionTest` 要求「两张配套表都来自发行物 jar 时，每张一条
+                // 来源自证行」——这一行就是那份自证（prefix + 具体表 + 来源）。
+                notes.add("projection-set-source=packaged prefix=" + prefix + " label=" + label
                         + " source=" + hit.found().source());
                 requireDirection(namespacesOf(text), sourceNamespace, label);
                 return Optional.of(HostNameMappings.fromTinyV2(targetNamespace, text, label));
