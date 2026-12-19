@@ -589,8 +589,14 @@ public final class HostLauncher {
         // 不另算一份，否则「行上的数」与「绑定用的数」会各说各话。
         Map<String, HostRunner.ModDeclarations> declarations;
         HostRunner.GameBinding binding;
+        List<HostRunner.Gap> subscriberGaps;
         try {
             declarations = HostRunner.declarationsOf(planned.mods(), jarsByFileName);
+            // `@Mod.EventBusSubscriber` 的**发现与注册**：Forge 最常见的订阅写法此前一条也收不到事件
+            // （全仓没有任何代码登记这些类，而扫描结果只喂了报告）。登记必须在入口点之前、模组类加载器建好之后：
+            // 上游也是模组构造期完成登记，而 FMLCommonSetupEvent 紧接着就要投递。
+            subscriberGaps = EventBusSubscribers.register(
+                    planned.mods(), declarations, modLoaders, true, out);
             binding = HostRunner.bindInGame(planned.mods(), declarations, modLoaders, jarsByFileName,
                     LoadReportWriter.gameDirOf(gameArgs).orElse(null), arguments, planned.classSet());
         } catch (IOException | RuntimeException | LinkageError unusable) {
@@ -606,7 +612,8 @@ public final class HostLauncher {
         // 标题屏要读的数字与落盘写的是同一个对象，两边各算一遍就是「界面说 0 项、文件里 3 条」的土壤。
         // 适配面的缺口（认不出的注册/订阅/钩子形态）与注入面的缺口进同一份报告：
         // 「缺口是债」这条要求只认一个地方能查到全部债，分两个来源就没人能数清。
-        List<HostRunner.Gap> adapterGaps = binding.gaps();
+        List<HostRunner.Gap> adapterGaps = new ArrayList<>(subscriberGaps);
+        adapterGaps.addAll(binding.gaps());
         // 空集合 = 归属暂时算不出来（宿主级）；接入监听者→模组归属后只改这个实参。
         List<HostRunner.Gap> capabilityGaps = capabilityPersistenceGap(Set.of());
         // 绑定阶段的逐条失败（同模组重复注册 / 重复订阅 / 重复客户端钩子）：这些制品**已经在运行期**——
