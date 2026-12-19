@@ -773,12 +773,9 @@ public final class NeoForgeConverter {
             }
             mixinClasses.sort(Comparator.comparing(UmIr.MixinClass::className)
                     .thenComparing(UmIr.MixinClass::classEntry));
-            if (config.path("plugin").isTextual()) {
-                // 配置声明了 plugin：上游由插件的 shouldApplyMixin/shouldApplyEnvironment 决定哪些 mixin 应用，
-                // 插件把可选兼容的 mixin 排除掉时目标类缺席不会报错。我们不执行插件（能力缺口照旧记一条），
-                // 但适用性按上游那一档走：缺目标类按「条件适用」跳过并留痕，不判整件制品。
-                mixinClasses.replaceAll(UmIr.MixinClass::asOptional);
-            }
+            // 配置声明了 plugin：不执行插件，也不假装它一定通过（判据在下游一致：判不了就不应用 + 留一行）。
+            // 从前这里把整份配置的类标成「条件适用」，等价于「默认全开」——上游关掉的兼容 mixin 我们全开。
+            String pluginClass = config.path("plugin").isTextual() ? config.path("plugin").asText() : null;
             mixins.add(new UmIr.MixinConfig(
                     configEntry,
                     configEntry,
@@ -789,7 +786,8 @@ public final class NeoForgeConverter {
                     List.copyOf(mixinClasses),
                     new UmIr.Origin(SOURCE_LOADER, jar.qualify(configEntry), declaredPointer),
                     MixinOrdering.weight(config, "priority"),
-                    MixinOrdering.weight(config, "mixinPriority")));
+                    MixinOrdering.weight(config, "mixinPriority"),
+                    pluginClass));
         }
 
         /**

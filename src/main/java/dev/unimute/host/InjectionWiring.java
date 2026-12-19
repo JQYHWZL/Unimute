@@ -451,8 +451,16 @@ public final class InjectionWiring {
         // 宿主自有的注入源排在最前：门面（标题界面的 Mods 按钮）与入口点触发点，都不依赖任何模组声明。
         // 它们不属于任何模组配置，所以下界由我们显式声明为 0（不要求）：缺了会抛，而不是由 0 兜底——
         // 「内置站点零匹配」按缺席记（builtin-site state=absent），那是既有的口径。
+        // 配置登记序：装载序（`LoadOrder`，已含 `mods.toml` 的 ordering 弱边）× 制品内配置顺序 × 类名顺序。
+        // 上游 0.8.5 在 priority 相同的同落点注入上退到这一维；我们这边它必须是**同一个数**，不许各层各推一份。
+        // 内置源排在最前（它们先被装配，也先被注册），上游缺省 priority 1000。
+        int[] registrationRank = {0};
         for (String builtin : BUILTIN_HOOK_CLASSES) {
-            mixins.add(new InjectionEngine.MixinSource(builtin, builtinHookBytes(builtin), 0));
+            mixins.add(new InjectionEngine.MixinSource(builtin, builtinHookBytes(builtin), 0, true,
+                    new InjectionEngine.Ordering(
+                            java.util.OptionalInt.of(UmIr.MixinConfig.DEFAULT_PRIORITY),
+                            java.util.OptionalInt.of(registrationRank[0]++),
+                            java.util.Map.of())));
         }
         List<HostRunner.Gap> gaps = new ArrayList<>();
         // 制品自有类按「一件制品一个包」交出去，并表规则在 {@link #applyForBatch} 里，不在这里再写一遍。
@@ -485,6 +493,18 @@ public final class InjectionWiring {
                         refMaps.putIfAbsent(mixin.className().replace('.', '/'), refMap);
                     }
                 });
+                if (pluginGateReason(config).isPresent()) {
+                    // 声明了 plugin 的配置：上游由插件逐个类决定应不应用，而**我们不执行插件**，判不了。
+                    // 两档都是上游的合法结局（sodium 在场就开、缺席就整份关），所以「默认全开」不是保守的默认，
+                    // 是把一半概率押错：iris 打 sodium 的那 48 个类在上游缺席时是被主动关掉的，
+                    // 我们照样全开，症状出现在渲染线程里。这里的处置是上游的否定分支 + 一行台账：
+                    // 这份配置的类一条都不应用，并点名插件、条数与「这是我们没做到」。
+                    gaps.add(new HostRunner.Gap(
+                            dev.unimute.failure.LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN,
+                            mod.mod().id(),
+                            pluginGateReason(config).orElse("")));
+                    continue;
+                }
                 for (UmIr.MixinClass mixin : config.mixins()) {
                     byte[] bytes = artifact.get().bytesOf(mixin.classEntry()).orElse(null);
                     if (bytes == null) {
@@ -499,7 +519,8 @@ public final class InjectionWiring {
                     // 这个值来自转换器解析后的 IR：制品没声明时三个转换器按上游缺省填 0 并留证据行，
                     // 所以到这份装配里它是「已解析的结论」——0 表示**制品没有计数要求**，不是「我们不知道」。
                     mixins.add(new InjectionEngine.MixinSource(
-                            mixin.className(), bytes, config.requiredCount()));
+                            mixin.className(), bytes, config.requiredCount(), true,
+                            orderingOf(mixin, config, registrationRank[0]++)));
                     modByMixin.put(mixin.className(), mod.mod().id());
                 }
             }
@@ -538,6 +559,52 @@ public final class InjectionWiring {
      * <p>读不出来时只留一行、不换码：refmap 的形态问题由转换层按它自己的条款判（那里有制品的上下文），
      * 这里多立一枚码等于同一件事两个出口。
      */
+    /**
+     * 插件门的判据（唯一一处）：这份配置的应用条件由插件决定时，返回「为什么整份不应用」的理由。
+     *
+     * <p>为什么把判据抽成一个静态方法而不是留在装配循环里：它要被单独打靶（正例：声明了 plugin 的配置
+     * 一条都不应用；反例：没声明的照旧应用），而「打靶」不能靠再实现一遍判据——那就成了两份判据。
+     *
+     * <p>为什么结论是「不应用」而不是「当条件适用跳过」：上游插件的两个分支都是合法结局
+     * （sodium 在场就开、缺席就整份关），我们不执行插件时判不了是哪一支。挑「都开」等于把上游的否定
+     * 分支整份翻成肯定分支，代价出现在渲染线程里（iris 的 mixins.iris.compat.sodium.json 共 48 个类）。
+     * 挑「都不开」最多是功能缺席，而且有一行台账点名插件与条数。
+     */
+    static java.util.Optional<String> pluginGateReason(UmIr.MixinConfig config) {
+        if (!config.pluginGated()) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of("mixin 配置 " + config.configId() + " 声明了插件 " + config.plugin()
+                + "：插件的 shouldApplyMixin/shouldApplyEnvironment 决定其中 " + config.mixins().size()
+                + " 个 mixin 应不应用，加载器不执行插件，所以按「判不了就不应用」处理（上游的否定分支），"
+                + "不是「条件适用就都开」；实测语义见 UNIM-260：iris 的 sodium 兼容包在 sodium 缺席时整份关闭");
+    }
+
+    /**
+     * 一个混入类的上游全序键：priority（类级 &gt; 配置级 &gt; 缺省 1000，{@code @Final} 逐成员覆盖）+ 配置登记序。
+     *
+     * <p>三处声明各有归处，这一处只把已经折好的结论搬给引擎：类级 {@code @Mixin(priority=)} 与配置
+     * {@code mixinPriority} 在 IR 里（{@link UmIr.MixinClass#classPriority}），{@code mods.toml} 的
+     * {@code ordering=BEFORE/AFTER} 在装载序里（登记序就是它推出来的）。引擎那边只排序键，不读描述符。
+     *
+     * <p>为什么逐成员也要给：{@code @Final} 的效果是「本 mixin 对<b>那个成员</b>的有效优先级是 MAX」，
+     * 只给类级会把方法级事实当成类级事实——同一个类在别的成员上也会被排到最高。
+     */
+    private static InjectionEngine.Ordering orderingOf(
+            UmIr.MixinClass mixin, UmIr.MixinConfig config, int registrationRank) {
+        java.util.Map<String, Integer> byTarget = new java.util.TreeMap<>();
+        for (UmIr.InjectionTarget target : mixin.injectionTargets()) {
+            String member = target.member();
+            if (member != null && !member.isBlank()) {
+                byTarget.put(member, mixin.effectivePriority(config, member));
+            }
+        }
+        return new InjectionEngine.Ordering(
+                java.util.OptionalInt.of(mixin.classPriority(config)),
+                java.util.OptionalInt.of(registrationRank),
+                byTarget);
+    }
+
     private static java.util.Optional<dev.unimute.convert.RefMap> readRefMap(
             ArtifactSources.Source artifact, UmIr.MixinConfig config) {
         // 「这条约定文件名不在制品里」是正常缺席，用 Optional 链表达；读到了才解析，解析失败走 refuse*。
@@ -750,7 +817,12 @@ public final class InjectionWiring {
         InjectionEngine.Outcome outcome = InjectionEngine.applyPerSourceWithChoices(mixins,
                 new InjectionEngine.Targets(hostClasses, modClasses, null)
                         .withTranslation(HostNamespaceTranslation.forHost(hostClasses, refMaps))
-                        .withTypeAssignability(types),
+                        .withTypeAssignability(types)
+                        // 装载口已经接线：模组自有类的注入产物由装配方按归属切开、交给各自的模组加载器
+                        // （`ModClassLoader.findClass` 先查产物表再读 jar 原字节）。不声明它，引擎会把这类
+                        // 落点逐条带码拒绝（`MIXIN_TARGET_MOD_CLASS_UNSINKED`）——两条路的判据只有一处，
+                        // 不许「引擎说能装、加载器其实不查表」这种各说一套。
+                        .withModClassSink(true),
                 strict, landingChoices);
         List<String> lines = new ArrayList<>();
         // 自证行：两张表各多少类、读了几件制品。0 也照打——「表没装配上」与「装配了但没类」必须区分得开。
