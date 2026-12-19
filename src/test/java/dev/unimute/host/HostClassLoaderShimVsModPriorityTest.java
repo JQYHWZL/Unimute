@@ -50,10 +50,12 @@ class HostClassLoaderShimVsModPriorityTest {
      *
      * <p>原来是 {@code net.fabricmc.fabric.api.biome.v1.BiomeSelectors}——`fix/retire-fabric-api-shims`
      * 把 {@code net/fabricmc/fabric/**} 整族退役之后它不复存在（现在在 `retired/fabric-api-shims/` 里），
-     * 拿它当夹具前提会直接红在「前置事实不成立」。改用 Forge 的模组优先族（同一个
-     * {@code MOD_FIRST_PREFIXES} 判据、同样带桩标记），判据本身一个字没改。
+     * 拿它当夹具前提会直接红在「前置事实不成立」。改用 Forge 的模组优先族
+     * {@code net.minecraftforge.common.util.BrainBuilder}：同一个 {@code MOD_FIRST_PREFIXES} 判据，
+     * 且它的字节里**真的**带 {@code SHIM_MEMBER_UNIMPLEMENTED}（`makeBrain` 那条 throw 拼的就是它）——
+     * 配对断言要的正是「垫片那份确实带桩标记」，只看源码里提到不算。
      */
-    private static final String MOD_FIRST_CLASS = "net.minecraftforge.common.loot.IGlobalLootModifier";
+    private static final String MOD_FIRST_CLASS = "net.minecraftforge.common.util.BrainBuilder";
 
     /** 身份族：Fabric 的模组入口接口，我们那版是 interface。 */
     private static final String FABRIC_IDENTITY_CLASS = "net.fabricmc.api.ModInitializer";
