@@ -2999,7 +2999,7 @@ public final class InjectionEngine {
         Set<String> appliedMembers = new TreeSet<>();
         for (LedgerEntry entry : ledger) {
             if (entry.status() == Status.APPLIED && !entry.site().startsWith(ALIAS_SITE_PREFIX)) {
-                appliedMembers.add(entry.targetClass().replace('.', '/') + "#" + entry.targetMember());
+                appliedMembers.add(hostKey(entry.targetClass()) + "#" + entry.targetMember());
             }
         }
         for (LedgerEntry entry : ledger) {
