@@ -4572,5 +4572,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/main/java/dev/unimute/contract/TestFreezeSurface.java" ],
     "removed" : [ ],
     "reason" : "合入 origin/main（07471d8c3）后整树重算：新增 0 项、变更 2 项、移除 0 项。两处变更来自 main 上的两笔：src/main/java/dev/unimute/contract/RefusalCodesExport.java（9f2370da8：按定义为空归属的码单列成 deliberatelyOwnerless）与 src/main/java/dev/unimute/contract/TestFreezeSurface.java（bb094939c：withoutPackage 收成包内可见），它们在 main 上一次重算（391ba5b40，锚在 963fcc2e5）之后才落盘，本分支的清单也没见过它们；冻结件按主导者裁定取本分支这一版（最新整树重算，链只追加），合入后必须在同一棵树上再算一次才对得上。机器可读产物已由 freezeCodegen 重出。受影响条款：CLS-005（拒绝码导出与码表登记的一致性）。"
+  }, {
+    "seq" : 414,
+    "version" : "1.2.441",
+    "manifestSha256" : "506dfedde5c2ac9fc01a73fa5a740126a9b249481053137764586f84de48dbb5",
+    "anchorSha256" : "ab7533f7b9570b45f08c056eb10101eca6f4e586aee728d3817ec1a0589d71cb",
+    "previousEntrySha256" : "6322291b2905f22683bc8b850b7bb80e60681bf63432fce8c2f4ce1d6cf89f98",
+    "commit" : "c8dc081ee08f67e582f66e0da056ada44d2742ea",
+    "parentCommit" : "8e2ca614c5cf72ad654c67fa17ad8e2bf086fd4c",
+    "added" : [ "src/test/java/dev/unimute/check/ModIdentityLiteralTest.java", "src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java", "src/test/resources/staticcheck/sc011/abstain/AbstainedIdentityBranch.java", "src/test/resources/staticcheck/sc011/table-bad/src/main/java/dev/unimute/plan/ModIdentityBranch.java", "src/test/resources/staticcheck/sc011/table/src/main/java/dev/unimute/plan/ModIdentityBranch.java", "src/test/resources/staticcheck/sc011/violating/IdentityBranchViolation.java" ],
+    "changed" : [ "contracts/clauses.json", "src/test/java/dev/unimute/check/ModIdentityLiteralTest.java", "src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java", "src/test/resources/staticcheck/sc011/abstain/AbstainedIdentityBranch.java", "src/test/resources/staticcheck/sc011/table-bad/src/main/java/dev/unimute/plan/ModIdentityBranch.java", "src/test/resources/staticcheck/sc011/table/src/main/java/dev/unimute/plan/ModIdentityBranch.java", "src/test/resources/staticcheck/sc011/violating/IdentityBranchViolation.java" ],
+    "removed" : [ ],
+    "reason" : "新增契约条款 CLS-033（判定只按宿主形状与证据，不按模组身份）：新增 6 项、变更 1 项、移除 0 项；真实路径 contracts/clauses.json"
   } ]
 }
