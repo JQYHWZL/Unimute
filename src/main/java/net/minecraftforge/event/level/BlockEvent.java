@@ -350,12 +350,10 @@ public class BlockEvent extends Event {
      * 不能采 → 0。{@code getExpToDrop()} 的 {@code isCanceled() ? 0 : exp} 也是上游字节码原文。
      *
      * <p><b>「能不能采」这一问</b>：上游走 {@code ForgeHooks.isCorrectToolForDrops}，
-     * 而那个成员在 {@code common/ForgeHooks} 里还没有（归 L5e），所以本类内联了它那两行：
-     * 不需要正确工具时问 {@code ForgeEventFactory.doPlayerHarvestCheck(player, state, true)}，
-     * 需要时问 {@code ...(player, state, player.hasCorrectToolForDrops(state))}。
-     * 中间的 {@code HarvestCheck} 事件经我们的总线<b>真的派发</b>，与上游同一条路径；
-     * 唯一方向上的差别是它现在住在这里而不是 {@code ForgeHooks}——将来 {@code ForgeHooks} 补上这条，
-     * 应当反过来调用本类这一份，不要让同一判据存在两处。
+     * 本类原来内联了那两行（当时 {@code ForgeHooks} 还没这一条）。现在那一条已经在
+     * {@code common/ForgeHooks} 落地，本类<b>反过来调它</b>，判据只剩一份——
+     * {@code IForgeBlock#canHarvestBlock} 与这里拿到的是同一个答案。
+     * 中间的 {@code HarvestCheck} 事件经我们的总线真的派发，与上游同一条路径。
      *
      * <p><b>没实现</b>：无（本类能力完整）。
      */
@@ -403,10 +401,9 @@ public class BlockEvent extends Event {
             return ((IForgeBlockState) (Object) state).getExpDrop(level, level.field_9229, pos, fortune, silkTouch);
         }
 
-        /** {@code ForgeHooks.isCorrectToolForDrops} 的两行本体；判据只此一份，见类注释。 */
+        /** 判据只此一份，在 {@code ForgeHooks}；本类不另抄一行，见类注释。 */
         private static boolean isCorrectToolForDrops(class_2680 state, class_1657 player) {
-            return ForgeEventFactory.doPlayerHarvestCheck(player, state,
-                    !state.method_29291() || player.method_7305(state));
+            return net.minecraftforge.common.ForgeHooks.isCorrectToolForDrops(state, player);
         }
     }
 

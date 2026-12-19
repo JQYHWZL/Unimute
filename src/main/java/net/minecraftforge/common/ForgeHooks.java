@@ -15,6 +15,7 @@ import net.minecraft.class_2680;
 import net.minecraft.class_2846;
 import net.minecraft.class_2960;
 import net.minecraft.class_3965;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -46,6 +47,9 @@ import net.minecraftforge.eventbus.api.Event;
  *       击杀者不是生物时不取附魔（{@code looting} 保持 0），目标不是生物时不发事件。</li>
  *   <li>{@link #prefixNamespace(class_2960)}：上游两分支照抄——命名空间等于 {@code forge} 时只给路径，
  *       否则 {@code 命名空间:路径}。由补丁面搬到原版类上的 {@code TagsProvider} 六参构造器体消费。</li>
+ *   <li>{@link #isCorrectToolForDrops(class_2680, class_1657)}：上游两行照抄（不需要正确工具的方块按 true 问事件，
+ *       否则把玩家的判定交进去）。它是「能不能采」的**唯一一份判据**，{@code IForgeBlock#canHarvestBlock}
+ *       与 {@code BlockEvent.BreakEvent} 都转交它。</li>
  *   <li><b>战斗族十条</b>（{@code onLivingAttack}、{@code onPlayerAttack}、{@code onLivingHurt}、
  *       {@code onLivingDamage}、{@code onLivingDeath}、{@code onLivingFall}、{@code onLivingKnockBack}、
  *       {@code onLivingUseTotem}、{@code onLivingTick}、{@code getCriticalHit}）：逐条按
@@ -71,8 +75,6 @@ import net.minecraftforge.eventbus.api.Event;
  *       全都要原版类的 Forge 补丁成员</td><td>补丁面 / L5</td></tr>
  *   <tr><td>{@code isLivingOnLadder}(1)</td><td>体读 {@code BlockState} 的 Forge 补丁成员与
  *       {@code LivingEntity} 的姿态判定，两者都要补丁视图</td><td>投影债</td></tr>
- *   <tr><td>{@code isCorrectToolForDrops}(1)</td><td>要 {@code BlockState#isCorrectToolForDrops}
- *       这类 Forge 给原版加的成员（投影/补丁视图）</td><td>投影债</td></tr>
  *   <tr><td>{@code loadLootTable}(1)</td><td>要数据包战利品表反序列化链（{@code LootTable} 的
  *       Forge 补丁构造与 {@code LootTableContext} 栈）</td><td>L5 数据链</td></tr>
  * </table>
@@ -95,6 +97,25 @@ public class ForgeHooks {
     /** 正在合成的玩家；没设过给 {@code null}。 */
     public static class_1657 getCraftingPlayer() {
         return craftingPlayer;
+    }
+
+    /**
+     * 玩家手上的工具能不能采下这个方块（上游 {@code ForgeHooks#isCorrectToolForDrops(BlockState, Player)}）。
+     *
+     * <p>上游体两句，逐句照抄：不需要正确工具的方块（{@code !state.requiresCorrectToolForDrops()}）按「能采」
+     * 问事件；需要的话把玩家自己的判定结果交进去。两种形态都经 {@link ForgeEventFactory#doPlayerHarvestCheck}
+     * 投递 {@code PlayerEvent.HarvestCheck}，返回值就是事件里能被订阅者改掉的那个布尔。
+     *
+     * <p><b>全仓唯一一份判据</b>：{@code IForgeBlock#canHarvestBlock}（模组可达）与
+     * {@code BlockEvent.BreakEvent}（破坏时算经验）都转交这里。此前这一问有两份实现——{@code BreakEvent}
+     * 内联了一份、{@code IForgeBlock} 则恒抛 UOE——两处不一致时「能不能采」会出现两个答案。
+     *
+     * <p>接缝表里这一条原本记作「等补丁视图再实现」：它要的 {@code BlockState#requiresCorrectToolForDrops}
+     * 就是 intermediary 的 {@code class_2680#method_29291}，编译视图里本来就有，所以接缝已到位、理由作废。
+     */
+    public static boolean isCorrectToolForDrops(class_2680 state, class_1657 player) {
+        return ForgeEventFactory.doPlayerHarvestCheck(player, state,
+                !state.method_29291() || player.method_7305(state));
     }
 
     /**

@@ -56,11 +56,15 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
  * 全部按上游原文实现——包括「默认返回 {@code false}/{@code null}」的那些，那是上游给方块的默认，不是我们的占位。
  * 需要工具判定/火焰表/原版静态表的几处，上游本身就是转调（{@code ForgeHooks} / {@code FireBlock}），照抄。
  *
- * <p><b>会抛的成员</b>：{@link #canSustainPlant}（上游在接口上抽象、实现在补丁后的 {@code Block} 里）、
- * {@link #getToolModifiedState}（要 {@code AxeItem}/{@code ShovelItem} 的 Forge 静态表）、
- * {@link #supportsExternalFaceHiding}（要客户端渲染层数据集）、{@link #canBeHydrated}（要流体侧）。
- * 四条都抛带码 {@code BLOCK_EXTENSION_UNIMPLEMENTED} 的 {@link UnsupportedOperationException}，
- * 理由逐条写在成员注释里；**一律不返回假值**——假值会让模组按错的前提走分支。
+ * <p><b>会抛的成员</b>（六条，逐条理由写在成员注释里）：{@link #canSustainPlant}（上游在接口上抽象、
+ * 实现在补丁后的 {@code Block} 里）、{@link #getToolModifiedState}（要 {@code AxeItem}/{@code ShovelItem}
+ * 的 Forge 静态表）、{@link #supportsExternalFaceHiding}（要客户端渲染层数据集）、{@link #canBeHydrated}
+ * （要流体侧）、{@link #getFlammability} 与 {@link #getFireSpreadSpeed}（要 {@code FireBlock} 的两张表
+ * 在运行期字节里可读）。都抛带码 {@code BLOCK_EXTENSION_UNIMPLEMENTED} 的
+ * {@link UnsupportedOperationException}；**一律不返回假值**——假值会让模组按错的前提走分支。
+ *
+ * <p>{@link #canHarvestBlock} 曾在这一栏里，现已实现：事件已承载，判据在
+ * {@link ForgeHooks#isCorrectToolForDrops}。
  */
 public interface IForgeBlock {
 
@@ -124,18 +128,22 @@ public interface IForgeBlock {
     }
 
     /**
-     * 玩家手上的工具能不能采下这个方块（{@code ForgeHooks.isCorrectToolForDrops}）。
+     * 玩家手上的工具能不能采下这个方块（上游体只有一句：{@code ForgeHooks.isCorrectToolForDrops(state, player)}）。
      *
-     * <p>上游 {@code ForgeHooks.isCorrectToolForDrops(state, player)}：不需要正确工具就返回「事件判定的默认 true」，否则问 {@code player.hasCorrectToolForDrops(state)}；其中「事件判定的默认值」来自 {@code ForgeEventFactory.doPlayerHarvestCheck}，而本宿主还没有事件工厂。少这一半就等于不通知订阅了 {@code PlayerEvent.HarvestCheck} 的模组（保护类模组会认为没人查过），所以带码抛，而不是只做原版那一半。
+     * <p>判据只有一份，在 {@link ForgeHooks#isCorrectToolForDrops}：它投递
+     * {@code PlayerEvent.HarvestCheck} 并把订阅者改过的布尔交回来，因此订阅了那个事件的模组
+     * （保护类模组就在这一档）确实会被问到。
      *
-     * @throws UnsupportedOperationException 恒抛：{@code BLOCK_EXTENSION_UNIMPLEMENTED: IForgeBlock#canHarvestBlock}（事件 {@code ForgeEventFactory.doPlayerHarvestCheck} 未承载）
+     * <p>此处曾经恒抛 {@code BLOCK_EXTENSION_UNIMPLEMENTED}，理由是「事件工厂未承载」——那个理由在
+     * {@code ForgeEventFactory#doPlayerHarvestCheck} 落地之后就作废了，恒抛只剩下一个后果：
+     * 模组问「这把镐能不能挖这个方块」在真实输入下必然抛异常。事件已承载、判据已存在，这一半没有缺口。
      */
     default boolean canHarvestBlock(
             net.minecraft.class_2680 state,
             net.minecraft.class_1922 level,
             net.minecraft.class_2338 pos,
             net.minecraft.class_1657 player) {
-        throw unimplemented("canHarvestBlock", "事件 {@code ForgeEventFactory.doPlayerHarvestCheck} 未承载");
+        return ForgeHooks.isCorrectToolForDrops(state, player);
     }
 
     /**
