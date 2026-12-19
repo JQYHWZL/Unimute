@@ -141,6 +141,7 @@ def main():
     refused_detail = {}
     outcome = {}
     gaps = {}
+    attrib = {}
     for line in stdout.splitlines():
         if line.startswith("REFUSED ") and " code=" in line:
             parts = line.split()
@@ -156,6 +157,9 @@ def main():
             fields = dict(p.split("=", 1) for p in line.split() if "=" in p)
             file = fields.get("file", "?")
             gaps[file] = int(fields.get("gaps", "0"))
+            # 归因由产品算好（DashboardBucket）：这里只搬字段，不按拒绝码重判——
+            # 产物里再推一遍就会出现「这一行说模组缺陷、报表说我方债」。
+            attrib[file] = fields.get("attrib", "MISSING")
             if int(fields.get("refused", "0")) > 0:
                 outcome[file] = "REFUSED"
 
@@ -173,7 +177,8 @@ def main():
         if verdict == "PASS" and gaps.get(file, 0) > 0:
             verdict = "PARTIAL"
         code = refused_code.get(file, "-")
-        rows.append((name, verdict, code, gaps.get(file, 0), unmapped.get(name, unmapped.get(file, 0))))
+        rows.append((name, verdict, code, gaps.get(file, 0), unmapped.get(name, unmapped.get(file, 0)),
+                     attrib.get(file, "MISSING")))
 
     counts = Counter(r[1] for r in rows)
     codes = Counter(r[2] for r in rows if r[2] != "-")
@@ -193,8 +198,9 @@ def main():
         first = stderr.strip().splitlines()[0]
         lines.append("# stderr.first=%s" % first[:300])
     lines.append("# exit=%d" % proc.returncode)
-    for name, verdict, code, gap, unm in rows:
-        lines.append("artifact=%s verdict=%s refusal=%s unmapped=%d gaps=%d" % (name, verdict, code, unm, gap))
+    for name, verdict, code, gap, unm, bucket in rows:
+        lines.append("artifact=%s verdict=%s refusal=%s unmapped=%d gaps=%d attrib=%s"
+                     % (name, verdict, code, unm, gap, bucket))
         detail = refused_detail.get(name + ".jar", "")
         if detail:
             lines.append("#   detail: " + " ".join(detail.split())[:400])
@@ -202,11 +208,34 @@ def main():
     lines.append("batch group=%s artifacts=%d pass=%d refused=%d partial=%d topcodes=%s"
                  % (args.group, len(rows), counts.get("PASS", 0), counts.get("REFUSED", 0),
                     counts.get("PARTIAL", 0), top))
+    lines.append(_attrib_line(rows))
     text = "\n".join(lines) + "\n"
     target = outdir / ("batchload-%s.txt" % args.group)
     target.write_text(text, encoding="utf-8", newline="\n")
     print(text.strip().splitlines()[-1])
     return 0
+
+
+def _attrib_line(rows):
+    """三桶件数与占比。缺 attrib 的件单列 `missing`——记 0 会把「没量」说成「没有债」。"""
+    buckets = {"none": 0}
+    for bucket in ("我方债", "模组缺陷", "冲突"):
+        buckets[bucket] = 0
+    missing = 0
+    unjudged = 0
+    for _name, verdict, _code, _gap, _unm, bucket in rows:
+        if verdict == "NO-VERDICT":
+            unjudged += 1
+        elif bucket not in buckets:
+            missing += 1
+        else:
+            buckets[bucket] += 1
+    judged = sum(buckets.values()) + missing
+    ratio = "未取到" if judged == 0 or missing else "%.4f" % (buckets["我方债"] / judged)
+    return ("batch-attrib artifacts=%d clean=%d our_debt=%d mod_defect=%d conflict=%d missing=%d unjudged=%d"
+            " our_debt_ratio=%s"
+            % (judged, buckets["none"], buckets["我方债"], buckets["模组缺陷"], buckets["冲突"], missing, unjudged,
+               ratio))
 
 
 def _build_sha(dist):

@@ -398,6 +398,17 @@ public final class LoaderPipeline {
         public boolean refused() {
             return !refusals.isEmpty();
         }
+
+        /**
+         * 这件制品的仪表归因（我方债 / 模组缺陷 / 冲突；干净通过时空）。
+         *
+         * <p>为什么长在判决记录上而不是在打印处现算：跑批产物、启动摘要、报表读的必须是同一份事实。
+         * 谁在打印处自己再数一遍拒绝记录，就会出现「产物说模组缺陷、报表说我方债」这种同一件两说的局面。
+         * 判据（含「缺口优先」「两张表打架算我们的」）只在 {@link DashboardBucket} 里写一次。
+         */
+        public dev.unimute.failure.DashboardBucket.Verdict dashboardVerdict() {
+            return dev.unimute.failure.DashboardBucket.ofArtifact(refusals, debts.size());
+        }
     }
 
     /** 本次转换的逐件判决，按制品文件名排序（与 {@link #ordered(List)} 同一顺序）。 */
@@ -1721,9 +1732,16 @@ public final class LoaderPipeline {
      */
     private static final int RENDER_ALLOWLIST_CLASSES = 590;
 
-    /** 已知会替换渲染管线的 modid（known-only 名单；新族出现要加在这里，不许按名字猜）。 */
+    /**
+     * 已知会替换渲染管线的 modid：<b>不在本类里写死</b>，取自带指纹的数据表
+     * （{@link dev.unimute.plan.ModIdentityBranch#renderPipelineReplacingIds()}）。
+     *
+     * <p>曾经这里是五个 id 的字面量。身份字面量留在匹配路径上，判据就变成「我认得这个名字」而不是
+     * 「字节呈现出宿主形状上的这个事实」——那正是 SC011 现在拦的形态。数据表里每条都带发布制品
+     * 的 sha256 与可复核的字节证据，新族出现时加的是<b>证据</b>，不是名字。
+     */
     private static final java.util.Set<String> RENDER_PIPELINE_REPLACING =
-            java.util.Set.of("sodium", "iris", "embeddium", "rubidium", "oculus");
+            dev.unimute.plan.ModIdentityBranch.renderPipelineReplacingIds();
 
     /**
      * 收集 P5 的事实：混合类往哪个 owner 上新加了哪个成员。

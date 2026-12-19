@@ -1,0 +1,50 @@
+mod_id	display_name	descriptor	artifact	artifact_sha256	group
+railways	Create: Steam 'n' Rails	META-INF\mods.toml	Steam_Rails-1.7.3+forge-mc1.20.1.jar	0e98b72472ff78464f6e69025bb47f942e7f66a976382fbb87ceff765a8b00cf	create
+create	Create	META-INF\mods.toml	create-1.20.1-6.0.8.jar	6fbb910c367dbce8e4fc7e5bf64b6edd4de980906ed00af8e47e4af843c0d9b0	create
+create	Create	fabric.mod.json	create-fabric-6.0.8.1+build.1744-mc1.20.1.jar	a613603fb08d967c5a4138d1adb7374c4a347b91e489fe21579a4cff4f40105a	create
+createaddition	Create Crafts & Additions	fabric.mod.json	createaddition-fabric+1.20.1-1.3.4.jar	619a285af56bca4f05bfd1a9c83beb1a29ef3222b66c648ed2e398b99f07002e	create
+true_power_of_maid	True POWER of Maid	META-INF\mods.toml	True_POWER_of_Maid-1.20.1-1.2.3.jar	c8dc7e041f270c0ba3a3bb39c708ff4266f4b503792c709cf184f542337d8bc1	maid
+solmaid	Spice of Life: Maid	META-INF\mods.toml	solmaid-1.1.1-1.20.1.jar	c18ab0f98595c8a5ce425f0cfe48b91091b36d99abcf1123b64c33f14d48aade	maid
+touhou_little_maid	Touhou Little Maid	META-INF\mods.toml	touhoulittlemaid-1.5.3-forge+mc1.20.1.jar	8c341567e57aa3c006f9fa85c7a5e3bc36a53b1cca4e3538c3db705eeeea1bbc	maid
+badoptimizations	BadOptimizations	fabric.mod.json	BadOptimizations-3.0.1-1.20.1.jar	7df548380c3ee25108bb18b0d52354387ab1ec95808b85b3b478ed1c6d3279df	overall
+botania	Botania	fabric.mod.json	Botania-1.20.1-456-FABRIC.jar	d40f7791a8441840b911480eeedb8bed33e8aef5b03f9bf178e1de033e80435d	overall
+farmersdelight	Farmer's Delight	META-INF\mods.toml	FarmersDelight-1.20.1-1.3.4.jar	34f03eb671ea1ca579b00c98e4541404cb96d1a292014aed9cc5eb45ad8afbce	overall
+jade	Jade	META-INF\mods.toml	Jade-1.20.1-Forge-11.13.3.jar	a632c77975e5aedff6322b0072f8b0db3f5d4bf914df6bdcc87d1aea4d5f55f4	overall
+patchouli	Patchouli	fabric.mod.json	Patchouli-1.20.1-85-FABRIC.jar	485e23ab9727c7e9f585f435020d733706a80c7f0a1dc20e85c7398e1d76b919	overall
+patchouli	Patchouli	META-INF\mods.toml	Patchouli-1.20.1-85-FORGE.jar	05f7b5d52f6b8f0fd7f8b4822fa07a192d1394d83a264309c9d221d6d4fd21c5	overall
+placebo	Placebo	META-INF\mods.toml	Placebo-1.20.1-8.6.3.jar	1cdf906cfbcbb5e5be2ef1bb721f79a24b01bd2ac559c8cdbfb7693f62421571	overall
+puzzleslib	Puzzles Lib	META-INF\mods.toml	PuzzlesLib-v8.1.36-1.20.1-Forge.jar	103f1d46c16023e346802a9b2024db885cf8dc3a43ee5106bcd5ed8165073efd	overall
+appleskin	AppleSkin	fabric.mod.json	appleskin-fabric-mc1.20.1-2.5.2.jar	821241285f534fd04aa15a91f3d1a6059135bce2d4b6e409fa1ae8825b4c9702	overall
+architectury	Architectury	fabric.mod.json	architectury-9.2.14-fabric.jar	bd7a7032bedb2ff96c6991a846a44c857336a51442a105f5859017e8ba9d1321	overall
+architectury	Architectury	META-INF\mods.toml	architectury-9.2.14-forge.jar	218b471d0b8a1f6cda14cfc1beb9eeb0df54304500acc6c5613d9b88ec65d9af	overall
+balm	Balm	META-INF\mods.toml	balm-forge-1.20.1-7.3.44.jar	c9dc421214fa3eccdcd5ad4d8974a422acef09396f5ee0f6250ae44cf5902810	overall
+c2me	Concurrent Chunk Management Engine	fabric.mod.json	c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar	f97579cde7dc6837b30e7287b1da0e04eb31f77edc714d6adabbfdc5649833b9	overall
+cloth_config	Cloth Config v10 API	META-INF\mods.toml	cloth-config-11.1.136-forge.jar	1e895e85cf5b1e1905ef3178ec155c8badfe22a1577b92c09143a5aa1f4ce0f2	overall
+continuity	Continuity	fabric.mod.json	continuity-3.0.0+1.20.1.forge.jar	855ee87de79b0e161713a2689f3f2d07259e9490af194b8cfb6a4400c6ea1c76	overall
+curios	Curios API	META-INF\mods.toml	curios-forge-5.14.1+1.20.1.jar	1e817919a35b37cf30524aaec73f0ca5130452f23f168f844854df282eb8e51f	overall
+entityculling	EntityCulling	META-INF\mods.toml	entityculling-forge-1.12.2-mc1.20.1.jar	d82f6350b6e4b5ac48d4054ad5a54469ab14f019040e9053f38c192b4b1adc9d	overall
+fabric-api	Fabric API	fabric.mod.json	fabric-api-0.92.12+1.20.1.jar	4197ff4fbdac13cffccd267c1bc59e9fbabb2b5683a9d5f8023f4b5ea16a1c1e	overall
+fabric		fabric.mod.json#provides	fabric-api-0.92.12+1.20.1.jar	4197ff4fbdac13cffccd267c1bc59e9fbabb2b5683a9d5f8023f4b5ea16a1c1e	overall
+fabric-language-kotlin	Fabric Language Kotlin	fabric.mod.json	fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar	fbdbf5286ab9d65fedb49e6e01c15e338ae303eb7b9d8c7423d0a9bcfe526ef9	overall
+geckolib	GeckoLib 4	fabric.mod.json	geckolib-fabric-1.20.1-4.8.6.jar	4c323e8e0c318827cc2fc06f06e4abd3cd84c0e08a7ca73a11ad6d72d21c6727	overall
+geckolib	GeckoLib 4	META-INF\mods.toml	geckolib-forge-1.20.1-4.8.6.jar	6a7b96faf47ff6f925a0934795a3a61fca098fb82881f5be5b48bb6e18ab4019	overall
+indium	Indium	fabric.mod.json	indium-1.0.36+mc1.20.1.jar	8434d0abc8826e2540c26741fea45a1ab9d48f650746de282b36850fa1d01999	overall
+jei	Just Enough Items	fabric.mod.json	jei-1.20.1-fabric-15.75.0.243.jar	9d79d7934ded453ca9f922f20b5938e61234dd7c7040b2b919901294098a3fb9	overall
+journeymap-wrongloader	Journeymap-Forge	fabric.mod.json	journeymap-forge-1.20.1-6.0.8.jar	8339f7215bfb7de44f90cac02dafdbb65d0cf2e0cc024638e1db1afcdfa591bd	overall
+journeymap	Journeymap	META-INF\mods.toml	journeymap-forge-1.20.1-6.0.8.jar	8339f7215bfb7de44f90cac02dafdbb65d0cf2e0cc024638e1db1afcdfa591bd	overall
+krypton	Krypton	fabric.mod.json	krypton-0.2.3.jar	69ad1810206ce12181b1b083640f044e7e250781c36c96c655eac36209057698	overall
+lithium	Lithium	fabric.mod.json	lithium-fabric-mc1.20.1-0.11.4.jar	76133efe92aea907cf75562d9e26517deb170e2580e1ecd4979da2c8902de782	overall
+modernfix	ModernFix	META-INF\mods.toml	modernfix-forge-5.28.9+mc1.20.1.jar	2f328aac0c3f1610cb09ee1d995d20b744b0fecf2b213502bb64a179ba7bb23a	overall
+modmenu	Mod Menu	fabric.mod.json	modmenu-7.2.2.jar	a041b0f0305ffa5eb90120aa23768e1cfbb27583904b1751e3783c0f69382f1a	overall
+sodium-extra	Sodium Extra	fabric.mod.json	sodium-extra-0.5.9+mc1.20.1.jar	5cae656838b595e27d5133264374e5d90f5f35a39e343bfc5a76b908fec97c9f	overall
+supplementaries	Supplementaries	fabric.mod.json	supplementaries-1.20-3.1.45-fabric.jar	ecd78649a5fc538d7b081936d64ed8a476f674c6956438d9d2be952f95239fee	overall
+trinkets	Trinkets	fabric.mod.json	trinkets-3.7.2.jar	a6f11a4206c1285cd260a60d9bfe9cefa9914d2190d08b3c52050f42044b53b3	overall
+waystones	Waystones	META-INF\mods.toml	waystones-forge-1.20.1-14.1.21.jar	fd6fe3c645328ea7be5bc6723d02c881e34650e0cbd4527ba59e42fa4cbe3c80	overall
+xaerominimap	Xaero's Minimap	META-INF\mods.toml	xaerominimap-forge-1.20.1-26.6.0.jar	9b39cd06094d7631c8614d172d0ba8399c71c981530af417f12a7909fcb855bd	overall
+yet_another_config_lib_v3	YetAnotherConfigLib	fabric.mod.json	yet_another_config_lib_v3-3.6.6+1.20.1-fabric.jar	7a2389ca436ea8f7abee787d6373f9526deece5d06785f3623b7fe89bd9b31ac	overall
+embeddium	Embeddium	META-INF\mods.toml	embeddium-0.3.31+mc1.20.1.jar	eed3d1325f2acc2fd4e69bb495e5ccb91d962126ac5330f0582ebc2a3daf47fb	render
+rubidium	Rubidium (Embeddium)	META-INF\mods.toml	embeddium-0.3.31+mc1.20.1.jar	eed3d1325f2acc2fd4e69bb495e5ccb91d962126ac5330f0582ebc2a3daf47fb	render
+iris	Iris	fabric.mod.json	iris-1.7.6+mc1.20.1.jar	9eb15e563e0c9ae6eff15b7863f8432dd290cf9f724c7373e9b15b14aa829ed5	render
+oculus	Oculus	META-INF\mods.toml	oculus-mc1.20.1-1.8.0.jar	0945df0cba0f62b3901dd80c3268e5311b770ece78c78037a45db12ac0425fef	render
+iris		META-INF\mods.toml#provides	oculus-mc1.20.1-1.8.0.jar	0945df0cba0f62b3901dd80c3268e5311b770ece78c78037a45db12ac0425fef	render
+sodium	Sodium	fabric.mod.json	sodium-fabric-0.5.13+mc1.20.1.jar	688c26029ce69f0b1f7cf936866656ca6723228ac46c4aef5b5f793b1e6abd22	render
