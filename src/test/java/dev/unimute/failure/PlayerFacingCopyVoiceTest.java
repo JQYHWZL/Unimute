@@ -178,6 +178,10 @@ class PlayerFacingCopyVoiceTest {
                 expectedLabelled.add(code);
             }
         }
+        // 导出面实际落进标签族的那些码 = 全集 − 台账族 − 崩溃族（后者各自有自己的来源表）。
+        java.util.Set<String> seenLabelled = new java.util.TreeSet<>(seen);
+        seenLabelled.removeAll(ledgerSeen);
+        seenLabelled.removeAll(crashSeen);
         assertEquals(expectedLedger, new java.util.TreeSet<>(ledgerSeen),
                 "台账族的划分必须与产品分区判据一致（重叠码按标签族导出，不在这里重复出现）");
         assertEquals(expectedLabelled, new java.util.TreeSet<>(seenLabelled),
@@ -190,7 +194,6 @@ class PlayerFacingCopyVoiceTest {
         java.util.List<String> duplicated = occurrences.entrySet().stream()
                 .filter(e -> e.getValue() > 1).map(java.util.Map.Entry::getKey).toList();
         assertTrue(duplicated.isEmpty(), "这些码在导出面出现了不止一条记录：" + duplicated);
-"码的集合必须与 CodeLabels 全量一致：多一条是表外造词，少一条是漏渲染");
     }
 
     private static void expect(Map<String, String> drift, String code, String field, String actual, String expected) {
