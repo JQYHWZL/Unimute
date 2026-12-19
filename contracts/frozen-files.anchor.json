@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "5d54f48b52c9574a4296e4dd5f03e1b22b5d649171b3ae4ca9ddb52bf920ce64",
+  "sha256" : "fb55de17914501dcbe6b2d646f981a5b5a2f05f3ddfd5af2ec1517d65bb42398",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 3 项、变更 9 项、移除 0 项（新增 RefusalCodesExportKindsTest.java、CodeLabelCoverageTest.java、CodeLabelRequireTest.java；变更 build.gradle、contracts/compat.json、RefusalCodesExport.java、RefusalCodesExportTest.java 与四个冻结测试）；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 docs/refusal-codes.json",
-  "chainVersion" : "1.2.438"
+  "lastChangeReason" : "新增 1 项、变更 8 项、移除 0 项（新增 contracts/domain-ledgers.json；变更 contracts/compat.json、RefusalCodesExport.java 与六个冻结测试）；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 docs/refusal-codes.json 与 contracts/domain-ledgers.json",
+  "chainVersion" : "1.2.439"
 }
