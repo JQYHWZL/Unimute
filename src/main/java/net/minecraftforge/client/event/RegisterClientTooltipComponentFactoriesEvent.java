@@ -38,7 +38,7 @@ public class RegisterClientTooltipComponentFactoriesEvent extends Event implemen
     }
 
     /** 本次登记的工厂（装配点读它）。 */
-    public Map<Class<?>, Function<?, ?>> factories() {
+    private Map<Class<?>, Function<?, ?>> factories() {
         return Map.copyOf(factories);
     }
 }
