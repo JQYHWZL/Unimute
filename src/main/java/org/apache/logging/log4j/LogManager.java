@@ -119,7 +119,7 @@ public final class LogManager {
      *                                       而那是排查崩溃时最要紧的线索。宁可在调用点响亮失败。
      */
     public static void shutdown() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "unimute 不销毁日志后端：LogManager.shutdown() 会让模组在退出阶段的日志无声消失，"
                         + "这是故意不实现的成员（见 org.apache.logging.log4j.LogManager 的 javadoc）");
     }

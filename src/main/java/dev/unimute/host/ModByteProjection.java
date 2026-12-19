@@ -775,7 +775,11 @@ final class ModByteProjection {
             }
             return classBytes;
         }
-        return ready.get().projectCached(classBytes, binaryName, modId, artifact);
+        byte[] projected = ready.get().projectCached(classBytes, binaryName, modId, artifact);
+        // 投影之后立刻问一次「我们改出来的字节引用的宿主类，索引里都有吗」：缺的那几个正是
+        // 「模组连名字都没写过、却因为我们的改写而链接不到」的形态，归我方债并记账继续。
+        ProjectedTargetCoverage.check(projected, binaryName, modId);
+        return projected;
     }
 
     /** 原版包前缀：翻译层用它区分「我们的视野没覆盖」与「这不是原版类」。 */

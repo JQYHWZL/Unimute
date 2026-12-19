@@ -976,6 +976,15 @@ public final class LoaderMain {
         // 无法选择的结论（全局影响这一类）不能问「选哪边」，只能拒绝并把理由印全。
         for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.result().blockingFindings()) {
             if (finding.options() == dev.unimute.host.arbitration.ArbitrationFinding.Options.BLOCKED) {
+                // 领域双权威有它自己的码：`LAUNCH_CHOICE_UNAVAILABLE` 说的是「问不到玩家」，
+                // 而这里的事实是「两个模组抢同一个领域」。两句话对读者完全不同。
+                java.util.Optional<dev.unimute.failure.LoadRefusal> conflict =
+                        dev.unimute.host.arbitration.ArbitrationRefusals.criticalDependencyConflict(finding);
+                if (conflict.isPresent()) {
+                    out.println("REFUSED");
+                    out.println("refusal " + conflict.get());
+                    return EXIT_REFUSED;
+                }
                 out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
                         .subject(finding.subject())
                         .reason("这条结论没有可选项（不是玩家能选的冲突）")
@@ -999,7 +1008,17 @@ public final class LoaderMain {
         out.println("arbitration file=" + arbitrationFile + " findings=" + prepared.result().findings().size());
         for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.toAsk()) {
             java.util.Optional<LaunchChoice> ui = LaunchChoice.installed();
+            // 「两个模组抢同一个领域」有它自己的码；`LAUNCH_CHOICE_UNAVAILABLE` 只该说「问不到玩家」。
+            java.util.Optional<dev.unimute.failure.LoadRefusal> conflict =
+                    dev.unimute.host.arbitration.ArbitrationRefusals.criticalDependencyConflict(finding);
             if (ui.isEmpty()) {
+                if (conflict.isPresent()) {
+                    out.println("REFUSED");
+                    out.println("refusal " + conflict.get());
+                    out.println("arbitration note 没有可用的选择界面（无头启动或界面未装上）："
+                            + "这一条本来要玩家挑边，现在只能停在这里");
+                    return EXIT_REFUSED;
+                }
                 out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
                         .subject(finding.subject())
                         .reason("有冲突需要玩家裁决，但当前没有可用的选择界面（无头启动或界面未装上）；"
@@ -1011,6 +1030,12 @@ public final class LoaderMain {
                     new dev.unimute.host.arbitration.LaunchChoiceModel(finding);
             int picked = ui.get().ask(model.title(), model.lines(), model.optionCount());
             if (picked < 0) {
+                if (conflict.isPresent()) {
+                    out.println("REFUSED");
+                    out.println("refusal " + conflict.get());
+                    out.println("arbitration note 玩家关窗或没有选择：加载器不替玩家挑边，冲突停在原地");
+                    return EXIT_REFUSED;
+                }
                 out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
                         .subject(finding.subject())
                         .reason("玩家关窗或没有选择；加载器不替玩家挑边")
@@ -1639,6 +1664,10 @@ public final class LoaderMain {
         // mod 类重映射的默认来源：宿主索引自带的别名表（mojmap → intermediary）；
         // -Dunimute.modMappings 降级为覆盖项——玩家与启动器都不会传那个属性。
         ModByteProjection.installStartupMappings(hostJar, mappings);
+        // 投影校验要用的那份索引：与下面给类型层级的**是同一份**（`hostIndex`，不另建）。
+        // 没装它时 HOST_INDEX_TARGET_ABSENT 那一档答不出来，自证行会说 absent，而不是装作「一条都没缺」。
+        ProjectedTargetCoverage.install(hostIndex.hostView());
+        out.println(ProjectedTargetCoverage.evidence());
         // 类型层级端口接的是本次加载真正在用的那份索引（{@code index()} 而不是另建一份）：
         // {@code @Coerce} 的宽返回靠它判「真能赋值 / 确知不能 / 查不到」，三态一一对应、不许折。
         // 玩家开关的**最后一跳**要自己出声：这一行说的就是这个值从哪来、往下传的是什么。

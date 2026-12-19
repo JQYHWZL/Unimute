@@ -84,19 +84,19 @@ public interface FabricLoader {
 
         @Override
         public <T> List<T> getEntrypoints(String key, Class<T> type) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "入口点由宿主的登记簿驱动，不从加载器 API 再取一遍（key=" + key + "）");
         }
 
         @Override
         public <T> List<EntrypointContainer<T>> getEntrypointContainers(String key, Class<T> type) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "入口点由宿主的登记簿驱动，不从加载器 API 再取一遍（key=" + key + "）");
         }
 
         @Override
         public <T> void invokeEntrypoints(String key, Class<T> type, Consumer<? super T> invoker) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "入口点由宿主的登记簿驱动，不从加载器 API 再触发一遍（key=" + key + "）");
         }
 
@@ -107,7 +107,7 @@ public interface FabricLoader {
 
         @Override
         public MappingResolver getMappingResolver() {
-            throw new UnsupportedOperationException("映射解析器还没有接到运行时（我们用自己的映射表，不对外答）");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "映射解析器还没有接到运行时（我们用自己的映射表，不对外答）");
         }
 
         @Override
@@ -168,7 +168,7 @@ public interface FabricLoader {
 
         @Override
         public Object getGameInstance() {
-            throw new UnsupportedOperationException("游戏实例还没有接到加载器 API");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "游戏实例还没有接到加载器 API");
         }
 
         @Override
@@ -193,7 +193,7 @@ public interface FabricLoader {
 
         @Override
         public String[] getLaunchArguments(boolean sanitize) {
-            throw new UnsupportedOperationException("启动参数还不对外答（sanitize=" + sanitize + "）");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "启动参数还不对外答（sanitize=" + sanitize + "）");
         }
     }
 }

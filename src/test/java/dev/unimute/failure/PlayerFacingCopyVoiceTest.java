@@ -125,7 +125,6 @@ class PlayerFacingCopyVoiceTest {
         java.util.Set<String> seen = new java.util.LinkedHashSet<>();
         java.util.Set<String> ledgerSeen = new java.util.LinkedHashSet<>();
         java.util.Set<String> crashSeen = new java.util.LinkedHashSet<>();
-        java.util.Set<String> seenLabelled = new java.util.LinkedHashSet<>();
         for (JsonNode entry : entries) {
             String code = entry.path("code").asText();
             seen.add(code);
@@ -151,7 +150,6 @@ class PlayerFacingCopyVoiceTest {
                 expect(drift, code, "kind", entry.path("kind").asText(), LEDGER_KIND);
                 continue;
             }
-            seenLabelled.add(code);
             CodeLabels.Label label = CodeLabels.require(code);
             expect(drift, code, "kind", entry.path("kind").asText(), gapCodes.contains(code) ? "gap" : "refusal");
             // 归属那一栏是 Optional：产物里只在**有归属**时才写 category/clause（RefusalCodesExport 的
@@ -180,6 +178,10 @@ class PlayerFacingCopyVoiceTest {
                 expectedLabelled.add(code);
             }
         }
+        // 导出面实际落进标签族的那些码 = 全集 − 台账族 − 崩溃族（后者各自有自己的来源表）。
+        java.util.Set<String> seenLabelled = new java.util.TreeSet<>(seen);
+        seenLabelled.removeAll(ledgerSeen);
+        seenLabelled.removeAll(crashSeen);
         assertEquals(expectedLedger, new java.util.TreeSet<>(ledgerSeen),
                 "台账族的划分必须与产品分区判据一致（重叠码按标签族导出，不在这里重复出现）");
         assertEquals(expectedLabelled, new java.util.TreeSet<>(seenLabelled),

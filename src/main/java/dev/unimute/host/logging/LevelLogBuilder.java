@@ -60,7 +60,7 @@ public final class LevelLogBuilder implements LogBuilder {
 
     @Override
     public LogBuilder withMarker(Marker marker) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "LogBuilder#withMarker: 本加载器没有 marker 体系，挂不上它；返回 this 会把一条带 mark 的日志静默写成"
                         + "不带 mark 的。真 log4j 在运行期 classpath 上时由它作答");
     }
@@ -72,13 +72,13 @@ public final class LevelLogBuilder implements LogBuilder {
 
     @Override
     public LogBuilder withLocation() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "LogBuilder#withLocation: 加载器不产出调用点定位信息；返回 this 会让调用方以为定位已经算好了");
     }
 
     @Override
     public LogBuilder withLocation(StackTraceElement location) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "LogBuilder#withLocation(StackTraceElement): 同上——定位信息加载器不渲染，给不出真值");
     }
 

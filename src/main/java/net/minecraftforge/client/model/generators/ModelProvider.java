@@ -137,7 +137,7 @@ public abstract class ModelProvider<T extends ModelBuilder<T>> implements class_
      */
     @Override
     public CompletableFuture<?> method_10319(class_7403 cache) {
-        throw new UnsupportedOperationException(DATAGEN_UNSUPPORTED + ": " + method_10321()
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + DATAGEN_UNSUPPORTED + ": " + method_10321()
                 + " 不写文件——本加载器没有数据生成的输出端；这条调用不该被走到（数据生成不在启动链路上）");
     }
 

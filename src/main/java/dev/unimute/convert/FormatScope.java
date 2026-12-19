@@ -134,7 +134,7 @@ public final class FormatScope {
                     : "只有 fabric.mod.json，schemaVersion=" + shape.schemaVersion();
             return new Decision.Load(Format.FABRIC, because, excluded(entries, Format.FABRIC));
         }
-        return new Decision.Refuse("MOD_METADATA_MISSING",
+        return new Decision.Refuse(dev.unimute.failure.Refusals.MOD_METADATA_MISSING,
                 "没有可用的描述符：mods.toml=" + shape.modsToml() + "（modLoader=\"" + shape.modLoader()
                         + "\"）fabric.mod.json=" + shape.fabricModJson() + "（schemaVersion=" + shape.schemaVersion()
                         + "）neoforge.mods.toml=" + shape.neoforgeToml());

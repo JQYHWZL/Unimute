@@ -116,7 +116,7 @@ public final class FabricModIndex {
 
         @Override
         public void whenAvailable(String key, java.util.function.BiConsumer<String, Object> consumer) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "「等某个共享值出现」还没有承载（key=" + key + "）：加载器只在值已在时直接给");
         }
 
@@ -191,7 +191,7 @@ public final class FabricModIndex {
 
         @Override
         public Path getPath(String file) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "制品的嵌套路径解析还没有承载（模组 " + mod.mod().id() + " 请求了 " + file + "）");
         }
     }
@@ -205,9 +205,26 @@ public final class FabricModIndex {
             this.mod = mod;
         }
 
+        /**
+         * 这个模组按<b>哪种来源格式</b>装载（{@code fabric} / {@code forge} / {@code neoforge}）。
+         *
+         * <p>此前恒答 {@code "fabric"}：一件 Forge 制品问「我是什么格式」会拿到 {@code "fabric"}，
+         * 于是按 Fabric 的分支走——这正是唯一主导原则里「加载器身份由我们按模组来源格式作答」那一条
+         * 最容易被违反的位置（答错方向不报错，模组自己按错的路径继续）。
+         *
+         * <p>来源格式的唯一出处是 IR 的 {@code sourceLoader}，经 {@code DependencySources.formatOf}
+         * 归一（小写、去空白）；这里不重新推断一遍，也不从文件名猜。
+         */
         @Override
         public String getType() {
-            return "fabric";
+            String format = dev.unimute.depend.DependencySources.formatOf(this.mod);
+            if (format.isEmpty()) {
+                throw new UnsupportedOperationException(
+                        dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                                + "IModInfo#getType: 这次转换的 IR 里 sourceLoader 是空的，答不出模组 "
+                                + mod.mod().id() + " 属于哪种来源格式——空串会被模组读成「没有格式」，比抛更糟");
+            }
+            return format;
         }
 
         @Override
@@ -217,7 +234,7 @@ public final class FabricModIndex {
 
         @Override
         public Collection<String> getProvides() {
-            throw new UnsupportedOperationException("provides 声明还没有承载: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "provides 声明还没有承载: " + mod.mod().id());
         }
 
         @Override
@@ -242,7 +259,7 @@ public final class FabricModIndex {
 
         @Override
         public Collection<net.fabricmc.loader.api.metadata.ModDependency> getDependencies() {
-            throw new UnsupportedOperationException("依赖声明还没有接到元数据面: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "依赖声明还没有接到元数据面: " + mod.mod().id());
         }
 
         @Override
@@ -252,17 +269,17 @@ public final class FabricModIndex {
 
         @Override
         public String getDescription() {
-            throw new UnsupportedOperationException("描述还没有接到元数据面: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "描述还没有接到元数据面: " + mod.mod().id());
         }
 
         @Override
         public Collection<net.fabricmc.loader.api.metadata.Person> getAuthors() {
-            throw new UnsupportedOperationException("作者还没有接到元数据面: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "作者还没有接到元数据面: " + mod.mod().id());
         }
 
         @Override
         public Collection<net.fabricmc.loader.api.metadata.Person> getContributors() {
-            throw new UnsupportedOperationException("贡献者还没有接到元数据面: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "贡献者还没有接到元数据面: " + mod.mod().id());
         }
 
         @Override
@@ -287,12 +304,12 @@ public final class FabricModIndex {
 
         @Override
         public CustomValue getCustomValue(String key) {
-            throw new UnsupportedOperationException("自定义值还没有接到元数据面: " + mod.mod().id() + " key=" + key);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "自定义值还没有接到元数据面: " + mod.mod().id() + " key=" + key);
         }
 
         @Override
         public Map<String, CustomValue> getCustomValues() {
-            throw new UnsupportedOperationException("自定义值还没有接到元数据面: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "自定义值还没有接到元数据面: " + mod.mod().id());
         }
 
         @Override
@@ -316,12 +333,12 @@ public final class FabricModIndex {
 
         @Override
         public String getParentModId() {
-            throw new UnsupportedOperationException("嵌套制品还没有承载，来源没有父模组");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "嵌套制品还没有承载，来源没有父模组");
         }
 
         @Override
         public String getParentSubLocation() {
-            throw new UnsupportedOperationException("嵌套制品还没有承载，来源没有父位置");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "嵌套制品还没有承载，来源没有父位置");
         }
     }
 
