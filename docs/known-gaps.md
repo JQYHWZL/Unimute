@@ -128,6 +128,7 @@
 | G-34 | **gradle 发行件里一份映射表都没有**：读侧 `preflight/host/MappingTables` 从 classpath 的 `META-INF/unimute/maps/` 取表并按同源 `META-INF/unimute-maps.properties` 逐份核 sha256，而写侧此前只存在于 `scripts/loader-dist.sh`（产出 `build/loader-dist/`，不是 `build/libs/*.jar`）。玩家机器上没有 `libs/maps/`，于是那一档恒为 `MappingTables.Absent`，所有投影退化成「没有表」而判决照样出表 | `build.gradle`（`generateMapsManifest` + `processResources` + `jar` 闸门） | `unzip -l build/libs/*.jar` 里 `META-INF/unimute/maps/` 下的 `*.tiny` 条数必须等于清单 `count=`；`unzip -p build/libs/*.jar META-INF/unimute-maps.properties` 每行 sha256 必须等于把同名条目解出来算的 sha256；不一致时 `jar` 的 doLast 直接 fail | `src/test/java/dev/unimute/convert/ShippedMapsManifestAgreementTest.java` | fixed(0b7844e94 + 按同一规则打的 jar：`META-INF/unimute/maps` 下 4 条（3 表 + manifest.json）、清单 `count=3`、三份 sha256 全部 OK，读者侧 `maps-verified=3/3 pinned=present source=classpath`、`MappingLibrary.open ok version=1.20.1`；篡改一份表字节 → 读者抛 `MAPPING_TABLE_SHA_MISMATCH`，清单删一行 → `MAPPING_TABLE_UNPINNED`；`build/libs/*.jar` 本机未取到（本批不跑 gradle），取法见 §十七) |
 | G-35 | **垫片「是否覆盖全部需求」的判据生产不用**：`ShimCoverage` 能算出「需求 N 条、覆盖 M 条」，但摘要只印一句 `shim.demand.pending`，缺成员时报表与全绿长得一样 | L5 `host/**` | 判据是**成员级**读数：`shim.coverage covered=P/T` 与逐条 `shim.coverage.missing 类#成员`。故意从 jar 里删一个垫片成员（`Event#getPhase`）后当天必须从 `covered=12/12 state=complete` 变成 `covered=11/12 state=incomplete` 并点名那一行；一个成员都没被点名时必须写 `state=not-collected`，不许当满分 | `src/main/java/dev/unimute/host/ShimDemandReport.java`（`coverageLines`） | fixed(fed7b15bb + 删成员前 `covered=12/12 state=complete`、删后 `covered=11/12 state=incomplete` + `shim.coverage.missing net.minecraftforge.eventbus.api.Event#getPhase()Lnet/minecraftforge/eventbus/api/EventPriority;`) |
 | G-36 | **`shim.face` 永远是 `absent`**：`intermediaryIndex` 只并 host / library / artifact，没有垫片源，于是「垫片里确实没有」永远只能说成「我们没看垫片」 | L5 `host/**` | 判据是摘要里的 `shim.face.classes` 非 0 且 `state` 不再是 `absent`；真实件 `touhoulittlemaid-1.5.3-forge` 上改前只有 `shim.demand.pending classes=208 reason=index.has-no-shim-source`，改后 `shim.face.classes=1146 state=present`、`shim.demand classes=204 absent=8 skipped.notShim=4`（absent 208→8）。**不许**把整只 loader jar 当 `IndexSource.shim`：`org/apache/logging/log4j/Level` 与 log4j 库事实不一致会抛 `ConflictingClassException`（已实跑复现） | `src/main/java/dev/unimute/host/ShimDemandReport.java`（`shimIndex`） | fixed(fed7b15bb + 读数同上：`shim.face.classes=1146 state=present`，absent 208→8) |
+| G-37 | **服务端数据重载监听器仍无派发点**：`ForgeEventFactory#onResourceReload` 是 `AddReloadListenerEvent` 的唯一构造点，全仓 **0 调用**，于是 Forge 模组写给数据包（配方 / 标签 / 语言）的 `PreparableReloadListener` 永远登记不上。客户端那半 2026-12-19 已接上（`host/builtin/ReloadListeners` + `ReloadListenerFanout` + 第一次重载投 `RegisterClientReloadListenersEvent`），服务端走的是另一条重载管线，本期没动 | L5 `host/**` + `net/minecraftforge/**` 垫片 | `grep -rn "onResourceReload" src/main/java src/test/java` 只有定义那一处、产品 0 调用 ⇒ 今天服务端监听器 0 条被登记。补上之后判据与客户端同形：注册一个服务端监听器 → 数据重载后它被调用且管理器查得到模组数据包条目，派发行带 `kind=server`（客户端那行带 `kind=client`，两行不许混成一个数） | `src/main/java/net/minecraftforge/event/ForgeEventFactory.java`（`onResourceReload`） | open |
 
 **读表须知三条**：
 
@@ -997,6 +998,32 @@ shim.coverage.missing net.minecraftforge.eventbus.api.Event#getPhase()Lnet/minec
 改后：shim.face.classes=1146 state=present source=…jar
       shim.demand classes=204 complete=0 partial=196 absent=8 skipped.notShim=4   （absent 208 → 8）
 ```
+
+<a id="g-37"></a>
+## 二十、客户端重载监听器接上了，服务端那条管线还没有（G-37，2026-12-19）
+
+**客户端这半已经是什么形态**：`host/builtin/ReloadListeners` 记登记、`ReloadListenerFanout`（`class_3302` 实现）
+在 `createReload` 的 HEAD 被并进原版重载列表，原版管线随后按上游签名逐个准备/落地；登记入口是
+`RegisterClientReloadListenersEvent#registerReloadListener`（垫片）——它此前只把对象收进自己字段、打一行
+`reload-listeners collected=N`，那张表没人读，等于「注册返回成功、运行期永不调用」。事件本身也一直没有生产者，
+今天由 `ClientReloadListenersEvent` 在**第一次重载的 HEAD** 投一次（只投一次），于是登记与首次生效落在同一次重载里，
+与上游「setup 阶段登记、首次重载生效」等价。
+
+**判据（就是那条用例）**：`ReloadListenerMergeTest` —— 登记一个监听器 → 并入原版那张列表 → 用重载上下文调用它 →
+它拿到的资源管理器查得到模组 jar 里的条目（`probemod:probe.txt` → `assets/probemod/probe.txt`）；
+另有一条用例钉住接缝本身（重载入口必须把列表交下去、必须投一次登记事件、垫片必须真的交给登记表）。
+
+**格式变更一处**：派发行现在是 `resource-reload kind=client point=… listeners=… merged=…`。
+G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格式之前的形态——按那个整串 grep 会 0 命中，
+不是「派发行没了」。
+
+**还没做的**：服务端数据重载（`AddReloadListenerEvent`）。`ForgeEventFactory#onResourceReload` 是它唯一的构造点，
+全仓 0 调用，所以 Forge 模组写给数据包的监听器仍然登记不上。这条走的是另一条重载管线（`ReloadableServerResources`），
+本期不在范围内，按 G-37 挂 open。
+
+**为什么这条缺口暂时没有拒绝码**：码表（`src/main/java/dev/unimute/failure/HostCodes.java`）归 L1，本期不动别人的路径；
+这里不做两件事——不新造一个字面量码（会变成「未登记码」，报表里落进「其它」），也不复用 `CLIENT_HOOK_FAILED`
+（那是客户端钩子的码，挪用会把服务端缺口算进客户端那一栏）。补上派发点时一并请 L1 给一个服务端侧的码。
 
 ## 待偿台账（2026-12-19 建，UNIM-230）：五列 × 四档
 
