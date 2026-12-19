@@ -540,6 +540,15 @@ public final class HostLauncher {
         // 往原版类里补成员（Forge 补丁面）：与 AT 同一个时机——任何原版类被定义之前。装晚了就是静默少补，
         // 模组撞 NoSuchMethodError 而报错指向它自己。
         dev.unimute.host.patch.HostPatches.install(planned.mods().size());
+        // Forge 的 interface injection（给原版类补 implements IForge*）：与 AT/HostPatches 同一个时机——
+        // 任何原版类被定义之前，字节一旦 define 就定死了。**这是一个此前只挂在 LoaderMain 上的装配步骤**：
+        // 产品路径一次都不调，于是产品上 table 恒 absent、IForge* 一个都不补，模组在 cast 处链接期失败，
+        // 而日志里只有一行 table=absent。两条路现在都走 installForStartup 这一处，装不上带码拒绝、不静默。
+        try {
+            InterfaceInjection.installForStartup(java.util.Optional.empty());
+        } catch (IOException unusable) {
+            throw new LaunchRefused(HostCodes.INTERFACE_INJECTION_ABSENT, unusable.getMessage(), unusable);
+        }
         // 身份来源自证：我们答的版本读的是哪一份契约。`absent` 也要打——那时模组问版本会在它自己那一步抛，
         // 而日志里先有一行说明「我们连自己的身份声明都没找到」，比事后从栈里猜便宜得多。
         out.accept(identitySelfEvidence());
@@ -655,8 +664,14 @@ public final class HostLauncher {
         // 不另算一份，否则「行上的数」与「绑定用的数」会各说各话。
         Map<String, HostRunner.ModDeclarations> declarations;
         HostRunner.GameBinding binding;
+        List<HostRunner.Gap> subscriberGaps;
         try {
             declarations = HostRunner.declarationsOf(planned.mods(), jarsByFileName);
+            // `@Mod.EventBusSubscriber` 的**发现与注册**：Forge 最常见的订阅写法此前一条也收不到事件
+            // （全仓没有任何代码登记这些类，而扫描结果只喂了报告）。登记必须在入口点之前、模组类加载器建好之后：
+            // 上游也是模组构造期完成登记，而 FMLCommonSetupEvent 紧接着就要投递。
+            subscriberGaps = EventBusSubscribers.register(
+                    planned.mods(), declarations, modLoaders, true, out);
             binding = HostRunner.bindInGame(planned.mods(), declarations, modLoaders, jarsByFileName,
                     LoadReportWriter.gameDirOf(gameArgs).orElse(null), arguments, planned.classSet());
         } catch (IOException | RuntimeException | LinkageError unusable) {
@@ -672,7 +687,8 @@ public final class HostLauncher {
         // 标题屏要读的数字与落盘写的是同一个对象，两边各算一遍就是「界面说 0 项、文件里 3 条」的土壤。
         // 适配面的缺口（认不出的注册/订阅/钩子形态）与注入面的缺口进同一份报告：
         // 「缺口是债」这条要求只认一个地方能查到全部债，分两个来源就没人能数清。
-        List<HostRunner.Gap> adapterGaps = binding.gaps();
+        List<HostRunner.Gap> adapterGaps = new ArrayList<>(subscriberGaps);
+        adapterGaps.addAll(binding.gaps());
         // 空集合 = 归属暂时算不出来（宿主级）；接入监听者→模组归属后只改这个实参。
         List<HostRunner.Gap> capabilityGaps = capabilityPersistenceGap(Set.of());
         // 绑定阶段的逐条失败（同模组重复注册 / 重复订阅 / 重复客户端钩子）：这些制品**已经在运行期**——

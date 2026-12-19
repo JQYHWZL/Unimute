@@ -116,6 +116,11 @@ public final class EventDispatch {
             return dispatchable() && eventType == null;
         }
 
+        /** 这条登记项是不是挂在模组生命周期总线（{@code Bus.MOD}）上。 */
+        public boolean modBus() {
+            return form != null && form.startsWith("subscriber@") && form.endsWith("@MOD");
+        }
+
         /** 台账一行。 */
         public String line() {
             if (!dispatchable()) {
@@ -189,6 +194,66 @@ public final class EventDispatch {
     }
 
     /**
+     * 登记一个**类级订阅者**（{@code @Mod.EventBusSubscriber}）：按上游语义只收 {@code static} 方法。
+     *
+     * <h2>这条路径为什么必须有</h2>
+     *
+     * <p>Forge 最常见的订阅写法是「类上标 {@code @Mod.EventBusSubscriber}，类里写 {@code static} 的
+     * {@code @SubscribeEvent} 方法」。此前全仓**没有任何代码**实例化/登记这些类：{@code register} 的调用方
+     * 只有模组自己调 {@code IEventBus.register} 那条桥。于是这类订阅一条也收不到事件，而订阅扫描只会打一行
+     * {@code EVENT_DISPATCHED_BY_SHIM}（那条说的是「我们 post 得出去」，答的不是「有没有人收」）。
+     *
+     * <h2>为什么不实例化</h2>
+     *
+     * <p>上游对类级订阅者只调静态方法，从不 new 它（{@code EventBusSubscriber} 的处理机把 {@code Class}
+     * 交给总线）。所以我们把 {@code target} 留成 {@code null}：{@code Method#invoke(null, event)} 对静态方法
+     * 是正确的调法，也不要求那个类有一个可访问的构造器——真实模组里它常常是私有的。
+     *
+     * @param type  订阅者类（已由模组的类加载器解析）
+     * @param owner 归哪个模组：{@code Bus.MOD} 那一侧按它过滤，空串表示「归属算不出来」
+     * @param bus   总线名（{@code FORGE} / {@code MOD}）；决定 {@link #post} 会不会投给它
+     */
+    public static List<Subscriber> registerStatic(Class<?> type, String owner, String bus) {
+        String busName = bus == null || bus.isBlank() ? EventSubscriberScanner.SubscriberClass.DEFAULT_BUS : bus;
+        String form = "subscriber@" + busName;
+        List<Subscriber> created = new ArrayList<>();
+        List<Method> annotated = new ArrayList<>();
+        for (Method candidate : type.getMethods()) {
+            java.util.Optional.ofNullable(annotationOf(candidate)).ifPresent(ignored -> annotated.add(candidate));
+        }
+        for (Method method : annotated) {
+            Class<?>[] parameters = method.getParameterTypes();
+            if (!java.lang.reflect.Modifier.isStatic(method.getModifiers())) {
+                created.add(new Subscriber(form, type.getName(), parameters.length == 1 ? parameters[0] : null,
+                        priorityOrdinal(annotationOf(method).get("priority")),
+                        Boolean.TRUE.equals(annotationOf(method).get("receiveCanceled")), method, null,
+                        SEQ.incrementAndGet(), owner,
+                        "@Mod.EventBusSubscriber 要求 static 方法，这个 " + method.getName()
+                                + " 是实例方法：上游也不会调它，我们照此不派发"));
+                continue;
+            }
+            if (parameters.length != 1) {
+                created.add(new Subscriber(form, type.getName(), null, -1, false, method, null,
+                        SEQ.incrementAndGet(), owner,
+                        "@SubscribeEvent 方法 " + method.getName() + " 有 " + parameters.length
+                                + " 个形参；上游要求恰好一个事件形参，这条不会派发"));
+                continue;
+            }
+            SUBSCRIBERS.add(new Subscriber(form, type.getName(), parameters[0],
+                    priorityOrdinal(annotationOf(method).get("priority")),
+                    Boolean.TRUE.equals(annotationOf(method).get("receiveCanceled")), method, null,
+                    SEQ.incrementAndGet(), owner, ""));
+            created.add(SUBSCRIBERS.get(SUBSCRIBERS.size() - 1));
+        }
+        if (annotated.isEmpty()) {
+            created.add(unresolved("subscriber", type.getName(),
+                    "类上标了 @Mod.EventBusSubscriber，但一个 static @SubscribeEvent 方法都没有："
+                            + "按上游这条订阅者什么也不会收到"));
+        }
+        return List.copyOf(created);
+    }
+
+    /**
      * 登记一个 {@code Consumer} 形态的监听器。
      *
      * @param priority {@code EventPriority} 的名字（{@code consumer@NORMAL} 里的那一段），未知名字按 {@code NORMAL}
@@ -229,7 +294,9 @@ public final class EventDispatch {
      * @throws IllegalStateException 监听器抛出受检异常，或它不可访问（那两种都不该被静默吞掉）
      */
     public static boolean post(Object event) {
-        return dispatch(event, subscriber -> true);
+        // 游戏事件总线（`Bus.FORGE`）不投给挂在模组生命周期总线上的订阅者：上游那两条总线就是分开的，
+        // 混投等于让 `@EventBusSubscriber(bus = Bus.MOD)` 的类收到它那侧永远收不到的游戏事件。
+        return dispatch(event, subscriber -> !subscriber.modBus());
     }
 
     /**
