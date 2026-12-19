@@ -227,7 +227,7 @@ public final class MappingLibrary implements MappingQueries {
      * 那正是这条改造要消掉的「按名字猜」。这里把猜测换成一条判据：**清单里只有一版这么声明，才认那一版**；
      * 多版声明就列出来拒绝，因为「挑一版」在数据层是没有依据的。
      */
-    public static MappingLibrary openDeclared(String... namespaces) throws IOException {
+    static MappingLibrary openDeclared(String... namespaces) throws IOException {
         return switch (findDeclared(namespaces)) {
             case Resolution.Hit hit -> hit.library();
             case Resolution.Absent absent -> throw new MappingTables.MissingTableException(
@@ -597,7 +597,7 @@ public final class MappingLibrary implements MappingQueries {
     }
 
     /** 测试复位：这是进程内状态，两向用例必须各自从干净状态起跑（同 {@code MappingTables.resetForTest}）。 */
-    public static void resetNoticesForTest() {
+    static void resetNoticesForTest() {
         FALLBACKS.clear();
     }
 

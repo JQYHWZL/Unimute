@@ -167,7 +167,7 @@ public final class HostScan {
         }
 
         /** 对该调用目标的命中次数。 */
-        public int invoked(String targetKey) {
+        int invoked(String targetKey) {
             return invocations.getOrDefault(targetKey, List.of()).size();
         }
 
