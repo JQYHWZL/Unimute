@@ -17,6 +17,10 @@ import org.junit.jupiter.api.Test;
  * 判重键只有 {@code slot|modId} 时，这两条主张四项全同，会被下游判成「重复条目」把整个制品拒掉——
  * 那是误杀，不是冲突。所以 {@code declaredBy} 一列既不能缺，也不能是空串：空串会让键退化回原样，
  * 误杀照旧，而报表上看不出差别。
+ *
+ * <p>夹具用 {@code INJECT} 而不是 {@code OVERWRITE}：同一制品里两条 {@code @Overwrite} 撞同一个插槽是
+ * <b>真的自相冲突</b>（两条都要替掉整个方法体），预检按 {@code ExclusiveSlotSelfConflictTest} 那一条当场拒，
+ * 于是本用例会红在那条规则上、而不是它要验的 {@code declaredBy}。两条 Mixin 注入同一个成员才是 appleskin 的形态。
  */
 class SlotClaimDeclaredByTest {
 
@@ -69,7 +73,7 @@ class SlotClaimDeclaredByTest {
                 "com.example.mixin." + simpleName,
                 "com/example/mixin/" + simpleName + ".class",
                 UmIr.Side.BOTH,
-                List.of(IrFixtures.target(IrFixtures.MINECRAFT, IrFixtures.TICK, UmIr.InjectionStrategy.OVERWRITE)),
+                List.of(IrFixtures.target(IrFixtures.MINECRAFT, IrFixtures.TICK, UmIr.InjectionStrategy.INJECT)),
                 new UmIr.Origin("FABRIC", "examplemod.mixins.json", "/mixins/0"));
     }
 
