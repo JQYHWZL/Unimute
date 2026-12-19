@@ -76,9 +76,9 @@ public final class BootJudgement {
         };
     }
 
-    /** 退出码：用法错误是 {@code 2}（参数错，不是判决），其余拒绝是 {@code 1}。 */
+    /** 退出码：用法错误是 {@link BootMain#EXIT_USAGE}（参数错，不是判决），其余拒绝是 {@link BootMain#EXIT_REFUSED}。 */
     public static int exitCodeOf(BootCode code) {
-        return code == BootCode.USAGE ? 2 : 1;
+        return code == BootCode.USAGE ? BootMain.EXIT_USAGE : BootMain.EXIT_REFUSED;
     }
 
     /**
@@ -100,10 +100,10 @@ public final class BootJudgement {
     public static int report(PrintStream out, PrintStream err, BootRefusal refusal) {
         if (refusal.code() == BootCode.USAGE) {
             err.println(refusal.getMessage());
-            return 2;
+            return BootMain.EXIT_USAGE;
         }
         print(out, OWNER, refusal.code().text(), subjectOf(refusal.code()), refusal.detail());
         err.println(refusal.getMessage());
-        return 1;
+        return BootMain.EXIT_REFUSED;
     }
 }
