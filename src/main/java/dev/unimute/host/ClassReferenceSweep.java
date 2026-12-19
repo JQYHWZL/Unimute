@@ -483,7 +483,7 @@ public final class ClassReferenceSweep {
     }
 
     /** 便捷：把引用折叠成「类型 → 出现过的形态集合」。 */
-    public static Map<String, Set<String>> kindsOf(List<Reference> references) {
+    static Map<String, Set<String>> kindsOf(List<Reference> references) {
         Map<String, Set<String>> kinds = new LinkedHashMap<>();
         for (Reference reference : references) {
             kinds.computeIfAbsent(reference.className(), ignored -> new LinkedHashSet<>())
