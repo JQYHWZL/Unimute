@@ -206,7 +206,8 @@ public final class HostRunner implements AutoCloseable {
             List<ClientScanResult<ClientRegistration>> client,
             List<ModelDeclaration> models,
             RegistrySiteScanner.Scan sites,
-            Source source) {
+            Source source,
+            List<EventSubscriberScanner.SubscriberClass> busSubscribers) {
 
         /** 三个声明分量的来处。两种状态必须能在类型上分开——空列表本身分不出「没有」与「没量」。 */
         public enum Source {
@@ -232,6 +233,18 @@ public final class HostRunner implements AutoCloseable {
             models = List.copyOf(Objects.requireNonNull(models, "models"));
             Objects.requireNonNull(sites, "sites");
             Objects.requireNonNull(source, "source");
+            busSubscribers = List.copyOf(Objects.requireNonNull(busSubscribers, "busSubscribers"));
+        }
+
+        /** 老的六参形态（没有 `@Mod.EventBusSubscriber` 的类级清单）：等价于「这一类一条都没有」。 */
+        public ModDeclarations(
+                List<RegistryScanResult> registry,
+                List<EventScanResult> events,
+                List<ClientScanResult<ClientRegistration>> client,
+                List<ModelDeclaration> models,
+                RegistrySiteScanner.Scan sites,
+                Source source) {
+            this(registry, events, client, models, sites, source, List.of());
         }
 
         /** 没有资源级模型扫描面的声明（源码级声明、或用不到模型的那几条路径）。 */
@@ -241,7 +254,7 @@ public final class HostRunner implements AutoCloseable {
                 List<ClientScanResult<ClientRegistration>> client,
                 RegistrySiteScanner.Scan sites,
                 Source source) {
-            this(registry, events, client, List.of(), sites, source);
+            this(registry, events, client, List.of(), sites, source, List.of());
         }
 
         /** 只有源码级声明、没有制品字节可扫时的声明：扫描面是空表，不假装扫过。 */
@@ -249,7 +262,7 @@ public final class HostRunner implements AutoCloseable {
                 List<RegistryScanResult> registry,
                 List<EventScanResult> events,
                 List<ClientScanResult<ClientRegistration>> client) {
-            this(registry, events, client, List.of(), RegistrySiteScanner.Scan.notScanned(), Source.MOD_DECLARED);
+            this(registry, events, client, List.of(), RegistrySiteScanner.Scan.notScanned(), Source.MOD_DECLARED, List.of());
         }
 
         /** 真实声明带扫描面：来处是 {@link Source#MOD_DECLARED}。 */
@@ -258,7 +271,7 @@ public final class HostRunner implements AutoCloseable {
                 List<EventScanResult> events,
                 List<ClientScanResult<ClientRegistration>> client,
                 RegistrySiteScanner.Scan sites) {
-            this(registry, events, client, List.of(), sites, Source.MOD_DECLARED);
+            this(registry, events, client, List.of(), sites, Source.MOD_DECLARED, List.of());
         }
 
         /** 三个列表真的量过没有。 */
@@ -1456,7 +1469,8 @@ public final class HostRunner implements AutoCloseable {
                     clientScansOf(mod.mod().id(), subscribers, hooks, models),
                     models.mapped(),
                     sites,
-                    ModDeclarations.Source.SCANNED_PARTIAL));
+                    ModDeclarations.Source.SCANNED_PARTIAL,
+                    subscribers.subscribers()));
         }
         return declarations;
     }
