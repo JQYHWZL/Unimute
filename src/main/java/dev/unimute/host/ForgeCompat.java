@@ -54,7 +54,7 @@ public final class ForgeCompat {
 
     private static void requireShimBytes(String internal) {
         if (HostClassLoader.shimBytes(internal).isEmpty()) {
-            throw new IllegalStateException("HOST_SHIM_BYTES_ABSENT: 我们对外宣布提供 " + internal
+            throw new IllegalStateException("HOST_SHIM_BYTES_ABSENT: 加载器对外宣布提供 " + internal
                     + "，编译产物里却取不到它的字节——这是构建缺文件，不是模组缺陷");
         }
     }

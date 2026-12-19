@@ -125,6 +125,7 @@ class PlayerFacingCopyVoiceTest {
         java.util.Set<String> seen = new java.util.LinkedHashSet<>();
         java.util.Set<String> ledgerSeen = new java.util.LinkedHashSet<>();
         java.util.Set<String> crashSeen = new java.util.LinkedHashSet<>();
+        java.util.Set<String> seenLabelled = new java.util.LinkedHashSet<>();
         for (JsonNode entry : entries) {
             String code = entry.path("code").asText();
             seen.add(code);
@@ -150,6 +151,7 @@ class PlayerFacingCopyVoiceTest {
                 expect(drift, code, "kind", entry.path("kind").asText(), LEDGER_KIND);
                 continue;
             }
+            seenLabelled.add(code);
             CodeLabels.Label label = CodeLabels.require(code);
             expect(drift, code, "kind", entry.path("kind").asText(), gapCodes.contains(code) ? "gap" : "refusal");
             // 归属那一栏是 Optional：产物里只在**有归属**时才写 category/clause（RefusalCodesExport 的
@@ -190,7 +192,6 @@ class PlayerFacingCopyVoiceTest {
         java.util.List<String> duplicated = occurrences.entrySet().stream()
                 .filter(e -> e.getValue() > 1).map(java.util.Map.Entry::getKey).toList();
         assertTrue(duplicated.isEmpty(), "这些码在导出面出现了不止一条记录：" + duplicated);
-"码的集合必须与 CodeLabels 全量一致：多一条是表外造词，少一条是漏渲染");
     }
 
     private static void expect(Map<String, String> drift, String code, String field, String actual, String expected) {

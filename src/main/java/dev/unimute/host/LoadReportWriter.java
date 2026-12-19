@@ -207,7 +207,7 @@ public final class LoadReportWriter {
                         "（本制品未声明入口点）",
                         LoadReport.StepStatus.NOT_APPLICABLE,
                         null,
-                        "本制品没有声明任何入口点，这一维对它不适用（不是「我们没跑到」）"));
+                        "本制品没有声明任何入口点，这一维对它不适用（不是「加载器没跑到」）"));
             }
             for (HostRunner.Gap gap : gaps) {
                 if (gap.modId().equals(mod.mod().id())) {

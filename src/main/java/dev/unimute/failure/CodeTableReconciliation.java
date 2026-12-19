@@ -299,9 +299,9 @@ public final class CodeTableReconciliation {
     public static final List<Provisional> PROVISIONAL = List.of(
             new Provisional(
                     dev.unimute.failure.Refusals.DECLARE_SCHEMA_UNSUPPORTED,
-                    "对象是我们自己出的包格式（META-INF/unimute/*.json 的 declare.umirVersion）：第三方制品不会带这个前缀，"
+                    "对象是加载器自己出的包格式（META-INF/unimute/*.json 的 declare.umirVersion）：第三方制品不会带这个前缀，"
                             + "所以它在任何真实制品上不可达；它是内部契约的代际差，不是缺口。",
-                    "我们第一次对外发布原生包格式、允许第三方按它打包（届时 declare.umirVersion 会成为第三方可写的字段）"));
+                    "加载器第一次对外发布原生包格式、允许第三方按它打包（届时 declare.umirVersion 会成为第三方可写的字段）"));
 
     /**
      * provisional 条目的自检：码必须已登记、两个字段必须非空。**返回的就是违规**，由 {@link #run} 并进报告。

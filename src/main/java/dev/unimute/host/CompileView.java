@@ -306,7 +306,7 @@ public final class CompileView {
             throw new IllegalStateException("COMPILE_VIEW_NARROWED: 加宽视图比源 jar 少了东西（前几条："
                     + String.join("；", problems.subList(0, Math.min(problems.size(), 5)))
                     + "，共 " + problems.size() + " 条）——AT 只放宽 access、补丁面只加成员，"
-                    + "少了成员的视图会让 javac 报 cannot find symbol，而那条错误看起来像「我们缺垫片」");
+                    + "少了成员的视图会让 javac 报 cannot find symbol，而那条错误看起来像「加载器缺垫片」");
         }
         return new SupersetReport(classes, members);
     }

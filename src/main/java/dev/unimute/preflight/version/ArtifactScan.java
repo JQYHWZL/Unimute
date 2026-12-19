@@ -370,7 +370,7 @@ public final class ArtifactScan {
                 return List.copyOf(mixinTargets);
             }
             unresolved.add(new Unresolved(owner, "@Shadow",
-                    "类上没有 @Mixin targets/value，无法确定要阴影哪个类（我方未实现 self-merge 形态）"));
+                    "类上没有 @Mixin targets/value，无法确定要阴影哪个类（加载器侧未实现 self-merge 形态）"));
             return List.of();
         }
 
@@ -591,7 +591,7 @@ public final class ArtifactScan {
                 List<String> owners = declaredOwner == null ? mixinTargetsOrSelf() : List.of(declaredOwner);
                 if (descriptor == null) {
                     unresolved.add(new Unresolved(owner, annotation,
-                            "注入目标只有方法名「" + name + "」，没有描述符：按名字猜会得到假否定（我方未证）"));
+                            "注入目标只有方法名「" + name + "」，没有描述符：按名字猜会得到假否定（加载器侧未证）"));
                     return;
                 }
                 for (String target : owners) {
@@ -626,7 +626,7 @@ public final class ArtifactScan {
                         : declaredName;
                 if (name == null) {
                     unresolved.add(new Unresolved(owner, annotation,
-                            "「" + methodName + methodDescriptor + "」不符合访问器命名约定且没有 value，目标名无法确定（我方未证）"));
+                            "「" + methodName + methodDescriptor + "」不符合访问器命名约定且没有 value，目标名无法确定（加载器侧未证）"));
                     return;
                 }
                 String descriptor = accessor ? accessorDescriptor() : null;
@@ -634,7 +634,7 @@ public final class ArtifactScan {
                     for (String target : owners) {
                         unresolved.add(new Unresolved(owner, annotation,
                                 "目标成员「" + name + "」的描述符推导不了（" + (accessor ? "访问器签名不支持" : "@Invoker 接收者形态")
-                                        + "），只核对目标类（我方未证）"));
+                                        + "），只核对目标类（加载器侧未证）"));
                         targets.add(new Target(owner, target, KIND_CLASS, "", "", annotation));
                     }
                     return;

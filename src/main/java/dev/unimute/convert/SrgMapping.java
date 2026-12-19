@@ -174,7 +174,7 @@ public final class SrgMapping {
                     mojmapSrg.table().file() + " + " + srgIntermediary.table().file()));
         } catch (IOException unreadable) {
             throw new UncheckedIOException(new IOException("SRG 两表合成链读不出来：" + unreadable.getMessage()
-                    + "；随仓表读失败是我们的数据问题，归加载器缺陷", unreadable));
+                    + "；随仓表读失败是加载器的数据问题，归加载器缺陷", unreadable));
         }
     }
 
@@ -194,7 +194,7 @@ public final class SrgMapping {
         } catch (IOException | RuntimeException unreadable) {
             throw new UncheckedIOException(
                     new IOException("SRG 映射表 " + path + " 读不出来（" + unreadable.getMessage()
-                            + "）：表在但解析失败是我们的数据问题，归加载器缺陷；"
+                            + "）：表在但解析失败是加载器的数据问题，归加载器缺陷；"
                             + "显式失败是唯一诚实的选择——把它当成「表不存在」会让全部 Forge 制品背假缺口", unreadable));
         }
     }

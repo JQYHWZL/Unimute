@@ -161,7 +161,7 @@ final class ClientModelScanner {
         } catch (IOException unreadable) {
             // 读不出制品不是「没有模型」：走 refuse* 出口交一条 SOURCE_UNPARSABLE，让报表把两件事分开数。
             refuseUnreadable(artifact.getFileName().toString(),
-                    "制品读不出来（" + unreadable.getMessage() + "），模型声明我们看不见", unmapped);
+                    "制品读不出来（" + unreadable.getMessage() + "），模型声明加载器看不见", unmapped);
             return new Scan(mapped, unmapped, scanned, 0, 0, anyBlockstateEntry, nestedJars);
         }
         java.util.Set<String> reachable = closure(models, blockstateReferences);
@@ -184,7 +184,7 @@ final class ClientModelScanner {
         }
         if (nestedJars > 0) {
             System.out.println("client-model closure=nested-unscanned=" + nestedJars
-                    + "（嵌套 jar 里的 blockstates 未纳入闭包：我们只解外层 zip，它们的模型也没有被扫描）");
+                    + "（嵌套 jar 里的 blockstates 未纳入闭包：加载器只解外层 zip，它们的模型也没有被扫描）");
         }
         if (unreferenced > 0) {
             System.out.println("client-model unreferenced models=" + unreferenced
@@ -276,7 +276,7 @@ final class ClientModelScanner {
             return java.util.Optional.of(JSON.readTree(bytes));
         } catch (IOException broken) {
             return refuseUnreadable(entryName,
-                    "模型 JSON 解析不出来（" + broken.getMessage() + "），这个文件里的声明我们看不见", unmapped);
+                    "模型 JSON 解析不出来（" + broken.getMessage() + "），这个文件里的声明加载器看不见", unmapped);
         }
     }
 
@@ -311,7 +311,7 @@ final class ClientModelScanner {
                     ClientRule.MODEL,
                     ClientRule.MODEL.field(),
                     entryName + " " + problem,
-                    "这个模型声明了 render_type / minecraft:geometry / loader 里的某一族（我们的渲染面还没实现"
+                    "这个模型声明了 render_type / minecraft:geometry / loader 里的某一族（加载器的渲染面还没实现"
                             + "渲染分层与外部几何）；原版反序列化器会忽略未知键、按 parent/textures 把它当普通模型画，"
                             + "所以后果是**几何缺失或画错**，不是这个模型加载不了",
                     entryName));
@@ -368,8 +368,8 @@ final class ClientModelScanner {
                 ClientRule.MODEL,
                 ClientRule.MODEL.field(),
                 entryName,
-                "这个模型的标识符/父模型/纹理引用不合我们的规范化前提（" + notNormalizable.getMessage() + "）；"
-                        + "原版只是加载不了这一个模型，我们也不许因此拒绝整个制品",
+                "这个模型的标识符/父模型/纹理引用不合加载器的规范化前提（" + notNormalizable.getMessage() + "）；"
+                        + "原版只是加载不了这一个模型，加载器也不许因此拒绝整个制品",
                 entryName));
     }
 

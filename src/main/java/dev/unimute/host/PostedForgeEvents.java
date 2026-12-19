@@ -79,13 +79,13 @@ public final class PostedForgeEvents {
         Map<String, String> table = new LinkedHashMap<>();
         table.put(
                 "net/minecraftforge/event/entity/living/LivingEvent$LivingTickEvent",
-                "投递点 ForgeHooks.onLivingTick 全仓零调用方：接上它需要原版 Entity#tick 的注入点，我们还没有");
+                "投递点 ForgeHooks.onLivingTick 全仓零调用方：接上它需要原版 Entity#tick 的注入点，加载器还没有");
         table.put(
                 "net/minecraftforge/event/entity/player/PlayerEvent$Clone",
-                "投递点 ForgeEventFactory.onPlayerClone 全仓零调用方：接上它需要原版玩家实体重建（respawn/clone）的注入点，我们还没有");
+                "投递点 ForgeEventFactory.onPlayerClone 全仓零调用方：接上它需要原版玩家实体重建（respawn/clone）的注入点，加载器还没有");
         table.put(
                 "net/minecraftforge/event/entity/player/PlayerEvent$StartTracking",
-                "投递点 ForgeEventFactory.onStartEntityTracking 全仓零调用方：接上它需要原版实体追踪广播的注入点，我们还没有");
+                "投递点 ForgeEventFactory.onStartEntityTracking 全仓零调用方：接上它需要原版实体追踪广播的注入点，加载器还没有");
         return Collections.unmodifiableMap(table);
     }
 

@@ -932,7 +932,7 @@ public final class LoaderPipeline {
                 + " b=" + (sources.size() < 2 ? "-" : sources.get(1))
                 + extra
                 + " —— 两个父制品各带一份同名库，运行期未隔离（同一 id 的两份实现会并进同一个类空间）；"
-                + "不是制品的问题，是我们缺隔离能力，按缺口继续加载");
+                + "不是制品的问题，是加载器缺隔离能力，按缺口继续加载");
     }
 
     /**
@@ -1898,7 +1898,7 @@ public final class LoaderPipeline {
                         + droppedPairs + " facts-dropped=" + droppedFacts
                         + " —— 这些 (mixin, 宿主类) 本次一条注入计划都没被接受，成员不会进宿主字节，"
                         + "改名表不许按它们排（MEMBER_NAMESPACE_DECLARATION_ABSENT 的直接成因，归 LOADER_DEFECT："
-                        + "是我们判据的粒度错，不是模组缺声明）";
+                        + "是加载器判据的粒度错，不是模组缺声明）";
         formatNotes.add("member-namespace " + line.substring("MEMBER_NAMESPACE ".length()));
         // 判决行在 stdout：这一行必须**在**任何改写/拒绝之前落到 stdout，否则最需要它的那次运行里读不到
         // （2026-12-16：崩在 InjectionWiring，摘要从未生成，日志里一行 gate= 都找不到）。

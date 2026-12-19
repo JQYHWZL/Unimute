@@ -346,8 +346,8 @@ abstract class SelectorParser implements InjectionAnnotationParser {
             if (!expandedAny && !absentTrace.isEmpty()) {
                 rejections.add(refuse(context, InjectionRejectionCode.TARGET_METHOD_ABSENT,
                         "@" + annotationName() + " 的裸名选择器 " + bare + " " + absentTrace
-                                + "。上游按名字匹配全部重载；该类的成员表在我们手里，查过全表都没有这个名字，"
-                                + "所以这是成员真的不存在，不是我们没看见"));
+                                + "。上游按名字匹配全部重载；该类的成员表在加载器手里，查过全表都没有这个名字，"
+                                + "所以这是成员真的不存在，不是加载器没看见"));
             }
         }
     }

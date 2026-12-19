@@ -285,7 +285,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
                     HostFailure.MOD_SHIM_MEMBER_ABSENT,
                     CLAUSE,
                     modId,
-                    what + "：我们提供的垫片类型上缺成员 " + member
+                    what + "：加载器提供的垫片类型上缺成员 " + member
                             + "（这个类型由宿主作答，成员没实现是加载器的债，不是模组写错）");        }
         String absent = absentType(broken);
         if (!absent.isBlank() && !inArtifact(jar, absent) && !visibleTo(parent, absent)) {
@@ -478,7 +478,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     }
 
     /** 制品里是否有这个类的字节码条目；制品为 {@code null} 时回答「没有」。 */
-    @dev.unimute.check.ExplicitAbstain(clause = "CLS-004", reason = "jar 为 null 表示这一层看不到制品（例如我们生成的类），不是「制品里没有这个类」以外的断言：\n     * 缺失在 classifyLinkage 里已经按「既不在制品也不可见」定责，信息不丢")
+    @dev.unimute.check.ExplicitAbstain(clause = "CLS-004", reason = "jar 为 null 表示这一层看不到制品（例如加载器生成的类），不是「制品里没有这个类」以外的断言：\n     * 缺失在 classifyLinkage 里已经按「既不在制品也不可见」定责，信息不丢")
     private static boolean inArtifact(Path jar, String binaryName) {
         if (jar == null || !jar.toFile().isFile()) {
             return false;
@@ -540,7 +540,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         HostBridge.recordGap(
                 dev.unimute.failure.CapabilityGapCodes.Code.MOD_SHIM_MEMBER_ABSENT.code(),
                 "identity-class:" + internal,
-                "身份族 " + internal + " 我们没有垫：模组 " + modId + " 自带的那一份被采用"
+                "身份族 " + internal + " 加载器没有垫片：模组 " + modId + " 自带的那一份被采用"
                         + "（宿主将来补上这个类时，模组侧与宿主侧就会是两个 Class；现在是模组单方定义）",
                 HostBridge.ATTRIBUTION_OURS);
     }

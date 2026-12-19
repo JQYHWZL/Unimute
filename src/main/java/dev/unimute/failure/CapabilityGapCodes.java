@@ -1215,7 +1215,7 @@ public final class CapabilityGapCodes {
         for (String code : all) {
             if (scopeOf(code) == Scope.HOST && NOT_A_CAPABILITY_GAP.contains(code)) {
                 throw new IllegalStateException(
-                        "宿主级缺口码不许算成模组的事——那是拿模组的名字替我们背债: " + code);
+                        "宿主级缺口码不许算成模组的事——那是拿模组的名字替加载器背债: " + code);
             }
         }
         ALL = Collections.unmodifiableSet(gaps);

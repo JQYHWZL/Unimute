@@ -300,7 +300,7 @@ public final class FrameHierarchy {
             if (resolved.isEmpty()) {
                 if (hierarchy.frameFailure == null) {
                     hierarchy.frameFailure = "重算栈帧要 " + first + " 与 " + second + " 的公共父类，"
-                            + "而这条层级在我们能读到的范围内解析不到";
+                            + "而这条层级在加载器能读到的范围内解析不到";
                 }
                 // 这一份字节码会被调用方丢掉；返回 Object 只是让这一遍能走完，不是结论。
                 return "java/lang/Object";

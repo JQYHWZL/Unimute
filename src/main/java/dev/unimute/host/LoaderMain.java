@@ -91,7 +91,7 @@ public final class LoaderMain {
                          指定成表头里的另一列时，成员级投影与类名归位就从同一份表的两列建起，不再需要 --mojmap
               --target-namespace <ns> 模组把目标名写在哪个命名空间，默认 intermediary（宿主自己的空间）。
                          表头里没有这一列时按参数错（2）停，并且带码 NAMESPACE_UNKNOWN —— 不许退回原名，
-                         退回原名会让「这个类不存在」算在模组头上，而我们其实没在读它写的那一列
+                         退回原名会让「这个类不存在」算在模组头上，而加载器其实没在读它写的那一列
               --mojmap <client.txt> 官方（mojmap）映射文本：与 --mappings 同时给，宿主索引换成 mojmap 命名。
                          它内含的目标空间固定是 mojmap，因此与 --target-namespace 只能二选一
               --dump-unmapped [<path>] 把未承载声明逐条写出（code/declaration/location/reason，制表符分隔，
@@ -1143,7 +1143,7 @@ public final class LoaderMain {
             // 照原样用、判定继续，但这一行必须打出来——否则「给错表不报错」那条裂缝就又开了。
             out.println("mappings-source=external code=" + dev.unimute.preflight.host.MappingTables.UNPINNED_CODE
                     + " file=" + (mappings == null ? "<none>" : mappings.getFileName()) + " sha256=" + external.sha256()
-                    + " —— 不是我们声明的那份快照，未经核验；按原样使用，判定继续");
+                    + " —— 不是加载器声明的那份快照，未经核验；按原样使用，判定继续");
             return;
         }
         out.println("mappings-source=none —— 本次没有任何映射表：宿主按原名索引");
@@ -1158,7 +1158,7 @@ public final class LoaderMain {
     private static int refuseReplacedTable(
             dev.unimute.preflight.host.MappingLibrary.Supplied.Replaced replaced, Path mappings, PrintStream out) {
         out.println("REFUSED " + Refusals.MAPPING_TABLE_SHA_MISMATCH + ": 传进来的 " + mappings
-                + " 名字是清单里的 " + replaced.file() + "，字节却不是我们声明的那一份"
+                + " 名字是清单里的 " + replaced.file() + "，字节却不是加载器声明的那一份"
                 + "（声明 sha256=" + replaced.declaredSha256() + "，实际 sha256=" + replaced.actualSha256()
                 + "）：这张表被换过或被改坏，按它算出来的名字一条都不成立");
         return EXIT_REFUSED;

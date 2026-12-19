@@ -224,8 +224,8 @@ public final class BootMain {
             out.println("HEADLESS_VERSION version.json=" + opened.versionJsonUrl());
             out.println("HEADLESS_VERSION gate=before-detect: " + opened.gateBefore()
                     + (opened.gateBefore().equals("null")
-                            ? "（闸门字段未赋值：这一版取版本会抛 Game version not set，正是我们要绕开的那道闸）"
-                            : "（检测前就不是 null：这一版没有这道闸，或者我们定位到的不是那道闸）"));
+                            ? "（闸门字段未赋值：这一版取版本会抛 Game version not set，正是加载器要绕开的那道闸）"
+                            : "（检测前就不是 null：这一版没有这道闸，或者加载器定位到的不是那道闸）"));
             out.println("HEADLESS_VERSION gateClass=" + opened.gateDescription());
             out.println("HEADLESS_VERSION detected fields=" + opened.observedValues());
             out.println("HEADLESS_VERSION gateIntGetters=" + opened.gateIntGetters());

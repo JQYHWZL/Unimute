@@ -173,7 +173,7 @@ public final class HostRunner implements AutoCloseable {
         return Optional.ofNullable(FORGE_EVENT_SUPERTYPES.get(eventType))
                 .map(parent -> "订阅的是父事件类型 " + eventType + "（" + parent
                         + "）：上游会把它的每个子类事件都投给这条回调，而宿主一条订阅只挂一个规范身份，"
-                        + "按父类型派发还没实现——这是我们没承载，不是模组写错了");
+                        + "按父类型派发还没实现——这是加载器没承载，不是模组写错了");
     }
 
     /**
@@ -184,8 +184,8 @@ public final class HostRunner implements AutoCloseable {
      */
     static Optional<String> notPostedReason(String eventType) {
         return Optional.ofNullable(PostedForgeEvents.notPostedByUs().get(eventType))
-                .map(why -> "订阅的 Forge 事件 " + eventType + " 我们暂不代投递：" + why
-                        + "。这条不会被派发，是我们没接上，不是模组写错了");
+                .map(why -> "订阅的 Forge 事件 " + eventType + " 加载器暂不代投递：" + why
+                        + "。这条不会被派发，是加载器没接上，不是模组写错了");
     }
 
     private HostRunner(EntrypointArgumentProvider arguments, LoadClassSet classes) {
@@ -1236,7 +1236,7 @@ public final class HostRunner implements AutoCloseable {
                         EventRule.UNDISPATCHED.field(),
                         callback.method() + callback.descriptor(),
                         "回调目标是" + undispatched.get() + " " + eventType
-                                + "，我们按裁定不接管原版渲染，永不派发",
+                                + "，加载器按裁定不接管原版渲染，永不派发",
                         callback.className(),
                         UndispatchedClientEvents.CODE));
                 continue;
@@ -1265,7 +1265,7 @@ public final class HostRunner implements AutoCloseable {
                         // EVENT_DISPATCHED_BY_SHIM 并 continue），所以这里把表与它的规模一并写出来，
                         // 让「表里有几条、这条不在其中」是一个可核对的读数，而不是一句「没承载」。
                         + "，且不在已投递表里（PostedForgeEvents，共 " + PostedForgeEvents.posted().size()
-                        + " 条：没有任何代码 post 这个类型）：这条不会被派发，是我们没承载，不是模组写错了");
+                        + " 条：没有任何代码 post 这个类型）：这条不会被派发，是加载器没承载，不是模组写错了");
                 unmapped.add(new UnmappedEventSubscription(
                         EventRule.EVENT_TYPE,
                         EventRule.EVENT_TYPE.field(),
@@ -1345,7 +1345,7 @@ public final class HostRunner implements AutoCloseable {
         // 同一件事换了记账方向，读数必须跟着换，否则这一格会永远显示 0 而没人知道为什么。
         if (models.modelsWithoutParent() > 0) {
             System.out.println("client models mod=" + modId + " models-without-parent=" + models.modelsWithoutParent()
-                    + "（这些模型没有父模型：原版把缺省 parent 当 null，是合法形态；我们已按声明收下，不再记缺口）");
+                    + "（这些模型没有父模型：原版把缺省 parent 当 null，是合法形态；加载器已按声明收下，不再记缺口）");
         }
         System.out.println(clientSummary(modId, subscribers.scannedClasses(),
                 subscribers.subscriberClasses().size(), hooks.scannedClasses(), registrations.size(),
@@ -1439,8 +1439,8 @@ public final class HostRunner implements AutoCloseable {
                     RegistryRule.CALL_SHAPE,
                     RegistryRule.CALL_SHAPE.field(),
                     shape,
-                    "这个调用形如注册，但我们的规则表没有覆盖它——"
-                            + "是我们的判据不够，不是模组没有注册",
+                    "这个调用形如注册，但加载器的规则表没有覆盖它——"
+                            + "是加载器的判据不够，不是模组没有注册",
                     "registry-scan"));
         }
         System.out.println("registry declarations mod=" + modId + " scanned=" + sites.scannedClasses()
@@ -1507,8 +1507,8 @@ public final class HostRunner implements AutoCloseable {
      * @param artifact 制品文件名（进声明原文，便于复核是哪一个 jar）
      */
     private static ModDeclarations unreadableDeclarations(String modId, String artifact) {
-        String reason = "制品 " + artifact + " 读不出来（没有可解析的类字节），这个面我们看不见——"
-                + "是我们的视野限制，不是模组没声明";
+        String reason = "制品 " + artifact + " 读不出来（没有可解析的类字节），这个面加载器看不见——"
+                + "是加载器的视野限制，不是模组没声明";
         RegistryScanResult registry = new RegistryScanResult(
                 List.of(),
                 List.of(new UnmappedRegistryCall(
@@ -1595,7 +1595,7 @@ public final class HostRunner implements AutoCloseable {
                 modId,
                 "registry-scan",
                 "top-level-classes",
-                "制品顶层没有类字节（类都在嵌套 jar 里），注册面没有扫到——是我们的视野限制"));
+                "制品顶层没有类字节（类都在嵌套 jar 里），注册面没有扫到——是加载器的视野限制"));
     }
 
     /** 注册、事件订阅、客户端钩子三个绑定阶段：任一条失败即整体拒绝，失败逐条带上具体码。 */

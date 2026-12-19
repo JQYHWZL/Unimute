@@ -168,8 +168,8 @@ public final class ArgInjectionParser {
                         scan.className(),
                         "<class>",
                         requested,
-                        "目标类 " + requested + " 所在的命名空间我们没覆盖：" + notIndexed.evidence()
-                                + "；这是我们的视野缺口，不是模组写错"));
+                        "目标类 " + requested + " 所在的命名空间加载器没覆盖：" + notIndexed.evidence()
+                                + "；这是加载器的视野缺口，不是模组写错"));
             }
         }
         return new AnnotationScan.Scan(scan.className(), scan.hasMixin(), translated, scan.methods());
@@ -412,7 +412,7 @@ public final class ArgInjectionParser {
                     case BareNameExpansion.Result.Unresolvable unresolvable -> gaps.add(gap(
                             subject, method.member(), targetClass, ArgGapCode.TARGET_CLASS_ABSENT,
                             "裸名 \"" + bare + "\" 无法展开：" + targetClass + " 的成员表取不到（"
-                                    + unresolvable.reason() + "）；这是我们的类表视野问题，不是模组写错"));
+                                    + unresolvable.reason() + "）；这是加载器的类表视野问题，不是模组写错"));
                 }
             }
         }
@@ -507,7 +507,7 @@ public final class ArgInjectionParser {
                             origin + " 的 at.desc（上游 0.8.5 元素）本骨架未实现，该声明不注入："
                                     + "Desc 带 owner/value/ret/args/min/max，它把注入点收窄到某个具体成员；"
                                     + "丢掉这个约束会把落点放大到同族全部指令上，字节码会被改在没人要求的位置，"
-                                    + "而日志里一切正常。这是我们没实现这一维，不是模组写错了键；"
+                                    + "而日志里一切正常。这是加载器没实现这一维，不是模组写错了键；"
                                     + "同一类的其余声明照常加载"));
                     return Optional.empty();
                 }

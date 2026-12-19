@@ -386,7 +386,7 @@ public final class SymbolTable {
         }
         if (!outOfScopeSeen.isEmpty() && !resolvableThroughObjectOnly(outOfScopeSeen, name, descriptor)) {
             return new MemberStatus.Unchecked(owner,
-                    "继承链上有 JDK 或兼容垫片（" + outOfScopeSeen.get(0) + "），那里的成员我们答不上来");
+                    "继承链上有 JDK 或兼容垫片（" + outOfScopeSeen.get(0) + "），那里的成员加载器答不上来");
         }
         if (!identity.hierarchy()) {
             return new MemberStatus.Unchecked(owner,

@@ -689,7 +689,7 @@ public final class HostNameMappings {
         if (!targetBySource.containsKey(sourceInternalName)) {
             return new ClassResolution.Absent(
                     "映射表(namespace=" + namespace + "，登记 " + targetBySource.size() + " 个类)里没有 "
-                            + sourceInternalName + "；这是「我们没生成这一行」，不是「不需要映射」");
+                            + sourceInternalName + "；这是「加载器没生成这一行」，不是「不需要映射」");
         }
         String target = targetBySource.get(sourceInternalName);
         return target.equals(sourceInternalName)
