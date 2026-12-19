@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.442",
+  "frozenVersion" : "1.2.443",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 1 项、移除 0 项（变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java）；收缩批次重算冻结清单；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 contracts/frozen-files.json 与 docs/refusal-codes.json",
+    "reason" : "新增 0 项、变更 3 项、移除 0 项（变更 build.gradle 加 testRuntimeOnly joml、contracts/compat.json 与 contracts/test-ratchet.json 基线 6→5 因删除影子桩 class_2350.java）；受影响条款 CLS-014；真实路径 build.gradle 与 contracts/test-ratchet.json",
     "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（d843520b970b703c41d75879206194c4fa8410ba94d8689acd0da16f730ffdf1 → e6a5bc28583e40c617bd5c678217621768ab8449ed23bb31214e8e6ffa471ad9）" ],
+    "changed" : [ "build.gradle（6fb927403c593c909ecec30cc280a4e324279476db05b31df47899dca38381f9 → 03e186fc676a1977b4696ffb53c330246fcb71c7ab7f75d7fae7a763dd2588c0）", "contracts/compat.json（8bb00f359723105a847c0c98184b44c5b2b04b1a4c8c2bcda661bafc6b3e48a5 → 5c687b744aa9924e99cb6e6ba4e51acd7bec622450c2392a140ccf608786f108）", "contracts/test-ratchet.json（fd29e9e541776e39e7ee10e2f16a0b95ef52117117d0359576d072769185fc2d → 89cb7cffb0610d557b52f1cbcb87eb8fc0b86056aa7d05cb64713f531284d228）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2123,6 +2123,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（d843520b970b703c41d75879206194c4fa8410ba94d8689acd0da16f730ffdf1 → e6a5bc28583e40c617bd5c678217621768ab8449ed23bb31214e8e6ffa471ad9）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 3 项、移除 0 项（变更 build.gradle 加 testRuntimeOnly joml、contracts/compat.json 与 contracts/test-ratchet.json 基线 6→5 因删除影子桩 class_2350.java）；受影响条款 CLS-014；真实路径 build.gradle 与 contracts/test-ratchet.json",
+    "added" : [ ],
+    "changed" : [ "build.gradle（6fb927403c593c909ecec30cc280a4e324279476db05b31df47899dca38381f9 → 03e186fc676a1977b4696ffb53c330246fcb71c7ab7f75d7fae7a763dd2588c0）", "contracts/compat.json（8bb00f359723105a847c0c98184b44c5b2b04b1a4c8c2bcda661bafc6b3e48a5 → 5c687b744aa9924e99cb6e6ba4e51acd7bec622450c2392a140ccf608786f108）", "contracts/test-ratchet.json（fd29e9e541776e39e7ee10e2f16a0b95ef52117117d0359576d072769185fc2d → 89cb7cffb0610d557b52f1cbcb87eb8fc0b86056aa7d05cb64713f531284d228）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3003,19 +3008,19 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "6fb927403c593c909ecec30cc280a4e324279476db05b31df47899dca38381f9"
+    "sha256" : "03e186fc676a1977b4696ffb53c330246fcb71c7ab7f75d7fae7a763dd2588c0"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "e29c505c51a856f3de8cfb4ea2e414603d63551cc88a43a6b74bdc8096dfe61e"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "8bb00f359723105a847c0c98184b44c5b2b04b1a4c8c2bcda661bafc6b3e48a5"
+    "sha256" : "5c687b744aa9924e99cb6e6ba4e51acd7bec622450c2392a140ccf608786f108"
   }, {
     "path" : "contracts/domain-ledgers.json",
     "sha256" : "39cfeae275c677d0e17dd9886093fe4b9ac696e57b1ee99369ac53f322f9f91c"
   }, {
     "path" : "contracts/test-ratchet.json",
-    "sha256" : "fd29e9e541776e39e7ee10e2f16a0b95ef52117117d0359576d072769185fc2d"
+    "sha256" : "89cb7cffb0610d557b52f1cbcb87eb8fc0b86056aa7d05cb64713f531284d228"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
