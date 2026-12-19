@@ -523,6 +523,18 @@ public final class CapabilityGapCodes {
          */
         HOST_INDEX_PROVENANCE_MISMATCH,
         /**
+         * 补丁面（donor 产物）的自证与本次判据不符：**我们拿别的生成器/别的来源产出的 donor 去改原版类**。
+         *
+         * <p>与 {@link #HOST_INDEX_PROVENANCE_MISMATCH} 同一条理由，只是换了一张表：同一版生成器产出的、
+         * 来源不同的派生表，形态与正确的那份**一模一样**——字节读得出来、成员也补得上，错只错在名字按另一份
+         * 表投影过。拿它落补丁，症状是运行期模组撞 {@code NoSuchMethodError}，而一切看起来都是模组写错了。
+         * 所以补丁面也要核「生成器指纹 + 来源指纹」，核不过就带码拒。
+         *
+         * <p>归我方债（{@code LOADER_DEBT} + 缺口桶）：donor 是我们自己分发、自己生成的产物。
+         * detail 必须写清三样：哪一维不符、期望值与实际值、产物路径（来源维度还写清它是按哪份字节生成的）。
+         */
+        PATCH_PROVENANCE_MISMATCH,
+        /**
          * 投影后的字节引用了一个宿主命名空间里的类，而**我们的索引里没有它**。
          *
          * <p>与 {@link #HOST_INDEX_PROVENANCE_MISMATCH} 分开放：那条说「索引是旧的」，这条说「索引里没有这个类」
@@ -863,6 +875,8 @@ public final class CapabilityGapCodes {
             Code.MIXIN_TARGET_MEMBER_NOT_PROVEN.code(),
             Code.MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN.code(),
             Code.HOST_INDEX_PROVENANCE_MISMATCH.code(),
+            // 补丁面与索引面同一条判据：同一版生成器、不同来源的派生表，形态与正确的那份一模一样。
+            Code.PATCH_PROVENANCE_MISMATCH.code(),
             Code.HOST_INDEX_TARGET_ABSENT.code(),
             Code.COMPILE_VIEW_MAPPINGS_ABSENT.code(),
             Code.CLASS_REFERENCE_UNRESOLVED.code(),
@@ -1046,7 +1060,12 @@ public final class CapabilityGapCodes {
                 Code.HOST_INDEX_TARGET_ABSENT,
                 Code.COMPILE_VIEW_MAPPINGS_ABSENT,
                 Code.CLASS_REFERENCE_UNRESOLVED);
-        put(map, Family.INDEX_SIDE, Code.HOST_INDEX_PROVENANCE_MISMATCH, Code.MOD_CLASS_NOT_PROJECTED);
+        put(
+                map,
+                Family.INDEX_SIDE,
+                Code.HOST_INDEX_PROVENANCE_MISMATCH,
+                Code.PATCH_PROVENANCE_MISMATCH,
+                Code.MOD_CLASS_NOT_PROJECTED);
         put(
                 map,
                 Family.INJECTION_SURFACE,
