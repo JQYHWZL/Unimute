@@ -816,7 +816,7 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 
 | 缺口 | 影响（玩家看到什么） | 归属（包 / 线） | 补齐方式（一句话可执行） | 状态 |
 | --- | --- | --- | --- | --- |
-| `227/B3` + `222` 三条 Forge 事件永不派发：`LivingEvent$LivingTickEvent` / `PlayerEvent$Clone` / `PlayerEvent$StartTracking` | 订阅生物每 tick、玩家重生复制、实体进入视野的模组完全收不到回调；功能静默缺失（假「已派发」已删，现在是诚实缺口） | `host/PostedForgeEvents`（L5）+ 注入线（L4） | 给原版 `class_1297#tick`、玩家重建、`class_3898` 追踪广播各加一条 builtin 注入点，调 `ForgeHooks.onLivingTick` / `ForgeEventFactory.onPlayerClone` / `onStartEntityTracking`，接上后把三行移回 `posted()` | 待补（假账已删 `f8906759b`） |
+| `227/B3` + `222` Forge 事件永不派发：**`LivingEvent$LivingTickEvent` 已接**；`PlayerEvent$Clone` / `PlayerEvent$StartTracking` 仍待 | 生物每 tick 的订阅现在真的收得到并可按上游取消（取消即整个 tick 不跑）；玩家重生复制、实体进入视野这两条仍然静默收不到 | `host/PostedForgeEvents`（L5）+ 注入线（L4） | 剩下两条照 `LivingTickHook` 的体型各写一条 builtin 注入源（玩家重建、`class_3898` 追踪广播），接上后把行移回 `posted()` | 部分已补 `b4a66b7b9`（LivingTick）；其余待补 |
 | `227/B2` `@Mod.EventBusSubscriber` 从未被注册进总线 | Forge 最主流的订阅写法一个事件也收不到，日志却逐条打印 `EVENT_DISPATCHED_BY_SHIM` | `host/EventBusSubscribers`（L5） | 扫描 → `EventDispatch.registerStatic` → 按 `Dist` 过滤；已在 `55c0c4702` 落地，**真游戏启动验证仍缺** | 已补 `55c0c4702` |
 | `227/H12` `ForgeEventFactory` 46 个投递点里 44 个零调用方 | PlayerTick / LevelTick / ServerTick / RenderTick / PlayerLoggedIn / Explosion / Advancement / ChunkWatch 等事件运行期永不 post | `net/minecraftforge/event/ForgeEventFactory`（L5）+ 注入线 | 按族扩 builtin 注入表（ServerTick→`MinecraftServer#tick` 等），没接的在启动摘要按族列出 | 待补 |
 | `227/H10` `IForgeBlock#canHarvestBlock` 恒抛 UOE | 任何模组问「这把工具能不能采这个方块」在真实输入下必崩；`IForgeBlockState#canHarvestBlock` 那条一道连坐 | `net/minecraftforge/common/extensions/IForgeBlock`（L5） | 照 `event/level/BlockEvent` 已有的 `isCorrectToolForDrops` 两行本体改写，删掉这条 UOE | 已补 `e25fc1bdb` |
