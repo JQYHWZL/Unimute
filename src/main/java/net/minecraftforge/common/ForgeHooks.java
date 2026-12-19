@@ -25,6 +25,7 @@ import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.event.entity.living.LivingUseTotemEvent;
 import net.minecraftforge.event.entity.living.LootingLevelEvent;
 import net.minecraftforge.event.entity.player.CriticalHitEvent;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.Event;
@@ -51,6 +52,10 @@ import net.minecraftforge.eventbus.api.Event;
  *       {@code onLivingUseTotem}、{@code onLivingTick}、{@code getCriticalHit}）：逐条按
  *       {@code javap -p -c} 的 47.4.28 字节码移植，语义见各自 javadoc。它们**只负责发事件与把结果折回调用方**；
  *       vanilla 调用点（谁在什么时候调它）属于补丁面，不在这里。</li>
+ *   <li>{@link #isCorrectToolForDrops(class_2680, class_1657)}：上游 47.4.28 字节码只有两分支——
+ *       不需要正确工具时问 {@code ForgeEventFactory.doPlayerHarvestCheck(player, state, true)}（{@code HarvestCheck} 事件由此派发），
+ *       需要时直接返回 {@code player.hasCorrectToolForDrops(state)}，<b>不发事件</b>。这条判据只此一份：
+ *       {@code IForgeBlock#canHarvestBlock}（模组可达的那条）与 {@code BlockEvent.BreakEvent} 的经验值计算都转调这里。</li>
  *   <li><b>交互与作物族六条</b>（{@code onRightClickBlock}、{@code onLeftClickBlock} 两个重载、{@code onInteractEntity}、
  *       {@code onCropsGrowPre}、{@code onCropsGrowPost}）：同上按字节码移植；左键三参重载固定传
  *       {@code ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK}，与上游一致。</li>
@@ -71,8 +76,6 @@ import net.minecraftforge.eventbus.api.Event;
  *       全都要原版类的 Forge 补丁成员</td><td>补丁面 / L5</td></tr>
  *   <tr><td>{@code isLivingOnLadder}(1)</td><td>体读 {@code BlockState} 的 Forge 补丁成员与
  *       {@code LivingEntity} 的姿态判定，两者都要补丁视图</td><td>投影债</td></tr>
- *   <tr><td>{@code isCorrectToolForDrops}(1)</td><td>要 {@code BlockState#isCorrectToolForDrops}
- *       这类 Forge 给原版加的成员（投影/补丁视图）</td><td>投影债</td></tr>
  *   <tr><td>{@code loadLootTable}(1)</td><td>要数据包战利品表反序列化链（{@code LootTable} 的
  *       Forge 补丁构造与 {@code LootTableContext} 栈）</td><td>L5 数据链</td></tr>
  * </table>
@@ -302,5 +305,23 @@ public class ForgeHooks {
     public static void onCropsGrowPost(class_1937 level, class_2338 pos, class_2680 state) {
         MinecraftForge.EVENT_BUS.post(
                 new BlockEvent.CropGrowEvent.Post(level, pos, state, level.method_8320(pos)));
+    }
+
+    /**
+     * 「玩家手上的工具能不能采下这个方块」——上游 {@code ForgeHooks.isCorrectToolForDrops}。
+     *
+     * <p><b>依据</b>：{@code forge-1.20.1-47.4.28-universal.jar} 的 {@code javap -p -c} 只有两条分支，
+     * 顺序与返回值都照抄：{@code block.requiresCorrectToolForDrops()} 为假 → {@code doPlayerHarvestCheck(player, block, true)}；
+     * 为真 → 直接 {@code player.hasCorrectToolForDrops(block)}（这一支<b>不</b>派发 {@code PlayerEvent.HarvestCheck}，
+     * 上游就是如此；早先内联在 {@code BlockEvent.BreakEvent} 里的版本两支都派发，是偏差，已收到这里）。
+     *
+     * <p><b>为什么它必须在这里</b>：{@code IForgeBlock#canHarvestBlock} 与 {@code BlockEvent.BreakEvent} 的经验值计算
+     * 都要问这一句，两处各写一份就是「同一判据两处实现」——本项目明令禁止的形态。
+     */
+    public static boolean isCorrectToolForDrops(class_2680 block, class_1657 player) {
+        if (!block.method_29291()) {
+            return ForgeEventFactory.doPlayerHarvestCheck(player, block, true);
+        }
+        return player.method_7305(block);
     }
 }
