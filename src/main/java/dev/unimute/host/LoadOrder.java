@@ -341,11 +341,9 @@ public final class LoadOrder {
             // 归属已经在转换期分好（多模组制品按依赖块表头分摊，`ForgeConverter#dependenciesFor`），
             // 所以这里读到的每一条都是「本制品自己声明的」。不在这里再按表头筛一遍：那样两份判据会漂。
             for (UmIr.Dependency dependency : entry.getValue().dependencies()) {
-                List<String> targets = unitsById.get(dependency.modId());
-                if (targets == null) {
-                    continue;
-                }
-                for (String target : targets) {
+                // 本组里没有那个 id 的单元 = 这条顺序约束指向组外，没有边可加（空表就是「没有单元」，
+                // 不需要 null 守卫：查不到与「查到了但为空」在这里是同一个事实）。
+                for (String target : unitsById.getOrDefault(dependency.modId(), List.of())) {
                     if (target.equals(unit)) {
                         continue;
                     }

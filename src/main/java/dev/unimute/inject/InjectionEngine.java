@@ -3041,7 +3041,7 @@ public final class InjectionEngine {
      */
     static String memberIdentity(String hostInternal, InjectionPlan plan) {
         String owner = hostInternal == null || hostInternal.isBlank() ? plan.targetClass() : hostInternal;
-        return owner.replace('.', '/') + "#" + plan.targetMethod() + plan.declaredDescriptor().orElse("");
+        return hostKey(owner) + "#" + plan.targetMethod() + plan.declaredDescriptor().orElse("");
     }
 
     /** 落点身份键：{@code 成员 + @At} 的归一化写法；同一成员的不同指令点互不影响。 */
