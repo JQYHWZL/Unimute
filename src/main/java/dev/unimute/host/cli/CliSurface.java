@@ -20,12 +20,12 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * IDE / 启动器侧的四个 CLI 面：{@code --convert-only}、{@code --plan-only}/{@code --dry-run}、
- * {@code --gaps <jar>}、{@code --version}。
+ * IDE / 启动器侧的五个 CLI 面：{@code --convert-only}、{@code --plan-only}/{@code --dry-run}、
+ * {@code --gaps <jar>}、{@code --version}、{@code --verify-tables <目录>}。
  *
- * <p>为什么单独成类而不是继续长在 {@code LoaderMain} 里：这四个开关回答的是「先别启动，先告诉我」，
+ * <p>为什么单独成类而不是继续长在 {@code LoaderMain} 里：这几个开关回答的是「先别启动，先告诉我」，
  * 与启动路径（读宿主 jar、建索引、注入、执行）没有一步共用。混在同一个 parse 里，读者要先读完
- * 二十个开关才能确认「这四个不会偷偷启动游戏」。
+ * 二十个开关才能确认「这几个不会偷偷启动游戏」。
  *
  * <p><b>输出是契约</b>：每一行都是 {@code key=value}，字段名写死在 {@code docs/loader-cli-contract.md}，
  * 顺序固定、不带时间戳与绝对路径（确定性）。
@@ -52,6 +52,15 @@ public final class CliSurface {
     /** 机器可读的版本面：五项版本身份 + 各自 sha256，取自 {@code contracts/compat.json}。 */
     public static final String VERSION_FLAG = "--version";
 
+    /**
+     * 派生表自检：一次列出「哪张表、哪一维指纹、期望是什么、实际是什么」。
+     *
+     * <p>为什么要单独一个入口：索引 / 映射表 / 补丁面三类产物各自带指纹，核对散在三个消费点，报错各说一句。
+     * 实测出具过一次代价很大的事故——同一版生成器产出的 1.21.1 索引喂进 1.20.1 的判据，未解析构造器
+     * 从 4 条涨到 24 条，而结论集体指向模组。当时三处信息都查得到，只是没人并排看过。
+     */
+    public static final String VERIFY_TABLES_FLAG = "--verify-tables";
+
     /** {@link #CONVERT_ONLY_FLAG} 的产物根目录。 */
     public static final String OUT_DIR_FLAG = "--out-dir";
 
@@ -77,7 +86,7 @@ public final class CliSurface {
     private CliSurface() {}
 
     /** 一次调用的形态：四个开关各一档，加上「都不是」（走正常启动路径）。 */
-    sealed interface Mode permits None, VersionMode, PlanMode, ConvertMode, GapsMode {}
+    sealed interface Mode permits None, VersionMode, PlanMode, ConvertMode, GapsMode, VerifyTablesMode {}
 
     record None() implements Mode {}
 
@@ -88,6 +97,8 @@ public final class CliSurface {
     record ConvertMode(List<Path> jars, Path outDir) implements Mode {}
 
     record GapsMode(Path artifact) implements Mode {}
+
+    record VerifyTablesMode(Path root) implements Mode {}
 
     /** 一次转换的产出去向：只打印，或打印并落盘。两个分支都做事，没有「默认返回」。 */
     sealed interface Output permits Lines, WriteTo {}
@@ -110,6 +121,7 @@ public final class CliSurface {
             case ConvertMode convertMode ->
                     Optional.of(convertCommand(convertMode.jars(), new WriteTo(convertMode.outDir()), out, err));
             case GapsMode gapsMode -> Optional.of(gapsCommand(gapsMode.artifact(), out, err));
+            case VerifyTablesMode verifyMode -> Optional.of(TableVerify.run(verifyMode.root(), out, err));
         };
     }
 
@@ -132,7 +144,8 @@ public final class CliSurface {
                 || PLAN_ONLY_FLAG.equals(argument)
                 || DRY_RUN_FLAG.equals(argument)
                 || CONVERT_ONLY_FLAG.equals(argument)
-                || GAPS_FLAG.equals(argument);
+                || GAPS_FLAG.equals(argument)
+                || VERIFY_TABLES_FLAG.equals(argument);
     }
 
     /** 具体形态的解析：按「哪个开关先出现」定形态，其余参数按各自规则收集。 */
@@ -147,7 +160,7 @@ public final class CliSurface {
                 skipNext = false;
                 continue;
             }
-            if (GAPS_FLAG.equals(argument) || OUT_DIR_FLAG.equals(argument)) {
+            if (GAPS_FLAG.equals(argument) || OUT_DIR_FLAG.equals(argument) || VERIFY_TABLES_FLAG.equals(argument)) {
                 skipNext = true;
             } else if (argument.startsWith("--")) {
                 stray = stray || !isModeFlag(argument);
@@ -166,6 +179,10 @@ public final class CliSurface {
         }
         if (GAPS_FLAG.equals(flag)) {
             return new GapsMode(gapsArtifact.orElse(Path.of("")));
+        }
+        if (VERIFY_TABLES_FLAG.equals(flag)) {
+            // 没给目录是参数错（2），不是「核过了、没问题」：空路径会扫出零张表然后报全绿。
+            return new VerifyTablesMode(valueOf(args, VERIFY_TABLES_FLAG).map(Path::of).orElse(Path.of("")));
         }
         if (CONVERT_ONLY_FLAG.equals(flag)) {
             return new ConvertMode(jars, outDir.orElse(Path.of("unimute-out")));
@@ -446,8 +463,8 @@ public final class CliSurface {
         return Files.isRegularFile(path);
     }
 
-    /** 本类认得的四个开关（不含 {@code --out-dir} 这类取值开关），文档 §1 的表格必须与它逐个对上。 */
+    /** 本类认得的五个开关（不含 {@code --out-dir} 这类取值开关），文档 §1 的表格必须与它逐个对上。 */
     public static List<String> modes() {
-        return List.of(CONVERT_ONLY_FLAG, PLAN_ONLY_FLAG, DRY_RUN_FLAG, GAPS_FLAG, VERSION_FLAG);
+        return List.of(CONVERT_ONLY_FLAG, PLAN_ONLY_FLAG, DRY_RUN_FLAG, GAPS_FLAG, VERSION_FLAG, VERIFY_TABLES_FLAG);
     }
 }

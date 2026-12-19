@@ -277,6 +277,9 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
 
     public record Detail(Kind kind, String subject, StepStatus status, String code, String detail) {
 
+        /** 报表里「这条没有归因」的写法：是一个明确的值，不是空白、也不是猜一个。 */
+        public static final String ATTRIBUTION_NONE = "none";
+
         public Detail {
             Objects.requireNonNull(kind, "detail.kind");
             requireText(subject, "detail.subject");
@@ -287,6 +290,26 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
             if (status.negative() && kind != Kind.GAP) {
                 requireText(code, "detail.code（负例必须带码，否则报表按码聚合时它会落进「其它」）");
             }
+        }
+
+        /**
+         * 这条明细**算谁的债**：与拒绝行、桶统计读的是同一张 {@link AttributionTable}。
+         *
+         * <p><b>为什么是算出来的、不是存下来的第二个字段</b>：归因已经在产出点由
+         * {@link Refusals#capabilityGap} 按视野证据判过一次（视野不全时还会换成对侧码）。报表这里只需要
+         * 把**同一个答案**印出来——存一份副本就有两个答案，而两份不一致时读报表的人无从知道该信谁。
+         * {@link #toJson()} 印的就是这个方法的值，{@link #fromJson(String)} 再用它核对文件里那一格。
+         *
+         * <p>空只出现在两种诚实的情形上：码为 null（正例、{@code NOT_APPLICABLE}），或码没登记在归因表里
+         * （台账/事件码——它们不进债务统计）。这两种都印 {@code none}，不替它猜一档。
+         */
+        public Optional<AttributionTable.Debt> attribution() {
+            return code == null ? Optional.empty() : AttributionTable.debtOfCode(code);
+        }
+
+        /** 报表与界面上印的那一格：{@code our_debt} / {@code mod_defect} / {@code mod_conflict} / {@code loader_defect}；没有归因时 {@code none}。 */
+        public String attributionLabel() {
+            return attribution().map(debt -> debt.name().toLowerCase(java.util.Locale.ROOT)).orElse(ATTRIBUTION_NONE);
         }
     }
 
@@ -562,10 +585,35 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
                 item.put("subject", detail.subject());
                 item.put("status", detail.status().name());
                 putOptional(item, "code", detail.code());
+                // 归因是**可见字段**：读报表的人不必回查归因表就能知道这条算谁的债，
+                // 而「视野不全时不许判模组」这条判据的后果也就在这一格上现形（同一码换成对侧码 ⇒ our_debt）。
+                item.put("attribution", detail.attributionLabel());
                 putOptional(item, "detail", detail.detail());
             }
         }
         return root;
+    }
+
+    /**
+     * 回读时核对文件里那一格归因与我们**现在**算出来的是同一份。
+     *
+     * <p>为什么回读要核而不是照抄：照抄等于让文件自己给自己作证，而「盘上这份是谁写的、按哪张表算的」
+     * 正是上一次启动可能留下的东西。核过之后，两份不一致只有两种来路——归因表改过、或这不是本版写的报表
+     * ——两种都必须当场说清，不许挑一个继续渲染。
+     *
+     * <p>老报表没有这一格时按现在算的那份呈现（不发明值、也不补一档）。
+     */
+    private static void verifyAttribution(com.fasterxml.jackson.databind.JsonNode item, Detail detail) {
+        com.fasterxml.jackson.databind.JsonNode recorded = item.path("attribution");
+        if (!recorded.isTextual()) {
+            return;
+        }
+        String computed = detail.attributionLabel();
+        if (!recorded.asText().equals(computed)) {
+            throw new IllegalStateException("报表里的归因与归因表算出来的不是同一份：文件写 "
+                    + recorded.asText() + "，现在算 " + computed + "（码 " + detail.code()
+                    + "）。两份答案并存时读报表的人不知道该信谁——要么归因表改过，要么这份报表不是本版写的");
+        }
     }
 
     private static void putOptional(ObjectNode node, String field, String value) {
@@ -584,12 +632,16 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
         for (var node : root.path("artifacts")) {
             List<Detail> details = new ArrayList<>();
             for (var item : node.path("details")) {
-                details.add(new Detail(
+                Detail detail = new Detail(
                         Kind.valueOf(item.path("kind").asText()),
                         item.path("subject").asText(),
                         StepStatus.valueOf(item.path("status").asText()),
-                        item.path("code").isNull() ? null : item.path("code").asText(),
-                        item.path("detail").isNull() ? null : item.path("detail").asText()));
+                        item.path("code").isNull() || item.path("code").isMissingNode()
+                                ? null
+                                : item.path("code").asText(),
+                        item.path("detail").isNull() ? null : item.path("detail").asText());
+                verifyAttribution(item, detail);
+                details.add(detail);
             }
             List<String> authors = new ArrayList<>();
             for (var author : node.path("authors")) {

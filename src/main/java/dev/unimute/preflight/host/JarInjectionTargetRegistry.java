@@ -907,17 +907,35 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         }
     }
 
-    /** 指纹对不上时的拒绝记录：码 + 期望/实际指纹 + 索引路径 + 类数，四样缺一不可（少了期望值，读日志的人分不清是索引旧还是生成器变了）。 */
+    /**
+     * 自证不符时的拒绝记录：**哪一维、期望什么、记的是什么**（三条轴逐条印）+ 索引路径 + 类数，
+     * 几样缺一不可。
+     *
+     * <p>为什么逐维印而只印一句「指纹不符」：上一次真实事故里指纹与格式**全对**，错的只有来源版本
+     * （1.21.1 的索引喂进 1.20.1 的判据，未解析构造器 4 → 24）。只印一维的拒绝行会把人引去查生成器，
+     * 而该做的是拿本版的字节重建索引。
+     */
     private static LoadRefusal indexMismatchRefusal(Path jar, Map<String, String> claimed) throws IOException {
-        String expected = HostIndexJarBuilder.generatorFingerprint();
-        String recorded = claimed.getOrDefault("generator.class.sha256", "none");
         String classes = claimed.getOrDefault("source.classes", "?");
-        String format = claimed.getOrDefault("format", "none");
-        String detail = "generator.class.sha256 期望 " + expected + "，索引里记的是 " + recorded
-                + "；index.format 期望 " + HostIndexJarBuilder.INDEX_FORMAT + "，索引里记的是 " + format
+        String sourceJar = claimed.getOrDefault("source.jar", "none");
+        String sourceSha = claimed.getOrDefault("source.jar.sha256", "none");
+        // 三条轴**逐条印**（对上印对上），不是只印不符的那条：拒绝行要让人一眼看出「该重建索引」
+        // 还是「生成器变了」——只印坏的那一维，读的人无从排除另一种解释。
+        List<String> axes = new java.util.ArrayList<>();
+        for (HostIndexJarBuilder.ProvenanceCheck check : HostIndexJarBuilder.provenanceChecks(claimed)) {
+            axes.add(check.describe());
+        }
+        // 缺项与「值不一样」在读数里就能分开：缺项那一行印 actual=absent。必填项另有清单，
+        // 逐项印出来是为了让重建索引的人知道这份产物是「哪一版的老格式」。
+        List<String> missing = HostIndexJarBuilder.missingProvenanceKeys(claimed);
+        if (!missing.isEmpty()) {
+            axes.add("provenance 缺项 " + String.join(", ", missing));
+        }
+        String detail = "索引的自证与本次判据不符：" + String.join("；", axes)
                 + "；索引文件 " + jar.toAbsolutePath() + "；类数 " + classes
-                + "。指纹或格式对不上说明这份索引不是本版生成器按本版判据产出的，"
-                + "拿它当基准会把加载器的索引缺口读成「模组声明不存在」";
+                + "；它的建源是 source.jar=" + sourceJar + " source.jar.sha256=" + sourceSha
+                + "。来源版本与生成器指纹是两条轴：前者说「读的是哪一版的字节」，后者说「按哪一版判据读」，"
+                + "任一条不符都不能当基准——拿它得出的结论会集体指向模组，而模组是对的";
         return Refusals.capabilityGap(
                 "host-index",
                 "索引 jar 的自证指纹必须与当前生成器一致",
