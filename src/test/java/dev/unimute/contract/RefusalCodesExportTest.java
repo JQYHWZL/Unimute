@@ -42,19 +42,73 @@ class RefusalCodesExportTest {
         assertTrue(missing.isEmpty(), "这些码在码表里有标签、却没进 refusal-codes.json：" + missing);
     }
 
+    /**
+     * 导出面不许凭空造码：导出的每一个码都必须能在一张**源表**里查到，并且要能说出是哪一张。
+     *
+     * <p>判据从「只认 CodeLabels」扩到「认四张源表」，覆盖面是变大而不是变小：此前台账码靠一条
+     * {@code if (LedgerCodes.isLedgerCode(code)) continue;} 直接跳过、崩溃码根本没有去处，于是
+     * 「这个码是从哪儿来的」这个问题对三族里的一半码无解。现在每个码都被问到，而且答案必须落在一族上。
+     *
+     * <p>配套的负例在 {@link #aCodeOutsideAllFourTablesIsRejected()}：只加正面判据等于把「不许造码」
+     * 这条闸门关掉——那正是这一族最容易犯的错。
+     */
     @Test
     void everyExportedCodeResolvesInTheTable() throws Exception {
         Set<String> extra = new TreeSet<>();
         for (String code : exportedCodes()) {
-            // 台账族的来源是 LedgerCodes，本来就不在 CodeLabels 里；它们由 kind=ledger 那条判据核。
-            if (LedgerCodes.isLedgerCode(code)) {
-                continue;
-            }
-            if (CodeLabels.of(code).isEmpty()) {
+            if (sourceTableOf(code).isEmpty()) {
                 extra.add(code);
             }
         }
-        assertTrue(extra.isEmpty(), "refusal-codes.json 里这些码在 CodeLabels 里不存在（手写词条？）：" + extra);
+        assertTrue(extra.isEmpty(),
+                "refusal-codes.json 里这些码在四张源表（Refusals / CapabilityGapCodes / HostCodes / LedgerCodes）里都没有："
+                        + extra + " —— 导出面里的每个码都必须有声明处，凭空造码在这里拦下");
+    }
+
+    /**
+     * 负例：四张表里都没有的名字必须被拒，且失败行点名它是哪个名字。
+     *
+     * <p>没有这一条，上面那条判据就只是「我们扫过一遍」——扫描判据的形制永远是「先证明它会响」。
+     */
+    @Test
+    void aCodeOutsideAllFourTablesIsRejected() {
+        String invented = "NOT_A_CODE_IN_ANY_TABLE_7C1";
+        assertTrue(sourceTableOf(invented).isEmpty(), "夹具本身要确实不在四张表里，否则这条负例是假绿");
+        IllegalStateException refused = org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalStateException.class,
+                () -> RefusalCodesExport.kindOf(invented),
+                "四张表都没有的名字必须被拒（这是「导出面不许造码」那条判据的负例）");
+        assertTrue(refused.getMessage().contains(invented), "失败行要点名是哪个名字：" + refused.getMessage());
+    }
+
+    /**
+     * 这个名字落在哪张源表：{@code refusal} / {@code gap} / {@code crash} / {@code ledger}，都不是则空。
+     *
+     * <p>四张表的判读只此一处：上面的正例、下面的负例、以及 {@code kindOf} 的分区都用同一份判据，
+     * 两处各写一套迟早分叉。
+     */
+    private static java.util.Optional<String> sourceTableOf(String code) {
+        if (dev.unimute.failure.Refusals.declaredCodes().contains(code)) {
+            return java.util.Optional.of("refusal");
+        }
+        for (CapabilityGapCodes.Code candidate : CapabilityGapCodes.Code.values()) {
+            if (candidate.code().equals(code)) {
+                return java.util.Optional.of("gap");
+            }
+        }
+        if (dev.unimute.failure.HostCodes.isRegistered(code)) {
+            return java.util.Optional.of("crash");
+        }
+        if (LedgerCodes.isLedgerCode(code)) {
+            return java.util.Optional.of("ledger");
+        }
+        // 引导链那一族：与 Refusals 同族（带码拒绝 + 非零退出），只是印在失败窗口上。
+        for (dev.unimute.boot.BootCode boot : dev.unimute.boot.BootCode.values()) {
+            if (boot.name().equals(code)) {
+                return java.util.Optional.of("refusal");
+            }
+        }
+        return java.util.Optional.empty();
     }
 
     @Test
@@ -94,7 +148,18 @@ class RefusalCodesExportTest {
                     assertTrue(entry.hasNonNull("detail"), "台账条目缺 detail：" + entry);
                     assertFalse(entry.path("detail").asText().isBlank(), "detail 是空白：" + entry);
                 }
-                default -> assertEquals("refusal|gap|ledger", kind, "kind 只有三族：" + entry);
+                case "crash" -> {
+                    // 崩溃码的形状在四族里是唯一「两个字段都有」的：玩家那句进 zh_hint，
+                    // 归因（「我方缺陷 / 模组或我方按首帧分」）进 detail。它不进 category/clause：
+                    // CodeLabels 那张表的闸门是第三方口吻的玩家文案，崩溃归因是开发者措辞。
+                    for (String field : new String[] {"zh_hint", "detail"}) {
+                        assertTrue(entry.hasNonNull(field), "崩溃码缺字段 " + field + "：" + entry);
+                        assertFalse(entry.path(field).asText().isBlank(), "字段 " + field + " 是空白：" + entry);
+                    }
+                    assertFalse(entry.has("category"), "崩溃码不该带 category（归属不在标签表里）：" + entry);
+                    assertFalse(entry.has("clause"), "崩溃码不该带 clause：" + entry);
+                }
+                default -> assertEquals("refusal|gap|ledger|crash", kind, "kind 只有四族：" + entry);
             }
         }
     }
