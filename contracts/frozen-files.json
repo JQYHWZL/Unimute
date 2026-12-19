@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.440",
+  "frozenVersion" : "1.2.441",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 1 项、移除 0 项（变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java）；收敛批次重算；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 docs/refusal-codes.json",
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java）；收敛批次重算冻结清单；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 contracts/frozen-files.json 与 docs/refusal-codes.json",
     "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（85cd5fa45c64406e18519c01b059fc5814f947251efc4225265dd188721527c3 → 847a0929b08833ac9b1f46810d8710c58c5c56a046e9a9c0875e03db507b7f0a）" ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（847a0929b08833ac9b1f46810d8710c58c5c56a046e9a9c0875e03db507b7f0a → d843520b970b703c41d75879206194c4fa8410ba94d8689acd0da16f730ffdf1）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2113,6 +2113,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（85cd5fa45c64406e18519c01b059fc5814f947251efc4225265dd188721527c3 → 847a0929b08833ac9b1f46810d8710c58c5c56a046e9a9c0875e03db507b7f0a）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java）；收敛批次重算冻结清单；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 contracts/frozen-files.json 与 docs/refusal-codes.json",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（847a0929b08833ac9b1f46810d8710c58c5c56a046e9a9c0875e03db507b7f0a → d843520b970b703c41d75879206194c4fa8410ba94d8689acd0da16f730ffdf1）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2858,6 +2863,7 @@
     "src/test/java/dev/unimute/preflight/host/HostIndexPackageCoverageTest.java" : [ "aProductMissingOneClassFailsAndNamesThePackageAndTheClass", "anEntryThatCannotBeProjectedIsNamedInsteadOfSilentlyDropped", "appendEntry", "classEntryCount", "packagesThatOnlyTheOverlayBringsInAreNotCountedAsSourceGaps", "provenanceSourceClassesIsTheSourceJarsOwnClassEntryCount", "theLedgerCountsEveryPackageOnBothSidesAndNoClassIsMissing" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexProvenanceRefusalTest.java" : [ "clientJarWithoutAnyProvenanceClaimIsNotRefused", "indexJarFromAnotherGeneratorVersionIsRefusedWithItsCodeAndBothFingerprints", "indexJarWithTheCurrentGeneratorFingerprintIsAccepted", "unused", "writeJar" ],
     "src/test/java/dev/unimute/preflight/host/HostIndexReproducibleNamingTest.java" : [ "aCallerChosenFileNameStillReportsTheShaOfTheRewrittenBytes", "anIndexWhoseFingerprintMissesAClassIsRefused", "digestOf", "generate", "libraryJar", "provenanceCreditsTheRealClientJarNotTheSyntheticMergeSource", "sha256Hex", "theGeneratorFingerprintCoversEveryClassOfTheGeneratorPackage", "theLogReportsExactlyOneShaAndItIsTheShaOfTheBytesOnDisk", "theSameInputTwiceLandsInTheSameNameAndTheSameBytes" ],
+    "src/test/java/dev/unimute/preflight/host/HostIndexSyntheticMembersTest.java" : [ "aSwitchMapHolderClassIsIndexedToo", "bridgeMethodsSurviveTheProjection", "entry", "enumSynthesisedMembersSurviveTheProjection", "method", "provenanceStatesThatSyntheticMembersWereKept" ],
     "src/test/java/dev/unimute/preflight/host/HostInitializerTargetTest.java" : [ "constructorDescriptorThatTheClassDoesNotDeclareIsReportedAsMismatch", "constructorWithDescriptorResolvesToTheDeclaredOverride", "constructorWithoutDescriptorResolvesWhenItIsUnique", "constructorWithoutDescriptorTakesTheFirstCandidateAndRecordsTheChoice", "staticInitializerResolvesToTheDeclaredClinit" ],
     "src/test/java/dev/unimute/preflight/host/HostJarManifestTest.java" : [ "anEntryWeCannotRebuildSaysSoInTheManifest", "everyEntryIsAddressedByItsOwnContent", "oneEntryPerVersionAndNamespace", "oneTwoOneOneHasBothNamespacesButStillIsNotServed", "theSourceJarIsTheOneThisVersionReallyShipped" ],
     "src/test/java/dev/unimute/preflight/host/HostMemberAccessTest.java" : [ "method", "privateMemberWidenedByAccessWidenerIsWidenedNotRefused", "privateMemberWithoutWideningIsNotAccessibleAndSaysWhy", "publicMemberNeedsNoWidening", "widenedMemberNameMatchesEveryOverloadOfThatName" ],
@@ -3334,7 +3340,7 @@
     "sha256" : "a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java",
-    "sha256" : "847a0929b08833ac9b1f46810d8710c58c5c56a046e9a9c0875e03db507b7f0a"
+    "sha256" : "d843520b970b703c41d75879206194c4fa8410ba94d8689acd0da16f730ffdf1"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapOwnershipTest.java",
     "sha256" : "c758e93966b3b34bd0d3e66fff7ad50d1bf98fd8131319155f66a33e3dd1e47f"
