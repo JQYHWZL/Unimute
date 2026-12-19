@@ -205,9 +205,26 @@ public final class FabricModIndex {
             this.mod = mod;
         }
 
+        /**
+         * 这个模组按<b>哪种来源格式</b>装载（{@code fabric} / {@code forge} / {@code neoforge}）。
+         *
+         * <p>此前恒答 {@code "fabric"}：一件 Forge 制品问「我是什么格式」会拿到 {@code "fabric"}，
+         * 于是按 Fabric 的分支走——这正是唯一主导原则里「加载器身份由我们按模组来源格式作答」那一条
+         * 最容易被违反的位置（答错方向不报错，模组自己按错的路径继续）。
+         *
+         * <p>来源格式的唯一出处是 IR 的 {@code sourceLoader}，经 {@code DependencySources.formatOf}
+         * 归一（小写、去空白）；这里不重新推断一遍，也不从文件名猜。
+         */
         @Override
         public String getType() {
-            return "fabric";
+            String format = dev.unimute.depend.DependencySources.formatOf(this.mod);
+            if (format.isEmpty()) {
+                throw new UnsupportedOperationException(
+                        dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                                + "IModInfo#getType: 这次转换的 IR 里 sourceLoader 是空的，答不出模组 "
+                                + mod.mod().id() + " 属于哪种来源格式——空串会被模组读成「没有格式」，比抛更糟");
+            }
+            return format;
         }
 
         @Override
