@@ -75,7 +75,11 @@ class CommandRegisterHookTest {
         // 那个空占位桩**影子掉**了原版 jar 里的真类（测试输出目录排在依赖之前），而原版
         // `class_8235.<clinit>` 在静态初始化里就调 `values()`。桩已删；这条断言把同一形态变成一句人话，
         // 而不是一条指不到这里的 NoSuchMethodError。
-        Class<?> direction = Class.forName("net.minecraft.class_2350");
+        // **不初始化**：`Class.forName` 带 initialize=true 会拉起整条原版静态初始化链
+        // （class_2350.<clinit> → class_2351.<clinit> → class_5699.<clinit> → 需要 org.joml.Vector3f）。
+        // 这里只问「这个名字解析到哪个类、它有没有 values()」，不碰静态状态。
+        Class<?> direction =
+                Class.forName("net.minecraft.class_2350", false, CommandRegisterHookTest.class.getClassLoader());
         assertTrue(
                 java.util.Arrays.stream(direction.getDeclaredMethods())
                         .anyMatch(method -> method.getName().equals("values")),
