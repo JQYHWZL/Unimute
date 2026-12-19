@@ -116,7 +116,7 @@ public final class ForgeEventBus implements IEventBus {
 
     @Override
     public boolean post(Event event, IEventBusInvokeDispatcher dispatcher) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "带调度器的 post(Event, IEventBusInvokeDispatcher) 未实现：上游按调用方给的调度器逐条包装调用，"
                         + "而我们的派发机持有的是反射方法与 Consumer，不是 IEventListener 实例。"
                         + "忽略传入的调度器去派发会让调用方的包装逻辑静默失效，所以这里明确拒绝："
