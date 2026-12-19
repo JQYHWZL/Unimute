@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraft.class_1688;
 import net.minecraft.class_1696;
 import net.minecraft.class_1922;
@@ -42,7 +43,7 @@ public interface IForgeBaseRailBlock {
      */
     default boolean isFlexibleRail(class_2680 state, class_1922 level, class_2338 pos) {
         throw new UnsupportedOperationException(
-                "BLOCK_EXTENSION_UNIMPLEMENTED: IForgeBaseRailBlock#isFlexibleRail —— 上游声明为抽象、"
+                HostCodes.BLOCK_EXTENSION_UNIMPLEMENTED + ": IForgeBaseRailBlock#isFlexibleRail —— 上游声明为抽象、"
                         + "实现位于补丁后的 BaseRailBlock（本宿主无成员注入）");
     }
 
@@ -56,7 +57,7 @@ public interface IForgeBaseRailBlock {
      */
     default class_2768 getRailDirection(class_2680 state, class_1922 level, class_2338 pos, class_1688 cart) {
         throw new UnsupportedOperationException(
-                "BLOCK_EXTENSION_UNIMPLEMENTED: IForgeBaseRailBlock#getRailDirection —— 上游声明为抽象、"
+                HostCodes.BLOCK_EXTENSION_UNIMPLEMENTED + ": IForgeBaseRailBlock#getRailDirection —— 上游声明为抽象、"
                         + "实现位于补丁后的 BaseRailBlock（本宿主无成员注入）");
     }
 

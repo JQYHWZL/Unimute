@@ -4,11 +4,17 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 /**
- * 上游 {@code @Inject} 的最小垫片。已实现 {@link #method()}、{@link #at()}、{@link #cancellable()}；
- * 未实现的元素（{@code slice}、{@code require}、{@code expect}、{@code locals}、{@code id}、{@code remap}）
- * 由 {@code dev.unimute.inject.InjectParser} 显式拒绝，而不是静默忽略——「带着不生效的注解」比「拒绝」危险。
+ * 上游 {@code @Inject} 的最小垫片。已实现 {@link #method()}、{@link #at()}、{@link #cancellable()}、
+ * {@link #locals()}；未实现的元素（{@code slice}、{@code require}、{@code expect}、{@code id}、
+ * {@code remap}）由 {@code dev.unimute.inject.InjectParser} 显式拒绝，而不是静默忽略——
+ * 「带着不生效的注解」比「拒绝」危险。
+ *
+ * <p>{@code locals()} 是上游 {@code Inject.java:209} 的 {@code LocalCapture locals() default
+ * LocalCapture.NO_CAPTURE}，语义在注入层（{@code dev.unimute.inject.LocalsCapture}）已经落地；这里只补
+ * 声明，缺了它宿主自己的钩子连「我要捕获局部变量」都写不出来。
  */
 // 保留期必须是 RUNTIME（上游就是 RUNTIME）。写成 CLASS 时，模组用反射
 // Class#getAnnotation(Inject.class) 读到的是 null ——「自建注入清单」那类路径会把带注解的处理器
@@ -35,4 +41,13 @@ public @interface Inject {
 
     /** 处理器能否调用 {@code ci.cancel()} 提前返回。 */
     boolean cancellable() default false;
+
+    /**
+     * 落点处的局部变量捕获模式（上游 {@code Inject.java:209}）。
+     *
+     * <p>上游缺省 {@code NO_CAPTURE}；写 {@code CAPTURE_FAILHARD} 时处理器多在
+     * {@code CallbackInfo}/ {@code CallbackInfoReturnable} 之后按帧顺序声明若干局部变量，
+     * 捕获不到由变换层带码拒绝，不静默跳过。
+     */
+    LocalCapture locals() default LocalCapture.NO_CAPTURE;
 }

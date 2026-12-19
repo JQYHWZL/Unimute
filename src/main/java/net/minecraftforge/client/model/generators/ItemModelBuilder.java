@@ -34,7 +34,7 @@ public class ItemModelBuilder extends ModelBuilder<ItemModelBuilder> {
         this(new ModelFile.UncheckedModelFile(location));
     }
 
-    private final List<OverrideBuilder> overrides = new ArrayList<>();
+    protected List<OverrideBuilder> overrides = new ArrayList<>();
 
     /**
      * 开一条条件覆盖（上游 {@code override()}）。

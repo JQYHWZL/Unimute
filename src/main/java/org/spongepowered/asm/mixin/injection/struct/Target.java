@@ -47,7 +47,7 @@ public class Target implements Comparable<Target>, Iterable<AbstractInsnNode> {
 
     private final InjectionNodes injectionNodes = new InjectionNodes();
 
-    private Target(ClassNode classNode, MethodNode method) {
+    public Target(ClassNode classNode, MethodNode method) {
         this.classNode = classNode;
         this.method = method;
         this.insns = method.instructions;
@@ -58,7 +58,7 @@ public class Target implements Comparable<Target>, Iterable<AbstractInsnNode> {
 
     /** 上游的工厂在 mixin 引擎内部；模组不该自己造 Target，所以这里抛。 */
     public static Target of(ClassNode classNode, MethodNode method) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 Target.of(ClassNode, MethodNode)："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target.of(ClassNode, MethodNode)："
                 + "写节点的构造属注入引擎（dev.unimute.inject/**），模组侧拿到的是引擎交过来的实例");
     }
 
@@ -89,47 +89,47 @@ public class Target implements Comparable<Target>, Iterable<AbstractInsnNode> {
 
     /** 未实现：见类注释。 */
     public void insertBefore(InjectionNodes.InjectionNode injectionNode, InsnList insns) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 Target#insertBefore：见 Target 类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#insertBefore：见 Target 类注释");
     }
 
     /** 未实现：见类注释。 */
     public void replaceNode(AbstractInsnNode oldNode, AbstractInsnNode newNode) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 Target#replaceNode：见 Target 类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#replaceNode：见 Target 类注释");
     }
 
     /** 未实现：见类注释。 */
     public void wrapNode(AbstractInsnNode node, AbstractInsnNode inside, InsnList start, InsnList end) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 Target#wrapNode：见 Target 类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#wrapNode：见 Target 类注释");
     }
 
     /** 未实现：见类注释。 */
     public void addLocalVariable(int index, String name, String desc) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 Target#addLocalVariable：见 Target 类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#addLocalVariable：见 Target 类注释");
     }
 
     /** 未实现：见类注释。 */
     public int allocateLocal() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 Target#allocateLocal：见 Target 类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#allocateLocal：见 Target 类注释");
     }
 
     /** 未实现：见类注释。 */
     public int allocateLocals(int count) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 Target#allocateLocals：见 Target 类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#allocateLocals：见 Target 类注释");
     }
 
     /** 未实现：见类注释。 */
     public Extension extendStack() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 Target#extendStack：见 Target 类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#extendStack：见 Target 类注释");
     }
 
     /** 未实现：见类注释。 */
     public MethodInsnNode findInitNodeFor(TypeInsnNode node) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 Target#findInitNodeFor：见 Target 类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#findInitNodeFor：见 Target 类注释");
     }
 
     /** 未实现：见类注释。 */
     public int[] getArgIndices() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 Target#getArgIndices：见 Target 类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#getArgIndices：见 Target 类注释");
     }
 
     @Override
@@ -153,17 +153,17 @@ public class Target implements Comparable<Target>, Iterable<AbstractInsnNode> {
 
         /** 未实现：见 {@link Target} 类注释。 */
         public Extension add() {
-            throw new UnsupportedOperationException("unimute 垫片未实现 Target.Extension#add：见 Target 类注释");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target.Extension#add：见 Target 类注释");
         }
 
         /** 未实现：见 {@link Target} 类注释。 */
         public Extension add(int size) {
-            throw new UnsupportedOperationException("unimute 垫片未实现 Target.Extension#add(int)：见 Target 类注释");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target.Extension#add(int)：见 Target 类注释");
         }
 
         /** 未实现：见 {@link Target} 类注释。 */
         public Extension set(int size) {
-            throw new UnsupportedOperationException("unimute 垫片未实现 Target.Extension#set(int)：见 Target 类注释");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target.Extension#set(int)：见 Target 类注释");
         }
     }
 

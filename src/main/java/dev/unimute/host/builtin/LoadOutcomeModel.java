@@ -86,37 +86,15 @@ public record LoadOutcomeModel(String headline, List<Row> rows, int gaps, int re
             return List.copyOf(unknown);
         }
 
-        /**
-         * 模组屏右侧的详情：制品名、加载器、状态、身份三样、缺口逐条。
-         *
-         * <p>顺序固定，缺口之前先写条数——「缺口:」后面空着会让人以为没有缺口。
-         */
-        public List<String> detailLines() {
-            List<String> lines = new ArrayList<>();
-            lines.add("制品: " + artifact);
-            lines.add("加载器: " + loader);
-            lines.add("状态: " + status);
-            lines.add("模组 id: " + orUnknown(identity.modId()));
-            lines.add("模组版本: " + orUnknown(identity.modVersion()));
-            lines.add("作者: " + (identity.authors().isEmpty() ? UNCARRIED : String.join(", ", identity.authors())));
-            if (losses.isEmpty()) {
-                lines.add("缺口: 没有缺口，这一件全部生效");
-                return List.copyOf(lines);
-            }
-            lines.add("缺口: " + losses.size() + " 条");
-            for (String loss : losses) {
-                lines.add("  · " + loss);
-            }
-            return List.copyOf(lines);
-        }
-
-        private String orUnknown(String value) {
-            return missingText(value) ? UNCARRIED : value;
-        }
     }
 
-    /** 身份字段没有值时的显示文本：一个明确的词，不是空白。 */
-    public static final String UNCARRIED = "报告未携带";
+    /**
+     * 身份字段没有值时的显示文本：一个明确的词，不是空白。
+     *
+     * <p>英文不是审美选择：MC 的字体/语言资源就绪之前，屏幕上画 CJK 一定是方框，
+     * 而「这一栏没有值」恰恰是最需要读得懂的一行。中文翻译等字库到位后再随语言切换回来。
+     */
+    public static final String UNCARRIED = "not in report";
 
     /** 身份字段算不算「没有携带」：空串或 {@link LoadReport.Identity#UNKNOWN} 都算。 */
     private static boolean missingText(String value) {
@@ -196,6 +174,19 @@ public record LoadOutcomeModel(String headline, List<Row> rows, int gaps, int re
      * <p><b>搜索过滤不影响这一行</b>：它写的是这次加载的全体，不是当前筛出来的那几件。
      * 筛过以后显示成「3/15」会让人以为只加载了三件。
      */
+    /**
+     * 启动摘要三节（修饰符差异 / 按条件适用跳过 / 注册默认键）的**唯一数据入口**。
+     *
+     * <p>三节的数据形状归 {@code StartupGaveUp}，渲染也只有它的 {@code lines()} 一处——本方法只做「从这里进门」：
+     * 界面侧（Mods 屏）与启动摘要读同一个对象，谁都不许自己再数一遍。**不在这里算，也不在这里拼字符串**：
+     * 复制一份判据或一份渲染，就是「摘要说 11 条、界面说 9 条」的老路。
+     *
+     * @param plan 预检计划；整批被拒那一路没有计划，传 {@code Optional.empty()}
+     */
+    public static dev.unimute.host.StartupGaveUp gaveUp(Optional<dev.unimute.preflight.MixinPreflight.Plan> plan) {
+        return dev.unimute.host.StartupGaveUp.of(plan);
+    }
+
     public static String countsLine(LoadReport.Summary summary) {
         Objects.requireNonNull(summary, "summary");
         return "Mods: " + summary.loaded() + "/" + summary.total() + " (gaps: " + summary.gaps() + " mods)";

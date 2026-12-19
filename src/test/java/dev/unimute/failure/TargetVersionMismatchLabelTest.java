@@ -60,7 +60,8 @@ class TargetVersionMismatchLabelTest {
     void theCodeHasALabelAndRendersAllFourSections() {
         CodeLabels.Label label = CodeLabels.require(Refusals.TARGET_VERSION_MISMATCH);
 
-        assertEquals(CodeLabels.Owner.MOD_DEFECT, label.owner(), "声明了别的版本是制品侧的问题，不是我们的债");
+        assertEquals(java.util.Optional.of(CodeLabels.Owner.MOD_DEFECT), label.owner(),
+                "声明了别的版本是制品侧的问题，不是我们的债");
         assertEquals("CLS-028", label.clause(), "条款是「版本声明表是唯一来源」，见 contracts/clauses.json");
         assertTrue(
                 label.player().length() <= CodeLabels.PLAYER_LIMIT,
@@ -75,7 +76,9 @@ class TargetVersionMismatchLabelTest {
                 label.clause(),
                 "examplemod",
                 "制品写 \"[1.21,1.22)\"，我们答 " + TARGET + "；查过 fabric.mod.json#/depends/minecraft",
-                label.fix()));
+                label.fix()),
+                new Attribution.SingleModArtifact("examplemod", "forge-" + TARGET,
+                        java.util.List.of("META-INF/mods.toml#dependencies.minecraftVersion")));
 
         assertEquals(RENDERED, rendered, "四段渲染原文必须与钉住的一致（这条断言同时证明渲染不会抛）");
         System.out.println(rendered);

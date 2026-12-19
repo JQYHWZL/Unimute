@@ -219,8 +219,58 @@ def prepare_sources(version, entry, options):
         download(artifact["url"], os.path.join(options["libraries_root"], artifact["path"]),
                  artifact["sha1"], artifact.get("size"), label="%s/library %s" % (version, artifact["path"]))
         fetched += 1
+    fetched += stage_loader_libraries(options["libraries_root"])
     print("MOJANG_SOURCES ok version=%s libraries=%d jar=%s mappings=%s"
           % (version, fetched, jar, mappings), flush=True)
+
+
+# 加载器侧的库**不在原版版本 json 里**，但运行期与两条验收用例（UnsupportedShimBoundaryTest）
+# 都要它；以前它只存在于某台机器的 D:/Minecraft/meta 下，于是那两条用例在 CI 上永远缺输入，
+# 只能以 skip 形态存在。坐标与 sha256 取自本仓自己登记的上游面
+# （libs/shim-upstream-surface-*.properties 里的 jar.org.spongepowered:mixin:0.8.5，classes=612）。
+# 哈希写死在这里，不跟着 maven 上的「最新」走。
+LOADER_LIBRARIES = [
+    (
+        "org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar",
+        "https://repo.spongepowered.org/repository/maven-public/"
+        "org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar",
+        "ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d",
+    ),
+]
+
+
+def stage_loader_libraries(libraries_root):
+    """按登记的 sha256 把加载器侧的库抓到 libraries_root（已在且哈希对就走 cached）。"""
+    staged = 0
+    for relative, url, expected in LOADER_LIBRARIES:
+        dest = os.path.join(libraries_root, relative)
+        if os.path.isfile(dest) and sha256_of(dest) == expected:
+            print("MOJANG_SOURCE state=cached path=%s sha256=%s" % (dest, expected), flush=True)
+            staged += 1
+            continue
+        if os.path.isfile(dest):
+            print("MOJANG_SOURCE state=stale path=%s expected_sha256=%s actual=%s"
+                  % (dest, expected, sha256_of(dest)), flush=True)
+            os.unlink(dest)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(request, timeout=120) as response:
+                with open(dest, "wb") as handle:
+                    while True:
+                        block = response.read(1 << 20)
+                        if not block:
+                            break
+                        handle.write(block)
+        except Exception as error:  # 网络/404/超时同归「没拿到」，不拿别的东西顶上
+            fail("loader-library", "取不到 %s：%s（url=%s）" % (relative, error, url))
+        actual = sha256_of(dest)
+        if actual != expected:
+            os.unlink(dest)
+            fail("loader-library", "%s sha256 期望 %s 实际 %s（url=%s）" % (dest, expected, actual, url))
+        print("MOJANG_SOURCE state=downloaded path=%s sha256=%s" % (dest, actual), flush=True)
+        staged += 1
+    return staged
 
 
 def build_table(version, namespace, entry, options):

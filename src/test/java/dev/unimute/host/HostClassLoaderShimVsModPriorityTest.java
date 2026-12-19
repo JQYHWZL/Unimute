@@ -24,11 +24,10 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * 垫片与模组同名时的按族优先级：**模组优先族先问模组装载器，身份族仍由我们作答**。
  *
- * <p>守的是一次真实的阻塞级缺陷：{@code EXCLUSIVE_PREFIXES} 里 {@code net/fabricmc/}、
- * {@code net/minecraftforge/} 各是一个整前缀，{@code loadClass} 命中即 {@code defineExclusive}（不问模组装载器），
- * 而取字节链里没有 {@code modClass}——于是**装了 fabric-api 之后，模组从
- * {@code net.fabricmc.fabric.api.**} 拿到的仍是我们带 {@code SHIM_MEMBER_UNIMPLEMENTED} 的桩**，
- * 不是 fabric-api 的真实现，而日志里一切正常。
+ * <p>守的是一次真实的阻塞级缺陷：{@code EXCLUSIVE_PREFIXES} 里 {@code net/minecraftforge/} 这类是整前缀，
+ * {@code loadClass} 命中即 {@code defineExclusive}（不问模组装载器），而取字节链里没有 {@code modClass}——
+ * 于是**模组自带同名类时，它拿到的仍是我们带 {@code SHIM_MEMBER_UNIMPLEMENTED} 的桩**，不是它自己那份，
+ * 而日志里一切正常。（fabric-api 那一族已整体退役，本文件改用 Forge 的模组优先族做同一件事。）
  *
  * <p>五条成对判据（缺一条这条规则就只有单向证据）：
  * <ol>
@@ -46,8 +45,17 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class HostClassLoaderShimVsModPriorityTest {
 
-    /** 模组优先族里的真实类名：我们树里有同名垫片，且那份垫片的每个方法都带桩标记。 */
-    private static final String FABRIC_API_CLASS = "net.fabricmc.fabric.api.biome.v1.BiomeSelectors";
+    /**
+     * 模组优先族里的真实类名：我们树里有同名垫片，且那份垫片带桩标记。
+     *
+     * <p>原来是 {@code net.fabricmc.fabric.api.biome.v1.BiomeSelectors}——`fix/retire-fabric-api-shims`
+     * 把 {@code net/fabricmc/fabric/**} 整族退役之后它不复存在（现在在 `retired/fabric-api-shims/` 里），
+     * 拿它当夹具前提会直接红在「前置事实不成立」。改用 Forge 的模组优先族
+     * {@code net.minecraftforge.common.util.BrainBuilder}：同一个 {@code MOD_FIRST_PREFIXES} 判据，
+     * 且它的字节里**真的**带 {@code SHIM_MEMBER_UNIMPLEMENTED}（`makeBrain` 那条 throw 拼的就是它）——
+     * 配对断言要的正是「垫片那份确实带桩标记」，只看源码里提到不算。
+     */
+    private static final String MOD_FIRST_CLASS = "net.minecraftforge.common.util.BrainBuilder";
 
     /** 身份族：Fabric 的模组入口接口，我们那版是 interface。 */
     private static final String FABRIC_IDENTITY_CLASS = "net.fabricmc.api.ModInitializer";
@@ -63,17 +71,17 @@ class HostClassLoaderShimVsModPriorityTest {
 
     @Test
     void fabricApiClassFromTheModWinsOverOurStub(@TempDir Path directory) throws Exception {
-        String internal = internalOf(FABRIC_API_CLASS);
+        String internal = internalOf(MOD_FIRST_CLASS);
         Path hostJar = emptyHostJar(directory.resolve("host.jar"));
         Path modJar = ModJarBuilder.neoForge("fabric-api-like.jar", ModJarBuilder.NEOFORGE_METADATA)
-                .modClass(FABRIC_API_CLASS, "probe", true)
+                .modClass(MOD_FIRST_CLASS, "probe", true)
                 .write(directory);
 
         try (HostClassLoader host = HostClassLoader.open(hostJar, Map.of());
                 ModClassLoader mod = ModClassLoader.open("probe", modJar, host)) {
             host.exposeModClasses(Map.of("probe", mod));
 
-            Class<?> loaded = host.loadClass(FABRIC_API_CLASS);
+            Class<?> loaded = host.loadClass(MOD_FIRST_CLASS);
 
             assertSame(mod, loaded.getClassLoader(),
                     "模组自带这一类时，宿主加载器必须交回模组加载器定义的那个实例，而不是自己再定义一份");
@@ -93,7 +101,7 @@ class HostClassLoaderShimVsModPriorityTest {
 
     @Test
     void classTheModDoesNotCarryFallsBackToTheShim(@TempDir Path directory) throws Exception {
-        String internal = internalOf(FABRIC_API_CLASS);
+        String internal = internalOf(MOD_FIRST_CLASS);
         Path hostJar = emptyHostJar(directory.resolve("host.jar"));
         Path modJar = ModJarBuilder.neoForge("probe.jar", ModJarBuilder.NEOFORGE_METADATA)
                 .modClass("probe.Unrelated", "probe", true)
@@ -103,17 +111,17 @@ class HostClassLoaderShimVsModPriorityTest {
                 ModClassLoader mod = ModClassLoader.open("probe", modJar, host)) {
             host.exposeModClasses(Map.of("probe", mod));
 
-            Class<?> loaded = host.loadClass(FABRIC_API_CLASS);
+            Class<?> loaded = host.loadClass(MOD_FIRST_CLASS);
 
             assertSame(host, loaded.getClassLoader(),
                     "模组里没有这个类时必须由垫片兜底：这是模组优先路径的另一半，两条都要有正向用例");
-            assertFalse(mod.contains(FABRIC_API_CLASS),
+            assertFalse(mod.contains(MOD_FIRST_CLASS),
                     "前置事实：模组确实不带这个类——否则测的是模组赢那一条");
             // 形态证据不能靠反射：垫片的方法签名引用 MC 类型，空宿主 jar 下 {getDeclaredMethods} 会去解析
             // net.minecraft.class_6862 并抛 HOST_CLASS_ABSENT（CI 实测过）。用字节判：垫片那份的类名就是它。
             byte[] shimBytes = HostClassLoader.shimBytes(internal).orElseThrow(
                     () -> new AssertionError("兜底的字节来源必须真是我们的垫片：" + internal));
-            assertEquals(FABRIC_API_CLASS, new org.objectweb.asm.ClassReader(shimBytes).getClassName().replace('/', '.'),
+            assertEquals(MOD_FIRST_CLASS, new org.objectweb.asm.ClassReader(shimBytes).getClassName().replace('/', '.'),
                     "垫片字节必须就是这个名字的类，不能是别处的同名文件");
         }
     }
@@ -189,10 +197,10 @@ class HostClassLoaderShimVsModPriorityTest {
     @Test
     void modThatOwnsTheClassButCannotReadItsBytesIsACodedFailureNotTheShim(@TempDir Path directory)
             throws Exception {
-        String internal = internalOf(FABRIC_API_CLASS);
+        String internal = internalOf(MOD_FIRST_CLASS);
         Path hostJar = emptyHostJar(directory.resolve("host.jar"));
         Path modJar = ModJarBuilder.neoForge("probe.jar", ModJarBuilder.NEOFORGE_METADATA)
-                .modClass(FABRIC_API_CLASS, "probe", true)
+                .modClass(MOD_FIRST_CLASS, "probe", true)
                 .write(directory);
         Map<String, LoadClassSet.Entry> named = new LinkedHashMap<>();
         named.put(internal, new LoadClassSet.Entry(internal, "probe.jar", "probe.jar", internal + ".class"));
@@ -207,11 +215,11 @@ class HostClassLoaderShimVsModPriorityTest {
             host.exposeModClasses(Map.of("probe", mod));
 
             ModClassLoader.HostFailureException failure = assertThrows(ModClassLoader.HostFailureException.class,
-                    () -> host.loadClass(FABRIC_API_CLASS),
+                    () -> host.loadClass(MOD_FIRST_CLASS),
                     "模组有这个名字却读不出字节：必须抛，不许把垫片当成答案交出去");
             assertTrue(failure.getMessage().contains(dev.unimute.host.HostFailure.MOD_CLASS_BYTES_UNREADABLE),
                     "失败必须带码（「模组有、我们读不出来」是我们的账，不是「模组没有它」）：" + failure.getMessage());
-            assertTrue(failure.getMessage().contains(FABRIC_API_CLASS),
+            assertTrue(failure.getMessage().contains(MOD_FIRST_CLASS),
                     "证据必须点名是哪个类读不出来：" + failure.getMessage());
         }
     }

@@ -16,54 +16,59 @@ import org.junit.jupiter.api.Test;
  * 构建戳）谁也没说自己是什么，玩家会把 {@code 0.0.0-unversioned} 读成一个正常版本号。现在落到回退值时
  * 标题尾部写出这一格缺的是什么（{@link UnimuteEntry#versionNote}），有真实版本时一个字都不加。
  *
- * <h2>前提与它的证伪</h2>
+ * <h2>前提为什么改成显式构造</h2>
  *
- * <p>「写出处」那一支只有在 {@code BuildStamp.version()} 拿到回退值时才能造出来，而测试 JVM 里跑的是
- * classes 目录（没有 manifest）——这正是冻结用例 {@code PlayerVisibleVersionTest} 已经在用的同一条前提。
- * 第一条用例先断言这条前提成立：前提一变就红在那句上，而不是红在「标题少了一截」上。
+ * <p>这一组原来靠「测试 JVM 里跑的是 classes 目录、没有包内清单」来造出「产物没有版本」那一态。
+ * 从 {@code e2029e4e6}（链 seq 407）起 {@code generateVersionStamp} 把 {@code unimute-build.properties}
+ * 收进 {@code sourceSets.main.resources}，于是**测试 classpath 上永远有版本戳**，那条前提不再成立。
+ * CI run {@code 50425642843}（sha {@code 13a9252d6}）的原文：
+ *
+ * <pre>
+ * UnversionedTitleSourceTest &gt; aBuildWithoutAPackagedVersionSaysSoOnTheTitle() FAILED
+ *   前提不成立：测试 JVM 里已经有包内清单了，这条用例造不出「没有版本」的情形
+ *   ==&gt; expected: &lt;unknown&gt; but was: &lt;0.1.0-beta1&gt;
+ * </pre>
+ *
+ * <p>所以那一态改由用例显式构造：标题拼法是纯函数 {@link UnimuteEntry#title}，产品走的是同一个函数
+ * （{@link UnimuteEntry#versionString(String)} 只负责把四样输入取出来）。判据一条没放宽——
+ * 每条用例仍旧钉住具体的串首、串尾、以及「两条串唯一的区别」。
  *
  * <h2>反例那一侧</h2>
  *
- * <p>只做正例的判据可能永远在加、从不区分：所以第二条用例同时钉住「有真实版本时不加」与
- * 「两种缺法说的是两句话」（{@code absent} 与「戳从别处读到了」不是同一件事）。
+ * <p>只做正例的判据可能永远在加、从不区分：所以下面同时钉住「有真实版本时不加」「两种缺法说的是两句话」
+ * （{@code absent} 与「戳从别处读到了」不是同一件事），以及戳在但读不全时只说缺版本。
  */
 class UnversionedTitleSourceTest {
 
+    /** 「产物没有版本、整份戳也没有」那一态：版本与戳两处都是 unknown。 */
+    private static final String NO_STAMP_TITLE =
+            UnimuteEntry.title(BuildStamp.MISSING, "1.20.1", " - " + BuildStamp.UNKNOWN, "absent");
+
+    /** 同一态下标题尾部那一句（由产品同一个纯函数给出，不另写一份字面量）。 */
+    private static final String NO_STAMP_NOTE = UnimuteEntry.versionNote(true, "absent");
+
     @Test
     void aBuildWithoutAPackagedVersionSaysSoOnTheTitle() {
-        assertEquals(BuildStamp.UNVERSIONED, BuildStamp.version(),
-                "前提不成立：测试 JVM 里已经有包内清单了，这条用例造不出「没有版本」的情形");
-        String previous = System.getProperty("minecraft.launcher.version");
-        try {
-            System.clearProperty("minecraft.launcher.version");
-            String text = UnimuteEntry.versionString("1.20.1");
-            String note = UnimuteEntry.versionNote(true, BuildStamp.current().source());
-            assertTrue(text.startsWith("Unimute " + BuildStamp.UNVERSIONED + " (1.20.1)"),
-                    "回退值本身要留在串里（它是产物自报的那一格），实际: " + text);
-            assertTrue(text.endsWith(" / " + note),
-                    "标题尾部必须写出「这一格缺的是什么」，实际: " + text + " / note=" + note);
-            assertTrue(note.contains("version"),
-                    "来源那一句里得出现 version，否则玩家读不出是版本没打包: " + note);
-        } finally {
-            restore(previous);
-        }
+        assertTrue(NO_STAMP_TITLE.startsWith("Unimute " + BuildStamp.MISSING + " (1.20.1)"),
+                "回退值本身要留在串里（它是产物自报的那一格），实际: " + NO_STAMP_TITLE);
+        assertTrue(NO_STAMP_TITLE.endsWith(" / " + NO_STAMP_NOTE),
+                "标题尾部必须写出「这一格缺的是什么」，实际: " + NO_STAMP_TITLE + " / note=" + NO_STAMP_NOTE);
+        assertTrue(NO_STAMP_NOTE.contains("version"),
+                "来源那一句里得出现 version，否则玩家读不出是版本没打包: " + NO_STAMP_NOTE);
+        // 两个 unknown 叠成「unknown (1.20.1) - unknown / …」读起来像两件缺失，而原因只有一句。
+        assertEquals("Unimute unknown (1.20.1) / " + NO_STAMP_NOTE, NO_STAMP_TITLE,
+                "版本与戳两处 unknown 叠着出现了，那正是这张截图里的读法: " + NO_STAMP_TITLE);
     }
 
     @Test
     void aPackagedVersionIsShownWithoutTheSourceNote() {
-        String previous = System.getProperty("minecraft.launcher.version");
-        try {
-            System.setProperty("minecraft.launcher.version", "0.9.9");
-            String text = UnimuteEntry.versionString("1.20.1");
-            assertTrue(text.startsWith("Unimute 0.9.9 (1.20.1)"),
-                    "真实版本必须原样在串首，实际: " + text);
-            assertEquals("", UnimuteEntry.versionNote(false, BuildStamp.current().source()),
-                    "有真实版本时来源那一句必须是空串（标题一个字都不加）");
-            assertFalse(text.contains("not packaged") || text.contains("build stamp"),
-                    "有真实版本时不许再挂「没有版本/没有戳」那一截，实际: " + text);
-        } finally {
-            restore(previous);
-        }
+        String text = UnimuteEntry.title("0.9.9", "1.20.1", " - 55a81f89", "entry-jar");
+        assertEquals("Unimute 0.9.9 (1.20.1) - 55a81f89", text,
+                "真实版本必须原样在串首，构建戳照旧跟着，一个字都不许多加，实际: " + text);
+        assertEquals("", UnimuteEntry.versionNote(false, "entry-jar"),
+                "有真实版本时来源那一句必须是空串（标题一个字都不加）");
+        assertFalse(text.contains("not packaged") || text.contains("build stamp"),
+                "有真实版本时不许再挂「没有版本/没有戳」那一截，实际: " + text);
     }
 
     @Test
@@ -78,40 +83,35 @@ class UnversionedTitleSourceTest {
     }
 
     /**
-     * 差异本身可断言：两条 `versionString` 唯一的区别就是来源那一截。
+     * 戳在但读不全（{@code entry-jar-incomplete}：构建期写了戳、字段却缺项）时，只缺版本、不缺点戳。
+     *
+     * <p>这一态不是假想的：{@code generateVersionStamp} 写的戳恰好缺 {@code tree=}，
+     * 于是每份构建出来的产物都落在这里（见 {@link BuildStamp#of} 的「三格缺一即整条作废」）。
+     */
+    @Test
+    void anUnreadableStampSaysOnlyTheVersionIsMissing() {
+        assertEquals("Unimute unknown (1.20.1) / version not packaged",
+                UnimuteEntry.title(BuildStamp.MISSING, "1.20.1", " - " + BuildStamp.UNKNOWN, "entry-jar-incomplete"),
+                "戳读了但不完整时只缺版本，标题必须这么说，且不许把两处 unknown 都摆出来");
+    }
+
+    /**
+     * 差异本身可断言：两条标题唯一的区别就是版本本身、构建戳与来源那一截。
      *
      * <p>这条用例钉的是「屏幕说得出缺什么」这一点，而不是某一句文案：无清单时串尾必须是
      * ` / <versionNote(true, …)>`，有真实版本时串里连那个分隔符都不许出现（分隔符必须是 ASCII：这一串会烤进启动屏 PNG）。
      */
     @Test
     void theTitleDiffersOnlyByTheSourceNoteWhenNothingIsPackaged() {
-        assertEquals(BuildStamp.UNVERSIONED, BuildStamp.version(),
-                "前提不成立：测试 JVM 里已经有包内清单了，这条用例造不出「无清单」那一态");
-        String previous = System.getProperty("minecraft.launcher.version");
-        try {
-            System.clearProperty("minecraft.launcher.version");
-            String unversioned = UnimuteEntry.versionString("1.20.1");
-            System.setProperty("minecraft.launcher.version", "0.9.9");
-            String versioned = UnimuteEntry.versionString("1.20.1");
-            String note = UnimuteEntry.versionNote(true, BuildStamp.current().source());
-            assertTrue(unversioned.endsWith(" / " + note),
-                    "无清单时标题尾部必须跟着来源那一截，实际: " + unversioned);
-            assertFalse(versioned.contains(" / "),
-                    "有真实版本时标题里不许出现来源那一截，实际: " + versioned);
-            assertEquals(versioned.replace("0.9.9", BuildStamp.UNVERSIONED) + " / " + note, unversioned,
-                    "两条串唯一的区别只该是版本本身与来源那一截: versioned=" + versioned
-                            + " unversioned=" + unversioned);
-        } finally {
-            restore(previous);
-        }
-    }
-
-    /** 还原系统属性：`@BeforeEach` 之外的状态一律在这里收拾，别让下一条用例继承。 */
-    private static void restore(String previous) {
-        if (previous == null) {
-            System.clearProperty("minecraft.launcher.version");
-        } else {
-            System.setProperty("minecraft.launcher.version", previous);
-        }
+        String versioned = UnimuteEntry.title("0.9.9", "1.20.1", " - 55a81f89", "entry-jar");
+        String unversioned = NO_STAMP_TITLE;
+        assertTrue(unversioned.endsWith(" / " + NO_STAMP_NOTE),
+                "无清单时标题尾部必须跟着来源那一截，实际: " + unversioned);
+        assertFalse(versioned.contains(" / "),
+                "有真实版本时标题里不许出现来源那一截，实际: " + versioned);
+        assertEquals(versioned.replace("0.9.9", BuildStamp.MISSING).replace(" - 55a81f89", "")
+                        + " / " + NO_STAMP_NOTE, unversioned,
+                "两条串唯一的区别只该是版本本身、构建戳与来源那一截: versioned=" + versioned
+                        + " unversioned=" + unversioned);
     }
 }

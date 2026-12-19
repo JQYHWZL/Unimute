@@ -145,6 +145,40 @@ public final class LoaderPipeline {
     /** 能力缺口造成的欠账（{@code UNMAPPED_DECLARATIONS} 一族）：默认继续加载，进启动摘要逐条写。 */
     private final List<String> unmappedDebts = new ArrayList<>();
 
+    /**
+     * 同一批欠账的**结构化**形态：一行一条，字段取自产出点（码、主语、理由都是拒绝记录自己的字段）。
+     *
+     * <p>为什么必须有它：{@link #unmappedDebts()} 只有一句中文，而这条事实有四个读者
+     * （启动摘要、{@code unimute-report.json}、Mods 屏、以及「产品入口与 CLI 读同一份」那条接线）。
+     * 读者各自去切那一句话，就是同一事实四份解析器。产出点本来就知道每一个字段，记在这里比事后切字符串便宜。
+     */
+    private final List<Debt> debtEntries = new ArrayList<>();
+
+    /**
+     * 一条被放弃的声明（结构化）。
+     *
+     * @param artifact 归到哪件制品（归不到时为空串：那是组级事实，不许就近塞给某一件）
+     * @param modId    声明方模组 id（取不到时为空串）
+     * @param code     结局码（来自拒绝记录本身，不从文案里猜）
+     * @param subject  主语（模组 id / 注入目标 / 声明 id）
+     * @param detail   我们为什么没做到
+     * @param line     给玩家看的那一行；{@link #unmappedDebts()} 里就是它，两者不会各说一套
+     */
+    public record Debt(String artifact, String modId, String code, String subject, String detail, String line) {
+
+        public Debt {
+            artifact = artifact == null ? "" : artifact;
+            modId = modId == null ? "" : modId;
+            code = code == null || code.isBlank() ? UNNAMED_CODE : code;
+            subject = subject == null ? "" : subject;
+            detail = detail == null ? "" : detail;
+            line = line == null ? "" : line;
+        }
+    }
+
+    /** 算不出码时的取值：宁可写「未命名」，也不编一个看起来像码的串。 */
+    public static final String UNNAMED_CODE = "<未命名码>";
+
     /** 本次真正被摘掉的注入（结构化）：启动摘要「放弃的注入」那一节的唯一来源，来自预检的真实拒绝记录。 */
     private final List<AbandonedInjection> abandonedInjections = new ArrayList<>();
 
@@ -331,6 +365,18 @@ public final class LoaderPipeline {
      */
     public List<String> unmappedDebts() {
         return List.copyOf(unmappedDebts);
+    }
+
+    /**
+     * 同一批欠账的结构化清单：与 {@link #unmappedDebts()} 同源同序。
+     *
+     * <p><b>读者</b>：装配层（{@code HostLauncher}）把「进了运行期的制品」那部分并进
+     * {@code reportSource} 的同一份事实——启动摘要、{@code unimute-report.json}、Mods 屏读的是同一个
+     * {@code LoadReport}，所以产品面与 CLI 面看到的是同一批码。此前这两条只有 CLI 在读，
+     * 产品面一条都看不见（A1 阻断）。
+     */
+    public List<Debt> debtEntries() {
+        return List.copyOf(debtEntries);
     }
 
     /**
@@ -886,7 +932,7 @@ public final class LoaderPipeline {
                 + " b=" + (sources.size() < 2 ? "-" : sources.get(1))
                 + extra
                 + " —— 两个父制品各带一份同名库，运行期未隔离（同一 id 的两份实现会并进同一个类空间）；"
-                + "不是制品的问题，是我们缺隔离能力，按缺口继续加载");
+                + "不是制品的问题，是加载器缺隔离能力，按缺口继续加载");
     }
 
     /**
@@ -1183,6 +1229,13 @@ public final class LoaderPipeline {
                 return new Stage.Refused(List.of(LoaderClaims.refusalFor(jar, unreadable)
                         .orElseThrow(() -> new IllegalStateException(
                                 "Unreadable 必须产出拒绝记录: " + jar.fileName()))));
+            }
+            case LoaderClaims.CorruptClassBytes corrupt -> {
+                // 制品里一条类字节坏了（MOD_ARCHIVE_UNREADABLE）：同样是制品侧的问题，同样只由
+                // refusalFor 产出理由——两句一样的话写两处，迟早有一处先改。
+                return new Stage.Refused(List.of(LoaderClaims.refusalFor(jar, corrupt)
+                        .orElseThrow(() -> new IllegalStateException(
+                                "CorruptClassBytes 必须产出拒绝记录: " + jar.fileName()))));
             }
             case LoaderClaims.Unsubstantiated unsubstantiated -> {
                 return new Stage.Refused(List.of(refuseMissingMetadata(jar, unsubstantiated.detail())));
@@ -1546,8 +1599,14 @@ public final class LoaderPipeline {
         void converted(UmIr.Mod ir, GapLedger.Reconciliation reconciliation,
                 List<dev.unimute.failure.CapabilityGap> gaps, GapLedger.DeclarationSurface surface) {
             for (dev.unimute.failure.CapabilityGap gap : gaps) {
-                recordDebt(java.util.Optional.of(jar.fileName()), "放弃：" + gap.code() + " 模组=" + ir.mod().id()
-                        + " 声明=" + gap.declaration() + " 位置=" + gap.location() + " 原因=" + gap.reason());
+                recordDebt(
+                        java.util.Optional.of(jar.fileName()),
+                        ir.mod().id(),
+                        gap.code(),
+                        gap.declaration(),
+                        gap.reason(),
+                        "放弃：" + gap.code() + " 模组=" + ir.mod().id()
+                                + " 声明=" + gap.declaration() + " 位置=" + gap.location() + " 原因=" + gap.reason());
             }
             // 「哪一段没被核对」必须进启动摘要：写在代码注释里没人读，而读报表的人有权知道
             // 这一栏的数字是不是对过账的。但它**不进**「本次放弃了什么」那份清单——那一栏说的是
@@ -1846,7 +1905,7 @@ public final class LoaderPipeline {
                         + droppedPairs + " facts-dropped=" + droppedFacts
                         + " —— 这些 (mixin, 宿主类) 本次一条注入计划都没被接受，成员不会进宿主字节，"
                         + "改名表不许按它们排（MEMBER_NAMESPACE_DECLARATION_ABSENT 的直接成因，归 LOADER_DEFECT："
-                        + "是我们判据的粒度错，不是模组缺声明）";
+                        + "是加载器判据的粒度错，不是模组缺声明）";
         formatNotes.add("member-namespace " + line.substring("MEMBER_NAMESPACE ".length()));
         // 判决行在 stdout：这一行必须**在**任何改写/拒绝之前落到 stdout，否则最需要它的那次运行里读不到
         // （2026-12-16：崩在 InjectionWiring，摘要从未生成，日志里一行 gate= 都找不到）。
@@ -1936,8 +1995,18 @@ public final class LoaderPipeline {
             // 入口点参数形态我们没实现：**这一条入口点本次不调用，模组其余部分照跑**。
             // 整批拒绝的代价是「多装一件就全崩」，而玩家装的正是整包 forge 模组；按我方债逐条进摘要。
             for (LoadRefusal debt : admitted.debts()) {
-                unmappedDebts.add("放弃：" + debt.code() + " " + dev.unimute.failure.RefusalLine.fields()
-                        .clause(debt.clause()).subject(debt.subject()).detail(debt.detail()).render());
+                String line = "放弃：" + debt.code() + " " + dev.unimute.failure.RefusalLine.fields()
+                        .clause(debt.clause()).subject(debt.subject()).detail(debt.detail()).render();
+                // 走**唯一入口**（原来这里是直接 add 到 unmappedDebts）：不经过它，这条件就只能以一句话存在，
+                // 归不到制品、进不了报告，「产品面零读者」正是这么长出来的。归件用的是拒绝记录自己写的 subject。
+                java.util.Optional<String> owner = debtOwnerOf(debt);
+                recordDebt(
+                        owner.flatMap(this::artifactOf),
+                        owner.orElse(""),
+                        debt.code(),
+                        debt.subject(),
+                        debt.detail(),
+                        line);
             }
         }
         renderTierLines(mods);
@@ -1987,6 +2056,20 @@ public final class LoaderPipeline {
                 return new Verdict.Refused(refusedDependencies.refusals(), convertedMods.mods());
             }
             for (LoadRefusal refusal : refusedDependencies.refusals()) {
+                // 能力缺口不是「这个制品不能加载」，是「这一代我们数不完备」——与注入面那条同一处置：
+                // 默认继续加载、逐条记账、--strict 才中止。此前依赖层把缺口也当硬拒绝，于是
+                // 「版本范围我们没实现解析器」这一类（DEPENDENCY_RANGE_UNPARSEABLE）把整件制品摘掉：
+                // 玩家看到的是模组没了，日志里却只有一行我们的缺口，而归因写的是我们。
+                // 这一段在下面那条「缺口不许中止」的兜底循环**之前**，所以必须在这里就分出来。
+                if (ourDebt(refusal) && !isConflict(refusal)) {
+                    String line = "放弃：" + refusal.code() + " " + dev.unimute.failure.RefusalLine.fields()
+                            .clause(refusal.clause()).subject(refusal.subject())
+                            .detail(refusal.detail()).render();
+                    java.util.Optional<String> owner = debtOwnerOf(refusal);
+                    recordDebt(owner.flatMap(this::artifactOf), owner.orElse(""), refusal.code(),
+                            refusal.subject(), refusal.detail(), line);
+                    continue;
+                }
                 java.util.Optional<String> blamed = blamedModOf(refusal);
                 if (blamed.isEmpty()) {
                     // 归不到具体模组的依赖拒绝不许就地吞掉：整组按拒绝处理，理由原样带出去。
@@ -2056,7 +2139,13 @@ public final class LoaderPipeline {
                     blamed.add(blamee.get());
                 }
                 // 归得到模组的按那一件记，归不到的是组级事实：两种都只记一次。
-                recordDebt(blamee.flatMap(this::artifactOf), line);
+                recordDebt(
+                        blamee.flatMap(this::artifactOf),
+                        blamee.orElse(""),
+                        gap.code(),
+                        gap.subject(),
+                        gap.detail(),
+                        line);
             }
             if (blamed.isEmpty()) {
                 // 归不到具体模组：说明拒绝来自注入面之外（或我们算不出归属）。最后一招是把所有模组的
@@ -2274,8 +2363,15 @@ public final class LoaderPipeline {
      * <p>逐件判决行的 {@code gaps=} 由 {@link #artifactOutcomes()} 从这份账按制品名取。
      * 归不到具体制品的只进全局清单——那是组级事实，不许就近塞给某一件。
      */
-    private void recordDebt(java.util.Optional<String> artifact, String line) {
+    private void recordDebt(
+            java.util.Optional<String> artifact,
+            String modId,
+            String code,
+            String subject,
+            String detail,
+            String line) {
         unmappedDebts.add(line);
+        debtEntries.add(new Debt(artifact.orElse(""), modId, code, subject, detail, line));
         artifact.filter(name -> !name.isBlank())
                 .ifPresent(name -> debtsByArtifact.computeIfAbsent(name, key -> new ArrayList<>()).add(line));
     }
@@ -2311,10 +2407,15 @@ public final class LoaderPipeline {
             conversionGaps.add(gap);
             String line = gap.line();
             lines.add(line);
-        }
-        for (String line : lines) {
             sink.add(line);
-            recordDebt(java.util.Optional.of(mod.artifact().fileName()), line);
+            // 结构化字段取自刚生成的这条记录：同一行既有字符串形态、也有可被报告消费的字段形态。
+            recordDebt(
+                    java.util.Optional.of(mod.artifact().fileName()),
+                    mod.mod().id(),
+                    gap.code(),
+                    gap.declaration(),
+                    gap.reason(),
+                    line);
         }
         return lines;
     }

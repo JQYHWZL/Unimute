@@ -557,7 +557,7 @@ public final class DependencyGraph {
         String shim = sources.shims().get(id);
         if (shim != null) {
             resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.SHIM, shim,
-                    "由我们的垫片 " + shim + " 顶上 " + id + "（我方债：能力没做到，用等价物承托）", true));
+                    "由加载器的垫片 " + shim + " 顶上 " + id + "（加载器侧缺口：能力没做到，用等价物承托）", true));
             return;
         }
         // 第 6 档：都不行。REQUIRED 拒，其余只记一行（建议性依赖缺失不阻断加载）。
@@ -571,7 +571,7 @@ public final class DependencyGraph {
                 resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.UNRESOLVED, "",
                         "inventory=incomplete：模组 " + mod.modId() + " 的必需依赖 " + id + "（范围"
                                 + phraseOf(declaration) + "）在本次装载集合里查不到，而这次素材被判成不全"
-                                + "（制品自带 JiJ 与我们的垫片两档没有参与判定）——我方债，本次不阻断加载；"
+                                + "（制品自带 JiJ 与加载器的垫片两档没有参与判定）——加载器侧缺口，本次不阻断加载；"
                                 + "补全夹带清单或收窄判定粒度之后再重判", true));
                 return;
             }
@@ -634,7 +634,7 @@ public final class DependencyGraph {
                     + "，但它的版本/来源格式不落在声明范围里：这是环境侧（装错了版本或格式），不是模组没打包";
         }
         if (DependencySources.platformModule(id)) {
-            return "没有任何制品提供 " + id + "，它属于平台自带模块：本加载器还没提供这一块（我方债）";
+            return "没有任何制品提供 " + id + "，它属于平台自带模块：本加载器还没提供这一块（加载器侧缺口）";
         }
         // 「声明了必需依赖、而它不在本次装载集合里」是**安装侧**的事实，不是模组写错：
         // 把 sodium 声明成必需依赖是正常写法，缺的是玩家没把它放进同一个加载集合。
@@ -661,13 +661,13 @@ public final class DependencyGraph {
         }
         if (DependencySources.platformModule(declaration.modId())) {
             return unresolvable(mod, declaration, "没有任何制品提供 " + declaration.modId()
-                    + "，它属于平台自带模块：本加载器还没提供这一块（我方债）",
+                    + "，它属于平台自带模块：本加载器还没提供这一块（加载器侧缺口）",
                     // 自述就是「我方债」时，归因不许落在模组头上：同一行里说「这是模组问题」又写「这是我们的债」，
                     // 读者只能信一个，而通常信了错的那个（2026-12-13：11 件被记成 REFUSED_MOD_DEPENDENCY 的同时
                     // detail 结尾写着「（我方债）」）。归因在这里与话术同源，不再各写一份。
                     new Attribution.LoaderInternal(
                             "depend/DependencyGraph",
-                            "平台自带模块应当由我们的等价物顶上：本加载器还没提供这一块",
+                            "平台自带模块应当由加载器的等价物顶上：本加载器还没提供这一块",
                             true));
         }
         if (!sources.allTiers()) {
@@ -697,10 +697,10 @@ public final class DependencyGraph {
                 "CLS-006",
                 "inventory=incomplete: "
                         + "模组 " + mod.modId() + " 声明必需依赖 " + declaration.modId() + "（范围"
-                        + phraseOf(declaration) + "），我们在「本次装载集合」里没找到它，而这一次交上来的素材"
-                        + "被判成不全：制品自带（JiJ / 夹带）与我们的垫片这两档没有参与判定，"
+                        + phraseOf(declaration) + "），加载器在「本次装载集合」里没找到它，而这一次交上来的素材"
+                        + "被判成不全：制品自带（JiJ / 夹带）与加载器的垫片这两档没有参与判定，"
                         + "所以「找不到」不能当作「它没带」。"
-                        + "这是我们的接线缺口（我方债），不是制品缺依赖；"
+                        + "这是加载器的接线缺口（加载器侧的债），不是制品缺依赖；"
                         + "复核方式：素材被判成不全只可能是「有制品没交出夹带清单」，而清单唯一的产出方"
                         + "（NestedModules.Collected#bundledByArtifact）按外层制品记键、嵌套载荷自己不在键里，"
                         + "所以含 JiJ 载荷的一批会整批判成不全——先看装配层点名的 missingBundled 是哪几件，"

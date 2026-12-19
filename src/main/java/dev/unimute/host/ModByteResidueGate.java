@@ -121,7 +121,7 @@ final class ModByteResidueGate {
                         "模组 " + modId + " 的类 " + binaryName + " 在 " + reference.where()
                                 + " 引用 " + reference.name() + "，" + uncovered.evidence()
                                 + "；判据=" + naming.describe()
-                                + "；这是我们的表没覆盖到这一类名字（能力缺口，继续加载），"
+                                + "；这是加载器的表没覆盖到这一类名字（能力缺口，继续加载），"
                                 + "不是模组写错"));
             }
         }

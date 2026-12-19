@@ -55,7 +55,7 @@ public interface ICondition {
             @Override
             public <T> Map<class_2960, Collection<class_6880<T>>> getAllTags(
                     class_5321<? extends class_2378<T>> registry) {
-                throw new UnsupportedOperationException(
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                         "Usage of tag-based conditions is not permitted in this context!");
             }
         };

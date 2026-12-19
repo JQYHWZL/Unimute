@@ -52,7 +52,7 @@ public class Extensions {
 
     /** 上游: 导出类到磁盘。未实现——见 {@link Extensions} 类注释里的能力缺口说明。 */
     public void export(MixinEnvironment environment, String name, boolean force, ClassNode classNode) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 Extensions#export："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Extensions#export："
                 + "上游把类写进 mixin 的调试导出目录，我们不复刻这套导出；这是能力缺口（我方债），不是类不存在");
     }
 }

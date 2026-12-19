@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import java.util.function.BiPredicate;
 import net.minecraft.class_1297;
 import net.minecraftforge.fluids.FluidType;
@@ -80,7 +81,7 @@ public interface IForgeEntity {
      */
     default double getFluidTypeHeight(FluidType type) {
         throw new UnsupportedOperationException(
-                "FORGE_PATCH_MEMBER_ABSENT: IForgeEntity#getFluidTypeHeight —— 上游声明为抽象、"
+                HostCodes.FORGE_PATCH_MEMBER_ABSENT + ": IForgeEntity#getFluidTypeHeight —— 上游声明为抽象、"
                         + "实现位于补丁后的 Entity（读 forgeFluidTypeHeight 表），本宿主没有那张表；"
                         + "返回 0.0 会让模组把「我们没追踪」读成「这实体确实不在流体里」");
     }
@@ -103,7 +104,7 @@ public interface IForgeEntity {
      */
     default boolean isInFluidType(BiPredicate<FluidType, Double> predicate, boolean forAllTypes) {
         throw new UnsupportedOperationException(
-                "FORGE_PATCH_MEMBER_ABSENT: IForgeEntity#isInFluidType(BiPredicate, boolean) —— 同上，"
+                HostCodes.FORGE_PATCH_MEMBER_ABSENT + ": IForgeEntity#isInFluidType(BiPredicate, boolean) —— 同上，"
                         + "上游对补丁面的流体高度表做 allMatch/anyMatch；空表上的 true/false 不是「等同于上游」，"
                         + "而是「我们没追踪」，必须响亮");
     }

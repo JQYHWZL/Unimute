@@ -1,5 +1,6 @@
 package net.minecraftforge.client.model.lighting;
 
+import dev.unimute.failure.HostCodes;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.class_1920;
@@ -46,9 +47,9 @@ public class FlatQuadLighter extends QuadLighter {
     private static UnsupportedOperationException unimplemented(String member) {
         String key = "FlatQuadLighter#" + member;
         if (REPORTED.add(key)) {
-            System.out.println("CLIENT_LIGHTING_UNIMPLEMENTED: " + key
+            System.out.println(HostCodes.CLIENT_LIGHTING_UNIMPLEMENTED + ": " + key
                     + " —— 本宿主没有 Forge 的光照重算，调用即抛（见 QuadLighter 的类注释）");
         }
-        return new UnsupportedOperationException("CLIENT_LIGHTING_UNIMPLEMENTED: " + key);
+        return new UnsupportedOperationException(HostCodes.CLIENT_LIGHTING_UNIMPLEMENTED + ": " + key);
     }
 }

@@ -68,7 +68,7 @@ final class AtReader {
                         origin + " 的 at.desc（上游 0.8.5 元素）本骨架未实现，该声明不注入："
                                 + "Desc 带 owner/value/ret/args/min/max，它把注入点收窄到某个具体成员；"
                                 + "丢掉这个约束会把落点放大到同族全部指令上，字节码会被改在没人要求的位置，"
-                                + "而日志里一切正常。这是我们没实现这一维，不是模组写错了键；"
+                                + "而日志里一切正常。这是加载器没实现这一维，不是模组写错了键；"
                                 + "同一类的其余声明照常加载"));
             }
             return Optional.empty();
@@ -83,8 +83,8 @@ final class AtReader {
                 // 上游：未知 id 静默退化成「整个方法」（MethodSlices:81-83 + InjectorTarget:147-160）。
                 // 我们不这么做：范围放大 = 静默错做，见 InjectionRejectionCode#AT_SLICE_ID_UNKNOWN。
                 sink.add(refuse(context, InjectionRejectionCode.AT_SLICE_ID_UNKNOWN,
-                        origin + " 写了 id=\"" + at.atom("id").orElse("") + "\"，这个 slice 我们没有解析；"
-                                + "上游在这里会退化成「整个方法」，我们不这么做——"
+                        origin + " 写了 id=\"" + at.atom("id").orElse("") + "\"，这个 slice 加载器没有解析；"
+                                + "上游在这里会退化成「整个方法」，加载器不这么做——"
                                 + "范围被放大到整方法会让注入「看起来成功」却打错位置"));
                 continue;
             }
@@ -105,7 +105,7 @@ final class AtReader {
                     origin + " 的 value=\"" + literal.get() + "\" 不在内置注入点词表里，也不是类名形态："
                             + "上游 @At 只认内置种类、Mixin 配置 plugin 里注册的注入点 id、或 InjectionPoint 实现的"
                             + "全限定类名；这一串对不上任何一类，上游同样会硬失败（InvalidInjectionPointException）。"
-                            + "我们不替它猜一个落点——猜出来的位置会看起来注入成功、实际打在没人要求的地方。"
+                            + "加载器不替它猜一个落点——猜出来的位置会看起来注入成功、实际打在没人要求的地方。"
                             + "内置的注入点是 " + joinNames(java.util.EnumSet.allOf(AtKind.class)) + " 这些；"
                             + "若只想注入普通调用点，把 value 改成 INVOKE/FIELD/NEW 并给 target"));
             return Optional.empty();
@@ -208,7 +208,7 @@ final class AtReader {
                                 + "而这条注解在当前形态下只有 "
                                 + (carried.isEmpty() ? "一条没有 id 的 slice" : "id 为 \"" + carried.get() + "\" 的那一条")
                                 + "：挑不中就只能拒绝——按现有那一条算会把注入封到另一段代码里，"
-                                + "这是我们的能力边界（单 slice 承载），不是模组写错"));
+                                + "这是加载器的能力边界（单 slice 承载），不是模组写错"));
                 return Optional.empty();
             }
         }

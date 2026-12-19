@@ -253,7 +253,7 @@ public final class LandingPayload {
         }
         if (node instanceof InvokeDynamicInsnNode dynamic) {
             throw new UnsupportedPayload("载荷里有 invokedynamic（" + dynamic.name + " " + dynamic.desc
-                    + "）：真正执行的代码在引导方法引用的那个方法体里，我们看不到，判不出两份是不是同一段代码");
+                    + "）：真正执行的代码在引导方法引用的那个方法体里，加载器看不到，判不出两份是不是同一段代码");
         }
         if (node instanceof JumpInsnNode jump) {
             return opcode + " L" + label(jump.label, labels);
@@ -284,7 +284,7 @@ public final class LandingPayload {
             // 标签本身不产生指令：它的身份只体现在「谁跳到它」上，那一侧已经重编号过。
             return null;
         }
-        throw new UnsupportedPayload("载荷里出现我们还没归一化的指令节点 " + node.getClass().getSimpleName()
+        throw new UnsupportedPayload("载荷里出现加载器还没归一化的指令节点 " + node.getClass().getSimpleName()
                 + "（opcode=" + opcode + "），判不出两份是不是同一段代码");
     }
 
@@ -295,11 +295,11 @@ public final class LandingPayload {
         }
         if (constant instanceof Handle handle) {
             throw new UnsupportedPayload("载荷里有方法句柄常量（" + handle.getOwner() + "." + handle.getName()
-                    + "）：它指向的方法体我们看不到，判不出两份是不是同一段代码");
+                    + "）：它指向的方法体加载器看不到，判不出两份是不是同一段代码");
         }
         if (constant instanceof ConstantDynamic dynamic) {
             throw new UnsupportedPayload("载荷里有动态常量（" + dynamic.getName() + " " + dynamic.getDescriptor()
-                    + "）：引导方法算出来的值我们算不出来，判不出两份是不是同一段代码");
+                    + "）：引导方法算出来的值加载器算不出来，判不出两份是不是同一段代码");
         }
         if (constant instanceof String text) {
             return "string \"" + text + "\"";
@@ -316,7 +316,7 @@ public final class LandingPayload {
         if (constant instanceof Double number) {
             return "double " + number;
         }
-        throw new UnsupportedPayload("载荷里有我们还不认识的常量形态 " + constant.getClass().getSimpleName()
+        throw new UnsupportedPayload("载荷里有加载器还不认识的常量形态 " + constant.getClass().getSimpleName()
                 + "，判不出两份是不是同一段代码");
     }
 

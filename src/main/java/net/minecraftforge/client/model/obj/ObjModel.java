@@ -83,7 +83,7 @@ public class ObjModel implements class_1100 {
      */
     @Override
     public Collection<class_2960> method_4755() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ObjModel.getDependencies()：上游由 SimpleUnbakedGeometry 与 ModelObject#getTextures 回答，"
                         + "本仓没有这两个类型的实现，也没有 parse 产物；返回空集等于声称「没有依赖」。"
                         + " modelLocation=" + modelLocation);
@@ -97,7 +97,7 @@ public class ObjModel implements class_1100 {
      */
     @Override
     public void method_45785(Function<class_2960, class_1100> resolver) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ObjModel.resolveParents()：上游把每个 ModelObject 的父模型回填进来，"
                         + "本类没有解析产物（parse 缺席），空操作会让调用方以为回填已完成。"
                         + " modelLocation=" + modelLocation);
@@ -112,7 +112,7 @@ public class ObjModel implements class_1100 {
     @Override
     public class_1087 method_4753(class_7775 baker,
             Function<class_4730, class_1058> spriteGetter, class_3665 modelTransform, class_2960 target) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ObjModel.bake()：上游经 QuadBakingVertexConsumer + IModelBuilder 逐面烘焙，"
                         + "本仓没有这两个类型，也没有解析产物；返回 null 会让加载器把它当成烘焙成功但空白。"
                         + " modelLocation=" + target);

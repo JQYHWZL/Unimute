@@ -33,7 +33,7 @@ class EntrypointArgumentShapeMismatchTest {
 
         String detail = EntrypointInvoker.shapeMismatchDetail(entrypoint(), parameters, supplied, "argument type mismatch");
 
-        assertTrue(detail.contains("我们供了 3 个"), "detail 必须写出实参个数：" + detail);
+        assertTrue(detail.contains("加载器供了 3 个"), "detail 必须写出实参个数：" + detail);
         assertTrue(
                 detail.contains("第 1 个（0 基）是 java.lang.Integer"),
                 "第二个实参不对时下标必须是 1（0 基），不是 2 也不是「类型不匹配」这一句：" + detail);
@@ -74,7 +74,7 @@ class EntrypointArgumentShapeMismatchTest {
         String detail = EntrypointInvoker.shapeMismatchDetail(
                 entrypoint(), new Class<?>[] {String.class}, new Object[] {"a", "b"}, "argument type mismatch");
 
-        assertTrue(detail.contains("我们供了 2 个"), "个数以实参为准：" + detail);
+        assertTrue(detail.contains("加载器供了 2 个"), "个数以实参为准：" + detail);
         assertTrue(detail.contains("逐个比过类型也没找到不符的那一格"), "个数不符时不许编下标：" + detail);
         assertTrue(detail.contains("argument type mismatch"), "反射自己的话必须原样带出来：" + detail);
     }
@@ -86,7 +86,7 @@ class EntrypointArgumentShapeMismatchTest {
                 "码必须登记在拒绝码表里，否则产出它的那一行会被报表算成未登记码");
         assertEquals(
                 CodeLabels.Owner.LOADER_DEFECT,
-                CodeLabels.require(Refusals.ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH).owner(),
+                CodeLabels.require(Refusals.ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH).owner().orElseThrow(),
                 "实参是我们自己供的：归因必须是加载器缺陷，不是模组缺陷");
     }
 

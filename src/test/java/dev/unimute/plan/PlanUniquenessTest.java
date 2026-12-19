@@ -152,7 +152,8 @@ class PlanUniquenessTest {
                 "这条拒绝的归因必须是加载器自身，不是模组");
         assertEquals(RefusalTally.Bucket.LOADER_DEFECT, RefusalTally.bucketOf(refused.refusal()),
                 "桶必须是 LOADER_DEFECT：码登记时唯一的理由就是它，落默认桶等于没登记");
-        assertEquals(CodeLabels.Owner.LOADER_DEFECT, CodeLabels.require(Refusals.PLAN_REGISTRATION_ID_TWICE).owner(),
+        assertEquals(java.util.Optional.of(CodeLabels.Owner.LOADER_DEFECT),
+                CodeLabels.require(Refusals.PLAN_REGISTRATION_ID_TWICE).owner(),
                 "玩家文案的归属也必须是加载器一侧");
     }
 

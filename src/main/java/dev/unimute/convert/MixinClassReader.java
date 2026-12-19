@@ -371,7 +371,7 @@ public final class MixinClassReader {
                                 unmappable.add(new Unmapped(
                                         "injection-selector-absent",
                                         location + "@" + simpleName(annotationDescriptor),
-                                        "注入注解没有给出 method 选择器：我们无法定位它要注入哪个成员，"
+                                        "注入注解没有给出 method 选择器：加载器无法定位它要注入哪个成员，"
                                                 + "静默丢掉这条注入会让模组少功能且不留痕"));
                                 return;
                             }
@@ -443,7 +443,7 @@ public final class MixinClassReader {
                             MemberAnnotations.unmappedDeclaration(kind),
                             annotationLocation(kind),
                             "成员级 @" + kind.annotationName() + "（" + level + "）：" + kind.semantics()
-                                    + "；UMIR v1 没有装这条事实的槽，按能力缺口记我方债、继续加载，"
+                                    + "；UMIR v1 没有装这条事实的槽，按能力缺口记成加载器侧的债、继续加载，"
                                     + "启动摘要里逐条点名，--strict 才中止"));
                 }
             }
@@ -540,7 +540,7 @@ public final class MixinClassReader {
                 if (declared < 0) {
                     throw new IllegalArgumentException(
                             "@Mixin(priority = " + declared + ") 为负：上游语义是「数值越小越先应用」，"
-                                    + "负数没有可依据的解释，我们不猜它的抢占顺序");
+                                    + "负数没有可依据的解释，加载器不猜它的抢占顺序");
                 }
                 priority = OptionalInt.of(declared);
             }
@@ -724,7 +724,7 @@ public final class MixinClassReader {
      */
     @dev.unimute.check.ExplicitAbstain(clause = "CLS-003",
             reason = "两端都没写就是「没写 slice」，用 null 表示是 IR 的约定值而不是丢弃；"
-                    + "写了但我们不解释的 @At 种类不塌成 null，带 UNRECOGNIZED 出来交给下游拒绝")
+                    + "写了但加载器不解释的 @At 种类不塌成 null，带 UNRECOGNIZED 出来交给下游拒绝")
     private static UmIr.Slice slice(UmIr.SliceAt from, UmIr.SliceAt to) {
         if (from == null && to == null) {
             return null;

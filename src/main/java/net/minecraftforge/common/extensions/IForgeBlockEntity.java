@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraft.class_1657;
 import net.minecraft.class_1937;
 import net.minecraft.class_2246;
@@ -91,7 +92,7 @@ public interface IForgeBlockEntity extends ICapabilitySerializable<class_2487> {
      */
     default class_2487 getPersistentData() {
         throw new UnsupportedOperationException(
-                "BLOCK_EXTENSION_UNIMPLEMENTED: IForgeBlockEntity#getPersistentData —— 上游声明为抽象、"
+                HostCodes.BLOCK_EXTENSION_UNIMPLEMENTED + ": IForgeBlockEntity#getPersistentData —— 上游声明为抽象、"
                         + "实现位于补丁后的 BlockEntity（本宿主无成员注入）");
     }
 

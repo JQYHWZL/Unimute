@@ -326,10 +326,10 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         // 而 javadoc 只有改代码的人看。方向必须写清：不是「格式不同」这种中性话，是「根本没有写出点」。
         System.out.println("capability-storage format=none keyed-by=attach-key"
                 + " write=none read=none upstream-read=not-supported"
-                + " note=能力数据不落盘（我们没有 serializeCaps/deserializeCaps 的调用点，入口已删），"
+                + " note=能力数据不落盘（加载器没有 serializeCaps/deserializeCaps 的调用点，入口已删），"
                 + "表现为静默少功能、不崩"
                 + " trigger=任何一次存档重载——世界保存再载入后挂在物品/方块实体上的能力全部消失"
-                + "（不是上游格式兼容问题，是我们没有写出点）；载入已有 Forge 存档读不回是同一件事的附带后果"
+                + "（不是上游格式兼容问题，是加载器没有写出点）；载入已有 Forge 存档读不回是同一件事的附带后果"
                 + " code=" + HostLauncher.CAPABILITY_PERSISTENCE_GAP + " mod=host");
         // 静态成员补丁那一条不在这里报：报「装不上」是装配点（HostPatches.install）的决定，
         // 而装载器的构造发生在装配之前——在这里报会把「后来装上了」也印成缺口。
@@ -469,13 +469,13 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                             return Path.of(url.toURI());
                         } catch (java.net.URISyntaxException unresolvable) {
                             throw new IllegalStateException(
-                                    "入口 jar 的位置解析不了（我们自己从哪儿加载都说不清）: " + unresolvable,
+                                    "入口 jar 的位置解析不了（加载器自己从哪儿加载都说不清）: " + unresolvable,
                                     unresolvable);
                         }
                     })
                     .filter(Files::isRegularFile);
         } catch (IllegalArgumentException unresolvable) {
-            throw new IllegalStateException("入口 jar 的位置解析不了（我们自己从哪儿加载都说不清）: " + unresolvable,
+            throw new IllegalStateException("入口 jar 的位置解析不了（加载器自己从哪儿加载都说不清）: " + unresolvable,
                     unresolvable);
         }
     }
@@ -1030,7 +1030,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             // 照旧供字节，模组得到的不是「点名类名的拒绝」，而是 resolveClass 时一句
             // NoClassDefFoundError——读的人只看到「链接失败」，看不出这是我们有意不支持。
             throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name
-                    + " 属于我们明确不支持的垫片子树（它引用 1.12 时代已不存在的类型），本加载器不提供它的字节");
+                    + " 属于加载器明确不支持的垫片子树（它引用 1.12 时代已不存在的类型），本加载器不提供它的字节");
         }
         Optional<byte[]> own = ownBytes(internal);
         if (own.isPresent()) {
@@ -1092,7 +1092,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             }
             if (lookup instanceof HostClassView.Lookup.Uncovered uncovered) {
                 // 「我们答不了」不许变成一次成功的加载，也不许悄悄折成「不存在」。
-                throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name + " 我们答不了（"
+                throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name + " 加载器答不了（"
                         + uncovered.reason() + "）——未覆盖不等于不存在，requester=" + requesterOf());
             }
         }

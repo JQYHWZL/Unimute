@@ -1,5 +1,6 @@
 package net.minecraftforge.client;
 
+import dev.unimute.failure.HostCodes;
 import java.util.Collection;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -120,7 +121,7 @@ public class ClientCommandSourceStack extends class_2168 {
      */
     public class_161 getAdvancement(class_2960 id) {
         throw new UnsupportedOperationException(
-                "CLIENT_COMMAND_SOURCE_UNIMPLEMENTED: ClientCommandSourceStack#getAdvancement(" + id
+                HostCodes.CLIENT_COMMAND_SOURCE_UNIMPLEMENTED + ": ClientCommandSourceStack#getAdvancement(" + id
                         + ") —— 需要 ClientAdvancements 那条链，本仓未核过其成员名，不返回 null 冒充「查不到」");
     }
 

@@ -19,8 +19,14 @@ import java.util.Optional;
  */
 public enum SplashStep {
 
-    /** 我们解析启动器给的命令行。 */
-    ARGUMENTS("读取启动参数", "reading launch arguments", "", ""),
+    /**
+     * 我们解析启动器给的命令行。
+     *
+     * <p><b>证据是那一行 {@code UNIMUTE_ARGS}，不是「窗口建好了」</b>：此前这一格在窗口构造完就被无条件
+     * 记成已确认，于是玩家看到的 {@code 1/7} 是白送的一格——它不代表任何工作完成，却与被卡死在第一步
+     * 的情形长得一模一样。现在它和别的格子一样，只认自己那一行可核对的输出。
+     */
+    ARGUMENTS("读取启动参数", "reading launch arguments", "UNIMUTE_ARGS gameArgs=", ""),
     /** 宿主读完客户端字节与库字节，建出注入用的类表。 */
     CLASS_TABLE("读取库与类表", "reading libraries and class table", "injection-class-table", ""),
     /** 字节码改写落地。 */
