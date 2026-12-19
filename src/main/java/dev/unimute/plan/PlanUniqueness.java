@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -31,6 +32,14 @@ import java.util.TreeSet;
  *       逐条写进台账即可。</li>
  * </ol>
  *
+ * <h2>空事实表不是「干净」，是「没收上来」</h2>
+ *
+ * <p>第二档的输入（{@link RegistrationFact}）在被调方手里可能是一张空表。空表与「收集过了、一个 id 都没撞」
+ * 在旧写法里都长成同一个 {@link Applied}，于是报表上「这一档判过了」与「这一档从没判过」一模一样——
+ * 这正是静默错误清单里的第一类假动作。所以第二档的采集结果必须作为 {@link FactSheet} 显式交上来，
+ * 台账第一行永远是 {@code uniqueness.facts=<n> state=collected|not-collected}：
+ * <b>空表只能得出 {@code not-collected}，不许被读成 pass</b>。
+ *
  * <p>注入落点等价那一档**不在这里**：它要读注入方法的指令序列，与注入层共用归一化判据，
  * 由注入侧那条线（A4）产出；本类不猜它，也不替它下结论。
  *
@@ -46,13 +55,68 @@ public final class PlanUniqueness {
     }
 
     /**
+     * 这一次「注册事实」的采集结果：**表里有什么**与**这张表这次到底有没有被填过**是两件事。
+     *
+     * @param facts     该制品各单元声称的注册事实（采集不到时为空）
+     * @param units     该制品展开出的单元数（用来分辨「一个单元都没展开」与「单元都在、只是没事实」）
+     * @param sitesSeen 计划期在制品字节里看见的注册站点数（只做计数：站点不带标识符，见 {@link #notCollected}）
+     * @param reason    采集不到的原因（给人读的一句话；采集成功时为空串）
+     */
+    public record FactSheet(List<RegistrationFact> facts, int units, int sitesSeen, String reason) {
+
+        public FactSheet {
+            facts = List.copyOf(Objects.requireNonNull(facts, "factSheet.facts"));
+            Objects.requireNonNull(reason, "factSheet.reason");
+            if (units < 0 || sitesSeen < 0) {
+                throw new IllegalArgumentException(
+                        "factSheet 的计数不得为负: units=" + units + " sitesSeen=" + sitesSeen);
+            }
+            if (facts.isEmpty() && reason.isBlank()) {
+                // 空表必须带理由：一个没有理由的空表在报表里与「判过了、结果干净」无法区分。
+                throw new IllegalArgumentException("空事实表必须写明采集不到的原因");
+            }
+        }
+
+        /** 采集到了事实。 */
+        public static FactSheet collected(List<RegistrationFact> facts, int units, int sitesSeen) {
+            if (facts.isEmpty()) {
+                throw new IllegalArgumentException("collected 不许用来表示空表：空表是 not-collected");
+            }
+            return new FactSheet(facts, units, sitesSeen, "");
+        }
+
+        /** 没采集到事实（不是「采集到 0 条」）：{@code reason} 说清为什么。 */
+        public static FactSheet notCollected(int units, int sitesSeen, String reason) {
+            return new FactSheet(List.of(), units, sitesSeen, reason);
+        }
+
+        /** 这一档这一次判过没有。 */
+        public boolean collected() {
+            return !facts.isEmpty();
+        }
+
+        /** 摘要里的状态词，只有两个取值。 */
+        public String state() {
+            return collected() ? "collected" : "not-collected";
+        }
+
+        /** 台账第一行：数量 + 状态 + 站点数 + 理由，四样同处一行，读的人不必去别处拼。 */
+        public String line() {
+            return LEDGER_FACTS + facts.size() + " state=" + state() + " units=" + units + " sites=" + sitesSeen
+                    + " reason=" + (collected() ? "-" : reason);
+        }
+    }
+
+    /**
      * 唯一性成立：{@code owners} 是「一份字节一个主人」之后的清单，{@code idOwners} 是「一个注册项 id 一个主人」。
      *
      * @param owners   字节层面的主人：单元标识 → 它独有的类清单（同字节的其余单元不在其中）
      * @param idOwners 注册项槽键 → 拥有它的单元标识
      * @param ledger   逐条台账（排序固定）
+     * @param facts    注册事实那一档的采集结果：{@code facts.collected()==false} 时这一档**没判过**
      */
-    public record Applied(Map<String, List<String>> owners, Map<String, String> idOwners, List<String> ledger)
+    public record Applied(
+            Map<String, List<String>> owners, Map<String, String> idOwners, List<String> ledger, FactSheet facts)
             implements Outcome {
         public Applied {
             Map<String, List<String>> ownerCopy = new LinkedHashMap<>();
@@ -60,6 +124,7 @@ public final class PlanUniqueness {
             owners = Map.copyOf(ownerCopy);
             idOwners = Map.copyOf(idOwners);
             ledger = List.copyOf(ledger);
+            Objects.requireNonNull(facts, "applied.facts");
         }
 
         /** 存活单元（字节层面的主人），按单元标识排序。 */
@@ -84,6 +149,12 @@ public final class PlanUniqueness {
     /** 台账行首：这一份声明没有点名任何类，因此没有可比的代码事实（不是「比过了、相同」）。 */
     public static final String LEDGER_NO_UNIT_CODE = "NO_UNIT_CODE";
 
+    /**
+     * 台账行首：注册事实这一档本次的采集读数。**每一次都必须有这一行**——它是「这一档判没判过」的唯一凭据，
+     * 缺了它就只剩一个没有行首的静默通过。
+     */
+    public static final String LEDGER_FACTS = "uniqueness.facts=";
+
     private PlanUniqueness() {}
 
     /**
@@ -91,13 +162,16 @@ public final class PlanUniqueness {
      *
      * @param artifact 制品文件名（只用于拒绝记录里的主语）
      * @param units    该制品展开出的单元及其代码事实
-     * @param facts    该制品各单元声称的注册事实（可以为空：没声明注册的制品不因此被拒）
+     * @param facts    该制品各单元声称的注册事实——**采集结果**，不是裸清单：空表只能表示「没收上来」
      */
-    public static Outcome apply(String artifact, List<UnitCode> units, List<RegistrationFact> facts) {
+    public static Outcome apply(String artifact, List<UnitCode> units, FactSheet facts) {
+        Objects.requireNonNull(facts, "facts");
         List<String> ledger = new ArrayList<>();
         Map<String, List<String>> owners = byteOwners(units, ledger);
-        Map<String, List<RegistrationFact>> bySlot = bySlot(facts);
+        Map<String, List<RegistrationFact>> bySlot = bySlot(facts.facts());
         Optional<LoadRefusal> twice = idDeclaredTwice(artifact, bySlot);
+        // 采集读数先落：拒绝分支同样要带着它出去——否则「这一档没判过」在拒绝路径上又消失了。
+        ledger.add(facts.line());
         if (twice.isPresent()) {
             return new Refused(twice.get(), ledger);
         }
@@ -110,7 +184,20 @@ public final class PlanUniqueness {
                     + " owner=" + only.unitId()
                     + " source=" + only.sourceRef());
         }
-        return new Applied(owners, idOwners, ledger);
+        return new Applied(owners, idOwners, ledger, facts);
+    }
+
+    /**
+     * 裸清单入口：非空即 {@code collected}，空表按 {@code not-collected} 记账。
+     *
+     * <p>它存在的理由只有一个：调用方手上确实只有一张清单（例如只关心字节归一的场合）。
+     * 空表在这里**不会**被折成「干净」——{@link FactSheet#notCollected} 会带着理由进台账。
+     */
+    public static Outcome apply(String artifact, List<UnitCode> units, List<RegistrationFact> facts) {
+        Objects.requireNonNull(facts, "facts");
+        return apply(artifact, units, facts.isEmpty()
+                ? FactSheet.notCollected(units.size(), 0, "调用方给的是空事实表：本次没有任何注册事实参与判重")
+                : FactSheet.collected(facts, units.size(), facts.size()));
     }
 
     /**
