@@ -23,7 +23,7 @@ public class ConfiguredModel {
     public final int rotationY;
     public final boolean uvLock;
 
-    private ConfiguredModel(ModelFile model, int rotationX, int rotationY, boolean uvLock) {
+    public ConfiguredModel(ModelFile model, int rotationX, int rotationY, boolean uvLock) {
         this.model = model;
         this.rotationX = rotationX;
         this.rotationY = rotationY;
@@ -81,7 +81,7 @@ public class ConfiguredModel {
         private ConfiguredModel lastBuilt;
 
         /** 独立模型的建造器（{@code ConfiguredModel.builder()} 那条路）。 */
-        public Builder() {
+        Builder() {
             this.multipart = null;
         }
 

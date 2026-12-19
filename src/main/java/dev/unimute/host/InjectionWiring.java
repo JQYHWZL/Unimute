@@ -209,7 +209,8 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.PlayerInteractHook",
             "dev.unimute.host.builtin.PackRepositoryHook",
             "dev.unimute.host.builtin.ModelBakeryHook",
-            "dev.unimute.host.builtin.BootstrapHook");
+            "dev.unimute.host.builtin.BootstrapHook",
+            "dev.unimute.host.builtin.CommandRegisterHook");
 
     /** 入口点触发点的注入源：它的落地状态决定走 ② 钩子还是 ① 兜底。 */
     private static final String BOOTSTRAP_HOOK_CLASS = "dev.unimute.host.builtin.BootstrapHook";
