@@ -134,6 +134,11 @@ public final class CodeLabels {
                 "去掉其中一个制品，或换成不抢同一插槽的版本；抢同一个插槽的两个制品见证据段。",
                 "CLS-001"));
         register(map, new Label(
+                Refusals.ACCESS_TRANSFORMER_FINAL_CONFLICT, Owner.MOD_CONFLICT,
+                "有两个模组对游戏里同一个成员提出了相反的 final 要求，游戏没办法同时满足它们。去掉其中一个再启动。",
+                "去掉其中一个制品，或换成不要求相反 final 的版本；两条规则的来源见证据段。",
+                "CLS-022"));
+        register(map, new Label(
                 Refusals.PROVIDES_IMPERSONATES, Owner.MOD_CONFLICT,
                 "这个模组声称自己是另一个模组，会和真正的那个冲突。去掉其中一个再启动。",
                 "去掉声称方或被冒充方其中之一；两边 id 见证据段。",

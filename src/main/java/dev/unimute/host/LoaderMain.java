@@ -261,6 +261,26 @@ public final class LoaderMain {
     }
 
     /**
+     * 一条已经算好的拒绝记录 → 判决行 + 汇总，退出码 {@value #EXIT_REFUSED}。
+     *
+     * <p>名字取 {@code refuse} 是刻意的：它就在静态检查认的失败汇名单里，所以在 catch 里调它是合法出路；
+     * 换个名字（{@code reportFailure} 之类）会被判成第二个失败汇——三次真实事故都出在那个形态上。
+     */
+    private static int refuse(LoadRefusal refusal, PrintStream out) {
+        out.println("REFUSED");
+        out.println("refusal " + refusal);
+        RefusalTally tally = RefusalTally.of(List.of(refusal));
+        Map<RefusalTally.Bucket, Integer> byBucket = tally.byBucket();
+        out.println("tally CAPABILITY_GAP=" + byBucket.get(RefusalTally.Bucket.CAPABILITY_GAP)
+                + " LOADER_SELF_DEFECT=" + byBucket.get(RefusalTally.Bucket.LOADER_SELF_DEFECT)
+                + " LOADER_DEFECT=" + byBucket.get(RefusalTally.Bucket.LOADER_DEFECT)
+                + " MOD_DEFECT=" + byBucket.get(RefusalTally.Bucket.MOD_DEFECT)
+                + " MOD_CONFLICT=" + byBucket.get(RefusalTally.Bucket.MOD_CONFLICT)
+                + " total=" + tally.total());
+        return EXIT_REFUSED;
+    }
+
+    /**
      * 制品在装载过程中消失：退出码仍是 {@value #EXIT_ERROR}（没有可造的计划，这是环境故障而不是判决），
      * 但这一行必须说清「是谁消失了」与「为什么不是我们的错」。
      *
@@ -1792,10 +1812,16 @@ public final class LoaderMain {
         // 所以在这里装配（此时制品清单已齐），由 HostClassLoader 在定义原版类时应用。
         // 制品自己的 AT 由 parse 逐件读（含 JiJ 嵌套 jar）；Forge 那 468 条 widening 是**我们自己的数据资产**，
         // 随加载器发布在 classpath 上（dev/unimute/host/at/），不读玩家磁盘上的 forge-*-universal.jar。
-        dev.unimute.inject.at.AccessTransformerEngine.install(mappings,
-                new java.util.ArrayList<>(new java.util.LinkedHashSet<>(jarsByFileName.values())),
-                hostIndex.hostView().internalNames(),
-                dev.unimute.inject.at.AccessTransformerEngine.versionKey());
+        try {
+            dev.unimute.inject.at.AccessTransformerEngine.install(mappings,
+                    new java.util.ArrayList<>(new java.util.LinkedHashSet<>(jarsByFileName.values())),
+                    hostIndex.hostView().internalNames(),
+                    dev.unimute.inject.at.AccessTransformerEngine.versionKey());
+        } catch (dev.unimute.inject.at.AccessTransformerConflict conflict) {
+            // 两件制品的 AT 对同一个成员要求相反的 final：没有能同时满足两边的终态，冲突类、当场停。
+            // 走判决路径（REFUSED + 拒绝行），不走崩溃诊断——它是冲突，不是我们崩了。
+            return refuse(conflict.refusal(), out);
+        }
         // access 位白名单：与 AT 同一个时机（任何原版类被定义之前）。
         ClassTransforms.install();
         // 往原版类里补成员：与接缝同一个装配点、同一个时机（任何原版类被定义之前）。
