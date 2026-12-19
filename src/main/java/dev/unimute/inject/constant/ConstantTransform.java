@@ -303,8 +303,11 @@ public final class ConstantTransform {
         replacement.add(copy(constant));
         appendCaptured(replacement, params, 1, targetArgs, targetStatic);
         replacement.add(invocation(handler));
-        coercion.castDescriptor().ifPresent(descriptor ->
-                replacement.add(new TypeInsnNode(Opcodes.CHECKCAST, Type.getType(descriptor).getInternalName())));
+        // 处理器返回类型与常量类型不一致时的转换（同型时为空）：之前这里只会补 CHECKCAST，
+        // 宽度差（int 处理器改 long 常量）会留下缺 I2L 的坏字节码。
+        MethodNode conversion = new MethodNode();
+        coercion.conversion().emit(conversion);
+        replacement.add(conversion.instructions);
         method.instructions.insert(constant, replacement);
         method.instructions.remove(constant);
         return null;

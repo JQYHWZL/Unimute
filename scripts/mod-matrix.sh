@@ -33,7 +33,7 @@ command -v "$PY" >/dev/null 2>&1 || PY=python3
 command -v "$PY" >/dev/null 2>&1 || { echo "MATRIX_USAGE kind=no-python" >&2; exit 2; }
 
 GROUP=""; SEED=""; SANDBOX="$REPO/.sandbox"; OUT="$REPO/matrix"
-MANIFEST="$REPO/scripts/corpus-1201.tsv"; COUNT=20; TIMEOUT=600; WORLD=unimute-matrix
+MANIFEST=""; COUNT=20; TIMEOUT=600; WORLD=unimute-matrix; MC_VERSION_AXIS=1.20.1
 ENTRY_JAR=""; TOOLS_DIR=""; MOD_MAPPINGS=""; ARTIFACT_NOTE=""
 PREPARE=0; LAUNCH=1; DISTINCT=1; MC_VERSION=1.20.1
 
@@ -45,7 +45,9 @@ usage() {
   --entry-jar <jar>    被测产物（入口 jar）。不给就 --no-launch。
   --sandbox <dir>      沙箱根目录（默认 <repo>/.sandbox）
   --out <dir>          结论与日志目录（默认 <repo>/matrix）
-  --manifest <tsv>     清单（默认 scripts/corpus-1201.tsv）
+  --mc-version <ver>   本组样本所属 MC 版本（默认 1.20.1）。清单默认取 scripts/corpus-<ver 去点号>.tsv，
+                       例如 1.21.1 → scripts/corpus-1211.tsv；取不到就失败，不拿别的版本顶。
+  --manifest <tsv>     清单（默认按 --mc-version 推导）
   --count N            每组件数（默认 20）
   --timeout <秒>       客户端上限（默认 600）
   --world <名字>       --quickPlaySingleplayer 用的世界名（默认 unimute-matrix）
@@ -67,6 +69,7 @@ while [ $# -gt 0 ]; do
         --sandbox) SANDBOX=${2:-}; shift 2 ;;
         --out) OUT=${2:-}; shift 2 ;;
         --manifest) MANIFEST=${2:-}; shift 2 ;;
+        --mc-version) MC_VERSION_AXIS=${2:-}; shift 2 ;;
         --count) COUNT=${2:-}; shift 2 ;;
         --timeout) TIMEOUT=${2:-}; shift 2 ;;
         --world) WORLD=${2:-}; shift 2 ;;
@@ -91,7 +94,12 @@ OUT=$(native "$OUT")
 [ -n "$TOOLS_DIR" ] && TOOLS_DIR=$(native "$TOOLS_DIR")
 [ -n "$MOD_MAPPINGS" ] && MOD_MAPPINGS=$(native "$MOD_MAPPINGS")
 
-[ -f "$MANIFEST" ] || { echo "MATRIX_USAGE kind=no-manifest path=$MANIFEST" >&2; exit 2; }
+if [ -z "$MANIFEST" ]; then
+    MANIFEST="$REPO/scripts/corpus-$(printf '%s' "$MC_VERSION_AXIS" | tr -d '.').tsv"
+fi
+# 沙箱里的原版也要跟着版本轴走：拿 1.20.1 的客户端去装 1.21.1 的制品，测的就不是制品了。
+MC_VERSION="$MC_VERSION_AXIS"
+[ -f "$MANIFEST" ] || { echo "MATRIX_USAGE kind=no-manifest mc=$MC_VERSION_AXIS path=$MANIFEST（该版本没有钉住的清单；先用 scripts/mod-matrix-manifest.py 生成，不许拿别的版本顶）" >&2; exit 2; }
 if [ "$LAUNCH" = "1" ]; then
     [ -n "$ENTRY_JAR" ] || { echo "MATRIX_USAGE kind=no-entry-jar（要启动就必须点名被测产物；现场自打 jar 不在本脚本的选项里）" >&2; exit 2; }
     [ -f "$ENTRY_JAR" ] || { echo "MATRIX_USAGE kind=entry-jar-missing path=$ENTRY_JAR" >&2; exit 2; }
@@ -140,16 +148,16 @@ fi
 # 而结论上完全看不出来（模组列表是数出来的，不是点出来的）。
 rm -rf "$SANDBOX/run/mods"
 mkdir -p "$SANDBOX/run/mods"
-echo "MATRIX_FETCH_BEGIN group=$GROUP seed=$SEED count=$COUNT distinct=$DISTINCT manifest=$MANIFEST"
+echo "MATRIX_FETCH_BEGIN group=$GROUP seed=$SEED count=$COUNT distinct=$DISTINCT mc=$MC_VERSION_AXIS manifest=$MANIFEST"
 distinct_arg=()
 [ "$DISTINCT" = "1" ] && distinct_arg=(--distinct-mods)
 "$PY" scripts/mod-matrix-fetch.py --manifest "$MANIFEST" --group "$GROUP" --seed "$SEED" \
     --count "$COUNT" --out "$SANDBOX/run/mods" --report "$FETCH_REPORT" \
-    --cache "$SANDBOX/mod-cache" "${distinct_arg[@]}"
+    --cache "$SANDBOX/mod-cache" --mc-version "$MC_VERSION_AXIS" "${distinct_arg[@]}"
 fetch_status=$?
 echo "MATRIX_FETCH_END status=$fetch_status"
 
-JUDGE_ARGS=(--log "$LOG" --out "$GROUP_JSON" --group "$GROUP" --seed "$SEED" --fetch-report "$FETCH_REPORT")
+JUDGE_ARGS=(--log "$LOG" --out "$GROUP_JSON" --group "$GROUP" --seed "$SEED" --fetch-report "$FETCH_REPORT" --mc-version "$MC_VERSION_AXIS")
 [ -n "$ARTIFACT_NOTE" ] && JUDGE_ARGS+=(--artifact "$ARTIFACT_NOTE")
 
 if [ ! -f "$FETCH_REPORT" ]; then
@@ -179,10 +187,34 @@ started_at=$(date +%s)
 UNIMUTE_MAPPINGS="$MAPPINGS_TABLE" \
     bash scripts/sandbox-run.sh --sandbox "$SANDBOX" --timeout "$TIMEOUT" --log "$LOG" \
         --entry-jar "$ENTRY_JAR" --quickplay "$WORLD" \
-        --mod-mappings "$MOD_MAPPINGS" > "$OUT/logs/$GROUP.sandbox.txt" 2>&1
+        --mod-mappings "$MOD_MAPPINGS" > "$OUT/logs/$GROUP.sandbox.txt" 2>&1 &
+launch_pid=$!
+
+# 带码拒绝之后客户端并不退出——它把失败页摆出来等窗口关掉，headless 下一直挂到 `--timeout`。
+# 实测 900s 与 1800s 两种上限里，被拒的组都把整个预算烧完，而判决在头一两分钟就写进日志了。
+# 所以这里做「判决一出现就收工」：等到第一行判决（拒绝 / 未捕获异常 / 沙箱判决行），再给 60 秒收拾，
+# 还在跑就结束它。**判定仍只看日志**，提前结束不会伪造结论，只是不再为一张没人看的失败页付费。
+GRACE=60
+stop_reason=child-exit
+while kill -0 "$launch_pid" 2>/dev/null; do
+    if grep -aqE 'UNIMUTE_LAUNCH_REFUSED code=|Exception in thread "main"|SANDBOX_VERDICT verdict=' "$LOG" 2>/dev/null; then
+        deadline=$(( $(date +%s) + GRACE ))
+        while kill -0 "$launch_pid" 2>/dev/null && [ "$(date +%s)" -lt "$deadline" ]; do sleep 3; done
+        if kill -0 "$launch_pid" 2>/dev/null; then
+            stop_reason=early-stop
+            kill -TERM "$launch_pid" 2>/dev/null
+            sleep 5
+            kill -KILL "$launch_pid" 2>/dev/null
+            pkill -f "dev.unimute.boot.UnimuteEntry" 2>/dev/null
+        fi
+        break
+    fi
+    sleep 5
+done
+wait "$launch_pid" 2>/dev/null
 launch_status=$?
 elapsed=$(( $(date +%s) - started_at ))
-echo "MATRIX_LAUNCH_END group=$GROUP exit=$launch_status elapsed=${elapsed}s"
+echo "MATRIX_LAUNCH_END group=$GROUP exit=$launch_status elapsed=${elapsed}s stop=$stop_reason"
 
 # ---------------------------------------------------------------- 判定
 "$PY" scripts/mod-matrix-judge.py "${JUDGE_ARGS[@]}" --elapsed "$elapsed" --exit-code "$launch_status"

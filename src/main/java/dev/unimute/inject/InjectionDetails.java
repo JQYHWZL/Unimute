@@ -47,7 +47,7 @@ public final class InjectionDetails {
                     NOT_APPLICABLE_SUBJECT,
                     LoadReport.StepStatus.NOT_APPLICABLE,
                     null,
-                    "本制品没有声明任何 mixin 配置，注入这一维对它不适用（不是「我们没观察到」，是「没有可观察的」）"));
+                    "本制品没有声明任何 mixin 配置，注入这一维对它不适用（不是「加载器没观察到」，是「没有可观察的」）"));
         }
         return of(outcome);
     }
@@ -94,16 +94,17 @@ public final class InjectionDetails {
             throw new IllegalStateException("台账里的拒绝没有码：" + entry.targetClass() + "#" + entry.targetMember()
                     + " 由 " + entry.mixinClass() + " 声明；没码的拒绝在报表里会落进「其它」");
         }
+        String unregistered = "";
         if (status.negative() && !LedgerCodes.isRegistered(code)) {
-            // 没登记的码在按码聚合里同样落进「其它」，后果与没码一样——一条真实的放弃就此消失。
-            // 这里抛而不是补一条日志：报表是交付物，交付物里出现一个我们不认识的码，说明产出点与登记表已经分叉，
-            // 那个分叉迟早会让另一条统计对不上，越早炸越便宜。
-            throw new IllegalStateException("台账里的拒绝带着未登记的码：" + code + "（" + entry.targetClass() + "#"
-                    + entry.targetMember() + " 由 " + entry.mixinClass() + " 声明）；"
-                    + "登记表里没有它，报表按码聚合时这一条会被算进「其它」");
+            // **不抛**：这里抛会把「一条注入的账没登记」放大成「整份 unimute-report.json 退化成每件制品
+            // 一行 INTERNAL_DEFECT」——同轮所有制品的判决一起消失，局部错赔上全局（真事故：
+            // INJECT_LOCALS_FAIL_EXCEPTION 未登记时就是这样）。改成带原码降级 + 留一行痕：
+            // 报表里这一条仍然带原码，看得出「哪个码没登记」，聚合时也还能按原码找到它。
+            unregistered = "（未登记的码 " + code + "：产出点与码表已经分叉，先补 LedgerCodes 再谈按码聚合）";
         }
         return new LoadReport.Detail(
-                LoadReport.Kind.INJECTION, subject(entry), status, code, reason(entry));
+                LoadReport.Kind.INJECTION, subject(entry), status, code,
+                unregistered.isEmpty() ? reason(entry) : reason(entry) + unregistered);
     }
 
     private static String subject(InjectionEngine.LedgerEntry entry) {

@@ -32,9 +32,11 @@ class ModConfigCodesFamilyTest {
     void theTwoRefusalCodesAreRegisteredRefusalsWithLabels() {
         assertTrue(Refusals.declaredCodes().contains(PARSE_BROKEN), "拒绝码必须在 Refusals 里登记：" + PARSE_BROKEN);
         assertTrue(Refusals.declaredCodes().contains(LOAD_FAILED), "拒绝码必须在 Refusals 里登记：" + LOAD_FAILED);
-        assertEquals(CodeLabels.Owner.MOD_DEFECT, CodeLabels.require(PARSE_BROKEN).owner(),
+        assertEquals(java.util.Optional.of(CodeLabels.Owner.MOD_DEFECT),
+                CodeLabels.require(PARSE_BROKEN).owner(),
                 "归因是过渡处置：Owner 目前没有「玩家/整合包手改坏」这一档，暂记 MOD_DEFECT");
-        assertEquals(CodeLabels.Owner.MOD_DEFECT, CodeLabels.require(LOAD_FAILED).owner());
+        assertEquals(java.util.Optional.of(CodeLabels.Owner.MOD_DEFECT),
+                CodeLabels.require(LOAD_FAILED).owner());
     }
 
     /**

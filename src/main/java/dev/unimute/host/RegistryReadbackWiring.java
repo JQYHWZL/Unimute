@@ -130,7 +130,7 @@ final class RegistryReadbackWiring {
                 slot + "|registry-readback",
                 source,
                 "注册表读不回来（" + why + "）：本次读回缺席，"
-                        + "于是「这次没有新增」这句话不成立——那是我们没读到，不是模组没注册");
+                        + "于是「这次没有新增」这句话不成立——那是加载器没读到，不是模组没注册");
     }
 
     /**
@@ -216,7 +216,7 @@ final class RegistryReadbackWiring {
                     landed.modId(),
                     entry.getKey(),
                     landed.identifier(),
-                    "台账记了这条注册但注册表里没有它：我们做了却没落地（静默少做），不是模组的问题"));
+                    "台账记了这条注册但注册表里没有它：加载器做了却没落地（静默少做），不是模组的问题"));
         }
         for (Map.Entry<String, HostRegistry.Registration> entry : new TreeMap<>(observed).entrySet()) {
             if (byKey.containsKey(entry.getKey())) {
@@ -229,7 +229,7 @@ final class RegistryReadbackWiring {
                     registration.modId(),
                     entry.getKey(),
                     registration.identifier(),
-                    "注册表里多出这条注册，但我们的桥没看见这次调用：覆盖面缺口（我们的债），不是模组写错"));
+                    "注册表里多出这条注册，但加载器的桥没看见这次调用：覆盖面缺口（加载器的债），不是模组写错"));
         }
         return new Reconciliation(List.copyOf(ledgerOnly), List.copyOf(readbackOnly), gaps, ledgerOnlyKinds);
     }

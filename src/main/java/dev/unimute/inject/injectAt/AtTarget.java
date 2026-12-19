@@ -17,13 +17,18 @@ import java.util.Optional;
 public record AtTarget(String owner, String name, String descriptor) {
 
     public AtTarget {
-        if (!isInternalName(owner)) {
+        // owner 允许为空：refmap 的**键**有三种形态，其中 `"<init>"` 与 `"<init>()V"` 只给名字、不给 owner。
+        // 空 owner 不是「随便写的名字」——它只由 {@link #parse} 为这两种形态产出；带 owner 的形态仍逐字校验。
+        if (!owner.isEmpty() && !isInternalName(owner)) {
             throw new IllegalArgumentException("atTarget.owner 不是合法的内部类名: " + owner);
         }
         if (!isMemberName(name)) {
             throw new IllegalArgumentException("atTarget.name 不是合法的方法名: " + name);
         }
-        if (!isMethodDescriptor(descriptor)) {
+        // 描述符可以缺席，但只对 {@code <init>}/{@code <clinit>} 成立：构造器注入不需要描述符也成立
+        // （refmap 的**键**就是裸 {@code <init>}，值才带描述符）。普通方法缺席描述符仍按非法拒——
+        // 那是「不知道指的是哪条重载」，与「构造器只有一个名字」是两件事。
+        if (descriptor.isEmpty() ? !isSpecialMethodName(name) : !isMethodDescriptor(descriptor)) {
             throw new IllegalArgumentException("atTarget.descriptor 不是合法的方法描述符: " + descriptor);
         }
     }
@@ -35,22 +40,36 @@ public record AtTarget(String owner, String name, String descriptor) {
      */
     public static Optional<AtTarget> parse(String literal) {
         String text = literal == null ? "" : literal.trim();
-        if (!text.startsWith("L")) {
-            return Optional.empty();
+        // 三种形态都合法（refmap 的键与值各是其中两种）：
+        //   ① {@code "<init>"}                   —— 特殊名，无 owner、无描述符；
+        //   ② {@code "<init>()V"}                —— 特殊名 + 描述符，无 owner；
+        //   ③ {@code "L…;<init>(…)V"}            —— owner + 特殊名 + 描述符。
+        // 判据按形态解析（可选 {@code L…;} 前缀 + 名字 + 可选描述符），**不给 {@code <init>} 开白名单**：
+        // 普通名字仍然要求描述符，特殊名才允许缺席——那是 JVM 的规则，不是我们的特例。
+        String owner = "";
+        String tail = text;
+        if (text.startsWith("L")) {
+            int ownerEnd = text.indexOf(';');
+            if (ownerEnd <= 1) {
+                return Optional.empty();
+            }
+            owner = text.substring(1, ownerEnd);
+            tail = text.substring(ownerEnd + 1);
         }
-        int ownerEnd = text.indexOf(';');
-        if (ownerEnd <= 1) {
-            return Optional.empty();
-        }
-        String owner = text.substring(1, ownerEnd);
-        String tail = text.substring(ownerEnd + 1);
         int parenthesis = tail.indexOf('(');
-        if (parenthesis <= 0) {
+        String name = parenthesis < 0 ? tail : tail.substring(0, parenthesis);
+        String descriptor = parenthesis < 0 ? "" : tail.substring(parenthesis);
+        if (!isMemberName(name)) {
             return Optional.empty();
         }
-        String name = tail.substring(0, parenthesis);
-        String descriptor = tail.substring(parenthesis);
-        if (!isInternalName(owner) || !isMemberName(name) || !isMethodDescriptor(descriptor)) {
+        if (descriptor.isEmpty() ? !isSpecialMethodName(name) : !isMethodDescriptor(descriptor)) {
+            return Optional.empty();
+        }
+        if (!owner.isEmpty() && !isInternalName(owner)) {
+            return Optional.empty();
+        }
+        if (owner.isEmpty() && !isSpecialMethodName(name)) {
+            // 无 owner 的形态只对特殊方法名成立（refmap 的两种键）。`tick()V` 这种是选择器，不是目标。
             return Optional.empty();
         }
         return Optional.of(new AtTarget(owner, name, descriptor));
@@ -58,7 +77,12 @@ public record AtTarget(String owner, String name, String descriptor) {
 
     /** 还原成 {@code at.target} 原文形态，用于拒绝理由与测试断言。 */
     public String describe() {
-        return "L" + owner + ";" + name + descriptor;
+        return owner.isEmpty() ? name + descriptor : "L" + owner + ";" + name + descriptor;
+    }
+
+    /** {@code <init>}/{@code <clinit>}：JVM 里唯二的特殊方法名，可以不带描述符。 */
+    private static boolean isSpecialMethodName(String text) {
+        return "<init>".equals(text) || "<clinit>".equals(text);
     }
 
     private static boolean isInternalName(String text) {
@@ -80,6 +104,11 @@ public record AtTarget(String owner, String name, String descriptor) {
     }
 
     private static boolean memberNameCharacters(String text) {
+        if (text.indexOf('<') >= 0 || text.indexOf('>') >= 0) {
+            // JVMS 4.2.2：方法名里除 `<init>` / `<clinit>` 之外不许出现 `<` `>`。
+            // 原来这一族只在「不是标识符字符」那一支里被放过，于是 `<init>x` 也能过。
+            return isSpecialMethodName(text);
+        }
         boolean identifier = false;
         for (int index = 0; index < text.length(); index++) {
             char character = text.charAt(index);

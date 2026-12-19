@@ -395,7 +395,7 @@ public final class GapLedger {
         }
         // 「降级加载」这个说法不是判决：缺口是债，本件制品按 REFUSED（我方）计、不进通过率分子，
         // 只是默认仍然继续加载、把放弃了什么打出来，{@code --strict} 才中止。
-        return "该声明未承载（我方债：本件按 REFUSED 计，不进通过率分子）：" + item.reason();
+        return "该声明未承载（加载器侧缺口：本件按 REFUSED 计，不进通过率分子）：" + item.reason();
     }
 
     /**

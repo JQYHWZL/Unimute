@@ -123,8 +123,19 @@ public final class ModsButton {
     /** 名字查不到、按形态兜底命中时留的码：兜底成功也要能查到「这次是猜的」。 */
     public static final String MEMBER_BY_SHAPE = "UI_BUTTON_MEMBER_BY_SHAPE";
 
+    /**
+     * 「退到固定带」这条降级路径的标记。
+     *
+     * <p>为什么必须与正常安装不同形：固定带是「读不到屏幕宽高」时的退路，几何与正常路径完全不同
+     * （`x=8`、贴底那一行）。此前它只打 {@code UI_BUTTON_DIMENSIONS_UNRESOLVED} 就继续，日志里剩下的
+     * 一行与成功安装几乎一样——「按钮在哪、为什么在那」读不出来。
+     */
+    private static final String UI_BUTTON_FIXED_BAND =
+            dev.unimute.failure.CapabilityGapCodes.Code.UI_BUTTON_FIXED_BAND.code();
+
     /** 证据要读的一个字段读不出来：那一格标 {@code ?}，装配继续——证据读不出来不该让按钮装不上。 */
-    public static final String FIELD_UNREADABLE = "UI_MODS_FIELD_UNREADABLE";
+    public static final String FIELD_UNREADABLE =
+            dev.unimute.failure.CapabilityGapCodes.Code.UI_MODS_FIELD_UNREADABLE.code();
     /** 控件的文案成员（{@code class_339#getMessage()}，返回 {@code class_2561}）。 */
     private static final String MESSAGE = "method_25369";
 
@@ -135,7 +146,8 @@ public final class ModsButton {
     private static final String PRESS_ACTION = "net.minecraft.class_4185$class_4241";
 
     /** 上一次装过的屏幕实例；同一个实例再来一次就跳过（见 {@code attach()} 里的幂等判据）。 */
-    private static volatile Object installedScreen;
+    /** 本进程是否成功装过一次：用来把「首次装」与「重建后补装」在日志里分开。 */
+    private static volatile boolean installedOnce;
 
     private ModsButton() {}
 
@@ -205,12 +217,18 @@ public final class ModsButton {
         Object screen = fieldValue(client, "field_1755");
         // 幂等：同一个屏幕只装一次。真机日志里这一行几何**打了两遍、坐标完全相同**——
         // 说明 install 被调了两次（同一个 widget 进 children 两次，第二次会盖掉第一次的 z 序/父级）。
-        // 判据放在「拿到屏幕之后」：不同屏幕（返回标题屏、换分辨率重建）仍然各装各的。
-        if (screen == installedScreen) {
-            System.out.println("mods-button skip=already-installed screen=" + screen.getClass().getName());
+        // 幂等判据是「**当前** children 里到底有没有我们那个按钮」，不是「是不是同一个屏幕对象」：
+        // `Screen#init()` 每次重建都会清空 children，而对象引用不变——按对象认会让重建之后走 skip，
+        // 于是按钮消失、Realms 回到整行（实机截图与日志「split=done 却没有按钮」同时成立的那次就是它）。
+        boolean present = hasOurButton(screen);
+        String phase = installPhase(present, installedOnce);
+        System.out.println("mods-button " + phase + " screen=" + screen.getClass().getName()
+                + (present ? " note=当前 children 里已有 Unimute 的按钮，Realms 保持劈分状态" : "")
+                + (!present && installedOnce ? " note=上一次装过，重建后 children 被清空，这次补装并重做 Realms 劈分" : ""));
+        if (present) {
             return;
         }
-        installedScreen = screen;
+        installedOnce = true;
         Class<?> pressActionType = load(host, PRESS_ACTION);
         // 装之前先把目标屏幕与它已有的子控件数记下来：只印我们要装的坐标证明不了按钮进了 children。
         Object before = childrenCount(screen);
@@ -230,14 +248,17 @@ public final class ModsButton {
         // 建完再改坐标就等于「先出版本、再决定放哪」——那种顺序在日志里一定对不上。
         java.util.Optional<Placement> split = realmsButton(screen)
                 .flatMap(realms -> splitRealms(realms, width, height));
-        Geometry geometry = split.map(Placement::geometry)
-                .orElseGet(() -> ownRowGeometry(width, height));
-        String row = split.map(Placement::row).orElse("own-row");
-        String anchor = split.map(Placement::anchor).orElse("row3");
+        // 两种落点走同一个纯函数：`split` 只是「Realms 劈开没有」这一个布尔，
+        // 于是「劈开那一格」与「兜底独占一行」都能在没有真屏幕的用例里逐字断言。
+        Placement placement = split.orElseGet(() -> placementFor(false, width, height));
+        Geometry geometry = placement.geometry();
+        String row = placement.row();
+        String anchor = placement.anchor();
         Object mods = sized(builder(host, pressActionType, MODS_LABEL, ModsButton::openMods),
                 geometry.x(), geometry.y(), geometry.width(), geometry.height());
         invoke(addChild(screen, mods), screen, mods);
         printGeometryReadback(screen, MODS_LABEL, mods);
+        verifyLandedOnScreen(screen, mods, width, height);
         System.out.println("unimute ui mods button x=" + geometry.x() + " y=" + geometry.y()
                 + " w=" + geometry.width() + " h=" + geometry.height()
                 + " screen=" + width + "x" + height + " row=" + row + " anchor=" + anchor
@@ -248,7 +269,7 @@ public final class ModsButton {
     }
 
     /** 一次布局的落点，以及「怎么定的」那两栏：日志里的 {@code row=} / {@code anchor=} 就是它们。 */
-    private record Placement(Geometry geometry, String row, String anchor) {}
+    record Placement(Geometry geometry, String row, String anchor) {}
 
     /**
      * 把原版 Realms 那一行劈成两格：右格给 Realms，左格留给我们的按钮。
@@ -267,9 +288,7 @@ public final class ModsButton {
         if (!written) {
             return java.util.Optional.empty();
         }
-        return java.util.Optional.of(new Placement(
-                new Geometry(screenWidth / 2 + FORGE_ROW_LEFT, y, FORGE_BUTTON_WIDTH, FORGE_BUTTON_HEIGHT),
-                "realms-split", "Realms"));
+        return java.util.Optional.of(placementFor(true, screenWidth, screenHeight));
     }
 
     /**
@@ -278,14 +297,35 @@ public final class ModsButton {
      * <p>只有认不出 Realms 时才走这里；走这里说明我们没有碰任何原版按钮的几何。
      */
     private static Geometry ownRowGeometry(int screenWidth, int screenHeight) {
+        return placementFor(false, screenWidth, screenHeight).geometry();
+    }
+
+    /**
+     * 两种落点的**唯一**算式：劈开 Realms 时占 Realms 那一行的左半格，劈不开时退到 {@code Quit Game}
+     * 下面独占一行。
+     *
+     * <p><b>为什么单独抽出来</b>：这条兜底分支此前在 `src/test` 里 0 命中——只在纸上。
+     * 抽成纯函数之后，「劈开」与「劈不开」两种形态都能在没有真屏幕的用例里逐字断言，
+     * 而产品走的仍是这里（{@code attach()} 调它），不是用例另写一份。
+     *
+     * <p>几何两条都从同一组 Forge 常量算：{@code y = h/4 + 48 + (劈开 ? 48 : 108)}，
+     * {@code x = w/2 - 100}——427×240 上是 (113,156) 与 (113,216)。
+     *
+     * @param realmsSplit Realms 那一格有没有真的写进去（{@code splitRealms} 的返回值）
+     */
+    static Placement placementFor(boolean realmsSplit, int screenWidth, int screenHeight) {
         if (screenWidth <= 0 || screenHeight <= 0) {
             throw new IllegalArgumentException("屏幕宽高必须为正：width=" + screenWidth + " height=" + screenHeight);
         }
-        return new Geometry(
-                screenWidth / 2 + FORGE_ROW_LEFT,
-                screenHeight / 4 + FORGE_ROW_DOWN + OWN_ROW_DOWN,
-                FORGE_BUTTON_WIDTH,
-                FORGE_BUTTON_HEIGHT);
+        int rowY = screenHeight / 4 + FORGE_ROW_DOWN + FORGE_ROW_DOWN;
+        // 兜底那一行要**夹在屏内**：247×240 这类缩放下 `rowY + 108` 会到 264，底部 284 直接掉出屏幕——
+        // 「按钮装了、children 也涨了、玩家什么也没看见」。夹到贴底仍在屏内，且仍在 Quit 那一行下面。
+        int lowest = screenHeight - FORGE_BUTTON_HEIGHT;
+        int y = realmsSplit ? rowY : Math.min(rowY + OWN_ROW_DOWN, lowest);
+        return new Placement(
+                new Geometry(screenWidth / 2 + FORGE_ROW_LEFT, y, FORGE_BUTTON_WIDTH, FORGE_BUTTON_HEIGHT),
+                realmsSplit ? "realms-split" : "own-row",
+                realmsSplit ? "Realms" : "row3");
     }
 
     /**
@@ -309,6 +349,36 @@ public final class ModsButton {
             refuseUnreadable(TEXT + " 上没有 getString()，认不出 Realms 按钮：" + absent);
             return java.util.Optional.empty();
         }
+    }
+
+    /**
+     * 这一次 `install()` 属于哪一档——**纯函数**，三种结局互斥，日志与用例读同一份。
+     *
+     * <p>三档是这一整族缺陷的判据：`skip=present`（当前 children 里已经有，什么都不用做）/
+     * `reinstalled after re-init`（上次装过、这次 children 里没了，说明 `init()` 重建清空过）/
+     * `installed`（第一次）。**旧的 `skip=already-installed` 按屏幕对象判，会把第二档误报成第一档**，
+     * 于是按钮消失而日志说「已装」。
+     */
+    static String installPhase(boolean present, boolean installedOnce) {
+        return present ? "skip=present" : (installedOnce ? "reinstalled after re-init" : "installed");
+    }
+
+    /**
+     * 当前屏幕的子控件里有没有我们那个 Mods 按钮（按文案认）。
+     *
+     * <p>为什么按文案而不是按屏幕对象：{@code Screen#init()} 重建时会清空 children，对象引用不变，
+     * 于是「同一个对象」既可能是装好的、也可能是刚被清空的。只有「在这一份 children 里找得到」才等价于
+     * 「玩家看得见」。
+     */
+    private static boolean hasOurButton(Object screen) {
+        Class<?> textType = load(HostLoaderHandle.get(), TEXT);
+        return stringMethod(textType)
+                .flatMap(getString -> childrenOf(screen)
+                        .map(children -> children.stream()
+                                .anyMatch(widget -> labelOf(widget, textType, getString)
+                                        .map(label -> label.equals(MODS_LABEL))
+                                        .orElse(false))))
+                .orElse(false);
     }
 
     /** 子控件里第一个文案含 {@code Realms} 的那一个。 */
@@ -473,6 +543,8 @@ public final class ModsButton {
             java.util.OptionalInt screenWidth, java.util.OptionalInt screenHeight) {
         int fallbackWidth = screenWidth.orElse(DEFAULT_SCREEN_WIDTH);
         int fallbackHeight = screenHeight.orElse(DEFAULT_SCREEN_HEIGHT);
+        System.out.println(UI_BUTTON_FIXED_BAND + ": 退到固定带（读不到屏幕宽高，几何与正常安装不同）screen="
+                + screen.getClass().getName());
         System.out.println(HostCodes.UI_BUTTON_DIMENSIONS_UNRESOLVED + ": " + screen.getClass().getName()
                 + " 上读不到 width=" + SCREEN_WIDTH_FIELD + " / height=" + SCREEN_HEIGHT_FIELD
                 + "（实际 width=" + (screenWidth.isPresent() ? "measured" : "missing")
@@ -502,6 +574,35 @@ public final class ModsButton {
      */
     // 名字不叫 report：SC008 只许 reportDefect 作为「记码 + 印一行」的汇名，别的名字一出现就是第二个入口，
     // 重写时必然分叉。这里只回读并打印几何，不落码，所以叫回读。
+    /**
+     * 装完后的**回读断言**：从按钮自己身上读回来的几何必须在屏内。
+     *
+     * <p>为什么不能只信入参：入参是我们想放的位置，回读是它真的被放在了哪。`addChild` 之后控件归属
+     * 目标屏幕，任何一步（父级布局、控件自带的最小尺寸）都可能把它挪出去——那正是「装了但看不见」的形态。
+     * 判据取「整块在 0..宽 / 0..高 之内」，越界就打 {@code UI_BUTTON_BUILD_FAILED} 并写明实际矩形，
+     * **不许静默成功**。
+     */
+    private static void verifyLandedOnScreen(Object screen, Object button, int width, int height) {
+        Object x = geometry(button, X_FIELD);
+        Object y = geometry(button, Y_FIELD);
+        Object w = geometry(button, WIDTH_FIELD);
+        Object h = geometry(button, HEIGHT_FIELD);
+        if (!(x instanceof Integer ix) || !(y instanceof Integer iy)
+                || !(w instanceof Integer iw) || !(h instanceof Integer ih)) {
+            System.out.println(HostCodes.UI_BUTTON_BUILD_FAILED + ": 回读几何不是整数，无法判在屏内 screen="
+                    + screen.getClass().getName() + " x=" + x + " y=" + y + " w=" + w + " h=" + h);
+            return;
+        }
+        boolean inside = ix >= 0 && iy >= 0 && ix + iw <= width && iy + ih <= height;
+        System.out.println("unimute ui button inside=" + inside + " rect=" + ix + "," + iy + "," + iw + "x" + ih
+                + " screen=" + width + "x" + height);
+        if (!inside) {
+            System.out.println(HostCodes.UI_BUTTON_BUILD_FAILED + ": 按钮回读矩形落在屏幕外 rect="
+                    + ix + "," + iy + "," + iw + "x" + ih + " screen=" + width + "x" + height
+                    + "——这就是「装了但看不见」，不许当成功");
+        }
+    }
+
     private static void printGeometryReadback(Object screen, String label, Object button) {
         // 打的是四个几何字段本身：x=22760、y=22761、w=22758、h=22759（见 X_FIELD 那段的字节码依据）。
         // 此前这里把 22758/22759 写成 x/y，于是「120x20 的按钮」在日志里读起来像「x=120 y=20」——

@@ -26,15 +26,15 @@ import org.spongepowered.asm.mixin.injection.struct.Target;
 public abstract class Injector {
 
     /** 上游: 这条注入器所属的注入信息。 */
-    protected final InjectionInfo info;
+    protected InjectionInfo info;
 
     /** 上游: 本次写入的目标方法。 */
     protected Target target;
 
     /** 上游: 注入器作为处理器的方法节点。 */
-    protected MethodNode methodNode;
+    protected final MethodNode methodNode;
 
-    protected Injector(InjectionInfo info, String methodName) {
+    public Injector(InjectionInfo info, String methodName) {
         this.info = info;
         throw unimplemented("Injector(InjectionInfo, String)",
                 "注入器构造要解析处理器方法并建立写入上下文");
@@ -66,29 +66,29 @@ public abstract class Injector {
     }
 
     /**
-     * 上游 {@code Injector.InjectorData}：注入器从 {@code @Inject} 等注解里读出的两个开关。
+     * 上游 {@code Injector.InjectorData}：注入器从注解里读出的两个开关。
      *
-     * <p><b>已知边界（审计器把它叫 write-only，判得对）</b>：这两个字段在我们这里**没有任何读者**。
-     * 上游的读者是注入器的字节码生成（{@code RedirectInjector}/{@code ModifyArgInjector}：处理器返回值按
-     * {@code coerceReturnType} 强转、按 {@code captureTargetArgs} 截取实参），那部分在我们仓里归注入引擎
-     * （{@code inject/**}），不在本垫片。所以 {@code coerceReturnType=true} 目前**不会让注入真的强转**，
-     * 失败形态是最恶劣的一种：不报错、不缺功能、静默按错的类型走。
-     * <b>这是已知边界，不是待办</b>（`docs/known-gaps.md` 第八节）：读者在注入引擎一侧，本类补 getter
-     * 也补不出行为。重新评估的触发条件**可机械判定**，只此一条即成立——存在一件参评真实制品，其中一条
-     * {@code @Redirect}/{@code @ModifyArg} 处理器满足
-     * {@code Type.getReturnType(handler.descriptor()) != Type.getReturnType(calledDescriptor)}。
-     * 那一刻即「我们静默按错类型走」的充分条件，不必等崩溃观测；命中才在引擎的调用点接 coerce 并配真实制品用例。
-     * 在此之前不许在这里挂一个不存在的码当承诺（这里曾经挂着 {@code INJECT_RETURN_UNCOERCED}，码表里没有它）。
+     * <p>上游的读者是注入器的字节码生成（{@code RedirectInjector}/{@code ModifyArgInjector}：处理器返回值按
+     * {@code coerceReturnType} 强转、按 {@code captureTargetArgs} 截取实参）。那部分在我们仓里归注入引擎
+     * （{@code inject/**}），**本垫片仍然只作答声明面**——这两个字段在这里就是数据，别在这里补 getter 冒充行为。
+     *
+     * <p>「强转」这件事现在真的发生了，落在引擎一侧、判据只有一份：
+     * {@link dev.unimute.inject.injectAt.ReturnConversion#between}。它在生成调用点之后比较
+     * {@code Type.getReturnType(handler.descriptor())} 与落点要求的返回类型，按 JVM 规则写
+     * {@code I2L}/{@code L2I}/{@code CHECKCAST}/{@code valueOf}-xxxValue；判不出方向的才带码拒绝，
+     * 且「我们的债」与「模组写错」各用各的码。三个调用点都走它：{@code RedirectTransform}、
+     * {@code ArgTransform}、{@code ConstantTransform}。此处不再挂一个不存在的码当承诺
+     * （这里曾经挂着 {@code INJECT_RETURN_UNCOERCED}，码表里没有它）。
      */
     protected static class InjectorData {
 
         /** 上游: 要捕获的目标形参个数。 */
-        protected int captureTargetArgs = 0;
+        public int captureTargetArgs = 0;
 
         /** 上游: 返回值是否按处理器签名强转。 */
-        protected boolean coerceReturnType = false;
+        public boolean coerceReturnType = false;
 
-        protected InjectorData(Target target, String returnType) {
+        public InjectorData(Target target, String returnType) {
             if (target != null) {
                 Type type = returnType == null ? null : Type.getType(returnType);
                 this.coerceReturnType = type != null && !"V".equals(type.getDescriptor());

@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -40,38 +39,31 @@ import org.objectweb.asm.Type;
  *       {@code WRITTEN_BYTECODE_INVALID} 拒掉，证据里有 {@code 类名#方法名}。</li>
  * </ol>
  *
- * <p>夹具与真实输入都在仓外：客户端 jar 默认读
- * {@code D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar}，可用环境变量
- * {@code UNIMUTE_MC_CLIENT_JAR} 覆盖；映射读 {@code ~/.capy/work/host-jar/maps/}。
- * 输入缺失时这条用例**显式跳过并说明是缺输入**（{@code Assumptions}，消息带「本机缺输入」前缀），
- * 不判红、也不算通过。判红会让每一轮全量的失败集合里混进一条永远修不掉的项，真正的回归就藏在它后面；
- * 静默跳过则与「验过了」无法区分——所以跳过必须带那句前缀，读报告的人一眼就能把两者分开。
+ * <p>夹具与真实输入都在仓外：客户端 jar 读 {@code build/mojang-inputs/artifacts/1.20.1/client.jar}
+ * （{@code scripts/fetch-mojang-inputs.sh} 的产物），可用环境变量 {@code UNIMUTE_MC_CLIENT_JAR} 覆盖；
+ * 映射读随仓的 {@code libs/maps/official-mojmap-intermediary-*.tiny}。定位只有一处：
+ * {@link RealHostInputs}。
+ *
+ * <p><b>输入缺失时不跳过、直接失败</b>（UNIM-204 G-2）：此前这里用 {@code Assumptions} 跳过，
+ * 而映射路径钉在本机某个不存在的目录上，于是这条用例从上线起一次都没执行过，报表里只是一行 skipped。
+ * 「没跑」与「通过」在计数里必须不同——现在的做法是让它红，红得只可能是输入缺失，判据一条没放宽。
  */
 class WrittenBytecodeVerificationTest {
 
-    private static final Path HOME = Path.of(System.getProperty("user.home"));
-    private static final Path CLIENT_JAR = clientJar();
-    private static final Path TINY = HOME.resolve(".capy/work/host-jar/maps/intermediary/mappings/mappings.tiny");
+    private static final Path CLIENT_JAR = RealHostInputs.clientJar();
+    private static final Path TINY = RealHostInputs.mappings();
     /** 真实失败现场的那个类（原版混淆名 {@code cpg}）。 */
     private static final String FAILED_CLASS = "net/minecraft/class_2244";
     private static final String FAILED_METHOD = "method_30836";
 
-    /** 缺输入时显式未验：跳过，并把「缺的是哪一样、去哪儿拿」写进跳过消息。 */
-    private static void requireInputs(String firstName, Path firstPath, String secondName, Path secondPath) {
-        java.util.List<String> missing = new java.util.ArrayList<>();
-        if (!Files.isRegularFile(firstPath)) {
-            missing.add(firstName + "=" + firstPath);
-        }
-        if (!Files.isRegularFile(secondPath)) {
-            missing.add(secondName + "=" + secondPath);
-        }
-        org.junit.jupiter.api.Assumptions.assumeTrue(
-                missing.isEmpty(), "本机缺输入：" + missing + "（真实字节校验在缺输入时不判红、也不算通过）");
+    /** 缺输入时不跳过：跳过会让这条判据在任何没有输入的机器上重新变成「没跑」（UNIM-204 G-2）。 */
+    private static void requireInputs() {
+        RealHostInputs.require();
     }
 
     @Test
     void realRewriteIsAcceptedAndKeepsArrayDimensions() throws IOException {
-        requireInputs("客户端 jar", CLIENT_JAR, "intermediary 映射", TINY);
+        requireInputs();
         IntermediaryNames names = IntermediaryNames.load(TINY, CLIENT_JAR);
         RemappedGameClasses game = RemappedGameClasses.prepare(readClasses(CLIENT_JAR), names, java.util.List.of());
 
@@ -137,13 +129,6 @@ class WrittenBytecodeVerificationTest {
         assertTrue(detail.contains("aaload"), "证据里必须点名失败的指令：" + detail);
         assertTrue(detail.contains("[I"), "证据里必须写出实际的数组类型：" + detail);
         assertFalse(detail.contains("GoodArrayLoad"), "证据不许串到别的类：" + detail);
-    }
-
-    private static Path clientJar() {
-        String override = System.getenv("UNIMUTE_MC_CLIENT_JAR");
-        return override == null || override.isBlank()
-                ? Path.of("D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar")
-                : Path.of(override);
     }
 
     private static Map<String, byte[]> readClasses(Path jar) throws IOException {

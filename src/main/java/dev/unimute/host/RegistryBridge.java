@@ -232,7 +232,55 @@ public final class RegistryBridge {
     }
 
     /** 一次落地的结论：真的进去的条目 + 全部带码的缺口。 */
-    public record Result(List<Landed> landed, List<HostRunner.Gap> gaps) {
+    /**
+     * 一条**模组间冲突**：两件模组往同一张原版注册表里注册了同一个 id。
+     *
+     * <p>为什么要与 {@link HostRunner.Gap} 分开：缺口是「我们还没做到」，冲突是模组之间自己打架。
+     * 把重名记成缺口，玩家看到的是「我们的加载器少功能」，而真实原因是两个模组装了同一个物品 id——
+     * 归因一错，坏的那件制品就永远不会被找出来。两个来源与完整 id 都必须留在记录里。
+     */
+    /** 冲突的两个来源是哪一种：两件模组（可重算的冲突见证），还是一件模组压在原版条目上（制品缺陷）。 */
+    public enum Origin {
+        MOD_VS_MOD,
+        MOD_VS_VANILLA
+    }
+
+    public record Conflict(
+            String code,
+            String identifier,
+            String firstModId,
+            String secondModId,
+            String detail,
+            Origin origin) {
+
+        public Conflict {
+            if (code == null || code.isBlank()) {
+                throw new IllegalArgumentException("conflict.code 不得为空");
+            }
+            if (identifier == null || identifier.isBlank()) {
+                throw new IllegalArgumentException("conflict.identifier 不得为空");
+            }
+            if (firstModId == null || secondModId == null) {
+                throw new IllegalArgumentException("冲突必须给出两个来源：" + firstModId + " / " + secondModId);
+            }
+            if (origin == null) {
+                throw new IllegalArgumentException("冲突必须说清两个来源是哪一种：" + identifier);
+            }
+        }
+
+        /** 一行可审计记录：{@code CONFLICT <code> id=<完整 id> first=<modA> second=<modB>}。 */
+        public String line() {
+            return "CONFLICT " + code + " id=" + identifier + " first=" + firstModId + " second=" + secondModId
+                    + " detail=" + detail;
+        }
+    }
+
+    public record Result(List<Landed> landed, List<HostRunner.Gap> gaps, List<Conflict> conflicts) {
+
+        /** 老调用点：只关心落地与缺口时，冲突列表为空（没有任何冲突的调用点等价于这条）。 */
+        public Result(List<Landed> landed, List<HostRunner.Gap> gaps) {
+            this(landed, gaps, List.of());
+        }
 
         public Result {
             landed = List.copyOf(landed);
@@ -547,8 +595,10 @@ public final class RegistryBridge {
         Pending pending = new Pending(0L, modIdOf(namespace), namespace, path, registry, factory, declaration);
         List<Landed> landed = new ArrayList<>();
         List<HostRunner.Gap> gaps = new ArrayList<>();
+        List<Conflict> conflicts = new ArrayList<>();
         try {
-            landOne(loader, registerMethod(loader), vanillaRegistries(loader), pending, landed, gaps);
+            landOne(loader, registerMethod(loader), vanillaRegistries(loader), pending, landed, gaps, conflicts,
+                    new java.util.HashMap<>());
         } catch (Absent absent) {
             refuseLanding(gaps, pending, absent.code, absent.detail);
         }
@@ -599,11 +649,13 @@ public final class RegistryBridge {
         }
         List<Landed> landed = new ArrayList<>();
         List<HostRunner.Gap> gaps = new ArrayList<>();
+        List<Conflict> conflicts = new ArrayList<>();
         try {
             Method register = registerMethod(loader);
             Map<String, Object> registries = vanillaRegistries(loader);
+            Map<String, String> registeredBy = new java.util.HashMap<>();
             for (Pending pending : mine) {
-                landOne(loader, register, registries, pending, landed, gaps);
+                landOne(loader, register, registries, pending, landed, gaps, conflicts, registeredBy);
             }
         } catch (Absent absent) {
             // 宿主里没有原版注册表（夹具、或加载器还没接上）：**按条记缺口**，不许把异常抛给调用方——
@@ -640,7 +692,7 @@ public final class RegistryBridge {
                     modId,
                     declaration,
                     declaration,
-                    "可选标签的默认成员要在标签加载时并入，我们还没有标签加载这条路径；"
+                    "可选标签的默认成员要在标签加载时并入，加载器还没有标签加载这条路径；"
                             + "这批默认值当前只记账、不落地"));
         }
     }
@@ -663,7 +715,7 @@ public final class RegistryBridge {
                     modId,
                     declaration,
                     declaration,
-                    "这个成员已在垫片上声明（链接得过），但它需要 " + capability + "，我们还没有这一块；"
+                    "这个成员已在垫片上声明（链接得过），但它需要 " + capability + "，加载器还没有这一块；"
                             + "调用处按同一码抛 UnsupportedOperationException，不返回假值"));
         }
     }
@@ -758,7 +810,7 @@ public final class RegistryBridge {
         if (!(raw instanceof Set<?> set)) {
             throw new Absent(LANDING_GAP_CODE, "注册表 " + registryName + " 的 " + REGISTRY_ENTRIES_METHOD
                     + "() 返回的不是 Set（拿到 " + (raw == null ? "null" : raw.getClass().getName())
-                    + "）：我们的 intermediary 名与这一份客户端 jar 对不上");
+                    + "）：加载器的 intermediary 名与这一份客户端 jar 对不上");
         }
         return set;
     }
@@ -818,7 +870,7 @@ public final class RegistryBridge {
         }
         throw absentQuery(registryName, "标签名", "Registry." + TAG_NAMES_METHOD
                 + "() 返回的不是 Stream（拿到 " + (raw == null ? "null" : raw.getClass().getName())
-                + "）：我们的 intermediary 名与这一份客户端 jar 对不上");
+                + "）：加载器的 intermediary 名与这一份客户端 jar 对不上");
     }
 
     /**
@@ -839,7 +891,7 @@ public final class RegistryBridge {
         }
         throw absentQuery(registryName, "标签 " + tagKeyText(tagKey), "Registry." + TAG_METHOD
                 + "(TagKey) 返回的不是 Optional（拿到 " + (raw == null ? "null" : raw.getClass().getName())
-                + "）：我们的 intermediary 名与这一份客户端 jar 对不上");
+                + "）：加载器的 intermediary 名与这一份客户端 jar 对不上");
     }
 
     /**
@@ -991,7 +1043,7 @@ public final class RegistryBridge {
         return "forge-lifecycle stage=COMMON_SETUP mods=" + modIds.size() + " posted=" + posted
                 + " canceled=" + canceled + " listeners=" + EventDispatch.subscribers().size()
                 + " ownerless=" + EventDispatch.ownerless()
-                + " divergence=上游每模组一条 mod bus（身份不等），我们单总线按 owner 过滤投递";
+                + " divergence=上游每模组一条 mod bus（身份不等），加载器单总线按 owner 过滤投递";
     }
 
     /** {@code ModLoadingStage} 的常量按名字取：按序号取会在上游插入常量时静默错位。 */
@@ -1006,7 +1058,7 @@ public final class RegistryBridge {
             }
         }
         throw new Absent(LANDING_GAP_CODE,
-                "ModLoadingStage 里没有常量 " + name + "：我们的垫片与这一份 Forge API 面对不上");
+                "ModLoadingStage 里没有常量 " + name + "：加载器的垫片与这一份 Forge API 面对不上");
     }
 
     /** 按「容器 + 阶段」构造生命周期事件：形参类型精确匹配，避免命中同名的其它构造器。 */
@@ -1023,7 +1075,7 @@ public final class RegistryBridge {
             }
         }
         throw new Absent(LANDING_GAP_CODE, eventType.getName() + " 没有 (ModContainer, ModLoadingStage) 构造器："
-                + "我们的垫片与上游形状不一致");
+                + "加载器的垫片与上游形状不一致");
     }
 
     /** 造一个原版标识符实例（{@code namespace:path}）；句柄返回 {@code ResourceLocation} 时用它，避免自己拼字段。 */
@@ -1059,7 +1111,7 @@ public final class RegistryBridge {
             return owner.getMethod(name);
         } catch (NoSuchMethodException absent) {
             throw new Absent(LANDING_GAP_CODE, owner.getName() + " 里没有零形参的 " + name + "()："
-                    + "我们的 intermediary 名与这一份客户端 jar 对不上");
+                    + "加载器的 intermediary 名与这一份客户端 jar 对不上");
         }
     }
 
@@ -1069,7 +1121,7 @@ public final class RegistryBridge {
             return owner.getMethod(name, parameterType);
         } catch (NoSuchMethodException absent) {
             throw new Absent(LANDING_GAP_CODE, owner.getName() + " 里没有 " + name + "(" + parameterType.getName()
-                    + ")：我们的 intermediary 名与这一份客户端 jar 对不上");
+                    + ")：加载器的 intermediary 名与这一份客户端 jar 对不上");
         }
     }
 
@@ -1087,11 +1139,12 @@ public final class RegistryBridge {
             gaps.addAll(recordedGaps);
         }
         List<Landed> landed = new ArrayList<>();
+        List<Conflict> conflicts = new ArrayList<>();
         if (!snapshot.isEmpty()) {
-            landAll(loader, snapshot, landed, gaps);
+            landAll(loader, snapshot, landed, gaps, conflicts);
         }
         landed.sort(Comparator.comparing(Landed::identifier).thenComparing(Landed::registryId));
-        return new Result(landed, gaps);
+        return new Result(landed, gaps, conflicts);
     }
 
     /**
@@ -1104,12 +1157,19 @@ public final class RegistryBridge {
     }
 
     private static void landAll(
-            ClassLoader loader, List<Pending> snapshot, List<Landed> landed, List<HostRunner.Gap> gaps) {
+            ClassLoader loader,
+            List<Pending> snapshot,
+            List<Landed> landed,
+            List<HostRunner.Gap> gaps,
+            List<Conflict> conflicts) {
         try {
             Method register = registerMethod(loader);
             Map<String, Object> registries = vanillaRegistries(loader);
+            // 本次落地里「这个 id 已经被谁注册过」：重名的两个来源从这里拿到第一个的模组 id。
+            // 只统计**我们**这一批落下去的：原版自带的条目由下面那条 "Adding duplicate key" 兜住。
+            Map<String, String> registeredBy = new java.util.HashMap<>();
             for (Pending pending : snapshot) {
-                landOne(loader, register, registries, pending, landed, gaps);
+                landOne(loader, register, registries, pending, landed, gaps, conflicts, registeredBy);
             }
         } catch (Absent absent) {
             for (Pending pending : snapshot) {
@@ -1124,7 +1184,9 @@ public final class RegistryBridge {
             Map<String, Object> registries,
             Pending pending,
             List<Landed> landed,
-            List<HostRunner.Gap> gaps) {
+            List<HostRunner.Gap> gaps,
+            List<Conflict> conflicts,
+            Map<String, String> registeredBy) {
         try {
             String registryId = registryIdOf(loader, pending);
             Object registry = Optional.ofNullable(registries.get(registryId))
@@ -1133,8 +1195,25 @@ public final class RegistryBridge {
                             "宿主里没有键为 " + registryId + " 的原版注册表（现有 "
                                     + registries.keySet() + "），这条注册没有落点"));
             Object identifier = vanillaIdentifier(loader, pending.namespace(), pending.path());
+            String fullId = pending.namespace() + ":" + pending.path();
+            String key = registryId + "|" + fullId;
+            String previous = registeredBy.get(key);
+            if (previous != null && !previous.equals(pending.modId())) {
+                // 重名在这里就停：调下去会撞原版的 "Adding duplicate key"，那是同一件事的另一种写法。
+                // 这一格必须给**两个来源**与完整 id，否则读的人只看到「多了一条」，不知道是谁和谁。
+                conflicts.add(new Conflict(
+                        dev.unimute.failure.Refusals.REGISTRY_DUPLICATE,
+                        fullId,
+                        previous,
+                        pending.modId(),
+                        "两个模组都往 " + registryId + " 注册了 " + fullId
+                                + "（后者来自 " + pending.declaration() + "）",
+                        Origin.MOD_VS_MOD));
+                return;
+            }
             Object value = factoryValue(pending);
             register.invoke(null, registry, identifier, value);
+            registeredBy.put(key, pending.modId());
             synchronized (LOCK) {
                 landedValues.put(pending.handle(), value);
             }
@@ -1142,6 +1221,21 @@ public final class RegistryBridge {
         } catch (Absent absent) {
             refuseLanding(gaps, pending, absent.code, absent.detail);
         } catch (InvocationTargetException thrown) {
+            if (isDuplicateRegistration(thrown.getCause())) {
+                // 原版自己已经占了这个 id（我们这一批没登记过它）：同样是模组间冲突，不是我们的能力缺口。
+                // 判据用原版自己的那句话（class_2370 里的 "Adding duplicate key"），不猜异常类别：
+                // 同一个语义在不同注册表实现里可能换异常类别，换不掉的是那句话。
+                conflicts.add(new Conflict(
+                        dev.unimute.failure.Refusals.REGISTRY_DUPLICATE,
+                        pending.namespace() + ":" + pending.path(),
+                        "minecraft",
+                        pending.modId(),
+                        "原版注册表里已经有 " + pending.namespace() + ":" + pending.path()
+                                + "（后者来自 " + pending.declaration() + "）；首因 "
+                                + rootCause(thrown.getCause(), thrown),
+                        Origin.MOD_VS_VANILLA));
+                return;
+            }
             refuseLanding(gaps, pending, LANDING_GAP_CODE,
                     "原版注册入口 " + REGISTER_METHOD + " 抛了异常；首因 " + rootCause(thrown.getCause(), thrown));
         } catch (IllegalAccessException denied) {
@@ -1225,6 +1319,17 @@ public final class RegistryBridge {
         }
     }
 
+    /** 原版注册入口因「这个 id 已经有了」而失败：判据是原版自己那句话，不是异常类别。 */
+    static boolean isDuplicateRegistration(Throwable cause) {
+        for (Throwable current = cause; current != null; current = current.getCause()) {
+            String message = current.getMessage();
+            if (message != null && message.contains("Adding duplicate key")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** 落地失败的唯一出口：带码记缺口，随后由报告逐条打印。 */
     private static void refuseLanding(List<HostRunner.Gap> gaps, Pending pending, String code, String reason) {
         gaps.add(gap(code, pending.modId(), pending.declaration(), "registry/" + pending.path(), reason));
@@ -1236,7 +1341,7 @@ public final class RegistryBridge {
                 .map(registry -> registryIdOf(loader, registry))
                 .orElseThrow(() -> new Absent(
                         LANDING_GAP_CODE,
-                        "延迟项 " + pending.declaration() + " 的目标注册表没有句柄（上游 ForgeRegistries 我们还没提供），"
+                        "延迟项 " + pending.declaration() + " 的目标注册表没有句柄（上游 ForgeRegistries 加载器还没提供），"
                                 + "识别不出该进哪张表"));
     }
 

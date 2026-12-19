@@ -1,5 +1,6 @@
 package net.minecraftforge.common.loot;
 
+import dev.unimute.failure.HostCodes;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -34,7 +35,7 @@ final class RefusingCodec<T> implements Codec<T> {
     }
 
     private UnsupportedOperationException refusal(String operation) {
-        return new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED " + this.member + "." + operation
+        return new UnsupportedOperationException(HostCodes.SHIM_MEMBER_UNIMPLEMENTED + " " + this.member + "." + operation
                 + ": 缺 IForgeRegistry 实例（ForgeRegistries.GLOBAL_LOOT_MODIFIER_SERIALIZERS 目前是裸 ResourceKey，"
                 + "没有 get()/getCodec()），本加载器无法在此编解码 global loot modifier");
     }

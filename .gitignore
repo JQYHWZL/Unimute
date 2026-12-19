@@ -46,3 +46,7 @@ docs/codes-contract.sha256
 # 2026-12-17：只撤跟踪、不删工作区文件。
 __pycache__/
 *.pyc
+
+# 运行期落盘产物：写方是 `HostLauncher#writeArbitrationFile`（`<gameDir>/unimute-arbitration.txt`）。
+# 落在仓库根只说明那次启动的 gameDir 指到了仓库——它是产物，不是源码，不许被提交。
+unimute-arbitration.txt

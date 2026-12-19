@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import dev.unimute.corpus.RealCorpus;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.Refusals;
 import dev.unimute.host.LoaderPipeline;
@@ -35,7 +36,8 @@ import org.junit.jupiter.api.io.TempDir;
  * <h2>语料</h2>
  *
  * <p>语料在仓库外（{@code ~/.capy/work/r13/corpus/} 的 1.20.1 语料 + {@code ~/.capy/work/round4/mods/} 的
- * 1.21.1 语料），不提交进仓库；目录不在时用 {@code assumeTrue} 带着路径跳过，不静默通过。判定「是不是 Forge 制品」
+ * 1.21.1 语料），不提交进仓库。1.20.1 语料由 {@code UNIMUTE_MC_CORPUS_1_20_1} 指（CI 一定有，缺就红）；
+ * 1.21.1 语料由 {@code UNIMUTE_MC_CORPUS_1_21_1} 指，缺席时带 {@code CORPUS_ABSENT} 痕迹跳过。判定「是不是 Forge 制品」
  * 只看条目内容：有 {@code META-INF/mods.toml}、且没有 {@code fabric.mod.json} 与
  * {@code META-INF/neoforge.mods.toml}（后两种由各自的转换器负责，混合元数据不在本测试的判定范围内）。
  *
@@ -52,9 +54,20 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class ForgeRealArtifactTest {
 
-    private static final List<Path> CORPUS_ROOTS = List.of(
-            Path.of(System.getProperty("user.home"), ".capy", "work", "r13", "corpus"),
-            Path.of(System.getProperty("user.home"), ".capy", "work", "round4", "mods"));
+    /**
+     * 语料根：1.20.1 那 45 件**必须在场**（缺就红）；1.21.1 那批在场时一并扫进来。
+     *
+     * <p>此前这里是两个写死的本机目录，CI 从不创建，于是 {@code realForgeArtifacts()} 永远扫到 0 件、
+     * {@code assumeTrue(!artifacts.isEmpty())} 恒假，整族永久 SKIPPED（UNIM-204 G-1）。
+     */
+    private static List<Path> corpusRoots() {
+        List<Path> roots = new ArrayList<>();
+        roots.add(RealCorpus.require1201());
+        if (RealCorpus.has1211()) {
+            roots.add(RealCorpus.corpus1211());
+        }
+        return roots;
+    }
 
     private static final String FORGE_METADATA = "META-INF/mods.toml";
     private static final String FABRIC_METADATA = "fabric.mod.json";
@@ -65,7 +78,8 @@ class ForgeRealArtifactTest {
     @Test
     void everyRealForgeArtifactEntersTheConversionLayer(@TempDir Path directory) throws IOException {
         Map<String, Path> artifacts = realForgeArtifacts();
-        assumeTrue(!artifacts.isEmpty(), "真实 Forge 语料不在本机，跳过（路径: " + CORPUS_ROOTS + "）");
+        assertFalse(artifacts.isEmpty(), "1.20.1 语料里必须至少有一件纯 Forge 制品，否则这条判据无从谈起（语料根: "
+                + corpusRoots() + "）");
         Path host = hostJar(directory.resolve("host"));
 
         Map<String, String> rows = new LinkedHashMap<>();
@@ -132,10 +146,7 @@ class ForgeRealArtifactTest {
     /** 语料里的纯 Forge 制品：文件名 → 路径，按文件名排序（确定性）。 */
     private Map<String, Path> realForgeArtifacts() throws IOException {
         Map<String, Path> artifacts = new TreeMap<>();
-        for (Path root : CORPUS_ROOTS) {
-            if (!Files.isDirectory(root)) {
-                continue;
-            }
+        for (Path root : corpusRoots()) {
             List<Path> jars = new ArrayList<>();
             try (var walk = Files.walk(root)) {
                 walk.filter(path -> path.toString().endsWith(".jar")).forEach(jars::add);
@@ -174,8 +185,18 @@ class ForgeRealArtifactTest {
      * <p>这组语料的产品是「多加载器同源模组」，Mixin 配置基本只写在 MANIFEST 的 {@code MixinConfigs} 里，
      * 正是容易静默丢注入的那类形态。
      */
-    private static final Path ROUND20_CORPUS = Path.of(
-            System.getProperty("user.home"), ".capy", "work", "round20", "corpus", "forge");
+    /**
+     * 1.21.1 Forge 语料：CI 本轮没有它，缺席时带痕迹跳过（{@code family=forge-real cases=2}）。
+     *
+     * <p>不设 {@code UNIMUTE_MC_CORPUS_1_21_1} 时走 {@link RealCorpus#skipAbsent1211}，
+     * 那一行 {@code CORPUS_ABSENT …} 是「这一族这一轮没跑」的唯一证据——{@code grep -c '^CORPUS_ABSENT'} 就是条数。
+     */
+    private static Path requireCorpus1211() {
+        if (!RealCorpus.has1211()) {
+            RealCorpus.skipAbsent1211("forge-real", 2);
+        }
+        return RealCorpus.corpus1211();
+    }
 
     /**
      * MANIFEST 声明与 {@code mods.toml} 声明必须等价：同一件制品，只把 MANIFEST 里的每条
@@ -188,10 +209,10 @@ class ForgeRealArtifactTest {
     @Test
     void manifestMixinConfigsAndModsTomlDeclarationsAgreeOnRealArtifacts(@TempDir Path directory)
             throws IOException {
-        assumeTrue(Files.isDirectory(ROUND20_CORPUS), "1.21.1 Forge 语料不在本机，跳过（路径: " + ROUND20_CORPUS + "）");
+        Path corpus = requireCorpus1211();
         Map<String, Path> artifacts = new TreeMap<>();
         List<Path> jars = new ArrayList<>();
-        try (var walk = Files.walk(ROUND20_CORPUS)) {
+        try (var walk = Files.walk(corpus)) {
             walk.filter(path -> path.toString().endsWith(".jar")).forEach(jars::add);
         }
         jars.sort(Path::compareTo);
@@ -201,7 +222,8 @@ class ForgeRealArtifactTest {
                 artifacts.put(jar.getFileName().toString(), jar);
             }
         }
-        assumeTrue(!artifacts.isEmpty(), "语料里没有 MANIFEST 声明 Mixin 配置的制品，跳过（路径: " + ROUND20_CORPUS + "）");
+        assertFalse(artifacts.isEmpty(), "1.21.1 语料里必须至少有一件在 MANIFEST 声明 MixinConfigs，"
+                + "否则这条判据无从谈起（语料目录已声明在场: " + corpus + "）");
 
         List<String> compared = new ArrayList<>();
         for (Map.Entry<String, Path> artifact : artifacts.entrySet()) {
@@ -265,7 +287,7 @@ class ForgeRealArtifactTest {
      */
     @Test
     void s2MetadataTargetArtifactsNoLongerRefusedForMetadata(@TempDir Path directory) throws IOException {
-        assumeTrue(Files.isDirectory(ROUND20_CORPUS), "1.21.1 Forge 语料不在本机，跳过（路径: " + ROUND20_CORPUS + "）");
+        Path corpus = requireCorpus1211();
         List<String> targets = List.of(
                 "ForgeConfigAPIPort-v21.1.6-1.21.1-Forge.jar",
                 "ImmediatelyFast-Forge-1.6.15+1.21.1.jar",
@@ -276,8 +298,7 @@ class ForgeRealArtifactTest {
         List<String> rows = new ArrayList<>();
         List<String> stillMetadata = new ArrayList<>();
         for (String name : targets) {
-            Path jar = ROUND20_CORPUS.resolve(name);
-            assumeTrue(Files.isRegularFile(jar), "语料缺 " + name + "（路径: " + ROUND20_CORPUS + "）");
+            Path jar = RealCorpus.requireArtifact(corpus, name);
             ForgeConverter.Outcome outcome = converter.convert(jar);
             if (outcome instanceof ForgeConverter.Outcome.Converted converted) {
                 rows.add("| " + name + " | CONVERTED | " + converted.ir().mixins().size() + " 份 Mixin 配置 | "

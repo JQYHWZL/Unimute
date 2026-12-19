@@ -104,7 +104,7 @@ final class ClientHookScanner {
         } catch (RuntimeException broken) {
             return new Parsed.Unreadable(refuseUnreadable(
                     binaryName,
-                    "类字节读不出来（" + broken.getClass().getSimpleName() + "），这个类的客户端声明我们看不见",
+                    "类字节读不出来（" + broken.getClass().getSimpleName() + "），这个类的客户端声明加载器看不见",
                     unmapped));
         }
     }
@@ -174,7 +174,7 @@ final class ClientHookScanner {
                         ClientRule.HOOK.field(),
                         call.owner.replace('/', '.') + "#" + call.name + call.desc,
                         "这个客户端注册面不在白名单里（只认 " + ClientHook.TICK.declarationShape() + " 与 "
-                                + ClientHook.RESOURCE_RELOAD.declarationShape() + "）——适配面不全，是我方债",
+                                + ClientHook.RESOURCE_RELOAD.declarationShape() + "）——适配面不全，是加载器侧缺口",
                         ref));
             }
         }
@@ -195,7 +195,7 @@ final class ClientHookScanner {
                     ClientRule.LISTENER.field(),
                     listener.shape(),
                     "监听器在字节码里没有可静态命名的目标（lambda 体 / 匿名类 / 运行期取值），"
-                            + "我们无法把它登记成可调用的监听器——适配面不全，是我方债",
+                            + "加载器无法把它登记成可调用的监听器——适配面不全，是加载器侧缺口",
                     sourceRef));
             return;
         }
@@ -221,7 +221,7 @@ final class ClientHookScanner {
     /** 白名单外的锚点怎么记：世界 tick 两族给 {@code no-dispatch-point}，其余按「不在白名单里」。 */
     static String reasonForPoint(ClientHook hook, String point) {
         if (NO_DISPATCH_POINTS.contains(point)) {
-            return "锚点 " + point + " 我们认得，但今天没有 world tick 的派发点（reason=no-dispatch-point）："
+            return "锚点 " + point + " 加载器认得，但今天没有 world tick 的派发点（reason=no-dispatch-point）："
                     + "收下它就等于「注册被接受、永不被调用」，所以仍记缺口；"
                     + "挂点（class_638#tick）归 inject/**，不在这条泳道";
         }

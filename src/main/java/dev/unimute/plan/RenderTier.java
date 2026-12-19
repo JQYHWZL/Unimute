@@ -113,7 +113,7 @@ public final class RenderTier {
             }
             if (each.clinitLanding()) {
                 risks.add(PlanCodes.RENDER_INIT_ORDER_UNPROVEN + " render=1 unit=" + each.unitId()
-                        + " —— 它的注入目标落在渲染类的 <clinit> 上，而渲染管线的建立时序我们没有可证明的证据");
+                        + " —— 它的注入目标落在渲染类的 <clinit> 上，而渲染管线的建立时序加载器没有可证明的证据");
             }
             for (String key : each.landingKeys()) {
                 if (landing.getOrDefault(key, 0) > 1) {
@@ -176,15 +176,15 @@ public final class RenderTier {
         return className != null && RENDER_PREFIXES.stream().anyMatch(className::startsWith);
     }
     /** 线程亲和：静态判据只能看「目标类在渲染包里」，看不到运行期真实线程。 */
-    static final String FALSE_NEGATIVE_THREAD = "线程亲和：我们只看到「目标类属于渲染包、调用点上下文」这一层，"
+    static final String FALSE_NEGATIVE_THREAD = "线程亲和：加载器只看到「目标类属于渲染包、调用点上下文」这一层，"
             + "看不到运行期这条注入真的在哪个线程上跑；命中只代表「可能」不是渲染线程，不代表一定不是";
 
     /** 初始化时序：静态判据看不到资源管理器/缓冲区的建立顺序。 */
-    static final String FALSE_NEGATIVE_INIT = "初始化时序：我们看不到显存与资源管理器在本次启动里被建立的先后，"
+    static final String FALSE_NEGATIVE_INIT = "初始化时序：加载器看不到显存与资源管理器在本次启动里被建立的先后，"
             + "只知道这个成员属于渲染路径；顺序错了的症状在运行期才出现";
 
     /** hook 顺序：静态判据看不到多个渲染 hook 的相对执行次序。 */
-    static final String FALSE_NEGATIVE_HOOK = "hook 顺序：我们只能看到注入落在哪个成员上，"
+    static final String FALSE_NEGATIVE_HOOK = "hook 顺序：加载器只能看到注入落在哪个成员上，"
             + "看不到同一渲染阶段里多个 hook 的真实相对次序；命中只代表需要留意，不代表已知冲突";
 
     /**

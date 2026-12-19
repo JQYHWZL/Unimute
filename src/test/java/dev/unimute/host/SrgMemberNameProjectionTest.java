@@ -108,7 +108,18 @@ class SrgMemberNameProjectionTest {
                 "装配必须给出两张投影表（mojmap→intermediary 与 srg→intermediary），"
                         + "只给一张时成员名那一半永远是空的");
         assertTrue(assembled.spelling().isPresent(), "拼写表（mojmap→srg）必须随装配一起找到，否则 desc-srg 那一格恒空");
-        assertEquals(List.of(), assembled.notes(), "三张表都齐时不许有缺口行：" + assembled.notes());
+        // 口径（2026-12-19 定，以产品实际行为为准）：notes() 是 `Assembled` 的**诊断通道**——
+        // 缺口行带 `code=`，另有本次选中了哪几张表的自证行（`projection-set primary=` 与
+        // 配套表来自发行物时的 `projection-set-source=packaged`）。「不许有缺口行」判在 `code=` 上，
+        // 不是「notes 必须为空」：同类的另一条用例明令自证行必须在场。
+        assertTrue(
+                assembled.notes().stream().noneMatch(note -> note.contains("code=PROJECTION_SET_")),
+                "三张表都齐时不许有缺口行（PROJECTION_SET_INCOMPLETE / PROJECTION_SET_AMBIGUOUS）：" + assembled.notes());
+        assertEquals(
+                2,
+                assembled.notes().stream().filter(note -> note.startsWith("projection-set-source=packaged")).count(),
+                "两张配套表都来自发行物 jar：每张要一条来源自证行，否则「三张表是不是同一版本」只能靠相信调用方："
+                        + assembled.notes());
 
         ModByteProjection.installTablesForTest(
                 assembled.projectionTables(), assembled.spelling().orElseThrow());

@@ -1,5 +1,6 @@
 package net.minecraftforge.client.event;
 
+import dev.unimute.failure.Refusals;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -31,7 +32,7 @@ public class RegisterKeyMappingsEvent extends Event implements IModBusEvent {
     public void register(class_304 mapping) {
         Objects.requireNonNull(mapping, "按键映射");
         if (mappings.contains(mapping)) {
-            throw new IllegalStateException("CLIENT_KEYMAPPING_DUPLICATE: 这个 KeyMapping 实例已经登记过；"
+            throw new IllegalStateException(Refusals.CLIENT_KEYMAPPING_DUPLICATE + ": 这个 KeyMapping 实例已经登记过；"
                     + "重复登记会让按键表里出现两条同实例的项，按键冲突界面会显示两次");
         }
         mappings.add(mapping);

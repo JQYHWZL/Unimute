@@ -1,5 +1,6 @@
 package net.minecraftforge.client.settings;
 
+import dev.unimute.failure.HostCodes;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -164,7 +165,7 @@ public class KeyMappingLookup {
     private static boolean activeAndMatches(class_304 binding, class_3675.class_306 keyCode) {
         Method method = MATCHERS.get(binding.getClass())
                 .orElseThrow(() -> new UnsupportedOperationException(
-                        "CLIENT_KEYMAP_UNIMPLEMENTED: KeyMapping#isActiveAndMatches(Key) —— "
+                        HostCodes.CLIENT_KEYMAP_UNIMPLEMENTED + ": KeyMapping#isActiveAndMatches(Key) —— "
                                 + binding.getClass().getName()
                                 + " 上没有这条方法（原版 class_304 只有 isDown()/matches(int,int)，"
                                 + "拼不出「当前上下文生效且键码匹配」），不拿 isDown() 冒充"));

@@ -768,7 +768,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 + "；index.format 期望 " + HostIndexJarBuilder.INDEX_FORMAT + "，索引里记的是 " + format
                 + "；索引文件 " + jar.toAbsolutePath() + "；类数 " + classes
                 + "。指纹或格式对不上说明这份索引不是本版生成器按本版判据产出的，"
-                + "拿它当基准会把我们的索引缺口读成「模组声明不存在」";
+                + "拿它当基准会把加载器的索引缺口读成「模组声明不存在」";
         return Refusals.capabilityGap(
                 "host-index",
                 "索引 jar 的自证指纹必须与当前生成器一致",
@@ -1184,7 +1184,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 subject,
                 "本次没有可用的成员投影（索引覆盖 " + index.classCount() + " 个类，成员名换不到索引的拼写里），"
                         + unjudgedMembers.size() + " 个成员目标无从判定: " + listed
-                        + "；这不是它们不存在，是我们的视野不足，归我方债",
+                        + "；这不是它们不存在，是加载器的视野不足，归加载器侧缺口",
                 // 缺的是投影表，不是命名空间：视野在这里有确定的名字可以点出来，所以是 INCOMPLETE（点得出缺什么），
                 // 不是 UNKNOWN（连缺什么都说不出来）。
                 viewOf(ViewEvidence.Completeness.INCOMPLETE)));
@@ -1421,7 +1421,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                         + "）在 " + className + " 上命中 " + matches.size()
                         + " 个方法: " + describe(names)
                         + "；Mixin 语义要求全部应用，单值解析入口表达不了多个落点——"
-                        + "这是我们没实现（不是模组写错，也不是歧义），调用方改用 resolvePrefix 取集合",
+                        + "这是加载器没实现（不是模组写错，也不是歧义），调用方改用 resolvePrefix 取集合",
                 // 这里与视野无关：命中是数出来的（names 就在上面），缺的是「多值入口」。带整命名空间视野是如实陈述，
                 // 不是给这条码降级找理由——它没有降级对家。
                 viewForNamespace()));
@@ -1964,9 +1964,9 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                     className + "#" + member,
                     "目标写的是官方名 " + className + "，而本次索引是 intermediary 命名且没有 mojmap↔intermediary"
                             + " 投影可查（索引共 " + index.classCount() + " 个类）：判不了它在不在，"
-                            + "缺的是我们那张投影表，不是模组写错了"
+                            + "缺的是加载器那张投影表，不是模组写错了"
                             + "；MIXIN_TARGET_CLASS_UNRESOLVED 的判据在此降级成「名字没投过去」"
-                            + "（这个类在索引里查不到，但我们并没有把 " + className + " 投到索引的拼写里去查过）",
+                            + "（这个类在索引里查不到，但加载器并没有把 " + className + " 投到索引的拼写里去查过）",
                     // 缺的是我们那张投影表：点得出缺什么，所以是 INCOMPLETE；这条码本身没有降级对家，
                     // 证据只是如实地把「凭什么说判不了」摆在旁边。
                     viewOf(ViewEvidence.Completeness.INCOMPLETE));
@@ -2025,7 +2025,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             return "；映射表认得这个类（" + describeSpellings(spellings) + "），但索引里这三种写法都没有：索引没覆盖它";
         }
         if (projection.isPresent() && isMinecraftName(className)) {
-            return "；映射表给不出这个 Minecraft 名的任何写法（official / intermediary / mojmap 都查不到）：不是本版本宿主的类名";
+            return "；映射表给不出这个 Minecraft 名的任何写法（official / intermediary / mojmap 都查不到）：不是本版本加载器的类名";
         }
         return "；映射表里也没有这个类型，判定为宿主之外的类（模组自己的类，或本层没纳入索引的库）";
     }
@@ -2227,10 +2227,10 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             return "映射表里有对照、索引里也有，但这个名字换不过去（索引的命名空间与映射表不一致）";
         }
         if (isPlatformType(type)) {
-            return "平台类（JDK）：这个类型按需从运行我们自己的 JVM 读，但这次没读到它的 class 资源";
+            return "平台类（JDK）：这个类型按需从运行加载器自己的 JVM 读，但这次没读到它的 class 资源";
         }
         if (projection.isPresent() && isMinecraftName(type)) {
-            return "映射表给不出这个 Minecraft 名的对照，不是本版本宿主的类";
+            return "映射表给不出这个 Minecraft 名的对照，不是本版本加载器的类";
         }
         return "映射表里没有这个类型：宿主之外的类（模组自己的类，或本层没纳入索引的库）";
     }
@@ -2351,7 +2351,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                         className,
                         memberText,
                         explored,
-                        "本次没有可用的成员投影：索引里的成员名与我们手里的名字不是同一套拼写，"
+                        "本次没有可用的成员投影：索引里的成员名与加载器手里的名字不是同一套拼写，"
                                 + "这条无从判定（不是它不存在），由制品级那条缺口统一报数"));
             }
             if (projection.isPresent()) {
@@ -2457,8 +2457,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 className + "#" + memberText,
                 "类视图覆盖 " + index.classCount() + " 个类，被查的名字是 " + className + "#" + memberText
                         + "（继承链探过 " + explored.size() + " 个类型: " + describe(explored) + "）；"
-                        + "无法区分「这个成员确实不存在」与「我们没索引到它」——" + why
-                        + "；这是我们的债（视野不足），不是模组缺陷",
+                        + "无法区分「这个成员确实不存在」与「加载器没索引到它」——" + why
+                        + "；这是加载器的债（视野不足），不是模组缺陷",
                 // 这一档的定义就是「我们说不清」，而 why 已经点名了缺口在哪（空方法表 / 零字段表），
                 // 所以是 INCOMPLETE 而不是我们没表态。
                 viewOf(ViewEvidence.Completeness.INCOMPLETE));
@@ -2514,8 +2514,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                     "宿主类 " + className + " 的继承链已完整探查（" + explored.size() + " 个类型，含接口与其父类型: "
                             + describe(explored) + "），没有这个成员；而映射表里 " + className + " 也没有名为 \"" + name
                             + "\" 的成员行——原版成员名都有映射行，所以这条名字只可能来自 Forge / NeoForge 补丁客户端"
-                            + "或别的加载器追加的成员面。我们的宿主是原版客户端 + 垫片，判不了它不存在"
-                            + "（我方债：宿主能力面缺口，不是模组写错成员）",
+                            + "或别的加载器追加的成员面。加载器的宿主是原版客户端 + 垫片，判不了它不存在"
+                            + "（加载器侧缺口：宿主能力面缺口，不是模组写错成员）",
                     viewForFactsInHand(className));
         }
         return Refusals.capabilityGap(
@@ -2740,7 +2740,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                     "宿主类 " + className + " 声明了 " + describe(candidates) + "；目标 " + member
                             + " 的描述符投到索引命名空间之后是 " + projectedHit.get()
                             + "，与其中一条逐字符相同——这条本该是命中。走到拒绝分支说明解析与拒绝两处判据不一致，"
-                            + "按我方债记录，不许记模组缺陷",
+                            + "按加载器侧缺口记录，不许记模组缺陷",
                     viewOf(ViewEvidence.Completeness.INCOMPLETE));
         }
         Optional<String> untranslated = untranslatedDescriptorType(member);
@@ -2754,7 +2754,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                     "宿主类 " + className + " 声明了 " + describe(candidates) + "，与目标 " + member
                             + " 不一致；但目标描述符里的类型 " + untranslated.get()
                             + " 既不在映射表里也不在宿主索引（" + index.classCount()
-                            + " 个类）里——换算没完成之前，这个不一致只能算我们没看清",
+                            + " 个类）里——换算没完成之前，这个不一致只能算加载器没看清",
                     // 换算这一步没做完，视野就是没做完：点得出是哪个类型换不过去。
                     viewOf(ViewEvidence.Completeness.INCOMPLETE));
         }
@@ -2966,7 +2966,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 className + "#" + member,
                 "成员名 \"" + member + "\" 是 SRG 形态，但 SRG 表里没有 " + className + " 这个类的这条对照"
                         + "（表覆盖 " + srgNames.map(HostSrgMappings::classCount).orElse(0) + " 个类）；"
-                        + "这是我们那张表没覆盖到，不是宿主里没有这个成员",
+                        + "这是加载器那张表没覆盖到，不是宿主里没有这个成员",
                 // 码是 MEMBER_UNRESOLVED（它有降级对家），而我们手里缺的正是那张 SRG 对照表：
                 // 凭这份视野说不出「这个成员不存在」，如实记 INCOMPLETE。
                 viewOf(ViewEvidence.Completeness.INCOMPLETE));
@@ -3028,7 +3028,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 CapabilityGapCodes.Code.MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED.code(),
                 className + "#" + member,
                 "这一条是类型引用（" + member + "），不是成员选择器：refmap 会为目标类自身的类型记录条目，"
-                        + "它没有成员名也没有描述符。属我们这一版不处理的形态，不是选择器写错",
+                        + "它没有成员名也没有描述符。属加载器这一版不处理的形态，不是选择器写错",
                 viewForNamespace());
     }
 
@@ -3039,8 +3039,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 CLAUSE,
                 REGEX_UNSUPPORTED,
                 className + "#" + member,
-                "正则选择器 /" + pattern + "/ 需要宿主方法表之外的匹配语义，我们不做正则匹配推断；"
-                        + "这是「我们不解释这种形态」，不是「宿主里没有这个成员」",
+                "正则选择器 /" + pattern + "/ 需要宿主方法表之外的匹配语义，加载器不做正则匹配推断；"
+                        + "这是「加载器不解释这种形态」，不是「宿主里没有这个成员」",
                 viewForNamespace());
     }
 
@@ -3089,8 +3089,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                     CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_NOT_PROVEN.code(),
                     className + "#" + memberText,
                     unresolved.detail() + "；映射表里这个名字的形态与请求不同（例如原版是数组/另一种类型、"
-                            + "模组按另一个类型取），而我们索引得到请求里引用的类型——"
-                            + "这一档属我方能力面（Forge 侧对同一成员处理过），不记成模组写错成员",
+                            + "模组按另一个类型取），而加载器索引得到请求里引用的类型——"
+                            + "这一档属加载器侧能力面（Forge 侧对同一成员处理过），不记成模组写错成员",
                     viewForFactsInHand(className));
         }
         CapabilityGapCodes.Code code = switch (unresolved.reason()) {

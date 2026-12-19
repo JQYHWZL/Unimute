@@ -100,6 +100,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
                     + "（首次定义不该出现）。跳过会让成员的缺失变成运行期的 NoSuchMethodError");
         }
         if (result.applied()) {
+            announceFields(internalName, original, result.bytes());
             return result.bytes();
         }
         if (CLIENT_RENDER_TYPE_PATCH_ABSENT.equals(result.code())) {
@@ -114,6 +115,98 @@ public final class ForgePatchMembers implements StaticMemberPatch {
         }
         throw new IllegalStateException(result.code() + ": " + internalName + " 补成员失败：" + result.detail());
     }
+
+    /**
+     * 每装配一个<b>字段</b>记一行台账：哪个类、哪个字段、什么描述符、来自表里哪一行、动作是什么。
+     *
+     * <p><b>为什么字段要单独记</b>：方法和字段在上游是两件事——方法有体，落地之后模组那次调用能解析；
+     * 字段只是一个槽，落地之后「模组能读到它」与「它一直是默认值」在日志里长得一样。不记这一行，
+     * 玩家与后来者能看到的只有「宿主补了某个类」，看不出补了哪个槽、它是从哪一行来的。
+     *
+     * <p><b>判据取自字节差，不取表里的成员列表</b>：表说「要落 A、B」，而实际只落了 A（B 早就是补丁后形态）
+     * 时，按表记账会把 B 也记成「这次装的」。差集只认「这批字节里真正变了的那个字段」，并且把
+     * 「新长出来的（APPEND）」与「原来那个被换了声明（REPLACE）」记成两个不同的动作值。
+     *
+     * <p>顺序按「名字 + 描述符」排序：同一份表在两次启动里给出的行必须逐字相同，与线程调度无关。
+     *
+     * @param internalName 目标原版类的内部名
+     * @param before       装配前的字节
+     * @param after        装配后的字节
+     */
+    public static void announceFields(String internalName, byte[] before, byte[] after) {
+        List<FieldChange> changes = fieldChanges(before, after);
+        if (changes.isEmpty()) {
+            return;
+        }
+        ForgeVanillaPatchTable.Entry row = ForgeVanillaPatchTable.entries().stream()
+                .filter(candidate -> candidate.targetClass().equals(internalName))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("类 " + internalName
+                        + " 的字节被改成了补丁后的形态，补丁表里却没有这一行——"
+                        + "说不清是谁改的字节比少记一行更糟"));
+        for (FieldChange change : changes) {
+            System.out.println(dev.unimute.failure.LedgerCodes.PATCHED_FIELD_APPLIED
+                    + " class=" + internalName.replace('/', '.')
+                    + "#" + change.field().name() + "(" + change.field().descriptor() + ")"
+                    + " action=" + change.action()
+                    + " row=" + row.targetClass()
+                    + " source=" + row.donorClass());
+        }
+    }
+
+    /**
+     * 一批字节相对另一批变了的字段，按「名字 + 描述符」排序。
+     *
+     * <p>两种动作分开记：<b>APPEND</b> 是这批字节里多出来的字段，<b>REPLACE</b> 是原本就有、这一次
+     * 声明被换掉的字段（访问标志 / 泛型签名 / 常量值）。混成一个值会让台账读不出「这个槽是新长的，
+     * 还是原来那个被改了」——那正是查看补丁效果时要问的第一个问题。
+     */
+    private static List<FieldChange> fieldChanges(byte[] before, byte[] after) {
+        Map<String, FieldKey> existing = new LinkedHashMap<>();
+        for (FieldKey field : fieldsOf(before)) {
+            existing.put(field.name() + field.descriptor(), field);
+        }
+        List<FieldChange> changes = new ArrayList<>();
+        for (FieldKey field : fieldsOf(after)) {
+            FieldKey previous = existing.get(field.name() + field.descriptor());
+            if (previous == null) {
+                changes.add(new FieldChange(field, "APPEND"));
+            } else if (!previous.sameDeclaration(field)) {
+                changes.add(new FieldChange(field, "REPLACE"));
+            }
+        }
+        changes.sort((left, right) -> (left.field().name() + left.field().descriptor())
+                .compareTo(right.field().name() + right.field().descriptor()));
+        return changes;
+    }
+
+    private static List<FieldKey> fieldsOf(byte[] classBytes) {
+        List<FieldKey> fields = new ArrayList<>();
+        new org.objectweb.asm.ClassReader(classBytes).accept(
+                new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                    @Override
+                    public org.objectweb.asm.FieldVisitor visitField(
+                            int access, String name, String descriptor, String signature, Object value) {
+                        fields.add(new FieldKey(name, descriptor, access, signature, value));
+                        return null;
+                    }
+                }, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG
+                        | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+        return fields;
+    }
+
+    /** 一个字段的完整声明：名字与描述符是身份，访问标志/签名/常量值是「体」（字段没有指令）。 */
+    private record FieldKey(String name, String descriptor, int access, String signature, Object value) {
+
+        boolean sameDeclaration(FieldKey other) {
+            return access == other.access
+                    && Objects.equals(signature, other.signature)
+                    && Objects.equals(value, other.value);
+        }
+    }
+
+    /** 台账一行：哪个字段、动了什么（APPEND / REPLACE）。 */
+    private record FieldChange(FieldKey field, String action) {}
 
     /**
      * 目标类的补丁成员里，有没有「donor 有同名成员、描述符却不一致」的。
@@ -270,7 +363,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
             throw new IllegalStateException(CLIENT_RENDER_TYPE_PATCH_ABSENT
                     + ": donor 名表 " + DONOR_MAP + " 没有覆盖补丁表里这些行：" + String.join(", ", problems)
                     + "——provenance 说本次带了 donor，缺的那几行会在模型定义期少成员，"
-                    + "而症状是模组撞 NoSuchMethodError（我们自己的分发缺陷，不是模组写错）");
+                    + "而症状是模组撞 NoSuchMethodError（加载器自己的分发缺陷，不是模组写错）");
         }
         announceProgrammatic();
         return lookupFrom(map, ForgePatchMembers::readResource);
@@ -377,7 +470,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
         if (!missing.isEmpty()) {
             throw new IllegalStateException(CLIENT_RENDER_TYPE_PATCH_ABSENT + ": donor provenance " + DONOR_PROVENANCE
                     + " 缺项 " + String.join(", ", missing)
-                    + "——缺项时我们说不清这批 donor 是哪次生成的，等于拿一份来历不明的补丁去改原版类");
+                    + "——缺项时加载器说不清这批 donor 是哪次生成的，等于拿一份来历不明的补丁去改原版类");
         }
     }
 

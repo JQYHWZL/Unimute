@@ -1,5 +1,6 @@
 package net.minecraftforge.fluids;
 
+import dev.unimute.failure.HostCodes;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.class_1799;
@@ -123,7 +124,7 @@ public class FluidStack {
         String fluidName = Optional.ofNullable(ForgeRegistries.FLUIDS.getKey(getFluid()))
                 .map(class_2960::toString)
                 .orElseThrow(() -> new IllegalStateException(
-                        "FLUID_REGISTRY_KEY_ABSENT: 流体 " + fluid.getClass().getName()
+                        HostCodes.FLUID_REGISTRY_KEY_ABSENT + ": 流体 " + fluid.getClass().getName()
                                 + " 不在 minecraft:fluid 注册表里，写不出 FluidName"));
         nbt.method_10582("FluidName", fluidName);
         nbt.method_10569("Amount", amount);
@@ -137,7 +138,7 @@ public class FluidStack {
      */
     public void writeToPacket(class_2540 buf) {
         throw new UnsupportedOperationException(
-                "FLUID_STACK_PACKET_UNSUPPORTED: FluidStack#writeToPacket —— 上游依赖 Forge 注入的 "
+                HostCodes.FLUID_STACK_PACKET_UNSUPPORTED + ": FluidStack#writeToPacket —— 上游依赖 Forge 注入的 "
                         + "FriendlyByteBuf#writeRegistryId，本宿主的 class_2540 没有该方法；"
                         + "自编注册号线格式会让两端读到的流体号不一致，因此拒绝而不是猜");
     }
@@ -145,7 +146,7 @@ public class FluidStack {
     /** <b>未实现，调用即抛</b>：与 {@link #writeToPacket(class_2540)} 同一条链的另一半。 */
     public static FluidStack readFromPacket(class_2540 buf) {
         throw new UnsupportedOperationException(
-                "FLUID_STACK_PACKET_UNSUPPORTED: FluidStack#readFromPacket —— 上游依赖 Forge 注入的 "
+                HostCodes.FLUID_STACK_PACKET_UNSUPPORTED + ": FluidStack#readFromPacket —— 上游依赖 Forge 注入的 "
                         + "FriendlyByteBuf#readRegistryId，本宿主的 class_2540 没有该方法；"
                         + "与 writeToPacket 同一原因，成对拒绝");
     }
@@ -256,7 +257,7 @@ public class FluidStack {
      */
     public class_2561 getDisplayName() {
         throw new UnsupportedOperationException(
-                "FLUID_STACK_DISPLAY_NAME_UNSUPPORTED: FluidStack#getDisplayName —— 上游走 "
+                HostCodes.FLUID_STACK_DISPLAY_NAME_UNSUPPORTED + ": FluidStack#getDisplayName —— 上游走 "
                         + "Fluid#getFluidType().getDescription(FluidStack)，本宿主的 Fluid(class_3611) 没有 getFluidType，"
                         + "FluidType 也还没有 getDescription(FluidStack)；返回猜出来的翻译键会显示成错误的流体名");
     }
@@ -264,7 +265,7 @@ public class FluidStack {
     /** <b>未实现，调用即抛</b>：同 {@link #getDisplayName()}，缺的是同一条链上的 {@code getDescriptionId(FluidStack)}。 */
     public String getTranslationKey() {
         throw new UnsupportedOperationException(
-                "FLUID_STACK_TRANSLATION_KEY_UNSUPPORTED: FluidStack#getTranslationKey —— 上游走 "
+                HostCodes.FLUID_STACK_TRANSLATION_KEY_UNSUPPORTED + ": FluidStack#getTranslationKey —— 上游走 "
                         + "Fluid#getFluidType().getDescriptionId(FluidStack)，缺的链与 getDisplayName 相同");
     }
 
@@ -304,7 +305,7 @@ public class FluidStack {
      */
     public boolean isFluidEqual(class_1799 other) {
         throw new UnsupportedOperationException(
-                "FLUID_STACK_ITEM_EQUAL_UNSUPPORTED: FluidStack#isFluidEqual(ItemStack) —— 上游走 "
+                HostCodes.FLUID_STACK_ITEM_EQUAL_UNSUPPORTED + ": FluidStack#isFluidEqual(ItemStack) —— 上游走 "
                         + "FluidUtil#getFluidContained（ItemStack 上的 FLUID_HANDLER_ITEM capability），"
                         + "本宿主的 class_1799 没有能力注册表；恒 false 会把同种流体判成不同");
     }

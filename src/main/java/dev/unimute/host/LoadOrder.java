@@ -278,7 +278,7 @@ public final class LoadOrder {
                     && (targets.containsKey(Owner.UNKNOWN) || registry == Signal.UNKNOWN
                             || data == Signal.UNKNOWN)) {
                 notes.add("证据不足，按普通档: " + artifact + "（" + id
-                        + "）：原版目标类 / 原版注册 / data 覆盖三项里至少一项我们没取到");
+                        + "）：原版目标类 / 原版注册 / data 覆盖三项里至少一项加载器没取到");
             }
             tierByUnit.put(unit, tier);
             reasonByUnit.put(unit, reason);

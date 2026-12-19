@@ -126,6 +126,13 @@ public final class MappingLibrary implements MappingQueries {
         }
         String actual = MappingTables.sha256(Files.readAllBytes(table));
         java.util.Optional<List<Entry>> entries = manifestOrEmpty();
+        // 版本目录里的表由**同目录的清单**声明（`libs/version-tables/maps-<version>/manifest.json`）：
+        // 只查主清单会把它们一律判成「外部表」，于是同一个文件经 `--table` 与经 `--version` 两条入口
+        // 得到两种描述——两个数并存时，谁都能挑一个对外说。
+        java.util.Optional<List<Entry>> local = siblingManifest(table);
+        if (local.isPresent()) {
+            entries = java.util.Optional.of(local.get());
+        }
         if (entries.isEmpty()) {
             return new Supplied.External(actual);
         }
@@ -141,6 +148,18 @@ public final class MappingLibrary implements MappingQueries {
             }
         }
         return new Supplied.External(actual);
+    }
+
+    /** 表所在目录里的清单（版本目录形态）；没有就是空。 */
+    private static java.util.Optional<List<Entry>> siblingManifest(Path table) throws IOException {
+        Path directory = table.toAbsolutePath().getParent();
+        Path manifest = directory == null ? null : directory.resolve(MANIFEST_FILE);
+        if (manifest == null || !java.nio.file.Files.isRegularFile(manifest)) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(parse(
+                java.nio.file.Files.readString(manifest, java.nio.charset.StandardCharsets.UTF_8),
+                manifest.toString()));
     }
 
     /** {@link #classify} 的四档；每一档的后续动作不同，所以是类型不是布尔。 */
@@ -168,10 +187,23 @@ public final class MappingLibrary implements MappingQueries {
     public static Resolution find(String version, String... namespaces) throws IOException {
         java.util.Optional<List<Entry>> entries = manifestOrEmpty();
         if (entries.isEmpty()) {
+            // 主清单读不到时先问版本目录：1.20.1 之外的表与清单都在 `libs/version-tables/maps-<version>/` 下，
+            // 只在主清单里找会让新版本整批落「表不存在」。
+            java.util.Optional<MappingLibrary> versionLocal = loadVersionLocal(version, List.of(namespaces));
+            if (versionLocal.isPresent()) {
+                return new Resolution.Hit(versionLocal.get());
+            }
             return new Resolution.Absent(MappingTables.ABSENT_CODE, MANIFEST_MISSING);
         }
         java.util.Optional<Chosen> selected = lookup(entries.get(), version, List.of(namespaces));
         if (selected.isEmpty()) {
+            // 按版本分目录的清单（`libs/version-tables/<版本>/maps/manifest.json`）：1.20.1 之外的表
+            // 不在 `libs/maps` 那一层（那一层有「顶层只允许一张 official-mojmap-intermediary-*.tiny」的
+            // 冻结不变量），所以版本键也要在版本目录里找一次，否则新版本的 AT 会整批落「表不存在」。
+            java.util.Optional<MappingLibrary> versionLocal = loadVersionLocal(version, List.of(namespaces));
+            if (versionLocal.isPresent()) {
+                return new Resolution.Hit(versionLocal.get());
+            }
             return new Resolution.Absent(MappingTables.ABSENT_CODE,
                     absenceDetail(entries.get(), version, List.of(namespaces)));
         }
@@ -634,6 +666,89 @@ public final class MappingLibrary implements MappingQueries {
     }
 
     /** 选中的那一行 → 可查的表：先取到字节、再核 sha256、再核表头命名空间与清单一致。 */
+    /** 版本目录清单的位置：`libs/version-tables/<版本>/maps/manifest.json`。 */
+    private static final String VERSION_MANIFEST_DIR = "libs/version-tables/";
+
+    /**
+     * 版本目录的**根**：与 {@link MappingTables} 那套位置开关同一个来源（{@code -Dunimute.repoRoot}，
+     * 缺省即工作目录），不另起一份。
+     *
+     * <p>为什么必须同源：这里原先直接写死相对路径，于是 {@code -Dunimute.repoRoot} 对**这一条**读取无效——
+     * 测试把根指到临时目录之后，这一条仍会去读真实仓库里的 `libs/version-tables/<版本>/maps/manifest.json`，
+     * 拿到一张它根本不该看见的表。症状是「清单里没有这一版」的用例反而命中了一张真表
+     * （`MappingLibraryTest#anUndeclaredVersionIsRefusedWithWhatTheManifestActuallyHas` 就是这么红的），
+     * 而产品侧同样分不清「这一版没有表」与「读的是另一个根」。
+     */
+    private static Path versionTablesRoot() {
+        String repoRoot = System.getProperty(MappingTables.REPO_ROOT_PROPERTY);
+        Path root = (repoRoot != null && !repoRoot.isBlank()) ? Path.of(repoRoot) : Path.of(".");
+        return root.resolve(VERSION_MANIFEST_DIR);
+    }
+
+    /**
+     * 在**版本目录**里按版本 + 命名空间找表；找不到返回空（由调用方按「表不存在」拒绝，不静默退回 identity）。
+     *
+     * <p>码分两种结局：目录/清单不在 → {@link MappingTables#ABSENT_CODE}（我们没做这一版）；
+     * 清单在、但里面没有同时含这组命名空间的表 → 同一码但 detail 说清「表在、不覆盖」，
+     * 因为那时退回 identity 会让整批 SRG 成员看似「解析成功」其实是原样透传。
+     */
+    private static java.util.Optional<MappingLibrary> loadVersionLocal(String version, List<String> namespaces)
+            throws IOException {
+        // 叠层顺序固定 `shared → 分区`：共用清单放 `shared/maps/`，分区只放差异。
+        // 每次读取都打一行自证（used 与 missing 同时出现），否则「这一版没有表」与
+        // 「这一版用的是 shared 那张」在报表上长得一样，而修法相反。
+        Path root = versionTablesRoot();
+        Path sharedManifest = root.resolve("shared").resolve("maps").resolve(MANIFEST_FILE);
+        Path partitionManifest = root.resolve(version).resolve("maps").resolve(MANIFEST_FILE);
+        boolean hasShared = java.nio.file.Files.isRegularFile(sharedManifest);
+        boolean hasPartition = java.nio.file.Files.isRegularFile(partitionManifest);
+        Path manifest = hasPartition ? partitionManifest : hasShared ? sharedManifest : null;
+        List<String> usedLayers = new ArrayList<>();
+        List<String> missingLayers = new ArrayList<>();
+        (hasShared ? usedLayers : missingLayers).add("shared/maps");
+        (hasPartition ? usedLayers : missingLayers).add(version + "/maps");
+        System.out.println("TABLE_LAYERS version=" + version + " category=maps"
+                + " used=" + String.join(",", usedLayers)
+                + " missing=" + String.join(",", missingLayers));
+        if (manifest == null) {
+            return java.util.Optional.empty();
+        }
+        List<Entry> entries = parse(java.nio.file.Files.readString(manifest, java.nio.charset.StandardCharsets.UTF_8),
+                manifest.toString());
+        java.util.Optional<Chosen> chosen = lookup(entries, version, namespaces);
+        if (chosen.isEmpty()) {
+            throw new MappingTables.MissingTableException(MappingTables.ABSENT_CODE,
+                    "版本目录清单 " + manifest + " 里没有同时含 " + namespaces + " 且 version=" + version
+                            + " 的表（它声明了 " + versions(entries) + "）：这一版有表、但不覆盖这组命名空间，"
+                            + "退回 identity 会让整批成员看似解析成功而其实是原样透传");
+        }
+        Entry entry = chosen.get().entry();
+        Path file = manifest.getParent().resolve(entry.file());
+        return java.util.Optional.of(new MappingLibrary(version, loadAt(entry, file)));
+    }
+
+    /** 与 {@link #load(Entry)} 同一套核对（sha256 + 表头命名空间），只是字节从给定路径读而不是从库目录找。 */
+    private static Table loadAt(Entry entry, Path file) throws IOException {
+        if (!java.nio.file.Files.isRegularFile(file)) {
+            throw new MappingTables.MissingTableException(MappingTables.ABSENT_CODE,
+                    "版本目录清单登记的 " + entry.file() + " 取不到：" + file);
+        }
+        byte[] content = java.nio.file.Files.readAllBytes(file);
+        String actual = MappingTables.sha256(content);
+        if (!actual.equalsIgnoreCase(entry.sha256())) {
+            throw new MappingTables.RefusedException(MappingTables.SHA_MISMATCH_CODE,
+                    "表 " + entry.file() + " 的实际 sha256=" + actual + "，清单写的是 " + entry.sha256()
+                            + "：清单与字节对不上时，按它算出来的名字都不可信");
+        }
+        HostNameMappings.NamespaceViews views = HostNameMappings.fromTinyV2AllPairs(
+                new String(content, java.nio.charset.StandardCharsets.UTF_8), file.toString());
+        if (!views.namespaces().equals(entry.namespaces())) {
+            throw new IllegalStateException("清单说 " + entry.file() + " 的命名空间是 " + entry.namespaces()
+                    + "，表头实际是 " + views.namespaces() + "：按表头选表，两者不符时选出来的可能是另一对列");
+        }
+        return new Table(entry, views);
+    }
+
     private static Table load(Entry entry) throws IOException {
         MappingTables.Resolution resolution = MappingTables.find(entry.file());
         if (!(resolution instanceof MappingTables.Resolution.Hit hit)) {

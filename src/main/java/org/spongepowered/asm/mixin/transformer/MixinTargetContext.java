@@ -23,42 +23,42 @@ import org.spongepowered.asm.mixin.refmap.IMixinContext;
 public class MixinTargetContext implements IMixinContext {
 
     public MixinTargetContext() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MixinTargetContext 的构造："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext 的构造："
                 + "上游这个类由 mixin 变换管线创建，我们的注入引擎用自己的 IR");
     }
 
     @Override
     public IMixinInfo getMixin() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MixinTargetContext#getMixin：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getMixin：见类注释");
     }
 
     @Override
     public TargetClassContext getTarget() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MixinTargetContext#getTarget：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getTarget：见类注释");
     }
 
     @Override
     public String getClassRef() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MixinTargetContext#getClassRef：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getClassRef：见类注释");
     }
 
     @Override
     public String getTargetClassRef() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MixinTargetContext#getTargetClassRef：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getTargetClassRef：见类注释");
     }
 
     @Override
     public ClassNode getClassNode() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MixinTargetContext#getClassNode：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getClassNode：见类注释");
     }
 
     /** 上游: 目标类的结构索引。 */
     public ClassNode getTargetClassNode() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MixinTargetContext#getTargetClassNode：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getTargetClassNode：见类注释");
     }
 
     /** 上游: 这个 {@code MethodNode} 对应的写入目标。 */
     public Target getTargetMethod(MethodNode method) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MixinTargetContext#getTargetMethod：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getTargetMethod：见类注释");
     }
 }

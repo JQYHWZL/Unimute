@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "5e3e4f4356fde0d593fdf7f804d6ae257edee40d112f493d84ce6bb32af30221",
+  "sha256" : "2361f7ad07530cc7cb234323e5086de571e962bf2498adbee9896971babb3524",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "CLS-016 新码连带的两道登记闸：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 把 HOST_INDEX_TARGET_ABSENT 补进独立清单（那张清单不与枚举同源，正是它有用的原因），变更 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java 按规矩把「登记先于产出」钉住并写明撤钉条件——产出点是 187 的投影校验，落地即撤。新增 0、变更 2、移除 0。",
-  "chainVersion" : "1.2.426"
+  "lastChangeReason" : "新增 4 项、变更 14 项、移除 0 项 —— 冻结清单自 1.2.437 起未随树前进（此后每次合并都没能把重算结果落进来，连续几轮提交的都是旧版本清单），本次按冻结根目录重算：新增 contracts/domain-ledgers.json（#1097 引入、从未纳入，正是覆盖测试判「可用新增文件绕过门禁」的那一条）与三条码表覆盖用例；变更含 build.gradle、contracts/test-ratchet.json、contracts/compat.json（同批用 FreezeCodegenMain 重出，build.gradle 与 UmIr 变了）、RefusalCodesExport 与一批标签覆盖用例。另：testMethods 将移除两条**私有辅助方法**（非 @Test）——UnversionedTitleSourceTest#restore（912c85131 把标题拼法抽成纯函数后，用例不再读写系统属性）与 PlayerFacingCopyVoiceTest#stripComments（改成状态机取字面量，见该类 300-344 行的说明；同一意图仍由 playerFacingSurfacesSpeakInThirdPerson / theCheckerCatchesFirstPersonInBothLanguages / everyProductLiteralSpeaksInThirdPerson 覆盖），不是删用例。受影响条款 CLS-002、CLS-014、CLS-022。",
+  "chainVersion" : "1.2.438"
 }

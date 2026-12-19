@@ -788,7 +788,7 @@ class ForgeConverterTest {
         UmIr.Mod audit = assertInstanceOf(UmIr.Mod.class, refused.auditIr().orElseThrow());
         assertEquals("[[mods]].accessTransformers", audit.unmappedDeclarations().get(0).declaration());
         assertTrue(
-                audit.unmappedDeclarations().get(0).reason().contains("我们的能力缺口"),
+                audit.unmappedDeclarations().get(0).reason().contains("加载器的能力缺口"),
                 audit.unmappedDeclarations().get(0).reason());
     }
 
