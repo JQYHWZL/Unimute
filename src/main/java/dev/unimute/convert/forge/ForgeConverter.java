@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.unimute.convert.BreaksDeclaration;
 import dev.unimute.convert.DescriptorVersion;
+import dev.unimute.convert.FormatScope;
 import dev.unimute.convert.GapLedger;
 import dev.unimute.convert.MemberNamespace;
 import dev.unimute.convert.MixinMemberTranslation;
@@ -135,7 +136,6 @@ public final class ForgeConverter {
     public static final String METADATA_SPEC = ForgeModsToml.PLATFORM_SPEC + " + [[mods]] + [[mixins]]";
 
     /** Forge 的 lowcode 语言提供者：这类制品没有代码入口是正常形态。 */
-    private static final String LOWCODE_LOADER = "lowcodefml";
 
     private static final String MODS_TOML = ForgeModsToml.PATH;
 
@@ -943,7 +943,7 @@ public final class ForgeConverter {
                 UmIr.Identity only = identities.get(0);
                 // lowcode 语言提供者的制品按定义没有代码入口：这里判「入口点缺失」就是把正常形态判成缺陷，
                 // 而且会把一件正常制品整件拒掉。判据与 FormatScope.FORGE_LOWCODE 同一口径。
-                if (annotated.isEmpty() && LOWCODE_LOADER.equals(scan.topLevelScalars().get("modLoader"))) {
+                if (annotated.isEmpty() && FormatScope.isLowcode(scan.topLevelScalars().get("modLoader"))) {
                     System.out.println("forge-entrypoints lowcode modId=" + only.id()
                             + " modLoader=lowcodefml classes=" + scannedClassEntries
                             + " —— lowcode 制品无代码入口，是正常形态，不判入口点缺失");
