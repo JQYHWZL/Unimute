@@ -122,6 +122,10 @@ public final class PostedForgeEvents {
         // `host/builtin/PlayerChangedDimensionHook`（`class_3222#method_14251` 里玩家列表更新之后）。
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$PlayerChangedDimensionEvent",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:957"); // host/builtin/PlayerChangedDimensionHook
+        // 区块 ticket 等级变化：投递点 ForgeEventFactory#fireChunkTicketLevelUpdated，调用方
+        // `host/builtin/ChunkTicketLevelHook`（`class_3898#method_17217` 的 putfield field_17222 之后）。
+        table.put("net/minecraftforge/event/level/ChunkTicketLevelUpdatedEvent",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:821"); // host/builtin/ChunkTicketLevelHook
         // 实体进入视野：投递点 ForgeEventFactory#onStartEntityTracking，调用方 `host/builtin/StartEntityTrackingHook`
         // （`class_1297#method_5837` 的 RETURN，即上游 `ServerEntity#addPairing` 调的那一步）。
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$StartTracking",
