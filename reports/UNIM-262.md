@@ -1,6 +1,7 @@
-# UNIM-262 整树九红收口
+# UNIM-262 整树十红收口
 
-基线 `2b068eac2`（origin/main）。九条红在本机用 javac 编译 + JUnit 5 手搭 runner 原样复现，逐条判法如下。
+基线 `2b068eac2`，中途并入 `9d43ef480`（第十条只在这一棵上出现）。十条红在本机用 javac 编译 +
+JUnit 5 手搭 runner 复现，逐条判法如下。
 所有改动都在一条分支上，**只动本九条需要的文件**（未碰 `inject/**`）。
 
 ## 逐条：旧期望 → 新期望 → 证据
@@ -16,6 +17,7 @@
 | 7 | `IndexSourceDimensionTest#classWithNoSourceIsAbsentAndItsCoverageIsNotComplete` | 期望过期（+ 补正例） | `MIXIN_TARGET_CLASS_UNRESOLVED` | `MIXIN_TARGET_COVERAGE_UNPROVEN` + `degraded-from=`；**新增** `aClassAbsentFromAFullyAttestedIndexStaysAClassUnresolved`：同一夹具补上「产物自报并进 1 条库 + 制品类表」，缺席回到 `CLASS_UNRESOLVED` / `MOD_DEFECT` 且无降级留痕 | 同上。新判据不是「一律降级」：唯一变量是 `coverageFor` 的输入，两档都钉住 |
 | 8 | `JarInjectionTargetProjectionTest#registryWithoutProjectionRefusesTheIntermediaryTarget` | 期望过期 | `MIXIN_TARGET_CLASS_UNRESOLVED` | `MIXIN_TARGET_COVERAGE_UNPROVEN` + `degraded-from=`；「没有投影时同一目标照旧被拒」这一半不变 | 同上（`new JarInjectionTargetRegistry(index)` 的覆盖度是 UNKNOWN） |
 | 9 | `PlayerFacingCopyVoiceTest#everyProductLiteralSpeaksInThirdPerson` | 产品错 | 9 处产品字面量带第一人称 | 主语改「加载器」：`DashboardBucket`/`DashboardCensus`/`ReloadListeners`(2)/`TableVerify`(2)/`RegistrationUniqueness`/`JarInjectionTargetRegistry`(5)/`MixinPreflight`(2) | 闸门自身（`358cc81e4` 起的机器闸门）点名；新文案来自 `4cd179938`、`8f153a3d0`、`8e2ca614c` 之后新增的日志/报表字符串 |
+| 10 | `ProfileSpecsLoaderLinesTest#aBrokenKnownLineIsRefusedInsteadOfBecomingAnEmptyDefault` | 期望过期 | `assertThrows(IllegalArgumentException.class, …)` | 钉具体拒绝类型 `ProfileSpecs.ProfileRejected`，并核信息点名档案版本、`getCause()` 仍是底层 `IllegalArgumentException` | `02715ac82`「档案信封的 formatVersion 真的读一次」把「档案读不成」包成 `ProfileRejected extends IllegalStateException`（带版本/文件/原因/信封格式建议）。**结局没变：仍然是拒，不是空默认**；变的是拒绝类型更具体，用 `IllegalArgumentException` 去断言反而放过了新类型 |
 
 ## 三桶取值 `我方债 → 加载器债`
 
