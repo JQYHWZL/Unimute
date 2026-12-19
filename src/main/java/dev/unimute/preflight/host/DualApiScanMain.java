@@ -100,11 +100,40 @@ public final class DualApiScanMain {
             "getInstance",
             "getModId");
 
+    /** 判不出「互斥分支」那一档的退出码：与 {@code LoaderMain#EXIT_REFUSED} 同一个数。 */
+    static final int EXIT_REFUSED = 1;
+
+    /** 双开且证不出互斥分支时的拒绝码。常量引用，不写裸串（裸串在报表里会被算成「未登记码」）。 */
+    static final String CROSS_PLATFORM_CODE = dev.unimute.failure.Refusals.CROSS_PLATFORM_API_CONFLICT;
+
+    private static final String FAIL_ON_REFUSAL_FLAG = "--fail-on-refusal";
+
     private DualApiScanMain() {}
 
     public static void main(String[] args) throws IOException {
+        System.exit(run(args, System.out));
+    }
+
+    /**
+     * 跑一遍扫描并输出结论。报告与判决分两档：
+     *
+     * <ul>
+     *   <li>默认是**报告**：逐件一行证据、退出码恒 0——语料扫描要的是读数，不该因为一件制品挂掉整批；</li>
+     *   <li>{@code --fail-on-refusal} 是**判决**：只要有一件被拒，就以 {@value #EXIT_REFUSED} 结束。</li>
+     * </ul>
+     *
+     * <p>为什么必须有判决这一档：这个工具的结论此前只是一行 {@code refused=N} 的计数，
+     * {@link dev.unimute.failure.Refusals#CROSS_PLATFORM_API_CONFLICT} 因此从来没有产出点——
+     * 「扫出来了」与「按这个码拒绝了」是两件事，只有后者能被报表按码聚合到。
+     */
+    static int run(String[] args, java.io.PrintStream out) throws IOException {
+        boolean failOnRefusal = false;
         List<Path> jars = new ArrayList<>();
         for (String arg : args) {
+            if (FAIL_ON_REFUSAL_FLAG.equals(arg)) {
+                failOnRefusal = true;
+                continue;
+            }
             try (var stream = Files.walk(Path.of(arg))) {
                 stream.filter(path -> path.toString().endsWith(".jar")).sorted().forEach(jars::add);
             }
@@ -116,6 +145,7 @@ public final class DualApiScanMain {
         int single = 0;
         int noFamily = 0;
         TreeMap<String, List<String>> rows = new TreeMap<>();
+        List<String> refusals = new ArrayList<>();
         for (Path jar : jars) {
             artifacts++;
             Scan scan = scan(jar);
@@ -142,6 +172,11 @@ public final class DualApiScanMain {
                                 + "\tloaders=" + String.join(",", loaders)
                                 + "\tcounters=" + scan.counters(entry.getKey(), loaders)
                                 + "\tevidence=" + String.join(";", entry.getValue()));
+                if (!domainProven) {
+                    // 判不出的那一档就是拒绝：没有码的「扫出来了」在报表里查不到任何一件。
+                    refusals.add(refusalLine(jar, entry.getKey(), loaders, entry.getValue(),
+                            scan.counters(entry.getKey(), loaders)));
+                }
             }
             if (artifactDual) {
                 dual++;
@@ -154,7 +189,7 @@ public final class DualApiScanMain {
                 single++;
             }
         }
-        System.out.println("artifacts=" + artifacts
+        out.println("artifacts=" + artifacts
                 + " dual=" + dual
                 + " proven=" + proven
                 + " refused=" + refused
@@ -163,9 +198,67 @@ public final class DualApiScanMain {
                 + " skipped=0 reasons:none");
         for (Map.Entry<String, List<String>> entry : rows.entrySet()) {
             for (String line : entry.getValue()) {
-                System.out.println(entry.getKey() + " :: " + line);
+                out.println(entry.getKey() + " :: " + line);
             }
         }
+        for (String refusal : refusals) {
+            out.println(refusal);
+        }
+        out.println("refusals=" + refusals.size()
+                + (refusals.isEmpty() ? "" : " code=" + CROSS_PLATFORM_CODE));
+        return failOnRefusal && !refusals.isEmpty() ? EXIT_REFUSED : 0;
+    }
+
+    /**
+     * 一份制品的拒绝行清单：脚本与用例共用这一个入口，不各自拼一份措辞。
+     *
+     * <p>空表 = 这件制品要么只引一族，要么两族引用能被证明落在互斥分支里（跨平台模组的正常形态）。
+     */
+    static List<String> refusals(Path jar) throws IOException {
+        Scan scan = scan(jar);
+        List<String> refusals = new ArrayList<>();
+        for (Map.Entry<String, TreeSet<String>> entry : scan.familiesByDomain().entrySet()) {
+            TreeSet<String> loaders = new TreeSet<>();
+            for (String key : entry.getValue()) {
+                loaders.add(key.substring(0, key.indexOf('|')));
+            }
+            if (loaders.size() < 2 || scan.proven(entry.getKey(), loaders)) {
+                continue;
+            }
+            refusals.add(refusalLine(jar, entry.getKey(), loaders, entry.getValue(),
+                    scan.counters(entry.getKey(), loaders)));
+        }
+        return refusals;
+    }
+
+    /**
+     * 一份制品、一个领域的拒绝行：{@code REFUSED <码>: artifact=… domain=… loaders=… representatives=…}。
+     *
+     * <p>取证三样缺一不可（{@link dev.unimute.failure.Refusals#CROSS_PLATFORM_API_CONFLICT} 的正文就是这条规矩）：
+     * 制品名、领域名、每一族的**代表类名**；再加一行「我们查了什么」（{@code counters=}、{@code judged=}），
+     * 否则读日志的人分不清「判过、证不出来」与「根本没查」。
+     */
+    private static String refusalLine(
+            Path jar, String domain, java.util.Set<String> loaders, java.util.Set<String> evidence, String counters) {
+        StringBuilder representatives = new StringBuilder();
+        for (String loader : loaders) {
+            String sample = evidence.stream()
+                    .filter(key -> key.startsWith(loader + "|"))
+                    .map(key -> key.split("\\|", 2)[1])
+                    .findFirst()
+                    .orElse("<none>");
+            if (representatives.length() > 0) {
+                representatives.append(',');
+            }
+            representatives.append(loader).append(':').append(sample);
+        }
+        return "REFUSED " + CROSS_PLATFORM_CODE + ": artifact=" + jar.getFileName()
+                + " domain=" + domain
+                + " loaders=" + String.join(",", loaders)
+                + " representatives=" + representatives
+                + " counters=" + counters
+                + " judged=两族引用是否都落在同一次加载器身份判定分支之后（after-identity-branch vs flat）"
+                + " —— 证不出互斥分支，按安全优先拒绝";
     }
 
     /**

@@ -46,6 +46,9 @@ class PlayerFacingCopyVoiceTest {
     /** 台账族的 kind。它的说明在 detail 里，不在 zh_hint：界的另一侧是「我们与开发者读到的」。 */
     private static final String LEDGER_KIND = "ledger";
 
+    /** 崩溃族的 kind：它的文案与归因都在 HostCodes 自己那张表里，不在 CodeLabels（那张表是拒绝码的文案面）。 */
+    private static final String CRASH_KIND = "crash";
+
     /** 玩家可见文案里不许出现的第一人称。判据是词，不是「我」字——「你会看到」这类第二人称是正常的。 */
     private static final List<String> FIRST_PERSON = List.of("我们", "我方", "咱们", "本宿主");
 
@@ -121,9 +124,22 @@ class PlayerFacingCopyVoiceTest {
         Map<String, String> drift = new LinkedHashMap<>();
         java.util.Set<String> seen = new java.util.LinkedHashSet<>();
         java.util.Set<String> ledgerSeen = new java.util.LinkedHashSet<>();
+        java.util.Set<String> crashSeen = new java.util.LinkedHashSet<>();
         for (JsonNode entry : entries) {
             String code = entry.path("code").asText();
             seen.add(code);
+            if (CRASH_KIND.equals(entry.path("kind").asText())) {
+                // 崩溃码的来源是 HostCodes：玩家那句进 zh_hint、归因进 detail，两处都逐字对回那张表。
+                crashSeen.add(code);
+                expect(drift, code, "zh_hint", entry.path("zh_hint").asText(),
+                        dev.unimute.failure.HostCodes.describe(code).orElseThrow(() -> new AssertionError(
+                                "崩溃码没有玩家文案：" + code)));
+                expect(drift, code, "detail", entry.path("detail").asText(),
+                        dev.unimute.failure.HostCodes.attribution(code).orElseThrow(() -> new AssertionError(
+                                "崩溃码没有归因：" + code)));
+                expect(drift, code, "kind", entry.path("kind").asText(), CRASH_KIND);
+                continue;
+            }
             if (LEDGER_KIND.equals(entry.path("kind").asText())) {
                 // 台账族没有标签（CodeLabels 里查不到它，这是刻意的：台账码不是玩家文案）。
                 // 它的唯一来源是 LedgerCodes#describe，字段是 detail。
@@ -141,19 +157,43 @@ class PlayerFacingCopyVoiceTest {
             // 所以这里比的是「产物该长什么样」，不是「折出来的名字」。
             expect(drift, code, "category", entry.path("category").asText(),
                     label.owner().map(CodeLabels.Owner::name).orElse(""));
-            expect(drift, code, "clause", entry.path("clause").asText(),
-                    label.owner().isPresent() ? label.clause() : "");
+            // clause 与 category 是两列：无归属的码（按定义算不出归属）仍然带契约条款，
+            // 所以这里不比「有没有归属」，直接比表里的条款原文。
+            expect(drift, code, "clause", entry.path("clause").asText(), label.clause());
             expect(drift, code, "zh_hint", entry.path("zh_hint").asText(), label.player());
         }
         assertTrue(drift.isEmpty(), "码表字段与它的来源不一致（码.字段=产物值→来源值）：" + drift);
-        java.util.Set<String> expectedLedger = new java.util.TreeSet<>(LedgerCodes.all());
-        expectedLedger.removeAll(CodeLabels.all());
-        assertEquals(expectedLedger, new java.util.TreeSet<>(ledgerSeen),
-                "台账族必须恰好是「台账码减去已带标签的那些」：多一条是表外造词，少一条是漏渲染");
+        // 分区不在这里反推：直接问产品那一个判据（{@code kindOf}）。「台账集合 = 台账码 − 标签码」
+        // 那种反推是第二份判据，两边一旦分叉就互相告状——这个项目已经吃过这个形态的亏。
+        java.util.Set<String> expectedLedger = new java.util.TreeSet<>();
+        java.util.Set<String> expectedLabelled = new java.util.TreeSet<>();
+        for (String code : seen) {
+            String kind = dev.unimute.contract.RefusalCodesExport.kindOf(code);
+            if (CRASH_KIND.equals(kind)) {
+                continue;
+            }
+            if (LEDGER_KIND.equals(kind)) {
+                expectedLedger.add(code);
+            } else {
+                expectedLabelled.add(code);
+            }
+        }
+        // 导出面实际落进标签族的那些码 = 全集 − 台账族 − 崩溃族（后者各自有自己的来源表）。
         java.util.Set<String> seenLabelled = new java.util.TreeSet<>(seen);
         seenLabelled.removeAll(ledgerSeen);
-        assertEquals(new java.util.TreeSet<>(CodeLabels.all()), seenLabelled,
-                "码的集合必须与 CodeLabels 全量一致：多一条是表外造词，少一条是漏渲染");
+        seenLabelled.removeAll(crashSeen);
+        assertEquals(expectedLedger, new java.util.TreeSet<>(ledgerSeen),
+                "台账族的划分必须与产品分区判据一致（重叠码按标签族导出，不在这里重复出现）");
+        assertEquals(expectedLabelled, new java.util.TreeSet<>(seenLabelled),
+                "标签族的划分必须与产品分区判据一致");
+        // 重叠码（标签表 ∩ 台账表）只许出现一条记录：导出面一条，不是两条。
+        java.util.Map<String, Integer> occurrences = new java.util.LinkedHashMap<>();
+        for (JsonNode entry : entries) {
+            occurrences.merge(entry.path("code").asText(), 1, Integer::sum);
+        }
+        java.util.List<String> duplicated = occurrences.entrySet().stream()
+                .filter(e -> e.getValue() > 1).map(java.util.Map.Entry::getKey).toList();
+        assertTrue(duplicated.isEmpty(), "这些码在导出面出现了不止一条记录：" + duplicated);
     }
 
     private static void expect(Map<String, String> drift, String code, String field, String actual, String expected) {

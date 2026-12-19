@@ -40,3 +40,4 @@ net/minecraftforge/registries/DeferredRegister#optionalRegistry()Z	private	packa
 net/minecraftforge/registries/ForgeRegistry#<init>(Ljava/lang/String;)V	package	protected	SHIM-SURFACE	子类要能调用这个构造器
 net/minecraftforge/registries/RegistryObject#<init>(Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)V	private	package	SHIM-SURFACE	同包工厂要构造它
 org/spongepowered/asm/mixin/injection/code/Injector#inject(Lorg/spongepowered/asm/mixin/injection/struct/Target;Ljava/util/List;)V	final	non-final	SUBCLASS-OVERRIDE	注入引擎按上游形制扩展它
+net/minecraftforge/server/ServerLifecycleHooks#getServerConfigPath(Lnet/minecraft/server/MinecraftServer;)Ljava/nio/file/Path;	private	public	SHIM-SURFACE	本仓的形状用例与启动器要按名读它（收窄过一次，形状用例当场红）

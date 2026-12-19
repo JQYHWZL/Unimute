@@ -412,6 +412,12 @@ public final class LedgerCodes {
     public static final String MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD = dev.unimute.failure.LedgerCodes.MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD;
     public static final String MERGE_FOREIGN_TYPE_INACCESSIBLE = dev.unimute.failure.LedgerCodes.MERGE_FOREIGN_TYPE_INACCESSIBLE;
 
+    // 下面三条在台账表里早就登记了，门面一直没转发：`inject` 包内按裸名引用它们就是「变量不存在」。
+    // 门面与码表是两个方向都要相等的集合（LedgerCodesFacadeCompletenessTest 钉着），补转发不改语义。
+    public static final String INJECT_LOCALS_FAIL_EXCEPTION = dev.unimute.failure.LedgerCodes.INJECT_LOCALS_FAIL_EXCEPTION;
+    public static final String MIXIN_PLUGIN_GATED_UNKNOWN = dev.unimute.failure.LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN;
+    public static final String MODIFY_VALUE_UNIMPLEMENTED = dev.unimute.failure.LedgerCodes.MODIFY_VALUE_UNIMPLEMENTED;
+
     private LedgerCodes() {
     }
 

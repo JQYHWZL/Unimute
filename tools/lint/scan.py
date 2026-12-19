@@ -63,6 +63,14 @@ class ScanError(Exception):
     """The scanner refuses to guess: an unreadable or unparsable file aborts the run."""
 
 
+# 「头部括号没有配对记录」的次数（一种形态，不是异常）：`summarize` 在末尾拼汇总行，
+# 拿不到每个 JavaFile 实例，所以记在模块级；每次扫描开始清零。
+UNBALANCED_HEADERS = {"count": 0}
+
+# 解析器明确拒绝的 Java 文件（括号不配对、非 UTF-8 转义等）：跳过但计数，绝不静默。
+UNPARSABLE_FILES: List[str] = []
+
+
 def tokenize(source: str, path: str) -> List[Token]:
     tokens: List[Token] = []
     i = 0
@@ -248,6 +256,10 @@ class JavaFile:
         # Keyword tokens that belong to a construct already parsed under another kind: the
         # `while` of a `do ... while (...)` is part of the `do` node, not a second loop.
         self.consumed_keywords: set = set()
+        # 「头部的括号/花括号没有配对记录」的次数：这是**一种形态**，不是异常。
+        # 真事故：`synchronized void accept(...)` 这种**修饰符**写法被当成同步语句，`switch`/`synchronized`
+        # 分支直接 `self.match[header_open]` → KeyError，整道闸当场崩、当天什么都没判。
+        self.unbalanced_headers = 0
         self.statements: List[Node] = self._parse(0, len(self.tokens))
         self.methods_by_name: dict[str, List[Node]] = {}
         for node in self.walk():
@@ -560,7 +572,11 @@ class JavaFile:
 
         if text == "switch":
             header_open = index + 1
-            header_close = self.match[header_open]
+            header_close = self.match.get(header_open)
+            if header_close is None:
+                self.unbalanced_headers += 1
+                UNBALANCED_HEADERS["count"] += 1
+                return self._raw(index, hi)
             body, cursor = self._statement(header_close + 1, hi)
             return (
                 Node(
@@ -573,9 +589,13 @@ class JavaFile:
                 cursor,
             )
 
-        if text == "synchronized":
+        if text == "synchronized" and self.text_at(index + 1) == "(":
             header_open = index + 1
-            header_close = self.match[header_open]
+            header_close = self.match.get(header_open)
+            if header_close is None:
+                self.unbalanced_headers += 1
+                UNBALANCED_HEADERS["count"] += 1
+                return self._raw(index, hi)
             body, cursor = self._statement(header_close + 1, hi)
             return (
                 Node(
@@ -2521,7 +2541,14 @@ def scan(files: Sequence[Path], clause_ids: Optional[Set[str]] = None) -> Tuple[
             source = path.read_text(encoding="utf-8")
         except UnicodeDecodeError as error:
             raise ScanError(f"{name}: not UTF-8 ({error})") from error
-        java = JavaFile(name, source, clause_ids)
+        # 解析器**明确拒绝**这一份（括号不配对这类）：记一次、跳过这一份、继续扫其余文件。
+        # 这一格以前是让 ScanError 冒出去，整道闸当场停——「一份文件写坏了」被判成「今天闸没跑」。
+        # 跳过必须留痕：计数进汇总行（skipped-unparsable=N），读的人知道有 N 份没被判。
+        try:
+            java = JavaFile(name, source, clause_ids)
+        except ScanError as unparsable:
+            UNPARSABLE_FILES.append(str(unparsable))
+            continue
         for kind, (_keywords, nodes) in java.structure.items():
             totals[kind] += nodes
         for registered in RULES:
@@ -2560,6 +2587,10 @@ def summarize(
     errors = sum(1 for item in counted if item.severity == "error")
     hints = len(counted) - errors
     structures = " ".join(f"{kind}={totals.get(kind, 0)}" for kind in JavaFile.STRUCTURES)
+    if UNBALANCED_HEADERS["count"]:
+        structures += f" skipped-unbalanced-headers={UNBALANCED_HEADERS['count']}"
+    if UNPARSABLE_FILES:
+        structures += f" skipped-unparsable={len(UNPARSABLE_FILES)}"
     # Says out loud when an abstain clause id could not be checked against the registry, so "not
     # verified" never reads as "verified".
     registry_note = (
@@ -3388,6 +3419,30 @@ def self_test() -> int:
                 f"{rule_id} [{label}]: expected {'a finding' if expect else 'no finding'}, "
                 f"got {len(hits)}"
             )
+    # 解析器自己：**未配对的头部是一种形态，不是异常**。
+    # 真事故：`synchronized void accept(...)` 这种**修饰符**写法被当成同步语句，`self.match[header_open]`
+    # 直接 KeyError，整道闸当场崩、当天什么都没判。
+    parser_cases = [
+        ("synchronized-modifier",
+         "class A {\n    synchronized void accept(String line) { }\n}\n"),
+        ("synchronized-statement",
+         "class B {\n    void run(Object tail) {\n        synchronized (tail) { }\n    }\n}\n"),
+    ]
+    for label, source in parser_cases:
+        try:
+            JavaFile(f"<self-test:parser:{label}>", source, clause_ids)
+        except Exception as failure:  # noqa: BLE001
+            failures.append(f"parser [{label}]: 解析器崩了：{failure!r}")
+
+    # 括号不配对的源码：解析器**明确拒绝**（ScanError）是合法结局，崩溃不是。
+    try:
+        JavaFile("<self-test:parser:unbalanced>",
+                 "class C {\n    void run(Object x) {\n        switch (x {\n    }\n}\n", clause_ids)
+    except ScanError:
+        pass
+    except Exception as failure:  # noqa: BLE001
+        failures.append(f"parser [unbalanced]: 抛的不是 ScanError 而是崩溃：{failure!r}")
+
     covered = {rule_id for rule_id, _, _, _ in SELF_TEST_CASES}
     covered |= {rule_id for rule_id, _, _, _ in SCRIPT_SELF_TEST_CASES}
     for registered in RULES:
@@ -3398,7 +3453,7 @@ def self_test() -> int:
             print(f"SELFTEST FAIL: {failure}")
         return 1
     print(
-        f"SELFTEST OK: {len(SELF_TEST_CASES) + len(SCRIPT_SELF_TEST_CASES)} cases "
+        f"SELFTEST OK: {len(SELF_TEST_CASES) + len(SCRIPT_SELF_TEST_CASES) + 3} cases "
         f"over {len(RULES)} rules"
     )
     return 0

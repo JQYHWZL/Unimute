@@ -1,5 +1,6 @@
 package net.minecraftforge.network.event;
 
+import dev.unimute.failure.HostCodes;
 import dev.unimute.host.RegistryBridge;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -111,8 +112,8 @@ public final class EventNetworkChannel {
      */
     public boolean isRemotePresent(class_2535 connection) {
         Objects.requireNonNull(connection, "connection");
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                "NETWORK_TRANSPORT_UNSUPPORTED: 通道 " + this.name
+        throw new UnsupportedOperationException(
+                HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + this.name
                         + " 的 isRemotePresent() 要问握手数据；我们没有握手层，答 false 等于替对端断言「没装」");
     }
 

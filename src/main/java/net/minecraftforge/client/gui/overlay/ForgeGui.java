@@ -1,5 +1,6 @@
 package net.minecraftforge.client.gui.overlay;
 
+import dev.unimute.failure.HostCodes;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.List;
 import java.util.Set;
@@ -134,7 +135,7 @@ public class ForgeGui extends class_329 {
         java.util.List<NamedGuiOverlay> modOverlays = GuiOverlayManager.modOverlays();
         if (modOverlays.isEmpty()) {
             note("method_1753(render)",
-                    "CLIENT_HUD_OVERLAYS_ABSENT: ForgeGui#render —— 原版 HUD 照画（super）；模组叠加层 0 条，"
+                    HostCodes.CLIENT_HUD_OVERLAYS_ABSENT + ": ForgeGui#render —— 原版 HUD 照画（super）；模组叠加层 0 条，"
                             + "RenderGuiOverlayEvent 一次都不发（没有订阅者就不造事件对象）");
             return new Dispatch(0, 0);
         }
@@ -174,7 +175,7 @@ public class ForgeGui extends class_329 {
         for (VanillaGuiOverlay ported : PORTED) {
             NamedGuiOverlay named = GuiOverlayManager.findOverlay(ported.id());
             if (named == null) {
-                note("ported@" + ported.id(), "CLIENT_HUD_OVERLAY_TABLE_ABSENT: " + ported.id()
+                note("ported@" + ported.id(), HostCodes.CLIENT_HUD_OVERLAY_TABLE_ABSENT + ": " + ported.id()
                         + " 不在叠加层表里（登记阶段就该在），这一条无法被取消，也不会被补画");
                 continue;
             }
@@ -236,7 +237,7 @@ public class ForgeGui extends class_329 {
         try {
             overlay.overlay().render(gui, guiGraphics, partialTick, screenWidth, screenHeight);
         } catch (RuntimeException thrown) {
-            throw new IllegalStateException("CLIENT_HUD_OVERLAY_THREW: 叠加层 " + overlay.id()
+            throw new IllegalStateException(HostCodes.CLIENT_HUD_OVERLAY_THREW + ": 叠加层 " + overlay.id()
                     + " 的绘制体抛出 " + thrown, thrown);
         }
     }
@@ -434,12 +435,12 @@ public class ForgeGui extends class_329 {
     /** 某条 overlay 被真的派发到了：本宿主没有这条绘制路径，响亮失败（同一 id 只留痕一次）。 */
     static void unimplementedOverlay(class_2960 id) {
         throw fail("overlay@" + id,
-                "CLIENT_HUD_UNIMPLEMENTED: IGuiOverlay@" + id + " —— 本宿主没有 HUD 派发路径"
+                HostCodes.CLIENT_HUD_UNIMPLEMENTED + ": IGuiOverlay@" + id + " —— 本宿主没有 HUD 派发路径"
                         + "（GuiOverlayManager.init 无调用点、无 RenderGuiOverlayEvent），这条原版叠加层无法绘制");
     }
 
     private static void unimplemented(String member) {
-        throw fail(member, "CLIENT_HUD_UNIMPLEMENTED: ForgeGui#" + member
+        throw fail(member, HostCodes.CLIENT_HUD_UNIMPLEMENTED + ": ForgeGui#" + member
                 + " —— 上游是 Forge 重绘的原版 HUD（含 RenderGuiOverlayEvent 派发），本宿主没有绘制路径");
     }
 

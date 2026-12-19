@@ -1,5 +1,6 @@
 package net.minecraftforge.event.entity.living;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.eventbus.api.Cancelable;
 import net.minecraftforge.eventbus.api.Event;
@@ -198,8 +199,8 @@ public abstract class MobSpawnEvent extends EntityEvent
 
         public void setSpawnCancelled(boolean cancel)
         {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "MOB_SPAWN_CANCEL_UNSUPPORTED: 上游把「取消生成」这个标记存在实体的 Forge 扩展字段上"
+            throw new UnsupportedOperationException(
+                    HostCodes.MOB_SPAWN_CANCEL_UNSUPPORTED + ": 上游把「取消生成」这个标记存在实体的 Forge 扩展字段上"
                             + "（Mob#setSpawnCancelled），我们的 intermediary 镜像里没有那个字段，也没有读它的生成管线；"
                             + "在这里返回值或静默记住它，都会让模组的取消变成「看起来生效、实际不生效」。"
                             + "要真支持，需要宿主在生成管线里给实体加一个可读的取消位。");
@@ -207,8 +208,8 @@ public abstract class MobSpawnEvent extends EntityEvent
 
         public boolean isSpawnCancelled()
         {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "MOB_SPAWN_CANCEL_UNSUPPORTED: 同 setSpawnCancelled —— 我们没有那个标记位，"
+            throw new UnsupportedOperationException(
+                    HostCodes.MOB_SPAWN_CANCEL_UNSUPPORTED + ": 同 setSpawnCancelled —— 我们没有那个标记位，"
                             + "答 true/false 都是编的。");
         }
     }
