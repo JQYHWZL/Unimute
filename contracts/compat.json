@@ -15,7 +15,7 @@
     "id" : "cli",
     "version" : "1",
     "sources" : [ "docs/loader-cli-contract.md" ],
-    "sha256" : "1add9685582393bb8a10218cc8772659e797a65339865ae6ee48e1d093c62d6b"
+    "sha256" : "9f6334836dee669a9359f94c68c1e3aa2a9ad86d2fb9c84ec82d7898dc2796dc"
   }, {
     "id" : "exitCodes",
     "version" : "2",
