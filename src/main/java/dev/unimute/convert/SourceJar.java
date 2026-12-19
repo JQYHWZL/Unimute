@@ -672,26 +672,43 @@ public final class SourceJar {
 
     /** {@link #has(String)} 的实体：名字已确认非空，只看制品里有没有。 */
     private boolean present(String entry) {
-        String exact = base + entry;
-        if (entries.containsKey(exact)) {
-            return true;
-        }
-        String underSomeNested = NESTED_SEPARATOR + entry;
-        for (String name : entries.keySet()) {
-            if (name.startsWith(base) && name.endsWith(underSomeNested)) {
-                return true;
-            }
-        }
-        return false;
+        return find(entry).isPresent();
     }
 
-    /** 缺失即抛出：调用方必须把它转成拒绝记录，不能当成“空内容”。 */
-    public byte[] requireEntry(String entry) {
-        byte[] bytes = entries.get(base + entry);
-        if (bytes == null) {
-            throw new NoSuchElementException("制品 " + fileName + " 缺少条目: " + entry);
+    /**
+     * 唯一条目查找：<b>{@link #has(String)} 与 {@link #requireEntry(String)} 共用这一份</b>。
+     *
+     * <p>为什么必须共用：{@code has} 认可嵌套条目（{@code <nested>!/entry}），而 {@code requireEntry}
+     * 只查本层。于是「先 has 再 require」的闸门（{@code FabricConverter} 里多处）在「条目只在嵌套 jar 里」
+     * 时通过前半段、炸在后半段——抛的是**未捕获**的 {@link NoSuchElementException}，既没有拒绝码也没有
+     * 一行人话。两份查找各写一次，就等于让「有没有」与「拿不拿得到」来自两张表。
+     *
+     * <p>多个嵌套容器都有同名条目时按条目全名排序取第一个（确定性；同一份输入永远给同一份字节）。
+     * 不按容器声明顺序：那个顺序来自中央目录，与谁先被写进制品绑定，复算时不可重现。
+     */
+    private Optional<byte[]> find(String entry) {
+        // 名字已确认非空（has 用 Optional 链表达缺席），这里只管查。
+        String exact = base + entry;
+        byte[] direct = entries.get(exact);
+        if (direct != null) {
+            return Optional.of(direct);
         }
-        return bytes;
+        String underSomeNested = NESTED_SEPARATOR + entry;
+        return entries.keySet().stream()
+                .filter(name -> name.startsWith(base) && name.endsWith(underSomeNested))
+                .min(java.util.Comparator.naturalOrder())
+                .map(entries::get);
+    }
+
+    /**
+     * 缺失即抛出：调用方必须把它转成拒绝记录，不能当成“空内容”。
+     *
+     * <p>与 {@link #has(String)} 用同一份查找（见 {@link #find(String)}）：{@code has} 说有的条目，
+     * 这里一定拿得到；嵌套条目返回的是嵌套容器里那一条的字节。
+     */
+    public byte[] requireEntry(String entry) {
+        return find(entry).orElseThrow(() -> new NoSuchElementException(
+                "制品 " + fileName + " 缺少条目: " + entry));
     }
 
     /**

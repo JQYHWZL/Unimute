@@ -140,7 +140,13 @@ public final class ModProjectionTables {
             // `META-INF/unimute/maps/` 下（`scripts/loader-dist.sh` 打的就是那一层）。
             // 只有「目录里一份都没有」才走这条路——目录里有就用目录那份，
             // 「同目录成套、不跨目录混版」那条判据不变。
-            MappingTables.Resolution packaged = MappingTables.find(prefix);
+            //
+            // 这条兜底**只认发行物**（{@link MappingTables#findInDistribution}），不认开发目录：
+            // 走 `MappingTables.find` 时，开发机的 `-Dunimute.repoRoot` 会把 `libs/maps` 里的表当
+            // 「兜底」交上来——于是「启动行指向 1.21.1 那套、配套表从 1.20.1 借」这一形态在读数上
+            // 与「三张齐全」一模一样，正是这条判据要防的混版（200 事故）。发行物那一份是同一个 jar、
+            // 同一份清单、同一版，才配当「别处的那一份」。
+            MappingTables.Resolution packaged = MappingTables.findInDistribution(prefix);
             if (packaged instanceof MappingTables.Resolution.Hit hit) {
                 String text = new String(hit.found().content(), java.nio.charset.StandardCharsets.UTF_8);
                 String label = hit.found().label();

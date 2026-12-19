@@ -27,8 +27,10 @@ import java.util.List;
  */
 public final class ModifierExceptions {
 
-    /** 「上游把实现放在补丁成员里、本宿主没有成员注入」：这一档是加载器的债。 */
-    public static final String PATCH_MEMBER_ABSENT = "FORGE_PATCH_MEMBER_ABSENT";
+    /** 「上游把实现放在补丁成员里、本宿主没有成员注入」：这一档是加载器的债。
+     *  码名引用 {@link dev.unimute.failure.HostCodes#FORGE_PATCH_MEMBER_ABSENT}——第二份字面量定义
+     *  会让登记与产出分处两地（SC009）。 */
+    public static final String PATCH_MEMBER_ABSENT = dev.unimute.failure.HostCodes.FORGE_PATCH_MEMBER_ABSENT;
 
     /** 「同一语义放在接口 default 里」：不是缺口。 */
     public static final String IMPLEMENTED_PER_INSTANCE = "SHIM_IMPLEMENTED_PER_INSTANCE";
@@ -64,25 +66,25 @@ public final class ModifierExceptions {
 
     private static final List<Entry> ENTRIES = List.of(
             new Entry("net.minecraftforge.common.extensions.IForgeBaseRailBlock#getRailDirection",
-                    "FORGE_PATCH_MEMBER_ABSENT",
+                    PATCH_MEMBER_ABSENT,
                     "这一项没有生效：读取铁轨走向需要原版轨道被补丁改写后的形态数据，本版没有该数据；调用它的模组会得到一个明确报错，而不是一个猜出来的方向。"),
             new Entry("net.minecraftforge.common.extensions.IForgeBaseRailBlock#isFlexibleRail",
-                    "FORGE_PATCH_MEMBER_ABSENT",
+                    PATCH_MEMBER_ABSENT,
                     "这一项没有生效：能否弯曲依赖原版轨道被补丁改写后的实现，本版没有该实现；调用它的模组会得到一个明确报错。"),
             new Entry("net.minecraftforge.common.extensions.IForgeBlock#canSustainPlant",
-                    "FORGE_PATCH_MEMBER_ABSENT",
+                    PATCH_MEMBER_ABSENT,
                     "这一项没有生效：判断能否托住植物需要原版方块被补丁改写后的实现，本版没有该实现；调用它的模组会得到一个明确报错。"),
             new Entry("net.minecraftforge.common.extensions.IForgeBlockEntity#getPersistentData",
-                    "FORGE_PATCH_MEMBER_ABSENT",
+                    PATCH_MEMBER_ABSENT,
                     "这一项没有生效：返回的持久化数据由补丁写进原版方块实体的字段提供，本版没有该字段；读取它的模组会得到一个明确报错。"),
             new Entry("net.minecraftforge.common.extensions.IForgeEntity#getFluidTypeHeight",
-                    "FORGE_PATCH_MEMBER_ABSENT",
+                    PATCH_MEMBER_ABSENT,
                     "这一项没有生效：流体高度来自补丁写进实体的每实例映射表，本版没有该表；查询它的模组会得到一个明确报错（不再返回 0）。"),
             new Entry("net.minecraftforge.common.extensions.IForgeEntity#isInFluidType",
-                    "FORGE_PATCH_MEMBER_ABSENT",
+                    PATCH_MEMBER_ABSENT,
                     "这一项没有生效：它依赖上面那张每实例流体高度表，本版没有该表；查询它的模组会得到一个明确报错。"),
             new Entry("net.minecraftforge.common.extensions.IForgeIntrinsicHolderTagAppender#getKey",
-                    "FORGE_PATCH_MEMBER_ABSENT",
+                    PATCH_MEMBER_ABSENT,
                     "这一项没有生效：把值换成注册键由补丁改写后的标签提供者完成，本版没有该实现；调用它的模组会得到一个明确报错。"),
             new Entry("net.minecraftforge.common.extensions.IForgeMobEffectInstance#getCurativeItems",
                     "SHIM_IMPLEMENTED_PER_INSTANCE",

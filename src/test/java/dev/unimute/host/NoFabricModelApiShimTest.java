@@ -33,8 +33,14 @@ class NoFabricModelApiShimTest {
     /** 本批锁定的命名空间：Fabric 模型 API 那一族。 */
     private static final String MODEL_API = "src/main/java/net/fabricmc/fabric/api/client/model";
 
-    /** 上一级：它必须存在，用来证明我们扫的是这棵树、而不是一个指错的根。 */
-    private static final String FABRIC_NAMESPACE = "src/main/java/net/fabricmc/fabric";
+    /**
+     * 根证明：它必须存在，用来区分「这棵树里确实没有模型族的类」与「仓库根指错了」。
+     *
+     * <p>取 `net/fabricmc` 这一级而不是 `net/fabricmc/fabric`：后者在 fabric-api 垫片整体退役后
+     * **整棵目录都不存在了**（`fix/retire-fabric-api-shims`），拿它当根证明会让这条判据永远红——
+     * 而它要守的是「模型族不许有类」，不是「fabric 垫片树还在」。
+     */
+    private static final String FABRIC_NAMESPACE = "src/main/java/net/fabricmc";
 
     @Test
     void noClassSurvivesUnderTheFabricModelApiNamespace() throws Exception {

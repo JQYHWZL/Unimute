@@ -204,6 +204,29 @@ public final class MappingTables {
     }
 
     /**
+     * 只在**发行物**（加载器 jar 的 {@value #MAPS_RESOURCE}）里取一张表，**不看文件系统**。
+     *
+     * <p>与 {@link #find} 是两个用途，不是一个的两档宽松：{@code find} 回答「按位置规则的优先顺序，
+     * 哪一份表可用」（开发机允许 {@code -Dunimute.repoRoot} 这类显式开关）；这个方法回答
+     * 「我们这一份发行物自己带着这一张吗」。后者不能借开发目录里的副本：
+     *
+     * <p>真实形态（200 事故）：启动行指向 1.21.1 那套表，主表目录里缺一张配套表，于是从
+     * {@code libs/maps}（1.20.1）借来一张——三张表的版本当场混掉，读数与「三张齐全」长得一模一样。
+     * 「同目录成套」那条判据要防的就是这件事，所以配套表的兜底只认**发行物**这一条来源：
+     * 同一个 jar、同一份清单、同一版。命中照旧核 {@code unimute-maps.properties} 的指纹
+     * （清单在 jar 里就核，缺行/不符一律拒）。
+     */
+    public static Resolution findInDistribution(String prefix) throws IOException {
+        String wanted = prefix + "*" + SUFFIX;
+        Optional<Found> hit = locateInJars(name -> matches(name, prefix), wanted);
+        if (hit.isPresent()) {
+            return accept(hit.get());
+        }
+        return new Resolution.Absent(ABSENT_CODE, "没有 " + wanted + "：查过发行物 jar=" + jarSources()
+                + "（开发目录里的副本不算发行物，不参与这条查找）");
+    }
+
+    /**
      * 按**完整文件名**取一份随仓数据（例如语义清单 {@code manifest.json}）。
      *
      * <p>与 {@link #find} 走同一套位置解析（jar 优先、文件系统只在显式开关下、同前缀多份不猜），
@@ -248,15 +271,15 @@ public final class MappingTables {
         }
     }
 
-    /** 位置解析的**唯一**实现：先 jar（发行物形态），再文件系统（显式开关），命中即返回；多份不猜。 */
+    /**
+     * 位置解析的**唯一**实现：先 jar（发行物形态），再文件系统（显式开关），命中即返回；多份不猜。
+     *
+     * <p>两段各自是本文件里**唯一**的读法：{@link #locateInJars} 只有一份，{@link #find} 与
+     * {@link #findInDistribution} 都从它出发，免得「发行物里有没有」与「位置解析看到什么」两份判据漂开。
+     */
     private static Optional<Found> locate(java.util.function.Predicate<String> wanted, String wantedLabel)
             throws IOException {
-        List<Found> fromJars = new ArrayList<>();
-        for (Path jar : jarSources()) {
-            fromJars.addAll(readJar(jar, wanted));
-        }
-        requireUnique(fromJars, wantedLabel);
-        Optional<Found> jarHit = fromJars.stream().findFirst();
+        Optional<Found> jarHit = locateInJars(wanted, wantedLabel);
         if (jarHit.isPresent()) {
             return jarHit;
         }
@@ -266,6 +289,17 @@ public final class MappingTables {
         }
         requireUnique(fromDirectories, wantedLabel);
         return fromDirectories.stream().findFirst();
+    }
+
+    /** 只读 jar 的那一半（发行物形态）：多份不猜。 */
+    private static Optional<Found> locateInJars(java.util.function.Predicate<String> wanted, String wantedLabel)
+            throws IOException {
+        List<Found> fromJars = new ArrayList<>();
+        for (Path jar : jarSources()) {
+            fromJars.addAll(readJar(jar, wanted));
+        }
+        requireUnique(fromJars, wantedLabel);
+        return fromJars.stream().findFirst();
     }
 
     private static String absentDetail(String wanted) {

@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraft.class_161;
 import net.minecraft.class_1863;
 import net.minecraft.class_1937;
@@ -46,8 +47,8 @@ public interface IForgeCommandSourceStack {
      * {@code method_3772()} 返回 {@code class_1863}，两条服务端管理器都在；整类里 grep 不到任何 {@code class_269}。
      */
     default class_269 getScoreboard() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                "COMMAND_SOURCE_SCOREBOARD_UNRESOLVED: IForgeCommandSourceStack#getScoreboard —— 上游经 "
+        throw new UnsupportedOperationException(
+                HostCodes.COMMAND_SOURCE_SCOREBOARD_UNRESOLVED + ": IForgeCommandSourceStack#getScoreboard —— 上游经 "
                         + "MinecraftServer#getScoreboard()，该成员不在我们据以建索引的客户端 jar 里"
                         + "（客户端 jar 里的 MinecraftServer 是桩，服务端独有成员不在我们的视野里）；"
                         + "归类 B(视野)，不是模组缺陷，也不是「原版没有计分板」");

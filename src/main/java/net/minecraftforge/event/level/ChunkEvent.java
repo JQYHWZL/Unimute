@@ -1,5 +1,6 @@
 package net.minecraftforge.event.level;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraft.class_1936;
 import net.minecraft.class_1937;
 import net.minecraft.class_1937;
@@ -26,8 +27,8 @@ public class ChunkEvent extends LevelEvent
 
     private static class_1937 unresolvedChunkLevel()
     {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                "EVENT_CHUNK_LEVEL_UNRESOLVED: 上游 ChunkEvent(ChunkAccess) 走 chunk.getWorldForge()，"
+        throw new UnsupportedOperationException(
+                HostCodes.EVENT_CHUNK_LEVEL_UNRESOLVED + ": 上游 ChunkEvent(ChunkAccess) 走 chunk.getWorldForge()，"
                         + "那是 Forge 给 ChunkAccess 打的扩展方法，我们的 intermediary 镜像里没有；"
                         + "宿主派发区块事件时请用带 Level 的两参构造器。");
     }
