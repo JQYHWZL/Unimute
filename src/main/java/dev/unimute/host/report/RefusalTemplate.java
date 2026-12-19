@@ -70,6 +70,22 @@ public final class RefusalTemplate {
         return new Filled(NEUTRAL_CAUSE, fallbackAction(owner), Set.copyOf(unfilled));
     }
 
+    /**
+     * 归属**按定义算不出**时的填充（码表那一栏是 {@code Optional#empty()}）。
+     *
+     * <p>与上一个重载的区别只有动作兜底句：这里不折一个默认归属，而是明说「算不出」——
+     * 折成 {@code LOADER_DEFECT} 会把一条本来该由产出点按 attribution 判的码写死在加载器头上。
+     */
+    public static Filled fill(String playerTemplate, String actionTemplate, Map<String, String> facts) {
+        Set<String> unfilled = new LinkedHashSet<>();
+        String reason = substitute(playerTemplate, facts, unfilled);
+        String action = substitute(actionTemplate, facts, unfilled);
+        if (unfilled.isEmpty()) {
+            return new Filled(reason, action, Set.of());
+        }
+        return new Filled(NEUTRAL_CAUSE, ACTION_UNRESOLVED_OWNER, Set.copyOf(unfilled));
+    }
+
     /** 把 {@code {name}} 换成 facts 里的值；没有对应值就原样留着，由调用方统计成「填不满」。 */
     private static String substitute(String template, Map<String, String> facts, Set<String> unfilled) {
         Matcher matcher = PLACEHOLDER.matcher(template);
