@@ -398,32 +398,36 @@ def verifyShippedMaps = { File jarFile ->
             }
         }
     }
-    if (manifestText == null) {
-        throw new GradleException("${jarFile.name} 里没有 META-INF/unimute-maps.properties：读者会把每张表读成 MAPPING_TABLE_UNPINNED")
-    }
     Map<String, String> declared = [:]
     Integer declaredCount = null
-    manifestText.eachLine { String line ->
-        String stripped = line.trim()
-        if (!stripped.isEmpty() && !stripped.startsWith('#')) {
-            int eq = stripped.indexOf('=')
-            if (eq > 0) {
-                String key = stripped.substring(0, eq).trim()
-                String value = stripped.substring(eq + 1).trim()
-                if (key == 'count') {
-                    declaredCount = value as Integer
-                }
-                if (key.startsWith('map.')) {
-                    declared[key.substring('map.'.length())] = value.split('\s+')[0]
+    if (manifestText != null) {
+        manifestText.eachLine { String line ->
+            String stripped = line.trim()
+            if (!stripped.isEmpty() && !stripped.startsWith('#')) {
+                int eq = stripped.indexOf('=')
+                if (eq > 0) {
+                    String key = stripped.substring(0, eq).trim()
+                    String value = stripped.substring(eq + 1).trim()
+                    if (key == 'count') {
+                        declaredCount = value as Integer
+                    }
+                    if (key.startsWith('map.')) {
+                        declared[key.substring('map.'.length())] = value.split('\s+')[0]
+                    }
                 }
             }
         }
     }
-    // 两项自证**无条件**先打出来：`manifest.count` 是清单自己说的条数，`jar.tables` 是成品 jar 里
-    // 实际的表文件数。只在通过时打一行「验过了」不够用——红了以后读日志的人仍要能直接看到这两个数，
-    // 不用自己去解包数表；`<absent>` 表示清单里根本没有 count= 这一行，与 count=0 是两件事。
+    // 两项自证**无条件**先打出来，清单整个不在时也打：`manifest.count` 是清单自己说的条数，
+    // `jar.tables` 是成品 jar 里实际的表文件数。只在通过时打一行「验过了」不够用——红了以后读日志的
+    // 人仍要能直接看到这两个数，不用自己去解包数表。`<absent>` 表示清单里没有 count= 这一行
+    // （清单整个不在时同样是它），与 count=0 是两件事。
     String declaredCountText = declaredCount == null ? '<absent>' : declaredCount.toString()
     println "JAR_MAPS_COUNTS jar=${jarFile.name} dir=${mapResourceDir}/ manifest.count=${declaredCountText} manifest.map_lines=${declared.size()} jar.tables=${inJar.size()}"
+    if (manifestText == null) {
+        throw new GradleException("${jarFile.name} 里没有 META-INF/unimute-maps.properties：读者（MappingTables.MANIFEST_RESOURCE）"
+                + "只认这个位置与「表所在目录」两处，清单落在别处时每张表都会读成未登记（pinned=absent）")
+    }
     if (declaredCount == null || declaredCount != inJar.size() || declared.size() != inJar.size()) {
         throw new GradleException("映射表清单与发行件不自洽：清单 count=${declaredCount} map 行=${declared.size()}，"
                 + "jar 里 ${mapResourceDir}/ 下的表=${inJar.size()}——清单条数必须等于打进 jar 的表文件数")
