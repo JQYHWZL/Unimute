@@ -146,7 +146,16 @@ public final class HostLauncher {
         arbitrationWritten = java.util.Objects.requireNonNull(sink, "sink");
     }
 
-    public static void writeArbitrationFile(
+    /**
+     * 落裁决摘要，并**把拦下启动的那几条交回来**。
+     *
+     * <p>为什么要有返回值：仲裁的结论此前只写进 {@code unimute-arbitration.txt} 和一行计数——
+     * 而「哪几条把启动拦下了」是我们放弃加载的直接原因，它必须和放弃清单进同一份事实
+     * （{@link AbandonedFacts}），否则摘要会说「没放弃任何东西」而游戏其实没起来。
+     *
+     * @return 每条被拦下的结论一行原文；没有拦截时为空
+     */
+    public static List<String> writeArbitrationFile(
             List<String> gameArgs, List<Path> modJars, List<UmIr.Mod> mods, Consumer<String> out)
             throws IOException, LaunchRefused {
         Path gameDir = gameDirFor(gameArgs);
@@ -174,6 +183,12 @@ public final class HostLauncher {
                         prepared.result(), dev.unimute.host.arbitration.ArbitrationSummary.Text.EN)));
         out.accept("arbitration file=" + file + " findings=" + prepared.result().findings().size());
         arbitrationWritten.accept(file);
+        List<String> blocked = new ArrayList<>();
+        for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.result().blockingFindings()) {
+            blocked.add("arbitration BLOCKED " + finding.kind() + " subject=" + finding.subject()
+                    + " 证据=" + String.join(" | ", finding.evidence()) + " 怎么改=" + finding.remedy());
+        }
+        return List.copyOf(blocked);
     }
 
     /**
@@ -493,7 +508,9 @@ public final class HostLauncher {
             jarsByFileName.put(modJar.getFileName().toString(), modJar);
         }
         // 裁决摘要在装配之前落盘：界面「本次启动说明」那一格读的就是这份文件，产品路径不写就等于没说话。
-        writeArbitrationFile(gameArgs, List.copyOf(jarsByFileName.values()), planned.mods(), out);
+        // 返回值是「哪几条把启动拦下了」——它与放弃清单进同一份事实，否则摘要会说「没放弃任何东西」而游戏没起来。
+        List<String> arbitrationBlocked =
+                writeArbitrationFile(gameArgs, List.copyOf(jarsByFileName.values()), planned.mods(), out);
         // 资源栈的输入就位：被接受的每个制品一份（mod id + 制品名 + jar）。列表顺序即包优先级顺序（靠后者胜），
         // 与入口点/注册用的是同一个装载序，玩家看到的顺序才不会在「谁盖住谁」与「谁先初始化」之间错位。
         List<PackStackState.Accepted> packInputs = new ArrayList<>();
@@ -678,10 +695,22 @@ public final class HostLauncher {
         }
         reportSource.partialRefusals(partialRefusals);
         reportSource.deliveredFailures(bindingFailures);
+        // 五路事实在这里合成**一批**，并且当场断言 declared == carried + refused + absent。
+        // 此前只有注入台账/适配面/落地这三路进得去，`pipeline.unmappedDebts()` 与 `abandonedInjections()`
+        // ——「我们摘掉了一整块 mixin 配置继续加载」的那两路——在产品面零读者：玩家少一整块功能，
+        // 而摘要 / unimute-report.json / Mods 屏三处都说「没放弃任何东西」。合成点只有一个，就在这一行。
+        List<HostRunner.Gap> hostGaps = combine(injection.gaps(), adapterGaps, capabilityGaps,
+                nestedGaps(pipeline.nestedNotes(), planned.mods()));
+        AbandonedFacts abandoned = AbandonedFacts.of(
+                pipeline, planned.mods(), hostGaps, InterfaceInjection.absenceReason(), arbitrationBlocked);
+        out.accept(abandoned.accounting().line());
+        for (String line : abandoned.groupLevel()) {
+            // 归不到制品的按既有口径照打一行、不塞进行里（模型只有制品行，编一行等于让报表说不存在的事）。
+            // 断言保证「照打」的是全集而不是残渣。
+            out.accept("abandoned-unattributed " + line);
+        }
         reportSource.facts(
-                planned.mods(), injection.ledger(), PendingEntrypoints::outcomesSnapshot,
-                combine(injection.gaps(), adapterGaps, capabilityGaps,
-                        nestedGaps(pipeline.nestedNotes(), planned.mods())));
+                planned.mods(), injection.ledger(), PendingEntrypoints::outcomesSnapshot, abandoned.reportable());
         // 落地挂在这里而不是 launch 末尾：入口点刚跑完、引导已过，正是延迟项能落进原版注册表的那一格。
         java.util.concurrent.atomic.AtomicReference<RegistryBridge.Summary> registry =
                 new java.util.concurrent.atomic.AtomicReference<>(binding.survey());
