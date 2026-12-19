@@ -132,7 +132,6 @@ class CapabilityGapCodesTest {
             "FORGE_ENTRYPOINT_ABSENT",
             "NEOFORGE_ENTRYPOINT_ABSENT",
             "DEPENDENCY_METADATA_INVALID",
-            "SHIM_MEMBER_UNIMPLEMENTED",
             "SHIM_MEMBER_UNIMPLEMENTED");
 
 
