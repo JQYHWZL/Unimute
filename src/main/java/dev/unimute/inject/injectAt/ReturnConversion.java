@@ -180,8 +180,8 @@ public final class ReturnConversion {
         if (step == null) {
             return Outcome.refused(TransformRejectionCode.HANDLER_COERCION_UNSUPPORTED,
                     subject + " 的返回类型 " + declared.getDescriptor() + " 到落点要的 "
-                            + expected.getDescriptor() + " 之间没有本变换器认识的宽度转换：这是我们没实现，"
-                            + "不是模组写错");
+                            + expected.getDescriptor() + " 之间没有加载器支持的宽度转换："
+                            + "这是加载器的能力缺口，不是模组写错");
         }
         return Outcome.accepted(new ReturnConversion(List.of(step)));
     }
@@ -312,8 +312,8 @@ public final class ReturnConversion {
         }
         return Outcome.refused(TransformRejectionCode.HANDLER_COERCION_UNSUPPORTED,
                 subject + " 声明返回 " + declared.getDescriptor() + "，落点要 " + expected.getDescriptor()
-                        + "：这个方向上能不能赋值我们查不到（索引里没有这两端的层级）："
-                        + "这是我们的债，不是模组写错");
+                        + "：这个方向上能不能赋值加载器查不到（索引里没有这两端的层级）："
+                        + "这是加载器的缺口，不是模组写错");
     }
 
     /**
