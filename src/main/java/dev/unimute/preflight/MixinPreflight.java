@@ -137,6 +137,24 @@ public final class MixinPreflight {
     }
 
     /**
+     * 这个目标是不是「Forge 追加在原版类上的成员」——是则返回补丁表里那一行（归因要写清哪一版 Forge 补在哪）。
+     *
+     * <p>取成员名、丢掉描述符：模组写在描述符里的类型是它自己的命名空间（fabric 制品 intermediary、
+     * forge 制品 mojmap），与补丁表那一行的描述符不一定逐字相同；按描述符判会把真实命中漏成
+     * 「不是追加成员」，而那正好把我们的债记回模组头上。
+     */
+    private static java.util.Optional<dev.unimute.inject.patch.ForgeVanillaPatchTable.Entry> forgeAddedMember(
+            UmIr.InjectionTarget target) {
+        String member = target.member();
+        int parenthesis = member.indexOf('(');
+        String name = parenthesis < 0 ? member : member.substring(0, parenthesis);
+        if (name.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        return dev.unimute.inject.patch.ForgeVanillaPatchTable.patchedMember(target.targetClass(), name);
+    }
+
+    /**
      * 一个模组对一个插槽的占用声明，用于后续静态计划。
      *
      * @param side 声明该注入的模组侧别：计划里留下它，才能在审计时区分“注入生效”与“因侧别不生效”
@@ -586,7 +604,29 @@ public final class MixinPreflight {
                                 .equals(innerCode);
                         InjectionTargetRegistry.ClassCoverage complete =
                                 InjectionTargetRegistry.ClassCoverage.COMPLETE;
-                        if (modAuthoredSelector) {
+                        // 宿主形状差异：这个成员只存在于**补丁后的宿主**（Forge 追加在原版类上的那一层），
+                        // 我们的宿主是原版加垫片。它与「成员名写错」在报表上一模一样，归因却相反，所以先判它：
+                        // 判据在 inject/patch/ForgeVanillaPatchTable 里逐行带着「上游补丁段」与「原版没有它」两份证据。
+                        java.util.Optional<dev.unimute.inject.patch.ForgeVanillaPatchTable.Entry> hostShape =
+                                modAuthoredSelector
+                                        ? java.util.Optional.empty()
+                                        : forgeAddedMember(target);
+                        if (hostShape.isPresent()) {
+                            dev.unimute.inject.patch.ForgeVanillaPatchTable.Entry shape = hostShape.get();
+                            refusals.add(Refusals.refuse(new FailureClassifier.Draft(
+                                    CapabilityGapCodes.Code.MIXIN_TARGET_HOST_SHAPE_ABSENT.code(),
+                                    mod.mod().id(),
+                                    unresolved.refusal().clause(),
+                                    detail + "；但这个成员不在原版宿主里——它是 Forge 打在 "
+                                            + shape.officialName() + " 上的追加成员（上游补丁：" + shape.upstreamEvidence()
+                                            + "；原版依据：" + shape.vanillaEvidence()
+                                            + "），我们的宿主是原版加垫片。这是宿主形状差异，不是模组写错"
+                                            + "（→ MIXIN_TARGET_HOST_SHAPE_ABSENT，Attribution.LoaderInternal）",
+                                    new Attribution.LoaderInternal(
+                                            "mixin-preflight",
+                                            "宿主形状差异：模组按补丁后的宿主编译，我们的宿主缺那一层成员",
+                                            true))));
+                        } else if (modAuthoredSelector) {
                             // 具体码原样带出（MIXIN_TARGET_MEMBER_MALFORMED），不折成伞码：
                             // 折了之后报表按码聚合时看不到「模组把选择器写坏了」这一族，而它是模组缺陷里最常见的一种。
                             refusals.add(Refusals.refuse(new FailureClassifier.Draft(

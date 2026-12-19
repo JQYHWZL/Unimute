@@ -156,6 +156,39 @@ public final class ForgeVanillaPatchTable {
     }
 
     /**
+     * 「这个成员是不是 Forge 追加在原版类上的」——预检归因用，不改任何装配行为。
+     *
+     * <p><b>为什么需要它</b>：模组的字节码是按**打过 Forge 补丁的客户端**编的，其中有些成员
+     * （{@code getCapability}、{@code getExpDrop}、{@code getLastUpdateTime}……）只存在于补丁后的宿主；
+     * 我们的宿主是原版加垫片。这些成员解析不到时，形态与「模组把成员名写错了」一模一样，
+     * 而按 {@code MIXIN_TARGET_MEMBER_UNRESOLVED} 记账等于把我们的债记到模组头上。
+     *
+     * <p>判据用「类名 + 成员名」，不用描述符：模组写在描述符里的类型是它自己的命名空间
+     * （fabric 制品是 intermediary、forge 制品是 mojmap），与表里那一行的描述符不一定逐字相同，
+     * 按描述符比对会把真实命中漏成「不是追加成员」。类名两套写法（点分 / 斜杠）都收。
+     *
+     * @param classInternalName 目标类（点分或斜杠都可）
+     * @param memberName        成员名（不带描述符）
+     * @return 命中时返回那一行，用于把「哪一版 Forge、补在哪个签名上」写进归因；没命中返回空
+     */
+    public static java.util.Optional<Entry> patchedMember(String classInternalName, String memberName) {
+        Objects.requireNonNull(classInternalName, "patch.member.className");
+        Objects.requireNonNull(memberName, "patch.member.memberName");
+        String slashed = classInternalName.replace('.', '/');
+        for (Entry entry : ENTRIES) {
+            if (!entry.targetClass().replace('.', '/').equals(slashed)) {
+                continue;
+            }
+            for (ClassPatchAppender.Member member : entry.members()) {
+                if (member.name().equals(memberName)) {
+                    return java.util.Optional.of(entry);
+                }
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    /**
      * 给一个原版类按表补上它的成员——宿主侧唯一的调用形态。
      *
      * <p><b>donor 取不到时不许「跳过但算成功」</b>：那会让类照常定义、模组的调用在运行期变成
