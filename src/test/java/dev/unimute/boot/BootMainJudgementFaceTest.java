@@ -133,15 +133,15 @@ class BootMainJudgementFaceTest {
                 BootMain.codeOfChildRefusal("REFUSED sodium.jar", loaderTail),
                 "宿主面的 REFUSED 行后面那条 refusal 的码就是它");
 
-        assertEquals(BootMain.CHILD_CODE_UNREADABLE, BootMain.codeOfChildRefusal("REFUSED sodium.jar", empty),
+        assertEquals(BootJudgement.CHILD_CODE_UNREADABLE, BootMain.codeOfChildRefusal("REFUSED sodium.jar", empty),
                 "读不出码就明说读不出，不替子进程编一个");
     }
 
     @Test
     void theChildJudgementIsAlsoWrittenToStdout() {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        BootMain.printJudgement(new PrintStream(out, true, StandardCharsets.UTF_8),
-                BootMain.CHILD_JUDGEMENT_OWNER, "GAME_MAIN_THREW", "child:RUN_COMMAND",
+        BootJudgement.print(new PrintStream(out, true, StandardCharsets.UTF_8),
+                BootJudgement.CHILD_OWNER, "GAME_MAIN_THREW", "child:RUN_COMMAND",
                 "UNIMUTE_LAUNCH_REFUSED code=GAME_MAIN_THREW detail=首帧=Main.main(Main.java:1)");
 
         String stdout = out.toString(StandardCharsets.UTF_8);
@@ -253,12 +253,42 @@ class BootMainJudgementFaceTest {
         BootMain.emitChildLine(echo, tail, decisions, line.getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * 四个可执行入口（{@code BootMain} / {@code Pcl2VersionJson} / {@code MainClassProbe} / {@code AliasAudit}）
+     * 共用同一个拒绝汇：这一条钉住汇本身的两档语义，免得哪个入口接错了档。
+     */
+    @Test
+    void theSharedFunnelKeepsUsageOutOfTheJudgementFace() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        int exit = BootJudgement.report(new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(err, true, StandardCharsets.UTF_8),
+                BootRefusal.refuse(BootCode.USAGE, "用法: 缺 --meta"));
+
+        assertEquals(BootMain.EXIT_USAGE, exit, "用法错误是参数错（2），不是拒绝（1）");
+        assertEquals("", out.toString(StandardCharsets.UTF_8), "用法错误不许在 stdout 上冒充判决");
+        assertTrue(err.toString(StandardCharsets.UTF_8).contains("缺 --meta"), "人读那一份要留着");
+    }
+
+    @Test
+    void theSharedFunnelPrintsJudgementForRefusals() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        int exit = BootJudgement.report(new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(OutputStream.nullOutputStream()),
+                BootRefusal.refuse(BootCode.LAUNCHER_ALIAS_INCOMPLETE, "继承链没写、入口不是我们的"));
+
+        assertEquals(BootMain.EXIT_REFUSED, exit);
+        String stdout = out.toString(StandardCharsets.UTF_8);
+        assertEquals("LAUNCHER_ALIAS_INCOMPLETE", codeFromStdoutAlone(stdout));
+        assertTrue(stdout.contains("subject=launcher-alias"), stdout);
+    }
+
     /** 每一枚码都要说清它管哪个对象：空 subject、或把码名抄进 subject，都是「登记了但没写」。 */
     @Test
     void everyBootCodeNamesTheObjectItRefuses() {
         List<String> problems = new ArrayList<>();
         for (BootCode code : BootCode.values()) {
-            String subject = BootMain.subjectOf(code);
+            String subject = BootJudgement.subjectOf(code);
             if (subject.isBlank()) {
                 problems.add(code + ": subject 为空");
             }

@@ -1,6 +1,5 @@
 package dev.unimute.boot;
 
-import dev.unimute.failure.RefusalLine;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -443,8 +442,8 @@ public final class BootMain {
         if (refusal != null) {
             // 子进程的判决原本只在**它的** stdout 上，而我们只留了末尾若干行：不给这一面补一条判决行，
             // 外层脚本看到的就是「exit=1 且 stdout 一条判决都没有」，又会记成「没跑起来」。
-            printJudgement(out, CHILD_JUDGEMENT_OWNER, codeOfChildRefusal(refusal, stdoutDecisions.refusalLines()),
-                    "child:" + label, refusal);
+            BootJudgement.print(out, BootJudgement.CHILD_OWNER,
+                    codeOfChildRefusal(refusal, stdoutDecisions.refusalLines()), "child:" + label, refusal);
             err.println("CHILD_REFUSED exit=" + childExit + ": " + label + " 的子 JVM 按条款拒绝（" + refusal + "）");
             return EXIT_REFUSED;
         }
@@ -964,15 +963,6 @@ public final class BootMain {
                 "--" + name + " 的值不成形: 原文=<" + value + "> · " + why);
     }
 
-    /** 判决行的桶名：这一面是**引导链自己的**判决。 */
-    static final String JUDGEMENT_OWNER = "BOOT";
-
-    /** 子 JVM 判了拒绝、我们接住时用的桶名。 */
-    static final String CHILD_JUDGEMENT_OWNER = "CHILD";
-
-    /** 子 JVM 打了 {@code REFUSED}，但那行里读不出码：明说读不出，不替它编一个。 */
-    static final String CHILD_CODE_UNREADABLE = "CHILD_REFUSAL_CODE_UNREADABLE";
-
     /**
      * 拒绝汇：**stdout 出判决**，stderr 留一份人读的同一件事。
      *
@@ -984,68 +974,14 @@ public final class BootMain {
      *
      * <p>此前只写 stderr。后果与 {@code docs/loader-cli-contract.md} §2 描述的那次事故一模一样：
      * 按契约写的脚本读 stdout 找不到判决行，于是把一条 <b>带码拒绝</b>记成「<b>没跑起来</b>」——
-     * 那正好是「没有判决行 = 没跑起来，不许记成被拒绝」这条规矩的反面。26 枚 {@link BootCode}
-     * （覆盖版本 json / 库 / 运行时 / 入口 / profile / 别名 / 映射 / 固定库）都会走到这里，
-     * 全部被记错一类，而码本身是对的、证据也在——只有它在错的流上。
+     * 那正好是「没有判决行 = 没跑起来，不许记成被拒绝」这条规矩的反面。{@link BootCode} 的每一枚
+     * 都会走到 {@link BootJudgement}，全部被记错一类，而码本身是对的、证据也在——只有它在错的流上。
      *
      * <p>stderr 那一行不删：人读它更顺（{@code 码: 证据} 一行就说完），而 stdout 那两行是给脚本的。
-     * 两份说的是同一件事，冲突时以 stdout 为准——判决面只有一个。
+     * 两份说的是同一件事，冲突时以 stdout 为准——判决面只有一个。四个可执行入口共用同一个面。
      */
     private static int refuseBootFailure(BootRefusal refusal, PrintStream out, PrintStream err) {
-        if (refusal.code() == BootCode.USAGE) {
-            err.println(refusal.getMessage());
-            return EXIT_USAGE;
-        }
-        printJudgement(out, JUDGEMENT_OWNER, refusal.code().text(), subjectOf(refusal.code()), refusal.detail());
-        err.println(refusal.getMessage());
-        return EXIT_REFUSED;
-    }
-
-    /**
-     * 把一条判决写到 stdout：首行 {@code REFUSED}，其下一行机器字段行。
-     *
-     * <p>字段行由 {@code failure/RefusalLine} 拼，不在这里自己写 {@code clause=…}：同一个字段在不同面上
-     * 顺序不同，下游切串就会静默读错栏。桶名不借用宿主侧 {@code RefusalTally} 那一套、也不填三分法里的
-     * {@code LOADER_DEFECT}/{@code MOD_DEFECT}——引导链在装载之前就停下，此时「谁的锅」还没有证据可算，
-     * 硬填一个归属就是编；桶名只说「这一行由谁打出」。
-     */
-    static void printJudgement(PrintStream out, String owner, String code, String subject, String detail) {
-        out.println("REFUSED");
-        out.println("refusal " + RefusalLine.head(owner, code) + " "
-                + RefusalLine.fields().clause("-").subject(subject).detail(detail).render());
-        out.flush();
-    }
-
-    /**
-     * 这条拒绝说的是**哪个对象**：{@code subject} 一格不允许空串，也不许拿证据原句顶替（那是 {@code detail} 的活）。
-     *
-     * <p>每一枚码在这里写清它管的是哪一类对象，取自该码自己的 javadoc。用 switch 表达式而不是查表：
-     * 新增一枚 {@link BootCode} 而忘了写 subject 会**编译不过**，于是这张表不可能悄悄缺一行。
-     */
-    static String subjectOf(BootCode code) {
-        return switch (code) {
-            case VERSION_JSON_MISSING, VERSION_JSON_INVALID -> "version-json";
-            case VERSION_JAR_MISSING -> "version-jar";
-            case LIBRARY_JAR_MISSING, LIBRARY_JAR_UNUSABLE -> "library-jar";
-            case NATIVES_DIRECTORY_MISSING -> "natives-directory";
-            case JAVA_RUNTIME_MISSING -> "java-runtime";
-            case PLACEHOLDER_UNBOUND -> "argument-template";
-            case ENTRYPOINT_UNREACHABLE, ENTRYPOINT_RESOLUTION_SHAPE_UNSUPPORTED -> "entrypoint-class";
-            case GAME_DIRECTORY_MISSING -> "game-directory";
-            case ASSETS_DIRECTORY_MISSING -> "assets-directory";
-            case BOOT_LOADER_PROFILE_REFUSED, BOOT_LOADER_LIBRARY_REFUSED -> "launch-profile";
-            case LAUNCHER_ALIAS_INCOMPLETE -> "launcher-alias";
-            case HOST_JAR_UNRESOLVED -> "host-jar";
-            case MAPPINGS_UNREADABLE -> "mappings-file";
-            case PINNED_LIBRARY_INVALID -> "pinned-library";
-            case MODS_DIRECTORY_UNREADABLE -> "mods-directory";
-            case HEADLESS_VERSION_GATE_CLASS_MISSING, HEADLESS_VERSION_GATE_CLASS_AMBIGUOUS,
-                    HEADLESS_VERSION_DETECTOR_MISSING, HEADLESS_VERSION_GATE_STILL_THROWS,
-                    HEADLESS_VERSION_DETECTION_INCOMPLETE -> "headless-version-gate";
-            case CHILD_STREAM_UNREADABLE -> "child-stdout";
-            case EXIT_GUARD_INTERRUPTED -> "exit-guard";
-            case USAGE -> "command-line";
-        };
+        return BootJudgement.report(out, err, refusal);
     }
 
     /**
@@ -1053,7 +989,7 @@ public final class BootMain {
      *
      * <p>两种形态：我们入口的 {@code UNIMUTE_LAUNCH_REFUSED code=<码> …} 直接取 {@code code=} 那一格；
      * 宿主面的 {@code REFUSED <制品> …} 取其后第一条 {@code refusal <桶>/<码> …} 里的码。
-     * 两处都读不出来就**明说读不出来**（{@link #CHILD_CODE_UNREADABLE}），不替子进程编一个码——
+     * 两处都读不出来就**明说读不出来**（{@link BootJudgement#CHILD_CODE_UNREADABLE}），不替子进程编一个码——
      * 编出来的码会让报表按码聚合时把两件事算成一件事。
      */
     static String codeOfChildRefusal(String refusalLine, Deque<String> stdoutTail) {
@@ -1077,6 +1013,6 @@ public final class BootMain {
                 return first.substring(slash + 1);
             }
         }
-        return CHILD_CODE_UNREADABLE;
+        return BootJudgement.CHILD_CODE_UNREADABLE;
     }
 }

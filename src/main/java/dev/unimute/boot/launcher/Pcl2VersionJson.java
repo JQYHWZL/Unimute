@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import dev.unimute.boot.BootCode;
+import dev.unimute.boot.BootJudgement;
 import dev.unimute.boot.BootRefusal;
 import dev.unimute.boot.UnimuteEntry;
 import dev.unimute.schema.JsonSchemaLite;
@@ -473,6 +474,17 @@ public final class Pcl2VersionJson {
      * </pre>
      */
     public static void main(String[] args) throws IOException {
+        // 拒绝必须走判决面：从这里抛出去的话，JVM 只打一段栈、退出码同样是 1，
+        // 而 stdout 一条判决都没有——脚本据此把「带码拒绝」记成「没跑起来」。
+        try {
+            run(args);
+        } catch (BootRefusal refusal) {
+            BootJudgement.refuseAndExit(refusal);
+        }
+    }
+
+    /** {@code main} 的正文；拒绝一律抛 {@link BootRefusal}，由上面那层翻成判决行与退出码。 */
+    static void run(String[] args) throws IOException {
         if (args.length < 2) {
             throw BootRefusal.refuse(BootCode.USAGE,
                     "用法: Pcl2VersionJson <source.json> <base.json> [--id <id>] [--out <目录>] [--jvm-arg <参数> ...] [--bundled <入口 jar>]");
