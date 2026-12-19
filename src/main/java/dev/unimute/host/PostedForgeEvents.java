@@ -82,9 +82,6 @@ public final class PostedForgeEvents {
         table.put(
                 "net/minecraftforge/event/entity/player/PlayerEvent$SaveToFile",
                 "投递点 ForgeEventFactory.firePlayerSavingEvent 全仓零调用方：接上它需要原版玩家存档写入的注入点，加载器还没有");
-        table.put(
-                "net/minecraftforge/event/entity/player/PlayerWakeUpEvent",
-                "投递点 ForgeEventFactory.onPlayerWakeup 全仓零调用方：接上它需要原版玩家起床（ServerPlayer#stopSleepInBed）的注入点，加载器还没有");
         return Collections.unmodifiableMap(table);
     }
 
@@ -117,6 +114,14 @@ public final class PostedForgeEvents {
         // （`class_3222#method_14203` 的 RETURN——与上游补丁同位置：持久化数据复制完之后才发）。
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$Clone",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:584"); // host/builtin/PlayerCloneHook
+        // 玩家起床：投递点 ForgeEventFactory#onPlayerWakeup，调用方 `host/builtin/PlayerWakeUpHook`
+        // （`class_1657#method_7358` 的 HEAD——与上游补丁同一位置：起身动作开始之前）。
+        table.put("net/minecraftforge/event/entity/player/PlayerWakeUpEvent",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:570"); // host/builtin/PlayerWakeUpHook
+        // 跨维度：投递点 ForgeEventFactory#firePlayerChangedDimensionEvent，调用方
+        // `host/builtin/PlayerChangedDimensionHook`（`class_3222#method_14251` 里玩家列表更新之后）。
+        table.put("net/minecraftforge/event/entity/player/PlayerEvent$PlayerChangedDimensionEvent",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:957"); // host/builtin/PlayerChangedDimensionHook
         // 实体进入视野：投递点 ForgeEventFactory#onStartEntityTracking，调用方 `host/builtin/StartEntityTrackingHook`
         // （`class_1297#method_5837` 的 RETURN，即上游 `ServerEntity#addPairing` 调的那一步）。
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$StartTracking",
