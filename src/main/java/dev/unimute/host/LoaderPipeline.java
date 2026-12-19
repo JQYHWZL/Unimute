@@ -1050,8 +1050,9 @@ public final class LoaderPipeline {
         }
         return dev.unimute.plan.PlanUniqueness.FactSheet.notCollected(units.size(), sites,
                 "注册项标识符在类文件里是运行期值（注册表实例只是一个字段引用，namespace:path 多由运行期拼接），"
-                        + "计划期解不出 registryKey#id；本次在字节里看见注册站点 " + sites + " 个，只作计数，"
-                        + "这一档今天没判过");
+                        + "计划期解不出 registryKey#id；本次在字节里看见注册站点 " + sites + " 个，只作计数。"
+                        + "这一档已挪到入口点之后（运行期读回：host/RegistrationUniqueness），"
+                        + "启动摘要里的 uniqueness.facts 那一行才是判决读数——计划期这一行不许当「判过了」读");
     }
 
     /**
