@@ -4548,5 +4548,17 @@
     "changed" : [ "build.gradle", "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/test/java/dev/unimute/contract/RefusalCodesExportKindsTest.java", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/failure/CodeLabelRequireTest.java", "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java", "src/test/java/dev/unimute/failure/RefusalViewsTest.java", "src/test/java/dev/unimute/failure/TargetVersionMismatchLabelTest.java", "src/test/java/dev/unimute/failure/UiGapCodesRegisteredTest.java" ],
     "removed" : [ ],
     "reason" : "新增 3 项、变更 9 项、移除 0 项（新增 RefusalCodesExportKindsTest.java、CodeLabelCoverageTest.java、CodeLabelRequireTest.java；变更 build.gradle、contracts/compat.json、RefusalCodesExport.java、RefusalCodesExportTest.java 与四个冻结测试）；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 docs/refusal-codes.json"
+  }, {
+    "seq" : 412,
+    "version" : "1.2.439",
+    "manifestSha256" : "fb55de17914501dcbe6b2d646f981a5b5a2f05f3ddfd5af2ec1517d65bb42398",
+    "anchorSha256" : "7b0ddb9704dda836632869e0e36eac0de5f000af25e8387855b48606509df250",
+    "previousEntrySha256" : "2f145be188de9967e60a155a9cc70ab74a4413c0287cc6e8c1543527a626c10e",
+    "commit" : "c6f620c2c89dc273193982f1f9d31987472705ad",
+    "parentCommit" : "f85751a0715569aad0c2fcf226db6306350fd9c8",
+    "added" : [ "contracts/domain-ledgers.json" ],
+    "changed" : [ "contracts/compat.json", "contracts/domain-ledgers.json", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/failure/CodeLabelRequireTest.java", "src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java", "src/test/java/dev/unimute/failure/LabelCoverageTest.java", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java" ],
+    "removed" : [ ],
+    "reason" : "新增 1 项、变更 8 项、移除 0 项（新增 contracts/domain-ledgers.json；变更 contracts/compat.json、RefusalCodesExport.java 与六个冻结测试）；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 docs/refusal-codes.json 与 contracts/domain-ledgers.json"
   } ]
 }
