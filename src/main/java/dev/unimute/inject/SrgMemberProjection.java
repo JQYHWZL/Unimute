@@ -127,6 +127,17 @@ public final class SrgMemberProjection implements TargetNameTranslation {
             }
 
             /**
+             * {@code @At} 落点的三段翻译：只有类别那一侧（{@code HostNamespaceTranslation}）手上有制品的 refmap，
+             * 而 refmap 是唯一能给出「这个成员声明在哪个类上」的表。这一层（SRG / mojmap 成员表）只有名字对名字，
+             * 交不出 owner，所以不外扩——回空，由调用方按名字那一路继续。
+             */
+            @Override
+            public Optional<dev.unimute.inject.injectAt.AtTarget> translateAtTarget(
+                    String mixinClassInternal, String translatedClassInternal, String name, String descriptor) {
+                return classes.translateAtTarget(mixinClassInternal, translatedClassInternal, name, descriptor);
+            }
+
+            /**
              * 裸名（{@code @Inject(method = "tick")}）必须一路转到底：不覆写就会落到
              * {@link TargetNameTranslation#translateBareName} 的 default（恒空集），
              * 裸名永远按原文查宿主成员表——真实语料里 456 条「没有任何同名方法」正是这么来的。
