@@ -15,6 +15,6 @@ public interface EntrypointContainer<T> {
     ModContainer getProvider();
 
     default String getDefinition() {
-        throw new UnsupportedOperationException("入口点定义串还没有承载");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "入口点定义串还没有承载");
     }
 }

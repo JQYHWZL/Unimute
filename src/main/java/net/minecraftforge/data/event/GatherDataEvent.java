@@ -156,12 +156,12 @@ public class GatherDataEvent extends Event implements IModBusEvent {
         }
 
         public class_2403 makeGenerator(Function<Path, Path> outputFunction, boolean cache) {
-            throw new UnsupportedOperationException(UNFIRED + ": 本加载器不提供 datagen 阶段，无法生成数据（输出 "
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + UNFIRED + ": 本加载器不提供 datagen 阶段，无法生成数据（输出 "
                     + output + "，模组 " + mods + "，cache=" + cache + "）");
         }
 
         public void runAll() {
-            throw new UnsupportedOperationException(UNFIRED + ": 本加载器不提供 datagen 阶段，runAll 无处执行（输出 "
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + UNFIRED + ": 本加载器不提供 datagen 阶段，runAll 无处执行（输出 "
                     + output + "，模组 " + mods + "）");
         }
     }

@@ -224,7 +224,7 @@ public final class DeferredRegister<T> {
         }
         class_5321<?> fromRegistry = registry == null ? null : registry.getRegistryKey();
         if (fromRegistry == null) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "DeferredRegister@" + namespace + " 建的时候既没给注册表键、也没有可用的注册表句柄，"
                             + "算不出 registryKey；上游此时返回表自己的键，我们没有可回答的东西，"
                             + "因此抛而不是给 null");
@@ -242,7 +242,7 @@ public final class DeferredRegister<T> {
         if (registryKey != null) {
             return registryKeyOf(registryKey);
         }
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "DeferredRegister@" + namespace + " 没有注册表句柄也没有注册表键，算不出 registryName");
     }
 

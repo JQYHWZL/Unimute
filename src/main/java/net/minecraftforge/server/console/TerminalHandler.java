@@ -30,7 +30,7 @@ public final class TerminalHandler {
     private TerminalHandler() {}
 
     public static boolean handleCommands(class_3176 server) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 JLINE_ABSENT + " TerminalHandler#handleCommands：上游要 org.jline 的 Terminal/LineReader，"
                         + "our compile classpath has no jline and the host does not provide it; "
                         + "按「不返回假值」抛，而不是返回 false 让调用方以为终端已就绪。"

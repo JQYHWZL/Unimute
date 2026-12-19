@@ -15,17 +15,17 @@ import org.objectweb.asm.tree.ClassNode;
 public class TargetClassContext {
 
     public TargetClassContext() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 TargetClassContext："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 TargetClassContext："
                 + "上游这个类是 mixin 变换管线的上下文，我们的注入引擎用自己的 IR，不复刻它");
     }
 
     /** 上游: 目标类的结构索引。未实现（见类注释）。 */
     public ClassNode getClassNode() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 TargetClassContext#getClassNode：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 TargetClassContext#getClassNode：见类注释");
     }
 
     /** 上游: 目标类的内部名。未实现（见类注释）。 */
     public String getClassRef() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 TargetClassContext#getClassRef：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 TargetClassContext#getClassRef：见类注释");
     }
 }

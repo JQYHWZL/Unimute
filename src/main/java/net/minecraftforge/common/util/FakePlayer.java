@@ -47,7 +47,7 @@ public class FakePlayer extends class_3222 {
      */
     public FakePlayer(class_3218 level, GameProfile profile) {
         super(level.method_8503(), level, profile);
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "SHIM_MEMBER_UNIMPLEMENTED: FakePlayer(ServerLevel, GameProfile) —— 上游构造后还要装 "
                         + "FakePlayerNetHandler（假连接）与 ServerPlayerGameMode（假游戏模式），本仓两者都没有；"
                         + "造一个能 new 但一用就炸的实例比直接给码更贵");

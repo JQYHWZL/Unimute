@@ -34,7 +34,7 @@ public interface ICustomPacket<T extends class_2596> {
      * <p>未实现：见类注释。上游的打法要认两个原版包类型，我们先不带猜测。
      */
     default NetworkDirection getDirection() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "NETWORK_DIRECTION_UNSUPPORTED: ICustomPacket.getDirection() 需要按原版包类型判方向，"
                         + "我们还没有把两个 CustomPayloadPacket 的 intermediary 名核进索引；"
                         + "返回一个恒定方向比抛更糟（模组会按错方向分支）");

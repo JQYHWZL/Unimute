@@ -107,7 +107,7 @@ public class ClientCommandHandler {
      */
     public static CommandDispatcher<class_2172> mergeServerCommands(CommandDispatcher<class_2172> serverCommands,
             class_7157 buildContext) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "CLIENT_COMMAND_MERGE_UNIMPLEMENTED: ClientCommandHandler#mergeServerCommands"
                         + " —— 上游靠 net.minecraftforge.server.command.CommandHelper#mergeCommandNode 把客户端命令树"
                         + "并进服务端建议树（" + serverCommands + " / buildContext=" + buildContext + "），"

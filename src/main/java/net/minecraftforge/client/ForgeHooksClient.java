@@ -70,7 +70,7 @@ public final class ForgeHooksClient {
     /** 上游:413：每帧画屏幕。未实现——详见类注释（缺 {@code ScreenEvent.Render} 与渲染管线）。 */
     public static void drawScreen(
             class_437 screen, class_332 guiGraphics, int mouseX, int mouseY, float partialTick) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "unimute 垫片未实现 net.minecraftforge.client.ForgeHooksClient#drawScreen(Screen, GuiGraphics, int, int, float)："
                         + "上游要先派发 ScreenEvent.Render.Pre/Post 再按返回值决定是否 screen.renderWithTooltip(...)，"
                         + "而我们的客户端还没有屏幕渲染管线与这两个事件类型。这是加载器的能力缺口（我方债），不是模组写错；"

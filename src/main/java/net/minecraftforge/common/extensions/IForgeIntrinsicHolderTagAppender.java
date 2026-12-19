@@ -37,7 +37,7 @@ public interface IForgeIntrinsicHolderTagAppender<T> extends IForgeTagAppender<T
      * 而返回一个假键会让删错元素——那比抛更贵。
      */
     default class_5321<T> getKey(T value) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "TAG_APPENDER_GETKEY_UNIMPLEMENTED: IForgeIntrinsicHolderTagAppender#getKey —— 上游声明为抽象，"
                         + "实现位于补丁后的 IntrinsicHolderTagsProvider（本宿主无成员注入）");
     }

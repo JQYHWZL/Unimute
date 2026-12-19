@@ -58,7 +58,7 @@ public class DatagenModLoader {
     public static void begin(Set<String> mods, Path path, Collection<Path> inputs, Collection<Path> existingPacks,
             Set<String> existingMods, boolean isFlat, boolean validate, boolean includeClient, boolean includeServer,
             boolean includeDev, boolean includeReports, String cacheDirectory, File outputDirectory) {
-        throw new UnsupportedOperationException(UNSUPPORTED + ": 本加载器不提供 datagen 阶段（模组 " + mods
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + UNSUPPORTED + ": 本加载器不提供 datagen 阶段（模组 " + mods
                 + " 请求输出到 " + path + "）；isRunningDataGen() 一直答 false，这条调用本身就是一次不可能发生的请求");
     }
 }
