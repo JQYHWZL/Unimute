@@ -53,6 +53,32 @@ public interface TargetNameTranslation {
     }
 
     /**
+     * {@code @At(target = "Lowner;name(descriptor)")} 落点的整条翻译：<b>三段一起给、三段一起回</b>。
+     *
+     * <p>为什么这一格不能复用 {@link #translateMemberName}：那个入口的契约是「进名字、出名字」，
+     * 而 {@code @At} 的落点需要知道三件事——成员<b>属于哪个类</b>、叫什么、什么描述符。第三段尤其不能省：
+     * 制品的 refmap 值是一条完整目标（{@code Lnet/minecraft/class_1799;method_7926(...)...}），
+     * 它的描述符在<b>宿主命名空间</b>里，而注解原文里的描述符在制品自己的命名空间里；两者不一定逐字相同。
+     *
+     * <p>第二段（owner）同理：refmap 声明的是<b>真实声明类</b>，注解里写的可能是它自己的那一层。
+     * 真实锚（fabric-api {@code ItemStackMixin}）：注解写 {@code Lnet/minecraft/item/Item;getAttributeModifiers(...)}，
+     * refmap 写 {@code Lnet/minecraft/class_1799;method_7926(...)}。只换名字不看 owner，落点会指向
+     * {@code class_1792}，症状从「装配崩溃」变成「注入点一处都没匹配」——后者更难查，因为它不报错。
+     *
+     * <p>默认不翻（空）：调用方按原样核对，行为与没有这个入口时逐字相同。
+     *
+     * @param mixinClassInternal      混合类的内部名（refmap 的键）
+     * @param requestedOwnerInternal  已经翻到宿主命名空间的落点类（内部名）
+     * @param name                    制品里写的成员名
+     * @param descriptor              制品里写的成员描述符
+     * @return 三段都合法的落点；空表示这一处不翻
+     */
+    default Optional<dev.unimute.inject.injectAt.AtTarget> translateAtTarget(
+            String mixinClassInternal, String requestedOwnerInternal, String name, String descriptor) {
+        return Optional.empty();
+    }
+
+    /**
      * 裸名选择器（{@code method = "tick"}：没有括号也没有描述符）的翻译：<b>一组</b>宿主名，不是单个。
      *
      * <p>为什么必须是集合：上游对裸名的语义是「按名字匹配<b>全部</b>重载」，而同一个 mojmap 名下的不同重载

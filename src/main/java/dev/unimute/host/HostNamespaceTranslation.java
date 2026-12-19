@@ -205,11 +205,61 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
             MEMBER_TRANSLATED.incrementAndGet();
             return projected;
         }
-        Optional<String> translated = fromRefMap.filter(value -> !value.equals(name));
+        // refmap 的值是**整条目标字面量**（`Lnet/minecraft/class_1799;method_7926(desc)ret`），不是名字本身。
+        // 这个入口的契约是「进名字、出名字」（见 TargetNameTranslation#translateMemberName 的 javadoc），
+        // 调用方拿到返回值后会**自己再拼一次描述符**；把整串交回去，拼出来的就是
+        // `method_7926(desc)ret(desc)ret` 这种不存在的成员——真实事故里它先炸在 @At 的落点构造函数上
+        // （atTarget.name 不是合法的方法名），而在选择器那一路只是静默查不到。
+        Optional<String> translated = fromRefMap.map(HostNamespaceTranslation::bareNameOf)
+                .filter(value -> !value.equals(name));
         if (translated.isEmpty()) {
             MEMBER_NOT_COVERED.incrementAndGet();
         }
         return translated;
+    }
+
+    /**
+     * {@code @At} 落点的整条翻译：refmap 的一条值同时声明了「哪个类 + 哪个成员 + 什么描述符」，三段一起交回。
+     *
+     * <p>为什么不复用 {@link #translateMemberName}：那个入口只出名字，描述符由调用方自己拼，
+     * 而 refmap 声明的描述符与注解原文的描述符可能不在同一个命名空间（前者是宿主侧，后者是制品侧）。
+     * 只换名字会把落点描述符留成制品侧写法，宿主字节里一条都匹配不上——不报错，只是注入点全落空。
+     *
+     * <p>只有 refmap 这一跳能给出三段：SRG 名与 mojmap 名两张表都是「名字 → 名字」，
+     * 它们没有「这个成员声明在哪个类上」的记载。所以这里只答 refmap 这一档，其余交回调用方按旧路走。
+     */
+    @Override
+    public Optional<dev.unimute.inject.injectAt.AtTarget> translateAtTarget(
+            String mixinClassInternal, String requestedOwnerInternal, String name, String descriptor) {
+        Objects.requireNonNull(mixinClassInternal, "translateAtTarget.mixinClassInternal");
+        Objects.requireNonNull(requestedOwnerInternal, "translateAtTarget.requestedOwnerInternal");
+        Objects.requireNonNull(name, "translateAtTarget.name");
+        // 两种选择器都试，次序是「带描述符 → 只用名字」：refmap 的**键**是制品侧写法、**值**里的描述符是宿主侧写法，
+        // 两者的描述符常常逐字不同（真实锚：键 `getAttributeModifiers(…EquipmentSlot…)`，值 `method_7926(…class_1304…)`），
+        // 所以只按名字 + 描述符查会一条都命中不了，而只用名字时 refmap 自己那条精确键就是答案。
+        java.util.List<String> selectors = descriptor == null || descriptor.isBlank()
+                ? java.util.List.of(name)
+                : java.util.List.of(name + descriptor, name);
+        Optional<RefMap> table = refMapFor(mixinClassInternal);
+        return table.flatMap(map -> RefMap.mixinKeyForms(mixinClassInternal).stream()
+                .flatMap(key -> selectors.stream()
+                        .map(selector -> map.translateMember(key, requestedOwnerInternal, selector)))
+                .filter(RefMap.MemberTranslation.Translated.class::isInstance)
+                .map(RefMap.MemberTranslation.Translated.class::cast)
+                .flatMap(translated -> dev.unimute.inject.injectAt.AtTarget
+                        .parse("L" + hostNamespaceOf(translated.ownerInternal()) + ";" + translated.member())
+                        .stream())
+                .findFirst());
+    }
+
+    /** 落点所属类：refmap 也用点分、也可能写的是制品侧名字，统一翻一次再当 owner 用。 */
+    private String hostNamespaceOf(String ownerInternal) {
+        return switch (translate(ownerInternal)) {
+            case Outcome.Translated translated -> translated.internalName();
+            case Outcome.ModOwnClass own -> own.internalName();
+            case Outcome.NotInVersion absent -> ownerInternal;
+            case Outcome.NotIndexed absent -> ownerInternal;
+        };
     }
 
     /**
@@ -265,9 +315,20 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         return java.util.Optional.empty();
     }
 
-    /** refmap 的成员值 → 裸名：方法取 {@code name(desc)} 的 name，字段取 {@code name:desc} 的 name。 */
+    /**
+     * refmap 的成员值 → 裸名：方法取 {@code name(desc)} 的 name，字段取 {@code name:desc} 的 name，
+     * 带声明类的整条 {@code Lowner;name(desc)} 先剥掉 {@code Lowner;} 再取名字。
+     *
+     * <p>为什么必须剥前缀：{@code RefMap} 解析时已经剥过一次，但调用方也可能把注解原文整条递进来；
+     * 两种形态在这里收口，好过让每个调用方各写一遍。
+     */
     private static String bareNameOf(String member) {
-        int paren = member.indexOf('(');
+        String text = member;
+        int semicolon = text.startsWith("L") ? text.indexOf(';') : -1;
+        if (semicolon > 0 && semicolon + 1 < text.length()) {
+            text = text.substring(semicolon + 1);
+        }
+        int paren = text.indexOf('(');
         if (paren > 0) {
             return member.substring(0, paren);
         }
