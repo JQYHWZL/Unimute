@@ -68,7 +68,7 @@ public final class TestFreezeSurface {
         }
 
         /** 去掉一个包，用于证明「划分判据真的能报出孤儿」。 */
-        public Ratchet withoutPackage(String name) {
+        Ratchet withoutPackage(String name) {
             Map<String, PackageEntry> reduced = new LinkedHashMap<>(packages);
             reduced.remove(name);
             return new Ratchet(reduced, files, testMethods);

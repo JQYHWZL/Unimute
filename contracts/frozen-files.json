@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.439",
+  "frozenVersion" : "1.2.440",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "S1 专属码与启动摘要一节：新增 0 项、变更 2 项、移除 0 项。本笔新开能力缺口码 MIXIN_TARGET_HOST_SHAPE_ABSENT（只存在于补丁后宿主的成员归我方债），产出点在 preflight/MixinPreflight，启动摘要由 host/LoaderPipeline#hostShapeGapLines 单列一节，用例 preflight/HostShapeGapTest 两条；码表与文案在 failure/CapabilityGapCodes 与 failure/CodeLabels 里登记，两份机器可读产物由 freezeCodegen 重出，所以清单里动的是 contracts/compat.json（行首 id=loader 与 umir 两段的 sha256 随之变化）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（新增码的独立登记副本）。受影响条款：CLS-005（插槽解析码的归类与归因）。新增码本身不改条款文本，所以没有新增或移除条目。",
+    "reason" : "合入 origin/main（07471d8c3）后整树重算：新增 0 项、变更 2 项、移除 0 项。两处变更来自 main 上的两笔：src/main/java/dev/unimute/contract/RefusalCodesExport.java（9f2370da8：按定义为空归属的码单列成 deliberatelyOwnerless）与 src/main/java/dev/unimute/contract/TestFreezeSurface.java（bb094939c：withoutPackage 收成包内可见），它们在 main 上一次重算（391ba5b40，锚在 963fcc2e5）之后才落盘，本分支的清单也没见过它们；冻结件按主导者裁定取本分支这一版（最新整树重算，链只追加），合入后必须在同一棵树上再算一次才对得上。机器可读产物已由 freezeCodegen 重出。受影响条款：CLS-005（拒绝码导出与码表登记的一致性）。",
     "added" : [ ],
-    "changed" : [ "contracts/compat.json（a99ef7040f6741ab2e298bb9473a931a5565ee0ba86c35813679342370ff0529 → 1d1a24567c8541d49ddd9228f63390e15d841dada13f83a1fe2bd7499d556ffd）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（e6a5bc28583e40c617bd5c678217621768ab8449ed23bb31214e8e6ffa471ad9 → dd42c8aaac64bde84f0ff33290401f03681506ef9e0929d13d4d0224bd241ba2）" ],
+    "changed" : [ "src/main/java/dev/unimute/contract/RefusalCodesExport.java（a3dfb822129a169db7c9ff69be34fe7a216284b8420afa284526abd0fe9fb382 → b25a8e742aeda2e6ba0e6c3736392ebdbf513c1fa7f591a0c9c5672e69570314）", "src/main/java/dev/unimute/contract/TestFreezeSurface.java（4e8884606e1453f7a9dcb173189f2f357e2bc8f3181335498079e4a8d722d8fc → e04a946a3acd1f0be9e8a6e49af56e6f406e7df6116f89381161ee1f64e43933）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2108,6 +2108,11 @@
     "added" : [ ],
     "changed" : [ "contracts/compat.json（a99ef7040f6741ab2e298bb9473a931a5565ee0ba86c35813679342370ff0529 → 1d1a24567c8541d49ddd9228f63390e15d841dada13f83a1fe2bd7499d556ffd）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（e6a5bc28583e40c617bd5c678217621768ab8449ed23bb31214e8e6ffa471ad9 → dd42c8aaac64bde84f0ff33290401f03681506ef9e0929d13d4d0224bd241ba2）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "合入 origin/main（07471d8c3）后整树重算：新增 0 项、变更 2 项、移除 0 项。两处变更来自 main 上的两笔：src/main/java/dev/unimute/contract/RefusalCodesExport.java（9f2370da8：按定义为空归属的码单列成 deliberatelyOwnerless）与 src/main/java/dev/unimute/contract/TestFreezeSurface.java（bb094939c：withoutPackage 收成包内可见），它们在 main 上一次重算（391ba5b40，锚在 963fcc2e5）之后才落盘，本分支的清单也没见过它们；冻结件按主导者裁定取本分支这一版（最新整树重算，链只追加），合入后必须在同一棵树上再算一次才对得上。机器可读产物已由 freezeCodegen 重出。受影响条款：CLS-005（拒绝码导出与码表登记的一致性）。",
+    "added" : [ ],
+    "changed" : [ "src/main/java/dev/unimute/contract/RefusalCodesExport.java（a3dfb822129a169db7c9ff69be34fe7a216284b8420afa284526abd0fe9fb382 → b25a8e742aeda2e6ba0e6c3736392ebdbf513c1fa7f591a0c9c5672e69570314）", "src/main/java/dev/unimute/contract/TestFreezeSurface.java（4e8884606e1453f7a9dcb173189f2f357e2bc8f3181335498079e4a8d722d8fc → e04a946a3acd1f0be9e8a6e49af56e6f406e7df6116f89381161ee1f64e43933）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2647,7 +2652,7 @@
     "src/test/java/dev/unimute/host/builtin/PlayerChangedDimensionHookAnchorTest.java" : [ "dispatchCount", "dispatchesAfterThePlayerListUpdatesWithFromAndToInOrder", "hasTargetMethod", "internal", "invoke", "memberExists", "methodName", "missingLocalTableIsACodedGap", "playerListUpdatesAtDispatch", "theHookIsRegisteredAndItsInjectionPointExistsInTheCompileView", "withoutTheAnchorInstructionNothingIsDispatched" ],
     "src/test/java/dev/unimute/host/builtin/PlayerRespawnHookAnchorTest.java" : [ "dispatchCount", "dispatchesOnceAtTheMomentWithTheNewPlayerNotTheOldOne", "lastEndConquered", "memberExists", "missingLocalTableIsACodedGapNotASilentSkip", "theHookIsRegisteredAndItsInjectionPointExistsInTheCompileView", "withoutTheAnchorInstructionNothingIsDispatched" ],
     "src/test/java/dev/unimute/host/builtin/PlayerWakeUpHookAnchorTest.java" : [ "bodyRan", "bodyRanAtDispatch", "dispatchCount", "dispatchesAtHeadBeforeTheBodyRuns", "hasTargetMethod", "invoke", "lastUpdateLevel", "lastWakeImmediately", "memberExists", "methodName", "rememberHost", "theHookIsRegisteredAndItsInjectionPointExistsInTheCompileView", "theSecondArgumentIsCarriedIndependently", "withoutTheTargetMethodNothingIsDispatched" ],
-    "src/test/java/dev/unimute/host/builtin/ReloadListenerMergeTest.java" : [ "aListenerThatThrowsIsReportedWithACodeAndFailsTheReload", "aRegisteredListenerIsCalledOnReloadAndFindsTheModEntry", "anImmutableReloadListIsRefusedWithACodeInsteadOfBeingSilentlySkipped", "capture", "clear", "theReloadEntryPointAndTheShimActuallyHandThingsOver", "theSameListenerObjectRegisteredTwiceIsMergedOnce", "upstreamListenersAlreadyInTheListAreNotAddedTwice", "withNoRegistrationNothingIsMergedAndTheVanillaListStaysAsItIs" ],
+    "src/test/java/dev/unimute/host/builtin/ReloadListenerMergeTest.java" : [ "aListenerThatThrowsIsReportedWithACodeAndFailsTheReload", "aRegisteredListenerIsCalledOnReloadAndFindsTheModEntry", "anImmutableReloadListIsRefusedWithACodeInsteadOfBeingSilentlySkipped", "anUnresolvableListenerInterfaceIsRefusedWithACodeInsteadOfAFakeObject", "anUnresolvableListenerInterfaceMeansNothingIsMergedAndTheLineSaysWhy", "capture", "clear", "theReloadEntryPointAndTheShimActuallyHandThingsOver", "theSameListenerObjectRegisteredTwiceIsMergedOnce", "upstreamListenersAlreadyInTheListAreNotAddedTwice", "withNoRegistrationNothingIsMergedAndTheVanillaListStaysAsItIs" ],
     "src/test/java/dev/unimute/host/builtin/TitleFooterTextTest.java" : [ "carriesLoaderNameVersionAndModCount", "staysAsciiBecauseTheFontMayNotBeLoaded", "withoutACountPrintsIdentityOnlyAndNeverInventsZero" ],
     "src/test/java/dev/unimute/host/builtin/packs/PackMergeTest.java" : [ "mergeNeverTouchesTheUpstreamTable", "mergeReturnsANewMapWithUpstreamFirstAndOursLast", "mergingWithNothingOfOursStillReturnsACopy", "theResultIsReadOnlySoAFailedWriteShoutsImmediately" ],
     "src/test/java/dev/unimute/host/cli/CliSurfaceTest.java" : [ "convertOnlyWritesUmirsAndPlan", "gapsReportsCodeClauseSubjectAndDetail", "planOnlyPrintsTheSameFieldsAsTheContract", "versionAnswersAllFiveFields", "versionRefusesWhenManifestIsMissing" ],
@@ -2770,6 +2775,7 @@
     "src/test/java/dev/unimute/inject/injectAt/MixinSelfTypeReferenceTest.java" : [ "aClassLiteralOfANonPublicMixinIsStillRefused", "aClassLiteralOfAPublicMixinIsMergedAndResolvableAtRuntime", "aTypeInstructionOnTheMixinClassIsStillRefused", "run", "visitLdcInsn", "write" ],
     "src/test/java/dev/unimute/inject/injectAt/MixinSyntheticSwitchMapTest.java" : [ "aClassThatWritesInClinitAndAgainAtRuntimeIsStillRefused", "aClassThatWritesStaticStateAtRuntimeIsStillRefused", "aSwitchMapInitialisedOnlyInClinitIsCopied" ],
     "src/test/java/dev/unimute/inject/injectAt/OrdinalAllMatchesInjectionTest.java" : [ "anExplicitOrdinalInjectsExactlyOneSite", "handlerCalls", "visitMethodInsn", "withoutOrdinalEveryMatchingCallSiteGetsTheInjection" ],
+    "src/test/java/dev/unimute/inject/injectAt/OutputClassNameSyntaxTest.java" : [ "aDottedOwnerSmuggledInWithAHandlerBodyIsRefusedWithTheNameInTheReason", "anArrayTypedClassConstantIsNotAClassNameViolation" ],
     "src/test/java/dev/unimute/inject/injectAt/ReturnCoercionTest.java" : [ "conversionUnitKeepsSameTypeUntouched", "count", "has", "identicalReturnTypesWriteNoInstructionAtAll", "incompatiblePrimitiveReturnIsAModDefect", "intHandlerForLongCallGetsI2L", "intHandlerForLongCallRunsAndReturnsTheWidenedValue", "longHandlerForIntCallGetsL2I", "modifyArgReturnIsWidenedToTheArgumentType", "narrowerReferenceHandlerGetsCheckcastToTheTargetType", "primitiveReturnIsBoxedForAWrapperCallsite", "subtypeReturnNeedsNoCheckcast", "toString", "unboxingFromObjectWithoutCoerceIsOurOwnDebt", "visitInsn", "visitMethodInsn", "visitTypeInsn", "wrapperReturnIsUnboxedForAPrimitiveCallsite" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointFirstMatchTest.java" : [ "call", "multiCandidateEndpointTakesTheFirstAndSaysWhichOne", "singleCandidateEndpointWritesNoSelectionNote" ],
     "src/test/java/dev/unimute/inject/injectAt/SliceEndpointUniquenessTest.java" : [ "call", "endpointMatchingNothingIsRefusedAsUnmatched", "endpointMatchingSeveralInstructionsIsRefusedWithEveryCandidateListed", "memberName", "uniqueEndpointPairIsApplied" ],
@@ -2980,6 +2986,7 @@
     "src/test/java/net/minecraftforge/common/ForgeConfigSpecGetRawTest.java" : [ "absentPathIsNullNotAnException", "bothGetRawOverloadsAnswerTheDeclaredDefault", "specInheritsTheWrapperSoGetRawComesFromTheParent", "valueContainerCountsEveryDeclaredPath" ],
     "src/test/java/net/minecraftforge/common/ForgeConfigSpecLoadedValuesTest.java" : [ "aRefusedConfigNeverAnswersADefaultValue", "anOutOfRangeValueIsCorrectedAndTheCorrectionNamesTheKey", "enumValueIsConvertedFromTheTextInTheConfig", "reloadingAfterTheFileChangedFlowsThroughToTheMod", "setWritesIntoTheAttachedConfigAndIsReadBack", "specIsAnIConfigSpecSoRegistrationLinks", "valuesComeFromTheAttachedConfigNotFromTheDeclaration" ],
     "src/test/java/net/minecraftforge/common/ForgeModAttributesTest.java" : [ "assertAttribute", "blockReachMatchesUpstream", "description", "entityGravityMatchesUpstream", "entityReachMatchesUpstream", "everyAttributeIsSyncable", "nameTagDistanceIsSpelledWithTag", "stepHeightIsSpelledWithoutAddition", "swimSpeedMatchesUpstream", "visitInsn", "visitLdcInsn", "visitMethodInsn" ],
+    "src/test/java/net/minecraftforge/common/capabilities/CapabilityAttachBridgeTest.java" : [ "anEntityRegistrationIsVisibleToTheEntityQuery", "anUnknownTypeIsNotRegisteredIntoAnyFamily" ],
     "src/test/java/net/minecraftforge/common/capabilities/CapabilityStateDispatchTest.java" : [ "aRegisteredProviderIsReachedAndAnswersTheSameObjectTwice", "anUnknownCapabilityFallsThroughToEmpty" ],
     "src/test/java/net/minecraftforge/common/capabilities/CapabilitySurfaceTest.java" : [ "erased", "extrasAreNotUpstreamMembers", "implSurfaceIsUpstreamMinusWhitelist", "parameters", "providerSurfaceIsUpstreamMinusWhitelistPlusExtras", "simpleName", "whitelistsOnlyNameUpstreamMembers" ],
     "src/test/java/net/minecraftforge/common/data/SoundDefinitionTest.java" : [ "customizedSoundSerializesOnlyTheKeysThatDeviate", "defaultSoundSerializesToABareString", "defaultsAreOmittedFromTheObjectForm", "definitionStartsWithNoSoundsAndChainsOnTheSameInstance", "emptyDefinitionIsRejectedAtSerialization", "minecraftPrefixIsStripped" ],
@@ -3206,10 +3213,10 @@
     "sha256" : "ff918f209555a7ac8fba6c663eb7384c74daef8775639e1d06744f909faeadc5"
   }, {
     "path" : "src/main/java/dev/unimute/contract/RefusalCodesExport.java",
-    "sha256" : "a3dfb822129a169db7c9ff69be34fe7a216284b8420afa284526abd0fe9fb382"
+    "sha256" : "b25a8e742aeda2e6ba0e6c3736392ebdbf513c1fa7f591a0c9c5672e69570314"
   }, {
     "path" : "src/main/java/dev/unimute/contract/TestFreezeSurface.java",
-    "sha256" : "4e8884606e1453f7a9dcb173189f2f357e2bc8f3181335498079e4a8d722d8fc"
+    "sha256" : "e04a946a3acd1f0be9e8a6e49af56e6f406e7df6116f89381161ee1f64e43933"
   }, {
     "path" : "src/main/java/dev/unimute/decision/AmendmentChecks.java",
     "sha256" : "1be2925dcc0d05b47604ae3b16c93ddcb723334c2a07a670d8959c68aa01aa7a"

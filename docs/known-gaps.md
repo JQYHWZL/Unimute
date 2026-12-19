@@ -1002,8 +1002,8 @@ shim.coverage.missing net.minecraftforge.eventbus.api.Event#getPhase()Lnet/minec
 <a id="g-37"></a>
 ## 二十、客户端重载监听器接上了，服务端那条管线还没有（G-37，2026-12-19）
 
-**客户端这半已经是什么形态**：`host/builtin/ReloadListeners` 记登记、`ReloadListenerFanout`（`class_3302` 实现）
-在 `createReload` 的 HEAD 被并进原版重载列表，原版管线随后按上游签名逐个准备/落地；登记入口是
+**客户端这半已经是什么形态**：`host/builtin/ReloadListeners` 记登记、`ReloadListenerFanout`（运行期按名字解析 `class_3302`
+造一个代理，本身不引用客户端类型）在 `createReload` 的 HEAD 被并进原版重载列表，原版管线随后按上游签名逐个准备/落地；登记入口是
 `RegisterClientReloadListenersEvent#registerReloadListener`（垫片）——它此前只把对象收进自己字段、打一行
 `reload-listeners collected=N`，那张表没人读，等于「注册返回成功、运行期永不调用」。事件本身也一直没有生产者，
 今天由 `ClientReloadListenersEvent` 在**第一次重载的 HEAD** 投一次（只投一次），于是登记与首次生效落在同一次重载里，
@@ -1175,26 +1175,32 @@ G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格�
 
 | 条目 | 文件 | 引入提交 | 现状 | 归属 / 补齐方式 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| `FormatScope` | `convert/FormatScope.java:29` | `29459e566` | 生产零引用；`ForgeConverter:945` 只有一句注释提到它（注释不算消费） | L2 `convert/**`：接进转换或删 | 待补 |
-| `VersionBucket` | `preflight/host/VersionBucket.java:31` | `5b8539677` | 只有测试在建桶 | L3 `preflight/**`：选择路径改用同一实现，或降级成测试夹具 | 待补 |
-| `VersionTableLayers` | `preflight/host/VersionTableLayers.java:25` | `2dd299727` | 同上 | L3：同上一格 | 待补 |
-| `BucketSelection` | `versions/BucketSelection.java:24` | `a0e560f15` | 选桶判断写好了，版本选择仍走老路 | L3 `versions/**`：接进 `hasLoader` 那条选择 | 待补 |
-| `BucketSelection#refusalMessage` | 同上 `:85` | `a0e560f15` | 拒绝话术无产出点 | L3：接拒绝路径 | 待补 |
+| `FormatScope` | `convert/FormatScope.java:29` | `29459e566` | 生产零引用；`ForgeConverter:945` 只有一句注释提到它（注释不算消费） | L2 `convert/**`：接进转换或删 | 已补 `216235828` |
+| `VersionBucket` | `preflight/host/VersionBucket.java:31` | `5b8539677` | 只有测试在建桶 | L3 `preflight/**`：选择路径改用同一实现，或降级成测试夹具 | 已补 `6d2ddc153` |
+| `VersionTableLayers` | `preflight/host/VersionTableLayers.java:25` | `2dd299727` | 同上 | L3：同上一格 | 已补 `2a57af71f` |
+| `BucketSelection` | `versions/BucketSelection.java:24` | `a0e560f15` | 选桶判断写好了，版本选择仍走老路 | L3 `versions/**`：接进 `hasLoader` 那条选择 | 已补 `6d2ddc153` |
+| `BucketSelection#refusalMessage` | 同上 `:85` | `a0e560f15` | 拒绝话术无产出点 | L3：接拒绝路径 | 已补 `6d2ddc153` |
 | `BootMain#EXIT_USAGE` | `boot/BootMain.java:65` | `a1b65590a` | 退出码常量只有测试读 | L6 `boot/**`：用法错误路径用它 | 已补 `69ff86dc2` |
-| `TestFreezeSurface#Ratchet#withoutPackage` | `contract/TestFreezeSurface.java:71` | `d15544430` | 冻结面棘轮只由测试用 | 主 `contract/**`：接进棘轮或删 | 待补 |
-| `CodeLabels#emptyOwnerCodes` | `failure/CodeLabels.java:1584` | `76aee0271` | 空 owner 话术无产出点 | L1 `failure/**`：接产出点 | 待补 |
+| `TestFreezeSurface#Ratchet#withoutPackage` | `contract/TestFreezeSurface.java:71` | `d15544430` | 冻结面棘轮只由测试用 | 主 `contract/**`：接进棘轮或删 | 已补 `bb094939c` |
+| `CodeLabels#emptyOwnerCodes` | `failure/CodeLabels.java:1584` | `76aee0271` | 空 owner 话术无产出点 | L1 `failure/**`：接产出点 | 已补 `9f2370da8` |
 | `ClassReferenceSweep#kindsOf` | `host/ClassReferenceSweep.java:486` | `98bf44ad2` | 三档判据没被判决读 | L5 `host/**`：接判决 | 已补 `70fac5d8a` |
-| `LoaderIdentity#reload` | `host/LoaderIdentity.java:106` | `7b49609eb` | 身份垫片的 `reload` 无产品调用 | L5：接面或删 | 待补 |
+| `LoaderIdentity#reload` | `host/LoaderIdentity.java:106` | `7b49609eb` | 身份垫片的 `reload` 无产品调用 | L5：接面或删 | 已补 `dbd17620d` |
 | `ArbitrationRefusals#criticalDependencyConflicts` | `host/arbitration/ArbitrationRefusals.java:57` | `40bbf5268` | `CRITICAL_DEPENDENCY_CONFLICT` 目前只在 javadoc 与 OPEN 清单里 | L5 `host/arbitration`：接拒绝路径 | 已补 `70fac5d8a` |
-| `CapabilityMemberState#registerForEntity` | `host/patch/CapabilityMemberState.java:82` | `7785e8202` | **连按名的调用也没有**（另外三个 `forX` 有字符串消费，这条没有） | L5：接上或删 | 待补 |
+| `CapabilityMemberState#registerForEntity` | `host/patch/CapabilityMemberState.java:82` | `7785e8202` | **连按名的调用也没有**（另外三个 `forX` 有字符串消费，这条没有） | L5：接上或删 | 已补 `9cb438cc2` |
 | `MethodFacts#invoked` | `inject/injectAt/HostScan.java:170` | `352357d82` | 基线树里也是零消费（`git grep -n '\.invoked(' c0afa16d2 -- src/main/java` = 0 命中），本轮因定位变化进「新增」；债务本身成立 | L4 `inject/**`：接判据或删 | 已补 `70fac5d8a` |
 | `MappingLibrary#openDeclared` | `preflight/host/MappingLibrary.java:230` | `ce586c860` | 不给版本的打开入口没人用 | L3：接或删 | 已补 `70fac5d8a` |
 | `MappingLibrary#resetNoticesForTest` | 同上 `:600` | `7169a4652` | 名字即测试复位钩子（有意为之），但按规则 test-only 要答「产品里谁消费」= 无 | L3：保留并在此登记，或收成包内可见 | 已补 `70fac5d8a` |
 | `MemberLookup#fromTable` | `preflight/host/MemberLookup.java:147` | `578ba51ad` | 成员入口只有测试走 | L3：接产品或删 | 已补 `70fac5d8a` |
-| `ProfileSpecs#hasLoader` | `preflight/version/ProfileSpecs.java:188` | `1cee84eba` | 版本线档案的加载器判断无产品读 | L3：接进选择 | 待补 |
-| `VersionTables#materialization` | `preflight/version/VersionTables.java:115` | `3b5d3c251` | 台账方法补回来了，生产没读它 | L3：接台账 | 待补 |
+| `ProfileSpecs#hasLoader` | `preflight/version/ProfileSpecs.java:188` | `1cee84eba` | 版本线档案的加载器判断无产品读 | L3：接进选择 | 已补 `6d2ddc153` |
+| `VersionTables#materialization` | `preflight/version/VersionTables.java:115` | `3b5d3c251` | 台账方法补回来了，生产没读它 | L3：接台账 | 已补 `6d2ddc153` |
 | `AccessTransformerSurfaceMain#readJar`（silent-skip） | `preflight/host/AccessTransformerSurfaceMain.java:554` | `874533f1a` | 读 jar 后认不出的行静默跳过，无失败路径 | L3：认不出即失败或记缺口 | 已补 `81017d6ff` |
 | `ModProjectionTables#companion`（silent-skip） | `preflight/host/ModProjectionTables.java:143` | `962065f79` | 伴表查找失败静默返回 | L3：同上 | 待补 |
+
+#### 合并遗留（1 条，2026-12-19 主导者定：本批不做，记债）
+
+| 缺口 | 影响 | 归属 | 补齐方式 | 状态 |
+| --- | --- | --- | --- | --- |
+| `FormatScope` 与 `LoaderClaims` 两处格式判断并存（只合并了 lowcode 子判据） | 同一件制品「按哪种格式装载」有两套判据：存在性（`FormatScope`）与证据级+平票固定序（`LoaderClaims`）。今天结论一致，但改一处不会提醒另一处 | L2 `convert/**` / `主` | **冻结批次内**删除 `FormatScope` 并重写 `LoaderClaimsTest#bothSubstantiatedUnderOneIdIsHybridAndPrefersForge` 那条断言，让证据级判据成为唯一一处 | 待补 |
 
 **这批一条都不是本批（UNIM-235）引入的**：本批只动过 `build.gradle`、`adapt/identity/ForgeLineIdentity.java`、
 `convert/LoaderClaims.java` 与两个 `src/test` 文件，在上述 28 条里 0 命中；反向地，本批让

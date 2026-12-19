@@ -4560,5 +4560,17 @@
     "changed" : [ "contracts/compat.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" ],
     "removed" : [ ],
     "reason" : "S1 专属码与启动摘要一节：新增 0 项、变更 2 项、移除 0 项。本笔新开能力缺口码 MIXIN_TARGET_HOST_SHAPE_ABSENT（只存在于补丁后宿主的成员归我方债），产出点在 preflight/MixinPreflight，启动摘要由 host/LoaderPipeline#hostShapeGapLines 单列一节，用例 preflight/HostShapeGapTest 两条；码表与文案在 failure/CapabilityGapCodes 与 failure/CodeLabels 里登记，两份机器可读产物由 freezeCodegen 重出，所以清单里动的是 contracts/compat.json（行首 id=loader 与 umir 两段的 sha256 随之变化）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（新增码的独立登记副本）。受影响条款：CLS-005（插槽解析码的归类与归因）。新增码本身不改条款文本，所以没有新增或移除条目。"
+  }, {
+    "seq" : 413,
+    "version" : "1.2.440",
+    "manifestSha256" : "37010b0980ac8c2e14bbb7259d4f14d6f544c3f8daad09456b5d8681b07cff59",
+    "anchorSha256" : "5d20bab13041066a179a256a949f95a552e736f6ef59a63f3c01c90bf0c62e49",
+    "previousEntrySha256" : "300f0e5d3b81c1c84ccdd9d576ea6dac6478597c6074d55e70afd17fc954d129",
+    "commit" : "fc62b932cde98d1c2023ba5e61e28d2b5cf64d8e",
+    "parentCommit" : "a458edf05001daa083520790210c87a46a541ede",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/main/java/dev/unimute/contract/TestFreezeSurface.java" ],
+    "removed" : [ ],
+    "reason" : "合入 origin/main（07471d8c3）后整树重算：新增 0 项、变更 2 项、移除 0 项。两处变更来自 main 上的两笔：src/main/java/dev/unimute/contract/RefusalCodesExport.java（9f2370da8：按定义为空归属的码单列成 deliberatelyOwnerless）与 src/main/java/dev/unimute/contract/TestFreezeSurface.java（bb094939c：withoutPackage 收成包内可见），它们在 main 上一次重算（391ba5b40，锚在 963fcc2e5）之后才落盘，本分支的清单也没见过它们；冻结件按主导者裁定取本分支这一版（最新整树重算，链只追加），合入后必须在同一棵树上再算一次才对得上。机器可读产物已由 freezeCodegen 重出。受影响条款：CLS-005（拒绝码导出与码表登记的一致性）。"
   } ]
 }

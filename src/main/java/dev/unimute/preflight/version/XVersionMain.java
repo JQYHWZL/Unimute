@@ -1,5 +1,6 @@
 package dev.unimute.preflight.version;
 
+import dev.unimute.preflight.host.VersionBucket;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -89,9 +90,17 @@ public final class XVersionMain {
         } catch (IllegalArgumentException error) {
             return failWith(error.getMessage());
         }
-        VersionTables.Loaded loaded;
+        // 目标版本必须是一个能服务的桶（有档案或有映射表目录）：缺桶就在这里带码停下，
+        // 后面一律按该版本读表——拿别的版本的桶放行过，运行期崩，账会记到模组头上。
         try {
-            VersionTables tableSet = loadTables(tables);
+            VersionBucket.require(target);
+        } catch (VersionBucket.MissingBucket missing) {
+            return failWith(XVersionCodes.VERSION_UNSUPPORTED, missing.getMessage());
+        }
+        VersionTables.Loaded loaded;
+        VersionTables tableSet;
+        try {
+            tableSet = loadTables(tables);
             if (!tableSet.hasTable(target, namespace) && tableSet.hasVersion(target)) {
                 return failWith(XVersionCodes.NOT_COMPARABLE_NAMESPACE,
                         "目标 " + target + " 只有 " + tableSet.versions() + " 这些版本的 intermediary 表，"
@@ -110,6 +119,10 @@ public final class XVersionMain {
         } catch (IOException error) {
             return failWith(XVersionCodes.ARTIFACT_UNREADABLE, artifact + " 读不动（" + error + "）");
         }
+        // 台账里记下本次的表materialization（哪张在、哪张只在清单里）：判不出来时读的人要知道
+        // 我们的视野是不是少了一张表——这与「这一版没有表」不是一回事。
+        Map<String, Object> tableSource = new LinkedHashMap<>(loaded.source());
+        tableSource.put("materialization", tableSet.materialization());
         XVersionReport report = new XVersionReport(
                 scan.artifact(),
                 scan.sha256(),
@@ -117,7 +130,7 @@ public final class XVersionMain {
                 namespace,
                 loaded.table().identity(),
                 loaded.table().coverage(),
-                loaded.source(),
+                tableSource,
                 new CompatibilityJudge(loaded.table()).judge(scan),
                 scan.nestedJars());
         report.lines().forEach(System.out::println);

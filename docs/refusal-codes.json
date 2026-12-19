@@ -3,6 +3,7 @@
   "tables": ["dev.unimute.failure.Refusals", "dev.unimute.failure.CapabilityGapCodes", "dev.unimute.failure.HostCodes", "dev.unimute.failure.LedgerCodes", "dev.unimute.failure.CodeLabels"],
   "note": "由 Refusals / CapabilityGapCodes / HostCodes / LedgerCodes 四张单一来源生成；翻译取 zh_hint，不许在别处另写一套。kind 分四族：refusal（拒绝/缺陷/冲突/环境）、gap（能力缺口，加载器侧的债）、crash（加载器崩溃/运行期自报，归因写在 detail）、ledger（注入台账码，不参与判决）。拒绝/缺口两族来自 CodeLabels，带 category / clause / zh_hint；崩溃码来自 HostCodes，带 zh_hint 与 detail；台账码来自 LedgerCodes，说明写在 detail 里、没有归属方与条款。记账事件码（EventCodes）不进本表。",
   "overlap": {"ledgerAlsoLabelled": ["ARG_TRANSFORM_UNIMPLEMENTED", "AT_ELEMENT_UNSUPPORTED", "AT_KIND_UNKNOWN", "ELEMENT_UNSUPPORTED", "HANDLER_COERCION_UNSUPPORTED", "INJECT_PLAN_UNRESOLVED_AT_ARBITRATION", "SLICE_ELEMENT_UNSUPPORTED"]},
+  "deliberatelyOwnerless": ["DEPENDENCY_UNRESOLVABLE"],
   "entries": [
     {"code": "ACCESSOR_FIELD_ABSENT", "kind": "ledger", "detail": "{@code @Accessor} 的目标类自己没有声明这个字段（上游只在目标类自身的成员表里找）"},
     {"code": "ACCESSOR_FIELD_DESCRIPTOR_MISMATCH", "kind": "ledger", "detail": "{@code @Accessor} 的目标字段名字在、描述符不同；定位口径是名字 + 描述符，不按名字单独匹配"},
