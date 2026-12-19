@@ -102,5 +102,12 @@ class RefusalViewsTest {
 
         assertEquals(Optional.empty(), views.user(), "码表里没有的码不许编一句人话——「未知错误」正是码表禁止的词");
         assertEquals("NO_SUCH_CODE_XYZ", views.developer().code(), "开发者视图仍要把码交出来");
+        // 未登记是**账没记全**，不是「按定义算不出归属」：两档必须分开写，
+        // 否则读日志的人分不清「该补一行标签」与「这条码本来就没有唯一归属」。
+        assertEquals(RefusalViews.UNREGISTERED_OWNER, views.developer().owner(),
+                "未登记的码要显式写成 UNREGISTERED: " + views.developer().lines());
+        assertTrue(views.developer().suggestion().contains("没有登记人话"),
+                "开发者视图要直接说清缺的是什么: " + views.developer().suggestion());
+        assertTrue(views.developer().lines().size() >= 7, "开发者视图必须仍然可读（七行齐全）");
     }
 }
