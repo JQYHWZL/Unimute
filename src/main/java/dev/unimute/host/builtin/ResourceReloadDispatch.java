@@ -52,7 +52,7 @@ public final class ResourceReloadDispatch {
      * <p>参数收 {@code Object} 而不是 {@code class_3300}：注入处理器由引擎按 public 成员解析，
      * 而那个解析面看不到 {@code net.minecraft}；上下文对象原样交给监听器（上游语义就是它）。
      */
-    public static void begin(Object resourceManager, List<?> reloadListeners, Object fanout) {
+    public static void begin(Object resourceManager, List<?> reloadListeners, java.util.Optional<Object> fanout) {
         ReloadListeners.Merge merge = mergeInto(reloadListeners, fanout);
         ClientHooks.ReloadDispatch dispatched = HostBridge.fireResourceReload(resourceManager);
         long dispatchNumber = DISPATCHES.incrementAndGet();
@@ -68,7 +68,7 @@ public final class ResourceReloadDispatch {
      * <p>列表不可写是**加载器侧**的接线问题（上游给的是一张不可变表），必须带码记账：那一次模组加的资源
      * 不会被加载，而「没有模组登记」在结果上一样、原因完全不同，两件事不许在日志里长得一样。
      */
-    private static ReloadListeners.Merge mergeInto(List<?> reloadListeners, Object fanout) {
+    private static ReloadListeners.Merge mergeInto(List<?> reloadListeners, java.util.Optional<Object> fanout) {
         try {
             return ReloadListeners.addTo(reloadListeners, fanout);
         } catch (UnsupportedOperationException immutable) {

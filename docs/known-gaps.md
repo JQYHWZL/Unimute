@@ -1002,8 +1002,8 @@ shim.coverage.missing net.minecraftforge.eventbus.api.Event#getPhase()Lnet/minec
 <a id="g-37"></a>
 ## 二十、客户端重载监听器接上了，服务端那条管线还没有（G-37，2026-12-19）
 
-**客户端这半已经是什么形态**：`host/builtin/ReloadListeners` 记登记、`ReloadListenerFanout`（`class_3302` 实现）
-在 `createReload` 的 HEAD 被并进原版重载列表，原版管线随后按上游签名逐个准备/落地；登记入口是
+**客户端这半已经是什么形态**：`host/builtin/ReloadListeners` 记登记、`ReloadListenerFanout`（运行期按名字解析 `class_3302`
+造一个代理，本身不引用客户端类型）在 `createReload` 的 HEAD 被并进原版重载列表，原版管线随后按上游签名逐个准备/落地；登记入口是
 `RegisterClientReloadListenersEvent#registerReloadListener`（垫片）——它此前只把对象收进自己字段、打一行
 `reload-listeners collected=N`，那张表没人读，等于「注册返回成功、运行期永不调用」。事件本身也一直没有生产者，
 今天由 `ClientReloadListenersEvent` 在**第一次重载的 HEAD** 投一次（只投一次），于是登记与首次生效落在同一次重载里，

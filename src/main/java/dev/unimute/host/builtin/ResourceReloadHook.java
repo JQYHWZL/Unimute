@@ -51,6 +51,7 @@ public final class ResourceReloadHook {
             CompletableFuture<?> initialStage, List<?> reloadListeners, CallbackInfo ci) {
         // 先投一次登记事件（只投一次）：模组在这里把监听器交进来，随后同一行把它们并进本次重载的列表。
         ClientReloadListenersEvent.fireOnce(this);
-        ResourceReloadDispatch.begin(this, reloadListeners, ReloadListenerFanout.INSTANCE);
+        // fanout 是运行期按名字解析出来的代理（本文件与它都不引用客户端类型：atgen 视图没有客户端 jar）。
+        ResourceReloadDispatch.begin(this, reloadListeners, ReloadListenerFanout.forManager(this));
     }
 }
