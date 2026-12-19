@@ -260,6 +260,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: api-index
+          overwrite: true
           path: build/api-index.tsv
           retention-days: 7
           if-no-files-found: warn
@@ -422,6 +423,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: screenshot
+          overwrite: true
           path: build/ui-shots
           if-no-files-found: error
 
@@ -445,6 +447,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: loader-dist
+          overwrite: true
           path: build/loader-dist
           if-no-files-found: error
 
@@ -689,6 +692,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: host-index
+          overwrite: true
           path: build/host-index
           retention-days: 7
           if-no-files-found: warn
@@ -772,6 +776,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: l3-readouts
+          overwrite: true
           path: build/readouts
           retention-days: 30
           if-no-files-found: warn
@@ -806,6 +811,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: judge-summary-latest
+          overwrite: true
           path: build/judge-reports/summary.tsv
           retention-days: 7
           if-no-files-found: warn
@@ -815,18 +821,16 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: judge-reports
+          overwrite: true
           path: build/judge-reports
           retention-days: 7
           if-no-files-found: warn
 
-      - name: Upload loader distribution
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: loader-dist
-          path: build/loader-dist
-          retention-days: 7
-          if-no-files-found: warn
+      # 「loader-dist」这一件**只在这个 job 里传一次**（上面 `Upload loader dist (content-addressed
+      # contract)` 那一处）。v4 的 artifact 名在一次 workflow run 内唯一：同一个名字传两次，
+      # 第二次必然是 `(409) Conflict: an artifact with this name already exists on the workflow run`，
+      # 而那条红读起来像网络问题，实际上是我们自己传了两遍（2026-12-19 实测）。
+      # 名字保持 `loader-dist` 不动：别的 job 按这个名字下载（judge-shards / load-side / batch / dist release）。
 
       # 入口 jar：这不是「开发形态」，这是玩家机器上真正跑的那一个。
       # 之前只传 build/classes + build/resources + build/libs，于是工件里没有把我们自己的
@@ -848,11 +852,20 @@ jobs:
 
       # 对外码表：仓库不跟踪全文（内容派生产物），这里生成一次并按 commit 名上传，
       # IDE 从 artifact / 发布件取，用 docs/codes-contract.sha256 那行指纹核对。
+      #
+      # classpath 用**编译产物**，不用 `dist/unimute-boot-*.jar`：这个生成器只读 `dev.unimute.failure.CodeLabels`
+      # 的静态数据，零外部依赖，而拿 dist jar 当入口会把本步骤的成败绑到打包步骤上——2026-12-19 实测，
+      # 打包因 FQN 胜者闸门红掉、dist jar 根本没产出，这里就报
+      # `Error: Could not find or load main class dev.unimute.report.CodesContractMain`，
+      # 一条看起来像「类被退役或换了包」的错，真因却在上一格。读编译产物后，这一步只回答「码表能不能生成」。
+      # 打包是否成功由它自己的步骤与 `Upload loader dist` 各自记账，不被这一步重复遮住。
       - name: Codes contract (generated, not tracked)
         if: always() && steps.build.outcome == 'success'
         run: |
           echo "SHA8=${GITHUB_SHA::8}" >> "$GITHUB_ENV"
-          java -cp dist/unimute-boot-0.1.0.jar dev.unimute.report.CodesContractMain dist "$GITHUB_SHA"
+          [ -f build/classes/java/main/dev/unimute/report/CodesContractMain.class ] \
+            || { echo "CODES_CONTRACT_FAILED kind=generator-absent（编译产物里没有 dev/unimute/report/CodesContractMain：先查 build 步骤）"; exit 1; }
+          java -cp build/classes/java/main dev.unimute.report.CodesContractMain dist "$GITHUB_SHA"
           cat dist/codes-contract.sha256
           {
             echo ""
@@ -865,6 +878,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: codes-contract-${{ env.SHA8 }}.json
+          overwrite: true
           path: |
             dist/codes-contract.json
             dist/codes-contract.sha256
@@ -876,6 +890,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unimute-build-${{ github.sha }}
+          overwrite: true
           path: |
             build/classes
             build/resources
@@ -1008,6 +1023,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: frozen-contracts-${{ steps.slug.outputs.slug }}-${{ github.sha }}
+          overwrite: true
           path: |
             contracts/frozen-files.json
             contracts/frozen-files.anchor.json
@@ -1022,6 +1038,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: frozen-codegen-${{ steps.slug.outputs.slug }}-${{ github.sha }}
+          overwrite: true
           path: |
             contracts/compat.json
             docs/refusal-codes.json
@@ -1123,6 +1140,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xver-${{ github.sha }}
+          overwrite: true
           path: build/xver-*.json
           retention-days: 7
           if-no-files-found: warn
@@ -1451,6 +1469,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xver-matrix-${{ github.sha }}
+          overwrite: true
           path: |
             build/xver-*.json
             build/xver-*.txt
@@ -1513,6 +1532,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gametest-report-${{ github.sha }}
+          overwrite: true
           path: |
             build/reports/tests
             build/test-results
@@ -1561,6 +1581,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: probe-report-${{ github.sha }}
+          overwrite: true
           path: |
             build/reports/tests
             build/test-results
@@ -2211,6 +2232,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: load-side-acceptance-${{ github.sha }}
+          overwrite: true
           path: |
             build/load-side/report.md
             build/load-side/summary-load.tsv
@@ -2320,6 +2342,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: batch-acceptance-${{ github.sha }}
+          overwrite: true
           path: |
             build/acceptance
           if-no-files-found: warn
@@ -2474,6 +2497,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dist-release-diag-${{ github.sha }}
+          overwrite: true
           path: |
             build/dist-a.log
             build/dist-b.log
@@ -2485,6 +2509,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dist-release-${{ github.sha }}
+          overwrite: true
           path: |
             build/release/unimute-loader.jar
             build/release/unimute-libs-*.zip
@@ -2570,6 +2595,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: judge-part-${{ matrix.shard }}
+          overwrite: true
           path: build/judge-parts/shard-${{ matrix.shard }}
           if-no-files-found: error
 
@@ -2638,5 +2664,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: judge-reports-sharded
+          overwrite: true
           path: build/judge-reports
           if-no-files-found: error
