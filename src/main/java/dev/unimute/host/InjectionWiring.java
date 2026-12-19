@@ -210,7 +210,14 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.PackRepositoryHook",
             "dev.unimute.host.builtin.ModelBakeryHook",
             "dev.unimute.host.builtin.BootstrapHook",
-            "dev.unimute.host.builtin.CommandRegisterHook");
+            "dev.unimute.host.builtin.CommandRegisterHook",
+            // Forge 事件族里此前「有投递点、零调用方」的六条：每一条都是一个原版方法上的真实注入点。
+            "dev.unimute.host.builtin.PlayerTickHook",
+            "dev.unimute.host.builtin.ClientLevelTickHook",
+            "dev.unimute.host.builtin.ServerLevelTickHook",
+            "dev.unimute.host.builtin.ServerTickHook",
+            "dev.unimute.host.builtin.RenderTickHook",
+            "dev.unimute.host.builtin.PlayerLoggedInHook");
 
     /** 入口点触发点的注入源：它的落地状态决定走 ② 钩子还是 ① 兜底。 */
     private static final String BOOTSTRAP_HOOK_CLASS = "dev.unimute.host.builtin.BootstrapHook";
