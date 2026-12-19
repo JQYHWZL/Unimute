@@ -82,12 +82,52 @@ record ParseContext(
                 .translateAtTarget(mixinClassInternal(), owner, parsed.name(), parsed.descriptor())
                 .or(() -> translation
                         .translateMemberName(mixinClassInternal(), owner, parsed.name(), parsed.descriptor())
-                        .flatMap(name -> dev.unimute.inject.injectAt.AtTarget
-                                .parse("L" + owner + ";" + name + parsed.descriptor())))
+                        .map(translatedName -> unglue(translatedName, parsed.descriptor()))
+                        .flatMap(split -> dev.unimute.inject.injectAt.AtTarget
+                                .parse(literalOf(owner, split))))
                 .orElse(parsed);
     }
 
+    /**
+     * 落点字面量：有 owner 写成 {@code Lowner;name(desc)}，没有就照 refmap 裸键的形态写 {@code name(desc)}。
+     *
+     * <p>为什么允许没有 owner：refmap 的键本来就可能是裸 {@code <init>}/{@code "name(desc)"}（构造器条目），
+     * 而 {@code AtTarget.parse} 收这种形态。这里补一个假 owner 会把它指到另一个类上——落点「合法」但错位。
+     */
+    private static String literalOf(String owner, SplitName split) {
+        return owner.isEmpty()
+                ? split.name() + split.descriptor()
+                : "L" + owner + ";" + split.name() + split.descriptor();
+    }
+
+    /** 一次「名字可能粘着描述符」的拆解结果。两段分开存：拼回字面量时次序与分隔符只有一种写法。 */
+    private record SplitName(String name, String descriptor) {}
+
+    /**
+     * 翻译器有时把「名字 + 描述符」整串交回来（refmap 的值就是那个形态：{@code <init>(L…;)V}）。
+     *
+     * <p>为什么必须拆：构造器名的校验会看到 {@code <init>()V} 里那个 {@code (} 并按「非法方法名」拒绝——
+     * 2026-12-18 组 5 的整批 20 件就是这么被拒的（{@code atTarget.name 不是合法的方法名: <init>()V}）。
+     * 描述符只在这一段<b>本来就没有</b>时才取整串里那一段：原文自带描述符时它才是这一处的事实，
+     * 拿粘着的那段去覆盖会把 {@code @At} 的落点换到另一个重载上。
+     */
+    private static SplitName unglue(String translatedName, String parsedDescriptor) {
+        int parenthesis = translatedName.indexOf('(');
+        if (parenthesis <= 0) {
+            return new SplitName(translatedName, parsedDescriptor);
+        }
+        String name = translatedName.substring(0, parenthesis);
+        String descriptor = parsedDescriptor.isEmpty()
+                ? translatedName.substring(parenthesis)
+                : parsedDescriptor;
+        return new SplitName(name, descriptor);
+    }
+
+    /** owner 为空是 refmap 裸键的合法形态（{@code <init>}）：没有类可翻，原样交回。 */
     private String hostNamespaceOf(String requestedOwner) {
+        if (requestedOwner.isEmpty()) {
+            return requestedOwner;
+        }
         return switch (translation.translate(requestedOwner)) {
             case TargetNameTranslation.Outcome.Translated translated -> translated.internalName();
             case TargetNameTranslation.Outcome.ModOwnClass own -> own.internalName();

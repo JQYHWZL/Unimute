@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.HostCodes;
@@ -72,6 +73,61 @@ class FacadeGapReachesAbandonedSummaryTest {
                 .orElseThrow(() -> new AssertionError("缺口必须进摘要"));
         assertTrue(line.contains("attribution=" + HostBridge.ATTRIBUTION_UNATTRIBUTED),
                 "没给归因就写「未归因」，不许猜一个更顺耳的: " + line);
+    }
+
+    @Test
+    void eachGapCarriesThreePlayerLinesAndTheDeveloperLineStays() {
+        HostBridge.recordGap(HostCodes.UI_BUTTON_BUILD_FAILED, "TitleScreen mods 按钮",
+                "按钮没建起来：method_2932 不在宿主类表里", HostBridge.ATTRIBUTION_OURS);
+
+        List<String> out = summary();
+        List<String> player = out.stream()
+                .filter(item -> item.startsWith("abandoned-host-player "))
+                .toList();
+
+        assertEquals(3, player.size(), "一个缺口三段：原因/定位/动作，实际：" + player);
+        assertTrue(player.get(0).contains("原因："), player.toString());
+        assertTrue(player.get(1).contains("定位："), player.toString());
+        assertTrue(player.get(2).contains("动作："), player.toString());
+        assertTrue(player.stream().noneMatch(line -> line.contains(HostCodes.UI_BUTTON_BUILD_FAILED)),
+                "玩家面不许出现码：" + player);
+        assertTrue(player.stream().noneMatch(line -> line.contains("method_2932")),
+                "玩家面不许出现成员定位：" + player);
+        // 只追加不替换：开发者那一行仍在（既有读者按 `abandoned-host <码>` 检索）。
+        assertTrue(out.stream().anyMatch(line -> line.startsWith("abandoned-host ")
+                        && line.contains(HostCodes.UI_BUTTON_BUILD_FAILED)),
+                "开发者行必须保留：" + out);
+    }
+
+    @Test
+    void addingPlayerLinesDoesNotChangeTheExistingAbandonedHostSet() {
+        HostBridge.recordGap(HostCodes.UI_BUTTON_BUILD_FAILED, "TitleScreen mods 按钮", "按钮没建起来", HostBridge.ATTRIBUTION_OURS);
+
+        List<String> out = summary();
+        List<String> developer = out.stream().filter(item -> item.startsWith("abandoned-host ")).toList();
+
+        assertEquals(List.of("abandoned-host gaps=1",
+                        "abandoned-host " + HostBridge.gaps().get(0).line()),
+                developer,
+                "原有那两行的内容与顺序不变——加玩家三段不许压缩或重排它们：" + developer);
+    }
+
+    @Test
+    void addingMoreGapsNeverRemovesOrRewritesTheExistingLines() {
+        HostBridge.recordGap(HostCodes.UI_BUTTON_BUILD_FAILED, "TitleScreen mods 按钮",
+                "按钮没建起来：method_2932 不在宿主类表里", HostBridge.ATTRIBUTION_OURS);
+        List<String> one = summary();
+
+        HostBridge.recordGap(HostCodes.UI_SPLASH_STATUS_FAILED, "启动画面状态字", "画不出来", HostBridge.ATTRIBUTION_OURS);
+        HostBridge.recordGap(HostCodes.UI_BUTTON_BUILD_FAILED, "InGameHud 按钮", "第二处按钮", HostBridge.ATTRIBUTION_OURS);
+        List<String> three = summary();
+
+        // 条数那一行本来就会变（gaps=1 → gaps=3），其余每一行必须**逐字仍在、顺序不变**。
+        List<String> oneBody = one.stream().filter(line -> !line.startsWith("abandoned-host gaps=")).toList();
+        List<String> threeBody = three.stream().filter(line -> !line.startsWith("abandoned-host gaps=")).toList();
+        assertTrue(threeBody.size() > oneBody.size(), "多记两条缺口，摘要必须变长：" + threeBody);
+        assertEquals(oneBody, threeBody.subList(0, oneBody.size()),
+                "原有行必须逐字仍在且顺序不变——「为了控长度把几条压成一句」会在这里红：" + threeBody);
     }
 
     private static List<String> summary() {

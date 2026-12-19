@@ -168,7 +168,15 @@ public final class BootFailureWindow {
         root.add(header);
         root.add(Box.createVerticalStrut(14));
 
-        // 1) 码：永远是第一眼看到的东西，固定一行，不参与滚动。
+        // 0) 玩家视图：原因 / 定位 / 动作。玩家的第一眼必须是「我该做什么」，
+        //    码与首帧降到下面那一块（开发者区）——它们在报告与崩溃记录里仍有全文，不丢。
+        if (!page.playerLines().isEmpty()) {
+            root.add(field(blocks, "player", String.join(Character.toString(10), page.playerLines()),
+                    font.deriveFont(Font.BOLD, 14f), ALARM, true, DETAIL_ROWS));
+            root.add(Box.createVerticalStrut(12));
+        }
+
+        // 1) 开发者区：码与首帧。固定可见、不参与滚动——用户报问题时手抄的就是这两样。
         root.add(label(text.get("code"), font.deriveFont(Font.PLAIN, 11f), MUTED));
         root.add(Box.createVerticalStrut(2));
         root.add(field(blocks, "code", page.code(), new Font(Font.MONOSPACED, Font.BOLD, 15), ALARM, false, 1));

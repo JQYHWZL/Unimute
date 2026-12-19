@@ -56,7 +56,7 @@ public final class FMLLoader {
      */
     private static final String MCP_VERSION = "20230612.114412";
 
-    private FMLLoader() {}
+    public FMLLoader() {}
 
     /** 侧别：当前宿主只拉客户端。 */
     public static Dist getDist() {

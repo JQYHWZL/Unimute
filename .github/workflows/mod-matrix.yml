@@ -32,6 +32,14 @@ on:
         description: '样本版本轴：只从该版本钉住的清单里取样（scripts/corpus-<ver>.tsv），沙箱也用该版本的原版'
         required: false
         default: '1.20.1'
+      manifest:
+        description: '显式语料清单路径（留空 = 按 mc_version 推导 scripts/corpus-<ver>.tsv）；千件语料用 scripts/corpus-1201-1000.tsv'
+        required: false
+        default: ''
+      merge_runs:
+        description: '补跑合并：逗号分隔的历史 run id（同组保留 ci_run 更大的那份，被覆盖的列进 superseded.json）；留空 = 只合并本 run'
+        required: false
+        default: ''
       mods_per_group:
         description: '每组件数'
         required: false
@@ -67,6 +75,9 @@ jobs:
     outputs:
       groups: ${{ steps.expand.outputs.groups }}
       count: ${{ steps.expand.outputs.count }}
+      manifest: ${{ steps.manifest.outputs.path }}
+      manifest_count: ${{ steps.manifest.outputs.count }}
+      manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
     steps:
       # 组号在一步里展开成矩阵：`0-4` → 5 个 job。写死成 50 个 job 会让「先派 5 组验脚本」
       # 这件事必须改文件才能做，而改文件正是最容易被顺手改错的环节。
@@ -98,6 +109,23 @@ jobs:
           echo "MATRIX_PLAN groups=$count spec=$SPEC"
           echo "groups=$(cat groups.json)" >> "$GITHUB_OUTPUT"
           echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      # 清单在 plan 这一步就定死并校验：矩阵 job 只认这里解析出来的路径，避免「跑的是 45 件却写着 1000」。
+      - name: Resolve manifest
+        id: manifest
+        env:
+          MC: ${{ inputs.mc_version }}
+          EXPLICIT: ${{ inputs.manifest }}
+        run: |
+          set -euo pipefail
+          if [ -n "$EXPLICIT" ]; then path="$EXPLICIT"; else path="scripts/corpus-$(printf '%s' "$MC" | tr -d '.').tsv"; fi
+          [ -f "$path" ] || { echo "MATRIX_PLAN_FAILED kind=manifest-missing path=$path（显式清单不存在；不拿别的版本顶）"; exit 3; }
+          rows=$(( $(wc -l < "$path") - 1 ))
+          [ "$rows" -ge 20 ] || { echo "MATRIX_PLAN_FAILED kind=manifest-too-small path=$path rows=$rows < 20"; exit 3; }
+          echo "MATRIX_PLAN manifest=$path count=$rows mc=$MC"
+          echo "path=$path" >> "$GITHUB_OUTPUT"
+          echo "count=$rows" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum "$path" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
   matrix:
     needs: plan
@@ -187,6 +215,11 @@ jobs:
           python3 - <<PY
           import json, os
           data = {
+              "manifest": "${{ needs.plan.outputs.manifest }}",
+              "manifest_count": "${{ needs.plan.outputs.manifest_count }}",
+              "manifest_sha256": "${{ needs.plan.outputs.manifest_sha256 }}",
+              "mc_version": "${{ inputs.mc_version }}",
+              "seed": "${{ inputs.seed }}",
               "ci_run_id": "${run_id:-}",
               "ci_run_url": "${url:-}",
               "ci_head_sha": "${head_sha:-}",
@@ -209,13 +242,17 @@ jobs:
           set -uo pipefail
           . ./matrix-provenance.env 2>/dev/null || true
           note="ci_run=${run_id:-unknown} entry=${entry:-unknown} entry_sha256=${entry_sha:-unknown} loader_dist_sha256=${loader_sha:-unknown}"
+          # 清单由 plan job 解析并校验过，矩阵 job 只认它——两个 job 不许各自推导一次。
+          echo "MATRIX_MANIFEST path=${{ needs.plan.outputs.manifest }} count=${{ needs.plan.outputs.manifest_count }}"
           xvfb-run -a -s "-screen 0 854x480x24" \
             bash scripts/mod-matrix.sh \
               --group "$GROUP" \
               --seed "${{ inputs.seed }}" \
               --sandbox "$SANDBOX" \
               --out matrix \
-              --mc-version "${{ inputs.mc_version }}"               --count "${{ inputs.mods_per_group }}" \
+              --mc-version "${{ inputs.mc_version }}" \
+              --manifest "${{ needs.plan.outputs.manifest }}" \
+              --count "${{ inputs.mods_per_group }}" \
               --timeout "${{ inputs.timeout_seconds }}" \
               --entry-jar "${entry:-dist/missing.jar}" \
               --tools-dir staging/loader-dist-art/lib \
@@ -259,18 +296,40 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 取结论：先取本 run，再按 `merge_runs` 逐个取历史 run，最后交给 merge 脚本按
+      # 「同组保留 ci_run 更大的那份」合并并写出 superseded.json——**不做静默覆盖**。
+      # `merge_runs` 留空就是「只合并本 run」，行为与之前一致。
       - name: Collect verdicts
-        uses: actions/download-artifact@v4
-        with:
-          pattern: mod-matrix-*
-          path: collected
-          merge-multiple: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MERGE_RUNS: ${{ inputs.merge_runs }}
+        run: |
+          set -euo pipefail
+          mkdir -p staging/this staging/runs
+          gh run download "${{ github.run_id }}" -R "$REPO" -p 'mod-matrix-*' -D staging/this
+          if [ -n "$MERGE_RUNS" ]; then
+            for rid in $(printf '%s' "$MERGE_RUNS" | tr ',' ' '); do
+              [ -n "$rid" ] || continue
+              mkdir -p "staging/runs/$rid"
+              gh run download "$rid" -R "$REPO" -p 'mod-matrix-*' -D "staging/runs/$rid"                 || echo "MATRIX_MERGE_SKIP run=$rid（取不到，记未取到；不拿别的 run 顶）"
+            done
+          fi
+      # 合并**之前**先对「本 run 的原始分片」断言一次：合并器会把同名重复抹平，
+      # 只在合并后断言就可能让「本 run 里某组有重复产物」这件事消失得无声无息。
+      - name: Assert buckets before merge (this run)
+        run: |
+          set -euo pipefail
+          python3 scripts/mod-matrix-summary.py --dir staging/this --assert-only             --label run --per-group "${{ inputs.mods_per_group }}" --out /dev/null
+
+      - name: Merge runs
+        run: |
+          set -euo pipefail
+          python3 scripts/mod-matrix-merge.py --from staging --out matrix
 
       - name: Summarize
         run: |
           set -euo pipefail
-          mkdir -p matrix
-          find collected -name '*.json' -exec cp {} matrix/ \; 2>/dev/null || true
           head_sha=$(git rev-parse HEAD)
           python3 scripts/mod-matrix-summary.py --dir matrix \
             --out "reports/mod-matrix-${head_sha:0:9}.md" \

@@ -1,6 +1,8 @@
 package dev.unimute.check;
 
+import com.sun.source.tree.AnnotatedTypeTree;
 import com.sun.source.tree.AnnotationTree;
+import com.sun.source.tree.ArrayTypeTree;
 import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.BreakTree;
@@ -16,12 +18,17 @@ import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.ForLoopTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.IfTree;
+import com.sun.source.tree.ImportTree;
+import com.sun.source.tree.InstanceOfTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.ModifiersTree;
+import com.sun.source.tree.NewArrayTree;
+import com.sun.source.tree.NewClassTree;
+import com.sun.source.tree.ParameterizedTypeTree;
 import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.tree.ReturnTree;
 import com.sun.source.tree.StatementTree;
@@ -29,6 +36,7 @@ import com.sun.source.tree.SwitchExpressionTree;
 import com.sun.source.tree.SwitchTree;
 import com.sun.source.tree.ThrowTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.tree.TypeCastTree;
 import com.sun.source.tree.UnaryTree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.tree.YieldTree;
@@ -74,8 +82,13 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
      */
     private static final Set<String> REGISTERED_HOST_CODES = HostCodes.all();
 
+    /**
+     * 认可的拒绝汇方法名。{@code recordGap} 必须在这里：宿主侧的缺口台账就这一个入口，
+     * 而判据只看**最后一段方法名**（`dev.unimute.host.HostBridge.recordGap(...)` 与裸 `recordGap(...)` 同形），
+     * 于是全限定写法不会再被判成「catch 里什么都没记账」。
+     */
     private static final Set<String> SINK_NAMES =
-            Set.of("refuse", "emitRefusal", "reportDefect", "requirePresent", "failWith");
+            Set.of("refuse", "emitRefusal", "reportDefect", "requirePresent", "failWith", "recordGap");
     /** 拒绝记录的唯一构造入口：对它的调用不依赖调用点命名，总是构成合法出路。 */
     private static final List<String> REFUSALS_RECEIVERS = List.of("Refusals", "dev.unimute.failure.Refusals");
     private static final List<String> EMPTY_FACTORIES =
@@ -120,6 +133,8 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
     private final String file;
     private final List<Finding> findings;
     private final SealedIndex sealedIndex;
+    /** 跨包同名类目录（SC010）：单看一个编译单元看不出「这个名字在别的包里也有一个 public 类」。 */
+    private final PublicTypeIndex publicTypes;
     /** 本编译单元内声明为 Optional 的变量名 —— javac 只 parse 不 analyze，Optional 归属靠这个语法事实判定。 */
     private final Set<String> optionalVariables;
     /** 本编译单元内「拒绝汇名 + 声明全是空体」的方法名：调用它们等于什么都没做，不构成提出路。 */
@@ -131,27 +146,40 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
      * 一个字都不写也是常量——`LaunchChoice.UNAVAILABLE = "UI_LAUNCH_CHOICE_UNAVAILABLE"` 就是这么漏过去的。
      */
     private final Set<String> interfaceStringConstants;
+    /** 本单元**单类型** import 的简单名（SC010：写了 import 就是明确指名，不判）。 */
+    private final Set<String> importedSimpleNames;
+    /** 本单元通配符 import 的包（SC010：从那个包 import 的裸名算指名到包，不判）。 */
+    private final Set<String> wildcardPackages;
 
     private RuleScanner(
-            CompilationUnitTree unit, Trees trees, String file, List<Finding> findings, SealedIndex sealedIndex) {
+            CompilationUnitTree unit, Trees trees, String file, List<Finding> findings, SealedIndex sealedIndex,
+            PublicTypeIndex publicTypes) {
         this.unit = unit;
         this.trees = trees;
         this.file = file;
         this.findings = findings;
         this.sealedIndex = sealedIndex;
+        this.publicTypes = publicTypes;
         this.optionalVariables = optionalVariables(unit);
         this.emptySinkDeclarations = collectEmptySinkDeclarations(unit);
         this.hostCodeRegistry = isHostCodeRegistry(unit);
         this.interfaceStringConstants = interfaceStringConstantNames(unit);
+        this.importedSimpleNames = importedSimpleNames(unit);
+        this.wildcardPackages = wildcardImportedPackages(unit);
     }
 
     static List<Finding> scan(CompilationUnitTree unit, Trees trees, String file) {
-        return scan(unit, trees, file, SealedIndex.empty());
+        return scan(unit, trees, file, SealedIndex.empty(), PublicTypeIndex.empty());
     }
 
     static List<Finding> scan(CompilationUnitTree unit, Trees trees, String file, SealedIndex sealedIndex) {
+        return scan(unit, trees, file, sealedIndex, PublicTypeIndex.empty());
+    }
+
+    static List<Finding> scan(
+            CompilationUnitTree unit, Trees trees, String file, SealedIndex sealedIndex, PublicTypeIndex publicTypes) {
         List<Finding> findings = new ArrayList<>();
-        new RuleScanner(unit, trees, file, findings, sealedIndex).scan(unit, null);
+        new RuleScanner(unit, trees, file, findings, sealedIndex, publicTypes).scan(unit, null);
         return findings;
     }
 
@@ -199,6 +227,10 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
                     "第二个「记码 + 印一行」的失败汇：" + node.getName() + "——只许 reportDefect 这一个名字，"
                             + "别名就是第二个入口，重写时必然分叉");
         }
+        // SC010：方法签名上的类型位置（返回类型、形参、throws）同样只许写 import 或全限定名。
+        judgeTypePosition(node.getReturnType());
+        node.getParameters().forEach(parameter -> judgeTypePosition(parameter.getType()));
+        node.getThrows().forEach(this::judgeTypePosition);
         return super.visitMethod(node, unused);
     }
 
@@ -230,6 +262,8 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
                             "已登记诊断码的第二份字面量定义：" + node.getName() + " = \"" + code
                                     + "\"——登记与产出分处两地，报表按码聚合时对不上号；改为引用 HostCodes 里的同名常量"));
         }
+        // SC010：变量声明处的类型位置（字段、局部变量、形参）。
+        judgeTypePosition(node.getType());
         return super.visitVariable(node, unused);
     }
 
@@ -1007,6 +1041,177 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
 
     private static String describeCaught(CatchTree node) {
         return node.getParameter().getType() + " " + node.getParameter().getName();
+    }
+
+    /** 单类型 import 的简单名集合：`import a.b.Foo;` → `Foo`。static import 不算（它引入的是成员，不是类型）。 */
+    private static Set<String> importedSimpleNames(CompilationUnitTree unit) {
+        Set<String> names = new TreeSet<>();
+        for (ImportTree importTree : unit.getImports()) {
+            if (importTree.isStatic()) {
+                continue;
+            }
+            Tree qualified = importTree.getQualifiedIdentifier();
+            if (qualified instanceof MemberSelectTree select && !(select.getIdentifier().contentEquals("*"))) {
+                names.add(select.getIdentifier().toString());
+            }
+        }
+        return names;
+    }
+
+    /** 通配符 import 的包：`import a.b.*;` → `a.b`。 */
+    private static Set<String> wildcardImportedPackages(CompilationUnitTree unit) {
+        Set<String> packages = new TreeSet<>();
+        for (ImportTree importTree : unit.getImports()) {
+            if (importTree.isStatic()) {
+                continue;
+            }
+            Tree qualified = importTree.getQualifiedIdentifier();
+            if (qualified instanceof MemberSelectTree select && select.getIdentifier().contentEquals("*")) {
+                String text = select.getExpression().toString();
+                packages.add(text);
+            }
+        }
+        return packages;
+    }
+
+    // ------------------------------------------------------------------ SC010
+
+    /**
+     * SC010：本包存在同名类型且本文件确实 import 了另一个包的同名类型（import 被同包类静默盖住）才判红；
+     * 有 import 但本包无同名、写全限定名、以及垫片包一律不判。
+     *
+     * <p>为什么必须单列一条：`import` 会被**同包同名类**遮蔽，而 javac 报错只说 `location: class X`，
+     * 读者看不出「你用的其实是另一个 X」；反过来，靠通配符 import 才能编译的裸名，改动一个包里新增的同名类
+     * 就会静默改掉落点。两种形态在编译期都不响，所以只能在这里判。
+     *
+     * <p>只判**类型位置**上的裸名（继承、字段/参数/返回类型、new、强转、instanceof、注解、泛型参数、数组元素）：
+     * 在那里出现的名字本来就只能是类型，这条判据不会把它们与同名的变量混淆。
+     */
+    @Override
+    public Void visitClass(ClassTree node, Void unused) {
+        judgeTypePosition(node.getExtendsClause());
+        node.getImplementsClause().forEach(this::judgeTypePosition);
+        node.getPermitsClause().forEach(this::judgeTypePosition);
+        return super.visitClass(node, unused);
+    }
+
+    @Override
+    public Void visitNewClass(NewClassTree node, Void unused) {
+        judgeTypePosition(node.getIdentifier());
+        return super.visitNewClass(node, unused);
+    }
+
+    @Override
+    public Void visitNewArray(NewArrayTree node, Void unused) {
+        judgeTypePosition(node.getType());
+        return super.visitNewArray(node, unused);
+    }
+
+    @Override
+    public Void visitTypeCast(TypeCastTree node, Void unused) {
+        judgeTypePosition(node.getType());
+        return super.visitTypeCast(node, unused);
+    }
+
+    @Override
+    public Void visitInstanceOf(InstanceOfTree node, Void unused) {
+        judgeTypePosition(node.getType());
+        return super.visitInstanceOf(node, unused);
+    }
+
+    @Override
+    public Void visitAnnotation(AnnotationTree node, Void unused) {
+        judgeTypePosition(node.getAnnotationType());
+        return super.visitAnnotation(node, unused);
+    }
+
+    @Override
+    public Void visitParameterizedType(ParameterizedTypeTree node, Void unused) {
+        judgeTypePosition(node.getType());
+        node.getTypeArguments().forEach(this::judgeTypePosition);
+        return super.visitParameterizedType(node, unused);
+    }
+
+    @Override
+    public Void visitArrayType(ArrayTypeTree node, Void unused) {
+        judgeTypePosition(node.getType());
+        return super.visitArrayType(node, unused);
+    }
+
+    /** 剥掉数组/泛型/注解包装，只留下最内层的类型树。 */
+    private void judgeTypePosition(Tree typeTree) {
+        Tree current = typeTree;
+        while (true) {
+            if (current instanceof ArrayTypeTree array) {
+                current = array.getType();
+            } else if (current instanceof ParameterizedTypeTree parameterized) {
+                current = parameterized.getType();
+            } else if (current instanceof AnnotatedTypeTree annotated) {
+                current = annotated.getUnderlyingType();
+            } else {
+                break;
+            }
+        }
+        if (current instanceof IdentifierTree identifier) {
+            judgeBareTypeName(identifier, identifier.getName().toString());
+        }
+        // MemberSelectTree 是**全限定名**（`dev.unimute.x.Foo`）或嵌套类型引用——那正是本规则要求写出来的形态，不判。
+    }
+
+    private void judgeBareTypeName(IdentifierTree node, String name) {
+        String packageName = unit.getPackageName() == null ? "" : unit.getPackageName().toString();
+        if (shimPackage(packageName)) {
+            // 垫片包按上游形态写：那里的裸名是**上游自己的**嵌套类型用法（`ILaunchPluginService.Phase`），
+            // 与我们某个包里恰好同名的类型无关。整包豁免，见 CREW 的「谁提供类，三分」。
+            return;
+        }
+        if (!publicTypes.declaredIn(name, packageName)) {
+            // 本包没有同名类型时，裸名要么是 import 进来的（写明了要哪一个），要么根本编译不过——都不该报。
+            return;
+        }
+        if (!importedSimpleNames.contains(name)) {
+            // 本包有同名类型、但本文件没 import 另一个包的同名类：裸名只能指本包那一个（`VersionRange` 在自己
+            // 文件里就是这么用的），作用域里没有第二个候选，也就没有遮蔽。这一条是判据的关键——少了它，
+            // 凡是「我们某个包里有个类、恰好与第三方同名」都会中招（`depend/VersionRange` 对 maven 的
+            // `VersionRange`、`inject/AtReader` 对 Mixin 的 `InjectionPoint`），正是第一版被叫停的形状。
+            return;
+        }
+        if (fullNameConflicts(name, packageName).isEmpty()) {
+            // 本包有同名类型、但别的包里没有同名 public 类：没有第二个候选，不构成歧义。
+            return;
+        }
+        List<String> declaredAt = fullNameConflicts(name, packageName);
+        report(
+                RuleId.SC010,
+                node,
+                "[SC010] 本包裸名引用了另一个包的类：" + name + "（使用处 " + file + ":" + lineOf(node)
+                        + "；声明处 " + String.join(", ", declaredAt) + "；本包也有同名类型，import 的那一个被遮蔽了）"
+                        + System.lineSeparator() + "正确写法：import " + declaredAt.get(0) + "; 或写全限定名"
+                        + System.lineSeparator()
+                        + "为什么：同包类会遮蔽 import；javac 只会说 location: class " + name);
+    }
+
+    /** 垫片包：这些目录下的类按上游形态写，裸名用得多且合法，整包豁免。 */
+    private static boolean shimPackage(String packageName) {
+        String path = packageName.replace('.', '/');
+        for (String root : SHIM_ROOTS) {
+            if ((path + "/").startsWith(root)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 别的包里与本包同名的 public 类型全名；空表示没有第二个候选。 */
+    private List<String> fullNameConflicts(String name, String packageName) {
+        return publicTypes.packagesOtherThan(name, packageName).isEmpty()
+                ? List.of()
+                : publicTypes.declarationsOutside(name, packageName);
+    }
+
+    private long lineOf(Tree tree) {
+        long position = trees.getSourcePositions().getStartPosition(unit, tree);
+        return unit.getLineMap().getLineNumber(position);
     }
 
     private void report(RuleId rule, Tree tree, String message) {

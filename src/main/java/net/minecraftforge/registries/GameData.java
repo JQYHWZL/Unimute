@@ -26,7 +26,7 @@ import net.minecraft.class_2680;
  */
 public final class GameData {
 
-    private GameData() {}
+    public GameData() {}
 
     /**
      * 方块状态的数字 id 映射（上游：{@code IdMapper<BlockState>}）。
