@@ -4608,5 +4608,17 @@
     "changed" : [ "contracts/test-ratchet.json" ],
     "removed" : [ ],
     "reason" : "冻结清单重算（CLS-016 冻结门禁 / CLS-024 链锚定）：e5970666a 删掉影子桩 src/test/java/net/minecraft/class_2350.java 之后，contracts/test-ratchet.json 的包级基线按仓里生成器重算（net/minecraft 6→5，其余包只涨）；新增 0 项、变更 1 项、移除 0 项：contracts/test-ratchet.json"
+  }, {
+    "seq" : 417,
+    "version" : "1.2.444",
+    "manifestSha256" : "7833fca5a40868be92ad1df95f8fe2467d69101ff6e30b480bbdab19101b377c",
+    "anchorSha256" : "581c433e4f84d86bbc7ad5eb8acda00c4d28bf9fecb9f719db0bc43a75c1edee",
+    "previousEntrySha256" : "8603b7c5b879ac8fa50c3bc8fad304272160028ae26f1cb2c202ad810bca1935",
+    "commit" : "209fa39102a3e961ca80327abab8c9d67657fc78",
+    "parentCommit" : "e68705dffe5a7fff3d06539ca95aaedb217ff999",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
+    "removed" : [ ],
+    "reason" : "并 origin/main（9d43ef480）之后复核冻结面（CLS-016 清单 / CLS-024 链锚定）：清单无内容变更（新增 0 项、变更 0 项、移除 0 项），链追加一条把并入的 src/test/java/dev/unimute/preflight/version/ProfileFormatSkewTest.java 等改动认领"
   } ]
 }
