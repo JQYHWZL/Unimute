@@ -65,10 +65,14 @@ public final class BuildStamp {
             return declared;
         }
         // 退一步读构建期生成的戳：跑 classes 目录的开发形态没有 manifest，但有 generateVersionStamp 的产物。
+        return stampVersion().orElse(MISSING);
+    }
+
+    /** 构建期戳里那一格 {@code version=}；没有戳或戳里没写版本时为空。 */
+    private static Optional<String> stampVersion() {
         return stamp()
-                .map(stamp -> stamp.getProperty("version", "").trim())
-                .filter(fromStamp -> !fromStamp.isBlank())
-                .orElse(MISSING);
+                .map(properties -> properties.getProperty("version", "").trim())
+                .filter(fromStamp -> !fromStamp.isBlank());
     }
 
     /**
@@ -133,11 +137,20 @@ public final class BuildStamp {
         return properties;
     }
 
-    /** 版本串是从哪来的：{@code manifest} 表示这份产物自己带着版本，{@code absent} 表示没有戳。 */
+    /**
+     * 版本串是从哪来的：{@code manifest}（产物清单自带）/{@code build-stamp}（构建期戳里那一格）/{@code absent}（两处都没有）。
+     *
+     * <p>必须与 {@link #version()} 说同一件事。此前它只看 manifest，于是戳供版本的构建会印出
+     * {@code UNIMUTE_VERSION version=0.1.0-beta1 source=absent code=UNVERSIONED_SOURCE}——
+     * 一条自己打自己的日志：明明读到了版本，却声明「来源缺失」。自相矛盾的行比没有更糟，读的人会去修一个不缺的东西。
+     */
     public static String versionSource() {
         Package owner = BuildStamp.class.getPackage();
         String declared = owner == null ? null : owner.getImplementationVersion();
-        return declared == null || declared.isBlank() ? "absent" : "manifest";
+        if (declared != null && !declared.isBlank()) {
+            return "manifest";
+        }
+        return stampVersion().isPresent() ? "build-stamp" : "absent";
     }
 
     /**
