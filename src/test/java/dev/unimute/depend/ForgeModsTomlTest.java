@@ -187,7 +187,7 @@ class ForgeModsTomlTest {
      * 因此它进入留痕栏，而不是未映射栏——但不能静默消失。
      */
     @Test
-    void orderingAfterIsCarriedIntoTheDependencyInsteadOfBeingIgnored() {
+    void orderingAfterIsRecordedAsIgnoredInsteadOfBeingDropped() {
         DependencyMappingResult result = mapper.parse(HEADER + """
                 [[dependencies.exampleforge]]
                 modId = "hexcasting"

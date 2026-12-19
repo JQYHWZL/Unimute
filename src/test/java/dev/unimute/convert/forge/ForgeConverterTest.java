@@ -408,7 +408,7 @@ class ForgeConverterTest {
      * 本宿主的装配顺序与声明顺序无关，因此它既不承载也不拒绝——但必须留痕（CLS-006 不允许静默丢弃）。
      */
     @Test
-    void dependencyOrderingAfterIsCarriedIntoTheIrDependency(@TempDir Path directory) throws IOException {
+    void dependencyOrderingAfterIsKeptAsAnIgnoredDeclaration(@TempDir Path directory) throws IOException {
         Path jar = ForgeTomlFixtures.withToml("exampleforge-1.0.0.jar", """
                         modLoader="javafml"
                         [[mods]]
