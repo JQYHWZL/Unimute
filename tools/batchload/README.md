@@ -20,7 +20,7 @@ python tools/batchload/batchload.py --group B --out handoffs     # 45 件（全�
 # mappings=official-mojmap-intermediary-d725f882.tiny sha256=…
 # corpus=corpus-scan (extracted trees, repacked per entry; jar sha256 != published artifact sha256)
 # host-index coverage=… libs=… indexed=…
-artifact=<名> verdict=<PASS|REFUSED|PARTIAL> refusal=<码|-> unmapped=<n> gaps=<n> attrib=<我方债|模组缺陷|冲突|none>
+artifact=<名> verdict=<PASS|REFUSED|PARTIAL> refusal=<码|-> unmapped=<n> gaps=<n> attrib=<加载器债|模组缺陷|冲突|none>
 batch group=B artifacts=45 pass=… refused=… partial=… topcodes=<码:次数 …>
 batch-attrib artifacts=44 clean=… our_debt=… mod_defect=… conflict=… missing=… unjudged=… our_debt_ratio=…
 ```
@@ -55,7 +55,7 @@ python tools/batchload/batchload.py --group Bprime --list handoffs/batch-Bprime.
 ## 三桶归因（主仪表）
 
 `attrib=` 由**产品**算好（`dev.unimute.failure.DashboardBucket`，判定口径只在那一处写一次），本工具只搬字段。
-四档里 `none` 表示这件干净通过；`PARTIAL`（带缺口）一律记「我方债」——缺口是债，不许因为「加载了」就算过。
+四档里 `none` 表示这件干净通过；`PARTIAL`（带缺口）一律记「加载器债」——缺口是债，不许因为「加载了」就算过。
 
 产物上直接算件数与占比：
 
@@ -73,6 +73,6 @@ python tools/batchload/buckets.py --json handoffs/batchload-B.txt   # 给别的�
 | 产物自述（`batch-attrib` / `attrib-summary`）与实算不一致 | 5 | 产物被手改过，或产品与统计口径分叉 |
 
 `NO-VERDICT` 的件**不进分母**（没跑起来不是被拒绝），单列 `unjudged=`。
-我方债率的分母是**全部已判决件**（含干净通过）：换成「非通过件」会让「拒得越多比率越好看」。
+加载器债率的分母是**全部已判决件**（含干净通过）：换成「非通过件」会让「拒得越多比率越好看」。
 
 自检：`python tools/batchload/test_buckets.py`（三件分别落在三桶 + 三种拒绝出数）。

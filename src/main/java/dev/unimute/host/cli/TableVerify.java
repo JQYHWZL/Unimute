@@ -298,7 +298,7 @@ public final class TableVerify {
             }
             case MappingLibrary.Supplied.External external -> {
                 axes.add("fingerprint table=" + table + " dimension=content.sha256 state=absent expected=清单里的一条 actual="
-                        + external.sha256() + "（清单没有登记这份字节，无从判它是不是我们声明的那一份）");
+                        + external.sha256() + "（清单没有登记这份字节，无从判它是不是加载器声明的那一份）");
                 yield new TableRow("mapping", table, "unproven");
             }
             case MappingLibrary.Supplied.Missing ignored -> {
@@ -327,7 +327,7 @@ public final class TableVerify {
                 "映射表的字节与清单声明的不符：清单声明 sha256=" + replaced.declaredSha256()
                         + "（" + replaced.file() + "），实际 sha256=" + replaced.actualSha256()
                         + "，表 " + table.toAbsolutePath()
-                        + "；表被人换过或写坏了，拿它投影名字会把「我们查错了表」读成「模组声明不存在」",
+                        + "；表被人换过或写坏了，拿它投影名字会把「加载器查错了表」读成「模组声明不存在」",
                 new dev.unimute.failure.Attribution.LoaderInternal(
                         "host/cli/TableVerify", "派生表的字节必须与清单声明的 sha256 一致", true)));
     }

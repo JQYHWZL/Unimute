@@ -620,11 +620,11 @@ public final class MixinPreflight {
                                     detail + "；但这个成员不在原版宿主里——它是 Forge 打在 "
                                             + shape.officialName() + " 上的追加成员（上游补丁：" + shape.upstreamEvidence()
                                             + "；原版依据：" + shape.vanillaEvidence()
-                                            + "），我们的宿主是原版加垫片。这是宿主形状差异，不是模组写错"
+                                            + "），加载器的宿主是原版加垫片。这是宿主形状差异，不是模组写错"
                                             + "（→ MIXIN_TARGET_HOST_SHAPE_ABSENT，Attribution.LoaderInternal）",
                                     new Attribution.LoaderInternal(
                                             "mixin-preflight",
-                                            "宿主形状差异：模组按补丁后的宿主编译，我们的宿主缺那一层成员",
+                                            "宿主形状差异：模组按补丁后的宿主编译，加载器的宿主缺那一层成员",
                                             true))));
                         } else if (modAuthoredSelector) {
                             // 具体码原样带出（MIXIN_TARGET_MEMBER_MALFORMED），不折成伞码：

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""从跑批产物直接算三桶件数与占比：我方债 / 模组缺陷 / 冲突。
+"""从跑批产物直接算三桶件数与占比：加载器债 / 模组缺陷 / 冲突。
 
 产物 = `tools/batchload/batchload.py` 写的 `handoffs/batchload-<group>.txt`，每件一行
 `artifact=<名> verdict=<PASS|PARTIAL|REFUSED|NO-VERDICT> refusal=<码|-> unmapped=<n> gaps=<n> attrib=<桶|none>`。
 `attrib=` 由产品自己算好（`dev.unimute.failure.DashboardBucket`），本命令**只计件，不重新判归属**——
-在这里按拒绝码再推一遍，就会出现「产物说模组缺陷、报表说我方债」这种同一件两说。
+在这里按拒绝码再推一遍，就会出现「产物说模组缺陷、报表说加载器债」这种同一件两说。
 
 用法:
   python tools/batchload/buckets.py handoffs/batchload-B.txt
@@ -12,7 +12,7 @@
 
 三种拒绝出数而不是猜数：
   * 任何一行缺 `attrib=` → 退出码 3。缺字段记「未取到」，不许当 0（老产物就是这种形态）。
-  * `verdict=REFUSED|PARTIAL` 却 `attrib=none` → 退出码 4。被拒或带缺口的件必有我方债或别人的债，
+  * `verdict=REFUSED|PARTIAL` 却 `attrib=none` → 退出码 4。被拒或带缺口的件必有加载器债或别人的债，
     `none` 只属于干净通过；两者矛盾说明字段与判决不同步。
   * 产物自述（`attrib-summary` / `batch-attrib` 行）与本命令数出来的不一致 → 退出码 5。
     产物被手改过、或产品与统计口径分叉，都属于这一类。
@@ -22,7 +22,7 @@ import json
 import sys
 from collections import Counter
 
-BUCKETS = ["我方债", "模组缺陷", "冲突"]
+BUCKETS = ["加载器债", "模组缺陷", "冲突"]
 CLEAN = "none"
 JUDGED_VERDICTS = {"PASS", "PARTIAL", "REFUSED"}
 DEFECT_VERDICTS = {"REFUSED", "PARTIAL"}
@@ -84,7 +84,7 @@ def self_report_mismatch(report, self_reports):
     for fields in self_reports:
         if "artifacts" in fields and int(fields["artifacts"]) != report["artifacts"]:
             problems.append("artifacts 自述=%s 实算=%d" % (fields["artifacts"], report["artifacts"]))
-        for bucket, key in (("我方债", "our_debt"), ("模组缺陷", "mod_defect"), ("冲突", "conflict")):
+        for bucket, key in (("加载器债", "our_debt"), ("模组缺陷", "mod_defect"), ("冲突", "conflict")):
             if key in fields and int(fields[key]) != report["by_bucket"][bucket]:
                 problems.append("%s 自述=%s 实算=%d" % (key, fields[key], report["by_bucket"][bucket]))
         if "clean" in fields and int(fields["clean"]) != report["clean"]:
@@ -102,7 +102,7 @@ def render(report):
         lines.append("  %s %d 件 占比=%s  %s" % (bucket, count, shown, _code_summary(report["codes"][bucket])))
     lines.append("  clean %d 件" % report["clean"])
     if total:
-        lines.append("our_debt_ratio=%s（我方债件数 ÷ 全部已判决件）" % ("%.4f" % report["ratio"]["我方债"]))
+        lines.append("our_debt_ratio=%s（加载器债件数 ÷ 全部已判决件）" % ("%.4f" % report["ratio"]["加载器债"]))
     return "\n".join(lines)
 
 
