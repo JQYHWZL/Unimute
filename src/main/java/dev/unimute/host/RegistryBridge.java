@@ -239,7 +239,19 @@ public final class RegistryBridge {
      * 把重名记成缺口，玩家看到的是「我们的加载器少功能」，而真实原因是两个模组装了同一个物品 id——
      * 归因一错，坏的那件制品就永远不会被找出来。两个来源与完整 id 都必须留在记录里。
      */
-    public record Conflict(String code, String identifier, String firstModId, String secondModId, String detail) {
+    /** 冲突的两个来源是哪一种：两件模组（可重算的冲突见证），还是一件模组压在原版条目上（制品缺陷）。 */
+    public enum Origin {
+        MOD_VS_MOD,
+        MOD_VS_VANILLA
+    }
+
+    public record Conflict(
+            String code,
+            String identifier,
+            String firstModId,
+            String secondModId,
+            String detail,
+            Origin origin) {
 
         public Conflict {
             if (code == null || code.isBlank()) {
@@ -250,6 +262,9 @@ public final class RegistryBridge {
             }
             if (firstModId == null || secondModId == null) {
                 throw new IllegalArgumentException("冲突必须给出两个来源：" + firstModId + " / " + secondModId);
+            }
+            if (origin == null) {
+                throw new IllegalArgumentException("冲突必须说清两个来源是哪一种：" + identifier);
             }
         }
 
@@ -1192,7 +1207,8 @@ public final class RegistryBridge {
                         previous,
                         pending.modId(),
                         "两个模组都往 " + registryId + " 注册了 " + fullId
-                                + "（后者来自 " + pending.declaration() + "）"));
+                                + "（后者来自 " + pending.declaration() + "）",
+                        Origin.MOD_VS_MOD));
                 return;
             }
             Object value = factoryValue(pending);
@@ -1212,11 +1228,12 @@ public final class RegistryBridge {
                 conflicts.add(new Conflict(
                         dev.unimute.failure.Refusals.REGISTRY_DUPLICATE,
                         pending.namespace() + ":" + pending.path(),
-                        "原版注册表",
+                        "minecraft",
                         pending.modId(),
                         "原版注册表里已经有 " + pending.namespace() + ":" + pending.path()
                                 + "（后者来自 " + pending.declaration() + "）；首因 "
-                                + rootCause(thrown.getCause(), thrown)));
+                                + rootCause(thrown.getCause(), thrown),
+                        Origin.MOD_VS_VANILLA));
                 return;
             }
             refuseLanding(gaps, pending, LANDING_GAP_CODE,

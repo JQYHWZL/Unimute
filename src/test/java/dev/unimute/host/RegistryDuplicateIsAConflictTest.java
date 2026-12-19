@@ -44,14 +44,16 @@ class RegistryDuplicateIsAConflictTest {
     @Test
     void aConflictMustNameBothSourcesAndTheFullId() {
         RegistryBridge.Conflict conflict = new RegistryBridge.Conflict(
-                Refusals.REGISTRY_DUPLICATE, "minecraft:foo", "moda", "modb", "两件都注册了 minecraft:foo");
+                Refusals.REGISTRY_DUPLICATE, "minecraft:foo", "moda", "modb", "两件都注册了 minecraft:foo",
+                RegistryBridge.Origin.MOD_VS_MOD);
 
         String line = conflict.line();
         assertTrue(line.contains("REGISTRY_DUPLICATE") && line.contains("minecraft:foo")
                         && line.contains("moda") && line.contains("modb"),
                 "一行里必须同时有码、完整 id 与两个来源: " + line);
         assertThrows(IllegalArgumentException.class,
-                () -> new RegistryBridge.Conflict(Refusals.REGISTRY_DUPLICATE, "", "moda", "modb", "x"),
+                () -> new RegistryBridge.Conflict(Refusals.REGISTRY_DUPLICATE, "", "moda", "modb", "x",
+                        RegistryBridge.Origin.MOD_VS_MOD),
                 "没有完整 id 的冲突记录不该存在");
         assertEquals(Refusals.REGISTRY_DUPLICATE, conflict.code());
     }
