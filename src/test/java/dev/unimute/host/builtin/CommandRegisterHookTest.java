@@ -71,6 +71,12 @@ class CommandRegisterHookTest {
         // 分发器按反射造：brigadier 在产品 classpath 上（运行时由宿主 jar 提供），但不在测试编译类路径上。
         // 这里要验的是「同一个实例只投一次」，用的就是分发器实例本身，不必把那个类型拖进测试编译面。
         Object dispatcher = newDispatcher();
+        // 这条用例走的是**真**的 Forge 命令树：`ForgeCommand.install` → `TPSCommand.register` 会拉起
+        // 原版 `Commands`/`Level`/`Registries` 的静态初始化，而它们要求原版先 bootstrap
+        // （否则 `Bootstrap.checkBootstrapCalled` 抛 `IllegalArgumentException: Not bootstrapped`）。
+        // 正常由 `Main` 做这两步；这里补上，且**必须在抓 stdout 之前**——bootstrap 会把 System.out/err
+        // 换成日志流，抓完之后再换就把这次捕获丢了。
+        bootstrapVanillaRegistries();
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
         PrintStream stdout = System.out;
         try {
@@ -91,6 +97,20 @@ class CommandRegisterHookTest {
         assertEquals(1, skipped.size(), "第二次要留一行痕迹，否则「跳过」在日志里看不出来：" + lines);
         assertTrue(skipped.get(0).matches("forge-command already-installed dispatcher=[0-9a-f]+"),
                 "痕迹要带分发器身份：" + skipped.get(0));
+    }
+
+    /** 原版版本探测 + registry bootstrap：只跑一次（第二次 bootStrap 是幂等的，但版本探测有副作用）。 */
+    private static void bootstrapVanillaRegistries() {
+        try {
+            // 1) `Main` 的第一步：探测游戏版本，否则 SharedConstants 在 Bootstrap 里抛 "Game version not set"。
+            Class.forName("net.minecraft.class_155").getMethod("method_36208").invoke(null);
+            // 2) 注册表 bootstrap。
+            Class.forName("net.minecraft.class_2966").getMethod("method_12851").invoke(null);
+        } catch (ClassNotFoundException | NoSuchMethodException absent) {
+            throw new AssertionError("测试运行期拿不到原版 Bootstrap/SharedConstants：这条用例要走真实的注册表初始化", absent);
+        } catch (ReflectiveOperationException broken) {
+            throw new AssertionError("原版 bootstrap 失败（注册表初始化必需）", broken);
+        }
     }
 
     private static Object newDispatcher() {
