@@ -97,6 +97,18 @@ public final class PostedForgeEvents {
         // 通用初始化阶段：落地之后由 RegistryBridge 按模组各投一次（反射，所以 grep 不到 post(new …) 的形态）。
         table.put("net/minecraftforge/fml/event/lifecycle/FMLCommonSetupEvent",
                 "src/main/java/dev/unimute/host/RegistryBridge.java:975");
+        // 下面五条原来都在「有 post 调用、零调用方」那一栏里：钩子接上之后它们才第一次真的可达。
+        // 投递点写 post 所在行（调用方由 PostedForgeEventsCallerTest 反查，钩子文件见各行括注）。
+        table.put("net/minecraftforge/event/TickEvent$ServerTickEvent",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:1024"); // host/builtin/ServerTickHook
+        table.put("net/minecraftforge/event/TickEvent$LevelTickEvent",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:1004"); // ClientLevelTickHook + ServerLevelTickHook
+        table.put("net/minecraftforge/event/TickEvent$PlayerTickEvent",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:996"); // host/builtin/PlayerTickHook
+        table.put("net/minecraftforge/event/TickEvent$RenderTickEvent",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:988"); // host/builtin/RenderTickHook
+        table.put("net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedInEvent",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:962"); // host/builtin/PlayerLoggedInHook
         return Collections.unmodifiableMap(table);
     }
 }
