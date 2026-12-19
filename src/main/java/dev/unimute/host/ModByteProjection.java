@@ -381,6 +381,8 @@ final class ModByteProjection {
     }
 
     static void resetForTest() {
+        // 复位就是换上下文：索引视图随投影表一起作废（理由见 installTablesForTest）。
+        ProjectedTargetCoverage.forgetView();
         walkMissGaps.clear();
         walkMissOverflowRecorded = false;
         installedTables = List.of();
@@ -399,6 +401,11 @@ final class ModByteProjection {
      * <p><b>产品路径不调</b>：产品走 {@link #installStartupMappings}，那里别名表与投影表必须同一次装上。
      */
     static void installTableForTest(HostNameMappings projection) {
+        // 与 installStartupMappings / installTablesForTest 同一条规矩，**这个工厂也不例外**：
+        // 换了投影表就作废上一轮的索引视图。少了这一句，同一 JVM 里先跑过的启动路径会把真实索引留给
+        // 这些用例，于是「干净字节」也会被记一条 HOST_INDEX_TARGET_ABSENT（真实事故：
+        // ModByteResidueGateTest#aCleanProjectedClassIsPassedWithoutAnyRecord 在 CI 上红）。
+        ProjectedTargetCoverage.forgetView();
         installedTables = projection == null ? List.of() : List.of(projection);
         installedSpelling = null;
         installedSource = projection == null ? "host-index" : "tiny";
