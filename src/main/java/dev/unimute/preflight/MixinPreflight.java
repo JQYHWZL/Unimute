@@ -720,11 +720,46 @@ public final class MixinPreflight {
             List<SlotClaim> exclusive = slot.getValue().stream()
                     .filter(claim -> EXCLUSIVE_STRATEGIES.contains(claim.strategy()))
                     .toList();
-            Set<String> contenders = new TreeSet<>();
+            // 先把「同一份主张」折掉（多命中展开时同一条声明会重复出现），剩下的才是真正互不相干的几条。
+            List<SlotClaim> distinct = new ArrayList<>();
+            Set<String> seenDeclarations = new TreeSet<>();
             for (SlotClaim claim : exclusive) {
+                if (seenDeclarations.add(declarationKey(claim))) {
+                    distinct.add(claim);
+                }
+            }
+            if (distinct.size() < 2) {
+                continue;
+            }
+            Set<String> contenders = new TreeSet<>();
+            for (SlotClaim claim : distinct) {
                 contenders.add(claim.modId());
             }
-            if (contenders.size() < 2) {
+            if (contenders.size() == 1) {
+                // 同一个制品里的两条排他声明打同一个槽：字节层的结局与两家撞车一样（后一条把前一条整段换掉），
+                // 而在这里不判的话，`InjectionEngine` 只会给第二条记一行 OVERWRITE_TARGET_ALREADY_REPLACED
+                // 然后继续走——第一条照常落地、第二条静默消失，制品被判成「部分生效」。
+                // 归因是单制品（同一个 id 不能当最小冲突见证的两方），判据是「两处声明都在这一件里」。
+                String only = contenders.iterator().next();
+                if (!eachPassesAlone(List.of(only), mods, hostSide, registry)) {
+                    // 它自己单独就过不了预检：那条缺口已经在讲它了，这里不再叠一条同因的拒绝。
+                    continue;
+                }
+                refusals.add(Refusals.refuse(new FailureClassifier.Draft(
+                        MIXIN_SLOT_EXCLUSIVE_CONFLICT,
+                        only,
+                        "CLS-001",
+                        "插槽 " + slot.getKey() + " 被同一个制品的两条整段替换（OVERWRITE）同时占用："
+                                + "@Overwrite 是把整个方法体换掉，后一条会把前一条的实现整段丢掉，"
+                                + "同一件制品里这两条无法按顺序叠加。声明原文："
+                                + declaredByOf(distinct, List.of(only))
+                                + "；该制品单独存在时预检通过（每条声明各自都能落地，冲突只在两条同时在场时成立）",
+                        new Attribution.SingleModArtifact(
+                                only,
+                                "同一宿主插槽在同一制品内只许有一条排他（@Overwrite）声明",
+                                distinct.stream()
+                                        .map(claim -> claim.origin().path() + " " + claim.origin().pointer())
+                                        .toList()))));
                 continue;
             }
             List<String> minimalSet = List.copyOf(contenders);
@@ -760,12 +795,29 @@ public final class MixinPreflight {
         for (String modId : minimalSet) {
             for (SlotClaim claim : exclusive) {
                 if (claim.modId().equals(modId)) {
+                    // annotation 一栏写的是**声明用的那条注解**（由策略决定：这一族今天只有 @Overwrite），
+                    // 少了它读的人只知道「两条声明撞了」，不知道撞的是哪一种注入。
                     parts.add(modId + " declaredBy=" + claim.declaredBy()
+                            + " annotation=" + annotationOf(claim.strategy())
                             + " origin=" + claim.origin().path() + claim.origin().pointer());
                 }
             }
         }
         return String.join(" | ", parts);
+    }
+
+    /** 排他策略对应的注解原文。新增排他策略时必须在这里补一档，否则见证里会出现 {@code annotation=<null>} 这种半状态。 */
+    private static String annotationOf(UmIr.InjectionStrategy strategy) {
+        return switch (strategy) {
+            case OVERWRITE -> "@Overwrite";
+            default -> throw new IllegalStateException(
+                    "排他策略 " + strategy + " 没有对应注解名：新增排他策略要同时更新见证文案");
+        };
+    }
+
+    /** 一条声明的身份：同一条声明的多命中展开会重复出现，折重时按这三样判，不按模组 id 判。 */
+    private static String declarationKey(SlotClaim claim) {
+        return claim.modId() + "|" + claim.declaredBy() + "|" + claim.origin().path() + claim.origin().pointer();
     }
 
     /** 独立重算每个单元素子集：这是冲突见证成立的前提。 */
