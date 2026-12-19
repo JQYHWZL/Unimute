@@ -167,13 +167,13 @@ final class ShimDemandReport {
                             return Path.of(url.toURI());
                         } catch (java.net.URISyntaxException unresolvable) {
                             throw new IllegalStateException(
-                                    "垫片源的位置解析不了（我们自己从哪儿加载都说不清）: " + unresolvable,
+                                    "垫片源的位置解析不了（加载器说不清从哪儿加载）: " + unresolvable,
                                     unresolvable);
                         }
                     });
         } catch (IllegalArgumentException unresolvable) {
             throw new IllegalStateException(
-                    "垫片源的位置解析不了（我们自己从哪儿加载都说不清）: " + unresolvable, unresolvable);
+                    "垫片源的位置解析不了（加载器说不清从哪儿加载）: " + unresolvable, unresolvable);
         }
     }
 
@@ -193,11 +193,18 @@ final class ShimDemandReport {
      */
     static java.util.Optional<HostClassIndex> shimIndex(HostClassIndex hostIndex) {
         java.util.Objects.requireNonNull(hostIndex, "宿主索引不得为空");
-        java.util.Optional<Path> source = shimSource();
-        if (source.isEmpty()) {
-            return java.util.Optional.empty();
-        }
-        Path location = source.get();
+        return shimSource().map(location -> shimFaceOf(location, hostIndex));
+    }
+
+    /**
+     * 垫片面索引本体：源位置已经定下来之后的那一步。{@link #shimIndex} 只回答「源在不在」，
+     * 缺席沿 {@link java.util.Optional} 传出去，所以这里不存在「查了又空就提前返回」的分支。
+     *
+     * @param location  垫片源：类目录或 jar
+     * @param hostIndex 本次加载的宿主索引
+     * @return 只把「垫片包里的类、且宿主/库没有提供」的那一批标成 {@code SHIM}
+     */
+    private static HostClassIndex shimFaceOf(Path location, HostClassIndex hostIndex) {
         HostClassIndex raw;
         try {
             raw = java.nio.file.Files.isDirectory(location)
@@ -205,7 +212,7 @@ final class ShimDemandReport {
                     : HostClassIndex.ofJar(location);
         } catch (IOException unreadable) {
             throw new IllegalStateException(
-                    "垫片源读不出来（" + location + "）：没有它，「垫片里确实没有」就只能记成「我们没看垫片」",
+                    "垫片源读不出来（" + location + "）：没有它，「垫片里确实没有」就只能记成「加载器没看垫片」",
                     unreadable);
         }
         java.util.Set<String> face = new TreeSet<>();
@@ -214,7 +221,7 @@ final class ShimDemandReport {
                 face.add(name);
             }
         }
-        return java.util.Optional.of(raw.withShimClasses(face));
+        return raw.withShimClasses(face);
     }
 
     /**
@@ -229,10 +236,12 @@ final class ShimDemandReport {
      * 不写 {@code complete}——「没有需求」与「全部覆盖」是两件事。
      */
     static List<String> coverageLines(java.util.Optional<HostClassIndex> shims, ShimDemand demand) {
-        if (shims.isEmpty()) {
-            return List.of(pendingLine(demand));
-        }
-        HostClassIndex index = shims.get();
+        return shims.map(index -> coverageOf(index, demand))
+                .orElseGet(() -> List.of(pendingLine(demand)));
+    }
+
+    /** 有了垫片面索引之后的读数：缺席那一档由 {@link #coverageLines} 的 {@code orElseGet} 接走。 */
+    private static List<String> coverageOf(HostClassIndex index, ShimDemand demand) {
         String source = shimSource().map(Path::getFileName).map(Path::toString).orElse("-");
         if (index.shimFaceClasses() == 0) {
             // 源在、垫片面却是空的：把这份空源拿去算覆盖，会把每一条需求都记成「索引里没有」——
