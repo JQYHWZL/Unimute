@@ -261,13 +261,14 @@ public final class AttributionTable {
      * @return 空表示这个码没有登记归因（台账/事件码），不猜一档
      */
     public static Optional<Debt> debtOfCode(String code) {
-        Debt debt = TABLE.get(code);
-        if (debt == null) {
-            return Optional.empty();
-        }
-        if (!COVERAGE_DEPENDENT.contains(code)) {
-            return Optional.of(debt);
-        }
-        return Optional.of(MOD_BLAME_COUNTERPART.containsValue(code) ? Debt.OUR_DEBT : Debt.MOD_DEFECT);
+        return tryOf(code).map(debt -> COVERAGE_DEPENDENT.contains(code) ? coverageAware(code) : debt);
+    }
+
+    /**
+     * 覆盖相关的那几条：判决已经写在码里——「原码」只可能在视野完整时产出（记模组），
+     * 「降级对家」只可能在视野不全时产出（记我们）。两个方向都不会被凭空升级。
+     */
+    private static Debt coverageAware(String code) {
+        return MOD_BLAME_COUNTERPART.containsValue(code) ? Debt.OUR_DEBT : Debt.MOD_DEFECT;
     }
 }

@@ -47,6 +47,7 @@ class CapabilityGapCodesTest {
             "EVENT_UNMAPPED",
             "HANDLER_COERCION_UNSUPPORTED",
             "HOST_INDEX_PROVENANCE_MISMATCH",
+            "PATCH_PROVENANCE_MISMATCH",
             "HOST_INDEX_TARGET_ABSENT",
             "INJECTION_NO_PLAN",
             "INJECT_PLAN_UNRESOLVED_AT_ARBITRATION",
