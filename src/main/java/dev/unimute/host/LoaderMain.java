@@ -1880,9 +1880,22 @@ public final class LoaderMain {
         }
         HostRunner.Outcome outcome;
         ForgeBusBridge.reset();
+        // 注入产物按归属切开（与游戏路径同一条判据）：模组自有类的那一份交给模组加载器定义，
+        // 宿主那一份交给宿主加载器。切成两份的理由只有一条——不切就是「台账 APPLIED、字节没人装」。
+        Map<String, byte[]> modClassProducts = new LinkedHashMap<>();
+        Map<String, byte[]> hostClassProducts = new LinkedHashMap<>();
+        for (Map.Entry<String, byte[]> product : injection.transformedClasses().entrySet()) {
+            if (classes.find(product.getKey()).isPresent()) {
+                modClassProducts.put(product.getKey(), product.getValue());
+            } else {
+                hostClassProducts.put(product.getKey(), product.getValue());
+            }
+        }
+        out.println("injection class-products host=" + hostClassProducts.size()
+                + " mod=" + modClassProducts.size());
         try (HostClassLoader hostLoader = names == null
-                ? HostClassLoader.open(hostJar, injection.transformedClasses())
-                : HostClassLoader.openRemapped(hostJar, injection.transformedClasses(), names, libraries)) {
+                ? HostClassLoader.open(hostJar, hostClassProducts)
+                : HostClassLoader.openRemapped(hostJar, hostClassProducts, names, libraries)) {
             // 界面注入要用同一个加载器解析游戏类：登记在这里，注入处理器在游戏运行时会读它。
             HostLoaderHandle.set(hostLoader);
             // 别名按**这一份**视图作答（就是实际用于校验的那一份）：宿主类的几种写法在这里合成同一个 Class。
@@ -1914,7 +1927,7 @@ public final class LoaderMain {
             // 出口传进去：入口点台账与落地台账走同一条流，不在这里写死 System.out。
             outcome = HostRunner.run(
                     mods, jarsByFileName, hostLoader, arguments, declarations(mods, jarsByFileName), TRACE_TICKS,
-                    classes, out::println);
+                    classes, modClassProducts, out::println);
         } finally {
             // 加载器随 try-with-resources 关掉，句柄必须跟着清：留着它，同进程的第二次运行会撞
             // UI_HOST_LOADER_ALREADY_SET，而更糟的是拿到一个**已关掉的**加载器——界面注入会以一个

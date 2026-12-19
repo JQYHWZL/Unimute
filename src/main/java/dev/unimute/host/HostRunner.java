@@ -80,8 +80,14 @@ public final class HostRunner implements AutoCloseable {
     /** 本次加载的唯一类集合（{@code null} 表示调用方没有现成的一份，加载器按自己的制品各建一份）。 */
     private final LoadClassSet classes;
 
+    /**
+     * 注入层为模组自有类产出的改写字节（内部名 → 字节）。空表 = 本次装配没有装载口，
+     * 那时注入层已经把这些落点带码拒掉，这里只负责按交给它的字节定义（判据不重复）。
+     */
+    private final Map<String, byte[]> injectionProducts;
+
     private HostRunner(EntrypointArgumentProvider arguments) {
-        this(arguments, null);
+        this(arguments, null, Map.of());
     }
 
     /**
@@ -189,7 +195,13 @@ public final class HostRunner implements AutoCloseable {
     }
 
     private HostRunner(EntrypointArgumentProvider arguments, LoadClassSet classes) {
+        this(arguments, classes, Map.of());
+    }
+
+    private HostRunner(EntrypointArgumentProvider arguments, LoadClassSet classes,
+            Map<String, byte[]> injectionProducts) {
         this.classes = classes;
+        this.injectionProducts = Map.copyOf(injectionProducts);
         this.invoker = new EntrypointInvoker(arguments);
     }
 
@@ -532,8 +544,30 @@ public final class HostRunner implements AutoCloseable {
             LoadClassSet classes,
             Consumer<String> out)
             throws IOException {
+        return run(mods, jarsByFileName, parent, arguments, declarations, ticks, classes, Map.of(), out);
+    }
+
+    /**
+     * 同 {@link #run(List, Map, ClassLoader, EntrypointArgumentProvider, Map, int, LoadClassSet, Consumer)}，
+     * 另带模组自有类的注入产物：命令行那条产品路径有注入产物，夹具通常没有。
+     *
+     * <p>空表不是「注入失败」，而是「本次装配没有模组自有类的落点」——两者在台账上是两条不同的行，
+     * 这一层不替注入层判。
+     */
+    public static Outcome run(
+            List<UmIr.Mod> mods,
+            Map<String, Path> jarsByFileName,
+            ClassLoader parent,
+            EntrypointArgumentProvider arguments,
+            Map<String, ModDeclarations> declarations,
+            int ticks,
+            LoadClassSet classes,
+            Map<String, byte[]> injectionProducts,
+            Consumer<String> out)
+            throws IOException {
         Objects.requireNonNull(out, "out");
-        try (HostRunner runner = new HostRunner(arguments, classes)) {
+        Objects.requireNonNull(injectionProducts, "injectionProducts");
+        try (HostRunner runner = new HostRunner(arguments, classes, injectionProducts)) {
             return runner.execute(byModId(mods), jarsByFileName, parent, declarations, ticks, out);
         }
     }
@@ -573,6 +607,26 @@ public final class HostRunner implements AutoCloseable {
             ClassLoader parent,
             LoadClassSet classes,
             ContainerChoices.Choice choice)
+            throws IOException {
+        return openModLoaders(mods, jarsByFileName, parent, classes, choice, Map.of());
+    }
+
+    /**
+     * 同上，另带<b>模组自有类的注入产物</b>（内部名 → 改写后的字节）。
+     *
+     * <p>不传就是空表：那时模组类按 jar 原字节定义，注入层已经把这类落点带码拒掉
+     * （{@code MIXIN_TARGET_MOD_CLASS_UNSINKED}）。两边各判一次「装不装得上」会漂，
+     * 所以判据只在注入层，这里只负责<b>照交过来的字节定义</b>。
+     *
+     * @param injectionProducts 注入产物的全集；每个加载器只取自己类集合里有的那几格
+     */
+    static Map<String, ModClassLoader> openModLoaders(
+            List<UmIr.Mod> mods,
+            Map<String, Path> jarsByFileName,
+            ClassLoader parent,
+            LoadClassSet classes,
+            ContainerChoices.Choice choice,
+            Map<String, byte[]> injectionProducts)
             throws IOException {
         // 一次装载的容器身份从这里开始：上表若不清，同一 JVM 里同 id 装载两次会撞「元数据已经声明过了」。
         dev.unimute.host.shims.ForgeModContainers.reset();
@@ -644,7 +698,20 @@ public final class HostRunner implements AutoCloseable {
                         + " artifact=" + artifactName + "：类集合里没有容器 " + containers + "，本次不建加载器");
                 continue;
             }
-            ModClassLoader loader = ModClassLoader.open(mod.mod().id(), mod.sourceLoader(), jar, parent, own.get());
+            // 这个模组自己那几格注入产物：按它的类集合过滤，别的模组的产物一格都不许进来
+            // （同一份字节被两个加载器各定义一次 = 两个同名 Class）。
+            Map<String, byte[]> ownProducts = new LinkedHashMap<>();
+            for (Map.Entry<String, byte[]> product : injectionProducts.entrySet()) {
+                if (own.get().find(product.getKey()).isPresent()) {
+                    ownProducts.put(product.getKey(), product.getValue());
+                }
+            }
+            ModClassLoader loader = ModClassLoader.open(
+                    mod.mod().id(), mod.sourceLoader(), jar, parent, own.get(), ownProducts);
+            if (!ownProducts.isEmpty()) {
+                System.out.println("modclass-injection mod=" + mod.mod().id()
+                        + " products=" + ownProducts.size());
+            }
             // 宿主 API 面必须在模组类装载之前可见：垫片装进这个模组自己的加载器，
             // 于是「执行模组」这件事从任何入口进来都先有同一套 API，而不是只有 CLI 那条路径装得上。
             FabricCompat.install();
@@ -860,7 +927,7 @@ public final class HostRunner implements AutoCloseable {
         List<LoadRefusal> failures = new ArrayList<>();
         Set<String> unmeasured = unmeasured(declarations);
 
-        loaders.putAll(openModLoaders(mods, jarsByFileName, parent, classes));
+        loaders.putAll(openModLoaders(mods, jarsByFileName, parent, classes, null, injectionProducts));
         ModListenerResolver listeners = new ModListenerResolver(loaders);
         events = new HostEvents(listeners);
         clientHooks = ClientHooks.headless(listeners);

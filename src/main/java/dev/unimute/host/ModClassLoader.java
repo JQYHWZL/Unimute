@@ -69,6 +69,21 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     private final LoadClassSet classes;
 
     /**
+     * 注入层为<b>本模组自己的类</b>产出的改写字节（内部名 → 字节）。**这是「装载口」**。
+     *
+     * <p>为什么非有不可：模组自己的类这里是 child-first 定义，字节从前只从 jar 取，而注入算出来的改写
+     * 交给的是宿主加载器——那个加载器永远不会拿它定义模组类。于是台账写 APPLIED、运行期用原字节，
+     * 症状出现在模组自己的线程里（iris 打 sodium 的 57 条落点就是这样）。
+     *
+     * <p>查表先于 jar 原字节：命中即用注入产物，并在日志留一行 {@code injection mod-class defined=…}——
+     * 「改了却没人用」与「改了也确实装进去了」必须能分开。
+     */
+    private final java.util.Map<String, byte[]> injectionProducts;
+
+    /** 已经按注入产物定义过的类（内部名）：同一份字节只定义一次，重复请求直接命中 JVM 缓存。 */
+    private final java.util.Set<String> injectionDefined = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
      * 身份族里「我们没垫、用了模组自带那份」的类（内部名）：**一个类只进一次台账**。
      *
      * <p>没有这一格，同一个类被反复请求会把 {@code abandoned-host} 那一节刷成重复行，
@@ -76,13 +91,15 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      */
     private final java.util.Set<String> identityFallbacksReported = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private ModClassLoader(String modId, String sourceLoader, Path jar, ClassLoader parent, LoadClassSet classes)
-            throws IOException {
+    private ModClassLoader(String modId, String sourceLoader, Path jar, ClassLoader parent, LoadClassSet classes,
+            java.util.Map<String, byte[]> injectionProducts) throws IOException {
         super("mod:" + modId, new URL[] {jar.toUri().toURL()}, parent);
         this.modId = modId;
         this.sourceLoader = sourceLoader;
         this.jar = jar;
         this.classes = classes;
+        this.injectionProducts = java.util.Map.copyOf(
+                java.util.Objects.requireNonNull(injectionProducts, "injectionProducts"));
         this.protectionDomain = new ProtectionDomain(
                 new CodeSource(jar.toUri().toURL(), (Certificate[]) null), null);
         // 把制品打开成 jar: 文件系统并**留到本加载器关闭**：模组写 `Paths.get(<自己 jar 的 URI>)`
@@ -103,7 +120,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         if (!jar.toFile().isFile()) {
             throw new IOException("模组制品不存在或不是普通文件: " + jar.getFileName());
         }
-        return new ModClassLoader(modId, UNKNOWN_SOURCE, jar, parent, LoadClassSet.ofJar(jar));
+        return new ModClassLoader(modId, UNKNOWN_SOURCE, jar, parent, LoadClassSet.ofJar(jar), java.util.Map.of());
     }
 
     /**
@@ -119,7 +136,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         if (!jar.toFile().isFile()) {
             throw new IOException("模组制品不存在或不是普通文件: " + jar.getFileName());
         }
-        return new ModClassLoader(modId, UNKNOWN_SOURCE, jar, parent, classes);
+        return new ModClassLoader(modId, UNKNOWN_SOURCE, jar, parent, classes, java.util.Map.of());
     }
 
     /**
@@ -140,7 +157,29 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         if (!jar.toFile().isFile()) {
             throw new IOException("模组制品不存在或不是普通文件: " + jar.getFileName());
         }
-        return new ModClassLoader(modId, sourceLoader, jar, parent, classes);
+        return new ModClassLoader(modId, sourceLoader, jar, parent, classes, java.util.Map.of());
+    }
+
+    /**
+     * 带上注入产物打开加载器：**产品的模组装载口**。
+     *
+     * <p>{@code injectionProducts} 是注入层为模组自有类产出的改写字节（内部名 → 字节，只放属于本模组的那些）。
+     * 传空表等价于 {@link #open(String, String, Path, ClassLoader, LoadClassSet)}——那时模组类仍按 jar 原字节
+     * 定义，而注入层必须已经把这些落点带码拒掉（{@code MIXIN_TARGET_MOD_CLASS_UNSINKED}），
+     * 两边不许各判一次「装不装得上」。
+     */
+    public static ModClassLoader open(String modId, String sourceLoader, Path jar, ClassLoader parent,
+            LoadClassSet classes, java.util.Map<String, byte[]> injectionProducts) throws IOException {
+        Objects.requireNonNull(modId, "modId");
+        Objects.requireNonNull(sourceLoader, "sourceLoader");
+        Objects.requireNonNull(jar, "jar");
+        Objects.requireNonNull(parent, "parent");
+        Objects.requireNonNull(classes, "classes");
+        Objects.requireNonNull(injectionProducts, "injectionProducts");
+        if (!jar.toFile().isFile()) {
+            throw new IOException("模组制品不存在或不是普通文件: " + jar.getFileName());
+        }
+        return new ModClassLoader(modId, sourceLoader, jar, parent, classes, injectionProducts);
     }
 
     /** 来源格式；没有登记时是 {@link #UNKNOWN_SOURCE}。 */
@@ -614,6 +653,12 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     @Override
     protected Class<?> findClass(String name) throws ClassNotFoundException {
         String internal = name.replace('.', '/');
+        // 只认「这个加载器自己的类集合里有它」的那一份：加载器被直接问到一个不归它的类时，
+        // 拿别人的注入产物去定义会造出第二个同名类（两个 Class 对象，强转就是 ClassCastException）。
+        byte[] injected = classes.find(internal).isPresent() ? injectionProducts.get(internal) : null;
+        if (injected != null) {
+            return defineInjected(name, internal, injected);
+        }
         byte[] original;
         try {
             original = classes.bytesOf(internal);
@@ -641,6 +686,49 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         // 定义成功就是一次进度：健康判据据此把「正在装载」与「卡住」分开（r28 那次误判的直接修正）。
         WatchdogHooks.progress();
         return defineClass(name, bytecode, 0, bytecode.length, protectionDomain);
+    }
+
+    /**
+     * 用注入层产出的字节定义本模组的类：**这就是「跨模组落点真的装进去了」那一步**。
+     *
+     * <p>投影与重定向照旧要走一遍：注入产物是**改写后的 jar 原字节**（同一命名空间），
+     * {@link ModByteProjection#project} 幂等（表源列是官方名，投影后再投全部落空），
+     * 所以「原字节走什么路，改写后的字节就走什么路」，唯一差别是取字节的那一格。
+     *
+     * <p>校验在 define 之前：这是我们自己改出来的字节，坏了是我们的账；交给 JVM 会在
+     * {@code VerifyError} 的首帧上指向模组的处理器方法，读日志的人分不清是谁的错。
+     *
+     * <p>留一行 {@code injection mod-class defined=… sha=…}：这一行是「装进去了」的凭据，
+     * 与台账里的 {@code APPLIED} 一一对应。没有它，「改了却没人用」和「改了也确实装进去了」长得一样。
+     */
+    private Class<?> defineInjected(String name, String internal, byte[] bytes) {
+        byte[] projected = ModByteProjection.project(bytes, name, modId, jar);
+        byte[] bytecode = RegistryCallRedirect.mentionsVanillaRegister(projected)
+                ? RegistryCallRedirect.rewrite(projected)
+                : projected;
+        WrittenBytecodeVerification.requireValid(name, bytecode);
+        Class<?> defined = defineClass(name, bytecode, 0, bytecode.length, protectionDomain);
+        if (injectionDefined.add(internal)) {
+            System.out.println("injection mod-class defined=" + internal
+                    + " mod=" + modId
+                    + " sha=" + sha12(bytecode)
+                    + " product=1");
+        }
+        return defined;
+    }
+
+    /** 字节摘要前 12 位：日志里用来对「装进去的是不是注入产物那一份」。 */
+    private static String sha12(byte[] bytes) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes);
+            StringBuilder text = new StringBuilder();
+            for (int index = 0; index < 6; index++) {
+                text.append(String.format("%02x", digest[index]));
+            }
+            return text.toString();
+        } catch (java.security.NoSuchAlgorithmException absent) {
+            throw new IllegalStateException("运行期没有 SHA-256：这不是环境缺陷，是 JVM 规范保证的能力", absent);
+        }
     }
 
     /**
