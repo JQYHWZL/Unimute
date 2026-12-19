@@ -557,9 +557,11 @@ public final class AccessTransformerSurfaceMain {
                 new ClassReader(zip.getInputStream(entry).readAllBytes())
                         .accept(collector, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                 ClassFacts facts = collector.facts();
-                if (facts != null) {
-                    classes.put(facts.name(), facts);
+                if (facts == null) {
+                    throw new IllegalStateException("AT 表面读不出类名：jar=" + jar + " entry=" + entry.getName()
+                            + "——一个 .class 条目没走到 visit()，静默丢掉会让「成员不在」的结论指向模组");
                 }
+                classes.put(facts.name(), facts);
             }
         }
         return classes;
