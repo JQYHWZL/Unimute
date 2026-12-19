@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 于是订阅 {@code PlayerEvent$Clone} 的模组（跨世界继承背包/等级/自定义数据的那一类）永远收不到回调。
  * 这一条与 {@link LivingTickHook}、{@link StartEntityTrackingHook} 是同一个缺口（UNIM-222 的三条之一）。
  */
-@Mixin(targets = "net.minecraft.server.level.class_3222")
+@Mixin(targets = "net.minecraft.class_3222")
 public final class PlayerCloneHook {
 
     /** 注入处理器由引擎实例化，因此必须是公开无参构造。 */
