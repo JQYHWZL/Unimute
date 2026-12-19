@@ -129,11 +129,25 @@ public final class ShimFace {
                 : HostClassIndex.ofJar(location);
         Set<String> face = new TreeSet<>();
         for (String name : raw.classNames()) {
-            if (HostIndexJarBuilder.isShimPackage(name) && hostIndex.kindOf(name).isEmpty()) {
+            if (HostIndexJarBuilder.isShimPackage(name) && !providedByHostOrLibrary(hostIndex, name)) {
                 face.add(name);
             }
         }
         return raw.withShimClasses(face);
+    }
+
+    /**
+     * 这个名字是不是**宿主 / 库 / 制品**已经提供的（垫片自己的条目不算）。
+     *
+     * <p>为什么要把 {@code SHIM} 排除在外：调用方的宿主索引里可能已经并过一份按名单收的垫片源
+     * （{@code JarInjectionTargetRegistry#withShimClasses}）。把它算成「本轮已提供」，这一面就会被判成
+     * 「源里一个垫片类都没有」——摘要里于是出现「垫片源在场、垫片面却是空的」这种自相矛盾的行。
+     */
+    private static boolean providedByHostOrLibrary(HostClassIndex hostIndex, String name) {
+        return hostIndex.kindOf(name)
+                .filter(kind -> kind != HostClassIndex.SourceKind.SHIM
+                        && kind != HostClassIndex.SourceKind.SHIM_VERIFIED)
+                .isPresent();
     }
 
     /** 两个名单的差集行：{@code a-b} 用 {@code -} 打头，只印条数与前若干个名字（对照用，不做判定）。 */
