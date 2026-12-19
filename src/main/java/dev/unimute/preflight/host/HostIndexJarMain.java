@@ -693,7 +693,7 @@ public final class HostIndexJarMain {
         err.println("用法: HostIndexJarMain <client.jar> <"
                 + MOJMAP + "|" + INTERMEDIARY
                 + "> <mapping-file> <out.jar|目录> [--alias <固定名文件>] [--extra <运行时补进来的 jar>]…"
-                + " [--srg <tsrg2> --mojmap <client.txt>] [--shim <我们的 loader-dist jar>]"
+                + " [--srg <tsrg2> --mojmap <client.txt>] [--shim <加载器的 loader-dist jar>]"
                 + " [--library-version-json <版本 json> --library-root <库根>…]"
                 + " [" + MISSING_LIBRARIES_FLAG + " refuse|tolerate]");
         err.println("  --extra 的类按 mojmap 原名写入；给 --srg/--mojmap 时它们的成员名一并从 SRG 换成 mojmap");

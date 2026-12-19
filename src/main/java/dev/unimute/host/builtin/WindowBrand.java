@@ -301,7 +301,7 @@ public final class WindowBrand {
             return;
         }
         reportedFailure = true;
-        System.out.println(ENFORCE_FAILED + " 窗口标题没换成我们的: " + detail
+        System.out.println(ENFORCE_FAILED + " 窗口标题没换成加载器的: " + detail
                 + "（目标是 " + WINDOW_CLASS + "#" + SET_TITLE + "(Ljava/lang/String;)V）");
     }
 }

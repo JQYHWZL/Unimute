@@ -74,7 +74,7 @@ public final class PackMount {
     public static Map<String, class_3288> merged(Map<String, class_3288> available) {
         if (available == null) {
             System.out.println("pack-stack merged=0 reason=discoverAvailable 返回 null"
-                    + " detail=我们注入的 RETURN 回调没有把原返回值写进 CallbackInfoReturnable（见 inject/**），"
+                    + " detail=加载器注入的 RETURN 回调没有把原返回值写进 CallbackInfoReturnable（见 inject/**），"
                     + "调用方因此读到 null；与上游实现无关，本次不挂包");
             return null;
         }

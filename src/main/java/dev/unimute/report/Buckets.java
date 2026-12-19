@@ -135,7 +135,7 @@ public final class Buckets {
             return new Placement(
                     Zone.UNCLASSIFIED,
                     registered.player(),
-                    registered.fix() + "归属由产出点定，本页只有码；两档：素材不全=我方债、六档真落空=模组",
+                    registered.fix() + "归属由产出点定，本页只有码；两档：素材不全=加载器侧缺口、六档真落空=模组",
                     registered.clause(),
                     true);
         }

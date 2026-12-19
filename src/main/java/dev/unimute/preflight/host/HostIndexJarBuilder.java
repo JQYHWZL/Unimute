@@ -1265,7 +1265,7 @@ public final class HostIndexJarBuilder {
         for (String key : PROVENANCE_KEYS) {
             if (!properties.containsKey(key)) {
                 throw new IllegalStateException(
-                        "索引 jar 的 provenance 缺 " + key + "，无法分辨「接口本来没字段」与「我们写漏了」: " + file);
+                        "索引 jar 的 provenance 缺 " + key + "，无法分辨「接口本来没字段」与「加载器写漏了」: " + file);
             }
         }
         String recorded = properties.get("generator.class.sha256");
@@ -1277,7 +1277,7 @@ public final class HostIndexJarBuilder {
         String format = properties.get("format");
         if (!INDEX_FORMAT.equals(format)) {
             throw new IllegalStateException("索引 jar 的格式版本是 " + format + "，本版只认 " + INDEX_FORMAT
-                    + "：老格式没有来源维度（垫片类的成员覆盖会被读成 COMPLETE），硬读会把我们的垫片面缺口"
+                    + "：老格式没有来源维度（垫片类的成员覆盖会被读成 COMPLETE），硬读会把加载器的垫片面缺口"
                     + "判成模组缺陷，拒绝消费 " + file);
         }
         return Map.copyOf(properties);

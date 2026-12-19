@@ -1072,7 +1072,7 @@ final class ModByteProjection {
                             : "mod 映射表位置是 " + setting + "，但里面一张投影表都没有（目标是 "
                                     + INTERMEDIARY + " 的那种）；只有拼写表时无法把模组类名投到 "
                                     + INTERMEDIARY + "，硬加载会让每一处引用都解析不到")
-                            + "；缺表是我们这一侧的产出缺失，不是模组的错：补一张 " + INTERMEDIARY
+                            + "；缺表是加载器这一侧的产出缺失，不是模组的错：补一张 " + INTERMEDIARY
                             + " 投影表到 -D" + SETTING_PROPERTY + " 或环境变量 " + SETTING_ENVIRONMENT
                             + " 后重试"));
         }
@@ -1087,7 +1087,7 @@ final class ModByteProjection {
                     "host",
                     "第四跳表（" + SRG + " -> " + OBF + "）给了 " + memberObf.size()
                             + " 张，无法确定用哪一张；请只留一张（按内容寻址的那张）；"
-                            + "这两张都是我们这一侧产出的，不是模组的错"));
+                            + "这两张都是加载器这一侧产出的，不是模组的错"));
         }
         ModByteProjection projection = new ModByteProjection(tables, srg.methods(), srg.fields(), srg.table(),
                 spelling.isEmpty() ? null : spelling.get(0),
@@ -1291,7 +1291,7 @@ final class ModByteProjection {
                     MOD_MAPPINGS_ABSENT,
                     CLAUSE,
                     "host",
-                    "mod 映射表读不到：" + path + "（不存在或不可读；这个路径由启动命令行给出，我们不去猜别处）"));
+                    "mod 映射表读不到：" + path + "（不存在或不可读；这个路径由启动命令行给出，加载器不去猜别处）"));
         }
     }
 
@@ -1345,7 +1345,7 @@ final class ModByteProjection {
                             + "，解析成 源=" + (source.isEmpty() ? "?" : source)
                             + " 目标=" + (target.isEmpty() ? "?" : target)
                             + "，命名空间列表=" + namespaces
-                            + "。我们认三种角色——投影表（目标必须是 " + INTERMEDIARY + "，形如 "
+                            + "。加载器认三种角色——投影表（目标必须是 " + INTERMEDIARY + "，形如 "
                             + TINY_HEADER + "\t" + TINY_VERSION + "\t0\tmojmap\t" + INTERMEDIARY
                             + " 或 …\t" + SRG + "\t" + INTERMEDIARY + "），拼写表（目标必须是 " + SRG
                             + "，形如 …\tmojmap\t" + SRG + "，只用于 desc-srg 那一格），"
@@ -1838,7 +1838,7 @@ final class ModByteProjection {
                         + " member=" + owner + "#" + name + descriptor
                         + " detail=SRG 方法名没翻过去（stage=" + missStage(owner, asSrg, sameName)
                         + "，同名行 " + sameName + " 条，本次装了 " + tables.size() + " 张投影表）："
-                        + "运行期链接会 NoSuchMethodError —— 这是我们这一侧的成员表/描述符缺口");
+                        + "运行期链接会 NoSuchMethodError —— 这是加载器这一侧的成员表/描述符缺口");
             }
         }
 
@@ -1929,7 +1929,7 @@ final class ModByteProjection {
                     + " member=" + owner + "#" + name + ":" + descriptor
                     + " detail=SRG 字段名在成员表里没有对应行，投影后仍是 " + name
                     + "（运行期链接会 NoSuchFieldError；本次装了 " + tables.size() + " 张投影表）"
-                    + " —— 这是我们这一侧的成员表缺口，不是模组写错");
+                    + " —— 这是加载器这一侧的成员表缺口，不是模组写错");
         }
 
         @Override

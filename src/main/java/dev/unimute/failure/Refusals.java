@@ -1112,7 +1112,7 @@ public final class Refusals {
             java.util.Optional<String> counterpart = AttributionTable.counterpartOf(code);
             if (counterpart.isPresent()) {
                 String degraded = detail + "；degraded-from=" + code + " " + view.describe()
-                        + "（视野不全时这一条只能记我们没证，不许记模组有罪）";
+                        + "（视野不全时这一条只能记加载器没证，不许记模组有罪）";
                 return capabilityGapUngated(
                         component, invariant, clause, counterpart.get(), subject, degraded, false);
             }

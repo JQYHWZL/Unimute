@@ -188,7 +188,7 @@ public final class EventDispatch {
         if (found == 0) {
             created.add(unresolved("object", single.getClass().getName(),
                     "类里没有任何 @SubscribeEvent 方法：" + SUBSCRIBE_EVENT
-                            + " 一个都没读到。上游此时什么也不登记，我们照此处理，但把「读到了 0 个」说出来"));
+                            + " 一个都没读到。上游此时什么也不登记，加载器照此处理，但把「读到了 0 个」说出来"));
         }
         return List.copyOf(created);
     }
@@ -229,7 +229,7 @@ public final class EventDispatch {
                         Boolean.TRUE.equals(annotationOf(method).get("receiveCanceled")), method, null,
                         SEQ.incrementAndGet(), owner,
                         "@Mod.EventBusSubscriber 要求 static 方法，这个 " + method.getName()
-                                + " 是实例方法：上游也不会调它，我们照此不派发"));
+                                + " 是实例方法：上游也不会调它，加载器照此不派发"));
                 continue;
             }
             if (parameters.length != 1) {
@@ -624,7 +624,7 @@ public final class EventDispatch {
             }
         }
         throw new IllegalStateException("事件类 " + owner.getName() + " 上没有 " + name + "/" + parameters
-                + "：我们的垫片与派发机对不上，事件没法派发");
+                + "：加载器的垫片与派发机对不上，事件没法派发");
     }
 
     /** 读方法上的 {@code @SubscribeEvent}：按注解全名认，返回成员名 → 值。 */
@@ -668,7 +668,7 @@ public final class EventDispatch {
         }
         throw new IllegalStateException("@" + SUBSCRIBE_EVENT + " 的 priority 不是一个枚举值："
                 + (priority == null ? "null" : priority.getClass().getName()) + "——上游形参是 "
-                + EVENT_PRIORITY + "，我们的垫片与它不一致");
+                + EVENT_PRIORITY + "，加载器的垫片与它不一致");
     }
 
     /** {@code EventPriority} 名字 → ordinal；名字不认识时按 {@code NORMAL}（上游的默认优先级）。 */

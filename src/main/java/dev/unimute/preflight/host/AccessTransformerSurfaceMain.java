@@ -342,7 +342,7 @@ public final class AccessTransformerSurfaceMain {
                     "SPELLING_UNRESOLVED", mojmapName + "#" + rule.member() + rule.descriptor(), target,
                     written, rule.source(),
                     "SRG 名 " + rule.member() + " 在拼写表（mojmap→srg）里找不到唯一对应的 mojmap 名："
-                            + "这一步翻不过去就没法查原版字节，记我们的缺口，不记成「字节里没有」");
+                            + "这一步翻不过去就没法查原版字节，记加载器的缺口，不记成「字节里没有」");
         }
         String presenceName = vanillaSpelling.orElse(rule.member());
         String spellingNote = presenceName.equals(rule.member())
@@ -367,7 +367,7 @@ public final class AccessTransformerSurfaceMain {
             case NEEDS_DESCRIPTOR -> new Row(kind, "NOT_CARRIED",
                     CapabilityGapCodes.Code.ACCESS_TRANSFORMER_TARGET_ABSENT.code(), "NEEDS_DESCRIPTOR",
                     subject, target + "#" + intermediaryMember, written, rule.source(),
-                    "没写描述符而原版里同名成员不止一个：按名字选一个等于我们替模组猜，"
+                    "没写描述符而原版里同名成员不止一个：按名字选一个等于加载器替模组猜，"
                             + "候选=" + sameName(vanilla.get(mojmapName), presenceName, memberKind) + spellingNote);
         };
     }

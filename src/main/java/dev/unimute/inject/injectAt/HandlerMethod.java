@@ -116,8 +116,8 @@ public record HandlerMethod(String owner, String name, String descriptor, int ac
                             + expected.getDescriptor() + " 不能赋给它：上游在同一个位置也会判签名错误");
             case UNKNOWN -> ReturnCoercion.refused(TransformRejectionCode.HANDLER_COERCION_UNSUPPORTED,
                     "处理器 " + name + " 标了 @Coerce 声明返回 " + declared.getDescriptor() + "，而 "
-                            + expected.getDescriptor() + " 能不能赋给它我们查不到（索引里没有这两端的层级）："
-                            + "这是我们的债，不是模组写错");
+                            + expected.getDescriptor() + " 能不能赋给它加载器查不到（索引里没有这两端的层级）："
+                            + "这是加载器的债，不是模组写错");
         };
     }
 
