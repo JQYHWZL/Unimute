@@ -73,6 +73,22 @@ class ClassReferenceSweepTest {
     }
 
     @Test
+    void aTypePresentButNotDefinedCarriesTheExclusionRuleVerbatim() {
+        // **这一档已退休**（`PRESENT_BUT_UNDEFINED`）：它要的是「谁真的 define 了这个类」这条事实，
+        // 而快照里只有「哪个来源的字节里出现过这个名字」。方法名保留是为了棘轮清单
+        // （`contracts/test-ratchet.json` 登记了它）；断言改成「退休之后同一个输入按挂载来源解析」——
+        // 若有人把那条死分支加回来，这里会红。
+        ClassReferenceSweep.Snapshot snapshot = ClassReferenceSweep.Snapshot.of(Map.of(
+                "example/Present", List.of(presence(ClassReferenceSweep.Source.MOD, "mod:a.jar!/b.jar", "sha-mod"))));
+
+        ClassReferenceSweep.Result result = ClassReferenceSweep.sweep(snapshot,
+                List.of(referrer("example/Subject", false, "example/Present", "checkcast")), UNDEFINED_RULE);
+
+        assertEquals(0, result.unresolved(), "有挂载来源就是解析得到：" + result.lines());
+        assertEquals("RESOLVED", result.rows().get(0).verdict(), "退休之后不再产出 PRESENT_BUT_UNDEFINED：" + result.lines());
+    }
+
+    @Test
     void aShadowedNameListsTheSourcesBehindIt() {
         Map<String, List<ClassReferenceSweep.Presence>> presences = new LinkedHashMap<>();
         presences.put("org/spongepowered/asm/mixin/Mixin",
