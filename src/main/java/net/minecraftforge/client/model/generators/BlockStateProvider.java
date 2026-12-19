@@ -49,7 +49,7 @@ public abstract class BlockStateProvider implements class_2405 {
         this.blockModels = new BlockModelProvider(output, modid, existingFileHelper) {
             @Override
             protected void registerModels() {
-                throw new UnsupportedOperationException(DATAGEN_UNSUPPORTED
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + DATAGEN_UNSUPPORTED
                         + ": BlockStateProvider 内建的 blockModels 不登记模型——本加载器没有数据生成的输出端");
             }
         };
@@ -87,7 +87,7 @@ public abstract class BlockStateProvider implements class_2405 {
      */
     @Override
     public CompletableFuture<?> method_10319(class_7403 cache) {
-        throw new UnsupportedOperationException(DATAGEN_UNSUPPORTED + ": " + method_10321()
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + DATAGEN_UNSUPPORTED + ": " + method_10321()
                 + " 不写文件——本加载器没有数据生成的输出端；这条调用不该被走到（数据生成不在启动链路上）");
     }
 

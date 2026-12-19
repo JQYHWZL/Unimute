@@ -76,7 +76,7 @@ public final class NetworkHooks {
         // 未实现：上游走 Forge 给 NetworkManager 补的 Connection#channel()，而我们的宿主是
         // vanilla-intermediary（class_2535 里 channel 是 private 字段 field_11651，没有访问器）。
         // 按「不返回假值」抛，而不是猜一个 VANILLA 出去——猜错会让装了 Forge 的对端被当原版。
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 CONNECTION_CHANNEL_ACCESSOR_ABSENT + " getConnectionType(Supplier<Connection>)："
                         + "intermediary 的 class_2535 没有可用的 channel() 访问器（channel 是 private field_11651），"
                         + "上游靠的是 Forge 给 NetworkManager 打的补丁方法。"

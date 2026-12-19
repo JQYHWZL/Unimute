@@ -130,13 +130,13 @@ public class NetworkEvent extends net.minecraftforge.eventbus.api.Event {
         }
 
         public net.minecraft.class_3222 getSender() {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "NETWORK_CONTEXT_UNSUPPORTED: 我们还没有入站包处理，Context 里没有发送者（"
                             + (networkManager == null ? "没有连接" : "连接未接入") + "）");
         }
 
         public class_2535 getNetworkManager() {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "NETWORK_CONTEXT_UNSUPPORTED: 我们还没有入站包处理，Context 里没有连接");
         }
     }

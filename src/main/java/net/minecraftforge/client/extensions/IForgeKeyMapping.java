@@ -58,7 +58,7 @@ public interface IForgeKeyMapping {
      * @throws UnsupportedOperationException 读不到另一个绑定的上下文/修饰键（见类注释）
      */
     default boolean hasKeyModifierConflict(class_304 other) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "CLIENT_EXTENSION_UNIMPLEMENTED: IForgeKeyMapping#hasKeyModifierConflict —— 需要读 "
                         + other.getClass().getName() + " 的 getKeyConflictContext()/getKeyModifier()，"
                         + "而 class_304 不实现本接口（不能强转），也不拿「不冲突」冒充结论");

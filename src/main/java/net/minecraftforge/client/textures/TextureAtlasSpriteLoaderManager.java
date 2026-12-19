@@ -40,7 +40,7 @@ public final class TextureAtlasSpriteLoaderManager {
      * @throws UnsupportedOperationException 我们没有这条事件，也没有调用它的启动点
      */
     public static void init() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "CLIENT_EXTENSION_UNIMPLEMENTED: TextureAtlasSpriteLoaderManager#init —— 需要 "
                         + "RegisterTextureAtlasSpriteLoadersEvent 与 ModLoader#postEventWrapContainerInModOrder，"
                         + "两者都不在本仓；模组的自定义精灵加载器目前进不了登记表");

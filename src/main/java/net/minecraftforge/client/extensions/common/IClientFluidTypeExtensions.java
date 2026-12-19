@@ -102,7 +102,7 @@ public interface IClientFluidTypeExtensions {
      * 语料从未调用这条（{@code phase=-}），所以这里选择响亮失败而不是画错。
      */
     default void renderOverlay(class_310 mc, class_4587 poseStack) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "CLIENT_EXTENSION_UNIMPLEMENTED: IClientFluidTypeExtensions#renderOverlay —— 上游走 Forge 注入的 "
                         + "ScreenEffectRenderer#renderFluid，本宿主没有这条渲染路径（getRenderOverlayTexture="
                         + getRenderOverlayTexture(mc) + "）");

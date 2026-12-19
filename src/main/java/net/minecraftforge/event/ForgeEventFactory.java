@@ -417,7 +417,7 @@ public class ForgeEventFactory {
         if (value instanceof File file) {
             return file;
         }
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "PATCH_SURFACE_ABSENT: PlayerDataStorage 上既没有 getPlayerDataFolder()（Forge 补丁加的），"
                         + "也没有原版字段 field_144（playerDir），所以这条投递点拿不到存档目录。"
                         + "另一条重载 firePlayerLoadingEvent(Player, File, String) 不受影响。");
@@ -688,7 +688,7 @@ public class ForgeEventFactory {
      */
     public static <T extends ICapabilityProvider> CapabilityDispatcher gatherCapabilities(
             Class<? extends T> type, T provider, ICapabilityProvider parent) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "CAPABILITIES_UNSUPPORTED: ForgeEventFactory#gatherCapabilities 需要 AttachCapabilitiesEvent 的派发点，"
                         + "我们的宿主还没有在实体/物品创建时投递它；"
                         + "此时返回 null 或空 CapabilityDispatcher 会让模组把「我们还没接」读成「这个对象没有能力」。"

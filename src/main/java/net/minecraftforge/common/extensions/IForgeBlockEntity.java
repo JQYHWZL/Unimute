@@ -90,7 +90,7 @@ public interface IForgeBlockEntity extends ICapabilitySerializable<class_2487> {
      * **不返回新建的空 tag**：那会把「持久数据」变成「每次空」。
      */
     default class_2487 getPersistentData() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "BLOCK_EXTENSION_UNIMPLEMENTED: IForgeBlockEntity#getPersistentData —— 上游声明为抽象、"
                         + "实现位于补丁后的 BlockEntity（本宿主无成员注入）");
     }

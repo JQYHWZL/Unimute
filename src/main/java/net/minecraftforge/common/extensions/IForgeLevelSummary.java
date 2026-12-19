@@ -35,7 +35,7 @@ public interface IForgeLevelSummary {
      * 那会让实验性存档在选择界面里少一行警告，而且日志里什么都没有；带码抛至少留下「我们没做到」的一行。
      */
     default boolean isLifecycleExperimental() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "LEVEL_SUMMARY_LIFECYCLE_UNIMPLEMENTED: IForgeLevelSummary#isLifecycleExperimental —— 上游读 "
                         + "LevelSettings#getLifecycle()，该成员是 Forge 对原版 LevelSettings 的补丁新增"
                         + "（vanilla 该类里没有 lifecycle），本宿主不改原版字节，读不到这份数据");

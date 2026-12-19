@@ -103,7 +103,7 @@ public class PlayMessages {
             Objects.requireNonNull(message, "message");
             Objects.requireNonNull(buf, "buf");
             if (message.entity != null) {
-                throw new UnsupportedOperationException(
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                         "PlayMessages$SpawnEntity.encode 的实体分支未实现：上游要调用 "
                                 + "net.minecraftforge.entity.IEntityAdditionalSpawnData#writeSpawnData，"
                                 + "那个类型不在本加载器的垫片范围内；没有实体就没有附加数据可写");
@@ -155,7 +155,7 @@ public class PlayMessages {
         public static void handle(SpawnEntity message, Supplier<NetworkEvent.Context> ctx) {
             Objects.requireNonNull(message, "message");
             Objects.requireNonNull(ctx, "ctx");
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "PlayMessages$SpawnEntity.handle 未实现：上游要用 net.minecraftforge.common.util.LogicalSidedProvider "
                             + "取客户端世界并在 ClientLevel 中按 typeId 造实体；本条消息不由本加载器派发");
         }

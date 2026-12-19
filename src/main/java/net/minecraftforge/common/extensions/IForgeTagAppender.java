@@ -67,7 +67,7 @@ public interface IForgeTagAppender<T> {
      * 是 Forge 打在 {@code TagAppender} 上的补丁成员——vanilla 的该类只有一个私有的内部 builder 字段，没有取用口。
      */
     default class_2474.class_5124<T> replace(boolean value) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED: IForgeTagAppender#replace(boolean) —— 上游经 "
                         + "TagAppender#getInternalBuilder() 改内部 builder，该成员是 Forge 补丁新增，本宿主不改原版字节");
     }
@@ -79,7 +79,7 @@ public interface IForgeTagAppender<T> {
      * 两条都是 Forge 补丁成员。
      */
     default class_2474.class_5124<T> remove(class_2960 location) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED: IForgeTagAppender#remove(ResourceLocation) —— 上游经 "
                         + "getInternalBuilder().removeElement(...) 与 getModID()，两者都是 Forge 补丁新增（location=" + location + "）");
     }
@@ -116,7 +116,7 @@ public interface IForgeTagAppender<T> {
      * <p><b>带码抛</b>：上游走 {@code getInternalBuilder().removeTag(...)} + {@code getModID()}，两条都是补丁成员。
      */
     default class_2474.class_5124<T> remove(class_6862<T> tag) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED: IForgeTagAppender#remove(TagKey) —— 上游经 "
                         + "getInternalBuilder().removeTag(...) 与 getModID()，两者都是 Forge 补丁新增（tag=" + tag + "）");
     }

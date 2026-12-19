@@ -155,7 +155,7 @@ public class SimpleChannel {
      * {@code NoSuchMethodError} 指着 buffer 而不是指着我们。等发送面真正接上时一起核。
      */
     public <MSG> int encodeMessage(MSG message, class_2540 buffer) {
-        throw new UnsupportedOperationException("NETWORK_TRANSPORT_UNSUPPORTED: 通道 " + channelName
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "NETWORK_TRANSPORT_UNSUPPORTED: 通道 " + channelName
                 + " 还没有字节级编码（要写 FriendlyByteBuf 的那组方法，其 intermediary 名还没核）");
     }
 
@@ -180,7 +180,7 @@ public class SimpleChannel {
     }
 
     public boolean isRemotePresent(class_2535 connection) {
-        throw new UnsupportedOperationException("NETWORK_TRANSPORT_UNSUPPORTED: 通道 " + channelName
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "NETWORK_TRANSPORT_UNSUPPORTED: 通道 " + channelName
                 + " 还无法回答「对端装没装这个通道」（没有握手）；返回 false 会让模组以为对端没装而跳过自己的流程");
     }
 

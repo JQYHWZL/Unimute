@@ -39,7 +39,7 @@ public interface IForgeAdvancementBuilder {
      * 带码抛至少让日志里留下「我们没做到」的一行；而返回一个没被保存的成就，调用方会以为写成功了。
      */
     default class_161 save(Consumer<class_161> saver, class_2960 id, ExistingFileHelper fileHelper) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ADVANCEMENT_BUILDER_SAVE_UNSUPPORTED: IForgeAdvancementBuilder#save —— 上游把产出的成就交给 saver"
                         + "（id=" + id + "），本宿主不运行数据生成、没有接收方；占位父成就与假成功都会让调用方以为写成了");
     }

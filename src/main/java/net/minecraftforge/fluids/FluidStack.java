@@ -136,7 +136,7 @@ public class FluidStack {
      * 那是 Forge 注入到原版 {@code class_2540} 上的方法，我们没有；自编线格式会让收发两端读到的注册号不同。
      */
     public void writeToPacket(class_2540 buf) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "FLUID_STACK_PACKET_UNSUPPORTED: FluidStack#writeToPacket —— 上游依赖 Forge 注入的 "
                         + "FriendlyByteBuf#writeRegistryId，本宿主的 class_2540 没有该方法；"
                         + "自编注册号线格式会让两端读到的流体号不一致，因此拒绝而不是猜");
@@ -144,7 +144,7 @@ public class FluidStack {
 
     /** <b>未实现，调用即抛</b>：与 {@link #writeToPacket(class_2540)} 同一条链的另一半。 */
     public static FluidStack readFromPacket(class_2540 buf) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "FLUID_STACK_PACKET_UNSUPPORTED: FluidStack#readFromPacket —— 上游依赖 Forge 注入的 "
                         + "FriendlyByteBuf#readRegistryId，本宿主的 class_2540 没有该方法；"
                         + "与 writeToPacket 同一原因，成对拒绝");
@@ -255,7 +255,7 @@ public class FluidStack {
      * 用一个猜出来的翻译键代替会把模组设的 {@code descriptionId} 盖掉——显示错名字比报错更难查。
      */
     public class_2561 getDisplayName() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "FLUID_STACK_DISPLAY_NAME_UNSUPPORTED: FluidStack#getDisplayName —— 上游走 "
                         + "Fluid#getFluidType().getDescription(FluidStack)，本宿主的 Fluid(class_3611) 没有 getFluidType，"
                         + "FluidType 也还没有 getDescription(FluidStack)；返回猜出来的翻译键会显示成错误的流体名");
@@ -263,7 +263,7 @@ public class FluidStack {
 
     /** <b>未实现，调用即抛</b>：同 {@link #getDisplayName()}，缺的是同一条链上的 {@code getDescriptionId(FluidStack)}。 */
     public String getTranslationKey() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "FLUID_STACK_TRANSLATION_KEY_UNSUPPORTED: FluidStack#getTranslationKey —— 上游走 "
                         + "Fluid#getFluidType().getDescriptionId(FluidStack)，缺的链与 getDisplayName 相同");
     }
@@ -303,7 +303,7 @@ public class FluidStack {
      * 没有能力注册表。恒返回 {@code false} 会把「桶里装的正是这种流体」判成不同，所以拒绝。
      */
     public boolean isFluidEqual(class_1799 other) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "FLUID_STACK_ITEM_EQUAL_UNSUPPORTED: FluidStack#isFluidEqual(ItemStack) —— 上游走 "
                         + "FluidUtil#getFluidContained（ItemStack 上的 FLUID_HANDLER_ITEM capability），"
                         + "本宿主的 class_1799 没有能力注册表；恒 false 会把同种流体判成不同");

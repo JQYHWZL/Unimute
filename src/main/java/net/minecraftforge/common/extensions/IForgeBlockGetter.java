@@ -90,7 +90,7 @@ public interface IForgeBlockGetter {
         if (chunk instanceof class_2821 imposter) {
             return imposter.method_12240().method_12214().get(pos);
         }
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "BLOCK_EXTENSION_UNIMPLEMENTED: IForgeBlockGetter#getExistingBlockEntity —— 当前区块类型是 "
                         + chunk.getClass().getName()
                         + "；上游走的是补丁进 ChunkAccess 的成员，本宿主无成员注入，且回落到 Level#getBlockEntity 会新建方块实体");

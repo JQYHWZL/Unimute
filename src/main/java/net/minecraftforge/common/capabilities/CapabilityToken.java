@@ -22,7 +22,7 @@ public abstract class CapabilityToken<T> {
         if (superType instanceof ParameterizedType parameterized) {
             return parameterized.getActualTypeArguments()[0].getTypeName();
         }
-        throw new UnsupportedOperationException("能力 token 没有带泛型实参（形如 new CapabilityToken<T>() {}）："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "能力 token 没有带泛型实参（形如 new CapabilityToken<T>() {}）："
                 + getClass().getName() + " 的父类型是 " + superType);
     }
 

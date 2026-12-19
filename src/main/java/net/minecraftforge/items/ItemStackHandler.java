@@ -166,14 +166,14 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
     /** 内存容器可用、落盘不可用：抛并写明这一刀切在哪（只抛不说是又一次归因错误）。 */
     @Override
     public class_2487 serializeNBT() {
-        throw new UnsupportedOperationException(NBT_UNSUPPORTED
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + NBT_UNSUPPORTED
                 + ": 内存容器（getSlots/insertItem/extractItem/setStackInSlot）可用，但 NBT 落盘不可用——"
                 + "我们还没有「物品栈 ↔ NBT」的完整链路；这次调用没有写任何东西");
     }
 
     @Override
     public void deserializeNBT(class_2487 tag) {
-        throw new UnsupportedOperationException(NBT_UNSUPPORTED
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + NBT_UNSUPPORTED
                 + ": 内存容器可用，但从 NBT 读回不可用——还没有「NBT ↔ 物品栈」的完整链路；这次调用没有改任何槽");
     }
 
