@@ -125,7 +125,7 @@ class RefusalCodesExportTest {
                 gaps.add(entry.path("code").asText());
             }
         }
-        assertEquals(Set.of("gap", "ledger", "refusal"), kinds, "三族都必须出现，且不许有第四种 kind");
+        assertEquals(Set.of("crash", "gap", "ledger", "refusal"), kinds, "四族都必须出现，且不许有第五种 kind");
 
         Set<String> overlaps = new TreeSet<>();
         for (JsonNode code : root.path("overlap").path("ledgerAlsoLabelled")) {
