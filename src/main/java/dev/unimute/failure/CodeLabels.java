@@ -1477,4 +1477,22 @@ public final class CodeLabels {
     public static Set<String> all() {
         return TABLE.keySet();
     }
+
+    /**
+     * owner 按定义为空的那几个码（「在两档之间落，填哪一档都有一半是假话」）。
+     *
+     * <p><b>为什么是一个派生访问器，而不是第二份名单</b>：这条事实的唯一来源是标签自己
+     * （{@code owner().isEmpty()}），谁在表里留了空谁就在这个集合里；{@code CodeLabelRequireTest}
+     * 另外把集合**钉成恰好一条**，于是「多留一个空就是洗归属」。消费方（导出面的字段判据）读这里，
+     * 而不是自己写死一个码名——写死一个，白名单就有两处定义，迟早分叉。
+     */
+    public static Set<String> emptyOwnerCodes() {
+        Set<String> codes = new java.util.LinkedHashSet<>();
+        for (Label label : TABLE.values()) {
+            if (label.owner().isEmpty()) {
+                codes.add(label.code());
+            }
+        }
+        return java.util.Collections.unmodifiableSet(codes);
+    }
 }
