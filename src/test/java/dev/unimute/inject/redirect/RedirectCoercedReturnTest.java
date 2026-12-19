@@ -79,9 +79,15 @@ class RedirectCoercedReturnTest {
     private static byte[] handlerClass(boolean coerce, String returnType) {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "bench/Handler", null, "java/lang/Object", null);
-        writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
-                .visitCode();
-        writer.visitEnd();
+        // `<init>` 必须写完再 visitEnd()：只 visitCode() 就结束（而且结束的是**类**）时方法体是空的，
+        // 下面几条断言照样全绿，而这份字节一到 defineClass 就是 `ClassFormatError: Absent Code attribute`。
+        MethodVisitor constructor = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        constructor.visitCode();
+        constructor.visitVarInsn(Opcodes.ALOAD, 0);
+        constructor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        constructor.visitInsn(Opcodes.RETURN);
+        constructor.visitMaxs(1, 1);
+        constructor.visitEnd();
         MethodVisitor method = writer.visitMethod(
                 Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "onField", "()" + returnType, null, null);
         if (coerce) {
@@ -133,8 +139,29 @@ class RedirectCoercedReturnTest {
                         + "「找到 Base、要 Ticker」");
     }
 
+    /**
+     * 把夹具写出的处理器字节真装进 JVM（返回类型取 {@code Object}，所以不依赖 {@code bench/Ticker} 的表）。
+     *
+     * <p>{@code <init>} 只 {@code visitCode()} 就 {@code visitEnd()} 时，前面几条断言全绿，而这份字节
+     * 一到 defineClass 就 {@code ClassFormatError: Absent Code attribute}——「写了什么」与「能不能装」
+     * 是两层判据，夹具的两个变体在同一层（构造器形状）上完全一样。
+     */
+    private static Class<?> define(byte[] bytes) throws ClassNotFoundException {
+        return new ClassLoader(RedirectCoercedReturnTest.class.getClassLoader()) {
+            @Override
+            protected Class<?> findClass(String name) throws ClassNotFoundException {
+                if (name.equals("bench.Handler")) {
+                    return defineClass(name, bytes, 0, bytes.length);
+                }
+                return super.findClass(name);
+            }
+        }.loadClass("bench.Handler");
+    }
+
     @Test
-    void objectReturnNeedsNoHierarchyDataAtAll() {
+    void objectReturnNeedsNoHierarchyDataAtAll() throws Exception {
+        assertEquals("bench.Handler", define(handlerClass(true, "Ljava/lang/Object;")).getName(),
+                "夹具写出的处理器字节必须能被 defineClass——缺 Code 属性的构造器过不了这一关");
         // Object 这一档不查表：凡引用类型都能赋给 Object，是 JVM 层面的事实。
         TransformResult.Transformed transformed = assertInstanceOf(
                 TransformResult.Transformed.class,
