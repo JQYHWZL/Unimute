@@ -27,9 +27,9 @@ public abstract class BlockStateProvider implements class_2405 {
     /** 「这一族我们没实现」的码：与 {@link ModelProvider#DATAGEN_UNSUPPORTED} 同一个事实。 */
     public static final String DATAGEN_UNSUPPORTED = ModelProvider.DATAGEN_UNSUPPORTED;
 
-    protected final class_7784 output;
+    private final class_7784 output;
 
-    protected final String modid;
+    private final String modid;
 
     public final ExistingFileHelper existingFileHelper;
 
@@ -42,14 +42,14 @@ public abstract class BlockStateProvider implements class_2405 {
      */
     private final BlockModelProvider blockModels;
 
-    protected BlockStateProvider(class_7784 output, String modid, ExistingFileHelper existingFileHelper) {
+    public BlockStateProvider(class_7784 output, String modid, ExistingFileHelper existingFileHelper) {
         this.output = Objects.requireNonNull(output, "output");
         this.modid = Objects.requireNonNull(modid, "modid");
         this.existingFileHelper = Objects.requireNonNull(existingFileHelper, "existingFileHelper");
         this.blockModels = new BlockModelProvider(output, modid, existingFileHelper) {
             @Override
             protected void registerModels() {
-                throw new UnsupportedOperationException(DATAGEN_UNSUPPORTED
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + DATAGEN_UNSUPPORTED
                         + ": BlockStateProvider 内建的 blockModels 不登记模型——本加载器没有数据生成的输出端");
             }
         };
@@ -87,7 +87,7 @@ public abstract class BlockStateProvider implements class_2405 {
      */
     @Override
     public CompletableFuture<?> method_10319(class_7403 cache) {
-        throw new UnsupportedOperationException(DATAGEN_UNSUPPORTED + ": " + method_10321()
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + DATAGEN_UNSUPPORTED + ": " + method_10321()
                 + " 不写文件——本加载器没有数据生成的输出端；这条调用不该被走到（数据生成不在启动链路上）");
     }
 

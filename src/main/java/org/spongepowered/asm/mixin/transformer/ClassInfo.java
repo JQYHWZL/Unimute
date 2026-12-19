@@ -12,27 +12,27 @@ package org.spongepowered.asm.mixin.transformer;
 public class ClassInfo {
 
     public ClassInfo() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 ClassInfo："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ClassInfo："
                 + "上游这个类是 mixin 引擎的类索引，我们的注入引擎用自己的类表（dev.unimute.inject/**），不复刻它");
     }
 
     /** 上游: 类的内部名。未实现（见类注释）。 */
     public String getName() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 ClassInfo#getName：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ClassInfo#getName：见类注释");
     }
 
     /** 上游: 父类名。未实现（见类注释）。 */
     public String getSuperName() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 ClassInfo#getSuperName：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ClassInfo#getSuperName：见类注释");
     }
 
     /** 上游: 这个类是不是接口。未实现（见类注释）。 */
     public boolean isInterface() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 ClassInfo#isInterface：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ClassInfo#isInterface：见类注释");
     }
 
     /** 上游: 这个类是不是 mixin。未实现（见类注释）。 */
     public boolean isMixin() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 ClassInfo#isMixin：见类注释");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ClassInfo#isMixin：见类注释");
     }
 }

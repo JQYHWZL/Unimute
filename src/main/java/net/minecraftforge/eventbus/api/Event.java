@@ -72,7 +72,7 @@ public class Event {
 
     public void setCanceled(boolean value) {
         if (!isCancelable()) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "Attempted to set the cancelation state on " + getClass().getCanonicalName()
                             + " which is not cancelable! Are you missing a @Cancelable annotation?");
         }

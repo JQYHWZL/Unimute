@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraft.class_2474;
 import net.minecraft.class_2960;
 import net.minecraft.class_5321;
@@ -68,7 +69,7 @@ public interface IForgeTagAppender<T> {
      */
     default class_2474.class_5124<T> replace(boolean value) {
         throw new UnsupportedOperationException(
-                "TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED: IForgeTagAppender#replace(boolean) —— 上游经 "
+                HostCodes.TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED + ": IForgeTagAppender#replace(boolean) —— 上游经 "
                         + "TagAppender#getInternalBuilder() 改内部 builder，该成员是 Forge 补丁新增，本宿主不改原版字节");
     }
 
@@ -80,7 +81,7 @@ public interface IForgeTagAppender<T> {
      */
     default class_2474.class_5124<T> remove(class_2960 location) {
         throw new UnsupportedOperationException(
-                "TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED: IForgeTagAppender#remove(ResourceLocation) —— 上游经 "
+                HostCodes.TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED + ": IForgeTagAppender#remove(ResourceLocation) —— 上游经 "
                         + "getInternalBuilder().removeElement(...) 与 getModID()，两者都是 Forge 补丁新增（location=" + location + "）");
     }
 
@@ -117,7 +118,7 @@ public interface IForgeTagAppender<T> {
      */
     default class_2474.class_5124<T> remove(class_6862<T> tag) {
         throw new UnsupportedOperationException(
-                "TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED: IForgeTagAppender#remove(TagKey) —— 上游经 "
+                HostCodes.TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED + ": IForgeTagAppender#remove(TagKey) —— 上游经 "
                         + "getInternalBuilder().removeTag(...) 与 getModID()，两者都是 Forge 补丁新增（tag=" + tag + "）");
     }
 

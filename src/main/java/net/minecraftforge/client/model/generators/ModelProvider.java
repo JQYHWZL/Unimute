@@ -59,7 +59,7 @@ public abstract class ModelProvider<T extends ModelBuilder<T>> implements class_
 
     public final ExistingFileHelper existingFileHelper;
 
-    protected ModelProvider(class_7784 output, String modid, String folder, Function<class_2960, T> factory,
+    public ModelProvider(class_7784 output, String modid, String folder, Function<class_2960, T> factory,
             ExistingFileHelper existingFileHelper) {
         this.output = Objects.requireNonNull(output, "output");
         this.modid = Objects.requireNonNull(modid, "modid");
@@ -69,7 +69,7 @@ public abstract class ModelProvider<T extends ModelBuilder<T>> implements class_
     }
 
     /** 上游的第二个构造器：工厂要拿 {@code ExistingFileHelper} 才能造构建器，这里折成第一个重载。 */
-    protected ModelProvider(class_7784 output, String modid, String folder,
+    public ModelProvider(class_7784 output, String modid, String folder,
             BiFunction<class_2960, ExistingFileHelper, T> factory, ExistingFileHelper existingFileHelper) {
         this(output, modid, folder, location -> factory.apply(location, existingFileHelper), existingFileHelper);
     }
@@ -137,7 +137,7 @@ public abstract class ModelProvider<T extends ModelBuilder<T>> implements class_
      */
     @Override
     public CompletableFuture<?> method_10319(class_7403 cache) {
-        throw new UnsupportedOperationException(DATAGEN_UNSUPPORTED + ": " + method_10321()
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + DATAGEN_UNSUPPORTED + ": " + method_10321()
                 + " 不写文件——本加载器没有数据生成的输出端；这条调用不该被走到（数据生成不在启动链路上）");
     }
 

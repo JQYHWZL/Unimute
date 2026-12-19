@@ -22,7 +22,7 @@ import net.minecraft.class_2540;
  */
 public final class IndexedMessageCodec {
 
-    private IndexedMessageCodec() {}
+    public IndexedMessageCodec() {}
 
     /**
      * 一条已登记的消息。上游是包内可见的；我们声明成 {@code public}——返回值类型是公开 API 的一部分，

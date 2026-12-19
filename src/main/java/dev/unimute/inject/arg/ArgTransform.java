@@ -2,6 +2,7 @@ package dev.unimute.inject.arg;
 
 import dev.unimute.inject.injectAt.FrameHierarchy;
 import dev.unimute.inject.injectAt.HandlerMethod;
+import dev.unimute.inject.injectAt.ReturnConversion;
 import dev.unimute.inject.injectAt.StackSpill;
 import dev.unimute.inject.injectAt.TransformRejection;
 import dev.unimute.inject.injectAt.TransformRejectionCode;
@@ -67,6 +68,19 @@ public final class ArgTransform {
     public static TransformResult apply(
             byte[] hostBytes, ArgPlan plan, List<ArgPoint> points, HandlerMethod handler,
             Map<String, byte[]> classTable) {
+        return apply(hostBytes, plan, points, handler, classTable, dev.unimute.inject.TypeAssignability.NONE);
+    }
+
+    /**
+     * 带类型层级查询的写法：处理器返回类型与被改的那一格不一致时（例如处理器返回 {@code int}、那一格是
+     * {@code long}），要按 JVM 规则补 {@code I2L} 一类转换；引用方向的宽度由这个端口回答。
+     *
+     * <p>不传时是 {@link dev.unimute.inject.TypeAssignability#NONE}：引用宽度一律 {@code UNKNOWN}（我方债），
+     * 基本类型宽度照样补指令——那一族不需要层级数据。
+     */
+    public static TransformResult apply(
+            byte[] hostBytes, ArgPlan plan, List<ArgPoint> points, HandlerMethod handler,
+            Map<String, byte[]> classTable, dev.unimute.inject.TypeAssignability types) {
         Objects.requireNonNull(hostBytes, "hostBytes");
         Objects.requireNonNull(plan, "plan");
         Objects.requireNonNull(points, "points");
@@ -78,8 +92,8 @@ public final class ArgTransform {
         if (!handler.isStatic() && !handler.owner().equals(plan.targetClass().replace('.', '/'))) {
             return rejected(plan, TransformRejectionCode.ARG_INSTANCE_HANDLER_UNIMPLEMENTED,
                     "处理器 " + handler.name() + handler.descriptor() + " 是实例方法：上游靠 MixinMerge 把混合类实例"
-                            + "（this）压进调用，我们没有这一层，因此这条声明不落地。"
-                            + "这是我们没实现的能力，不是模组写错了注解——它按上游写法写是对的");
+                            + "（this）压进调用，加载器没有这一层，因此这条声明不落地。"
+                            + "这是加载器没实现的能力，不是模组写错了注解——它按上游写法写是对的");
         }
         MethodFacts facts;
         try {
@@ -107,7 +121,7 @@ public final class ArgTransform {
                         "注入点 #" + point.instructionIndex() + " 超出方法 " + plan.targetSelector() + " 的指令范围"));
                 continue;
             }
-            Attempt attempt = rewriteOf(plan, point, instruction.get(), handler);
+            Attempt attempt = rewriteOf(plan, point, instruction.get(), handler, types);
             if (attempt.rejection().isPresent()) {
                 rejections.add(attempt.rejection().get());
                 continue;
@@ -160,7 +174,9 @@ public final class ArgTransform {
     /** {@link #rewriteOf} 的结果：要么一处改写，要么一条拒绝——两者必居其一，不会两边都空。 */
     private record Attempt(Optional<Rewrite> rewrite, Optional<TransformRejection> rejection) {}
 
-    private static Attempt rewriteOf(ArgPlan plan, ArgPoint point, Instruction instruction, HandlerMethod handler) {
+    private static Attempt rewriteOf(
+            ArgPlan plan, ArgPoint point, Instruction instruction, HandlerMethod handler,
+            dev.unimute.inject.TypeAssignability types) {
         Type rewritten;
         if (plan.kind() == ArgKind.MODIFY_VARIABLE) {
             // INVOKE_ASSIGN / JUMP 这两类注入点上没有「被存的那一格」可比对：落点可能正好落在一条
@@ -179,7 +195,7 @@ public final class ArgTransform {
                 Type capture = plan.handler().parameters()[0];
                 if (!capture.equals(Type.getType("V")) && plan.handler().parameters().length > 0) {
                     return shape(plan, point, instruction, handler, capture, Placement.LOCAL,
-                            point.variableSlot().getAsInt());
+                            point.variableSlot().getAsInt(), types);
                 }
                 return fail(plan, "@ModifyVariable 的处理器没有捕获类型：" + plan.handler().member());
             }
@@ -194,7 +210,7 @@ public final class ArgTransform {
             }
             rewritten = slotType.get();
             return shape(plan, point, instruction, handler, rewritten,
-                    instruction.isStore() ? Placement.BEFORE : Placement.AFTER, -1);
+                    instruction.isStore() ? Placement.BEFORE : Placement.AFTER, -1, types);
         }
         if (plan.kind() == ArgKind.MODIFY_ARGS) {
             // @ModifyArgs 改的是<b>整组</b>实参：处理器收一个 Args 载体，我们把那一组包进去让它改。
@@ -205,7 +221,7 @@ public final class ArgTransform {
                     Optional.of(refuse(plan, TransformRejectionCode.KIND_UNSUPPORTED,
                             "@ModifyArgs 要改写一次调用的整组实参（处理器收 "
                                     + "org.spongepowered.asm.mixin.injection.invoke.arg.Args 载体），"
-                                    + "本变换只承载改单个实参；缺的是我们的能力，不是模组写错")));
+                                    + "本变换只承载改单个实参；缺的是加载器的能力，不是模组写错")));
         }
         if (!instruction.isMethodCall()) {
             return fail(plan, "@ModifyArg 的注入点必须是方法调用，而第 " + point.instructionIndex()
@@ -221,21 +237,37 @@ public final class ArgTransform {
                     + " 个操作数，实参序号 " + index + " 越界");
         }
         rewritten = operands.get(index);
-        return shape(plan, point, instruction, handler, rewritten, Placement.INVOKE, index);
+        return shape(plan, point, instruction, handler, rewritten, Placement.INVOKE, index, types);
     }
 
+    /**
+     * 处理器形状的判决：形参必须正好是被改写的那一格（{@code (T)...}），返回类型由
+     * {@link HandlerMethod#returnCoercion} 判——同型不插指令，宽度差补 {@code I2L}/{@code L2I}，
+     * 引用窄化补 {@code CHECKCAST}，装箱拆箱补 {@code valueOf}/xxxValue。
+     *
+     * <p>此前这里要求描述符逐字相等 {@code (T)T}：处理器返回 {@code int} 而那一格是 {@code long} 的
+     * {@code @ModifyArg} 会被整条拒掉。拒绝看起来「安全」，实际是把模组的功能丢了，而台账上只写着一行
+     * 签名错误——它与「我们没实现宽度转换」在报表里长得一样，方向却相反。
+     */
     private static Attempt shape(
             ArgPlan plan, ArgPoint point, Instruction instruction, HandlerMethod handler, Type rewritten,
-            Placement placement, int operandIndex) {
-        String expected = "(" + rewritten.getDescriptor() + ")" + rewritten.getDescriptor();
-        if (!expected.equals(handler.descriptor())) {
+            Placement placement, int operandIndex, dev.unimute.inject.TypeAssignability types) {
+        Type[] parameters = Type.getArgumentTypes(handler.descriptor());
+        if (parameters.length != 1 || !parameters[0].equals(rewritten)) {
             return fail(plan, "处理器 " + handler.name() + handler.descriptor() + " 与被改写的那一格类型不符："
-                    + "第 " + point.instructionIndex() + " 条指令上需要 " + expected);
+                    + "第 " + point.instructionIndex() + " 条指令上需要形参为 ("
+                    + rewritten.getDescriptor() + ") 的处理器");
+        }
+        HandlerMethod.ReturnCoercion coercion = handler.returnCoercion(
+                rewritten, types, TransformRejectionCode.ARG_HANDLER_DESCRIPTOR_MISMATCH);
+        if (!coercion.accepted()) {
+            return new Attempt(
+                    Optional.empty(), Optional.of(refuse(plan, coercion.code(), coercion.refusal())));
         }
         int localSlot = placement == Placement.LOCAL ? operandIndex : -1;
         return new Attempt(
                 Optional.of(new Rewrite(instruction, rewritten, handler, placement,
-                        placement == Placement.LOCAL ? -1 : operandIndex, localSlot)),
+                        placement == Placement.LOCAL ? -1 : operandIndex, localSlot, coercion.conversion())),
                 Optional.empty());
     }
 
@@ -300,7 +332,7 @@ public final class ArgTransform {
      */
     private record Rewrite(
             Instruction instruction, Type type, HandlerMethod handler, Placement placement, int operandIndex,
-            int localSlot) {}
+            int localSlot, ReturnConversion conversion) {}
 
     /** 目标方法里的一条指令（只留本变换用得着的字段）。 */
     private record Instruction(int index, int opcode, String owner, String name, String descriptor, int varIndex) {
@@ -556,9 +588,12 @@ public final class ArgTransform {
             if (handler.isStatic()) {
                 mv.visitMethodInsn(Opcodes.INVOKESTATIC, handler.owner(), handler.name(), handler.descriptor(),
                         handler.ownerIsInterface());
-                return;
+            } else {
+                mv.visitMethodInsn(
+                        Opcodes.INVOKESPECIAL, handler.owner(), handler.name(), handler.descriptor(), false);
             }
-            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, handler.owner(), handler.name(), handler.descriptor(), false);
+            // 处理器返回值在这一刻压在栈顶：宽度差与引用窄化都在这里补，而不是等校验器替我们发现。
+            rewrite.conversion().emit(mv);
         }
 
         /** 搬运后第 {@code slot} 格所在的局部变量槽（{@code long}/{@code double} 占两格）。 */

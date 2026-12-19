@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraft.class_2474;
 import net.minecraft.class_2960;
 import net.minecraft.class_5321;
@@ -38,7 +39,7 @@ public interface IForgeIntrinsicHolderTagAppender<T> extends IForgeTagAppender<T
      */
     default class_5321<T> getKey(T value) {
         throw new UnsupportedOperationException(
-                "TAG_APPENDER_GETKEY_UNIMPLEMENTED: IForgeIntrinsicHolderTagAppender#getKey —— 上游声明为抽象，"
+                HostCodes.TAG_APPENDER_GETKEY_UNIMPLEMENTED + ": IForgeIntrinsicHolderTagAppender#getKey —— 上游声明为抽象，"
                         + "实现位于补丁后的 IntrinsicHolderTagsProvider（本宿主无成员注入）");
     }
 

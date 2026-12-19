@@ -19,8 +19,13 @@ import java.nio.file.Path;
  * 「最新版」这种语义在产物上不合法：消费方读固定名时必须核对 {@code generator.class.sha256}，
  * 不匹配就是过期索引，拿它当基准会得出「模组声明不存在」的假缺口。
  *
- * <p>第四个参数给**目录**时按内容寻址命名（{@code <源 jar 名>-<命名空间>-<sha8>.jar}），
+ * <p>第四个参数给**目录**时按内容寻址命名（{@code <真客户端 jar 名>-<命名空间>-<最终字节 sha8>.jar}），
  * 这是推荐用法：固定文件名的产物只有内容没有版本，被多方重写时「我验的是哪一份」就说不清。
+ *
+ * <p><b>名字只由两个东西算出来：真客户端 jar 的名字（stem）与产物最终字节的 sha（sha8）。</b>
+ * 并库时投影器的输入是一份随机命名的合成 jar，它只出现在内部——让它的名字进 stem，
+ * 同一输入两次生成就会得到两个名字，内容寻址当场失效。同理，任何会改产物字节的步骤
+ * （provenance 的映射身份、库清单、来源身份）都必须发生在算 sha 之前，否则名字与内容对不上。
  *
  * <p>退出码三档，与产品路同一套数：{@value #EXIT_PLANNED} 做完并产出；{@value #EXIT_USAGE} 命令行不成立
  * （参数不足、选项不成对、选项不认识、输入文件不在）——stdout 一行 {@code 码: 证据}、用法进 stderr；
@@ -320,10 +325,17 @@ public final class HostIndexJarMain {
                 + " alias.table=" + (aliasTable == null ? "none" : "present")
                 + " srg.table=" + (srgTable == null ? "none" : "present")
                 + " yarn.alias=" + (yarnAlias == null ? "none" : "present")
-                + " shim.jar=" + (shimJar == null ? "none" : "present"));
+                + " shim.jar=" + (shimJar == null ? "none" : "present")
+                // 指纹盖了几个类：只印指纹时读的人判不出它盖的是「整个生成器」还是「构建器自己那一个 class」，
+                // 而后者正是过期索引冒充基准的口子。
+                + " generator.classes=" + HostIndexJarBuilder.generatorComponents().size());
         // 库清单：库与客户端 jar 同一命名空间，**必须走同一条投影路径**（合成一个源再投影），
         // 而不是给库另写一份 remap——两份判据早晚漂，而症状是库里的 class_ 目标永远命中不了。
         Path librarySource = clientJar;
+        // 并库时合成出来的临时 jar（没并库就是 null）。它必须与 clientJar 分开记：`--library-manifest`
+        // 可以不带 `--library-list` 单独给，那时 librarySource 仍是真 client jar，
+        // 按「只要走过库这一段就删」去删，删掉的就是用户的客户端 jar。
+        Path mergedSource = null;
         int librariesDeclared = 0;
         if (libraryVersionJson != null) {
             // 版本 json 展开：**规则的唯一实现**在 LibraryApplicability（与 LoaderMain 共用），
@@ -451,30 +463,65 @@ public final class HostIndexJarMain {
             // 不做任何截断——截断会让 resolved 悄悄变小，而「少并了几个库」正是 coverage 判据要抓的东西。
             long startedAt = System.nanoTime();
             librarySource = HostIndexJarBuilder.mergeLibrarySources(clientJar, libraries);
+            // 合成源是我们造的临时物，只在这一路生成结束时删；它是**随机文件名**，名字与字节都不许进产物
+            // （见 HostIndexJarBuilder.IndexSource）。单独记一个引用，是为了删的时候只删自己造的那份。
+            mergedSource = librarySource;
             long elapsedMillis = (System.nanoTime() - startedAt) / 1_000_000L;
             out.println("libraries.merge=" + librariesDeclared + " jars, " + elapsedMillis + " ms");
         }
-        HostIndexJarBuilder.Projection projection = java.nio.file.Files.isDirectory(output)
-                ? HostIndexJarBuilder.projectAddressed(
-                        librarySource, output, naming, extras, officialNames, mojmapToIntermediary,
-                        srgToIntermediary, yarnAlias, shimJar)
-                : HostIndexJarBuilder.project(
-                        librarySource, output, naming, extras, officialNames, mojmapToIntermediary,
-                        srgToIntermediary, yarnAlias, shimJar);
-        if (libraryList != null || libraryManifest != null) {
-            // 写成「声明几条 / 并进几条」：两数相等且大于 0 才是消费方敢说「本版本确实没有这个类」的凭据。
-            //
-            // **有台账时两个数都取自台账**：`declared = included + missing`、`resolved = included`。
-            // 此前这里写的是 `librariesDeclared, librariesDeclared`——那是拿自己的数给自己作证（同义反复），
-            // 于是 consumption 侧的 `coverage=COMPLETE` 永远成立，而「我们排除了 49 条」消失在报表里。
-            LibraryManifestCounts counts = libraryManifest == null ? null : readLibraryManifest(libraryManifest);
-            int inventoryDeclared = counts == null ? librariesDeclared : counts.declared();
-            int inventoryResolved = counts == null ? librariesDeclared : counts.resolved();
-            HostIndexJarBuilder.writeLibraryInventory(projection.jar(), inventoryDeclared, inventoryResolved);
-            // 并库时投影器的输入是合成源，provenance 会记下它的 sha；来源身份必须是**真 client jar**，
-            // 否则消费方的 provenance 自证必然红（它拿真 client 的 sha 比）。写完与回读核对在同一次调用里。
+        // 映射身份三键随产物走：类名与成员名是从哪一份字节改名来的（source.jar.sha256）、
+        // 用哪一份表改的（下面三行）。少了这三行，消费方拿着产物判不出「表里本来就缺这一行」与
+        // 「我们生成时写漏了」——而这两种解释指向完全不同的修法。
+        java.util.Map<String, String> mappingIdentity = java.util.Map.of(
+                HostIndexJarBuilder.MAPPING_NAMESPACE, args[1],
+                HostIndexJarBuilder.MAPPING_TABLE, mappingFile.getFileName().toString(),
+                HostIndexJarBuilder.MAPPING_TABLE_SHA256, HostIndexJarBuilder.sha256(mappingFile));
+        // 库清单两数与覆盖结论要在**投影之前**算出来：按内容寻址命名时，这些键必须跟着字节一起参与算 sha，
+        // 否则「写完之后再改 provenance」就是老缺口（字节变了、名字没变）。
+        boolean libraryInventoryPresent = libraryList != null || libraryManifest != null;
+        // 写成「声明几条 / 并进几条」：两数相等且大于 0 才是消费方敢说「本版本确实没有这个类」的凭据。
+        //
+        // **有台账时两个数都取自台账**：`declared = included + missing`、`resolved = included`。
+        // 此前这里写的是 `librariesDeclared, librariesDeclared`——那是拿自己的数给自己作证（同义反复），
+        // 于是 consumption 侧的 `coverage=COMPLETE` 永远成立，而「我们排除了 49 条」消失在报表里。
+        LibraryManifestCounts counts = libraryManifest == null ? null : readLibraryManifest(libraryManifest);
+        int inventoryDeclared = counts == null ? librariesDeclared : counts.declared();
+        int inventoryResolved = counts == null ? librariesDeclared : counts.resolved();
+        java.util.Map<String, String> inventory = libraryInventoryPresent
+                ? HostIndexJarBuilder.libraryInventoryEntries(inventoryDeclared, inventoryResolved)
+                : java.util.Map.of();
+        java.util.Map<String, String> provenanceExtras = new java.util.LinkedHashMap<>(mappingIdentity);
+        provenanceExtras.putAll(inventory);
+        // 并库时投影器的输入是合成源（`host-index-sources-<随机>.jar`），它的名字与 sha 都只属于内部；
+        // 出处必须是**真 client jar**：名字拿它当 stem、provenance 的 source.jar* 由构建器强制覆盖成它。
+        HostIndexJarBuilder.IndexSource source = new HostIndexJarBuilder.IndexSource(librarySource, clientJar);
+        HostIndexJarBuilder.Projection projection;
+        if (java.nio.file.Files.isDirectory(output)) {
+            projection = HostIndexJarBuilder.projectAddressed(
+                    source, output, naming, extras, officialNames, mojmapToIntermediary,
+                    srgToIntermediary, yarnAlias, shimJar, provenanceExtras);
+        } else {
+            projection = HostIndexJarBuilder.project(
+                    librarySource, output, naming, extras, officialNames, mojmapToIntermediary,
+                    srgToIntermediary, yarnAlias, shimJar);
+            // 显式给了文件名时，名字由调用方决定、与内容寻址无关，所以这几步写在这里不会让名字失真；
+            // 键值仍取自同一个产出方（sourceIdentityEntries / libraryInventoryEntries），不与按内容寻址那条路分叉。
+            HostIndexJarBuilder.writeProvenanceEntries(projection.jar(), mappingIdentity);
+            if (libraryInventoryPresent) {
+                HostIndexJarBuilder.writeLibraryInventory(projection.jar(), inventoryDeclared, inventoryResolved);
+            }
             HostIndexJarBuilder.rewriteSourceIdentity(projection.jar(), clientJar);
-            out.println("sha256=" + HostIndexJarBuilder.sha256(projection.jar()));
+            // 字节刚被改过，报出去的 sha 必须按**现在盘上这份**重算，不许沿用改名之前的那个数。
+            projection = new HostIndexJarBuilder.Projection(
+                    projection.jar(),
+                    HostIndexJarBuilder.sha256(projection.jar()),
+                    projection.namespace(),
+                    projection.sourceClasses(),
+                    projection.mappedClasses(),
+                    projection.members(),
+                    projection.extraClasses());
+        }
+        if (libraryInventoryPresent) {
             out.println("libraries.declared=" + inventoryDeclared + " libraries.resolved=" + inventoryResolved);
             if (counts != null) {
                 // 三档必须同行可见：excluded-by-rule **不进分母**，但它「排除了几条、为什么」必须能被读到——
@@ -488,7 +535,9 @@ public final class HostIndexJarMain {
                 out.println("libraries.manifest=absent reason=没有台账：declared/resolved 取并入的条数，"
                         + "coverage 这一格不许据此升级成 COMPLETE");
             }
-            java.nio.file.Files.deleteIfExists(librarySource);
+        }
+        if (mergedSource != null) {
+            java.nio.file.Files.deleteIfExists(mergedSource);
         }
         out.println("namespace=" + projection.namespace());
         out.println("source.classes=" + projection.sourceClasses());
@@ -644,7 +693,7 @@ public final class HostIndexJarMain {
         err.println("用法: HostIndexJarMain <client.jar> <"
                 + MOJMAP + "|" + INTERMEDIARY
                 + "> <mapping-file> <out.jar|目录> [--alias <固定名文件>] [--extra <运行时补进来的 jar>]…"
-                + " [--srg <tsrg2> --mojmap <client.txt>] [--shim <我们的 loader-dist jar>]"
+                + " [--srg <tsrg2> --mojmap <client.txt>] [--shim <加载器的 loader-dist jar>]"
                 + " [--library-version-json <版本 json> --library-root <库根>…]"
                 + " [" + MISSING_LIBRARIES_FLAG + " refuse|tolerate]");
         err.println("  --extra 的类按 mojmap 原名写入；给 --srg/--mojmap 时它们的成员名一并从 SRG 换成 mojmap");

@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.HostCodes;
@@ -72,6 +73,90 @@ class FacadeGapReachesAbandonedSummaryTest {
                 .orElseThrow(() -> new AssertionError("缺口必须进摘要"));
         assertTrue(line.contains("attribution=" + HostBridge.ATTRIBUTION_UNATTRIBUTED),
                 "没给归因就写「未归因」，不许猜一个更顺耳的: " + line);
+    }
+
+    /**
+     * 玩家三段只对**登记过人话的码**成立：{@link dev.unimute.host.report.RefusalViews} 的判据是
+     * 「{@code CodeLabels} 里没有这一行就不给用户视图——那种情况下我们连一句人话都没有，编一句比不显示更糟」。
+     * 所以这条用 {@code UI_BRAND_TITLE_FAILED}（{@code CodeLabels:420} 有登记），
+     * 而不是 {@code UI_BUTTON_BUILD_FAILED}（码表里查不到，按设计本就没有玩家视图）。
+     */
+    @Test
+    void eachGapCarriesThreePlayerLinesAndTheDeveloperLineStays() {
+        String code = dev.unimute.failure.CapabilityGapCodes.Code.UI_BRAND_TITLE_FAILED.code();
+        HostBridge.recordGap(code, "窗口标题",
+                "换标题时取不到窗口句柄：method_2932 不在宿主类表里", HostBridge.ATTRIBUTION_OURS);
+
+        List<String> out = summary();
+        List<String> player = out.stream()
+                .filter(item -> item.startsWith("abandoned-host-player "))
+                .toList();
+
+        assertEquals(3, player.size(), "一个缺口三段：原因/定位/动作，实际：" + player);
+        assertTrue(player.get(0).contains("原因："), player.toString());
+        assertTrue(player.get(1).contains("定位："), player.toString());
+        assertTrue(player.get(2).contains("动作："), player.toString());
+        assertTrue(player.stream().noneMatch(line -> line.contains(code)),
+                "玩家面不许出现码：" + player);
+        assertTrue(player.stream().noneMatch(line -> line.contains("method_2932")),
+                "玩家面不许出现成员定位：" + player);
+        // 只追加不替换：开发者那一行仍在（既有读者按 `abandoned-host <码>` 检索）。
+        assertTrue(out.stream().anyMatch(line -> line.startsWith("abandoned-host ")
+                        && line.contains(code)),
+                "开发者行必须保留：" + out);
+    }
+
+    @Test
+    void addingPlayerLinesDoesNotChangeTheExistingAbandonedHostSet() {
+        HostBridge.recordGap(HostCodes.UI_BUTTON_BUILD_FAILED, "TitleScreen mods 按钮", "按钮没建起来", HostBridge.ATTRIBUTION_OURS);
+
+        List<String> out = summary();
+        List<String> developer = out.stream().filter(item -> item.startsWith("abandoned-host ")).toList();
+
+        assertEquals(List.of("abandoned-host gaps=1",
+                        "abandoned-host " + HostBridge.gaps().get(0).line()),
+                developer,
+                "原有那两行的内容与顺序不变——加玩家三段不许压缩或重排它们：" + developer);
+    }
+
+    @Test
+    void addingMoreGapsNeverRemovesOrRewritesTheExistingLines() {
+        HostBridge.recordGap(HostCodes.UI_BUTTON_BUILD_FAILED, "TitleScreen mods 按钮",
+                "按钮没建起来：method_2932 不在宿主类表里", HostBridge.ATTRIBUTION_OURS);
+        List<String> one = summary();
+
+        HostBridge.recordGap(HostCodes.UI_SPLASH_STATUS_FAILED, "启动画面状态字", "画不出来", HostBridge.ATTRIBUTION_OURS);
+        HostBridge.recordGap(HostCodes.UI_BUTTON_BUILD_FAILED, "InGameHud 按钮", "第二处按钮", HostBridge.ATTRIBUTION_OURS);
+        List<String> three = summary();
+
+        // 条数那一行本来就会变（gaps=1 → gaps=3），其余每一行必须**逐字仍在、相对顺序不变**。
+        //
+        // 为什么是「子序列」而不是「前缀」（2026-12-19 修）：渲染器按**每条缺口一组**输出——
+        // 玩家三段 + `abandoned-host <码>` 那一行是连着的，于是新缺口的两组会插在原来那一组**之后**、
+        // `gaveup-section` **之前**。「前 N 行逐字相同」这个前缀判据与成组输出本来就不相容
+        // （只要缺口一多，第 5 行起就对不上），它考的不是「有没有被改写」。
+        // 子序列同样能抓住「为了控长度把几条压成一句」：那样原有行会消失或变样，序列就断。
+        List<String> oneBody = one.stream().filter(line -> !line.startsWith("abandoned-host gaps=")).toList();
+        List<String> threeBody = three.stream().filter(line -> !line.startsWith("abandoned-host gaps=")).toList();
+        assertTrue(threeBody.size() > oneBody.size(), "多记两条缺口，摘要必须变长：" + threeBody);
+        assertTrue(isSubsequencePreservingOrder(oneBody, threeBody),
+                "原有行必须逐字仍在且相对顺序不变——「为了控长度把几条压成一句」会在这里红：\n原: "
+                        + oneBody + "\n三: " + threeBody);
+    }
+
+    /** {@code expected} 是否作为**有序子序列**完整出现在 {@code actual} 里（逐字相等）。 */
+    private static boolean isSubsequencePreservingOrder(List<String> expected, List<String> actual) {
+        int cursor = 0;
+        for (String line : expected) {
+            while (cursor < actual.size() && !actual.get(cursor).equals(line)) {
+                cursor++;
+            }
+            if (cursor == actual.size()) {
+                return false;
+            }
+            cursor++;
+        }
+        return true;
     }
 
     private static List<String> summary() {

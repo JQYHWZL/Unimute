@@ -1,5 +1,6 @@
 package net.minecraftforge.common.util;
 
+import dev.unimute.failure.HostCodes;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.class_1282;
 import net.minecraft.class_1657;
@@ -48,7 +49,7 @@ public class FakePlayer extends class_3222 {
     public FakePlayer(class_3218 level, GameProfile profile) {
         super(level.method_8503(), level, profile);
         throw new UnsupportedOperationException(
-                "SHIM_MEMBER_UNIMPLEMENTED: FakePlayer(ServerLevel, GameProfile) —— 上游构造后还要装 "
+                HostCodes.SHIM_MEMBER_UNIMPLEMENTED + ": FakePlayer(ServerLevel, GameProfile) —— 上游构造后还要装 "
                         + "FakePlayerNetHandler（假连接）与 ServerPlayerGameMode（假游戏模式），本仓两者都没有；"
                         + "造一个能 new 但一用就炸的实例比直接给码更贵");
     }

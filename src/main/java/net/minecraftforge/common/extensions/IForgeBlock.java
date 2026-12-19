@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import net.minecraft.class_1920;
@@ -124,18 +125,19 @@ public interface IForgeBlock {
     }
 
     /**
-     * 玩家手上的工具能不能采下这个方块（{@code ForgeHooks.isCorrectToolForDrops}）。
+     * 玩家手上的工具能不能采下这个方块（上游体只有一句 {@code ForgeHooks.isCorrectToolForDrops(state, player)}）。
      *
-     * <p>上游 {@code ForgeHooks.isCorrectToolForDrops(state, player)}：不需要正确工具就返回「事件判定的默认 true」，否则问 {@code player.hasCorrectToolForDrops(state)}；其中「事件判定的默认值」来自 {@code ForgeEventFactory.doPlayerHarvestCheck}，而本宿主还没有事件工厂。少这一半就等于不通知订阅了 {@code PlayerEvent.HarvestCheck} 的模组（保护类模组会认为没人查过），所以带码抛，而不是只做原版那一半。
-     *
-     * @throws UnsupportedOperationException 恒抛：{@code BLOCK_EXTENSION_UNIMPLEMENTED: IForgeBlock#canHarvestBlock}（事件 {@code ForgeEventFactory.doPlayerHarvestCheck} 未承载）
+     * <p><b>以前为什么抛</b>：事件工厂 {@code ForgeEventFactory.doPlayerHarvestCheck} 当时没承载，只做原版那一半
+     * 等于不通知订阅了 {@code PlayerEvent.HarvestCheck} 的模组，所以带码抛。现在那条判据已经在
+     * {@link ForgeHooks#isCorrectToolForDrops} 里落地（含 {@code HarvestCheck} 事件的真实派发），
+     * 这里按上游原文转调，不再自己算一遍。
      */
     default boolean canHarvestBlock(
             net.minecraft.class_2680 state,
             net.minecraft.class_1922 level,
             net.minecraft.class_2338 pos,
             net.minecraft.class_1657 player) {
-        throw unimplemented("canHarvestBlock", "事件 {@code ForgeEventFactory.doPlayerHarvestCheck} 未承载");
+        return ForgeHooks.isCorrectToolForDrops(state, player);
     }
 
     /**
@@ -739,7 +741,7 @@ public interface IForgeBlock {
     /** 本宿主没承载这一步时唯一的出口：带码、带成员名、带原因，绝不返回假值。 */
     private static UnsupportedOperationException unimplemented(String member, String why) {
         return new UnsupportedOperationException(
-                "BLOCK_EXTENSION_UNIMPLEMENTED: IForgeBlock#" + member + " —— " + why);
+                HostCodes.BLOCK_EXTENSION_UNIMPLEMENTED + ": IForgeBlock#" + member + " —— " + why);
     }
 
     /**

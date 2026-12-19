@@ -10,6 +10,15 @@ package org.spongepowered.asm.mixin;
  *   <li>{@code getSide()} → {@link Side#CLIENT}：1.20.1 客户端宿主；</li>
  *   <li>{@code getVersion()} → {@code "0.8.5"}：我们对标的 Mixin 版本（本目录所有垫片的语义来源）；</li>
  *   <li>{@code getCompatibilityLevel()} → {@link CompatibilityLevel#JAVA_17}：1.20.1 运行在 Java 17+。</li>
+ *   <li>{@code setSide(Side)} / {@code getSide()}：真实现，语义照上游字节——<b>只在当前侧是
+ *       {@code UNKNOWN}、且新值不是 {@code UNKNOWN} 时才落</b>；我们的宿主起手就是 {@code CLIENT}（本宿主只有客户端路径），
+ *       所以模组调 {@code setSide(SERVER)} 不会改写答案，与上游「侧已定死」那一态一致。</li>
+ *   <li>{@code get/setObfuscationContext()}、{@code getRefmapObfuscationContext()}：真实现，一个字段。
+ *       上游的 {@code getRefmapObfuscationContext()} 先问 {@code Option.OBFUSCATION_TYPE} 的字符串值，没有才回落这个字段；
+ *       我们没有 {@code Option} 注册表（见下），所以直接答字段——这正是上游「选项没设」那一支。</li>
+ *   <li>{@code addTransformerExclusion(String)}：记录进本类的排除项集合。**已知边界**：我们的注入引擎按自己的目标选择工作，
+ *       不消费这份名单，所以「排除」目前只是被记下来、没有生效——这条登记在
+ *       {@code docs/known-gaps.md}，不是静默忽略。</li>
  * </ul>
  *
  * <p><b>为什么 {@code getActiveTransformer()} 返回 {@code null}</b>：上游这一项返回「当前注册的
@@ -24,6 +33,16 @@ package org.spongepowered.asm.mixin;
 public final class MixinEnvironment {
 
     private static final MixinEnvironment DEFAULT = new MixinEnvironment();
+
+    /** 上游 {@code side} 字段：起手 {@code UNKNOWN}，由「谁来跑」定；我们的宿主只有客户端那条路径，所以起手 {@code CLIENT}。 */
+    private Side side = Side.CLIENT;
+
+    /** 上游 {@code obfuscationContext} 字段：混淆上下文的名字，{@code null} 表示没设。 */
+    private String obfuscationContext;
+
+    /** 上游把排除项交给 transformer provider；我们没有那个服务，记录在本类里（见 {@link #addTransformerExclusion}）。 */
+    private static final java.util.Set<String> TRANSFORMER_EXCLUSIONS =
+            java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
 
     private MixinEnvironment() {
     }
@@ -53,9 +72,61 @@ public final class MixinEnvironment {
         return CompatibilityLevel.JAVA_17;
     }
 
-    /** 上游: 当前侧。1.20.1 的宿主是客户端侧。 */
+    /** 上游: 当前侧（字段，见 {@link #setSide}）。 */
     public Side getSide() {
-        return Side.CLIENT;
+        return this.side;
+    }
+
+    /**
+     * 上游 {@code setSide(Side)}：**只在当前侧是 {@code UNKNOWN}、且新值不是 {@code UNKNOWN} 时才落**，
+     * 然后返回 {@code this}（链式）。上游字节：
+     *
+     * <pre>
+     *   if (side != null &amp;&amp; getSide() == Side.UNKNOWN &amp;&amp; side != Side.UNKNOWN) this.side = side;
+     *   return this;
+     * </pre>
+     *
+     * <p>我们的侧起手就是 {@code CLIENT}（宿主只有客户端路径），所以这一问在本宿主上等价于「记下但不改写」——
+     * 与上游「侧已经定死」那一态一致，不是偷懒。
+     */
+    public MixinEnvironment setSide(Side side) {
+        if (side != null && this.side == Side.UNKNOWN && side != Side.UNKNOWN) {
+            this.side = side;
+        }
+        return this;
+    }
+
+    /** 上游: 当前混淆上下文的名字；没设过是 {@code null}。 */
+    public String getObfuscationContext() {
+        return this.obfuscationContext;
+    }
+
+    /** 上游: 直接写字段，无校验、无返回。 */
+    public void setObfuscationContext(String context) {
+        this.obfuscationContext = context;
+    }
+
+    /**
+     * 上游: 先取 {@code Option.OBFUSCATION_TYPE} 的字符串值，没有才回落 {@link #getObfuscationContext()}。
+     *
+     * <p>我们没有 {@code Option} 注册表（那一族要新建两个嵌套枚举，见类注释的「未声明」），
+     * 所以这里答的正是上游「选项没设」那一支——同一个返回值，不是编的。
+     */
+    public String getRefmapObfuscationContext() {
+        return getObfuscationContext();
+    }
+
+    /**
+     * 上游 {@code addTransformerExclusion(String)}：先打一条「已废弃」的警告，再把名字交给 transformer provider。
+     *
+     * <p>我们没有上游那个 provider（注入引擎不是 {@code IMixinTransformer}），所以这里只**记录**排除项，
+     * 记在 {@code TRANSFORMER_EXCLUSIONS} 里。**已知边界**：这份名单目前没有消费者——「排除」没有真的生效。
+     * 这一条写在类注释与台账里，避免读的人以为它管用。
+     */
+    public void addTransformerExclusion(String exclusion) {
+        if (exclusion != null) {
+            TRANSFORMER_EXCLUSIONS.add(exclusion);
+        }
     }
 
     /** 上游: 跑一遍环境自检。我们这套环境没有需要自检的注册表，所以这是**真的空操作**而不是未实现。 */

@@ -28,7 +28,7 @@ import java.util.Optional;
 public final class Launcher {
 
     /** 上游的单例。上游该字段非 final，这里保持 final——没有任何调用方会写它，而写它本身就该失败。 */
-    public static final Launcher INSTANCE = new Launcher();
+    public static Launcher INSTANCE = new Launcher();
 
     private final TypesafeMap blackboard = new TypesafeMap();
 

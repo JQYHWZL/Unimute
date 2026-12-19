@@ -425,12 +425,12 @@ public final class MixinMerge {
             }
             if (key.indexOf('(') < 0 && isInterface(hostBytes)) {
                 return new Refused(TransformRejectionCode.MERGE_SHADOW_MEMBER_ABSENT,
-                        "我方归位无处落脚：注入点按成员声明者归位到接口 " + hostInternal
+                        "归位无处落脚（加载器侧）：注入点按成员声明者归位到接口 " + hostInternal
                                 + "（PUBLIC|INTERFACE|ABSTRACT），接口只有 static final 常量字段，"
                                 + "@Shadow 的实例字段 " + key + "（声明于 " + tree.declarerOf(key) + "，"
                                 + "合入方 " + mixin.name() + "）没有位置。"
                                 + "这不是模组把 @Shadow 挂错了地方——@Shadow 属于 @Mixin 指定的类，"
-                                + "是我们把注入连同成员一起挪到了只声明了方法的接口上。"
+                                + "是加载器把注入连同成员一起挪到了只声明了方法的接口上。"
                                 + "要修的是把「成员的家」与「方法改写落点」分开：前者永远是 @Mixin 指定的类，"
                                 + "后者才是声明该方法的类型。分开之前这类注入不落地");
             }
@@ -470,8 +470,8 @@ public final class MixinMerge {
         }
         List<InstanceInit> instanceInits = initScan instanceof InitUsable usable ? usable.inits() : List.of();
         ClassWriter writer = new ClassWriter(0);
-        Remap remap = new Remap(hostInternal, methodNames, fieldNames, closure.shadows(), tree.owners(),
-                conformedNames);
+        Remap remap = new Remap(hostInternal, hostIsInterface(hostBytes), methodNames, fieldNames,
+                closure.shadows(), tree.owners(), conformedNames);
         try {
             new ClassReader(hostBytes).accept(new ClassVisitor(Opcodes.ASM9, writer) {
                 /** 被 {@code @Shadow @Mutable} 允许写的那几条字段：摘掉 ACC_FINAL（其余一字不动）。 */
@@ -1905,9 +1905,23 @@ public final class MixinMerge {
         }
     }
 
+    /** 宿主类是不是接口：决定指向宿主自己成员的引用要写成 InterfaceMethodref 还是 Methodref。 */
+    private static boolean hostIsInterface(byte[] hostBytes) {
+        int[] access = {0};
+        new ClassReader(hostBytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public void visit(int version, int flags, String name, String signature, String superName,
+                    String[] interfaces) {
+                access[0] = flags;
+            }
+        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return (access[0] & Opcodes.ACC_INTERFACE) != 0;
+    }
+
     /** 把 Mixin 族的成员引用改写成宿主类的成员引用。 */
-    private record Remap(String hostInternal, Map<String, String> methodNames, Map<String, String> fieldNames,
-            Set<String> shadows, Set<String> owners, Map<String, String> conformed) {
+    private record Remap(String hostInternal, boolean hostIsInterface, Map<String, String> methodNames,
+            Map<String, String> fieldNames, Set<String> shadows, Set<String> owners,
+            Map<String, String> conformed) {
 
         /**
          * 类型名总入口：先看「外来包私有类型的副本」，再把本族自己的类型换成宿主。
@@ -2091,8 +2105,14 @@ public final class MixinMerge {
             String key = name + descriptor;
             boolean own = remap.owners().contains(owner);
             if (own && remap.methodNames().containsKey(key)) {
+                // 宿主是接口时，指向它自己成员的引用必须是 InterfaceMethodref（{@code itf=true}）——即使
+                // 指令是 {@code invokespecial}（Java 9 起接口可以有 private 方法，默认/静态方法里用
+                // {@code invokespecial} 调它正是正确写法）。写死 {@code false} 的后果与
+                // {@code OxidizableMixin} 那次同族：字节里是 Methodref 指向接口成员，JVM 第一次执行就抛
+                // {@code IncompatibleClassChangeError}；我们自己的写回校验也会先按
+                // WRITTEN_BYTECODE_INVALID 拒掉（判据见 WrittenBytecodeVerification#selfCallFamilyMismatch）。
                 super.visitMethodInsn(opcode, remap.hostInternal(), remap.methodName(key, name),
-                        remap.descriptor(descriptor), false);
+                        remap.descriptor(descriptor), remap.hostIsInterface());
                 return;
             }
             if (own && remap.shadows().contains(key)) {

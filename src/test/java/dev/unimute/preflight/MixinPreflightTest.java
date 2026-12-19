@@ -36,7 +36,7 @@ class MixinPreflightTest {
 
         LoadRefusal refusal = assertInstanceOf(MixinPreflight.Result.Refused.class, result).refusals().get(0);
         assertEquals(FailureKind.LOADER_DEFECT, refusal.kind(),
-                "索引没覆盖到那个命名空间，判不了「本版本没有这个类」，举证责任在我们这边");
+                "索引没覆盖到那个命名空间，判不了「本版本没有这个类」，举证责任在加载器侧");
         assertEquals("MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT", refusal.code());
         assertTrue(refusal.detail().contains("MIXIN_TARGET_CLASS_UNRESOLVED"), refusal.detail());
         assertTrue(refusal.detail().contains("coverage=INCOMPLETE"), "理由要带覆盖度证据：" + refusal.detail());

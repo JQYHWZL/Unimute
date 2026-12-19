@@ -567,7 +567,7 @@ public final class InjectionEngine {
         return SHARED.run(mixins, targets, null, mixin -> {
             if (!mixin.boundDeclared()) {
                 throw new IllegalArgumentException("mixin " + mixin.className()
-                        + " 没有给出下界（defaultRequire）：下界缺失与下界为 0 是两个事实——前者是我们的接线错，"
+                        + " 没有给出下界（defaultRequire）：下界缺失与下界为 0 是两个事实——前者是加载器的接线错，"
                         + "后者是上游语义「这条配置不要求任何注入点」。把前者当后者，就是静默少做。"
                         + "逐份入口要求每份配置显式给出，缺了就在这里停下");
             }
@@ -590,7 +590,7 @@ public final class InjectionEngine {
         return SHARED.run(mixins, targets, null, mixin -> {
             if (!mixin.boundDeclared()) {
                 throw new IllegalArgumentException("mixin " + mixin.className()
-                        + " 没有给出下界（defaultRequire）：下界缺失与下界为 0 是两个事实——前者是我们的接线错，"
+                        + " 没有给出下界（defaultRequire）：下界缺失与下界为 0 是两个事实——前者是加载器的接线错，"
                         + "后者是上游语义「这条配置不要求任何注入点」。把前者当后者，就是静默少做。"
                         + "逐份入口要求每份配置显式给出，缺了就在这里停下");
             }
@@ -742,7 +742,7 @@ public final class InjectionEngine {
             boolean rewritten = false;
             for (PlannedArg planned : entry.getValue()) {
                 ClassTransform applied = applyArgPlan(planned, working, argLookup, hosts,
-                        boundOf.applyAsInt(planned.mixinClass()));
+                        boundOf.applyAsInt(planned.mixinClass()), targets.types());
                 classLedger.addAll(applied.ledger());
                 if (applied.bytes() != null) {
                     working = applied.bytes();
@@ -776,16 +776,26 @@ public final class InjectionEngine {
         }
 
         Map<String, byte[]> transformed = new TreeMap<>(carried);
+        // 一个类**一次**应用它全部的计划：计划期合并（InjectionMerge）与落点裁定（LandingArbitration）都在
+        // `transformClass` 内，它们的输入必须是「这个类上的全部计划」。按声明源拆成多次调用，等于把裁定
+        // 拆成「每次只有一家」——同一条 INVOKE 被第一家改写之后，第二家再来定位必然零匹配，于是
+        // 「两段相同代码合并」「两段不同代码冲突」这两类判据再也产不出来（台账上只剩
+        // AT_TARGET_ABSENT_IN_METHOD，看起来像模组写错了）。
+        //
+        // 校验也不在这里逐源做：下面有整套「先验原字节、再验输出字节」的流水（brokenInput / broken），
+        // 它会按证据把台账行改写成 INJECT_INPUT_BYTECODE_INVALID 或 INJECT_OUTPUT_BYTECODE_INVALID。
+        // 在这里抢先把一个「输出不过」的类从 transformed 里摘掉，会让输入校验看不到它的原字节，
+        // 于是「输入本来就栈不平」被改判成「我们改坏了字节」——那是把责任推给加载器。
         for (Map.Entry<String, List<InjectionPlan>> entry : injectPlansByClass.entrySet()) {
+            byte[] current = transformed.getOrDefault(entry.getKey(), hosts.get(entry.getKey()));
             ClassTransform outcome = transformClass(
-                    entry.getKey(), entry.getValue(),
-                    carried.getOrDefault(entry.getKey(), hosts.get(entry.getKey())),
+                    entry.getKey(), entry.getValue(), current,
                     handlers, mixinBytes, optionalMixins, hosts, targets.translation(), targets.types(),
                     defaultRequireOf, mergedPairs, mergedByArgs, landingChoices, landingSink, conform);
             ledger.addAll(outcome.ledger());
-            if (outcome.bytes() != null) {
-                transformed.put(entry.getKey(), outcome.bytes());
-            }
+            // 这一类的计划一条都没落成时 `bytes()` 为空——台账里已有逐条的 REFUSED/LOCATED 行说明原因，
+            // 字节保持原样。用 Optional 链表达「没有产出」，不写成 `if (bytes == null) continue;`。
+            Optional.ofNullable(outcome.bytes()).ifPresent(bytes -> transformed.put(entry.getKey(), bytes));
         }
 
         // 接口 Mixin / 只声明接口的 Mixin：它们不产生任何注入计划，但上游语义要求把混入类自己声明的父接口
@@ -891,8 +901,8 @@ public final class InjectionEngine {
             return entry;
         }
         return entry.withStatus(Status.REFUSED, LedgerCodes.INJECT_INPUT_BYTECODE_INVALID,
-                "目标类 " + entry.targetClass() + " 的原始字节本身就通不过校验器，不是我们的改写写坏的："
-                        + "这份类在交给 JVM 之前就装不上，我们在这个类上的改写被丢弃、类保持原样；"
+                "目标类 " + entry.targetClass() + " 的原始字节本身就通不过校验器，不是加载器的改写写坏的："
+                        + "这份类在交给 JVM 之前就装不上，加载器在这个类上的改写被丢弃、类保持原样；"
                         + "要改的是制品自己的字节。校验器原文：" + failure.describe());
     }
 
@@ -994,8 +1004,21 @@ public final class InjectionEngine {
                 at.opcode(), at.constant()));
     }
 
-    /** {@code L<owner>;<name><descriptor>}（字段用 {@code :<descriptor>}）：只翻 owner 与 name，描述符原样。 */
-    private static Optional<String> translateTargetLiteral(String literal, TargetNameTranslation translation,
+    /**
+     * {@code L<owner>;<name><descriptor>}（字段用 {@code :<descriptor>}）：只翻 owner 与 name，描述符原样。
+     *
+     * <p><b>名字与描述符的切分只走 {@link MemberSelectorText} 这一处实现</b>。这里曾经自己切了一刀：
+     * 先找 {@code '('}、找不到再把 {@code ':'} 的位置当切点，然后用 {@code rest.substring(split)} 取描述符——
+     * 字段形态的冒号因此被留在描述符里（{@code :Z}、{@code :Lnet/minecraft/class_293;}）。那串冒号开头的
+     * 字串进了 {@code HostNameMappings#remapDescriptor}，由 ASM 的 {@code Type.getType} 抛
+     * {@code IllegalArgumentException: Invalid descriptor: :…}，一路翻成装载层的 {@code INTERNAL_DEFECT}。
+     * 现在整条尾巴交给同一个解析器，字段分支按 {@code MemberSelectorText#selectorOf} 拼回去（冒号由它重新加，
+     * 不在描述符里）。
+     *
+     * <p>包可见是为了让用例能只拿「字面量形态」当唯一变量：任何一条 {@code Lowner;name:desc} 的字面量都不许
+     * 产出冒号开头的描述符，这条判据在这层验比在装载层看崩溃便宜得多。
+     */
+    static Optional<String> translateTargetLiteral(String literal, TargetNameTranslation translation,
             String mixinInternal) {
         int ld = literal.indexOf('L');
         int semi = ld < 0 ? -1 : literal.indexOf(';', ld);
@@ -1003,15 +1026,15 @@ public final class InjectionEngine {
             return Optional.empty();
         }
         String owner = literal.substring(ld + 1, semi);
-        String rest = literal.substring(semi + 1);
-        int paren = rest.indexOf('(');
-        int colon = rest.indexOf(':');
-        int split = paren >= 0 ? paren : colon;
-        if (split <= 0) {
-            return Optional.empty();
-        }
-        String name = rest.substring(0, split);
-        String descriptor = rest.substring(split);
+        return MemberSelectorText.parse(literal.substring(semi + 1))
+                .flatMap(tail -> retargetLiteral(literal, ld, owner, tail, translation, mixinInternal));
+    }
+
+    /** {@link #translateTargetLiteral} 的第二段：拆开之后按宿主命名空间重写 owner 与 name，描述符原样接回。 */
+    private static Optional<String> retargetLiteral(String literal, int ownerStart, String owner,
+            MemberSelectorText tail, TargetNameTranslation translation, String mixinInternal) {
+        String name = tail.name();
+        String descriptor = tail.descriptor();
         String translatedOwner = switch (translation.translate(owner)) {
             case TargetNameTranslation.Outcome.Translated mapped -> mapped.internalName();
             case TargetNameTranslation.Outcome.ModOwnClass own -> own.internalName();
@@ -1024,7 +1047,8 @@ public final class InjectionEngine {
         String translatedName = translation
                 .translateMemberName(mixinInternal, translatedOwner, name, descriptor)
                 .orElse(name);
-        return Optional.of(literal.substring(0, ld) + "L" + translatedOwner + ";" + translatedName + descriptor);
+        return Optional.of(literal.substring(0, ownerStart) + "L" + translatedOwner + ";"
+                + MemberSelectorText.selectorOf(translatedName, descriptor));
     }
 
     private void parseMixin(
@@ -1643,7 +1667,7 @@ public final class InjectionEngine {
                         new TransformRejection(TransformRejectionCode.MODIFY_VALUE_UNIMPLEMENTED,
                                 plan.targetClass(), plan.selector(), plan.handler(),
                                 "MixinExtras 的改返回值两族（@ModifyExpressionValue / @ModifyReturnValue）"
-                                        + "变换尚未实现：这是我们没做到，不是模组写错了")));
+                                        + "变换尚未实现：这是加载器没做到，不是模组写错了")));
                 default -> InjectTransform.apply(current, List.of(plan), lookup, classTable);
             };
             int defaultRequire = defaultRequireOf.applyAsInt(plan);
@@ -1816,7 +1840,10 @@ public final class InjectionEngine {
         if (require.isPresent()) {
             return "ANNOTATION";
         }
-        if (!expect.isEmpty()) {
+        // 与 CountRequirement.bounds 同一条判据：expect < 0 是「没写」（上游缺省 -1），下界来自配置。
+        // 两处各写一条，就会印出「数字来自配置、来源写成 EXPECT」的自相矛盾行——而这一行正是
+        // 有人要相信我们那句「是模组的计数写错了」时唯一的依据。
+        if (!expect.isEmpty() && expect.getAsInt() >= 0) {
             return "EXPECT";
         }
         return "CONFIG(default=" + defaultRequire + ")";
@@ -2284,7 +2311,7 @@ public final class InjectionEngine {
      */
     private ClassTransform applyArgPlan(
             PlannedArg planned, byte[] host, HandlerLookup handlers, Map<String, byte[]> classTable,
-            int defaultRequire) {
+            int defaultRequire, TypeAssignability types) {
         ArgPlan plan = planned.plan();
         if (isIndexSkeleton(host)) {
             return new ClassTransform(null, List.of(new LedgerEntry(planned.mixinClass(), plan.annotation(),
@@ -2317,7 +2344,7 @@ public final class InjectionEngine {
         }
         ArgResolveResult resolved = argResolver.resolve(plan, host);
         List<ArgPoint> points = ((ArgResolveResult.Resolved) resolved).points();
-        TransformResult result = ArgTransform.apply(host, plan, points, handler.get(), classTable);
+        TransformResult result = ArgTransform.apply(host, plan, points, handler.get(), classTable, types);
         if (result instanceof TransformResult.Transformed transformed) {
             // 落地的最后一道闸是**两族共用**的计数判决：注解上的 require/expect、配置级的 defaultRequire、
             // 以及 allow 上限，全部走 countViolation 那一份 countBounds。此前这里只核 allow，
@@ -2507,7 +2534,7 @@ public final class InjectionEngine {
             ledger.add(refused(plan, LedgerCodes.MEMBER_PROJECTION_UNAVAILABLE,
                     "成员选择器 " + plan.targetSelector() + " 是 SRG 名，而宿主索引用的是另一套名字；"
                             + "成员级投影没有给出对照，因此没法定这个成员在宿主里存不存在。"
-                            + "这不属于模组缺陷：是我们没把这张对照表接到注入路径上"));
+                            + "这不属于模组缺陷：是加载器没把这张对照表接到注入路径上"));
             return List.of();
         }
         return List.of(plan);
