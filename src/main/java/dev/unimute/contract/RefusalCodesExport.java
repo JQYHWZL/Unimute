@@ -94,6 +94,11 @@ public final class RefusalCodesExport {
         if (dev.unimute.failure.HostCodes.isRegistered(code)) {
             return "crash";
         }
+        // 「既在标签表里、又是台账码」的码按标签族导出（带归属方与条款）：台账记的是这次具体放弃了哪一条，
+        // 标签说的是我们没做到什么——同一件事的两面，产出面只给它一条记录，归属那一面优先。
+        if (CodeLabels.of(code).isPresent()) {
+            return "refusal";
+        }
         if (LedgerCodes.isLedgerCode(code)) {
             return "ledger";
         }
