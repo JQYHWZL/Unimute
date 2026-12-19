@@ -16,9 +16,12 @@ import java.util.TreeSet;
  *
  * <h2>成员按名字匹配，不带描述符</h2>
  *
- * <p>access widener 的成员目标本来就不带描述符（{@code accessible field net.minecraft.Foo#bar}）。
- * 一个名字命中多个重载时放宽的是**全部**重载——这与 Fabric 的行为一致，不是我们的宽松；要收紧就必须改
- * 文件格式，而那不是我们定义的格式。
+ * <p>放宽的语义按**名字**：一个名字命中多个重载时放宽的是**全部**重载——这与 Fabric 的行为一致，
+ * 不是我们的宽松；要收紧就必须改文件格式，而那不是我们定义的格式。
+ *
+ * <p>但**目标文本里带描述符**：AW 文件的成员行有第四、五段（{@code field/method <owner> <name> <descriptor>}），
+ * 转换器把两段直接接到 {@code #} 后面。所以这里记录前必须把描述符切掉（{@link #memberNameOf}）——
+ * 不切的话记录的是整串、问的是裸名，这条判据**永远命中不了**，而它看起来完全正常。
  *
  * <h2>两条不做的</h2>
  *
@@ -117,7 +120,7 @@ public final class AccessWidenerView {
             classesByModifier.add(classKey(declaration.modifier(), owner));
             return;
         }
-        String memberName = target.substring(hash + 1).trim();
+        String memberName = memberNameOf(target.substring(hash + 1).trim(), target);
         if (memberName.isEmpty()) {
             throw new IllegalArgumentException("access widener 目标 '" + target + "' 的成员名为空");
         }
@@ -126,6 +129,94 @@ public final class AccessWidenerView {
                     + "但声明的是 CLASS；成员目标必须写 METHOD 或 FIELD");
         }
         membersByModifier.add(memberKey(declaration.modifier(), declaration.kind(), owner, memberName));
+    }
+
+    /**
+     * 从 {@code #} 之后那段里取出**成员名**，把描述符切掉。
+     *
+     * <p>为什么必须切：IR 里的目标写作 {@code owner#name+descriptor}（转换器把 AW 文件第三、四段直接接起来，
+     * 例如 {@code class_265#field_1401Lnet/minecraft/class_251;}）。而这里的判定按**名字**匹配、不带描述符
+     * ——Fabric 的 AW 语义就是一个名字命中全部重载。两处写法不一致时，这条判据会**永远查到空**：
+     * 记录的是带描述符的整串、问的是裸名，于是 {@code WIDENED} 一档从来产不出来，而"放宽写入没生效"
+     * 与"生效了但这条本来就可访问"在报表上长得一样。这正是本类最容易被读成"已实现"的那种错。
+     *
+     * <p>切法按三种真实形态来，不做启发式猜测：
+     *
+     * <ol>
+     *   <li>含 {@code (}：方法描述符在括号处开始，取前面的名字；</li>
+     *   <li>含 {@code :}：{@code name:descriptor} 这种带分隔符的写法，取冒号前的名字；</li>
+     *   <li>既没有括号也没有冒号：整串是「标识符 + 描述符」的直接拼接。此时按 JVM 描述符文法枚举**所有**
+     *       使得「前缀是合法标识符、后缀是完整描述符」的切点，只有在**恰好一个**切点时才切——
+     *       多于一个说明这个词有两种读法，那时不猜（保留整串，这条声明就匹配不到任何成员，
+     *       结局是"没放宽"，方向安全）。</li>
+     * </ol>
+     */
+    private static String memberNameOf(String memberText, String target) {
+        int paren = memberText.indexOf('(');
+        if (paren >= 0) {
+            return memberText.substring(0, paren);
+        }
+        int colon = memberText.indexOf(':');
+        if (colon >= 0) {
+            return memberText.substring(0, colon);
+        }
+        int split = -1;
+        for (int index = 1; index <= memberText.length(); index++) {
+            if (!isIdentifier(memberText.substring(0, index)) || !isDescriptor(memberText.substring(index))) {
+                continue;
+            }
+            if (split >= 0) {
+                // 两个切点都成立：这个词有两种读法。保留整串（见上面第 3 条），不替模组挑一个。
+                return memberText;
+            }
+            split = index;
+        }
+        return split > 0 ? memberText.substring(0, split) : memberText;
+    }
+
+    private static boolean isIdentifier(String text) {
+        if (text.isEmpty()) {
+            return false;
+        }
+        for (int index = 0; index < text.length(); index++) {
+            char character = text.charAt(index);
+            boolean first = index == 0;
+            boolean legal = Character.isJavaIdentifierPart(character)
+                    && character != '$'
+                    && character != '['
+                    && character != ']'
+                    && character != '/'
+                    && character != ';'
+                    && character != '|'
+                    && (first ? Character.isJavaIdentifierStart(character) : true);
+            if (!legal) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** JVM 字段描述符文法：{@code [* (B|C|D|F|I|J|S|Z|L…;)}，必须整段吃满。 */
+    private static boolean isDescriptor(String text) {
+        if (text.isEmpty()) {
+            return false;
+        }
+        int index = 0;
+        while (index < text.length() && text.charAt(index) == '[') {
+            index++;
+        }
+        if (index >= text.length()) {
+            return false;
+        }
+        char base = text.charAt(index);
+        if ("BCDFIJSZ".indexOf(base) >= 0) {
+            return index + 1 == text.length();
+        }
+        if (base == 'L') {
+            int end = text.indexOf(';', index);
+            return end == text.length() - 1 && end > index + 1 && text.substring(index + 1, end).indexOf('/') >= 0;
+        }
+        return false;
     }
 
     private static String classKey(UmIr.AccessModifier modifier, String owner) {

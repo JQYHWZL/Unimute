@@ -676,7 +676,6 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         }
     }
 
-    /** 当前生成器类的 sha256（给自证核对用，不许另存一份常量）。 */
     /**
      * 解析之后再判一次访问：这条目标能不能碰。
      *
@@ -687,12 +686,41 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <p>WIDENED 这一档是给 L4 的 NOT_ACCESSIBLE 复核用的：它证明「这条拒绝在 AW 生效后不成立」。
      */
     public Optional<HostMemberAccess.AccessDecision> accessOf(String targetClass, String member) {
+        return accessOf(targetClass, member, accessWideners);
+    }
+
+    /**
+     * 带**这一份模组的**访问放宽声明判一次访问。
+     *
+     * <p>为什么要这个重载：{@link AccessWidenerView#of(List)} 曾被写成「只由用例调用」——注册表的十个
+     * 构造点全都传 {@code AccessWidenerView.empty()}，于是 {@code WIDENED} 这一档**从未产出过**，
+     * 而「AW 没生效」与「AW 生效了」在报表上是同一行。判定档的输入必须由调用方把它手上那份声明直接交进来，
+     * 而不是先在外面拼一个视图再交进来：多一步转换，就多一处「谁都没做」。
+     *
+     * <p>语义边界：声明里的目标按**名字**匹配、不带描述符（Fabric 的 AW 文件本来就不写描述符），
+     * 一个名字命中多个重载时放宽的是全部重载——这是上游行为，不是我们放宽的判据。
+     *
+     * @param declarations 这份模组的 {@code accessWideners}；没有就传空列表，**不许传 null**
+     */
+    public Optional<HostMemberAccess.AccessDecision> accessOf(
+            String targetClass, String member, List<dev.unimute.ir.UmIr.AccessWidener> declarations) {
+        Objects.requireNonNull(declarations, "accessWidener 声明不得为空（没有就传空列表）");
+        return accessOf(targetClass, member, AccessWidenerView.of(declarations));
+    }
+
+    /**
+     * 同一个判定的视图入口：视图已经建好时（一次加载建一份）走这条，别按条重建。
+     *
+     * @param wideners 本次判定要用的放宽视图；没有 AW 时传 {@link AccessWidenerView#empty()}
+     */
+    private Optional<HostMemberAccess.AccessDecision> accessOf(
+            String targetClass, String member, AccessWidenerView wideners) {
+        Objects.requireNonNull(wideners, "访问放宽视图不得为空（没有就传 empty()）");
         Resolution resolution = resolve(targetClass, member);
-        if (resolution instanceof Resolution.Resolved resolved) {
-            return Optional.of(
-                    HostMemberAccess.decide(index, accessWideners, resolved.declaredBy(), resolved.member()));
+        if (!(resolution instanceof Resolution.Resolved resolved)) {
+            return Optional.empty();
         }
-        return Optional.empty();
+        return Optional.of(HostMemberAccess.decide(index, wideners, resolved.declaredBy(), resolved.member()));
     }
 
     /** 这份注册表带的访问放宽视图；没有 AW 时是空视图。 */
