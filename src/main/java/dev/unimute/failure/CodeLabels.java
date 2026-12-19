@@ -1296,6 +1296,22 @@ public final class CodeLabels {
                 "debt=<待分配>；模组作者无需改动。修好后这一件会自动恢复。",
                 "CLS-022"));
 
+        // 启动失败页上的两枚真实产品码：它们不走 Refusals.refuse，而是直接印在失败窗口上
+        // （`HostCodes.GAME_MAIN_THREW` 由 GameCrashReport 呈现，`BootCode.MAPPINGS_UNREADABLE` 由 BootRefusal 拒）。
+        // 之前没登记 → 玩家看到的是「未登记」降级。归属都是加载器侧：
+        //   GAME_MAIN_THREW —— 我们没把游戏拉起来，首帧还没归因到具体模组之前，责任在我们这边的启动链；
+        //   MAPPINGS_UNREADABLE —— 指定了映射文件却读不到，是我们自己的素材问题（玩家没提供它）。
+        register(map, new Label(
+                HostCodes.GAME_MAIN_THREW, Owner.LOADER_DEFECT,
+                "游戏主类的第一步抛了异常，这次启动停在这里；报告里带着首帧与崩溃记录。",
+                "先把游戏目录里的崩溃报告与启动报告交给加载器维护者；首帧如果指向某个模组，再去核对那件模组。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.MAPPINGS_UNREADABLE.name(), Owner.LOADER_DEFECT,
+                "命令行指定的映射表读不到，这次没有启动；这不是模组的问题，是这次安装里的映射素材不齐或指错了位置。",
+                "模组作者无需改动。核对命令行给的映射文件路径是否指向存在且可读的文件，或换回随发行包自带的那一份。",
+                "CLS-004"));
+
         return Collections.unmodifiableMap(map);
     }
 
