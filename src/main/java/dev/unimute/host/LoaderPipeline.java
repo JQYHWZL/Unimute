@@ -1230,6 +1230,13 @@ public final class LoaderPipeline {
                         .orElseThrow(() -> new IllegalStateException(
                                 "Unreadable 必须产出拒绝记录: " + jar.fileName()))));
             }
+            case LoaderClaims.CorruptClassBytes corrupt -> {
+                // 制品里一条类字节坏了（MOD_ARCHIVE_UNREADABLE）：同样是制品侧的问题，同样只由
+                // refusalFor 产出理由——两句一样的话写两处，迟早有一处先改。
+                return new Stage.Refused(List.of(LoaderClaims.refusalFor(jar, corrupt)
+                        .orElseThrow(() -> new IllegalStateException(
+                                "CorruptClassBytes 必须产出拒绝记录: " + jar.fileName()))));
+            }
             case LoaderClaims.Unsubstantiated unsubstantiated -> {
                 return new Stage.Refused(List.of(refuseMissingMetadata(jar, unsubstantiated.detail())));
             }
