@@ -17,7 +17,7 @@
 | `SC008` | 同一个「记码 + 印一行」的失败汇出现第二个名字（别名就是第二个入口，重写时必然分叉） | `CLS-002` | `src/test/java/dev/unimute/check/StaticCheckSecondSinkNameTest.java` |
 | `SC009` | 已登记的诊断码在 `HostCodes` 之外还有第二份同值字面量定义：`static final String X = "已登记码值"` 的任何副本都报，两处定义迟早分出两个字面值，按码聚合的报表对不上 | `CLS-030` | `src/test/java/dev/unimute/check/HostCodeDuplicateConstantTest.java` |
 | `SC010` | 本包裸名引用了另一个包的类：**本包存在同名类型且本文件确实 import 了另一个包的同名类型** 才报（import 被同包类静默盖住）；有 import 但本包无同名 / 写全限定名 / 垫片包一律不判 | `CLS-002` | `src/test/resources/staticcheck/sc010/violating/BareUse.java` |
-| `SC011` | 产品匹配路径里出现语料里的模组 id / 模组名字面量：判定只按宿主形状；唯一合法形态是带来源指纹的数据表 `dev/unimute/plan/ModIdentityBranch.java` | `CLS-014` | `src/test/resources/staticcheck/sc011/violating/IdentityBranchViolation.java` |
+| `SC011` | 产品匹配路径里出现语料里的模组 id / 模组名字面量：判定只按宿主形状；唯一合法形态是带来源指纹的数据表 `dev/unimute/plan/ModIdentityBranch.java` | `CLS-033` | `src/test/resources/staticcheck/sc011/violating/IdentityBranchViolation.java` |
 
 第一轮声明的两个缺口里，`Objects.isNull/nonNull` 与 `Optional` 空值守卫在第二轮补上（SC005 / SC006），
 各自的命中样本、合规样本与范围边界样本都在 `src/test/resources/staticcheck/gap/` 下，由
@@ -345,11 +345,11 @@ new Entry(modId, artifact, artifactSha256, evidence)
 `@ExplicitAbstain` 对 SC011 **无效**：身份分支要么有证据，要么没有，弃权标注本身不是证据。
 这条可以单独验（`ModIdentityLiteralTest#abstainAnnotationDoesNotSilenceIt`）。
 
-### 条款绑定与后续
+### 条款绑定
 
-SC011 绑定 `CLS-014`（静态检查无排除名单）。它守的是同一条性质：这条规则没有排除文件、没有行内关闭注释，
-只有一种合法写法。**待 `主` 裁决**：项目还没有一条专讲「判定只按宿主形状」的条款，建议新增一条并把
-SC011 的 `enforcedBy` 挂上去（`contracts/**` 只有 `主` 能改）。
+SC011 绑定 `CLS-033`（判定只按宿主形状与证据，不按模组身份），条款里同时挂了本规则的四个用例。
+它与 `CLS-014`（静态检查无排除名单）是两条不同性质的判据：前者说「判据只能用宿主形状」，
+后者说「闸门不许有排除名单」；把它们塞进同一条会让人以为身份分支可以靠豁免清单解决。
 
 ### 样本
 

@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.440",
+  "frozenVersion" : "1.2.441",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "合入 origin/main（07471d8c3）后整树重算：新增 0 项、变更 2 项、移除 0 项。两处变更来自 main 上的两笔：src/main/java/dev/unimute/contract/RefusalCodesExport.java（9f2370da8：按定义为空归属的码单列成 deliberatelyOwnerless）与 src/main/java/dev/unimute/contract/TestFreezeSurface.java（bb094939c：withoutPackage 收成包内可见），它们在 main 上一次重算（391ba5b40，锚在 963fcc2e5）之后才落盘，本分支的清单也没见过它们；冻结件按主导者裁定取本分支这一版（最新整树重算，链只追加），合入后必须在同一棵树上再算一次才对得上。机器可读产物已由 freezeCodegen 重出。受影响条款：CLS-005（拒绝码导出与码表登记的一致性）。",
-    "added" : [ ],
-    "changed" : [ "src/main/java/dev/unimute/contract/RefusalCodesExport.java（a3dfb822129a169db7c9ff69be34fe7a216284b8420afa284526abd0fe9fb382 → b25a8e742aeda2e6ba0e6c3736392ebdbf513c1fa7f591a0c9c5672e69570314）", "src/main/java/dev/unimute/contract/TestFreezeSurface.java（4e8884606e1453f7a9dcb173189f2f357e2bc8f3181335498079e4a8d722d8fc → e04a946a3acd1f0be9e8a6e49af56e6f406e7df6116f89381161ee1f64e43933）" ],
+    "reason" : "新增契约条款 CLS-033（判定只按宿主形状与证据，不按模组身份）：新增 6 项、变更 1 项、移除 0 项；真实路径 contracts/clauses.json",
+    "added" : [ "src/test/java/dev/unimute/check/ModIdentityLiteralTest.java", "src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java", "src/test/resources/staticcheck/sc011/abstain/AbstainedIdentityBranch.java", "src/test/resources/staticcheck/sc011/table-bad/src/main/java/dev/unimute/plan/ModIdentityBranch.java", "src/test/resources/staticcheck/sc011/table/src/main/java/dev/unimute/plan/ModIdentityBranch.java", "src/test/resources/staticcheck/sc011/violating/IdentityBranchViolation.java" ],
+    "changed" : [ "contracts/clauses.json（e29c505c51a856f3de8cfb4ea2e414603d63551cc88a43a6b74bdc8096dfe61e → d00bbeaa4e26df3f5ec6dd8d239a6b23ed7c898e87135502a0f00b1176ea8e38）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2113,6 +2113,11 @@
     "added" : [ ],
     "changed" : [ "src/main/java/dev/unimute/contract/RefusalCodesExport.java（a3dfb822129a169db7c9ff69be34fe7a216284b8420afa284526abd0fe9fb382 → b25a8e742aeda2e6ba0e6c3736392ebdbf513c1fa7f591a0c9c5672e69570314）", "src/main/java/dev/unimute/contract/TestFreezeSurface.java（4e8884606e1453f7a9dcb173189f2f357e2bc8f3181335498079e4a8d722d8fc → e04a946a3acd1f0be9e8a6e49af56e6f406e7df6116f89381161ee1f64e43933）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增契约条款 CLS-033（判定只按宿主形状与证据，不按模组身份）：新增 6 项、变更 1 项、移除 0 项；真实路径 contracts/clauses.json",
+    "added" : [ "src/test/java/dev/unimute/check/ModIdentityLiteralTest.java", "src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java", "src/test/resources/staticcheck/sc011/abstain/AbstainedIdentityBranch.java", "src/test/resources/staticcheck/sc011/table-bad/src/main/java/dev/unimute/plan/ModIdentityBranch.java", "src/test/resources/staticcheck/sc011/table/src/main/java/dev/unimute/plan/ModIdentityBranch.java", "src/test/resources/staticcheck/sc011/violating/IdentityBranchViolation.java" ],
+    "changed" : [ "contracts/clauses.json（e29c505c51a856f3de8cfb4ea2e414603d63551cc88a43a6b74bdc8096dfe61e → d00bbeaa4e26df3f5ec6dd8d239a6b23ed7c898e87135502a0f00b1176ea8e38）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2188,6 +2193,7 @@
     "src/test/java/dev/unimute/check/CrossPackageBareNameTest.java" : [ "aPackageWithoutItsOwnSameNamedTypeIsNeverReported", "bareNameWithASameNamedTypeInTheSamePackageIsReported", "importFullyQualifiedNameAndShimPackagesAreNeverReported" ],
     "src/test/java/dev/unimute/check/GapRulesTest.java" : [ "compliantGuardsProduceNoFindings", "count", "existingViolationFixtureGainsNoNewFindings", "gapFindingsAreOrderedByFileLineAndColumn", "gapFindingsPointAtTheGuardCondition", "gapViolationsHitExactlyTheMarkedLines", "newRulesAreBoundToTheSilentDegradationClause", "nonOptionalReceiversAreOutOfScope", "sourceLine" ],
     "src/test/java/dev/unimute/check/HostCodeDuplicateConstantTest.java" : [ "aCopyOfARegisteredCodeOutsideHostCodesIsReported", "anInterfaceConstantIsAConstantEvenWithoutModifiers", "ask", "constantsOfOtherValuesAreNotReported", "describe", "theRegistryItselfMayDeclareItsOwnCodes", "theSameValueOutsideAStaticFinalConstantIsOutOfScope" ],
+    "src/test/java/dev/unimute/check/ModIdentityLiteralTest.java" : [ "abstainAnnotationDoesNotSilenceIt", "fingerprintedTableEntryIsAccepted", "identityLiteralInAMatchPositionIsReported", "tableEntryWithoutFingerprintIsReported", "vocabularyIsTheCorpusAndNotAnEmptyList" ],
     "src/test/java/dev/unimute/check/RecordGapSinkTest.java" : [ "aCatchThatRecordsNothingIsStillReported", "qualifiedAndBareRecordGapBothCountAsReporting" ],
     "src/test/java/dev/unimute/check/SealedFailureBranchTest.java" : [ "compliantSealedSwitchesProduceNoFindings", "constantFallbackIsReportedOnTheCaseLine", "count", "existingViolationFixtureGainsNoNewFindings", "missingCoverageIsReportedAsLeavesNotIntermediateNodes", "mixedFallbackOfFieldAccessAndBareCallIsReported", "nestedSealedLeafCoverageIsExhaustive", "outOfScopeSelectorsAreNotJudged", "parentTypeFallbackCountsAsCoveringEveryPermittedSubtype", "ruleIsBoundToTheSealedConsumptionClause", "scanningTheWholeGapDirectoryYieldsTheSameFindingsAsEachFileAlone", "sealedFindingsAreOrderedByLine", "sealedFindingsPointAtSwitchOrCaseLine", "sealedViolationsHitExactlyTheMarkedLines", "sourceLine", "wholeTableConstantsAreNotPlaceholderFallbacks" ],
     "src/test/java/dev/unimute/check/SealedQualifiedLabelTest.java" : [ "count", "droppingOneQualifiedBranchStillTripsAndNamesTheDroppedType", "first", "judge", "qualifiedNestedLabelsCoveringEveryBranchAreClean", "second" ],
@@ -2364,6 +2370,7 @@
     "src/test/java/dev/unimute/failure/CodeLabelRequireTest.java" : [ "codeStringEntryStaysUsableWhenOwnerIsEmpty", "consistentAttributionPasses", "emptyOwnerIsNotCrossCheckedButStillSpeaksBothTiers", "emptyOwnerRendersUnderEveryTier", "emptyOwnerSetIsExactlyTheAllowlist", "mismatchedAttributionIsRefusedWithBothValues", "missingAttributionIsRefusedInsteadOfGuessed", "ownerOfIsTotalForEveryAttributionShape", "refusalEntryLandsInItsZoneFromTheProductionPointEvidence", "summariseRefusesEmptyItems", "zoneOfIsInjectiveOverEveryOwner" ],
     "src/test/java/dev/unimute/failure/CodeTableProvisionalSectionTest.java" : [ "aTreeWithoutTheProvisionalCodeSeesNoProvisionalEntryAndNoViolation", "blankFieldsOrAnUnregisteredCodeAreViolations", "declareSchemaUnsupportedIsProvisionalWithBothFieldsFilled", "theRunningReportListsItSeparatelyFromTheThreeFindings" ],
     "src/test/java/dev/unimute/failure/CodeTableReconciliationTest.java" : [ "code", "detectsAllThreeKindsOfDriftOnAFixtureTree", "emit", "eventCodeInsideRefusalTableIsAViolation", "gap", "refusal", "registeredCodeWithoutConstantIsAViolation", "repositoryTreeKeepsTheThreeTablesInShape", "write" ],
+    "src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java" : [ "censusCountsPiecesAndRatios", "emptyInputIsNotAZeroRatio", "gapsAreOurDebtEvenWhenTheArtifactAlsoCarriesAModDefect", "insufficientEvidenceIsOurDebtAndIsCounted", "threeArtifactsLandInThreeBuckets" ],
     "src/test/java/dev/unimute/failure/EventCodesTest.java" : [ "eventCodesAreNotCapabilityGaps", "eventCodesAreNotRefusalCodes", "eventCodesAreStableAndListedOnce" ],
     "src/test/java/dev/unimute/failure/FailureTrichotomyTest.java" : [ "conflictClaimWithoutWitnessDegradesToLoaderDefect", "kindIsBoundToOneEvidenceForm", "loaderDefectWhenInjectionTargetIsMissing", "modConflictWhenTwoIndividuallyValidModsClaimSameExclusiveSlot", "modDefectWhenSingleArtifactViolatesPlatformSpec", "refusalRejectsBlankReasonAndUnknownClause", "singleModConflictSetIsNotAConflict", "unprovenAttributionDefaultsToLoaderDefect", "unresolvedAttributionWhenCoverageIsComplete" ],
     "src/test/java/dev/unimute/failure/HostCodesTest.java" : [ "everyRegisteredCodeHasAProducingSite", "noHostSideCodeIsProducedWithoutBeingRegistered", "unknownCodesAreNotGuessed" ],
@@ -3012,7 +3019,7 @@
     "sha256" : "a7ac1b38b885402cc175547515dfb74ac1de0c2a79de59c0bd5a58bfb0f61e36"
   }, {
     "path" : "contracts/clauses.json",
-    "sha256" : "e29c505c51a856f3de8cfb4ea2e414603d63551cc88a43a6b74bdc8096dfe61e"
+    "sha256" : "d00bbeaa4e26df3f5ec6dd8d239a6b23ed7c898e87135502a0f00b1176ea8e38"
   }, {
     "path" : "contracts/compat.json",
     "sha256" : "1d1a24567c8541d49ddd9228f63390e15d841dada13f83a1fe2bd7499d556ffd"
@@ -3236,6 +3243,9 @@
     "path" : "src/test/java/dev/unimute/check/HostCodeDuplicateConstantTest.java",
     "sha256" : "138b340650461c8bee57b6b55b60dae6e8c1866a43b026e72fe789a0ef74327f"
   }, {
+    "path" : "src/test/java/dev/unimute/check/ModIdentityLiteralTest.java",
+    "sha256" : "003c2d4970fb423f0be8e306cd37d4bdd23a5368e1df7f7b62ab1badd462e489"
+  }, {
     "path" : "src/test/java/dev/unimute/check/RecordGapSinkTest.java",
     "sha256" : "929a30887fd4179bdb6a955de1272e49ff52867b8070433d133d9b488c4ed61d"
   }, {
@@ -3370,6 +3380,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/failure/CodeTableReconciliationTest.java",
     "sha256" : "172b5b965689461b6feb8910ad1f2c9bfe25ef6625b9a79571f91e7bc212e85d"
+  }, {
+    "path" : "src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java",
+    "sha256" : "a43da4a8d931f5f70dc83c4e83e48693847cdb614664859f093a4d416b3172be"
   }, {
     "path" : "src/test/java/dev/unimute/failure/EventCodesTest.java",
     "sha256" : "7c994279f56fefd217b49f40c60851df2da8fcb31e9a4e6caf001219b71b03e2"
@@ -3616,6 +3629,18 @@
   }, {
     "path" : "src/test/resources/staticcheck/sc010/violating/SelfOnly.java",
     "sha256" : "d6f50be8be6254755aa672a2aefd420916f49f5917391f7b736a3e4a5fa29cf8"
+  }, {
+    "path" : "src/test/resources/staticcheck/sc011/abstain/AbstainedIdentityBranch.java",
+    "sha256" : "225da4bd5d31d6b8bcaa2a37eb17f6bf94d876a4463b2756172960ae74e25d08"
+  }, {
+    "path" : "src/test/resources/staticcheck/sc011/table-bad/src/main/java/dev/unimute/plan/ModIdentityBranch.java",
+    "sha256" : "e640ddfb892c41ac0fae21408c61c240b7a6f2e3ff421af1a96a25f3c3169c6b"
+  }, {
+    "path" : "src/test/resources/staticcheck/sc011/table/src/main/java/dev/unimute/plan/ModIdentityBranch.java",
+    "sha256" : "9e80d76928f5c2c46816194984762af3990a3c5eab1e0a70f20a1c7988c415af"
+  }, {
+    "path" : "src/test/resources/staticcheck/sc011/violating/IdentityBranchViolation.java",
+    "sha256" : "d420b301fbdfb912caded57167f8cc94b2e36ba043de4210d2df825ff13c76d1"
   }, {
     "path" : "src/test/resources/staticcheck/violations/Violations.java",
     "sha256" : "eaae1c1901c70dee387581aa90116b0881e7a9963551ddf9b056dc43c986bb0c"

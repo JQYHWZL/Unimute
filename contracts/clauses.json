@@ -629,6 +629,33 @@
           "ref": "dev.unimute.inject.ModDeclarationAttributionTest#aDefectiveModDeclarationIsNotOurSlotAlgebraFault"
         }
       ]
+    },
+    {
+      "id": "CLS-033",
+      "title": "判定只按宿主形状与证据，不按模组身份",
+      "statement": "产品匹配路径只许按宿主形状（目标类/成员、注解、字节形态、制品自身的声明结构）判断，不许按模组身份判断。产品代码里出现语料中的模组 id 或模组名、并据此改变判定即构建期失败（SC011）：判据一旦变成「我认得这个名字」，就会从「字节呈现出什么」滑到「作者记得哪些模组」，而记得的与没记得的之间没有可审计的边界——没记得的难啃模组会被静默当成正常制品，或反过来被当成缺陷，后者会把加载器的债洗成模组的问题。确需按身份分支的事实（例如「哪些模组替换了渲染管线」这类没有宿主形状可判的事实）只许写进带来源指纹的数据表 dev/unimute/plan/ModIdentityBranch，每个条目必须带发布制品的 sha256 与一条可复核的字节证据；该表之外再出现同一个 id 同样失败。这条规则不开第二条豁免通道：@ExplicitAbstain 对它无效——身份分支要么有证据、要么没有，弃权标注本身不是证据。匹配位置（==/!=、equals/contains/get 一族、Set/Map 形态的名单、switch 的 case 标签）由 SC011 判定；消息文案、日志文本与 javadoc 里的模组名不构成缺陷，说得出某个模组叫什么不等于据此改变判定。",
+      "enforcedBy": [
+        {
+          "kind": "RULE",
+          "ref": "SC011"
+        },
+        {
+          "kind": "TEST",
+          "ref": "dev.unimute.check.ModIdentityLiteralTest#identityLiteralInAMatchPositionIsReported"
+        },
+        {
+          "kind": "TEST",
+          "ref": "dev.unimute.check.ModIdentityLiteralTest#abstainAnnotationDoesNotSilenceIt"
+        },
+        {
+          "kind": "TEST",
+          "ref": "dev.unimute.check.ModIdentityLiteralTest#tableEntryWithoutFingerprintIsReported"
+        },
+        {
+          "kind": "TEST",
+          "ref": "dev.unimute.check.ModIdentityLiteralTest#fingerprintedTableEntryIsAccepted"
+        }
+      ]
     }
   ]
 }
