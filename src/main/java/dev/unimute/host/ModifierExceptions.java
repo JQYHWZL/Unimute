@@ -27,8 +27,10 @@ import java.util.List;
  */
 public final class ModifierExceptions {
 
-    /** 「上游把实现放在补丁成员里、本宿主没有成员注入」：这一档是加载器的债。 */
-    public static final String PATCH_MEMBER_ABSENT = "FORGE_PATCH_MEMBER_ABSENT";
+    /** 「上游把实现放在补丁成员里、本宿主没有成员注入」：这一档是加载器的债。
+     *  码名引用 {@link dev.unimute.failure.HostCodes#FORGE_PATCH_MEMBER_ABSENT}——第二份字面量定义
+     *  会让登记与产出分处两地（SC009）。 */
+    public static final String PATCH_MEMBER_ABSENT = dev.unimute.failure.HostCodes.FORGE_PATCH_MEMBER_ABSENT;
 
     /** 「同一语义放在接口 default 里」：不是缺口。 */
     public static final String IMPLEMENTED_PER_INSTANCE = "SHIM_IMPLEMENTED_PER_INSTANCE";
