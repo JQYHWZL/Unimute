@@ -219,6 +219,13 @@ class ChunkWatchHookAnchorTest {
 
     /** {@code MutableObject} 替身：CI 的测试编译路径上没有 commons-lang3，锚点匹配只认描述符。
      *
+     * <p><b>风险（写给后来者）</b>：这里在 {@code org.apache.commons.lang3.mutable} 包下定义了一个<b>同名类</b>。
+     * 一旦有人把 commons-lang3 真的加进 {@code testImplementation}，同一次运行里就会有两个
+     * {@code MutableObject}：这份用例之所以仍然正确，唯一依据是<b>夹具装载器子优先</b>
+     * （{@code FixtureLoader.loadClass} 先查 {@code definitions} 再委托父加载器）。谁把那条子优先拿掉，
+     * 或者把 {@code targets} 里 {@code MUTABLE} 这条定义删掉，这条用例就会在加载器边界上给出误判——
+     * 那时它不是「测试更真了」，而是它验的已经不是产品匹配的那份字节。
+     *
      * <p>main 里 commons-lang3 是 {@code compileOnly}，测试 classpath 上没有它；这条用例只需要
      * 「有个 setValue 方法可调」。所以这里合成同名类，夹具装载器子优先定义它——产品目标描述符与它逐字相同
      * （{@code Lorg/apache/commons/lang3/mutable/MutableObject;}），锚点匹配走描述符，不需要真库在场。
