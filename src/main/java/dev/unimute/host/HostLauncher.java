@@ -562,6 +562,10 @@ public final class HostLauncher {
             out.accept(line);
         }
         ModByteProjection.installStartupMappings(hostJar, mappings);
+        // 投影校验要用的那份索引：与下面给类型层级的**是同一份**（`index`，不另建）。
+        // 没装它时 HOST_INDEX_TARGET_ABSENT 那一档答不出来，自证行会说 absent，而不是装作「一条都没缺」。
+        ProjectedTargetCoverage.install(index.hostView());
+        out.accept(ProjectedTargetCoverage.evidence());
         // 类型层级端口接本次启动真正在用的那份索引：{@code @Coerce} 的宽返回靠它判三态，
         // 没有它就永远落 UNKNOWN（我方债），有它才能在确知可赋值时补 CHECKCAST。
         // 玩家的 --strict 原样往下传：宿主不解释它，引擎按这一个布尔定结局（缺口继续记 vs 带同一个码拒绝）。

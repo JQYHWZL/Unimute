@@ -51,20 +51,12 @@ class RefusalTableAlignmentGuardTest {
                     "产出点是 L5 的领域账本（host/arbitration/DomainLedger）：两件制品各持一套权威实现时拒绝；"
                             + "本笔禁改 host/**"),
             Map.entry(
-                    "CROSS_PLATFORM_API_CONFLICT | REGISTERED_ONLY",
-                    "产出点是 L3 的跨平台扫描（preflight/host/DualApiScanMain）：同一制品内双开两族 API 时拒绝；"
-                            + "本笔禁改该泳道"),
-            Map.entry(
                     "MAPPING_NAMESPACE_COLUMN_ABSENT | REGISTERED_ONLY",
                     "产出点是 L5 的映射表读取（host/MappingNamespaces，代码里已留交接注释：码登记在 L1、产出在 L5）"),
             Map.entry(
                     "REGISTRY_IDENTIFIER_REDECLARED | REGISTERED_ONLY",
                     "产出点是 L5 的注册装配（同一制品内重复注册）；跨制品的同 id 撞名走 REGISTRY_DUPLICATE，"
                             + "两者不是同一个码"),
-            Map.entry(
-                    "HOST_INDEX_TARGET_ABSENT | REGISTERED_ONLY",
-                    "产出点是 187 的投影校验（宿主命名空间里查不到被引用的那个类时记账）：L1 先登记常量、"
-                            + "L3 同批给产出点；它是本轮唯一被接受的「登记先于产出」，产出点落地即撤掉这条钉子"),
             Map.entry(
                     "CLASS_REFERENCE_UNRESOLVED | REGISTERED_ONLY",
                     "产出点是 182 的 host/ClassReferenceScan：目前只回答「引用谁」，不回答「解析得到吗」；"
