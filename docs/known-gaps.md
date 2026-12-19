@@ -65,7 +65,7 @@
 
 引用口径：谈这四项时一律写「**不在 v1 范围**」或「第二阶段」；**不许把它们写成 v1 交付面的一部分**——那会让读者以为 v1 包含它们。
 
-## 缺口索引（28 条）
+## 缺口索引（29 条）
 
 **这一节是下一轮派活的来源**：每条缺口都写成「怎么算修好 / 谁去修 / 怎么验证修好了」。
 §一–§九 是原有叙述（成因、教训、修前读数），一字未删，只在每条前面加了 `<a id="g-NN"></a>` 锚点供本表跳转。
@@ -194,6 +194,19 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 <a id="g-06"></a>
 - **`CLAUSE_REGISTRY_UNAVAILABLE`**（打包启动里没有仓库根，条款表取不到）
   - 现状：只影响「引用哪条条款」，拒绝记录照旧构造。消解条件：入口 jar 随包带 `contracts/clauses.json`。
+
+<a id="g-29"></a>
+- **领域账本缺「权威必须由制品提供」这一维**（`contracts/domain-ledgers.json` 的判据缺口，2026-12-19 立）
+  - 缺什么：现在的「权威在用」只看**制品 modId / 必需依赖**（`DomainLedger#inUse`）。于是「由加载器自己提供」的领域**收不进来**：
+    Forge 能量面（`net/minecraftforge/energy/IEnergyStorage`）是真实在用的第二套能量账（`Jade`、`balm-forge` 的字节都在引用它），
+    但它的 modId 是 `forge`——每一件 Forge 制品都 `require` 它，收进账本等于把「装了任意 Forge 制品」算成「能量权威在用」，
+    正常组合会被拒。**假缺口比真缺口贵**，所以这版先不收。
+  - 现状：`contracts/domain-ledgers.json` 里只有 3 个**由制品提供**的权威（`team_reborn_energy`、`fabric-api` 的物品/流体面）。
+    今天在 45 件语料上**一件都拦不到**（每个领域只有 1 个提供方，`inUse.size() < 2`）——它现在的价值是把「谁是权威」钉成事实表。
+  - 消解条件：账本加一维「权威必须由制品提供」——`classes` 非空**且能在该制品（含嵌套 jar）的字节里查到**才算在用。
+    那一维落地之后，再把 Forge 能量面与其它「加载器自带」的领域收进账本。
+  - 怎么验：`DomainLedgerContractTest` 的三条（缺省 `bridgeable=false` / 声明的每个类都在制品字节里 / 两个权威在用出
+    `CRITICAL_DEPENDENCY_CONFLICT`）；新增那一维之后补一条「制品里查不到的权威不算在用」。
 
 ## 二、真实语料上的已知缺口
 
