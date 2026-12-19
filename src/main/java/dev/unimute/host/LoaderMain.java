@@ -1149,10 +1149,48 @@ public final class LoaderMain {
             out.println(header + " (stdout)");
             return EXIT_PLANNED;
         }
-        // 写不出来就是环境故障，不在这里折成判决：抛给 execute，由它统一走 EXIT_ERROR。
-        Files.writeString(target, body.toString());
+        writeDump(target, body.toString());
         out.println(header + " path=" + target);
         return EXIT_PLANNED;
+    }
+
+    /**
+     * 把证据表写到调用方给的路径。**写不进去是这条参数的问题，不是我们读制品读崩了**：
+     * 目录不存在 / 目标是目录 / 文件只读，处置都是「换一个能写的地方」，所以按参数错（2）停，
+     * 并说清是哪个路径、为什么。
+     *
+     * <p>此前直接抛给 {@link #execute}，玩家拿到的是一行 {@code [INTERNAL_DEFECT]}「加载器自身崩溃」+
+     * exit 3（健壮性场景 {@code path-target-dir-missing} / {@code interrupt-dump-readonly} /
+     * {@code interrupt-dump-is-dir}）。那行字把「排障者想导出一份证据」说成了「加载器坏了」。
+     * 与 {@code --dump-unmapped} 指向不存在目录、指向只读文件、指向一个目录三种形态都对得上。
+     */
+    private static void writeDump(Path target, String body) {
+        // 目标是目录时不交给文件系统去报错：Windows 报的是「拒绝访问」，读起来像权限问题，
+        // 而排障者真正要做的只是换一个文件名。
+        if (Files.isDirectory(target)) {
+            throw new BadArgument("--dump-unmapped 的路径写不进去: 路径=<" + target + "> · 它是一个目录，不是文件");
+        }
+        try {
+            Files.writeString(target, body);
+        } catch (IOException unwritable) {
+            throw new BadArgument("--dump-unmapped 的路径写不进去: 路径=<" + target + "> · "
+                    + whyUnwritable(unwritable));
+        }
+    }
+
+    /** 写不进去的人话原因：优先用文件系统给的原因，缺了才退回异常类名。 */
+    private static String whyUnwritable(IOException unwritable) {
+        if (unwritable instanceof java.nio.file.NoSuchFileException) {
+            return "上级目录不存在";
+        }
+        if (unwritable instanceof java.nio.file.AccessDeniedException) {
+            return "没有写权限（文件只读，或该目录不允许写）";
+        }
+        if (unwritable instanceof java.nio.file.FileSystemException fileSystem
+                && fileSystem.getReason() != null) {
+            return fileSystem.getReason();
+        }
+        return unwritable.getClass().getSimpleName() + ": " + unwritable.getMessage();
     }
 
     /**
