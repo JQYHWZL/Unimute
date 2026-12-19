@@ -25,10 +25,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code com/mojang/**} 取决于 overlay 有没有补进来，{@code net/minecraftforge/**} 这类上游包名是我们自己的
  * 垫片面（垫片清单与类索引是两件事）——把它们算进来会造出成片的假缺口，而假缺口比真缺口更贵。
  *
- * <p><b>三态照原样分流</b>（{@link HostClassView.Lookup}）：{@code Hit} 放行；{@code Absent} 是「索引里确实没有」
- * （verdict=absent，正面否定）；{@code Uncovered} 是「我们答不了」（verdict=uncovered）。后者**不许写成
- * 「原版没有」**——两个结局共用一个码是因为它们都归我方债，靠 {@code verdict=} 字段分开读，
- * 而不是靠读者从措辞里猜。
+ * <p><b>三态照原样分流</b>（{@link HostClassView.Lookup}）：{@code Hit} 放行；{@code Absent} 记这条码——
+ * 那是索引给出的**正面否定**（{@code verdict=absent}，「索引在，这个名字不在」）；{@code Uncovered}
+ * （我们答不了）**不记**这条码：把「查不到」写成「不存在」正是这个项目最贵的一类误判，它只体现在
+ * {@link #evidence()} 那一行的「索引装没装」上，不冒充逐条结论。
+ *
+ * <p><b>索引视图与投影表同寿命</b>：换投影上下文（{@code installStartupMappings} /
+ * {@code installTablesForTest}）就作废旧视图。留着上一轮的视图、拿它判这一轮的字节，会用两份事实
+ * 拼出缺口来，而那缺口会记在模组与垫片头上。
  */
 final class ProjectedTargetCoverage {
 
@@ -49,6 +53,16 @@ final class ProjectedTargetCoverage {
     /** 装上本次启动真正在用的那份索引视图（与 {@code ModByteProjection.installStartupMappings} 同一个时机）。 */
     static void install(HostClassView installed) {
         view = installed;
+    }
+
+    /**
+     * 投影上下文换代时作废视图：{@code installStartupMappings} 与 {@code installTablesForTest} 各调一次。
+     *
+     * <p>「索引视图」与「投影表」必须是同一次的产物：视图留着上一轮、表换成本轮的，
+     * 判出来的就是拿两份事实拼的缺口——而缺口的结论会被记在模组与垫片头上。
+     */
+    static void forgetView() {
+        view = null;
     }
 
     /** 两向用例各自从干净状态起跑：视图与去重集都是进程内状态。 */
@@ -91,14 +105,13 @@ final class ProjectedTargetCoverage {
         ClassReferenceScan.of(referrer, projected).stream()
                 .filter(reference -> HOST_NAMESPACES.stream().anyMatch(reference.target()::startsWith))
                 .map(reference -> Map.entry(reference, view.resolve(reference.target())))
-                .filter(judged -> !(judged.getValue() instanceof HostClassView.Lookup.Hit))
+                // **只认 Absent**：那是索引给出的正面否定（「索引在，这个名字不在」）。
+                // Uncovered 是「我们答不了」——把它也记成这个码，等于把「查不到」写成「不存在」，
+                // 而这条码的正文说的正是「索引里没有它」。两种事实分开：Uncovered 只体现在
+                // {@link #evidence()} 那一行（索引装没装），不冒充逐条结论。
+                .filter(judged -> judged.getValue() instanceof HostClassView.Lookup.Absent)
                 .forEach(judged -> {
                     ClassReferenceScan.Reference reference = judged.getKey();
-                    HostClassView.Lookup answer = judged.getValue();
-                    String verdict = answer instanceof HostClassView.Lookup.Absent ? "absent" : "uncovered";
-                    String why = answer instanceof HostClassView.Lookup.Uncovered uncovered
-                            ? " reason=" + uncovered.reason()
-                            : "";
                     gaps.putIfAbsent(reference.target(),
                             "host-gap code=" + CODE
                                     + " mod=" + modId
@@ -106,14 +119,10 @@ final class ProjectedTargetCoverage {
                                     + " referrer=" + referrer
                                     + " where=" + reference.where()
                                     + " queried=" + HOST_NAMESPACES
-                                    + " verdict=" + verdict
-                                    + why
-                                    + " detail=投影后的字节引用了这个宿主类，索引确认不了它（查询键就是内部名 "
-                                    + reference.target() + "）"
-                                    + (verdict.equals("absent")
-                                            ? "；索引在，这个名字不在"
-                                            : "；**不是**「原版没有」，是加载器答不了")
-                                    + "。结局是记账并继续，--strict 下拒");
+                                    + " verdict=absent"
+                                    + " detail=投影后的字节引用了这个宿主类，而索引里查不到它（查询键就是内部名 "
+                                    + reference.target() + "）；索引在、这个名字不在，"
+                                    + "结局是记账并继续，--strict 下拒");
                 });
         return gaps;
     }

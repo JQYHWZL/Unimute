@@ -182,6 +182,9 @@ final class ModByteProjection {
      * @param projection 已经解析好的 {@code official → intermediary} 投影表；为 {@code null} 表示这次没有
      */
     static void installStartupMappings(Path hostJar, Path mappingsTiny) throws IOException {
+        // 换了一套投影上下文（本次启动的表）：上一轮装的宿主索引视图不再适用，先作废——
+        // 索引视图与投影表必须是同一次的，否则「投影后的字节对这个索引查不到」的结论是拿两份事实拼出来的。
+        ProjectedTargetCoverage.forgetView();
         useIndexAliasesFromJar(hostJar);
         // 层级表按需从同一个宿主 jar 建（懒建，见 supertypesOf）：上溯要用 super/interfaces，
         // 而别名扫描只读了类名，不带这两样。
@@ -407,6 +410,10 @@ final class ModByteProjection {
      * 这里让用例能复现「装载哪些表」这一步，而不必伪造一个启动命令行。
      */
     static void installTablesForTest(List<HostNameMappings> projections, HostNameMappings spelling) {
+        // 与 installStartupMappings 同一条规矩：装表就是换投影上下文，上一轮的索引视图随之作废。
+        // 少了这一句，同一 JVM 里先跑过的启动路径会把索引视图留给后面的用例，
+        // 于是「这个类索引里没有」的缺口会记在别人的投影上（实测：泄漏一次就让 ModByteResidueGateTest 红 1 条）。
+        ProjectedTargetCoverage.forgetView();
         installedTables = List.copyOf(projections);
         installedSpelling = spelling;
         installedSource = projections.isEmpty() ? "host-index" : "tiny";
