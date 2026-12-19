@@ -121,6 +121,18 @@ class CapabilityGapCodesTest {
             // 2026-12-13：垫片成员面两条债（垫片漏成员 / 声明了但实现不了），两笔都归我方。
             "MOD_SHIM_MEMBER_ABSENT",
             "ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM",
+            // 2026-12-19：新登记的码补齐（这份清单故意不与枚举同源，缺一条就是「登记表落后」）
+            "MIXIN_TARGET_MEMBER_MALFORMED",
+            "MOD_MAPPINGS_WALK_MISS",
+            "UI_BUTTON_FIXED_BAND",
+            "UI_MODS_FIELD_UNREADABLE",
+            "MIXIN_TARGET_SIGNATURE_MISMATCH",
+            "MIXIN_REQUIRED_TARGET_UNRESOLVED",
+            "MIXIN_TARGETS_UNDECLARED",
+            "FORGE_ENTRYPOINT_ABSENT",
+            "NEOFORGE_ENTRYPOINT_ABSENT",
+            "DEPENDENCY_METADATA_INVALID",
+            "SHIM_MEMBER_UNIMPLEMENTED",
             "SHIM_MEMBER_UNIMPLEMENTED");
 
 
