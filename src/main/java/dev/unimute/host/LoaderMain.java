@@ -766,7 +766,7 @@ public final class LoaderMain {
                 // 改走 EXIT_ERROR(3) + INTERNAL_DEFECT：退出码与判决行两个维度都把它与「模组被拒」分开。
                 requireSelfConsistentTrace(
                         TraceValidator.problems(trace, !planned.modIds().isEmpty()));
-                printPlanned(planned, modJars, out);
+                printPlanned(planned, modJars, index, out);
                 // 第二层嵌套载荷的缺口：convert 侧已经产出到 pipeline.nestedNotes()，而 CLI 判决路径此前零引用，
                 // 于是三层嵌套的制品判 PASS、内层 jar 静默消失、stdout 一行都没有。这里逐条印出来。
                 for (String line : nestedNoteLines(pipeline.nestedNotes())) {
@@ -2448,7 +2448,8 @@ public final class LoaderMain {
     }
 
     private static void printPlanned(
-            LoaderPipeline.Verdict.Planned planned, List<Path> modJars, PrintStream out) {
+            LoaderPipeline.Verdict.Planned planned, List<Path> modJars,
+            JarInjectionTargetRegistry index, PrintStream out) {
         // 判决行只打一次，且由逐件结果算：只要有一件 gaps>0 或对账不出来，首行就是 REFUSED。
         // 曾经这里无条件打 PASS、下面再逐件打 REFUSED，任何脚本读第一行都会把 15 条缺口的制品记成通过。
         boolean allClean = planned.modIds().stream().allMatch(modId -> {
@@ -2507,7 +2508,12 @@ public final class LoaderMain {
         // 这一行说的是「派发点接在哪个原版锚点上、本次已派发几次」，不是「重载可用」：生效以真调用为准。
         out.println(dev.unimute.host.builtin.ResourceReloadDispatch.summaryLine());
         dev.unimute.preflight.host.ShimDemand demand = ShimDemandReport.collect(allClaims, modJars);
-        out.println(ShimDemandReport.pendingLine(demand));
+        // 垫片面覆盖：类级三档 + **成员级**读数。此前这里只印「数还没法算」——覆盖率算得出来，
+        // 却没有人拿它做拒绝或记缺口（P1-3）。垫片源取本次装配的我们自己的字节，逐成员判「在不在」，
+        // 少一个成员那一行当天就会掉下来并点名，不需要谁去查。
+        for (String line : ShimDemandReport.coverageLines(ShimDemandReport.shimIndex(index.index()), demand)) {
+            out.println(line);
+        }
         // 点名缺的那些垫片类：需求面已经收到全部类引用（不只注入目标），这一行让「缺谁」在启动摘要里可见。
         out.println(ShimDemandReport.missingLine(demand));
         // 模组类投影用的是哪份表：`tables=0` 也要印（那时 source=none）——「表没装上」必须是一个可见形态，
