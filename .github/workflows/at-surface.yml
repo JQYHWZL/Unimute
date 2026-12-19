@@ -28,6 +28,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # 语料根 `UNIMUTE_MC_CORPUS_1_20_1` 只由这个 composite action 提供，本 workflow 此前**没有这一步**：
+      # 于是 `Pick one corpus artifact` 在 `set -u` 下第一条就死在
+      # `UNIMUTE_MC_CORPUS_1_20_1: unbound variable`（2026-12-19 job 155848509038 原文），
+      # 而报错看起来像「语料里找不到那一件」。与 `build` / `probe` 共用同一个 action，
+      # 输入才是同一批（库里那条注释写过：抄两份迟早出现「build 上绿、probe 上红」）。
+      - name: CI inputs (Mojang libraries + 1.20.1 corpus)
+        uses: ./.github/actions/mc-inputs
+
       # `loader-dist.sh` 要 `build/classes/java/main` 下有 `dev/unimute`，而这个 workflow
       # 此前没有任何编译步骤，于是它在 main 上一直红在 `LOADER_DIST_FAILED kind=no-classes`。
       # 编译入口与 `build` 作业同一个（`gradle-with-retry.sh` + `classes`），产物同源；
@@ -42,26 +50,92 @@ jobs:
       - name: Loader dist (与批次门禁同一批产物，不另配 classpath)
         run: bash scripts/loader-dist.sh
 
+      # 取件判据：**按列名取 `filename`**，不是按 `$NF`。清单列序是
+      # `group filename url sha512 sha256 size_bytes`，`$NF` 拿到的是字节数，于是 `find -name 29553`
+      # 必然空——而报错会写成「语料里找不到 29553」，读起来像语料缺件，实际是取错了列。
+      #
+      # 次序固定为「清单第一行」（不随机、不按时间、不按目录列举顺序），并且**当场核清单登记的 sha256**：
+      # 取到的是哪一件、依据哪一行、校验对不对，三个事实同一行打出来（`AT_SURFACE_CORPUS …`）。
+      # 语料布局是 `<语料根>/<group>/<filename>`（`fetch-mc-corpus.sh` 的 target_of）。
       - name: Pick one corpus artifact (确定取哪一件，不随机)
         id: corpus
         run: |
           set -uo pipefail
-          row="$(awk -F'\t' '!/^#/ && NF>=2 {print $0; exit}' scripts/corpus-1201.tsv)"
-          [ -n "$row" ] || { echo "AT_SURFACE_INPUT_ERROR corpus-1201.tsv 里没有可用行"; exit 1; }
-          name="$(printf '%s' "$row" | awk -F'\t' '{print $NF}')"
-          jar="$(find "$UNIMUTE_MC_CORPUS_1_20_1" -type f -name "$(basename "$name")" | head -1)"
-          [ -n "$jar" ] || { echo "AT_SURFACE_INPUT_ERROR 语料里找不到 $name（语料目录 $UNIMUTE_MC_CORPUS_1_20_1）"; exit 1; }
+          manifest=scripts/corpus-1201.tsv
+          fail() { echo "AT_SURFACE_INPUT_ERROR $*" >&2; exit 1; }
+
+          [ -f "$manifest" ] || fail "清单不存在：$manifest"
+          [ -n "${UNIMUTE_MC_CORPUS_1_20_1:-}" ] || fail "UNIMUTE_MC_CORPUS_1_20_1 没设（先看 mc-inputs 那一步有没有跑）"
+          [ -d "$UNIMUTE_MC_CORPUS_1_20_1" ] || fail "语料根不是目录：$UNIMUTE_MC_CORPUS_1_20_1"
+
+          cols=(group filename sha512 sha256 size_bytes)
+          header="$(head -n1 "$manifest")"
+          for col in "${cols[@]}"; do
+            printf '%s\n' "$header" | tr '\t' '\n' | grep -qx "$col" \
+              || fail "清单表头缺列 $col（实际表头：$header）"
+          done
+
+          row="$(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) idx[$i]=i; next} { print $idx["group"]"\t"$idx["filename"]"\t"$idx["sha512"]"\t"$idx["sha256"]"\t"$idx["size_bytes"]; exit }' "$manifest")"
+          [ -n "$row" ] || fail "$manifest 里没有数据行"
+          IFS=$'\t' read -r group name sha512_expected sha256_expected size_expected <<< "$row"
+          [ -n "$name" ] || fail "$manifest 第一行取不到 filename 列"
+
+          jar="$UNIMUTE_MC_CORPUS_1_20_1/$group/$name"
+          [ -f "$jar" ] || fail "语料里找不到 $jar（语料根 $UNIMUTE_MC_CORPUS_1_20_1）"
+
+          size_actual=$(stat -c%s "$jar")
+          [ "$size_actual" = "$size_expected" ] || fail "字节数不符：$jar 实际 $size_actual，清单 $size_expected"
+          if [ -n "$sha256_expected" ]; then
+            actual=$(sha256sum "$jar" | cut -d' ' -f1)
+            [ "$actual" = "$sha256_expected" ] || fail "sha256 不符：$jar 实际 $actual，清单 $sha256_expected"
+            verified="sha256"
+          else
+            actual=$(sha512sum "$jar" | cut -d' ' -f1)
+            [ "$actual" = "$sha512_expected" ] || fail "sha512 不符：$jar 实际 $actual，清单 $sha512_expected"
+            verified="sha512"
+          fi
+          echo "AT_SURFACE_CORPUS pick=first-data-row manifest=$manifest group=$group filename=$name bytes=$size_actual verified=$verified"
           echo "jar=$jar" >> "$GITHUB_OUTPUT"
-          echo "CORPUS_JAR=$jar"
+
+      # `--client` 必须是 **mojmap 命名**的客户端 jar：承载面的第一条判据是「jar 的类名与表的第一列
+      # 同一命名空间」，而 Mojang 发的是混淆名。喂混淆字节时它带码拒（正确行为），
+      # 但这一步就会长期红——所以先投影，再喂投影（内容寻址，单一产出方）。
+      - name: Mojang inputs (1.20.1 client jar + proguard text)
+        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+
+      # 两张输入必须同源：投影用的 proguard 文本，必须就是 1.20.1 那张三列表自述里登记的那一份
+      # （`source.proguard.sha1`）。不同源时成员名对不上，承载面会成片得出「字节里没有」。
+      - name: mojmap-named client jar (content-addressed)
+        run: |
+          set -uo pipefail
+          proguard=build/mojang-inputs/artifacts/1.20.1/client-mappings.txt
+          table_props=libs/maps/official-mojmap-intermediary-d725f882.properties
+          [ -f "$proguard" ] || { echo "AT_SURFACE_INPUT_ERROR kind=proguard-absent file=$proguard"; exit 1; }
+          [ -f "$table_props" ] || { echo "AT_SURFACE_INPUT_ERROR kind=table-props-absent file=$table_props"; exit 1; }
+          registered=$(awk -F= '$1=="source.proguard.sha1"{print $2}' "$table_props")
+          actual=$(sha1sum "$proguard" | cut -d' ' -f1)
+          [ -n "$registered" ] || { echo "AT_SURFACE_INPUT_ERROR kind=proguard-sha1-unregistered file=$table_props"; exit 1; }
+          [ "$registered" = "$actual" ] \
+            || { echo "AT_SURFACE_INPUT_ERROR kind=proguard-diverged registered=$registered actual=$actual（投影与表不同源：成员名会对不上）"; exit 1; }
+          UNIMUTE_CLASSES=build/classes/java/main UNIMUTE_DEPS="$(./gradlew -q printRuntimeClasspath)" \
+            bash scripts/mojmap-client-jar.sh \
+              --client build/mojang-inputs/artifacts/1.20.1/client.jar \
+              --mojmap-text "$proguard" \
+              --out build/at-surface-inputs
 
       - name: AT surface (bundled 1.20.1 cfg + 1 corpus jar)
         env:
           AT_SURFACE_CLASSPATH: "build/loader-dist/unimute-loader.jar:build/loader-dist/lib/*"
+          MOJMAP_CLIENT_ENV: build/at-surface-inputs/mojmap-client-jar.env
         run: |
           set -uo pipefail
+          client=$(sed -n 's/^MOJMAP_CLIENT_JAR_PATH=//p' "$MOJMAP_CLIENT_ENV")
+          [ -f "$client" ] || { echo "AT_SURFACE_INPUT_ERROR kind=mojmap-client-absent env=$MOJMAP_CLIENT_ENV"; exit 1; }
+          echo "AT_SURFACE_CLIENT jar=$(basename "$client") sha256=$(sha256sum "$client" | cut -d' ' -f1)"
           bash scripts/at-surface-run.sh \
-            --client "$(find "$UNIMUTE_MC_CORPUS_1_20_1/.." -maxdepth 3 -name client.jar | head -1)" \
-            --table libs/version-tables/maps-1.20.1 \
+            --client "$client" \
+            --table libs/maps \
+            --version 1.20.1 \
             --at src/main/resources/dev/unimute/host/at/forge-47.4.28.cfg \
             --at "${{ steps.corpus.outputs.jar }}" \
             --out build/at-surface
@@ -71,5 +145,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: at-surface
+          overwrite: true
           path: build/at-surface
           if-no-files-found: warn
