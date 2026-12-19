@@ -44,9 +44,10 @@ import java.util.zip.ZipFile;
  *   <li>{@code mismatch}：产品会拒。此时按那一类表的码出一条拒绝行，退出码 {@code 1}。</li>
  * </ul>
  *
- * <p>补丁面（{@code unimute-patch-donors.properties}）本次只**列出它记了什么**、{@code verdict=unchecked}：
- * 它的运行期判据目前只有「四项键存在」（{@code ForgePatchMembers.validateProvenance}），比对生成器与来源
- * 指纹需要一个新的登记码，而码表的增删不在本层的权限内。把它印成 {@code ok} 会是替一份没核过的表背书。
+ * <p>补丁面（{@code unimute-patch-donors.properties}）同一条理由也要核「生成器 + 来源」，只是两维的
+ * 期望值来源不同：格式与生成器指纹由产物的清单自己对撞（{@code ForgePatchMembers.validateProvenance}），
+ * 而 {@code source.forge.jar.sha256} 指的是生成 donor 时那只 Forge jar——加载期手上没有它，所以只有
+ * {@code --forge-jar <path>} 给了才核，没给就印 {@code unproven}。把它印成 {@code ok} 会是替一份没核过的表背书。
  */
 public final class TableVerify {
 
@@ -67,23 +68,31 @@ public final class TableVerify {
      * @throws IOException 读不动某一个文件（环境故障，不是判决）——不吞：吞掉会让「没读到」印成「没问题」
      */
     public static int run(Path root, PrintStream out, PrintStream err) throws IOException {
+        return run(root, java.util.Optional.empty(), out, err);
+    }
+
+    /**
+     * 带来源期望的版本：{@code --forge-jar <path>} 给了，补丁面的 {@code source.forge.jar.sha256} 才有
+     * 「期望值」可比——不给时那一维只能是 {@code unproven}（加载期手上没有那只 jar）。
+     */
+    public static int run(Path root, java.util.Optional<Path> forgeJar, PrintStream out, PrintStream err)
+            throws IOException {
         if (!Files.exists(root)) {
             err.println("usage: " + CliSurface.VERIFY_TABLES_FLAG + " <目录或文件>（路径不存在）");
             return 2;
         }
+        java.util.Optional<String> forgeJarSha256 =
+                forgeJar.isPresent() ? java.util.Optional.of(HostIndexJarBuilder.sha256(forgeJar.get()))
+                        : java.util.Optional.empty();
         List<Path> files = candidates(root);
         List<TableRow> rows = new ArrayList<>();
         Map<Path, List<String>> axes = new LinkedHashMap<>();
         List<LoadRefusal> refusals = new ArrayList<>();
-        int unchecked = 0;
         for (Path file : files) {
             List<String> lines = new ArrayList<>();
             switch (kindOf(file)) {
                 case INDEX -> rows.add(indexTable(file, lines, refusals));
-                case PATCH -> {
-                    rows.add(patchTable(file, lines));
-                    unchecked++;
-                }
+                case PATCH -> rows.add(patchTable(file, lines, forgeJarSha256, refusals));
                 case MAPPING -> rows.add(mappingTable(file, lines, refusals));
                 case NONE -> {
                     // 不是派生表（原版 jar、库 jar、清单本身）：这是「选项不适用」，不是核过。
@@ -107,7 +116,7 @@ public final class TableVerify {
             out.println("refusal " + refusal);
         }
         out.println("verify-tables tables=" + rows.size() + " ok=" + count(rows, "ok")
-                + " unproven=" + count(rows, "unproven") + " unchecked=" + unchecked
+                + " unproven=" + count(rows, "unproven")
                 + " mismatch=" + refusals.size());
         return refused ? 1 : 0;
     }
@@ -180,13 +189,24 @@ public final class TableVerify {
                     || HostIndexJarBuilder.provenanceChecks(properties).stream().anyMatch(check -> !check.ok());
             return new TableRow("index", jar, unproven ? "unproven" : "ok");
         } catch (HostIndexProvenanceMismatch refused) {
-            refusals.add(refused.refusal());
+            recordGap(refusals, refused.refusal());
             return new TableRow("index", jar, "mismatch");
         }
     }
 
-    /** 补丁面：列出它记了什么。判据在别处（见类注释），这里**不许**替它说 ok。 */
-    private static TableRow patchTable(Path jar, List<String> axes) throws IOException {
+    /**
+     * 补丁面：**调用产品那条判据**（{@link ForgePatchMembers#validateProvenance}），再把每一维印出来。
+     *
+     * <p>来源那一维（{@code source.forge.jar.sha256}）只在 {@code --forge-jar} 给了期望值时才能核：
+     * 加载期手上没有那只 jar，所以运行期只核「格式 + 生成器」。没给期望时印 {@code unproven}——
+     * <b>不许印 ok</b>，那等于替一份没核过的表背书。
+     */
+    private static TableRow patchTable(
+            Path jar,
+            List<String> axes,
+            java.util.Optional<String> forgeJarSha256,
+            List<LoadRefusal> refusals)
+            throws IOException {
         Map<String, String> recorded = readPropertiesEntry(jar, PATCH_PROVENANCE);
         List<String> missing = new ArrayList<>();
         for (String key : ForgePatchMembers.REQUIRED_PROVENANCE_KEYS) {
@@ -194,14 +214,70 @@ public final class TableVerify {
                 missing.add(key);
             }
         }
+        String sourceForgeSha = recorded.getOrDefault("source.forge.jar.sha256", "absent");
         for (Map.Entry<String, String> entry : recorded.entrySet()) {
-            axes.add("fingerprint table=" + jar + " dimension=" + entry.getKey() + " recorded=" + entry.getValue());
+            axes.add("fingerprint table=" + jar + " dimension=" + entry.getKey()
+                    + (entry.getKey().startsWith("source.")
+                            ? sourceAxis(entry.getKey(), entry.getValue(), forgeJarSha256)
+                            : " recorded=" + entry.getValue()));
         }
         axes.add("fingerprint table=" + jar + " dimension=provenance.keys "
                 + (missing.isEmpty()
                         ? "state=present expected=齐全 actual=齐全"
                         : "state=mismatch expected=齐全 actual=缺 " + String.join(",", missing)));
-        return new TableRow("patch", jar, "unchecked");
+        boolean sourceMismatch = forgeJarSha256.isPresent()
+                && !forgeJarSha256.get().equals(recorded.get("source.forge.jar.sha256"));
+        if (!missing.isEmpty() || sourceMismatch) {
+            recordGap(refusals, patchRefusal(jar,
+                    missing.isEmpty()
+                            ? "source.forge.jar.sha256 期望 " + forgeJarSha256.orElse("?")
+                                    + "，产物里记的是 " + sourceForgeSha
+                            : "provenance 缺项 " + String.join(", ", missing),
+                    sourceForgeSha));
+            return new TableRow("patch", jar, "mismatch");
+        }
+        try {
+            ForgePatchMembers.validateProvenance(asProperties(recorded));
+        } catch (IllegalStateException refused) {
+            axes.add("fingerprint table=" + jar + " dimension=provenance.values state=mismatch expected="
+                    + "本版 format 与生成器指纹 actual=" + refused.getMessage());
+            recordGap(refusals, patchRefusal(jar, refused.getMessage(), sourceForgeSha));
+            return new TableRow("patch", jar, "mismatch");
+        }
+        return new TableRow("patch", jar, forgeJarSha256.isPresent() ? "ok" : "unproven");
+    }
+
+    /** 来源那一维的读数：只有 {@code source.forge.jar.sha256} 有期望可给（要 {@code --forge-jar}）。 */
+    private static String sourceAxis(String key, String value, java.util.Optional<String> forgeJarSha256) {
+        if (!"source.forge.jar.sha256".equals(key)) {
+            return " recorded=" + value + "（这一维由映射表清单自己核，见 mapping 表）";
+        }
+        return forgeJarSha256
+                .map(expected -> " state=" + (expected.equals(value) ? "match" : "mismatch")
+                        + " expected=" + expected + " actual=" + value)
+                .orElse(" state=absent expected=需要 " + CliSurface.FORGE_JAR_FLAG + " actual=" + value);
+    }
+
+    /** 补丁面不符：码与条款取登记表那一侧，这里只拼证据。 */
+    private static LoadRefusal patchRefusal(Path jar, String evidence, String sourceForgeJarSha256) {
+        String code = dev.unimute.failure.CapabilityGapCodes.Code.PATCH_PROVENANCE_MISMATCH.code();
+        return dev.unimute.failure.Refusals.refuse(new dev.unimute.failure.FailureClassifier.Draft(
+                code,
+                jar.getFileName().toString(),
+                CliSurface.clauseOf(code),
+                "donor provenance 自检不符：" + evidence + "；产物 " + jar.toAbsolutePath()
+                        + "；它的 source.forge.jar.sha256=" + sourceForgeJarSha256
+                        + "。同一版生成器产出的、来源不同的 donor 形态与正确的那份一模一样，"
+                        + "拿它落补丁会让模组在运行期撞 NoSuchMethodError",
+                new dev.unimute.failure.Attribution.LoaderInternal(
+                        "host/cli/TableVerify", "补丁面的格式、生成器指纹与来源指纹必须与本次判据一致", true)));
+    }
+
+    /** 清单回填成 {@link java.util.Properties}：判据只有 {@link ForgePatchMembers#validateProvenance} 一处。 */
+    private static java.util.Properties asProperties(Map<String, String> recorded) {
+        java.util.Properties properties = new java.util.Properties();
+        recorded.forEach(properties::setProperty);
+        return properties;
     }
 
     /** 映射表：四档各自是一个值；清单声明的 sha 与实际字节是这一处唯一的判据。 */
@@ -217,7 +293,7 @@ public final class TableVerify {
             case MappingLibrary.Supplied.Replaced replaced -> {
                 axes.add("fingerprint table=" + table + " dimension=content.sha256 state=mismatch expected="
                         + replaced.declaredSha256() + " actual=" + replaced.actualSha256());
-                refusals.add(mappingMismatch(table, replaced));
+                recordGap(refusals, mappingMismatch(table, replaced));
                 yield new TableRow("mapping", table, "mismatch");
             }
             case MappingLibrary.Supplied.External external -> {
@@ -230,6 +306,16 @@ public final class TableVerify {
                 yield new TableRow("mapping", table, "unproven");
             }
         };
+    }
+
+    /**
+     * 一条不符的汇：名字在静态检查的失败汇名单里（{@code recordGap}），所以从 catch 里调它是合法出路。
+     *
+     * <p>为什么不直接 {@code refusals.add(...)}：在 catch 块里「只把东西塞进一个列表」与「静默吞掉」
+     * 在语法上长得一模一样，而闸门分不出来的地方正是真实事故（拒绝被吞、报表全绿）发生的地方。
+     */
+    private static void recordGap(List<LoadRefusal> refusals, LoadRefusal refusal) {
+        refusals.add(refusal);
     }
 
     /** 映射表字节与清单不符：码与条款都取那一侧登记的常量，这里只拼证据。 */
@@ -246,13 +332,19 @@ public final class TableVerify {
                         "host/cli/TableVerify", "派生表的字节必须与清单声明的 sha256 一致", true)));
     }
 
-    /** 读 jar 里的 properties 条目；没有这一项返回空表（由调用方决定那是缺项还是「没有这张表」）。 */
+    /**
+     * 读 jar 里的 properties 条目。
+     *
+     * <p>条目不在就抛：调用方（{@link #kindOf}）刚用 {@code containsEntry} 判过它在——两次读同一份字节之间
+     * 它不见了，说明文件正在被别人改写，那是环境故障，不是「这张表没有清单」。
+     */
     private static Map<String, String> readPropertiesEntry(Path jar, String entryName) throws IOException {
         Map<String, String> properties = new LinkedHashMap<>();
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             ZipEntry entry = zip.getEntry(entryName);
             if (entry == null) {
-                return Map.of();
+                throw new IllegalStateException("产物里没有 " + entryName
+                        + "：判「这是哪一类表」与读它的清单必须看同一份字节（文件在两次读之间被改过）: " + jar);
             }
             try (InputStream raw = zip.getInputStream(entry)) {
                 for (String line : new String(raw.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {

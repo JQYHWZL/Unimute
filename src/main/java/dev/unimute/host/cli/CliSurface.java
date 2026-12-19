@@ -64,6 +64,12 @@ public final class CliSurface {
     /** {@link #CONVERT_ONLY_FLAG} 的产物根目录。 */
     public static final String OUT_DIR_FLAG = "--out-dir";
 
+    /**
+     * {@link #VERIFY_TABLES_FLAG} 的来源期望：补丁面的 {@code source.forge.jar.sha256} 只有拿到那只 jar
+     * 才有「期望值」可比。不给 → 那一维记 {@code unproven}，不猜。
+     */
+    public static final String FORGE_JAR_FLAG = "--forge-jar";
+
     /** CLI 契约版本（{@code docs/loader-cli-contract.md} 的 §1 与本类同步改）。 */
     public static final String CONTRACT_VERSION = "1";
 
@@ -98,7 +104,7 @@ public final class CliSurface {
 
     record GapsMode(Path artifact) implements Mode {}
 
-    record VerifyTablesMode(Path root) implements Mode {}
+    record VerifyTablesMode(Path root, java.util.Optional<Path> forgeJar) implements Mode {}
 
     /** 一次转换的产出去向：只打印，或打印并落盘。两个分支都做事，没有「默认返回」。 */
     sealed interface Output permits Lines, WriteTo {}
@@ -121,7 +127,8 @@ public final class CliSurface {
             case ConvertMode convertMode ->
                     Optional.of(convertCommand(convertMode.jars(), new WriteTo(convertMode.outDir()), out, err));
             case GapsMode gapsMode -> Optional.of(gapsCommand(gapsMode.artifact(), out, err));
-            case VerifyTablesMode verifyMode -> Optional.of(TableVerify.run(verifyMode.root(), out, err));
+            case VerifyTablesMode verifyMode -> Optional.of(
+                    TableVerify.run(verifyMode.root(), verifyMode.forgeJar(), out, err));
         };
     }
 
@@ -160,7 +167,10 @@ public final class CliSurface {
                 skipNext = false;
                 continue;
             }
-            if (GAPS_FLAG.equals(argument) || OUT_DIR_FLAG.equals(argument) || VERIFY_TABLES_FLAG.equals(argument)) {
+            if (GAPS_FLAG.equals(argument)
+                    || OUT_DIR_FLAG.equals(argument)
+                    || VERIFY_TABLES_FLAG.equals(argument)
+                    || FORGE_JAR_FLAG.equals(argument)) {
                 skipNext = true;
             } else if (argument.startsWith("--")) {
                 stray = stray || !isModeFlag(argument);
@@ -182,7 +192,9 @@ public final class CliSurface {
         }
         if (VERIFY_TABLES_FLAG.equals(flag)) {
             // 没给目录是参数错（2），不是「核过了、没问题」：空路径会扫出零张表然后报全绿。
-            return new VerifyTablesMode(valueOf(args, VERIFY_TABLES_FLAG).map(Path::of).orElse(Path.of("")));
+            return new VerifyTablesMode(
+                    valueOf(args, VERIFY_TABLES_FLAG).map(Path::of).orElse(Path.of("")),
+                    valueOf(args, FORGE_JAR_FLAG).map(Path::of));
         }
         if (CONVERT_ONLY_FLAG.equals(flag)) {
             return new ConvertMode(jars, outDir.orElse(Path.of("unimute-out")));
