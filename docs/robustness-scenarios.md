@@ -215,3 +215,35 @@ C1/C2 都是「exit 3 是设计如此」（代码注释明确写了环境故障�
 - 「进世界之后」的运行期崩溃（渲染、tick、模组自身逻辑）——那是装载面与真实启动的活，判定面覆盖不到。
 - 本机没有原版（vanilla）profile，`BootMain` 的库/资源校验只能在**临时造的最小 meta** 上验；
   验证的是「拒绝得清不清楚」，不是「游戏能不能起来」。
+
+## 事故与教训：检查工具自己也得过同一套闸门（2026-12-19）
+
+第一版 `run-all.sh` 合并后把 CI 的 `Uniform lint scan` 打红了：
+
+```
+FAIL: 10 findings (9 errors)
+scripts/robustness/run-all.sh:50 CMD-NON-ASCII non-ASCII 0x5236 where the shell resolves a command name
+… 共 9 条，行号 50、53–59
+```
+
+成因：抬头那 12 行是**裸字符串组成的数组字面量**——
+
+```bash
+STAMP_FIELDS=(
+    "工作目录=$ROB_WORK"
+    "制品来源(dist)=$ROB_DIST"
+    …
+)
+```
+
+扫描器按「行首命令词位置」判，不看引号；数组字面量里每一行行首就是那串中文，于是这 12 行命中 9 条。
+
+修法（**不动闸门**）：改成逐行 `printf '# 标签=%s\n' "$值"`——命令词是 ASCII 的 `printf`，
+中文只出现在加引号的参数里。输出文字与信息量一行未减（抬头逐行对比过）。
+
+规矩（写进这套脚本，也写进任何新脚本）：
+
+1. **`scripts/**` 里命令词一律 ASCII**；中文只许出现在加引号的参数或输出文本里，且不许出现在行首命令位置。
+2. 段里真的要放一串中文常量时，用 `printf`/`cat` 的**参数位**，不要用裸字符串数组。
+3. 提交前自己跑一次 `python tools/lint/scan.py src/main/java`（它会连 `scripts/**` 与 workflows 一起扫），
+   看到 `CMD-NON-ASCII` 就是自己写的脚本，不是产品。
