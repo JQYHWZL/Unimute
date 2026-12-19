@@ -756,7 +756,7 @@ final class AccessTransformers {
                     + " rule=" + rule.raw() + " access=" + rule.access()
                     + " matched=" + members.size() + " members=" + String.join(",", members)
                     + "（这条规则只按名字匹配（Rule.descriptor 为空），把这几个同名重载一起改成了 "
-                    + rule.access() + "；我们没做描述符精确化，其中可能有不该动的成员。"
+                    + rule.access() + "；加载器没做描述符精确化，其中可能有不该动的成员。"
                     + "不是模组写错，也不是上游变了）");
         }
     }

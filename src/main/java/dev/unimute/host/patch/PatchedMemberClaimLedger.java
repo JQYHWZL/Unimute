@@ -100,7 +100,7 @@ public final class PatchedMemberClaimLedger {
             String[] columns = raw.split("\t", -1);
             if (columns.length < 9) {
                 throw new IllegalArgumentException("承载面 TSV 的行列数不足 9（实际 " + columns.length + "）：" + raw
-                        + "；半份表无法分辨「本来不用认领」与「我们读漏了」");
+                        + "；半份表无法分辨「本来不用认领」与「加载器读漏了」");
             }
             if (!NOT_CARRIED.equals(columns[1])) {
                 continue;
@@ -160,7 +160,7 @@ public final class PatchedMemberClaimLedger {
             }
             String kind = columns[0];
             if (!NATURE_CLASS.equals(kind) && !NATURE_MEMBER.equals(kind)) {
-                throw new IllegalArgumentException("入库台账里出现我不认得的 kind=" + kind + "：" + raw
+                throw new IllegalArgumentException("入库台账里出现加载器不认得的 kind=" + kind + "：" + raw
                         + "；认领口径与数据分叉时必须停下，不许把它算成「其它」那一档");
             }
             boolean patchedClass = NATURE_CLASS.equals(kind);

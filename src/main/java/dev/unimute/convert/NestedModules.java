@@ -348,7 +348,7 @@ public final class NestedModules {
             notes.add("NO_DESCRIPTOR_FOUND artifact=" + jar.fileName()
                     + " nestedJars=" + jar.nestedJars().size()
                     + " reason=外层没有模组描述符，内嵌的 " + jar.nestedJars().size()
-                    + " 层里也没有带描述符的模组：这是「我们没找到」，不是「它不存在」，"
+                    + " 层里也没有带描述符的模组：这是「加载器没找到」，不是「它不存在」，"
                     + "判决仍按制品级元数据缺失拒绝");
         }
         return new Result.Collected(entries, notes);
@@ -456,7 +456,7 @@ public final class NestedModules {
                     + same.size() + " 次：" + String.join(" 与 ", origins)
                     + "，两份载荷逐字节不同（sha256=" + String.join(" / ", payloads) + "）"
                     + "。同一个制品里同一个 id 只能装一份，这是制品自己写重了——不是两个模组撞车，"
-                    + "也不是我们没有承载；按既定口径显式拒绝，不做先到者胜，也不静默丢掉其中一份";
+                    + "也不是加载器没有承载；按既定口径显式拒绝，不做先到者胜，也不静默丢掉其中一份";
             return Optional.of(Refusals.refuse(new FailureClassifier.Draft(
                     Refusals.MOD_ID_DECLARED_TWICE,
                     jar.fileName(),

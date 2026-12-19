@@ -32,13 +32,13 @@ class DependencyAttributionConsistencyTest {
     private static final UmIr.Origin ORIGIN = new UmIr.Origin("FABRIC", "fabric.mod.json", "/depends/fabric-api-base");
 
     /** 自述里承认「这是我方债」的字样：缺一不可地对应「归因必须是我方」。 */
-    private static final List<String> OUR_DEBT_PHRASES = List.of("我方债", "我们的债", "本加载器还没提供");
+    private static final List<String> OUR_DEBT_PHRASES = List.of("加载器侧缺口", "加载器侧的债", "本加载器还没提供");
 
     @Test
     void theRecordedContradictionIsCaughtByTheRule() {
         // 原样抄自 judge-reports run 49116695255（appleskin 那一行）的 detail 结尾。
         String detail = "模组 appleskin 声明必需依赖 fabric-api（范围 \"*\"），六档解析全部落空："
-                + "没有任何制品提供 fabric-api，它属于平台自带模块：本加载器还没提供这一块（我方债）";
+                + "没有任何制品提供 fabric-api，它属于平台自带模块：本加载器还没提供这一块（加载器侧缺口）";
 
         LoadRefusal contradictory = Refusals.refuse(new FailureClassifier.Draft(
                 Refusals.DEPENDENCY_UNRESOLVABLE,

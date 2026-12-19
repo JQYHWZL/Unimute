@@ -354,7 +354,7 @@ public final class SelectorResolver {
                     wildcard.selector(),
                     "通配量词 " + wildcard.quantifier().marker() + "（"
                             + (wildcard.quantifier() == Quantifier.PLUS ? "至少一个匹配" : "全部匹配")
-                            + "）要在宿主方法表上做多重命中，v1 不做；这是「我们不解释这种形态」，不是「宿主里没有这个成员」，"
+                            + "）要在宿主方法表上做多重命中，v1 不做；这是「加载器不解释这种形态」，不是「宿主里没有这个成员」，"
                             + "修复动作在模组侧补精确成员名或描述符");
         }
         if (parsed instanceof Parsed.Malformed malformed) {

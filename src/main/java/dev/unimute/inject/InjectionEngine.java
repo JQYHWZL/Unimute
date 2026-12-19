@@ -567,7 +567,7 @@ public final class InjectionEngine {
         return SHARED.run(mixins, targets, null, mixin -> {
             if (!mixin.boundDeclared()) {
                 throw new IllegalArgumentException("mixin " + mixin.className()
-                        + " 没有给出下界（defaultRequire）：下界缺失与下界为 0 是两个事实——前者是我们的接线错，"
+                        + " 没有给出下界（defaultRequire）：下界缺失与下界为 0 是两个事实——前者是加载器的接线错，"
                         + "后者是上游语义「这条配置不要求任何注入点」。把前者当后者，就是静默少做。"
                         + "逐份入口要求每份配置显式给出，缺了就在这里停下");
             }
@@ -590,7 +590,7 @@ public final class InjectionEngine {
         return SHARED.run(mixins, targets, null, mixin -> {
             if (!mixin.boundDeclared()) {
                 throw new IllegalArgumentException("mixin " + mixin.className()
-                        + " 没有给出下界（defaultRequire）：下界缺失与下界为 0 是两个事实——前者是我们的接线错，"
+                        + " 没有给出下界（defaultRequire）：下界缺失与下界为 0 是两个事实——前者是加载器的接线错，"
                         + "后者是上游语义「这条配置不要求任何注入点」。把前者当后者，就是静默少做。"
                         + "逐份入口要求每份配置显式给出，缺了就在这里停下");
             }
@@ -901,8 +901,8 @@ public final class InjectionEngine {
             return entry;
         }
         return entry.withStatus(Status.REFUSED, LedgerCodes.INJECT_INPUT_BYTECODE_INVALID,
-                "目标类 " + entry.targetClass() + " 的原始字节本身就通不过校验器，不是我们的改写写坏的："
-                        + "这份类在交给 JVM 之前就装不上，我们在这个类上的改写被丢弃、类保持原样；"
+                "目标类 " + entry.targetClass() + " 的原始字节本身就通不过校验器，不是加载器的改写写坏的："
+                        + "这份类在交给 JVM 之前就装不上，加载器在这个类上的改写被丢弃、类保持原样；"
                         + "要改的是制品自己的字节。校验器原文：" + failure.describe());
     }
 
@@ -1667,7 +1667,7 @@ public final class InjectionEngine {
                         new TransformRejection(TransformRejectionCode.MODIFY_VALUE_UNIMPLEMENTED,
                                 plan.targetClass(), plan.selector(), plan.handler(),
                                 "MixinExtras 的改返回值两族（@ModifyExpressionValue / @ModifyReturnValue）"
-                                        + "变换尚未实现：这是我们没做到，不是模组写错了")));
+                                        + "变换尚未实现：这是加载器没做到，不是模组写错了")));
                 default -> InjectTransform.apply(current, List.of(plan), lookup, classTable);
             };
             int defaultRequire = defaultRequireOf.applyAsInt(plan);
@@ -2534,7 +2534,7 @@ public final class InjectionEngine {
             ledger.add(refused(plan, LedgerCodes.MEMBER_PROJECTION_UNAVAILABLE,
                     "成员选择器 " + plan.targetSelector() + " 是 SRG 名，而宿主索引用的是另一套名字；"
                             + "成员级投影没有给出对照，因此没法定这个成员在宿主里存不存在。"
-                            + "这不属于模组缺陷：是我们没把这张对照表接到注入路径上"));
+                            + "这不属于模组缺陷：是加载器没把这张对照表接到注入路径上"));
             return List.of();
         }
         return List.of(plan);

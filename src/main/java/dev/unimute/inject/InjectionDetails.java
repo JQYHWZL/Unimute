@@ -47,7 +47,7 @@ public final class InjectionDetails {
                     NOT_APPLICABLE_SUBJECT,
                     LoadReport.StepStatus.NOT_APPLICABLE,
                     null,
-                    "本制品没有声明任何 mixin 配置，注入这一维对它不适用（不是「我们没观察到」，是「没有可观察的」）"));
+                    "本制品没有声明任何 mixin 配置，注入这一维对它不适用（不是「加载器没观察到」，是「没有可观察的」）"));
         }
         return of(outcome);
     }

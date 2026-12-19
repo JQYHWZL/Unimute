@@ -608,7 +608,7 @@ public final class MixinPreflight {
                                     mod.mod().id(),
                                     unresolved.refusal().clause(),
                                     detail + "；" + evidence.describe()
-                                            + "，判不了「本版本没有这个类」，举证责任在我们这边，先记加载器缺陷"
+                                            + "，判不了「本版本没有这个类」，举证责任在加载器侧，先记加载器缺陷"
                                             + "（→ MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT，"
                                             + "Attribution.LoaderInternal）",
                                     // reproducibleWithoutAnyMod=true：被破坏的不变量是「索引在该命名空间上的完整度」，
@@ -617,7 +617,7 @@ public final class MixinPreflight {
                                     // 这个码就永远产不出来（那就是「判据看起来在工作、其实从没分过类」）。
                                     new Attribution.LoaderInternal(
                                             "mixin-preflight",
-                                            "不许缺席的注入目标（required=true 或 @Overwrite）缺失时，必须能证明我方类表在该命名空间上完整",
+                                            "不许缺席的注入目标（required=true 或 @Overwrite）缺失时，必须能证明加载器侧类表在该命名空间上完整",
                                             true))));
                         } else if (absentClass && coverage == complete) {
                             refusals.add(Refusals.refuse(new FailureClassifier.Draft(
@@ -643,10 +643,10 @@ public final class MixinPreflight {
                                     mod.mod().id(),
                                     unresolved.refusal().clause(),
                                     detail + "；" + evidence.describe()
-                                            + "，与本码的归因无关（其余解析码一律记我方债）",
+                                            + "，与本码的归因无关（其余解析码一律记加载器侧缺口）",
                                     new Attribution.LoaderInternal(
                                             "mixin-preflight",
-                                            "不许缺席的注入目标（required=true 或 @Overwrite）必须能被我们的解析器解析",
+                                            "不许缺席的注入目标（required=true 或 @Overwrite）必须能被加载器的解析器解析",
                                             true))));
                         } else if (dev.unimute.failure.AttributionTable.of(innerCode, coverage == complete)
                                 == dev.unimute.failure.AttributionTable.Debt.MOD_DEFECT) {
@@ -684,12 +684,12 @@ public final class MixinPreflight {
                                     mod.mod().id(),
                                     unresolved.refusal().clause(),
                                     detail + "；" + evidence.describe()
-                                            + "，判不了「本版本没有这个类」，举证责任在我们这边，先记加载器缺陷"
+                                            + "，判不了「本版本没有这个类」，举证责任在加载器侧，先记加载器缺陷"
                                             + "（→ MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT，"
                                             + "Attribution.LoaderInternal）",
                                     new Attribution.LoaderInternal(
                                             "mixin-preflight",
-                                            "不许缺席的注入目标（required=true 或 @Overwrite）缺失时，必须能证明我方类表在该命名空间上完整",
+                                            "不许缺席的注入目标（required=true 或 @Overwrite）缺失时，必须能证明加载器侧类表在该命名空间上完整",
                                             false))));
                         }
                     } else {
@@ -703,7 +703,7 @@ public final class MixinPreflight {
                                         + "（具体解析码 " + unresolved.refusal().code() + "）；"
                                         + registry.coverageEvidence(target.targetClass()).describe()
                                         + "；配置写了 required=false，按上游语义这条配置整体跳过，"
-                                        + "模组其余部分照常加载——所以这不是拒绝，也不是我们的缺口债，"
+                                        + "模组其余部分照常加载——所以这不是拒绝，也不是加载器的缺口债，"
                                         + "但功能确实少了这一条，必须让玩家看见"));
                     }
                 }

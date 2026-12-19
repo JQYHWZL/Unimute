@@ -222,7 +222,7 @@ public final class InjectTransform {
         if (at.kind() == AtKind.STORE || at.kind() == AtKind.LOAD) {
             sink.add(refuse(plan, TransformRejectionCode.AT_KIND_UNSUPPORTED,
                     "@Inject 的注入点种类 " + at.kind() + " 本变换器还不解释（当前落地 HEAD/TAIL/RETURN/INVOKE/FIELD/NEW）；"
-                            + "缺的是我们的能力，不是目标不存在，所以不记成 AT_TARGET_ABSENT_IN_METHOD"));
+                            + "缺的是加载器的能力，不是目标不存在，所以不记成 AT_TARGET_ABSENT_IN_METHOD"));
             return;
         }
         List<HostScan.Instruction> candidates = candidates(at, facts, window);
@@ -366,8 +366,8 @@ public final class InjectTransform {
                         TransformRejectionCode.FRAME_HIERARCHY_UNRESOLVED,
                         "处理器 " + plan.handler() + " 第 " + (handlerIndex + 1) + " 个形参 " + captured[i].getClassName()
                                 + " 标了 @Coerce，而目标 " + targetArgs[i].getClassName()
-                                + " 与它的层级关系在我们能读到的范围内解析不到（宿主类表与 classpath 都没有这条父链）；"
-                                + "判不了能不能协变，就不写成「模组签名写错」——这是我们索引覆盖的缺口")));
+                                + " 与它的层级关系在加载器能读到的范围内解析不到（宿主类表与 classpath 都没有这条父链）；"
+                                + "判不了能不能协变，就不写成「模组签名写错」——这是加载器索引覆盖的缺口")));
             }
             return mismatch(plan, "处理器 " + plan.handler() + " 捕获的第 " + (i + 1) + " 个形参是 "
                     + captured[i].getClassName() + "，目标方法 " + plan.targetSelector()
@@ -677,7 +677,7 @@ public final class InjectTransform {
         if (!facts.hasLocalVariableTable()) {
             return captureFailure(plan, TransformRejectionCode.INJECT_LOCALS_WITHOUT_LVT,
                     "计划声明 locals=" + plan.locals() + "，而方法 " + plan.targetSelector()
-                            + " 没有局部变量表：制品编译多半没带 -g，这是我们读不到调试信息，不是模组写错了",
+                            + " 没有局部变量表：制品编译多半没带 -g，这是加载器读不到调试信息，不是模组写错了",
                     sink);
         }
         Type[] args = Type.getArgumentTypes(plan.targetDescriptor());
@@ -690,7 +690,7 @@ public final class InjectTransform {
             sink.add(refuse(plan, TransformRejectionCode.INJECT_LOCALS_PRINT_ONLY,
                     "locals=PRINT 是上游的开发期诊断模式：只把落点处的局部变量表打印出来、不注入回调"
                             + "（CallbackInjector.java:456-460）。落点第 " + landing + " 条处帧里的变量是 "
-                            + frameText(frame) + "；这是我们的能力边界，不是模组写错，两边不要互相记债"));
+                            + frameText(frame) + "；这是加载器的能力边界，不是模组写错，两边不要互相记债"));
             return Optional.empty();
         }
         if (frame.isEmpty()) {
@@ -724,7 +724,7 @@ public final class InjectTransform {
                         "处理器 " + plan.handler() + " 第 " + (handlerIndex + 1) + " 个形参 "
                                 + declaredType.getClassName() + " 标了 @Coerce，而落点处那个局部变量是 "
                                 + Type.getType(local.descriptor()).getClassName()
-                                + "，两者层级关系在我们能读到的范围内解析不到：判不了就不写成「模组签名写错」"));
+                                + "，两者层级关系在加载器能读到的范围内解析不到：判不了就不写成「模组签名写错」"));
                 return Optional.empty();
             }
             if (assignability == FrameHierarchy.Assignability.YES) {
@@ -975,7 +975,7 @@ public final class InjectTransform {
                     case CAPTURE_FAILSOFT -> "；CAPTURE_FAILSOFT 的语义是「打印警告并跳过该注入点」"
                             + "（CallbackInjector.java:470-500）：本条按跳过记账，不拒绝整件制品";
                     case CAPTURE_FAILEXCEPTION -> "；CAPTURE_FAILEXCEPTION 的语义是「生成必抛 InjectionError 的桩」，"
-                            + "把失败推迟到调用那一刻；我们在变换期就停下，免得它变成运行期崩溃";
+                            + "把失败推迟到调用那一刻；加载器在变换期就停下，免得它变成运行期崩溃";
                     default -> "；CAPTURE_FAILHARD：上游硬失败，这里同样拒绝";
                 };
         TransformRejectionCode code = plan.locals() == LocalsCapture.CAPTURE_FAILEXCEPTION

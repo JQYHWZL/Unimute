@@ -301,7 +301,7 @@ public final class EntrypointInvoker {
                         "CLS-022",
                         modId,
                         "Kotlin 入口点 " + type.getName() + " 既没有无参构造器，也没有可用的 INSTANCE 单例字段："
-                                + "上游靠 kotlin 语言适配器实例化的形态我们还没做完（这是能力缺口，不是模组写错）"));
+                                + "上游靠 kotlin 语言适配器实例化的形态加载器还没做完（这是能力缺口，不是模组写错）"));
             }
             throw new ModClassLoader.HostFailureException(HostFailure.refuseModDefect(
                     modId,
@@ -479,7 +479,7 @@ public final class EntrypointInvoker {
                 : "第 " + mismatchAt + " 个（0 基）是 " + describeShape(supplied[mismatchAt])
                         + "，形参要 " + parameterTypes[mismatchAt].getName();
         return "入口点 " + entrypoint.className() + "#" + entrypoint.methodName() + entrypoint.descriptor()
-                + " 的实参与形参对不上：我们供了 " + supplied.length + " 个，" + where;
+                + " 的实参与形参对不上：加载器供了 " + supplied.length + " 个，" + where;
     }
 
     /**

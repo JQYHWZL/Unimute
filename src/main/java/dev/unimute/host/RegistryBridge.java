@@ -692,7 +692,7 @@ public final class RegistryBridge {
                     modId,
                     declaration,
                     declaration,
-                    "可选标签的默认成员要在标签加载时并入，我们还没有标签加载这条路径；"
+                    "可选标签的默认成员要在标签加载时并入，加载器还没有标签加载这条路径；"
                             + "这批默认值当前只记账、不落地"));
         }
     }
@@ -715,7 +715,7 @@ public final class RegistryBridge {
                     modId,
                     declaration,
                     declaration,
-                    "这个成员已在垫片上声明（链接得过），但它需要 " + capability + "，我们还没有这一块；"
+                    "这个成员已在垫片上声明（链接得过），但它需要 " + capability + "，加载器还没有这一块；"
                             + "调用处按同一码抛 UnsupportedOperationException，不返回假值"));
         }
     }
@@ -810,7 +810,7 @@ public final class RegistryBridge {
         if (!(raw instanceof Set<?> set)) {
             throw new Absent(LANDING_GAP_CODE, "注册表 " + registryName + " 的 " + REGISTRY_ENTRIES_METHOD
                     + "() 返回的不是 Set（拿到 " + (raw == null ? "null" : raw.getClass().getName())
-                    + "）：我们的 intermediary 名与这一份客户端 jar 对不上");
+                    + "）：加载器的 intermediary 名与这一份客户端 jar 对不上");
         }
         return set;
     }
@@ -870,7 +870,7 @@ public final class RegistryBridge {
         }
         throw absentQuery(registryName, "标签名", "Registry." + TAG_NAMES_METHOD
                 + "() 返回的不是 Stream（拿到 " + (raw == null ? "null" : raw.getClass().getName())
-                + "）：我们的 intermediary 名与这一份客户端 jar 对不上");
+                + "）：加载器的 intermediary 名与这一份客户端 jar 对不上");
     }
 
     /**
@@ -891,7 +891,7 @@ public final class RegistryBridge {
         }
         throw absentQuery(registryName, "标签 " + tagKeyText(tagKey), "Registry." + TAG_METHOD
                 + "(TagKey) 返回的不是 Optional（拿到 " + (raw == null ? "null" : raw.getClass().getName())
-                + "）：我们的 intermediary 名与这一份客户端 jar 对不上");
+                + "）：加载器的 intermediary 名与这一份客户端 jar 对不上");
     }
 
     /**
@@ -1043,7 +1043,7 @@ public final class RegistryBridge {
         return "forge-lifecycle stage=COMMON_SETUP mods=" + modIds.size() + " posted=" + posted
                 + " canceled=" + canceled + " listeners=" + EventDispatch.subscribers().size()
                 + " ownerless=" + EventDispatch.ownerless()
-                + " divergence=上游每模组一条 mod bus（身份不等），我们单总线按 owner 过滤投递";
+                + " divergence=上游每模组一条 mod bus（身份不等），加载器单总线按 owner 过滤投递";
     }
 
     /** {@code ModLoadingStage} 的常量按名字取：按序号取会在上游插入常量时静默错位。 */
@@ -1058,7 +1058,7 @@ public final class RegistryBridge {
             }
         }
         throw new Absent(LANDING_GAP_CODE,
-                "ModLoadingStage 里没有常量 " + name + "：我们的垫片与这一份 Forge API 面对不上");
+                "ModLoadingStage 里没有常量 " + name + "：加载器的垫片与这一份 Forge API 面对不上");
     }
 
     /** 按「容器 + 阶段」构造生命周期事件：形参类型精确匹配，避免命中同名的其它构造器。 */
@@ -1075,7 +1075,7 @@ public final class RegistryBridge {
             }
         }
         throw new Absent(LANDING_GAP_CODE, eventType.getName() + " 没有 (ModContainer, ModLoadingStage) 构造器："
-                + "我们的垫片与上游形状不一致");
+                + "加载器的垫片与上游形状不一致");
     }
 
     /** 造一个原版标识符实例（{@code namespace:path}）；句柄返回 {@code ResourceLocation} 时用它，避免自己拼字段。 */
@@ -1111,7 +1111,7 @@ public final class RegistryBridge {
             return owner.getMethod(name);
         } catch (NoSuchMethodException absent) {
             throw new Absent(LANDING_GAP_CODE, owner.getName() + " 里没有零形参的 " + name + "()："
-                    + "我们的 intermediary 名与这一份客户端 jar 对不上");
+                    + "加载器的 intermediary 名与这一份客户端 jar 对不上");
         }
     }
 
@@ -1121,7 +1121,7 @@ public final class RegistryBridge {
             return owner.getMethod(name, parameterType);
         } catch (NoSuchMethodException absent) {
             throw new Absent(LANDING_GAP_CODE, owner.getName() + " 里没有 " + name + "(" + parameterType.getName()
-                    + ")：我们的 intermediary 名与这一份客户端 jar 对不上");
+                    + ")：加载器的 intermediary 名与这一份客户端 jar 对不上");
         }
     }
 
@@ -1341,7 +1341,7 @@ public final class RegistryBridge {
                 .map(registry -> registryIdOf(loader, registry))
                 .orElseThrow(() -> new Absent(
                         LANDING_GAP_CODE,
-                        "延迟项 " + pending.declaration() + " 的目标注册表没有句柄（上游 ForgeRegistries 我们还没提供），"
+                        "延迟项 " + pending.declaration() + " 的目标注册表没有句柄（上游 ForgeRegistries 加载器还没提供），"
                                 + "识别不出该进哪张表"));
     }
 

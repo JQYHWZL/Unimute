@@ -47,7 +47,7 @@ public final class ModelBakeryInvocations {
         ClassLoader loader = ModelBakeryInvocations.class.getClassLoader();
         if (loader == null) {
             return "model-bakery-hook target-source=<bootstrap> target-source-verdict=MISMATCH"
-                    + "（定义本类的加载器是 bootstrap：这个钩子不可能挂在我们读出来的宿主字节上）";
+                    + "（定义本类的加载器是 bootstrap：这个钩子不可能挂在加载器读出来的宿主字节上）";
         }
         if (!(loader instanceof java.net.URLClassLoader urls) || urls.getURLs().length == 0) {
             return "model-bakery-hook target-source=<non-url-loader:" + loader.getClass().getName() + ">"

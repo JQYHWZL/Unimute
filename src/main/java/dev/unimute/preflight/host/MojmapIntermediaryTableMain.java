@@ -436,7 +436,7 @@ public final class MojmapIntermediaryTableMain {
 
         private void addDescriptor(String descriptor) {
             if (descriptor == null) {
-                throw new IllegalStateException("ASM 给了 null 描述符：这是我们自己的归属逻辑算错了，不是制品的问题");
+                throw new IllegalStateException("ASM 给了 null 描述符：这是加载器自己的归属逻辑算错了，不是制品的问题");
             }
             if (descriptor.startsWith("(")) {
                 org.objectweb.asm.Type method = org.objectweb.asm.Type.getMethodType(descriptor);
@@ -451,7 +451,7 @@ public final class MojmapIntermediaryTableMain {
 
         private void addType(org.objectweb.asm.Type type) {
             if (type == null) {
-                throw new IllegalStateException("归属逻辑算出了 null Type：空值只能是我们自己的错，不能当「这个类型不存在」");
+                throw new IllegalStateException("归属逻辑算出了 null Type：空值只能是加载器自己的错，不能当「这个类型不存在」");
             }
             while (type.getSort() == org.objectweb.asm.Type.ARRAY) {
                 type = type.getElementType();

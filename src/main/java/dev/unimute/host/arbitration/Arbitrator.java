@@ -165,7 +165,7 @@ public final class Arbitrator {
                 // 「处理」一次——两份格式一漂移，读的人会看到两条说法不同的行。
                 // 这里只留一句指向，不复述来源与版本：复述就是第二份判据。
                 observations.add("mod-id-scope-isolateless id=" + collision.modId()
-                        + "：缺口（我方债），明细见启动摘要里的 NESTED_LIBRARY_UNISOLATED 一行");
+                        + "：缺口（加载器侧的债），明细见启动摘要里的 NESTED_LIBRARY_UNISOLATED 一行");
             } else {
                 throw new IllegalStateException("未登记的作用域碰撞结论 " + collision.getClass().getName()
                         + "（id=" + collision.modId() + "）");
@@ -270,7 +270,7 @@ public final class Arbitrator {
                 subject,
                 "Two mods both claim to be the " + subject + " implementation, and they cannot share one ledger.",
                 "Mods that use " + subject + " would write to two separate accounts at once: nothing crashes, "
-                        + "energy/items silently duplicate or vanish. We cannot bridge the two, so only one may stay.",
+                        + "energy/items silently duplicate or vanish. The loader cannot bridge the two, so only one may stay.",
                 evidence,
                 "Pick the implementation your other mods expect; the other one (and the mods that need it) "
                         + "are moved to mods/unimute-disabled and can be restored from its manifest.",
@@ -462,7 +462,7 @@ public final class Arbitrator {
                 member.modId() + " -> " + declared.modId(),
                 artifact.fileName() + " declares that it breaks " + declared.modId()
                         + (declared.versionRange().isBlank() ? "." : " (" + declared.versionRange() + ")."),
-                "This is the mod author's own declaration, not our guess. Loading both means the author's own "
+                "This is the mod author's own declaration, not the loader's guess. Loading both means the author's own "
                         + "compatibility statement is ignored.",
                 evidence,
                 "Keep one side. The other one, and the mods that require it, are moved to mods/unimute-disabled.",

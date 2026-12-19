@@ -198,7 +198,7 @@ public final class RefusalLine {
         boolean hasProvenance = PROVENANCE_TOKENS.stream().anyMatch(evidence::contains);
         if (!hasProvenance) {
             throw new IllegalArgumentException(
-                    "证据里没有「我们查过什么」（索引/sha/覆盖/条目/查过/候选）：「没找到」不是证据: " + code);
+                    "证据里没有「加载器查过什么」（索引/sha/覆盖/条目/查过/候选）：「没找到」不是证据: " + code);
         }
     }
 
@@ -206,8 +206,8 @@ public final class RefusalLine {
     private static void requireFixShape(CodeLabels.Owner owner, String fix, String code) {
         switch (owner) {
             case LOADER_DEBT -> {
-                requireContains(fix, "debt=", code, "我方债的指路必须带台账编号");
-                requireContains(fix, "无需改动", code, "我方债必须明说模组作者无需改动");
+                requireContains(fix, "debt=", code, "加载器侧缺口的指路必须带台账编号");
+                requireContains(fix, "无需改动", code, "加载器侧缺口必须明说模组作者无需改动");
             }
             case MOD_DEFECT -> requireAnyOf(fix, List.of("改", "删掉", "补一份", "换成"), code,
                     "模组缺陷必须点出作者要改哪一处");
@@ -216,8 +216,8 @@ public final class RefusalLine {
             case ENVIRONMENT -> requireAnyOf(fix, List.of("装", "升级", "对齐", "调大"), code,
                     "环境类必须点出装/升级/对齐哪一个");
             case LOADER_DEFECT -> {
-                requireContains(fix, "无需改动", code, "我方缺陷必须明说模组作者无需改动");
-                requireContains(fix, "报告", code, "我方缺陷必须告诉玩家把报告交给我们");
+                requireContains(fix, "无需改动", code, "加载器侧缺陷必须明说模组作者无需改动");
+                requireContains(fix, "报告", code, "加载器侧缺陷必须告诉玩家把报告交给加载器");
             }
             case OBSERVATION -> requireContains(fix, "不需要", code, "观察类必须明说玩家不需要做什么");
         }
