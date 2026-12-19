@@ -103,6 +103,16 @@ public final class RefusalViews {
      * 直接吃一份结构化拒绝记录：字段与 {@link #of(String, String, String, String)} 一一对应，
      * 让调用方不必自己拆 {@code LoadRefusal}——拆一次就多一处「码从哪儿取」的分叉。
      */
+    /** 归属按定义算不出时开发者视图里那一栏写什么（**不是一个 Owner**，不参与任何分档）。 */
+    static final String UNRESOLVED_OWNER = "UNRESOLVED";
+
+    /** 归属算不出时给玩家的「找谁」一句：不替产出点认领归属。 */
+    static final String UNRESOLVED_OWNER_PHRASE = "这一条按定义算不出归属（由产出点按证据判定）";
+
+    /** 归属算不出时开发者看到的下一步。 */
+    static final String UNRESOLVED_OWNER_SUGGESTION =
+            "看产出点的 attribution：这条码的归属只能由 FailureClassifier.ownerOf 判，码表里那一栏是有意留空的。";
+
     public static Both of(dev.unimute.failure.LoadRefusal refusal, String evidence) {
         return of(refusal.code(), refusal.subject(), refusal.detail(), evidence);
     }
@@ -156,24 +166,31 @@ public final class RefusalViews {
             CodeLabels.Label label, String subject, String detail, String evidence,
             java.util.Map<String, String> facts, String code) {
         String evidenceText = evidence.isBlank() ? "（产出点未附证据）" : evidence;
-        CodeLabels.Owner owner = label == null ? CodeLabels.Owner.LOADER_DEFECT : label.owner();
-        RefusalTemplate.Filled filled = RefusalTemplate.fill(
-                label == null ? "" : label.player(),
-                label == null ? "" : label.fix(),
-                facts,
-                owner);
+        // 归属：码表那一栏是 Optional——empty 表示这个码**按定义**算不出归属，真归属只由产出点的
+        // FailureClassifier.ownerOf(Attribution) 给（CodeLabels 的注释就是这么写的）。这个入口拿不到
+        // attribution，所以 empty 时**不折一个默认归属**：开发者视图写 UNRESOLVED，玩家那一栏退到中性句。
+        // 码根本不在表里（label == null）另算：那是「我们没登记人话」，按加载器缺陷呈现，保持原行为。
+        java.util.Optional<CodeLabels.Owner> ownerSlot = label == null
+                ? java.util.Optional.of(CodeLabels.Owner.LOADER_DEFECT)
+                : label.owner();
+        RefusalTemplate.Filled filled = ownerSlot
+                .map(owner -> RefusalTemplate.fill(label.player(), label.fix(), facts, owner))
+                .orElseGet(() -> RefusalTemplate.fill(label.player(), label.fix(), facts));
+        String ownerName = ownerSlot.map(CodeLabels.Owner::name).orElse(UNRESOLVED_OWNER);
+        String suggestionText = ownerSlot.map(RefusalViews::suggestion).orElse(UNRESOLVED_OWNER_SUGGESTION);
         Developer developer = new Developer(
                 code,
                 subject,
-                owner.name(),
+                ownerName,
                 label == null ? "-" : label.clause(),
                 detail,
                 evidenceText,
-                suggestion(owner),
+                suggestionText,
                 filled.templateNote().orElse(""));
         String where = userSubject(subject).isEmpty()
-                ? ownerPhrase(owner)
-                : ownerPhrase(owner) + "：" + userSubject(subject);
+                ? ownerSlot.map(RefusalViews::ownerPhrase).orElse(UNRESOLVED_OWNER_PHRASE)
+                : ownerSlot.map(RefusalViews::ownerPhrase).orElse(UNRESOLVED_OWNER_PHRASE)
+                        + "：" + userSubject(subject);
         Optional<User> user = label == null
                 ? Optional.empty()
                 : Optional.of(new User(filled.reason(), where, filled.action()));
