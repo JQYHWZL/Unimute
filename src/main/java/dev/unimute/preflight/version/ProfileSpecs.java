@@ -49,6 +49,19 @@ public final class ProfileSpecs {
 
     private static final String INDEX = "index.json";
 
+    /**
+     * 本构建读得懂的档案信封版本（{@code index.json} 的 {@code formatVersion}）。
+     *
+     * <p>这个键从第一份索引起就写着，但直到 {@code 2026-12-20} 没有一处代码读它——于是「用旧构建的 classes
+     * 配新构建的档案」这种跨代输入不会被拦在任何地方，而是落到 {@code MappingProfile.load} 的某条键检查上，
+     * 抛出一句只提键名的 {@link IllegalArgumentException}，最后由 {@code LoaderMain} 印成
+     * {@code [INTERNAL_DEFECT]}：**一个纯粹的输入错配，长得像加载器自己崩了**。
+     *
+     * <p>所以信封版本必须自己回答「这份数据是给哪一代的解析器写的」。加版本 = 动这个常量 + 让新解析器
+     * 同时读旧版本；**不许靠「键不认识就抛」来充当版本判定**——那句话看不出是哪一侧旧。
+     */
+    static final int SUPPORTED_FORMAT_VERSION = 1;
+
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private ProfileSpecs() {}
@@ -209,10 +222,11 @@ public final class ProfileSpecs {
             // 索引读不到就让它抛：这是「档案目录不在」，不是「这一版我们没做」。
             // 吞成空表会让缺档的两种原因（没做 / 档案丢了）在报文里长得一模一样。
             JsonNode index = classpathIndex();
+            checkFormatVersion(index, "classpath:" + RESOURCE_ROOT + INDEX);
             for (JsonNode entry : entries(index)) {
                 String version = text(entry, "version", RESOURCE_ROOT + INDEX);
                 String resource = text(entry, "resource", RESOURCE_ROOT + INDEX);
-                put(profiles, version, readClasspath(RESOURCE_ROOT + resource));
+                put(profiles, version, readClasspath(version, RESOURCE_ROOT + resource));
             }
             return profiles;
         }
@@ -221,7 +235,9 @@ public final class ProfileSpecs {
         if (!Files.isRegularFile(index)) {
             throw new MissingIndex(index + " 不存在：档案目录里必须有索引");
         }
-        for (JsonNode entry : entries(MAPPER.readTree(index.toFile()))) {
+        JsonNode indexNode = MAPPER.readTree(index.toFile());
+        checkFormatVersion(indexNode, index.toString());
+        for (JsonNode entry : entries(indexNode)) {
             String version = text(entry, "version", index.toString());
             String resource = text(entry, "resource", index.toString());
             Path file = directory.resolve(resource);
@@ -229,7 +245,11 @@ public final class ProfileSpecs {
                 throw new IllegalStateException(
                         index + " 登记了 " + version + " 的档案 " + resource + "，但文件不存在");
             }
-            put(profiles, version, MappingProfile.load(file));
+            try {
+                put(profiles, version, MappingProfile.load(file));
+            } catch (IllegalArgumentException rejected) {
+                throw new ProfileRejected(version, file.toString(), rejected.getMessage(), rejected);
+            }
         }
         return profiles;
     }
@@ -274,7 +294,28 @@ public final class ProfileSpecs {
         }
     }
 
-    private static MappingProfile readClasspath(String resource) throws IOException {
+    /**
+     * 一份档案读不成 {@link MappingProfile}。
+     *
+     * <p>抛出的原始 {@link IllegalArgumentException} 只说「哪个键不认识」，一句都看不出这份档案是**给另一代
+     * 解析器写的**。同一个字节流在三处会给出三种说法（拒绝码、崩溃行、日志），而这一档真正的处置只有一个：
+     * 换一份配套的 dist。所以这里把它改写成「版本键 + 资源 + 原始原因」，并保留 cause 供 {@code stack()} 取。
+     *
+     * <p>类型沿用 {@link IllegalStateException}：档案自相矛盾本来就该抛，既有用例断言的也是这个类型；
+     * 换类型等于顺手改了别人写的判据。
+     */
+    static final class ProfileRejected extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        ProfileRejected(String version, String where, String reason, Throwable cause) {
+            super("档案「" + version + "」（" + where + "）读不成： " + reason
+                    + " ——本轮构建读得懂的档案信封是 formatVersion=" + SUPPORTED_FORMAT_VERSION
+                    + "；出现「不认识的键」时先怀疑 classes 与档案不是同一次产出，而不是去改这份档案",
+                    cause);
+        }
+    }
+
+    private static MappingProfile readClasspath(String version, String resource) throws IOException {
         ClassLoader loader = ProfileSpecs.class.getClassLoader();
         try (InputStream stream = loader.getResourceAsStream(resource)) {
             if (stream == null) {
@@ -284,11 +325,34 @@ public final class ProfileSpecs {
             try {
                 Files.write(temporary, stream.readAllBytes());
                 return MappingProfile.load(temporary);
+            } catch (IllegalArgumentException rejected) {
+                throw new ProfileRejected(version, resource, rejected.getMessage(), rejected);
             } finally {
                 Files.deleteIfExists(temporary);
             }
         } catch (UncheckedIOException error) {
             throw new IllegalStateException("档案 " + resource + " 读不出来：" + error.getMessage());
+        }
+    }
+
+    /**
+     * 信封版本必须是本构建读得懂的那一个。
+     *
+     * <p>**为什么不在 {@link #entries} 里顺带判**：这一档回答的是「这份数据是哪一代写的」，不是「字段对不对」。
+     * 两者的处置不同——前者要么换 dist、要么升构建；后者只改一份档案。混成一句话，运维会去改档案，
+     * 而真正错位的是那两个二进制。
+     */
+    private static void checkFormatVersion(JsonNode index, String where) {
+        JsonNode declared = index.get("formatVersion");
+        if (declared == null || !declared.isInt()) {
+            throw new IllegalStateException(where + ": 缺少整数键「formatVersion」——档案信封必须有版本，"
+                    + "没有版本就只能靠「哪个键不认识」猜数据是哪一代写的");
+        }
+        if (declared.asInt() != SUPPORTED_FORMAT_VERSION) {
+            throw new IllegalStateException(where + ": 档案信封 formatVersion=" + declared.asInt()
+                    + "，本构建只读得懂 " + SUPPORTED_FORMAT_VERSION
+                    + "：这是**数据与二进制不是同一次产出的**（跨代 dist），换一份配套的 dist 或升级构建，"
+                    + "改档案里的数字不解决任何问题");
         }
     }
 
