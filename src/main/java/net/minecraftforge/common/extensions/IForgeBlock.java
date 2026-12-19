@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import net.minecraft.class_1920;
@@ -740,7 +741,7 @@ public interface IForgeBlock {
     /** 本宿主没承载这一步时唯一的出口：带码、带成员名、带原因，绝不返回假值。 */
     private static UnsupportedOperationException unimplemented(String member, String why) {
         return new UnsupportedOperationException(
-                "BLOCK_EXTENSION_UNIMPLEMENTED: IForgeBlock#" + member + " —— " + why);
+                HostCodes.BLOCK_EXTENSION_UNIMPLEMENTED + ": IForgeBlock#" + member + " —— " + why);
     }
 
     /**

@@ -1,5 +1,6 @@
 package net.minecraftforge.network;
 
+import dev.unimute.failure.HostCodes;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
@@ -152,7 +153,7 @@ public class PacketDistributor<T> {
                 this.packetConsumer.accept(packet);
                 return;
             }
-            throw new UnsupportedOperationException("NETWORK_TRANSPORT_UNSUPPORTED: 分发包 " + targetDescription
+            throw new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 分发包 " + targetDescription
                     + "（方向 " + direction + "，包类型 " + packet.getClass().getName()
                     + "）需要真实连接，我们还没有网络层");
         }

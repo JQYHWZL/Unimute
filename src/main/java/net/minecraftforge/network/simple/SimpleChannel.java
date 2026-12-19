@@ -1,5 +1,6 @@
 package net.minecraftforge.network.simple;
 
+import dev.unimute.failure.HostCodes;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -155,7 +156,7 @@ public class SimpleChannel {
      * {@code NoSuchMethodError} 指着 buffer 而不是指着我们。等发送面真正接上时一起核。
      */
     public <MSG> int encodeMessage(MSG message, class_2540 buffer) {
-        throw new UnsupportedOperationException("NETWORK_TRANSPORT_UNSUPPORTED: 通道 " + channelName
+        throw new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
                 + " 还没有字节级编码（要写 FriendlyByteBuf 的那组方法，其 intermediary 名还没核）");
     }
 
@@ -180,7 +181,7 @@ public class SimpleChannel {
     }
 
     public boolean isRemotePresent(class_2535 connection) {
-        throw new UnsupportedOperationException("NETWORK_TRANSPORT_UNSUPPORTED: 通道 " + channelName
+        throw new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
                 + " 还无法回答「对端装没装这个通道」（没有握手）；返回 false 会让模组以为对端没装而跳过自己的流程");
     }
 
@@ -195,7 +196,7 @@ public class SimpleChannel {
     }
 
     private UnsupportedOperationException transport(String what, Object message) {
-        return new UnsupportedOperationException("NETWORK_TRANSPORT_UNSUPPORTED: 通道 " + channelName
+        return new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
                 + " 的 " + what + "(…) 需要真实连接，我们还没有网络层（消息类型 "
                 + (message == null ? "null" : message.getClass().getName()) + "）。这一条是能力缺口，不是模组的问题");
     }
