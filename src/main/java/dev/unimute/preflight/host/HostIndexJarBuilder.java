@@ -837,13 +837,94 @@ public final class HostIndexJarBuilder {
     }
 
     /**
+     * 一次索引生成的**两个来源**：{@code jar} 是投影器读的那份字节，{@code identity} 是我们对外的来源身份。
+     *
+     * <p>为什么必须是两个而不是一个：并库时投影器的输入是「客户端 jar + 各库」合成的**临时** jar
+     * （{@link #mergeLibrarySources}），它的文件名是 {@code host-index-sources-<随机>.jar}、字节也随手一写就变。
+     * 拿它当名字的 stem，同一输入两次生成得到两个名字；拿它进 provenance，消费方拿着真 client jar 的 sha 一定对不上。
+     * 临时名与临时字节都只许出现在内部，写进产物名与 provenance 的必须是**真 client jar**。
+     *
+     * <p>按内容寻址的量是 {@code jar} 的字节（那才是索引的输入），名字里的 sha8 也是它；
+     * {@code identity} 只回答「这份索引说的是哪一份客户端」。两者被故意分开，是因为一个可以再生成、
+     * 另一个不行——库里少了哪一件，{@code jar} 就变了，而「我说的客户端是哪个」不该跟着变。
+     */
+    public record IndexSource(Path jar, Path identity) {
+
+        public IndexSource {
+            Objects.requireNonNull(jar, "索引输入的 jar 不得为空");
+            Objects.requireNonNull(identity, "来源身份 jar 不得为空");
+        }
+
+        /** 直接投影一只 jar：输入与身份是同一份字节（不并库时的常态）。 */
+        public static IndexSource of(Path jar) {
+            return new IndexSource(jar, jar);
+        }
+    }
+
+    /**
      * 同上，并把额外几条 provenance（例如 {@link #MAPPING_NAMESPACE} 三键）写进**命名之前**的产物。
      *
      * <p><b>为什么在命名之前</b>：内容寻址的文件名就是内容的 sha8。等 `host-index-<sha8>.jar` 落盘之后再改
      * provenance，字节变了、名字没变，「这个名字是不是这份内容」当场失守——{@code writeLibraryInventory}
      * 那条老路就有这个缺口。这里先把额外行写进临时产物、再算 sha、再改名，名字与内容同一次生成内锁死；
      * 写完回读核对，对不上就抛（写入点与读取点用同一份判据）。
+     *
+     * <p>来源身份（{@code source.jar} / {@code source.jar.sha256}）由这里**强制**覆盖成
+     * {@code source.identity()}，且在额外键之后写：调用方给的 map 里就算带了同名的键，也改不了「这份索引说的是哪份客户端」。
      */
+    public static Projection projectAddressed(
+            IndexSource source,
+            Path outputDirectory,
+            HostNameMappings naming,
+            List<Path> extraJars,
+            HostSrgMappings officialNames,
+            HostNameMappings mojmapToIntermediary,
+            HostNameMappings srgToIntermediary,
+            Path yarnAliasTable,
+            Path shimJar,
+            Map<String, String> provenanceExtras)
+            throws IOException {
+        Path directory = requireDirectory(outputDirectory, "outputDirectory");
+        Path input = requireFile(source.jar(), "source jar");
+        Path identity = requireFile(source.identity(), "source identity jar");
+        Path temporary = Files.createTempFile(directory, "host-index-", ".tmp.jar");
+        try {
+            Projection written = project(
+                    input, temporary, naming, extraJars, officialNames, mojmapToIntermediary,
+                    srgToIntermediary, yarnAliasTable, shimJar);
+            // 所有会改字节的步骤都在算 sha 之前：写完这里再算，名字里的 sha8 就是最终字节的 sha8。
+            Map<String, String> provenance = new LinkedHashMap<>(provenanceExtras);
+            provenance.putAll(sourceIdentityEntries(identity));
+            writeProvenanceEntries(temporary, provenance);
+            String digest = sha256(temporary);
+            Path addressed = directory.resolve(contentAddressedName(identity, naming, digest));
+            if (Files.exists(addressed)) {
+                // 同名必须是同一份字节：sha8 只是前缀，撞上了就是「两份不同的索引共用一个名字」，
+                // 静默复用别人的产物会让下游拿到一份与名字无关的内容。
+                String present = sha256(addressed);
+                if (!present.equals(digest)) {
+                    throw new IllegalStateException("内容寻址的产物已经存在，但字节不同（盘上 " + present
+                            + "，这次 " + digest + "）：sha8 撞了，拒绝把它当成同一份索引 " + addressed);
+                }
+                Files.delete(temporary);
+            } else {
+                Files.move(temporary, addressed, StandardCopyOption.REPLACE_EXISTING);
+            }
+            writeZeroMappedMembers(addressed, written.members());
+            return new Projection(
+                    addressed,
+                    digest,
+                    written.namespace(),
+                    written.sourceClasses(),
+                    written.mappedClasses(),
+                    written.members(),
+                    written.extraClasses());
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    /** 同上，输入与来源身份是同一只 jar。 */
     public static Projection projectAddressed(
             Path clientJar,
             Path outputDirectory,
@@ -856,42 +937,9 @@ public final class HostIndexJarBuilder {
             Path shimJar,
             Map<String, String> provenanceExtras)
             throws IOException {
-        Path directory = requireDirectory(outputDirectory, "outputDirectory");
-        Path temporary = Files.createTempFile(directory, "host-index-", ".tmp.jar");
-        Projection written;
-        try {
-            written = project(
-                    clientJar, temporary, naming, extraJars, officialNames, mojmapToIntermediary,
-                    srgToIntermediary, yarnAliasTable, shimJar);
-            if (!provenanceExtras.isEmpty()) {
-                writeProvenanceEntries(temporary, provenanceExtras);
-                written = new Projection(
-                        temporary,
-                        sha256(temporary),
-                        written.namespace(),
-                        written.sourceClasses(),
-                        written.mappedClasses(),
-                        written.members(),
-                        written.extraClasses());
-            }
-            Path addressed = directory.resolve(contentAddressedName(clientJar, naming, written.sha256()));
-            if (Files.exists(addressed)) {
-                Files.delete(temporary);
-            } else {
-                Files.move(temporary, addressed, StandardCopyOption.REPLACE_EXISTING);
-            }
-            writeZeroMappedMembers(addressed, written.members());
-            return new Projection(
-                    addressed,
-                    written.sha256(),
-                    written.namespace(),
-                    written.sourceClasses(),
-                    written.mappedClasses(),
-                    written.members(),
-                    written.extraClasses());
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        return projectAddressed(
+                IndexSource.of(clientJar), outputDirectory, naming, extraJars, officialNames,
+                mojmapToIntermediary, srgToIntermediary, yarnAliasTable, shimJar, provenanceExtras);
     }
 
     /**
@@ -972,10 +1020,15 @@ public final class HostIndexJarBuilder {
         for (Path library : libraryJars) {
             addSourceClasses(requireFile(library, "libraryJar"), classes, origins, primary);
         }
+        // 这个临时 jar 的**名字与时间戳都只属于内部**：名字是随机的，时间戳若取当前时刻，字节也每次不同。
+        // 时间戳固定后，它至少是「同一组输入 ⇒ 同一份字节」，即便将来有人把它的 sha 记进别处也不会漂。
+        // 但别把它的名字写进产物：产物名要按真 client jar 命名（见 {@link IndexSource}）。
         Path merged = Files.createTempFile("host-index-sources-", ".jar");
         try (ZipOutputStream sink = new ZipOutputStream(Files.newOutputStream(merged))) {
             for (Map.Entry<String, byte[]> entry : classes.entrySet()) {
-                sink.putNextEntry(new ZipEntry(entry.getKey()));
+                ZipEntry written = new ZipEntry(entry.getKey());
+                written.setTimeLocal(FIXED_ENTRY_TIME);
+                sink.putNextEntry(written);
                 sink.write(entry.getValue());
                 sink.closeEntry();
             }
@@ -1048,22 +1101,31 @@ public final class HostIndexJarBuilder {
      */
     public static void rewriteSourceIdentity(Path artifact, Path clientJar) throws IOException {
         Objects.requireNonNull(artifact, "artifact");
-        Objects.requireNonNull(clientJar, "clientJar");
-        String expectedJar = clientJar.getFileName().toString();
-        String expectedSha = sha256(clientJar);
-        Map<String, String> properties = provenanceIfPresent(artifact).orElseThrow(() ->
-                new IllegalStateException("产物里没有 provenance，无法改写来源身份: " + artifact.getFileName()));
-        Map<String, String> updated = new java.util.LinkedHashMap<>(properties);
-        updated.put("source.jar", expectedJar);
-        updated.put("source.jar.sha256", expectedSha);
-        rewriteProvenance(artifact, updated);
+        Map<String, String> entries = sourceIdentityEntries(clientJar);
+        writeProvenanceEntries(artifact, entries);
         Map<String, String> check = provenanceIfPresent(artifact).orElseThrow(() ->
                 new IllegalStateException("改写后读不回 provenance: " + artifact.getFileName()));
-        if (!expectedSha.equals(check.get("source.jar.sha256")) || !expectedJar.equals(check.get("source.jar"))) {
+        if (!entries.get("source.jar").equals(check.get("source.jar"))
+                || !entries.get("source.jar.sha256").equals(check.get("source.jar.sha256"))) {
             throw new IllegalStateException("来源身份写回后与客户端 jar 不一致（读到的 "
                     + check.get("source.jar") + " / " + check.get("source.jar.sha256")
-                    + "，期望 " + expectedJar + " / " + expectedSha + "）");
+                    + "，期望 " + entries.get("source.jar") + " / " + entries.get("source.jar.sha256") + "）");
         }
+    }
+
+    /**
+     * 来源身份两键：{@code source.jar}（文件名，不含路径——路径换机器就变）与 {@code source.jar.sha256}。
+     *
+     * <p>这两键<b>只有一个产出方</b>：按内容寻址那条路把它们当额外键在**命名之前**写进临时产物
+     * （{@link #projectAddressed(IndexSource, Path, HostNameMappings, List, HostSrgMappings, HostNameMappings, HostNameMappings, Path, Path, Map)}），
+     * 显式文件名那条路在写完之后覆盖（名字由调用方给，覆盖不会让名字失真）。两条路共用这一份构造，
+     * 免得「按内容寻址时说的来源」与「写完之后改的来源」是两个值。
+     */
+    public static Map<String, String> sourceIdentityEntries(Path clientJar) throws IOException {
+        Path file = requireFile(clientJar, "clientJar");
+        return Map.of(
+                "source.jar", file.getFileName().toString(),
+                "source.jar.sha256", sha256(file));
     }
 
     /**
@@ -1107,7 +1169,9 @@ public final class HostIndexJarBuilder {
         for (Map.Entry<String, String> entry : new java.util.TreeMap<>(properties).entrySet()) {
             lines.add(entry.getKey() + "=" + entry.getValue());
         }
-        byte[] body = (String.join(System.lineSeparator(), lines) + System.lineSeparator()).getBytes(StandardCharsets.UTF_8);
+        // 换行一律 '\n'，不用平台默认：用 System.lineSeparator() 时，同一份输入在 Windows 与 Linux 上
+        // 产出的索引字节不同、sha 不同、内容寻址的名字也不同——「同一输入两次生成」跨平台就不再成立。
+        byte[] body = (String.join("\n", lines) + "\n").getBytes(StandardCharsets.UTF_8);
         Path temp = Files.createTempFile(artifact.getParent(), "index-provenance-", ".tmp");
         try (ZipFile in = new ZipFile(artifact.toFile());
                 ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(temp))) {
@@ -1137,59 +1201,32 @@ public final class HostIndexJarBuilder {
     public static final String LIBRARIES_RESOLVED = "source.libraries.resolved";
 
     /**
-     * 把库清单两格写进**已产出**的索引 jar（同一次生成内调用，产物随即按内容命名）。
+     * 把库清单两格写进**已产出**的索引 jar。
      *
-     * <p>为什么是改产物而不是加一个 {@code project(...)} 参数：{@code project} 有八个重载，
-     * 只为一个可选的账目字段把它们全改一遍，等于让每个调用点都得表态；而这条账目只由「谁并了库」
-     * 那个调用点知道。写在这里仍然是同一份格式的唯一产出方（{@link #PROVENANCE_ENTRY} 只由本类写）。
+     * <p><b>这只属于「调用方指定文件名」那条路</b>：名字不是内容算出来的，所以写完再算 sha 不会让名字失真。
+     * 按内容寻址那条路必须先写、再算 sha、再命名，用
+     * {@link #projectAddressed(IndexSource, Path, HostNameMappings, List, HostSrgMappings, HostNameMappings, HostNameMappings, Path, Path, Map)}
+     * 的额外键参数传进去（键值同样来自 {@link #libraryInventoryEntries}）。
      *
      * @param declared 版本清单声明的库条数
      * @param resolved 实际并进索引的库条数（{@code 0 <= resolved <= declared}）
      */
     public static void writeLibraryInventory(Path jar, int declared, int resolved) throws IOException {
-        Path file = requireFile(jar, "jar");
-        if (declared < 0 || resolved < 0 || resolved > declared) {
-            throw new IllegalArgumentException("库清单数不成立：declared=" + declared + " resolved=" + resolved
-                    + "（要求 0 <= resolved <= declared）；声称并全了必须有据：" + file);
-        }
-        Map<String, String> properties = new LinkedHashMap<>(verifyProvenance(file));
-        properties.put(LIBRARIES_DECLARED, Integer.toString(declared));
-        properties.put(LIBRARIES_RESOLVED, Integer.toString(resolved));
-        StringBuilder text = new StringBuilder();
-        for (Map.Entry<String, String> each : properties.entrySet()) {
-            text.append(each.getKey()).append('=').append(each.getValue()).append('\n');
-        }
-        replaceProvenanceEntry(file, text.toString().getBytes(StandardCharsets.UTF_8));
+        writeProvenanceEntries(requireFile(jar, "jar"), libraryInventoryEntries(declared, resolved));
     }
 
-    /** 重写产物里的 provenance 条目，其余条目原样（字节、顺序、时间戳都不动）。 */
-    private static void replaceProvenanceEntry(Path jar, byte[] content) throws IOException {
-        Path temporary = java.nio.file.Files.createTempFile(jar.getFileName().toString(), ".tmp");
-        try {
-            try (java.util.zip.ZipFile source = new java.util.zip.ZipFile(jar.toFile());
-                    java.util.zip.ZipOutputStream sink = new java.util.zip.ZipOutputStream(
-                            java.nio.file.Files.newOutputStream(temporary))) {
-                for (java.util.Enumeration<? extends ZipEntry> entries = source.entries(); entries.hasMoreElements();) {
-                    ZipEntry entry = entries.nextElement();
-                    byte[] bytes;
-                    try (InputStream raw = source.getInputStream(entry)) {
-                        bytes = PROVENANCE_ENTRY.equals(entry.getName()) ? content : raw.readAllBytes();
-                    }
-                    ZipEntry copy = new ZipEntry(entry.getName());
-                    copy.setTime(entry.getTime());
-                    sink.putNextEntry(copy);
-                    sink.write(bytes);
-                    sink.closeEntry();
-                }
-                if (source.getEntry(PROVENANCE_ENTRY) == null) {
-                    throw new IllegalStateException("产物里没有 " + PROVENANCE_ENTRY + "，无从写库清单: " + jar);
-                }
-            }
-            java.nio.file.Files.move(temporary, jar,
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } finally {
-            java.nio.file.Files.deleteIfExists(temporary);
+    /**
+     * 库清单两键的**唯一产出方**：按内容寻址那条路在命名之前把它们当额外键写进临时产物，
+     * 显式文件名那条路在写完之后覆盖。两条路共用这一份构造与同一条「0 <= resolved <= declared」判据。
+     */
+    public static Map<String, String> libraryInventoryEntries(int declared, int resolved) {
+        if (declared < 0 || resolved < 0 || resolved > declared) {
+            throw new IllegalArgumentException("库清单数不成立：declared=" + declared + " resolved=" + resolved
+                    + "（要求 0 <= resolved <= declared）；声称并全了必须有据");
         }
+        return Map.of(
+                LIBRARIES_DECLARED, Integer.toString(declared),
+                LIBRARIES_RESOLVED, Integer.toString(resolved));
     }
 
     public static java.util.Optional<Map<String, String>> provenanceIfPresent(Path jar) throws IOException {
@@ -2402,6 +2439,9 @@ public final class HostIndexJarBuilder {
                 .append('\n');
         text.append("generator=").append(GENERATOR).append('\n');
         text.append("generator.class.sha256=").append(generatorFingerprint()).append('\n');
+        // 指纹盖了几个类：只给指纹值时，读的人没法分辨「它盖了整个生成器」与「它只盖了构建器自己」——
+        // 后者正是过期索引能冒充基准的口子。旧产物没有这一行，读出来就是「不知道覆盖多少」。
+        text.append("generator.classes=").append(generatorComponents().size()).append('\n');
         text.append("namespace=").append(naming.namespace()).append('\n');
         text.append("namespace.mapped.classes=").append(naming.classCount()).append('\n');
         text.append("mapped.member.ratio=").append(String.format(java.util.Locale.ROOT, "%.4f", members.ratio()))
@@ -2417,7 +2457,46 @@ public final class HostIndexJarBuilder {
     }
 
     /**
-     * 生成器自己的指纹：本类 class 的**规范化** sha256。
+     * 生成器指纹覆盖的那个包：{@code preflight/host} 下的**全部**类。
+     *
+     * <p><b>为什么是整个包，而不是「我数出来的那几个参与生成的类」</b>：判据（映射怎么落、投影保留哪些事实）
+     * 不是只写在 {@link HostIndexJarBuilder} 里——成员名投影在 {@link HostMemberProjection}、类事实读取在
+     * {@link HostClassIndex}、映射表解析在 {@link HostNameMappings}。只哈希构建器自己那一个 class 时，
+     * **改了映射或投影判据、指纹一动不动**，旧索引继续判 {@code provenance=present}，于是「这一版本来就没有这个成员」
+     * 被集体读成结论、指向模组。手写一份「参与生成的类」名单是同一个病：名单漏掉哪一类，指纹就在那一处失明。
+     * 覆盖整包是拿「偶尔多要一次重建」换「不会漏」，而这个方向上的代价是不对称的：多覆盖只浪费一次生成，
+     * 少覆盖会让过期索引冒充基准。
+     *
+     * <p>覆盖范围刻意取自<b>本类所在的产物</b>（class 目录或 jar），不取 classpath 上所有同名包：
+     * 测试类的包名与这里相同，按 classpath 枚举会把测试类也算进指纹，于是「改一条测试」就让所有索引变成过期。
+     */
+    public static final String GENERATOR_PACKAGE = "dev/unimute/preflight/host/";
+
+    private static volatile Map<String, String> generatorComponentCache;
+    private static volatile String generatorFingerprintCache;
+
+    /**
+     * 生成器指纹覆盖的每一个类：{@code 类文件相对名 → 规范化字节的 sha256}，按名字升序。
+     *
+     * <p>单独暴露这一层，是为了让「指纹到底盖住了什么」可被读出来而不是靠信：指纹本身只是下面这份表的一行汇总，
+     * 判不出它盖了几个类、盖的是哪些。{@link #generatorFingerprint()} 直接由这张表算出（同一个 JVM 内结果稳定）。
+     */
+    public static Map<String, String> generatorComponents() throws IOException {
+        Map<String, String> cached = generatorComponentCache;
+        if (cached == null) {
+            synchronized (HostIndexJarBuilder.class) {
+                cached = generatorComponentCache;
+                if (cached == null) {
+                    cached = Collections.unmodifiableMap(new TreeMap<>(readGeneratorComponents()));
+                    generatorComponentCache = cached;
+                }
+            }
+        }
+        return cached;
+    }
+
+    /**
+     * 生成器自己的指纹：{@link #GENERATOR_PACKAGE} 下**全部**类的规范化 sha256 汇总。
      *
      * <p>只写 {@code source.jar.sha256} 时，产物只能自证「从哪份客户端 jar 来」，不能自证「由哪一版生成器产出」——
      * 生成器改过却拿到旧产物时，这条不一致根本不会出现，于是大家继续拿过期索引当基准。
@@ -2432,19 +2511,94 @@ public final class HostIndexJarBuilder {
      * 只有代码真的改了才会变。指纹读不到就抛，不写一行「未知」蒙过去。
      */
     public static String generatorFingerprint() throws IOException {
-        try (InputStream raw = HostIndexJarBuilder.class.getResourceAsStream("HostIndexJarBuilder.class")) {
-            if (raw == null) {
-                throw new IllegalStateException("读不到生成器自身的 class 字节，产物无法自证由哪一版产出: " + GENERATOR);
+        String cached = generatorFingerprintCache;
+        if (cached == null) {
+            StringBuilder text = new StringBuilder();
+            for (Map.Entry<String, String> component : generatorComponents().entrySet()) {
+                text.append(component.getKey()).append(' ').append(component.getValue()).append('\n');
             }
-            byte[] normalized = normalizedClassBytes(raw.readAllBytes());
-            MessageDigest digest;
-            try {
-                digest = MessageDigest.getInstance("SHA-256");
-            } catch (NoSuchAlgorithmException unsupported) {
-                throw new IllegalStateException("JVM 必须提供 SHA-256", unsupported);
-            }
-            return HexFormat.of().formatHex(digest.digest(normalized));
+            cached = sha256Hex(text.toString().getBytes(StandardCharsets.UTF_8));
+            generatorFingerprintCache = cached;
         }
+        return cached;
+    }
+
+    /** 本类所在产物里、{@link #GENERATOR_PACKAGE} 下的全部 class：只认「和自己同一个产物」，不认 classpath 上的同名包。 */
+    private static Map<String, String> readGeneratorComponents() throws IOException {
+        java.net.URL self = HostIndexJarBuilder.class.getResource("HostIndexJarBuilder.class");
+        if (self == null) {
+            throw new IllegalStateException("读不到生成器自身的 class 位置，产物无法自证由哪一版产出: " + GENERATOR);
+        }
+        Map<String, String> digests = new TreeMap<>();
+        if ("file".equals(self.getProtocol())) {
+            Path packageDirectory = Path.of(uriOf(self)).getParent();
+            if (packageDirectory == null) {
+                throw new IllegalStateException("生成器的 class 目录算不出来: " + self);
+            }
+            try (java.util.stream.Stream<Path> files = Files.walk(packageDirectory)) {
+                for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
+                    String name = file.getFileName().toString();
+                    if (!name.endsWith(CLASS_SUFFIX) || name.equals("module-info.class")) {
+                        continue;
+                    }
+                    String relative = packageDirectory
+                            .relativize(file)
+                            .toString()
+                            .replace(java.io.File.separatorChar, '/');
+                    digests.put(relative, sha256Hex(normalizedClassBytes(Files.readAllBytes(file))));
+                }
+            }
+        } else if ("jar".equals(self.getProtocol())) {
+            java.net.JarURLConnection connection = (java.net.JarURLConnection) self.openConnection();
+            // 关掉缓存：loader 若拿一份已经换了内容的 jar 复用旧句柄，指纹会答成上一次那一版。
+            connection.setUseCaches(false);
+            String entry = connection.getJarEntry().getName();
+            String prefix = entry.substring(0, entry.lastIndexOf('/') + 1);
+            if (!GENERATOR_PACKAGE.equals(prefix)) {
+                throw new IllegalStateException("生成器不在 " + GENERATOR_PACKAGE + " 下（读到 " + entry
+                        + "），指纹的覆盖范围算不出来");
+            }
+            try (java.util.jar.JarFile jar = connection.getJarFile()) {
+                for (java.util.jar.JarEntry each : Collections.list(jar.entries())) {
+                    String name = each.getName();
+                    if (each.isDirectory() || !name.startsWith(prefix) || !name.endsWith(CLASS_SUFFIX)
+                            || name.endsWith("module-info.class")) {
+                        continue;
+                    }
+                    byte[] bytes;
+                    try (InputStream raw = jar.getInputStream(each)) {
+                        bytes = raw.readAllBytes();
+                    }
+                    digests.put(name.substring(prefix.length()), sha256Hex(normalizedClassBytes(bytes)));
+                }
+            }
+        } else {
+            throw new IllegalStateException("生成器的 class 位置协议不认识（" + self.getProtocol()
+                    + "）：枚举不出覆盖范围就不许给一个「看起来像指纹」的值，产物无法自证由哪一版产出: " + self);
+        }
+        if (digests.isEmpty() || !digests.containsKey("HostIndexJarBuilder.class")) {
+            throw new IllegalStateException("生成器指纹一个类都没盖上（" + digests.size() + " 个）：覆盖范围算错时"
+                    + "不许退回「只哈希一个类」，那正是过期索引能冒充基准的入口");
+        }
+        return digests;
+    }
+
+    private static java.net.URI uriOf(java.net.URL url) {
+        try {
+            return url.toURI();
+        } catch (java.net.URISyntaxException malformed) {
+            throw new IllegalStateException("生成器的 class 位置不是合法 URI，指纹算不出来: " + url, malformed);
+        }
+    }
+
+    private static String sha256Hex(byte[] bytes) {
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException unsupported) {
+            throw new IllegalStateException("JVM 必须提供 SHA-256", unsupported);
+        }
+        return HexFormat.of().formatHex(digest.digest(bytes));
     }
 
     /** 去掉调试面之后重新写一遍 class：编译参数变了，规范化字节不变。 */
