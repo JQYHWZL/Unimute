@@ -72,10 +72,12 @@ class ShimSurfaceParityTest {
         assertEquals(expected(
                         "method", "String[]",
                         "at", "At",
-                        "cancellable", "boolean"),
+                        "cancellable", "boolean",
+                        "locals", "LocalCapture"),
                 elementsOf(Inject.class),
                 "@Inject 的元素面变了：method 必须是 **String[]**（上游 mixin 0.8.5 是 ()[Ljava/lang/String;）；写成单体 String 会让 @Inject(method={\"a\",\"b\"}) 的多目标在运行期全丢，cancellable 必须在"
-                        + "——模组的处理器要靠它调 ci.cancel()，夹具写不出这个元素就只能验半条路");
+                        + "——模组的处理器要靠它调 ci.cancel()，夹具写不出这个元素就只能验半条路；locals 是上游"
+                        + " Inject.java:209 的 LocalCapture（缺省 NO_CAPTURE），宿主自己的中段派发钩子要靠它按帧取局部变量");
     }
 
     @Test
