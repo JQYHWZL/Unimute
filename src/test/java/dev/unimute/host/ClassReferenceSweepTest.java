@@ -19,9 +19,12 @@ import org.objectweb.asm.Opcodes;
  *
  * <h2>为什么要三档而不是一个「缺类」</h2>
  *
- * <p>{@code CLASS_REFERENCE_UNRESOLVED} 是**真缺**；{@code PRESENT_BUT_UNDEFINED} 是「发了但类加载器的排除规则
- * 没让进去」；{@code PRESENT_IN_UNMOUNTED_NESTED} 是「只在没挂载的嵌套层里」。三档的处置完全不同：
- * 补件 / 看排除规则 / 展开嵌套层。合成一个「缺类」会让读的人拿着错的处置去补错的洞。
+ * <p>{@code CLASS_REFERENCE_UNRESOLVED} 是**真缺**（七类来源逐个查过都没有），处置是补件；
+ * {@code PRESENT_IN_UNMOUNTED_NESTED} 是「只在未挂载的嵌套层里」，处置是展开嵌套层。
+ * 合成一个「缺类」会让读的人拿着错的处置去补错的洞。
+ *
+ * <p>「有条目但类加载器没定义」这一档产品侧**不做**：它要的是「谁真的 define 了它」这条事实，
+ * 而快照里只有「哪个来源出现过这个名字」——拿前者当后者会把「模组 jar 里有」写成「加载器没给」。
  *
  * <h2>为什么扫的不止描述符</h2>
  *
@@ -55,20 +58,6 @@ class ClassReferenceSweepTest {
                 "九列必须按固定顺序出现、空值写 -: " + row.line());
     }
 
-    @Test
-    void aTypePresentButNotDefinedCarriesTheExclusionRuleVerbatim() {
-        ClassReferenceSweep.Snapshot snapshot = ClassReferenceSweep.Snapshot.of(Map.of(
-                "example/Present", List.of(presence(ClassReferenceSweep.Source.MOD, "mod:a.jar!/b.jar", "sha-mod"))));
-
-        ClassReferenceSweep.Result result = ClassReferenceSweep.sweep(snapshot,
-                List.of(referrer("example/Subject", false, "example/Present", "checkcast")), UNDEFINED_RULE);
-
-        assertEquals(1, result.unresolved(), "有条目但没定义也是未解析: " + result.lines());
-        ClassReferenceSweep.Row row = result.rows().get(0);
-        assertEquals(ClassReferenceSweep.PRESENT_BUT_UNDEFINED, row.verdict(), "这是第二档: " + row.line());
-        assertEquals(UNDEFINED_RULE, row.criterion(), "第二档必须贴挡住它的排除规则原文: " + row.line());
-        assertFalse(row.referrerLoaded(), "未被加载的引用者也要进清单，但必须单列这一栏: " + row.line());
-    }
 
     @Test
     void aTypeOnlyInAnUnmountedNestedLayerIsItsOwnVerdict() {
