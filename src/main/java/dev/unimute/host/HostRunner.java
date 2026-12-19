@@ -1050,6 +1050,11 @@ public final class HostRunner implements AutoCloseable {
             gaps.add(gap);
             out.accept(gap.line());
         }
+        // 模组间冲突（同一个 id 两件模组都注册）与缺口是两回事：它必须自己成一行、带上两个来源，
+        // 不然读日志的人只会看到「少了注册项」，而真实原因是两个模组装了同一个东西。
+        for (RegistryBridge.Conflict conflict : landing.conflicts()) {
+            out.accept(conflict.line());
+        }
         for (Gap gap : readbackGaps) {
             gaps.add(gap);
             out.accept(gap.line());
