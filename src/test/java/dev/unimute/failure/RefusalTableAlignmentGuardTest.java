@@ -47,10 +47,6 @@ class RefusalTableAlignmentGuardTest {
      */
     private static final Map<String, String> OPEN = Map.ofEntries(
             Map.entry(
-                    "CRITICAL_DEPENDENCY_CONFLICT | REGISTERED_ONLY",
-                    "产出点是 L5 的领域账本（host/arbitration/DomainLedger）：两件制品各持一套权威实现时拒绝；"
-                            + "本笔禁改 host/**"),
-            Map.entry(
                     "CROSS_PLATFORM_API_CONFLICT | REGISTERED_ONLY",
                     "产出点是 L3 的跨平台扫描（preflight/host/DualApiScanMain）：同一制品内双开两族 API 时拒绝；"
                             + "本笔禁改该泳道"),
