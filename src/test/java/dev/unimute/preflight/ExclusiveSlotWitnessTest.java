@@ -43,8 +43,13 @@ class ExclusiveSlotWitnessTest {
                 "见证要并排贴两家的声明原文：" + refusal.detail());
         assertTrue(refusal.detail().contains("examplemod") && refusal.detail().contains("othermod"),
                 "两家都要在声明原文里出现：" + refusal.detail());
-        assertFalse(refusal.detail().contains("@Inject"),
-                "这一档只该在「整段替换」上出现；把可叠加的注入也写进来说明的就是旧口径：" + refusal.detail());
+        // 断言**只对声明段**：产品的解释句里会出现「@Inject/@Redirect 落在同一方法上是可以依次应用」这句
+        // 反例说明，按整串找 @Inject 会命中那句解释而不是声明原文（旧口径与解释句长得一样，正是要区分的两件事）。
+        String declaration = refusal.detail().contains("声明原文")
+                ? refusal.detail().substring(refusal.detail().indexOf("声明原文"))
+                : refusal.detail();
+        assertFalse(declaration.contains("@Inject"),
+                "这一档只该在「整段替换」上出现；声明段里出现可叠加的注入就是旧口径：" + refusal.detail());
 
         Attribution.ConflictWitness witness = (Attribution.ConflictWitness) refusal.attribution();
         assertEquals(List.of("examplemod", "othermod"), witness.minimalConflictSet(),
