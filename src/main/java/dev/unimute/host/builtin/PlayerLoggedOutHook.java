@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@code PlayerEvent$PlayerLoggedOutEvent} 的模组（退出时保存自定义数据、广播上下线的那一类）收不到回调。
  * 这是 H12 那 46 个投递点里的一条，派发表见 {@code handoffs/UNIM-228/h12-dispatch-table.md}。
  */
-@Mixin(targets = "net.minecraft.server.players.class_3324")
+@Mixin(targets = "net.minecraft.class_3324")
 public final class PlayerLoggedOutHook {
 
     /** 注入处理器由引擎实例化，因此必须是公开无参构造。 */
