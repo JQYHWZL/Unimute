@@ -777,6 +777,13 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-006"));
 
+        // 补丁面与索引面同一条理由：同一版生成器、不同来源的派生表，形态与正确的那份一模一样。
+        register(map, new Label(
+                CapabilityGapCodes.Code.PATCH_PROVENANCE_MISMATCH.code(), Owner.LOADER_DEBT,
+                "加载器自带的补丁来源和当前版本对不上，补出来的成员可能名字不对；这一条不需要模组作者处理。",
+                "模组作者无需改动。",
+                "CLS-004"));
+
         // evidence: referrer 类 + 引用点（refSite）+ 我们查过的库清单与嵌套层
         register(map, new Label(
                 CapabilityGapCodes.Code.CLASS_REFERENCE_UNRESOLVED.code(), Owner.LOADER_DEBT,
