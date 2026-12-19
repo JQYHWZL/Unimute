@@ -26,7 +26,7 @@ import java.util.TreeSet;
  * <ol>
  *   <li><b>注册进原版注册表</b>：{@link RegistrySiteScanner} 的规则表（唯一那张）在计划期扫过这件制品的类字节，
  *       {@code matched>0} → {@link LoadOrder.Signal#PRESENT}；{@code matched==0 且 unmatched>0} →
- *       {@link LoadOrder.Signal#UNKNOWN}（我们认不出那个形态，不是制品没注册）；{@code scanned=0}（没有类字节可扫，
+ *       {@link LoadOrder.Signal#UNKNOWN}（规则表认不出那个形态，不是制品没注册）；{@code scanned=0}（没有类字节可扫，
  *       例如全部内容在嵌套容器里而容器读不开）→ 也是 {@code UNKNOWN}；只有「扫过、且一条都没中」才
  *       {@link LoadOrder.Signal#ABSENT}。</li>
  *   <li><b>带 {@code data/minecraft/**} 覆盖</b>：制品条目名里有没有 {@code data/minecraft/} 前缀。同样只有
@@ -47,7 +47,7 @@ final class LoadOrderFacts implements LoadOrder.Evidence {
      * @param dataOverride 有没有 {@code data/minecraft/**} 覆盖
      * @param dataNote   这一格判据的原文（人话，进摘要）
      * @param complete   这件制品的条目是否**全部枚举成功**；有容器读不开时为 {@code false}，
-     *                   此时「没有」只是我们的视野缺口
+     *                   此时「没有」只是加载器的视野缺口
      */
     record Mechanics(RegistrySiteScanner.Scan sites, LoadOrder.Signal dataOverride, String dataNote, boolean complete) {
         Mechanics {
@@ -107,7 +107,7 @@ final class LoadOrderFacts implements LoadOrder.Evidence {
             }
             if (!complete) {
                 return new Mechanics(sites, LoadOrder.Signal.UNKNOWN,
-                        "有容器读不开：我们没看见 " + DATA_OVERRIDE_PREFIX + " 条目，但这不等于它没有", complete);
+                        "有容器读不开：加载器没看见 " + DATA_OVERRIDE_PREFIX + " 条目，但这不等于它没有", complete);
             }
             return new Mechanics(sites, LoadOrder.Signal.ABSENT, "没有 " + DATA_OVERRIDE_PREFIX + " 条目", complete);
         }
@@ -145,7 +145,7 @@ final class LoadOrderFacts implements LoadOrder.Evidence {
                     ? LoadOrder.Owner.OWN
                     : LoadOrder.Owner.OTHER_MOD;
         }
-        // Absent / NotCovered 都只是「我们没看见」：目标可能是原版类（我们手上没有原版索引），
+        // Absent / NotCovered 都只是「加载器没看见」：目标可能是原版类（装配层手上没有原版索引），
         // 也可能是没被载入的制品。两种情形都不许答成「不是原版」，那会把第 1 档判成第 5 档。
         return LoadOrder.Owner.UNKNOWN;
     }
@@ -173,7 +173,7 @@ final class LoadOrderFacts implements LoadOrder.Evidence {
         if (!scan.unmatched().isEmpty()) {
             return unknown(artifact, "注册进原版注册表",
                     "看到 " + scan.unmatched().size() + " 个像注册的调用形态，规则表没覆盖（第一处 "
-                            + scan.unmatched().get(0) + "）——这是我们的判据不够，不是它没注册");
+                            + scan.unmatched().get(0) + "）——这是加载器的判据不够，不是它没注册");
         }
         if (!scan.scannedSites()) {
             return unknown(artifact, "注册进原版注册表",
@@ -202,7 +202,7 @@ final class LoadOrderFacts implements LoadOrder.Evidence {
         return LoadOrder.Signal.UNKNOWN;
     }
 
-    /** 逐条的「我们没取到什么」（进摘要，一行一条）。 */
+    /** 逐条的「加载器没取到什么」（进摘要，一行一条）。 */
     List<String> gapLines() {
         List<String> lines = new ArrayList<>();
         for (Map.Entry<String, String> entry : unknownReasons.entrySet()) {
