@@ -835,30 +835,15 @@ public final class CodeLabels {
                 "换成只面向一种加载器编译的版本，或去掉其中一族调用；两族代表类见证据段。",
                 "CLS-001"));
         register(map, new Label(
-                Refusals.DEPENDENCY_UNRESOLVABLE, Owner.MOD_DEFECT,
-                "这个模组要求的依赖版本范围解析不出来，按规则拒绝加载，游戏没有启动；这是模组本身的问题，请向该模组作者报告。",
-                "把依赖范围改成简单的下限写法（例如一点零以上），或换成依赖写明白的版本；原文见证据段。",
-                "CLS-028"));
-        register(map, new Label(
                 Refusals.EVENT_DISPATCH_FAILED, Owner.MOD_DEFECT,
                 "这个模组的事件处理代码抛了异常，那一次事件没能走完，游戏没有启动。",
                 "改掉抛出异常的那处监听器，或换成已经修好的版本；模组与事件类型见证据段。",
-                "CLS-001"));
-        register(map, new Label(
-                Refusals.EVENT_DUPLICATE_SUBSCRIPTION, Owner.MOD_CONFLICT,
-                "这个模组把同一个监听器在同一类事件上订了两次，重复派发会让效果跑两遍，游戏没有启动。",
-                "去掉重复的那一次订阅，或换成没有重复订阅的版本；事件类型见证据段。",
                 "CLS-001"));
         register(map, new Label(
                 Refusals.MOD_ARCHIVE_PATH_TRAVERSAL, Owner.MOD_DEFECT,
                 "这个模组包里有文件想写到游戏目录之外，加载器按规则拒绝加载，游戏没有启动；这是模组本身的问题，请向该模组作者报告。",
                 "删掉那个越出包根的路径，或换成正常打包的版本；违规条目见证据段。",
                 "CLS-004"));
-        register(map, new Label(
-                Refusals.REGISTRY_DUPLICATE, Owner.MOD_CONFLICT,
-                "同一件制品把一个注册项声明了两遍，加载器按冲突处理拒绝加载，游戏没有启动。",
-                "删掉重复的那一处声明，或换成不重复注册的版本；注册表与条目 id 见证据段。",
-                "CLS-001"));
         register(map, new Label(
                 Refusals.REGISTRY_NAMESPACE_RESERVED, Owner.MOD_CONFLICT,
                 "这个模组往原版保留的命名空间里注册内容，那一片 id 属于原版，游戏没有启动。",
