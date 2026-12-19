@@ -35,7 +35,13 @@ require_successful_build "$REPO" || exit 5
 
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
-cp -r "$CLASSES"/. "$STAGE"/
+# 我们的类**最后**写进暂存目录：先解库、后拷我们自己的类。
+# 顺序反过来（先拷类、再 `unzip -o` 逐库解包）时，上游同名条目会**静默覆盖**我们的，
+# 于是玩家路径上跑的是上游那份，而我们所有用例验的都是自己那份（2026-12-19 审计 A3）。
+# 谁赢不是风格问题：`net.fabricmc/fabric/**` 由 fabric-api 模组提供、我们一个都不发；
+# 而 `org/spongepowered/**`、`net/minecraftforge/**` 这些**上游运行期类型由我们自己提供**
+# （唯一主导原则第 1 条），所以入口 jar 里必须是我们那份。loader-dist 的 `classpath.txt`
+# 把 `unimute-loader.jar` 放在第一行，两边加起来是同一条判据：**同一个 FQN，胜者是我们**。
 # 资源目录（src/main/resources 的构建产物）的搬运放在解库之后：中间的 `rm -rf "$STAGE/META-INF"`
 # 只该删库自带的 manifest，资源里的 META-INF/services 是我们要发的东西。
 
@@ -71,6 +77,8 @@ while IFS=$'\t' read -r coordinate jar; do
         exit 1
     fi
 done < "$LIBS_FILE"
+# 现在才拷我们自己的类：上游同名条目到这里为止已被我们覆盖，产物里每个 FQN 只有一份，且是我们那份。
+cp -r "$CLASSES"/. "$STAGE"/
 rm -rf "$STAGE/META-INF"
 # 资源目录必须一起进 jar（三态判定见 entry-jar-resources.sh）：源码树有、构建输出为空时直接拒绝打包，
 # 那种 jar 一定缺 AT 配置这类数据。放在删 META-INF 之后，资源自带的 services 才不会被一起删掉。
@@ -191,6 +199,18 @@ PACK_STAGE=$(to_native "$STAGE")
 require_path stage "$PACK_STAGE"
 PACK_OUT=$(to_native "$OUT")
 require_path out "$PACK_OUT"
+# 胜者核对（2026-12-19 审计 A3）：同一个 FQN 在入口 jar 里必须是**我们**那份。
+# 这里给的是真实暂存目录，所以判据不是「我们打算后写」，而是暂存内容逐字节等于我们的类产物。
+# 两条真实的坑都由它兜住：打包顺序被改回去（上游覆盖我们），以及我们误发了不该发的那一族。
+if ! "$PYTHON" "$(to_native "$HERE/fqn-collision.py")" \
+        --classes "$(to_native "$CLASSES")" \
+        --libs "$(to_native "$LIBS_FILE")" \
+        --stage "$PACK_STAGE" \
+        --forbid-prefix "net/fabricmc/fabric/"; then
+    echo "入口 jar 的 FQN 胜者核对失败：同一个类两份定义时，玩家跑的可能不是我们验过的那份（见上面的 FQN_COLLISION 行）" >&2
+    exit 6
+fi
+
 PACK_LOG=$("$PYTHON" "$PACK_SCRIPT" --stage "$PACK_STAGE" --out "$PACK_OUT" \
   --version "$JAR_VERSION" --mc-version "$JAR_MC_VERSION" 2>&1) || {
     printf '%s\n' "$PACK_LOG" >&2
