@@ -5,6 +5,7 @@ import dev.unimute.host.HostBridge;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
@@ -156,23 +157,33 @@ public final class ReloadListeners {
      * @param reloadListeners 原版 {@code createReload} 的第四个参数（可变列表）
      * @param fanout 宿主侧的 fanout 对象；已在列表里就不再并第二次
      */
-    public static Merge addTo(List<?> reloadListeners, Object fanout) {
+    public static Merge addTo(List<?> reloadListeners, Optional<Object> fanout) {
         Objects.requireNonNull(reloadListeners, "reloadListeners");
         Objects.requireNonNull(fanout, "fanout");
-        List<Registration> current;
-        synchronized (LOCK) {
-            current = registrations;
-        }
+        return fanout.map(proxy -> merge(reloadListeners, proxy))
+                .orElseGet(() -> new Merge(0, size(), "客户端重载监听器接口解析不到（已带码记账）"));
+    }
+
+    /** 并进去本体：登记表为空时一个都不并，已有同一个 fanout 时不追加第二次。 */
+    private static Merge merge(List<?> reloadListeners, Object fanout) {
+        List<Registration> current = snapshot();
         if (current.isEmpty()) {
             return new Merge(0, 0, "本次没有任何模组登记重载监听器");
         }
         if (reloadListeners.contains(fanout)) {
             return new Merge(0, current.size(), "这张列表里已经有我们的 fanout，不重复追加");
         }
-        // 上游那张表的元素类型是 class_3302，本类不引用客户端类型，所以按裸 List 追加一个我们自己造的对象。
+        // 上游那张表的元素类型是 class_3302，本类不引用客户端类型，所以按裸 List 追加一个运行期代理。
         List target = reloadListeners;
         target.add(fanout);
         return new Merge(1, current.size(), "");
+    }
+
+    /** 登记表的一份快照（同一把锁里取，调用方拿到后可以自由遍历）。 */
+    private static List<Registration> snapshot() {
+        synchronized (LOCK) {
+            return registrations;
+        }
     }
 
     /**
@@ -202,13 +213,9 @@ public final class ReloadListeners {
      */
     public static Result fire(Call call) {
         Objects.requireNonNull(call, "call");
-        List<Registration> snapshot;
-        synchronized (LOCK) {
-            snapshot = registrations;
-        }
         List<CompletableFuture<Void>> pending = new ArrayList<>();
         List<String> failures = new ArrayList<>();
-        for (Registration registration : snapshot) {
+        for (Registration registration : snapshot()) {
             try {
                 CompletableFuture<Void> future = registration.listener().reload(call);
                 if (future == null) {

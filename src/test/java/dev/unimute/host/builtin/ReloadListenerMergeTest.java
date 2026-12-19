@@ -88,7 +88,7 @@ class ReloadListenerMergeTest {
                                 .ifPresent(seenContent::add);
                         return CompletableFuture.completedFuture(null);
                     });
-            ResourceReloadDispatch.begin(manager, reloadListeners, FANOUT);
+            ResourceReloadDispatch.begin(manager, reloadListeners, Optional.of(FANOUT));
             // 原版管线做的事：把这 张列表里的每一项都准备一遍。这里就是「重载后它被调用」那一步。
             ReloadListeners.fire(new ReloadListeners.Call(null, manager, null, null, null, null))
                     .completed()
@@ -109,7 +109,7 @@ class ReloadListenerMergeTest {
     void withNoRegistrationNothingIsMergedAndTheVanillaListStaysAsItIs() {
         List<Object> reloadListeners = new ArrayList<>(List.of("vanilla-listener"));
 
-        ReloadListeners.Merge merge = ReloadListeners.addTo(reloadListeners, FANOUT);
+        ReloadListeners.Merge merge = ReloadListeners.addTo(reloadListeners, Optional.of(FANOUT));
 
         assertEquals(0, merge.inserted(), "没有模组登记时不许往原版列表里塞东西");
         assertEquals(0, merge.registered(), "自证行的 listeners=0 是结论：本次没有任何模组登记重载监听器");
@@ -125,7 +125,7 @@ class ReloadListenerMergeTest {
         assertEquals(1, ReloadListeners.size(), "同一个对象登记两次只算一条：否则它的重载器在一次重载里跑两遍");
 
         List<Object> reloadListeners = new ArrayList<>();
-        assertEquals(1, ReloadListeners.addTo(reloadListeners, FANOUT).inserted(), "并进去一次");
+        assertEquals(1, ReloadListeners.addTo(reloadListeners, Optional.of(FANOUT)).inserted(), "并进去一次");
         assertEquals(1, reloadListeners.size(), "重复登记不许多出来一个条目: " + reloadListeners);
     }
 
@@ -150,7 +150,7 @@ class ReloadListenerMergeTest {
     void anImmutableReloadListIsRefusedWithACodeInsteadOfBeingSilentlySkipped() {
         ReloadListeners.register("probemod", "probemod.Probe", new Object(), call -> CompletableFuture.completedFuture(null));
 
-        String printed = capture(() -> ResourceReloadDispatch.begin(new Object(), List.of(), FANOUT));
+        String printed = capture(() -> ResourceReloadDispatch.begin(new Object(), List.of(), Optional.of(FANOUT)));
 
         assertTrue(printed.contains("reload-listeners merged=0 registered=1"), "没并进去必须写在日志里: " + printed);
         assertTrue(
@@ -164,13 +164,45 @@ class ReloadListenerMergeTest {
     void upstreamListenersAlreadyInTheListAreNotAddedTwice() {
         ReloadListeners.register("probemod", "probemod.Probe", new Object(), call -> CompletableFuture.completedFuture(null));
         List<Object> reloadListeners = new ArrayList<>(List.of("vanilla-listener"));
-        ReloadListeners.addTo(reloadListeners, FANOUT);
+        ReloadListeners.addTo(reloadListeners, Optional.of(FANOUT));
 
-        ReloadListeners.Merge second = ReloadListeners.addTo(reloadListeners, FANOUT);
+        ReloadListeners.Merge second = ReloadListeners.addTo(reloadListeners, Optional.of(FANOUT));
 
         assertEquals(0, second.inserted(), "同一张列表里不追加第二次");
         assertFalse(second.note().isEmpty(), "不追加要说明原因，不能给一个空结论");
         assertEquals(2, reloadListeners.size(), "列表长度不许变: " + reloadListeners);
+    }
+
+    /**
+     * 接口解析不到时**带码记账、返回空**，不返回一个「看起来能用」的壳。
+     *
+     * <p>这条用例在测试运行期真的走一遍那条路：测试 classpath 上没有客户端 jar（{@code compileOnly}），
+     * 所以 {@code ReloadListenerFanout.forManager} 必然解析不到 {@code net.minecraft.class_3302}。
+     * 判据是「空 + 一条带码缺口」，不是「不抛就算过」。
+     */
+    @Test
+    void anUnresolvableListenerInterfaceIsRefusedWithACodeInsteadOfAFakeObject() {
+        Optional<Object> fanout = ReloadListenerFanout.forManager(new Object());
+
+        assertTrue(fanout.isEmpty(), "解析不到接口时不许造一个假对象交给原版");
+        assertTrue(
+                HostBridge.gaps().stream().anyMatch(gap -> HostCodes.CLIENT_HOOK_FAILED.equals(gap.code())
+                        && "client-resource-reload".equals(gap.subject())
+                        && gap.detail().contains("net.minecraft.class_3302")),
+                "解析不到必须带码记账并点名那个接口: " + HostBridge.gaps());
+    }
+
+    @Test
+    void anUnresolvableListenerInterfaceMeansNothingIsMergedAndTheLineSaysWhy() {
+        ReloadListeners.register("probemod", "probemod.Probe", new Object(), call -> CompletableFuture.completedFuture(null));
+        List<Object> reloadListeners = new ArrayList<>(List.of("vanilla-listener"));
+
+        ReloadListeners.Merge merge = ReloadListeners.addTo(reloadListeners, Optional.empty());
+
+        assertEquals(0, merge.inserted(), "fanout 造不出来时一个都不许塞进原版列表");
+        assertEquals(1, merge.registered(), "登记条数照实报，别让「没并进去」看起来像「没登记」");
+        assertFalse(merge.note().isEmpty(), "没并进去必须说明原因，不能给一个空结论");
+        assertEquals(List.of("vanilla-listener"), reloadListeners, "原版那张列表一格都不许动: " + reloadListeners);
     }
 
     /**
@@ -184,8 +216,8 @@ class ReloadListenerMergeTest {
         String hook = Files.readString(Path.of("src/main/java/dev/unimute/host/builtin/ResourceReloadHook.java"));
         assertTrue(hook.contains("ClientReloadListenersEvent.fireOnce(this)"),
                 "重载入口必须投一次登记事件，否则模组永远交不出监听器");
-        assertTrue(hook.contains("ResourceReloadDispatch.begin(this, reloadListeners, ReloadListenerFanout.INSTANCE)"),
-                "重载入口必须把原版这张列表交下去，并入才可能真的发生");
+        assertTrue(hook.contains("ResourceReloadDispatch.begin(this, reloadListeners, ReloadListenerFanout.forManager(this))"),
+                "重载入口必须把原版这张列表交下去并把 fanout 一起交进去，并入才可能真的发生");
 
         String shim = Files.readString(
                 Path.of("src/main/java/net/minecraftforge/client/event/RegisterClientReloadListenersEvent.java"));
