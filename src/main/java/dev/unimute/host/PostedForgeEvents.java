@@ -80,11 +80,14 @@ public final class PostedForgeEvents {
     private static Map<String, String> buildNotPosted() {
         Map<String, String> table = new LinkedHashMap<>();
         table.put(
-                "net/minecraftforge/event/entity/player/PlayerEvent$Clone",
-                "投递点 ForgeEventFactory.onPlayerClone 全仓零调用方：接上它需要原版玩家实体重建（respawn/clone）的注入点，加载器还没有");
+                "net/minecraftforge/event/entity/player/PlayerEvent$StopTracking",
+                "投递点 ForgeEventFactory.onStopEntityTracking 全仓零调用方：接上它需要原版实体追踪结束（addPairing 的反面）的注入点，加载器还没有");
         table.put(
-                "net/minecraftforge/event/entity/player/PlayerEvent$StartTracking",
-                "投递点 ForgeEventFactory.onStartEntityTracking 全仓零调用方：接上它需要原版实体追踪广播的注入点，加载器还没有");
+                "net/minecraftforge/event/entity/player/PlayerEvent$SaveToFile",
+                "投递点 ForgeEventFactory.firePlayerSavingEvent 全仓零调用方：接上它需要原版玩家存档写入的注入点，加载器还没有");
+        table.put(
+                "net/minecraftforge/event/entity/player/PlayerWakeUpEvent",
+                "投递点 ForgeEventFactory.onPlayerWakeup 全仓零调用方：接上它需要原版玩家起床（ServerPlayer#stopSleepInBed）的注入点，加载器还没有");
         return Collections.unmodifiableMap(table);
     }
 
@@ -113,6 +116,14 @@ public final class PostedForgeEvents {
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:988"); // host/builtin/RenderTickHook
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedInEvent",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:962"); // host/builtin/PlayerLoggedInHook
+        // 玩家重生复制：投递点 ForgeEventFactory#onPlayerClone，调用方 `host/builtin/PlayerCloneHook`
+        // （`class_3222#method_14203` 的 RETURN——与上游补丁同位置：持久化数据复制完之后才发）。
+        table.put("net/minecraftforge/event/entity/player/PlayerEvent$Clone",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:584"); // host/builtin/PlayerCloneHook
+        // 实体进入视野：投递点 ForgeEventFactory#onStartEntityTracking，调用方 `host/builtin/StartEntityTrackingHook`
+        // （`class_1297#method_5837` 的 RETURN，即上游 `ServerEntity#addPairing` 调的那一步）。
+        table.put("net/minecraftforge/event/entity/player/PlayerEvent$StartTracking",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:384"); // host/builtin/StartEntityTrackingHook
         return Collections.unmodifiableMap(table);
     }
 }
