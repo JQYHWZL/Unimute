@@ -776,41 +776,26 @@ public final class InjectionEngine {
         }
 
         Map<String, byte[]> transformed = new TreeMap<>(carried);
-        // 逐源依次应用：同一个方法被多家改是常态（CREW 23），按**确定的顺序**一家一家落，
-        // 每落一家立刻对它碰过的类跑一次校验——校验器与写回口是同一份（OutputBytecodeVerifier），
-        // 不为这条路另写一个。顺序取「该类的计划表里各声明源的首次出现位置」，而计划表是按
-        // {@code mixins} 列表顺序（parseMixin 逐份追加）填的，所以同一输入两次运行的应用顺序逐字相同。
-        OutputBytecodeVerifier perSourceVerifier = OutputBytecodeVerifier.of(hosts);
+        // 一个类**一次**应用它全部的计划：计划期合并（InjectionMerge）与落点裁定（LandingArbitration）都在
+        // `transformClass` 内，它们的输入必须是「这个类上的全部计划」。按声明源拆成多次调用，等于把裁定
+        // 拆成「每次只有一家」——同一条 INVOKE 被第一家改写之后，第二家再来定位必然零匹配，于是
+        // 「两段相同代码合并」「两段不同代码冲突」这两类判据再也产不出来（台账上只剩
+        // AT_TARGET_ABSENT_IN_METHOD，看起来像模组写错了）。
+        //
+        // 校验也不在这里逐源做：下面有整套「先验原字节、再验输出字节」的流水（brokenInput / broken），
+        // 它会按证据把台账行改写成 INJECT_INPUT_BYTECODE_INVALID 或 INJECT_OUTPUT_BYTECODE_INVALID。
+        // 在这里抢先把一个「输出不过」的类从 transformed 里摘掉，会让输入校验看不到它的原字节，
+        // 于是「输入本来就栈不平」被改判成「我们改坏了字节」——那是把责任推给加载器。
         for (Map.Entry<String, List<InjectionPlan>> entry : injectPlansByClass.entrySet()) {
-            Map<String, List<InjectionPlan>> bySource = new java.util.LinkedHashMap<>();
-            for (InjectionPlan plan : entry.getValue()) {
-                bySource.computeIfAbsent(plan.sourceRef().mixinClass(), unused -> new ArrayList<>()).add(plan);
-            }
-            for (Map.Entry<String, List<InjectionPlan>> source : bySource.entrySet()) {
-                byte[] current = transformed.getOrDefault(entry.getKey(), hosts.get(entry.getKey()));
-                ClassTransform outcome = transformClass(
-                        entry.getKey(), source.getValue(), current,
-                        handlers, mixinBytes, optionalMixins, hosts, targets.translation(), targets.types(),
-                        defaultRequireOf, mergedPairs, mergedByArgs, landingChoices, landingSink, conform);
-                ledger.addAll(outcome.ledger());
-                // 这一源没有改写这个类时 `bytes()` 为空——「没有输出」不是一个需要守卫的缺失：台账里已经有
-                // 它的 REFUSED/LOCATED 行说明原因，字节保持上一家的结果即可。用 Optional 链表达这件事，
-                // 而不是 `if (bytes == null) continue;`——后者让读代码的人分不清「没产出」与「产出是空」。
-                Optional.ofNullable(outcome.bytes()).ifPresent(bytes -> {
-                    Optional<OutputBytecodeVerifier.Failure> failure = perSourceVerifier.verify(bytes);
-                    if (failure.isPresent()) {
-                        // 点名是哪一家把字节写坏的：没有这一行，读者只知道「这个类过不了校验」，
-                        // 而下一个动作（派给谁修）取决于它。
-                        ledger.add(new LedgerEntry(source.getKey(), "<source>", "INJECT", entry.getKey(),
-                                "<class>", "<at>", "", Status.REFUSED,
-                                dev.unimute.failure.LedgerCodes.INJECT_OUTPUT_BYTECODE_INVALID, "",
-                                "经 " + source.getKey() + " 应用之后字节非法（这一步的字节不采用，保留上一家的结果）："
-                                        + failure.get().describe()));
-                        return;
-                    }
-                    transformed.put(entry.getKey(), bytes);
-                });
-            }
+            byte[] current = transformed.getOrDefault(entry.getKey(), hosts.get(entry.getKey()));
+            ClassTransform outcome = transformClass(
+                    entry.getKey(), entry.getValue(), current,
+                    handlers, mixinBytes, optionalMixins, hosts, targets.translation(), targets.types(),
+                    defaultRequireOf, mergedPairs, mergedByArgs, landingChoices, landingSink, conform);
+            ledger.addAll(outcome.ledger());
+            // 这一类的计划一条都没落成时 `bytes()` 为空——台账里已有逐条的 REFUSED/LOCATED 行说明原因，
+            // 字节保持原样。用 Optional 链表达「没有产出」，不写成 `if (bytes == null) continue;`。
+            Optional.ofNullable(outcome.bytes()).ifPresent(bytes -> transformed.put(entry.getKey(), bytes));
         }
 
         // 接口 Mixin / 只声明接口的 Mixin：它们不产生任何注入计划，但上游语义要求把混入类自己声明的父接口
