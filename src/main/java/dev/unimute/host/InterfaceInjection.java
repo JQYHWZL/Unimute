@@ -101,6 +101,21 @@ final class InterfaceInjection {
     private InterfaceInjection() {
     }
 
+    /**
+     * 接口注入表**整体缺席**时的原因；表在的时候为空。
+     *
+     * <p>为什么要一个取值器而不是让读者去 {@link #line} 里找 {@code table=absent}：报告与启动摘要要的是
+     * 一条事实（「这次一个 IForge* 都没补进去」），从一行自证里切字符串是第二份判据，两份判据迟早分叉。
+     * 返回的是给人读的一句话，因为它会原样进「本次加载我们放弃了什么」那一节。
+     */
+    static Optional<String> absenceReason() {
+        if (table != null) {
+            return Optional.empty();
+        }
+        return Optional.of("接口注入表缺席（" + TABLE_RESOURCE + " 没装上）：Forge 的 IForge* 家族一个都没补进原版类，"
+                + "引用它们的模组会在链接期响亮失败");
+    }
+
     /** 从 classpath 读随加载器发布的表；先把产物指纹核一遍。 */
     static void loadDefault() throws IOException {
         ClassLoader own = InterfaceInjection.class.getClassLoader();
