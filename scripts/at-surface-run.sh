@@ -71,9 +71,13 @@ for one in "${at_list[@]}"; do
 done
 
 mkdir -p "$out"
+# `--table` 收的是**一张表**（`official-mojmap-intermediary-*.tiny`），不是目录：
+# 承载面这一侧由 `ModProjectionTables.assemble` 在**同一目录**里找配套的 mojmap-srg / srg-intermediary。
+# 传目录会被 `MappingLibrary.classify` 判成「表不存在」——实测 `REFUSED MAPPING_TABLE_ABSENT: libs/maps 不存在`，
+# 而那句读起来像路径写错了，实际上路径是对的、形态不对。上面那段 `AT_TABLES` 的三张同目录自证仍然有效。
 cmd=(java -cp "${AT_SURFACE_CLASSPATH:?请给 AT_SURFACE_CLASSPATH（CI 里是 loader-dist 的 classpath）}"
      dev.unimute.preflight.host.AccessTransformerSurfaceMain
-     --version "$version" --client "$client" --table "$table_dir" --out "$out" "${at_args[@]}")
+     --version "$version" --client "$client" --table "$table_dir/${tables[0]}" --out "$out" "${at_args[@]}")
 if [ -n "$patched" ]; then
   [ -f "$patched" ] || die "--patched 不是文件：$patched"
   cmd+=(--patched "$patched")
@@ -86,8 +90,12 @@ if [ "$dry_run" -eq 1 ]; then
 fi
 
 log="$out/at-surface.log"
-if ! "${cmd[@]}" >"$log" 2>&1; then
-  echo "AT_SURFACE_FAILED exit=$? log=$log" >&2
+# 退出码先取下来再判：写 `if ! cmd; then echo "… exit=$?"` 时 `$?` 是**取反之后**的状态（恒 0），
+# 判决行于是说 `exit=0` 而进程其实失败了——这类「判决行与事实不符」正是本项目反复记过的那种坏法。
+"${cmd[@]}" >"$log" 2>&1
+status=$?
+if [ "$status" -ne 0 ]; then
+  echo "AT_SURFACE_FAILED exit=$status log=$log" >&2
   grep -E "PROJECTION_SET_INCOMPLETE|PROJECTION_SET_AMBIGUOUS|TABLE_GAP|Exception" "$log" >&2 || true
   exit 2
 fi
