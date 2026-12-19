@@ -35,7 +35,8 @@ class UiGapCodesRegisteredTest {
     void bothUiCodesHavePlayerFacingCopy() {
         for (String code : UI_CODES) {
             CodeLabels.Label label = CodeLabels.require(code);
-            assertEquals(CodeLabels.Owner.LOADER_DEBT, label.owner(), "读不到屏幕/读不到证据是我们的债: " + code);
+            assertEquals(java.util.Optional.of(CodeLabels.Owner.LOADER_DEBT), label.owner(),
+                    "读不到屏幕/读不到证据是我们的债: " + code);
             assertFalse(label.player().isBlank(), "必须有给玩家的一句话: " + code);
             assertFalse(label.fix().isBlank(), "必须有指路: " + code);
         }
