@@ -1,6 +1,5 @@
 package dev.unimute.boot;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,21 +34,17 @@ class EarlyVersionTextAsciiTest {
 
     @Test
     void anUnversionedTitleIsAsciiAndStillSaysWhatIsMissing() {
-        assertEquals(BuildStamp.UNVERSIONED, BuildStamp.version(),
-                "前提不成立：测试 JVM 里已经有包内清单了，这条用例造不出「无版本」那一态");
-        String previous = System.getProperty("minecraft.launcher.version");
-        try {
-            System.clearProperty("minecraft.launcher.version");
-            String text = UnimuteEntry.versionString("1.20.1");
-            requireAscii(text);
-            // 换分隔符不许把来源那一截弄丢：只换了分隔符，内容照旧。
-            assertTrue(text.contains(UnimuteEntry.versionNote(true, BuildStamp.current().source())),
-                    "换 ASCII 分隔符之后来源那一截不见了: " + text);
-            // 烤纹那条路用的就是这一个闸门，它必须放行。
-            SplashText.requireAscii("加载屏纹理版本串", text);
-        } finally {
-            restore(previous);
-        }
+        // 「产物没有版本」那一态由用例显式构造，不再靠「测试 JVM 里没有包内清单」：
+        // e2029e4e6 起 generateVersionStamp 把版本戳收进 main 资源，测试 classpath 上永远有它
+        // （CI run 50425642843 原文：expected <unknown> but was <0.1.0-beta1>）。
+        // 拼法是产品同一个纯函数，所以这里烤进纹理的那一串与发行件上的形态完全一致。
+        String text = UnimuteEntry.title(BuildStamp.MISSING, "1.20.1", " - " + BuildStamp.UNKNOWN, "absent");
+        requireAscii(text);
+        // 换分隔符不许把来源那一截弄丢：只换了分隔符，内容照旧。
+        assertTrue(text.contains(UnimuteEntry.versionNote(true, "absent")),
+                "换 ASCII 分隔符之后来源那一截不见了: " + text);
+        // 烤纹那条路用的就是这一个闸门，它必须放行。
+        SplashText.requireAscii("加载屏纹理版本串", text);
     }
 
     @Test

@@ -612,22 +612,45 @@ public final class UnimuteEntry {
      * 我们既不能证实也不能证伪。窗口标题、主菜单左下角读的都是这一串，所以一处拼好就全都带上了。
      */
     static String versionString(String mcVersion) {
-        // 先看**本进程这份产物自己的** manifest：发行件里它一定有（两个打包器都写并从成品 jar 回读核对）。
-        // 系统属性 `minecraft.launcher.version` 是启动计划在**父进程**里渲染好传下来的，
-        // 而父进程可能跑的是 classes 目录（没有 manifest），那一格会是 `0.0.0-unversioned`——
-        // 第十六轮实测就是这么印出来的：jar manifest 写着 0.1.0-beta1，标题却是 0.0.0-unversioned。
-        // 所以「本进程的产物自证」优先，属性只在没有戳时兜底。
-        String launcherVersion = BuildStamp.version();
-        if (BuildStamp.UNVERSIONED.equals(launcherVersion)) {
-            launcherVersion = System.getProperty("minecraft.launcher.version", launcherVersion);
-        }
-        String text = "Unimute " + launcherVersion + " (" + mcVersion + ")" + BuildStamp.titleSuffix();
+        return title(launcherVersion(), mcVersion, BuildStamp.titleSuffix(), BuildStamp.current().source());
+    }
+
+    /**
+     * 本进程这份产物自报的版本；产物自己没带版本时，回落到父进程渲染的属性。
+     *
+     * <p>先看**本进程这份产物自己的** manifest：发行件里它一定有（两个打包器都写并从成品 jar 回读核对）。
+     * 系统属性 {@code minecraft.launcher.version} 是启动计划在**父进程**里渲染好传下来的，
+     * 而父进程可能跑的是 classes 目录（没有 manifest），那一格会是回退值——
+     * 第十六轮实测就是这么印出来的：jar manifest 写着 0.1.0-beta1，标题却是 {@code 0.0.0-unversioned}。
+     * 所以「本进程的产物自证」优先，属性只在没有戳时兜底。
+     */
+    static String launcherVersion() {
+        String fromArtifact = BuildStamp.version();
+        return BuildStamp.UNVERSIONED.equals(fromArtifact)
+                ? System.getProperty("minecraft.launcher.version", fromArtifact)
+                : fromArtifact;
+    }
+
+    /**
+     * 标题的拼法：**四个输入决定唯一一串**，与这四样各自从哪里来无关。
+     *
+     * <p>抽成纯函数是因为它有两个调用面——窗口标题与主菜单左下角——而「两处各拼一遍就会在两处各错一次」。
+     * 环境解析（产物自报版本、构建戳来源）留在 {@link #versionString(String)} 里，
+     * 于是「无版本那一态长什么样」可以被用例直接构造出来，不必依赖测试 JVM 恰好没有包内清单。
+     *
+     * @param launcherVersion 要显示的版本；{@link BuildStamp#UNVERSIONED} 表示这份产物没有版本
+     * @param mcVersion 原版版本号
+     * @param buildSuffix 构建戳后缀，形如 {@code " - 55a81f89"}
+     * @param stampSource 构建戳来源（{@link BuildStamp#current()}{@code .source()}），决定 note 说的是哪一种缺
+     */
+    static String title(String launcherVersion, String mcVersion, String buildSuffix, String stampSource) {
+        String text = "Unimute " + launcherVersion + " (" + mcVersion + ")" + buildSuffix;
         // 落到回退值说明**这份产物自己没带版本**（没有包内清单）：{@code 0.0.0-unversioned} 不是版本号，
         // 所以标题上要把来源说出来，否则玩家会把它当成一个正常版本（截图里那句
         // `Unimute 0.0.0-unversioned (1.20.1) - unknown` 就是这样：两个 unknown 谁也没说自己是什么）。
         // 有包内清单（发行件）时一个字都不加——那一串是产物自己的声明。
         boolean unversioned = BuildStamp.UNVERSIONED.equals(launcherVersion);
-        String note = versionNote(unversioned, BuildStamp.current().source());
+        String note = versionNote(unversioned, stampSource);
         // 没有版本时，戳后缀那一段也是 `unknown`；再拼上 note 就成了「unknown (1.20.1) - unknown / no packaged …」，
         // 两个 unknown 叠着读起来像两件缺失。只在 note 会说原因时才折掉后缀那一个——原因才是玩家能行动的信息。
         if (unversioned && !note.isEmpty()) {

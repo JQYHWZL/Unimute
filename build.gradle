@@ -312,12 +312,19 @@ tasks.register('generateVersionStamp') {
     doLast {
         def describe = gitText(['git', 'describe', '--tags', '--always', '--dirty'])
         def sha = gitText(['git', 'rev-parse', '--short', 'HEAD'])
-        def problems = [describe.problem, sha.problem].findAll { it }
+        // tree 是必须写的一格：BuildStamp.of() 要求 sha+time+tree 齐全，缺一个就把整条戳判成不完整
+        // （source=entry-jar-incomplete、标题恒为 `- unknown`）——戳装了却用不上，比没有更糟。
+        // 用 `rev-parse --abbrev-ref` 而不是 `symbolic-ref`：detached HEAD 上后者静默 exit=1，
+        // 会被记成「git 失败」，而 detached 是 CI 的正常形态。与 scripts/entry-jar.sh 的 detached 取值一致。
+        def tree = gitText(['git', 'rev-parse', '--abbrev-ref', 'HEAD'])
+        def problems = [describe.problem, sha.problem, tree.problem].findAll { it }
+        def treeValue = !tree.value ? 'detached' : (tree.value == 'HEAD' ? 'detached' : tree.value)
         def lines = [
             '# 由 build.gradle 的 generateVersionStamp 生成；运行期只读这一份。',
             'version=' + project.version,
             'describe=' + (describe.value ?: ''),
             'sha=' + (sha.value ?: ''),
+            'tree=' + treeValue,
             'time=' + java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS),
             'missing=' + problems.join(' | ')
         ]
