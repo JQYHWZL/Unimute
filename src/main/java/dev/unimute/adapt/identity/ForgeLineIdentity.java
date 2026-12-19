@@ -185,7 +185,7 @@ public final class ForgeLineIdentity {
             return AMBIGUOUS_CODE + " artifact=" + artifact
                     + " reason=三条 NeoForge 候选（META-INF/neoforge.mods.toml、net.neoforged 的 @Mod、"
                     + "net/neoforged 引用面）全落空，制品里也没有任何 net/minecraftforge 引用："
-                    + "字节分不出 Forge 与 NeoForge，我们按 Forge 线继续并按我方债记这一笔"
+                    + "字节分不出 Forge 与 NeoForge：本次按 Forge 线继续，并按加载器侧记这一笔"
                     + " classes=" + classes();
         }
 
@@ -211,11 +211,11 @@ public final class ForgeLineIdentity {
             if (evidence.neoforgeModAnnotationClasses() > 0) {
                 return new Judgement(Verdict.AMBIGUOUS, Cue.NEOFORGE_MOD_ANNOTATION, evidence,
                         "制品里有 " + evidence.neoforgeModAnnotationClasses()
-                                + " 个类的 @Mod 来自 net.neoforged，而我们按 Forge 装载：这一件的记账归 ForgeLineGap");
+                                + " 个类的 @Mod 来自 net.neoforged，而本次按 Forge 装载：这一件的记账归 ForgeLineGap");
             }
             return new Judgement(Verdict.AMBIGUOUS, Cue.NEOFORGED_REFERENCES, evidence,
                     "制品里有 " + evidence.neoforgedReferences()
-                            + " 个类引用 net/neoforged（1.20.1 的 Forge 线制品一处都不该有），而我们按 Forge 装载："
+                            + " 个类引用 net/neoforged（1.20.1 的 Forge 线制品一处都不该有），而本次按 Forge 装载："
                             + "这一件的记账归 ForgeLineGap");
         }
         if (evidence.minecraftforgeReferences() > 0) {
