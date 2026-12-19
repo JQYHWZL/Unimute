@@ -494,7 +494,7 @@ public final class ForgePatchSurfaceMain {
                 // SRG 名，它天然属于「本该有行」的那一类。表里没行时不能推成 identity——上一版这么推，
                 // 差集里凭空多出 160 条「新增」（实测 added 91→251，全是桥接/合成成员）。
                 return isSrgName(name)
-                        ? "srg-name-without-intermediary-row（SRG 名却查不到行：桥接/合成成员，计入我方缺口）"
+                        ? "srg-name-without-intermediary-row（SRG 名却查不到行：桥接/合成成员，计入加载器侧缺口）"
                         : null;
             }
             if (resolve(name, descriptor, kind) != Tier.NONE) {

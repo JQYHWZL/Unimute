@@ -1,5 +1,6 @@
 package net.minecraftforge.client.extensions;
 
+import dev.unimute.failure.HostCodes;
 import java.util.List;
 import net.minecraft.class_1058;
 import net.minecraft.class_1087;
@@ -72,14 +73,14 @@ public interface IForgeBakedModel {
 
     default ChunkRenderTypeSet getRenderTypes(class_2680 state, class_5819 rand, ModelData data) {
         throw new UnsupportedOperationException(
-                "CLIENT_EXTENSION_UNIMPLEMENTED: IForgeBakedModel#getRenderTypes(BlockState,RandomSource,ModelData)"
+                HostCodes.CLIENT_EXTENSION_UNIMPLEMENTED + ": IForgeBakedModel#getRenderTypes(BlockState,RandomSource,ModelData)"
                         + " —— 上游默认值走 ItemBlockRenderTypes.getRenderLayers(state)（Forge 自带静态入口，本仓没有），"
                         + "不拿原版 getChunkRenderType 冒充（语义不等价）");
     }
 
     default List<class_1921> getRenderTypes(class_1799 itemStack, boolean fabulous) {
         throw new UnsupportedOperationException(
-                "CLIENT_EXTENSION_UNIMPLEMENTED: IForgeBakedModel#getRenderTypes(ItemStack,boolean)"
+                HostCodes.CLIENT_EXTENSION_UNIMPLEMENTED + ": IForgeBakedModel#getRenderTypes(ItemStack,boolean)"
                         + " —— 上游默认值走 RenderTypeHelper.getFallbackItemRenderType(...)（Forge 自带，本仓没有）");
     }
 

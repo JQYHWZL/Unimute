@@ -166,9 +166,42 @@ public final class ProgrammaticDonors {
     static final String CAPABILITY_LAZY = "Lnet/minecraftforge/common/util/LazyOptional;";
     static final String PROVIDER_OWNER = "net/minecraftforge/common/capabilities/ICapabilityProvider";
 
+    /** 目标原版类内部名：{@code Player}（{@code class_1657}）。 */
+    static final String PLAYER_TARGET = "net/minecraft/class_1657";
+
+    /**
+     * 字段补丁的 donor 标签，与 {@code ForgeVanillaPatchTable} 该行的 {@code donorClass()} 逐字一致。
+     *
+     * <p><b>这一档的 donor 里只有字段、没有方法体</b>：上游补的是
+     * {@code private net.minecraft.world.entity.Pose forcedPose}，字段没有体可搬，
+     * 装配就是把「名字 + 描述符 + 上游那份访问标志」照抄到目标类上。
+     */
+    public static final String PLAYER_FORCED_POSE = "dev/unimute/patch/donor/PlayerForcedPoseDonor";
+
+    /** 上游那个字段的名字与描述符（{@code net.minecraft.world.entity.Pose} ↔ {@code class_4050}）。 */
+    static final String FORCED_POSE = "forcedPose";
+    static final String FORCED_POSE_DESCRIPTOR = "Lnet/minecraft/class_4050;";
+
+    /** 目标原版类内部名：{@code ExperienceOrb}（{@code class_1303}）。 */
+    static final String EXPERIENCE_ORB_TARGET = "net/minecraft/class_1303";
+
+    /**
+     * 字段<b>替换</b>的 donor 标签：同一个槽、同一个描述符，只是把声明换成上游那份。
+     *
+     * <p>Forge 会放宽原版字段的访问标志（这里是 {@code private int} → {@code public int}），
+     * 而在我们宿主里 {@code private} 那条照样在类上——不放宽，模组按 Forge 编译的 {@code GETFIELD}
+     * 在第一次访问就是 {@code IllegalAccessError}。字段没有体，「替换」换的就是访问标志/签名/常量值。
+     */
+    public static final String EXPERIENCE_ORB_EXPERIENCE = "dev/unimute/patch/donor/ExperienceOrbExperienceFieldDonor";
+
+    /** 上游那个字段的名字与描述符，以及上游放宽后的访问标志（{@code public}）。 */
+    static final String EXPERIENCE = "field_6159";
+    static final String EXPERIENCE_DESCRIPTOR = "I";
+    static final int EXPERIENCE_ACCESS = Opcodes.ACC_PUBLIC;
+
     private static final List<String> LABELS = List.of(
             ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ARGUMENT_TYPE_INFOS,
-            SERVER_TICK_TIME, HOPPER_LAST_UPDATE,
+            SERVER_TICK_TIME, HOPPER_LAST_UPDATE, PLAYER_FORCED_POSE, EXPERIENCE_ORB_EXPERIENCE,
             CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK);
 
     private ProgrammaticDonors() {}
@@ -202,6 +235,12 @@ public final class ProgrammaticDonors {
         }
         if (HOPPER_LAST_UPDATE.equals(label)) {
             return Optional.of(hopperLastUpdateTime());
+        }
+        if (PLAYER_FORCED_POSE.equals(label)) {
+            return Optional.of(playerForcedPose());
+        }
+        if (EXPERIENCE_ORB_EXPERIENCE.equals(label)) {
+            return Optional.of(experienceOrbExperience());
         }
         if (CAPABILITY_ENTITY.equals(label)) {
             return Optional.of(capabilityDonor(CAPABILITY_ENTITY, "forEntity"));
@@ -494,6 +533,36 @@ public final class ProgrammaticDonors {
         method.visitInsn(Opcodes.LRETURN);
         method.visitMaxs(0, 0);
         method.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /**
+     * 字段补丁 donor：只声明上游那个字段，不声明任何方法。
+     *
+     * <p>访问标志照上游那份字节抄（{@code private}）：落地后原版类上多出来的就是这个形态。
+     * 这份 donor 里没有任何方法，是**有意**的——字段行的判据只有「名字 + 描述符 + 访问标志」，
+     * 多写一条方法只会让这一行的失败原因变成两件事。
+     */
+    static byte[] playerForcedPose() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                PLAYER_FORCED_POSE, null, "java/lang/Object", null);
+        writer.visitField(Opcodes.ACC_PRIVATE, FORCED_POSE, FORCED_POSE_DESCRIPTOR, null, null).visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /**
+     * 字段替换 donor：声明上游那份访问标志，字段名与描述符与目标类里那条逐字相同。
+     *
+     * <p>装配器只按「名字 + 描述符」找到目标类里那条既有字段，再把声明换成这里的——<b>不会新增一个槽</b>。
+     */
+    static byte[] experienceOrbExperience() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                EXPERIENCE_ORB_EXPERIENCE, null, "java/lang/Object", null);
+        writer.visitField(EXPERIENCE_ACCESS, EXPERIENCE, EXPERIENCE_DESCRIPTOR, null, null).visitEnd();
         writer.visitEnd();
         return writer.toByteArray();
     }

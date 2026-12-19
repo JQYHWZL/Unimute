@@ -1,0 +1,460 @@
+{
+  "formatVersion": 1,
+  "note": "架构总图的数据面：每个元素必须带 partitions（没有分区归属即不合格）。docs/architecture-map.md 的层清单与本文件的层 id 集合、条目数必须一致（scripts/arch-map-check.sh 判）。",
+  "partitions": [
+    "lt-1.20.1",
+    "1.20.1",
+    "1.21.1",
+    "1.26.1"
+  ],
+  "layers": [
+    "boot",
+    "host",
+    "inject",
+    "convert",
+    "preflight",
+    "maps",
+    "shim",
+    "failure"
+  ],
+  "elements": [
+    {
+      "id": "boot-entry",
+      "layer": "boot",
+      "partitions": [
+        "1.20.1"
+      ],
+      "kind": "start",
+      "evidence": "src/main/java/dev/unimute/boot/UnimuteEntry.java:42",
+      "producer": "启动器",
+      "consumer": "JVM mainClass",
+      "selfProof": "退出码 + 失败页"
+    },
+    {
+      "id": "boot-bootmain",
+      "layer": "boot",
+      "partitions": [
+        "1.20.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/boot/BootMain.java:59",
+      "producer": "启动器",
+      "consumer": "java 子进程",
+      "selfProof": "BuildStamp + 命令行"
+    },
+    {
+      "id": "boot-launchreq",
+      "layer": "boot",
+      "partitions": [
+        "1.20.1",
+        "1.21.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/boot/LaunchRequest.java:30",
+      "producer": "启动器",
+      "consumer": "host/**",
+      "selfProof": "hostJar/mappings/libraries/modJars"
+    },
+    {
+      "id": "host-launcher",
+      "layer": "host",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/host/HostLauncher.java:70",
+      "producer": "boot/**",
+      "consumer": "游戏主类",
+      "selfProof": "LoadTrace + unimute-report.json"
+    },
+    {
+      "id": "host-pipeline",
+      "layer": "host",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "diamond",
+      "evidence": "src/main/java/dev/unimute/host/LoaderPipeline.java:54",
+      "producer": "host/**",
+      "consumer": "preflight/**",
+      "selfProof": "verdict + 拒绝行"
+    },
+    {
+      "id": "host-classloader",
+      "layer": "host",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/host/HostClassLoader.java:96",
+      "producer": "host/**",
+      "consumer": "原版字节",
+      "selfProof": "TCCL 生命周期"
+    },
+    {
+      "id": "host-injection",
+      "layer": "host",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/host/InjectionWiring.java:33",
+      "producer": "host/**",
+      "consumer": "inject/**",
+      "selfProof": "injection applied 行"
+    },
+    {
+      "id": "host-runner",
+      "layer": "host",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/host/HostRunner.java:65",
+      "producer": "boot/**",
+      "consumer": "入口点/注册/事件",
+      "selfProof": "入口点探针 token"
+    },
+    {
+      "id": "host-modloader",
+      "layer": "host",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/host/ModClassLoader.java:33",
+      "producer": "host/**",
+      "consumer": "模组字节",
+      "selfProof": "每模组一个加载器"
+    },
+    {
+      "id": "inject-at-engine",
+      "layer": "inject",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/inject/at/AccessTransformerEngine.java:40",
+      "producer": "host/**",
+      "consumer": "define 前 access 位",
+      "selfProof": "APPLIED 台账"
+    },
+    {
+      "id": "inject-at-parser",
+      "layer": "inject",
+      "partitions": [
+        "1.20.1",
+        "1.21.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/inject/at/AccessTransformerParser.java:34",
+      "producer": "文本 cfg",
+      "consumer": "inject/**",
+      "selfProof": "rules + defects 计数"
+    },
+    {
+      "id": "convert-target-version",
+      "layer": "convert",
+      "partitions": [
+        "1.20.1"
+      ],
+      "kind": "diamond",
+      "evidence": "src/main/java/dev/unimute/convert/TargetVersion.java:33",
+      "producer": "制品描述符",
+      "consumer": "LoaderPipeline",
+      "selfProof": "MOD_DEFECT / TARGET_VERSION_MISMATCH"
+    },
+    {
+      "id": "preflight-mixin",
+      "layer": "preflight",
+      "partitions": [
+        "1.20.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/preflight/MixinPreflight.java:38",
+      "producer": "LoaderPipeline",
+      "consumer": "静态计划",
+      "selfProof": "slots + 冲突见证"
+    },
+    {
+      "id": "preflight-index-builder",
+      "layer": "preflight",
+      "partitions": [
+        "1.20.1",
+        "1.21.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/preflight/host/HostIndexJarBuilder.java:64",
+      "producer": "客户端 jar + 映射表",
+      "consumer": "HostClassIndex",
+      "selfProof": "provenance 五项 + 逐包台账"
+    },
+    {
+      "id": "preflight-class-index",
+      "layer": "preflight",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/preflight/host/HostClassIndex.java:57",
+      "producer": "索引 jar",
+      "consumer": "inject/**",
+      "selfProof": "kindOf + 成员表"
+    },
+    {
+      "id": "preflight-mapping-profile",
+      "layer": "preflight",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/preflight/host/MappingProfile.java:73",
+      "producer": "profiles/*.json",
+      "consumer": "host/**",
+      "selfProof": "十键 + MissingProfile"
+    },
+    {
+      "id": "preflight-mapping-library",
+      "layer": "preflight",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/preflight/host/MappingLibrary.java:51",
+      "producer": "libs/version-tables/<分区>/maps/manifest.json",
+      "consumer": "preflight/**",
+      "selfProof": "sha256 + namespaces 核对"
+    },
+    {
+      "id": "preflight-projection-tables",
+      "layer": "preflight",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/preflight/host/ModProjectionTables.java:29",
+      "producer": "锚表目录",
+      "consumer": "inject/**",
+      "selfProof": "PROJECTION_SET_INCOMPLETE / AMBIGUOUS"
+    },
+    {
+      "id": "preflight-at-resolver",
+      "layer": "preflight",
+      "partitions": [
+        "1.20.1",
+        "1.21.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/preflight/host/AccessTransformerResolver.java:36",
+      "producer": "成套表",
+      "consumer": "inject/**",
+      "selfProof": "MemberTarget(names, present, reason)"
+    },
+    {
+      "id": "preflight-at-surface",
+      "layer": "preflight",
+      "partitions": [
+        "1.20.1",
+        "1.21.1"
+      ],
+      "kind": "stadium",
+      "evidence": "src/main/java/dev/unimute/preflight/host/AccessTransformerSurfaceMain.java:69",
+      "producer": "客户端/补丁客户端/cfg",
+      "consumer": "验收报表",
+      "selfProof": "AT_TABLES + at-surface count"
+    },
+    {
+      "id": "preflight-mojmap-srg",
+      "layer": "preflight",
+      "partitions": [
+        "1.21.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/preflight/host/MojmapSrgTableMain.java:34",
+      "producer": "client.txt + joined.tsrg",
+      "consumer": "1.21.1/maps",
+      "selfProof": ".properties 自述"
+    },
+    {
+      "id": "preflight-srg-intermediary",
+      "layer": "preflight",
+      "partitions": [
+        "1.21.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/preflight/host/SrgIntermediaryTableMain.java:40",
+      "producer": "joined.tsrg + intermediary tiny",
+      "consumer": "1.21.1/maps",
+      "selfProof": ".properties 自述"
+    },
+    {
+      "id": "preflight-profile-specs",
+      "layer": "preflight",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/preflight/version/ProfileSpecs.java:42",
+      "producer": "profiles/index.json",
+      "consumer": "MappingProfile/Versions",
+      "selfProof": "supportedVersions()"
+    },
+    {
+      "id": "preflight-xver",
+      "layer": "preflight",
+      "partitions": [
+        "1.20.1",
+        "1.21.1"
+      ],
+      "kind": "stadium",
+      "evidence": "src/main/java/dev/unimute/preflight/version/XVersionMain.java:27",
+      "producer": "制品 + 符号表",
+      "consumer": "xver 报表",
+      "selfProof": "xver-result / xver-judgement"
+    },
+    {
+      "id": "versions-source",
+      "layer": "preflight",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/versions/Versions.java:39",
+      "producer": "contracts/version-identity.json + profiles",
+      "consumer": "host/** / depend/**",
+      "selfProof": "loaderLines 逐行"
+    },
+    {
+      "id": "failure-refusals",
+      "layer": "failure",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/dev/unimute/failure/Refusals.java:7",
+      "producer": "各层",
+      "consumer": "报告",
+      "selfProof": "码常量表"
+    },
+    {
+      "id": "failure-load-report",
+      "layer": "failure",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "stadium",
+      "evidence": "src/main/java/dev/unimute/failure/LoadReport.java:46",
+      "producer": "LoaderPipeline",
+      "consumer": "报告 / Mods 屏",
+      "selfProof": "四态 verdict"
+    },
+    {
+      "id": "failure-classifier",
+      "layer": "failure",
+      "partitions": [
+        "lt-1.20.1",
+        "1.20.1",
+        "1.21.1",
+        "1.26.1"
+      ],
+      "kind": "diamond",
+      "evidence": "src/main/java/dev/unimute/failure/FailureClassifier.java:26",
+      "producer": "失败形态",
+      "consumer": "LoadReport",
+      "selfProof": "三分法"
+    },
+    {
+      "id": "maps-1211",
+      "layer": "maps",
+      "partitions": [
+        "1.21.1"
+      ],
+      "kind": "stadium",
+      "evidence": "libs/version-tables/1.21.1/maps/manifest.json",
+      "producer": "MojmapSrgTableMain / SrgIntermediaryTableMain / compose-official-intermediary.py",
+      "consumer": "MappingLibrary / AccessTransformerResolver",
+      "selfProof": "file + sha256 + rows + source{properties,generator,upstream}"
+    },
+    {
+      "id": "maps-1201",
+      "layer": "maps",
+      "partitions": [
+        "1.20.1"
+      ],
+      "kind": "stadium",
+      "evidence": "libs/maps/manifest.json",
+      "producer": "MojmapSrgTableMain 等离线派生",
+      "consumer": "MappingTables",
+      "selfProof": "五张表 + sha256 + 命名空间"
+    },
+    {
+      "id": "shim-fabric-api",
+      "layer": "shim",
+      "partitions": [
+        "1.20.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/net/fabricmc/api/ClientModInitializer.java",
+      "producer": "我们自己的实现",
+      "consumer": "模组字节码",
+      "selfProof": "上游语义 + 未实现成员抛"
+    },
+    {
+      "id": "shim-forge-event",
+      "layer": "shim",
+      "partitions": [
+        "1.20.1"
+      ],
+      "kind": "rect",
+      "evidence": "src/main/java/net/minecraftforge/eventbus/api/Event.java",
+      "producer": "我们自己的实现",
+      "consumer": "模组字节码",
+      "selfProof": "上游语义 + 不可取消时抛"
+    }
+  ]
+}

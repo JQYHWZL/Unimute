@@ -33,13 +33,19 @@ public final class BuildStamp {
     public static final String UNKNOWN = "unknown";
 
     /**
-     * 产物里没有版本戳时的取值（直接跑 classes 目录的开发形态）。
+     * 产物里没有版本戳时的取值。
      *
-     * <p>它不是发行版本号，也不冒充某一个：{@code 0.0.0} + {@code -unversioned} 说的就是「这一份没有版本戳」。
-     * 玩家可见的版本串仍要是「主.次.修订 + 可选小写标记」的形态（见 {@code PlayerVisibleVersionTest}），
-     * 所以不写成 {@code unknown}——那既不是版本号，也读不出「为什么没有」。
+     * <p>旧值是 {@code 0.0.0-unversioned}——**那是个假值**：它长得像一个合法版本号（三段数字 + 小写标记），
+     * 于是「这一份没有版本戳」在屏幕上与「这是 0.0.0 这一版」无法分辨。假值比缺口贵：缺口至少知道自己缺什么。
+     *
+     * <p>现在一律 {@code unknown}，并在同一处日志里多打一行 {@link #missingReason()}——
+     * 缺戳时必须一眼看出是缺戳，以及**为什么**缺（哪条 git 命令失败、返回了什么）。
      */
-    public static final String UNVERSIONED = "0.0.0-unversioned";
+    public static final String MISSING = "unknown";
+
+    /** 旧名，值已改为 {@link #MISSING}：留着只为不打断既有引用，新代码请用 {@link #MISSING}。 */
+    @Deprecated
+    public static final String UNVERSIONED = MISSING;
 
     /**
      * 产物自报的版本号：读自己这份 jar 的 {@code Implementation-Version}。
@@ -55,17 +61,96 @@ public final class BuildStamp {
     public static String version() {
         Package owner = BuildStamp.class.getPackage();
         String declared = owner == null ? null : owner.getImplementationVersion();
-        if (declared == null || declared.isBlank()) {
-            return UNVERSIONED;
+        if (declared != null && !declared.isBlank()) {
+            return declared;
         }
-        return declared;
+        // 退一步读构建期生成的戳：跑 classes 目录的开发形态没有 manifest，但有 generateVersionStamp 的产物。
+        return stampVersion().orElse(MISSING);
     }
 
-    /** 版本串是从哪来的：{@code manifest} 表示这份产物自己带着版本，{@code absent} 表示没有戳。 */
+    /** 构建期戳里那一格 {@code version=}；没有戳或戳里没写版本时为空。 */
+    private static Optional<String> stampVersion() {
+        return stamp()
+                .map(properties -> properties.getProperty("version", "").trim())
+                .filter(fromStamp -> !fromStamp.isBlank());
+    }
+
+    /**
+     * 缺戳的原因：**枚举而不是一句自由文本**。
+     *
+     * <p>为什么要是枚举：调用方要按它分支（`NO_RESOURCE` 是「构建期那一步没跑」，
+     * `GIT_FAILED` 是「跑了但 git 不配合」，两者处置不同），而自由文本只能被人读。
+     * 它同时是「不拿 `unknown` 字面量兜底」的落点——缺戳时给的是**一个有名字的原因**。
+     */
+    public enum MissingReason {
+        /** 包内根本没有那份戳：既不是入口 jar 形态，也不是 generateVersionStamp 的产物。 */
+        NO_RESOURCE,
+        /** 戳在，但构建期那几条 git 命令失败了（原因在戳的 {@code missing=} 里）。 */
+        GIT_FAILED,
+        /** 戳在且 git 正常，但 manifest 没渲染版本。 */
+        MANIFEST_ABSENT;
+
+        /** 给人看的一句：连同构建期记下的原始失败文本一起给。 */
+        public String describe(String raw) {
+            return switch (this) {
+                case NO_RESOURCE -> "no-stamp-resource（构建期没生成 " + RESOURCE
+                        + "：既不是入口 jar 形态，也不是 generateVersionStamp 产物）";
+                case GIT_FAILED -> "git-failed（" + raw + "）";
+                case MANIFEST_ABSENT -> "manifest-absent（打包器没渲染 Implementation-Version）";
+            };
+        }
+    }
+
+    /** 缺戳的原因；戳本身读得出来但没记失败原因时，按 {@link MissingReason#MANIFEST_ABSENT} 论。 */
+    public static MissingReason missingReason() {
+        return stamp()
+                .map(stamp -> stamp.getProperty("missing", "").trim().isEmpty()
+                        ? MissingReason.MANIFEST_ABSENT
+                        : MissingReason.GIT_FAILED)
+                .orElse(MissingReason.NO_RESOURCE);
+    }
+
+    /** 缺戳原因 + 构建期记下的原始失败文本，一句话写进日志。 */
+    public static String missingReasonText() {
+        String raw = stamp().map(stamp -> stamp.getProperty("missing", "").trim()).orElse("");
+        return missingReason().describe(raw);
+    }
+
+    /**
+     * 读包内那份构建戳。
+     *
+     * <p>读不到时返回空——**「没有这份资源」是一个答案，不是一次失败**（跑 classes 目录的开发形态就是没有）；
+     * 但**读到了却解析不了**要抛，带码带原因：那说明戳被写坏了，而「戳坏了」与「没有戳」的处置完全不同。
+     */
+    private static Optional<Properties> stamp() {
+        return Optional.ofNullable(BuildStamp.class.getResourceAsStream(RESOURCE)).map(BuildStamp::parse);
+    }
+
+    private static Properties parse(InputStream stream) {
+        Properties properties = new Properties();
+        try (InputStream open = stream) {
+            properties.load(new java.io.InputStreamReader(open, java.nio.charset.StandardCharsets.UTF_8));
+        } catch (IOException unreadable) {
+            throw new IllegalStateException(
+                    "构建戳读到了却解析不了：" + RESOURCE + " —— " + unreadable.getMessage(), unreadable);
+        }
+        return properties;
+    }
+
+    /**
+     * 版本串是从哪来的：{@code manifest}（产物清单自带）/{@code build-stamp}（构建期戳里那一格）/{@code absent}（两处都没有）。
+     *
+     * <p>必须与 {@link #version()} 说同一件事。此前它只看 manifest，于是戳供版本的构建会印出
+     * {@code UNIMUTE_VERSION version=0.1.0-beta1 source=absent code=UNVERSIONED_SOURCE}——
+     * 一条自己打自己的日志：明明读到了版本，却声明「来源缺失」。自相矛盾的行比没有更糟，读的人会去修一个不缺的东西。
+     */
     public static String versionSource() {
         Package owner = BuildStamp.class.getPackage();
         String declared = owner == null ? null : owner.getImplementationVersion();
-        return declared == null || declared.isBlank() ? "absent" : "manifest";
+        if (declared != null && !declared.isBlank()) {
+            return "manifest";
+        }
+        return stampVersion().isPresent() ? "build-stamp" : "absent";
     }
 
     /**

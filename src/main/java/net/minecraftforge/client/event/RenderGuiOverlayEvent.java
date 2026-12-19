@@ -28,7 +28,7 @@ public class RenderGuiOverlayEvent extends Event {
 
     private final NamedGuiOverlay overlay;
 
-    public RenderGuiOverlayEvent(class_1041 window, class_332 guiGraphics, float partialTick,
+    protected RenderGuiOverlayEvent(class_1041 window, class_332 guiGraphics, float partialTick,
             NamedGuiOverlay overlay) {
         // 上游四行都是**纯赋值**，一格校验都没有（sources jar 里 @ApiStatus.Internal protected
         // RenderGuiOverlayEvent(Window, GuiGraphics, float, NamedGuiOverlay) 的方法体只有四个 putfield）。

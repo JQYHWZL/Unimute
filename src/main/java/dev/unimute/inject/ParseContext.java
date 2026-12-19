@@ -57,26 +57,89 @@ record ParseContext(
      * 而落空会以 `AT_TARGET_NOT_FOUND` 之类的形状出现，读的人会去查模组的 `@At` 写错了没有。
      *
      * <p>三段一起给的形态才有 owner 可翻；解析不出来的字面量原样交回，由下游带码拒绝（那里才知道该报哪个码）。
+     *
+     * <p><b>落点一律经 {@link dev.unimute.inject.injectAt.AtTarget#parse} 造</b>，不直接调构造函数：
+     * 后者对不合法的三段抛 {@link IllegalArgumentException}，而「制品写了一个我们不认识的落点」是
+     * 正常输入，必须走拒绝码，不许变成装配期崩溃（真实事故：refmap 的整条字面量被当成成员名交到这里，
+     * 崩在 {@code AtTarget.<init>}，stdout 一条拒绝行都没有）。
      */
     InjectionPoint hostAtTarget(InjectionPoint at, String translatedTargetClass) {
         return at.target()
                 .flatMap(dev.unimute.inject.injectAt.AtTarget::parse)
-                .map(parsed -> {
-                    String owner = switch (translation.translate(parsed.owner())) {
-                        case TargetNameTranslation.Outcome.Translated translated -> translated.internalName();
-                        case TargetNameTranslation.Outcome.ModOwnClass own -> own.internalName();
-                        case TargetNameTranslation.Outcome.NotInVersion absent -> parsed.owner();
-                        case TargetNameTranslation.Outcome.NotIndexed absent -> parsed.owner();
-                    };
-                    String name = translation
-                            .translateMemberName(mixinClassInternal(), owner, parsed.name(), parsed.descriptor())
-                            .orElse(parsed.name());
-                    return new InjectionPoint(at.kind(),
-                            java.util.Optional.of(new dev.unimute.inject.injectAt.AtTarget(
-                                    owner, name, parsed.descriptor()).describe()),
-                            at.ordinal(), at.shift(), at.shiftAmount(), at.opcode(), at.constant());
-                })
+                .map(parsed -> withAtTarget(at, translateAtTarget(parsed)))
                 .orElse(at);
+    }
+
+    /**
+     * 落点的三段翻译：先问「整条」，问不到再只换名字、描述符按原文保留。
+     *
+     * <p>为什么先问整条：制品 refmap 的一条值同时声明了 owner、名字与描述符（而且 owner 是<b>真实声明类</b>，
+     * 与注解里写的那一层可能不同）。只换名字会把落点指到注解写的类上——落点还在、不报错，但一处都不匹配。
+     */
+    private dev.unimute.inject.injectAt.AtTarget translateAtTarget(dev.unimute.inject.injectAt.AtTarget parsed) {
+        String owner = hostNamespaceOf(parsed.owner());
+        return translation
+                .translateAtTarget(mixinClassInternal(), owner, parsed.name(), parsed.descriptor())
+                .or(() -> translation
+                        .translateMemberName(mixinClassInternal(), owner, parsed.name(), parsed.descriptor())
+                        .map(translatedName -> unglue(translatedName, parsed.descriptor()))
+                        .flatMap(split -> dev.unimute.inject.injectAt.AtTarget
+                                .parse(literalOf(owner, split))))
+                .orElse(parsed);
+    }
+
+    /**
+     * 落点字面量：有 owner 写成 {@code Lowner;name(desc)}，没有就照 refmap 裸键的形态写 {@code name(desc)}。
+     *
+     * <p>为什么允许没有 owner：refmap 的键本来就可能是裸 {@code <init>}/{@code "name(desc)"}（构造器条目），
+     * 而 {@code AtTarget.parse} 收这种形态。这里补一个假 owner 会把它指到另一个类上——落点「合法」但错位。
+     */
+    private static String literalOf(String owner, SplitName split) {
+        return owner.isEmpty()
+                ? split.name() + split.descriptor()
+                : "L" + owner + ";" + split.name() + split.descriptor();
+    }
+
+    /** 一次「名字可能粘着描述符」的拆解结果。两段分开存：拼回字面量时次序与分隔符只有一种写法。 */
+    private record SplitName(String name, String descriptor) {}
+
+    /**
+     * 翻译器有时把「名字 + 描述符」整串交回来（refmap 的值就是那个形态：{@code <init>(L…;)V}）。
+     *
+     * <p>为什么必须拆：构造器名的校验会看到 {@code <init>()V} 里那个 {@code (} 并按「非法方法名」拒绝——
+     * 2026-12-18 组 5 的整批 20 件就是这么被拒的（{@code atTarget.name 不是合法的方法名: <init>()V}）。
+     * 描述符只在这一段<b>本来就没有</b>时才取整串里那一段：原文自带描述符时它才是这一处的事实，
+     * 拿粘着的那段去覆盖会把 {@code @At} 的落点换到另一个重载上。
+     */
+    private static SplitName unglue(String translatedName, String parsedDescriptor) {
+        int parenthesis = translatedName.indexOf('(');
+        if (parenthesis <= 0) {
+            return new SplitName(translatedName, parsedDescriptor);
+        }
+        String name = translatedName.substring(0, parenthesis);
+        String descriptor = parsedDescriptor.isEmpty()
+                ? translatedName.substring(parenthesis)
+                : parsedDescriptor;
+        return new SplitName(name, descriptor);
+    }
+
+    /** owner 为空是 refmap 裸键的合法形态（{@code <init>}）：没有类可翻，原样交回。 */
+    private String hostNamespaceOf(String requestedOwner) {
+        if (requestedOwner.isEmpty()) {
+            return requestedOwner;
+        }
+        return switch (translation.translate(requestedOwner)) {
+            case TargetNameTranslation.Outcome.Translated translated -> translated.internalName();
+            case TargetNameTranslation.Outcome.ModOwnClass own -> own.internalName();
+            case TargetNameTranslation.Outcome.NotInVersion absent -> requestedOwner;
+            case TargetNameTranslation.Outcome.NotIndexed absent -> requestedOwner;
+        };
+    }
+
+    private static InjectionPoint withAtTarget(InjectionPoint at, dev.unimute.inject.injectAt.AtTarget target) {
+        return new InjectionPoint(at.kind(),
+                java.util.Optional.of(target.describe()),
+                at.ordinal(), at.shift(), at.shiftAmount(), at.opcode(), at.constant());
     }
 
     /** 裸名在宿主命名空间里的一组拼写；翻译器说不翻（空集）时就是制品原文。 */

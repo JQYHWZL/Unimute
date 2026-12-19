@@ -105,6 +105,42 @@ public final class LoaderPipeline {
     private final List<String> formatNotes = new ArrayList<>();
     /** 计划期唯一性合并掉的单元（A3）：它们不交给下游，台账里逐条说明了与谁同字节。 */
     private final List<String> mergedUnits = new ArrayList<>();
+
+    /**
+     * 计划期事实：制品文件名 → 注册点扫描与 {@code data/minecraft/**} 覆盖，转换时取、排序期消费。
+     *
+     * <p>取自**这一次读到的字节**（{@link #planFactsOf(SourceJar)}），不重开制品、不从路径推：
+     * 「这件制品注册了什么」与「它带没带原版数据覆盖」都只能由它自己的字节与条目名回答。
+     */
+    private final Map<String, LoadOrderFacts.Mechanics> planFacts = new LinkedHashMap<>();
+
+    /**
+     * 注册事实来源：{@code metadata 事实表}那一档的填空口。
+     *
+     * <p>今天的生产实现是「取不到」（{@link #registrationFacts}）：注册项标识符在类文件里是
+     * 运行期值——注册表实例只是一个字段引用（{@code class_7923#field_…}），字段名到注册表键的对照不在计划期，
+     * 而 {@code namespace:path} 多由模组运行期拼接。缺一半也不许猜，所以默认给
+     * {@link dev.unimute.plan.PlanUniqueness.FactSheet#notCollected}。
+     *
+     * <p>这个口留给两种会真正填满它的来源：运行期读回（{@code RegistryReadback} 的差集）与索引期
+     * 「注册表字段 → 键」对照表。它们填进来之前，台账会一直写着 {@code state=not-collected}——
+     * 那正是这一档「没判过」的凭据。
+     */
+    private java.util.function.Function<SourceJar, java.util.List<dev.unimute.plan.RegistrationFact>>
+            registrationFactSource = jar -> java.util.List.of();
+
+    /**
+     * 换掉注册事实的来源：运行期读回（{@code RegistryReadback} 的差集）或索引期的「注册表字段 → 键」对照表接上之后
+     * 从这里填；测试夹具也走这**同一个口**，不开第二条平行入口。
+     *
+     * <p>返回空清单等于「这次没收上来」：{@link #registrationFacts} 会把它写成 {@code state=not-collected}
+     * 并带上理由，不会被读成「判过了、结果干净」。
+     */
+    LoaderPipeline useRegistrationFactSource(
+            java.util.function.Function<SourceJar, java.util.List<dev.unimute.plan.RegistrationFact>> source) {
+        this.registrationFactSource = java.util.Objects.requireNonNull(source, "registrationFactSource");
+        return this;
+    }
     /** 嵌套展开留下的观测，按**产出它的那件制品**（jar 文件名）归组：报表要挂到那一行上。 */
     private final Map<String, List<String>> nestedNotes = new LinkedHashMap<>();
 
@@ -144,6 +180,40 @@ public final class LoaderPipeline {
 
     /** 能力缺口造成的欠账（{@code UNMAPPED_DECLARATIONS} 一族）：默认继续加载，进启动摘要逐条写。 */
     private final List<String> unmappedDebts = new ArrayList<>();
+
+    /**
+     * 同一批欠账的**结构化**形态：一行一条，字段取自产出点（码、主语、理由都是拒绝记录自己的字段）。
+     *
+     * <p>为什么必须有它：{@link #unmappedDebts()} 只有一句中文，而这条事实有四个读者
+     * （启动摘要、{@code unimute-report.json}、Mods 屏、以及「产品入口与 CLI 读同一份」那条接线）。
+     * 读者各自去切那一句话，就是同一事实四份解析器。产出点本来就知道每一个字段，记在这里比事后切字符串便宜。
+     */
+    private final List<Debt> debtEntries = new ArrayList<>();
+
+    /**
+     * 一条被放弃的声明（结构化）。
+     *
+     * @param artifact 归到哪件制品（归不到时为空串：那是组级事实，不许就近塞给某一件）
+     * @param modId    声明方模组 id（取不到时为空串）
+     * @param code     结局码（来自拒绝记录本身，不从文案里猜）
+     * @param subject  主语（模组 id / 注入目标 / 声明 id）
+     * @param detail   我们为什么没做到
+     * @param line     给玩家看的那一行；{@link #unmappedDebts()} 里就是它，两者不会各说一套
+     */
+    public record Debt(String artifact, String modId, String code, String subject, String detail, String line) {
+
+        public Debt {
+            artifact = artifact == null ? "" : artifact;
+            modId = modId == null ? "" : modId;
+            code = code == null || code.isBlank() ? UNNAMED_CODE : code;
+            subject = subject == null ? "" : subject;
+            detail = detail == null ? "" : detail;
+            line = line == null ? "" : line;
+        }
+    }
+
+    /** 算不出码时的取值：宁可写「未命名」，也不编一个看起来像码的串。 */
+    public static final String UNNAMED_CODE = "<未命名码>";
 
     /** 本次真正被摘掉的注入（结构化）：启动摘要「放弃的注入」那一节的唯一来源，来自预检的真实拒绝记录。 */
     private final List<AbandonedInjection> abandonedInjections = new ArrayList<>();
@@ -331,6 +401,18 @@ public final class LoaderPipeline {
      */
     public List<String> unmappedDebts() {
         return List.copyOf(unmappedDebts);
+    }
+
+    /**
+     * 同一批欠账的结构化清单：与 {@link #unmappedDebts()} 同源同序。
+     *
+     * <p><b>读者</b>：装配层（{@code HostLauncher}）把「进了运行期的制品」那部分并进
+     * {@code reportSource} 的同一份事实——启动摘要、{@code unimute-report.json}、Mods 屏读的是同一个
+     * {@code LoadReport}，所以产品面与 CLI 面看到的是同一批码。此前这两条只有 CLI 在读，
+     * 产品面一条都看不见（A1 阻断）。
+     */
+    public List<Debt> debtEntries() {
+        return List.copyOf(debtEntries);
     }
 
     /**
@@ -886,7 +968,7 @@ public final class LoaderPipeline {
                 + " b=" + (sources.size() < 2 ? "-" : sources.get(1))
                 + extra
                 + " —— 两个父制品各带一份同名库，运行期未隔离（同一 id 的两份实现会并进同一个类空间）；"
-                + "不是制品的问题，是我们缺隔离能力，按缺口继续加载");
+                + "不是制品的问题，是加载器缺隔离能力，按缺口继续加载");
     }
 
     /**
@@ -929,42 +1011,47 @@ public final class LoaderPipeline {
     }
 
     /**
-     * 排序期装配层手上确实有的那部分证据。
+     * 排序期装配层的证据端口：类归属取本次加载的类集合，两条机制证据取**计划期读到的那份制品**。
      *
-     * <p>只有类归属是现成的：本次加载的类集合就是「谁的类」这个问题的唯一来源，自己/别人的界限按制品文件名判
-     * （嵌套件归外层制品，见 {@link ArtifactSources#outerFileName}）。两条机制证据都是
-     * {@link LoadOrder.Signal#UNKNOWN}——**这是「我们没取到」，不是「制品没有」**：原版类索引要到预检阶段才进来，
-     * 注册点扫描要读模组字节，装配层此时两样都没有。{@link LoadOrder} 见到 UNKNOWN 就退到普通档并留一行
-     * 「证据不足，按普通档」，所以第 1 档在这里是**假阴性**而不是假绿——要把它变真，得把原版类集合与
-     * 注册扫描接成这一层的入参，那是另一件事，不许拿一个恒假的布尔把它遮过去。
+     * <p>计划期事实在 {@link #planFactsOf(SourceJar)} 里取（转换时制品就在手上），这里只把它们接到端口上。
+     * 取不到时本类答 {@link LoadOrder.Signal#UNKNOWN} 并**在摘要里计数**（{@link LoadOrderFacts#summary()}）：
+     * 一个恒假的信号不许再长成「这批模组都不是机制修改类」。
      */
-    private static LoadOrder.Evidence loadOrderEvidence(LoadClassSet classes) {
-        return new LoadOrder.Evidence() {
-            @Override
-            public LoadOrder.Owner ownerOf(String targetClass, String ownArtifact) {
-                LoadClassSet.Lookup lookup = classes.lookup(targetClass.replace('.', '/'));
-                if (lookup instanceof LoadClassSet.Lookup.Found found) {
-                    String outer = ArtifactSources.outerFileName(ownArtifact);
-                    String declared = found.entry().artifact();
-                    return declared.equals(outer) || declared.equals(ownArtifact)
-                            ? LoadOrder.Owner.OWN
-                            : LoadOrder.Owner.OTHER_MOD;
-                }
-                // Absent / NotCovered 都只是「我们没看见」：目标可能是原版类（我们手上没有原版索引），
-                // 也可能是没被载入的制品。两种情形都不许答成「不是原版」，那会把第 1 档判成第 5 档。
-                return LoadOrder.Owner.UNKNOWN;
-            }
+    LoadOrderFacts loadOrderEvidence(LoadClassSet classes) {
+        return LoadOrderFacts.of(classes, planFacts);
+    }
 
-            @Override
-            public LoadOrder.Signal registersIntoVanillaRegistry(String artifact) {
-                return LoadOrder.Signal.UNKNOWN;
-            }
+    /**
+     * 一个制品的计划期事实：注册点扫描（规则表那一张）与 {@code data/minecraft/**} 覆盖。
+     *
+     * <p><b>为什么在转换期取、而不是在排序期取</b>：排序期手上只有类集合，条目名已经丢掉
+     * （{@link LoadClassSet} 只收 {@code .class}），注册扫描又要再读一遍字节。转换时制品就在手上，
+     * 一次读完，两处消费（第 1 档证据、注册事实那一档的站点计数）拿的是同一份读数。
+     *
+     * <p><b>为什么不用 {@link LoadClassSet} 的读取口</b>：那条口按类名取字节，一件制品要把全部类先读出来才能扫；
+     * 这里逐容器扫，容器读完即可释放。
+     */
+    private static LoadOrderFacts.Mechanics planFactsOf(SourceJar jar) throws java.io.IOException {
+        return LoadOrderFacts.Mechanics.of(jar);
+    }
 
-            @Override
-            public LoadOrder.Signal overridesVanillaData(String artifact) {
-                return LoadOrder.Signal.UNKNOWN;
-            }
-        };
+    /**
+     * 注册事实这一档的采集结果：**采到就交清单，采不到就交 {@code not-collected} 加理由**。
+     *
+     * <p>两个数一起交上去：站点数（计划期真的在字节里看见几个注册点）与单元数。它们让读报表的人能分开三种形态——
+     * 制品字节里根本没有注册站点、有站点但我们解不出标识符、以及采到了事实。
+     */
+    private dev.unimute.plan.PlanUniqueness.FactSheet registrationFacts(
+            SourceJar jar, List<UmIr.LoadUnit> units, LoadOrderFacts.Mechanics facts) {
+        List<dev.unimute.plan.RegistrationFact> collected = registrationFactSource.apply(jar);
+        int sites = facts.sites().matched().size();
+        if (!collected.isEmpty()) {
+            return dev.unimute.plan.PlanUniqueness.FactSheet.collected(collected, units.size(), sites);
+        }
+        return dev.unimute.plan.PlanUniqueness.FactSheet.notCollected(units.size(), sites,
+                "注册项标识符在类文件里是运行期值（注册表实例只是一个字段引用，namespace:path 多由运行期拼接），"
+                        + "计划期解不出 registryKey#id；本次在字节里看见注册站点 " + sites + " 个，只作计数，"
+                        + "这一档今天没判过");
     }
 
     /**
@@ -1184,6 +1271,13 @@ public final class LoaderPipeline {
                         .orElseThrow(() -> new IllegalStateException(
                                 "Unreadable 必须产出拒绝记录: " + jar.fileName()))));
             }
+            case LoaderClaims.CorruptClassBytes corrupt -> {
+                // 制品里一条类字节坏了（MOD_ARCHIVE_UNREADABLE）：同样是制品侧的问题，同样只由
+                // refusalFor 产出理由——两句一样的话写两处，迟早有一处先改。
+                return new Stage.Refused(List.of(LoaderClaims.refusalFor(jar, corrupt)
+                        .orElseThrow(() -> new IllegalStateException(
+                                "CorruptClassBytes 必须产出拒绝记录: " + jar.fileName()))));
+            }
             case LoaderClaims.Unsubstantiated unsubstantiated -> {
                 return new Stage.Refused(List.of(refuseMissingMetadata(jar, unsubstantiated.detail())));
             }
@@ -1379,12 +1473,17 @@ public final class LoaderPipeline {
      * <p>类摘要取的是**这一次读到的字节**（{@link SourceJar#requireEntry}），不读盘上第二遍、也不从路径推：
      * 「加载几份代码」这件事只能由字节本身回答。
      *
-     * <p>注册项 id 那一档的事实来源还没接上——它需要「哪一份声明声称了哪个注册项」，而今天的识别器是按类字节
-     * 认出意图、并不知道那个类归哪个单元；在这个归属判据落地之前，这里传空表，并且**不假装判过**：
-     * 空表意味着「没有注册事实要合并」，不是「合并过了、结果干净」。
+     * <p><b>注册项 id 那一档：这一次到底判没判过，必须写在台账上。</b>那一档要的是
+     * 「哪一份声明声称了哪个注册项」，而注册项标识符在类文件里是运行期值（见 {@link #registrationFactSource}）。
+     * 所以这里交上去的是 {@link dev.unimute.plan.PlanUniqueness.FactSheet} 而不是一张裸清单：表空时
+     * 台账第一行是 {@code uniqueness.facts=0 state=not-collected sites=<n>}，**不是一次静默通过**。
+     * 站点数一起交上去，是为了让「制品的字节里根本没有注册站点」与「有站点、但我们解不出标识符」在台面上分开。
      */
-    private java.util.Optional<Stage> planUniqueness(SourceJar jar, List<UmIr.LoadUnit> units)
+    java.util.Optional<Stage> planUniqueness(SourceJar jar, List<UmIr.LoadUnit> units)
             throws java.io.IOException {
+        // 计划期事实取一次：第 1 档装载证据（{@link #loadOrderEvidence}）与这一档的站点计数读的是同一份。
+        LoadOrderFacts.Mechanics facts = planFactsOf(jar);
+        planFacts.put(jar.fileName(), facts);
         List<dev.unimute.plan.UnitCode> codes = new ArrayList<>();
         int namedBefore = 0;
         for (UmIr.LoadUnit unit : units) {
@@ -1409,7 +1508,7 @@ public final class LoaderPipeline {
             codes.add(new dev.unimute.plan.UnitCode(unit.unitId(), digests));
         }
         dev.unimute.plan.PlanUniqueness.Outcome outcome =
-                dev.unimute.plan.PlanUniqueness.apply(jar.fileName(), codes, List.of());
+                dev.unimute.plan.PlanUniqueness.apply(jar.fileName(), codes, registrationFacts(jar, units, facts));
         formatNotes.addAll(outcome.ledger());
         if (outcome instanceof dev.unimute.plan.PlanUniqueness.Refused refused) {
             return java.util.Optional.of(new Stage.Refused(List.of(refused.refusal())));
@@ -1546,8 +1645,14 @@ public final class LoaderPipeline {
         void converted(UmIr.Mod ir, GapLedger.Reconciliation reconciliation,
                 List<dev.unimute.failure.CapabilityGap> gaps, GapLedger.DeclarationSurface surface) {
             for (dev.unimute.failure.CapabilityGap gap : gaps) {
-                recordDebt(java.util.Optional.of(jar.fileName()), "放弃：" + gap.code() + " 模组=" + ir.mod().id()
-                        + " 声明=" + gap.declaration() + " 位置=" + gap.location() + " 原因=" + gap.reason());
+                recordDebt(
+                        java.util.Optional.of(jar.fileName()),
+                        ir.mod().id(),
+                        gap.code(),
+                        gap.declaration(),
+                        gap.reason(),
+                        "放弃：" + gap.code() + " 模组=" + ir.mod().id()
+                                + " 声明=" + gap.declaration() + " 位置=" + gap.location() + " 原因=" + gap.reason());
             }
             // 「哪一段没被核对」必须进启动摘要：写在代码注释里没人读，而读报表的人有权知道
             // 这一栏的数字是不是对过账的。但它**不进**「本次放弃了什么」那份清单——那一栏说的是
@@ -1846,7 +1951,7 @@ public final class LoaderPipeline {
                         + droppedPairs + " facts-dropped=" + droppedFacts
                         + " —— 这些 (mixin, 宿主类) 本次一条注入计划都没被接受，成员不会进宿主字节，"
                         + "改名表不许按它们排（MEMBER_NAMESPACE_DECLARATION_ABSENT 的直接成因，归 LOADER_DEFECT："
-                        + "是我们判据的粒度错，不是模组缺声明）";
+                        + "是加载器判据的粒度错，不是模组缺声明）";
         formatNotes.add("member-namespace " + line.substring("MEMBER_NAMESPACE ".length()));
         // 判决行在 stdout：这一行必须**在**任何改写/拒绝之前落到 stdout，否则最需要它的那次运行里读不到
         // （2026-12-16：崩在 InjectionWiring，摘要从未生成，日志里一行 gate= 都找不到）。
@@ -1936,8 +2041,18 @@ public final class LoaderPipeline {
             // 入口点参数形态我们没实现：**这一条入口点本次不调用，模组其余部分照跑**。
             // 整批拒绝的代价是「多装一件就全崩」，而玩家装的正是整包 forge 模组；按我方债逐条进摘要。
             for (LoadRefusal debt : admitted.debts()) {
-                unmappedDebts.add("放弃：" + debt.code() + " " + dev.unimute.failure.RefusalLine.fields()
-                        .clause(debt.clause()).subject(debt.subject()).detail(debt.detail()).render());
+                String line = "放弃：" + debt.code() + " " + dev.unimute.failure.RefusalLine.fields()
+                        .clause(debt.clause()).subject(debt.subject()).detail(debt.detail()).render();
+                // 走**唯一入口**（原来这里是直接 add 到 unmappedDebts）：不经过它，这条件就只能以一句话存在，
+                // 归不到制品、进不了报告，「产品面零读者」正是这么长出来的。归件用的是拒绝记录自己写的 subject。
+                java.util.Optional<String> owner = debtOwnerOf(debt);
+                recordDebt(
+                        owner.flatMap(this::artifactOf),
+                        owner.orElse(""),
+                        debt.code(),
+                        debt.subject(),
+                        debt.detail(),
+                        line);
             }
         }
         renderTierLines(mods);
@@ -1987,6 +2102,20 @@ public final class LoaderPipeline {
                 return new Verdict.Refused(refusedDependencies.refusals(), convertedMods.mods());
             }
             for (LoadRefusal refusal : refusedDependencies.refusals()) {
+                // 能力缺口不是「这个制品不能加载」，是「这一代我们数不完备」——与注入面那条同一处置：
+                // 默认继续加载、逐条记账、--strict 才中止。此前依赖层把缺口也当硬拒绝，于是
+                // 「版本范围我们没实现解析器」这一类（DEPENDENCY_RANGE_UNPARSEABLE）把整件制品摘掉：
+                // 玩家看到的是模组没了，日志里却只有一行我们的缺口，而归因写的是我们。
+                // 这一段在下面那条「缺口不许中止」的兜底循环**之前**，所以必须在这里就分出来。
+                if (ourDebt(refusal) && !isConflict(refusal)) {
+                    String line = "放弃：" + refusal.code() + " " + dev.unimute.failure.RefusalLine.fields()
+                            .clause(refusal.clause()).subject(refusal.subject())
+                            .detail(refusal.detail()).render();
+                    java.util.Optional<String> owner = debtOwnerOf(refusal);
+                    recordDebt(owner.flatMap(this::artifactOf), owner.orElse(""), refusal.code(),
+                            refusal.subject(), refusal.detail(), line);
+                    continue;
+                }
                 java.util.Optional<String> blamed = blamedModOf(refusal);
                 if (blamed.isEmpty()) {
                     // 归不到具体模组的依赖拒绝不许就地吞掉：整组按拒绝处理，理由原样带出去。
@@ -2007,12 +2136,20 @@ public final class LoaderPipeline {
         // 装载顺序在这里定：依赖判决已经出结论（边表就是它给的），五档排序吃这份边表。
         // 逐件判据与例外原样打印——「顺序按普通档处理」这类结论必须能在日志里被读到，
         // 否则第 1 档的假阴性会静默消失，而它与「这批模组确实都是普通档」在报表上长得一模一样。
-        LoadOrder.Plan loadOrder = ordered(survivors, dependencies, loadOrderEvidence(convertedMods.classSet()));
+        LoadOrderFacts loadOrderEvidence = loadOrderEvidence(convertedMods.classSet());
+        LoadOrder.Plan loadOrder = ordered(survivors, dependencies, loadOrderEvidence);
         // 就地改写而不是换一个列表：survivors 已经被上面几处闭包捕获，换引用等于让它们看旧顺序。
         survivors.clear();
         survivors.addAll(loadOrder.mods());
         for (String line : loadOrder.report()) {
             System.out.println("load-order " + line);
+        }
+        // 第 1 档的读数：三态件数并列 + 站点计数。这一行是「第 1 档到底判没判过」的唯一凭据——
+        // unknown 恒等于件数就说明两个证据源又断了，而那时逐件行只会说「证据不足，按普通档」。
+        System.out.println(loadOrderEvidence.summary());
+        formatNotes.add(loadOrderEvidence.summary());
+        for (String line : loadOrderEvidence.gapLines()) {
+            formatNotes.add(line);
         }
         // access widener 在这里装：声明由本类自己带（`Identity#accessWideners()`），字节的落地在
         // `HostClassLoader` 定义原版类之前。装进来的范围就是「本次真的进运行期的那些单元」——
@@ -2056,7 +2193,13 @@ public final class LoaderPipeline {
                     blamed.add(blamee.get());
                 }
                 // 归得到模组的按那一件记，归不到的是组级事实：两种都只记一次。
-                recordDebt(blamee.flatMap(this::artifactOf), line);
+                recordDebt(
+                        blamee.flatMap(this::artifactOf),
+                        blamee.orElse(""),
+                        gap.code(),
+                        gap.subject(),
+                        gap.detail(),
+                        line);
             }
             if (blamed.isEmpty()) {
                 // 归不到具体模组：说明拒绝来自注入面之外（或我们算不出归属）。最后一招是把所有模组的
@@ -2274,8 +2417,15 @@ public final class LoaderPipeline {
      * <p>逐件判决行的 {@code gaps=} 由 {@link #artifactOutcomes()} 从这份账按制品名取。
      * 归不到具体制品的只进全局清单——那是组级事实，不许就近塞给某一件。
      */
-    private void recordDebt(java.util.Optional<String> artifact, String line) {
+    private void recordDebt(
+            java.util.Optional<String> artifact,
+            String modId,
+            String code,
+            String subject,
+            String detail,
+            String line) {
         unmappedDebts.add(line);
+        debtEntries.add(new Debt(artifact.orElse(""), modId, code, subject, detail, line));
         artifact.filter(name -> !name.isBlank())
                 .ifPresent(name -> debtsByArtifact.computeIfAbsent(name, key -> new ArrayList<>()).add(line));
     }
@@ -2311,10 +2461,15 @@ public final class LoaderPipeline {
             conversionGaps.add(gap);
             String line = gap.line();
             lines.add(line);
-        }
-        for (String line : lines) {
             sink.add(line);
-            recordDebt(java.util.Optional.of(mod.artifact().fileName()), line);
+            // 结构化字段取自刚生成的这条记录：同一行既有字符串形态、也有可被报告消费的字段形态。
+            recordDebt(
+                    java.util.Optional.of(mod.artifact().fileName()),
+                    mod.mod().id(),
+                    gap.code(),
+                    gap.declaration(),
+                    gap.reason(),
+                    line);
         }
         return lines;
     }

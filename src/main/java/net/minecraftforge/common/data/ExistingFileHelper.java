@@ -134,7 +134,7 @@ public final class ExistingFileHelper {
      */
     public ExistingFileHelper(Collection<Path> existingPacks, Set<String> existingMods, boolean enable,
             String assetIndex, File assetsDir) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ExistingFileHelper(packs, mods, enable, assetIndex, assetsDir) 需要原版包装配："
                         + "class_3245(MultiPackResourceManager) / class_3250(FilePackResources) / "
                         + "class_3284(ServerPacksSource) / class_3256(ClientPackSource) 都不在宿主索引里；"

@@ -28,7 +28,7 @@ public class RenderGuiEvent extends Event {
 
     private final float partialTick;
 
-    public RenderGuiEvent(class_1041 window, class_332 guiGraphics, float partialTick) {
+    protected RenderGuiEvent(class_1041 window, class_332 guiGraphics, float partialTick) {
         this.window = Objects.requireNonNull(window, "窗口");
         this.guiGraphics = Objects.requireNonNull(guiGraphics, "绘制上下文");
         this.partialTick = partialTick;

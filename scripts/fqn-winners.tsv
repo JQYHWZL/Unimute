@@ -1,0 +1,123 @@
+# FQN 胜者登记表（闸门 `scripts/fqn-collision.py` 的唯一判据来源）
+#
+# 背景：修改前的闸门只能回答「两个来源里有同一个 FQN」，胜者完全由**打包顺序**与 JVM 类路径次序决定，
+# 于是「我们验过的垫片语义」在玩家路径上是否生效，没有任何地方能回答（2026-12-19 审计 A2/A3）。
+#
+# 从 2026-12-19 起：**没有登记即红**。每个与运行期库撞名的 FQN 必须在下面有一行，
+# 声明它在发行件里的胜者（`ours` / `upstream`），并给出依据码与证据落点。
+# 闸门按本表判，再拿**真实产物字节**核对（入口 jar 暂存树 / loader-dist 的 classpath.txt 次序），
+# 两者不一致就是红——登记与实际不符，比没有登记更糟：它看起来像证据。
+#
+# 判的是**类 FQN**，不是 .java 文件。一个垫片文件产出外层类 + 内部类，两者都是独立 FQN：
+# 今天 72 个 `org/spongepowered` 垫片文件产出 86 个类条目，其中 84 个与 mixin-0.8.5 撞名
+# （`org/spongepowered/asm/mixin/injection/InjectionPoint$InjectionPointDataHolder`、`org/spongepowered/asm/mixin/injection/InjectionPoint$Specifier` 是我们自己的助手类，上游没有）。只按文件登记会漏掉 14 个同样在跑的内部类。
+# 这几个数字每次生成时重算，闸门运行时会把 registry= 与 colliding-fqns= 再打一遍——以闸门输出为准。
+#
+# 列（TAB 分隔，一行一条，禁止空列）：
+#   fqn       类的内部名（不带 .class）
+#   winner    ours = 发行件里保留我们那份；upstream = 保留上游那份（我们那份必须不进发行件）
+#   family    callback-abi / arg-abi / engine-abi / annotation-api / type-api / spi-interface / engine-internal
+#   basis     依据码，只有四个合法取值：
+#               generated-abi   我们的注入引擎按内部名生成字节码，ABI 由我们这份定（换一份就是 NoSuchMethodError/VerifyError）
+#               prod-import     产品代码（非垫片区）import 它，运行期由我们这份作答
+#               prod-descriptor 产品按注解描述符/内部名字符串读它，类本身不加载（转换器与引擎走字节）
+#               shim-island     只有我们自己的垫片之间互相引用；上游引擎类在宿主里零实例化，所以执行者只有我们这份
+#   evidence  依据的落点：`路径:行号`，或 `<fqn>（上游内部引用 N 处；产品 0 处）`
+#
+# 为什么这 84 条全是 ours，而不是按家族拆一半给上游：
+#   ②「必须上游赢」要求上游那份**真的会被执行**。上游 0.8.5 的引擎入口
+#   （MixinBootstrap / MixinProcessor / MixinTransformer / MixinService 的实例化）在产品代码里命中 0，
+#   宿主里 org.spongepowered/** 的执行者只有我们这一份；把某条判给 upstream 只会让我们互引的垫片岛
+#   挂到另一套成员面上（今天零收益、纯风险）。
+#   ③「两边都不该有」要求双方都没有消费者。本表没有一条满足：上游 jar 内部对每一条至少 1 处引用，
+#   或产品/引擎引用它。真出现这种类时，删掉垫片并删掉本行，闸门会把「删了但还撞」重新判红。
+#
+# 怎么加一行：新撞名出现时闸门会红并打印 `FQN_COLLISION unregistered name=<fqn> jar=<坐标>`。
+#   先回答「宿主里谁会执行这个类」，按上面四个依据码挑一个，写清证据落点，再加行。
+#   给不出证据就停下——这道闸门存在的意义，就是不让「反正我们后写」这种假设过关。
+
+# fqn	winner	family	basis	evidence
+org/spongepowered/asm/mixin/Dynamic	ours	annotation-api	shim-island	org/spongepowered/asm/mixin/Dynamic（上游内部引用 2 处；产品 0 处）
+org/spongepowered/asm/mixin/Final	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:46
+org/spongepowered/asm/mixin/Implements	ours	annotation-api	shim-island	org/spongepowered/asm/mixin/Implements（上游内部引用 2 处；产品 0 处）
+org/spongepowered/asm/mixin/Interface	ours	annotation-api	shim-island	org/spongepowered/asm/mixin/Interface（上游内部引用 3 处；产品 0 处）
+org/spongepowered/asm/mixin/Interface$Remap	ours	annotation-api	shim-island	内部类，随外层 org/spongepowered/asm/mixin/Interface 一起判（org/spongepowered/asm/mixin/Interface（上游内部引用 3 处；产品 0 处））
+org/spongepowered/asm/mixin/Intrinsic	ours	annotation-api	shim-island	org/spongepowered/asm/mixin/Intrinsic（上游内部引用 2 处；产品 0 处）
+org/spongepowered/asm/mixin/Mixin	ours	annotation-api	prod-import	dev/unimute/host/builtin/BootstrapHook.java:4
+org/spongepowered/asm/mixin/MixinEnvironment	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/MixinEnvironment（上游内部引用 82 处；产品 0 处）
+org/spongepowered/asm/mixin/MixinEnvironment$CompatibilityLevel	ours	engine-internal	shim-island	内部类，随外层 org/spongepowered/asm/mixin/MixinEnvironment 一起判（org/spongepowered/asm/mixin/MixinEnvironment（上游内部引用 82 处；产品 0 处））
+org/spongepowered/asm/mixin/MixinEnvironment$Side	ours	engine-internal	shim-island	内部类，随外层 org/spongepowered/asm/mixin/MixinEnvironment 一起判（org/spongepowered/asm/mixin/MixinEnvironment（上游内部引用 82 处；产品 0 处））
+org/spongepowered/asm/mixin/Mutable	ours	annotation-api	prod-descriptor	dev/unimute/convert/member/MemberAnnotations.java:62
+org/spongepowered/asm/mixin/Overwrite	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:47
+org/spongepowered/asm/mixin/Pseudo	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:85
+org/spongepowered/asm/mixin/Shadow	ours	annotation-api	prod-import	dev/unimute/host/builtin/ChunkTicketLevelHook.java:7
+org/spongepowered/asm/mixin/SoftOverride	ours	annotation-api	shim-island	org/spongepowered/asm/mixin/SoftOverride（上游内部引用 1 处；产品 0 处）
+org/spongepowered/asm/mixin/Unique	ours	annotation-api	prod-descriptor	dev/unimute/convert/member/MemberAnnotations.java:60
+org/spongepowered/asm/mixin/extensibility/IMixinConfig	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/extensibility/IMixinConfig（上游内部引用 12 处；产品 0 处）
+org/spongepowered/asm/mixin/extensibility/IMixinConfigPlugin	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/extensibility/IMixinConfigPlugin（上游内部引用 4 处；产品 0 处）
+org/spongepowered/asm/mixin/extensibility/IMixinInfo	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/extensibility/IMixinInfo（上游内部引用 43 处；产品 0 处）
+org/spongepowered/asm/mixin/gen/Accessor	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:54
+org/spongepowered/asm/mixin/gen/Invoker	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:55
+org/spongepowered/asm/mixin/injection/At	ours	annotation-api	prod-import	dev/unimute/host/builtin/BootstrapHook.java:5
+org/spongepowered/asm/mixin/injection/At$Shift	ours	annotation-api	prod-import	内部类，随外层 org/spongepowered/asm/mixin/injection/At 一起判（dev/unimute/host/builtin/BootstrapHook.java:5）
+org/spongepowered/asm/mixin/injection/Coerce	ours	annotation-api	prod-descriptor	dev/unimute/inject/injectAt/HandlerTable.java:24
+org/spongepowered/asm/mixin/injection/Constant	ours	annotation-api	shim-island	org/spongepowered/asm/mixin/injection/Constant（上游内部引用 4 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/Constant$Condition	ours	annotation-api	shim-island	内部类，随外层 org/spongepowered/asm/mixin/injection/Constant 一起判（org/spongepowered/asm/mixin/injection/Constant（上游内部引用 4 处；产品 0 处））
+org/spongepowered/asm/mixin/injection/Desc	ours	annotation-api	shim-island	org/spongepowered/asm/mixin/injection/Desc（上游内部引用 10 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/Descriptors	ours	annotation-api	shim-island	org/spongepowered/asm/mixin/injection/Descriptors（上游内部引用 2 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/Inject	ours	annotation-api	prod-import	dev/unimute/host/builtin/BootstrapHook.java:6
+org/spongepowered/asm/mixin/injection/InjectionPoint	ours	annotation-api	shim-island	org/spongepowered/asm/mixin/injection/InjectionPoint（上游内部引用 36 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/InjectionPoint$AtCode	ours	annotation-api	shim-island	内部类，随外层 org/spongepowered/asm/mixin/injection/InjectionPoint 一起判（org/spongepowered/asm/mixin/injection/InjectionPoint（上游内部引用 36 处；产品 0 处））
+org/spongepowered/asm/mixin/injection/ModifyArg	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:50
+org/spongepowered/asm/mixin/injection/ModifyArgs	ours	annotation-api	prod-descriptor	dev/unimute/inject/InjectionEngine.java:96
+org/spongepowered/asm/mixin/injection/ModifyConstant	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:53
+org/spongepowered/asm/mixin/injection/ModifyVariable	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:51
+org/spongepowered/asm/mixin/injection/Redirect	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:49
+org/spongepowered/asm/mixin/injection/Slice	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:110
+org/spongepowered/asm/mixin/injection/callback/CallbackInfo	ours	callback-abi	generated-abi	dev/unimute/inject/injectAt/InjectTransform.java:55
+org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable	ours	callback-abi	generated-abi	dev/unimute/inject/injectAt/InjectTransform.java:58
+org/spongepowered/asm/mixin/injection/callback/Cancellable	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/callback/Cancellable（上游内部引用 1 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/callback/CancellationException	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/callback/CancellationException（上游内部引用 3 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/callback/LocalCapture	ours	type-api	prod-import	dev/unimute/host/builtin/ExplosionStartHook.java:13
+org/spongepowered/asm/mixin/injection/code/Injector	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/injection/code/Injector（上游内部引用 18 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/code/Injector$InjectorData	ours	spi-interface	shim-island	内部类，随外层 org/spongepowered/asm/mixin/injection/code/Injector 一起判（org/spongepowered/asm/mixin/injection/code/Injector（上游内部引用 18 处；产品 0 处））
+org/spongepowered/asm/mixin/injection/invoke/arg/Args	ours	annotation-api	prod-descriptor	dev/unimute/inject/arg/ArgPointResolver.java:38
+org/spongepowered/asm/mixin/injection/invoke/arg/ArgumentCountException	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/invoke/arg/ArgumentCountException（上游内部引用 1 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/invoke/arg/ArgumentIndexOutOfBoundsException	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/invoke/arg/ArgumentIndexOutOfBoundsException（上游内部引用 1 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/modify/InvalidImplicitDiscriminatorException	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/modify/InvalidImplicitDiscriminatorException（上游内部引用 3 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/selectors/ISelectorContext	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/injection/selectors/ISelectorContext（上游内部引用 34 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/selectors/MatchResult	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/injection/selectors/MatchResult（上游内部引用 9 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/struct/InjectionInfo	ours	annotation-api	shim-island	org/spongepowered/asm/mixin/injection/struct/InjectionInfo（上游内部引用 32 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/struct/InjectionInfo$AnnotationType	ours	annotation-api	shim-island	内部类，随外层 org/spongepowered/asm/mixin/injection/struct/InjectionInfo 一起判（org/spongepowered/asm/mixin/injection/struct/InjectionInfo（上游内部引用 32 处；产品 0 处））
+org/spongepowered/asm/mixin/injection/struct/InjectionNodes	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/struct/InjectionNodes（上游内部引用 12 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode	ours	engine-internal	shim-island	内部类，随外层 org/spongepowered/asm/mixin/injection/struct/InjectionNodes 一起判（org/spongepowered/asm/mixin/injection/struct/InjectionNodes（上游内部引用 12 处；产品 0 处））
+org/spongepowered/asm/mixin/injection/struct/InjectionPointData	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/struct/InjectionPointData（上游内部引用 15 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/struct/MemberInfo	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/struct/MemberInfo（上游内部引用 8 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/struct/Target	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/struct/Target（上游内部引用 25 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/struct/Target$Extension	ours	engine-internal	shim-island	内部类，随外层 org/spongepowered/asm/mixin/injection/struct/Target 一起判（org/spongepowered/asm/mixin/injection/struct/Target（上游内部引用 25 处；产品 0 处））
+org/spongepowered/asm/mixin/injection/throwables/InjectionError	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/throwables/InjectionError（上游内部引用 5 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/throwables/InvalidInjectionException	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/throwables/InvalidInjectionException（上游内部引用 20 处；产品 0 处）
+org/spongepowered/asm/mixin/refmap/IMixinContext	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/refmap/IMixinContext（上游内部引用 46 处；产品 0 处）
+org/spongepowered/asm/mixin/refmap/IReferenceMapper	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/refmap/IReferenceMapper（上游内部引用 11 处；产品 0 处）
+org/spongepowered/asm/mixin/throwables/MixinException	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/throwables/MixinException（上游内部引用 19 处；产品 0 处）
+org/spongepowered/asm/mixin/transformer/ClassInfo	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/transformer/ClassInfo（上游内部引用 41 处；产品 0 处）
+org/spongepowered/asm/mixin/transformer/IMixinTransformer	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/transformer/IMixinTransformer（上游内部引用 8 处；产品 0 处）
+org/spongepowered/asm/mixin/transformer/MixinTargetContext	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/transformer/MixinTargetContext（上游内部引用 19 处；产品 0 处）
+org/spongepowered/asm/mixin/transformer/TargetClassContext	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/transformer/TargetClassContext（上游内部引用 8 处；产品 0 处）
+org/spongepowered/asm/mixin/transformer/ext/Extensions	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/transformer/ext/Extensions（上游内部引用 16 处；产品 0 处）
+org/spongepowered/asm/mixin/transformer/ext/IExtension	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/transformer/ext/IExtension（上游内部引用 11 处；产品 0 处）
+org/spongepowered/asm/mixin/transformer/ext/IExtensionRegistry	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/transformer/ext/IExtensionRegistry（上游内部引用 4 处；产品 0 处）
+org/spongepowered/asm/mixin/transformer/ext/ITargetClassContext	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/transformer/ext/ITargetClassContext（上游内部引用 6 处；产品 0 处）
+org/spongepowered/asm/service/IGlobalPropertyService	ours	spi-interface	shim-island	org/spongepowered/asm/service/IGlobalPropertyService（上游内部引用 7 处；产品 0 处）
+org/spongepowered/asm/service/IMixinService	ours	spi-interface	shim-island	org/spongepowered/asm/service/IMixinService（上游内部引用 56 处；产品 0 处）
+org/spongepowered/asm/service/IPropertyKey	ours	spi-interface	shim-island	org/spongepowered/asm/service/IPropertyKey（上游内部引用 7 处；产品 0 处）
+org/spongepowered/asm/service/MixinService	ours	spi-interface	shim-island	org/spongepowered/asm/service/MixinService（上游内部引用 56 处；产品 0 处）
+org/spongepowered/asm/util/Annotations	ours	engine-internal	shim-island	org/spongepowered/asm/util/Annotations（上游内部引用 39 处；产品 0 处）
+org/spongepowered/asm/util/Bytecode	ours	engine-internal	shim-island	org/spongepowered/asm/util/Bytecode（上游内部引用 51 处；产品 0 处）
+org/spongepowered/asm/util/Bytecode$Visibility	ours	engine-internal	shim-island	内部类，随外层 org/spongepowered/asm/util/Bytecode 一起判（org/spongepowered/asm/util/Bytecode（上游内部引用 51 处；产品 0 处））
+org/spongepowered/asm/util/PrettyPrinter	ours	engine-internal	shim-island	org/spongepowered/asm/util/PrettyPrinter（上游内部引用 19 处；产品 0 处）
+org/spongepowered/asm/util/PrettyPrinter$IPrettyPrintable	ours	engine-internal	shim-island	内部类，随外层 org/spongepowered/asm/util/PrettyPrinter 一起判（org/spongepowered/asm/util/PrettyPrinter（上游内部引用 19 处；产品 0 处））
+org/spongepowered/asm/util/SignaturePrinter	ours	engine-internal	shim-island	org/spongepowered/asm/util/SignaturePrinter（上游内部引用 13 处；产品 0 处）
+org/spongepowered/asm/util/VersionNumber	ours	engine-internal	shim-island	org/spongepowered/asm/util/VersionNumber（上游内部引用 3 处；产品 0 处）
+org/spongepowered/asm/util/asm/ASM	ours	engine-internal	shim-island	org/spongepowered/asm/util/asm/ASM（上游内部引用 28 处；产品 0 处）
+org/spongepowered/asm/util/logging/MessageRouter	ours	engine-internal	shim-island	org/spongepowered/asm/util/logging/MessageRouter（上游内部引用 8 处；产品 0 处）

@@ -378,6 +378,85 @@ public final class RefMap {
         return List.copyOf(renamed);
     }
 
+    /**
+     * 一次「制品写的成员选择器 → 宿主命名空间成员」的翻译结局，<b>三态</b>。
+     *
+     * <p>为什么必须三态：{@code @Accessor("biomeContainer")} 与 {@code @At(target = "…")} 里写的是
+     * <b>源侧名字</b>，翻不出来有三种完全不同的原因，折成一个「成员不存在」就是把我们的视野缺口
+     * 记到模组头上（{@code ACCESSOR_FIELD_ABSENT} 那 85 条与 {@code at.target} 那 82 条都是这么长出来的）：
+     *
+     * <ul>
+     *   <li>{@link Translated}：表里有这一条——连带拿到它<b>声明的真实 owner</b>。字段被写在父类上时，
+     *       这个 owner 与 {@code @Mixin} 的目标类不是同一个，只看成员名会在错误的类上找；</li>
+     *   <li>{@link Ambiguous}：同名多条、描述符区分不开——不猜，猜错会把注入挪到另一个成员上；</li>
+     *   <li>{@link NotInRefmap}：表里没有这个名字，或这份表根本没读到——我方视野问题，不是成员不存在。</li>
+     * </ul>
+     */
+    public sealed interface MemberTranslation {
+
+        /** 翻到了：{@code ownerInternal} 是映射表声明的真实声明类（内部名），表里没写时回落调用方给的 owner。 */
+        record Translated(String ownerInternal, String member) implements MemberTranslation {}
+
+        /** 同名多条且描述符不足以区分：不猜。{@code candidates} 是键原文，供台账点名。 */
+        record Ambiguous(String mixinClass, String selector, List<String> candidates) implements MemberTranslation {}
+
+        /**
+         * 表里没有这一条。
+         *
+         * <p>{@code tablePresent} 分开「表读了、里面没这个名字」与「这份表都没拿到」：两者都是我们的债，
+         * 但不是同一种，报表要能分开数。
+         */
+        record NotInRefmap(String mixinClass, String selector, boolean tablePresent)
+                implements MemberTranslation {}
+    }
+
+    /**
+     * 把一个源侧成员选择器翻到本表写下的运行期名字——{@code @Accessor}/{@code @Invoker} 的目标与
+     * {@code @At(target = …)} 的落点<b>共用这一个入口</b>。
+     *
+     * <p>混合类的键两种写法（内部名 / 点分）都试：refmap 的 JSON 键没有统一形态，只试一个方向在
+     * 「输入本来就是那个形态」时等于没试。
+     *
+     * @param mixinClass             混合类（refmap 的键，内部名或点分都行）
+     * @param requestedOwnerInternal 调用方手里那个类（判「表里没写 owner」时的回落值，内部名）
+     * @param selector               源侧选择器：{@code name}、{@code name(descriptor)}、{@code name:descriptor}
+     *                               或带上声明类的 {@code Lowner;name(descriptor)} 形态
+     */
+    public MemberTranslation translateMember(
+            String mixinClass, String requestedOwnerInternal, String selector) {
+        String name = methodName(selector);
+        String descriptor = descriptorOf(selector);
+        // 只走「这张表真的在」的键形态：查不到键与「表里有但没有这一条」是两种结论，
+        // 前者用 forms 为空表达，后者在循环里带 tablePresent=true 出来。
+        List<String> forms = mixinKeyForms(mixinClass).stream().filter(byMixinClass::containsKey).toList();
+        for (String form : forms) {
+            Map<String, Entry> entries = byMixinClass.get(form);
+            Resolved resolved = resolve(form, selector);
+            if (resolved != null && resolved.member() != null && !resolved.member().isBlank()) {
+                String owner = resolved.ownerClass() == null || resolved.ownerClass().isBlank()
+                        ? requestedOwnerInternal
+                        : internalForm(resolved.ownerClass());
+                return new MemberTranslation.Translated(owner, resolved.member());
+            }
+            List<String> candidates = new ArrayList<>();
+            for (Map.Entry<String, Entry> entry : entries.entrySet()) {
+                if (!methodName(entry.getKey()).equals(name)) {
+                    continue;
+                }
+                if (!descriptor.isEmpty()
+                        && !descriptorCompatible(descriptor, descriptorOf(entry.getValue().member()))) {
+                    continue;
+                }
+                candidates.add(entry.getKey());
+            }
+            if (candidates.size() > 1) {
+                return new MemberTranslation.Ambiguous(mixinClass, selector, List.copyOf(candidates));
+            }
+            return new MemberTranslation.NotInRefmap(mixinClass, selector, true);
+        }
+        return new MemberTranslation.NotInRefmap(mixinClass, selector, false);
+    }
+
     /** 有没有任何类级映射条目：报表要能区分「refmap 只有成员映射」与「带了类映射」。 */
     public boolean hasClassRenames() {
         return !classRenames.isEmpty();

@@ -51,9 +51,9 @@ final class RegistrySiteScanner {
         /** Forge {@code RegisterEvent.register(ResourceKey, Consumer)}：在事件的消费者里登记注册项。 */
         FORGE_REGISTER_EVENT_CONSUMER(false, "RegisterEvent 的派发路径还没接进启动路径，这条登记不会被触发"),
         /** Forge {@code RegisterEvent.register(ResourceKey, ResourceLocation, Supplier)}：带显式标识符的重载。 */
-        FORGE_REGISTER_EVENT_SUPPLIER(false, "RegisterEvent 的三参重载同样依赖事件派发，我们没有派发点"),
+        FORGE_REGISTER_EVENT_SUPPLIER(false, "RegisterEvent 的三参重载同样依赖事件派发，加载器没有派发点"),
         /** Forge {@code RegisterEvent$RegisterHelper.register(ResourceLocation, Object)}：事件回调里才拿得到的句柄。 */
-        FORGE_REGISTER_HELPER(false, "RegisterHelper 是事件回调里才拿得到的句柄，我们没有派发点"),
+        FORGE_REGISTER_HELPER(false, "RegisterHelper 是事件回调里才拿得到的句柄，加载器没有派发点"),
         /**
          * Forge {@code IForgeRegistry.register(String, Object)}：对注册表句柄立即注册。
          *

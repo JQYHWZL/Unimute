@@ -1,5 +1,7 @@
 package net.minecraftforge.network.simple;
 
+import dev.unimute.failure.Refusals;
+import dev.unimute.failure.HostCodes;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -121,21 +123,21 @@ public class SimpleChannel {
         Objects.requireNonNull(messageConsumer, "处理器");
         Objects.requireNonNull(networkDirection, "方向（上游用 Optional.empty() 表示不限）");
         if (id < 0) {
-            throw new IllegalArgumentException("NETWORK_MESSAGE_INDEX_INVALID: 通道 " + channelName
+            throw new IllegalArgumentException(Refusals.NETWORK_MESSAGE_INDEX_INVALID + ": 通道 " + channelName
                     + " 的消息编号不能为负（上游同样拒）：" + id);
         }
         IndexedMessageCodec.MessageHandler<MSG> handler =
                 new IndexedMessageCodec.MessageHandler<>(id, messageType, encoder, decoder);
         IndexedMessageCodec.MessageHandler<?> sameIndex = byIndex.putIfAbsent(id, handler);
         if (sameIndex != null) {
-            throw new IllegalArgumentException("NETWORK_MESSAGE_INDEX_DUPLICATE: 通道 " + channelName
+            throw new IllegalArgumentException(Refusals.NETWORK_MESSAGE_INDEX_DUPLICATE + ": 通道 " + channelName
                     + " 的编号 " + id + " 已经被 " + sameIndex.getMessageType().getName()
                     + " 占用，再登记 " + messageType.getName() + " 会让其中一条永远收不到");
         }
         Integer sameType = indexByType.putIfAbsent(messageType, id);
         if (sameType != null) {
             byIndex.remove(id, handler);
-            throw new IllegalArgumentException("NETWORK_MESSAGE_TYPE_DUPLICATE: 通道 " + channelName
+            throw new IllegalArgumentException(Refusals.NETWORK_MESSAGE_TYPE_DUPLICATE + ": 通道 " + channelName
                     + " 的消息类型 " + messageType.getName() + " 已经用编号 " + sameType
                     + " 登记过，重复登记会让两条编号指向同一个类型");
         }
@@ -155,7 +157,7 @@ public class SimpleChannel {
      * {@code NoSuchMethodError} 指着 buffer 而不是指着我们。等发送面真正接上时一起核。
      */
     public <MSG> int encodeMessage(MSG message, class_2540 buffer) {
-        throw new UnsupportedOperationException("NETWORK_TRANSPORT_UNSUPPORTED: 通道 " + channelName
+        throw new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
                 + " 还没有字节级编码（要写 FriendlyByteBuf 的那组方法，其 intermediary 名还没核）");
     }
 
@@ -180,7 +182,7 @@ public class SimpleChannel {
     }
 
     public boolean isRemotePresent(class_2535 connection) {
-        throw new UnsupportedOperationException("NETWORK_TRANSPORT_UNSUPPORTED: 通道 " + channelName
+        throw new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
                 + " 还无法回答「对端装没装这个通道」（没有握手）；返回 false 会让模组以为对端没装而跳过自己的流程");
     }
 
@@ -195,7 +197,7 @@ public class SimpleChannel {
     }
 
     private UnsupportedOperationException transport(String what, Object message) {
-        return new UnsupportedOperationException("NETWORK_TRANSPORT_UNSUPPORTED: 通道 " + channelName
+        return new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
                 + " 的 " + what + "(…) 需要真实连接，我们还没有网络层（消息类型 "
                 + (message == null ? "null" : message.getClass().getName()) + "）。这一条是能力缺口，不是模组的问题");
     }
@@ -254,7 +256,7 @@ public class SimpleChannel {
         /** 真的登记。缺编解码器或处理器时拒绝——半截的链式调用不该留下一条空登记项。 */
         public void add() {
             if (encoder == null || decoder == null || consumer == null) {
-                throw new IllegalStateException("NETWORK_BUILDER_INCOMPLETE: 消息 " + type.getName() + "（编号 " + id
+                throw new IllegalStateException(Refusals.NETWORK_BUILDER_INCOMPLETE + ": 消息 " + type.getName() + "（编号 " + id
                         + "）的链式注册少了 encoder/decoder/consumer 中的一段；add() 前必须都设好");
             }
             channel.registerMessage(id, type, encoder, decoder, consumer, direction);

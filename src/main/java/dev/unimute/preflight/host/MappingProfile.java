@@ -558,7 +558,7 @@ public record MappingProfile(
                     "CLS-028",
                     "本加载器没有 Minecraft " + minecraftVersion + " 的版本档案"
                             + "（现有档案：" + String.join("、", supported) + "）："
-                            + "缺的是我们的档案，不是模组写错了；这次不装载，补上档案后同一个制品可直接再试",
+                            + "缺的是加载器的档案，不是模组写错了；这次不装载，补上档案后同一个制品可直接再试",
                     new Attribution.LoaderInternal(
                             "preflight/host/MappingProfile",
                             "装配点必须按目标版本取到档案，缺档不许退回默认版本",

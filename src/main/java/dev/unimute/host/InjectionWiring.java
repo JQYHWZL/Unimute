@@ -200,6 +200,11 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.LoadingPhaseHook",
             "dev.unimute.host.builtin.InGameHudHook",
             "dev.unimute.host.builtin.ClientTickHook",
+            "dev.unimute.host.builtin.LivingTickHook",
+            "dev.unimute.host.builtin.PlayerCloneHook",
+            "dev.unimute.host.builtin.StartEntityTrackingHook",
+            "dev.unimute.host.builtin.StopEntityTrackingHook",
+            "dev.unimute.host.builtin.PlayerLoggedOutHook",
             "dev.unimute.host.builtin.CropGrowHook",
             "dev.unimute.host.builtin.StemGrowHook",
             "dev.unimute.host.builtin.NetherWartGrowHook",
@@ -209,7 +214,25 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.PlayerInteractHook",
             "dev.unimute.host.builtin.PackRepositoryHook",
             "dev.unimute.host.builtin.ResourceReloadHook",
-            "dev.unimute.host.builtin.BootstrapHook");
+            "dev.unimute.host.builtin.ModelBakeryHook",
+            "dev.unimute.host.builtin.BootstrapHook",
+            "dev.unimute.host.builtin.CommandRegisterHook",
+            // Forge 事件族里此前「有投递点、零调用方」的六条：每一条都是一个原版方法上的真实注入点。
+            "dev.unimute.host.builtin.PlayerTickHook",
+            "dev.unimute.host.builtin.ClientLevelTickHook",
+            "dev.unimute.host.builtin.ServerLevelTickHook",
+            "dev.unimute.host.builtin.ServerTickHook",
+            "dev.unimute.host.builtin.RenderTickHook",
+            "dev.unimute.host.builtin.PlayerLoggedInHook",
+            // 区块开始观察：上游插在 updatePlayerStatus 唯一 return 之前（附近的 INVOKE 全在条件分支里）。
+            "dev.unimute.host.builtin.ChunkWatchHook",
+            "dev.unimute.host.builtin.ChunkUnWatchHook",
+            "dev.unimute.host.builtin.PlayerWakeUpHook",
+            "dev.unimute.host.builtin.PlayerChangedDimensionHook",
+            "dev.unimute.host.builtin.ChunkTicketLevelHook",
+            // 中段派发：只认 INVOKE 锚点（HEAD/RETURN 都取不到那一刻的实例）。
+            "dev.unimute.host.builtin.PlayerRespawnHook",
+            "dev.unimute.host.builtin.ExplosionStartHook");
 
     /** 入口点触发点的注入源：它的落地状态决定走 ② 钩子还是 ① 兜底。 */
     private static final String BOOTSTRAP_HOOK_CLASS = "dev.unimute.host.builtin.BootstrapHook";
@@ -238,6 +261,8 @@ public final class InjectionWiring {
                     Object.class, Object.class, Object.class),
             new HandlerCall("dev.unimute.host.builtin.PlayerInteractDispatch", "leftClickBlock",
                     Object.class, Object.class, Object.class, Object.class),
+            // 模型装载钩子只报「被问到了」：处理器把入参原样交进来，落点打一行自证。
+            new HandlerCall("dev.unimute.host.builtin.ModelBakeryInvocations", "record", Object.class),
             // 返回类型是合并后的新表：上游那张是 ImmutableMap，改它会 UnsupportedOperationException，
             // 而且不回写等于没做——所以 handler 的形制是「收一张表、返回一张表」。
             new HandlerCall("dev.unimute.host.builtin.packs.PackMount", "merged", java.util.Map.class),
@@ -864,7 +889,7 @@ public final class InjectionWiring {
         }
         declaration.append(" —— 注入点已定位，但没有对应的字节码改写（")
                 .append(LedgerCodes.ARG_TRANSFORM_UNIMPLEMENTED)
-                .append("）：这是我们的债，不是通过");
+                .append("）：这是加载器的债，不是通过");
         if (owner == null || owner.isBlank()) {
             // 评测 harness 走 applyForBatch 时不带对照：显式写「归不出来」，不就近归给任何模组。
             declaration.append("；owner=unresolved（本段装配没拿到 mixin→模组 对照）");

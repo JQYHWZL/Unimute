@@ -45,7 +45,7 @@ class ItemStackCapabilityGapRegistrationTest {
                 "家族决定这笔债归哪一栏修：这条是宿主侧的能力缺失");
         assertEquals(
                 CodeLabels.Owner.LOADER_DEBT,
-                CodeLabels.require(CODE).owner(),
+                CodeLabels.require(CODE).owner().orElseThrow(),
                 "归因必须是加载器自己的债——归成模组的债会让玩家去删一个正确的模组");
     }
 

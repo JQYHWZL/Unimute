@@ -84,9 +84,24 @@ public final class HostBridge {
             Objects.requireNonNull(attribution, "gap.attribution");
         }
 
-        /** 一行：{@code 码 subject=主体 attribution=归因：人话}。 */
+        /** 一行：{@code 码 subject=主体 attribution=归因：人话}。**开发者面**用（码在前，机器可读）。 */
         public String line() {
             return code + " subject=" + subject + " attribution=" + attribution + "：" + detail;
+        }
+
+        /**
+         * 玩家面那三段：原因 / 定位 / 动作。
+         *
+         * <p>为什么一个缺口要有两种渲染：`line()` 是给排障的人按码检索用的，码在前、带 `subject=`/`attribution=`；
+         * 玩家读那一行只知道「加载器出了点事」。三段由 {@link dev.unimute.host.report.RefusalViews} 从同一份
+         * `code/subject/detail` 现算，文案取自码表——**这一层不写面向玩家的句子**。
+         */
+        public java.util.List<String> playerLines() {
+            return dev.unimute.host.report.RefusalViews
+                    .of(code, subject, detail, "宿主门面缺口：码与归因见同名的 abandoned-host 行")
+                    .user()
+                    .map(dev.unimute.host.report.RefusalViews.User::lines)
+                    .orElse(java.util.List.of());
         }
     }
 

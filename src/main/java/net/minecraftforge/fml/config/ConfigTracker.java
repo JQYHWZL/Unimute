@@ -1,5 +1,6 @@
 package net.minecraftforge.fml.config;
 
+import dev.unimute.failure.Refusals;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -110,7 +111,7 @@ public class ConfigTracker {
     void trackConfig(ModConfig config) {
         ModConfig existing = fileMap.get(config.getFileName());
         if (existing != null) {
-            System.out.println("CONFIG_FILE_CONFLICT file=" + config.getFileName() + " first=" + existing.getModId()
+            System.out.println(Refusals.CONFIG_FILE_CONFLICT + " file=" + config.getFileName() + " first=" + existing.getModId()
                     + " second=" + config.getModId() + " detail=两个模组登记了同一个配置文件，谁先谁后都读错一方的键");
             throw new RuntimeException("Config conflict detected! " + config.getFileName()
                     + " 已被 " + existing.getModId() + " 登记，" + config.getModId() + " 又登记了一次");

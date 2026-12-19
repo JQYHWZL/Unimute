@@ -32,15 +32,21 @@ import org.junit.jupiter.api.Test;
  * 按方法体取）、Mods 屏、失败/崩溃页、缺口提示那一行。新增一个上屏类却没加进清单，
  * 这条闸门管不到——所以清单本身就是这份文件的一半内容。
  *
- * <h2>界线：玩家门面 vs 证据文本（2026-12-06 主导者裁定）</h2>
+ * <h2>三层判据（2026-12-19 用户把口径推到「开发者看到的文字也算」）</h2>
  *
- * <p>这道闸门只管<b>玩家门面</b>：屏幕上印的字、玩家会截图贴出去的那一页、启动摘要的标题与状态词。
- * `host/**` 里另有约百处第一人称活<b>证据文本</b>里——缺口明细、异常消息、`--dump-*` 的 reason、
- * 崩溃记录正文。它们不是门面，是给开发者排障用的原始事实，而且其中若干条被冻结用例直接钉住；
- * 按口吻规则去改它们，等于拿一份排障证据去迁就一句语气，收益为零、风险是把证据改坏。
+ * <ol>
+ *   <li>{@link #playerFacingSurfacesSpeakInThirdPerson()}：<b>清单</b>里的玩家门面——屏幕上印的字、
+ *       启动摘要的四个产出方法、Mods 屏、崩溃页、四张码表与拒绝行模板。这一层点名最具体；</li>
+ *   <li>{@link #everyProductLiteralSpeaksInThirdPerson()}：<b>全仓网</b>。上一轮的口径是
+ *       「{@code host/**} 里那批证据文本不改」；用户 2026-12-19 把这口径推翻——证据要能被当成
+ *       <b>系统诊断</b>读，而不是某个人的自述，所以 {@code src/main/java/dev/unimute} 下一条都不留；</li>
+ *   <li>{@link #theCommittedCodeTableSpeaksInThirdPerson()}：<b>产物</b>。
+ *       {@code docs/refusal-codes.json} 是 IDE 侧与启动器真正读的那一份，也是最容易被手改的那一份。</li>
+ * </ol>
  *
- * <p>所以判据是<b>「谁会读它」</b>：玩家读 → 进本闸门的清单；开发者读 → 不进，也不许因为本闸门红了
- * 就顺手把 `host/**` 整包改一遍。要把某个证据文本升格成玩家文案，先把它的落点写进本文件的清单。
+ * <p>三层各配一条反例：只做正例的闸门，绿的原因通常不是「没有第一人称」，而是「根本没扫到」。
+ * 唯一被放过的是<b>标识符形态</b>的字面量（{@code ours}、{@code member-lost-by-us}）：它们是归因种类名，
+ * 改了会动数据契约，而且本来就不是给人读的一句话。
  */
 class PlayerFacingCopyVoiceTest {
 
@@ -53,6 +59,17 @@ class PlayerFacingCopyVoiceTest {
 
     /** 玩家可见面的整份类：这些文件里的字符串字面量全部上屏或直接进玩家那一页。 */
     private static final List<String> SURFACE_FILES = List.of(
+            // 四张码表 + 拒绝行模板 + 崩溃页模板：玩家的屏幕、启动摘要、unimute-report.json 都从这里取字。
+            "src/main/java/dev/unimute/failure/CodeLabels.java",
+            "src/main/java/dev/unimute/failure/HostCodes.java",
+            "src/main/java/dev/unimute/failure/CapabilityGapCodes.java",
+            "src/main/java/dev/unimute/failure/LedgerCodes.java",
+            "src/main/java/dev/unimute/failure/Refusals.java",
+            "src/main/java/dev/unimute/failure/RefusalLine.java",
+            "src/main/java/dev/unimute/failure/CrashDiagnostic.java",
+            "src/main/java/dev/unimute/boot/BootCode.java",
+            "src/main/java/dev/unimute/install/InstallCodes.java",
+            "src/main/java/dev/unimute/host/report/RefusalViews.java",
             "src/main/java/dev/unimute/host/builtin/LoadOutcomeModel.java",
             "src/main/java/dev/unimute/host/builtin/ModsScreen.java",
             "src/main/java/dev/unimute/host/builtin/ModsButton.java",
@@ -149,38 +166,254 @@ class PlayerFacingCopyVoiceTest {
     }
 
     /**
-     * 取一段 Java 源码里的字符串字面量（注释先剥掉）。
+     * 全仓网：{@code src/main/java/dev/unimute} 下每一条字符串字面量都不许用第一人称。
      *
-     * @return 每条 {@code 行号: 命中词: 原文}
+     * <p>为什么在清单之外再加这一层：清单是「已被认定为玩家门面」的那一份，它挡不住<b>新长出来的</b>文案——
+     * 2026-12-19 用户点名清扫时，四张码表、拒绝行、崩溃页、安装码、缺口明细里散着 352 条第一人称，
+     * 一条都不在当时的清单里。清单能把已命名的面钉死，钉不住「下次又在一句新日志里写回来」。
+     *
+     * <p>边界仍是「谁会读它」：注释与 javadoc 在取字面量之前就被剥掉了；{@code ours} /
+     * {@code member-lost-by-us} 这类<b>标识符形态</b>的字面量（全 ASCII、无空白）是种类与键，不是句子，
+     * 由 {@link #scanCopy(String)} 放过——改了它们会动数据契约，而它们本来也不是给人读的一句话。
+     *
+     * <p>上一轮的口径是「{@code host/**} 里的证据文本不改」。2026-12-19 用户把这口径推到「开发者看到的
+     * 文字也不许第一人称」——证据要能被当成系统诊断读，而不是某个人的自述。所以这一条扫全仓，
+     * 而不是继续留一块豁免区。
      */
-    static List<String> scan(String source) {
-        String stripped = stripComments(source);
-        List<String> hits = new ArrayList<>();
-        Matcher literal = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(stripped);
+    @Test
+    void everyProductLiteralSpeaksInThirdPerson() throws IOException {
+        List<String> offenders = new ArrayList<>();
+        int literals = 0;
+        int files = 0;
+        try (java.util.stream.Stream<Path> tree = Files.walk(sourceRoot().resolve("dev/unimute"))) {
+            List<Path> sources = tree.filter(path -> path.toString().endsWith(".java")).toList();
+            for (Path path : sources) {
+                files++;
+                String source = Files.readString(path, StandardCharsets.UTF_8);
+                literals += literals(source).size();
+                for (String violation : scanCopy(source)) {
+                    offenders.add(repoRoot().relativize(path) + ":" + violation);
+                }
+            }
+        }
+        assertTrue(files >= 300, "扫过的产品文件只有 " + files + " 个，判据大概取错了根目录");
+        assertTrue(literals >= 3000, "扫到的字面量只有 " + literals + " 条，判据大概取错了位置");
+        assertTrue(offenders.isEmpty(), "产品文案里出现了第一人称（主语只能是加载器/模组/游戏）：\n  "
+                + String.join("\n  ", offenders));
+    }
+
+    /**
+     * 落盘的码表也是文案：{@code docs/refusal-codes.json} 的每个字段值都要过同一道闸门。
+     *
+     * <p>它与上面那条不重复：那边扫的是<b>源</b>（{@code CodeLabels} / {@code HostCodes} / {@code LedgerCodes}），
+     * 这边扫的是<b>产物</b>。产物是 IDE 侧与启动器真正读的那一份，也是被手改得动的那一份——
+     * 只扫源，等于假设「产物一定与源同源」，而这份假设正是上一轮那些「我们…」留在产物里的原因。
+     */
+    @Test
+    void theCommittedCodeTableSpeaksInThirdPerson() throws IOException {
+        Path table = repoRoot().resolve("docs/refusal-codes.json");
+        assertTrue(Files.isRegularFile(table), "缺少 docs/refusal-codes.json：玩家与启动器读的就是它");
+        String json = Files.readString(table, StandardCharsets.UTF_8);
+        int values = jsonStrings(json).size();
+        assertTrue(values >= 400, "码表里只取到 " + values + " 个字符串值，判据大概取错了位置");
+        List<String> offenders = scanJsonStrings(json);
+        assertTrue(offenders.isEmpty(), "码表产物里出现了第一人称（改源，别手改产物）：\n  "
+                + String.join("\n  ", offenders));
+    }
+
+    /**
+     * 反例：码表那条判据必须真的能命中，否则它绿着只是因为「什么也没扫」。
+     *
+     * <p>同时钉住一个界线：{@code kind} / {@code category} / {@code clause} 这些是标识符，
+     * 里面本来就没有句子；把整份 JSON 当纯文本扫，命中会永远来自键名而不是文案。
+     */
+    @Test
+    void theCodeTableGateCatchesFirstPerson() {
+        String dirty = "{\"entries\": [{\"code\": \"X\", \"zh_hint\": \"我们解析不到目标\"}]}";
+        assertTrue(scanJsonStrings(dirty).stream().anyMatch(hit -> hit.contains("我们")),
+                "码表里的中文第一人称必须被点名");
+        String dirtyEnglish = "{\"detail\": \"we could not wire this up\"}";
+        assertTrue(scanJsonStrings(dirtyEnglish).stream().anyMatch(hit -> hit.contains("we")),
+                "码表里的英文第一人称同样要命中");
+        String clean = "{\"kind\": \"gap\", \"zh_hint\": \"加载器解析不到目标，游戏可以继续\"}";
+        assertTrue(scanJsonStrings(clean).isEmpty(), "第三方口吻被误伤：" + scanJsonStrings(clean));
+    }
+
+    /**
+     * 反例：全仓网必须能命中，且必须放过标识符形态的字面量。
+     *
+     * <p>「放过」那一条同样重要：{@code ours} 是归因表的种类名，把它算成文案会逼人改数据契约，
+     * 那是用一次误伤换一次误伤。
+     */
+    @Test
+    void theRepoWideGateCatchesCopyButNotIdentifiers() {
+        assertTrue(scanCopy("String s = \"我们自己没接上\";").stream().anyMatch(hit -> hit.contains("我们")),
+                "全仓网必须能命中中文第一人称");
+        assertTrue(scanCopy("String s = \"we cannot bridge the two\";").stream()
+                        .anyMatch(hit -> hit.contains("we")),
+                "全仓网必须能命中英文第一人称");
+        assertTrue(scanCopy("String s = \"ours\";").isEmpty(), "标识符形态不是文案，不许误伤");
+        assertTrue(scanCopy("String s = \"member-lost-by-us\";").isEmpty(), "标识符形态不是文案，不许误伤");
+        assertTrue(scanCopy("// 我们自己没接上\nString s = \"loader cannot bridge the two\";").isEmpty(),
+                "注释不是文案");
+    }
+
+    /** 标识符形态：全 ASCII、无空白。这类字面量是种类名/键名/码，不是句子。 */
+    private static final Pattern IDENTIFIER_SHAPED = Pattern.compile("[A-Za-z0-9_.:/<>\\-]+");
+
+    /** 扫第一人称，但放过标识符形态的字面量（全仓网用的就是这一条）。 */
+    static List<String> scanCopy(String source) {
+        return collect(source, true);
+    }
+
+    /** 取一份 JSON 里的全部字符串值（键名也取，但键名是标识符，命中不了这里的中文词；英文词会命中）。 */
+    static List<String> jsonStrings(String json) {
+        List<String> values = new ArrayList<>();
+        Matcher literal = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
         while (literal.find()) {
-            String value = literal.group(1);
+            values.add(literal.group(1));
+        }
+        return values;
+    }
+
+    /** 码表闸门本体：扫 JSON 的字符串值，不看键名的位置，只问「这句话里有没有第一人称」。 */
+    static List<String> scanJsonStrings(String json) {
+        List<String> hits = new ArrayList<>();
+        for (String value : jsonStrings(json)) {
+            if (IDENTIFIER_SHAPED.matcher(value).matches()) {
+                continue;
+            }
             for (String banned : BANNED_CHINESE) {
                 if (value.contains(banned)) {
-                    hits.add(lineOf(stripped, literal.start()) + ": " + banned + ": " + value);
+                    hits.add(banned + ": " + value);
                 }
             }
             Matcher english = BANNED_ENGLISH.matcher(value);
             while (english.find()) {
-                hits.add(lineOf(stripped, literal.start()) + ": " + english.group(1) + ": " + value);
+                hits.add(english.group(1) + ": " + value);
             }
         }
         return hits;
     }
 
+    /**
+     * 取一段 Java 源码里的字符串字面量（注释里的一个字都不算）。
+     *
+     * @return 每条 {@code 行号: 命中词: 原文}
+     */
+    static List<String> scan(String source) {
+        return collect(source, false);
+    }
+
     /** 字面量条数：扫了 0 条的地方不许算通过。 */
     static List<String> literals(String source) {
-        String stripped = stripComments(source);
         List<String> all = new ArrayList<>();
-        Matcher literal = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(stripped);
-        while (literal.find()) {
-            all.add(literal.group(1));
+        for (Literal literal : literalsWithOffsets(source)) {
+            all.add(literal.value());
         }
         return all;
+    }
+
+    /** 扫描本体：{@code skipIdentifiers} 时放过标识符形态的字面量（全仓网用这一档）。 */
+    private static List<String> collect(String source, boolean skipIdentifiers) {
+        List<String> hits = new ArrayList<>();
+        for (Literal literal : literalsWithOffsets(source)) {
+            String value = literal.value();
+            if (skipIdentifiers && IDENTIFIER_SHAPED.matcher(value).matches()) {
+                continue;
+            }
+            for (String banned : BANNED_CHINESE) {
+                if (value.contains(banned)) {
+                    hits.add(lineOf(source, literal.offset()) + ": " + banned + ": " + value);
+                }
+            }
+            Matcher english = BANNED_ENGLISH.matcher(value);
+            while (english.find()) {
+                hits.add(lineOf(source, literal.offset()) + ": " + english.group(1) + ": " + value);
+            }
+        }
+        return hits;
+    }
+
+    /** 一条字面量：在<b>原文</b>里的偏移（行号由它算，才与文件对得上）与内容（不含引号）。 */
+    private record Literal(int offset, String value) {}
+
+    /**
+     * 取字面量：一个状态机同时认注释、字符串与字符字面量，认出注释就整段跳过。
+     *
+     * <p>为什么不是「先剥注释、再用正则配引号」：那个做法在这里吃过一次亏。行注释剥掉时若不补回换行，
+     * 后续每一行都错位；注释里出现一个引号时，正则会从代码里的引号配对到注释之后另一个引号，
+     * 把一大段源码当成「一句话」——命中报告里的行号与原文于是都对不上，看的人只会去改闸门。
+     * 状态机算的是<b>原文</b>偏移，行号与文件逐行对得上。
+     */
+    static List<Literal> literalsWithOffsets(String source) {
+        List<Literal> out = new ArrayList<>();
+        int index = 0;
+        int length = source.length();
+        while (index < length) {
+            char current = source.charAt(index);
+            if (current == '/' && index + 1 < length && source.charAt(index + 1) == '/') {
+                int end = source.indexOf('\n', index);
+                index = end < 0 ? length : end;
+                continue;
+            }
+            if (current == '/' && index + 1 < length && source.charAt(index + 1) == '*') {
+                int end = source.indexOf("*/", index + 2);
+                index = end < 0 ? length : end + 2;
+                continue;
+            }
+            if (source.startsWith("\"\"\"", index)) {
+                int end = source.indexOf("\"\"\"", index + 3);
+                int stop = end < 0 ? length : end + 3;
+                out.add(new Literal(index, source.substring(index + 3, Math.max(index + 3, stop - 3))));
+                index = stop;
+                continue;
+            }
+            if (current == '"') {
+                int end = index + 1;
+                while (end < length) {
+                    char inside = source.charAt(end);
+                    if (inside == '\\') {
+                        end += 2;
+                        continue;
+                    }
+                    if (inside == '\n') {
+                        break;
+                    }
+                    if (inside == '"') {
+                        end++;
+                        break;
+                    }
+                    end++;
+                }
+                int closing = end <= length && end > index + 1 && source.charAt(end - 1) == '"' ? end - 1 : end;
+                out.add(new Literal(index, source.substring(index + 1, Math.min(closing, length))));
+                index = Math.max(end, index + 1);
+                continue;
+            }
+            if (current == '\'') {
+                int end = index + 1;
+                while (end < length) {
+                    char inside = source.charAt(end);
+                    if (inside == '\\') {
+                        end += 2;
+                        continue;
+                    }
+                    if (inside == '\n') {
+                        break;
+                    }
+                    if (inside == '\'') {
+                        end++;
+                        break;
+                    }
+                    end++;
+                }
+                index = Math.max(end, index + 1);
+                continue;
+            }
+            index++;
+        }
+        return out;
     }
 
     /** 行号：从开头数换行，给人看的定位用（1 起）。 */
@@ -192,51 +425,6 @@ class PlayerFacingCopyVoiceTest {
             }
         }
         return line;
-    }
-
-    /**
-     * 剥注释：{@code //} 到行尾、{@code /* … *}{@code /} 整段。字符串里的注释符号不动——
-     * 这个状态机同时认字符串，否则 {@code "http://"} 这类会被当成注释开头，把后面的字面量一起吃掉。
-     */
-    static String stripComments(String source) {
-        StringBuilder out = new StringBuilder(source.length());
-        int index = 0;
-        while (index < source.length()) {
-            char current = source.charAt(index);
-            if (current == '"') {
-                int end = index + 1;
-                while (end < source.length()) {
-                    char inside = source.charAt(end);
-                    if (inside == '\\') {
-                        end += 2;
-                        continue;
-                    }
-                    if (inside == '"') {
-                        end++;
-                        break;
-                    }
-                    end++;
-                }
-                out.append(source, index, Math.min(end, source.length()));
-                index = Math.min(end, source.length());
-            } else if (current == '/' && index + 1 < source.length() && source.charAt(index + 1) == '/') {
-                int end = source.indexOf('\n', index);
-                index = end < 0 ? source.length() : end;
-            } else if (current == '/' && index + 1 < source.length() && source.charAt(index + 1) == '*') {
-                int end = source.indexOf("*/", index + 2);
-                // 注释里的换行保留：行号是这条闸门的定位手段，吃掉了就对不上文件。
-                for (int scan = index; scan < (end < 0 ? source.length() : end); scan++) {
-                    if (source.charAt(scan) == '\n') {
-                        out.append('\n');
-                    }
-                }
-                index = end < 0 ? source.length() : end + 2;
-            } else {
-                out.append(current);
-                index++;
-            }
-        }
-        return out.toString();
     }
 
     /** 取一个方法的方法体（含签名行），按花括号配平收尾。找不到就抛：静默返回空串等于闸门空转。 */

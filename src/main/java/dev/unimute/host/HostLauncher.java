@@ -1,15 +1,19 @@
 package dev.unimute.host;
 
+import dev.unimute.failure.Attribution;
 import dev.unimute.failure.CrashDiagnostic;
+import dev.unimute.failure.FailureClassifier;
 import dev.unimute.failure.HostCodes;
 import dev.unimute.failure.FailureKind;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.LoadReport;
+import dev.unimute.failure.Refusals;
 import dev.unimute.host.builtin.BootstrapHook;
 import dev.unimute.host.packs.PackStackState;
 import dev.unimute.inject.InjectionEngine;
 import dev.unimute.ir.UmIr;
 import dev.unimute.preflight.host.JarInjectionTargetRegistry;
+import dev.unimute.preflight.host.NameQuery;
 import dev.unimute.report.GapNotice;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -145,9 +149,18 @@ public final class HostLauncher {
         arbitrationWritten = java.util.Objects.requireNonNull(sink, "sink");
     }
 
-    public static void writeArbitrationFile(
+    /**
+     * 落裁决摘要，并**把拦下启动的那几条交回来**。
+     *
+     * <p>为什么要有返回值：仲裁的结论此前只写进 {@code unimute-arbitration.txt} 和一行计数——
+     * 而「哪几条把启动拦下了」是我们放弃加载的直接原因，它必须和放弃清单进同一份事实
+     * （{@link AbandonedFacts}），否则摘要会说「没放弃任何东西」而游戏其实没起来。
+     *
+     * @return 每条被拦下的结论一行原文；没有拦截时为空
+     */
+    public static List<String> writeArbitrationFile(
             List<String> gameArgs, List<Path> modJars, List<UmIr.Mod> mods, Consumer<String> out)
-            throws IOException {
+            throws IOException, LaunchRefused {
         Path gameDir = gameDirFor(gameArgs);
         Path modsRoot = modJars.isEmpty() ? gameDir.resolve("mods") : modJars.get(0).toAbsolutePath().getParent();
         Map<String, Path> byFileName = new java.util.TreeMap<>();
@@ -173,10 +186,63 @@ public final class HostLauncher {
                         prepared.result(), dev.unimute.host.arbitration.ArbitrationSummary.Text.EN)));
         out.accept("arbitration file=" + file + " findings=" + prepared.result().findings().size());
         arbitrationWritten.accept(file);
+        List<String> blocked = new ArrayList<>();
+        for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.result().blockingFindings()) {
+            blocked.add("arbitration BLOCKED " + finding.kind() + " subject=" + finding.subject()
+                    + " 证据=" + String.join(" | ", finding.evidence()) + " 怎么改=" + finding.remedy());
+        }
+        return List.copyOf(blocked);
     }
 
-    private static Path gameDirFor(List<String> gameArgs) {
-        return LoadReportWriter.gameDirOf(gameArgs).orElseGet(() -> Path.of(".").toAbsolutePath());
+    /**
+     * 游戏目录：**只认命令行给的 {@code --gameDir}**，缺了就带码拒绝。
+     *
+     * <p>此前这里回退 {@code Path.of(".").toAbsolutePath()}，于是运行期产物（{@code unimute-report.json}、
+     * 崩溃报告、模组配置、界面缓存）落到**进程当前目录**：同一个 CWD 起两次，两份输出叠在一起，
+     * 「这份报告是哪一次启动的」就再也答不出来——而报告正是我们判断误归因的唯一入口。
+     * 182 用 {@code .gitignore} 兜了一手，那是治表：真正的修法是**不接受缺参**。
+     *
+     * <p>码用 {@code BootCode.GAME_DIRECTORY_MISSING}（语义唯一匹配：「游戏目录不存在，命令行
+     * {@code --gameDir} 不允许由我们代建"）。不新登一枚同义码：同一件事两个码，报表按码聚合时会分叉。
+     * {@code host} 已经在别处引用 {@code dev.unimute.boot.*}（{@code ClientBrand}、{@code HealthMonitor}、
+     * {@code HostClassLoader}），这一处不引入新的依赖方向。
+     */
+    /**
+     * 七来源快照 + 被服务类的引用解析（CREW 23）。
+     *
+     * <p>前置：宿主加载器已建好——快照描述的是它此刻的可见面。被服务的类 = 注入产物 + 模组类表，
+     * 也就是「我们即将交给游戏的东西」；不在这一集里的原版/库类只当来源，不当引用者。
+     */
+    private static ClassReferenceSweep.Result sweepClassReferences(
+            LoaderPipeline.Verdict.Planned planned,
+            InjectionWiring.Applied injection,
+            Path hostJar,
+            List<Path> libraries,
+            Map<String, Path> jarsByFileName) {
+        Map<String, byte[]> served = new LinkedHashMap<>(injection.transformedClasses());
+        for (String internal : planned.classSet().internalNames()) {
+            byte[] bytes = planned.classSet().bytesOf(internal);
+            if (bytes != null) {
+                served.putIfAbsent(internal, bytes);
+            }
+        }
+        ClassReferenceSweep.Snapshot snapshot = ClassSpaceAssembly.snapshot(
+                hostJar, libraries, served, List.copyOf(jarsByFileName.values()), Map.of());
+        List<ClassReferenceSweep.Referrer> referrers = new java.util.ArrayList<>();
+        for (Map.Entry<String, byte[]> entry : served.entrySet()) {
+            referrers.add(new ClassReferenceSweep.Referrer(entry.getKey(), true,
+                    ClassReferenceSweep.referencesOf(entry.getValue())));
+        }
+        return ClassReferenceSweep.sweep(snapshot, referrers, "");
+    }
+
+    static Path gameDirFor(List<String> gameArgs) throws LaunchRefused {
+        return LoadReportWriter.gameDirOf(gameArgs).orElseThrow(() -> new LaunchRefused(
+                dev.unimute.boot.BootCode.GAME_DIRECTORY_MISSING.name(),
+                "缺 --gameDir：运行期产物（unimute-report.json、崩溃报告、模组配置）会落到进程当前目录，"
+                        + "这会让两次运行共用同一份输出、分不清哪份报告属于哪一次启动；"
+                        + "请在命令行给出 --gameDir",
+                null));
     }
 
     public static final class LaunchRefused extends Exception {
@@ -420,7 +486,8 @@ public final class HostLauncher {
                         HostCodes.HOST_LOADER_UNRESOLVED,
                         "预检拒绝但没有给出拒绝记录：一件制品都没有被交给加载器");
                 writeReport(gameArgs, reportSource.get(), Set.of(), out, LoadReportWriter.Phase.LOADED);
-                reportAbandoned(reportSource.get(), out);
+                // 预检整批拒绝：一件都没放行，没有静态计划可报，所以三节里的 plugin-gated 只能是「0 条」。
+                reportAbandoned(reportSource.get(), java.util.Optional.empty(), out);
                 throw new LaunchRefused(
                         refused.refusals().isEmpty() ? INTERNAL_DEFECT : refused.refusals().get(0).code(),
                         refused.refusals().isEmpty() ? "预检拒绝但没有给出拒绝记录" : refused.refusals().get(0).detail(),
@@ -444,7 +511,9 @@ public final class HostLauncher {
             jarsByFileName.put(modJar.getFileName().toString(), modJar);
         }
         // 裁决摘要在装配之前落盘：界面「本次启动说明」那一格读的就是这份文件，产品路径不写就等于没说话。
-        writeArbitrationFile(gameArgs, List.copyOf(jarsByFileName.values()), planned.mods(), out);
+        // 返回值是「哪几条把启动拦下了」——它与放弃清单进同一份事实，否则摘要会说「没放弃任何东西」而游戏没起来。
+        List<String> arbitrationBlocked =
+                writeArbitrationFile(gameArgs, List.copyOf(jarsByFileName.values()), planned.mods(), out);
         // 资源栈的输入就位：被接受的每个制品一份（mod id + 制品名 + jar）。列表顺序即包优先级顺序（靠后者胜），
         // 与入口点/注册用的是同一个装载序，玩家看到的顺序才不会在「谁盖住谁」与「谁先初始化」之间错位。
         List<PackStackState.Accepted> packInputs = new ArrayList<>();
@@ -467,18 +536,36 @@ public final class HostLauncher {
         // 曾经这一行只挂在 LoaderMain 这条入口上，而产品走 HostLauncher.launch，于是日志里连「AT 读了 0 个文件」
         // 都看不见，与「AT 根本没被装配」长得一模一样。
         dev.unimute.inject.at.AccessTransformerEngine.install(mappings,
-                List.copyOf(jarsByFileName.values()), index.hostView().internalNames());
+                List.copyOf(jarsByFileName.values()), index.hostView().internalNames(),
+                dev.unimute.inject.at.AccessTransformerEngine.versionKey());
         // access 位白名单（Ingredient 的 FINAL、EnchantmentCategory 的 ABSTRACT）：与 AT 同一个时机。
         ClassTransforms.install();
         // 往原版类里补成员（Forge 补丁面）：与 AT 同一个时机——任何原版类被定义之前。装晚了就是静默少补，
         // 模组撞 NoSuchMethodError 而报错指向它自己。
         dev.unimute.host.patch.HostPatches.install(planned.mods().size());
+        // Forge 的 interface injection（给原版类补 implements IForge*）：与 AT/HostPatches 同一个时机——
+        // 任何原版类被定义之前，字节一旦 define 就定死了。**这是一个此前只挂在 LoaderMain 上的装配步骤**：
+        // 产品路径一次都不调，于是产品上 table 恒 absent、IForge* 一个都不补，模组在 cast 处链接期失败，
+        // 而日志里只有一行 table=absent。两条路现在都走 installForStartup 这一处，装不上带码拒绝、不静默。
+        try {
+            InterfaceInjection.installForStartup(java.util.Optional.empty());
+        } catch (IOException unusable) {
+            throw new LaunchRefused(HostCodes.INTERFACE_INJECTION_ABSENT, unusable.getMessage(), unusable);
+        }
         // 身份来源自证：我们答的版本读的是哪一份契约。`absent` 也要打——那时模组问版本会在它自己那一步抛，
         // 而日志里先有一行说明「我们连自己的身份声明都没找到」，比事后从栈里猜便宜得多。
         out.accept(identitySelfEvidence());
         // mod 类重映射的默认来源：宿主索引自带的别名表（mojmap → intermediary）；
         // -Dunimute.modMappings 降级为覆盖项——玩家与启动器都不会传那个属性。
+        // 先自证「我打算读哪几张表」再装：表缺失时读者要能一眼分开「表没打进来」与「我们站错了目录」。
+        for (String line : ModByteProjection.mappingEvidence()) {
+            out.accept(line);
+        }
         ModByteProjection.installStartupMappings(hostJar, mappings);
+        // 投影校验要用的那份索引：与下面给类型层级的**是同一份**（`index`，不另建）。
+        // 没装它时 HOST_INDEX_TARGET_ABSENT 那一档答不出来，自证行会说 absent，而不是装作「一条都没缺」。
+        ProjectedTargetCoverage.install(index.hostView());
+        out.accept(ProjectedTargetCoverage.evidence());
         // 类型层级端口接本次启动真正在用的那份索引：{@code @Coerce} 的宽返回靠它判三态，
         // 没有它就永远落 UNKNOWN（我方债），有它才能在确知可赋值时补 CHECKCAST。
         // 玩家的 --strict 原样往下传：宿主不解释它，引擎按这一个布尔定结局（缺口继续记 vs 带同一个码拒绝）。
@@ -486,6 +573,16 @@ public final class HostLauncher {
                 planned.mods(), jarsByFileName, classTable, HostTypeAssignability.of(index), strict);
         HostClassLoader.reportNamespaceOwnership(out);
         reportInjection(injection, classTable.size(), hostClasses.size(), libraries.size(), out);
+        // 缺类扫描自成一段、与上面四段之间留一行空行：那四段的条数被冻结用例钉着，多一行就会让
+        // 「摘要说了什么」的既有断言假红；而这一节回答的是另一个问题（装载后还有哪些类型引用解析不到）。
+        out.accept("");
+        // 扫描放到守护线程：它要过 3 万多个类的字节，挡在主路径上就是「窗口迟迟不出现」。
+        // 判据仍然是全量（CREW 24），只是它跑在主线程之外——装载结论不依赖它的结论，它出的是清单。
+        Consumer<String> scanOut = out;
+        Thread scanner = new Thread(() -> reportReferenceScan(gameArgs, classTable, planned.classSet(),
+                mappings, scanOut), "unimute-reference-scan");
+        scanner.setDaemon(true);
+        scanner.start();
         // 缺席与内置站点各占一节，排在模组行之后：两者都不占制品的判决账。
         // 为什么不放进 {@link #reportInjection}：那四段的条数是冻结用例钉着的（2 + ledgerLines + gaps），
         // 多一段就会让「摘要说了什么」的既有断言假红——归到哪一栏是产品口径，不该顺手改摘要的形状。
@@ -508,6 +605,19 @@ public final class HostLauncher {
         // 整个游戏生命周期都在这个 TCCL 里：不关、不恢复。恢复成父加载器会让运行期后加载的类
         // 走回原版字节，等于接缝只在前几秒存在。
         Thread.currentThread().setContextClassLoader(loader);
+        // 「不许缺类」（CREW 23）：装载结束后一次性取类空间快照，再把被服务类的类型引用逐个解析。
+        // 快照而不是实时查加载器：清单要进报告、要能被人复算，实时查会让同一个制品两次跑出两份清单。
+        ClassReferenceSweep.Result classReferences =
+                sweepClassReferences(planned, injection, hostJar, libraries, jarsByFileName);
+        ClassReferenceSweep.publish(classReferences);
+        for (String line : classReferences.lines()) {
+            out.accept(line);
+        }
+        if (!classReferences.clean()) {
+            HostBridge.recordGap(ClassReferenceSweep.CLASS_REFERENCE_UNRESOLVED, "类引用",
+                    classReferences.unresolved() + " 个类型在运行期类空间里解析不到（逐条见 class-reference 行）",
+                    HostBridge.ATTRIBUTION_OURS);
+        }
         HostLoaderHandle.set(loader);
         try {
             ForgeCompat.install();
@@ -561,8 +671,14 @@ public final class HostLauncher {
         // 不另算一份，否则「行上的数」与「绑定用的数」会各说各话。
         Map<String, HostRunner.ModDeclarations> declarations;
         HostRunner.GameBinding binding;
+        List<HostRunner.Gap> subscriberGaps;
         try {
             declarations = HostRunner.declarationsOf(planned.mods(), jarsByFileName);
+            // `@Mod.EventBusSubscriber` 的**发现与注册**：Forge 最常见的订阅写法此前一条也收不到事件
+            // （全仓没有任何代码登记这些类，而扫描结果只喂了报告）。登记必须在入口点之前、模组类加载器建好之后：
+            // 上游也是模组构造期完成登记，而 FMLCommonSetupEvent 紧接着就要投递。
+            subscriberGaps = EventBusSubscribers.register(
+                    planned.mods(), declarations, modLoaders, true, out);
             binding = HostRunner.bindInGame(planned.mods(), declarations, modLoaders, jarsByFileName,
                     LoadReportWriter.gameDirOf(gameArgs).orElse(null), arguments, planned.classSet());
         } catch (IOException | RuntimeException | LinkageError unusable) {
@@ -578,7 +694,8 @@ public final class HostLauncher {
         // 标题屏要读的数字与落盘写的是同一个对象，两边各算一遍就是「界面说 0 项、文件里 3 条」的土壤。
         // 适配面的缺口（认不出的注册/订阅/钩子形态）与注入面的缺口进同一份报告：
         // 「缺口是债」这条要求只认一个地方能查到全部债，分两个来源就没人能数清。
-        List<HostRunner.Gap> adapterGaps = binding.gaps();
+        List<HostRunner.Gap> adapterGaps = new ArrayList<>(subscriberGaps);
+        adapterGaps.addAll(binding.gaps());
         // 空集合 = 归属暂时算不出来（宿主级）；接入监听者→模组归属后只改这个实参。
         List<HostRunner.Gap> capabilityGaps = capabilityPersistenceGap(Set.of());
         // 绑定阶段的逐条失败（同模组重复注册 / 重复订阅 / 重复客户端钩子）：这些制品**已经在运行期**——
@@ -601,10 +718,22 @@ public final class HostLauncher {
         }
         reportSource.partialRefusals(partialRefusals);
         reportSource.deliveredFailures(bindingFailures);
+        // 五路事实在这里合成**一批**，并且当场断言 declared == carried + refused + absent。
+        // 此前只有注入台账/适配面/落地这三路进得去，`pipeline.unmappedDebts()` 与 `abandonedInjections()`
+        // ——「我们摘掉了一整块 mixin 配置继续加载」的那两路——在产品面零读者：玩家少一整块功能，
+        // 而摘要 / unimute-report.json / Mods 屏三处都说「没放弃任何东西」。合成点只有一个，就在这一行。
+        List<HostRunner.Gap> hostGaps = combine(injection.gaps(), adapterGaps, capabilityGaps,
+                nestedGaps(pipeline.nestedNotes(), planned.mods()));
+        AbandonedFacts abandoned = AbandonedFacts.of(
+                pipeline, planned.mods(), hostGaps, InterfaceInjection.absenceReason(), arbitrationBlocked);
+        out.accept(abandoned.accounting().line());
+        for (String line : abandoned.groupLevel()) {
+            // 归不到制品的按既有口径照打一行、不塞进行里（模型只有制品行，编一行等于让报表说不存在的事）。
+            // 断言保证「照打」的是全集而不是残渣。
+            out.accept("abandoned-unattributed " + line);
+        }
         reportSource.facts(
-                planned.mods(), injection.ledger(), PendingEntrypoints::outcomesSnapshot,
-                combine(injection.gaps(), adapterGaps, capabilityGaps,
-                        nestedGaps(pipeline.nestedNotes(), planned.mods())));
+                planned.mods(), injection.ledger(), PendingEntrypoints::outcomesSnapshot, abandoned.reportable());
         // 落地挂在这里而不是 launch 末尾：入口点刚跑完、引导已过，正是延迟项能落进原版注册表的那一格。
         java.util.concurrent.atomic.AtomicReference<RegistryBridge.Summary> registry =
                 new java.util.concurrent.atomic.AtomicReference<>(binding.survey());
@@ -618,8 +747,11 @@ public final class HostLauncher {
             // 把 `landing.gaps()` 并进 `Report#gaps()` 是同一个集合概念——两条路各说一套数的老病，
             // 就死在「缺口只打印、不进报告」这一格上。
             List<HostRunner.Gap> landingGaps = new ArrayList<>();
-            RegistryBridge.Summary landed = HostRunner.landNow(binding, loader, landingGaps, out);
+            List<RegistryBridge.Conflict> landingConflicts = new ArrayList<>();
+            RegistryBridge.Summary landed =
+                    HostRunner.landNow(binding, loader, landingGaps, landingConflicts, out);
             reportSource.moreGaps(landingGaps);
+            reportSource.moreConflicts(landingConflicts);
             registry.set(landed);
             // 落地之后再投 FMLCommonSetupEvent：上游的次序是 RegisterEvent（落地）→ COMMON_SETUP，
             // 而模组的 setup 回调里常常就在用刚落地的东西，反过来会让它们读到空表。
@@ -633,7 +765,7 @@ public final class HostLauncher {
                 // 落地之后再落一份 phase=loaded：落地之前的快照必然 registered=0，
                 // 没有这一份，「落地到底发生没发生」在文件里与日志里都没有证据。
                 writeReport(gameArgs, armedReport, armedModIds, out, LoadReportWriter.Phase.LOADED, landed);
-                reportAbandoned(armedReport, out);
+                reportAbandoned(armedReport, java.util.Optional.of(planned.plan()), out);
             });
         });
         // 注册表在这一刻之后才「已激活」：模组构造期读 ForgeRegistries.ITEMS 拿到的是句柄（我们不给 null），
@@ -807,8 +939,8 @@ public final class HostLauncher {
             return List.of();
         }
         String consequence = "能力数据不落盘：世界保存并重载后，挂在物品/方块实体上的能力全部消失"
-                + "（我们没有 serializeCaps/deserializeCaps 的调用点，也没有写出点）。"
-                + "这不是上游存档格式兼容问题，是我们没实现；"
+                + "（加载器没有 serializeCaps/deserializeCaps 的调用点，也没有写出点）。"
+                + "这不是上游存档格式兼容问题，是加载器没实现；"
                 + "附带一句：载入已有 Forge 存档同样读不回。";
         if (affectedModIds.isEmpty()) {
             return List.of(new HostRunner.Gap(
@@ -960,6 +1092,48 @@ public final class HostLauncher {
          * <p>为什么不重调 {@link #facts}：那要求调用方把「装配期缺口」那几路 {@code combine} 再算一遍，
          * 于是同一份缺口集合有两个拼装点，迟早分叉。这里只追加，拼装点仍然只有一个。
          */
+        /**
+         * 运行期模组间冲突（同一个注册 id 两件模组都注册）：并进同一份报表，挂到后注册那件的行上。
+         *
+         * <p>为什么不折成缺口：缺口是「我们还没做到」，冲突是模组之间自己打架——把它记成我们的债，
+         * 坏的那件制品就永远查不出来。两个来源都写进理由里，报表读的人才知道是谁和谁。
+         *
+         * <p>走 {@code deliveredFailures} 而不是 {@code refused}：制品已经进了运行期（入口点都跑完了），
+         * 「REFUSED 严格等于没进运行期」这条不变式不许为了好看被折。
+         */
+        void moreConflicts(List<RegistryBridge.Conflict> conflicts) {
+            if (conflicts.isEmpty()) {
+                return;
+            }
+            List<LoadRefusal> merged = new ArrayList<>(deliveredFailures);
+            for (RegistryBridge.Conflict conflict : conflicts) {
+                merged.add(conflictRefusal(conflict));
+            }
+            this.deliveredFailures = List.copyOf(merged);
+        }
+
+        /**
+         * 一条冲突的拒绝记录。
+         *
+         * <p>两种来源分开归因：两件模组 → {@code MOD_CONFLICT}（带最小见证：这两件、各自单独可过——
+         * 前者本轮已经落进去了，后者失败的原因是「键已存在」，不是工厂或可见性问题）；一件模组压在原版条目上
+         * → {@code MOD_DEFECT}（原版自带的东西不是我方缺口，也不是冲突）。
+         */
+        private static LoadRefusal conflictRefusal(RegistryBridge.Conflict conflict) {
+            String detail = "注册重名 " + conflict.identifier() + "：先 " + conflict.firstModId()
+                    + "，后 " + conflict.secondModId() + "；" + conflict.detail();
+            Attribution attribution = conflict.origin() == RegistryBridge.Origin.MOD_VS_MOD
+                    ? new Attribution.ConflictWitness(
+                            List.of(conflict.firstModId(), conflict.secondModId()),
+                            Map.of(conflict.firstModId(), true, conflict.secondModId(), true))
+                    : new Attribution.SingleModArtifact(
+                            conflict.secondModId(),
+                            "注册声明 " + conflict.identifier(),
+                            List.of(conflict.detail()));
+            return Refusals.refuse(new FailureClassifier.Draft(
+                    conflict.code(), conflict.identifier(), "CLS-022", detail, attribution));
+        }
+
         void moreGaps(List<HostRunner.Gap> extra) {
             if (extra.isEmpty()) {
                 return;
@@ -1161,6 +1335,78 @@ public final class HostLauncher {
     }
 
     /**
+     * 装载完成后的缺类扫描：把本次真的会进运行期的那份类字节，交给
+     * {@link ClassReferenceScan} 抽引用、{@link HostReferenceScan} 判决。
+     *
+     * <p><b>为什么用装载后的类集，而不是预检那一套</b>：预检看到的是制品声明的类型；装载后才存在的
+     * 东西（注入产物、conform 副本、桥接类）全在这一层，拿预检集去判会把「我们自己注入时生成的引用」
+     * 整片漏掉——那正好是最容易缺的一批。
+     *
+     * <p><b>为什么 {@code Unavailable} 不并进未解析</b>：一个是「没带表，看没看全都不知道」，
+     * 一个是「表看全了、这个名字确实不在」。并桶会让报表把「我们瞎了」记成「模组缺类」。
+     *
+     * <p><b>为什么分母来自字节扫描</b>：分母一旦跟着表走，缺表时它会退化成 0，
+     * 「一次也没查」与「查了全对」在报表上就同形了。
+     */
+    private static void reportReferenceScan(
+            List<String> gameArgs, Map<String, byte[]> classTable, LoadClassSet modClasses,
+            Path mappings, Consumer<String> out) {
+        try {
+            scanReferences(gameArgs, classTable, modClasses, mappings, out);
+        } catch (IOException unreadable) {
+            // 读不出来就是没扫。**先记账再印行**：只印不记账时，「我们瞎了」在报表里没有对应条目，
+            // 而「扫了 0 个未解析」与「根本没扫」在摘要上是同一个形态——这正是这类降级最贵的地方。
+            HostBridge.recordGap(dev.unimute.boot.BootCode.MAPPINGS_UNREADABLE.name(), "引用扫描",
+                    "映射表读不出来，本次引用扫描没有结果（" + unreadable.getMessage() + "）",
+                    HostBridge.ATTRIBUTION_OURS);
+            out.accept("references unavailable code=REFERENCE_SCAN_IO detail=" + unreadable);
+        }
+    }
+
+    private static void scanReferences(
+            List<String> gameArgs, Map<String, byte[]> classTable, LoadClassSet modClasses,
+            Path mappings, Consumer<String> out) throws IOException {
+        String version = versionArgument(gameArgs);
+        if (version == null) {
+            out.accept("references skipped reason=no-version 命令行没有 --version，扫描不猜目标版本");
+            return;
+        }
+        Map<String, byte[]> runtime = new LinkedHashMap<>(classTable);
+        for (String name : modClasses.internalNames()) {
+            byte[] bytes = modClasses.bytesOf(name);
+            if (bytes != null) {
+                runtime.putIfAbsent(name, bytes);
+            }
+        }
+        List<String> namespaces = dev.unimute.preflight.host.HostNameMappings
+                .fromTinyV2AllPairs(mappings).namespaces();
+        if (namespaces.size() < 2) {
+            out.accept("references skipped reason=namespace-pair-absent mappings=" + mappings
+                    + " namespaces=" + namespaces);
+            return;
+        }
+        // 进度三行：没有 started/finished 时，「没跑完」与「没配」在日志里同形（今天那次异步扫描就这么消失的）。
+        out.accept("references started classes=" + runtime.size());
+        NameQuery query = NameQuery.open(new NameQuery.Scope(version, namespaces), List.of(mappings));
+        HostReferenceScan.Report report = HostReferenceScan.run(
+                runtime, query, namespaces.get(0), namespaces.get(namespaces.size() - 1));
+        for (String line : report.summaryLines(10)) {
+            out.accept(line);
+        }
+        out.accept("references finished classes=" + runtime.size());
+    }
+
+    /** 命令行里的 {@code --version} 值；没有就返回 null（扫描不猜目标版本，缺就是缺）。 */
+    private static String versionArgument(List<String> gameArgs) {
+        for (int index = 0; index + 1 < gameArgs.size(); index++) {
+            if ("--version".equals(gameArgs.get(index)) && !gameArgs.get(index + 1).isBlank()) {
+                return gameArgs.get(index + 1);
+            }
+        }
+        return null;
+    }
+
+    /**
      * 身份作答的自证行：**我们答哪些 id**、版本表从哪来。
      *
      * <p>为什么要印 id 清单而不只印来源：加载器身份查询（{@code Platform.isForge()}/{@code Loader.isModLoaded()}
@@ -1185,8 +1431,25 @@ public final class HostLauncher {
      *
      * <p>为什么它必须在摘要里而不只在文件里：{@code LoadReport.abandonedLines()} 此前全仓只有测试在调，
      * 于是「本次加载我们放弃了什么」这一屏在真实启动里从没出现过——台账算出 1887 条缺口也没人看得见。
+     *
+     * <p><b>测试专用镜像</b>：这个两参数版本只给用例用（{@code FacadeGapReachesAbandonedSummaryTest} 等），
+     * 它等价于「没有被拒的制品、因此没有预检计划」那一档，实现上直接转发到三参数版本，
+     * {@code StartupGaveUpSectionsTest} 断言两者在同一输入上逐行相同，所以它不是第二条渲染路径。
      */
     static void reportAbandoned(LoadReport report, Consumer<String> out) {
+        reportAbandoned(report, java.util.Optional.empty(), out);
+    }
+
+    /**
+     * 同上，另带这一次加载的预检计划（被拒的那一路没有计划，传 {@link java.util.Optional#empty()}）。
+     *
+     * <p>三节（修饰符差异 / 按条件适用跳过的注入 / 注册表默认键）的数据与渲染都只有一份：
+     * {@link StartupGaveUp}。这里只做转发——在本方法里另算一遍，就会出现「摘要一节三处、说法三套」。
+     */
+    static void reportAbandoned(
+            LoadReport report,
+            java.util.Optional<dev.unimute.preflight.MixinPreflight.Plan> plan,
+            Consumer<String> out) {
         // 缺表时被放过的那几件：按用户口径记缺口、继续加载、逐条打印；--strict 才中止。
         for (String gap : ModByteProjection.drainHostGaps()) {
             out.accept(gap);
@@ -1216,8 +1479,23 @@ public final class HostLauncher {
             out.accept("abandoned-host none（宿主门面本次没有缺口：AT、界面、事件派发面上没有「加载器未做到」的事）");
         } else {
             for (HostBridge.FacadeGap gap : facadeGaps) {
+                // 玩家面先出（原因/定位/动作三段），开发者面那一行照原样跟着——**只追加，不替换**：
+                // 既有读者按 `abandoned-host <码>` 检索，删掉那一行等于把他们的检索键拿掉。
+                for (String playerLine : gap.playerLines()) {
+                    out.accept("abandoned-host-player " + playerLine);
+                }
                 out.accept("abandoned-host " + gap.line());
             }
+        }
+        // 三节：修饰符差异 / 按条件适用跳过的注入 / 注册表默认键。数据与渲染都出自 {@link StartupGaveUp}——
+        // 这三件此前各自算得出来、各自没人看（例外只在闸门 TSV 里、plugin-gated 只在预检的一个计数里、
+        // 默认键被存下来又丢掉），现在一处合成、逐行印出；这里不二次聚合、不再数一遍。
+        StartupGaveUp gaveUp = dev.unimute.host.builtin.LoadOutcomeModel.gaveUp(plan);
+        out.accept("gaveup-section modifier-exceptions=" + gaveUp.modifierExceptions().size()
+                + " plugin-gated=" + gaveUp.pluginGated().size()
+                + " registration-defaults=" + gaveUp.registrationDefaults().size());
+        for (String line : gaveUp.lines()) {
+            out.accept("gaveup " + line);
         }
         // 玩家那一版：一件一行、人话、自带「还能不能玩」。上面那批是台账（机器可读），
         // 这一批是屏幕与摘要里给人读的同一件事——两批同源（同一份 LoadReport），不各算一遍。

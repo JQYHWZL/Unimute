@@ -147,7 +147,7 @@ public final class VersionTables {
             throw new TableRejected(XVersionCodes.VERSION_UNSUPPORTED,
                     "目标 " + canonical + "/" + namespace + " 的表在清单里声明为**未随仓发布**（" + ABSENT_KEY
                             + "：" + absentReason + "）：本机没有这份字节。这与「这一版没有表」不是一回事——"
-                            + "照答会把每一条引用都算成「不存在」，而错在我们少了一张表");
+                            + "照答会把每一条引用都算成「不存在」，而错在加载器少了一张表");
         }
         Loaded loaded = tables.get(key(canonical, namespace));
         if (loaded == null) {
@@ -344,7 +344,7 @@ public final class VersionTables {
         if (!Files.isRegularFile(file)) {
             throw new TableRejected(XVersionCodes.TABLE_REJECTED,
                     where + ": 清单**说这条随仓**（没有 " + ABSENT_KEY + " 键），但磁盘上没有 " + path
-                            + "：这一格与「声明了没随仓」不是一回事——前者是清单与磁盘漂了，后者是我们明知没有");
+                            + "：这一格与「声明了没随仓」不是一回事——前者是清单与磁盘漂了，后者是加载器明知没有");
         }
         // 表可以是 .tsv 或 .tsv.gz：指纹始终取解压后那份内容（见 SymbolTable#bytesOf）。
         byte[] bytes = SymbolTable.bytesOf(file);

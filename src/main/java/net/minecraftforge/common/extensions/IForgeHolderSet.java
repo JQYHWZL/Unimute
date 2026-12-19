@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import com.mojang.datafixers.util.Either;
 import java.util.List;
 import net.minecraft.class_6862;
@@ -56,7 +57,7 @@ public interface IForgeHolderSet<T> {
         }
         List<class_6880<Object>> list = unwrapped.right()
                 .orElseThrow(() -> new IllegalStateException(
-                        "HOLDER_SET_SERIALIZATION_UNRESOLVED: 标签集解包后两侧都为空，"
+                        HostCodes.HOLDER_SET_SERIALIZATION_UNRESOLVED + ": 标签集解包后两侧都为空，"
                                 + "Either 按约定必然有一侧，这只可能是我们对 unwrap 的定位错了"));
         if (list.size() != 1) {
             return SerializationType.LIST;

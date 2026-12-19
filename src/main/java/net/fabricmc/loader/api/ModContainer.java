@@ -28,7 +28,7 @@ public interface ModContainer {
                 return Optional.of(root);
             }
         }
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "制品内部条目查找还没有承载（模组 " + getMetadata().getId() + " 请求了 " + file + "）："
                         + "空 Optional 会被读成「制品里没有这个文件」");
     }

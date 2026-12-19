@@ -71,6 +71,7 @@ public final class CodeTableReconciliation {
             gapCodesFile,
             eventCodesFile,
             ledgerCodesFile,
+            hostCodesFile,
             "src/main/java/dev/unimute/failure/CodeLabels.java",
             "src/main/java/dev/unimute/failure/AttributionTable.java");
 
@@ -82,6 +83,8 @@ public final class CodeTableReconciliation {
     private static final Pattern call = Pattern.compile("([A-Za-z_$][A-Za-z0-9_$]*)\\s*\\(");
     private static final Pattern refusalReference = Pattern.compile("Refusals\\.([A-Z][A-Z0-9_]*)");
     private static final Pattern gapReference = Pattern.compile("(?:CapabilityGapCodes\\.)?Code\\.([A-Z][A-Z0-9_]*)");
+    /** 宿主诊断码的引用形态 {@code HostCodes.X}：导出面收进崩溃族之后，它们是那一族的产出点。 */
+    private static final Pattern hostReference = Pattern.compile("HostCodes\\.([A-Z][A-Z0-9_]*)");
     private static final Pattern refusalFunnel = Pattern.compile("(?i)^(refuse|capabilitygap|gap|decline|deny|conflict|rejected).*");
     private static final Pattern enumConstant = Pattern.compile("^\\s*([A-Z][A-Z0-9_]*)\\s*(?:,|;|\\()", Pattern.MULTILINE);
     private static final Pattern declarationPrefix = Pattern.compile(
@@ -186,7 +189,7 @@ public final class CodeTableReconciliation {
 
         Set<String> eventSet = new TreeSet<>(eventValues.values());
         Set<String> ledgerSet = new TreeSet<>(ledgerValues.values());
-        checkTablesLineUp(registered, declaredValues, eventSet, ledgerSet, report);
+        checkTablesLineUp(registered, declaredValues, new TreeSet<>(hostValues.values()), eventSet, ledgerSet, report);
 
         List<SourceFile> mainFiles = readTree(root.resolve("src/main/java"), report);
         List<SourceFile> testFiles = readTree(root.resolve("src/test/java"), report);
@@ -222,7 +225,14 @@ public final class CodeTableReconciliation {
             countReferences(file, testReferences, firstTestSite, refusalValues, gapValues);
         }
 
+        Set<String> notRefusalJudgements = new TreeSet<>(hostValues.keySet());
+        notRefusalJudgements.addAll(bootCodes());
         for (String code : refusalCodes) {
+            if (notRefusalJudgements.contains(code)) {
+                // 崩溃族/引导链族不进「拒绝判决」的产出点判据：它们的产出点是各自的表与运行期自报，
+                // 不是拒绝行。把它们算进来会把「登记了但没抛拒绝」记成缺陷。
+                continue;
+            }
             int productReferences = mainReferences.getOrDefault(code, 0);
             int testHits = testReferences.getOrDefault(code, 0);
             if (productReferences == 0) {
@@ -289,9 +299,9 @@ public final class CodeTableReconciliation {
     public static final List<Provisional> PROVISIONAL = List.of(
             new Provisional(
                     dev.unimute.failure.Refusals.DECLARE_SCHEMA_UNSUPPORTED,
-                    "对象是我们自己出的包格式（META-INF/unimute/*.json 的 declare.umirVersion）：第三方制品不会带这个前缀，"
+                    "对象是加载器自己出的包格式（META-INF/unimute/*.json 的 declare.umirVersion）：第三方制品不会带这个前缀，"
                             + "所以它在任何真实制品上不可达；它是内部契约的代际差，不是缺口。",
-                    "我们第一次对外发布原生包格式、允许第三方按它打包（届时 declare.umirVersion 会成为第三方可写的字段）"));
+                    "加载器第一次对外发布原生包格式、允许第三方按它打包（届时 declare.umirVersion 会成为第三方可写的字段）"));
 
     /**
      * provisional 条目的自检：码必须已登记、两个字段必须非空。**返回的就是违规**，由 {@link #run} 并进报告。
@@ -322,6 +332,12 @@ public final class CodeTableReconciliation {
         for (String line : payload.split("\\n", -1)) {
             Matcher matcher = registrationEntry.matcher(line);
             if (!matcher.find()) {
+                continue;
+            }
+            // 台账族（kind=ledger）来自 LedgerCodes，不在这张表的拒绝/缺口常量里对账——
+            // 它由 ledgerSet 那一侧核。把它算进 registered 会让「三张表对不上」天天报，
+            // 而真正的问题（拒绝码表少了一条）就藏在那片噪声里。
+            if (line.contains("\"kind\": \"ledger\"")) {
                 continue;
             }
             codes.add(matcher.group(1));
@@ -444,9 +460,19 @@ public final class CodeTableReconciliation {
     }
 
     /** 三张表之间的形态违规（不进三类，直接阻塞）。 */
+    /** 引导链那一族的码名（枚举常量名即码名）：与拒绝码同族，声明处是 {@code boot/BootCode}。 */
+    private static Set<String> bootCodes() {
+        Set<String> codes = new TreeSet<>();
+        for (dev.unimute.boot.BootCode code : dev.unimute.boot.BootCode.values()) {
+            codes.add(code.name());
+        }
+        return codes;
+    }
+
     private static void checkTablesLineUp(
             Set<String> registered,
             Set<String> declaredValues,
+            Set<String> hostValues,
             Set<String> eventValues,
             Set<String> ledgerValues,
             Report report) {
@@ -463,8 +489,12 @@ public final class CodeTableReconciliation {
             }
         }
         for (String code : registered) {
-            if (!declaredValues.contains(code)) {
-                report.violations.add("登记项 " + code + " 在本仓库没有对应的常量声明（Refusals / CapabilityGapCodes）");
+            // 声明处有四张表：拒绝码、缺口码、宿主诊断码（崩溃族）、引导链码，以及台账码（它按定义不进
+            // 拒绝表，由上面那条单独判）。导出面收进崩溃族与引导链之后，它们各自的表就是声明处。
+            if (!declaredValues.contains(code) && !hostValues.contains(code)
+                    && !ledgerValues.contains(code) && !bootCodes().contains(code)) {
+                report.violations.add(
+                        "登记项 " + code + " 在本仓库没有对应的常量声明（Refusals / CapabilityGapCodes / HostCodes / LedgerCodes）");
             }
         }
         for (String code : declaredValues) {
@@ -590,6 +620,11 @@ public final class CodeTableReconciliation {
             if (gapValues.contains(name)) {
                 credit(counts, firstSite, file, qualifiedGap.start(), name);
             }
+        }
+        Matcher qualifiedHost = hostReference.matcher(file.masked());
+        while (qualifiedHost.find()) {
+            String name = qualifiedHost.group(1);
+            credit(counts, firstSite, file, qualifiedHost.start(), name);
         }
         Matcher bare = identifier.matcher(file.masked());
         while (bare.find()) {

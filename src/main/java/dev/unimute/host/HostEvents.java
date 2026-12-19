@@ -322,7 +322,7 @@ public final class HostEvents {
                 + thrown.getClass().getName() + ": " + thrown.getMessage();
         if (!payloadComplete) {
             incomplete.add(new Incomplete(GAP_DISPATCH_INCOMPLETE, subscription, detail
-                    + "（本次派发的荷载不全：事件对象里缺协作对象，分不出是模组自身的问题还是我们没给，记我方缺口）"));
+                    + "（本次派发的荷载不全：事件对象里缺协作对象，分不出是模组自身的问题还是加载器没给，记加载器侧缺口）"));
             return;
         }
         failures.add(HostFailure.refuseModDefect(
