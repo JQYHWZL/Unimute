@@ -241,4 +241,33 @@ public final class AttributionTable {
         Debt debt = TABLE.get(code);
         return debt == null ? Optional.empty() : Optional.of(debt);
     }
+
+    /**
+     * **只凭码**回答「这一条算谁的债」——给报表、模组屏这类手上只有码的读取侧用。
+     *
+     * <p>与 {@link #of(String)} 的差别只有覆盖相关的那几条，而那些码**已经把视野的判决写在名字里**：
+     * {@link Refusals#capabilityGap} 在视野不全时会把 {@code …_UNRESOLVED} 换成 {@code …_NOT_PROVEN} 并留
+     * {@code degraded-from=}。所以到达读取侧的码有两档，含义互斥：
+     *
+     * <ul>
+     *   <li>原码在表里（{@code …_UNRESOLVED} 这一类）：它只可能在视野完整时产出，记模组；</li>
+     *   <li>码本身是降级对家（{@code …_NOT_PROVEN} 这一类）：那次判定视野不全，记我们。</li>
+     * </ul>
+     *
+     * <p>为什么不能用 {@link #of(String)} 顶：它对覆盖相关的那两条恒答 {@code OUR_DEBT}（「没证据就别判模组」），
+     * 于是报表会把一条**有证据**的模组缺陷印成我们的债——两份产物对同一件事给出相反的归属，而读的人无从知道
+     * 该信谁。反过来，这里也**不会**凭空升级：只有「原码」这一档才记模组，降级对家永远记我们。
+     *
+     * @return 空表示这个码没有登记归因（台账/事件码），不猜一档
+     */
+    public static Optional<Debt> debtOfCode(String code) {
+        Debt debt = TABLE.get(code);
+        if (debt == null) {
+            return Optional.empty();
+        }
+        if (!COVERAGE_DEPENDENT.contains(code)) {
+            return Optional.of(debt);
+        }
+        return Optional.of(MOD_BLAME_COUNTERPART.containsValue(code) ? Debt.OUR_DEBT : Debt.MOD_DEFECT);
+    }
 }
