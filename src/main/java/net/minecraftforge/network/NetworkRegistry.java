@@ -1,5 +1,6 @@
 package net.minecraftforge.network;
 
+import dev.unimute.failure.Refusals;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -118,7 +119,7 @@ public class NetworkRegistry {
                 Objects.requireNonNull(serverAcceptedVersions, "通道 " + name + " 的服务端接受判据"));
         SimpleChannel previous = CHANNELS.putIfAbsent(name, channel);
         if (previous != null) {
-            throw new IllegalStateException("NETWORK_CHANNEL_DUPLICATE: 通道 " + name
+            throw new IllegalStateException(Refusals.NETWORK_CHANNEL_DUPLICATE + ": 通道 " + name
                     + " 已经被登记过（同名通道重复登记是模组冲突，不是加载器可协调的降级场景）；"
                     + "先登记的那一条仍在，新的一条被拒");
         }
@@ -146,7 +147,7 @@ public class NetworkRegistry {
         EventNetworkChannel channel = new EventNetworkChannel(name, eventSupplier);
         EventNetworkChannel previous = EVENT_CHANNELS.putIfAbsent(name, channel);
         if (previous != null) {
-            throw new IllegalStateException("NETWORK_CHANNEL_DUPLICATE: 事件通道 " + name
+            throw new IllegalStateException(Refusals.NETWORK_CHANNEL_DUPLICATE + ": 事件通道 " + name
                     + " 已经被登记过（同名通道重复登记是模组冲突，不是加载器可协调的降级场景）");
         }
         dev.unimute.host.RegistryBridge.shimMemberUnimplemented(name.method_12836(),
@@ -211,7 +212,7 @@ public class NetworkRegistry {
 
         private static void requirePresent(Object value, String step) {
             if (value == null) {
-                throw new IllegalStateException("NETWORK_BUILDER_INCOMPLETE: NetworkRegistry.ChannelBuilder 少了 "
+                throw new IllegalStateException(Refusals.NETWORK_BUILDER_INCOMPLETE + ": NetworkRegistry.ChannelBuilder 少了 "
                         + step + " 这一步；链式调用没走完的通道无法建出来");
             }
         }
