@@ -261,8 +261,8 @@ public final class CodeLabels {
         // 白名单是「按定义算不出归属」的登记处，不是「懒得填」的口袋。
         register(map, new Label(
                 Refusals.DEPENDENCY_UNRESOLVABLE, Optional.empty(),
-                "这个模组声明的某个必需依赖没有装上：可能我们没看清它自带的夹带清单，也可能包里真的缺它。",
-                "素材不全时算我们这边：debt=<待分配>，模组作者无需改动，把游戏目录里的报告交给我们，"
+                "这个模组声明的某个必需依赖没有装上：可能加载器没看清它自带的夹带清单，也可能包里真的缺它。",
+                "素材不全时算加载器侧：debt=<待分配>，模组作者无需改动，把游戏目录里的报告交给维护者，"
                         + "先看装配层点名的 missingBundled 是哪几件；六档真落空时算模组那边："
                         + "核对这个依赖是否装好，或换成声明了兼容范围的版本。"
                         + "两处判定见 DependencyGraph.java:626（素材不全）与 DependencyGraph.java:651（真落空）。",
@@ -1267,7 +1267,7 @@ public final class CodeLabels {
         register(map, new Label(
                 CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(), Owner.LOADER_DEBT,
                 "这个模组自带的一套接口没能对上游戏里的成员，它的配置与注册可能整条不生效；游戏可以继续。",
-                "先把证据段那行日志发给整合包作者；模组作者无需改动，等我们补映射。",
+                "先把证据段那行日志发给整合包作者；模组作者无需改动，等维护者补映射。",
                 "CLS-006"));
         register(map, new Label(
                 Refusals.DEPENDENCY_MISSING, Owner.MOD_DEFECT,
