@@ -16,10 +16,13 @@ loader-dist 的 `classpath.txt` 第一行是我们的 jar。次序正确时两�
 
 ## 判的是类 FQN，不是 `.java` 文件
 
-`src/main/java/org/spongepowered/**` 有 71 个垫片文件，它们产出 **85 个 class 条目**：
-内部类（`At$Shift`、`MixinEnvironment$Side`、`CallbackInfo$…` 这类）是独立 FQN，同样会与上游撞名。
-其中 83 个与 `mixin-0.8.5` 撞名，另 2 个是我们自己的助手类（`InjectionPoint$InjectionPointDataHolder`、
-`InjectionPoint$Specifier`）上游没有。只按文件登记会漏掉 12 个同样在跑的内部类，所以登记表按 FQN 写。
+`src/main/java/org/spongepowered/**` 今天有 72 个垫片文件，产出 **86 个 class 条目**：
+内部类（`At$Shift`、`MixinEnvironment$Side`、`Injector$InjectorData` 这类）是独立 FQN，同样会与上游撞名。
+其中 84 个与 `mixin-0.8.5` 撞名，另 2 个是我们自己的助手类（`InjectionPoint$InjectionPointDataHolder`、
+`InjectionPoint$Specifier`）上游没有。只按文件登记会漏掉 14 个同样在跑的内部类，所以登记表按 FQN 写。
+
+这几个数字会随垫片增减变化，**以闸门自己打印的 `registry=` / `colliding-fqns=` 为准**：
+登记表头部的数字每次重新生成时重算，本文件这里只是让人先有个量级。
 
 ## 依据码只有四个（闸门会校验，写别的直接退出 2）
 
@@ -30,13 +33,13 @@ loader-dist 的 `classpath.txt` 第一行是我们的 jar。次序正确时两�
 | `prod-descriptor` | 产品按注解描述符 / 内部名字符串读它，类本身不加载 | 转换器与引擎的注解识别（`convert/MixinClassReader.java`、`convert/member/MemberAnnotations.java`、`inject/**`） |
 | `shim-island` | 只有我们自己的垫片之间互相引用；上游引擎类在宿主里零实例化 | 引擎内部类型、SPI 接口（`InjectionInfo`、`Target`、`IMixinService`…） |
 
-## 为什么 83 条全是 `ours`
+## 为什么全部判 `ours`
 
 - **「必须上游赢」要求上游那份真的会被执行。** 上游 0.8.5 的引擎入口在产品代码里零实例化
   （`MixinBootstrap` / `MixinProcessor` / `MixinTransformer` / `MixinService` 在产品代码命中 0），
   宿主里 `org.spongepowered/**` 的执行者只有我们这一份。把某条判给 `upstream` 只会让我们互引的垫片岛
   挂到另一套成员面上：今天零收益、纯风险。
-- **「两边都不该有」要求双方都没有消费者。** 83 条里没有一条满足：上游 jar 内部对每一条至少 1 处引用，
+- **「两边都不该有」要求双方都没有消费者。** 表里没有一条满足：上游 jar 内部对每一条至少 1 处引用，
   或产品/引擎引用它。这类类真出现时，删掉垫片同时删掉本行；闸门会把「删了但还撞」重新判红。
 
 这两条判据也是这道闸门唯一允许表变化的方向：**判据变了要写进本文件的判据段，不是把红改成绿。**

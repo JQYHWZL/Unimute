@@ -9,9 +9,9 @@
 # 两者不一致就是红——登记与实际不符，比没有登记更糟：它看起来像证据。
 #
 # 判的是**类 FQN**，不是 .java 文件。一个垫片文件产出外层类 + 内部类，两者都是独立 FQN：
-# 71 个 `org/spongepowered` 垫片文件实际产出 85 个类条目，其中 83 个与 mixin-0.8.5 撞名
-# （`InjectionPoint$InjectionPointDataHolder`、`InjectionPoint$Specifier` 是我们自己的助手类，上游没有）。
-# 只按文件登记会漏掉 12 个同样在跑的内部类。
+# 今天 72 个 `org/spongepowered` 垫片文件产出 86 个类条目，其中 84 个与 mixin-0.8.5 撞名
+# （`org/spongepowered/asm/mixin/injection/InjectionPoint$InjectionPointDataHolder`、`org/spongepowered/asm/mixin/injection/InjectionPoint$Specifier` 是我们自己的助手类，上游没有）。只按文件登记会漏掉 14 个同样在跑的内部类。
+# 这几个数字每次生成时重算，闸门运行时会把 registry= 与 colliding-fqns= 再打一遍——以闸门输出为准。
 #
 # 列（TAB 分隔，一行一条，禁止空列）：
 #   fqn       类的内部名（不带 .class）
@@ -24,7 +24,7 @@
 #               shim-island     只有我们自己的垫片之间互相引用；上游引擎类在宿主里零实例化，所以执行者只有我们这份
 #   evidence  依据的落点：`路径:行号`，或 `<fqn>（上游内部引用 N 处；产品 0 处）`
 #
-# 为什么这 83 条全是 ours，而不是按家族拆一半给上游：
+# 为什么这 84 条全是 ours，而不是按家族拆一半给上游：
 #   ②「必须上游赢」要求上游那份**真的会被执行**。上游 0.8.5 的引擎入口
 #   （MixinBootstrap / MixinProcessor / MixinTransformer / MixinService 的实例化）在产品代码里命中 0，
 #   宿主里 org.spongepowered/** 的执行者只有我们这一份；把某条判给 upstream 只会让我们互引的垫片岛
@@ -50,7 +50,7 @@ org/spongepowered/asm/mixin/MixinEnvironment$Side	ours	engine-internal	shim-isla
 org/spongepowered/asm/mixin/Mutable	ours	annotation-api	prod-descriptor	dev/unimute/convert/member/MemberAnnotations.java:62
 org/spongepowered/asm/mixin/Overwrite	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:47
 org/spongepowered/asm/mixin/Pseudo	ours	annotation-api	prod-descriptor	dev/unimute/convert/MixinClassReader.java:85
-org/spongepowered/asm/mixin/Shadow	ours	annotation-api	prod-import	dev/unimute/host/builtin/CommandRegisterHook.java:8
+org/spongepowered/asm/mixin/Shadow	ours	annotation-api	prod-import	dev/unimute/host/builtin/ChunkTicketLevelHook.java:7
 org/spongepowered/asm/mixin/SoftOverride	ours	annotation-api	shim-island	org/spongepowered/asm/mixin/SoftOverride（上游内部引用 1 处；产品 0 处）
 org/spongepowered/asm/mixin/Unique	ours	annotation-api	prod-descriptor	dev/unimute/convert/member/MemberAnnotations.java:60
 org/spongepowered/asm/mixin/extensibility/IMixinConfig	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/extensibility/IMixinConfig（上游内部引用 12 处；产品 0 处）
@@ -78,6 +78,7 @@ org/spongepowered/asm/mixin/injection/callback/CallbackInfo	ours	callback-abi	ge
 org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable	ours	callback-abi	generated-abi	dev/unimute/inject/injectAt/InjectTransform.java:58
 org/spongepowered/asm/mixin/injection/callback/Cancellable	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/callback/Cancellable（上游内部引用 1 处；产品 0 处）
 org/spongepowered/asm/mixin/injection/callback/CancellationException	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/callback/CancellationException（上游内部引用 3 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/callback/LocalCapture	ours	type-api	prod-import	dev/unimute/host/builtin/ExplosionStartHook.java:13
 org/spongepowered/asm/mixin/injection/code/Injector	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/injection/code/Injector（上游内部引用 18 处；产品 0 处）
 org/spongepowered/asm/mixin/injection/code/Injector$InjectorData	ours	spi-interface	shim-island	内部类，随外层 org/spongepowered/asm/mixin/injection/code/Injector 一起判（org/spongepowered/asm/mixin/injection/code/Injector（上游内部引用 18 处；产品 0 处））
 org/spongepowered/asm/mixin/injection/invoke/arg/Args	ours	annotation-api	prod-descriptor	dev/unimute/inject/arg/ArgPointResolver.java:38
