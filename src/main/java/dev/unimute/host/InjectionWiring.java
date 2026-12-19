@@ -201,6 +201,8 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.InGameHudHook",
             "dev.unimute.host.builtin.ClientTickHook",
             "dev.unimute.host.builtin.LivingTickHook",
+            "dev.unimute.host.builtin.PlayerCloneHook",
+            "dev.unimute.host.builtin.StartEntityTrackingHook",
             "dev.unimute.host.builtin.CropGrowHook",
             "dev.unimute.host.builtin.StemGrowHook",
             "dev.unimute.host.builtin.NetherWartGrowHook",
