@@ -35,7 +35,29 @@ JUnit 5 手搭 runner 复现，逐条判法如下。
   `LibrarySetAttributionTest`、`ReloadListenerMergeTest`、`RefusalsCoverageAttributionTest`、`AttributionTableTest`、
   `CodeLabelCoverageTest`、`CodeTableReconciliationTest`、`DashboardBucketThreeWayTest`、
   `MixinRequiredTargetAttributionTest`：**111 条全绿**。
-- 本机不跑 gradle；编译校验用 `javac`（1214 个主源文件 + 899 个测试文件，0 error），测试用 JUnit 5 Launcher 直接跑。
+- 本机不跑 gradle；编译校验用 `javac`（1219 个主源文件 + 900 个测试文件，0 error），测试用 JUnit 5 Launcher 直接跑。
+- 全量：**3639 条 / 3564 通过 / 56 失败 / 1 跳过**。56 条里没有一条落在这十条的邻域，逐类核对过：
+  真实语料未落盘（`CORPUS_ABSENT`）、`build/mojang-inputs/**` 未取（`fetch-mojang-inputs.sh` 的产物）、
+  `ContractShippingTest` 三条要 classpath 上有 `contracts/clauses.json`（手搭 runner 的 classpath 没挂
+  `src/main/resources`）、`build/version-stamp`（gradle 才产）等——都是本机环境的缺席，不是代码回归。
+  同一棵树上改前 58 红、改后 56 红，差额正是这十条里的两条记账红。
+
+## PR 上暴露出来的下一条红（不属于这十条，需另派）
+
+`#1186` 的 CI 第一次跑到 `Smoke: the bundled loader judges a real artifact set` 这一步（此前各分支都死在
+测试步骤，走不到这里），它红在：
+
+```
+ERROR 加载器自身崩溃: [INTERNAL_DEFECT] …
+崩在=dev.unimute.host.patch.ForgePatchMembers.validateProvenance(ForgePatchMembers.java:515)
+原因=PATCH_PROVENANCE_MISMATCH: donor provenance 与本版判据不符：
+     generator.class.sha256 expected=c195f3e9… actual=a2145c8b…
+```
+
+同一份源码、三套工具链三个指纹（本机 21 上 `33a02db5…`、CI 上 `c195f3e9…`、资产里记的 `a2145c8b…`），
+说明 `ForgePatchDonorMain#generatorFingerprint()` 取的「生成器身份」**随编译器变**——它只剥了
+SourceFile 与行号表。后果不是指纹过期，是这条判据在任何第二套工具链上都不可能满足。
+处置超出本线（`host/patch/**` + `libs/patch-donors/**` + `scripts/mojang-inputs.tsv`），已单独报给主导者。
 
 ## 冻结
 
