@@ -55,7 +55,7 @@ public final class RefusalCodesExport {
     /** 表头说明：IDE 侧靠它判断这份文件的翻译从哪来、边界在哪。 */
     static final String NOTE =
             "由 Refusals / CapabilityGapCodes / HostCodes / LedgerCodes 四张单一来源生成；翻译取 zh_hint，"
-            + "不许在别处另写一套。kind 分四族：refusal（拒绝/缺陷/冲突/环境）、gap（能力缺口，我方债）、"
+            + "不许在别处另写一套。kind 分四族：refusal（拒绝/缺陷/冲突/环境）、gap（能力缺口，加载器侧的债）、"
             + "crash（加载器崩溃/运行期自报，归因写在 detail）、ledger（注入台账码，不参与判决）。"
             + "拒绝/缺口两族来自 CodeLabels，带 category / clause / zh_hint；崩溃码来自 HostCodes，"
             + "带 zh_hint 与 detail；台账码来自 LedgerCodes，说明写在 detail 里、没有归属方与条款。"

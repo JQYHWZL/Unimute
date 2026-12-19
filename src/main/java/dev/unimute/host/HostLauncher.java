@@ -939,8 +939,8 @@ public final class HostLauncher {
             return List.of();
         }
         String consequence = "能力数据不落盘：世界保存并重载后，挂在物品/方块实体上的能力全部消失"
-                + "（我们没有 serializeCaps/deserializeCaps 的调用点，也没有写出点）。"
-                + "这不是上游存档格式兼容问题，是我们没实现；"
+                + "（加载器没有 serializeCaps/deserializeCaps 的调用点，也没有写出点）。"
+                + "这不是上游存档格式兼容问题，是加载器没实现；"
                 + "附带一句：载入已有 Forge 存档同样读不回。";
         if (affectedModIds.isEmpty()) {
             return List.of(new HostRunner.Gap(

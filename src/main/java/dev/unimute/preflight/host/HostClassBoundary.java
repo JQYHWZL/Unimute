@@ -69,7 +69,7 @@ public final class HostClassBoundary {
         Objects.requireNonNull(typeName, "typeName");
         String dotted = typeName.replace('/', '.');
         if (dotted.isBlank()) {
-            throw new IllegalArgumentException("类型名为空：空串不是「没有这个类」，是我们算错了归属");
+            throw new IllegalArgumentException("类型名为空：空串不是「没有这个类」，是加载器算错了归属");
         }
         if (host.facts(dotted).isPresent()) {
             return Origin.HOST;
@@ -97,7 +97,7 @@ public final class HostClassBoundary {
         Objects.requireNonNull(typeName, "typeName");
         String dotted = typeName.replace('/', '.');
         if (dotted.isBlank()) {
-            throw new IllegalArgumentException("类型名为空：空串不是「没有这个类」，是我们算错了归属");
+            throw new IllegalArgumentException("类型名为空：空串不是「没有这个类」，是加载器算错了归属");
         }
         if (index.facts(dotted).isPresent()) {
             return Kind.RESOLVED;

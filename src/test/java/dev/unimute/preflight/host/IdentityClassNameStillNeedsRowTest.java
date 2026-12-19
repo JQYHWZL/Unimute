@@ -85,7 +85,7 @@ class IdentityClassNameStillNeedsRowTest {
         assertTrue(resolution instanceof HostNameMappings.ClassResolution.Absent, resolution.toString());
         String reason = ((HostNameMappings.ClassResolution.Absent) resolution).reason();
         assertTrue(reason.contains("com/example/NotInTable"), reason);
-        assertTrue(reason.contains("我们没生成这一行"), reason);
+        assertTrue(reason.contains("加载器没生成这一行"), reason);
         assertTrue(reason.contains("namespace=intermediary"), reason);
     }
 

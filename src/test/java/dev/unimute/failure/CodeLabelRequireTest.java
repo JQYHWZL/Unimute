@@ -102,7 +102,7 @@ class CodeLabelRequireTest {
         CodeLabels.Label label = CodeLabels.require(Refusals.DEPENDENCY_UNRESOLVABLE, SINGLE_MOD);
         assertTrue(label.owner().isEmpty(), "这一档按定义算不出归属");
         assertTrue(
-                label.fix().contains("算我们这边") && label.fix().contains("算模组那边"),
+                label.fix().contains("算加载器侧") && label.fix().contains("算模组那边"),
                 "空 owner 不校验，但文案必须自己把两档写出来，否则玩家不知道这一条算谁的: " + label.fix());
         assertTrue(
                 label.fix().contains("DependencyGraph.java:626") && label.fix().contains("DependencyGraph.java:651"),
@@ -166,7 +166,7 @@ class CodeLabelRequireTest {
         CodeLabels.Label label = CodeLabels.require(Refusals.DEPENDENCY_UNRESOLVABLE);
         assertEquals(label.player(), placement.sentence(), "人话必须仍是本表那一句");
         assertTrue(
-                placement.fix().endsWith("两档：素材不全=我方债、六档真落空=模组"),
+                placement.fix().endsWith("两档：素材不全=加载器侧缺口、六档真落空=模组"),
                 "指路末尾必须把两档原样写给读者: " + placement.fix());
         assertEquals(label.clause(), placement.clause());
 

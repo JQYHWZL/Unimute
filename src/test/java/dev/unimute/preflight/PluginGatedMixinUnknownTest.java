@@ -76,7 +76,7 @@ class PluginGatedMixinUnknownTest {
                 entry.contains("code=" + LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN),
                 "台账行必须带码: " + entry);
         assertEquals(
-                "该 mixin 的应用由配置 plugin 在运行期决定，静态判不了：记我们没看清，不记成做了、也不记成没做",
+                "该 mixin 的应用由配置 plugin 在运行期决定，静态判不了：记加载器没看清，不记成做了、也不记成没做",
                 LedgerCodes.describe(LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN).orElseThrow(),
                 "码必须已在台账码族登记（登记一个码就要有产出点，反之亦然）");
     }

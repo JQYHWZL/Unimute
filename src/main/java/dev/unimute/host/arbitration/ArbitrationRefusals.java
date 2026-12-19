@@ -78,7 +78,7 @@ public final class ArbitrationRefusals {
                     + " modIds=" + String.join(",", side.modIds())
                     + " artifacts=" + String.join(",", side.artifacts()));
         }
-        String detail = "领域 " + finding.subject() + " 上两份权威实现同时在用，而我们不能桥接它们："
+        String detail = "领域 " + finding.subject() + " 上两份权威实现同时在用，而加载器不能桥接它们："
                 + String.join(" | ", sides)
                 + "。冲突类一律不降级——显式拒绝并停在这里，被打包件见 " + String.join(" ",
                         new TreeSet<>(finding.sides().stream()

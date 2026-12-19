@@ -112,7 +112,7 @@ final class ProjectedTargetCoverage {
                                     + reference.target() + "）"
                                     + (verdict.equals("absent")
                                             ? "；索引在，这个名字不在"
-                                            : "；**不是**「原版没有」，是我们答不了")
+                                            : "；**不是**「原版没有」，是加载器答不了")
                                     + "。结局是记账并继续，--strict 下拒");
                 });
         return gaps;

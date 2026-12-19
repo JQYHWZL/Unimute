@@ -132,7 +132,7 @@ public final class Versions {
             root = JSON.readTree(Files.readString(file, StandardCharsets.UTF_8));
         } catch (IOException unreadable) {
             throw new IllegalStateException("契约版本表读不出来（" + file + "）：" + unreadable
-                    + "；这是我们的数据问题，不许回落默认号", unreadable);
+                    + "；这是加载器的数据问题，不许回落默认号", unreadable);
         }
         Map<String, String> identities = new LinkedHashMap<>();
         for (JsonNode identity : root.path("identities")) {

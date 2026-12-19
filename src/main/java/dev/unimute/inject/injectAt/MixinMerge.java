@@ -425,12 +425,12 @@ public final class MixinMerge {
             }
             if (key.indexOf('(') < 0 && isInterface(hostBytes)) {
                 return new Refused(TransformRejectionCode.MERGE_SHADOW_MEMBER_ABSENT,
-                        "我方归位无处落脚：注入点按成员声明者归位到接口 " + hostInternal
+                        "归位无处落脚（加载器侧）：注入点按成员声明者归位到接口 " + hostInternal
                                 + "（PUBLIC|INTERFACE|ABSTRACT），接口只有 static final 常量字段，"
                                 + "@Shadow 的实例字段 " + key + "（声明于 " + tree.declarerOf(key) + "，"
                                 + "合入方 " + mixin.name() + "）没有位置。"
                                 + "这不是模组把 @Shadow 挂错了地方——@Shadow 属于 @Mixin 指定的类，"
-                                + "是我们把注入连同成员一起挪到了只声明了方法的接口上。"
+                                + "是加载器把注入连同成员一起挪到了只声明了方法的接口上。"
                                 + "要修的是把「成员的家」与「方法改写落点」分开：前者永远是 @Mixin 指定的类，"
                                 + "后者才是声明该方法的类型。分开之前这类注入不落地");
             }
