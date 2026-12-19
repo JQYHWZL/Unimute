@@ -476,6 +476,35 @@ tasks.register('verifyShippedMapsTask') {
         verifyShippedMaps(project.tasks.named('jar', Jar).get().archiveFile.get().asFile)
     }
 }
+
+// 真正出货的那两只 jar 也要过**同一份判据**（`verifyShippedMaps`，不另写第二份）：
+//   `dist/unimute-boot-*.jar`            玩家机器上真正跑的那只（`scripts/entry-jar.sh` 打，README 的启动方式就用它）
+//   `build/loader-dist/unimute-loader.jar` 发布件里那只（`scripts/loader-dist.sh` 打，judge / 验收 / dist-release 都用它）
+// 两只都由 shell 脚本打包，不在这张任务图里，所以这个任务**只在打包之后**有意义：产物缺席即失败，
+// 不许把「没打包」与「打包了但表对不上」混成同一个绿。gradle 自己的 `jar` 照旧在 doLast 里自证，
+// 它也真的带表（3 份 `.tiny` + `manifest.json`），所以那处用的就是同一条判据，不是另一条。
+tasks.register('verifyShippedArtifacts') {
+    group = 'verification'
+    description = '核对真正出货的两只 jar（shaded entry jar / loader-dist）的映射表清单条数与逐份 sha256'
+    outputs.upToDateWhen { false }
+    doLast {
+        List<File> entryJars = fileTree('dist').matching { include 'unimute-boot-*.jar' }.files.toList().sort { it.name }
+        File distribution = file('build/loader-dist/unimute-loader.jar')
+        List<String> missing = []
+        if (entryJars.isEmpty()) {
+            missing << 'dist/unimute-boot-*.jar（scripts/entry-jar.sh）'
+        }
+        if (!distribution.isFile()) {
+            missing << 'build/loader-dist/unimute-loader.jar（scripts/loader-dist.sh）'
+        }
+        if (!missing.isEmpty()) {
+            throw new GradleException('成品 jar 缺席：这个任务只在打包之后才有东西可核——' + missing.join('；')
+                    + '。缺件不许当通过。')
+        }
+        entryJars.each { File jar -> verifyShippedMaps(jar) }
+        verifyShippedMaps(distribution)
+    }
+}
 // 构建戳：把「这一次构建是哪一份」在**构建期**写进资源，运行时只读它，不再各自去猜。
 //
 // 为什么要在构建期生成而不是运行时读 git：运行时根本没有仓库（发行件里没有 .git），
