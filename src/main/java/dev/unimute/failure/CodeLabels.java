@@ -1384,6 +1384,95 @@ public final class CodeLabels {
                 "模组在实体还没注册好时就用刷怪蛋去问实体类型，属于模组自身的问题；这件这次没有加载。",
                 "这一条是给作者看的：刷怪蛋要在注册完成之后再用，别在静态初始化里取实体类型。",
                 "CLS-001"));
+        // ---- 界面门面这一族（HostCodes.UI_*）：此前 17 个码全都没有标签，玩家面上一个字都没有。
+        // 一条界面缺口对玩家意味着「少了个什么」——按钮、列表的一栏、设置页、启动画面的状态字——
+        // 所以每条都写成「少了哪个东西、还能不能玩」，而不是一句「未知错误」。
+        // 归属一律 LOADER_DEBT：这些都是加载器自己的门面没建起来，玩家不需要做任何事。
+        register(map, new Label(
+                HostCodes.UI_BUTTON_BUILD_FAILED, Owner.LOADER_DEBT,
+                "标题画面上的模组按钮没能建起来，游戏可以继续，只是那扇入口打不开。",
+                "先照常进游戏；模组列表的内容仍写在游戏目录的报告文件里。模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_BUTTON_DIMENSIONS_UNRESOLVED, Owner.LOADER_DEBT,
+                "模组按钮的尺寸与位置算不出来，按钮可能错位或点不到，游戏可以继续。",
+                "把窗口换成别的分辨率再试一次。模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_SCREEN_UNRESOLVED, Owner.LOADER_DEBT,
+                "游戏起来了，但模组列表这一页没能建起来，看到的是游戏原本的那一页。",
+                "游戏可以继续玩；装了哪些模组、哪一项没生效，写在游戏目录的报告文件里。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_FIELD_UNKNOWN, Owner.LOADER_DEBT,
+                "模组列表里有一栏的内容读不懂，那一格会留空，其余照常显示。",
+                "模组作者无需改动；缺的是哪一栏见同名证据行。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_SEARCH_UNSUPPORTED, Owner.LOADER_DEBT,
+                "模组列表上方的搜索框能用，但筛选还没实现，输入之后列表不会变。",
+                "先用滚动查找需要的模组；模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_DETAIL_OVERFLOW, Owner.LOADER_DEBT,
+                "有一件模组的说明太长，列表里只显示了前面一段。",
+                "模组作者无需改动；完整说明在模组自己的文件里。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_LIST_OVERFLOW, Owner.LOADER_DEBT,
+                "装的模组太多，列表一页放不下，最后几件没有显示出来。",
+                "卸掉暂时不用的模组，或看游戏目录的报告文件里完整的那份清单。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_OPEN_FOLDER_UNAVAILABLE, Owner.LOADER_DEBT,
+                "模组列表上的「打开文件夹」按不动：这个系统上没有可用的打开方式。",
+                "按旁边给出的路径自己打开那个文件夹。模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_CONFIG_UNAVAILABLE, Owner.LOADER_DEBT,
+                "这件模组自带的设置界面打不开，游戏可以继续，只是它那一页设置这次改不了。",
+                "模组作者无需改动；等维护者接上设置界面。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_ARBITRATION_SUMMARY_UNREADABLE, Owner.LOADER_DEBT,
+                "启动前那份「这次装了什么、有没有冲突」的说明没能读出来。",
+                "游戏仍可继续；那份说明文件在游戏目录里，可以自己打开看。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_ARBITRATION_SUMMARY_EMPTY, Owner.LOADER_DEBT,
+                "启动前的冲突说明写出来了，但是空的。",
+                "多半是这次没有发现冲突；若确实撞了车，请把这一行连同报告一起反馈。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_LOAD_REPORT_UNAVAILABLE, Owner.LOADER_DEBT,
+                "这次的加载报告没能生成，界面里那份「本次启动说明」会是空的。",
+                "重启一次再试；若仍是空的，请把这一行连同日志一起反馈。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_LOAD_REPORT_UNREADABLE, Owner.LOADER_DEBT,
+                "加载报告的文件在，但读不出来（内容损坏、权限或文件被改动）。",
+                "重启一次让报告重写；若仍读不出，请把那一份文件一起反馈。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_EARLY_TEXT_NOT_ASCII, Owner.LOADER_DEBT,
+                "启动最早那几屏的字里有非 ASCII 字符，那一屏可能显示成方块。",
+                "不影响进入游戏；模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_SPLASH_STATUS_FAILED, Owner.LOADER_DEBT,
+                "启动画面上的状态字没画出来，你会看到游戏原版那张画面。",
+                "不影响进入游戏；模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_SPLASH_VERSION_UNKNOWN, Owner.LOADER_DEBT,
+                "启动画面上游戏版本那一格没能写出来，会显示成一串占位字。",
+                "只影响这一行的显示；模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_LAUNCH_CHOICE_UNAVAILABLE, Owner.LOADER_DEBT,
+                "这次启动需要在一对互斥的模组里挑一个，但没有可用的选择界面。",
+                "在有界面的环境里启动一次完成选择，或手动把其中一个模组移出 mods 目录。",
+                "CLS-002"));
         return Collections.unmodifiableMap(map);
     }
 
