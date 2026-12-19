@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.441",
+  "frozenVersion" : "1.2.442",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 1 项、移除 0 项（变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java）；收敛批次重算冻结清单；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 contracts/frozen-files.json 与 docs/refusal-codes.json",
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java）；收缩批次重算冻结清单；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 contracts/frozen-files.json 与 docs/refusal-codes.json",
     "added" : [ ],
-    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（847a0929b08833ac9b1f46810d8710c58c5c56a046e9a9c0875e03db507b7f0a → d843520b970b703c41d75879206194c4fa8410ba94d8689acd0da16f730ffdf1）" ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（d843520b970b703c41d75879206194c4fa8410ba94d8689acd0da16f730ffdf1 → e6a5bc28583e40c617bd5c678217621768ab8449ed23bb31214e8e6ffa471ad9）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2118,6 +2118,11 @@
     "added" : [ ],
     "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（847a0929b08833ac9b1f46810d8710c58c5c56a046e9a9c0875e03db507b7f0a → d843520b970b703c41d75879206194c4fa8410ba94d8689acd0da16f730ffdf1）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java）；收缩批次重算冻结清单；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 contracts/frozen-files.json 与 docs/refusal-codes.json",
+    "added" : [ ],
+    "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（d843520b970b703c41d75879206194c4fa8410ba94d8689acd0da16f730ffdf1 → e6a5bc28583e40c617bd5c678217621768ab8449ed23bb31214e8e6ffa471ad9）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2604,6 +2609,7 @@
     "src/test/java/dev/unimute/host/T1TailsProductionTest.java" : [ "archiveWithTooManyEntriesIsRefusedThroughTheProductionEntry", "assertRefusal", "assertTallyField", "compressionBombIsRefusedThroughTheProductionEntry", "defaultRequireCountAboveOneIsRefusedWhenTheMatchCountFallsShort", "defaultRequireZeroAloneLetsAMissingTargetBeSkipped", "detailOf", "escapingEntryPathIsRefusedThroughTheProductionEntry", "fabricDefaultRequireIsCarriedBesideAnExplicitRequired", "injectionLine", "malformedSelectorRefusalCarriesNoExceptionClassName", "metadataRootThatIsAnArrayIsRefusedWithTheShapeCode", "minimalMixinConfig", "neoForgeDefaultRequireIsCarriedBesideAnExplicitRequired", "overlongRefusalDetailIsTruncatedWithTheByteCount", "oversizedEntryIsRefusedThroughTheProductionEntry", "paddedOneMebibyteDescriptionPasses", "refusalLine", "tallyLine", "unreadableZipContainerIsRefusedWithTheUnreadableCode", "verboseMixinConfigKeyIsIgnoredInsteadOfRefused", "write", "writeFabricMetadata" ],
     "src/test/java/dev/unimute/host/TallyByCodeProductionPathTest.java" : [ "cleanPlannedRunSaysZeroInsteadOfSayingNothing", "codeLine", "codeOfRefusalLine", "refusalPathPrintsEachRefusalCodeWithItsCount" ],
     "src/test/java/dev/unimute/host/TargetNamespaceFlagTest.java" : [ "aTargetNamespaceFromTheTableColumnInstallsTheProjection", "anUnknownTargetNamespaceIsRefusedWithTheCode", "mojmapEntryConflictsWithADifferentExplicitTargetNamespace", "theDefaultTargetNamespaceIsTheHostsOwnAndInstallsNoProjection", "theProguardEntryAndTheTinyColumnEntryAgree", "threeColumnTable", "tick", "twoColumnTable" ],
+    "src/test/java/dev/unimute/host/TestStubsMustNotShadowTheVanillaJarTest.java" : [ "acceptedStubsStillExistSoTheListCannotRot", "assertNonEmptyWhenListed", "noTestStubShadowsAClassTheRuntimeJarAlsoProvides", "theRuleIsWrittenInUtf8" ],
     "src/test/java/dev/unimute/host/TraceInvalidMarkerTest.java" : [ "crashLineCarriesBothTheCrashCodeAndTheEventMarker", "itCannotEnterRefusalStatisticsAtAll", "itIsNotRegisteredAnywhereARefusalCodeWouldBe" ],
     "src/test/java/dev/unimute/host/TraceSelfConsistencyTest.java" : [ "aSelfConsistentTracePassesThrough", "aSelfContradictingTraceCrashesAsAnInternalDefect" ],
     "src/test/java/dev/unimute/host/TraceValidatorTest.java" : [ "cleanTraceHasNoProblems", "clearedTicksAreRejected", "duplicateTickNumberIsRejected", "refusalTraceMustStopWhereTheDecisionWasMade", "reversedRegistryIsRejected", "skippedTickNumberIsRejected", "swappedEventsAreRejected", "tamperedDispatchSubjectBreaksTheTickDigest", "truncatedPhaseSequenceIsRejected" ],
@@ -2961,7 +2967,6 @@
     "src/test/java/dev/unimute/testsupport/forge/PatchouliEntrypoint.java" : [ ],
     "src/test/java/dev/unimute/ui/PlayerFacingCopyVoiceTest.java" : [ "developerLog", "everyProductLiteralSpeaksInThirdPerson", "lineOf", "methodBody", "playerFacingSurfacesSpeakInThirdPerson", "printGaveUp", "printPlanned", "requireSelfConsistentTrace", "theCheckerCatchesFirstPersonInBothLanguages", "theCodeTableGateCatchesFirstPerson", "theCommittedCodeTableSpeaksInThirdPerson", "theMethodSliceOnlyCoversTheSummaryMethods", "theRepoWideGateCatchesCopyButNotIdentifiers" ],
     "src/test/java/net/minecraft/class_2248.java" : [ ],
-    "src/test/java/net/minecraft/class_2350.java" : [ ],
     "src/test/java/net/minecraft/class_2487.java" : [ ],
     "src/test/java/net/minecraft/class_2689.java" : [ ],
     "src/test/java/net/minecraft/class_2769.java" : [ "method_11899", "method_11901" ],
@@ -3340,7 +3345,7 @@
     "sha256" : "a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java",
-    "sha256" : "d843520b970b703c41d75879206194c4fa8410ba94d8689acd0da16f730ffdf1"
+    "sha256" : "e6a5bc28583e40c617bd5c678217621768ab8449ed23bb31214e8e6ffa471ad9"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapOwnershipTest.java",
     "sha256" : "c758e93966b3b34bd0d3e66fff7ad50d1bf98fd8131319155f66a33e3dd1e47f"

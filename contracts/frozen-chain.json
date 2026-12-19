@@ -4584,5 +4584,17 @@
     "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项（变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java）；收敛批次重算冻结清单；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 contracts/frozen-files.json 与 docs/refusal-codes.json"
+  }, {
+    "seq" : 415,
+    "version" : "1.2.442",
+    "manifestSha256" : "4b3c5c47d9c0c27e56d08158223a69164f58226d1fc97406adbe65bc9e6e56d3",
+    "anchorSha256" : "fe166af3f797ed23b4625003428d85cd60d4149e520674fbf3f9a72a273a5275",
+    "previousEntrySha256" : "da3e53f43ad7bed581ffa9b7d86a46dea9ebf431ab91b12d0ba47aafa7fa5991",
+    "commit" : "b0fe5e63c4f0c34674707af2d1d3f371ab2acc84",
+    "parentCommit" : "6e7cab3f35b37ffb2a5813ce61d10562107f331e",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java）；收缩批次重算冻结清单；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 contracts/frozen-files.json 与 docs/refusal-codes.json"
   } ]
 }
