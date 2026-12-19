@@ -47,10 +47,6 @@ class RefusalTableAlignmentGuardTest {
      */
     private static final Map<String, String> OPEN = Map.ofEntries(
             Map.entry(
-                    "CRITICAL_DEPENDENCY_CONFLICT | REGISTERED_ONLY",
-                    "产出点是 L5 的领域账本（host/arbitration/DomainLedger）：两件制品各持一套权威实现时拒绝；"
-                            + "本笔禁改 host/**"),
-            Map.entry(
                     "MAPPING_NAMESPACE_COLUMN_ABSENT | REGISTERED_ONLY",
                     "产出点是 L5 的映射表读取（host/MappingNamespaces，代码里已留交接注释：码登记在 L1、产出在 L5）"),
             Map.entry(
