@@ -776,16 +776,26 @@ public final class InjectionEngine {
         }
 
         Map<String, byte[]> transformed = new TreeMap<>(carried);
+        // 一个类**一次**应用它全部的计划：计划期合并（InjectionMerge）与落点裁定（LandingArbitration）都在
+        // `transformClass` 内，它们的输入必须是「这个类上的全部计划」。按声明源拆成多次调用，等于把裁定
+        // 拆成「每次只有一家」——同一条 INVOKE 被第一家改写之后，第二家再来定位必然零匹配，于是
+        // 「两段相同代码合并」「两段不同代码冲突」这两类判据再也产不出来（台账上只剩
+        // AT_TARGET_ABSENT_IN_METHOD，看起来像模组写错了）。
+        //
+        // 校验也不在这里逐源做：下面有整套「先验原字节、再验输出字节」的流水（brokenInput / broken），
+        // 它会按证据把台账行改写成 INJECT_INPUT_BYTECODE_INVALID 或 INJECT_OUTPUT_BYTECODE_INVALID。
+        // 在这里抢先把一个「输出不过」的类从 transformed 里摘掉，会让输入校验看不到它的原字节，
+        // 于是「输入本来就栈不平」被改判成「我们改坏了字节」——那是把责任推给加载器。
         for (Map.Entry<String, List<InjectionPlan>> entry : injectPlansByClass.entrySet()) {
+            byte[] current = transformed.getOrDefault(entry.getKey(), hosts.get(entry.getKey()));
             ClassTransform outcome = transformClass(
-                    entry.getKey(), entry.getValue(),
-                    carried.getOrDefault(entry.getKey(), hosts.get(entry.getKey())),
+                    entry.getKey(), entry.getValue(), current,
                     handlers, mixinBytes, optionalMixins, hosts, targets.translation(), targets.types(),
                     defaultRequireOf, mergedPairs, mergedByArgs, landingChoices, landingSink, conform);
             ledger.addAll(outcome.ledger());
-            if (outcome.bytes() != null) {
-                transformed.put(entry.getKey(), outcome.bytes());
-            }
+            // 这一类的计划一条都没落成时 `bytes()` 为空——台账里已有逐条的 REFUSED/LOCATED 行说明原因，
+            // 字节保持原样。用 Optional 链表达「没有产出」，不写成 `if (bytes == null) continue;`。
+            Optional.ofNullable(outcome.bytes()).ifPresent(bytes -> transformed.put(entry.getKey(), bytes));
         }
 
         // 接口 Mixin / 只声明接口的 Mixin：它们不产生任何注入计划，但上游语义要求把混入类自己声明的父接口

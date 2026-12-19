@@ -335,9 +335,51 @@ final class ModByteProjection {
             dev.unimute.preflight.host.MemberLookup.Result.NotWalked notWalked) {
         System.out.println("mod-mappings.walk-miss owner=" + owner + " member=" + name + descriptor
                 + " reason=" + notWalked.reason() + " trail=" + notWalked.trail());
+        recordWalkMissGap(owner, name, descriptor, notWalked.reason());
+    }
+
+    /** 摘要里最多记这么多条 walk-miss：同一个模组会为几十个成员各走一次，逐次记会把玩家摘要淹掉。 */
+    static final int WALK_MISS_GAP_LIMIT = 20;
+
+    /** 已经记过缺口的成员：重复查询只留日志行，不再往摘要里加第二条。 */
+    private static final java.util.Set<String> walkMissGaps = new java.util.LinkedHashSet<>();
+
+    /** 超出上限之后是否已经记过那一条「还有更多」。 */
+    private static boolean walkMissOverflowRecorded;
+
+    /**
+     * 把一次 walk-miss 记进宿主门面缺口台账（玩家摘要里那三段）。
+     *
+     * <p>为什么要有上限与去重：这个入口按**成员**触发，一个模组的配置类会连着走几十次；不去重会把
+     * 「本次加载我们放弃了什么」那一节变成同一件事的复读，去重但不封顶则会把它变成几百行。
+     * 超出的部分只留日志行，并在摘要里记**一条**「还有更多」——数量不丢，噪音受控。
+     */
+    static void recordWalkMissGap(String owner, String name, String descriptor, String reason) {
+        String key = owner + "#" + name + descriptor;
+        if (!walkMissGaps.add(key)) {
+            return;
+        }
+        if (walkMissGaps.size() <= WALK_MISS_GAP_LIMIT) {
+            dev.unimute.host.HostBridge.recordGap(
+                    dev.unimute.failure.CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(),
+                    owner,
+                    "member=" + name + descriptor + " reason=" + reason,
+                    dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
+            return;
+        }
+        if (!walkMissOverflowRecorded) {
+            walkMissOverflowRecorded = true;
+            dev.unimute.host.HostBridge.recordGap(
+                    dev.unimute.failure.CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(),
+                    "（更多）",
+                    "walk-miss 超过 " + WALK_MISS_GAP_LIMIT + " 条，其余只留日志行 mod-mappings.walk-miss",
+                    dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
+        }
     }
 
     static void resetForTest() {
+        walkMissGaps.clear();
+        walkMissOverflowRecorded = false;
         installedTables = List.of();
         installedSpelling = null;
         installedSource = "none";
@@ -1165,6 +1207,81 @@ final class ModByteProjection {
         }
         String environment = System.getenv(SETTING_ENVIRONMENT);
         return environment == null ? "" : environment;
+    }
+
+    /**
+     * 启动期自证：**我打算读哪几张映射表、每张的绝对路径、在不在、多大、sha256**。
+     *
+     * <p>为什么要在装表之前单独打一行：真实事故是 `MOD_MAPPINGS_ABSENT`——命令行给的是**相对路径**
+     * （`libs\maps\mojmap-intermediary-a577a487.tiny`），而那次启动的 CWD 不是仓库根，于是「文件不存在」。
+     * 表其实一直在仓库里。原来这条只在 {@link #requireReadable} 里带出相对路径，读到的人无法区分
+     * 「表没打进来」与「我们站错了目录」。
+     *
+     * <p>所以这一行把三件事同时摊开：**原样的 setting、本次进程的 CWD、每条被解析成的绝对路径**。
+     * `relative=true` 就是这次事故的形态（有相对段），`exists=false` 是它的后果。
+     */
+    static List<String> mappingEvidence() {
+        String raw = setting();
+        List<String> lines = new ArrayList<>();
+        lines.add("mod-mappings evidence setting=" + (raw.isBlank() ? "<empty>" : raw)
+                + " cwd=" + Path.of("").toAbsolutePath());
+        if (raw.isBlank()) {
+            return lines;
+        }
+        for (String piece : raw.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) {
+            if (piece.isBlank()) {
+                continue;
+            }
+            Path parsed = Path.of(piece);
+            Path absolute = parsed.toAbsolutePath().normalize();
+            lines.add("mod-mappings evidence table=" + absolute
+                    + " relative=" + !parsed.isAbsolute()
+                    + " exists=" + Files.exists(absolute)
+                    + " bytes=" + sizeOrZero(absolute)
+                    + " sha256=" + shaOrMissing(absolute));
+        }
+        return lines;
+    }
+
+    /**
+     * 表的内容指纹：**文件不在**写 {@code missing}；**文件在但读不出来**带码抛出。
+     *
+     * <p>两种结局此前同形（都写 {@code missing}），于是「这张表没发」与「这张表发了但我读不动」
+     * 在证据行里长得一模一样——读的人会去查发布，而问题在我们这边。读失败一律抛：
+     * 那是一次真实的 I/O 故障，不该被降级成「算不出来」。
+     */
+    private static String shaOrMissing(Path path) {
+        return java.util.Optional.of(path)
+                .filter(Files::exists)
+                .map(ModByteProjection::sha256OrThrow)
+                .orElse("missing");
+    }
+
+    private static String sha256OrThrow(Path path) {
+        try {
+            return dev.unimute.cache.CacheKey.sha256Hex(Files.readAllBytes(path));
+        } catch (IOException unreadable) {
+            throw new java.io.UncheckedIOException(
+                    "表存在但读不出来（" + path.getFileName() + "）：缺席与失败是两件事，这条不降级成 missing",
+                    unreadable);
+        }
+    }
+
+    /** 表的大小：文件不在写 0（证据行里的「没有」），文件在但读不出来同样带码抛出。 */
+    private static long sizeOrZero(Path path) {
+        return java.util.Optional.of(path)
+                .filter(Files::exists)
+                .map(ModByteProjection::sizeOrThrow)
+                .orElse(0L);
+    }
+
+    private static long sizeOrThrow(Path path) {
+        try {
+            return Files.size(path);
+        } catch (IOException unreadable) {
+            throw new java.io.UncheckedIOException(
+                    "表存在但读不出大小（" + path.getFileName() + "）：缺席与失败是两件事", unreadable);
+        }
     }
 
     private static void requireReadable(Path path) {
