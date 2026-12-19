@@ -361,7 +361,16 @@ jobs:
           unzip -p "$universal" META-INF/accesstransformer.cfg > build/at-patched/accesstransformer.cfg
           # 原版侧半：同一份 jar 自比对。自比对下补丁面为 0 是预期，这一步要的是 `at-lines` 这个数——
           # 它掉到 0 就说明原版侧整片解析失败，下游所有「目标不存在」的结论会一起失真。
-          UNIMUTE_CLASSES=build/classes/java/main bash scripts/at-patched-ledger.sh             --version 1.21.1             --vanilla "$vanilla"             --patched "$vanilla"             --cfg build/at-patched/accesstransformer.cfg             --table libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny             --out build/at-patched-ledger
+          # classpath 走 Gradle 的 runtimeClasspath，不要手拼 `build/classes/java/main`：
+          # 这个工具读字节要用 asm、读清单要 jackson，只给 classes 目录会
+          # `NoClassDefFoundError: org/objectweb/asm/ClassVisitor`（exit=3，从没出过数）。
+          # 而脚本里拼 DEPS 用的是 `;`（Windows 分隔符），在 Linux runner 上照样断——
+          # 所以整条 classpath 由 printRuntimeClasspath 给出，它本来就含我们的 classes，DEPS 留空。
+          cp=$(./gradlew --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m" \
+            -q printRuntimeClasspath 2>/dev/null | tail -1)
+          [ -n "$cp" ] || { echo "AT_PATCHED_LEDGER_FAILED kind=classpath-empty"; exit 1; }
+          UNIMUTE_CLASSES="$cp" bash scripts/at-patched-ledger.sh             --version 1.21.1             --vanilla "$vanilla"             --patched "$vanilla"             --cfg build/at-patched/accesstransformer.cfg             --table libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny             --out build/at-patched-ledger
           surface=$(ls -t build/at-patched-ledger/at-surface-1.21.1-*.tsv | head -1)
           at_lines=$(awk -F'	' 'NR>1 && $1 ~ /^AT_/ {count++} END {print count+0}' "$surface")
           echo "patched-member claim count: vanilla-side at-lines=$at_lines surface=$surface"
