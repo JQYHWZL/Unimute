@@ -41,7 +41,18 @@ Unimute 是一款独立实现的 Minecraft 模组加载器。它不去启动 Fab
 
 版本表的账：`libs/version-tables/manifest.json` 登记 54 条，磁盘上只有 3 张（`1.20.1`、`1.21.1`、`26.3-snapshot-2`，都是 mojmap），其余 51 条带 `absent` 键写明「未随仓」。7 个早期版本（1.13–1.14.3）只有混淆名，`member.judgeable=false`，成员级不可判——Mojang 官方映射从 1.14.4 才开始提供，所以这不是缺活，是那一代根本没有可比的名字。
 
-**一处现状不一致，改法归 `主`（`contracts/**` 只有他能改）：** `version-identity.json` 的 `versionLines` 只登记了 1.21.1 一行，`knownVersions` 只写了 `1.20.1` 与 `26.1`；而磁盘上多了一张 26.3-snapshot-2 的表，26.1 自己反而没有表。三个数（登记了哪些已知版本、哪几版有表、哪几版能服务）今天不是一一对应的。
+三个数今天是对齐的：`knownVersions` 记 `1.20.1`、`1.21.1`、`26.1`、`26.3-snapshot-2` 四个号，`minecraftVersions` 也是这四行，`versionLines` 两行（1.21.1 与 26.3-snapshot-2），磁盘上的表正是 1.20.1 / 1.21.1 / 26.3-snapshot-2 三张。**26.1 是唯一一个「登记了、但没有表」的版本**，它那一行按 `clientMappings=absent`、`remap=identity` 写成占位，依据栏写的是「依据为空」而不是编一个来源——「知道它长什么样」和「有它的字节」在数据里是两个值。
+
+## 判定只按宿主形状与证据，不按模组身份
+
+这是本项目的一条红线，落地成独立契约条款（`contracts/clauses.json` 的 `CLS-033`），由构建期规则 **SC011** 强制：
+
+- 产品匹配路径里出现语料中的模组 id 或模组名、并据此改变判定，**构建期直接失败**。匹配位置包括 `==`/`!=`、`equals`/`contains`/`get` 一族、`Set`/`Map` 形态的名单、`switch` 的 `case` 标签。消息文案、日志、javadoc 里写某个模组叫什么不算缺陷——说得出名字不等于据此改变判定。
+- 理由写在那条条款里：判据一旦变成「我认得这个名字」，就会从「字节呈现出什么」滑到「作者记得哪些模组」，而记得的与没记得的之间没有可审计的边界。没记得的难啃制品会被静默当成正常件，或者反过来被当成缺陷——后一种会把加载器的债洗成模组的问题。
+- **确需按身份分支的事实只有一种合法形态**：写进带来源指纹的数据表 `dev/unimute/plan/ModIdentityBranch`。每个条目必须同时给发布制品的 `sha256` 与一条可独立复核的字节证据（哪个描述符的哪个键、或哪个类的哪条注解落在宿主哪个类上），缺一项 SC011 与构造器都拒。今天这张表有 5 条（sodium、iris、embeddium、rubidium、oculus），都是「替换了渲染管线」这类没有宿主形状可判的事实。
+- **这条规则不开第二条豁免通道**：`@ExplicitAbstain` 对 SC011 无效。身份分支要么有证据、要么没有，弃权标注本身不是证据。
+
+代价照实说：这张表是 `coverage=known-only`，摘要里固定带这一行——名单之外的渲染管线替换者不会被认出来，它们的注入按普通宿主形状去解，解不动就如实记缺口。
 
 ## 能力：三档分开写
 
@@ -57,7 +68,7 @@ Unimute 是一款独立实现的 Minecraft 模组加载器。它不去启动 Fab
 
 | P0 | 今天的样子 | 档 |
 | --- | --- | --- |
-| 重复注册检测 | 判据在 `plan/PlanUniqueness`，生产没有注册项事实源，所以台账第一行固定写 `uniqueness.facts=0 state=not-collected sites=…`——不判就说不判，不当通过 | 如实降级 |
+| 重复注册检测 | 拆成两段：**计划期**解不出 `registryKey#id`（注册项标识符在类文件里是运行期值），这一行照实写 `uniqueness.facts=0 state=not-collected units=… sites=…` 并注明「判决读数在启动摘要里」；**判决**挪到入口点之后，由 `host/RegistrationUniqueness` 把「落地前声称的注册项」与「运行期读回的实际差集」合起来判一次，重名走 `REGISTRY_DUPLICATE` 并点名两侧完整 id | 已实现（判决路径）；真启动时的 `state=collected` 读数未取到 |
 | 装载顺序第 1 档 | `host/LoadOrderFacts` 回答「是否注册进原版注册表 / 是否覆盖原版数据」，摘要出 `load-order tier1 artifacts=… yes=… no=… unknown=…`；`unknown` 能被数出来 | 已实现 |
 | 注入返回值强转 | `inject/injectAt/ReturnConversion` 是唯一判据，参数改写与 `@Redirect` 两处共用：同型不写指令，宽化补转换，引用型补 `CHECKCAST` | 已实现 |
 | 映射表随发行包 | `build.gradle`：写指纹清单 `META-INF/unimute-maps.properties`、把表放进 `META-INF/unimute/maps/`，再由 `verifyShippedMaps` 这一份判据核条数与逐份 sha256——`jar` 收尾核一次，`verifyShippedArtifacts` 对真正出货的三只产物（`build/libs`、`build/loader-dist`、`dist/unimute-boot-*.jar`）再核一次，不一致直接 fail；读数打在 `JAR_MAPS_COUNTS` 一行里 | 已实现（`build/libs/*.jar` 上复算未取到） |
@@ -77,6 +88,7 @@ Unimute 是一款独立实现的 Minecraft 模组加载器。它不去启动 Fab
 - **模组入口点执行未证明。** 发行件日志里只有 `entrypoints deferred pending=1`，没有 `entrypoint reached`。
 - **注入生效性没有运行证据。** 五类原版注解（`@Inject` / `@Redirect` / `@ModifyArg` / `@ModifyVariable` / `@Overwrite`）的解析与落点生成在 `inject/**`，「字节码真的被改写并在游戏里生效」还没有实测结论。`@ModifyArgs` 与 MixinExtras 注入族仍按能力缺口记账，码见 `docs/known-gaps.md`。
 - **渲染组（Sodium / Iris / Embeddium / Oculus）、机械动力（Create）、车万女仆都没有在游戏里单独跑过。** 它们在判决面上各有结果（见下一节），那是「能不能装载」，不是「跑起来崩不崩」。
+- **注入面三处接线缺口（已定位，修复项，未完成）。** 跨模组落点（A 制品的注入落在 B 制品声明的宿主类上）、Mixin plugin 的否定判定（config 里的 `plugin` 读得进来，plugin 说「这份配置别用」没有接到装载决定）、优先级的三种写法（`@Mixin(priority=)`、config 的 `priority`、config 的 `mixinPriority` 都进得了排序键，排序没有用于装配顺序）。这三处此前的结局是同一个坏形状：**台账记了「已应用」，字节却没有装上**——账上说生效、运行期没有，是最坏的一种假绿。修完之前，注入相关的「已应用」读数都不能单独当生效证据。
 - **垫片面远没有补齐。** 逐类核过上游 API 面 4615 个类，我们有 1098 个，缺 3517；成员级缺口 1480 条（其中 930 条待补），另有 246 条「上游没有、我们多给」的公开成员（其中 89 条未处置）。运行期摘要能报 `shim.face.classes=… state=present` 与 `shim.coverage covered=P/T`（点名缺哪个成员），但覆盖面本身是这个小头。
 - **资源包监听器（服务端）没有派发点。** 见上。
 
@@ -84,7 +96,7 @@ Unimute 是一款独立实现的 Minecraft 模组加载器。它不去启动 Fab
 
 - 按运行期检测到的客户端版本选档案（今天产品路径上只有 1.20.1 一份档案）；1.21.1 要先补 Fabric 那一路的 intermediary 表、自己的 AT/补丁面，再谈产物。
 - 26.x 只登记了「知道它长什么样」（26.1 起客户端不再混淆，用 `remap=identity` 表达成普通档案），没有垫片、没有索引、没有任何制品。答一个还没实现的版本，比答「不支持」更糟，所以这一档不进任何求值。
-- 把注册项事实源接上（运行期读回或索引期对照表），让 `planUniqueness` 那一档在生产路径真的判过一次。
+- 在真实启动里取到 `uniqueness.facts=<n> state=collected` 那一行。判决路径已经在（见上面 P0 表），缺的是一次有真实制品的启动读数。
 
 **不给日期承诺。** 上面每一条的消解条件都写在 `docs/known-gaps.md` 的对应 G 条目里。
 
@@ -109,9 +121,58 @@ ACCEPTANCE_BATCH group=all total=45 PLAN_OK=4 PLAN_PARTIAL=25 REFUSED_OURS=1 REF
 
 那 15 件依赖缺失不是缺陷，是这批语料的选择：它们声明的配套件（create、fabric-api、balm……）不在同一个加载集合里，按口径属「不正常依赖」，算**非我方问题**。所以按本项目的通过率定义折算是 `(4 + 15) / 45 ≈ 42%`——**这个折算数 CI 不打印，是本文按口径算的**；CI 只给上面那五个类别。折算数与 `plan_ok_rate=0.0889` 不是一回事，后者只描述计划阶段。
 
-另外 1 件（c2me）装载时记了一条冲突：`MIXIN_SLOT_EXCLUSIVE_CONFLICT`，两个单元争同一个注入槽位，判决是「带缺口装载」而不是拒绝。按「冲突类显式拒绝并停止」的口径，这条本该拒绝——今天的事实是它记了账却没拒，正在定。
+另有 1 件（c2me）在那一发里记了冲突（`MIXIN_SLOT_EXCLUSIVE_CONFLICT`：同一件制品的两条 `@Overwrite` 撞同一个槽）却仍判「带缺口装载」。这条已经改了：预检对「同一制品内两条整段替换抢同一个插槽」当场拒绝，理由写清「后一条会把前一条的实现整段丢掉，同一件里无法按顺序叠加」，并且要求该制品单独存在时预检能过（证明冲突只在两条同时在场时成立）。上面那张表是改之前的读数，下一发 CI 会反映。
 
 **「缺口是债」在本文里的表述只有一种：** 能力缺口（我们还没实现的注解、声明、配置键）是加载器的债，不是免责。`gaps>0` 的制品在报表里单列一栏，那一栏的目标是**归零**，不是「可接受」；只有四类算非加载器问题——模组冲突、模组重名、重复模组、不正常依赖，而且每一条都要写出「哪个制品、和谁冲突、冲突的 id 或依赖是什么」。冲突类问题一律显式拒绝并停止，不做「先到者胜」或软化降级。
+
+## 归因：三桶、主仪表与三条反虚低判据
+
+跑批产物逐件带一个归因桶，`LoaderMain` 逐件印 `attrib=<我方债|模组缺陷|冲突|none>`，末尾一行 `attrib-summary … our_debt_ratio=`。折法只写一处（`failure/DashboardBucket`）：
+
+| 记账桶 | 仪表三桶 |
+| --- | --- |
+| 能力缺口 / 加载器自缺陷（做错了） / 加载器缺陷（不变量被破坏） / 环境 | **我方债** |
+| 模组缺陷 | 模组缺陷 |
+| 模组冲突 | 冲突 |
+
+**主仪表是「我方债拒绝率」，看的是它随语料变难怎么走，不是它越小越好。** 换掉旧仪表的原因是它能被刷：项目的策略是「不支持就带码拒绝」，任何一件难啃的模组只要被拒掉就不再出现在通过率里；如果它的拒绝还能被记成「模组缺陷」，仪表就会随着语料变难而**变好**。三条判据把这条路堵死：
+
+1. **证据不足一律算我们的**：残余归因的默认档是我方债，所以「说不清是谁的问题」不会变成「模组的问题」；
+2. **缺口优先**：一件制品只要带缺口（`gaps>0`）就是我方债，哪怕它同时被一条模组缺陷拒绝——两笔账都在，仪表只数「这一件里有没有我们的债」；
+3. **两张表打架也算我们的**：同一个码，产出点算出的归属与码表统计桶折成三桶后不一致时，一律落我方债并记 `disagreements`（不许挑对我们有利的那一行）。
+
+统计口径：按**件**计数（不是拒绝条数，一件背五条拒绝也不能顶五件）；分母是**全部已判决件**（含干净通过）；没有判决行的件不进分母——「没跑起来」既不是通过、也不是任何一桶。分母为 0 时写「未取到」，不写 0.0。
+
+一条命令从产物算三桶件数与占比：
+
+```bash
+python tools/batchload/buckets.py <产物文件>          # 人读
+python tools/batchload/buckets.py --json <产物文件>   # 机器读
+```
+
+这个脚本只计件、不重判归属：产物缺 `attrib=` 字段记「未取到」（退出码 3）、被拒或带缺口却写着 `attrib=none`（4）、产物自述与实算不一致（5）——三种都是拒绝出数，不猜 0。
+
+**身份特例条数降为副仪表。** 「产品里有多少条按模组身份分支的条目」只数 `ModIdentityBranch` 那张表的行数，它是可见性指标，不是主仪表：它可被「把难件全拒掉」刷低——拒掉的件根本走不到身份判定，特例条数自然不涨，而主仪表会同时恶化。所以两条并读，任一条单独下降都不算好转。
+
+## 覆盖率：无条件分母、门槛，与今天的读数
+
+任何比例都按同一个形状给：**分子是命中条数，分母是这一批全部引用条数（无条件），并写明门槛**；解析失败**计入未解析那一侧**，既不算命中，也不当成「目标不存在」。
+
+映射命中（成员引用能不能落到宿主成员上）今天的读数：
+
+| 项 | 值 |
+| --- | --- |
+| 命中的成员引用 | 6696 条 |
+| 有宿主映射可比的引用 | 6842 条（命中率 **97.87%**） |
+| 逐件满命中的制品 | 42 件有 refmap 引用的制品里 23 件 |
+| refmap 引用总数 | 7604 条 |
+| 没有 refmap 的制品 | 4 件（其余的在嵌套包里） |
+
+这张表里的两个「件数」口径不同：一个按「有 refmap 引用的制品」，一个按「制品里有没有 refmap 文件」，所以不加总、也不互相校验。
+
+门槛写在同一张表旁边，不做「看起来不错」的隐式判断：命中率的分母只收**有宿主映射可比**的引用，不含拿不到表的那些；拿不到表的引用单列在「未解析」一栏，不与命中混算。这一栏的数是本条线的读数，本机没有能重算它的命令（要跑一次带注入面的装载），取法记在 [`docs/current-state-sources.md`](docs/current-state-sources.md)。
+
+**关于「能不能全部解析」这类上限判断，本文只写一句：当前样本内未发现不可解项。** 不写「全部可解」——检测器今天还没覆盖三处：`invokedynamic` 的引导参数、`lambda`/匿名类的合成方法、泛型桥接方法。这三处的引用即使指向真实成员，也不会被当命中计数，所以「样本内没发现不可解」不等于「没有不可解的」。
 
 ## 健壮性：45 个玩家意外场景
 
@@ -161,7 +222,9 @@ git -c url."ssh://git@github.com/".insteadOf="https://github.com/" push
 
 **怎么读今天的 CI。** 只认 `main` 最近一次运行，不看历史。红的读法：`compileJava compileTestJava staticCheck` 失败即挡路；静态检查的豁免只有两类——带条款与理由的 `@ExplicitAbstain`，以及 [`src/main/java/dev/unimute/check/RuleScanner.java`](src/main/java/dev/unimute/check/RuleScanner.java) 对上游包名前缀垫片（`org/spongepowered/`、`net/fabricmc/`、`net/minecraftforge/`、`org/apache/logging/`、`cpw/mods/`）的 SC002–SC004 范围豁免，且这个豁免还要求该文件带一行 `upstream:` javadoc。其余 finding 一律算红。`test` 里依赖真实制品语料的用例逐条走 JUnit assumption，`UNIMUTE_REAL_MODS_STRICT=1` 下两套实现不同构（`convert/RealArtifactTest` 缺失即真失败，`host/RealArtifactTraceTest` 只记 skipped），所以 **skipped 不等于 passed**。
 
-**今天的实际状态：`main` 头连着的三次 `ci` 都红在 `build` 作业**，根因是 `host/builtin/ReloadListenerFanout.java` 引用了 `net.minecraft.*`，而主源码集没有客户端类型（那是 `gameTest` 源码集的 classpath）。所以今天没有新的构建产物：上面「45 件真实语料」那张表取自最近一次全绿的 `ecfa81fdf0`，「45 个意外场景」那张取自 `da843491c`。
+**今天的实际状态：`main` 头上 `build` 作业红。** 最近一次完成的运行（`f55b67af0d`）红在 `staticCheck`：`failure/AttributionTable.java:265` 与 `host/cli/TableVerify.java:182/254` 三处 SC002/SC003；随后 `StaticCheckRulesTest`、`CompatContractTest`、`ContractIntegrityTest` 一并红。这不是编译不过（那一处 `net.minecraft` 引用已经修掉），是闸门与冻结链自己的账。
+
+所以本文里的两张判决表都是按 sha 记录的读数：「45 件真实语料」取自 `ecfa81fdf0`（CI 运行 `50488326870`），「45 个意外场景」取自 `da843491c`。要看今天，去 Actions 读 `main` 最近一次运行，别读历史。
 
 打包侧三条容易踩的：`./gradlew jar` 出的是薄 jar，直接启动会缺依赖；发行用的入口 jar 由 `bash scripts/entry-jar.sh` 打（`dist/unimute-boot-0.1.0.jar`），它在打包前自己调 `scripts/build-gate.sh` 检查本机是否有一次成功的构建，检查不过以退出码 5 拒绝。
 
@@ -213,7 +276,8 @@ java -Dunimute.mappings=<官方→intermediary 的 Tiny v2 映射文件> \
 - [`docs/host-index.md`](docs/host-index.md)、[`docs/preflight-resolution.md`](docs/preflight-resolution.md) —— 宿主索引与注入目标解析的判据。
 - [`docs/real-mod-corpus.md`](docs/real-mod-corpus.md)、[`docs/robustness-scenarios.md`](docs/robustness-scenarios.md) —— 45 件语料与 45 个意外场景各自的口径。
 - [`docs/refusal-tally-rules.md`](docs/refusal-tally-rules.md) —— 拒绝与统计口径（判决、归因、两栏分账）。
-- [`docs/static-check-rules.md`](docs/static-check-rules.md) —— 静态检查规则各自在防什么。
+- [`docs/static-check-rules.md`](docs/static-check-rules.md) —— 静态检查规则各自在防什么，含 SC011 这条身份红线。
+- [`tools/batchload/README.md`](tools/batchload/README.md) —— 不启动游戏的整组装载与三桶归因产物格式；占比用 `python tools/batchload/buckets.py <产物>`。
 - [`docs/neo-forge-capabilities.md`](docs/neo-forge-capabilities.md) —— 三族 API 面的能力对照。
 - [`docs/launcher-pcl2.md`](docs/launcher-pcl2.md) —— 启动器接入。
 - [`AGENTS.md`](AGENTS.md) —— 工程纪律：写权限边界、判据优先、什么算回归。
