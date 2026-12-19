@@ -106,16 +106,16 @@
 | G-12 | `LoadReport.abandonedLines()` / `CapabilityGap#carryReport` 曾只由测试调用 | L1 `failure/**` + L5 消费 | 已核（2026-12-13）：`HostLauncher#reportAbandoned` 印 `abandoned-section artifacts=… lines=…` 与逐条 `abandoned …`，数据取自 `report.abandonedLines()`；Mods 屏模型 `LoadOutcomeModel.from(Optional<LoadReport>)` 读同一个对象。读数：`--tests '*FacadeGapReachesAbandonedSummaryTest*'` → `tests=3 skipped=0 failures=0 errors=0`；真实沙箱启动日志 `36-A-boot.log:4971` 有 `abandoned-section artifacts=3 lines=676`（该日志 2026-12-06，非本轮重跑） | `src/test/java/dev/unimute/host/FacadeGapReachesAbandonedSummaryTest.java` | fixed(b68d53a38 + d31ab40c6 + 用例 3 绿 + 36-A-boot.log:4971) |
 | G-13 | `convert/GapLedger#reconcile` 把声明总数写成 `carried + gaps.size()`，差值恒 0，对账从上线起没生效过 | L2 `convert/**` | 造一件「声明数 ≠ 携带数」的制品走 `LoaderPipeline`，reconcile 必须抛；今天同一输入不抛（恒等） | 无入口 | 无入口 |
 | G-14 | `scripts/sandbox-run.sh` 曾把 `exit=1` 直接记 `refused`、不看判决行 → 崩溃与拒绝同形 | L6 `scripts/**` | 已核（2026-12-13）：`sandbox-run.sh` 里 `refused` 这个词 0 次出现（`grep -n refused scripts/sandbox-run.sh` 无输出），归因统一走它第 95 行 source 的 `scripts/lib/verdict.sh`；三份同退出码（都是 1）的日志实跑该函数得 `REFUSED` / `CRASHED` / `DID_NOT_RUN` 三种结论——退出码不再决定归因 | `scripts/sandbox-run.sh` | fixed(cd725b1c6 + 三档实跑 REFUSED/CRASHED/DID_NOT_RUN) |
-| G-15 | 五档装载顺序第 1 档在生产路径恒为假阴性（`registersIntoVanillaRegistry` / `overridesVanillaData` 恒 `Signal.UNKNOWN`） | L5 `host/**` | 一次真实整批启动的摘要里第 1 档件数 > 0；今天 `--tests '*LoadOrderTest*'` 绿的正是「证据不足退第 3 档」，修好后该用例改判 | 无入口 | 无入口 |
+| G-15 | 五档装载顺序第 1 档在生产路径恒为假阴性（`registersIntoVanillaRegistry` / `overridesVanillaData` 恒 `Signal.UNKNOWN`） | L5 `host/**` | `LoadOrderTierOneFactsTest`（4 条）绿；读数：含一条 `Registry.register` 的探针件 `load-order tier=1 …` + `load-order tier1 artifacts=1 yes=1 no=0 unknown=0 registry-sites=1`，对照件 `tier=3 … yes=0 no=1` | `src/test/java/dev/unimute/host/LoadOrderTierOneFactsTest.java` | fixed(d8debdc55 + 上述读数) |
 | G-16 | 模组字节残留门的结局③（表里有映射、输出仍是原名 → `WRITTEN_BYTECODE_INVALID`）没在真实输入上分过类 | L5 `host/**` | 两代映射表拼接、绕过 `ModByteProjection.project` 的写字节路径、表退化三类中任一类真实或构造输入被它拒一次，附制品名 + sha + 台账原文 | 无入口 | 无入口 |
-| G-17 | `PLAN_REGISTRATION_ID_TWICE` 在 `LoaderPipeline#planUniqueness` 上拿到的是空事实表，生产路径不可达 | L1 `plan/**` + L5 接线 | 造一件同一制品两个单元声称同一 `registryKey#namespace:path` 的制品走 `LoaderPipeline.convert → planUniqueness`，台账出现该码；今天传进去的是空表 | 无入口 | 无入口 |
+| G-17 | `PLAN_REGISTRATION_ID_TWICE` 在 `LoaderPipeline#planUniqueness` 上**生产默认仍不可达**，但已不再是静默通过：台账第一行固定写 `uniqueness.facts=0 state=not-collected units=… sites=… reason=…`（`fbe988081`） | L1 `plan/**` + L5 接线 | 已核（2026-12-19）：事实源接上时同一探针产出 `LOADER_DEFECT/PLAN_REGISTRATION_ID_TWICE clause=CLS-004` 且台账 `facts=2 state=collected`（`RegistrationFactsOnProductPathTest` 3 条绿）；生产默认是 `facts=0 state=not-collected`。**缺口本身没消**：消解条件见 §g-17 第 3 条 | `src/test/java/dev/unimute/host/RegistrationFactsOnProductPathTest.java` | open |
 | G-18 | 1.20.1 的 Forge 系身份分不清 Forge 与 NeoForge（三条候选判据全部落空） | L2 `convert/LoaderClaims` + L5 `adapt/identity` | `--tests '*ForgeLineIdentityTest*'` 绿，且同一制品的 `LoaderClaims.select` 结果与身份答复一致（`isForge()=true` / `isNeoForge()=false`，启动摘要带「身份推定 family=forge-line」行） | `src/test/java/dev/unimute/adapt/identity/ForgeLineIdentityTest.java` | fixed(0b7844e94 + `ForgeLineIdentityTests` 11/11、`ForgeLineIdentityTest` 4/4、`LoaderClaimsTest` 8/8 三绿；启动日志行原文 `identity family=forge-line artifact=… verdict=forge decisive=minecraftforge_api isForge=true isNeoForge=false candidates=neoforge-descriptor:absent,neoforge-mod-annotations:0,net-neoforged-classes:0,net-minecraftforge-classes:1`；纯声明件（只有 mods.toml、零 API 引用）判 `verdict=ambiguous` 并产出 `LOADER_FAMILY_AMBIGUOUS` 行) |
 | G-19 | Access Widener：字节已放宽，判定档 `AccessVerdict.WIDENED` 从未产出（`AccessWidenerView#of` 无生产调用点） | L5 `host/**` + L4 `preflight/**` | 字节侧 `--tests '*AccessWidenerApplicationTest*'` 绿且摘要 `access-widener declared/applied/missed` 有读数；判定档在真实件上与 `JarInjectionTargetRegistry#accessOf` 输出里 `WIDENED` 计数非 0 | `src/test/java/dev/unimute/host/AccessWidenerApplicationTest.java` | open |
 | G-20 | `net.neoforged` 身份查询垫片暂不实现 | L5 `adapt/**` | 语料扫 `INVOKESTATIC net/neoforged/fml/Platform.isNeoForge()Z` 是否出现在被调用方法体里：计数 > 0 = 触发条件成立（届时必须建），今天为 0；点号反射串不算 | 无入口 | 无入口 |
 | G-21 | `LOADER_FAMILY_AMBIGUOUS` 的归档口径（加载器侧缺口，不是 `MOD_CONFLICT` / `MOD_DEFECT`） | L1 码 + L2 `convert/ForgeLineGap` | `--tests '*ForgeLineGapTest*'` 绿，且报表里该码进缺口计数、命中件判 `PARTIALLY_EFFECTIVE` 而不是 `REFUSED` | `src/test/java/dev/unimute/convert/ForgeLineGapTest.java` | open |
 | G-22 | 安装程序没在真实启动器上端到端验证过（全部判据都在 `@TempDir` 假实例上） | L6 `install/**` | 真实启动器：装一次 → 版本列表出现 `1.20.1-unimute` → 启动 → 日志出现 `UNIMUTE_ENTRY passThroughArguments=` 与 `mod-mappings tables=` 两行 | 无入口 | 无入口 |
 | G-23 | `dev.unimute.semantic` 包与随包 `semantic/shape/*.json` 已删（#470），发行件不得带回来 | L1 / 主 | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；退出 2 = 没跑起来（不算过），退出 1 = 条目被带回来了 | `scripts/check-dist-has-no-shape-assets.sh` | open |
-| G-24 | `coerceReturnType` / `captureTargetArgs` 无读者，`@Redirect` / `@ModifyArg` 处理器返回值不按签名强转 | L4 `inject/**` | 扫参评制品每条 `@Redirect` / `@ModifyArg` 处理器：`Type.getReturnType(handler.descriptor()) != Type.getReturnType(calledDescriptor)` 的条数 > 0 即触发，命中后引擎调用点必须生成 `CHECKCAST` / `I2J` 并有用例 | 无入口 | 无入口 |
+| G-24 | `coerceReturnType` / `captureTargetArgs` 无读者，`@Redirect` / `@ModifyArg` 处理器返回值不按签名强转 | L4 `inject/**` | 引擎调用点已生成 `I2L` / `L2I` / `CHECKCAST` / 装箱拆箱，判据只有一份（`ReturnConversion#between`），`RedirectTransform` / `ArgTransform` / `ConstantTransform` 三处都走它 | `src/test/java/dev/unimute/inject/injectAt/ReturnCoercionTest.java` | fixed(861f42e0d + ReturnCoercionTest 12/12；探针 `javap -c` 见 §九 的 `i2l`) |
 | G-25 | 形状档案删除后的反向闸门（发行件里 `semantic/shape` 条目数必须为 0） | L6 `scripts/**` | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；有条目时退出 1 并逐条打印；缺产物退出 2 = 没跑起来 | `scripts/check-dist-has-no-shape-assets.sh` | open |
 | G-26 | `ENTRYPOINT_INACCESSIBLE` 在当前运行形态不可达（`Constructor#trySetAccessible()` 对未命名模块里的类返回 true） | L5 `host/**` | `--tests '*PrivateConstructorEntrypointTest*'` 绿 = 仍不可达（断言 `Outcome.Ran`）；它变红 = 第一次真实触发，届时改为断言该码 | `src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java` | open |
 | G-27 | 成员名写 mojmap、索引是 intermediary 时，裸名与带描述符的引用仍然对不上（本笔修好「类名拼写」后暴露，modernfix 121 条假缺口） | L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：`refusal` 行里 `MIXIN_TARGET_MEMBER_UNRESOLVED` 计数降为 0，且 32 件前后表无任何一件上涨；今天是 121 条，样本 `net.minecraft.class_4599#put`（映射表里是 `method_23798`，宿主里有） | `scripts/judge-corpus.sh` | open |
@@ -132,9 +132,9 @@
 2. **§四「明确不在范围内」不入表**：那是威胁模型声明，不是我们欠着的功能；硬塞进来会把「不在威胁模型内」读成「我们欠着」。
 3. **`open` 不等于「没核过」**：2026-12-13 复核了三条疑似过期的叙述，两条按证据转 `fixed`、一条按半笔写实（见文末「复核结果」）。其余 `open` 行本轮没重跑。
 
-## 无入口：12 条没有验证入口的缺口（下一轮派活的来源）
+## 无入口：11 条没有验证入口的缺口（下一轮派活的来源）
 
-这 12 条今天**没有任何命令能证明它修好了**——它们要么只能由测试构造、要么需要一次真实运行而脚本还没有这一档。**这本身就是债**：一条没有入口的缺口，下一轮既不能判它修没修，也不能判它有没有回归。
+这 11 条今天**没有任何命令能证明它修好了**——它们要么只能由测试构造、要么需要一次真实运行而脚本还没有这一档。**这本身就是债**：一条没有入口的缺口，下一轮既不能判它修没修，也不能判它有没有回归。
 
 | 编号 | 一句话缺口 | 缺什么入口 | 谁去建 |
 | --- | --- | --- | --- |
@@ -144,12 +144,10 @@
 | G-10 | `Code` 字节比较缺自写读取器 | 快路径命中计数要能从一次双加载器注入里读出来 | L4 |
 | G-11 | 两条注入落在同一 `@At` 的指令级合成 | 一条「前缀 + 后缀不同」的探针模组与合成后行为断言 | L4 |
 | G-13 | GapLedger 对账恒等 | 一件「声明数 ≠ 携带数」的制品，让 reconcile 真的抛一次 | L2 |
-| G-15 | 装载顺序第 1 档恒为假阴性 | 生产侧两个证据源接上后，一次真实整批上的档位分布 | L5 |
 | G-16 | 残留门结局③没分过类 | 一类可达输入（两代表拼接 / 绕过投影 / 表退化）与它被拒的台账 | L5 |
-| G-17 | `PLAN_REGISTRATION_ID_TWICE` 生产不可达 | 「注册事实 → 单元」归属判据接上后的一件制品 | L1 + L5 |
+| G-17 | `PLAN_REGISTRATION_ID_TWICE` 生产默认仍不可达（已显式 `not-collected`） | 事实源二选一：运行期读回（`RegistryReadback` 差集）或索引期「注册表字段 → 键」对照表；接上后 `uniqueness.facts=<n> state=collected` 应成为生产常态 | L1 + L5（读回）/ L3（对照表） |
 | G-20 | `net.neoforged` 垫片暂不实现 | 语料扫「被调用方法体里的 `INVOKESTATIC net/neoforged/…`」的作业 | L2（扫）+ L5（建垫片） |
 | G-22 | 安装程序没在真实启动器上跑过 | 一台装了官方 / PCL2 / HMCL 的机器与一次真实安装 + 启动 | L6（需要人配合） |
-| G-24 | `coerceReturnType` 无读者 | 全语料扫「处理器返回类型 ≠ 被替换调用返回类型」的作业 | L4 |
 
 ## 复核结果（2026-12-13：把「文档里说的」与「代码里做的」对上）
 
@@ -294,20 +292,22 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 - `scripts/sandbox-run.sh:160` 把 `exit=1` 直接记 `refused`、不看判决行 → 崩溃与拒绝同形。
   在这条修好之前，批量跑出来的「全部被拒」都要先怀疑脚本。
 <a id="g-15"></a>
-- **五档装载顺序的第 1 档（机制修改）在生产路径上恒为假阴性**（`host/LoadOrder`，PR #424 落地）。
-  ① 第 1 档靠三条间接证据判：mixin 目标类属于原版 / 注册进原版注册表 / 制品带 `data/minecraft/**` 覆盖。
-  后两条由 `LoadOrder.Evidence#registersIntoVanillaRegistry` / `#overridesVanillaData` 回答，
-  **生产路径上恒为 `Signal.UNKNOWN`**：原版类索引要到预检阶段才建立（装配层手上只有本次加载的模组类集合
-  `LoadClassSet`），注册点扫描要读模组字节（`RegistrySiteScanner` 在运行期扫描，不在排序期）。
-  ② 后果：机制修改类模组退到第 3 档（普通），只留一行「证据不足，按普通档」。
-  这一档错位的加载期影响**有限但不为零**：同目标上的织入先后由 mixin 优先级（`MixinClass#effectivePriority`）
-  决定，不由档位决定，所以不会因此新造注入顺序错误；影响是「机制类模组失去了相对普通档的提前权」，
-  以及第 1 档在整个报表里恒为 0 件——一个永远不产出的档位看起来像「这批模组都不是机制修改类」，那是假绿。
-  第 5 档不受影响：它的判据是「目标类属于本次加载的另一件制品」，`LoadClassSet` 就能回答，生产上是真判据。
-  ③ 消解条件：把两个证据源接成 `LoaderPipeline` 的入参——原版类集合取预检阶段已有的宿主类索引
-  （`preflight/InjectionTargetRegistry` 一侧的类集合，或装配层传入的 `HostClassIndex`），
-  注册扫描取 `host/RegistrySiteScanner` 在转换后对模组字节的静态预计。接口与落点见
-  `handoffs/a5-evidence-sources.md`。
+- **五档装载顺序的第 1 档（机制修改）在生产路径上曾恒为假阴性**（`host/LoadOrder`，PR #424 落地），
+  **`d8debdc55` 起已接上真证据**：`registersIntoVanillaRegistry` / `overridesVanillaData` 不再恒答
+  `Signal.UNKNOWN`，而是由 `host/LoadOrderFacts` 用**转换时读到的那份制品**回答——
+  ① 注册点：`RegistrySiteScanner` 那张唯一规则表逐容器扫类字节，`matched>0` → `PRESENT`；
+  `matched==0 且 unmatched>0` → `UNKNOWN`（认不出形态是我们判据不够）；没有类字节可扫 → `UNKNOWN`；
+  只有「扫过且一条都没中」才是 `ABSENT`。② `data/minecraft/**`：按条目名前缀判，有容器读不开时答 `UNKNOWN`。
+  计划期事实在 `LoaderPipeline#planFactsOf` 取一次（制品字节就在手上），排序期由
+  `loadOrderEvidence` 消费，不重读制品。
+- **读数（`d8debdc55`，本机 `javac` + 探针真跑）**：
+  `load-order tier=1 机制修改 artifact=probe-registers.jar mod=b1bprobe —— 注册进原版注册表`
+  与 `load-order tier1 artifacts=1 yes=1 no=0 unknown=0 registry-sites=1 unmatched=0 not-scanned=0 unreadable=0`；
+  同目录的对照件（无注册站点、无 data 覆盖）是 `tier=3` + `yes=0 no=1`。
+  逐件用例 `LoadOrderTierOneFactsTest` 4 条绿。
+- **仍然留着的边界**：`data/minecraft/**` 之外的资源撞名（`assets/<ns>/…` 与别的模组的同名资源）
+  不在这一档判，它要跨制品比对，属于另一条线；这一档只回答「自己带没带原版数据覆盖」。
+  摘要里的 `unknown=<n>` 是这条缺口的唯一告警：**`unknown` 恒等于件数就说明证据源又断了**。
 
 <a id="g-16"></a>
 ### 模组字节残留门的结局③（A1 / UNIM-154）：判决路径今天还没分过类
@@ -331,25 +331,32 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
    变成真实防线，届时从本页删除。
 
 <a id="g-17"></a>
-### 计划期唯一性：注册 id 那一档今天在生产路径上不可达（A3 / UNIM-162）
+### 计划期唯一性：注册 id 那一档生产默认仍未判过，但已不再是静默通过（A3 / UNIM-162）
 
-`PLAN_REGISTRATION_ID_TWICE`（`plan/PlanUniqueness`，归 `LOADER_DEFECT`）**今天只有用例能触发，生产路径不可达**。
-按「每加一条判决路径必须回答它在哪一次真实输入上分过类」这条口径，它现在等于**这一档没有检查**，不许当成防线计入。
+`PLAN_REGISTRATION_ID_TWICE`（`plan/PlanUniqueness`，归 `LOADER_DEFECT`）**在生产默认路径上仍不产出**，
+因为它的输入（`registryKey` + `namespace:path`）在计划期解不出来。`fbe988081` 起这一档**不再假装判过**：
+台账第一行固定是 `uniqueness.facts=<n> state=collected|not-collected units=… sites=… reason=…`，
+空事实表只能落 `not-collected`，而且「空表 + 没理由」在构造期就被拒掉。
 
-1. **现状**：识别器（`semantic/RegistrationRecognizer`）是按**类字节**认出「这个类要注册一项」，而它不知道
-   那个类属于哪个装载单元——单元是按描述符声明切出来的（`convert/LoadUnits`），两者之间没有归属判据。
-   于是 `host/LoaderPipeline#planUniqueness` 传给 `PlanUniqueness.apply` 的注册事实是**空表**。空表的意思是
-   「没有注册事实要合并」，**不是**「合并过了、结果干净」；这句话同时写在调用点的注释里。
-2. **后果**：同一个 `registryKey#namespace:path` 被同一制品的两个单元同时声称时，**不会**被拒（也不会被合并）——
-   这一档在真实制品上今天等于没检查。**`SAME_BYTES` 那一档不受影响**：字节归一用的是这次读到的类条目字节，
-   在 `planUniqueness` 里是真判据，`PlanUniquenessTest#threeDeclarationsOfOneJarCollapseToOneCodeCopy` 与
-   `#byteIdenticalCodeKeepsOneOwnerAndSaysWhoSharesIt` 走的就是产品那条路。
-   **同一个空事实表也让注入等价那一档（`PLAN_INJECTION_INCOMPARABLE`）保持「纸上的分支」**：它的产出点在 A4 的
-   注入一致性判定那一笔，本笔只登记、不产出，也不进任何「已覆盖」统计。
-3. **消解条件**：把「注册事实 → 单元」的归属判据接上（谁认领哪个注册项：按承载注册的那个类属于哪个单元的载荷清单，
-   或按声明指针指向哪份描述符），然后以**一条真实或构造制品**让 `PLAN_REGISTRATION_ID_TWICE` 在生产路径
-   （`LoaderPipeline.convert` → `planUniqueness`）真的产出一次，附上制品名与台账原文——这是「纸上的分支」
-   变成真实防线的唯一凭据，届时从本页删除。
+1. **为什么还是解不出来**：注册表实例在类文件里只是一个字段引用（`class_7923#field_…`），
+   「字段名 → 注册表键」的对照不在计划期（运行期由 `RegistryBridge` 反射取 `getKey()`）；
+   `namespace:path` 又多由模组在运行期拼接。缺其中任何一半都不许猜——猜出来的 `slot()` 会把两个
+   不同注册表的同名 id 判成冲突，那是**误杀正常制品**，比漏判贵得多。
+2. **已经能证明的两件事（`fbe988081`，探针真跑）**：
+   ① 事实源接上时，同一制品两个单元声称 `minecraft:block#b1bprobe:ruby` →
+   `LOADER_DEFECT/PLAN_REGISTRATION_ID_TWICE clause=CLS-004`，同一次台账 `uniqueness.facts=2 state=collected`；
+   ② 同一探针在事实源未接（生产默认）时不拒，台账 `uniqueness.facts=0 state=not-collected units=2 sites=1`——
+   「没判过」是可读的读数，不再是零行。
+   `SAME_BYTES` 那一档不受影响，它一直用的是这次读到的类条目字节。
+   用例：`RegistrationFactsOnProductPathTest`（3 条）、`PlanUniquenessFactStateTest`（4 条）全绿。
+3. **消解条件（未完成）**：把真正的注册事实源接进 `LoaderPipeline#useRegistrationFactSource`（包私有，
+   与生产装配同包），二选一——
+   ① **运行期读回**：入口点执行前后各拍一张注册表快照取差集（`RegistryReadback`），把
+   `(unitId, registryKey, identifier)` 交回来；代价是这一档从计划期挪到「入口点执行之后」；
+   ② **索引期对照表**：「注册表字段 → 注册表键」（`class_7923#field_…` → `minecraft:item` 这类）落进宿主索引，
+   让静态扫描能把 `slot()` 拼全。
+   接上之后，`uniqueness.facts=<n> state=collected` 会成为生产常态，`PLAN_REGISTRATION_ID_TWICE` 才第一次
+   在真实制品上是防线；在那之前，这一页的这条不许被读成「已覆盖」。
 
 <a id="g-18"></a>
 ### 1.20.1 的 Forge 系身份分不清 Forge 与 NeoForge（UNIM-160 调查，2026-12-12）
@@ -489,41 +496,58 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 例如宿主注册链路要在不执行字节码的前提下判定「这条注册语句产出的 intent 是什么」，
 且该判定要有产品侧的调用点与用例；届时补齐 `intent` 记录 + 识别器 + 档案，并在同一次交付里给出消费点。
 <a id="g-24"></a>
-## 九、返回值强转（`coerceReturnType`）不生效（2026-12-12 记，审计 HIGH L-6）
+## 九、返回值强转（`coerceReturnType`）——已消解（2026-12-12 记，2026-12-19 修）
 
-**事实**：`org/spongepowered/asm/mixin/injection/code/Injector.InjectorData` 里 `coerceReturnType` /
-`captureTargetArgs` 两个字段**没有任何读者**（`grep` 全仓只有声明与赋值）。上游的读者是注入器的字节码生成：
-`@Redirect` / `@ModifyArg` 的处理器返回值按 `coerceReturnType` 强转、按 `captureTargetArgs` 截取实参。
-所以声明了 `coerceReturnType=true` 的处理器，我们**不会**把返回值按它的签名强转。
+<a id="g-24"></a>
+**当初的事实**：`org/spongepowered/asm/mixin/injection/code/Injector.InjectorData` 里 `coerceReturnType` /
+`captureTargetArgs` 两个字段**没有任何读者**。上游的读者是注入器的字节码生成（处理器返回值按
+`coerceReturnType` 强转、按 `captureTargetArgs` 截取实参），那部分在我们仓里归注入引擎 `inject/**`，
+于是「声明了宽/窄返回的处理器」在引擎里要么被整条拒掉（模组丢功能），要么在某个入口漏过判据后留下缺
+`I2L` 的坏字节码——注入期不报、加载期不报，跑到那一段才炸。
 
-**后果（这是最恶劣的一档失败形态）**：不报错、不缺功能、静默按错的类型走——校验器可能在改写后才炸，
-也可能一路跑到调用方拿到一个类型不对的值。
+**修法（`861f42e0d`）**：判据收敛成一份 `dev.unimute.inject.injectAt.ReturnConversion#between`，
+按 JVM 规则给指令，四个调用点都走它（`RedirectTransform` 的 INVOKE 与 FIELD 两条、`ArgTransform` 的
+`@ModifyArg`/`@ModifyVariable`、`ConstantTransform` 的 `@ModifyConstant`）：
 
-**为什么不现在做**：接上它要在注入引擎的调用点生成 `CHECKCAST`/`I2J` 一类转换，并配「处理器返回类型 ≠ 被替换
-指令返回类型」的真实制品用例；本批只有审计报告，没有一件真实制品被确认踩到这一条。
-**此前这里挂过一个拟码 `INJECT_RETURN_UNCOERCED`，码表里并不存在——已删，不许再留这种承诺。**
+| 两端 | 写出去的指令 |
+| --- | --- |
+| 同型 | 不写（连 `CHECKCAST` 都不写） |
+| `Z`/`B`/`C`/`S`/`I` 之间 | 不写（栈上都是 `int`） |
+| 数值宽度差 | `I2L` / `L2I` / `I2F` / `F2D` / `D2I` 等按两端排序查表 |
+| 引用窄化（落点是声明类型的子类型） | `CHECKCAST` 到落点类型，宽度由 `TypeAssignability` 回答；`NO` 归模组、`UNKNOWN` 归我方 |
+| 引用宽化（处理器声明子类型） | 不写（JVM 直接接受） |
+| 基本类型 → 包装类 | `Integer.valueOf` 一类 |
+| 包装类 → 基本类型 | `Integer.intValue` 一类（`Object` 起拆箱要先 `CHECKCAST`） |
 
-**触发条件（可机械判定，只此一条即成立）**：存在一件参评真实制品，其中有一条 `@Redirect` / `@ModifyArg`
-处理器满足
+引用方向的宽松转换**仍以 `@Coerce` 为前提**（上游语义不放开）；`void` 任一侧、没有转换方向的两端，
+照旧带码拒绝，且 `HANDLER_COERCION_UNSUPPORTED`（我方债）与各变换器的模组缺陷码分开。
 
-```
-Type.getReturnType(handler.descriptor()) != Type.getReturnType(calledDescriptor)
-```
+**读数（2026-12-19，`861f42e0d`）**：
 
-——即「处理器声明的返回类型」与「被它替换的那条调用的返回类型」不同。这一条本身就是「我们静默按错类型走」的
-充分条件，**不需要**再等一次崩溃或功能失效的观测；观测到失败只是把它从「债」提级为「优先债」。
+1. `--tests '*ReturnCoercionTest*'` **12/12 绿**（本机 javac 编译 + JUnit launcher 直跑，不跑 gradle）：
+   同型不动、宽化 `I2J`、窄化 `L2I`、引用 `CHECKCAST`、子类型不强转、装箱、拆箱、不可转归模组缺陷、
+   `@ModifyArg` 宽化，另加一条**真实装载执行**（`int` 处理器返回 7，宿主 `read()J` 读回 `7L`）。
+2. 反编译证伪（探针：`@Redirect` 处理器 `()I` 替 `()J` 调用）：
 
-判法（对每件制品、每个含上述注解的 Mixin 类各跑一次，输出即证据）：
+   ```
+   $ javap -c -p probe-out/fixed/bench/Host.class
+   public class bench.Host {
+     public static long read();
+       Code:
+          0: invokestatic  #12                 // Method bench/Handler.current:()I
+          3: i2l
+          4: lreturn
+   }
+   ```
 
-```bash
-# 列出所有 @Redirect/@ModifyArg 处理器及其返回类型；与目标调用返回类型的人工比对表放本轮报告里
-bash ~/.capy/work/runlog.sh gap8 -- javap -p -c <artifact.jar>  # 处理器返回类型 = 描述符里 ) 之后那一段
-```
+   同一探针在基线 `fbe317f1e` 上是 `REJECTED 1 / REDIRECT_HANDLER_DESCRIPTOR_MISMATCH`——连字节码都不产出。
+3. `dev.unimute.inject` 相关用例（redirect / arg / injectAt / 引擎 / @ModifyConstant 共 19 类）**108/108 绿**。
+4. `bash tools/audit/run.sh` 退出码 **0**（相对基线无新增 HIGH），HIGH 122。
 
-命中之后在引擎的 `@Redirect`/`@ModifyArg` 调用点接 `coerce`，同批登记码，并在本文件这一节写「已消解 + 制品名 + sha」。
+**仍留着的边界（不是本轮修的）**：`captureTargetArgs` 这一位仍没有读者——实参捕获走的是
+`RedirectTransform#resolveCaptures` 按「被替换指令那几位 + 目标方法形参按顺序」重算的那份，
+不走上游那个字段；两者语义一致，但字段本身仍是声明面数据，不冒充行为。
 
-**对外口径**：属于「垫片语义边界」，进 `docs/known-gaps.md` 而不是进拒绝码表——它不是「我们判不了」，
-是「我们没实现这一档转换」，而声明了它的模组在别的注入点上仍然正常工作。
 
 <a id="g-25"></a>
 ## 九、形状档案删除后的反向闸门（#470，L-9）
