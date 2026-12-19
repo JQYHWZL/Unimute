@@ -125,6 +125,10 @@ public final class PostedForgeEvents {
         // （`class_1297#method_5742` 的 RETURN，即上游 `ServerEntity#removePairing` 调的第一步）。
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$StopTracking",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:388"); // host/builtin/StopEntityTrackingHook
+        // 断线：投递点 ForgeEventFactory#firePlayerLoggedOut，调用方 `host/builtin/PlayerLoggedOutHook`
+        // （`class_3324#method_14611` 的 HEAD——上游也是把这次投递放在该方法第一条语句上）。
+        table.put("net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedOutEvent",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:966"); // host/builtin/PlayerLoggedOutHook
         return Collections.unmodifiableMap(table);
     }
 }
