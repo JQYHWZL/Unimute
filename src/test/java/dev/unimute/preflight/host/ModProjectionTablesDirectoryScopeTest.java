@@ -88,15 +88,29 @@ class ModProjectionTablesDirectoryScopeTest {
         Path primary = directory.resolve("official-mojmap-intermediary-cccc3333.tiny");
         Files.writeString(primary, PRIMARY, StandardCharsets.UTF_8);
 
-        ModProjectionTables.Assembled assembled = ModProjectionTables.assemble(primary);
+        java.io.PrintStream original = System.out;
+        java.io.ByteArrayOutputStream captured = new java.io.ByteArrayOutputStream();
+        ModProjectionTables.Assembled assembled;
+        try {
+            System.setOut(new java.io.PrintStream(captured, true, StandardCharsets.UTF_8));
+            assembled = ModProjectionTables.assemble(primary);
+        } finally {
+            System.setOut(original);
+        }
+        String evidence = captured.toString(StandardCharsets.UTF_8);
 
+        // 自证行**不进 notes**：notes 是缺口通道（别处断言它「三张表都齐时不许有缺口行」），
+        // 「本次主表是哪一份」是事实、不是缺口，所以它走 stdout。
         assertEquals(
                 1,
-                assembled.notes().stream().filter(note -> note.startsWith("projection-set primary=")).count(),
-                "要有且只有一条自证行，否则「三张表是不是同一版本」只能靠相信调用方：" + assembled.notes());
+                evidence.lines().filter(line -> line.startsWith("projection-set primary=")).count(),
+                "要有且只有一条自证行，否则「三张表是不是同一版本」只能靠相信调用方：" + evidence);
         assertTrue(
-                assembled.notes().stream()
-                        .anyMatch(note -> note.startsWith("projection-set primary=official-mojmap-intermediary-cccc3333.tiny sha8=")),
-                "自证行要带文件名与内容 sha8：" + assembled.notes());
+                evidence.lines()
+                        .anyMatch(line -> line.startsWith("projection-set primary=official-mojmap-intermediary-cccc3333.tiny sha8=")),
+                "自证行要带文件名与内容 sha8：" + evidence);
+        assertTrue(
+                assembled.notes().stream().noneMatch(note -> note.startsWith("projection-set ")),
+                "说明性自证行不许混进缺口通道：" + assembled.notes());
     }
 }
