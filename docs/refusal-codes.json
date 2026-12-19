@@ -288,6 +288,7 @@
     {"code": "MIXIN_TARGET_CLASS_UNRESOLVED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组要改的类不在加载器这次看到的游戏类里；游戏可以继续，相关功能不会生效。"},
     {"code": "MIXIN_TARGET_COVERAGE_UNPROVEN", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组要改的名字不在加载器索引覆盖的范围内；游戏可以继续，那处注入不会生效。"},
     {"code": "MIXIN_TARGET_DESCRIPTOR_UNTRANSLATED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组写的成员签名，加载器没能换算到游戏那一侧的名字，所以对不上；游戏可以继续，那处注入不会生效。"},
+    {"code": "MIXIN_TARGET_HOST_SHAPE_ABSENT", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组要改的成员只存在于被上游补丁改过的游戏里（Forge 往原版类上加的那一层），而这次用的游戏是原版：游戏可以继续，那处注入不会生效。"},
     {"code": "MIXIN_TARGET_INHERITED_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组的目标成员在更上层的父类里，而加载器只查到一层；游戏可以继续，那处注入不会生效。"},
     {"code": "MIXIN_TARGET_MEMBER_AMBIGUOUS", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组的目标方法有多个同名重载而它没写签名，加载器不能替它挑；游戏可以继续，那处注入不会生效。"},
     {"code": "MIXIN_TARGET_MEMBER_MALFORMED", "kind": "gap", "category": "MOD_DEFECT", "clause": "CLS-005", "zh_hint": "这个模组有一条注入声明写得不完整，读不出它要改哪里；这件模组这次没有加载。"},

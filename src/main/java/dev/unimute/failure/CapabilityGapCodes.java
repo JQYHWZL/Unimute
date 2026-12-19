@@ -126,6 +126,20 @@ public final class CapabilityGapCodes {
          * 共用一个名字就得靠读文字才分得清。
          */
         MIXIN_SLICE_FORM_UNIMPLEMENTED,
+        /**
+         * 目标成员只存在于<b>补丁后的宿主</b>（Forge 往原版类上追加的那一层），我们的宿主是原版加垫片。
+         *
+         * <p><b>为什么必须与 {@link #MIXIN_TARGET_MEMBER_UNRESOLVED} 分开</b>：两者的形态在报表上一模一样，
+         * 归因却相反。模组的字节码按打过补丁的客户端编译，{@code getCapability}、{@code getExpDrop}、
+         * {@code getLastUpdateTime} 这类成员在原版客户端里本就不存在——判据在
+         * {@code inject/patch/ForgeVanillaPatchTable} 里逐行带着「上游补丁段」与「原版字节里没有它」两份证据。
+         * 按「成员未解析」记账，等于把我们的宿债记到模组头上，那是最贵的一类误判（玩家以为模组坏了）。
+         *
+         * <p>归我方债（{@code LOADER_DEBT} + 缺口桶）：默认继续加载、`--strict` 才中止，启动摘要里
+         * 「宿主形状差异」一节逐条列出本次放弃了哪些宿主形状。detail 必须点名目标类、成员原文，
+         * 以及那一版 Forge 把它补在哪个签名上——少了来源，读的人无法判断是表错了还是模组写错了。
+         */
+        MIXIN_TARGET_HOST_SHAPE_ABSENT,
         /** 方法不存在，且继承链已完整探查后仍不存在。 */
         MIXIN_TARGET_MEMBER_UNRESOLVED,
         /** 无法推断：父类不在索引内，或更上层仍存在未探查的层级（继承推断只做一层）。 */
@@ -792,6 +806,7 @@ public final class CapabilityGapCodes {
             Code.MIXIN_SLICE_UNSUPPORTED.code(),
             Code.MIXIN_SLICE_FORM_UNIMPLEMENTED.code(),
             Code.MIXIN_TARGET_MEMBER_UNRESOLVED.code(),
+            Code.MIXIN_TARGET_HOST_SHAPE_ABSENT.code(),
             Code.MIXIN_TARGET_INHERITED_UNSUPPORTED.code(),
             Code.MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT.code(),
             Code.ENTRYPOINT_ARGUMENT_UNSUPPORTED.code(),
@@ -1071,6 +1086,7 @@ public final class CapabilityGapCodes {
         put(
                 map,
                 Family.SLOT_RESOLUTION,
+                Code.MIXIN_TARGET_HOST_SHAPE_ABSENT,
                 Code.MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT,
                 Code.MIXIN_TARGET_CLASS_UNRESOLVED,
                 Code.MIXIN_TARGET_COVERAGE_UNPROVEN,

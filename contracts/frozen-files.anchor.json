@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "3b7dc8bb34979d68768d8d87ad7e22a226c15b38f1cec00a1dea36df7b50317c",
+  "sha256" : "37010b0980ac8c2e14bbb7259d4f14d6f544c3f8daad09456b5d8681b07cff59",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 4 项、变更 14 项、移除 0 项（新增 domain-ledgers.json、RefusalCodesExportKindsTest、CodeLabelCoverageTest、CodeLabelRequireTest；变更 build.gradle、compat.json、RefusalCodesExport 与十个冻结测试）；整树验证前重算；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 contracts/domain-ledgers.json 与 docs/refusal-codes.json",
-  "chainVersion" : "1.2.438"
+  "lastChangeReason" : "合入 origin/main（07471d8c3）后整树重算：新增 0 项、变更 2 项、移除 0 项。两处变更来自 main 上的两笔：src/main/java/dev/unimute/contract/RefusalCodesExport.java（9f2370da8：按定义为空归属的码单列成 deliberatelyOwnerless）与 src/main/java/dev/unimute/contract/TestFreezeSurface.java（bb094939c：withoutPackage 收成包内可见），它们在 main 上一次重算（391ba5b40，锚在 963fcc2e5）之后才落盘，本分支的清单也没见过它们；冻结件按主导者裁定取本分支这一版（最新整树重算，链只追加），合入后必须在同一棵树上再算一次才对得上。机器可读产物已由 freezeCodegen 重出。受影响条款：CLS-005（拒绝码导出与码表登记的一致性）。",
+  "chainVersion" : "1.2.440"
 }
