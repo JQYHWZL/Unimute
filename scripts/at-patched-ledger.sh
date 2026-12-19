@@ -46,11 +46,18 @@ for f in "$VANILLA" "$PATCHED" "$CFG" "$TABLE"; do
 done
 CLASSES=${UNIMUTE_CLASSES:-build/classes/java/main}
 DEPS=${UNIMUTE_DEPS:-}
+# classpath 分隔符按平台选：Windows 是 `;`，Linux/macOS 是 `:`。此前这里硬编码 `;`，
+# 于是 CI（Linux）一旦真的把 DEPS 传进来就必然 ClassNotFoundException——而它现在必须传
+# （`AccessTransformerSurfaceMain` 要 ASM）。这是本项目里「本地跑得通、CI 红」最常见的那一格。
+case "$(uname -s 2>/dev/null || echo unknown)" in
+  MINGW*|MSYS*|CYGWIN*) SEP=';' ;;
+  *) SEP=':' ;;
+esac
 
 mkdir -p "$OUT"
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 
-java -Dstdout.encoding=UTF-8 -cp "$CLASSES${DEPS:+;$DEPS}" \
+java -Dstdout.encoding=UTF-8 -cp "$CLASSES${DEPS:+$SEP$DEPS}" \
   dev.unimute.preflight.host.AccessTransformerSurfaceMain \
   --version "$VERSION" --client "$VANILLA" --patched "$PATCHED" --at "$CFG" --table "$TABLE" \
   --out "$OUT" > "$OUT/surface.log" 2>&1
@@ -74,6 +81,11 @@ surface=$(ls -t "$OUT"/at-surface-"$VERSION"-*.tsv 2>/dev/null | head -1)
 
 count=$(( $(wc -l < "$OUT/patched-ledger.tsv") - 1 ))
 printf '%s\n' "$count" > "$OUT/patched-ledger.count"
+
+# 命名空间覆盖率放 stdout：它是这一整张表的**前提**（不是装饰）。只在 surface.log 里时，
+# 读 CI 日志的人看不到这个数，于是「这张表为什么全是 NOT_CARRIED」永远只能靠猜。
+# 混淆 jar 与 mojmap jar 之间没有第三种形态（实测同命名空间 1.0000、混淆 0.0013），一个数就够。
+grep -h '^namespace.coverage ' "$OUT/surface.log" 2>/dev/null || echo "AT_PATCHED_LEDGER namespace.coverage=<absent>（生成器没印这一行：先查它是不是被换过）"
 
 echo "AT_PATCHED_LEDGER version=$VERSION count=$count"
 echo "AT_PATCHED_LEDGER surface=$(basename "$surface") sha256=$(sha "$surface")"

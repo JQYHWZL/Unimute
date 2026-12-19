@@ -183,6 +183,25 @@ public final class HostIndexJarBuilder {
      */
     public static final String NAME_INDEX_ENTRY = "META-INF/unimute-name-index.tsv";
 
+    /**
+     * 这份产物由<b>哪张表</b>生成的三键：命名空间、表名、表的 sha256。
+     *
+     * <p>为什么必须是产物里的三行、而不是只在 stdout 印一次：索引产物只有内容、没有版本。少了这三行，
+     * 消费方（{@code AccessTransformerSurfaceMain} 一类的按名查成员的判据）拿到一份成员名对不上的产物时，
+     * 能想到的只有两种解释——「表里本来就缺这一行」与「我们生成时把名字写漏了」——而这三种键连同
+     * {@code source.jar.sha256} 才是分辨它们的唯一凭据：类名与成员名来自哪一份字节、换名用的是哪一份表。
+     *
+     * <p>实测教训（2026-12-19）：喂给 AT 承载面的原版 jar 与表<b>不同源</b>时，产出的是一整片
+     * 「字节里没有」的假缺口，而日志里 `source.jar` 与表 sha 分处两处、谁也没把它们并排看过。
+     */
+    public static final String MAPPING_NAMESPACE = "mapping.namespace";
+
+    /** 见 {@link #MAPPING_NAMESPACE}：表文件名（不含路径——路径换机器就变，内容不变）。 */
+    public static final String MAPPING_TABLE = "mapping.table";
+
+    /** 见 {@link #MAPPING_NAMESPACE}：表的 sha256，消费方拿它与表自己的自述对撞。 */
+    public static final String MAPPING_TABLE_SHA256 = "mapping.table.sha256";
+
     /** provenance 必须齐全的项。少了一项，消费方分辨不出「接口本来没字段」与「我们写漏了」。 */
     private static final List<String> PROVENANCE_KEYS = List.of(
             "source.classes",
@@ -812,6 +831,31 @@ public final class HostIndexJarBuilder {
             Path yarnAliasTable,
             Path shimJar)
             throws IOException {
+        return projectAddressed(
+                clientJar, outputDirectory, naming, extraJars, officialNames, mojmapToIntermediary,
+                srgToIntermediary, yarnAliasTable, shimJar, Map.of());
+    }
+
+    /**
+     * 同上，并把额外几条 provenance（例如 {@link #MAPPING_NAMESPACE} 三键）写进**命名之前**的产物。
+     *
+     * <p><b>为什么在命名之前</b>：内容寻址的文件名就是内容的 sha8。等 `host-index-<sha8>.jar` 落盘之后再改
+     * provenance，字节变了、名字没变，「这个名字是不是这份内容」当场失守——{@code writeLibraryInventory}
+     * 那条老路就有这个缺口。这里先把额外行写进临时产物、再算 sha、再改名，名字与内容同一次生成内锁死；
+     * 写完回读核对，对不上就抛（写入点与读取点用同一份判据）。
+     */
+    public static Projection projectAddressed(
+            Path clientJar,
+            Path outputDirectory,
+            HostNameMappings naming,
+            List<Path> extraJars,
+            HostSrgMappings officialNames,
+            HostNameMappings mojmapToIntermediary,
+            HostNameMappings srgToIntermediary,
+            Path yarnAliasTable,
+            Path shimJar,
+            Map<String, String> provenanceExtras)
+            throws IOException {
         Path directory = requireDirectory(outputDirectory, "outputDirectory");
         Path temporary = Files.createTempFile(directory, "host-index-", ".tmp.jar");
         Projection written;
@@ -819,6 +863,17 @@ public final class HostIndexJarBuilder {
             written = project(
                     clientJar, temporary, naming, extraJars, officialNames, mojmapToIntermediary,
                     srgToIntermediary, yarnAliasTable, shimJar);
+            if (!provenanceExtras.isEmpty()) {
+                writeProvenanceEntries(temporary, provenanceExtras);
+                written = new Projection(
+                        temporary,
+                        sha256(temporary),
+                        written.namespace(),
+                        written.sourceClasses(),
+                        written.mappedClasses(),
+                        written.members(),
+                        written.extraClasses());
+            }
             Path addressed = directory.resolve(contentAddressedName(clientJar, naming, written.sha256()));
             if (Files.exists(addressed)) {
                 Files.delete(temporary);
@@ -1011,6 +1066,40 @@ public final class HostIndexJarBuilder {
         }
     }
 
+    /**
+     * 把几条 provenance 写进**已产出**的索引 jar，写完立刻回读核对。
+     *
+     * <p>与 {@link #rewriteSourceIdentity} 同一套做法（同一个写入点 {@link #rewriteProvenance}、同一种
+     * 「写完读回」）。只写一次不核对等于没写：{@code mapping.table.sha256} 这种键的全部价值在于
+     * 消费方能拿它跟表自己的自述对撞，写进去的若不是我们要写的值，那一撞就是个哑炮。
+     *
+     * @param artifact 索引 jar（必须有 provenance，否则抛：没有清单的 jar 里塞这三行是凭空造身份）
+     * @param entries  要写/覆盖的键值；键与值都不许为空——空值会让消费方把「我们没记」读成「本来没有」
+     */
+    public static void writeProvenanceEntries(Path artifact, Map<String, String> entries) throws IOException {
+        Objects.requireNonNull(artifact, "artifact");
+        Objects.requireNonNull(entries, "entries");
+        for (Map.Entry<String, String> entry : entries.entrySet()) {
+            if (entry.getKey() == null || entry.getKey().isBlank()
+                    || entry.getValue() == null || entry.getValue().isBlank()) {
+                throw new IllegalArgumentException("provenance 条目的键与值都不许为空：" + entry.getKey() + "=" + entry.getValue());
+            }
+        }
+        Map<String, String> properties = provenanceIfPresent(artifact).orElseThrow(() ->
+                new IllegalStateException("产物里没有 provenance，写不进额外身份: " + artifact.getFileName()));
+        Map<String, String> updated = new java.util.LinkedHashMap<>(properties);
+        updated.putAll(entries);
+        rewriteProvenance(artifact, updated);
+        Map<String, String> check = provenanceIfPresent(artifact).orElseThrow(() ->
+                new IllegalStateException("改写后读不回 provenance: " + artifact.getFileName()));
+        for (Map.Entry<String, String> entry : entries.entrySet()) {
+            if (!entry.getValue().equals(check.get(entry.getKey()))) {
+                throw new IllegalStateException("provenance 的 " + entry.getKey() + " 写回后读到的不是写进去的值（读到 "
+                        + check.get(entry.getKey()) + "，期望 " + entry.getValue() + "）：读不回就不许说这份产物出自哪张表");
+            }
+        }
+    }
+
     /** 覆盖写回 provenance 条目（其余条目原样保留，顺序不变）。 */
     private static void rewriteProvenance(Path artifact, Map<String, String> properties) throws IOException {
         List<String> lines = new java.util.ArrayList<>();
@@ -1023,7 +1112,12 @@ public final class HostIndexJarBuilder {
         try (ZipFile in = new ZipFile(artifact.toFile());
                 ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(temp))) {
             for (ZipEntry entry : java.util.Collections.list(in.entries())) {
-                out.putNextEntry(new ZipEntry(entry.getName()));
+                // 条目时间必须照抄原条目的：`new ZipEntry(name)` 会把时间设成**当前时刻**，
+                // 于是同一个输入两次改写得到两个 sha——而这类产物的全部意义是「内容即身份」。
+                // 实测：改写后 sha 每次都变，文件名里的 sha8 与内容对不上（2026-12-19 抓到的）。
+                ZipEntry copy = new ZipEntry(entry.getName());
+                copy.setTime(entry.getTime());
+                out.putNextEntry(copy);
                 if (PROVENANCE_ENTRY.equals(entry.getName())) {
                     out.write(body);
                 } else {
