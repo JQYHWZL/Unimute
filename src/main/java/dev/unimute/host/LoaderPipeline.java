@@ -262,6 +262,33 @@ public final class LoaderPipeline {
     }
 
     /**
+     * 启动摘要的「宿主形状差异」一节：本次放弃了哪些只存在于补丁后宿主的成员，以及一共几条。
+     *
+     * <p><b>为什么单列一节而不是并进「放弃的注入」</b>：那一节回答「哪个注入目标没落下」，
+     * 这一节回答「我们缺的是哪一层宿主」。同一批条目按两种口径各印一次是有意的——玩家看到的是
+     * 「功能少了」，复核者要看到「少的原因是我们的宿主形状」。没有这类条目的那一行「无」也是判据：
+     * 它与「有 N 条」必须能分辨，否则「我们这次没落这一档」与「我们压根没算」长得一样。
+     */
+    public static List<String> hostShapeGapLines(List<AbandonedInjection> abandoned) {
+        List<AbandonedInjection> shaped = new ArrayList<>();
+        for (AbandonedInjection injection : abandoned) {
+            if (dev.unimute.failure.CapabilityGapCodes.Code.MIXIN_TARGET_HOST_SHAPE_ABSENT.code()
+                    .equals(injection.code())) {
+                shaped.add(injection);
+            }
+        }
+        if (shaped.isEmpty()) {
+            return List.of("宿主形状差异（只存在于补丁后宿主的成员）：无");
+        }
+        List<String> lines = new ArrayList<>();
+        lines.add("宿主形状差异（只存在于补丁后宿主的成员）：" + shaped.size() + " 条");
+        for (AbandonedInjection injection : shaped) {
+            lines.add("  - " + injection.target() + " 结局=" + injection.code());
+        }
+        return List.copyOf(lines);
+    }
+
+    /**
      * 同一批欠账按**制品**归档：逐件判决行的 {@code gaps=} 就是从这里数出来的。
      *
      * <p>为什么按制品而不是按模组：一个模组 id 可以被两份制品同时声明（fabric/forge 同 id 那一类），

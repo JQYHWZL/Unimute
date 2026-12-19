@@ -4539,14 +4539,38 @@
   }, {
     "seq" : 411,
     "version" : "1.2.438",
-    "manifestSha256" : "3b7dc8bb34979d68768d8d87ad7e22a226c15b38f1cec00a1dea36df7b50317c",
-    "anchorSha256" : "ef6f4fa7989c4f8de43adaed28d18382c102b6a42310d9fa1a97cbaa53d68030",
+    "manifestSha256" : "633f6ccd2c36483d8d22571ef43c2f62b63106eb6dec48d782f59427af78523a",
+    "anchorSha256" : "7d27bd990225945ff33aea6f59aefeca84890bffd532e15aa47ff44d7e04c496",
     "previousEntrySha256" : "f5562c21f0c4bd8866e15985c2c92f01df0385c4e7ecd0901fa7fd77ef1162db",
-    "commit" : "963fcc2e50b05d1b459dcb9279e88d45d99956a7",
-    "parentCommit" : "583c4ec4330ddd24a3a24ad985f32fdb1dcbdce0",
+    "commit" : "e1f3868cadb554c8117f6a76287087fcb710b3a7",
+    "parentCommit" : "8afa6a760faa6745007a44abf8b2406c33a6d24c",
     "added" : [ "contracts/domain-ledgers.json", "src/test/java/dev/unimute/contract/RefusalCodesExportKindsTest.java", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/failure/CodeLabelRequireTest.java" ],
-    "changed" : [ "build.gradle", "contracts/compat.json", "contracts/domain-ledgers.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/main/java/dev/unimute/contract/TestFreezeSurface.java", "src/test/java/dev/unimute/contract/RefusalCodesExportKindsTest.java", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/failure/CodeLabelRequireTest.java", "src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java", "src/test/java/dev/unimute/failure/LabelCoverageTest.java", "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java", "src/test/java/dev/unimute/failure/RefusalViewsTest.java", "src/test/java/dev/unimute/failure/TargetVersionMismatchLabelTest.java", "src/test/java/dev/unimute/failure/UiGapCodesRegisteredTest.java" ],
+    "changed" : [ "build.gradle", "contracts/domain-ledgers.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/version-identity.json", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/test/java/dev/unimute/contract/RefusalCodesExportKindsTest.java", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/failure/CodeLabelRequireTest.java", "src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java", "src/test/java/dev/unimute/failure/LabelCoverageTest.java", "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java", "src/test/java/dev/unimute/failure/RefusalViewsTest.java", "src/test/java/dev/unimute/failure/TargetVersionMismatchLabelTest.java", "src/test/java/dev/unimute/failure/UiGapCodesRegisteredTest.java" ],
     "removed" : [ ],
-    "reason" : "新增 4 项、变更 14 项、移除 0 项（新增 domain-ledgers.json、RefusalCodesExportKindsTest、CodeLabelCoverageTest、CodeLabelRequireTest；变更 build.gradle、compat.json、RefusalCodesExport 与十个冻结测试）；整树验证前重算；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 contracts/domain-ledgers.json 与 docs/refusal-codes.json"
+    "reason" : "版本清单按磁盘上真实存在的三张符号表对齐——新增 4 项、变更 13 项、移除 0 项。本笔动的是 contracts/version-identity.json（knownVersions 里补了两个号 1.21.1 与 26.3-snapshot-2；minecraftVersions 里加了两行；versionLines 里加了一行 26.3-snapshot-2；26.1 的依据改成「为空」并写明查过哪些位置）与 build.gradle 的 night-config 注释；依据的真实路径是 libs/version-tables/1.20.1-mojmap-fc1c18e0.tsv.gz、libs/version-tables/1.21.1-mojmap-058c9c6a.tsv.gz、libs/version-tables/26.3-snapshot-2-mojmap-43673019.tsv.gz 三张随仓的表。清单里另外那几项（contracts/domain-ledgers.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java 等）不是本笔造成的：它们在 main 上先于本笔落盘，而清单自 5c34ca9ad 那次之后没有再重算过，整树重算只能照实收进来，逐项列在 lastChange 的 added 与 changed 里。受影响条款：CLS-001（同一宿主插槽被排他注入占用时的判据与见证）、CLS-005。"
+  }, {
+    "seq" : 412,
+    "version" : "1.2.439",
+    "manifestSha256" : "6984ac44a27ae006231a4d5b416eefd2b0b26bcc1bb0ee8f31a93fcf6c51c753",
+    "anchorSha256" : "2810efff9eccfc680eb00096efc2a074073e26c52febebf9e1a854c193a11970",
+    "previousEntrySha256" : "0b5f5075f8bec6ae9108bf71d07adbe919a40c80ac66ed17379e06e77fcf2bf9",
+    "commit" : "a458edf05001daa083520790210c87a46a541ede",
+    "parentCommit" : "9156b93371ed7d5295b36ad75f1e9c5ac9615f89",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" ],
+    "removed" : [ ],
+    "reason" : "S1 专属码与启动摘要一节：新增 0 项、变更 2 项、移除 0 项。本笔新开能力缺口码 MIXIN_TARGET_HOST_SHAPE_ABSENT（只存在于补丁后宿主的成员归我方债），产出点在 preflight/MixinPreflight，启动摘要由 host/LoaderPipeline#hostShapeGapLines 单列一节，用例 preflight/HostShapeGapTest 两条；码表与文案在 failure/CapabilityGapCodes 与 failure/CodeLabels 里登记，两份机器可读产物由 freezeCodegen 重出，所以清单里动的是 contracts/compat.json（行首 id=loader 与 umir 两段的 sha256 随之变化）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（新增码的独立登记副本）。受影响条款：CLS-005（插槽解析码的归类与归因）。新增码本身不改条款文本，所以没有新增或移除条目。"
+  }, {
+    "seq" : 413,
+    "version" : "1.2.440",
+    "manifestSha256" : "37010b0980ac8c2e14bbb7259d4f14d6f544c3f8daad09456b5d8681b07cff59",
+    "anchorSha256" : "5d20bab13041066a179a256a949f95a552e736f6ef59a63f3c01c90bf0c62e49",
+    "previousEntrySha256" : "300f0e5d3b81c1c84ccdd9d576ea6dac6478597c6074d55e70afd17fc954d129",
+    "commit" : "fc62b932cde98d1c2023ba5e61e28d2b5cf64d8e",
+    "parentCommit" : "a458edf05001daa083520790210c87a46a541ede",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/main/java/dev/unimute/contract/TestFreezeSurface.java" ],
+    "removed" : [ ],
+    "reason" : "合入 origin/main（07471d8c3）后整树重算：新增 0 项、变更 2 项、移除 0 项。两处变更来自 main 上的两笔：src/main/java/dev/unimute/contract/RefusalCodesExport.java（9f2370da8：按定义为空归属的码单列成 deliberatelyOwnerless）与 src/main/java/dev/unimute/contract/TestFreezeSurface.java（bb094939c：withoutPackage 收成包内可见），它们在 main 上一次重算（391ba5b40，锚在 963fcc2e5）之后才落盘，本分支的清单也没见过它们；冻结件按主导者裁定取本分支这一版（最新整树重算，链只追加），合入后必须在同一棵树上再算一次才对得上。机器可读产物已由 freezeCodegen 重出。受影响条款：CLS-005（拒绝码导出与码表登记的一致性）。"
   } ]
 }
