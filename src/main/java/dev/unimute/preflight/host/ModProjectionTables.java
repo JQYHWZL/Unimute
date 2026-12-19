@@ -42,7 +42,12 @@ public final class ModProjectionTables {
      *
      * @param projectionTables 按查找顺序排列：先 {@code mojmap → intermediary}，再 {@code srg → intermediary}
      * @param spelling         拼写表（{@code mojmap → srg}）；缺它是缺一张表，不是「不需要」
-     * @param notes            缺了哪一张、查过哪些位置——0 条不印也算一种说法，这里如实给空表
+     * @param notes            诊断行，两类共存：**缺口**行带 {@code code=}（`PROJECTION_SET_INCOMPLETE` /
+     *                         `PROJECTION_SET_AMBIGUOUS`），**说明**行以 {@code projection-set} 开头
+     *                         （本次选中的主表与它的内容指纹、配套表来自发行物时的来源）。
+     *                         判「有没有缺口」按 {@code code=} 判，判「选的是哪几张」按 {@code projection-set} 判——
+     *                         两种行混在一个通道里是有意的：{@code Assembled} 只暴露这一个诊断出口，
+     *                         而「本次到底用了哪三张表」正是缺口判定要一起读的上下文。
      */
     public record Assembled(
             List<HostNameMappings> projectionTables, Optional<HostNameMappings> spelling, List<String> notes) {
