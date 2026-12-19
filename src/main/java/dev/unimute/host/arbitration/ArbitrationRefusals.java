@@ -54,7 +54,7 @@ public final class ArbitrationRefusals {
      *
      * @param findings 仲裁结论（只要 {@code DOMAIN_CONFLICT} 那几类会产出记录，其余原样跳过）
      */
-    public static List<LoadRefusal> criticalDependencyConflicts(List<ArbitrationFinding> findings) {
+    static List<LoadRefusal> criticalDependencyConflicts(List<ArbitrationFinding> findings) {
         List<LoadRefusal> refusals = new ArrayList<>();
         for (ArbitrationFinding finding : findings) {
             criticalDependencyConflict(finding).ifPresent(refusals::add);

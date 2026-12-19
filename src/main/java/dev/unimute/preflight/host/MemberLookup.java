@@ -144,7 +144,7 @@ public final class MemberLookup {
     }
 
     /** 从一个「类 → 直接父类型」的静态表建层级来源；表里查不到类时返回空（= 不可用，不是「没有父类型」）。 */
-    public static Supertypes fromTable(Function<String, List<String>> parents) {
+    static Supertypes fromTable(Function<String, List<String>> parents) {
         return className -> Optional.ofNullable(parents.apply(className));
     }
 
