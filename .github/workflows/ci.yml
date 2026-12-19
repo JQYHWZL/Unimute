@@ -328,7 +328,7 @@ jobs:
 
       # 「补丁后才有」目标的对账。三样输入在 CI 里都可复算：1.21.1 原版客户端
       # （`fetch-mojang-inputs.sh` → `build/mojang-inputs/artifacts/1.21.1/client.jar`）、仓内映射表
-      # `libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny`、AT 配置（在 Forge
+      # `libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny`、AT 配置（在 Forge
       # universal jar 的 `META-INF/accesstransformer.cfg` 里）。**补丁后客户端不进 CI**：maven 同坐标没有
       # `-client` 分类（实测 404），那份是 Forge installer 把补丁打进原版字节后本地生成的；补丁面改用
       # **入库台账 + provenance**（`libs/version-tables/patched-member/patched-ledger-1.21.1.*`，`#987`）。
@@ -361,7 +361,7 @@ jobs:
           unzip -p "$universal" META-INF/accesstransformer.cfg > build/at-patched/accesstransformer.cfg
           # 原版侧半：同一份 jar 自比对。自比对下补丁面为 0 是预期，这一步要的是 `at-lines` 这个数——
           # 它掉到 0 就说明原版侧整片解析失败，下游所有「目标不存在」的结论会一起失真。
-          UNIMUTE_CLASSES=build/classes/java/main bash scripts/at-patched-ledger.sh             --version 1.21.1             --vanilla "$vanilla"             --patched "$vanilla"             --cfg build/at-patched/accesstransformer.cfg             --table libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny             --out build/at-patched-ledger
+          UNIMUTE_CLASSES=build/classes/java/main bash scripts/at-patched-ledger.sh             --version 1.21.1             --vanilla "$vanilla"             --patched "$vanilla"             --cfg build/at-patched/accesstransformer.cfg             --table libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny             --out build/at-patched-ledger
           surface=$(ls -t build/at-patched-ledger/at-surface-1.21.1-*.tsv | head -1)
           at_lines=$(awk -F'	' 'NR>1 && $1 ~ /^AT_/ {count++} END {print count+0}' "$surface")
           echo "patched-member claim count: vanilla-side at-lines=$at_lines surface=$surface"
