@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.442",
+  "frozenVersion" : "1.2.443",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
   "lastChange" : {
-    "reason" : "新增 1 项、变更 2 项、移除 0 项（新增 ReportAttributionFieldTest.java；变更 contracts/compat.json 与 CapabilityGapCodesTest.java）；受影响条款 CLS-014；真实路径 contracts/compat.json",
-    "added" : [ "src/test/java/dev/unimute/failure/ReportAttributionFieldTest.java" ],
-    "changed" : [ "contracts/compat.json（1d1a24567c8541d49ddd9228f63390e15d841dada13f83a1fe2bd7499d556ffd → 384228e71f75be5c077cf0d200bf01a5314adc3bf5391ea2783c21fc17466784）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（dd42c8aaac64bde84f0ff33290401f03681506ef9e0929d13d4d0224bd241ba2 → e0420321a8449c14b5ec7669da20daf99a6dfed7eb571e2e080178d377c7f686）" ],
+    "reason" : "冻结清单重算（CLS-016 冻结门禁 / CLS-024 链锚定）：e5970666a 删掉影子桩 src/test/java/net/minecraft/class_2350.java 之后，contracts/test-ratchet.json 的包级基线按仓里生成器重算（net/minecraft 6→5，其余包只涨）；新增 0 项、变更 1 项、移除 0 项：contracts/test-ratchet.json",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（fd29e9e541776e39e7ee10e2f16a0b95ef52117117d0359576d072769185fc2d → 43e7109ed13d2384ea62f6462fe253794b45f41373465bfb7d3824f0fe82e279）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2123,6 +2123,11 @@
     "added" : [ "src/test/java/dev/unimute/failure/ReportAttributionFieldTest.java" ],
     "changed" : [ "contracts/compat.json（1d1a24567c8541d49ddd9228f63390e15d841dada13f83a1fe2bd7499d556ffd → 384228e71f75be5c077cf0d200bf01a5314adc3bf5391ea2783c21fc17466784）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（dd42c8aaac64bde84f0ff33290401f03681506ef9e0929d13d4d0224bd241ba2 → e0420321a8449c14b5ec7669da20daf99a6dfed7eb571e2e080178d377c7f686）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "冻结清单重算（CLS-016 冻结门禁 / CLS-024 链锚定）：e5970666a 删掉影子桩 src/test/java/net/minecraft/class_2350.java 之后，contracts/test-ratchet.json 的包级基线按仓里生成器重算（net/minecraft 6→5，其余包只涨）；新增 0 项、变更 1 项、移除 0 项：contracts/test-ratchet.json",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（fd29e9e541776e39e7ee10e2f16a0b95ef52117117d0359576d072769185fc2d → 43e7109ed13d2384ea62f6462fe253794b45f41373465bfb7d3824f0fe82e279）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2606,7 +2611,7 @@
     "src/test/java/dev/unimute/host/SrgMemberNameProjectionTest.java" : [ "aMissingTableIsRefusedWithACode", "aSrgFieldNameIsProjectedThroughTheSrgMemberTable", "aSrgFieldWithNoRowStaysOriginalAndIsRecordedAsAGap", "captureRepoRoot", "entry", "reset", "restore" ],
     "src/test/java/dev/unimute/host/SrgMemberNamesShapeTest.java" : [ "ordinaryNamesPassThroughRemapUnchanged", "shapeAcceptsOnlySrgMemberNames", "unresolvedSrgNameIsEmptyNotNullTheOriginal" ],
     "src/test/java/dev/unimute/host/StartupGaveUpSectionsTest.java" : [ "aTableTheModBuiltWithADefaultKeyIsAnsweredAndListed", "clearModDeclaredTables", "humanSentencesCarryNoCodeShapeNoIntermediaryClassAndNoNamespacePath", "newRegistryEventCallsDeclareByMod", "oneExceptionAndOnePluginGatedAppearVerbatimInTheSummary", "theIdentifierColumnKeepsItsFullyQualifiedNameButNoIntermediaryName", "theProductTableMatchesTheGateTableAndTheWhyColumnStaysOutOfTheProduct", "theRealSummaryCarriesEveryExceptionAndATraceableConditionalSkip", "theTwoArgumentSummaryIsTheSameSummaryWithoutAPlan", "upstreamDeclaredDefaultsAreAnsweredInsteadOfNull" ],
-    "src/test/java/dev/unimute/host/StartupSummaryLinesTest.java" : [ "startupSummaryAlwaysPrintsTheConditionalSkipSummaryLine", "startupSummaryPrintsShimDemandAsPendingInsteadOfAZeroCoverage" ],
+    "src/test/java/dev/unimute/host/StartupSummaryLinesTest.java" : [ "startupSummaryAlwaysPrintsTheConditionalSkipSummaryLine", "startupSummaryPrintsShimDemandAsPendingInsteadOfAZeroCoverage", "startupSummaryPrintsTheShimDemandWithItsCoverageOnceTheSourceIsCollected" ],
     "src/test/java/dev/unimute/host/StaticMemberPatchTargetsEvidenceTest.java" : [ "anEmptyTableStillPrintsItsOwnZeroLine", "captureOut", "resetInstalledTable", "theAssemblyLineNamesEveryPatchedClassAndItsPatch" ],
     "src/test/java/dev/unimute/host/StaticMemberPatchUnavailableEvidenceTest.java" : [ "theMissingRouteIsRecordedAndReachesTheAbandonedSummary" ],
     "src/test/java/dev/unimute/host/StrictFlagReachesTheEngineTest.java" : [ "count", "theCommandLineFlagReachesTheInjectionAssembly", "theOnlyThingThatChangesBetweenLenientAndStrictIsTheVerdictOfTheSameGap", "withoutTheFlagTheAssemblySaysFalseAndNamesTheDefaultAsItsSource" ],
@@ -2908,7 +2913,7 @@
     "src/test/java/dev/unimute/preflight/host/HostStructureIndexTest.java" : [ "conflictingHostSourcesAreRejectedInsteadOfSilentlyPreferred", "fieldsAndInterfacesAreRecorded", "identicalClassesFromTwoSourcesMerge", "writeClass", "writeJar" ],
     "src/test/java/dev/unimute/preflight/host/IdentityClassNameStillNeedsRowTest.java" : [ "absentClassCarriesAReasonNamingTheTableAndItsSize", "identityClassGetsAClassRowAndKeepsItsMemberRows", "provenanceSaysHowManyIdentityClassesWereWritten", "readingTheTableBackDoesNotCallAnIdentityClassAbsent" ],
     "src/test/java/dev/unimute/preflight/host/IndexShadowingTest.java" : [ "hostAndLibraryCopyOfTheSameClassIsStillRejected", "identicalLibraryCopiesRecordNothing", "secondLibraryCopyWithDifferentFactsKeepsTheFirstAndRecordsTheShadow" ],
-    "src/test/java/dev/unimute/preflight/host/IndexSourceDimensionTest.java" : [ "classWithNoSourceIsAbsentAndItsCoverageIsNotComplete", "hostClassMemberCoverageStaysCompleteAndKeepsTheModDefect", "indexJarDeclaresItsFormatAndShimClassesSoARebuildCannotSilentlyLoseThem", "shimClassIsPresentButItsMemberCoverageIsPartial" ],
+    "src/test/java/dev/unimute/preflight/host/IndexSourceDimensionTest.java" : [ "aClassAbsentFromAFullyAttestedIndexStaysAClassUnresolved", "classWithNoSourceIsAbsentAndItsCoverageIsNotComplete", "hostClassMemberCoverageStaysCompleteAndKeepsTheModDefect", "indexJarDeclaresItsFormatAndShimClassesSoARebuildCannotSilentlyLoseThem", "shimClassIsPresentButItsMemberCoverageIsPartial" ],
     "src/test/java/dev/unimute/preflight/host/JarInjectionTargetBareNameTest.java" : [ "bareFieldNameResolvesToo", "bareNameOnAnInterfaceDefaultMethodResolves", "bareNameThatMatchesExactlyOneMemberResolvesWithItsRealDescriptor", "bareNameThatMatchesNothingIsNotReportedAsMalformed", "bareNameWithTwoOverloadsTakesTheFirstAndRecordsEveryCandidate", "descriptorlessShapesFromRefmapAreNotMalformed", "interfaceDefaultAndImplementorOverrideCountAsOneMemberNotTwo", "rewriteWithInterface", "sameNameAsMethodAndFieldStaysAmbiguous", "writeClass" ],
     "src/test/java/dev/unimute/preflight/host/JarInjectionTargetFieldSelectorTest.java" : [ "doubleColonIsStillMalformed", "fieldSelectorBehindAnOwnerPrefixResolves", "fieldSelectorForAMemberThatIsNotThereIsNotMalformed", "fieldSelectorWithDescriptorResolves", "fieldSelectorWithObjectDescriptorResolves", "nonTypeCharacterInDescriptorIsStillMalformed" ],
     "src/test/java/dev/unimute/preflight/host/JarInjectionTargetMultiHitTest.java" : [ "absentClassIsNotReportedAsAnEmptyList", "accessComesFromTheDeclaringBytecodeNotFromADefault", "bareNameReturnsEveryMatchInDescriptorOrder", "descriptorRequestKeepsExactlyOneMember", "theMultiHitListAgreesWithTheMultiHitResolution", "zeroMatchesIsAnEmptyListNotAMissingAnswer" ],
@@ -3039,7 +3044,7 @@
     "sha256" : "39cfeae275c677d0e17dd9886093fe4b9ac696e57b1ee99369ac53f322f9f91c"
   }, {
     "path" : "contracts/test-ratchet.json",
-    "sha256" : "fd29e9e541776e39e7ee10e2f16a0b95ef52117117d0359576d072769185fc2d"
+    "sha256" : "43e7109ed13d2384ea62f6462fe253794b45f41373465bfb7d3824f0fe82e279"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
