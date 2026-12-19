@@ -398,6 +398,17 @@ public final class LoaderPipeline {
         public boolean refused() {
             return !refusals.isEmpty();
         }
+
+        /**
+         * 这件制品的仪表归因（我方债 / 模组缺陷 / 冲突；干净通过时空）。
+         *
+         * <p>为什么长在判决记录上而不是在打印处现算：跑批产物、启动摘要、报表读的必须是同一份事实。
+         * 谁在打印处自己再数一遍拒绝记录，就会出现「产物说模组缺陷、报表说我方债」这种同一件两说的局面。
+         * 判据（含「缺口优先」「两张表打架算我们的」）只在 {@link DashboardBucket} 里写一次。
+         */
+        public dev.unimute.failure.DashboardBucket.Verdict dashboardVerdict() {
+            return dev.unimute.failure.DashboardBucket.ofArtifact(refusals, debts.size());
+        }
     }
 
     /** 本次转换的逐件判决，按制品文件名排序（与 {@link #ordered(List)} 同一顺序）。 */
