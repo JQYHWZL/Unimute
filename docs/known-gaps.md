@@ -1181,12 +1181,12 @@ G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格�
 | `BucketSelection` | `versions/BucketSelection.java:24` | `a0e560f15` | 选桶判断写好了，版本选择仍走老路 | L3 `versions/**`：接进 `hasLoader` 那条选择 | 已补 `6d2ddc153` |
 | `BucketSelection#refusalMessage` | 同上 `:85` | `a0e560f15` | 拒绝话术无产出点 | L3：接拒绝路径 | 已补 `6d2ddc153` |
 | `BootMain#EXIT_USAGE` | `boot/BootMain.java:65` | `a1b65590a` | 退出码常量只有测试读 | L6 `boot/**`：用法错误路径用它 | 已补 `69ff86dc2` |
-| `TestFreezeSurface#Ratchet#withoutPackage` | `contract/TestFreezeSurface.java:71` | `d15544430` | 冻结面棘轮只由测试用 | 主 `contract/**`：接进棘轮或删 | 待补 |
-| `CodeLabels#emptyOwnerCodes` | `failure/CodeLabels.java:1584` | `76aee0271` | 空 owner 话术无产出点 | L1 `failure/**`：接产出点 | 待补 |
+| `TestFreezeSurface#Ratchet#withoutPackage` | `contract/TestFreezeSurface.java:71` | `d15544430` | 冻结面棘轮只由测试用 | 主 `contract/**`：接进棘轮或删 | 已补 `bb094939c` |
+| `CodeLabels#emptyOwnerCodes` | `failure/CodeLabels.java:1584` | `76aee0271` | 空 owner 话术无产出点 | L1 `failure/**`：接产出点 | 已补 `9f2370da8` |
 | `ClassReferenceSweep#kindsOf` | `host/ClassReferenceSweep.java:486` | `98bf44ad2` | 三档判据没被判决读 | L5 `host/**`：接判决 | 已补 `70fac5d8a` |
 | `LoaderIdentity#reload` | `host/LoaderIdentity.java:106` | `7b49609eb` | 身份垫片的 `reload` 无产品调用 | L5：接面或删 | 已补 `dbd17620d` |
 | `ArbitrationRefusals#criticalDependencyConflicts` | `host/arbitration/ArbitrationRefusals.java:57` | `40bbf5268` | `CRITICAL_DEPENDENCY_CONFLICT` 目前只在 javadoc 与 OPEN 清单里 | L5 `host/arbitration`：接拒绝路径 | 已补 `70fac5d8a` |
-| `CapabilityMemberState#registerForEntity` | `host/patch/CapabilityMemberState.java:82` | `7785e8202` | **连按名的调用也没有**（另外三个 `forX` 有字符串消费，这条没有） | L5：接上或删 | 待补 |
+| `CapabilityMemberState#registerForEntity` | `host/patch/CapabilityMemberState.java:82` | `7785e8202` | **连按名的调用也没有**（另外三个 `forX` 有字符串消费，这条没有） | L5：接上或删 | 已补 `9cb438cc2` |
 | `MethodFacts#invoked` | `inject/injectAt/HostScan.java:170` | `352357d82` | 基线树里也是零消费（`git grep -n '\.invoked(' c0afa16d2 -- src/main/java` = 0 命中），本轮因定位变化进「新增」；债务本身成立 | L4 `inject/**`：接判据或删 | 已补 `70fac5d8a` |
 | `MappingLibrary#openDeclared` | `preflight/host/MappingLibrary.java:230` | `ce586c860` | 不给版本的打开入口没人用 | L3：接或删 | 已补 `70fac5d8a` |
 | `MappingLibrary#resetNoticesForTest` | 同上 `:600` | `7169a4652` | 名字即测试复位钩子（有意为之），但按规则 test-only 要答「产品里谁消费」= 无 | L3：保留并在此登记，或收成包内可见 | 已补 `70fac5d8a` |
