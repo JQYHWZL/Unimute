@@ -279,8 +279,10 @@ dependencies {
     testImplementation 'com.electronwill.night-config:core:3.6.4'
     // toml 后端：core 那行不含 TOML 解析器，而 Forge 的配置读取面按上游要能读 `.toml`。
     // 坐标与版本跟主源 `com.electronwill.night-config:core:3.6.4` 一致，**不引入新版本、不加 vendored
-    // `files(libs/night-config-…)`**——`scripts/runtime-libs.sh` 明令 night-config 不进打包集合（同一 FQN
-    // 两份定义），运行期由 `PinnedLibraries` 按 sha256 校对后加入库集合，`compileOnly` + pin 保持原样。
+    // `files(libs/night-config-…)`**——`scripts/runtime-libs.sh` 对 night-config 是**正判据**：core 与 toml
+    // 两个坐标必须都出现在打包集合里，缺一即失败（vanilla 1.20.1 的 meta libraries 里 *night* 命中 0 条，
+    // 「运行期由 MC 侧提供」这条前提不成立，缺了就是启动时的 NoClassDefFoundError）。
+    // 坐标由构建解析链给出，版本与主源 `compileOnly` 那一行同源——两处不许各写一个版本。
     testImplementation 'com.electronwill.night-config:toml:3.6.4'
 
 }
