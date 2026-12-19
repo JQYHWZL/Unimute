@@ -1,5 +1,6 @@
 package net.minecraftforge.server.command;
 
+import dev.unimute.failure.Refusals;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.class_2168;
 import net.minecraft.class_2170;
@@ -28,7 +29,7 @@ import net.minecraft.class_2170;
 public class ForgeCommand {
 
     /** 重复注册 `/forge` 根节点时的失败码（写进异常消息，供日志与用例同时认）。 */
-    public static final String ALREADY_REGISTERED = "FORGE_COMMAND_ALREADY_REGISTERED";
+    public static final String ALREADY_REGISTERED = Refusals.FORGE_COMMAND_ALREADY_REGISTERED;
 
     public ForgeCommand(CommandDispatcher<class_2168> dispatcher) {
         install(dispatcher);

@@ -1,5 +1,6 @@
 package net.minecraftforge.client.event;
 
+import dev.unimute.failure.Refusals;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -69,7 +70,7 @@ public class EntityRenderersEvent extends Event implements IModBusEvent {
             Objects.requireNonNull(provider, "实体渲染器工厂");
             class_5617 previous = entityRenderers.putIfAbsent(type, provider);
             if (previous != null) {
-                throw new IllegalStateException("CLIENT_RENDERER_DUPLICATE: 实体类型 " + type
+                throw new IllegalStateException(Refusals.CLIENT_RENDERER_DUPLICATE + ": 实体类型 " + type
                         + " 已经有渲染器工厂登记过（重复登记是模组冲突，不是可协调的降级场景）");
             }
         }
@@ -81,7 +82,7 @@ public class EntityRenderersEvent extends Event implements IModBusEvent {
             Objects.requireNonNull(provider, "方块实体渲染器工厂");
             class_5614 previous = blockEntityRenderers.putIfAbsent(type, provider);
             if (previous != null) {
-                throw new IllegalStateException("CLIENT_RENDERER_DUPLICATE: 方块实体类型 " + type
+                throw new IllegalStateException(Refusals.CLIENT_RENDERER_DUPLICATE + ": 方块实体类型 " + type
                         + " 已经有渲染器工厂登记过（重复登记是模组冲突）");
             }
         }
@@ -119,7 +120,7 @@ public class EntityRenderersEvent extends Event implements IModBusEvent {
             Objects.requireNonNull(supplier, "模型层定义工厂");
             Supplier<class_5607> previous = LAYER_DEFINITIONS.putIfAbsent(layerLocation, supplier);
             if (previous != null) {
-                throw new IllegalStateException("CLIENT_LAYER_DEFINITION_DUPLICATE: 模型层 " + layerLocation
+                throw new IllegalStateException(Refusals.CLIENT_LAYER_DEFINITION_DUPLICATE + ": 模型层 " + layerLocation
                         + " 已经有定义工厂登记过（重复登记会让先登记的那份静默消失）");
             }
         }
