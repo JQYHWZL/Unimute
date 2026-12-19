@@ -441,7 +441,10 @@ def verifyShippedMaps = { File jarFile ->
 }
 
 tasks.named('processResources') {
-    // 表与清单都进资源根：发行件只从这里读（`MappingTables` 的 classpath 分支）。
+    // 表与语义清单进 `META-INF/unimute/maps/`；**指纹清单进 `META-INF/unimute-maps.properties`**——
+    // 读者（`MappingTables.manifestInJar`）只认两个位置：这个全名，或「表所在的那一层目录」。
+    // jar 根下那份它**看不见**。2026-12-19 实测：指纹清单以前写在 jar 根，于是成品 jar 里三份表
+    // `pinned=absent`——表在、指纹读不到、投影照跑而日志干干净净，正是 `verifyShippedMaps` 要拦的形态。
     dependsOn 'generateMapsManifest'
     from(shippedMapTables()) {
         into mapResourceDir
@@ -452,6 +455,7 @@ tasks.named('processResources') {
     }
     from(layout.buildDirectory.dir('generated/unimute-maps')) {
         include 'unimute-maps.properties'
+        into 'META-INF'
     }
 }
 
