@@ -1,5 +1,6 @@
 package net.minecraftforge.client.event;
 
+import dev.unimute.failure.Refusals;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -32,7 +33,7 @@ public class RegisterClientTooltipComponentFactoriesEvent extends Event implemen
         Objects.requireNonNull(factory, "客户端工厂");
         Function<?, ?> previous = factories.putIfAbsent(componentType, factory);
         if (previous != null) {
-            throw new IllegalStateException("CLIENT_TOOLTIP_FACTORY_DUPLICATE: 提示框组件 " + componentType.getName()
+            throw new IllegalStateException(Refusals.CLIENT_TOOLTIP_FACTORY_DUPLICATE + ": 提示框组件 " + componentType.getName()
                     + " 已经有客户端工厂登记过（重复登记是模组冲突）");
         }
     }

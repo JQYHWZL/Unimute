@@ -1,5 +1,6 @@
 package net.minecraftforge.common;
 
+import dev.unimute.failure.Refusals;
 import com.google.common.collect.Maps;
 import java.util.ArrayList;
 import java.util.List;
@@ -86,7 +87,7 @@ public class ForgeSpawnEggItem extends class_1826 {
         class_1299<? extends class_1308> type = typeSupplier.get();
         if (type == null) {
             throw new IllegalStateException(
-                    "SPAWN_EGG_TYPE_UNAVAILABLE: ForgeSpawnEggItem 的类型 Supplier 此刻返回 null"
+                    Refusals.SPAWN_EGG_TYPE_UNAVAILABLE + ": ForgeSpawnEggItem 的类型 Supplier 此刻返回 null"
                             + "（模组应在注册完成后才使用这个刷怪蛋）");
         }
         TYPE_MAP.putIfAbsent(type, this);
