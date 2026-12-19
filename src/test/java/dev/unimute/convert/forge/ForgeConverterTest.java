@@ -408,7 +408,7 @@ class ForgeConverterTest {
      * 本宿主的装配顺序与声明顺序无关，因此它既不承载也不拒绝——但必须留痕（CLS-006 不允许静默丢弃）。
      */
     @Test
-    void dependencyOrderingAfterIsKeptAsAnIgnoredDeclaration(@TempDir Path directory) throws IOException {
+    void dependencyOrderingAfterIsCarriedIntoTheIrDependency(@TempDir Path directory) throws IOException {
         Path jar = ForgeTomlFixtures.withToml("exampleforge-1.0.0.jar", """
                         modLoader="javafml"
                         [[mods]]
@@ -426,14 +426,15 @@ class ForgeConverterTest {
 
         UmIr.Mod ir = converted(jar);
 
-        assertEquals(1, ir.dependencies().size(), "留痕不等于丢依赖");
+        assertEquals(1, ir.dependencies().size(), "承接不等于丢依赖");
+        // 旧期望（ordering 只作为「已识别不承载」留痕）已过期：它现在是装载序的弱边。
+        assertEquals("AFTER", ir.dependencies().get(0).ordering(), "ordering=AFTER 必须进 IR");
         ForgeConverter.Outcome.Converted outcome =
                 assertInstanceOf(ForgeConverter.Outcome.Converted.class, converter.convert(jar));
         assertTrue(
                 outcome.ignoredDeclarations().stream()
-                        .anyMatch(item -> item.declaration().equals("[[dependencies.exampleforge]].ordering")
-                                && item.reason().contains("类路径")),
-                () -> "ordering=AFTER 必须留痕: " + outcome.ignoredDeclarations());
+                        .noneMatch(item -> item.declaration().equals("[[dependencies.exampleforge]].ordering")),
+                () -> "ordering 不该再落进未承载清单: " + outcome.ignoredDeclarations());
     }
 
     /** 比 {@code AFTER} 更可疑的形态（取值不在 Forge 的枚举内）仍然是制品格式违规。 */
