@@ -139,6 +139,7 @@ class ChunkWatchHookAnchorTest {
         classes.put(internal(SERVER_LEVEL), plain(SERVER_LEVEL, LEVEL));
         classes.put(internal(PLAYER), plain(PLAYER, null));
         classes.put(internal(CHUNK), chunk());
+        classes.put(MUTABLE, mutable());
         classes.put(DISPATCHER_INTERNAL, dispatcher());
         classes.put(HOST_INTERNAL, hostBytes);
         return classes;
@@ -146,11 +147,12 @@ class ChunkWatchHookAnchorTest {
 
     private static void invoke(FixtureLoader loader) throws Exception {
         Class<?> host = loader.loadClass(HOST);
-        Method method = host.getMethod(loader.targetMethod(), loader.loadClass(PLAYER),
-                org.apache.commons.lang3.mutable.MutableObject.class, loader.loadClass(CHUNK));
+        Class<?> mutableType = loader.loadClass(MUTABLE.replace('/', '.'));
+        Method method = host.getMethod(loader.targetMethod(), loader.loadClass(PLAYER), mutableType,
+                loader.loadClass(CHUNK));
         method.invoke(host.getConstructor().newInstance(),
                 loader.loadClass(PLAYER).getConstructor().newInstance(),
-                new org.apache.commons.lang3.mutable.MutableObject<>(),
+                mutableType.getConstructor().newInstance(),
                 loader.chunkArgument());
     }
 
@@ -210,6 +212,43 @@ class ChunkWatchHookAnchorTest {
         getLevel.visitInsn(Opcodes.ARETURN);
         getLevel.visitMaxs(0, 0);
         getLevel.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+
+    /** {@code MutableObject} 替身：CI 的测试编译路径上没有 commons-lang3，锚点匹配只认描述符。
+     *
+     * <p>main 里 commons-lang3 是 {@code compileOnly}，测试 classpath 上没有它；这条用例只需要
+     * 「有个 setValue 方法可调」。所以这里合成同名类，夹具装载器子优先定义它——产品目标描述符与它逐字相同
+     * （{@code Lorg/apache/commons/lang3/mutable/MutableObject;}），锚点匹配走描述符，不需要真库在场。
+     */
+    private static byte[] mutable() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, MUTABLE, null, "java/lang/Object", null);
+        writer.visitField(Opcodes.ACC_PRIVATE, "value", "Ljava/lang/Object;", null, null).visitEnd();
+        MethodVisitor ctor = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        ctor.visitCode();
+        ctor.visitVarInsn(Opcodes.ALOAD, 0);
+        ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        ctor.visitInsn(Opcodes.RETURN);
+        ctor.visitMaxs(0, 0);
+        ctor.visitEnd();
+        MethodVisitor set = writer.visitMethod(Opcodes.ACC_PUBLIC, "setValue", "(Ljava/lang/Object;)V", null, null);
+        set.visitCode();
+        set.visitVarInsn(Opcodes.ALOAD, 0);
+        set.visitVarInsn(Opcodes.ALOAD, 1);
+        set.visitFieldInsn(Opcodes.PUTFIELD, MUTABLE, "value", "Ljava/lang/Object;");
+        set.visitInsn(Opcodes.RETURN);
+        set.visitMaxs(0, 0);
+        set.visitEnd();
+        MethodVisitor get = writer.visitMethod(Opcodes.ACC_PUBLIC, "getValue", "()Ljava/lang/Object;", null, null);
+        get.visitCode();
+        get.visitVarInsn(Opcodes.ALOAD, 0);
+        get.visitFieldInsn(Opcodes.GETFIELD, MUTABLE, "value", "Ljava/lang/Object;");
+        get.visitInsn(Opcodes.ARETURN);
+        get.visitMaxs(0, 0);
+        get.visitEnd();
         writer.visitEnd();
         return writer.toByteArray();
     }
@@ -354,17 +393,18 @@ class ChunkWatchHookAnchorTest {
     // ---------------------------------------------------------------- 产品字节与编译视图
 
     private static byte[] readHookBytes() throws Exception {
+        // 先走 classpath 资源，再走编译产物目录：**不加载钩子类本身**——它的签名里有
+        // org.apache.commons.lang3.mutable.MutableObject，而测试运行期不该为了读一份字节把它拉进来。
+        try (InputStream in = ChunkWatchHookAnchorTest.class.getClassLoader().getResourceAsStream(HOOK_INTERNAL + ".class")) {
+            if (in != null) {
+                return in.readAllBytes();
+            }
+        }
         Path compiled = Path.of(java.net.URI.create(
-                ChunkWatchHook.class.getProtectionDomain().getCodeSource().getLocation().toString()))
+                ChunkWatchHookAnchorTest.class.getProtectionDomain().getCodeSource().getLocation().toString()))
                 .resolve(HOOK_INTERNAL + ".class");
-        if (Files.isRegularFile(compiled)) {
-            return Files.readAllBytes(compiled);
-        }
-        try (InputStream in = ChunkWatchHookAnchorTest.class.getClassLoader()
-                .getResourceAsStream(HOOK_INTERNAL + ".class")) {
-            assertNotNull(in, "读不到 " + HOOK + " 的字节：这条用例会变成假绿");
-            return in.readAllBytes();
-        }
+        assertTrue(Files.isRegularFile(compiled), "读不到 " + HOOK + " 的字节：这条用例会变成假绿");
+        return Files.readAllBytes(compiled);
     }
 
     private static boolean memberExists(String internalName, String nameAndDescriptor) throws Exception {
