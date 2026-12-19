@@ -178,6 +178,12 @@ public class CapabilityProvider<B extends ICapabilityProviderImpl<B>> implements
         }
         parentProvider = parent;
         attached = Map.copyOf(collected);
+        // 事件总线上挂上来的提供者同时接进 donor 那条路（CapabilityMemberState）：原版类的 getCapability
+        // 被我们的 donor 覆盖后只问 member state，不桥接的话「模组在 AttachCapabilities 里注册的能力」
+        // 在运行期一次也查不到——那是静默少功能，比抛异常难查得多。按对象自己的类型链选族，不猜。
+        for (ICapabilityProvider collectedProvider : collected.values()) {
+            dev.unimute.host.patch.CapabilityMemberState.registerFor(provider, collectedProvider);
+        }
     }
 
     /**
