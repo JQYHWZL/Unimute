@@ -79,6 +79,12 @@ jobs:
       manifest_count: ${{ steps.manifest.outputs.count }}
       manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
     steps:
+      # 这一步在**没有 checkout 的作业里**看着像环境问题，实际上一条文件都读不到：
+      # 下面 `Resolve manifest` 的 `[ -f scripts/corpus-*.tsv ]` 恒为假，于是第一次派发以
+      # `MATRIX_PLAN_FAILED kind=manifest-missing` 停下（2026-12-19 run 50486720458 实测）。
+      # run 自身的工作区是空的：清单在仓里，缺的是把仓取下来这一步。
+      - uses: actions/checkout@v4
+
       # 组号在一步里展开成矩阵：`0-4` → 5 个 job。写死成 50 个 job 会让「先派 5 组验脚本」
       # 这件事必须改文件才能做，而改文件正是最容易被顺手改错的环节。
       - name: Expand group list
@@ -118,8 +124,24 @@ jobs:
           EXPLICIT: ${{ inputs.manifest }}
         run: |
           set -euo pipefail
-          if [ -n "$EXPLICIT" ]; then path="$EXPLICIT"; else path="scripts/corpus-$(printf '%s' "$MC" | tr -d '.').tsv"; fi
-          [ -f "$path" ] || { echo "MATRIX_PLAN_FAILED kind=manifest-missing path=$path（显式清单不存在；不拿别的版本顶）"; exit 3; }
+          if [ -n "$EXPLICIT" ]; then
+            path="$EXPLICIT"
+          else
+            derived="scripts/corpus-$(printf '%s' "$MC" | tr -d '.').tsv"
+            # 1.20.1 有两份清单，件数差一个数量级：`corpus-1201.tsv` 45 件（手工挑的固定语料，给单件验收用）、
+            # `corpus-1201-1000.tsv` 1000 件（矩阵用）。矩阵的结论是「20 组 × 50 件」，默认必须取千件那份——
+            # 此前按 `<版本>` 推导只会得到 45 件那份，而报表上写着 1000 件，两者对不上时没人看得见。
+            # 千件清单确实不在时才退 45 件那份，并且**必须打一行**：静默退会让「1000 件」这个结论变成假的。
+            if [ "$MC" = "1.20.1" ] && [ -f "scripts/corpus-1201-1000.tsv" ]; then
+              path="scripts/corpus-1201-1000.tsv"
+            else
+              path="$derived"
+              if [ "$MC" = "1.20.1" ]; then
+                echo "MATRIX_PLAN manifest-fallback reason=thousand-missing missing=scripts/corpus-1201-1000.tsv using=$path（千件清单不在：本次矩阵不是 1000 件）"
+              fi
+            fi
+          fi
+          [ -f "$path" ] || { echo "MATRIX_PLAN_FAILED kind=manifest-missing path=$path（清单不存在；不拿别的版本顶。若报的是 scripts/corpus-<ver>.tsv，先查这个作业有没有 checkout）"; exit 3; }
           rows=$(( $(wc -l < "$path") - 1 ))
           [ "$rows" -ge 20 ] || { echo "MATRIX_PLAN_FAILED kind=manifest-too-small path=$path rows=$rows < 20"; exit 3; }
           echo "MATRIX_PLAN manifest=$path count=$rows mc=$MC"
