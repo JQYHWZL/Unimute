@@ -54,7 +54,8 @@ java -cp <按 classpath.txt 拼> dev.unimute.host.LoaderMain [选项...] <hostJa
 | `--plan-only` / `--dry-run` | 关闭 | 不走这条面 | 只把「会发生什么」打成机器可读计划（§7.2），不写文件、不启动；两个写法等价 |
 | `--gaps <jar>` | 无 | 不走这条面 | 对单个制品回答「它缺什么」：`code/clause/subject/detail`（§7.3） |
 | `--version` | 无 | 不走这条面 | 五项版本身份 + 各自 sha256，取自 `contracts/compat.json`（§7.4）；读不到 → 退出码 `1` + `COMPAT_MANIFEST_ABSENT` |
-| `--verify-tables <目录\|文件>` | 无 | 不走这条面 | 派生表自检：一次列出哪张表、哪一维指纹、期望是什么、实际是什么（§7.5）；有不符 → 退出码 `1` + 该类表的码 |
+| `--verify-tables <目录\|文件>` | 无 | 不走这条面 | 派生表自检：一次列出哪张表、哪一维指纹、期望是什么、实际是什么（§7.5）；有不符 → 退出码 `1` + 该类表的码（索引 `HOST_INDEX_PROVENANCE_MISMATCH`、映射 `MAPPING_TABLE_SHA_MISMATCH`、补丁面 `PATCH_PROVENANCE_MISMATCH`） |
+| `--forge-jar <path>` | 无 | 补丁面的来源指纹记 `unproven` | 与 `--verify-tables` 同用：给补丁面 `source.forge.jar.sha256` 的期望值 |
 | `--out-dir <dir>` | `unimute-out` | 只影响 `--convert-only` 的落盘位置 | `--convert-only` 的产物根 |
 
 行为约定：
@@ -253,9 +254,12 @@ stdout 只多出 `wrote <path>` 行；判决行仍是 §3.1 那套。
 
 | 行 | 说明 |
 | --- | --- |
-| `table kind=<index\|mapping\|patch> path=<路径> verdict=<ok\|unproven\|mismatch\|unchecked>` | 一张表一行；`unproven` 是「产品会收下，但至少一维没写」，`unchecked` 是这一类表当前没有比对判据（不许读成通过） |
+| `table kind=<index\|mapping\|patch> path=<路径> verdict=<ok\|unproven\|mismatch>` | 一张表一行；`unproven` 是「产品会收下，但至少一维没写、或这一维没有期望值可比」（不许读成通过） |
 | `fingerprint table=<路径> dimension=<维度> state=<match\|mismatch\|absent> expected=<期望> actual=<实际>` | 索引表三条轴（`format` / `generator.class.sha256` / `source.minecraft.version`）；映射表一条（`content.sha256`）；补丁面只列它记了什么 |
 | `refusal <原样拒绝记录>` | 只在有 mismatch 时出现，码取该类表登记的那个（索引 `HOST_INDEX_PROVENANCE_MISMATCH`，映射 `MAPPING_TABLE_SHA_MISMATCH`） |
-| `verify-tables tables=<N> ok=<N> unproven=<N> unchecked=<N> mismatch=<N>` | 末行汇总；四栏分开印，不许合成一个「通过数」 |
+| `verify-tables tables=<N> ok=<N> unproven=<N> mismatch=<N>` | 末行汇总；三栏分开印，不许合成一个「通过数」 |
 
 路径不存在 → 退出码 `2`，**不印汇总行**（零张表的汇总和「全部通过」长得一模一样）。
+
+`--forge-jar <path>` 与 `--verify-tables` 同时用：补丁面的 `source.forge.jar.sha256` 只有拿到那只 jar 才有
+期望值可比；不给时那一维印 `state=absent`、该表记 `unproven`。

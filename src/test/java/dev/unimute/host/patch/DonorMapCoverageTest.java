@@ -140,12 +140,18 @@ class DonorMapCoverageTest {
         for (String key : ForgePatchMembers.REQUIRED_PROVENANCE_KEYS) {
             provenance.setProperty(key, "value-for-" + key);
         }
+        // 判据补上「值也要对」之后（见 PatchProvenanceRefusalTest），夹具必须写本版真实的值，
+        // 否则它验的是「拒绝面比登记面宽」这件不相干的事。来源两项仍用占位值：它们由清单自己的
+        // sha 决定，运行期核不了（加载期手上没有那只 Forge jar）。
+        provenance.setProperty("format", dev.unimute.preflight.host.ForgePatchDonorMain.FORMAT);
+        provenance.setProperty(
+                "generator.class.sha256", dev.unimute.preflight.host.ForgePatchDonorMain.generatorFingerprint());
 
         // 先判夹具不是空转：必需键清单若被清空，这条用例会以「什么都没核」的方式变绿。
         assertTrue(ForgePatchMembers.REQUIRED_PROVENANCE_KEYS.size() >= 3,
                 "必需 provenance 键少得可疑（" + ForgePatchMembers.REQUIRED_PROVENANCE_KEYS + "）：夹具会把下面那条判成空转");
         assertDoesNotThrow(
                 () -> ForgePatchMembers.validateProvenance(provenance),
-                "照必需键逐条填好的 provenance 被拒了——拒绝面比登记面宽");
+                "照必需键逐条填好、值也取自本版的 provenance 被拒了——拒绝面比登记面宽");
     }
 }
