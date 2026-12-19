@@ -1009,6 +1009,59 @@ unzip -p build/libs/*.jar META-INF/unimute/maps/<名> | sha256sum         # 与�
 | `227/L12` ~ `227/L15` `BootProgress.disposed()` 零消费、`UmIrSchemas.knownVersions()` 只被 javadoc 引用、`LoaderBootstraps` 是拒绝名单而非默认拒绝、`Checklist` javadoc 停在 v3 + 三处 `CONFIG_*` 标签未登记 | 观测面纸面存在；判据方向反了 | `boot` / `failure`（L6/L1） | 接或删；`LoaderBootstraps` 改默认拒绝 + 白名单；标签补登记 | 待补 |
 | `227/L28` `records/` 只有 39 个 json 覆盖 20 轮，与 AGENTS「每轮 monitoring-NNNN.json」不匹配（未验证是否另有归档） | 轮次记录不全，复盘缺证据 | 主 | 补归档或改 AGENTS 口径 | 待补·未复核 |
 
+### 审计 HIGH 新增（相对 v9 基线）：逐条归因（2026-12-19，UNIM-235）
+
+`bash tools/audit/run.sh` 在 `e32e61254` 上报 **`baseline: 141 → 121 条 HIGH；新增 28 / 消失 48`，exit=6**。
+基线是 `tools/audit/baseline/hidden-audit-baseline-v9.json`，量于 **`c0afa16d2`（2026-12-16）**——所以「新增」的
+主线是**基线之后才落地的代码**，不是有人拆掉了消费者。逐条用 `git log -1 -S<符号> -- <文件>` 落到引入提交，
+并用 `git cat-file -e c0afa16d2:<文件>` 判「基线里有没有这个文件」。
+
+**先记一条进展**：上一轮（`302bd82e`）的 19 条里有 4 条**已被别的批修掉**——`net/fabricmc/fabric/impl/client/indigo/`
+的 `Indigo#ALWAYS_TESSELATE_INDIGO`、`ENSURE_VERTEX_FORMAT_COMPATIBILITY`、`FIX_LUMINOUS_AO_SHADE` 与
+`EncodingFormat#QUAD_STRIDE_BYTES`，文件已被 `091260875`（退役 `net/fabricmc/fabric/**`）删除，本轮清单里已不再出现。
+
+#### 判据误报（8 条，不进待修）
+
+| 条目 | 文件 | 引入提交 | 为什么是误报 |
+| --- | --- | --- | --- |
+| `CapabilityMemberState`（类） | `host/patch/CapabilityMemberState.java:27` | `8ff495a04` | 消费者是**字符串类名**：`ProgrammaticDonors:162` 用 `"dev/unimute/host/patch/CapabilityMemberState"` 生成调用字节 |
+| `CapabilityMemberState#forEntity` | 同上 `:62` | `8ff495a04` | 入口名以字符串传入 `ProgrammaticDonors:246`（`capabilityDonor(..., "forEntity")`），字节在运行期生成 |
+| `CapabilityMemberState#forBlockEntity` | 同上 `:57` | `8ff495a04` | 同上，`:249` |
+| `CapabilityMemberState#forItemStack` | 同上 `:67` | `61514fd30` | 同上，`:252`（清单 §5 的误报名单里已点过这两个名字） |
+| `ExplosionStartHook` 构造器 | `host/builtin/ExplosionStartHook.java:76` | `78d3cc719` | 由 `InjectionWiring:234` 以**字符串类名**反射装载——审计自己写明的固定盲区（字符串/ServiceLoader 装载） |
+| `PlayerRespawnHook` 构造器 | `host/builtin/PlayerRespawnHook.java:89` | `1b780fe40` | 同上，`InjectionWiring:233` |
+| `WrittenCallFamilyAtDefineTest#theSameSelfCallWithInterfaceMethodrefPasses` | `src/test/java/dev/unimute/host/WrittenCallFamilyAtDefineTest.java:44` | `3898eb8dd` | 断言形式是「抛即失败」：体内调 `WrittenBytecodeVerification.requireValid(...)`，no-assertion 判据看不见 |
+| `HostIndexMemberCoverageTest#anExtraMemberIsAnAdditionNotAFailure` | `src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java:128` | `65a807354` | 同上：体内调 `HostIndexJarBuilder.verifyCoverage(...)`，不一致即抛 |
+
+#### 待修（20 条，按「谁引入、归哪条线、怎么补」逐条登记）
+
+| 条目 | 文件 | 引入提交 | 现状 | 归属 / 补齐方式 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| `FormatScope` | `convert/FormatScope.java:29` | `29459e566` | 生产零引用；`ForgeConverter:945` 只有一句注释提到它（注释不算消费） | L2 `convert/**`：接进转换或删 | 待补 |
+| `VersionBucket` | `preflight/host/VersionBucket.java:31` | `5b8539677` | 只有测试在建桶 | L3 `preflight/**`：选择路径改用同一实现，或降级成测试夹具 | 待补 |
+| `VersionTableLayers` | `preflight/host/VersionTableLayers.java:25` | `2dd299727` | 同上 | L3：同上一格 | 待补 |
+| `BucketSelection` | `versions/BucketSelection.java:24` | `a0e560f15` | 选桶判断写好了，版本选择仍走老路 | L3 `versions/**`：接进 `hasLoader` 那条选择 | 待补 |
+| `BucketSelection#refusalMessage` | 同上 `:85` | `a0e560f15` | 拒绝话术无产出点 | L3：接拒绝路径 | 待补 |
+| `BootMain#EXIT_USAGE` | `boot/BootMain.java:65` | `a1b65590a` | 退出码常量只有测试读 | L6 `boot/**`：用法错误路径用它 | 待补 |
+| `TestFreezeSurface#Ratchet#withoutPackage` | `contract/TestFreezeSurface.java:71` | `d15544430` | 冻结面棘轮只由测试用 | 主 `contract/**`：接进棘轮或删 | 待补 |
+| `CodeLabels#emptyOwnerCodes` | `failure/CodeLabels.java:1584` | `76aee0271` | 空 owner 话术无产出点 | L1 `failure/**`：接产出点 | 待补 |
+| `ClassReferenceSweep#kindsOf` | `host/ClassReferenceSweep.java:486` | `98bf44ad2` | 三档判据没被判决读 | L5 `host/**`：接判决 | 待补 |
+| `LoaderIdentity#reload` | `host/LoaderIdentity.java:106` | `7b49609eb` | 身份垫片的 `reload` 无产品调用 | L5：接面或删 | 待补 |
+| `ArbitrationRefusals#criticalDependencyConflicts` | `host/arbitration/ArbitrationRefusals.java:57` | `40bbf5268` | `CRITICAL_DEPENDENCY_CONFLICT` 目前只在 javadoc 与 OPEN 清单里 | L5 `host/arbitration`：接拒绝路径 | 待补 |
+| `CapabilityMemberState#registerForEntity` | `host/patch/CapabilityMemberState.java:82` | `7785e8202` | **连按名的调用也没有**（另外三个 `forX` 有字符串消费，这条没有） | L5：接上或删 | 待补 |
+| `MethodFacts#invoked` | `inject/injectAt/HostScan.java:170` | `352357d82` | 基线树里也是零消费（`git grep -n '\.invoked(' c0afa16d2 -- src/main/java` = 0 命中），本轮因定位变化进「新增」；债务本身成立 | L4 `inject/**`：接判据或删 | 待补 |
+| `MappingLibrary#openDeclared` | `preflight/host/MappingLibrary.java:230` | `ce586c860` | 不给版本的打开入口没人用 | L3：接或删 | 待补 |
+| `MappingLibrary#resetNoticesForTest` | 同上 `:600` | `7169a4652` | 名字即测试复位钩子（有意为之），但按规则 test-only 要答「产品里谁消费」= 无 | L3：保留并在此登记，或收成包内可见 | 待补 |
+| `MemberLookup#fromTable` | `preflight/host/MemberLookup.java:147` | `578ba51ad` | 成员入口只有测试走 | L3：接产品或删 | 待补 |
+| `ProfileSpecs#hasLoader` | `preflight/version/ProfileSpecs.java:188` | `1cee84eba` | 版本线档案的加载器判断无产品读 | L3：接进选择 | 待补 |
+| `VersionTables#materialization` | `preflight/version/VersionTables.java:115` | `3b5d3c251` | 台账方法补回来了，生产没读它 | L3：接台账 | 待补 |
+| `AccessTransformerSurfaceMain#readJar`（silent-skip） | `preflight/host/AccessTransformerSurfaceMain.java:554` | `874533f1a` | 读 jar 后认不出的行静默跳过，无失败路径 | L3：认不出即失败或记缺口 | 待补 |
+| `ModProjectionTables#companion`（silent-skip） | `preflight/host/ModProjectionTables.java:143` | `962065f79` | 伴表查找失败静默返回 | L3：同上 | 待补 |
+
+**这批一条都不是本批（UNIM-235）引入的**：本批只动过 `build.gradle`、`adapt/identity/ForgeLineIdentity.java`、
+`convert/LoaderClaims.java` 与两个 `src/test` 文件，在上述 28 条里 0 命中；反向地，本批让
+`ForgeLineIdentity#isForge` / `#isNeoForge` 从 `[test-only]` 变成被生产消费（审计记为 FIXED 3 条）。
+
 ### 台账维护约定
 
 1. **补完就改这一行**：状态写 `已补 <sha>`，并在同一行保留原缺口编号（编号是追溯用的，不许重排）。
