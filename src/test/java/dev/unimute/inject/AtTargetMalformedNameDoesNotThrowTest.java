@@ -29,7 +29,7 @@ class AtTargetMalformedNameDoesNotThrowTest {
                     + "(Lnet/minecraft/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;";
 
     @Test
-    void aTranslatorThatReturnsTheWholeLiteralAsANameDoesNotCrashTheParse() {
+    void aTranslatorThatReturnsTheWholeLiteralAsANameIsSplitInsteadOfCrashing() {
         // 旧行为：refmap 的值（整条字面量）被当成成员名返回。
         InjectionPoint at = at();
         ParseContext context = context(new TargetNameTranslation() {
@@ -48,8 +48,12 @@ class AtTargetMalformedNameDoesNotThrowTest {
 
         InjectionPoint host = assertDoesNotThrow(() -> context.hostAtTarget(at, "net/minecraft/class_1792"),
                 "制品写法的落点必须走拒绝码，不许把装配期炸掉（真实事故就是这么崩的）");
-        assertEquals(Optional.of(ANNOTATED), host.target(),
-                "翻不出来时落点原样交回：下游才知道该按哪条原文报 AT_TARGET_MALFORMED / 找不到");
+        // 整串被拆开之后是一个**合法**落点：名字取 `(` 之前那段，描述符沿用注解原文那份
+        // （原文自带描述符时它才是这一处的事实，拿粘着的那段去覆盖会把落点换到另一个重载上）。
+        assertEquals(Optional.of("Lnet/minecraft/item/Item;method_7926"
+                        + "(Lnet/minecraft/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;"),
+                host.target(),
+                "粘着描述符的名字必须被拆开，而不是抛异常、也不是原样留下一个非法名字");
     }
 
     @Test
