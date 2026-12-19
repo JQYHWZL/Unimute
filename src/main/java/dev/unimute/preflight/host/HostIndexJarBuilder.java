@@ -202,7 +202,24 @@ public final class HostIndexJarBuilder {
     /** 见 {@link #MAPPING_NAMESPACE}：表的 sha256，消费方拿它与表自己的自述对撞。 */
     public static final String MAPPING_TABLE_SHA256 = "mapping.table.sha256";
 
-    /** provenance 必须齐全的项。少了一项，消费方分辨不出「接口本来没字段」与「我们写漏了」。 */
+    /**
+     * 这份索引是按**哪一版 Minecraft 的字节**建的。
+     *
+     * <p>为什么必须有这一格：生成器指纹只回答「判据是哪一版」，它答不了「字节是哪一版」。实测那次事故
+     * 就是这一格空着——同一版生成器产出的 1.21.1 索引喂进 1.20.1 的判据，指纹与格式全对，于是未解析构造器
+     * 从 4 条涨到 24 条，而结论集体指向模组。来源与判据是两条轴，缺一条就只能解释一半。
+     */
+    public static final String SOURCE_MINECRAFT_VERSION = "source.minecraft.version";
+
+    /**
+     * provenance 必须齐全的项。少了一项，消费方分辨不出「接口本来没字段」与「我们写漏了」。
+     *
+     * <p>{@link #SOURCE_MINECRAFT_VERSION} **刻意不在这张清单里**，而由 {@link #provenanceChecks}
+     * 单独判（写了且不同 ⇒ 拒；没写 ⇒ 记 {@code absent}，三态与归因行都如实说出来）。理由是两个方向都
+     * 有代价：把它列进来，所有按老格式手写的产物与夹具会一起被判死，而它们的字节并没有错——只是当时
+     * 还没有这一格；不列进来，就只能靠「写错必拒」这一半挡住事故，另一半（没写）如实印成「证明不了」。
+     * 判据不许两处：这两半都在 {@link #provenanceChecks} 里，别在消费点再写一份。
+     */
     private static final List<String> PROVENANCE_KEYS = List.of(
             "source.classes",
             "source.interfaces",
@@ -1264,33 +1281,103 @@ public final class HostIndexJarBuilder {
     }
 
     /**
-     * 读产物的 provenance，核对「这份产物能不能被消费」：五项必须齐全，且生成器指纹必须与当前生成器一致。
+     * 一次自证的单项：**哪一维、期望是什么、产物里记的是什么**——三样缺一，读日志的人就判不出该重建索引
+     * 还是该查生成器。
      *
-     * <p>按内容寻址命名时文件名已经钉住内容，这一步是给**没有按内容命名**的旧产物兜底：
-     * 指纹不匹配说明它是别的生成器版本产出的，拿它当基准得出的结论会集体指向模组。
+     * <p>它是「核对」这件事的最小单位：{@link #verifyProvenance} 拿它决定收不收，
+     * {@link #provenanceState} 拿它决定三态，{@code --verify-tables} 拿它逐行印出来。三处的判据
+     * 只有这一份——分开写就会一边说 PRESENT、一边说 mismatch，而两种标签在归因行里的意思相反。
+     */
+    public record ProvenanceCheck(String dimension, String expected, String actual) {
+
+        /** 一维的三种结局。三态而不是布尔：**「写了但不同」与「根本没写」处置不同**，折成一个假值就分不清了。 */
+        public enum State {
+            /** 记的与期望一致。 */
+            MATCH,
+            /** 记了、但与期望不同：拿它当基准得出的结论会集体指向模组。**拒。** */
+            MISMATCH,
+            /** 没记：这份产物证明不了自己按哪一版建的。如实记「证明不了」，不当通过、也不拒。 */
+            ABSENT
+        }
+
+        public State state() {
+            if (actual == null || actual.isBlank()) {
+                return State.ABSENT;
+            }
+            return expected != null && expected.equals(actual) ? State.MATCH : State.MISMATCH;
+        }
+
+        /** 对得上。{@code ABSENT} 不算对得上——证明不了就是证明不了。 */
+        public boolean ok() {
+            return state() == State.MATCH;
+        }
+
+        /** 这一维该不该拒消费：只有「写了但不同」拒。 */
+        public boolean refuses() {
+            return state() == State.MISMATCH;
+        }
+
+        /** 一行读数：{@code dimension=source.minecraft.version state=mismatch expected=1.20.1 actual=1.21.1}。 */
+        public String describe() {
+            return "dimension=" + dimension + " state=" + state().name().toLowerCase(java.util.Locale.ROOT)
+                    + " expected=" + expected + " actual=" + (actual == null ? "absent" : actual);
+        }
+    }
+
+    /**
+     * 这份 provenance 的三条自证轴：格式、生成器指纹、来源版本。
+     *
+     * <p>前两条回答「按哪版判据读」，第三条回答「读的是哪一版的字节」。上一次真实事故（1.21.1 索引喂 1.20.1
+     * 判据，未解析构造器 4 → 24，结论集体指向模组）正好落在第三条上：只核生成器时它就是全对。
+     */
+    public static List<ProvenanceCheck> provenanceChecks(Map<String, String> properties) throws IOException {
+        java.util.Objects.requireNonNull(properties, "provenance");
+        return List.of(
+                new ProvenanceCheck("format", INDEX_FORMAT, properties.get("format")),
+                new ProvenanceCheck(
+                        "generator.class.sha256", generatorFingerprint(), properties.get("generator.class.sha256")),
+                new ProvenanceCheck(
+                        SOURCE_MINECRAFT_VERSION,
+                        dev.unimute.versions.Versions.minecraft(),
+                        properties.get(SOURCE_MINECRAFT_VERSION)));
+    }
+
+    /** provenance 里缺了哪些必填项：缺项与「值不一样」是两件事，读的人要分得开。 */
+    public static List<String> missingProvenanceKeys(Map<String, String> properties) {
+        java.util.Objects.requireNonNull(properties, "provenance");
+        List<String> missing = new java.util.ArrayList<>();
+        for (String key : PROVENANCE_KEYS) {
+            if (!properties.containsKey(key)) {
+                missing.add(key);
+            }
+        }
+        return List.copyOf(missing);
+    }
+
+    /**
+     * 读产物的 provenance，核对「这份产物能不能被消费」：必填项必须齐全，且格式、生成器指纹、来源版本
+     * **三项都对得上**。
+     *
+     * <p>按内容寻址命名时文件名已经钉住内容，这一步是给**没有按内容命名**的旧产物兜底。任何一项不符都说明
+     * 它不能当基准——拿它得出的结论会集体指向模组，而模组是对的。
      */
     public static Map<String, String> verifyProvenance(Path jar) throws IOException {
         Path file = requireFile(jar, "jar");
         Map<String, String> properties = provenanceIfPresent(file)
                 .orElseThrow(() -> new IllegalStateException(
                         "索引 jar 里没有 " + PROVENANCE_ENTRY + "，无法自证来源: " + file));
-        for (String key : PROVENANCE_KEYS) {
-            if (!properties.containsKey(key)) {
-                throw new IllegalStateException(
-                        "索引 jar 的 provenance 缺 " + key + "，无法分辨「接口本来没字段」与「加载器写漏了」: " + file);
-            }
+        List<String> missing = missingProvenanceKeys(properties);
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("索引 jar 的 provenance 缺 " + String.join(", ", missing)
+                    + "，无法分辨「接口本来没字段」与「加载器写漏了」，也证明不了它是按哪一版建的: " + file);
         }
-        String recorded = properties.get("generator.class.sha256");
-        String current = generatorFingerprint();
-        if (!current.equals(recorded)) {
-            throw new IllegalStateException("索引 jar 由另一个生成器版本产出（记录 " + recorded + "，当前 " + current
-                    + "）：拿过期索引当基准会得出「模组声明不存在」的假缺口，拒绝消费 " + file);
-        }
-        String format = properties.get("format");
-        if (!INDEX_FORMAT.equals(format)) {
-            throw new IllegalStateException("索引 jar 的格式版本是 " + format + "，本版只认 " + INDEX_FORMAT
-                    + "：老格式没有来源维度（垫片类的成员覆盖会被读成 COMPLETE），硬读会把加载器的垫片面缺口"
-                    + "判成模组缺陷，拒绝消费 " + file);
+        List<ProvenanceCheck> refused = provenanceChecks(properties).stream()
+                .filter(ProvenanceCheck::refuses)
+                .toList();
+        if (!refused.isEmpty()) {
+            throw new IllegalStateException("索引 jar 与本版判据不符（"
+                    + refused.stream().map(ProvenanceCheck::describe).collect(java.util.stream.Collectors.joining("; "))
+                    + "）：拿它当基准会得出「模组声明不存在」的假缺口，拒绝消费 " + file);
         }
         return Map.copyOf(properties);
     }
@@ -1375,16 +1462,13 @@ public final class HostIndexJarBuilder {
             return ProvenanceState.ABSENT;
         }
         Map<String, String> properties = claimed.get();
-        if (!properties.keySet().containsAll(PROVENANCE_KEYS)) {
+        if (!missingProvenanceKeys(properties).isEmpty()) {
             return ProvenanceState.FOREIGN;
         }
-        if (!INDEX_FORMAT.equals(properties.get("format"))) {
-            // 格式版本不认识 = 自称是我们的产物却不能按这份判据读：与「指纹对不上」同一栏。
-            return ProvenanceState.FOREIGN;
-        }
-        return generatorFingerprint().equals(properties.get("generator.class.sha256"))
-                ? ProvenanceState.PRESENT
-                : ProvenanceState.FOREIGN;
+        // 三条轴（格式 / 生成器指纹 / 来源版本）由 provenanceChecks 一处判：这里挑着比几个键，
+        // 迟早出现「STATE 说 present、消费方按另一维拒掉」——两份判据并存时谁也说不清哪边错。
+        boolean anyRefused = provenanceChecks(properties).stream().anyMatch(ProvenanceCheck::refuses);
+        return anyRefused ? ProvenanceState.FOREIGN : ProvenanceState.PRESENT;
     }
 
     /** 产物的 sha256（小写十六进制），用于把「验过哪一份索引」写进文档而不是写路径。 */
@@ -2401,6 +2485,10 @@ public final class HostIndexJarBuilder {
         text.append("index.methods.with.code=").append(methodsWithCode).append('\n');
         text.append("source.jar=").append(clientJar.getFileName()).append('\n');
         text.append("source.jar.sha256=").append(sha256(clientJar)).append('\n');
+        // 来源维度（字节是哪一版）：与生成器指纹一起才是「能不能当基准」的完整凭据。
+        // 值取自版本号的唯一来源，不在这里另写一个字面量。
+        text.append(SOURCE_MINECRAFT_VERSION).append('=')
+                .append(dev.unimute.versions.Versions.minecraft()).append('\n');
         text.append("source.classes=").append(sources.size()).append('\n');
         // datagen：原版客户端 jar 里这个前缀**只有 Main.class**（PackOutput / PathProvider 那些
         // 只存在于 dev / Forge patched 环境）。所以「索引缺 data 包」不是我们的缺口，
