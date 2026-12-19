@@ -596,9 +596,25 @@ public final class HostLauncher {
         // 看门狗：打开客户端 jar 这一段——它是整个引导链里最可能卡住的一段（几万条类级行 + AT 解析）。
         WatchdogHooks.stage("STAGE_CLIENT_JAR",
                 "hostJar=" + hostJar.getFileName() + " libraries=" + libraries.size(), classTable.size());
+        // 注入产物按**归属**切开：宿主类交给宿主加载器，模组自有类交给各自的模组加载器。
+        // 不切开就是本缺陷的原形——整张表只交给宿主加载器，而模组类走 child-first 读 jar 原字节，
+        // 于是「算出来了、记了 APPLIED、字节没人装」。判据在类集合（本次加载的全部制品类）上，
+        // 不在命名空间前缀上：模组可以打任何包名。
+        Map<String, byte[]> modClassProducts = new LinkedHashMap<>();
+        Map<String, byte[]> hostClassProducts = new LinkedHashMap<>();
+        for (Map.Entry<String, byte[]> product : injection.transformedClasses().entrySet()) {
+            if (planned.classSet().find(product.getKey()).isPresent()) {
+                modClassProducts.put(product.getKey(), product.getValue());
+            } else {
+                hostClassProducts.put(product.getKey(), product.getValue());
+            }
+        }
+        out.accept("injection class-products host=" + hostClassProducts.size()
+                + " mod=" + modClassProducts.size()
+                + "（模组自有类的那一份交给各自的模组加载器定义；宿主那一份交给宿主加载器）");
         HostClassLoader loader;
         try {
-            loader = HostClassLoader.openRemapped(hostJar, injection.transformedClasses(), names, libraries);
+            loader = HostClassLoader.openRemapped(hostJar, hostClassProducts, names, libraries);
         } catch (IOException | RuntimeException | LinkageError unusable) {
             throw new LaunchRefused(HostCodes.HOST_LOADER_UNRESOLVED, "宿主加载器建不起来: " + unusable, unusable);
         }
@@ -651,7 +667,7 @@ public final class HostLauncher {
             ContainerChoices.Choice choice = ContainerChoices.resolver(
                     gameDirFor(gameArgs), LaunchChoice.installed(), strict);
             modLoaders = HostRunner.openModLoaders(
-                    planned.mods(), jarsByFileName, loader, planned.classSet(), choice);
+                    planned.mods(), jarsByFileName, loader, planned.classSet(), choice, modClassProducts);
         } catch (ContainerChoices.Unreadable unreadable) {
             // 我们自己的选择记录坏了：不沿用半份记录、也不替玩家决定，带码拒绝并把文件路径印出来。
             throw new LaunchRefused(LaunchChoice.UNAVAILABLE, unreadable.getMessage(), unreadable,
