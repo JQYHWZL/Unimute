@@ -3,6 +3,7 @@ package dev.unimute.boot.launcher;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.unimute.boot.BootCode;
+import dev.unimute.boot.BootJudgement;
 import dev.unimute.boot.BootRefusal;
 import dev.unimute.boot.LaunchTarget;
 import java.io.IOException;
@@ -151,6 +152,14 @@ public final class AliasAudit {
         if (dryRun) {
             dryRun(printed, "java", out);
         }
-        return report.complete() ? 0 : 1;
+        if (!report.complete()) {
+            // 不完整就是一次**带码拒绝**，与其余三个入口同一条规矩：判决留在 stdout，别只靠退出码。
+            BootJudgement.print(out, BootJudgement.OWNER, BootCode.LAUNCHER_ALIAS_INCOMPLETE.text(),
+                    BootJudgement.subjectOf(BootCode.LAUNCHER_ALIAS_INCOMPLETE),
+                    "继承链=" + report.inheritsFrom() + " 入口=" + report.mainClass() + " 缺口="
+                            + report.gaps().size() + " 处，第一处=" + (report.gaps().isEmpty() ? "无" : report.gaps().get(0)));
+            return 1;
+        }
+        return 0;
     }
 }
