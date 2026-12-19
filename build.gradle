@@ -217,6 +217,36 @@ dependencies {
     // 只进 testRuntimeOnly：没有任何测试源码需要编译期看见 joml。
     testRuntimeOnly files('libs/joml-1.10.5.jar')
 
+    // ---- 原版静态链在**测试**里也会被拉起，所以 test 运行期要补齐 main 里 compileOnly 的那一族 ----
+    //
+    // 判据不是「撞了再补」，而是**扫一遍**：拿 `libs/minecraft-1.20.1-intermediary.jar` 里每个
+    // `<clinit>`（以及签名/继承）引用的外部包，与 `libs/` + `compileOnly` 清单对照，凡是
+    // ① 原版字节真的引用、② 我们**没有**该包的自有垫片、③ 测试运行期还没有的，一次全加。
+    // 有垫片的（`org/apache/maven/artifact/versioning`、`org/spongepowered/**`、`net/minecraftforge/**`
+    // 等）一律不加：同一个 FQN 两份定义会变成本项目反复踩的那类事故。
+    //
+    // 本轮补的四族（证据取自上面那次扫描，格式「包 → 引用它的原版类」）：
+    //   com/mojang/authlib  → net/minecraft/server/MinecraftServer#<clinit>（com.mojang.authlib.properties.Property）
+    //   org/apache/commons/lang3 → net/minecraft/class_3785#<clinit>
+    //   io/netty/util       → net/minecraft/class_155#<clinit>（io.netty.util.ResourceLeakDetector$Level）
+    //   com/google/common   → 已有（guava testImplementation），但其 failureaccess 不在 guava jar 里
+    testRuntimeOnly files('libs/authlib-4.0.43.jar')
+    testRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'
+    // netty：`class_155#<clinit>` 只要 netty-common；但 `class_2540`(FriendlyByteBuf) 的父类型是
+    // `io.netty.buffer.ByteBuf`、`FutureListeners` 的签名里有 `Channel`/`ChannelFutureListener`，
+    // 一旦用例碰到就解析得到 —— 按 gameTest 那块同一条理由一次加全（版本同 main 的 compileOnly 4.1.82.Final，
+    // 去掉两个带 os 规则的 linux-* classifier）。
+    testRuntimeOnly 'io.netty:netty-common:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-buffer:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-transport:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-codec:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-handler:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-resolver:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-transport-classes-epoll:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-transport-native-unix-common:4.1.82.Final'
+    // guava 的运行期同伴（`InternalFutureFailureAccess` 不在 guava-31.1-jre.jar 里），与 gameTest 同一份来源。
+    testRuntimeOnly 'com.google.guava:failureaccess:1.0.1'
+
     // gson 上面是 compileOnly（运行期由原版 version json 的 libraries 提供），测试面看不见它：
     // 要在 src/test 里断言 JSON 形态就得有编译期与测试运行期两处的可见性。用仓里同一份 jar
     // （sha256 4241c14a…，与上面 compileOnly 那一行同源），不新增数据资产、不动版本。
