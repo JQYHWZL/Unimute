@@ -1169,6 +1169,12 @@ shim.coverage.missing net.minecraftforge.eventbus.api.Event#getPhase()Lnet/minec
 | `AccessTransformerSurfaceMain#readJar`（silent-skip） | `preflight/host/AccessTransformerSurfaceMain.java:554` | `874533f1a` | 读 jar 后认不出的行静默跳过，无失败路径 | L3：认不出即失败或记缺口 | 已补 `81017d6ff` |
 | `ModProjectionTables#companion`（silent-skip） | `preflight/host/ModProjectionTables.java:143` | `962065f79` | 伴表查找失败静默返回 | L3：同上 | 待补 |
 
+#### 合并遗留（1 条，2026-12-19 主导者定：本批不做，记债）
+
+| 缺口 | 影响 | 归属 | 补齐方式 | 状态 |
+| --- | --- | --- | --- | --- |
+| `FormatScope` 与 `LoaderClaims` 两处格式判断并存（只合并了 lowcode 子判据） | 同一件制品「按哪种格式装载」有两套判据：存在性（`FormatScope`）与证据级+平票固定序（`LoaderClaims`）。今天结论一致，但改一处不会提醒另一处 | L2 `convert/**` / `主` | **冻结批次内**删除 `FormatScope` 并重写 `LoaderClaimsTest#bothSubstantiatedUnderOneIdIsHybridAndPrefersForge` 那条断言，让证据级判据成为唯一一处 | 待补 |
+
 **这批一条都不是本批（UNIM-235）引入的**：本批只动过 `build.gradle`、`adapt/identity/ForgeLineIdentity.java`、
 `convert/LoaderClaims.java` 与两个 `src/test` 文件，在上述 28 条里 0 命中；反向地，本批让
 `ForgeLineIdentity#isForge` / `#isNeoForge` 从 `[test-only]` 变成被生产消费（审计记为 FIXED 3 条）。
