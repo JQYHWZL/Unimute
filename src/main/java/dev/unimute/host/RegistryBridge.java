@@ -246,12 +246,12 @@ public final class RegistryBridge {
         }
 
         /** 「同一格」的键：注册表 + 注册项 id，与 {@code plan/RegistrationFact#slot()} 同一形态。 */
-        public String slot() {
+        String slot() {
             return registryId + "#" + identifier;
         }
 
         /** 一行可审计记录。 */
-        public String line() {
+        String line() {
             return "registry claim " + identifier + " kind=" + registryId + " mod=" + modId
                     + " from=" + declaration;
         }

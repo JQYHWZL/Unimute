@@ -5,8 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.adapt.registry.RegistryKind;
-import dev.unimute.failure.Attribution;
-import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.Refusals;
 import dev.unimute.plan.PlanUniqueness;
 import java.util.List;
@@ -51,12 +49,10 @@ class RegistrationUniquenessReadbackTest {
         assertTrue(duplicate.detail().contains("minecraft:item"),
                 () -> "允许 id 与注册表键都要写出来，读的人才找得到那一格: " + duplicate.detail());
 
-        LoadRefusal refusal = RegistrationUniqueness.refusalOf(duplicate);
-        assertEquals(Refusals.REGISTRY_DUPLICATE, refusal.code());
-        Attribution attribution = refusal.attribution();
-        Attribution.ConflictWitness witness = assertInstanceOf(Attribution.ConflictWitness.class, attribution,
-                "两件模组抢同一格是模组间冲突，不是我们的债: " + attribution);
-        assertEquals(Set.of("alpha", "beta"), Set.copyOf(witness.minimalConflictSet()));
+        assertEquals(RegistryBridge.Origin.MOD_VS_MOD, duplicate.origin(),
+                "两件模组抢同一格是模组间冲突，不是我们的债——归属由 origin 表达，折成拒绝记录只有 HostLauncher 一处");
+        assertTrue(duplicate.detail().contains("各自单独都不冲突"),
+                () -> "冲突必须带可重算的最小见证: " + duplicate.detail());
     }
 
     @Test
