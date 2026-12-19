@@ -4560,5 +4560,17 @@
     "changed" : [ "contracts/compat.json", "contracts/domain-ledgers.json", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/failure/CodeLabelRequireTest.java", "src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java", "src/test/java/dev/unimute/failure/LabelCoverageTest.java", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java" ],
     "removed" : [ ],
     "reason" : "新增 1 项、变更 8 项、移除 0 项（新增 contracts/domain-ledgers.json；变更 contracts/compat.json、RefusalCodesExport.java 与六个冻结测试）；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 docs/refusal-codes.json 与 contracts/domain-ledgers.json"
+  }, {
+    "seq" : 413,
+    "version" : "1.2.440",
+    "manifestSha256" : "8b9c5144b0ed9ea131be29518de9d82c5634224b8c2d0042b71b9a3bc844e911",
+    "anchorSha256" : "014e7afb7815cd2d26766fa8dfa41e147c7aff2e4fde49dc618acfaba5ab4344",
+    "previousEntrySha256" : "3a044029af622b91324847e4727fdc5d1b2adee7548c2fcd30625637979a42c0",
+    "commit" : "bbd0df4b3f31d86552c67e6c36a53f2816cb61c3",
+    "parentCommit" : "e8748315ec80b8b187c53f8fe648c3dfef3c8169",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java）；收敛批次重算；受影响条款 CLS-002、CLS-014、CLS-022；真实路径 docs/refusal-codes.json"
   } ]
 }
