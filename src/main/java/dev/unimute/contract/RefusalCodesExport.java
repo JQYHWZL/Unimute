@@ -116,8 +116,10 @@ public final class RefusalCodesExport {
 
         List<Entry> entries = new ArrayList<>();
         for (CodeLabels.Label label : labels) {
+            // 归属那一栏是 Optional：empty 表示按定义算不出（本地表不折第二份）。导出的是**这份表的事实**，
+            // 所以照实留空——折成某一个 Owner 等于在产物里伪造一个归属。
             entries.add(new Entry(label.code(), gaps.contains(label.code()) ? "gap" : "refusal",
-                    label.owner().name(), label.clause(), label.player()));
+                    label.owner().map(CodeLabels.Owner::name).orElse(null), label.clause(), label.player()));
         }
         for (String code : ledgerCodes) {
             if (labelled.contains(code)) {

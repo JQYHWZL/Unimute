@@ -54,10 +54,10 @@ public final class CodesContractExport {
         for (int index = 0; index < labelsFinal.size(); index++) {
             CodeLabels.Label label = labelsFinal.get(index);
             out.append("    {\"code\": ").append(quote(label.code()));
-            out.append(", \"category\": ").append(quote(label.owner().name()));
+            out.append(", \"category\": ").append(quote(categoryOf(label)));
             out.append(", \"player\": ").append(quote(label.player()));
             out.append(", \"fix\": ").append(quote(label.fix()));
-            out.append(", \"owner\": ").append(quote(label.owner().name()));
+            out.append(", \"owner\": ").append(quote(categoryOf(label)));
             out.append(", \"tracking\": ").append(quote(label.clause()));
             out.append('}');
             out.append(index + 1 < labelsFinal.size() ? ",\n" : "\n");
@@ -77,12 +77,21 @@ public final class CodesContractExport {
         return contentSha256(sortedLabels()) + "  " + label + "\n";
     }
 
+    /**
+     * 归属那一栏怎么落到产物里：{@code Optional} 有值就用它的名字，空表示**按定义算不出**
+     * （真归属只由产出点的 {@link dev.unimute.failure.FailureClassifier#ownerOf} 判，码表不折第二份）。
+     * 这一格照实写 {@code UNRESOLVED}——折成某个 Owner 等于在契约产物里伪造一个归属。
+     */
+    static String categoryOf(CodeLabels.Label label) {
+        return label.owner().map(CodeLabels.Owner::name).orElse("UNRESOLVED");
+    }
+
     /** 四栏内容的 sha256：按码升序，每行 {@code code TAB category TAB player TAB fix}，UTF-8。 */
     public static String contentSha256(List<CodeLabels.Label> labels) {
         StringBuilder canonical = new StringBuilder();
         for (CodeLabels.Label label : sorted(labels)) {
             canonical.append(label.code()).append('\t')
-                    .append(label.owner().name()).append('\t')
+                    .append(categoryOf(label)).append('\t')
                     .append(label.player()).append('\t')
                     .append(label.fix()).append('\n');
         }
