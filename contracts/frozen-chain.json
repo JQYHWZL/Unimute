@@ -4524,5 +4524,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java" ],
     "removed" : [ ],
     "reason" : "CLS-016 登记 CLASS_REFERENCE_UNRESOLVED（182 的缺类扫描等它）：变更 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 的独立清单与 src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java 的「登记先于产出」钉子（写明撤钉条件：三个 verdict 分开产出、引用清单非空不得当成零缺口）；同笔登记常量与族、CodeLabels 人话，二者不在冻结根。新增 0、变更 2、移除 0。"
+  }, {
+    "seq" : 410,
+    "version" : "1.2.437",
+    "manifestSha256" : "c09d9eac4268e95f6252d4c0d697546f1cb1b8c2273191692cc5f7a2bb820b0f",
+    "anchorSha256" : "d24a0761ab93b6ccea38bdf0bf02d72302b5c82dee7aade4cdade7547e83bdf2",
+    "previousEntrySha256" : "8df0f3250cf500a61766ff5277091e99e6fd2c07df734dfc9dcac7e428620af9",
+    "commit" : "20cbc80b0a27315d407a191cbfc7918748e54815",
+    "parentCommit" : "c741b4d121a5e06dd08ade6d3d94e557b53476c6",
+    "added" : [ "src/main/java/dev/unimute/contract/FreezeCodegenMain.java", "src/test/java/dev/unimute/check/CrossPackageBareNameTest.java", "src/test/java/dev/unimute/check/RecordGapSinkTest.java", "src/test/java/dev/unimute/failure/RefusalTemplateFillTest.java", "src/test/java/dev/unimute/failure/RefusalViewsTest.java", "src/test/java/dev/unimute/failure/RefusalViewsThreeKindsTest.java", "src/test/java/dev/unimute/failure/UiGapCodesRegisteredTest.java", "src/test/resources/staticcheck/sc002/QualifiedRecordGap.java", "src/test/resources/staticcheck/sc002/SilentCatch.java", "src/test/resources/staticcheck/sc010/clean/ImportedUse.java", "src/test/resources/staticcheck/sc010/clean/QualifiedUse.java", "src/test/resources/staticcheck/sc010/net/minecraftforge/sc010/ShimBare.java", "src/test/resources/staticcheck/sc010/other/PublicType.java", "src/test/resources/staticcheck/sc010/violating/BareUse.java", "src/test/resources/staticcheck/sc010/violating/PublicType.java", "src/test/resources/staticcheck/sc010/violating/SelfOnly.java" ],
+    "changed" : [ "build.gradle", "contracts/clauses.json", "contracts/compat.json", "contracts/test-ratchet.json", "src/main/java/dev/unimute/contract/FreezeCodegenMain.java", "src/test/java/dev/unimute/check/CrossPackageBareNameTest.java", "src/test/java/dev/unimute/check/RecordGapSinkTest.java", "src/test/java/dev/unimute/failure/RefusalTemplateFillTest.java", "src/test/java/dev/unimute/failure/RefusalViewsTest.java", "src/test/java/dev/unimute/failure/RefusalViewsThreeKindsTest.java", "src/test/java/dev/unimute/failure/UiGapCodesRegisteredTest.java", "src/test/resources/staticcheck/sc002/QualifiedRecordGap.java", "src/test/resources/staticcheck/sc002/SilentCatch.java", "src/test/resources/staticcheck/sc010/clean/ImportedUse.java", "src/test/resources/staticcheck/sc010/clean/QualifiedUse.java", "src/test/resources/staticcheck/sc010/net/minecraftforge/sc010/ShimBare.java", "src/test/resources/staticcheck/sc010/other/PublicType.java", "src/test/resources/staticcheck/sc010/violating/BareUse.java", "src/test/resources/staticcheck/sc010/violating/PublicType.java", "src/test/resources/staticcheck/sc010/violating/SelfOnly.java" ],
+    "removed" : [ ],
+    "reason" : "新增 16 项、变更 4 项、移除 0 项（新增含 FreezeCodegenMain.java 与 12 个测试/夹具文件；变更 build.gradle、contracts/clauses.json、contracts/compat.json、contracts/test-ratchet.json）；受影响条款 CLS-002、CLS-004、CLS-014、CLS-022；真实路径 docs/refusal-codes.json 与 contracts/compat.json"
   } ]
 }
