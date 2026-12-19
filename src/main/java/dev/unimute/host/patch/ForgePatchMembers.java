@@ -57,8 +57,13 @@ public final class ForgePatchMembers implements StaticMemberPatch {
      */
     public static final String DONOR_MEMBER_SHAPE_MISMATCH = LedgerCodes.DONOR_MEMBER_SHAPE_MISMATCH;
 
-    /** donor 产物的 provenance 清单：它在，说明本次分发**带了** donor；不在说明没生成。 */
-    static final String DONOR_PROVENANCE = "META-INF/unimute-patch-donors.properties";
+    /**
+     * donor 产物的 provenance 清单：它在，说明本次分发**带了** donor；不在说明没生成。
+     *
+     * <p>可见性从包内放宽到 public 是为了 {@code --verify-tables} 自检入口：它要在产物里认出「这是一张
+     * 补丁面」并逐项印出记了什么。**判据没有放宽**——判的还是 {@link #validateProvenance}，自检只读不判。
+     */
+    public static final String DONOR_PROVENANCE = "META-INF/unimute-patch-donors.properties";
 
     /**
      * donor 条目的名字表（{@code 标签<TAB>条目名<TAB>来源类}）：**名字的唯一来源**。
@@ -68,8 +73,12 @@ public final class ForgePatchMembers implements StaticMemberPatch {
      */
     static final String DONOR_MAP = "META-INF/unimute-patch-donors.map";
 
-    /** provenance 必须齐的四项：缺任何一项，消费方分不清「产物就是这么生成的」与「我们读错了半份」。 */
-    static final List<String> REQUIRED_PROVENANCE_KEYS = List.of(
+    /**
+     * provenance 必须齐的四项：缺任何一项，消费方分不清「产物就是这么生成的」与「我们读错了半份」。
+     *
+     * <p>同上：public 只为让自检入口按**同一份清单**印「缺哪几项」，不许因此变成两处各判一次。
+     */
+    public static final List<String> REQUIRED_PROVENANCE_KEYS = List.of(
             "format", "source.forge.jar.sha256", "source.srg-intermediary.sha256", "generator.class.sha256");
 
     private final Function<String, byte[]> donors;
