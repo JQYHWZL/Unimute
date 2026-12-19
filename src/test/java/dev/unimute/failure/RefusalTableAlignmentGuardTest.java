@@ -45,6 +45,7 @@ class RefusalTableAlignmentGuardTest {
      * <p>triage：{@code REGISTERED_ONLY} 是「登记了、产品从不抛」，{@code UNREGISTERED} 是
      * 「产品在抛、表里没有」。
      */
+    // 撤销记录：CLASS_REFERENCE_UNRESOLVED 的产出点已落地（host/ClassReferenceScan），钉子按它自己写的条件撤掉。
     private static final Map<String, String> OPEN = Map.ofEntries(
             Map.entry(
                     "MAPPING_NAMESPACE_COLUMN_ABSENT | REGISTERED_ONLY",
