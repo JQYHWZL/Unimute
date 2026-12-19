@@ -698,15 +698,28 @@ public final class MappingLibrary implements MappingQueries {
         // 每次读取都打一行自证（used 与 missing 同时出现），否则「这一版没有表」与
         // 「这一版用的是 shared 那张」在报表上长得一样，而修法相反。
         Path root = versionTablesRoot();
-        Path sharedManifest = root.resolve("shared").resolve("maps").resolve(MANIFEST_FILE);
-        Path partitionManifest = root.resolve(version).resolve("maps").resolve(MANIFEST_FILE);
-        boolean hasShared = java.nio.file.Files.isRegularFile(sharedManifest);
-        boolean hasPartition = java.nio.file.Files.isRegularFile(partitionManifest);
-        Path manifest = hasPartition ? partitionManifest : hasShared ? sharedManifest : null;
+        // 层清单只有一处实现（VersionTableLayers）：`shared` 先、版本目录覆盖；版本目录不存在就只读 shared。
+        java.util.List<Path> layers = VersionTableLayers.versionLayerDirectories(root, version, "maps");
+        java.util.List<Path> manifests = new java.util.ArrayList<>();
+        for (Path layer : layers) {
+            manifests.add(layer.resolve(MANIFEST_FILE));
+        }
+        List<String> labels = new ArrayList<>();
+        labels.add("shared/maps");
+        if (layers.size() > 1) {
+            labels.add(version + "/maps");
+        }
+        Path manifest = null;
         List<String> usedLayers = new ArrayList<>();
         List<String> missingLayers = new ArrayList<>();
-        (hasShared ? usedLayers : missingLayers).add("shared/maps");
-        (hasPartition ? usedLayers : missingLayers).add(version + "/maps");
+        for (int index = 0; index < manifests.size(); index++) {
+            if (java.nio.file.Files.isRegularFile(manifests.get(index))) {
+                manifest = manifests.get(index);
+                usedLayers.add(labels.get(index));
+            } else {
+                missingLayers.add(labels.get(index));
+            }
+        }
         System.out.println("TABLE_LAYERS version=" + version + " category=maps"
                 + " used=" + String.join(",", usedLayers)
                 + " missing=" + String.join(",", missingLayers));
