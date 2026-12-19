@@ -853,19 +853,23 @@ jobs:
       # 对外码表：仓库不跟踪全文（内容派生产物），这里生成一次并按 commit 名上传，
       # IDE 从 artifact / 发布件取，用 docs/codes-contract.sha256 那行指纹核对。
       #
-      # classpath 用**编译产物**，不用 `dist/unimute-boot-*.jar`：这个生成器只读 `dev.unimute.failure.CodeLabels`
-      # 的静态数据，零外部依赖，而拿 dist jar 当入口会把本步骤的成败绑到打包步骤上——2026-12-19 实测，
-      # 打包因 FQN 胜者闸门红掉、dist jar 根本没产出，这里就报
+      # classpath 用**编译产物 + 运行时依赖面**，不用 `dist/unimute-boot-*.jar`：拿 dist jar 当入口会把本步骤的
+      # 成败绑到打包步骤上——2026-12-19 实测，打包因 FQN 胜者闸门红掉、那份 jar 根本没产出，这里就报
       # `Error: Could not find or load main class dev.unimute.report.CodesContractMain`，
-      # 一条看起来像「类被退役或换了包」的错，真因却在上一格。读编译产物后，这一步只回答「码表能不能生成」。
-      # 打包是否成功由它自己的步骤与 `Upload loader dist` 各自记账，不被这一步重复遮住。
+      # 一条看起来像「类被退役或换了包」的错，真因却在上一格。
+      #
+      # 依赖面必须给：`CodesContractExport:32` 用 Jackson 的 `ObjectMapper` 写 JSON（只要 `build/classes` 会
+      # `NoClassDefFoundError: com/fasterxml/jackson/databind/ObjectMapper`——第一次改法就死在这里）。
+      # `printRuntimeClasspath` 给的正是「我们的类 + 全部运行时依赖」，与打包产物无关。
       - name: Codes contract (generated, not tracked)
         if: always() && steps.build.outcome == 'success'
         run: |
           echo "SHA8=${GITHUB_SHA::8}" >> "$GITHUB_ENV"
           [ -f build/classes/java/main/dev/unimute/report/CodesContractMain.class ] \
             || { echo "CODES_CONTRACT_FAILED kind=generator-absent（编译产物里没有 dev/unimute/report/CodesContractMain：先查 build 步骤）"; exit 1; }
-          java -cp build/classes/java/main dev.unimute.report.CodesContractMain dist "$GITHUB_SHA"
+          codes_cp=$(./gradlew -q printRuntimeClasspath) \
+            || { echo "CODES_CONTRACT_FAILED kind=runtime-classpath（printRuntimeClasspath 失败：生成器的依赖面取不到）"; exit 1; }
+          java -cp "build/classes/java/main:$codes_cp" dev.unimute.report.CodesContractMain dist "$GITHUB_SHA"
           cat dist/codes-contract.sha256
           {
             echo ""
