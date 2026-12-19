@@ -45,21 +45,6 @@ export ROB_WORK ROB_RESULTS ROB_DIST ROB_HOST ROB_LIBRARIES ROB_MAPPINGS ROB_VER
 
 rob_init   # 输入不全就在跑第一个场景之前停下（否则 25 行 exit=2 会被读成「全部被拒」）
 
-STAMP_FIELDS=(
-    "工作目录=$ROB_WORK"
-    "制品来源(dist)=$ROB_DIST"
-    "loader jar sha256=$(sha256sum "$ROB_DIST/unimute-loader.jar" | cut -d' ' -f1)"
-    # git 是原生程序：`-C /c/...` 它认不出来（报 cannot change to …），要换成平台原生形态。
-    "制品对应提交=$(git -C "$(native_path "$ROB_REPO")" rev-parse HEAD 2>/dev/null || echo 未取到)"
-    "宿主 jar=$ROB_HOST"
-    "库根=$ROB_LIBRARIES"
-    "映射表=$ROB_MAPPINGS sha256=$(sha256sum "$ROB_MAPPINGS" | cut -d' ' -f1)"
-    "版本 json=$ROB_VERSION_JSON"
-    "基线制品=$ROB_BASELINE_JAR sha256=$(sha256sum "$ROB_BASELINE_JAR" | cut -d' ' -f1)"
-    "语料根（打断用）=$ROB_BATCH_DIR"
-    "java=$("$ROB_JAVA" -version 2>&1 | head -n1)"
-)
-
 STAGES=()
 for script in "$HERE"/cases/*.sh; do
     name=$(basename "$script" .sh)
@@ -70,9 +55,23 @@ for script in "$HERE"/cases/*.sh; do
 done
 [ "${#STAGES[@]}" -gt 0 ] || { echo "没有选中任何场景（--only $ONLY）" >&2; exit 2; }
 
+# 抬头逐行 printf：**命令词一律 ASCII，中文只出现在加引号的参数里**。
+# tools/lint 的 CMD-NON-ASCII 按「行首命令词位置」判、不看引号：裸字符串放进数组字面量时，
+# 每行行首就是那串中文，于是检查脚本自己把产品闸门打红了（2026-12-19 实测 9 条）。
 {
     echo "# 用户视角健壮性检查 —— 原始读数（不做汇总，不合成通过率）"
-    for field in "${STAMP_FIELDS[@]}"; do printf '# %s\n' "$field"; done
+    printf '# 工作目录=%s\n' "$ROB_WORK"
+    printf '# 制品来源(dist)=%s\n' "$ROB_DIST"
+    printf '# loader jar sha256=%s\n' "$(sha256sum "$ROB_DIST/unimute-loader.jar" | cut -d' ' -f1)"
+    # git 是原生程序：`-C /c/...` 它认不出来（报 cannot change to …），要换成平台原生形态。
+    printf '# 制品对应提交=%s\n' "$(git -C "$(native_path "$ROB_REPO")" rev-parse HEAD 2>/dev/null || echo 未取到)"
+    printf '# 宿主 jar=%s\n' "$ROB_HOST"
+    printf '# 库根=%s\n' "$ROB_LIBRARIES"
+    printf '# 映射表=%s sha256=%s\n' "$ROB_MAPPINGS" "$(sha256sum "$ROB_MAPPINGS" | cut -d' ' -f1)"
+    printf '# 版本 json=%s\n' "$ROB_VERSION_JSON"
+    printf '# 基线制品=%s sha256=%s\n' "$ROB_BASELINE_JAR" "$(sha256sum "$ROB_BASELINE_JAR" | cut -d' ' -f1)"
+    printf '# 语料根（打断用）=%s\n' "$ROB_BATCH_DIR"
+    printf '# java=%s\n' "$("$ROB_JAVA" -version 2>&1 | head -n1)"
     echo '# 列：stage / 场景 / 期望 / 结局 / 退出码 / stdout 判决行原文 / 崩溃 / 秒 / 备注'
     echo '# 结局取值：PASS（判决通过且 gaps=0）/ PASS_GAPS（通过但有缺口）/ REFUSED（带码拒绝）'
     echo '#          USAGE（exit=2 参数错，有明文）/ CRASH（有 Exception in thread "main" 或内部缺陷行）'
