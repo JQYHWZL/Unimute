@@ -13,9 +13,9 @@ name: ci
 # 拒绝路径原样留着：理由是空白串时任务照拒。
 on:
   push:
-    # `batch/next` 是设备不再跑构建之后**唯一的验证面**：批次分支一有提交就自己跑，
-    # 不靠人手动 `gh workflow run` 派发（30 分钟一轮靠人肉不可靠）。
-    branches: [main, unimute_and_other_fixes, batch/next]
+    # 批次分支**不再随 push 自动跑**：每次合入都触发一发会把队伍排满，而失败清单要
+    # 一轮集齐、一次派发、一次显全部错。批次验证改由 148 每轮 `workflow_dispatch --ref batch/next`。
+    branches: [main, unimute_and_other_fixes]
   pull_request:
     branches: [main, unimute_and_other_fixes, batch/next]
   workflow_dispatch:
@@ -952,23 +952,35 @@ jobs:
       # 冻结的产物面只有这四个文件。多出任何一个都说明 `freezeContract` 顺手改了别的东西——
       # 那种情况下把四个文件交出去，冻结笔会连带提交一笔没人审过的改动。
       # 这一条同时是「作业不写仓库」的正向证据：作业里没有任何 push，唯一的产出是下面的 artifact。
-      - name: Only the four frozen files may change
+      - name: Only the frozen accounts and the two codegen products may change
         run: |
           set -euo pipefail
           git diff --name-only | LC_ALL=C sort | tee /tmp/freeze-changed.txt
           echo "FREEZE_CHANGED count=$(grep -c . /tmp/freeze-changed.txt || true)"
+          # 六条 = 四件冻结账（frozen-files / anchor / chain / test-ratchet）+ 两件 freezeCodegen 产物
+          # （contracts/compat.json、docs/refusal-codes.json，见前面那一步的注释与上传列表）。
+          # 只放这六条，**不**放宽成「白名单外都放过」：多出任何第七条都说明 freezeContract 顺手改了别的东西。
           offenders=$(grep -v -x -F -e "contracts/frozen-files.json" -e "contracts/frozen-files.anchor.json" \
-            -e "contracts/frozen-chain.json" -e "contracts/test-ratchet.json" /tmp/freeze-changed.txt || true)
+            -e "contracts/frozen-chain.json" -e "contracts/test-ratchet.json" \
+            -e "contracts/compat.json" -e "docs/refusal-codes.json" /tmp/freeze-changed.txt || true)
           if [ -n "$offenders" ]; then
             echo "FREEZE_EXTRA_CHANGES 以下路径不属于冻结产物面，拒绝交付："
             printf '%s\n' "$offenders"
             exit 1
           fi
 
+      # 产物名里不能有 `/`，而 `inputs.ref` 与 `github.ref_name` 在批次分支上都是 `batch/next`。
+      # 实测（run 50382658005）：`freezeContract` 全过、allowlist 放行，死在最后这步——
+      # `The artifact name is not valid: frozen-contracts-batch/next-8249a82d2… Contains the following character: Forward slash /`。
+      # 只把 `/` 换成 `-`：下划线、点、连字符本来就是合法字符，多改写别的等于给下游取件的人出新规则。
+      - name: Artifact slug (branch names contain '/')
+        id: slug
+        run: echo "slug=$(printf '%s' '${{ inputs.ref || github.ref_name }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
+
       - name: Upload frozen manifests
         uses: actions/upload-artifact@v4
         with:
-          name: frozen-contracts-${{ inputs.ref || github.ref_name }}-${{ github.sha }}
+          name: frozen-contracts-${{ steps.slug.outputs.slug }}-${{ github.sha }}
           path: |
             contracts/frozen-files.json
             contracts/frozen-files.anchor.json
@@ -982,7 +994,7 @@ jobs:
       - name: Upload codegen products (present only when #1018 has landed)
         uses: actions/upload-artifact@v4
         with:
-          name: frozen-codegen-${{ inputs.ref || github.ref_name }}-${{ github.sha }}
+          name: frozen-codegen-${{ steps.slug.outputs.slug }}-${{ github.sha }}
           path: |
             contracts/compat.json
             docs/refusal-codes.json
@@ -1756,6 +1768,8 @@ jobs:
           zero='0000000000000000000000000000000000000000'
           base=''
           head=''
+          # 只有 dispatch 那一支会把它置成 whole-branch；先置空是因为下面 `set -u` 下引用未定义变量会直接失败。
+          skip=''
           case "${{ github.event_name }}" in
             pull_request)
               # **判据只看本分支独有的非合并提交**：此前用 base.sha（= main 的尖端），
@@ -1798,6 +1812,16 @@ jobs:
                 echo "TRAILER_RANGE_NOTE origin/batch/next 取不到，退回 ROOT（会含历史旧账）"
               fi
               head='${{ github.sha }}'
+              # 在批次分支尖上派发时 `origin/batch/next..HEAD` 天然为空：这次运行没有任何**新**提交可判
+              # （那些提交在推上来时已由 push 那条路径判过），脚本会以 `kind=range-empty` 退 2 ——
+              # 那看起来像闸门响了，实际是「没有可判的对象」。这一档打一行可 grep 的机器行后跳过；
+              # push / pull_request 两条路径不经过这里，行为一个字不变。
+              if [ "$base" != ROOT ] && [ "$(git rev-list --count "$base..$head" 2>/dev/null || echo 1)" -eq 0 ]; then
+                skip='whole-branch'
+                echo "TRAILER_CHECK kind=dispatch-whole-branch skipped=whole-branch range=${base}..${head}"
+              else
+                skip=''
+              fi
               ;;
           esac
           if [ "$base" = ROOT ]; then
@@ -1808,6 +1832,7 @@ jobs:
           echo "base=${base}" >> "$GITHUB_OUTPUT"
           echo "head=${head}" >> "$GITHUB_OUTPUT"
           echo "label=${label}" >> "$GITHUB_OUTPUT"
+          echo "skip=${skip}" >> "$GITHUB_OUTPUT"
 
       # 两个输入面分开跑、不在同一档里混：夹具只走 --render（不读日志），日志只走 --check（不造提交）。
       - name: Offline cases (fixtures only)
@@ -1816,8 +1841,19 @@ jobs:
       - name: Offline cases (logs only)
         run: bash scripts/tests/check-commit-trailers.sh --check
 
+      # 跳过档与被判档拆成两步、各有名字：跳过时上面 `Derive the range` 已经打出
+      # `TRAILER_CHECK kind=dispatch-whole-branch skipped=whole-branch`，所以「跳过」在日志里可 grep，
+      # 不会与「判过了」混成同一个绿。push / pull_request 永远不会进跳过档（skip 恒为空）。
       - name: Check commit trailers for ${{ steps.range.outputs.label }}
+        if: steps.range.outputs.skip == ''
         run: bash scripts/check-commit-trailers.sh '${{ steps.range.outputs.base }}' '${{ steps.range.outputs.head }}'
+
+      - name: Skip commit trailers (whole-branch dispatch, nothing new to judge)
+        if: steps.range.outputs.skip != ''
+        run: |
+          set -euo pipefail
+          echo "TRAILER_CHECK kind=dispatch-whole-branch skipped=whole-branch range=${{ steps.range.outputs.base }}..${{ steps.range.outputs.head }}"
+          echo "理由：这次派发的 checkout 就是批次分支尖，没有本批新提交可判；那些提交推上来时已由 push 那条路径判过。"
   # 发布数字的**唯一合法来源**：45 件真实语料的 batch 验收。
   #
   # 为什么它不拦 PR、但**表出不来时必须红**：它是「读数产线」，不是「代码门」——所以它不在必需检查集里、

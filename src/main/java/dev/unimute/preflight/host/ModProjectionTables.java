@@ -136,6 +136,21 @@ public final class ModProjectionTables {
             return Optional.empty();
         }
         if (candidates.isEmpty()) {
+            // 发行物形态：配套表不在主表那个**文件系统目录**里，而在加载器 jar 的
+            // `META-INF/unimute/maps/` 下（`scripts/loader-dist.sh` 打的就是那一层）。
+            // 只有「目录里一份都没有」才走这条路——目录里有就用目录那份，
+            // 「同目录成套、不跨目录混版」那条判据不变。
+            MappingTables.Resolution packaged = MappingTables.find(prefix);
+            if (packaged instanceof MappingTables.Resolution.Hit hit) {
+                String text = new String(hit.found().content(), java.nio.charset.StandardCharsets.UTF_8);
+                String label = hit.found().label();
+                notes.add("projection-set-source=packaged prefix=" + prefix + " label=" + label
+                        + " source=" + hit.found().source());
+                requireDirection(namespacesOf(text), sourceNamespace, label);
+                return Optional.of(HostNameMappings.fromTinyV2(targetNamespace, text, label));
+            }
+        }
+        if (candidates.isEmpty()) {
             notes.add("code=PROJECTION_SET_INCOMPLETE missing=" + prefix + " directory=" + directory
                     + " —— 缺这一张时模组字节里的"
                     + (SRG.equals(sourceNamespace) ? " SRG 成员名" : " mojmap 描述符拼写")

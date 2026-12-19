@@ -22,6 +22,9 @@ import java.util.Optional;
  */
 public final class RefusalViews {
 
+    /** 内部类名形态：出现在玩家视图里就说明我们没把话说成人话。 */
+    private static final java.util.regex.Pattern CLASS_NAME = java.util.regex.Pattern.compile("class_\\d+");
+
     /** 用户视图固定三段，顺序固定：原因 → 定位 → 动作。 */
     public record User(String reason, String where, String action) {
 
@@ -34,22 +37,43 @@ public final class RefusalViews {
     /** 开发者视图：码、对象、归属、条款、明细、证据，外加一句修法建议。 */
     public record Developer(
             String code, String subject, String owner, String clause, String detail, String evidence,
-            String suggestion) {
+            String suggestion, String templateNote) {
 
         public List<String> lines() {
-            return List.of(
-                    "code: " + code,
-                    "subject: " + subject,
-                    "owner: " + owner,
-                    "clause: " + clause,
-                    "detail: " + detail,
-                    "evidence: " + evidence,
-                    "suggestion: " + suggestion);
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            lines.add("code: " + code);
+            lines.add("subject: " + subject);
+            lines.add("owner: " + owner);
+            lines.add("clause: " + clause);
+            lines.add("detail: " + detail);
+            lines.add("evidence: " + evidence);
+            lines.add("suggestion: " + suggestion);
+            // 模板哪一格没填上只写在开发者视图：玩家那段已退回通用句，这里要能看出退的原因。
+            if (!templateNote.isBlank()) {
+                lines.add(templateNote);
+            }
+            return List.copyOf(lines);
         }
     }
 
     /** 一次渲染的结果。{@code user} 为空表示这个码还没登记人话（开发者视图仍然给出）。 */
     public record Both(Optional<User> user, Developer developer) {}
+
+    /**
+     * 玩家看到的「定位」只能是人能认的东西（模组 id、界面名）。带 {@code #}（{@code 类#成员} 形态）或
+     * {@code class_NNN} 的一律当「说不清」处理：**宁可不给对象，也不把内部名漏给玩家。**
+     *
+     * <p>为什么不是「过滤掉内部名、剩下照说」：那样会得到半句话（"在 里找不到"），比不说更糟。
+     */
+    private static String userSubject(String subject) {
+        if (subject.isBlank()) {
+            return "";
+        }
+        if (subject.contains("#") || CLASS_NAME.matcher(subject).find()) {
+            return "";
+        }
+        return subject;
+    }
 
     /** 「这是谁的问题」的五句：由 {@link CodeLabels.Owner} 决定，渲染器不按码名特判。 */
     private static String ownerPhrase(CodeLabels.Owner owner) {
@@ -79,8 +103,24 @@ public final class RefusalViews {
      * 直接吃一份结构化拒绝记录：字段与 {@link #of(String, String, String, String)} 一一对应，
      * 让调用方不必自己拆 {@code LoadRefusal}——拆一次就多一处「码从哪儿取」的分叉。
      */
+    /** 归属按定义算不出时开发者视图里那一栏写什么（**不是一个 Owner**，不参与任何分档）。 */
+    static final String UNRESOLVED_OWNER = "UNRESOLVED";
+
+    /** 归属算不出时给玩家的「找谁」一句：不替产出点认领归属。 */
+    static final String UNRESOLVED_OWNER_PHRASE = "这一条按定义算不出归属（由产出点按证据判定）";
+
+    /** 归属算不出时开发者看到的下一步。 */
+    static final String UNRESOLVED_OWNER_SUGGESTION =
+            "看产出点的 attribution：这条码的归属只能由 FailureClassifier.ownerOf 判，码表里那一栏是有意留空的。";
+
     public static Both of(dev.unimute.failure.LoadRefusal refusal, String evidence) {
         return of(refusal.code(), refusal.subject(), refusal.detail(), evidence);
+    }
+
+    /** 同上，外加模板占位符的具体值（缺口台账里已经知道的那个依赖 / 那个类名）。 */
+    public static Both of(
+            dev.unimute.failure.LoadRefusal refusal, String evidence, java.util.Map<String, String> facts) {
+        return of(refusal.code(), refusal.subject(), refusal.detail(), evidence, facts);
     }
 
     /**
@@ -92,19 +132,68 @@ public final class RefusalViews {
      * @param evidence 证据原文（我们查过什么）；空串表示产出点没给
      */
     public static Both of(String code, String subject, String detail, String evidence) {
+        return of(code, subject, detail, evidence, java.util.Map.of());
+    }
+
+    /**
+     * 同上，外加模板占位符的具体值。
+     *
+     * @param facts 模板里 {@code {dependency}} 这类记号对应的值；缺哪一个，那一段就退到通用句
+     *              （见 {@link RefusalTemplate}），并且只有开发者视图会写明哪个记号没填上
+     */
+    public static Both of(
+            String code, String subject, String detail, String evidence, java.util.Map<String, String> facts) {
+        return CodeLabels.of(code)
+                .map(label -> of(label, subject, detail, evidence, facts))
+                .orElseGet(() -> of(null, subject, detail, evidence, facts, code));
+    }
+
+    /**
+     * 直接吃一份标签：**唯一**的渲染实现，也是「161 换数据源」与「用例喂带占位符的模板」的入口。
+     *
+     * <p>{@code label} 为空表示这个码还没登记人话：开发者视图照给，用户视图缺席（不编）。
+     *
+     * @param label 码表里那一行；只有这里会读它的 {@code player}/{@code fix}/{@code owner}/{@code clause}
+     */
+    public static Both of(
+            CodeLabels.Label label, String subject, String detail, String evidence,
+            java.util.Map<String, String> facts) {
+        String code = label == null ? "" : label.code();
+        return of(label, subject, detail, evidence, facts, code);
+    }
+
+    private static Both of(
+            CodeLabels.Label label, String subject, String detail, String evidence,
+            java.util.Map<String, String> facts, String code) {
         String evidenceText = evidence.isBlank() ? "（产出点未附证据）" : evidence;
-        Optional<CodeLabels.Label> label = CodeLabels.of(code);
-        CodeLabels.Owner owner = label.map(CodeLabels.Label::owner).orElse(CodeLabels.Owner.LOADER_DEFECT);
+        // 归属：码表那一栏是 Optional——empty 表示这个码**按定义**算不出归属，真归属只由产出点的
+        // FailureClassifier.ownerOf(Attribution) 给（CodeLabels 的注释就是这么写的）。这个入口拿不到
+        // attribution，所以 empty 时**不折一个默认归属**：开发者视图写 UNRESOLVED，玩家那一栏退到中性句。
+        // 码根本不在表里（label == null）另算：那是「我们没登记人话」，按加载器缺陷呈现，保持原行为。
+        java.util.Optional<CodeLabels.Owner> ownerSlot = label == null
+                ? java.util.Optional.of(CodeLabels.Owner.LOADER_DEFECT)
+                : label.owner();
+        RefusalTemplate.Filled filled = ownerSlot
+                .map(owner -> RefusalTemplate.fill(label.player(), label.fix(), facts, owner))
+                .orElseGet(() -> RefusalTemplate.fill(label.player(), label.fix(), facts));
+        String ownerName = ownerSlot.map(CodeLabels.Owner::name).orElse(UNRESOLVED_OWNER);
+        String suggestionText = ownerSlot.map(RefusalViews::suggestion).orElse(UNRESOLVED_OWNER_SUGGESTION);
         Developer developer = new Developer(
                 code,
                 subject,
-                owner.name(),
-                label.map(CodeLabels.Label::clause).orElse("-"),
+                ownerName,
+                label == null ? "-" : label.clause(),
                 detail,
                 evidenceText,
-                suggestion(owner));
-        String where = subject.isBlank() ? ownerPhrase(owner) : ownerPhrase(owner) + "：" + subject;
-        Optional<User> user = label.map(found -> new User(found.player(), where, found.fix()));
+                suggestionText,
+                filled.templateNote().orElse(""));
+        String where = userSubject(subject).isEmpty()
+                ? ownerSlot.map(RefusalViews::ownerPhrase).orElse(UNRESOLVED_OWNER_PHRASE)
+                : ownerSlot.map(RefusalViews::ownerPhrase).orElse(UNRESOLVED_OWNER_PHRASE)
+                        + "：" + userSubject(subject);
+        Optional<User> user = label == null
+                ? Optional.empty()
+                : Optional.of(new User(filled.reason(), where, filled.action()));
         return new Both(user, developer);
     }
 }

@@ -42,6 +42,29 @@ public final class CapabilityGapCodes {
          * 我方债：进 gaps、判决 PARTIALLY_EFFECTIVE、`--strict` 才中止。
          */
         MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED,
+        /**
+         * 模组自带 API 的成员投影走不到：它的配置类/注册类没能对上游戏里的成员，那块功能整条不生效。
+         *
+         * <p>**我方债**（{@code LOADER_DEBT}）：模组按上游写法写了成员，是我们的成员投影视野不够。
+         * 玩家侧后果是「改了 config 没反应」——必须有一行带码的证据，否则这件事只活在日志里。
+         * 与 {@code CONFIG_FILE_*} 那一族分开：那个说「两个模组抢一个文件名」，这个说「我们的投影没走到」。
+         */
+        MOD_MAPPINGS_WALK_MISS,
+        /**
+         * Mods 按钮读不到屏幕宽高，退到固定带：几何与正常安装不同（{@code x=8}、贴底那一行）。
+         *
+         * <p>**我方债**：屏幕宽高是宿主该读到的；读不到就退路，但玩家看到的界面与正常安装不同形，
+         * 必须有一行带码的事实。此前它只是 {@code ModsButton} 里的裸字符串常量、没进码表——
+         * 「登记与产出分处两地」那一类（const-drift）：玩家面永远看不见，报表里它是「未登记码」。
+         */
+        UI_BUTTON_FIXED_BAND,
+        /**
+         * Mods 屏证据要读的一个字段读不出来：那一格标 {@code ?}，装配继续。
+         *
+         * <p>**我方债**（与 {@link #UI_BUTTON_FIXED_BAND} 同族）：读不出证据是我们的视野问题，不是模组坏了；
+         * 同一条 const-drift 的另一半（此前也只是 {@code ModsButton} 里的裸字符串）。
+         */
+        UI_MODS_FIELD_UNREADABLE,
         /** 宿主索引里没有这个类。 */
         MIXIN_TARGET_CLASS_UNRESOLVED,
         /**
@@ -807,6 +830,9 @@ public final class CapabilityGapCodes {
             Code.CLIENT_UNMAPPED.code(),
             Code.MOD_CLASS_UNRESOLVED.code(),
             Code.MOD_MAPPINGS_ABSENT.code(),
+            Code.MOD_MAPPINGS_WALK_MISS.code(),
+            Code.UI_BUTTON_FIXED_BAND.code(),
+            Code.UI_MODS_FIELD_UNREADABLE.code(),
             Code.MAPPING_NAMESPACE_COLUMN_ABSENT.code(),
             Code.SRG_PROJECTION_UNAVAILABLE.code(),
             Code.METADATA_KEY_UNSUPPORTED.code(),
@@ -979,6 +1005,9 @@ public final class CapabilityGapCodes {
         put(
                 map,
                 Family.HOST_SIDE,
+                Code.MOD_MAPPINGS_WALK_MISS,
+                Code.UI_BUTTON_FIXED_BAND,
+                Code.UI_MODS_FIELD_UNREADABLE,
                 Code.CLIENT_HOOK_UNRESOLVED,
                 Code.CLIENT_UNMAPPED,
                 Code.ENTRYPOINT_METHOD_REFERENCE_UNRESOLVED,

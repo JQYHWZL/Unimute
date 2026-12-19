@@ -208,6 +208,7 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.ChorusFlowerGrowHook",
             "dev.unimute.host.builtin.PlayerInteractHook",
             "dev.unimute.host.builtin.PackRepositoryHook",
+            "dev.unimute.host.builtin.ModelBakeryHook",
             "dev.unimute.host.builtin.BootstrapHook",
             "dev.unimute.host.builtin.CommandRegisterHook");
 
@@ -238,6 +239,8 @@ public final class InjectionWiring {
                     Object.class, Object.class, Object.class),
             new HandlerCall("dev.unimute.host.builtin.PlayerInteractDispatch", "leftClickBlock",
                     Object.class, Object.class, Object.class, Object.class),
+            // 模型装载钩子只报「被问到了」：处理器把入参原样交进来，落点打一行自证。
+            new HandlerCall("dev.unimute.host.builtin.ModelBakeryInvocations", "record", Object.class),
             // 返回类型是合并后的新表：上游那张是 ImmutableMap，改它会 UnsupportedOperationException，
             // 而且不回写等于没做——所以 handler 的形制是「收一张表、返回一张表」。
             new HandlerCall("dev.unimute.host.builtin.packs.PackMount", "merged", java.util.Map.class),

@@ -46,6 +46,9 @@ final class SplashTextGate {
                 .filter(candidate -> !candidate.isEmpty())
                 .map(SplashTextGate::asciiOf)
                 .map(ascii -> countTransliteration(ascii, text))
+                // 过闸：画得出记一次 draws，画不出返回空串并记 suppressed。少了这一步，
+                // `draws`/`suppressed` 恒 0——启动摘要里那栏 `splash-text suppressed=` 就成了恒定假证据。
+                .map(ascii -> gate(font, ascii))
                 .orElse("");
     }
 

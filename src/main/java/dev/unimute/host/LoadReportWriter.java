@@ -296,7 +296,7 @@ public final class LoadReportWriter {
                                 .clause(refusal.clause()).subject(refusal.subject()).render(),
                         LoadReport.StepStatus.NOT_DISPATCHED,
                         refusal.code(),
-                        refusal.detail()));
+                        refusal.detail() + templateNote(refusal)));
             }
             artifacts.add(new LoadReport.Artifact(
                     "（未归属的逐条拒绝）" + unplaced.size() + " 条",
@@ -307,6 +307,15 @@ public final class LoadReportWriter {
         return new LoadReport(artifacts);
     }
 
+    /**
+     * 报告里补一句「模板哪一格没填上」：屏幕上玩家读到的是通用句，报告里必须能看出为什么退到通用句，
+     * 否则「填不满」这件事只活在渲染器的内存里。没缺记号时返回空串（报告不因此多一行）。
+     */
+    private static String templateNote(LoadRefusal refusal) {
+        String note = dev.unimute.host.report.RefusalViews.of(refusal, "").developer().templateNote();
+        return note.isBlank() ? "" : " | " + note;
+    }
+
     /** 一条「已放行的制品里被拒的声明」：记 GAP，不记 REFUSED——REFUSED 严格等于没进运行期。 */
     private static LoadReport.Detail partialRefusalDetail(LoadRefusal refusal) {
         return new LoadReport.Detail(
@@ -315,7 +324,7 @@ public final class LoadReportWriter {
                         .clause(refusal.clause()).subject(refusal.subject()).render(),
                 LoadReport.StepStatus.GAP,
                 refusal.code(),
-                refusal.detail() + "（制品已放行：这条声明没有落地，其余照常加载）");
+                refusal.detail() + "（制品已放行：这条声明没有落地，其余照常加载）" + templateNote(refusal));
     }
 
     /**

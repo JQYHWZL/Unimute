@@ -136,8 +136,13 @@ class PlayerFacingCopyVoiceTest {
             }
             CodeLabels.Label label = CodeLabels.require(code);
             expect(drift, code, "kind", entry.path("kind").asText(), gapCodes.contains(code) ? "gap" : "refusal");
-            expect(drift, code, "category", entry.path("category").asText(), label.owner().name());
-            expect(drift, code, "clause", entry.path("clause").asText(), label.clause());
+            // 归属那一栏是 Optional：产物里只在**有归属**时才写 category/clause（RefusalCodesExport 的
+            // writer 就是这么分支的），按定义算不出的那几条这两个键根本不存在——asText() 给空串。
+            // 所以这里比的是「产物该长什么样」，不是「折出来的名字」。
+            expect(drift, code, "category", entry.path("category").asText(),
+                    label.owner().map(CodeLabels.Owner::name).orElse(""));
+            expect(drift, code, "clause", entry.path("clause").asText(),
+                    label.owner().isPresent() ? label.clause() : "");
             expect(drift, code, "zh_hint", entry.path("zh_hint").asText(), label.player());
         }
         assertTrue(drift.isEmpty(), "码表字段与它的来源不一致（码.字段=产物值→来源值）：" + drift);
@@ -211,13 +216,18 @@ class PlayerFacingCopyVoiceTest {
         CodeLabels.Label label = CodeLabels.require(Refusals.TARGET_VERSION_MISMATCH);
         String evidence = "制品写 \"[1.21,1.22)\"，我们答 1.20.1；查过 fabric.mod.json#/depends/minecraft";
 
+        // `format` 要 attribution：归属只由产出点按证据算，本表的 owner 只做交叉校验。
+        // 「制品声明了别的 MC 版本」的证据形态是 SingleModArtifact（能定位到这一件制品内部），
+        // 与 TARGET_VERSION_MISMATCH 登记的 MOD_DEFECT 一致——不一致的话 require 会当场抛。
         String rendered = RefusalLine.format(new RefusalLine.Record(
                 "REFUSED examplemod-1.21.0.jar",
                 Refusals.TARGET_VERSION_MISMATCH,
                 label.clause(),
                 "examplemod",
                 evidence,
-                label.fix()));
+                label.fix()),
+                new Attribution.SingleModArtifact("examplemod", "forge-1.21.0",
+                        java.util.List.of("META-INF/mods.toml#dependencies.minecraftVersion")));
 
         assertTrue(rendered.contains(evidence), "证据段必须原样保留，不许被文案闸门改写：" + rendered);
         assertTrue(

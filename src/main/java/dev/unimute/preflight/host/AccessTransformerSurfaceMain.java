@@ -767,16 +767,37 @@ public final class AccessTransformerSurfaceMain {
     }
 
     /**
-     * 版本目录里登记的那张 `official → intermediary` 表（`libs/version-tables/<版本>/maps/manifest.json`）。
+     * 取表用的叠层顺序：`shared/maps` → `<版本>/maps`，后者覆盖前者。
+     *
+     * <p>锚表（{@link #anchorForVersion}）与清单（{@link #versionDirectoryTable}）共用这一份：
+     * 两处若各按各的顺序取，「用的是哪张表」就会有两种答案，而读数看起来都正常。
+     */
+    private static java.util.List<Path> mapLayers(String version) {
+        return java.util.List.of(
+                Path.of("libs/version-tables", "shared", "maps"),
+                Path.of("libs/version-tables", version, "maps"));
+    }
+
+    /**
+     * 版本目录的清单里登记的那张 `official → intermediary` 表（`libs/version-tables/<版本>/maps/manifest.json`）。
      *
      * <p>只挑**一张**：优先 `official → intermediary`，其次 `mojmap → intermediary`；同一档里出现两张就不猜
      * （返回空，交给后面的 `MappingLibrary` 或 `--table` 决定）——「随便挑一张」在本仓是禁手。
      *
-     * <p>这里只读清单的**选表**字段（`from` / `to` / `file`），不重实现清单语义：sha 核对、命名空间视图、
+     * <p>这里只读清单的**选表**字段（`from` / `to` / `file` / `sha256`），不重实现清单语义：命名空间视图、
      * 成套配套表的装配仍然走 {@code MappingLibrary.classify} 与 {@code ModProjectionTables.assemble}。
      */
     static Optional<Path> versionDirectoryTable(String version) {
-        Path manifest = Path.of("libs", "version-tables", version, "maps", MappingLibrary.MANIFEST_FILE);
+        Optional<Path> chosen = Optional.empty();
+        for (Path directory : mapLayers(version)) {
+            chosen = tableFromManifest(directory).or(() -> chosen);
+        }
+        return chosen;
+    }
+
+    /** 一层里按清单选表；这一层没有清单就返回空，让更靠后的层说话（不猜、不跨层拼）。 */
+    private static Optional<Path> tableFromManifest(Path directory) {
+        Path manifest = directory.resolve(MappingLibrary.MANIFEST_FILE);
         if (!Files.isRegularFile(manifest)) {
             return Optional.empty();
         }
@@ -804,7 +825,7 @@ public final class AccessTransformerSurfaceMain {
                 continue;
             }
             com.fasterxml.jackson.databind.JsonNode chosen = picked.get(0);
-            Path table = manifest.getParent().resolve(chosen.path("file").asText());
+            Path table = directory.resolve(chosen.path("file").asText());
             if (!Files.isRegularFile(table)) {
                 throw new Refused(Refusals.MAPPING_TABLE_ABSENT,
                         "版本目录的清单点了 " + chosen.path("file").asText() + "，文件却不在：" + table);
@@ -823,16 +844,36 @@ public final class AccessTransformerSurfaceMain {
     }
 
     /**
-     * 版本键选出来的那张三列表的**文件位置**：先看版本目录（`libs/version-tables/<版本>/maps/`）。
+     * 版本键对应锚表的**文件位置**，走与清单同一套叠层：`shared/maps` → `<版本>/maps`。
      *
-     * <p>为什么需要它：走 `MappingLibrary` 时只拿到「语义 + 命名空间视图」，拿不到文件路径；
-     * 而装配成套投影表必须给一个锚文件（配套表在锚表所在目录里找）。找不到就是 `null`，
-     * 由调用方按「只有一张表」的老形态如实传下去，不猜。
+     * <p>为什么必须同层：锚表与清单若来自不同层，「用的是哪张表」就会有两种答案，而读数看起来都正常；
+     * 每次解析都打一行 `TABLE_LAYERS` 自证（`used=` 与 `missing=` 同时出现），让这句话可核对。
+     *
+     * <p>两层都没有 → `null`，由调用方按「只有一张表」的老形态如实传下去，不猜。
      */
     private static Path anchorForVersion(String version) {
-        Path directory = Path.of("libs/version-tables/" + version + "/maps");
+        java.util.List<Path> layers = mapLayers(version);
+        java.util.List<String> used = new java.util.ArrayList<>();
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        java.util.Optional<Path> chosen = java.util.Optional.empty();
+        for (Path directory : layers) {
+            java.util.List<Path> tables = anchorTables(directory);
+            if (tables.isEmpty()) {
+                missing.add(directory.toString().replace(java.io.File.separatorChar, '/'));
+                continue;
+            }
+            used.add(directory.toString().replace(java.io.File.separatorChar, '/'));
+            chosen = java.util.Optional.of(tables.get(0));
+        }
+        System.out.println("TABLE_LAYERS version=" + version + " category=maps"
+                + " used=" + String.join(",", used) + " missing=" + String.join(",", missing));
+        return chosen.orElse(null);
+    }
+
+    /** 一个层里的锚表候选；同层多份不猜（列出来拒绝，取舍会把错误埋进读数）。 */
+    private static java.util.List<Path> anchorTables(Path directory) {
         if (!Files.isDirectory(directory)) {
-            return null;
+            return java.util.List.of();
         }
         try (java.util.stream.Stream<Path> listing = Files.list(directory)) {
             java.util.List<Path> tables = listing
@@ -840,9 +881,14 @@ public final class AccessTransformerSurfaceMain {
                     .filter(path -> path.getFileName().toString().endsWith(".tiny"))
                     .sorted()
                     .toList();
-            return tables.size() == 1 ? tables.get(0) : null;
+            if (tables.size() > 1) {
+                throw new IllegalStateException("叠层 " + directory + " 里锚表命中 " + tables.size() + " 份（"
+                        + tables.stream().map(path -> path.getFileName().toString()).toList()
+                        + "）：同层多份不猜，取舍会把错误埋进读数");
+            }
+            return tables;
         } catch (java.io.IOException unreadable) {
-            throw new IllegalStateException("版本目录读不出来：" + directory, unreadable);
+            throw new IllegalStateException("层目录读不出来：" + directory, unreadable);
         }
     }
 

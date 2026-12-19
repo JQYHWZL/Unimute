@@ -48,7 +48,6 @@ class AccessTransformerSurfaceSpellingTest {
             c\tnet/minecraft/client/KeyMapping\tnet/minecraft/src/C_1_
             \tf\tZ\tisDown\tf_90817_
             \tm\t()Z\tisDown\tm_1_
-            \tf\tZ\tuntranslatable\tf_999999_
             c\tnet/minecraft/client/Unknown\tnet/minecraft/src/C_2_
             """;
 
@@ -57,6 +56,7 @@ class AccessTransformerSurfaceSpellingTest {
             c\tnet/minecraft/src/C_1_\tnet/minecraft/class_304
             \tf\tZ\tf_90817_\tfield_1653
             \tm\t()Z\tm_1_\tmethod_1
+            \tf\tZ\tf_999999_\tfield_9999
             c\tnet/minecraft/src/C_2_\tnet/minecraft/class_9999
             """;
 

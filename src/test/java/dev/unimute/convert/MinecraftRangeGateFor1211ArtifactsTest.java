@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
  * <p>证据来自一次真实运行（2026-12-19，`LoaderMain`，制品见下），判决行原文：
  * {@code REFUSED jei-1.21.1-neoforge-19.76.1.484.jar code=TARGET_VERSION_MISMATCH}、
  * {@code refusal MOD_DEFECT/TARGET_VERSION_MISMATCH clause=CLS-006}，detail 是
- * 「制品声明 {@code minecraft [[1.21, 1.21.1)]}、modId=minecraft、我们支持 1.20.1」。
+ * 「制品声明 {@code minecraft [1.21, 1.21.1)}、modId=minecraft、我们支持 1.20.1」。
  *
  * <p>为什么这条必须单独钉：它守的是「**不许有人偷偷把身份表改成 1.21.1**」。我们答 1.20.1 时，
  * 1.21.1 制品被拒是正确行为；一旦有人把 {@code contracts/version-identity.json} 改成答 1.21.1
@@ -50,7 +50,7 @@ class MinecraftRangeGateFor1211ArtifactsTest {
             [[dependencies.rangemod]]
             modId="minecraft"
             type="required"
-            versionRange="[[1.21, 1.21.1)]"
+            versionRange="[1.21, 1.21.1)"
             """;
 
     @Test

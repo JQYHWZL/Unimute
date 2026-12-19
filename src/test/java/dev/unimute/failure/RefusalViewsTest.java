@@ -84,6 +84,19 @@ class RefusalViewsTest {
     }
 
     @Test
+    void anInternalSubjectIsDroppedInsteadOfLeaked() {
+        RefusalViews.User user = RefusalViews.of(
+                        Refusals.DEPENDENCY_MISSING, "class_1297#method_5864", SOLMAID_DETAIL, "查过加载集合 1 件")
+                .user()
+                .orElseThrow();
+
+        String text = String.join("\n", user.lines());
+        assertFalse(text.contains("class_"), "定位里不许出现内部类名：" + text);
+        assertFalse(text.contains("#"), "定位里不许出现「类#成员」定位：" + text);
+        assertEquals(3, user.lines().size(), "丢掉对象之后三段仍在：" + text);
+    }
+
+    @Test
     void anUnregisteredCodeGetsNoInventedCopy() {
         RefusalViews.Both views = RefusalViews.of("NO_SUCH_CODE_XYZ", "some.jar", "明细至少十六个字符才能过校验", "");
 

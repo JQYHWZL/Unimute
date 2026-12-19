@@ -17,11 +17,20 @@ class VersionBucketSelectionTest {
 
     private static final Map<String, String> DEFAULT = Map.of("minecraft", "1.20.1", "forge", "47.4.28");
 
+    /** 桶名 -> 该桶声明的身份。按名字绑，不按放入位置绑：顺序一换答案就跟着变，那不是被测的行为。 */
     private static Map<String, Map<String, String>> buckets(String first, String second) {
         Map<String, Map<String, String>> declared = new LinkedHashMap<>();
-        declared.put(first, Map.of("minecraft", "1.20.1", "forge", "47.4.28"));
-        declared.put(second, Map.of("minecraft", "1.21.1", "forge", "52.1.20"));
+        declared.put(first, identitiesOf(first));
+        declared.put(second, identitiesOf(second));
         return declared;
+    }
+
+    private static Map<String, String> identitiesOf(String bucket) {
+        return switch (bucket) {
+            case "1.20.1" -> Map.of("minecraft", "1.20.1", "forge", "47.4.28");
+            case "1.21.1" -> Map.of("minecraft", "1.21.1", "forge", "52.1.20");
+            default -> throw new IllegalArgumentException("夹具没有这个桶的身份: " + bucket);
+        };
     }
 
     @Test

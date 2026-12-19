@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import dev.unimute.failure.CapabilityGapCodes;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -40,8 +41,9 @@ import org.objectweb.asm.TypePath;
  *
  * <ul>
  *   <li>{@link #CLASS_REFERENCE_UNRESOLVED}：**处处没有**——真缺；</li>
- *   <li>{@link #PRESENT_BUT_UNDEFINED}：条子在某个来源里，但类加载器没定义它（排除规则把它挡了）。
- *       这一档不是「没发」，是「发了但没进去」，判据里必须带上挡住它的那条规则原文；</li>
+ *   <li><b>「有条目但类加载器没定义」这一档我们不做。</b>它要的是一条**定义事实**（谁真的 define 了这个类），
+ *       而快照里只有「哪个来源的字节里出现过这个名字」——两者不是一回事，拿前者当后者会把「模组 jar 里有」
+ *       写成「加载器没给」。等快照长出「已定义集合」再加这一档；现在没有它，也不假装有。</li>
  *   <li>{@link #PRESENT_IN_UNMOUNTED_NESTED}：只在**未挂载的嵌套层**里——那说明嵌套层没展开，
  *       是覆盖面问题，不是缺件。</li>
  * </ul>
@@ -63,11 +65,9 @@ import org.objectweb.asm.TypePath;
  */
 public final class ClassReferenceSweep {
 
-    /** 处处没有：真缺。 */
-    public static final String CLASS_REFERENCE_UNRESOLVED = "CLASS_REFERENCE_UNRESOLVED";
-
-    /** 有条目但类加载器没定义它（被排除规则挡住）。 */
-    public static final String PRESENT_BUT_UNDEFINED = "PRESENT_BUT_UNDEFINED";
+    /** 处处没有：真缺。码表只有一处来源（{@link CapabilityGapCodes.Code#CLASS_REFERENCE_UNRESOLVED}），这里不另写一份字面量。 */
+    public static final String CLASS_REFERENCE_UNRESOLVED =
+            CapabilityGapCodes.Code.CLASS_REFERENCE_UNRESOLVED.code();
 
     /** 只出现在未挂载的嵌套层里：覆盖面问题，不是缺件。 */
     public static final String PRESENT_IN_UNMOUNTED_NESTED = "PRESENT_IN_UNMOUNTED_NESTED";
@@ -196,7 +196,7 @@ public final class ClassReferenceSweep {
      * @param evidencedFrom 结论的依据：命中的来源坐标，或 {@code none}
      * @param verdict       三档之一；解析成功时为 {@code RESOLVED}
      * @param owner         归因：{@code loader} 或 {@code unattributed}
-     * @param criterion     判据原文：{@code PRESENT_BUT_UNDEFINED} 时是挡住它的排除规则，其余是这一档为什么算它
+     * @param criterion     判据原文：这一档为什么这么判（缺件的原因或覆盖面的边界）
      * @param shadowed      同名多来源时列出被压在后面的那些坐标（空串表示没有）
      */
     public record Row(
@@ -428,15 +428,13 @@ public final class ClassReferenceSweep {
                     referrer.loaded(), reference.refSite(), nestedOnly.get().coord(), PRESENT_IN_UNMOUNTED_NESTED,
                     owner, "只在未挂载的嵌套层里：嵌套层没展开，是覆盖面问题，不是缺件", shadowed);
         }
-        if (!presences.isEmpty()) {
-            Presence present = presences.get(0);
-            return new Row(reference.className(), reference.refKind(), referrer.internalName(),
-                    referrer.loaded(), reference.refSite(), present.coord(), PRESENT_BUT_UNDEFINED,
-                    owner, reason, shadowed);
-        }
+        // 走到这里的 presences 只有两种：空，或全是 NESTED（上面两支已经吃掉了「有挂载来源」与「只有 NESTED」）。
+        // 「有条目但类加载器没定义」需要一条快照没有的事实（谁真的 define 了它），所以这一档不做。
         return new Row(reference.className(), reference.refKind(), referrer.internalName(), referrer.loaded(),
                 reference.refSite(), "none", CLASS_REFERENCE_UNRESOLVED, owner,
-                "七类来源按 platform → library → host-jar → shim → host/injected → mod → nested 逐个查过，都没有", "");
+                reason.isEmpty()
+                        ? "七类来源按 platform → library → host-jar → shim → host/injected → mod → nested 逐个查过，都没有"
+                        : reason, "");
     }
 
     /** 第一个「挂载着的」来源：{@code NESTED} 表示未挂载的嵌套层，不算命中。 */

@@ -39,6 +39,9 @@ final class ModsTomlScan {
     private static final String DEPENDENCIES_PREFIX = "dependencies.";
     private static final String DEFAULT_LOADER = "javafml";
 
+    /** Forge 的 lowcode 语言提供者：没有代码入口是正常形态，不记缺口、不判入口点缺失。 */
+    private static final String LOWCODE_LOADER = "lowcodefml";
+
     /**
      * 顶层平台级/展示性键：取值只影响展示或 Forge 自身的版本匹配，不来自模组行为，UMIR v1 没有等价字段。
      *
@@ -461,6 +464,11 @@ final class ModsTomlScan {
             // 于是 Forge 侧的目标版本闸门从上线起就没读到过顶层 loaderVersion，只靠依赖行猜版本线。
             scalars.put(key, value);
             if ("modLoader".equals(key)) {
+                // lowcodefml 是 Forge 的 lowcode 语言提供者：这类制品按定义没有代码入口，
+                // 「0 个 @Mod 类」是正常形态。把它记成能力缺口会让一件正常制品整件被拒——误杀比缺口贵。
+                if (LOWCODE_LOADER.equals(value)) {
+                    return;
+                }
                 if (!DEFAULT_LOADER.equals(value)) {
                     unmapped.add(new UmIr.UnmappedDeclaration(
                             "modLoader=" + value,
