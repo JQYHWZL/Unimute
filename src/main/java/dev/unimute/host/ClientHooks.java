@@ -136,11 +136,52 @@ public final class ClientHooks {
      */
     public TickDispatch fireTick(String point, Object tickContext) {
         Objects.requireNonNull(point, "point");
+        Firing fired = fire(ClientHook.TICK, point, tickContext);
+        return new TickDispatch(fired.delivered(), fired.unresolved(), fired.failures());
+    }
+
+    /**
+     * 一次资源重载派发的三栏结果：调用成功、声明了但接不到监听器、监听器抛异常。
+     *
+     * <p>与 {@link TickDispatch} 同形，但**不是一个类型**：混成一个「通用派发结果」会让调用方
+     * 分不出这一行说的是 tick 还是重载，而两者的频率、证据口径与玩家可见性都不同
+     * （tick 20 次/秒要节流，重载一次一行）。
+     */
+    public record ReloadDispatch(List<Binding> delivered, List<Binding> unresolved, List<HostFailure> failures) {
+
+        public ReloadDispatch {
+            delivered = List.copyOf(delivered);
+            unresolved = List.copyOf(unresolved);
+            failures = List.copyOf(failures);
+        }
+
+        public boolean clean() {
+            return failures.isEmpty();
+        }
+    }
+
+    /**
+     * 派发一次资源重载的钩子（{@code RESOURCE_RELOAD} / 锚点 {@code CLIENT_RESOURCES}）。
+     *
+     * <p><b>为什么要有这个方法</b>：{@code RESOURCE_RELOAD} 从登记到扫描一路都在，唯独没有派发出口——
+     * 模组把重载器登记上了，运行期永远不会被调用，日志里连一行缺口都没有（G-31）。派发点由一个真注入
+     * （{@code ResourceReloadHook} 打在 {@code class_3304#method_18232} 的头）触发，这里只负责调监听器。
+     *
+     * <p>上下文原样交给监听器（就是那个资源管理器）。{@code headless} 与 tick 一样不影响重载语义：
+     * 资源管理器在没有窗口的宿主上也真实存在。
+     */
+    public ReloadDispatch fireResourceReload(Object resourceManager) {
+        Firing fired = fire(ClientHook.RESOURCE_RELOAD, ClientHook.RESOURCE_RELOAD.points().get(0), resourceManager);
+        return new ReloadDispatch(fired.delivered(), fired.unresolved(), fired.failures());
+    }
+
+    /** 两族钩子共用的派发本体：按 (注册点, 锚点) 选绑定、解析监听器、调用并分三栏。 */
+    private Firing fire(ClientHook hook, String point, Object context) {
         List<Binding> delivered = new ArrayList<>();
         List<Binding> unresolved = new ArrayList<>();
         List<HostFailure> failures = new ArrayList<>();
         for (Binding binding : ordered()) {
-            if (binding.hook() != ClientHook.TICK || !binding.point().equals(point)) {
+            if (binding.hook() != hook || !binding.point().equals(point)) {
                 continue;
             }
             HostEvents.Resolution resolution = resolver.resolve(binding.modId(), binding.listener());
@@ -150,7 +191,7 @@ public final class ClientHooks {
             }
             HostEvents.Listener listener = ((HostEvents.Resolution.Bound) resolution).listener();
             try {
-                listener.onEvent(tickContext);
+                listener.onEvent(context);
                 delivered.add(binding);
             } catch (Exception | LinkageError thrown) {
                 failures.add(HostFailure.refuseModDefect(
@@ -162,8 +203,11 @@ public final class ClientHooks {
                         List.of("client/" + binding.point())));
             }
         }
-        return new TickDispatch(delivered, unresolved, failures);
+        return new Firing(List.copyOf(delivered), List.copyOf(unresolved), List.copyOf(failures));
     }
+
+    /** 派发本体的一次结果；两个公开记录类型都由它一次复制出来，判定只写这一份。 */
+    private record Firing(List<Binding> delivered, List<Binding> unresolved, List<HostFailure> failures) {}
 
     /**
      * 渲染线程入口的骨架：宿主没有渲染线程时内联执行，有渲染线程时由它负责排队。
