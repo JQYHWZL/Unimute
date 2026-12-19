@@ -78,17 +78,17 @@ public final class EntityMetrics {
         } catch (IllegalAccessException blocked) {
             throw new IllegalStateException("取不到 " + EYE_HEIGHT_METHOD
                     + "(Pose, EntityDimensions) 的访问权（" + blocked.getMessage() + "）：原版方法按规范是 protected，"
-                    + "我们的垫片在不具名模块里，这条边界不该被拦——拦了就是我们加载器的缺陷", blocked);
+                    + "加载器的垫片在不具名模块里，这条边界不该被拦——拦了就是加载器的缺陷", blocked);
         } catch (InvocationTargetException failed) {
             Throwable cause = failed.getCause() == null ? failed : failed.getCause();
             throw new IllegalStateException("原版 " + EYE_HEIGHT_METHOD + " 抛了（"
                     + cause.getClass().getName() + ": " + cause.getMessage() + "）：这是实体自己的计算抛出的，"
-                    + "不是我们编的默认值", cause);
+                    + "不是加载器编的默认值", cause);
         }
         if (!(result instanceof Float height)) {
             throw new IllegalStateException(EYE_HEIGHT_METHOD + " 返回的不是 float（拿到 "
                     + (result == null ? "null" : result.getClass().getName())
-                    + "）：我们的 intermediary 名与这份客户端 jar 对不上");
+                    + "）：加载器的 intermediary 名与这份客户端 jar 对不上");
         }
         return height;
     }
@@ -111,13 +111,13 @@ public final class EntityMetrics {
             }
         }
         throw new IllegalStateException("实体类链上没有 " + name
-                + "(Pose, EntityDimensions)：我们的 intermediary 名与这份客户端 jar 对不上（这条是我们自己的缺陷）");
+                + "(Pose, EntityDimensions)：加载器的 intermediary 名与这份客户端 jar 对不上（这条是加载器自己的缺陷）");
     }
 
     private static Class<?> load(ClassLoader loader, String name) {
         if (loader == null) {
             throw new IllegalStateException("实体是由引导加载器加载的（ClassLoader 为空），"
-                    + "本入口只在宿主加载器里会话；那说明这个对象不是我们加载的实体");
+                    + "本入口只在宿主加载器里会话；那说明这个对象不是本加载器装载的实体");
         }
         try {
             return Class.forName(name, false, loader);

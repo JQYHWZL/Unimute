@@ -75,7 +75,7 @@ final class ClassNamespaceProjection {
             };
         } catch (IOException unreadable) {
             throw new UncheckedIOException(new IOException("命名空间投影表读不出来（"
-                    + unreadable.getMessage() + "）：表在但解析失败是我们的数据问题，归加载器缺陷；"
+                    + unreadable.getMessage() + "）：表在但解析失败是加载器的数据问题，归加载器缺陷；"
                     + "把它当成「没有表」会让全部官方名目标背假缺口", unreadable));
         }
     }

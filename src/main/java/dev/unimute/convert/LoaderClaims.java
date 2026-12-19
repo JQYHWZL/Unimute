@@ -909,7 +909,7 @@ public final class LoaderClaims {
                     + " id=" + claim.declaredId()
                     + " key=accessWidener value=" + claim.declaredAccessWidener()
                     + " reason=这份描述符没被选型采用（见 notLoaded），它声明的放宽文件因此没有进入转换；"
-                    + "我们按选型语义不擅自应用另一份描述符的声明，但这条声明不能只留一句 notLoaded");
+                    + "加载器按选型语义不擅自应用另一份描述符的声明，但这条声明不能只留一句 notLoaded");
         }
         return lines;
     }

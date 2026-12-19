@@ -133,8 +133,8 @@ public final class ForgeModsToml {
     private static final Map<String, String> IGNORED_FIELD_SEMANTICS = Map.of(
             "ordering",
             "它只决定 mod 文件被装上类路径的先后（Forge 的 ModSorter 用它给模组文件图加边），"
-                    + "不改变「加载哪些类、注入哪里、依赖谁」；本宿主的装配顺序与声明顺序无关，"
-                    + "因此这条约束在本宿主上不产生行为差别，UMIR v1 也没有顺序插槽可承载");
+                    + "不改变「加载哪些类、注入哪里、依赖谁」；本加载器的装配顺序与声明顺序无关，"
+                    + "因此这条约束在本加载器上不产生行为差别，UMIR v1 也没有顺序插槽可承载");
 
     private static final Map<String, String> UNMAPPED_FIELD_SEMANTICS =
             Map.of("type", "type 的取值不在 required/optional/incompatible/discouraged 之内");
@@ -357,7 +357,7 @@ public final class ForgeModsToml {
                             declaration(block, nonText.key()),
                             pointer,
                             nonText.key() + "=" + nonText.literal() + "：上游只读 modId/mandatory/versionRange/"
-                                    + "ordering/side，未知键按上游语义忽略，不改变本宿主上这条依赖的判定"));
+                                    + "ordering/side，未知键按上游语义忽略，不改变本加载器上这条依赖的判定"));
                     return;
                 }
                 String problem = "字段 " + nonText.key() + " 的取值 " + nonText.literal() + " 是 TOML "

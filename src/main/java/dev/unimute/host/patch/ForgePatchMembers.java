@@ -363,7 +363,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
             throw new IllegalStateException(CLIENT_RENDER_TYPE_PATCH_ABSENT
                     + ": donor 名表 " + DONOR_MAP + " 没有覆盖补丁表里这些行：" + String.join(", ", problems)
                     + "——provenance 说本次带了 donor，缺的那几行会在模型定义期少成员，"
-                    + "而症状是模组撞 NoSuchMethodError（我们自己的分发缺陷，不是模组写错）");
+                    + "而症状是模组撞 NoSuchMethodError（加载器自己的分发缺陷，不是模组写错）");
         }
         announceProgrammatic();
         return lookupFrom(map, ForgePatchMembers::readResource);
@@ -470,7 +470,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
         if (!missing.isEmpty()) {
             throw new IllegalStateException(CLIENT_RENDER_TYPE_PATCH_ABSENT + ": donor provenance " + DONOR_PROVENANCE
                     + " 缺项 " + String.join(", ", missing)
-                    + "——缺项时我们说不清这批 donor 是哪次生成的，等于拿一份来历不明的补丁去改原版类");
+                    + "——缺项时加载器说不清这批 donor 是哪次生成的，等于拿一份来历不明的补丁去改原版类");
         }
     }
 

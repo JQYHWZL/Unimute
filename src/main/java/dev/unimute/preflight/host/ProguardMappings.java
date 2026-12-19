@@ -150,7 +150,7 @@ public final class ProguardMappings implements MappingQueries {
     public String originLine(Path file) {
         return "mojmap-source=external code=" + MappingTables.UNPINNED_CODE + " file=" + file.getFileName()
                 + " kind=" + BACKEND + " namespaces=" + String.join(",", namespaces)
-                + " —— 不是我们声明的那份快照（ProGuard 文本来自 Mojang 版本清单），未经核验；按原样使用，判定继续";
+                + " —— 不是加载器声明的那份快照（ProGuard 文本来自 Mojang 版本清单），未经核验；按原样使用，判定继续";
     }
 
     /** 断言：两个命名空间都在（构造期就成立，这里是给读者看的显式事实）。 */

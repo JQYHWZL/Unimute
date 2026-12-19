@@ -121,7 +121,7 @@ public final class InterfaceMixinAdoption {
                     // 栈上只有模组的名字，玩家与下一个人都会以为是模组的问题。
                     lines.add(MEMBER_ABSENT + " host=" + host + " interface=" + iface + " mixin="
                             + candidate.getValue() + " basis=接口的抽象方法没人提供：" + uncovered
-                            + "；不挂（挂上去就是运行期 AbstractMethodError，且归因不到我们）");
+                            + "；不挂（挂上去就是运行期 AbstractMethodError，且归因不到加载器）");
                     continue;
                 }
                 added.add(iface);

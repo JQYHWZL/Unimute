@@ -141,7 +141,7 @@ public final class BareNameExpansion {
         Optional<Set<String>> declared = inventory.declaredMethods(targetClass);
         if (declared.isEmpty()) {
             return new Result.Unresolvable(targetClass,
-                    "宿主清单里没有这个类：这与「类里没有这个方法」是两件事，归我们的类表而不是模组");
+                    "宿主清单里没有这个类：这与「类里没有这个方法」是两件事，归加载器的类表而不是模组");
         }
         return select(targetClass, declared.get().stream().sorted().toList(), name);
     }
