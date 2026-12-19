@@ -41,7 +41,7 @@ class MappingProfileAbsentTest {
     void theNewCodeHasAPlayerFacingLabel() {
         assertEquals(
                 CodeLabels.Owner.LOADER_DEFECT,
-                CodeLabels.require(Refusals.MAPPING_PROFILE_ABSENT).owner());
+                CodeLabels.require(Refusals.MAPPING_PROFILE_ABSENT).owner().orElseThrow());
         assertTrue(
                 CodeLabels.require(Refusals.MAPPING_PROFILE_ABSENT).player().contains("档案"),
                 "玩家文案必须说清是载体侧缺档案，实际: "

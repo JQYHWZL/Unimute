@@ -71,6 +71,7 @@ public final class CodeTableReconciliation {
             gapCodesFile,
             eventCodesFile,
             ledgerCodesFile,
+            hostCodesFile,
             "src/main/java/dev/unimute/failure/CodeLabels.java",
             "src/main/java/dev/unimute/failure/AttributionTable.java");
 
@@ -82,6 +83,8 @@ public final class CodeTableReconciliation {
     private static final Pattern call = Pattern.compile("([A-Za-z_$][A-Za-z0-9_$]*)\\s*\\(");
     private static final Pattern refusalReference = Pattern.compile("Refusals\\.([A-Z][A-Z0-9_]*)");
     private static final Pattern gapReference = Pattern.compile("(?:CapabilityGapCodes\\.)?Code\\.([A-Z][A-Z0-9_]*)");
+    /** 宿主诊断码的引用形态 {@code HostCodes.X}：导出面收进崩溃族之后，它们是那一族的产出点。 */
+    private static final Pattern hostReference = Pattern.compile("HostCodes\\.([A-Z][A-Z0-9_]*)");
     private static final Pattern refusalFunnel = Pattern.compile("(?i)^(refuse|capabilitygap|gap|decline|deny|conflict|rejected).*");
     private static final Pattern enumConstant = Pattern.compile("^\\s*([A-Z][A-Z0-9_]*)\\s*(?:,|;|\\()", Pattern.MULTILINE);
     private static final Pattern declarationPrefix = Pattern.compile(
@@ -186,7 +189,7 @@ public final class CodeTableReconciliation {
 
         Set<String> eventSet = new TreeSet<>(eventValues.values());
         Set<String> ledgerSet = new TreeSet<>(ledgerValues.values());
-        checkTablesLineUp(registered, declaredValues, eventSet, ledgerSet, report);
+        checkTablesLineUp(registered, declaredValues, new TreeSet<>(hostValues.values()), eventSet, ledgerSet, report);
 
         List<SourceFile> mainFiles = readTree(root.resolve("src/main/java"), report);
         List<SourceFile> testFiles = readTree(root.resolve("src/test/java"), report);
@@ -222,7 +225,14 @@ public final class CodeTableReconciliation {
             countReferences(file, testReferences, firstTestSite, refusalValues, gapValues);
         }
 
+        Set<String> notRefusalJudgements = new TreeSet<>(hostValues.keySet());
+        notRefusalJudgements.addAll(bootCodes());
         for (String code : refusalCodes) {
+            if (notRefusalJudgements.contains(code)) {
+                // 崩溃族/引导链族不进「拒绝判决」的产出点判据：它们的产出点是各自的表与运行期自报，
+                // 不是拒绝行。把它们算进来会把「登记了但没抛拒绝」记成缺陷。
+                continue;
+            }
             int productReferences = mainReferences.getOrDefault(code, 0);
             int testHits = testReferences.getOrDefault(code, 0);
             if (productReferences == 0) {
@@ -450,9 +460,19 @@ public final class CodeTableReconciliation {
     }
 
     /** 三张表之间的形态违规（不进三类，直接阻塞）。 */
+    /** 引导链那一族的码名（枚举常量名即码名）：与拒绝码同族，声明处是 {@code boot/BootCode}。 */
+    private static Set<String> bootCodes() {
+        Set<String> codes = new TreeSet<>();
+        for (dev.unimute.boot.BootCode code : dev.unimute.boot.BootCode.values()) {
+            codes.add(code.name());
+        }
+        return codes;
+    }
+
     private static void checkTablesLineUp(
             Set<String> registered,
             Set<String> declaredValues,
+            Set<String> hostValues,
             Set<String> eventValues,
             Set<String> ledgerValues,
             Report report) {
@@ -469,8 +489,12 @@ public final class CodeTableReconciliation {
             }
         }
         for (String code : registered) {
-            if (!declaredValues.contains(code)) {
-                report.violations.add("登记项 " + code + " 在本仓库没有对应的常量声明（Refusals / CapabilityGapCodes）");
+            // 声明处有四张表：拒绝码、缺口码、宿主诊断码（崩溃族）、引导链码，以及台账码（它按定义不进
+            // 拒绝表，由上面那条单独判）。导出面收进崩溃族与引导链之后，它们各自的表就是声明处。
+            if (!declaredValues.contains(code) && !hostValues.contains(code)
+                    && !ledgerValues.contains(code) && !bootCodes().contains(code)) {
+                report.violations.add(
+                        "登记项 " + code + " 在本仓库没有对应的常量声明（Refusals / CapabilityGapCodes / HostCodes / LedgerCodes）");
             }
         }
         for (String code : declaredValues) {
@@ -596,6 +620,11 @@ public final class CodeTableReconciliation {
             if (gapValues.contains(name)) {
                 credit(counts, firstSite, file, qualifiedGap.start(), name);
             }
+        }
+        Matcher qualifiedHost = hostReference.matcher(file.masked());
+        while (qualifiedHost.find()) {
+            String name = qualifiedHost.group(1);
+            credit(counts, firstSite, file, qualifiedHost.start(), name);
         }
         Matcher bare = identifier.matcher(file.masked());
         while (bare.find()) {
