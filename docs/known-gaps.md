@@ -97,7 +97,7 @@
 | G-15 | 五档装载顺序第 1 档在生产路径恒为假阴性（`registersIntoVanillaRegistry` / `overridesVanillaData` 恒 `Signal.UNKNOWN`） | L5 `host/**` | 一次真实整批启动的摘要里第 1 档件数 > 0；今天 `--tests '*LoadOrderTest*'` 绿的正是「证据不足退第 3 档」，修好后该用例改判 | 无入口 | 无入口 |
 | G-16 | 模组字节残留门的结局③（表里有映射、输出仍是原名 → `WRITTEN_BYTECODE_INVALID`）没在真实输入上分过类 | L5 `host/**` | 两代映射表拼接、绕过 `ModByteProjection.project` 的写字节路径、表退化三类中任一类真实或构造输入被它拒一次，附制品名 + sha + 台账原文 | 无入口 | 无入口 |
 | G-17 | `PLAN_REGISTRATION_ID_TWICE` 在 `LoaderPipeline#planUniqueness` 上拿到的是空事实表，生产路径不可达 | L1 `plan/**` + L5 接线 | 造一件同一制品两个单元声称同一 `registryKey#namespace:path` 的制品走 `LoaderPipeline.convert → planUniqueness`，台账出现该码；今天传进去的是空表 | 无入口 | 无入口 |
-| G-18 | 1.20.1 的 Forge 系身份分不清 Forge 与 NeoForge（三条候选判据全部落空） | L2 `convert/LoaderClaims` + L5 `adapt/identity` | `--tests '*ForgeLineIdentityTest*'` 绿，且同一制品的 `LoaderClaims.select` 结果与身份答复一致（`isForge()=true` / `isNeoForge()=false`，启动摘要带「身份推定 family=forge-line」行） | `src/test/java/dev/unimute/adapt/identity/ForgeLineIdentityTest.java` | open |
+| G-18 | 1.20.1 的 Forge 系身份分不清 Forge 与 NeoForge（三条候选判据全部落空） | L2 `convert/LoaderClaims` + L5 `adapt/identity` | `--tests '*ForgeLineIdentityTest*'` 绿，且同一制品的 `LoaderClaims.select` 结果与身份答复一致（`isForge()=true` / `isNeoForge()=false`，启动摘要带「身份推定 family=forge-line」行） | `src/test/java/dev/unimute/adapt/identity/ForgeLineIdentityTest.java` | fixed(0b7844e94 + `ForgeLineIdentityTests` 11/11、`ForgeLineIdentityTest` 4/4、`LoaderClaimsTest` 8/8 三绿；启动日志行原文 `identity family=forge-line artifact=… verdict=forge decisive=minecraftforge_api isForge=true isNeoForge=false candidates=neoforge-descriptor:absent,neoforge-mod-annotations:0,net-neoforged-classes:0,net-minecraftforge-classes:1`；纯声明件（只有 mods.toml、零 API 引用）判 `verdict=ambiguous` 并产出 `LOADER_FAMILY_AMBIGUOUS` 行) |
 | G-19 | Access Widener：字节已放宽，判定档 `AccessVerdict.WIDENED` 从未产出（`AccessWidenerView#of` 无生产调用点） | L5 `host/**` + L4 `preflight/**` | 字节侧 `--tests '*AccessWidenerApplicationTest*'` 绿且摘要 `access-widener declared/applied/missed` 有读数；判定档在真实件上与 `JarInjectionTargetRegistry#accessOf` 输出里 `WIDENED` 计数非 0 | `src/test/java/dev/unimute/host/AccessWidenerApplicationTest.java` | open |
 | G-20 | `net.neoforged` 身份查询垫片暂不实现 | L5 `adapt/**` | 语料扫 `INVOKESTATIC net/neoforged/fml/Platform.isNeoForge()Z` 是否出现在被调用方法体里：计数 > 0 = 触发条件成立（届时必须建），今天为 0；点号反射串不算 | 无入口 | 无入口 |
 | G-21 | `LOADER_FAMILY_AMBIGUOUS` 的归档口径（我方债，不是 `MOD_CONFLICT` / `MOD_DEFECT`） | L1 码 + L2 `convert/ForgeLineGap` | `--tests '*ForgeLineGapTest*'` 绿，且报表里该码进缺口计数、命中件判 `PARTIALLY_EFFECTIVE` 而不是 `REFUSED` | `src/test/java/dev/unimute/convert/ForgeLineGapTest.java` | open |
@@ -112,6 +112,7 @@
 | G-30 | **SRG refmap 的表输入**：`mixinConfig.refmap-srg` 这一族（18 件 / 210 行）的翻译层**已在**（`SrgMapping.projectMember` / `RefMap.unprojectedSrg`），缺的是 SRG→official 表没被 `SrgMapping` 认的路径接上——接受面日志今天打的是 `srg-mapping maps-source=classpath` | L2 `convert/**` + L6 取数 | 判据：接受面日志的 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`，且 `mixinConfig.refmap-srg` 行数下降（18 件里仅 `Jade` 可能因此变干净，其余 17 件仍带别的缺口——**收益是减行、不翻转判决**）；修法见 §G-30 | `scripts/mojang-inputs.tsv` | open |
 | G-31 | **`RESOURCE_RELOAD` / `CLIENT_RESOURCES` 绑了但没有派发出口**：`ClientHook.RESOURCE_RELOAD` 被扫描器认出来并绑进 `ClientHooks`，但全仓没有一个派发点——订阅登记了、运行期永远不会被调用，**连缺口行都不产生** | L5 `host/**` + `adapt/client/**` | 判据是「派发行存在」，不是「重载能用」：今天 `grep -rn "fireResourceReload" src/main/java` 为 0，`ClientHooks` 只有 `fireTick`；修好后启动摘要应出现 `resource-reload` 派发行、台账有对应 `APPLIED`，且该行能从 `scripts/load-side-acceptance.sh` 的产物里 grep 到。今天 0 行 = **不可观测**，不是「已生效」 | `scripts/load-side-acceptance.sh` | open |
 | G-32 | **模型渲染面未承载（三档，2026-12-14 改判）**：模组自带的模型只作为声明被记录、**没有读者**；真正没承载的是三族 **Forge 扩展键**：`render_type` 121 / `minecraft:geometry`（基岩格式）115 / `loader`（obj 等外部几何）106。原列的 `elements`(1235)、`ambientocclusion`(112)、`display`(17)、`overrides`(13) **是记账错**——原版反序列器本来就读它们（见正文），已划掉 | L5 `host/**`；v1.1 含 L4 `inject/**` | 判据是「三族的键被承载」：今天 `CLIENT_UNMAPPED` 分档里这三族命中、且原版 `BlockModel$Deserializer` 的常量池里 `render_type`/`minecraft:geometry`/`format_version` **各 0 命中**（整 jar 7388 个 class）。**掉的是账、不是能力**：划掉四档后 `CLIENT_UNMAPPED` 由 2277 降到约 875（按分档相减是 900，差 25 说明分档有重叠，精确值未取到）。**不许靠「解析即抹除计数」让 CR005 归零** | `scripts/load-side-acceptance.sh` | open |
+| G-33 | **gradle 发行件里一份映射表都没有**：读侧 `preflight/host/MappingTables` 从 classpath 的 `META-INF/unimute/maps/` 取表并按同源 `META-INF/unimute-maps.properties` 逐份核 sha256，而写侧此前只存在于 `scripts/loader-dist.sh`（产出 `build/loader-dist/`，不是 `build/libs/*.jar`）。玩家机器上没有 `libs/maps/`，于是那一档恒为 `MappingTables.Absent`，所有投影退化成「没有表」而判决照样出表 | `build.gradle`（`generateMapsManifest` + `processResources` + `jar` 闸门） | `unzip -l build/libs/*.jar` 里 `META-INF/unimute/maps/` 下的 `*.tiny` 条数必须等于清单 `count=`；`unzip -p build/libs/*.jar META-INF/unimute-maps.properties` 每行 sha256 必须等于把同名条目解出来算的 sha256；不一致时 `jar` 的 doLast 直接 fail | `src/test/java/dev/unimute/convert/ShippedMapsManifestAgreementTest.java` | fixed(0b7844e94 + 按同一规则打的 jar：`META-INF/unimute/maps` 下 4 条（3 表 + manifest.json）、清单 `count=3`、三份 sha256 全部 OK，读者侧 `maps-verified=3/3 pinned=present source=classpath`、`MappingLibrary.open ok version=1.20.1`；篡改一份表字节 → 读者抛 `MAPPING_TABLE_SHA_MISMATCH`，清单删一行 → `MAPPING_TABLE_UNPINNED`；`build/libs/*.jar` 本机未取到（本批不跑 gradle），取法见 §十六) |
 
 **读表须知三条**：
 
@@ -773,3 +774,48 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 2. **`ctor=<宿主>#<描述符> appended=<字段…>` 逐构造器一行**进注入台账，读的人能看出「这个类追加了几次」。
 3. **搬不了就拒**（不是跳过）：段内有中途 `RETURN`/`athrow`/异常表、写局部变量槽、
    `putfield` 写本次没合入的字段、读没合入的字段 —— 一律 `MERGE_MEMBER_ABSENT` + 理由，整条合入不落。
+
+<a id="g-33"></a>
+## 十六、发行件里的映射表（P0-4，2026-12-19）
+
+**这一格此前是什么形态**：读侧写完了、拒绝码也登记了（`MAPPING_TABLE_ABSENT` / `_SHA_MISMATCH` / `_UNPINNED`），
+`libs/maps/` 里五张表都在，`scripts/loader-dist.sh` 也把表打进了 `build/loader-dist/unimute-loader.jar`——
+**唯独 `build/libs/*.jar` 这一条产物没有表**。开发机靠 `-Dunimute.repoRoot` 读 `libs/maps/`，
+玩家机器上没有那个目录，于是这一档恒为 `Absent`：不崩、不报错，只是所有投影退化成「没有表」，判决照样出表。
+
+**现在的形态**（`build.gradle`）：
+
+1. `generateMapsManifest` 扫 `libs/maps` 的 `*.tiny` / `*.tsrg`，按 `map.<文件名>=<sha256> <字节>` 写
+   `META-INF/unimute-maps.properties`（另带 `dir=` / `count=` / `total.bytes=`）。空表与缺 `manifest.json`
+   一律 fail——空清单在读者那边与「一张表都没发」同形。
+2. `processResources` 把表、语义清单与指纹清单一起放进 `META-INF/unimute/maps/`。
+3. `jar` 的 doLast 与 `verifyShippedMapsTask` 共用一份核对：清单 `count` == jar 里的表数，且每份 sha256 相符。
+
+**跳过口径与 `scripts/loader-dist.sh` 一致**：`official-srg-*`（1.20.1 产品路径里没有 obf 命名空间）与
+`mojmap-intermediary-*`（运行期成员投影走 `mojmap-srg` + `srg-intermediary` 两表合成链）两份零运行期读者的表
+不进发行件，跳过要出声（`MAPS_MANIFEST skipped=… reason=…`）。两处口径由
+`ShippedMapsManifestAgreementTest` 钉住——不一致时同一个版本的两个产物在「有没有表」上就会不同。
+
+**读数（2026-12-19，按同一规则打出来的 jar）**：
+
+```
+bundled mojmap-srg-780bea7c.tiny                   sha256=780bea7c… bytes=7885187
+bundled official-mojmap-intermediary-d725f882.tiny sha256=d725f882… bytes=3919815
+bundled srg-intermediary-a11f5271.tiny             sha256=a11f5271… bytes=4555146
+count=3 total.bytes=16360148
+unzip -l … | grep -c 'META-INF/unimute/maps'      → 4（3 张表 + manifest.json）
+unzip -p … META-INF/unimute-maps.properties | grep -c '^map\.' → 3
+三份表逐份 unzip -p | sha256sum 与清单一致          → OK / OK / OK
+读者侧（-Dunimute.mapsJar=<该 jar>）：maps-verified=3/3 pinned=present source=classpath
+篡改一份表字节 → MAPPING_TABLE_SHA_MISMATCH；清单删一行 → MAPPING_TABLE_UNPINNED
+```
+
+**未取到的部分**：`build/libs/*.jar` 本身。本批纪律是「本机不跑 gradle」，所以上面这份读数取自**按同样规则
+（同样的跳过口径、同样的清单格式）在磁盘上打出来的 jar**；`build/libs/*.jar` 上复算用：
+
+```bash
+unzip -l build/libs/*.jar | grep -c 'META-INF/unimute/maps/.*\.tiny'     # 必须等于清单 count=
+unzip -p build/libs/*.jar META-INF/unimute-maps.properties               # 每行 map.<名>=<sha256> <字节>
+unzip -p build/libs/*.jar META-INF/unimute/maps/<名> | sha256sum         # 与上一行逐份比
+./gradlew verifyShippedMapsTask                                          # 同一判据的构建侧入口
+```
