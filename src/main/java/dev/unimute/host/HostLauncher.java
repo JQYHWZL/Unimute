@@ -1,10 +1,13 @@
 package dev.unimute.host;
 
+import dev.unimute.failure.Attribution;
 import dev.unimute.failure.CrashDiagnostic;
+import dev.unimute.failure.FailureClassifier;
 import dev.unimute.failure.HostCodes;
 import dev.unimute.failure.FailureKind;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.LoadReport;
+import dev.unimute.failure.Refusals;
 import dev.unimute.host.builtin.BootstrapHook;
 import dev.unimute.host.packs.PackStackState;
 import dev.unimute.inject.InjectionEngine;
@@ -740,8 +743,11 @@ public final class HostLauncher {
             // 把 `landing.gaps()` 并进 `Report#gaps()` 是同一个集合概念——两条路各说一套数的老病，
             // 就死在「缺口只打印、不进报告」这一格上。
             List<HostRunner.Gap> landingGaps = new ArrayList<>();
-            RegistryBridge.Summary landed = HostRunner.landNow(binding, loader, landingGaps, out);
+            List<RegistryBridge.Conflict> landingConflicts = new ArrayList<>();
+            RegistryBridge.Summary landed =
+                    HostRunner.landNow(binding, loader, landingGaps, landingConflicts, out);
             reportSource.moreGaps(landingGaps);
+            reportSource.moreConflicts(landingConflicts);
             registry.set(landed);
             // 落地之后再投 FMLCommonSetupEvent：上游的次序是 RegisterEvent（落地）→ COMMON_SETUP，
             // 而模组的 setup 回调里常常就在用刚落地的东西，反过来会让它们读到空表。
@@ -1082,6 +1088,48 @@ public final class HostLauncher {
          * <p>为什么不重调 {@link #facts}：那要求调用方把「装配期缺口」那几路 {@code combine} 再算一遍，
          * 于是同一份缺口集合有两个拼装点，迟早分叉。这里只追加，拼装点仍然只有一个。
          */
+        /**
+         * 运行期模组间冲突（同一个注册 id 两件模组都注册）：并进同一份报表，挂到后注册那件的行上。
+         *
+         * <p>为什么不折成缺口：缺口是「我们还没做到」，冲突是模组之间自己打架——把它记成我们的债，
+         * 坏的那件制品就永远查不出来。两个来源都写进理由里，报表读的人才知道是谁和谁。
+         *
+         * <p>走 {@code deliveredFailures} 而不是 {@code refused}：制品已经进了运行期（入口点都跑完了），
+         * 「REFUSED 严格等于没进运行期」这条不变式不许为了好看被折。
+         */
+        void moreConflicts(List<RegistryBridge.Conflict> conflicts) {
+            if (conflicts.isEmpty()) {
+                return;
+            }
+            List<LoadRefusal> merged = new ArrayList<>(deliveredFailures);
+            for (RegistryBridge.Conflict conflict : conflicts) {
+                merged.add(conflictRefusal(conflict));
+            }
+            this.deliveredFailures = List.copyOf(merged);
+        }
+
+        /**
+         * 一条冲突的拒绝记录。
+         *
+         * <p>两种来源分开归因：两件模组 → {@code MOD_CONFLICT}（带最小见证：这两件、各自单独可过——
+         * 前者本轮已经落进去了，后者失败的原因是「键已存在」，不是工厂或可见性问题）；一件模组压在原版条目上
+         * → {@code MOD_DEFECT}（原版自带的东西不是我方缺口，也不是冲突）。
+         */
+        private static LoadRefusal conflictRefusal(RegistryBridge.Conflict conflict) {
+            String detail = "注册重名 " + conflict.identifier() + "：先 " + conflict.firstModId()
+                    + "，后 " + conflict.secondModId() + "；" + conflict.detail();
+            Attribution attribution = conflict.origin() == RegistryBridge.Origin.MOD_VS_MOD
+                    ? new Attribution.ConflictWitness(
+                            List.of(conflict.firstModId(), conflict.secondModId()),
+                            Map.of(conflict.firstModId(), true, conflict.secondModId(), true))
+                    : new Attribution.SingleModArtifact(
+                            conflict.secondModId(),
+                            "注册声明 " + conflict.identifier(),
+                            List.of(conflict.detail()));
+            return Refusals.refuse(new FailureClassifier.Draft(
+                    conflict.code(), conflict.identifier(), "CLS-022", detail, attribution));
+        }
+
         void moreGaps(List<HostRunner.Gap> extra) {
             if (extra.isEmpty()) {
                 return;
