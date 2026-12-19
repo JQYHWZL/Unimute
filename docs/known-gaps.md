@@ -846,7 +846,7 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 | `227/M29` `@Inject` 垫片 3 个元素 vs 上游 12 个，`at()` 上游是 `At[]` | 用 `at = {...}` 或 `slice = ` 的模组注解解析不到元素 | `org/spongepowered/.../injection/Inject`（L5） | 按上游 12 个元素补齐（含 `At[] at()`）；补完跑一次语料引用面核对 | 待补 |
 | `227/M30` `VersionPredicate.parse` 直接 UOE | 模组自判版本范围时崩（诚实抛，但玩家看到的是崩溃） | `net/fabricmc/loader/api/.../VersionPredicate`（L5） | 转调 `depend/VersionRange`（唯一求值器），解析不了带码拒 | 待补 |
 | `227/M31` 两份 log4j：父层真 2.19.0 胜出，仓里 15 个垫片是死码且语义不同（`Strings` 16 方法全 UOE、`LINE_SEPARATOR=""`） | 父层缺 log4j 时模组撞 UOE；两份语义不同 = 同一次调用两种行为 | `org/apache/logging/**`（L5） | 先查清「谁在什么条件下走父层」，再把垫片语义对齐上游或整族删掉 | 待补 |
-| `227/M14` `FabricModIndex.Metadata.getType()` 恒答 `"fabric"`，不读 `sourceLoader` | 模组问「我是不是 Forge 料」时拿到错答案，按错的分支走 | `host/FabricModIndex`（L5） | 读 `sourceLoader`（`ir/UmIr:792`），读不出按缺口带码而不是默认值 | 待补 |
+| `227/M14` `FabricModIndex.Metadata.getType()` 恒答 `"fabric"`，不读 `sourceLoader` | 模组问「我是不是 Forge 料」时拿到错答案，按错的分支走 | `host/FabricModIndex`（L5） | 读 `sourceLoader`（`ir/UmIr:792`），读不出按缺口带码而不是默认值 | 已补 `52324082d` |
 | `227/M13` `@At.target` 翻译失败折成「原样使用」 | 注入打在错的地方且不报错（查不到与不存在被压成一个值） | `inject/**`（L4） | 分三种结局：译出 / 译不出带码拒 / 本来就没有 target | 待补 |
 | `227/M12` `--strict` 下实参族计划仍被改写、缺口不升格 | 玩家选严格模式仍拿到降级行为 | `inject/**`（L4） | `--strict` 下缺口一律升格为拒绝 | 待补 |
 | `227/L17` `cpw Environment.find*` 恒 `Optional.empty()` 未留痕 | 模组查到「没有这个环境」而不是「我们没查」 | `cpw/mods/**`（L5） | 走带码缺口行 + 按上游实现 | 待补 |
