@@ -213,6 +213,7 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.ChorusFlowerGrowHook",
             "dev.unimute.host.builtin.PlayerInteractHook",
             "dev.unimute.host.builtin.PackRepositoryHook",
+            "dev.unimute.host.builtin.ResourceReloadHook",
             "dev.unimute.host.builtin.ModelBakeryHook",
             "dev.unimute.host.builtin.BootstrapHook",
             "dev.unimute.host.builtin.CommandRegisterHook",
@@ -896,6 +897,16 @@ public final class InjectionWiring {
                     declaration.toString());
         }
         return new HostRunner.Gap(LedgerCodes.ARG_TRANSFORM_UNIMPLEMENTED, owner, declaration.toString());
+    }
+
+    /**
+     * 某个类是不是登记在册的内置注入源（{@code BUILTIN_HOOK_CLASSES} 里）。
+     *
+     * <p>给「派发点接线」这类摘要行用：那一行要说的不是「我们打算接」，而是「它确实在这一次装配的
+     * 内置源清单里」。断言写在清单上、读的也是清单，两处不会各自漂移。
+     */
+    public static boolean hostsBuiltinHook(String className) {
+        return BUILTIN_HOOK_CLASSES.contains(className);
     }
 
     /** 这条台账行是不是宿主自有注入源写的。 */

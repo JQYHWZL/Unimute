@@ -2680,6 +2680,10 @@ public final class LoaderMain {
         for (List<MixinPreflight.SlotClaim> claims : planned.plan().bySlot().values()) {
             allClaims.addAll(claims);
         }
+        // 客户端钩子的注册点接线：`RESOURCE_RELOAD` 从登记到扫描一路都在，此前唯独没有派发出口——
+        // 模组把重载器登记上了、运行期永远不会被调用，日志里连一行缺口都没有（G-31）。
+        // 这一行说的是「派发点接在哪个原版锚点上、本次已派发几次」，不是「重载可用」：生效以真调用为准。
+        out.println(dev.unimute.host.builtin.ResourceReloadDispatch.summaryLine());
         dev.unimute.preflight.host.ShimDemand demand = ShimDemandReport.collect(allClaims, modJars);
         out.println(ShimDemandReport.pendingLine(demand));
         // 点名缺的那些垫片类：需求面已经收到全部类引用（不只注入目标），这一行让「缺谁」在启动摘要里可见。
