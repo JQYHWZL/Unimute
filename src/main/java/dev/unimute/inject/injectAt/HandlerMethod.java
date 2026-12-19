@@ -1,6 +1,5 @@
 package dev.unimute.inject.injectAt;
 
-import java.util.Optional;
 import java.util.Set;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
@@ -65,19 +64,17 @@ public record HandlerMethod(String owner, String name, String descriptor, int ac
     }
 
     /**
-     * 返回值这一位：上游 {@code Injector#validateParams} 里那一行 {@code checkCoerce(-1, ...)}。
+     * 返回值这一位：上游 {@code Injector#validateParams} 里那一行 {@code checkCoerce(-1, ...)}，
+     * 落到我们这里是一次真正的字节码改写——差别见 {@link ReturnConversion}。
      *
-     * <p>四种结局，每种只对应一个动作：
-     * <ul>
-     *   <li>类型相同 → 原样透传；</li>
-     *   <li>基本类型 {@code IBSCZ -> I} → 放行，栈上没有区别（上游 {@code canCoerce(char,char)} 就这一条）；</li>
-     *   <li>引用类型且层级查询说 {@code YES} → 放行并补 {@code CHECKCAST} 到目标类型
-     *       （上游 {@code RedirectInjector:407} 只在 {@code sort >= ARRAY} 时发这一步）；</li>
-     *   <li>层级查询说 {@code NO} → 拒绝，归模组（上游同一位置也会拒）；
-     *       说 {@code UNKNOWN} → 拒绝，归我方债（{@code HANDLER_COERCION_UNSUPPORTED}）。</li>
-     * </ul>
+     * <p>此前这里只认三种形态（同型 / {@code IBSCZ -> I} / {@code @Coerce} 宽返回补
+     * {@code CHECKCAST}），其余一律拒绝。那样一来，一个声明返回 {@code int}、被替换的调用却返回
+     * {@code long} 的处理器会被整条拒掉——我们丢的是模组的功能；而一旦某个入口漏过这条判据，
+     * 留下来的是缺 {@code I2L} 的坏字节码，跑一半才炸。两头的病根是同一个：宽度差没有对应的指令。
      *
-     * <p>{@code java/lang/Object} 这一档不查表就放行：凡引用类型都可赋给 {@code Object}，是 JVM 层面的事实。
+     * <p>现在判决交给 {@link ReturnConversion#between}：宽度差补 {@code I2L}/{@code L2I} 一类，
+     * 引用窄化补 {@code CHECKCAST}，装箱拆箱补 {@code valueOf}/xxxValue；判不出方向的才带码拒绝，
+     * 且「我们的债」与「模组写错」各用各的码。
      *
      * @param expected     调用点要求的返回类型
      * @param types        类型层级查询端口；没有数据时传 {@link dev.unimute.inject.TypeAssignability#NONE}
@@ -85,54 +82,25 @@ public record HandlerMethod(String owner, String name, String descriptor, int ac
      */
     public ReturnCoercion returnCoercion(
             Type expected, dev.unimute.inject.TypeAssignability types, TransformRejectionCode modDefectCode) {
-        Type declared = returnType();
-        if (declared.equals(expected)) {
-            return ReturnCoercion.accepted(null);
-        }
-        if (!returnCoerced) {
-            return ReturnCoercion.refused(modDefectCode,
-                    "处理器 " + name + " 声明返回 " + declared.getDescriptor()
-                            + "，被替换的位置要 " + expected.getDescriptor()
-                            + "：上游这里要求方法上标 @Coerce，否则算签名错误");
-        }
-        boolean narrowsToInt = expected.getSort() == Type.INT && declared.getSort() != Type.VOID
-                && "IBSCZ".indexOf(declared.getDescriptor().charAt(0)) >= 0;
-        if (narrowsToInt) {
-            return ReturnCoercion.accepted(null);
-        }
-        if (declared.getSort() != Type.OBJECT || expected.getSort() < Type.ARRAY) {
-            return ReturnCoercion.refused(TransformRejectionCode.HANDLER_COERCION_UNSUPPORTED,
-                    "处理器 " + name + " 标了 @Coerce，但 " + declared.getDescriptor() + " 与 "
-                            + expected.getDescriptor() + " 不是「父类型 ← 子类型」这一档，强转在这里没有意义");
-        }
-        boolean rootDeclared = "Ljava/lang/Object;".equals(declared.getDescriptor());
-        dev.unimute.inject.TypeAssignability.Answer answer = rootDeclared
-                ? dev.unimute.inject.TypeAssignability.Answer.YES
-                : types.assignable(expected.getInternalName(), declared.getInternalName());
-        return switch (answer) {
-            case YES -> ReturnCoercion.accepted(expected.getDescriptor());
-            case NO -> ReturnCoercion.refused(modDefectCode,
-                    "处理器 " + name + " 标了 @Coerce 声明返回 " + declared.getDescriptor() + "，而 "
-                            + expected.getDescriptor() + " 不能赋给它：上游在同一个位置也会判签名错误");
-            case UNKNOWN -> ReturnCoercion.refused(TransformRejectionCode.HANDLER_COERCION_UNSUPPORTED,
-                    "处理器 " + name + " 标了 @Coerce 声明返回 " + declared.getDescriptor() + "，而 "
-                            + expected.getDescriptor() + " 能不能赋给它加载器查不到（索引里没有这两端的层级）："
-                            + "这是加载器的债，不是模组写错");
-        };
+        ReturnConversion.Outcome outcome = ReturnConversion.between(
+                "处理器 " + name + descriptor, returnType(), expected, returnCoerced, types, modDefectCode);
+        return outcome.accepted()
+                ? ReturnCoercion.accepted(outcome.conversion())
+                : ReturnCoercion.refused(outcome.code(), outcome.refusal());
     }
 
     /**
-     * 返回值这一位的判决：放行时给要补的 {@code CHECKCAST} 目标描述符（{@code null} 表示不用补），
+     * 返回值这一位的判决：放行时给要写的转换（{@link ReturnConversion#none()} 表示不用写指令），
      * 拒绝时给码与理由。
      */
-    public record ReturnCoercion(Optional<String> castDescriptor, TransformRejectionCode code, String refusal) {
+    public record ReturnCoercion(ReturnConversion conversion, TransformRejectionCode code, String refusal) {
 
-        static ReturnCoercion accepted(String castDescriptor) {
-            return new ReturnCoercion(Optional.ofNullable(castDescriptor), null, null);
+        static ReturnCoercion accepted(ReturnConversion conversion) {
+            return new ReturnCoercion(conversion, null, null);
         }
 
         static ReturnCoercion refused(TransformRejectionCode code, String reason) {
-            return new ReturnCoercion(Optional.empty(), code, reason);
+            return new ReturnCoercion(ReturnConversion.none(), code, reason);
         }
 
         /** 放行了吗。 */

@@ -11,6 +11,7 @@ import dev.unimute.inject.injectAt.HandlerLookup;
 import dev.unimute.inject.injectAt.HandlerMethod;
 import dev.unimute.inject.injectAt.HostScan;
 import dev.unimute.inject.injectAt.InstructionRange;
+import dev.unimute.inject.injectAt.ReturnConversion;
 import dev.unimute.inject.injectAt.StackSpill;
 import dev.unimute.inject.injectAt.TransformRejection;
 import dev.unimute.inject.injectAt.TransformRejectionCode;
@@ -288,7 +289,7 @@ public final class RedirectTransform {
                     captured.slots(),
                     StackSpill.firstFreeSlot(plan.targetDescriptor(), facts.isStatic(),
                             locals.getOrDefault(plan.targetSelector(), 0)),
-                    returnShape.castDescriptor()));
+                    returnShape.conversion()));
         }
     }
 
@@ -364,7 +365,7 @@ public final class RedirectTransform {
                     captured.slots(),
                     StackSpill.firstFreeSlot(plan.targetDescriptor(), facts.isStatic(),
                             locals.getOrDefault(plan.targetSelector(), 0)),
-                    returnShape.castDescriptor()));
+                    returnShape.conversion()));
         }
     }
 
@@ -703,6 +704,7 @@ public final class RedirectTransform {
      * 一处已判定可换的调用：写入点记录 + 处理器 + 被替换调用在栈上的操作数形状 + 按位捕获的目标形参。
      *
      * @param spillBase 实例处理器搬运操作数时的第一个临时槽，排在目标方法自己的 {@code max_locals} 之后
+     * @param returnCast 处理器调用之后要写的返回值转换（同型时是空转换，不出指令）
      */
     private record PlannedSite(
             TransformSite site,
@@ -710,7 +712,7 @@ public final class RedirectTransform {
             List<Type> operands,
             List<CaptureLoad> captures,
             int spillBase,
-            Optional<String> returnCast) {}
+            ReturnConversion returnCast) {}
 
     /** 一个捕获位：目标方法某个形参的类型与它的局部变量槽。 */
     private record CaptureLoad(Type type, int slot) {}
@@ -801,10 +803,10 @@ public final class RedirectTransform {
             } else {
                 site.handler().emitInvocation(mv);
             }
-            // 处理器声明返回目标类型的父类型（@Coerce）时，落下来的静态类型比调用点要的宽：
-            // 不补这一步，校验器判的是「找到 Object、要 Flag」，整个类加载失败。
-            site.returnCast().ifPresent(descriptor ->
-                    mv.visitTypeInsn(Opcodes.CHECKCAST, Type.getType(descriptor).getInternalName()));
+            // 处理器返回类型与落点要求不一致时的那一段转换：宽度差是 I2L/L2I 这类，
+            // 引用窄化是 CHECKCAST，装箱拆箱是 valueOf/xxxValue。不补这一段，校验器判的是
+            // 「找到 int、要 long」，整个类加载失败——而那正是 P0-3 要清掉的静默形态。
+            site.returnCast().emit(mv);
         }
 
         @Override

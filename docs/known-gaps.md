@@ -115,7 +115,7 @@
 | G-21 | `LOADER_FAMILY_AMBIGUOUS` 的归档口径（加载器侧缺口，不是 `MOD_CONFLICT` / `MOD_DEFECT`） | L1 码 + L2 `convert/ForgeLineGap` | `--tests '*ForgeLineGapTest*'` 绿，且报表里该码进缺口计数、命中件判 `PARTIALLY_EFFECTIVE` 而不是 `REFUSED` | `src/test/java/dev/unimute/convert/ForgeLineGapTest.java` | open |
 | G-22 | 安装程序没在真实启动器上端到端验证过（全部判据都在 `@TempDir` 假实例上） | L6 `install/**` | 真实启动器：装一次 → 版本列表出现 `1.20.1-unimute` → 启动 → 日志出现 `UNIMUTE_ENTRY passThroughArguments=` 与 `mod-mappings tables=` 两行 | 无入口 | 无入口 |
 | G-23 | `dev.unimute.semantic` 包与随包 `semantic/shape/*.json` 已删（#470），发行件不得带回来 | L1 / 主 | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；退出 2 = 没跑起来（不算过），退出 1 = 条目被带回来了 | `scripts/check-dist-has-no-shape-assets.sh` | open |
-| G-24 | `coerceReturnType` / `captureTargetArgs` 无读者，`@Redirect` / `@ModifyArg` 处理器返回值不按签名强转 | L4 `inject/**` | 扫参评制品每条 `@Redirect` / `@ModifyArg` 处理器：`Type.getReturnType(handler.descriptor()) != Type.getReturnType(calledDescriptor)` 的条数 > 0 即触发，命中后引擎调用点必须生成 `CHECKCAST` / `I2J` 并有用例 | 无入口 | 无入口 |
+| G-24 | `coerceReturnType` / `captureTargetArgs` 无读者，`@Redirect` / `@ModifyArg` 处理器返回值不按签名强转 | L4 `inject/**` | 引擎调用点已生成 `I2L` / `L2I` / `CHECKCAST` / 装箱拆箱，判据只有一份（`ReturnConversion#between`），`RedirectTransform` / `ArgTransform` / `ConstantTransform` 三处都走它 | `src/test/java/dev/unimute/inject/injectAt/ReturnCoercionTest.java` | fixed(861f42e0d + ReturnCoercionTest 12/12；探针 `javap -c` 见 §九 的 `i2l`) |
 | G-25 | 形状档案删除后的反向闸门（发行件里 `semantic/shape` 条目数必须为 0） | L6 `scripts/**` | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；有条目时退出 1 并逐条打印；缺产物退出 2 = 没跑起来 | `scripts/check-dist-has-no-shape-assets.sh` | open |
 | G-26 | `ENTRYPOINT_INACCESSIBLE` 在当前运行形态不可达（`Constructor#trySetAccessible()` 对未命名模块里的类返回 true） | L5 `host/**` | `--tests '*PrivateConstructorEntrypointTest*'` 绿 = 仍不可达（断言 `Outcome.Ran`）；它变红 = 第一次真实触发，届时改为断言该码 | `src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java` | open |
 | G-27 | 成员名写 mojmap、索引是 intermediary 时，裸名与带描述符的引用仍然对不上（本笔修好「类名拼写」后暴露，modernfix 121 条假缺口） | L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：`refusal` 行里 `MIXIN_TARGET_MEMBER_UNRESOLVED` 计数降为 0，且 32 件前后表无任何一件上涨；今天是 121 条，样本 `net.minecraft.class_4599#put`（映射表里是 `method_23798`，宿主里有） | `scripts/judge-corpus.sh` | open |
@@ -131,7 +131,7 @@
 2. **§四「明确不在范围内」不入表**：那是威胁模型声明，不是我们欠着的功能；硬塞进来会把「不在威胁模型内」读成「我们欠着」。
 3. **`open` 不等于「没核过」**：2026-12-13 复核了三条疑似过期的叙述，两条按证据转 `fixed`、一条按半笔写实（见文末「复核结果」）。其余 `open` 行本轮没重跑。
 
-## 无入口：12 条没有验证入口的缺口（下一轮派活的来源）
+## 无入口：11 条没有验证入口的缺口（下一轮派活的来源）
 
 这 11 条今天**没有任何命令能证明它修好了**——它们要么只能由测试构造、要么需要一次真实运行而脚本还没有这一档。**这本身就是债**：一条没有入口的缺口，下一轮既不能判它修没修，也不能判它有没有回归。
 
@@ -147,7 +147,6 @@
 | G-17 | `PLAN_REGISTRATION_ID_TWICE` 生产默认仍不可达（已显式 `not-collected`） | 事实源二选一：运行期读回（`RegistryReadback` 差集）或索引期「注册表字段 → 键」对照表；接上后 `uniqueness.facts=<n> state=collected` 应成为生产常态 | L1 + L5（读回）/ L3（对照表） |
 | G-20 | `net.neoforged` 垫片暂不实现 | 语料扫「被调用方法体里的 `INVOKESTATIC net/neoforged/…`」的作业 | L2（扫）+ L5（建垫片） |
 | G-22 | 安装程序没在真实启动器上跑过 | 一台装了官方 / PCL2 / HMCL 的机器与一次真实安装 + 启动 | L6（需要人配合） |
-| G-24 | `coerceReturnType` 无读者 | 全语料扫「处理器返回类型 ≠ 被替换调用返回类型」的作业 | L4 |
 
 ## 复核结果（2026-12-13：把「文档里说的」与「代码里做的」对上）
 
@@ -496,41 +495,58 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 例如宿主注册链路要在不执行字节码的前提下判定「这条注册语句产出的 intent 是什么」，
 且该判定要有产品侧的调用点与用例；届时补齐 `intent` 记录 + 识别器 + 档案，并在同一次交付里给出消费点。
 <a id="g-24"></a>
-## 九、返回值强转（`coerceReturnType`）不生效（2026-12-12 记，审计 HIGH L-6）
+## 九、返回值强转（`coerceReturnType`）——已消解（2026-12-12 记，2026-12-19 修）
 
-**事实**：`org/spongepowered/asm/mixin/injection/code/Injector.InjectorData` 里 `coerceReturnType` /
-`captureTargetArgs` 两个字段**没有任何读者**（`grep` 全仓只有声明与赋值）。上游的读者是注入器的字节码生成：
-`@Redirect` / `@ModifyArg` 的处理器返回值按 `coerceReturnType` 强转、按 `captureTargetArgs` 截取实参。
-所以声明了 `coerceReturnType=true` 的处理器，我们**不会**把返回值按它的签名强转。
+<a id="g-24"></a>
+**当初的事实**：`org/spongepowered/asm/mixin/injection/code/Injector.InjectorData` 里 `coerceReturnType` /
+`captureTargetArgs` 两个字段**没有任何读者**。上游的读者是注入器的字节码生成（处理器返回值按
+`coerceReturnType` 强转、按 `captureTargetArgs` 截取实参），那部分在我们仓里归注入引擎 `inject/**`，
+于是「声明了宽/窄返回的处理器」在引擎里要么被整条拒掉（模组丢功能），要么在某个入口漏过判据后留下缺
+`I2L` 的坏字节码——注入期不报、加载期不报，跑到那一段才炸。
 
-**后果（这是最恶劣的一档失败形态）**：不报错、不缺功能、静默按错的类型走——校验器可能在改写后才炸，
-也可能一路跑到调用方拿到一个类型不对的值。
+**修法（`861f42e0d`）**：判据收敛成一份 `dev.unimute.inject.injectAt.ReturnConversion#between`，
+按 JVM 规则给指令，四个调用点都走它（`RedirectTransform` 的 INVOKE 与 FIELD 两条、`ArgTransform` 的
+`@ModifyArg`/`@ModifyVariable`、`ConstantTransform` 的 `@ModifyConstant`）：
 
-**为什么不现在做**：接上它要在注入引擎的调用点生成 `CHECKCAST`/`I2J` 一类转换，并配「处理器返回类型 ≠ 被替换
-指令返回类型」的真实制品用例；本批只有审计报告，没有一件真实制品被确认踩到这一条。
-**此前这里挂过一个拟码 `INJECT_RETURN_UNCOERCED`，码表里并不存在——已删，不许再留这种承诺。**
+| 两端 | 写出去的指令 |
+| --- | --- |
+| 同型 | 不写（连 `CHECKCAST` 都不写） |
+| `Z`/`B`/`C`/`S`/`I` 之间 | 不写（栈上都是 `int`） |
+| 数值宽度差 | `I2L` / `L2I` / `I2F` / `F2D` / `D2I` 等按两端排序查表 |
+| 引用窄化（落点是声明类型的子类型） | `CHECKCAST` 到落点类型，宽度由 `TypeAssignability` 回答；`NO` 归模组、`UNKNOWN` 归我方 |
+| 引用宽化（处理器声明子类型） | 不写（JVM 直接接受） |
+| 基本类型 → 包装类 | `Integer.valueOf` 一类 |
+| 包装类 → 基本类型 | `Integer.intValue` 一类（`Object` 起拆箱要先 `CHECKCAST`） |
 
-**触发条件（可机械判定，只此一条即成立）**：存在一件参评真实制品，其中有一条 `@Redirect` / `@ModifyArg`
-处理器满足
+引用方向的宽松转换**仍以 `@Coerce` 为前提**（上游语义不放开）；`void` 任一侧、没有转换方向的两端，
+照旧带码拒绝，且 `HANDLER_COERCION_UNSUPPORTED`（我方债）与各变换器的模组缺陷码分开。
 
-```
-Type.getReturnType(handler.descriptor()) != Type.getReturnType(calledDescriptor)
-```
+**读数（2026-12-19，`861f42e0d`）**：
 
-——即「处理器声明的返回类型」与「被它替换的那条调用的返回类型」不同。这一条本身就是「我们静默按错类型走」的
-充分条件，**不需要**再等一次崩溃或功能失效的观测；观测到失败只是把它从「债」提级为「优先债」。
+1. `--tests '*ReturnCoercionTest*'` **12/12 绿**（本机 javac 编译 + JUnit launcher 直跑，不跑 gradle）：
+   同型不动、宽化 `I2J`、窄化 `L2I`、引用 `CHECKCAST`、子类型不强转、装箱、拆箱、不可转归模组缺陷、
+   `@ModifyArg` 宽化，另加一条**真实装载执行**（`int` 处理器返回 7，宿主 `read()J` 读回 `7L`）。
+2. 反编译证伪（探针：`@Redirect` 处理器 `()I` 替 `()J` 调用）：
 
-判法（对每件制品、每个含上述注解的 Mixin 类各跑一次，输出即证据）：
+   ```
+   $ javap -c -p probe-out/fixed/bench/Host.class
+   public class bench.Host {
+     public static long read();
+       Code:
+          0: invokestatic  #12                 // Method bench/Handler.current:()I
+          3: i2l
+          4: lreturn
+   }
+   ```
 
-```bash
-# 列出所有 @Redirect/@ModifyArg 处理器及其返回类型；与目标调用返回类型的人工比对表放本轮报告里
-bash ~/.capy/work/runlog.sh gap8 -- javap -p -c <artifact.jar>  # 处理器返回类型 = 描述符里 ) 之后那一段
-```
+   同一探针在基线 `fbe317f1e` 上是 `REJECTED 1 / REDIRECT_HANDLER_DESCRIPTOR_MISMATCH`——连字节码都不产出。
+3. `dev.unimute.inject` 相关用例（redirect / arg / injectAt / 引擎 / @ModifyConstant 共 19 类）**108/108 绿**。
+4. `bash tools/audit/run.sh` 退出码 **0**（相对基线无新增 HIGH），HIGH 122。
 
-命中之后在引擎的 `@Redirect`/`@ModifyArg` 调用点接 `coerce`，同批登记码，并在本文件这一节写「已消解 + 制品名 + sha」。
+**仍留着的边界（不是本轮修的）**：`captureTargetArgs` 这一位仍没有读者——实参捕获走的是
+`RedirectTransform#resolveCaptures` 按「被替换指令那几位 + 目标方法形参按顺序」重算的那份，
+不走上游那个字段；两者语义一致，但字段本身仍是声明面数据，不冒充行为。
 
-**对外口径**：属于「垫片语义边界」，进 `docs/known-gaps.md` 而不是进拒绝码表——它不是「我们判不了」，
-是「我们没实现这一档转换」，而声明了它的模组在别的注入点上仍然正常工作。
 
 <a id="g-25"></a>
 ## 九、形状档案删除后的反向闸门（#470，L-9）
