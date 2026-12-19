@@ -742,7 +742,7 @@ public final class InjectionEngine {
             boolean rewritten = false;
             for (PlannedArg planned : entry.getValue()) {
                 ClassTransform applied = applyArgPlan(planned, working, argLookup, hosts,
-                        boundOf.applyAsInt(planned.mixinClass()));
+                        boundOf.applyAsInt(planned.mixinClass()), targets.types());
                 classLedger.addAll(applied.ledger());
                 if (applied.bytes() != null) {
                     working = applied.bytes();
@@ -2284,7 +2284,7 @@ public final class InjectionEngine {
      */
     private ClassTransform applyArgPlan(
             PlannedArg planned, byte[] host, HandlerLookup handlers, Map<String, byte[]> classTable,
-            int defaultRequire) {
+            int defaultRequire, TypeAssignability types) {
         ArgPlan plan = planned.plan();
         if (isIndexSkeleton(host)) {
             return new ClassTransform(null, List.of(new LedgerEntry(planned.mixinClass(), plan.annotation(),
@@ -2317,7 +2317,7 @@ public final class InjectionEngine {
         }
         ArgResolveResult resolved = argResolver.resolve(plan, host);
         List<ArgPoint> points = ((ArgResolveResult.Resolved) resolved).points();
-        TransformResult result = ArgTransform.apply(host, plan, points, handler.get(), classTable);
+        TransformResult result = ArgTransform.apply(host, plan, points, handler.get(), classTable, types);
         if (result instanceof TransformResult.Transformed transformed) {
             // 落地的最后一道闸是**两族共用**的计数判决：注解上的 require/expect、配置级的 defaultRequire、
             // 以及 allow 上限，全部走 countViolation 那一份 countBounds。此前这里只核 allow，
