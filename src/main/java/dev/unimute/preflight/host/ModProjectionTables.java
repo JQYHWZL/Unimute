@@ -144,7 +144,10 @@ public final class ModProjectionTables {
             if (packaged instanceof MappingTables.Resolution.Hit hit) {
                 String text = new String(hit.found().content(), java.nio.charset.StandardCharsets.UTF_8);
                 String label = hit.found().label();
-                notes.add("projection-set-source=packaged prefix=" + prefix + " label=" + label
+                // **不进 notes()**：notes 是「缺口行」的通道（`SrgMemberNameProjectionTest` 断言
+                // 「三张表都齐时不许有缺口行」），而这里三张表是齐的——只是取自发行物 jar 而不是目录。
+                // 事实照打（stdout），别让它读成缺口。
+                System.out.println("projection-set-source=packaged prefix=" + prefix + " label=" + label
                         + " source=" + hit.found().source());
                 requireDirection(namespacesOf(text), sourceNamespace, label);
                 return Optional.of(HostNameMappings.fromTinyV2(targetNamespace, text, label));
