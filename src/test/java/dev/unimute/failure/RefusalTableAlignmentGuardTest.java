@@ -54,11 +54,6 @@ class RefusalTableAlignmentGuardTest {
                     "产出点是 L5 的注册装配（同一制品内重复注册）；跨制品的同 id 撞名走 REGISTRY_DUPLICATE，"
                             + "两者不是同一个码"),
             Map.entry(
-                    "CLASS_REFERENCE_UNRESOLVED | REGISTERED_ONLY",
-                    "产出点是 182 的 host/ClassReferenceScan：目前只回答「引用谁」，不回答「解析得到吗」；"
-                            + "产出点落地即撤钉，届时要满足：三个 verdict（RESOLVED / LOADER_SIDE / MOD_SIDE）分开产出、"
-                            + "引用清单非空不得当成零缺口"),
-            Map.entry(
                     "MC_VERSION_UNDECLARED | REGISTERED_ONLY",
                     "它是观察，不是缺口：既有用例 TargetVersionGateTest 明令它不许进缺口栏，正确归宿是观测码表；"
                             + "迁移要改那条冻结用例，须冻结笔"));
