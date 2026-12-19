@@ -1006,12 +1006,12 @@ public final class FabricConverter {
             }
             mixinClasses.sort(Comparator.comparing(UmIr.MixinClass::className)
                     .thenComparing(UmIr.MixinClass::classEntry));
-            if (config.path("plugin").isTextual()) {
-                // 配置声明了 plugin：上游由插件的 shouldApplyMixin/shouldApplyEnvironment 决定哪些 mixin 应用，
-                // 插件把可选兼容的 mixin 排除掉时目标类缺席不会报错。我们不执行插件（能力缺口照旧记一条），
-                // 但适用性按上游那一档走：缺目标类按「条件适用」跳过并留痕，不判整件制品。
-                mixinClasses.replaceAll(UmIr.MixinClass::asOptional);
-            }
+            // 配置声明了 plugin：**不执行插件，也不假装它一定通过**。上游由插件的
+            // shouldApplyMixin/shouldApplyEnvironment 逐类决定，两档都是上游的合法结局（iris 的 sodium 兼容包
+            // 在 sodium 缺席时就是主动关掉的那一档）。拿不到谓词时，把「全都应用」当默认就是这里从前的错：
+            // 上游关掉的我们全开，代价出现在渲染线程里。所以插件名逐字带进 IR，由注入装配按
+            // 「我们判不了 ⇒ 不应用 + 留一行」处理（MIXIN_PLUGIN_GATED_UNKNOWN），不在这里把类改成条件适用。
+            String pluginClass = config.path("plugin").isTextual() ? config.path("plugin").asText() : null;
             mixins.add(new UmIr.MixinConfig(
                     configEntry,
                     configEntry,
@@ -1022,7 +1022,8 @@ public final class FabricConverter {
                     List.copyOf(mixinClasses),
                     new UmIr.Origin(SOURCE_LOADER, jar.qualify(configEntry), originPointer),
                     MixinOrdering.weight(config, "priority"),
-                    MixinOrdering.weight(config, "mixinPriority")));
+                    MixinOrdering.weight(config, "mixinPriority"),
+                    pluginClass));
         }
 
         /**

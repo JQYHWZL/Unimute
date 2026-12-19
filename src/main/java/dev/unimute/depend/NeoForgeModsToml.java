@@ -82,6 +82,10 @@ public final class NeoForgeModsToml {
 
     private static final Set<String> MAPPED_KEYS = Set.of("modId", "type", "versionRange");
 
+    /** 上游 {@code ordering} 的合法取值：认不出的取值是块结构违规，不是「我们没实现」。 */
+    private static final Set<String> ORDERINGS =
+            Set.of("NONE", "BEFORE", "AFTER", "BY_DEPENDENCY_ORDERING");
+
     private static final Map<String, String> UNMAPPED_FIELD_SEMANTICS = Map.of(
             "ordering",
             "它决定依赖的加载顺序（NONE/BEFORE/AFTER/BY_DEPENDENCY_ORDERING），UMIR v1 没有顺序插槽",
@@ -440,6 +444,22 @@ public final class NeoForgeModsToml {
             }
             return;
         }
+        if ("ordering".equals(key)) {
+            // 承接下来：BEFORE/AFTER 是装载序的弱边，NONE 与 BY_DEPENDENCY_ORDERING 没有额外约束。
+            if (!ORDERINGS.contains(value)) {
+                unmapped.add(new Unmapped(
+                        declaration,
+                        pointer,
+                        "字段 ordering 的取值 \"" + value + "\" 不在 NeoForge 的 "
+                                + "NONE/BEFORE/AFTER/BY_DEPENDENCY_ORDERING 之内，块结构违反平台格式",
+                        FailureKind.MOD_DEFECT));
+                return;
+            }
+            if (!"NONE".equals(value) && !"BY_DEPENDENCY_ORDERING".equals(value)) {
+                block.ordering = value;
+            }
+            return;
+        }
         if (INERT_FIELD_VALUES.getOrDefault(key, Set.of()).contains(value)) {
             return;
         }
@@ -519,7 +539,8 @@ public final class NeoForgeModsToml {
                     block.versionRange,
                     new UmIr.Origin(
                             SOURCE_LOADER, PATH, "#[[dependencies." + block.header + "]] line " + block.startLine),
-                    block.header));
+                    block.header,
+                    block.ordering));
         } else {
             unmapped.add(new Unmapped(decl, pointer, String.join("；", defects), FailureKind.MOD_DEFECT));
         }
@@ -1047,6 +1068,11 @@ public final class NeoForgeModsToml {
         private String type;
         private Boolean mandatory;
         private String versionRange;
+        /**
+         * 依赖块的 {@code ordering}：{@code BEFORE}/{@code AFTER} 被承接下来（装载序的弱边），
+         * {@code NONE}/{@code BY_DEPENDENCY_ORDERING}/缺省一律留空（没有额外约束）。
+         */
+        private String ordering;
 
         Block(String header, int index, int startLine) {
             this.header = header;
