@@ -976,6 +976,15 @@ public final class LoaderMain {
         // 无法选择的结论（全局影响这一类）不能问「选哪边」，只能拒绝并把理由印全。
         for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.result().blockingFindings()) {
             if (finding.options() == dev.unimute.host.arbitration.ArbitrationFinding.Options.BLOCKED) {
+                // 领域双权威有它自己的码：`LAUNCH_CHOICE_UNAVAILABLE` 说的是「问不到玩家」，
+                // 而这里的事实是「两个模组抢同一个领域」。两句话对读者完全不同。
+                java.util.Optional<dev.unimute.failure.LoadRefusal> conflict =
+                        dev.unimute.host.arbitration.ArbitrationRefusals.criticalDependencyConflict(finding);
+                if (conflict.isPresent()) {
+                    out.println("REFUSED");
+                    out.println("refusal " + conflict.get());
+                    return EXIT_REFUSED;
+                }
                 out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
                         .subject(finding.subject())
                         .reason("这条结论没有可选项（不是玩家能选的冲突）")
@@ -999,7 +1008,17 @@ public final class LoaderMain {
         out.println("arbitration file=" + arbitrationFile + " findings=" + prepared.result().findings().size());
         for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.toAsk()) {
             java.util.Optional<LaunchChoice> ui = LaunchChoice.installed();
+            // 「两个模组抢同一个领域」有它自己的码；`LAUNCH_CHOICE_UNAVAILABLE` 只该说「问不到玩家」。
+            java.util.Optional<dev.unimute.failure.LoadRefusal> conflict =
+                    dev.unimute.host.arbitration.ArbitrationRefusals.criticalDependencyConflict(finding);
             if (ui.isEmpty()) {
+                if (conflict.isPresent()) {
+                    out.println("REFUSED");
+                    out.println("refusal " + conflict.get());
+                    out.println("arbitration note 没有可用的选择界面（无头启动或界面未装上）："
+                            + "这一条本来要玩家挑边，现在只能停在这里");
+                    return EXIT_REFUSED;
+                }
                 out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
                         .subject(finding.subject())
                         .reason("有冲突需要玩家裁决，但当前没有可用的选择界面（无头启动或界面未装上）；"
@@ -1011,6 +1030,12 @@ public final class LoaderMain {
                     new dev.unimute.host.arbitration.LaunchChoiceModel(finding);
             int picked = ui.get().ask(model.title(), model.lines(), model.optionCount());
             if (picked < 0) {
+                if (conflict.isPresent()) {
+                    out.println("REFUSED");
+                    out.println("refusal " + conflict.get());
+                    out.println("arbitration note 玩家关窗或没有选择：加载器不替玩家挑边，冲突停在原地");
+                    return EXIT_REFUSED;
+                }
                 out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
                         .subject(finding.subject())
                         .reason("玩家关窗或没有选择；加载器不替玩家挑边")
