@@ -176,6 +176,18 @@ public final class HostRunner implements AutoCloseable {
                         + "按父类型派发还没实现——这是我们没承载，不是模组写错了");
     }
 
+    /**
+     * 「垫片里有 post 调用、但宿主没有调用点」那三条的归因（{@link PostedForgeEvents#notPostedByUs()}）。
+     *
+     * <p>它们与「我们不认识这个事件类型」不是一回事：一个是**接了但没接上**，一个是我们压根没实现。
+     * 同一条缺口行里必须能分开，否则读日志的人会去补一个已经写好的投递点。
+     */
+    static Optional<String> notPostedReason(String eventType) {
+        return Optional.ofNullable(PostedForgeEvents.notPostedByUs().get(eventType))
+                .map(why -> "订阅的 Forge 事件 " + eventType + " 我们暂不代投递：" + why
+                        + "。这条不会被派发，是我们没接上，不是模组写错了");
+    }
+
     private HostRunner(EntrypointArgumentProvider arguments, LoadClassSet classes) {
         this.classes = classes;
         this.invoker = new EntrypointInvoker(arguments);
@@ -1207,7 +1219,12 @@ public final class HostRunner implements AutoCloseable {
             }
             EventKind kind = FORGE_EVENT_KINDS.get(eventType);
             if (kind == null) {
-                String reason = parentEventReason(eventType).orElseGet(() -> "订阅的 Forge 事件类型 " + eventType
+                // 归因顺序：父类事件 → 「我们暂不代投递」那三条（投递点在、调用方为零）→ 通用说明。
+                Optional<String> specific = parentEventReason(eventType);
+                if (specific.isEmpty()) {
+                    specific = notPostedReason(eventType);
+                }
+                String reason = specific.orElse("订阅的 Forge 事件类型 " + eventType
                         + " 不在宿主的规范事件身份表里（只有 " + FORGE_EVENT_KINDS.keySet() + " 这六种）"
                         // 「已投递但没解析」与「真没人投递」是两件事，读日志的人必须当场分得清：
                         // 能走到这一行的是**已投递表里也没有**的那些（在表内的订阅在前一步就打了
