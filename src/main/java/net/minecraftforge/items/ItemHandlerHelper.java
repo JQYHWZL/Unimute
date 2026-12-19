@@ -27,7 +27,7 @@ import net.minecraft.class_1799;
  */
 public final class ItemHandlerHelper {
 
-    private ItemHandlerHelper() {}
+    public ItemHandlerHelper() {}
 
     /**
      * 把一整堆塞进目标容器的所有槽，返回**塞不下的那部分**。

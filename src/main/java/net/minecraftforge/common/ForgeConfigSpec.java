@@ -690,7 +690,16 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
          * @throws IllegalArgumentException 取值方式认不出这个值，或解析出来不在白名单／校验器允许的范围内
          */
         public T resolve(Object rawValue) {
-            T resolved = this.converter.get(rawValue, this.clazz);
+            T resolved;
+            try {
+                resolved = this.converter.get(rawValue, this.clazz);
+            } catch (IllegalArgumentException | ClassCastException | IndexOutOfBoundsException unreadable) {
+                // 上游把「这个原始值按声明方式读不出来」折成同一个结局（Forge 47.4.28 的
+                // `Builder.lambda$defineEnum$9` 异常表同时捕获 IAE 与 CCE 并返回 false），我们按本类的
+                // javadoc 抛 IAE：让模组拿到「值不认识」而不是 nightconfig 漏出来的 CCE/AIOOBE。
+                throw new IllegalArgumentException("值 " + rawValue + " 无法按 " + this.converter
+                        + " 读成 " + this.clazz.getName() + ": " + String.join(".", getPath()), unreadable);
+            }
             if (!getSpec().test(resolved)) {
                 throw new IllegalArgumentException("值 " + rawValue + " 不在 " + this.clazz.getName()
                         + " 允许的取值内: " + String.join(".", getPath()));

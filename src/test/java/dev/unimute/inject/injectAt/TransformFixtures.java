@@ -106,7 +106,18 @@ public final class TransformFixtures {
 
     /** 合成宿主类 {@code bench.Host}，只声明一个方法。 */
     public static byte[] host(String methodName, String descriptor, Body body) {
-        return classFile(HOST, "java/lang/Object", List.of(),
+        return host(HOST, methodName, descriptor, body);
+    }
+
+    /**
+     * 合成**指定名字**的宿主类，只声明一个方法。
+     *
+     * <p>为什么要有这个重载：宿主清单按「字节里的内部名」建索引，按 map 键去查；
+     * 键与类自身名不一致时那个类的成员集是空的（产品对此报 {@code TARGET_MEMBER_UNRESOLVED} 是对的）。
+     * 用例要的类名不总是 {@link #HOST}，给它一条能造同名类的路，而不是去放宽产品那条核对。
+     */
+    public static byte[] host(String className, String methodName, String descriptor, Body body) {
+        return classFile(className, "java/lang/Object", List.of(),
                 List.of(new MethodSpec(methodName, descriptor, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, body)));
     }
 

@@ -671,11 +671,33 @@ public final class MixinPreflight {
                     MIXIN_SLOT_EXCLUSIVE_CONFLICT,
                     String.join(",", minimalSet),
                     "CLS-001",
-                    "插槽 " + slot.getKey() + " 被多个模组以排他策略 OVERWRITE 占用: " + minimalSet
-                            + "；每个模组单独存在时预检通过，组合后不可同时生效",
+                    "插槽 " + slot.getKey() + " 被 " + minimalSet + " 以整段替换（OVERWRITE）占用："
+                            + "两家都要求把同一个方法体整段换掉，无法按顺序叠加——后一家会把前一家的实现整段丢掉"
+                            + "（这与「改同一个方法」不同：@Inject/@Redirect 落在同一方法上是可以依次应用、"
+                            + "逐家校验字节的常态）。声明原文：" + declaredByOf(exclusive, minimalSet)
+                            + "；每个模组单独存在时预检通过",
                     new Attribution.ConflictWitness(minimalSet, singletonVerdicts))));
         }
         return refusals;
+    }
+
+    /**
+     * 冲突见证里并排贴出两家的声明原文：谁、在哪个 Mixin 类、声明位置是哪一格。
+     *
+     * <p>没有这一段，见证只剩两个模组 id——读的人不知道是哪个类、哪条声明撞上了，
+     * 也就无法判断该由哪一家改。按模组 id 升序输出，同一输入两次运行逐字相同。
+     */
+    private static String declaredByOf(List<SlotClaim> exclusive, List<String> minimalSet) {
+        List<String> parts = new ArrayList<>();
+        for (String modId : minimalSet) {
+            for (SlotClaim claim : exclusive) {
+                if (claim.modId().equals(modId)) {
+                    parts.add(modId + " declaredBy=" + claim.declaredBy()
+                            + " origin=" + claim.origin().path() + claim.origin().pointer());
+                }
+            }
+        }
+        return String.join(" | ", parts);
     }
 
     /** 独立重算每个单元素子集：这是冲突见证成立的前提。 */

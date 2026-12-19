@@ -168,7 +168,7 @@ public final class ForgeRegistries {
         public static final class_5321<?> BIOME_MODIFIERS = key("forge", "biome_modifier");
         public static final class_5321<?> STRUCTURE_MODIFIERS = key("forge", "structure_modifier");
 
-        private Keys() {}
+        public Keys() {}
 
         /** 原版 {@code ResourceKey#createRegistryKey(ResourceLocation)}：单参数名走 {@code minecraft:} 命名空间。 */
         private static class_5321<?> key(String path) {
@@ -181,7 +181,7 @@ public final class ForgeRegistries {
         }
     }
 
-    private ForgeRegistries() {}
+    public ForgeRegistries() {}
 
     /**
      * 建一张表。{@code ForgeRegistryHandle.of} 保证同名同实例，所以身份比较与当 Map 键都成立。

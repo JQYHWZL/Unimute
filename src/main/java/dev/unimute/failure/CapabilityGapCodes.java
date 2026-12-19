@@ -42,6 +42,29 @@ public final class CapabilityGapCodes {
          * 我方债：进 gaps、判决 PARTIALLY_EFFECTIVE、`--strict` 才中止。
          */
         MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED,
+        /**
+         * 模组自带 API 的成员投影走不到：它的配置类/注册类没能对上游戏里的成员，那块功能整条不生效。
+         *
+         * <p>**我方债**（{@code LOADER_DEBT}）：模组按上游写法写了成员，是我们的成员投影视野不够。
+         * 玩家侧后果是「改了 config 没反应」——必须有一行带码的证据，否则这件事只活在日志里。
+         * 与 {@code CONFIG_FILE_*} 那一族分开：那个说「两个模组抢一个文件名」，这个说「我们的投影没走到」。
+         */
+        MOD_MAPPINGS_WALK_MISS,
+        /**
+         * Mods 按钮读不到屏幕宽高，退到固定带：几何与正常安装不同（{@code x=8}、贴底那一行）。
+         *
+         * <p>**我方债**：屏幕宽高是宿主该读到的；读不到就退路，但玩家看到的界面与正常安装不同形，
+         * 必须有一行带码的事实。此前它只是 {@code ModsButton} 里的裸字符串常量、没进码表——
+         * 「登记与产出分处两地」那一类（const-drift）：玩家面永远看不见，报表里它是「未登记码」。
+         */
+        UI_BUTTON_FIXED_BAND,
+        /**
+         * Mods 屏证据要读的一个字段读不出来：那一格标 {@code ?}，装配继续。
+         *
+         * <p>**我方债**（与 {@link #UI_BUTTON_FIXED_BAND} 同族）：读不出证据是我们的视野问题，不是模组坏了；
+         * 同一条 const-drift 的另一半（此前也只是 {@code ModsButton} 里的裸字符串）。
+         */
+        UI_MODS_FIELD_UNREADABLE,
         /** 宿主索引里没有这个类。 */
         MIXIN_TARGET_CLASS_UNRESOLVED,
         /**
@@ -499,6 +522,22 @@ public final class CapabilityGapCodes {
          */
         HOST_INDEX_TARGET_ABSENT,
         /**
+         * 编译视图要用的映射表快照不存在（目录不在，或目录里没有那份前缀文件）。
+         *
+         * <p>归我方债（{@code LOADER_DEBT}）：编译视图是我们自己的宿主侧投影工具，映射表是它的输入；
+         * 输入不在，少的是我们那一份数据，不是模组的声明。结局是记账 + 继续，缺的那部分名字对不上。
+         */
+        COMPILE_VIEW_MAPPINGS_ABSENT,
+        /**
+         * 模组字节里引用了一个类，而我们在本加载器里解析不到它。
+         *
+         * <p>归因**两栏**：命中垫片族前缀（{@code net/fabricmc/**}、{@code net/minecraftforge/**}、
+         * {@code org/spongepowered/**} 等上游包名）是**我方债**——那些类型本该由我们提供；
+         * 其余一律 {@code unattributed}，**判成模组债之前必须先证「库清单齐全 + 嵌套层已展开」**，
+         * 否则就是把我们的视野缺口写成模组的缺陷（那条路今天已经走过一次）。
+         */
+        CLASS_REFERENCE_UNRESOLVED,
+        /**
          * 计划进仲裁时**描述符仍然是空的**：说明 L3 的回填那一步没跑完。
          *
          * <p>它记的是**我们自己流水线漏了一节**，不是模组写错了：L3 认得出该回填成什么之后就一定会有值，
@@ -791,6 +830,9 @@ public final class CapabilityGapCodes {
             Code.CLIENT_UNMAPPED.code(),
             Code.MOD_CLASS_UNRESOLVED.code(),
             Code.MOD_MAPPINGS_ABSENT.code(),
+            Code.MOD_MAPPINGS_WALK_MISS.code(),
+            Code.UI_BUTTON_FIXED_BAND.code(),
+            Code.UI_MODS_FIELD_UNREADABLE.code(),
             Code.MAPPING_NAMESPACE_COLUMN_ABSENT.code(),
             Code.SRG_PROJECTION_UNAVAILABLE.code(),
             Code.METADATA_KEY_UNSUPPORTED.code(),
@@ -807,6 +849,8 @@ public final class CapabilityGapCodes {
             Code.MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN.code(),
             Code.HOST_INDEX_PROVENANCE_MISMATCH.code(),
             Code.HOST_INDEX_TARGET_ABSENT.code(),
+            Code.COMPILE_VIEW_MAPPINGS_ABSENT.code(),
+            Code.CLASS_REFERENCE_UNRESOLVED.code(),
             Code.INJECT_PLAN_UNRESOLVED_AT_ARBITRATION.code(),
             Code.MOD_ARTIFACT_UNRESOLVED.code(),
             Code.INJECTION_NO_PLAN.code(),
@@ -961,6 +1005,9 @@ public final class CapabilityGapCodes {
         put(
                 map,
                 Family.HOST_SIDE,
+                Code.MOD_MAPPINGS_WALK_MISS,
+                Code.UI_BUTTON_FIXED_BAND,
+                Code.UI_MODS_FIELD_UNREADABLE,
                 Code.CLIENT_HOOK_UNRESOLVED,
                 Code.CLIENT_UNMAPPED,
                 Code.ENTRYPOINT_METHOD_REFERENCE_UNRESOLVED,
@@ -981,7 +1028,9 @@ public final class CapabilityGapCodes {
                 Code.REGISTRY_UNMAPPED,
                 Code.REGISTRY_VALUE_ABSENT,
                 Code.REGISTRY_VALUE_CLASS_UNSUPPORTED,
-                Code.HOST_INDEX_TARGET_ABSENT);
+                Code.HOST_INDEX_TARGET_ABSENT,
+                Code.COMPILE_VIEW_MAPPINGS_ABSENT,
+                Code.CLASS_REFERENCE_UNRESOLVED);
         put(map, Family.INDEX_SIDE, Code.HOST_INDEX_PROVENANCE_MISMATCH, Code.MOD_CLASS_NOT_PROJECTED);
         put(
                 map,

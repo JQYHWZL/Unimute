@@ -17,8 +17,8 @@
 # 从路径里直接读出 group/artifact/version，**不靠文件名拆**（`jackson-core-2.23.0` 这类名字一拆就错）。
 #
 # 打包集合**只**来自这条构建解析链：没有任何一条坐标是从本机路径（meta 树、固定版本文件）抄来的——
-# 那种写法在干净 runner 上根本不存在，却会让「打包」这一步红得与依赖无关。night-config 属于运行期
-# 由 MC 侧提供的那一类，见文件尾部的拒绝判据。
+# 那种写法在干净 runner 上根本不存在，却会让「打包」这一步红得与依赖无关。night-config 走同一条链，
+# 它是**必发**的（见文件尾部的正判据），不再假定 MC 侧运行期已有。
 #
 # 用法：bash scripts/runtime-libs.sh [worktree 目录]
 # 输出：每行 `group:artifact:version<TAB>jar 绝对路径`
@@ -91,7 +91,7 @@ while IFS= read -r entry; do
     printf '%s\t%s\n' "$coordinate" "$entry" >> "$WORK/pairs"
 done < "$WORK/entries"
 
-# night-config 不进打包集合（判据在文件尾部）：它由 MC 侧运行期提供，build.gradle 里只给 compileOnly。
+# night-config 进打包集合（判据在文件尾部）：宿主加载器要把它暴露给引用它的模组。
 
 sort -u -t$'\t' -k1,1 "$WORK/pairs" > "$WORK/sorted"
 count=$(wc -l < "$WORK/sorted" | tr -d ' ')
@@ -108,12 +108,16 @@ for required in net.fabricmc:tiny-remapper net.fabricmc:mapping-io org.ow2.asm:a
     fi
 done
 
-# night-config **不许**出现在打包集合里：我们的垫片 IConfigSpec 编译期继承真库的 UnmodifiableConfig，
-# 而真库由 MC 侧运行期提供（版本 json 的 libraries 里就有）。打进来的后果是同一个 FQN 两份定义——
-# 与 IEventBus 那次父子加载器各一份是同一种错。build.gradle:93-97 为此特意写成 compileOnly。
-if cut -f1 "$WORK/sorted" | grep -q "^com.electronwill.night-config:"; then
-    echo "运行时 classpath 里出现了 com.electronwill.night-config：它必须由 MC 侧运行期提供，不许打进入口 jar（同一个 FQN 两份定义）。" >&2
-    exit 1
-fi
+# night-config **必须**出现在打包集合里：Forge config 垫片一族引用 13 个 night-config 类型，
+# IConfigSpec 甚至 extends 真库的 UnmodifiableConfig。原先「由 MC 侧运行期提供」这条前提**不成立**——
+# vanilla 1.20.1 的 meta libraries 里 *night* 命中 0 条，只有装了 Forge 的客户端才有（199 在真实启动上验过）。
+# 所以这里翻成正判据：core 与 toml 两个坐标必须都在，缺一即失败——缺了就是启动时的 NoClassDefFoundError，
+# 而那类错误发生在玩家机器上，我们看不见。同一 FQN 两份定义的风险由「只发这一份、且垫片不再另写这个类」承担。
+for required in com.electronwill.night-config:core com.electronwill.night-config:toml; do
+    if ! cut -f1 "$WORK/sorted" | grep -q "^${required}:"; then
+        echo "运行时 classpath 里没有 $required：Forge config 垫片引用它，缺了会在启动时 NoClassDefFoundError。" >&2
+        exit 1
+    fi
+done
 
 cat "$WORK/sorted"
