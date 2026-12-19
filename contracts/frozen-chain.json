@@ -4584,5 +4584,17 @@
     "changed" : [ "contracts/clauses.json", "src/test/java/dev/unimute/check/ModIdentityLiteralTest.java", "src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java", "src/test/resources/staticcheck/sc011/abstain/AbstainedIdentityBranch.java", "src/test/resources/staticcheck/sc011/table-bad/src/main/java/dev/unimute/plan/ModIdentityBranch.java", "src/test/resources/staticcheck/sc011/table/src/main/java/dev/unimute/plan/ModIdentityBranch.java", "src/test/resources/staticcheck/sc011/violating/IdentityBranchViolation.java" ],
     "removed" : [ ],
     "reason" : "新增契约条款 CLS-033（判定只按宿主形状与证据，不按模组身份）：新增 6 项、变更 1 项、移除 0 项；真实路径 contracts/clauses.json"
+  }, {
+    "seq" : 415,
+    "version" : "1.2.442",
+    "manifestSha256" : "f4b999fcd0ff0a716cfb2d3e6ff81f1e7fa376110a2461156f5c6de39ac12408",
+    "anchorSha256" : "1a3f41d51f863b413413c9bf9bbe5a78e8a0374c112aeeea9b94c0d48a49a1d0",
+    "previousEntrySha256" : "fb5128e114785d3aa43b24d45e20429265bc75c1974206fc7ed3bf32c1509d62",
+    "commit" : "b3bc1fbbedf191536f9ae8a11b02f6147d721574",
+    "parentCommit" : "f55b67af0da37e76ddd36aae4a5938c444ef18af",
+    "added" : [ "src/test/java/dev/unimute/failure/ReportAttributionFieldTest.java" ],
+    "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/ReportAttributionFieldTest.java" ],
+    "removed" : [ ],
+    "reason" : "新增 1 项、变更 2 项、移除 0 项（新增 ReportAttributionFieldTest.java；变更 contracts/compat.json 与 CapabilityGapCodesTest.java）；受影响条款 CLS-014；真实路径 contracts/compat.json"
   } ]
 }

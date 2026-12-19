@@ -1,5 +1,6 @@
 package dev.unimute.host.patch;
 
+import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.failure.LedgerCodes;
 import dev.unimute.host.StaticMemberPatch;
 import dev.unimute.inject.patch.ClassPatchAppender;
@@ -467,8 +468,25 @@ public final class ForgePatchMembers implements StaticMemberPatch {
                         + "变成运行期的 NoSuchMethodError"));
     }
 
-    /** provenance 四项必须齐且非空。缺项直接抛：半份 provenance 无法分辨「产物就这么生成」与「我们读错」。 */
-    static void validateProvenance(Properties provenance) {
+    /**
+     * provenance 四项必须齐且非空，并且**格式与生成器指纹必须与当前这一版一致**。
+     *
+     * <p>缺项直接抛：半份 provenance 无法分辨「产物就这么生成」与「我们读错」。值不符同样抛
+     * （{@link CapabilityGapCodes.Code#PATCH_PROVENANCE_MISMATCH}）：同一版生成器产出的、来源不同的 donor
+     * 形态与正确的那份一模一样——字节读得出来、成员也补得上，错只错在名字按另一份表投影过，症状是运行期
+     * 模组撞 {@code NoSuchMethodError}，而看起来全是模组写错了。
+     *
+     * <p><b>来源指纹这一维在运行期核不了</b>：{@code source.forge.jar.sha256} 指的是生成 donor 时用的那只
+     * Forge jar，加载期手上没有它。所以运行期只核「格式 + 生成器」，来源由自检入口
+     * （{@code --verify-tables --forge-jar <path>}）在有 jar 的时候核——两处读同一份清单，不许各写一份。
+     *
+     * <p>可见性是 public 只为让 {@code --verify-tables} 按**同一份判据**核补丁面：自检若自己再比一遍，
+     * 就会出现「产品收下、自检说不行」这种谁也说不清的局面。
+     *
+     * @throws IllegalStateException 缺项（{@code CLIENT_RENDER_TYPE_PATCH_ABSENT}）或值不符
+     *                               （{@code PATCH_PROVENANCE_MISMATCH}）
+     */
+    public static void validateProvenance(Properties provenance) {
         List<String> missing = new ArrayList<>();
         for (String key : REQUIRED_PROVENANCE_KEYS) {
             String value = provenance.getProperty(key);
@@ -480,6 +498,23 @@ public final class ForgePatchMembers implements StaticMemberPatch {
             throw new IllegalStateException(CLIENT_RENDER_TYPE_PATCH_ABSENT + ": donor provenance " + DONOR_PROVENANCE
                     + " 缺项 " + String.join(", ", missing)
                     + "——缺项时加载器说不清这批 donor 是哪次生成的，等于拿一份来历不明的补丁去改原版类");
+        }
+        List<String> mismatches = new ArrayList<>();
+        String format = provenance.getProperty("format");
+        if (!dev.unimute.preflight.host.ForgePatchDonorMain.FORMAT.equals(format)) {
+            mismatches.add("format expected=" + dev.unimute.preflight.host.ForgePatchDonorMain.FORMAT
+                    + " actual=" + format);
+        }
+        String recordedGenerator = provenance.getProperty("generator.class.sha256");
+        String currentGenerator = dev.unimute.preflight.host.ForgePatchDonorMain.generatorFingerprint();
+        if (!currentGenerator.equals(recordedGenerator)) {
+            mismatches.add("generator.class.sha256 expected=" + currentGenerator + " actual=" + recordedGenerator);
+        }
+        if (!mismatches.isEmpty()) {
+            throw new IllegalStateException(CapabilityGapCodes.Code.PATCH_PROVENANCE_MISMATCH.code()
+                    + ": donor provenance " + DONOR_PROVENANCE + " 与本版判据不符：" + String.join("；", mismatches)
+                    + "——同一版生成器产出的、来源不同的 donor 形态与正确的那份一模一样，"
+                    + "拿它落补丁的后果是运行期模组撞 NoSuchMethodError，而看起来全是模组写错了");
         }
     }
 
