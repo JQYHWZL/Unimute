@@ -27,9 +27,9 @@ public abstract class BlockStateProvider implements class_2405 {
     /** 「这一族我们没实现」的码：与 {@link ModelProvider#DATAGEN_UNSUPPORTED} 同一个事实。 */
     public static final String DATAGEN_UNSUPPORTED = ModelProvider.DATAGEN_UNSUPPORTED;
 
-    protected final class_7784 output;
+    private final class_7784 output;
 
-    protected final String modid;
+    private final String modid;
 
     public final ExistingFileHelper existingFileHelper;
 

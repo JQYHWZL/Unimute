@@ -108,12 +108,45 @@ final class InterfaceInjection {
      * 一条事实（「这次一个 IForge* 都没补进去」），从一行自证里切字符串是第二份判据，两份判据迟早分叉。
      * 返回的是给人读的一句话，因为它会原样进「本次加载我们放弃了什么」那一节。
      */
+    /**
+     * 表里打算改的宿主类个数（按内部名去重后的行数）。
+     *
+     * <p>0 与「表不在」是两件事，但都对玩家同样致命：一个是没装、一个是装了却一行都对不上。
+     * 装表之后这个数必须 > 0，否则「装好了」只是一句自述。
+     */
+    static int injectedClassCount() {
+        Map<String, Row> current = table;
+        return current == null ? 0 : current.size();
+    }
+
     static Optional<String> absenceReason() {
         if (table != null) {
             return Optional.empty();
         }
         return Optional.of("接口注入表缺席（" + TABLE_RESOURCE + " 没装上）：Forge 的 IForge* 家族一个都没补进原版类，"
                 + "引用它们的模组会在链接期响亮失败");
+    }
+
+    /**
+     * 启动装配期装表的**唯一入口**：命令行（{@code LoaderMain}）与产品路径（{@code HostLauncher.assemble}）都走这里。
+     *
+     * <p>为什么必须是同一处：此前只有 {@code LoaderMain} 调 {@link #loadDefault()}，产品路径一次都不调，
+     * 于是产品上 {@link #absenceReason()} 恒非空、{@code IForge*} 一个都没补进原版类——模组在
+     * {@code cast IForgeItemStack} 处链接期失败，而日志里只有一行 {@code table=absent}。同一个装配步骤两条路各写一份，
+     * 迟早只有一条被维护；这里只留一份。
+     *
+     * <p><b>装不上不许静默</b>：读不到表、指纹不符一律抛（消息里带 {@code INTERFACE_INJECTION_ABSENT}），
+     * 由调用方转成带码拒绝。装「空表」与「没装」是两件事，前者合法、后者是缺陷。
+     *
+     * @param external 外部表文件（{@code --forge-interfaces} 只用于试验）；空则读随加载器发布的那份
+     * @throws IOException 表不在、指纹不符或内容读不出来
+     */
+    public static void installForStartup(Optional<Path> external) throws IOException {
+        if (external != null && external.isPresent()) {
+            install(read(external.get()));
+            return;
+        }
+        loadDefault();
     }
 
     /** 从 classpath 读随加载器发布的表；先把产物指纹核一遍。 */

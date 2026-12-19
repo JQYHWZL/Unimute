@@ -159,6 +159,59 @@ def read_exceptions(path: str) -> dict[tuple[str, str, str, str], dict[str, str]
     return rows
 
 
+def read_excess_allow(path: str) -> dict[tuple[str, str, str, str], dict[str, str]]:
+    """登记在案的「我们比上游宽」：`FQN#成员+描述符 \t 上游 \t 我们 \t 理由码 \t 一句话依据`。
+
+    与 `modifier-exceptions.tsv` 不是一回事：那张表是**产品会印给玩家的** 11 条修饰符例外（有产品镜像、
+    冻结测试钉着）；这张只是闸门的注记，不进任何面向玩家的产物。
+    """
+    rows: dict[tuple[str, str, str, str], dict[str, str]] = {}
+    if not path or not os.path.exists(path):
+        return rows
+    with open(path, "r", encoding="utf-8") as handle:
+        for line in handle:
+            if line.startswith("#") or not line.strip():
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) < 5:
+                raise SystemExit("excess 登记行字段不足 5 列: " + line.rstrip())
+            qualified, want, got, code, reason = fields[:5]
+            owner, _, member = qualified.partition("#")
+            if code not in ("SUBCLASS-OVERRIDE", "SHIM-SURFACE"):
+                raise SystemExit("excess 登记行的理由码只允许 SUBCLASS-OVERRIDE / SHIM-SURFACE: " + line.rstrip())
+            rows[(owner, member, want, got)] = {"code": code, "reason": reason}
+    return rows
+
+
+def partition(rows: list[dict[str, object]], exceptions: dict[tuple[str, str, str, str], dict[str, str]],
+              excess_allow: dict[tuple[str, str, str, str], dict[str, str]]):
+    """把差异分成「要判红的」与「已登记的」。
+
+    - `exceptions`（产品镜像表）登记的不判红，记 EXCEPTED；
+    - `excess_allow` 只对 **bucket=excess** 生效：登记过的不判红，记 EXCESS-REGISTERED；
+      **没登记的 excess 与所有 missing 一律进 findings**（这条是「不削弱闸门」的判据）。
+    """
+    findings: list[dict[str, object]] = []
+    used_exceptions: set[tuple[str, str, str, str]] = set()
+    used_allow: set[tuple[str, str, str, str]] = set()
+    registered: list[tuple[dict[str, object], dict[str, str]]] = []
+    for row in rows:
+        key = (str(row["owner"]), str(row["member"]), str(row["want"]), str(row["got"]))
+        entry = exceptions.get(key)
+        if entry is not None:
+            used_exceptions.add(key)
+            registered.append((row, dict(entry, kind="EXCEPTED")))
+            continue
+        if row["bucket"] == "excess":
+            allowed = excess_allow.get(key)
+            if allowed is not None:
+                used_allow.add(key)
+                registered.append((row, dict(allowed, kind="EXCESS-REGISTERED")))
+                continue
+        findings.append(row)
+    return findings, used_exceptions, used_allow, registered
+
+
 def read_reference_surface(directory: str) -> tuple[dict[tuple[str, str, str], int], str]:
     """语料引用次数：(owner, member, descriptor) -> 引用该成员的制品件数。
 
@@ -279,6 +332,10 @@ def main() -> int:
     parser.add_argument("--classes", default="build/classes/java/main")
     parser.add_argument("--exceptions", default=None,
                         help="登记在案的差异表；不给则该表为空（任何差异都算红）")
+    parser.add_argument("--excess-allow",
+                        default=os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                             "modifier-excess-allow.tsv"),
+                        help="「我们比上游宽」的具名通道；缺省取同目录的 modifier-excess-allow.tsv")
     parser.add_argument("--repo", default=".", help="用来把成员定位到 `文件:行`")
     parser.add_argument("--refs", default=DEFAULT_REFS, help="语料引用面目录（refs.*.tsv）")
     parser.add_argument("--upstream-jar", action="append", default=None,
@@ -368,16 +425,15 @@ def main() -> int:
                     "refs": refs.get((owner, member_name, descriptor), 0),
                 })
 
-    findings: list[dict[str, object]] = []
-    for row in rows:
-        key = (str(row["owner"]), str(row["member"]), str(row["want"]), str(row["got"]))
-        entry = exceptions.get(key)
-        if entry is not None:
-            used.add(key)
+    excess_allow = read_excess_allow(args.excess_allow)
+    findings, used, used_allow, registered = partition(rows, exceptions, excess_allow)
+    for row, entry in registered:
+        if entry["kind"] == "EXCEPTED":
             print(f"EXCEPTED {row['owner']}#{row['member']} 上游={row['want']} 我们={row['got']} "
                   f"码={entry['code']} owner={entry['owner']}")
-            continue
-        findings.append(row)
+        else:
+            print(f"EXCESS-REGISTERED {row['owner']}#{row['member']} 上游={row['want']} 我们={row['got']} "
+                  f"码={entry['code']} 依据={entry['reason']}")
 
     findings.sort(key=lambda r: (-int(r["refs"]), str(r["bucket"]), str(r["owner"]), str(r["member"])))
     for row in findings:
@@ -391,10 +447,16 @@ def main() -> int:
     for owner, member, want, got in stale:
         print(f"STALE-EXCEPTION {owner}#{member} 上游={want} 我们={got}")
 
+    stale_entries = [key for key in excess_allow if key not in used_allow]
+    for owner, member, want, got in stale_entries:
+        print(f"STALE-ENTRY {owner}#{member} 上游={want} 我们={got} —— 已收窄或差异消失，把这一行从 "
+              "modifier-excess-allow.tsv 删掉（提示，不判红）")
+
     missing_count = sum(1 for row in findings if row["bucket"] == "missing")
     excess_count = sum(1 for row in findings if row["bucket"] == "excess")
     print(f"OK: compared={compared} mismatches={len(findings)} missing={missing_count} "
-          f"excess={excess_count} excepted={len(used)} stale-exceptions={len(stale)} "
+          f"excess={excess_count} excepted={len(used)} excess-registered={len(used_allow)} "
+          f"stale-exceptions={len(stale)} stale-entries={len(stale_entries)} "
           f"upstream_source={upstream_source} refs_source={refs_source}")
     if compared == 0:
         print("compared=0：闸没生效（基准与产物没有共同成员），判失败，不许当通过", file=sys.stderr)

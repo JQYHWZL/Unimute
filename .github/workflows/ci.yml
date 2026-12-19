@@ -327,8 +327,10 @@ jobs:
           test --continue
 
       # 「补丁后才有」目标的对账。三样输入在 CI 里都可复算：1.21.1 原版客户端
-      # （`fetch-mojang-inputs.sh` → `build/mojang-inputs/artifacts/1.21.1/client.jar`）、仓内映射表
-      # `libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny`、AT 配置（在 Forge
+      # （`fetch-mojang-inputs.sh` → `build/mojang-inputs/artifacts/1.21.1/client.jar`，**再经
+      # `scripts/mojmap-client-jar.sh` 投影成 mojmap 命名**——表与 AT 都是 mojmap，发来的字节是混淆名，
+      # 两者不同源时这一步只会得出一整片假缺口）、仓内映射表
+      # `libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny`、AT 配置（在 Forge
       # universal jar 的 `META-INF/accesstransformer.cfg` 里）。**补丁后客户端不进 CI**：maven 同坐标没有
       # `-client` 分类（实测 404），那份是 Forge installer 把补丁打进原版字节后本地生成的；补丁面改用
       # **入库台账 + provenance**（`libs/version-tables/patched-member/patched-ledger-1.21.1.*`，`#987`）。
@@ -353,15 +355,40 @@ jobs:
             echo "  入库台账本身已可数：ledger-rows=$rows_actual（这一行不依赖编译产物）。"
             exit 0
           fi
+          # 依赖 classpath：这两个入口要 ASM（`build/classes/java/main` 只有我们自己的类）。
+          # 不给就是 `NoClassDefFoundError: org/objectweb/asm/ClassReader`——而那种红读起来像「代码坏了」。
+          runtime_cp=$(./gradlew -q printRuntimeClasspath)           || { echo "AT_PATCHED_CLAIM_FAILED kind=runtime-classpath"; exit 1; }
           bash scripts/fetch-mojang-inputs.sh --require 1.21.1/mojmap
-          vanilla=build/mojang-inputs/artifacts/1.21.1/client.jar
+          obf=build/mojang-inputs/artifacts/1.21.1/client.jar
+          mojmap_text=build/mojang-inputs/artifacts/1.21.1/client-mappings.txt
+          table=libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny
           universal=build/at-patched/forge-1.21.1-52.1.20-universal.jar
           mkdir -p build/at-patched
           curl -fsSL -o "$universal"             https://maven.minecraftforge.net/net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-universal.jar
           unzip -p "$universal" META-INF/accesstransformer.cfg > build/at-patched/accesstransformer.cfg
+          # mojmap 命名的原版客户端（内容寻址，单一产出方 `HostIndexJarBuilder`）。
+          # `AccessTransformerSurfaceMain` 的第一条判据是「jar 的类名与表的第一列同一命名空间」，而 Mojang
+          # 发的 client.jar 是混淆名（`a.class`）、AT 与表都是 mojmap。喂混淆字节进去，每一条 AT 都会变成
+          # 「字节里没有」的假缺口（实测 matched=11/8254 ratio=0.0013 → REFUSED HOST_INDEX_PROVENANCE_MISMATCH，
+          # 它拒得对）。产物是 SKELETON 投影（`index.kind=SKELETON`，无方法体）：只够按
+          # 「类名 + 成员 name/descriptor + access」判承载面（消费者 SKIP_CODE），**不许** defineClass、
+          # 不许当反射宿主、不许改名冒充 `client-1.21.1-official.jar`。文件名只能取内容寻址那一份。
+          # 表自述里必须写着「这份表是从哪份 proguard 文本算出来的」：jar 的成员名与表不同源时，
+          # 承载面会成片得出「字节里没有」，而那种结论会指向模组。缺这个键就当场停，不许跳过对撞。
+          expected_proguard=$(awk -F= '$1=="source.proguard.sha256"{print $2}' "${table%.tiny}.properties")
+          if [ -z "$expected_proguard" ]; then
+            echo "AT_PATCHED_CLAIM_FAILED kind=table-provenance-absent file=${table%.tiny}.properties"
+            exit 1
+          fi
+          UNIMUTE_CLASSES=build/classes/java/main UNIMUTE_DEPS="$runtime_cp" bash scripts/mojmap-client-jar.sh \
+            --client "$obf" --mojmap-text "$mojmap_text" --out build/at-patched \
+            --expect-proguard-sha256 "$expected_proguard" \
+            || { echo "AT_PATCHED_CLAIM_FAILED kind=mojmap-client-jar"; exit 1; }
+          vanilla=$(sed -n 's/^MOJMAP_CLIENT_JAR_PATH=//p' build/at-patched/mojmap-client-jar.env)
+          echo "patched-member claim count: vanilla.mojmap=$vanilla"
           # 原版侧半：同一份 jar 自比对。自比对下补丁面为 0 是预期，这一步要的是 `at-lines` 这个数——
           # 它掉到 0 就说明原版侧整片解析失败，下游所有「目标不存在」的结论会一起失真。
-          UNIMUTE_CLASSES=build/classes/java/main bash scripts/at-patched-ledger.sh             --version 1.21.1             --vanilla "$vanilla"             --patched "$vanilla"             --cfg build/at-patched/accesstransformer.cfg             --table libs/version-tables/maps-1.21.1/official-mojmap-intermediary-33d365d0.tiny             --out build/at-patched-ledger
+          UNIMUTE_CLASSES=build/classes/java/main UNIMUTE_DEPS="$runtime_cp" bash scripts/at-patched-ledger.sh             --version 1.21.1             --vanilla "$vanilla"             --patched "$vanilla"             --cfg build/at-patched/accesstransformer.cfg             --table "$table"             --out build/at-patched-ledger
           surface=$(ls -t build/at-patched-ledger/at-surface-1.21.1-*.tsv | head -1)
           at_lines=$(awk -F'	' 'NR>1 && $1 ~ /^AT_/ {count++} END {print count+0}' "$surface")
           echo "patched-member claim count: vanilla-side at-lines=$at_lines surface=$surface"
@@ -378,7 +405,7 @@ jobs:
             expected=$(awk -F= '$1=="rows.total"{print $2}' "$ledger_props")
             echo "$expected" > build/at-patched-ledger.expected
             echo "patched-member claim count: ledger=$ledger rows.total=$expected"
-            UNIMUTE_CLASSES=build/classes/java/main bash scripts/patched-member-claim.sh --ledger "$ledger" --expect build/at-patched-ledger.expected --out build/at-patched-ledger
+            UNIMUTE_CLASSES=build/classes/java/main UNIMUTE_DEPS="$runtime_cp" bash scripts/patched-member-claim.sh --ledger "$ledger" --expect build/at-patched-ledger.expected --out build/at-patched-ledger
             claim=$(cat build/at-patched-ledger/claim.count)
             echo "patched-member claim count: aligned claim=$claim expected=$expected"
           else

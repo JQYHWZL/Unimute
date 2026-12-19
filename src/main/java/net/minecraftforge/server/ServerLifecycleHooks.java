@@ -98,7 +98,7 @@ public final class ServerLifecycleHooks {
     }
 
     /** 未实现：需要服务端的世界目录对象，我们还没有那一步；返回编出来的 {@code Path} 会让模组写到野目录。 */
-    public static Path getServerConfigPath(MinecraftServer server) {
+    private static Path getServerConfigPath(MinecraftServer server) {
         throw new UnsupportedOperationException(
                 "ServerLifecycleHooks#getServerConfigPath(" + Objects.requireNonNull(server, "server") + "): "
                         + "服务端配置目录要读世界目录，我们还没有那一步；编一个 Path 出去，"
