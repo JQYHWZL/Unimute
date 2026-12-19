@@ -4,6 +4,7 @@ import dev.unimute.preflight.host.HostClassIndex;
 import dev.unimute.preflight.host.HostIndexJarBuilder;
 import dev.unimute.preflight.host.ShimCoverage;
 import dev.unimute.preflight.host.ShimDemand;
+import dev.unimute.preflight.host.ShimFace;
 import dev.unimute.preflight.MixinPreflight;
 import java.io.IOException;
 import java.io.InputStream;
@@ -159,22 +160,9 @@ final class ShimDemandReport {
      * 位置解析失败则是我们自己的错（URL 变成非文件路径），带原文抛，不折成「没有垫片源」。
      */
     static java.util.Optional<Path> shimSource() {
-        try {
-            return java.util.Optional.ofNullable(ShimDemandReport.class.getProtectionDomain().getCodeSource())
-                    .map(java.security.CodeSource::getLocation)
-                    .map(url -> {
-                        try {
-                            return Path.of(url.toURI());
-                        } catch (java.net.URISyntaxException unresolvable) {
-                            throw new IllegalStateException(
-                                    "垫片源的位置解析不了（加载器说不清从哪儿加载）: " + unresolvable,
-                                    unresolvable);
-                        }
-                    });
-        } catch (IllegalArgumentException unresolvable) {
-            throw new IllegalStateException(
-                    "垫片源的位置解析不了（加载器说不清从哪儿加载）: " + unresolvable, unresolvable);
-        }
+        // 判据只有一份：注入目标注册表也要回答同一个问题（垫片源在哪），两处各写一遍就会在
+        // 「摘要说垫片面 1146 个类、注入判定说没收到垫片源」时说不清哪一边错。
+        return ShimFace.source();
     }
 
     /**
@@ -205,23 +193,15 @@ final class ShimDemandReport {
      * @return 只把「垫片包里的类、且宿主/库没有提供」的那一批标成 {@code SHIM}
      */
     private static HostClassIndex shimFaceOf(Path location, HostClassIndex hostIndex) {
-        HostClassIndex raw;
         try {
-            raw = java.nio.file.Files.isDirectory(location)
-                    ? HostClassIndex.ofClassesDirectory(location)
-                    : HostClassIndex.ofJar(location);
+            // 「哪批类算垫片面」只有一处判据（{@link ShimFace#indexOf}）：注入目标注册表按同一份判据收源，
+            // 两处各写一遍迟早分叉，而症状是摘要与拒绝理由互相矛盾。
+            return ShimFace.indexOf(location, hostIndex);
         } catch (IOException unreadable) {
             throw new IllegalStateException(
                     "垫片源读不出来（" + location + "）：没有它，「垫片里确实没有」就只能记成「加载器没看垫片」",
                     unreadable);
         }
-        java.util.Set<String> face = new TreeSet<>();
-        for (String name : raw.classNames()) {
-            if (HostIndexJarBuilder.isShimPackage(name) && hostIndex.kindOf(name).isEmpty()) {
-                face.add(name);
-            }
-        }
-        return raw.withShimClasses(face);
     }
 
     /**

@@ -282,6 +282,36 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * 一次加载建一份、解析是单线程的，列表不加同步。
      */
     private final List<String> qualifierForms = new ArrayList<>();
+    /**
+     * 垫片源：本次加载里「我们自己的那批类」的名字名单，以及它是从哪儿收来的。
+     *
+     * <p>为什么它必须进索引：模组会往我们的垫片类里注入（{@code net/minecraftforge/**} 这类包名下的目标）。
+     * 索引里没有这一面时，「垫片确实没有这个类」只能降级成「我们没看垫片」——两句话的归因正好相反。
+     * 空表示**这一面没收到**（不是「垫片面上零个类」），那时垫片包里的类查不到仍记我方未证。
+     */
+    private Optional<ShimSource> shimSource = Optional.empty();
+
+    /**
+     * 收来的那一面：类名名单（点分）+ 来处（人话）。
+     *
+     * @param classes 垫片包里的类名；空集合表示「收到了一个空面」——它与「没收到」不是一件事，
+     *                所以构造期直接拒绝空集合，让「空面」无法被当成「已知垫片里什么都没有」
+     * @param origin  这批名字从哪儿来的（哪份清单、哪个位置枚举）
+     */
+    public record ShimSource(java.util.Set<String> classes, String origin) {
+
+        public ShimSource {
+            java.util.Objects.requireNonNull(classes, "shimSource.classes");
+            if (origin == null || origin.isBlank()) {
+                throw new IllegalArgumentException("垫片源的来处不得为空：说清名字是从哪儿收的才能复核");
+            }
+            if (classes.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "空的垫片面不是事实：它会让「垫片里确实没有」重新变成「我们没看垫片」");
+            }
+            classes = java.util.Set.copyOf(classes);
+        }
+    }
 
     public JarInjectionTargetRegistry(HostClassIndex index) {
         this(index, null, null, AccessWidenerView.empty());
@@ -394,10 +424,32 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      */
     @Override
     public ClassCoverage classCoverage(String targetClass) {
-        // 判据只有一份（{@link #coverage()}）：这一档是三处结论的共同前提——归因给谁、理由怎么写、
+        // 判据只有一份（{@link #coverageFor(String)}）：这一档是三处结论的共同前提——归因给谁、理由怎么写、
         // 拒绝码换不换。两个公开入口各算一遍，就会漂移成「日志说 COMPLETE、归因按 INCOMPLETE 判」，
         // 而真漂移时谁也说不清是哪一边错。所以这里只把那份判据按接口形态交出去。
         return coverageEvidence(targetClass).coverage();
+    }
+
+    /**
+     * 逐类覆盖度：整命名空间的判据 **加上** 这个类所在来源面的判据。
+     *
+     * <p>为什么必须逐类：垫片包（{@code net/minecraftforge/**} 这类）里的类不由宿主/库提供，而由**我们**提供。
+     * 索引里没有垫片源时，「这个类不在索引里」既可能是垫片确实没有它（模组写错），也可能是我们没看过垫片面
+     * ——两句话的归因正好相反。所以这一档的 {@link ClassCoverage#COMPLETE} 多一个前提：
+     * 垫片源收过（{@link #withShimClasses}）。没收到时落 INCOMPLETE，那句话只剩「我们没证」。
+     *
+     * <p>垫片源收过之后，「垫片确实没有这个类」重新成为可判结论：它不在宿主、库、制品、垫片面这四处，
+     * 四处都是我们看过的事实。
+     */
+    private ClassCoverage coverageFor(String targetClass) {
+        ClassCoverage namespace = coverage();
+        if (namespace != ClassCoverage.COMPLETE) {
+            return namespace;
+        }
+        if (!HostIndexJarBuilder.isShimPackage(targetClass)) {
+            return ClassCoverage.COMPLETE;
+        }
+        return shimSource.isPresent() ? ClassCoverage.COMPLETE : ClassCoverage.INCOMPLETE;
     }
 
     /** 覆盖度判据本体：三档的产出条件都在这里，别在别处再判一次。 */
@@ -495,7 +547,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
 
     public JarInjectionTargetRegistry withArtifactClasses(HostClassIndex artifacts) {
         Objects.requireNonNull(artifacts, "制品索引不得为空（没有就别调这个方法）");
-        return new JarInjectionTargetRegistry(
+        JarInjectionTargetRegistry copy = new JarInjectionTargetRegistry(
                 index,
                 Optional.of(artifacts),
                 projection.orElse(null),
@@ -504,6 +556,96 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 libraryInventory,
                 coverage,
                 indexProvenance);
+        copy.shimSource = shimSource;
+        copy.aliasAudit = aliasAudit;
+        return copy;
+    }
+
+    /**
+     * 按**名单**收垫片源：{@code net/minecraftforge/**} 这类包名下的类名（点分）。
+     *
+     * <p>为什么这条入口必须存在：本加载器的垫片面是**我们发的类**，它与宿主/库不是同一个来源——
+     * 索引只并宿主与库时，模组点名的垫片目标在索引里查不到，于是「垫片确实没有这个类」只能降级成
+     * 「我们没看垫片」。名单里有的类按 {@link HostClassIndex.SourceKind#SHIM} 补进索引
+     * （在场、成员覆盖 PARTIAL）；名单里没有的垫片包类，从此可以判成**这个垫片源确实没有它**。
+     *
+     * <p>名单之外的包名前缀一律丢弃：这条入口收的是垫片面，不是「把我们的整只 jar 当索引」——
+     * 那样会把加载器自己的类（{@code dev.unimute.**}）说成宿主提供的类。
+     *
+     * @param dottedClassNames 垫片类名；落在垫片包之外的名字被丢弃，全部落在包外时等于没有收源
+     * @param origin           这批名字的来处（哪份清单、哪个位置枚举出来的）
+     */
+    public JarInjectionTargetRegistry withShimClasses(
+            java.util.Set<String> dottedClassNames, String origin) {
+        Objects.requireNonNull(dottedClassNames, "垫片类名单不得为空");
+        java.util.Set<String> face = new TreeSet<>();
+        for (String name : dottedClassNames) {
+            if (HostIndexJarBuilder.isShimPackage(name)) {
+                face.add(name);
+            }
+        }
+        if (face.isEmpty()) {
+            return this;
+        }
+        return withShimFace(new ShimSource(face, origin));
+    }
+
+    /**
+     * 按**位置**收垫片源：枚举这个 jar / 类目录里落在垫片包下的类名（只读条目名，不读字节）。
+     *
+     * <p>与 {@link #withShimList(Path)} 的分工：那一条读发行件自带的一张清单，这一条直接枚举来源本身。
+     * 两条路的类名可以逐条对照（清单漏了谁，枚举会说话）。
+     */
+    public JarInjectionTargetRegistry withShimSource(Path location) throws IOException {
+        Objects.requireNonNull(location, "垫片源位置不得为空");
+        return withShimClasses(ShimFace.classNames(location), ShimFace.ORIGIN_BYTES + ":" + location.getFileName());
+    }
+
+    /**
+     * 按**发行件自带的清单**收垫片源（{@link HostIndexJarBuilder#SHIM_CLASS_LIST}）。
+     *
+     * <p>老格式产物没有这张表：那时读到 0 行等于「这份产物没说自己的垫片面」，与「垫片面是空的」不同——
+     * 所以这一支不设面，垫片包里的类继续记我方未证，而不是被这份空表说成不存在。
+     */
+    public JarInjectionTargetRegistry withShimList(Path distJar) throws IOException {
+        Objects.requireNonNull(distJar, "发行件路径不得为空");
+        return withShimClasses(
+                HostIndexJarBuilder.shimClassesOf(distJar), "shim-list:" + distJar.getFileName());
+    }
+
+    private JarInjectionTargetRegistry withShimFace(ShimSource face) {
+        JarInjectionTargetRegistry copy = new JarInjectionTargetRegistry(
+                index.withNamedShimClasses(face.classes(), face.origin()),
+                artifactIndex,
+                projection.orElse(null),
+                srgNames.orElse(null),
+                accessWideners,
+                libraryInventory,
+                coverage,
+                indexProvenance);
+        copy.shimSource = Optional.of(face);
+        copy.aliasAudit = aliasAudit;
+        return copy;
+    }
+
+    /** 本次收来的垫片源；空表示这一面没收到（不是「垫片面上零个类」）。 */
+    public Optional<ShimSource> shimSource() {
+        return shimSource;
+    }
+
+    /**
+     * 垫片源的自证行：{@code shim.source classes=N state=present|absent origin=…}。
+     *
+     * <p>缺席也要印，并写出原因：只印 {@code classes=0} 会让「我们没收到垫片源」与「垫片面上确实没有类」
+     * 长得一样，而两者的后果正好相反（前者不许下否定结论，后者可以）。
+     */
+    public String shimSourceLine() {
+        return shimSource
+                .map(face -> "shim.source classes=" + face.classes().size() + " state=present origin="
+                        + face.origin())
+                .orElse("shim.source classes=0 state=absent reason=no-shim-source"
+                        + " detail=本次没有按名单收垫片源：垫片包里的类查不到只能记「我们没看垫片」，"
+                        + "不能记「垫片确实没有」");
     }
 
     /**
@@ -557,8 +699,15 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * {@code MIXIN_TARGET_COVERAGE_UNPROVEN}，消费者就再也看不到它该判的那个码——同一件事两处判决，
      * 而多余的那处只会遮住答案（实测：`assertRequiredCode` 拿到的码与归因表对不上）。
      */
-    private ViewEvidence viewForIndexContents() {
-        return viewOf(ViewEvidence.Completeness.COMPLETE);
+    private ViewEvidence viewForIndexContents(String targetClass) {
+        // 证据跟着判据走：垫片包里的类要的是「我们看过垫片面没有」，那一格由 {@link #coverageFor(String)}
+        // 与整命名空间覆盖度一起判。拿 COMPLETE 硬顶，会把「没看垫片」写成「索引内容就是全部」——
+        // 后者正是把我们的视野缺口记成模组缺陷的那一步。
+        return viewOf(switch (coverageFor(targetClass)) {
+            case COMPLETE -> ViewEvidence.Completeness.COMPLETE;
+            case INCOMPLETE -> ViewEvidence.Completeness.INCOMPLETE;
+            case UNKNOWN -> ViewEvidence.Completeness.UNKNOWN;
+        });
     }
 
     /**
@@ -627,9 +776,9 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     @Override
     public CoverageEvidence coverageEvidence(String targetClass) {
         Objects.requireNonNull(targetClass, "目标类名不得为空");
-        // 覆盖度那一格由 {@link #coverage()} 算一次：{@link #classCoverage(String)} 现在转调这里，
+        // 覆盖度那一格由 {@link #coverageFor(String)} 算一次：{@link #classCoverage(String)} 现在转调这里，
         // 两边若各算一遍，就会在「日志说 COMPLETE、归因按 INCOMPLETE 判」时谁也说不清哪边错。
-        return new CoverageEvidence(coverage(), libraryJarCount(), indexSource());
+        return new CoverageEvidence(coverageFor(targetClass), libraryJarCount(), indexSource());
     }
 
     /**
@@ -827,6 +976,33 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * {@link HostIndexJarBuilder#LIBRARIES_DECLARED} / {@link HostIndexJarBuilder#LIBRARIES_RESOLVED}
      * 自报库清单：两数相等且大于 0 才允许 COMPLETE；旧产物没有这两格，仍按 INCOMPLETE（不许静默升级）。
      */
+
+    /**
+     * 按**本加载器自己的字节**收垫片源（{@link ShimFace#source()}），并进这份注册表。
+     *
+     * <p>这是生产装配要调的那一步（{@code LoaderMain} 在两条建源之后各调一次）。它不放进工厂里，
+     * 是因为「没有垫片源」是**真实可达的形态**（老格式索引 jar、内存加载、只看单件制品的离线用例），
+     * 工厂里自动收源会让那一形态无法被测到——而它是这一档最需要说清楚的那个结局。
+     * 代价是调用点要记得调；对价是摘要里那行 {@code shim.source state=absent|present} 把它暴露出来。
+     *
+     * <p>取不到码源（{@code java -cp} 起、从内存加载）是合法形态：那时不设面，垫片包里的类继续记我方未证
+     * ——这比「假设垫片面是空的」安全：后者会把每一个垫片包目标判成模组写错。
+     */
+    public JarInjectionTargetRegistry withOwnShimFace() throws IOException {
+        if (shimSource.isPresent()) {
+            // 已经有面了（例如索引 jar 自带清单）：不覆盖。两个名单的差异用 {@link ShimFace#contrastLine} 对照，
+            // 而不是在这里悄悄用后来的那一份顶掉前一份。
+            return this;
+        }
+        java.util.Optional<Path> own = ShimFace.source();
+        if (own.isEmpty()) {
+            // 取不到码源是合法形态（内存加载、{@code -cp} 起）：不设面，垫片包里的类记我方未证。
+            // 摘要里那行 {@code shim.source state=absent} 会如实说出来，不会有人以为「垫片面上是空的」。
+            return this;
+        }
+        return withShimSource(own.get());
+    }
+
     public static JarInjectionTargetRegistry fromHostJar(Path jarPath) throws IOException {
         return fromHostJar(jarPath, Optional.empty());
     }
@@ -867,7 +1043,11 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                         complete ? BuildSource.HOST_INDEX_WITH_LIBRARIES : BuildSource.HOST_JAR,
                         provenanceStateOf(jarPath)));
         registry.aliasAudit = aliased.audit();
-        return registry;
+        java.util.Set<String> declared = HostIndexJarBuilder.shimClassesOf(jarPath);
+        JarInjectionTargetRegistry sourced = declared.isEmpty()
+                ? registry
+                : registry.withShimClasses(declared, "shim-list:" + jarPath.getFileName());
+        return sourced;
     }
 
     /**
@@ -1004,7 +1184,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         List<HostClassIndex.IndexSource> libraries = HostClassIndex.readLibraryList(libraryList);
         sources.addAll(libraries);
         HostMemberProjection projection = HostMemberProjection.fromMappings(mojmapMappings, intermediaryMappings);
-        return new JarInjectionTargetRegistry(
+        JarInjectionTargetRegistry withoutShim = new JarInjectionTargetRegistry(
                 HostClassIndex.ofSources(sources).inNamespace(projection.mojmapMappings()),
                 Optional.empty(),
                 projection,
@@ -1017,6 +1197,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                         BuildSource.CLIENT_JAR_WITH_LIBRARIES,
                         ProvenanceState.PRESENT,
                         Optional.of(sourceDigest(sources))));
+        return withoutShim;
     }
 
     /**
@@ -1979,8 +2160,9 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 className + "#" + member,
                 "宿主字节码索引里没有类 " + className + "（索引共 " + index.classCount() + " 个类），"
                         + "注入目标 " + member + " 无法解析"
-                        + classAbsenceReason(className),
-                viewForIndexContents());
+                        + classAbsenceReason(className)
+                        + shimFaceReason(className),
+                viewForIndexContents(className));
     }
 
 
@@ -2028,6 +2210,27 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             return "；映射表给不出这个 Minecraft 名的任何写法（official / intermediary / mojmap 都查不到）：不是本版本加载器的类名";
         }
         return "；映射表里也没有这个类型，判定为宿主之外的类（模组自己的类，或本层没纳入索引的库）";
+    }
+
+    /**
+     * 垫片包里那一档的补充理由：**这个类是不是可能由我们提供、我们看过那一面没有**。
+     *
+     * <p>为什么必须写在拒绝理由里而不是只印在摘要：读这条拒绝的人要当场分清两种结局——
+     * 「我们的垫片确实没有这个类」（可判：垫片源收过，它不在名单里）与「我们没看垫片面」（我们没证）。
+     * 两句话的修法不同（前者改模组，后者补我们的来源），压成一句就会把人送去查一个不存在的类。
+     *
+     * <p>不在垫片包里的类返回空串：那句话与它无关，多印一次只会让每一行都变长。
+     */
+    private String shimFaceReason(String className) {
+        if (!HostIndexJarBuilder.isShimPackage(className)) {
+            return "";
+        }
+        return shimSource
+                .map(face -> "；这个类落在垫片包（我们自己的兼容面）里，本次垫片源已收（"
+                        + face.classes().size() + " 个类，来源 " + face.origin()
+                        + "），它不在其中——「垫片确实没有这个类」是可判结论")
+                .orElse("；这个类落在垫片包（我们自己的兼容面）里，而本次没有按名单收垫片源："
+                        + "「垫片里确实没有它」我们证不了，这一条只能记我方未证，不许写成模组写错");
     }
 
     /** 三种命名空间写法的可读形式，供拒绝理由引用。 */
@@ -3112,7 +3315,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 // 用同一份证据顶，会把其中一档的归因判在自己没看的那个维度上。
                 switch (unresolved.reason()) {
                     case CLASS_MAPPED_BUT_NOT_INDEXED, CLASS_NOT_MAPPED_AND_NOT_INDEXED ->
-                            viewForIndexContents();
+                            viewForIndexContents(className);
                     case MEMBER_NAME_AMBIGUOUS, MEMBER_NOT_IN_CLASS, MEMBER_NOT_MAPPED, MEMBER_MALFORMED ->
                             viewForFactsInHand(className);
                 });
