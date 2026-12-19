@@ -75,6 +75,17 @@ public final class FormatScope {
     /** Forge 的 lowcode 语言提供者标识。 */
     private static final String LOWCODE = "lowcodefml";
 
+    /**
+     * 这份描述符的 {@code modLoader} 是不是 lowcode 语言提供者。
+     *
+     * <p>两处判据共用这一条：格式作用域（本类 {@link #decide}）与入口点缺失（
+     * {@code ForgeConverter#resolveEntrypoints}）。lowcode 制品按定义没有代码入口，两处都必须
+     * 把它读成「正常形态」——两处各写一份 {@code equals} 迟早有一处先改。
+     */
+    public static boolean isLowcode(String modLoader) {
+        return modLoader != null && modLoader.strip().equalsIgnoreCase(LOWCODE);
+    }
+
     private FormatScope() {}
 
     /**
@@ -110,7 +121,7 @@ public final class FormatScope {
                     "有 META-INF/neoforge.mods.toml：这个文件名只在 NeoForge 侧存在，是格式的正面证据",
                     excluded(entries, Format.NEOFORGE));
         }
-        if (shape.modsToml() && shape.modLoader().equalsIgnoreCase(LOWCODE)) {
+        if (shape.modsToml() && isLowcode(shape.modLoader())) {
             // lowcode 语言提供者：Forge 里 javafml 才认 @Mod，lowcode 制品没有代码入口是**正常形态**。
             // 把它折进 FORGE 会让「0 个 @Mod 类」被读成入口点缺失——误杀比缺口贵。
             return new Decision.Load(
