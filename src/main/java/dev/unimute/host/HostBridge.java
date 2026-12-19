@@ -59,6 +59,8 @@ public final class HostBridge {
     private static final java.util.Set<String> TICK_EVIDENCE = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** 「钩子骨架没装」这条缺口只记一次：它是宿主装配缺陷，按 tick 重复记只会把台账淹掉。 */
     private static boolean tickHooksMissingRecorded;
+    /** 资源重载那条缺口同理只记一次：重载是低频事件，但一次坏装配不该在日志里反复刷同一句话。 */
+    private static boolean reloadHooksMissingRecorded;
     /** 归因：这一条是加载器没做到（缺功能是加载器的债，不是模组写错）。 */
     public static final String ATTRIBUTION_OURS = "加载器未做到";
 
@@ -128,10 +130,12 @@ public final class HostBridge {
         tickLines = List.of();
         TICK_EVIDENCE.clear();
         tickHooksMissingRecorded = false;
+        reloadHooksMissingRecorded = false;
         gapLines = List.of();
         // tick 自证行的节流状态与钩子表同一时机清掉：下一次派发要重新打一次「首次」行，
         // 否则第二次启动的日志里一行派发证据都没有，而「没打过」与「没派发」在日志上长得一样。
         dev.unimute.host.builtin.ClientTickDispatch.resetEvidence();
+        dev.unimute.host.builtin.ResourceReloadDispatch.resetEvidence();
         dev.unimute.host.EntrypointInvoker.resetEvidence();
         CURRENT_MOD.remove();
     }
@@ -298,6 +302,32 @@ public final class HostBridge {
         }
         for (HostFailure failure : dispatched.failures()) {
             tickLines.add("tick failure " + failure.code() + " " + failure.detail());
+        }
+        return dispatched;
+    }
+
+    /**
+     * 资源重载的派发点（{@code RESOURCE_RELOAD} / {@code CLIENT_RESOURCES}）：**产品路径的唯一出口**。
+     *
+     * <p>与 {@link #fireClientTick} 同一套口径：钩子骨架没装上时不抛（那会以每次重载一次的频率把游戏打死），
+     * 记一条门面缺口并返回空派发；派发结果原样交回调用方，由它打印自证行。
+     *
+     * <p>失败行逐条进台账：重载里抛异常的监听器是模组缺陷，不许因为它是「低频事件」就只在控制台一闪而过。
+     */
+    public static ClientHooks.ReloadDispatch fireResourceReload(Object resourceManager) {
+        ClientHooks hooks = clientHooks;
+        if (hooks == null) {
+            if (!reloadHooksMissingRecorded) {
+                reloadHooksMissingRecorded = true;
+                recordGap(CapabilityGapCodes.Code.CLIENT_HOOK_UNRESOLVED.code(), "client-resource-reload",
+                        "宿主没有安装客户端钩子骨架，这一次的资源重载钩子不会被调用（产品路径未接线）",
+                        ATTRIBUTION_OURS);
+            }
+            return new ClientHooks.ReloadDispatch(List.of(), List.of(), List.of());
+        }
+        ClientHooks.ReloadDispatch dispatched = hooks.fireResourceReload(resourceManager);
+        for (HostFailure failure : dispatched.failures()) {
+            tickLines.add("resource-reload failure " + failure.code() + " " + failure.detail());
         }
         return dispatched;
     }
