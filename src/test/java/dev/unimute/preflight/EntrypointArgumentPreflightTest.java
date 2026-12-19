@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.convert.NeoForgeConverter;
+import dev.unimute.corpus.RealCorpus;
 import dev.unimute.convert.SourceJar;
 import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.failure.FailureKind;
@@ -24,7 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -50,8 +50,6 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class EntrypointArgumentPreflightTest {
 
-    private static final Path MODS_DIR =
-            Path.of(System.getProperty("user.home"), ".capy", "work", "round4", "mods");
     private static final String MOD_CLASS = "com.example.neoforge.NeoExampleMod";
     private static final String HOST_ENTRY = "net/minecraft/client/MinecraftClient.class";
 
@@ -233,11 +231,22 @@ class EntrypointArgumentPreflightTest {
                 "入口点歧义不得被参数缺口码顶替：歧义是明确的拒绝，不是能力缺口");
     }
 
+    /**
+     * 1.21.1 真实 balm：CI 本轮没有该语料，缺席时带 {@code CORPUS_ABSENT family=entrypoint cases=1} 痕迹跳过。
+     *
+     * <p>此前这里靠 {@code ~/.capy/work/round4/mods}——CI 从不创建，于是这条永久 SKIPPED（UNIM-204 G-1）。
+     */
+    private static Path realBalm() {
+        if (!RealCorpus.has1211()) {
+            RealCorpus.skipAbsent1211("entrypoint", 1);
+        }
+        return RealCorpus.requireArtifact(RealCorpus.corpus1211(), "balm-neoforge-1.21.1-21.0.67.jar");
+    }
+
     /** 真实 balm：两个 @Mod 类里有一个带 dist=CLIENT，属于单侧声明，不构成入口点歧义。 */
     @Test
     void singleSideModClassIsNotAnEntrypointAmbiguity(@TempDir Path directory) throws IOException {
-        Path realBalm = MODS_DIR.resolve("balm-neoforge-1.21.1-21.0.67.jar");
-        Assumptions.assumeTrue(Files.isRegularFile(realBalm), "真实 balm 语料缺失: " + realBalm);
+        Path realBalm = realBalm();
         Path host = hostJar(directory.resolve("host"));
 
         LoaderPipeline.Verdict verdict = LoaderPipeline.loadAgainstHostJar(List.of(realBalm), host);

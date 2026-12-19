@@ -1,5 +1,6 @@
 package net.minecraftforge.client.extensions.common;
 
+import dev.unimute.failure.HostCodes;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -198,11 +199,11 @@ final class ClientExtensionsLookup {
             return (class_756) field.get(itemRenderer);
         } catch (NoSuchFieldException | IllegalAccessException | RuntimeException failed) {
             gapOnce("IClientItemExtensions#getCustomRenderer",
-                    "CLIENT_EXTENSION_UNRESOLVED: IClientItemExtensions#getCustomRenderer —— 取不到原版"
+                    HostCodes.CLIENT_EXTENSION_UNRESOLVED + ": IClientItemExtensions#getCustomRenderer —— 取不到原版"
                             + " ItemRenderer 里的 BlockEntityWithoutLevelRenderer（class_918.field_27770 反射失败："
                             + failed + "）");
             throw new IllegalStateException(
-                    "CLIENT_EXTENSION_UNRESOLVED: IClientItemExtensions#getCustomRenderer", failed);
+                    HostCodes.CLIENT_EXTENSION_UNRESOLVED + ": IClientItemExtensions#getCustomRenderer", failed);
         }
     }
 }

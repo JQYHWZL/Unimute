@@ -1,5 +1,6 @@
 package net.minecraftforge.network;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraft.class_2540;
 import net.minecraft.class_2596;
 import net.minecraft.class_2960;
@@ -35,7 +36,7 @@ public interface ICustomPacket<T extends class_2596> {
      */
     default NetworkDirection getDirection() {
         throw new UnsupportedOperationException(
-                "NETWORK_DIRECTION_UNSUPPORTED: ICustomPacket.getDirection() 需要按原版包类型判方向，"
+                HostCodes.NETWORK_DIRECTION_UNSUPPORTED + ": ICustomPacket.getDirection() 需要按原版包类型判方向，"
                         + "我们还没有把两个 CustomPayloadPacket 的 intermediary 名核进索引；"
                         + "返回一个恒定方向比抛更糟（模组会按错方向分支）");
     }

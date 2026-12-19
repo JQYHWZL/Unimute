@@ -37,7 +37,7 @@ final class SignaturePreservation {
         java.util.List<String> after = signaturesOf(rewritten);
         if (before.size() != after.size()) {
             throw new IllegalStateException(HostFailure.WRITTEN_BYTECODE_INVALID + ": " + className
-                    + " 改写后成员数变了（前 " + before.size() + " 后 " + after.size() + "）——字节是我们写坏的");
+                    + " 改写后成员数变了（前 " + before.size() + " 后 " + after.size() + "）——字节是加载器写坏的");
         }
         for (int index = 0; index < before.size(); index++) {
             String originalSignature = before.get(index);
@@ -45,7 +45,7 @@ final class SignaturePreservation {
             if (!originalSignature.isBlank() && writtenSignature.isBlank()) {
                 throw new IllegalStateException(HostFailure.WRITTEN_BYTECODE_INVALID + ": " + className
                         + " 改写后丢了第 " + (index + 1) + " 处泛型签名（原签名 " + originalSignature
-                        + "）——这是我们写坏了字节，不是模组的问题");
+                        + "）——这是加载器写坏了字节，不是模组的问题");
             }
         }
     }

@@ -57,7 +57,7 @@ class AccessTransformerNarrowingEvidenceTest {
                 "行里必须带规则原文，读的人才对得上是哪一条: " + printed);
         assertTrue(printed.contains("m()V") && printed.contains("m(I)V"),
                 "行里必须列出被一起改掉的同名人，只写个数等于让人自己去数字节: " + printed);
-        assertTrue(printed.contains("我们没做描述符精确化"),
+        assertTrue(printed.contains("加载器没做描述符精确化"),
                 "归因必须写清是我们的匹配粒度，不是模组写错、也不是上游变了: " + printed);
         assertEquals(1, at.narrowingImpreciseCount(), "一次命中记一次，不多不少: " + printed);
     }

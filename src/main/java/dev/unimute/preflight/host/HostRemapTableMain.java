@@ -88,7 +88,7 @@ public final class HostRemapTableMain {
                 .append('\n');
         report.append("unaccounted.obfuscated=")
                 .append(unaccountedObfuscated.size())
-                .append("  # 表认得它的成员却不认得它的类名：可疑，可能是我们漏了映射\n");
+                .append("  # 表认得它的成员却不认得它的类名：可疑，可能是加载器漏了映射\n");
         report.append("unaccounted.alreadyOfficial=")
                 .append(unaccountedOfficial.size())
                 .append("  # 表连它的成员都不认得：本来就是最终形态，不需要映射\n");

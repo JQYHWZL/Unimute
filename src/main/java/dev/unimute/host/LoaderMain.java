@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -79,6 +80,22 @@ public final class LoaderMain {
     public static final int EXIT_USAGE = 2;
     public static final int EXIT_ERROR = 3;
 
+    /**
+     * 装载 1.20.1 客户端索引 + 转换一件模组所需的最小堆（MiB）。
+     *
+     * <p><b>实测得出的数字，不是拍的</b>：本机（16 GB、JDK 21）用真实 host jar
+     * {@code 1.20.1-47.4.28.jar} + {@code meta/libraries} 下 98 个库 + Jade 做二分：
+     * {@code -Xmx320m/384m/448m} 全部 {@code OutOfMemoryError: Java heap space}，
+     * {@code -Xmx512m} 起 PASS。它是「我们自己的容量需求」，所以在人话里给出，玩家照着调就行。
+     */
+    private static final long MINIMUM_HEAP_MIB = 512;
+
+    /**
+     * OOM 之后还要打印一行可读的理由，而那时堆是真的满了：预留一小块，进 {@link #refuseOutOfMemory}
+     * 第一件事就是把它放掉。
+     */
+    private static byte[] heapReserve = new byte[1 << 20];
+
     private static final String USAGE = """
             用法: java -cp <classpath> dev.unimute.host.LoaderMain [--run] [--mappings <tiny>] [--dump-unmapped [<path>]]
                    <hostJar> [<modJar>...]
@@ -91,7 +108,7 @@ public final class LoaderMain {
                          指定成表头里的另一列时，成员级投影与类名归位就从同一份表的两列建起，不再需要 --mojmap
               --target-namespace <ns> 模组把目标名写在哪个命名空间，默认 intermediary（宿主自己的空间）。
                          表头里没有这一列时按参数错（2）停，并且带码 NAMESPACE_UNKNOWN —— 不许退回原名，
-                         退回原名会让「这个类不存在」算在模组头上，而我们其实没在读它写的那一列
+                         退回原名会让「这个类不存在」算在模组头上，而加载器其实没在读它写的那一列
               --mojmap <client.txt> 官方（mojmap）映射文本：与 --mappings 同时给，宿主索引换成 mojmap 命名。
                          它内含的目标空间固定是 mojmap，因此与 --target-namespace 只能二选一
               --dump-unmapped [<path>] 把未承载声明逐条写出（code/declaration/location/reason，制表符分隔，
@@ -152,6 +169,12 @@ public final class LoaderMain {
     static int execute(String[] args, PrintStream out, PrintStream err) {
         try {
             return run(args, out, err);
+        } catch (BadArgument bad) {
+            // 命令行里的路径值不成形（Windows 上的 <>:"|?*、控制台把 emoji 解成 ? 等）：这是调用方把参数
+            // 写错了，一个字都还没读到制品。折成参数错（2）并带回原文，不许走进下面那条崩溃出口。
+            return refuseUsage(err, bad.getMessage());
+        } catch (dev.unimute.preflight.host.HostClassIndex.ArtifactVanishedException vanished) {
+            return refuseVanished(vanished, err);
         } catch (HostClassLoader.UnusableJarException unusable) {
             return refuseUnusableJar(unusable, out);
         } catch (dev.unimute.preflight.host.HostClassIndex.ConflictingClassException conflict) {
@@ -163,6 +186,8 @@ public final class LoaderMain {
         } catch (dev.unimute.preflight.host.MappingProfile.MissingProfile missing) {
             // 目标版本没有档案：装配点不会退回默认版本（那等于「猜一份」），在这里落成带码拒绝。
             return refuseMappingProfile(missing, out);
+        } catch (OutOfMemoryError exhausted) {
+            return refuseOutOfMemory(exhausted, out);
         } catch (IOException | RuntimeException failure) {
             return refuseUncaught(failure, artifactNamesOf(args), err);
         } catch (LinkageError failure) {
@@ -170,6 +195,85 @@ public final class LoaderMain {
             // 让它带着 JVM 默认的 1 退出会被脚本读成「模组被拒绝」，因此折成本档。
             return refuseUncaught(failure, artifactNamesOf(args), err);
         }
+    }
+
+    /**
+     * 命令行里的一个路径值 → {@link Path}。值不成形就地变成用法错误，不许让
+     * {@code InvalidPathException} 穿到 {@link #execute} 那条崩溃出口。
+     *
+     * <p>实测（健壮性场景 {@code path-illegal-char}）：{@code bad?name.jar} 让整个进程以 exit 3 +
+     * {@code [INTERNAL_DEFECT]} 收场，而它一个字节的制品都还没读到——那行「加载器自身崩溃」把排障者
+     * 指向了完全错误的方向。控制台按 ANSI 码页解码 argv（emoji 变成 {@code ?}）是同一形态，
+     * 所以 {@link #artifactNamesOf} 那种「先看是不是 .jar」的旁路也不该由它承担。
+     */
+    private static Path pathArgument(String argument) {
+        try {
+            return Path.of(argument);
+        } catch (InvalidPathException malformed) {
+            throw new BadArgument("路径非法: 原文=<" + argument + "> · " + malformed.getReason());
+        }
+    }
+
+    /**
+     * 命令行参数不可用（路径值不成形，或调用方给的路径写不进去）：带原文走到 {@link #execute} 的
+     * 参数错出口。它不是判决——我们的判定面一个字节都还没读到。
+     */
+    private static final class BadArgument extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        BadArgument(String problem) {
+            super(problem);
+        }
+    }
+
+    /**
+     * 装载期间堆不够：<b>容量不足有自己的码与人话</b>，不许贴成「加载器自身崩溃」。
+     *
+     * <p>低配机 + 启动器默认小堆是真实玩家形态（健壮性场景 {@code env-heap-64m} / {@code env-heap-16m}）：
+     * 此前抛到 {@link #refuseUncaught} 的打法把责任揽到加载器身上，玩家看到「[INTERNAL_DEFECT] 加载器自身崩溃」，
+     * 而他实际要做的是把 {@code -Xmx} 调大。这里给两个数字：本机实测需要约多少（{@link #MINIMUM_HEAP_MIB}），
+     * 以及当前堆上限是多少（{@code Runtime.maxMemory()}，是 JVM 真给的值，不是我们以为的值）。
+     *
+     * <p>退出码用 {@value #EXIT_REFUSED} 而不是 {@value #EXIT_ERROR}：这是一条**带码的判决**（我方债，
+     * 完全没有任何可造的计划），不是一个没有身份的内部故障。码归 {@code LOADER_DEFECT}——同一件模组
+     * 在足够大的堆下能过，说明缺的是我们的容量，不是制品坏了。
+     */
+    private static int refuseOutOfMemory(OutOfMemoryError exhausted, PrintStream out) {
+        heapReserve = null;
+        long limitMib = Runtime.getRuntime().maxMemory() / (1024L * 1024L);
+        LoadRefusal refusal = Refusals.refuse(new dev.unimute.failure.FailureClassifier.Draft(
+                Refusals.LOADER_OUT_OF_MEMORY,
+                "java-heap",
+                "CLS-006",
+                "内存不足：本次装载需要约 " + MINIMUM_HEAP_MIB + " MiB（本机实测：1.20.1 客户端索引 + 库 + 一件模组在 "
+                        + "-Xmx448m 仍 OutOfMemoryError、-Xmx512m 通过），当前堆上限 " + limitMib
+                        + " MiB；请把 -Xmx 调到 ≥ " + MINIMUM_HEAP_MIB + "m"
+                        + "（原始异常: " + exhausted.getMessage() + "）",
+                new Attribution.LoaderInternal(
+                        "loader-heap", "装载 1.20.1 客户端索引与转换所需的最小堆", true)));
+        out.println("REFUSED");
+        out.println("refusal " + refusal);
+        RefusalTally tally = RefusalTally.of(List.of(refusal));
+        out.println("tally LOADER_DEFECT=" + tally.byBucket().get(RefusalTally.Bucket.LOADER_DEFECT)
+                + " total=" + tally.total());
+        return EXIT_REFUSED;
+    }
+
+    /**
+     * 制品在装载过程中消失：退出码仍是 {@value #EXIT_ERROR}（没有可造的计划，这是环境故障而不是判决），
+     * 但这一行必须说清「是谁消失了」与「为什么不是我们的错」。
+     *
+     * <p>此前它与「我们自己写错了」共用同一行 {@code [INTERNAL_DEFECT]}「加载器自身崩溃」：
+     * 玩家读到的是加载器坏了，实际要做的是别在加载期间动 mods 里的文件（或查杀软）。
+     * 也不归制品缺陷：包是好的，是它在我们脚下被搬走了。
+     */
+    private static int refuseVanished(
+            dev.unimute.preflight.host.HostClassIndex.ArtifactVanishedException vanished, PrintStream err) {
+        err.println("ERROR 制品在装载过程中消失: " + vanished.artifact()
+                + "（列出时还在，读的时候已经不在了——本次加载期间磁盘、启动器或杀软动过这个文件；"
+                + "这是环境故障，不是模组的问题，也没有可判的制品）（退出码 " + EXIT_ERROR + "，不是三档判决之一）");
+        return EXIT_ERROR;
     }
 
     /**
@@ -259,12 +363,12 @@ public final class LoaderMain {
         boolean forgeInterfacesPending = false;
         for (String argument : args) {
             if (mappingsPending) {
-                mappings = Path.of(argument);
+                mappings = pathArgument(argument);
                 mappingsPending = false;
                 continue;
             }
             if (mojmapPending) {
-                mojmap = Path.of(argument);
+                mojmap = pathArgument(argument);
                 mojmapPending = false;
                 continue;
             }
@@ -274,22 +378,22 @@ public final class LoaderMain {
                 continue;
             }
             if (librariesPending) {
-                libraryPaths.add(Path.of(argument));
+                libraryPaths.add(pathArgument(argument));
                 librariesPending = false;
                 continue;
             }
             if (versionPending) {
-                versionJson = Path.of(argument);
+                versionJson = pathArgument(argument);
                 versionPending = false;
                 continue;
             }
             if (forgeInterfacesPending) {
-                forgeInterfaces = Path.of(argument);
+                forgeInterfaces = pathArgument(argument);
                 forgeInterfacesPending = false;
                 continue;
             }
             if (injectionSurfacePending) {
-                injectionSurface = Path.of(argument);
+                injectionSurface = pathArgument(argument);
                 injectionSurfacePending = false;
                 continue;
             }
@@ -311,12 +415,12 @@ public final class LoaderMain {
             return usage(err, INJECTION_SURFACE_FLAG + " 缺少目录路径");
         }
         if (dumpPending) {
-                dumpUnmapped = Path.of(argument);
+                dumpUnmapped = pathArgument(argument);
                 dumpPending = false;
                 continue;
             }
             if (diffTracePending) {
-                diffTracePath = Path.of(argument);
+                diffTracePath = pathArgument(argument);
                 diffTracePending = false;
                 continue;
             }
@@ -393,7 +497,7 @@ public final class LoaderMain {
                     }
                 }
             }
-            paths.add(Path.of(argument));
+            paths.add(pathArgument(argument));
         }
         if (mappingsPending) {
             return usage(err, MAPPINGS_FLAG + " 缺少映射文件路径");
@@ -809,11 +913,9 @@ public final class LoaderMain {
                     // Forge 的 interface injection：给原版类补 implements IForge*（接口上是 default，方法体不写）。
                     // 表随加载器发布在 classpath 上（带产物指纹），必须在加载器建起来之前装好：
                     // 类一旦 defineClass，字节就定死了。`--forge-interfaces` 只用于试验外部表。
-                    if (forgeInterfaces != null) {
-                        InterfaceInjection.install(InterfaceInjection.read(forgeInterfaces));
-                    } else {
-                        InterfaceInjection.loadDefault();
-                    }
+                    // 与产品路径同一个装配点（`HostLauncher.assemble` 也调它）：两条路各写一份，
+                    // 迟早只有一条被维护——产品那条就是这样丢掉整个装配步骤的。
+                    InterfaceInjection.installForStartup(java.util.Optional.ofNullable(forgeInterfaces));
                     yield runHost(planned.mods(), modJars, hostJar, mappings, libraryPaths, versionJson, strict,
                             planned.classSet(), index, out);
                 }
@@ -978,6 +1080,15 @@ public final class LoaderMain {
         // 无法选择的结论（全局影响这一类）不能问「选哪边」，只能拒绝并把理由印全。
         for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.result().blockingFindings()) {
             if (finding.options() == dev.unimute.host.arbitration.ArbitrationFinding.Options.BLOCKED) {
+                // 领域双权威有它自己的码：`LAUNCH_CHOICE_UNAVAILABLE` 说的是「问不到玩家」，
+                // 而这里的事实是「两个模组抢同一个领域」。两句话对读者完全不同。
+                java.util.Optional<dev.unimute.failure.LoadRefusal> conflict =
+                        dev.unimute.host.arbitration.ArbitrationRefusals.criticalDependencyConflict(finding);
+                if (conflict.isPresent()) {
+                    out.println("REFUSED");
+                    out.println("refusal " + conflict.get());
+                    return EXIT_REFUSED;
+                }
                 out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
                         .subject(finding.subject())
                         .reason("这条结论没有可选项（不是玩家能选的冲突）")
@@ -1001,7 +1112,17 @@ public final class LoaderMain {
         out.println("arbitration file=" + arbitrationFile + " findings=" + prepared.result().findings().size());
         for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.toAsk()) {
             java.util.Optional<LaunchChoice> ui = LaunchChoice.installed();
+            // 「两个模组抢同一个领域」有它自己的码；`LAUNCH_CHOICE_UNAVAILABLE` 只该说「问不到玩家」。
+            java.util.Optional<dev.unimute.failure.LoadRefusal> conflict =
+                    dev.unimute.host.arbitration.ArbitrationRefusals.criticalDependencyConflict(finding);
             if (ui.isEmpty()) {
+                if (conflict.isPresent()) {
+                    out.println("REFUSED");
+                    out.println("refusal " + conflict.get());
+                    out.println("arbitration note 没有可用的选择界面（无头启动或界面未装上）："
+                            + "这一条本来要玩家挑边，现在只能停在这里");
+                    return EXIT_REFUSED;
+                }
                 out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
                         .subject(finding.subject())
                         .reason("有冲突需要玩家裁决，但当前没有可用的选择界面（无头启动或界面未装上）；"
@@ -1013,6 +1134,12 @@ public final class LoaderMain {
                     new dev.unimute.host.arbitration.LaunchChoiceModel(finding);
             int picked = ui.get().ask(model.title(), model.lines(), model.optionCount());
             if (picked < 0) {
+                if (conflict.isPresent()) {
+                    out.println("REFUSED");
+                    out.println("refusal " + conflict.get());
+                    out.println("arbitration note 玩家关窗或没有选择：加载器不替玩家挑边，冲突停在原地");
+                    return EXIT_REFUSED;
+                }
                 out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
                         .subject(finding.subject())
                         .reason("玩家关窗或没有选择；加载器不替玩家挑边")
@@ -1091,10 +1218,48 @@ public final class LoaderMain {
             out.println(header + " (stdout)");
             return EXIT_PLANNED;
         }
-        // 写不出来就是环境故障，不在这里折成判决：抛给 execute，由它统一走 EXIT_ERROR。
-        Files.writeString(target, body.toString());
+        writeDump(target, body.toString());
         out.println(header + " path=" + target);
         return EXIT_PLANNED;
+    }
+
+    /**
+     * 把证据表写到调用方给的路径。**写不进去是这条参数的问题，不是我们读制品读崩了**：
+     * 目录不存在 / 目标是目录 / 文件只读，处置都是「换一个能写的地方」，所以按参数错（2）停，
+     * 并说清是哪个路径、为什么。
+     *
+     * <p>此前直接抛给 {@link #execute}，玩家拿到的是一行 {@code [INTERNAL_DEFECT]}「加载器自身崩溃」+
+     * exit 3（健壮性场景 {@code path-target-dir-missing} / {@code interrupt-dump-readonly} /
+     * {@code interrupt-dump-is-dir}）。那行字把「排障者想导出一份证据」说成了「加载器坏了」。
+     * 与 {@code --dump-unmapped} 指向不存在目录、指向只读文件、指向一个目录三种形态都对得上。
+     */
+    private static void writeDump(Path target, String body) {
+        // 目标是目录时不交给文件系统去报错：Windows 报的是「拒绝访问」，读起来像权限问题，
+        // 而排障者真正要做的只是换一个文件名。
+        if (Files.isDirectory(target)) {
+            throw new BadArgument("--dump-unmapped 的路径写不进去: 路径=<" + target + "> · 它是一个目录，不是文件");
+        }
+        try {
+            Files.writeString(target, body);
+        } catch (IOException unwritable) {
+            throw new BadArgument("--dump-unmapped 的路径写不进去: 路径=<" + target + "> · "
+                    + whyUnwritable(unwritable));
+        }
+    }
+
+    /** 写不进去的人话原因：优先用文件系统给的原因，缺了才退回异常类名。 */
+    private static String whyUnwritable(IOException unwritable) {
+        if (unwritable instanceof java.nio.file.NoSuchFileException) {
+            return "上级目录不存在";
+        }
+        if (unwritable instanceof java.nio.file.AccessDeniedException) {
+            return "没有写权限（文件只读，或该目录不允许写）";
+        }
+        if (unwritable instanceof java.nio.file.FileSystemException fileSystem
+                && fileSystem.getReason() != null) {
+            return fileSystem.getReason();
+        }
+        return unwritable.getClass().getSimpleName() + ": " + unwritable.getMessage();
     }
 
     /**
@@ -1145,7 +1310,7 @@ public final class LoaderMain {
             // 照原样用、判定继续，但这一行必须打出来——否则「给错表不报错」那条裂缝就又开了。
             out.println("mappings-source=external code=" + dev.unimute.preflight.host.MappingTables.UNPINNED_CODE
                     + " file=" + (mappings == null ? "<none>" : mappings.getFileName()) + " sha256=" + external.sha256()
-                    + " —— 不是我们声明的那份快照，未经核验；按原样使用，判定继续");
+                    + " —— 不是加载器声明的那份快照，未经核验；按原样使用，判定继续");
             return;
         }
         out.println("mappings-source=none —— 本次没有任何映射表：宿主按原名索引");
@@ -1160,7 +1325,7 @@ public final class LoaderMain {
     private static int refuseReplacedTable(
             dev.unimute.preflight.host.MappingLibrary.Supplied.Replaced replaced, Path mappings, PrintStream out) {
         out.println("REFUSED " + Refusals.MAPPING_TABLE_SHA_MISMATCH + ": 传进来的 " + mappings
-                + " 名字是清单里的 " + replaced.file() + "，字节却不是我们声明的那一份"
+                + " 名字是清单里的 " + replaced.file() + "，字节却不是加载器声明的那一份"
                 + "（声明 sha256=" + replaced.declaredSha256() + "，实际 sha256=" + replaced.actualSha256()
                 + "）：这张表被换过或被改坏，按它算出来的名字一条都不成立");
         return EXIT_REFUSED;
@@ -1629,7 +1794,8 @@ public final class LoaderMain {
         // 随加载器发布在 classpath 上（dev/unimute/host/at/），不读玩家磁盘上的 forge-*-universal.jar。
         dev.unimute.inject.at.AccessTransformerEngine.install(mappings,
                 new java.util.ArrayList<>(new java.util.LinkedHashSet<>(jarsByFileName.values())),
-                hostIndex.hostView().internalNames());
+                hostIndex.hostView().internalNames(),
+                dev.unimute.inject.at.AccessTransformerEngine.versionKey());
         // access 位白名单：与 AT 同一个时机（任何原版类被定义之前）。
         ClassTransforms.install();
         // 往原版类里补成员：与接缝同一个装配点、同一个时机（任何原版类被定义之前）。
@@ -1640,6 +1806,10 @@ public final class LoaderMain {
         // mod 类重映射的默认来源：宿主索引自带的别名表（mojmap → intermediary）；
         // -Dunimute.modMappings 降级为覆盖项——玩家与启动器都不会传那个属性。
         ModByteProjection.installStartupMappings(hostJar, mappings);
+        // 投影校验要用的那份索引：与下面给类型层级的**是同一份**（`hostIndex`，不另建）。
+        // 没装它时 HOST_INDEX_TARGET_ABSENT 那一档答不出来，自证行会说 absent，而不是装作「一条都没缺」。
+        ProjectedTargetCoverage.install(hostIndex.hostView());
+        out.println(ProjectedTargetCoverage.evidence());
         // 类型层级端口接的是本次加载真正在用的那份索引（{@code index()} 而不是另建一份）：
         // {@code @Coerce} 的宽返回靠它判「真能赋值 / 确知不能 / 查不到」，三态一一对应、不许折。
         // 玩家开关的**最后一跳**要自己出声：这一行说的就是这个值从哪来、往下传的是什么。
@@ -2496,6 +2666,14 @@ public final class LoaderMain {
         // 只有用例在调它等于「算得出、没人看得见」。N=0 也要印（那时它自带 reason），
         // 否则「没有跳过」与「没打印」在日志里是同一个形态。
         out.println(planned.plan().conditionalSkipLine());
+        // 插件闸门的**视野债**行：带 MixinConfigPlugin 的配置里，mixin 应不应用由插件在 onLoad 决定，
+        // 我们静态判不了，所以那些注入只能是 UNKNOWN(reason=plugin-gated)。它与上一行是两件事：
+        // 上一行说「目标缺席所以跳过」（已发生的事实），这一行说「我们不知道它应不应用」（视野缺口）。
+        // 合成一行，报表上就分不出「我们跳了」与「我们不知道」。N=0 同样要印，理由由该行自带。
+        out.println(planned.plan().pluginGatedUnknownLine());
+        for (String entry : planned.plan().pluginGatedUnknownEntries()) {
+            out.println("mixin-unknown " + entry);
+        }
         // 垫片面需求：本次加载被点名的 distinct 垫片类数。**只印需求侧的实数**，不印覆盖率——
         // 带 SHIM 源的索引还没搬进启动路径，没有它算出来的 cov 恒为 0，那是「我们没问」不是「零覆盖」。
         List<MixinPreflight.SlotClaim> allClaims = new ArrayList<>();

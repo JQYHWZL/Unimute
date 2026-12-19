@@ -39,7 +39,7 @@ public final class ForgeVersion {
     /** 上游 {@code ConstantValue: String forge}。 */
     public static final String MOD_ID = "forge";
 
-    private ForgeVersion() {
+    public ForgeVersion() {
     }
 
     /** 我们作答的 Forge 版本；取自唯一版本声明表，不在这里写字面量。 */

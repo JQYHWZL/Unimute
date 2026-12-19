@@ -30,6 +30,18 @@
 每条都带码：码是唯一入口，报表按码聚合；码表在 `failure/CapabilityGapCodes`、
 `failure/LedgerCodes`（注入台账，第三族）、`failure/Refusals`（制品级拒绝）。
 
+## 第一人称禁令的覆盖范围（2026-12-19 主导者定，别再问一遍）
+
+**禁令只覆盖会出现在玩家/开发者可见面上的字符串**：启动摘要、拒绝行、崩溃页、Mods 屏、码表产物
+（`docs/refusal-codes.json`）、安装码。这些句子的主语只能是「加载器 / 模组 / 游戏」，因为它们会被当成
+**系统诊断**读，出现「我们」会让人以为有个说话的人在解释自己。
+
+**不在此列**：本页这类内部待偿台账、`reports/**`、`handoffs/**`、代码注释与 javadoc、commit message。
+它们的读者是排活的人，不是玩家也不是模组作者；把禁令铺到这里只会逼人改证据。
+
+判据的落点是 `src/test/java/dev/unimute/ui/PlayerFacingCopyVoiceTest`：清单层 + 全仓网（`dev/unimute/**`
+每一条字符串字面量，标识符形态的除外）+ 码表产物层，三层各配反例。
+
 ## 明示例外：「能力缺口记债继续」在这一档不适用（2026-12-16 主导者与项目经理同时批）
 
 **这一条不按「记债 + 继续加载」办，而是带码拒绝。** 下一笔看到它的人不要再按默认口径把它推一遍。
@@ -65,7 +77,7 @@
 
 引用口径：谈这四项时一律写「**不在 v1 范围**」或「第二阶段」；**不许把它们写成 v1 交付面的一部分**——那会让读者以为 v1 包含它们。
 
-## 缺口索引（28 条）
+## 缺口索引（29 条）
 
 **这一节是下一轮派活的来源**：每条缺口都写成「怎么算修好 / 谁去修 / 怎么验证修好了」。
 §一–§九 是原有叙述（成因、教训、修前读数），一字未删，只在每条前面加了 `<a id="g-NN"></a>` 锚点供本表跳转。
@@ -100,7 +112,7 @@
 | G-18 | 1.20.1 的 Forge 系身份分不清 Forge 与 NeoForge（三条候选判据全部落空） | L2 `convert/LoaderClaims` + L5 `adapt/identity` | `--tests '*ForgeLineIdentityTest*'` 绿，且同一制品的 `LoaderClaims.select` 结果与身份答复一致（`isForge()=true` / `isNeoForge()=false`，启动摘要带「身份推定 family=forge-line」行） | `src/test/java/dev/unimute/adapt/identity/ForgeLineIdentityTest.java` | fixed(0b7844e94 + `ForgeLineIdentityTests` 11/11、`ForgeLineIdentityTest` 4/4、`LoaderClaimsTest` 8/8 三绿；启动日志行原文 `identity family=forge-line artifact=… verdict=forge decisive=minecraftforge_api isForge=true isNeoForge=false candidates=neoforge-descriptor:absent,neoforge-mod-annotations:0,net-neoforged-classes:0,net-minecraftforge-classes:1`；纯声明件（只有 mods.toml、零 API 引用）判 `verdict=ambiguous` 并产出 `LOADER_FAMILY_AMBIGUOUS` 行) |
 | G-19 | Access Widener：字节已放宽，判定档 `AccessVerdict.WIDENED` 从未产出（`AccessWidenerView#of` 无生产调用点） | L5 `host/**` + L4 `preflight/**` | 字节侧 `--tests '*AccessWidenerApplicationTest*'` 绿且摘要 `access-widener declared/applied/missed` 有读数；判定档在真实件上与 `JarInjectionTargetRegistry#accessOf` 输出里 `WIDENED` 计数非 0 | `src/test/java/dev/unimute/host/AccessWidenerApplicationTest.java` | open |
 | G-20 | `net.neoforged` 身份查询垫片暂不实现 | L5 `adapt/**` | 语料扫 `INVOKESTATIC net/neoforged/fml/Platform.isNeoForge()Z` 是否出现在被调用方法体里：计数 > 0 = 触发条件成立（届时必须建），今天为 0；点号反射串不算 | 无入口 | 无入口 |
-| G-21 | `LOADER_FAMILY_AMBIGUOUS` 的归档口径（我方债，不是 `MOD_CONFLICT` / `MOD_DEFECT`） | L1 码 + L2 `convert/ForgeLineGap` | `--tests '*ForgeLineGapTest*'` 绿，且报表里该码进缺口计数、命中件判 `PARTIALLY_EFFECTIVE` 而不是 `REFUSED` | `src/test/java/dev/unimute/convert/ForgeLineGapTest.java` | open |
+| G-21 | `LOADER_FAMILY_AMBIGUOUS` 的归档口径（加载器侧缺口，不是 `MOD_CONFLICT` / `MOD_DEFECT`） | L1 码 + L2 `convert/ForgeLineGap` | `--tests '*ForgeLineGapTest*'` 绿，且报表里该码进缺口计数、命中件判 `PARTIALLY_EFFECTIVE` 而不是 `REFUSED` | `src/test/java/dev/unimute/convert/ForgeLineGapTest.java` | open |
 | G-22 | 安装程序没在真实启动器上端到端验证过（全部判据都在 `@TempDir` 假实例上） | L6 `install/**` | 真实启动器：装一次 → 版本列表出现 `1.20.1-unimute` → 启动 → 日志出现 `UNIMUTE_ENTRY passThroughArguments=` 与 `mod-mappings tables=` 两行 | 无入口 | 无入口 |
 | G-23 | `dev.unimute.semantic` 包与随包 `semantic/shape/*.json` 已删（#470），发行件不得带回来 | L1 / 主 | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；退出 2 = 没跑起来（不算过），退出 1 = 条目被带回来了 | `scripts/check-dist-has-no-shape-assets.sh` | open |
 | G-24 | `coerceReturnType` / `captureTargetArgs` 无读者，`@Redirect` / `@ModifyArg` 处理器返回值不按签名强转 | L4 `inject/**` | 扫参评制品每条 `@Redirect` / `@ModifyArg` 处理器：`Type.getReturnType(handler.descriptor()) != Type.getReturnType(calledDescriptor)` 的条数 > 0 即触发，命中后引擎调用点必须生成 `CHECKCAST` / `I2J` 并有用例 | 无入口 | 无入口 |
@@ -196,7 +208,39 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 - **`CLAUSE_REGISTRY_UNAVAILABLE`**（打包启动里没有仓库根，条款表取不到）
   - 现状：只影响「引用哪条条款」，拒绝记录照旧构造。消解条件：入口 jar 随包带 `contracts/clauses.json`。
 
+<a id="g-29"></a>
+- **领域账本缺「权威必须由制品提供」这一维**（`contracts/domain-ledgers.json` 的判据缺口，2026-12-19 立）
+  - 缺什么：现在的「权威在用」只看**制品 modId / 必需依赖**（`DomainLedger#inUse`）。于是「由加载器自己提供」的领域**收不进来**：
+    Forge 能量面（`net/minecraftforge/energy/IEnergyStorage`）是真实在用的第二套能量账（`Jade`、`balm-forge` 的字节都在引用它），
+    但它的 modId 是 `forge`——每一件 Forge 制品都 `require` 它，收进账本等于把「装了任意 Forge 制品」算成「能量权威在用」，
+    正常组合会被拒。**假缺口比真缺口贵**，所以这版先不收。
+  - 现状：`contracts/domain-ledgers.json` 里只有 3 个**由制品提供**的权威（`team_reborn_energy`、`fabric-api` 的物品/流体面）。
+    今天在 45 件语料上**一件都拦不到**（每个领域只有 1 个提供方，`inUse.size() < 2`）——它现在的价值是把「谁是权威」钉成事实表。
+  - 消解条件：账本加一维「权威必须由制品提供」——`classes` 非空**且能在该制品（含嵌套 jar）的字节里查到**才算在用。
+    那一维落地之后，再把 Forge 能量面与其它「加载器自带」的领域收进账本。
+  - 怎么验：`DomainLedgerContractTest` 的三条（缺省 `bridgeable=false` / 声明的每个类都在制品字节里 / 两个权威在用出
+    `CRITICAL_DEPENDENCY_CONFLICT`）；新增那一维之后补一条「制品里查不到的权威不算在用」。
+
 ## 二、真实语料上的已知缺口
+
+<a id="g-balm-config"></a>
+- **经 Balm 自己的配置 API 注册的配置：我们走不到它的继承层**（`solmaid` 实测）｜**待偿**｜码 `MEMBER_PROJECTION_UNAVAILABLE`
+  - 归因：**我方债**（成员投影的覆盖缺口），不是模组写错。
+  - 原文（两条 walk-miss，逐字）：
+    ```
+    mod-mappings.walk-miss owner=net/blay09/mods/balm/api/module/BalmModule member=registerConfig(Lnet/blay09/mods/balm/api/config/BalmConfig;)V
+    mod-mappings.walk-miss owner=net/blay09/mods/balm/api/config/BalmConfig  member=registerConfig(Ljava/lang/Class;)Lnet/blay09/mods/balm/api/config/schema/BalmConfigSchema;
+    ```
+  - 玩家侧影响一句话：**这个模组的配置不会生效，也不会出现在配置屏**；游戏其余部分正常。
+  - 后果链：成员投影解析不到这两条 → `ModConfigLoading` 的 tracker 里没有任何 spec 被登记 → 台账里 `mod-config none` 是**真话**（不是「没有配置」，是「我们没看见」）。
+  - 证据行（原文，来自 `~/.capy/work/mc-sandbox/199-gaveup/out/solmaid4.log`）：
+    ```
+    mod-config none dir=C:\Users\Administrator\.capy\work\mc-sandbox\199-gaveup\run\config detail=这一轮没有模组登记配置文件
+    ```
+    entry jar sha256 **未取到**（199 的报告里贴过 `8cffff85…`，完整值向它取；取不到就保持「未取到」，不编）。
+  - **触发面（按形态检索）**：模组**不直接实现 Forge/NeoForge 的 `IConfigSpec`，而是经第三方库（Balm 一族）自己的配置 API 注册**。以后见到 `balm`、`registerConfig(BalmConfig)` 这类形态，先按本条判断，别重新派活。
+  - 消解条件：成员投影要能顺着第三方库的继承层走到 `BalmModule#registerConfig` 的两个重载；落地后本条从 `待偿` 改为 `fixed(<sha>)` 并附一条正例（`solmaid` 的配置进 tracker）。
+
 
 <a id="g-07"></a>
 - **Forge 制品的 SRG 成员命名空间**：`touhoulittlemaid-1.5.3-forge` 一件 10 条缺口，其中 9 条是
@@ -819,3 +863,131 @@ unzip -p build/libs/*.jar META-INF/unimute-maps.properties               # 每�
 unzip -p build/libs/*.jar META-INF/unimute/maps/<名> | sha256sum         # 与上一行逐份比
 ./gradlew verifyShippedMapsTask                                          # 同一判据的构建侧入口
 ```
+## 待偿台账（2026-12-19 建，UNIM-230）：五列 × 四档
+
+> **台账不是免责清单，是待偿清单。** 一条一行，五列：`缺口 | 影响（玩家看到什么） | 归属（哪个包/哪条线） | 补齐方式（一句话可执行） | 状态`。
+>
+> **排序不按报告顺序**，按玩家能感知的顺序排四档：
+> ① 玩家能感知的功能缺口（事件派发 / 注册与能力桥 / 注入落点）→ ② 判决与记账缺口（码未登记、账未接、缺口被记成别人的事）
+> → ③ 可复算与确定性（索引命名、指纹、夹具、两份实现）→ ④ 风格与可见性。
+>
+> **数据来源**（全部已落盘，逐条可复核）：
+> - `~/.capy/artifacts/captain-p1knad/reports/UNIM-227.md` —— 严厉审计 91 条（阻断 3 / 高 23 / 中 36 / 低 29），审计树 `02c89cdc`
+> - `~/.capy/artifacts/captain-p1knad/reports/UNIM-222.md` —— `notPostedByUs()` 那三个「有 post 调用、零调用方」的投递点
+> - `~/.capy/artifacts/captain-p1knad/handoffs/UNIM-211/` —— `class-gaps.tsv` 3517 行（fabric-api 1157 / forge 1055 / fabric-loader 625 / mixin 529 / night-config 151）、`member-gaps.tsv` 1574 行（fill 1023 / deferred 524 / declared-gap 26）、`not-obtained.tsv` 7 行
+> - `~/.capy/artifacts/captain-p1knad/reports/UNIM-224.md` —— `patched-member` 闸门那条已知红
+>
+> **状态口径**：`已补 <sha>` = 在 `85e727d20` 之后的树上复核过；`待补` = 在 `85e727d20` 上用 grep 复核**仍然成立**；
+> `待补·未复核` = 报表里有、本轮没在树上复核（**不许当成已修**）。条目号沿用审计编号（`227/H10` = UNIM-227 高第 10 条）。
+>
+> **判据不变**：`gaps>0` 的制品记 `REFUSED（我方债）`，不进通过率分子；台账上的每一条在还清之前都是「我们没做到」，不是「模组写错了」。
+
+### 档① 玩家能感知的功能缺口
+
+| 缺口 | 影响（玩家看到什么） | 归属（包 / 线） | 补齐方式（一句话可执行） | 状态 |
+| --- | --- | --- | --- | --- |
+| `227/B3` + `222` 三条 Forge 事件「有 post 调用、零调用方」：**全部已接**（`LivingEvent$LivingTickEvent` / `PlayerEvent$Clone` / `PlayerEvent$StartTracking`） | 订阅生物每 tick、玩家重生复制、实体进入视野的模组现在都真的收得到回调；LivingTick 可取消（取消即整个 tick 不跑，与上游一致） | `host/PostedForgeEvents`（L5）+ 注入线（L4） | 后续新增投递点照这套体型做；表的两栏由 `PostedForgeEventsCallerTest` 两头钉 | 已补 `b4a66b7b9`（LivingTick）+ `125f3b087`（Clone / StartTracking） |
+| `227/B2` `@Mod.EventBusSubscriber` 从未被注册进总线 | Forge 最主流的订阅写法一个事件也收不到，日志却逐条打印 `EVENT_DISPATCHED_BY_SHIM` | `host/EventBusSubscribers`（L5） | 扫描 → `EventDispatch.registerStatic` → 按 `Dist` 过滤；已在 `55c0c4702` 落地，**真游戏启动验证仍缺** | 已补 `55c0c4702` |
+| `227/H12` `ForgeEventFactory` 46 个投递点里 44 个零调用方 | PlayerTick / LevelTick / ServerTick / RenderTick / PlayerLoggedIn 五族**已接**；Explosion / Advancement / ChunkWatch / Piston / Brewing / Mount 等仍永不 post | `net/minecraftforge/event/ForgeEventFactory`（L5）+ 注入线 | 已接：`host/builtin/{PlayerTick,ClientLevelTick,ServerLevelTick,ServerTick,RenderTick,PlayerLoggedIn}Hook` 六条注入点（锚点用 javap 核过 name+descriptor）。剩余 31 条逐条判定见 `handoffs/UNIM-228/h12-dispatch-table.md`。**其中这四条不是 HEAD/RETURN 能接的，已单列**（字节证据见括号，接之前先读）：`ChunkWatchEvent$Watch` / `$UnWatch`（`ChunkMap` 两个大方法中段，偏移 85 / 328，且要 `LevelChunk` 而不是 `ChunkPos`）、`PlayerEvent$PlayerRespawnEvent`（`PlayerList#respawn` 偏移 733，夹在 `setHealth` 之后、发包之前）、`ExplosionEvent$Start`（`Level#explode` 偏移 138，且要的是该方法**局部变量**里的 `Explosion` 实例，不是形参）。这四条需要 `@At("INVOKE", target=…[:ordinal])` 定位（必要时加局部捕获），**另立线**，别当「能接」派给照 HEAD/RETURN 抄的人 | 部分已补 `fa53a28ae`（228 的 5/34）+ `b4a66b7b9`/`125f3b087`/`bc8902e2d`（生物每 tick、重生复制、开始/停止追踪四条）。46 个投递点里现有 **15 个**有调用方（本地按「投递方法在别的文件里有无调用方」逐条核过），其余 31 个待补；断线那条是 `033d91bb7` |
+| `227/H10` `IForgeBlock#canHarvestBlock` 恒抛 UOE | 任何模组问「这把工具能不能采这个方块」在真实输入下必崩；`IForgeBlockState#canHarvestBlock` 那条一道连坐 | `net/minecraftforge/common/extensions/IForgeBlock`（L5） | 照 `event/level/BlockEvent` 已有的 `isCorrectToolForDrops` 两行本体改写，删掉这条 UOE | 已补 `e25fc1bdb` |
+| `211/member` `ForgeHooks#isCorrectToolForDrops(class_2680, class_1657)` 未实现（`declared-gap`，语料引用 1 处） | 模组直接调这个 Forge API 时 `NoSuchMethodError` | `net/minecraftforge/common/ForgeHooks`（L5） | 按上游原文补 `public static`，成为**唯一判据**，`IForgeBlock` / `BlockEvent` 两处转调它 | 已补 `e25fc1bdb` |
+| `211/class` 缺上游类 `org/spongepowered/asm/mixin/injection/callback/LocalCapture`（语料 201 处引用） | 加载器的垫片面缺这个类。**它是否在运行期真的缺，取决于 mixin jar 是否在模组可见的 classpath 上**——这一点 UNIM-212 #2 还没定，未验证；补上它之后这一条从「取决于委派」变成「一定在」，模组字节码里那 201 处引用不再有链接期断点 | `org/spongepowered/asm/mixin/injection/callback`（L5） | 按 0.8.5 字节码补 5 常量同序枚举（`NO_CAPTURE`/`PRINT`/`CAPTURE_FAILSOFT`/`CAPTURE_FAILHARD`/`CAPTURE_FAILEXCEPTION`）+ 包可见 `isCaptureLocals`/`isPrintLocals` | 已补 `e25fc1bdb` |
+| `227/H22` 垫片 89 处 `throw new UnsupportedOperationException` 绕开 `HostFailure.SHIM_MEMBER_UNIMPLEMENTED`（只有 16 处带码） | 真实 Forge 模组一调就崩，栈里没有码，归因指向模组而不是「加载器没实现」 | `net/minecraftforge/**`（L5） | 统一走 `HostFailure.SHIM_MEMBER_UNIMPLEMENTED` 前缀（`org/apache` 那 15 个已是这形状，照抄） | 已补 `f77e7ca30`（全树 187 处全带码） |
+| `227/M27` 垫片 118 处未实现抛出只有 23 处带码（sponge 63/0、cpw 13/0、fabric 25/7） | 同上：崩了但没法归因 | 垫片面（L5） | 与 H22 同批做：每处 UOE 换带码抛 | 已补 `f77e7ca30`（sponge/fabric/apache/forge/host 同一批） |
+| `227/H19` `FabricLoader.isModLoaded` 在模组表未装配时静默答 `false` | 模组在装配前问「装没装 X」会走错分支，且零日志（「查不到」被折成「不存在」） | `net/fabricmc/loader/api/FabricLoader`（L5） | 走 `FabricModIndex.containers()`，未装配抛 `IllegalStateException`（与 `getAllMods` 同一政策）；`getModContainer` 同改 | 已补 `e25fc1bdb` |
+| `211/class` fabric-api 1157 个类缺、其中 **216 个语料引用过**（`event/*` 212 个里的大头：`Event`、`EventFactory`、`lifecycle`、`transfer`、`command`、`rendering`） | 依赖 Fabric API 的模组链接期 `NoClassDefFoundError`；`fabric-api` 作为独立模组装载也缺面 | **UNIM-219 专线（不是垫片面）** | **不许写垫片**：2026-12-13 裁决定了 fabric-api 由那个独立模组自己提供，撤掉的 36 个类有 `RetiredFabricApiEventShimsTest` 钉着不许回来。补齐方式 = 让 `fabric-api` 作为模组被我们装载、依赖件能链到它的类；缺件现在应当是 `DEPENDENCY_MISSING`（`MOD_DEFECT`）而不是运行期 `NoClassDefFoundError` | 待补（走 219） |
+| `211/class` mixin 529 个类缺、34 个语料引用过（`MethodNodeEx`、`ExtensionCheckClass`、`InjectionInfo$HandlerPrefix`、`BeforeConstant`、`LocalVariableDiscriminator`…） | 用到注入器扩展的模组类加载失败 | `org/spongepowered/**`（L5） | 按语料引用次数排补顺序；公开面按上游保留、不按语料引用面裁剪 | 待补 |
+| `211/class` forge 1055 个类缺、90 个语料引用过；`member-gaps` 里 forge 975 行、其中 179 行语料引用过 | Forge 侧模组链接期失败，或调方法 `NoSuchMethodError` | `net/minecraftforge/**`（L5） | 按 `refs_45_corpus` 降序补；`declared-gap` 26 条逐条判「填 or 带码拒」 | 待补 |
+| `211/class` night-config 151 个类缺、16 个语料引用过（**口径问题，非缺口**） | 无——`build.gradle` 已把 `com.electronwill.night-config:{core,toml}:3.6.4` 声明为 `implementation`，`scripts/runtime-libs.sh:116` 把它当打包硬要求核对，运行期由宿主暴露给模组。`classgate` 比的是**垫片目录**，库依赖本来就不在那儿，于是被数成「缺类」 | 依赖库（L2 依赖图 + L5 链接） | 不改代码：把 `classgate` 的比较基准补上「随入口 jar 发的库集合」，否则这条会一直以假缺口出现（**假缺口比真缺口更贵**） | 已核：判据误报 |
+| `227/M28` `MixinEnvironment` 缺 22 个成员，`getActiveTransformer()` 返回 `null`（假值） | `setSide`/混淆上下文/`addTransformerExclusion` 已能答；`getPhase`/`getOption*`/`getMixinConfigs` 这一族仍缺席 → 模组一问就 `NoSuchMethodError`。`getActiveTransformer()` 仍答 `null`，这与上游「没有注册 transformer」同一态（我们确实没把引擎注册进那套环境） | `org/spongepowered/asm/mixin/.../MixinEnvironment`（L5） | 已做：5 个只依赖既有类型的成员（字节依据在类注释）。**未做的那族需要先决定**：要不要新建 `Phase`/`Option` 两个嵌套枚举——`getMixinConfigs` 一旦实现就会答出与本宿主事实相反的「没有配置」，得先有契约口径说清它该答什么。`addTransformerExclusion` 目前只记录不生效（排除名单没有消费者），这条边界已写进类注释 | 部分已补 `327e02554`（5 个成员）；其余 **待补·需契约决定** |
+| `227/M29` `@Inject` 垫片 3 个元素 vs 上游 12 个，`at()` 上游是 `At[]` | 反射读注解的程序看到的元素不全；**但 `at` 那一格不能改**——我们的解析器读的是嵌套注解（`AtReader`/`SelectorParser` 的 `annotation.nested("at")`），改成上游的 `At[]` 会让**所有既有钩子**的注解一个都读不出来 | `org/spongepowered/.../injection/Inject`（L5） | 其余 8 个元素只是声明面、价值低；`at` **保持单体形态**并在类注释里写清这是**形态差异**（不是遗漏）。要动它必须先改解析器读数组，那是另一笔 | 待补·需契约决定（形态差异，改 `at` 会让全部既有钩子失效） |
+| `227/M30` `VersionPredicate.parse` 直接 UOE | 模组自判版本范围时崩（诚实抛，但玩家看到的是崩溃） | `net/fabricmc/loader/api/.../VersionPredicate`（L5） | 转调 `depend/VersionRange`（唯一求值器），解析不了带码拒 | 待补 |
+| `227/M31` 两份 log4j：父层真 2.19.0 胜出，仓里 15 个垫片是死码且语义不同（`Strings` 16 方法全 UOE、`LINE_SEPARATOR=""`） | 父层缺 log4j 时模组撞 UOE；两份语义不同 = 同一次调用两种行为 | `org/apache/logging/**`（L5） | 先查清「谁在什么条件下走父层」，再把垫片语义对齐上游或整族删掉 | 待补 |
+| `227/M14` `FabricModIndex.Metadata.getType()` 恒答 `"fabric"`，不读 `sourceLoader` | 模组问「加载器是不是 Forge 料」时拿到错答案，按错的分支走 | `host/FabricModIndex`（L5） | 读 `sourceLoader`（`ir/UmIr:792`），读不出按缺口带码而不是默认值 | 已补 `52324082d` |
+| `227/M13` `@At.target` 翻译失败折成「原样使用」 | 注入打在错的地方且不报错（查不到与不存在被压成一个值） | `inject/**`（L4） | 分三种结局：译出 / 译不出带码拒 / 本来就没有 target | 待补 |
+| `227/M12` `--strict` 下实参族计划仍被改写、缺口不升格 | 玩家选严格模式仍拿到降级行为 | `inject/**`（L4） | `--strict` 下缺口一律升格为拒绝 | 待补 |
+| `227/L17` `cpw Environment.find*` 恒 `Optional.empty()` 未留痕 | 模组查到「没有这个环境」而不是「加载器没查」 | `cpw/mods/**`（L5） | 走带码缺口行 + 按上游实现 | 待补 |
+| `227/L20` `ForgeGui` 等 HUD 覆盖 API 缺口只打印 | 模组 HUD 不显示，日志有行但无码 | `net/minecraftforge/client/**`（L5） | 缺口进台账带码 | 待补 |
+
+### 档② 判决与记账缺口
+
+| 缺口 | 影响（玩家看到什么） | 归属（包 / 线） | 补齐方式（一句话可执行） | 状态 |
+| --- | --- | --- | --- | --- |
+| `227/H9` 运行期注册重名被记成**我方**能力缺口；`REGISTRY_DUPLICATE` 产出点输入恒空（`new RegistryCall` 全仓 0） | 两件模组抢同一 `ns:path` 时同一事实两个相反归属（一处「加载器没接上」/ 一处 `MOD_DEFECT`），且都不给两个来源 | `host/RegistryBridge`（L5）+ `failure`（L1） | 落地前查 `Landed` 表，已存在即 `REGISTRY_DUPLICATE` + 两个来源；`RegistryBinder` 那条永空的路给真输入或删 | 待补 |
+| `227/H8` 依赖层能力缺口被造成硬拒绝（`DEPENDENCY_RANGE_UNPARSEABLE` 走 `Refusals.capabilityGap`），且这段在「缺口不许中止」的兜底循环之前 | 「加载器没实现这类区间」直接翻成「模组不加载」，trace `inputs` 变空、比不了分歧 | `depend/DependencyGraph`（L2）+ `host/LoaderPipeline`（L5） | 依赖缺口走缺口通道（继续加载 + 台账行），只有语法坏才硬拒 | 待补 |
+| `227/H1` `INJECT_LOCALS_FAIL_EXCEPTION` 未登记 → 整份 `unimute-report.json` 退化成「每件 INTERNAL_DEFECT」 | 一条签名不符赔上同一轮**所有**制品的判决，读起来像加载器整体崩了 | `inject/injectAt`（L4）+ `failure/LedgerCodes`（L1） | 已登记进 `LedgerCodes`；`InjectionDetails` 对未登记码带原码降级，不许抛 | 已补 `e89978cd9` |
+| `227/H11` 本片 42 个诊断码里 41 个不在任何码表（含注释自称已登记的 `LISTENER_FAILED`） | 拒绝/降级行按码聚合全落「其它」，没有玩家文案 | L5 产出 + L1 登记 | 41 个码逐个判「真拒绝 / 缺口 / 观测」并登记；`SC009` 补反向判据（登记了没产出也算） | 待补 |
+| `227/H18` `MANIFEST_*` 全族 15 个事件码零产出、零测试、无 pending 台账 | 一整族「manifest 判定面」在码表里看着存在，产品从没产出过 | `failure/EventCodes`（L1） | 接进判定面，或进 `PROVISIONAL` 并写 `reason` + `reachableWhen` | 待补 |
+| `227/H2` 引导链自己的拒绝只写 stderr，stdout 零判决行（契约 §2 要求 exit=1 时首行 `REFUSED`） | 27 个 `BootCode` 在按契约写的脚本里一律记成「没跑起来」——真实拒绝消失在统计里 | `boot/BootMain`（L6）+ 契约口径（主） | 二选一：BootMain 也按 §2 在 stdout 打 `REFUSED`，或把 §2 拆成「loader 入口 stdout / boot 入口 stderr」两栏并同步改脚本 | 待补 |
+| `227/H3` 判读只看 stdout 尾部 400 行窗口 | 拒绝条目一多判决行被挤出窗口 → 真实拒绝被判「没有判决」 | `boot/BootMain`（L6） | 判读改流式（读到最后一行为止），或把判决行单独收进固定文件 | 待补 |
+| `227/H7` `SourceJar.has` 认嵌套条目、`requireEntry` 只查本层 → 「先 has 再 require」的闸门抛**未捕获** `NoSuchElementException` | 外层无描述符、`META-INF/jars/*` 里有一份的 JiJ 制品转换期崩，且退出码与拒绝同数、无判决行 | `convert/SourceJar`（L2） | 拆 `hasLocal`/`hasNested`，闸门只用 `hasLocal`；`requireEntry` 与 `has` 走同一查找 + 一条 JiJ 正例 | 待补 |
+| `227/H13` 启动仲裁四份输入两份在仓库里不存在（`preflight/injection-surface`、`contracts/domain-ledgers.json`），另两份按相对 CWD 取；缺件时返回空规则只留一条 note，仲裁照报 `findings=0` | 「无冲突」与「根本没查」在日志里同一个读数；冲突类本该显式拒绝 | `host/HostLauncher`（L5）+ 数据资产（主） | 四份数据随入口 jar 打包按 jar 内资源读，或登记「本版不启用仲裁」并在启动摘要明说；空规则必须有码 | 待补 |
+| `227/H14` 注入面文件的唯一产出方产品零调用，消费方路径写死成相对 CWD（`Arbitrator` 每轮打 `unchecked`） | `GLOBAL_IMPACT` 这条判据自上线起从未生效（不是「没有全局影响」，是「没人算」） | `inject/InjectionSurfaceWriter`（L4）+ `host`（L5） | writer 接进转换/预检收尾，路径改配置项；未产出就带码拒绝而不是 `unchecked` | 待补（本树未见该类源码，需先确认是否已删） |
+| `227/H15` `accessOf` / `HostMemberAccess.decide` 产品零消费：private 目标照做，运行期 `IllegalAccessError` 归模组 | 注入到 private 成员时该加载器判的判据丢给运行期，归因指错方向 | `preflight/host`（L3）+ `inject`（L4） | L4 在定落点前调 `decide`；判不出按「能力缺口」而不是「模组缺陷」 | 待补 |
+| `227/H17` `GapLedger.injectionCapability` + `InjectionCapability` 全仓零读者 | 声明了 Mixin plugin 的制品「注入能力 UNKNOWN → 不许按通过算」这条判决从没被算过 | `convert/GapLedger`（L2）+ `LoadReport` 写入方（L5） | 写入方读它；判不出就删并写明由谁替代 | 待补 |
+| `227/H20` access-transform 缺口只进 stdout 不进报告（`install()` 返回值两处丢弃） | AT 缺口在报表侧完全不可见 | `preflight/host`（L3）+ `inject`（L4） | 缺口进 `GapLedger` 而不是只打印 | 待补 |
+| `227/H21` UMIR 版本闸两处实现：产品走无码 `IllegalArgumentException`，带码的 `schema/UmIrSchemas` 只有测试在调 | 版本不匹配时玩家看到崩溃而不是带码拒绝 | `ir/UmIr`（L3）+ 主 | 产品走带码那一路，`UmIrSchemas` 成为唯一判据 | 待补 |
+| `227/H23` `BuildStamp.missingReason*` 零消费者，javadoc 承诺「同一处日志多打一行」 | 「戳读不出来」的原因永远不出现在日志，版本投诉无法归因 | `boot`（L6） | 接进启动摘要那一行，或删掉承诺 | 待补 |
+| `227/M4` `gaps → LoadReport.Detail` 两份映射，产品那份丢证据 | 报告里只剩通用句，读不到是哪条声明没承载 | `convert/GapLedger` vs `host/LoadReportWriter` | 只留产品那份并带上证据 | 待补 |
+| `227/M16` 读回差集 `replaced/removed` 只打印不判决 | 注册项没进注册表时日志有行、判决照过 | `host/HostRunner`（L5） | 差集非空即带码（我方债） | 待补 |
+| `227/M17` 注册窗口两枚码 `REGISTRY_WINDOW_*` 在 `host/**` 里没有任何判据 | 码表里像有这道闸，实际不存在 | `failure/HostCodes`（L1）+ `host`（L5） | 建判据或进 `PROVISIONAL` | 待补 |
+| `227/M5` 三个码产出点齐全但全仓零测试引用（`ACCESS_WIDENER_INVALID`、`MIXIN_CONFIG_ROOT_NOT_OBJECT`、`MOD_METADATA_AMBIGUOUS`） | 三条判决路径从没分过一次类 | `convert/depend`（L2） | 每条补一条正向用例（该拒的形态真的拒） | 待补 |
+| `227/M20` `tools/audit/run.sh`、`reconcile-code-tables.sh` 在 6 个 workflow 里零引用 | AGENTS 说「与 staticCheck 并列的闸门」不在 CI 里，红不红都不影响合并 | 主 / CI | 接进 `ci.yml`，结果与 `staticCheck` 并列贴原文输出 | 待补 |
+| `227/M21` 真实启动（`sandbox.yml`）、垫片面（`shim-surface.yml`）、20×50 矩阵（`mod-matrix.yml`）全是 `workflow_dispatch` | 三条最重要的验收面靠人记得点，不会自动发现回归 | 主 / CI | 至少给 `sandbox.yml` 加夜间 schedule | 待补 |
+| `227/M18` `BootMain.main` 无崩溃兜底，未捕获异常落成退出码 1（与拒绝同数） | 「加载器崩了」与「带码拒绝」在脚本里同一个数 | `boot/BootMain`（L6） | 加顶层 catch → 退出码 3 + `[INTERNAL_DEFECT]` 首帧 | 待补 |
+| `227/M32` `readMember` 把「调用抛异常」和「成员不存在」折成同一个 `null` | 真实异常被记成「没有这个成员」，归因指错 | `event/ForgeEventFactory`（L5） | 两种结局分开：异常原样上抛或带码 | 待补 |
+| `227/M33` `MinecraftForge`/`ForgeBusBridge` 类注释写「派发未实现」，与代码相反 | 后来者按注释判断，会把能用的东西当没做 | `common/MinecraftForge`（L5） | 改注释到与代码一致 | 待补 |
+| `227/M34` 同一次「模组订阅」两套派发实现（`EventDispatch` vs `HostEvents`/EventBinder），各接一半 | 一半订阅走这条、一半走那条，漏谁都不响 | `host`（L5） | 收成一条派发链，另一个入口删或转调 | 待补 |
+| `224` `patched-member` 闸门已知红（ci.yml 那一步：旧表路径 + Linux classpath 分隔符 + 第一条结构性缺陷） | CI 上 `patched-member claim count` 红，挡住 main 绿；按路径过滤所以平时潜伏 | `ci.yml`（主） | 表路径取 `host-jars.json` 的 `mapping.table.path`；classpath 用 `printRuntimeClasspath`；第三条按 UNIM-224 的裁定做 | 待补 |
+| `211/not-obtained` 7 行未取到：1.21.1 三份索引 jar 缺、neoforge 1.20.1 客户端 jar 网络超时、26.1 / 26.3-snapshot-2 无宿主 jar、fabric-loader 上游面不在基准里 | 1.21.1 / NeoForge 两条线的类级判定**没有输入**，读数只能记「未取到」——不等于「没有缺口」 | 数据资产（主） | 1.21.1 索引由 `HostIndexJarBuilder` 产出一次入库；NeoForge jar 换镜像取；fabric-loader 加进 `upstream-src.manifest` | 待补 |
+
+### 档③ 可复算 / 确定性 / 两份实现
+
+| 缺口 | 影响（玩家看到什么） | 归属（包 / 线） | 补齐方式（一句话可执行） | 状态 |
+| --- | --- | --- | --- | --- |
+| `227/H4` 索引产物不是内容寻址：按 sha 命名后又原地改写两次，名字里的 sha 指向改写前字节，日志打**两行不同** `sha256=` | 消费方按名字/按打印值核对必然打架——「加载器验的是哪一份」说不清，假缺口的老家 | `preflight/host/HostIndexJarMain`（L3） | 先写完所有改写，再算一次 sha，再改名；全流程只打一行 sha | 待补 |
+| `227/H5` 并库路径把临时文件名当 stem 写进产物名（`host-index-sources-<随机>`） | 同一输入两次生成不同名字，产物天然不可复算 | `preflight/host/HostIndexJarBuilder`（L3） | stem 用真 client jar 的名字，临时名只在内部出现 | 待补 |
+| `227/H6` 生成器指纹只哈希 builder **自己一个 class** | 改映射/投影判据后旧索引仍判 `provenance=present` → 拿过期索引当基准，集体误判指向模组 | `preflight/host/HostIndexJarBuilder`（L3） | 指纹覆盖 `preflight/host/**` 全部参与生成的类 | 待补 |
+| `227/M7` `source.jar.sha256` 是 CI 硬条件但不在 `verifyProvenance` 必填清单 | 缺这一项的索引也能被判「可信」 | `preflight/host`（L3） | 加进必填项，缺即带码拒 | 待补 |
+| `227/M2` 版本比较**四份**独立实现，边界语义不同 | 同一输入可给出不同大小关系 → 同一制品两个判决 | `depend/VersionRange` / `convert/TargetVersion` / `convert/MixinVersion` / `depend/LoaderVersionLine`（L2） | 收到 `depend/VersionRange` 一份，其余三处转调 | 待补 |
+| `227/M3` 符号表两份实现、语义相反；`symtab/**` 6 类 1041 行 + 2.65MB 表包外零引用 | 两份都绿，绿灯不指向产品路径 | `symtab` + `preflight/version`（L2/L3） | 删 `symtab/**` 或让它转调产品那份 | 待补 |
+| `227/M1` mixin 配置管线三份实现且已分叉（Fabric 的 `RequiredCount` 带「谁写的」标记，Forge/Neo 缺） | 缺口行把加载器的缺省印成制品声明 | `convert/FabricConverter` / `forge/ForgeConverter` / `NeoForgeConverter`（L2） | 抽一份共用管线，三处转调 | 待补 |
+| `227/M6` 三方同槽改名时 `renames` 以 MemberKey 为键只留一条、台账写两条；`MemberNamespacePlanTest:114` 把错误钉成规格 | 索引改名账与实际不符，复核对不上 | `preflight`（L3） | 键改成「成员 + 槽」；那条用例的期望改回正确（**需主 freezeContract 同批**） | 待补 |
+| `227/M15` 类引用可解析性两份实现并发写同一 stdout（daemon + 主线程） | 日志行序不确定，复核时对不上 | `host/HostLauncher`（L5） | 合成一处输出 | 待补 |
+| `227/M19` 退出码常量三处手写，无单点表 | 改一处漏两处，脚本判读分叉 | `boot`（L6） | 建单点常量表，三处引用它 | 待补 |
+| `227/L5`（审计低）15 个 cache 码 / `ModByteProjection` 层级缓存键不含宿主 jar sha | 换索引不换缓存 → 拿过期索引当基准 | `preflight`（L3） | 缓存键加宿主 jar sha | 待补 |
+| `227/M22` `schema/umir-v2` 与 `ir/` 模型对不上（v2 缺 `uniqueMembers`、要求 `order`），`UmIrSchemas` 产品零调用 | schema 与实现各说一套，版本闸无判据 | 主 + `ir` | schema 与模型对齐，产品走带码校验 | 待补 |
+| `227/M23` `schema/native-package-v1` 全仓零引用，判定由 `NativePackage` 手写 | 必填口径已分叉 | `convert/nativepackage`（L2）+ 主 | 判定从 schema 读，或删掉 schema | 待补 |
+| `227/M8` `Versions.minecraft()` 用 `getOrDefault("")`，与同类 `loader()` 的抛政策相反 | 目标版本读成空串 → 区间求值按空串比，静默全不满足 | `versions`（L1） | 改成与 `loader()` 同政策：缺即抛 | 待补 |
+| `227/M11` 两条解析路：产品 6+3 委托 vs 默认 8 解析器；测试用默认路钉「index 未实现」，而产品已实现 | 测试验的那条路不是运行走的那条 | `inject/**`（L4） | 测试走产品那条；镜像入口标「测试专用镜像」并加同结论断言 | 待补 |
+| `227/L3`（审计低）`DescriptorVersion` 是第二个描述符读取器（行扫描，引号内也切 `#`） | 同一份描述符两个读数 | `convert`（L2） | 收成一份读取器 | 待补 |
+
+### 档④ 风格 / 可见性 / 文档
+
+| 缺口 | 影响（玩家看到什么） | 归属（包 / 线） | 补齐方式（一句话可执行） | 状态 |
+| --- | --- | --- | --- | --- |
+| `227/H16` `RELEASE.md` 承诺的 `unimute-installer.jar` 仓内没有任何产出方（`install/**` 8 个文件只被 3 条测试引用） | 对玩家承诺的安装器不存在，「安装」这条验收面是纸上的 | `install/**`（L6）+ 主 | 建产出方并进 dist 契约，或从 `RELEASE.md` 删掉这条承诺 | 待补 |
+| `227/M10` 9 个 `*Main` 工具零引用（离线工具，但没写清「不进运行期」） | 读者以为它们是产品入口 | `preflight`（L3） | 每个类 javadoc 顶部写「离线工具，不进运行期」 | 待补 |
+| `227/M9` 15 个 cache 码无聚合读者、未登记 | 码表与产出两头空 | `cache`（L2/L5） | 登记 + 接聚合读者，或删 | 待补 |
+| `227/M36` 4 个脚本无 `pipefail`（`entry-jar-libs-check.sh` 等） | 管道前半段失败被吞，脚本报绿 | `scripts/`（主） | 加 `set -euo pipefail` | 待补 |
+| `227/M35` `PlayerSurfaceReport` 在 `catch` 里 `System.exit` 之后还有不可达 `throw` | 死码，读者误判控制流 | `install/report`（L6） | 删不可达 `throw` | 待补 |
+| `227/M25` `ClauseCoverageTest` 只验执行器存在，不验语义 | 条款「挂上了」但可能什么都没验 | 主 | 给 2~3 条高频条款加语义断言 | 待补 |
+| `227/M24` + `227/L27` 冻结覆盖判据只单向、`FreezeCodegenMain.java` 未进冻结清单 | 新的生成器产物可静默逃出冻结 | 主 | 补进清单 + 加 `ROOTS − COVERAGE_ROOTS` 方向 | 待补 |
+| `227/L9` 一批 public 成员零引用（`onRenderThread`、`refuseWithinArtifact`、`startedAtNanos` 等） | 可见性噪声，审计要反复判同一条 | `host`（L5） | 降可见性或删 | 待补 |
+| `227/L11` 诊断消息带绝对路径（`ExistingFileHelper:145`） | 玩家日志里出现本机绝对路径 | `host`（L5） | 改相对路径 | 待补 |
+| `227/L8` `ClassDefiner` 抽象零消费者，两个 `define` 语义相反 | 抽象没落地，两个同名方法两种行为 | `host`（L5） | 收成一处 | 待补 |
+| `227/L18` + `227/L19` `org/apache/log4j/Logger` 缺 7 个方法、`@Mixin` 垫片缺 `priority()`/`remap()` | 语料零调用，但真玩家会撞 `NoSuchMethodError` | 垫片（L5） | 按上游补齐公开面（垫片公开面按上游保留，不按语料裁剪） | 待补 |
+| `227/L21` `MixinConfigs`/`Mod` 等注解默认值与上游逐项一致（已核，无缺陷，留档） | — | `net/minecraftforge`（L5） | 不再排活；改动该文件时仍按上游逐项核 | 已核不留债 |
+| `227/L23` `RegistrySiteScanner` 6 个 `FORGE_*` Kind 零消费 | 扫描结果没人读 | `net/minecraftforge/registries`（L5） | 接读者或删 | 待补 |
+| `227/L25` `EventKind#PLAYER_LEAVE`、`RegistryKind#CREATIVE_MODE_TAB` 等 7 个枚举常量零引用 | 枚举面像支持了，其实没接 | `adapt`（L2/L5） | 接或删 | 待补 |
+| `227/L1` 上传同意三态里「拒绝即终态」无写入点（`denyUpload` 零调用） | 玩家拒绝上传后状态没人写 | `convert`（L2） | 接通或删 | 待补 |
+| `227/L6` + `227/L7` `inject/LedgerCodes` 别名表不被对账；`LocalsCapture#PRINT`/`CAPTURE_FAILHARD` 零引用 | 别名与主表悄悄分叉；[test-only] 形态 | `inject`（L4） | 别名表进对账脚本；零引用成员判到「产品里谁消费」或删 | 待补 |
+| `227/L12` ~ `227/L15` `BootProgress.disposed()` 零消费、`UmIrSchemas.knownVersions()` 只被 javadoc 引用、`LoaderBootstraps` 是拒绝名单而非默认拒绝、`Checklist` javadoc 停在 v3 + 三处 `CONFIG_*` 标签未登记 | 观测面纸面存在；判据方向反了 | `boot` / `failure`（L6/L1） | 接或删；`LoaderBootstraps` 改默认拒绝 + 白名单；标签补登记 | 待补 |
+| `227/L28` `records/` 只有 39 个 json 覆盖 20 轮，与 AGENTS「每轮 monitoring-NNNN.json」不匹配（未验证是否另有归档） | 轮次记录不全，复盘缺证据 | 主 | 补归档或改 AGENTS 口径 | 待补·未复核 |
+
+### 台账维护约定
+
+1. **补完就改这一行**：状态写 `已补 <sha>`，并在同一行保留原缺口编号（编号是追溯用的，不许重排）。
+2. **改归属要写明理由**：一行从 L5 挪到 L2，必须写「为什么不是原来那条线的债」，否则下次还会被挪回来。
+3. **台账不许装能力红以外的赌**：「这个功能没做」可以进台账；「等某层改了我这条断言就绿」不进台账，那是已知红清单（本文上半部分）。
+4. **每轮收尾核对一次总数**：台账条目数 + 已知红清单条目数 必须等于「审计给出的总数 − 已补数」，对不上说明有缺口在传话里丢了。

@@ -89,7 +89,7 @@ public final class ModLoader {
      */
     public <T extends Event & IModBusEvent> void postEventWithWrapInModOrder(
             T event, BiConsumer<ModContainer, T> pre, BiConsumer<ModContainer, T> post) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ModLoader.postEventWithWrapInModOrder: 我们的总线不记录监听者的模组归属，无法在逐模组粒度包装 pre/post；"
                         + "事件类型 " + event.getClass().getName());
     }

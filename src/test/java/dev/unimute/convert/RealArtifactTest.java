@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import dev.unimute.corpus.RealCorpus;
 import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.failure.FailureKind;
 import dev.unimute.failure.LoadRefusal;
@@ -60,7 +61,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class RealArtifactTest {
 
-    private static final Path MODS_DIR = Path.of(System.getProperty("user.home"), ".capy", "work", "round4", "mods");
+
 
     private static final String SOURCE = "Modrinth 官方 CDN (https://cdn.modrinth.com/...), game_version 1.21.1, loader neoforge";
 
@@ -386,35 +387,37 @@ class RealArtifactTest {
 
     // ------------------------------------------------------------------ 夹具
 
-    /** 真实语料：目录与六个制品都在才运行；缺任一项就带着完整配方跳过。 */
-    /** 严格模式：语料缺失时失败而不是跳过（CI 应设置它，否则「真实制品端到端」会静默变成没跑）。 */
-    private static final boolean STRICT = "1".equals(System.getenv("UNIMUTE_REAL_MODS_STRICT"));
-
-    private static void requireCorpus(boolean present, java.util.function.Supplier<String> message) {
-        if (STRICT) {
-            assertTrue(present, message);
-        } else {
-            assumeTrue(present, message);
+    /**
+     * 1.21.1 NeoForge 语料：CI 本轮没有它，缺席时带痕迹跳过（{@code family=neoforge-real cases=2}——
+     * 本类 12 条用例里只有 2 条要真实制品，其余用合成夹具，一直在跑）。
+     *
+     * <p>此前这里靠 {@code ~/.capy/work/round4/mods} 与一个从未在 CI 里设过的
+     * {@code UNIMUTE_REAL_MODS_STRICT}：目录不存在 → 跳过，而注释自己写着「CI 应设置它」——
+     * 那个逃生舱从上线起没被用过一次（UNIM-204 G-1）。
+     */
+    private static Path requireCorpus1211() {
+        if (!RealCorpus.has1211()) {
+            RealCorpus.skipAbsent1211("neoforge-real", 2);
         }
+        return RealCorpus.corpus1211();
     }
 
     private static Map<String, Path> realArtifacts() throws IOException {
-        requireCorpus(
-                Files.isDirectory(MODS_DIR),
-                () -> "真实 NeoForge 制品目录不存在（UNIMUTE_REAL_MODS_STRICT=1 时这算失败）。目录：" + MODS_DIR.toAbsolutePath()
-                        + System.lineSeparator() + downloadRecipe());
+        Path corpus = requireCorpus1211();
         Map<String, Path> jars = new LinkedHashMap<>();
         List<String> missing = new ArrayList<>();
         for (String name : ARTIFACTS.keySet()) {
-            Path jar = MODS_DIR.resolve(name);
+            Path jar = corpus.resolve(name);
             if (Files.isRegularFile(jar)) {
                 jars.put(name, jar);
             } else {
                 missing.add(name);
             }
         }
-        requireCorpus(missing.isEmpty(), () -> "真实制品缺失（严格模式下算失败）：" + missing + System.lineSeparator()
-                + downloadRecipe());
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("真实制品缺失（语料目录已声明在场: " + corpus + "）：" + missing
+                    + System.lineSeparator() + downloadRecipe());
+        }
         for (Map.Entry<String, Path> jar : jars.entrySet()) {
             String actual = sha256(jar.getValue());
             assertEquals(
@@ -513,8 +516,10 @@ class RealArtifactTest {
     void fabricAndForgeArtifactsReachTheirOwnConclusions(@TempDir Path directory) throws IOException {
         Map<String, Path> jars = realArtifacts();
         Path host = hostJar(directory.resolve("host"));
-        requireCorpus(jars.containsKey(FERRITE_CORE) && jars.containsKey(FORGE_CONFIG_API_PORT),
-                () -> "缺少跨加载器样本；目录 " + MODS_DIR + "，下载配方见 docs/real-mod-corpus.md");
+        if (!(jars.containsKey(FERRITE_CORE) && jars.containsKey(FORGE_CONFIG_API_PORT))) {
+            throw new IllegalStateException("缺少跨加载器样本（" + FERRITE_CORE + " / " + FORGE_CONFIG_API_PORT
+                    + "）；下载配方见 docs/real-mod-corpus.md");
+        }
 
         LoaderPipeline.Verdict fabric = LoaderPipeline.loadAgainstHostJar(List.of(jars.get(FERRITE_CORE)), host);
         LoaderPipeline.Verdict forge = LoaderPipeline.loadAgainstHostJar(List.of(jars.get(FORGE_CONFIG_API_PORT)), host);

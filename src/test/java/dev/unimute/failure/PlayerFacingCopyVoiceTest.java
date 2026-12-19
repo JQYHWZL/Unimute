@@ -1,6 +1,7 @@
 package dev.unimute.failure;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,6 +43,12 @@ import org.junit.jupiter.api.Test;
  */
 class PlayerFacingCopyVoiceTest {
 
+    /** 台账族的 kind。它的说明在 detail 里，不在 zh_hint：界的另一侧是「我们与开发者读到的」。 */
+    private static final String LEDGER_KIND = "ledger";
+
+    /** 崩溃族的 kind：它的文案与归因都在 HostCodes 自己那张表里，不在 CodeLabels（那张表是拒绝码的文案面）。 */
+    private static final String CRASH_KIND = "crash";
+
     /** 玩家可见文案里不许出现的第一人称。判据是词，不是「我」字——「你会看到」这类第二人称是正常的。 */
     private static final List<String> FIRST_PERSON = List.of("我们", "我方", "咱们", "本宿主");
 
@@ -82,6 +89,14 @@ class PlayerFacingCopyVoiceTest {
         assertTrue(entries.isArray() && entries.size() >= MIN_LABELS, "码表条目数异常：" + entries.size());
         Map<String, String> hints = new LinkedHashMap<>();
         for (JsonNode entry : entries) {
+            if (LEDGER_KIND.equals(entry.path("kind").asText())) {
+                // 台账码的说明在 detail 里，不在 zh_hint：那个字段是「玩家读到的那句话」，
+                // 台账写的是「目标成员命中多条，无法判定落点」这类开发者措辞。缺席必须被点名，
+                // 不能让 asText() 读成空串后「扫了但什么也没扫到」。
+                assertFalse(entry.path("detail").asText().isBlank(), "台账条目必须有 detail：" + entry);
+                continue;
+            }
+            assertFalse(entry.path("zh_hint").asText().isBlank(), "标签族条目必须有 zh_hint：" + entry);
             hints.put(entry.path("code").asText(), entry.path("zh_hint").asText());
         }
         requireThirdPerson(hints);
@@ -108,18 +123,77 @@ class PlayerFacingCopyVoiceTest {
         }
         Map<String, String> drift = new LinkedHashMap<>();
         java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        java.util.Set<String> ledgerSeen = new java.util.LinkedHashSet<>();
+        java.util.Set<String> crashSeen = new java.util.LinkedHashSet<>();
         for (JsonNode entry : entries) {
             String code = entry.path("code").asText();
             seen.add(code);
+            if (CRASH_KIND.equals(entry.path("kind").asText())) {
+                // 崩溃码的来源是 HostCodes：玩家那句进 zh_hint、归因进 detail，两处都逐字对回那张表。
+                crashSeen.add(code);
+                expect(drift, code, "zh_hint", entry.path("zh_hint").asText(),
+                        dev.unimute.failure.HostCodes.describe(code).orElseThrow(() -> new AssertionError(
+                                "崩溃码没有玩家文案：" + code)));
+                expect(drift, code, "detail", entry.path("detail").asText(),
+                        dev.unimute.failure.HostCodes.attribution(code).orElseThrow(() -> new AssertionError(
+                                "崩溃码没有归因：" + code)));
+                expect(drift, code, "kind", entry.path("kind").asText(), CRASH_KIND);
+                continue;
+            }
+            if (LEDGER_KIND.equals(entry.path("kind").asText())) {
+                // 台账族没有标签（CodeLabels 里查不到它，这是刻意的：台账码不是玩家文案）。
+                // 它的唯一来源是 LedgerCodes#describe，字段是 detail。
+                ledgerSeen.add(code);
+                expect(drift, code, "detail", entry.path("detail").asText(),
+                        LedgerCodes.describe(code).orElseThrow(() -> new AssertionError(
+                                "台账码没有说明文案：" + code)));
+                expect(drift, code, "kind", entry.path("kind").asText(), LEDGER_KIND);
+                continue;
+            }
             CodeLabels.Label label = CodeLabels.require(code);
             expect(drift, code, "kind", entry.path("kind").asText(), gapCodes.contains(code) ? "gap" : "refusal");
-            expect(drift, code, "category", entry.path("category").asText(), label.owner().name());
+            // 归属那一栏是 Optional：产物里只在**有归属**时才写 category/clause（RefusalCodesExport 的
+            // writer 就是这么分支的），按定义算不出的那几条这两个键根本不存在——asText() 给空串。
+            // 所以这里比的是「产物该长什么样」，不是「折出来的名字」。
+            expect(drift, code, "category", entry.path("category").asText(),
+                    label.owner().map(CodeLabels.Owner::name).orElse(""));
+            // clause 与 category 是两列：无归属的码（按定义算不出归属）仍然带契约条款，
+            // 所以这里不比「有没有归属」，直接比表里的条款原文。
             expect(drift, code, "clause", entry.path("clause").asText(), label.clause());
             expect(drift, code, "zh_hint", entry.path("zh_hint").asText(), label.player());
         }
         assertTrue(drift.isEmpty(), "码表字段与它的来源不一致（码.字段=产物值→来源值）：" + drift);
-        assertEquals(new java.util.TreeSet<>(CodeLabels.all()), new java.util.TreeSet<>(seen),
-                "码的集合必须与 CodeLabels 全量一致：多一条是表外造词，少一条是漏渲染");
+        // 分区不在这里反推：直接问产品那一个判据（{@code kindOf}）。「台账集合 = 台账码 − 标签码」
+        // 那种反推是第二份判据，两边一旦分叉就互相告状——这个项目已经吃过这个形态的亏。
+        java.util.Set<String> expectedLedger = new java.util.TreeSet<>();
+        java.util.Set<String> expectedLabelled = new java.util.TreeSet<>();
+        for (String code : seen) {
+            String kind = dev.unimute.contract.RefusalCodesExport.kindOf(code);
+            if (CRASH_KIND.equals(kind)) {
+                continue;
+            }
+            if (LEDGER_KIND.equals(kind)) {
+                expectedLedger.add(code);
+            } else {
+                expectedLabelled.add(code);
+            }
+        }
+        // 导出面实际落进标签族的那些码 = 全集 − 台账族 − 崩溃族（后者各自有自己的来源表）。
+        java.util.Set<String> seenLabelled = new java.util.TreeSet<>(seen);
+        seenLabelled.removeAll(ledgerSeen);
+        seenLabelled.removeAll(crashSeen);
+        assertEquals(expectedLedger, new java.util.TreeSet<>(ledgerSeen),
+                "台账族的划分必须与产品分区判据一致（重叠码按标签族导出，不在这里重复出现）");
+        assertEquals(expectedLabelled, new java.util.TreeSet<>(seenLabelled),
+                "标签族的划分必须与产品分区判据一致");
+        // 重叠码（标签表 ∩ 台账表）只许出现一条记录：导出面一条，不是两条。
+        java.util.Map<String, Integer> occurrences = new java.util.LinkedHashMap<>();
+        for (JsonNode entry : entries) {
+            occurrences.merge(entry.path("code").asText(), 1, Integer::sum);
+        }
+        java.util.List<String> duplicated = occurrences.entrySet().stream()
+                .filter(e -> e.getValue() > 1).map(java.util.Map.Entry::getKey).toList();
+        assertTrue(duplicated.isEmpty(), "这些码在导出面出现了不止一条记录：" + duplicated);
     }
 
     private static void expect(Map<String, String> drift, String code, String field, String actual, String expected) {
@@ -182,13 +256,18 @@ class PlayerFacingCopyVoiceTest {
         CodeLabels.Label label = CodeLabels.require(Refusals.TARGET_VERSION_MISMATCH);
         String evidence = "制品写 \"[1.21,1.22)\"，我们答 1.20.1；查过 fabric.mod.json#/depends/minecraft";
 
+        // `format` 要 attribution：归属只由产出点按证据算，本表的 owner 只做交叉校验。
+        // 「制品声明了别的 MC 版本」的证据形态是 SingleModArtifact（能定位到这一件制品内部），
+        // 与 TARGET_VERSION_MISMATCH 登记的 MOD_DEFECT 一致——不一致的话 require 会当场抛。
         String rendered = RefusalLine.format(new RefusalLine.Record(
                 "REFUSED examplemod-1.21.0.jar",
                 Refusals.TARGET_VERSION_MISMATCH,
                 label.clause(),
                 "examplemod",
                 evidence,
-                label.fix()));
+                label.fix()),
+                new Attribution.SingleModArtifact("examplemod", "forge-1.21.0",
+                        java.util.List.of("META-INF/mods.toml#dependencies.minecraftVersion")));
 
         assertTrue(rendered.contains(evidence), "证据段必须原样保留，不许被文案闸门改写：" + rendered);
         assertTrue(

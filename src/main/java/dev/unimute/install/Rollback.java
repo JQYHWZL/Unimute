@@ -86,7 +86,7 @@ final class Rollback {
         for (String relative : ledger.created()) {
             if (Files.exists(root.resolve(relative))) {
                 throw new InstallRefusal(InstallCodes.INSTALL_ROLLBACK_MISMATCH,
-                        "我们创建的文件还在：" + relative);
+                        "加载器创建的文件还在：" + relative);
             }
         }
         try {

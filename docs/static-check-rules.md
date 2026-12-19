@@ -8,7 +8,7 @@
 | 规则 | 含义 | 对应条款 | 违规样本 |
 | --- | --- | --- | --- |
 | `SC001` | catch 块为空：异常被完全吞掉 | CLS-002 | `src/test/resources/staticcheck/violations/Violations.java` |
-| `SC002` | catch 块既不抛出也不生成拒绝记录（仅记录日志或仅兜底） | CLS-002 | 同上 |
+| `SC002` | catch 块既不抛出也不生成拒绝记录（仅记录日志或仅兜底）；**以 `.recordGap` 结尾的被调用表达式算已记账**（全限定 `X.Y.recordGap(...)` 与裸名 `recordGap(...)` 同形） | CLS-002 | 同上、`src/test/resources/staticcheck/sc002/SilentCatch.java` |
 | `SC003` | null 守卫分支静默退出或返回默认值 | CLS-003 | 同上 |
 | `SC004` | catch 块内以默认值兜底返回 | CLS-003 | 同上 |
 | `SC005` | `Objects.isNull(...)` / `Objects.nonNull(...)` 守卫分支静默退出或返回默认值 | CLS-003 | `src/test/resources/staticcheck/gap/GapViolations.java` |
@@ -16,6 +16,7 @@
 | `SC007` | sealed 结果类型的失败分支未消费（default 不抛、叶子覆盖不全、case 空体或仅 break、混合形态下失败分支被兜底常量顶替） | CLS-015 | `src/test/resources/staticcheck/gap/SealedViolations.java`、`SealedNestedLeafGaps.java`、`SealedMixedFallback.java` |
 | `SC008` | 同一个「记码 + 印一行」的失败汇出现第二个名字（别名就是第二个入口，重写时必然分叉） | `CLS-002` | `src/test/java/dev/unimute/check/StaticCheckSecondSinkNameTest.java` |
 | `SC009` | 已登记的诊断码在 `HostCodes` 之外还有第二份同值字面量定义：`static final String X = "已登记码值"` 的任何副本都报，两处定义迟早分出两个字面值，按码聚合的报表对不上 | `CLS-030` | `src/test/java/dev/unimute/check/HostCodeDuplicateConstantTest.java` |
+| `SC010` | 本包裸名引用了另一个包的类：**本包存在同名类型且本文件确实 import 了另一个包的同名类型** 才报（import 被同包类静默盖住）；有 import 但本包无同名 / 写全限定名 / 垫片包一律不判 | `CLS-002` | `src/test/resources/staticcheck/sc010/violating/BareUse.java` |
 
 第一轮声明的两个缺口里，`Objects.isNull/nonNull` 与 `Optional` 空值守卫在第二轮补上（SC005 / SC006），
 各自的命中样本、合规样本与范围边界样本都在 `src/test/resources/staticcheck/gap/` 下，由

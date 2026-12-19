@@ -71,7 +71,7 @@ class HostClassAliasTest {
                     () -> loader.loadClass("net.minecraft.Client"),
                     "答不了也要拒，并且理由必须是「我们答不了」");
             String message = refused.getMessage();
-            assertTrue(message.contains("我们答不了"), "未覆盖不等于不存在: " + message);
+            assertTrue(message.contains("加载器答不了"), "未覆盖不等于不存在: " + message);
             assertTrue(message.contains("索引没覆盖这个命名空间"), "要把答不了的原因原样带出来: " + message);
         }
     }

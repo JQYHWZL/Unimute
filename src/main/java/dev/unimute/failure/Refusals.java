@@ -683,6 +683,19 @@ public final class Refusals {
     public static final String ARTIFACT_COMPRESSION_RATIO_EXCEEDED = "ARTIFACT_COMPRESSION_RATIO_EXCEEDED";
 
     /**
+     * 装载过程中堆内存不够用（{@code OutOfMemoryError}）。
+     *
+     * <p><b>什么情况才算命中</b>：进程在装载（含建宿主索引）过程中抛 {@code OutOfMemoryError: Java heap space}。
+     *
+     * <p><b>归 {@code LOADER_DEFECT}，不许归模组</b>：它是本加载器对内存的需求与当前堆上限不匹配，
+     * 不是制品违反任何规范——同一件模组在 {@code -Xmx512m} 下能过（实测，见下），在 {@code -Xmx64m} 下过不去。
+     * 此前这一形态被贴成 {@code [INTERNAL_DEFECT]}「加载器自身崩溃」（健壮性场景 {@code env-heap-64m} /
+     * {@code env-heap-16m}），玩家读到的是加载器坏了，实际要做的是把 {@code -Xmx} 调大。
+     * detail 必须给出「本次需要约 X」与「当前堆上限 Y」两个数字，数字来源要能说出来。
+     */
+    public static final String LOADER_OUT_OF_MEMORY = "LOADER_OUT_OF_MEMORY";
+
+    /**
      * 内嵌 jar 的展开层数超过本加载器的限额。
      *
      * <p><b>什么情况才算命中</b>：嵌套展开深度大于 MAX_NESTED_DEPTH（5 层）。
@@ -903,11 +916,73 @@ public final class Refusals {
      * `MIXIN_WILDCARD_NOT_EXPANDED` 各撞过一次）。现在清单由常量本身生成，用例只认这一个来源：
      * **同一个事实只许有一份声明**。
      */
+
+    // ---------------------------------------------------------------- 第六批：模组冲突 / 模组用法错（H11 / UNIM-228）
+    //
+    // 这一批是 `net/minecraftforge/**` 垫片在登记期撞到的冲突与用法错。按「冲突类一律不降级」的口径：
+    // 显式拒绝 + 停 + 显示，不替玩家挑一个。归因：11 条 MOD_CONFLICT、3 条 MOD_DEFECT。
+
+    /** 同一个 KeyMapping 实例被登记两次：两处互相顶掉，所以我们停下而不是替玩家选一个。 归因 {@code MOD_CONFLICT}。 */
+    public static final String CLIENT_KEYMAPPING_DUPLICATE = "CLIENT_KEYMAPPING_DUPLICATE";
+
+    /** 同一个模型层 id 出现两份定义：后到的不覆盖先到的，停下让玩家看见冲突。 归因 {@code MOD_CONFLICT}。 */
+    public static final String CLIENT_LAYER_DEFINITION_DUPLICATE = "CLIENT_LAYER_DEFINITION_DUPLICATE";
+
+    /** 同名 HUD 叠加层登记两次：界面上只会留下一个，我们停下而不是静默丢一个。 归因 {@code MOD_CONFLICT}。 */
+    public static final String CLIENT_OVERLAY_DUPLICATE = "CLIENT_OVERLAY_DUPLICATE";
+
+    /** 同一种粒子类型两个提供者：谁生效取决于顺序，所以我们停下。 归因 {@code MOD_CONFLICT}。 */
+    public static final String CLIENT_PARTICLE_PROVIDER_DUPLICATE = "CLIENT_PARTICLE_PROVIDER_DUPLICATE";
+
+    /** 同一实体类型两个渲染器：原版只会用一个，我们停下而不是替玩家挑。 归因 {@code MOD_CONFLICT}。 */
+    public static final String CLIENT_RENDERER_DUPLICATE = "CLIENT_RENDERER_DUPLICATE";
+
+    /** 同一提示框组件类型两个工厂：两处互相顶掉，停下让冲突显形。 归因 {@code MOD_CONFLICT}。 */
+    public static final String CLIENT_TOOLTIP_FACTORY_DUPLICATE = "CLIENT_TOOLTIP_FACTORY_DUPLICATE";
+
+    /** 同一个配置文件名被两处登记：谁生效取决于顺序，且能改坏对方的配置，所以必须停下。 归因 {@code MOD_CONFLICT}。 */
+    public static final String CONFIG_FILE_CONFLICT = "CONFIG_FILE_CONFLICT";
+
+    /** 命令根节点重复登记：两处都想拥有同一个名字的子树。 归因 {@code MOD_CONFLICT}。 */
+    public static final String FORGE_COMMAND_ALREADY_REGISTERED = "FORGE_COMMAND_ALREADY_REGISTERED";
+
+    /** 同名网络通道重复登记：两个模组的包会走同一条通道，谁都不知道对面是谁。 归因 {@code MOD_CONFLICT}。 */
+    public static final String NETWORK_CHANNEL_DUPLICATE = "NETWORK_CHANNEL_DUPLICATE";
+
+    /** 同一通道同一编号两条消息：反序列化必然把一条解成另一条。 归因 {@code MOD_CONFLICT}。 */
+    public static final String NETWORK_MESSAGE_INDEX_DUPLICATE = "NETWORK_MESSAGE_INDEX_DUPLICATE";
+
+    /** 同一消息类型两个编号：两处声明互相覆盖，收包侧对不上。 归因 {@code MOD_CONFLICT}。 */
+    public static final String NETWORK_MESSAGE_TYPE_DUPLICATE = "NETWORK_MESSAGE_TYPE_DUPLICATE";
+
+    /** ChannelBuilder 链没走完就调了构建：模组把必填步骤漏了。 归因 {@code MOD_DEFECT}。 */
+    public static final String NETWORK_BUILDER_INCOMPLETE = "NETWORK_BUILDER_INCOMPLETE";
+
+    /** 消息编号为负：上游也拒，属模组用法错。 归因 {@code MOD_DEFECT}。 */
+    public static final String NETWORK_MESSAGE_INDEX_INVALID = "NETWORK_MESSAGE_INDEX_INVALID";
+
+    /** 注册完成前使用刷怪蛋：类型 Supplier 此刻还返回空。 归因 {@code MOD_DEFECT}。 */
+    public static final String SPAWN_EGG_TYPE_UNAVAILABLE = "SPAWN_EGG_TYPE_UNAVAILABLE";
+
     public static java.util.Set<String> declaredCodes() {
         return DECLARED_CODES;
     }
 
     private static final java.util.Set<String> DECLARED_CODES = java.util.Set.of(
+            CLIENT_KEYMAPPING_DUPLICATE,
+            CLIENT_LAYER_DEFINITION_DUPLICATE,
+            CLIENT_OVERLAY_DUPLICATE,
+            CLIENT_PARTICLE_PROVIDER_DUPLICATE,
+            CLIENT_RENDERER_DUPLICATE,
+            CLIENT_TOOLTIP_FACTORY_DUPLICATE,
+            CONFIG_FILE_CONFLICT,
+            FORGE_COMMAND_ALREADY_REGISTERED,
+            NETWORK_CHANNEL_DUPLICATE,
+            NETWORK_MESSAGE_INDEX_DUPLICATE,
+            NETWORK_MESSAGE_TYPE_DUPLICATE,
+            NETWORK_BUILDER_INCOMPLETE,
+            NETWORK_MESSAGE_INDEX_INVALID,
+            SPAWN_EGG_TYPE_UNAVAILABLE,
             VERSION_IDENTITY_ABSENT,
             MEMBER_NAMESPACE_DECLARATION_ABSENT,
             MEMBER_NAMESPACE_REFERENCE_STALE,
@@ -956,6 +1031,7 @@ public final class Refusals {
             ENTRYPOINT_NOT_REACHED,
             TARGET_VERSION_MISMATCH,
             ARTIFACT_ENTRY_COUNT_EXCEEDED,
+            LOADER_OUT_OF_MEMORY,
             ARTIFACT_ENTRY_TOO_LARGE,
             ARTIFACT_ARCHIVE_LIMIT_EXCEEDED,
             ARTIFACT_COMPRESSION_RATIO_EXCEEDED,
@@ -1050,7 +1126,7 @@ public final class Refusals {
             java.util.Optional<String> counterpart = AttributionTable.counterpartOf(code);
             if (counterpart.isPresent()) {
                 String degraded = detail + "；degraded-from=" + code + " " + view.describe()
-                        + "（视野不全时这一条只能记我们没证，不许记模组有罪）";
+                        + "（视野不全时这一条只能记加载器没证，不许记模组有罪）";
                 return capabilityGapUngated(
                         component, invariant, clause, counterpart.get(), subject, degraded, false);
             }

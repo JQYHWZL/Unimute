@@ -42,25 +42,25 @@ public class InjectionPointData {
 
     /** 未实现：见类注释。 */
     public String getId() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 InjectionPointData#getId："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 InjectionPointData#getId："
                 + "注解取值解析属注入引擎（dev.unimute.inject/**）");
     }
 
     /** 未实现：见类注释。 */
     public int getOrdinal() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 InjectionPointData#getOrdinal："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 InjectionPointData#getOrdinal："
                 + "注解取值解析属注入引擎（dev.unimute.inject/**）");
     }
 
     /** 未实现：见类注释。 */
     public String get(String key, String defaultValue) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 InjectionPointData#get(String, String)："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 InjectionPointData#get(String, String)："
                 + "注解取值解析属注入引擎（dev.unimute.inject/**）");
     }
 
     /** 未实现：见类注释。 */
     public boolean get(String key, boolean defaultValue) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 InjectionPointData#get(String, boolean)："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 InjectionPointData#get(String, boolean)："
                 + "注解取值解析属注入引擎（dev.unimute.inject/**）");
     }
 

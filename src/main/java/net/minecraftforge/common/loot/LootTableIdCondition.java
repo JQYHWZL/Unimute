@@ -1,5 +1,6 @@
 package net.minecraftforge.common.loot;
 
+import dev.unimute.failure.HostCodes;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSerializationContext;
@@ -80,7 +81,7 @@ public class LootTableIdCondition implements class_5341 {
             return (class_2960) QUERIED_LOOT_TABLE_ID.invoke(context);
         } catch (Throwable failure) {
             throw new IllegalStateException(
-                    "SHIM_PATCH_MEMBER_INVOKE: class_47#getQueriedLootTableId() 取用失败", failure);
+                    HostCodes.SHIM_PATCH_MEMBER_INVOKE + ": class_47#getQueriedLootTableId() 取用失败", failure);
         }
     }
 

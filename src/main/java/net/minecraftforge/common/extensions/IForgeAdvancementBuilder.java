@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import java.util.function.Consumer;
 import net.minecraft.class_161;
 import net.minecraft.class_2960;
@@ -40,7 +41,7 @@ public interface IForgeAdvancementBuilder {
      */
     default class_161 save(Consumer<class_161> saver, class_2960 id, ExistingFileHelper fileHelper) {
         throw new UnsupportedOperationException(
-                "ADVANCEMENT_BUILDER_SAVE_UNSUPPORTED: IForgeAdvancementBuilder#save —— 上游把产出的成就交给 saver"
+                HostCodes.ADVANCEMENT_BUILDER_SAVE_UNSUPPORTED + ": IForgeAdvancementBuilder#save —— 上游把产出的成就交给 saver"
                         + "（id=" + id + "），本宿主不运行数据生成、没有接收方；占位父成就与假成功都会让调用方以为写成了");
     }
 }

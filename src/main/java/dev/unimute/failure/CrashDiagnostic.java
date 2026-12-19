@@ -72,7 +72,7 @@ public record CrashDiagnostic(String code, String artifacts, List<String> frames
 
     /** 一行诊断：{@code ERROR 加载器崩了 [INTERNAL_DEFECT] 制品=… 首帧=… 原因=…}。 */
     public String line() {
-        return "ERROR 加载器自身崩溃（既不是通过也不是拒绝，归我方）: ["
+        return "ERROR 加载器自身崩溃（既不是通过也不是拒绝，归加载器侧）: ["
                 + code + "] 制品=" + artifacts
                 + " 崩在=" + String.join(" <- ", frames)
                 + " 原因=" + detail;

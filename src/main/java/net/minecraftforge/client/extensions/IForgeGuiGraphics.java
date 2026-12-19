@@ -1,5 +1,6 @@
 package net.minecraftforge.client.extensions;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraft.class_2960;
 
 /**
@@ -91,7 +92,7 @@ public interface IForgeGuiGraphics {
 
     private static UnsupportedOperationException unimplemented(String member) {
         return new UnsupportedOperationException(
-                "CLIENT_HUD_UNIMPLEMENTED: IForgeGuiGraphics#" + member
+                HostCodes.CLIENT_HUD_UNIMPLEMENTED + ": IForgeGuiGraphics#" + member
                         + " —— 上游是十几个 GuiGraphics blit 调用拼出的九宫格/内切绘制；本宿主没有绘制上下文"
                         + "（见本接口的类注释）");
     }

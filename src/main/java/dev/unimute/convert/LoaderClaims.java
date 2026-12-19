@@ -100,6 +100,9 @@ public final class LoaderClaims {
     private static final String METADATA_SPEC =
             "fabric.mod.json、META-INF/neoforge.mods.toml 与 META-INF/mods.toml（按证据级判定）";
 
+    /** 类字节坏时的依据：JVM 类文件格式，不是那三份描述符——证据在代码面。 */
+    private static final String CLASS_FILE_SPEC = "JVM 类文件格式（JVMS §4.1 class 结构）";
+
     /** 没有交互能力时的问号（命令行/服务器）：不弹、不阻塞，直接按固定序）。 */
     private static final Prompt.LoaderAsker NO_ASKER = prompt -> Optional.empty();
 
@@ -447,6 +450,17 @@ public final class LoaderClaims {
                             unreadable.getMessage() + "；这是制品侧的问题（描述符写坏或被截断），不是加载器判不了",
                             new Attribution.SingleModArtifact(
                                     jar.fileName(), METADATA_SPEC, List.of(unreadable.descriptor)))));
+        } catch (CorruptClassBytesException corrupt) {
+            // 同一条 guard 的第二档：类字节坏也是「制品侧的问题」，但证据在代码面不在元数据面，
+            // 所以用自己的码与自己的句子，而不是塞进描述符那一条。
+            return new CorruptClassBytes(corrupt.entry, corrupt.getMessage(),
+                    Refusals.refuse(new FailureClassifier.Draft(
+                            Refusals.MOD_ARCHIVE_UNREADABLE,
+                            jar.fileName(),
+                            "CLS-006",
+                            corrupt.getMessage() + "；这条类字节读不动，整件不装载，也不跳过它继续判格式",
+                            new Attribution.SingleModArtifact(
+                                    jar.fileName(), CLASS_FILE_SPEC, List.of(corrupt.entry)))));
         }
     }
 
@@ -539,6 +553,9 @@ public final class LoaderClaims {
         }
         if (selection instanceof Unreadable unreadable) {
             return Optional.of(unreadable.refusal());
+        }
+        if (selection instanceof CorruptClassBytes corrupt) {
+            return Optional.of(corrupt.refusal());
         }
         if (selection instanceof Unsubstantiated unsubstantiated) {
             return Optional.of(Refusals.refuse(new FailureClassifier.Draft(
@@ -941,7 +958,7 @@ public final class LoaderClaims {
                     + " id=" + claim.declaredId()
                     + " key=accessWidener value=" + claim.declaredAccessWidener()
                     + " reason=这份描述符没被选型采用（见 notLoaded），它声明的放宽文件因此没有进入转换；"
-                    + "我们按选型语义不擅自应用另一份描述符的声明，但这条声明不能只留一句 notLoaded");
+                    + "加载器按选型语义不擅自应用另一份描述符的声明，但这条声明不能只留一句 notLoaded");
         }
         return lines;
     }
@@ -1500,7 +1517,19 @@ public final class LoaderClaims {
         return Optional.empty();
     }
 
-    /** 制品里带指定注解的类级注解的类（内部名，已排序）。 */
+    /**
+     * 制品里带指定注解的类级注解的类（内部名，已排序）。
+     *
+     * <p><b>坏类字节不冒泡成加载器崩溃</b>：这是装载面唯一会逐条读制品 class 字节的判定入口，一条被截断 /
+     * 二次打包弄坏的 {@code .class} 会让 ASM 在 {@code new ClassReader} 或 {@code accept} 里抛
+     * {@code ArrayIndexOutOfBoundsException}。那属于「畸形模组输入」，威胁模型要求显式拒绝 + 有码 + 不崩，
+     * 所以这里折成 {@link CorruptClassBytesException}，由 {@link #select} 统一转成
+     * {@code MOD_ARCHIVE_UNREADABLE} 拒绝记录——与诊断面（{@code HostClassIndex#indexClass}）同一个口径：
+     * 那里坏类字节中止建索引，这里坏类字节中止判格式，两处都指名条目。
+     *
+     * <p>不跳过坏的那条继续扫：跳过会让格式判定建立在一份我们明知不完整的字节上，
+     * 结论指向的可能是错的格式，而玩家拿到的判决里一个字都看不出这件事。
+     */
     private static Set<String> annotatedClasses(SourceJar jar, String annotation) throws IOException {
         Set<String> annotated = new LinkedHashSet<>();
         for (String entry : new TreeSet<>(jar.entryNames())) {
@@ -1508,19 +1537,24 @@ public final class LoaderClaims {
                 continue;
             }
             boolean[] found = {false};
-            new ClassReader(jar.requireEntry(entry))
-                    .accept(
-                            new ClassVisitor(Opcodes.ASM9) {
-                                @Override
-                                public org.objectweb.asm.AnnotationVisitor visitAnnotation(
-                                        String descriptor, boolean visible) {
-                                    if (annotation.equals(descriptor)) {
-                                        found[0] = true;
+            byte[] bytes = jar.requireEntry(entry);
+            try {
+                new ClassReader(bytes)
+                        .accept(
+                                new ClassVisitor(Opcodes.ASM9) {
+                                    @Override
+                                    public org.objectweb.asm.AnnotationVisitor visitAnnotation(
+                                            String descriptor, boolean visible) {
+                                        if (annotation.equals(descriptor)) {
+                                            found[0] = true;
+                                        }
+                                        return null;
                                     }
-                                    return null;
-                                }
-                            },
-                            ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                                },
+                                ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            } catch (RuntimeException malformed) {
+                throw new CorruptClassBytesException(entry, bytes.length, malformed);
+            }
             if (found[0]) {
                 annotated.add(entry);
             }
@@ -1611,6 +1645,45 @@ public final class LoaderClaims {
     }
 
     /**
+     * 制品里一条 {@code .class} 的字节不可解析（截断 / 坏块 / 二次打包）：归
+     * {@code MOD_ARCHIVE_UNREADABLE}（模组缺陷），不许冒到顶层变成「加载器自身崩溃」。
+     *
+     * <p>与 {@link UnreadableDescriptorException} 平级但不同码：那条说的是描述符写坏（元数据面），
+     * 这条说的是类字节坏（代码面）。两者都归模组，但证据不同——玩家要按不同的话行动
+     * （一条改元数据、一条重下压缩包），合成一个码会把两种处置混成一条。
+     */
+    static final class CorruptClassBytesException extends IOException {
+        private static final long serialVersionUID = 1L;
+
+        /** JVMS §4.1 的最小类文件头：魔数 4 + 次/主版本 4 + 常量池计数 2。 */
+        private static final int CLASS_HEADER_BYTES = 10;
+
+        final String entry;
+
+        CorruptClassBytesException(String entry, int byteLength, RuntimeException cause) {
+            super(detailOf(entry, byteLength, cause), cause);
+            this.entry = entry;
+        }
+
+        /**
+         * 人话 + 可核对的位置：条目名与字节数是事实，不是从异常消息里抄来的。
+         *
+         * <p>够短的条目连类文件头都没写完，那就不必看 ASM 说了什么——「首个缺字节就在第 N 字节」是算出来的；
+         * 其余情形只写「ASM 读到越界」，效果原文留在诊断输出里（{@code LoadRefusal} 本来也会把 JVM 的
+         * {@code index N out of bounds for length M} 换掉，抄进理由只会变成一句占位符）。
+         */
+        private static String detailOf(String entry, int byteLength, RuntimeException cause) {
+            String head = "条目 " + entry + "（" + byteLength + " 字节）不是可解析的 class 字节";
+            if (byteLength < CLASS_HEADER_BYTES) {
+                return head + "：连类文件头（魔数 + 版本 + 常量池计数共 " + CLASS_HEADER_BYTES
+                        + " 字节）都没写完，第 " + byteLength + " 字节处就结束了，这是截断/下载不完整的形态";
+            }
+            return head + "：" + cause.getClass().getSimpleName()
+                    + "，ASM 在读常量池或属性时越界（效果原文见诊断输出）";
+        }
+    }
+
+    /**
      * 描述符读不动：Ambigous/Unsubstantiated 之外的第三种「判不了」，但它有明确归属（模组缺陷），
      * 所以不复用那两条——那两条的码分别是「两份不同 modId 的声明」与「有描述符但没有代码实质化」。
      */
@@ -1626,6 +1699,26 @@ public final class LoaderClaims {
         public List<String> notes() {
             return List.of("METADATA_UNREADABLE format=" + format.label() + " descriptor=" + descriptor
                     + " detail=" + detail);
+        }
+    }
+
+    /**
+     * 制品里的类字节坏到解析不了：判格式这一步就停下，整件按 {@code MOD_ARCHIVE_UNREADABLE} 拒绝。
+     *
+     * <p>为什么不是 {@link Unreadable}：那条的字段是「哪一份描述符、什么格式」，这条手里只有「哪一条类、
+     * 多少字节」。把类条目塞进 {@code descriptor} 字段会让 {@code METADATA_UNREADABLE} 那一行印出
+     * 「描述符 = snownee/jade/Internals.class」，读的人会去找一份并不存在的元数据。
+     */
+    public record CorruptClassBytes(String entry, String detail, LoadRefusal refusal) implements Selection {
+
+        @Override
+        public List<Claim> claims() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> notes() {
+            return List.of("CLASS_BYTES_UNREADABLE entry=" + entry + " detail=" + detail);
         }
     }
 

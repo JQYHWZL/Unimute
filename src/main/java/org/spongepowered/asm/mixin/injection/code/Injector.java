@@ -26,15 +26,15 @@ import org.spongepowered.asm.mixin.injection.struct.Target;
 public abstract class Injector {
 
     /** 上游: 这条注入器所属的注入信息。 */
-    protected final InjectionInfo info;
+    protected InjectionInfo info;
 
     /** 上游: 本次写入的目标方法。 */
     protected Target target;
 
     /** 上游: 注入器作为处理器的方法节点。 */
-    protected MethodNode methodNode;
+    protected final MethodNode methodNode;
 
-    protected Injector(InjectionInfo info, String methodName) {
+    public Injector(InjectionInfo info, String methodName) {
         this.info = info;
         throw unimplemented("Injector(InjectionInfo, String)",
                 "注入器构造要解析处理器方法并建立写入上下文");
@@ -83,12 +83,12 @@ public abstract class Injector {
     protected static class InjectorData {
 
         /** 上游: 要捕获的目标形参个数。 */
-        protected int captureTargetArgs = 0;
+        public int captureTargetArgs = 0;
 
         /** 上游: 返回值是否按处理器签名强转。 */
-        protected boolean coerceReturnType = false;
+        public boolean coerceReturnType = false;
 
-        protected InjectorData(Target target, String returnType) {
+        public InjectorData(Target target, String returnType) {
             if (target != null) {
                 Type type = returnType == null ? null : Type.getType(returnType);
                 this.coerceReturnType = type != null && !"V".equals(type.getDescriptor());

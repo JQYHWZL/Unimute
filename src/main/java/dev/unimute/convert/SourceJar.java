@@ -648,17 +648,67 @@ public final class SourceJar {
         return sha1;
     }
 
+    /**
+     * 这个视图里有没有这个条目——**包括嵌套 jar 里的条目**。
+     *
+     * <p>判据分两步：先试精确条目（本层中央目录里的那条），再试「任一层嵌套 + 内层」的组合。
+     * 此前只有第一步，而嵌套内容在条目表里带 {@code <nested>!/} 前缀，于是「制品里有没有这个条目」
+     * 对嵌套内容**从上线起永远答 false**：{@code fabric-api} 一个制品就有 53 个嵌套模块，
+     * 按这条判据会被整批误判成「我们没找到」。这种错法最贵的地方是它看起来是制品的问题。
+     *
+     * <p>第二步用后缀匹配而不是子串：{@code endsWith("!/" + entry)} 只接受「某一层嵌套之下恰好是这个条目」，
+     * 不会把 {@code a!/b/Foo.class} 当成 {@code Foo.class}（那是另一个条目）。
+     *
+     * @param entry 相对当前视图的条目名，如 {@code com/example/Foo.class}
+     */
     public boolean has(String entry) {
-        return entries.containsKey(base + entry);
+        // 空/空白不是「制品里没有这个条目」，而是「调用方给了一个查不了的名字」。用 Optional 表达这种缺席，
+        // 而不是一个返回默认值的早退分支：分支写法会把「查不了」与「查到了没有」压成同一个 false。
+        return java.util.Optional.ofNullable(entry)
+                .filter(name -> !name.isBlank())
+                .map(this::present)
+                .orElse(false);
     }
 
-    /** 缺失即抛出：调用方必须把它转成拒绝记录，不能当成“空内容”。 */
-    public byte[] requireEntry(String entry) {
-        byte[] bytes = entries.get(base + entry);
-        if (bytes == null) {
-            throw new NoSuchElementException("制品 " + fileName + " 缺少条目: " + entry);
+    /** {@link #has(String)} 的实体：名字已确认非空，只看制品里有没有。 */
+    private boolean present(String entry) {
+        return find(entry).isPresent();
+    }
+
+    /**
+     * 唯一条目查找：<b>{@link #has(String)} 与 {@link #requireEntry(String)} 共用这一份</b>。
+     *
+     * <p>为什么必须共用：{@code has} 认可嵌套条目（{@code <nested>!/entry}），而 {@code requireEntry}
+     * 只查本层。于是「先 has 再 require」的闸门（{@code FabricConverter} 里多处）在「条目只在嵌套 jar 里」
+     * 时通过前半段、炸在后半段——抛的是**未捕获**的 {@link NoSuchElementException}，既没有拒绝码也没有
+     * 一行人话。两份查找各写一次，就等于让「有没有」与「拿不拿得到」来自两张表。
+     *
+     * <p>多个嵌套容器都有同名条目时按条目全名排序取第一个（确定性；同一份输入永远给同一份字节）。
+     * 不按容器声明顺序：那个顺序来自中央目录，与谁先被写进制品绑定，复算时不可重现。
+     */
+    private Optional<byte[]> find(String entry) {
+        // 名字已确认非空（has 用 Optional 链表达缺席），这里只管查。
+        String exact = base + entry;
+        byte[] direct = entries.get(exact);
+        if (direct != null) {
+            return Optional.of(direct);
         }
-        return bytes;
+        String underSomeNested = NESTED_SEPARATOR + entry;
+        return entries.keySet().stream()
+                .filter(name -> name.startsWith(base) && name.endsWith(underSomeNested))
+                .min(java.util.Comparator.naturalOrder())
+                .map(entries::get);
+    }
+
+    /**
+     * 缺失即抛出：调用方必须把它转成拒绝记录，不能当成“空内容”。
+     *
+     * <p>与 {@link #has(String)} 用同一份查找（见 {@link #find(String)}）：{@code has} 说有的条目，
+     * 这里一定拿得到；嵌套条目返回的是嵌套容器里那一条的字节。
+     */
+    public byte[] requireEntry(String entry) {
+        return find(entry).orElseThrow(() -> new NoSuchElementException(
+                "制品 " + fileName + " 缺少条目: " + entry));
     }
 
     /**
@@ -667,18 +717,13 @@ public final class SourceJar {
      * 随嵌套层数变化，那既不是制品的中央目录事实，也不是本视图的事实。
      */
     public Set<String> entryNames() {
-        Set<String> names = new TreeSet<>();
-        for (String name : entries.keySet()) {
-            if (!name.startsWith(base)) {
-                continue;
-            }
-            String relative = name.substring(base.length());
-            if (relative.contains(NESTED_SEPARATOR)) {
-                continue;
-            }
-            names.add(relative);
-        }
-        return names;
+        // 两个「不满足就跳过」的条件写成过滤链，而不是两个 continue 分支：跳过条件是可枚举的过滤谓词，
+        // 写成分支会让「这里静默少了多少条」只能靠读代码才知道（lint 的 NULL-GUARD-DEFAULT 抓的就是这个形状）。
+        return entries.keySet().stream()
+                .filter(name -> name.startsWith(base))
+                .map(name -> name.substring(base.length()))
+                .filter(relative -> !relative.contains(NESTED_SEPARATOR))
+                .collect(java.util.stream.Collectors.toCollection(TreeSet::new));
     }
 
     /**

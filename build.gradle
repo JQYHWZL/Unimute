@@ -107,13 +107,15 @@ dependencies {
     compileOnly 'org.apache.commons:commons-lang3:3.12.0'
     compileOnly 'org.apache.maven:maven-artifact:3.8.5'
 
-    // night-config 与上面两个同理，但多一条理由：它**在入口 jar 的 bundled 坐标里**（scripts/runtime-libs.sh:104、
-    // entry-jar-libs-check.sh:32-33 都有锚点），模组引用它时我们要暴露那份真库，不在 src/main/java 下另写最小面。
-    // 所以这里只给编译期可见性：IConfigSpec 继承真库的 UnmodifiableConfig，没有它连签名都声明不出来。
-    // **必须 compileOnly，不许 implementation**——我们不打 nightconfig 进产物，打进去就是同一个 FQN 两份定义，
-    // 与 IEventBus 那次父子加载器各一份是同一种错。版本照 1.20.1 的 version json 取，不另挑。
-    compileOnly 'com.electronwill.night-config:core:3.6.4'
-    compileOnly 'com.electronwill.night-config:toml:3.6.4'
+    // night-config **必须随入口 jar 发**，不能像上面两个那样指望运行期已有：Forge config 垫片一族引用了 13 个
+    // night-config 类型，`IConfigSpec` 甚至 extends 真库的 `UnmodifiableConfig`；而 vanilla 1.20.1 的
+    // meta libraries 里 `*night*` 命中 0 条——「由 MC 侧运行期提供」那个前提只在装了 Forge 的客户端成立，
+    // 在我们自己的启动器里不成立（199 在真实启动上验过）。所以这两个坐标进打包集合，由宿主加载器暴露给模组。
+    //
+    // 版本照 1.20.1 的 version json 取，不另挑。同一 FQN 两份定义的风险在这里由「只发这一份」承担：
+    // scripts/runtime-libs.sh 会把这两个坐标当硬要求核对，缺一即失败。
+    implementation 'com.electronwill.night-config:core:3.6.4'
+    implementation 'com.electronwill.night-config:toml:3.6.4'
 
     // brigadier：`net.minecraftforge.client.event.RegisterClientCommandsEvent` 的签名里有
     // `com.mojang.brigadier.CommandDispatcher`，而 `libs/minecraft-1.20.1-intermediary.jar` 里没有它。
@@ -198,6 +200,9 @@ dependencies {
     //     （sha256 34d604be01282a22e502bd41e3ff2cc69eb16f809bf8f59622e6eecd2cf57c70）；
     //  3) 它改变的是**测试运行期的可见面**：落地判据是「既有用例一条都不许因此变红」——变了红说明
     //     那条用例一直在靠「类不存在」假装通过，要逐条报出来，不许改断言盖住。
+    // brigadier：`CommandRegisterHookTest` 要真的拿到 CommandDispatcher 实例（反射绕不开运行期缺类）。
+    // 与 compileOnly 那条同坐标；只进测试面，不进发行件。
+    testImplementation 'com.mojang:brigadier:1.1.8'
     testImplementation files('libs/minecraft-1.20.1-intermediary.jar')
 
     // 上面那份 jar 一进运行期，原版类的 `<clinit>` 就会去取 logger：`com.mojang.logging.LogUtils` 返回
@@ -205,6 +210,42 @@ dependencies {
     // 而报错点落在 `RegistryBridge.vanillaRegistries` 那种「反射读原版类字段」的地方——看起来像我们读坏了，
     // 其实是测试运行期少库。用仓里同一份 vendored jar（不新增数据资产、不动版本）。
     testImplementation files('libs/logging-1.1.1.jar', 'libs/slf4j-api-2.0.1.jar')
+
+    // joml 同理，但它是**运行期**才要：原版类的静态初始化会走到 `class_5699.<clinit>`（方向轴）
+    // 与 `class_3542$class_7292`，那里用的是 `org.joml.Vector3f`；这个包只在 compileOnly 里，
+    // 测试面看不见，症状是 `NoClassDefFoundError: org/joml/Vector3f` 指到原版类的 <clinit> 上。
+    // 只进 testRuntimeOnly：没有任何测试源码需要编译期看见 joml。
+    testRuntimeOnly files('libs/joml-1.10.5.jar')
+
+    // ---- 原版静态链在**测试**里也会被拉起，所以 test 运行期要补齐 main 里 compileOnly 的那一族 ----
+    //
+    // 判据不是「撞了再补」，而是**扫一遍**：拿 `libs/minecraft-1.20.1-intermediary.jar` 里每个
+    // `<clinit>`（以及签名/继承）引用的外部包，与 `libs/` + `compileOnly` 清单对照，凡是
+    // ① 原版字节真的引用、② 我们**没有**该包的自有垫片、③ 测试运行期还没有的，一次全加。
+    // 有垫片的（`org/apache/maven/artifact/versioning`、`org/spongepowered/**`、`net/minecraftforge/**`
+    // 等）一律不加：同一个 FQN 两份定义会变成本项目反复踩的那类事故。
+    //
+    // 本轮补的四族（证据取自上面那次扫描，格式「包 → 引用它的原版类」）：
+    //   com/mojang/authlib  → net/minecraft/server/MinecraftServer#<clinit>（com.mojang.authlib.properties.Property）
+    //   org/apache/commons/lang3 → net/minecraft/class_3785#<clinit>
+    //   io/netty/util       → net/minecraft/class_155#<clinit>（io.netty.util.ResourceLeakDetector$Level）
+    //   com/google/common   → 已有（guava testImplementation），但其 failureaccess 不在 guava jar 里
+    testRuntimeOnly files('libs/authlib-4.0.43.jar')
+    testRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'
+    // netty：`class_155#<clinit>` 只要 netty-common；但 `class_2540`(FriendlyByteBuf) 的父类型是
+    // `io.netty.buffer.ByteBuf`、`FutureListeners` 的签名里有 `Channel`/`ChannelFutureListener`，
+    // 一旦用例碰到就解析得到 —— 按 gameTest 那块同一条理由一次加全（版本同 main 的 compileOnly 4.1.82.Final，
+    // 去掉两个带 os 规则的 linux-* classifier）。
+    testRuntimeOnly 'io.netty:netty-common:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-buffer:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-transport:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-codec:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-handler:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-resolver:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-transport-classes-epoll:4.1.82.Final'
+    testRuntimeOnly 'io.netty:netty-transport-native-unix-common:4.1.82.Final'
+    // guava 的运行期同伴（`InternalFutureFailureAccess` 不在 guava-31.1-jre.jar 里），与 gameTest 同一份来源。
+    testRuntimeOnly 'com.google.guava:failureaccess:1.0.1'
 
     // gson 上面是 compileOnly（运行期由原版 version json 的 libraries 提供），测试面看不见它：
     // 要在 src/test 里断言 JSON 形态就得有编译期与测试运行期两处的可见性。用仓里同一份 jar
@@ -426,6 +467,70 @@ tasks.register('verifyShippedMapsTask') {
         verifyShippedMaps(project.tasks.named('jar', Jar).get().archiveFile.get().asFile)
     }
 }
+// 构建戳：把「这一次构建是哪一份」在**构建期**写进资源，运行时只读它，不再各自去猜。
+//
+// 为什么要在构建期生成而不是运行时读 git：运行时根本没有仓库（发行件里没有 .git），
+// 而「跑 classes 目录的开发形态」以前会印出 0.0.0-unversioned——那是个假值（长得像合法版本号），
+// 「没有戳」与「这是 0.0.0 这一版」在屏幕上分不出来。现在缺戳就写 unknown + 失败原因。
+//
+// version 的唯一来源仍是本文件的 `version = '…'`：这里只是把它**抄进戳里**，
+// 于是窗口标题 / 品牌行 / Mod 屏抬头 / 日志首行四处读的是同一份产物里的同一串。
+def versionStampDir = layout.buildDirectory.dir('generated/version-stamp')
+def gitText = { List<String> command ->
+    try {
+        def process = new ProcessBuilder(command).redirectErrorStream(true).start()
+        def output = process.inputStream.getText('UTF-8').trim()
+        def status = process.waitFor()
+        if (status != 0) {
+            return [value: '', problem: command.join(' ') + ' 失败: exit=' + status + ' ' + output.readLines().findAll { it }.take(1).join(' ')]
+        }
+        return [value: output, problem: '']
+    } catch (Exception failure) {
+        return [value: '', problem: command.join(' ') + ' 无法执行: ' + failure.message]
+    }
+}
+// 重出两份已入库的机器可读产物（contracts/compat.json 与 docs/refusal-codes.json）。
+//
+// 它们过去只能从测试里调到，于是「仓内产物过期」这条红要靠跑测试才发现（CI 十几分钟）。
+// 有了这个入口，一条命令就能重出，且幂等：两个产出都由表内容决定，不含时间戳与绝对路径。
+// 它不碰清单与锚文件——那是 freezeContract 的职责。
+tasks.register('freezeCodegen', JavaExec) {
+    group = 'build'
+    description = '重生成 contracts/compat.json 与 docs/refusal-codes.json（幂等，不读写清单）'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'dev.unimute.contract.FreezeCodegenMain'
+    args project.rootDir.absolutePath
+}
+
+tasks.register('generateVersionStamp') {
+    def outputDir = versionStampDir
+    outputs.dir(outputDir)
+    doLast {
+        def describe = gitText(['git', 'describe', '--tags', '--always', '--dirty'])
+        def sha = gitText(['git', 'rev-parse', '--short', 'HEAD'])
+        // tree 是必须写的一格：BuildStamp.of() 要求 sha+time+tree 齐全，缺一个就把整条戳判成不完整
+        // （source=entry-jar-incomplete、标题恒为 `- unknown`）——戳装了却用不上，比没有更糟。
+        // 用 `rev-parse --abbrev-ref` 而不是 `symbolic-ref`：detached HEAD 上后者静默 exit=1，
+        // 会被记成「git 失败」，而 detached 是 CI 的正常形态。与 scripts/entry-jar.sh 的 detached 取值一致。
+        def tree = gitText(['git', 'rev-parse', '--abbrev-ref', 'HEAD'])
+        def problems = [describe.problem, sha.problem, tree.problem].findAll { it }
+        def treeValue = !tree.value ? 'detached' : (tree.value == 'HEAD' ? 'detached' : tree.value)
+        def lines = [
+            '# 由 build.gradle 的 generateVersionStamp 生成；运行期只读这一份。',
+            'version=' + project.version,
+            'describe=' + (describe.value ?: ''),
+            'sha=' + (sha.value ?: ''),
+            'tree=' + treeValue,
+            'time=' + java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS),
+            'missing=' + problems.join(' | ')
+        ]
+        def stamp = new File(outputDir.get().asFile, 'unimute-build.properties')
+        stamp.parentFile.mkdirs()
+        stamp.setText(lines.join(System.lineSeparator()) + System.lineSeparator(), 'UTF-8')
+    }
+}
+sourceSets.main.resources.srcDir(versionStampDir)
+tasks.named('processResources') { dependsOn 'generateVersionStamp' }
 
 tasks.named('test') {
     useJUnitPlatform()
