@@ -10,9 +10,11 @@
       "tooHighMeans": "本该拒的模组被放进来、在运行期崩（后置崩溃）",
       "knownVersions": [
         "1.20.1",
-        "26.1"
+        "1.21.1",
+        "26.1",
+        "26.3-snapshot-2"
       ],
-      "knownVersionsNote": "已知版本清单，指向 minecraftVersions 的行；这里只存号，不存形态"
+      "knownVersionsNote": "已知版本清单，指向 minecraftVersions 的行；这里只存号，不存形态。与磁盘上真实存在的符号表一一对应：1.20.1（libs/version-tables/1.20.1-mojmap-fc1c18e0.tsv.gz）、1.21.1（…-058c9c6a.tsv.gz）、26.3-snapshot-2（…-43673019.tsv.gz）；26.1 没有表也没有产物，行里 basis=unverified 并写明依据为空。"
     },
     {
       "id": "forge",
@@ -63,7 +65,7 @@
           {
             "id": "minecraft",
             "version": "1.21.1",
-            "basis": "来自 D:/Minecraft/meta/versions/1.21.1-52.1.20/1.21.1-52.1.20.json 的 id 字段原文 \"1.21.1-52.1.20\"（前缀即 MC 版本），以及 D:/Minecraft/meta/versions/1.21.1-0.20.1/1.21.1-0.20.1.json 的 libraries 里坐标 net.fabricmc:intermediary:1.21.1——两处互相独立的档案给出同一个 MC 版本号。本机没有 1.21.1 的原版 version json、客户端 jar 与映射表，所以只登记号：这一版没有实测过任何东西。",
+            "basis": "来自 D:/Minecraft/meta/versions/1.21.1-52.1.20/1.21.1-52.1.20.json 的 id 字段原文 \"1.21.1-52.1.20\"（前缀即 MC 版本），以及 D:/Minecraft/meta/versions/1.21.1-0.20.1/1.21.1-0.20.1.json 的 libraries 里坐标 net.fabricmc:intermediary:1.21.1——两处互相独立的档案给出同一个 MC 版本号。符号表也已随仓：libs/version-tables/1.21.1-mojmap-058c9c6a.tsv.gz（自述 source.client.jar.sha256 499f6897… 与 source.mappings.sha256 140c4793…）。仍然没有的东西：1.21.1 的原版 version json、客户端 jar 本体、以及任何 1.21.1 制品——所以这一版的符号面可以查，行为一条都没实测过。",
             "tooLowMeans": "1.21.1 线的制品被我们判成不兼容（误杀）",
             "tooHighMeans": "1.21.2+ 的制品被放上我们没实现的 API 面（后置崩溃）"
           },
@@ -100,6 +102,50 @@
             "tooHighMeans": "同上——若将来随手填一个偏高值，模组会认为那些类在、实际不在，迟早在 NoClassDefFoundError 上崩"
           }
         ]
+      },
+      {
+        "version": "26.3-snapshot-2",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "26.3-snapshot-2",
+            "basis": "来自 D:/Minecraft/meta/versions/26.3-snapshot-2/26.3-snapshot-2.json 的 id 字段原文 \"26.3-snapshot-2\"，mainClass 是 net.minecraft.client.main.Main（原版入口，没有加载器档案）；该目录下 jar 的 sha256 df36db5e… 与随仓符号表 libs/version-tables/26.3-snapshot-2-mojmap-43673019.tsv.gz 自述的 source.client.jar.sha256 逐字一致，所以「这张表是这一版」有内容作证。这一版没有任何制品跑过。",
+            "tooLowMeans": "26.3 线的制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "26.3 之后的快照被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "",
+            "versionLine": "",
+            "basis": "查不到，留空不编。查过的位置：D:/Minecraft/meta/versions/26.3-snapshot-2/26.3-snapshot-2.json 的 libraries（131 条）里没有任何 net.minecraftforge 坐标，mainClass 也不是 ForgeBootstrap；同一层目录里唯一的 Forge 档案是 26.3-66.1.9（那是 26.3 正式版的 Forge 66.1.9，不是这个快照）。把这个号借给快照，等于替快照编一个不存在的存档。",
+            "tooLowMeans": "暂无数字：依赖 forge 身份的区间求值拿不到可比版本",
+            "tooHighMeans": "同上——没有数字就没有「答高了」这回事"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "查不到，留空不编。查过的位置：同一份 26.3-snapshot-2 档案的 libraries 里没有 net.neoforged 坐标；D:/Minecraft/meta/libraries/ 下没有 net/neoforged 目录。",
+            "tooLowMeans": "暂无数字：依赖 neoforge 身份的区间求值拿不到可比版本",
+            "tooHighMeans": "同上——没有数字就没有「答高了」这回事"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "查不到，留空不编。查过的位置：同一份档案的 libraries 里没有 net.fabricmc 坐标（那是原版档案，不带加载器）；D:/Minecraft/meta/versions/ 下没有 26.3-snapshot-2 的 fabric 档案。",
+            "tooLowMeans": "暂无数字：声明 >=0.x 的区间拿不到可比版本",
+            "tooHighMeans": "同上——填一个偏高值会让模组按我们没有的 loader 成员分支"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "查不到，留空不编。查过的位置：同一份档案的 libraries 里没有 fabric-api 条目（fabric-api 是模组、不是库，启动器档案本来就不含它）；D:/Minecraft/meta/libraries/net/fabricmc/ 只有 fabric-loader、intermediary、sponge-mixin 三个目录。D:/Minecraft/profiles/** 不可触碰，没有查。",
+            "tooLowMeans": "暂无数字：依赖 fabric-api 版本的查询拿不到可比版本",
+            "tooHighMeans": "同上——偏高值会让模组认为那些类在、实际不在"
+          }
+        ]
       }
     ]
   },
@@ -120,6 +166,19 @@
         "basisDetail": "本机有真实 1.20.1 客户端 jar、库清单与 45 件真实制品，索引/投影/区间求值全部按这版跑过"
       },
       {
+        "version": "1.21.1",
+        "versionSyntax": "1.<minor>.<patch> 三段式（2026 年前的编号）；1.21.1 是这一代最后一个仍以混淆名发布的正式版",
+        "clientNamespace": "客户端 jar 仍以混淆名发布，官方 ProGuard 映射（client-mappings.txt，sha1 2244b6f0…）把 8220 个类映成 mojmap；表里另有 49 个类本来就带官方名",
+        "memberNamespace": "mojmap 成员名，110162 条来自映射表、1176 条保留原名（<init>/<clinit> 与私有助手）；与 1.20.1 同一形态，定位成员仍须「名字 + 描述符」",
+        "identitySource": "客户端 jar 内 version.json 的 id 字段；表自述的客户端 jar sha256 499f6897… 与 url 一并记在 1.21.1-mojmap-058c9c6a.properties 里",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）；这一版 fabric 制品仍然用 intermediary 类名，而仓里只有 mojmap 表，所以 fabric 那一路投影到空",
+        "shimSurface": "未实现：我们没有任何 1.21.1 的垫片或宿主索引。数据档案在 libs/version-tables/profiles/1.21.1.json，它不进 classpath、不进索引",
+        "basis": "unverified",
+        "basisDetail": "符号表在：libs/version-tables/1.21.1-mojmap-058c9c6a.tsv.gz（34633 类 / 111338 成员，源 client-mappings.txt sha256 140c4793…，客户端 jar sha256 499f6897…）。但这一版没有跑过任何东西：0 件 1.21.1 制品、垫片区 0 类、宿主索引未建（它是按 1.20.1 客户端 jar 建的那一份）。所以只登记形态，不当实测。"
+      },
+      {
         "version": "26.1",
         "versionSyntax": "年.丢.修补 三段式（26.1 = 2026 年第 1 个 drop，2026-03-24 发布）；快照写作 26.1-snapshot-N",
         "clientNamespace": "Mojang 官方名（无独立的中间命名空间）。自 26.1 起客户端 jar 不再混淆，也没有配套的混淆变体",
@@ -130,7 +189,20 @@
         "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml），但 Fabric 已停止官方支持 Yarn：1.21.11 及以前的模组必须至少按 Mojang 映射重编译才能在这一版工作",
         "shimSurface": "未实现：我们没有任何 26.1 的垫片或宿主索引。答 26.1 之前必须先有对应 API 面，否则就是「答了一个我们没实现的版本」",
         "basis": "unverified",
-        "basisDetail": "本机没有任何 26.1 制品，这些字段一条都没实测过。依据只有三处公告：Mojang 2025-12-02 的新编号说明、Minecraft Java Edition 26.1 发布说明（2026-03-24，写明不再混淆、要求 Java 25）、Fabric 2026-03-14 的 26.1 说明（Yarn 不再官方支持）。所以 26.1 只登记为「已知版本」：不参与任何区间求值，--explain 也不许把它当实测。"
+        "basisDetail": "依据为空：本机没有 26.1 的任何一张符号表、任何一个制品、任何一类垫片。查过的位置——libs/version-tables/manifest.json 里 26.1 那条带 absent（未随仓），磁盘上只有 1.20.1 / 1.21.1 / 26.3-snapshot-2 三张表；D:/Minecraft/meta/versions/ 下没有 26.1 档案。这一行的九个键只描述「按公告 26.x 长什么样」，一条都没对着文件核过。三处公告是 Mojang 2025-12-02 的新编号说明、Minecraft Java Edition 26.1 发布说明（2026-03-24，写明不再混淆、要求 Java 25）、Fabric 2026-03-14 的 26.1 说明（Yarn 不再官方支持）；同编号线的 26.3-snapshot-2 有真表可作佐证，但那不是 26.1 本身的证据。所以 26.1 只登记为「已知版本」：不参与任何区间求值，--explain 也不许把它当实测。"
+      },
+      {
+        "version": "26.3-snapshot-2",
+        "versionSyntax": "年.丢.修补 三段式加快照后缀（26.3 的第 2 个快照）；快照不在官方「正式版」清单里，所以它没有 sources.json 的下载记录，只沿用既有产物",
+        "clientNamespace": "Mojang 官方名（无独立中间命名空间）：这张表 source.mappings.format=identity、classes.mapped=0，11028 个类全部按 jar 原名收下",
+        "memberNamespace": "Mojang 官方成员名：members.mapped=0、members.identity=145697，没有一条是映射出来的",
+        "identitySource": "客户端 jar 内 version.json 的 id 字段（本机 D:/Minecraft/meta/versions/26.3-snapshot-2/26.3-snapshot-2.json 的 id 原文 \"26.3-snapshot-2\"），与表自述的客户端 jar sha256 df36db5e… 一致",
+        "remap": "identity",
+        "clientMappings": "absent",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）；26.3-snapshot-2 的启动器档案里一个加载器库都没有，入口格式尚未在这一版上验过",
+        "shimSurface": "未实现：我们没有任何 26.3 的垫片或宿主索引",
+        "basis": "unverified",
+        "basisDetail": "符号表在：libs/version-tables/26.3-snapshot-2-mojmap-43673019.tsv.gz（41999 类 / 145697 成员，mappings.format=identity）。客户端 jar 的 sha256 df36db5e… 与本机 D:/Minecraft/meta/versions/26.3-snapshot-2/26.3-snapshot-2.jar 实测一致，json 的 id 也是 \"26.3-snapshot-2\"。但这一版 0 件制品、0 类垫片、没有宿主索引，所以只登记形态，不当实测。"
       }
     ]
   },

@@ -109,6 +109,19 @@ public final class LoaderIdentity {
         source = null;
     }
 
+    /**
+     * 契约来源变了就丢掉缓存：同一进程里换了 {@code -Dunimute.versionIdentity} 或仓库根之后，
+     * 下一次身份作答必须读新的那一份——否则自证行印的是新位置、答的还是旧表，「读的是哪一份」
+     * 与「答的是哪一份」分成两件事。
+     *
+     * <p>没读过时什么都不做：没有缓存可丢，也不必为了这个检查提前解析契约。
+     */
+    public static void reloadIfSourceChanged() {
+        java.util.Optional.ofNullable(source)
+                .filter(loaded -> !loaded.equals(where()))
+                .ifPresent(loaded -> reload());
+    }
+
     private static Map<String, String> table() {
         Map<String, String> current = versions;
         if (current != null) {

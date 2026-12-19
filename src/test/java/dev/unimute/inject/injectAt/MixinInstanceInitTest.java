@@ -135,11 +135,19 @@ class MixinInstanceInitTest {
     }
 
     @Test
-    void theInitialiserSitsBeforeAnExistingTailCallSite() {
+    void theInitialiserSitsBeforeAnExistingTailCallSite() throws Exception {
         // 宿主构造器里已经有一条「TAIL 调用点」形态的调用（@Inject at TAIL 写出来的就是它），在 RETURN 之前。
+        byte[] fixture = classFileWithTailCallSite();
+        // 夹具自己写出的字节先要过 JVM 这一关：`handler()V` 只 visitEnd() 时它没有 Code 属性，
+        // 断言照样全绿，而产物一到 defineClass 就 `ClassFormatError: Absent Code attribute`。
+        assertEquals(HOST.replace('/', '.'), define(fixture).getName(),
+                "夹具写出的宿主字节必须能被 defineClass——只验指令序列验不出缺 Code 属性");
+
         List<String> notes = new ArrayList<>();
         MixinMerge.Applied applied = assertInstanceOf(MixinMerge.Applied.class,
-                merge(classFileWithTailCallSite(), mixin(false), notes));
+                merge(fixture, mixin(false), notes));
+        assertEquals(HOST.replace('/', '.'), define(applied.hostBytes()).getName(),
+                "合入之后的宿主也必须能被 defineClass");
 
         List<String> steps = ctorSteps(applied.hostBytes());
         int putfield = steps.indexOf("field " + Opcodes.PUTFIELD + " " + HOST + " field Ljava/lang/Object;");
@@ -182,8 +190,11 @@ class MixinInstanceInitTest {
     private static byte[] classFileWithTailCallSite() {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
         writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, HOST, null, "java/lang/Object", null);
-        writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "handler", "()V", null, null)
-                .visitEnd();
+        MethodVisitor handler = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "handler", "()V", null, null);
+        handler.visitCode();
+        handler.visitInsn(Opcodes.RETURN);
+        handler.visitMaxs(0, 0);
+        handler.visitEnd();
         MethodVisitor ctor = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
         ctor.visitCode();
         ctor.visitVarInsn(Opcodes.ALOAD, 0);

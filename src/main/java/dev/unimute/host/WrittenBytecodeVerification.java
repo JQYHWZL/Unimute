@@ -89,6 +89,12 @@ final class WrittenBytecodeVerification {
         if (illegalName.isPresent()) {
             throw new WrittenBytecodeInvalid(binaryName, illegalName.get());
         }
+        // 类名位和成员名位是两个格：常量池里任一 CONSTANT_Class 带点分写法，JVM 在 defineClass 就报
+        // ClassFormatError: Illegal class name，而栈里只剩加载器。
+        Optional<String> illegalClassName = MemberNameSyntax.illegalClassName(bytes);
+        if (illegalClassName.isPresent()) {
+            throw new WrittenBytecodeInvalid(binaryName, illegalClassName.get());
+        }
         Optional<String> wrongFamily = selfCallFamilyMismatch(reader);
         if (wrongFamily.isPresent()) {
             throw new WrittenBytecodeInvalid(binaryName, wrongFamily.get());

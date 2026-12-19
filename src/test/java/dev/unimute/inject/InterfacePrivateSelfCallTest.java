@@ -39,8 +39,13 @@ class InterfacePrivateSelfCallTest {
     private static final String HELPER = "helper";
 
     @Test
-    void aPrivateSelfCallMergedIntoAnInterfaceHostIsAnInterfaceReference() {
+    void aPrivateSelfCallMergedIntoAnInterfaceHostIsAnInterfaceReference() throws Exception {
+        // 夹具写出的宿主先要过 JVM 这一关：接口带 ACC_SUPER 时写出的是 0x621，
+        // 下面几条断言照样全绿，而产物一到 defineClass 就 `ClassFormatError: Illegal class modifiers`。
+        assertTrue(define(host(true)).isInterface(), "夹具写出的宿主字节必须能被 defineClass 成接口");
+
         byte[] merged = mergeInto(true);
+        assertTrue(define(merged).isInterface(), "合入之后的接口宿主也必须能被 defineClass");
         List<CallSite> calls = callsTo(merged, HELPER);
 
         assertTrue(!calls.isEmpty(), "合入之后的处理器体里必须留下那条对私有用手的调用：" + calls);
@@ -71,11 +76,31 @@ class InterfacePrivateSelfCallTest {
         return ((MixinMerge.Applied) result).hostBytes();
     }
 
+    /**
+     * 把字节真装进 JVM：每次新建一个装载器，所以同名类可以反复定义。
+     *
+     * <p>为什么要它：读指令序列只看得到「写了什么」，看不到「这段字节能不能被装」。接口带 {@code ACC_SUPER}
+     * 的夹具在这一层之前全绿，是 defineClass 把它打回来的。
+     */
+    private static Class<?> define(byte[] bytes) throws ClassNotFoundException {
+        return new ClassLoader(InterfacePrivateSelfCallTest.class.getClassLoader()) {
+            @Override
+            protected Class<?> findClass(String name) throws ClassNotFoundException {
+                if (name.replace('.', '/').equals(HOST)) {
+                    return defineClass(name, bytes, 0, bytes.length);
+                }
+                return super.findClass(name);
+            }
+        }.loadClass(HOST.replace('/', '.'));
+    }
+
     /** 宿主：接口（或同形的类）里有一个 {@code run()V}，合入的处理器挂在这个类上。 */
     private static byte[] host(boolean asInterface) {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        // 接口不许带 ACC_SUPER（JVMS 4.1：0x20 只在类上合法）。带上时写出的是 0x621，
+        // 断言照样全绿，而 defineClass 报 `ClassFormatError: Illegal class modifiers`。
         writer.visit(Opcodes.V17,
-                Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | (asInterface ? Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT : 0),
+                Opcodes.ACC_PUBLIC | (asInterface ? Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT : Opcodes.ACC_SUPER),
                 HOST, null, "java/lang/Object", null);
         if (!asInterface) {
             MethodVisitor constructor = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);

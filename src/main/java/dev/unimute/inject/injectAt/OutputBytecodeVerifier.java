@@ -95,6 +95,12 @@ public final class OutputBytecodeVerifier {
                     TransformRejectionCode.OUTPUT_MEMBER_NAME_ILLEGAL, node.name, "<output>", "<output>",
                     illegalName.get())));
         }
+        Optional<String> illegalClassName = MemberNameSyntax.illegalClassName(classBytes);
+        if (illegalClassName.isPresent()) {
+            // 类名位与成员名位是两个格：合入处理器体时被搬过来的 {@code invokedynamic} 句柄带着它自己的 owner，
+            // 那个 owner 是什么就抄成什么，而成员名判据看不见它。
+            return Optional.of(refuseOutput(node.name, "<output>", -1, illegalClassName.get()));
+        }
         Type currentType = Type.getObjectType(node.name);
         Type superType = node.superName == null ? null : Type.getObjectType(node.superName);
         List<Type> interfaces = new ArrayList<>();

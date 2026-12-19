@@ -373,6 +373,14 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-005"));
 
+        // evidence: 目标类 + 成员原文 + 那一版 Forge 把它补在哪个签名上
+        register(map, new Label(
+                CapabilityGapCodes.Code.MIXIN_TARGET_HOST_SHAPE_ABSENT.code(), Owner.LOADER_DEBT,
+                "这个模组要改的成员只存在于被上游补丁改过的游戏里（Forge 往原版类上加的那一层），"
+                        + "而这次用的游戏是原版：游戏可以继续，那处注入不会生效。",
+                "模组作者无需改动；要给这个功能，得先装对应那一层补丁面。",
+                "CLS-005"));
+
         // evidence: 成员名与签名 + 索引覆盖类数 + 查过的父类层数
         register(map, new Label(
                 CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_UNRESOLVED.code(), Owner.LOADER_DEBT,

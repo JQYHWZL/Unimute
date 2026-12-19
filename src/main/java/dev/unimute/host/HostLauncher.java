@@ -1415,6 +1415,8 @@ public final class HostLauncher {
      * 在这里必须看得见。这一行也是 {@code dev.unimute.host.LoaderIdentity#identities()} 的唯一读者。
      */
     static String identitySelfEvidence() {
+        // 这一行同时是「我们答的是哪一份契约」的自证：来源换了就重读，别让 source= 与 identities= 指向两份表。
+        dev.unimute.host.LoaderIdentity.reloadIfSourceChanged();
         return "loader-identity source=" + dev.unimute.host.LoaderIdentity.where()
                 + " identities=" + String.join(",", dev.unimute.host.LoaderIdentity.identities());
     }
