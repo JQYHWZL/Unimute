@@ -855,26 +855,33 @@ jobs:
       #
       # 为什么必须进 CI：这条判据此前只活在 `jar` 的 doLast 与 `verifyShippedMapsTask` 里，而本作业
       # 从不打 `jar`（只跑 compileJava / compileTestJava / staticCheck / compileGameTestJava / test），
-      # 于是「清单条数 == jar 里表数、逐份哈希对得上」在流水线上**一次都没执行过**——发行件里少打一份表、
-      # 或者清单被换掉，CI 照样全绿，只有人工在本机跑过 `jar` 的人才知道。
+      # 于是「清单条数 == jar 里表数、逐份哈希对得上」在流水线上**一次都没执行过**。
+      # 接进来第一发（run 50498730846）它就红了，红的不是判据错：成品 jar 里三份表都在
+      # `META-INF/unimute/maps/` 下，而指纹清单落在 jar 根——`MappingTables` 只认 `META-INF/unimute-maps.properties`
+      # 与「表所在目录」，于是三份表 `pinned=absent`（表在、指纹读不到、投影照跑、日志干净）。
+      # 修法在 `build.gradle`（copy 的 `into 'META-INF'`），判据一个字节没动。
       #
-      # 置于打包之后：`verifyShippedMapsTask` 依赖 `jar`，同一张任务图里先打包、后核对；核对读的是成品
-      # jar（`ZipFile` 逐条目重算 sha256），不是「打包脚本说它打好了」这句自述。
-      # 失败即红：没有 `|| true`、没有 `continue-on-error`。两项自证（清单条数 / jar 里实际表数）由
-      # `JAR_MAPS_COUNTS` 行原样留在日志里，并抄进 job summary；取不到那一行时明写「闸没跑到核对那一步」，
-      # 不许让「没跑」与「通过」在摘要里长得一样。
-      - name: Maps manifest gate (manifest rows == tables in the shipped jar)
+      # 三只产物、**一份判据函数**（`verifyShippedMaps`）：gradle 的库 jar（它真的带表：3 份 `.tiny` +
+      # `manifest.json`，所以那处用的就是同一条判据）、玩家机器上真正跑的 `dist/unimute-boot-*.jar`、
+      # 发布件里的 `build/loader-dist/unimute-loader.jar`。后两只由 shell 脚本打包，`verifyShippedArtifacts`
+      # 只在打包之后跑（缺件即失败，不许把「没打包」读成「通过」）。
+      # 失败即红：没有 `|| true`、没有 `continue-on-error`。每只产物的两项自证（产物名 / 清单条数 /
+      # 实际表数）由 `JAR_MAPS_COUNTS` 行原样留在日志里并逐行抄进 job summary；一行都取不到时明写
+      # 「闸没跑到核对那一步」，不许让「没跑」与「通过」在摘要里长得一样。
+      - name: Maps manifest gate (library jar + entry jar + loader-dist)
         if: always() && steps.build.outcome == 'success'
         run: |
           set -uo pipefail
           bash scripts/gradle-with-retry.sh \
             --max-workers=2 \
             -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m" \
-            verifyShippedMapsTask
+            verifyShippedMapsTask verifyShippedArtifacts
           rc=$?
-          counts=$(grep -h -m1 '^JAR_MAPS_COUNTS ' build/gradle-attempt-*.log 2>/dev/null | head -n1)
+          counts=$(grep -ah '^JAR_MAPS_COUNTS ' build/gradle-attempt-*.log 2>/dev/null || true)
           if [ -n "$counts" ]; then
-            echo "- maps manifest: **$counts**" >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r line; do
+              echo "- maps manifest: **$line**" >> "$GITHUB_STEP_SUMMARY"
+            done <<< "$counts"
           else
             echo "- maps manifest: **MAPS_MANIFEST_GATE rc=$rc 没有 JAR_MAPS_COUNTS 行（没跑到核对那一步，不是通过）**" >> "$GITHUB_STEP_SUMMARY"
           fi
