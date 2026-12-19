@@ -138,6 +138,77 @@ public final class AccessTransformerProgram {
         }
         this.nestedTargets = Collections.unmodifiableSet(nested);
         reportConflicts();
+        refuseFinalConflicts();
+    }
+
+    /**
+     * 终态真冲突：同一目标上一条要 {@code +f}、另一条要 {@code -f}。
+     *
+     * <p>为什么必须停下而不是「按某一边取」：{@code final} 只有两个终态，两条相反的要求没有任何一个终态能
+     * 同时满足。此前我们静默按 {@code -f} 取并只印一行——那是替其中一件制品做了它没要求的决定，
+     * 而症状会出现在运行期、指向模组自己。见证是可重算的：规则集本身决定结论（只放 A 不冲突、只放 B 不冲突、
+     * 两件一起才冲突），所以它是冲突档而不是加载器缺陷。
+     *
+     * @throws AccessTransformerConflict 第一次遇到终态冲突时立刻抛：接着往下改字节等于先落一半再停
+     */
+    private void refuseFinalConflicts() {
+        Map<String, List<ResolvedRule>> byTargetKey = groupByTargetKey();
+        for (Map.Entry<String, List<ResolvedRule>> entry : byTargetKey.entrySet()) {
+            List<ResolvedRule> rules = entry.getValue();
+            if (!finalConflict(rules)) {
+                continue;
+            }
+            List<String> origins = rules.stream()
+                    .filter(rule -> rule.finalMode() != AccessTransformerRule.FinalMode.KEEP)
+                    .map(ResolvedRule::origin)
+                    .distinct()
+                    .sorted()
+                    .toList();
+            java.util.Map<String, Boolean> singletons = new java.util.LinkedHashMap<>();
+            for (String origin : origins) {
+                // 单来源子集自己绝不会冲突（同一个来源里两条相反规则也照样冲突，但那是它自己写坏了，
+                // 判据是「按来源分组后单组内是否仍有冲突」——这里算的就是它，算不干净就不许声称是见证）。
+                singletons.put(origin, !finalConflict(rules.stream()
+                        .filter(rule -> rule.origin().equals(origin))
+                        .toList()));
+            }
+            ResolvedRule first = rules.get(0);
+            throw new AccessTransformerConflict(dev.unimute.failure.Refusals.refuse(
+                    new dev.unimute.failure.FailureClassifier.Draft(
+                            dev.unimute.failure.Refusals.ACCESS_TRANSFORMER_FINAL_CONFLICT,
+                            first.target() + "#" + first.memberLabel(),
+                            "CLS-022",
+                            "同一目标上 final 同时被要求 {@code +f} 与 {@code -f}："
+                                    + rules.stream()
+                                            .filter(rule -> rule.finalMode() != AccessTransformerRule.FinalMode.KEEP)
+                                            .map(rule -> rule.finalMode().name().toLowerCase(java.util.Locale.ROOT)
+                                                    + "@" + rule.origin())
+                                            .distinct()
+                                            .toList()
+                                    + "；规则原文 " + rules.stream().map(ResolvedRule::raw).distinct().toList()
+                                    + "。final 只有两个终态，相反的要求没有能同时满足两边的取值——"
+                                    + "按任何一边取都会让另一边在运行期撞 IllegalAccessError 或写不进去",
+                            new dev.unimute.failure.Attribution.ConflictWitness(origins, singletons))));
+        }
+    }
+
+    /** 同一目标的规则按「名字 + 描述符」归并（成员级冲突只在同一格上才成立）。 */
+    private Map<String, List<ResolvedRule>> groupByTargetKey() {
+        Map<String, List<ResolvedRule>> byTargetKey = new LinkedHashMap<>();
+        for (List<ResolvedRule> rules : byTarget.values()) {
+            for (ResolvedRule rule : rules) {
+                byTargetKey.computeIfAbsent(rule.targetKey(), unused -> new ArrayList<>()).add(rule);
+            }
+        }
+        return byTargetKey;
+    }
+
+    /** 同一组规则里 final 方向是否相反。 */
+    private static boolean finalConflict(List<ResolvedRule> rules) {
+        boolean wantsFinal = rules.stream().anyMatch(rule -> rule.finalMode() == AccessTransformerRule.FinalMode.ADD);
+        boolean wantsOpen =
+                rules.stream().anyMatch(rule -> rule.finalMode() == AccessTransformerRule.FinalMode.REMOVE);
+        return wantsFinal && wantsOpen;
     }
 
     public int ruleCount() {
@@ -218,12 +289,7 @@ public final class AccessTransformerProgram {
 
     /** 两条规则要不同的可见性时，把「取更宽的那个」这件事说出来（上游行为，但必须可见）。 */
     private void reportConflicts() {
-        Map<String, List<ResolvedRule>> byTargetKey = new LinkedHashMap<>();
-        for (List<ResolvedRule> rules : byTarget.values()) {
-            for (ResolvedRule rule : rules) {
-                byTargetKey.computeIfAbsent(rule.targetKey(), unused -> new ArrayList<>()).add(rule);
-            }
-        }
+        Map<String, List<ResolvedRule>> byTargetKey = groupByTargetKey();
         for (Map.Entry<String, List<ResolvedRule>> entry : byTargetKey.entrySet()) {
             List<ResolvedRule> rules = entry.getValue();
             if (rules.size() < 2) {
@@ -231,9 +297,9 @@ public final class AccessTransformerProgram {
             }
             AccessTransformerRule.AccessLevel widest = widest(rules);
             boolean differs = rules.stream().anyMatch(rule -> rule.access() != widest);
-            boolean finalConflict = rules.stream().anyMatch(rule -> rule.finalMode() == AccessTransformerRule.FinalMode.ADD)
-                    && rules.stream().anyMatch(rule -> rule.finalMode() == AccessTransformerRule.FinalMode.REMOVE);
-            if (!differs && !finalConflict) {
+            // final 的真冲突在这里不印：它在 refuseFinalConflicts 里已经硬失败，走到这里说明方向一致。
+            boolean finalMix = finalConflict(rules);
+            if (!differs && !finalMix) {
                 continue;
             }
             System.out.println("access-transform-conflict target=" + rules.get(0).target()
@@ -242,7 +308,7 @@ public final class AccessTransformerProgram {
                     + " levels=" + rules.stream().map(rule -> rule.access().word()).distinct().toList()
                     + " sources=" + rules.stream().map(ResolvedRule::origin).distinct().toList()
                     + "（同一目标被多条规则要求不同级别：取更宽的那个，上游行为；" 
-                    + (finalConflict ? "final 同时出现 +f 与 -f，按 -f 取" : "final 无冲突") + "）");
+                    + (finalMix ? "final 方向也相反（应在 refuseFinalConflicts 里已停）" : "final 方向一致") + "）");
         }
     }
 
