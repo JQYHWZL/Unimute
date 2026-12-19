@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import java.util.Set;
 import net.minecraft.class_1310;
 import net.minecraft.class_1792;
@@ -50,8 +51,8 @@ public interface IForgeEnchantment {
      * 而日志里没有任何一行。所以这里必须响亮——不返回 {@code false}，也不返回 {@code true}。
      */
     default boolean allowedInCreativeTab(class_1792 book, Set<class_1886> allowedCategories) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                "ENCHANTMENT_ALLOWED_IN_TAB_UNIMPLEMENTED: IForgeEnchantment#allowedInCreativeTab —— 上游 = "
+        throw new UnsupportedOperationException(
+                HostCodes.ENCHANTMENT_ALLOWED_IN_TAB_UNIMPLEMENTED + ": IForgeEnchantment#allowedInCreativeTab —— 上游 = "
                         + "isAllowedOnBooks() && allowedCategories.contains(category)；isAllowedOnBooks 是 Forge 对原版 "
                         + "Enchantment 的补丁新增（vanilla 该类里没有），本宿主不改原版字节，读不到这一半判据");
     }

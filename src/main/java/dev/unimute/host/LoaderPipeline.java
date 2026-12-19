@@ -2049,6 +2049,20 @@ public final class LoaderPipeline {
                 return new Verdict.Refused(refusedDependencies.refusals(), convertedMods.mods());
             }
             for (LoadRefusal refusal : refusedDependencies.refusals()) {
+                // 能力缺口不是「这个制品不能加载」，是「这一代我们数不完备」——与注入面那条同一处置：
+                // 默认继续加载、逐条记账、--strict 才中止。此前依赖层把缺口也当硬拒绝，于是
+                // 「版本范围我们没实现解析器」这一类（DEPENDENCY_RANGE_UNPARSEABLE）把整件制品摘掉：
+                // 玩家看到的是模组没了，日志里却只有一行我们的缺口，而归因写的是我们。
+                // 这一段在下面那条「缺口不许中止」的兜底循环**之前**，所以必须在这里就分出来。
+                if (ourDebt(refusal) && !isConflict(refusal)) {
+                    String line = "放弃：" + refusal.code() + " " + dev.unimute.failure.RefusalLine.fields()
+                            .clause(refusal.clause()).subject(refusal.subject())
+                            .detail(refusal.detail()).render();
+                    java.util.Optional<String> owner = debtOwnerOf(refusal);
+                    recordDebt(owner.flatMap(this::artifactOf), owner.orElse(""), refusal.code(),
+                            refusal.subject(), refusal.detail(), line);
+                    continue;
+                }
                 java.util.Optional<String> blamed = blamedModOf(refusal);
                 if (blamed.isEmpty()) {
                     // 归不到具体模组的依赖拒绝不许就地吞掉：整组按拒绝处理，理由原样带出去。

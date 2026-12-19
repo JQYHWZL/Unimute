@@ -82,10 +82,7 @@ public final class EventBusSubscribers {
                     // false = 不要初始化：上游在登记时也不跑它的 <clinit>（那要等真正定义期）。
                     type = Class.forName(binary, false, loader);
                 } catch (ClassNotFoundException | LinkageError absent) {
-                    gaps.add(new HostRunner.Gap(
-                            CapabilityGapCodes.Code.EVENT_LISTENER_UNRESOLVED.code(),
-                            modId,
-                            binary + "：类级订阅者的类解析不了（" + absent + "）"));
+                    gaps.add(refuseSubscriberUnresolved(modId, binary + "：类级订阅者的类解析不了（" + absent + "）"));
                     continue;
                 }
                 List<EventDispatch.Subscriber> created;
@@ -94,10 +91,7 @@ public final class EventBusSubscribers {
                 } catch (LinkageError | RuntimeException broken) {
                     // 类本身解析得到、但它的方法签名解析不到（形参类型不在制品/宿主里）：这是「装不上」，
                     // 按第三条判据带码记账，不许让它把整场绑定打成 EXCEPTION。
-                    gaps.add(new HostRunner.Gap(
-                            CapabilityGapCodes.Code.EVENT_LISTENER_UNRESOLVED.code(),
-                            modId,
-                            binary + "：类级订阅者的方法签名解析不了（" + broken + "）"));
+                    gaps.add(refuseSubscriberUnresolved(modId, binary + "：类级订阅者的方法签名解析不了（" + broken + "）"));
                     continue;
                 }
                 long dispatchable = created.stream().filter(entry -> entry.reason().isEmpty()).count();
@@ -120,6 +114,21 @@ public final class EventBusSubscribers {
                 + " registered=" + registeredPerMod.values().stream().mapToInt(Integer::intValue).sum()
                 + " unresolved=" + gaps.size());
         return List.copyOf(gaps);
+    }
+
+    /**
+     * 「这条订阅装不上」的**唯一失败汇**：带码的拒绝记录（不是日志行）。
+     *
+     * <p>名字以 {@code refuse} 开头不是风格问题：SC002 的判据是「catch 块既不抛出也不生成拒绝记录」，
+     * 认的正是 throw 与「名为拒绝汇的调用」两种形态。这里把两条 catch 的产出收成一个方法，
+     * 于是每个 catch 里都有一条明确的出路口，同时**只有一个名字**（第二个失败汇名会被 SC008 拦下）。
+     *
+     * @param modId       声明这条订阅的模组
+     * @param declaration 点名到类与根因的原文
+     */
+    private static HostRunner.Gap refuseSubscriberUnresolved(String modId, String declaration) {
+        return new HostRunner.Gap(
+                CapabilityGapCodes.Code.EVENT_LISTENER_UNRESOLVED.code(), modId, declaration);
     }
 
     /**

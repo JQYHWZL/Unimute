@@ -1,5 +1,6 @@
 package net.minecraftforge.common.util;
 
+import dev.unimute.failure.HostCodes;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Map;
@@ -198,7 +199,7 @@ public class BrainBuilder<E extends class_1309> {
         try {
             class_4095.class.getMethod("copyFromBuilder", BrainBuilder.class).invoke(brain, this);
         } catch (NoSuchMethodException missing) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "SHIM_MEMBER_UNIMPLEMENTED BrainBuilder.makeBrain: 缺 "
+            throw new UnsupportedOperationException(HostCodes.SHIM_MEMBER_UNIMPLEMENTED + " BrainBuilder.makeBrain: 缺 "
                     + "class_4095#copyFromBuilder(Lnet/minecraftforge/common/util/BrainBuilder;)V —— 它是 Forge 补丁"
                     + "加在 Brain 类上的方法，本仓登记在 inject/patch/ForgeVanillaPatchTable，未落地时无法把构建内容装进脑",
                     missing);

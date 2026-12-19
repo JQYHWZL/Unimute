@@ -1,5 +1,6 @@
 package net.minecraftforge.client.event;
 
+import dev.unimute.failure.Refusals;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -64,7 +65,7 @@ public class RegisterParticleProvidersEvent extends Event implements IModBusEven
         Objects.requireNonNull(provider, slot + " 的工厂");
         Object previous = providers.putIfAbsent(type, provider);
         if (previous != null) {
-            throw new IllegalStateException("CLIENT_PARTICLE_PROVIDER_DUPLICATE: 粒子类型 " + type
+            throw new IllegalStateException(Refusals.CLIENT_PARTICLE_PROVIDER_DUPLICATE + ": 粒子类型 " + type
                     + " 已经有工厂登记过（" + slot + "）；重复登记是模组冲突，先到的那一个才是生效的");
         }
     }
