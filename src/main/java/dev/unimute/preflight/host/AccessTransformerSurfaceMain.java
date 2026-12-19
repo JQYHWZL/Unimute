@@ -790,7 +790,10 @@ public final class AccessTransformerSurfaceMain {
     static Optional<Path> versionDirectoryTable(String version) {
         Optional<Path> chosen = Optional.empty();
         for (Path directory : mapLayers(version)) {
-            chosen = tableFromManifest(directory).or(() -> chosen);
+            Optional<Path> here = tableFromManifest(directory);
+            if (here.isPresent()) {
+                chosen = here;
+            }
         }
         return chosen;
     }
