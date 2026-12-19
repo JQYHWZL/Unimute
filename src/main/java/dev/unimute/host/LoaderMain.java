@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -152,6 +153,10 @@ public final class LoaderMain {
     static int execute(String[] args, PrintStream out, PrintStream err) {
         try {
             return run(args, out, err);
+        } catch (BadArgument bad) {
+            // 命令行里的路径值不成形（Windows 上的 <>:"|?*、控制台把 emoji 解成 ? 等）：这是调用方把参数
+            // 写错了，一个字都还没读到制品。折成参数错（2）并带回原文，不许走进下面那条崩溃出口。
+            return refuseUsage(err, bad.getMessage());
         } catch (HostClassLoader.UnusableJarException unusable) {
             return refuseUnusableJar(unusable, out);
         } catch (dev.unimute.preflight.host.HostClassIndex.ConflictingClassException conflict) {
@@ -169,6 +174,36 @@ public final class LoaderMain {
             // 定义类失败（缺 Code 属性、版本过高、名字重复）是装配层的崩溃，不是判决：
             // 让它带着 JVM 默认的 1 退出会被脚本读成「模组被拒绝」，因此折成本档。
             return refuseUncaught(failure, artifactNamesOf(args), err);
+        }
+    }
+
+    /**
+     * 命令行里的一个路径值 → {@link Path}。值不成形就地变成用法错误，不许让
+     * {@code InvalidPathException} 穿到 {@link #execute} 那条崩溃出口。
+     *
+     * <p>实测（健壮性场景 {@code path-illegal-char}）：{@code bad?name.jar} 让整个进程以 exit 3 +
+     * {@code [INTERNAL_DEFECT]} 收场，而它一个字节的制品都还没读到——那行「加载器自身崩溃」把排障者
+     * 指向了完全错误的方向。控制台按 ANSI 码页解码 argv（emoji 变成 {@code ?}）是同一形态，
+     * 所以 {@link #artifactNamesOf} 那种「先看是不是 .jar」的旁路也不该由它承担。
+     */
+    private static Path pathArgument(String argument) {
+        try {
+            return Path.of(argument);
+        } catch (InvalidPathException malformed) {
+            throw new BadArgument("路径非法: 原文=<" + argument + "> · " + malformed.getReason());
+        }
+    }
+
+    /**
+     * 命令行参数不可用（路径值不成形，或调用方给的路径写不进去）：带原文走到 {@link #execute} 的
+     * 参数错出口。它不是判决——我们的判定面一个字节都还没读到。
+     */
+    private static final class BadArgument extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        BadArgument(String problem) {
+            super(problem);
         }
     }
 
@@ -259,12 +294,12 @@ public final class LoaderMain {
         boolean forgeInterfacesPending = false;
         for (String argument : args) {
             if (mappingsPending) {
-                mappings = Path.of(argument);
+                mappings = pathArgument(argument);
                 mappingsPending = false;
                 continue;
             }
             if (mojmapPending) {
-                mojmap = Path.of(argument);
+                mojmap = pathArgument(argument);
                 mojmapPending = false;
                 continue;
             }
@@ -274,22 +309,22 @@ public final class LoaderMain {
                 continue;
             }
             if (librariesPending) {
-                libraryPaths.add(Path.of(argument));
+                libraryPaths.add(pathArgument(argument));
                 librariesPending = false;
                 continue;
             }
             if (versionPending) {
-                versionJson = Path.of(argument);
+                versionJson = pathArgument(argument);
                 versionPending = false;
                 continue;
             }
             if (forgeInterfacesPending) {
-                forgeInterfaces = Path.of(argument);
+                forgeInterfaces = pathArgument(argument);
                 forgeInterfacesPending = false;
                 continue;
             }
             if (injectionSurfacePending) {
-                injectionSurface = Path.of(argument);
+                injectionSurface = pathArgument(argument);
                 injectionSurfacePending = false;
                 continue;
             }
@@ -311,12 +346,12 @@ public final class LoaderMain {
             return usage(err, INJECTION_SURFACE_FLAG + " 缺少目录路径");
         }
         if (dumpPending) {
-                dumpUnmapped = Path.of(argument);
+                dumpUnmapped = pathArgument(argument);
                 dumpPending = false;
                 continue;
             }
             if (diffTracePending) {
-                diffTracePath = Path.of(argument);
+                diffTracePath = pathArgument(argument);
                 diffTracePending = false;
                 continue;
             }
@@ -393,7 +428,7 @@ public final class LoaderMain {
                     }
                 }
             }
-            paths.add(Path.of(argument));
+            paths.add(pathArgument(argument));
         }
         if (mappingsPending) {
             return usage(err, MAPPINGS_FLAG + " 缺少映射文件路径");
