@@ -256,15 +256,15 @@ public class ForgeGui extends class_329 {
         unimplemented("method_1745(onDisconnected)");
     }
 
-    protected void renderSpyglassOverlay(class_332 guiGraphics) {
+    void renderSpyglassOverlay(class_332 guiGraphics) {
         unimplemented("renderSpyglassOverlay");
     }
 
-    protected void renderHelmet(float partialTick, class_332 guiGraphics) {
+    void renderHelmet(float partialTick, class_332 guiGraphics) {
         unimplemented("renderHelmet");
     }
 
-    protected void renderFrostbite(class_332 guiGraphics) {
+    void renderFrostbite(class_332 guiGraphics) {
         unimplemented("renderFrostbite");
     }
 

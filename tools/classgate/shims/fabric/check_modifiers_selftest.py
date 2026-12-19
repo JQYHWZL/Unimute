@@ -91,7 +91,44 @@ def main() -> int:
     else:
         print(f"PASS  可见性词表 -> {words}")
 
-    total = len(CASES) + 1
+    # —— excess 具名通道：登记过的不判红，**没登记的仍然红**（这两条是这个通道不被削弱的判据） ——
+    sample = [{"bucket": "excess", "owner": "example/Shim", "member": "widen()V",
+               "want": "private", "got": "public", "refs": 0, "basis": "baseline"}]
+    allow = {("example/Shim", "widen()V", "private", "public"): {"code": "SHIM-SURFACE", "reason": "对模组作答"}}
+    findings, _used, used_allow, registered = gate.partition(sample, {}, allow)
+    if findings or len(used_allow) != 1 or registered[0][1]["kind"] != "EXCESS-REGISTERED":
+        failures += 1
+        print(f"FAIL  excess 具名通道：登记过的应当放行并打 EXCESS-REGISTERED，实际 findings={findings}")
+    else:
+        print("PASS  excess 具名通道：登记过的放行")
+
+    findings, _used, _used_allow, _registered = gate.partition(sample, {}, {})
+    if len(findings) != 1:
+        failures += 1
+        print(f"FAIL  excess 具名通道：**没登记的必须仍然红**，实际 findings={findings}")
+    else:
+        print("PASS  excess 具名通道：没登记的仍然红")
+
+    # 同理：missing 不受具名通道影响 —— 表里就算登记了也不许放行
+    missing_sample = [{"bucket": "missing", "owner": "example/Shim", "member": "narrow()V",
+                       "want": "public", "got": "private", "refs": 0, "basis": "baseline"}]
+    findings, _used, _used_allow, _registered = gate.partition(
+        missing_sample, {}, {("example/Shim", "narrow()V", "public", "private"): {"code": "SHIM-SURFACE", "reason": "x"}})
+    if len(findings) != 1:
+        failures += 1
+        print(f"FAIL  missing 不许走 excess 具名通道，实际 findings={findings}")
+    else:
+        print("PASS  missing 不走 excess 具名通道")
+
+    # 登记的条目对不上任何差异 → stale（提示，不进 findings）
+    stale_findings, _u, used_allow, _r = gate.partition([], {}, allow)
+    if stale_findings or used_allow:
+        failures += 1
+        print("FAIL  excess 登记表为空输入时不应有 used_allow")
+    else:
+        print("PASS  excess 登记表在没有差异时保持未使用（→ STALE-ENTRY）")
+
+    total = len(CASES) + 4
     if failures:
         print(f"CHECK_MODIFIERS_SELFTEST FAILED failures={failures} cases={total}")
         return 1
