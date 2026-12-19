@@ -416,6 +416,12 @@ public final class LedgerCodes {
     // 门面与码表是两个方向都要相等的集合（LedgerCodesFacadeCompletenessTest 钉着），补转发不改语义。
     public static final String INJECT_LOCALS_FAIL_EXCEPTION = dev.unimute.failure.LedgerCodes.INJECT_LOCALS_FAIL_EXCEPTION;
     public static final String MIXIN_PLUGIN_GATED_UNKNOWN = dev.unimute.failure.LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN;
+    public static final String MIXIN_TARGET_MOD_CLASS_UNSINKED =
+            dev.unimute.failure.LedgerCodes.MIXIN_TARGET_MOD_CLASS_UNSINKED;
+    public static final String MIXIN_ORDER_KEY_UNRESOLVED =
+            dev.unimute.failure.LedgerCodes.MIXIN_ORDER_KEY_UNRESOLVED;
+    public static final String INJECT_ALIAS_PRIMARY_NOT_APPLIED =
+            dev.unimute.failure.LedgerCodes.INJECT_ALIAS_PRIMARY_NOT_APPLIED;
     public static final String MODIFY_VALUE_UNIMPLEMENTED = dev.unimute.failure.LedgerCodes.MODIFY_VALUE_UNIMPLEMENTED;
 
     private LedgerCodes() {
