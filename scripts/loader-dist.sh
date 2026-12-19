@@ -285,10 +285,11 @@ echo "LOADER_DIST_DEPS copied=$copied skipped_dirs=$skipped_dirs names=$(printf 
   done
 } > "$OUT/classpath.txt"
 
-# 4b. 胜者口径与入口 jar 统一（2026-12-19 审计 A3）：同一个 FQN 两条发行渠道必须都由**我们**作答。
-# 本条渠道靠 `classpath.txt` 的次序取胜（第一行是 `unimute-loader.jar`），入口 jar 靠打包次序取胜；
-# 两边各说一句「我们赢」是不够的，所以这里对**真的产物**算一次：我们 jar 里有没有那个类、
-# 第一行是不是我们。两条任一不成立就停——模组看到的是哪一份，由这两条共同决定。
+# 4b. 胜者口径与入口 jar 统一（2026-12-19 审计 A3）：同一个 FQN 两条发行渠道必须都由**登记表声明的那一方**作答。
+# 谁赢不在这条脚本里决定：`scripts/fqn-winners.tsv` 逐条声明并给依据，闸门按它判。
+# 本条渠道的证据形态是 `classpath.txt` 的**次序**（第一行是 `unimute-loader.jar`）：声明 ours 的 FQN
+# 必须在我们 jar 里、且我们先被看见；声明 upstream 的必须反过来。两边各说一句「我们赢」是不够的，
+# 所以这里对**真的产物**算一次字节与次序，任一不成立就停。
 FQN_LIBS=$(mktemp)
 for lib in "$OUT"/lib/*.jar; do
     printf '%s\t%s\n' "$(basename "$lib")" "$lib"
@@ -300,8 +301,9 @@ PY_FQN=$(command -v python || command -v python3 || true)
     --libs "$FQN_LIBS" \
     --classpath "$OUT/classpath.txt" \
     --own-jar "$OUT/unimute-loader.jar" \
+    --winners "$REPO/scripts/fqn-winners.tsv" \
     --forbid-prefix "net/fabricmc/fabric/" \
-    || fail "fqn-collision" "同一个 FQN 两份定义且胜者不是我们（详见上面的 FQN_COLLISION 行）"
+    || fail "fqn-collision" "同一个 FQN 两份定义且胜者不是登记表声明的那一方（详见上面的 FQN_COLLISION 行）"
 rm -f "$FQN_LIBS"
 
 # 5. 映射表按**内容**寻址：文件名自带 sha8，清单里再写一遍完整 sha256。

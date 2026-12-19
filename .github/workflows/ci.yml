@@ -1700,6 +1700,7 @@ jobs:
             brand-leaks-scope.sh
             runtime-libs.sh
             char-literal-guard.sh
+            fqn-winners.sh
           )
           files=0
           failed=0
