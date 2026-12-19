@@ -228,6 +228,7 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.ChunkUnWatchHook",
             "dev.unimute.host.builtin.PlayerWakeUpHook",
             "dev.unimute.host.builtin.PlayerChangedDimensionHook",
+            "dev.unimute.host.builtin.ChunkTicketLevelHook",
             // 中段派发：只认 INVOKE 锚点（HEAD/RETURN 都取不到那一刻的实例）。
             "dev.unimute.host.builtin.PlayerRespawnHook",
             "dev.unimute.host.builtin.ExplosionStartHook");
