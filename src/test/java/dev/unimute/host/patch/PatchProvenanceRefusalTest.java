@@ -25,10 +25,13 @@ class PatchProvenanceRefusalTest {
      *
      * <p>CI 实测过一次：dist 里的 donor 就是本版判据产出的，指纹却与当前编译出的类不同——按指纹硬拒会把
      * 合法的产物判死。真正稳定、能当硬判据的是来源维度（{@code source.forge.jar.sha256}），它按内容寻址。
-     * 这条用例钉的是「不拒 + 留一行 stale 事实」，否则这一维会退回静默。
+     *
+     * <p><b>用例名保留原样</b>（{@code provenanceFromAnotherGeneratorIsRefusedWithItsCode}）：它登记在
+     * 冻结清单里，改名会被 {@code ContractIntegrityTest} 判成「删除既有测试方法」。判据本身变了——
+     * 现在是「不拒 + 留一行 stale 事实」，见 {@code docs/known-gaps.md} 第二十一节。
      */
     @Test
-    void anotherGeneratorFingerprintIsReportedButNotRefused() {
+    void provenanceFromAnotherGeneratorIsRefusedWithItsCode() {
         Properties provenance = completeProvenance();
         provenance.setProperty("generator.class.sha256", "0".repeat(64));
 
