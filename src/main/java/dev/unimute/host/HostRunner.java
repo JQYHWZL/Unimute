@@ -176,6 +176,18 @@ public final class HostRunner implements AutoCloseable {
                         + "按父类型派发还没实现——这是我们没承载，不是模组写错了");
     }
 
+    /**
+     * 「垫片里有 post 调用、但宿主没有调用点」那三条的归因（{@link PostedForgeEvents#notPostedByUs()}）。
+     *
+     * <p>它们与「我们不认识这个事件类型」不是一回事：一个是**接了但没接上**，一个是我们压根没实现。
+     * 同一条缺口行里必须能分开，否则读日志的人会去补一个已经写好的投递点。
+     */
+    static Optional<String> notPostedReason(String eventType) {
+        return Optional.ofNullable(PostedForgeEvents.notPostedByUs().get(eventType))
+                .map(why -> "订阅的 Forge 事件 " + eventType + " 我们暂不代投递：" + why
+                        + "。这条不会被派发，是我们没接上，不是模组写错了");
+    }
+
     private HostRunner(EntrypointArgumentProvider arguments, LoadClassSet classes) {
         this.classes = classes;
         this.invoker = new EntrypointInvoker(arguments);
@@ -194,7 +206,8 @@ public final class HostRunner implements AutoCloseable {
             List<ClientScanResult<ClientRegistration>> client,
             List<ModelDeclaration> models,
             RegistrySiteScanner.Scan sites,
-            Source source) {
+            Source source,
+            List<EventSubscriberScanner.SubscriberClass> busSubscribers) {
 
         /** 三个声明分量的来处。两种状态必须能在类型上分开——空列表本身分不出「没有」与「没量」。 */
         public enum Source {
@@ -220,6 +233,18 @@ public final class HostRunner implements AutoCloseable {
             models = List.copyOf(Objects.requireNonNull(models, "models"));
             Objects.requireNonNull(sites, "sites");
             Objects.requireNonNull(source, "source");
+            busSubscribers = List.copyOf(Objects.requireNonNull(busSubscribers, "busSubscribers"));
+        }
+
+        /** 老的六参形态（没有 `@Mod.EventBusSubscriber` 的类级清单）：等价于「这一类一条都没有」。 */
+        public ModDeclarations(
+                List<RegistryScanResult> registry,
+                List<EventScanResult> events,
+                List<ClientScanResult<ClientRegistration>> client,
+                List<ModelDeclaration> models,
+                RegistrySiteScanner.Scan sites,
+                Source source) {
+            this(registry, events, client, models, sites, source, List.of());
         }
 
         /** 没有资源级模型扫描面的声明（源码级声明、或用不到模型的那几条路径）。 */
@@ -229,7 +254,7 @@ public final class HostRunner implements AutoCloseable {
                 List<ClientScanResult<ClientRegistration>> client,
                 RegistrySiteScanner.Scan sites,
                 Source source) {
-            this(registry, events, client, List.of(), sites, source);
+            this(registry, events, client, List.of(), sites, source, List.of());
         }
 
         /** 只有源码级声明、没有制品字节可扫时的声明：扫描面是空表，不假装扫过。 */
@@ -237,7 +262,7 @@ public final class HostRunner implements AutoCloseable {
                 List<RegistryScanResult> registry,
                 List<EventScanResult> events,
                 List<ClientScanResult<ClientRegistration>> client) {
-            this(registry, events, client, List.of(), RegistrySiteScanner.Scan.notScanned(), Source.MOD_DECLARED);
+            this(registry, events, client, List.of(), RegistrySiteScanner.Scan.notScanned(), Source.MOD_DECLARED, List.of());
         }
 
         /** 真实声明带扫描面：来处是 {@link Source#MOD_DECLARED}。 */
@@ -246,7 +271,7 @@ public final class HostRunner implements AutoCloseable {
                 List<EventScanResult> events,
                 List<ClientScanResult<ClientRegistration>> client,
                 RegistrySiteScanner.Scan sites) {
-            this(registry, events, client, List.of(), sites, Source.MOD_DECLARED);
+            this(registry, events, client, List.of(), sites, Source.MOD_DECLARED, List.of());
         }
 
         /** 三个列表真的量过没有。 */
@@ -1025,6 +1050,11 @@ public final class HostRunner implements AutoCloseable {
             gaps.add(gap);
             out.accept(gap.line());
         }
+        // 模组间冲突（同一个 id 两件模组都注册）与缺口是两回事：它必须自己成一行、带上两个来源，
+        // 不然读日志的人只会看到「少了注册项」，而真实原因是两个模组装了同一个东西。
+        for (RegistryBridge.Conflict conflict : landing.conflicts()) {
+            out.accept(conflict.line());
+        }
         for (Gap gap : readbackGaps) {
             gaps.add(gap);
             out.accept(gap.line());
@@ -1207,7 +1237,12 @@ public final class HostRunner implements AutoCloseable {
             }
             EventKind kind = FORGE_EVENT_KINDS.get(eventType);
             if (kind == null) {
-                String reason = parentEventReason(eventType).orElseGet(() -> "订阅的 Forge 事件类型 " + eventType
+                // 归因顺序：父类事件 → 「我们暂不代投递」那三条（投递点在、调用方为零）→ 通用说明。
+                Optional<String> specific = parentEventReason(eventType);
+                if (specific.isEmpty()) {
+                    specific = notPostedReason(eventType);
+                }
+                String reason = specific.orElse("订阅的 Forge 事件类型 " + eventType
                         + " 不在宿主的规范事件身份表里（只有 " + FORGE_EVENT_KINDS.keySet() + " 这六种）"
                         // 「已投递但没解析」与「真没人投递」是两件事，读日志的人必须当场分得清：
                         // 能走到这一行的是**已投递表里也没有**的那些（在表内的订阅在前一步就打了
@@ -1439,7 +1474,8 @@ public final class HostRunner implements AutoCloseable {
                     clientScansOf(mod.mod().id(), subscribers, hooks, models),
                     models.mapped(),
                     sites,
-                    ModDeclarations.Source.SCANNED_PARTIAL));
+                    ModDeclarations.Source.SCANNED_PARTIAL,
+                    subscribers.subscribers()));
         }
         return declarations;
     }

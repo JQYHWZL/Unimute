@@ -1,6 +1,7 @@
 package dev.unimute.inject;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -86,6 +87,42 @@ class InjectionDetailsTest {
         IllegalStateException thrown =
                 assertThrows(IllegalStateException.class, () -> InjectionDetails.of(outcome));
         assertTrue(thrown.getMessage().contains("没有码"), thrown.getMessage());
+    }
+
+    @Test
+    void anUnregisteredCodeDegradesWithItsRawCodeAndLeavesATrace() {
+        InjectionEngine.Outcome outcome = new InjectionEngine.Outcome(Map.of(), List.of(
+                entry("m.G", "net.minecraft.class_310", "tick()V", InjectionEngine.Status.REFUSED,
+                        "NOT_A_REGISTERED_CODE", "这条注入没落地")));
+
+        // 不抛：抛会把「一条注入的账没登记」放大成「整份报告退化」——同轮其它制品的判决会一起消失。
+        LoadReport.Detail detail = InjectionDetails.of(outcome).get(0);
+
+        assertEquals(LoadReport.StepStatus.REFUSED, detail.status(), "判决本身仍然是拒绝");
+        assertEquals("NOT_A_REGISTERED_CODE", detail.code(), "原码必须留着——聚合时还要按它找到这一条");
+        assertTrue(detail.detail().contains("未登记的码"), "降级要留痕，点名是哪个码没登记: " + detail.detail());
+    }
+
+    @Test
+    void aLocalsCaptureFailureDoesNotTakeDownTheWholeReport() {
+        InjectionEngine.Outcome broken = new InjectionEngine.Outcome(Map.of(), List.of(
+                entry("m.H", "net.minecraft.class_310", "tick()V", InjectionEngine.Status.REFUSED,
+                        "INJECT_LOCALS_FAIL_EXCEPTION", "locals 捕获失败，按 CAPTURE_FAILEXCEPTION 停在变换期"),
+                entry("m.H", "net.minecraft.class_310", "tick()V", InjectionEngine.Status.APPLIED, "", "")));
+        InjectionEngine.Outcome healthy = new InjectionEngine.Outcome(Map.of(), List.of(
+                entry("m.I", "net.minecraft.class_96", "tick()V", InjectionEngine.Status.APPLIED, "", "")));
+
+        // 两条各自转换：一条注入失败不许把另一件的报表一起带走。
+        List<LoadReport.Detail> brokenDetails = InjectionDetails.of(broken);
+        List<LoadReport.Detail> healthyDetails = InjectionDetails.of(healthy);
+
+        assertEquals(2, brokenDetails.size(), "同一份台账里另一条 APPLIED 仍要出报表: " + brokenDetails);
+        assertEquals(LoadReport.StepStatus.APPLIED, healthyDetails.get(0).status(),
+                "别的制品的判决不受这条 locals 失败影响");
+        assertEquals("INJECT_LOCALS_FAIL_EXCEPTION", brokenDetails.get(0).code(),
+                "这个码现在已登记，走的是正常路径（不带「未登记」痕）");
+        assertFalse(brokenDetails.get(0).detail().contains("未登记的码"),
+                "登记之后不该再有降级痕: " + brokenDetails.get(0).detail());
     }
 
     @Test

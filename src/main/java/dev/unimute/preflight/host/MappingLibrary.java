@@ -666,8 +666,24 @@ public final class MappingLibrary implements MappingQueries {
     }
 
     /** 选中的那一行 → 可查的表：先取到字节、再核 sha256、再核表头命名空间与清单一致。 */
-    /** 版本目录清单的位置：`libs/version-tables/maps-<version>/manifest.json`。 */
+    /** 版本目录清单的位置：`libs/version-tables/<版本>/maps/manifest.json`。 */
     private static final String VERSION_MANIFEST_DIR = "libs/version-tables/";
+
+    /**
+     * 版本目录的**根**：与 {@link MappingTables} 那套位置开关同一个来源（{@code -Dunimute.repoRoot}，
+     * 缺省即工作目录），不另起一份。
+     *
+     * <p>为什么必须同源：这里原先直接写死相对路径，于是 {@code -Dunimute.repoRoot} 对**这一条**读取无效——
+     * 测试把根指到临时目录之后，这一条仍会去读真实仓库里的 `libs/version-tables/<版本>/maps/manifest.json`，
+     * 拿到一张它根本不该看见的表。症状是「清单里没有这一版」的用例反而命中了一张真表
+     * （`MappingLibraryTest#anUndeclaredVersionIsRefusedWithWhatTheManifestActuallyHas` 就是这么红的），
+     * 而产品侧同样分不清「这一版没有表」与「读的是另一个根」。
+     */
+    private static Path versionTablesRoot() {
+        String repoRoot = System.getProperty(MappingTables.REPO_ROOT_PROPERTY);
+        Path root = (repoRoot != null && !repoRoot.isBlank()) ? Path.of(repoRoot) : Path.of(".");
+        return root.resolve(VERSION_MANIFEST_DIR);
+    }
 
     /**
      * 在**版本目录**里按版本 + 命名空间找表；找不到返回空（由调用方按「表不存在」拒绝，不静默退回 identity）。
@@ -681,8 +697,9 @@ public final class MappingLibrary implements MappingQueries {
         // 叠层顺序固定 `shared → 分区`：共用清单放 `shared/maps/`，分区只放差异。
         // 每次读取都打一行自证（used 与 missing 同时出现），否则「这一版没有表」与
         // 「这一版用的是 shared 那张」在报表上长得一样，而修法相反。
-        Path sharedManifest = Path.of(VERSION_MANIFEST_DIR, "shared", "maps", MANIFEST_FILE);
-        Path partitionManifest = Path.of(VERSION_MANIFEST_DIR + version, "maps", MANIFEST_FILE);
+        Path root = versionTablesRoot();
+        Path sharedManifest = root.resolve("shared").resolve("maps").resolve(MANIFEST_FILE);
+        Path partitionManifest = root.resolve(version).resolve("maps").resolve(MANIFEST_FILE);
         boolean hasShared = java.nio.file.Files.isRegularFile(sharedManifest);
         boolean hasPartition = java.nio.file.Files.isRegularFile(partitionManifest);
         Path manifest = hasPartition ? partitionManifest : hasShared ? sharedManifest : null;

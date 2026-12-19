@@ -76,7 +76,7 @@ public class NetworkRegistry {
     }
 
     /** 上游用于「接受原版」的标记串（模组会拿它的值做版本比较）。 */
-    public static final String ACCEPTVANILLA = "ACCEPTVANILLA";
+    public static String ACCEPTVANILLA = "ACCEPTVANILLA";
 
     /** 已登记的通道名（同一进程内，键是通道标识符）。 */
     private static final Map<class_2960, SimpleChannel> CHANNELS = new ConcurrentHashMap<>();

@@ -103,6 +103,9 @@ public final class RefusalViews {
      * 直接吃一份结构化拒绝记录：字段与 {@link #of(String, String, String, String)} 一一对应，
      * 让调用方不必自己拆 {@code LoadRefusal}——拆一次就多一处「码从哪儿取」的分叉。
      */
+    /** 码没登记时开发者视图里那一栏写什么（与「按定义算不出」分开：这是账没记全，不是归属算不出）。 */
+    public static final String UNREGISTERED_OWNER = "UNREGISTERED";
+
     /** 归属按定义算不出时开发者视图里那一栏写什么（**不是一个 Owner**，不参与任何分档）。 */
     static final String UNRESOLVED_OWNER = "UNRESOLVED";
 
@@ -166,13 +169,26 @@ public final class RefusalViews {
             CodeLabels.Label label, String subject, String detail, String evidence,
             java.util.Map<String, String> facts, String code) {
         String evidenceText = evidence.isBlank() ? "（产出点未附证据）" : evidence;
+        // 码根本不在标签表里：这是「账没记全」，不是「按定义算不出归属」。两种都合法，但**处置不同**——
+        // 前者我们手里没有任何玩家文案可用（`label.player()/fix()` 都是空的），编一句出来等于替没登记
+        // 的码发言。所以这里只给开发者视图，并点名这一条缺的是什么；玩家视图缺席（不编）。
+        if (label == null) {
+            Developer unregistered = new Developer(
+                    code,
+                    subject,
+                    UNREGISTERED_OWNER,
+                    "-",
+                    detail,
+                    evidenceText,
+                    "这条码没有登记人话：先在 CodeLabels 给它一行（码 / 归属 / 人话 / 指路 / 条款），"
+                            + "再让它走到玩家可见路径上；在那之前这里按「未登记」呈现，不编文案。",
+                    "code-unregistered");
+            return new Both(Optional.empty(), unregistered);
+        }
         // 归属：码表那一栏是 Optional——empty 表示这个码**按定义**算不出归属，真归属只由产出点的
         // FailureClassifier.ownerOf(Attribution) 给（CodeLabels 的注释就是这么写的）。这个入口拿不到
         // attribution，所以 empty 时**不折一个默认归属**：开发者视图写 UNRESOLVED，玩家那一栏退到中性句。
-        // 码根本不在表里（label == null）另算：那是「我们没登记人话」，按加载器缺陷呈现，保持原行为。
-        java.util.Optional<CodeLabels.Owner> ownerSlot = label == null
-                ? java.util.Optional.of(CodeLabels.Owner.LOADER_DEFECT)
-                : label.owner();
+        java.util.Optional<CodeLabels.Owner> ownerSlot = label.owner();
         RefusalTemplate.Filled filled = ownerSlot
                 .map(owner -> RefusalTemplate.fill(label.player(), label.fix(), facts, owner))
                 .orElseGet(() -> RefusalTemplate.fill(label.player(), label.fix(), facts));

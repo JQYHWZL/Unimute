@@ -809,11 +809,9 @@ public final class LoaderMain {
                     // Forge 的 interface injection：给原版类补 implements IForge*（接口上是 default，方法体不写）。
                     // 表随加载器发布在 classpath 上（带产物指纹），必须在加载器建起来之前装好：
                     // 类一旦 defineClass，字节就定死了。`--forge-interfaces` 只用于试验外部表。
-                    if (forgeInterfaces != null) {
-                        InterfaceInjection.install(InterfaceInjection.read(forgeInterfaces));
-                    } else {
-                        InterfaceInjection.loadDefault();
-                    }
+                    // 与产品路径同一个装配点（`HostLauncher.assemble` 也调它）：两条路各写一份，
+                    // 迟早只有一条被维护——产品那条就是这样丢掉整个装配步骤的。
+                    InterfaceInjection.installForStartup(java.util.Optional.ofNullable(forgeInterfaces));
                     yield runHost(planned.mods(), modJars, hostJar, mappings, libraryPaths, versionJson, strict,
                             planned.classSet(), index, out);
                 }
@@ -2497,6 +2495,14 @@ public final class LoaderMain {
         // 只有用例在调它等于「算得出、没人看得见」。N=0 也要印（那时它自带 reason），
         // 否则「没有跳过」与「没打印」在日志里是同一个形态。
         out.println(planned.plan().conditionalSkipLine());
+        // 插件闸门的**视野债**行：带 MixinConfigPlugin 的配置里，mixin 应不应用由插件在 onLoad 决定，
+        // 我们静态判不了，所以那些注入只能是 UNKNOWN(reason=plugin-gated)。它与上一行是两件事：
+        // 上一行说「目标缺席所以跳过」（已发生的事实），这一行说「我们不知道它应不应用」（视野缺口）。
+        // 合成一行，报表上就分不出「我们跳了」与「我们不知道」。N=0 同样要印，理由由该行自带。
+        out.println(planned.plan().pluginGatedUnknownLine());
+        for (String entry : planned.plan().pluginGatedUnknownEntries()) {
+            out.println("mixin-unknown " + entry);
+        }
         // 垫片面需求：本次加载被点名的 distinct 垫片类数。**只印需求侧的实数**，不印覆盖率——
         // 带 SHIM 源的索引还没搬进启动路径，没有它算出来的 cov 恒为 0，那是「我们没问」不是「零覆盖」。
         List<MixinPreflight.SlotClaim> allClaims = new ArrayList<>();
