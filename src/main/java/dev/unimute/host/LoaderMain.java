@@ -157,6 +157,8 @@ public final class LoaderMain {
             // 命令行里的路径值不成形（Windows 上的 <>:"|?*、控制台把 emoji 解成 ? 等）：这是调用方把参数
             // 写错了，一个字都还没读到制品。折成参数错（2）并带回原文，不许走进下面那条崩溃出口。
             return refuseUsage(err, bad.getMessage());
+        } catch (dev.unimute.preflight.host.HostClassIndex.ArtifactVanishedException vanished) {
+            return refuseVanished(vanished, err);
         } catch (HostClassLoader.UnusableJarException unusable) {
             return refuseUnusableJar(unusable, out);
         } catch (dev.unimute.preflight.host.HostClassIndex.ConflictingClassException conflict) {
@@ -205,6 +207,22 @@ public final class LoaderMain {
         BadArgument(String problem) {
             super(problem);
         }
+    }
+
+    /**
+     * 制品在装载过程中消失：退出码仍是 {@value #EXIT_ERROR}（没有可造的计划，这是环境故障而不是判决），
+     * 但这一行必须说清「是谁消失了」与「为什么不是我们的错」。
+     *
+     * <p>此前它与「我们自己写错了」共用同一行 {@code [INTERNAL_DEFECT]}「加载器自身崩溃」：
+     * 玩家读到的是加载器坏了，实际要做的是别在加载期间动 mods 里的文件（或查杀软）。
+     * 也不归制品缺陷：包是好的，是它在我们脚下被搬走了。
+     */
+    private static int refuseVanished(
+            dev.unimute.preflight.host.HostClassIndex.ArtifactVanishedException vanished, PrintStream err) {
+        err.println("ERROR 制品在装载过程中消失: " + vanished.artifact()
+                + "（列出时还在，读的时候已经不在了——本次加载期间磁盘、启动器或杀软动过这个文件；"
+                + "这是环境故障，不是模组的问题，也没有可判的制品）（退出码 " + EXIT_ERROR + "，不是三档判决之一）");
+        return EXIT_ERROR;
     }
 
     /**
