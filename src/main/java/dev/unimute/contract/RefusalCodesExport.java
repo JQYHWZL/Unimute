@@ -111,10 +111,6 @@ public final class RefusalCodesExport {
      * （台账族与崩溃族的归因那一行）。
      */
     private record Entry(String code, String kind, String category, String clause, String zhHint, String detail) {
-
-        boolean labelled() {
-            return category != null;
-        }
     }
 
     /** 生成整份 JSON 文本（UTF-8 文本，LF 换行，末尾带一个换行）。 */
@@ -205,8 +201,12 @@ public final class RefusalCodesExport {
             Entry entry = entries.get(index);
             out.append("    {\"code\": ").append(quote(entry.code()));
             out.append(", \"kind\": ").append(quote(entry.kind()));
-            if (entry.labelled()) {
+            // category 与 clause 各按自己的有无导出，不绑在一起：有一档码按定义算不出归属（category 为空）
+            // 却仍然带着契约条款——绑在一起会把它的 clause 一起吞掉，产物就比表少一列。
+            if (entry.category() != null) {
                 out.append(", \"category\": ").append(quote(entry.category()));
+            }
+            if (entry.clause() != null) {
                 out.append(", \"clause\": ").append(quote(entry.clause()));
             }
             // 台账码的说明走 detail，不走 zh_hint：zh_hint 是「玩家读到的那句话」的字段，

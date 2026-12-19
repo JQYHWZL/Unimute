@@ -133,9 +133,23 @@ class RefusalCodesExportTest {
             String kind = entry.path("kind").asText();
             switch (kind) {
                 case "refusal", "gap" -> {
-                    for (String field : new String[] {"category", "clause", "zh_hint"}) {
+                    for (String field : new String[] {"clause", "zh_hint"}) {
                         assertTrue(entry.hasNonNull(field), kind + " 条目缺字段 " + field + "：" + entry);
                         assertFalse(entry.path(field).asText().isBlank(), "字段 " + field + " 是空白：" + entry);
+                    }
+                    // category 是「谁的锅」那一列。有一档码按定义算不出归属（素材不全算我们、
+                    // 真落空算模组，两处判定），它们在标签里留空——豁免名单**只从 CodeLabels 读**，
+                    // 不在这里写死码名：写死就多出一份白名单，两处迟早分叉。
+                    // 两种情形分开报：有归属却没导出 category（导出漏了）与白名单码带了 category（洗了归属）。
+                    boolean whitelisted = CodeLabels.emptyOwnerCodes().contains(entry.path("code").asText());
+                    boolean carriesCategory = entry.hasNonNull("category");
+                    if (whitelisted) {
+                        assertFalse(carriesCategory,
+                                "这个码按定义算不出归属（在空 owner 白名单里），导出的 category 却是 " 
+                                        + entry.path("category").asText() + "——等于替它挑了一档：" + entry);
+                    } else {
+                        assertTrue(carriesCategory,
+                                kind + " 条目有归属却没导出 category（导出漏了那一列）：" + entry);
                     }
                     assertFalse(entry.has("detail"), "标签族条目不该带 detail：" + entry);
                 }
