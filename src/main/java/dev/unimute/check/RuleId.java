@@ -13,7 +13,9 @@ public enum RuleId {
     SC007("sealed 结果类型的失败分支未消费", "CLS-015"),
     SC008("同一个「记码 + 印一行」的失败汇出现第二个名字（别名就是第二个入口）", "CLS-002"),
     SC009("已登记诊断码在 HostCodes 之外还有第二份同值字面量定义（登记与产出分处两地）", "CLS-030"),
-    SC010("本包存在同名类型且本文件确实 import 了另一个包的同名类型：import 被同包类静默盖住", "CLS-002");
+    SC010("本包存在同名类型且本文件确实 import 了另一个包的同名类型：import 被同包类静默盖住", "CLS-002"),
+    SC011("产品匹配路径出现语料里的模组 id / 模组名字面量：判定只按宿主形状；确需按身份分支的，移入带来源指纹"
+            + "的数据表 ModIdentityBranch 并由字节证据支撑", "CLS-014");
 
     private final String description;
     private final String clause;
