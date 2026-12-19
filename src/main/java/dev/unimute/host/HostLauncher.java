@@ -492,6 +492,15 @@ public final class HostLauncher {
         // 往原版类里补成员（Forge 补丁面）：与 AT 同一个时机——任何原版类被定义之前。装晚了就是静默少补，
         // 模组撞 NoSuchMethodError 而报错指向它自己。
         dev.unimute.host.patch.HostPatches.install(planned.mods().size());
+        // Forge 的 interface injection（给原版类补 implements IForge*）：与 AT/HostPatches 同一个时机——
+        // 任何原版类被定义之前，字节一旦 define 就定死了。**这是一个此前只挂在 LoaderMain 上的装配步骤**：
+        // 产品路径一次都不调，于是产品上 table 恒 absent、IForge* 一个都不补，模组在 cast 处链接期失败，
+        // 而日志里只有一行 table=absent。两条路现在都走 installForStartup 这一处，装不上带码拒绝、不静默。
+        try {
+            InterfaceInjection.installForStartup(java.util.Optional.empty());
+        } catch (IOException unusable) {
+            throw new LaunchRefused(HostCodes.INTERFACE_INJECTION_ABSENT, unusable.getMessage(), unusable);
+        }
         // 身份来源自证：我们答的版本读的是哪一份契约。`absent` 也要打——那时模组问版本会在它自己那一步抛，
         // 而日志里先有一行说明「我们连自己的身份声明都没找到」，比事后从栈里猜便宜得多。
         out.accept(identitySelfEvidence());

@@ -809,11 +809,9 @@ public final class LoaderMain {
                     // Forge 的 interface injection：给原版类补 implements IForge*（接口上是 default，方法体不写）。
                     // 表随加载器发布在 classpath 上（带产物指纹），必须在加载器建起来之前装好：
                     // 类一旦 defineClass，字节就定死了。`--forge-interfaces` 只用于试验外部表。
-                    if (forgeInterfaces != null) {
-                        InterfaceInjection.install(InterfaceInjection.read(forgeInterfaces));
-                    } else {
-                        InterfaceInjection.loadDefault();
-                    }
+                    // 与产品路径同一个装配点（`HostLauncher.assemble` 也调它）：两条路各写一份，
+                    // 迟早只有一条被维护——产品那条就是这样丢掉整个装配步骤的。
+                    InterfaceInjection.installForStartup(java.util.Optional.ofNullable(forgeInterfaces));
                     yield runHost(planned.mods(), modJars, hostJar, mappings, libraryPaths, versionJson, strict,
                             planned.classSet(), index, out);
                 }
