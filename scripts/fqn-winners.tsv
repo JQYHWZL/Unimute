@@ -78,6 +78,7 @@ org/spongepowered/asm/mixin/injection/callback/CallbackInfo	ours	callback-abi	ge
 org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable	ours	callback-abi	generated-abi	dev/unimute/inject/injectAt/InjectTransform.java:58
 org/spongepowered/asm/mixin/injection/callback/Cancellable	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/callback/Cancellable（上游内部引用 1 处；产品 0 处）
 org/spongepowered/asm/mixin/injection/callback/CancellationException	ours	engine-internal	shim-island	org/spongepowered/asm/mixin/injection/callback/CancellationException（上游内部引用 3 处；产品 0 处）
+org/spongepowered/asm/mixin/injection/callback/LocalCapture	ours	callback-abi	prod-import	dev/unimute/host/builtin/ExplosionStartHook.java:13
 org/spongepowered/asm/mixin/injection/code/Injector	ours	spi-interface	shim-island	org/spongepowered/asm/mixin/injection/code/Injector（上游内部引用 18 处；产品 0 处）
 org/spongepowered/asm/mixin/injection/code/Injector$InjectorData	ours	spi-interface	shim-island	内部类，随外层 org/spongepowered/asm/mixin/injection/code/Injector 一起判（org/spongepowered/asm/mixin/injection/code/Injector（上游内部引用 18 处；产品 0 处））
 org/spongepowered/asm/mixin/injection/invoke/arg/Args	ours	annotation-api	prod-descriptor	dev/unimute/inject/arg/ArgPointResolver.java:38
