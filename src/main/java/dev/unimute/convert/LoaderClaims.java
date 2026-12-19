@@ -2,6 +2,7 @@ package dev.unimute.convert;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.unimute.adapt.identity.ForgeLineIdentity;
 import dev.unimute.convert.classification.ClassificationCache;
 import dev.unimute.convert.classification.EvidenceLevel;
 import dev.unimute.convert.classification.InstanceEvidence;
@@ -502,7 +503,38 @@ public final class LoaderClaims {
                 .orElseGet(() -> evidenceDecision(candidates, jar, cache, asker, notes, tag));
         cache.record(jar.sha256(), decision.format(), decision.by().name(), levelOf(candidates, decision.format()),
                 descriptors(substantive));
-        return chosen(claims, substantive, candidates, decision, notes);
+        return withIdentity(jar, chosen(claims, substantive, candidates, decision, notes));
+    }
+
+    /**
+     * 选型之后接上**逐件身份判定**：这条结论不许只活在 {@code Format} 枚举里——
+     * 「按 Forge 线装载」与「这件是 Forge 还是 NeoForge」是两个问题，第二个此前在生产路径上没人回答过
+     * （{@code adapt/identity/ForgeLineIdentity} 零调用，见 {@code docs/known-gaps.md} 的 G-18）。
+     *
+     * <p><b>为什么印到 stdout 而不是塞进 {@link Chosen#notes()}</b>：notes 是启动摘要那一栏
+     * （{@code LoaderMain} 逐行印 {@code format …}），而它的**条数**是既有冻结用例断言过的形态
+     * （{@code LoaderClaimsTest#fabricStubIsIgnoredWhenForgeSideIsSubstantiated} 断言恰好两行）。
+     * 「多一份声明带一行桩结论」这件事与身份判定无关，往那一栏塞第三行会把两条互不相干的判据拧在一起。
+     * 所以身份行走它自己的自证通道（与 {@code srg-mapping maps-source=…}、{@code native …} 同一形态：
+     * 一行一条、按前缀可 grep），启动日志里因此能回答「这一件到底判过没有」。
+     *
+     * <p>Fabric 件不走这一路：{@code family=forge-line} 对它没有意义，给它印一行身份等于把两族混成一个数。
+     * 不是 {@link Chosen}（冲突 / 跳过 / 判不了）的件也不走：那些结局的摘要行已经说明了它们为什么没有格式。
+     */
+    private static Selection withIdentity(SourceJar jar, Selection selection) throws IOException {
+        if (!(selection instanceof Chosen chosen) || chosen.format() == Format.FABRIC) {
+            return selection;
+        }
+        ForgeLineIdentity.Judgement judgement = ForgeLineIdentity.judge(new ForgeLineIdentity.Evidence(
+                chosen.format() == Format.NEOFORGE,
+                annotatedClasses(jar, NEOFORGE_MOD_ANNOTATION).size(),
+                countReferences(jar, NEOFORGE_API_PACKAGE),
+                countReferences(jar, FORGE_API_PACKAGE)));
+        System.out.println(judgement.line(jar.fileName()));
+        if (judgement.emitsGapCode()) {
+            System.out.println(judgement.gapLine(jar.fileName()));
+        }
+        return chosen;
     }
 
     /** 判不了或判成冲突时的拒绝记录：<b>判定只有一份实现，拒绝理由也只有一份实现</b>。 */
