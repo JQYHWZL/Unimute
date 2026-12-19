@@ -935,6 +935,10 @@ public final class InjectionEngine {
         for (LedgerEntry entry : reclassified) {
             stamped.add(entry.withOwner(ownerOf(entry.targetClass(), ownerByClass).name()));
         }
+        // 关账后置校验（不是单测口径）：凡是 APPLIED 的行，必须满足其一——
+        // ① site 非空（真的写出了字节，且写在哪看得见）；② 是 alias 行，且它的主副本在本轮**有同
+        // (host, name, descriptor) 的 APPLIED 行**。局部保护（整类回退、按类撤回）漏掉的跨类情况由这一层抓。
+        checkAppliedRowsCarryEvidence(stamped);
         List<LedgerEntry> sorted = stamped;
         sorted.sort(Comparator.comparing(LedgerEntry::mixinClass)
                 .thenComparing(LedgerEntry::targetClass)
@@ -2142,13 +2146,13 @@ public final class InjectionEngine {
                                 + "宿主里既没有主副本的字节，也没有本条的字节。别名条目本身不写字节，"
                                 + "所以这一条不许记 APPLIED——先修主副本那条拒绝，别名会跟着落地");
             }
-        }
-        if (decision.outcome() instanceof LandingArbitration.Alias alias) {
             return new LedgerEntry(plan.sourceRef().mixinClass(), plan.sourceRef().annotation(),
                     plan.kind().name(), plan.targetClass(), plan.targetSelector(),
                     plan.at().map(InjectionPoint::describe).orElse(""),
                     plan.slice().map(dev.unimute.inject.arg.Slice::describe).orElse(""),
-                    Status.APPLIED, "", "",
+                    Status.APPLIED,
+                    "alias->" + alias.primary().planKey() + " primary=" + memberIdentity(plan.targetClass(), primary),
+                    "",
                     "一份代码两个名字（" + decision.note() + "）：本条处理器与 "
                             + alias.primary().planKey() + " 的代码相同（" + alias.primary().codeDigest()
                             + "），只保留主副本那一份方法体，本条不重复写字节；API 名 "
@@ -2979,6 +2983,48 @@ public final class InjectionEngine {
                 ? "mixin " + plan.sourceRef().mixinClass() + " 没有配置登记序（priority 相同，轮到登记序时没有值）"
                 : "mixin " + plan.sourceRef().mixinClass() + " 没有 priority";
     }
+
+    /**
+     * 台账关账校验：<b>APPLIED 行必须带得出「字节在哪」的事实</b>。
+     *
+     * <p>规则只有两条：① 非别名行——{@code site} 必须非空（写了字节就要说清写在哪）；② 别名行——
+     * 它的 {@code primary} 必须在本轮有同 {@code (宿主类, 成员名, 描述符)} 的 APPLIED 行（一份代码两个名字，
+     * 前提是那份代码真的在宿主里）。
+     *
+     * <p>为什么放在引擎里而不是只写单测：这条不变式要防的是**跨类**的形态——同一个别名的主副本落在另一个
+     * 宿主类上，按类撤回看不见它；而「按类撤回」这类局部保护正是最容易漏掉跨类情形的地方。
+     * 违反时抛而不是记一行：能写出「没字节的 APPLIED」的是我们自己的代码，这种状态不该有地方可写。
+     */
+    public static void checkAppliedRowsCarryEvidence(List<LedgerEntry> ledger) {
+        Set<String> appliedMembers = new TreeSet<>();
+        for (LedgerEntry entry : ledger) {
+            if (entry.status() == Status.APPLIED && !entry.site().startsWith(ALIAS_SITE_PREFIX)) {
+                appliedMembers.add(entry.targetClass().replace('.', '/') + "#" + entry.targetMember());
+            }
+        }
+        for (LedgerEntry entry : ledger) {
+            if (entry.status() != Status.APPLIED) {
+                continue;
+            }
+            if (!entry.site().startsWith(ALIAS_SITE_PREFIX)) {
+                if (entry.site().isEmpty()) {
+                    throw new IllegalStateException("APPLIED 行没有落点事实（site 为空）："
+                            + entry.describe() + " | " + entry.detail()
+                            + " —— 这条行声称字节已写，但说不出写在哪；台账不许有这种行");
+                }
+                continue;
+            }
+            String primary = entry.site().substring(entry.site().indexOf("primary=") + "primary=".length());
+            if (!appliedMembers.contains(primary)) {
+                throw new IllegalStateException("别名行声明的代码副本不在本轮 APPLIED 集合里："
+                        + entry.describe() + " primary=" + primary
+                        + " —— 「一份代码两个名字」的前提是那份代码真的在宿主里；这条要改成拒绝");
+            }
+        }
+    }
+
+    /** 别名在 {@code site} 一栏的前缀：与「写出了字节的落点」区分开，关账校验按它分流。 */
+    private static final String ALIAS_SITE_PREFIX = "alias->";
 
     /**
      * <b>身份键的唯一写法</b>：解析后的 {@code (宿主类内部名, 成员名, 描述符)}。

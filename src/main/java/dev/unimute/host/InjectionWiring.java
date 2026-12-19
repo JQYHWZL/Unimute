@@ -530,9 +530,13 @@ public final class InjectionWiring {
         // 两步：先用落盘的选择跑一遍 → 裁定发现面不干净就交给门（问玩家 / 复用 / 带码拒绝）→
         // 用门交出来的存活集合**再跑一遍**。第一趟只拿去问玩家，它的字节与台账整体丢弃。
         Path choicesFile = LandingChoiceGate.choicesFileFor(modsRoot(jarsByFileName));
+        // 第一趟的记账必须能回滚：这些 counter 是 static，而第一趟的字节与台账整体丢弃——
+        // 不回滚的话，启动摘要那几行自证会把同一批选择器算两遍（C4：两阶段重跑让 static 计数算两次）。
+        HostNamespaceTranslation.Counters beforeExploration = HostNamespaceTranslation.counters();
         Applied first = applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
                 LandingChoiceGate.remembered(choicesFile));
         if (!first.landing().clean()) {
+            HostNamespaceTranslation.restore(beforeExploration);
             // 两阶段：第一趟只拿去问玩家（字节与台账整体丢弃），问完用存活集合重解析一遍。
             LandingChoiceGate.Resolved resolved = LandingChoiceGate.resolve(
                     first.landing(), modByMixin, choicesFile, strict, LaunchChoice.installed());

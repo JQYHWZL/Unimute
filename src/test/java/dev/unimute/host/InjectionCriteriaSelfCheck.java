@@ -28,6 +28,7 @@ public final class InjectionCriteriaSelfCheck {
         pluginGateHasBothDirections();
         ordinalDefaultsToEveryMatch();
         zeroEffectStillLeavesALedgerRow();
+        ledgerClosingRejectsEvidenceFreeApplied();
         if (failures > 0) {
             System.out.println("SELFCHECK FAILED " + failures);
             System.exit(1);
@@ -276,6 +277,45 @@ public final class InjectionCriteriaSelfCheck {
             }
         }, 0);
         return count[0];
+    }
+
+
+    /**
+     * 台账关账校验：APPLIED 行必须带得出落点事实（或作为别名指向一个真的 APPLIED 的主副本）。
+     *
+     * <p>正例：一条正常 APPLIED（有 site）与一条 alias（主副本在 APPLIED 集合里）都不许误报；
+     * 反例：① APPLIED 且 site 为空；② alias 指向一个不在集合里的主副本。两种都必须抛。
+     */
+    private static void ledgerClosingRejectsEvidenceFreeApplied() {
+        InjectionEngine.LedgerEntry good = new InjectionEngine.LedgerEntry(
+                "a.Mixin", "Inject", "INJECT", "net/minecraft/class_1", "m()V", "HEAD", "",
+                InjectionEngine.Status.APPLIED, "", "sites=1", "");
+        InjectionEngine.LedgerEntry alias = new InjectionEngine.LedgerEntry(
+                "b.Mixin", "Inject", "INJECT", "net/minecraft/class_1", "m()V", "HEAD", "",
+                InjectionEngine.Status.APPLIED, "", "alias->a.Mixin#handler primary=net/minecraft/class_1#m()V",
+                "");
+        boolean compliantOk = passesClosing(List.of(good, alias));
+        check("关账校验：正常 APPLIED + 合规 alias 不误报", compliantOk);
+
+        InjectionEngine.LedgerEntry noSite = new InjectionEngine.LedgerEntry(
+                "c.Mixin", "Inject", "INJECT", "net/minecraft/class_1", "m()V", "HEAD", "",
+                InjectionEngine.Status.APPLIED, "", "", "");
+        check("关账校验：APPLIED 而没有 site 必须失败", !passesClosing(List.of(noSite)));
+
+        InjectionEngine.LedgerEntry orphanAlias = new InjectionEngine.LedgerEntry(
+                "d.Mixin", "Inject", "INJECT", "net/minecraft/class_2", "n()V", "HEAD", "",
+                InjectionEngine.Status.APPLIED, "", "alias->a.Mixin#handler primary=net/minecraft/class_9#n()V", "");
+        check("关账校验：alias 的主副本不在 APPLIED 集合里必须失败",
+                !passesClosing(List.of(good, orphanAlias)));
+    }
+
+    private static boolean passesClosing(List<InjectionEngine.LedgerEntry> ledger) {
+        try {
+            InjectionEngine.checkAppliedRowsCarryEvidence(ledger);
+            return true;
+        } catch (IllegalStateException refused) {
+            return false;
+        }
     }
 
     private static List<InjectionEngine.MixinSource> oneMixin(InjectionComboFixtures.Row row, boolean withOrdering) {
