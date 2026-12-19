@@ -124,9 +124,44 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
     private static final java.util.List<String> SHIM_ROOTS = java.util.List.of(
             "org/spongepowered/", "net/fabricmc/", "net/minecraftforge/", "org/apache/logging/", "cpw/mods/");
 
-    /** 豁免的规则：垫片的 null 守卫 / 吞异常 / 兜底返回。SC001、SC005–SC009 一律不豁免。 */
+    /** 豁免的规则：垫片的 null 守卫 / 吞异常 / 兜底返回。SC001、SC005–SC011 一律不豁免。 */
     private static final java.util.Set<RuleId> SHIM_EXEMPT_RULES =
             java.util.Set.of(RuleId.SC002, RuleId.SC003, RuleId.SC004);
+
+    /**
+     * SC011：身份分支唯一合法的定义处（带来源指纹的数据表）。
+     *
+     * <p>为什么是「一个文件」而不是一份排除名单：这是一条<b>构造</b>规定，不是豁免——身份分支在别处没有
+     * 第二种合法写法。名单式的排除会随讨论膨胀，而这里的判据只有「这个字面量是不是在数据表的条目里」。
+     */
+    static final String IDENTITY_TABLE_FILE = "src/main/java/dev/unimute/plan/ModIdentityBranch.java";
+
+    /** SC011 的数据表条目构造函数名：`new Entry(modId, artifact, sha256, evidence)`。 */
+    private static final String IDENTITY_ENTRY_TYPE = "Entry";
+
+    /** sha256 的形态：64 位小写十六进制。指纹写成别的形态等于没有指纹。 */
+    private static final java.util.regex.Pattern SHA256_SHAPE =
+            java.util.regex.Pattern.compile("[0-9a-f]{64}");
+
+    /** 身份证据的最小长度：与数据表构造器同一口径（{@code ModIdentityBranch.Entry}）。 */
+    private static final int MIN_IDENTITY_EVIDENCE = 32;
+
+    /**
+     * SC011 里「参与匹配」的方法名：比较、查表、按键读写。<b>不含</b> {@code List.of} 一类有序构造——
+     * 方法名前缀表（`List.of("get","is","set","new","create")`）与身份名单长得一样但语义相反，
+     * 把 {@code create} 这类常见词撞进去只会逼人加豁免，而豁免正是这条规则要堵的口子。
+     */
+    private static final java.util.Set<String> IDENTITY_MATCH_METHODS = java.util.Set.of(
+            "equals", "equalsIgnoreCase", "contains", "containsKey", "containsValue", "startsWith", "endsWith",
+            "matches", "compareTo", "indexOf", "lastIndexOf", "get", "getOrDefault", "put", "putIfAbsent",
+            "computeIfAbsent");
+
+    /** Set/Map 形态的名单在这里成形：{@code Set<String> X = Set.of("…")} 就是一份身份名单。 */
+    private static final java.util.Set<String> IDENTITY_SET_FACTORIES =
+            java.util.Set.of("Set.of", "Map.of", "Map.ofEntries", "Set.copyOf");
+
+    /** 语料身份词表的路径（`tools/modidentity/scan.py` 生成，逐条带制品 sha256）。 */
+    private static final String IDENTITY_VOCAB_FILE = "rules/mod-identity.tsv";
 
     private final CompilationUnitTree unit;
     private final Trees trees;
@@ -150,6 +185,8 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
     private final Set<String> importedSimpleNames;
     /** 本单元通配符 import 的包（SC010：从那个包 import 的裸名算指名到包，不判）。 */
     private final Set<String> wildcardPackages;
+    /** SC011 报过的位置（`起点偏移:位置名`）：同一个字面量可能在实参与接收者两处被看到。 */
+    private final Set<String> reportedIdentities = new HashSet<>();
 
     private RuleScanner(
             CompilationUnitTree unit, Trees trees, String file, List<Finding> findings, SealedIndex sealedIndex,
@@ -262,9 +299,188 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
                             "已登记诊断码的第二份字面量定义：" + node.getName() + " = \"" + code
                                     + "\"——登记与产出分处两地，报表按码聚合时对不上号；改为引用 HostCodes 里的同名常量"));
         }
+        // SC011：`Set<String> X = Set.of("sodium", …)` 这种形态就是一份身份名单——它的字面量在
+        // Set/Map 里成形，与「方法名前缀表」（List.of）长得一样但语义相反，所以按声明类型判。
+        if (identityContainer(node)) {
+            identityLiteralsIn(node.getInitializer())
+                    .forEach(literal -> reportIdentity(
+                            literal,
+                            "Set/Map 名单",
+                            String.valueOf(literal.getValue()),
+                            identityOf(String.valueOf(literal.getValue())).orElse("-")));
+        }
         // SC010：变量声明处的类型位置（字段、局部变量、形参）。
         judgeTypePosition(node.getType());
         return super.visitVariable(node, unused);
+    }
+
+    /**
+     * SC011：产品匹配路径里出现语料里的模组 id / 模组名即失败。
+     *
+     * <p>这条红线不是风格：项目的判定必须只按<b>宿主形状</b>。一旦匹配路径上出现「我认得这个名字」，
+     * 判据就从「字节呈现出什么」变成「作者记得哪些模组」，而记得的与没记得的之间没有任何可审计的边界——
+     * 新模组会被静默当成正常模组，难啃的模组会被静默当成缺陷。此前这条只靠自觉维持，唯一违规是
+     * {@code host/LoaderPipeline} 里那五个渲染 id。
+     *
+     * <p>判据是「字面量 + 语法位置」的合取：<b>参与匹配</b>的位置是
+     * ①{@code ==}/{@code !=} 的一侧；②比较/查表方法的实参与接收者（{@code equals}、{@code contains}、
+     * {@code get}/{@code put} 一族）；③{@code Set}/{@code Map} 形态的名单（含 {@code Set.of} 实参）；
+     * ④{@code switch} 的 case 标签。消息文案、日志文本、javadoc 里的模组名都不在其中——
+     * <b>说得出某个模组叫什么不构成缺陷</b>，据此改变判定才构成。
+     *
+     * <p>唯一的合法形态是带来源指纹的数据表：{@value #IDENTITY_TABLE_FILE}。
+     * {@code @ExplicitAbstain} 对这条规则<b>无效</b>（不开第二条豁免通道）：身份分支要么有证据，
+     * 要么没有——弃权标注本身不构成证据。数据表里每个条目还必须带发布制品的 sha256 与一条可复核的
+     * 字节证据，缺一项同样失败（见 {@link #judgeIdentityEntry}）。
+     */
+    @Override
+    public Void visitMethodInvocation(MethodInvocationTree node, Void unused) {
+        String select = node.getMethodSelect().toString();
+        String called = select.contains(".") ? select.substring(select.lastIndexOf('.') + 1) : select;
+        if (IDENTITY_MATCH_METHODS.contains(called)) {
+            node.getArguments().forEach(argument -> judgeIdentityLiteral(argument, "比较/查表"));
+            if (node.getMethodSelect() instanceof MemberSelectTree memberSelect) {
+                judgeIdentityLiteral(memberSelect.getExpression(), "比较/查表");
+            }
+        }
+        if (IDENTITY_SET_FACTORIES.contains(select)) {
+            node.getArguments().forEach(argument -> judgeIdentityLiteral(argument, "Set/Map 名单"));
+        }
+        return super.visitMethodInvocation(node, unused);
+    }
+
+    /** SC011：{@code id == "sodium"} 形态（字符串用 {@code ==} 比较本身也是缺陷，身份字面量先拦）。 */
+    @Override
+    public Void visitBinary(BinaryTree node, Void unused) {
+        if (node.getKind() == Tree.Kind.EQUAL_TO || node.getKind() == Tree.Kind.NOT_EQUAL_TO) {
+            judgeIdentityLiteral(node.getLeftOperand(), "比较");
+            judgeIdentityLiteral(node.getRightOperand(), "比较");
+        }
+        return super.visitBinary(node, unused);
+    }
+
+    /** SC011：{@code switch (id) { case "sodium" -> … }}——case 标签是身份分支最直白的一处。 */
+    @Override
+    public Void visitCase(CaseTree node, Void unused) {
+        for (ExpressionTree expression : node.getExpressions()) {
+            judgeIdentityLiteral(expression, "switch 分支");
+        }
+        return super.visitCase(node, unused);
+    }
+
+    /**
+     * SC011 的第二半：身份字面量只许出现在数据表的条目里。
+     *
+     * <p>这一条挡的是「表里放一份、代码里再放一份」：表条目之外再出现同一个 id，说明有人绕过表
+     * 直接按名字判了。数据表文件里的证据文本不是身份字面量（它的值是整句话，不是某个 id），
+     * 所以这一条不会把证据误判成违规。
+     */
+    @Override
+    public Void visitLiteral(LiteralTree node, Void unused) {
+        if (inIdentityTable() && node.getValue() instanceof String value && !entryArgument()) {
+            identityOf(value).ifPresent(kind ->
+                    reportIdentity(node, "数据表之外的引用", value, kind));
+        }
+        return super.visitLiteral(node, unused);
+    }
+
+    /** 当前字面量是不是某个 {@code Entry(…)} 的实参（数据表条目的字段位）。 */
+    private boolean entryArgument() {
+        return Optional.ofNullable(getCurrentPath())
+                .map(TreePath::getParentPath)
+                .map(TreePath::getLeaf)
+                .filter(NewClassTree.class::isInstance)
+                .map(NewClassTree.class::cast)
+                .map(creation -> IDENTITY_ENTRY_TYPE.equals(simpleNameOf(creation.getIdentifier().toString())))
+                .orElse(false);
+    }
+
+    /** 数据表条目：四个实参、指纹是 sha256、证据够长。 */
+    private void judgeIdentityEntry(NewClassTree node) {
+        List<? extends ExpressionTree> arguments = node.getArguments();
+        if (arguments.size() != 4) {
+            report(RuleId.SC011, node, "身份分支条目必须给四个值：" + IDENTITY_ENTRY_TYPE
+                    + "(modId, artifact, artifactSha256, evidence)，实际 " + arguments.size() + " 个");
+            return;
+        }
+        String sha = literalOrEmpty(arguments.get(2));
+        String evidence = literalOrEmpty(arguments.get(3));
+        if (!SHA256_SHAPE.matcher(sha).matches()) {
+            report(RuleId.SC011, node, "身份分支条目缺发布制品的 sha256（需要 64 位小写十六进制），实际: \"" + sha + "\"");
+        }
+        if (evidence.length() < MIN_IDENTITY_EVIDENCE) {
+            report(RuleId.SC011, node, "身份分支条目缺字节证据（至少 " + MIN_IDENTITY_EVIDENCE
+                    + " 字，写明哪份字节的哪一处），实际: \"" + evidence + "\"");
+        }
+    }
+
+    private static String literalOrEmpty(ExpressionTree expression) {
+        if (expression instanceof LiteralTree literal && literal.getValue() instanceof String value) {
+            return value;
+        }
+        return "";
+    }
+
+    /** 变量声明是不是 Set/Map 形态的身份名单（`Set<String>`、`Map<String, …>`、全限定写法同样算）。 */
+    private static boolean identityContainer(VariableTree node) {
+        Set<Modifier> flags = node.getModifiers().getFlags();
+        if (!flags.contains(Modifier.STATIC) && !flags.contains(Modifier.FINAL)) {
+            return false;
+        }
+        String declared = node.getType() == null ? "" : node.getType().toString();
+        return declared.contains("Set<") || declared.contains("Map<")
+                || declared.contains("java.util.Set") || declared.contains("java.util.Map");
+    }
+
+    /** 初始式里所有的身份字面量（任意深度：{@code Set.of(...)} 直接给实参，或嵌在 {@code Map.ofEntries} 里）。 */
+    private static List<LiteralTree> identityLiteralsIn(Tree initializer) {
+        List<LiteralTree> found = new ArrayList<>();
+        if (initializer == null) {
+            return found;
+        }
+        new TreeScanner<Void, Void>() {
+            @Override
+            public Void visitLiteral(LiteralTree literal, Void unused) {
+                if (literal.getValue() instanceof String value && identityOf(value).isPresent()) {
+                    found.add(literal);
+                }
+                return null;
+            }
+        }.scan(initializer, null);
+        return found;
+    }
+
+    /** 一个字面量的值算「身份」时给出身份的种类（模组 id / 模组名）；不算时为空。 */
+    private static Optional<String> identityOf(String value) {
+        return Optional.ofNullable(IdentityVocabulary.ENTRIES.get(value));
+    }
+
+    /** 匹配位置上的一个表达式：它是身份字面量就报。 */
+    private void judgeIdentityLiteral(Tree expression, String position) {
+        if (expression instanceof LiteralTree literal && literal.getValue() instanceof String value) {
+            identityOf(value).ifPresent(kind -> reportIdentity(literal, position, value, kind));
+        }
+    }
+
+    /** 报一条 SC011（同一位置只报一次：同一字面量可能既是实参又是接收者）。 */
+    private void reportIdentity(Tree node, String position, String value, String kind) {
+        SourcePositions positions = trees.getSourcePositions();
+        long start = positions.getStartPosition(unit, node);
+        if (!reportedIdentities.add(Long.toString(start))) {
+            return;
+        }
+        report(RuleId.SC011, node, "产品匹配路径里的" + kind + " 字面量 \"" + value + "\"（" + position
+                + "）：判定只按宿主形状；确实必须按身份分支的，移进 " + IDENTITY_TABLE_FILE
+                + " 的数据表并写清发布制品 sha256 与字节证据");
+    }
+
+    /** 本编译单元是不是那张数据表本身。 */
+    private boolean inIdentityTable() {
+        return file.replace('\\', '/').endsWith(IDENTITY_TABLE_FILE);
+    }
+
+    private static String simpleNameOf(String name) {
+        return name.contains(".") ? name.substring(name.lastIndexOf('.') + 1) : name;
     }
 
     /**
@@ -1098,6 +1314,13 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
     @Override
     public Void visitNewClass(NewClassTree node, Void unused) {
         judgeTypePosition(node.getIdentifier());
+        // SC011 的第二半：数据表条目必须自带来源指纹（同一方法里判两件事：类型位置与身份指纹）。
+        // Entry(modId, artifact, sha256, evidence) 四个实参缺一不可，后两个的形态要机器可判：
+        // sha256 是 64 位小写十六进制、证据至少 MIN_IDENTITY_EVIDENCE 字。运行期构造器也校验同一件事，
+        // 这里再加一道静态的：让「新族出现时随手加一个名字」在构建期就红。
+        if (inIdentityTable() && IDENTITY_ENTRY_TYPE.equals(simpleNameOf(node.getIdentifier().toString()))) {
+            judgeIdentityEntry(node);
+        }
         return super.visitNewClass(node, unused);
     }
 
@@ -1519,6 +1742,69 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
 
         private static String join(String prefix, String name) {
             return prefix.isEmpty() ? name : prefix + "." + name;
+        }
+    }
+
+    /**
+     * SC011 的判据词表：语料里读出来的模组 id 与显示名（`rules/mod-identity.tsv`）。
+     *
+     * <p>词表落成文件而不是写死在规则里，是为了让「哪些字面量算身份」本身可复核：每一行都带制品名与
+     * 发布制品的 sha256（见 `tools/modidentity/scan.py`）。规则侧只负责比对，不再维护第二份名单——
+     * 两份名单就是这条规则要拦的那种形态。
+     *
+     * <p><b>读不到就抛，不许当成空词表</b>：空词表会让这条规则永远不命中，而它看起来仍在「通过」。
+     * 用持有者类延迟加载，是为了不让 {@link RuleScanner} 的类初始化依赖工作目录（那只会在
+     * 类初始化探针里炸得很远）。
+     */
+    private static final class IdentityVocabulary {
+
+        /** 字面量值 → 身份种类（模组 id / 模组名）。 */
+        static final java.util.Map<String, String> ENTRIES = load();
+
+        private IdentityVocabulary() {}
+
+        private static java.util.Map<String, String> load() {
+            java.nio.file.Path path = java.nio.file.Path.of(IDENTITY_VOCAB_FILE);
+            if (!java.nio.file.Files.isRegularFile(path)) {
+                throw new IllegalStateException(
+                        "SC011 的身份词表缺失: " + path.toAbsolutePath()
+                                + " —— 用 `python tools/modidentity/scan.py` 从语料生成；"
+                                + "空词表会让这条规则永远不命中，所以这里拒绝在缺表时给结论");
+            }
+            java.util.Map<String, String> vocabulary = new java.util.LinkedHashMap<>();
+            List<String> lines;
+            try {
+                lines = java.nio.file.Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8);
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("SC011 的身份词表读不出来: " + path.toAbsolutePath(), failure);
+            }
+            for (int index = 1; index < lines.size(); index++) {
+                String line = lines.get(index);
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] columns = line.split("	", -1);
+                if (columns.length < 2) {
+                    throw new IllegalStateException("身份词表第 " + (index + 1) + " 行列数不足: " + line);
+                }
+                if (columns[2].contains("#provides")) {
+                    // provides 是能力声明，不是制品身份：fabric-api 就 provides "fabric"，而 "fabric"
+                    // 在我们的代码里是**加载器名**。把它收进词表只会逼人加豁免，而豁免是这条规则要堵的口子。
+                    // 真正的模组 id 仍由它自己的制品那一行覆盖（例：oculus provides "iris"，而 iris 另有一行）。
+                    continue;
+                }
+                if (!columns[0].isBlank()) {
+                    vocabulary.putIfAbsent(columns[0], "模组 id");
+                }
+                if (!columns[1].isBlank()) {
+                    vocabulary.putIfAbsent(columns[1], "模组名");
+                }
+            }
+            if (vocabulary.isEmpty()) {
+                throw new IllegalStateException("身份词表是空的: " + path.toAbsolutePath()
+                        + " —— 空词表让 SC011 永远不命中，与「没有违规」长得一模一样");
+            }
+            return java.util.Collections.unmodifiableMap(vocabulary);
         }
     }
 }

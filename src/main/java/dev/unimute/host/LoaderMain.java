@@ -809,7 +809,20 @@ public final class LoaderMain {
                     + " gaps=" + outcome.debts().size()
                     + " refused=" + outcome.refusals().size()
                     + " surface=" + (pipeline.injectionSurfaceEvaluated() ? "evaluated" : "skipped")
-                    + " file=" + outcome.artifact());
+                    + " file=" + outcome.artifact()
+                    + " attrib=" + outcome.dashboardVerdict().bucket()
+                            .map(dev.unimute.failure.DashboardBucket::label).orElse("none")
+                    + " attrib_disagreements=" + outcome.dashboardVerdict().disagreements());
+        }
+        // 主仪表的三桶逐件行 + 汇总行：只在这里数一次。跑批产物、统计命令、报表都读这两个形状，
+        // 谁也不许按拒绝码再推一遍归属——那正是「我方债」在报表里被洗成「模组缺陷」的那条路。
+        List<dev.unimute.failure.DashboardCensus.Item> dashboard = new ArrayList<>();
+        for (LoaderPipeline.ArtifactOutcome outcome : pipeline.artifactOutcomes()) {
+            dashboard.add(new dev.unimute.failure.DashboardCensus.Item(
+                    outcome.artifact(), outcome.dashboardVerdict()));
+        }
+        for (String line : dev.unimute.failure.DashboardCensus.lines(dashboard)) {
+            out.println(line);
         }
         // 欠账的账要能对得上：总数、已归到件上的、没归到任何一件的。这是**观测行**，不是判据——
         // 判 PASS 只读上面那行 `artifact … gaps=`（同一份记录按 modId 求并，脚本不再自己数 DEBT）。

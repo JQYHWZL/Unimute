@@ -17,6 +17,7 @@
 | `SC008` | 同一个「记码 + 印一行」的失败汇出现第二个名字（别名就是第二个入口，重写时必然分叉） | `CLS-002` | `src/test/java/dev/unimute/check/StaticCheckSecondSinkNameTest.java` |
 | `SC009` | 已登记的诊断码在 `HostCodes` 之外还有第二份同值字面量定义：`static final String X = "已登记码值"` 的任何副本都报，两处定义迟早分出两个字面值，按码聚合的报表对不上 | `CLS-030` | `src/test/java/dev/unimute/check/HostCodeDuplicateConstantTest.java` |
 | `SC010` | 本包裸名引用了另一个包的类：**本包存在同名类型且本文件确实 import 了另一个包的同名类型** 才报（import 被同包类静默盖住）；有 import 但本包无同名 / 写全限定名 / 垫片包一律不判 | `CLS-002` | `src/test/resources/staticcheck/sc010/violating/BareUse.java` |
+| `SC011` | 产品匹配路径里出现语料里的模组 id / 模组名字面量：判定只按宿主形状；唯一合法形态是带来源指纹的数据表 `dev/unimute/plan/ModIdentityBranch.java` | `CLS-033` | `src/test/resources/staticcheck/sc011/violating/IdentityBranchViolation.java` |
 
 第一轮声明的两个缺口里，`Objects.isNull/nonNull` 与 `Optional` 空值守卫在第二轮补上（SC005 / SC006），
 各自的命中样本、合规样本与范围边界样本都在 `src/test/resources/staticcheck/gap/` 下，由
@@ -290,3 +291,68 @@ SC002 与 SC004 各命中一次。修正方式是把调用改名为 `refuseModDe
 
 - 只判「整方法」这一层：在业务方法体里顺手写一条 `catch { println }` 归 SC002，不归这条；
 - 名字判据是白名单式的（`SINK_NAMES` + `refuse*` 前缀），所以新增汇名字必须同时改白名单，否则新汇会被自己拦住。
+
+## SC011：产品匹配路径禁止模组身份字面量（红线）
+
+**红线的内容**：产品的匹配路径只按**宿主形状**判断，不按模组身份判断。产品代码里出现语料中的模组 id 或
+模组名、并据此改变判定，`staticCheck` 直接失败。理由不是风格：判据一旦变成「我认得这个名字」，就从
+「字节呈现出什么」滑到「作者记得哪些模组」，而记得的与没记得的之间没有可审计的边界——没记得的难啃模组
+会静默地当成正常制品，或反过来被当成缺陷（那样会把我们的债洗成模组的问题）。
+
+### 判据：字面量 + 语法位置
+
+判据词表来自 `rules/mod-identity.tsv`（由 `python tools/modidentity/scan.py` 从语料生成，每行带制品名与
+**发布制品的 sha256**）。字面量的值是词表里的 id / 显示名，**且**处在参与匹配的位置之一，即报：
+
+1. `==` / `!=` 的一侧；
+2. 比较/查表方法的实参与接收者：`equals`、`equalsIgnoreCase`、`contains`、`containsKey`、`containsValue`、
+   `startsWith`、`endsWith`、`matches`、`compareTo`、`indexOf`、`lastIndexOf`、`get`、`getOrDefault`、
+   `put`、`putIfAbsent`、`computeIfAbsent`；
+3. `Set` / `Map` 形态的名单：`Set.of`、`Map.of`、`Map.ofEntries`、`Set.copyOf` 的实参，以及声明类型里带
+   `Set<` / `Map<` 的静态常量初始式；
+4. `switch` 的 `case` 标签。
+
+**不判断**的位置：消息文案、日志文本、javadoc——**说得出某个模组叫什么不构成缺陷**，据此改变判定才构成。
+
+### 已知误报与为什么判据必须带「位置」
+
+语料里有多个常见英文词是模组 id（`create`、`jade`、`balm`、`iris`）。它们会撞上**方法名**与**方法名前缀表**：
+
+- `ProgrammaticDonors.CREATE = "create"`——这是一个**成员名**（附魔类别上的 `create` 方法），不是身份；
+- `InvokerParser.PREFIXES = List.of("get", "is", "set", "call", "invoke", "new", "create")`——有序前缀表，
+  与身份名单语义相反。
+
+所以判据固定为「字面量 + 匹配位置」：`List.of(...)` 这类有序构造不算名单（身份名单是 Set/Map 形态的成员
+查询），普通 `static final String` 声明不算匹配位置。**误报不靠豁免清单解决**——那是把规则改成迎合代码。
+
+### 唯一的合法形态：带来源指纹的数据表
+
+确实必须按身份分支的（例如「哪些模组替换了渲染管线」这种没有宿主形状可判的事实），只许移进
+`src/main/java/dev/unimute/plan/ModIdentityBranch.java`，并且每个条目四个值都必填：
+
+```java
+new Entry(modId, artifact, artifactSha256, evidence)
+```
+
+- `artifactSha256` 必须是 **64 位小写十六进制**的发布制品 sha256（重打包 jar 的字节是我们自己造的，不算）；
+- `evidence` 至少 32 字，写清**哪份字节的哪一处**（哪个描述符的哪个键、哪个类的哪条注解落在宿主哪个类上）；
+- 该表之外再出现同一个 id 也报（「表里放一份、代码里再放一份」就是绕过表）。
+
+构造器在运行期校验同一件事；SC011 在构建期再校验一次——让「新族出现时随手加一个名字」在构建期就红。
+
+### 不开第二条豁免通道
+
+`@ExplicitAbstain` 对 SC011 **无效**：身份分支要么有证据，要么没有，弃权标注本身不是证据。
+这条可以单独验（`ModIdentityLiteralTest#abstainAnnotationDoesNotSilenceIt`）。
+
+### 条款绑定
+
+SC011 绑定 `CLS-033`（判定只按宿主形状与证据，不按模组身份），条款里同时挂了本规则的四个用例。
+它与 `CLS-014`（静态检查无排除名单）是两条不同性质的判据：前者说「判据只能用宿主形状」，
+后者说「闸门不许有排除名单」；把它们塞进同一条会让人以为身份分支可以靠豁免清单解决。
+
+### 样本
+
+- 正例（匹配位置 + `@ExplicitAbstain` + 缺指纹的表条目 + 表外引用）：`src/test/resources/staticcheck/sc011/`；
+- 反例（带指纹的数据表，与真表同相对路径）：`src/test/resources/staticcheck/sc011/table/src/main/java/…`；
+- 断言：`dev.unimute.check.ModIdentityLiteralTest`。
