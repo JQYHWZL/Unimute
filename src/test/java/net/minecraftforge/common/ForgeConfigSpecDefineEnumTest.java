@@ -64,7 +64,15 @@ class ForgeConfigSpecDefineEnumTest {
         assertEquals(Mode.ON, EnumGetMethod.NAME.get("ON", Mode.class));
         assertEquals(Mode.ON, EnumGetMethod.NAME_IGNORECASE.get("on", Mode.class));
         assertEquals(Mode.AUTO, EnumGetMethod.ORDINAL_OR_NAME.get(2, Mode.class));
-        assertEquals(Mode.ON, EnumGetMethod.ORDINAL_OR_NAME.get("1", Mode.class));
+        // **旧断言**：`ORDINAL_OR_NAME.get("1", Mode.class)` 应当返回 Mode.ON。
+        // **新断言**：night-config 3.6.4 的 `EnumGetMethod` 里 String 分支先看 isCaseSensitive()，
+        // 然后**一律** `Enum.valueOf`（序号只认 `getClass() == Integer`）；所以 "1" 按名字找不到，
+        // 结局是 IllegalArgumentException（上游栈：`java.lang.Enum.valueOf` → `No enum constant …Mode.1`）。
+        assertThrows(IllegalArgumentException.class,
+                () -> EnumGetMethod.ORDINAL_OR_NAME.get("1", Mode.class),
+                "3.6.4 里字符串一律按名字解析（Enum.valueOf），序号只认整型");
+        assertEquals(Mode.ON, EnumGetMethod.ORDINAL_OR_NAME.get(1, Mode.class),
+                "按序号取要用整型：ORDINAL_OR_NAME 两通道都接受，但各走各的");
         assertTrue(EnumGetMethod.NAME.validate("OFF", Mode.class));
         assertTrue(!EnumGetMethod.NAME.validate("off", Mode.class), "NAME 区分大小写");
         assertTrue(!EnumGetMethod.NAME.validate(99, Mode.class), "NAME 不接受序号");

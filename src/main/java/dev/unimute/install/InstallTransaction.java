@@ -170,7 +170,7 @@ final class InstallTransaction {
                 Backup.pruneEmptyParents(root, file.getParent());
             } catch (IOException stuck) {
                 throw new InstallRefusal(InstallCodes.INSTALL_ROLLBACK_MISMATCH,
-                        "失败后删不掉我们新建的文件（" + relative + "）：" + stuck + "；原拒绝 " + failed.line()
+                        "失败后删不掉加载器新建的文件（" + relative + "）：" + stuck + "；原拒绝 " + failed.line()
                                 + "；本轮备份留在 " + backup.directory());
             }
         }

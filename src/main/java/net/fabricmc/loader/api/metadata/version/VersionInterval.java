@@ -51,34 +51,34 @@ public interface VersionInterval {
     boolean isMaxInclusive();
 
     default VersionInterval and(VersionInterval other) {
-        throw new UnsupportedOperationException("区间运算还没有投影成上游形状，宿主用自己的求值器");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "区间运算还没有投影成上游形状，宿主用自己的求值器");
     }
 
     default List<VersionInterval> or(Collection<VersionInterval> others) {
-        throw new UnsupportedOperationException("区间运算还没有投影成上游形状，宿主用自己的求值器");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "区间运算还没有投影成上游形状，宿主用自己的求值器");
     }
 
     default List<VersionInterval> not() {
-        throw new UnsupportedOperationException("区间运算还没有投影成上游形状，宿主用自己的求值器");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "区间运算还没有投影成上游形状，宿主用自己的求值器");
     }
 
     static VersionInterval and(VersionInterval a, VersionInterval b) {
-        throw new UnsupportedOperationException("区间运算还没有投影成上游形状，宿主用自己的求值器");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "区间运算还没有投影成上游形状，宿主用自己的求值器");
     }
 
     static List<VersionInterval> and(Collection<VersionInterval> a, Collection<VersionInterval> b) {
-        throw new UnsupportedOperationException("区间运算还没有投影成上游形状，宿主用自己的求值器");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "区间运算还没有投影成上游形状，宿主用自己的求值器");
     }
 
     static List<VersionInterval> or(Collection<VersionInterval> a, VersionInterval b) {
-        throw new UnsupportedOperationException("区间运算还没有投影成上游形状，宿主用自己的求值器");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "区间运算还没有投影成上游形状，宿主用自己的求值器");
     }
 
     static List<VersionInterval> not(VersionInterval interval) {
-        throw new UnsupportedOperationException("区间运算还没有投影成上游形状，宿主用自己的求值器");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "区间运算还没有投影成上游形状，宿主用自己的求值器");
     }
 
     static List<VersionInterval> not(Collection<VersionInterval> intervals) {
-        throw new UnsupportedOperationException("区间运算还没有投影成上游形状，宿主用自己的求值器");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "区间运算还没有投影成上游形状，宿主用自己的求值器");
     }
 }

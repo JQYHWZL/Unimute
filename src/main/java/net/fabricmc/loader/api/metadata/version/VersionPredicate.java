@@ -19,12 +19,12 @@ public interface VersionPredicate {
     VersionInterval getInterval();
 
     static VersionPredicate parse(String predicate) throws VersionParsingException {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "版本谓词还没有投影成上游形状（契约: " + predicate + "），宿主用自己的区间求值器");
     }
 
     static Collection<VersionPredicate> parse(Collection<String> predicates) throws VersionParsingException {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "版本谓词还没有投影成上游形状（" + predicates.size() + " 条），宿主用自己的区间求值器");
     }
 

@@ -5,11 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import dev.unimute.host.WrittenBytecodeVerification.WrittenBytecodeInvalid;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.zip.ZipFile;
@@ -34,10 +32,8 @@ import org.objectweb.asm.Opcodes;
  */
 class GameClassRewritingTest {
 
-    private static final Path CLIENT_JAR = Path.of(
-            "D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar");
-    private static final Path MAPPINGS = Path.of(
-            "C:/Users/Administrator/.capy/work/host-jar/maps/intermediary/mappings/mappings.tiny");
+    private static final Path CLIENT_JAR = RealHostInputs.clientJar();
+    private static final Path MAPPINGS = RealHostInputs.mappings();
 
     /** RenderSystem 的 {@code initBackendSystem}：返回类型必须被改写，否则运行期按 intermediary 名解析不到。 */
     private static final String RENDER_SYSTEM = "com/mojang/blaze3d/systems/RenderSystem";
@@ -117,8 +113,8 @@ class GameClassRewritingTest {
     }
 
     private static void assumeRealJar() {
-        assumeTrue(Files.isRegularFile(CLIENT_JAR) && Files.isRegularFile(MAPPINGS),
-                "本机缺少真实客户端 jar 或映射表，跳过（这四条是验收项，不许在这里假装通过）");
+        // 缺输入不跳过：跳过会让这条判据在任何没有输入的机器上重新变成「没跑」（UNIM-204 G-2）。
+        RealHostInputs.require();
     }
 
     private static byte[] readOfficial(String officialInternal) throws IOException {

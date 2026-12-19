@@ -106,12 +106,47 @@ class ForgeVanillaPatchTableTest {
         }
     }
 
+    /**
+     * 唯一性键是「目标类 + 声明接口」，排序键同改。
+     *
+     * <p>旧断言是「一个目标类只能有一行」，它挡住了真事：{@code ItemStack} 同时实现
+     * {@code ICapabilityProvider} 与 {@code IForgeItemStack}，两族成员表达不了第二族
+     * （{@code getBurnTime} 声明在后者）。硬合成一行只会让 {@code declaredBy} 这一栏说谎。
+     */
     @Test
-    void entriesAreSortedAndTargetsAreUnique() {
-        List<String> targets = ForgeVanillaPatchTable.targetClasses();
-        List<String> sorted = new ArrayList<>(new LinkedHashSet<>(targets));
+    void entriesAreSortedByTargetAndDeclaredByAndThePairIsUnique() {
+        List<String> keys = new ArrayList<>();
+        for (ForgeVanillaPatchTable.Entry entry : ForgeVanillaPatchTable.entries()) {
+            keys.add(entry.targetClass() + " | " + entry.declaredBy());
+        }
+        List<String> sorted = new ArrayList<>(new LinkedHashSet<>(keys));
         sorted.sort(String::compareTo);
-        assertEquals(sorted, targets, "表按目标类内部名排序，且一个目标类只能有一行");
+        assertEquals(sorted, keys, "表按「目标类 + 声明接口」排序，且这一对只能出现一次");
+    }
+
+    /**
+     * 反例：同一个目标类下，同一个「名字 + 描述符」的成员不许跨两行出现。
+     *
+     * <p>没有这一条，唯一性键放宽之后可以靠**拆行**躲开：把同一个成员拆成两行、声明成两个接口，
+     * 每行各自合法，装配到同一个类上却追加两遍。
+     */
+    @Test
+    void theSameMemberMayNotAppearAcrossTwoRowsOfOneTarget() {
+        ClassPatchAppender.Member member = new ClassPatchAppender.Member("getBurnTime", "()I");
+        ForgeVanillaPatchTable.Entry first = new ForgeVanillaPatchTable.Entry(
+                "net/minecraft/class_1799", "getBurnTime", "dev/unimute/patch/donor/X", List.of(member),
+                ForgeVanillaPatchTable.Kind.INTERFACE_DEFAULT,
+                "net/minecraftforge/common/extensions/IForgeItemStack", "上游证据", "原版证据");
+        ForgeVanillaPatchTable.Entry second = new ForgeVanillaPatchTable.Entry(
+                "net/minecraft/class_1799", "getBurnTime", "dev/unimute/patch/donor/Y", List.of(member),
+                ForgeVanillaPatchTable.Kind.INTERFACE_DEFAULT,
+                "net/minecraftforge/common/extensions/IForgeItem", "上游证据", "原版证据");
+        List<String> problems = ForgeVanillaPatchTable.duplicateMemberProblems(List.of(first, second));
+        assertEquals(1, problems.size(), "跨行重复必须被点名: " + problems);
+        assertTrue(problems.get(0).contains("getBurnTime()I"), problems.get(0));
+
+        // 正例：真表不许有这个问题（判据不是只在假数据上成立）。
+        assertEquals(List.of(), ForgeVanillaPatchTable.duplicateMemberProblems(ForgeVanillaPatchTable.entries()));
     }
 
     @Test

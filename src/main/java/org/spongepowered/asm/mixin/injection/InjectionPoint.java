@@ -47,13 +47,13 @@ public abstract class InjectionPoint {
 
     /** 上游: 注册自定义注入点。未实现：见类注释。 */
     public static void register(Class<? extends InjectionPoint> pointClass, String code) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 InjectionPoint.register(Class, String)："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 InjectionPoint.register(Class, String)："
                 + "注入点登记表与匹配语义属注入引擎（dev.unimute.inject/**）");
     }
 
     /** 上游: 注册自定义注入点（带注解句柄的重载）。未实现：见类注释。 */
     public static void register(Class<? extends InjectionPoint> pointClass, String code, AnnotationNode annotation) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 InjectionPoint.register(Class, String, AnnotationNode)："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 InjectionPoint.register(Class, String, AnnotationNode)："
                 + "注入点登记表与匹配语义属注入引擎（dev.unimute.inject/**）");
     }
 
@@ -99,7 +99,7 @@ public abstract class InjectionPoint {
 
     /** 上游: 解析 {@code @At} 得到选择器；未实现（见类注释）。 */
     public static InjectionPoint parse(InjectionPointDataHolder data) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 InjectionPoint.parse："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 InjectionPoint.parse："
                 + "选择器解析属注入引擎（dev.unimute.inject/**）");
     }
 

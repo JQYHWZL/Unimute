@@ -176,7 +176,7 @@ public sealed interface TargetVersion {
         }
         if (loaderVersions.isEmpty()) {
             return new Undeclared(from + " 读到了，但既没有 minecraft 版本声明，也没有加载器版本声明："
-                    + "这是「制品没写版本」，不是「我们没读到描述符」");
+                    + "这是「制品没写版本」，不是「加载器没读到描述符」");
         }
         return fromLoader(loaderName, loaderVersions, from);
     }
@@ -219,7 +219,7 @@ public sealed interface TargetVersion {
         for (LoaderVersion entry : loaderVersions) {
             if (LoaderVersionLine.declaresUnrecognizedNewerLine(loader, entry.range())) {
                 return new UnknownLine(entry.source() + " 的 " + loader + " 版本 \"" + entry.range()
-                        + "\" 指向一条我们没有的编号线（已知编号只到 " + LoaderVersionLine.knownLines(loader)
+                        + "\" 指向一条加载器没有的编号线（已知编号只到 " + LoaderVersionLine.knownLines(loader)
                         + "）：认不出这一代，按「不确定默认拒绝」不进运行期；"
                         + "本加载器只服务 " + targetMinecraft());
             }

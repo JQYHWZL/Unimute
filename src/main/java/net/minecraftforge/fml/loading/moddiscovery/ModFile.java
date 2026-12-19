@@ -179,7 +179,7 @@ public class ModFile implements IModFile {
      */
     @Override
     public List<String> getLoaders() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ModFile#getLoaders: 本宿主没有语言加载器实例（制品 " + path() + "）；"
                         + "填一个名字表会被模组当成真的加载器列表");
     }
@@ -190,7 +190,7 @@ public class ModFile implements IModFile {
      */
     @Override
     public IModProvider getProvider() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ModFile#getProvider: 本宿主没有定位器（IModProvider）实体（制品 " + path() + "）");
     }
 
@@ -200,7 +200,7 @@ public class ModFile implements IModFile {
      */
     @Override
     public Supplier<?> getSubstitutionMap() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ModFile#getSubstitutionMap: 本宿主不做资源替换（制品 " + path() + "）");
     }
 
@@ -210,7 +210,7 @@ public class ModFile implements IModFile {
      */
     @Override
     public void setSecurityStatus(SecureJar.Status status) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ModFile#setSecurityStatus: 本宿主不校验签名，不接受等级 " + status + "（制品 " + path() + "）");
     }
 
@@ -304,32 +304,32 @@ public class ModFile implements IModFile {
 
         @Override
         public CodeSigner[] getManifestSigners() {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "SecureJar#getManifestSigners: 本宿主不校验签名（制品 " + path + "）；"
                             + "返回空数组会被读成「验证过，没有签名者问题」");
         }
 
         @Override
         public Status verifyPath(Path entryPath) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "SecureJar#verifyPath: 本宿主不校验签名（制品 " + path + "）");
         }
 
         @Override
         public Status getFileStatus(String entryPath) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "SecureJar#getFileStatus: 本宿主不校验签名（制品 " + path + "）");
         }
 
         @Override
         public java.util.jar.Attributes getTrustedManifestEntries(String entryPath) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "SecureJar#getTrustedManifestEntries: 本宿主不校验签名（制品 " + path + "）");
         }
 
         @Override
         public boolean hasSecurityData() {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "SecureJar#hasSecurityData: 本宿主不读签名数据，没看过就没有答案（制品 " + path + "）");
         }
 
@@ -404,7 +404,7 @@ public class ModFile implements IModFile {
 
         @Override
         public CodeSigner[] verifyAndGetSigners(String entry, byte[] bytes) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "SecureJar.ModuleDataProvider#verifyAndGetSigners: 本宿主不校验签名（制品 " + path + "）");
         }
     }

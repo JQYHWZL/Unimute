@@ -27,10 +27,10 @@ public enum InstallCodes {
     INSTALL_LAUNCHER_UNRECOGNISED("确认选的是实例目录；或用 --launcher=official|pcl2|hmcl 明确指定。"),
 
     /** 官方启动器的 profiles 文件存在但读不出来。 */
-    INSTALL_PROFILES_UNREADABLE("关掉官方启动器后重试；我不会覆盖一个读不出来的 launcher_profiles。"),
+    INSTALL_PROFILES_UNREADABLE("关掉官方启动器后重试；加载器不会覆盖一个读不出来的 launcher_profiles。"),
 
     /** 两个 launcher_profiles 文件同时存在。 */
-    INSTALL_PROFILES_AMBIGUOUS("用 --profiles=<要写的那一个> 指定目标文件，我不替你选。"),
+    INSTALL_PROFILES_AMBIGUOUS("用 --profiles=<要写的那一个> 指定目标文件，加载器不替你选。"),
 
     /** 父版本 json 读不出来或不是可用的原版 1.20.1。 */
     INSTALL_PARENT_JSON_UNREADABLE("确认 versions/1.20.1/1.20.1.json 存在且完整（可用启动器修复/重下）。"),
@@ -39,19 +39,19 @@ public enum InstallCodes {
     INSTALL_PARENT_JSON_INCOMPLETE("用启动器修复或重装 1.20.1，再运行安装器。"),
 
     /** 备份写失败（空间、占用、权限）。 */
-    INSTALL_BACKUP_FAILED("关掉启动器、确认磁盘空间后重试；备份没成功我不会改动任何文件。"),
+    INSTALL_BACKUP_FAILED("关掉启动器、确认磁盘空间后重试；备份没成功加载器不会改动任何文件。"),
 
     /** 已经装过（台账与文件都对得上）。 */
     INSTALL_ALREADY_INSTALLED("已经装好了；要重装请加 --reinstall。"),
 
     /** 回滚时备份不完整（清单缺失或某条哈希不符）。 */
-    ROLLBACK_BACKUP_INCOMPLETE("备份目录被改动或没写完整；我不会用不完整的备份去覆盖现有文件。"),
+    ROLLBACK_BACKUP_INCOMPLETE("备份目录被改动或没写完整；加载器不会用不完整的备份去覆盖现有文件。"),
 
     /** 回滚时发现我们创建的文件被用户改过。 */
-    ROLLBACK_MODIFIED_BY_USER("列出的是被改过的文件；请自行确认后再删，我不覆盖你的修改。"),
+    ROLLBACK_MODIFIED_BY_USER("列出的是被改过的文件；请自行确认后再删，加载器不覆盖你的修改。"),
 
     /** 回滚后自证失败。 */
-    INSTALL_ROLLBACK_MISMATCH("回滚没有把实例恢复到安装前状态；请把这条输出发给我们，并从备份目录手工恢复。");
+    INSTALL_ROLLBACK_MISMATCH("回滚没有把实例恢复到安装前状态；请把这条输出发给加载器，并从备份目录手工恢复。");
 
     private final String nextStep;
 

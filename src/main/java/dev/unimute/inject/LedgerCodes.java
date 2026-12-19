@@ -17,6 +17,16 @@ public final class LedgerCodes {
     // 两个类各写一次字面量，改名一次就会静默分叉（同名不同义在报表里看不出来），
     // 而人类可读标签只在 failure 那一处，两边分裂后标签会指向另一个码。
 
+    /**
+     * 我们的改写把字节写坏了（写回口或逐源校验发现的）。
+     *
+     * <p>为什么必须在这张门面里也列一条：{@code inject} 包内写裸名 {@code LedgerCodes.X} 时，javac 解析到
+     * **同包**的这个门面（同包类遮蔽 import），门面少一列就等于「变量不存在」——2026-12-18 的
+     * {@code compileAtgenJava} 就是被这一条堵住的（`location: class LedgerCodes`，两个同名类同名不同量）。
+     */
+    public static final String INJECT_OUTPUT_BYTECODE_INVALID =
+            dev.unimute.failure.LedgerCodes.INJECT_OUTPUT_BYTECODE_INVALID;
+
     /** 目标类在宿主、参评集制品与平台类里都不存在。 */
     public static final String TARGET_CLASS_ABSENT = dev.unimute.failure.LedgerCodes.TARGET_CLASS_ABSENT;
 
@@ -278,6 +288,135 @@ public final class LedgerCodes {
 
     /** {@code @Group} 允许组内至多落成 N 处，实际超出（上游同方法的 {@code total > max} 分支）。 */
     public static final String GROUP_MAX_EXCEEDED = dev.unimute.failure.LedgerCodes.GROUP_MAX_EXCEEDED;
+
+
+    // ---------------------------------------------------------------- 纯转发（与 failure/ 那张表逐个对齐）
+    //
+    // 这一节全部只做转发：值是 `dev.unimute.failure.LedgerCodes.<同名>`，不写字面量。它们存在是因为
+    // `inject` 包内的代码按裸名引用这张门面；两处常量集合必须**相等**，由
+    // LedgerCodesFacadeCompletenessTest 的两条判据钉住（裸名必须有列 / 集合必须相等）。
+
+    public static final String INJECTION_REQUIRE_COUNT_UNMET = dev.unimute.failure.LedgerCodes.INJECTION_REQUIRE_COUNT_UNMET;
+    public static final String DONOR_MEMBER_SHAPE_MISMATCH = dev.unimute.failure.LedgerCodes.DONOR_MEMBER_SHAPE_MISMATCH;
+    public static final String MODINFO_UNIMPLEMENTED = dev.unimute.failure.LedgerCodes.MODINFO_UNIMPLEMENTED;
+    public static final String MODINFO_DEPENDENCY_RANGE_UNREADABLE = dev.unimute.failure.LedgerCodes.MODINFO_DEPENDENCY_RANGE_UNREADABLE;
+    public static final String UMIR_VERSION_UNSUPPORTED = dev.unimute.failure.LedgerCodes.UMIR_VERSION_UNSUPPORTED;
+    public static final String UNREADABLE_CLASS = dev.unimute.failure.LedgerCodes.UNREADABLE_CLASS;
+    public static final String MIXIN_ANNOTATION_MISSING = dev.unimute.failure.LedgerCodes.MIXIN_ANNOTATION_MISSING;
+    public static final String MIXIN_TARGETS_MISSING = dev.unimute.failure.LedgerCodes.MIXIN_TARGETS_MISSING;
+    public static final String UNMAPPED_ANNOTATION = dev.unimute.failure.LedgerCodes.UNMAPPED_ANNOTATION;
+    public static final String SELECTOR_MISSING = dev.unimute.failure.LedgerCodes.SELECTOR_MISSING;
+    public static final String SELECTOR_WITHOUT_DESCRIPTOR = dev.unimute.failure.LedgerCodes.SELECTOR_WITHOUT_DESCRIPTOR;
+    public static final String SELECTOR_MALFORMED = dev.unimute.failure.LedgerCodes.SELECTOR_MALFORMED;
+    public static final String AT_MISSING = dev.unimute.failure.LedgerCodes.AT_MISSING;
+    public static final String AT_KIND_UNKNOWN = dev.unimute.failure.LedgerCodes.AT_KIND_UNKNOWN;
+    public static final String AT_CUSTOM_INJECTION_POINT_UNSUPPORTED = dev.unimute.failure.LedgerCodes.AT_CUSTOM_INJECTION_POINT_UNSUPPORTED;
+    public static final String AT_SLICE_SELECTION_UNSUPPORTED = dev.unimute.failure.LedgerCodes.AT_SLICE_SELECTION_UNSUPPORTED;
+    public static final String SLICE_ARRAY_UNSUPPORTED = dev.unimute.failure.LedgerCodes.SLICE_ARRAY_UNSUPPORTED;
+    public static final String AT_KIND_UNSUPPORTED = dev.unimute.failure.LedgerCodes.AT_KIND_UNSUPPORTED;
+    public static final String AT_TARGET_MISSING = dev.unimute.failure.LedgerCodes.AT_TARGET_MISSING;
+    public static final String AT_TARGET_MALFORMED = dev.unimute.failure.LedgerCodes.AT_TARGET_MALFORMED;
+    public static final String AT_TARGET_UNEXPECTED = dev.unimute.failure.LedgerCodes.AT_TARGET_UNEXPECTED;
+    public static final String ELEMENT_UNSUPPORTED = dev.unimute.failure.LedgerCodes.ELEMENT_UNSUPPORTED;
+    public static final String ACCESSOR_FIELD_MISSING = dev.unimute.failure.LedgerCodes.ACCESSOR_FIELD_MISSING;
+    public static final String ACCESSOR_SHAPE_UNSUPPORTED = dev.unimute.failure.LedgerCodes.ACCESSOR_SHAPE_UNSUPPORTED;
+    public static final String AT_CONSTANT_DISCRIMINATOR_MISSING = dev.unimute.failure.LedgerCodes.AT_CONSTANT_DISCRIMINATOR_MISSING;
+    public static final String CONSTANT_DISCRIMINATOR_CONFLICT = dev.unimute.failure.LedgerCodes.CONSTANT_DISCRIMINATOR_CONFLICT;
+    public static final String CONSTANT_ZERO_CONDITION_UNSUPPORTED = dev.unimute.failure.LedgerCodes.CONSTANT_ZERO_CONDITION_UNSUPPORTED;
+    public static final String INVOKER_TARGET_NAME_MISSING = dev.unimute.failure.LedgerCodes.INVOKER_TARGET_NAME_MISSING;
+    public static final String GROUP_CONSTRAINT_INVALID = dev.unimute.failure.LedgerCodes.GROUP_CONSTRAINT_INVALID;
+    public static final String SLICE_ELEMENT_UNSUPPORTED = dev.unimute.failure.LedgerCodes.SLICE_ELEMENT_UNSUPPORTED;
+    public static final String TARGET_CLASS_NOT_IN_VERSION = dev.unimute.failure.LedgerCodes.TARGET_CLASS_NOT_IN_VERSION;
+    public static final String TARGET_CLASS_NOT_INDEXED = dev.unimute.failure.LedgerCodes.TARGET_CLASS_NOT_INDEXED;
+    public static final String TARGET_METHOD_ABSENT = dev.unimute.failure.LedgerCodes.TARGET_METHOD_ABSENT;
+    public static final String ARG_INDEX_NEGATIVE = dev.unimute.failure.LedgerCodes.ARG_INDEX_NEGATIVE;
+    public static final String ARG_INDEX_OUT_OF_RANGE = dev.unimute.failure.LedgerCodes.ARG_INDEX_OUT_OF_RANGE;
+    public static final String ARG_INDEX_TYPE_MISMATCH = dev.unimute.failure.LedgerCodes.ARG_INDEX_TYPE_MISMATCH;
+    public static final String ARG_INDEX_NOT_FOUND = dev.unimute.failure.LedgerCodes.ARG_INDEX_NOT_FOUND;
+    public static final String ARG_INDEX_AMBIGUOUS = dev.unimute.failure.LedgerCodes.ARG_INDEX_AMBIGUOUS;
+    public static final String INVOCATION_HAS_NO_ARGUMENTS = dev.unimute.failure.LedgerCodes.INVOCATION_HAS_NO_ARGUMENTS;
+    public static final String HANDLER_SHAPE_UNSUPPORTED = dev.unimute.failure.LedgerCodes.HANDLER_SHAPE_UNSUPPORTED;
+    public static final String VARIABLE_PRINT_UNSUPPORTED = dev.unimute.failure.LedgerCodes.VARIABLE_PRINT_UNSUPPORTED;
+    public static final String VARIABLE_ORDINAL_NEGATIVE = dev.unimute.failure.LedgerCodes.VARIABLE_ORDINAL_NEGATIVE;
+    public static final String VARIABLE_INDEX_NEGATIVE = dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_NEGATIVE;
+    public static final String VARIABLE_ORDINAL_WITHOUT_LVT = dev.unimute.failure.LedgerCodes.VARIABLE_ORDINAL_WITHOUT_LVT;
+    public static final String VARIABLE_ORDINAL_NOT_FOUND = dev.unimute.failure.LedgerCodes.VARIABLE_ORDINAL_NOT_FOUND;
+    public static final String VARIABLE_INDEX_WITHOUT_LVT = dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_WITHOUT_LVT;
+    public static final String VARIABLE_INDEX_NOT_FOUND = dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_NOT_FOUND;
+    public static final String VARIABLE_INDEX_TYPE_MISMATCH = dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_TYPE_MISMATCH;
+    public static final String VARIABLE_INDEX_THIS = dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_THIS;
+    public static final String VARIABLE_NAME_WITHOUT_LVT = dev.unimute.failure.LedgerCodes.VARIABLE_NAME_WITHOUT_LVT;
+    public static final String VARIABLE_NAME_NOT_FOUND = dev.unimute.failure.LedgerCodes.VARIABLE_NAME_NOT_FOUND;
+    public static final String VARIABLE_NAME_AMBIGUOUS = dev.unimute.failure.LedgerCodes.VARIABLE_NAME_AMBIGUOUS;
+    public static final String VARIABLE_IMPLICIT_AMBIGUOUS = dev.unimute.failure.LedgerCodes.VARIABLE_IMPLICIT_AMBIGUOUS;
+    public static final String VARIABLE_IMPLICIT_WITHOUT_LVT = dev.unimute.failure.LedgerCodes.VARIABLE_IMPLICIT_WITHOUT_LVT;
+    public static final String VARIABLE_IMPLICIT_NOT_FOUND = dev.unimute.failure.LedgerCodes.VARIABLE_IMPLICIT_NOT_FOUND;
+    public static final String VARIABLE_OUT_OF_SCOPE = dev.unimute.failure.LedgerCodes.VARIABLE_OUT_OF_SCOPE;
+    public static final String AT_CONSTANT_DISCRIMINATOR_CONFLICT = dev.unimute.failure.LedgerCodes.AT_CONSTANT_DISCRIMINATOR_CONFLICT;
+    public static final String AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED = dev.unimute.failure.LedgerCodes.AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED;
+    public static final String POINT_REQUIRE_UNMET = dev.unimute.failure.LedgerCodes.POINT_REQUIRE_UNMET;
+    public static final String POINT_EXPECT_MISMATCH = dev.unimute.failure.LedgerCodes.POINT_EXPECT_MISMATCH;
+    public static final String POINT_UNMATCHED = dev.unimute.failure.LedgerCodes.POINT_UNMATCHED;
+    public static final String POINT_ORDINAL_OUT_OF_RANGE = dev.unimute.failure.LedgerCodes.POINT_ORDINAL_OUT_OF_RANGE;
+    public static final String POINT_NOT_UNIQUE = dev.unimute.failure.LedgerCodes.POINT_NOT_UNIQUE;
+    public static final String POINT_SHIFT_OUT_OF_RANGE = dev.unimute.failure.LedgerCodes.POINT_SHIFT_OUT_OF_RANGE;
+    public static final String HOST_UNREADABLE = dev.unimute.failure.LedgerCodes.HOST_UNREADABLE;
+    public static final String TARGET_CLASS_MISMATCH = dev.unimute.failure.LedgerCodes.TARGET_CLASS_MISMATCH;
+    public static final String TARGET_METHOD_ABSENT_IN_CLASS = dev.unimute.failure.LedgerCodes.TARGET_METHOD_ABSENT_IN_CLASS;
+    public static final String KIND_UNSUPPORTED = dev.unimute.failure.LedgerCodes.KIND_UNSUPPORTED;
+    public static final String SLICE_ENDPOINT_UNMATCHED = dev.unimute.failure.LedgerCodes.SLICE_ENDPOINT_UNMATCHED;
+    public static final String INJECT_HEAD_IN_CONSTRUCTOR_UNSUPPORTED = dev.unimute.failure.LedgerCodes.INJECT_HEAD_IN_CONSTRUCTOR_UNSUPPORTED;
+    public static final String SLICE_ENDPOINT_NOT_UNIQUE = dev.unimute.failure.LedgerCodes.SLICE_ENDPOINT_NOT_UNIQUE;
+    public static final String SLICE_REVERSED = dev.unimute.failure.LedgerCodes.SLICE_REVERSED;
+    public static final String INJECT_HANDLER_PARAMETERS_MISMATCH = dev.unimute.failure.LedgerCodes.INJECT_HANDLER_PARAMETERS_MISMATCH;
+    public static final String INJECT_CAPTURE_SLOT_REWRITTEN = dev.unimute.failure.LedgerCodes.INJECT_CAPTURE_SLOT_REWRITTEN;
+    public static final String INJECT_LOCALS_WITHOUT_LVT = dev.unimute.failure.LedgerCodes.INJECT_LOCALS_WITHOUT_LVT;
+    public static final String INJECT_LOCALS_SIGNATURE_UNMATCHED = dev.unimute.failure.LedgerCodes.INJECT_LOCALS_SIGNATURE_UNMATCHED;
+    public static final String INJECT_LOCALS_EMPTY_FRAME = dev.unimute.failure.LedgerCodes.INJECT_LOCALS_EMPTY_FRAME;
+    public static final String INJECT_LOCALS_PRINT_ONLY = dev.unimute.failure.LedgerCodes.INJECT_LOCALS_PRINT_ONLY;
+    public static final String HANDLER_NOT_STATIC = dev.unimute.failure.LedgerCodes.HANDLER_NOT_STATIC;
+    public static final String HANDLER_NOT_ACCESSIBLE = dev.unimute.failure.LedgerCodes.HANDLER_NOT_ACCESSIBLE;
+    public static final String INJECT_HANDLER_SHAPE_UNSUPPORTED = dev.unimute.failure.LedgerCodes.INJECT_HANDLER_SHAPE_UNSUPPORTED;
+    public static final String FRAME_HIERARCHY_UNRESOLVED = dev.unimute.failure.LedgerCodes.FRAME_HIERARCHY_UNRESOLVED;
+    public static final String CANCELLABLE_RETURN_VALUE_UNSUPPORTED = dev.unimute.failure.LedgerCodes.CANCELLABLE_RETURN_VALUE_UNSUPPORTED;
+    public static final String REDIRECT_AT_KIND_UNSUPPORTED = dev.unimute.failure.LedgerCodes.REDIRECT_AT_KIND_UNSUPPORTED;
+    public static final String INSTANCE_HANDLER_IN_STATIC_TARGET = dev.unimute.failure.LedgerCodes.INSTANCE_HANDLER_IN_STATIC_TARGET;
+    public static final String CONSTANT_HANDLER_SHAPE_UNSUPPORTED = dev.unimute.failure.LedgerCodes.CONSTANT_HANDLER_SHAPE_UNSUPPORTED;
+    public static final String CONSTANT_HANDLER_CAPTURE_MISMATCH = dev.unimute.failure.LedgerCodes.CONSTANT_HANDLER_CAPTURE_MISMATCH;
+    public static final String CONSTANT_INSTANCEOF_HANDLER_UNSUPPORTED = dev.unimute.failure.LedgerCodes.CONSTANT_INSTANCEOF_HANDLER_UNSUPPORTED;
+    public static final String CONSTANT_POINT_UNSUPPORTED = dev.unimute.failure.LedgerCodes.CONSTANT_POINT_UNSUPPORTED;
+    public static final String REDIRECT_INIT_UNSUPPORTED = dev.unimute.failure.LedgerCodes.REDIRECT_INIT_UNSUPPORTED;
+    public static final String REDIRECT_HANDLER_DESCRIPTOR_MISMATCH = dev.unimute.failure.LedgerCodes.REDIRECT_HANDLER_DESCRIPTOR_MISMATCH;
+    public static final String HANDLER_COERCION_UNSUPPORTED = dev.unimute.failure.LedgerCodes.HANDLER_COERCION_UNSUPPORTED;
+    public static final String REDIRECT_REQUIRE_UNMET = dev.unimute.failure.LedgerCodes.REDIRECT_REQUIRE_UNMET;
+    public static final String REDIRECT_EXPECT_MISMATCH = dev.unimute.failure.LedgerCodes.REDIRECT_EXPECT_MISMATCH;
+    public static final String REDIRECT_HANDLER_CAPTURE_MISMATCH = dev.unimute.failure.LedgerCodes.REDIRECT_HANDLER_CAPTURE_MISMATCH;
+    public static final String ARG_POINT_UNMATCHED = dev.unimute.failure.LedgerCodes.ARG_POINT_UNMATCHED;
+    public static final String ARG_HANDLER_NOT_STATIC = dev.unimute.failure.LedgerCodes.ARG_HANDLER_NOT_STATIC;
+    public static final String ARG_INSTANCE_HANDLER_UNIMPLEMENTED = dev.unimute.failure.LedgerCodes.ARG_INSTANCE_HANDLER_UNIMPLEMENTED;
+    public static final String ARG_HANDLER_DESCRIPTOR_MISMATCH = dev.unimute.failure.LedgerCodes.ARG_HANDLER_DESCRIPTOR_MISMATCH;
+    public static final String MERGE_CLASS_TABLE_UNREADABLE = dev.unimute.failure.LedgerCodes.MERGE_CLASS_TABLE_UNREADABLE;
+    public static final String OVERWRITE_HANDLER_SIGNATURE_MISMATCH = dev.unimute.failure.LedgerCodes.OVERWRITE_HANDLER_SIGNATURE_MISMATCH;
+    public static final String OVERWRITE_SHADOW_MEMBER_ABSENT = dev.unimute.failure.LedgerCodes.OVERWRITE_SHADOW_MEMBER_ABSENT;
+    public static final String OVERWRITE_SUPER_CALL_UNSUPPORTED = dev.unimute.failure.LedgerCodes.OVERWRITE_SUPER_CALL_UNSUPPORTED;
+    public static final String MERGE_MIXIN_UNREADABLE = dev.unimute.failure.LedgerCodes.MERGE_MIXIN_UNREADABLE;
+    public static final String MERGE_SHADOW_MEMBER_ABSENT = dev.unimute.failure.LedgerCodes.MERGE_SHADOW_MEMBER_ABSENT;
+    public static final String MERGE_MEMBER_ABSENT = dev.unimute.failure.LedgerCodes.MERGE_MEMBER_ABSENT;
+    public static final String OUTPUT_MEMBER_NAME_ILLEGAL = dev.unimute.failure.LedgerCodes.OUTPUT_MEMBER_NAME_ILLEGAL;
+    public static final String MERGE_SELF_TYPE_REFERENCE = dev.unimute.failure.LedgerCodes.MERGE_SELF_TYPE_REFERENCE;
+    public static final String MERGE_STATIC_INIT_UNIMPLEMENTED = dev.unimute.failure.LedgerCodes.MERGE_STATIC_INIT_UNIMPLEMENTED;
+    public static final String MERGE_FINAL_FIELD_WRITE = dev.unimute.failure.LedgerCodes.MERGE_FINAL_FIELD_WRITE;
+    public static final String HOST_FIELD_FINAL_DROPPED = dev.unimute.failure.LedgerCodes.HOST_FIELD_FINAL_DROPPED;
+    public static final String PATCHED_FIELD_APPLIED = dev.unimute.failure.LedgerCodes.PATCHED_FIELD_APPLIED;
+    public static final String PAIRED_WRITE_FALLBACK_APPLIED = dev.unimute.failure.LedgerCodes.PAIRED_WRITE_FALLBACK_APPLIED;
+    public static final String MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD = dev.unimute.failure.LedgerCodes.MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD;
+    public static final String MERGE_FOREIGN_TYPE_INACCESSIBLE = dev.unimute.failure.LedgerCodes.MERGE_FOREIGN_TYPE_INACCESSIBLE;
+
+    // 下面三条在台账表里早就登记了，门面一直没转发：`inject` 包内按裸名引用它们就是「变量不存在」。
+    // 门面与码表是两个方向都要相等的集合（LedgerCodesFacadeCompletenessTest 钉着），补转发不改语义。
+    public static final String INJECT_LOCALS_FAIL_EXCEPTION = dev.unimute.failure.LedgerCodes.INJECT_LOCALS_FAIL_EXCEPTION;
+    public static final String MIXIN_PLUGIN_GATED_UNKNOWN = dev.unimute.failure.LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN;
+    public static final String MODIFY_VALUE_UNIMPLEMENTED = dev.unimute.failure.LedgerCodes.MODIFY_VALUE_UNIMPLEMENTED;
 
     private LedgerCodes() {
     }

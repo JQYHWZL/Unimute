@@ -255,11 +255,14 @@ final class AccessTransformers {
             throw new IllegalStateException("AT 清单读不出来（classpath 资源）：" + BUNDLED_INDEX + " → " + unreadable,
                     unreadable);
         }
-        for (String line : new String(index, StandardCharsets.UTF_8).lines().toList()) {
-            String name = strip(line);
-            if (name.isEmpty()) {
-                continue;
-            }
+        dev.unimute.inject.at.AccessTransformerEngine.BundledSelection selection =
+                dev.unimute.inject.at.AccessTransformerEngine.selectBundledFiles(
+                        new String(index, StandardCharsets.UTF_8),
+                        dev.unimute.inject.at.AccessTransformerEngine.versionKey());
+        for (String problem : selection.problems()) {
+            HostBridge.recordGap(SOURCE_MISSING, "at-asset-" + BUNDLED_INDEX, problem, HostBridge.ATTRIBUTION_OURS);
+        }
+        for (String name : selection.files()) {
             String resource = BUNDLED_DIR + name;
             byte[] content;
             try (InputStream input = loader.getResourceAsStream(resource)) {
@@ -520,11 +523,14 @@ final class AccessTransformers {
         ClassLoader loader = AccessTransformers.class.getClassLoader();
         byte[] index = resource(loader, BUNDLED_INDEX);
         digest.update(index);
-        for (String line : new String(index, StandardCharsets.UTF_8).lines().toList()) {
-            String name = strip(line);
-            if (!name.isEmpty()) {
-                digest.update(resource(loader, BUNDLED_DIR + name));
-            }
+        // 指纹只覆盖**本次版本那一组**：清单里有别的版本时，指纹跟着变会让缓存无故失效，
+        // 而漏掉本组文件又会让「资产变了但指纹没变」，两种都是读数对不上。
+        dev.unimute.inject.at.AccessTransformerEngine.BundledSelection selection =
+                dev.unimute.inject.at.AccessTransformerEngine.selectBundledFiles(
+                        new String(index, StandardCharsets.UTF_8),
+                        dev.unimute.inject.at.AccessTransformerEngine.versionKey());
+        for (String name : selection.files()) {
+            digest.update(resource(loader, BUNDLED_DIR + name));
         }
         StringBuilder text = new StringBuilder();
         for (byte value : digest.digest()) {
@@ -750,7 +756,7 @@ final class AccessTransformers {
                     + " rule=" + rule.raw() + " access=" + rule.access()
                     + " matched=" + members.size() + " members=" + String.join(",", members)
                     + "（这条规则只按名字匹配（Rule.descriptor 为空），把这几个同名重载一起改成了 "
-                    + rule.access() + "；我们没做描述符精确化，其中可能有不该动的成员。"
+                    + rule.access() + "；加载器没做描述符精确化，其中可能有不该动的成员。"
                     + "不是模组写错，也不是上游变了）");
         }
     }

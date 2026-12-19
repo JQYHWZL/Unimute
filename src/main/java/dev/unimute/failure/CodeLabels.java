@@ -1,5 +1,6 @@
 package dev.unimute.failure;
 
+import dev.unimute.report.Buckets;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -72,16 +73,18 @@ public final class CodeLabels {
      * 一条标签。
      *
      * @param code   稳定码名，必须与产出点引用的常量逐字一致
-     * @param owner  归属，决定指路的形状
+     * @param owner  归属，决定指路的形状；{@link Optional#empty()} 表示这个码<b>按定义</b>算不出归属
+     *               （同一个码会在两档之间落），此时真归属只由产出点的
+     *               {@link FailureClassifier#ownerOf(Attribution)} 给出，本表不折第二份
      * @param player 给玩家的一句话（≤ {@value #PLAYER_LIMIT} 字，不含码、不含类名）
      * @param fix    给对方的下一步；按 {@code owner} 有固定形状，见 {@link RefusalLine}
      * @param clause 条款号；环境类与事件类没有条款时写 {@code "-"}
      */
-    public record Label(String code, Owner owner, String player, String fix, String clause) {
+    public record Label(String code, Optional<Owner> owner, String player, String fix, String clause) {
         public Label {
             requireText(code, "label.code");
             if (owner == null) {
-                throw new IllegalArgumentException("标签必须带归属: " + code);
+                throw new IllegalArgumentException("标签必须带归属槽位，算不出归属时写 Optional.empty(): " + code);
             }
             requireText(player, "label.player");
             if (player.length() > PLAYER_LIMIT) {
@@ -91,6 +94,14 @@ public final class CodeLabels {
             requireSpeakable(player, code);
             requireText(fix, "label.fix");
             requireText(clause, "label.clause");
+        }
+
+        /**
+         * 收 {@link Owner} 的次构造：表里绝大多数码的归属是确定的，登记时不必为它包一层
+         * {@link Optional}。算不出归属的那几条用 {@link Optional#empty()} 的那个构造。
+         */
+        public Label(String code, Owner owner, String player, String fix, String clause) {
+            this(code, Optional.of(owner), player, fix, clause);
         }
     }
 
@@ -127,6 +138,24 @@ public final class CodeLabels {
                 "这个模组声称自己是另一个模组，会和真正的那个冲突。去掉其中一个再启动。",
                 "去掉声称方或被冒充方其中之一；两边 id 见证据段。",
                 "CLS-001"));
+        // 「两边撞在同一格」三兄弟：注册项 / 事件订阅 / 客户端钩子各一条。
+        // 三者同族同出口（都从 Refusals.refuse 出去、都带 CLAUSE 记 CLS-022），所以文案同一形状：
+        // 撞在哪一格、后果是互相顶掉、玩家去掉重复的那一处。
+        register(map, new Label(
+                Refusals.REGISTRY_DUPLICATE, Owner.MOD_CONFLICT,
+                "这个模组把同一个注册项声明了两遍，两处互相顶掉，这次装载停在这里。",
+                "去掉重复的那一处注册声明；注册表、完整 id 与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.EVENT_DUPLICATE_SUBSCRIPTION, Owner.MOD_CONFLICT,
+                "这个模组把同一个监听器订阅了同一类事件两遍，那回调会跑两次，这次装载停在这里。",
+                "去掉重复的那一条订阅；事件类型、监听器与两处声明位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CLIENT_DUPLICATE_HOOK, Owner.MOD_CONFLICT,
+                "这个模组在同一个客户端钩子上挂了两条监听器，两条互相盖掉，这次装载停在这里。",
+                "去掉重复的那一条钩子登记；钩子点与两处来源见证据段。",
+                "CLS-022"));
 
         // ── 模组缺陷：作者要改，玩家只能等或换版本 ──────────────────────────────
         register(map, new Label(
@@ -219,6 +248,25 @@ public final class CodeLabels {
                 "这些模组互相依赖成环，排不出加载顺序，装不上。",
                 "去掉环上的一个依赖声明（环上的 id 序列见证据段）。",
                 "CLS-002"));
+
+        // ── 两档之间的码：owner 为空 ─────────────────────────────────────────────
+        // 同一个码按定义会在两档之间落，表里填哪一档都有一半是假话，所以这里留 Optional.empty()：
+        //   素材不全（DependencyGraph.java:626 tiersInvisible）= 我们没看清夹带清单 = 算我们；
+        //   六档真落空（DependencyGraph.java:651 unresolvable）= 包里确实缺这个依赖 = 模组缺陷。
+        // 真归属只由产出点的 FailureClassifier.ownerOf(Attribution) 算，本表不折第二份。
+        // 「算我们」那一档落的是 LOADER_DEFECT（tiersInvisible 传 reproducibleWithoutAnyMod=true），
+        // 不是 LOADER_DEBT —— 债是「没做、继续加载」，这条是「我们的判据前提不成立」，两件事；
+        // 文案因此不许写死「我方债」，只写「归我们」。
+        // 空 owner 的码必须进 empty 白名单（CodeLabelRequireTest 断言白名单恰等于这一条）：
+        // 白名单是「按定义算不出归属」的登记处，不是「懒得填」的口袋。
+        register(map, new Label(
+                Refusals.DEPENDENCY_UNRESOLVABLE, Optional.empty(),
+                "这个模组声明的某个必需依赖没有装上：可能加载器没看清它自带的夹带清单，也可能包里真的缺它。",
+                "素材不全时算加载器侧：debt=<待分配>，模组作者无需改动，把游戏目录里的报告交给维护者，"
+                        + "先看装配层点名的 missingBundled 是哪几件；六档真落空时算模组那边："
+                        + "核对这个依赖是否装好，或换成声明了兼容范围的版本。"
+                        + "两处判定见 DependencyGraph.java:626（素材不全）与 DependencyGraph.java:651（真落空）。",
+                "CLS-006"));
 
         // ── 我方债：玩家什么都不用做 ───────────────────────────────────────────
         register(map, new Label(
@@ -721,6 +769,20 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-006"));
 
+        // evidence: referrer 类 + 引用点（refSite）+ 我们查过的库清单与嵌套层
+        register(map, new Label(
+                CapabilityGapCodes.Code.CLASS_REFERENCE_UNRESOLVED.code(), Owner.LOADER_DEBT,
+                "某个类在本加载器里找不到，用到它的那部分功能不会生效。",
+                "无需操作，已记录；缺的是哪个类与哪处引用见证据段。",
+                "CLS-006"));
+
+        // evidence: 期望的映射表目录 + 实际存在的条目
+        register(map, new Label(
+                CapabilityGapCodes.Code.COMPILE_VIEW_MAPPINGS_ABSENT.code(), Owner.LOADER_DEBT,
+                "加载器的映射表快照缺失，部分名字对不上；游戏可以继续，对不上的那部分改动不会生效。",
+                "无需操作，已记录。",
+                "CLS-006"));
+
         // evidence: 那个类的内部名 + 索引里的查询键
         register(map, new Label(
                 CapabilityGapCodes.Code.HOST_INDEX_TARGET_ABSENT.code(), Owner.LOADER_DEBT,
@@ -752,11 +814,6 @@ public final class CodeLabels {
                 "CLS-005"));
 
         register(map, new Label(
-                Refusals.CLIENT_DUPLICATE_HOOK, Owner.MOD_CONFLICT,
-                "这个模组在同一个客户端界面上接管了两次，加载器按冲突处理拒绝加载，游戏没有启动。",
-                "去掉这个模组里重复挂接的那一份，或换成没有重复挂接的版本；两处挂接点见证据段。",
-                "CLS-001"));
-        register(map, new Label(
                 Refusals.CRITICAL_DEPENDENCY_CONFLICT, Owner.MOD_CONFLICT,
                 "两个模组都想独占同一类功能的实现，两件互相冲突，无法同时加载；去掉其中一个再启动。",
                 "去掉其中一个模组，或换成不再各自独占同一领域的版本；两件制品与领域名见证据段。",
@@ -778,30 +835,15 @@ public final class CodeLabels {
                 "换成只面向一种加载器编译的版本，或去掉其中一族调用；两族代表类见证据段。",
                 "CLS-001"));
         register(map, new Label(
-                Refusals.DEPENDENCY_UNRESOLVABLE, Owner.MOD_DEFECT,
-                "这个模组要求的依赖版本范围解析不出来，按规则拒绝加载，游戏没有启动；这是模组本身的问题，请向该模组作者报告。",
-                "把依赖范围改成简单的下限写法（例如一点零以上），或换成依赖写明白的版本；原文见证据段。",
-                "CLS-028"));
-        register(map, new Label(
                 Refusals.EVENT_DISPATCH_FAILED, Owner.MOD_DEFECT,
                 "这个模组的事件处理代码抛了异常，那一次事件没能走完，游戏没有启动。",
                 "改掉抛出异常的那处监听器，或换成已经修好的版本；模组与事件类型见证据段。",
-                "CLS-001"));
-        register(map, new Label(
-                Refusals.EVENT_DUPLICATE_SUBSCRIPTION, Owner.MOD_CONFLICT,
-                "这个模组把同一个监听器在同一类事件上订了两次，重复派发会让效果跑两遍，游戏没有启动。",
-                "去掉重复的那一次订阅，或换成没有重复订阅的版本；事件类型见证据段。",
                 "CLS-001"));
         register(map, new Label(
                 Refusals.MOD_ARCHIVE_PATH_TRAVERSAL, Owner.MOD_DEFECT,
                 "这个模组包里有文件想写到游戏目录之外，加载器按规则拒绝加载，游戏没有启动；这是模组本身的问题，请向该模组作者报告。",
                 "删掉那个越出包根的路径，或换成正常打包的版本；违规条目见证据段。",
                 "CLS-004"));
-        register(map, new Label(
-                Refusals.REGISTRY_DUPLICATE, Owner.MOD_CONFLICT,
-                "同一件制品把一个注册项声明了两遍，加载器按冲突处理拒绝加载，游戏没有启动。",
-                "删掉重复的那一处声明，或换成不重复注册的版本；注册表与条目 id 见证据段。",
-                "CLS-001"));
         register(map, new Label(
                 Refusals.REGISTRY_NAMESPACE_RESERVED, Owner.MOD_CONFLICT,
                 "这个模组往原版保留的命名空间里注册内容，那一片 id 属于原版，游戏没有启动。",
@@ -1125,6 +1167,12 @@ public final class CodeLabels {
                 "模组作者无需改动；把这次报告交给加载器开发者——限额是加载器设的，需要时可以调大。",
                 "CLS-006"));
         register(map, new Label(
+                Refusals.LOADER_OUT_OF_MEMORY, Owner.LOADER_DEFECT,
+                "装载时内存不够用，这次装载停了；这不是模组坏了，是给加载器的堆太小。",
+                "把 -Xmx 调大（本次需要约 512m 起），或在启动器里给这个实例更多内存；"
+                        + "同一件模组在足够大的堆下能正常装载。",
+                "CLS-006"));
+        register(map, new Label(
                 Refusals.ARTIFACT_ENTRY_TOO_LARGE, Owner.LOADER_DEFECT,
                 "这个模组包里有单个文件超出加载器的展开限额，加载器按限额拒绝了它；限额是加载器设的，不是模组坏了。",
                 "模组作者无需改动；把这次报告交给加载器开发者——限额是加载器设的，需要时可以调大。",
@@ -1213,6 +1261,21 @@ public final class CodeLabels {
                 "去掉其中一个模组，或换成对同一版本都满足的版本；两个制品与冲突的最小集见证据段。",
                 "CLS-006"));
         register(map, new Label(
+                CapabilityGapCodes.Code.UI_BUTTON_FIXED_BAND.code(), Owner.LOADER_DEBT,
+                "这次没读到屏幕尺寸，模组按钮放的位置与平时不同；游戏可以继续。",
+                "不需要你做什么；若按钮挡到别的东西，把这一行发给整合包作者。",
+                "CLS-006"));
+        register(map, new Label(
+                CapabilityGapCodes.Code.UI_MODS_FIELD_UNREADABLE.code(), Owner.LOADER_DEBT,
+                "模组列表里有一格信息没读出来，那里会显示成问号；游戏可以继续。",
+                "不需要你做什么；缺的是哪一格见同名的证据行。",
+                "CLS-006"));
+        register(map, new Label(
+                CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(), Owner.LOADER_DEBT,
+                "这个模组自带的一套接口没能对上游戏里的成员，它的配置与注册可能整条不生效；游戏可以继续。",
+                "先把证据段那行日志发给整合包作者；模组作者无需改动，等维护者补映射。",
+                "CLS-006"));
+        register(map, new Label(
                 Refusals.DEPENDENCY_MISSING, Owner.MOD_DEFECT,
                 "这个模组要求另一个模组必须存在，而这次没有装上；这件模组这次没有加载。",
                 "把被要求的模组装上，或去掉这条必需依赖；缺的是哪一个见证据段。",
@@ -1239,6 +1302,183 @@ public final class CodeLabels {
                 "debt=<待分配>；模组作者无需改动。修好后这一件会自动恢复。",
                 "CLS-022"));
 
+        // 启动失败页上的两枚真实产品码：它们不走 Refusals.refuse，而是直接印在失败窗口上
+        // （`HostCodes.GAME_MAIN_THREW` 由 GameCrashReport 呈现，`BootCode.MAPPINGS_UNREADABLE` 由 BootRefusal 拒）。
+        // 之前没登记 → 玩家看到的是「未登记」降级。归属都是加载器侧：
+        //   GAME_MAIN_THREW —— 我们没把游戏拉起来，首帧还没归因到具体模组之前，责任在我们这边的启动链；
+        //   MAPPINGS_UNREADABLE —— 指定了映射文件却读不到，是我们自己的素材问题（玩家没提供它）。
+        register(map, new Label(
+                HostCodes.GAME_MAIN_THREW, Owner.LOADER_DEFECT,
+                "游戏主类的第一步抛了异常，这次启动停在这里；报告里带着首帧与崩溃记录。",
+                "先把游戏目录里的崩溃报告与启动报告交给加载器维护者；首帧如果指向某个模组，再去核对那件模组。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.MAPPINGS_UNREADABLE.name(), Owner.LOADER_DEFECT,
+                "命令行指定的映射表读不到，这次没有启动；这不是模组的问题，是这次安装里的映射素材不齐或指错了位置。",
+                "模组作者无需改动。核对命令行给的映射文件路径是否指向存在且可读的文件，或换回随发行包自带的那一份。",
+                "CLS-004"));
+
+
+        // ── 第六批（H11 / UNIM-228）：Forge 垫片登记期的冲突与用法错 ─────────────────────
+        register(map, new Label(
+                Refusals.CLIENT_KEYMAPPING_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组把一个按键绑定登记了两遍，两处互相顶掉，这次装载停在这里。",
+                "去掉重复的那一处按键登记；按键名与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CLIENT_LAYER_DEFINITION_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组给同一个模型层定义了两份，先后登记的那份占位，这次装载停在这里。",
+                "去掉重复的那一份模型层定义；层名与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CLIENT_OVERLAY_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组给同一个名字的界面叠加层登记了两遍，两处互相顶掉，这次装载停在这里。",
+                "去掉重复的那一处叠加层登记，或给其中一个换名字；名字与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CLIENT_PARTICLE_PROVIDER_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组给同一种粒子登记了两份来源，后登记的那份不生效，这次装载停在这里。",
+                "去掉重复的那一处粒子来源登记；粒子类型与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CLIENT_RENDERER_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组给同一种实体登记了两份渲染器，后登记的那份不生效，这次装载停在这里。",
+                "去掉重复的那一处渲染器登记；实体类型与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CLIENT_TOOLTIP_FACTORY_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组给同一种提示框内容登记了两份工厂，后登记的那份不生效，这次装载停在这里。",
+                "去掉重复的那一处提示框工厂登记；内容类型与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CONFIG_FILE_CONFLICT, Owner.MOD_CONFLICT,
+                "两个模组（或两处声明）登记了同一个配置文件名，后者会盖掉前者，这次装载停在这里。",
+                "去掉其中一个模组，或等作者改配置文件名；文件名与两个来源见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.FORGE_COMMAND_ALREADY_REGISTERED, Owner.MOD_CONFLICT,
+                "有人把同一个命令根节点登记了两遍，第二遍会顶掉第一遍，这次装载停在这里。",
+                "去掉重复的那一处命令登记；命令名与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.NETWORK_CHANNEL_DUPLICATE, Owner.MOD_CONFLICT,
+                "两个模组用了同一个网络通道名，后登记的那个会顶掉前者，这次装载停在这里。",
+                "去掉其中一个模组，或等作者改通道名；通道名与两个来源见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.NETWORK_MESSAGE_INDEX_DUPLICATE, Owner.MOD_CONFLICT,
+                "同一个网络通道里，两条消息用了同一个编号，收包时会解成另一条，这次装载停在这里。",
+                "改掉其中一条消息的编号；通道名、编号与两条消息见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.NETWORK_MESSAGE_TYPE_DUPLICATE, Owner.MOD_CONFLICT,
+                "同一个网络通道里，一种消息登记了两个编号，发包时只会用一个，这次装载停在这里。",
+                "去掉重复的那一处消息登记；通道名、消息类型与两个编号见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.NETWORK_BUILDER_INCOMPLETE, Owner.MOD_DEFECT,
+                "模组建网络通道时漏了一步，通道没建出来，属于模组自身的问题；这件这次没有加载。",
+                "这一条是给作者看的：链式调用要把通道名、版本、两端收发都配齐再调构建。",
+                "CLS-001"));
+        register(map, new Label(
+                Refusals.NETWORK_MESSAGE_INDEX_INVALID, Owner.MOD_DEFECT,
+                "模组给网络消息用了负数编号，属于模组自身的问题；这件这次没有加载。",
+                "这一条是给作者看的：消息编号必须是非负整数，上游同样拒负数。",
+                "CLS-001"));
+        register(map, new Label(
+                Refusals.SPAWN_EGG_TYPE_UNAVAILABLE, Owner.MOD_DEFECT,
+                "模组在实体还没注册好时就用刷怪蛋去问实体类型，属于模组自身的问题；这件这次没有加载。",
+                "这一条是给作者看的：刷怪蛋要在注册完成之后再用，别在静态初始化里取实体类型。",
+                "CLS-001"));
+        // ---- 界面门面这一族（HostCodes.UI_*）：此前 17 个码全都没有标签，玩家面上一个字都没有。
+        // 一条界面缺口对玩家意味着「少了个什么」——按钮、列表的一栏、设置页、启动画面的状态字——
+        // 所以每条都写成「少了哪个东西、还能不能玩」，而不是一句「未知错误」。
+        // 归属一律 LOADER_DEBT：这些都是加载器自己的门面没建起来，玩家不需要做任何事。
+        register(map, new Label(
+                HostCodes.UI_BUTTON_BUILD_FAILED, Owner.LOADER_DEBT,
+                "标题画面上的模组按钮没能建起来，游戏可以继续，只是那扇入口打不开。",
+                "先照常进游戏；模组列表的内容仍写在游戏目录的报告文件里。模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_BUTTON_DIMENSIONS_UNRESOLVED, Owner.LOADER_DEBT,
+                "模组按钮的尺寸与位置算不出来，按钮可能错位或点不到，游戏可以继续。",
+                "把窗口换成别的分辨率再试一次。模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_SCREEN_UNRESOLVED, Owner.LOADER_DEBT,
+                "游戏起来了，但模组列表这一页没能建起来，看到的是游戏原本的那一页。",
+                "游戏可以继续玩；装了哪些模组、哪一项没生效，写在游戏目录的报告文件里。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_FIELD_UNKNOWN, Owner.LOADER_DEBT,
+                "模组列表里有一栏的内容读不懂，那一格会留空，其余照常显示。",
+                "模组作者无需改动；缺的是哪一栏见同名证据行。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_SEARCH_UNSUPPORTED, Owner.LOADER_DEBT,
+                "模组列表上方的搜索框能用，但筛选还没实现，输入之后列表不会变。",
+                "先用滚动查找需要的模组；模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_DETAIL_OVERFLOW, Owner.LOADER_DEBT,
+                "有一件模组的说明太长，列表里只显示了前面一段。",
+                "模组作者无需改动；完整说明在模组自己的文件里。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_LIST_OVERFLOW, Owner.LOADER_DEBT,
+                "装的模组太多，列表一页放不下，最后几件没有显示出来。",
+                "卸掉暂时不用的模组，或看游戏目录的报告文件里完整的那份清单。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_OPEN_FOLDER_UNAVAILABLE, Owner.LOADER_DEBT,
+                "模组列表上的「打开文件夹」按不动：这个系统上没有可用的打开方式。",
+                "按旁边给出的路径自己打开那个文件夹。模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_MODS_CONFIG_UNAVAILABLE, Owner.LOADER_DEBT,
+                "这件模组自带的设置界面打不开，游戏可以继续，只是它那一页设置这次改不了。",
+                "模组作者无需改动；等维护者接上设置界面。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_ARBITRATION_SUMMARY_UNREADABLE, Owner.LOADER_DEBT,
+                "启动前那份「这次装了什么、有没有冲突」的说明没能读出来。",
+                "游戏仍可继续；那份说明文件在游戏目录里，可以自己打开看。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_ARBITRATION_SUMMARY_EMPTY, Owner.LOADER_DEBT,
+                "启动前的冲突说明写出来了，但是空的。",
+                "多半是这次没有发现冲突；若确实撞了车，请把这一行连同报告一起反馈。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_LOAD_REPORT_UNAVAILABLE, Owner.LOADER_DEBT,
+                "这次的加载报告没能生成，界面里那份「本次启动说明」会是空的。",
+                "重启一次再试；若仍是空的，请把这一行连同日志一起反馈。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_LOAD_REPORT_UNREADABLE, Owner.LOADER_DEBT,
+                "加载报告的文件在，但读不出来（内容损坏、权限或文件被改动）。",
+                "重启一次让报告重写；若仍读不出，请把那一份文件一起反馈。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_EARLY_TEXT_NOT_ASCII, Owner.LOADER_DEBT,
+                "启动最早那几屏的字里有非 ASCII 字符，那一屏可能显示成方块。",
+                "不影响进入游戏；模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_SPLASH_STATUS_FAILED, Owner.LOADER_DEBT,
+                "启动画面上的状态字没画出来，你会看到游戏原版那张画面。",
+                "不影响进入游戏；模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_SPLASH_VERSION_UNKNOWN, Owner.LOADER_DEBT,
+                "启动画面上游戏版本那一格没能写出来，会显示成一串占位字。",
+                "只影响这一行的显示；模组作者无需改动。",
+                "CLS-002"));
+        register(map, new Label(
+                HostCodes.UI_LAUNCH_CHOICE_UNAVAILABLE, Owner.LOADER_DEBT,
+                "这次启动需要在一对互斥的模组里挑一个，但没有可用的选择界面。",
+                "在有界面的环境里启动一次完成选择，或手动把其中一个模组移出 mods 目录。",
+                "CLS-002"));
         return Collections.unmodifiableMap(map);
     }
 
@@ -1291,8 +1531,63 @@ public final class CodeLabels {
         return label;
     }
 
+    /**
+     * 取标签，并与产出点算出的归属对账：<b>归属的唯一来源是产出点的 {@link Attribution}</b>，
+     * 本表里那一栏只用来交叉校验，不一致就以错记，不许拿表值当真。
+     *
+     * <p>三抛，各自对应一种记账错误：
+     *
+     * <ol>
+     *   <li>没拿到 {@code attribution}：产出点漏传，不是「没有归属」；</li>
+     *   <li>产出点算不出归属：{@code attribution} 本身不完整，责任人算不出来；</li>
+     *   <li>表值与产出点值不同：同一件事在两处各说一套，读的人会按错的那一套去修。</li>
+     * </ol>
+     *
+     * <p>表里 {@code owner} 为空的那一档不校验——那些码按定义会在两档之间落，标签正文已经把两档都写出来了。
+     *
+     * @throws IllegalArgumentException 上面三种情形之一
+     */
+    public static Label require(String code, Attribution attribution) {
+        Label label = require(code);
+        if (attribution == null) {
+            throw new IllegalArgumentException(
+                    "码 " + code + " 的产出点没有传 attribution：归属不许由码表折，必须由产出点算");
+        }
+        Optional<Owner> derived = FailureClassifier.ownerOf(attribution);
+        if (derived.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "码 " + code + " 的产出点算不出归属：attribution 本身不完整（" + attribution + "）");
+        }
+        if (label.owner().isPresent() && label.owner().get() != derived.get()) {
+            Owner registered = label.owner().get();
+            Owner computed = derived.get();
+            throw new IllegalArgumentException("码 " + code + " 的归属两处不一致：表里写 " + registered
+                    + "（" + Buckets.zoneOf(registered).name() + "）、产出点算出 " + computed
+                    + "（" + Buckets.zoneOf(computed).name() + "）；归属只认产出点，表值留着只会让读的人按错的那一套修");
+        }
+        return label;
+    }
+
     /** 已登记的码（顺序固定）；供用例核对「码表 = 标签表」的差集，缺的逐条列出来。 */
     public static Set<String> all() {
         return TABLE.keySet();
+    }
+
+    /**
+     * owner 按定义为空的那几个码（「在两档之间落，填哪一档都有一半是假话」）。
+     *
+     * <p><b>为什么是一个派生访问器，而不是第二份名单</b>：这条事实的唯一来源是标签自己
+     * （{@code owner().isEmpty()}），谁在表里留了空谁就在这个集合里；{@code CodeLabelRequireTest}
+     * 另外把集合**钉成恰好一条**，于是「多留一个空就是洗归属」。消费方（导出面的字段判据）读这里，
+     * 而不是自己写死一个码名——写死一个，白名单就有两处定义，迟早分叉。
+     */
+    public static Set<String> emptyOwnerCodes() {
+        Set<String> codes = new java.util.LinkedHashSet<>();
+        for (Label label : TABLE.values()) {
+            if (label.owner().isEmpty()) {
+                codes.add(label.code());
+            }
+        }
+        return java.util.Collections.unmodifiableSet(codes);
     }
 }

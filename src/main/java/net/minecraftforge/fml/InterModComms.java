@@ -117,7 +117,7 @@ public class InterModComms {
         private final java.util.Iterator<IMCMessage> iterator;
         private final Predicate<String> methodFilter;
 
-        QueueFilteringSpliterator(ConcurrentLinkedQueue<IMCMessage> queue, Predicate<String> methodFilter) {
+        public QueueFilteringSpliterator(ConcurrentLinkedQueue<IMCMessage> queue, Predicate<String> methodFilter) {
             this.queue = queue;
             this.iterator = queue.iterator();
             this.methodFilter = methodFilter;

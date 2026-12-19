@@ -114,7 +114,7 @@ final class ViewTargetRegistry implements InjectionTargetRegistry {
             return unresolved(CapabilityGapCodes.Code.MIXIN_TARGET_WILDCARD_UNSUPPORTED,
                     targetClass + "#" + member,
                     "成员选择器是通配量词 " + member + "（上游 Quantifier.ANY/PLUS：全部成员/至少一个匹配），"
-                            + "是合法语法；我们的入口只接受单值（我们的债，不是模组写错）");
+                            + "是合法语法；加载器的入口只接受单值（加载器的债，不是模组写错）");
         }
         SelectorResolver.Parsed parsed = SelectorResolver.parse(member);
         if (parsed instanceof SelectorResolver.Parsed.Malformed malformed) {
@@ -124,17 +124,17 @@ final class ViewTargetRegistry implements InjectionTargetRegistry {
         if (parsed instanceof SelectorResolver.Parsed.Regex regex) {
             return unresolved(CapabilityGapCodes.Code.MIXIN_TARGET_SELECTOR_REGEX_UNSUPPORTED,
                     targetClass + "#" + member,
-                    "选择器是正则 /" + regex.pattern() + "/：正则是 Mixin 的合法语法，我们不解释它（我们的债）");
+                    "选择器是正则 /" + regex.pattern() + "/：正则是 Mixin 的合法语法，加载器不解释它（加载器的债）");
         }
         if (parsed instanceof SelectorResolver.Parsed.Wildcard wildcard) {
             return unresolved(CapabilityGapCodes.Code.MIXIN_TARGET_WILDCARD_UNSUPPORTED,
                     targetClass + "#" + member,
-                    "选择器是前缀通配 " + wildcard.prefix() + "*：通配是 Mixin 的合法语法，我们的入口只接受单值"
-                            + "（我们的债，不是模组写错）");
+                    "选择器是前缀通配 " + wildcard.prefix() + "*：通配是 Mixin 的合法语法，加载器的入口只接受单值"
+                            + "（加载器的债，不是模组写错）");
         }
         if (parsed instanceof SelectorResolver.Parsed.Descriptorless descriptorless) {
             return unresolved(CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_AMBIGUOUS, targetClass + "#" + member,
-                    "选择器只给了名字 " + descriptorless.name() + "、没有描述符：我们不替模组挑候选成员");
+                    "选择器只给了名字 " + descriptorless.name() + "、没有描述符：加载器不替模组挑候选成员");
         }
         if (parsed instanceof SelectorResolver.Parsed.Qualified qualified) {
             if (qualified.member().isBlank()) {
@@ -212,7 +212,7 @@ final class ViewTargetRegistry implements InjectionTargetRegistry {
         return unresolved(code, subject,
                 "coverage=" + kind + " 被查名字=" + what + " 视图类数=" + view.internalNames().size()
                         + " 原因=" + reason + "；" + consequence
-                        + "——无法区分「它不存在」与「我们没索引到这个名字」，所以按我方视野不足记，"
+                        + "——无法区分「它不存在」与「加载器没索引到这个名字」，所以按加载器侧视野不足记，"
                         + "不按模组缺陷记");
     }
 

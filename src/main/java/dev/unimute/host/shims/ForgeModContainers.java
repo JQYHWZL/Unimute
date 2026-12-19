@@ -124,14 +124,14 @@ public final class ForgeModContainers {
          */
         @Override
         public boolean matches(Object mod) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "本加载器还没有持有模组实例的容器（matches），不接受该调用: " + getModId());
         }
 
         /** 同上：没有实例可给，抛而不是返回 {@code null}（{@code null} 会被读成「这个模组没有实例」）。 */
         @Override
         public Object getMod() {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "本加载器还没有持有模组实例的容器（getMod），不接受该调用: " + getModId());
         }
     }

@@ -15,8 +15,11 @@ import java.util.stream.Stream;
  * <p>逐件判决行、台账行这类**机器字段行**同样只在这里拼：{@link #head} 出行头、{@link #fields()} 出字段，
  * 各处不再自己写 {@code "clause=" + …}，否则同一个字段在不同面上顺序不同，下游切串就静默读错栏。
  *
- * <p>三段由 {@link CodeLabels} 提供（码 → 归属 / 人话 / 指路），一段由产出点提供（证据）。
- * 缺任何一段都抛——与 {@link LoadRefusal} 构造即校验同一口径：**缺段不是降级，是记账错了**。
+ * <p>人话与指路由 {@link CodeLabels} 提供，证据由产出点提供，<b>归属由产出点算出的
+ * {@link FailureClassifier#ownerOf(Attribution)} 给出</b>——码表里那一栏只做交叉校验（见
+ * {@link CodeLabels#require(String, Attribution)}），不许拿它当真：同一个码在两档之间落时，
+ * 只有产出点知道是哪一档。
+ * 缺任何一段都抛——与 {@link LoadRefusal} 构造即校验同一口径：<b>缺段不是降级，是记账错了</b>。
  *
  * <p>校验的不是措辞好坏，而是「读的人能不能据此行动」：
  *
@@ -64,18 +67,25 @@ public final class RefusalLine {
     /**
      * 渲染四段文本（多行，一行一段）。
      *
-     * @throws IllegalArgumentException 缺段、人话里带码、证据里没有「查过什么」、指路形状与归属不符
+     * <p>归属只来自 {@code attribution}：{@link CodeLabels#require(String, Attribution)} 取标签并核对
+     * 表里那一栏（不一致直接抛），分区名与指路形状都按算出来的那一档走。
+     *
+     * @throws IllegalArgumentException 缺段、人话里带码、证据里没有「查过什么」、指路形状与归属不符、
+     *                                  产出点漏传 attribution、码表归属与产出点不一致
      */
-    public static String format(Record record) {
-        CodeLabels.Label label = CodeLabels.require(record.code());
+    public static String format(Record record, Attribution attribution) {
+        CodeLabels.Label label = CodeLabels.require(record.code(), attribution);
+        CodeLabels.Owner owner = FailureClassifier.ownerOf(attribution)
+                .orElseThrow(() -> new IllegalStateException(
+                        "码 " + record.code() + " 的归属折法自相矛盾：require 刚判过它算得出来"));
         CodeLabels.requireSpeakable(label.player(), record.code());
         requireEvidence(record.evidence(), record.code());
-        requireFixShape(label.owner(), record.fix(), record.code());
+        requireFixShape(owner, record.fix(), record.code());
 
         StringBuilder text = new StringBuilder(record.machinePrefix());
         text.append(System.lineSeparator())
                 .append("  code=")
-                .append(label.owner().name())
+                .append(owner.name())
                 .append('/')
                 .append(record.code())
                 .append(" clause=")
@@ -188,7 +198,7 @@ public final class RefusalLine {
         boolean hasProvenance = PROVENANCE_TOKENS.stream().anyMatch(evidence::contains);
         if (!hasProvenance) {
             throw new IllegalArgumentException(
-                    "证据里没有「我们查过什么」（索引/sha/覆盖/条目/查过/候选）：「没找到」不是证据: " + code);
+                    "证据里没有「加载器查过什么」（索引/sha/覆盖/条目/查过/候选）：「没找到」不是证据: " + code);
         }
     }
 
@@ -196,8 +206,8 @@ public final class RefusalLine {
     private static void requireFixShape(CodeLabels.Owner owner, String fix, String code) {
         switch (owner) {
             case LOADER_DEBT -> {
-                requireContains(fix, "debt=", code, "我方债的指路必须带台账编号");
-                requireContains(fix, "无需改动", code, "我方债必须明说模组作者无需改动");
+                requireContains(fix, "debt=", code, "加载器侧缺口的指路必须带台账编号");
+                requireContains(fix, "无需改动", code, "加载器侧缺口必须明说模组作者无需改动");
             }
             case MOD_DEFECT -> requireAnyOf(fix, List.of("改", "删掉", "补一份", "换成"), code,
                     "模组缺陷必须点出作者要改哪一处");
@@ -206,8 +216,8 @@ public final class RefusalLine {
             case ENVIRONMENT -> requireAnyOf(fix, List.of("装", "升级", "对齐", "调大"), code,
                     "环境类必须点出装/升级/对齐哪一个");
             case LOADER_DEFECT -> {
-                requireContains(fix, "无需改动", code, "我方缺陷必须明说模组作者无需改动");
-                requireContains(fix, "报告", code, "我方缺陷必须告诉玩家把报告交给我们");
+                requireContains(fix, "无需改动", code, "加载器侧缺陷必须明说模组作者无需改动");
+                requireContains(fix, "报告", code, "加载器侧缺陷必须告诉玩家把报告交给加载器");
             }
             case OBSERVATION -> requireContains(fix, "不需要", code, "观察类必须明说玩家不需要做什么");
         }

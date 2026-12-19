@@ -57,11 +57,15 @@
   `track` 挂 `start` / `reset` / 两个结果子命令（注意字节码里 **`start` 被挂了两次**，第 41 与 44 行都是
   `StartTrackingCommand.register()`——这是上游的真实形态，照抄）。
 
-**唯一真缺口**：`net/minecraftforge/server/timings/TimeTracker` 在本仓**不存在**（`ls src/main/java/net/minecraftforge/server/timings`
-报 no such file）。`StartTrackingCommand`/`ResetTrackingCommand` 用到它的 `ENTITY_UPDATE` / `BLOCK_ENTITY_UPDATE`
-两个静态字段与 `reset()` / `enable(int)` 两个方法，两个结果子命令大概还用到它的 `TimeRecord` 列表。
-也就是说 `TrackCommand` 不是一个类的事，是**先补 `TimeTracker`（含 `TimeRecord`）再补 5 个命令类**。
-这一条要主导者决定是否单开一项，不要在 P0-2 里顺手带。
+**已落地（2026-12-18）**：`net/minecraftforge/server/timings` 的两个类与本类都已补上——
+`TimeTracker` + `ForgeTimings` 在 `lane/b/server-timings`（`2263c4856`），`TrackCommand` 与 `TPSCommand` 在
+`lane/b-timings-track`。
+
+**更正上一版这里的一条猜**：本文件早先写「两个结果子命令大概还用到它的 `TimeRecord` 列表」——
+**上游 47.4.28 的 `server/timings` 包里没有 `TimeRecord` 这个类型**，只有 `TimeTracker` 与 `ForgeTimings`
+（`javap -p` 两只类、源码树同样两只）。“统计列表”就是 `TimeTracker#getTimingData()` 返回的
+`ImmutableList<ForgeTimings<T>>`：每个被统计对象一条，内部是 `int[101]`（0..98 是耗时、100 是环形写指针）。
+读 `TrackCommand$TrackResults*` 那两份 dump 时照这个模型读，不要再去找 `TimeRecord`。
 
 ## 工具（可复用，已在 `~/.capy/work/forge-shims/`）
 

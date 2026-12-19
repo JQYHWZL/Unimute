@@ -38,6 +38,6 @@ public final class ForgeLineGap {
                 + "（按引用计，未区分是否可达）"
                 + " classes=" + scan.classCount()
                 + " symbols=" + String.join(",", scan.symbols())
-                + "；我们答 isForge()=true / isNeoForge()=false");
+                + "；加载器答 isForge()=true / isNeoForge()=false");
     }
 }

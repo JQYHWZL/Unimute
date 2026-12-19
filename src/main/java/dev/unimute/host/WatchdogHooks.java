@@ -209,7 +209,7 @@ final class WatchdogHooks {
             int index = order.indexOf(entry.getValue());
             if (index < 0) {
                 System.out.println("WATCHDOG_STAGE_ORDER_DIFF constant=" + entry.getKey() + " id=" + entry.getValue()
-                        + " 不在 STAGE_ORDER 里（看门狗自己两份不一致，或我们读到的常量不是阶段 id）");
+                        + " 不在 STAGE_ORDER 里（看门狗自己两份不一致，或加载器读到的常量不是阶段 id）");
             } else if (order.subList(index + 1, order.size()).contains(entry.getValue())) {
                 System.out.println("WATCHDOG_STAGE_ORDER_DIFF constant=" + entry.getKey() + " id=" + entry.getValue()
                         + " 在同一张表里出现多次");
@@ -220,7 +220,7 @@ final class WatchdogHooks {
             if (!covered) {
                 System.out.println("WATCHDOG_STAGE_ORDER_DIFF id=" + id
                         + " 在 STAGE_ORDER 的第 " + order.indexOf(id) + " 位，但没有对应的 public STAGE_* 常量"
-                        + "（我们能按字段名发的只有常量，这一位发不出去）");
+                        + "（加载器能按字段名发的只有常量，这一位发不出去）");
             }
         }
     }

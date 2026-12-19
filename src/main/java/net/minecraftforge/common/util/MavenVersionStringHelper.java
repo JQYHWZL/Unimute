@@ -1,5 +1,6 @@
 package net.minecraftforge.common.util;
 
+import dev.unimute.failure.HostCodes;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.apache.maven.artifact.versioning.Restriction;
 import org.apache.maven.artifact.versioning.VersionRange;
@@ -66,7 +67,7 @@ public class MavenVersionStringHelper {
     }
 
     private static UnsupportedOperationException gap(String member) {
-        return new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED MavenVersionStringHelper." + member
+        return new UnsupportedOperationException(HostCodes.SHIM_MEMBER_UNIMPLEMENTED + " MavenVersionStringHelper." + member
                 + ": 缺 net.minecraftforge.common.ForgeI18n（那些文案来自 fml.messages.version.* 与 "
                 + "fml.messages.feature.* 的 i18n 键），本加载器不硬编码英文文案，故该成员不可用");
     }

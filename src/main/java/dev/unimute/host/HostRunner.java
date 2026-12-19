@@ -173,7 +173,19 @@ public final class HostRunner implements AutoCloseable {
         return Optional.ofNullable(FORGE_EVENT_SUPERTYPES.get(eventType))
                 .map(parent -> "订阅的是父事件类型 " + eventType + "（" + parent
                         + "）：上游会把它的每个子类事件都投给这条回调，而宿主一条订阅只挂一个规范身份，"
-                        + "按父类型派发还没实现——这是我们没承载，不是模组写错了");
+                        + "按父类型派发还没实现——这是加载器没承载，不是模组写错了");
+    }
+
+    /**
+     * 「垫片里有 post 调用、但宿主没有调用点」那三条的归因（{@link PostedForgeEvents#notPostedByUs()}）。
+     *
+     * <p>它们与「我们不认识这个事件类型」不是一回事：一个是**接了但没接上**，一个是我们压根没实现。
+     * 同一条缺口行里必须能分开，否则读日志的人会去补一个已经写好的投递点。
+     */
+    static Optional<String> notPostedReason(String eventType) {
+        return Optional.ofNullable(PostedForgeEvents.notPostedByUs().get(eventType))
+                .map(why -> "订阅的 Forge 事件 " + eventType + " 加载器暂不代投递：" + why
+                        + "。这条不会被派发，是加载器没接上，不是模组写错了");
     }
 
     private HostRunner(EntrypointArgumentProvider arguments, LoadClassSet classes) {
@@ -194,7 +206,8 @@ public final class HostRunner implements AutoCloseable {
             List<ClientScanResult<ClientRegistration>> client,
             List<ModelDeclaration> models,
             RegistrySiteScanner.Scan sites,
-            Source source) {
+            Source source,
+            List<EventSubscriberScanner.SubscriberClass> busSubscribers) {
 
         /** 三个声明分量的来处。两种状态必须能在类型上分开——空列表本身分不出「没有」与「没量」。 */
         public enum Source {
@@ -220,6 +233,18 @@ public final class HostRunner implements AutoCloseable {
             models = List.copyOf(Objects.requireNonNull(models, "models"));
             Objects.requireNonNull(sites, "sites");
             Objects.requireNonNull(source, "source");
+            busSubscribers = List.copyOf(Objects.requireNonNull(busSubscribers, "busSubscribers"));
+        }
+
+        /** 老的六参形态（没有 `@Mod.EventBusSubscriber` 的类级清单）：等价于「这一类一条都没有」。 */
+        public ModDeclarations(
+                List<RegistryScanResult> registry,
+                List<EventScanResult> events,
+                List<ClientScanResult<ClientRegistration>> client,
+                List<ModelDeclaration> models,
+                RegistrySiteScanner.Scan sites,
+                Source source) {
+            this(registry, events, client, models, sites, source, List.of());
         }
 
         /** 没有资源级模型扫描面的声明（源码级声明、或用不到模型的那几条路径）。 */
@@ -229,7 +254,7 @@ public final class HostRunner implements AutoCloseable {
                 List<ClientScanResult<ClientRegistration>> client,
                 RegistrySiteScanner.Scan sites,
                 Source source) {
-            this(registry, events, client, List.of(), sites, source);
+            this(registry, events, client, List.of(), sites, source, List.of());
         }
 
         /** 只有源码级声明、没有制品字节可扫时的声明：扫描面是空表，不假装扫过。 */
@@ -237,7 +262,7 @@ public final class HostRunner implements AutoCloseable {
                 List<RegistryScanResult> registry,
                 List<EventScanResult> events,
                 List<ClientScanResult<ClientRegistration>> client) {
-            this(registry, events, client, List.of(), RegistrySiteScanner.Scan.notScanned(), Source.MOD_DECLARED);
+            this(registry, events, client, List.of(), RegistrySiteScanner.Scan.notScanned(), Source.MOD_DECLARED, List.of());
         }
 
         /** 真实声明带扫描面：来处是 {@link Source#MOD_DECLARED}。 */
@@ -246,7 +271,7 @@ public final class HostRunner implements AutoCloseable {
                 List<EventScanResult> events,
                 List<ClientScanResult<ClientRegistration>> client,
                 RegistrySiteScanner.Scan sites) {
-            this(registry, events, client, List.of(), sites, Source.MOD_DECLARED);
+            this(registry, events, client, List.of(), sites, Source.MOD_DECLARED, List.of());
         }
 
         /** 三个列表真的量过没有。 */
@@ -1013,6 +1038,21 @@ public final class HostRunner implements AutoCloseable {
 
     static RegistryBridge.Summary landNow(
             GameBinding binding, ClassLoader loader, List<Gap> gaps, Consumer<String> out) {
+        return landNow(binding, loader, gaps, new ArrayList<>(), out);
+    }
+
+    /**
+     * 同一趟落地，但把模组间冲突交出去给报表用（{@code HostLauncher} 走这一条）。
+     *
+     * <p>为什么不能只打印：缺口有台账，冲突也必须进报告——「印了一行」在落盘报表里读不到，
+     * 而报表才是判「这一次加载发生了什么」的地方。
+     */
+    static RegistryBridge.Summary landNow(
+            GameBinding binding,
+            ClassLoader loader,
+            List<Gap> gaps,
+            List<RegistryBridge.Conflict> conflicts,
+            Consumer<String> out) {
         // 落地之前的注册表快照：注册读回的唯一基准。拍不成时读回落缺口、对账整段不跑（不静默当空表）。
         List<Gap> readbackGaps = new ArrayList<>();
         Optional<RegistryReadback.Snapshot> before =
@@ -1024,6 +1064,12 @@ public final class HostRunner implements AutoCloseable {
         for (Gap gap : landing.gaps()) {
             gaps.add(gap);
             out.accept(gap.line());
+        }
+        // 模组间冲突（同一个 id 两件模组都注册）与缺口是两回事：它必须自己成一行、带上两个来源，
+        // 不然读日志的人只会看到「少了注册项」，而真实原因是两个模组装了同一个东西。
+        for (RegistryBridge.Conflict conflict : landing.conflicts()) {
+            conflicts.add(conflict);
+            out.accept(conflict.line());
         }
         for (Gap gap : readbackGaps) {
             gaps.add(gap);
@@ -1190,7 +1236,7 @@ public final class HostRunner implements AutoCloseable {
                         EventRule.UNDISPATCHED.field(),
                         callback.method() + callback.descriptor(),
                         "回调目标是" + undispatched.get() + " " + eventType
-                                + "，我们按裁定不接管原版渲染，永不派发",
+                                + "，加载器按裁定不接管原版渲染，永不派发",
                         callback.className(),
                         UndispatchedClientEvents.CODE));
                 continue;
@@ -1207,14 +1253,19 @@ public final class HostRunner implements AutoCloseable {
             }
             EventKind kind = FORGE_EVENT_KINDS.get(eventType);
             if (kind == null) {
-                String reason = parentEventReason(eventType).orElseGet(() -> "订阅的 Forge 事件类型 " + eventType
+                // 归因顺序：父类事件 → 「我们暂不代投递」那三条（投递点在、调用方为零）→ 通用说明。
+                Optional<String> specific = parentEventReason(eventType);
+                if (specific.isEmpty()) {
+                    specific = notPostedReason(eventType);
+                }
+                String reason = specific.orElse("订阅的 Forge 事件类型 " + eventType
                         + " 不在宿主的规范事件身份表里（只有 " + FORGE_EVENT_KINDS.keySet() + " 这六种）"
                         // 「已投递但没解析」与「真没人投递」是两件事，读日志的人必须当场分得清：
                         // 能走到这一行的是**已投递表里也没有**的那些（在表内的订阅在前一步就打了
                         // EVENT_DISPATCHED_BY_SHIM 并 continue），所以这里把表与它的规模一并写出来，
                         // 让「表里有几条、这条不在其中」是一个可核对的读数，而不是一句「没承载」。
                         + "，且不在已投递表里（PostedForgeEvents，共 " + PostedForgeEvents.posted().size()
-                        + " 条：没有任何代码 post 这个类型）：这条不会被派发，是我们没承载，不是模组写错了");
+                        + " 条：没有任何代码 post 这个类型）：这条不会被派发，是加载器没承载，不是模组写错了");
                 unmapped.add(new UnmappedEventSubscription(
                         EventRule.EVENT_TYPE,
                         EventRule.EVENT_TYPE.field(),
@@ -1294,7 +1345,7 @@ public final class HostRunner implements AutoCloseable {
         // 同一件事换了记账方向，读数必须跟着换，否则这一格会永远显示 0 而没人知道为什么。
         if (models.modelsWithoutParent() > 0) {
             System.out.println("client models mod=" + modId + " models-without-parent=" + models.modelsWithoutParent()
-                    + "（这些模型没有父模型：原版把缺省 parent 当 null，是合法形态；我们已按声明收下，不再记缺口）");
+                    + "（这些模型没有父模型：原版把缺省 parent 当 null，是合法形态；加载器已按声明收下，不再记缺口）");
         }
         System.out.println(clientSummary(modId, subscribers.scannedClasses(),
                 subscribers.subscriberClasses().size(), hooks.scannedClasses(), registrations.size(),
@@ -1388,8 +1439,8 @@ public final class HostRunner implements AutoCloseable {
                     RegistryRule.CALL_SHAPE,
                     RegistryRule.CALL_SHAPE.field(),
                     shape,
-                    "这个调用形如注册，但我们的规则表没有覆盖它——"
-                            + "是我们的判据不够，不是模组没有注册",
+                    "这个调用形如注册，但加载器的规则表没有覆盖它——"
+                            + "是加载器的判据不够，不是模组没有注册",
                     "registry-scan"));
         }
         System.out.println("registry declarations mod=" + modId + " scanned=" + sites.scannedClasses()
@@ -1439,7 +1490,8 @@ public final class HostRunner implements AutoCloseable {
                     clientScansOf(mod.mod().id(), subscribers, hooks, models),
                     models.mapped(),
                     sites,
-                    ModDeclarations.Source.SCANNED_PARTIAL));
+                    ModDeclarations.Source.SCANNED_PARTIAL,
+                    subscribers.subscribers()));
         }
         return declarations;
     }
@@ -1455,8 +1507,8 @@ public final class HostRunner implements AutoCloseable {
      * @param artifact 制品文件名（进声明原文，便于复核是哪一个 jar）
      */
     private static ModDeclarations unreadableDeclarations(String modId, String artifact) {
-        String reason = "制品 " + artifact + " 读不出来（没有可解析的类字节），这个面我们看不见——"
-                + "是我们的视野限制，不是模组没声明";
+        String reason = "制品 " + artifact + " 读不出来（没有可解析的类字节），这个面加载器看不见——"
+                + "是加载器的视野限制，不是模组没声明";
         RegistryScanResult registry = new RegistryScanResult(
                 List.of(),
                 List.of(new UnmappedRegistryCall(
@@ -1543,7 +1595,7 @@ public final class HostRunner implements AutoCloseable {
                 modId,
                 "registry-scan",
                 "top-level-classes",
-                "制品顶层没有类字节（类都在嵌套 jar 里），注册面没有扫到——是我们的视野限制"));
+                "制品顶层没有类字节（类都在嵌套 jar 里），注册面没有扫到——是加载器的视野限制"));
     }
 
     /** 注册、事件订阅、客户端钩子三个绑定阶段：任一条失败即整体拒绝，失败逐条带上具体码。 */

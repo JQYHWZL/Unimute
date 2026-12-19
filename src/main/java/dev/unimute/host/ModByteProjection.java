@@ -182,6 +182,9 @@ final class ModByteProjection {
      * @param projection 已经解析好的 {@code official → intermediary} 投影表；为 {@code null} 表示这次没有
      */
     static void installStartupMappings(Path hostJar, Path mappingsTiny) throws IOException {
+        // 换了一套投影上下文（本次启动的表）：上一轮装的宿主索引视图不再适用，先作废——
+        // 索引视图与投影表必须是同一次的，否则「投影后的字节对这个索引查不到」的结论是拿两份事实拼出来的。
+        ProjectedTargetCoverage.forgetView();
         useIndexAliasesFromJar(hostJar);
         // 层级表按需从同一个宿主 jar 建（懒建，见 supertypesOf）：上溯要用 super/interfaces，
         // 而别名扫描只读了类名，不带这两样。
@@ -335,9 +338,53 @@ final class ModByteProjection {
             dev.unimute.preflight.host.MemberLookup.Result.NotWalked notWalked) {
         System.out.println("mod-mappings.walk-miss owner=" + owner + " member=" + name + descriptor
                 + " reason=" + notWalked.reason() + " trail=" + notWalked.trail());
+        recordWalkMissGap(owner, name, descriptor, notWalked.reason());
+    }
+
+    /** 摘要里最多记这么多条 walk-miss：同一个模组会为几十个成员各走一次，逐次记会把玩家摘要淹掉。 */
+    static final int WALK_MISS_GAP_LIMIT = 20;
+
+    /** 已经记过缺口的成员：重复查询只留日志行，不再往摘要里加第二条。 */
+    private static final java.util.Set<String> walkMissGaps = new java.util.LinkedHashSet<>();
+
+    /** 超出上限之后是否已经记过那一条「还有更多」。 */
+    private static boolean walkMissOverflowRecorded;
+
+    /**
+     * 把一次 walk-miss 记进宿主门面缺口台账（玩家摘要里那三段）。
+     *
+     * <p>为什么要有上限与去重：这个入口按**成员**触发，一个模组的配置类会连着走几十次；不去重会把
+     * 「本次加载我们放弃了什么」那一节变成同一件事的复读，去重但不封顶则会把它变成几百行。
+     * 超出的部分只留日志行，并在摘要里记**一条**「还有更多」——数量不丢，噪音受控。
+     */
+    static void recordWalkMissGap(String owner, String name, String descriptor, String reason) {
+        String key = owner + "#" + name + descriptor;
+        if (!walkMissGaps.add(key)) {
+            return;
+        }
+        if (walkMissGaps.size() <= WALK_MISS_GAP_LIMIT) {
+            dev.unimute.host.HostBridge.recordGap(
+                    dev.unimute.failure.CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(),
+                    owner,
+                    "member=" + name + descriptor + " reason=" + reason,
+                    dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
+            return;
+        }
+        if (!walkMissOverflowRecorded) {
+            walkMissOverflowRecorded = true;
+            dev.unimute.host.HostBridge.recordGap(
+                    dev.unimute.failure.CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(),
+                    "（更多）",
+                    "walk-miss 超过 " + WALK_MISS_GAP_LIMIT + " 条，其余只留日志行 mod-mappings.walk-miss",
+                    dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
+        }
     }
 
     static void resetForTest() {
+        // 复位就是换上下文：索引视图随投影表一起作废（理由见 installTablesForTest）。
+        ProjectedTargetCoverage.forgetView();
+        walkMissGaps.clear();
+        walkMissOverflowRecorded = false;
         installedTables = List.of();
         installedSpelling = null;
         installedSource = "none";
@@ -354,6 +401,11 @@ final class ModByteProjection {
      * <p><b>产品路径不调</b>：产品走 {@link #installStartupMappings}，那里别名表与投影表必须同一次装上。
      */
     static void installTableForTest(HostNameMappings projection) {
+        // 与 installStartupMappings / installTablesForTest 同一条规矩，**这个工厂也不例外**：
+        // 换了投影表就作废上一轮的索引视图。少了这一句，同一 JVM 里先跑过的启动路径会把真实索引留给
+        // 这些用例，于是「干净字节」也会被记一条 HOST_INDEX_TARGET_ABSENT（真实事故：
+        // ModByteResidueGateTest#aCleanProjectedClassIsPassedWithoutAnyRecord 在 CI 上红）。
+        ProjectedTargetCoverage.forgetView();
         installedTables = projection == null ? List.of() : List.of(projection);
         installedSpelling = null;
         installedSource = projection == null ? "host-index" : "tiny";
@@ -365,6 +417,10 @@ final class ModByteProjection {
      * 这里让用例能复现「装载哪些表」这一步，而不必伪造一个启动命令行。
      */
     static void installTablesForTest(List<HostNameMappings> projections, HostNameMappings spelling) {
+        // 与 installStartupMappings 同一条规矩：装表就是换投影上下文，上一轮的索引视图随之作废。
+        // 少了这一句，同一 JVM 里先跑过的启动路径会把索引视图留给后面的用例，
+        // 于是「这个类索引里没有」的缺口会记在别人的投影上（实测：泄漏一次就让 ModByteResidueGateTest 红 1 条）。
+        ProjectedTargetCoverage.forgetView();
         installedTables = List.copyOf(projections);
         installedSpelling = spelling;
         installedSource = projections.isEmpty() ? "host-index" : "tiny";
@@ -733,7 +789,11 @@ final class ModByteProjection {
             }
             return classBytes;
         }
-        return ready.get().projectCached(classBytes, binaryName, modId, artifact);
+        byte[] projected = ready.get().projectCached(classBytes, binaryName, modId, artifact);
+        // 投影之后立刻问一次「我们改出来的字节引用的宿主类，索引里都有吗」：缺的那几个正是
+        // 「模组连名字都没写过、却因为我们的改写而链接不到」的形态，归我方债并记账继续。
+        ProjectedTargetCoverage.check(projected, binaryName, modId);
+        return projected;
     }
 
     /** 原版包前缀：翻译层用它区分「我们的视野没覆盖」与「这不是原版类」。 */
@@ -1030,7 +1090,7 @@ final class ModByteProjection {
                             : "mod 映射表位置是 " + setting + "，但里面一张投影表都没有（目标是 "
                                     + INTERMEDIARY + " 的那种）；只有拼写表时无法把模组类名投到 "
                                     + INTERMEDIARY + "，硬加载会让每一处引用都解析不到")
-                            + "；缺表是我们这一侧的产出缺失，不是模组的错：补一张 " + INTERMEDIARY
+                            + "；缺表是加载器这一侧的产出缺失，不是模组的错：补一张 " + INTERMEDIARY
                             + " 投影表到 -D" + SETTING_PROPERTY + " 或环境变量 " + SETTING_ENVIRONMENT
                             + " 后重试"));
         }
@@ -1045,7 +1105,7 @@ final class ModByteProjection {
                     "host",
                     "第四跳表（" + SRG + " -> " + OBF + "）给了 " + memberObf.size()
                             + " 张，无法确定用哪一张；请只留一张（按内容寻址的那张）；"
-                            + "这两张都是我们这一侧产出的，不是模组的错"));
+                            + "这两张都是加载器这一侧产出的，不是模组的错"));
         }
         ModByteProjection projection = new ModByteProjection(tables, srg.methods(), srg.fields(), srg.table(),
                 spelling.isEmpty() ? null : spelling.get(0),
@@ -1167,6 +1227,81 @@ final class ModByteProjection {
         return environment == null ? "" : environment;
     }
 
+    /**
+     * 启动期自证：**我打算读哪几张映射表、每张的绝对路径、在不在、多大、sha256**。
+     *
+     * <p>为什么要在装表之前单独打一行：真实事故是 `MOD_MAPPINGS_ABSENT`——命令行给的是**相对路径**
+     * （`libs\maps\mojmap-intermediary-a577a487.tiny`），而那次启动的 CWD 不是仓库根，于是「文件不存在」。
+     * 表其实一直在仓库里。原来这条只在 {@link #requireReadable} 里带出相对路径，读到的人无法区分
+     * 「表没打进来」与「我们站错了目录」。
+     *
+     * <p>所以这一行把三件事同时摊开：**原样的 setting、本次进程的 CWD、每条被解析成的绝对路径**。
+     * `relative=true` 就是这次事故的形态（有相对段），`exists=false` 是它的后果。
+     */
+    static List<String> mappingEvidence() {
+        String raw = setting();
+        List<String> lines = new ArrayList<>();
+        lines.add("mod-mappings evidence setting=" + (raw.isBlank() ? "<empty>" : raw)
+                + " cwd=" + Path.of("").toAbsolutePath());
+        if (raw.isBlank()) {
+            return lines;
+        }
+        for (String piece : raw.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) {
+            if (piece.isBlank()) {
+                continue;
+            }
+            Path parsed = Path.of(piece);
+            Path absolute = parsed.toAbsolutePath().normalize();
+            lines.add("mod-mappings evidence table=" + absolute
+                    + " relative=" + !parsed.isAbsolute()
+                    + " exists=" + Files.exists(absolute)
+                    + " bytes=" + sizeOrZero(absolute)
+                    + " sha256=" + shaOrMissing(absolute));
+        }
+        return lines;
+    }
+
+    /**
+     * 表的内容指纹：**文件不在**写 {@code missing}；**文件在但读不出来**带码抛出。
+     *
+     * <p>两种结局此前同形（都写 {@code missing}），于是「这张表没发」与「这张表发了但我读不动」
+     * 在证据行里长得一模一样——读的人会去查发布，而问题在我们这边。读失败一律抛：
+     * 那是一次真实的 I/O 故障，不该被降级成「算不出来」。
+     */
+    private static String shaOrMissing(Path path) {
+        return java.util.Optional.of(path)
+                .filter(Files::exists)
+                .map(ModByteProjection::sha256OrThrow)
+                .orElse("missing");
+    }
+
+    private static String sha256OrThrow(Path path) {
+        try {
+            return dev.unimute.cache.CacheKey.sha256Hex(Files.readAllBytes(path));
+        } catch (IOException unreadable) {
+            throw new java.io.UncheckedIOException(
+                    "表存在但读不出来（" + path.getFileName() + "）：缺席与失败是两件事，这条不降级成 missing",
+                    unreadable);
+        }
+    }
+
+    /** 表的大小：文件不在写 0（证据行里的「没有」），文件在但读不出来同样带码抛出。 */
+    private static long sizeOrZero(Path path) {
+        return java.util.Optional.of(path)
+                .filter(Files::exists)
+                .map(ModByteProjection::sizeOrThrow)
+                .orElse(0L);
+    }
+
+    private static long sizeOrThrow(Path path) {
+        try {
+            return Files.size(path);
+        } catch (IOException unreadable) {
+            throw new java.io.UncheckedIOException(
+                    "表存在但读不出大小（" + path.getFileName() + "）：缺席与失败是两件事", unreadable);
+        }
+    }
+
     private static void requireReadable(Path path) {
         if (!Files.isReadable(path)) {
             throw new ModClassLoader.HostFailureException(HostFailure.refuseLoaderGap(
@@ -1174,7 +1309,7 @@ final class ModByteProjection {
                     MOD_MAPPINGS_ABSENT,
                     CLAUSE,
                     "host",
-                    "mod 映射表读不到：" + path + "（不存在或不可读；这个路径由启动命令行给出，我们不去猜别处）"));
+                    "mod 映射表读不到：" + path + "（不存在或不可读；这个路径由启动命令行给出，加载器不去猜别处）"));
         }
     }
 
@@ -1228,7 +1363,7 @@ final class ModByteProjection {
                             + "，解析成 源=" + (source.isEmpty() ? "?" : source)
                             + " 目标=" + (target.isEmpty() ? "?" : target)
                             + "，命名空间列表=" + namespaces
-                            + "。我们认三种角色——投影表（目标必须是 " + INTERMEDIARY + "，形如 "
+                            + "。加载器认三种角色——投影表（目标必须是 " + INTERMEDIARY + "，形如 "
                             + TINY_HEADER + "\t" + TINY_VERSION + "\t0\tmojmap\t" + INTERMEDIARY
                             + " 或 …\t" + SRG + "\t" + INTERMEDIARY + "），拼写表（目标必须是 " + SRG
                             + "，形如 …\tmojmap\t" + SRG + "，只用于 desc-srg 那一格），"
@@ -1721,7 +1856,7 @@ final class ModByteProjection {
                         + " member=" + owner + "#" + name + descriptor
                         + " detail=SRG 方法名没翻过去（stage=" + missStage(owner, asSrg, sameName)
                         + "，同名行 " + sameName + " 条，本次装了 " + tables.size() + " 张投影表）："
-                        + "运行期链接会 NoSuchMethodError —— 这是我们这一侧的成员表/描述符缺口");
+                        + "运行期链接会 NoSuchMethodError —— 这是加载器这一侧的成员表/描述符缺口");
             }
         }
 
@@ -1812,7 +1947,7 @@ final class ModByteProjection {
                     + " member=" + owner + "#" + name + ":" + descriptor
                     + " detail=SRG 字段名在成员表里没有对应行，投影后仍是 " + name
                     + "（运行期链接会 NoSuchFieldError；本次装了 " + tables.size() + " 张投影表）"
-                    + " —— 这是我们这一侧的成员表缺口，不是模组写错");
+                    + " —— 这是加载器这一侧的成员表缺口，不是模组写错");
         }
 
         @Override

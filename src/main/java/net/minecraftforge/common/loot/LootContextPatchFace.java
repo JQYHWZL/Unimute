@@ -1,5 +1,6 @@
 package net.minecraftforge.common.loot;
 
+import dev.unimute.failure.HostCodes;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -42,7 +43,7 @@ final class LootContextPatchFace {
                     .findVirtual(lootContext, MEMBER, MethodType.methodType(class_2960.class));
         } catch (ReflectiveOperationException absent) {
             throw new IllegalStateException(
-                    "SHIM_PATCH_MEMBER_ABSENT: " + lootContext.getName() + "#" + MEMBER + "() 不在运行期类上——"
+                    HostCodes.SHIM_PATCH_MEMBER_ABSENT + ": " + lootContext.getName() + "#" + MEMBER + "() 不在运行期类上——"
                             + "LootContext 的补丁面没有落地，LootTableIdCondition#test 无真值可用",
                     absent);
         }
