@@ -113,6 +113,34 @@ public final class LoaderPipeline {
      * 「这件制品注册了什么」与「它带没带原版数据覆盖」都只能由它自己的字节与条目名回答。
      */
     private final Map<String, LoadOrderFacts.Mechanics> planFacts = new LinkedHashMap<>();
+
+    /**
+     * 注册事实来源：{@code metadata 事实表}那一档的填空口。
+     *
+     * <p>今天的生产实现是「取不到」（{@link #registrationFacts}）：注册项标识符在类文件里是
+     * 运行期值——注册表实例只是一个字段引用（{@code class_7923#field_…}），字段名到注册表键的对照不在计划期，
+     * 而 {@code namespace:path} 多由模组运行期拼接。缺一半也不许猜，所以默认给
+     * {@link dev.unimute.plan.PlanUniqueness.FactSheet#notCollected}。
+     *
+     * <p>这个口留给两种会真正填满它的来源：运行期读回（{@code RegistryReadback} 的差集）与索引期
+     * 「注册表字段 → 键」对照表。它们填进来之前，台账会一直写着 {@code state=not-collected}——
+     * 那正是这一档「没判过」的凭据。
+     */
+    private java.util.function.Function<SourceJar, java.util.List<dev.unimute.plan.RegistrationFact>>
+            registrationFactSource = jar -> java.util.List.of();
+
+    /**
+     * 换掉注册事实的来源：运行期读回（{@code RegistryReadback} 的差集）或索引期的「注册表字段 → 键」对照表接上之后
+     * 从这里填；测试夹具也走这**同一个口**，不开第二条平行入口。
+     *
+     * <p>返回空清单等于「这次没收上来」：{@link #registrationFacts} 会把它写成 {@code state=not-collected}
+     * 并带上理由，不会被读成「判过了、结果干净」。
+     */
+    LoaderPipeline useRegistrationFactSource(
+            java.util.function.Function<SourceJar, java.util.List<dev.unimute.plan.RegistrationFact>> source) {
+        this.registrationFactSource = java.util.Objects.requireNonNull(source, "registrationFactSource");
+        return this;
+    }
     /** 嵌套展开留下的观测，按**产出它的那件制品**（jar 文件名）归组：报表要挂到那一行上。 */
     private final Map<String, List<String>> nestedNotes = new LinkedHashMap<>();
 
@@ -962,6 +990,25 @@ public final class LoaderPipeline {
     }
 
     /**
+     * 注册事实这一档的采集结果：**采到就交清单，采不到就交 {@code not-collected} 加理由**。
+     *
+     * <p>两个数一起交上去：站点数（计划期真的在字节里看见几个注册点）与单元数。它们让读报表的人能分开三种形态——
+     * 制品字节里根本没有注册站点、有站点但我们解不出标识符、以及采到了事实。
+     */
+    private dev.unimute.plan.PlanUniqueness.FactSheet registrationFacts(
+            SourceJar jar, List<UmIr.LoadUnit> units, LoadOrderFacts.Mechanics facts) {
+        List<dev.unimute.plan.RegistrationFact> collected = registrationFactSource.apply(jar);
+        int sites = facts.sites().matched().size();
+        if (!collected.isEmpty()) {
+            return dev.unimute.plan.PlanUniqueness.FactSheet.collected(collected, units.size(), sites);
+        }
+        return dev.unimute.plan.PlanUniqueness.FactSheet.notCollected(units.size(), sites,
+                "注册项标识符在类文件里是运行期值（注册表实例只是一个字段引用，namespace:path 多由运行期拼接），"
+                        + "计划期解不出 registryKey#id；本次在字节里看见注册站点 " + sites + " 个，只作计数，"
+                        + "这一档今天没判过");
+    }
+
+    /**
      * 把本次装载的 access widener 声明装进应用点（定义期放宽）。
      *
      * <p>范围取 {@code survivors} 而不是 {@code convertedMods}：被依赖判决摘掉的制品不进运行期，
@@ -1408,7 +1455,7 @@ public final class LoaderPipeline {
             codes.add(new dev.unimute.plan.UnitCode(unit.unitId(), digests));
         }
         dev.unimute.plan.PlanUniqueness.Outcome outcome =
-                dev.unimute.plan.PlanUniqueness.apply(jar.fileName(), codes, List.of());
+                dev.unimute.plan.PlanUniqueness.apply(jar.fileName(), codes, registrationFacts(jar, units, facts));
         formatNotes.addAll(outcome.ledger());
         if (outcome instanceof dev.unimute.plan.PlanUniqueness.Refused refused) {
             return java.util.Optional.of(new Stage.Refused(List.of(refused.refusal())));
