@@ -357,7 +357,9 @@ public final class UmIr {
      *              {@code WindowMixin#wrapGlfwCreateWindow} 写 {@code require=0}）。按配置级执行等于把软注入
      *              变必注入，零匹配就硬失败——那是误杀，不是能力缺口。
      */
-    @JsonInclude(JsonInclude.Include.NON_NULL)
+    // **不许在这一级挂 @JsonInclude(NON_NULL)**：那会把整条记录的每个空分量都吞掉，
+    // 「没写 slice」与「写了但读不出来」在缓存文件里就长得一模一样（NullComponentOmittedTest 钉的就是这条）。
+    // 只有确实要「缺席即不写」的分量才在**分量上**标注，见 requiredCount。
     public record InjectionTarget(
             String targetClass,
             String member,
@@ -421,7 +423,7 @@ public final class UmIr {
      *             {@link #FINAL_PRIORITY}」——只对那个成员生效，不改变本类对别的成员的次序。
      *             所以查询走 {@link #effectivePriority(UmIr.MixinConfig, String)}，参数里必须带目标成员。
      */
-    @JsonInclude(JsonInclude.Include.NON_NULL)
+    // 同上：类级 NON_NULL 会吞掉 injectionTargets 之外的每个空分量；只有 priority 在分量上标注。
     public record MixinClass(
             String className,
             String classEntry,

@@ -109,7 +109,7 @@ public class CapabilityProvider<B extends ICapabilityProviderImpl<B>> implements
      * 这一次失败就是我们写的：带码、进摘要、可归因。
      */
     public class_2487 serializeCaps() {
-        throw new UnsupportedOperationException(CAPABILITY_STORAGE_UNIMPLEMENTED
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + CAPABILITY_STORAGE_UNIMPLEMENTED
                 + "：上游语义是把本容器的能力写进存档，我们不拥有补丁面的写出点（触发点：任意一次存档重载）");
     }
 
@@ -119,7 +119,7 @@ public class CapabilityProvider<B extends ICapabilityProviderImpl<B>> implements
      * <p>没实现的理由与触发点同 {@link #serializeCaps()}：单件写出去仍然依赖补丁面的调用点。
      */
     public class_2487 serializeInto(class_2487 target) {
-        throw new UnsupportedOperationException(CAPABILITY_STORAGE_UNIMPLEMENTED
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + CAPABILITY_STORAGE_UNIMPLEMENTED
                 + "：上游语义是把本容器的能力受托写进给定容器，我们不拥有补丁面的写出点（触发点：任意一次存档重载）");
     }
 
@@ -129,7 +129,7 @@ public class CapabilityProvider<B extends ICapabilityProviderImpl<B>> implements
      * <p>没实现的理由与触发点同 {@link #serializeCaps()}：读入点的调用方同样是补丁后的原版类。
      */
     public void deserializeCaps(class_2487 tag) {
-        throw new UnsupportedOperationException(CAPABILITY_STORAGE_UNIMPLEMENTED
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + CAPABILITY_STORAGE_UNIMPLEMENTED
                 + "：上游语义是从存档把能力读回容器，我们不拥有补丁面的读入点（触发点：任意一次存档重载）");
     }
 
@@ -139,7 +139,7 @@ public class CapabilityProvider<B extends ICapabilityProviderImpl<B>> implements
      * <p>没实现的理由与触发点同 {@link #serializeCaps()}。
      */
     public void deserializeFrom(class_2487 source) {
-        throw new UnsupportedOperationException(CAPABILITY_STORAGE_UNIMPLEMENTED
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + CAPABILITY_STORAGE_UNIMPLEMENTED
                 + "：上游语义是从给定容器读回能力，我们不拥有补丁面的读入点（触发点：任意一次存档重载）");
     }
 

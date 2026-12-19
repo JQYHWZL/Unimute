@@ -77,7 +77,7 @@
 
 引用口径：谈这四项时一律写「**不在 v1 范围**」或「第二阶段」；**不许把它们写成 v1 交付面的一部分**——那会让读者以为 v1 包含它们。
 
-## 缺口索引（28 条）
+## 缺口索引（29 条）
 
 **这一节是下一轮派活的来源**：每条缺口都写成「怎么算修好 / 谁去修 / 怎么验证修好了」。
 §一–§九 是原有叙述（成因、教训、修前读数），一字未删，只在每条前面加了 `<a id="g-NN"></a>` 锚点供本表跳转。
@@ -206,6 +206,19 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 <a id="g-06"></a>
 - **`CLAUSE_REGISTRY_UNAVAILABLE`**（打包启动里没有仓库根，条款表取不到）
   - 现状：只影响「引用哪条条款」，拒绝记录照旧构造。消解条件：入口 jar 随包带 `contracts/clauses.json`。
+
+<a id="g-29"></a>
+- **领域账本缺「权威必须由制品提供」这一维**（`contracts/domain-ledgers.json` 的判据缺口，2026-12-19 立）
+  - 缺什么：现在的「权威在用」只看**制品 modId / 必需依赖**（`DomainLedger#inUse`）。于是「由加载器自己提供」的领域**收不进来**：
+    Forge 能量面（`net/minecraftforge/energy/IEnergyStorage`）是真实在用的第二套能量账（`Jade`、`balm-forge` 的字节都在引用它），
+    但它的 modId 是 `forge`——每一件 Forge 制品都 `require` 它，收进账本等于把「装了任意 Forge 制品」算成「能量权威在用」，
+    正常组合会被拒。**假缺口比真缺口贵**，所以这版先不收。
+  - 现状：`contracts/domain-ledgers.json` 里只有 3 个**由制品提供**的权威（`team_reborn_energy`、`fabric-api` 的物品/流体面）。
+    今天在 45 件语料上**一件都拦不到**（每个领域只有 1 个提供方，`inUse.size() < 2`）——它现在的价值是把「谁是权威」钉成事实表。
+  - 消解条件：账本加一维「权威必须由制品提供」——`classes` 非空**且能在该制品（含嵌套 jar）的字节里查到**才算在用。
+    那一维落地之后，再把 Forge 能量面与其它「加载器自带」的领域收进账本。
+  - 怎么验：`DomainLedgerContractTest` 的三条（缺省 `bridgeable=false` / 声明的每个类都在制品字节里 / 两个权威在用出
+    `CRITICAL_DEPENDENCY_CONFLICT`）；新增那一维之后补一条「制品里查不到的权威不算在用」。
 
 ## 二、真实语料上的已知缺口
 
@@ -828,14 +841,14 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 
 | 缺口 | 影响（玩家看到什么） | 归属（包 / 线） | 补齐方式（一句话可执行） | 状态 |
 | --- | --- | --- | --- | --- |
-| `227/B3` + `222` 三条 Forge 事件永不派发：`LivingEvent$LivingTickEvent` / `PlayerEvent$Clone` / `PlayerEvent$StartTracking` | 订阅生物每 tick、玩家重生复制、实体进入视野的模组完全收不到回调；功能静默缺失（假「已派发」已删，现在是诚实缺口） | `host/PostedForgeEvents`（L5）+ 注入线（L4） | 给原版 `class_1297#tick`、玩家重建、`class_3898` 追踪广播各加一条 builtin 注入点，调 `ForgeHooks.onLivingTick` / `ForgeEventFactory.onPlayerClone` / `onStartEntityTracking`，接上后把三行移回 `posted()` | 待补（假账已删 `f8906759b`） |
+| `227/B3` + `222` Forge 事件永不派发：**`LivingEvent$LivingTickEvent` 已接**；`PlayerEvent$Clone` / `PlayerEvent$StartTracking` 仍待 | 生物每 tick 的订阅现在真的收得到并可按上游取消（取消即整个 tick 不跑）；玩家重生复制、实体进入视野这两条仍然静默收不到 | `host/PostedForgeEvents`（L5）+ 注入线（L4） | 剩下两条照 `LivingTickHook` 的体型各写一条 builtin 注入源（玩家重建、`class_3898` 追踪广播），接上后把行移回 `posted()` | 部分已补 `b4a66b7b9`（LivingTick）；其余待补 |
 | `227/B2` `@Mod.EventBusSubscriber` 从未被注册进总线 | Forge 最主流的订阅写法一个事件也收不到，日志却逐条打印 `EVENT_DISPATCHED_BY_SHIM` | `host/EventBusSubscribers`（L5） | 扫描 → `EventDispatch.registerStatic` → 按 `Dist` 过滤；已在 `55c0c4702` 落地，**真游戏启动验证仍缺** | 已补 `55c0c4702` |
 | `227/H12` `ForgeEventFactory` 46 个投递点里 44 个零调用方 | PlayerTick / LevelTick / ServerTick / RenderTick / PlayerLoggedIn 五族**已接**；Explosion / Advancement / ChunkWatch / Piston / Brewing / Mount 等仍永不 post | `net/minecraftforge/event/ForgeEventFactory`（L5）+ 注入线 | 已接：`host/builtin/{PlayerTick,ClientLevelTick,ServerLevelTick,ServerTick,RenderTick,PlayerLoggedIn}Hook` 六条注入点（锚点用 javap 核过 name+descriptor）。剩余 34 条逐条判定见 `handoffs/UNIM-228/h12-dispatch-table.md`：13 条锚点已在编译视图里核过（`class_3324#method_14611` 等），21 条仍「待探针」——**接之前必须先贴出锚点的 name+descriptor，不许凭印象写** | 部分已补 `fa53a28ae`（5/34 条投递点接入；其余待补） |
 | `227/H10` `IForgeBlock#canHarvestBlock` 恒抛 UOE | 任何模组问「这把工具能不能采这个方块」在真实输入下必崩；`IForgeBlockState#canHarvestBlock` 那条一道连坐 | `net/minecraftforge/common/extensions/IForgeBlock`（L5） | 照 `event/level/BlockEvent` 已有的 `isCorrectToolForDrops` 两行本体改写，删掉这条 UOE | 已补 `e25fc1bdb` |
 | `211/member` `ForgeHooks#isCorrectToolForDrops(class_2680, class_1657)` 未实现（`declared-gap`，语料引用 1 处） | 模组直接调这个 Forge API 时 `NoSuchMethodError` | `net/minecraftforge/common/ForgeHooks`（L5） | 按上游原文补 `public static`，成为**唯一判据**，`IForgeBlock` / `BlockEvent` 两处转调它 | 已补 `e25fc1bdb` |
 | `211/class` 缺上游类 `org/spongepowered/asm/mixin/injection/callback/LocalCapture`（语料 201 处引用） | 加载器的垫片面缺这个类。**它是否在运行期真的缺，取决于 mixin jar 是否在模组可见的 classpath 上**——这一点 UNIM-212 #2 还没定，未验证；补上它之后这一条从「取决于委派」变成「一定在」，模组字节码里那 201 处引用不再有链接期断点 | `org/spongepowered/asm/mixin/injection/callback`（L5） | 按 0.8.5 字节码补 5 常量同序枚举（`NO_CAPTURE`/`PRINT`/`CAPTURE_FAILSOFT`/`CAPTURE_FAILHARD`/`CAPTURE_FAILEXCEPTION`）+ 包可见 `isCaptureLocals`/`isPrintLocals` | 已补 `e25fc1bdb` |
-| `227/H22` 垫片 89 处 `throw new UnsupportedOperationException` 绕开 `HostFailure.SHIM_MEMBER_UNIMPLEMENTED`（只有 16 处带码） | 真实 Forge 模组一调就崩，栈里没有码，归因指向模组而不是「加载器没实现」 | `net/minecraftforge/**`（L5） | 统一走 `HostFailure.SHIM_MEMBER_UNIMPLEMENTED` 前缀（`org/apache` 那 15 个已是这形状，照抄） | 待补 |
-| `227/M27` 垫片 118 处未实现抛出只有 23 处带码（sponge 63/0、cpw 13/0、fabric 25/7） | 同上：崩了但没法归因 | 垫片面（L5） | 与 H22 同批做：每处 UOE 换带码抛 | 待补 |
+| `227/H22` 垫片 89 处 `throw new UnsupportedOperationException` 绕开 `HostFailure.SHIM_MEMBER_UNIMPLEMENTED`（只有 16 处带码） | 真实 Forge 模组一调就崩，栈里没有码，归因指向模组而不是「加载器没实现」 | `net/minecraftforge/**`（L5） | 统一走 `HostFailure.SHIM_MEMBER_UNIMPLEMENTED` 前缀（`org/apache` 那 15 个已是这形状，照抄） | 已补 `f77e7ca30`（全树 187 处全带码） |
+| `227/M27` 垫片 118 处未实现抛出只有 23 处带码（sponge 63/0、cpw 13/0、fabric 25/7） | 同上：崩了但没法归因 | 垫片面（L5） | 与 H22 同批做：每处 UOE 换带码抛 | 已补 `f77e7ca30`（sponge/fabric/apache/forge/host 同一批） |
 | `227/H19` `FabricLoader.isModLoaded` 在模组表未装配时静默答 `false` | 模组在装配前问「装没装 X」会走错分支，且零日志（「查不到」被折成「不存在」） | `net/fabricmc/loader/api/FabricLoader`（L5） | 走 `FabricModIndex.containers()`，未装配抛 `IllegalStateException`（与 `getAllMods` 同一政策）；`getModContainer` 同改 | 已补 `e25fc1bdb` |
 | `211/class` fabric-api 1157 个类缺、其中 **216 个语料引用过**（`event/*` 212 个里的大头：`Event`、`EventFactory`、`lifecycle`、`transfer`、`command`、`rendering`） | 依赖 Fabric API 的模组链接期 `NoClassDefFoundError`；`fabric-api` 作为独立模组装载也缺面 | 垫片面 `net/fabricmc/fabric/**`（L5，UNIM-219 专线） | 按族补，先 `event/*`（被引用最多），再 `transfer/*`；每族补完进 `tools/shim-surface` 基准 | 待补 |
 | `211/class` mixin 529 个类缺、34 个语料引用过（`MethodNodeEx`、`ExtensionCheckClass`、`InjectionInfo$HandlerPrefix`、`BeforeConstant`、`LocalVariableDiscriminator`…） | 用到注入器扩展的模组类加载失败 | `org/spongepowered/**`（L5） | 按语料引用次数排补顺序；公开面按上游保留、不按语料引用面裁剪 | 待补 |
@@ -845,7 +858,7 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 | `227/M29` `@Inject` 垫片 3 个元素 vs 上游 12 个，`at()` 上游是 `At[]` | 用 `at = {...}` 或 `slice = ` 的模组注解解析不到元素 | `org/spongepowered/.../injection/Inject`（L5） | 按上游 12 个元素补齐（含 `At[] at()`）；补完跑一次语料引用面核对 | 待补 |
 | `227/M30` `VersionPredicate.parse` 直接 UOE | 模组自判版本范围时崩（诚实抛，但玩家看到的是崩溃） | `net/fabricmc/loader/api/.../VersionPredicate`（L5） | 转调 `depend/VersionRange`（唯一求值器），解析不了带码拒 | 待补 |
 | `227/M31` 两份 log4j：父层真 2.19.0 胜出，仓里 15 个垫片是死码且语义不同（`Strings` 16 方法全 UOE、`LINE_SEPARATOR=""`） | 父层缺 log4j 时模组撞 UOE；两份语义不同 = 同一次调用两种行为 | `org/apache/logging/**`（L5） | 先查清「谁在什么条件下走父层」，再把垫片语义对齐上游或整族删掉 | 待补 |
-| `227/M14` `FabricModIndex.Metadata.getType()` 恒答 `"fabric"`，不读 `sourceLoader` | 模组问「加载器是不是 Forge 料」时拿到错答案，按错的分支走 | `host/FabricModIndex`（L5） | 读 `sourceLoader`（`ir/UmIr:792`），读不出按缺口带码而不是默认值 | 待补 |
+| `227/M14` `FabricModIndex.Metadata.getType()` 恒答 `"fabric"`，不读 `sourceLoader` | 模组问「加载器是不是 Forge 料」时拿到错答案，按错的分支走 | `host/FabricModIndex`（L5） | 读 `sourceLoader`（`ir/UmIr:792`），读不出按缺口带码而不是默认值 | 已补 `52324082d` |
 | `227/M13` `@At.target` 翻译失败折成「原样使用」 | 注入打在错的地方且不报错（查不到与不存在被压成一个值） | `inject/**`（L4） | 分三种结局：译出 / 译不出带码拒 / 本来就没有 target | 待补 |
 | `227/M12` `--strict` 下实参族计划仍被改写、缺口不升格 | 玩家选严格模式仍拿到降级行为 | `inject/**`（L4） | `--strict` 下缺口一律升格为拒绝 | 待补 |
 | `227/L17` `cpw Environment.find*` 恒 `Optional.empty()` 未留痕 | 模组查到「没有这个环境」而不是「加载器没查」 | `cpw/mods/**`（L5） | 走带码缺口行 + 按上游实现 | 待补 |

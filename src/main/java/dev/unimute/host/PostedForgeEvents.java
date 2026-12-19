@@ -52,18 +52,20 @@ public final class PostedForgeEvents {
     }
 
     /**
-     * 垫片里有 {@code post(...)}、但**宿主在整棵树上没有调用点**的事件：我们不代投递这三类。
+     * 垫片里有 {@code post(...)}、但**宿主在整棵树上没有调用点**的事件：我们不代投递这两类。
      *
      * <h2>为什么它们必须离开上面那张表</h2>
      *
      * <p>「表里有、post 调用也在」不等于「跑得起来」：投递点写在 {@code ForgeHooks#onLivingTick} 这类方法里，
-     * 而那个方法在整棵树上**零调用方**——真正该调它的地方是原版 {@code Entity#tick} 的注入点，我们没有那个注入点。
-     * 把它留在表里，订阅扫描就会打一行 {@code EVENT_DISPATCHED_BY_SHIM} 然后放行：玩家看到「已派发」，
-     * 实际永远收不到。**「投递点存在」与「投递点可达」是两个判据**，此前只查了前一个。
+     * 而没有原版注入点去调它时，它在整棵树上**零调用方**。把它留在表里，订阅扫描就会打一行
+     * {@code EVENT_DISPATCHED_BY_SHIM} 然后放行：玩家看到「已派发」，实际永远收不到。
+     * **「投递点存在」与「投递点可达」是两个判据**，此前只查了前一个。
      *
-     * <p>所以这三条从「已投递」表移到这张「我们不代投递」表：订阅它们的模组会拿到一条
+     * <p>所以这些条目从「已投递」表移到这张「我们不代投递」表：订阅它们的模组会拿到一条
      * {@code EVENT_UNMAPPED} 缺口（模组没写错，是我们没接上），而不是一句假的「已派发」。
-     * 要接上它们需要原版 {@code Entity#tick} / {@code PlayerList#…} / 追踪广播的注入点，那是另一支。
+     * 要接上它们需要原版注入点，那是另一支——{@code LivingTickEvent} 已经接了
+     * （{@code host/builtin/LivingTickHook} 注入 {@code class_1309#method_5773} 的 HEAD），所以它回到了上面那张表；
+     * 剩下的两条还需要玩家实体重建与实体追踪广播的注入点。
      *
      * <p>{@code PostedForgeEventsCallerTest} 双向钉住：表内每一行的投递方法必须有调用方；
      * 本表里每一条必须**仍然**没有调用方——哪天接上了，这条就会红，提示把它移回上面那张表。
@@ -78,9 +80,6 @@ public final class PostedForgeEvents {
     private static Map<String, String> buildNotPosted() {
         Map<String, String> table = new LinkedHashMap<>();
         table.put(
-                "net/minecraftforge/event/entity/living/LivingEvent$LivingTickEvent",
-                "投递点 ForgeHooks.onLivingTick 全仓零调用方：接上它需要原版 Entity#tick 的注入点，加载器还没有");
-        table.put(
                 "net/minecraftforge/event/entity/player/PlayerEvent$Clone",
                 "投递点 ForgeEventFactory.onPlayerClone 全仓零调用方：接上它需要原版玩家实体重建（respawn/clone）的注入点，加载器还没有");
         table.put(
@@ -93,7 +92,12 @@ public final class PostedForgeEvents {
         Map<String, String> table = new LinkedHashMap<>();
         // tick / render tick：客户端主循环每次 tick 由 ForgeEventFactory 投递。
         table.put("net/minecraftforge/event/TickEvent$ClientTickEvent",
-                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:1012");
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:1016");
+        // 生物每 tick：投递点在 ForgeHooks#onLivingTick，**调用方**是宿主自建的注入源
+        // `host/builtin/LivingTickHook`（`class_1309#method_5773` 的 HEAD，取消即跳过整个 tick）。
+        // 加这一行的前提是那个调用方真的存在——`PostedForgeEventsCallerTest` 会去源码里找它。
+        table.put("net/minecraftforge/event/entity/living/LivingEvent$LivingTickEvent",
+                "src/main/java/net/minecraftforge/common/ForgeHooks.java:226");
         // 通用初始化阶段：落地之后由 RegistryBridge 按模组各投一次（反射，所以 grep 不到 post(new …) 的形态）。
         table.put("net/minecraftforge/fml/event/lifecycle/FMLCommonSetupEvent",
                 "src/main/java/dev/unimute/host/RegistryBridge.java:975");

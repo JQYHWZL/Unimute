@@ -18,14 +18,14 @@ public final class MixinService {
 
     /** 上游: 当前 mixin 服务。未实现——见类注释。 */
     public static IMixinService getService() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MixinService#getService："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinService#getService："
                 + "上游返回服务发现挑出来的 IMixinService；我们没有这套服务发现（我们的注入引擎不走 mixin service）。"
                 + "这是加载器的能力缺口（我方债），不是模组写错");
     }
 
     /** 上游: 全局属性服务。未实现——见类注释。 */
     public static IGlobalPropertyService getGlobalPropertyService() {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MixinService#getGlobalPropertyService："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinService#getGlobalPropertyService："
                 + "我们没有 mixin 的全局属性服务（我们的注入引擎不走 mixin service）。这是加载器的能力缺口（我方债）");
     }
 }
