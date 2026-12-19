@@ -83,6 +83,51 @@ public final class CapabilityMemberState {
         attached(ENTITIES, entity, "Entity").register(provider);
     }
 
+    /** 原版三族的基类内部名（intermediary）：模组注册能力时按**对象自己的类型链**落到对应的族。 */
+    private static final String ENTITY_BASE = "net.minecraft.class_1297";
+
+    private static final String BLOCK_ENTITY_BASE = "net.minecraft.class_2586";
+
+    private static final String ITEM_STACK_BASE = "net.minecraft.class_1799";
+
+    /**
+     * 把一个提供者接到这个实例**对应族**的能力面上：沿类型链找第一个认得的原版基类
+     * （Entity {@code class_1297} / BlockEntity {@code class_2586} / ItemStack {@code class_1799}）。
+     *
+     * <p>为什么按类型链而不是按调用方自报：宿主运行期用的是原版类本身（Player 的链上有
+     * {@code class_1297}），而调用方（事件派发、垫片）只拿到 {@code Object}。按名字比而不是按
+     * {@code ==}：原版类住在宿主类加载器里，同名类在测试/编译期是另一份 {@code Class}。
+     *
+     * @return 接上了为真；类型链上没有这三族（比如 Level 或调用方给错了对象）为假——**不接也不猜**
+     */
+    public static boolean registerFor(Object instance, ICapabilityProvider provider) {
+        for (Class<?> type = instance.getClass(); type != null; type = type.getSuperclass()) {
+            if (registerFor(instance, type.getName(), provider)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** {@link #registerFor(Object, ICapabilityProvider)} 的判定体：按基类名接族，测试直接喂名字。 */
+    public static boolean registerFor(Object instance, String baseTypeName, ICapabilityProvider provider) {
+        return switch (baseTypeName) {
+            case ENTITY_BASE -> {
+                registerForEntity(instance, provider);
+                yield true;
+            }
+            case BLOCK_ENTITY_BASE -> {
+                registerForBlockEntity(instance, provider);
+                yield true;
+            }
+            case ITEM_STACK_BASE -> {
+                registerForItemStack(instance, provider);
+                yield true;
+            }
+            default -> false;
+        };
+    }
+
     /**
      * 懒建 + 并发只建一份。
      *
@@ -122,7 +167,15 @@ public final class CapabilityMemberState {
         }
 
         private void register(ICapabilityProvider provider) {
-            providers.add(Objects.requireNonNull(provider, "能力提供者不得为空"));
+            Objects.requireNonNull(provider, "能力提供者不得为空");
+            // gatherCapabilities 允许重新收集（上游语义是整份替换），同一个提供者会被再交一次：
+            // 按身份去重，否则每收集一次查询链就长一截。
+            for (ICapabilityProvider existing : providers) {
+                if (existing == provider) {
+                    return;
+                }
+            }
+            providers.add(provider);
         }
 
         /**

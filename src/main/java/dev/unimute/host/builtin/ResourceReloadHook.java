@@ -22,9 +22,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 这里只做一件事：重载开始时报一次。站点解析不到时引擎按缺席记账（`builtin-site … state=absent`），
  * 日志里不会有「看起来派发了」的假象。
  *
- * <p><b>只说做了的事</b>：这一处调用是「重载开始时把登记的重载器调了一遍」，**不是**「模组的资源被并进了
- * 重载结果」。后者要等垫片把监听器接进 reload 列表；在接上之前，玩家的资源包列表里看不到模组加的东西，
- * 这一点由 {@code ResourceManagerHelperImpl#registerReloadListener} 那枚缺口码负责说明，不靠这一行冒充。
+ * <p><b>这一处做两件事，第二件才是「并入」</b>：
+ *
+ * <ol>
+ *   <li>把模组登记的重载器调一遍（{@code RESOURCE_RELOAD} 钩子）——那是扫描出来的注册点，不是监听器对象本身；</li>
+ *   <li>把 {@link ReloadListeners} 里登记的重载监听器并进<b>本次重载会被原版逐个调用的那张列表</b>
+ *       （{@code reloadListeners}，即 {@code createReload} 的第四个参数）。这一件才是「模组加的资源真的被加载」：
+ *       原版管线随后会把它们准备/落地，与上游 fabric-resource-loader 在同一个位置追加监听器的手法一致。</li>
+ * </ol>
+ *
+ * <p>并进去之后我们**不再自己调一遍**，否则同一次重载里模组的重载器会跑两次。并了几条写在自证行的
+ * {@code listeners=}/{@code merged=} 两栏里；列表不可写时带码记缺口，不静默。
  *
  * <p>体型与 {@link ClientTickHook} 一致：不取消任何东西（取消重载等于让资源停在半路），
  * 所以这里不声明 {@code cancellable}。
@@ -41,6 +49,9 @@ public final class ResourceReloadHook {
             at = @At("HEAD"))
     public void unimuteResourceReload(Executor prepareExecutor, Executor applyExecutor,
             CompletableFuture<?> initialStage, List<?> reloadListeners, CallbackInfo ci) {
-        ResourceReloadDispatch.begin(this);
+        // 先投一次登记事件（只投一次）：模组在这里把监听器交进来，随后同一行把它们并进本次重载的列表。
+        ClientReloadListenersEvent.fireOnce(this);
+        // fanout 是运行期按名字解析出来的代理（本文件与它都不引用客户端类型：atgen 视图没有客户端 jar）。
+        ResourceReloadDispatch.begin(this, reloadListeners, ReloadListenerFanout.forManager(this));
     }
 }

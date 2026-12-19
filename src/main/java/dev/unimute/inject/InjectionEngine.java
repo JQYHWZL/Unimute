@@ -1462,6 +1462,12 @@ public final class InjectionEngine {
                 // 这一落点已经由合并阶段带码停下了：裁定阶段不许再判一次，否则同一事实两枚码。
                 mergeRefusedLandings.add(incomparable.landingKey());
             }
+            // 判死的计划**不写字节**，处理器体也不许搬进宿主：拒绝那一行说的是「这条没落地」，
+            // 而它的体一旦合进去，宿主就多了一段谁也不会调、却仍带着它自己那份引用的代码
+            // （处理器体里的 invokedynamic 句柄按原样搬，句柄的 owner 不是宿主）。真实读数：
+            // 合进去之后产物的常量池里会多出一个非宿主类名，整份字节 defineClass 就 ClassFormatError。
+            ordered.removeIf(plan -> plan.kind() == InjectionKind.REDIRECT
+                    && mergeRefusedLandings.contains(redirectLandingKey(plan)));
         }
 
         // 落点裁定要在任何改写之前定下来：败者可能正是排序里的第一条，边改边判会让「玩家选的那条」写不进去。

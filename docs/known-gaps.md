@@ -108,7 +108,7 @@
 | G-14 | `scripts/sandbox-run.sh` 曾把 `exit=1` 直接记 `refused`、不看判决行 → 崩溃与拒绝同形 | L6 `scripts/**` | 已核（2026-12-13）：`sandbox-run.sh` 里 `refused` 这个词 0 次出现（`grep -n refused scripts/sandbox-run.sh` 无输出），归因统一走它第 95 行 source 的 `scripts/lib/verdict.sh`；三份同退出码（都是 1）的日志实跑该函数得 `REFUSED` / `CRASHED` / `DID_NOT_RUN` 三种结论——退出码不再决定归因 | `scripts/sandbox-run.sh` | fixed(cd725b1c6 + 三档实跑 REFUSED/CRASHED/DID_NOT_RUN) |
 | G-15 | 五档装载顺序第 1 档在生产路径恒为假阴性（`registersIntoVanillaRegistry` / `overridesVanillaData` 恒 `Signal.UNKNOWN`） | L5 `host/**` | `LoadOrderTierOneFactsTest`（4 条）绿；读数：含一条 `Registry.register` 的探针件 `load-order tier=1 …` + `load-order tier1 artifacts=1 yes=1 no=0 unknown=0 registry-sites=1`，对照件 `tier=3 … yes=0 no=1` | `src/test/java/dev/unimute/host/LoadOrderTierOneFactsTest.java` | fixed(d8debdc55 + 上述读数) |
 | G-16 | 模组字节残留门的结局③（表里有映射、输出仍是原名 → `WRITTEN_BYTECODE_INVALID`）没在真实输入上分过类 | L5 `host/**` | 两代映射表拼接、绕过 `ModByteProjection.project` 的写字节路径、表退化三类中任一类真实或构造输入被它拒一次，附制品名 + sha + 台账原文 | 无入口 | 无入口 |
-| G-17 | `PLAN_REGISTRATION_ID_TWICE` 在 `LoaderPipeline#planUniqueness` 上**生产默认仍不可达**，但已不再是静默通过：台账第一行固定写 `uniqueness.facts=0 state=not-collected units=… sites=… reason=…`（`fbe988081`） | L1 `plan/**` + L5 接线 | 已核（2026-12-19）：事实源接上时同一探针产出 `LOADER_DEFECT/PLAN_REGISTRATION_ID_TWICE clause=CLS-004` 且台账 `facts=2 state=collected`（`RegistrationFactsOnProductPathTest` 3 条绿）；生产默认是 `facts=0 state=not-collected` | `src/test/java/dev/unimute/host/RegistrationUniquenessReadbackTest.java`（+ `RegistrationFactsOnProductPathTest`） | fixed(671c08010 + 事实源换成运行期读回：`RegistryBridge#claims` 在落地卡口先记声称，`host/RegistrationUniqueness` 把声称与读回差集合成一张事实表，`HostRunner#landNow` 在入口点之后判一次并印 `uniqueness.facts`；重名走 `REGISTRY_DUPLICATE`/`MOD_CONFLICT` 并点名两侧完整 id。本机 javac + JUnit：新用例 6/6、`ShimSourceCoverageTest` 5/5；计划期那一行的理由已改为指明判决读数在启动摘要里。**未取证**：真启动时的 `state=collected` 读数——本机没有可跑的 loader 发行件，运行期事实源只到产品路径用例级) |
+| G-17 | `PLAN_REGISTRATION_ID_TWICE` 在 `LoaderPipeline#planUniqueness` 上**生产默认仍不可达**，但已不再是静默通过：台账第一行固定写 `uniqueness.facts=0 state=not-collected units=… sites=… reason=…`（`fbe988081`） | L1 `plan/**` + L5 接线 | 已核（2026-12-19）：事实源接上时同一探针产出 `LOADER_DEFECT/PLAN_REGISTRATION_ID_TWICE clause=CLS-004` 且台账 `facts=2 state=collected`（`RegistrationFactsOnProductPathTest` 3 条绿）；生产默认是 `facts=0 state=not-collected` | `src/test/java/dev/unimute/host/RegistrationUniquenessReadbackTest.java`（+ `RegistrationFactsOnProductPathTest`） | fixed(671c08010 + 事实源换成运行期读回：`RegistryBridge#claims` 在落地卡口先记声称，`host/RegistrationUniqueness` 把声称与读回差集合成一张事实表，`HostRunner#landNow` 在入口点之后判一次并印 `uniqueness.facts`；重名走 `REGISTRY_DUPLICATE`/`MOD_CONFLICT` 并点名两侧完整 id；本机 javac + JUnit 新用例 6/6、`ShimSourceCoverageTest` 5/5；计划期那一行的理由已改为指明判决读数在启动摘要里。**未取证**：真启动时的 `state=collected` 读数——本机没有可跑的 loader 发行件，运行期事实源只到产品路径用例级) |
 | G-18 | 1.20.1 的 Forge 系身份分不清 Forge 与 NeoForge（三条候选判据全部落空） | L2 `convert/LoaderClaims` + L5 `adapt/identity` | `--tests '*ForgeLineIdentityTest*'` 绿，且同一制品的 `LoaderClaims.select` 结果与身份答复一致（`isForge()=true` / `isNeoForge()=false`，启动摘要带「身份推定 family=forge-line」行） | `src/test/java/dev/unimute/adapt/identity/ForgeLineIdentityTest.java` | fixed(0b7844e94 + `ForgeLineIdentityTests` 11/11、`ForgeLineIdentityTest` 4/4、`LoaderClaimsTest` 8/8 三绿；启动日志行原文 `identity family=forge-line artifact=… verdict=forge decisive=minecraftforge_api isForge=true isNeoForge=false candidates=neoforge-descriptor:absent,neoforge-mod-annotations:0,net-neoforged-classes:0,net-minecraftforge-classes:1`；纯声明件（只有 mods.toml、零 API 引用）判 `verdict=ambiguous` 并产出 `LOADER_FAMILY_AMBIGUOUS` 行) |
 | G-19 | Access Widener：判定档 `AccessVerdict.WIDENED` 曾从未产出。两条根因：①`AccessWidenerView#of` 生产零调用（注册表十个构造点全传 `empty()`）；②视图按名字匹配、而 IR 目标写作 `owner#name+descriptor`，记整串/查裸名**永远不相等**（判据从上线起没命中过） | L5 `host/**` + L4 `preflight/**` | 判定档在真实件上 `accessOf(…, 该模组声明)` 的 `WIDENED` 计数非 0；字节侧 `--tests '*AccessWidenerApplicationTest*'` 绿。**读数**：`lithium.accesswidener` 30 条声明→对照组 widened=0（NOT_ACCESSIBLE 12）/ 交出声明 widened=**12**；`architectury.accessWidener` 366 条→对照组 0（NOT_ACCESSIBLE 128）/ 交出声明 **128**；本机 javac+JUnit 跑判定侧新用例 + 上述字节侧用例共 **18 tests / 0 failed**。**仍未做**：计数还没进启动摘要（打印点归 L5 `host/**`） | `src/test/java/dev/unimute/preflight/host/AccessWidenerVerdictTierTest.java` | fixed(e635c1630 + 真实件 widened=12/128、对照组 0；18 tests 0 failed) |
 | G-20 | `net.neoforged` 身份查询垫片暂不实现 | L5 `adapt/**` | 语料扫 `INVOKESTATIC net/neoforged/fml/Platform.isNeoForge()Z` 是否出现在被调用方法体里：计数 > 0 = 触发条件成立（届时必须建），今天为 0；点号反射串不算 | 无入口 | 无入口 |
@@ -127,7 +127,8 @@
 | G-33 | **1.20.1 没有自己的版本表**：`manifest.json` 里 1.20.1/mojmap 只有条目 + `absent`，磁盘上 0 字节 ⇒ 「1.20.1 ↔ 任意版本」的判定中止在「本机没有这份字节」，而症状看起来像「这一版没有表」 | L3 `libs/version-tables/**` + 生成脚本 |  `mapped>0` **且** `class_` 出现次数 `=0`（两条必须同时：方向给反时生成器不报错、静默产出全 identity）。**读数**：`1.20.1-mojmap-fc1c18e0.tsv.gz` sha256 `fc1c18e0…`，`classes=32979 / members=96612 / mapped=7411 / identity=25`，`class_`/`method_`/`field_` 各 0 行；`verify-symbols.py --sample 100 --mutation-check` 对真实客户端 jar 100/100 present、0 absent；另有一条独立路径（翻转 intermediary 表 + 1.20.1 宿主索引 jar）与上表**逐字节相同** | `src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java`（`VersionTables.load` 按清单校 sha256 与 `classes>0`，缺件或指纹不符即 `TableRejected`） | fixed(ffe5417b1 + 上列读数) |
 | G-34 | **gradle 发行件里一份映射表都没有**：读侧 `preflight/host/MappingTables` 从 classpath 的 `META-INF/unimute/maps/` 取表并按同源 `META-INF/unimute-maps.properties` 逐份核 sha256，而写侧此前只存在于 `scripts/loader-dist.sh`（产出 `build/loader-dist/`，不是 `build/libs/*.jar`）。玩家机器上没有 `libs/maps/`，于是那一档恒为 `MappingTables.Absent`，所有投影退化成「没有表」而判决照样出表 | `build.gradle`（`generateMapsManifest` + `processResources` + `jar` 闸门） | `unzip -l build/libs/*.jar` 里 `META-INF/unimute/maps/` 下的 `*.tiny` 条数必须等于清单 `count=`；`unzip -p build/libs/*.jar META-INF/unimute-maps.properties` 每行 sha256 必须等于把同名条目解出来算的 sha256；不一致时 `jar` 的 doLast 直接 fail | `src/test/java/dev/unimute/convert/ShippedMapsManifestAgreementTest.java` | fixed(0b7844e94 + 按同一规则打的 jar：`META-INF/unimute/maps` 下 4 条（3 表 + manifest.json）、清单 `count=3`、三份 sha256 全部 OK，读者侧 `maps-verified=3/3 pinned=present source=classpath`、`MappingLibrary.open ok version=1.20.1`；篡改一份表字节 → 读者抛 `MAPPING_TABLE_SHA_MISMATCH`，清单删一行 → `MAPPING_TABLE_UNPINNED`；`build/libs/*.jar` 本机未取到（本批不跑 gradle），取法见 §十七) |
 | G-35 | **垫片「是否覆盖全部需求」的判据生产不用**：`ShimCoverage` 能算出「需求 N 条、覆盖 M 条」，但摘要只印一句 `shim.demand.pending`，缺成员时报表与全绿长得一样 | L5 `host/**` | 判据是**成员级**读数：`shim.coverage covered=P/T` 与逐条 `shim.coverage.missing 类#成员`。故意从 jar 里删一个垫片成员（`Event#getPhase`）后当天必须从 `covered=12/12 state=complete` 变成 `covered=11/12 state=incomplete` 并点名那一行；一个成员都没被点名时必须写 `state=not-collected`，不许当满分 | `src/main/java/dev/unimute/host/ShimDemandReport.java`（`coverageLines`） | fixed(fed7b15bb + 删成员前 `covered=12/12 state=complete`、删后 `covered=11/12 state=incomplete` + `shim.coverage.missing net.minecraftforge.eventbus.api.Event#getPhase()Lnet/minecraftforge/eventbus/api/EventPriority;`) |
-| G-36 | **`shim.face` 永远是 `absent`**：`intermediaryIndex` 只并 host / library / artifact，没有垫片源，于是「垫片里确实没有」永远只能说成「我们没看垫片」 | L5 `host/**` | 判据是摘要里的 `shim.face.classes` 非 0 且 `state` 不再是 `absent`；真实件 `touhoulittlemaid-1.5.3-forge` 上改前只有 `shim.demand.pending classes=208 reason=index.has-no-shim-source`，改后 `shim.face.classes=1146 state=present`、`shim.demand classes=204 absent=8 skipped.notShim=4`（absent 208→8）。**不许**把整只 loader jar 当 `IndexSource.shim`：`org/apache/logging/log4j/Level` 与 log4j 库事实不一致会抛 `ConflictingClassException`（已实跑复现） | `src/main/java/dev/unimute/host/ShimDemandReport.java`（`shimIndex`）+ `src/main/java/dev/unimute/preflight/host/ShimFace.java` | fixed(fed7b15bb + 读数同上：`shim.face.classes=1146 state=present`，absent 208→8；**main 上复核（2026-12-20，8f153a3d0…27d49fa99）**：`balm-forge-1.20.1-7.3.44.jar` + `client-intermediary-4c74a547.jar` 印 `shim.source classes=1018 state=present` / `shim.face.classes=1018 state=present` / `shim.demand classes=182 complete=0 partial=171 absent=11`；注入目标注册表也按同一份判据收源：同一件上 `net.minecraftforge.eventbus.api.NoSuchEvent` 的覆盖度改前 `INCOMPLETE`、改后 `COMPLETE`（「垫片确实没有」成为可判结论）) |
+| G-36 | **`shim.face` 永远是 `absent`**：`intermediaryIndex` 只并 host / library / artifact，没有垫片源，于是「垫片里确实没有」永远只能说成「我们没看垫片」 | L5 `host/**` | 判据是摘要里的 `shim.face.classes` 非 0 且 `state` 不再是 `absent`；真实件 `touhoulittlemaid-1.5.3-forge` 上改前只有 `shim.demand.pending classes=208 reason=index.has-no-shim-source`，改后 `shim.face.classes=1146 state=present`、`shim.demand classes=204 absent=8 skipped.notShim=4`（absent 208→8）。**不许**把整只 loader jar 当 `IndexSource.shim`：`org/apache/logging/log4j/Level` 与 log4j 库事实不一致会抛 `ConflictingClassException`（已实跑复现） | `src/main/java/dev/unimute/host/ShimDemandReport.java`（`shimIndex`）+ `src/main/java/dev/unimute/preflight/host/ShimFace.java` | fixed(fed7b15bb + 读数同上：`shim.face.classes=1146 state=present`，absent 208→8；**main 上复核（2026-12-20，8f153a3d0…27d49fa99）**：`balm-forge-1.20.1-7.3.44.jar` + `client-intermediary-4c74a547.jar` 印 `shim.source classes=1018 state=present` / `shim.face.classes=1018 state=present` / `shim.demand classes=182 complete=0 partial=171 absent=11`；注入目标注册表也按同一份判据收源：同一件上 `net.minecraftforge.eventbus.api.NoSuchEvent` 的覆盖度改前 `INCOMPLETE`、改后 `COMPLETE`) |
+| G-37 | **服务端数据重载监听器仍无派发点**：`ForgeEventFactory#onResourceReload` 是 `AddReloadListenerEvent` 的唯一构造点，全仓 **0 调用**，于是 Forge 模组写给数据包（配方 / 标签 / 语言）的 `PreparableReloadListener` 永远登记不上。客户端那半 2026-12-19 已接上（`host/builtin/ReloadListeners` + `ReloadListenerFanout` + 第一次重载投 `RegisterClientReloadListenersEvent`），服务端走的是另一条重载管线，本期没动 | L5 `host/**` + `net/minecraftforge/**` 垫片 | `grep -rn "onResourceReload" src/main/java src/test/java` 只有定义那一处、产品 0 调用 ⇒ 今天服务端监听器 0 条被登记。补上之后判据与客户端同形：注册一个服务端监听器 → 数据重载后它被调用且管理器查得到模组数据包条目，派发行带 `kind=server`（客户端那行带 `kind=client`，两行不许混成一个数） | `src/main/java/net/minecraftforge/event/ForgeEventFactory.java`（`onResourceReload`） | open |
 
 **读表须知三条**：
 
@@ -1006,6 +1007,32 @@ shim.coverage.missing net.minecraftforge.eventbus.api.Event#getPhase()Lnet/minec
       shim.demand classes=204 complete=0 partial=196 absent=8 skipped.notShim=4   （absent 208 → 8）
 ```
 
+<a id="g-37"></a>
+## 二十、客户端重载监听器接上了，服务端那条管线还没有（G-37，2026-12-19）
+
+**客户端这半已经是什么形态**：`host/builtin/ReloadListeners` 记登记、`ReloadListenerFanout`（运行期按名字解析 `class_3302`
+造一个代理，本身不引用客户端类型）在 `createReload` 的 HEAD 被并进原版重载列表，原版管线随后按上游签名逐个准备/落地；登记入口是
+`RegisterClientReloadListenersEvent#registerReloadListener`（垫片）——它此前只把对象收进自己字段、打一行
+`reload-listeners collected=N`，那张表没人读，等于「注册返回成功、运行期永不调用」。事件本身也一直没有生产者，
+今天由 `ClientReloadListenersEvent` 在**第一次重载的 HEAD** 投一次（只投一次），于是登记与首次生效落在同一次重载里，
+与上游「setup 阶段登记、首次重载生效」等价。
+
+**判据（就是那条用例）**：`ReloadListenerMergeTest` —— 登记一个监听器 → 并入原版那张列表 → 用重载上下文调用它 →
+它拿到的资源管理器查得到模组 jar 里的条目（`probemod:probe.txt` → `assets/probemod/probe.txt`）；
+另有一条用例钉住接缝本身（重载入口必须把列表交下去、必须投一次登记事件、垫片必须真的交给登记表）。
+
+**格式变更一处**：派发行现在是 `resource-reload kind=client point=… listeners=… merged=…`。
+G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格式之前的形态——按那个整串 grep 会 0 命中，
+不是「派发行没了」。
+
+**还没做的**：服务端数据重载（`AddReloadListenerEvent`）。`ForgeEventFactory#onResourceReload` 是它唯一的构造点，
+全仓 0 调用，所以 Forge 模组写给数据包的监听器仍然登记不上。这条走的是另一条重载管线（`ReloadableServerResources`），
+本期不在范围内，按 G-37 挂 open。
+
+**为什么这条缺口暂时没有拒绝码**：码表（`src/main/java/dev/unimute/failure/HostCodes.java`）归 L1，本期不动别人的路径；
+这里不做两件事——不新造一个字面量码（会变成「未登记码」，报表里落进「其它」），也不复用 `CLIENT_HOOK_FAILED`
+（那是客户端钩子的码，挪用会把服务端缺口算进客户端那一栏）。补上派发点时一并请 L1 给一个服务端侧的码。
+
 ## 待偿台账（2026-12-19 建，UNIM-230）：五列 × 四档
 
 > **台账不是免责清单，是待偿清单。** 一条一行，五列：`缺口 | 影响（玩家看到什么） | 归属（哪个包/哪条线） | 补齐方式（一句话可执行） | 状态`。
@@ -1156,26 +1183,32 @@ shim.coverage.missing net.minecraftforge.eventbus.api.Event#getPhase()Lnet/minec
 
 | 条目 | 文件 | 引入提交 | 现状 | 归属 / 补齐方式 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| `FormatScope` | `convert/FormatScope.java:29` | `29459e566` | 生产零引用；`ForgeConverter:945` 只有一句注释提到它（注释不算消费） | L2 `convert/**`：接进转换或删 | 待补 |
-| `VersionBucket` | `preflight/host/VersionBucket.java:31` | `5b8539677` | 只有测试在建桶 | L3 `preflight/**`：选择路径改用同一实现，或降级成测试夹具 | 待补 |
-| `VersionTableLayers` | `preflight/host/VersionTableLayers.java:25` | `2dd299727` | 同上 | L3：同上一格 | 待补 |
-| `BucketSelection` | `versions/BucketSelection.java:24` | `a0e560f15` | 选桶判断写好了，版本选择仍走老路 | L3 `versions/**`：接进 `hasLoader` 那条选择 | 待补 |
-| `BucketSelection#refusalMessage` | 同上 `:85` | `a0e560f15` | 拒绝话术无产出点 | L3：接拒绝路径 | 待补 |
-| `BootMain#EXIT_USAGE` | `boot/BootMain.java:65` | `a1b65590a` | 退出码常量只有测试读 | L6 `boot/**`：用法错误路径用它 | 待补 |
-| `TestFreezeSurface#Ratchet#withoutPackage` | `contract/TestFreezeSurface.java:71` | `d15544430` | 冻结面棘轮只由测试用 | 主 `contract/**`：接进棘轮或删 | 待补 |
-| `CodeLabels#emptyOwnerCodes` | `failure/CodeLabels.java:1584` | `76aee0271` | 空 owner 话术无产出点 | L1 `failure/**`：接产出点 | 待补 |
-| `ClassReferenceSweep#kindsOf` | `host/ClassReferenceSweep.java:486` | `98bf44ad2` | 三档判据没被判决读 | L5 `host/**`：接判决 | 待补 |
-| `LoaderIdentity#reload` | `host/LoaderIdentity.java:106` | `7b49609eb` | 身份垫片的 `reload` 无产品调用 | L5：接面或删 | 待补 |
-| `ArbitrationRefusals#criticalDependencyConflicts` | `host/arbitration/ArbitrationRefusals.java:57` | `40bbf5268` | `CRITICAL_DEPENDENCY_CONFLICT` 目前只在 javadoc 与 OPEN 清单里 | L5 `host/arbitration`：接拒绝路径 | 待补 |
-| `CapabilityMemberState#registerForEntity` | `host/patch/CapabilityMemberState.java:82` | `7785e8202` | **连按名的调用也没有**（另外三个 `forX` 有字符串消费，这条没有） | L5：接上或删 | 待补 |
-| `MethodFacts#invoked` | `inject/injectAt/HostScan.java:170` | `352357d82` | 基线树里也是零消费（`git grep -n '\.invoked(' c0afa16d2 -- src/main/java` = 0 命中），本轮因定位变化进「新增」；债务本身成立 | L4 `inject/**`：接判据或删 | 待补 |
-| `MappingLibrary#openDeclared` | `preflight/host/MappingLibrary.java:230` | `ce586c860` | 不给版本的打开入口没人用 | L3：接或删 | 待补 |
-| `MappingLibrary#resetNoticesForTest` | 同上 `:600` | `7169a4652` | 名字即测试复位钩子（有意为之），但按规则 test-only 要答「产品里谁消费」= 无 | L3：保留并在此登记，或收成包内可见 | 待补 |
-| `MemberLookup#fromTable` | `preflight/host/MemberLookup.java:147` | `578ba51ad` | 成员入口只有测试走 | L3：接产品或删 | 待补 |
-| `ProfileSpecs#hasLoader` | `preflight/version/ProfileSpecs.java:188` | `1cee84eba` | 版本线档案的加载器判断无产品读 | L3：接进选择 | 待补 |
-| `VersionTables#materialization` | `preflight/version/VersionTables.java:115` | `3b5d3c251` | 台账方法补回来了，生产没读它 | L3：接台账 | 待补 |
-| `AccessTransformerSurfaceMain#readJar`（silent-skip） | `preflight/host/AccessTransformerSurfaceMain.java:554` | `874533f1a` | 读 jar 后认不出的行静默跳过，无失败路径 | L3：认不出即失败或记缺口 | 待补 |
+| `FormatScope` | `convert/FormatScope.java:29` | `29459e566` | 生产零引用；`ForgeConverter:945` 只有一句注释提到它（注释不算消费） | L2 `convert/**`：接进转换或删 | 已补 `216235828` |
+| `VersionBucket` | `preflight/host/VersionBucket.java:31` | `5b8539677` | 只有测试在建桶 | L3 `preflight/**`：选择路径改用同一实现，或降级成测试夹具 | 已补 `6d2ddc153` |
+| `VersionTableLayers` | `preflight/host/VersionTableLayers.java:25` | `2dd299727` | 同上 | L3：同上一格 | 已补 `2a57af71f` |
+| `BucketSelection` | `versions/BucketSelection.java:24` | `a0e560f15` | 选桶判断写好了，版本选择仍走老路 | L3 `versions/**`：接进 `hasLoader` 那条选择 | 已补 `6d2ddc153` |
+| `BucketSelection#refusalMessage` | 同上 `:85` | `a0e560f15` | 拒绝话术无产出点 | L3：接拒绝路径 | 已补 `6d2ddc153` |
+| `BootMain#EXIT_USAGE` | `boot/BootMain.java:65` | `a1b65590a` | 退出码常量只有测试读 | L6 `boot/**`：用法错误路径用它 | 已补 `69ff86dc2` |
+| `TestFreezeSurface#Ratchet#withoutPackage` | `contract/TestFreezeSurface.java:71` | `d15544430` | 冻结面棘轮只由测试用 | 主 `contract/**`：接进棘轮或删 | 已补 `bb094939c` |
+| `CodeLabels#emptyOwnerCodes` | `failure/CodeLabels.java:1584` | `76aee0271` | 空 owner 话术无产出点 | L1 `failure/**`：接产出点 | 已补 `9f2370da8` |
+| `ClassReferenceSweep#kindsOf` | `host/ClassReferenceSweep.java:486` | `98bf44ad2` | 三档判据没被判决读 | L5 `host/**`：接判决 | 已补 `70fac5d8a` |
+| `LoaderIdentity#reload` | `host/LoaderIdentity.java:106` | `7b49609eb` | 身份垫片的 `reload` 无产品调用 | L5：接面或删 | 已补 `dbd17620d` |
+| `ArbitrationRefusals#criticalDependencyConflicts` | `host/arbitration/ArbitrationRefusals.java:57` | `40bbf5268` | `CRITICAL_DEPENDENCY_CONFLICT` 目前只在 javadoc 与 OPEN 清单里 | L5 `host/arbitration`：接拒绝路径 | 已补 `70fac5d8a` |
+| `CapabilityMemberState#registerForEntity` | `host/patch/CapabilityMemberState.java:82` | `7785e8202` | **连按名的调用也没有**（另外三个 `forX` 有字符串消费，这条没有） | L5：接上或删 | 已补 `9cb438cc2` |
+| `MethodFacts#invoked` | `inject/injectAt/HostScan.java:170` | `352357d82` | 基线树里也是零消费（`git grep -n '\.invoked(' c0afa16d2 -- src/main/java` = 0 命中），本轮因定位变化进「新增」；债务本身成立 | L4 `inject/**`：接判据或删 | 已补 `70fac5d8a` |
+| `MappingLibrary#openDeclared` | `preflight/host/MappingLibrary.java:230` | `ce586c860` | 不给版本的打开入口没人用 | L3：接或删 | 已补 `70fac5d8a` |
+| `MappingLibrary#resetNoticesForTest` | 同上 `:600` | `7169a4652` | 名字即测试复位钩子（有意为之），但按规则 test-only 要答「产品里谁消费」= 无 | L3：保留并在此登记，或收成包内可见 | 已补 `70fac5d8a` |
+| `MemberLookup#fromTable` | `preflight/host/MemberLookup.java:147` | `578ba51ad` | 成员入口只有测试走 | L3：接产品或删 | 已补 `70fac5d8a` |
+| `ProfileSpecs#hasLoader` | `preflight/version/ProfileSpecs.java:188` | `1cee84eba` | 版本线档案的加载器判断无产品读 | L3：接进选择 | 已补 `6d2ddc153` |
+| `VersionTables#materialization` | `preflight/version/VersionTables.java:115` | `3b5d3c251` | 台账方法补回来了，生产没读它 | L3：接台账 | 已补 `6d2ddc153` |
+| `AccessTransformerSurfaceMain#readJar`（silent-skip） | `preflight/host/AccessTransformerSurfaceMain.java:554` | `874533f1a` | 读 jar 后认不出的行静默跳过，无失败路径 | L3：认不出即失败或记缺口 | 已补 `81017d6ff` |
 | `ModProjectionTables#companion`（silent-skip） | `preflight/host/ModProjectionTables.java:143` | `962065f79` | 伴表查找失败静默返回 | L3：同上 | 待补 |
+
+#### 合并遗留（1 条，2026-12-19 主导者定：本批不做，记债）
+
+| 缺口 | 影响 | 归属 | 补齐方式 | 状态 |
+| --- | --- | --- | --- | --- |
+| `FormatScope` 与 `LoaderClaims` 两处格式判断并存（只合并了 lowcode 子判据） | 同一件制品「按哪种格式装载」有两套判据：存在性（`FormatScope`）与证据级+平票固定序（`LoaderClaims`）。今天结论一致，但改一处不会提醒另一处 | L2 `convert/**` / `主` | **冻结批次内**删除 `FormatScope` 并重写 `LoaderClaimsTest#bothSubstantiatedUnderOneIdIsHybridAndPrefersForge` 那条断言，让证据级判据成为唯一一处 | 待补 |
 
 **这批一条都不是本批（UNIM-235）引入的**：本批只动过 `build.gradle`、`adapt/identity/ForgeLineIdentity.java`、
 `convert/LoaderClaims.java` 与两个 `src/test` 文件，在上述 28 条里 0 命中；反向地，本批让

@@ -798,6 +798,10 @@ public final class LoaderMain {
         for (String line : LoaderPipeline.abandonedInjectionLines(pipeline.abandonedInjections())) {
             out.println(line);
         }
+        // 宿主形状差异单列一节：这一节回答的是「我们缺的是哪一层宿主」，与上面「哪个注入目标没落下」两种口径。
+        for (String line : LoaderPipeline.hostShapeGapLines(pipeline.abandonedInjections())) {
+            out.println(line);
+        }
         // 逐件一行：缺口必须能分到件上，否则「缺口件不进分子」这条口径在整组的 stdout 上执行不了
         // （此前只有 tally 里的总数 11，谁带着那 11 条要再猜一次）。
         for (LoaderPipeline.ArtifactOutcome outcome : pipeline.artifactOutcomes()) {

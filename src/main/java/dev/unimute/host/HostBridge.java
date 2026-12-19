@@ -151,6 +151,10 @@ public final class HostBridge {
         // 否则第二次启动的日志里一行派发证据都没有，而「没打过」与「没派发」在日志上长得一样。
         dev.unimute.host.builtin.ClientTickDispatch.resetEvidence();
         dev.unimute.host.builtin.ResourceReloadDispatch.resetEvidence();
+        // 登记表与钩子表同一刻清掉：下一次启动的重载不该带着上一次登记的重载监听器（那些对象属于上一次运行）。
+        dev.unimute.host.builtin.ReloadListeners.reset();
+        // 「登记事件已投过」的标记同理：一次运行投一次，下一次启动要重新有生产者。
+        dev.unimute.host.builtin.ClientReloadListenersEvent.reset();
         dev.unimute.host.EntrypointInvoker.resetEvidence();
         CURRENT_MOD.remove();
     }

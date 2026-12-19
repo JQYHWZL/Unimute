@@ -557,9 +557,11 @@ public final class AccessTransformerSurfaceMain {
                 new ClassReader(zip.getInputStream(entry).readAllBytes())
                         .accept(collector, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                 ClassFacts facts = collector.facts();
-                if (facts != null) {
-                    classes.put(facts.name(), facts);
+                if (facts == null) {
+                    throw new IllegalStateException("AT 表面读不出类名：jar=" + jar + " entry=" + entry.getName()
+                            + "——一个 .class 条目没走到 visit()，静默丢掉会让「成员不在」的结论指向模组");
                 }
+                classes.put(facts.name(), facts);
             }
         }
         return classes;
@@ -771,9 +773,8 @@ public final class AccessTransformerSurfaceMain {
      * <p>两层都没有 → `null`，由调用方按「只有一张表」的老形态如实传下去，不猜。
      */
     private static Path anchorForVersion(String version) {
-        java.util.List<Path> layers = java.util.List.of(
-                Path.of("libs/version-tables", "shared", "maps"),
-                Path.of("libs/version-tables/" + version + "/maps"));
+        // 层清单只有一处实现（VersionTableLayers）：这里不再自己写一遍 `shared → <版本>`。
+        java.util.List<Path> layers = VersionTableLayers.versionLayerDirectories(version, "maps");
         java.util.List<String> used = new java.util.ArrayList<>();
         java.util.List<String> missing = new java.util.ArrayList<>();
         java.util.Optional<Path> chosen = java.util.Optional.empty();

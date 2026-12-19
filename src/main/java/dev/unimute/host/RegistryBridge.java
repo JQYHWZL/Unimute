@@ -2,6 +2,7 @@ package dev.unimute.host;
 
 import dev.unimute.failure.CapabilityGap;
 import dev.unimute.failure.CapabilityGapCodes;
+import dev.unimute.failure.HostCodes;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -1099,6 +1100,78 @@ public final class RegistryBridge {
                 + " canceled=" + canceled + " listeners=" + EventDispatch.subscribers().size()
                 + " ownerless=" + EventDispatch.ownerless()
                 + " divergence=上游每模组一条 mod bus（身份不等），加载器单总线按 owner 过滤投递";
+    }
+
+    /**
+     * 投递 {@code RegisterClientReloadListenersEvent}：模组在这里把资源重载监听器交给加载器。
+     *
+     * <p><b>为什么由重载入口发起</b>：上游在客户端 setup 阶段投一次，而我们没有独立的一步「客户端 setup」；
+     * 客户端资源管理器第一次真正可用，是 {@code ReloadableResourceManager#createReload} 的入口。
+     * 所以投递点是<b>第一次重载的 HEAD</b>（由 {@code ClientReloadListenersEvent} 保证只投一次）：
+     * 模组响应事件把监听器登记进 {@code ReloadListeners}，同一次调用随后把它们并进本次重载的列表，
+     * 于是「登记」与「首次生效」落在同一次重载里，与上游「setup 登记、首次重载生效」等价。
+     *
+     * <p><b>按模组各投一次</b>：与 {@link #postCommonSetup} 同一套口径（{@code EventDispatch.postModBus}），
+     * 因为这是 {@code IModBusEvent}。没有归属（{@code owner} 为空）的登记项收不到，条数由
+     * {@code EventDispatch.ownerless()} 单独报出来。
+     *
+     * <p>某一个模组的监听器抛出时<b>不让整次重载死掉</b>：记一条带码缺口（模组缺陷）并继续投下一个——
+     * 一个模组的事件处理器写坏了，不该让其它模组的重载监听器也登记不上。
+     *
+     * @param resourceManager 本次重载的资源管理器（宿主的 {@code class_3304} 实例）；事件构造器要的就是它
+     * @return 一行自证：投给了几个模组、几次被取消、几个模组的处理器抛了、本次共登记了几条监听器
+     */
+    public static String postClientReloadListeners(Object resourceManager) {
+        ClassLoader loader = requireLoader();
+        Class<?> eventType = load(loader, "net.minecraftforge.client.event.RegisterClientReloadListenersEvent");
+        Class<?> managerType = load(loader, "net.minecraft.class_3304");
+        Constructor<?> constructor = constructor(eventType, managerType);
+        List<String> owners = modBusOwners();
+        int posted = 0;
+        int canceled = 0;
+        int threw = 0;
+        for (String modId : owners) {
+            try {
+                if (EventDispatch.postModBus(modId, constructor.newInstance(resourceManager))) {
+                    canceled++;
+                }
+                posted++;
+            } catch (ReflectiveOperationException | RuntimeException broken) {
+                threw++;
+                HostBridge.recordGap(
+                        HostCodes.CLIENT_HOOK_FAILED,
+                        "client-reload-listeners:" + modId,
+                        "模组 " + modId + " 的 RegisterClientReloadListenersEvent 处理器抛出 "
+                                + broken.getClass().getSimpleName() + ": " + broken.getMessage()
+                                + "（这个模组的重载监听器本次登记不上，其它模组照常）",
+                        "模组缺陷：事件处理器自己抛出");
+            }
+        }
+        return "forge-client-reload-listeners event=RegisterClientReloadListenersEvent mods=" + owners.size()
+                + " posted=" + posted + " canceled=" + canceled + " threw=" + threw
+                + " listeners=" + dev.unimute.host.builtin.ReloadListeners.size()
+                + " ownerless=" + EventDispatch.ownerless();
+    }
+
+    /** 挂在模组生命周期总线上的登记项分别属于哪些模组（去重、保序）：按模组投递要的正是这张表。 */
+    private static List<String> modBusOwners() {
+        Set<String> owners = new java.util.LinkedHashSet<>();
+        for (EventDispatch.Subscriber subscriber : EventDispatch.subscribers()) {
+            if (subscriber.modBus() && subscriber.dispatchable()) {
+                owners.add(subscriber.owner());
+            }
+        }
+        return List.copyOf(owners);
+    }
+
+    /** 按「名字 + 唯一形参类型」取构造器：只按名字取会命中同名的其它构造器。 */
+    private static Constructor<?> constructor(Class<?> owner, Class<?> parameterType) {
+        try {
+            return owner.getConstructor(parameterType);
+        } catch (NoSuchMethodException absent) {
+            throw new Absent(LANDING_GAP_CODE, owner.getName() + " 里没有 (" + parameterType.getName()
+                    + ") 构造器：加载器的垫片与这一份 Forge API 面对不上");
+        }
     }
 
     /** {@code ModLoadingStage} 的常量按名字取：按序号取会在上游插入常量时静默错位。 */

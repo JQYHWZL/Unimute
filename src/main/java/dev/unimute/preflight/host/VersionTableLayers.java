@@ -64,6 +64,31 @@ public final class VersionTableLayers {
         }
     }
 
+    /**
+     * 给定**版本键**（不要求是已登记的分区）的叠层目录：先 `shared/<分类>`，再 `<版本>/<分类>`（目录存在才接）。
+     *
+     * <p>给「按版本目录读表」的消费方用（{@code MappingLibrary} 的版本目录清单、AT 锚表）：它们的键来自
+     * 制品/清单的版本串（{@code 1.13}、{@code 26.3-snapshot-2}），不一定是分区目录。叠层顺序与
+     * {@link #layerDirectories} 一致，`maps` 这一线**不**在这一档接旧层 `libs/maps`——旧层由主清单那条
+     * 路径负责，混进来会让「用的是哪张表」出现两个答案。
+     */
+    public static List<Path> versionLayerDirectories(String versionKey, String category) {
+        return versionLayerDirectories(ROOT, versionKey, category);
+    }
+
+    /** 同上，但从给定根出发（{@code MappingLibrary} 的版本目录读取要用 {@code -Dunimute.repoRoot} 那个根）。 */
+    public static List<Path> versionLayerDirectories(Path root, String versionKey, String category) {
+        if (!CATEGORIES.contains(category)) {
+            throw new IllegalArgumentException("未知分类线「" + category + "」：只认 " + CATEGORIES);
+        }
+        List<Path> directories = new ArrayList<>();
+        directories.add(root.resolve(SHARED).resolve(category));
+        if (versionKey != null && !versionKey.isBlank() && Files.isDirectory(root.resolve(versionKey))) {
+            directories.add(root.resolve(versionKey).resolve(category));
+        }
+        return List.copyOf(directories);
+    }
+
     /** 叠层目录（存在与否都返回，顺序 fixed）：先 `shared/<分类>`，再 `<分区>/<分类>`。 */
     public static List<Path> layerDirectories(String partition, String category) {
         requireKnownPartition(partition);
