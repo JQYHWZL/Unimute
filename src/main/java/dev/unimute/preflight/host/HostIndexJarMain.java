@@ -454,13 +454,24 @@ public final class HostIndexJarMain {
             long elapsedMillis = (System.nanoTime() - startedAt) / 1_000_000L;
             out.println("libraries.merge=" + librariesDeclared + " jars, " + elapsedMillis + " ms");
         }
+        // 映射身份三键随产物走：类名与成员名是从哪一份字节改名来的（source.jar.sha256）、
+        // 用哪一份表改的（下面三行）。少了这三行，消费方拿着产物判不出「表里本来就缺这一行」与
+        // 「我们生成时写漏了」——而这两种解释指向完全不同的修法。
+        java.util.Map<String, String> mappingIdentity = java.util.Map.of(
+                HostIndexJarBuilder.MAPPING_NAMESPACE, args[1],
+                HostIndexJarBuilder.MAPPING_TABLE, mappingFile.getFileName().toString(),
+                HostIndexJarBuilder.MAPPING_TABLE_SHA256, HostIndexJarBuilder.sha256(mappingFile));
         HostIndexJarBuilder.Projection projection = java.nio.file.Files.isDirectory(output)
                 ? HostIndexJarBuilder.projectAddressed(
                         librarySource, output, naming, extras, officialNames, mojmapToIntermediary,
-                        srgToIntermediary, yarnAlias, shimJar)
+                        srgToIntermediary, yarnAlias, shimJar, mappingIdentity)
                 : HostIndexJarBuilder.project(
                         librarySource, output, naming, extras, officialNames, mojmapToIntermediary,
                         srgToIntermediary, yarnAlias, shimJar);
+        if (!java.nio.file.Files.isDirectory(output)) {
+            // 显式给了文件名时，名字由调用方决定、与内容寻址无关，所以写在这里不会让名字失真。
+            HostIndexJarBuilder.writeProvenanceEntries(projection.jar(), mappingIdentity);
+        }
         if (libraryList != null || libraryManifest != null) {
             // 写成「声明几条 / 并进几条」：两数相等且大于 0 才是消费方敢说「本版本确实没有这个类」的凭据。
             //

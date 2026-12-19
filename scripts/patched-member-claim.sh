@@ -38,8 +38,13 @@ for f in "${SURFACE:-$LEDGER}" "$EXPECT"; do
 done
 CLASSES=${UNIMUTE_CLASSES:-build/classes/java/main}
 DEPS=${UNIMUTE_DEPS:-}
+# 分隔符按平台选（与 at-patched-ledger.sh 同一条理由）：硬编码 `;` 在 Linux runner 上是找错路径。
+case "$(uname -s 2>/dev/null || echo unknown)" in
+  MINGW*|MSYS*|CYGWIN*) SEP=';' ;;
+  *) SEP=':' ;;
+esac
 
-java -Dstdout.encoding=UTF-8 -cp "$CLASSES${DEPS:+;$DEPS}" \
+java -Dstdout.encoding=UTF-8 -cp "$CLASSES${DEPS:+$SEP$DEPS}" \
   dev.unimute.host.patch.PatchedMemberClaimLedger     ${SURFACE:+--surface "$SURFACE"} ${LEDGER:+--ledger "$LEDGER"} --out "$OUT"
 status=$?
 if [ $status -ne 0 ]; then
