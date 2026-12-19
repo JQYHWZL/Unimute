@@ -76,6 +76,21 @@ public final class ForgePatchSurfaceMain {
         }
     }
 
+    /**
+     * 差集里的一行是什么意思。
+     *
+     * <p><b>{@link #MEMBER_UNRESOLVED} 这个名字会被读反，读表的人必须看清这一段。</b>它不是「补丁新增了一个成员」
+     * （那是 {@link #MEMBER_ADDED}），也不是「原版没有、我们没接上」——它是
+     * <b>「这一行我们没有资格下结论」</b>：要么补丁侧的名字投影成 intermediary 之后找不到原版对照
+     * （{@code descriptor-type-not-in-mojmap-srg}），要么同一名字在全局有多个重载而描述符对不上
+     * （{@code ambiguous-globally}）。所以它既不能当「Forge 加了它」的证据去建补丁表，也不能当
+     * 「原版有它」的证据去跳过；拿它当任何一方的证据都会把一条真实的补丁面差异记反。
+     *
+     * <p>真实事故的形状：{@code 13da5fdc} 那一代生成器把 179 条<b>原版自己就声明着</b>的成员放进了这一档
+     * （其中 130 条是 {@code GlStateManager} 的字段），于是「UNRESOLVED 有七千多条」看起来像「补丁面巨大」，
+     * 而其中一批根本不该出现在差集里。那一代口径已退役（见 {@code libs/forge-47.4.28-surface-42b42b9a.properties}
+     * 是唯一在用的差集），改名留到下一次动码表时做——现在只把它读对。
+     */
     private enum Kind {
         CLASS_ADDED,
         CLASS_REMOVED,

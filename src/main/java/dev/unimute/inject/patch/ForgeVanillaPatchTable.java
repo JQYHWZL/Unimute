@@ -486,9 +486,12 @@ public final class ForgeVanillaPatchTable {
                         "net/minecraft/class_1303",
                         "Forge 47.4.28 把 ExperienceOrb 那个 int 经验值字段从 private 放宽成 public"
                                 + "（同一个槽 field_6159、同一个描述符 I，只改访问标志）："
-                                + "libs/forge-47.4.28-surface-13da5fdc.tsv 与 -42b42b9a.tsv 两代生成器都写着 "
-                                + "MEMBER_ACCESS_CHANGED class_1303 field_6159 I 2→1，"
-                                + "并在 forge-1.20.1-47.4.28-client.jar 的 net/minecraft/world/entity/ExperienceOrb"
+                                + "libs/forge-47.4.28-surface-42b42b9a.tsv 写着 "
+                                + "MEMBER_ACCESS_CHANGED class_1303 field_6159 I 2→1"
+                                + "（**只用这一代差集**：13da5fdc 那一代已退役，它的 MEMBER_UNRESOLVED 里有 179 条"
+                                + "成员原版本来就有——例如 GlStateManager 的 130 个字段——把它当补丁面会把「原版有」"
+                                + "读成「补丁加的」；两代在这一行上恰好一致，但口径只认一份）"
+                                + "，并在 forge-1.20.1-47.4.28-client.jar 的 net/minecraft/world/entity/ExperienceOrb"
                                 + " 字段表里实读为 public int f_20770_（srg-intermediary 表把 f_20770_ 映到 field_6159）",
                         vanillaJar + " 里 class_1303 的字段表里 field_6159 是 private int（access=2，javap -p 实读）；"
                                 + "这一行要的是把这条声明换成 public，不是往类里加一个新槽"),
