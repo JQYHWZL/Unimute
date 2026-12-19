@@ -1,0 +1,42 @@
+# excess 具名通道：**登记过的**「我们比上游宽」不判红；没登记的一条仍然红。
+# 与 modifier-exceptions.tsv 的区别：那张表是产品会印给玩家的 11 条修饰符例外（有产品镜像、冻结测试钉着）；
+# 这张表只是闸门的注记，不进任何面向玩家的产物。
+# 列：FQN#成员+描述符 \t 上游修饰符 \t 我们的修饰符 \t 理由码 \t 一句话依据
+# 理由码只用两类：SUBCLASS-OVERRIDE（本仓子类/替身要覆盖）/ SHIM-SURFACE（垫片对模组作答或默认方法跨类调用）
+# 登记了但代码已经收窄的条目，闸门打 STALE-ENTRY 提示（不判红）。
+cpw/mods/modlauncher/Environment#getProperty(Lcpw/mods/modlauncher/api/TypesafeMap$Key;)Ljava/util/Optional;	final	non-final	SUBCLASS-OVERRIDE	键值表实现需要被测试替身覆盖
+cpw/mods/modlauncher/api/TypesafeMap$Key#name()Ljava/lang/String;	final	non-final	SUBCLASS-OVERRIDE	键是 record 风格访问器，测试替身要覆盖
+net/minecraftforge/client/model/generators/MultiPartBlockStateBuilder$PartBuilder#toJson()Lcom/google/gson/JsonObject;	package	public	SHIM-SURFACE	生成器链式调用返回它并取 JSON
+net/minecraftforge/client/model/lighting/QuadLighter#process(Lnet/minecraft/class_4588;Lnet/minecraft/class_4587$class_4665;Lnet/minecraft/class_777;I)V	final	non-final	SUBCLASS-OVERRIDE	本仓 FlatQuadLighter/SmoothQuadLighter 覆盖它们
+net/minecraftforge/client/model/lighting/QuadLighter#reset()V	final	non-final	SUBCLASS-OVERRIDE	本仓 FlatQuadLighter/SmoothQuadLighter 覆盖它们
+net/minecraftforge/client/model/lighting/QuadLighter#setup(Lnet/minecraft/class_1920;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;)V	final	non-final	SUBCLASS-OVERRIDE	本仓 FlatQuadLighter/SmoothQuadLighter 覆盖它们
+net/minecraftforge/client/settings/KeyModifier#getValues(Z)Ljava/util/List;	final	non-final	SUBCLASS-OVERRIDE	枚举访问器，测试替身要覆盖
+net/minecraftforge/common/ForgeConfigSpec$Range#<init>(Ljava/lang/Class;Ljava/lang/Comparable;Ljava/lang/Comparable;)V	private	package	SHIM-SURFACE	同文件内构造，包内可见以配合内部类
+net/minecraftforge/common/ForgeConfigSpec$ValueSpec#<init>(Ljava/util/function/Supplier;Ljava/util/function/Predicate;Lnet/minecraftforge/common/ForgeConfigSpec$Range;Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Z)V	private	package	SHIM-SURFACE	同文件内构造，包内可见以配合内部类
+net/minecraftforge/common/SoundAction#<init>(Ljava/lang/String;)V	private	public	SHIM-SURFACE	枚举风格常量由本包构造
+net/minecraftforge/common/capabilities/CapabilityProvider#areCapsCompatible(Lnet/minecraftforge/common/capabilities/CapabilityProvider;)Z	final	non-final	SUBCLASS-OVERRIDE	同包与模组侧的 Provider 子类要实现/覆盖序列化钩子
+net/minecraftforge/common/capabilities/CapabilityProvider#deserializeCaps(Lnet/minecraft/class_2487;)V	protected	public	SUBCLASS-OVERRIDE	同包与模组侧的 Provider 子类要实现/覆盖序列化钩子
+net/minecraftforge/common/capabilities/CapabilityProvider#deserializeCaps(Lnet/minecraft/class_2487;)V	final	non-final	SUBCLASS-OVERRIDE	同包与模组侧的 Provider 子类要实现/覆盖序列化钩子
+net/minecraftforge/common/capabilities/CapabilityProvider#serializeCaps()Lnet/minecraft/class_2487;	protected	public	SUBCLASS-OVERRIDE	同包与模组侧的 Provider 子类要实现/覆盖序列化钩子
+net/minecraftforge/common/capabilities/CapabilityProvider#serializeCaps()Lnet/minecraft/class_2487;	final	non-final	SUBCLASS-OVERRIDE	同包与模组侧的 Provider 子类要实现/覆盖序列化钩子
+net/minecraftforge/common/extensions/IForgeEntity#self()Lnet/minecraft/class_1297;	private	public	SUBCLASS-OVERRIDE	接口 self() 默认实现被本仓其它类的默认方法跨类调用
+net/minecraftforge/common/extensions/IForgeItem#self()Lnet/minecraft/class_1792;	private	public	SUBCLASS-OVERRIDE	接口 self() 默认实现被本仓其它类的默认方法跨类调用
+net/minecraftforge/common/extensions/IForgeItemStack#self()Lnet/minecraft/class_1799;	private	public	SUBCLASS-OVERRIDE	接口 self() 默认实现被本仓其它类的默认方法跨类调用
+net/minecraftforge/common/util/TextTable$Column#alignment()Lnet/minecraftforge/common/util/TextTable$Alignment;	private	package	SHIM-SURFACE	同包内的表渲染要读它
+net/minecraftforge/common/util/TextTable$Row#values()Ljava/util/ArrayList;	private	package	SHIM-SURFACE	同包内的表渲染要读它
+net/minecraftforge/data/event/GatherDataEvent$DataGeneratorConfig#lookupProviderLjava/util/concurrent/CompletableFuture;	private	package	SHIM-SURFACE	数据生成器内部配置，本包内要读
+net/minecraftforge/data/event/GatherDataEvent$DataGeneratorConfig#validateZ	private	package	SHIM-SURFACE	数据生成器内部配置，本包内要读
+net/minecraftforge/fluids/FluidType$Properties#<init>()V	private	public	SHIM-SURFACE	模组直接 new 这份属性表再交给 FluidType
+net/minecraftforge/fml/InterModComms$IMCMessage#getMessageSupplier()Ljava/util/function/Supplier;	final	non-final	SUBCLASS-OVERRIDE	给模组读的值对象访问器；测试替身要覆盖
+net/minecraftforge/fml/InterModComms$IMCMessage#getMethod()Ljava/lang/String;	final	non-final	SUBCLASS-OVERRIDE	给模组读的值对象访问器；测试替身要覆盖
+net/minecraftforge/fml/InterModComms$IMCMessage#getModId()Ljava/lang/String;	final	non-final	SUBCLASS-OVERRIDE	给模组读的值对象访问器；测试替身要覆盖
+net/minecraftforge/fml/InterModComms$IMCMessage#getSenderModId()Ljava/lang/String;	final	non-final	SUBCLASS-OVERRIDE	给模组读的值对象访问器；测试替身要覆盖
+net/minecraftforge/fml/InterModComms$IMCMessage#toString()Ljava/lang/String;	final	non-final	SUBCLASS-OVERRIDE	给模组读的值对象访问器；测试替身要覆盖
+net/minecraftforge/network/PacketDistributor$TargetPoint#excluded()Lnet/minecraft/class_3222;	private	public	SHIM-SURFACE	record 风格值类型，模组按名取 x/y/z/excluded
+net/minecraftforge/network/PacketDistributor$TargetPoint#x()D	private	public	SHIM-SURFACE	record 风格值类型，模组按名取 x/y/z/excluded
+net/minecraftforge/network/PacketDistributor$TargetPoint#y()D	private	public	SHIM-SURFACE	record 风格值类型，模组按名取 x/y/z/excluded
+net/minecraftforge/network/PacketDistributor$TargetPoint#z()D	private	public	SHIM-SURFACE	record 风格值类型，模组按名取 x/y/z/excluded
+net/minecraftforge/registries/DeferredRegister#optionalRegistry()Z	private	package	SHIM-SURFACE	注册器内部状态，本包内要读
+net/minecraftforge/registries/ForgeRegistry#<init>(Ljava/lang/String;)V	package	protected	SHIM-SURFACE	子类要能调用这个构造器
+net/minecraftforge/registries/RegistryObject#<init>(Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)V	private	package	SHIM-SURFACE	同包工厂要构造它
+org/spongepowered/asm/mixin/injection/code/Injector#inject(Lorg/spongepowered/asm/mixin/injection/struct/Target;Ljava/util/List;)V	final	non-final	SUBCLASS-OVERRIDE	注入引擎按上游形制扩展它

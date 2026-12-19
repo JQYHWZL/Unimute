@@ -32,7 +32,7 @@ public abstract class Injector {
     protected Target target;
 
     /** 上游: 注入器作为处理器的方法节点。 */
-    protected MethodNode methodNode;
+    protected final MethodNode methodNode;
 
     public Injector(InjectionInfo info, String methodName) {
         this.info = info;
