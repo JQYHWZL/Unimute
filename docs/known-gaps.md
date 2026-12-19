@@ -98,7 +98,7 @@
 | G-16 | 模组字节残留门的结局③（表里有映射、输出仍是原名 → `WRITTEN_BYTECODE_INVALID`）没在真实输入上分过类 | L5 `host/**` | 两代映射表拼接、绕过 `ModByteProjection.project` 的写字节路径、表退化三类中任一类真实或构造输入被它拒一次，附制品名 + sha + 台账原文 | 无入口 | 无入口 |
 | G-17 | `PLAN_REGISTRATION_ID_TWICE` 在 `LoaderPipeline#planUniqueness` 上拿到的是空事实表，生产路径不可达 | L1 `plan/**` + L5 接线 | 造一件同一制品两个单元声称同一 `registryKey#namespace:path` 的制品走 `LoaderPipeline.convert → planUniqueness`，台账出现该码；今天传进去的是空表 | 无入口 | 无入口 |
 | G-18 | 1.20.1 的 Forge 系身份分不清 Forge 与 NeoForge（三条候选判据全部落空） | L2 `convert/LoaderClaims` + L5 `adapt/identity` | `--tests '*ForgeLineIdentityTest*'` 绿，且同一制品的 `LoaderClaims.select` 结果与身份答复一致（`isForge()=true` / `isNeoForge()=false`，启动摘要带「身份推定 family=forge-line」行） | `src/test/java/dev/unimute/adapt/identity/ForgeLineIdentityTest.java` | open |
-| G-19 | Access Widener：字节已放宽，判定档 `AccessVerdict.WIDENED` 从未产出（`AccessWidenerView#of` 无生产调用点） | L5 `host/**` + L4 `preflight/**` | 字节侧 `--tests '*AccessWidenerApplicationTest*'` 绿且摘要 `access-widener declared/applied/missed` 有读数；判定档在真实件上与 `JarInjectionTargetRegistry#accessOf` 输出里 `WIDENED` 计数非 0 | `src/test/java/dev/unimute/host/AccessWidenerApplicationTest.java` | open |
+| G-19 | Access Widener：判定档 `AccessVerdict.WIDENED` 曾从未产出。两条根因：①`AccessWidenerView#of` 生产零调用（注册表十个构造点全传 `empty()`）；②视图按名字匹配、而 IR 目标写作 `owner#name+descriptor`，记整串/查裸名**永远不相等**（判据从上线起没命中过） | L5 `host/**` + L4 `preflight/**` | 判定档在真实件上 `accessOf(…, 该模组声明)` 的 `WIDENED` 计数非 0；字节侧 `--tests '*AccessWidenerApplicationTest*'` 绿。**读数**：`lithium.accesswidener` 30 条声明→对照组 widened=0（NOT_ACCESSIBLE 12）/ 交出声明 widened=**12**；`architectury.accessWidener` 366 条→对照组 0（NOT_ACCESSIBLE 128）/ 交出声明 **128**；本机 javac+JUnit 跑判定侧新用例 + 上述字节侧用例共 **18 tests / 0 failed** | `src/test/java/dev/unimute/preflight/host/AccessWidenerVerdictTierTest.java` | fixed(e635c1630 + 真实件 widened=12/128、对照组 0；18 tests 0 failed)。**仍未做**：计数还没进启动摘要（打印点归 L5 `host/**`） |
 | G-20 | `net.neoforged` 身份查询垫片暂不实现 | L5 `adapt/**` | 语料扫 `INVOKESTATIC net/neoforged/fml/Platform.isNeoForge()Z` 是否出现在被调用方法体里：计数 > 0 = 触发条件成立（届时必须建），今天为 0；点号反射串不算 | 无入口 | 无入口 |
 | G-21 | `LOADER_FAMILY_AMBIGUOUS` 的归档口径（我方债，不是 `MOD_CONFLICT` / `MOD_DEFECT`） | L1 码 + L2 `convert/ForgeLineGap` | `--tests '*ForgeLineGapTest*'` 绿，且报表里该码进缺口计数、命中件判 `PARTIALLY_EFFECTIVE` 而不是 `REFUSED` | `src/test/java/dev/unimute/convert/ForgeLineGapTest.java` | open |
 | G-22 | 安装程序没在真实启动器上端到端验证过（全部判据都在 `@TempDir` 假实例上） | L6 `install/**` | 真实启动器：装一次 → 版本列表出现 `1.20.1-unimute` → 启动 → 日志出现 `UNIMUTE_ENTRY passThroughArguments=` 与 `mod-mappings tables=` 两行 | 无入口 | 无入口 |
@@ -112,6 +112,7 @@
 | G-30 | **SRG refmap 的表输入**：`mixinConfig.refmap-srg` 这一族（18 件 / 210 行）的翻译层**已在**（`SrgMapping.projectMember` / `RefMap.unprojectedSrg`），缺的是 SRG→official 表没被 `SrgMapping` 认的路径接上——接受面日志今天打的是 `srg-mapping maps-source=classpath` | L2 `convert/**` + L6 取数 | 判据：接受面日志的 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`，且 `mixinConfig.refmap-srg` 行数下降（18 件里仅 `Jade` 可能因此变干净，其余 17 件仍带别的缺口——**收益是减行、不翻转判决**）；修法见 §G-30 | `scripts/mojang-inputs.tsv` | open |
 | G-31 | **`RESOURCE_RELOAD` / `CLIENT_RESOURCES` 绑了但没有派发出口**：`ClientHook.RESOURCE_RELOAD` 被扫描器认出来并绑进 `ClientHooks`，但全仓没有一个派发点——订阅登记了、运行期永远不会被调用，**连缺口行都不产生** | L5 `host/**` + `adapt/client/**` | 判据是「派发行存在」，不是「重载能用」：今天 `grep -rn "fireResourceReload" src/main/java` 为 0，`ClientHooks` 只有 `fireTick`；修好后启动摘要应出现 `resource-reload` 派发行、台账有对应 `APPLIED`，且该行能从 `scripts/load-side-acceptance.sh` 的产物里 grep 到。今天 0 行 = **不可观测**，不是「已生效」 | `scripts/load-side-acceptance.sh` | open |
 | G-32 | **模型渲染面未承载（三档，2026-12-14 改判）**：模组自带的模型只作为声明被记录、**没有读者**；真正没承载的是三族 **Forge 扩展键**：`render_type` 121 / `minecraft:geometry`（基岩格式）115 / `loader`（obj 等外部几何）106。原列的 `elements`(1235)、`ambientocclusion`(112)、`display`(17)、`overrides`(13) **是记账错**——原版反序列器本来就读它们（见正文），已划掉 | L5 `host/**`；v1.1 含 L4 `inject/**` | 判据是「三族的键被承载」：今天 `CLIENT_UNMAPPED` 分档里这三族命中、且原版 `BlockModel$Deserializer` 的常量池里 `render_type`/`minecraft:geometry`/`format_version` **各 0 命中**（整 jar 7388 个 class）。**掉的是账、不是能力**：划掉四档后 `CLIENT_UNMAPPED` 由 2277 降到约 875（按分档相减是 900，差 25 说明分档有重叠，精确值未取到）。**不许靠「解析即抹除计数」让 CR005 归零** | `scripts/load-side-acceptance.sh` | open |
+| G-33 | **1.20.1 没有自己的版本表**：`manifest.json` 里 1.20.1/mojmap 只有条目 + `absent`，磁盘上 0 字节 ⇒ 「1.20.1 ↔ 任意版本」的判定中止在「本机没有这份字节」，而症状看起来像「这一版没有表」 | L3 `libs/version-tables/**` + 生成脚本 |  `mapped>0` **且** `class_` 出现次数 `=0`（两条必须同时：方向给反时生成器不报错、静默产出全 identity）。**读数**：`1.20.1-mojmap-fc1c18e0.tsv.gz` sha256 `fc1c18e0…`，`classes=32979 / members=96612 / mapped=7411 / identity=25`，`class_`/`method_`/`field_` 各 0 行；`verify-symbols.py --sample 100 --mutation-check` 对真实客户端 jar 100/100 present、0 absent；另有一条独立路径（翻转 intermediary 表 + 1.20.1 宿主索引 jar）与上表**逐字节相同** | `libs/version-tables/1.20.1-mojmap-fc1c18e0.tsv.gz` | fixed(ffe5417b1 + 上列读数) |
 
 **读表须知三条**：
 
@@ -363,9 +364,16 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
    intermediary 后，接上后 `changed=36/38`、`declared=700 applied=39 transitive-applied=22`，同一输入两次逐字节相等
    （`net/minecraft/class_1959$class_5482` access `0x30 → 0x31`）。**「游戏内 `IllegalAccessError` / `NoSuchMethodError`
    消失」这一层未验证，属发布前必验项**——它不能被「单测 + 字节证据」替代。
-6. **已知盲区：判定档 `WIDENED` 仍未接线（不是漏做）**：现状 = **字节已放宽、判定档未接线**；后果 = **报表与预检看不到
-   放宽状态**（`JarInjectionTargetRegistry#accessOf` 的 `AccessVerdict.WIDENED` 仍从未产出）。这是有意留给下一笔的接线，
-   在它落地之前，任何「本次放宽了几条」只能从启动摘要的 `access-widener declared/applied/missed` 那一行读。
+6. **判定档已接线（2026-12-19，`e635c1630`），但计数还没进摘要**：`JarInjectionTargetRegistry#accessOf` 现在有两个
+   入口——两参版沿用注册表自带的视图，三参版 `accessOf(targetClass, member, List<UmIr.AccessWidener>)` 让调用方把手上的
+   声明直接交进来并当场建视图。**做这件事之前先查了「为什么它恒为 0」，找到第二条根因**：视图按名字匹配，而 IR 目标写作
+   `owner#name+descriptor`（`class_265#field_1401Lnet/minecraft/class_251;`），记录整串、查询裸名，两边永远不相等——
+   这条判据**从上线起就没命中过**，而它看起来完全正常（有视图、有判定、有用例，只是那些用例喂的是不带描述符的写法）。
+   `AccessWidenerView#record` 现在先切描述符（括号 / 冒号 / 标识符+描述符文法；多个切点并存时不猜，保留整串＝不放宽）。
+   真实件读数（1.20.1 宿主索引 jar + 语料里的真 AW 文件，同一批目标两组对照）：`lithium` 对照组 widened=0 /
+   交出声明 12；`architectury` 0 / 128。**仍未做的一半**：这一档的计数还没并进启动摘要的
+   `access-widener declared/applied/missed` 那一行——打印点在 L5 `host/**`；本笔一度加了 `accessAudit()`，被隐藏错误审计
+   判成新 HIGH `[test-only]`（产品里没人读它），已按闸门口径收掉，等 L5 接线时一起打印。
 7. **代价（全局放宽，必须明说）**：我们只有一个宿主类空间，所以 `transitive-*` 与普通声明在字节层面同效。
    全局放宽意味着「**不依赖它的模组也可能拿到放宽**」，方向是**更宽松而不是更严**，**不会误杀**正常模组，
    但可能让某些模组走到上游不会走的路径。启动摘要里有一行 `access-widener: N 条 transitive 已全局放宽
@@ -773,3 +781,56 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 2. **`ctor=<宿主>#<描述符> appended=<字段…>` 逐构造器一行**进注入台账，读的人能看出「这个类追加了几次」。
 3. **搬不了就拒**（不是跳过）：段内有中途 `RETURN`/`athrow`/异常表、写局部变量槽、
    `putfield` 写本次没合入的字段、读没合入的字段 —— 一律 `MERGE_MEMBER_ABSENT` + 理由，整条合入不落。
+
+<a id="g-33"></a>
+## 十六、1.20.1 没有自己的版本表（2026-12-19 修，原 P1-6）
+
+**事实**：1.20.1 是唯一装配完成、能真跑 Fabric/Forge/NeoForge 三家的版本，而 `libs/version-tables/manifest.json`
+里它只有 `"absent": "not-shipped: …"` 一条，磁盘上 0 字节。任何 `1.20.1 ↔ 其它版本` 的符号判定都在
+「本机没有这份字节」处中止（`XVersionCodes.VERSION_UNSUPPORTED`），而这句话读起来像「这一版没有表」。
+
+**做法**（输入全部随仓或已钉 sha，**不联网、不读 `D:/Minecraft/profiles/**`**）：
+
+```bash
+python tools/version-table/gen.py --version 1.20.1 --namespace mojmap \
+  --jar ~/.capy/work/vt/artifacts/1.20.1/client.jar \
+  --tiny libs/maps/official-mojmap-intermediary-d725f882.tiny \
+  --version-json ~/.capy/work/vt/artifacts/1.20.1/1.20.1.json \
+  --libraries-root ~/.capy/work/vt/libs \
+  --client-name 1.20.1-client.jar --client-sha1 0c3ec587af28e5a785c0b4a7b8a30f9a8f78f838 \
+  --coverage net/minecraft/ --out-dir <out>
+```
+
+**读数与证伪**（两条同时成立，缺一条都不算）：`mapped=7411 > 0`；产物里 `class_` 出现 **0** 次
+（`method_` / `field_` 也各 0 行 —— 整张表只在 mojmap 命名空间里）。抽样对真实客户端 jar：
+`python tools/version-table/verify-symbols.py --table <表> --jar client.jar --mapping official-mojmap-intermediary-d725f882.tiny --sample 100 --mutation-check`
+→ `present=100 absent=0 descriptor.type.refs checked=57 missing=0 mutation detected=true`。
+
+**为什么这条要两条判据一起看**：方向给反时 `gen.py` **不报错**，只是查表一条也命中不了、每一行都按原名进表，
+产出一个全是 identity 的「表」——「文件生成了」「mapped 字段还在」都是绿的。所以另跑了一条**独立路径**做交叉验证：
+
+```bash
+# ① 把关表翻成 intermediary→mojmap（方向、命名空间、名字形态三处自检）
+python tools/version-table/flip-intermediary-mapping.py \
+  --tiny libs/maps/mojmap-intermediary-a577a487.tiny --out <flipped.tiny>
+# ② 用真实 1.20.1 客户端 jar 建宿主索引（intermediary 命名空间），再扫它
+java -cp <classes> dev.unimute.preflight.host.HostIndexJarMain client.jar intermediary \
+  libs/maps/official-mojmap-intermediary-d725f882.tiny <out-dir>
+python tools/version-table/gen.py --version 1.20.1 --namespace mojmap --jar <index.jar> \
+  --tiny <flipped.tiny> --coverage net/minecraft/ --out-dir <out2>
+```
+
+两条路径产出的表**逐字节相同**（同为 `fc1c18e0…`），而中间计数不同（翻转路径 `mapped=7413 / identity=23`，
+直连路径 `7411 / 25`）：差的 2 个类是 `GlStateManager$DestFactor` / `$SourceFactor`——ProGuard 表把它们
+留作原名（identity），intermediary 表给了官方名。**这说明「mapped 数是扫描过程的计数，不是表的属性」**，
+拿它当判据时必须同时看 `class_`。
+
+**翻转器踩到的坑（留档）**：tiny v2 的成员行属于**它前面那条类行**（没有 owner 列）。第一版翻转器先写完类行
+再统一写成员，于是成员整批挂到最后一条类名下 —— `gen.py` 照常产出、`class_` 计数照常为 0、`mapped` 照常非零，
+只有 `members.mapped` 从 68666 掉到 **0**。判据因此补一条：`members.mapped>0`，不然「成员名整批退回原名」看不见。
+
+**方向复核（与主导者给的指纹）**：`classes=7436 members=96612 mapped=7413 identity=23` 四数与清单完全一致；
+`sha256=806f43e2…` 未能复现 —— 本机两条独立路径给的是 `fc1c18e0…`（含 25543 条库类行）/ `7b00689d…`（仅客户端）。
+差异来自库面是否并表与 `official-mojmap-intermediary` 这份合成表的版本（当时生成器的 `generator.sha256` 记的是
+`266a05de…`，现值 `9e7ab5df…`），**不是方向给反**（方向反了 `mapped` 会是 0）。库里那份
+`provenance/1.20.1-mojmap.libraries.tsv` 重算后与仓内原文件逐字节相同（`dc925a23…`），说明库清单是同一份输入。
