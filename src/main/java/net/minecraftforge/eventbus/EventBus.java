@@ -1,5 +1,6 @@
 package net.minecraftforge.eventbus;
 
+import dev.unimute.failure.HostCodes;
 import java.util.function.Consumer;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -145,7 +146,7 @@ public class EventBus implements IEventExceptionHandler, IEventBus {
     public void handleException(IEventBus bus, Event event, IEventListener[] listeners, int index,
             Throwable throwable) {
         IEventListener failed = index >= 0 && index < listeners.length ? listeners[index] : null;
-        System.out.println("EVENT_LISTENER_THREW index=" + index
+        System.out.println(HostCodes.EVENT_LISTENER_THREW + " index=" + index
                 + " listener=" + (failed == null ? "<unknown>" : failed.getClass().getName())
                 + " event=" + event.getClass().getName()
                 + " error=" + throwable.getClass().getName() + ": " + throwable.getMessage());

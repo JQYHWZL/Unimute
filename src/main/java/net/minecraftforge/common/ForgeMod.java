@@ -1,5 +1,6 @@
 package net.minecraftforge.common;
 
+import dev.unimute.failure.HostCodes;
 import java.util.function.Supplier;
 import net.minecraft.class_1320;
 import net.minecraft.class_1329;
@@ -32,7 +33,6 @@ import net.minecraftforge.registries.RegistryObject;
 public final class ForgeMod {
 
     /** 能力缺口码：牛奶流体这一族我们还没承载。 */
-    static final String MILK_FLUID_GAP = "FORGE_MILK_FLUID_UNSUPPORTED";
 
     /** 注册表命名空间：上游 {@code DeferredRegister.create(ForgeRegistries.ATTRIBUTES, "forge")}。 */
     static final String NAMESPACE = "forge";
@@ -120,7 +120,7 @@ public final class ForgeMod {
     public static void enableMilkFluid() {
         if (!milkFluidReported) {
             milkFluidReported = true;
-            System.out.println("GAP " + MILK_FLUID_GAP
+            System.out.println("GAP " + HostCodes.FORGE_MILK_FLUID_UNSUPPORTED
                     + " mod=create decl=ForgeMod.enableMilkFluid()"
                     + " —— 牛奶流体要 FluidType/ForgeFlowingFluid 与桶物品三条链同时到位，"
                     + "这一族我们还没实现，本次调用没有产生任何注册项");
