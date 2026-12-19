@@ -1,8 +1,5 @@
 package dev.unimute.host;
 
-import dev.unimute.failure.Attribution;
-import dev.unimute.failure.FailureClassifier;
-import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.Refusals;
 import dev.unimute.plan.PlanUniqueness;
 import dev.unimute.plan.RegistrationFact;
@@ -204,26 +201,6 @@ final class RegistrationUniqueness {
                 claimants.get(1),
                 detail,
                 RegistryBridge.Origin.MOD_VS_MOD);
-    }
-
-    /**
-     * 把一条重名折成拒绝记录（与 {@code HostLauncher#conflictRefusal} 同一套归属）。
-     *
-     * <p>为什么这里也留一条：这一档的结论要能单独被读（用例与报表都直接看它），而它折出来的归属必须与
-     * 落地路径那一条**同一个形状**——`ConflictWitness` 带两个来源，`MOD_CONFLICT`。两处各写一份归属，
-     * 同一次重名会在报表里得到两种性质。
-     */
-    static LoadRefusal refusalOf(RegistryBridge.Conflict conflict) {
-        String detail = "注册重名 " + conflict.identifier() + "：先 " + conflict.firstModId()
-                + "，后 " + conflict.secondModId() + "；" + conflict.detail();
-        return Refusals.refuse(new FailureClassifier.Draft(
-                conflict.code(),
-                conflict.identifier(),
-                "CLS-022",
-                detail,
-                new Attribution.ConflictWitness(
-                        List.of(conflict.firstModId(), conflict.secondModId()),
-                        Map.of(conflict.firstModId(), true, conflict.secondModId(), true))));
     }
 
     /**

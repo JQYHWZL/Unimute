@@ -628,8 +628,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         return copy;
     }
 
-    /** 本次收来的垫片源；空表示这一面没收到（不是「垫片面上零个类」）。 */
-    public Optional<ShimSource> shimSource() {
+    /** 本次收来的垫片源；空表示这一面没收到（不是「垫片面上零个类」）。只给同包的读侧用。 */
+    Optional<ShimSource> shimSource() {
         return shimSource;
     }
 
@@ -1043,11 +1043,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                         complete ? BuildSource.HOST_INDEX_WITH_LIBRARIES : BuildSource.HOST_JAR,
                         provenanceStateOf(jarPath)));
         registry.aliasAudit = aliased.audit();
-        java.util.Set<String> declared = HostIndexJarBuilder.shimClassesOf(jarPath);
-        JarInjectionTargetRegistry sourced = declared.isEmpty()
-                ? registry
-                : registry.withShimClasses(declared, "shim-list:" + jarPath.getFileName());
-        return sourced;
+        // 产物自带清单就是它的垫片源声明：有就按它收，没有就交给调用方按本加载器自己的字节收（withOwnShimFace）。
+        return HostIndexJarBuilder.shimClassesOf(jarPath).isEmpty() ? registry : registry.withShimList(jarPath);
     }
 
     /**

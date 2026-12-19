@@ -5,7 +5,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Enumeration;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -148,22 +147,5 @@ public final class ShimFace {
                 .filter(kind -> kind != HostClassIndex.SourceKind.SHIM
                         && kind != HostClassIndex.SourceKind.SHIM_VERIFIED)
                 .isPresent();
-    }
-
-    /** 两个名单的差集行：{@code a-b} 用 {@code -} 打头，只印条数与前若干个名字（对照用，不做判定）。 */
-    public static String contrastLine(Set<String> declared, Set<String> observed) {
-        List<String> onlyDeclared = new ArrayList<>(new TreeSet<>(declared));
-        onlyDeclared.removeAll(observed);
-        List<String> onlyObserved = new ArrayList<>(new TreeSet<>(observed));
-        onlyObserved.removeAll(declared);
-        return "list.declared=" + declared.size() + " list.observed=" + observed.size()
-                + " only-declared=" + sample(onlyDeclared) + " only-observed=" + sample(onlyObserved);
-    }
-
-    private static String sample(List<String> names) {
-        int shown = Math.min(names.size(), 5);
-        return names.size() <= shown
-                ? "[" + String.join(",", names) + "]"
-                : "[" + String.join(",", names.subList(0, shown)) + ",…(+" + (names.size() - shown) + ")]";
     }
 }
