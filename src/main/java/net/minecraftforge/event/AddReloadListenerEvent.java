@@ -38,7 +38,7 @@ public class AddReloadListenerEvent extends Event {
         @Override
         public <T> java.util.Map<net.minecraft.class_2960, Collection<net.minecraft.class_6880<T>>> getAllTags(
                 net.minecraft.class_5321<? extends net.minecraft.class_2378<T>> registry) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "AddReloadListenerEvent 的标签上下文还没接（本宿主的能力缺口）："
                             + "上游把它挂在 ReloadableServerResources#getConditionContext() 上，"
                             + "那是 Forge 打进原版类的方法，我们改不了；派发方需要显式传入 ICondition.IContext。"

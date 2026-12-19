@@ -40,7 +40,7 @@ public final class ServerLifecycleHooks {
     /** 当前在跑的服务端；{@code null} 表示没有（客户端进程里恒为 {@code null}，与上游一致）。 */
     private static volatile MinecraftServer currentServer;
 
-    private ServerLifecycleHooks() {}
+    public ServerLifecycleHooks() {}
 
     /** 没有服务端在跑时返回 {@code null}——上游就是这么答的，不是我们缺值。 */
     public static MinecraftServer getCurrentServer() {
@@ -92,14 +92,14 @@ public final class ServerLifecycleHooks {
 
     /** 未实现：进程退出码由 {@code boot/**} 的唯一一处决定，这里接管会造出第二条退出路径。 */
     public static void handleExit(int exitCode) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ServerLifecycleHooks#handleExit(" + exitCode + "): 进程退出由宿主的单一路径决定；"
                         + "这里接管会造出第二条退出路径，两条路径的退出码对不上时没人分得清是谁退的");
     }
 
     /** 未实现：需要服务端的世界目录对象，我们还没有那一步；返回编出来的 {@code Path} 会让模组写到野目录。 */
     public static Path getServerConfigPath(MinecraftServer server) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ServerLifecycleHooks#getServerConfigPath(" + Objects.requireNonNull(server, "server") + "): "
                         + "服务端配置目录要读世界目录，我们还没有那一步；编一个 Path 出去，"
                         + "模组会把配置写到没人看的地方");

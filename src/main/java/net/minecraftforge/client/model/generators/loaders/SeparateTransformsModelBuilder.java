@@ -71,7 +71,7 @@ public class SeparateTransformsModelBuilder<T extends ModelBuilder<T>> extends C
      */
     @Override
     public JsonObject toJson(JsonObject json) {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "SeparateTransformsModelBuilder.toJson：上游要逐个子模型调用 ModelBuilder.toJson() "
                         + "（写 \"base\" 与 \"perspectives\"），本仓 ModelBuilder 没有这个成员，"
                         + "序列化不出来。base=" + (base == null ? "<none>" : base.getLocation())

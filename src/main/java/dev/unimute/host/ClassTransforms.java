@@ -129,7 +129,7 @@ final class ClassTransforms {
         if (after == before) {
             if (SEEN.add(rule.internalName())) {
                 String line = "class-transform target=" + rule.internalName() + " skipped=none removed="
-                        + rule.removed() + "（原版字节里这位本来就没设，可能换了 jar 或我们看错了类）";
+                        + rule.removed() + "（原版字节里这位本来就没设，可能换了 jar 或加载器看错了类）";
                 SKIPPED.add(line);
                 System.out.println(line);
             }

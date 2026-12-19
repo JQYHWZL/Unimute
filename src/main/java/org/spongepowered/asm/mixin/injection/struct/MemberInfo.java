@@ -48,19 +48,19 @@ public class MemberInfo {
 
     /** 未实现：见类注释。 */
     public static MemberInfo parse(String string, ISelectorContext context) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MemberInfo.parse(String, ISelectorContext)："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MemberInfo.parse(String, ISelectorContext)："
                 + "引用解析属注入引擎（dev.unimute.inject/**），本垫片只作答声明面");
     }
 
     /** 未实现：见类注释。 */
     public static MemberInfo parse(String string, IReferenceMapper mapper, String context) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MemberInfo.parse(String, IReferenceMapper, String)："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MemberInfo.parse(String, IReferenceMapper, String)："
                 + "引用解析属注入引擎（dev.unimute.inject/**），本垫片只作答声明面");
     }
 
     /** 未实现：见类注释。 */
     public MatchResult matches(String owner, String name, String desc) {
-        throw new UnsupportedOperationException("unimute 垫片未实现 MemberInfo#matches(String, String, String)："
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MemberInfo#matches(String, String, String)："
                 + "继承链归位属注入引擎（dev.unimute.inject/**），本垫片只作答声明面");
     }
 

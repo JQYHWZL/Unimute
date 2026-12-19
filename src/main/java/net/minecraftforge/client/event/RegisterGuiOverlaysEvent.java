@@ -1,5 +1,6 @@
 package net.minecraftforge.client.event;
 
+import dev.unimute.failure.Refusals;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -63,7 +64,7 @@ public class RegisterGuiOverlaysEvent extends Event implements IModBusEvent {
         // 命名空间由装配点带上（它才知道此刻是哪个模组）——名字重名已经足够早地抓住真正的冲突。
         for (Registration existing : registrations) {
             if (existing.name().equals(name)) {
-                throw new IllegalStateException("CLIENT_OVERLAY_DUPLICATE: 叠加层名字 " + name
+                throw new IllegalStateException(Refusals.CLIENT_OVERLAY_DUPLICATE + ": 叠加层名字 " + name
                         + " 已经登记过；重名会让「挂在它上面」指向不确定的那一个");
             }
         }

@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraft.class_161;
 import net.minecraft.class_1863;
 import net.minecraft.class_1937;
@@ -47,7 +48,7 @@ public interface IForgeCommandSourceStack {
      */
     default class_269 getScoreboard() {
         throw new UnsupportedOperationException(
-                "COMMAND_SOURCE_SCOREBOARD_UNRESOLVED: IForgeCommandSourceStack#getScoreboard —— 上游经 "
+                HostCodes.COMMAND_SOURCE_SCOREBOARD_UNRESOLVED + ": IForgeCommandSourceStack#getScoreboard —— 上游经 "
                         + "MinecraftServer#getScoreboard()，该成员不在我们据以建索引的客户端 jar 里"
                         + "（客户端 jar 里的 MinecraftServer 是桩，服务端独有成员不在我们的视野里）；"
                         + "归类 B(视野)，不是模组缺陷，也不是「原版没有计分板」");

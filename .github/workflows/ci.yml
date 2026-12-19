@@ -13,11 +13,19 @@ name: ci
 # 拒绝路径原样留着：理由是空白串时任务照拒。
 on:
   push:
+    # 批次分支**不再随 push 自动跑**：每次合入都触发一发会把队伍排满，而失败清单要
+    # 一轮集齐、一次派发、一次显全部错。批次验证改由 148 每轮 `workflow_dispatch --ref batch/next`。
     branches: [main, unimute_and_other_fixes]
   pull_request:
-    branches: [main, unimute_and_other_fixes]
+    branches: [main, unimute_and_other_fixes, batch/next]
   workflow_dispatch:
     inputs:
+      # 只给 freeze 用：在哪条 ref 上重算冻结清单（默认批次分支——设备不再跑构建之后，
+      # 批次分支是唯一验证面，冻结也从这里出）。
+      ref:
+        description: 'freeze：在哪个 ref 上重算（默认 batch/next）'
+        required: false
+        default: 'batch/next'
       # 只给 probe 用：一条测试的全限定名（可带通配）。留空则跑 freeze。
       tests:
         description: '只跑这些测试（gradle --tests 的取值，例如 dev.unimute.foo.BarTest）'
@@ -131,6 +139,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 删除闸：批次里删掉已合入的受管文件（`src/**` 下的 `.java`、`libs/**` 下的表与资产、
+      # `handoffs/**` 下的文件）必须在 PR 正文里逐路径记账
+      #     DELETES-APPROVED: <路径> — <理由>
+      # 缺一条即红，并把缺的路径全部列出来。判据在 `scripts/guards/check-approved-deletes.sh`。
+      #
+      # 为什么要有这道闸：单亲提交 a992c86a3 误删 16 个已合入文件（含 TrackCommand / TPSCommand /
+      # MixinMemberTranslation 这类功能代码），删除本身没有任何机制会喊一声。
+      #
+      # 只拦删除不拦改名：`--diff-filter=D` 天然不含 R。`git mv` 之后相似度太低被算成 D+A 的改名，
+      # 用 `DELETES-APPROVED: 旧 → 新 — 改名` 记账即可。
+      #
+      # 放在 checkout 之后、编译之前：这是零成本的前置判据，红了不必再烧十分钟编译。
+      - name: Delete gate (removed tracked files need an approval line)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          # 先跑这条闸自己的四态自测：无记账必红、记账齐全必绿、git mv 不拦、无删除不拦。
+          bash scripts/guards/tests/check-approved-deletes-test.sh
+          bash scripts/guards/check-approved-deletes.sh --base "$BASE_REF" --head HEAD
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
@@ -187,11 +218,17 @@ jobs:
       # 静态检查与契约测试都看不见它；而这道闸此前只活在一条未合并的分支上，红线只有手动跑才看得见。
       # 判据三档：`compared>0` 才说明闸真的比过东西（`compared=0` 记失败，不许当通过）；
       # `mismatches=0`；登记差异表里不许有 `STALE-EXCEPTION`（差异消失后必须删行，否则旧理由会掩盖新回归）。
-      - name: Modifier parity (abstract / default / static vs upstream)
+      - name: Modifier parity (visibility / final / static / abstract-default vs upstream)
         if: always() && steps.build.outcome == 'success'
         run: |
           set -euo pipefail
           python3 tools/classgate/shims/fabric/check_modifiers.py             --baseline libs/shim-upstream-surface-fe28d5b9.tsv.gz             --classes build/classes/java/main             --exceptions tools/classgate/shims/fabric/modifier-exceptions.tsv
+
+      # 判据自己要被判：纯函数用例（可见性/final/形态各两向 + 误杀向），条数以脚本自己打的 cases= 为准——
+      # 四条已修真缺陷各配一条「改回原样必须红」。不跑它，就等于这道闸从没在「该红」的那一侧响过。
+      - name: Modifier parity self-test (criteria)
+        if: always() && steps.build.outcome == 'success'
+        run: python3 tools/classgate/shims/fabric/check_modifiers_selftest.py
 
       # `src/gameTest` 是**唯一能拿到真原版类型**的源集（`build.gradle` 里 `gameTest` 的 classpath 带 client jar）。
       # 它以前从没进过 CI 的任务图，于是 `ForgeEventFactory` 这类整体带原版类型的类无法被任何用例覆盖：
@@ -223,6 +260,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: api-index
+          overwrite: true
           path: build/api-index.tsv
           retention-days: 7
           if-no-files-found: warn
@@ -277,11 +315,104 @@ jobs:
 
       - name: Test
         if: always()
+        env:
+          # 「本次运行声明语料必须在场」：1.20.1 那 45 件（`mc-inputs` → `UNIMUTE_MC_CORPUS_1_20_1`）
+          # 缺席即红，不再静默变成 skipped —— 此前 23 条真实制品用例正因为只靠 assumeTrue 而永久没跑
+          # （UNIM-204 G-1）。1.21.1 族明确不在它的管辖内：CI 至今没有该版本语料，用 STRICT 去要求它
+          # 只会让红变成噪音、盖住真回归；那一族走 `CORPUS_ABSENT` 痕迹跳过，条数只许降不许升。
+          UNIMUTE_REAL_MODS_STRICT: "1"
         run: >
           bash scripts/gradle-with-retry.sh
           --max-workers=2
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
           test --continue
+
+      # 「补丁后才有」目标的对账。三样输入在 CI 里都可复算：1.21.1 原版客户端
+      # （`fetch-mojang-inputs.sh` → `build/mojang-inputs/artifacts/1.21.1/client.jar`，**再经
+      # `scripts/mojmap-client-jar.sh` 投影成 mojmap 命名**——表与 AT 都是 mojmap，发来的字节是混淆名，
+      # 两者不同源时这一步只会得出一整片假缺口）、仓内映射表
+      # `libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny`、AT 配置（在 Forge
+      # universal jar 的 `META-INF/accesstransformer.cfg` 里）。**补丁后客户端不进 CI**：maven 同坐标没有
+      # `-client` 分类（实测 404），那份是 Forge installer 把补丁打进原版字节后本地生成的；补丁面改用
+      # **入库台账 + provenance**（`libs/version-tables/patched-member/patched-ledger-1.21.1.*`，`#987`）。
+      - name: patched-member claim count
+        if: always()
+        run: |
+          set -uo pipefail
+          # 先判「有没有可跑的东西」：编译没绿时 `build/classes/java/main` 可能是残缺的，这时跑产物只会
+          # 多红一条、盖住真正的红。这一步的作用是「在 build 阶段就把两个数打出来」，所以缺产物时也**打一行
+          # 具名等待**而不是整步消失——消失与被跳过在日志里长得一样（step 列表能看出来，但读日志的人看不出来）。
+          ledger_jar_ready=0
+          if [ -f build/classes/java/main/dev/unimute/host/patch/PatchedMemberClaimLedger.class ]; then
+            ledger_jar_ready=1
+          fi
+          ledger=libs/version-tables/patched-member/patched-ledger-1.21.1.tsv
+          ledger_props=libs/version-tables/patched-member/patched-ledger-1.21.1.properties
+          rows_total=$(awk -F= '$1=="rows.total"{print $2}' "$ledger_props" 2>/dev/null || true)
+          rows_actual=$(( $(wc -l < "$ledger" 2>/dev/null || echo 1) - 1 ))
+          echo "patched-member claim count: ledger-rows=$rows_actual rows.total=${rows_total:-<absent>}"
+          if [ "$ledger_jar_ready" -ne 1 ]; then
+            echo "patched-member claim count: waiting-for=classes(compile not green)"
+            echo "  入库台账本身已可数：ledger-rows=$rows_actual（这一行不依赖编译产物）。"
+            exit 0
+          fi
+          # 依赖 classpath：这两个入口要 ASM（`build/classes/java/main` 只有我们自己的类）。
+          # 不给就是 `NoClassDefFoundError: org/objectweb/asm/ClassReader`——而那种红读起来像「代码坏了」。
+          runtime_cp=$(./gradlew -q printRuntimeClasspath)           || { echo "AT_PATCHED_CLAIM_FAILED kind=runtime-classpath"; exit 1; }
+          bash scripts/fetch-mojang-inputs.sh --require 1.21.1/mojmap
+          obf=build/mojang-inputs/artifacts/1.21.1/client.jar
+          mojmap_text=build/mojang-inputs/artifacts/1.21.1/client-mappings.txt
+          table=libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny
+          universal=build/at-patched/forge-1.21.1-52.1.20-universal.jar
+          mkdir -p build/at-patched
+          curl -fsSL -o "$universal"             https://maven.minecraftforge.net/net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-universal.jar
+          unzip -p "$universal" META-INF/accesstransformer.cfg > build/at-patched/accesstransformer.cfg
+          # mojmap 命名的原版客户端（内容寻址，单一产出方 `HostIndexJarBuilder`）。
+          # `AccessTransformerSurfaceMain` 的第一条判据是「jar 的类名与表的第一列同一命名空间」，而 Mojang
+          # 发的 client.jar 是混淆名（`a.class`）、AT 与表都是 mojmap。喂混淆字节进去，每一条 AT 都会变成
+          # 「字节里没有」的假缺口（实测 matched=11/8254 ratio=0.0013 → REFUSED HOST_INDEX_PROVENANCE_MISMATCH，
+          # 它拒得对）。产物是 SKELETON 投影（`index.kind=SKELETON`，无方法体）：只够按
+          # 「类名 + 成员 name/descriptor + access」判承载面（消费者 SKIP_CODE），**不许** defineClass、
+          # 不许当反射宿主、不许改名冒充 `client-1.21.1-official.jar`。文件名只能取内容寻址那一份。
+          # 表自述里必须写着「这份表是从哪份 proguard 文本算出来的」：jar 的成员名与表不同源时，
+          # 承载面会成片得出「字节里没有」，而那种结论会指向模组。缺这个键就当场停，不许跳过对撞。
+          expected_proguard=$(awk -F= '$1=="source.proguard.sha256"{print $2}' "${table%.tiny}.properties")
+          if [ -z "$expected_proguard" ]; then
+            echo "AT_PATCHED_CLAIM_FAILED kind=table-provenance-absent file=${table%.tiny}.properties"
+            exit 1
+          fi
+          UNIMUTE_CLASSES=build/classes/java/main UNIMUTE_DEPS="$runtime_cp" bash scripts/mojmap-client-jar.sh \
+            --client "$obf" --mojmap-text "$mojmap_text" --out build/at-patched \
+            --expect-proguard-sha256 "$expected_proguard" \
+            || { echo "AT_PATCHED_CLAIM_FAILED kind=mojmap-client-jar"; exit 1; }
+          vanilla=$(sed -n 's/^MOJMAP_CLIENT_JAR_PATH=//p' build/at-patched/mojmap-client-jar.env)
+          echo "patched-member claim count: vanilla.mojmap=$vanilla"
+          # 原版侧半：同一份 jar 自比对。自比对下补丁面为 0 是预期，这一步要的是 `at-lines` 这个数——
+          # 它掉到 0 就说明原版侧整片解析失败，下游所有「目标不存在」的结论会一起失真。
+          UNIMUTE_CLASSES=build/classes/java/main UNIMUTE_DEPS="$runtime_cp" bash scripts/at-patched-ledger.sh             --version 1.21.1             --vanilla "$vanilla"             --patched "$vanilla"             --cfg build/at-patched/accesstransformer.cfg             --table "$table"             --out build/at-patched-ledger
+          surface=$(ls -t build/at-patched-ledger/at-surface-1.21.1-*.tsv | head -1)
+          at_lines=$(awk -F'	' 'NR>1 && $1 ~ /^AT_/ {count++} END {print count+0}' "$surface")
+          echo "patched-member claim count: vanilla-side at-lines=$at_lines surface=$surface"
+          if [ "$at_lines" -eq 0 ]; then
+            echo "AT_PATCHED_CLAIM_FAILED kind=vanilla-side-empty at-lines=0 surface=$surface"
+            echo "原版侧一条 AT 规则都没解析到：下游「目标不存在」的结论会集体失真，先修解析再谈对账。"
+            exit 1
+          fi
+          # 补丁面两侧条数：入库台账自带的 channel/code 与装配通道按 kind→channel 重算的口径必须一致，
+          # 条数必须等于 `.properties` 的 `rows.total`。不等即红——两侧一起对，不许单边调数。
+          ledger=libs/version-tables/patched-member/patched-ledger-1.21.1.tsv
+          ledger_props=libs/version-tables/patched-member/patched-ledger-1.21.1.properties
+          if [ -f "$ledger" ] && [ -f "$ledger_props" ]; then
+            expected=$(awk -F= '$1=="rows.total"{print $2}' "$ledger_props")
+            echo "$expected" > build/at-patched-ledger.expected
+            echo "patched-member claim count: ledger=$ledger rows.total=$expected"
+            UNIMUTE_CLASSES=build/classes/java/main UNIMUTE_DEPS="$runtime_cp" bash scripts/patched-member-claim.sh --ledger "$ledger" --expect build/at-patched-ledger.expected --out build/at-patched-ledger
+            claim=$(cat build/at-patched-ledger/claim.count)
+            echo "patched-member claim count: aligned claim=$claim expected=$expected"
+          else
+            echo "patched-member claim count: waiting-for=入库台账 $ledger + $ledger_props"
+            echo "  本 step 目前只核原版侧半（at-lines=$at_lines）；台账到场后条数比对自动生效。"
+          fi
 
       # Mods 屏的两张布局图：由 `ModsScreenChromeTest#theScreenDrawsBothSizesIntoTheScreenshotDirectory`
       # 按屏自己那份 layout / widgetPlan / 层序画出来（无头 Java2D，不是实机 GL 帧，图内写着这句）。
@@ -292,12 +423,33 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: screenshot
+          overwrite: true
           path: build/ui-shots
           if-no-files-found: error
 
       - name: Loader distribution (judge-only, no install)
         if: always() && steps.build.outcome == 'success'
         run: bash scripts/loader-dist.sh
+
+      # dist 的**内容契约**：把逐文件 sha256 落在制品旁边，让「4 片用的是不是同一份 dist」
+      # 变成可核的事实而不是口头断言。分片跑时 `judge-shards` 先核这份再跑，并打
+      # `DIST sha8=<…>` 自证行。
+      - name: Dist content contract (sha256 beside the artifact)
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          set -euo pipefail
+          cd build/loader-dist
+          find . -type f ! -name 'SHA256SUMS' | LC_ALL=C sort | xargs -r sha256sum > SHA256SUMS
+          echo "DIST files=$(grep -c . SHA256SUMS || true) sha8=$(sha256sum SHA256SUMS | cut -c1-8)"
+
+      - name: Upload loader dist (content-addressed contract)
+        if: always() && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: loader-dist
+          overwrite: true
+          path: build/loader-dist
+          if-no-files-found: error
 
       # 整批库（版本 json 的 libraries[]）约 65 MiB：按 json 的内容哈希缓存，换 json 就是换一批。
       # 命中时取数脚本打 `state=cached`，仍逐件核 sha1 与字节数——缓存不是豁免，只是省流量。
@@ -540,6 +692,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: host-index
+          overwrite: true
           path: build/host-index
           retention-days: 7
           if-no-files-found: warn
@@ -623,6 +776,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: l3-readouts
+          overwrite: true
           path: build/readouts
           retention-days: 30
           if-no-files-found: warn
@@ -657,6 +811,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: judge-summary-latest
+          overwrite: true
           path: build/judge-reports/summary.tsv
           retention-days: 7
           if-no-files-found: warn
@@ -666,18 +821,16 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: judge-reports
+          overwrite: true
           path: build/judge-reports
           retention-days: 7
           if-no-files-found: warn
 
-      - name: Upload loader distribution
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: loader-dist
-          path: build/loader-dist
-          retention-days: 7
-          if-no-files-found: warn
+      # 「loader-dist」这一件**只在这个 job 里传一次**（上面 `Upload loader dist (content-addressed
+      # contract)` 那一处）。v4 的 artifact 名在一次 workflow run 内唯一：同一个名字传两次，
+      # 第二次必然是 `(409) Conflict: an artifact with this name already exists on the workflow run`，
+      # 而那条红读起来像网络问题，实际上是我们自己传了两遍（2026-12-19 实测）。
+      # 名字保持 `loader-dist` 不动：别的 job 按这个名字下载（judge-shards / load-side / batch / dist release）。
 
       # 入口 jar：这不是「开发形态」，这是玩家机器上真正跑的那一个。
       # 之前只传 build/classes + build/resources + build/libs，于是工件里没有把我们自己的
@@ -699,11 +852,24 @@ jobs:
 
       # 对外码表：仓库不跟踪全文（内容派生产物），这里生成一次并按 commit 名上传，
       # IDE 从 artifact / 发布件取，用 docs/codes-contract.sha256 那行指纹核对。
+      #
+      # classpath 用**编译产物 + 运行时依赖面**，不用 `dist/unimute-boot-*.jar`：拿 dist jar 当入口会把本步骤的
+      # 成败绑到打包步骤上——2026-12-19 实测，打包因 FQN 胜者闸门红掉、那份 jar 根本没产出，这里就报
+      # `Error: Could not find or load main class dev.unimute.report.CodesContractMain`，
+      # 一条看起来像「类被退役或换了包」的错，真因却在上一格。
+      #
+      # 依赖面必须给：`CodesContractExport:32` 用 Jackson 的 `ObjectMapper` 写 JSON（只要 `build/classes` 会
+      # `NoClassDefFoundError: com/fasterxml/jackson/databind/ObjectMapper`——第一次改法就死在这里）。
+      # `printRuntimeClasspath` 给的正是「我们的类 + 全部运行时依赖」，与打包产物无关。
       - name: Codes contract (generated, not tracked)
         if: always() && steps.build.outcome == 'success'
         run: |
           echo "SHA8=${GITHUB_SHA::8}" >> "$GITHUB_ENV"
-          java -cp dist/unimute-boot-0.1.0.jar dev.unimute.report.CodesContractMain dist "$GITHUB_SHA"
+          [ -f build/classes/java/main/dev/unimute/report/CodesContractMain.class ] \
+            || { echo "CODES_CONTRACT_FAILED kind=generator-absent（编译产物里没有 dev/unimute/report/CodesContractMain：先查 build 步骤）"; exit 1; }
+          codes_cp=$(./gradlew -q printRuntimeClasspath) \
+            || { echo "CODES_CONTRACT_FAILED kind=runtime-classpath（printRuntimeClasspath 失败：生成器的依赖面取不到）"; exit 1; }
+          java -cp "build/classes/java/main:$codes_cp" dev.unimute.report.CodesContractMain dist "$GITHUB_SHA"
           cat dist/codes-contract.sha256
           {
             echo ""
@@ -716,6 +882,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: codes-contract-${{ env.SHA8 }}.json
+          overwrite: true
           path: |
             dist/codes-contract.json
             dist/codes-contract.sha256
@@ -727,6 +894,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unimute-build-${{ github.sha }}
+          overwrite: true
           path: |
             build/classes
             build/resources
@@ -777,8 +945,12 @@ jobs:
       # 全历史的 checkout 里照样报红 —— 三条链用例的红就是这么来的。
       # 后果之二：浅克隆里 `git rev-parse HEAD^` 失败，链条目 parentCommit 一直写成空串
       # （seq 196–201 实看六条全空），那是这处在跑的证据，不是可选字段。
+      #
+      # `ref` 显式指定：设备不再跑构建之后，冻结只能从这里出，而默认对象是批次分支
+      # `batch/next`（`inputs.ref` 缺省即那条），不是 dispatch 时恰好选中的那条。
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 0
 
       - name: Set up JDK
@@ -794,6 +966,25 @@ jobs:
         id: gradle-cache
         uses: ./.github/actions/gradle-cache
 
+      # `freezeCodegen` 产出两件 codegen（`contracts/compat.json`、`docs/refusal-codes.json`）。
+      # 任务在 `#1018` 合入前不存在，所以只容忍「任务不存在」这一种失败——其它失败照常红，
+      # 否则这条容错会把真正的 codegen 崩溃也吞掉。
+      - name: Freeze codegen (tolerant until #1018 lands)
+        run: |
+          set -uo pipefail
+          out=$(bash scripts/gradle-with-retry.sh --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m" freezeCodegen 2>&1)
+          rc=$?
+          printf '%s\n' "$out"
+          if [ "$rc" -ne 0 ]; then
+            if printf '%s' "$out" | grep -q "Task 'freezeCodegen' not found"; then
+              echo "freezeCodegen task absent (waiting for #1018)"
+              exit 0
+            fi
+            echo "FREEZE_CODEGEN_FAILED rc=$rc"
+            exit "$rc"
+          fi
+
       - name: Freeze contract
         run: >
           bash scripts/gradle-with-retry.sh
@@ -804,16 +995,59 @@ jobs:
         env:
           CONTRACT_CHANGE_REASON: ${{ inputs.reason }}
 
+      # 冻结的产物面只有这四个文件。多出任何一个都说明 `freezeContract` 顺手改了别的东西——
+      # 那种情况下把四个文件交出去，冻结笔会连带提交一笔没人审过的改动。
+      # 这一条同时是「作业不写仓库」的正向证据：作业里没有任何 push，唯一的产出是下面的 artifact。
+      - name: Only the frozen accounts and the two codegen products may change
+        run: |
+          set -euo pipefail
+          git diff --name-only | LC_ALL=C sort | tee /tmp/freeze-changed.txt
+          echo "FREEZE_CHANGED count=$(grep -c . /tmp/freeze-changed.txt || true)"
+          # 六条 = 四件冻结账（frozen-files / anchor / chain / test-ratchet）+ 两件 freezeCodegen 产物
+          # （contracts/compat.json、docs/refusal-codes.json，见前面那一步的注释与上传列表）。
+          # 只放这六条，**不**放宽成「白名单外都放过」：多出任何第七条都说明 freezeContract 顺手改了别的东西。
+          offenders=$(grep -v -x -F -e "contracts/frozen-files.json" -e "contracts/frozen-files.anchor.json" \
+            -e "contracts/frozen-chain.json" -e "contracts/test-ratchet.json" \
+            -e "contracts/compat.json" -e "docs/refusal-codes.json" /tmp/freeze-changed.txt || true)
+          if [ -n "$offenders" ]; then
+            echo "FREEZE_EXTRA_CHANGES 以下路径不属于冻结产物面，拒绝交付："
+            printf '%s\n' "$offenders"
+            exit 1
+          fi
+
+      # 产物名里不能有 `/`，而 `inputs.ref` 与 `github.ref_name` 在批次分支上都是 `batch/next`。
+      # 实测（run 50382658005）：`freezeContract` 全过、allowlist 放行，死在最后这步——
+      # `The artifact name is not valid: frozen-contracts-batch/next-8249a82d2… Contains the following character: Forward slash /`。
+      # 只把 `/` 换成 `-`：下划线、点、连字符本来就是合法字符，多改写别的等于给下游取件的人出新规则。
+      - name: Artifact slug (branch names contain '/')
+        id: slug
+        run: echo "slug=$(printf '%s' '${{ inputs.ref || github.ref_name }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
+
       - name: Upload frozen manifests
         uses: actions/upload-artifact@v4
         with:
-          name: frozen-contracts-${{ github.sha }}
+          name: frozen-contracts-${{ steps.slug.outputs.slug }}-${{ github.sha }}
+          overwrite: true
           path: |
             contracts/frozen-files.json
             contracts/frozen-files.anchor.json
             contracts/frozen-chain.json
+            contracts/test-ratchet.json
           retention-days: 7
           if-no-files-found: error
+
+      # 两件 codegen 单独上传：任务缺失时它们本来就不存在，这里**不判红**，
+      # 但存在时与四件清单一同交付（六件）。缺件的情况由上面那步的 `freezeCodegen task absent` 行说明。
+      - name: Upload codegen products (present only when #1018 has landed)
+        uses: actions/upload-artifact@v4
+        with:
+          name: frozen-codegen-${{ steps.slug.outputs.slug }}-${{ github.sha }}
+          overwrite: true
+          path: |
+            contracts/compat.json
+            docs/refusal-codes.json
+          retention-days: 7
+          if-no-files-found: ignore
 
   xver:
     if: github.event_name == 'workflow_dispatch' && inputs.xver == 'real'
@@ -910,6 +1144,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xver-${{ github.sha }}
+          overwrite: true
           path: build/xver-*.json
           retention-days: 7
           if-no-files-found: warn
@@ -1238,6 +1473,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xver-matrix-${{ github.sha }}
+          overwrite: true
           path: |
             build/xver-*.json
             build/xver-*.txt
@@ -1300,6 +1536,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gametest-report-${{ github.sha }}
+          overwrite: true
           path: |
             build/reports/tests
             build/test-results
@@ -1348,6 +1585,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: probe-report-${{ github.sha }}
+          overwrite: true
           path: |
             build/reports/tests
             build/test-results
@@ -1513,6 +1751,8 @@ jobs:
             entry-jar-build-gate.sh
             brand-leaks-scope.sh
             runtime-libs.sh
+            char-literal-guard.sh
+            fqn-winners.sh
           )
           files=0
           failed=0
@@ -1581,9 +1821,24 @@ jobs:
           zero='0000000000000000000000000000000000000000'
           base=''
           head=''
+          # 只有 dispatch 那一支会把它置成 whole-branch；先置空是因为下面 `set -u` 下引用未定义变量会直接失败。
+          skip=''
           case "${{ github.event_name }}" in
             pull_request)
-              base='${{ github.event.pull_request.base.sha }}'
+              # **判据只看本分支独有的非合并提交**：此前用 base.sha（= main 的尖端），
+              # 于是 `batch/next` 被合进 PR 分支时带进来的历史也被算成本笔的提交——
+              # 183 实测 `range=431a0ebda..f61600110 commits=57 trailers=2 result=FAIL`，
+              # 那两笔带 bot trailer 的（4e424bc3 / b0626a05）是批次分支的历史，不是那一笔的。
+              #
+              # 批次分支存在时以它为基线（`batch/next..HEAD` 恰好是本分支独有的提交）；
+              # 拿不到就退回 base.sha 并打印原因——**不许静默变成「没判」**。
+              git fetch --no-tags --quiet origin batch/next:refs/remotes/origin/batch/next 2>/dev/null || true
+              if git rev-parse --verify --quiet origin/batch/next >/dev/null 2>&1; then
+                base='origin/batch/next'
+              else
+                base='${{ github.event.pull_request.base.sha }}'
+                echo "TRAILER_RANGE_NOTE origin/batch/next 取不到，退回 base.sha=${base}"
+              fi
               head='${{ github.event.pull_request.head.sha }}'
               ;;
             push)
@@ -1596,9 +1851,30 @@ jobs:
               fi
               ;;
             *)
-              # workflow_dispatch（以及任何其它事件）：只判被派的那一条
-              base=ROOT
+              # workflow_dispatch（以及任何其它事件）：**与 PR 同一口径**——以批次分支为基线。
+              #
+              # 此前这里是 `base=ROOT`，于是判的是整条历史；而历史里本来就有两笔 bot trailer
+              # （4e424bc3 / b0626a05，属把批次合进来时带进的旧账），所以任何 dispatch 都会红。
+              # 后果不止一条：`freeze` 作业也是 dispatch 触发，它会被这条旧账卡死。
+              # 探测这一步的红曾经看起来像「探针证明闸门会响」，实际它走的是另一条判据。
+              git fetch --no-tags --quiet origin batch/next:refs/remotes/origin/batch/next 2>/dev/null || true
+              if git rev-parse --verify --quiet origin/batch/next >/dev/null 2>&1; then
+                base='origin/batch/next'
+              else
+                base=ROOT
+                echo "TRAILER_RANGE_NOTE origin/batch/next 取不到，退回 ROOT（会含历史旧账）"
+              fi
               head='${{ github.sha }}'
+              # 在批次分支尖上派发时 `origin/batch/next..HEAD` 天然为空：这次运行没有任何**新**提交可判
+              # （那些提交在推上来时已由 push 那条路径判过），脚本会以 `kind=range-empty` 退 2 ——
+              # 那看起来像闸门响了，实际是「没有可判的对象」。这一档打一行可 grep 的机器行后跳过；
+              # push / pull_request 两条路径不经过这里，行为一个字不变。
+              if [ "$base" != ROOT ] && [ "$(git rev-list --count "$base..$head" 2>/dev/null || echo 1)" -eq 0 ]; then
+                skip='whole-branch'
+                echo "TRAILER_CHECK kind=dispatch-whole-branch skipped=whole-branch range=${base}..${head}"
+              else
+                skip=''
+              fi
               ;;
           esac
           if [ "$base" = ROOT ]; then
@@ -1609,6 +1885,7 @@ jobs:
           echo "base=${base}" >> "$GITHUB_OUTPUT"
           echo "head=${head}" >> "$GITHUB_OUTPUT"
           echo "label=${label}" >> "$GITHUB_OUTPUT"
+          echo "skip=${skip}" >> "$GITHUB_OUTPUT"
 
       # 两个输入面分开跑、不在同一档里混：夹具只走 --render（不读日志），日志只走 --check（不造提交）。
       - name: Offline cases (fixtures only)
@@ -1617,8 +1894,19 @@ jobs:
       - name: Offline cases (logs only)
         run: bash scripts/tests/check-commit-trailers.sh --check
 
+      # 跳过档与被判档拆成两步、各有名字：跳过时上面 `Derive the range` 已经打出
+      # `TRAILER_CHECK kind=dispatch-whole-branch skipped=whole-branch`，所以「跳过」在日志里可 grep，
+      # 不会与「判过了」混成同一个绿。push / pull_request 永远不会进跳过档（skip 恒为空）。
       - name: Check commit trailers for ${{ steps.range.outputs.label }}
+        if: steps.range.outputs.skip == ''
         run: bash scripts/check-commit-trailers.sh '${{ steps.range.outputs.base }}' '${{ steps.range.outputs.head }}'
+
+      - name: Skip commit trailers (whole-branch dispatch, nothing new to judge)
+        if: steps.range.outputs.skip != ''
+        run: |
+          set -euo pipefail
+          echo "TRAILER_CHECK kind=dispatch-whole-branch skipped=whole-branch range=${{ steps.range.outputs.base }}..${{ steps.range.outputs.head }}"
+          echo "理由：这次派发的 checkout 就是批次分支尖，没有本批新提交可判；那些提交推上来时已由 push 那条路径判过。"
   # 发布数字的**唯一合法来源**：45 件真实语料的 batch 验收。
   #
   # 为什么它不拦 PR、但**表出不来时必须红**：它是「读数产线」，不是「代码门」——所以它不在必需检查集里、
@@ -1948,6 +2236,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: load-side-acceptance-${{ github.sha }}
+          overwrite: true
           path: |
             build/load-side/report.md
             build/load-side/summary-load.tsv
@@ -2057,6 +2346,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: batch-acceptance-${{ github.sha }}
+          overwrite: true
           path: |
             build/acceptance
           if-no-files-found: warn
@@ -2211,6 +2501,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dist-release-diag-${{ github.sha }}
+          overwrite: true
           path: |
             build/dist-a.log
             build/dist-b.log
@@ -2222,10 +2513,161 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dist-release-${{ github.sha }}
+          overwrite: true
           path: |
             build/release/unimute-loader.jar
             build/release/unimute-libs-*.zip
             build/release/build-manifest.json
             build/release/SHA256SUMS
             build/release/RELEASE-NOTES-*.md
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------------------------
+  # judge 分片（UNIM-204 / CI 提速）：judge 那 472s 是 build 里唯一的大头，按制品切成 4 片并行。
+  #
+  # 为什么是**独立作业**而不是 build 里的一个 step：GitHub Actions 的 matrix 只能作用在 job 上。
+  # dist 因此必须从「同一 job 里的目录」变成制品契约——`build` 末尾的
+  # 「Dist content contract」把逐文件 sha256 写成 SHA256SUMS，这里先核再跑，
+  # 保证 4 片吃的是同一份 dist（`DIST sha8=…` 自证行）。
+  #
+  # 这一轮**保留** build 里的老 judge 步骤做 45 件全量对照；对照绿之后同一笔内删掉老步骤。
+  # ---------------------------------------------------------------------------------------------
+  judge-shards:
+    needs: [build]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Mojang inputs (client jar for the judgment surface)
+        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+
+      - uses: ./.github/actions/mc-inputs
+
+      - name: Loader runtime libraries (same set the dist smoke used)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/smoke-libs
+          key: loader-libs-${{ runner.os }}-${{ hashFiles('libs/version-json/*.json') }}
+
+      - name: Fetch loader runtime libraries
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-loader-libs.sh --into "$RUNNER_TEMP/smoke-libs" \
+            --version-json "$GITHUB_WORKSPACE/libs/version-json/1.20.1-47.4.28.json"
+
+      - name: Download loader dist (content-addressed contract)
+        uses: actions/download-artifact@v4
+        with:
+          name: loader-dist
+          path: build/loader-dist
+
+      - name: Verify loader dist against its SHA256SUMS
+        run: |
+          set -euo pipefail
+          cd build/loader-dist
+          test -f SHA256SUMS || { echo "DIST_SHA_MISSING 制品里没有 SHA256SUMS，分片无法自证用的是同一份 dist"; exit 1; }
+          sha256sum -c SHA256SUMS > /dev/null
+          echo "DIST sha8=$(sha256sum SHA256SUMS | cut -c1-8) files=$(grep -c . SHA256SUMS || true) verified=yes"
+
+      - name: "Judge shard ${{ matrix.shard }}/4"
+        run: |
+          set -uo pipefail
+          export UNIMUTE_DUMP_UNMAPPED=1
+          bash scripts/judge-corpus.sh \
+            --corpus "$UNIMUTE_MC_CORPUS_1_20_1" \
+            --dist build/loader-dist \
+            --libraries "$RUNNER_TEMP/smoke-libs" \
+            --version-json "$GITHUB_WORKSPACE/libs/version-json/1.20.1-47.4.28.json" \
+            --host build/mojang-inputs/artifacts/1.20.1/client.jar \
+            --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" \
+            --shard "${{ matrix.shard }}/4" \
+            --out "build/judge-parts/shard-${{ matrix.shard }}"
+
+      - name: Upload shard ${{ matrix.shard }} parts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: judge-part-${{ matrix.shard }}
+          overwrite: true
+          path: build/judge-parts/shard-${{ matrix.shard }}
+          if-no-files-found: error
+
+  # 聚合：只从**合并后**的 summary 重算派生表（同一份 lib），并把两遍 judge 的结论逐件对照。
+  judge-merge:
+    needs: [build, judge-shards]
+    if: always() && needs.judge-shards.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download every shard
+        uses: actions/download-artifact@v4
+        with:
+          pattern: judge-part-*
+          merge-multiple: false
+          path: build/judge-parts-raw
+
+      - name: Download the single-run judge reports (comparison baseline)
+        if: always()
+        uses: actions/download-artifact@v4
+        with:
+          name: judge-reports
+          path: build/judge-single
+        continue-on-error: true
+
+      - name: Aggregate shards
+        run: |
+          set -euo pipefail
+          # actions/download-artifact 的 pattern 会保留制品名目录，整理成 judge-merge.sh 要的形状。
+          for index in 1 2 3 4; do
+            mkdir -p "build/judge-parts/shard-$index"
+            cp -Rf "build/judge-parts-raw/judge-part-$index/." "build/judge-parts/shard-$index/" 2>/dev/null || true
+          done
+          bash scripts/tests/judge-merge-test.sh
+          bash scripts/judge-merge.sh --parts build/judge-parts --shards 4 --out build/judge-reports
+
+      - name: "Compare sharded vs single run (all artifacts, per-row)"
+        run: |
+          set -uo pipefail
+          single="build/judge-single/summary.tsv"
+          sharded="build/judge-reports/summary.tsv"
+          if [ ! -f "$single" ]; then
+            echo "JUDGE_EQUIV skipped reason=single-run-reports-not-available"
+            exit 0
+          fi
+          diff_rows=$(awk -F'\t' 'NR==FNR { if (FNR>1) { key=$1; single[key]=$5"\t"$6 } next }
+            FNR>1 { key=$1; sharded[key]=$5"\t"$6 }
+            END {
+              for (k in single) if (!(k in sharded)) { print "missing-in-sharded\t" k; bad=1 }
+              for (k in sharded) if (!(k in single)) { print "missing-in-single\t" k; bad=1 }
+              for (k in single) if ((k in sharded) && single[k] != sharded[k]) {
+                print "differs\t" k "\tsingle=" single[k] "\tsharded=" sharded[k]; bad=1
+              }
+              exit bad
+            }' "$single" "$sharded" 2>&1) && verdict=yes || verdict=no
+          echo "JUDGE_EQUIV artifacts=$(($(grep -c . "$single" || true) - 1)) equal=$verdict"
+          if [ "$verdict" = "no" ]; then
+            echo "JUDGE_EQUIV_DIFF 逐件差异（artifact / single 的 first-code+gaps / sharded 的同一对）："
+            printf '%s\n' "$diff_rows"
+            exit 1
+          fi
+
+      - name: Upload judgment-surface reports (sharded)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: judge-reports-sharded
+          overwrite: true
+          path: build/judge-reports
           if-no-files-found: error

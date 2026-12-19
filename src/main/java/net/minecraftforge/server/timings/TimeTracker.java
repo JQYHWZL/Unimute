@@ -86,7 +86,10 @@ public class TimeTracker<T> {
     }
 
     private void trackEnd(T object, long time) {
-        if (currentlyTracking != null && currentlyTracking.get() != object) {
+        // 上游字节码是 `ifnull 18`：**currentlyTracking 为 null（从没 trackStart 过）也走清空并返回**。
+        // 写成 `currentlyTracking != null && get() != object` 会把「没 start 过就 end」放进记账分支，
+        // 于是记下一笔 `now - timing`（timing 还是 0 或是上一个对象的时刻）——不崩，只悄悄记错账。
+        if (currentlyTracking == null || currentlyTracking.get() != object) {
             currentlyTracking = null;
             return;
         }

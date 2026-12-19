@@ -42,12 +42,17 @@ class PlayerVisibleVersionTest {
             System.setProperty("minecraft.launcher.version", CommandPlanner.LAUNCHER_VERSION);
             String text = UnimuteEntry.versionString(new String[] {
                     "--username", "Player", "--version", "1.20.1", "--gameDir", "run"});
-            // 构建戳跟在同一处（` · 55a81f89`）：`e92ab4c93` 之后版本串尾部多这一截，
+            // 构建戳跟在同一处（` - 55a81f89`）：`e92ab4c93` 之后版本串尾部多这一截，
             // 这条断言停在加戳之前，比代码旧，所以按「基础串 + 同一个后缀」重写。
-            // 版本来源那一截（UNIM-171）：测试 JVM 里跑的是 classes 目录、没有包内清单，
-            // 所以回退值后面必须跟一句「缺的是什么」——期望用同一个纯函数拼，不另写一份字面量。
+            // 版本来源那一截（UNIM-171）：产物自己没带版本时才跟一句「缺的是什么」——期望用同一个纯函数拼，
+            // 不另写一份字面量。这一格原来把「测试 JVM 里没有包内清单」写死成 true，
+            // 但 e2029e4e6 起 generateVersionStamp 把版本戳收进 main 资源，测试 classpath 上永远有它
+            // （CI run 50425642843 原文：expected <… - unknown / version not packaged> but was <… - unknown>），
+            // 所以改由产物自报的版本决定；串的其余部分一个字没动。
+            String note = UnimuteEntry.versionNote(
+                    BuildStamp.UNVERSIONED.equals(BuildStamp.version()), BuildStamp.current().source());
             assertEquals("Unimute " + CommandPlanner.LAUNCHER_VERSION + " (1.20.1)" + BuildStamp.titleSuffix()
-                            + " / " + UnimuteEntry.versionNote(true, BuildStamp.current().source()),
+                            + (note.isEmpty() ? "" : " / " + note),
                     text);
             assertFalse(text.toLowerCase(Locale.ROOT).contains("round"),
                     "渲染出来的版本串里出现了内部轮次：" + text);

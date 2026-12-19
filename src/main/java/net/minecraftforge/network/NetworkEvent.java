@@ -1,5 +1,6 @@
 package net.minecraftforge.network;
 
+import dev.unimute.failure.HostCodes;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import net.minecraft.class_2535;
@@ -131,13 +132,13 @@ public class NetworkEvent extends net.minecraftforge.eventbus.api.Event {
 
         public net.minecraft.class_3222 getSender() {
             throw new UnsupportedOperationException(
-                    "NETWORK_CONTEXT_UNSUPPORTED: 我们还没有入站包处理，Context 里没有发送者（"
+                    HostCodes.NETWORK_CONTEXT_UNSUPPORTED + ": 我们还没有入站包处理，Context 里没有发送者（"
                             + (networkManager == null ? "没有连接" : "连接未接入") + "）");
         }
 
         public class_2535 getNetworkManager() {
             throw new UnsupportedOperationException(
-                    "NETWORK_CONTEXT_UNSUPPORTED: 我们还没有入站包处理，Context 里没有连接");
+                    HostCodes.NETWORK_CONTEXT_UNSUPPORTED + ": 我们还没有入站包处理，Context 里没有连接");
         }
     }
 }

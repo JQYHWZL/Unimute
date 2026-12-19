@@ -1,5 +1,6 @@
 package net.minecraftforge.client.model.generators;
 
+import dev.unimute.failure.HostCodes;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -20,8 +21,11 @@ import java.util.function.Function;
  */
 public class VariantBlockStateBuilder {
 
+    /** 上游这个构造器是包私有（只由同包的 BlockStateProvider 造）。 */
+    VariantBlockStateBuilder() {
+    }
+
     /** 能力缺口码：方块状态生成这一族我们还没承载。 */
-    static final String GENERATION_GAP = "BLOCKSTATE_GENERATION_UNSUPPORTED";
 
     private static boolean generationReported;
 
@@ -42,8 +46,7 @@ public class VariantBlockStateBuilder {
      * 之前写成 {@code Object...} 擦除成 {@code Object[]}，模组按 {@code (Function;[Lclass_2769;)V}
      * 调用就是 {@code NoSuchMethodError}——看起来像「我们没实现」，实际是我们签名写错了。
      */
-    @SafeVarargs
-    public final VariantBlockStateBuilder forAllStatesExcept(
+    public VariantBlockStateBuilder forAllStatesExcept(
             Function<Object, ConfiguredModel[]> stateFunction, net.minecraft.class_2769<?>... ignoredProperties) {
         Objects.requireNonNull(stateFunction, "stateFunction");
         Objects.requireNonNull(ignoredProperties, "ignoredProperties");
@@ -57,7 +60,7 @@ public class VariantBlockStateBuilder {
      *
      * <p>上游返回值上还有 {@code with(...)}/{@code modelForAllStates(...)} 那一族，它们在本仓**零引用**
      * （这一批只做 refs>0 的成员），所以 {@link PartialBlockstate} 目前只有类型身份：拿到它再往下链
-     * 得到的是 {@code NoSuchMethodError}，不是假值。方块状态生成本身仍未承载（{@link #GENERATION_GAP}）。
+     * 得到的是 {@code NoSuchMethodError}，不是假值。方块状态生成本身仍未承载（{@link #HostCodes.BLOCKSTATE_GENERATION_UNSUPPORTED}）。
      */
     public PartialBlockstate partialState() {
         reportGenerationGap();
@@ -83,7 +86,7 @@ public class VariantBlockStateBuilder {
     private static void reportGenerationGap() {
         if (!generationReported) {
             generationReported = true;
-            System.out.println("GAP " + GENERATION_GAP
+            System.out.println("GAP " + HostCodes.BLOCKSTATE_GENERATION_UNSUPPORTED
                     + " decl=VariantBlockStateBuilder.forAllStates(...)"
                     + " —— 我们没有数据生成的输出端，方块状态不会真的写进 jar；"
                     + "模组的数据生成代码继续执行，缺口记在这里");

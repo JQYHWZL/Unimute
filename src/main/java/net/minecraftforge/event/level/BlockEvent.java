@@ -17,7 +17,6 @@ import net.minecraft.class_2680;
 import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.common.extensions.IForgeBlockState;
 import net.minecraftforge.common.util.BlockSnapshot;
-import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.eventbus.api.Cancelable;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.Event.HasResult;
@@ -349,13 +348,10 @@ public class BlockEvent extends Event {
      * 能采才取 {@code fortune}/{@code silkTouch} 两个附魔等级并调 {@code BlockState#getExpDrop}，
      * 不能采 → 0。{@code getExpToDrop()} 的 {@code isCanceled() ? 0 : exp} 也是上游字节码原文。
      *
-     * <p><b>「能不能采」这一问</b>：上游走 {@code ForgeHooks.isCorrectToolForDrops}，
-     * 而那个成员在 {@code common/ForgeHooks} 里还没有（归 L5e），所以本类内联了它那两行：
-     * 不需要正确工具时问 {@code ForgeEventFactory.doPlayerHarvestCheck(player, state, true)}，
-     * 需要时问 {@code ...(player, state, player.hasCorrectToolForDrops(state))}。
-     * 中间的 {@code HarvestCheck} 事件经我们的总线<b>真的派发</b>，与上游同一条路径；
-     * 唯一方向上的差别是它现在住在这里而不是 {@code ForgeHooks}——将来 {@code ForgeHooks} 补上这条，
-     * 应当反过来调用本类这一份，不要让同一判据存在两处。
+     * <p><b>「能不能采」这一问</b>：上游走 {@code ForgeHooks.isCorrectToolForDrops}。本类此前内联了它那两行，
+     * 现在 {@code ForgeHooks} 已有该成员（按 47.4.28 字节码移植），这里<b>转调</b>——同一判据只留一份。
+     * 顺带纠正了内联版本的一处偏差：上游只在「不需要正确工具」那一支派发 {@code PlayerEvent.HarvestCheck}，
+     * 内联版本两支都派发，于是订阅者能在「需要正确工具」的方块上把工具判据整个改掉。现在与上游一致。
      *
      * <p><b>没实现</b>：无（本类能力完整）。
      */
@@ -403,10 +399,9 @@ public class BlockEvent extends Event {
             return ((IForgeBlockState) (Object) state).getExpDrop(level, level.field_9229, pos, fortune, silkTouch);
         }
 
-        /** {@code ForgeHooks.isCorrectToolForDrops} 的两行本体；判据只此一份，见类注释。 */
+        /** 判据只此一份，住在 {@code ForgeHooks}；这里只是转调（见类注释）。 */
         private static boolean isCorrectToolForDrops(class_2680 state, class_1657 player) {
-            return ForgeEventFactory.doPlayerHarvestCheck(player, state,
-                    !state.method_29291() || player.method_7305(state));
+            return net.minecraftforge.common.ForgeHooks.isCorrectToolForDrops(state, player);
         }
     }
 

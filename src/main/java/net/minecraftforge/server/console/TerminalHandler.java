@@ -1,5 +1,6 @@
 package net.minecraftforge.server.console;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraft.class_3176;
 
 /**
@@ -25,13 +26,12 @@ import net.minecraft.class_3176;
 public final class TerminalHandler {
 
     /** 缺前置时的常量，便于报表按码聚合。 */
-    private static final String JLINE_ABSENT = "JLINE_ABSENT";
 
     private TerminalHandler() {}
 
     public static boolean handleCommands(class_3176 server) {
         throw new UnsupportedOperationException(
-                JLINE_ABSENT + " TerminalHandler#handleCommands：上游要 org.jline 的 Terminal/LineReader，"
+                HostCodes.JLINE_ABSENT + " TerminalHandler#handleCommands：上游要 org.jline 的 Terminal/LineReader，"
                         + "our compile classpath has no jline and the host does not provide it; "
                         + "按「不返回假值」抛，而不是返回 false 让调用方以为终端已就绪。"
                         + " upstream=net.minecraftforge.server.console.TerminalHandler#handleCommands");

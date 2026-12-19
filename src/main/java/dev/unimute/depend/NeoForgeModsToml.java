@@ -385,7 +385,7 @@ public final class NeoForgeModsToml {
                             declaration(block, nonText.key()),
                             pointer,
                             nonText.key() + "=" + nonText.literal() + "：上游只读 modId/type/mandatory/versionRange/"
-                                    + "ordering/side，未知键按上游语义忽略，不改变本宿主上这条依赖的判定"));
+                                    + "ordering/side，未知键按上游语义忽略，不改变本加载器上这条依赖的判定"));
                     return;
                 }
                 String problem = "字段 " + nonText.key() + " 的取值 " + nonText.literal() + " 是 TOML "
@@ -449,7 +449,7 @@ public final class NeoForgeModsToml {
                     declaration,
                     pointer,
                     key + "=\"" + value + "\"：上游只读 modId/type/mandatory/versionRange/ordering/side，"
-                            + "未知键按上游语义忽略，不改变本宿主上这条依赖的判定"));
+                            + "未知键按上游语义忽略，不改变本加载器上这条依赖的判定"));
             return;
         }
         unmapped.add(new Unmapped(

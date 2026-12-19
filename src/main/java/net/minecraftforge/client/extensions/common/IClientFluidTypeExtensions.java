@@ -1,5 +1,6 @@
 package net.minecraftforge.client.extensions.common;
 
+import dev.unimute.failure.HostCodes;
 import net.minecraft.class_1920;
 import net.minecraft.class_2338;
 import net.minecraft.class_2960;
@@ -55,7 +56,7 @@ public interface IClientFluidTypeExtensions {
             return of(fluidType);
         }
         ClientExtensionsLookup.gapOnce("IClientFluidTypeExtensions#of(Fluid)",
-                "CLIENT_EXTENSION_UNRESOLVED: IClientFluidTypeExtensions#of(Fluid) —— 取不到 "
+                HostCodes.CLIENT_EXTENSION_UNRESOLVED + ": IClientFluidTypeExtensions#of(Fluid) —— 取不到 "
                         + fluid.getClass().getName() + " 对应的 FluidType（上游靠注入到原版 Fluid 上的 "
                         + "getFluidType()；我们没有那条注册表映射），本次回 DEFAULT");
         return DEFAULT;
@@ -103,7 +104,7 @@ public interface IClientFluidTypeExtensions {
      */
     default void renderOverlay(class_310 mc, class_4587 poseStack) {
         throw new UnsupportedOperationException(
-                "CLIENT_EXTENSION_UNIMPLEMENTED: IClientFluidTypeExtensions#renderOverlay —— 上游走 Forge 注入的 "
+                HostCodes.CLIENT_EXTENSION_UNIMPLEMENTED + ": IClientFluidTypeExtensions#renderOverlay —— 上游走 Forge 注入的 "
                         + "ScreenEffectRenderer#renderFluid，本宿主没有这条渲染路径（getRenderOverlayTexture="
                         + getRenderOverlayTexture(mc) + "）");
     }

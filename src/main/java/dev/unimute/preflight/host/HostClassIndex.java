@@ -461,6 +461,31 @@ public final class HostClassIndex {
         }
     }
 
+    /**
+     * 制品的索引源在装载过程中消失（列出时还在，读的时候已经不在了）。
+     *
+     * <p>为什么独立一型：它是**环境故障**——磁盘、启动器或杀软在本次加载期间动过这个文件
+     * （健壮性场景 {@code interrupt-jar-vanish}：装载中删掉 create-fabric 的 jar）。结局仍是 exit 3
+     * （没有可造的计划），但标签必须说清是环境，不许贴成「加载器自身崩溃」——那句话把责任揽到我们身上，
+     * 玩家会去换加载器；也不许贴成制品缺陷（{@code MOD_ARCHIVE_UNREADABLE}），那会让玩家去重下好好的包。
+     */
+    public static final class ArtifactVanishedException extends IOException {
+
+        private static final long serialVersionUID = 1L;
+
+        private final String artifact;
+
+        ArtifactVanishedException(String artifact, Path path) {
+            super("制品在装载过程中消失: " + artifact + "（" + path + "）");
+            this.artifact = artifact;
+        }
+
+        /** 消失的那个制品名（给人读的那一行用它，而不是整条路径）。 */
+        public String artifact() {
+            return artifact;
+        }
+    }
+
     /** 宿主的 class 字节码无法解析：建索引中止，而不是跳过该 class。 */
     public static final class CorruptClassException extends RuntimeException {
 
@@ -579,7 +604,11 @@ public final class HostClassIndex {
             }
             Path jar = requirePath(source.path(), "source.path");
             if (!Files.isRegularFile(jar)) {
-                throw new IllegalArgumentException("索引源不是文件: " + source.label());
+                // 制品的索引源在装载过程中不见了：列出时还在、读的时候已经不在了（删掉 / 改名 / 被占用）。
+                // 这是**环境故障**，不是我们判错了，也不是模组的问题——所以用它自己的异常类型出去，
+                // 由调用方给一句「制品在装载过程中消失」并写明文件名。此前这里是
+                // IllegalArgumentException("索引源不是文件")，读者会以为我们把非制品塞进了索引。
+                throw new ArtifactVanishedException(source.label(), jar);
             }
             // 逐源独立读，成功才合并：读到一半挂掉的 jar 一个条目都不许留下。
             // 留在索引里的半份数据会让某个类的 super 链来自一个我们其实拒绝了的制品，

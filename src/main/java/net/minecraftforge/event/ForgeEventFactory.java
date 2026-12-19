@@ -1,5 +1,6 @@
 package net.minecraftforge.event;
 
+import dev.unimute.failure.HostCodes;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -418,7 +419,7 @@ public class ForgeEventFactory {
             return file;
         }
         throw new UnsupportedOperationException(
-                "PATCH_SURFACE_ABSENT: PlayerDataStorage 上既没有 getPlayerDataFolder()（Forge 补丁加的），"
+                HostCodes.PATCH_SURFACE_ABSENT + ": PlayerDataStorage 上既没有 getPlayerDataFolder()（Forge 补丁加的），"
                         + "也没有原版字段 field_144（playerDir），所以这条投递点拿不到存档目录。"
                         + "另一条重载 firePlayerLoadingEvent(Player, File, String) 不受影响。");
     }
@@ -689,7 +690,7 @@ public class ForgeEventFactory {
     public static <T extends ICapabilityProvider> CapabilityDispatcher gatherCapabilities(
             Class<? extends T> type, T provider, ICapabilityProvider parent) {
         throw new UnsupportedOperationException(
-                "CAPABILITIES_UNSUPPORTED: ForgeEventFactory#gatherCapabilities 需要 AttachCapabilitiesEvent 的派发点，"
+                HostCodes.CAPABILITIES_UNSUPPORTED + ": ForgeEventFactory#gatherCapabilities 需要 AttachCapabilitiesEvent 的派发点，"
                         + "我们的宿主还没有在实体/物品创建时投递它；"
                         + "此时返回 null 或空 CapabilityDispatcher 会让模组把「我们还没接」读成「这个对象没有能力」。"
                         + "待接口：宿主装配阶段把 AttachCapabilitiesEvent 挂到实体/物品的创建路径上。");
@@ -865,6 +866,10 @@ public class ForgeEventFactory {
             class_2170.class_5364 environment, class_7157 context) {
         RegisterCommandsEvent event = new RegisterCommandsEvent(dispatcher, environment, context);
         MinecraftForge.EVENT_BUS.post(event);
+        // Forge 自己那七个 /forge 子命令也挂在同一个分发器上——上游是在原版 Commands 的构造里 new 一次
+        // ForgeCommand；我们这边原版类不归我们改，所以把它放在同一条「命令正在注册」的钩子上：
+        // 模组在事件里注册，我们在事件之后注册，两边用的是同一个入口，不存在第二条注册路径。
+        new net.minecraftforge.server.command.ForgeCommand(dispatcher);
     }
 
     // ---------------------------------------------------------------- 实体尺寸 / 转化 / 传送

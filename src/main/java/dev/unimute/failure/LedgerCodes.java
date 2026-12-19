@@ -248,6 +248,11 @@ public final class LedgerCodes {
     public static final String INJECT_LOCALS_SIGNATURE_UNMATCHED = "INJECT_LOCALS_SIGNATURE_UNMATCHED";
     public static final String INJECT_LOCALS_EMPTY_FRAME = "INJECT_LOCALS_EMPTY_FRAME";
     public static final String INJECT_LOCALS_PRINT_ONLY = "INJECT_LOCALS_PRINT_ONLY";
+    /** 上游 {@code CAPTURE_FAILEXCEPTION} 的结局：本地捕获失败时上游会生成「一调就抛」的桩，
+     *  我们把失败留在变换期（注入不落地，而不是让玩家长到运行期才撞 InjectionError）。 */
+    public static final String INJECT_LOCALS_FAIL_EXCEPTION = "INJECT_LOCALS_FAIL_EXCEPTION";
+    /** 上游 {@code @ModifyValue} 这一类改写我们还没实现：这条注入不落地，但类与其余注入照常。 */
+    public static final String MODIFY_VALUE_UNIMPLEMENTED = "MODIFY_VALUE_UNIMPLEMENTED";
     public static final String HANDLER_NOT_STATIC = "HANDLER_NOT_STATIC";
     public static final String HANDLER_NOT_ACCESSIBLE = "HANDLER_NOT_ACCESSIBLE";
     public static final String INJECT_HANDLER_SHAPE_UNSUPPORTED = "INJECT_HANDLER_SHAPE_UNSUPPORTED";
@@ -281,6 +286,31 @@ public final class LedgerCodes {
     public static final String MERGE_STATIC_INIT_UNIMPLEMENTED = "MERGE_STATIC_INIT_UNIMPLEMENTED";
     public static final String MERGE_FINAL_FIELD_WRITE = "MERGE_FINAL_FIELD_WRITE";
     public static final String HOST_FIELD_FINAL_DROPPED = "HOST_FIELD_FINAL_DROPPED";
+
+    /**
+     * 我们把一个<b>字段</b>装配到了原版类上（Forge 补丁形态的字段：上游在原版类上补了这个槽）。
+     *
+     * <p>这是「我们做的一件事」，不是拒绝——所以进台账码这一族，不进拒绝码族。记账的用途只有一个：
+     * 字段与方法不一样，方法落地之后模组那次调用能解析；字段落地之后「模组能读到它」与「它一直是默认值」
+     * 在日志里长得一样，没有这一行就说不清补了哪个槽、它从表里哪一行来。
+     *
+     * <p>detail 必须点名 {@code 类#字段(描述符)} 与来源行（目标类 + donor 标签），
+     * 否则读日志的人只看到「某个类被补过」，与「什么都没记」等价。
+     */
+    public static final String PATCHED_FIELD_APPLIED = "PATCHED_FIELD_APPLIED";
+
+    /**
+     * 配对注入的**写侧**落不上，改为在上游原位置补写了那个字段。
+     *
+     * <p>这是**我们做的一件事**，不是一次放弃——与 {@link #HOST_FIELD_FINAL_DROPPED} 同族：
+     * 写侧注入点没匹配上（模组给的那张形状与我们看到的对不上），我们没有整条放弃，而是在上游原本的
+     * 写位置补了同一条赋值。落进台账是为了「玩家看到的那次写入到底是谁写的」可查，
+     * 而不是进拒绝桶——制品照常加载。
+     *
+     * <p>detail 必须点名三样：{@code mixin#字段}、触发回退时我们自己产出的拒码、以及补写的落点，
+     * 少一样就分不清「我们补上了」和「我们悄悄跳过了」。
+     */
+    public static final String PAIRED_WRITE_FALLBACK_APPLIED = "PAIRED_WRITE_FALLBACK_APPLIED";
     public static final String MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD = "MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD";
 
     /**
@@ -304,7 +334,14 @@ public final class LedgerCodes {
      */
     public static final String INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT = "INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT";
 
-    /** 全部台账码，顺序固定；{@link #all()} 与 {@link #tryOf(String)} 都读这一份。 */
+    /**
+     * 带 plugin 的 mixin 配置：应不应用由插件在运行期决定，静态判不了。
+     *
+     * <p>记「我们没看清」，不记成做了、也不记成没做。
+     */
+    public static final String MIXIN_PLUGIN_GATED_UNKNOWN = "MIXIN_PLUGIN_GATED_UNKNOWN";
+
+    /** 全部台账码，顺序固定；{@link #all()}、{@link #describe(String)} 与 {@link #isLedgerCode(String)} 都读这一份。 */
     private static final Map<String, String> DESCRIPTIONS = descriptions();
 
     private LedgerCodes() {}
@@ -314,11 +351,13 @@ public final class LedgerCodes {
         map.put(TARGET_MEMBER_AMBIGUOUS, "目标成员命中多条，无法判定落点");
         map.put(TARGET_MEMBER_UNRESOLVED, "目标成员在宿主里找不到");
         map.put(TARGET_MEMBER_NOT_INDEXED,
-                "本次输入里没有目标类的字节，判不了这个成员在不在：记我们没看清，不记到模组头上");
+                "本次输入里没有目标类的字节，判不了这个成员在不在：记加载器没看清，不记到模组头上");
         map.put(TARGET_OVERRIDE_AMBIGUOUS, "覆写归位命中多条父实现");
         map.put(TARGET_CLASS_ABSENT, "目标类不在宿主里");
-        map.put(TARGET_PROVIDED_BY_PLATFORM, "目标由平台提供，我们不注入");
+        map.put(TARGET_PROVIDED_BY_PLATFORM, "目标由平台提供，加载器不注入");
         map.put(SKIPPED_OPTIONAL_TARGET, "可选目标缺席，按上游语义跳过");
+        map.put(MIXIN_PLUGIN_GATED_UNKNOWN,
+                "该 mixin 的应用由配置 plugin 在运行期决定，静态判不了：记加载器没看清，不记成做了、也不记成没做");
         map.put(HANDLER_ABSENT, "处理器方法不存在");
         map.put(HANDLER_OWNER_UNAVAILABLE, "处理器 owner 类拿不到");
         map.put(OVERWRITE_TARGET_ALREADY_REPLACED, "同一落点已被另一条计划写过");
@@ -335,9 +374,9 @@ public final class LedgerCodes {
         map.put(INJECTION_EXPECT_COUNT_MISMATCH, "注解用 {@code expect} 断言的匹配处数对不上（上游 javadoc：「断言此处应当有几次匹配」）");
         map.put(CLIENT_RENDER_TYPE_PATCH_ABSENT, "Forge 补丁形态的静态成员没能追加到原版类上");
         map.put(DONOR_MEMBER_SHAPE_MISMATCH, "补丁成员在 donor 里同名但描述符不一致（命名空间未投影）");
-        map.put(MODINFO_UNIMPLEMENTED, "垫片的 IModInfo 面还有成员未实现：这是我们没读那一项，不是模组没写");
+        map.put(MODINFO_UNIMPLEMENTED, "垫片的 IModInfo 面还有成员未实现：这是加载器没读那一项，不是模组没写");
         map.put(MODINFO_DEPENDENCY_RANGE_UNREADABLE, "依赖的版本范围串读不懂（指向转换产物里那条范围，不是「没有限制」）");
-        map.put(UMIR_VERSION_UNSUPPORTED, "这份中间表示的版本我们不认识：不猜它属于哪一版，也不降级到最像的那份 schema");
+        map.put(UMIR_VERSION_UNSUPPORTED, "这份中间表示的版本加载器不认识：不猜它属于哪一版，也不降级到最像的那份 schema");
         map.put(ARG_SELECTOR_SHAPE_UNIMPLEMENTED, "实参族注解的选择器是合法形态（带量词或正则，{@code name*}、{@code /pattern/}），");
         map.put(ARG_SELECTOR_WITHOUT_DESCRIPTOR, "实参族注解的选择器是合法的不带描述符形态（{@code tick}、{@code <init>}、{@code Owne");
         map.put(ARG_AT_TARGET_SHAPE_UNIMPLEMENTED, "实参族注解的 {@code @At(target=…)} 是合法形态（带量词或正则，{@code name*}、{@co");
@@ -357,34 +396,34 @@ public final class LedgerCodes {
         map.put(GROUP_MAX_EXCEEDED, "{@code @Group} 允许组内至多落成 N 处，实际超出（上游同方法的 {@code total > max} ");
 
     // 台账码全表：上面两族逐条登记在这里，报表按码聚合时只认这一份。
-        map.put(UNREADABLE_CLASS, "混入类的字节我们读不动（ASM 解析失败），这个类里声明的注入一条都没被看见");
+        map.put(UNREADABLE_CLASS, "混入类的字节加载器读不动（ASM 解析失败），这个类里声明的注入一条都没被看见");
         map.put(MIXIN_ANNOTATION_MISSING, "类上没有 @Mixin，注入目标类无从确定，这个类里的声明全部放弃");
         map.put(MIXIN_TARGETS_MISSING, "@Mixin 既没写 value 也没写 targets，不知道要改哪个类");
-        map.put(UNMAPPED_ANNOTATION, "出现我们没有解析器的注入注解（类级/字段级/方法级），这条声明不生效");
+        map.put(UNMAPPED_ANNOTATION, "出现加载器没有解析器的注入注解（类级/字段级/方法级），这条声明不生效");
         map.put(SELECTOR_MISSING, "注入注解没写 method，不知道该注入哪个方法；不推断默认值");
-        map.put(SELECTOR_WITHOUT_DESCRIPTOR, "方法选择器只给了名字没给描述符（如 tick）：上游按名字匹配全部重载，我们的落点只有一维，这条不注入");
+        map.put(SELECTOR_WITHOUT_DESCRIPTOR, "方法选择器只给了名字没给描述符（如 tick）：上游按名字匹配全部重载，加载器的落点只有一维，这条不注入");
         map.put(SELECTOR_MALFORMED, "方法选择器的括号写法不合法（如 tick( 或 tick()），读不成名字加描述符");
         map.put(AT_MISSING, "注入注解没写 @At，变换层同样不替它猜 HEAD");
-        map.put(AT_KIND_UNKNOWN, "@At 的值既不在注入点词表里也不像类名：多半是模组在自己的 Mixin 插件里注册的注入点，我们不执行模组插件，拿不到它的语义");
-        map.put(AT_CUSTOM_INJECTION_POINT_UNSUPPORTED, "@At 直接写了自定义注入点的全限定类名：我们不实例化模组的注入点实现，这条不注入");
-        map.put(AT_SLICE_SELECTION_UNSUPPORTED, "@At(slice=名字) 要在多条 @Slice 里按 id 挑一条，我们只承载单条，挑不中就不注入");
-        map.put(SLICE_ARRAY_UNSUPPORTED, "注解上的 slice 写成了数组，我们只承载一条，分不清该按哪一段范围搜索");
+        map.put(AT_KIND_UNKNOWN, "@At 的值既不在注入点词表里也不像类名：多半是模组在自己的 Mixin 插件里注册的注入点，加载器不执行模组插件，拿不到它的语义");
+        map.put(AT_CUSTOM_INJECTION_POINT_UNSUPPORTED, "@At 直接写了自定义注入点的全限定类名：加载器不实例化模组的注入点实现，这条不注入");
+        map.put(AT_SLICE_SELECTION_UNSUPPORTED, "@At(slice=名字) 要在多条 @Slice 里按 id 挑一条，加载器只承载单条，挑不中就不注入");
+        map.put(SLICE_ARRAY_UNSUPPORTED, "注解上的 slice 写成了数组，加载器只承载一条，分不清该按哪一段范围搜索");
         map.put(AT_KIND_UNSUPPORTED, "@At 的种类是已知的，但这条注解不接受它：拒绝，而不是挪到另一个注入点乱改");
         map.put(AT_TARGET_MISSING, "@At 的种类需要 target（要匹配的调用或字段），但没给");
         map.put(AT_TARGET_MALFORMED, "@At 的 target 不是 L<owner>;<name><descriptor> 形态，读不出要匹配哪条指令");
         map.put(AT_TARGET_UNEXPECTED, "@At 的种类不需要 target，却给了：两条来源互相矛盾，拒绝而不是替模组挑一条");
-        map.put(AT_ELEMENT_UNSUPPORTED, "@At 上出现我们没解释的元素（shift / by / args / slice），这个注入点不按原样执行");
-        map.put(ELEMENT_UNSUPPORTED, "注解上出现我们没解释的元素（例如 require 之外的某个写法、ModifyVariable 的 index），这条声明放弃");
+        map.put(AT_ELEMENT_UNSUPPORTED, "@At 上出现加载器没解释的元素（shift / by / args / slice），这个注入点不按原样执行");
+        map.put(ELEMENT_UNSUPPORTED, "注解上出现加载器没解释的元素（例如 require 之外的某个写法、ModifyVariable 的 index），这条声明放弃");
         map.put(ACCESSOR_FIELD_MISSING, "@Accessor 既没写字段名，方法名也推不出目标字段");
         map.put(ACCESSOR_SHAPE_UNSUPPORTED, "@Accessor 的方法形状既不是 getter 也不是 setter");
         map.put(AT_CONSTANT_DISCRIMINATOR_MISSING, "@At(“CONSTANT”) 的 args 里一个常量判别式都没写，不知道要匹配哪个常量（上游此处硬失败）");
-        map.put(CONSTANT_DISCRIMINATOR_CONFLICT, "@Constant 同时写了多个判别式，上游对此是硬失败，我们也拒绝");
+        map.put(CONSTANT_DISCRIMINATOR_CONFLICT, "@Constant 同时写了多个判别式，上游对此是硬失败，加载器也拒绝");
         map.put(CONSTANT_ZERO_CONDITION_UNSUPPORTED, "@Constant(expandZeroConditions) 要求把隐式零比较当常量改写，这一版没实现");
         map.put(INVOKER_TARGET_NAME_MISSING, "@Invoker 既没写目标名，方法名也推不出目标名");
-        map.put(GROUP_CONSTRAINT_INVALID, "@Group 的 min/max 写了 0 或其它负值：上游只把 -1 当没声明、其余直接抛，我们在解析期就拒绝");
-        map.put(SLICE_ELEMENT_UNSUPPORTED, "@Slice 上出现我们没解释的元素，这段范围按原样给不出来");
-        map.put(TARGET_CLASS_NOT_IN_VERSION, "类名翻译之后确认：索引完整，而这个类在 1.20.1 里确实不存在——归模组写错，不是我们没看见");
-        map.put(TARGET_CLASS_NOT_INDEXED, "目标类的命名空间我方索引没覆盖，判不了它到底存不存在：记我们没看清，不记到模组头上");
+        map.put(GROUP_CONSTRAINT_INVALID, "@Group 的 min/max 写了 0 或其它负值：上游只把 -1 当没声明、其余直接抛，加载器在解析期就拒绝");
+        map.put(SLICE_ELEMENT_UNSUPPORTED, "@Slice 上出现加载器没解释的元素，这段范围按原样给不出来");
+        map.put(TARGET_CLASS_NOT_IN_VERSION, "类名翻译之后确认：索引完整，而这个类在 1.20.1 里确实不存在——归模组写错，不是加载器没看见");
+        map.put(TARGET_CLASS_NOT_INDEXED, "目标类的命名空间加载器侧索引没覆盖，判不了它到底存不存在：记加载器没看清，不记到模组头上");
         map.put(TARGET_METHOD_ABSENT, "宿主类存在，但没有这个成员：名字与描述符逐字段核对都不命中");
         // 实参族：一张注解为什么没有被翻成一条可执行的 ArgPlan（单条计划不落地，制品照常加载）。
         map.put(ARG_INDEX_NEGATIVE, "@ModifyArg.index 小于 -1：上游没有这个语义，注解原值就是证据");
@@ -397,21 +436,21 @@ public final class LedgerCodes {
         map.put(VARIABLE_PRINT_UNSUPPORTED, "@ModifyVariable.print=true 是只打印局部变量表的调试模式，这一版不产生注入");
         map.put(VARIABLE_ORDINAL_NEGATIVE, "@ModifyVariable.ordinal 小于 -1：上游没有这个语义");
         map.put(VARIABLE_INDEX_NEGATIVE, "@ModifyVariable.index 小于 -1：上游没有这个语义");
-        map.put(VARIABLE_ORDINAL_WITHOUT_LVT, "目标方法没有局部变量表，按序号捕获局部变量这一版判不了（我方缺口）");
+        map.put(VARIABLE_ORDINAL_WITHOUT_LVT, "目标方法没有局部变量表，按序号捕获局部变量这一版判不了（加载器侧缺口）");
         map.put(VARIABLE_ORDINAL_NOT_FOUND, "目标方法的局部变量表里没有第 ordinal 个同类型变量");
-        map.put(VARIABLE_INDEX_WITHOUT_LVT, "目标方法没有局部变量表，非形参槽位的 index 无法核对类型（我方缺口）");
+        map.put(VARIABLE_INDEX_WITHOUT_LVT, "目标方法没有局部变量表，非形参槽位的 index 无法核对类型（加载器侧缺口）");
         map.put(VARIABLE_INDEX_NOT_FOUND, "目标方法的局部变量表在给定槽位没有条目");
         map.put(VARIABLE_INDEX_TYPE_MISMATCH, "给定槽位的变量类型与处理器捕获类型不一致");
         map.put(VARIABLE_INDEX_THIS, "非静态方法上的 index=0 是 this，不是可捕获的局部变量");
-        map.put(VARIABLE_NAME_WITHOUT_LVT, "目标方法没有局部变量表，按名字捕获这一版判不了（我方缺口）");
+        map.put(VARIABLE_NAME_WITHOUT_LVT, "目标方法没有局部变量表，按名字捕获这一版判不了（加载器侧缺口）");
         map.put(VARIABLE_NAME_NOT_FOUND, "局部变量表里没有名字命中且类型一致的变量");
         map.put(VARIABLE_NAME_AMBIGUOUS, "名字命中多个同类型变量，无法替模组挑一个");
         map.put(VARIABLE_IMPLICIT_AMBIGUOUS, "没有判别器时同类型局部变量不唯一，无法替模组挑一个");
-        map.put(VARIABLE_IMPLICIT_WITHOUT_LVT, "没有判别器且目标方法没有局部变量表，无法证明捕获哪个变量（我方缺口）");
+        map.put(VARIABLE_IMPLICIT_WITHOUT_LVT, "没有判别器且目标方法没有局部变量表，无法证明捕获哪个变量（加载器侧缺口）");
         map.put(VARIABLE_IMPLICIT_NOT_FOUND, "没有判别器且目标方法里没有同类型变量");
         map.put(VARIABLE_OUT_OF_SCOPE, "选中的局部变量在某个注入点已经离开作用域");
         map.put(AT_CONSTANT_DISCRIMINATOR_CONFLICT, "@At(\"CONSTANT\") 的 args 同时写了多个判别式，上游 validateDiscriminator 是硬失败");
-        map.put(AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED, "args 里的 expandZeroConditions 要求把隐式零比较当常量，本层只认显式常量指令（我方缺口）");
+        map.put(AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED, "args 里的 expandZeroConditions 要求把隐式零比较当常量，本层只认显式常量指令（加载器侧缺口）");
         map.put(POINT_REQUIRE_UNMET, "注入点匹配数不足注解要求的 require");
         map.put(POINT_EXPECT_MISMATCH, "注入点匹配数与注解断言的 expect 不符");
         map.put(POINT_UNMATCHED, "注入点查询在方法里一条指令都没匹配到");
@@ -424,55 +463,59 @@ public final class LedgerCodes {
         map.put(KIND_UNSUPPORTED, "计划种类不归这个变换器管（例如把 @Redirect 的计划交给 @Inject 变换器）");
         map.put(AT_TARGET_ABSENT_IN_METHOD, "目标方法里没有匹配的指令（没有这个调用、没有 return，或方法体是空的）");
         map.put(SLICE_ENDPOINT_UNMATCHED, "@Slice 的某个端点在目标方法里一处都没匹配上，这段范围给不出来");
-        map.put(INJECT_HEAD_IN_CONSTRUCTOR_UNSUPPORTED, "@Inject(HEAD) 打在构造器上：上游要额外处理 super 调用之前那一小段窗口，我们没实现");
-        map.put(SLICE_ENDPOINT_NOT_UNIQUE, "同一个 @Slice 端点在方法里匹配到多处候选，上游取第一条，我们不猜：选哪一条没有依据就拒绝");
+        map.put(INJECT_HEAD_IN_CONSTRUCTOR_UNSUPPORTED, "@Inject(HEAD) 打在构造器上：上游要额外处理 super 调用之前那一小段窗口，加载器没实现");
+        map.put(SLICE_ENDPOINT_NOT_UNIQUE, "同一个 @Slice 端点在方法里匹配到多处候选，上游取第一条，加载器不猜：选哪一条没有依据就拒绝");
         map.put(SLICE_REVERSED, "@Slice 的 from 落在 to 之后，这段范围在方法里不成立");
-        map.put(INJECT_OUTPUT_BYTECODE_INVALID, "我们的改写让字节通不过校验器（栈不平衡、执行会落到方法尾外），这条注入被丢弃，类保持原样");
+        map.put(INJECT_OUTPUT_BYTECODE_INVALID, "加载器的改写让字节通不过校验器（栈不平衡、执行会落到方法尾外），这条注入被丢弃，类保持原样");
         map.put(INJECT_INPUT_BYTECODE_INVALID, "目标类的原始字节本身就通不过校验器：这条注入不做，类保持原样——"
-                + "要改的是制品自己的字节，不是我们的改写");
+                + "要改的是制品自己的字节，不是加载器的改写");
         map.put(INJECT_HANDLER_PARAMETERS_MISMATCH, "@Inject 处理器的形参与注解声明的形状对不上（cancellable、locals、capture 三个维度）");
         map.put(INJECT_CAPTURE_SLOT_REWRITTEN, "capture 声明要抓的局部变量槽在改写过程中被重写了，抓到的不是原作者要的那个值");
         map.put(INJECT_LOCALS_WITHOUT_LVT, "注解要按名字抓局部变量，而目标类没有 LocalVariableTable：名字与槽位对不上");
         map.put(INJECT_LOCALS_SIGNATURE_UNMATCHED, "按名字找到的局部变量在那一处活跃区间里的类型，与注解声明的不一致");
         map.put(INJECT_LOCALS_EMPTY_FRAME, "注入点的栈映射帧里没有可用的局部变量表，locals 的槽位索引无从解析");
+        map.put(MODIFY_VALUE_UNIMPLEMENTED, "@ModifyValue 这一族改写还没实现：这条注入不落地，类与同一类的其余注入照常");
+        map.put(INJECT_LOCALS_FAIL_EXCEPTION, "locals 捕获失败且注解声明的是 CAPTURE_FAILEXCEPTION：上游会生成一调用就抛的桩，加载器在变换期就停这一条注入（类本身保持原样，其余注入照常落地）");
         map.put(INJECT_LOCALS_PRINT_ONLY, "注解要求按 locals 抓变量，而这一版只把读到的结果打印出来、没有真的按它改写字节");
         map.put(HANDLER_NOT_STATIC, "处理器方法必须是 static，而它不是：调用点生成出来会缺少接收者");
         map.put(HANDLER_NOT_ACCESSIBLE, "处理器方法不可从落点访问（private 且不在同一个混入类里，或所在类不公开）");
         map.put(INJECT_HANDLER_SHAPE_UNSUPPORTED, "处理器方法的返回值或参数形状不是这条注解接受的那一种");
         map.put(FRAME_HIERARCHY_UNRESOLVED, "栈映射帧里的类型层级解析不了（类表缺这个类型的父链），判不了两帧是否兼容");
-        map.put(CANCELLABLE_RETURN_VALUE_UNSUPPORTED, "cancellable 注入要给 CallbackInfoReturnable 设返回值，而目标方法的返回类型我们这一版装不下");
+        map.put(CANCELLABLE_RETURN_VALUE_UNSUPPORTED, "cancellable 注入要给 CallbackInfoReturnable 设返回值，而目标方法的返回类型加载器这一版装不下");
         map.put(REDIRECT_AT_KIND_UNSUPPORTED, "@Redirect 的注入点种类不在它接受的范围内（只接受调用与字段访问这几类）");
         map.put(INSTANCE_HANDLER_IN_STATIC_TARGET, "目标方法是 static 而处理器是实例方法（或反过来），调用点生成不出来");
         map.put(CONSTANT_HANDLER_SHAPE_UNSUPPORTED, "@ModifyConstant 处理器的参数形状与目标常量的类型不符");
         map.put(CONSTANT_HANDLER_CAPTURE_MISMATCH, "@ModifyConstant 的 capture 声明与实际捕获到的局部变量对不上");
-        map.put(CONSTANT_INSTANCEOF_HANDLER_UNSUPPORTED, "expandZeroConditions 下把 INSTANCEOF 当零比较改写的形态我们没实现");
-        map.put(CONSTANT_POINT_UNSUPPORTED, "@ModifyConstant 的注入点种类与判别式组合我们没实现，这条常量改写没做");
-        map.put(REDIRECT_INIT_UNSUPPORTED, "@Redirect 指向构造器调用：重定向要处理尚未初始化的对象，我们没实现");
+        map.put(CONSTANT_INSTANCEOF_HANDLER_UNSUPPORTED, "expandZeroConditions 下把 INSTANCEOF 当零比较改写的形态加载器没实现");
+        map.put(CONSTANT_POINT_UNSUPPORTED, "@ModifyConstant 的注入点种类与判别式组合加载器没实现，这条常量改写没做");
+        map.put(REDIRECT_INIT_UNSUPPORTED, "@Redirect 指向构造器调用：重定向要处理尚未初始化的对象，加载器没实现");
         map.put(REDIRECT_HANDLER_DESCRIPTOR_MISMATCH, "@Redirect 处理器的描述符与被重定向的调用或字段访问不符");
-        map.put(HANDLER_COERCION_UNSUPPORTED, "处理器返回类型与落点类型之间需要一次装箱或拓宽，这次转换我们没实现");
+        map.put(HANDLER_COERCION_UNSUPPORTED, "处理器返回类型与落点类型之间需要一次装箱或拓宽，这次转换加载器没实现");
         map.put(REDIRECT_REQUIRE_UNMET, "@Redirect 声明 require=N，实际落到的处数不足 N");
-        map.put(REDIRECT_EXPECT_MISMATCH, "@Redirect 声明 expect=N，实际处数对不上：作者写注解时看到的世界与我们看到的不一样");
+        map.put(REDIRECT_EXPECT_MISMATCH, "@Redirect 声明 expect=N，实际处数对不上：作者写注解时看到的世界与加载器看到的不一样");
         map.put(REDIRECT_HANDLER_CAPTURE_MISMATCH, "@Redirect 的 capture 声明与实际捕获到的局部变量对不上");
         map.put(ARG_POINT_UNMATCHED, "@ModifyArg 一族的 @At 在目标方法里一处都没匹配上，这个参数没有被改写");
         map.put(ARG_HANDLER_NOT_STATIC, "@ModifyArg 一族的处理器必须是 static，而它不是");
-        map.put(ARG_INSTANCE_HANDLER_UNIMPLEMENTED, "@ModifyArg 一族的实例处理器（要带 this 的写法）我们没实现");
+        map.put(ARG_INSTANCE_HANDLER_UNIMPLEMENTED, "@ModifyArg 一族的实例处理器（要带 this 的写法）加载器没实现");
         map.put(ARG_HANDLER_DESCRIPTOR_MISMATCH, "@ModifyArg 处理器的描述符与目标参数的类型不符");
         map.put(MERGE_CLASS_TABLE_UNREADABLE, "合入 @Shadow 时要查的类表读不动，判不了成员在不在");
         map.put(OVERWRITE_HANDLER_SIGNATURE_MISMATCH, "@Overwrite 处理器的签名与被覆盖的方法不一致（上游要求逐字一致）");
         map.put(OVERWRITE_SHADOW_MEMBER_ABSENT, "@Overwrite 的方法体里引用的 @Shadow 成员在目标类里不存在");
-        map.put(OVERWRITE_SUPER_CALL_UNSUPPORTED, "@Overwrite 的方法体里调了父类的同名方法（super.xxx），那种调用我们还原不出来");
+        map.put(OVERWRITE_SUPER_CALL_UNSUPPORTED, "@Overwrite 的方法体里调了父类的同名方法（super.xxx），那种调用加载器还原不出来");
         map.put(MERGE_MIXIN_UNREADABLE, "混入类字节读不动，@Shadow 成员一条都合不进去");
         map.put(MERGE_SHADOW_MEMBER_ABSENT, "混入类声明的 @Shadow 成员在目标类与它的父类型里都不存在");
         map.put(MERGE_MEMBER_ABSENT, "混入类自己的方法或字段要合进目标类时找不到落点");
-        map.put(OUTPUT_MEMBER_NAME_ILLEGAL, "改写后写进宿主的成员名不是合法 JVM 名（含 ( ) ; [ / . < > 或空白），一进 defineClass 就是 ClassFormatError：是我们拼错了名字");
+        map.put(OUTPUT_MEMBER_NAME_ILLEGAL, "改写后写进宿主的成员名不是合法 JVM 名（含 ( ) ; [ / . < > 或空白），一进 defineClass 就是 ClassFormatError：是加载器拼错了名字");
         map.put(MERGE_SELF_TYPE_REFERENCE, "混入成员里出现了指向混入类自身类型的引用，合入之后那个类型在运行期不存在");
-        map.put(MERGE_STATIC_INIT_UNIMPLEMENTED, "混入类的静态初始化体用了局部变量槽，接进宿主 <clinit> 会与宿主那一段互相踩槽：这一档我们没实现");
-        map.put(MERGE_FINAL_FIELD_WRITE, "处理器要写宿主的 static final 字段，而 JVMS 只允许在该字段声明类自己的 <clinit> 里写：是我们把这条写搬到了普通方法里");
+        map.put(MERGE_STATIC_INIT_UNIMPLEMENTED, "混入类的静态初始化体用了局部变量槽，接进宿主 <clinit> 会与宿主那一段互相踩槽：这一档加载器没实现");
+        map.put(MERGE_FINAL_FIELD_WRITE, "处理器要写宿主的 static final 字段，而 JVMS 只允许在该字段声明类自己的 <clinit> 里写：是加载器把这条写搬到了普通方法里");
         map.put(HOST_FIELD_FINAL_DROPPED, "按上游语义认下了模组的 @Shadow @Mutable：摎掉了宿主那条原版字段的 final（只动访问标志，不动字段值与方法体）");
+        map.put(PATCHED_FIELD_APPLIED, "把一个字段装配到原版类上（Forge 补丁形态）：detail 点名 类#字段(描述符) 与来源行，说明这个槽是谁、从哪一行来的");
+        map.put(PAIRED_WRITE_FALLBACK_APPLIED, "配对注入的写侧没落上，改在上游原位置补写了那个字段：写入照旧发生，但补的这一处要按台账里的 mixin#字段 与落点复核");
         map.put(MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD, "要合入的实例成员落在 static 方法或字段的位置上，形状对不上");
         map.put(MERGE_FOREIGN_TYPE_INACCESSIBLE, "被合入宿主方法体的字节引用了模组侧宿主访问不到的类型（静态状态 / 接口与注解 / 实例外泄 / 跨类私有成员 / 命名空间未对齐五档之一），合入后第一次用到就会失败");
 
-        map.put(INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT, "校验器拿到的类表里没有这条引用指向的类型：我们没把类型交进去，不是字节被写坏了");
+        map.put(INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT, "校验器拿到的类表里没有这条引用指向的类型：加载器没把类型交进去，不是字节被写坏了");
         return Map.copyOf(map);
     }
 
@@ -484,6 +527,16 @@ public final class LedgerCodes {
      */
     public static boolean isLedgerCode(String code) {
         return code != null && DESCRIPTIONS.containsKey(code);
+    }
+
+    /**
+     * 全部台账码，按名字升序。
+     *
+     * <p>顺序固定是为了让导出物（{@code docs/refusal-codes.json}）与统计逐字节可比：
+     * 同一份登记两次导出必须相同，否则「产物与生成结果逐字节相等」那条判据每天都会误报。
+     */
+    public static java.util.List<String> all() {
+        return java.util.List.copyOf(new java.util.TreeSet<>(DESCRIPTIONS.keySet()));
     }
 
     /** 该码的一句人话说明；未知码返回空（不猜）。 */

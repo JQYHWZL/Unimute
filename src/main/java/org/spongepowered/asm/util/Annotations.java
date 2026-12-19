@@ -69,7 +69,7 @@ public final class Annotations {
         return get(classNode.invisibleAnnotations, Type.getDescriptor(annotationClass));
     }
 
-    private static AnnotationNode get(List<AnnotationNode> annotations, String descriptor) {
+    public static AnnotationNode get(List<AnnotationNode> annotations, String descriptor) {
         if (annotations == null) {
             return null;
         }

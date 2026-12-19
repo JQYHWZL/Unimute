@@ -39,6 +39,9 @@ final class ModsTomlScan {
     private static final String DEPENDENCIES_PREFIX = "dependencies.";
     private static final String DEFAULT_LOADER = "javafml";
 
+    /** Forge 的 lowcode 语言提供者：没有代码入口是正常形态，不记缺口、不判入口点缺失。 */
+    private static final String LOWCODE_LOADER = "lowcodefml";
+
     /**
      * 顶层平台级/展示性键：取值只影响展示或 Forge 自身的版本匹配，不来自模组行为，UMIR v1 没有等价字段。
      *
@@ -114,7 +117,7 @@ final class ModsTomlScan {
     private static final Map<String, String> IGNORED_ARRAY_KEYS = Map.of(
             "provides",
             "它声明本制品还提供别的模组标识（Forge 的依赖解析会把 provides 当成那个模组存在）；"
-                    + "我们的宿主按 [[mods]].modId 建身份索引、不做别名解析，因此这条别名不改变本宿主的加载判定，"
+                    + "加载器的宿主按 [[mods]].modId 建身份索引、不做别名解析，因此这条别名不改变本加载器的加载判定，"
                     + "UMIR v1 也没有身份别名字段可承载");
 
     /**
@@ -127,8 +130,8 @@ final class ModsTomlScan {
      */
     static final String ACCESS_TRANSFORMERS_REASON =
             "Access Transformer 是字节码级访问拓宽：它改写目标成员的可见性，让模组能访问原本被访问控制挡住的目标；"
-                    + "我们的宿主还没有 AT 执行器（与 Access Widener 同一类缺口），不承载它就无法忠实执行——"
-                    + "这是我们的能力缺口，不是制品的缺陷";
+                    + "加载器的宿主还没有 AT 执行器（与 Access Widener 同一类缺口），不承载它就无法忠实执行——"
+                    + "这是加载器的能力缺口，不是制品的缺陷";
 
     /** {@code [modproperties.<modid>]}：模组私有数据，加载器不读它做任何判定。 */
     private static final String MODPROPERTIES_REASON =
@@ -146,7 +149,7 @@ final class ModsTomlScan {
             Map.of("mods", Set.of("modId", "version"), "mixins", Set.of("config"));
 
     private static final Map<String, String> REQUIRED_REASONS = Map.of(
-            "modId", "模组标识是 IR 身份的一半，缺失即无法确定我们加载的是谁",
+            "modId", "模组标识是 IR 身份的一半，缺失即无法确定加载器装的是谁",
             "version", "模组版本是 IR 身份的另一半，缺失即无法审计加载了哪个版本",
             "config", "没有 config 就不知道这块 [[mixins]] 指向哪份 Mixin 配置");
 
@@ -369,7 +372,7 @@ final class ModsTomlScan {
         private String accessTransformerReason() {
             StringBuilder reason = new StringBuilder(ACCESS_TRANSFORMERS_REASON);
             if (!accessTransformerUndecoded.isEmpty()) {
-                reason.append("；块内这些内容我们没解码，原文照录：")
+                reason.append("；块内这些内容加载器没解码，原文照录：")
                         .append(String.join(" | ", accessTransformerUndecoded));
             }
             return reason.toString();
@@ -461,12 +464,17 @@ final class ModsTomlScan {
             // 于是 Forge 侧的目标版本闸门从上线起就没读到过顶层 loaderVersion，只靠依赖行猜版本线。
             scalars.put(key, value);
             if ("modLoader".equals(key)) {
+                // lowcodefml 是 Forge 的 lowcode 语言提供者：这类制品按定义没有代码入口，
+                // 「0 个 @Mod 类」是正常形态。把它记成能力缺口会让一件正常制品整件被拒——误杀比缺口贵。
+                if (LOWCODE_LOADER.equals(value)) {
+                    return;
+                }
                 if (!DEFAULT_LOADER.equals(value)) {
                     unmapped.add(new UmIr.UnmappedDeclaration(
                             "modLoader=" + value,
                             pointer,
                             "语言加载器 " + value + "（例如 klf 是 Kotlin Forge 加载器的标识）的模组入口由该加载器"
-                                    + "自己决定，不是 @Mod 类，我们的入口点映射只实现了 javafml——这是我们的能力缺口，"
+                                    + "自己决定，不是 @Mod 类，加载器的入口点映射只实现了 javafml——这是加载器的能力缺口，"
                                     + "不是制品的缺陷，不做推断"));
                 }
                 return;

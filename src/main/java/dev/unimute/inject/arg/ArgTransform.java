@@ -92,8 +92,8 @@ public final class ArgTransform {
         if (!handler.isStatic() && !handler.owner().equals(plan.targetClass().replace('.', '/'))) {
             return rejected(plan, TransformRejectionCode.ARG_INSTANCE_HANDLER_UNIMPLEMENTED,
                     "处理器 " + handler.name() + handler.descriptor() + " 是实例方法：上游靠 MixinMerge 把混合类实例"
-                            + "（this）压进调用，我们没有这一层，因此这条声明不落地。"
-                            + "这是我们没实现的能力，不是模组写错了注解——它按上游写法写是对的");
+                            + "（this）压进调用，加载器没有这一层，因此这条声明不落地。"
+                            + "这是加载器没实现的能力，不是模组写错了注解——它按上游写法写是对的");
         }
         MethodFacts facts;
         try {
@@ -221,7 +221,7 @@ public final class ArgTransform {
                     Optional.of(refuse(plan, TransformRejectionCode.KIND_UNSUPPORTED,
                             "@ModifyArgs 要改写一次调用的整组实参（处理器收 "
                                     + "org.spongepowered.asm.mixin.injection.invoke.arg.Args 载体），"
-                                    + "本变换只承载改单个实参；缺的是我们的能力，不是模组写错")));
+                                    + "本变换只承载改单个实参；缺的是加载器的能力，不是模组写错")));
         }
         if (!instruction.isMethodCall()) {
             return fail(plan, "@ModifyArg 的注入点必须是方法调用，而第 " + point.instructionIndex()

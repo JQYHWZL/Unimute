@@ -1,5 +1,6 @@
 package net.minecraftforge.client.extensions;
 
+import dev.unimute.failure.HostCodes;
 import java.util.Locale;
 import net.minecraft.class_437;
 
@@ -35,7 +36,7 @@ public interface IForgeMinecraft {
 
     private static UnsupportedOperationException unimplemented(String member) {
         return new UnsupportedOperationException(
-                "CLIENT_EXTENSION_UNIMPLEMENTED: IForgeMinecraft#" + member
+                HostCodes.CLIENT_EXTENSION_UNIMPLEMENTED + ": IForgeMinecraft#" + member
                         + " —— 见本接口的类注释（缺 ForgeHooksClient 的 GUI 层栈 / LanguageManager#getJavaLocale）");
     }
 }

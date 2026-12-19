@@ -76,13 +76,13 @@ public final class ModVersionView implements IModInfo.ModVersion {
     @Override
     public IModInfo.Ordering getOrdering() {
         throw new UnsupportedOperationException(UNIMPLEMENTED + "getOrdering: 转换产物不带 order 键，"
-                + "返回 NONE 会被读成「作者没指定顺序」——那是真值，不是我们没读");
+                + "返回 NONE 会被读成「作者没指定顺序」——那是真值，不是加载器没读");
     }
 
     @Override
     public IModInfo.DependencySide getSide() {
         throw new UnsupportedOperationException(UNIMPLEMENTED + "getSide: 转换产物不带 side 键，"
-                + "返回 BOTH 会被读成「作者要求两侧都装」——那是真值，不是我们没读");
+                + "返回 BOTH 会被读成「作者要求两侧都装」——那是真值，不是加载器没读");
     }
 
     @Override

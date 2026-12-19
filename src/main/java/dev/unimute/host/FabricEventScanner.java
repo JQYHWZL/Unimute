@@ -143,7 +143,7 @@ final class FabricEventScanner {
                         EventRule.EVENT_TYPE.field(),
                         holder + "." + name,
                         "这个事件常量不在能力白名单里（认得容器 " + holder + "，但这个常量没登记）："
-                                + "我们没承载它，不是模组写错",
+                                + "加载器没承载它，不是模组写错",
                         sourceRef(),
                         UnmappedEventSubscription.DEFAULT_CODE));
                 pending = null;
@@ -182,7 +182,7 @@ final class FabricEventScanner {
                     EventRule.CALLBACK.field(),
                     "register(" + descriptor + ")",
                     "监听器是匿名类实例或运行期取值，字节码里没有可静态命名的目标（lambda 的方法引用才有 impl Handle），"
-                            + "所以这一条我们没登记——适配面不全，是我方债",
+                            + "所以这一条加载器没登记——适配面不全，是加载器侧缺口",
                     sourceRef(),
                     UnmappedEventSubscription.DEFAULT_CODE));
         }

@@ -14,7 +14,7 @@ import net.minecraftforge.common.data.ExistingFileHelper;
  */
 public abstract class ItemModelProvider extends ModelProvider<ItemModelBuilder> {
 
-    protected ItemModelProvider(class_7784 output, String modid, ExistingFileHelper existingFileHelper) {
+    public ItemModelProvider(class_7784 output, String modid, ExistingFileHelper existingFileHelper) {
         super(output, modid, ITEM_FOLDER, location -> new ItemModelBuilder(location, existingFileHelper),
                 existingFileHelper);
     }

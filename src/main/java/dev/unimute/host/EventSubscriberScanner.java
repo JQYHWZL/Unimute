@@ -52,17 +52,61 @@ final class EventSubscriberScanner {
     }
 
     /**
+     * 一个被 {@code @Mod.EventBusSubscriber} 标注的类，**连同它声明的两个维度**。
+     *
+     * <p>为什么必须把注解里的值读出来，而不是只记类名：
+     * <ul>
+     *   <li>{@code value = {Dist.CLIENT}} / {@code {Dist.DEDICATED_SERVER}} 决定这条订阅在哪个侧生效。
+     *       我们拉起的是客户端，服务端专属的订阅者**不该**注册（注册了它会在客户端收到事件，
+     *       而上游此时不会调它——那是凭空的副作用）；</li>
+     *   <li>{@code bus = Bus.MOD} 决定它挂在模组生命周期总线上（{@code FMLCommonSetupEvent} 那一类），
+     *       默认的 {@code Bus.FORGE} 才收游戏事件。</li>
+     * </ul>
+     * 只记类名，这两条就只能靠「猜」，而猜错的两个方向都坏：注册错侧会多出副作用，
+     * 挂错总线会让订阅永远收不到。
+     *
+     * @param internalName 类内部名（斜杠形态）
+     * @param dists        {@code value()} 里列出的侧（枚举名，如 {@code CLIENT}）；空表示两侧都算
+     * @param buses        {@code bus()} 里列出的总线（枚举名，如 {@code MOD} / {@code FORGE}）；空表示默认 FORGE
+     */
+    record SubscriberClass(String internalName, List<String> dists, List<String> buses) {
+
+        /** 默认总线（上游 {@code Mod.EventBusSubscriber#bus} 的缺省值是 {@code Bus.FORGE}）。 */
+        static final String DEFAULT_BUS = "FORGE";
+
+        SubscriberClass {
+            if (internalName == null || internalName.isBlank()) {
+                throw new IllegalArgumentException("订阅者类名不能为空");
+            }
+            dists = List.copyOf(dists);
+            buses = List.copyOf(buses);
+        }
+
+        /** 这条订阅挂在哪条总线上；注解没写时是 {@link #DEFAULT_BUS}。 */
+        String bus() {
+            return buses.isEmpty() ? DEFAULT_BUS : buses.get(0);
+        }
+    }
+
+    /**
      * 一次扫描的结论。
      *
-     * @param subscriberClasses 被 {@code @Mod.EventBusSubscriber} 标注的类（内部名，升序）
-     * @param callbacks         这些类里被 {@code @SubscribeEvent} 标注的方法（按类名+方法名升序）
-     * @param scannedClasses    读过的类数；0 表示没有类字节可读
+     * @param subscribers    被 {@code @Mod.EventBusSubscriber} 标注的类（内部名升序）与它们声明的侧/总线
+     * @param callbacks      这些类里被 {@code @SubscribeEvent} 标注的方法（按类名+方法名升序）
+     * @param scannedClasses 读过的类数；0 表示没有类字节可读
      */
-    record Scan(List<String> subscriberClasses, List<Callback> callbacks, int scannedClasses) {
+    record Scan(List<SubscriberClass> subscribers, List<Callback> callbacks, int scannedClasses) {
 
         Scan {
-            subscriberClasses = List.copyOf(subscriberClasses);
+            subscribers = List.copyOf(subscribers);
             callbacks = List.copyOf(callbacks);
+        }
+
+        /** 只认类名的读者（报告与自证行）：内部名升序，与 {@link #subscribers()} 同源。 */
+        List<String> subscriberClasses() {
+            List<String> names = new ArrayList<>();
+            subscribers.forEach(subscriber -> names.add(subscriber.internalName()));
+            return List.copyOf(names);
         }
 
         boolean scanned() {
@@ -82,14 +126,14 @@ final class EventSubscriberScanner {
         if (classBytes.isEmpty()) {
             return Scan.notScanned();
         }
-        List<String> subscribers = new ArrayList<>();
+        List<SubscriberClass> subscribers = new ArrayList<>();
         List<Callback> callbacks = new ArrayList<>();
         List<String> names = new ArrayList<>(classBytes.keySet());
         names.sort(Comparator.naturalOrder());
         for (String binaryName : names) {
             Read result = read(classBytes.get(binaryName), binaryName);
             if (result.subscriber()) {
-                subscribers.add(binaryName);
+                subscribers.add(new SubscriberClass(binaryName, result.dists(), result.buses()));
             }
             callbacks.addAll(result.callbacks());
         }
@@ -99,14 +143,36 @@ final class EventSubscriberScanner {
 
     private static Read read(byte[] classBytes, String binaryName) {
         boolean[] subscriber = {false};
+        List<String> dists = new ArrayList<>();
+        List<String> buses = new ArrayList<>();
         List<Callback> callbacks = new ArrayList<>();
         new ClassReader(classBytes).accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
             public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
-                if (ANNOTATION.equals(descriptor)) {
-                    subscriber[0] = true;
+                AnnotationVisitor outer = super.visitAnnotation(descriptor, visible);
+                if (!ANNOTATION.equals(descriptor)) {
+                    return outer;
                 }
-                return super.visitAnnotation(descriptor, visible);
+                subscriber[0] = true;
+                // 两个维度都是枚举数组（`Dist[] value()`、`Bus[] bus()`）：ASM 用 visitArray + visitEnum 交付。
+                // 数组缺席 = 注解没写那一项，空列表就是上游的「两侧都算 / 默认 FORGE」。
+                return new AnnotationVisitor(Opcodes.ASM9, outer) {
+                    @Override
+                    public AnnotationVisitor visitArray(String name) {
+                        AnnotationVisitor array = super.visitArray(name);
+                        List<String> sink = "value".equals(name) ? dists : "bus".equals(name) ? buses : null;
+                        if (sink == null) {
+                            return array;
+                        }
+                        return new AnnotationVisitor(Opcodes.ASM9, array) {
+                            @Override
+                            public void visitEnum(String ignored, String enumDescriptor, String value) {
+                                sink.add(value);
+                                super.visitEnum(ignored, enumDescriptor, value);
+                            }
+                        };
+                    }
+                };
             }
 
             @Override
@@ -124,9 +190,9 @@ final class EventSubscriberScanner {
                 };
             }
         }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        return new Read(subscriber[0], callbacks);
+        return new Read(subscriber[0], dists, buses, callbacks);
     }
 
-    private record Read(boolean subscriber, List<Callback> callbacks) {
+    private record Read(boolean subscriber, List<String> dists, List<String> buses, List<Callback> callbacks) {
     }
 }
