@@ -44,7 +44,14 @@ class HostIndexSourceTest {
         JarInjectionTargetRegistry index =
                 LoaderMain.intermediaryIndex(hostJar, mappings, List.of(libraryJar), log::add);
 
-        assertEquals(2, index.size(), "宿主类与库里的父类都必须在索引里: " + log);
+        // 索引条数不再等于「宿主 + 库」：{@code intermediaryIndex} 现在还会收垫片面（{@code withOwnShimFace}），
+        // 于是 size() 里混进一整批我们自己的类。数它也数不出「库有没有并进来」，所以这里改查两个来源类
+        // 各自在场，并把「来源侧只建了 2 个类」钉在那行自述上（indexed= 只数来源 jar）。
+        assertTrue(index.index().facts("a.A").isPresent(), "宿主 jar 里的类必须在索引里: " + log);
+        assertTrue(index.index().facts("b.B").isPresent(), "库 jar 里的类必须在索引里: " + log);
+        assertTrue(index.shimSourceLine().contains("state=present"),
+                "垫片面是另一批来源，必须自证收过，不许把它的类混进「宿主 + 库」那一栏: "
+                        + index.shimSourceLine());
         assertInstanceOf(InjectionTargetRegistry.Resolution.Resolved.class,
                 index.resolve("b.B", "inherited()V"), "只声明在库里的成员必须解析得到: " + log);
         assertTrue(log.contains("host-index coverage=HOST_COMPLETE libs=1 source=client-jar+libraries"
