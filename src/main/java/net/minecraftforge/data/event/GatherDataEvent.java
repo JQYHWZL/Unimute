@@ -1,5 +1,6 @@
 package net.minecraftforge.data.event;
 
+import dev.unimute.failure.HostCodes;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Set;
@@ -33,7 +34,6 @@ import net.minecraftforge.fml.event.IModBusEvent;
 public class GatherDataEvent extends Event implements IModBusEvent {
 
     /** 模组期待 datagen 事件，而我们从不派发：能力缺口（我方债）。 */
-    public static final String UNFIRED = "DATAGEN_EVENT_UNFIRED";
 
     private final ModContainer modContainer;
 
@@ -46,7 +46,7 @@ public class GatherDataEvent extends Event implements IModBusEvent {
     static {
         // 类被加载即记一次：引用它说明有人期待这个事件，而我们的派发面上没有它。
         // 这条路没有任何额外加载——模组不引用它，它就不会被加载。
-        dev.unimute.host.HostBridge.recordGap(UNFIRED, "GatherDataEvent",
+        dev.unimute.host.HostBridge.recordGap(HostCodes.DATAGEN_EVENT_UNFIRED, "GatherDataEvent",
                 "模组引用了 GatherDataEvent：它期待 datagen 阶段的事件，而本加载器不提供 datagen（事件永不派发）",
                 dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
     }
@@ -156,12 +156,12 @@ public class GatherDataEvent extends Event implements IModBusEvent {
         }
 
         public class_2403 makeGenerator(Function<Path, Path> outputFunction, boolean cache) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + UNFIRED + ": 本加载器不提供 datagen 阶段，无法生成数据（输出 "
+            throw new UnsupportedOperationException(HostCodes.DATAGEN_EVENT_UNFIRED + ": 本加载器不提供 datagen 阶段，无法生成数据（输出 "
                     + output + "，模组 " + mods + "，cache=" + cache + "）");
         }
 
         public void runAll() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + UNFIRED + ": 本加载器不提供 datagen 阶段，runAll 无处执行（输出 "
+            throw new UnsupportedOperationException(HostCodes.DATAGEN_EVENT_UNFIRED + ": 本加载器不提供 datagen 阶段，runAll 无处执行（输出 "
                     + output + "，模组 " + mods + "）");
         }
     }

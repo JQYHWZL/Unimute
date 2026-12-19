@@ -102,111 +102,9 @@ class CodeLabelCoverageTest {
 
     private static Map<String, Pending> pendingLabels() {
         Map<String, Pending> pending = new LinkedHashMap<>();
-        // ── Refusals 一侧：有产出点、缺文案 ────────────────────────────────────
-        pending.put(
-                Refusals.TARGET_VERSION_MISMATCH,
-                new Pending(
-                        Refusals.TARGET_VERSION_MISMATCH,
-                        "L2（convert/**）",
-                        "三个转换器都改走 CodeLabels.require(code, attribution) 的统一出口后随同批补文案；"
-                                + "在此之前这条只登记、不写文案（写成模组缺陷会让「谁是责任人」由码表折第二次）",
-                        "src/main/java/dev/unimute/convert/FabricConverter.java"));
-        pending.put(
-                Refusals.EVENT_DISPATCH_FAILED,
-                new Pending(
-                        Refusals.EVENT_DISPATCH_FAILED,
-                        "L5（host/**）",
-                        "事件派发的拒绝点接进码串入口（RefusalLine.format / Buckets.place）后补文案；"
-                                + "现在这条只在宿主内部记一条拒绝记录，玩家侧文案随那处接线同批写",
-                        "src/main/java/dev/unimute/host/HostEvents.java"));
-        pending.put(
-                Refusals.REGISTRY_NAMESPACE_RESERVED,
-                new Pending(
-                        Refusals.REGISTRY_NAMESPACE_RESERVED,
-                        "L5（host/**）",
-                        "注册面把这条接到码串入口后补文案；保留命名空间是模组侧的事，"
-                                + "但文案要等 L5 的注册面接线落地才有执行面",
-                        "src/main/java/dev/unimute/host/HostRegistry.java"));
-        // ── CapabilityGapCodes 一侧：只进缺口台账 notes，等 L2 的 14 行表 ──────
-        pending.put(
-                CapabilityGapCodes.Code.BLOCK_EVENT_GROW_ALLOW_UNSUPPORTED.code(),
-                new Pending(
-                        CapabilityGapCodes.Code.BLOCK_EVENT_GROW_ALLOW_UNSUPPORTED.code(),
-                        "L2（convert/** · 作物生长 ALLOW 的映射面）",
-                        "等 L2 的 14 行表落地后与产出点同批写文案；这条现在挂在缺口台账 notes 上",
-                        "src/main/java/dev/unimute/host/builtin/CropGrowDispatch.java"));
-        pending.put(
-                CapabilityGapCodes.Code.CAPABILITY_DATA_NOT_PERSISTED.code(),
-                new Pending(
-                        CapabilityGapCodes.Code.CAPABILITY_DATA_NOT_PERSISTED.code(),
-                        "L5（host/** · 能力数据持久化）",
-                        "能力数据真的开始持久化时这条不再产出，届时从本清单删掉；文案随那条落地同批写",
-                        "src/main/java/dev/unimute/host/HostLauncher.java"));
-        pending.put(
-                CapabilityGapCodes.Code.CLIENT_GUI_CUSTOMIZE_UNDISPATCHED.code(),
-                new Pending(
-                        CapabilityGapCodes.Code.CLIENT_GUI_CUSTOMIZE_UNDISPATCHED.code(),
-                        "L5（adapt/** · 客户端 GUI 转发）",
-                        "客户端 GUI 定制真的转发进宿主时这条不再产出；文案随转发接线同批写",
-                        "src/main/java/dev/unimute/host/UndispatchedClientEvents.java"));
-        pending.put(
-                CapabilityGapCodes.Code.ENTRYPOINT_METHOD_REFERENCE_UNRESOLVED.code(),
-                new Pending(
-                        CapabilityGapCodes.Code.ENTRYPOINT_METHOD_REFERENCE_UNRESOLVED.code(),
-                        "L2（convert/** · 入口点方法引用）",
-                        "入口点方法引用的解析落地后补文案；它与 ENTRYPOINT_METHOD_REFERENCE_UNSUPPORTED 分属"
-                                + "「我们不支持这种形态」与「我们解析不出这个落点」两栏，文案不能合成一句",
-                        "src/main/java/dev/unimute/convert/GapLedger.java"));
-        pending.put(
-                CapabilityGapCodes.Code.EVENT_DISPATCH_INCOMPLETE.code(),
-                new Pending(
-                        CapabilityGapCodes.Code.EVENT_DISPATCH_INCOMPLETE.code(),
-                        "L5（host/** · 事件派发）",
-                        "等 host/** 的产出点贴出「派发中途停下」与「派发本身抛了」可区分的真实产出行，"
-                                + "再按那一栏写文案（现在它按缺口记账、不按通过算）",
-                        "src/main/java/dev/unimute/host/HostEvents.java"));
-        pending.put(
-                CapabilityGapCodes.Code.EVENT_TYPE_UNSUPPORTED.code(),
-                new Pending(
-                        CapabilityGapCodes.Code.EVENT_TYPE_UNSUPPORTED.code(),
-                        "L5（host/** · 事件类型表）",
-                        "事件类型表补齐后这条不再产出；文案随补表同批写",
-                        "src/main/java/dev/unimute/host/HostEvents.java"));
-        pending.put(
-                CapabilityGapCodes.Code.INTERFACE_INJECTION_REFERENCE_UNREACHED.code(),
-                new Pending(
-                        CapabilityGapCodes.Code.INTERFACE_INJECTION_REFERENCE_UNREACHED.code(),
-                        "L4（inject/** · 接口注入）",
-                        "接口注入的引用解析落地后补文案；那条路现在只在宿主自检里记一行",
-                        "src/main/java/dev/unimute/host/LoaderMain.java"));
-        pending.put(
-                CapabilityGapCodes.Code.INTERFACE_INJECTION_SUPER_UNSUPPORTED.code(),
-                new Pending(
-                        CapabilityGapCodes.Code.INTERFACE_INJECTION_SUPER_UNSUPPORTED.code(),
-                        "L4（inject/** · 接口注入）",
-                        "接口注入支持带 super 的目标后补文案；这条讲「这种形态我们没实现」，是我们的债",
-                        "src/main/java/dev/unimute/host/InterfaceInjection.java"));
-        pending.put(
-                CapabilityGapCodes.Code.NESTED_LIBRARY_UNISOLATED.code(),
-                new Pending(
-                        CapabilityGapCodes.Code.NESTED_LIBRARY_UNISOLATED.code(),
-                        "L2（convert/** · 嵌套库隔离）",
-                        "嵌套载荷能真的隔离加载后这条不再产出；文案随隔离落地同批写",
-                        "src/main/java/dev/unimute/host/LoaderPipeline.java"));
-        pending.put(
-                CapabilityGapCodes.Code.REGISTRY_VALUE_ABSENT.code(),
-                new Pending(
-                        CapabilityGapCodes.Code.REGISTRY_VALUE_ABSENT.code(),
-                        "L5（host/** · 注册面）",
-                        "注册面把「槽位根本没有」与「槽位形态不认」分栏接线后补文案：两条玩家要做的事不同",
-                        "src/main/java/dev/unimute/host/HostRegistry.java"));
-        pending.put(
-                CapabilityGapCodes.Code.RESOURCE_PACK_FORMAT_INCOMPATIBLE.code(),
-                new Pending(
-                        CapabilityGapCodes.Code.RESOURCE_PACK_FORMAT_INCOMPATIBLE.code(),
-                        "L2（convert/** · 资源包格式）",
-                        "资源包格式表接进制品读取后补文案；这条现在只在报表侧记一行，不阻断加载",
-                        "src/main/java/dev/unimute/report/ResourceOverlay.java"));
+        // 清单现在是空的：此前挂在这里的 14 条都已经补上文案（补一条就划掉一条，清单只许变小）。
+        // 将来若出现「有产出点、还没文案」的码，**必须在这里登记一条**，写清归属层、消解条件与产出点路径；
+        // 不登记的话 everyProducibleCodeHasALabel 会直接点名（那是刻意的：清单不是豁免，是待办）。
         return Map.copyOf(pending);
     }
 
@@ -320,6 +218,11 @@ class CodeLabelCoverageTest {
         Set<String> declared = new LinkedHashSet<>(Refusals.declaredCodes());
         for (CapabilityGapCodes.Code code : CapabilityGapCodes.Code.values()) {
             declared.add(code.code());
+        }
+        // 崩溃码与引导链码的声明处不在这两张表里：HostCodes 与 BootCode 是它们各自的登记表。
+        declared.addAll(dev.unimute.failure.HostCodes.all());
+        for (dev.unimute.boot.BootCode code : dev.unimute.boot.BootCode.values()) {
+            declared.add(code.name());
         }
         Set<String> phantom = difference(CodeLabels.all(), declared);
         assertEquals(Set.of(), phantom, "这些码在文案表里、却不在任何码表里：没有声明处的文案不算登记");

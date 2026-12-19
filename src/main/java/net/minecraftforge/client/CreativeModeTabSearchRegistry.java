@@ -1,5 +1,6 @@
 package net.minecraftforge.client;
 
+import dev.unimute.failure.HostCodes;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.IdentityHashMap;
@@ -133,17 +134,17 @@ public class CreativeModeTabSearchRegistry {
      */
     private static boolean hasSearchBar(class_1761 tab) {
         Method method = HAS_SEARCH_BAR.orElseThrow(() -> new UnsupportedOperationException(
-                "CREATIVE_TAB_SEARCH_BAR_UNPROBED: CreativeModeTab#hasSearchBar"
+                HostCodes.CREATIVE_TAB_SEARCH_BAR_UNPROBED + ": CreativeModeTab#hasSearchBar"
                         + " —— Forge 47.4.28 补在 class_1761 上的 public 成员（vanilla 没有），宿主的补丁视图里不存在；"
                         + "回 false 会把带搜索栏的标签页静默判成没有搜索栏"));
         try {
             return (Boolean) method.invoke(tab);
         } catch (IllegalAccessException access) {
             throw new IllegalStateException(
-                    "CREATIVE_TAB_SEARCH_BAR_INACCESSIBLE: CreativeModeTab#hasSearchBar 可见但调不通", access);
+                    HostCodes.CREATIVE_TAB_SEARCH_BAR_INACCESSIBLE + ": CreativeModeTab#hasSearchBar 可见但调不通", access);
         } catch (InvocationTargetException thrown) {
             throw new IllegalStateException(
-                    "CREATIVE_TAB_SEARCH_BAR_THREW: CreativeModeTab#hasSearchBar 自身抛出", thrown.getCause());
+                    HostCodes.CREATIVE_TAB_SEARCH_BAR_THREW + ": CreativeModeTab#hasSearchBar 自身抛出", thrown.getCause());
         }
     }
 }

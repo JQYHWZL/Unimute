@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+
 /**
  * 引导链的命令行工具：把 {@code meta} 里真实的版本 json 拼成可执行的 java 命令行，并能用它起一个短命的见证进程。
  *
@@ -43,7 +44,9 @@ import java.util.concurrent.atomic.AtomicReference;
  *   <li>{@value #EXIT_OK} 进程正常结束（子 JVM 自己退出了，且退出码是 0）；</li>
  *   <li>{@value #EXIT_USAGE} <b>命令行用错了</b>（缺选项、值不成形、子命令不认识）。这不是拒绝，也不是崩溃：
  *       一个字都还没读到制品；</li>
- *   <li>{@value #EXIT_REFUSED} <b>我们的引导链</b>拒绝（stderr 一行 {@code 码: 证据}）；</li>
+ *   <li>{@value #EXIT_REFUSED} <b>我们的引导链</b>拒绝：<b>stdout 首行 {@code REFUSED}，其下一行
+ *       {@code refusal BOOT/<码> clause=- subject=<对象> detail=<证据>}</b>（判决面在 stdout，脚本按它分流）；
+ *       stderr 另留一份人读的 {@code 码: 证据}，两份说的必须是同一件事；</li>
  *   <li>{@value #EXIT_CHILD_FAILED} 子 JVM 非零退出，<b>且它的 stdout 里有 {@code Exception in thread "main"}</b>：
  *       它崩了。stderr 记 {@code CHILD_CRASH} 与首帧；</li>
  *   <li>{@value #EXIT_NO_DECISION} 子 JVM 非零退出，<b>但一条判决行都没有</b>：既没有
@@ -79,7 +82,7 @@ public final class BootMain {
      * <p>为什么是「末尾」而不是全部：判决行与首帧都出现在收尾处；而一次真实启动的 stdout 是几万行，
      * 全留会把启动器自己的内存吃光。四条判决行（ENTRYPOINT、REFUSED、CHILD_* 前缀、UNIMUTE_CRASH）都在最后几百行内。
      */
-    private static final int DECISION_TAIL_LINES = 400;
+    static final int DECISION_TAIL_LINES = 400;
     /** `--stop-when` 的轮询间隔：够密到「达标即停」，又不至于把 CPU 烧在自旋上。 */
     private static final long POLL_MILLIS = 200L;
     /** 达标后等它自己收尾的宽限；超时再强杀。 */
@@ -150,7 +153,7 @@ public final class BootMain {
         try {
             return dispatch(args, out, err);
         } catch (BootRefusal refusal) {
-            return refuseBootFailure(refusal, err);
+            return refuseBootFailure(refusal, out, err);
         }
     }
 
@@ -356,7 +359,8 @@ public final class BootMain {
      *
      * <ul>
      *   <li>有 {@code UNIMUTE_LAUNCH_REFUSED code=…} 或 {@code REFUSED} 开头的行 → 拒绝，带那个码，退出码
-     *       {@value #EXIT_REFUSED}；</li>
+     *       {@value #EXIT_REFUSED}；<b>并且这一面自己再打一遍判决</b>（{@code REFUSED} +
+     *       {@code refusal CHILD/<码> …}），否则子进程的判决只活在它的 stdout 里、外层脚本仍会记成「没跑起来」；</li>
      *   <li>stdout 或 stderr 里有 {@code Exception in thread "main"} → 崩溃，打首帧，退出码 {@value #EXIT_CHILD_FAILED}；</li>
      *   <li>两条流都没有，但游戏目录下留下了原版崩溃报告（{@code crash-reports/crash-*.txt}）→ <b>它跑起来了然后崩了</b>，
      *       按崩溃处理，退出码 {@value #EXIT_CHILD_FAILED}。崩溃报告是「跑过」的证据，不是「没跑起来」；</li>
@@ -382,12 +386,16 @@ public final class BootMain {
         long launchedAtNanos = System.nanoTime();
         Deque<String> stdoutTail = new ArrayDeque<>();
         Deque<String> stderrTail = new ArrayDeque<>();
+        // 判决行**不靠窗口留**：窗口只是末尾现场，制品一多就会把首行的 REFUSED 挤出去，
+        // 那时一次真实拒绝会被读成「没有判决」。这两份记录在流上就地取，读到文件末尾为止。
+        DecisionWatch stdoutDecisions = new DecisionWatch();
+        DecisionWatch stderrDecisions = new DecisionWatch();
         AtomicReference<IOException> stdoutFailure = new AtomicReference<>();
         AtomicReference<IOException> stderrFailure = new AtomicReference<>();
-        Thread outPump = pump(process.getInputStream(), out, stdoutTail, stdoutFailure, "unimute-child-stdout",
-                goalWatch.orElse(GoalWatch.NONE));
-        Thread errPump = pump(process.getErrorStream(), err, stderrTail, stderrFailure, "unimute-child-stderr",
-                GoalWatch.NONE);
+        Thread outPump = pump(process.getInputStream(), out, stdoutTail, stdoutDecisions, stdoutFailure,
+                "unimute-child-stdout", goalWatch.orElse(GoalWatch.NONE));
+        Thread errPump = pump(process.getErrorStream(), err, stderrTail, stderrDecisions, stderrFailure,
+                "unimute-child-stderr", GoalWatch.NONE);
         // 轮询代替一次性 `waitFor(timeout)`：只有逐片回看子进程的输出，才可能在「目标达成」时主动停，
         // 而不是一律等到 deadline。目标未配置时行为与旧版一致（只有超时一条出口）。
         boolean goalStopped = false;
@@ -430,24 +438,25 @@ public final class BootMain {
         if (childExit == 0) {
             return EXIT_OK;
         }
-        String refusal = firstLineStartingWith(stdoutTail, "UNIMUTE_LAUNCH_REFUSED code=");
-        if (refusal == null) {
-            refusal = firstLineStartingWith(stdoutTail, "REFUSED");
-        }
+        String refusal = stdoutDecisions.judgementLine();
         if (refusal != null) {
+            // 子进程的判决原本只在**它的** stdout 上，而我们只留了末尾若干行：不给这一面补一条判决行，
+            // 外层脚本看到的就是「exit=1 且 stdout 一条判决都没有」，又会记成「没跑起来」。
+            BootJudgement.print(out, BootJudgement.CHILD_OWNER,
+                    codeOfChildRefusal(refusal, stdoutDecisions.refusalLines()), "child:" + label, refusal);
             err.println("CHILD_REFUSED exit=" + childExit + ": " + label + " 的子 JVM 按条款拒绝（" + refusal + "）");
             return EXIT_REFUSED;
         }
         // 未捕获异常由 JVM 打在 **stderr**，我们自己的崩溃行打在 stdout——两条都要看，
         // 只看一条会把「崩了」记成「没跑起来」（实测过：子进程抛异常，stdout 一行都没有）。
-        String thrown = firstLineContaining(stdoutTail, "Exception in thread \"main\"");
+        String thrown = stdoutDecisions.thrownLine();
         if (thrown == null) {
-            thrown = firstLineContaining(stderrTail, "Exception in thread \"main\"");
+            thrown = stderrDecisions.thrownLine();
         }
         if (thrown != null) {
-            String frame = firstLineContaining(stderrTail, "	at ");
+            String frame = stderrDecisions.firstFrame();
             if (frame == null) {
-                frame = firstLineContaining(stdoutTail, "	at ");
+                frame = stdoutDecisions.firstFrame();
             }
             err.println("CHILD_CRASH exit=" + childExit + ": " + label + " 的子 JVM 抛了未捕获异常；首行=" + thrown
                     + " 首帧=" + frame);
@@ -553,23 +562,23 @@ public final class BootMain {
                 + " stream=" + name + " reason=" + unreadable);
     }
 
-    /** 起一条泵：逐行回显某一条流，并把最后若干行留在 {@code tail} 里供判读。 */
+    /** 起一条泵：逐行回显某一条流，最后若干行留在 {@code tail} 里当现场，判决事实另记进 {@code decisions}。 */
     private static Thread pump(java.io.InputStream stream, PrintStream echo, Deque<String> tail,
-            AtomicReference<IOException> failure, String name, GoalWatch watcher) {
+            DecisionWatch decisions, AtomicReference<IOException> failure, String name, GoalWatch watcher) {
         Thread thread = new Thread(() -> {
             try (BufferedInputStream bytes = new BufferedInputStream(stream)) {
                 ByteArrayOutputStream line = new ByteArrayOutputStream();
                 int next;
                 while ((next = bytes.read()) >= 0) {
                     if (next == '\n') {
-                        emitChildLine(echo, tail, line.toByteArray(), watcher);
+                        emitChildLine(echo, tail, decisions, line.toByteArray(), watcher);
                         line.reset();
                     } else {
                         line.write(next);
                     }
                 }
                 if (line.size() > 0) {
-                    emitChildLine(echo, tail, line.toByteArray(), watcher);
+                    emitChildLine(echo, tail, decisions, line.toByteArray(), watcher);
                 }
             } catch (IOException unreadable) {
                 // 读不动这条流：不是「忽略」，是一条带码的事实——记进 failure，由判读那一步消费。
@@ -582,8 +591,9 @@ public final class BootMain {
         return thread;
     }
 
-    /** 一条子进程输出行：回显并留进末尾窗口。行尾的 {@code \r}（Windows 的 {@code \r\n}）不进正文。 */
-    private static void emitChildLine(PrintStream echo, Deque<String> tail, byte[] bytes, GoalWatch watcher) {
+    /** 一条子进程输出行：回显、留进末尾窗口、并把判决事实记进 {@code decisions}。行尾的 {@code \r} 不进正文。 */
+    static void emitChildLine(
+            PrintStream echo, Deque<String> tail, DecisionWatch decisions, byte[] bytes, GoalWatch watcher) {
         int length = bytes.length;
         if (length > 0 && bytes[length - 1] == '\r') {
             length--;
@@ -597,6 +607,81 @@ public final class BootMain {
             }
         }
         watcher.accept(line);
+        decisions.accept(line);
+    }
+
+    /** 没有 {@code --stop-when} 目标时泵里传的就是 {@link GoalWatch#NONE}：这条重载只说这件事。 */
+    static void emitChildLine(PrintStream echo, Deque<String> tail, DecisionWatch decisions, byte[] bytes) {
+        emitChildLine(echo, tail, decisions, bytes, GoalWatch.NONE);
+    }
+
+    /**
+     * 判决事实的**流式**记录：一路读到文件末尾，不靠末尾窗口。
+     *
+     * <h2>修的是什么（H3）</h2>
+     *
+     * <p>此前判读只看 stdout 末尾 {@value #DECISION_TAIL_LINES} 行。一件制品的拒绝明细一多，
+     * {@code REFUSED} 首行就会被后面成百上千条 {@code refusal} 行挤出窗口，于是「读不到判决」
+     * 被落成 {@code EXIT_NO_DECISION}——<b>一次真实拒绝被判成「没跑起来」</b>。这与 H2 是同一种死法：
+     * 判决存在，但我们看不见。窗口从此只用来取末尾现场（超时/未判决时写给人看的证据）。
+     *
+     * <p>记的都是**首次出现**的那一条：判决只有一条，后出现的同名行不改变结论（与「取窗口里第一条」同义，
+     * 只是不再受窗口大小影响）。{@code refusal} 明细只留前 {@value #KEEP_REFUSALS} 条用于取码，
+     * 再多也不再存——判读只需要一条，内存不许随制品数增长。
+     */
+    static final class DecisionWatch {
+
+        /** 留几条 {@code refusal} 明细：判读只要第一条的码，多留几条是为了把现场写进报告。 */
+        static final int KEEP_REFUSALS = 16;
+
+        private String launchRefused;
+        private String refused;
+        private String thrown;
+        private String frame;
+        private final Deque<String> refusals = new ArrayDeque<>();
+        private int refusalTotal;
+
+        synchronized void accept(String line) {
+            if (launchRefused == null && line.startsWith("UNIMUTE_LAUNCH_REFUSED code=")) {
+                launchRefused = line;
+            }
+            if (refused == null && line.startsWith("REFUSED")) {
+                refused = line;
+            }
+            if (thrown == null && line.contains("Exception in thread \"main\"")) {
+                thrown = line;
+            }
+            if (frame == null && line.startsWith("\tat ")) {
+                frame = line.strip();
+            }
+            if (line.startsWith("refusal ")) {
+                refusalTotal++;
+                if (refusals.size() < KEEP_REFUSALS) {
+                    refusals.addLast(line);
+                }
+            }
+        }
+
+        /** 判决行：我们入口的 {@code UNIMUTE_LAUNCH_REFUSED code=…} 优先于宿主面的 {@code REFUSED …}。 */
+        synchronized String judgementLine() {
+            return launchRefused != null ? launchRefused : refused;
+        }
+
+        synchronized String thrownLine() {
+            return thrown;
+        }
+
+        synchronized String firstFrame() {
+            return frame;
+        }
+
+        synchronized Deque<String> refusalLines() {
+            return new ArrayDeque<>(refusals);
+        }
+
+        synchronized int refusalTotal() {
+            return refusalTotal;
+        }
     }
 
     /**
@@ -637,18 +722,6 @@ public final class BootMain {
     static Charset nativeChildCharset(String nativeEncoding) {
         return nativeEncoding != null && Charset.isSupported(nativeEncoding)
                 ? Charset.forName(nativeEncoding) : StandardCharsets.UTF_8;
-    }
-
-    private static String firstLineStartingWith(Deque<String> tail, String prefix) {
-        synchronized (tail) {
-            return tail.stream().filter(line -> line.startsWith(prefix)).findFirst().orElse(null);
-        }
-    }
-
-    private static String firstLineContaining(Deque<String> tail, String marker) {
-        synchronized (tail) {
-            return tail.stream().filter(line -> line.contains(marker)).findFirst().orElse(null);
-        }
     }
 
     /**
@@ -891,14 +964,55 @@ public final class BootMain {
     }
 
     /**
-     * 拒绝汇：stderr 一行 {@code 码: 证据}。
+     * 拒绝汇：**stdout 出判决**，stderr 留一份人读的同一件事。
      *
      * <p>用法错误走 {@value #EXIT_USAGE}，其余走 {@value #EXIT_REFUSED}——两者的处置完全不同：
-     * 前者是调用者把命令行写错了（一个字都还没读到制品），后者是我们读完制品之后的判决。
-     * 合成一个码，脚本就只能去猜。
+     * 前者是调用者把命令行写错了（一个字都还没读到制品），后者是我们读完之后的判决。
+     * 合成一个码，脚本就只能去猜。**用法错误不是判决**，所以它不出 {@code REFUSED} 行。
+     *
+     * <h2>为什么判决必须落在 stdout</h2>
+     *
+     * <p>此前只写 stderr。后果与 {@code docs/loader-cli-contract.md} §2 描述的那次事故一模一样：
+     * 按契约写的脚本读 stdout 找不到判决行，于是把一条 <b>带码拒绝</b>记成「<b>没跑起来</b>」——
+     * 那正好是「没有判决行 = 没跑起来，不许记成被拒绝」这条规矩的反面。{@link BootCode} 的每一枚
+     * 都会走到 {@link BootJudgement}，全部被记错一类，而码本身是对的、证据也在——只有它在错的流上。
+     *
+     * <p>stderr 那一行不删：人读它更顺（{@code 码: 证据} 一行就说完），而 stdout 那两行是给脚本的。
+     * 两份说的是同一件事，冲突时以 stdout 为准——判决面只有一个。四个可执行入口共用同一个面。
      */
-    private static int refuseBootFailure(BootRefusal refusal, PrintStream err) {
-        err.println(refusal.getMessage());
-        return BootCode.USAGE.text().equals(refusal.code().text()) ? EXIT_USAGE : EXIT_REFUSED;
+    private static int refuseBootFailure(BootRefusal refusal, PrintStream out, PrintStream err) {
+        return BootJudgement.report(out, err, refusal);
+    }
+
+    /**
+     * 子 JVM 那行判决里的码。
+     *
+     * <p>两种形态：我们入口的 {@code UNIMUTE_LAUNCH_REFUSED code=<码> …} 直接取 {@code code=} 那一格；
+     * 宿主面的 {@code REFUSED <制品> …} 取其后第一条 {@code refusal <桶>/<码> …} 里的码。
+     * 两处都读不出来就**明说读不出来**（{@link BootJudgement#CHILD_CODE_UNREADABLE}），不替子进程编一个码——
+     * 编出来的码会让报表按码聚合时把两件事算成一件事。
+     */
+    static String codeOfChildRefusal(String refusalLine, Deque<String> stdoutTail) {
+        String marker = "UNIMUTE_LAUNCH_REFUSED code=";
+        int at = refusalLine.indexOf(marker);
+        if (at >= 0) {
+            String rest = refusalLine.substring(at + marker.length()).trim();
+            String code = rest.isEmpty() ? "" : rest.split("\\s+", 2)[0];
+            if (!code.isEmpty()) {
+                return code;
+            }
+        }
+        for (String line : stdoutTail) {
+            if (!line.startsWith("refusal ")) {
+                continue;
+            }
+            String head = line.substring("refusal ".length()).trim();
+            String first = head.isEmpty() ? "" : head.split("\\s+", 2)[0];
+            int slash = first.lastIndexOf('/');
+            if (slash >= 0 && slash + 1 < first.length()) {
+                return first.substring(slash + 1);
+            }
+        }
+        return BootJudgement.CHILD_CODE_UNREADABLE;
     }
 }

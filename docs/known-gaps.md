@@ -65,7 +65,7 @@
 
 引用口径：谈这四项时一律写「**不在 v1 范围**」或「第二阶段」；**不许把它们写成 v1 交付面的一部分**——那会让读者以为 v1 包含它们。
 
-## 缺口索引（28 条）
+## 缺口索引（29 条）
 
 **这一节是下一轮派活的来源**：每条缺口都写成「怎么算修好 / 谁去修 / 怎么验证修好了」。
 §一–§九 是原有叙述（成因、教训、修前读数），一字未删，只在每条前面加了 `<a id="g-NN"></a>` 锚点供本表跳转。
@@ -194,6 +194,19 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 <a id="g-06"></a>
 - **`CLAUSE_REGISTRY_UNAVAILABLE`**（打包启动里没有仓库根，条款表取不到）
   - 现状：只影响「引用哪条条款」，拒绝记录照旧构造。消解条件：入口 jar 随包带 `contracts/clauses.json`。
+
+<a id="g-29"></a>
+- **领域账本缺「权威必须由制品提供」这一维**（`contracts/domain-ledgers.json` 的判据缺口，2026-12-19 立）
+  - 缺什么：现在的「权威在用」只看**制品 modId / 必需依赖**（`DomainLedger#inUse`）。于是「由加载器自己提供」的领域**收不进来**：
+    Forge 能量面（`net/minecraftforge/energy/IEnergyStorage`）是真实在用的第二套能量账（`Jade`、`balm-forge` 的字节都在引用它），
+    但它的 modId 是 `forge`——每一件 Forge 制品都 `require` 它，收进账本等于把「装了任意 Forge 制品」算成「能量权威在用」，
+    正常组合会被拒。**假缺口比真缺口贵**，所以这版先不收。
+  - 现状：`contracts/domain-ledgers.json` 里只有 3 个**由制品提供**的权威（`team_reborn_energy`、`fabric-api` 的物品/流体面）。
+    今天在 45 件语料上**一件都拦不到**（每个领域只有 1 个提供方，`inUse.size() < 2`）——它现在的价值是把「谁是权威」钉成事实表。
+  - 消解条件：账本加一维「权威必须由制品提供」——`classes` 非空**且能在该制品（含嵌套 jar）的字节里查到**才算在用。
+    那一维落地之后，再把 Forge 能量面与其它「加载器自带」的领域收进账本。
+  - 怎么验：`DomainLedgerContractTest` 的三条（缺省 `bridgeable=false` / 声明的每个类都在制品字节里 / 两个权威在用出
+    `CRITICAL_DEPENDENCY_CONFLICT`）；新增那一维之后补一条「制品里查不到的权威不算在用」。
 
 ## 二、真实语料上的已知缺口
 
@@ -818,7 +831,7 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 | --- | --- | --- | --- | --- |
 | `227/B3` + `222` Forge 事件永不派发：**`LivingEvent$LivingTickEvent` 已接**；`PlayerEvent$Clone` / `PlayerEvent$StartTracking` 仍待 | 生物每 tick 的订阅现在真的收得到并可按上游取消（取消即整个 tick 不跑）；玩家重生复制、实体进入视野这两条仍然静默收不到 | `host/PostedForgeEvents`（L5）+ 注入线（L4） | 剩下两条照 `LivingTickHook` 的体型各写一条 builtin 注入源（玩家重建、`class_3898` 追踪广播），接上后把行移回 `posted()` | 部分已补 `b4a66b7b9`（LivingTick）；其余待补 |
 | `227/B2` `@Mod.EventBusSubscriber` 从未被注册进总线 | Forge 最主流的订阅写法一个事件也收不到，日志却逐条打印 `EVENT_DISPATCHED_BY_SHIM` | `host/EventBusSubscribers`（L5） | 扫描 → `EventDispatch.registerStatic` → 按 `Dist` 过滤；已在 `55c0c4702` 落地，**真游戏启动验证仍缺** | 已补 `55c0c4702` |
-| `227/H12` `ForgeEventFactory` 46 个投递点里 44 个零调用方 | PlayerTick / LevelTick / ServerTick / RenderTick / PlayerLoggedIn / Explosion / Advancement / ChunkWatch 等事件运行期永不 post | `net/minecraftforge/event/ForgeEventFactory`（L5）+ 注入线 | 按族扩 builtin 注入表（ServerTick→`MinecraftServer#tick` 等），没接的在启动摘要按族列出 | 待补 |
+| `227/H12` `ForgeEventFactory` 46 个投递点里 44 个零调用方 | PlayerTick / LevelTick / ServerTick / RenderTick / PlayerLoggedIn 五族**已接**；Explosion / Advancement / ChunkWatch / Piston / Brewing / Mount 等仍永不 post | `net/minecraftforge/event/ForgeEventFactory`（L5）+ 注入线 | 已接：`host/builtin/{PlayerTick,ClientLevelTick,ServerLevelTick,ServerTick,RenderTick,PlayerLoggedIn}Hook` 六条注入点（锚点用 javap 核过 name+descriptor）。剩余 34 条逐条判定见 `handoffs/UNIM-228/h12-dispatch-table.md`：13 条锚点已在编译视图里核过（`class_3324#method_14611` 等），21 条仍「待探针」——**接之前必须先贴出锚点的 name+descriptor，不许凭印象写** | 部分已补 `fa53a28ae`（5/34 条投递点接入；其余待补） |
 | `227/H10` `IForgeBlock#canHarvestBlock` 恒抛 UOE | 任何模组问「这把工具能不能采这个方块」在真实输入下必崩；`IForgeBlockState#canHarvestBlock` 那条一道连坐 | `net/minecraftforge/common/extensions/IForgeBlock`（L5） | 照 `event/level/BlockEvent` 已有的 `isCorrectToolForDrops` 两行本体改写，删掉这条 UOE | 已补 `e25fc1bdb` |
 | `211/member` `ForgeHooks#isCorrectToolForDrops(class_2680, class_1657)` 未实现（`declared-gap`，语料引用 1 处） | 模组直接调这个 Forge API 时 `NoSuchMethodError` | `net/minecraftforge/common/ForgeHooks`（L5） | 按上游原文补 `public static`，成为**唯一判据**，`IForgeBlock` / `BlockEvent` 两处转调它 | 已补 `e25fc1bdb` |
 | `211/class` 缺上游类 `org/spongepowered/asm/mixin/injection/callback/LocalCapture`（语料 201 处引用） | 我们的垫片面缺这个类。**它是否在运行期真的缺，取决于 mixin jar 是否在模组可见的 classpath 上**——这一点 UNIM-212 #2 还没定，未验证；补上它之后这一条从「取决于委派」变成「一定在」，模组字节码里那 201 处引用不再有链接期断点 | `org/spongepowered/asm/mixin/injection/callback`（L5） | 按 0.8.5 字节码补 5 常量同序枚举（`NO_CAPTURE`/`PRINT`/`CAPTURE_FAILSOFT`/`CAPTURE_FAILHARD`/`CAPTURE_FAILEXCEPTION`）+ 包可见 `isCaptureLocals`/`isPrintLocals` | 已补 `e25fc1bdb` |

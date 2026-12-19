@@ -1,5 +1,6 @@
 package net.minecraftforge.client;
 
+import dev.unimute.failure.HostCodes;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Optional;
@@ -107,8 +108,8 @@ public class ClientCommandHandler {
      */
     public static CommandDispatcher<class_2172> mergeServerCommands(CommandDispatcher<class_2172> serverCommands,
             class_7157 buildContext) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                "CLIENT_COMMAND_MERGE_UNIMPLEMENTED: ClientCommandHandler#mergeServerCommands"
+        throw new UnsupportedOperationException(
+                HostCodes.CLIENT_COMMAND_MERGE_UNIMPLEMENTED + ": ClientCommandHandler#mergeServerCommands"
                         + " —— 上游靠 net.minecraftforge.server.command.CommandHelper#mergeCommandNode 把客户端命令树"
                         + "并进服务端建议树（" + serverCommands + " / buildContext=" + buildContext + "），"
                         + "本仓没有 net.minecraftforge.server.command 包；返回一个未合并的派发器会让客户端命令的补全静默缺失");
@@ -139,7 +140,7 @@ public class ClientCommandHandler {
         CommandDispatcher<class_2168> dispatcher = commands;
         if (dispatcher == null) {
             throw new IllegalStateException(
-                    "CLIENT_COMMAND_DISPATCHER_ABSENT: ClientCommandHandler#runCommand —— 客户端命令派发器还没建立"
+                    HostCodes.CLIENT_COMMAND_DISPATCHER_ABSENT + ": ClientCommandHandler#runCommand —— 客户端命令派发器还没建立"
                             + "（mergeServerCommands 从未成功执行过）；上游此处 NPE，这里带上原因");
         }
         try {
@@ -194,7 +195,7 @@ public class ClientCommandHandler {
         class_746 player = class_310.method_1551().field_1724;
         if (player == null) {
             throw new IllegalStateException(
-                    "CLIENT_PLAYER_ABSENT: " + where + " —— 客户端当前没有玩家（主菜单 / 断开连接阶段）；"
+                    HostCodes.CLIENT_PLAYER_ABSENT + ": " + where + " —— 客户端当前没有玩家（主菜单 / 断开连接阶段）；"
                             + "上游此处 NPE，这里带上原因");
         }
         return player;
@@ -209,17 +210,17 @@ public class ClientCommandHandler {
      */
     private static int permissionLevel(class_746 player) {
         Method method = PERMISSION_LEVEL.orElseThrow(() -> new UnsupportedOperationException(
-                "CLIENT_PERMISSION_LEVEL_UNPROBED: LocalPlayer#getPermissionLevel"
+                HostCodes.CLIENT_PERMISSION_LEVEL_UNPROBED + ": LocalPlayer#getPermissionLevel"
                         + " —— Forge 47.4.28 往 class_746 上补的 public override（vanilla 只有 class_1297#method_5691 的"
                         + " protected 版本），宿主的补丁视图里不存在；编一个数字会让客户端命令按错误的权限等级执行"));
         try {
             return (Integer) method.invoke(player);
         } catch (IllegalAccessException access) {
             throw new IllegalStateException(
-                    "CLIENT_PERMISSION_LEVEL_INACCESSIBLE: LocalPlayer#getPermissionLevel 可见但调不通", access);
+                    HostCodes.CLIENT_PERMISSION_LEVEL_INACCESSIBLE + ": LocalPlayer#getPermissionLevel 可见但调不通", access);
         } catch (InvocationTargetException thrown) {
             throw new IllegalStateException(
-                    "CLIENT_PERMISSION_LEVEL_THREW: LocalPlayer#getPermissionLevel 自身抛出", thrown.getCause());
+                    HostCodes.CLIENT_PERMISSION_LEVEL_THREW + ": LocalPlayer#getPermissionLevel 自身抛出", thrown.getCause());
         }
     }
 }

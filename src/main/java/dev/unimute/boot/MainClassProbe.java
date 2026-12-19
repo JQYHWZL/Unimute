@@ -27,6 +27,16 @@ public final class MainClassProbe {
      * @throws Exception 目标类不可加载、没有可调用的 {@code main}
      */
     public static void main(String[] args) throws Exception {
+        try {
+            probe(args);
+        } catch (BootRefusal refusal) {
+            // 与其余三个入口同一条规矩：拒绝留在 stdout 的判决面上，别让 JVM 只打一段栈。
+            BootJudgement.refuseAndExit(refusal);
+        }
+    }
+
+    /** {@code main} 的正文：拒绝一律抛 {@link BootRefusal}，由上面那层翻成判决行与退出码。 */
+    static void probe(String[] args) throws Exception {
         String target = target(java.util.Arrays.asList(args));
         System.out.println("PROBE java.version=" + System.getProperty("java.version")
                 + " java.home=" + System.getProperty("java.home"));

@@ -1,5 +1,6 @@
 package net.minecraftforge.common.extensions;
 
+import dev.unimute.failure.HostCodes;
 import java.util.function.Consumer;
 import net.minecraft.class_161;
 import net.minecraft.class_2960;
@@ -39,8 +40,8 @@ public interface IForgeAdvancementBuilder {
      * 带码抛至少让日志里留下「我们没做到」的一行；而返回一个没被保存的成就，调用方会以为写成功了。
      */
     default class_161 save(Consumer<class_161> saver, class_2960 id, ExistingFileHelper fileHelper) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                "ADVANCEMENT_BUILDER_SAVE_UNSUPPORTED: IForgeAdvancementBuilder#save —— 上游把产出的成就交给 saver"
+        throw new UnsupportedOperationException(
+                HostCodes.ADVANCEMENT_BUILDER_SAVE_UNSUPPORTED + ": IForgeAdvancementBuilder#save —— 上游把产出的成就交给 saver"
                         + "（id=" + id + "），本宿主不运行数据生成、没有接收方；占位父成就与假成功都会让调用方以为写成了");
     }
 }

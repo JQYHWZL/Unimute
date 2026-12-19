@@ -1038,6 +1038,21 @@ public final class HostRunner implements AutoCloseable {
 
     static RegistryBridge.Summary landNow(
             GameBinding binding, ClassLoader loader, List<Gap> gaps, Consumer<String> out) {
+        return landNow(binding, loader, gaps, new ArrayList<>(), out);
+    }
+
+    /**
+     * 同一趟落地，但把模组间冲突交出去给报表用（{@code HostLauncher} 走这一条）。
+     *
+     * <p>为什么不能只打印：缺口有台账，冲突也必须进报告——「印了一行」在落盘报表里读不到，
+     * 而报表才是判「这一次加载发生了什么」的地方。
+     */
+    static RegistryBridge.Summary landNow(
+            GameBinding binding,
+            ClassLoader loader,
+            List<Gap> gaps,
+            List<RegistryBridge.Conflict> conflicts,
+            Consumer<String> out) {
         // 落地之前的注册表快照：注册读回的唯一基准。拍不成时读回落缺口、对账整段不跑（不静默当空表）。
         List<Gap> readbackGaps = new ArrayList<>();
         Optional<RegistryReadback.Snapshot> before =
@@ -1049,6 +1064,12 @@ public final class HostRunner implements AutoCloseable {
         for (Gap gap : landing.gaps()) {
             gaps.add(gap);
             out.accept(gap.line());
+        }
+        // 模组间冲突（同一个 id 两件模组都注册）与缺口是两回事：它必须自己成一行、带上两个来源，
+        // 不然读日志的人只会看到「少了注册项」，而真实原因是两个模组装了同一个东西。
+        for (RegistryBridge.Conflict conflict : landing.conflicts()) {
+            conflicts.add(conflict);
+            out.accept(conflict.line());
         }
         for (Gap gap : readbackGaps) {
             gaps.add(gap);

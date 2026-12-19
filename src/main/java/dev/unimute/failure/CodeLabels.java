@@ -261,8 +261,8 @@ public final class CodeLabels {
         // 白名单是「按定义算不出归属」的登记处，不是「懒得填」的口袋。
         register(map, new Label(
                 Refusals.DEPENDENCY_UNRESOLVABLE, Optional.empty(),
-                "这个模组声明的某个必需依赖没有装上：可能我们没看清它自带的夹带清单，也可能包里真的缺它。",
-                "素材不全时算我们这边：debt=<待分配>，模组作者无需改动，把游戏目录里的报告交给我们，"
+                "这个模组声明的某个必需依赖没有装上：可能加载器没看清它自带的夹带清单，也可能包里真的缺它。",
+                "素材不全时算加载器侧：debt=<待分配>，模组作者无需改动，把游戏目录里的报告交给维护者，"
                         + "先看装配层点名的 missingBundled 是哪几件；六档真落空时算模组那边："
                         + "核对这个依赖是否装好，或换成声明了兼容范围的版本。"
                         + "两处判定见 DependencyGraph.java:626（素材不全）与 DependencyGraph.java:651（真落空）。",
@@ -1267,7 +1267,7 @@ public final class CodeLabels {
         register(map, new Label(
                 CapabilityGapCodes.Code.MOD_MAPPINGS_WALK_MISS.code(), Owner.LOADER_DEBT,
                 "这个模组自带的一套接口没能对上游戏里的成员，它的配置与注册可能整条不生效；游戏可以继续。",
-                "先把证据段那行日志发给整合包作者；模组作者无需改动，等我们补映射。",
+                "先把证据段那行日志发给整合包作者；模组作者无需改动，等维护者补映射。",
                 "CLS-006"));
         register(map, new Label(
                 Refusals.DEPENDENCY_MISSING, Owner.MOD_DEFECT,
@@ -1312,6 +1312,78 @@ public final class CodeLabels {
                 "模组作者无需改动。核对命令行给的映射文件路径是否指向存在且可读的文件，或换回随发行包自带的那一份。",
                 "CLS-004"));
 
+
+        // ── 第六批（H11 / UNIM-228）：Forge 垫片登记期的冲突与用法错 ─────────────────────
+        register(map, new Label(
+                Refusals.CLIENT_KEYMAPPING_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组把一个按键绑定登记了两遍，两处互相顶掉，这次装载停在这里。",
+                "去掉重复的那一处按键登记；按键名与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CLIENT_LAYER_DEFINITION_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组给同一个模型层定义了两份，先后登记的那份占位，这次装载停在这里。",
+                "去掉重复的那一份模型层定义；层名与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CLIENT_OVERLAY_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组给同一个名字的界面叠加层登记了两遍，两处互相顶掉，这次装载停在这里。",
+                "去掉重复的那一处叠加层登记，或给其中一个换名字；名字与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CLIENT_PARTICLE_PROVIDER_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组给同一种粒子登记了两份来源，后登记的那份不生效，这次装载停在这里。",
+                "去掉重复的那一处粒子来源登记；粒子类型与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CLIENT_RENDERER_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组给同一种实体登记了两份渲染器，后登记的那份不生效，这次装载停在这里。",
+                "去掉重复的那一处渲染器登记；实体类型与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CLIENT_TOOLTIP_FACTORY_DUPLICATE, Owner.MOD_CONFLICT,
+                "模组给同一种提示框内容登记了两份工厂，后登记的那份不生效，这次装载停在这里。",
+                "去掉重复的那一处提示框工厂登记；内容类型与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.CONFIG_FILE_CONFLICT, Owner.MOD_CONFLICT,
+                "两个模组（或两处声明）登记了同一个配置文件名，后者会盖掉前者，这次装载停在这里。",
+                "去掉其中一个模组，或等作者改配置文件名；文件名与两个来源见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.FORGE_COMMAND_ALREADY_REGISTERED, Owner.MOD_CONFLICT,
+                "有人把同一个命令根节点登记了两遍，第二遍会顶掉第一遍，这次装载停在这里。",
+                "去掉重复的那一处命令登记；命令名与两处位置见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.NETWORK_CHANNEL_DUPLICATE, Owner.MOD_CONFLICT,
+                "两个模组用了同一个网络通道名，后登记的那个会顶掉前者，这次装载停在这里。",
+                "去掉其中一个模组，或等作者改通道名；通道名与两个来源见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.NETWORK_MESSAGE_INDEX_DUPLICATE, Owner.MOD_CONFLICT,
+                "同一个网络通道里，两条消息用了同一个编号，收包时会解成另一条，这次装载停在这里。",
+                "改掉其中一条消息的编号；通道名、编号与两条消息见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.NETWORK_MESSAGE_TYPE_DUPLICATE, Owner.MOD_CONFLICT,
+                "同一个网络通道里，一种消息登记了两个编号，发包时只会用一个，这次装载停在这里。",
+                "去掉重复的那一处消息登记；通道名、消息类型与两个编号见证据段。",
+                "CLS-022"));
+        register(map, new Label(
+                Refusals.NETWORK_BUILDER_INCOMPLETE, Owner.MOD_DEFECT,
+                "模组建网络通道时漏了一步，通道没建出来，属于模组自身的问题；这件这次没有加载。",
+                "这一条是给作者看的：链式调用要把通道名、版本、两端收发都配齐再调构建。",
+                "CLS-001"));
+        register(map, new Label(
+                Refusals.NETWORK_MESSAGE_INDEX_INVALID, Owner.MOD_DEFECT,
+                "模组给网络消息用了负数编号，属于模组自身的问题；这件这次没有加载。",
+                "这一条是给作者看的：消息编号必须是非负整数，上游同样拒负数。",
+                "CLS-001"));
+        register(map, new Label(
+                Refusals.SPAWN_EGG_TYPE_UNAVAILABLE, Owner.MOD_DEFECT,
+                "模组在实体还没注册好时就用刷怪蛋去问实体类型，属于模组自身的问题；这件这次没有加载。",
+                "这一条是给作者看的：刷怪蛋要在注册完成之后再用，别在静态初始化里取实体类型。",
+                "CLS-001"));
         return Collections.unmodifiableMap(map);
     }
 
@@ -1404,5 +1476,23 @@ public final class CodeLabels {
     /** 已登记的码（顺序固定）；供用例核对「码表 = 标签表」的差集，缺的逐条列出来。 */
     public static Set<String> all() {
         return TABLE.keySet();
+    }
+
+    /**
+     * owner 按定义为空的那几个码（「在两档之间落，填哪一档都有一半是假话」）。
+     *
+     * <p><b>为什么是一个派生访问器，而不是第二份名单</b>：这条事实的唯一来源是标签自己
+     * （{@code owner().isEmpty()}），谁在表里留了空谁就在这个集合里；{@code CodeLabelRequireTest}
+     * 另外把集合**钉成恰好一条**，于是「多留一个空就是洗归属」。消费方（导出面的字段判据）读这里，
+     * 而不是自己写死一个码名——写死一个，白名单就有两处定义，迟早分叉。
+     */
+    public static Set<String> emptyOwnerCodes() {
+        Set<String> codes = new java.util.LinkedHashSet<>();
+        for (Label label : TABLE.values()) {
+            if (label.owner().isEmpty()) {
+                codes.add(label.code());
+            }
+        }
+        return java.util.Collections.unmodifiableSet(codes);
     }
 }

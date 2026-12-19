@@ -1,5 +1,6 @@
 package net.minecraftforge.client.model.lighting;
 
+import dev.unimute.failure.HostCodes;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.class_1920;
@@ -68,10 +69,10 @@ public abstract class QuadLighter {
     private static UnsupportedOperationException unimplemented(String member) {
         String key = "QuadLighter#" + member;
         if (REPORTED.add(key)) {
-            System.out.println("CLIENT_LIGHTING_UNIMPLEMENTED: " + key
+            System.out.println(HostCodes.CLIENT_LIGHTING_UNIMPLEMENTED + ": " + key
                     + " —— 本宿主没有 Forge 的光照重算（依赖 IQuadTransformer 顶点布局与 ForgeModelBlockRenderer），"
                     + "调用即抛，不写没核对过的亮度数学");
         }
-        return new UnsupportedOperationException("CLIENT_LIGHTING_UNIMPLEMENTED: " + key);
+        return new UnsupportedOperationException(HostCodes.CLIENT_LIGHTING_UNIMPLEMENTED + ": " + key);
     }
 }
