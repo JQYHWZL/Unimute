@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "c09d9eac4268e95f6252d4c0d697546f1cb1b8c2273191692cc5f7a2bb820b0f",
+  "sha256" : "633f6ccd2c36483d8d22571ef43c2f62b63106eb6dec48d782f59427af78523a",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 16 项、变更 4 项、移除 0 项（新增含 FreezeCodegenMain.java 与 12 个测试/夹具文件；变更 build.gradle、contracts/clauses.json、contracts/compat.json、contracts/test-ratchet.json）；受影响条款 CLS-002、CLS-004、CLS-014、CLS-022；真实路径 docs/refusal-codes.json 与 contracts/compat.json",
-  "chainVersion" : "1.2.437"
+  "lastChangeReason" : "版本清单按磁盘上真实存在的三张符号表对齐——新增 4 项、变更 13 项、移除 0 项。本笔动的是 contracts/version-identity.json（knownVersions 里补了两个号 1.21.1 与 26.3-snapshot-2；minecraftVersions 里加了两行；versionLines 里加了一行 26.3-snapshot-2；26.1 的依据改成「为空」并写明查过哪些位置）与 build.gradle 的 night-config 注释；依据的真实路径是 libs/version-tables/1.20.1-mojmap-fc1c18e0.tsv.gz、libs/version-tables/1.21.1-mojmap-058c9c6a.tsv.gz、libs/version-tables/26.3-snapshot-2-mojmap-43673019.tsv.gz 三张随仓的表。清单里另外那几项（contracts/domain-ledgers.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java 等）不是本笔造成的：它们在 main 上先于本笔落盘，而清单自 5c34ca9ad 那次之后没有再重算过，整树重算只能照实收进来，逐项列在 lastChange 的 added 与 changed 里。受影响条款：CLS-001（同一宿主插槽被排他注入占用时的判据与见证）、CLS-005。",
+  "chainVersion" : "1.2.438"
 }
