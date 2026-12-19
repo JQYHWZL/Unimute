@@ -225,6 +225,7 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.PlayerLoggedInHook",
             // 区块开始观察：上游插在 updatePlayerStatus 唯一 return 之前（附近的 INVOKE 全在条件分支里）。
             "dev.unimute.host.builtin.ChunkWatchHook",
+            "dev.unimute.host.builtin.ChunkUnWatchHook",
             // 中段派发：只认 INVOKE 锚点（HEAD/RETURN 都取不到那一刻的实例）。
             "dev.unimute.host.builtin.PlayerRespawnHook");
 
