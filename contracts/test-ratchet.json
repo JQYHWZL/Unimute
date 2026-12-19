@@ -230,7 +230,7 @@
       "tests": ["playerFacingSurfacesSpeakInThirdPerson", "theCheckerCatchesFirstPersonInBothLanguages", "theMethodSliceOnlyCoversTheSummaryMethods"]
     },
     "net/minecraft": {
-      "files": 5,
+      "files": 6,
       "tests": []
     },
     "net/minecraft/client": {
