@@ -30,6 +30,17 @@ public final class RefusalTemplate {
     /** 其余归属的动作兜底：玩家能做的是把证据交出去。 */
     public static final String ACTION_SEND_EVIDENCE = "先把证据段发给整合包作者。";
 
+    /**
+     * 归属**按定义算不出**时的动作兜底句。
+     *
+     * <p>为什么单独一条而不是复用上面两条：{@code ACTION_NO_OP} 说的是「玩家不必做任何事」，
+     * {@code ACTION_SEND_EVIDENCE} 说的是「把证据发给整合包作者」——前者把一条本该由产出点按
+     * attribution 判的码悄悄写死在加载器头上，后者把责任推给整合包作者。两种都不对：
+     * 算不出归属时，玩家能做的只有把报告交出来，由我们判定它归谁。
+     */
+    public static final String ACTION_UNRESOLVED_OWNER =
+            "先把报告交给开发者：这一条按定义算不出归属，由他们按证据判定它归谁。";
+
     /** 记号形态：{@code {dependency}}、{@code {mod_id}}。只认字母数字与下划线/点/连字符。 */
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([A-Za-z0-9_.-]+)}");
 
