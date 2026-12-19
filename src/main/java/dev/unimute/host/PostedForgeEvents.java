@@ -80,9 +80,6 @@ public final class PostedForgeEvents {
     private static Map<String, String> buildNotPosted() {
         Map<String, String> table = new LinkedHashMap<>();
         table.put(
-                "net/minecraftforge/event/entity/player/PlayerEvent$StopTracking",
-                "投递点 ForgeEventFactory.onStopEntityTracking 全仓零调用方：接上它需要原版实体追踪结束（addPairing 的反面）的注入点，我们还没有");
-        table.put(
                 "net/minecraftforge/event/entity/player/PlayerEvent$SaveToFile",
                 "投递点 ForgeEventFactory.firePlayerSavingEvent 全仓零调用方：接上它需要原版玩家存档写入的注入点，我们还没有");
         table.put(
@@ -124,6 +121,10 @@ public final class PostedForgeEvents {
         // （`class_1297#method_5837` 的 RETURN，即上游 `ServerEntity#addPairing` 调的那一步）。
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$StartTracking",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:384"); // host/builtin/StartEntityTrackingHook
+        // 实体停止被追踪：投递点 ForgeEventFactory#onStopEntityTracking，调用方 `host/builtin/StopEntityTrackingHook`
+        // （`class_1297#method_5742` 的 RETURN，即上游 `ServerEntity#removePairing` 调的第一步）。
+        table.put("net/minecraftforge/event/entity/player/PlayerEvent$StopTracking",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:388"); // host/builtin/StopEntityTrackingHook
         return Collections.unmodifiableMap(table);
     }
 }
