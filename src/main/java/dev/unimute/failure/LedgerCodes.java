@@ -248,6 +248,11 @@ public final class LedgerCodes {
     public static final String INJECT_LOCALS_SIGNATURE_UNMATCHED = "INJECT_LOCALS_SIGNATURE_UNMATCHED";
     public static final String INJECT_LOCALS_EMPTY_FRAME = "INJECT_LOCALS_EMPTY_FRAME";
     public static final String INJECT_LOCALS_PRINT_ONLY = "INJECT_LOCALS_PRINT_ONLY";
+    /** 上游 {@code CAPTURE_FAILEXCEPTION} 的结局：本地捕获失败时上游会生成「一调就抛」的桩，
+     *  我们把失败留在变换期（注入不落地，而不是让玩家长到运行期才撞 InjectionError）。 */
+    public static final String INJECT_LOCALS_FAIL_EXCEPTION = "INJECT_LOCALS_FAIL_EXCEPTION";
+    /** 上游 {@code @ModifyValue} 这一类改写我们还没实现：这条注入不落地，但类与其余注入照常。 */
+    public static final String MODIFY_VALUE_UNIMPLEMENTED = "MODIFY_VALUE_UNIMPLEMENTED";
     public static final String HANDLER_NOT_STATIC = "HANDLER_NOT_STATIC";
     public static final String HANDLER_NOT_ACCESSIBLE = "HANDLER_NOT_ACCESSIBLE";
     public static final String INJECT_HANDLER_SHAPE_UNSUPPORTED = "INJECT_HANDLER_SHAPE_UNSUPPORTED";
@@ -460,6 +465,8 @@ public final class LedgerCodes {
         map.put(INJECT_LOCALS_WITHOUT_LVT, "注解要按名字抓局部变量，而目标类没有 LocalVariableTable：名字与槽位对不上");
         map.put(INJECT_LOCALS_SIGNATURE_UNMATCHED, "按名字找到的局部变量在那一处活跃区间里的类型，与注解声明的不一致");
         map.put(INJECT_LOCALS_EMPTY_FRAME, "注入点的栈映射帧里没有可用的局部变量表，locals 的槽位索引无从解析");
+        map.put(MODIFY_VALUE_UNIMPLEMENTED, "@ModifyValue 这一族改写还没实现：这条注入不落地，类与同一类的其余注入照常");
+        map.put(INJECT_LOCALS_FAIL_EXCEPTION, "locals 捕获失败且注解声明的是 CAPTURE_FAILEXCEPTION：上游会生成一调用就抛的桩，我们在变换期就停这一条注入（类本身保持原样，其余注入照常落地）");
         map.put(INJECT_LOCALS_PRINT_ONLY, "注解要求按 locals 抓变量，而这一版只把读到的结果打印出来、没有真的按它改写字节");
         map.put(HANDLER_NOT_STATIC, "处理器方法必须是 static，而它不是：调用点生成出来会缺少接收者");
         map.put(HANDLER_NOT_ACCESSIBLE, "处理器方法不可从落点访问（private 且不在同一个混入类里，或所在类不公开）");
