@@ -90,8 +90,8 @@ public final class RefusalViews {
     /** 修法建议的形状也由归属决定：不同归属的人要做的不是同一件事。 */
     private static String suggestion(CodeLabels.Owner owner) {
         return switch (owner) {
-            case LOADER_DEBT -> "这一条记在加载器账上：模组作者无需改动，等我们修好后这一件会自动恢复。";
-            case LOADER_DEFECT -> "带 crash-reports 里那一份与 unimute-report.json 交给我们；先看 detail 与 evidence 两段。";
+            case LOADER_DEBT -> "这一条记在加载器账上：模组作者无需改动，等加载器修好后这一件会自动恢复。";
+            case LOADER_DEFECT -> "把 crash-reports 里那一份与 unimute-report.json 一并提交给加载器项目；先看 detail 与 evidence 两段。";
             case MOD_DEFECT -> "按上面 fix 那一段改模组声明（描述符、入口类或依赖键），改完重新打包。";
             case MOD_CONFLICT -> "按上面 fix 那一段处理掉其中一方；冲突的最小见证在 evidence 段。";
             case ENVIRONMENT -> "按上面 fix 那一段装/升级/对齐对应的那一个东西。";

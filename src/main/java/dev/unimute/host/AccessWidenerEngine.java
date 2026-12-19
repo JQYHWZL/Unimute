@@ -266,7 +266,7 @@ final class AccessWidenerEngine {
                 + " unmatched-declarations=" + Math.max(0, total - matched)
                 + " inner-entries-widened=" + innerEntriesWidened.get()
                 + " transitive-declared=" + transitive + " transitive-applied=" + transitiveApplied.get()
-                + " scope=global（上游 transitive-* 只对依赖方生效；我们共享一个类空间，故全局放宽）";
+                + " scope=global（上游 transitive-* 只对依赖方生效；加载器共享一个类空间，故全局放宽）";
         if (transitive == 0) {
             return line;
         }

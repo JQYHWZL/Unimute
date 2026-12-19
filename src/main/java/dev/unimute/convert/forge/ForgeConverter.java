@@ -1347,8 +1347,8 @@ public final class ForgeConverter {
                     unsupportedMetadataKey(
                             "mixinConfig.minVersion (=" + declared + ") (" + configEntry + ")",
                             configEntry + "#/minVersion",
-                            "制品要求 Mixin 至少 " + declared + "，我们自报 " + MixinVersion.IMPLEMENTED
-                                    + "：上游会跳过整个配置，我们照旧应用（能力缺口）");
+                            "制品要求 Mixin 至少 " + declared + "，加载器自报 " + MixinVersion.IMPLEMENTED
+                                    + "：上游会跳过整个配置，加载器照旧应用（能力缺口）");
                 }
             }
             JsonNode compatibility = config.get("compatibilityLevel");
@@ -1370,7 +1370,7 @@ public final class ForgeConverter {
                             "mixinConfig.compatibilityLevel (=" + compatibility.asText() + ") ("
                                     + configEntry + ")",
                             configEntry + "#/compatibilityLevel",
-                            "上游按该级别约束注入字节码的目标版本，我们不施加（目标 MC 1.20.1 = Java 17）");
+                            "上游按该级别约束注入字节码的目标版本，加载器不施加（目标 MC 1.20.1 = Java 17）");
                 }
             }
             JsonNode plugin = config.get("plugin");
@@ -1523,7 +1523,7 @@ public final class ForgeConverter {
                         configEntry + "#/refmap",
                         "制品 " + jar.fileName() + " 的 Mixin 配置 " + configEntry
                                 + " 声明了 refmap \"" + entry + "\"，制品里没有这个文件："
-                                + "选择器会落到没有映射的名字上（我方能力缺口）"));
+                                + "选择器会落到没有映射的名字上（加载器侧能力缺口）"));
                 return;
             }
             // 先取 SRG 投影表：它读不出来要归加载器缺陷，不能被下面这个「refmap 读不出来 = 制品缺陷」的
@@ -1550,7 +1550,7 @@ public final class ForgeConverter {
                             "mixinConfig.refmap-unreadable (" + configEntry + ")",
                             configEntry + "#/refmap",
                             "refmap \"" + entry + "\" 有 " + unreadable.size()
-                                    + " 条条目的值形态我们读不懂：" + unreadable
+                                    + " 条条目的值形态加载器读不懂：" + unreadable
                                     + "（这些键下的选择器会停在源码名上，是能力缺口不是制品缺陷；"
                                     + "读不懂的条目一条都不许静默丢，否则它们的症状会在下游长成「成员不存在」）");
                 }
@@ -1596,7 +1596,7 @@ public final class ForgeConverter {
             unmapped.add(new UmIr.UnmappedDeclaration(
                     "mixinSlice.at (" + kind + ") (" + configEntry + ")",
                     classEntry,
-                    who + " 声明了 " + where + " 的 @At(\"" + kind + "\")：这个注入点种类我们不解释，"
+                    who + " 声明了 " + where + " 的 @At(\"" + kind + "\")：这个注入点种类加载器不解释，"
                             + "这条注入整条不落地（不按全方法注入，那会把范围放大到整个方法），"
                             + "制品其余部分照常加载"));
         }
@@ -1644,7 +1644,7 @@ public final class ForgeConverter {
                                         + "，配置的 injectors.defaultRequire = " + requiredCount
                                         + "：这一条的计数要求已随 InjectionTarget.requiredCount 带进 IR，"
                                         + "但注入引擎当前只按配置级计数执行，这条实际按配置值 "
-                                        + requiredCount + " 落地（我方债；注入侧读该槽位后这条缺口退役）"));
+                                        + requiredCount + " 落地（加载器侧缺口；注入侧读该槽位后这条缺口退役）"));
                     }
                     if (injection.slice() != null && injection.slice().hasUnrecognized()) {
                         recordUnrecognizedSlice(className, classEntry, injection, configEntry);
@@ -1685,7 +1685,7 @@ public final class ForgeConverter {
                                     classEntry,
                                     "选择器 \"" + injection.targetMember() + "\" 是 Mixin 的前缀通配（合法语法，键以 * 结尾），"
                                             + "前缀 \"" + mapped.prefix() + "\" 下每个同名方法都是落点，命中多个是正常语义；"
-                                            + "我们缺的是「一条注入对应多个落点」的多值入口，不是目标不存在。"
+                                            + "加载器缺的是「一条注入对应多个落点」的多值入口，不是目标不存在。"
                                             + "refmap 给出的代表落点: " + mapped.member()));
                             continue;
                         }
@@ -1708,7 +1708,7 @@ public final class ForgeConverter {
                                     classEntry,
                                     "选择器 \"" + member + "\" 落在 SRG 命名空间，而 SRG→官方名映射表里查不到它"
                                             + "（映射表按 -Dunimute.srgMapping / UNIMUTE_SRG_MAPPING / libs/ / "
-                                            + "Forge 的 gradle 缓存取）：这是我们的投影缺口，不是该成员不存在"));
+                                            + "Forge 的 gradle 缓存取）：这是加载器的投影缺口，不是该成员不存在"));
                             continue;
                         }
                         member = projected.get();
@@ -1730,7 +1730,7 @@ public final class ForgeConverter {
                                 "mixinSelector.named-without-refmap (" + member + ") (" + configEntry + ")",
                                 classEntry,
                                 "选择器 \"" + member + "\" 既不是 intermediary（method_/field_）也不是 SRG（m_/f_），"
-                                        + "制品自带的 refmap 里也没有它的条目，形态判不出来（我方债）："
+                                        + "制品自带的 refmap 里也没有它的条目，形态判不出来（加载器侧缺口）："
                                         + "不能据此断言 " + targetClass + " 上没有该成员"));
                     }
                     UmIr.Slice slice =
@@ -1830,7 +1830,7 @@ public final class ForgeConverter {
                         side.pointer(),
                         "side=\"" + side.side() + "\" 说的是「这条依赖在该侧才检查」（Forge 的 "
                                 + "verifyDependencyVersions 按 IModInfo$DependencySide 过滤依赖检查），"
-                                + "UMIR v1 的 dependency 没有 side 字段；本宿主是客户端与服务端同进程的整合宿主，"
+                                + "UMIR v1 的 dependency 没有 side 字段；本加载器是客户端与服务端同进程的整合宿主，"
                                 + "两侧都装同一批模组，因此这条限定不改变加载判定，只作为模组侧别的旁证参与判定"));
             }
             dependencyMapping = mapped;
@@ -1915,7 +1915,7 @@ public final class ForgeConverter {
         private void refuseCapabilityGap(String code, String detail, List<String> locations) {
             LoadRefusal refusal = Refusals.capabilityGap(
                     "forge-converter",
-                    "同族制品形态之间不得因为我们的表达能力不足被判成缺陷",
+                    "同族制品形态之间不得因为加载器的表达能力不足被判成缺陷",
                     "CLS-006",
                     code,
                     jar.fileName(),

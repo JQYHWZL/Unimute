@@ -81,10 +81,10 @@ public final class PostedForgeEvents {
         Map<String, String> table = new LinkedHashMap<>();
         table.put(
                 "net/minecraftforge/event/entity/player/PlayerEvent$SaveToFile",
-                "投递点 ForgeEventFactory.firePlayerSavingEvent 全仓零调用方：接上它需要原版玩家存档写入的注入点，我们还没有");
+                "投递点 ForgeEventFactory.firePlayerSavingEvent 全仓零调用方：接上它需要原版玩家存档写入的注入点，加载器还没有");
         table.put(
                 "net/minecraftforge/event/entity/player/PlayerWakeUpEvent",
-                "投递点 ForgeEventFactory.onPlayerWakeup 全仓零调用方：接上它需要原版玩家起床（ServerPlayer#stopSleepInBed）的注入点，我们还没有");
+                "投递点 ForgeEventFactory.onPlayerWakeup 全仓零调用方：接上它需要原版玩家起床（ServerPlayer#stopSleepInBed）的注入点，加载器还没有");
         return Collections.unmodifiableMap(table);
     }
 

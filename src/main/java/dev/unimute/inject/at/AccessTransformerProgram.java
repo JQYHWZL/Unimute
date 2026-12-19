@@ -412,7 +412,7 @@ public final class AccessTransformerProgram {
                 }
                 recordGap(AccessTransformerCodes.TARGET_ABSENT, rule.target() + "#" + rule.memberLabel(),
                         "AT 规则在这份字节里没有命中任何成员：" + rule.raw() + "（来源 " + rule.origin()
-                                + "；成员可能声明在父类上，或我们的成员名投影与字节不一致）");
+                                + "；成员可能声明在父类上，或加载器的成员名投影与字节不一致）");
             }
         }
     }

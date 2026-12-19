@@ -74,7 +74,7 @@ final class UndispatchedClientEvents {
     static String firstObjectParam(String descriptor) {
         if (descriptor == null || descriptor.length() < 3 || descriptor.charAt(0) != '(') {
             throw new IllegalStateException(
-                    "回调描述符不成形：" + descriptor + "——它由我们自己的扫描器给出，这是宿主侧的解析错误");
+                    "回调描述符不成形：" + descriptor + "——它由加载器自己的扫描器给出，这是宿主侧的解析错误");
         }
         int end = descriptor.indexOf(';');
         if (descriptor.charAt(1) != 'L' || end < 0) {

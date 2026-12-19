@@ -157,7 +157,7 @@ public final class NeoForgeConverter {
             Map.of("mods", Set.of("modId", "version"), "mixins", Set.of("config"));
 
     private static final Map<String, String> REQUIRED_REASONS = Map.of(
-            "modId", "模组标识是 IR 身份的一半，缺失即无法确定我们加载的是谁",
+            "modId", "模组标识是 IR 身份的一半，缺失即无法确定加载器装的是谁",
             "version", "模组版本是 IR 身份的另一半，缺失即无法审计加载了哪个版本",
             "config", "没有 config 就不知道这块 [[mixins]] 指向哪份 Mixin 配置");
 
@@ -911,8 +911,8 @@ public final class NeoForgeConverter {
                     unsupportedMetadataKey(
                             "mixinConfig.minVersion (=" + declared + ") (" + configEntry + ")",
                             configEntry + "#/minVersion",
-                            "制品要求 Mixin 至少 " + declared + "，我们自报 " + MixinVersion.IMPLEMENTED
-                                    + "：上游会跳过整个配置，我们照旧应用（能力缺口）");
+                            "制品要求 Mixin 至少 " + declared + "，加载器自报 " + MixinVersion.IMPLEMENTED
+                                    + "：上游会跳过整个配置，加载器照旧应用（能力缺口）");
                 }
             }
             JsonNode compatibility = config.get("compatibilityLevel");
@@ -936,7 +936,7 @@ public final class NeoForgeConverter {
                             "mixinConfig.compatibilityLevel (=" + compatibility.asText() + ") ("
                                     + configEntry + ")",
                             configEntry + "#/compatibilityLevel",
-                            "上游按该级别约束注入字节码的目标版本，我们不施加（目标 MC 1.20.1 = Java 17）");
+                            "上游按该级别约束注入字节码的目标版本，加载器不施加（目标 MC 1.20.1 = Java 17）");
                 }
             }
             JsonNode plugin = config.get("plugin");
@@ -1102,7 +1102,7 @@ public final class NeoForgeConverter {
                         configEntry + "#/refmap",
                         "制品 " + jar.fileName() + " 的 Mixin 配置 " + configEntry
                                 + " 声明了 refmap \"" + entry + "\"，制品里没有这个文件："
-                                + "选择器会落到没有映射的名字上（我方能力缺口）"));
+                                + "选择器会落到没有映射的名字上（加载器侧能力缺口）"));
                 return;
             }
             // 先取 SRG 投影表：它读不出来要归加载器缺陷，不能被下面这个「refmap 读不出来 = 制品缺陷」的
@@ -1129,7 +1129,7 @@ public final class NeoForgeConverter {
                             "mixinConfig.refmap-unreadable (" + configEntry + ")",
                             configEntry + "#/refmap",
                             "refmap \"" + entry + "\" 有 " + unreadable.size()
-                                    + " 条条目的值形态我们读不懂：" + unreadable
+                                    + " 条条目的值形态加载器读不懂：" + unreadable
                                     + "（这些键下的选择器会停在源码名上，是能力缺口不是制品缺陷；"
                                     + "读不懂的条目一条都不许静默丢，否则它们的症状会在下游长成「成员不存在」）");
                 }
@@ -1177,7 +1177,7 @@ public final class NeoForgeConverter {
             unmapped.add(new UmIr.UnmappedDeclaration(
                     "mixinSlice.at (" + kind + ") (" + configEntry + ")",
                     classEntry,
-                    who + " 声明了 " + where + " 的 @At(\"" + kind + "\")：这个注入点种类我们不解释，"
+                    who + " 声明了 " + where + " 的 @At(\"" + kind + "\")：这个注入点种类加载器不解释，"
                             + "这条注入整条不落地（不按全方法注入，那会把范围放大到整个方法），"
                             + "制品其余部分照常加载"));
         }
@@ -1231,7 +1231,7 @@ public final class NeoForgeConverter {
                                         + "，配置的 injectors.defaultRequire = " + requiredCount
                                         + "：这一条的计数要求已随 InjectionTarget.requiredCount 带进 IR，"
                                         + "但注入引擎当前只按配置级计数执行，这条实际按配置值 "
-                                        + requiredCount + " 落地（我方债；注入侧读该槽位后这条缺口退役）"));
+                                        + requiredCount + " 落地（加载器侧缺口；注入侧读该槽位后这条缺口退役）"));
                     }
                     if (injection.slice() != null && injection.slice().hasUnrecognized()) {
                         recordUnrecognizedSlice(className, classEntry, injection, configEntry);
@@ -1272,7 +1272,7 @@ public final class NeoForgeConverter {
                                     classEntry,
                                     "选择器 \"" + injection.targetMember() + "\" 是 Mixin 的前缀通配（合法语法，键以 * 结尾），"
                                             + "前缀 \"" + mapped.prefix() + "\" 下每个同名方法都是落点，命中多个是正常语义；"
-                                            + "我们缺的是「一条注入对应多个落点」的多值入口，不是目标不存在。"
+                                            + "加载器缺的是「一条注入对应多个落点」的多值入口，不是目标不存在。"
                                             + "refmap 给出的代表落点: " + mapped.member()));
                             continue;
                         }
@@ -1295,7 +1295,7 @@ public final class NeoForgeConverter {
                                     classEntry,
                                     "选择器 \"" + member + "\" 落在 SRG 命名空间，而 SRG→官方名映射表里查不到它"
                                             + "（映射表按 -Dunimute.srgMapping / UNIMUTE_SRG_MAPPING / libs/ / "
-                                            + "Forge 的 gradle 缓存取）：这是我们的投影缺口，不是该成员不存在"));
+                                            + "Forge 的 gradle 缓存取）：这是加载器的投影缺口，不是该成员不存在"));
                             continue;
                         }
                         member = projected.get();
@@ -1317,7 +1317,7 @@ public final class NeoForgeConverter {
                                 "mixinSelector.named-without-refmap (" + member + ") (" + configEntry + ")",
                                 classEntry,
                                 "选择器 \"" + member + "\" 既不是 intermediary（method_/field_）也不是 SRG（m_/f_），"
-                                        + "制品自带的 refmap 里也没有它的条目，形态判不出来（我方债）："
+                                        + "制品自带的 refmap 里也没有它的条目，形态判不出来（加载器侧缺口）："
                                         + "不能据此断言 " + targetClass + " 上没有该成员"));
                     }
                     UmIr.Slice slice =
@@ -1866,10 +1866,10 @@ public final class NeoForgeConverter {
         /** 缺口理由：固定说明 + 这一块里我们没解码的键（原文照录）。 */
         private String accessTransformerReason() {
             StringBuilder reason = new StringBuilder("Access Transformer 是字节码级访问拓宽，"
-                    + "我们的宿主还没有 AT 执行器（与 Access Widener 同一类缺口），不承载它就无法忠实执行——"
-                    + "这是我们的能力缺口，不是制品的缺陷");
+                    + "加载器的宿主还没有 AT 执行器（与 Access Widener 同一类缺口），不承载它就无法忠实执行——"
+                    + "这是加载器的能力缺口，不是制品的缺陷");
             if (!accessTransformerUndecoded.isEmpty()) {
-                reason.append("；块内这些内容我们没解码，原文照录：")
+                reason.append("；块内这些内容加载器没解码，原文照录：")
                         .append(String.join(" | ", accessTransformerUndecoded));
             }
             return reason.toString();

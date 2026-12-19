@@ -90,7 +90,7 @@ public final class ModInfoView implements IModInfo {
 
     @Override
     public List<?> getForgeFeatures() {
-        throw unimplemented("getForgeFeatures", "ForgeFeature 的成员表我们没有（它不在 forgespi 里）");
+        throw unimplemented("getForgeFeatures", "ForgeFeature 的成员表加载器没有（它不在 forgespi 里）");
     }
 
     @Override

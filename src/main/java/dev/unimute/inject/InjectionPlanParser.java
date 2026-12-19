@@ -211,8 +211,8 @@ public final class InjectionPlanParser {
                         InjectionRejectionCode.TARGET_CLASS_NOT_INDEXED,
                         scan.className(),
                         requested.replace('/', '.'),
-                        "目标类 " + requested + " 的命名空间我方索引没覆盖，无法判断它是否存在："
-                                + uncovered.evidence() + "；这是我们没看清，不是模组的问题"));
+                        "目标类 " + requested + " 的命名空间加载器侧索引没覆盖，无法判断它是否存在："
+                                + uncovered.evidence() + "；这是加载器没看清，不是模组的问题"));
             } else {
                 rejections.add(new InjectionRejection(
                         InjectionRejectionCode.TARGET_CLASS_ABSENT,

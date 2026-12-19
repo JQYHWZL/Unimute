@@ -147,9 +147,9 @@ final class MemberNamespace {
                         .count();
                 throw new WrittenBytecodeInvalid(binaryName + " <member-namespace>",
                         PlanCodes.MEMBER_NAMESPACE_DECLARATION_ABSENT + " 计划把 " + planned.slot() + " 改成 "
-                                + each.getValue() + "，但改写后的类里没有这条声明 —— 我们改的不是同一份字节"
+                                + each.getValue() + "，但改写后的类里没有这条声明 —— 加载器改的不是同一份字节"
                                 + "（归 LOADER_DEFECT：改名表按「声明」排，而字节里这条声明不存在——"
-                                + "这是我们的判据粒度错，不是模组缺声明）；本次改名表共 " + plan.size()
+                                + "这是加载器的判据粒度错，不是模组缺声明）；本次改名表共 " + plan.size()
                                 + " 条，落在这个类上的 " + plannedForClass + " 条；该类的成员表共 "
                                 + scan.declared.size() + " 条（含继承来的引用 " + scan.references.size() + " 处）");
             }

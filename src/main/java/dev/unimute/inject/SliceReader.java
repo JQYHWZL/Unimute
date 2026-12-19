@@ -46,7 +46,7 @@ final class SliceReader {
             // nested("slice") 读不到，往下走就会「没有 slice」——那是把注入范围悄悄放大到整个方法。
             sink.add(refuse(context, InjectionRejectionCode.SLICE_ARRAY_UNSUPPORTED,
                     "@" + annotationName + " 的 slice 写成了数组：上游允许声明多条、按 @At.slice 的 id 选一条，"
-                            + "我们只承载单条。按第一条算会把注入封到作者没指定的那段代码里，所以拒绝"));
+                            + "加载器只承载单条。按第一条算会把注入封到作者没指定的那段代码里，所以拒绝"));
             return Optional.empty();
         }
         return annotation.nested("slice").flatMap(elements -> parse(context, annotationName, elements, sink));
@@ -117,8 +117,8 @@ final class SliceReader {
             // 分界线：端点种类本身合法（在注入点词表里）、只是我们没把它做成边界——这是我们的债，
             // 照常加载、在摘要里吵一行；不是「模组写坏了」，所以不整件拒绝。
             sink.add(refuse(context, InjectionRejectionCode.MIXIN_SLICE_FORM_UNIMPLEMENTED,
-                    origin + " 端点的种类是 " + kind.get() + "，我们不把它当区间边界实现"
-                            + "（本层已实现的边界种类为 " + ENDPOINT_KINDS + "）；写法合法，缺的是我们的能力"));
+                    origin + " 端点的种类是 " + kind.get() + "，加载器不把它当区间边界实现"
+                            + "（本层已实现的边界种类为 " + ENDPOINT_KINDS + "）；写法合法，缺的是加载器的能力"));
             return Optional.empty();
         }
         ArgAt.Specifier specifier = ArgAt.Specifier.DEFAULT;

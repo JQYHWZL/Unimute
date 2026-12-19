@@ -878,7 +878,7 @@ public final class InjectionWiring {
         }
         declaration.append(" —— 注入点已定位，但没有对应的字节码改写（")
                 .append(LedgerCodes.ARG_TRANSFORM_UNIMPLEMENTED)
-                .append("）：这是我们的债，不是通过");
+                .append("）：这是加载器的债，不是通过");
         if (owner == null || owner.isBlank()) {
             // 评测 harness 走 applyForBatch 时不带对照：显式写「归不出来」，不就近归给任何模组。
             declaration.append("；owner=unresolved（本段装配没拿到 mixin→模组 对照）");

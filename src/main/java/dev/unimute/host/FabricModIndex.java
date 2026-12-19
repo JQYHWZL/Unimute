@@ -117,7 +117,7 @@ public final class FabricModIndex {
         @Override
         public void whenAvailable(String key, java.util.function.BiConsumer<String, Object> consumer) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "「等某个共享值出现」还没有承载（key=" + key + "）：我们只在值已在时直接给");
+                    "「等某个共享值出现」还没有承载（key=" + key + "）：加载器只在值已在时直接给");
         }
 
         @Override

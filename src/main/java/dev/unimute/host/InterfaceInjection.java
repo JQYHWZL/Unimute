@@ -164,7 +164,7 @@ final class InterfaceInjection {
         try (InputStream stream = own.getResourceAsStream(PROVENANCE_RESOURCE)) {
             if (stream == null) {
                 throw new IOException(HostCodes.INTERFACE_INJECTION_ABSENT + ": classpath 上找不到 " + PROVENANCE_RESOURCE
-                        + "——没有指纹就无法判断这份表是不是我们发布的");
+                        + "——没有指纹就无法判断这份表是不是加载器发布的");
             }
             declared.load(stream);
         }
@@ -397,7 +397,7 @@ final class InterfaceInjection {
             // 用异常当判据时，「没有这个类」与「有这个类但加载失败」长得一模一样。
             return "interface-injection self-proof class_1799=" + probe + " implements " + wanted
                     + "=unknown selfProof=not-applicable reason=host-class-absent load=" + LOAD.get()
-                    + "（宿主里没有这个类：本次没有可证的对象，记我方缺口，继续加载）";
+                    + "（宿主里没有这个类：本次没有可证的对象，记加载器侧缺口，继续加载）";
         }
         Class<?> type;
         try {
