@@ -101,7 +101,9 @@ public final class ModProjectionTables {
                         + " —— 这个目录声明了成套投影表，缺一张就不装配：混版读数比缺表更难查");
             }
         }
-        notes.add("projection-set primary=" + describe(mappingsTiny));
+        // 不进 notes()：notes 是缺口通道（用例断言「三张表都齐时不许有缺口行」），
+        // 而这只是「本次主表是哪一份」的事实。
+        System.out.println("projection-set primary=" + describe(mappingsTiny));
         return new Assembled(tables, spelling, notes);
     }
 
