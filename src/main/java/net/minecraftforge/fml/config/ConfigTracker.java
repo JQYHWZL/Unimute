@@ -159,8 +159,8 @@ public class ConfigTracker {
      * 本来就答默认值，所以这里不去伪造一份「已加载」——伪造会让 {@code isLoaded()} 撒谎。
      */
     public void loadDefaultServerConfigs() {
-        System.out.println("CONFIG_SERVER_DEFAULTS configs=" + configSets.get(ModConfig.Type.SERVER).size()
-                + " detail=没有服务端配置文件的那几份按声明里的默认值生效（isLoaded 保持 false）");
+        System.out.println("有 " + configSets.get(ModConfig.Type.SERVER).size()
+                + " 份服务端配置没有盘上文件，这次按声明里的默认值生效（isLoaded 保持 false）");
     }
 
     /** 上游 {@code getConfigFileName(String modId, ModConfig$Type)}：{@code <modId>-<type 后缀>.toml}。 */

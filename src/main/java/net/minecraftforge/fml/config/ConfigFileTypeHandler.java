@@ -139,8 +139,9 @@ public class ConfigFileTypeHandler {
         try {
             FileWatcher.defaultInstance().removeWatch(configPath);
         } catch (RuntimeException unpausable) {
-            System.out.println("CONFIG_WATCH_REMOVAL_FAILED file=" + configPath + " reason="
-                    + unpausable.getClass().getName() + ": " + unpausable.getMessage());
+            System.out.println("配置文件的改动监视没摘掉（" + configPath + "）："
+                    + unpausable.getClass().getName() + ": " + unpausable.getMessage()
+                    + "。已加载的值不受影响，只是这个文件再被改动时不会自动重读");
         }
     }
 
@@ -179,8 +180,9 @@ public class ConfigFileTypeHandler {
             }
             Files.copy(file, backupPath);
         } catch (IOException uncopyable) {
-            System.out.println("CONFIG_BACKUP_FAILED file=" + file + " reason="
-                    + uncopyable.getClass().getName() + ": " + uncopyable.getMessage());
+            System.out.println("配置备份没写成（" + file + "）："
+                    + uncopyable.getClass().getName() + ": " + uncopyable.getMessage()
+                    + "。原文件没被动过，值照常可用");
         }
     }
 
@@ -332,7 +334,7 @@ public class ConfigFileTypeHandler {
             } catch (ParsingException brokenAfterEdit) {
                 // 玩家手改出错很常见：这时**不许**把旧值当新值用，也不许静默——一行点名文件、行号与原文，
                 // 然后保持上一份已加载的值（内存里那份没被换掉，模组继续按上一份跑）。
-                System.out.println("CONFIG_RELOAD_BROKEN "
+                System.out.println("配置文件这次没读通："
                         + ConfigLoadingException.describe(modConfig, brokenAfterEdit,
                                 commentedFileConfig.getNioPath())
                         + "；本次改动未生效，仍按上一次成功加载的值运行");

@@ -51,8 +51,8 @@ import java.util.stream.Collectors;
  *       「挂上了没有」。文件不存在 / 读失败时 {@code childConfig} 保持 {@code null}，值按默认值给出，并由
  *       配置读取器打一行点名文件与人话理由（码 {@code CONFIG_FILE_ABSENT}），不静默。</li>
  *   <li>{@link #setConfig} 的语义照上游字节码：挂上之后先 {@code isCorrect} 判一遍，不对就按
- *       {@code correct(...)} 纠正（每个被纠正的键打一行码 {@code CONFIG_VALUE_CORRECTED}，
- *       点名键与旧值 → 新值），是文件型配置就当场回写，最后 {@code afterReload()} 清掉各值的缓存。</li>
+ *       {@code correct(...)} 纠正（每个被纠正的键打一行，点名键与旧值 → 新值），
+ *       是文件型配置就当场回写，最后 {@code afterReload()} 清掉各值的缓存。</li>
  *   <li><b>语法坏掉不是「纠正」</b>：TOML 解析失败发生在 {@code setConfig} 之前（nightconfig 的
  *       {@code ParsingException}），由配置读取器带码拒绝并点名行号／键，绝不回落到默认值继续跑——
  *       那是本题里最坏的静默降级。</li>
@@ -87,12 +87,6 @@ import java.util.stream.Collectors;
  */
 public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfig>
         implements IConfigSpec<ForgeConfigSpec> {
-
-    /** 只出默认值时的留痕码：配置还没挂上就有人取值时打一行，说明这次答的是默认值。 */
-    public static final String DEFAULTS_ONLY = "CONFIG_DEFAULTS_ONLY";
-
-    /** 值被纠正的留痕码：配置文件里的某个键不合声明，按 {@code ValueSpec#correct} 拉回并点名键与新旧值。 */
-    public static final String VALUE_CORRECTED = "CONFIG_VALUE_CORRECTED";
 
     /** 多行注释之间用什么连接（上游 {@code LINE_JOINER} 就是 {@code Joiner.on("\n")}）。 */
     private static final String LINE_SEPARATOR = "\n";
@@ -236,8 +230,7 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
         this.childConfig = config;
         if (config != null && !isCorrect(config)) {
             String where = config instanceof FileConfig file ? file.getNioPath().toString() : config.toString();
-            System.out.println(VALUE_CORRECTED + " file=" + where
-                    + " detail=配置文件里有键不合声明或缺失，按声明纠正（上游同一行为：纠正后回写）");
+            System.out.println("配置文件里有键不合声明或缺失，按声明纠正后回写（" + where + "）");
             correct(config, ForgeConfigSpec::reportDefect, ForgeConfigSpec::reportDefect);
             if (config instanceof FileConfig file) {
                 file.save();
@@ -447,8 +440,8 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
      */
     private static void reportDefect(ConfigSpec.CorrectionAction action, List<String> path, Object oldValue,
             Object newValue) {
-        System.out.println(VALUE_CORRECTED + " action=" + action + " key=" + String.join(".", path)
-                + " from=" + oldValue + " to=" + newValue);
+        System.out.println("配置项被纠正：" + action + " " + String.join(".", path)
+                + "，" + oldValue + " → " + newValue);
     }
 
     /** spec 里的全部条目（诊断与将来的读取器共用一份；按声明顺序）。 */
@@ -515,7 +508,7 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
          *       上游在这一态连 {@code spec} 都没有、会抛；本仓既有用例就是「声明完立刻取值」，
          *       所以这里不抛，但仍不撒谎——它答的确实是声明里的值。</li>
          *   <li><b>已 build、配置还没挂上</b>（{@code childConfig == null}）：同样答声明侧的值，
-         *       并留一行 {@link ForgeConfigSpec#DEFAULTS_ONLY}（一次运行一行）。
+         *       并留一行（一次运行一行）。
          *       这与上游「配置文件不存在」时的取值一致。</li>
          *   <li><b>配置已挂上</b>（{@code childConfig != null}）：从那份配置按路径取值（带缓存，
          *       {@code afterReload} 清）；解析不出该键时按上游 {@code getOrElse} 答默认值。</li>
@@ -1512,7 +1505,7 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
             return;
         }
         defaultsReported = true;
-        System.out.println(DEFAULTS_ONLY + ": 有一处配置在配置文件挂上之前被取值，这次答的是声明里的默认值"
+        System.out.println("有一处配置在配置文件挂上之前被取值，这次答的是声明里的默认值"
                 + "（文件存在时，声明的值会在配置加载后改成文件里的值）");
     }
 }

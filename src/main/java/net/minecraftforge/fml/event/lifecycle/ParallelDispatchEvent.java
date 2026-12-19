@@ -24,7 +24,7 @@ import net.minecraftforge.fml.ModLoadingStage;
  *
  * <p><b>响亮的三条，缺一不可</b>（不是静默降级）：
  * <ol>
- *   <li><b>每次调用</b>打一行台账事件，含码 {@code PARALLEL_DISPATCH_INLINE}、任务类名与线程名
+ *   <li><b>每次调用</b>打一行，含任务类名与线程名
  *       （不合并成「只打第一次」：合并了就分不清到底有几个任务、各自跑在哪个线程上）；</li>
  *   <li>该事件要进启动摘要的「本次加载我们放弃了什么」一节——<b>这一条尚未接通</b>：
  *       摘要由 L1 的 {@code LoadReport#abandonedLines()} 产出，本栏不能改 {@code failure/**}；
@@ -65,16 +65,15 @@ public class ParallelDispatchEvent extends ModLifecycleEvent {
     }
 
     /**
-     * 每调用一次记一行：码 + 任务类名 + 线程名。
+     * 每调用一次记一行：任务类名 + 线程名 + 为什么是同线程跑。
      *
      * <p>不合并成「只记第一次」：合并之后读者无法回答「到底有几个任务、各自跑在哪个线程」，
      * 而这正是这条差异唯一可观测的证据。行数上界是「每个模组的 setup 里 enqueue 的次数」（个位到十几），
      * 不是每帧，冲不垮日志。
      */
     private static void reportInline(Object work) {
-        System.out.println("PARALLEL_DISPATCH_INLINE work=" + work.getClass().getName()
-                + " thread=" + Thread.currentThread().getName()
-                + " reason=上游用并行分发线程池在阶段末尾统一跑；我们在调用方线程同步执行并返回已完成的 future"
-                + "（任务一定会跑，差异只在执行线程与完成时刻）");
+        System.out.println("这次并行派发改成在当前线程同步跑：任务 " + work.getClass().getName()
+                + "，线程 " + Thread.currentThread().getName()
+                + "（上游在阶段末尾用并行线程池统一跑；任务一定会跑，差别只在执行线程与完成时刻）");
     }
 }
