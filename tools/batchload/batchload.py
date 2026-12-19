@@ -158,7 +158,7 @@ def main():
             file = fields.get("file", "?")
             gaps[file] = int(fields.get("gaps", "0"))
             # 归因由产品算好（DashboardBucket）：这里只搬字段，不按拒绝码重判——
-            # 产物里再推一遍就会出现「这一行说模组缺陷、报表说我方债」。
+            # 产物里再推一遍就会出现「这一行说模组缺陷、报表说加载器债」。
             attrib[file] = fields.get("attrib", "MISSING")
             if int(fields.get("refused", "0")) > 0:
                 outcome[file] = "REFUSED"
@@ -219,7 +219,7 @@ def main():
 def _attrib_line(rows):
     """三桶件数与占比。缺 attrib 的件单列 `missing`——记 0 会把「没量」说成「没有债」。"""
     buckets = {"none": 0}
-    for bucket in ("我方债", "模组缺陷", "冲突"):
+    for bucket in ("加载器债", "模组缺陷", "冲突"):
         buckets[bucket] = 0
     missing = 0
     unjudged = 0
@@ -231,10 +231,10 @@ def _attrib_line(rows):
         else:
             buckets[bucket] += 1
     judged = sum(buckets.values()) + missing
-    ratio = "未取到" if judged == 0 or missing else "%.4f" % (buckets["我方债"] / judged)
+    ratio = "未取到" if judged == 0 or missing else "%.4f" % (buckets["加载器债"] / judged)
     return ("batch-attrib artifacts=%d clean=%d our_debt=%d mod_defect=%d conflict=%d missing=%d unjudged=%d"
             " our_debt_ratio=%s"
-            % (judged, buckets["none"], buckets["我方债"], buckets["模组缺陷"], buckets["冲突"], missing, unjudged,
+            % (judged, buckets["none"], buckets["加载器债"], buckets["模组缺陷"], buckets["冲突"], missing, unjudged,
                ratio))
 
 
