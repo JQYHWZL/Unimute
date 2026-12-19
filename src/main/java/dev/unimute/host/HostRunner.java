@@ -1084,7 +1084,7 @@ public final class HostRunner implements AutoCloseable {
         RegistryBridge.remember(summary);
         out.accept(summary.line());
         out.accept(registryColumns(summary));
-        reconcileReadback(before, loader, landing.landed(), gaps, out);
+        reconcileReadback(before, loader, landing.landed(), conflicts, gaps, out);
         return summary;
     }
 
@@ -1099,6 +1099,7 @@ public final class HostRunner implements AutoCloseable {
             Optional<RegistryReadback.Snapshot> before,
             ClassLoader loader,
             List<RegistryBridge.Landed> ledger,
+            List<RegistryBridge.Conflict> conflicts,
             List<Gap> gaps,
             Consumer<String> out) {
         if (before.isEmpty()) {
@@ -1116,6 +1117,9 @@ public final class HostRunner implements AutoCloseable {
             return;
         }
         RegistryReadback.Diff diff = RegistryReadback.diff(before.get(), after.get());
+        // 唯一性那一档的事实源就在这一句之后：**入口点已经跑完**，注册表里真的多了什么、谁声称了什么
+        // 都已经是事实。计划期解不出这些 id（注册表只是一个字段引用、id 多在运行期拼），所以判重搬到了这里。
+        judgeRegistrationUniqueness(diff, conflicts, out);
         RegistryReadbackWiring.Reconciliation reconciliation =
                 RegistryReadbackWiring.reconcile(ledger, diff.added());
         out.accept(reconciliation.line(ledger.size(), diff.added().size()));
@@ -1131,6 +1135,34 @@ public final class HostRunner implements AutoCloseable {
         }
         for (String removed : diff.removed()) {
             out.accept("registry-readback removed " + removed);
+        }
+    }
+
+    /**
+     * 注册项唯一性（运行期读回）：这一档判没判过、以及有没有两个单元抢同一格。
+     *
+     * <p>三件事一次做完、按这个次序印：采集读数 → 逐格台账 → 重名（带两个来源与完整 id）。
+     * 分开印会让「没判过」与「判过了、干净」在日志上长得一样，而那一对正好是最容易读反的。
+     *
+     * <p>重名交给 {@code conflicts} 这一条既有出口（{@code HostLauncher} 把每条折成带
+     * {@code MOD_CONFLICT} 归属的拒绝记录）：同一个事实只该有一个转换点，这里不再自建一条。
+     */
+    private static void judgeRegistrationUniqueness(
+            RegistryReadback.Diff diff,
+            List<RegistryBridge.Conflict> conflicts,
+            Consumer<String> out) {
+        RegistrationUniqueness.Verdict verdict = RegistrationUniqueness.judge(
+                "本次加载集",
+                RegistryBridge.claims(),
+                diff.added(),
+                RegistrationUniqueness.slotsOf(conflicts));
+        out.accept(verdict.facts().line());
+        for (String line : verdict.lines()) {
+            out.accept(line);
+        }
+        for (RegistryBridge.Conflict duplicate : verdict.duplicates()) {
+            conflicts.add(duplicate);
+            out.accept(duplicate.line());
         }
     }
 

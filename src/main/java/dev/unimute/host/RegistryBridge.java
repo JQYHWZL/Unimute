@@ -169,6 +169,14 @@ public final class RegistryBridge {
 
     private static boolean installed;
     private static List<Pending> pendings = new ArrayList<>();
+    /**
+     * 本次运行的**注册声称**：谁往哪张表要放哪个 id（{@link Claim}）。
+     *
+     * <p>为什么它必须与 {@link Landed} 分开：台账只记「真的落进去了的」，而唯一性要判的恰恰是
+     * 「有没有两个单元想要同一格」——撞名的那一条永远进不了台账（它在落地前就被挡下了）。
+     * 所以在 {@link #landOne} 这一个卡口处先记声称，再判重：声称是事实，落地是结果。
+     */
+    private static List<Claim> claims = new ArrayList<>();
     private static List<HostRunner.Gap> recordedGaps = new ArrayList<>();
     /** 已记过的查询失败（表|查什么|原因）：查询可能每帧发生，缺口台账不许跟着涨。 */
     private static Set<String> recordedQueryGaps = new java.util.TreeSet<>();
@@ -213,6 +221,51 @@ public final class RegistryBridge {
             Objects.requireNonNull(path, "pending.path");
             Objects.requireNonNull(factory, "pending.factory");
             Objects.requireNonNull(declaration, "pending.declaration");
+        }
+    }
+
+    /**
+     * 一条注册声称：{@code modId} 要把 {@code identifier} 放进 {@code registryId} 这张表。
+     *
+     * <p>四个字段与 {@code plan/RegistrationFact} 一一对应（unitId / registryKey / identifier / sourceRef），
+     * 所以唯一性那一档可以把运行期的事实直接喂给同一个键（{@link dev.unimute.plan.RegistrationFact#slot()}），
+     * 不需要第二套「什么算同一格」的判据。
+     *
+     * @param registryId  注册表键（{@code minecraft:item} 这类）
+     * @param identifier  完整 id（{@code namespace:path}）
+     * @param modId       声称者（桥在登记时按命名空间归属；同一次运行里它是稳定的）
+     * @param declaration 来处（人话：{@code DeferredRegister#…}、{@code RegisterEvent#…}）
+     */
+    public record Claim(String registryId, String identifier, String modId, String declaration) {
+
+        public Claim {
+            Objects.requireNonNull(registryId, "claim.registryId");
+            Objects.requireNonNull(identifier, "claim.identifier");
+            Objects.requireNonNull(modId, "claim.modId");
+            Objects.requireNonNull(declaration, "claim.declaration");
+        }
+
+        /** 「同一格」的键：注册表 + 注册项 id，与 {@code plan/RegistrationFact#slot()} 同一形态。 */
+        public String slot() {
+            return registryId + "#" + identifier;
+        }
+
+        /** 一行可审计记录。 */
+        public String line() {
+            return "registry claim " + identifier + " kind=" + registryId + " mod=" + modId
+                    + " from=" + declaration;
+        }
+    }
+
+    /** 本次运行到目前为止的全部注册声称（去重后按 id、注册表、归属排序）。落地与不落地都在里面。 */
+    public static List<Claim> claims() {
+        synchronized (LOCK) {
+            List<Claim> copy = new ArrayList<>(new java.util.LinkedHashSet<>(claims));
+            copy.sort(java.util.Comparator.comparing(Claim::identifier)
+                    .thenComparing(Claim::registryId)
+                    .thenComparing(Claim::modId)
+                    .thenComparing(Claim::declaration));
+            return List.copyOf(copy);
         }
     }
 
@@ -528,6 +581,7 @@ public final class RegistryBridge {
         synchronized (LOCK) {
             installed = true;
             pendings = new ArrayList<>();
+            claims = new ArrayList<>();
             recordedGaps = new ArrayList<>();
             recordedQueryGaps = new java.util.TreeSet<>();
             landedValues = new HashMap<>();
@@ -543,6 +597,7 @@ public final class RegistryBridge {
         synchronized (LOCK) {
             installed = false;
             pendings = new ArrayList<>();
+            claims = new ArrayList<>();
             recordedGaps = new ArrayList<>();
             recordedQueryGaps = new java.util.TreeSet<>();
             landedValues = new HashMap<>();
@@ -1196,6 +1251,10 @@ public final class RegistryBridge {
                                     + registries.keySet() + "），这条注册没有落点"));
             Object identifier = vanillaIdentifier(loader, pending.namespace(), pending.path());
             String fullId = pending.namespace() + ":" + pending.path();
+            // 先记声称再判重：撞名的那一条进不了台账，而「有谁想要这一格」正是唯一性要读的事实。
+            synchronized (LOCK) {
+                claims.add(new Claim(registryId, fullId, pending.modId(), pending.declaration()));
+            }
             String key = registryId + "|" + fullId;
             String previous = registeredBy.get(key);
             if (previous != null && !previous.equals(pending.modId())) {
