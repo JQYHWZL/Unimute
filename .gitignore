@@ -33,6 +33,10 @@ libs/version-tables/*.properties
 # 1.21.1 的表按主导者 2026-12-17 的裁定随仓：它是「按版本线判缺席」缺的最后一份输入。
 !libs/version-tables/1.21.1-mojmap-058c9c6a.tsv.gz
 !libs/version-tables/1.21.1-mojmap-058c9c6a.properties
+# 1.20.1 的表随仓：它是唯一装配完成、能真跑三家加载器的版本，之前一直只有 `absent` 条目
+# ⇒ 「1.20.1 ↔ 任意版本」的判定中止在「本机没有这份字节」，而不是判出结果。
+!libs/version-tables/1.20.1-mojmap-fc1c18e0.tsv.gz
+!libs/version-tables/1.20.1-mojmap-fc1c18e0.properties
 
 # 对外码表全文是内容派生产物：仓库只跟踪 docs/codes-contract.sha256 指纹，全文由 CI/发布件产出。
 docs/codes-contract.json
