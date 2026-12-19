@@ -67,9 +67,21 @@ class CommandRegisterHookTest {
     }
 
     @Test
-    void theSameDispatcherIsDispatchedOnlyOnceAndLeavesATrace() {
+    void theSameDispatcherIsDispatchedOnlyOnceAndLeavesATrace() throws ClassNotFoundException {
         // 分发器按反射造：brigadier 在产品 classpath 上（运行时由宿主 jar 提供），但不在测试编译类路径上。
         // 这里要验的是「同一个实例只投一次」，用的就是分发器实例本身，不必把那个类型拖进测试编译面。
+        // 先把「原版类型解析到哪份字节」说出来：这条用例此前红在一句
+        // `NoSuchMethodError: 'class_2350[] class_2350.values()'`——根因是 `src/test/java/net/minecraft/class_2350.java`
+        // 那个空占位桩**影子掉**了原版 jar 里的真类（测试输出目录排在依赖之前），而原版
+        // `class_8235.<clinit>` 在静态初始化里就调 `values()`。桩已删；这条断言把同一形态变成一句人话，
+        // 而不是一条指不到这里的 NoSuchMethodError。
+        Class<?> direction = Class.forName("net.minecraft.class_2350");
+        assertTrue(
+                java.util.Arrays.stream(direction.getDeclaredMethods())
+                        .anyMatch(method -> method.getName().equals("values")),
+                "class_2350 必须解析到原版 jar 里那个枚举（它有编译器合成的 values()）；"
+                        + "解析到测试源里的占位桩时，原版类的 <clinit> 会抛 NoSuchMethodError。来源="
+                        + direction.getProtectionDomain().getCodeSource());
         Object dispatcher = newDispatcher();
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
         PrintStream stdout = System.out;
