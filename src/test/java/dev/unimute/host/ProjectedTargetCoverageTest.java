@@ -112,16 +112,29 @@ class ProjectedTargetCoverageTest {
 
     @Test
     void anUnconfirmableAnswerIsNotWrittenAsAbsent(@TempDir Path directory) throws IOException {
-        // 空视图 = 我们答不了（HostClassView.empty 的语义就是 Uncovered）：这一档不许写成「不存在」。
+        // 空视图 = 我们答不了（HostClassView.empty 的语义就是 Uncovered）：这一档**不记**这条码。
+        // 它的正文说的是「索引里没有它」，而 Uncovered 恰恰无法断言这一点；把两者折成一个结论，
+        // 就是拿「我们没能力判」当「模组/原版没有」——本项目最贵的那类误判。
         ProjectedTargetCoverage.install(HostClassView.empty("索引这一版没覆盖到"));
 
         ProjectedTargetCoverage.check(classReferencing(List.of(ABSENT)), "com.example.Probe", "probe");
-        List<String> gaps = ModByteProjection.drainHostGaps();
 
-        assertEquals(1, gaps.size(), "答不了也要留痕，不许静默：" + gaps);
-        assertTrue(gaps.get(0).contains("verdict=uncovered"),
-                "结论形态必须是 uncovered，而不是 absent：" + gaps.get(0));
-        assertTrue(gaps.get(0).contains("**不是**「原版没有」"), "行文也要把这件事说出来：" + gaps.get(0));
+        assertEquals(List.of(), ModByteProjection.drainHostGaps(),
+                "答不了的时候不许产出「索引里没有它」这条结论——那是把查不到写成不存在");
+    }
+
+    @Test
+    void aNewProjectionContextForgetsThePreviousIndexView(@TempDir Path directory) throws IOException {
+        // 上一轮（例如某个跑过启动路径的用例）留下的视图必须随投影上下文一起作废：
+        // 否则「投影后的字节对这个索引查不到」会记在别人的投影上，而缺口会被算到模组与垫片头上。
+        ProjectedTargetCoverage.install(HostClassView.empty("上一轮留下来的"));
+        ModByteProjection.installTablesForTest(List.of(), null);
+
+        assertEquals("projected-target-index=absent", ProjectedTargetCoverage.evidence(),
+                "换了投影上下文，旧视图必须作废");
+
+        ProjectedTargetCoverage.check(classReferencing(List.of(ABSENT)), "com.example.Probe", "probe");
+        assertEquals(List.of(), ModByteProjection.drainHostGaps(), "旧视图不能继续判新投影");
     }
 
     // ---------------------------------------------------------------- 夹具
