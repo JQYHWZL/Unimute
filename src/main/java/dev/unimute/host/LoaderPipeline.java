@@ -105,6 +105,14 @@ public final class LoaderPipeline {
     private final List<String> formatNotes = new ArrayList<>();
     /** 计划期唯一性合并掉的单元（A3）：它们不交给下游，台账里逐条说明了与谁同字节。 */
     private final List<String> mergedUnits = new ArrayList<>();
+
+    /**
+     * 计划期事实：制品文件名 → 注册点扫描与 {@code data/minecraft/**} 覆盖，转换时取、排序期消费。
+     *
+     * <p>取自**这一次读到的字节**（{@link #planFactsOf(SourceJar)}），不重开制品、不从路径推：
+     * 「这件制品注册了什么」与「它带没带原版数据覆盖」都只能由它自己的字节与条目名回答。
+     */
+    private final Map<String, LoadOrderFacts.Mechanics> planFacts = new LinkedHashMap<>();
     /** 嵌套展开留下的观测，按**产出它的那件制品**（jar 文件名）归组：报表要挂到那一行上。 */
     private final Map<String, List<String>> nestedNotes = new LinkedHashMap<>();
 
@@ -929,42 +937,28 @@ public final class LoaderPipeline {
     }
 
     /**
-     * 排序期装配层手上确实有的那部分证据。
+     * 排序期装配层的证据端口：类归属取本次加载的类集合，两条机制证据取**计划期读到的那份制品**。
      *
-     * <p>只有类归属是现成的：本次加载的类集合就是「谁的类」这个问题的唯一来源，自己/别人的界限按制品文件名判
-     * （嵌套件归外层制品，见 {@link ArtifactSources#outerFileName}）。两条机制证据都是
-     * {@link LoadOrder.Signal#UNKNOWN}——**这是「我们没取到」，不是「制品没有」**：原版类索引要到预检阶段才进来，
-     * 注册点扫描要读模组字节，装配层此时两样都没有。{@link LoadOrder} 见到 UNKNOWN 就退到普通档并留一行
-     * 「证据不足，按普通档」，所以第 1 档在这里是**假阴性**而不是假绿——要把它变真，得把原版类集合与
-     * 注册扫描接成这一层的入参，那是另一件事，不许拿一个恒假的布尔把它遮过去。
+     * <p>计划期事实在 {@link #planFactsOf(SourceJar)} 里取（转换时制品就在手上），这里只把它们接到端口上。
+     * 取不到时本类答 {@link LoadOrder.Signal#UNKNOWN} 并**在摘要里计数**（{@link LoadOrderFacts#summary()}）：
+     * 一个恒假的信号不许再长成「这批模组都不是机制修改类」。
      */
-    private static LoadOrder.Evidence loadOrderEvidence(LoadClassSet classes) {
-        return new LoadOrder.Evidence() {
-            @Override
-            public LoadOrder.Owner ownerOf(String targetClass, String ownArtifact) {
-                LoadClassSet.Lookup lookup = classes.lookup(targetClass.replace('.', '/'));
-                if (lookup instanceof LoadClassSet.Lookup.Found found) {
-                    String outer = ArtifactSources.outerFileName(ownArtifact);
-                    String declared = found.entry().artifact();
-                    return declared.equals(outer) || declared.equals(ownArtifact)
-                            ? LoadOrder.Owner.OWN
-                            : LoadOrder.Owner.OTHER_MOD;
-                }
-                // Absent / NotCovered 都只是「我们没看见」：目标可能是原版类（我们手上没有原版索引），
-                // 也可能是没被载入的制品。两种情形都不许答成「不是原版」，那会把第 1 档判成第 5 档。
-                return LoadOrder.Owner.UNKNOWN;
-            }
+    LoadOrderFacts loadOrderEvidence(LoadClassSet classes) {
+        return LoadOrderFacts.of(classes, planFacts);
+    }
 
-            @Override
-            public LoadOrder.Signal registersIntoVanillaRegistry(String artifact) {
-                return LoadOrder.Signal.UNKNOWN;
-            }
-
-            @Override
-            public LoadOrder.Signal overridesVanillaData(String artifact) {
-                return LoadOrder.Signal.UNKNOWN;
-            }
-        };
+    /**
+     * 一个制品的计划期事实：注册点扫描（规则表那一张）与 {@code data/minecraft/**} 覆盖。
+     *
+     * <p><b>为什么在转换期取、而不是在排序期取</b>：排序期手上只有类集合，条目名已经丢掉
+     * （{@link LoadClassSet} 只收 {@code .class}），注册扫描又要再读一遍字节。转换时制品就在手上，
+     * 一次读完，两处消费（第 1 档证据、注册事实那一档的站点计数）拿的是同一份读数。
+     *
+     * <p><b>为什么不用 {@link LoadClassSet} 的读取口</b>：那条口按类名取字节，一件制品要把全部类先读出来才能扫；
+     * 这里逐容器扫，容器读完即可释放。
+     */
+    private static LoadOrderFacts.Mechanics planFactsOf(SourceJar jar) throws java.io.IOException {
+        return LoadOrderFacts.Mechanics.of(jar);
     }
 
     /**
@@ -1379,12 +1373,17 @@ public final class LoaderPipeline {
      * <p>类摘要取的是**这一次读到的字节**（{@link SourceJar#requireEntry}），不读盘上第二遍、也不从路径推：
      * 「加载几份代码」这件事只能由字节本身回答。
      *
-     * <p>注册项 id 那一档的事实来源还没接上——它需要「哪一份声明声称了哪个注册项」，而今天的识别器是按类字节
-     * 认出意图、并不知道那个类归哪个单元；在这个归属判据落地之前，这里传空表，并且**不假装判过**：
-     * 空表意味着「没有注册事实要合并」，不是「合并过了、结果干净」。
+     * <p><b>注册项 id 那一档：这一次到底判没判过，必须写在台账上。</b>那一档要的是
+     * 「哪一份声明声称了哪个注册项」，而注册项标识符在类文件里是运行期值（见 {@link #registrationFactSource}）。
+     * 所以这里交上去的是 {@link dev.unimute.plan.PlanUniqueness.FactSheet} 而不是一张裸清单：表空时
+     * 台账第一行是 {@code uniqueness.facts=0 state=not-collected sites=<n>}，**不是一次静默通过**。
+     * 站点数一起交上去，是为了让「制品的字节里根本没有注册站点」与「有站点、但我们解不出标识符」在台面上分开。
      */
-    private java.util.Optional<Stage> planUniqueness(SourceJar jar, List<UmIr.LoadUnit> units)
+    java.util.Optional<Stage> planUniqueness(SourceJar jar, List<UmIr.LoadUnit> units)
             throws java.io.IOException {
+        // 计划期事实取一次：第 1 档装载证据（{@link #loadOrderEvidence}）与这一档的站点计数读的是同一份。
+        LoadOrderFacts.Mechanics facts = planFactsOf(jar);
+        planFacts.put(jar.fileName(), facts);
         List<dev.unimute.plan.UnitCode> codes = new ArrayList<>();
         int namedBefore = 0;
         for (UmIr.LoadUnit unit : units) {
@@ -2007,12 +2006,20 @@ public final class LoaderPipeline {
         // 装载顺序在这里定：依赖判决已经出结论（边表就是它给的），五档排序吃这份边表。
         // 逐件判据与例外原样打印——「顺序按普通档处理」这类结论必须能在日志里被读到，
         // 否则第 1 档的假阴性会静默消失，而它与「这批模组确实都是普通档」在报表上长得一模一样。
-        LoadOrder.Plan loadOrder = ordered(survivors, dependencies, loadOrderEvidence(convertedMods.classSet()));
+        LoadOrderFacts loadOrderEvidence = loadOrderEvidence(convertedMods.classSet());
+        LoadOrder.Plan loadOrder = ordered(survivors, dependencies, loadOrderEvidence);
         // 就地改写而不是换一个列表：survivors 已经被上面几处闭包捕获，换引用等于让它们看旧顺序。
         survivors.clear();
         survivors.addAll(loadOrder.mods());
         for (String line : loadOrder.report()) {
             System.out.println("load-order " + line);
+        }
+        // 第 1 档的读数：三态件数并列 + 站点计数。这一行是「第 1 档到底判没判过」的唯一凭据——
+        // unknown 恒等于件数就说明两个证据源又断了，而那时逐件行只会说「证据不足，按普通档」。
+        System.out.println(loadOrderEvidence.summary());
+        formatNotes.add(loadOrderEvidence.summary());
+        for (String line : loadOrderEvidence.gapLines()) {
+            formatNotes.add(line);
         }
         // access widener 在这里装：声明由本类自己带（`Identity#accessWideners()`），字节的落地在
         // `HostClassLoader` 定义原版类之前。装进来的范围就是「本次真的进运行期的那些单元」——
