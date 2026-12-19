@@ -398,32 +398,36 @@ def verifyShippedMaps = { File jarFile ->
             }
         }
     }
-    if (manifestText == null) {
-        throw new GradleException("${jarFile.name} 里没有 META-INF/unimute-maps.properties：读者会把每张表读成 MAPPING_TABLE_UNPINNED")
-    }
     Map<String, String> declared = [:]
     Integer declaredCount = null
-    manifestText.eachLine { String line ->
-        String stripped = line.trim()
-        if (!stripped.isEmpty() && !stripped.startsWith('#')) {
-            int eq = stripped.indexOf('=')
-            if (eq > 0) {
-                String key = stripped.substring(0, eq).trim()
-                String value = stripped.substring(eq + 1).trim()
-                if (key == 'count') {
-                    declaredCount = value as Integer
-                }
-                if (key.startsWith('map.')) {
-                    declared[key.substring('map.'.length())] = value.split('\s+')[0]
+    if (manifestText != null) {
+        manifestText.eachLine { String line ->
+            String stripped = line.trim()
+            if (!stripped.isEmpty() && !stripped.startsWith('#')) {
+                int eq = stripped.indexOf('=')
+                if (eq > 0) {
+                    String key = stripped.substring(0, eq).trim()
+                    String value = stripped.substring(eq + 1).trim()
+                    if (key == 'count') {
+                        declaredCount = value as Integer
+                    }
+                    if (key.startsWith('map.')) {
+                        declared[key.substring('map.'.length())] = value.split('\s+')[0]
+                    }
                 }
             }
         }
     }
-    // 两项自证**无条件**先打出来：`manifest.count` 是清单自己说的条数，`jar.tables` 是成品 jar 里
-    // 实际的表文件数。只在通过时打一行「验过了」不够用——红了以后读日志的人仍要能直接看到这两个数，
-    // 不用自己去解包数表；`<absent>` 表示清单里根本没有 count= 这一行，与 count=0 是两件事。
+    // 两项自证**无条件**先打出来，清单整个不在时也打：`manifest.count` 是清单自己说的条数，
+    // `jar.tables` 是成品 jar 里实际的表文件数。只在通过时打一行「验过了」不够用——红了以后读日志的
+    // 人仍要能直接看到这两个数，不用自己去解包数表。`<absent>` 表示清单里没有 count= 这一行
+    // （清单整个不在时同样是它），与 count=0 是两件事。
     String declaredCountText = declaredCount == null ? '<absent>' : declaredCount.toString()
     println "JAR_MAPS_COUNTS jar=${jarFile.name} dir=${mapResourceDir}/ manifest.count=${declaredCountText} manifest.map_lines=${declared.size()} jar.tables=${inJar.size()}"
+    if (manifestText == null) {
+        throw new GradleException("${jarFile.name} 里没有 META-INF/unimute-maps.properties：读者（MappingTables.MANIFEST_RESOURCE）"
+                + "只认这个位置与「表所在目录」两处，清单落在别处时每张表都会读成未登记（pinned=absent）")
+    }
     if (declaredCount == null || declaredCount != inJar.size() || declared.size() != inJar.size()) {
         throw new GradleException("映射表清单与发行件不自洽：清单 count=${declaredCount} map 行=${declared.size()}，"
                 + "jar 里 ${mapResourceDir}/ 下的表=${inJar.size()}——清单条数必须等于打进 jar 的表文件数")
@@ -441,7 +445,10 @@ def verifyShippedMaps = { File jarFile ->
 }
 
 tasks.named('processResources') {
-    // 表与清单都进资源根：发行件只从这里读（`MappingTables` 的 classpath 分支）。
+    // 表与语义清单进 `META-INF/unimute/maps/`；**指纹清单进 `META-INF/unimute-maps.properties`**——
+    // 读者（`MappingTables.manifestInJar`）只认两个位置：这个全名，或「表所在的那一层目录」。
+    // jar 根下那份它**看不见**。2026-12-19 实测：指纹清单以前写在 jar 根，于是成品 jar 里三份表
+    // `pinned=absent`——表在、指纹读不到、投影照跑而日志干干净净，正是 `verifyShippedMaps` 要拦的形态。
     dependsOn 'generateMapsManifest'
     from(shippedMapTables()) {
         into mapResourceDir
@@ -452,6 +459,7 @@ tasks.named('processResources') {
     }
     from(layout.buildDirectory.dir('generated/unimute-maps')) {
         include 'unimute-maps.properties'
+        into 'META-INF'
     }
 }
 
@@ -470,6 +478,35 @@ tasks.register('verifyShippedMapsTask') {
     outputs.upToDateWhen { false }
     doLast {
         verifyShippedMaps(project.tasks.named('jar', Jar).get().archiveFile.get().asFile)
+    }
+}
+
+// 真正出货的那两只 jar 也要过**同一份判据**（`verifyShippedMaps`，不另写第二份）：
+//   `dist/unimute-boot-*.jar`            玩家机器上真正跑的那只（`scripts/entry-jar.sh` 打，README 的启动方式就用它）
+//   `build/loader-dist/unimute-loader.jar` 发布件里那只（`scripts/loader-dist.sh` 打，judge / 验收 / dist-release 都用它）
+// 两只都由 shell 脚本打包，不在这张任务图里，所以这个任务**只在打包之后**有意义：产物缺席即失败，
+// 不许把「没打包」与「打包了但表对不上」混成同一个绿。gradle 自己的 `jar` 照旧在 doLast 里自证，
+// 它也真的带表（3 份 `.tiny` + `manifest.json`），所以那处用的就是同一条判据，不是另一条。
+tasks.register('verifyShippedArtifacts') {
+    group = 'verification'
+    description = '核对真正出货的两只 jar（shaded entry jar / loader-dist）的映射表清单条数与逐份 sha256'
+    outputs.upToDateWhen { false }
+    doLast {
+        List<File> entryJars = fileTree('dist').matching { include 'unimute-boot-*.jar' }.files.toList().sort { it.name }
+        File distribution = file('build/loader-dist/unimute-loader.jar')
+        List<String> missing = []
+        if (entryJars.isEmpty()) {
+            missing << 'dist/unimute-boot-*.jar（scripts/entry-jar.sh）'
+        }
+        if (!distribution.isFile()) {
+            missing << 'build/loader-dist/unimute-loader.jar（scripts/loader-dist.sh）'
+        }
+        if (!missing.isEmpty()) {
+            throw new GradleException('成品 jar 缺席：这个任务只在打包之后才有东西可核——' + missing.join('；')
+                    + '。缺件不许当通过。')
+        }
+        entryJars.each { File jar -> verifyShippedMaps(jar) }
+        verifyShippedMaps(distribution)
     }
 }
 // 构建戳：把「这一次构建是哪一份」在**构建期**写进资源，运行时只读它，不再各自去猜。
