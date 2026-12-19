@@ -35,15 +35,15 @@ import java.util.function.Supplier;
  */
 public abstract class ModContainer {
 
-    private final String modId;
-    private final String namespace;
+    protected final String modId;
+    protected final String namespace;
     /**
      * 已登记的配置文件，按<b>类型</b>索引（上游 {@code javap -p} 原文：字段
      * {@code protected final EnumMap<ModConfig.Type, ModConfig> configs}，{@code addConfig} 的字节码就是
      * {@code configs.put(config.getType(), config)}）。同类型重复登记在语义上是替换，不是追加：
      * 一个模组同一类型只能有一份配置文件，两份并存会让 {@code getConfigData} 读到先来的那一份。
      */
-    private final java.util.EnumMap<net.minecraftforge.fml.config.ModConfig.Type,
+    protected final java.util.EnumMap<net.minecraftforge.fml.config.ModConfig.Type,
             net.minecraftforge.fml.config.ModConfig> configs =
             new java.util.EnumMap<>(net.minecraftforge.fml.config.ModConfig.Type.class);
     /** 由 {@link #declareMetadata} 写入的显示名与版本；{@code null} 表示还没声明（不是「空元数据」）。 */
