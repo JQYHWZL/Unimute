@@ -199,13 +199,15 @@ PACK_STAGE=$(to_native "$STAGE")
 require_path stage "$PACK_STAGE"
 PACK_OUT=$(to_native "$OUT")
 require_path out "$PACK_OUT"
-# 胜者核对（2026-12-19 审计 A3）：同一个 FQN 在入口 jar 里必须是**我们**那份。
-# 这里给的是真实暂存目录，所以判据不是「我们打算后写」，而是暂存内容逐字节等于我们的类产物。
+# 胜者核对（2026-12-19 审计 A3）：同一个 FQN 在入口 jar 里必须是**登记表声明的那一方**。
+# 「哪一方」不在这条脚本里决定，也不由前面的解包次序决定：`scripts/fqn-winners.tsv` 逐条声明
+# ours / upstream 与依据，这里只把真实暂存目录的字节交出去，让闸门核对登记有没有兑现。
 # 两条真实的坑都由它兜住：打包顺序被改回去（上游覆盖我们），以及我们误发了不该发的那一族。
 if ! "$PYTHON" "$(to_native "$HERE/fqn-collision.py")" \
         --classes "$(to_native "$CLASSES")" \
         --libs "$(to_native "$LIBS_FILE")" \
         --stage "$PACK_STAGE" \
+        --winners "$(to_native "$REPO/scripts/fqn-winners.tsv")" \
         --forbid-prefix "net/fabricmc/fabric/"; then
     echo "入口 jar 的 FQN 胜者核对失败：同一个类两份定义时，玩家跑的可能不是我们验过的那份（见上面的 FQN_COLLISION 行）" >&2
     exit 6
