@@ -17,7 +17,9 @@ import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
  *
  * <p>实现情况（逐条）：
  * <ul>
- *   <li>{@link #isModLoaded(String)}、{@link #getModContainer(String)}、{@link #getAllMods()}：答，来源同上；</li>
+ *   <li>{@link #isModLoaded(String)}、{@link #getModContainer(String)}、{@link #getAllMods()}：答，来源同上；
+ *       <b>表还没装配时一律抛 {@link IllegalStateException}</b>——「我们还没准备好」与「模组真的不在」
+ *       是两个答案，折成一个 {@code false} 会让模组走错分支，而日志里什么都没有（本项目点名的形态）；</li>
  *   <li>{@link #getGameDir()}、{@link #getConfigDir()} 及其 {@code *Directory()} 形：答，取自宿主记录的启动目录；</li>
  *   <li>{@link #isDevelopmentEnvironment()}：恒 {@code false}（我们从发行制品装载）；</li>
  *   <li>{@link #getEnvironmentType()}：答客户端（本宿主目前只有客户端路径）；</li>
@@ -110,6 +112,7 @@ public interface FabricLoader {
 
         @Override
         public Optional<ModContainer> getModContainer(String modId) {
+            requireModTable();
             return dev.unimute.host.FabricModIndex.container(modId);
         }
 
@@ -122,7 +125,22 @@ public interface FabricLoader {
 
         @Override
         public boolean isModLoaded(String modId) {
+            requireModTable();
             return dev.unimute.host.FabricModIndex.container(modId).isPresent();
+        }
+
+        /**
+         * 「表还没装配」不等于「没有这个模组」。
+         *
+         * <p>此前 {@code isModLoaded} 直接问 {@code FabricModIndex.container}，表没装配时它返回空，
+         * 于是我们答 {@code false}——模组在装配前问「装没装 X」会走错分支，而日志里一行都没有。
+         * 同类的 {@code getAllMods} 一直是抛的，两条查询不该有两种政策。
+         */
+        private static void requireModTable() {
+            if (dev.unimute.host.FabricModIndex.containers().isEmpty()) {
+                throw new IllegalStateException(
+                        "宿主还没有装配模组表：FabricLoader 的模组查询在加载期绑定之前被调用了");
+            }
         }
 
         @Override
