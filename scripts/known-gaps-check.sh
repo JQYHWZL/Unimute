@@ -5,7 +5,7 @@
 # product. Run it before touching docs/known-gaps.md, or by hand after a review.
 #
 # Rules (one violated row = red):
-#   1. the index table has exactly 36 rows, ids G-01..G-36, no duplicates;
+#   1. the index table has exactly 37 rows, ids G-01..G-37, no duplicates;
 #   2. status is one of three: open | fixed(...) | 无入口 (no fuzzy values);
 #   3. status 无入口  -> the entry cell says 无入口 and the row is listed in the
 #      「## 无入口」 summary section;
@@ -22,7 +22,7 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 doc=${1:-$root/docs/known-gaps.md}
-expected=36
+expected=37
 
 if [ ! -f "$doc" ]; then
   printf 'usage: %s [doc]\n  doc not found: %s\n' "$0" "$doc" >&2
