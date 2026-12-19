@@ -205,6 +205,16 @@ public final class RefusalCodesExport {
             out.append(index + 1 < ledgerAlsoLabelled.size() ? ", " : "");
         }
         out.append("]},\n");
+        // 按定义**算不出归属**的码单独列出来：条目里的 category 为空时分不清「按定义为空」与「我们没算」，
+        // 这是两个不同的结论，产物里必须能分开。名单的唯一来源是 CodeLabels#emptyOwnerCodes（它把
+        // 「谁留了空」钉在标签自己身上），这里不再抄一份码名。
+        List<String> deliberatelyOwnerless = new ArrayList<>(CodeLabels.emptyOwnerCodes());
+        out.append("  \"deliberatelyOwnerless\": [");
+        for (int index = 0; index < deliberatelyOwnerless.size(); index++) {
+            out.append(quote(deliberatelyOwnerless.get(index)));
+            out.append(index + 1 < deliberatelyOwnerless.size() ? ", " : "");
+        }
+        out.append("],\n");
         out.append("  \"entries\": [\n");
         for (int index = 0; index < entries.size(); index++) {
             Entry entry = entries.get(index);
