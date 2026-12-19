@@ -773,9 +773,8 @@ public final class AccessTransformerSurfaceMain {
      * <p>两层都没有 → `null`，由调用方按「只有一张表」的老形态如实传下去，不猜。
      */
     private static Path anchorForVersion(String version) {
-        java.util.List<Path> layers = java.util.List.of(
-                Path.of("libs/version-tables", "shared", "maps"),
-                Path.of("libs/version-tables/" + version + "/maps"));
+        // 层清单只有一处实现（VersionTableLayers）：这里不再自己写一遍 `shared → <版本>`。
+        java.util.List<Path> layers = VersionTableLayers.versionLayerDirectories(version, "maps");
         java.util.List<String> used = new java.util.ArrayList<>();
         java.util.List<String> missing = new java.util.ArrayList<>();
         java.util.Optional<Path> chosen = java.util.Optional.empty();
