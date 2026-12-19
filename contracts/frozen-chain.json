@@ -4548,5 +4548,17 @@
     "changed" : [ "build.gradle", "contracts/domain-ledgers.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/version-identity.json", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/test/java/dev/unimute/contract/RefusalCodesExportKindsTest.java", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/failure/CodeLabelRequireTest.java", "src/test/java/dev/unimute/failure/ItemStackCapabilityGapRegistrationTest.java", "src/test/java/dev/unimute/failure/LabelCoverageTest.java", "src/test/java/dev/unimute/failure/ModConfigCodesFamilyTest.java", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java", "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java", "src/test/java/dev/unimute/failure/RefusalViewsTest.java", "src/test/java/dev/unimute/failure/TargetVersionMismatchLabelTest.java", "src/test/java/dev/unimute/failure/UiGapCodesRegisteredTest.java" ],
     "removed" : [ ],
     "reason" : "版本清单按磁盘上真实存在的三张符号表对齐——新增 4 项、变更 13 项、移除 0 项。本笔动的是 contracts/version-identity.json（knownVersions 里补了两个号 1.21.1 与 26.3-snapshot-2；minecraftVersions 里加了两行；versionLines 里加了一行 26.3-snapshot-2；26.1 的依据改成「为空」并写明查过哪些位置）与 build.gradle 的 night-config 注释；依据的真实路径是 libs/version-tables/1.20.1-mojmap-fc1c18e0.tsv.gz、libs/version-tables/1.21.1-mojmap-058c9c6a.tsv.gz、libs/version-tables/26.3-snapshot-2-mojmap-43673019.tsv.gz 三张随仓的表。清单里另外那几项（contracts/domain-ledgers.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java 等）不是本笔造成的：它们在 main 上先于本笔落盘，而清单自 5c34ca9ad 那次之后没有再重算过，整树重算只能照实收进来，逐项列在 lastChange 的 added 与 changed 里。受影响条款：CLS-001（同一宿主插槽被排他注入占用时的判据与见证）、CLS-005。"
+  }, {
+    "seq" : 412,
+    "version" : "1.2.439",
+    "manifestSha256" : "6984ac44a27ae006231a4d5b416eefd2b0b26bcc1bb0ee8f31a93fcf6c51c753",
+    "anchorSha256" : "2810efff9eccfc680eb00096efc2a074073e26c52febebf9e1a854c193a11970",
+    "previousEntrySha256" : "0b5f5075f8bec6ae9108bf71d07adbe919a40c80ac66ed17379e06e77fcf2bf9",
+    "commit" : "a458edf05001daa083520790210c87a46a541ede",
+    "parentCommit" : "9156b93371ed7d5295b36ad75f1e9c5ac9615f89",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" ],
+    "removed" : [ ],
+    "reason" : "S1 专属码与启动摘要一节：新增 0 项、变更 2 项、移除 0 项。本笔新开能力缺口码 MIXIN_TARGET_HOST_SHAPE_ABSENT（只存在于补丁后宿主的成员归我方债），产出点在 preflight/MixinPreflight，启动摘要由 host/LoaderPipeline#hostShapeGapLines 单列一节，用例 preflight/HostShapeGapTest 两条；码表与文案在 failure/CapabilityGapCodes 与 failure/CodeLabels 里登记，两份机器可读产物由 freezeCodegen 重出，所以清单里动的是 contracts/compat.json（行首 id=loader 与 umir 两段的 sha256 随之变化）与 src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（新增码的独立登记副本）。受影响条款：CLS-005（插槽解析码的归类与归因）。新增码本身不改条款文本，所以没有新增或移除条目。"
   } ]
 }
