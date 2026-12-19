@@ -2,6 +2,7 @@ package dev.unimute.host;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.AttributionTable;
 import dev.unimute.failure.FailureKind;
@@ -26,8 +27,12 @@ import org.junit.jupiter.api.io.TempDir;
  * 而「产品走 A、测试走 B」这条账在本仓库记过——它的正确修法是对账断言，不是删掉镜像：删掉只是把差异藏起来。
  *
  * <p><b>能做到真同输入的那一档是类缺席</b>：两侧都从同一个 {@code host-1.0.0.jar} 出发，类集合相同，
- * 覆盖证据都取 {@code COMPLETE}（产品侧的凭据是「扫过的索引里没有它」，镜像侧的凭据由调用方传）——
- * 于是同码、同归因、同条款。库数与来源只进 detail 的一行自述，不进判据，所以两侧不必逐字相同。
+ * 覆盖证据取<b>同一份</b>——产品侧的凭据由注册表自己算（这一只裸 jar 没有库清单、也没有 provenance，
+ * 算出来是「未证」，`8f153a3d0` 起它就是真的按这个判，不再硬编码 {@code COMPLETE}），
+ * 镜像侧的凭据由调用方传，于是调用方必须传同一档 {@code UNKNOWN}。
+ * 于是同码（{@code MIXIN_TARGET_COVERAGE_UNPROVEN}）、同归因、同条款。
+ * <p>此前这条用例给镜像传 {@code COMPLETE}、而产品侧其实没有任何覆盖证据——那不是「同输入」，
+ * 那是拿一个我们并不具备的凭据去要求产品给出「模组有罪」。库数与来源只进 detail 的一行自述，不进判据。
  *
  * <p><b>成员级这一档做不到真同输入</b>：产品注册表带投影表、对「成员不在」答 {@code MemberAbsent}；
  * 镜像的视图（{@code HostViews.fromJar}）没有投影表，只能答 {@code Uncovered}。那是两个不同的输入，
@@ -86,14 +91,20 @@ class ViewTargetMirrorTest {
 
         LoadRefusal product = refusalOf(JarInjectionTargetRegistry.fromHostJar(host),
                 ABSENT_CLASS, TICK);
-        LoadRefusal mirror = refusalOf(ViewTargetRegistry.over(HostViews.fromJar(host), completeView()),
+        // 同一档证据：产品侧对这只裸 jar 没有覆盖凭据，镜像侧就必须拿到同样的 UNKNOWN。
+        LoadRefusal mirror = refusalOf(ViewTargetRegistry.over(HostViews.fromJar(host), unknownView()),
                 ABSENT_CLASS, TICK);
 
-        assertEquals("MIXIN_TARGET_CLASS_UNRESOLVED", product.code(),
-                "产品侧这一档的码先钉住");
+        assertEquals("MIXIN_TARGET_COVERAGE_UNPROVEN", product.code(),
+                "产品侧这一档的码先钉住：没有覆盖证据时「索引里没有它」只许记加载器未证");
         assertEquals(product.code(), mirror.code(), "类缺席这一档两侧也必须同码");
         assertEquals(product.kind(), mirror.kind(), "类缺席时归因也不许分叉");
         assertEquals(product.clause(), mirror.clause());
+        // 两侧的 detail 都必须留着「索引里没有这个类」这条事实，否则同码就只是同了一个伞码。
+        assertTrue(product.detail().contains("degraded-from=MIXIN_TARGET_CLASS_UNRESOLVED"),
+                "产品侧降级必须留原码: " + product.detail());
+        assertTrue(product.detail().contains(ABSENT_CLASS),
+                "产品侧 detail 必须点名被查的类: " + product.detail());
     }
 
     private static LoadRefusal refusalOf(InjectionTargetRegistry registry, String member) {
@@ -108,6 +119,11 @@ class ViewTargetMirrorTest {
     /** 镜像侧的覆盖证据：产品侧对同一输入自报 {@code COMPLETE}（凭据是那个类自己的事实表）。 */
     private static ViewEvidence completeView() {
         return new ViewEvidence(ViewEvidence.Completeness.COMPLETE, 0, "host-jar");
+    }
+
+    /** 同一档「未证」：一只裸宿主 jar 没有库清单、没有 provenance，产品侧算出来就是这一档。 */
+    private static ViewEvidence unknownView() {
+        return new ViewEvidence(ViewEvidence.Completeness.UNKNOWN, -1, "host-jar");
     }
 
     /** 与产品侧同一构造的宿主桩：一个类、一个方法，见 {@code HostInjectionTargetTest}。 */

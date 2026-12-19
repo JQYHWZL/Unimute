@@ -109,14 +109,65 @@ class IndexSourceDimensionTest {
                 InjectionTargetRegistry.Resolution.Unresolved.class,
                 registry.resolve("net.minecraft.class_404", "method_1()V"));
 
+        // 这一档的码从 2026-12-20 起是「覆盖未证」而不是「类不存在」：`8f153a3d0` 把这一处的
+        // `viewForIndexContents()` 从硬编码 COMPLETE 改成按 `coverageFor(targetClass)` 取证据，
+        // 于是「没有库清单/没有 provenance 的索引」上那句否定过不了 `Refusals.capabilityGap` 的闸
+        // （`e9823d14c`：归因给模组必须有视野完整的正面证据），只能换成对侧码。
+        // 事实本身没有丢：detail 里带着 `degraded-from=` 与被查的名字。
         assertEquals(
-                "MIXIN_TARGET_CLASS_UNRESOLVED",
+                "MIXIN_TARGET_COVERAGE_UNPROVEN",
                 unresolved.refusal().code(),
-                "类级否定由本类如实答「索引里没有它」，归因由消费方按 classCoverage 决定（见 MixinRequiredTargetAttributionTest）");
+                "覆盖不完整时「索引里没有它」只能记加载器未证（详见本文件最后一条正例）");
+        assertTrue(
+                unresolved.refusal().detail().contains("degraded-from=MIXIN_TARGET_CLASS_UNRESOLVED"),
+                "降级必须留原码：报表两侧要靠它对回来: " + unresolved.refusal().detail());
+        assertEquals(
+                dev.unimute.failure.FailureKind.LOADER_DEFECT,
+                unresolved.refusal().kind(),
+                "这一档只许记加载器没证，不许记模组有罪");
         assertEquals(
                 InjectionTargetRegistry.ClassCoverage.INCOMPLETE,
                 registry.classCoverage("net.minecraft.class_404"),
                 "这份索引只来自索引 jar（没有库清单与制品表）：覆盖不完整，消费方必须把它降级成我方未证");
+    }
+
+    /**
+     * 正例对照：同一份夹具，只把**来源维度补齐**（产物自报并进了 1 条库、且 1 条都解析成功），
+     * 同一个缺席的类就必须回到 {@code MIXIN_TARGET_CLASS_UNRESOLVED}。
+     *
+     * <p>没有这一条，上面那条只是把断言改成了新值——谁也不能证明新判据不是「一律降级」。
+     * 唯一变量就是 `coverageFor` 的输入，两档结论分开钉住。
+     */
+    @Test
+    void aClassAbsentFromAFullyAttestedIndexStaysAClassUnresolved(@TempDir Path directory) throws IOException {
+        Path indexJar = indexJarOf(directory, true);
+        // 第三样凭据：本批制品的类表。COMPLETE 要求「宿主 + 库在索引里」与「制品表在手上」同时成立
+        // （`coverage()` 的两道门），少一样都退回 INCOMPLETE——这一档不是随便哪份索引都能自称的。
+        Path artifactClasses = directory.resolve("artifact-classes");
+        HostIndexNamespaceAliasTest.writeClass(artifactClasses, "m/M", "own()V");
+        JarInjectionTargetRegistry registry = JarInjectionTargetRegistry.fromHostJar(indexJar)
+                .withArtifactClasses(HostClassIndex.ofJar(jar(directory.resolve("mod.jar"), artifactClasses)));
+
+        assertEquals(
+                InjectionTargetRegistry.ClassCoverage.COMPLETE,
+                registry.classCoverage("net.minecraft.class_404"),
+                "产物自报并全了库：这一份索引的缺席是可以下结论的: "
+                        + registry.attributionEvidence("net.minecraft.class_404"));
+
+        InjectionTargetRegistry.Resolution.Unresolved unresolved = assertInstanceOf(
+                InjectionTargetRegistry.Resolution.Unresolved.class,
+                registry.resolve("net.minecraft.class_404", "method_1()V"));
+        assertEquals(
+                "MIXIN_TARGET_CLASS_UNRESOLVED",
+                unresolved.refusal().code(),
+                "视野完整时不许换码：换了就把模组的错记成加载器的债");
+        assertEquals(
+                dev.unimute.failure.FailureKind.MOD_DEFECT,
+                unresolved.refusal().kind(),
+                "视野完整时这条否定归模组——这是「归因给模组」唯一的门槛");
+        assertTrue(
+                !unresolved.refusal().detail().contains("degraded-from="),
+                "视野完整时不该出现降级留痕: " + unresolved.refusal().detail());
     }
 
     @Test
@@ -139,6 +190,13 @@ class IndexSourceDimensionTest {
     }
 
     private static Path indexJarOf(Path directory) throws IOException {
+        return indexJarOf(directory, false);
+    }
+
+    /**
+     * @param attestLibraries 产物是否自报「并进了 1 条库、1 条都解析成功」——来源维度的唯一变量
+     */
+    private static Path indexJarOf(Path directory, boolean attestLibraries) throws IOException {
         Path hostClasses = directory.resolve("host-classes");
         HostIndexNamespaceAliasTest.writeClass(hostClasses, "net/minecraft/class_100", "method_1()V");
         Path hostJar = jar(directory.resolve("client.jar"), hostClasses);
@@ -152,7 +210,7 @@ class IndexSourceDimensionTest {
                 tiny,
                 String.join("\n", "tiny\t2\t0\tofficial\tintermediary", "c\ta\tnet/minecraft/class_100"),
                 StandardCharsets.UTF_8);
-        return HostIndexJarBuilder.project(
+        Path jar = HostIndexJarBuilder.project(
                         hostJar,
                         directory.resolve("index.jar"),
                         HostNameMappings.fromTinyV2("intermediary", tiny),
@@ -163,6 +221,10 @@ class IndexSourceDimensionTest {
                         null,
                         shimJar)
                 .jar();
+        if (attestLibraries) {
+            HostIndexJarBuilder.writeLibraryInventory(jar, 1, 1);
+        }
+        return jar;
     }
 
     private static Path jar(Path jarFile, Path classesRoot) throws IOException {

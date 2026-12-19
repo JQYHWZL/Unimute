@@ -38,9 +38,21 @@ class ClassAbsenceNamespaceTest {
 
         LoadRefusal refusal = assertInstanceOf(InjectionTargetRegistry.Resolution.Unresolved.class, resolution)
                 .refusal();
+        // 这份索引没有库清单、也没有 provenance，覆盖度算不出来（`8f153a3d0` 起 `viewForIndexContents()`
+        // 按 `coverageFor()` 取证据，不再硬编码 COMPLETE），于是这句否定过不了归因闸，换成对侧码：
+        // 归因落在加载器这一栏——这正是本用例要的那句话（「要修的是建索引那一步」，不是模组写错）。
         assertEquals(
-                "MIXIN_TARGET_CLASS_UNRESOLVED", refusal.code(), "类找不到归能力缺口，码不随理由措辞变: " + refusal);
+                "MIXIN_TARGET_COVERAGE_UNPROVEN",
+                refusal.code(),
+                "覆盖算不出来时只许记加载器未证；原码要在 detail 的 degraded-from 里留痕: " + refusal);
+        assertInstanceOf(
+                dev.unimute.failure.Attribution.LoaderInternal.class,
+                refusal.attribution(),
+                "「索引键与选择器命名空间错位」是建索引那一步的事，归因必须在加载器这一栏: " + refusal);
         String detail = refusal.detail();
+        assertTrue(
+                detail.contains("degraded-from=MIXIN_TARGET_CLASS_UNRESOLVED"),
+                "「索引里没有这个类」这条事实不许被降级吃掉: " + detail);
         assertTrue(detail.contains("official = epq"), "理由必须给出映射表认得的那种写法: " + detail);
         assertTrue(detail.contains("接线问题"), "索引键与选择器命名空间错位要当成接线问题说出来: " + detail);
         assertFalse(
