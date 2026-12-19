@@ -34,10 +34,11 @@
 | G-15 | `无入口` | 装载顺序第 1 档生产恒为假阴性 |
 | G-16 | `无入口` | 残留门结局③没在真实输入上分过类 |
 | G-17 | `无入口` | `PLAN_REGISTRATION_ID_TWICE` 生产不可达 |
-| G-18 | `open` | 1.20.1 Forge 系身份分不清 Forge 与 NeoForge |
+| G-18 | `fixed(0b7844e94)` | 1.20.1 Forge 系身份分不清 Forge 与 NeoForge（逐件 `judge` 接进 `LoaderClaims.select`，三档 FORGE / NEOFORGE / AMBIGUOUS 都判过；纯声明件产出 `LOADER_FAMILY_AMBIGUOUS`） |
 | G-19 | `open` | Access Widener 判定档 `WIDENED` 未接线 |
 | G-20 | `无入口` | `net.neoforged` 垫片暂不实现（等符号级触发条件） |
 | G-21 | `open` | `LOADER_FAMILY_AMBIGUOUS` 归档口径 |
+| G-34 | `fixed(0b7844e94)` | gradle 发行件（`build/libs/*.jar`）里一份映射表都没有 |
 | G-22 | `无入口` | 安装程序未在真实启动器端到端验证 |
 | G-23 | `open` | `semantic` 包已删，发行件不得带回来（闸门未在 dist 上跑过） |
 | G-24 | `无入口` | `coerceReturnType` 无读者、返回值不强转 |
