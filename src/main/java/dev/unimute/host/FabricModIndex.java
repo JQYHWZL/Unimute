@@ -116,7 +116,7 @@ public final class FabricModIndex {
 
         @Override
         public void whenAvailable(String key, java.util.function.BiConsumer<String, Object> consumer) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "「等某个共享值出现」还没有承载（key=" + key + "）：我们只在值已在时直接给");
         }
 
@@ -191,7 +191,7 @@ public final class FabricModIndex {
 
         @Override
         public Path getPath(String file) {
-            throw new UnsupportedOperationException(
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                     "制品的嵌套路径解析还没有承载（模组 " + mod.mod().id() + " 请求了 " + file + "）");
         }
     }
@@ -217,7 +217,7 @@ public final class FabricModIndex {
 
         @Override
         public Collection<String> getProvides() {
-            throw new UnsupportedOperationException("provides 声明还没有承载: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "provides 声明还没有承载: " + mod.mod().id());
         }
 
         @Override
@@ -242,7 +242,7 @@ public final class FabricModIndex {
 
         @Override
         public Collection<net.fabricmc.loader.api.metadata.ModDependency> getDependencies() {
-            throw new UnsupportedOperationException("依赖声明还没有接到元数据面: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "依赖声明还没有接到元数据面: " + mod.mod().id());
         }
 
         @Override
@@ -252,17 +252,17 @@ public final class FabricModIndex {
 
         @Override
         public String getDescription() {
-            throw new UnsupportedOperationException("描述还没有接到元数据面: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "描述还没有接到元数据面: " + mod.mod().id());
         }
 
         @Override
         public Collection<net.fabricmc.loader.api.metadata.Person> getAuthors() {
-            throw new UnsupportedOperationException("作者还没有接到元数据面: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "作者还没有接到元数据面: " + mod.mod().id());
         }
 
         @Override
         public Collection<net.fabricmc.loader.api.metadata.Person> getContributors() {
-            throw new UnsupportedOperationException("贡献者还没有接到元数据面: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "贡献者还没有接到元数据面: " + mod.mod().id());
         }
 
         @Override
@@ -287,12 +287,12 @@ public final class FabricModIndex {
 
         @Override
         public CustomValue getCustomValue(String key) {
-            throw new UnsupportedOperationException("自定义值还没有接到元数据面: " + mod.mod().id() + " key=" + key);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "自定义值还没有接到元数据面: " + mod.mod().id() + " key=" + key);
         }
 
         @Override
         public Map<String, CustomValue> getCustomValues() {
-            throw new UnsupportedOperationException("自定义值还没有接到元数据面: " + mod.mod().id());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "自定义值还没有接到元数据面: " + mod.mod().id());
         }
 
         @Override
@@ -316,12 +316,12 @@ public final class FabricModIndex {
 
         @Override
         public String getParentModId() {
-            throw new UnsupportedOperationException("嵌套制品还没有承载，来源没有父模组");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "嵌套制品还没有承载，来源没有父模组");
         }
 
         @Override
         public String getParentSubLocation() {
-            throw new UnsupportedOperationException("嵌套制品还没有承载，来源没有父位置");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "嵌套制品还没有承载，来源没有父位置");
         }
     }
 

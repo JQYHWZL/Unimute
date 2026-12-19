@@ -70,7 +70,7 @@ public final class ModFileScanData {
      *         返回空集会被读成「这个文件里没有类」，那是假值而不是「我们没做」
      */
     public Set<?> getClasses() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ModFileScanData#getClasses: 本宿主还没有把类扫描结果灌进这份数据；"
                         + "返回空集会被读成「这个文件里没有类」，那是假值而不是「我们没做」");
     }
@@ -81,7 +81,7 @@ public final class ModFileScanData {
      * @throws UnsupportedOperationException 恒抛：同上
      */
     public Map<String, ?> getTargets() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ModFileScanData#getTargets: 同上——目标表还没有产出方，空表会被读成「这个文件没有目标」");
     }
 
@@ -91,7 +91,7 @@ public final class ModFileScanData {
      * @throws UnsupportedOperationException 恒抛：同上
      */
     public List<?> getIModInfoData() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ModFileScanData#getIModInfoData: 同上——扫描期没有收集这份数据，空表会被读成「没有模组信息」");
     }
 
@@ -102,7 +102,7 @@ public final class ModFileScanData {
      *         返回 {@code t -> false} 会让所有注解都被当成「不关心」，比抛更坏
      */
     public static Predicate<Type> interestingAnnotations() {
-        throw new UnsupportedOperationException(
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
                 "ModFileScanData#interestingAnnotations: 上游的注解白名单我们没有，"
                         + "返回恒 false 会把所有注解读成「不关心」");
     }
