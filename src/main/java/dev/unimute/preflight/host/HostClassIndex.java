@@ -996,6 +996,46 @@ public final class HostClassIndex {
     }
 
     /**
+     * 按**名单**补一批垫片类：名字已知在场，成员表没有（只有名字，没有字节）。
+     *
+     * <p>它与 {@link #withShimClasses(Set)} 的分工：那一档重标**已经在索引里的**条目（索引 jar 自带字节），
+     * 这一档把**还没进索引的名字**补成在场。发行件只带一张垫片类清单时，注入判定要回答的正是
+     * 「这个类在不在垫片面上」——只有名字也够。
+     *
+     * <p>成员覆盖按构造是 {@link MemberCoverage#PARTIAL}（{@link SourceKind#SHIM}）：名单说得出「这个类在」，
+     * 说不出「它有哪些成员」，所以「它没有成员 X」不许当结论。
+     *
+     * <p>只在索引里**还没有**这个名字时补：已有条目带着真字节（父类、方法表、字段表），那是更强的证据，
+     * 用一张名单盖掉它等于把事实降级成名字。
+     *
+     * @param dottedClassNames 垫片类名（点分）
+     * @param originLabel      这批名字的来处（人话：哪份清单/哪个位置枚举出来的）
+     */
+    public HostClassIndex withNamedShimClasses(java.util.Set<String> dottedClassNames, String originLabel) {
+        Objects.requireNonNull(dottedClassNames, "垫片类名单不得为空");
+        Objects.requireNonNull(originLabel, "垫片类名单的来处不得为空");
+        Map<String, ClassFacts> added = new TreeMap<>(classes);
+        Map<String, String> addedOrigins = new TreeMap<>(origins);
+        Map<String, SourceKind> addedKinds = new TreeMap<>(kinds);
+        int addedCount = 0;
+        for (String name : dottedClassNames) {
+            String key = canonicalOf(normalizeClassName(name));
+            if (added.containsKey(key)) {
+                continue;
+            }
+            // 父类留空是事实（名单里没有父类），不是 Object：填 Object 会凭空造出一条继承事实。
+            added.put(key, new ClassFacts(Optional.empty(), Set.of(), Set.of()));
+            addedOrigins.put(key, originLabel);
+            addedKinds.put(key, SourceKind.SHIM);
+            addedCount++;
+        }
+        if (addedCount == 0) {
+            return this;
+        }
+        return new HostClassIndex(added, addedOrigins, addedKinds, interfaces, shadowed, aliases, aliasTables);
+    }
+
+    /**
      * 重标来源种类。名单**只由产出方给**（索引 jar 里的两张垫片表），这里不再判「这个类像不像垫片」：
      * 从索引 jar 建索引时全部条目都只有一个来源（HOST），判不出来，而判错的方向是把我们自己的垫片面
      * 当成字节原文——那正是这一整条线要修的病。

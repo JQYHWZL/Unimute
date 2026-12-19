@@ -688,6 +688,11 @@ public final class LoaderMain {
             index = intermediaryIndex(hostJar, mappings,
                     resolved.jars(), resolved.manifest(), out::println, hostProjection);
         }
+        // 垫片源：**按名单收「我们自己的那批类」**并进索引。这一步必须在这里做而不是在工厂里：
+        // 索引回答的是「宿主里有没有这个类」，而垫片包（{@code net/minecraftforge/**} 这类）里的类
+        // 既不由宿主提供、也不由库提供，它们是我们的兼容面。不收这一面，「垫片确实没有这个类」就只能
+        // 降级成「我们没看垫片」——两句话的归因正好相反。
+        index = index.withOwnShimFace();
         // 名字表自证：alias 表装没装、回答了多少个名字。它与上面那行 provenance 回答的是同一个问题——
         // 「我们凭什么说某个名字不存在」。没装时打 none 而不是 0：0 是「表在但空」。
         out.println("host-index alias " + index.aliasAudit().orElse("none"));
@@ -2408,7 +2413,8 @@ public final class LoaderMain {
         JarInjectionTargetRegistry registry =
                 JarInjectionTargetRegistry.fromClientSources(sources, naming, projection, inventory.orElse(null));
         reportIndexProvenance(kept, registry.size(), manifest, log);
-        return registry;
+        // 同一条建源有两个消费者（只判不装载 / 真启动），垫片源在这里一次收齐，两条路都不必再记得。
+        return registry.withOwnShimFace();
     }
 
     /**
@@ -2693,6 +2699,10 @@ public final class LoaderMain {
         // 垫片面覆盖：类级三档 + **成员级**读数。此前这里只印「数还没法算」——覆盖率算得出来，
         // 却没有人拿它做拒绝或记缺口（P1-3）。垫片源取本次装配的我们自己的字节，逐成员判「在不在」，
         // 少一个成员那一行当天就会掉下来并点名，不需要谁去查。
+        // 垫片源本身的自证行：注入目标注册表按名单收的同一批类（{@code withShimClasses}）。
+        // 它在摘要里必须出现——「垫片里确实没有这个类」只有在垫片源收过之后才是可判结论，
+        // 读的人要能当场看到这次到底收没收。
+        out.println(index.shimSourceLine());
         for (String line : ShimDemandReport.coverageLines(ShimDemandReport.shimIndex(index.index()), demand)) {
             out.println(line);
         }
