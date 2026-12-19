@@ -70,7 +70,7 @@ class HostClassLoaderShimVsModPriorityTest {
     private static final String STUB_MARKER = "SHIM_MEMBER_UNIMPLEMENTED";
 
     @Test
-    void modFirstFamilyClassFromTheModWinsOverOurStub(@TempDir Path directory) throws Exception {
+    void fabricApiClassFromTheModWinsOverOurStub(@TempDir Path directory) throws Exception {
         String internal = internalOf(MOD_FIRST_CLASS);
         Path hostJar = emptyHostJar(directory.resolve("host.jar"));
         Path modJar = ModJarBuilder.neoForge("fabric-api-like.jar", ModJarBuilder.NEOFORGE_METADATA)
