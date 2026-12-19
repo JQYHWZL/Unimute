@@ -266,6 +266,167 @@ tasks.named('processResources') {
     }
 }
 
+// ── 发行物自带的映射表：「表在仓里、读侧在仓里、中间那一步不在」──────────────────────────────
+// 读侧（`preflight/host/MappingTables`）从 classpath 的 `META-INF/unimute/maps/` 取表，并按同源的
+// `META-INF/unimute-maps.properties` 逐份核 sha256（缺行 → `MAPPING_TABLE_UNPINNED`，字节不符 →
+// `MAPPING_TABLE_SHA_MISMATCH`）。但 `build/libs/*.jar` 里**一份表都没有**：开发机靠
+// `-Dunimute.repoRoot` 读 `libs/maps/`，玩家机器上没有这个目录，于是那一档恒为 `MappingTables.Absent`
+// ——判决照样出表，只是所有投影都退化成「没有表」。写这一步此前只存在于 `scripts/loader-dist.sh`
+// （它产出的是 `build/loader-dist/unimute-loader.jar`，不是 gradle 的发行件）。
+//
+// 哪些表进发行件：与 `scripts/loader-dist.sh` 同一份口径——它已经跳过两份零运行期读者的表并写明了理由，
+// 两处口径不一致时，同一个版本打出来的两个产物会在「有没有表」这件事上不同。
+def mapResourceDir = 'META-INF/unimute/maps'
+def skippedMapTablePrefixes = [
+        'official-srg-'      : 'official(obf)→srg：1.20.1 的产品路径里没有 obf 命名空间',
+        'mojmap-intermediary-': '运行期成员投影走 mojmap-srg + srg-intermediary 两表合成链',
+]
+def shippedMapTables = {
+    fileTree(mapSnapshotDir)
+            .matching { include '*.tiny', '*.tsrg' }
+            .files
+            .findAll { File table -> !skippedMapTablePrefixes.keySet().any { String p -> table.name.startsWith(p) } }
+            .sort { File a, File b -> a.name <=> b.name }
+}
+
+tasks.register('generateMapsManifest') {
+    group = 'build'
+    description = '写发行物自带的映射表指纹清单 META-INF/unimute-maps.properties（每行 map.<文件名>=<sha256> <字节>）'
+    def mapDir = mapSnapshotDir
+    def outputDir = layout.buildDirectory.dir('generated/unimute-maps')
+    inputs.dir(mapDir)
+    inputs.property('skippedPrefixes', skippedMapTablePrefixes.keySet().toList().sort())
+    outputs.dir(outputDir)
+    doLast {
+        // 语义清单与表一起发：`MappingLibrary` 靠它知道哪张表是哪一版、哪两列；它不参与 map. 指纹行
+        // （清单是那份指纹的上级，核不了自己），但缺了它 `MappingLibrary` 只能按文件名猜。
+        File libraryManifest = new File(mapDir, 'manifest.json')
+        if (!libraryManifest.isFile()) {
+            throw new GradleException("libs/maps/manifest.json 不存在：语义清单必须与表一起发（${libraryManifest.absolutePath}）")
+        }
+        List<File> tables = shippedMapTables()
+        if (tables.isEmpty()) {
+            // 空输入不是「表都进齐了」：清单写成空表，读者那边与「一张表都没发」同形。
+            throw new GradleException('libs/maps 下一份可发布的映射表都没有：清单不许写成空表')
+        }
+        StringBuilder lines = new StringBuilder()
+        lines << '# 发行物自带的映射表指纹：每行 map.<文件名>=<sha256> <字节>（读者 = preflight/host/MappingTables）\n'
+        lines << "dir=${mapResourceDir}/\n"
+        lines << "count=${tables.size()}\n"
+        long total = 0L
+        tables.each { File table ->
+            String sha = java.security.MessageDigest.getInstance('SHA-256').digest(table.bytes).encodeHex().toString()
+            total += table.length()
+            lines << "map.${table.name}=${sha} ${table.length()}\n"
+        }
+        lines << "total.bytes=${total}\n"
+        File target = outputDir.get().file('unimute-maps.properties').asFile
+        target.parentFile.mkdirs()
+        target.setText(lines.toString(), 'UTF-8')
+        println "MAPS_MANIFEST tables=${tables.size()} total.bytes=${total} files=${tables.collect { it.name }}"
+        skippedMapTablePrefixes.each { String prefix, String reason ->
+            List<File> skipped = fileTree(mapDir).matching { include "${prefix}*" }.files.toList()
+                    .sort { File a, File b -> a.name <=> b.name }
+            if (!skipped.isEmpty()) {
+                // 跳过要出声：一份都没跳过时这里什么也不印，而「没跳过」本身由上面那行的 tables= 回答。
+                println "MAPS_MANIFEST skipped=${skipped.collect { it.name }} reason=${reason}"
+            }
+        }
+    }
+}
+
+/**
+ * 从成品 jar 里读回表与清单，逐份核对 sha256。**门禁与自证共用这一份实现**：
+ * 两份判据各写一遍时，它们迟早会对「什么算一致」有不同意见，而那种分歧只会出现在发行件上。
+ */
+def verifyShippedMaps = { File jarFile ->
+    Map<String, String> inJar = [:]
+    String manifestText = null
+    new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+        zip.entries().each { entry ->
+            String name = entry.name
+            if (name.startsWith(mapResourceDir + '/') && (name.endsWith('.tiny') || name.endsWith('.tsrg'))) {
+                inJar[name.substring((mapResourceDir + '/').length())] = java.security.MessageDigest
+                        .getInstance('SHA-256')
+                        .digest(zip.getInputStream(entry).withCloseable { it.bytes })
+                        .encodeHex()
+                        .toString()
+            }
+            if (name == 'META-INF/unimute-maps.properties') {
+                manifestText = zip.getInputStream(entry).withCloseable { it.getText('UTF-8') }
+            }
+        }
+    }
+    if (manifestText == null) {
+        throw new GradleException("${jarFile.name} 里没有 META-INF/unimute-maps.properties：读者会把每张表读成 MAPPING_TABLE_UNPINNED")
+    }
+    Map<String, String> declared = [:]
+    Integer declaredCount = null
+    manifestText.eachLine { String line ->
+        String stripped = line.trim()
+        if (!stripped.isEmpty() && !stripped.startsWith('#')) {
+            int eq = stripped.indexOf('=')
+            if (eq > 0) {
+                String key = stripped.substring(0, eq).trim()
+                String value = stripped.substring(eq + 1).trim()
+                if (key == 'count') {
+                    declaredCount = value as Integer
+                }
+                if (key.startsWith('map.')) {
+                    declared[key.substring('map.'.length())] = value.split('\s+')[0]
+                }
+            }
+        }
+    }
+    if (declaredCount == null || declaredCount != inJar.size() || declared.size() != inJar.size()) {
+        throw new GradleException("映射表清单与发行件不自洽：清单 count=${declaredCount} map 行=${declared.size()}，"
+                + "jar 里 ${mapResourceDir}/ 下的表=${inJar.size()}——清单条数必须等于打进 jar 的表文件数")
+    }
+    inJar.each { String name, String sha ->
+        String pinned = declared[name]
+        if (pinned == null) {
+            throw new GradleException("表 ${name} 在 jar 里，但清单没有 map.${name} 这一行（读者会拒成 MAPPING_TABLE_UNPINNED）")
+        }
+        if (!pinned.equalsIgnoreCase(sha)) {
+            throw new GradleException("表 ${name} 实际 sha256=${sha}，清单写的是 ${pinned}（读者会拒成 MAPPING_TABLE_SHA_MISMATCH）")
+        }
+    }
+    println "JAR_MAPS_VERIFIED jar=${jarFile.name} dir=${mapResourceDir}/ tables=${inJar.size()} manifest=${declared.size()} sha=ok"
+}
+
+tasks.named('processResources') {
+    // 表与清单都进资源根：发行件只从这里读（`MappingTables` 的 classpath 分支）。
+    dependsOn 'generateMapsManifest'
+    from(shippedMapTables()) {
+        into mapResourceDir
+    }
+    from(mapSnapshotDir) {
+        include 'manifest.json'
+        into mapResourceDir
+    }
+    from(layout.buildDirectory.dir('generated/unimute-maps')) {
+        include 'unimute-maps.properties'
+    }
+}
+
+// 闸门：清单条数必须等于打进 jar 的表文件数，且每份表的实际 sha256 与清单一致。
+// 放在 `jar` 的 doLast 里，是因为「打包成功」这句自述与「打进去的东西自洽」是两件事。
+tasks.named('jar', Jar) { archiveTask ->
+    doLast {
+        verifyShippedMaps(archiveTask.archiveFile.get().asFile)
+    }
+}
+
+tasks.register('verifyShippedMapsTask') {
+    group = 'verification'
+    description = '从成品 jar 读回映射表与指纹清单并逐份核对 sha256（发行件自证，可单独跑）'
+    dependsOn 'jar'
+    outputs.upToDateWhen { false }
+    doLast {
+        verifyShippedMaps(project.tasks.named('jar', Jar).get().archiveFile.get().asFile)
+    }
+}
+
 tasks.named('test') {
     useJUnitPlatform()
     // 有界堆 + 定期换 JVM：这台机器 16 GB，六条层线程同时编时测试 JVM 会以
