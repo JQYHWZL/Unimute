@@ -80,7 +80,11 @@ public final class RefusalCodesExport {
      *
      * <p>四族之外的名字一律抛：那份名单是「有人在表外造了词」，本该在登记那一步就炸。
      */
-    static String kindOf(String code) {
+    /**
+     * 这个码属于哪一族。**分区判据只此一处**：导出、字段判据、用例都问它，谁也不许自己反推
+     * （「台账码 − 标签码」那类反推是第二份判据，两边一旦分叉就会互相告状）。
+     */
+    public static String kindOf(String code) {
         // 引导链的拒绝码与 Refusals 同族：两者都是「带码拒绝 + 非零退出」，只是印的地方不同
         // （引导链在失败窗口上，Refusals 在拒绝行里）。分成两族会让报表把同一件事拆成两栏。
         if (dev.unimute.failure.Refusals.declaredCodes().contains(code) || bootCodes().contains(code)) {
