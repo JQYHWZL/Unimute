@@ -211,6 +211,12 @@ dependencies {
     // 其实是测试运行期少库。用仓里同一份 vendored jar（不新增数据资产、不动版本）。
     testImplementation files('libs/logging-1.1.1.jar', 'libs/slf4j-api-2.0.1.jar')
 
+    // joml 同理，但它是**运行期**才要：原版类的静态初始化会走到 `class_5699.<clinit>`（方向轴）
+    // 与 `class_3542$class_7292`，那里用的是 `org.joml.Vector3f`；这个包只在 compileOnly 里，
+    // 测试面看不见，症状是 `NoClassDefFoundError: org/joml/Vector3f` 指到原版类的 <clinit> 上。
+    // 只进 testRuntimeOnly：没有任何测试源码需要编译期看见 joml。
+    testRuntimeOnly files('libs/joml-1.10.5.jar')
+
     // gson 上面是 compileOnly（运行期由原版 version json 的 libraries 提供），测试面看不见它：
     // 要在 src/test 里断言 JSON 形态就得有编译期与测试运行期两处的可见性。用仓里同一份 jar
     // （sha256 4241c14a…，与上面 compileOnly 那一行同源），不新增数据资产、不动版本。
