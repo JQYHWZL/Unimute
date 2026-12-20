@@ -1,5 +1,7 @@
 # Unimute
 
+> English: [README.en.md](README.en.md)（同一批数字，同一份事实；不是逐句翻译）
+
 Unimute 是一款独立实现的 Minecraft 模组加载器。它不去启动 Fabric、Forge 或 NeoForge，而是把这三家的**模组文件当成输入格式**读进来，翻译成统一的中间表示 UMIR，再由自己的宿主类加载器执行。
 
 由此有三条定义，不是实现细节：
@@ -249,6 +251,8 @@ python tools/batchload/buckets.py --json <产物文件>   # 机器读
 ```
 
 第二条带 `if: always()`：静态检查红了测试照样跑，否则得到的信号是「没跑」而不是「跑红了」。判定环节另有三个作业：`batch acceptance (plan face)` 一次算完 45 个、`judge-shards` 分四片、`load-side acceptance`（慢作业约 20 分钟，只在 `main` 与手动 dispatch 上跑）。
+
+**两面分工（2026-12-20 定）：PR 上只跑轻量面，全量面在 `main` 上跑。** 轻量作业 `pr-light` = `compileJava compileTestJava staticCheck` + 改动包对应的测试子集（`dev.unimute.<改动包>.*`；只动 `contracts|schema` 时跑 `dev.unimute.contract.*`；都不命中就明写 `filter=none` 并跳过用例），实测一发 2.48 分钟。它会在日志与 step summary 里各打一行 `PR_LIGHT scope=… full=NO`，写清**未跑**的是全量测试 / 45 件判分 / 装载面 / 主机索引——**PR 上的绿只说明「编得过、静态检查没撞规则」，合并判据只认 `main` 上的全量**。批次面走 `workflow_dispatch --ref batch/next`。
 
 **冻结核算只在 CI 里做。** `contracts/frozen-*.json` 的重算归 `freeze` 作业（`workflow_dispatch` 带 reason 才触发），本机没有任何产出一份冻结清单的路径——手工改清单等于伪造那条专门用来抓篡改的链。
 

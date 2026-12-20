@@ -68,6 +68,14 @@ env:
   LIBGL_ALWAYS_SOFTWARE: '1'
   GALLIUM_DRIVER: 'llvmpipe'
 
+# 同一 ref + 同一批组只留最新一发（2026-12-20，CI 提速）：连点两次不再排出两份一模一样的矩阵。
+# 分组键里带 `groups` 与 `seed` 是有意的——**分批派发是这个 workflow 写明的用法**
+# （先 `groups: 0-4` 验脚本，再 `groups: 0-49` 全量），纯按 ref 分组会让第二批把第一批取消，
+# 等于把「分批」这个能力本身弄没了。同批同种子才是重复劳动。
+concurrency:
+  group: mod-matrix-${{ github.ref }}-${{ inputs.groups }}-${{ inputs.seed }}
+  cancel-in-progress: true
+
 jobs:
   plan:
     runs-on: ubuntu-latest

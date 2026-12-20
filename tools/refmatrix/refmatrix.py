@@ -26,7 +26,7 @@ Usage:
   python tools/refmatrix/refmatrix.py --repo . --corpus <extracted corpus> \
       --emit-refs-tsv <dir> --refs-only
 
-Outputs (under --out, default <repo>/handoffs):
+Outputs (under --out, default <repo>/libs/refmatrix):
   refmatrix.tsv           kind owner name descriptor artifacts count
   refmatrix-verdict.tsv   owner name descriptor provider artifacts count evidence
   refmatrix-meta.txt      input identities (jar/map shas, counts, missing corpus entries)
@@ -804,7 +804,7 @@ def main():
         ap.error("--refs-only needs --emit-refs-tsv <dir>")
 
     repo = Path(args.repo).resolve()
-    out = Path(args.out) if args.out else repo / "handoffs"
+    out = Path(args.out) if args.out else repo / "libs" / "refmatrix"
     out.mkdir(parents=True, exist_ok=True)
     emit = Path(args.emit_refs_tsv) if args.emit_refs_tsv else None
     if emit is not None:

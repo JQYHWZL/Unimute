@@ -128,8 +128,17 @@ public abstract class ModContainer {
             throw new IllegalArgumentException("配置事件不是 Event，无法派发到事件总线: "
                     + event.getClass().getName() + "（上游的 IConfigEvent 实现都是 ModConfigEvent 的子类）");
         }
-        // 配置事件是**模组总线**上的事件：投给这个模组自己那条 bus，而不是游戏总线。
-        dev.unimute.host.shims.ForgeEventBus.modBus(getModId()).post(busEvent);
+        // 总线选哪一条**不是实现细节**：上游的 ModConfigEvent 是 IModBusEvent，只走模组生命周期总线。
+        // 早先这里一律走游戏总线（`ForgeEventBus.INSTANCE.post`），于是 `@EventBusSubscriber(bus = Bus.MOD)`
+        // 写法的订阅者**一条也收不到**配置事件——而 `post` 按 modBus 过滤正是把这类订阅者排除在外。
+        // 症状是「模组读了配置却拿不到值」，日志里一切正常。所以按事件自己的总线身份分流：
+        //   IModBusEvent → 按模组投递（owner 过滤，与上游每模组一条 mod bus 等价）；
+        //   其余事件（模组自己造的非 mod-bus 事件）→ 游戏总线，与上游一致。
+        if (busEvent instanceof net.minecraftforge.fml.event.IModBusEvent) {
+            dev.unimute.host.EventDispatch.postModBus(getModId(), busEvent);
+        } else {
+            dev.unimute.host.shims.ForgeEventBus.forgeBus().post(busEvent);
+        }
     }
 
     /**

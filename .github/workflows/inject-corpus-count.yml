@@ -21,6 +21,12 @@ on:
 permissions:
   contents: read
 
+# 同一 ref + 同一跑法只留最新一发（2026-12-20，CI 提速）：连点两次不会排出两份同口径的计数，
+# 不同 `mode` 是不同口径，分组键里带上它，别互相取消。
+concurrency:
+  group: inject-corpus-count-${{ github.ref }}-${{ inputs.mode }}
+  cancel-in-progress: true
+
 jobs:
   count:
     name: per-artifact injection ledger count

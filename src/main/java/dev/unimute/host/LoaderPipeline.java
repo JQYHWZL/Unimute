@@ -164,6 +164,48 @@ public final class LoaderPipeline {
     /** 嵌套载荷的内层路径：{@code 外层制品文件名|载荷 modId} → {@code META-INF/jars/…}。只用于候选的来源行。 */
     private final Map<String, String> nestedInnerPath = new LinkedHashMap<>();
 
+    /**
+     * 内嵌模块的来源：装载单元键（见 {@link #unitKey}）→ 夹带它的外层制品与容器内路径。
+     *
+     * <p>报表要用它把「随包依赖」折进外层那一行。判据只有 {@link NestedModules} 一份——这里只搬结论，
+     * 不从 {@code outer!/inner} 字符串反推（反推就是第二份判据，分叉的表现是「夹带」在报表里长成了「制品」）。
+     */
+    private final Map<String, NestedOrigin> nestedOrigins = new LinkedHashMap<>();
+
+    /**
+     * 一处夹带来源：外层制品文件名 + 容器内路径（外层直接子 jar 是 {@code META-INF/jars/x.jar}，多层用 {@code !/} 连接）。
+     *
+     * @param outerArtifact 外层制品文件名（台账与报表按它归属，不是模组 id）
+     * @param innerPath     该载荷在容器里的路径；不会是空串（外层自己没有来源）
+     */
+    public record NestedOrigin(String outerArtifact, String innerPath) {
+
+        public NestedOrigin {
+            if (outerArtifact == null || outerArtifact.isBlank()) {
+                throw new IllegalArgumentException("夹带来源必须写出外层制品文件名: outerArtifact");
+            }
+            if (innerPath == null || innerPath.isBlank()) {
+                throw new IllegalArgumentException(
+                        "夹带来源必须写出容器内路径: innerPath（外层制品自己没有来源，不该走到这里）");
+            }
+        }
+
+        /** 台账/报表里的一行来源：{@code 外层制品!/内层路径}。 */
+        public String origin() {
+            return outerArtifact + "!/" + innerPath;
+        }
+    }
+
+    /**
+     * 本次装配里每一件内嵌模块的来源，键是装载单元键（{@link #unitKey}）。
+     *
+     * <p>报表的装配点（{@code LoadReportWriter#delivered}）用它把随包依赖折进外层那一行；
+     * 没有它，两件外层夹带同一份嵌套模块时报表会给出两行同名制品，而不变式当场掀桌。
+     */
+    public Map<String, NestedOrigin> nestedOrigins() {
+        return Map.copyOf(nestedOrigins);
+    }
+
     /** 依赖求值留下的证据行（档位分布、素材覆盖面），由入口 {@code LoaderMain} 打印。 */
     private final List<String> dependencyNotes = new ArrayList<>();
 
@@ -1550,6 +1592,9 @@ public final class LoaderPipeline {
         for (NestedModules.Entry entry : collected.entries()) {
             if (entry.nested()) {
                 nestedInnerPath.putIfAbsent(entry.outerArtifact() + "|" + entry.modId(), entry.innerPath());
+                nestedOrigins.putIfAbsent(
+                        unitKey(entry.ir()),
+                        new NestedOrigin(entry.outerArtifact(), entry.innerPath()));
             }
         }
         // 精确重复只并一次：{@link NestedModules#collect(Path)} 会把同一份内嵌 jar 报两次（外层扫描与内嵌扫描
@@ -1619,6 +1664,15 @@ public final class LoaderPipeline {
      */
     private static String claimKey(UmIr.Mod mod) {
         return mod.artifact().fileName() + "#" + mod.mod().id() + "@" + mod.mod().version();
+    }
+
+    /**
+     * 一个装载单元的键：制品文件名 + mod id + 版本。<b>与 {@link #claimKey} 同一个拼法</b>——
+     * 报表按它去 {@link #nestedOrigins()} 里查来源，两处各写一份「键长什么样」迟早对不上，
+     * 而后果是随包依赖又变回独立制品行（整批报表当场抛）。
+     */
+    static String unitKey(UmIr.Mod mod) {
+        return claimKey(mod);
     }
 
     /**

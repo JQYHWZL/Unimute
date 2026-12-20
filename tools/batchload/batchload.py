@@ -4,7 +4,7 @@
 Runs the real entry point (`dev.unimute.host.LoaderMain`) without `--run`, so nothing is class-loaded,
 no entrypoint fires, no world is created. One invocation per group; the loader prints one line per
 artifact (`PASS` / `REFUSED <file> code=…` / `artifact … gaps=… refused=…`), which is what this tool
-turns into `handoffs/batchload-<group>.txt`.
+turns into `build/batchload/batchload-<group>.txt`.
 
 The corpus on this device is stored as extracted trees (its original jars were unpacked), so each
 artifact is repacked byte-for-byte per entry into a cache jar before the run. That is disclosed in the
@@ -71,7 +71,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--group", choices=sorted(GROUPS) + ["Bprime"],
                     help="A = maid (3), B = all 45, Bprime = the deduplicated release combination")
-    ap.add_argument("--list", default=str(Path("handoffs") / "batch-Bprime.list"),
+    ap.add_argument("--list", default=str(Path("libs") / "corpus" / "batch-Bprime.list"),
                     help="artifact list for --group Bprime, one 'group/name' per line")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--corpus", default=str(Path.home() / ".capy" / "work" / "corpus-scan"))
@@ -87,7 +87,7 @@ def main():
     args = ap.parse_args()
 
     repo = Path(args.repo).resolve()
-    outdir = Path(args.out) if args.out else repo / "handoffs"
+    outdir = Path(args.out) if args.out else repo / "build" / "batchload"
     outdir.mkdir(parents=True, exist_ok=True)
     corpus = Path(args.corpus)
     dist = Path(args.dist)
