@@ -46,7 +46,40 @@ ACC_ABSTRACT = 0x0400
 ACC_BRIDGE = 0x0040
 ACC_SYNTHETIC = 0x1000
 
-PREFIXES = ("net/minecraftforge/", "net/fabricmc/", "org/spongepowered/", "com/electronwill/", "cpw/mods/")
+# 垫片面 = 这些包前缀。**每个前缀由哪份上游 jar 供面，逐件写死在 `tools/shim-surface/upstream-src.manifest`
+# 里（坐标 + 路径 + sha256 + classes）**，脚本只按清单取，不猜：
+#
+#   net/minecraftforge/** , cpw/mods/**  ← forge-1.20.1-47.4.28-universal.jar 一族
+#                                           sha256 9a6e4341cb5fc92ac6efdea4a9bc7e83cdec75c0f996f9af376c58af7ea7bf97
+#   net/fabricmc/fabric/**               ← fabric-api-0.92.2+1.20.1.jar
+#                                           sha256 4500f844c45573d039d68d3963c9885aa9de7712670216e0ad3e5df16c6770fc
+#   net/fabricmc/loader/**, .../api/**, .../accesswidener/**  ← fabric-loader-0.15.11.jar
+#                                           sha256 f58fca271b5b48dd4f8faad792b09002439e8444d50af670b8493de3b2d85f08
+#                                           （2026-12-21 补：此前 `net/fabricmc/` 只取 fabric-api，我们 40 个
+#                                           loader 垫片类一条都没进过闸门）
+#   org/spongepowered/**                 ← mixin-0.8.5.jar
+#                                           sha256 ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d
+#   org/apache/logging/**                ← log4j-api-2.19.0.jar  sha256 5ccb24ad9f92e768d0bc456d3061a737951262df803e004d2cad096b75a88d60
+#                                        ← log4j-core-2.19.0.jar sha256 b4a1796fab7bfc36df015c1b4052459147997e8d215a7199d71d05f9e747e4f4
+#                                           （2026-12-21 补：39 个垫片类此前完全在闸门外）
+#   org/apache/maven/**                  ← maven-artifact-3.8.5.jar
+#                                           sha256 91172bc294d6eab02fc9f45f4ea01fd0e418962d128cf489abea7b6957d988ee
+#   org/apache/tools/**                  ← ant-1.10.13.jar
+#                                           sha256 befbfc79e744e9892cfa7db96df3b6e82dc17d2571af42aa427976fc22299838
+#   com/electronwill/**                  ← night-config core/toml 3.6.4（清单里两行）
+#
+# 加前缀的判据只有一个：**我们 `src/main/java/` 下真有一个该前缀的垫片类**。没有垫片的包不进面，
+# 否则表里会堆出没人认领的行。
+PREFIXES = (
+    "net/minecraftforge/",
+    "net/fabricmc/",
+    "org/spongepowered/",
+    "org/apache/logging/",
+    "org/apache/maven/",
+    "org/apache/tools/",
+    "com/electronwill/",
+    "cpw/mods/",
+)
 PROFILE = "libs/version-json/1.20.1-47.4.28.json"
 MOJMAP_INTERMEDIARY = "libs/maps/mojmap-intermediary-a577a487.tiny"
 SRG_INTERMEDIARY = "libs/maps/srg-intermediary-a11f5271.tiny"
@@ -89,10 +122,23 @@ def _constant_pool(data):
 
 
 def read_class(data):
-    """(internal name, class access, {(kind, name, descriptor): access}) with synthetic members dropped."""
+    """Class shape + members.
+
+    Returns ``(internal name, class access, super name, [interfaces], {(kind, name, descriptor): access})``
+    with synthetic members dropped. The super/interfaces are needed by the class-shape dimension: a shim
+    that declares the right members but the wrong ``extends``/``implements`` still fails at link time
+    (``VerifyError`` on ``extends``, a lost ``catch`` on an exception superclass, ``instanceof`` falling
+    through on a missing interface), and no member-level comparison can see that.
+    """
     pos, utf8, classes = _constant_pool(data)
-    (access, this_class, _super, interface_count) = struct.unpack_from(">HHHH", data, pos)
-    pos += 8 + 2 * interface_count
+    (access, this_class, super_class, interface_count) = struct.unpack_from(">HHHH", data, pos)
+    pos += 8
+    interfaces = []
+    for _ in range(interface_count):
+        (index,) = struct.unpack_from(">H", data, pos)
+        pos += 2
+        interfaces.append(utf8[classes[index]])
+    super_name = utf8[classes[super_class]] if super_class else ""
 
     def skip_attributes(at):
         (count,) = struct.unpack_from(">H", data, at)
@@ -120,7 +166,7 @@ def read_class(data):
         if not flags & (ACC_SYNTHETIC | ACC_BRIDGE) and name != "<clinit>":
             members[("M", name, utf8[descriptor_index])] = flags
         pos = skip_attributes(pos)
-    return utf8[classes[this_class]], access, members
+    return utf8[classes[this_class]], access, super_name, interfaces, members
 
 
 def read_tiny(path):
@@ -367,6 +413,7 @@ def collect_upstream(repo, libraries, class_map, srg_methods, srg_fields):
             jars.append(("net.fabricmc:fabric-api:0.92.2+1.20.1", FABRIC_API, fabric_api, False))
 
     classes, source, original, member_original, unresolved = {}, {}, {}, {}, []
+    shapes = {}
     for name, relative, path, project in jars:
         found = {}
 
@@ -383,8 +430,15 @@ def collect_upstream(repo, libraries, class_map, srg_methods, srg_fields):
 
         with zipfile.ZipFile(path) as archive:
             scan(archive, "fabric-api" in name)
-        for owner, _access, members in found.values():
+        for owner, access, super_name, interfaces, members in found.values():
             owner_i = class_map.get(owner, owner) if project else owner
+            project_name = (lambda name: class_map.get(name, name)) if project else (lambda name: name)
+            shapes[owner_i] = {
+                "access": access,
+                "super": project_name(super_name) if super_name else "",
+                "interfaces": sorted(project_name(name) for name in interfaces),
+                "source": name,
+            }
             projected = {}
             for (kind, member, descriptor), flags in members.items():
                 descriptor_i = project_descriptor(descriptor, class_map) if project else descriptor
@@ -407,18 +461,21 @@ def collect_upstream(repo, libraries, class_map, srg_methods, srg_fields):
             classes[owner_i] = projected
             source[owner_i] = name
             original[owner_i] = owner
-    return classes, source, original, member_original, unresolved, jars, missing
+    return classes, source, original, member_original, unresolved, jars, missing, shapes
 
 
 def main(argv):
     repo = Path(argv[argv.index("--repo") + 1])
     libraries = Path(argv[argv.index("--libraries") + 1]) if "--libraries" in argv \
         else Path(r"D:/Minecraft/meta/libraries")
+    # 输出根：默认写仓库 libs/（基线维护者的动作）；--out-dir 让「只想看数」的跑不碰仓库。
+    out_root = Path(argv[argv.index("--out-dir") + 1]) if "--out-dir" in argv else repo / "libs"
+    (out_root / "shim-surface").mkdir(parents=True, exist_ok=True)
 
     class_map, _methods, _fields = read_tiny(repo / MOJMAP_INTERMEDIARY)
     _c, srg_methods, srg_fields = read_tiny(repo / SRG_INTERMEDIARY)
-    upstream, source, upstream_owner, member_original, unresolved, jars, missing = collect_upstream(
-        repo, libraries, class_map, srg_methods, srg_fields)
+    (upstream, source, upstream_owner, member_original, unresolved, jars, missing,
+     upstream_shapes) = collect_upstream(repo, libraries, class_map, srg_methods, srg_fields)
     if missing:
         print("MISSING_UPSTREAM_JARS n=%d" % len(missing))
         for coordinate in missing:
@@ -448,7 +505,7 @@ def main(argv):
     body = "\n".join(rows) + "\n"
     digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
     stem = "shim-upstream-surface-%s" % digest[:8]
-    (repo / "libs" / (stem + ".tsv.gz")).write_bytes(gzip.compress(body.encode("utf-8"), mtime=0))
+    (out_root / (stem + ".tsv.gz")).write_bytes(gzip.compress(body.encode("utf-8"), mtime=0))
 
     properties = [
         "# provenance of the shim surface baseline; every consumer checks these numbers",
@@ -483,7 +540,7 @@ def main(argv):
     properties.append("members=%d" % sum(1 for owner in upstream for (kind, member, descriptor), flags
                                          in upstream[owner].items() if flags & (ACC_PUBLIC | ACC_PROTECTED)))
     properties.append("srg.unresolved=%d" % len(unresolved))
-    (repo / "libs" / (stem + ".properties")).write_text("\n".join(properties) + "\n", encoding="utf-8", newline="\n")
+    (out_root / (stem + ".properties")).write_text("\n".join(properties) + "\n", encoding="utf-8", newline="\n")
 
     print("baseline: %s  classes=%d members=%d"
           % (stem, len(upstream), int(properties[-2].split("=")[1])))
@@ -495,13 +552,14 @@ def main(argv):
     artifact_root = classes_dir / "build" / "classes" / "java" / "main"
     if artifact_root.is_dir():
         classes_dir = artifact_root
-    ours = {}
+    ours, our_shapes = {}, {}
     for path in sorted(classes_dir.rglob("*.class")):
         internal = path.relative_to(classes_dir).as_posix()[:-6]
         if not internal.startswith(PREFIXES):
             continue
-        name, _access, members = read_class(path.read_bytes())
+        name, access, super_name, interfaces, members = read_class(path.read_bytes())
         ours[name] = members
+        our_shapes[name] = {"access": access, "super": super_name, "interfaces": sorted(interfaces)}
 
     def visible(members):
         return {key for key, flags in members.items() if flags & (ACC_PUBLIC | ACC_PROTECTED)}
@@ -650,8 +708,80 @@ def main(argv):
                          "上游有该类型、我们没有：模组链接到它会 NoClassDefFoundError",
                          "下一轮「按包补垫片类」单独处理，本表只登记"))
         counts["absent-class"] += 1
-    (repo / "libs" / "shim-surface" / "shim-surface-gaps.tsv").write_text(
+    (out_root / "shim-surface" / "shim-surface-gaps.tsv").write_text(
         chr(10).join(table) + chr(10), encoding="utf-8", newline=chr(10))
+
+    # ---------------------------------------------------------------- 类形状这一维
+    #
+    # 成员面比不出这一维：`extends`/`implements`/`final`/`abstract` 位错了，成员一条不缺也会在链接期炸
+    # （模组 `extends` 我们的 final 类 → VerifyError；上游异常父类不同 → 模组 `catch` 抓不到；
+    # 上游接口没声明 → 模组 `instanceof`/强转落空）。所以单独出一张表。
+    #
+    # 为什么不并进 `shim-surface-gaps.tsv`：那张表的读口
+    # （`src/test/java/dev/unimute/host/ShimSurfaceGapTable.java`）只认 kind=MEMBER/CLASS，且类级行必须
+    # 对得上 absent-class/own-class 差异；多一个 kind 会被它判成「过期行」。并表要读口一起改。
+    shape_rows = []
+    shape_counts = Counter()
+    for name in sorted(set(upstream_shapes) & set(our_shapes)):
+        up, mine = upstream_shapes[name], our_shapes[name]
+        upstream_class = upstream_owner.get(name, name)
+        class_refs = 0
+        for candidate in (name, upstream_class):
+            for source_kind in REFERENCE_SOURCES:
+                class_refs = max(class_refs, refs["classes"][source_kind].get(candidate, 0))
+
+        def add(aspect, ours_text, upstream_text, disposition, code, reason):
+            shape_rows.append(chr(9).join([
+                "CLASS-SHAPE", name, upstream_class, aspect, ours_text, upstream_text,
+                str(class_refs), "owner" if class_refs else "-", disposition, code,
+                "unassigned", "与上游声明对齐后删掉本行", reason]))
+            shape_counts[disposition] += 1
+
+        up_interface = bool(up["access"] & ACC_INTERFACE)
+        our_interface = bool(mine["access"] & ACC_INTERFACE)
+        if up_interface != our_interface:
+            add("interface", "interface" if our_interface else "class",
+                "interface" if up_interface else "class", "fill", "SHIM_CLASS_SHAPE_KIND",
+                "上游是接口/类，我们写反了：模组的 implements/extends 与强转全落空")
+        if up["access"] & ACC_FINAL and not mine["access"] & ACC_FINAL:
+            add("final", "not final", "final", "intentional", "SHIM_CLASS_SHAPE_LOOSER",
+                "上游 final、我们不是：更宽，模组不会因此失败，只记录形态差异")
+        if not up["access"] & ACC_FINAL and mine["access"] & ACC_FINAL:
+            add("final", "final", "not final", "fill", "SHIM_CLASS_SHAPE_STRICTER",
+                "我们 final、上游不是：模组 `extends` 这个类会 VerifyError")
+        if up["access"] & ACC_ABSTRACT and not mine["access"] & ACC_ABSTRACT and not up_interface:
+            add("abstract", "not abstract", "abstract", "intentional", "SHIM_CLASS_SHAPE_LOOSER",
+                "上游 abstract、我们具体：更宽，模组 new 到的是我们的实现而不是编译失败")
+        if not up["access"] & ACC_ABSTRACT and mine["access"] & ACC_ABSTRACT and not our_interface:
+            add("abstract", "abstract", "not abstract", "fill", "SHIM_CLASS_SHAPE_STRICTER",
+                "我们 abstract、上游不是：模组 new 这个类会 InstantiationError")
+        if up["super"] and up["super"] != mine["super"]:
+            add("super", mine["super"].replace("/", ".") or "-", up["super"].replace("/", "."),
+                "fill", "SHIM_CLASS_SUPER_DIFFERS",
+                "父类与上游不同：模组按上游父类型 catch/判型会落空，父类自带的方法在我们这里也不存在")
+        upstream_interfaces = set(up["interfaces"])
+        our_interfaces = set(mine["interfaces"])
+        for interface in sorted(upstream_interfaces - our_interfaces):
+            add("implements", "not implemented", interface.replace("/", "."), "fill",
+                "SHIM_CLASS_INTERFACE_ABSENT",
+                "上游该接口我们没声明：模组 instanceof/强转会落空，按接口注册的实现也拿不到")
+        for interface in sorted(our_interfaces - upstream_interfaces):
+            add("implements+", interface.replace("/", "."), "not implemented", "intentional",
+                "SHIM_CLASS_INTERFACE_EXTRA",
+                "我们多声明的接口：更宽，模组不会因此失败，只记录形态差异")
+    shape_table = [
+        "# class-shape gap table; produced by tools/shim-surface/shim-surface.py --classes <dir>",
+        "# 为什么单独一张表：成员面比不出 extends/implements/final/abstract，而这一维错了会在链接期炸",
+        "# (VerifyError / InstantiationError / catch 落空 / instanceof 落空)。并进 shim-surface-gaps.tsv",
+        "# 需要读口 ShimSurfaceGapTable 认识新的 kind，本表先独立产出（见 docs/gaps/INDEX.md）。",
+        "# columns: kind" + chr(9) + "class" + chr(9) + "class.upstream" + chr(9) + "aspect" + chr(9)
+        + "ours" + chr(9) + "upstream" + chr(9) + "refs" + chr(9) + "refs_source" + chr(9)
+        + "disposition" + chr(9) + "code" + chr(9) + "owner" + chr(9) + "criterion" + chr(9) + "reason",
+        "# disposition: fill (工作队列：我们比上游严 / 上游接口缺 / 父类不同) | intentional (我们更宽，仅记录)",
+        "# refs: 45 件 1.20.1 语料里出现过这个类的制品数（owner/descriptor/hierarchy 取最强一档）",
+    ] + shape_rows
+    (out_root / "shim-surface" / "shim-surface-shapes.tsv").write_text(
+        chr(10).join(shape_table) + chr(10), encoding="utf-8", newline=chr(10))
 
     lines = [line.split("\t") for line in table if line and not line.startswith("#")]
     missing = [line.split(chr(9)) for line in missing_rows]
@@ -681,7 +811,7 @@ def main(argv):
     for owner in sorted(owner_total):
         baseline_lines.append("owner.missing.total.%s=%d" % (owner, owner_total[owner]))
         baseline_lines.append("owner.missing.open.%s=%d" % (owner, owner_open[owner]))
-    (repo / "libs" / "shim-surface" / "shim-surface-fill-baseline.txt").write_text(
+    (out_root / "shim-surface" / "shim-surface-fill-baseline.txt").write_text(
         "\n".join(baseline_lines) + "\n", encoding="utf-8", newline="\n")
 
     extra_table = ["# extra surface members: we expose them, upstream does not (assembled by package)",
@@ -695,7 +825,7 @@ def main(argv):
         by_package[package] += 1
         extra_table.append("\t".join([package, entry[1], entry[2], entry[3], entry[4],
                                       entry[6], entry[9], entry[10], entry[7]]))
-    (repo / "libs" / "shim-surface" / "shim-surface-extra.tsv").write_text(
+    (out_root / "shim-surface" / "shim-surface-extra.tsv").write_text(
         "\n".join(extra_table) + "\n", encoding="utf-8", newline="\n")
 
     package_gaps = Counter()
@@ -724,7 +854,7 @@ def main(argv):
     for index, entry in enumerate(top_members, start=1):
         priority.append("%d\t%s\t%s\t%s\t%s\t%s\t%s"
                         % (index, entry[1], entry[2], entry[3], entry[4], entry[6], entry[7]))
-    (repo / "libs" / "shim-surface" / "shim-surface-priority.tsv").write_text(
+    (out_root / "shim-surface" / "shim-surface-priority.tsv").write_text(
         "\n".join(priority) + "\n", encoding="utf-8", newline="\n")
 
     print("gap table: missing=%d (open %d) extra=%d (open %d) absent-class=%d own-class=%d "
@@ -740,6 +870,9 @@ def main(argv):
     print("refs by source: %s" % {src: sum(1 for r in missing if r[7] == src) for src in REFERENCE_SOURCES})
     print("rules applied: %d / %d" % (len(marks_used), len(marks) + len(rules)))
     print("unassigned open rows: %d" % len(unassigned))
+    print("shim.surface.shape=%d open=%d looser=%d table=%s"
+          % (len(shape_rows), shape_counts.get("fill", 0), shape_counts.get("intentional", 0),
+             "shim-surface-shapes.tsv"))
     unused = sorted(set(marks) - set(marks_used))
     if unused:
         print("unused marks (the difference they name no longer exists — delete them): %d" % len(unused))
