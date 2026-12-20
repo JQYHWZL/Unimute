@@ -108,6 +108,17 @@ final class ClassTransforms {
     }
 
     /**
+     * 白名单点名的类（内部名）：装配期按它把摘位提前落到宿主类视图上，与放宽、补接口同一批。
+     *
+     * <p>为什么装配期就要落：编译视图与运行期视图必须由同一套规则驱动（见 {@code ViewPatches}），
+     * 而「只在 define 时摘位」等于运行期视图比编译视图晚一步生效——{@code extends Ingredient} 那种
+     * 垫片在编译期就被 javac 判成「继承 final 类」。
+     */
+    static java.util.Set<String> plannedClasses() {
+        return RULES.stream().map(Rule::internalName).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
+    /**
      * 定义前调用：白名单命中就摘位，其余原样返回。
      *
      * <p>返回同一份数组表示「没改」，调用方据此决定要不要报「应用了」。判据用<b>位</b>不用类名：
