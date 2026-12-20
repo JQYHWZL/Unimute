@@ -59,6 +59,25 @@ import java.nio.file.Path;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+final class NotesBeforeSkip {
+
+    private static final Pattern ROW = Pattern.compile("^(必填|可选)$");
+
+    /** 反方向：跳过前留了一行**带码**的 notes（会由调用方打进启动行），不是静默跳过。 */
+    static int countOrStop(Path doc, java.util.List<String> notes) throws Exception {
+        int seen = 0;
+        for (String line : Files.readAllLines(doc)) {
+            Matcher matcher = ROW.matcher(line);
+            if (!matcher.matches()) {
+                notes.add("code=ROW_SHAPE_UNKNOWN line=" + line);
+                return -1; // EXPECT: none
+            }
+            seen++;
+        }
+        return seen;
+    }
+}
+
 final class NarrowDocTable {
 
     private static final Pattern ROW = Pattern.compile("^(必填|可选)$");
@@ -243,6 +262,88 @@ public final class PositiveTest {
 
     public String call() {
         return Positives.onlyTestsCallThis();
+    }
+}
+''',
+    # ============ 形态 1：消费方式「看不见」的三种形态（2026-12-20 加） ============
+    # 这三个判据都是被真实命中逼出来的（整合树 e39b6aa1a 上 24 条新增 HIGH 里的一半），
+    # 两个方向都要有：按名消费的不许报「无人消费」，**同类里没被按名提到的那条仍然要报**。
+    "src/main/java/fx9/EnumByName.java": '''package fx9;
+
+/** 常量由 valueOf 按名解析：源码里永远不会出现常量名本身。 */
+public enum EnumByName {
+    RUNS,
+    FAILS, // EXPECT: enum-by-name/LOW
+    IRRELEVANT
+}
+''',
+    "src/main/java/fx9/EnumReader.java": '''package fx9;
+
+/** 按名解析的消费点：`UpstreamLedger` 读 json 的 outcome 再 valueOf 就是这个形态。 */
+final class EnumReader {
+
+    EnumByName parse(String text) {
+        return EnumByName.valueOf(text);
+    }
+}
+''',
+    "src/main/java/fx9/NeverByName.java": '''package fx9;
+
+/** 反方向：没有任何 valueOf/values 用它，常量照旧算无人消费。 */
+public enum NeverByName {
+    LONELY // EXPECT: unconsumed/HIGH
+}
+''',
+    # 按名装载：类名与成员名都是字符串（反射 / 生成字节码的 INVOKESTATIC）
+    "src/main/java/fx9/ByNameLoaded.java": '''package fx9;
+
+/** 由 ByNameTable 按名字装载：构造器与 attach 都真的有人用，neverMentioned 没人用。 */
+public final class ByNameLoaded {
+
+    public ByNameLoaded() { // EXPECT: string-consumed/LOW
+    }
+
+    public int attach(String input) { // EXPECT: string-consumed/LOW
+        return input.length();
+    }
+
+    public int neverMentioned(String input) { // EXPECT: unconsumed/MED
+        return input.length();
+    }
+}
+''',
+    "src/main/java/fx9/ByNameTable.java": '''package fx9;
+
+/** 按名装载表：类名与成员名都以字符串给出。 */
+final class ByNameTable {
+
+    static final String CLASS = "fx9.ByNameLoaded";
+    static final String ATTACH = "attach";
+
+    private ByNameTable() {
+    }
+}
+''',
+    # 测试里只有裸名（同名局部变量）：不许算「测试在用」，降 weak-ref-only/LOW
+    "src/main/java/fx9/Budgeted.java": '''package fx9;
+
+/** 反方向：测试里只有一个同名局部变量，成员本身没人调。 */
+public final class Budgeted {
+
+    private int base;
+
+    public int computeFrameBudget() { // EXPECT: weak-ref-only/LOW
+        return base + 16;
+    }
+}
+''',
+    "src/test/java/fx9/BudgetTest.java": '''package fx9;
+
+final class BudgetTest {
+
+    int shadow() {
+        int computeFrameBudget = 16;
+        return computeFrameBudget;
     }
 }
 ''',
@@ -462,6 +563,28 @@ class FakeGreenTest {
     @Test
     void noAssertion() { // EXPECT: no-assertion/HIGH
         "x".length();
+    }
+
+    /** 断言在辅助方法里：`requireValid(...)` 自己抛，判据就在那一行（不许报 no-assertion）。 */
+    @Test
+    void assertsThroughHelper() { // EXPECT: none
+        requireValid(true);
+    }
+
+    /** 反方向：`check*` 只是算一个布尔值，不算断言——放宽到它会把真空用例洗成绿。 */
+    @Test
+    void checkPrefixIsNotAnAssertion() { // EXPECT: no-assertion/HIGH
+        checkSomething(true);
+    }
+
+    private static void requireValid(boolean ok) {
+        if (!ok) {
+            throw new AssertionError("无效");
+        }
+    }
+
+    private static boolean checkSomething(boolean ok) {
+        return ok;
     }
 
     @Test
@@ -810,15 +933,24 @@ def gate_selfproof(root: str) -> int:
     _u2, f1, _s2, _sf2 = scan(root)
     diff_new = ha.compare_baseline(f1, baseline)
 
+    # 整条方法消失才是「修复」；只换写法（同一成员还在、类别变了）是「改判」，由下一条自证钉住。
     victim = os.path.join(root, "src", "main", "java", "fx2", "Stubs.java")
     with open(victim, encoding="utf-8") as fh:
         body = fh.read()
     with open(victim, "w", encoding="utf-8") as fh:
-        fh.write(body.replace('throw new AssertionError("TODO 实现");', "throw new AssertionError();"))
+        placeholder = "".join([
+            "    /** 占位异常，消息就是一句 TODO。 */\n",
+            "    public void install() {\n",
+            '        throw new AssertionError("TODO 实现"); // EXPECT: placeholder-throw/HIGH\n',
+            "    }\n",
+        ])
+        fh.write(body.replace(placeholder, ""))
     _u3, f2, _s3, _sf3 = scan(root)
     diff_fixed = ha.compare_baseline(f2, baseline)
 
+    reclassified = reclassification_selfproof()
     checks = [
+        ("同一成员换了类别/严重度：认成改判，不许读成修复", reclassified, "reclassified == 1"),
         ("基线与自己的扫描比：0 回归 0 修复",
          len(diff_same["regressions"]) == 0 and len(diff_same["fixed"]) == 0,
          f"regressions={len(diff_same['regressions'])} fixed={len(diff_same['fixed'])}"),
@@ -836,6 +968,27 @@ def gate_selfproof(root: str) -> int:
         failures += 0 if ok else 1
         print(f"  [{'PASS' if ok else 'FAIL'}] {name}（{detail}）")
     return failures
+
+
+def reclassification_selfproof() -> bool:
+    """同一 (文件, 成员) 上的 HIGH 换了类别或降到 LOW = 改判，不是修复。
+
+    这是「数字下来了、性质没变好」那一类误读的防呆：没有这条，「把 HIGH 降成 LOW」会在基线差里
+    显示成「已修复」，而它恰恰是最容易被当成功劳的一种变化。
+    """
+    def finding(hid, category, severity):
+        return ha.Finding(hid=hid, shape=1, category=category, severity=severity,
+                          confidence="HIGH", file="src/main/java/x/A.java", line=10,
+                          member="A#f", kind="method")
+
+    high = finding("HE1-0001", "test-only", "HIGH")
+    baseline = {"meta": {"shapes": [1, 2, 4, 5, 8]},
+                "entries": [{"key": ha.finding_key(high), "shape": 1, "category": "test-only",
+                             "file": "src/main/java/x/A.java", "member": "A#f", "line": 10}]}
+    downgraded = ha.compare_baseline([finding("HE1-0002", "enum-by-name", "LOW")], baseline)
+    gone = ha.compare_baseline([], baseline)
+    return (len(downgraded["reclassified"]) == 1 and len(downgraded["fixed"]) == 0
+            and len(gone["fixed"]) == 1 and len(gone["reclassified"]) == 0)
 
 
 def main() -> int:
