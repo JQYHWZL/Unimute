@@ -27,7 +27,7 @@
 | # | 前置 | 判据（可复算） |
 | --- | --- | --- |
 | 1 | 映射表成套（三张）且产品**按版本目录**装配 | `at-surface` 默认路径打出 `assemble.note projection-set primary=official-mojmap-intermediary-33d365d0.tiny sha8=33d365d0` |
-| 2 | AT 承载面 395/395（默认路径，不设 `-Dunimute.mapsDir`） | `count CARRIED/-/VANILLA_PRESENT=395`，且 `TABLE_GAP/ABSENT_EVERYWHERE/SPELLING_UNRESOLVED` 三项为 0 |
+| 2 | AT 承载情况 395/395（默认路径，不设 `-Dunimute.mapsDir`） | `count CARRIED/-/VANILLA_PRESENT=395`，且 `TABLE_GAP/ABSENT_EVERYWHERE/SPELLING_UNRESOLVED` 三项为 0 |
 | 3 | 宿主索引两命名空间各一条 | `libs/version-tables/host-jars.json` 里 1.21.1 有 `namespace=mojmap` 与 `namespace=intermediary` 两条，且 `HostJarManifestTest` 三条判据绿 |
 | 4 | 库/资源/原生集按 1.21.1 解析跑过一次 | `--version-json 1.21.1-52.1.20.json` → `coverage=COMPLETE libs=96 source=client-jar+libraries provenance=present indexed=36658`（**口径**：本机这份 json 是 Forge profile，计数含 Forge 侧条目） |
 | 5 | **零模组引导链至少成功一次** | 我们自己的入口 jar（当次 CI 的 `loader-dist`，核过 `SHA256SUMS`）在沙箱里起 1.21.1：`atlas=12`、`Preparing spawn area` 单调、`main_exceptions=0`、退出码 0、`host-patch none targets=0` 与 `static-member-patch skipped reason=no-mods` 两条成立 |
@@ -57,39 +57,39 @@
 
 1. **进程内缓存**：`Versions.snapshot()` 是静态 double-checked 缓存（`Versions.java:123` 起），长跑进程要重启才看得见契约变化；档案侧 `ProfileSpecs.all()` 每调用重读，没有缓存。
 2. **已发布的 dist**：入口 jar 把 `resources/.../profiles/index.json` 打进包里，撤回仓里的文件不会改已发布的包——回滚必须**重发**，否则老包继续对外宣称两版。
-3. **产物清单不必动**：`libs/version-tables/host-jars.json` 与 `libs/version-tables/maps-1.21.1/manifest.json` 是**输入清单**，与「服务面」无关；回滚时保留，下次再开不用重做。同理 `src/main/resources/dev/unimute/host/at/index.txt` 里 `1.21.1-forge-52.1.20` 那一行也**不用删**——它在版本键对不上时不会被选中，是惰性数据。
+3. **产物清单不必动**：`libs/version-tables/host-jars.json` 与 `libs/version-tables/maps-1.21.1/manifest.json` 是**输入清单**，与「服务」无关；回滚时保留，下次再开不用重做。同理 `src/main/resources/dev/unimute/host/at/index.txt` 里 `1.21.1-forge-52.1.20` 那一行也**不用删**——它在版本键对不上时不会被选中，是惰性数据。
 
-## 5. 风险：1.21.1 上还没承载的 API 面会以什么形态出现
+## 5. 风险：1.21.1 上还没承载的 API 范围会以什么形态出现
 
 分三层，前两层**带码**（玩家看得到理由），第三层**是崩溃**（没有码）：
 
 | 层 | 形态 | 码 | 1.21.1 的已知实例 |
 | --- | --- | --- | --- |
-| 转换 / 预检期（不进游戏） | 整件拒绝，退出码 1 | `UNMAPPED_DECLARATIONS`（`Refusals.java:47`，clause CLS-006） | round 4 六件真实 1.21.1 制品里 4 件是这个码：Jade 22 条、curios 28 条、jei 4 条、appleskin 1 条（`docs/neo-forge-capabilities.md`）；另有 1 件 `NEOFORGE_ENTRYPOINT_AMBIGUOUS`（balm 两个 `@Mod` 类） |
-| 装载期（进了加载流程，类/成员解析不到） | 带码拒绝或带码缺口 | `MOD_CLASS_UNRESOLVED`、`MEMBER_NOT_MAPPED`、`MEMBER_NOT_IN_CLASS` | 我们垫片面缺 1.21.x 成员时走这一层 |
+| 转换 / 预检期（不进游戏） | 整件拒绝，退出码 1 | `UNMAPPED_DECLARATIONS`（`Refusals.java:47`，clause CLS-006） | round 4 六件真实 1.21.1 模组文件里 4 件是这个码：Jade 22 条、curios 28 条、jei 4 条、appleskin 1 条（`docs/neo-forge-capabilities.md`）；另有 1 件 `NEOFORGE_ENTRYPOINT_AMBIGUOUS`（balm 两个 `@Mod` 类） |
+| 装载期（进了加载流程，类/成员解析不到） | 带码拒绝或带码缺口 | `MOD_CLASS_UNRESOLVED`、`MEMBER_NOT_MAPPED`、`MEMBER_NOT_IN_CLASS` | 我们垫片覆盖范围缺 1.21.x 成员时走这一层 |
 | **运行期**（模组字节按 1.21.1 的签名调我们的垫片） | **`NoSuchMethodError` / `NoClassDefFoundError`，崩溃** | **无码** | registry 组件化（`Registry` / `DeferredRegister` / `RegisterEvent` 的形状）、`Identifier` ↔ `ResourceLocation` 语义变化 |
 
-**这条风险的关键**：第三层没有码，所以翻版本之前该把垫片面缺口**前移**成第二层（装载期 `MEMBER_NOT_MAPPED`），
+**这条风险的关键**：第三层没有码，所以翻版本之前该把垫片覆盖范围缺口**前移**成第二层（装载期 `MEMBER_NOT_MAPPED`），
 而不是让它以运行期 `NoSuchMethodError` 的形式出现——后者只能靠玩家崩了才知道，而且报错指向我们。
-就绪清单第 6 格③「高版本 API 债」记的就是这件事，清账判据是「这批债务要么有垫片，要么有码」。
+就绪清单第 6 格③「高版本 API 未实现项」记的就是这件事，清空判据是「这批未实现项要么有垫片，要么有码」。
 
 ## 6. 判据：翻之前/之后各跑一次什么，证明 1.20.1 逐字不变
 
-**A. 同一份 1.20.1 输入、同一条命令，判决行逐字比对**（制品固定、映射固定）：
+**A. 同一份 1.20.1 输入、同一条命令，判决行逐字比对**（模组文件固定、映射固定）：
 
 ```bash
 java -Dunimute.repoRoot=<repo> -cp <classes + runtime libs> dev.unimute.host.LoaderMain \
   --mappings libs/maps/official-mojmap-intermediary-d725f882.tiny \
-  D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar <一件固定的 1.20.1 制品>
+  D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar <一件固定的 1.20.1 模组文件>
 ```
 
 看三行：`REFUSED`/`PASS` 首行、逐条 `refusal …code=… clause=…`、`tally …total=`。翻前后必须**逐字相同**。
 
 **B. 三处守卫同一次 CI 全绿**：`SecondVersionLineProfileTest`、`HostJarManifestTest`、`ProfileSpecsLoaderLinesTest`。
 
-**C. 1.20.1 的 AT 承载面读数不变**：同一份 `forge-47.4.28.cfg` + `libs/maps/mojmap-intermediary-a577a487.tiny`，
+**C. 1.20.1 的 AT 承载情况读数不变**：同一份 `forge-47.4.28.cfg` + `libs/maps/mojmap-intermediary-a577a487.tiny`，
 `at-surface` 的 `count CARRIED/…` 各行翻前后相同。
 
-**D. 1.21.1 面不退化**：默认路径仍是 395/395，且 `assemble.note projection-set … sha8=33d365d0` 仍在。
+**D. 1.21.1 的读数不退化**：默认路径仍是 395/395，且 `assemble.note projection-set … sha8=33d365d0` 仍在。
 
 四条都过，才允许把 §1 的第 ③ 步（`index.json`）落进批次。

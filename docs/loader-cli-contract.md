@@ -45,17 +45,17 @@ java -cp <按 classpath.txt 拼> dev.unimute.host.LoaderMain [选项...] <hostJa
 | `--libraries <dir>\|<jar>` | 无 | 只有宿主 jar 的结构可用，缺类归因会更粗 | 第三方库来源（目录含子目录，逐层取 `.jar`），可重复。与 `--version-json` 同时给时它只作「备用查找根」 |
 | `--version-json <path>` | 无 | 按 `--libraries` 给的目录整棵树挑库 | 1.20.1 版本 json：库清单以它的 `libraries` 为准，不读共享清单文件（那份文件被多方并发重写过） |
 | `--forge-interfaces <path>` | 无 | 接口注入表缺席，Forge 侧接口注入不规划 | 每行 `类内部名<TAB>接口1,接口2` |
-| `--injection-surface <dir>` | 无 | 按默认路径查找，并打印一行 `reason`（「没给」与「没有这一层」在日志里必须分开） | 注入面目录：给了就写到这里，冲突仲裁读它判 `GLOBAL_IMPACT` |
+| `--injection-surface <dir>` | 无 | 按默认路径查找，并打印一行 `reason`（「没给」与「没有这一层」在日志里必须分开） | 注入阶段目录：给了就写到这里，冲突仲裁读它判 `GLOBAL_IMPACT` |
 | `--dump-unmapped [<path>]` | 不输出 | 不产生 dump；**判决与退出码不变** | 未承载声明清单，省略路径写 stdout，见 §3.3 |
 | `--diff-trace <path>` | 无 | 不做对照 | 跑完把现场 trace 与这份比对，打一行 `trace-diff`：相同，或第一处分叉在哪一节第几条。读不出来 → 退出码 `2` |
-| `--strict` | 宽松 | 任何「加载器自身的债」按默认口径**继续加载并把放弃的逐条说出来** | 严格模式：出现加载器自身的债就直接拒绝并停止（退出码 `1`） |
+| `--strict` | 宽松 | 任何「加载器自己没做到的部分」按默认口径**继续加载并把放弃的逐条说出来** | 严格模式：出现加载器自己没做到的部分就直接拒绝并停止（退出码 `1`） |
 | `--restore-disabled` | 不做 | 不恢复 | 从启停清单把上次被移到 `.disabled` 的模组恢复，打印条数后**退出**（不与加载同时进行） |
-| `--convert-only` | 关闭 | 不走这条面 | 只转换、不启动，把 UMIR 与计划写到 `--out-dir`（缺省 `unimute-out`）；字段见 §7.1/§7.2 |
-| `--plan-only` / `--dry-run` | 关闭 | 不走这条面 | 只把「会发生什么」打成机器可读计划（§7.2），不写文件、不启动；两个写法等价 |
-| `--gaps <jar>` | 无 | 不走这条面 | 对单个制品回答「它缺什么」：`code/clause/subject/detail`（§7.3） |
-| `--version` | 无 | 不走这条面 | 五项版本身份 + 各自 sha256，取自 `contracts/compat.json`（§7.4）；读不到 → 退出码 `1` + `COMPAT_MANIFEST_ABSENT` |
-| `--verify-tables <目录\|文件>` | 无 | 不走这条面 | 派生表自检：一次列出哪张表、哪一维指纹、期望是什么、实际是什么（§7.5）；有不符 → 退出码 `1` + 该类表的码（索引 `HOST_INDEX_PROVENANCE_MISMATCH`、映射 `MAPPING_TABLE_SHA_MISMATCH`、补丁面 `PATCH_PROVENANCE_MISMATCH`） |
-| `--forge-jar <path>` | 无 | 补丁面的来源指纹记 `unproven` | 与 `--verify-tables` 同用：给补丁面 `source.forge.jar.sha256` 的期望值 |
+| `--convert-only` | 关闭 | 不走这条路径 | 只转换、不启动，把 UMIR 与计划写到 `--out-dir`（缺省 `unimute-out`）；字段见 §7.1/§7.2 |
+| `--plan-only` / `--dry-run` | 关闭 | 不走这条路径 | 只把「会发生什么」打成机器可读计划（§7.2），不写文件、不启动；两个写法等价 |
+| `--gaps <jar>` | 无 | 不走这条路径 | 对单个模组文件回答「它缺什么」：`code/clause/subject/detail`（§7.3） |
+| `--version` | 无 | 不走这条路径 | 五项版本身份 + 各自 sha256，取自 `contracts/compat.json`（§7.4）；读不到 → 退出码 `1` + `COMPAT_MANIFEST_ABSENT` |
+| `--verify-tables <目录\|文件>` | 无 | 不走这条路径 | 派生表自检：一次列出哪张表、哪一维指纹、期望是什么、实际是什么（§7.5）；有不符 → 退出码 `1` + 该类表的码（索引 `HOST_INDEX_PROVENANCE_MISMATCH`、映射 `MAPPING_TABLE_SHA_MISMATCH`、补丁阶段 `PATCH_PROVENANCE_MISMATCH`） |
+| `--forge-jar <path>` | 无 | 补丁阶段的来源指纹记 `unproven` | 与 `--verify-tables` 同用：给补丁阶段 `source.forge.jar.sha256` 的期望值 |
 | `--out-dir <dir>` | `unimute-out` | 只影响 `--convert-only` 的落盘位置 | `--convert-only` 的产物根 |
 
 行为约定：
@@ -73,7 +73,7 @@ java -cp <按 classpath.txt 拼> dev.unimute.host.LoaderMain [选项...] <hostJa
 | `0` | 计划产出（或 `--run` 下正常结束） | stdout 首行 `PASS `，尾行有插槽/执行记录 |
 | `1` | 拒绝（带码的判决） | stdout 首行 `REFUSED` 或 `REFUSED <artifact> …`，其下有 `refusal …` 行 |
 | `2` | 参数错 | stderr 一行说明哪条参数不成立；**不是判决**，不要记成「模组被拒」 |
-| `3` | 加载器自身崩溃（环境故障） | **stderr 首行 `ERROR 加载器自身崩溃` + `[INTERNAL_DEFECT]` + 制品名与首三帧**；或 stdout/stderr 出现 `Exception in thread "main"` |
+| `3` | 加载器自身崩溃（环境故障） | **stderr 首行 `ERROR 加载器自身崩溃` + `[INTERNAL_DEFECT]` + 模组文件与首三帧**；或 stdout/stderr 出现 `Exception in thread "main"` |
 
 **为什么必须三项同看**：JVM 未捕获异常的默认退出码也是 `1`，与「带码拒绝」撞车。历史上真实发生过「加载器崩了、外部脚本记成『模组被拒绝』」，结论完全相反。所以判定一条结论要同时看：
 
@@ -89,14 +89,14 @@ java -cp <按 classpath.txt 拼> dev.unimute.host.LoaderMain [选项...] <hostJa
 
 ### 3.1 stdout 判决行
 
-- 首行只有两个值：`PASS <artifact> mods=<id>,<id>` 或 `REFUSED <artifact> …`；多件制品时整体判决是「任一被拒 → `REFUSED`」。
+- 首行只有两个值：`PASS <artifact> mods=<id>,<id>` 或 `REFUSED <artifact> …`；多件模组文件时整体判决是「任一被拒 → `REFUSED`」。
 - 逐条明细行以 `refusal ` 开头，字段固定、固定顺序：
 
 ```
 refusal code=<码名> clause=<CLS-0NN|-> subject=<类#成员 或 模组 id> reason=<一句话> detail=<证据原文>
 ```
 
-字段由 `failure/RefusalLine#fields().render()` 独占拼装：`code → clause → subject → reason → detail`。**空段不允许**（缺段的记账是错的），所以看到某段缺失就该按解析失败处理，不要当空串。
+字段由 `failure/RefusalLine#fields().render()` 独占拼装：`code → clause → subject → reason → detail`。**空段不允许**（缺段的登记是错的），所以看到某段缺失就该按解析失败处理，不要当空串。
 
 稳定判据只有**行首 token**：`PASS `、`REFUSED`、`refusal `、`dump-unmapped `、`trace-diff `。行的其余措辞**不稳定**（见 §5）。
 
@@ -115,7 +115,7 @@ refusal code=<码名> clause=<CLS-0NN|-> subject=<类#成员 或 模组 id> reas
   "codeCounts": { "<码名>": <n>, ... },
   "artifacts": [
     {
-      "name": "<制品文件名>",
+      "name": "<模组文件名>",
       "loader": "FABRIC|FORGE|NEOFORGE|UNKNOWN",
       "verdict": "FULLY_EFFECTIVE|PARTIALLY_EFFECTIVE|REFUSED|UNKNOWN",
       "modId": "<id 或 unknown>",
@@ -133,7 +133,7 @@ refusal code=<码名> clause=<CLS-0NN|-> subject=<类#成员 或 模组 id> reas
 要点：
 
 - `run` 用来判断这份报告是不是**本次**启动写的（`LoadReport#writtenByThisRun` 比对 `pid` 与 JVM 启动时刻）。盘上那份可能是上一次的，读到旧文件时不要当本次结果。
-- **两条轴不要混**：`verdict` 讲「落地程度」；`PARTIALLY_EFFECTIVE` 是**进了运行期但有缺口**（加载器自身的债，不算通过），`REFUSED` 严格等于**没进运行期**。把 `PARTIALLY_EFFECTIVE` 算进「通过」是最容易犯的一次错。
+- **两条轴不要混**：`verdict` 讲「落地程度」；`PARTIALLY_EFFECTIVE` 是**进了运行期但有缺口**（加载器自己没做到的部分，不算通过），`REFUSED` 严格等于**没进运行期**。把 `PARTIALLY_EFFECTIVE` 算进「通过」是最容易犯的一次错。
 - 这里给的是**结构样例**，值不是某次真实运行的字节。
 - 字段名稳定，枚举**取值集合**可能增加；遇到不认识的枚举值请按「未知」显示，不要崩，也不要猜成另一个值。
 
@@ -142,7 +142,7 @@ refusal code=<码名> clause=<CLS-0NN|-> subject=<类#成员 或 模组 id> reas
 不改变判决与退出码，只多一条通道。表头一行：
 
 ```
-dump-unmapped entries=<N> artifact=<制品名> clauses=<CLS-006,CLS-005> [path=<写到哪>|(stdout)]
+dump-unmapped entries=<N> artifact=<模组文件> clauses=<CLS-006,CLS-005> [path=<写到哪>|(stdout)]
 ```
 
 正文每行制表符分隔四列，按 `(code, location)` 排序：
@@ -151,19 +151,19 @@ dump-unmapped entries=<N> artifact=<制品名> clauses=<CLS-006,CLS-005> [path=<
 <code>\t<declaration>\t<location>\t<reason>
 ```
 
-`location` 是制品内指针；与被审对象同名时留空（空串表示「这就是制品本身，不是指针」），不要把它当缺失。
+`location` 是文件内指针；与被审对象同名时留空（空串表示「这就是模组文件本身，不是指针」），不要把它当缺失。
 
 ---
 
 ## 4. 码表：只有一套，IDE 侧**只翻译，不自造**
 
 - **机器可读**：`docs/refusal-codes.json`（本仓内，release 打包收进发行包）。128 条：90 条缺口码 + 38 条拒绝码。字段 `code / kind / category / clause / zh_hint`：
-  - `kind`：`refusal`（拒绝/缺陷/冲突/环境）或 `gap`（能力缺口，加载器自身的债）。判法是**这个码是不是 `CapabilityGapCodes.Code` 的枚举常量**；`category` 才是它的归属，两者不要互相推导。两边**不许**出现同一个字符串：同一条失败只能有一个名字，所以「加载器不会这种写法」记 `MIXIN_SLICE_UNSUPPORTED`（缺口，继续加载）、「模组把这段写坏了」记 `MIXIN_SLICE_MALFORMED`（拒绝，停）——两条判据不混；
+  - `kind`：`refusal`（拒绝/缺陷/冲突/环境）或 `gap`（还没实现的功能，加载器自己没做到的部分）。判法是**这个码是不是 `CapabilityGapCodes.Code` 的枚举常量**；`category` 才是它的归属，两者不要互相推导。两边**不许**出现同一个字符串：同一条失败只能有一个名字，所以「加载器不会这种写法」记 `MIXIN_SLICE_UNSUPPORTED`（缺口，继续加载）、「模组把这段写坏了」记 `MIXIN_SLICE_MALFORMED`（拒绝，停）——两条判据不混；
   - `category`：`LOADER_DEBT / MOD_DEFECT / MOD_CONFLICT / ENVIRONMENT / LOADER_DEFECT / OBSERVATION`；
   - `zh_hint`：给玩家的那句话，**与日志里那句同源**（都出自 `CodeLabels`），所以界面文案与日志文案不会打架。
 - **人读**：发行包的 `REFUSAL-CODES.md`。**注意：本仓目前没有这个文件**——它是 release 打包应当由 `refusal-codes.json` 渲染出来的那一份。在此之前，人读口径就是 `refusal-codes.json` 本身。
 - 生成方式：`dev.unimute.contract.RefusalCodesExport#json()` 从 `CodeLabels` 生成，`RefusalCodesExportTest` 钉住三件事——表里每个码都在 JSON 里、JSON 里每个码都能在表里查到、仓内文件与重新生成的结果**逐字节相同**。所以「码表里有、JSON 里没有」这种分叉在构建上就不可能通过。
-- **记账事件码不在本表**（`EventCodes`：加载器看见了、做了判断、但这不是拒绝）。它若混进拒绝码表，会把通过率的分母判死。IDE 侧不要把事件码当拒绝显示。
+- **登记事件码不在本表**（`EventCodes`：加载器看见了、做了判断、但这不是拒绝）。它若混进拒绝码表，会把通过率的分母判死。IDE 侧不要把事件码当拒绝显示。
 - 取不到某个码的中文时：显示码名本身 + 一句「文案未知（码表版本 <sha 前 8 位>）」，**不要**自己编一句话——编出来的文案会被当成加载器的说法。
 
 ---
@@ -178,7 +178,7 @@ dump-unmapped entries=<N> artifact=<制品名> clauses=<CLS-006,CLS-005> [path=<
 - stdout 的行首 token：`PASS `、`REFUSED`、`refusal `、`dump-unmapped `、`trace-diff `；
 - `--dump-unmapped` 的四列顺序（`code, declaration, location, reason`）与制表符分隔。
 
-**`plan.*` 的键名是契约**：`--plan-only` 的字段名会变成 IDE 的对接面，改名即破坏性变更（与本文件同一笔改，并在码表/契约版本上体现）。
+**`plan.*` 的键名是契约**：`--plan-only` 的字段名会变成 IDE 的对接接口，改名即破坏性变更（与本文件同一笔改，并在码表/契约版本上体现）。
 
 **不稳定（不许拿来做判据）**
 
@@ -211,7 +211,7 @@ dump-unmapped entries=<N> artifact=<制品名> clauses=<CLS-006,CLS-005> [path=<
 | 路径 | 内容 |
 | --- | --- |
 | `<outDir>/plan.txt` | 与 §7.2 同一份计划正文 |
-| `<outDir>/umir/<modId>.json` | 每个放行制品一份：Jackson 直出 `UmIr.Mod` 的全部字段（含 `umirVersion` / `sourceLoader` / `side` / `artifact` / `mod` / `entrypoints` / `mixins` / `dependencies` / `unmappedDeclarations` / `carriedDeclarations`）。**这是投影，不是 schema 校验过的 UMIR 文档**——权威 schema 仍是 `schema/umir-v1.schema.json` |
+| `<outDir>/umir/<modId>.json` | 每个放行模组文件一份：Jackson 直出 `UmIr.Mod` 的全部字段（含 `umirVersion` / `sourceLoader` / `side` / `artifact` / `mod` / `entrypoints` / `mixins` / `dependencies` / `unmappedDeclarations` / `carriedDeclarations`）。**这是投影，不是 schema 校验过的 UMIR 文档**——权威 schema 仍是 `schema/umir-v1.schema.json` |
 
 stdout 只多出 `wrote <path>` 行；判决行仍是 §3.1 那套。
 
@@ -222,7 +222,7 @@ stdout 只多出 `wrote <path>` 行；判决行仍是 §3.1 那套。
 | `plan contract=<N>` | CLI 契约版本（本文件与 `CliSurface.CONTRACT_VERSION` 同源） |
 | `plan target.minecraft=<版本>` | 目标 MC 版本 |
 | `plan target.namespace=<ns>` | 运行期命名空间（取自目标版本档案） |
-| `plan mod.count=<N>` | 放行制品数 |
+| `plan mod.count=<N>` | 放行模组文件数 |
 | `plan mod.<i>.id` / `.version` / `.loader` / `.side` / `.artifact` | 第 i 件的身份（i 从 0 起，顺序 = 转换顺序） |
 | `plan mod.<i>.entrypoints` / `.mixins` / `.dependencies` / `.unmapped` | 四个计数 |
 | `plan mod.<i>.entrypoint=<slot>:<class>#<method>` | 一个入口点一行，`<slot>` 取枚举名（如 `INIT`） |
@@ -255,11 +255,11 @@ stdout 只多出 `wrote <path>` 行；判决行仍是 §3.1 那套。
 | 行 | 说明 |
 | --- | --- |
 | `table kind=<index\|mapping\|patch> path=<路径> verdict=<ok\|unproven\|mismatch>` | 一张表一行；`unproven` 是「产品会收下，但至少一维没写、或这一维没有期望值可比」（不许读成通过） |
-| `fingerprint table=<路径> dimension=<维度> state=<match\|mismatch\|absent> expected=<期望> actual=<实际>` | 索引表三条轴（`format` / `generator.class.sha256` / `source.minecraft.version`）；映射表一条（`content.sha256`）；补丁面只列它记了什么 |
+| `fingerprint table=<路径> dimension=<维度> state=<match\|mismatch\|absent> expected=<期望> actual=<实际>` | 索引表三条轴（`format` / `generator.class.sha256` / `source.minecraft.version`）；映射表一条（`content.sha256`）；补丁阶段只列它记了什么 |
 | `refusal <原样拒绝记录>` | 只在有 mismatch 时出现，码取该类表登记的那个（索引 `HOST_INDEX_PROVENANCE_MISMATCH`，映射 `MAPPING_TABLE_SHA_MISMATCH`） |
 | `verify-tables tables=<N> ok=<N> unproven=<N> mismatch=<N>` | 末行汇总；三栏分开印，不许合成一个「通过数」 |
 
 路径不存在 → 退出码 `2`，**不印汇总行**（零张表的汇总和「全部通过」长得一模一样）。
 
-`--forge-jar <path>` 与 `--verify-tables` 同时用：补丁面的 `source.forge.jar.sha256` 只有拿到那只 jar 才有
+`--forge-jar <path>` 与 `--verify-tables` 同时用：补丁阶段的 `source.forge.jar.sha256` 只有拿到那只 jar 才有
 期望值可比；不给时那一维印 `state=absent`、该表记 `unproven`。

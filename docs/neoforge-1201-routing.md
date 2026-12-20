@@ -1,19 +1,19 @@
-# 1.20.1 的 NeoForge 制品要走 NeoForge 路径：最小改动方案（待批，不实现）
+# 1.20.1 的 NeoForge 模组文件要走 NeoForge 路径：最小改动方案（待批，不实现）
 
 ## 结论先行
 
-今天 1.20.1 的 NeoForge 制品**全程走 Forge 转换器**。判据其实已经算出来了，但**没有接回路由**：
+今天 1.20.1 的 NeoForge 模组文件**全程走 Forge 转换器**。判据其实已经算出来了，但**没有接回路由**：
 `adapt/identity/ForgeLineIdentity#judge` 会给出 `verdict=ambiguous decisive=net-neoforged-references`，
-`LoaderClaims#withIdentity` 只把它 `println` 出去、并在需要时记一笔 `LOADER_FAMILY_AMBIGUOUS` 债，
+`LoaderClaims#withIdentity` 只把它 `println` 出去、并在需要时记一笔 `LOADER_FAMILY_AMBIGUOUS` 未实现项，
 `Chosen#format()` 仍然是 `FORGE`，于是 `AdapterRegistry` 分派到 Forge 适配器。
 
 后果（三条，都是「按 Forge 装载」直接导致的）：
 
 | 现象 | 原因 |
 | --- | --- |
-| 入口点找不到 | NeoForge 制品的 `@Mod` 是 `Lnet/neoforged/fml/common/Mod;`，Forge 转换器只认 `Lnet/minecraftforge/fml/common/Mod;`，于是「零 `@Mod` 类」→ `FORGE_ENTRYPOINT_AMBIGUOUS` / `FORGE_ENTRYPOINT_CONSTRUCTOR_NOT_UNIQUE` 一类 |
+| 入口点找不到 | NeoForge 模组文件的 `@Mod` 是 `Lnet/neoforged/fml/common/Mod;`，Forge 转换器只认 `Lnet/minecraftforge/fml/common/Mod;`，于是「零 `@Mod` 类」→ `FORGE_ENTRYPOINT_AMBIGUOUS` / `FORGE_ENTRYPOINT_CONSTRUCTOR_NOT_UNIQUE` 一类 |
 | 依赖读错 | NeoForge 1.20.1 的依赖块写 `type="required"`，Forge 方言是 `mandatory=true`；Forge 转换器按 Forge 方言读，`type` 进「不认识的键」 |
-| 每件都记一笔债 | `convert/ForgeLineGap` 按引用面逐件产 `LOADER_FAMILY_AMBIGUOUS`——债是真的，但它是「我们没分流」的债，不是「1.20.1 分不清」的债 |
+| 每件都记一笔未实现项 | `convert/ForgeLineGap` 按引用范围逐件产 `LOADER_FAMILY_AMBIGUOUS`——未实现项是真的，但它是「我们没分流」的未实现项，不是「1.20.1 分不清」的未实现项 |
 
 本方案的核心主张：**这不是「再造一个转换器」，是把已经算出来的判定接回路由**。
 
@@ -24,8 +24,8 @@
 | 证据 | 强度 | 从哪里读 | 为什么成立 |
 | --- | --- | --- | --- |
 | 有类带 `Lnet/neoforged/fml/common/Mod;` 注解 | **强（正）** | 类字节（`LoaderClaims` 已有常量 `NEOFORGE_MOD_ANNOTATION`） | 这个注解 1.20.1 的 Forge 不存在 |
-| 有类引用 `net/neoforged/**`（含反射串） | **强（正）** | 类字节（`NeoForgeIdentityReferences.scan` 已实现） | 同上；1.20.1 的 Forge 线制品一处都不该有 |
-| `[[dependencies.<id>]]` 里出现 `modId="neoforge"` | **强（正）** | `mods.toml` 文本 | NeoForge 制品必须依赖 `neoforge`；Forge 制品依赖 `forge` |
+| 有类引用 `net/neoforged/**`（含反射串） | **强（正）** | 类字节（`NeoForgeIdentityReferences.scan` 已实现） | 同上；1.20.1 的 Forge 线模组文件一处都不该有 |
+| `[[dependencies.<id>]]` 里出现 `modId="neoforge"` | **强（正）** | `mods.toml` 文本 | NeoForge 模组文件必须依赖 `neoforge`；Forge 模组文件依赖 `forge` |
 | 有类引用 `net/minecraftforge/**` 且无上面任何一条 | **反证** | 类字节 | 这条对 1.20.1 的 NeoForge 也成立（它沿用 Forge 包），所以它只在「没有正向证据」时用来断言 Forge |
 | `loaderVersion="[47,)"` / 版本号 47.x | **不是判据** | `mods.toml` | Forge 47.4.28 与 NeoForge 47.1.x **共用 47 这套编号**，拿它判等于两边都对 |
 | `META-INF/neoforge.mods.toml` | **强（正）** | 条目名 | 1.20.2+ 的形态；今天已按 NeoForge 处理，本方案不动 |
@@ -53,7 +53,7 @@
 ### 2.3 `convert/neoforge/NeoForgeAdapter.java` —— 单元内选描述符
 
 今天 `NeoForgeAdapter#descriptorEntry()` 返回 `META-INF/neoforge.mods.toml`，`convert` 也只认它。改动：
-按制品实际有的那份选——
+按模组文件实际有的那份选——
 
 ```
 META-INF/neoforge.mods.toml 有 → 用它（1.20.2+ 形态）
@@ -83,8 +83,8 @@ META-INF/neoforge.mods.toml 有 → 用它（1.20.2+ 形态）
    LINE_ROUTED artifact=<file> declared=forge routed=neoforge cue=<Cue.label> refs=<n> annotations=<n>
    ```
    与既有 `identity family=forge-line …` 同一前缀家族，`grep '^LINE_ROUTED'` 就能把「本次改判了几件、凭什么」数出来。
-2. **债的账要平**：`LOADER_FAMILY_AMBIGUOUS` 的产出条件收紧为「仍然按 Forge 兜底」。
-   被改路由的件**不再记**这笔债——债还了，不是债不见了（报表上这一栏应该减少，减少的件数必须等于 `LINE_ROUTED` 的行数）。
+2. **未实现项的记录要平**：`LOADER_FAMILY_AMBIGUOUS` 的产出条件收紧为「仍然按 Forge 兜底」。
+   被改路由的件**不再记**这一项——未实现项还了，不是还没实现的部分不见了（报表上这一栏应该减少，减少的件数必须等于 `LINE_ROUTED` 的行数）。
 3. **适配器缺席时的行为变化**：NeoForge 单元被摘掉（`adapters-removable` 作业的 neoforge 腿）时，这些件从今天的
    「按 Forge 跑」变成 `FORMAT_ADAPTER_ABSENT`。这是**有意的行为变化**，属于「这一版不带这种格式」，
    启动摘要里由 `AdapterRegistry#absenceNotes()` 逐条印出来。
@@ -97,7 +97,7 @@ META-INF/neoforge.mods.toml 有 → 用它（1.20.2+ 形态）
 | 2 | `mods.toml` + 依赖块 `modId="neoforge"`、零 `net/neoforged` 引用 | 同上（描述符级证据单独成立） |
 | 3 | `mods.toml` + 只引用 `net/minecraftforge` | `effectiveFormat()==FORGE`（不许被新判据误吸） |
 | 4 | 两侧都有（`net/minecraftforge` **与** `net/neoforged`） | 明文规则：按 `@Mod` 注解所属包判；注解不在 neoforged 侧则 **仍按 Forge** 并留 `LINE_ROUTED … declined=ambiguous` |
-| 5 | NeoForge 单元被摘除 + 一件判为 NeoForge 的制品 | 拒绝码 `FORMAT_ADAPTER_ABSENT`（与 `adapters-removable` 作业同一条判据） |
+| 5 | NeoForge 单元被摘除 + 一件判为 NeoForge 的模组文件 | 拒绝码 `FORMAT_ADAPTER_ABSENT`（与 `adapters-removable` 作业同一条判据） |
 
 用例 4 是这套改动唯一可能伤到玩家的地方，必须先立规则再写代码。
 
@@ -112,10 +112,10 @@ META-INF/neoforge.mods.toml 有 → 用它（1.20.2+ 形态）
 
 **风险（按代价排序）**
 
-1. **误判 Forge→NeoForge**：语料 45 件里引用了 `net/neoforged` 的有 2 件（多合一兼容件）。它们会从 Forge 方言走到 NeoForge 解析；
+1. **误判 Forge→NeoForge**：45 个测试模组里引用了 `net/neoforged` 的有 2 件（多合一兼容件）。它们会从 Forge 方言走到 NeoForge 解析；
    缓解＝依赖方言双读（§3）+ 用例 3/4。
 2. **两份方言各写一份**：这是本仓反复踩的坑（「两处各写一份判据早晚分叉」）。判据只放在转换器里一份，`NeoForgeModsToml` 只做语法。
-3. **债的账对不上**：`LINE_ROUTED` 行数与 `LOADER_FAMILY_AMBIGUOUS` 的减少量必须相等，否则报表两头都不可信。这一条要进验收口径。
+3. **未实现项的记录对不上**：`LINE_ROUTED` 行数与 `LOADER_FAMILY_AMBIGUOUS` 的减少量必须相等，否则报表两头都不可信。这一条要进验收口径。
 
 **工作量**：4 处产品改动（`LoaderClaims` 路由、两个调用点各一行、`NeoForgeConverter`/`NeoForgeAdapter` 描述符参数化）+ 5 条用例。
 不新增契约条款、不改冻结清单。
