@@ -79,14 +79,14 @@ public final class NestedModules {
      * <p>与深度上限分开，是因为玩家要做的事不同：环是制品自己套自己（找作者），超深是我们只做到第
      * {@value #MAX_MODULE_DEPTH} 层（等我们放开）。混成一个码，两种结局在报表里不可分辨。
      *
-     * <p><b>这两枚码登记在 {@code failure/CapabilityGapCodes}（不在本层路径内）</b>：登记之前
-     * {@link #nestedGapCode(String)} 退回笼统码 {@code NESTED_JAR_UNSUPPORTED}，行内仍带 {@code kind=}
-     * 让两种结局分得开。登记之后同一段代码自动改用专用码，不必回来改这里。
+     * <p>两枚码已登记在 {@code failure/CapabilityGapCodes}，这里引用的是那里的常量（生产点不许写裸串——
+     * 同一个码两处定义，改名只改一处就会漂移）。{@link #nestedGapCode(String)} 的兜底保留：
+     * 它防的是「码表回退」这种中间态，退回时行内仍带 {@code kind=}，两种结局依然分得开。
      */
-    static final String CODE_CYCLE = "NESTED_CYCLE_DETECTED";
+    static final String CODE_CYCLE = CapabilityGapCodes.Code.NESTED_CYCLE_DETECTED.code();
 
     /** 深度上限码；登记与退回规则同 {@link #CODE_CYCLE}。 */
-    static final String CODE_DEPTH_LIMIT = "NESTED_DEPTH_LIMIT_EXCEEDED";
+    static final String CODE_DEPTH_LIMIT = CapabilityGapCodes.Code.NESTED_DEPTH_LIMIT_EXCEEDED.code();
 
     /**
      * 一个模组层（外层或任意深度的内嵌层）。
@@ -778,7 +778,7 @@ public final class NestedModules {
             int childDepth = depth + 1;
             SourceJar child = view.sub(childName).orElseThrow(() -> new IllegalStateException(
                     "嵌套 jar " + origin(context.outerArtifact(), childPath)
-                            + " 已被枚举却取不到视图：条目在、内容不在，这是我们的读取缺陷"));
+                            + " 已被枚举却取不到视图：条目在、内容不在，这是加载器的读取缺陷"));
             String payloadSha = child.sha256();
             Optional<String> cycle = cycleWitnessIfRepeated(chainShas, chainPaths, payloadSha, childPath);
             if (cycle.isPresent()) {
