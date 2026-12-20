@@ -344,6 +344,8 @@
     {"code": "NEOFORGE_MOD_METADATA_MISSING_FIELD", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个 NeoForge 模组的描述缺了必填的一项；这件模组这次没有加载。"},
     {"code": "NEOFORGE_MOD_VERSION_PLACEHOLDER_UNRESOLVED", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个 NeoForge 模组把版本号写成占位符，而包里没有可代入的版本信息；这件模组这次没有加载。"},
     {"code": "NEOFORGE_MOD_VERSION_PLACEHOLDER_UNSUPPORTED", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个 NeoForge 模组的版本号用了未定义的占位符，加载器判不出它要什么版本；这件模组这次没有加载。"},
+    {"code": "NESTED_CYCLE_DETECTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "这个模组包里的内嵌包互相套着同一份内容，加载器在这一支停下不再往下展开；游戏可以继续，那一支里的声明不会生效。"},
+    {"code": "NESTED_DEPTH_LIMIT_EXCEEDED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "这个模组包的内嵌层数超过了加载器的展开上限，更深的几层没有展开；游戏可以继续，那几层里的声明不会生效。"},
     {"code": "NESTED_JAR_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "这个模组把依赖打在自己的包里，加载器还没展开这一层；游戏可以继续，内层声明不会生效。"},
     {"code": "NESTED_LIBRARY_SKIPPED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "这个模组内嵌的依赖库被加载器跳过了；游戏可以继续，依赖它的那部分可能有缺失。"},
     {"code": "NESTED_LIBRARY_UNISOLATED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "两个模组各自内嵌了同一个库，加载器识别出来了但运行期隔不开，两份都装了进去；游戏可以继续。"},

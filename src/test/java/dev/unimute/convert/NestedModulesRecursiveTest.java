@@ -95,6 +95,9 @@ class NestedModulesRecursiveTest {
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("超深必须带码留痕：" + collected.notes()));
         assertTrue(
+                depthNote.startsWith(NestedModules.CODE_DEPTH_LIMIT),
+                () -> "专用码登记之后必须真用它，不许还挂在笼统码上：" + depthNote);
+        assertTrue(
                 depthNote.contains("depth=" + (NestedModules.MAX_MODULE_DEPTH + 1))
                         && depthNote.contains("limit=" + NestedModules.MAX_MODULE_DEPTH),
                 () -> "留痕要写清第几层、上限是几：" + depthNote);
