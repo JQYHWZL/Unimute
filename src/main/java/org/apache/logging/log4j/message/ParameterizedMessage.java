@@ -35,6 +35,9 @@ public class ParameterizedMessage implements Message {
 
     private static final long serialVersionUID = 1L;
 
+    /** 转义符（上游用反斜杠：{@code \{} } 是字面量 {@code {}}，不是占位符）。 */
+    private static final char BACK_SLASH = (char) 92;
+
     private final String messagePattern;
 
     private final Object[] arguments;
@@ -55,10 +58,28 @@ public class ParameterizedMessage implements Message {
         this(messagePattern, arguments, null);
     }
 
+    /**
+     * 唯一的构造点：`throwable` 为空时按上游规则从实参末尾把它取出来。
+     *
+     * <p>上游规则（用 {@code log4j-api-2.19.0.jar} 实跑对齐过，四种形态逐条）：
+     * 末位实参是 {@link Throwable} <b>且实参个数多于占位符个数</b>时，它当异常挂上、不进正文；
+     * 否则它就是一个普通参数，会被 {@code {}} 吃掉（{@code "a {} b {}"} 配 {@code [x, ex]} 打出
+     * {@code "a x b java.lang.RuntimeException: boom"}，异常为 {@code null}）。多出来的实参<b>直接丢弃</b>，
+     * 不追加到正文末尾——这一点与 {@code java.util.logging} 的 {@code MessageFormat} 风格相反。
+     */
     public ParameterizedMessage(String messagePattern, Object[] arguments, Throwable throwable) {
-        this.messagePattern = messagePattern == null ? "" : messagePattern;
-        this.arguments = arguments == null ? new Object[0] : arguments.clone();
-        this.throwable = throwable;
+        this.messagePattern = messagePattern;
+        Object[] given = arguments == null ? new Object[0] : arguments.clone();
+        Throwable trailing = throwable;
+        if (trailing == null && given.length > placeholderCount(messagePattern)) {
+            int last = given.length - 1;
+            if (given[last] instanceof Throwable candidate) {
+                trailing = candidate;
+                given = Arrays.copyOf(given, last);
+            }
+        }
+        this.arguments = given;
+        this.throwable = trailing;
     }
 
     @Override
@@ -69,16 +90,13 @@ public class ParameterizedMessage implements Message {
         return formatted;
     }
 
-    /** 原始模板（上游 {@code getFormat()} 与 {@code getMessage()} 在参数化消息上是同一个东西）。 */
+    /** 原始模板（上游在参数化消息上就是未替换的那一段）。 */
     @Override
-    public String getMessage() {
-        return messagePattern;
-    }
-
     public String getFormat() {
         return messagePattern;
     }
 
+    @Override
     public Object[] getParameters() {
         return arguments.clone();
     }
@@ -93,33 +111,63 @@ public class ParameterizedMessage implements Message {
         return getFormattedMessage();
     }
 
+    /** 上游对 {@code null} 模板给的是字面量 {@code "null"}，不是空串。 */
     private String format() {
+        if (messagePattern == null) {
+            return "null";
+        }
         StringBuilder text = new StringBuilder(messagePattern.length() + 32);
         int argument = 0;
         int index = 0;
         while (index < messagePattern.length()) {
-            int placeholder = messagePattern.indexOf("{}", index);
-            if (placeholder < 0) {
-                text.append(messagePattern, index, messagePattern.length());
-                break;
-            }
-            text.append(messagePattern, index, placeholder);
-            if (argument < arguments.length) {
-                text.append(render(arguments[argument]));
-                argument++;
-            } else {
+            char current = messagePattern.charAt(index);
+            if (current == BACK_SLASH && messagePattern.startsWith("{}", index + 1)) {
                 text.append("{}");
+                index += 3;
+                continue;
             }
-            index = placeholder + 2;
-        }
-        while (argument < arguments.length) {
-            text.append(' ').append(render(arguments[argument]));
-            argument++;
+            if (current == '{' && messagePattern.startsWith("{}", index)) {
+                if (argument < arguments.length) {
+                    text.append(render(arguments[argument]));
+                    argument++;
+                } else {
+                    text.append("{}");
+                }
+                index += 2;
+                continue;
+            }
+            text.append(current);
+            index++;
         }
         return text.toString();
     }
 
-    /** 参数渲染按上游：{@code null} 打成字面量 {@code "null"}，其余交给 {@code toString()}。 */
+    /**
+     * 未被反斜杠转义的 {@code {}} 个数：决定末位那个实参算不算异常。
+     *
+     * <p>模板为 {@code null} 时按 0 个占位符算（上游同样把 null 模板当成「没有槽位」），
+     * 这里用空串承接而不是提前 return——一个提前退出会让这条判据在静态检查里看起来像静默降级。
+     */
+    private static int placeholderCount(String pattern) {
+        String text = pattern == null ? "" : pattern;
+        int count = 0;
+        int index = 0;
+        while (index < text.length()) {
+            if (text.charAt(index) == BACK_SLASH && text.startsWith("{}", index + 1)) {
+                index += 3;
+                continue;
+            }
+            if (text.charAt(index) == '{' && text.startsWith("{}", index)) {
+                count++;
+                index += 2;
+                continue;
+            }
+            index++;
+        }
+        return count;
+    }
+
+    /** 参数渲染按上游：{@code null} 打成字面量 {@code "null"}，数组按 {@code [a, b]}，其余交给 {@code toString()}。 */
     private static String render(Object argument) {
         if (argument == null) {
             return "null";

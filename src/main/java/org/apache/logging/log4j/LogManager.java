@@ -1,12 +1,14 @@
 package org.apache.logging.log4j;
 
-import java.util.Arrays;
-import java.util.Objects;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
+import org.apache.logging.log4j.message.Message;
+import org.apache.logging.log4j.message.MessageFactory;
+import org.apache.logging.log4j.message.ParameterizedMessageFactory;
+import org.apache.logging.log4j.message.StringFormattedMessage;
 
 /**
- * upstream: log4j2 2.x {@code org.apache.logging.log4j.LogManager}
+ * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.LogManager}。
  *
  * <p>模组取日志器的入口。真实制品真跑时，几乎所有模组入口点的第一行都是
  * {@code private static final Logger LOGGER = LogManager.getLogger(...)}；这个类不在，入口点类就
@@ -17,23 +19,27 @@ import java.util.function.Supplier;
  * <p>{@code LogManager.getLogger(name)} 返回的实现把每次调用转给
  * {@code java.util.logging.Logger.getLogger(name)}：级别按 {@link Level} 折算
  * （FATAL/ERROR→{@code SEVERE}、WARN→{@code WARNING}、INFO→{@code INFO}、DEBUG→{@code FINE}、
- * TRACE→{@code FINER}、ALL→{@code ALL}、OFF→{@code OFF}），异常走 {@code log(Level, String, Throwable)}，
- * 参数化消息真的把 {@code {}} 换掉。日志真的会被写出——模组的日志是唯一的线索，吞掉比没有更糟。
+ * TRACE→{@code FINER}、ALL→{@code ALL}、OFF→{@code OFF}），消息由 {@link Message} 自己格式化，
+ * 异常挂在记录上。日志真的会被写出——模组的日志是唯一的线索，吞掉比没有更糟。
  *
- * <p>数个 DEBUG/TRACE 是否可见由 java.util.logging 的配置（根本日志器的级别、handler）决定，
- * 与上游 log4j 由配置文件决定是同一件事；本类不替宿主改日志级别，也不替宿主决定输出格式。
+ * <p>同一个名字 + 同一个消息工厂永远拿到同一个实例（{@code ConcurrentHashMap} 缓存）：上游语义如此，
+ * 而且缓存持有强引用，顺带解决 java.util.logging 只持弱引用、日志器被 GC 掉之后级别与 handler 一起丢失的问题。
  *
- * <p>同一个名字永远拿到同一个实例（{@code ConcurrentHashMap} 缓存）：上游语义如此，而且缓存持有强引用，
- * 顺带解决 java.util.logging 只持弱引用、日志器被 GC 掉之后级别与 handler 一起丢失的问题。
- *
- * <h2>已实现</h2>
+ * <h2>已实现的取法（上游 2.19.0 的全部 getLogger/getFormatterLogger 形态）</h2>
  *
  * <ul>
- *   <li>{@link #getLogger()}——用 {@code StackWalker} 推断调用方类名；推不出来时用 {@value #FALLBACK_LOGGER_NAME}（见下）；</li>
- *   <li>{@code getLogger(String)}、{@code getLogger(String, ClassLoader)}、{@code getLogger(Class)}、
- *       {@code getLogger(Class, ClassLoader)}；</li>
- *   <li>{@link #exists()}（java.util.logging 的日志系统永远在，答 {@code true} 是事实不是兜底）、
- *       {@link #isShutdown()}（我们从不销毁日志后端，答 {@code false}）。</li>
+ *   <li>{@link #getLogger()}——用 {@code StackWalker} 推断调用方类名；推不出来时用 {@value #FALLBACK_LOGGER_NAME}；</li>
+ *   <li>{@code getLogger(String)}、{@code getLogger(Class)}、{@code getLogger(Object)}；</li>
+ *   <li>同上三条的 {@code (…, MessageFactory)} 版本——<b>工厂是真的换了</b>：日志器自己答
+ *       {@link Logger#getMessageFactory()}，而每一族消息都经它造，所以传
+ *       {@link StringFormattedMessage} 的工厂进来，{@code %s} 风格就真的生效；</li>
+ *   <li>{@link #getFormatterLogger()}、{@code getFormatterLogger(String)}、{@code getFormatterLogger(Class)}、
+ *       {@code getFormatterLogger(Object)}——上游把「{@code %s} 风格」做成「换一个消息工厂的日志器」，
+ *       这里照同一个做法实现，不是换一个名字；</li>
+ *   <li>{@link #getRootLogger()}；{@link #exists()}/{@link #exists(String)}（java.util.logging 的日志系统永远在，
+ *       答 {@code true} 是事实不是兜底）；{@link #isShutdown()}（我们从不销毁日志后端，答 {@code false}）。</li>
+ *   <li>{@code getLogger(String, ClassLoader)}、{@code getLogger(Class, ClassLoader)}：上游 2.19.0 没有这两个形态，
+ *       是本类早先的扩展，保留（{@code classLoader} 在 java.util.logging 里没有对应概念，不改变结果）。</li>
  * </ul>
  *
  * <h2>未实现（声明了但调用即抛 {@link UnsupportedOperationException}）</h2>
@@ -46,11 +52,9 @@ import java.util.function.Supplier;
  * <h2>未实现（未声明，不造上游没有的类型）</h2>
  *
  * <ul>
- *   <li>{@code getContext(...)}、{@code getFactory()}、{@code setContextFactory(...)}、
- *       {@code getFormatterLogger(...)}：形参与返回类型是 {@code LoggerContext}/{@code LoggerContextFactory} 等
- *       log4j 内部类型，运行期不存在。声明出来等于挂一堆解析不了的描述符，所以不声明——
- *       真调用会得到链接期错误（响亮），不是假值。</li>
- *   <li>{@code getLogger(String, Message)} 与带 {@code Marker} 的重载：同上，Message/Marker 类型不存在。</li>
+ *   <li>{@code getContext(...)}、{@code getFactory()}、{@code setFactory(...)}、{@code shutdown(...)} 的重载：
+ *       形参与返回类型是 {@code LoggerContext}/{@code LoggerContextFactory} 那一套上下文模型，我们没有可用的实现。
+ *       声明出来等于挂一堆只能在链接期失败的描述符，所以不声明——真调用会得到链接期错误（响亮），不是假值。</li>
  * </ul>
  *
  * <h2>无参 {@code getLogger()} 的兜底</h2>
@@ -62,11 +66,23 @@ import java.util.function.Supplier;
  */
 public final class LogManager {
 
+    /** 上游同名字段：指定 {@code LoggerContextFactory} 实现的系统属性名。我们只有一种上下文，读它不影响行为。 */
+    public static final String FACTORY_PROPERTY_NAME = "log4j2.loggerContextFactory";
+
+    /** 上游同名字段：根日志器的名字。 */
+    public static final String ROOT_LOGGER_NAME = "ROOT";
+
     /** 推断不出调用方类名时用的日志器名。名字里就写着这是兜底，看日志的人不会误认成某个类。 */
     private static final String FALLBACK_LOGGER_NAME = "unimute";
 
-    /** 名字 → 日志器。强引用缓存：上游同名同实例，java.util.logging 那边只持弱引用。 */
-    private static final java.util.Map<String, Logger> LOGGERS = new ConcurrentHashMap<>();
+    /** 名字 + 消息工厂 → 日志器。强引用缓存：上游同名同实例，java.util.logging 那边只持弱引用。 */
+    private static final ConcurrentHashMap<String, Logger> LOGGERS = new ConcurrentHashMap<>();
+
+    /** 默认消息工厂：{@code {}} 占位符那一套。 */
+    private static final MessageFactory PARAMETERIZED = ParameterizedMessageFactory.INSTANCE;
+
+    /** formatter 日志器的消息工厂：{@code %s} 风格。 */
+    private static final MessageFactory STRING_FORMATTED = new StringFormattedFactory();
 
     private LogManager() {
     }
@@ -78,7 +94,13 @@ public final class LogManager {
 
     /** 按名字取日志器；同名永远同实例。 */
     public static Logger getLogger(final String name) {
-        return LOGGERS.computeIfAbsent(name, LogManager::newJulLogger);
+        return getLogger(name, PARAMETERIZED);
+    }
+
+    /** 按名字取日志器，用调用方指定的消息工厂（工厂决定 {@code {}} 还是 {@code %s} 风格）。 */
+    public static Logger getLogger(final String name, final MessageFactory messageFactory) {
+        MessageFactory factory = messageFactory == null ? PARAMETERIZED : messageFactory;
+        return LOGGERS.computeIfAbsent(cacheKey(name, factory), key -> new JulLogger(name, factory));
     }
 
     /**
@@ -97,14 +119,64 @@ public final class LogManager {
         return getLogger(clazz.getName());
     }
 
+    /** 按类的全限定名取日志器，用指定的消息工厂。 */
+    public static Logger getLogger(final Class<?> clazz, final MessageFactory messageFactory) {
+        return getLogger(clazz.getName(), messageFactory);
+    }
+
     /** 按类的全限定名取日志器；{@code classLoader} 同上，不改变结果。 */
     public static Logger getLogger(final Class<?> clazz, final ClassLoader classLoader) {
         return getLogger(clazz.getName());
     }
 
+    /** 上游语义：拿这个对象<b>的类名</b>当日志器名（不是 {@code toString()}）。 */
+    public static Logger getLogger(final Object message) {
+        return getLogger(message.getClass().getName());
+    }
+
+    /** 上游语义：类名当日志器名 + 指定的消息工厂。 */
+    public static Logger getLogger(final Object message, final MessageFactory messageFactory) {
+        return getLogger(message.getClass().getName(), messageFactory);
+    }
+
+    /** 调用方类名的 formatter 日志器（{@code %s} 风格）。 */
+    public static Logger getLogger(final MessageFactory messageFactory) {
+        return getLogger(inferCallerName(), messageFactory);
+    }
+
+    /** 根日志器。java.util.logging 的根日志器名字是空串，所以这里答的就是它。 */
+    public static Logger getRootLogger() {
+        return getLogger("");
+    }
+
+    /** 调用方类名的 formatter 日志器。 */
+    public static Logger getFormatterLogger() {
+        return getFormatterLogger(inferCallerName());
+    }
+
+    /** 按名字取 {@code %s} 风格的日志器。 */
+    public static Logger getFormatterLogger(final String name) {
+        return getLogger(name, STRING_FORMATTED);
+    }
+
+    /** 按类的全限定名取 {@code %s} 风格的日志器。 */
+    public static Logger getFormatterLogger(final Class<?> clazz) {
+        return getLogger(clazz.getName(), STRING_FORMATTED);
+    }
+
+    /** 按对象类名取 {@code %s} 风格的日志器。 */
+    public static Logger getFormatterLogger(final Object value) {
+        return getLogger(value.getClass().getName(), STRING_FORMATTED);
+    }
+
     /** java.util.logging 的日志系统随 JVM 启动即存在，所以这里答「在」。 */
     public static boolean exists() {
         return true;
+    }
+
+    /** 同名版本：{@code java.util.logging} 对任何名字都能给出日志器，所以答「在」。 */
+    public static boolean exists(final String name) {
+        return java.util.logging.Logger.getLogger(name) != null;
     }
 
     /** 我们从不销毁日志后端（见 {@link #shutdown()}），所以永远不会处于已关闭状态。 */
@@ -124,6 +196,18 @@ public final class LogManager {
                         + "这是故意不实现的成员（见 org.apache.logging.log4j.LogManager 的 javadoc）");
     }
 
+    /**
+     * 缓存键：名字 + 工厂类型。
+     *
+     * <p>为什么按工厂类型分键：上游同一个名字配不同消息工厂是<b>两只日志器</b>（工厂是日志器状态的一部分），
+     * 合成一只会让 {@code getFormatterLogger("x")} 把 {@code getLogger("x")} 也变成 {@code %s} 风格。
+     * 默认工厂那一档直接用名字当键，保证 {@code getLogger("x")} 与
+     * {@code getLogger("x", ParameterizedMessageFactory.INSTANCE)} 是同一个实例。
+     */
+    private static String cacheKey(final String name, final MessageFactory factory) {
+        return factory == PARAMETERIZED ? name : name + '\u0000' + factory.getClass().getName();
+    }
+
     /** 调用栈里第一个既不是本类、也不是 {@code java.} 的帧的类名；取不到时给兜底名。 */
     private static String inferCallerName() {
         return StackWalker.getInstance()
@@ -135,14 +219,33 @@ public final class LogManager {
                         .orElse(FALLBACK_LOGGER_NAME));
     }
 
-    private static Logger newJulLogger(final String name) {
-        return new JulLogger(name);
+    /**
+     * {@code %s} 风格的消息工厂：{@code getFormatterLogger} 那一族用它。
+     *
+     * <p>上游在 {@code getFormatterLogger} 里用的是 {@code StringFormattedMessage}（同一条路），
+     * 这里只是把「工厂」也落到我们的实现上，好让 {@link Logger#getMessageFactory()} 答得出来、也接得住
+     * 模组自己 {@code factory.newMessage(...)} 的调用。
+     */
+    private static final class StringFormattedFactory implements MessageFactory {
+
+        @Override
+        public Message newMessage(final Object message) {
+            return new StringFormattedMessage(Locale.getDefault(Locale.Category.FORMAT), "%s", message);
+        }
+
+        @Override
+        public Message newMessage(final String message) {
+            return new StringFormattedMessage(Locale.getDefault(Locale.Category.FORMAT), "%s", message);
+        }
+
+        @Override
+        public Message newMessage(final String message, final Object... parameters) {
+            return new StringFormattedMessage(Locale.getDefault(Locale.Category.FORMAT), message, parameters);
+        }
     }
 
-    /** 把 {@link Logger} 的每一次调用转给同名 {@code java.util.logging.Logger} 的实现。 */
+    /** 把 {@link Logger} 的唯一写出点转给同名 {@code java.util.logging.Logger} 的实现。 */
     private static final class JulLogger implements Logger {
-
-        private static final Object[] NO_PARAMS = new Object[0];
 
         /** java.util.logging 的级别名 → 我们的级别。CONFIG/FINEST 没有对应的 log4j 常量，按相邻档折算。 */
         private static final java.util.Map<String, Level> KNOWN_LEVELS = java.util.Map.of(
@@ -160,9 +263,12 @@ public final class LogManager {
 
         private final java.util.logging.Logger backend;
 
-        private JulLogger(final String name) {
+        private final MessageFactory messageFactory;
+
+        private JulLogger(final String name, final MessageFactory messageFactory) {
             this.name = name;
             this.backend = java.util.logging.Logger.getLogger(name);
+            this.messageFactory = messageFactory;
         }
 
         @Override
@@ -174,6 +280,11 @@ public final class LogManager {
         public Level getLevel() {
             java.util.logging.Level configured = effectiveBackendLevel();
             return KNOWN_LEVELS.get(configured == null ? "" : configured.getName());
+        }
+
+        @Override
+        public MessageFactory getMessageFactory() {
+            return messageFactory;
         }
 
         /**
@@ -197,128 +308,28 @@ public final class LogManager {
             return level.intValue() > Level.OFF.intValue() && backend.isLoggable(backendLevel(level));
         }
 
-        @Override
-        public void log(final Level level, final String message) {
-            write(level, message, null);
-        }
-
-        @Override
-        public void log(final Level level, final String message, final Object... params) {
-            logArgs(level, message, params);
-        }
-
         /**
-         * varargs 与定长两族**共用的唯一落地**：{@code {}} 替换与「末位是异常就当异常」只在这里写一次。
+         * 唯一的写出点（{@link Logger} 的接口里只有这一条是抽象的）。
          *
-         * <p>为什么不把定长族直接写成 {@code log(level, message, new Object[] {p0})}：那样会选中
-         * {@code log(Level, String, Object)} 这条定长重载（{@code Object[]} 也是 {@code Object}），
-         * 递归进同一个方法。换一个名字是这类重载族的标准做法（上游 {@code AbstractLogger} 也是
-         * 定长族与 varargs 族一起落到 {@code logMessage}）。
+         * <p>级别门槛在这里判（与上游 {@code AbstractLogger#logMessage} 同判据），所以调用方不需要自己再判一次；
+         * {@code throwable} 为空时取消息自带的那个——{@code ParameterizedMessage} 会把「末位实参是异常」的那一条
+         * 挂在自己的 {@code getThrowable()} 上，两条路都落到同一条记录。
+         *
+         * <p>{@code marker}/{@code fqcn}/{@code location} 不参与输出：{@code java.util.logging} 没有
+         * marker 过滤，也没有上游那种调用点定位；伪造一份只会让排查的人以为这两样在起作用。
          */
-        private void logArgs(final Level level, final String message, final Object[] params) {
-            String text = message == null ? "null" : message;
-            Object[] arguments = Objects.requireNonNullElse(params, NO_PARAMS);
-            Throwable throwable = arguments.length > placeholderCount(text) ? trailingThrowable(arguments) : null;
-            Object[] consumed = throwable == null ? arguments : Arrays.copyOf(arguments, arguments.length - 1);
-            write(level, substitute(text, consumed), throwable);
-        }
-
         @Override
-        public void log(final Level level, final String message, final Object p0) {
-            logArgs(level, message, new Object[] {p0});
-        }
-
-        @Override
-        public void log(final Level level, final String message, final Object p0, final Object p1) {
-            logArgs(level, message, new Object[] {p0, p1});
-        }
-
-        @Override
-        public void log(final Level level, final String message, final Object p0, final Object p1, final Object p2) {
-            logArgs(level, message, new Object[] {p0, p1, p2});
-        }
-
-        @Override
-        public void log(final Level level, final String message, final Object p0, final Object p1, final Object p2,
-                final Object p3) {
-            logArgs(level, message, new Object[] {p0, p1, p2, p3});
-        }
-
-        @Override
-        public void log(final Level level, final String message, final Object p0, final Object p1, final Object p2,
-                final Object p3, final Object p4) {
-            logArgs(level, message, new Object[] {p0, p1, p2, p3, p4});
-        }
-
-        @Override
-        public void log(final Level level, final String message, final Object p0, final Object p1, final Object p2,
-                final Object p3, final Object p4, final Object p5) {
-            logArgs(level, message, new Object[] {p0, p1, p2, p3, p4, p5});
-        }
-
-        @Override
-        public void log(final Level level, final String message, final Object p0, final Object p1, final Object p2,
-                final Object p3, final Object p4, final Object p5, final Object p6) {
-            logArgs(level, message, new Object[] {p0, p1, p2, p3, p4, p5, p6});
-        }
-
-        @Override
-        public void log(final Level level, final String message, final Object p0, final Object p1, final Object p2,
-                final Object p3, final Object p4, final Object p5, final Object p6, final Object p7) {
-            logArgs(level, message, new Object[] {p0, p1, p2, p3, p4, p5, p6, p7});
-        }
-
-        @Override
-        public void log(final Level level, final String message, final Object p0, final Object p1, final Object p2,
-                final Object p3, final Object p4, final Object p5, final Object p6, final Object p7, final Object p8) {
-            logArgs(level, message, new Object[] {p0, p1, p2, p3, p4, p5, p6, p7, p8});
-        }
-
-        @Override
-        public void log(final Level level, final String message, final Object p0, final Object p1, final Object p2,
-                final Object p3, final Object p4, final Object p5, final Object p6, final Object p7, final Object p8,
-                final Object p9) {
-            logArgs(level, message, new Object[] {p0, p1, p2, p3, p4, p5, p6, p7, p8, p9});
-        }
-
-        @Override
-        public void log(final Level level, final String message, final Throwable throwable) {
-            write(level, message, throwable);
-        }
-
-        @Override
-        public void log(final Level level, final Object message) {
-            write(level, String.valueOf(message), null);
-        }
-
-        @Override
-        public void log(final Level level, final Object message, final Throwable throwable) {
-            write(level, String.valueOf(message), throwable);
-        }
-
-        @Override
-        public void log(final Level level, final Supplier<?> messageSupplier) {
-            if (isEnabled(level)) {
-                write(level, String.valueOf(messageSupplier.get()), null);
+        public void logMessage(final Level level, final Marker marker, final String fqcn,
+                final StackTraceElement location, final Message message, final Throwable throwable) {
+            if (!isEnabled(level)) {
+                return;
             }
-        }
-
-        @Override
-        public void log(final Level level, final Supplier<?> messageSupplier, final Throwable throwable) {
-            if (isEnabled(level)) {
-                write(level, String.valueOf(messageSupplier.get()), throwable);
+            String text = message == null ? "null" : message.getFormattedMessage();
+            Throwable attached = throwable;
+            if (attached == null && message != null) {
+                attached = message.getThrowable();
             }
-        }
-
-        /**
-         * 唯一的写出点：级别门槛先过（与上游 {@code AbstractLogger#log} 的 {@code if (isEnabled(...))} 同判据），
-         * 再过 java.util.logging。两处都判不是重复：{@code Level.OFF} 在后端只是「最大数值的普通级别」，
-         * 后端日志器自己配成 {@code ALL} 时它照样会写出——上游语义是 OFF 一律不写。
-         */
-        private void write(final Level level, final String message, final Throwable throwable) {
-            if (isEnabled(level)) {
-                backend.log(backendLevel(level), message, throwable);
-            }
+            backend.log(backendLevel(level), text, attached);
         }
 
         @Override
@@ -358,62 +369,6 @@ public final class LogManager {
                 return java.util.logging.Level.FINE;
             }
             return java.util.logging.Level.FINER;
-        }
-
-        /** 未被反斜杠转义的 {@code {}} 个数：用它决定末尾那个实参算不算异常。 */
-        private static int placeholderCount(final String message) {
-            int count = 0;
-            for (int index = 0; index + 1 < message.length(); index++) {
-                boolean escaped = index > 0 && message.charAt(index - 1) == '\\';
-                if (message.charAt(index) == '{' && message.charAt(index + 1) == '}' && !escaped) {
-                    count++;
-                    index++;
-                }
-            }
-            return count;
-        }
-
-        /** 最后一个实参是异常就是它，否则没有——上游 {@code {}} 形式对末尾异常的识别方式。 */
-        private static Throwable trailingThrowable(final Object[] arguments) {
-            Object last = arguments[arguments.length - 1];
-            return last instanceof Throwable throwable ? throwable : null;
-        }
-
-        /**
-         * 替换 {@code {}} 占位符；{@code \{\}} 写成字面量 {@code {}}。
-         *
-         * <p>占位符比实参多时，多出来的占位符原样留下（上游同样不做替换）；实参比占位符多时，
-         * 多出来的实参<b>不丢</b>，按上游不含的形态追加成 {@code [a, b]}——少一行信息比多一个方括号更糟。
-         */
-        private static String substitute(final String text, final Object[] values) {
-            StringBuilder out = new StringBuilder(text.length() + 32);
-            int valueIndex = 0;
-            for (int index = 0; index < text.length(); index++) {
-                char current = text.charAt(index);
-                if (current == '\\' && index + 2 < text.length()
-                        && text.charAt(index + 1) == '{' && text.charAt(index + 2) == '}') {
-                    out.append("{}");
-                    index += 2;
-                    continue;
-                }
-                if (current == '{' && index + 1 < text.length() && text.charAt(index + 1) == '}') {
-                    out.append(valueIndex < values.length ? String.valueOf(values[valueIndex++]) : "{}");
-                    index++;
-                    continue;
-                }
-                out.append(current);
-            }
-            if (valueIndex < values.length) {
-                out.append(" [");
-                for (int index = valueIndex; index < values.length; index++) {
-                    if (index > valueIndex) {
-                        out.append(", ");
-                    }
-                    out.append(String.valueOf(values[index]));
-                }
-                out.append(']');
-            }
-            return out.toString();
         }
     }
 }

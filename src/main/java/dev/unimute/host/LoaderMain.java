@@ -1143,6 +1143,10 @@ public final class LoaderMain {
                 + " mods=" + face.mods().size()
                 + " libraries=" + libraries.size()
                 + "（游戏主类没有被调用：这一档只回答「注入面装配成什么样」）");
+        // 成功路径也必须给读数：此前只有失败分支打 tally，于是「tally CAPABILITY_GAP=0」这个判据在成功时根本取不到——
+        // 判据比事实窄，读日志的人会把「没有那一行」当成「没有数据」。零行也是读数，全零就写全零。
+        out.println("tally CAPABILITY_GAP=0 LOADER_SELF_DEFECT=0 LOADER_DEFECT=0 MOD_DEFECT=0"
+                + " MOD_CONFLICT=0 total=0");
         return EXIT_PLANNED;
     }
 
