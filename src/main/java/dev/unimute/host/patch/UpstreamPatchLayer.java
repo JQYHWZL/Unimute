@@ -132,7 +132,7 @@ public final class UpstreamPatchLayer {
             boolean touched = switch (entry.kind()) {
                 case CLASS_ACCESS -> applyClassAccess(node, entry, new ArrayList<>());
                 case MEMBER_ACCESS -> applyMemberAccess(node, entry, new ArrayList<>());
-                case STATIC_MEMBER -> false;
+                case STATIC_MEMBER, BEHAVIOR -> false;
             };
             changed |= touched;
         }
@@ -156,7 +156,8 @@ public final class UpstreamPatchLayer {
             return bytes;
         }
         List<UpstreamPatchTable.Entry> entries = UpstreamPatchTable.forTarget(internalName);
-        if (entries.isEmpty()) {
+        List<UpstreamPatchTable.Behavior> behaviors = UpstreamPatchTable.behaviorsFor(internalName);
+        if (entries.isEmpty() && behaviors.isEmpty()) {
             return bytes;
         }
         ClassNode node = null;
@@ -180,6 +181,8 @@ public final class UpstreamPatchLayer {
                 case CLASS_ACCESS -> applyClassAccess(node, entry, satisfied);
                 case MEMBER_ACCESS -> applyMemberAccess(node, entry, satisfied);
                 case STATIC_MEMBER -> applyStaticMembers(node, entry, satisfied);
+                // BEHAVIOR 是成员组，走 applyBehavior（按 Behavior 而不是 Entry 调）。
+                case BEHAVIOR -> false;
             };
             if (touched) {
                 changed = true;
@@ -188,6 +191,26 @@ public final class UpstreamPatchLayer {
                 System.out.println("UPSTREAM_PATCH satisfied id=" + entry.id() + " target=" + entry.targetHostClass()
                         + " because=" + site.because() + "(" + site.evidence() + ")"
                         + "（要的形状已经在字节里了：另一条路先做到，这里不重复改）");
+            }
+        }
+        for (UpstreamPatchTable.Behavior behavior : behaviors) {
+            if (!current.demandsEntry(behavior.id())) {
+                continue;
+            }
+            if (node == null) {
+                node = new ClassNode();
+                new ClassReader(bytes).accept(node, 0);
+            }
+            applyBehavior(node, behavior);
+            changed = true;
+            if (LOGGED.add(behavior.id())) {
+                UpstreamPatchDemand.Site site = current.sitesFor(behavior.id()).stream().findFirst()
+                        .orElseGet(() -> new UpstreamPatchDemand.Site(behavior.id(), behavior.targetHostClass(),
+                                "", "<本次加载集合>", "引用集合里定位到 " + behavior.targetHostClass()));
+                System.out.println("UPSTREAM_PATCH applied id=" + behavior.id() + " target="
+                        + behavior.targetHostClass() + " members=" + behavior.memberNames().size()
+                        + " replaced=" + behavior.replaceNames() + " because=" + site.because()
+                        + "(" + site.evidence() + ")");
             }
         }
         if (!changed) {
@@ -412,6 +435,98 @@ public final class UpstreamPatchLayer {
             }
         }
     }
+
+    /**
+     * 成员组**整组搬**：先核对「donor 里该有的都在、目标类里该被替换的都在」，一项不齐就整组拒绝；齐了才动字节。
+     *
+     * <p>为什么先核对再改：半组落下去最坏的一种是「方法替换了、字段没补」——缓存永不失效，
+     * 而日志里写着 `applied`。那种坏法运行期看不出来，所以宁可整组不做。
+     */
+    private static void applyBehavior(ClassNode node, UpstreamPatchTable.Behavior behavior) {
+        ClassNode donor = donorOf(behavior);
+        java.util.Map<String, org.objectweb.asm.tree.FieldNode> donorFields = new java.util.LinkedHashMap<>();
+        java.util.Map<String, MethodNode> donorMethods = new java.util.LinkedHashMap<>();
+        for (org.objectweb.asm.tree.FieldNode field : donor.fields) {
+            donorFields.put(field.name, field);
+        }
+        for (MethodNode method : donor.methods) {
+            donorMethods.put(method.name, method);
+        }
+        List<String> missing = new ArrayList<>();
+        for (String name : behavior.memberNames()) {
+            if (!donorFields.containsKey(name) && !donorMethods.containsKey(name)) {
+                missing.add("donor:" + name);
+            }
+        }
+        for (String name : behavior.replaceNames()) {
+            if (!donorMethods.containsKey(name)) {
+                missing.add("donor:" + name);
+            }
+            if (node.methods.stream().noneMatch(method -> method.name.equals(name))) {
+                missing.add("target:" + name);
+            }
+        }
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("UPSTREAM_PATCH_TARGET_ABSENT: " + behavior.id()
+                    + " 要整组搬 " + behavior.memberNames().size() + " 个成员 + 替换 "
+                    + behavior.replaceNames().size() + " 个方法，缺 " + missing
+                    + "（半组的两种坏法都比没补更贵：NoSuchFieldError，或者缓存永不失效而日志写着 applied）");
+        }
+        int before = node.fields.size() + node.methods.size();
+        for (String name : behavior.memberNames()) {
+            org.objectweb.asm.tree.FieldNode field = donorFields.get(name);
+            if (field != null) {
+                if (node.fields.stream().noneMatch(existing -> existing.name.equals(name))) {
+                    node.fields.add(field);
+                }
+                continue;
+            }
+            MethodNode method = donorMethods.get(name);
+            boolean present = node.methods.stream()
+                    .anyMatch(existing -> existing.name.equals(name) && existing.desc.equals(method.desc));
+            if (!present) {
+                node.methods.add(method);
+            }
+        }
+        for (String name : behavior.replaceNames()) {
+            MethodNode replacement = donorMethods.get(name);
+            for (int i = 0; i < node.methods.size(); i++) {
+                MethodNode existing = node.methods.get(i);
+                if (existing.name.equals(name) && existing.desc.equals(replacement.desc)) {
+                    // 整条替换：体原样来自 donor（同一份上游补丁后字节），不做拼接。
+                    node.methods.set(i, replacement);
+                    break;
+                }
+            }
+        }
+        int after = node.fields.size() + node.methods.size();
+        System.out.println("upstream-patch behavior id=" + behavior.id() + " target=" + node.name
+                + " members=" + (after - before) + " replaced=" + behavior.replaceNames()
+                + " donor=" + behavior.donorResource());
+    }
+
+    /** donor 字节：随加载器发布的资源，进程内按路径缓存一次。 */
+    private static ClassNode donorOf(UpstreamPatchTable.Behavior behavior) {
+        ClassNode cached = DONORS.get(behavior.donorResource());
+        if (cached != null) {
+            return cached;
+        }
+        try (java.io.InputStream input = UpstreamPatchLayer.class.getClassLoader()
+                .getResourceAsStream(behavior.donorResource())) {
+            if (input == null) {
+                throw new IllegalStateException("UPSTREAM_PATCH_DONOR_ABSENT: " + behavior.donorResource()
+                        + "（" + behavior.id() + " 的体只能从这份 donor 搬，缺了不许自己写一份）");
+            }
+            ClassNode node = new ClassNode();
+            new ClassReader(input.readAllBytes()).accept(node, 0);
+            DONORS.put(behavior.donorResource(), node);
+            return node;
+        } catch (java.io.IOException unreadable) {
+            throw new IllegalStateException("UPSTREAM_PATCH_DONOR_UNREADABLE: " + behavior.donorResource(), unreadable);
+        }
+    }
+
+    private static final java.util.Map<String, ClassNode> DONORS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 仅供用例：把需求计划清空（每个用例之间不留上一份的字节）。 */
     static void reset() {

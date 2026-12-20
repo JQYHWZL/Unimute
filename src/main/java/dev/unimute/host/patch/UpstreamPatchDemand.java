@@ -97,6 +97,26 @@ public final class UpstreamPatchDemand {
             return new Plan(List.of(), List.of(), Set.of(), Set.of());
         }
 
+        /**
+         * 「本次构建要最宽的面」——编译视图用它。
+         *
+         * <p>编译期没有「模组集合」这个概念：我们的垫片要能编过，就得看见上游补丁后的完整面。
+         * 判据与运行期同一条（{@code demandsEntry}），只是需求源换成「全部」——**同一份规则、两份需求**，
+         * 不是两份规则。运行期仍按模组引用判。
+         */
+        public static Plan all() {
+            List<Site> sites = new ArrayList<>();
+            for (UpstreamPatchTable.Entry entry : UpstreamPatchTable.entries()) {
+                sites.add(new Site(entry.id(), entry.targetHostClass(), entry.member(), "<compile-view>",
+                        "编译期需求=全量（垫片要编过就必须看见上游补丁后的完整面）"));
+            }
+            for (UpstreamPatchTable.Behavior behavior : UpstreamPatchTable.behaviors()) {
+                sites.add(new Site(behavior.id(), behavior.targetHostClass(), "", "<compile-view>",
+                        "编译期需求=全量（同上）"));
+            }
+            return new Plan(sites, List.of(), Set.of(), Set.of());
+        }
+
         public boolean demands(String patchId) {
             for (Site site : sites) {
                 if (site.patchId().equals(patchId)) {
@@ -123,6 +143,11 @@ public final class UpstreamPatchDemand {
          * （类级补丁看类引用，成员级补丁看 {@code 类#成员}）。第二条是给「只有引用、没有落 site」的形态留的——
          * 例如装配期只拿到了引用集合，或者用例直接构造一份需求。
          */
+        /** 这条补丁 id 本次要不要应用（成员组那类没有 {@code Entry}，按 id 问）。 */
+        public boolean demandsEntry(String patchId) {
+            return !sitesFor(patchId).isEmpty();
+        }
+
         public boolean demandsEntry(UpstreamPatchTable.Entry entry) {
             if (!sitesFor(entry.id()).isEmpty()) {
                 return true;
@@ -131,6 +156,8 @@ public final class UpstreamPatchDemand {
                 case CLASS_ACCESS -> referencedClasses.contains(entry.targetHostClass());
                 case MEMBER_ACCESS, STATIC_MEMBER ->
                         referencedMembers.contains(entry.targetHostClass() + "#" + entry.member().split("\\(")[0]);
+                // BEHAVIOR 的条目是成员组，不走 Entry 这条判据（见 Plan.all 与 demandsEntry(String)）。
+                case BEHAVIOR -> false;
             };
         }
 
@@ -382,6 +409,7 @@ public final class UpstreamPatchDemand {
                             boolean hits = switch (entry.kind()) {
                                 case MEMBER_ACCESS, STATIC_MEMBER -> !wanted.isEmpty() && wanted.equals(name);
                                 case CLASS_ACCESS -> true;
+                                case BEHAVIOR -> false;
                             };
                             if (!hits) {
                                 continue;
