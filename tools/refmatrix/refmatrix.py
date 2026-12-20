@@ -60,7 +60,7 @@ MOJMAP_INTERMEDIARY = "libs/maps/mojmap-intermediary-a577a487.tiny"
 MOJMAP_SRG = "libs/maps/mojmap-srg-780bea7c.tiny"
 SRG_INTERMEDIARY = "libs/maps/srg-intermediary-a11f5271.tiny"
 VANILLA_JAR = "libs/minecraft-1.20.1-intermediary.jar"
-FORGE_SURFACE = "libs/forge-47.4.28-surface-13da5fdc.tsv"
+FORGE_SURFACE = "libs/forge-47.4.28-surface-42b42b9a.tsv"
 PATCH_TABLE = "src/main/java/dev/unimute/inject/patch/ForgeVanillaPatchTable.java"
 PATCH_TABLE_EXPECTED_ROWS = 8
 
@@ -728,6 +728,37 @@ def write_meta(out, meta):
                                             encoding="utf-8", newline="\n")
 
 
+def require_surface_body(path):
+    """让补丁面表先自证：正文 sha256 必须等于 sidecar 的 surface.sha256，否则带码拒。
+
+    为什么先验再读：「拿过期索引当基准」在本仓记过多次——那份表如果换了内容而 sidecar 没跟上，
+    表里的 MEMBER_ADDED 会指向原版本来就有的成员，而所有读它的人都会以为那些成员来自补丁面。
+    缺表、缺 sidecar、缺键、哈希不符四档各有码：前两档是 MAPPING_TABLE_ABSENT，后两档是
+    PATCH_PROVENANCE_MISMATCH。两种结局的修法相反（去取表 / 去重建表），不许共用一个码。
+    """
+    if not path.is_file():
+        raise SystemExit("MAPPING_TABLE_ABSENT: 补丁面表不在 %s（先按 scripts/host-index.sh 的输入口径取数；"
+                         "缺件不是「没有差异」）" % path)
+    sidecar = path.with_suffix(".properties")
+    if not sidecar.is_file():
+        raise SystemExit("MAPPING_TABLE_ABSENT: 补丁面表 %s 旁边没有 sidecar（%s）——没有清单就说不清"
+                         "这份表是哪一对输入、哪个生成器产出的" % (path.name, sidecar.name))
+    declared = None
+    for line in sidecar.read_text(encoding="utf-8").splitlines():
+        if line.startswith("surface.sha256="):
+            declared = line.split("=", 1)[1].strip()
+            break
+    if not declared:
+        raise SystemExit("PATCH_PROVENANCE_MISMATCH: sidecar %s 里没有 surface.sha256——正文哈希无从核对"
+                         % sidecar.name)
+    actual = sha256_file(path)
+    if actual != declared:
+        raise SystemExit("PATCH_PROVENANCE_MISMATCH: 补丁面表正文 sha256=%s，sidecar 记的是 %s——"
+                         "拿一份与清单不符的表算结论，MEMBER_ADDED 会指向原版本来就有的成员"
+                         % (actual, declared))
+    return declared
+
+
 def read_forge_surface(path):
     """Return (exact, by_name): (class, member, descriptor) -> kind and (class, member) -> kind."""
     exact, by_name = {}, {}
@@ -911,7 +942,10 @@ def main():
     except KeyError:
         meta.append("shim.jar.build.sha=absent")
 
+    surface_sha = require_surface_body(repo / FORGE_SURFACE)
     surface, surface_by_name = read_forge_surface(repo / FORGE_SURFACE)
+    meta.append("forge.surface.path=%s" % FORGE_SURFACE)
+    meta.append("forge.surface.sha256=%s" % surface_sha)
     meta.append("forge.surface.rows=%d" % len(surface))
     patch_rows = parse_patch_table(repo / PATCH_TABLE)
     patch_members, patch_desc_only = {}, {}
