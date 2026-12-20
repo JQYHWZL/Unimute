@@ -1388,7 +1388,7 @@ public final class LoaderPipeline {
             }
             case LoaderClaims.Chosen chosen -> {
                 formatNotes.addAll(chosen.notes());
-                return withNestedModules(path, convertAs(jar, chosen.format()));
+                return withNestedModules(path, convertAs(jar, chosen.effectiveFormat()));
             }
         }
     }
