@@ -22,6 +22,14 @@ public class LoggerAdapterDefault implements ILogger {
 
     private final Logger logger;
 
+    /**
+     * 上游 {@code LoggerAdapterDefault(String)}：按名取底层 logger（上游把它交给 {@code LoggerAdapterAbstract}
+     * 的 name 字段与 {@code LoggerFactory}）。我们把这一步写成同一句 log4j 查找，名字即 {@code LogManager} 的键。
+     */
+    public LoggerAdapterDefault(String name) {
+        this(org.apache.logging.log4j.LogManager.getLogger(name == null ? "mixin" : name));
+    }
+
     public LoggerAdapterDefault(Logger logger) {
         if (logger == null) {
             throw new IllegalArgumentException("底层 logger 不得为空：上游的适配器就是把每条消息转给它");

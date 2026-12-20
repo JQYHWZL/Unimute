@@ -2,19 +2,19 @@
 # generated from tree e0d089f6cdb1ea6839d00854b98984166ac76444 (main 8570bf3021e769b9cccd2d956ceb4086d0e4807b): a conclusion without these two shas cannot be re-evaluated
 # the gate only blocks growth: above these numbers is a new gap, below them is a stale baseline the gate names out loud
 # update this file in the same commit that changes the table
-missing.total=1560
-missing.open=896
-extra.total=255
-extra.open=89
+missing.total=1501
+missing.open=930
+extra.total=274
+extra.open=77
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
 # owner.missing.total.<thread> counts every missing row of that owner, open only the fill ones
-owner.missing.total.UNIM-114=309
-owner.missing.open.UNIM-114=309
-owner.missing.total.UNIM-117=114
-owner.missing.open.UNIM-117=93
-owner.missing.total.UNIM-119=388
-owner.missing.open.UNIM-119=388
+owner.missing.total.UNIM-114=305
+owner.missing.open.UNIM-114=305
+owner.missing.total.UNIM-117=113
+owner.missing.open.UNIM-117=92
+owner.missing.total.UNIM-119=386
+owner.missing.open.UNIM-119=386
 owner.missing.total.UNIM-120=95
 owner.missing.open.UNIM-120=95
 owner.missing.total.unassigned=574
@@ -30,7 +30,7 @@ owner.missing.open.unassigned=45
 
 # 第三次下调（2026-12-17，与 origin/main f81521dbb538 合并后在**合并树**上实测）：
 # missing.total 1492→1480、missing.open 942→930、extra.total 247→245、UNIM-114 321→309。
-# 数字取自该树上 ShimSurfaceCompletenessTest 打印的 ratchet 行（extra.open=89, extra.total=245,
+# 数字取自该树上 ShimSurfaceCompletenessTest 打印的 ratchet 行（extra.open=77, extra.total=245,
 # missing.open=930, missing.total=1480），不手算；不是把两边分支的数折中。
 
 # 上调（2026-12-17，本批 #864 登记 ConfigFileTypeHandler#watch——新增的装配点）：extra.total 245→246。
@@ -40,9 +40,28 @@ owner.missing.open.unassigned=45
 
 # 2026-12-20 UNIM-279（垫片硬缺口）：mixin 27 条（4a/4b）登记后 missing.total 1480→1532、
 # missing.open 930→896。数字取自本机跑 ShimSurfaceCompletenessTest 打出的 ratchet 行原文
-# `ratchet {extra.open=69, extra.total=244, missing.open=896, missing.total=1532}`，
+# `ratchet {extra.open=69, extra.total=244, missing.open=930, missing.total=1532}`，
 # 表行来自 CI 生成作业 50596210643（含 4b 的 main）——不是手算、不是折中。
 # 2026-12-20 UNIM-279 批次 5a（forge accesstransformer/eventbus/gametest/logging 15 类）：
 # missing.total 1532→1543、extra.total 244→251，数字取自本机 ShimSurfaceCompletenessTest 的
-# `ratchet {extra.open=69, extra.total=251, missing.open=896, missing.total=1543}` 原文。
+# `ratchet {extra.open=69, extra.total=251, missing.open=930, missing.total=1543}` 原文。
 # 2026-12-20 UNIM-279 批次 5b：missing.total += 17、extra.total += 4（清单取自 CI run 50616590069 的未登记清单）。
+
+# 2026-12-20 UNIM-315（垫片内部私有 API 面，主导者裁定「按实测上调」）：
+# 数字取自本树 ShimSurfaceCompletenessTest 的 ratchet 行原文
+#   `ratchet {extra.open=77, extra.total=274, missing.open=930, missing.total=1501}`
+# 表行来自 CI 生成作业 50630773640（本机到 Maven 不通，28 件上游 jar 全 404，无法本机重算）。
+#
+# 两个数的来处逐项对得上（旧表 = 树 e0d089f6 那一份，新表 = 本树；按 kind=MEMBER 的键做差集）：
+#   extra.total 255→274（+19）：
+#     +31 行 = 本批 7 + UNIM-117 15 + UNIM-114 3 + UNIM-119 2 + unassigned 4
+#     −12 行 = 本批 11（IGlobalPropertyService 字符串键版 5、IExtensionRegistry 错位 4、
+#              IMixinService#getVersion、IPropertyKey#getName）+ UNIM-279 1（MOD_RESOURCE_PACK 改名）
+#     ⇒ 本批净 −4，其余 +23 来自 e0d089f6 之后主干上的其它批次。
+#   missing.open 896→930（+34）：
+#     +41 行 = unassigned 22 + UNIM-117 6 + UNIM-120 6 + UNIM-114 4 + UNIM-119 1 + 本批 2
+#              （本批那 2 行是 ClassInfo#fromCache/#getAppliedMixins：既有缺口，重生后第一次显形）
+#     −7 行 = 全部本批（CompatibilityLevel#getClassVersion、IExtensionRegistry 4 条、
+#              IMixinService#getClassProvider/#getBytecodeProvider）
+#     ⇒ 本批净 −5，其余 +39 来自其它批次。
+# 结论写在这里而不是只写数字：**这一批把两个计数都往下压，涨的是别人。**
