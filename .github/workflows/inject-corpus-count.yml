@@ -1,0 +1,104 @@
+# 逐件注入台账计数（手工触发）。
+#
+# 为什么要一个可重跑入口，而不是一条手工命令行：`judge-reports-1ece6617` 那次的命令行没留脚本，
+# 于是「这批数是怎么跑出来的」只能靠回忆；而注入台账的读数必须能回答「输入是哪一份、产物是哪一份」。
+#
+# 输入全部复用现成的：`.github/actions/mc-inputs` 取 Mojang 库与 45 件 1.20.1 语料，
+# `scripts/host-index.sh` 现场产出**当前生成器**的宿主索引（这样 provenance 一定对得上），
+# 计数用 `scripts/inject-corpus-count.sh`（LoaderMain 产品路径，不起 Minecraft）。
+#
+# 口径：这是**注入台账**读数，不是运行分。逐件一行，`NOT_RUN` 与「0 命中」在表里是两个值。
+name: inject-corpus-count
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '计数的跑法：single=逐件独立（默认）'
+        required: false
+        default: 'single'
+
+permissions:
+  contents: read
+
+jobs:
+  count:
+    name: per-artifact injection ledger count
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Mojang inputs + 1.20.1 corpus
+        id: inputs
+        uses: ./.github/actions/mc-inputs
+
+      - name: Build (compile + jar)
+        run: ./gradlew --no-daemon -x test jar
+
+      - name: Loader dist
+        run: bash scripts/loader-dist.sh
+
+      - name: Host index (current generator, both namespaces)
+        run: |
+          set -uo pipefail
+          bash scripts/host-index.sh --out build/host-index \
+            --library-version-json libs/version-json/1.20.1-47.4.28.json \
+            --library-root "$RUNNER_TEMP/smoke-libs" \
+            --library-manifest "$RUNNER_TEMP/smoke-libs/library-manifest.tsv"
+          echo "--- index-pins ---"
+          cat build/host-index/index-pins.txt
+
+      # 分派规则（写在这里也写进报告）：Fabric 制品的目标名写在 intermediary，
+      # Forge / NeoForge 写在 mojmap。计数脚本按 `--loader` 选宿主索引与映射。
+      - name: Per-artifact injection ledger count
+        run: |
+          set -uo pipefail
+          CORPUS=${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}
+          INTERMEDIARY_INDEX=$(awk '$1=="intermediary" {print $3}' build/host-index/index-pins.txt | head -n1)
+          MOJMAP_INDEX=$(awk '$1=="mojmap" {print $3}' build/host-index/index-pins.txt | head -n1)
+          TESTED_MAPPINGS="build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)"
+          echo "dispatch: fabric host=$INTERMEDIARY_INDEX mappings=$TESTED_MAPPINGS"
+          echo "dispatch: forge  host=$MOJMAP_INDEX target-namespace=mojmap"
+          bash scripts/inject-corpus-count.sh \
+            --corpus "$CORPUS" \
+            --dist build/loader-dist \
+            --libraries "$RUNNER_TEMP/smoke-libs" \
+            --version-json libs/version-json/1.20.1-47.4.28.json \
+            --host "$INTERMEDIARY_INDEX" \
+            --mappings "$TESTED_MAPPINGS" \
+            --mojmap-host "$MOJMAP_INDEX" \
+            --mojmap-text build/mojang-inputs/artifacts/1.20.1/client-mappings.txt \
+            --out build/inject-corpus \
+            --timeout 240
+
+      - name: Summaries
+        if: always()
+        run: |
+          set -uo pipefail
+          for file in build/inject-corpus/README.txt build/inject-corpus/per-artifact.tsv build/inject-corpus/family.tsv; do
+            if [ -f "$file" ]; then
+              echo "===== $file ====="
+              cat "$file"
+            else
+              echo "INJECT_COUNT_SUMMARY_MISSING path=$file"
+            fi
+          done
+
+      - name: Upload counts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inject-corpus-count
+          overwrite: true
+          path: build/inject-corpus
+          retention-days: 14
+          if-no-files-found: warn
