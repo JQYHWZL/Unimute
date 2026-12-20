@@ -158,10 +158,33 @@ class PatchProvenanceTest {
         return refusal.orElseThrow(() -> new AssertionError("应当给出拒绝记录")).code();
     }
 
+    /**
+     * 包里**唯一的那张表**（不是它的 sidecar）。
+     *
+     * <p>缺陷形态（CI 实测，2026-12-20）：打包按内容寻址写出两个名字都以 {@code three-source-} 开头的文件——
+     * 表 {@code three-source-<sha8>.tsv.gz} 与 sidecar {@code three-source-<sha8>.tsv.gz.properties}
+     * （{@code ThreeSourceDiff.write} 里 {@code baseName} 只在 {@code .tsv} 结尾时才截，压缩版因此带着后缀）。
+     * 这里此前按前缀取 {@code findFirst()}：目录顺序随文件系统变，ext4 上先返回 sidecar（一份文本），
+     * 于是「换掉正文再解压」那条用例在 CI 上解的是 properties 文件（{@code ZipException: Not in GZIP format}），
+     * 「容器不是 gzip」那条则改错了文件、真表没动，读端当然不拒。
+     *
+     * <p>判据改成**按后缀认出表**并断言唯一：表只有 {@code .tsv} 与 {@code .tsv.gz} 两种形态，
+     * sidecar 是 {@code .properties}。这不是放宽产品判据——产品那侧一条都没改，改的是夹具选错了文件。
+     */
     private static Path onlyTable(Path directory) throws IOException {
         try (java.util.stream.Stream<Path> files = Files.list(directory)) {
-            return files.filter(path -> path.getFileName().toString().startsWith("three-source-")).findFirst()
-                    .orElseThrow(() -> new IOException("包里没有三来源表: " + directory));
+            List<Path> tables = files
+                    .filter(path -> {
+                        String name = path.getFileName().toString();
+                        return name.startsWith("three-source-") && (name.endsWith(".tsv") || name.endsWith(".tsv.gz"));
+                    })
+                    .sorted()
+                    .toList();
+            if (tables.size() != 1) {
+                throw new IOException("三来源表应当恰好一张，实际 " + tables.size() + " 张（目录里还有 sidecar，不许按前缀取）: "
+                        + directory);
+            }
+            return tables.get(0);
         }
     }
 
