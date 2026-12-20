@@ -159,6 +159,15 @@ public final class FailureClassifier {
             }
             return Optional.empty();
         }
+        if (attribution instanceof Attribution.IdentityContradiction contradiction) {
+            // 事实矛盾的判据同样要齐：谁的声明、矛盾在哪、我们答什么。缺一样就只剩「我们觉得它不对」。
+            if (contradiction.modId().isBlank()
+                    || contradiction.declared().isBlank()
+                    || contradiction.ourIdentity().isBlank()) {
+                return Optional.of(ResidualReason.ARTIFACT_IDENTITY_INCOMPLETE);
+            }
+            return Optional.empty();
+        }
         if (attribution instanceof Attribution.ConflictWitness witness) {
             List<String> set = witness.minimalConflictSet();
             Set<String> distinct = new LinkedHashSet<>(set);
@@ -218,6 +227,14 @@ public final class FailureClassifier {
                     + artifact.platformSpec()
                     + " locationsInModArtifact="
                     + artifact.locationsInModArtifact();
+        }
+        if (attribution instanceof Attribution.IdentityContradiction contradiction) {
+            return "modId="
+                    + contradiction.modId()
+                    + " declared="
+                    + contradiction.declared()
+                    + " ourIdentity="
+                    + contradiction.ourIdentity();
         }
         if (attribution instanceof Attribution.ConflictWitness witness) {
             return "minimalConflictSet="

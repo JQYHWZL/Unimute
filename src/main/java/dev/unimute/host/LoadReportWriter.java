@@ -832,6 +832,8 @@ public final class LoadReportWriter {
     private static List<String> identitiesOf(LoadRefusal refusal) {
         return switch (refusal.attribution()) {
             case Attribution.SingleModArtifact single -> List.of(single.modId());
+            // 身份表矛盾：责任方是声明的那一件制品（不是两侧），所以它的行与单制品缺陷同一形态。
+            case Attribution.IdentityContradiction contradiction -> List.of(contradiction.modId());
             case Attribution.ConflictWitness conflict -> conflict.minimalConflictSet();
             case Attribution.LoaderInternal internal -> List.of(refusal.subject());
         };
