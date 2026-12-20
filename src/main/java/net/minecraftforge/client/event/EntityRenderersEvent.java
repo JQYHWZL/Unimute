@@ -205,4 +205,57 @@ public class EntityRenderersEvent extends Event implements IModBusEvent {
             return context;
         }
     }
+
+    /**
+     * 上游 Forge 47.4.28 的 {@code EntityRenderersEvent.CreateSkullModels}：给头颅方块登记模型。
+     *
+     * <p>语料里本类是**类型引用**；形状按基线 MEMBER 行：
+     * {@code <init>(ImmutableMap.Builder, EntityModelSet)}、{@code getEntityModelSet()}、
+     * {@code registerSkullModel(SkullBlock.Type, EntityModel)}。
+     *
+     * <p><b>实现了</b>：构造器、{@code getEntityModelSet()}，以及 {@link #registerSkullModel} —— 真的写进
+     * 本事件自己的表里，重复登记同一头颅类型**立刻拒绝**（与上游同一口径：后到者覆盖会让先登记的模型
+     * 静默消失，玩家看到的是「头颅没有模型」）。
+     *
+     * <p><b>没实现</b>：把这张表交给客户端的 {@code SkullBlockRenderer}（本层没有那个消费点）。
+     * 表留在这里，`skullModels()` 可读——**不是**一个「登记成功但没生效」的空方法。
+     */
+    public static class CreateSkullModels extends EntityRenderersEvent {
+
+        private final com.google.common.collect.ImmutableMap.Builder<net.minecraft.class_2484.class_2485, net.minecraft.class_5598> builder;
+
+        private final class_5599 entityModelSet;
+
+        private final java.util.Map<net.minecraft.class_2484.class_2485, net.minecraft.class_5598> registered =
+                new java.util.LinkedHashMap<>();
+
+        public CreateSkullModels(com.google.common.collect.ImmutableMap.Builder<net.minecraft.class_2484.class_2485, net.minecraft.class_5598> builder,
+                class_5599 entityModelSet) {
+            if (builder == null) {
+                throw new IllegalArgumentException("builder 不得为空：上游把头颅模型登记进这个 builder");
+            }
+            this.builder = builder;
+            this.entityModelSet = entityModelSet;
+        }
+
+        public class_5599 getEntityModelSet() {
+            return entityModelSet;
+        }
+
+        public void registerSkullModel(net.minecraft.class_2484.class_2485 type, net.minecraft.class_5598 model) {
+            if (type == null || model == null) {
+                throw new IllegalArgumentException("头颅类型与模型都要给：缺一件就无法登记");
+            }
+            if (registered.putIfAbsent(type, model) != null) {
+                throw new IllegalStateException("头颅模型重复登记：" + type
+                        + "（后到者覆盖会让先登记的模型静默消失，上游同样拒绝）");
+            }
+            builder.put(type, model);
+        }
+
+        /** 本事件已登记的头颅模型（只读快照，供装配读取）。 */
+        public java.util.Map<net.minecraft.class_2484.class_2485, net.minecraft.class_5598> skullModels() {
+            return java.util.Map.copyOf(registered);
+        }
+    }
 }
