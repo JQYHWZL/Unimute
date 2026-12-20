@@ -213,6 +213,50 @@ final class InterfaceInjection {
                 + " delta-classes=" + declared.getProperty("delta.classes", "?"));
     }
 
+    /**
+     * 只保留被需要的接口行：{@code keep} 收到接口的**内部名**（{@code net/minecraftforge/...}）。
+     *
+     * <p>需求来源有两路，缺一路就会错：①本次加载集合里的制品引用了这个接口；②**加载器自己的垫片**引用了它
+     * （我们的 {@code IForgeBlock} 之类会 {@code (IForge*) (Object) vanilla} 收窄，缺了就是 ClassCastException，
+     * 而栈看起来像原版类「少实现了一个方法」）。两路都由调用方算好传进来。
+     *
+     * <p>一行里只要还有被需要的接口就留下（其余接口置空），一行都没有了才整行丢——否则会把
+     * 「另一个接口仍需要」的类一起丢掉。
+     *
+     * @return 被整行丢掉的类数（调用方据此打一行读数）
+     */
+    static synchronized int retainReferenced(java.util.function.Predicate<String> keep) {
+        // 表还没装时按「空表」处理（`Optional` 链，不留 null 守卫分支）：空表收窄之后仍是空表，
+        // 读数那行会写 `rows=0/0`，与「装了但全被丢掉」在日志里分得开。
+        Map<String, Row> current = java.util.Optional.ofNullable(table).orElseGet(java.util.Map::of);
+        Map<String, Row> kept = new LinkedHashMap<>();
+        int droppedRows = 0;
+        int droppedInterfaces = 0;
+        for (Map.Entry<String, Row> entry : current.entrySet()) {
+            Row row = entry.getValue();
+            List<String> wanted = new ArrayList<>();
+            for (String name : row.addedInterfaces()) {
+                if (keep.test(name)) {
+                    wanted.add(name);
+                }
+            }
+            droppedInterfaces += row.addedInterfaces().size() - wanted.size();
+            // 换超类同样要判需求：没人用这个父类时把它换上去，就是替原版类改类型层级（改错的表现是
+            // 第一次实例化时的 NoSuchMethodError，栈落在我们替它换的构造器上）。
+            boolean superWanted = row.superClass() != null && keep.test(row.superClass());
+            if (wanted.isEmpty() && !superWanted) {
+                droppedRows++;
+                continue;
+            }
+            kept.put(entry.getKey(), new Row(List.copyOf(wanted), superWanted ? row.superClass() : null));
+        }
+        table = Map.copyOf(kept);
+        System.out.println("interface-injection demand rows=" + kept.size() + "/" + current.size()
+                + " dropped-rows=" + droppedRows + " dropped-interfaces=" + droppedInterfaces
+                + " note=没被引用的接口不注入；两路需求：本次制品 + 加载器自己的垫片");
+        return droppedRows;
+    }
+
     /** 装表；同一份表重复安装是执行器缺陷，直接抛。 */
     static synchronized void install(Map<String, Row> source) {
         install(source, "external");

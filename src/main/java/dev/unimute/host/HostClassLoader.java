@@ -1113,6 +1113,10 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             // （Ingredient 的 final / EnchantmentCategory 的 abstract）→ 静态成员补丁 → 接口注入。
             // 编译视图调的是同一份次序，所以「同一批类在两边落出同一组 access 位与成员集合」是定义，不是巧合。
             bytes = ViewPatches.apply(internal, bytes, resolution());
+            // 最早介入的那条链：上游把 coremod 变压器放在类定义之前就地改写字节（FMLServiceProvider:80-83
+            // 交出变压器、modlauncher 的 ITransformer 在 define 前跑）。位置在整条补丁流水线**之后**、
+            // 写回校验之前：变压器看到的是补完的宿主类，校验器看到的是最终进 JVM 的那份字节。
+            bytes = dev.unimute.host.early.EarlyTransforms.apply(internal, bytes);
             // 注入输出的取证：`-Dunimute.dumpHostPatches` 此前只落静态成员补丁那 9 个类，注入改写（合入成员、
             // 接口采纳、conform 副本）写出去的字节在 dump 目录里看不见——于是「class_2378 的 supers 里有没有
             // FabricRegistry」这类判据只能靠日志推断，不能靠字节。这里补上，前缀与 `host-patch` 分开（见
