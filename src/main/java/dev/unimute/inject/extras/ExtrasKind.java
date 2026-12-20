@@ -16,11 +16,11 @@ import java.util.TreeMap;
  *   <tr><th>注解</th><th>上游描述符</th><th>本层能否改写字节码</th></tr>
  *   <tr><td>{@code @WrapOperation}</td><td>{@code injector/wrapoperation/WrapOperation}</td><td>能</td></tr>
  *   <tr><td>{@code @ModifyExpressionValue}</td><td>{@code injector/ModifyExpressionValue}</td><td>能</td></tr>
- *   <tr><td>{@code @WrapWithCondition}</td><td>{@code injector/WrapWithCondition}</td><td>未到</td></tr>
- *   <tr><td>{@code @WrapWithCondition}（v2）</td><td>{@code injector/v2/WrapWithCondition}</td><td>未到</td></tr>
+ *   <tr><td>{@code @WrapWithCondition}</td><td>{@code injector/WrapWithCondition}</td><td>能</td></tr>
+ *   <tr><td>{@code @WrapWithCondition}（v2）</td><td>{@code injector/v2/WrapWithCondition}</td><td>能</td></tr>
  *   <tr><td>{@code @ModifyReturnValue}</td><td>{@code injector/ModifyReturnValue}</td><td>未到</td></tr>
  *   <tr><td>{@code @WrapMethod}</td><td>{@code injector/wrapmethod/WrapMethod}</td><td>未到</td></tr>
- *   <tr><td>{@code @ModifyReceiver}</td><td>{@code injector/ModifyReceiver}</td><td>未到</td></tr>
+ *   <tr><td>{@code @ModifyReceiver}</td><td>{@code injector/ModifyReceiver}</td><td>能</td></tr>
  * </table>
  *
  * <p>「未到」不是「不支持」：解析、落点定位、计数判决、带码拒绝这一整条链对七族都已就位，
@@ -36,10 +36,10 @@ public enum ExtrasKind {
     MODIFY_EXPRESSION_VALUE("ModifyExpressionValue", "ModifyExpressionValue", true),
 
     /** 上游 v1 {@code @WrapWithCondition}：处理器返回 {@code false} 时跳过那条指令。 */
-    WRAP_WITH_CONDITION("WrapWithCondition", "WrapWithCondition", false),
+    WRAP_WITH_CONDITION("WrapWithCondition", "WrapWithCondition", true),
 
     /** 上游 v2 {@code @WrapWithCondition}：语义与 v1 相同，应用阶段更晚（上游 {@code LateInjectionApplicatorExtension}）。 */
-    WRAP_WITH_CONDITION_V2("v2/WrapWithCondition", "WrapWithCondition(v2)", false),
+    WRAP_WITH_CONDITION_V2("v2/WrapWithCondition", "WrapWithCondition(v2)", true),
 
     /** 上游 {@code @ModifyReturnValue}：方法返回前把返回值过一遍处理器。 */
     MODIFY_RETURN_VALUE("ModifyReturnValue", "ModifyReturnValue", false),
@@ -48,7 +48,16 @@ public enum ExtrasKind {
     WRAP_METHOD("wrapmethod/WrapMethod", "WrapMethod", false),
 
     /** 上游 {@code @ModifyReceiver}：改一次调用的接收者。 */
-    MODIFY_RECEIVER("ModifyReceiver", "ModifyReceiver", false);
+    MODIFY_RECEIVER("ModifyReceiver", "ModifyReceiver", true),
+
+    /**
+     * 上游（Mixin 本家）{@code @ModifyArgs}：把一次调用的<b>整组</b>实参交给处理器改。
+     *
+     * <p>它不在 MixinExtras 的包里（{@code org/spongepowered/...}），但上游的实现与其他七族同属一个轮次：
+     * 读注解 → 定位到调用 → 写字节 → 记账。所以它在本表里占一格，而不是去和
+     * 实参族那条线抢同一件事（那条线的 {@code ArgTransform} 对这一族是带码拒绝）。
+     */
+    MODIFY_ARGS("Lorg/spongepowered/asm/mixin/injection/ModifyArgs;", "ModifyArgs", true);
 
     /** MixinExtras 注入器注解的包前缀（{@code L} 开头、{@code ;} 结尾的描述符形态）。 */
     public static final String NAMESPACE = "Lcom/llamalad7/mixinextras/injector/";
@@ -70,19 +79,19 @@ public enum ExtrasKind {
         return Collections.unmodifiableMap(byDescriptor);
     }
 
-    private final String path;
+    private final String descriptor;
     private final String annotationName;
     private final boolean rewriteImplemented;
 
     ExtrasKind(String path, String annotationName, boolean rewriteImplemented) {
-        this.path = path;
+        this.descriptor = path.startsWith("L") ? path : NAMESPACE + path + ";";
         this.annotationName = annotationName;
         this.rewriteImplemented = rewriteImplemented;
     }
 
     /** 注解描述符，形如 {@code Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;}。 */
     public String descriptor() {
-        return NAMESPACE + path + ";";
+        return descriptor;
     }
 
     /** 台账里写的注解名；v1/v2 两种 {@code WrapWithCondition} 必须能分开数。 */

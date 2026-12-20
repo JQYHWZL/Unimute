@@ -28,6 +28,8 @@ final class ExtrasFixture {
     static final String WRAP_OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
     static final String WRAP_WITH_CONDITION = "Lcom/llamalad7/mixinextras/injector/WrapWithCondition;";
     static final String WRAP_METHOD = "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;";
+    static final String MODIFY_RECEIVER = "Lcom/llamalad7/mixinextras/injector/ModifyReceiver;";
+    static final String MODIFY_ARGS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
 
     static final String OPERATION = ExtrasKind.OPERATION_INTERNAL;
     static final String OPERATION_RUNTIME = ExtrasKind.OPERATION_RUNTIME_INTERNAL;
@@ -184,9 +186,22 @@ final class ExtrasFixture {
 
         private final String internalName;
         private final List<Method> methods = new ArrayList<>();
+        private final List<String[]> fields = new ArrayList<>();
 
         Host(String internalName) {
             this.internalName = internalName;
+        }
+
+        /** 白障一个 public static 字段（可观察副作用用）。 */
+        Host staticField(String name, String descriptor) {
+            fields.add(new String[] {name, descriptor, "static"});
+            return this;
+        }
+
+        /** 白障一个 public 实例字段（接收者状态用）。 */
+        Host instanceField(String name, String descriptor) {
+            fields.add(new String[] {name, descriptor, "instance"});
+            return this;
         }
 
         Host method(String name, String descriptor, int access, Consumer<MethodVisitor> code) {
@@ -197,6 +212,11 @@ final class ExtrasFixture {
         byte[] build() {
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
             writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, internalName, null, "java/lang/Object", null);
+            for (String[] field : fields) {
+                int access = Opcodes.ACC_PUBLIC
+                        | ("static".equals(field[2]) ? Opcodes.ACC_STATIC : 0);
+                writer.visitField(access, field[0], field[1], null, null).visitEnd();
+            }
             for (Method method : methods) {
                 MethodVisitor body = writer.visitMethod(method.access, method.name, method.descriptor, null, null);
                 body.visitCode();
