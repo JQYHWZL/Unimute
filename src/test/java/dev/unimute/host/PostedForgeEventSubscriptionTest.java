@@ -30,13 +30,22 @@ import org.objectweb.asm.Opcodes;
  *
  * <ul>
  *   <li>有投递点（{@code FMLCommonSetupEvent}）→ **不产** `EVENT_UNMAPPED`；</li>
- *   <li>没有投递点（{@code FMLClientSetupEvent}）→ **仍产** `EVENT_UNMAPPED`（不许因为「类型有垫片」就放行）。</li>
+ *   <li>没有投递点（{@code InputEvent$Key}）→ **仍产** `EVENT_UNMAPPED`（不许因为「类型有垫片」就放行）。</li>
  * </ul>
  */
 class PostedForgeEventSubscriptionTest {
 
     private static final String POSTED = "net/minecraftforge/fml/event/lifecycle/FMLCommonSetupEvent";
-    private static final String NOT_POSTED = "net/minecraftforge/fml/event/lifecycle/FMLClientSetupEvent";
+    /**
+     * 「真的没人投递」的样本：{@code InputEvent$Key} 属于客户端输入面，仓里没有任何
+     * {@code post(new InputEvent…)} 调用（{@code EVENT_BUS.post(new InputEvent…)} 全仓零命中），也不在任何一张投递表里。
+     *
+     * <p><b>2026-12-20 换的样本</b>：原来这条用的是 {@code FMLClientSetupEvent}，而它已经接上了投递
+     * （{@code RegistryBridge#postLifecycleStage} 按上游 {@code SIDED_SETUP} 阶段投给每个模组）。
+     * 拿一条已经派发的事件当「没人投递」的样本，会把**已经生效的功能**判成缺口——那是账本朝悲观方向
+     * 说谎（主导者裁定：换样本，不许为了迁就用例而不打开投递）。
+     */
+    private static final String NOT_POSTED = "net/minecraftforge/client/event/InputEvent$Key";
 
     @Test
     void aPostedEventStopsBeingAGap() throws IOException {
@@ -62,7 +71,7 @@ class PostedForgeEventSubscriptionTest {
                 .map(unmapped -> unmapped.reason() + " " + unmapped.shape())
                 .toList();
         assertTrue(
-                gapDetails.stream().anyMatch(detail -> detail.contains("FMLClientSetupEvent")),
+                gapDetails.stream().anyMatch(detail -> detail.contains("InputEvent")),
                 "没人 post 的事件必须仍然记缺口（放行它就是假绿）：" + gapDetails);
     }
 

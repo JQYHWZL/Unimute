@@ -171,6 +171,19 @@ public final class HostRunner implements AutoCloseable {
             "net/minecraftforge/eventbus/api/Event", "所有 Forge 事件的根类型");
 
     /**
+     * 这个事件类属于 Forge 自有事件族吗（{@code net/minecraftforge/**}）。
+     *
+     * <p><b>为什么这条判据决定「记缺口还是记观测」</b>：Forge 自有事件的投递点在我们这边——模组只负责订阅，
+     * 事件由我们的补丁/垫片在正确的时机发。而模组/第三方自己声明的事件类，投递由**发起方**决定：
+     * 谁 {@code post} 谁派发，总线按类型投给所有订阅者，上游与我们是同一套语义。我们没有可补的投递点，
+     * 把它记成 {@code EVENT_UNMAPPED}（「加载器没承载」）会让模组作者去追一个不存在的加载器缺陷——
+     * 所以这一类走观测行，写明「收到与否取决于有没有人 post 它」。
+     */
+    static boolean isForgeEventClass(String eventType) {
+        return eventType.startsWith("net/minecraftforge/");
+    }
+
+    /**
      * 订阅了父事件类型时的缺口理由；不是父类型时返回空。
      *
      * <p>返回理由而不是布尔：缺口行要能被人直接读懂缺的是哪一档，调用点不该再拼一遍话。
@@ -1382,6 +1395,25 @@ public final class HostRunner implements AutoCloseable {
                         + " callback=" + callback.className() + "#" + callback.method());
                 continue;
             }
+            // 第二张表：投递是真的，但写法不是 `EVENT_BUS.post(new X(…))`（变量形态 / 反射形态）。
+            // 判据与证据链写在 `DispatchSites`，可达性由 `DispatchSitesEvidenceTest` 逐行钉。
+            DispatchSites.Site dispatchedAt = DispatchSites.siteOf(eventType);
+            if (dispatchedAt != null) {
+                System.out.println("EVENT_DISPATCHED_BY_SITE mod=" + modId + " event=" + eventType
+                        + " site=" + dispatchedAt.file() + "#" + dispatchedAt.reachedBy()
+                        + " call=" + dispatchedAt.call()
+                        + " callback=" + callback.className() + "#" + callback.method());
+                continue;
+            }
+            // 模组/第三方自己的事件类：投递由**发起方**决定（谁 post 谁派发），总线按类型派发，
+            // 与上游同一套语义。我们不需要（也不应该）替它合成事件，所以这不是缺口——
+            // 记一条观测，写明「收到与否取决于有没有人 post 它」，而不是记成「加载器没承载」。
+            if (!isForgeEventClass(eventType)) {
+                System.out.println("EVENT_SELF_DISPATCHED mod=" + modId + " event=" + eventType
+                        + " callback=" + callback.className() + "#" + callback.method()
+                        + " note=事件类不属于 Forge 自有事件族：派发由发起方 post 决定，总线按类型投递（与上游一致），不计缺口");
+                continue;
+            }
             EventKind kind = FORGE_EVENT_KINDS.get(eventType);
             if (kind == null) {
                 // 归因顺序：父类事件 → 「我们暂不代投递」那三条（投递点在、调用方为零）→ 通用说明。
@@ -1395,7 +1427,8 @@ public final class HostRunner implements AutoCloseable {
                         // 能走到这一行的是**已投递表里也没有**的那些（在表内的订阅在前一步就打了
                         // EVENT_DISPATCHED_BY_SHIM 并 continue），所以这里把表与它的规模一并写出来，
                         // 让「表里有几条、这条不在其中」是一个可核对的读数，而不是一句「没承载」。
-                        + "，且不在已投递表里（PostedForgeEvents，共 " + PostedForgeEvents.posted().size()
+                        + "，且两张投递表里都没有它（PostedForgeEvents 共 " + PostedForgeEvents.posted().size()
+                        + " 条、DispatchSites 共 " + DispatchSites.sites().size()
                         + " 条：没有任何代码 post 这个类型）：这条不会被派发，是加载器没承载，不是模组写错了");
                 unmapped.add(new UnmappedEventSubscription(
                         EventRule.EVENT_TYPE,

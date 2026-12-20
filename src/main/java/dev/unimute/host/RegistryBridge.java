@@ -1079,13 +1079,111 @@ public final class RegistryBridge {
      * @return 一行自证（投了几个模组、可收的监听器总数、多少条没有归属），供启动摘要打印
      */
     public static String postCommonSetup(java.util.Collection<String> modIds) {
+        StageTally tally = postStage("COMMON_SETUP", modIds);
+        return "forge-lifecycle stage=COMMON_SETUP mods=" + modIds.size() + " posted=" + tally.posted()
+                + " canceled=" + tally.canceled() + " listeners=" + EventDispatch.subscribers().size()
+                + " ownerless=" + EventDispatch.ownerless()
+                + " divergence=上游每模组一条 mod bus（身份不等），加载器单总线按 owner 过滤投递";
+    }
+
+    /**
+     * 模组生命周期阶段事件 → 该阶段在 {@code ModLoadingStage} 里的常量名。
+     *
+     * <p>这五条都是 {@code ParallelDispatchEvent} 的子类（与 {@code FMLCommonSetupEvent} 同一族、同一个构造器
+     * {@code (ModContainer, ModLoadingStage)}），投递方式因此与 {@link #postCommonSetup} 逐字同构：
+     * 按模组各投一次、只派发给「登记时模组上下文就是这个 id」的监听器。
+     *
+     * <p>阶段名按上游 47.4.28 的 {@code ModLoadingStage} 取值：构造完成 {@code CONSTRUCT}、
+     * 模组间通信入队 {@code ENQUEUE_IMC}、处理 {@code PROCESS_IMC}、客户端侧 setup {@code SIDED_SETUP}、
+     * 全部完成 {@code COMPLETE}。取值写错会让模组读到的 {@code getModLoadingStage()} 与它的分支对不上，
+     * 所以这里只写常量名，真正的值由垫片的枚举给。
+     */
+    private static final Map<String, String> LIFECYCLE_STAGES = lifecycleStageNames();
+
+    /**
+     * 阶段事件简单名 → {@code ModLoadingStage} 常量名。{@link DispatchSites} 从这里取键，不另写一份。
+     *
+     * <p>五条与上游在客户端上的阶段序列一一对应。{@code FMLClientSetupEvent} 曾经被冻结用例
+     * {@code PostedForgeEventSubscriptionTest} 当成「没人 post 的事件」的样本钉着，于是它的投递路径写好了却不敢打开；
+     * 2026-12-20 主导者裁定：**换样本，不许为了迁就用例而不打开投递**（样本已换成真的没人投递的
+     * {@code InputEvent$Key}），这里因此按上游 {@code SIDED_SETUP} 正常投递。
+     */
+    static Map<String, String> lifecycleStageNames() {
+        Map<String, String> stages = new java.util.LinkedHashMap<>();
+        stages.put("FMLConstructModEvent", "CONSTRUCT");
+        stages.put("FMLClientSetupEvent", "SIDED_SETUP");
+        stages.put("InterModEnqueueEvent", "ENQUEUE_IMC");
+        stages.put("InterModProcessEvent", "PROCESS_IMC");
+        stages.put("FMLLoadCompleteEvent", "COMPLETE");
+        return java.util.Collections.unmodifiableMap(stages);
+    }
+
+    /** 这一次投递里投给了几个模组、几次被取消。 */
+    private record StageTally(int posted, int canceled) {}
+
+    /**
+     * 投递一条模组生命周期阶段事件（{@code FMLConstructModEvent} 这一族）。
+     *
+     * <p><b>为什么由宿主投</b>：上游由 FML 的阶段机在每阶段末尾投；我们没有上游那条阶段机，
+     * 阶段推进由 {@code HostLauncher} 的装配序列负责，所以投递点跟着它走（次序写在
+     * {@code HostLauncher#armAfterEntrypoints} 的注释里，与上游一致：construct → common setup →
+     * enqueue → process → client setup → load complete）。
+     *
+     * <p><b>与上游的差异（与 {@link #postCommonSetup} 同一处）</b>：上游每模组一条 mod bus，我们全进程一条，
+     * 靠 {@code EventDispatch.postModBus} 按登记时的模组上下文过滤；{@code owner} 为空的登记项收不到，
+     * 条数由 {@code ownerless=} 单独报出来，不静默。
+     *
+     * <p><b>失败不吞</b>：事件类/阶段常量解析不到时抛 {@link Absent}（带码），由调用方并进缺口台账——
+     * 那意味着垫片面与这一份 Forge API 面对不上，是能力缺口不是模组缺陷。
+     *
+     * @param eventSimpleName 阶段事件类的简单名（必须是 {@link #LIFECYCLE_STAGES} 的键）
+     * @param modIds          这一次要为其投递的模组 id
+     * @return 一行自证，供启动摘要打印
+     */
+    public static String postLifecycleStage(String eventSimpleName, java.util.Collection<String> modIds) {
+        String stage = LIFECYCLE_STAGES.get(eventSimpleName);
+        if (stage == null) {
+            throw new Absent(LANDING_GAP_CODE, "不是已登记的模组生命周期阶段事件：" + eventSimpleName
+                    + "（已登记：" + LIFECYCLE_STAGES.keySet() + "）——要加一个阶段必须同时给它 ModLoadingStage 常量名");
+        }
+        try {
+            StageTally tally = postStage(stage, modIds, eventSimpleName);
+            return "forge-lifecycle stage=" + stage + " event=" + eventSimpleName
+                    + " mods=" + modIds.size() + " posted=" + tally.posted() + " canceled=" + tally.canceled()
+                    + " listeners=" + EventDispatch.subscribers().size()
+                    + " ownerless=" + EventDispatch.ownerless()
+                    + " divergence=上游每模组一条 mod bus（身份不等），加载器单总线按 owner 过滤投递";
+        } catch (Absent missing) {
+            // 阶段事件投不出去 = 这一阶段的全部订阅者收不到（我们没承载），不是模组写错。
+            // 记缺口 + 印一行，启动继续：一个阶段投不出去不该让整场启动变成「加载器崩了」。
+            HostBridge.recordGap(missing.code, "forge-lifecycle:" + eventSimpleName,
+                    "阶段事件投不出去（这一阶段所有订阅者都收不到）：" + missing.detail,
+                    HostBridge.ATTRIBUTION_OURS);
+            return "forge-lifecycle stage=" + stage + " event=" + eventSimpleName + " posted=0 failed=1 code="
+                    + missing.code + " detail=" + missing.detail;
+        }
+    }
+
+    /** {@code FMLCommonSetupEvent} 走同一个 body（事件类是固定的那一个）。 */
+    private static StageTally postStage(String stageConstant, java.util.Collection<String> modIds) {
+        return postStage(stageConstant, modIds, "FMLCommonSetupEvent");
+    }
+
+    /**
+     * 按模组各投一次某阶段事件：解析事件类与阶段常量 → 逐模组构造事件 → {@code postModBus}。
+     *
+     * <p>事件类名一律按 {@code net.minecraftforge.fml.event.lifecycle.<简单名>} 拼：那一族全是这个包下的类，
+     * 逐条写死全名只会多一份可能过期的副本。
+     */
+    private static StageTally postStage(
+            String stageConstant, java.util.Collection<String> modIds, String eventSimpleName) {
         ClassLoader loader = requireLoader();
-        Class<?> eventType = load(loader, "net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent");
+        Class<?> eventType = load(loader, "net.minecraftforge.fml.event.lifecycle." + eventSimpleName);
         Class<?> stageType = load(loader, "net.minecraftforge.fml.ModLoadingStage");
         Class<?> containerType = load(loader, "net.minecraftforge.fml.ModContainer");
         Class<?> containers = load(loader, "dev.unimute.host.shims.ForgeModContainers");
         Method forMod = method(containers, "forMod", String.class);
-        Object stage = stageOf(stageType, "COMMON_SETUP");
+        Object stage = stageOf(stageType, stageConstant);
         int posted = 0;
         int canceled = 0;
         for (String modId : modIds) {
@@ -1096,10 +1194,7 @@ public final class RegistryBridge {
             }
             posted++;
         }
-        return "forge-lifecycle stage=COMMON_SETUP mods=" + modIds.size() + " posted=" + posted
-                + " canceled=" + canceled + " listeners=" + EventDispatch.subscribers().size()
-                + " ownerless=" + EventDispatch.ownerless()
-                + " divergence=上游每模组一条 mod bus（身份不等），加载器单总线按 owner 过滤投递";
+        return new StageTally(posted, canceled);
     }
 
     /**

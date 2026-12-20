@@ -601,6 +601,13 @@ public final class HostLauncher {
             // 就死在「缺口只打印、不进报告」这一格上。
             List<HostRunner.Gap> landingGaps = new ArrayList<>();
             List<RegistryBridge.Conflict> landingConflicts = new ArrayList<>();
+            // 模组生命周期阶段按上游次序推进（Forge 47.4.28 的 ModLoadingStage）：
+            //   CONSTRUCT（构造完成，模组在这里只登记延迟项）→ 落地 → COMMON_SETUP → SIDED_SETUP →
+            //   ENQUEUE_IMC → PROCESS_IMC → COMPLETE。
+            // 此前只有 COMMON_SETUP 一支：其余四个阶段的订阅者被记成 EVENT_UNMAPPED，而它们的处理器一次都不跑——
+            // 那是真缺口（不是账本问题）。投递方式与 COMMON_SETUP 逐字同构（按模组各投一次、owner 过滤），
+            // 阶段事件投不出去时由 RegistryBridge 记缺口并返回一行，不把整场启动打死。
+            System.out.println(RegistryBridge.postLifecycleStage("FMLConstructModEvent", armedModIds));
             RegistryBridge.Summary landed =
                     HostRunner.landNow(binding, loader, landingGaps, landingConflicts, out);
             for (String unattributed : reportSource.moreGaps(landingGaps)) {
@@ -612,6 +619,13 @@ public final class HostLauncher {
             // 而模组的 setup 回调里常常就在用刚落地的东西，反过来会让它们读到空表。
             // 回调自己抛异常不吞：上游同样让模组的初始化异常冒到启动失败，吞掉才是把「模组坏了」写成「一切正常」。
             System.out.println(RegistryBridge.postCommonSetup(armedModIds));
+            // COMMON_SETUP 之后的三个阶段：客户端侧 setup（SIDED_SETUP）、模组间通信入队与处理。
+            // 上游在这三处让模组做「依赖别的模组已经初始化好的东西」的工作（客户端渲染登记、IMC 收发），
+            // 次序错了模组读到的是空表，所以次序写死在这里、不散到调用点。
+            System.out.println(RegistryBridge.postLifecycleStage("FMLClientSetupEvent", armedModIds));
+            System.out.println(RegistryBridge.postLifecycleStage("InterModEnqueueEvent", armedModIds));
+            System.out.println(RegistryBridge.postLifecycleStage("InterModProcessEvent", armedModIds));
+            System.out.println(RegistryBridge.postLifecycleStage("FMLLoadCompleteEvent", armedModIds));
             // 自证行在**定义完成之后**再印一次：构造期那一行只能证明表装上了，计数器必然还是 0。
             System.out.println(InterfaceInjection.line("loaded"));
             // 落盘这一步跑在注入钩子里：这里抛受检异常等于把玩家的初始化打断，所以报告取不到时
