@@ -287,6 +287,15 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     private HostClassView hostView;
     /** 宿主 jar 的全部类字节：懒读一次，之后从内存取——绝不让 {@code URLClassLoader} 自己去 jar 里 define。 */
     private Map<String, byte[]> hostJarClasses;
+
+    /**
+     * 装配期就放宽过的宿主类字节：{@code ownBytes} 先查它，再走原始来源。
+     *
+     * <p>为什么要有这一份：只在定义时惰性放宽，等于把「这条声明能不能生效」交给运行期**恰好**加载了哪些类。
+     * 装载面（{@code HostLauncher.assemble}）不定义那些原版类，于是读数恒为 {@code applied=0}——
+     * 一个看起来像「没实现」的数。装配期落地之后，运行期定义拿到的仍是同一份字节（它是第一来源）。
+     */
+    private final Map<String, byte[]> widenedView = new java.util.concurrent.ConcurrentHashMap<>();
     /**
      * 模组类加载器（模组 id → 加载器）。宿主类里的注入代码引用模组类时，由它们在 {@link #loadClass} 里被问到，
      * 拿回来的是模组加载器定义的那个实例，因此类型身份只有一个。
@@ -1021,6 +1030,55 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 HostBridge.ATTRIBUTION_OURS);
     }
 
+    /**
+     * 装配期把**类级改写**落到我们自己的宿主类视图上，返回真的被改写过的类数。
+     *
+     * <p>两件事走同一条通道（与 {@link #findClass} 里那几步是同一批改写器，不另写一套）：
+     *
+     * <ol>
+     *   <li>放宽（AT ∪ AW 的同一份计划，{@code WideningChain}）；</li>
+     *   <li>接口注入与超类替换（{@link InterfaceInjection}）。</li>
+     * </ol>
+     *
+     * <p><b>为什么必须在这里做，而不是等类被定义</b>：只在定义时应用等于把「这条声明能不能生效」交给运行期
+     * 恰好定义了哪些类。装载面（{@code HostLauncher.assemble}）不定义这些原版类，于是读数恒为
+     * {@code applied=0} / {@code interface-injection=0/78}——两个看起来像「没实现」的数。落地之后
+     * {@link #ownBytes} 的第一来源就是这份视图，运行期定义拿到的与装配期改过的是同一份字节。
+     *
+     * <p>必须在**任何类被定义之前**调用：类一旦定义，字节就定死。
+     */
+    int prepareHostView() {
+        int widened = 0;
+        for (String internal : dev.unimute.inject.widen.WideningChain.plannedClasses()) {
+            Optional<byte[]> bytes = ownBytes(internal);
+            if (bytes.isEmpty()) {
+                AccessWidenerEngine.reportAbsentOwner(internal);
+                continue;
+            }
+            byte[] before = bytes.get();
+            byte[] after = dev.unimute.inject.widen.WideningChain.apply(internal, before);
+            if (after != before) {
+                widenedView.put(internal, after);
+                widened++;
+            }
+        }
+        AccessWidenerEngine.reportPrepared(widened);
+        for (String internal : InterfaceInjection.plannedClasses()) {
+            Optional<byte[]> bytes = ownBytes(internal);
+            if (bytes.isEmpty()) {
+                InterfaceInjection.reportAbsentTarget(internal);
+                continue;
+            }
+            byte[] before = bytes.get();
+            byte[] after = InterfaceInjection.apply(internal, before, this::resolvableSuper);
+            if (after != before) {
+                widenedView.put(internal, after);
+                widened++;
+            }
+        }
+        return widened;
+    }
+
     @Override
     protected Class<?> findClass(String name) throws ClassNotFoundException {
         String internal = name.replace('.', '/');
@@ -1038,9 +1096,10 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             // AT 只作用在**宿主侧原版类**上：模组自己的类不经过这里（那是「放宽原版的可见性」，
             // 对模组类没有语义）。放在写回校验之前，校验器看到的就是最终会进 JVM 的那份字节。
             // 与 ClassTransforms 是同一条类变换链上的相邻两步，不是第二套 classloader。
-            bytes = dev.unimute.inject.at.AccessTransformerEngine.apply(internal, bytes);
-            // access widener 与 AT 是同一条链上的相邻两步，判据不同、位置相同：都必须在字节进 JVM 之前落地。
-            bytes = AccessWidenerEngine.apply(internal, bytes);
+            // access transformer 与 access widener 是**同一份计划**（{@code WideningChain}）：两个格式各自
+            // 解析出规则，取最宽的那一条落到字节上。分开两次应用会让「同一目标上两个格式各要一个档位」
+            // 变成调用次序的副作用，而那种副作用一行日志都没有。
+            bytes = dev.unimute.inject.widen.WideningChain.apply(internal, bytes);
             // access 位白名单：Forge 有几处 API 成立的前提是加载期摘掉原版的类级修饰符
             // （Ingredient 的 FINAL、EnchantmentCategory 的 ABSTRACT）。白名单外一个字节不动，
             // 命中时逐条打 class-transform 行。放在静态成员补丁之前：补丁那一步可能依赖类已不是 abstract。
@@ -1211,7 +1270,8 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 也就永远不参与 {@code checkCerts} 的比对。
      */
     private Optional<byte[]> ownBytes(String internal) {
-        return Optional.ofNullable(transformed.get(internal))
+        return Optional.ofNullable(widenedView.get(internal))
+                .or(() -> Optional.ofNullable(transformed.get(internal)))
                 .or(() -> Optional.ofNullable(game == null ? null : game.bytes(internal)))
                 .or(() -> jarBytes(internal))
                 .or(() -> builtinBytes(internal))
