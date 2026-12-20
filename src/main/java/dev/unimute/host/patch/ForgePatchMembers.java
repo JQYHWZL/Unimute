@@ -100,6 +100,24 @@ public final class ForgePatchMembers implements StaticMemberPatch {
 
     @Override
     public byte[] patch(String internalName, byte[] original) {
+        byte[] patched = patchedBytes(internalName, original, donors);
+        announceFields(internalName, original, patched);
+        return patched;
+    }
+
+    /**
+     * 「补丁后的字节」的唯一判据：重建（{@link PatchedHostSurface}）与本类的 define 前装配都调它。
+     *
+     * <p>两处各写一份的后果是「同一份输入两个结论」：重建时按一套判据产出产物、define 时按另一套判据再算一遍，
+     * 差异只会在真机上以 {@code CLIENT_RENDER_TYPE_PATCH_ABSENT} 或重复成员出现，而那两处都不指向这里。
+     *
+     * @param internalName 目标原版类的内部名
+     * @param original 定义前的原始字节
+     * @param donors 来源类字节的提供方（补丁表那一行写着要哪一个内部名）
+     * @return 补完的字节；跳档与缺档都带码抛，不返回原样字节
+     */
+    public static byte[] patchedBytes(
+            String internalName, byte[] original, java.util.function.Function<String, byte[]> donors) {
         ClassPatchAppender.Result result = ForgeVanillaPatchTable.applyTo(internalName, original, donors);
         // 先判 skipped：表里「没有这一行」时 applyTo 会把原始字节原样回传，只看 applied() 会把
         // 「没轮到它补」误读成「补成功了」。
@@ -110,14 +128,13 @@ public final class ForgePatchMembers implements StaticMemberPatch {
                     + "（首次定义不该出现）。跳过会让成员的缺失变成运行期的 NoSuchMethodError");
         }
         if (result.applied()) {
-            announceFields(internalName, original, result.bytes());
             return result.bytes();
         }
         if (CLIENT_RENDER_TYPE_PATCH_ABSENT.equals(result.code())) {
             // 「donor 里没有这个成员」与「donor 里有同名成员、描述符对不上」是两件事，修法也两样：
             // 前者查分发，后者查命名空间投影。追加器只按（名字+描述符）查，查不到就一律报「没有」，
             // 所以这里拿 donor 字节再判一次，把形态不符单独报出来并带上两个描述符原文。
-            Optional<String> mismatch = shapeMismatch(internalName);
+            Optional<String> mismatch = shapeMismatch(internalName, donors);
             if (mismatch.isPresent()) {
                 throw new IllegalStateException(DONOR_MEMBER_SHAPE_MISMATCH + ": " + mismatch.get()
                         + "；这不是「donor 里没有」，是同一个成员在两套命名空间下的形态不同");
@@ -224,7 +241,13 @@ public final class ForgePatchMembers implements StaticMemberPatch {
      * @return 一行说明（点名成员与两个描述符原文）；空表示缺的就是真的没有，那时仍按
      *         {@code CLIENT_RENDER_TYPE_PATCH_ABSENT} 报
      */
+    /** 实例形态：用本对象装配的那一份 donor 判（既有用例按这个形态调用）。 */
     Optional<String> shapeMismatch(String targetInternalName) {
+        return shapeMismatch(targetInternalName, donors);
+    }
+
+    static Optional<String> shapeMismatch(
+            String targetInternalName, java.util.function.Function<String, byte[]> donorBytesOf) {
         List<String> findings = new ArrayList<>();
         for (ForgeVanillaPatchTable.Entry row : ForgeVanillaPatchTable.entries()) {
             if (!row.targetClass().equals(targetInternalName)) {
@@ -232,7 +255,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
             }
             // donor 没装配进来是另一件事（摘要会说）：那一行没有字节可查，直接不参与形态诊断。
             // 用 Optional 链而不是 null 守卫，是为了让「这一行没有字节」在结构上就不产生一条默认返回值。
-            Optional.ofNullable(donors.apply(row.donorClass()))
+            Optional.ofNullable(donorBytesOf.apply(row.donorClass()))
                     .ifPresent(donorBytes -> collectShapeFindings(findings, targetInternalName, row, donorBytes));
         }
         return findings.isEmpty() ? Optional.empty() : Optional.of(String.join("；", findings));
