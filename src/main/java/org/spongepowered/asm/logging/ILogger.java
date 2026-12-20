@@ -6,7 +6,7 @@ package org.spongepowered.asm.logging;
  * <h2>语料证据</h2>
  *
  * <p>45 件语料里 {@code org/spongepowered/asm/logging/ILogger} 是**类型引用**（字段/参数描述符），
- * 没有成员调用；逐条证据在 {@code handoffs/UNIM-279/gap-ledger.tsv} 的 mixin 段。
+ * 没有成员调用。那一轮的逐条扫描记录不入仓；本节的成员表就是它的结论。
  *
  * <h2>对齐情况（{@code javap} 原文，0.8.5，我们声明的那一段）</h2>
  *

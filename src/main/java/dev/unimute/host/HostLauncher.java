@@ -403,205 +403,19 @@ public final class HostLauncher {
             String targetNamespace,
             Consumer<String> out)
             throws LaunchRefused, IOException {
-        // 报告来源在**装配之前**登记：任何一条拒绝路径都要能报告。放在注入与绑定之后是错的——
-        // 第二次真启动就死在「报告来源没有登记」，那条拒绝把一次走到注入的启动判成了加载器缺陷。
-        LoadReportHandle.startNewSession();
-        // 监听器失败的行跟着本次启动的输出走：派发机默认打标准输出，那是「宁可吵」，不是「接得上」。
-        EventDispatch.failureSink(out);
-        ReportSource reportSource = new ReportSource(modJars);
-        LoadReportHandle.publish(reportSource);
-        // 看门狗先起：它要的是「从这一步之后每一步都留心跳」。游戏目录只从透传参数里取，
-        // 拿不到就不起（看门狗没有目录就无处落盘，编一个默认目录等于往别人的盘上写东西）。
-        LoadReportWriter.gameDirOf(gameArgs).ifPresent(WatchdogHooks::start);
-        // 先判映射表在不在，再去读它：缺失时给出带码的拒绝，而不是让下一条语句抛裸 NPE。
-        if (mappings == null) {
-            throw new LaunchRefused(MAPPINGS_ABSENT,
-                    "本次启动没有提供映射表（mappings=null）：无法把 intermediary 名解析成官方名，"
-                            + "游戏类无法改写，于是在这里拒绝而不是带着未改写的字节继续",
-                    null);
-        }
-        IntermediaryNames names = IntermediaryNames.load(mappings, hostJar);
-        Map<String, byte[]> hostClasses;
-        try {
-            hostClasses = RemappedGameClasses.prepare(HostClassLoader.readClasses(hostJar), names, libraries)
-                    .allBytes();
-        } catch (WrittenBytecodeVerification.WrittenBytecodeInvalid invalid) {
-            // 游戏类改写出不来是我们自己写坏了字节（单类兜底已删，不再产出弱化字节）：按写回校验的码拒绝。
-            // 这个异常不许从装配里裸逃出去——接缝上的失败一律带码，码与被拒的类/条目一起给出。
-            throw new LaunchRefused(invalid.code(), invalid.detail(), invalid);
-        }
-        // 这一行现在读的是**我们自己的解析器**对同一张映射表的看法，不是重写的依据：字节由 tiny-remapper
-        // 整份重写（GameClassRemap），歧义在我们这边保留原名、在上游那边由它自己裁决。留这行是因为
-        // 它是唯一能把「映射表本身对这类成员有多个答案」与上游的安静结果对上号的证据；
-        // 双份名字一旦在运行期变成 AbstractMethodError，这里就是第一现场。
-        List<String> ambiguities = names.ambiguities();
-        out.accept("intermediary ambiguities=" + ambiguities.size());
-        for (String ambiguity : ambiguities) {
-            out.accept("intermediary ambiguous " + ambiguity);
-        }
-        // 注入的类表 = 宿主字节 + 库字节：帧计算要解析父链，而 netty、brigadier、datafixerupper
-        // 这些父类只在库里。少了它们，注入会以 FRAME_HIERARCHY_UNRESOLVED 收场——那是我们的类表不全。
-        Map<String, byte[]> classTable = new LinkedHashMap<>(hostClasses);
-        for (Path library : libraries) {
-            for (Map.Entry<String, byte[]> entry : HostClassLoader.readClasses(library).entrySet()) {
-                classTable.putIfAbsent(entry.getKey(), entry.getValue());
-            }
-        }
-        // 索引与注入用同一份视野：客户端 jar + 版本 json 声明的全部库。库不进索引时，继承链会在
-        // netty / brigadier 这类父类型上断掉，注入目标被判成「继承推断不支持」——我们自己类表不全，
-        // 报出来却像模组的问题。这一行同时打出 coverage / libs / source / provenance，供归因时读。
-        List<String> indexLines = new ArrayList<>();
-        // 目标命名空间的成员投影：与 LoaderMain 走同一个构造器（不另写一份），null/intermediary 时为空、行为不变。
-        java.util.function.Consumer<String> indexLog = line -> {
-            indexLines.add(line);
-            out.accept(line);
-        };
-        dev.unimute.preflight.host.HostMemberProjection targetProjection = null;
-        if (targetNamespace != null) {
-            // 名字表的全对视图与投影同源：LoaderMain 那条路也是先建它再建投影，这里不另造一份。
-            dev.unimute.preflight.host.HostNameMappings.NamespaceViews views =
-                    dev.unimute.preflight.host.HostNameMappings.fromTinyV2AllPairs(mappings);
-            targetProjection = LoaderMain.projectionFromTiny(mappings, targetNamespace, views).orElse(null);
-            out.accept("host-index target-namespace " + targetNamespace
-                    + " namespaces=" + String.join(",", views.namespaces()));
-        }
-        JarInjectionTargetRegistry index = LoaderMain.intermediaryIndex(
-                hostJar, mappings, libraries, java.util.Optional.of(LoaderMain.LibraryManifest.of(libraries)),
-                indexLog, targetProjection);
-        // 看门狗：模组扫描（转换 + 预检装配）这一段。classCount 用制品数——这一段的工作量本来就按制品算，
-        // 而按类算的预算在这里拿不到（还没读字节）。
-        WatchdogHooks.stage("STAGE_MODS_SCAN", "jars=" + modJars.size(), modJars.size());
-        LoaderPipeline pipeline = new LoaderPipeline();
-        LoaderPipeline.Verdict verdict = pipeline.load(modJars, inventory, index);
-        // 装配返回值的**每一档都要有归宿**，写成一个穷尽的 switch：sealed 接口多出一档时这里编译不过，
-        // 而不是静默落到一条「未登记的判决形态」把整次启动打死。真实事故：iris 打出 PartiallyRefused，
-        // 那一档此前没有消费者，于是一律落成「宿主加载器建不起来」——任何走到「部分拒绝」的制品都会撞同一扇门。
-        List<LoadRefusal> partialRefusals = new ArrayList<>();
-        LoaderPipeline.Verdict.Planned planned = switch (verdict) {
-            case LoaderPipeline.Verdict.Refused refused -> {
-                // 拒绝也要落一份报表：被拒的制品不出现在 artifacts[] 里，就等于把拒绝藏起来——
-                // REFUSED 严格等于「没进运行期」，正是 L6 的 Mods 屏最该显示的一行。
-                reportSource.refused(
-                        refused.refusals(),
-                        refused.converted(),
-                        HostCodes.HOST_LOADER_UNRESOLVED,
-                        "预检拒绝但没有给出拒绝记录：一件制品都没有被交给加载器");
-                writeReport(gameArgs, reportSource.get(), Set.of(), out, LoadReportWriter.Phase.LOADED);
-                // 预检整批拒绝：一件都没放行，没有静态计划可报，所以三节里的 plugin-gated 只能是「0 条」。
-                reportAbandoned(reportSource.get(), java.util.Optional.empty(), out);
-                throw new LaunchRefused(
-                        refused.refusals().isEmpty() ? INTERNAL_DEFECT : refused.refusals().get(0).code(),
-                        refused.refusals().isEmpty() ? "预检拒绝但没有给出拒绝记录" : refused.refusals().get(0).detail(),
-                        null);
-            }
-            case LoaderPipeline.Verdict.PartiallyRefused partial -> {
-                // 既定口径：缺口与局部拒绝**默认继续加载**，被拒的那几件各自一行 REFUSED 进报表，
-                // 其余照常进运行期。组级判决不进通过率——通过率永远按制品算。
-                partialRefusals.addAll(partial.refusals());
-                out.accept("assembly partial accepted=" + partial.mods().size()
-                        + " refused=" + partial.refusals().size()
-                        + "（被拒的那几件各自一行，其余照常进运行期）");
-                yield new LoaderPipeline.Verdict.Planned(
-                        partial.modIds(), partial.plan(), partial.mods(),
-                        partial.reconciliations(), partial.classSet());
-            }
-            case LoaderPipeline.Verdict.Planned accepted -> accepted;
-        };
-        Map<String, Path> jarsByFileName = new LinkedHashMap<>();
-        for (Path modJar : modJars) {
-            jarsByFileName.put(modJar.getFileName().toString(), modJar);
-        }
-        // 裁决摘要在装配之前落盘：界面「本次启动说明」那一格读的就是这份文件，产品路径不写就等于没说话。
-        // 返回值是「哪几条把启动拦下了」——它与放弃清单进同一份事实，否则摘要会说「没放弃任何东西」而游戏没起来。
-        List<String> arbitrationBlocked =
-                writeArbitrationFile(gameArgs, List.copyOf(jarsByFileName.values()), planned.mods(), out);
-        // 资源栈的输入就位：被接受的每个制品一份（mod id + 制品名 + jar）。列表顺序即包优先级顺序（靠后者胜），
-        // 与入口点/注册用的是同一个装载序，玩家看到的顺序才不会在「谁盖住谁」与「谁先初始化」之间错位。
-        List<PackStackState.Accepted> packInputs = new ArrayList<>();
-        for (UmIr.Mod mod : planned.mods()) {
-            String fileName = mod.artifact().fileName();
-            Path jar = jarsByFileName.get(fileName);
-            if (jar != null) {
-                packInputs.add(new PackStackState.Accepted(mod.mod().id(), fileName, jar));
-            }
-        }
-        PackStackState.install(packInputs);
-        out.accept("pack-stack input accepted=" + packInputs.size()
-                + " of=" + planned.mods().size()
-                + (packInputs.size() == planned.mods().size()
-                        ? ""
-                        : "（缺 jar 路径的那几件不进资源栈，原因在装配段已逐条记）"));
-        // Access Transformer：必须在任何原版类被定义之前就位（模组假设自己的 AT **和 Forge 那批 widening**
-        // 都已生效）。Forge 那份是我们随加载器发布的数据资产，parse 从 classpath 读，不碰玩家磁盘上的上游 jar。
-        // 装配的自证（files=/classes=/rules=/sources=）由 HostClassLoader 打开时无条件打印——
-        // 曾经这一行只挂在 LoaderMain 这条入口上，而产品走 HostLauncher.launch，于是日志里连「AT 读了 0 个文件」
-        // 都看不见，与「AT 根本没被装配」长得一模一样。
-        try {
-            dev.unimute.inject.at.AccessTransformerEngine.install(mappings,
-                    List.copyOf(jarsByFileName.values()), index.hostView().internalNames(),
-                    dev.unimute.inject.at.AccessTransformerEngine.versionKey());
-        } catch (dev.unimute.inject.at.AccessTransformerConflict conflict) {
-            // 冲突类硬失败：两件制品对同一成员的 final 要求相反，没有能同时满足两边的终态。
-            // 归因随记录一起出去（MOD_CONFLICT），接缝上不重新拼理由。
-            throw new LaunchRefused(
-                    conflict.refusal().code(), conflict.refusal().detail(), conflict, FailureKind.MOD_CONFLICT);
-        }
-        // access 位白名单（Ingredient 的 FINAL、EnchantmentCategory 的 ABSTRACT）：与 AT 同一个时机。
-        ClassTransforms.install();
-        // 往原版类里补成员（Forge 补丁面）：与 AT 同一个时机——任何原版类被定义之前。装晚了就是静默少补，
-        // 模组撞 NoSuchMethodError 而报错指向它自己。
-        // 补丁面要先落成产物再装：宿主类字节交给装配点，装配点按补丁表把它补完、按内容寻址落成一份 jar、
-        // 再**从那份 jar 里读回来**给 define 用（内存里补完就丢掉的那一版没有产物可复核、也没有逐类 sha）。
-        dev.unimute.host.patch.HostPatches.install(planned.mods().size(), hostClasses);
-        // Forge 的 interface injection（给原版类补 implements IForge*）：与 AT/HostPatches 同一个时机——
-        // 任何原版类被定义之前，字节一旦 define 就定死了。**这是一个此前只挂在 LoaderMain 上的装配步骤**：
-        // 产品路径一次都不调，于是产品上 table 恒 absent、IForge* 一个都不补，模组在 cast 处链接期失败，
-        // 而日志里只有一行 table=absent。两条路现在都走 installForStartup 这一处，装不上带码拒绝、不静默。
-        try {
-            InterfaceInjection.installForStartup(java.util.Optional.empty());
-        } catch (IOException unusable) {
-            throw new LaunchRefused(HostCodes.INTERFACE_INJECTION_ABSENT, unusable.getMessage(), unusable);
-        }
-        // 身份来源自证：我们答的版本读的是哪一份契约。`absent` 也要打——那时模组问版本会在它自己那一步抛，
-        // 而日志里先有一行说明「我们连自己的身份声明都没找到」，比事后从栈里猜便宜得多。
-        out.accept(identitySelfEvidence());
-        // mod 类重映射的默认来源：宿主索引自带的别名表（mojmap → intermediary）；
-        // -Dunimute.modMappings 降级为覆盖项——玩家与启动器都不会传那个属性。
-        // 先自证「我打算读哪几张表」再装：表缺失时读者要能一眼分开「表没打进来」与「我们站错了目录」。
-        for (String line : ModByteProjection.mappingEvidence()) {
-            out.accept(line);
-        }
-        ModByteProjection.installStartupMappings(hostJar, mappings);
-        // 投影校验要用的那份索引：与下面给类型层级的**是同一份**（`index`，不另建）。
-        // 没装它时 HOST_INDEX_TARGET_ABSENT 那一档答不出来，自证行会说 absent，而不是装作「一条都没缺」。
-        ProjectedTargetCoverage.install(index.hostView());
-        out.accept(ProjectedTargetCoverage.evidence());
-        // 类型层级端口接本次启动真正在用的那份索引：{@code @Coerce} 的宽返回靠它判三态，
-        // 没有它就永远落 UNKNOWN（我方债），有它才能在确知可赋值时补 CHECKCAST。
-        // 玩家的 --strict 原样往下传：宿主不解释它，引擎按这一个布尔定结局（缺口继续记 vs 带同一个码拒绝）。
-        InjectionWiring.Applied injection = InjectionWiring.apply(
-                planned.mods(), jarsByFileName, classTable, HostTypeAssignability.of(index), strict);
-        HostClassLoader.reportNamespaceOwnership(out);
-        reportInjection(injection, classTable.size(), hostClasses.size(), libraries.size(), out);
-        // 缺类扫描自成一段、与上面四段之间留一行空行：那四段的条数被冻结用例钉着，多一行就会让
-        // 「摘要说了什么」的既有断言假红；而这一节回答的是另一个问题（装载后还有哪些类型引用解析不到）。
-        out.accept("");
-        // 扫描放到守护线程：它要过 3 万多个类的字节，挡在主路径上就是「窗口迟迟不出现」。
-        // 判据仍然是全量（CREW 24），只是它跑在主线程之外——装载结论不依赖它的结论，它出的是清单。
-        Consumer<String> scanOut = out;
-        Thread scanner = new Thread(() -> reportReferenceScan(gameArgs, classTable, planned.classSet(),
-                mappings, scanOut), "unimute-reference-scan");
-        scanner.setDaemon(true);
-        scanner.start();
-        // 缺席与内置站点各占一节，排在模组行之后：两者都不占制品的判决账。
-        // 为什么不放进 {@link #reportInjection}：那四段的条数是冻结用例钉着的（2 + ledgerLines + gaps），
-        // 多一段就会让「摘要说了什么」的既有断言假红——归到哪一栏是产品口径，不该顺手改摘要的形状。
-        for (String line : injection.absentLines()) {
-            out.accept(line);
-        }
-        for (String line : injection.builtinSites()) {
-            out.accept(line);
-        }
+        Prepared prepared = prepare(
+                gameArgs, hostJar, mappings, libraries, modJars, inventory, strict, targetNamespace, out);
+        ReportSource reportSource = prepared.reportSource();
+        IntermediaryNames names = prepared.names();
+        Map<String, byte[]> hostClasses = prepared.hostClasses();
+        Map<String, byte[]> classTable = prepared.classTable();
+        LoaderPipeline.Verdict.Planned planned = prepared.planned();
+        Map<String, Path> jarsByFileName = prepared.jarsByFileName();
+        List<String> arbitrationBlocked = prepared.arbitrationBlocked();
+        List<LoadRefusal> partialRefusals = prepared.partialRefusals();
+        InjectionWiring.Applied injection = prepared.injection();
+        List<String> indexLines = prepared.indexLines();
+        LoaderPipeline pipeline = prepared.pipeline();
 
         // 看门狗：打开客户端 jar 这一段——它是整个引导链里最可能卡住的一段（几万条类级行 + AT 解析）。
         WatchdogHooks.stage("STAGE_CLIENT_JAR",
@@ -759,7 +573,20 @@ public final class HostLauncher {
             out.accept("abandoned-unattributed " + line);
         }
         reportSource.facts(
-                planned.mods(), injection.ledger(), PendingEntrypoints::outcomesSnapshot, abandoned.reportable());
+                planned.mods(),
+                injection.ledger(),
+                PendingEntrypoints::outcomesSnapshot,
+                abandoned.reportable(),
+                pipeline.nestedOrigins());
+        // 「缺依赖怎么装」紧跟在「放弃了什么」之后：上面那一节说的是我们少了什么，这一节说的才是玩家能做什么。
+        // 清单在这里算一次、装进快照，之后每一次写报告都读同一份（{@link MissingDependencyLedger}）。
+        reportMissingDependencies(
+                dev.unimute.depend.MissingDependencyPlan.of(
+                        reportSource.refusals(),
+                        planned.mods(),
+                        dev.unimute.depend.DependencySupplyIndex.empty(),
+                        modsDirectoryOf(gameArgs)),
+                out);
         // 落地挂在这里而不是 launch 末尾：入口点刚跑完、引导已过，正是延迟项能落进原版注册表的那一格。
         java.util.concurrent.atomic.AtomicReference<RegistryBridge.Summary> registry =
                 new java.util.concurrent.atomic.AtomicReference<>(binding.survey());
@@ -840,6 +667,293 @@ public final class HostLauncher {
                 registry,
                 exited);
     }
+
+    /**
+     * 装配的前半段：**从映射到注入面**，止于 {@code reportInjection} 打完之后、建宿主加载器之前。
+     *
+     * <p>{@link #assemble} 从这里继续往下走（建加载器 → 缺类扫描 → 修模组类加载器 → 绑定 → 落报告），
+     * {@link #injectionFace} 就停在这里。分成两段的唯一理由是**注入面要能被单独量到**：
+     * 此前这一段只有「起一次游戏」一个出口，于是 45 件真实制品的注入读数只能是 {@code not_reached}；
+     * 而另写一条装配（镜像入口）就是本项目反复吃亏的形态——两边的数会分叉，分叉之后谁也说不清哪个是真的。
+     *
+     * <p>因此这里不做任何「验收专用」的裁剪：它就是启动路径那一段，返回的 {@link InjectionWiring.Applied}
+     * 与启动路径是同一个类型、同一批台账行、同一个打印函数（{@link #reportInjection}）。
+     */
+    private static Prepared prepare(
+            List<String> gameArgs,
+            Path hostJar,
+            Path mappings,
+            List<Path> libraries,
+            List<Path> modJars,
+            List<Path> inventory,
+            boolean strict,
+            String targetNamespace,
+            Consumer<String> out)
+            throws LaunchRefused, IOException {
+        // 报告来源在**装配之前**登记：任何一条拒绝路径都要能报告。放在注入与绑定之后是错的——
+        // 第二次真启动就死在「报告来源没有登记」，那条拒绝把一次走到注入的启动判成了加载器缺陷。
+        LoadReportHandle.startNewSession();
+        // 监听器失败的行跟着本次启动的输出走：派发机默认打标准输出，那是「宁可吵」，不是「接得上」。
+        EventDispatch.failureSink(out);
+        ReportSource reportSource = new ReportSource(modJars);
+        LoadReportHandle.publish(reportSource);
+        // 看门狗先起：它要的是「从这一步之后每一步都留心跳」。游戏目录只从透传参数里取，
+        // 拿不到就不起（看门狗没有目录就无处落盘，编一个默认目录等于往别人的盘上写东西）。
+        LoadReportWriter.gameDirOf(gameArgs).ifPresent(WatchdogHooks::start);
+        // 先判映射表在不在，再去读它：缺失时给出带码的拒绝，而不是让下一条语句抛裸 NPE。
+        if (mappings == null) {
+            throw new LaunchRefused(MAPPINGS_ABSENT,
+                    "本次启动没有提供映射表（mappings=null）：无法把 intermediary 名解析成官方名，"
+                            + "游戏类无法改写，于是在这里拒绝而不是带着未改写的字节继续",
+                    null);
+        }
+        IntermediaryNames names = IntermediaryNames.load(mappings, hostJar);
+        Map<String, byte[]> hostClasses;
+        try {
+            hostClasses = RemappedGameClasses.prepare(HostClassLoader.readClasses(hostJar), names, libraries)
+                    .allBytes();
+        } catch (WrittenBytecodeVerification.WrittenBytecodeInvalid invalid) {
+            // 游戏类改写出不来是我们自己写坏了字节（单类兜底已删，不再产出弱化字节）：按写回校验的码拒绝。
+            // 这个异常不许从装配里裸逃出去——接缝上的失败一律带码，码与被拒的类/条目一起给出。
+            throw new LaunchRefused(invalid.code(), invalid.detail(), invalid);
+        }
+        // 这一行现在读的是**我们自己的解析器**对同一张映射表的看法，不是重写的依据：字节由 tiny-remapper
+        // 整份重写（GameClassRemap），歧义在我们这边保留原名、在上游那边由它自己裁决。留这行是因为
+        // 它是唯一能把「映射表本身对这类成员有多个答案」与上游的安静结果对上号的证据；
+        // 双份名字一旦在运行期变成 AbstractMethodError，这里就是第一现场。
+        List<String> ambiguities = names.ambiguities();
+        out.accept("intermediary ambiguities=" + ambiguities.size());
+        for (String ambiguity : ambiguities) {
+            out.accept("intermediary ambiguous " + ambiguity);
+        }
+        // 注入的类表 = 宿主字节 + 库字节：帧计算要解析父链，而 netty、brigadier、datafixerupper
+        // 这些父类只在库里。少了它们，注入会以 FRAME_HIERARCHY_UNRESOLVED 收场——那是我们的类表不全。
+        Map<String, byte[]> classTable = new LinkedHashMap<>(hostClasses);
+        for (Path library : libraries) {
+            for (Map.Entry<String, byte[]> entry : HostClassLoader.readClasses(library).entrySet()) {
+                classTable.putIfAbsent(entry.getKey(), entry.getValue());
+            }
+        }
+        // 索引与注入用同一份视野：客户端 jar + 版本 json 声明的全部库。库不进索引时，继承链会在
+        // netty / brigadier 这类父类型上断掉，注入目标被判成「继承推断不支持」——我们自己类表不全，
+        // 报出来却像模组的问题。这一行同时打出 coverage / libs / source / provenance，供归因时读。
+        List<String> indexLines = new ArrayList<>();
+        // 目标命名空间的成员投影：与 LoaderMain 走同一个构造器（不另写一份），null/intermediary 时为空、行为不变。
+        java.util.function.Consumer<String> indexLog = line -> {
+            indexLines.add(line);
+            out.accept(line);
+        };
+        dev.unimute.preflight.host.HostMemberProjection targetProjection = null;
+        if (targetNamespace != null) {
+            // 名字表的全对视图与投影同源：LoaderMain 那条路也是先建它再建投影，这里不另造一份。
+            dev.unimute.preflight.host.HostNameMappings.NamespaceViews views =
+                    dev.unimute.preflight.host.HostNameMappings.fromTinyV2AllPairs(mappings);
+            targetProjection = LoaderMain.projectionFromTiny(mappings, targetNamespace, views).orElse(null);
+            out.accept("host-index target-namespace " + targetNamespace
+                    + " namespaces=" + String.join(",", views.namespaces()));
+        }
+        JarInjectionTargetRegistry index = LoaderMain.intermediaryIndex(
+                hostJar, mappings, libraries, java.util.Optional.of(LoaderMain.LibraryManifest.of(libraries)),
+                indexLog, targetProjection);
+        // 看门狗：模组扫描（转换 + 预检装配）这一段。classCount 用制品数——这一段的工作量本来就按制品算，
+        // 而按类算的预算在这里拿不到（还没读字节）。
+        WatchdogHooks.stage("STAGE_MODS_SCAN", "jars=" + modJars.size(), modJars.size());
+        // 快照先清空：它描述的是「这一次启动」，同一个 JVM 里跑第二次启动时不许读到上一次的清单。
+        MissingDependencyLedger.install(List.of());
+        LoaderPipeline pipeline = new LoaderPipeline();
+        LoaderPipeline.Verdict verdict = pipeline.load(modJars, inventory, index);
+        // 装配返回值的**每一档都要有归宿**，写成一个穷尽的 switch：sealed 接口多出一档时这里编译不过，
+        // 而不是静默落到一条「未登记的判决形态」把整次启动打死。真实事故：iris 打出 PartiallyRefused，
+        // 那一档此前没有消费者，于是一律落成「宿主加载器建不起来」——任何走到「部分拒绝」的制品都会撞同一扇门。
+        List<LoadRefusal> partialRefusals = new ArrayList<>();
+        LoaderPipeline.Verdict.Planned planned = switch (verdict) {
+            case LoaderPipeline.Verdict.Refused refused -> {
+                // 拒绝也要落一份报表：被拒的制品不出现在 artifacts[] 里，就等于把拒绝藏起来——
+                // REFUSED 严格等于「没进运行期」，正是 L6 的 Mods 屏最该显示的一行。
+                reportSource.refused(
+                        refused.refusals(),
+                        refused.converted(),
+                        HostCodes.HOST_LOADER_UNRESOLVED,
+                        "预检拒绝但没有给出拒绝记录：一件制品都没有被交给加载器");
+                // 整批被拒也照样给照装清单：这是缺依赖最常见的结局，玩家最需要的就是这一段。
+                reportMissingDependencies(
+                        dev.unimute.depend.MissingDependencyPlan.of(
+                                refused.refusals(),
+                                refused.converted(),
+                                dev.unimute.depend.DependencySupplyIndex.empty(),
+                                modsDirectoryOf(gameArgs)),
+                        out);
+                writeReport(gameArgs, reportSource.get(), Set.of(), out, LoadReportWriter.Phase.LOADED);
+                // 预检整批拒绝：一件都没放行，没有静态计划可报，所以三节里的 plugin-gated 只能是「0 条」。
+                reportAbandoned(reportSource.get(), java.util.Optional.empty(), out);
+                throw new LaunchRefused(
+                        refused.refusals().isEmpty() ? INTERNAL_DEFECT : refused.refusals().get(0).code(),
+                        refused.refusals().isEmpty() ? "预检拒绝但没有给出拒绝记录" : refused.refusals().get(0).detail(),
+                        null);
+            }
+            case LoaderPipeline.Verdict.PartiallyRefused partial -> {
+                // 既定口径：缺口与局部拒绝**默认继续加载**，被拒的那几件各自一行 REFUSED 进报表，
+                // 其余照常进运行期。组级判决不进通过率——通过率永远按制品算。
+                partialRefusals.addAll(partial.refusals());
+                out.accept("assembly partial accepted=" + partial.mods().size()
+                        + " refused=" + partial.refusals().size()
+                        + "（被拒的那几件各自一行，其余照常进运行期）");
+                yield new LoaderPipeline.Verdict.Planned(
+                        partial.modIds(), partial.plan(), partial.mods(),
+                        partial.reconciliations(), partial.classSet());
+            }
+            case LoaderPipeline.Verdict.Planned accepted -> accepted;
+        };
+        Map<String, Path> jarsByFileName = new LinkedHashMap<>();
+        for (Path modJar : modJars) {
+            jarsByFileName.put(modJar.getFileName().toString(), modJar);
+        }
+        // 裁决摘要在装配之前落盘：界面「本次启动说明」那一格读的就是这份文件，产品路径不写就等于没说话。
+        // 返回值是「哪几条把启动拦下了」——它与放弃清单进同一份事实，否则摘要会说「没放弃任何东西」而游戏没起来。
+        List<String> arbitrationBlocked =
+                writeArbitrationFile(gameArgs, List.copyOf(jarsByFileName.values()), planned.mods(), out);
+        // 资源栈的输入就位：被接受的每个制品一份（mod id + 制品名 + jar）。列表顺序即包优先级顺序（靠后者胜），
+        // 与入口点/注册用的是同一个装载序，玩家看到的顺序才不会在「谁盖住谁」与「谁先初始化」之间错位。
+        List<PackStackState.Accepted> packInputs = new ArrayList<>();
+        for (UmIr.Mod mod : planned.mods()) {
+            String fileName = mod.artifact().fileName();
+            Path jar = jarsByFileName.get(fileName);
+            if (jar != null) {
+                packInputs.add(new PackStackState.Accepted(mod.mod().id(), fileName, jar));
+            }
+        }
+        PackStackState.install(packInputs);
+        out.accept("pack-stack input accepted=" + packInputs.size()
+                + " of=" + planned.mods().size()
+                + (packInputs.size() == planned.mods().size()
+                        ? ""
+                        : "（缺 jar 路径的那几件不进资源栈，原因在装配段已逐条记）"));
+        // Access Transformer：必须在任何原版类被定义之前就位（模组假设自己的 AT **和 Forge 那批 widening**
+        // 都已生效）。Forge 那份是我们随加载器发布的数据资产，parse 从 classpath 读，不碰玩家磁盘上的上游 jar。
+        // 装配的自证（files=/classes=/rules=/sources=）由 HostClassLoader 打开时无条件打印——
+        // 曾经这一行只挂在 LoaderMain 这条入口上，而产品走 HostLauncher.launch，于是日志里连「AT 读了 0 个文件」
+        // 都看不见，与「AT 根本没被装配」长得一模一样。
+        try {
+            dev.unimute.inject.at.AccessTransformerEngine.install(mappings,
+                    List.copyOf(jarsByFileName.values()), index.hostView().internalNames(),
+                    dev.unimute.inject.at.AccessTransformerEngine.versionKey());
+        } catch (dev.unimute.inject.at.AccessTransformerConflict conflict) {
+            // 冲突类硬失败：两件制品对同一成员的 final 要求相反，没有能同时满足两边的终态。
+            // 归因随记录一起出去（MOD_CONFLICT），接缝上不重新拼理由。
+            throw new LaunchRefused(
+                    conflict.refusal().code(), conflict.refusal().detail(), conflict, FailureKind.MOD_CONFLICT);
+        }
+        // access 位白名单（Ingredient 的 FINAL、EnchantmentCategory 的 ABSTRACT）：与 AT 同一个时机。
+        ClassTransforms.install();
+        // 往原版类里补成员（Forge 补丁面）：与 AT 同一个时机——任何原版类被定义之前。装晚了就是静默少补，
+        // 模组撞 NoSuchMethodError 而报错指向它自己。
+        // 补丁面要先落成产物再装：宿主类字节交给装配点，装配点按补丁表把它补完、按内容寻址落成一份 jar、
+        // 再**从那份 jar 里读回来**给 define 用（内存里补完就丢掉的那一版没有产物可复核、也没有逐类 sha）。
+        dev.unimute.host.patch.HostPatches.install(planned.mods().size(), hostClasses);
+        // Forge 的 interface injection（给原版类补 implements IForge*）：与 AT/HostPatches 同一个时机——
+        // 任何原版类被定义之前，字节一旦 define 就定死了。**这是一个此前只挂在 LoaderMain 上的装配步骤**：
+        // 产品路径一次都不调，于是产品上 table 恒 absent、IForge* 一个都不补，模组在 cast 处链接期失败，
+        // 而日志里只有一行 table=absent。两条路现在都走 installForStartup 这一处，装不上带码拒绝、不静默。
+        try {
+            InterfaceInjection.installForStartup(java.util.Optional.empty());
+        } catch (IOException unusable) {
+            throw new LaunchRefused(HostCodes.INTERFACE_INJECTION_ABSENT, unusable.getMessage(), unusable);
+        }
+        // 身份来源自证：我们答的版本读的是哪一份契约。`absent` 也要打——那时模组问版本会在它自己那一步抛，
+        // 而日志里先有一行说明「我们连自己的身份声明都没找到」，比事后从栈里猜便宜得多。
+        out.accept(identitySelfEvidence());
+        // mod 类重映射的默认来源：宿主索引自带的别名表（mojmap → intermediary）；
+        // -Dunimute.modMappings 降级为覆盖项——玩家与启动器都不会传那个属性。
+        // 先自证「我打算读哪几张表」再装：表缺失时读者要能一眼分开「表没打进来」与「我们站错了目录」。
+        for (String line : ModByteProjection.mappingEvidence()) {
+            out.accept(line);
+        }
+        ModByteProjection.installStartupMappings(hostJar, mappings);
+        // 投影校验要用的那份索引：与下面给类型层级的**是同一份**（`index`，不另建）。
+        // 没装它时 HOST_INDEX_TARGET_ABSENT 那一档答不出来，自证行会说 absent，而不是装作「一条都没缺」。
+        ProjectedTargetCoverage.install(index.hostView());
+        out.accept(ProjectedTargetCoverage.evidence());
+        // 类型层级端口接本次启动真正在用的那份索引：{@code @Coerce} 的宽返回靠它判三态，
+        // 没有它就永远落 UNKNOWN（我方债），有它才能在确知可赋值时补 CHECKCAST。
+        // 玩家的 --strict 原样往下传：宿主不解释它，引擎按这一个布尔定结局（缺口继续记 vs 带同一个码拒绝）。
+        InjectionWiring.Applied injection = InjectionWiring.apply(
+                planned.mods(), jarsByFileName, classTable, HostTypeAssignability.of(index), strict);
+        HostClassLoader.reportNamespaceOwnership(out);
+        reportInjection(injection, classTable.size(), hostClasses.size(), libraries.size(), out);
+        // 缺类扫描自成一段、与上面四段之间留一行空行：那四段的条数被冻结用例钉着，多一行就会让
+        // 「摘要说了什么」的既有断言假红；而这一节回答的是另一个问题（装载后还有哪些类型引用解析不到）。
+        out.accept("");
+        // 扫描放到守护线程：它要过 3 万多个类的字节，挡在主路径上就是「窗口迟迟不出现」。
+        // 判据仍然是全量（CREW 24），只是它跑在主线程之外——装载结论不依赖它的结论，它出的是清单。
+        Consumer<String> scanOut = out;
+        Thread scanner = new Thread(() -> reportReferenceScan(gameArgs, classTable, planned.classSet(),
+                mappings, scanOut), "unimute-reference-scan");
+        scanner.setDaemon(true);
+        scanner.start();
+        // 缺席与内置站点各占一节，排在模组行之后：两者都不占制品的判决账。
+        // 为什么不放进 {@link #reportInjection}：那四段的条数是冻结用例钉着的（2 + ledgerLines + gaps），
+        // 多一段就会让「摘要说了什么」的既有断言假红——归到哪一栏是产品口径，不该顺手改摘要的形状。
+        for (String line : injection.absentLines()) {
+            out.accept(line);
+        }
+        for (String line : injection.builtinSites()) {
+            out.accept(line);
+        }
+        return new Prepared(reportSource, names, hostClasses, classTable, planned, jarsByFileName,
+                arbitrationBlocked, partialRefusals, injection, indexLines, pipeline);
+    }
+
+    /**
+     * 注入面：{@link #prepare} 跑完就返回，**不调游戏主类、也不建宿主加载器**。
+     *
+     * <p>给 {@code LoaderMain --assemble-only} 用。它与真启动读的是同一段装配：注入自证行、台账汇总、
+     * 缺席与内置站点那两节都由 {@code prepare} 里的 {@link #reportInjection} 打出来，
+     * 这里只是把结论（模组清单 + 注入台账）交回调用方，由它决定退出码。
+     *
+     * @throws LaunchRefused 装配面上的失败之一（码见本类常量）；拒绝事实在这条路上由调用方落成判决行
+     */
+    static InjectionFace injectionFace(
+            List<String> gameArgs,
+            Path hostJar,
+            Path mappings,
+            List<Path> libraries,
+            List<Path> modJars,
+            boolean strict,
+            String targetNamespace,
+            Consumer<String> out)
+            throws LaunchRefused, IOException {
+        Prepared prepared = prepare(
+                gameArgs, hostJar, mappings, libraries, modJars, modJars, strict, targetNamespace, out);
+        return new InjectionFace(prepared.planned().mods(), prepared.injection());
+    }
+
+    /**
+     * 注入面的结论：被接受的模组与那一份注入台账（{@code LoaderMain} 只读这两个）。
+     *
+     * <p>{@code injection().refusal()} 是**注入阶段自己判出的拒绝**（例如 {@code --strict} 下的落点冲突）。
+     * 启动路径今天不看它（{@code assemble} 继续往下走），命令行那条路看——两处的差别写在
+     * {@code LoaderMain --assemble-only} 那边，不在这个记录里折。
+     */
+    record InjectionFace(List<UmIr.Mod> mods, InjectionWiring.Applied injection) {
+        InjectionFace {
+            mods = List.copyOf(mods);
+            Objects.requireNonNull(injection, "injection");
+        }
+    }
+
+    /** {@link #prepare} 交出的那一组事实：{@link #assemble} 的后半段只读它，不重算。 */
+    private record Prepared(
+            ReportSource reportSource,
+            IntermediaryNames names,
+            Map<String, byte[]> hostClasses,
+            Map<String, byte[]> classTable,
+            LoaderPipeline.Verdict.Planned planned,
+            Map<String, Path> jarsByFileName,
+            List<String> arbitrationBlocked,
+            List<LoadRefusal> partialRefusals,
+            InjectionWiring.Applied injection,
+            List<String> indexLines,
+            LoaderPipeline pipeline) {}
 
     /**
      * 装配完成后交给 {@link #launch} 尾部的那组事实：**只装一次**，不重算。
@@ -1095,6 +1209,21 @@ public final class HostLauncher {
          * 「已交付」的失败被写成 {@code REFUSED}——那是本仓库明令禁止的并轨，而它的显形方式是启动直接崩。
          */
         private volatile List<LoadRefusal> deliveredFailures = List.of();
+        /**
+         * 随包依赖的来源：报表把嵌套模块折进夹带它的外层那一行时读它。
+         *
+         * <p>唯一产地是 {@link LoaderPipeline#nestedOrigins()}（判据在 {@code NestedModules}）。缺了它，
+         * 两件外层夹带同一份嵌套库时报表会给出两行同名制品、{@code LoadReport} 的不变式当场抛，
+         * 整批一件报表都没有；所以它不是可选的装饰，是装配点必须交上来的事实。
+         */
+        private volatile Map<String, LoaderPipeline.NestedOrigin> nestedOrigins = Map.of();
+        /**
+         * 装配被拒时那批记录（{@link #refused} 收下的那一批）。
+         *
+         * <p>单独存一份而不是并进 {@link #partialRefusals}：那一位的语义是「组模式里被拒的那几件」，
+         * 两批混起来，「整批拒绝」与「部分拒绝」在账上就分不出来了。这里只给照装清单读。
+         */
+        private volatile List<LoadRefusal> refusedRefusals = List.of();
 
         ReportSource(List<Path> modJars) {
             this.modJars = List.copyOf(modJars);
@@ -1107,9 +1236,24 @@ public final class HostLauncher {
          * 是两件不同的事。空集合改成一条整体状态，码由调用方给（就是它接下来要抛的那个码）。
          */
         void refused(List<LoadRefusal> refusals, List<UmIr.Mod> converted, String emptyCode, String emptyDetail) {
+            this.refusedRefusals = List.copyOf(refusals);
             this.fixed = refusals.isEmpty()
                     ? LoadReportWriter.nothingAssembled(emptyCode, emptyDetail)
                     : LoadReportWriter.refused(refusals, converted, modJars);
+        }
+
+        /**
+         * 本次启动的全部制品级拒绝记录：整批被拒 + 局部被拒 + 已交付但没生效的。
+         *
+         * <p>照装清单要读这三路的原因是同一件事可能落在任一路里：整批被拒时缺依赖在 {@code refused}，
+         * 部分被拒时在 {@code partialRefusals}，而已进运行期的那件仍可能因为绑定失败少东西。
+         * 少读一路，那一批缺件就在报告里整行消失。
+         */
+        List<LoadRefusal> refusals() {
+            List<LoadRefusal> all = new ArrayList<>(refusedRefusals);
+            all.addAll(partialRefusals);
+            all.addAll(deliveredFailures);
+            return List.copyOf(all);
         }
 
         /** 组模式里有几件被拒、其余放行：被拒的那几件在报表里各自一行，不许因为整组装上了就消失。 */
@@ -1213,15 +1357,32 @@ public final class HostLauncher {
         }
 
         /** 装配完成：把事实交进来。 */
+        /**
+         * 「本次没有任何随包依赖来源」的形态：等价于{@code nestedOrigins=空}。
+         *
+         * <p>空表不是「跳过判据」：{@link LoadReportWriter} 遇到同名行会给行名带上文件名区分
+         * （{@code id（xxx.jar）}），所以它读起来是「这两件没被认出是同一份夹带」，而不是抛异常。
+         * 产品路径只会走带来源的那个重载——这里的来源表由装配层交上来。
+         */
         void facts(
                 List<UmIr.Mod> mods,
                 List<InjectionEngine.LedgerEntry> ledger,
                 Supplier<List<PendingEntrypoints.EntrypointOutcome>> entrypoints,
                 List<HostRunner.Gap> gaps) {
+            facts(mods, ledger, entrypoints, gaps, Map.of());
+        }
+
+        void facts(
+                List<UmIr.Mod> mods,
+                List<InjectionEngine.LedgerEntry> ledger,
+                Supplier<List<PendingEntrypoints.EntrypointOutcome>> entrypoints,
+                List<HostRunner.Gap> gaps,
+                Map<String, LoaderPipeline.NestedOrigin> nestedOrigins) {
             this.mods = List.copyOf(mods);
             this.ledger = List.copyOf(ledger);
             this.entrypoints = java.util.Objects.requireNonNull(entrypoints, "entrypoints");
             this.gaps = List.copyOf(gaps);
+            this.nestedOrigins = Map.copyOf(nestedOrigins);
             this.filled = true;
         }
 
@@ -1239,7 +1400,8 @@ public final class HostLauncher {
                         "报告在装配完成前被取走：一件制品都没有被装配出来，真实原因见同一轮日志里的退出码与错误码");
             }
             try {
-                LoadReport delivered = LoadReportWriter.delivered(mods, ledger, entrypoints.get(), gaps);
+                LoadReport delivered =
+                        LoadReportWriter.delivered(mods, ledger, entrypoints.get(), gaps, nestedOrigins);
                 if (!deliveredFailures.isEmpty()) {
                     // 绑定阶段失败挂在已经进运行期的那一行上：结论仍是「进了运行期」，只是这一项没生效。
                     // 挂不上的失败照打一行——编一行制品或塞进别人的行都会让报表说出不存在的事实。
@@ -1263,7 +1425,9 @@ public final class HostLauncher {
                 return LoadReportWriter.withPartialRefusals(delivered, partialRefusals);
             } catch (RuntimeException broken) {
                 // 最后一道：连逐件兜底都失效时，报表仍要出来（每件一行自证），加载不许因此停下。
-                return LoadReportWriter.reportDefect(broken, mods);
+                // 兜底同样按「外层一行 + 随包依赖折进去」建表：按「一件模组一行」建会在这里再抛一次同名异常，
+                // 异常穿过本方法就等于整次启动以退出码 3 结束——那正好是我们要修的那种崩溃。
+                return LoadReportWriter.reportDefect(broken, mods, nestedOrigins);
             }
         }
     }
@@ -1357,8 +1521,43 @@ public final class HostLauncher {
             refuseReportWithoutGameDir(out);
             return;
         }
-        LoadReportWriter.write(report, delivered, gameDir.get(), out, phase, survey,
-                ClientDeclarationLedger.snapshot());
+        LoadReportWriter.write(
+                report, delivered, gameDir.get(), out, phase, survey,
+                ClientDeclarationLedger.snapshot(), MissingDependencyLedger.snapshot());
+    }
+
+    /**
+     * 目标目录：从透传的 {@code --gameDir} 取绝对形态；取不到就写相对形态 {@code mods/}。
+     *
+     * <p>不猜默认目录（与 {@link LoadReportWriter#gameDirOf} 同一口径）：照装条目里写一个猜出来的绝对路径，
+     * 玩家照抄就会把 jar 放进别的地方，而报告看起来一切正常。
+     */
+    private static String modsDirectoryOf(List<String> gameArgs) {
+        return LoadReportWriter.gameDirOf(gameArgs)
+                .map(directory -> directory.resolve("mods").toString())
+                .orElse(dev.unimute.depend.MissingDependencyPlan.DEFAULT_MODS_DIRECTORY);
+    }
+
+    /**
+     * 打印并装填「缺依赖照装清单」。
+     *
+     * <p>空清单时**整节不印**，但留一行台账：那一行存在的唯一目的，是让「本次确实没有缺件」与
+     * 「这一节根本没跑」在日志里分得开。没有它，两种情形在日志上都表现为「没有这一段」，
+     * 而验收脚本会把前者读成后者。
+     *
+     * <p>印的是「怎么装」，不是「建议你装什么」：前者是制品自己声明的必需依赖，后者才是我们替玩家做决定。
+     */
+    static void reportMissingDependencies(
+            List<dev.unimute.depend.MissingDependencyPlan.Need> needs, Consumer<String> out) {
+        MissingDependencyLedger.install(needs);
+        String section = dev.unimute.depend.MissingDependencyPlan.render(needs);
+        if (section.isEmpty()) {
+            out.accept("missing-dependencies none（本次没有缺少必需依赖；这一行与「这一节没跑」是两件事）");
+            return;
+        }
+        for (String line : section.split("\\R")) {
+            out.accept(line);
+        }
     }
 
     /**

@@ -12,7 +12,7 @@ python tools/classgate/make_shims.py \
   --mappings libs/maps/mojmap-intermediary-a577a487.tiny \
   --host libs/minecraft-1.20.1-intermediary.jar \
   --shims src/main/java \
-  --gaps handoffs/shim-surface-gaps.tsv \
+  --gaps libs/shim-surface/shim-surface-gaps.tsv \
   --out /tmp/gen
 # 把 /tmp/gen/net/minecraftforge 并进 src/main/java，跑 ./gradlew compileJava
 # 实测：files=320 nested=179 skipped=157 placeholders=93 → compileJava 报 100 errors / BUILD FAILED in 2m 10s

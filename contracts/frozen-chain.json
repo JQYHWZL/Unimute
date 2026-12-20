@@ -4644,5 +4644,29 @@
     "changed" : [ "build.gradle", "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" ],
     "removed" : [ ],
     "reason" : "按 7738303fb 整树重算冻结面（CLS-016 冻结门禁 / CLS-026 IR 规范与静态计划）：新增 0 项、变更 4 项、移除 0 项。变更四项：build.gradle（mixin 从 implementation 改 compileOnly——发行件不再带上游 jar，撞名 117 处归零，本轮对「唯一主导原则」的落地）、contracts/compat.json（freezeCodegen 重出后与树上那份不同，即树上那份是旧的 codegen 产物）、contracts/test-ratchet.json（本笔先按仓里生成器重算：文件 943→953、用例 3817→3860、包数 73 不变、零下降）、src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（两枚内嵌 jar 新码的登记用例）"
+  }, {
+    "seq" : 420,
+    "version" : "1.2.447",
+    "manifestSha256" : "1ac2b843910b38aabd0d71a7cfb9baf5ff095885d891b7ac0a5e03dafcc269a0",
+    "anchorSha256" : "45fda28c03450ca4fdfb43070f5573e5dd1e1c03251a95c39530fbf44388be1d",
+    "previousEntrySha256" : "52c20dfe99c967763fc16d1abcbae2e239ea6a4e6cf981c39edcbb46fc6ebbac",
+    "commit" : "7029559c7e33b4cfe271b6aa24985dc8001cf9cd",
+    "parentCommit" : "af484912680a4da81d412c44f5df5b46eb59be59",
+    "added" : [ "docs/refusal-codes.json", "records/round20/decision-2001.json" ],
+    "changed" : [ "contracts/clauses.json", "contracts/compat.json", "docs/refusal-codes.json", "records/round20/decision-2001.json", "src/main/java/dev/unimute/contract/ContractFreezer.java", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/FailureTrichotomyTest.java", "src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java" ],
+    "removed" : [ ],
+    "reason" : "入库生成物纳入冻结根 + 三处期望翻转 + ENVIRONMENT 四档（CLS-016 冻结门禁 / CLS-026 IR 规范 / CLS-001 四档）：新增 2 项、变更 6 项、移除 0 项。新增：docs/refusal-codes.json（freezeCodegen 产物、入库，正是「121 条登记被静默删掉」那笔事故的载体，此前不在清单根里）、records/round20/decision-2001.json；变更：src/main/java/dev/unimute/contract/ContractFreezer.java（ROOTS 加 docs/refusal-codes.json）、contracts/compat.json（freezeCodegen 重出后与树上那份不同）、contracts/clauses.json（CLS-001 四档）、src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（两枚 nested 新码入册）、src/test/java/dev/unimute/failure/FailureTrichotomyTest.java（四档）、src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java（四档）"
+  }, {
+    "seq" : 421,
+    "version" : "1.2.448",
+    "manifestSha256" : "19759049eb157170b051a7ab1d3ea44d3f63ddc749935605e0d6f4f59081a98d",
+    "anchorSha256" : "9ad565544ab0bd3704d1a70abaf76ed67ad5f393fdb3616d5484240a3ff4f794",
+    "previousEntrySha256" : "d3f6ba3f016d19378b2551bc6f60b2bf3384b929e6c5dece0cec771da6b8bc82",
+    "commit" : "a0fd7b7fe0730b174e8240769f11d3e324c9dd3a",
+    "parentCommit" : "a68c83d4f8c5644b7c38b50db1ba027d61306809",
+    "added" : [ "src/test/resources/plan/render-entry-list.md" ],
+    "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/resources/plan/render-entry-list.md" ],
+    "removed" : [ ],
+    "reason" : "#1263 合并后冻结账重算（CLS-016 冻结门禁）：新增 1 项、变更 1 项、移除 0 项。新增：src/test/resources/plan/render-entry-list.md（新进逐字节冻结区）；变更：contracts/compat.json（tsvColumns 的 sources 已改到 libs/refmatrix/refmatrix-report.md、sha256=5861a0ad…、version 仍 1；合并时三份冻结账取了主干那一版，清单因此落后于这棵树）"
   } ]
 }

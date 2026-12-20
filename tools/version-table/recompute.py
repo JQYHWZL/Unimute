@@ -12,7 +12,7 @@
 用法：
 
     python tools/version-table/recompute.py --versions 1.13,1.13.1 --cache E:/CapyData/work/vt-cache \
-        --jobs 4 --out handoffs/version-table-sha-audit.tsv [--dry-run]
+        --jobs 4 --out build/version-table-sha-audit.tsv [--dry-run]
 """
 
 from __future__ import annotations

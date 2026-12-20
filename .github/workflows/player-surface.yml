@@ -18,6 +18,12 @@ on:
       - 'src/test/resources/player-surface/**'
       - '.github/workflows/player-surface.yml'
 
+# 同一 ref 只留最新一发（2026-12-20，CI 提速）：它挂 PR 路径过滤 + dispatch，同一 PR 连推两次时
+# 旧那发的渲染产物已过期，取消它不影响判据（判据读的是最新那棵树）。
+concurrency:
+  group: player-surface-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   render:
     runs-on: ubuntu-latest

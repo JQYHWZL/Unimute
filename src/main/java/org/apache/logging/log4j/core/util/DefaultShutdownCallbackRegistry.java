@@ -11,7 +11,7 @@ import java.util.List;
  *
  * <pre>
  * Method org/apache/logging/log4j/core/util/DefaultShutdownCallbackRegistry.stop()V
- *   @ 语料里被真实调用（见 handoffs/UNIM-279/gap-ledger.tsv 的 log4j 段）
+ *   @ 语料里被真实调用（那一轮的逐条扫描记录不入仓）
  * </pre>
  *
  * <h2>对齐情况（{@code javap} 原文，2.19.0，我们声明的那一段）</h2>

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """从跑批产物直接算三桶件数与占比：加载器债 / 模组缺陷 / 冲突。
 
-产物 = `tools/batchload/batchload.py` 写的 `handoffs/batchload-<group>.txt`，每件一行
+产物 = `tools/batchload/batchload.py` 写的 `build/batchload/batchload-<group>.txt`，每件一行
 `artifact=<名> verdict=<PASS|PARTIAL|REFUSED|NO-VERDICT> refusal=<码|-> unmapped=<n> gaps=<n> attrib=<桶|none>`。
 `attrib=` 由产品自己算好（`dev.unimute.failure.DashboardBucket`），本命令**只计件，不重新判归属**——
 在这里按拒绝码再推一遍，就会出现「产物说模组缺陷、报表说加载器债」这种同一件两说。
 
 用法:
-  python tools/batchload/buckets.py handoffs/batchload-B.txt
-  python tools/batchload/buckets.py --json handoffs/batchload-B.txt
+  python tools/batchload/buckets.py build/batchload/batchload-B.txt
+  python tools/batchload/buckets.py --json build/batchload/batchload-B.txt
 
 三种拒绝出数而不是猜数：
   * 任何一行缺 `attrib=` → 退出码 3。缺字段记「未取到」，不许当 0（老产物就是这种形态）。
@@ -114,7 +114,7 @@ def _code_summary(codes):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="从跑批产物算三桶件数与占比（只计件，不重判归属）")
-    parser.add_argument("product", help="跑批产物路径，例如 handoffs/batchload-B.txt")
+    parser.add_argument("product", help="跑批产物路径，例如 build/batchload/batchload-B.txt")
     parser.add_argument("--json", action="store_true", help="输出 JSON（供别的报表消费）")
     args = parser.parse_args(argv)
 

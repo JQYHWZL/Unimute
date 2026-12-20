@@ -108,34 +108,67 @@ public final class LoadReportWriter {
             List<InjectionEngine.LedgerEntry> injectionLedger,
             List<PendingEntrypoints.EntrypointOutcome> entrypoints,
             List<HostRunner.Gap> gaps) {
+        return delivered(mods, injectionLedger, entrypoints, gaps, Map.of());
+    }
+
+    /**
+     * 同上，并带上**随包依赖的来源**（{@link LoaderPipeline#nestedOrigins()}）。
+     *
+     * <p><b>一行 = 一件外层制品</b>：嵌套模块是随包依赖，折进夹带它的那一行（{@link LoadReport.Kind#BUNDLED}），
+     * 它自己的注入/入口点明细也留在那一行里，只加 {@code [id@版本]} 前缀。
+     *
+     * <p>为什么必须这样：两件 jar 各夹带同一份 {@code night-config} 时，按「一件模组一行」建表会得到两行同 id
+     * 的制品，{@link LoadReport} 的不变式当场抛 {@code IllegalArgumentException}，整批 20 件一件报表都没有、
+     * 退出码 3——玩家看到「加载器崩了」。那不是模组冲突，是我们把「随包依赖」当成了「制品」。
+     * 「这两件都夹带了同一份库」这条玩家排查时最关键的信息，落在 {@code report.bundled} 与每一行的
+     * {@code 随包依赖} 明细里，而不是靠「跳过重复」把它抹掉。
+     */
+    public static LoadReport delivered(
+            List<UmIr.Mod> mods,
+            List<InjectionEngine.LedgerEntry> injectionLedger,
+            List<PendingEntrypoints.EntrypointOutcome> entrypoints,
+            List<HostRunner.Gap> gaps,
+            Map<String, LoaderPipeline.NestedOrigin> nestedOrigins) {
         Objects.requireNonNull(mods, "mods");
         Objects.requireNonNull(injectionLedger, "injectionLedger");
         Objects.requireNonNull(entrypoints, "entrypoints");
         Objects.requireNonNull(gaps, "gaps");
-        Map<String, String> artifactOfMixin = new LinkedHashMap<>();
+        Objects.requireNonNull(nestedOrigins, "nestedOrigins");
+        Fold fold = Fold.of(mods, nestedOrigins);
+        // 台账按**装载单元**归账（不是按行名）：同一行里外层与它夹带的库各有各的 mixin 配置，
+        // 按行名归账会让外层替它夹带的库把明细再记一遍。
+        Map<String, String> unitOfMixin = new LinkedHashMap<>();
         for (UmIr.Mod mod : mods) {
+            String unit = LoaderPipeline.unitKey(mod);
             for (UmIr.MixinConfig config : mod.mixins()) {
                 for (UmIr.MixinClass mixin : config.mixins()) {
-                    artifactOfMixin.put(mixin.className(), artifactNameOf(mod));
+                    unitOfMixin.put(mixin.className(), unit);
                 }
             }
         }
-        Map<String, List<InjectionEngine.LedgerEntry>> injectionByArtifact = new LinkedHashMap<>();
+        Map<String, List<InjectionEngine.LedgerEntry>> injectionByUnit = new LinkedHashMap<>();
         for (InjectionEngine.LedgerEntry entry : injectionLedger) {
-            String artifact = artifactOfMixin.get(entry.mixinClass());
-            if (artifact != null) {
-                injectionByArtifact
-                        .computeIfAbsent(artifact, unused -> new ArrayList<>())
-                        .add(entry);
+            String unit = unitOfMixin.get(entry.mixinClass());
+            if (unit != null) {
+                injectionByUnit.computeIfAbsent(unit, unused -> new ArrayList<>()).add(entry);
             }
         }
         List<LoadReport.Artifact> artifacts = new ArrayList<>();
-        for (UmIr.Mod mod : mods) {
-            String name = artifactNameOf(mod);
+        for (Fold.Group group : fold.groups()) {
+            String name = group.row();
             List<LoadReport.Detail> details = new ArrayList<>();
             try {
-                addDetailsOf(mod, name, injectionByArtifact, entrypoints, gaps, details);
-                artifacts.add(artifactOf(name, loaderOf(mod.sourceLoader()), details, identityOf(mod)));
+                addDetailsOf(group.outer(), LoaderPipeline.unitKey(group.outer()),
+                        injectionByUnit, entrypoints, gaps, details);
+                for (Fold.Carried carried : group.carried()) {
+                    List<LoadReport.Detail> inner = new ArrayList<>();
+                    addDetailsOf(carried.mod(), LoaderPipeline.unitKey(carried.mod()),
+                            injectionByUnit, entrypoints, gaps, inner);
+                    details.add(carriedDetail(carried, fold, group.carried()));
+                    details.addAll(prefixed(carried.label(), inner));
+                }
+                artifacts.add(artifactOf(name, loaderOf(group.outer().sourceLoader()), details,
+                        identityOf(group.outer())));
             } catch (RuntimeException broken) {
                 // 「描述这次加载」失败，不许等于「这次加载不发生」。
                 // 真实事故：台账里一条配置级拒绝（`targetClass` 为空）让 Detail 的不变式抛出来，
@@ -148,19 +181,24 @@ public final class LoadReportWriter {
                 details.add(reportDefect(name, broken));
                 artifacts.add(new LoadReport.Artifact(
                         name,
-                        loaderOf(mod.sourceLoader()),
+                        loaderOf(group.outer().sourceLoader()),
                         LoadReport.Verdict.PARTIALLY_EFFECTIVE,
                         List.copyOf(details)));
             }
         }
-        return new LoadReport(artifacts);
+        return new LoadReport(artifacts, java.util.Optional.empty(), fold.bundled());
     }
 
-    /** 一件制品的明细：注入台账、入口点结局、宿主缺口，三档分开落账。 */
+    /**
+     * 一件**装载单元**的明细：注入台账、入口点结局、宿主缺口，三档分开落账。
+     *
+     * @param unitKey 这个单元在注入台账里的键（{@link LoaderPipeline#unitKey}）：外层与它夹带的库各算各的，
+     *                按行名归账会让同一行里的两件单元互相把明细记一遍
+     */
     private static void addDetailsOf(
             UmIr.Mod mod,
-            String name,
-            Map<String, List<InjectionEngine.LedgerEntry>> injectionByArtifact,
+            String unitKey,
+            Map<String, List<InjectionEngine.LedgerEntry>> injectionByUnit,
             List<PendingEntrypoints.EntrypointOutcome> entrypoints,
             List<HostRunner.Gap> gaps,
             List<LoadReport.Detail> details) {
@@ -169,7 +207,7 @@ public final class LoadReportWriter {
                 declaredMixinClasses += config.mixins().size();
             }
             details.addAll(InjectionDetails.of(
-                    new InjectionEngine.Outcome(Map.of(), injectionByArtifact.getOrDefault(name, List.of())),
+                    new InjectionEngine.Outcome(Map.of(), injectionByUnit.getOrDefault(unitKey, List.of())),
                     declaredMixinClasses));
             // 入口点这一维：声明的逐个落账——执行过是正例，没声明是「不适用」（正面事实），
             // 声明了却没执行必须带码记成负例。三档分开的理由与注入那一维完全相同：
@@ -222,6 +260,195 @@ public final class LoadReportWriter {
     }
 
     /**
+     * 本次交给加载器的模组 → 「外层制品各一行 + 随包依赖折进夹带它的那一行」。
+     *
+     * <p>为什么必须折成一个结构而**不是**在若干处各写一遍「跳过重复的」：报表有三条装配路径
+     * （{@code delivered}、{@code refused}、报表自身的托底 {@code reportDefect}），任何一条按「一件模组一行」
+     * 建表都会在两件外层夹带同一份嵌套库时抛同名异常。判据只有这一份，三条路径共用。
+     *
+     * <p>「哪些模组是嵌套的、外层是谁」来自 {@link LoaderPipeline#nestedOrigins()}——判据的产地是
+     * {@code NestedModules}，这里只搬结论，不从 {@code outer!/inner} 字符串反推。
+     */
+    private record Fold(List<Group> groups, Map<String, String> rowOfUnit, List<LoadReport.Bundled> bundled) {
+
+        /**
+         * 一行：一件外层制品，连同它夹带的随包依赖。
+         *
+         * @param row     报表里这一行的名字（外层制品的 mod id；同 id 两件不同文件时带上文件名区分）
+         * @param outer   这一行对应的外层模组
+         * @param carried 折进本行的随包依赖，按容器内路径定序
+         */
+        record Group(String row, UmIr.Mod outer, List<Carried> carried) {}
+
+        /** 一件随包依赖：模组本身 + 它在容器里的位置。 */
+        record Carried(UmIr.Mod mod, LoaderPipeline.NestedOrigin origin) {
+
+            /** 明细前缀 {@code id@版本}：读者要能分清这条注入属于外层自己还是它夹带的那一份库。 */
+            String label() {
+                return mod.mod().id() + "@" + mod.mod().version();
+            }
+        }
+
+        static Fold of(List<UmIr.Mod> mods, Map<String, LoaderPipeline.NestedOrigin> origins) {
+            Map<String, UmIr.Mod> outerByFile = new LinkedHashMap<>();
+            List<UmIr.Mod> outerMods = new ArrayList<>();
+            List<Carried> carried = new ArrayList<>();
+            for (UmIr.Mod mod : mods) {
+                LoaderPipeline.NestedOrigin origin = origins.get(LoaderPipeline.unitKey(mod));
+                if (origin == null) {
+                    outerMods.add(mod);
+                    outerByFile.putIfAbsent(mod.artifact().fileName(), mod);
+                } else {
+                    carried.add(new Carried(mod, origin));
+                }
+            }
+            Map<String, Group> groups = new LinkedHashMap<>();
+            Map<String, String> rowOfUnit = new LinkedHashMap<>();
+            // 行名去重只有 {@link #uniqueName} 一份判据（裸 id 先到先得，撞名才带外层文件名、再撞才加序号）：
+            // 本类里「行名怎么取」出现第二份实现，报表与拒绝/缺口归行就会各说一套。
+            Set<String> used = new LinkedHashSet<>();
+            for (UmIr.Mod mod : outerMods) {
+                String row = uniqueName(mod, used);
+                groups.put(row, new Group(row, mod, new ArrayList<>()));
+                rowOfUnit.put(LoaderPipeline.unitKey(mod), row);
+            }
+            for (Carried item : carried) {
+                UmIr.Mod owner = outerByFile.get(item.origin().outerArtifact());
+                String ownerRow = owner == null ? null : rowOfUnit.get(LoaderPipeline.unitKey(owner));
+                if (ownerRow == null) {
+                    // 夹带它的外层这次不在装载集里（外层被拒或被并成同一句声明）：这一件此刻就是一个独立单元，
+                    // 只能自己占一行。来源仍留在台账的 nested 行里，但**不**写进 bundled——
+                    // 那里每一处来源都必须折进一件真实的外层行，编一个折进关系等于让报表说出不存在的事实。
+                    String row = uniqueName(item.mod(), used);
+                    groups.put(row, new Group(row, item.mod(), new ArrayList<>()));
+                    rowOfUnit.put(LoaderPipeline.unitKey(item.mod()), row);
+                    continue;
+                }
+                groups.get(ownerRow).carried().add(item);
+                rowOfUnit.put(LoaderPipeline.unitKey(item.mod()), ownerRow);
+            }
+            for (Group group : groups.values()) {
+                group.carried().sort(java.util.Comparator.comparing(carrier -> carrier.origin().origin()));
+            }
+            return new Fold(List.copyOf(groups.values()), Map.copyOf(rowOfUnit), bundledOf(groups.values()));
+        }
+
+        /** 按 (modId, 版本) 归组的夹带来源：同一份被两件外层带上时，两条来源都在这里。 */
+        private static List<LoadReport.Bundled> bundledOf(java.util.Collection<Group> groups) {
+            Map<String, List<LoadReport.Bundled.Carrier>> byModule = new java.util.TreeMap<>();
+            for (Group group : groups) {
+                for (Carried item : group.carried()) {
+                    String key = item.mod().mod().id() + "\u0000" + item.mod().mod().version();
+                    byModule
+                            .computeIfAbsent(key, unused -> new ArrayList<>())
+                            .add(new LoadReport.Bundled.Carrier(
+                                    item.origin().outerArtifact(), item.origin().origin(), group.row()));
+                }
+            }
+            List<LoadReport.Bundled> bundled = new ArrayList<>();
+            byModule.forEach((key, carriers) -> {
+                int split = key.indexOf('\u0000');
+                bundled.add(new LoadReport.Bundled(
+                        key.substring(0, split), key.substring(split + 1), carriers));
+            });
+            return List.copyOf(bundled);
+        }
+
+        /** 同一份（id 与版本都相同）、但不是本处的那些来源：{@code 这两件都夹带了同一份} 就靠它说出来。 */
+        List<String> samePayloadCarriers(String origin, String moduleId, String version) {
+            List<String> carriers = new ArrayList<>();
+            for (LoadReport.Bundled entry : bundled) {
+                if (!entry.moduleId().equals(moduleId) || !entry.version().equals(version)) {
+                    continue;
+                }
+                for (LoadReport.Bundled.Carrier carrier : entry.carriers()) {
+                    if (!carrier.origin().equals(origin)) {
+                        carriers.add(carrier.origin());
+                    }
+                }
+            }
+            return carriers;
+        }
+
+        /** 同一个 id 的其它来源（版本可以不同）：夹带同一个库的不同版本，是另一条要看见的事实。 */
+        List<String> sameIdCarriers(String origin, String moduleId, String version) {
+            List<String> carriers = new ArrayList<>();
+            for (LoadReport.Bundled entry : bundled) {
+                if (!entry.moduleId().equals(moduleId) || entry.version().equals(version)) {
+                    continue;
+                }
+                for (LoadReport.Bundled.Carrier carrier : entry.carriers()) {
+                    if (!carrier.origin().equals(origin)) {
+                        carriers.add(carrier.origin() + "（" + entry.version() + "）");
+                    }
+                }
+            }
+            return carriers;
+        }
+    }
+
+    /**
+     * 一条随包依赖的来源行：由本制品的哪个容器夹带、以及**还有谁夹带了同一份**。
+     *
+     * <p>这条不只是记账：玩家排查「两个模组都带了 night-config」时，缺了它就只能去翻日志。
+     * 所以正文里必须写出另一处来源，且「同一份」与「同一 id 的其它版本」分开说——
+     * 两个版本并存和两份一模一样的载荷，玩家要采取的动作完全不同。
+     */
+    private static LoadReport.Detail carriedDetail(
+            Fold.Carried carried, Fold fold, List<Fold.Carried> siblings) {
+        String moduleId = carried.mod().mod().id();
+        String version = carried.mod().mod().version();
+        String origin = carried.origin().origin();
+        List<String> same = fold.samePayloadCarriers(origin, moduleId, version);
+        List<String> otherVersions = new ArrayList<>();
+        for (String other : fold.sameIdCarriers(origin, moduleId, version)) {
+            if (!same.contains(other)) {
+                otherVersions.add(other);
+            }
+        }
+        List<String> siblingsSameId = new ArrayList<>();
+        for (Fold.Carried sibling : siblings) {
+            if (sibling != carried && sibling.mod().mod().id().equals(moduleId)) {
+                siblingsSameId.add(sibling.label());
+            }
+        }
+        StringBuilder detail = new StringBuilder("由本制品的 ").append(carried.origin().innerPath())
+                .append(" 夹带，随外层一起装载：它是随包依赖，不单独占制品行；它自己的明细以 [")
+                .append(carried.label())
+                .append("] 开头");
+        if (!same.isEmpty()) {
+            detail.append("；同一份（id 与版本都相同）还由 ").append(String.join("、", same)).append(" 夹带");
+        }
+        if (!otherVersions.isEmpty()) {
+            detail.append("；同一 id 另有 ").append(String.join("、", otherVersions)).append(" 夹带");
+        }
+        if (!siblingsSameId.isEmpty()) {
+            detail.append("；同一件制品里还夹带了同 id 的其它版本 ").append(String.join("、", siblingsSameId))
+                    .append("（运行期只能装一份，留下的那份按最浅层优先）");
+        }
+        return new LoadReport.Detail(
+                LoadReport.Kind.BUNDLED,
+                "随包依赖 " + moduleId + "@" + version,
+                LoadReport.StepStatus.CARRIED,
+                null,
+                detail.toString());
+    }
+
+    /** 给随包依赖自己的明细加 {@code [id@版本]} 前缀：同一行里两件单元的明细不能长一个样。 */
+    private static List<LoadReport.Detail> prefixed(String label, List<LoadReport.Detail> details) {
+        List<LoadReport.Detail> prefixed = new ArrayList<>();
+        for (LoadReport.Detail detail : details) {
+            prefixed.add(new LoadReport.Detail(
+                    detail.kind(),
+                    "[" + label + "] " + detail.subject(),
+                    detail.status(),
+                    detail.code(),
+                    detail.detail()));
+        }
+        return prefixed;
+    }
+
+    /**
      * 报表装配自身失败的那一行：归**加载器缺陷**，并且必须自己出现在报表与「放弃了什么」那一节里。
      *
      * <p>名字取 {@code reportDefect} 是刻意的：它是静态检查认的失败汇，所以这里既不是空 catch、
@@ -264,9 +491,20 @@ public final class LoadReportWriter {
         for (LoadReport.Artifact artifact : delivered.artifacts()) {
             loaders.put(artifact.name(), artifact.loader());
         }
+        // 身份 → 行 的索引由报表自己出（{@link LoadReport#rowsByIdentity()}）：随包依赖折进外层行之后，
+        // 一条点名嵌套模块 id 的拒绝仍要能找到夹带它的那一行。只按行名查会让这类拒绝变成「未归属」，
+        // 等于把一条真实事实丢在日志里。
+        Map<String, List<String>> rowsByIdentity = delivered.rowsByIdentity();
         List<LoadRefusal> unplaced = new ArrayList<>();
         for (LoadRefusal refusal : refusals) {
-            List<String> hits = identitiesOf(refusal).stream().filter(loaders::containsKey).toList();
+            Set<String> hits = new LinkedHashSet<>();
+            for (String identity : identitiesOf(refusal)) {
+                for (String row : rowsByIdentity.getOrDefault(identity, List.of())) {
+                    if (loaders.containsKey(row)) {
+                        hits.add(row);
+                    }
+                }
+            }
             if (hits.isEmpty()) {
                 unplaced.add(refusal);
                 continue;
@@ -304,7 +542,7 @@ public final class LoadReportWriter {
                     LoadReport.Verdict.REFUSED,
                     List.copyOf(details)));
         }
-        return new LoadReport(artifacts);
+        return new LoadReport(artifacts, java.util.Optional.empty(), delivered.bundled());
     }
 
     /**
@@ -334,26 +572,48 @@ public final class LoadReportWriter {
      * {@code delivered} 名单里），只是账算不出来。推出来的结论会是 {@code REFUSED}，而
      * {@code REFUSED} 严格等于「没进运行期」——那样写盘那一步的不变式会立刻抛，等于换个地方把启动打死。
      */
-    private static LoadReport.Artifact unassembledArtifact(UmIr.Mod mod, LoadReport.Detail defect) {
+    private static LoadReport.Artifact unassembledArtifact(
+            UmIr.Mod mod, String row, List<LoadReport.Detail> details) {
         return new LoadReport.Artifact(
-                artifactNameOf(mod),
+                row,
                 loaderOf(mod.sourceLoader()),
                 LoadReport.Verdict.PARTIALLY_EFFECTIVE,
-                List.of(defect));
+                List.copyOf(details));
     }
 
     /**
-     * 整份报表都装配不出来时的托底：**每件制品仍占一行**，各带一条报表侧自证。
+     * 整份报表都装配不出来时的托底：**每件外层制品仍占一行**，各带一条报表侧自证。
      *
      * <p>只在 {@code delivered} 的逐件兜底也失效时才会走到这里（例如报表模型构造本身拒绝）。
      * 它存在的理由只有一个：报告拼不出来是我们自己的缺陷，不该让玩家连游戏都进不去。
      */
     public static LoadReport reportDefect(RuntimeException broken, List<UmIr.Mod> mods) {
+        return reportDefect(broken, mods, Map.of());
+    }
+
+    /**
+     * 同上，带上随包依赖的来源：托底也**必须走同一套折法**。
+     *
+     * <p>托底按「一件模组一行」建表正是这条缺陷的另一半——逐件兜底失效之后，兜底自己也抛同名异常，
+     * 于是异常穿过 {@code ReportSource#get}，整次启动以退出码 3 结束。兜底的意义是「报表还能出来」，
+     * 一个必然再抛的兜底不算兜底。
+     */
+    public static LoadReport reportDefect(
+            RuntimeException broken, List<UmIr.Mod> mods, Map<String, LoaderPipeline.NestedOrigin> nestedOrigins) {
+        Objects.requireNonNull(broken, "broken");
+        Objects.requireNonNull(mods, "mods");
+        Objects.requireNonNull(nestedOrigins, "nestedOrigins");
+        Fold fold = Fold.of(mods, nestedOrigins);
         List<LoadReport.Artifact> artifacts = new ArrayList<>();
-        for (UmIr.Mod mod : mods) {
-            artifacts.add(unassembledArtifact(mod, reportDefect(artifactNameOf(mod), broken)));
+        for (Fold.Group group : fold.groups()) {
+            List<LoadReport.Detail> details = new ArrayList<>();
+            details.add(reportDefect(group.row(), broken));
+            for (Fold.Carried carried : group.carried()) {
+                details.add(carriedDetail(carried, fold, group.carried()));
+            }
+            artifacts.add(unassembledArtifact(group.outer(), group.row(), details));
         }
-        return new LoadReport(artifacts);
+        return new LoadReport(artifacts, java.util.Optional.empty(), fold.bundled());
     }
 
     /** 入口点的唯一键：{@code 类名#方法名+描述符}。两侧照这一个拼法，才不会一半带描述符、一半不带。 */
@@ -482,7 +742,9 @@ public final class LoadReportWriter {
         if (refusals.isEmpty()) {
             return new BindFailures(delivered, List.of());
         }
-        Rows rows = rowsOf(converted, modJars);
+        // 行集合以「这次到底加载了什么」为准，再补上报表自己的身份索引：一条点名随包依赖（嵌套模块 id）的
+        // 绑定失败，必须挂到夹带它的那一行上，否则它会被记成「未归属」——事实还在，但玩家在报表里看不到。
+        Rows rows = rowsOf(converted, modJars).with(delivered.rowsByIdentity());
         Map<String, List<LoadReport.Detail>> extra =
                 detailsOfRow(refusals, rows, LoadReport.Kind.GAP, LoadReport.StepStatus.GAP);
         Map<String, List<LoadReport.Detail>> detailsByName = new LinkedHashMap<>();
@@ -517,7 +779,8 @@ public final class LoadReportWriter {
                 unattached.add(refusal);
             }
         }
-        return new BindFailures(new LoadReport(merged), List.copyOf(unattached));
+        return new BindFailures(
+                new LoadReport(merged, java.util.Optional.empty(), delivered.bundled()), List.copyOf(unattached));
     }
 
     /**
@@ -534,8 +797,28 @@ public final class LoadReportWriter {
         }
     }
 
-    /** 拒绝记录的身份 → 制品行：{@link #refused} 与 {@link #bindingFailures} 共用同一套映射，不各写一份。 */
-    private record Rows(Map<String, LoadReport.Loader> loaders, Map<String, String> rowOf) {}
+    /**
+     * 拒绝记录的身份 → 制品行：{@link #refused} 与 {@link #bindingFailures} 共用同一套映射，不各写一份。
+     *
+     * <p>值是一组行名：同一个身份（尤其是一份被两件外层夹带的库）可以落到多行，只挂一行等于替另一件隐去责任。
+     */
+    private record Rows(Map<String, LoadReport.Loader> loaders, Map<String, List<String>> rowsByIdentity) {
+
+        /** 并进报表自己的身份索引（随包依赖的 mod id 与实际行名的对应只在那份报表里有）。 */
+        Rows with(Map<String, List<String>> extra) {
+            Map<String, List<String>> merged = new LinkedHashMap<>();
+            rowsByIdentity.forEach((identity, rows) -> merged.put(identity, new ArrayList<>(rows)));
+            extra.forEach((identity, rows) -> {
+                List<String> target = merged.computeIfAbsent(identity, unused -> new ArrayList<>());
+                for (String row : rows) {
+                    if (!target.contains(row)) {
+                        target.add(row);
+                    }
+                }
+            });
+            return new Rows(loaders, merged);
+        }
+    }
 
     private static Rows rowsOf(List<UmIr.Mod> converted, List<Path> modJars) {
         Map<String, UmIr.Mod> convertedByFile = new LinkedHashMap<>();
@@ -543,19 +826,35 @@ public final class LoadReportWriter {
             convertedByFile.put(mod.artifact().fileName(), mod);
         }
         Map<String, LoadReport.Loader> loaders = new LinkedHashMap<>();
-        Map<String, String> rowOf = new LinkedHashMap<>();
+        Map<String, List<String>> rowsByIdentity = new LinkedHashMap<>();
+        // 行名去重沿用 main 的 {@link #uniqueName}：裸 id 先到先得，撞名才带外层文件名、再撞才加序号。
+        Set<String> used = new LinkedHashSet<>();
         for (Path jar : modJars) {
             String fileName = jar.getFileName().toString();
             UmIr.Mod mod = convertedByFile.get(fileName);
-            String name = mod == null ? undeclaredId(fileName) : artifactNameOf(mod);
+            String name;
+            if (mod == null) {
+                name = undeclaredId(fileName);
+                used.add(name);
+            } else {
+                name = uniqueName(mod, used);
+            }
             loaders.putIfAbsent(name, mod == null ? LoadReport.Loader.UNKNOWN : loaderOf(mod.sourceLoader()));
-            rowOf.put(fileName, name);
-            rowOf.put(undeclaredId(fileName), name);
+            identity(rowsByIdentity, fileName, name);
+            identity(rowsByIdentity, undeclaredId(fileName), name);
             if (mod != null) {
-                rowOf.put(mod.mod().id(), name);
+                identity(rowsByIdentity, mod.mod().id(), name);
             }
         }
-        return new Rows(loaders, rowOf);
+        return new Rows(loaders, rowsByIdentity);
+    }
+
+    /** 一个身份落到一行；同一身份多处出现时按首次出现序累积，重复的不重记。 */
+    private static void identity(Map<String, List<String>> rowsByIdentity, String identity, String row) {
+        List<String> rows = rowsByIdentity.computeIfAbsent(identity, unused -> new ArrayList<>());
+        if (!rows.contains(row)) {
+            rows.add(row);
+        }
     }
 
     /** 每条拒绝记录按归因找到它该挂的行，并写成一条明细；状态由调用方定（拒绝那一路是 REFUSED，绑定那一路是 GAP）。 */
@@ -568,10 +867,7 @@ public final class LoadReportWriter {
         for (LoadRefusal refusal : refusals) {
             Set<String> hit = new LinkedHashSet<>();
             for (String identity : identitiesOf(refusal)) {
-                String row = rows.rowOf().get(identity);
-                if (row != null) {
-                    hit.add(row);
-                }
+                hit.addAll(rows.rowsByIdentity().getOrDefault(identity, List.of()));
             }
             for (String row : hit) {
                 detailsOfRow
@@ -657,7 +953,30 @@ public final class LoadReportWriter {
             Phase phase,
             RegistryBridge.Summary survey,
             ClientDeclarationsReport clientDeclarations) {
+        return write(report, delivered, gameDir, ledger, phase, survey, clientDeclarations, List.of());
+    }
+
+    /**
+     * 带「缺依赖照装清单」的出口：{@code missingDependencies} 一栏的唯一来源。
+     *
+     * <p>为什么这一栏由写盘处独占而不是塞进 {@link LoadReport}：{@code LoadReport} 是 L1 定的制品行形状
+     * （一件制品一行），而照装清单是**跨制品**的（一条缺失可以由多件制品声明），往里塞就得编一行制品。
+     * 本仓库既有做法（{@code clauseGaps}、{@code clientDeclarations}）就是把这类数据挂在根对象的同级键上。
+     *
+     * <p>空表照写（空数组）：**空数组 = 我们算过、确实没有缺件**；整栏缺席 = 这一节没跑。
+     * 两者在文件里必须能分开，否则「没缺件」与「没算」长得一样。
+     */
+    public static Optional<Path> write(
+            LoadReport report,
+            Set<String> delivered,
+            Path gameDir,
+            Consumer<String> ledger,
+            Phase phase,
+            RegistryBridge.Summary survey,
+            ClientDeclarationsReport clientDeclarations,
+            List<dev.unimute.depend.MissingDependencyPlan.Need> missingDependencies) {
         Objects.requireNonNull(report, "report");
+        Objects.requireNonNull(missingDependencies, "missingDependencies");
         Objects.requireNonNull(delivered, "delivered");
         Objects.requireNonNull(gameDir, "gameDir");
         Objects.requireNonNull(ledger, "ledger");
@@ -666,7 +985,7 @@ public final class LoadReportWriter {
         requireRefusedNotDelivered(report, delivered);
         Path target = gameDir.resolve(FILE_NAME);
         try {
-            writeWithPhase(report, target, phase, survey, clientDeclarations);
+            writeWithPhase(report, target, phase, survey, clientDeclarations, missingDependencies);
         } catch (IOException unwritable) {
             reportDefect(
                     HostFailure.REPORT_WRITE_FAILED,
@@ -712,7 +1031,8 @@ public final class LoadReportWriter {
             Path target,
             Phase phase,
             RegistryBridge.Summary survey,
-            ClientDeclarationsReport clientDeclarations) throws IOException {
+            ClientDeclarationsReport clientDeclarations,
+            List<dev.unimute.depend.MissingDependencyPlan.Need> missingDependencies) throws IOException {
         Path parent = target.getParent();
         if (parent != null) {
             Files.createDirectories(parent);
@@ -727,6 +1047,9 @@ public final class LoadReportWriter {
                 "clauseGaps",
                 new com.fasterxml.jackson.databind.ObjectMapper()
                         .valueToTree(dev.unimute.contract.ClauseRegistry.unavailableGaps()));
+        // 缺依赖的照装清单：空数组 = 我们算过、确实没有缺件。这一栏**永远写**，因为「没缺件」与「没算」
+        // 在文件里必须能分开——前者是结论，后者是这一节没跑。
+        root.set("missingDependencies", missingDependenciesJson(missingDependencies));
         // 同一对象的两处投影：日志那一行里的 path/landing 必须在文件里也读得到，
         // 否则「界面/文件说 X、日志说 Y」这种裂缝又回来了。
         if (survey != null) {
@@ -745,6 +1068,53 @@ public final class LoadReportWriter {
         } finally {
             Files.deleteIfExists(temporary);
         }
+    }
+
+    /**
+     * 照装清单的 JSON 形态：一条缺失一个对象，六栏齐全。
+     *
+     * <p>键名与 stdout 那一段**同一份来源**（{@link dev.unimute.depend.MissingDependencyPlan.Need}），
+     * 这里只做搬运，不重新推导任何一栏——报表两处各算一遍，迟早一处说「未收录」、一处说「modrinth」。
+     * 来源没有条目时 {@code source} 写 {@code null} 并保留 {@code sourceNote}（说明这一栏本应是什么），
+     * 不许因为「没有来源」就把整个对象省掉：那会让这条缺失在文件里消失。
+     */
+    private static com.fasterxml.jackson.databind.node.ArrayNode missingDependenciesJson(
+            List<dev.unimute.depend.MissingDependencyPlan.Need> needs) {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.node.ArrayNode rows = mapper.createArrayNode();
+        for (dev.unimute.depend.MissingDependencyPlan.Need need : needs) {
+            com.fasterxml.jackson.databind.node.ObjectNode row = rows.addObject();
+            row.put("modId", need.missingModId());
+            com.fasterxml.jackson.databind.node.ArrayNode requiredBy = row.putArray("requiredBy");
+            for (dev.unimute.depend.MissingDependencyPlan.Requirer requirer : need.requiredBy()) {
+                com.fasterxml.jackson.databind.node.ObjectNode each = requiredBy.addObject();
+                each.put("artifact", requirer.artifact());
+                each.put("modId", requirer.modId());
+                each.put("version", requirer.version());
+                each.put("kind", requirer.kind());
+                each.put("range", requirer.range().orElse(null));
+                each.put("pointer", requirer.pointer());
+            }
+            row.put("suggestedVersion", need.suggestedVersion());
+            row.put("versionBasis", need.versionBasis());
+            need.supply().ifPresentOrElse(
+                    entry -> {
+                        com.fasterxml.jackson.databind.node.ObjectNode source = row.putObject("source");
+                        source.put("kind", entry.source().label());
+                        source.put("projectId", entry.projectId());
+                        source.put("versionId", entry.versionId());
+                        source.put("version", entry.version());
+                        source.put("fileName", entry.fileName());
+                        source.put("sizeBytes", entry.sizeBytes());
+                        source.put("sha256", entry.sha256());
+                        entry.page().ifPresent(page -> source.put("page", page));
+                    },
+                    () -> row.putNull("source"));
+            row.put("sourceNote", need.supplyNote());
+            row.put("targetDirectory", need.targetDirectory());
+            row.put("installLine", need.installLine());
+        }
+        return rows;
     }
 
     /** 不变式：写了 {@code REFUSED} 的制品必须确实没被交给加载器。 */
@@ -806,6 +1176,32 @@ public final class LoadReportWriter {
     /** 制品行的名字：模组 id（schema 保证非空），不是 jar 文件名。 */
     private static String artifactNameOf(UmIr.Mod mod) {
         return mod.mod().id();
+    }
+
+    /**
+     * 一行一个名：裸 mod id 先到先得，撞名才带上外层 jar 文件名，再撞才加序号——**不许静默把两件的账并成一行**。
+     *
+     * <p><b>同一个 mod id 可以合法地出现两次</b>：两件不同的 jar 各夹带同一份嵌套模块（{@code night-config}
+     * 这类库被多件模组各带一份）时，转换会产出两个 {@code UmIr.Mod}，id 相同、{@code artifact.fileName()} 不同。
+     * 随包依赖正常由 {@code Fold} 折进外层那一行；**能走到这里撞名的**，都是没有来源可折的独立单元
+     * （夹带它的外层不在本次装载集里，或两件不同的外层文件声明了同一个 id），这时带上文件名区分，
+     * 让「两件不同的东西」在报表里是两行而不是一行。
+     *
+     * <p>此前这里直接返回裸 id，于是整批装配在 {@code LoadReport} 的「一件制品一行」不变式上抛
+     * {@code IllegalArgumentException}，托底 {@link #reportDefect} 再抛一次，20 件 Fabric 制品全部变成 `没跑起来`
+     * （CI run 50606189131，`LOAD_NOT_RUN … 同一件制品在一份报表里只能出现一次: com_electronwill_night-config_core`）。
+     */
+    static String uniqueName(UmIr.Mod mod, Set<String> used) {
+        String base = artifactNameOf(mod);
+        if (used.add(base)) {
+            return base;
+        }
+        String qualified = base + "（" + mod.artifact().fileName() + "）";
+        String name = qualified;
+        for (int n = 2; !used.add(name); n++) {
+            name = qualified + "#" + n;
+        }
+        return name;
     }
 
     /** 取不到模组 id 时的可读形态：{@code 未声明 id（<jar 文件名>）}。 */
