@@ -230,6 +230,26 @@ def command_install(args):
             libraries.append({"name": entry.get("name"), "path": relative})
             classpath.append(os.path.join(libraries_dir, relative.replace("/", os.sep)))
 
+    # `legacyClassPath` 是 Bootstraplauncher 启动时要的属性（原版库 + 客户端 jar），
+    # Forge 生成的版本 json 里**不带**它——官方启动器在命令行里补。缺了它 BootstrapLauncher 直接
+    # `NoSuchElementException: No value present`（CI 实测）。
+    vanilla_json = os.path.join(mc, "versions", "1.20.1", "1.20.1.json")
+    legacy = []
+    if os.path.isfile(vanilla_json):
+        with open(vanilla_json, encoding="utf-8") as handle:
+            vanilla_profile = json.load(handle)
+        for entry in vanilla_profile.get("libraries") or []:
+            if not host_rules_allow(entry):
+                continue
+            relative = ensure_library(entry, libraries_dir)
+            if relative:
+                legacy.append(os.path.join(libraries_dir, relative.replace("/", os.sep)))
+    client_jar = os.path.join(mc, "versions", "1.20.1", "1.20.1.jar")
+    if os.path.isfile(client_jar):
+        legacy.append(client_jar)
+    if not legacy:
+        fail("install", "原版 classpath 一条都组不出来（%s）" % vanilla_json)
+
     natives_dir = os.path.join(mc, "natives-neoforge")
     natives = extract_natives(profile.get("libraries") or [], libraries_dir, natives_dir)
 
@@ -267,6 +287,8 @@ def command_install(args):
         "classpathEntries": len(classpath),
         "libraries": libraries[:400],
         "nativesDir": natives_dir,
+        "legacyClassPath": os.pathsep.join(legacy),
+        "legacyClassPathEntries": len(legacy),
         # 原版 natives（LWJGL 的 .so）由 fetch-vanilla-profile.sh 解到 meta/natives/1.20.1，
         # NeoForge 的版本 json 里不再列它们，所以启动时要把它一起放进 java.library.path。
         "vanillaNativesDir": os.path.join(mc, "natives", "1.20.1"),
@@ -304,7 +326,9 @@ def build_argv(env, game_dir, assets, index, java=""):
             fail("placeholder", "启动参数里还剩没解析的占位符: %s" % item)
     library_path = os.pathsep.join(part for part in (env["nativesDir"], env.get("vanillaNativesDir") or "")
                                    if part and os.path.isdir(part))
-    argv = [java or "java", "-Djava.library.path=" + library_path,
+    argv = [java or "java",
+            "-Djava.library.path=" + library_path,
+            "-DlegacyClassPath=" + env["legacyClassPath"],
             "-Dmixin.debug.verbose=true"] + jvm_args + [env["mainClass"]] + game_args
     return argv
 
