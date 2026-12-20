@@ -60,6 +60,8 @@ def main(argv):
     parser.add_argument("--out")
     parser.add_argument("--json")
     parser.add_argument("--suite", default="")
+    parser.add_argument("--stripped", type=int, default=None,
+                        help="这一轮实际剔掉的 jar 件数（init script 的 SLIM_CLASSPATH removed=）")
     args = parser.parse_args(argv)
 
     with_jar = read_results(args.with_jar)
@@ -86,6 +88,7 @@ def main(argv):
 
     payload = {
         "suite": args.suite,
+        "stripped": args.stripped,
         "withJar": count(with_jar),
         "withoutJar": count(without_jar),
         "rows": rows,
@@ -95,6 +98,10 @@ def main(argv):
     lines = ["## 含 jar / 不含 jar 两组读数", ""]
     if args.suite:
         lines += ["- 跑的范围：`%s`" % args.suite, ""]
+    if args.stripped is not None:
+        note = ("（0 件 = 这次「不含 jar 的读数」与含 jar 那次是**同一个 classpath**，两组相同不构成结论）"
+                if args.stripped == 0 else "")
+        lines += ["- 本轮剔除件数：**%d**%s" % (args.stripped, note), ""]
     lines += [
         "| 口径 | 含 jar | 不含 jar |",
         "| --- | --- | --- |",

@@ -85,17 +85,24 @@ jobs:
         id: without_jar
         env:
           SLIM_CLASSPATH_STRIP: ${{ inputs.strip || 'mixinextras' }}
-          SLIM_CLASSPATH_STRICT: ${{ inputs.strict == false && '0' || '1' }}
+          # dispatch 默认 strict=1（「说好要剔的那个 jar 必须在」）；PR 上默认 0——这条跑法不是
+          # required check，红着当噪声没意义，但「剔除 0 件」必须写进表里（那时两组读数是同一个 classpath）。
+          SLIM_CLASSPATH_STRICT: ${{ (inputs.strict == null || inputs.strict == true) && (github.event_name != 'pull_request' && '1' || '0') || '0' }}
         run: |
           set -uo pipefail
+          set -o pipefail
           bash scripts/gradle-with-retry.sh --max-workers=2 \
             -I scripts/guards/slim-classpath.init.gradle \
-            test --tests '${{ inputs.suite || 'dev.unimute.inject.extras.*' }}'
-          status=$?
+            test --tests '${{ inputs.suite || 'dev.unimute.inject.extras.*' }}' 2>&1 \
+            | tee /tmp/slim-classpath.log
+          status=${PIPESTATUS[0]}
           echo "WITHOUT_JAR_EXIT=$status" | tee -a "$GITHUB_ENV"
           rm -rf build/test-results-without
           if [ -d build/test-results/test ]; then cp -r build/test-results/test build/test-results-without; fi
           echo "WITHOUT_JAR_RESULTS=$(find build/test-results-without -name 'TEST-*.xml' 2>/dev/null | wc -l)" | tee -a "$GITHUB_ENV"
+          # 「剔了 0 件」与「剔了 3 件」是两条不同结论，必须进表（0 件那次两组读数是同一个 classpath）。
+          stripped=$(grep -o 'removed=[0-9]*' /tmp/slim-classpath.log | head -1 | cut -d= -f2)
+          echo "SLIM_STRIPPED=${stripped:-0}" | tee -a "$GITHUB_ENV"
           exit 0
 
       # 两组读数缺一边就**失败**（退出码 3），不静默跳过：没跑起来 ≠ 全绿。
@@ -108,6 +115,7 @@ jobs:
             --with build/test-results-with \
             --without build/test-results-without \
             --suite '${{ inputs.suite || 'dev.unimute.inject.extras.*' }}' \
+            --stripped "${SLIM_STRIPPED:-0}" \
             --out reports/slim-classpath.md --json reports/slim-classpath.json \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
