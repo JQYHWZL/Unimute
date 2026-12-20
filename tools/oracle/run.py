@@ -69,7 +69,8 @@ RE_CRASH_REPORT = re.compile(r"---- Minecraft Crash Report ----")
 # 环境侧失败：这些形态说明**我们的 harness** 没搭好，或者这条路子在无窗口 runner 上根本起不来。
 ENV_PATTERNS = (
     ("unmet-dependency", re.compile(
-        r"requires .* which is missing|Mod resolution failed|Incompatible mod set|"
+        r"requires .* which is missing|Missing or unsupported mandatory dependencies|"
+        r"Mod resolution failed|Incompatible mod set|"
         r"Incompatible mods found|Some of your mods are incompatible|HARD_DEP|"
         r"Mod resolution encountered|requires any version|requires version")),
     ("renderer", re.compile(
@@ -86,6 +87,11 @@ ENV_PATTERNS = (
 
 # 制品自带的「装载器守卫」：它自己发现自己装错了 loader 就主动抛。这一类既不是「上游跑通」，
 # 也不是「上游也失败」——是这件制品根本不适用 Fabric 这条路（本机 sweep 里 journeymap 就是这样）。
+# FML 的「缺强制依赖」形态：客户端可能照样进主菜单（它把模组标成 broken 但不中止），
+# 所以这条判定必须排在「进主菜单 ⇒ RUNS」**之前**，否则会把一个被装载器拒装的件记成上游跑通。
+RE_FML_MISSING_DEP = re.compile(r"Missing or unsupported mandatory dependencies")
+RE_FML_DEP_ENTRY = re.compile(r"Mod ID: '([^']+)', Requested by: '([^']+)'")
+
 WRONG_LOADER = re.compile(
     r"USER ERROR|User Attempting to load|wrong loader|wrongloader|not a fabric mod|"
     r"Please Download the (?:Fabric|Forge) version", re.I)
@@ -193,10 +199,14 @@ def describe_jar(path):
                         info["declaredDependencies"] = {str(key): str(value) for key, value in depends.items()}
                 except ValueError:
                     info["modId"] = ""
-            elif "META-INF/neoforge.mods.toml" in names:
-                info["loaderFormat"] = "neoforge"
-            elif "META-INF/mods.toml" in names:
-                info["loaderFormat"] = "forge"
+            elif "META-INF/neoforge.mods.toml" in names or "META-INF/mods.toml" in names:
+                info["loaderFormat"] = ("neoforge" if "META-INF/neoforge.mods.toml" in names else "forge")
+                # Forge 家族把依赖写在 mods.toml 的 `[[dependencies.<owner>]]` 里，和 Fabric 的
+                # `fabric.mod.json:depends` 是两套写法；不读这一套的话，依赖就在清单里也会被判缺。
+                mod_id, version, wanted = dep_pool.toml_identity(path)
+                info["modId"] = mod_id or ""
+                info["modVersion"] = version or ""
+                info["declaredDependencies"] = wanted
             counts = {}
             for name in names:
                 if not name.endswith(".class") or "$" in name:
@@ -512,6 +522,13 @@ def classify(text, observation, info, artifact_name="", loader="fabric"):
         return ("UPSTREAM_ENV_INCOMPLETE",
                 "artifact not in loader's mod list (declared=<%s>)" % ",".join(declared_ids[:6]),
                 "artifact-not-installed")
+    if RE_FML_MISSING_DEP.search(text):
+        missing = [(dep, owner) for dep, owner in RE_FML_DEP_ENTRY.findall(text)]
+        ours = [dep for dep, owner in missing if info.get("modId") and owner == info["modId"]]
+        if ours:
+            return ("UPSTREAM_ENV_INCOMPLETE",
+                    "loader refused the artifact for unmet dependencies: " + ",".join(ours),
+                    "env-unmet-dependency")
     if observation["atlasMax"] >= 12 and not observation["crashed"]:
         return "RUNS", "", "main-menu-and-no-crash"
     for name, pattern in ENV_PATTERNS:
@@ -631,7 +648,7 @@ def run_one(args):
     # 依赖池：loader 在装载阶段就会因缺依赖拒装，而那是 harness 没搭全，不是制品缺陷。
     resolved_deps, unresolved_deps = dep_pool.resolve_dependencies(
         plan.get("manifest"), info.get("declaredDependencies"),
-        os.path.join(work, "deps"), os.path.join(work, "deps-index.json"))
+        os.path.join(work, "deps"), os.path.join(work, "deps-index.json"), args.loader)
     if resolved_deps:
         print("ORACLE_DEPS resolved=%s unresolved=%s"
               % (",".join(entry["modId"] for entry in resolved_deps),
