@@ -361,8 +361,19 @@ grep -rn 'InputSorting\|inputSort' src/main/java | grep -v UnimuteEntry   # 期�
 
 **定长签名**：上游 `Logger` 的 `p0`…`p9` 十个重载在
 `src/main/java/org/apache/logging/log4j/Logger.java`（类注释与「定长形参族」那一段写了为什么 `varargs` 不能顶：
-`invokeinterface log(Level,String,Object,Object)` 是定长那条，少一条就是运行期 `NoSuchMethodError`）。同一文件里
-「明确不声明」的那一族（`log(Level,String,Object…)` 的定长重载）也是判据的一部分：声明了会静默改掉定长族的绑定。
+`invokeinterface log(Level,String,Object,Object)` 是定长那条，少一条就是运行期 `NoSuchMethodError`）。
+
+这一族的闸门（本机可跑，**`ci.yml` 里还没有它这一步**）：
+
+```bash
+python tools/lint/varargs-signature-debt.py --repo=. --corpus-refs=<语料引用面 json> --prove
+# varargs-signature-debt: baseline=shim-upstream-surface-fe28d5b9.tsv.gz
+#   classes=3471 members=19973 debt=0 corpus-referenced=0
+# PROVE ok: the checker reports exactly the injected row
+```
+
+退出码 `0` 干净 / `1` 有缺口 / `2` 输入有问题（先跑 `compileJava`）。逐族现状、62 条剩余成员与 11 条
+`log4j-core` 引用的归属见 `docs/log4j-shim-surface.md`。
 
 **52 条修饰符**：判据是 CI 的 `Modifier parity` 步骤，不是任何一份清单。今天的原样末行
 （run `50675480654` / head `e238db745`，step 10，2026-12-20T20:34Z）：
@@ -407,7 +418,7 @@ PY
 | --- | --- |
 | 访问放宽 `declared=1858 applied=0` | **按 sha 记录，本机不可重算**：run `50606189131` / head `e39b6aa1a`（2026-12-20）整批装配的汇总行，原始日志归档在 `~/.capy/artifacts/captain-p1knad/logs/UNIM-286/`。它只在整批（一次装配 45 件）时打印，本机跑不了 gradle 也没有可跑的 loader 发行件；单件装载面打出来的永远是 `declared=0`（单件不带别的制品的放宽声明），**不能拿它冒充这一行**。要今天这一行，须派发一发 `load-side acceptance` 并取批面的汇总行 |
 | 零缺口制品 0 件 | §三之二的 `LOAD_OK=0`（同一发里 `total=45` 的四个数相加等于 45，可直接核） |
-| log4j 缺 322 个成员 / 172 个整类 | **按 sha 记录，本机未重跑**：2026-12-21 对 `log4j-api-2.19.0.jar` 逐类比对（上游 187 个类、随包 43 个），对照工作树 `e238db745`。两份原始清单归档在 `~/.capy/work/l5-log4j/`（`upstream.txt` 是上游成员面、`pairs.txt` 是逐条缺成员）。重跑条件：拿同一版 `log4j-api-2.19.0.jar`（Mojang 1.20.1 库清单里的那一份）逐类 `javap` 出成员面，与 `src/main/java/org/apache/logging/log4j/**` 逐成员比名 + 描述符；本机没有成文的脚本，所以这里记「按 sha 记录」而不是「可重跑」 |
+| log4j 还剩 62 条成员 / 语料 11 条引用 | **可重跑**：数字出在仓内 `docs/log4j-shim-surface.md` §1 与 §5（上游 `log4j-api-2.19.0.jar` 189 类、`Logger` 383 成员；双方都声明了的 31 个类里缺 62 条；语料 93 条 distinct 引用满足 82、剩 11 条全在 `log4j-core`）。上游成员面与语料引用面的取法在那一份的 §6；扫描脚本与中间产物是证据、未入仓，放在 `~/.capy/work/p1knad/log4j-scan/`。`Logger` 的 383/383 是把这一批补齐的提交 `7a0ffa32b`（2026-12-21 05:12）|
 | 分拣行没进 `unimute-report.json` | §九 最后那条 `grep` |
 
 ## 不在本文档里的数

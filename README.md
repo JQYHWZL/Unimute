@@ -171,7 +171,17 @@ OK: compared=5550 mismatches=0 missing=0 excess=0 excepted=11 excess-registered=
 
 `excepted=11` 是产品会印给玩家的例外（如 `FORGE_PATCH_MEMBER_ABSENT`），`excess-registered=36` 是既有的可见性/`final` 具名通道。**52 条修饰符差异今天一条都不在两张例外表里**：52 = 本批 28 条 + 前几批 27 条（旧清单里有 3 个坐标重复登记，所以「凑够 52」这种数法永远对不上，**一律以闸门为准**），逐条改法记在 [`docs/shim-modifier-excess.md`](docs/shim-modifier-excess.md)。
 
-**定长签名不能拿 `varargs` 顶。** 模组字节码里 `logger.log(Level.WARN, "…", a, b)` 编译出来是 `invokeinterface log(Level,String,Object,Object)`——**定长那条**，不是 `Object...` 那条。少一条就是运行期的 `NoSuchMethodError`，而那句报错读起来像模组写错了。所以 `org/apache/logging/log4j/Logger` 按上游 2.19.0 补了 `p0`…`p9` 十个定长重载（`src/main/java/org/apache/logging/log4j/Logger.java`），语义与 varargs 族落到同一个写出点。同一文件里也写明**明确不声明**的那一族（`log(Level,String,Object…)` 的定长重载）：声明了会静默改掉本接口里所有定长族的绑定，那比缺一条更糟；它按缺口登记，不假装有。
+**定长签名不能拿 `varargs` 顶，这一件事有闸门。** 模组字节码里 `logger.log(Level.WARN, "…", a, b)` 编译出来是 `invokeinterface log(Level,String,Object,Object)`——**定长那条**，不是 `Object...` 那条。少一条就是运行期的 `NoSuchMethodError`，而那句报错读起来像模组写错了。所以 `org/apache/logging/log4j/Logger` 按上游 2.19.0 补了 `p0`…`p9` 十个定长重载（`src/main/java/org/apache/logging/log4j/Logger.java`），语义与 varargs 族落到同一个写出点。同一文件里也写明**明确不声明**的那一族（`log(Level,String,Object…)` 的定长重载）：声明了会静默改掉本接口里所有定长族的绑定，那比缺一条更糟；它按缺口登记，不假装有。
+
+闸门是 `tools/lint/varargs-signature-debt.py`：拿上游基线（`libs/shim-upstream-surface-*.tsv.gz`，带 sha256 provenance）、**编译后的** `build/classes/java/main`（描述符是字节真值，不从源码猜）与源码三方比，两个方向都查——上游定长而我们只有可变参、上游可变参而我们只有定长，都会让预编译制品在链接期撞 `NoSuchMethodError`。`--prove` 会注入一条合成缺口并要求脚本恰好报出那一条：「闸门能失败」是这条闸门自己的用例。这道闸门今天只在本机跑（`ci.yml` 里还没有它这一步），按 2026-12-21 记录的原文：
+
+```
+varargs-signature-debt: baseline=shim-upstream-surface-fe28d5b9.tsv.gz
+  classes=3471 members=19973 debt=0 corpus-referenced=0
+PROVE ok: the checker reports exactly the injected row
+```
+
+**这一族的债是 0，不等于垫片面补齐了**：同一份清单里还有「成员整个没声明」的那一族，见下面「垫片覆盖范围」与「今天的债」。`org/apache/logging/log4j/**` 的逐条现状与剩余缺口写在 [`docs/log4j-shim-surface.md`](docs/log4j-shim-surface.md)。
 
 为什么语料引用次数不用来裁剪公开面：手上只有这几组测试模组，真玩家会装没见过的模组，少一个成员就是别人机器上的 `NoSuchMethodError`；多一个没人调的方法不收费。
 
@@ -193,7 +203,7 @@ OK: compared=5550 mismatches=0 missing=0 excess=0 excepted=11 excess-registered=
 | --- | --- | --- |
 | **访问放宽一条都没落到字节上** | `access-widener stage=… declared=1858 applied=0`——1858 条声明装进来了，改到字节上的 0 条 | 按 sha 记录：run `50606189131` / head `e39b6aa1a`，2026-12-20 整批装配的汇总行（取法见 [`docs/current-state-sources.md`](docs/current-state-sources.md) §十二）。**今日主干上没有新读数**：这一行只在整批装配时打印，本机跑不了，装载面作业今天没派发 |
 | **零缺口的制品 0 件** | 装载面 `LOAD_OK=0`（45 件里 0 件零缺口） | run `50669174444` / head `bb8b6813c`，作业 `load-side acceptance` 原样行，2026-12-21 |
-| **log4j 垫片面缺一大块** | 缺 **322 个成员**（其中 246 条是 `Logger` 的 `debug/info/warn/error/trace/fatal` 重载族）、缺 **172 个整类**（`log4j-api` 2.19.0 共 187 个类，随包 43 个） | 按 sha 记录：2026-12-21 的一次逐类扫面，基线 `log4j-api-2.19.0.jar`，对照工作树 `e238db745`；两份原始清单的归档位置与重跑条件见 §十二（本机没有能重跑它的脚本，未重跑） |
+| **log4j 垫片面还剩一块** | `Logger` 已 383/383 一条不缺；**双方都声明了的 31 个类里仍缺 62 条成员**（`LogManager` 17、`ParameterizedMessage` 14、`LoggerContext` 13、`SimpleMessage` 6 …）；语料 93 条 distinct 引用满足 82，**剩 11 条全在 `log4j-core`**——那 11 条不是签名债，是 appender/配置子系统的能力债 | [`docs/log4j-shim-surface.md`](docs/log4j-shim-surface.md) §1、§5（2026-12-21，基线 `log4j-api-2.19.0.jar`，上游 189 类 / 383 成员） |
 | **`mods/` 分拣行还没进 `unimute-report.json`** | 分拣行只到标准输出，报表与模组列表界面读不到 | `grep -rn "InputSorting" src/main/java` 只有 `boot/UnimuteEntry.java` 一处消费者 |
 
 **据此能做什么**：作者判断「我这件模组掉的东西该找谁」——上面四条都是加载器自己的债，不是模组写错；尤其当一件真实模组掉东西时，默认归加载器（访问放宽或客户端渲染组），不归模组。
@@ -206,7 +216,7 @@ OK: compared=5550 mismatches=0 missing=0 excess=0 excepted=11 excess-registered=
 | --- | --- | --- |
 | 成员级棘轮（垫片公开面 vs 上游公开面） | `missing.total=1503` / `missing.open=917` / `extra.total=290` / `extra.open=75` | `libs/shim-surface/shim-surface-fill-baseline.txt`，随提交 `61861fb5b`（2026-12-21）按实测下调 |
 | 类级（按上游 API 范围逐类核） | 上游 4615 个类，有 1098 个，缺 3517 | `handoffs/UNIM-211/class-support-all.tsv`（审计交接表，未入库） |
-| log4j 一族单独看 | 缺 322 个成员、172 个整类 | 见上表 |
+| log4j 一族单独看 | `Logger` 383/383；共有类里缺 62 条成员；语料剩 11 条引用在 `log4j-core` | [`docs/log4j-shim-surface.md`](docs/log4j-shim-surface.md) |
 
 运行期摘要能报 `shim.face.classes=… state=present` 与 `shim.coverage covered=P/T`（点名缺哪个成员），但覆盖面本身是这个小头。
 
@@ -443,6 +453,7 @@ java -Dunimute.mappings=<官方→intermediary 的 Tiny v2 映射文件> \
 - [`docs/current-state-sources.md`](docs/current-state-sources.md) —— 本文每个数字的取法：哪条命令、读哪个文件、哪棵树的 sha。
 - [`docs/known-gaps.md`](docs/known-gaps.md) —— 还没实现的功能按码分类的清单与消解条件。
 - [`docs/shim-modifier-excess.md`](docs/shim-modifier-excess.md) —— 52 条修饰符差异每一条怎么改成上游形态，以及闸门原文。
+- [`docs/log4j-shim-surface.md`](docs/log4j-shim-surface.md) —— log4j 垫片面逐族现状、`varargs` 冒充定长的闸门与读数、剩余 62 条成员与 11 条 `log4j-core` 引用的归属。
 - [`docs/ir-spec-v1.md`](docs/ir-spec-v1.md) —— UMIR 的形状。
 - [`docs/host-index.md`](docs/host-index.md)、[`docs/preflight-resolution.md`](docs/preflight-resolution.md) —— 宿主索引与注入目标解析的判据。
 - [`docs/real-mod-corpus.md`](docs/real-mod-corpus.md)、[`docs/robustness-scenarios.md`](docs/robustness-scenarios.md) —— 45 个测试模组与 45 个意外场景各自的口径。
