@@ -64,12 +64,9 @@ final class ClassTransforms {
      * 还是我们某个补丁的实现写错了？摘位是最贵的修法，它改的是原版语义。
      */
     private static final List<Rule> RULES = List.of(
-            new Rule("net/minecraft/class_1856", Opcodes.ACC_FINAL, "ACC_FINAL",
-                    "原版 Ingredient 是 ACC_FINAL，Forge 的 AbstractIngredient extends Ingredient"
-                            + "（ForgeJavaDocs 1.20.1 Ingredient 页的 Direct Known Subclasses 就是它）；"
-                            + "不摘 final 的话 AbstractIngredient 在链接期 NoClassDefFoundError，"
-                            + "而报错指向模组。只摘类级 final，private 构造与包内可见的嵌套类型不开洞",
-                    "CLS-003"),
+            // class_1856（Ingredient）**不在这张表里**：它的 final 与 protected 构造器属于「上游补丁」，
+            // 已迁到按需层（host/patch/UpstreamPatchTable 的 UPA-1af479b9 / UPA-b49c62b8）。
+            // 恒开地摘一位原版 access 正是「没装相关模组也改原版字节」那个行为，这里删掉是为了让零模组对照成立。
             new Rule("net/minecraft/class_1886", Opcodes.ACC_ABSTRACT, "ACC_ABSTRACT",
                     "原版 EnchantmentCategory 是 ACC_ABSTRACT 的枚举（14 个常量各带 body）；"
                             + "Forge 补的 create(String, Predicate) 要 new 一个新实例（见 host/patch/"

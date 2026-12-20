@@ -47,8 +47,8 @@ upstream-patches → widening(AT∪AW) → class-transforms → static-members �
 
 | 序 | 现在在哪 | 迁进本层后需求判据 | 前提 / 代价 |
 | --- | --- | --- | --- |
-| 1 | `host/ClassTransforms` 的类级白名单（`class_1856` 的 `final`、`class_1886` 的 `abstract`） | 模组类 `super_class`/`interfaces` 指向它；或成员引用指向它 | **会翻两条既有断言**：`ClassTransformsTest`（断言白名单恒生效）与 `ViewPatchesParityTest`（断言零需求下 `Ingredient` 也不再 final）。要动先由主导者裁定 |
-| 2 | AT 资产里「上游比我们多出来的那 59 行」（`docs/upstream-patches.md` 的 `UPA` 段可逐条比对） | 制品引用该目标类 + 成员 | 需要在 `AccessTransformers.parse` 上加一条「按规则过滤」的入口（现在调用方无法过滤）；本轮未做 |
+| 1 | `host/ClassTransforms` 的类级白名单里 `class_1856` 那一行 | 模组类 `super_class`/`interfaces` 指向它；或成员引用指向它 | **已迁（2026-12-20）**：白名单只剩 `class_1886`；`ClassTransformsTest` 与 `ViewPatchesParityTest` 两条既有断言按新语义翻正，注释里写明旧断言为何过期 |
+| 2 | AT 资产里「上游比我们多出来的 61 行」（含 Ingredient 那两行） | 制品引用该目标类（类级行）或 `类#成员`（成员级行） | **已迁（2026-12-20）**：`forge-47.4.28.cfg` 删掉 Ingredient 两行（457→455），差集由 `tools/upstream-patches/derive_at_extra.py` 生成 `upstream-only-47.4.28.cfg`（61 条），应用器 `host/UpstreamWidening` 走 `AccessTransformers` 的**按规则过滤**入口 |
 | 3 | `host/patch/StaticMemberPatch` + `ForgePatchMembers`（donor 补成员） | 制品引用该成员 | 机制已就绪：只需把「有模组就装全部行」换成「按 id 需求装」，donor 仍负责取字节 |
 | 4 | `host/InterfaceInjection`（给原版类补 `implements IForge*`） | 制品 `checkcast`/`instanceof`/`invokeinterface` 到该接口 | 会改类型层级，最后做；改错的表现是运行期 `ClassCastException` |
 
@@ -65,7 +65,7 @@ upstream-patches → widening(AT∪AW) → class-transforms → static-members �
 | 两条需求相反 ⇒ 带码拒绝 | `ACCESS_TRANSFORMER_FINAL_CONFLICT`，点名「哪条补丁要摘 final」与「哪件制品的 AT 要保住 final」 |
 | 没写的补丁不许存在 | 每条已实现条目与它的配套条目，`id` 都必须在 `rules/upstream-patches.tsv` 里查得到 |
 
-## 本轮实测
+## 实测
 
 真实宿主字节（`libs/minecraft-1.20.1-intermediary.jar`）+ 用例现场用 ASM 造的制品：
 
@@ -75,15 +75,25 @@ POS ingredient final-before=true final-after=false ctor-before=private ctor-afte
 POS registry changed=true getKnownRegistries=true markKnown=true ctors-hooked=2
 CONFLICT code=ACCESS_TRANSFORMER_FINAL_CONFLICT（点名补丁 id 与制品名）
 NESTED nested-demand-visible=true sites=4
-RESULT passed=6 failed=0
+RESULT passed=6 failed=0（UpstreamPatchLayerTest）
+RESULT passed=6 failed=0（ClassTransformsTest）
+RESULT passed=5 failed=0（ViewPatchesParityTest，含零需求反例 withoutDemandIngredientKeepsFinalInBothViews）
+```
+
+按需 AT（61 条）的逐类读数，41 个目标类逐个取 sha256 比：
+
+```
+EXTRAS rules=61 owners=41 mapped-targets=41
+ZERO-DEMAND same=41 changed=0      ← 零模组：装配前后宿主字节逐类 sha256 相同
+ONE-DEMAND  applied=1 unchanged=40 ← 只引用 CriteriaTriggers.m_10595_：只有 class_174 变，其余 40 个逐字节不变
 ```
 
 ## 已知边界
 
-- **`Ingredient` 那两项今天还有一条恒开的路**：随加载器发布的 AT 资产（`forge-47.4.28.cfg:289-290`）与
-  `ClassTransforms` 白名单。它们在零模组时也会改字节。本轮**没有**把它们删掉去换「按需」——那属于上面迁移表第 1 条，
-  会翻两条既有断言，需要裁定。所以本轮产品里的读数是 `UPSTREAM_PATCH satisfied`（要的形状已经在字节里），
-  `applied` 则出现在用例与「AT 没覆盖到」的那一侧。
+- **`Ingredient` 的恒开入口已删除**（AT 资产两行 + `ClassTransforms` 白名单那一行），现在它只由本层按需应用；
+  产品日志里 `UPSTREAM_PATCH applied id=UPA-1af479b9` 出现在真有制品要继承它时，零需求时该类的字节与游戏 jar 相同。
+- 恒开那份 `forge-47.4.28.cfg`（455 条）仍然恒开：它是「我们答的这个 Forge 版本」的 API 面，不属于「上游多出来的补丁」。
+  这两类必须分开——把它们并成一个数，会让「没装相关模组也改原版字节」重新混进来。
 - 目录里 `behavior` 那 1919 条（改既有成员体内的行为）**不进本层**：它们改的是上游自己的调用链，
   我们的宿主按原版行为跑。列出来是为了让「上游改过这里」可查。
 - 需求扫描读的是常量池引用；**反射调用的目标读不到**（`Class.forName("…")` + `getMethod("getKnownRegistries")`）。

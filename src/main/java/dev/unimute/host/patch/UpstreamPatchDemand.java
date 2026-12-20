@@ -73,16 +73,28 @@ public final class UpstreamPatchDemand {
     /** 一条拒绝：冲突在装配期就判死，不进字节。 */
     public record Refusal(String code, String detail) {}
 
-    /** 本次的需求计划。 */
-    public record Plan(List<Site> sites, List<Refusal> refusals) {
+    /**
+     * 本次的需求计划。
+     *
+     * <p>{@code referencedClasses} / {@code referencedMembers} 是**按需 AT 的判据**：上游比我们多的那几条
+     * 放宽行按「有制品引用了这个类 / 这个 类#成员」决定要不要应用。它们与 {@code sites} 分开是因为粒度不同：
+     * 一条 site 是我们实现的一条补丁，而一条放宽行只需要知道「有没有人引用到它」。
+     */
+    public record Plan(
+            List<Site> sites,
+            List<Refusal> refusals,
+            Set<String> referencedClasses,
+            Set<String> referencedMembers) {
 
         public Plan {
             sites = List.copyOf(sites);
             refusals = List.copyOf(refusals);
+            referencedClasses = Set.copyOf(referencedClasses);
+            referencedMembers = Set.copyOf(referencedMembers);
         }
 
         public static Plan empty() {
-            return new Plan(List.of(), List.of());
+            return new Plan(List.of(), List.of(), Set.of(), Set.of());
         }
 
         public boolean demands(String patchId) {
@@ -104,11 +116,34 @@ public final class UpstreamPatchDemand {
             return matching;
         }
 
+        /**
+         * 这条补丁这次要不要应用。
+         *
+         * <p>两条判据取或：①扫描时落了 site（带制品与引用点的证据）；②引用集合里出现了它的目标
+         * （类级补丁看类引用，成员级补丁看 {@code 类#成员}）。第二条是给「只有引用、没有落 site」的形态留的——
+         * 例如装配期只拿到了引用集合，或者用例直接构造一份需求。
+         */
+        public boolean demandsEntry(UpstreamPatchTable.Entry entry) {
+            if (!sitesFor(entry.id()).isEmpty()) {
+                return true;
+            }
+            return switch (entry.kind()) {
+                case CLASS_ACCESS -> referencedClasses.contains(entry.targetHostClass());
+                case MEMBER_ACCESS, STATIC_MEMBER ->
+                        referencedMembers.contains(entry.targetHostClass() + "#" + entry.member().split("\\(")[0]);
+            };
+        }
+
         /** 这一份计划点名了哪些类：{@code ViewPatches} 的快路径按它判「要不要动字节」。 */
         public Set<String> targets() {
             Set<String> targets = new LinkedHashSet<>();
             for (Site site : sites) {
                 targets.add(site.target());
+            }
+            for (UpstreamPatchTable.Entry entry : UpstreamPatchTable.entries()) {
+                if (demandsEntry(entry)) {
+                    targets.add(entry.targetHostClass());
+                }
             }
             return targets;
         }
@@ -135,18 +170,25 @@ public final class UpstreamPatchDemand {
     public static Plan plan(List<Path> modJars) {
         Map<String, Site> sites = new LinkedHashMap<>();
         List<Refusal> refusals = new ArrayList<>();
+        Set<String> referencedClasses = new LinkedHashSet<>();
+        Set<String> referencedMembers = new LinkedHashSet<>();
         for (Path jar : modJars) {
             Scan scan = new Scan();
             scanJar(jar, jar.getFileName().toString(), scan, 0);
             sites.putAll(scan.sites);
             refusals.addAll(scan.conflicts());
+            referencedClasses.addAll(scan.referencedClasses);
+            referencedMembers.addAll(scan.referencedMembers);
         }
-        return new Plan(new ArrayList<>(sites.values()), refusals);
+        return new Plan(new ArrayList<>(sites.values()), refusals, referencedClasses, referencedMembers);
     }
 
     /** 一次扫描的累积结果：同一处证据只留第一条（重复的需求不该让日志翻倍）。 */
     private static final class Scan {
         private final Map<String, Site> sites = new LinkedHashMap<>();
+        /** 制品引用到的官方类名（内部名）与 {@code 类#成员}：按需 AT 的判据。 */
+        private final Set<String> referencedClasses = new LinkedHashSet<>();
+        private final Set<String> referencedMembers = new LinkedHashSet<>();
         /** 目标（mojmap 名）→ 哪件制品要求保住 final。 */
         private final Map<String, String> finalKept = new LinkedHashMap<>();
 
@@ -244,6 +286,12 @@ public final class UpstreamPatchDemand {
             public void visit(int version, int access, String name, String signature, String superName,
                     String[] interfaces) {
                 this.self = name;
+                if (superName != null) {
+                    scan.referencedClasses.add(superName);
+                }
+                if (interfaces != null) {
+                    scan.referencedClasses.addAll(List.of(interfaces));
+                }
                 for (UpstreamPatchTable.Entry entry : UpstreamPatchTable.entries()) {
                     if (entry.kind() != UpstreamPatchTable.Kind.CLASS_ACCESS) {
                         continue;
@@ -274,6 +322,9 @@ public final class UpstreamPatchDemand {
                     }
 
                     private void memberRef(String owner, String name, String descriptor) {
+                        // 按需 AT 的判据：官方类名（模组里就是 mojmap 名）+ SRG 成员名，正是上游 cfg 的写法。
+                        scan.referencedClasses.add(owner);
+                        scan.referencedMembers.add(owner + "#" + name);
                         for (UpstreamPatchTable.Entry entry : UpstreamPatchTable.entries()) {
                             if (!entry.targetHostClass().equals(owner)) {
                                 continue;
