@@ -90,6 +90,8 @@ ENV_PATTERNS = (
 # FML 的「缺强制依赖」形态：客户端可能照样进主菜单（它把模组标成 broken 但不中止），
 # 所以这条判定必须排在「进主菜单 ⇒ RUNS」**之前**，否则会把一个被装载器拒装的件记成上游跑通。
 RE_FML_MISSING_DEP = re.compile(r"Missing or unsupported mandatory dependencies")
+# mixin 配置的选择行：`Selecting config mixins.oculus.json`。判定「这次崩在谁的 mixin 上」用它。
+RE_MIXIN_CONFIG_SELECTED = re.compile(r"Selecting config (\S+)")
 RE_FML_DEP_ENTRY = re.compile(r"Mod ID: '([^']+)', Requested by: '([^']+)'")
 
 WRONG_LOADER = re.compile(
@@ -535,6 +537,18 @@ def classify(text, observation, info, artifact_name="", loader="fabric"):
         found = pattern.search(text)
         if found:
             return "UPSTREAM_ENV_INCOMPLETE", "%s: %s" % (name, found.group(0).strip()[:200]), "env-" + name
+    if RE_MIXIN_FAILED.search(text) and info.get("modId"):
+        # 崩在 mixin 变换里、而这次只装了**这一件**制品：那么被应用的配置里凡是名字带它 modid 的，
+        # 就是它的配置。CI 实测：oculus 崩在 MixinTransformerError（Tesselator 的类初始化里），
+        # 栈帧全是 mixin/modlauncher 内部，一个 oculus 包名都没有——只按栈帧归因会把它判成「指不到制品」，
+        # 而 `Selecting config mixins.oculus.json` 这句话已经说明改的是谁的字节码。
+        mine = [cfg for cfg in RE_MIXIN_CONFIG_SELECTED.findall(text)
+                if info["modId"].lower() in cfg.lower()]
+        if mine:
+            return ("UPSTREAM_ALSO_FAILS",
+                    "mixin transform failed while applying the artifact's own config: %s" % mine[0],
+                    "artifact-mixin-config")
+
     evidence_lines = attribution_lines(text)
     if mentions_artifact(evidence_lines, info):
         rule = "artifact-mixin" if RE_MIXIN_FAILED.search(text) else "artifact-frame"
