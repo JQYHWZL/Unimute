@@ -4647,14 +4647,14 @@
   }, {
     "seq" : 420,
     "version" : "1.2.447",
-    "manifestSha256" : "9b480e2a790a22133d9543d7c9e6cd1f2ca6d7667754acdf12a17f837abc7039",
-    "anchorSha256" : "bb22c09ed46532bd83d4aa2af2e51bdcb242cef503bd59a7c273d4aed7bbb7af",
+    "manifestSha256" : "1ac2b843910b38aabd0d71a7cfb9baf5ff095885d891b7ac0a5e03dafcc269a0",
+    "anchorSha256" : "45fda28c03450ca4fdfb43070f5573e5dd1e1c03251a95c39530fbf44388be1d",
     "previousEntrySha256" : "52c20dfe99c967763fc16d1abcbae2e239ea6a4e6cf981c39edcbb46fc6ebbac",
-    "commit" : "1149eb044bf43680e0c8ea39bc0827e640f4b47c",
-    "parentCommit" : "f6948bd28f94639472e3d8bbb8f8bc8803aa4ce0",
-    "added" : [ "records/round20/decision-2001.json", "src/test/resources/plan/render-entry-list.md" ],
-    "changed" : [ "contracts/clauses.json", "contracts/compat.json", "records/round20/decision-2001.json", "src/test/java/dev/unimute/failure/FailureTrichotomyTest.java", "src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java", "src/test/resources/plan/render-entry-list.md" ],
+    "commit" : "7029559c7e33b4cfe271b6aa24985dc8001cf9cd",
+    "parentCommit" : "af484912680a4da81d412c44f5df5b46eb59be59",
+    "added" : [ "docs/refusal-codes.json", "records/round20/decision-2001.json" ],
+    "changed" : [ "contracts/clauses.json", "contracts/compat.json", "docs/refusal-codes.json", "records/round20/decision-2001.json", "src/main/java/dev/unimute/contract/ContractFreezer.java", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/FailureTrichotomyTest.java", "src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java" ],
     "removed" : [ ],
-    "reason" : "材料搬出仓的收尾 + 冻结面补齐（CLS-016 冻结门禁 / CLS-026 IR 规范 / CLS-001 四档）：新增 2 项、变更 4 项、移除 0 项。新增：src/test/resources/plan/render-entry-list.md（新进逐字节冻结区）、records/round20/decision-2001.json；变更：contracts/compat.json（tsvColumns 的 sources 改到 libs/refmatrix/refmatrix-report.md、sha256=5861a0ad…、version 仍 1）、contracts/clauses.json（CLS-001 四档）、src/test/java/dev/unimute/failure/FailureTrichotomyTest.java 与 RefusalTallyMatchesVerdictTest.java（四档）。用例改名：thePrefixListIsTheOneMeasuredInTheHandoffDoc → thePrefixListIsTheOneMeasuredInTheEvidenceDoc（旧名 → 新名，同一意图）"
+    "reason" : "入库生成物纳入冻结根 + 三处期望翻转 + ENVIRONMENT 四档（CLS-016 冻结门禁 / CLS-026 IR 规范 / CLS-001 四档）：新增 2 项、变更 6 项、移除 0 项。新增：docs/refusal-codes.json（freezeCodegen 产物、入库，正是「121 条登记被静默删掉」那笔事故的载体，此前不在清单根里）、records/round20/decision-2001.json；变更：src/main/java/dev/unimute/contract/ContractFreezer.java（ROOTS 加 docs/refusal-codes.json）、contracts/compat.json（freezeCodegen 重出后与树上那份不同）、contracts/clauses.json（CLS-001 四档）、src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（两枚 nested 新码入册）、src/test/java/dev/unimute/failure/FailureTrichotomyTest.java（四档）、src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java（四档）"
   } ]
 }
