@@ -58,6 +58,13 @@ on:
 permissions:
   contents: read
 
+# 同一 ref + 同一模组场景只留最新一发（2026-12-20，CI 提速）：沙箱一次 5~8 分钟，连点两次
+# 会同时占两台 runner 起两个客户端。分组键带 `mods`：`none` 与 `probe` 是两个不同的问题
+# （裸沙箱 vs 带入口点探针），不能互相取消。
+concurrency:
+  group: sandbox-${{ github.ref }}-${{ inputs.mods }}
+  cancel-in-progress: true
+
 jobs:
   sandbox:
     runs-on: ubuntu-latest

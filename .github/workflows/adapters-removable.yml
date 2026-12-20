@@ -24,17 +24,31 @@ name: adapters-removable
 # 在一棵故意删过文件的临时树上必然不成立；码表整表守卫同理（拒绝码的登记面在公共路径）。
 # 这两族与本作业要证的事无关，但不许静默跳过。
 
+# **什么时候该派这一发（不许让它变成永远不跑的死作业）**
+#
+# 只在 `workflow_dispatch` 上跑（2026-12-20 定，PR 上不再触发）：它每腿都要跑两遍全量用例，
+# 一次十几到几十分钟，而它是**阶段性证据**，不是每次改动都需要的读数。派发时机写死在这里：
+#
+#   1. **合并批次里动了「可摘除性」相关的东西之后，派一次**：
+#      `src/{main,test}/java/dev/unimute/convert/**`、`scripts/adapter-removal.sh`、
+#      `scripts/collect-test-failures.py`、以及 `adapters/*` 这类单元登记表；
+#   2. **主线连续两批没派过就补一次**（防止「很久没人动所以一直没跑」这件事被当成「不需要跑」）；
+#   3. 新增/删除一个适配单元之后**必须**派一次——这是唯一能回答「删掉它还能不能编过」的入口。
+#
+# 派发方式：
+#     gh workflow run adapters-removable.yml --ref main
+#
+# 判据是「与基线逐条比对后**新增失败为空**」，不是「全绿」——见下面第 ⑤ 条。
+
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'src/main/java/dev/unimute/convert/**'
-      - 'src/test/java/dev/unimute/convert/**'
-      - 'scripts/adapter-removal.sh'
-      - 'scripts/collect-test-failures.py'
-      - '.github/workflows/adapters-removable.yml'
-  # 不再挂 `push: main`：这个作业每腿都要跑两遍全量用例，而每次合入 main 都会再排一发，
-  # 队列里三发同时排队的情形本笔见过一次。它是**证明工具**，由人按需要派发（或 PR 上跑）就够。
+
+# 同一 ref 上只留最新一发（2026-12-20，CI 提速）：连点两次 dispatch（或同一 PR 连推两次）
+# 只跑最新那份，旧的连它已经跑完的那条腿一起取消。两条摘除腿互不相同，取消整发是对的——
+# 比的是「同一棵树上的基线 vs 摘除后」，两个一半的 run 拼不出这个对照。
+concurrency:
+  group: adapters-removable-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # 基线：同一棵树，一个文件都不删。它给出「摘除前的失败集合」，是两个摘除腿的唯一比较对象。

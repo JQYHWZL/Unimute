@@ -8,7 +8,7 @@
 ## 跑法
 
 ```bash
-python tools/refmatrix/refmatrix.py --repo . --out handoffs
+python tools/refmatrix/refmatrix.py --repo . --out libs/refmatrix
 # 可选：
 #   --corpus ~/.capy/work/corpus-scan
 #   --shim-jar ~/.capy/work/dist-out/4647b884/unimute-loader.jar
@@ -23,9 +23,9 @@ python tools/refmatrix/refmatrix.py --repo . --out handoffs
 
 | 文件 | 内容 |
 | --- | --- |
-| `handoffs/refmatrix.tsv` | `kind(class\|field\|method) owner name descriptor artifacts count`，只收 `net/minecraft/**`、`net/minecraftforge/**`、`net/fabricmc/**`、`org/spongepowered/**`、`com/electronwill/**`、`org/apache/logging/**` 的引用 |
-| `handoffs/refmatrix-verdict.tsv` | `owner name descriptor provider artifacts count evidence`，按 `absent` 优先、件数降序排 |
-| `handoffs/refmatrix-meta.txt` | 输入身份（树 sha、语料件数、映射/原版/产物 sha、各桶计数、缺失的语料条目） |
+| `libs/refmatrix/refmatrix.tsv` | `kind(class\|field\|method) owner name descriptor artifacts count`，只收 `net/minecraft/**`、`net/minecraftforge/**`、`net/fabricmc/**`、`org/spongepowered/**`、`com/electronwill/**`、`org/apache/logging/**` 的引用 |
+| `libs/refmatrix/refmatrix-verdict.tsv` | `owner name descriptor provider artifacts count evidence`，按 `absent` 优先、件数降序排 |
+| `libs/refmatrix/refmatrix-meta.txt` | 输入身份（树 sha、语料件数、映射/原版/产物 sha、各桶计数、缺失的语料条目） |
 | `<emit>/refs.<artifact>.tsv` | 仅 `--emit-refs-tsv`：`owner name descriptor artifact`，4 列无表头，一件一个文件 |
 | `<emit>/classrefs.<group>.tsv` | 仅 `--emit-refs-tsv`：`owner kind artifact`，3 列无表头，一组一个文件 |
 

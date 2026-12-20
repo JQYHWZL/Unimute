@@ -12,27 +12,23 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * 同一份制品、同一个「依赖真的没装」，素材完整度是<b>唯一变量</b>，结论必须跟着它翻。
+ * 同一份制品、同一个「必需依赖真的没装」，素材完整度只改<b>归因</b>，不改<b>结不结局</b>。
  *
- * <p>为什么要一条用例把两个方向钉在一起：这两档此前由两份不同的用例各自把着
- * （{@code DependencyGraphTest} 断「依赖缺失是模组的事」、{@code DependencyTierVisibilityTest} 断
- * 「素材不全是我方债」），而它们用的是<b>同一次调用</b> {@code evaluate(List)}——于是它们互相矛盾，
- * 谁是错的看不出来。真正的判据是 {@link DependencySources#allTiers()}：素材里有没有第 3 档（制品自带 / JiJ）
- * 与第 5 档（垫片）。所以这里用同一份制品，只换素材，两个出口各断一次。
+ * <p>2026-12-20 裁定覆盖 2026-12-13 那条：<b>必需依赖缺失一律拒绝启动</b>，不再分素材全不全——
+ * 上游加载器遇到 {@code requires X which is missing} 也拒绝启动，而不是带缺口继续；玩家要看到的是
+ * 「你少装了 X」，不是一个进游戏之后静默失效的功能。这条口径同时把「推荐依赖（recommends）缺失」
+ * 留在「记缺口继续加载」那一侧，两者在玩家体感上不能混。
  *
- * <p>两个方向的断言选法也是判据的一部分：
+ * <p>所以两个方向的断言选法变了，但选法本身仍然是判据的一部分：
  *
  * <ul>
- *   <li>素材不全那一档只断 <b>kind</b>（{@link FailureKind#LOADER_DEFECT}）而不断具体码——「我们没看全」这条债
- *       当前可能带着 {@code DEPENDENCY_UNRESOLVABLE}，也可能被归因门槛改写成 {@code ATTRIBUTION_UNPROVEN}；
- *       两种都属于我方，而把码钉死会让这条用例在归因口径修正时无意义地红一次；</li>
- *   <li>素材完整那一档把码与 kind 一起钉死（{@code DEPENDENCY_MISSING} / {@link FailureKind#MOD_DEFECT}），
- *       因为「六档都看过还找不到」只有这一种意思。</li>
+ *   <li>素材不全那一档<b>也拒</b>，但归因是我方债（{@link FailureKind#LOADER_DEFECT}）——「我们没看全」
+ *       不许被记成模组缺依赖；</li>
+ *   <li>素材完整那一档拒，归因是安装侧（{@code DEPENDENCY_MISSING} / {@link FailureKind#MOD_DEFECT}）。</li>
  * </ul>
  *
- * <p>它同时防住一种安静的退化：谁把 {@link DependencyGraph#evaluate(List)} 改成默认按完整素材求值，
- * 第一条断言（我方债）就会红——因为那时它会给 {@code MOD_DEFECT}。反过来，谁把素材完整那条路
- * 也降级成我方债，第二条就会红。
+ * <p>它同时防住两种安静的退化：谁把必需依赖缺失改回「记一行继续加载」，第一条与第二条都会红；
+ * 谁把素材不全那一档记成安装侧/模组侧，第一条会红。
  */
 class DependencyMaterialCompletenessTest {
 
@@ -40,21 +36,21 @@ class DependencyMaterialCompletenessTest {
             new UmIr.Origin("FABRIC", "needy.jar!/fabric.mod.json#/depends", "/depends/needy");
 
     @Test
-    void incompleteMaterialIsOurDebtWhileTheSameArtifactIsAModDefectOnCompleteMaterial() {
+    void incompleteMaterialRefusesAsOurDebtWhileTheSameArtifactIsAModDefectOnCompleteMaterial() {
         UmIr.Mod mod = mod("needy", "1.0.0", "FABRIC", required("nowhere", null));
 
-        // 素材不全 → 我方债：记一行、继续加载。整件拒会把「我们没看全」算成模组写错，退一次就是整批停。
+        // 素材不全 → 也拒（必需依赖缺失一律拒绝启动），但归因必须是我方债：
+        // 「我们没看全」不许被写成一件事都没有，更不许被写成模组缺依赖。
         DependencyGraph.Outcome onIncompleteMaterial = DependencyGraph.resolve(
                 List.of(mod), DependencySources.loadedOnly(List.of(mod)));
-        assertInstanceOf(
-                DependencyGraph.Verdict.Accepted.class,
-                onIncompleteMaterial.verdict(),
-                () -> "素材不全时不许整件拒：那是我方视野缺口，不是模组写错: " + onIncompleteMaterial);
-        DependencyGraph.Resolution debt = debtRow(onIncompleteMaterial, "nowhere");
-        assertTrue(debt.logged(), "这行必须进摘要，否则玩家看不到我们放弃了什么: " + debt);
+        LoadRefusal onIncomplete = singleRefusal(onIncompleteMaterial.verdict());
+        assertEquals(
+                FailureKind.LOADER_DEFECT,
+                DependencyGraph.kindOf(onIncomplete.code()),
+                () -> "素材不全这一档必须归我方债，不许记成模组/安装侧: " + onIncomplete);
         assertTrue(
-                debt.basis().contains("inventory=incomplete"),
-                "行里必须点名「素材不全」这个事实，否则读的人会以为我们查全了: " + debt.basis());
+                onIncomplete.detail().contains("制品自带") && onIncomplete.detail().contains("垫片"),
+                "拒绝理由必须点名这次没参与判定的两档，否则读的人会以为我们查全了: " + onIncomplete.detail());
 
         DependencySources complete =
                 new DependencySources(DependencySources.loadedOnly(List.of(mod)).candidates(), Map.of(), true);
@@ -69,27 +65,16 @@ class DependencyMaterialCompletenessTest {
     }
 
     @Test
-    void theIncompleteMaterialDebtNamesTheTwoTiersItDidNotLookAt() {
+    void theIncompleteMaterialRefusalNamesTheDependencyItCouldNotSee() {
         UmIr.Mod mod = mod("needy", "1.0.0", "FABRIC", required("nowhere", null));
 
         DependencyGraph.Outcome outcome =
                 DependencyGraph.resolve(List.of(mod), DependencySources.loadedOnly(List.of(mod)));
-        DependencyGraph.Resolution debt = debtRow(outcome, "nowhere");
+        LoadRefusal refusal = singleRefusal(outcome.verdict());
 
         assertTrue(
-                debt.basis().contains("制品自带") && debt.basis().contains("垫片"),
-                "证据行必须点名这次没参与判定的两档，否则读者无从复核「我们没看」与「它没带」: " + debt.basis());
-        assertTrue(
-                debt.basis().contains("nowhere"),
-                "证据行必须点名缺的是哪一个 id: " + debt.basis());
-    }
-
-    /** 素材不全那条依赖的解析记录：缺了它，这条债在摘要里就没有载体。 */
-    private static DependencyGraph.Resolution debtRow(DependencyGraph.Outcome outcome, String dependencyId) {
-        return outcome.resolutions().stream()
-                .filter(candidate -> candidate.dependencyId().equals(dependencyId))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("素材不全时缺的那条依赖必须留一行解析记录: " + outcome.resolutions()));
+                refusal.detail().contains("nowhere"),
+                "拒绝理由必须点名缺的是哪一个 id: " + refusal.detail());
     }
 
     @Test

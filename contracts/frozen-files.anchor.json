@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "e8a52c5a8f9a49a5de545986199152ed7de24539bab61f343b1fe637f28b145c",
+  "sha256" : "19759049eb157170b051a7ab1d3ea44d3f63ddc749935605e0d6f4f59081a98d",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "按 7738303fb 整树重算冻结面（CLS-016 冻结门禁 / CLS-026 IR 规范与静态计划）：新增 0 项、变更 4 项、移除 0 项。变更四项：build.gradle（mixin 从 implementation 改 compileOnly——发行件不再带上游 jar，撞名 117 处归零，本轮对「唯一主导原则」的落地）、contracts/compat.json（freezeCodegen 重出后与树上那份不同，即树上那份是旧的 codegen 产物）、contracts/test-ratchet.json（本笔先按仓里生成器重算：文件 943→953、用例 3817→3860、包数 73 不变、零下降）、src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（两枚内嵌 jar 新码的登记用例）",
-  "chainVersion" : "1.2.446"
+  "lastChangeReason" : "#1263 合并后冻结账重算（CLS-016 冻结门禁）：新增 1 项、变更 1 项、移除 0 项。新增：src/test/resources/plan/render-entry-list.md（新进逐字节冻结区）；变更：contracts/compat.json（tsvColumns 的 sources 已改到 libs/refmatrix/refmatrix-report.md、sha256=5861a0ad…、version 仍 1；合并时三份冻结账取了主干那一版，清单因此落后于这棵树）",
+  "chainVersion" : "1.2.448"
 }

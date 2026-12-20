@@ -23,7 +23,7 @@
 
 用法：
     python tools/audit/shipped_but_unread.py
-    python tools/audit/shipped_but_unread.py --tsv handoffs/audit-shipped-unread.tsv
+    python tools/audit/shipped_but_unread.py --tsv build/audit-shipped-unread.tsv
     python tools/audit/shipped_but_unread.py --root <别的 worktree> --bucket UNREAD
 """
 

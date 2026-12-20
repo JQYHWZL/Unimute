@@ -18,7 +18,7 @@
 用法：
 
     python tools/version-table/matrix.py
-    python tools/version-table/matrix.py --log sandbox/run.log --out handoffs/version-line-matrix.tsv
+    python tools/version-table/matrix.py --log sandbox/run.log --out build/version-line-matrix.tsv
     python tools/version-table/matrix.py --assert libs/version-tables
 """
 
