@@ -36,6 +36,16 @@ final class ViewPatches {
     interface Resolution {
 
         boolean resolvable(String internalName);
+
+        /**
+         * 这个**接口**在我们的视图里取不取得到（接口注入要用它）。
+         *
+         * <p>与 {@link #resolvable} 分开：换超类取不到是硬失败（带码拒绝），而补接口取不到是我们少一个
+         * 垫片实现——那一行跳过并留痕，不让整次构建/启动停在一个我们还没写的类上。
+         */
+        default boolean resolvableInterface(String internalName) {
+            return resolvable(internalName);
+        }
     }
 
     /** 流水线的次序（逐行打进两边的日志：读的人据此核对「两条路是不是同一条」）。 */
@@ -56,7 +66,8 @@ final class ViewPatches {
         byte[] current = WideningChain.apply(internalName, bytes);
         current = ClassTransforms.apply(internalName, current);
         current = StaticMemberPatch.apply(internalName, current);
-        return InterfaceInjection.apply(internalName, current, resolution::resolvable);
+        return InterfaceInjection.apply(
+                internalName, current, resolution::resolvable, resolution::resolvableInterface);
     }
 
     /** 这一步改的只是类/成员的可见性与 {@code final}：不变式「除访问位外逐字节相同」对它们成立。 */

@@ -389,7 +389,7 @@ public final class CompileView {
                     // 「只许增，不许删」——两套视图对同一批类必须落出同一份结果。
                     byte[] accessOnly = ViewPatches.applyAccessOnly(internal, bytes);
                     requireOnlyAccessDiffers(entry.getName(), bytes, accessOnly);
-                    byte[] patched = ViewPatches.apply(internal, bytes, name -> true);
+                    byte[] patched = ViewPatches.apply(internal, bytes, COMPILE_VIEW_RESOLUTION);
                     requireNoMemberRemoval(entry.getName(), bytes, patched);
                     if (patched != bytes) {
                         widened++;
@@ -466,6 +466,30 @@ public final class CompileView {
      * Forge 补的接口」只能靠运行期，编译期编不过。表不在时按「没有接口注入需求」处理并打一行：
      * 编译视图是构建期产物，缺数据必须看得见，但它不该让一次本来能过的构建失败。
      */
+    /**
+     * 编译视图的可解析判据：问**本进程自己的 classpath**（`atgen` 的 runtimeClasspath 里有我们的垫片产物）。
+     *
+     * <p>为什么不能用「一律 true」：表里点名的接口如果我们没实现（实测 `IForgePlayer`），把它写进
+     * {@code interfaces} 表会让 javac 直接编不过——那是把一个「少一个垫片」的缺口变成本次构建失败。
+     * 这条判据与运行期那条（`HostClassLoader#supplies`）问的是同一件事：这个接口我们有没有。
+     */
+    private static final ViewPatches.Resolution COMPILE_VIEW_RESOLUTION = new ViewPatches.Resolution() {
+        @Override
+        public boolean resolvable(String internalName) {
+            return classPresent(internalName);
+        }
+
+        @Override
+        public boolean resolvableInterface(String internalName) {
+            return classPresent(internalName);
+        }
+    };
+
+    /** 我们的 classpath 上有没有这个类：问资源而不是 `Class.forName`，免得把「没有」写成一次异常兜底。 */
+    private static boolean classPresent(String internalName) {
+        return CompileView.class.getClassLoader().getResource(internalName + ".class") != null;
+    }
+
     private static void installInterfaceInjection() {
         try {
             InterfaceInjection.installForStartup(java.util.Optional.empty());

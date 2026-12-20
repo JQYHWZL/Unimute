@@ -1047,6 +1047,24 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      *
      * <p>必须在**任何类被定义之前**调用：类一旦定义，字节就定死。
      */
+    /**
+     * 流水线要的两条可解析判据：换超类取不到**带码抛**（那是硬失败），补接口取不到**跳过并留痕**
+     * （那是我们少一个垫片实现）。两条判据各有各的处置，合成一条会把前者降级成后者。
+     */
+    ViewPatches.Resolution resolution() {
+        return new ViewPatches.Resolution() {
+            @Override
+            public boolean resolvable(String internalName) {
+                return resolvableSuper(internalName);
+            }
+
+            @Override
+            public boolean resolvableInterface(String internalName) {
+                return supplies(internalName.replace('/', '.'));
+            }
+        };
+    }
+
     int prepareHostView() {
         ViewPatches.reportOrder();
         java.util.Set<String> planned = new java.util.TreeSet<>();
@@ -1062,7 +1080,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 continue;
             }
             byte[] before = bytes.get();
-            byte[] after = ViewPatches.apply(internal, before, this::resolvableSuper);
+            byte[] after = ViewPatches.apply(internal, before, resolution());
             if (after != before) {
                 widenedView.put(internal, after);
                 widened++;
@@ -1092,7 +1110,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             // 类补丁流水线只有一条（{@link ViewPatches}）：放宽（AT ∪ AW 的同一份计划）→ 类级 access 白名单
             // （Ingredient 的 final / EnchantmentCategory 的 abstract）→ 静态成员补丁 → 接口注入。
             // 编译视图调的是同一份次序，所以「同一批类在两边落出同一组 access 位与成员集合」是定义，不是巧合。
-            bytes = ViewPatches.apply(internal, bytes, this::resolvableSuper);
+            bytes = ViewPatches.apply(internal, bytes, resolution());
             // 注入输出的取证：`-Dunimute.dumpHostPatches` 此前只落静态成员补丁那 9 个类，注入改写（合入成员、
             // 接口采纳、conform 副本）写出去的字节在 dump 目录里看不见——于是「class_2378 的 supers 里有没有
             // FabricRegistry」这类判据只能靠日志推断，不能靠字节。这里补上，前缀与 `host-patch` 分开（见
