@@ -27,6 +27,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import dev.unimute.testsupport.UpstreamRecords;
 
 /**
  * 入口点参数契约的验收：预检对每个入口点给「明确通过」/「明确通过但记一条我方债」/「明确拒绝」三态之一，
@@ -225,7 +226,8 @@ class EntrypointArgumentPreflightTest {
         Path mod = twoModClassJar(directory.resolve("mods"));
 
         LoaderPipeline.Verdict.Refused refused = assertInstanceOf(
-                LoaderPipeline.Verdict.Refused.class, LoaderPipeline.loadAgainstHostJar(List.of(mod), host));
+                LoaderPipeline.Verdict.Refused.class,
+                LoaderPipeline.loadAgainstHostJar(List.of(mod), host, UpstreamRecords.failingFor(mod)));
         LoadRefusal refusal = refused.refusals().get(0);
         assertEquals("NEOFORGE_ENTRYPOINT_AMBIGUOUS", refusal.code());
         assertEquals(FailureKind.MOD_DEFECT, refusal.kind());
