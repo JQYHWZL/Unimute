@@ -9,14 +9,20 @@
 
 | 处置 | 条数 |
 | --- | --- |
-| 改回上游形态 | 48（27 修饰符 + 21 条 `default → static`） |
-| 登记 EXCESS-REGISTERED（有我们自己的调用点为证） | 2 |
+| 改回上游形态 | 27 |
+| 登记 EXCESS-REGISTERED | 23（2 条有调用点 + 21 条实现体读实例状态，编译期即证） |
 | 未验证 | 0 |
 | 保持更严（我们 `final`、上游非 `final`，不是 excess） | 2 |
 
-**为什么那 21 条最终改成 `static` 而不是登记**：上游是 `static` 而我们做成接口 `default` 实例方法时，按上游编译的模组发的是
-`INVOKESTATIC`，落到我们运行时就是 `NoSuchMethodError`——这是我们自己的债，「不确定」不是处置。
-整树 javac 复验：改完没有任何调用点报错（那 21 处成员在我们仓内本来就没有实例调用点，所以是纯声明位改动）。
+**那 21 条为什么只能登记**：试过改成 `static`，`compileJava` 直接编不过——实现体要读**接口实例状态**，
+改成 `static` 就得改签名（把实例当参数传）并改语义，那不是修饰符对齐。云端原文（run 50662713554）：
+
+```
+ListenerList.java:92: error: non-static variable lists cannot be referenced from a static context
+FMLConfig.java:87/124: error: non-static variable loaded / values cannot be referenced from a static context
+FMLConfig.java:91/95/103/112: error: non-static method raw(ConfigValue) cannot be referenced from a static context
+ModWorkManager.java:79/80/83/84: error: non-static variable queue cannot be referenced from a static context
+```
 
 ## 改回上游（27 条，已落主干）
 
@@ -40,9 +46,10 @@
 | `net/minecraftforge/eventbus/ListenerList#clearBusID(I)V` | static | default | baseline | 我们的垫片把它做成接口 `default`，仓内有实例调用点：`grep -rn "\.clearBusID(" src/main/java` 命中 1 处。改 `static` 会连带改调用点，属结构改动 |
 | `net/minecraftforge/accesstransformer/Target#targetName()Ljava/lang/String;` | abstract | default | baseline | 同上：接口 `default` + 仓内实例调用点 1 处（`grep -rn "\.targetName("`）。上游是抽象方法（由实现类提供），我们的垫片把默认实现放在接口上 |
 
-## 已改回上游（21 条 `default → static`）
+## 登记 EXCESS-REGISTERED（21 条：实现体读实例状态，编译期即证）
 
-上游是 `static`/`abstract`、我们的垫片曾做成 `default`；按上游语义改回 `static`，整树 javac 复验 0 新增错误：
+上游是 `static`/`abstract`，我们的垫片是 `default`。改成 `static` 时 `compileJava` 报「non-static … cannot be
+referenced from a static context」（上列四行原文），即实现体读实例状态；改它需改签名与语义。逐条坐标：
 
 `ListenerList#unregisterAll(int,IEventListener)`、`EventListenerHelper#getListenerList(Class)`、
 `EventListenerHelper#isCancelable(Class)`、`FMLConfig#defaultConfigPath()/#getBoolConfigValue/#getConfigValue/#getIntConfigValue/#getListConfigValue/#load()/#updateConfig`、
