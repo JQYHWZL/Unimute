@@ -315,8 +315,14 @@ public final class DisabledMods {
     /**
      * 默认护栏根：按平台给各自的标准位置——三个平台都有，因为 Java 版三个平台都跑。
      *
-     * <p>Windows {@code D:\Minecraft\profiles}（威胁模型点名的那一个）、macOS
+     * <p>Windows {@code %APPDATA%\.minecraft}（官方启动器的默认位置）、macOS
      * {@code ~/Library/Application Support/minecraft}（官方启动器的实际位置）、其余 {@code ~/.minecraft}。
+     *
+     * <p>这里原先在 Windows 上写死 {@code D:\Minecraft\profiles}：那是**这台开发机**的游戏目录。
+     * 两个方向都错——开发机上它是唯一被保护的那一格（看起来很有用），别人机器上它多半不存在，
+     * 而真正该保护的那一格反而没进列表。护栏的默认值只能来自「按平台的官方位置」或显式配置
+     * （{@value #FORBIDDEN_ROOTS_PROPERTY}）；把某台机器的盘符写进产品代码，等于把一次本地调试
+     * 钉成了产品行为。
      * macOS 那一格不是细节：把 {@code ~/.minecraft} 当 macOS 的默认值，护栏会保护一个官方启动器根本不用的目录，
      * 而摘要行照样自称已生效——这正是「看起来配好了、实际一格没保护」的形态。
      *
@@ -328,7 +334,10 @@ public final class DisabledMods {
         String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
         Path root;
         if (java.io.File.separatorChar == '\\') {
-            root = Path.of("D:", "Minecraft", "profiles");
+            String appData = System.getenv("APPDATA");
+            root = appData == null || appData.isBlank()
+                    ? Path.of(home, "AppData", "Roaming", ".minecraft")
+                    : Path.of(appData, ".minecraft");
         } else if (os.startsWith("mac")) {
             root = Path.of(home, "Library", "Application Support", "minecraft");
         } else {

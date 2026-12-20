@@ -92,6 +92,10 @@ DROPPED_RESOURCES=0
 if [ -d "$RESOURCES" ]; then
   RESOURCES_STAGE=$(mktemp -d 2>/dev/null) || fail "resources-stage" "建不出资源暂存目录（mktemp -d 失败）"
   cp -R "$RESOURCES/." "$RESOURCES_STAGE/" || fail "resources-stage" "拷 $RESOURCES 进暂存目录失败"
+  # 仲裁要读的三张表（rules/、contracts/domain-ledgers.json）：读法是类路径优先，
+  # 所以它们必须真的在产物根里——只在仓库里等于发行件那一路判据整条不生效。
+  . "$REPO/scripts/lib/ship-arbitration-data.sh"
+  ship_arbitration_data "$RESOURCES_STAGE" "$REPO" || fail "ship-data" "三张仲裁表没进产物"
   for prov in "$RESOURCES_STAGE"/symtab/*.provenance.json; do
     [ -e "$prov" ] || continue
     rm -f "$prov" || fail "resources-drop" "剔不掉 $(basename "$prov")"

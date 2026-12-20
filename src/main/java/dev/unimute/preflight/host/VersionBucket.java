@@ -5,6 +5,7 @@ import dev.unimute.preflight.version.ProfileSpecs;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import dev.unimute.paths.RepositoryRoot;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -33,7 +34,13 @@ public final class VersionBucket {
     /** 缺桶的码：与 {@link dev.unimute.failure.Refusals#MAPPING_PROFILE_ABSENT} 分开——那条是「档案没做」，这条是「身份没有桶」。 */
     public static final String MISSING_BUCKET = "VERSION_IDENTITY_BUCKET_ABSENT";
 
-    private static final Path TABLES = Path.of("libs/version-tables");
+    /** 版本分区表的根：三档找法只由 {@code RepositoryRoot} 回答，这里不另写一份。 */
+    private static Path tables() {
+        return RepositoryRoot.find("contracts/clauses.json")
+                .map(RepositoryRoot.Found::root)
+                .orElseGet(() -> Path.of(""))
+                .resolve("libs/version-tables");
+    }
     private static final String ALIASES_NOTE = "aliases";
 
     /** 一个桶：规范化后的版本键 + 它来自哪条谱系（谱系只用于读，不参与相等判定）。 */
@@ -77,7 +84,7 @@ public final class VersionBucket {
      */
     public static List<String> buckets() {
         TreeSet<String> keys = new TreeSet<>(ProfileSpecs.supportedVersions());
-        Path tables = TABLES;
+        Path tables = tables();
         if (Files.isDirectory(tables)) {
             try (Stream<Path> listing = Files.list(tables)) {
                 // 分区布局：桶 = 有 `<分区>/maps/` 的那一档；旧布局 `maps-<版本>/` 一并认（1.20.1 的表还在 libs/maps，
@@ -145,7 +152,7 @@ public final class VersionBucket {
 
     /** 谱系里的别名表：规范键 → 别名列表。读不出来就是坏数据，显式失败，不吞。 */
     static java.util.SortedMap<String, List<String>> aliases() {
-        Path manifest = TABLES.resolve("manifest.json");
+        Path manifest = tables().resolve("manifest.json");
         java.util.SortedMap<String, List<String>> out = new java.util.TreeMap<>();
         if (!Files.isRegularFile(manifest)) {
             return out;

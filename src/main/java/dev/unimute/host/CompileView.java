@@ -143,14 +143,15 @@ public final class CompileView {
      * 所以这里缺失就带码拒，绝不静默产出「没加宽的加宽视图」。
      *
      * @param dir 显式目录（{@code --mappings-dir}）；{@code null} 时取系统属性 {@code unimute.mappingsDir}，
-     *            再退到 {@code ~/.capy/work/host-jar/maps/derived}
+     *            再退到 {@code ~/.unimute/maps/derived}（用户目录下我们自己的一格；
+     *            原先指向开发机的 {@code ~/.capy/work/host-jar/maps/derived}）
      */
     private static String mappingsFrom(Path dir) throws IOException {
         Path resolved = dir;
         if (resolved == null) {
             String configured = System.getProperty("unimute.mappingsDir");
             resolved = configured == null
-                    ? Path.of(System.getProperty("user.home"), ".capy", "work", "host-jar", "maps", "derived")
+                    ? Path.of(System.getProperty("user.home"), ".unimute", "maps", "derived")
                     : Path.of(configured);
         }
         if (!Files.isDirectory(resolved)) {
