@@ -5,6 +5,7 @@ import dev.unimute.inject.InjectionEngine.LedgerEntry;
 import dev.unimute.inject.InjectionEngine.Status;
 import dev.unimute.inject.LedgerCodes;
 import dev.unimute.inject.injectAt.HandlerMethod;
+import dev.unimute.inject.injectAt.FrameHierarchy;
 import dev.unimute.inject.injectAt.HandlerTable;
 import dev.unimute.inject.injectAt.OutputBytecodeVerifier;
 import java.util.ArrayList;
@@ -109,6 +110,8 @@ public final class ExtrasStage {
             }
             List<LedgerEntry> before = new ArrayList<>(ledger);
             List<LedgerEntry> applied = new ArrayList<>();
+            List<byte[]> carrierSink = new ArrayList<>();
+            boolean needsFrames = false;
             for (ExtrasPlan plan : entry.getValue()) {
                 MethodNode method = methodOf(node, plan);
                 if (method == null) {
@@ -133,12 +136,14 @@ public final class ExtrasStage {
                     continue;
                 }
                 ExtrasTransform.Outcome outcome = ExtrasTransform.apply(node, method, found.indices(), plan,
-                        handler.get(), internal, classTable);
+                        handler.get(), internal, classTable, carrierSink::add);
                 if (outcome instanceof ExtrasTransform.Refused refused) {
                     ledger.add(row(plan, Status.REFUSED, refused.code(), "", refused.reason()));
                     continue;
                 }
                 ExtrasTransform.Applied landed = (ExtrasTransform.Applied) outcome;
+                needsFrames = needsFrames || plan.kind() == ExtrasKind.WRAP_WITH_CONDITION
+                        || plan.kind() == ExtrasKind.WRAP_WITH_CONDITION_V2;
                 applied.add(row(plan, Status.APPLIED, "", landed.siteText(),
                         "按上游 " + plan.kind().annotationName() + " 的语义改写了 " + landed.sites()
                                 + " 处：命中 " + found.indices().size() + " 处（ordinal="
@@ -150,8 +155,17 @@ public final class ExtrasStage {
             if (applied.isEmpty()) {
                 continue;
             }
-            byte[] rewritten = write(node);
-            Optional<OutputBytecodeVerifier.Failure> failure = verifier.verify(rewritten);
+            Optional<byte[]> written = write(node, needsFrames, classTable);
+            if (written.isEmpty()) {
+                ledger.clear();
+                ledger.addAll(before);
+                for (LedgerEntry row : applied) {
+                    ledger.add(refuseFrames(row));
+                }
+                continue;
+            }
+            byte[] rewritten = written.get();
+            Optional<OutputBytecodeVerifier.Failure> failure = verifierFor(classTable, carrierSink).verify(rewritten);
             if (failure.isPresent() && !unjudgeable(failure.get())) {
                 ledger.clear();
                 ledger.addAll(before);
@@ -164,6 +178,9 @@ public final class ExtrasStage {
                 ledger.add(failure.isPresent() ? markUnjudged(row, failure.get()) : row);
             }
             transformed.put(internal, rewritten);
+            for (byte[] carrier : carrierSink) {
+                transformed.put(carrierName(carrier), carrier);
+            }
         }
         return copyOf(base, transformed, ledger);
     }
@@ -176,10 +193,12 @@ public final class ExtrasStage {
      * 不是「有活我们不做」，后者必须留台账。
      */
     private static boolean declaresExtras(List<InjectionEngine.MixinSource> mixins) {
-        byte[] marker = ExtrasKind.NAMESPACE.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        for (InjectionEngine.MixinSource mixin : mixins) {
-            if (indexOf(mixin.bytes(), marker) >= 0) {
-                return true;
+        for (ExtrasKind kind : ExtrasKind.values()) {
+            byte[] marker = kind.descriptor().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            for (InjectionEngine.MixinSource mixin : mixins) {
+                if (indexOf(mixin.bytes(), marker) >= 0) {
+                    return true;
+                }
             }
         }
         return false;
@@ -202,6 +221,63 @@ public final class ExtrasStage {
             List<LedgerEntry> ledger) {
         return new InjectionEngine.Outcome(transformed, ledger, base.landing(), base.crossModLines(),
                 base.crossModRefusal());
+    }
+
+    /**
+     * 写回字节。
+     *
+     * <p>两种写法，由「这一次有没有往方法里插分支」决定：
+     *
+     * <ul>
+     *   <li>只插直线指令（改值、调用点替换）：{@code COMPUTE_MAXS} 就够——栈形状在各指令边界上没变，
+     *       现有的 {@code StackMapTable} 不失效，也不需要生成共同父类。</li>
+     *   <li>插了分支（{@code @WrapWithCondition} 的跳过分支）：必须重算帧，而重算要知道类层级；
+     *       所以走 {@link FrameHierarchy} 的 writer，它解不出共同父类时会报上来。</li>
+     * </ul>
+     *
+     * @return 空表示帧算不出来：调用方把本类的 {@code APPLIED} 行撤回成带码拒绝
+     */
+    private static Optional<byte[]> write(ClassNode node, boolean needsFrames, Map<String, byte[]> classTable) {
+        ClassWriter writer;
+        FrameHierarchy hierarchy = null;
+        if (needsFrames) {
+            hierarchy = new FrameHierarchy(classTable);
+            writer = hierarchy.writer();
+        } else {
+            writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        }
+        node.accept(writer);
+        if (hierarchy != null && hierarchy.frameFailure().isPresent()) {
+            return Optional.empty();
+        }
+        return Optional.of(writer.toByteArray());
+    }
+
+    /** 帧算不出来：这一条不写，字节保持原样。 */
+    private static LedgerEntry refuseFrames(LedgerEntry applied) {
+        return applied.withStatus(Status.REFUSED, LedgerCodes.FRAME_HIERARCHY_UNRESOLVED,
+                "改写后需要重算栈帧，而类表里解不出相关类的共同父类；"
+                        + "字节保持原样，不把未知帧留到运行期");
+    }
+
+    /**
+     * 验证用的类表：本次生成的实参载体子类必须在其中，否则校验器会把「它引用了一个本轮才
+     * 出现的类」当成「类不存在」—— 那会把我们自己刚生成的字节判死。
+     */
+    private static OutputBytecodeVerifier verifierFor(Map<String, byte[]> classTable, List<byte[]> carriers) {
+        if (carriers.isEmpty()) {
+            return OutputBytecodeVerifier.of(classTable);
+        }
+        Map<String, byte[]> table = new TreeMap<>(classTable);
+        for (byte[] carrier : carriers) {
+            table.put(carrierName(carrier), carrier);
+        }
+        return OutputBytecodeVerifier.of(table);
+    }
+
+    /** 实参载体子类的内部名（从字节里读，不猜命名规则）。 */
+    private static String carrierName(byte[] bytes) {
+        return new org.objectweb.asm.ClassReader(bytes).getClassName();
     }
 
     /** 目标类字节读不动：这一条没有可落的地方，理由带异常类型。 */

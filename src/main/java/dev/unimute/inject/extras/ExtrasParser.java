@@ -294,7 +294,7 @@ final class ExtrasParser {
                     || at == AtKind.CONSTANT;
             case MODIFY_RETURN_VALUE -> at == AtKind.RETURN || at == AtKind.TAIL;
             case WRAP_WITH_CONDITION, WRAP_WITH_CONDITION_V2 -> at == AtKind.INVOKE || at == AtKind.FIELD;
-            case MODIFY_RECEIVER -> at == AtKind.INVOKE;
+            case MODIFY_RECEIVER, MODIFY_ARGS -> at == AtKind.INVOKE;
             case WRAP_METHOD -> false;
         };
     }
@@ -305,7 +305,7 @@ final class ExtrasParser {
             case MODIFY_EXPRESSION_VALUE -> "INVOKE / FIELD / NEW / CONSTANT";
             case MODIFY_RETURN_VALUE -> "RETURN / TAIL";
             case WRAP_WITH_CONDITION, WRAP_WITH_CONDITION_V2 -> "INVOKE / FIELD";
-            case MODIFY_RECEIVER -> "INVOKE";
+            case MODIFY_RECEIVER, MODIFY_ARGS -> "INVOKE";
             case WRAP_METHOD -> "<无注入点：整方法接管>";
         };
     }
