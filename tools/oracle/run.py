@@ -40,6 +40,9 @@ import time
 import traceback
 import urllib.request
 import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import deps as dep_pool  # noqa: E402 同目录模块：依赖池
 from datetime import datetime, timezone
 
 USER_AGENT = "unimute-oracle-ci/1 (github actions)"
@@ -59,6 +62,7 @@ RE_CRASH_REPORT = re.compile(r"---- Minecraft Crash Report ----")
 ENV_PATTERNS = (
     ("unmet-dependency", re.compile(
         r"requires .* which is missing|Mod resolution failed|Incompatible mod set|"
+        r"Incompatible mods found|Some of your mods are incompatible|HARD_DEP|"
         r"Mod resolution encountered|requires any version|requires version")),
     ("renderer", re.compile(
         r"GLFW error|Failed to create window|org\.lwjgl\.glfw|Failed to create display|"
@@ -71,6 +75,12 @@ ENV_PATTERNS = (
         r"Could not find or load main class|UnsupportedClassVersionError|"
         r"NoClassDefFoundError: net/fabricmc/loader|Error occurred during initialization of VM")),
 )
+
+# 制品自带的「装载器守卫」：它自己发现自己装错了 loader 就主动抛。这一类既不是「上游跑通」，
+# 也不是「上游也失败」——是这件制品根本不适用 Fabric 这条路（本机 sweep 里 journeymap 就是这样）。
+WRONG_LOADER = re.compile(
+    r"USER ERROR|User Attempting to load|wrong loader|wrongloader|not a fabric mod|"
+    r"Please Download the (?:Fabric|Forge) version", re.I)
 
 # 上游包前缀：这些包里的类不是模组的（JDK、MC、加载器、常见第三方）。归因时不算在制品头上。
 NOT_MOD_PREFIXES = (
@@ -473,9 +483,12 @@ def tier_of(observation, declared):
 
 
 def classify(text, observation, info):
-    """(bucket, reason, rule)。bucket ∈ RUNS / UPSTREAM_ALSO_FAILS / UPSTREAM_ENV_INCOMPLETE。"""
+    """(bucket, reason, rule)。bucket ∈ RUNS / UPSTREAM_ALSO_FAILS / UPSTREAM_ENV_INCOMPLETE / NOT_APPLICABLE。"""
     if observation["atlasMax"] >= 12 and not observation["crashed"]:
         return "RUNS", "", "main-menu-and-no-crash"
+    guard = WRONG_LOADER.search(text)
+    if guard:
+        return "NOT_APPLICABLE", "artifact refuses this loader: %s" % guard.group(0).strip()[:160], "wrong-loader-guard"
     for name, pattern in ENV_PATTERNS:
         found = pattern.search(text)
         if found:
@@ -582,11 +595,26 @@ def run_one(args):
                         "wrong-loader: jar declares %s, oracle runs Fabric" % info.get("loaderFormat"),
                         "wrong-loader", extra={"sha256": source["sha256"], "jar": info})
 
+    # 依赖池：loader 在装载阶段就会因缺依赖拒装，而那是 harness 没搭全，不是制品缺陷。
+    resolved_deps, unresolved_deps = dep_pool.resolve_dependencies(
+        plan.get("manifest"), info.get("declaredDependencies"),
+        os.path.join(args.work, "deps"), os.path.join(args.work, "deps-index.json"))
+    if resolved_deps:
+        print("ORACLE_DEPS resolved=%s unresolved=%s"
+              % (",".join(entry["modId"] for entry in resolved_deps),
+                 ",".join(entry["modId"] for entry in unresolved_deps) or "-"))
+
     game_dir = os.path.join(args.work, "gamedir", label)
     if os.path.isdir(game_dir):
         shutil.rmtree(game_dir)
     os.makedirs(os.path.join(game_dir, "mods"))
     shutil.copy2(jar, os.path.join(game_dir, "mods", os.path.basename(jar)))
+    dep_dir = os.path.join(args.work, "deps")
+    for entry in resolved_deps:
+        source = os.path.join(dep_dir, entry["file"])
+        target = os.path.join(game_dir, "mods", entry["file"])
+        if os.path.isfile(source) and not os.path.exists(target):
+            shutil.copy2(source, target)
 
     meta = args.meta
     version = args.version
@@ -626,6 +654,10 @@ def run_one(args):
     observation["stopReason"] = launcher["stopReason"]
     bucket, reason, rule = classify(launcher["text"], observation, info)
     tier = tier_of(observation, observation["declared"])
+    if bucket == "NOT_APPLICABLE":
+        return excluded("NOT_APPLICABLE", reason, rule,
+                        extra={"sha256": source["sha256"], "jar": info,
+                               "log": "logs/%s.log" % stem})
 
     record = {
         "artifactFileName": os.path.basename(jar),
@@ -638,13 +670,19 @@ def run_one(args):
         "outcome": "RUNS" if bucket == "RUNS" else "FAILS",
         "evidence": evidence_for(bucket, observation, reason),
         "when": started_at,
-        "installedWith": [os.path.basename(jar)],
+        "installedWith": [os.path.basename(jar)] + [entry["file"] for entry in resolved_deps],
+        "dependencies": {
+            "declared": info["declaredDependencies"],
+            "resolved": resolved_deps,
+            "unresolved": unresolved_deps,
+        },
         "log": "logs/%s.log" % stem,
         # ---- 以下为 CI 侧补充字段（产品读的 UpstreamLedger 只取上面那几个键，多出来的键不影响它）
         "bucket": bucket,
         "evidenceTier": tier,
         "rule": rule,
-        "reason": reason,
+        "reason": reason + ("" if not unresolved_deps else "；未补装的依赖: "
+                            + ",".join(entry["modId"] for entry in unresolved_deps)),
         "atlasLines": observation["atlasMax"],
         "mixinLines": observation["mixinLines"],
         "soundStarted": observation["soundStarted"],
@@ -725,7 +763,8 @@ def analyze_only(args):
         "bucket": bucket,
         "tier": tier_of(observation, observation["declared"]),
         "rule": rule,
-        "reason": reason,
+        "reason": reason + ("" if not unresolved_deps else "；未补装的依赖: "
+                            + ",".join(entry["modId"] for entry in unresolved_deps)),
         "atlasLines": observation["atlasMax"],
         "mixinLines": observation["mixinLines"],
         "declared": observation["declared"],

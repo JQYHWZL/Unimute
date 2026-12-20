@@ -1,5 +1,5 @@
 {
-  "_why": "上游对照在 CI 上要跑的东西，每一项都钉死来源与哈希。改这里的任何一个字节都要连带改 actions/cache 的 key（工作流里有一条断言盯着它），否则缓存里躺着的是另一套环境而报表看不出来。",
+  "_why": "上游对照在 CI 上要跑的东西，每一项都钉死来源与哈希。改这里任何一个字节都要连带改 actions/cache 的 key（工作流里从本文件算摘要），否则缓存里躺着的是另一套环境而报表看不出来。loader 版本与 2026-12-20 本机 sweep（factory sweep/table.csv，45 件）用的是同一套：Fabric Loader 0.20.1 / MC 1.20.1 / Temurin 21——只有这样 CI 的结论才能与本机逐件对照。",
   "oracleVersion": "unimute-oracle/2-ci",
   "minecraft": {
     "version": "1.20.1",
@@ -12,19 +12,20 @@
   },
   "fabric": {
     "loaderName": "fabric",
-    "loaderVersion": "0.15.11",
+    "loaderVersion": "0.20.1",
+    "jdkMajor": 21,
     "libraries": [
       {
-        "name": "fabric-loader-0.15.11.jar",
-        "url": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.15.11/fabric-loader-0.15.11.jar",
-        "sha256": "f58fca271b5b48dd4f8faad792b09002439e8444d50af670b8493de3b2d85f08",
-        "bytes": 1327691
+        "name": "fabric-loader-0.20.1.jar",
+        "url": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar",
+        "sha256": "d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad",
+        "bytes": 1988880
       },
       {
-        "name": "sponge-mixin-0.13.3+mixin.0.8.5.jar",
-        "url": "https://maven.fabricmc.net/net/fabricmc/sponge-mixin/0.13.3+mixin.0.8.5/sponge-mixin-0.13.3+mixin.0.8.5.jar",
-        "sha256": "6cb35f932d7455afb5b5ec21c081590b109a723e7a9cef7efe070522da7e4607",
-        "bytes": 1458875
+        "name": "sponge-mixin-0.17.5+mixin.0.8.7.jar",
+        "url": "https://maven.fabricmc.net/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar",
+        "sha256": "03f0065023bfc3045d71bfb99872451d9ad5a0800a5a0dac34ab8c7d5c134f5d",
+        "bytes": 1551593
       },
       {
         "name": "intermediary-1.20.1.jar",
@@ -33,52 +34,34 @@
         "bytes": 573365
       },
       {
-        "name": "access-widener-2.1.0.jar",
-        "url": "https://maven.fabricmc.net/net/fabricmc/access-widener/2.1.0/access-widener-2.1.0.jar",
-        "sha256": "8175b480d8b527618e65cd1826e42eee208b509f8b16b31230f0654268bb9422",
-        "bytes": 30866
+        "name": "asm-9.10.1.jar",
+        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar",
+        "sha256": "ed825d10ab1399c8c0cb669e688cf0c8c82629b4c8399b58352b68e92ca10fcb",
+        "bytes": 126151
       },
       {
-        "name": "fabric-loader-sat4j-2.3.5.4.jar",
-        "url": "https://maven.fabricmc.net/net/fabricmc/fabric-loader-sat4j/2.3.5.4/fabric-loader-sat4j-2.3.5.4.jar",
-        "sha256": "b1504d6b190119698d4369c017a0638afb33fe71acf276686d8d587c41da87ac",
-        "bytes": 298715
+        "name": "asm-analysis-9.10.1.jar",
+        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar",
+        "sha256": "dede75a21306b65974ecd8f87114ff6970f09fb794157a4ca09ab25c888c2bfc",
+        "bytes": 35140
       },
       {
-        "name": "tiny-mappings-parser-0.3.0+build.17.jar",
-        "url": "https://maven.fabricmc.net/net/fabricmc/tiny-mappings-parser/0.3.0+build.17/tiny-mappings-parser-0.3.0+build.17.jar",
-        "sha256": "ab91038c4b1bff9b0999eb6959e012cd0e0bf116401ebab37001ec325d877ba6",
-        "bytes": 82671
+        "name": "asm-commons-9.10.1.jar",
+        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar",
+        "sha256": "6d0abefb7cbf972ea16edb37ec14835372505063a45f976ab7ea889ed9497895",
+        "bytes": 74840
       },
       {
-        "name": "asm-9.6.jar",
-        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm/9.6/asm-9.6.jar",
-        "sha256": "3c6fac2424db3d4a853b669f4e3d1d9c3c552235e19a319673f887083c2303a1",
-        "bytes": 123598
+        "name": "asm-tree-9.10.1.jar",
+        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar",
+        "sha256": "3dfb0d5b6a106cd40b5b250e39935fbf2f927f4477546a5369a3ac609cf0506b",
+        "bytes": 51958
       },
       {
-        "name": "asm-analysis-9.6.jar",
-        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-analysis/9.6/asm-analysis-9.6.jar",
-        "sha256": "d92832d7c37edc07c60e2559ac6118b31d642e337a6671edcb7ba9fae68edbbb",
-        "bytes": 34041
-      },
-      {
-        "name": "asm-commons-9.6.jar",
-        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-commons/9.6/asm-commons-9.6.jar",
-        "sha256": "7aefd0d5c0901701c69f7513feda765fb6be33af2ce7aa17c5781fc87657c511",
-        "bytes": 72194
-      },
-      {
-        "name": "asm-tree-9.6.jar",
-        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.6/asm-tree-9.6.jar",
-        "sha256": "c43ecf17b539c777e15da7b5b86553b377e2d39a683de6285567d5283888e7ef",
-        "bytes": 51935
-      },
-      {
-        "name": "asm-util-9.6.jar",
-        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-util/9.6/asm-util-9.6.jar",
-        "sha256": "c635a7402f4aa9bf66b2f4230cea62025a0fe1cd63e8729adefc9b1994fac4c3",
-        "bytes": 91131
+        "name": "asm-util-9.10.1.jar",
+        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar",
+        "sha256": "1bb99d091fba2597dc6d51193e9bbcf0d8447e7ed96bd8f0198b18152f09655c",
+        "bytes": 95628
       }
     ]
   }
