@@ -77,8 +77,16 @@ if command -v cygpath >/dev/null 2>&1; then
 else
   manifest_native=$MANIFEST_FILE
 fi
+# `-C` 的目录同样要是原生形态：`jar.exe` 不认 `/c/Users/...`，MSYS 传给原生进程时又会把斜杠转成反斜杠并
+# 丢盘符冒号（实测 `FileNotFoundException: \c\Users\...\build\classes\java\main\.`）。上面 manifest 与
+# resources 两处早就有 cygpath，唯独这一处漏了——同一类「参数给原生工具前必须换成原生形态」的债，三处要一起看。
+if command -v cygpath >/dev/null 2>&1; then
+  classes_native=$(cygpath -w "$CLASSES")
+else
+  classes_native=$CLASSES
+fi
 JAR_ARGS=(--create --file "$OUT/unimute-loader.jar" --manifest "$manifest_native" --date="$JAR_DATE")
-JAR_ARGS+=(-C "$CLASSES" .)
+JAR_ARGS+=(-C "$classes_native" .)
 # 1b. 资源面里**只有仓里才有人读**的构建期资产不带进发行物。
 #
 #     `symtab/*.provenance.json` 是符号表的来源证明。运行期读 `/symtab/` 的只有两处：
