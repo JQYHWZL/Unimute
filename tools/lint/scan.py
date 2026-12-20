@@ -33,6 +33,11 @@ annotations used to turn real defects green, which is why the credential is chec
 from __future__ import annotations
 
 import argparse
+
+try:  # PyYAML 只用于 WORKFLOW-YAML-INVALID；没有它时该规则跳过
+    import yaml
+except Exception:  # pragma: no cover
+    yaml = None
 import json
 import re
 import sys
@@ -2316,7 +2321,51 @@ def heredoc_start(code: str, suffix: str) -> Optional[Tuple[str, bool]]:
 # 拿它们去读 YAML 会误报（YAML 的 `key: value` 在它们眼里是命令词）。这一趟只跑「文件字节里不该出现的字符」那类规则，
 # 判据一个字不改，只扩扫描面。
 YAML_SUFFIXES = {".yml", ".yaml"}
-YAML_SCRIPT_RULES = frozenset({"SCRIPT-CONTROL-CHAR"})
+YAML_SCRIPT_RULES = frozenset({"SCRIPT-CONTROL-CHAR", "WORKFLOW-YAML-INVALID"})
+
+
+@rule(
+    "WORKFLOW-YAML-INVALID",
+    "error",
+    "A workflow file that YAML cannot parse (or parses into something without a jobs table).",
+    prevents=(
+        "GitHub drops a workflow it cannot parse from its registry entirely: the run does not go "
+        "red, it does not exist. 0x01 written where a sed backreference belonged did exactly that on "
+        "2026-12-21 — every later CI reading was missing, and nothing local said a byte was wrong "
+        "because the script itself still ran under bash."
+    ),
+    correct_fix=(
+        "Parse the file with a YAML loader before pushing (python -c \"import yaml,sys;"
+        "yaml.safe_load(open(sys.argv[1]))\" <file>), and write the escape for the shell you are in "
+        "instead of the character it produces. The control-byte rule (SCRIPT-CONTROL-CHAR) catches "
+        "this particular cause; this rule catches the whole class."
+    ),
+    applies_to="workflow",
+)
+def check_workflow_yaml(script: ScriptFile) -> Iterator[Finding]:
+    """WORKFLOW-YAML-INVALID.
+
+    The scope is the file as GitHub reads it: a YAML document. Callers that cannot import PyYAML
+    skip the rule rather than pretend it passed (``scan_workflows`` reports the skip once).
+    """
+    if yaml is None:
+        return
+    text = "\n".join(script.lines)
+    try:
+        document = yaml.safe_load(text)
+    except yaml.YAMLError as broken:
+        mark = getattr(broken, "problem_mark", None)
+        line = (mark.line + 1) if mark is not None else 1
+        yield Finding(script.path, line, 1, "WORKFLOW-YAML-INVALID", "error",
+                      "YAML 解析失败（GitHub 会因此把这个工作流整个丢掉）: " + str(broken).replace("\n", " "))
+        return
+    # composite action（`.github/actions/**/action.yml`）按规范没有 jobs，它要的是 runs；
+    # 工作流要的是 jobs。两种文件混判会把三个合法的 action.yml 判红——判据比事实窄，正是本类的通病。
+    wanted = "runs" if script.path.replace("\\", "/").endswith("action.yml") else "jobs"
+    if not isinstance(document, dict) or wanted not in document:
+        yield Finding(script.path, 1, 1, "WORKFLOW-YAML-INVALID", "error",
+                      "解析成功但没有 " + wanted + " 表：这不是 GitHub 能注册的"
+                      + ("composite action" if wanted == "runs" else "工作流"))
 
 
 def collect_workflows(roots: Sequence[Path]) -> List[Path]:
