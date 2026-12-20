@@ -158,6 +158,9 @@ public enum DashboardBucket {
         Objects.requireNonNull(bucket, "统计桶不得为空");
         return switch (bucket) {
             case CAPABILITY_GAP, LOADER_SELF_DEFECT, LOADER_DEFECT -> OUR_DEBT;
+            // 环境缺件同样按既有口径进「我方债」：仪表只回答「这一件是不是因我们而没过」，
+            // 宁可高估我们的债；它与「通过率分子」是两条轴，后者由报表口径把这一档挡在分子之外。
+            case ENVIRONMENT -> OUR_DEBT;
             case MOD_DEFECT -> MOD_DEFECT;
             case MOD_CONFLICT -> CONFLICT;
         };

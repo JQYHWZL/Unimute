@@ -44,6 +44,32 @@ public sealed interface Attribution {
     }
 
     /**
+     * 环境不满足：制品<b>合法</b>声明了必需依赖，而这次装载集合里没有任何制品提供它。
+     *
+     * <p>与 {@link SingleModArtifact} 的分界只有一条：那里的缺陷在制品内部（声明的字节写坏了），
+     * 这里的声明按平台格式完全成立——缺的是「这次装了哪些件」。
+     *
+     * @param modId        声明方模组标识
+     * @param missingModId 它要求而这次集合里没有的那一件的标识
+     * @param installSide  安装侧的具体事实（哪一条依赖声明、要什么范围、这一批语料里有没有同名件）
+     */
+    record EnvironmentFact(String modId, String missingModId, String installSide) implements Attribution {
+        public EnvironmentFact {
+            if (modId == null || modId.isBlank()
+                    || missingModId == null || missingModId.isBlank()
+                    || installSide == null || installSide.isBlank()) {
+                throw new IllegalArgumentException(
+                        "环境缺件的归因必须写清「谁要什么、为什么算安装侧」：缺一项就变成一句猜测");
+            }
+        }
+
+        @Override
+        public FailureKind kind() {
+            return FailureKind.ENVIRONMENT;
+        }
+    }
+
+    /**
      * 单个模组制品违反平台规范，且缺陷位置能定位到该制品内部。
      *
      * @param modId                 该模组的标识（元数据缺失时用制品标识）

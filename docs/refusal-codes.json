@@ -118,7 +118,7 @@
     {"code": "DEPENDENCY_CONFLICT", "kind": "refusal", "category": "MOD_CONFLICT", "clause": "CLS-006", "zh_hint": "有两个模组对同一个依赖提出了互相矛盾的版本要求，加载器没法同时满足；游戏没有启动。"},
     {"code": "DEPENDENCY_CYCLE", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-002", "zh_hint": "这些模组互相依赖成环，排不出加载顺序，装不上。"},
     {"code": "DEPENDENCY_METADATA_INVALID", "kind": "gap", "category": "MOD_DEFECT", "clause": "CLS-002", "zh_hint": "这个模组的依赖描述读不懂；这件模组这次没有加载。"},
-    {"code": "DEPENDENCY_MISSING", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个模组要求另一个模组必须存在，而这次没有装上；这件模组这次没有加载。"},
+    {"code": "DEPENDENCY_MISSING", "kind": "refusal", "category": "ENVIRONMENT", "clause": "CLS-006", "zh_hint": "这个模组要求另一个模组必须存在，而这次没有装上；这件模组这次没有加载。"},
     {"code": "DEPENDENCY_RANGE_UNPARSEABLE", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-002", "zh_hint": "这个模组写的版本区间是合法写法，但加载器的求值器还读不了；游戏可以继续，这条依赖没有被核对。"},
     {"code": "DEPENDENCY_UNRESOLVABLE", "kind": "refusal", "clause": "CLS-006", "zh_hint": "这个模组声明的某个必需依赖没有装上：可能加载器没看清它自带的夹带清单，也可能包里真的缺它。"},
     {"code": "DONOR_MEMBER_SHAPE_MISMATCH", "kind": "ledger", "detail": "补丁成员在 donor 里同名但描述符不一致（命名空间未投影）"},
