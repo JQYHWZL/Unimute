@@ -1,0 +1,359 @@
+package dev.unimute.inject.extras;
+
+import dev.unimute.inject.AtKind;
+import dev.unimute.inject.AtShift;
+import dev.unimute.inject.InjectionPoint;
+import dev.unimute.inject.LedgerCodes;
+import dev.unimute.inject.TargetNameTranslation;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+
+/**
+ * 把 MixinExtras 的七族注入注解翻成 {@link ExtrasPlan}，翻不了的部分成为带码的 {@link ExtrasRefusal}。
+ *
+ * <p>口径与 {@code inject/InjectionPlanParser} 一致，逐条：
+ *
+ * <ol>
+ *   <li><b>注解的缺省值读不到</b>。字节码里只存作者写下的元素，{@code expect() default 1} 这类缺省值
+ *       不在类文件里。所以「没写 {@code require}/{@code expect}」在计划里就是空，由计数判决按配置下界处理——
+ *       把上游的 {@code default} 当读到的值，会凭空给每个作者加一条他没写过的断言。</li>
+ *   <li><b>不认识就拒绝</b>。注解上的元素、{@code at} 的种类、选择器的形状，只要本层解释不了就落拒绝码，
+ *       不猜、不降级。</li>
+ *   <li><b>「我们的债」与「模组写错」分开</b>。前者码里带 {@code UNSUPPORTED}／{@code UNIMPLEMENTED} 意味
+ *       并写明缺什么，后者是选择器/描述符形态不成立。</li>
+ *   <li><b>不抛未捕获异常</b>。字节码读不动、注解值类型不对，都是结果对象的一部分。</li>
+ * </ol>
+ */
+final class ExtrasParser {
+
+    /** 七族共同承载的元素。 */
+    private static final Set<String> COMMON_ELEMENTS =
+            Set.of("method", "remap", "require", "expect", "allow", "order");
+
+    /** 只有带注入点的六族才有的元素。 */
+    private static final Set<String> POINT_ELEMENTS = Set.of("at", "slice");
+
+    /** {@code @At} 上本层承载的元素。 */
+    private static final Set<String> AT_ELEMENTS = Set.of("value", "target", "ordinal", "shift", "by");
+
+    private ExtrasParser() {
+    }
+
+    /** 一次解析的产物。 */
+    record Result(String mixinClass, List<ExtrasPlan> plans, List<ExtrasRefusal> refusals) {
+
+        Result {
+            plans = List.copyOf(plans);
+            refusals = List.copyOf(refusals);
+        }
+
+        static Result of(String mixinClass, List<ExtrasPlan> plans, List<ExtrasRefusal> refusals) {
+            return new Result(mixinClass, plans, refusals);
+        }
+    }
+
+    /**
+     * 解析一个 Mixin 类的字节码。
+     *
+     * @param classBytes  类文件字节
+     * @param translation 目标类名翻译器（Fabric 制品的 yarn/mojmap 名要先翻成宿主内部名）
+     */
+    static Result parse(byte[] classBytes, TargetNameTranslation translation) {
+        ExtrasScanner.Scan scan;
+        try {
+            scan = ExtrasScanner.scan(classBytes);
+        } catch (RuntimeException malformed) {
+            return Result.of("", List.of(), List.of(refuseUnreadableClass(malformed)));
+        }
+        List<ExtrasRefusal> refusals = new ArrayList<>();
+        if (!scan.declaresMixin()) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.MIXIN_ANNOTATION_MISSING, scan.className(), "", "<class>",
+                    "类上没有 @Mixin 注解，注入目标类无从确定"));
+            return Result.of(scan.className(), List.of(), refusals);
+        }
+        List<String> targets = resolveTargets(scan, translation, refusals);
+        List<ExtrasPlan> plans = new ArrayList<>();
+        for (ExtrasScanner.Handler handler : scan.handlers()) {
+            for (ExtrasScanner.Annotated annotation : handler.annotations()) {
+                Optional<ExtrasKind> kind = ExtrasKind.byDescriptor(annotation.descriptor());
+                if (kind.isPresent()) {
+                    plans.addAll(parseDeclaration(scan.className(), handler, annotation, kind.get(), targets,
+                            refusals));
+                }
+            }
+        }
+        return Result.of(scan.className(), plans, refusals);
+    }
+
+    private static List<String> resolveTargets(ExtrasScanner.Scan scan, TargetNameTranslation translation,
+            List<ExtrasRefusal> refusals) {
+        Set<String> resolved = new LinkedHashSet<>();
+        for (String requested : scan.targetClasses()) {
+            String internal = requested.replace('.', '/');
+            TargetNameTranslation.Outcome outcome = translation.translate(internal);
+            if (outcome instanceof TargetNameTranslation.Outcome.Translated translated) {
+                resolved.add(translated.internalName());
+            } else if (outcome instanceof TargetNameTranslation.Outcome.ModOwnClass own) {
+                resolved.add(own.internalName());
+            } else if (outcome instanceof TargetNameTranslation.Outcome.NotInVersion missing) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.TARGET_CLASS_NOT_IN_VERSION, scan.className(),
+                        requested, requested, "目标类在本版本里不存在：" + missing.evidence()));
+            } else if (outcome instanceof TargetNameTranslation.Outcome.NotIndexed uncovered) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.TARGET_CLASS_NOT_INDEXED, scan.className(), requested,
+                        requested, "目标类的命名空间我方索引没覆盖，判不了它在不在：" + uncovered.evidence()));
+            } else {
+                refusals.add(new ExtrasRefusal(LedgerCodes.TARGET_CLASS_ABSENT, scan.className(), requested,
+                        requested, "目标类名翻译给了一个本层不认识的结局 " + outcome + "，按「不确定就拒绝」处理"));
+            }
+        }
+        if (scan.targetClasses().isEmpty()) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.MIXIN_TARGETS_MISSING, scan.className(), "", "<class>",
+                    "@Mixin 既没写 value 也没写 targets，不知道要改哪个类"));
+        }
+        return List.copyOf(resolved);
+    }
+
+    private static List<ExtrasPlan> parseDeclaration(String mixinClass, ExtrasScanner.Handler handler,
+            ExtrasScanner.Annotated annotation, ExtrasKind kind, List<String> targets,
+            List<ExtrasRefusal> refusals) {
+        Map<String, Object> elements = annotation.elements();
+        String subject = handler.name() + handler.descriptor();
+        List<ExtrasRefusal> local = new ArrayList<>();
+
+        Set<String> known = new LinkedHashSet<>(COMMON_ELEMENTS);
+        if (kind != ExtrasKind.WRAP_METHOD) {
+            known.addAll(POINT_ELEMENTS);
+        }
+        for (String element : elements.keySet()) {
+            if (!known.contains(element)) {
+                local.add(new ExtrasRefusal(LedgerCodes.ELEMENT_UNSUPPORTED, mixinClass, "", subject,
+                        "注解上的 " + element + " 元素本层没有解释，按「不确定就拒绝」处理"));
+            }
+        }
+
+        List<String> selectors = stringsOf(elements.get("method"));
+        if (selectors.isEmpty()) {
+            local.add(new ExtrasRefusal(LedgerCodes.SELECTOR_MISSING, mixinClass, "", subject,
+                    kind.annotationName() + " 没有给出 method 选择器"));
+        }
+        if (!local.isEmpty()) {
+            absorb(refusals, local, kind);
+            return List.of();
+        }
+
+        OptionalInt require = integerOf(elements.get("require"));
+        OptionalInt expect = integerOf(elements.get("expect"));
+        OptionalInt allow = integerOf(elements.get("allow"));
+
+        List<InjectionPoint> points = new ArrayList<>();
+        if (kind == ExtrasKind.WRAP_METHOD) {
+            points.add(null);
+        } else {
+            List<Map<String, Object>> ats = annotationsOf(elements.get("at"));
+            if (ats.isEmpty()) {
+                local.add(new ExtrasRefusal(LedgerCodes.AT_MISSING, mixinClass, "", subject,
+                        kind.annotationName() + " 没有给出 at 注入点"));
+            }
+            if (!listOf(elements.get("slice")).isEmpty()) {
+                local.add(new ExtrasRefusal(LedgerCodes.SLICE_ARRAY_UNSUPPORTED, mixinClass, "", subject,
+                        kind.annotationName() + " 带了 @Slice：本层还没有把 slice 区间带进 MixinExtras 的落点搜索，"
+                                + "按「不确定就拒绝」处理——按整个方法搜会把落点放大"));
+            }
+            for (Map<String, Object> at : ats) {
+                parseAt(mixinClass, subject, kind, at, local).ifPresent(points::add);
+            }
+        }
+        if (!local.isEmpty()) {
+            absorb(refusals, local, kind);
+            return List.of();
+        }
+
+        List<ExtrasPlan> plans = new ArrayList<>();
+        for (String selector : selectors) {
+            Optional<ExtrasPlan.Selector> parsed = ExtrasPlan.Selector.parse(selector);
+            if (parsed.isEmpty()) {
+                local.add(new ExtrasRefusal(LedgerCodes.SELECTOR_WITHOUT_DESCRIPTOR, mixinClass, "", subject,
+                        "选择器 " + selector + " 没有带方法描述符：同名重载会挑错，只接受 name(descriptor) 形态"));
+                continue;
+            }
+            ExtrasPlan.Selector shape = parsed.get();
+            for (String target : targets) {
+                for (InjectionPoint point : points) {
+                    plans.add(new ExtrasPlan(mixinClass, kind, subject, target, shape.name(), shape.descriptor(),
+                            selector, Optional.ofNullable(point), require, expect, allow));
+                }
+            }
+        }
+        absorb(refusals, local, kind);
+        return plans;
+    }
+
+    private static Optional<InjectionPoint> parseAt(String mixinClass, String subject, ExtrasKind kind,
+            Map<String, Object> at, List<ExtrasRefusal> refusals) {
+        for (String element : at.keySet()) {
+            if (!AT_ELEMENTS.contains(element)) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.AT_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
+                        "@At 上的 " + element + " 元素本层没有解释，按「不确定就拒绝」处理"));
+                return Optional.empty();
+            }
+        }
+        Object raw = at.get("value");
+        if (!(raw instanceof String literal)) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNKNOWN, mixinClass, "", subject,
+                    "@At 没有给出 value（注入点种类），本层不按任何版本推断缺省值"));
+            return Optional.empty();
+        }
+        Optional<AtKind> kindOfPoint = AtKind.byName(literal);
+        if (kindOfPoint.isEmpty()) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNKNOWN, mixinClass, "", subject,
+                    "@At(\"" + literal + "\") 不在本层的注入点词表里：它可能是拼写错误，也可能是模组插件注册的注入点"));
+            return Optional.empty();
+        }
+        AtKind atKind = kindOfPoint.get();
+        if (!accepts(kind, atKind)) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNSUPPORTED, mixinClass, "", subject,
+                    kind.annotationName() + " 的注入点 " + atKind + " 本层没有承载：这一族承载的注入点是 "
+                            + acceptsText(kind)));
+            return Optional.empty();
+        }
+        Optional<String> shapeProblem = shapeProblem(atKind, at.get("target"));
+        if (shapeProblem.isPresent()) {
+            refusals.add(new ExtrasRefusal(
+                    AtKind.TARGET_BEARING.contains(atKind) ? LedgerCodes.AT_TARGET_MISSING
+                            : LedgerCodes.AT_TARGET_UNEXPECTED,
+                    mixinClass, "", subject, shapeProblem.get()));
+            return Optional.empty();
+        }
+        String target = at.get("target") instanceof String text ? text : "";
+        if (AtKind.TARGET_BEARING.contains(atKind) && ExtrasTargetRef.parse(target).isEmpty()) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_TARGET_MALFORMED, mixinClass, "", subject,
+                    "@At.target 字面量 " + target + " 不是本层认识的形态：只接受 Lowner;name(desc) 这类带"
+                            + "命名空间与描述符的写法"));
+            return Optional.empty();
+        }
+        OptionalInt ordinal = integerOf(at.get("ordinal"));
+        if (!ordinal.isEmpty() && ordinal.getAsInt() < -1) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNSUPPORTED, mixinClass, "", subject,
+                    "@At.ordinal = " + ordinal.getAsInt() + " 不成立：上游只把 -1 当作「全部匹配」"));
+            return Optional.empty();
+        }
+        Optional<AtShift> shift = Optional.empty();
+        if (at.get("shift") instanceof String shiftName) {
+            shift = AtShift.byName(shiftName);
+            if (shift.isEmpty()) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.AT_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
+                        "@At.shift = " + shiftName + " 不在本层的取值里"));
+                return Optional.empty();
+            }
+        }
+        OptionalInt by = integerOf(at.get("by"));
+        if (shift.isEmpty() && !by.isEmpty()) {
+            refusals.add(refuseAtElement(mixinClass, subject,
+                    "@At 写了 by=" + by.getAsInt() + " 却没写 shift：步长没有宿主，本层不猜它属于哪种位移"));
+            return Optional.empty();
+        }
+        return Optional.of(new InjectionPoint(atKind,
+                AtKind.TARGET_BEARING.contains(atKind) ? Optional.of(target) : Optional.empty(),
+                ordinal.isEmpty() || ordinal.getAsInt() == -1 ? OptionalInt.empty() : ordinal,
+                shift, by, OptionalInt.empty(), Optional.empty()));
+    }
+
+    /** 类字节码读不动：一条类级事实，不带注解名。 */
+    private static ExtrasRefusal refuseUnreadableClass(RuntimeException malformed) {
+        return new ExtrasRefusal(LedgerCodes.UNREADABLE_CLASS, "", "", "<class>",
+                "类字节码读不动，这个类里的注入声明全部放弃：" + malformed.getClass().getSimpleName());
+    }
+
+    /** {@code @At} 上的元素形态不成立。 */
+    private static ExtrasRefusal refuseAtElement(String mixinClass, String subject, String reason) {
+        return new ExtrasRefusal(LedgerCodes.AT_ELEMENT_UNSUPPORTED, mixinClass, "", subject, reason);
+    }
+
+    private static Optional<String> shapeProblem(AtKind atKind, Object target) {
+        if (AtKind.TARGET_BEARING.contains(atKind)) {
+            if (!(target instanceof String text) || text.isBlank()) {
+                return Optional.of("注入点 " + atKind + " 必须给出 target，而这条声明里没有");
+            }
+            return Optional.empty();
+        }
+        if (target instanceof String text && !text.isBlank()) {
+            return Optional.of("注入点 " + atKind + " 不接受 target，而这条声明写了 " + text);
+        }
+        return Optional.empty();
+    }
+
+    private static boolean accepts(ExtrasKind kind, AtKind at) {
+        return switch (kind) {
+            case WRAP_OPERATION -> at == AtKind.INVOKE || at == AtKind.FIELD || at == AtKind.NEW;
+            case MODIFY_EXPRESSION_VALUE -> at == AtKind.INVOKE || at == AtKind.FIELD || at == AtKind.NEW
+                    || at == AtKind.CONSTANT;
+            case MODIFY_RETURN_VALUE -> at == AtKind.RETURN || at == AtKind.TAIL;
+            case WRAP_WITH_CONDITION, WRAP_WITH_CONDITION_V2 -> at == AtKind.INVOKE || at == AtKind.FIELD;
+            case MODIFY_RECEIVER, MODIFY_ARGS -> at == AtKind.INVOKE;
+            case WRAP_METHOD -> false;
+        };
+    }
+
+    private static String acceptsText(ExtrasKind kind) {
+        return switch (kind) {
+            case WRAP_OPERATION -> "INVOKE / FIELD / NEW";
+            case MODIFY_EXPRESSION_VALUE -> "INVOKE / FIELD / NEW / CONSTANT";
+            case MODIFY_RETURN_VALUE -> "RETURN / TAIL";
+            case WRAP_WITH_CONDITION, WRAP_WITH_CONDITION_V2 -> "INVOKE / FIELD";
+            case MODIFY_RECEIVER, MODIFY_ARGS -> "INVOKE";
+            case WRAP_METHOD -> "<无注入点：整方法接管>";
+        };
+    }
+
+    /** 把局部拒绝折进总表并补上注解名：同一条声明可能在两个注解上各拒一次，台账要能分开数。 */
+    private static void absorb(List<ExtrasRefusal> sink, List<ExtrasRefusal> local, ExtrasKind kind) {
+        for (ExtrasRefusal refusal : local) {
+            sink.add(refusal.annotated(kind.annotationName()));
+        }
+    }
+
+    private static List<String> stringsOf(Object value) {
+        List<String> values = new ArrayList<>();
+        if (value instanceof String single) {
+            values.add(single);
+            return List.copyOf(values);
+        }
+        for (Object element : listOf(value)) {
+            if (element instanceof String text && !text.isBlank()) {
+                values.add(text);
+            }
+        }
+        return List.copyOf(values);
+    }
+
+    private static List<?> listOf(Object value) {
+        if (value instanceof List<?> list) {
+            return list;
+        }
+        return List.of();
+    }
+
+    private static List<Map<String, Object>> annotationsOf(Object value) {
+        List<Map<String, Object>> annotations = new ArrayList<>();
+        for (Object element : listOf(value)) {
+            if (element instanceof Map<?, ?> map) {
+                Map<String, Object> typed = new java.util.LinkedHashMap<>();
+                map.forEach((key, item) -> typed.put(String.valueOf(key), item));
+                annotations.add(typed);
+            }
+        }
+        return List.copyOf(annotations);
+    }
+
+    private static OptionalInt integerOf(Object value) {
+        if (value instanceof Integer number) {
+            return OptionalInt.of(number);
+        }
+        return OptionalInt.empty();
+    }
+}

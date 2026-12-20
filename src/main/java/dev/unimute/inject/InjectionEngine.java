@@ -989,8 +989,9 @@ public final class InjectionEngine {
                 .thenComparing(LedgerEntry::targetMember)
                 .thenComparing(LedgerEntry::annotation)
                 .thenComparing(LedgerEntry::code));
-        return new Outcome(verified, sorted, LandingArbitration.collect(landingSink, landingChoices.keySet()),
-                crossModLines, java.util.Optional.empty());
+        return dev.unimute.inject.extras.ExtrasStage.install(
+                new Outcome(verified, sorted, LandingArbitration.collect(landingSink, landingChoices.keySet()),
+                        crossModLines, java.util.Optional.empty()), mixins, targets);
     }
 
     /**
