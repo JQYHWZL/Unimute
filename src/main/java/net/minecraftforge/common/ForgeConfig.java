@@ -184,7 +184,7 @@ public class ForgeConfig {
         serverSpec = serverBuilder.build();
     }
 
-    private ForgeConfig() {
+    public ForgeConfig() {
     }
 
     /** 配置装载完成时的钩子：上游只记一行日志（这里同样只记一行，不解释成「配置生效了」）。 */

@@ -30,7 +30,7 @@ public class DifferenceIngredient extends AbstractIngredient {
 
     private final class_1856 subtracted;
 
-    private DifferenceIngredient(class_1856 parent, class_1856 subtracted) {
+    protected DifferenceIngredient(class_1856 parent, class_1856 subtracted) {
         super(Stream.empty());
         this.parent = parent;
         this.subtracted = subtracted;

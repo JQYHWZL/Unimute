@@ -29,7 +29,7 @@ public class IntersectionIngredient extends AbstractIngredient {
 
     private final List<class_1856> children;
 
-    private IntersectionIngredient(List<class_1856> children) {
+    protected IntersectionIngredient(List<class_1856> children) {
         super(Stream.empty());
         this.children = List.copyOf(children);
     }

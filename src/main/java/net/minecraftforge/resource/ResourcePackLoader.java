@@ -19,6 +19,6 @@ public final class ResourcePackLoader {
     /** 上游的模组资源包 id。 */
     public static final String MOD_RESOURCE_PACK = "mod_resources";
 
-    private ResourcePackLoader() {
+    public ResourcePackLoader() {
     }
 }
