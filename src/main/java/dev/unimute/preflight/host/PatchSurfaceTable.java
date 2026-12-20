@@ -43,7 +43,7 @@ public final class PatchSurfaceTable {
     public static final List<String> COLUMNS =
             List.of("kind", "class", "member", "descriptor", "note", "vanillaAccess", "patchedAccess");
 
-    /** sidecar 必须齐的键：缺任何一项，读的人分不清「表就是这么生成的」与「我们读错了一半」。 */
+    /** sidecar 必须齐的键：缺任何一项，读的人分不清「表就是这么生成的」与「加载器读错了一半」。 */
     public static final List<String> REQUIRED_KEYS = List.of(
             "format", "columns", "namespace", "surface", "surface.sha256", "source.vanilla.sha256");
 
@@ -52,7 +52,7 @@ public final class PatchSurfaceTable {
     public static final String NAMESPACE = "intermediary";
 
     /**
-     * 一行差集：{@code kind} 说这一行是「补丁加了 / 去了 / 改了访问位 / 我们没资格下结论」，其余是坐标。
+     * 一行差集：{@code kind} 说这一行是「补丁加了 / 去了 / 改了访问位 / 加载器没资格下结论」，其余是坐标。
      *
      * <p>{@code member} 在类级行上是空串（{@code CLASS_ADDED} 这类）：那时坐标只有类本身。
      */
@@ -183,7 +183,7 @@ public final class PatchSurfaceTable {
         if (!missing.isEmpty()) {
             throw new IllegalStateException(CapabilityGapCodes.Code.PATCH_PROVENANCE_MISMATCH.code()
                     + ": 补丁面 sidecar " + sidecar.getFileName() + " 缺项 " + String.join(", ", missing)
-                    + "——缺项时无法分辨「表就是这么生成的」与「我们读错了一半」；"
+                    + "——缺项时无法分辨「表就是这么生成的」与「加载器读错了一半」；"
                     + "尤其 surface.sha256 缺了，正文哈希就无从核对");
         }
     }

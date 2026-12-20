@@ -2721,6 +2721,11 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      */
     private LoadRefusal refuseMemberUnresolved(
             String className, String member, Set<String> explored, Set<String> declared) {
+        java.util.Optional<LoadRefusal> fromTable =
+                attributionFromThreeSource(PatchProvenance.shared(), className, member, explored, declared);
+        if (fromTable.isPresent()) {
+            return fromTable.get();
+        }
         if (looksLikeForgeAddedMember(className, member, explored)) {
             String name = memberNameOf(member);
             return Refusals.capabilityGap(
@@ -2747,6 +2752,53 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                         + "该类已声明的方法: " + describe(declared)
                         + memberCoverageNote(className),
                 viewForFactsInHand(className));
+    }
+
+    /**
+     * 三来源表能作答时，**归因按事实**，不再按「映射表里有没有这一行」推断。
+     *
+     * <p>三个结局都由表本身给：
+     *
+     * <ul>
+     *   <li>{@code Declared(原版/补丁加/垫片加)}：宿主面上确实有人声明它，而整条链上没有 ⇒ <b>我们的债</b>
+     *       （宿主能力面缺口，不是模组写错成员）；</li>
+     *   <li>{@code Absent}：这张表覆盖了这个类，而三个来源都没有这个坐标 ⇒ <b>模组侧缺口</b>
+     *       （它点名的成员在宿主面上不存在）。这一档此前只能靠「映射表里没有这行」间接推出来；</li>
+     *   <li>{@code Unknown}：表缺失、哈希不符、或那个类不在表里 ⇒ <b>退回</b>映射表推断。
+     *       这一档不是静默的：{@link PatchProvenance#shared()} 在第一次加载时就印过
+     *       {@code patch-provenance state=… code=…} 那一行。</li>
+     * </ul>
+     *
+     * <p>为什么只有「坐标精确命中」才算 {@code Declared}：表里的坐标是 intermediary 拼写，而模组的写法可能
+     * 是另一套命名空间。拼写对不上时我们**判不了**它是不是同一个成员，那种情况老老实实退回推断，
+     * 不许把「拼写没对上」读成「三处都没有」——那会把正常模组判成写错成员。
+     */
+    java.util.Optional<LoadRefusal> attributionFromThreeSource(
+            PatchProvenance provenance, String className, String member, Set<String> explored, Set<String> declared) {
+        return switch (provenance.factOf(className, member)) {
+            case PatchProvenance.Fact.Declared found -> java.util.Optional.of(Refusals.capabilityGap(
+                    COMPONENT,
+                    INVARIANT,
+                    CLAUSE,
+                    CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_NOT_PROVEN.code(),
+                    className + "#" + member,
+                    "宿主类 " + className + " 的继承链已完整探查（" + explored.size() + " 个类型，含接口与其父类型: "
+                            + describe(explored) + "），没有这个成员；而" + found.detail()
+                            + "——这一层成员面加载器没提供（加载器侧欠账：宿主能力面缺口，不是模组写错成员）",
+                    viewForFactsInHand(className)));
+            case PatchProvenance.Fact.Absent missing -> java.util.Optional.of(Refusals.capabilityGap(
+                    COMPONENT,
+                    INVARIANT,
+                    CLAUSE,
+                    CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_UNRESOLVED.code(),
+                    className + "#" + member,
+                    "宿主类 " + className + " 的继承链已完整探查（" + explored.size() + " 个类型，含接口与其父类型: "
+                            + describe(explored) + "），成员 " + member + " 确实不存在；"
+                            + missing.detail() + "。该类已声明的方法: " + describe(declared)
+                            + memberCoverageNote(className),
+                    viewForFactsInHand(className)));
+            case PatchProvenance.Fact.Unknown undecided -> java.util.Optional.empty();
+        };
     }
 
     /**

@@ -11,7 +11,7 @@ import java.util.function.Predicate;
 /**
  * 一份**成员快照**：类（内部名，{@code a/b/C}）→ 该类声明的成员文本（方法 {@code name(desc)}、字段 {@code name:desc}）。
  *
- * <p>三来源差集把三份快照放在一起比（原版客户端 jar / 我们的垫片面 / 补丁面），所以两份索引都要先降到
+ * <p>三来源差集把三份快照放在一起比（原版客户端 jar / 加载器的垫片面 / 补丁面），所以两份索引都要先降到
  * 同一个形态：**类名与成员文本都是内部名 + 描述符**。降到别的形态（点号类名、裸成员名）不会当场报错，
  * 而是让每一条查询都返回「没有」——那种「查不到」与「本来就没有」长得一模一样，正是这张表要消灭的东西。
  *
@@ -41,7 +41,7 @@ public record MemberSnapshot(String label, Map<String, Set<String>> declarations
     /**
      * 从宿主索引建快照，只要 {@code include} 认的类。
      *
-     * <p>垫片面必须按前缀筛：我们编译出来的 classes 目录里还有 {@code dev/unimute/**}（宿主自己的实现），
+     * <p>垫片面必须按前缀筛：加载器编译出来的 classes 目录里还有 {@code dev/unimute/**}（宿主自己的实现），
      * 那些不是垫片，把它们算成「垫片加」会让这张表比实际大一大截。
      */
     public static MemberSnapshot of(String label, HostClassIndex index, Predicate<String> include) {

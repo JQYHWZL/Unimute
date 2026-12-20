@@ -100,13 +100,13 @@ public final class ThreeSourceDiffMain {
         MemberSnapshot shim = shimPath
                 .map(path -> {
                     try {
-                        return MemberSnapshot.of("our-shim-face", shimIndex(path), HostIndexJarBuilder::isShimPackage);
+                        return MemberSnapshot.of("unimute-shim-face", shimIndex(path), HostIndexJarBuilder::isShimPackage);
                     } catch (IOException unreadable) {
                         throw new IllegalStateException("垫片源读不动: " + path + "（" + unreadable.getMessage() + "）",
                                 unreadable);
                     }
                 })
-                .orElseGet(() -> new MemberSnapshot("our-shim-face(absent)", Map.of()));
+                .orElseGet(() -> new MemberSnapshot("unimute-shim-face(absent)", Map.of()));
 
         ThreeSourceDiff diff = ThreeSourceDiff.build(vanilla, shim, surface);
 
