@@ -1033,6 +1033,32 @@ G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格�
 这里不做两件事——不新造一个字面量码（会变成「未登记码」，报表里落进「其它」），也不复用 `CLIENT_HOOK_FAILED`
 （那是客户端钩子的码，挪用会把服务端缺口算进客户端那一栏）。补上派发点时一并请 L1 给一个服务端侧的码。
 
+## 二十一、补丁面的生成器指纹：目前只能印，不能拒（2026-12-19 登记，UNIM-251）
+
+**现状**：donor 产物（`META-INF/unimute-patch-donors.properties`）记了 `format`、`generator.class.sha256`、
+`source.forge.jar.sha256`、`source.srg-intermediary.sha256` 四项。运行期判据
+（`host/patch/ForgePatchMembers#validateProvenance`）**只对 `format` 硬拒**（`PATCH_PROVENANCE_MISMATCH`）；
+生成器指纹不符时印一行 `patch-donor provenance generator-proof=stale expected=… actual=…` 然后继续。
+
+**为什么不能拒（实测，别改成硬判据）**：CI run `50530142804` 上，dist 里的 donor 就是本版判据产出的，
+指纹却是 `actual=a2145c8b…` 而当前编译出的类算出 `expected=c195f3e9…`——**生成器指纹这一格随编译工具链变**
+（同一个源、不同的 javac 或常量池顺序就会换）。本仓在 `HostIndexJarBuilder` 里已经记过同一句话
+（「不是索引陈旧，是比较的那把尺子随编译器变」）。拿一把随编译器变的尺子判产物陈旧，会把刚重建的**合法**
+产物判死，而且判死的表现是整条启动链停在我们自己身上（`EXIT=3`、`ERROR 加载器自身崩溃`）——
+这比漏报严重得多。
+
+**前置条件（补齐的唯一路径）**：donor 产物与 dist 必须**同一次构建、同一 javac、同一批次**产出。
+在那之前，这一维度一律「只印不拒」。
+
+**不许往回改**：这条不是「先宽松、以后顺手收紧」的临时口径。**在没有满足上面那条前置条件之前，
+任何把 `generator.class.sha256` 改成硬判据的改动都要先推翻本节**（它会让每一次 dist 启动都取决于
+两个不同构建批次的字节是否恰好相同）。要收紧，就先做到同批产出，再连同本节一起删。
+
+**真正的硬判据是来源维度**：`source.forge.jar.sha256` / `source.srg-intermediary.sha256` 按内容寻址、
+与编译器无关，已在 `--verify-tables --forge-jar <path>` 一侧生效（给期望就核，不给则该表记 `unproven`）。
+索引面同一天落的是三条轴（`format` / `generator.class.sha256` / `source.minecraft.version`），
+其中那次 4→24 的真因就是来源版本这一格——两条线的硬判据都落在来源上，不是生成器上。
+
 ## 待偿台账（2026-12-19 建，UNIM-230）：五列 × 四档
 
 > **台账不是免责清单，是待偿清单。** 一条一行，五列：`缺口 | 影响（玩家看到什么） | 归属（哪个包/哪条线） | 补齐方式（一句话可执行） | 状态`。

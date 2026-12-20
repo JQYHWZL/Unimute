@@ -105,6 +105,8 @@ public final class AttributionTable {
         table.put(Refusals.MOD_ID_DECLARED_TWICE, Debt.MOD_DEFECT);
         // 同一个宿主插槽被两件制品以排他策略占用：撞车在来源之间，与同制品重定义分属两栏。
         table.put(Refusals.MIXIN_SLOT_EXCLUSIVE_CONFLICT, Debt.MOD_CONFLICT);
+        // 两件制品的 AT 对同一个成员要求相反的 final：冲突在两边之间，不是谁写错了。
+        table.put(Refusals.ACCESS_TRANSFORMER_FINAL_CONFLICT, Debt.MOD_CONFLICT);
         table.put(Refusals.PROVIDES_IMPERSONATES, Debt.MOD_CONFLICT);
         // 跨平台双开与关键依赖冲突：都是「两个东西撞车」，归冲突档；取证要求见各自 javadoc 的命中判据。
         table.put(Refusals.CROSS_PLATFORM_API_CONFLICT, Debt.MOD_CONFLICT);
