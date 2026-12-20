@@ -110,6 +110,7 @@
     {"code": "CREATIVE_TAB_SEARCH_BAR_THREW", "kind": "crash", "zh_hint": "反射取 hasSearchBar：被调方抛出", "detail": "加载器侧内部缺陷（INTERNAL_DEFECT，exit 3）"},
     {"code": "CREATIVE_TAB_SEARCH_BAR_UNPROBED", "kind": "crash", "zh_hint": "hasSearchBar 是 Forge 补丁成员，未探", "detail": "加载器侧能力缺口（加载器没做到，模组继续跑）"},
     {"code": "CRITICAL_DEPENDENCY_CONFLICT", "kind": "refusal", "category": "MOD_CONFLICT", "clause": "CLS-001", "zh_hint": "两个模组都想独占同一类功能的实现，两件互相冲突，无法同时加载；去掉其中一个再启动。"},
+    {"code": "CROSS_MOD_PATCH_COLLISION", "kind": "refusal", "category": "MOD_CONFLICT", "clause": "CLS-001", "zh_hint": "有两个模组都要改第三个模组里的同一处代码，同一处只能有一种改法，游戏没办法同时满足它们。"},
     {"code": "CROSS_PLATFORM_API_CONFLICT", "kind": "refusal", "category": "MOD_CONFLICT", "clause": "CLS-001", "zh_hint": "这个模组同时带了两套互相排斥的平台底层调用，两套互相冲突，无法同时加载；只留其中一套再启动。"},
     {"code": "DATAGEN_EVENT_UNFIRED", "kind": "crash", "zh_hint": "数据生成事件永不触发（整族未承载）", "detail": "加载器侧能力缺口（加载器没做到，模组继续跑）"},
     {"code": "DATAGEN_PROVIDERS_UNSUPPORTED", "kind": "crash", "zh_hint": "模组要生成数据文件（datagen），这一版加载器没有生成链路", "detail": "能力缺口（加载器侧债）"},

@@ -363,7 +363,9 @@ public final class InjectionEngine {
     public record Outcome(
             Map<String, byte[]> transformedClasses,
             List<LedgerEntry> ledger,
-            LandingArbitration.Analysis landing) {
+            LandingArbitration.Analysis landing,
+            List<String> crossModLines,
+            java.util.Optional<CrossModPatch.Refusal> crossModRefusal) {
 
         public Outcome {
             Map<String, byte[]> copy = new LinkedHashMap<>();
@@ -372,12 +374,20 @@ public final class InjectionEngine {
             }
             transformedClasses = Map.copyOf(copy);
             ledger = List.copyOf(ledger);
+            crossModLines = List.copyOf(crossModLines);
+            crossModRefusal = crossModRefusal == null ? java.util.Optional.empty() : crossModRefusal;
         }
 
         /** 兼容构造：没有落点裁定可报时（例如只做字节变换的内部调用）用空分析。 */
         public Outcome(Map<String, byte[]> transformedClasses, List<LedgerEntry> ledger) {
             this(transformedClasses, ledger,
                     new LandingArbitration.Analysis(List.of(), List.of(), Map.of()));
+        }
+
+        /** 兼容构造：只有落点裁定时（跨模组判据没有结论要交出）用空的一栏。 */
+        public Outcome(Map<String, byte[]> transformedClasses, List<LedgerEntry> ledger,
+                LandingArbitration.Analysis landing) {
+            this(transformedClasses, ledger, landing, List.of(), java.util.Optional.empty());
         }
 
         @Override
@@ -461,13 +471,32 @@ public final class InjectionEngine {
      * 分成两个 map 是为了让台账写出 {@code owner=HOST|MOD}，装配方据此决定用哪个类加载器定义改写后的字节。
      */
     public record Targets(Map<String, byte[]> hostClasses, Map<String, byte[]> modClasses, ClassLoader hostLoader,
-            TargetNameTranslation translation, TypeAssignability types, boolean modClassSink) {
+            TargetNameTranslation translation, TypeAssignability types, boolean modClassSink,
+            CrossModPatch.Facts crossModFacts) {
 
         public Targets {
             Objects.requireNonNull(hostClasses, "targets.hostClasses");
             Objects.requireNonNull(modClasses, "targets.modClasses");
             Objects.requireNonNull(translation, "targets.translation");
             Objects.requireNonNull(types, "targets.types");
+            Objects.requireNonNull(crossModFacts, "targets.crossModFacts");
+        }
+
+        /**
+         * 没有交上归属事实的构造：{@code crossModFacts} 是<b>「装配层没接线」这一显式事实</b>，不是空表。
+         *
+         * <p>空表会让自证行印成 {@code crossmod.patches claims=0 …}——那与「接线了、一件都没跨模组改」逐字相同，
+         * 两种完全不同的处境在日志里长成一样，正是这一轮要消灭的形态。缺席带原因，自证行照印。
+         */
+        public Targets(Map<String, byte[]> hostClasses, Map<String, byte[]> modClasses, ClassLoader hostLoader,
+                TargetNameTranslation translation, TypeAssignability types, boolean modClassSink) {
+            this(hostClasses, modClasses, hostLoader, translation, types, modClassSink,
+                    CrossModPatch.Facts.absent("caller-supplied-no-ownership-facts"));
+        }
+
+        /** 接上「落点归谁、谁在改」的归属事实：跨模组改写判据（R1–R5）靠它，缺了就是没问过。 */
+        public Targets withCrossModFacts(CrossModPatch.Facts facts) {
+            return new Targets(hostClasses, modClasses, hostLoader, translation, types, modClassSink, facts);
         }
 
         /**
@@ -484,7 +513,7 @@ public final class InjectionEngine {
 
         /** 声明「模组自有类的改写字节有装载口」：装配层的模组加载器会先查注入产物表再读 jar 原字节。 */
         public Targets withModClassSink(boolean sink) {
-            return new Targets(hostClasses, modClasses, hostLoader, translation, types, sink);
+            return new Targets(hostClasses, modClasses, hostLoader, translation, types, sink, crossModFacts);
         }
 
         /** 不接翻译入口的构造：目标名原样使用，行为与没有这个入口时逐字相同。 */
@@ -500,12 +529,13 @@ public final class InjectionEngine {
 
         /** 换掉目标名翻译器，两张字节表与 loader 照旧。 */
         public Targets withTranslation(TargetNameTranslation translator) {
-            return new Targets(hostClasses, modClasses, hostLoader, translator, types, modClassSink);
+            return new Targets(hostClasses, modClasses, hostLoader, translator, types, modClassSink, crossModFacts);
         }
 
         /** 接上类型层级查询：{@code @Coerce} 的宽返回靠它判「真能赋值 / 确知不能 / 查不到」。 */
         public Targets withTypeAssignability(TypeAssignability assignability) {
-            return new Targets(hostClasses, modClasses, hostLoader, translation, assignability, modClassSink);
+            return new Targets(hostClasses, modClasses, hostLoader, translation, assignability, modClassSink,
+                    crossModFacts);
         }
 
         /**
@@ -530,7 +560,7 @@ public final class InjectionEngine {
 
         /** 只换 loader，两张字节表照旧。 */
         public Targets withHostLoader(ClassLoader loader) {
-            return new Targets(hostClasses, modClasses, loader, translation, types, modClassSink);
+            return new Targets(hostClasses, modClasses, loader, translation, types, modClassSink, crossModFacts);
         }
 
         /** 宿主 loader；空表示调用方没给，下游必须显式拒绝而不是拿系统 loader 顶替。 */
@@ -774,6 +804,20 @@ public final class InjectionEngine {
         Set<String> unsinkable = refuseUnsinkableModTargets(
                 injectPlansByClass, argPlansByClass, ownerByClass, targets.modClassSink(), ledger);
 
+        // 跨模组改写判据（R1–R5）：<b>落点宿主属于参评集里的某个模组</b>时才进这一层。
+        // 宿主类上的落点（{@code net/minecraft/**} 与本加载器自己的宿主类）原样走既有全序键与优先级——
+        // 两个模组注入原版同一个成员不是冲突，那是渲染组的常态，把本层的判据套过去会把正常整合包判死。
+        // 混装形态（A 改 B 的类、而 B 的类本身又注入原版）两条判据各自独立：这一层只收宿主归模组的落点。
+        // 判在变换之前：R3 的结局是「一条都不落地」，事后从台账里撤回 APPLIED 已经晚了（字节已经写出去）。
+        CrossModPatch.Report crossMod = crossModReport(injectPlansByClass, targets.crossModFacts());
+        List<String> crossModLines = new ArrayList<>();
+        // 自证行先印：落点 0 个、冲突 0 条也照印——「这次没有」与「没人算」必须分得开。
+        crossModLines.add(crossMod.evidenceLine());
+        crossModLines.addAll(crossMod.noticeLines());
+        if (crossMod.refused()) {
+            return crossModRefusal(crossMod, ledger, crossModLines);
+        }
+
         Map<String, byte[]> carried = new TreeMap<>();
         // 先把每条实参族计划归位到它成员的**真实声明者**上，再按类分批：合入必须发生在任何改写之前，
         // 否则同一个类的第二个 Mixin 会合进一份已经被插入过调用指令的字节里（帧与槽位都会跟着变）。
@@ -945,7 +989,8 @@ public final class InjectionEngine {
                 .thenComparing(LedgerEntry::targetMember)
                 .thenComparing(LedgerEntry::annotation)
                 .thenComparing(LedgerEntry::code));
-        return new Outcome(verified, sorted, LandingArbitration.collect(landingSink, landingChoices.keySet()));
+        return new Outcome(verified, sorted, LandingArbitration.collect(landingSink, landingChoices.keySet()),
+                crossModLines, java.util.Optional.empty());
     }
 
     /**
@@ -2864,6 +2909,80 @@ public final class InjectionEngine {
             dropped.add(entry.getKey());
         }
         return dropped;
+    }
+
+    /**
+     * 把这一批计划折成「谁在哪个落点上改」的声称，交给 {@link CrossModPatch} 判。
+     *
+     * <p><b>身份键用解析后的 {@code (host, name, descriptor)}</b>：宿主取 {@code relocate} 之后的目标类
+     * （被继承链收敛过的那个声明者），成员名取计划里的目标方法名，描述符取计划解析出来的那一个。
+     * 三者缺一就不是同一个落点——只按名字会把重载合成一处，只按描述符会命中同描述符的另一条成员。
+     *
+     * <p><b>归不出模组时不许就近归给谁</b>：{@code modOfMixin} 查不到就交一条空 id 的声称，
+     * 由本层转进 {@code unattributed} 并在自证行里数出来。宿主类上的落点照实记进 {@code scoped-out}：
+     * 那一半走全序键，不归这一层判，但「看过 0 个」与「没看」必须分得开。
+     */
+    private static CrossModPatch.Report crossModReport(
+            Map<String, List<InjectionPlan>> plansByClass,
+            CrossModPatch.Facts facts) {
+        List<CrossModPatch.Claim> claims = new ArrayList<>();
+        for (Map.Entry<String, List<InjectionPlan>> entry : plansByClass.entrySet()) {
+            String host = hostKey(entry.getKey());
+            for (InjectionPlan plan : entry.getValue()) {
+                CrossModPatch.Landing landing = new CrossModPatch.Landing(host, plan.targetMethod(),
+                        plan.declaredDescriptor().orElse(""));
+                java.util.Optional<String> modId = facts.modOf(plan.sourceRef().mixinClass());
+                claims.add(new CrossModPatch.Claim(landing, plan.sourceRef().mixinClass(),
+                        modId.orElse(""), modId.map(facts::nameOf).orElse(""),
+                        plan.sourceRef().annotation(), plan.kind().name(), readingOf(plan)));
+            }
+        }
+        return CrossModPatch.decide(facts, claims, List.of());
+    }
+
+    /**
+     * 一条计划的注解读法：见证里逐条给出它，供人自行重算「这两家改的是不是同一个落点」。
+     *
+     * <p>只复述注解本身写下的东西（选择器原文、注入点、切片），不从映射表反推名字——反推出来的名字
+     * 是「这个名字指哪个成员」，而注解原文才是「模组要哪个成员」，两者混用过一次就错判过落点。
+     */
+    static String readingOf(InjectionPlan plan) {
+        StringBuilder text = new StringBuilder("@").append(plan.sourceRef().annotation())
+                .append("(method=\"").append(plan.selector()).append('"');
+        plan.at().ifPresent(point -> text.append(", at=@At(\"").append(point.describe()).append("\")"));
+        plan.slice().ifPresent(slice -> text.append(", slice=").append(slice.describe()));
+        return text.append(')').toString();
+    }
+
+    /**
+     * R3 的结局：一条都不写字节，逐条记拒绝，并把拒绝事实（码 + 人话 + 见证）交回装配层。
+     *
+     * <p>「零 APPLIED」不是靠事后撤回维持的：判在变换之前，被拒的计划根本没进变换。撤回那条路
+     * （见实参族的计数拒绝）只在「字节已经写了、必须退回去」时才用，能不用就不用。
+     */
+    private static Outcome crossModRefusal(CrossModPatch.Report report, List<LedgerEntry> parsed,
+            List<String> evidenceLines) {
+        List<LedgerEntry> rows = new ArrayList<>(parsed);
+        for (CrossModPatch.Collision collision : report.collisions()) {
+            String witness = collision.witness();
+            for (CrossModPatch.Claim claim : report.claims()) {
+                if (!claim.landing().key().equals(collision.landing().key())) {
+                    continue;
+                }
+                rows.add(new LedgerEntry(claim.mixinClass(), claim.annotation(), claim.kind(),
+                        claim.landing().dottedHost(), claim.landing().member() + claim.landing().descriptor(),
+                        "", "", Status.REFUSED, dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION, "",
+                        tagged(dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION, witness)));
+            }
+        }
+        rows.sort(Comparator.comparing(LedgerEntry::mixinClass)
+                .thenComparing(LedgerEntry::targetClass)
+                .thenComparing(LedgerEntry::targetMember)
+                .thenComparing(LedgerEntry::annotation)
+                .thenComparing(LedgerEntry::code));
+        return new Outcome(Map.of(), rows,
+                new LandingArbitration.Analysis(List.of(), List.of(), Map.of()),
+                evidenceLines, report.refusal());
     }
 
     /** 这条拒绝的人话：点明目标类属于制品自己的类集合，以及「没有装载口」这件事归谁。 */
