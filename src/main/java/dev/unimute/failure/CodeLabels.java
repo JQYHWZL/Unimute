@@ -610,6 +610,13 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-005"));
 
+        // 多份描述符：我们只读其中一份，另一份被忽略。玩家要能看出「按哪一份装、哪一份没读」。
+        register(map, new Label(
+                CapabilityGapCodes.Code.MOD_METADATA_DESCRIPTOR_SUPERSEDED.code(), Owner.LOADER_DEBT,
+                "这个制品带了两份加载器描述符，加载器只按其中一份装载；游戏可以继续，另一份里声明的东西不会生效。",
+                "模组作者无需改动。",
+                "CLS-006"));
+
         // evidence: 官方类名 + 我们已有的投影来源
         register(map, new Label(
                 CapabilityGapCodes.Code.MIXIN_TARGET_NAME_NOT_PROJECTED.code(), Owner.LOADER_DEBT,

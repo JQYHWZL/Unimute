@@ -42,6 +42,51 @@ public final class UpstreamGate {
     /** 理由里的固定标记：这一条是「未取到上游对照」降级来的。审计按它 grep。 */
     public static final String CONTROL_ABSENT = "UPSTREAM_CONTROL_ABSENT";
 
+    /**
+     * 证据种类：{@code MOD_DEFECT} 成立靠的是哪一种证明。
+     *
+     * <p>两档<b>分开计数</b>（2026-12-20 主导者裁定）：上游同一失败是「模组在上游也跑不通」，
+     * 身份表矛盾是「它要的版本我们根本不是」。两者对玩家的动作完全不同（改模组 vs 换版本），
+     * 合成一个「模组缺陷数」就没人能据此做决定。
+     */
+    public enum EvidenceKind {
+        /** 上游对照记录的同一制品同一失败：{@code evidence=upstream-oracle}。 */
+        UPSTREAM_ORACLE("upstream-oracle"),
+        /** 制品声明与我们自己的身份表直接矛盾：{@code evidence=identity-table}。 */
+        IDENTITY_TABLE("identity-table"),
+        /** 既没有上游对照、也不是身份矛盾：这一条不许记成模组缺陷。 */
+        ABSENT("absent"),
+        /** 本来就不是 {@code MOD_DEFECT}：这一档不参与两种证据的计数。 */
+        NOT_A_MOD_DEFECT("not-a-mod-defect");
+
+        private final String label;
+
+        EvidenceKind(String label) {
+            this.label = label;
+        }
+
+        /** 报表那一格的原样写法：{@code upstream-oracle} / {@code identity-table} / …。 */
+        public String label() {
+            return label;
+        }
+    }
+
+    /**
+     * 这条拒绝成立靠的是哪一种证据。
+     *
+     * <p>判法是**类型**的，不是读理由里的字符串：证据形态由 {@link Attribution} 的哪个记录表达，
+     * 与「失败形态由 code 表达、责任由 kind() 表达」是同一条设计。
+     */
+    public static EvidenceKind evidenceKindOf(LoadRefusal refusal) {
+        if (refusal.attribution() instanceof Attribution.IdentityContradiction) {
+            return EvidenceKind.IDENTITY_TABLE;
+        }
+        if (refusal.attribution().kind() != FailureKind.MOD_DEFECT) {
+            return EvidenceKind.NOT_A_MOD_DEFECT;
+        }
+        return refusal.residualAttribution() ? EvidenceKind.ABSENT : EvidenceKind.UPSTREAM_ORACLE;
+    }
+
     private UpstreamGate() {}
 
     /**
@@ -53,6 +98,14 @@ public final class UpstreamGate {
      */
     public static LoadRefusal publish(LoadRefusal refusal, Optional<String> artifactSha256, UpstreamLedger ledger) {
         if (refusal.attribution().kind() != FailureKind.MOD_DEFECT) {
+            return refusal;
+        }
+        if (refusal.attribution() instanceof Attribution.IdentityContradiction) {
+            // 第二类证据（2026-12-20 主导者裁定）：{@code evidence=identity-table}。
+            // 「它声明 {@code minecraft="[1.21,)"} 而我们答 1.20.1」是两句摆在一起就有结论的矛盾，
+            // 不存在「上游也许跑得通」这个疑点——上游同样装不上。所以它不需要上游对照，也不被降级。
+            // 边界：只认声明直接矛盾这一种形态，靠 {@link Attribution.IdentityContradiction} 的类型守住，
+            // 不是靠理由里的措辞，所以「我们觉得它不合理」写不成这一种。
             return refusal;
         }
         String sha = artifactSha256.orElse("");

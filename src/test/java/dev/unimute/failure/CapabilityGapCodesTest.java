@@ -89,6 +89,7 @@ class CapabilityGapCodesTest {
             "MOD_IDENTITY_UNKNOWN",
             "MOD_MAPPINGS_ABSENT",
             "MOD_MAPPINGS_WALK_MISS",
+            "MOD_METADATA_DESCRIPTOR_SUPERSEDED",
             "MOD_SHIM_MEMBER_ABSENT",
             "NESTED_JAR_UNSUPPORTED",
             "NESTED_LIBRARY_SKIPPED",
