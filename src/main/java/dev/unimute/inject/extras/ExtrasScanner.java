@@ -13,7 +13,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
 /**
- * 读一个 Mixin 类字节码里本层需要的那几格：{@code @Mixin} 的目标类，以及每个方法上挂的注解元素。
+ * 读一个 Mixin 类字节码里加载器需要的那几格：{@code @Mixin} 的目标类，以及每个方法上挂的注解元素。
  *
  * <p>为什么自己读而不是复用 {@code inject/MixinScanner}：那个类是包内可见的，而 {@code inject/**}
  * 的既有文件在另一条线上正在改（按槽定位的 {@code @ModifyVariable}）。本包按归属只新建文件，
