@@ -126,4 +126,42 @@ public abstract class CustomizeGuiOverlayEvent extends Event {
             this.increment = increment;
         }
     }
+
+    /**
+     * 上游 Forge 47.4.28 的 {@code CustomizeGuiOverlayEvent.Chat}：聊天框位置定制。
+     *
+     * <p>语料里本类是**类型引用**（模组登记这个事件），没有成员调用；形状按基线 MEMBER 行：
+     * {@code <init>(Window, GuiGraphics, float, int, int)} 与 {@code getPosX/getPosY/setPosX/setPosY}。
+     *
+     * <p><b>实现了</b>：构造器与四个访问器（位置是可写的：上游允许模组改聊天框的落点）。
+     * <b>没实现</b>：无——本类是纯数据。
+     */
+    public static class Chat extends CustomizeGuiOverlayEvent {
+
+        private int posX;
+
+        private int posY;
+
+        public Chat(class_1041 window, class_332 guiGraphics, float partialTick, int posX, int posY) {
+            super(window, guiGraphics, partialTick);
+            this.posX = posX;
+            this.posY = posY;
+        }
+
+        public int getPosX() {
+            return posX;
+        }
+
+        public int getPosY() {
+            return posY;
+        }
+
+        public void setPosX(int posX) {
+            this.posX = posX;
+        }
+
+        public void setPosY(int posY) {
+            this.posY = posY;
+        }
+    }
 }
