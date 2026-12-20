@@ -93,9 +93,15 @@ public final class AliasExportMain {
         return null;
     }
 
+    /**
+     * 参数错：先打一行判决行再退出。
+     *
+     * <p>没有那一行时，`exit=2` 在日志里与「被拒绝」「崩溃」长得一样——退出码本身分不清三件事，
+     * 这是仓里已经付过学费的形态（`NO-DECISION-EXIT`）。所以第一行固定是 {@code REFUSED/USAGE: …}。
+     */
     private static void usage(String problem) {
         PrintStream out = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
-        out.println("参数错（2）: " + problem);
+        out.println("REFUSED/USAGE: " + problem);
         out.println("用法: AliasExportMain [--out=<文件>] [--kind=tag|class|member]");
         out.println("  --out 不给时打到标准输出；--kind 只导某一档（class/member 各自可单独导出）。");
     }
