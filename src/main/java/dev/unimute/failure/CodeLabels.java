@@ -545,6 +545,20 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-006"));
 
+        // evidence: 环见证（A -> A!/B -> A）+ payloadSha
+        register(map, new Label(
+                CapabilityGapCodes.Code.NESTED_CYCLE_DETECTED.code(), Owner.LOADER_DEBT,
+                "这个模组包里的内嵌包互相套着同一份内容，加载器在这一支停下不再往下展开；游戏可以继续，那一支里的声明不会生效。",
+                "模组作者无需改动；如果是自己打的包，把重复内嵌的那一份去掉。",
+                "CLS-006"));
+
+        // evidence: 已展开到第几层 + 上限值 + 内嵌条目名
+        register(map, new Label(
+                CapabilityGapCodes.Code.NESTED_DEPTH_LIMIT_EXCEEDED.code(), Owner.LOADER_DEBT,
+                "这个模组包的内嵌层数超过了加载器的展开上限，更深的几层没有展开；游戏可以继续，那几层里的声明不会生效。",
+                "模组作者无需改动。",
+                "CLS-006"));
+
         // evidence: 适配器声明原文
         register(map, new Label(
                 CapabilityGapCodes.Code.LANGUAGE_ADAPTER_UNSUPPORTED.code(), Owner.LOADER_DEBT,

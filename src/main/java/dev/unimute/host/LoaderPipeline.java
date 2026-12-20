@@ -1463,8 +1463,43 @@ public final class LoaderPipeline {
                 merged.add(entry.ir());
             }
         }
-        return new Stage.Converted(List.copyOf(merged), convertedStage.reconciliations(),
-                convertedStage.classSet(), convertedStage.units());
+        return new Stage.Converted(
+                List.copyOf(merged),
+                convertedStage.reconciliations(),
+                withoutDroppedContainers(convertedStage.classSet(), collected.droppedContainers()),
+                convertedStage.units());
+    }
+
+    /**
+     * 把「同 id 多份载荷」里被丢掉的那几份容器从类集合里摘掉。
+     *
+     * <p>为什么必须摘：清单已经按「最浅层优先」只留一份（{@code NestedModules} 判），但类集合是把制品里
+     * <b>每一个</b>容器摊平后建起来的。两份 mixinextras 各带一份
+     * {@code com/llamalad7/mixinextras/service/MixinExtrasVersion}，摊平之后同一个内部名有两条来源，
+     * {@code HOST_CLASS_CONFLICT} 会把整件制品拒掉——玩家看到的是「加载器拒了我的模组」，
+     * 而根因是我们把我们已经决定不用了的那一份也算进了视野。
+     *
+     * <p><b>「同一 FQN 多份字节时取哪一份」的判据只有一条，而且不在本方法里</b>：取
+     * {@code NestedModules.Result.Collected#droppedContainers()} 没有点名的那一份，即清单规则
+     * 「最浅层优先、同层按来源路径字典序」。本方法只执行那个结论，不另立一套「谁赢」。
+     *
+     * <p>{@code onlyContainers} 的契约要求每个名字都在集合里；这里传进去的名字本来就取自
+     * {@code classSet().containers()}，所以取空只有一种解释：本方法与集合的键口径不一致。
+     * 那种情况抛出来（而不是回落整集）——回落等于把已经判过的冲突重新放回去。
+     */
+    private static LoadClassSet withoutDroppedContainers(LoadClassSet classes, List<String> dropped) {
+        if (dropped.isEmpty()) {
+            return classes;
+        }
+        List<String> kept = new java.util.ArrayList<>();
+        for (String container : classes.containers()) {
+            if (!dropped.contains(container)) {
+                kept.add(container);
+            }
+        }
+        return classes.onlyContainers(kept).orElseThrow(() -> new IllegalStateException(
+                "类集合与容器清单口径不一致：幸存容器 " + kept + " 不在集合 " + classes.containers()
+                        + " 里（丢弃清单 " + dropped + "）"));
     }
 
     /**
