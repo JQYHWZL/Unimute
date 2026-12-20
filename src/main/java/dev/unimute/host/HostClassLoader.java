@@ -1051,6 +1051,31 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 流水线要的两条可解析判据：换超类取不到**带码抛**（那是硬失败），补接口取不到**跳过并留痕**
      * （那是我们少一个垫片实现）。两条判据各有各的处置，合成一条会把前者降级成后者。
      */
+    /**
+     * 这个类型在运行期**能不能被定义**：与 {@link #ownBytes} 同一条取字节路径，外加模组侧的那一份。
+     *
+     * <p>与 {@link #supplies} 的区别是判据：{@code supplies} 回答「视野里有没有」（含索引兜底），
+     * 这一个回答「拿不拿得出字节」。写进 {@code interfaces} 表、换超类、给收窄转换补 {@code CHECKCAST}
+     * 都必须用后者——前者的索引兜底在「桩里有、字节没有」时会把一个链接期错误写进原版类。
+     */
+    boolean definable(String binaryName) {
+        String internal = binaryName.replace('.', '/');
+        if (ownBytes(internal).isPresent()) {
+            return true;
+        }
+        Class<?> fromMod = modClass(binaryName);
+        return fromMod != null;
+    }
+
+    /**
+     * 静态版：不建加载器也能回答「垫片字节在不在」。给装配期（注入层建计划之前）用。
+     *
+     * <p>只回答垫片那一侧：模组侧要问模组装载器，那个实例在装配期还没有。
+     */
+    static boolean hasShimBytes(String internalName) {
+        return shimBytes(internalName.replace('.', '/')).isPresent();
+    }
+
     ViewPatches.Resolution resolution() {
         return new ViewPatches.Resolution() {
             @Override
@@ -1058,9 +1083,19 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 return resolvableSuper(internalName);
             }
 
+            /**
+             * 接口注入的判据：**只看这个类型在运行期能不能被定义**，不看索引里有没有同名条目。
+             *
+             * <p>真机事故（{@code Registries.<clinit>} → {@code NoClassDefFoundError: class_3611}，
+             * 证据行 {@code shim-vs-mod … IForgeFluid shim.bytes=absent}）：判据走的是 {@link #supplies}，
+             * 而它有一条「视野里能找到这个资源就算有」的兜底——索引/库桩里有 {@code IForgeFluid} 这个条目，
+             * 于是接口被写进了原版类的 {@code interfaces}，而真正定义时我们拿不出字节，链接期炸在模组看不见的地方。
+             *
+             * <p>所以这一档改问 {@link #ownBytes}（与定义走同一条取字节路径）加模组侧：能取出字节才是「有」。
+             */
             @Override
             public boolean resolvableInterface(String internalName) {
-                return supplies(internalName.replace('/', '.'));
+                return definable(internalName.replace('/', '.'));
             }
         };
     }
