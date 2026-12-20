@@ -199,6 +199,16 @@ public final class HostAssembleProbe {
                 System.out.println("LOAD_UNRESOLVED count=" + unresolved.size()
                         + (unresolved.isEmpty() ? "" : " ids=" + String.join(",", unresolved)));
             }
+            // 注入三元组：`InjectionWiring.Applied#summary()` 那一行只在装配的汇总输出里（`lines`），
+            // 探针此前只从里面掏了 `injection-class-table`，于是 `injection applied=/located=/refused=`
+            // **从来没有进过 artifact**（CI 抽取步骤的注释自己也写着「实测 0 行」），Mixin 注入面在报表上
+            // 只剩接口注入那一面。这一行把它原样回吐：读侧 grep `injection applied=` 就能拿到。
+            for (String line : lines) {
+                if (line.startsWith("injection applied=")) {
+                    System.out.println("INJECTION_SUMMARY artifact=" + name + " " + line);
+                    break;
+                }
+            }
             report.nothingAssembled().ifPresent(nothing ->
                     System.out.println("LOAD_NOTHING_ASSEMBLED artifact=" + name
                             + " code=" + nothing.code() + " detail=" + oneLine(nothing.detail())));
