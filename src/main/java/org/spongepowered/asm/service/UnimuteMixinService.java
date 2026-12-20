@@ -1,0 +1,342 @@
+/*
+ * Provenance: SpongePowered/Mixin@155314e6e91465dad727e621a569906a410cd6f4 src/main/java/org/spongepowered/asm/service/MixinServiceAbstract.java
+ *
+ * 本文件是**内部化改造**的产物：方法集与返回语义按上游 {@code MixinServiceAbstract} 与
+ * {@code MixinServiceModLauncher} 抄入，但「服务发现 / 平台代理 / ModLauncher 环境」这三处上游依赖
+ * 换成了我们自己的结构：
+ *   上游 getSideName() 走平台代理      → 我们问 {@code MixinEnvironment#getSide()}（我们的侧由宿主定）
+ *   上游 getClassProvider() 走 ModLauncher  → 我们问当前线程的宿主类加载器（TCCL）
+ *   上游 getLogger() 走 log4j 适配链    → 我们直接造 {@code LoggerAdapterDefault}
+ * 成员一个没少（21 条），返回类型一个没变。
+ *
+ * Mixin is licensed under the MIT License (MIT). Copyright (c) SpongePowered, contributors.
+ * 完整许可原文见 org/spongepowered/asm/service/IMixinService.java 文件头。
+ */
+package org.spongepowered.asm.service;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.objectweb.asm.tree.ClassNode;
+import org.spongepowered.asm.logging.ILogger;
+import org.spongepowered.asm.logging.LoggerAdapterDefault;
+import org.spongepowered.asm.mixin.MixinEnvironment;
+import org.spongepowered.asm.util.ReEntranceLock;
+
+/**
+ * 本运行时的 {@link IMixinService} 实现。
+ *
+ * <h2>它与上游的关系</h2>
+ *
+ * <p>上游每个宿主各有一个实现（LaunchWrapper、ModLauncher、…），共同点是「向注入引擎提供
+ * 类加载、字节读取、日志、侧别、重入锁」。我们只有一个宿主，所以只有一个实现；方法语义按上游
+ * {@code MixinServiceAbstract} 逐条对齐，宿主相关的三处（类加载器、侧别、日志）换成我们自己的来源。
+ *
+ * <h2>三处「上游有、我们没有」的诚实答案</h2>
+ *
+ * <ul>
+ *   <li>{@code getPlatformAgents()}：上游返回要实例化的平台代理类名，由 mixin 反射实例化。
+ *       我们没有平台代理（注入管线不走 mixin 的代理机制），返回空表——空表在上游的语义是「没有代理」，
+ *       与「有代理但没跑」不同，不会让调用方以为忘了什么。</li>
+ *   <li>{@code getAuditTrail()}：上游在审计关闭时返回 {@code null}。我们恒为 {@code null}，
+ *       并在启动摘要里由 {@code APPLIED} 台账承担同样的职责（谁被注入、落点在哪）。</li>
+ *   <li>{@code getPrimaryContainer()}/{@code getMixinContainers()}：容器句柄是 mixin 平台代理的概念，
+ *       我们答 {@code null} / 空表（上游在无容器时同样是这两个值）。</li>
+ * </ul>
+ */
+public final class UnimuteMixinService implements IMixinService {
+
+    private static final UnimuteMixinService INSTANCE = new UnimuteMixinService();
+
+    private final ReEntranceLock lock = new ReEntranceLock(1);
+
+    private final Map<String, ILogger> loggers = new LinkedHashMap<>();
+
+    private final Map<Class<? extends IMixinInternal>, IMixinInternal> internals = new LinkedHashMap<>();
+
+    private final IClassBytecodeProvider bytecodeProvider = new HostBytecodeProvider();
+
+    private final IClassProvider classProvider = new HostClassProvider();
+
+    private final ITransformerProvider transformerProvider = new HostTransformerProvider();
+
+    private final IClassTracker classTracker = new HostClassTracker();
+
+    private UnimuteMixinService() {
+    }
+
+    public static UnimuteMixinService get() {
+        return INSTANCE;
+    }
+
+    /** 上游: 服务名（各宿主自报）。我们答本宿主的名字，不冒用上游宿主的名字。 */
+    @Override
+    public String getName() {
+        return "Unimute";
+    }
+
+    /** 上游: 这个服务在这个环境里可用吗。我们的宿主就是它自己的宿主，恒可用。 */
+    @Override
+    public boolean isValid() {
+        return true;
+    }
+
+    @Override
+    public void prepare() {
+        // 上游此处给平台代理做准备；我们没有代理，无事可做。
+    }
+
+    /** 上游: 初始阶段。与 {@code MixinServiceAbstract} 一致。 */
+    @Override
+    public MixinEnvironment.Phase getInitialPhase() {
+        return MixinEnvironment.Phase.PREINIT;
+    }
+
+    /** 上游: 宿主把内部对象交给服务（按接口类型登记，子类型也能被查到）。 */
+    @Override
+    public void offer(IMixinInternal internal) {
+        java.util.Objects.requireNonNull(internal, "交过来的内部对象不得为空：空对象登记进去之后 getInternal 会给所有类型都命中它");
+        registerInternal(internal, internal.getClass());
+    }
+
+    private void registerInternal(IMixinInternal internal, Class<?> type) {
+        for (Class<?> iface : type.getInterfaces()) {
+            if (iface == IMixinInternal.class) {
+                @SuppressWarnings("unchecked")
+                Class<? extends IMixinInternal> key = (Class<? extends IMixinInternal>) type;
+                this.internals.put(key, internal);
+            }
+            registerInternal(internal, iface);
+        }
+    }
+
+    /** 上游: 取一个已登记的内部对象（按可赋值类型）。 */
+    @SuppressWarnings("unchecked")
+    public <T extends IMixinInternal> T getInternal(Class<T> type) {
+        for (Map.Entry<Class<? extends IMixinInternal>, IMixinInternal> entry : this.internals.entrySet()) {
+            if (type.isAssignableFrom(entry.getKey())) {
+                return (T) entry.getValue();
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void init() {
+        // 上游此处初始化平台代理；我们没有代理。
+    }
+
+    @Override
+    public void beginPhase() {
+        // 上游此处通知代理进入新阶段；我们没有代理。
+    }
+
+    @Override
+    public void checkEnv(Object bootSource) {
+        // 上游此处校验引导来源；我们没有「引导来源」这个概念（宿主由我们自己拉起）。
+    }
+
+    @Override
+    public ReEntranceLock getReEntranceLock() {
+        return this.lock;
+    }
+
+    @Override
+    public IClassProvider getClassProvider() {
+        return this.classProvider;
+    }
+
+    @Override
+    public IClassBytecodeProvider getBytecodeProvider() {
+        return this.bytecodeProvider;
+    }
+
+    @Override
+    public ITransformerProvider getTransformerProvider() {
+        return this.transformerProvider;
+    }
+
+    @Override
+    public IClassTracker getClassTracker() {
+        return this.classTracker;
+    }
+
+    /** 上游在审计关闭时返回 {@code null}；我们恒为 {@code null}（见类注释）。 */
+    @Override
+    public IMixinAuditTrail getAuditTrail() {
+        return null;
+    }
+
+    /** 上游: 要实例化的平台代理类名。我们没有代理，空表。 */
+    @Override
+    public Collection<String> getPlatformAgents() {
+        return List.of();
+    }
+
+    @Override
+    public org.spongepowered.asm.launch.platform.container.IContainerHandle getPrimaryContainer() {
+        return null;
+    }
+
+    @Override
+    public Collection<org.spongepowered.asm.launch.platform.container.IContainerHandle> getMixinContainers() {
+        return List.of();
+    }
+
+    @Override
+    public InputStream getResourceAsStream(String name) {
+        return hostLoader().getResourceAsStream(name);
+    }
+
+    /** 上游: 侧别名。上游问平台代理；我们问我们的环境（侧由宿主定，见 {@code MixinEnvironment}）。 */
+    @Override
+    public String getSideName() {
+        return MixinEnvironment.getCurrentEnvironment().getSide().name();
+    }
+
+    /** 上游 ModLauncher 服务同样不额外限制（{@code MixinServiceAbstract} 返回 {@code null}）。 */
+    @Override
+    public MixinEnvironment.CompatibilityLevel getMinCompatibilityLevel() {
+        return null;
+    }
+
+    @Override
+    public MixinEnvironment.CompatibilityLevel getMaxCompatibilityLevel() {
+        return null;
+    }
+
+    /** 上游: 按名给一个日志适配器（同一个名字永远同一个实例）。 */
+    @Override
+    public ILogger getLogger(String name) {
+        String effective = name == null ? "mixin" : name;
+        synchronized (this.loggers) {
+            return this.loggers.computeIfAbsent(effective, key -> new LoggerAdapterDefault(
+                    org.apache.logging.log4j.LogManager.getLogger("unimute.mixin." + key)));
+        }
+    }
+
+    /**
+     * 宿主类加载器：当前线程的上下文加载器（我们的装配器把 TCCL 设到整条游戏生命周期），
+     * 退回本类自己的加载器。上游这里是 ModLauncher 的变换后加载器。
+     */
+    private static ClassLoader hostLoader() {
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        return loader != null ? loader : UnimuteMixinService.class.getClassLoader();
+    }
+
+    /** 上游: 按名找类（不初始化）。 */
+    private static final class HostClassProvider implements IClassProvider {
+
+        @Override
+        public URL[] getClassPath() {
+            String path = System.getProperty("java.class.path", "");
+            List<URL> urls = new ArrayList<>();
+            for (String element : path.split(java.io.File.pathSeparator)) {
+                if (element.isBlank()) {
+                    continue;
+                }
+                try {
+                    urls.add(new java.io.File(element).toURI().toURL());
+                } catch (java.net.MalformedURLException malformed) {
+                    throw new IllegalStateException("类路径条目无法转成 URL：" + element
+                            + "（上游此处同样只会拿到能解析的条目，静默跳过会让类路径少一段而无人知道）", malformed);
+                }
+            }
+            return urls.toArray(new URL[0]);
+        }
+
+        @Override
+        public Class<?> findClass(String name) throws ClassNotFoundException {
+            return Class.forName(name, false, hostLoader());
+        }
+
+        @Override
+        public Class<?> findClass(String name, boolean initialize) throws ClassNotFoundException {
+            return Class.forName(name, initialize, hostLoader());
+        }
+
+        @Override
+        public Class<?> findAgentClass(String name, boolean initialize) throws ClassNotFoundException {
+            return Class.forName(name, initialize, hostLoader());
+        }
+    }
+
+    /** 上游: 按名拿类的字节视图（{@code runTransformers} 为真时同样走宿主加载器读到的字节）。 */
+    private static final class HostBytecodeProvider implements IClassBytecodeProvider {
+
+        @Override
+        public ClassNode getClassNode(String name) throws ClassNotFoundException, IOException {
+            return getClassNode(name, true);
+        }
+
+        @Override
+        public ClassNode getClassNode(String name, boolean runTransformers) throws ClassNotFoundException, IOException {
+            String resource = name.replace('.', '/') + ".class";
+            try (InputStream in = hostLoader().getResourceAsStream(resource)) {
+                if (in == null) {
+                    throw new ClassNotFoundException(name + "：宿主类加载器里没有这份字节（我们没有「先查后建」的反向链）");
+                }
+                ClassNode node = new ClassNode();
+                new org.objectweb.asm.ClassReader(in.readAllBytes()).accept(node, 0);
+                return node;
+            }
+        }
+    }
+
+    /** 上游: 宿主登记的变换器清单。我们运行期没有额外 ITransformer（注入管线自己持有），空表。 */
+    private static final class HostTransformerProvider implements ITransformerProvider {
+
+        private final List<ITransformer> transformers = new ArrayList<>();
+
+        @Override
+        public Collection<ITransformer> getTransformers() {
+            return List.copyOf(this.transformers);
+        }
+
+        @Override
+        public Collection<ITransformer> getDelegatedTransformers() {
+            return List.of();
+        }
+
+        @Override
+        public void addTransformerExclusion(String name) {
+            // 上游把排除项记在宿主侧；我们的注入管线按自己的目标选择工作，这里没有可记的消费者。
+            // 不静默：这条差异写在 MixinEnvironment#addTransformerExclusion 的注释里。
+        }
+    }
+
+    /** 上游: 已加载类跟踪。「加载了没有」按宿主加载器里能不能解析到回答（上游问的是加载器自身）。 */
+    private static final class HostClassTracker implements IClassTracker {
+
+        @Override
+        public void registerInvalidClass(String className) {
+            // 上游只把这个名字记进「不要注入」的集合；我们的注入目标来自装配期计划，没有这条后置通道。
+        }
+
+        /**
+         * 上游问平台「这个类加载了吗」。我们答的是**宿主加载器能不能给出这个类**（{@code supplies} 就是
+         * 我们装配期那张类表：要不要看原版、要不要看库、要不要看模组），这是这台机器上能给出的最近的真事实。
+         *
+         * <p>为什么不写成 {@code try { Class.forName(...) } catch { return false }}：那条写法会把「父层找不到」
+         * 与「我们根本没查」混成一个 false，而 {@code findResource} 对混淆名的原版类恒为假——判据必须问类表。
+         */
+        @Override
+        public boolean isClassLoaded(String className) {
+            ClassLoader loader = hostLoader();
+            if (loader instanceof dev.unimute.host.HostClassLoader host) {
+                return host.supplies(className);
+            }
+            return loader.getResource(className.replace('.', '/') + ".class") != null;
+        }
+
+        @Override
+        public String getClassRestrictions(String className) {
+            return "";
+        }
+    }
+}
