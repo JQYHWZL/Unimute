@@ -21,6 +21,7 @@ import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -757,7 +758,9 @@ public final class HostLauncher {
             List<RegistryBridge.Conflict> landingConflicts = new ArrayList<>();
             RegistryBridge.Summary landed =
                     HostRunner.landNow(binding, loader, landingGaps, landingConflicts, out);
-            reportSource.moreGaps(landingGaps);
+            for (String unattributed : reportSource.moreGaps(landingGaps)) {
+                out.accept("abandoned-unattributed " + unattributed);
+            }
             reportSource.moreConflicts(landingConflicts);
             registry.set(landed);
             // 落地之后再投 FMLCommonSetupEvent：上游的次序是 RegisterEvent（落地）→ COMMON_SETUP，
@@ -1141,13 +1144,40 @@ public final class HostLauncher {
                     conflict.code(), conflict.identifier(), "CLS-022", detail, attribution));
         }
 
-        void moreGaps(List<HostRunner.Gap> extra) {
+        /**
+         * 落地阶段之后才产生的缺口。
+         *
+         * <p><b>返回值是「没挂上任何一行的那几条」</b>：报表按模组 id 找行，找不到就等于这条事实蒸发。
+         * 所以这里先按行集合分档，挂不上的原样交回调用方去打一行（与 {@code AbandonedFacts} 的组级行
+         * 同一个形态）。返回值不是残渣而是**这些事实的唯一出口**——丢了它，落地阶段的「我们没做到」
+         * 就只剩下一句没人读的字符串。
+         */
+        List<String> moreGaps(List<HostRunner.Gap> extra) {
             if (extra.isEmpty()) {
-                return;
+                return List.of();
+            }
+            Set<String> rows = new LinkedHashSet<>();
+            for (UmIr.Mod mod : mods) {
+                rows.add(mod.mod().id());
+            }
+            List<HostRunner.Gap> mergeable = new ArrayList<>();
+            List<String> unattributed = new ArrayList<>();
+            for (HostRunner.Gap gap : extra) {
+                if (rows.contains(gap.modId())) {
+                    mergeable.add(gap);
+                    continue;
+                }
+                unattributed.add("归不到哪个制品：这条缺口写的是 mod=" + gap.modId()
+                        + "，而本次进运行期的制品里没有这个标识（证据在落地阶段才产生，不是编一行制品就能挂上的）；"
+                        + "它不挂任何一行，所以谁都不许因为它在账上就被算成「完全生效」 —— " + gap.line());
+            }
+            if (mergeable.isEmpty()) {
+                return List.copyOf(unattributed);
             }
             List<HostRunner.Gap> merged = new ArrayList<>(gaps);
-            merged.addAll(extra);
+            merged.addAll(mergeable);
             this.gaps = List.copyOf(merged);
+            return List.copyOf(unattributed);
         }
 
         /** 装配完成：把事实交进来。 */
