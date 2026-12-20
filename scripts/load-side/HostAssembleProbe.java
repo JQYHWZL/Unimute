@@ -163,7 +163,7 @@ public final class HostAssembleProbe {
             // 全部码一起给出去：滚轮要按「环境/结构性行」分节，只看首条码会把环境行当成制品缺口。
             String gapCodeList = gapCodes.isEmpty() ? "-" : String.join(",", gapCodes);
             System.out.println("LOAD artifact=" + name
-                    // **改名过渡**（handoffs/load-side-column-rename.md）：新名是权威列名，旧名保留为**同值的过渡别名**，
+                    // **改名过渡**（旧名 → 新名见 docs/acceptance-runbook.md §4.8）：新名是权威列名，旧名保留为**同值的过渡别名**，
                     // 让读侧先接受两套。删别名的条件写在那份交接里（159 把四个读侧都改成「两套都认」之后）。
                     + " partial-report-artifacts=" + summary.gaps()
                     + " gap-detail-lines=" + gapLines
@@ -198,6 +198,16 @@ public final class HostAssembleProbe {
                         .toList();
                 System.out.println("LOAD_UNRESOLVED count=" + unresolved.size()
                         + (unresolved.isEmpty() ? "" : " ids=" + String.join(",", unresolved)));
+            }
+            // 注入三元组：`InjectionWiring.Applied#summary()` 那一行只在装配的汇总输出里（`lines`），
+            // 探针此前只从里面掏了 `injection-class-table`，于是 `injection applied=/located=/refused=`
+            // **从来没有进过 artifact**（CI 抽取步骤的注释自己也写着「实测 0 行」），Mixin 注入面在报表上
+            // 只剩接口注入那一面。这一行把它原样回吐：读侧 grep `injection applied=` 就能拿到。
+            for (String line : lines) {
+                if (line.startsWith("injection applied=")) {
+                    System.out.println("INJECTION_SUMMARY artifact=" + name + " " + line);
+                    break;
+                }
             }
             report.nothingAssembled().ifPresent(nothing ->
                     System.out.println("LOAD_NOTHING_ASSEMBLED artifact=" + name

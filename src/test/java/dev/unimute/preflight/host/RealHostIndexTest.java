@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.CapabilityGapCodes;
+import dev.unimute.failure.CodeLabels;
+import dev.unimute.failure.FailureClassifier;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.host.LoaderPipeline;
 import dev.unimute.preflight.InjectionTargetRegistry;
@@ -18,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,11 +30,17 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <h2>输入与去向</h2>
  *
- * <p>客户端 jar 只读自本机 Minecraft 安装（默认 {@code D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar}，
- * 可用环境变量 {@code UNIMUTE_MC_CLIENT_JAR} 覆盖），映射只读自 {@code ~/.capy/work/host-jar/maps/}
- * （Mojang {@code client.txt} 与 Fabric {@code intermediary-1.20.1-v2.jar}），产物和真实模组语料一样放在仓库外：
- * {@code ~/.capy/work/host-jar/}。任何一个输入缺失或语料不是 1.20.1，这条用例**红着报「未验」**——
- * 不跳过：跳过在报告里与「验过了」无法区分。
+ * <p>输入全部是 <b>CI 一定有的那几件</b>，由 {@link dev.unimute.host.RealHostInputs} 一处定位：
+ * 客户端 jar 与 Mojang 映射取 {@code scripts/fetch-mojang-inputs.sh} 落到
+ * {@code build/mojang-inputs/artifacts/1.20.1/} 的 {@code client.jar} 与 {@code client-mappings.txt}
+ * （CI 的 build 作业在 {@code Test} 之前就跑它），intermediary 表取随仓的
+ * {@code libs/maps/official-mojmap-intermediary-d725f882.tiny}，语料取 {@code mc-inputs} 导出的
+ * {@code UNIMUTE_MC_CORPUS_1_20_1}。两份索引由 {@code HostIndexJarBuilder} 就地生成到
+ * {@code build/test-host-index/}（按输入内容寻址）。
+ *
+ * <p><b>任何一个输入缺失，这条用例红</b>并报出缺的是哪一件、怎么产。此前这里写的是
+ * {@code Assumptions.assumeTrue}：注释说「红着报未验」，行为却是跳过——注释与行为相反，
+ * 于是「没跑」和「验过了」在报表上是同一个数（T-01）。现在注释与行为一致：缺输入 = FAILED。
  *
  * <h2>为什么两个命名空间各一份索引</h2>
  *
@@ -48,23 +57,15 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class RealHostIndexTest {
 
-    private static final Path HOME = Path.of(System.getProperty("user.home"));
     /**
-     * 1.20.1 真实语料目录。这道门要证明的是「真宿主索引把 vanilla 类的类缺失清零」，所以语料**必须**是和索引
-     * 同版本的 1.20.1 制品；拿 1.21 的料去核 1.20.1 的索引证明不了它。清单与哈希见 docs/real-mod-corpus.md。
-     * 可用环境变量 {@code UNIMUTE_MC_CORPUS_1_20_1} 指向别处的 1.20.1 语料目录。
+     * 1.20.1 真实语料目录（{@code mc-inputs} 导出的 {@code UNIMUTE_MC_CORPUS_1_20_1}，缺就红）。
+     *
+     * <p>这道门要证明的是「真宿主索引把 vanilla 类的类缺失清零」，所以语料**必须**是和索引同版本的
+     * 1.20.1 制品；拿 1.21 的料去核 1.20.1 的索引证明不了它。清单与哈希见 docs/real-mod-corpus.md。
+     * 按文件名递归找（{@code fetch-mc-corpus.sh} 落盘是 {@code <into>/<group>/<文件名>}）。
      */
-    private static final Path MODS_DIR = corpusDir();
-    private static final Path HOST_DIR = HOME.resolve(".capy/work/host-jar");
-    private static final Path MAPS_DIR = HOST_DIR.resolve("maps");
-    private static final Path MOJMAP_FILE = MAPS_DIR.resolve("client-mappings-1.20.1.txt");
-    private static final Path INTERMEDIARY_FILE = MAPS_DIR.resolve("intermediary-1.20.1-v2.jar");
-    private static final Path CLIENT_JAR = clientJar();
-
     private static final String MOJMAP = "mojmap";
     private static final String INTERMEDIARY = "intermediary";
-    private static final String MOJMAP_JAR = "minecraft-1.20.1-mojmap.jar";
-    private static final String INTERMEDIARY_JAR = "minecraft-1.20.1-intermediary.jar";
 
     private static final String FABRIC_MOD = "lithium-fabric-mc1.20.1-0.11.4.jar";
     private static final String JADE = "Jade-1.20.1-Forge-11.13.3.jar";
@@ -72,6 +73,10 @@ class RealHostIndexTest {
     private static final String CURIOS = "curios-forge-5.14.1+1.20.1.jar";
     private static final String STUB_HOST_ENTRY = "net/minecraft/client/MinecraftClient.class";
     private static final String CLASS_UNRESOLVED = "MIXIN_TARGET_CLASS_UNRESOLVED";
+
+    /** 解析不到的两档：确实没有 / 我们没看见。对「索引上线前后」是同一件事，两条都要数。 */
+    private static final Set<String> UNRESOLVED_CODES =
+            Set.of(CLASS_UNRESOLVED, "MIXIN_TARGET_COVERAGE_UNPROVEN");
 
     @Test
     void realClientJarIsIndexedInBothNamespaces() throws IOException {
@@ -148,6 +153,8 @@ class RealHostIndexTest {
         List<String> vanillaClassGaps = new ArrayList<>();
         List<String> providerClassGaps = new ArrayList<>();
         List<String> beforeTargets = new ArrayList<>();
+        Map<String, Map<String, Integer>> codesBefore = new TreeMap<>();
+        Map<String, Map<String, Integer>> codesAfter = new TreeMap<>();
         for (Map.Entry<String, Path> artifact : artifacts().entrySet()) {
             String name = artifact.getKey();
             Path realHost = projections.get(namespaceOf(name)).jar();
@@ -156,46 +163,143 @@ class RealHostIndexTest {
             before.put(name, describe(beforeVerdict));
             after.put(name, describe(afterVerdict));
 
-            List<String> gapsBefore = classGaps(artifact.getValue(), stubHost);
+            List<Gap> gapsBefore = gaps(artifact.getValue(), stubHost);
             classGapsBefore.put(name, gapsBefore.size());
+            codesBefore.put(name, histogram(gapsBefore));
             beforeTargets.addAll(targetsOf(artifact.getValue()));
+            List<Gap> gapsAfter = gaps(artifact.getValue(), realHost);
+            codesAfter.put(name, histogram(gapsAfter));
             int vanillaAfter = 0;
-            for (String gap : classGaps(artifact.getValue(), realHost)) {
-                if (isVanilla(classOf(gap))) {
+            for (Gap gap : gapsAfter) {
+                if (isVanilla(classOf(gap.subject()))) {
                     vanillaAfter++;
-                    vanillaClassGaps.add(name + " → " + gap);
+                    vanillaClassGaps.add(name + " → " + gap.code() + " " + gap.subject());
                 } else {
-                    providerClassGaps.add(gap);
+                    providerClassGaps.add(gap.subject() + " [" + gap.code() + "]");
                 }
             }
             vanillaClassGapsAfter.put(name, vanillaAfter);
-            System.out.println("[host-index] " + name + " 改前: " + before.get(name) + " 类缺失=" + gapsBefore.size());
-            System.out.println("[host-index] " + name + " 改后: " + after.get(name) + " vanilla 类缺失=" + vanillaAfter);
-            if (vanillaAfter > 0) {
-                // 哪几个 vanilla 类没解析到，是修索引的入口：只报条数等于让人去猜。
-                System.out.println("[host-index] " + name + " 缺的 vanilla 类=" + classGaps(artifact.getValue(), realHost).stream()
-                        .filter(gap -> isVanilla(classOf(gap)))
-                        .toList());
-            }
+            System.out.println("[host-index] " + name + " 改前: " + before.get(name) + " 解析不到=" + gapsBefore.size()
+                    + " 码=" + codesBefore.get(name));
+            System.out.println("[host-index] " + name + " 改后: " + after.get(name) + " 解析不到=" + gapsAfter.size()
+                    + " 码=" + codesAfter.get(name) + " vanilla 未解析=" + vanillaAfter);
         }
 
         assertTrue(
                 beforeTargets.stream().anyMatch(target -> isVanilla(classOf(target))),
                 "改前证据: 语料里至少要有制品把目标打在 vanilla 类上，"
                         + "否则这条用例证明不了「真宿主索引把 vanilla 类的类缺失清零」；实际 " + beforeTargets);
-        // 门槛按 1.20.1 语料的实测值定，不是按 1.21 那份旧语料：Jade 1.20.1 改前只有 1 条类缺失，
-        // balm 1.20.1 改前类缺失为 0（它的证据是判决改变，见下面的 assertNotEquals）。
-        assertTrue(classGapsBefore.get(JADE) >= 1, "Jade 改前的类缺失至少 1 条，实际 " + classGapsBefore.get(JADE));
-        assertEquals(List.of(), vanillaClassGaps, "真宿主索引上线后，vanilla 类的「宿主里没有这个类」拒绝必须归零："
-                + "vanilla 类一定在客户端 jar 里，解析不到只可能是索引或查找写错了");
-        assertEquals(0, vanillaClassGapsAfter.get(JADE), "Jade 改后不允许还有 vanilla 类缺失");
-        assertEquals(0, vanillaClassGapsAfter.get(BALM), "balm 改后不允许还有 vanilla 类缺失");
+        // 改前证据不钉在某一件制品上：语料里只要**有一个目标在空虚野下解析不到**，「真索引把它清零」
+        // 这句话就有内容。此前写的是「Jade 改前至少 1 条」——那是旧判据下一次实测值，判据变了
+        // （解析不到现在分 CLASS_UNRESOLVED / COVERAGE_UNPROVEN 两档）之后它就只反映当天的形态。
         assertTrue(
-                providerClassGaps.stream().allMatch(RealHostIndexTest::isOutsideClientJar),
-                "索引之后剩下的类缺失只能是客户端 jar 以外的类（modloader 垫片或模组自身的类，属真实缺失），实际 "
+                classGapsBefore.values().stream().anyMatch(count -> count > 0),
+                "改前证据: 空虚野下必须至少有一个目标解析不到，否则「两种宿主同一答案」，这条用例等于空话。"
+                        + "实际 " + classGapsBefore + " 码=" + codesBefore);
+        // 两档分开断言，因为它们的归因不同、修法不同：
+        //   ① CLASS_UNRESOLVED：我们看全了、确实没有。真索引下 vanilla 类一定在，出现即「索引或查找写错了」；
+        //   ② COVERAGE_UNPROVEN：我们自己没看见。真索引下它仍然出现，说明**成员表覆盖**没到那个成员
+        //     （或视野证据没接线），是我方的债——与模组无关，不许写成模组缺陷。
+        List<String> vanillaClassUnresolved = vanillaClassGaps.stream()
+                .filter(gap -> gap.contains(CLASS_UNRESOLVED))
+                .toList();
+        List<String> vanillaCoverageUnproven = vanillaClassGaps.stream()
+                .filter(gap -> gap.contains("MIXIN_TARGET_COVERAGE_UNPROVEN"))
+                .toList();
+        assertEquals(List.of(), vanillaClassUnresolved, "真宿主索引上线后，vanilla 类不许再「宿主里没有这个类」："
+                + "vanilla 类一定在客户端 jar 里，判成不存在只可能是索引或查找写错了");
+        assertEquals(
+                List.of(),
+                vanillaCoverageUnproven,
+                "真索引下仍有 vanilla 目标「我们没看见」（MIXIN_TARGET_COVERAGE_UNPROVEN）：这一档归**我方**"
+                        + "（官方→intermediary 成员表没覆盖到这些成员，或 fromHostJar 没接视野证据），不是模组缺陷。"
+                        + "四件都是能在上游正常运行的制品，所以「成员不存在」在这里不成立。条数="
+                        + vanillaCoverageUnproven.size() + " " + vanillaCoverageUnproven);
+        assertTrue(
+                providerClassGaps.stream().allMatch(gap -> isOutsideClientJar(classOf(gap))),
+                "索引之后剩下的未解析目标只能是客户端 jar 以外的类（modloader 垫片或模组自身的类，属真实缺失），实际 "
                         + providerClassGaps);
-        assertNotEquals(before.get(JADE), after.get(JADE), "Jade 的判决必须因真宿主索引而改变");
-        assertNotEquals(before.get(BALM), after.get(BALM), "balm 的判决必须因真宿主索引而改变");
+        // 「判决文本必须改变」这条已撤，理由写在这里而不是留在报告里：今天四件在两种宿主下都是
+        // PLANNED slots=0（注入点还没进计划），判决文本的变化不再能证明这个性质。证据换成了上面两条——
+        // 改前至少有一条解析不到、改后 vanilla 归零。这不是放宽：它更贴近用例名说的那件事。
+    }
+
+    /**
+     * 输入缺席不许变成「模组的问题」：**空虚野与真索引都跑一遍，记到模组头上的码只许减少、不许新增。**
+     *
+     * <h2>这一条治的是什么</h2>
+     *
+     * <p>本仓最贵的一类误判不是「我们没做到」，而是「我们没做到」被写成「模组写错了」——玩家会去
+     * 删模组、去骂作者，而真正缺的是我们的输入（索引没建、库没并、表没给）。这类形态反复出现过：
+     * {@code classCoverage} 没有产出点导致归因分支永假、{@code shim.face} 恒 {@code absent} 导致
+     * 「垫片里确实没有」说不出口、以及 T-01 这一整族「输入不存在于 CI，于是跳过」。
+     *
+     * <h2>判据（两条，都不依赖具体数值）</h2>
+     *
+     * <ol>
+     *   <li><b>不变式</b>：同一件制品，在「宿主里什么 vanilla 类都没有」时被记到模组头上的码集合，
+     *       必须是「真索引」下那个集合的<b>子集</b>。多出来一条，就是「我们的视野越窄、越怪模组」；</li>
+     *   <li><b>覆盖面相关的两个码</b>（{@code MIXIN_TARGET_CLASS_UNRESOLVED} /
+     *       {@code MIXIN_TARGET_MEMBER_UNRESOLVED}）在空虚野下<b>不许</b>归到 {@code MOD_DEFECT}：
+     *       这两个码的归因取决于「我们有没有正面证据说明视野完整」，空虚野下我们没有任何凭据。</li>
+     * </ol>
+     *
+     * <p>数值不钉死：这条用例断言的是关系（子集、归因方向），不是某一件制品今天有几条码——
+     * 钉死条数会让它在能力推进时莫名其妙地红，那时人会去改数字，而不是去看归因。
+     */
+    @Test
+    void anEmptyHostIndexNeverChargesTheMod(@TempDir Path directory) throws IOException {
+        requireInputs();
+        Map<String, HostIndexJarBuilder.Projection> projections = projectBoth();
+        Path emptyHost = stubHostJar(directory.resolve("empty"));
+        List<String> newlyBlamed = new ArrayList<>();
+        for (Map.Entry<String, Path> artifact : artifacts().entrySet()) {
+            String name = artifact.getKey();
+            Path realHost = projections.get(namespaceOf(name)).jar();
+            List<LoadRefusal> withoutIndex =
+                    refusalsOf(LoaderPipeline.loadAgainstHostJar(List.of(artifact.getValue()), emptyHost));
+            List<LoadRefusal> withIndex =
+                    refusalsOf(LoaderPipeline.loadAgainstHostJar(List.of(artifact.getValue()), realHost));
+
+            Set<String> blamedWithout = modBlamedCodes(withoutIndex);
+            Set<String> blamedWith = modBlamedCodes(withIndex);
+            System.out.println("[host-index] " + name + " 记到模组头上的码 空虚野=" + blamedWithout + " 真索引=" + blamedWith);
+            for (String code : blamedWithout) {
+                if (!blamedWith.contains(code)) {
+                    newlyBlamed.add(name + " → " + code + "（真索引下不记模组，空虚野下记了）");
+                }
+            }
+            for (LoadRefusal refusal : withoutIndex) {
+                if (!COVERAGE_DEPENDENT.contains(refusal.code())) {
+                    continue;
+                }
+                CodeLabels.Owner owner =
+                        FailureClassifier.ownerOf(refusal.attribution()).orElse(null);
+                assertNotEquals(
+                        CodeLabels.Owner.MOD_DEFECT,
+                        owner,
+                        "空虚野下不许把「看没看见」判成模组缺陷：" + name + " " + refusal.code()
+                                + " owner=" + owner + " detail=" + refusal.detail());
+            }
+        }
+        assertEquals(List.of(), newlyBlamed,
+                "同一件制品在「我们没索引」时多出来的、记到模组头上的结论——"
+                        + "那是把我们的视野缺口算成了模组的缺陷：");
+    }
+
+    /** 覆盖面相关的两个码：归因取决于我们有没有「看全了」的凭据，因此单独列出来。 */
+    private static final Set<String> COVERAGE_DEPENDENT = Set.of(
+            "MIXIN_TARGET_CLASS_UNRESOLVED", "MIXIN_TARGET_MEMBER_UNRESOLVED");
+
+    /** 这次判决里被记到**模组**头上的码（{@code MOD_DEFECT} 一档；冲突那档另有归因规则，不在此列）。 */
+    private static Set<String> modBlamedCodes(List<LoadRefusal> refusals) {
+        Set<String> codes = new java.util.TreeSet<>();
+        for (LoadRefusal refusal : refusals) {
+            if (FailureClassifier.ownerOf(refusal.attribution()).orElse(null) == CodeLabels.Owner.MOD_DEFECT) {
+                codes.add(refusal.code());
+            }
+        }
+        return codes;
     }
 
     /**
@@ -224,18 +328,36 @@ class RealHostIndexTest {
         return targets;
     }
 
+    /** 一条「解析不到」：码 + 目标。结构化之后，「哪一档、哪个目标」都能进日志，不用去猜字符串。 */
+    private record Gap(String code, String subject) {}
+
+    /** 按码计数：只报条数分不清「确实没有」与「我们没看到」。 */
+    private static Map<String, Integer> histogram(List<Gap> gaps) {
+        Map<String, Integer> counts = new TreeMap<>();
+        for (Gap gap : gaps) {
+            counts.merge(gap.code(), 1, Integer::sum);
+        }
+        return counts;
+    }
+
     /**
-     * 结构化统计「宿主里没有这个类」的目标：走与生产入口相同的转换 + 注册表解析，不解析拒绝文案。
-     * 转换阶段就被拒的制品（ferritecore / curios）没有注入目标可解析，返回空表——它们的拒绝与宿主索引无关。
+     * 结构化统计「解析不到」的目标：走与生产入口相同的转换 + 注册表解析，不解析拒绝文案。
+     *
+     * <p>两档都收：{@code MIXIN_TARGET_CLASS_UNRESOLVED}（我们看全了、确实没有）与
+     * {@code MIXIN_TARGET_COVERAGE_UNPROVEN}（我们自己没看见）。对「真宿主索引上线前后」这件事，
+     * 两者是同一个事实：这个目标此刻解析不到。只收前一档，会让「改前」在一次判据调整后凭空变成 0
+     * 而用例照样绿着——那正是这条用例上一条红被「跳过」抹掉的同一形态。
+     *
+     * <p>转换阶段就被拒的制品没有注入目标可解析，返回空表——它们的拒绝与宿主索引无关。
      */
-    private static List<String> classGaps(Path modJar, Path hostJar) throws IOException {
+    private static List<Gap> gaps(Path modJar, Path hostJar) throws IOException {
         LoaderPipeline pipeline = new LoaderPipeline();
         LoaderPipeline.Stage stage = pipeline.convert(LoaderPipeline.ordered(List.of(modJar)));
         if (!(stage instanceof LoaderPipeline.Stage.Converted converted)) {
             return List.of();
         }
         InjectionTargetRegistry registry = JarInjectionTargetRegistry.fromHostJar(hostJar);
-        List<String> gaps = new ArrayList<>();
+        List<Gap> gaps = new ArrayList<>();
         for (dev.unimute.ir.UmIr.Mod mod : converted.mods()) {
             for (dev.unimute.ir.UmIr.MixinConfig config : mod.mixins()) {
                 for (dev.unimute.ir.UmIr.MixinClass mixinClass : config.mixins()) {
@@ -243,8 +365,10 @@ class RealHostIndexTest {
                         InjectionTargetRegistry.Resolution resolution =
                                 registry.resolve(target.targetClass(), target.member());
                         if (resolution instanceof InjectionTargetRegistry.Resolution.Unresolved unresolved
-                                && unresolved.refusal().code().equals(CLASS_UNRESOLVED)) {
-                            gaps.add(target.targetClass() + "#" + target.member());
+                                && UNRESOLVED_CODES.contains(unresolved.refusal().code())) {
+                            gaps.add(new Gap(
+                                    unresolved.refusal().code(),
+                                    target.targetClass() + "#" + target.member()));
                         }
                     }
                 }
@@ -301,21 +425,16 @@ class RealHostIndexTest {
         return FABRIC_MOD.equals(artifact) ? INTERMEDIARY : MOJMAP;
     }
 
-    private static Map<String, HostIndexJarBuilder.Projection> projectBoth() throws IOException {
+    /**
+     * 两套命名空间的索引：由 {@link dev.unimute.host.RealHostInputs} 从 CI 的输入就地生成。
+     *
+     * <p>同一个 JVM 里只生成一次（两份索引各几千个类条目），三条用例共用一份产物；产物按输入内容寻址，
+     * 落在 {@code build/test-host-index/}，不进 git。
+     */
+    private static Map<String, HostIndexJarBuilder.Projection> projectBoth() {
         Map<String, HostIndexJarBuilder.Projection> projections = new LinkedHashMap<>();
-        projections.put(
-                MOJMAP,
-                HostIndexJarBuilder.project(
-                        CLIENT_JAR, HOST_DIR.resolve(MOJMAP_JAR), HostNameMappings.fromProguardText(MOJMAP, MOJMAP_FILE)));
-        projections.put(
-                INTERMEDIARY,
-                HostIndexJarBuilder.project(
-                        CLIENT_JAR,
-                        HOST_DIR.resolve(INTERMEDIARY_JAR),
-                        HostNameMappings.fromTinyV2(INTERMEDIARY, INTERMEDIARY_FILE)));
-        assertTrue(
-                Files.isRegularFile(HOST_DIR.resolve(MOJMAP_JAR)) && Files.isRegularFile(HOST_DIR.resolve(INTERMEDIARY_JAR)),
-                "索引 jar 必须落在仓库外的 " + HOST_DIR + "（体量大，不提交）");
+        projections.put(MOJMAP, dev.unimute.host.RealHostInputs.mojmapProjection());
+        projections.put(INTERMEDIARY, dev.unimute.host.RealHostInputs.intermediaryProjection());
         return projections;
     }
 
@@ -326,67 +445,79 @@ class RealHostIndexTest {
                 Map.of(STUB_HOST_ENTRY, ModJarBuilder.classBytes("net.minecraft.client.MinecraftClient")));
     }
 
+    /**
+     * 四件 1.20.1 真实制品：目录由 {@code mc-inputs} 导出，缺件就是语料被改坏了（红）。
+     *
+     * <p>按文件名递归找而不是平铺查：{@code fetch-mc-corpus.sh} 落盘是 {@code <into>/<group>/<文件名>}。
+     */
     private static Map<String, Path> artifacts() {
+        Path corpus = dev.unimute.corpus.RealCorpus.require1201();
         Map<String, Path> artifacts = new LinkedHashMap<>();
-        artifacts.put(FABRIC_MOD, MODS_DIR.resolve(FABRIC_MOD));
-        artifacts.put(JADE, MODS_DIR.resolve(JADE));
-        artifacts.put(BALM, MODS_DIR.resolve(BALM));
-        artifacts.put(CURIOS, MODS_DIR.resolve(CURIOS));
+        for (String name : List.of(FABRIC_MOD, JADE, BALM, CURIOS)) {
+            artifacts.put(name, dev.unimute.corpus.RealCorpus.requireArtifact(corpus, name));
+        }
         return artifacts;
     }
 
     /**
-     * 输入门槛：缺输入时**跳过并写明缺什么**，不判失败。
+     * 输入门槛：缺输入时**红**，并写明缺什么、去哪儿取、怎么产。
      *
-     * <p>改这里不是为了让红变绿，而是为了让「没跑」与「跑了没过」在结果里就是两个值：
-     * 缺 1.20.1 客户端 jar 时这些用例根本无从判断，把它们记成 FAILED 会让每一轮全量的
-     * 失败集合里混进三条永远修不掉的项，而真正的回归就藏在那三条后面。
+     * <p>这里曾经是 {@code Assumptions.assumeTrue}，理由是「记 FAILED 会让失败集合里混进三条永远
+     * 修不掉的项」。那个理由不成立：CI 一定会把这几件输入落盘，所以缺输入只可能是环境被改坏了，
+     * 它就该红。真正会让「永远修不掉的红」出现的是<b>被测的东西依赖一个没有产出方的路径</b>——
+     * 那个滚蛋了（索引现在由 {@link dev.unimute.host.RealHostInputs} 就地生成）。
      *
-     * <p>代价必须显式认领：**aborted 不算通过**，报表里单列「因输入门槛跳过 N 条」。
-     * 消息里带 {@code input gated:} 前缀，任何读日志的人都能一眼看出这是缺输入而不是通过。
+     * <p>跳过换不来任何东西：{@code skipped} 与「验过了」在计数里长得一样，历史 red
+     * {@code realHostIndexClearsClassUnresolvedForRealArtifacts} 就是这么从「红着」变成「没跑」的。
      */
     private static void requireInputs() {
         String missing = missingInputs();
-        org.junit.jupiter.api.Assumptions.assumeTrue(missing.isEmpty(), "input gated: " + missing);
+        if (!missing.isEmpty()) {
+            throw new AssertionError("input missing（缺输入是红，不是跳过）: " + missing
+                    + "；这一条不成立时这组用例无从判断，所以它必须是 FAILED —— 让「没跑」永远进不了绿");
+        }
     }
 
     /** 缺哪些输入、为什么缺、去哪儿取；空串表示齐了。 */
     private static String missingInputs() {
         List<String> missing = new ArrayList<>();
-        if (!Files.isRegularFile(CLIENT_JAR)) {
-            missing.add("缺少 1.20.1 客户端 jar（只读）: " + CLIENT_JAR
-                    + "；来源 D:/Minecraft/meta/versions/，或把 UNIMUTE_MC_CLIENT_JAR 指到本机某份 1.20.1 client.jar");
+        Path client = dev.unimute.host.RealHostInputs.clientJar();
+        if (!Files.isRegularFile(client)) {
+            missing.add("缺少 1.20.1 客户端 jar: " + client
+                    + "；跑 `bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap`（CI 的 build 作业在 Test 之前就跑它），"
+                    + "或把 UNIMUTE_MC_CLIENT_JAR 指到本机某份 1.20.1 client.jar");
         }
-        if (!Files.isRegularFile(MOJMAP_FILE)) {
-            missing.add("缺少 Mojang 官方映射: " + MOJMAP_FILE
-                    + "；来源 https://piston-data.mojang.com/v1/objects/6c48521eed01fe2e8ecdadbd5ae348415f3c47da/client.txt");
+        Path mojmapText = dev.unimute.host.RealHostInputs.mojmapText();
+        if (!Files.isRegularFile(mojmapText)) {
+            missing.add("缺少 Mojang 官方映射文本: " + mojmapText
+                    + "；同一个脚本落盘（来源 https://piston-data.mojang.com/v1/objects/6c48521eed01fe2e8ecdadbd5ae348415f3c47da/client.txt）");
         }
-        if (!Files.isRegularFile(INTERMEDIARY_FILE)) {
-            missing.add("缺少 Fabric intermediary: " + INTERMEDIARY_FILE
-                    + "；来源 https://maven.fabricmc.net/net/fabricmc/intermediary/1.20.1/intermediary-1.20.1-v2.jar");
-        }
-        for (Path artifact : artifacts().values()) {
-            if (!Files.isRegularFile(artifact)) {
-                missing.add("缺少 1.20.1 真实制品: " + artifact
-                        + "；来源 Modrinth 官方 CDN，清单见 docs/real-mod-corpus.md，"
-                        + "或把 UNIMUTE_MC_CORPUS_1_20_1 指到本机 1.20.1 语料目录");
+        try {
+            Path officialToIntermediary = dev.unimute.host.RealHostInputs.officialToIntermediaryTable();
+            if (!Files.isRegularFile(officialToIntermediary)) {
+                missing.add("缺少随仓 intermediary 表: " + officialToIntermediary);
             }
+        } catch (IllegalStateException ambiguousOrAbsent) {
+            missing.add(ambiguousOrAbsent.getMessage());
+        }
+        try {
+            Path corpus = dev.unimute.corpus.RealCorpus.require1201();
+            for (String name : List.of(FABRIC_MOD, JADE, BALM, CURIOS)) {
+                try {
+                    dev.unimute.corpus.RealCorpus.requireArtifact(corpus, name);
+                } catch (IllegalStateException absent) {
+                    missing.add(absent.getMessage());
+                }
+            }
+        } catch (IllegalStateException noCorpus) {
+            missing.add(noCorpus.getMessage());
         }
         if (missing.isEmpty() && !corporaShareIndexedVersion()) {
             missing.add("语料声明的 Minecraft 版本是 " + corpusVersions() + "，宿主索引是 1.20.1："
                     + "这条用例要证明的是「真宿主索引把 vanilla 类的类缺失清零」，"
-                    + "拿别的版本的制品去核 1.20.1 的索引证明不了它；请把 1.20.1 语料放到 " + MODS_DIR
-                    + "，或用 UNIMUTE_MC_CORPUS_1_20_1 指过去");
+                    + "拿别的版本的制品去核 1.20.1 的索引证明不了它；把 UNIMUTE_MC_CORPUS_1_20_1 指到 1.20.1 语料");
         }
         return String.join("；", missing);
-    }
-
-    /** 1.20.1 语料目录：环境变量优先，否则用审查员按 Modrinth 清单下载的那份。 */
-    private static Path corpusDir() {
-        String override = System.getenv("UNIMUTE_MC_CORPUS_1_20_1");
-        return override == null || override.isBlank()
-                ? HOME.resolve(".capy/work/r13/corpus/overall")
-                : Path.of(override);
     }
 
     /** 语料文件名里声明的 Minecraft 版本（制品自己就是这么标的，故按文件名取）。 */
@@ -409,10 +540,4 @@ class RealHostIndexTest {
         return !versions.isEmpty() && versions.stream().allMatch("1.20.1"::equals);
     }
 
-    private static Path clientJar() {
-        String override = System.getenv("UNIMUTE_MC_CLIENT_JAR");
-        return override == null || override.isBlank()
-                ? Path.of("D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar")
-                : Path.of(override);
-    }
 }

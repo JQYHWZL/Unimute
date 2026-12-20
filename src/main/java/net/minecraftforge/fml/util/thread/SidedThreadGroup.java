@@ -39,9 +39,8 @@ public final class SidedThreadGroup extends ThreadGroup implements java.util.con
      * 线程组仍然是 {@code this}，{@link #getSide()} 与 {@code EffectiveSide} 的判据都不看守护位。
      *
      * <p><b>[SHIM-DEVIATION] 这是对上游的有意偏离</b>，写在这里而不是藏在行为里：垫片语义该跟上游走的是
-     * 「怎么判」，不是「进程什么时候退」。清单见 {@code handoffs/l5-shim-deviations.md}，用
-     * {@code grep -rn "SHIM-DEVIATION" src/main/java} 一次找全——这条标记是给「拿上游行为对表的人」用的：
-     * 没有它，偏离会被当成 bug 修回去。
+     * 「怎么判」，不是「进程什么时候退」。用 {@code grep -rn "SHIM-DEVIATION" src/main/java} 一次找全
+     * ——这条标记是给「拿上游行为对表的人」用的：没有它，偏离会被当成 bug 修回去。
      */
     @Override
     public Thread newThread(Runnable runnable) {

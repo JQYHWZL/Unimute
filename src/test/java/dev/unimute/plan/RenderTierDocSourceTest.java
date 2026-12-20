@@ -12,25 +12,25 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 渲染档名单只有一份实现（{@link RenderTier#RENDER_PREFIXES}），且它必须与仓内 handoff 实测名单一致。
+ * 渲染档名单只有一份实现（{@link RenderTier#RENDER_PREFIXES}），且它必须与仓内实测名单一致。
  *
  * <p>曾经存在第二份实现 {@code RenderTargets}，两份名单会漂：同一件制品在两条路径上分档不同，
  * 而这种缺陷只有对比用例才抓得到。这里断言的就是「只剩一份、且这份对得上文档」。
  */
 class RenderTierDocSourceTest {
 
-    private static final Path HANDOFF = Path.of("handoffs", "p5-render-entry-list.md");
+    private static final Path EVIDENCE = Path.of("src", "test", "resources", "plan", "render-entry-list.md");
 
     @Test
-    void thePrefixListIsTheOneMeasuredInTheHandoffDoc() throws IOException {
-        String doc = Files.readString(HANDOFF, StandardCharsets.UTF_8);
+    void thePrefixListIsTheOneMeasuredInTheEvidenceDoc() throws IOException {
+        String doc = Files.readString(EVIDENCE, StandardCharsets.UTF_8);
 
         assertEquals(List.of("net/minecraft/client/renderer/", "com/mojang/blaze3d/"),
                 RenderTier.RENDER_PREFIXES,
-                "命中渲染档的包前缀必须与 handoff 实测名单一致：mojmap 侧只有这两个前缀有类");
+                "命中渲染档的包前缀必须与实测名单一致：mojmap 侧只有这两个前缀有类");
         for (String prefix : RenderTier.RENDER_PREFIXES) {
             assertTrue(doc.contains("`" + prefix + "**`"),
-                    "handoff 必须逐个写出这个前缀（名单唯一来源）：" + prefix);
+                    "证据文档必须逐个写出这个前缀（名单唯一来源）：" + prefix);
         }
     }
 

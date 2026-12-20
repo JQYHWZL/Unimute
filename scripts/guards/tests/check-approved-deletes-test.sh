@@ -17,7 +17,7 @@ fail() {
 
 prepare() {
     local repo="$1"
-    mkdir -p "$repo/src/main/java/dev/unimute/x" "$repo/libs" "$repo/handoffs"
+    mkdir -p "$repo/src/main/java/dev/unimute/x" "$repo/libs"
     cd "$repo"
     git init -q .
     git config user.email "guard@example.invalid"
@@ -25,7 +25,7 @@ prepare() {
     printf 'class Foo {}\n' > src/main/java/dev/unimute/x/Foo.java
     printf 'class Keeper {}\n' > src/main/java/dev/unimute/x/Keeper.java
     printf 'table\n' > libs/table.tiny
-    printf 'handoff\n' > handoffs/l1.md
+    printf 'table\n' > libs/l1.tsv
     printf 'scratch\n' > build-scratch.txt
     git add -A
     git commit -qm base
@@ -36,7 +36,7 @@ prepare() {
 # 受管路径删除 + 无记账 → 必须红，且把缺的路径列出来。
 repo="$WORK/case-red"
 prepare "$repo"
-rm src/main/java/dev/unimute/x/Foo.java libs/table.tiny handoffs/l1.md build-scratch.txt
+rm src/main/java/dev/unimute/x/Foo.java libs/table.tiny libs/l1.tsv build-scratch.txt
 git add -A
 git commit -qm delete
 
@@ -46,10 +46,10 @@ if bash "$GUARD" --base main --head delete-branch --body-file "$WORK/body-empty.
     fail "无 ack 时应当退出 1，实际退出 0"
 fi
 grep -q "DELETE_GATE FAILED unacked=3" "$WORK/red.out" \
-    || fail "应当报出 3 条未记账（src .java / libs / handoffs），实际：$(cat "$WORK/red.out")"
+    || fail "应当报出 3 条未记账（src .java / libs 两件），实际：$(cat "$WORK/red.out")"
 grep -q "src/main/java/dev/unimute/x/Foo.java" "$WORK/red.out" || fail "未点名被删的 .java"
 grep -q "libs/table.tiny" "$WORK/red.out" || fail "未点名被删的 libs 资产"
-grep -q "handoffs/l1.md" "$WORK/red.out" || fail "未点名被删的 handoff"
+grep -q "libs/l1.tsv" "$WORK/red.out" || fail "未点名被删的表"
 if grep -q "build-scratch.txt" "$WORK/red.out"; then
     fail "受管路径之外的删除不该被拦"
 fi
@@ -59,7 +59,7 @@ cat > "$WORK/body-acked.md" <<'BODY'
 ## 这批删了什么
 DELETES-APPROVED: src/main/java/dev/unimute/x/Foo.java — 合并进 Keeper，调用点已迁完
 DELETES-APPROVED: libs/table.tiny — 换成就地生成，registry 里有登记
-DELETES-APPROVED: handoffs/l1.md — 交接内容并入 handoffs/l2.md
+DELETES-APPROVED: libs/l1.tsv — 表内容并入 libs/l2.tsv
 BODY
 bash "$GUARD" --base main --head delete-branch --body-file "$WORK/body-acked.md" > "$WORK/green.out" 2>&1 \
     || { cat "$WORK/green.out"; fail "有完整记账时应当退出 0"; }

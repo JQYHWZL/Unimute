@@ -30,7 +30,7 @@
 
 用法：
     python tools/classgate/shims/forge/forge_patch_census.py --corpus ~/.capy/work/corpus1201-dl \\
-        --out handoffs/forge-vanilla-member-patches.tsv
+        --out libs/patch-donors/forge-vanilla-member-patches.tsv
 """
 
 from __future__ import annotations
@@ -46,6 +46,8 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+# 唯一一张被跟踪的产出表：只有 --in-place 才能写它（见 src/test/.../HandoffOutputStaysOutOfRepoTest）。
+TRACKED_TABLE = os.path.join(REPO, "libs", "patch-donors", "forge-vanilla-member-patches.tsv")
 TAB = "\t"
 NL = "\n"
 
@@ -267,7 +269,7 @@ def main() -> int:
     parser.add_argument("--out", default=None,
                         help="输出路径。**没有缺省**：不给就退出码 2（不许悄悄写进仓库）。")
     parser.add_argument("--in-place", action="store_true",
-                        help="写回仓库里被跟踪的 handoffs/forge-vanilla-member-patches.tsv（维护批才用）。")
+                        help="写回仓库里被跟踪的 libs/patch-donors/forge-vanilla-member-patches.tsv（维护批才用）。")
     args = parser.parse_args()
 
     if args.out is None:
@@ -275,11 +277,10 @@ def main() -> int:
             print("forge_patch_census: [CENSUS_OUT_REQUIRED] 拒绝在未指定输出时写仓库。"                              "\n  这是生成器，输出写到哪要显式说：--out <文件>；"
                               "确实要更新被跟踪的那张表，用 --in-place。", file=sys.stderr)
             return 2
-        args.out = os.path.join(REPO, "handoffs", "forge-vanilla-member-patches.tsv")
+        args.out = TRACKED_TABLE
     args.out = os.path.abspath(args.out)
-    tracked_dir = os.path.join(REPO, "handoffs") + os.sep
-    if args.out.startswith(tracked_dir) and not args.in_place:
-        print("forge_patch_census: [CENSUS_OUT_TRACKED] 目标落在仓库的 handoffs/ 下但没有 --in-place：" + args.out, file=sys.stderr)
+    if args.out == TRACKED_TABLE and not args.in_place:
+        print("forge_patch_census: [CENSUS_OUT_TRACKED] 目标是被跟踪的表但没有 --in-place：" + args.out, file=sys.stderr)
         return 2
 
     class_map, _ = read_tiny(args.class_map)

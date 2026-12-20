@@ -112,11 +112,12 @@ public final class LoadReportWriter {
         Objects.requireNonNull(injectionLedger, "injectionLedger");
         Objects.requireNonNull(entrypoints, "entrypoints");
         Objects.requireNonNull(gaps, "gaps");
+        Map<UmIr.Mod, String> nameOfMod = namesOf(mods);
         Map<String, String> artifactOfMixin = new LinkedHashMap<>();
         for (UmIr.Mod mod : mods) {
             for (UmIr.MixinConfig config : mod.mixins()) {
                 for (UmIr.MixinClass mixin : config.mixins()) {
-                    artifactOfMixin.put(mixin.className(), artifactNameOf(mod));
+                    artifactOfMixin.put(mixin.className(), nameOfMod.get(mod));
                 }
             }
         }
@@ -131,7 +132,7 @@ public final class LoadReportWriter {
         }
         List<LoadReport.Artifact> artifacts = new ArrayList<>();
         for (UmIr.Mod mod : mods) {
-            String name = artifactNameOf(mod);
+            String name = nameOfMod.get(mod);
             List<LoadReport.Detail> details = new ArrayList<>();
             try {
                 addDetailsOf(mod, name, injectionByArtifact, entrypoints, gaps, details);
@@ -334,9 +335,9 @@ public final class LoadReportWriter {
      * {@code delivered} 名单里），只是账算不出来。推出来的结论会是 {@code REFUSED}，而
      * {@code REFUSED} 严格等于「没进运行期」——那样写盘那一步的不变式会立刻抛，等于换个地方把启动打死。
      */
-    private static LoadReport.Artifact unassembledArtifact(UmIr.Mod mod, LoadReport.Detail defect) {
+    private static LoadReport.Artifact unassembledArtifact(UmIr.Mod mod, String name, LoadReport.Detail defect) {
         return new LoadReport.Artifact(
-                artifactNameOf(mod),
+                name,
                 loaderOf(mod.sourceLoader()),
                 LoadReport.Verdict.PARTIALLY_EFFECTIVE,
                 List.of(defect));
@@ -350,8 +351,10 @@ public final class LoadReportWriter {
      */
     public static LoadReport reportDefect(RuntimeException broken, List<UmIr.Mod> mods) {
         List<LoadReport.Artifact> artifacts = new ArrayList<>();
+        Map<UmIr.Mod, String> nameOfMod = namesOf(mods);
         for (UmIr.Mod mod : mods) {
-            artifacts.add(unassembledArtifact(mod, reportDefect(artifactNameOf(mod), broken)));
+            String name = nameOfMod.get(mod);
+            artifacts.add(unassembledArtifact(mod, name, reportDefect(name, broken)));
         }
         return new LoadReport(artifacts);
     }
@@ -544,10 +547,17 @@ public final class LoadReportWriter {
         }
         Map<String, LoadReport.Loader> loaders = new LinkedHashMap<>();
         Map<String, String> rowOf = new LinkedHashMap<>();
+        Set<String> used = new LinkedHashSet<>();
         for (Path jar : modJars) {
             String fileName = jar.getFileName().toString();
             UmIr.Mod mod = convertedByFile.get(fileName);
-            String name = mod == null ? undeclaredId(fileName) : artifactNameOf(mod);
+            String name;
+            if (mod == null) {
+                name = undeclaredId(fileName);
+                used.add(name);
+            } else {
+                name = uniqueName(mod, used);
+            }
             loaders.putIfAbsent(name, mod == null ? LoadReport.Loader.UNKNOWN : loaderOf(mod.sourceLoader()));
             rowOf.put(fileName, name);
             rowOf.put(undeclaredId(fileName), name);
@@ -880,6 +890,41 @@ public final class LoadReportWriter {
     /** 制品行的名字：模组 id（schema 保证非空），不是 jar 文件名。 */
     private static String artifactNameOf(UmIr.Mod mod) {
         return mod.mod().id();
+    }
+
+    /**
+     * 同一份报表里每个 {@link UmIr.Mod} 的行名。
+     *
+     * <p><b>名字必须唯一，但同一个 mod id 可以合法地出现两次</b>：两件不同的 jar 各夹带同一份嵌套模块
+     * （{@code night-config} 这类库被多件模组各带一份）时，转换会产出两个 {@code UmIr.Mod}，id 相同、
+     * {@code artifact.fileName()} 不同。裸 id 先到先得，后到的那件带上外层文件名——这样只有真撞名时名字才变，
+     * 其余件（45 件里的 44 件）名字逐字不变。
+     *
+     * <p>此前这里直接返回裸 id，于是整批装配在 {@code LoadReport} 的「一件制品一行」不变式上抛
+     * {@code IllegalArgumentException}，托底 {@link #reportDefect} 再抛一次，20 件 Fabric 制品全部变成 `没跑起来`
+     * （CI run 50606189131，`LOAD_NOT_RUN … 同一件制品在一份报表里只能出现一次: com_electronwill_night-config_core`）。
+     */
+    private static Map<UmIr.Mod, String> namesOf(List<UmIr.Mod> mods) {
+        Map<UmIr.Mod, String> names = new LinkedHashMap<>();
+        Set<String> used = new LinkedHashSet<>();
+        for (UmIr.Mod mod : mods) {
+            names.put(mod, uniqueName(mod, used));
+        }
+        return names;
+    }
+
+    /** 撞名时用外层 jar 文件名区分，再撞才加序号——**不许静默把两件的账并成一行**。 */
+    static String uniqueName(UmIr.Mod mod, Set<String> used) {
+        String base = artifactNameOf(mod);
+        if (used.add(base)) {
+            return base;
+        }
+        String qualified = base + "（" + mod.artifact().fileName() + "）";
+        String name = qualified;
+        for (int n = 2; !used.add(name); n++) {
+            name = qualified + "#" + n;
+        }
+        return name;
     }
 
     /** 取不到模组 id 时的可读形态：{@code 未声明 id（<jar 文件名>）}。 */

@@ -5,11 +5,11 @@
 | 文件 | 内容 |
 | --- | --- |
 | `libs/shim-upstream-surface-<sha8>.tsv.gz` + `.properties` | 上游成员集基准（按内容寻址） |
-| `handoffs/shim-surface-gaps.tsv` | 差异与处置（缺口表） |
-| `handoffs/shim-surface-marks.tsv` | 人工裁定（精确行 + 带守卫的 RULE 行），重生成时叠加 |
-| `handoffs/shim-surface-extra.tsv` | 多出来的可见成员，按引用面排序 |
-| `handoffs/shim-surface-priority.tsv` | 派活顺序（包排名 + 引用面最高的成员 + 签名冲突） |
-| `handoffs/shim-surface-fill-baseline.txt` | 闸门的棘轮基线 |
+| `libs/shim-surface/shim-surface-gaps.tsv` | 差异与处置（缺口表） |
+| `libs/shim-surface/shim-surface-marks.tsv` | 人工裁定（精确行 + 带守卫的 RULE 行），重生成时叠加 |
+| `libs/shim-surface/shim-surface-extra.tsv` | 多出来的可见成员，按引用面排序 |
+| `libs/shim-surface/shim-surface-priority.tsv` | 派活顺序（包排名 + 引用面最高的成员 + 签名冲突） |
+| `libs/shim-surface/shim-surface-fill-baseline.txt` | 闸门的棘轮基线 |
 
 ## 本机不许跑 gradle
 

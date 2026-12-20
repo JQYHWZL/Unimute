@@ -133,7 +133,7 @@ stage() { # $1 source jar
     ln "$src" "$STAGE/$name" 2>/dev/null || cp "$src" "$STAGE/$name"
 }
 
-# 规则见 handoffs/acceptance-runbook.md §4.9（手册只留一处；这里是实现）。
+# 规则见 docs/acceptance-runbook.md §4.9（手册只留一处；这里是实现）。
 # `fabric-api` 已不是平台身份（用户 2026-12-13 口径：它由独立模组提供，我们不再垫类）。
 # 于是「声明 REQUIRED fabric-api 而集合里没有它」会被按依赖缺失拒绝——**这是正确行为**；
 # 但如果语料没配套，读数会把「语料缺件」报成「产品变差」。所以组内只要有制品在 depends 里要它，

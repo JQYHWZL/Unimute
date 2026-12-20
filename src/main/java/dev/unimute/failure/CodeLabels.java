@@ -15,7 +15,7 @@ import java.util.Set;
  *
  * <p>存在理由：今天「谁的锅」写在 {@link AttributionTable}、「怎么说人话」写在 {@code HostCodes}、
  * 「怎么修」写在 295 个产出点各自的散文里，三处互不相认。后果是同一个码在拒绝行里印一种归因、
- * 在统计里进另一个桶（见 {@code handoffs/refusal-message-contract.md} 的 M3），而玩家读到的永远是码。
+ * 在统计里进另一个桶（同一个码在两个桶里各算一次），而玩家读到的永远是码。
  *
  * <p>三条硬规矩：
  *
