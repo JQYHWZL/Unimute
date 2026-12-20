@@ -96,12 +96,29 @@ public final class SourceJar {
     public static final String CODE_NESTED_TOO_DEEP = dev.unimute.failure.Refusals.ARTIFACT_NESTED_TOO_DEEP;
 
     /**
-     * 嵌套 jar 的展开深度上限（外层制品本身的条目算第 0 层，直接子 jar 算第 1 层）。
-     * 真实语料实测最深 3 层（{@code create-fabric-6.0.8.1} 的 jar-in-jar 再套一层），上限放到 5 层留余量；
-     * 真正的兜底是共享的整包字节配额，深度上限只用来挡住「自相似的无限嵌套」这种病态输入，
-     * 因此它必须明显高于真实制品，否则就是拿策略上限误杀正常模组。
+     * 内嵌模块的<b>展开</b>层数上限（外层制品算第 0 层，直接子 jar 算第 1 层）。
+     *
+     * <p>这个数是「我们只做到这么深」的策略边界，不是容器的能力：超过它的层由
+     * {@code NestedModules} 带码留痕后跳过，<b>不拒绝整件制品</b>。
+     *
+     * <p>8 层的依据：真实语料实测最深 3 层（{@code create-fabric-6.0.8.1} 的 jar-in-jar 再套一层，
+     * 连内层共 123 个载荷层），放到 8 层是给真制品两个数量级的余量；它挡的是自相似无限嵌套这类
+     * 病态输入，不是正常打包。
      */
-    public static final int MAX_NESTED_DEPTH = 5;
+    public static final int MAX_MODULE_DEPTH = 8;
+
+    /**
+     * 嵌套容器的<b>读取</b>层数上限（外层制品本身的条目算第 0 层，直接子 jar 算第 1 层）。
+     *
+     * <p><b>它必须明显大于 {@link #MAX_MODULE_DEPTH}，否则超深制品在读的那一刻就被整件拒</b>——
+     * 我们连「第 9 层超过展开上限」这句话都来不及说，而玩家的感受是「加载器拒了我的模组」。
+     * 这个数只挡「读都读不完」的病态输入：真正的兜底是共享的整包字节配额（{@link #MAX_ARCHIVE_UNCOMPRESSED_BYTES}），
+     * 自相似的容器每多一层就把同一批字节再记一遍配额，几次之内就会撞上限。
+     *
+     * <p>两条同源的消费方：{@code host/LoadClassSet} 下钻容器时按这个数停，
+     * {@code convert/NestedModules} 按 {@link #MAX_MODULE_DEPTH} 停——两者引用同一族常量，不各自设数。
+     */
+    public static final int MAX_NESTED_DEPTH = 2 * MAX_MODULE_DEPTH;
 
     private static final String[] NESTED_JAR_ROOTS = {"META-INF/jars/", "META-INF/jarjar/"};
     private static final String NESTED_SEPARATOR = "!/";
