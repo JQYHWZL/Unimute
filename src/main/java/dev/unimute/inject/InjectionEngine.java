@@ -27,6 +27,7 @@ import dev.unimute.inject.constant.ConstantTransform;
 import dev.unimute.inject.gen.GeneratedMemberTransform;
 import dev.unimute.inject.overwrite.OverwriteTransform;
 import dev.unimute.inject.redirect.RedirectTransform;
+import dev.unimute.inject.verify.ByteVerifier;
 import dev.unimute.failure.Refusals;
 import dev.unimute.preflight.host.HostSrgMappings;
 import java.nio.charset.StandardCharsets;
@@ -969,6 +970,10 @@ public final class InjectionEngine {
                 verified.put(copy.getKey(), copy.getValue());
             }
         }
+
+        // 字节级四类校验（帧 / 局部变量表 / 异常表 / 成员索引）：每一类交付前过一次，坏变换当场带码带步拒绝，
+        // 不拖到 define 时抛 VerifyError。唯一的接入点是这一行——四项检查的判据与失败转拒绝都在 verify 包里。
+        ByteVerifier.of(hosts).refuseInvalid(verified, ledger);
 
         List<LedgerEntry> reclassified = new ArrayList<>();
         for (LedgerEntry entry : ledger) {
