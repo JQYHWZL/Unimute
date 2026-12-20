@@ -742,13 +742,19 @@ public final class HostRunner implements AutoCloseable {
      * （{@code NESTED_LIBRARY_UNISOLATED} 隔离缺口）。此前这里没有归类，第二件直接把
      * {@code ModContainer#declareMetadata} 调第二次 → 垫片抛「元数据已经声明过了」→ 整批 {@code DID_NOT_RUN}。
      *
-     * <p>三档，与转换期同口径：
+     * <p>分档判据先看「这份单元是原件还是内嵌副本」，再看 payload：
      *
      * <ul>
+     *   <li>不同 id → 原样通过；</li>
      *   <li>同 id、payload 逐字节相同 → 留一份（按制品名字典序取第一个），其余跳过并打一行 note；</li>
-     *   <li>同 id、payload 不同 → {@link DuplicateModIdUnits} 带码拒绝（容器只有一个，谁生效无法决定，
+     *   <li>同 id、payload 不同、<b>两件以上都是原件</b>（整件制品自己声明这个 id，制品名不带
+     *       {@code !/}）→ {@link DuplicateModIdUnits} 带码拒绝（跨容器撞 id，容器只有一个、谁生效无法决定，
      *       不做先到者胜）；</li>
-     *   <li>不同 id → 原样通过。</li>
+     *   <li>同 id、payload 不同、<b>分歧双方里有内嵌副本</b>（形如 {@code a.jar!/META-INF/jars/x.jar}）→
+     *       <b>合并成一份</b>并打一行 note（哪几份、各自 payload sha）。这是 JiJ 的正常形态：模组把公共库
+     *       拆成多份打进内嵌 jar，各次打包的字节只因 zip 元数据不同而不同；判成「重复声明」等于把正常模组
+     *       判死。原件与内嵌副本同时在场时原件胜（它就是这次装上的那个模组，内嵌那份是它随包带的副本，
+     *       与上游 JarJar「外层已装则跳过内嵌」同口径）。</li>
      * </ul>
      *
      * <p>payload 身份取 {@code UmIr.Artifact#sha256()}——转换期记下的那一份字节摘要（内嵌单元是**内层 jar
@@ -759,10 +765,11 @@ public final class HostRunner implements AutoCloseable {
     }
 
     /**
-     * 同上，另接「同 id 不同 payload 时问玩家用哪一份」的接缝。
+     * 同上，另接「跨容器同 id、payload 不同时问玩家用哪一份」的接缝。
      *
-     * @param choice 玩家选择；{@code null} 表示没有接缝（夹具、或调用方明确不问）——那时不同 payload
-     *               一律按 {@link DuplicateModIdUnits} 带码拒绝，与接线前同形
+     * @param choice 玩家选择；{@code null} 表示没有接缝（夹具、或调用方明确不问）——那时跨容器的不同
+     *               payload 一律按 {@link DuplicateModIdUnits} 带码拒绝，与接线前同形。内嵌副本之间的
+     *               分歧不走这条接缝：它们是同一个库的多份副本，合并即可，没有可问的选择
      */
     static ContainerPlan containerPlan(List<UmIr.Mod> mods, ContainerChoices.Choice choice) {
         Map<String, List<UmIr.Mod>> byId = new LinkedHashMap<>();
@@ -782,6 +789,31 @@ public final class HostRunner implements AutoCloseable {
                 payloads.add(unit.artifact().sha256());
             }
             if (payloads.size() > 1) {
+                List<UmIr.Mod> originals = new ArrayList<>();
+                for (UmIr.Mod unit : units) {
+                    if (!unit.artifact().fileName().contains(ArtifactSources.NESTED_SEPARATOR)) {
+                        originals.add(unit);
+                    }
+                }
+                if (originals.size() < 2) {
+                    // 分歧里至少一方是内嵌副本（或全部都是）：同一个 id 的副本合并成一份装载。
+                    List<UmIr.Mod> merged = new ArrayList<>(units);
+                    merged.sort(Comparator.comparing(unit -> unit.artifact().fileName()));
+                    UmIr.Mod keptUnit = originals.size() == 1 ? originals.get(0) : merged.get(0);
+                    List<String> copies = new ArrayList<>();
+                    for (UmIr.Mod unit : merged) {
+                        copies.add(unit.artifact().fileName() + "#" + unit.artifact().sha256());
+                    }
+                    notes.add((originals.size() == 1
+                                    ? "同 id 原件与内嵌副本同时在场，按原件装载 id="
+                                    : "同 id 多份内嵌副本，已合并成一份装载 id=")
+                            + entry.getKey() + " kept=" + keptUnit.artifact().fileName()
+                            + " copies=" + String.join(",", copies)
+                            + " —— 一个 mod id 只对应一个容器；这些是同一个库的多份副本，"
+                            + "各自的 payload sha256 见 copies，容器内合并，不算重复声明");
+                    keep.add(keptUnit);
+                    continue;
+                }
                 Optional<String> picked = choice == null ? Optional.empty() : choice.decide(entry.getKey(), units);
                 if (picked.isEmpty()) {
                     throw new DuplicateModIdUnits(entry.getKey(), units);
