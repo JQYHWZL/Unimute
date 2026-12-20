@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # scripts/release-gate-check.sh 的两条判据夹具：**能 PASS，也必须能 ABSENT/FAIL**。
 #
 # 为什么要它：第 3 项上一版是 `grep -m1 -E 'jar!/'`——任意一行含 `!/` 就 PASS。mixinExtras /
@@ -29,7 +30,7 @@ run_gate() { # <logdir> <item>
 }
 
 expect_status() { # <case> <line> <status>
-    if printf '%s' "$2" | grep -q "status=$3"; then
+    if grep -q "status=$3" <<< "$2"; then
         pass "$1 → $3"
     else
         fail "$1 期望 status=$3，实际：${2:-<无该行>}"
@@ -108,7 +109,7 @@ injection applied=4 located=4 refused=0 classes=105
 EOS
 h_line=$(run_gate "$H" mixinextras)
 expect_status "H 有载体、无带码行" "$h_line" ABSENT
-if printf '%s' "$h_line" | grep -q 'MixinExtras 在本次装载里'; then
+if grep -q 'MixinExtras 在本次装载里' <<< "$h_line"; then
     pass "H detail 按日志说「在装载里」"
 else
     fail "H detail 与日志不符：${h_line:-<无该行>}"
@@ -158,7 +159,7 @@ if [ "$rc" -eq 1 ]; then pass "F 出现 FAIL 时退出码 1"; else fail "F 出�
 
 # —— G 摘要行与逐项计数一致（三项分开计数，不出总分）
 sum=$(bash "$GATE" --logs "$B" 2>/dev/null | grep -a '^GATE summary ' || true)
-if printf '%s' "$sum" | grep -qE '^GATE summary pass=[0-9]+ absent=[0-9]+ fail=[0-9]+$'; then
+if grep -qE '^GATE summary pass=[0-9]+ absent=[0-9]+ fail=[0-9]+$' <<< "$sum"; then
     pass "G 摘要行格式"
 else
     fail "G 摘要行缺失或格式不对：${sum:-<无>}"

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # entry-jar-pack.py 的两条硬要求：落盘失败必须非零退出，核对的必须是落盘后的那一份。
 #
 # 真实事故：`dist/unimute-boot-0.1.0.jar` 被一个在跑的游戏 JVM 占着，`os.replace` 抛 PermissionError，
@@ -61,10 +62,10 @@ wait "$HOLD_PID" 2>/dev/null
 if [ "$CODE2" -eq 0 ]; then
     echo "FAIL  locked-out：目标被占用却退出 0（盘上留下的会是旧产物）"
     FAILED=$((FAILED + 1))
-elif printf '%s' "$LOG2" | grep -q '^entry jar: '; then
+elif grep -q '^entry jar: ' <<< "$LOG2"; then
     echo "FAIL  locked-out：非零退出但打印了成功行 —— $(printf '%s' "$LOG2" | tr '\n' ' ')"
     FAILED=$((FAILED + 1))
-elif printf '%s' "$LOG2" | grep -q '^ENTRY_JAR_SHA256='; then
+elif grep -q '^ENTRY_JAR_SHA256=' <<< "$LOG2"; then
     echo "FAIL  locked-out：非零退出但仍打印了产物 sha256（下游会把它当成功）"
     FAILED=$((FAILED + 1))
 else

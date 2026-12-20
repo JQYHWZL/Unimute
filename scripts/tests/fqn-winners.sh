@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # `scripts/fqn-collision.py` 的胜者判据自测（不需要 gradle、不需要真实库）。
 #
 # 为什么要有：这道闸门改完之后，「红」与「绿」的区分不再是打包顺序，而是登记表 + 产物字节。
@@ -67,7 +68,7 @@ run() {  # $1 = expected exit ; rest = args ; echoes output, sets RC
 
 expect() {  # $1 = case name, $2 = expected exit, $3 = needle
     local name=$1 want=$2 needle=$3
-    if [ "$RC" -eq "$want" ] && printf '%s' "$out" | grep -q "$needle"; then
+    if [ "$RC" -eq "$want" ] && grep -q "$needle" <<< "$out"; then
         say "PASS $name"
     else
         say "FAIL $name（exit=$RC，期望 $want；缺 $needle）"

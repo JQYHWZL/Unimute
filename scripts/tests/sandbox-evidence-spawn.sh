@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # E4a「生成在跑」这条闸的正反两面。
 #
 # 为什么需要这条用例：E4a 原本判「至少涨 50 个百分点」，而同一份代码实测 300 秒涨 40 点、600 秒涨 17 点——
@@ -58,7 +59,7 @@ case_spawn() {
     local out
     out=$(bash "$EVIDENCE" --log "$log" --machine cloud 2>&1)
     local line
-    line=$(printf '%s\n' "$out" | grep -E '^(OK|MISS) +E4a' || true)
+    line=$(grep -E '^(OK|MISS) +E4a' <<< "$out"|| true)
     if [ "$want" = "any" ]; then
         printf '%s
 ' "$out" | grep -E '^(OK|MISS) +E4a' >/dev/null
@@ -66,13 +67,13 @@ case_spawn() {
         return 0
     fi
     if [ "$want" = "ok" ]; then
-        if printf '%s' "$line" | grep -q '^OK'; then
+        if grep -q '^OK' <<< "$line"; then
             pass "$name: $line"
         else
             fail "$name: 期望 OK，实际「${line:-没有 E4a 行}」"
         fi
     else
-        if printf '%s' "$line" | grep -q '^MISS'; then
+        if grep -q '^MISS' <<< "$line"; then
             pass "$name: $line"
         else
             fail "$name: 期望 MISS，实际「${line:-没有 E4a 行}」"

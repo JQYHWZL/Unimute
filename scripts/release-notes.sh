@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 从「骨架 + 清单 + 已知缺口表」拼一版发布说明。**机器只拼装与校验，不产任何数字。**
 #
 # 三种占位（骨架里手写，脚本只认这三种）：
@@ -93,10 +94,10 @@ while IFS= read -r ph; do
       id=${body%%|*}; rest=${body#*|}
       head=${rest%%|*}; value=${rest#*|}
       # run id 必须是纯数字、head 必须是 40 位十六进制：缺一个就红——「读数带出处」就是这条的全部意义。
-      if ! printf '%s' "$id" | grep -qE '^[0-9]+$'; then
+      if ! grep -qE '^[0-9]+$' <<< "$id"; then
         fail notes-evidence-incomplete "$ph 的 run id 不是纯数字（'$id'）"
       fi
-      if ! printf '%s' "$head" | grep -qE '^[0-9a-f]{40}$'; then
+      if ! grep -qE '^[0-9a-f]{40}$' <<< "$head"; then
         fail notes-evidence-incomplete "$ph 的 head 不是 40 位十六进制（'$head'）"
       fi
       [ -n "${value:-}" ] || fail notes-evidence-incomplete "$ph 没有值"

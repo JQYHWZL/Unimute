@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 发布闸门判据：对一次启动的日志目录输出五项 PASS / ABSENT / FAIL。
 #
 #   bash scripts/release-gate-check.sh --logs <dir>
@@ -80,7 +81,7 @@ for cand in $cand_lines; do
     [ -n "$cand" ] || continue
     cand_text=$(sed -n "${cand}p" "$index" 2>/dev/null | cut -c1-240)
     frame=$(sed -n "$((cand + 1)),$((cand + 12))p" "$index" 2>/dev/null | grep -a -m1 -E '^[[:space:]]+at [A-Za-z_$]' || true)
-    if printf '%s' "$cand_text" | grep -q -E 'java\.lang\.NoSuch(Field|Method)Error: '; then
+    if grep -q -E 'java\.lang\.NoSuch(Field|Method)Error: ' <<< "$cand_text"; then
         ref_error=$cand_text
         ref_frame=$frame
         break

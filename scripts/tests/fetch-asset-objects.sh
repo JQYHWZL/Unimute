@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # fetch-asset-objects.sh 的离线用例：不碰网络，判「选谁、跳谁、什么时候拒」。
 #
 # 用例：
@@ -59,21 +60,21 @@ META_ARG=$(cygpath -w "$WORK/meta" 2>/dev/null || printf '%s' "$WORK/meta")
 # 1) + 2) 默认档：排除音频、已有对象按 sha1 跳过。
 OUT=$(bash "$SCRIPT" --meta "$META_ARG" --version 1.20.1 2>&1)
 RC=$?
-if [ "$RC" -eq 0 ] && printf '%s' "$OUT" | grep -q 'ASSETS_INDEX .*excluded=1 .*selected=1'; then
+if [ "$RC" -eq 0 ] && grep -q 'ASSETS_INDEX .*excluded=1 .*selected=1' <<< "$OUT"; then
     pass "默认排除 minecraft/sounds/（excluded=1 selected=1）"
 else
     fail "默认排除不对（rc=$RC）：$(printf '%s' "$OUT" | head -3 | tr '\n' ' ')"
 fi
-if printf '%s' "$OUT" | grep -q 'FETCH_ASSETS_OK .*downloaded=0 skipped=1'; then
+if grep -q 'FETCH_ASSETS_OK .*downloaded=0 skipped=1' <<< "$OUT"; then
     pass "已存在且 sha1 一致的对象跳过（downloaded=0 skipped=1）"
 else
-    fail "跳过判据不对：$(printf '%s' "$OUT" | grep FETCH_ASSETS_OK)"
+    fail "跳过判据不对：$(grep FETCH_ASSETS_OK <<< "$OUT")"
 fi
 
 # 3) 版本 json 不存在：必须带码拒，而不是"什么都没下但退出 0"。
 OUT=$(bash "$SCRIPT" --meta "$META_ARG" --version 9.9.9 2>&1)
 RC=$?
-if [ "$RC" -eq 3 ] && printf '%s' "$OUT" | grep -q 'FETCH_ASSETS_FAILED kind=version-json'; then
+if [ "$RC" -eq 3 ] && grep -q 'FETCH_ASSETS_FAILED kind=version-json' <<< "$OUT"; then
     pass "缺版本 json 带码拒绝（kind=version-json）"
 else
     fail "缺版本 json 没有被拒（rc=$RC）：$(printf '%s' "$OUT" | tail -2)"
@@ -82,7 +83,7 @@ fi
 # 4) 空索引：同样带码拒——"0 个对象"与"索引读不出来"必须是两个结论。
 OUT=$(bash "$SCRIPT" --meta "$META_ARG" --index empty 2>&1)
 RC=$?
-if [ "$RC" -eq 3 ] && printf '%s' "$OUT" | grep -q 'FETCH_ASSETS_FAILED kind=assets-index'; then
+if [ "$RC" -eq 3 ] && grep -q 'FETCH_ASSETS_FAILED kind=assets-index' <<< "$OUT"; then
     pass "空索引带码拒绝（kind=assets-index）"
 else
     fail "空索引没有被拒（rc=$RC）：$(printf '%s' "$OUT" | tail -2)"

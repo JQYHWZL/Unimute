@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # `scripts/runtime-libs.sh` 的判据：打包集合来自 Gradle 的 runtimeClasspath 全量，
 # 坐标从缓存路径读出来，认不出的条目不猜、未解析到依赖不打包。
 #
@@ -43,9 +44,9 @@ if [ "$STATUS" -ne 0 ]; then
 else
     problems=""
     for expect in "net.fabricmc:tiny-remapper:" "net.fabricmc:mapping-io:" "org.ow2.asm:asm:"; do
-        printf '%s\n' "$OUT" | cut -f1 | grep -q "^${expect}" || problems="$problems 缺 ${expect%:}"
+        cut -f1 <<< "$OUT" | grep -q "^${expect}" || problems="$problems 缺 ${expect%:}"
     done
-    if printf '%s\n' "$OUT" | grep -q 'classes'; then
+    if grep -q 'classes' <<< "$OUT"; then
         problems="$problems 自己的 build 目录没被丢掉"
     fi
     if [ -n "$problems" ]; then
@@ -60,7 +61,7 @@ fi
 OUTSIDE=$(mktemp -d)/outside-cache-lib.jar
 cp "$TR" "$OUTSIDE"
 OUT=$(run "$(cygpath -w "$TR");$(cygpath -w "$OUTSIDE");")
-if [ "$?" -ne 0 ] && printf '%s' "$OUT" | grep -q '无法从缓存路径读出坐标'; then
+if [ "$?" -ne 0 ] && grep -q '无法从缓存路径读出坐标' <<< "$OUT"; then
     pass "unknown-path：认不出的条目被拒绝并点名"
 else
     fail "unknown-path：认不出的条目没有让脚本失败 —— $(printf '%s' "$OUT" | head -3 | tr '\n' ' ')"
@@ -68,7 +69,7 @@ fi
 
 # 3) 缺硬要求：只有 asm、没有 tiny-remapper / mapping-io，必须失败并点名缺的那件。
 OUT=$(run "$(cygpath -w "$ASMC");")
-if [ "$?" -ne 0 ] && printf '%s' "$OUT" | grep -q 'tiny-remapper'; then
+if [ "$?" -ne 0 ] && grep -q 'tiny-remapper' <<< "$OUT"; then
     pass "missing-tinyremapper：只有 asm 时点名缺 tiny-remapper"
 else
     fail "missing-tinyremapper：缺发行件硬依赖却通过了 —— $(printf '%s' "$OUT" | head -3 | tr '\n' ' ')"
@@ -81,7 +82,7 @@ NC="$NC_ROOT/files-2.1/com.electronwill.night-config/core/3.6.4/deadbeef/core-3.
 mkdir -p "$(dirname "$NC")"
 : > "$NC"
 OUT=$(run "$(cygpath -w "$ASMC");$(cygpath -w "$TR");$(cygpath -w "$MI");$(cygpath -w "$NC");")
-if [ "$?" -ne 0 ] && printf '%s' "$OUT" | grep -q 'com.electronwill.night-config'; then
+if [ "$?" -ne 0 ] && grep -q 'com.electronwill.night-config' <<< "$OUT"; then
     pass "nightconfig-not-bundled：night-config 出现在打包集合里时带话拒绝"
 else
     fail "nightconfig-not-bundled：night-config 进了打包集合却没有失败 —— $(printf '%s' "$OUT" | head -3 | tr '\n' ' ')"

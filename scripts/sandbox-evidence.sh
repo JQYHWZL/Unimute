@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 判一份沙箱启动日志里的**四件证据**（1.20.1 引导链的"跑起来了"）。
 #
 # 四件（主导者口径，逐条列，缺一条就是没起来）：
@@ -184,7 +185,7 @@ E2_VERDICT=$(awk '
   }' re="$UNIMUTE_EXC_FORM" "$LOG")
 
 # 评估器自己坏了要喊：E2_VERDICT 为空说明 awk 没跑成，此时**不许**默认成 OK（那正是「判据恒绿」的形状）。
-if [ -z "${E2_VERDICT:-}" ] || ! printf '%s' "$E2_VERDICT" | grep -q '^linkage='; then
+if [ -z "${E2_VERDICT:-}" ] || ! grep -q '^linkage=' <<< "$E2_VERDICT"; then
     miss "E2 evaluator-failed（异常形态评估器没有输出：结论不可用，按失败记）"
 fi
 E2_LINKAGE=$(printf %s "$E2_VERDICT" | grep -o "linkage=[0-9]*" | head -1 | cut -d= -f2)
