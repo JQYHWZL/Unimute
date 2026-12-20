@@ -76,7 +76,7 @@ python "$HOME/.capy/work/readme-facts/ev.py" .
 
 ```bash
 # 成员级：上行链路自带的棘轮基线
-cat handoffs/shim-surface-fill-baseline.txt | head -6
+cat libs/shim-surface/shim-surface-fill-baseline.txt | head -6
 # missing.total=1480 / missing.open=930 / extra.total=246 / extra.open=89
 
 # 类级：按上游 API 范围逐类核过（审计交接表，未入库）

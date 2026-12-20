@@ -2224,7 +2224,7 @@ jobs:
             echo '--- LOAD_SIDE lines:'; grep -E '^LOAD_SIDE' build/load-side.log 2>&1 | head -5
             exit 1
           fi
-          # 规则见 handoffs/acceptance-runbook.md §4.9：fabric-api 配套状态从计划面 ACCEPTANCE_BATCH 行取（两面同源）；取不到传空，报表写 UNKNOWN。
+          # 规则见 docs/acceptance-runbook.md §4.9：fabric-api 配套状态从计划面 ACCEPTANCE_BATCH 行取（两面同源）；取不到传空，报表写 UNKNOWN。
           # 值域是 yes|no|not-needed|unset，`not-needed` 带连字符——正则必须收 `[a-z-]`，
           # 否则 `[a-z]*` 只吃到 `not`，报表会把 not-needed 印成一个谁也没定义过的值。
           fabric_api=$(grep -ao 'fabric-api-staged=[a-z-]*' build/acceptance.log 2>/dev/null | tail -1 | cut -d= -f2)

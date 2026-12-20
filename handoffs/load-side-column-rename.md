@@ -22,7 +22,7 @@
   1. `scripts/load-side-acceptance.sh`（解析 `LOAD …` 行、写 `summary-load.tsv` 列）；
   2. `scripts/two-face-table.sh`（按表头名取列，需同时接受新旧表头）；
   3. `scripts/acceptance-ci-report.sh`（表头文案与 `l[3]` 位置读取——**它按位置读第 3 列**，改名时位置不变才安全）；
-  4. `handoffs/acceptance-runbook.md` §4.8（定义表就按新名写）。
+  4. `docs/acceptance-runbook.md` §4.8（定义表就按新名写）。
 
 ## 3. 删别名的条件（不许提前删）
 
@@ -41,4 +41,4 @@
 | `scripts/load-side-acceptance.sh` | UNIM-159 |
 | `scripts/two-face-table.sh` | UNIM-159 |
 | `scripts/acceptance-ci-report.sh` | UNIM-159 |
-| `handoffs/acceptance-runbook.md` §4.8 | 本线程（已写好定义与判据） |
+| `docs/acceptance-runbook.md` §4.8 | 本线程（已写好定义与判据） |

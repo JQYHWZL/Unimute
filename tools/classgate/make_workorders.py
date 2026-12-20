@@ -9,7 +9,7 @@
 2. `class`         内部名
 3. `artifacts`     引用它的制品数
 4. `example`       一件具体制品（证据：谁真的会踩）
-5. `gaps.disposition`  仓库 `handoffs/shim-surface-gaps.tsv` 里这一行的处置；`not-in-gaps` = 缺口表里根本没有
+5. `gaps.disposition`  仓库 `libs/shim-surface/shim-surface-gaps.tsv` 里这一行的处置；`not-in-gaps` = 缺口表里根本没有
 6. `upstream.members`  上游表面表里这个类的成员行数（= 这个垫片要写多大）
 7. `upstream.jar`  上游来自哪只 jar（决定由谁负责）
 
@@ -17,7 +17,7 @@
     python3 tools/classgate/make_workorders.py \
         --report reports/1201-42件/classgate-report.json \
         --surface libs/shim-upstream-surface-fe28d5b9.tsv.gz \
-        --gaps handoffs/shim-surface-gaps.tsv \
+        --gaps libs/shim-surface/shim-surface-gaps.tsv \
         --out tools/classgate/workorders/shims-to-fill.tsv
 """
 

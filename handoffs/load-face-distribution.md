@@ -37,7 +37,7 @@
 
 - **A**：缺口成因能在 `Kind.GAP` 明细里看到（有行数），「债在明细里」；
 - **B**：`gap-detail-lines=0` 却有 `not-effective-lines>0` —— 缺口成因**不在** `Kind.GAP` 明细里（事件没派发、入口点被跳过、注入点 `LOCATED` 未落地、任一 `UNKNOWN`），
-  只能从 `LoadReport` 的其它明细看到。**这正是「`gap-detail-lines=0` 且件数>0 时 `not-effective-lines>0` 即合法」那条判据的实物**（`handoffs/load-side-reading-protocol.md` §3 判据 1）。
+  只能从 `LoadReport` 的其它明细看到。**这正是「`gap-detail-lines=0` 且件数>0 时 `not-effective-lines>0` 即合法」那条判据的实物**（`docs/load-side-reading-protocol.md` §3 判据 1）。
 - B 档这 5 件（`c2me / krypton / Jade / cloth-config / lithium`）在发布说明里必须写「债不在 GAP 明细里」，**不许读成干净**。
 
 ## 3. 按 `class` 列分列（不与上面三档混）
@@ -105,7 +105,7 @@ awk -F'\t' 'NR>1 && $2=="REFUSED" && $11!="-"' $A | wc -l   # 0
 awk -F'\t' 'NR>1 && $2!="REFUSED" && $11=="-"' $A | wc -l   # 0
 ```
 
-**聚合三数的读法**（`handoffs/load-side-reading-protocol.md` v2 §2 的现形现场）：
+**聚合三数的读法**（`docs/load-side-reading-protocol.md` v2 §2 的现形现场）：
 
 - `sum c3（件数）= 118`、`sum c4（行数）= 2899`、`sum c11（未生效行数）= 4138`，c4 覆盖 29 行（= 走完装配的件数）；
 - 报表行里印的是 `partial-report-artifacts=28 件（债），gap-detail-lines=2899 行（GAP 明细）`——**件数与行数两个单位，不许互相顶替**；

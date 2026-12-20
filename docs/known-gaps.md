@@ -22,7 +22,7 @@
 >   **这一版整批不产生通过率**：注入阶段没评估，PASS 不成立（这正是本次要堵的形态）。
 >   CI 的正式读数见本笔 PR 的 head 树（run id / sha 由交付报告给出）。
 > - 缺口码分布（single 逐件日志诊断，**不进对外数字**）集中在 `UNIQUE_MEMBER_UNSUPPORTED` / `METADATA_KEY_UNSUPPORTED` /
->   `MIXIN_INJECTOR_UNSUPPORTED`，逐码表见 `handoffs/acceptance-runbook.md` §7。
+>   `MIXIN_INJECTOR_UNSUPPORTED`，逐码表见 `docs/acceptance-runbook.md` §7。
 >
 **先读这一页，再看通过率。** 缺口是还没实现的部分，不是通过：`gaps>0` 的模组文件判决记 `REFUSED`（加载器自己没做到的部分），
 不进通过率分子。只有四类算非加载器问题——模组冲突、模组重名、重复模组、不正常依赖。
