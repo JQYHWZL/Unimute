@@ -37,8 +37,43 @@ class DispatchSitesEvidenceTest {
 
     @Test
     void everySiteHasItsEvidenceAndCallInTheDeclaredFile() throws IOException {
+        List<String> problems = evidenceProblems(DispatchSites.sites());
+        assertTrue(problems.isEmpty(), "投递点表的每一行都必须自证（不然这张表就成了万能借口）：" + problems);
+    }
+
+    /**
+     * **判据本身必须能红**：把一行证据指向不存在的文件 / 不存在的原文，核验必须报出来。
+     *
+     * <p>理由（主导者 2026-12-20 的裁定）：这张表的每一行都在说「代码那一行还在，且真的在派发」。
+     * 一条只会产出空清单的核验等于没有核验，它会逐渐变成「引用指向不存在的名字」的清单——
+     * 而那种清单读起来像证据。所以这里主动喂一份**被篡改的副本**，两种篡改都必须被抓到：
+     * 文件不存在、证据原文不存在。
+     */
+    @Test
+    void aDoctoredRowIsCaught() throws IOException {
+        List<DispatchSites.Site> real = DispatchSites.sites();
+        assertFalse(real.isEmpty(), "表空着时这条自测没有意义：先有真行，才谈得上篡改");
+        DispatchSites.Site realRow = real.get(0);
+
+        List<DispatchSites.Site> missingFile = new ArrayList<>(real);
+        missingFile.set(0, new DispatchSites.Site(realRow.event(), "src/main/java/definitely/not/here.java",
+                realRow.evidence(), realRow.call(), realRow.reachedBy()));
+        List<String> fileProblems = evidenceProblems(missingFile);
+        assertTrue(fileProblems.stream().anyMatch(p -> p.contains("投递点文件不存在")),
+                "把投递点文件改成不存在的路径，核验必须红（否则这张表会变成「引用指向不存在的名字」）：" + fileProblems);
+
+        List<DispatchSites.Site> missingEvidence = new ArrayList<>(real);
+        missingEvidence.set(0, new DispatchSites.Site(realRow.event(), realRow.file(),
+                "这句原文在仓里不存在-DOCTORED-" + realRow.event(), realRow.call(), realRow.reachedBy()));
+        List<String> wrongEvidence = evidenceProblems(missingEvidence);
+        assertTrue(wrongEvidence.stream().anyMatch(p -> p.contains("证据原文不在")),
+                "把证据原文改成仓里不存在的句子，核验必须红：");
+    }
+
+    /** 一行证据的四条核验：文件在、证据在、调用在、发起方法在。返回问题清单（空 = 全部成立）。 */
+    private static List<String> evidenceProblems(List<DispatchSites.Site> sites) throws IOException {
         List<String> problems = new ArrayList<>();
-        for (DispatchSites.Site site : DispatchSites.sites()) {
+        for (DispatchSites.Site site : sites) {
             Path file = Path.of(site.file());
             if (!Files.isRegularFile(file)) {
                 problems.add(site.event() + "：投递点文件不存在 " + site.file());
@@ -56,7 +91,7 @@ class DispatchSitesEvidenceTest {
                         + " 里声明——表里说「从它出去」，代码里没有它");
             }
         }
-        assertTrue(problems.isEmpty(), "投递点表的每一行都必须自证（不然这张表就成了万能借口）：" + problems);
+        return problems;
     }
 
     @Test
@@ -130,6 +165,7 @@ class DispatchSitesEvidenceTest {
                 "postLifecycleStage(\"FMLConstructModEvent\"",
                 "HostRunner.landNow(",
                 "postCommonSetup(",
+                "postLifecycleStage(\"FMLClientSetupEvent\"",
                 "postLifecycleStage(\"InterModEnqueueEvent\"",
                 "postLifecycleStage(\"InterModProcessEvent\"",
                 "postLifecycleStage(\"FMLLoadCompleteEvent\"");

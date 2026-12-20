@@ -1103,16 +1103,15 @@ public final class RegistryBridge {
     /**
      * 阶段事件简单名 → {@code ModLoadingStage} 常量名。{@link DispatchSites} 从这里取键，不另写一份。
      *
-     * <p><b>为什么这里没有 {@code FMLClientSetupEvent}</b>（2026-12-20）：那条阶段的投递路径已经写好、垫片类也在，
-     * 但冻结用例 {@code PostedForgeEventSubscriptionTest#anEventNobodyPostsStillCountsAsAGap} 把它当成
-     * 「没人 post 的事件」的样本钉着（断言它必须仍然记 {@code EVENT_UNMAPPED}）。打开它会让那条冻结断言变红，
-     * 而层线程不许改冻结用例。解开只有一个条件：主把样本换成一条真正没人投递的事件（例如
-     * {@code net/minecraftforge/client/event/InputEvent$Key}）并 {@code freezeContract}，之后把这一行加回来即可——
-     * 投递调用仍在 {@link #postLifecycleStage} 的同一条路径上，加回来只是这一行。
+     * <p>五条与上游在客户端上的阶段序列一一对应。{@code FMLClientSetupEvent} 曾经被冻结用例
+     * {@code PostedForgeEventSubscriptionTest} 当成「没人 post 的事件」的样本钉着，于是它的投递路径写好了却不敢打开；
+     * 2026-12-20 主导者裁定：**换样本，不许为了迁就用例而不打开投递**（样本已换成真的没人投递的
+     * {@code InputEvent$Key}），这里因此按上游 {@code SIDED_SETUP} 正常投递。
      */
     static Map<String, String> lifecycleStageNames() {
         Map<String, String> stages = new java.util.LinkedHashMap<>();
         stages.put("FMLConstructModEvent", "CONSTRUCT");
+        stages.put("FMLClientSetupEvent", "SIDED_SETUP");
         stages.put("InterModEnqueueEvent", "ENQUEUE_IMC");
         stages.put("InterModProcessEvent", "PROCESS_IMC");
         stages.put("FMLLoadCompleteEvent", "COMPLETE");
