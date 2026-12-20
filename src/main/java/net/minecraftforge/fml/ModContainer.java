@@ -137,7 +137,7 @@ public abstract class ModContainer {
         if (busEvent instanceof net.minecraftforge.fml.event.IModBusEvent) {
             dev.unimute.host.EventDispatch.postModBus(getModId(), busEvent);
         } else {
-            dev.unimute.host.shims.ForgeEventBus.INSTANCE.post(busEvent);
+            dev.unimute.host.shims.ForgeEventBus.forgeBus().post(busEvent);
         }
     }
 

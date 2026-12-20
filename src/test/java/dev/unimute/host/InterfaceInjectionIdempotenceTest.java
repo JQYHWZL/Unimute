@@ -89,6 +89,42 @@ class InterfaceInjectionIdempotenceTest {
         assertTrue(printed.contains("method-source=interface-default"), printed);
     }
 
+    /**
+     * 构建期视图（`strictSuper=false`）遇到取不到的超类：跳过并留痕，不抛。
+     *
+     * <p>为什么要这一条：CI 上编译视图红在这里——`class_1799` 要换成 `CapabilityProvider`，而那个类
+     * 不在 atgen 的 classpath 上。运行期必须硬拒（延迟解析会把崩溃推到第一次实例化、栈还在我们换的
+     * 构造器上），构建期必须跳过（写进去等于让所有引用它的源码编不过）。两档并存，只测一档等于没测。
+     */
+    @Test
+    void anUnresolvableSuperIsSkippedInTheBuildTimeViewAndReportedAsAFact() {
+        Map<String, InterfaceInjection.Row> table = new LinkedHashMap<>();
+        table.put(TARGET, new InterfaceInjection.Row(List.of(ADDED), "probe/MissingParent"));
+        InterfaceInjection.install(table);
+
+        String printed = capture(() -> InterfaceInjection.apply(
+                TARGET, targetClass(), unused -> false, unused -> true, false));
+
+        assertTrue(printed.contains("interface-injection gap class=" + TARGET), printed);
+        assertTrue(printed.contains("reason=super-shim-absent"), printed);
+        assertTrue(printed.contains(HostCodes.HOST_CLASS_ABSENT), printed);
+    }
+
+    /** 运行期那一档：同一个输入必须带码拒，不许被上面那条的宽松口径盖住。 */
+    @Test
+    void anUnresolvableSuperIsRefusedAtRuntime() {
+        Map<String, InterfaceInjection.Row> table = new LinkedHashMap<>();
+        table.put(TARGET, new InterfaceInjection.Row(List.of(ADDED), "probe/MissingParent"));
+        InterfaceInjection.install(table);
+
+        IllegalStateException refused = org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalStateException.class,
+                () -> InterfaceInjection.apply(TARGET, targetClass(), unused -> false, unused -> true, true));
+
+        assertTrue(refused.getMessage().contains(HostCodes.INTERFACE_INJECTION_SUPER_UNRESOLVED),
+                "运行期取不到超类必须带码拒：" + refused.getMessage());
+    }
+
     // ---- 夹具 ----
 
     private static void install(String addedInterface) {

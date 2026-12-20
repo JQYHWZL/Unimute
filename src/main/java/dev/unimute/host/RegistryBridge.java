@@ -1164,6 +1164,65 @@ public final class RegistryBridge {
         }
     }
 
+    /**
+     * 投递 {@code RegisterKeyMappingsEvent}：模组在这里把 {@code KeyMapping} 交给加载器。
+     *
+     * <p><b>为什么它不是原版锚点事件（也就不在「需原版锚点」那一桶里）</b>：上游 47.4.28 由
+     * {@code net.minecraftforge.client.loading.ClientModLoader} 自己在客户端 setup 处理完之后发它，
+     * 原版类里根本没有这个事件的构造点（对 Forge 打过补丁的客户端 jar 做锚点普查：{@code RegisterKeyMappingsEvent}
+     * 的原版引用数 = 0，引用方全在 {@code net/minecraftforge/**}）。所以我们不需要新注入点，
+     * 只需按上游的**次序**在自己的装配序列里投一次。
+     *
+     * <p><b>为什么必须紧跟 {@code FMLClientSetupEvent}</b>：上游客户端序列是
+     * {@code FMLClientSetupEvent → RegisterKeyMappingsEvent → RegisterParticleProvidersEvent …}。
+     * 提前投，模组拿到的 {@code Options} 还是空的；推后投（例如第一次 tick），原版已经把按键列表交给
+     * GUI 了，模组登记的按键在那次会话里不会出现在「控制」界面上——而日志里一切正常。
+     *
+     * <p>投递方式与 {@link #postLifecycleStage} 逐字同构（按模组各投一次 + {@code owner} 过滤），
+     * 因为这也是 {@code IModBusEvent}。事件类解析不到时记缺口并返回一行，不把启动打死。
+     *
+     * @param modIds 这一次要为其投递的模组 id
+     * @return 一行自证，供启动摘要打印
+     */
+    public static String postKeyMappingsRegistration(java.util.Collection<String> modIds) {
+        final String eventSimpleName = "RegisterKeyMappingsEvent";
+        try {
+            Class<?> eventType = load(requireLoader(), "net.minecraftforge.client.event." + eventSimpleName);
+            int posted = 0;
+            int canceled = 0;
+            for (String modId : modIds) {
+                Object event = constructNoArg(eventType);
+                if (EventDispatch.postModBus(modId, event)) {
+                    canceled++;
+                }
+                posted++;
+            }
+            return "forge-client-registration event=" + eventSimpleName + " mods=" + modIds.size()
+                    + " posted=" + posted + " canceled=" + canceled;
+        } catch (Absent missing) {
+            HostBridge.recordGap(missing.code, "forge-client-registration:" + eventSimpleName,
+                    "按键登记事件投不出去（订阅它的模组拿不到回调，登记的按键不会出现在控制界面）：" + missing.detail,
+                    HostBridge.ATTRIBUTION_OURS);
+            return "forge-client-registration event=" + eventSimpleName + " posted=0 failed=1 code="
+                    + missing.code + " detail=" + missing.detail;
+        }
+    }
+
+    /** 零形参构造（{@code RegisterKeyMappingsEvent} 这类「宿主替模组造事件」的形态）。 */
+    private static Object constructNoArg(Class<?> eventType) {
+        for (Constructor<?> candidate : eventType.getConstructors()) {
+            if (candidate.getParameterCount() == 0) {
+                try {
+                    return candidate.newInstance();
+                } catch (InstantiationException | IllegalAccessException | InvocationTargetException failed) {
+                    throw new Absent(LANDING_GAP_CODE, "构造 " + eventType.getName() + " 失败：" + failed);
+                }
+            }
+        }
+        throw new Absent(LANDING_GAP_CODE, eventType.getName() + " 没有公开无参构造："
+                + "上游这一族事件由加载器替模组构造，构造器形态变了就得重核垫片");
+    }
+
     /** {@code FMLCommonSetupEvent} 走同一个 body（事件类是固定的那一个）。 */
     private static StageTally postStage(String stageConstant, java.util.Collection<String> modIds) {
         return postStage(stageConstant, modIds, "FMLCommonSetupEvent");

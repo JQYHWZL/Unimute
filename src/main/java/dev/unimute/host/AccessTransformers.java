@@ -99,6 +99,23 @@ final class AccessTransformers {
      */
     record Rule(String member, String descriptor, boolean method, String access, String finalMode, String raw) {}
 
+    /**
+     * 「这一条 AT 行要不要留下」——**按需层唯一的过滤点**。
+     *
+     * <p>为什么过滤要在翻译之前：过滤器判的是模组字节码里的引用（官方类名 + SRG 成员名），
+     * 而翻译之后手上只剩 intermediary 名，那时再判就得反向查表——多一次投影，多一处可能与主路径不一致。
+     *
+     * @param officialClass 官方类名（点分，与模组字节码里的类名同形）
+     * @param access        档位原文（{@code public-f} 这类，含 final 方向）
+     * @param member        SRG 成员名；类级行为空串
+     */
+    interface RuleFilter {
+        boolean keep(String officialClass, String access, String member);
+
+        /** 默认过滤器：全都留（恒开的那条老路用这个，行为不变）。 */
+        RuleFilter ALL = (officialClass, access, member) -> true;
+    }
+
     /** intermediary 类名 → 该类上的规则（文件顺序）。 */
     private final Map<String, List<Rule>> byClass;
 
@@ -230,6 +247,21 @@ final class AccessTransformers {
      */
     static AccessTransformers parse(List<Path> jars) {
         return parse(jars, null);
+    }
+
+    /**
+     * 只读一份**内存里**的 AT 内容，并逐条过一遍过滤器——按需层（{@code UpstreamWidening}）走这一条。
+     *
+     * <p>与 {@link #parse} 的区别有两处，都是有意的：①不读制品里的 AT（按需层只负责「上游多出来的那几条」，
+     * 模组自己的 AT 由主路径处理）；②过滤器在翻译之前生效，所以「没被需要的一条」连投影都不会做。
+     */
+    static AccessTransformers parseBundled(byte[] content, String source, RuleFilter filter) {
+        Map<String, List<Rule>> byClass = new LinkedHashMap<>();
+        List<String> sources = new ArrayList<>();
+        int[] rules = {0};
+        int[] skipped = {0, 0};
+        parseLines(content, source, byClass, sources, rules, skipped, filter);
+        return new AccessTransformers(byClass, sources, sources.size(), rules[0], 0, 0, skipped[0], skipped[1]);
     }
 
     /**
@@ -389,6 +421,11 @@ final class AccessTransformers {
 
     private static void parseLines(byte[] content, String source, Map<String, List<Rule>> byClass,
             List<String> sources, int[] rules, int[] skipped) {
+        parseLines(content, source, byClass, sources, rules, skipped, RuleFilter.ALL);
+    }
+
+    private static void parseLines(byte[] content, String source, Map<String, List<Rule>> byClass,
+            List<String> sources, int[] rules, int[] skipped, RuleFilter filter) {
         sources.add(source);
         Optional<ModByteProjection.SrgBridge> bridge = ModByteProjection.srgBridge();
         for (String line : new String(content, StandardCharsets.UTF_8).split("\n")) {
@@ -403,6 +440,10 @@ final class AccessTransformers {
                 continue;
             }
             String access = parts[0];
+            String memberText = parts.length >= 3 ? parts[2] : "";
+            if (!filter.keep(parts[1], access, memberText)) {
+                continue;
+            }
             String officialClass = parts[1].replace('.', '/');
             Optional<String> intermediaryClass = bridge.flatMap(index -> index.intermediaryClassOf(officialClass));
             if (intermediaryClass.isEmpty()) {
@@ -629,6 +670,26 @@ final class AccessTransformers {
         return byClass.values().stream().mapToInt(List::size).sum();
     }
 
+    /**
+     * 把这份规则表挂到唯一的补丁流水线上（{@code ViewPatches} 里的放宽那一半）。
+     *
+     * <p>编译视图此前直接调 {@link #apply}，运行期调另一条链——两条路各走各的，于是「同一批类在两边
+     * 落出同一组 access 位」只能靠碰巧。挂上去之后两边读到的是同一份计划、同一次合并。
+     */
+    void attach() {
+        dev.unimute.inject.widen.WideningChain.install(
+                WideningRule.Frontend.ACCESS_TRANSFORMER, () -> plan, this::listenerFor);
+    }
+
+    /** 一份字节的记账回送口（自证行要带类名，所以按类给）。 */
+    WideningListener listenerFor(String internalName) {
+        return new ClassWitness(internalName);
+    }
+
+    WideningPlan plan() {
+        return plan;
+    }
+
     /** 类名（intermediary 内部名）→ 是否有规则；没有就跳过 ASM。 */
     boolean covers(String intermediaryClass) {
         return byClass.containsKey(intermediaryClass);
@@ -664,34 +725,41 @@ final class AccessTransformers {
         if (!plan.needsTransform(intermediaryClass, bytes)) {
             return bytes;
         }
-        ClassWitness witness = new ClassWitness();
-        WideningPlan.Result result = plan.apply(intermediaryClass, bytes, witness);
-        reportNarrowingImprecise(intermediaryClass, witness.matches);
-        if (!result.changed()) {
-            return bytes;
-        }
-        reportApplied(intermediaryClass);
-        if (result.hits() > 0) {
-            innerEntries.addAndGet(witness.innerEntries);
-        }
-        return result.bytes();
+        // 证据行与 inner-entries 计数都在 ClassWitness 里（它就是挂到流水线上的那份监听者），
+        // 所以这里不再另算一遍——两处各算一遍迟早分叉成「报了却没改」。
+        WideningPlan.Result result = plan.apply(intermediaryClass, bytes, new ClassWitness(intermediaryClass));
+        return result.changed() ? result.bytes() : bytes;
     }
 
-    /** 一份字节的记账回送：只收集「收窄型规则命中哪几个同名成员」和 InnerClasses 条目数。 */
+    /** 一份字节的记账回送：自证行、收窄型证据行、InnerClasses 条目数。 */
     private final class ClassWitness implements WideningListener {
+
+        private final String internalName;
 
         private final Map<Rule, List<String>> matches = new LinkedHashMap<>();
 
-        private int innerEntries;
+        ClassWitness(String internalName) {
+            this.internalName = internalName;
+        }
 
         @Override
         public void matched(WideningRule rule, String member, int before, int after, boolean innerEntry) {
             if (innerEntry) {
-                innerEntries++;
+                innerEntries.incrementAndGet();
                 return;
             }
-            if (rule.target() != WideningRule.Target.CLASS) {
-                matches.computeIfAbsent(ruleById.get(rule.id()), unused -> new ArrayList<>()).add(member);
+            reportApplied(internalName);
+            if (rule.target() == WideningRule.Target.CLASS) {
+                return;
+            }
+            Rule resolved = ruleById.get(rule.id());
+            List<String> hit = matches.computeIfAbsent(resolved, unused -> new ArrayList<>());
+            hit.add(member);
+            // 收窄型规则命中第二个同名成员时就把这一行打出去（原来是整类改完之后统一打）：
+            // 监听者没有「这份字节处理完了」的回调，而这条事实必须在当场可见——
+            // 「我们可能改窄了不该动的重载」是读者要立刻知道的事，不是收尾统计。
+            if (hit.size() == 2 && !"public".equals(resolved.access())) {
+                reportNarrowingImprecise(internalName, Map.of(resolved, List.copyOf(hit)));
             }
         }
     }

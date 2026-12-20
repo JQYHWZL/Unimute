@@ -1269,6 +1269,12 @@ public final class CodeLabels {
                 "无需操作；这条是加载器视野的边界，不影响正常加载。",
                 "CLS-004"));
         register(map, new Label(
+                HostCodes.MEMBER_OWNER_RELOCATION_ABSTAINED, Owner.LOADER_DEBT,
+                "加载器改写原版代码时，有一处调用的名字没能跟着改过来，这一处调用在运行期可能失败；"
+                        + "这不是模组写坏了。",
+                "模组作者无需改动；把这份报告交给加载器开发者——归位判据在父类链上没能唯一确定目标成员。",
+                "CLS-004"));
+        register(map, new Label(
                 CapabilityGapCodes.Code.RENDER_THREAD_AFFINITY_UNPROVEN.code(), Owner.LOADER_DEBT,
                 "这个模组改的是渲染目标，而加载器无法证明它只在渲染线程被调用；功能照常加载，风险记在这里。",
                 "无需操作；若出现渲染线程相关的崩溃，把这份报告交给加载器开发者。",

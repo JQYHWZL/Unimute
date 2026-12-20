@@ -160,11 +160,17 @@ class ForgeLifecycleStageDispatchTest {
         }
     }
 
-    /** 以某个模组的身份登记监听器（owner 就是登记那一刻的模组上下文）。 */
+    /**
+     * 以某个模组的身份、经**产品那条路**登记监听器：{@code getModEventBus().register(listener)}。
+     *
+     * <p>2026-12-20 之后两条总线分开（游戏总线与每模组一条 mod 总线，互不投递），
+     * 阶段事件只投给**登记在 mod 总线上**的监听器。这里改成走垫片那台总线对象，于是本用例
+     * 验的是「模组实际会写的那条路」，而不是内部 API 的默认总线。
+     */
     private static void registerFor(String modId, Object listener) {
         HostBridge.enter(modId);
         try {
-            EventDispatch.register(listener);
+            dev.unimute.host.shims.ForgeEventBus.modBus(modId).register(listener);
         } finally {
             HostBridge.leave();
         }
