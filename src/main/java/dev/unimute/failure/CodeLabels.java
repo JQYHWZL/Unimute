@@ -185,6 +185,11 @@ public final class CodeLabels {
                 "只保留与目标加载器对应的那一份描述文件，删掉另一份。",
                 "CLS-006"));
         register(map, new Label(
+                Refusals.FORMAT_ADAPTER_ABSENT, Owner.LOADER_DEBT,
+                "这一版加载器不带这种模组格式，所以这件模组没有被装进来；模组本身没问题，不必重下。",
+                "换用带这种格式的版本，或先从模组文件夹里移除这一件；本次构建缺的是哪一档见证据段。",
+                "CLS-006"));
+        register(map, new Label(
                 Refusals.MOD_METADATA_MISSING, Owner.MOD_DEFECT,
                 "这个模组没有加载器能读懂的描述文件，因此装不上；这是模组本身的问题，请向该模组作者报告。",
                 "补一份 fabric.mod.json / mods.toml / neoforge.mods.toml；加载器查过的三份与条目数见证据段。",
@@ -326,6 +331,20 @@ public final class CodeLabels {
         register(map, new Label(
                 CapabilityGapCodes.Code.MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED.code(), Owner.LOADER_DEBT,
                 "这个模组的重映射表里有一条类型引用，加载器解析不出；游戏可以继续，依赖它的那处注入不会生效。",
+                "模组作者无需改动。",
+                "CLS-005"));
+
+        // evidence: 注解名 + 缺的那个运行期类型 + 类表规模
+        register(map, new Label(
+                LedgerCodes.MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT, Owner.LOADER_DEBT,
+                "这个模组有一处注入要把某次调用包起来，而加载器这次没看到它需要的那个运行时类；游戏可以继续，这一处功能不会生效。",
+                "模组作者无需改动。",
+                "CLS-005"));
+
+        // evidence: 注解名 + 缺的载体类型 + 类表规模
+        register(map, new Label(
+                LedgerCodes.MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE, Owner.LOADER_DEBT,
+                "这个模组有一处注入要把整组实参交给处理器，而加载器这次没看到承载实参的那个类；游戏可以继续，这一处功能不会生效。",
                 "模组作者无需改动。",
                 "CLS-005"));
 

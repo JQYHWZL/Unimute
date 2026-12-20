@@ -27,6 +27,7 @@ import dev.unimute.inject.constant.ConstantTransform;
 import dev.unimute.inject.gen.GeneratedMemberTransform;
 import dev.unimute.inject.overwrite.OverwriteTransform;
 import dev.unimute.inject.redirect.RedirectTransform;
+import dev.unimute.inject.verify.ByteVerifier;
 import dev.unimute.failure.Refusals;
 import dev.unimute.preflight.host.HostSrgMappings;
 import java.nio.charset.StandardCharsets;
@@ -970,6 +971,10 @@ public final class InjectionEngine {
             }
         }
 
+        // 字节级四类校验（帧 / 局部变量表 / 异常表 / 成员索引）：每一类交付前过一次，坏变换当场带码带步拒绝，
+        // 不拖到 define 时抛 VerifyError。唯一的接入点是这一行——四项检查的判据与失败转拒绝都在 verify 包里。
+        ByteVerifier.of(hosts).refuseInvalid(verified, ledger);
+
         List<LedgerEntry> reclassified = new ArrayList<>();
         for (LedgerEntry entry : ledger) {
             reclassified.add(refuseBrokenOutput(
@@ -989,8 +994,9 @@ public final class InjectionEngine {
                 .thenComparing(LedgerEntry::targetMember)
                 .thenComparing(LedgerEntry::annotation)
                 .thenComparing(LedgerEntry::code));
-        return new Outcome(verified, sorted, LandingArbitration.collect(landingSink, landingChoices.keySet()),
-                crossModLines, java.util.Optional.empty());
+        return dev.unimute.inject.extras.ExtrasStage.install(
+                new Outcome(verified, sorted, LandingArbitration.collect(landingSink, landingChoices.keySet()),
+                        crossModLines, java.util.Optional.empty()), mixins, targets);
     }
 
     /**
@@ -2640,6 +2646,11 @@ public final class InjectionEngine {
             case VARIABLE_INDEX_WITHOUT_LVT -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_WITHOUT_LVT;
             case VARIABLE_INDEX_NOT_FOUND -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_NOT_FOUND;
             case VARIABLE_INDEX_TYPE_MISMATCH -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_TYPE_MISMATCH;
+            case VARIABLE_INDEX_OUT_OF_RANGE -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_OUT_OF_RANGE;
+            case VARIABLE_FRAME_CONFLICTS_WITH_LVT ->
+                    dev.unimute.failure.LedgerCodes.VARIABLE_FRAME_CONFLICTS_WITH_LVT;
+            case VARIABLE_FRAME_UNVERIFIABLE ->
+                    dev.unimute.failure.LedgerCodes.VARIABLE_FRAME_UNVERIFIABLE;
             case VARIABLE_INDEX_THIS -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_THIS;
             case VARIABLE_NAME_WITHOUT_LVT -> dev.unimute.failure.LedgerCodes.VARIABLE_NAME_WITHOUT_LVT;
             case VARIABLE_NAME_NOT_FOUND -> dev.unimute.failure.LedgerCodes.VARIABLE_NAME_NOT_FOUND;
@@ -2662,6 +2673,7 @@ public final class InjectionEngine {
             case POINT_SHIFT_OUT_OF_RANGE -> dev.unimute.failure.LedgerCodes.POINT_SHIFT_OUT_OF_RANGE;
             case TARGET_CLASS_ABSENT -> dev.unimute.failure.LedgerCodes.TARGET_CLASS_ABSENT;
             case TARGET_METHOD_ABSENT -> dev.unimute.failure.LedgerCodes.TARGET_MEMBER_UNRESOLVED;
+            case TARGET_METHOD_WITHOUT_BODY -> dev.unimute.failure.LedgerCodes.TARGET_METHOD_WITHOUT_BODY;
         };
     }
 
