@@ -272,6 +272,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     /** yarn 对照的请求数 / 翻出数 / 逐条命中行：0 也要出现在自证行里（见 {@link #yarnMemberSummary()}）。 */
     private long yarnRequested;
     private long yarnTranslated;
+    private boolean yarnAbsenceReported;
     private final List<String> yarnMemberLines = new ArrayList<>();
     /**
      * 别名表的落地账（{@code alias.applied mojmap=… yarn=… skipped …}）。
@@ -2067,13 +2068,26 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         return List.copyOf(lines);
     }
 
-    /** yarn 对照的自证行：{@code yarn-member requested=N translated=M table=<sha8|absent>}。 */
+    /**
+     * yarn 对照的自证行：{@code yarn-member requested=N translated=M table=<sha8|absent>}。
+     *
+     * <p>表缺席时把原因也印在同一行：不印原因，读的人分不清「发行物按策略没打表」与「表被换过/没登记」，
+     * 而这两种的处置完全不同。0 也要印——否则「接线没生效」与「接上了但零命中」看起来一样。
+     */
     public String yarnMemberSummary() {
         String table = YarnMemberTable.shared()
                 .map(each -> each.provenance().sha256().substring(0, 8))
                 .orElse("absent");
+        String absence = YarnMemberTable.shared().isEmpty() && yarnRequested > 0
+                ? " reason=" + abbreviate(YarnMemberTable.sharedAbsence())
+                : "";
         return "yarn-member requested=" + yarnRequested + " translated=" + yarnTranslated + " table=" + table
+                + absence
                 + (yarnRequested == 0 ? "（本次一条选择器都没走到 yarn 对照：接线没生效）" : "");
+    }
+
+    private static String abbreviate(String text) {
+        return text.length() <= 160 ? text : text.substring(0, 157) + "...";
     }
 
     /**
@@ -2098,7 +2112,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         }
         String descriptor = suffix.startsWith("(") ? suffix : (suffix.startsWith(":") ? suffix.substring(1) : "");
         yarnRequested++;
-        return YarnMemberTable.shared().flatMap(table -> table
+        Optional<String> translated = YarnMemberTable.shared().flatMap(table -> table
                 .member(className, name, table.descriptorInIntermediary(descriptor))
                 .map(found -> {
                     yarnTranslated++;
@@ -2106,6 +2120,13 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                             + " -> " + found.member() + " table=" + table.provenance().sha256().substring(0, 8));
                     return found.intermediaryName() + suffix;
                 }));
+        if (translated.isEmpty() && YarnMemberTable.shared().isEmpty() && !yarnAbsenceReported) {
+            yarnAbsenceReported = true;
+            yarnMemberLines.add("yarn-member table=absent owner=" + className + " named=" + name
+                    + " reason=" + abbreviate(YarnMemberTable.sharedAbsence())
+                    + "（退回原文核对，不判「成员不存在」）");
+        }
+        return translated;
     }
 
     /**
