@@ -54,15 +54,13 @@ public class FluidInteractionRegistry {
             throw new IllegalArgumentException("位置与所在世界都要给：没有它们就无从判断流体反应");
         }
         class_3610 state = level.method_8316(pos);
-        java.util.Optional<FluidType> type = FluidTypeRegistry.get(state.method_15772());
-        if (type.isEmpty()) {
-            return false;
-        }
-        List<InteractionInformation> informations = INTERACTIONS.get(type.get());
-        if (informations == null) {
-            return false;
-        }
-        for (InteractionInformation information : informations) {
+        return FluidTypeRegistry.get(state.method_15772())
+                .map(type -> anyInteractionHolds(type, level, pos, state))
+                .orElse(false);
+    }
+
+    private static boolean anyInteractionHolds(FluidType type, class_1937 level, class_2338 pos, class_3610 state) {
+        for (InteractionInformation information : INTERACTIONS.getOrDefault(type, List.of())) {
             if (information.predicate().test(level, pos, pos, state)) {
                 return true;
             }
