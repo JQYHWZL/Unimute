@@ -835,6 +835,9 @@ public final class LoadReportWriter {
             // 身份表矛盾：责任方是声明的那一件制品（不是两侧），所以它的行与单制品缺陷同一形态。
             case Attribution.IdentityContradiction contradiction -> List.of(contradiction.modId());
             case Attribution.ConflictWitness conflict -> conflict.minimalConflictSet();
+            // 环境缺件：它的行与单制品同一形态——声明方是我们能给出行归属的那一件；
+            // 缺的那一件不在集合里，没有行可归（它的 id 已经写在理由里）。
+            case Attribution.EnvironmentFact environment -> List.of(environment.modId());
             case Attribution.LoaderInternal internal -> List.of(refusal.subject());
         };
     }
