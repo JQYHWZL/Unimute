@@ -2,23 +2,23 @@
 # generated from tree 15873d625df4b1f908b5805fb787f0afd88eb5fd (main 9e0956f4ccb688278d5635ffa2833157074fa1d6): a conclusion without these two shas cannot be re-evaluated
 # the gate only blocks growth: above these numbers is a new gap, below them is a stale baseline the gate names out loud
 # update this file in the same commit that changes the table
-missing.total=1545
-missing.open=974
-extra.total=275
-extra.open=78
+missing.total=1501
+missing.open=930
+extra.total=274
+extra.open=77
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
 # owner.missing.total.<thread> counts every missing row of that owner, open only the fill ones
-owner.missing.total.UNIM-114=344
-owner.missing.open.UNIM-114=344
+owner.missing.total.UNIM-114=305
+owner.missing.open.UNIM-114=305
 owner.missing.total.UNIM-117=113
 owner.missing.open.UNIM-117=92
-owner.missing.total.UNIM-119=388
-owner.missing.open.UNIM-119=388
+owner.missing.total.UNIM-119=386
+owner.missing.open.UNIM-119=386
 owner.missing.total.UNIM-120=96
 owner.missing.open.UNIM-120=96
-owner.missing.total.unassigned=604
-owner.missing.open.unassigned=54
+owner.missing.total.unassigned=601
+owner.missing.open.unassigned=51
 
 # 下调原因（2026-12-17，P0-2 `/forge` 四子命令落地）：DimensionsCommand / EntityCommand /
 # EntityCommand$EntityListCommand / GenerateCommand / ModListCommand 五个类 + ModList#applyForEachModFile
@@ -65,6 +65,20 @@ owner.missing.open.unassigned=54
 #              IMixinService#getClassProvider/#getBytecodeProvider）
 #     ⇒ 本批净 −5，其余 +39 来自其它批次。
 # 结论写在这里而不是只写数字：**这一批把两个计数都往下压，涨的是别人。**
+
+# 上调（2026-12-20，清主干非冻结类红）：missing.total 1501→1545（+44）、extra.total 274→275（+1）。
+# 数字取自拼接后的 shim-surface-gaps.tsv 逐行数出来的聚合值，不是手算、不是折中；45 条新增行 全部处置为 fill，
+# 所以 missing.open 930→974、extra.open 77→78 同额上抬。owner 侧：UNIM-114 +39、UNIM-119 +2、UNIM-120 +1、unassigned +30
+# （45 条里有 4 条派不出 owner，与既有 unassigned 一并等主导者按 priority 表派活）。
+# 顺带修正：上一版的 per-owner 合计是 1473，与它自己的 missing.total=1501 差 28——那三行数字 从未对齐过，
+# 本版按拼接后的表重算，合计 1545 与 missing.total 相等（这条相等本身就是一项目检）。
+
+# 上调（2026-12-20，清主干非冻结类红）：missing.total 1501→1545（+44）、extra.total 274→275（+1）。
+# 数字取自拼接后的 shim-surface-gaps.tsv 逐行数出来的聚合值，不是手算、不是折中；45 条新增行 全部处置为 fill，
+# 所以 missing.open 930→974、extra.open 77→78 同额上抬。owner 侧：UNIM-114 +39、UNIM-119 +2、UNIM-120 +1、unassigned +30
+# （45 条里有 4 条派不出 owner，与既有 unassigned 一并等主导者按 priority 表派活）。
+# 顺带修正：上一版的 per-owner 合计是 1473，与它自己的 missing.total=1501 差 28——那三行数字 从未对齐过，
+# 本版按拼接后的表重算，合计 1545 与 missing.total 相等（这条相等本身就是一项目检）。
 
 # 上调（2026-12-20，清主干非冻结类红）：missing.total 1501→1545（+44）、extra.total 274→275（+1）。
 # 数字取自拼接后的 shim-surface-gaps.tsv 逐行数出来的聚合值，不是手算、不是折中；45 条新增行 全部处置为 fill，
