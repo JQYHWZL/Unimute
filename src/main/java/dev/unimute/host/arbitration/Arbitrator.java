@@ -668,6 +668,9 @@ public final class Arbitrator {
             case Attribution.IdentityContradiction contradiction -> List.of(contradiction.modId());
             case Attribution.LoaderInternal internal ->
                 List.of(internal.loaderComponent());
+            // 环境缺件：责任方不是声明方（声明必需依赖是正常写法），而是**缺的那一件**。
+            // 参与者取 missingModId，仲裁结论才会指向「装上它」，而不是让玩家去动一件本来就是对的制品。
+            case Attribution.EnvironmentFact environment -> List.of(environment.missingModId());
         };
         List<ArbitrationFinding.Side> sides = new ArrayList<>();
         char id = 'a';

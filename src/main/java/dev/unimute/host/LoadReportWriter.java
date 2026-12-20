@@ -657,7 +657,30 @@ public final class LoadReportWriter {
             Phase phase,
             RegistryBridge.Summary survey,
             ClientDeclarationsReport clientDeclarations) {
+        return write(report, delivered, gameDir, ledger, phase, survey, clientDeclarations, List.of());
+    }
+
+    /**
+     * 带「缺依赖照装清单」的出口：{@code missingDependencies} 一栏的唯一来源。
+     *
+     * <p>为什么这一栏由写盘处独占而不是塞进 {@link LoadReport}：{@code LoadReport} 是 L1 定的制品行形状
+     * （一件制品一行），而照装清单是**跨制品**的（一条缺失可以由多件制品声明），往里塞就得编一行制品。
+     * 本仓库既有做法（{@code clauseGaps}、{@code clientDeclarations}）就是把这类数据挂在根对象的同级键上。
+     *
+     * <p>空表照写（空数组）：**空数组 = 我们算过、确实没有缺件**；整栏缺席 = 这一节没跑。
+     * 两者在文件里必须能分开，否则「没缺件」与「没算」长得一样。
+     */
+    public static Optional<Path> write(
+            LoadReport report,
+            Set<String> delivered,
+            Path gameDir,
+            Consumer<String> ledger,
+            Phase phase,
+            RegistryBridge.Summary survey,
+            ClientDeclarationsReport clientDeclarations,
+            List<dev.unimute.depend.MissingDependencyPlan.Need> missingDependencies) {
         Objects.requireNonNull(report, "report");
+        Objects.requireNonNull(missingDependencies, "missingDependencies");
         Objects.requireNonNull(delivered, "delivered");
         Objects.requireNonNull(gameDir, "gameDir");
         Objects.requireNonNull(ledger, "ledger");
@@ -666,7 +689,7 @@ public final class LoadReportWriter {
         requireRefusedNotDelivered(report, delivered);
         Path target = gameDir.resolve(FILE_NAME);
         try {
-            writeWithPhase(report, target, phase, survey, clientDeclarations);
+            writeWithPhase(report, target, phase, survey, clientDeclarations, missingDependencies);
         } catch (IOException unwritable) {
             reportDefect(
                     HostFailure.REPORT_WRITE_FAILED,
@@ -712,7 +735,8 @@ public final class LoadReportWriter {
             Path target,
             Phase phase,
             RegistryBridge.Summary survey,
-            ClientDeclarationsReport clientDeclarations) throws IOException {
+            ClientDeclarationsReport clientDeclarations,
+            List<dev.unimute.depend.MissingDependencyPlan.Need> missingDependencies) throws IOException {
         Path parent = target.getParent();
         if (parent != null) {
             Files.createDirectories(parent);
@@ -727,6 +751,9 @@ public final class LoadReportWriter {
                 "clauseGaps",
                 new com.fasterxml.jackson.databind.ObjectMapper()
                         .valueToTree(dev.unimute.contract.ClauseRegistry.unavailableGaps()));
+        // 缺依赖的照装清单：空数组 = 我们算过、确实没有缺件。这一栏**永远写**，因为「没缺件」与「没算」
+        // 在文件里必须能分开——前者是结论，后者是这一节没跑。
+        root.set("missingDependencies", missingDependenciesJson(missingDependencies));
         // 同一对象的两处投影：日志那一行里的 path/landing 必须在文件里也读得到，
         // 否则「界面/文件说 X、日志说 Y」这种裂缝又回来了。
         if (survey != null) {
@@ -745,6 +772,53 @@ public final class LoadReportWriter {
         } finally {
             Files.deleteIfExists(temporary);
         }
+    }
+
+    /**
+     * 照装清单的 JSON 形态：一条缺失一个对象，六栏齐全。
+     *
+     * <p>键名与 stdout 那一段**同一份来源**（{@link dev.unimute.depend.MissingDependencyPlan.Need}），
+     * 这里只做搬运，不重新推导任何一栏——报表两处各算一遍，迟早一处说「未收录」、一处说「modrinth」。
+     * 来源没有条目时 {@code source} 写 {@code null} 并保留 {@code sourceNote}（说明这一栏本应是什么），
+     * 不许因为「没有来源」就把整个对象省掉：那会让这条缺失在文件里消失。
+     */
+    private static com.fasterxml.jackson.databind.node.ArrayNode missingDependenciesJson(
+            List<dev.unimute.depend.MissingDependencyPlan.Need> needs) {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.node.ArrayNode rows = mapper.createArrayNode();
+        for (dev.unimute.depend.MissingDependencyPlan.Need need : needs) {
+            com.fasterxml.jackson.databind.node.ObjectNode row = rows.addObject();
+            row.put("modId", need.missingModId());
+            com.fasterxml.jackson.databind.node.ArrayNode requiredBy = row.putArray("requiredBy");
+            for (dev.unimute.depend.MissingDependencyPlan.Requirer requirer : need.requiredBy()) {
+                com.fasterxml.jackson.databind.node.ObjectNode each = requiredBy.addObject();
+                each.put("artifact", requirer.artifact());
+                each.put("modId", requirer.modId());
+                each.put("version", requirer.version());
+                each.put("kind", requirer.kind());
+                each.put("range", requirer.range().orElse(null));
+                each.put("pointer", requirer.pointer());
+            }
+            row.put("suggestedVersion", need.suggestedVersion());
+            row.put("versionBasis", need.versionBasis());
+            need.supply().ifPresentOrElse(
+                    entry -> {
+                        com.fasterxml.jackson.databind.node.ObjectNode source = row.putObject("source");
+                        source.put("kind", entry.source().label());
+                        source.put("projectId", entry.projectId());
+                        source.put("versionId", entry.versionId());
+                        source.put("version", entry.version());
+                        source.put("fileName", entry.fileName());
+                        source.put("sizeBytes", entry.sizeBytes());
+                        source.put("sha256", entry.sha256());
+                        entry.page().ifPresent(page -> source.put("page", page));
+                    },
+                    () -> row.putNull("source"));
+            row.put("sourceNote", need.supplyNote());
+            row.put("targetDirectory", need.targetDirectory());
+            row.put("installLine", need.installLine());
+        }
+        return rows;
     }
 
     /** 不变式：写了 {@code REFUSED} 的制品必须确实没被交给加载器。 */
