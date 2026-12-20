@@ -285,6 +285,72 @@ echo "LOADER_DIST_DEPS copied=$copied skipped_dirs=$skipped_dirs names=$(printf 
   done
 } > "$OUT/classpath.txt"
 
+# 4a. 预检表：三来源表 + yarn 对照表，**按内容寻址**打进加载器 jar，旁边一份清单。
+#
+#     为什么进 jar 而不是放在 lib/：运行期读它的是 `dev.unimute.preflight.host.PatchProvenance`，
+#     它按 classpath 取 `META-INF/unimute-tables/manifest.properties`。放在 jar 外面就得先知道「dist 装在哪」，
+#     而发行件会被拷来拷去（mod-matrix 的一次 cli）——「加载器住哪」这种问题不该在归因路径上被回答。
+#
+#     为什么不写「最新版」：这两张表没有版本可言，只有内容。文件名带正文 sha8，清单记正文 sha256、
+#     字节数、版本、来源、许可证。读端（`PatchProvenance`）逐项核，核不过就 `PATCH_PROVENANCE_MISMATCH`。
+#
+#     缺 yarn 对照表**不是失败**（它由另一条线产出），但清单里必须写出 absent 与原因：
+#     空着与「没有这张表」在产物里长得一样。
+SURFACE=$(ls "$REPO"/libs/forge-47.4.28-surface-*.tsv 2>/dev/null | head -n1)
+SURFACE_COUNT=$(ls "$REPO"/libs/forge-47.4.28-surface-*.tsv 2>/dev/null | wc -l | tr -d ' ')
+[ "$SURFACE_COUNT" = "1" ] || fail "surface-caliber" "libs 下的 forge-47.4.28-surface-*.tsv 有 $SURFACE_COUNT 份（期望恰好 1），哪一份生效不许猜"
+SURFACE_LOADER=$(basename "$SURFACE" | sed -n 's/^forge-\([0-9][0-9.]*\)-surface-.*$/\1/p')
+[ -n "$SURFACE_LOADER" ] || fail "surface-caliber" "从 $(basename "$SURFACE") 里取不到 loader 版本号（文件名形态变了？）"
+
+BUNDLE_STAGE=$(mktemp -d 2>/dev/null) || fail "tables-stage" "建不出表打包暂存目录（mktemp -d 失败）"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) JAVA_CP="$CLASSES;$OUT/lib/*" ;;
+  *) JAVA_CP="$CLASSES:$OUT/lib/*" ;;
+esac
+if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain \
+      --vanilla "$REPO/libs/minecraft-1.20.1-intermediary.jar" \
+      --surface "$SURFACE" \
+      --shim "$CLASSES" \
+      --maps "$REPO/libs/maps" \
+      --mc-version "$MC_VERSION" \
+      --loader-version "$SURFACE_LOADER" \
+      --out "$BUNDLE_STAGE"; then
+  rm -rf "$BUNDLE_STAGE"; fail "tables-build" "预检表打包失败（原因见上面那一行）"
+fi
+[ -f "$BUNDLE_STAGE/META-INF/unimute-tables/manifest.properties" ] \
+  || { rm -rf "$BUNDLE_STAGE"; fail "tables-build" "打完包里没有 manifest.properties"; }
+
+#     写进 jar 的是 `META-INF/unimute-tables/**`；`-C stage META-INF` 才保住前缀（写成 `-C stage .`
+#     会把暂存目录里的别的东西一起带进去）。
+if command -v cygpath >/dev/null 2>&1; then
+  bundle_native=$(cygpath -w "$BUNDLE_STAGE")
+  loader_native=$(cygpath -w "$OUT/unimute-loader.jar")
+else
+  bundle_native=$BUNDLE_STAGE
+  loader_native=$OUT/unimute-loader.jar
+fi
+jar --update --file "$loader_native" -C "$bundle_native" META-INF >/dev/null 2>&1 \
+  || { rm -rf "$BUNDLE_STAGE"; fail "tables-jar" "把预检表写进 unimute-loader.jar 失败"; }
+
+#     回读核对：解回一个临时目录，再用**读端自己**（PatchProvenance）验一遍哈希。
+#     「jar 说成功了」不算数，本脚本在 donor 那一步已经为这条理由加过一次回读。
+TABLE_CHECK=$(mktemp -d 2>/dev/null) || { rm -rf "$BUNDLE_STAGE"; fail "tables-verify" "建不出回读暂存目录"; }
+unzip -q -o "$loader_native" 'META-INF/unimute-tables/*' -d "$TABLE_CHECK" >/dev/null 2>&1 \
+  || { rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"; fail "tables-verify" "从 jar 里取不回 META-INF/unimute-tables/**"; }
+if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain --verify "$TABLE_CHECK"; then
+  rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"
+  fail "tables-verify" "回读出来的表没通过自证（哈希或清单不符）"
+fi
+TABLES_BYTES=$(find "$BUNDLE_STAGE/META-INF/unimute-tables" -type f -printf '%s\n' 2>/dev/null | awk '{ s += $1 } END { print s + 0 }')
+TABLES_FILES=$(find "$BUNDLE_STAGE/META-INF/unimute-tables" -type f 2>/dev/null | wc -l | tr -d ' ')
+echo "LOADER_DIST_TABLES files=$TABLES_FILES bytes=$TABLES_BYTES surface=$(basename "$SURFACE") loader=$SURFACE_LOADER entry=META-INF/unimute-tables"
+for table in "$BUNDLE_STAGE"/META-INF/unimute-tables/*; do
+  [ -f "$table" ] || continue
+  echo "  LOADER_DIST_TABLES file=$(basename "$table") bytes=$(wc -c < "$table" | tr -d ' ')"
+done
+rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"
+
+
 # 4b. 胜者口径与入口 jar 统一（2026-12-19 审计 A3）：同一个 FQN 两条发行渠道必须都由**登记表声明的那一方**作答。
 # 谁赢不在这条脚本里决定：`scripts/fqn-winners.tsv` 逐条声明并给依据，闸门按它判。
 # 本条渠道的证据形态是 `classpath.txt` 的**次序**（第一行是 `unimute-loader.jar`）：声明 ours 的 FQN
