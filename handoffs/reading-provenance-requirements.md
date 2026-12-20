@@ -1,6 +1,6 @@
 # 读数出处需求单（2026-12-13 数字出处审计的落地件）
 
-口径依据：`handoffs/load-side-reading-protocol.md` v2（四行环境证据 / 两栏并列 / 四态 / 可复算凭据）。本文件不另立规范，只把「哪些数不能引、谁去补什么证据」写成可判真伪的条目。
+口径依据：`docs/load-side-reading-protocol.md` v2（四行环境证据 / 两栏并列 / 四态 / 可复算凭据）。本文件不另立规范，只把「哪些数不能引、谁去补什么证据」写成可判真伪的条目。
 
 审计范围：`origin/main`（`d99b20f31`）上的 `docs/**`、`handoffs/**`、`records/**`；核对方式是对着 `gh run view --log` 的原文 grep。本机没有跑任何测试或脚本。
 
@@ -22,7 +22,7 @@
 
 ### 3. `PASS(load)=0 / PARTIAL_LOAD=27 / REFUSED=18` 与 `PARTIAL_LOAD=24 / REFUSED=19` 两个互斥读数
 
-- **为什么**：`handoffs/acceptance-runbook.md:232` 与同文件 `:486` 都称「45 件实测」，装载面件数却一个 27/18、一个 24/19，两处都没有 run id。同一句「实测」下两个互斥结论，读者无法判断哪个是现状。
+- **为什么**：`docs/acceptance-runbook.md:232` 与同文件 `:486` 都称「45 件实测」，装载面件数却一个 27/18、一个 24/19，两处都没有 run id。同一句「实测」下两个互斥结论，读者无法判断哪个是现状。
 - **当前该怎么说**：任选其一并写清「哪一次 run、哪条判据」；没有 run id 时只能写「两次不同时间的本机实测，数不同」（并说明差异原因是语料补库/判据变更），不许当成同一批的两个切片。
 
 ### 4. `total=34 PASS=2 … pass_rate=0.0588` / `total=31 … 0.0645`
@@ -46,10 +46,10 @@
 
 每条都写到「补什么证据、改哪一处」，并给出**证伪形态**——判真伪只认这一条。
 
-### R1 · `handoffs/acceptance-runbook.md` 的维护线程
+### R1 · `docs/acceptance-runbook.md` 的维护线程
 
 - **补什么**：§4 起每条 `ACCEPTANCE_BATCH` / `LOAD_SIDE` 读数补 `（run <id> / head <sha>）`；第 3 条那两个互斥读数分别标注「哪次 run、哪条判据」。
-- **证伪形态**：`grep -nE "ACCEPTANCE_BATCH|LOAD_SIDE" handoffs/acceptance-runbook.md` 的每一行，都能在同一行或上方三行内找到 `run <id> / head <sha>`；拿该 run id 去 `gh run view <id> --log` 能 grep 到同一行数字。**做不到就是没做**（只补了 run id 但数对不上的，按「出处与数不符」退回）。
+- **证伪形态**：`grep -nE "ACCEPTANCE_BATCH|LOAD_SIDE" docs/acceptance-runbook.md` 的每一行，都能在同一行或上方三行内找到 `run <id> / head <sha>`；拿该 run id 去 `gh run view <id> --log` 能 grep 到同一行数字。**做不到就是没做**（只补了 run id 但数对不上的，按「出处与数不符」退回）。
 
 ### R2 · L3（`docs/host-index.md` 与 `HostIndexCoverageMain`）
 
@@ -74,6 +74,6 @@
 
 1. 它有 **run id** 吗？没有 → 它来自哪份带 sha 的产物？
 2. 它的 **head sha** 是哪一个？和 run 能对上吗？
-3. 它和 `handoffs/load-side-reading-protocol.md` v2 的哪一栏对得上（件数栏 / 能力栏 / 四态之一）？
+3. 它和 `docs/load-side-reading-protocol.md` v2 的哪一栏对得上（件数栏 / 能力栏 / 四态之一）？
 
 三句都答不出来时，写「**未取到**」，不写估计值。

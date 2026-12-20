@@ -44,7 +44,7 @@
 
 ## B. 30 条过期行——差异在当前树上已不存在，需要删行
 
-行号是合并树 `handoffs/shim-surface-gaps.tsv` 的行号（那棵树上的表 = 我的这份 + main 侧两条类行）。
+行号是合并树 `libs/shim-surface/shim-surface-gaps.tsv` 的行号（那棵树上的表 = 我的这份 + main 侧两条类行）。
 
 | class | member | descriptor | disposition |
 | --- | --- | --- | --- |

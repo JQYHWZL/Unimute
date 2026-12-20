@@ -259,11 +259,11 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 **该窗口内所有带 `fabric-api-staged` 的组读数一律作废**（不得引用、不得当趋势、不得与窗口外数字并排）；修正见 **`#594`**。
 
 > 本行原写「约 13:00–13:1x，闭区间」——那不是闭区间：形不成端点的窗口**判不出哪一发作废**，等于没给窗口。
-> 按 `handoffs/load-side-reading-protocol.md` §4，作废窗口只认两种写法：**UTC 精确端点**（`…T05:00:00Z`–`…T05:10:00Z`）
+> 按 `docs/load-side-reading-protocol.md` §4，作废窗口只认两种写法：**UTC 精确端点**（`…T05:00:00Z`–`…T05:10:00Z`）
 > 或**作废 run id 列表**。本窗口的精确端点**未取到**，所以当前口径是：**该时段（`#591` 合入到 `#594` 合入之间）的任何
 > `fabric-api-staged` 读数都不引用**，待有人给出 run id 列表后收紧。
 
-**四个值必须分清**（与 `handoffs/load-side-reading-protocol.md` v2 §1/§5 同口径）：`yes`（需要且已放入）、`no`（需要但没放入）、
+**四个值必须分清**（与 `docs/load-side-reading-protocol.md` v2 §1/§5 同口径）：`yes`（需要且已放入）、`no`（需要但没放入）、
 `not-needed`（组内没有制品声明 `fabric-api`，因此不需要——**这个值可以进发布数字**）、`unset`（配套状态没被算过：脚本路径问题，按故障看）。
 **`unset` 不许读成 `no`，`not-needed` 也不许**：前者是没测到，后者是天然不适用——与「`classes=0` 记不可观测」同族；
 折进 `no` 会让「不需要」被印成「不可比」。`#603` 落地前现役脚本只印 `yes|no`，读到时必须自己去核
@@ -537,7 +537,7 @@ ACCEPTANCE_BATCH group=all fabric-api-staged=no total=45 PLAN_OK=4 PLAN_PARTIAL=
    第 4 列（行数）求和 = **2162**（27 行有值 / 18 行 `-`）——**真行数是 2162**，不是 94。
 2. **同一行里两个数的可信度不同，必须分开标注**：`load_rate=0.0222`（及其分母 `total=45`、`PASS(load)=1`）与本笔无关、**仍可引用**；
    它旁边的 `gap-lines` **不许引用**。别因为一行里出现过一个坏数就把整行一起丢，也别因为整行大体正确就把它带出去。
-3. 口径与修正来源：**`handoffs/load-side-reading-protocol.md` v2 §2**（聚合行数 = Σ 逐件行数，聚合必须从逐件表算，不许报表自己再推一遍）
+3. 口径与修正来源：**`docs/load-side-reading-protocol.md` v2 §2**（聚合行数 = Σ 逐件行数，聚合必须从逐件表算，不许报表自己再推一遍）
    与 **`#603`**（读数器修正）。上表 `49042942017` 那行的 `91` 同版报表印出，**未复核**，引用前按同一方法复算。
 
 **未取到（保留原数作历史，紧邻处已标「不许引用」）**：
@@ -664,7 +664,7 @@ LOAD_SIDE group=load total=45 PASS(load)=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RU
 
 同一 run（run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`）的装载面还印了一行 `LOAD_SIDE_FABRIC_API needed=no present=yes fabric-api-staged=yes`，而计划面同一批印的是
 `fabric-api-staged=no`——**同一个字段名在两个面上指两个量**（计划面问「有没有制品声明 fabric-api」，装载面问「放没放进语料」）。
-按 `handoffs/load-side-reading-protocol.md` v2 §5，这里该记的其实是 `not-needed`（`needed=no`）；字段改名与四态输出归 UNIM-159。
+按 `docs/load-side-reading-protocol.md` v2 §5，这里该记的其实是 `not-needed`（`needed=no`）；字段改名与四态输出归 UNIM-159。
 
 耗时口径：`load-side` 这一**步** 883s（≈14.7 分钟，未过 20 分钟线）；整个作业从 checkout 到上传约 27 分钟（含计划面、诊断步、取库）。
 作业只挂 `workflow_dispatch` + `push main`，不进必需检查集。

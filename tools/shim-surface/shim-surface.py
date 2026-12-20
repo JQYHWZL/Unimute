@@ -6,7 +6,7 @@ prefixes we shim, projects mojmap/SRG names onto the intermediary namespace with
 tables (`libs/maps/**`), and writes
 
   libs/shim-upstream-surface-<sha8>.tsv(.properties)   upstream member-set baseline
-  handoffs/shim-surface-gaps.tsv                       difference table (the fill work queue)
+  libs/shim-surface/shim-surface-gaps.tsv             difference table (the fill work queue)
 
 Determinism: rows are sorted, the output carries no timestamps and no absolute paths.
 
@@ -508,7 +508,7 @@ def main(argv):
 
     refs, _artifacts, refs_source = read_reference_surface(
         Path(argv[argv.index("--refs") + 1]) if "--refs" in argv else DEFAULT_REFS)
-    marks, rules = read_marks(repo / "handoffs" / "shim-surface-marks.tsv")
+    marks, rules = read_marks(repo / "libs" / "shim-surface" / "shim-surface-marks.tsv")
 
     tree_sha = argv[argv.index("--tree-sha") + 1] if "--tree-sha" in argv else "unknown"
     main_sha = argv[argv.index("--main-sha") + 1] if "--main-sha" in argv else "unknown"
@@ -591,7 +591,7 @@ def main(argv):
                               count_source, disposition, code, owner_thread, criterion, reason])
         return "	".join([kind, owner, upstream_class, member, descriptor, declaration, str(count),
                           count_source, disposition, code, "unassigned", criterion,
-                          reason or "未分派：等主导者按 handoffs/shim-surface-priority.tsv 的顺序派活"])
+                          reason or "未分派：等主导者按 libs/shim-surface/shim-surface-priority.tsv 的顺序派活"])
 
     for name in sorted(ours):
         mem = ours[name]
@@ -633,13 +633,13 @@ def main(argv):
                 extra_rows.append(row("MEMBER", name, upstream_class, member, descriptor, "", "intentional",
                                       "SHIM_MEMBER_INTENTIONAL",
                                       "上游该类没有这个构造器；我们的实现/工具类需要它，模组按上游形制链接，不会 new 到这条",
-                                      "无需动作：保留并写清理由（见 handoffs/shim-surface-extra.tsv）"))
+                                      "无需动作：保留并写清理由（见 libs/shim-surface/shim-surface-extra.tsv）"))
             else:
                 extra_rows.append(row("MEMBER", name, upstream_class, member, descriptor, "", "intentional",
                                       "SHIM_MEMBER_INTENTIONAL",
                                       "上游没有这个成员；我们把内部状态暴露成访问器供自己的实现读，"
                                       "模组按上游形制链接，不会调用到它",
-                                      "无需动作：保留并写清理由（见 handoffs/shim-surface-extra.tsv）"))
+                                      "无需动作：保留并写清理由（见 libs/shim-surface/shim-surface-extra.tsv）"))
             table.append(extra_rows[-1])
             counts["extra"] += 1
     for name in sorted(upstream):
@@ -650,7 +650,7 @@ def main(argv):
                          "上游有该类型、我们没有：模组链接到它会 NoClassDefFoundError",
                          "下一轮「按包补垫片类」单独处理，本表只登记"))
         counts["absent-class"] += 1
-    (repo / "handoffs" / "shim-surface-gaps.tsv").write_text(
+    (repo / "libs" / "shim-surface" / "shim-surface-gaps.tsv").write_text(
         chr(10).join(table) + chr(10), encoding="utf-8", newline=chr(10))
 
     lines = [line.split("\t") for line in table if line and not line.startswith("#")]
@@ -662,7 +662,7 @@ def main(argv):
     unassigned = [r for r in missing + extra if r[8] == "fill" and r[10] == "unassigned"]
 
     baseline_lines = [
-        "# ratchet baseline for the shim surface gate (handoffs/shim-surface-gaps.tsv)",
+        "# ratchet baseline for the shim surface gate (libs/shim-surface/shim-surface-gaps.tsv)",
         "# generated from tree %s (main %s): a conclusion without these two shas cannot be re-evaluated"
         % (tree_sha, main_sha),
         "# the gate only blocks growth: above these numbers is a new gap, below them is a stale baseline"
@@ -681,7 +681,7 @@ def main(argv):
     for owner in sorted(owner_total):
         baseline_lines.append("owner.missing.total.%s=%d" % (owner, owner_total[owner]))
         baseline_lines.append("owner.missing.open.%s=%d" % (owner, owner_open[owner]))
-    (repo / "handoffs" / "shim-surface-fill-baseline.txt").write_text(
+    (repo / "libs" / "shim-surface" / "shim-surface-fill-baseline.txt").write_text(
         "\n".join(baseline_lines) + "\n", encoding="utf-8", newline="\n")
 
     extra_table = ["# extra surface members: we expose them, upstream does not (assembled by package)",
@@ -695,7 +695,7 @@ def main(argv):
         by_package[package] += 1
         extra_table.append("\t".join([package, entry[1], entry[2], entry[3], entry[4],
                                       entry[6], entry[9], entry[10], entry[7]]))
-    (repo / "handoffs" / "shim-surface-extra.tsv").write_text(
+    (repo / "libs" / "shim-surface" / "shim-surface-extra.tsv").write_text(
         "\n".join(extra_table) + "\n", encoding="utf-8", newline="\n")
 
     package_gaps = Counter()
@@ -724,7 +724,7 @@ def main(argv):
     for index, entry in enumerate(top_members, start=1):
         priority.append("%d\t%s\t%s\t%s\t%s\t%s\t%s"
                         % (index, entry[1], entry[2], entry[3], entry[4], entry[6], entry[7]))
-    (repo / "handoffs" / "shim-surface-priority.tsv").write_text(
+    (repo / "libs" / "shim-surface" / "shim-surface-priority.tsv").write_text(
         "\n".join(priority) + "\n", encoding="utf-8", newline="\n")
 
     print("gap table: missing=%d (open %d) extra=%d (open %d) absent-class=%d own-class=%d "
