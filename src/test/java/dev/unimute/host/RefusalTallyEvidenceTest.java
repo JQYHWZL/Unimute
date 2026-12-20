@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import dev.unimute.testsupport.UpstreamRecords;
 
 /**
  * 第三轮交付清单里那张「缺口独立计数」表的**可复跑证据**。
@@ -214,9 +215,10 @@ class RefusalTallyEvidenceTest {
                 .write(directory.resolve("mods"));
 
         Map<RefusalTally.Bucket, Integer> counts =
-                countsOf(LoaderPipeline.loadAgainstHostJar(List.of(forgeMod), host));
+                countsOf(LoaderPipeline.loadAgainstHostJar(List.of(forgeMod), host, UpstreamRecords.failingFor(forgeMod)));
         LoaderPipeline.Verdict.Refused refused = assertInstanceOf(
-                LoaderPipeline.Verdict.Refused.class, LoaderPipeline.loadAgainstHostJar(List.of(forgeMod), host));
+                LoaderPipeline.Verdict.Refused.class,
+                LoaderPipeline.loadAgainstHostJar(List.of(forgeMod), host, UpstreamRecords.failingFor(forgeMod)));
 
         assertEquals("FORGE_ENTRYPOINT_ABSENT", refused.refusals().get(0).code());
         assertEquals(dev.unimute.failure.FailureKind.MOD_DEFECT, refused.refusals().get(0).kind(),

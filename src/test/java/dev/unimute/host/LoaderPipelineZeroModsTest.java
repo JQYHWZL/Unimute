@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import dev.unimute.testsupport.UpstreamRecords;
 
 /**
  * 零制品的那次运行必须**计划零模组并继续**，不是拒绝自己；全部制品被拒时必须**带着记录**拒绝。
@@ -55,7 +56,9 @@ class LoaderPipelineZeroModsTest {
     void allArtifactsRefusedStillRefuseWithTheirRecords(@TempDir Path directory) throws IOException {
         Path malformed = ModJarBuilder.fabricModMissingVersion(directory.resolve("mods"));
 
-        LoaderPipeline.Verdict verdict = new LoaderPipeline().load(List.of(malformed), NEVER_USED);
+        LoaderPipeline pipeline = new LoaderPipeline();
+        pipeline.useUpstreamLedger(UpstreamRecords.failingFor(malformed));
+        LoaderPipeline.Verdict verdict = pipeline.load(List.of(malformed), NEVER_USED);
 
         LoaderPipeline.Verdict.Refused refused = assertInstanceOf(
                 LoaderPipeline.Verdict.Refused.class, verdict,

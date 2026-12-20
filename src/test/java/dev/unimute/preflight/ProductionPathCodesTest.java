@@ -27,6 +27,7 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
+import dev.unimute.testsupport.UpstreamRecords;
 
 /**
  * 两个插槽解析码在生产入口 {@link LoaderPipeline#loadAgainstHostJar} 上的可达性。
@@ -194,7 +195,8 @@ class ProductionPathCodesTest {
     private static LoaderPipeline.Verdict.Refused refused(Path directory, String selector) throws IOException {
         Path host = hostJar(directory.resolve("host"));
         Path mod = modJar(directory.resolve("mods"), selector);
-        LoaderPipeline.Verdict verdict = LoaderPipeline.loadAgainstHostJar(List.of(mod), host);
+        LoaderPipeline.Verdict verdict =
+                LoaderPipeline.loadAgainstHostJar(List.of(mod), host, UpstreamRecords.failingFor(mod));
         return assertInstanceOf(
                 LoaderPipeline.Verdict.Refused.class, verdict, "期望被拒绝，实际给出: " + verdict);
     }

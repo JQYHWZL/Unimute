@@ -18,6 +18,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import dev.unimute.testsupport.UpstreamRecords;
 
 /**
  * 一个 jar 装多个模组时，**嵌套模块必须进 UMIR 与依赖校验的模组集合**。
@@ -59,7 +60,7 @@ class NestedModuleDependencyTest {
 
         LoaderPipeline.Verdict.Refused refused = assertInstanceOf(
                 LoaderPipeline.Verdict.Refused.class,
-                LoaderPipeline.loadAgainstHostJar(List.of(mod), host));
+                LoaderPipeline.loadAgainstHostJar(List.of(mod), host, UpstreamRecords.failingFor(mod)));
 
         LoadRefusal first = refused.refusals().get(0);
         assertEquals("DEPENDENCY_MISSING", first.code(),
