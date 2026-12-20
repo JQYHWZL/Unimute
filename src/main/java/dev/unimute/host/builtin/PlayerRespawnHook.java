@@ -85,8 +85,8 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 @Mixin(targets = "net.minecraft.class_3324")
 public final class PlayerRespawnHook {
 
-    /** 注入处理器由引擎实例化，因此必须是公开无参构造。 */
-    public PlayerRespawnHook() {}
+    // 处理器由 {@code MixinMerge} 以**实例方法**形式合入目标类，跑在目标实例上（`this` 是那个
+    // `class_3324`），引擎从不实例化本类——所以这里不写构造器。写上它只会多一条谁都不调的成员。
 
     @Inject(
             method = "method_14556(Lnet/minecraft/class_3222;Z)Lnet/minecraft/class_3222;",

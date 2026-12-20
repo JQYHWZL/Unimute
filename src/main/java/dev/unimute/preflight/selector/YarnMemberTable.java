@@ -13,7 +13,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * yarn ↔ intermediary 的**可枚举对照表**（类级 + 成员级），由 Fabric 官方 yarn 发布物的 tiny v2 表原样读入。
@@ -34,7 +36,8 @@ import java.util.TreeMap;
  *
  * <p>tiny v2 的成员行同时带着 intermediary 名与 yarn 名，一张表就够答两件事（类级与成员级），
  * 而且它是上游字节，任何中间格式都要多一次派生、多一次「派生错了」的机会。仓库里既有的
- * {@code YarnMemberAliasTableMain} 仍可用于导出四列 tsv 给人工核对，但**消费方读的是这一份原表**。
+ * {@code YarnMemberAliasTableMain} 就是这张表的导出器：它经由本类的 {@link #parse} / {@link #exportRows()}
+ * 写出发行包读的四列 tsv（**一个实现、一种格式**，不再有第二份 tiny 解析）。
  *
  * <h2>能力边界（写出来而不是省略）</h2>
  *
@@ -369,20 +372,26 @@ public final class YarnMemberTable {
     }
 
     /**
-     * 把整张表导成有序行：先类级（{@code C\t<yarn>\t<intermediary>}），再成员级
-     * （{@code M\t<intermediaryOwner>\t<yarnMember>\t<descriptor>\t<intermediaryMember>}）。
+     * 把整张表导成**发行包读的那一种**行格式：成员级四列、无表头、按整行升序。
+     *
+     * <pre>
+     *   &lt;namedOwner&gt; \t &lt;namedMember&gt; \t &lt;descriptor&gt; \t &lt;intermediaryMember&gt;
+     * </pre>
+     *
+     * <p>格式只有这一份：产出方是 {@code preflight/host/YarnMemberAliasTableMain}（它把这些行写成
+     * {@code yarn-member-alias-<sha8>.tsv} 并附 provenance），读端是发行包的清单与 {@code PatchProvenance}。
+     * 类级行不进这份导出——消费方按成员行查，曾经那套 {@code C\t} / {@code M\t} 两段格式一个读者都没有，
+     * 两种格式并存的那段时间里「可导出」在两个地方各有一个意思，谁也没法拿它复算。
      *
      * <p>「可导出」不是装饰：没有这一格，别人复算「哪 7 条真的靠 yarn 表翻案」就只能重写一遍解析。
+     * 用 {@link TreeSet} 收集整行，重复行自然合并、输出与调用顺序无关（确定性）。
      */
     public List<String> exportRows() {
-        List<String> rows = new ArrayList<>();
-        new TreeMap<>(namedToIntermediary).forEach((named, intermediary) ->
-                rows.add("C\t" + named + "\t" + intermediary));
-        Map<String, List<Member>> sorted = new TreeMap<>(byDescriptor);
-        sorted.forEach((key, members) -> {
+        Set<String> rows = new TreeSet<>();
+        new TreeMap<>(byDescriptor).forEach((key, members) -> {
             String[] parts = key.split("\u0000", -1);
             for (Member member : members) {
-                rows.add("M\t" + parts[0] + "\t" + parts[1] + "\t" + parts[2] + "\t" + member.intermediaryName());
+                rows.add(parts[0] + "\t" + parts[1] + "\t" + parts[2] + "\t" + member.intermediaryName());
             }
         });
         return List.copyOf(rows);

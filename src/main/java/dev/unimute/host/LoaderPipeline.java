@@ -903,6 +903,22 @@ public final class LoaderPipeline {
     }
 
     /**
+     * 本次构建里**缺席的来源格式**，由入口并入启动摘要。
+     *
+     * <p>为什么由装配层转出而不是让入口自己去建注册表：注册表的实例只有这一层有（它是本层的转换面），
+     * 入口再建一份就是两个「本次装了哪几种格式」的答案。缺席不是静默降级——{@code AdapterRegistry}
+     * 已经为它产出了带码的拒绝记录，这一行只是把「玩家这一版的加载器不带这种格式」说成人话。
+     */
+    public List<String> formatAbsentNotes() {
+        return adapters.absenceNotes();
+    }
+
+    /** 本次登记的来源格式数（含缺席的），与 {@link #formatAbsentNotes()} 配成一对。 */
+    public int formatCount() {
+        return adapters.formatCount();
+    }
+
+    /**
      * 同名判定：按作用域分成「真冲突」与「跨父同名库」两档，判据只有 {@link ModIdScopes} 一份。
      *
      * <p>真冲突属于用户写死的冲突类：主流加载器在同一加载器里遇到重名也一样会崩，所以不做

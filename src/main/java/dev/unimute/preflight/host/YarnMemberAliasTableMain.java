@@ -1,17 +1,14 @@
 package dev.unimute.preflight.host;
 
+import dev.unimute.preflight.selector.YarnMemberTable;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.TreeSet;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 /**
  * 从 yarn 的 tiny v2 生成「yarn 成员名 → intermediary 成员名」别名表。
@@ -27,6 +24,11 @@ import java.util.zip.ZipFile;
  * {@code namedOwner \t namedMember \t descriptor \t intermediaryMember}。
  * 描述符一律取 tiny 里的原始写法（intermediary 侧），因为 tiny 只给一份。
  * 旁附 {@code .properties}：源 jar 名与 sha256、类行数、成员行数、表自身 sha256、跳过计数与原因。
+ *
+ * <p><b>解析与导出只有一份实现</b>：行由 {@link YarnMemberTable#exportRows()} 产出，本类只负责
+ * 「读文件 → 落盘 → 写 provenance → 印三个数」。此前这里另有一份自己的 tiny 扫描循环，与
+ * {@code YarnMemberTable} 是两套解析、产物却是同一个文件名——两份的差别只会在某天变成
+ * 「表能读、导出却少行」，而那天的读数正是发行包清单里的 sha256。
  *
  * <p>失败一律以未捕获异常结束（非零退出），不做「打印一句然后继续」。
  */
@@ -49,61 +51,19 @@ public final class YarnMemberAliasTableMain {
         }
         Files.createDirectories(directory);
 
-        List<String> lines = readTinyLines(source);
-        String headerLine = lines.isEmpty() ? "" : lines.get(0);
-        String[] header = headerLine.split("\t");
-        if (header.length < 5 || !"tiny".equals(header[0]) || !"2".equals(header[1])) {
-            throw new IllegalStateException("不是 tiny v2 表: " + headerLine);
+        // `.jar` 时读 `mappings/mappings.tiny`（官方发布物就是这一条）；方向由 parse 判：
+        // ns0 必须是 intermediary（描述符所在列），命名空间对不是 intermediary→named 就抛。
+        YarnMemberTable table = YarnMemberTable.fromFile(source);
+        YarnMemberTable.Provenance provenance = table.provenance();
+        if (!(YarnMemberTable.INTERMEDIARY + "," + YarnMemberTable.NAMED).equals(provenance.namespaces())) {
+            throw new IllegalStateException("yarn 表的命名空间对不是 "
+                    + YarnMemberTable.INTERMEDIARY + "→" + YarnMemberTable.NAMED + "，而是 " + provenance.namespaces()
+                    + "，方向与预期不符: " + source);
         }
-        if (!"intermediary".equals(header[3]) || !"named".equals(header[4])) {
-            throw new IllegalStateException("yarn 表的命名空间对不是 intermediary→named，而是 "
-                    + header[3] + "→" + header[4] + "，方向与预期不符: " + source);
-        }
-
-        TreeSet<String> rows = new TreeSet<>();
-        int classes = 0;
-        int skippedAnonymous = 0;
-        String namedOwner = "";
-        for (String line : lines) {
-            if (line.startsWith("#") || line.isBlank()) {
-                continue;
-            }
-            String[] columns = line.split("\t", -1);
-            if ("c".equals(columns[0])) {
-                // c <intermediary> <named>
-                classes++;
-                namedOwner = columns.length > 2 ? columns[2] : "";
-                continue;
-            }
-            if (!line.startsWith("\t")) {
-                continue;
-            }
-            if (namedOwner.isEmpty()) {
-                // tiny v2 里成员行一定跟在类行后面；出现这种情况说明表本身坏了，不是「跳过就行」。
-                throw new IllegalStateException("成员行出现在任何类行之前: " + line);
-            }
-            // 成员行：\t<m|f>\t<descriptor>\t<intermediaryName>\t<namedName>
-            String[] member = line.substring(1).split("\t", -1);
-            if (member.length < 4) {
-                skippedAnonymous++;
-                continue;
-            }
-            String kind = member[0];
-            if (!"m".equals(kind) && !"f".equals(kind)) {
-                skippedAnonymous++;
-                continue;
-            }
-            String named = member[3];
-            if (named.isBlank()) {
-                // 未命名的成员（yarn 没给它名字）不是缺口，跳过要计数。
-                skippedAnonymous++;
-                continue;
-            }
-            rows.add(namedOwner + "\t" + named + "\t" + member[1] + "\t" + member[2]);
-        }
-        if (rows.isEmpty()) {
+        if (provenance.memberRows() == 0) {
             throw new IllegalStateException("yarn 表里一条成员行都没取到: " + source);
         }
+        List<String> rows = table.exportRows();
 
         StringBuilder text = new StringBuilder();
         for (String row : rows) {
@@ -111,43 +71,27 @@ public final class YarnMemberAliasTableMain {
         }
         byte[] bytes = text.toString().getBytes(StandardCharsets.UTF_8);
         String sha = sha256(bytes);
-        Path table = directory.resolve("yarn-member-alias-" + sha.substring(0, 8) + ".tsv");
-        Files.write(table, bytes);
-        String provenance = String.join("\n",
-                "table=" + table.getFileName(),
+        Path tableFile = directory.resolve("yarn-member-alias-" + sha.substring(0, 8) + ".tsv");
+        Files.write(tableFile, bytes);
+        String provenanceText = String.join("\n",
+                "table=" + tableFile.getFileName(),
                 "table.sha256=" + sha,
                 "format=tsv",
                 "columns=namedOwner,namedMember,descriptor,intermediaryMember",
                 "namespaces=named->intermediary",
                 "source=" + sourceName,
                 "source.sha256=" + sha256(Files.readAllBytes(source)),
-                "source.class.rows=" + classes,
+                "source.class.rows=" + provenance.classRows(),
                 "rows=" + rows.size(),
-                "skipped.unnamed=" + skippedAnonymous,
+                "skipped.unnamed=" + provenance.unnamedMembers(),
                 "generator=" + YarnMemberAliasTableMain.class.getName(),
                 "");
-        Path properties = directory.resolve(table.getFileName().toString().replace(".tsv", ".properties"));
-        Files.write(properties, provenance.getBytes(StandardCharsets.UTF_8));
-        System.out.println("yarn member alias rows=" + rows.size() + " classes=" + classes
-                + " skipped.unnamed=" + skippedAnonymous);
-        System.out.println("table " + table);
+        Path properties = directory.resolve(tableFile.getFileName().toString().replace(".tsv", ".properties"));
+        Files.write(properties, provenanceText.getBytes(StandardCharsets.UTF_8));
+        System.out.println("yarn member alias rows=" + rows.size() + " classes=" + provenance.classRows()
+                + " skipped.unnamed=" + provenance.unnamedMembers());
+        System.out.println("table " + tableFile);
         System.out.println("properties " + properties);
-    }
-
-    private static List<String> readTinyLines(Path source) throws IOException {
-        if (source.getFileName().toString().endsWith(".jar")) {
-            try (ZipFile zip = new ZipFile(source.toFile())) {
-                for (ZipEntry entry : java.util.Collections.list(zip.entries())) {
-                    if (!entry.getName().endsWith(".tiny")) {
-                        continue;
-                    }
-                    return new ArrayList<>(new String(zip.getInputStream(entry).readAllBytes(),
-                            StandardCharsets.UTF_8).lines().toList());
-                }
-            }
-            throw new IllegalStateException("jar 里没有 .tiny 表: " + source);
-        }
-        return new ArrayList<>(Files.readAllLines(source, StandardCharsets.UTF_8));
     }
 
     private static String sha256(byte[] bytes) {

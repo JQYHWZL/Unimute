@@ -275,6 +275,15 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     private boolean yarnAbsenceReported;
     private final List<String> yarnMemberLines = new ArrayList<>();
     /**
+     * 非混淆名归属的计数：{@code gap} 是「我们解析不到」（我方债），{@code upstream} 是「上游追加但证据不在手上」，
+     * 其余归 {@code other}。三者分开印，因为它们给玩家的动作完全不同（我们修 / 模组换版本 / 再看）。
+     *
+     * <p>计数的判据只有 {@code NamedSelectorAttribution.Result#countsAsGap()} 一处，不在这里按 kind 再判一遍。
+     */
+    private long attributionGap;
+    private long attributionUpstream;
+    private long attributionOther;
+    /**
      * 别名表的落地账（{@code alias.applied mojmap=… yarn=… skipped …}）。
      *
      * <p>只有一个写入点：{@link #answeringEveryName(HostClassIndex, HostMemberProjection, Path)} 在返回前
@@ -2065,7 +2074,25 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         List<String> lines = new ArrayList<>(hitLines);
         lines.add(yarnMemberSummary());
         lines.addAll(yarnMemberLines);
+        lines.add(attributionSummary());
         return List.copyOf(lines);
+    }
+
+    /**
+     * 非混淆名归属的自证行：{@code attribution unresolved=N gap=G upstream=U other=O}。
+     *
+     * <p>为什么必须印而不仅是把归属写进拒绝理由：理由只有那一条拒绝的读者看得见，而
+     * 「我们解析不到（我方债）」与「上游追加但证据不在手上」两类在整批报表里要分开数——
+     * 混成一个「未解析」数，修的人会去找不存在的模组缺陷。0 也印（同上一条自证行的口径）。
+     */
+    public String attributionSummary() {
+        return "attribution unresolved=" + (attributionGap + attributionUpstream + attributionOther)
+                + " gap=" + attributionGap
+                + " upstream=" + attributionUpstream
+                + " other=" + attributionOther
+                + (attributionGap + attributionUpstream + attributionOther == 0
+                        ? "（本次没有一条未解析目标需要归属：要么全解析到了，要么这条接线没生效）"
+                        : "");
     }
 
     /**
@@ -2180,6 +2207,14 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 (className, name, descriptor) -> dev.unimute.inject.patch.ForgeVanillaPatchTable
                         .patchedMember(className, name)
                         .map(entry -> "Forge 补丁面 " + entry.upstreamEvidence()));
+        // 计数判据只有一处（Result#countsAsGap），这里不按 kind 再判一遍。
+        if (result.countsAsGap()) {
+            attributionGap++;
+        } else if (result.kind() == NamedSelectorAttribution.Kind.UPSTREAM_APPENDED) {
+            attributionUpstream++;
+        } else {
+            attributionOther++;
+        }
         return Optional.of(result.line());
     }
 

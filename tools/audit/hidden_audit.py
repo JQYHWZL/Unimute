@@ -791,6 +791,8 @@ class Finding:
     writes: int = 0
     write_only: bool = False
     origin_category: str = ""   # 被 shim-api 覆盖前的类别（垫片里单列 placeholder-throw 要用）
+    exemption_class: str = ""   # 逐条豁免的类别（空 = 未豁免）
+    exemption_reason: str = ""  # 该类别的理由串：为什么产品路径上不该有直接调用
 
 
 def annotate_types(units: list[Unit]):
@@ -2336,6 +2338,133 @@ def apply_shim_prefix(findings):
             f.confidence = "HIGH"
 
 
+# ---------------------------------------------------------------------------
+# 逐条豁免（带理由串）——**不是**「整类无条件忽略」
+#
+# 为什么需要这一栏：本工具只数得见仓内的直接调用，于是三类真实存在的消费点会以
+# 「测试用过、产品没用」的样子冒出来：①生成的字节码按符号名调它；②记录文件按名字解析枚举；
+# ③验收矩阵的登记表。三类都必须**逐条**登记，且每一类都要带一句理由，说明
+# **为什么产品路径上不该有直接调用**——写不出这句话的，不是豁免，是缺陷。
+#
+# 硬约束（比垫片前缀表更严，因为前缀宽豁免会连新缺陷一起放过）：
+#   * 键是 (file, member) 的**精确符号**，不写通配、不按类别整片忽略；
+#   * 理由串不得为空且不得短于 30 字（读完要能回答「谁在生产、谁在消费」）；
+#   * 登记了却没命中任何一条命中项的，报告里单列 `EXEMPTION_STALE`，
+#     不许让过期豁免留在表里继续遮东西。
+EXEMPTION_VERSION = 1
+
+EXEMPTION_REASONS = {
+    "generated-bytecode": (
+        "由生成的字节码按符号名调用：`host/patch/ProgrammaticDonors#capabilityMember` 生成的 `getCapability` 里是一条"
+        " `INVOKESTATIC <本方法>(Ljava/lang/Object;)Lnet/minecraftforge/common/capabilities/ICapabilityProvider;`，"
+        " attach 名（forEntity / forBlockEntity / forItemStack）只出现在那条生成指令里。"
+        "产品路径上直接调用它等于绕开 donor 类、把能力状态挂到 donor 之外的宿主对象上——状态串族，而症状出现在模组里。"
+    ),
+    "valueOf-data-enum": (
+        "由记录文件按名字解析的枚举常量：`failure/UpstreamLedger#parse` 对 JSON 的 `outcome` 字段调 `Outcome.valueOf(...)`，"
+        "值来自 `--upstream-oracle` 指定的那份文件（`host/LoaderMain:774` 装载）。"
+        "产品判定只比 `RUNS`（其余一律按 FAILS 处置），在这里再直接引用一次常量名，就让「数据说什么」与「代码说什么」"
+        "成了两处判断，而它们必须永远一致。"
+    ),
+    "acceptance-matrix": (
+        "验收矩阵的登记表（正矩阵的族 / 反矩阵的条 / 无条件分母 / 可放行集视图），唯一读者是 `BoldWritingMatrixTest`。"
+        "产品按**码**判处置（`BoldShapes#of(String)` → CONFLICT / OUR_UNSUPPORTED_SHAPE / MOD_BROKEN），不按**族**分支："
+        "族是按语料构造的验收分组，产品里没有对应的可观测物；产品按族判断，同一处置就出现第二份判据。"
+    ),
+    "escalated-by-caller": (
+        "读取函数返回空、由紧邻调用方升级为带码失败：`preflight/host/ModProjectionTables#assemble` 把空的配套表汇进"
+        " `missingSet` 并以 `PROJECTION_SET_INCOMPLETE` 硬拒（目录声明了成套表时），没声明时按既定口径"
+        "「默认继续加载 + 台账留痕」走 `code=PROJECTION_SET_AMBIGUOUS` 那一行。"
+        "在读取函数里再抛一次会让同一条事实有两处产出，并混淆「缺一张表」与「同名两份」两种处置。"
+    ),
+    "shim-surface-field": (
+        "上游垫片的公开面字段：`org/apache/tools/ant/taskdefs/Copy#verbosity` 是上游 Ant `Copy` 的 protected 状态，"
+        "语义由 Ant 自己的执行器读。我们是垫片，只保证反射/子类看见同一份字段；仓内读它等于替 Ant 决定日志级别，"
+        "而垫片公开面按上游保留、不按语料引用面裁剪（AGENTS.md「垫片公开面按上游保留」）。"
+    ),
+}
+
+EXEMPTIONS = (
+    # ---- 生成字节码按符号名调用的能力状态入口（消费者是 ProgrammaticDonors 生成的 donor 类） ----
+    {"file": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java",
+     "member": "CapabilityMemberState#forBlockEntity", "class": "generated-bytecode"},
+    {"file": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java",
+     "member": "CapabilityMemberState#forEntity", "class": "generated-bytecode"},
+    {"file": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java",
+     "member": "CapabilityMemberState#forItemStack", "class": "generated-bytecode"},
+    # ---- 由上游对照记录的 outcome 字段按名字解析（数据路径，不是常量路径） ----
+    {"file": "src/main/java/dev/unimute/failure/UpstreamOracle.java",
+     "member": "Outcome#FAILS", "class": "valueOf-data-enum"},
+    # ---- 验收矩阵的登记表：读者是矩阵用例，产品按码而不按族 ----
+    {"file": "src/main/java/dev/unimute/failure/BoldShapes.java",
+     "member": "Family#SELECTOR_NON_OBFUSCATED", "class": "acceptance-matrix"},
+    {"file": "src/main/java/dev/unimute/failure/BoldShapes.java",
+     "member": "Family#UNIQUE_WITH_SHADOW", "class": "acceptance-matrix"},
+    {"file": "src/main/java/dev/unimute/failure/BoldShapes.java",
+     "member": "Family#DYNAMIC_MEMBER", "class": "acceptance-matrix"},
+    {"file": "src/main/java/dev/unimute/failure/BoldShapes.java",
+     "member": "Refusal#SAME_ID_ACROSS_ARTIFACTS", "class": "acceptance-matrix"},
+    {"file": "src/main/java/dev/unimute/failure/BoldShapes.java",
+     "member": "BoldShapes#familyCount", "class": "acceptance-matrix"},
+    {"file": "src/main/java/dev/unimute/failure/BoldShapes.java",
+     "member": "BoldShapes#refusalCount", "class": "acceptance-matrix"},
+    {"file": "src/main/java/dev/unimute/failure/BoldShapes.java",
+     "member": "BoldShapes#admissibleCodes", "class": "acceptance-matrix"},
+    # ---- 返回空由调用方升级成带码失败（读取函数自己不再抛） ----
+    {"file": "src/main/java/dev/unimute/preflight/host/ModProjectionTables.java",
+     "member": "dev.unimute.preflight.host.ModProjectionTables#companion", "class": "escalated-by-caller"},
+    # ---- 上游垫片的公开面字段（反射/子类消费，仓内读=越权） ----
+    {"file": "src/main/java/org/apache/tools/ant/taskdefs/Copy.java",
+     "member": "Copy#verbosity", "class": "shim-surface-field"},
+)
+
+
+def validate_exemptions() -> list:
+    """豁免表自检：每一类都要有够长的理由串，且每条都要落到一个精确符号上。"""
+    problems = []
+    for cfg in EXEMPTIONS:
+        reason = EXEMPTION_REASONS.get(cfg["class"], "").strip()
+        if len(reason) < 30:
+            problems.append(f"{cfg['class']} 缺理由串（每一类都必须说明「为什么产品路径上不该有直接调用」）：{cfg}")
+        if "*" in cfg["file"] or "*" in cfg["member"]:
+            problems.append(f"豁免只认精确符号，不许写通配：{cfg}")
+    return problems
+
+
+def apply_exemptions(findings):
+    """把逐条登记的豁免降到 LOW（不进 HIGH），返回 (命中, 未命中)。
+
+    「未命中」不是错误，而是**观测**：符号改名/删掉之后旧豁免会失去对象，那时必须让读的人
+    看见它，而不是让它继续在表里挡着下一次同名命中。一个符号只允许登记一次。
+    """
+    hit, missing = [], []
+    for cfg in EXEMPTIONS:
+        matched = [f for f in findings if f.file == cfg["file"] and f.member == cfg["member"]]
+        if not matched:
+            missing.append(cfg)
+            continue
+        for f in matched:
+            f.exemption_class = cfg["class"]
+            f.exemption_reason = EXEMPTION_REASONS[cfg["class"]]
+            f.severity = "LOW"
+            f.confidence = "HIGH"
+            hit.append(f)
+    return hit, missing
+
+
+def exemption_counts(hit, missing):
+    by_class = collections.Counter(x.exemption_class for x in hit)
+    return {
+        "version": EXEMPTION_VERSION,
+        "total": len(hit),
+        "classes": dict(by_class),
+        "stale": [f"{c['file']} · {c['member']}" for c in missing],
+        "line": (f"3c 逐条豁免 {len(hit)} 条 / {len(by_class)} 类"
+                 + (f"；过期未命中 {len(missing)} 条（EXEMPTION_STALE）" if missing else "")
+                 + "（均带理由串，不进 HIGH）"),
+    }
+
+
 def shim_api_counts(findings, units):
     """垫片一节的固定三数。每轮只报这一行：总条数看不出垫片是在长大还是在烂。"""
     shim = [x for x in findings if x.category == "shim-api"]
@@ -2429,6 +2558,26 @@ def render_markdown(report) -> str:
     else:
         out.append("本树没有任何垫片目录，六个前缀全是空豁免：`0 / 0 / 0` 说明的是"
                    "「本树没有垫片面」，不是「垫片没了」，所以这一行必须连根与 commit 一起报。\n")
+
+    exempted = [x for x in f if x["exemption_class"]]
+    api_ex = report["meta"]["exemptions"]
+    out.append("## 3c. 逐条豁免（带理由串，不进 HIGH）\n")
+    out.append(f"**{api_ex['line']}**\n")
+    out.append("这一栏与 3b 的垫片前缀不同：**不按前缀、不按类别整片忽略**，键是 `(文件, 成员)` 的精确符号，"
+               "每一条都必须带一句理由，说明「消费者在哪、为什么产品路径上不该有直接调用」。"
+               "写不出这句话的符号不属于这里——它是缺陷。\n")
+    if exempted:
+        out.append("| 符号 | 类别 | 位置 | 理由 |")
+        out.append("| --- | --- | --- | --- |")
+        for x in exempted:
+            reason = x["exemption_reason"].replace("|", "\\|")
+            out.append(f"| `{x['member']}` | {x['exemption_class']} | `{x['file']}:{x['line']}` | {reason} |")
+        out.append("")
+    if api_ex["stale"]:
+        out.append("### EXEMPTION_STALE（登记了但本树没有对应命中）\n")
+        for item in api_ex["stale"]:
+            out.append(f"- `{item}`")
+        out.append("")
 
     out.append("## 4. 逐条证据\n")
     for x in f:
@@ -2592,6 +2741,13 @@ def main(argv=None) -> int:
         skipped += s5
 
     apply_shim_prefix(findings)
+    exemption_problems = validate_exemptions()
+    if exemption_problems:
+        print(f"FAIL: 豁免表配置错误 {len(exemption_problems)} 处（豁免必须逐条带理由）：", file=sys.stderr)
+        for item in exemption_problems:
+            print(f"  {item}", file=sys.stderr)
+        return 5
+    exempted, exemption_stale = apply_exemptions(findings)
     sev_rank = {"HIGH": 0, "MED": 1, "LOW": 2}
     cat_rank = {"unconsumed": 0, "write-only-field": 1, "test-only": 2, "internal-only": 3,
                 "placeholder-throw": 4, "stub-empty-collection": 5, "stub-return": 6,
@@ -2626,6 +2782,7 @@ def main(argv=None) -> int:
             "shim_prefixes": list(SHIM_PREFIXES),
             "shim_prefix_files": {p: sum(1 for u in units if u.rel.startswith(p)) for p in SHIM_PREFIXES},
             "shim_api": shim_api,
+            "exemptions": exemption_counts(exempted, exemption_stale),
         },
         "findings": [dataclasses.asdict(x) for x in findings],
         "skipped": dict(skipped),
@@ -2687,6 +2844,7 @@ def main(argv=None) -> int:
         print(f"OK: {len(findings)} findings — HIGH {counts['HIGH']} / MED {counts['MED']} / "
               f"LOW {counts['LOW']}")
         print(report["meta"]["shim_api"]["line"])
+        print(report["meta"]["exemptions"]["line"])
         for k, v in cats.most_common():
             print(f"  {v:5d}  {k}")
         for k, v in sorted(skipped.items(), key=lambda kv: -kv[1]):

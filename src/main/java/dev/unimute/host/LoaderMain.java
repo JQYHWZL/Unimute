@@ -802,6 +802,15 @@ public final class LoaderMain {
                         ? " source=absent（目标空间就是宿主自己的 " + targetNamespace + "：目标类名不做命名空间归位）"
                         : " source=host-index target-namespace=" + targetNamespace));
         LoaderPipeline.Verdict verdict = pipeline.load(modJars, index);
+        // 本次构建里**缺席的来源格式**：玩家有权知道「这一版加载器不带哪种格式」——
+        // 否则那一族制品会被读成「模组坏了」。0 也印一行，把「不带格式」与「这条接线没生效」分开。
+        List<String> formatAbsent = pipeline.formatAbsentNotes();
+        out.println("formats absent=" + formatAbsent.size()
+                + " registered=" + pipeline.formatCount()
+                + (formatAbsent.isEmpty() ? "（本次构建三种格式的适配器都在）" : ""));
+        for (String note : formatAbsent) {
+            out.println("format-absent " + note);
+        }
         // 依赖求值的视野：每条依赖落在哪一档、素材覆盖到第几档。判决行只说「谁缺依赖」，
         // 这一行说「我们是带着第几档的视野说这句话的」——两者缺一个，读者分不出误杀与真缺口。
         for (String note : pipeline.dependencyNotes()) {
@@ -2864,6 +2873,9 @@ public final class LoaderMain {
      * <p>0 条要自己说 0：一行都不印的话，读的人无法区分「没有拒绝」与「这一栏没接上」。
      */
     private static void printTallyByCode(RefusalTally tally, PrintStream out) {
+        // MOD_DEFECT 那一栏按证据种类分开印：上游同一失败 vs 身份表矛盾（2026-12-20 裁定）。
+        // 与按码聚合同一处出口、同一份记录，0 也印——「这条接线没生效」与「一条都没命中」必须分得开。
+        out.println(tally.evidenceLine());
         Map<String, Integer> byCode = tally.byCode();
         if (byCode.isEmpty()) {
             out.println("tally-by-code none: 0 条拒绝记录，桶与码都没东西可聚合");

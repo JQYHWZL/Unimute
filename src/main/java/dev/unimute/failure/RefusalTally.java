@@ -220,6 +220,40 @@ public final class RefusalTally {
         return countByCode;
     }
 
+    /**
+     * {@link Bucket#MOD_DEFECT} 桶里的记录按<b>证据种类</b>分开计数（2026-12-20 主导者裁定）。
+     *
+     * <p>为什么必须分开：上游同一制品也跑不通，是「模组的问题」；制品声明与我们自己的身份表直接矛盾，
+     * 是「它要的版本我们根本不是」。两者对玩家的动作完全不同（改模组 vs 换版本），
+     * 合成一个「模组缺陷数」就没人能据此做决定。
+     *
+     * <p>判据只有 {@link UpstreamGate#evidenceKindOf}，这里不重写一份；桶外记录不入表
+     * （{@link UpstreamGate.EvidenceKind#NOT_A_MOD_DEFECT} 不属于这一栏）。
+     */
+    public Map<UpstreamGate.EvidenceKind, Integer> evidenceKinds() {
+        Map<UpstreamGate.EvidenceKind, Integer> counts = new EnumMap<>(UpstreamGate.EvidenceKind.class);
+        for (LoadRefusal refusal : in(Bucket.MOD_DEFECT)) {
+            UpstreamGate.EvidenceKind kind = UpstreamGate.evidenceKindOf(refusal);
+            if (kind != UpstreamGate.EvidenceKind.NOT_A_MOD_DEFECT) {
+                counts.merge(kind, 1, Integer::sum);
+            }
+        }
+        return Collections.unmodifiableMap(counts);
+    }
+
+    /** 证据分档的一行：{@code evidence identity-table=0 upstream-oracle=0 absent=0}（0 也要印）。 */
+    public String evidenceLine() {
+        Map<UpstreamGate.EvidenceKind, Integer> counts = evidenceKinds();
+        StringBuilder line = new StringBuilder("evidence");
+        for (UpstreamGate.EvidenceKind kind : List.of(
+                UpstreamGate.EvidenceKind.IDENTITY_TABLE,
+                UpstreamGate.EvidenceKind.UPSTREAM_ORACLE,
+                UpstreamGate.EvidenceKind.ABSENT)) {
+            line.append(' ').append(kind.label()).append('=').append(counts.getOrDefault(kind, 0));
+        }
+        return line.toString();
+    }
+
     /** 该桶里的拒绝记录，保持输入顺序（调用方的拒绝记录本身已定序）。 */
     public List<LoadRefusal> in(Bucket bucket) {
         if (bucket == null) {

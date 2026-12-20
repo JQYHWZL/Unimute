@@ -118,9 +118,11 @@ public final class UpstreamGate {
                     + " 在上游那一侧没有运行记录，按规则改记加载器缺陷");
         }
         UpstreamOracle oracle = found.get();
-        List<String> missing = oracle.missingProvenance();
-        if (!missing.isEmpty()) {
-            return downgrade(refusal, "上游对照缺 provenance（" + CONTROL_ABSENT + "）：记录缺少 " + missing
+        // 判据读布尔形态（`UpstreamOracle#provenanceComplete()`），缺失项只用来写给读的人看：
+        // 同一件事不许在这里再写一遍 `!missing.isEmpty()`——两份判据迟早有一份先改。
+        if (!oracle.provenanceComplete()) {
+            return downgrade(refusal, "上游对照缺 provenance（" + CONTROL_ABSENT + "）：记录缺少 "
+                    + oracle.missingProvenance()
                     + "，缺 provenance 的记录不参与判决，按规则改记加载器缺陷");
         }
         if (oracle.outcome() == UpstreamOracle.Outcome.RUNS) {

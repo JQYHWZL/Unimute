@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -42,7 +43,11 @@ class WrittenCallFamilyAtDefineTest {
 
     @Test
     void theSameSelfCallWithInterfaceMethodrefPasses() {
-        WrittenBytecodeVerification.requireValid("bench.FamilyInterface", selfCallingInterface(true));
+        // 「没抛」本身就是判据，但必须**显式断言**它：只调一次的话，这条用例在没接线、被跳过、
+        // 或判据把两边都放行时同样绿——而它是上面那条拒绝用例的唯一对照。
+        assertDoesNotThrow(
+                () -> WrittenBytecodeVerification.requireValid("bench.FamilyInterface", selfCallingInterface(true)),
+                "接口成员用 InterfaceMethodref 引用是合法形态（唯一变量），不许拒绝");
     }
 
     /**

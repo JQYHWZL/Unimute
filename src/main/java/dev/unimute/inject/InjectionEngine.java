@@ -339,11 +339,6 @@ public final class InjectionEngine {
             this(className, bytes, 0, false, Ordering.unknown());
         }
 
-        /** 带上游全序键（priority + 配置登记序）的入口：装配层从 IR 读出来交给引擎。 */
-        public MixinSource withOrdering(Ordering value) {
-            return new MixinSource(className, bytes, defaultRequire, boundDeclared, value);
-        }
-
         /** 显式给出的下界；没给出就是空——调用方必须自己决定「缺失」怎么办，不许当 0 用。 */
         public java.util.OptionalInt declaredDefaultRequire() {
             return boundDeclared ? java.util.OptionalInt.of(defaultRequire) : java.util.OptionalInt.empty();
@@ -2975,17 +2970,18 @@ public final class InjectionEngine {
     private static Outcome crossModRefusal(CrossModPatch.Report report, List<LedgerEntry> parsed,
             List<String> evidenceLines) {
         List<LedgerEntry> rows = new ArrayList<>(parsed);
+        java.util.Map<String, String> witnessByLanding = new java.util.LinkedHashMap<>();
         for (CrossModPatch.Collision collision : report.collisions()) {
-            String witness = collision.witness();
-            for (CrossModPatch.Claim claim : report.claims()) {
-                if (!claim.landing().key().equals(collision.landing().key())) {
-                    continue;
-                }
-                rows.add(new LedgerEntry(claim.mixinClass(), claim.annotation(), claim.kind(),
-                        claim.landing().dottedHost(), claim.landing().member() + claim.landing().descriptor(),
-                        "", "", Status.REFUSED, dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION, "",
-                        tagged(dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION, witness)));
-            }
+            witnessByLanding.put(collision.landing().key(), collision.witness());
+        }
+        // 「哪些声称被拒」的判据只有 Report#refusedClaims 一处：这里再按 collision 扫一遍 claims
+        // 就是同一事实的第二份实现，而两份迟早会有一份先改（改完后台账与拒绝事实对不上）。
+        for (CrossModPatch.Claim claim : report.refusedClaims()) {
+            String witness = witnessByLanding.getOrDefault(claim.landing().key(), "");
+            rows.add(new LedgerEntry(claim.mixinClass(), claim.annotation(), claim.kind(),
+                    claim.landing().dottedHost(), claim.landing().member() + claim.landing().descriptor(),
+                    "", "", Status.REFUSED, dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION, "",
+                    tagged(dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION, witness)));
         }
         rows.sort(Comparator.comparing(LedgerEntry::mixinClass)
                 .thenComparing(LedgerEntry::targetClass)

@@ -301,6 +301,11 @@ public final class AdapterRegistry {
         return List.copyOf(lines);
     }
 
+    /** 本次登记的格式数（含缺席的）：与 {@link #absenceNotes()} 一起印，才分得清「三种都在」与「没接上」。 */
+    public int formatCount() {
+        return presences.size();
+    }
+
     /** 某个格式已登记的适配器（可用时），供需要直连适配器自身能力的调用方使用。 */
     public Optional<ModFormatAdapter> adapter(LoaderClaims.Format format) {
         return presence(format) instanceof Presence.Active active

@@ -54,8 +54,11 @@ class NamedSelectorAttributionTest {
         assertTrue(result.resolved(), "yarn 表命中算已解析");
         assertTrue(result.line().contains("kind=NAMED table=yarn"), "台账行必须能一眼看出走的是 yarn：" + result.line());
         assertTrue(yarn.provenance().memberRows() >= 2, "表里成员行数要能自证：" + yarn.provenance().line());
-        assertTrue(yarn.exportRows().stream().anyMatch(row -> row.startsWith("M\t")),
-                "对照表必须可导出（成员级行）");
+        // 导出格式就是产品读的那一种：四列、成员级（namedOwner/namedMember/descriptor/intermediaryMember）。
+        // 断言两头都点名，格式或映射任何一头漂了都会红。
+        assertTrue(yarn.exportRows().stream().anyMatch(row -> row.startsWith(YARN_UPGRADE_DATA + "\t")
+                        && row.endsWith("\tfield_12955")),
+                "对照表必须可导出（成员级四列，与 YarnMemberAliasTableMain 同一份）：" + yarn.exportRows());
     }
 
     @Test

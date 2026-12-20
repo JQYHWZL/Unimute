@@ -1,5 +1,6 @@
 package dev.unimute.preflight.host;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -137,7 +138,12 @@ class HostIndexMemberCoverageTest {
                 directory.resolve("added.jar"),
                 ALPHA + ".class",
                 classBytes(ALPHA, List.of("a()V", "b(I)V", "overlayAdded()V"), List.of("c:I")));
-        HostIndexJarBuilder.verifyCoverage(source, added, naming);
+        // 夹具自证在前：产物必须**真的**比源多一条，否则「通过」证明不了任何事——
+        // 一份没有增补的产物在相等判据下同样绿，而这条用例的全部意义就是排除相等判据。
+        assertEquals(sourceMemberCount(source) + 1, sourceMemberCount(added),
+                "夹具应当是「多一条成员」那一形态（overlay 增补），实际成员数对不上");
+        assertDoesNotThrow(() -> HostIndexJarBuilder.verifyCoverage(source, added, naming),
+                "overlay 往源类上增补成员是合法形态：判据是「产物 ⊇ 源」，不是相等");
     }
 
     /** 真实形态的样本：一个类带两个方法与一个字段，另一个类带一个方法。 */
