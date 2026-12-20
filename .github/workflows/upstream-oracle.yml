@@ -19,10 +19,6 @@ name: upstream-oracle
 # （`ORACLE_GL_UNAVAILABLE`），不静默降级成「跳过」。
 
 on:
-  # 临时：workflow_dispatch 只有在**默认分支**上有这个文件之后才能派发（GitHub 的规矩），
-  # 所以合并前先靠这条只盯本分支的 push 触发跑预验收；合并时它会连同这一整段一起删掉。
-  push:
-    branches: ['feat/upstream-oracle-ci']
   workflow_dispatch:
     inputs:
       manifest:
@@ -361,13 +357,15 @@ jobs:
           mkdir -p staging/compare
           gh run download "$COMPARE" -R "$REPO" -n upstream-oracle-summary -D staging/compare \
             || echo "ORACLE_COMPARE_SKIP run=$COMPARE（取不到对照 run 的 summary，对比栏留空；不拿别的 run 顶）"
-          ls -la staging/compare || true
+          # 制品里是 `oracle/summary.json`（按上传时的相对路径展开），不是平铺在根目录：
+          # 上一版按 `staging/compare/summary.json` 找，找不到就静默退化成「无对比栏」。
+          ls -la staging/compare staging/compare/oracle 2>/dev/null || true
 
       - name: Summarize
         run: |
           set -euo pipefail
           compare=()
-          [ -f staging/compare/summary.json ] && compare=(--compare staging/compare/summary.json)
+          [ -f staging/compare/oracle/summary.json ] && compare=(--compare staging/compare/oracle/summary.json)
           env_args=()
           [ -f oracle/env/env.json ] && env_args=(--env-json oracle/env/env.json)
           head_sha=$(git rev-parse HEAD)
