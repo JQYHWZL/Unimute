@@ -116,3 +116,20 @@ SANDBOX_VERDICT verdict=RAN_HANDOVER judgement=goal elapsed=74s stop=goal crash_
 2. **逐件 ≠ 逐行**：`partial-report-artifacts`（件数）与 `gap-detail-lines`（行数）是两个分母；`EVENT_UNMAPPED 542` 是**行**，`fabric-api` 的 `partial-report-artifacts=44` 是**件**。
 3. **哪些栏是 `N/A`／`-`**：计划面判 `REFUSED_MOD_*` 的件在装载面没有缺口读数，落地面两列记 `-`；本发 `absent-jars=0`（45 份报表全带 `clientDeclarations`）；沙箱发 `artifacts:[]`，落地面记「无行」。
 4. **跨表只同 `digest` + 同 dist `sha256` 才算趋势**：本发 `dist=a8b091…`；上一份是 `00ca57a8` / `dist=340fd29…`，**不同 dist 只作形态对照、不许相减**。
+
+## 历史（本页是这三份读数里唯一留在仓里的一份）
+
+2026-12-20（UNIM-285）：同族的三份逐提交读数只留本页，其余移出源码树。移走的不是"没结论"，
+是**同一结论的旧读数**——留着它们会让读者把三份不同 dist 的数字当成一个趋势。
+
+| 旧读数 | run | head | dist | 去向 |
+| --- | --- | --- | --- | --- |
+| `two-face-reading-00ca57a8.md` / `.tsv` / `-per-artifact.tsv` | `49401038955` | `00ca57a8…` | `340fd292…` | 存档 `handoffs-archive/handoffs/`（sha256 `b1a335d8…` / `f760a94b…` / **已删**） |
+| `two-face-reading-51d154cb.md` / `.tsv` / `-per-artifact.tsv` | `49350873969` | `51d154cb…` | `ced9129a…` | 存档 `handoffs-archive/handoffs/`（sha256 `c3d25bc2…` / `c97bccde…` / `1ee66457…`） |
+
+**删掉的那一份**：`two-face-reading-00ca57a8-per-artifact.tsv`，sha256
+`e6ca0f061b42c5e492d693cdfe637dc7a54639f1` 是 blob，文件 sha256 与
+`two-face-reading-e4fe5c49-per-artifact.tsv` **逐字节相同**（`git ls-tree` 同 blob）。两份读数落在
+逐件表上完全一致、只在汇总层不同，因此只留较新的一份，证据未丢。
+
+三份的结论口径都一样，可以引用本页第 1–4 句「读表须知」；**跨 dist 不许相减**这条对三份同时成立。
