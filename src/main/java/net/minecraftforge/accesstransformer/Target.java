@@ -25,11 +25,22 @@ import org.objectweb.asm.Type;
  * 解析不了的写法**抛 {@link IllegalArgumentException} 并带上原文**，不猜一个缺省形态——
  * 猜错会让一条 AT 静默作用到别的成员上。
  *
+ * <h2>形态（2026-12-21 按上游 access 列对齐）</h2>
+ *
+ * <p>上游 {@code Target} 是**抽象类**：{@code targetName()} 与 {@code apply(...)} 的 access 都是 1025
+ * （{@code PUBLIC|ABSTRACT}），由 {@code ClassTarget}/{@code FieldTarget}/{@code MethodTarget} 三个子类各自作答；
+ * {@code getClassName()}/{@code getType()}/{@code getASMType()}/{@code equals}/{@code hashCode}/{@code toString()}
+ * 在基类上是具体方法。我们此前把整个类写成一个具体类（三态靠一个字段分开），于是 {@code targetName()} 是
+ * 普通实例方法——模组按上游形制链接它不会出错，但形态与上游不一致，这道闸判红。
+ *
+ * <p>现在照上游：{@code Target} 抽象，{@code targetName()} 抽象，具体实现由 {@link Parsed} 提供；
+ * 构造走 {@link #parse(String)}——上游的三条形态由三个子类分答，本仓一条解析、一个子类答三态。
+ *
  * <p><b>没实现</b>：{@code apply(...)}（把访问位真正写到 ASM 节点上、并与已有位合并）。它要
  * {@code Modifier}/{@code FinalState} 的合并语义与一个 ASM 节点，本仓的 AT 落地在
  * {@code dev.unimute.host.AccessTransformers}；这里不声明一个「什么都没改却返回成功」的方法。
  */
-public class Target {
+public abstract class Target {
 
     private final String className;
 
@@ -69,13 +80,22 @@ public class Target {
         }
     }
 
+    /**
+     * 解析一条 AT 目标（本仓的构造入口）。
+     *
+     * <p>上游这一步由 {@code TargetParser} 调三个子类的构造器完成；本仓只有一个具体子类
+     * （{@link Parsed}），所以这里是一行工厂。**不声明**一个假的「解析失败也给个类级目标」的兜底。
+     */
+    public static Target parse(String data) {
+        return new Parsed(data);
+    }
+
     public String getClassName() {
         return className;
     }
 
-    public String targetName() {
-        return targetName;
-    }
+    /** 上游：成员名（类级目标时为空串）。上游是抽象方法，由子类作答。 */
+    public abstract String targetName();
 
     public String getDescriptor() {
         return descriptor;
@@ -110,5 +130,26 @@ public class Target {
             case FIELD -> className + "/" + targetName;
             case METHOD -> className + "/" + targetName + descriptor;
         };
+    }
+
+    /** 本仓的具体目标：解析结果就在基类字段里，{@code targetName()} 把它答出来（上游由三个子类各答一格）。 */
+    private static final class Parsed extends Target {
+
+        Parsed(String data) {
+            super(data);
+        }
+
+        @Override
+        public String targetName() {
+            return nameOf(this);
+        }
+    }
+
+    /**
+     * 私有成员在同一个 nest 内可见，但不随继承传下去，所以子类经这个静态访问器读解析结果。
+     * 它是私有方法：既不上公开面，也不给模组链接。
+     */
+    private static String nameOf(Target target) {
+        return target.targetName;
     }
 }
