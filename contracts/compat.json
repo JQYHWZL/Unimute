@@ -5,7 +5,7 @@
     "id" : "loader",
     "version" : "0.1.0-beta1",
     "sources" : [ "build.gradle" ],
-    "sha256" : "186eed08d3d2f978f782dbe27066994fa1f711118a6e6a66a34158c0818f8712"
+    "sha256" : "5fb977d3f25560e871c48dc41339e9f43f014101d79da5f2168904c3e5a56786"
   }, {
     "id" : "umir",
     "version" : "1.0.0",
