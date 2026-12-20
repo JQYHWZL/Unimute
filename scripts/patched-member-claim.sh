@@ -44,8 +44,31 @@ case "$(uname -s 2>/dev/null || echo unknown)" in
   *) SEP=':' ;;
 esac
 
-java -Dstdout.encoding=UTF-8 -cp "$CLASSES${DEPS:+$SEP$DEPS}" \
-  dev.unimute.host.patch.PatchedMemberClaimLedger     ${SURFACE:+--surface "$SURFACE"} ${LEDGER:+--ledger "$LEDGER"} --out "$OUT"
+# `java` 是原生进程，`/c/...` 会被读成相对路径：classpath 与三个入参都先换成原生形态。
+# 一份 classpath 是多条路径用 `$SEP` 连起来的，逐条换再拼回去（整串交给 cygpath 会得到一个不存在的目录）。
+native() {
+  local rest=$1 out="" element
+  while [ -n "$rest" ]; do
+    case "$rest" in
+      *"$SEP"*) element=${rest%%"$SEP"*}; rest=${rest#*"$SEP"} ;;
+      *) element=$rest; rest="" ;;
+    esac
+    case "$element" in
+      /*) if command -v cygpath >/dev/null 2>&1; then element=$(cygpath -w "$element"); fi ;;
+    esac
+    out="$out${out:+$SEP}$element"
+  done
+  printf '%s' "$out"
+}
+CP_NATIVE=$(native "$CLASSES${DEPS:+$SEP$DEPS}")
+OUT_NATIVE=$(native "$OUT")
+CLAIM_ARGS=()
+[ -n "${SURFACE:-}" ] && CLAIM_ARGS+=(--surface "$(native "$SURFACE")")
+[ -n "${LEDGER:-}" ] && CLAIM_ARGS+=(--ledger "$(native "$LEDGER")")
+CLAIM_ARGS+=(--out "$OUT_NATIVE")
+
+java -Dstdout.encoding=UTF-8 -cp "$CP_NATIVE" \
+  dev.unimute.host.patch.PatchedMemberClaimLedger "${CLAIM_ARGS[@]}"
 status=$?
 if [ $status -ne 0 ]; then
   echo "AT_PATCHED_CLAIM_FAILED kind=producer-refused exit=$status" >&2

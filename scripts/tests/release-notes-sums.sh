@@ -257,11 +257,15 @@ case_g() {
     g="$WORK/g"
     mkdir -p "$g/stage" "$g/in"
     printf 'time=%s\n' "$jar_date" >"$g/stage/unimute-build.properties"
-    if ! ( cd "$g/stage" && jar --create --date="$jar_date" --file "$g/in/unimute-loader.jar" unimute-build.properties ) >/dev/null 2>&1; then
+    # `jar` 是原生进程：`--file /tmp/…` 会被读成相对路径、直接报「没有这个文件或目录」，
+    # 于是这一格报「造不出假 loader jar」——那不是 jar 坏了，是这个入参没换形态。
+    in_native=$g/in
+    if command -v cygpath >/dev/null 2>&1; then in_native=$(cygpath -w "$g/in"); fi
+    if ! ( cd "$g/stage" && jar --create --date="$jar_date" --file "$in_native/unimute-loader.jar" unimute-build.properties ) >/dev/null 2>&1; then
         fail "G 造不出假 loader jar（jar --create 失败）"
         return 0
     fi
-    if ! ( cd "$g/stage" && jar --create --date="$jar_date" --file "$g/in/unimute-libs-0.0.0-fixture.zip" unimute-build.properties ) >/dev/null 2>&1; then
+    if ! ( cd "$g/stage" && jar --create --date="$jar_date" --file "$in_native/unimute-libs-0.0.0-fixture.zip" unimute-build.properties ) >/dev/null 2>&1; then
         fail "G 造不出假 libs zip"
         return 0
     fi

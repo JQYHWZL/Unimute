@@ -57,10 +57,36 @@ esac
 mkdir -p "$OUT"
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 
-java -Dstdout.encoding=UTF-8 -cp "$CLASSES${DEPS:+$SEP$DEPS}" \
+# `java` 是原生进程：`/c/...` 会被读成相对路径（`-cp` 上是 ClassNotFoundException，入参上是「文件不存在」）。
+# 下面这次调用把 classpath 与五个入参全交给它，所以逐个换；`cygpath` 不在的主机（CI 的 Linux）原样用。
+# 一份 classpath 是「多条路径用平台分隔符连起来」，所以逐条换再拼回去：整串交给 cygpath 会被当成
+# 一个路径，换来的是不存在的目录，而那种错在 java 那边只表现为「类找不到」。
+native() {
+  local rest=$1 out="" element
+  while [ -n "$rest" ]; do
+    case "$rest" in
+      *"$SEP"*) element=${rest%%"$SEP"*}; rest=${rest#*"$SEP"} ;;
+      *) element=$rest; rest="" ;;
+    esac
+    case "$element" in
+      /*) if command -v cygpath >/dev/null 2>&1; then element=$(cygpath -w "$element"); fi ;;
+    esac
+    out="$out${out:+$SEP}$element"
+  done
+  printf '%s' "$out"
+}
+CP_NATIVE=$(native "$CLASSES${DEPS:+$SEP$DEPS}")
+VANILLA_NATIVE=$(native "$VANILLA")
+PATCHED_NATIVE=$(native "$PATCHED")
+CFG_NATIVE=$(native "$CFG")
+TABLE_NATIVE=$(native "$TABLE")
+OUT_NATIVE=$(native "$OUT")
+
+java -Dstdout.encoding=UTF-8 -cp "$CP_NATIVE" \
   dev.unimute.preflight.host.AccessTransformerSurfaceMain \
-  --version "$VERSION" --client "$VANILLA" --patched "$PATCHED" --at "$CFG" --table "$TABLE" \
-  --out "$OUT" > "$OUT/surface.log" 2>&1
+  --version "$VERSION" --client "$VANILLA_NATIVE" --patched "$PATCHED_NATIVE" \
+  --at "$CFG_NATIVE" --table "$TABLE_NATIVE" \
+  --out "$OUT_NATIVE" > "$OUT/surface.log" 2>&1
 status=$?
 if [ $status -ne 0 ]; then
   echo "AT_PATCHED_LEDGER_FAILED kind=surface-refused exit=$status" >&2

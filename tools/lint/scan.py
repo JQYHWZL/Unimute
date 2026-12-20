@@ -2315,6 +2315,409 @@ def heredoc_start(code: str, suffix: str) -> Optional[Tuple[str, bool]]:
     return match.group(1), verb in SHELL_HEREDOC_VERBS
 
 
+# --------------------------------------------------------------------------------------
+# Native processes: a path handed to one has to be in the form Windows itself reads
+# --------------------------------------------------------------------------------------
+
+# These are native Windows processes -- the MSYS runtime in front of Git Bash is not in their
+# process, so `/c/Users/...` reaches the Win32 API as the *relative* path `\c\Users\...`. Measured
+# on this device (Git Bash, JDK 21), 2026-12-21:
+#
+#   $ jar --list --file /c/Users/Administrator/.capy/work/bo214.jar
+#   java.nio.file.NoSuchFileException: \c\Users\Administrator\.capy\work\bo214.jar
+#   $ jar --list --file 'C:/Users/Administrator/.capy/work/bo214.jar'   # lists entries, exit 0
+#
+# The same shape inside scripts/loader-dist.sh: `jar --create --file /c/.../x.jar` reports success
+# while the jar lands in `C:\c\Users\...\build\loader-dist\`, so the very next step's readback says
+# "file not found" and the failure reads as a broken `unzip`; `java -cp /c/...` answers
+# ClassNotFoundException for a class that was just compiled; `jar -C /c/...` throws
+# FileNotFoundException: \c\Users\...
+NATIVE_PATH_TOOLS = frozenset({"jar", "java", "javap", "powershell", "cmd"})
+
+# Which word of a tool's command line names a filesystem path. Everything else is an option, a
+# value that is not a path (`--mc-version 1.20.1`), a jar entry name (relative to its `-C`
+# directory), or a class name -- judging those as paths would demand a `cygpath` call that breaks
+# them: `cygpath -w META-INF/x.json` resolves against the working directory, not the `-C` stage.
+PATH_VALUE_OPTIONS = {
+    "jar": frozenset({"--file", "-f", "--manifest", "-m", "-C"}),
+    "java": frozenset({"-cp", "-classpath", "--class-path", "-jar", "-p", "--module-path"}),
+    "javap": frozenset({"-cp", "-classpath", "--class-path", "--classpath"}),
+    "powershell": frozenset({"-file"}),
+    "cmd": frozenset(),
+}
+
+# `jar`'s single-dash archive form: `jar -tf <archive>`, `jar -tvf <archive>`, `jar -cf <archive>`.
+ARCHIVE_FLAG = re.compile(r"^-[a-zA-Z]*f[a-zA-Z]*$")
+
+# Commands whose output is an MSYS-form path in Git Bash. This is what makes `$REPO` below visible:
+# `REPO=$(cd "$(dirname "$0")/.." && pwd)` answers `/c/Users/...`, so every path built from it is
+# MSYS-form until something converts it.
+MSYS_PRODUCER_COMMANDS = frozenset(
+    {"pwd", "mktemp", "ls", "dirname", "readlink", "realpath", "find"}
+)
+
+# A variable the author has already declared native: `x_native=$(cygpath -w "$X")`, and its
+# `else x_native=$X` twin for hosts without cygpath. The name is an annotation, and the annotation
+# is checked at the assignment: without a `cygpath -w`/`-m` anywhere in the file, the name alone
+# does not establish anything, because the same word would then be a claim about code that never
+# converted it.
+NATIVE_NAME = re.compile(r"_(native|win|windows|winpath)s?$")
+NATIVE_FORM = re.compile(r"^[A-Za-z]:[/\\]")
+
+ASSIGN_WORD = re.compile(
+    r"^(?:(?:export|local|readonly|declare)\s+)?([A-Za-z_][A-Za-z0-9_]*)(\+?)=(.*)$", re.S
+)
+FUNCTION_HEADER = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*\(\)\s*\{")
+COMMAND_SUBSTITUTION = re.compile(r"\$\(([^()]*)")
+VARIABLE_REFERENCE = re.compile(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)")
+SHELL_PREFIX_WORDS = frozenset({"sudo", "env", "command", "time", "exec", "nohup"})
+SHELL_KEYWORDS = frozenset(
+    {"if", "then", "else", "elif", "fi", "do", "done", "while", "until", "!", "{", "}"}
+)
+PATH_LOOKING = re.compile(r"\.(jar|zip|tiny|json|properties|tsv|txt|log|cfg|toml|dat|gz)$")
+
+
+def in_scripts_scope(path: str) -> bool:
+    """True for `scripts/**` (the population the family bit in) and for inline self-test fixtures.
+
+    `tools/**` is deliberately out: the object under that root is the scanner itself, and a rule
+    about repository scripts that fires on the tool that reads them is noise nobody can act on.
+    """
+    normalized = path.replace("\\", "/")
+    if normalized.startswith("<self-test"):
+        return True
+    return "scripts" in normalized.split("/")[:-1]
+
+
+def converting_functions(text: str) -> Set[str]:
+    """Shell functions in this file whose body runs `cygpath -w`/`-m` -- i.e. converters.
+
+    `dist-release.sh` wraps the conversion in `jar_path() { ... cygpath -m ... }`; a rule that only
+    knew about a literal `cygpath` in the same word would report every `$(jar_path ...)` site as
+    unconverted and send the reader to convert an already-converted path. The function is looked up
+    by its body rather than by its name so a rename cannot turn the rule into a false positive.
+    """
+    names: Set[str] = set()
+    lines = text.split("\n")
+    for index, line in enumerate(lines):
+        header = FUNCTION_HEADER.match(line)
+        if header is None:
+            continue
+        body: List[str] = []
+        for follow in lines[index + 1:]:
+            if follow.strip() == "}":
+                break
+            body.append(follow)
+        joined = "\n".join(body)
+        if "cygpath -w" in joined or "cygpath -m" in joined:
+            names.add(header.group(1))
+    return names
+
+
+def shell_words(code: str) -> Iterator[Tuple[str, int, str]]:
+    """Yield (word, start column-1, kind) with kind in {'word', 'sep', 'redirect'}.
+
+    `command_words` above answers a different question ("which words does the shell resolve as a
+    command name"), and a rule about *arguments* needs the whole command line. Quotes are kept in
+    the text so a later step can tell `"$X"` from `$X`; separators and redirection operators are
+    yielded as their own tokens because both end the argument list, and a redirect target is opened
+    by the shell (which does understand `/c/...`), not by the native process.
+    """
+    index = 0
+    length = len(code)
+    while index < length:
+        char = code[index]
+        if char in " \t":
+            index += 1
+            continue
+        if code.startswith("&&", index) or code.startswith("||", index):
+            yield code[index:index + 2], index, "sep"
+            index += 2
+            continue
+        if char in "|;&()":
+            yield char, index, "sep"
+            index += 1
+            continue
+        if char in "<>":
+            end = index
+            while end < length and code[end] in "<>&0123456789":
+                end += 1
+            yield code[index:end], index, "redirect"
+            index = end
+            continue
+        start = index
+        quote = ""
+        while index < length:
+            char = code[index]
+            if quote:
+                if char == "\\" and quote == '"':
+                    index += 2
+                    continue
+                if char == quote:
+                    quote = ""
+                index += 1
+                continue
+            if char in ("'", '"'):
+                quote = char
+                index += 1
+                continue
+            if code.startswith("$(", index) or code.startswith("${", index):
+                opening, closing = ("(", ")") if code[index + 1] == "(" else ("{", "}")
+                depth = 0
+                while index < length:
+                    if code.startswith("$" + opening, index):
+                        depth += 1
+                        index += 2
+                        continue
+                    if code[index] == closing:
+                        depth -= 1
+                        index += 1
+                        if depth == 0:
+                            break
+                        continue
+                    index += 1
+                continue
+            if char in " \t":
+                break
+            if code.startswith("&&", index) or code.startswith("||", index):
+                break
+            if char in "|;&)<>":
+                break
+            index += 1
+        if index > start:
+            yield code[start:index], start, "word"
+
+
+def unquoted(word: str) -> str:
+    return word.replace('"', "").replace("'", "")
+
+
+def word_state(word: str, states: "Dict[str, str]", converters: Set[str]) -> str:
+    """How this word's value is formed: 'native', 'msys', 'unknown' or 'relative'.
+
+    'native' is the only state that may be handed to a native process as a path. 'relative' means
+    no path shape at all (a flag value like `1.20.1`, a class name); it is never reported.
+    """
+    bare = unquoted(word)
+    if "cygpath -w" in bare or "cygpath -m" in bare:
+        return "native"
+    if NATIVE_FORM.match(bare) or bare.startswith("//"):
+        return "native"
+    if bare.startswith("/"):
+        return "msys"
+    if "$(" in bare:
+        for command in COMMAND_SUBSTITUTION.findall(bare):
+            head = command.split()
+            if not head:
+                continue
+            if head[0] == "cygpath":
+                return "native" if ("-w" in head or "-m" in head) else "msys"
+            if head[0] in converters:
+                return "native"
+            if head[0] in MSYS_PRODUCER_COMMANDS:
+                return "msys"
+        return "unknown"
+    references = VARIABLE_REFERENCE.findall(bare)
+    if references:
+        known = {states.get(reference, "unknown") for reference in references}
+        # 两个方向都要认：一个分支给出原生形态、另一个分支原样传（`cygpath` 不在的主机上那样是
+        # 对的），这个变量就是「作者已经处理过形态」的，报它等于要求把已经对的代码再折一次。
+        if "native" in known:
+            return "native"
+        if "msys" in known:
+            return "msys"
+        return "unknown"
+    return "relative"
+
+
+def record_assignments(
+    tokens: Sequence[Tuple[str, int, str]], states: "Dict[str, str]", converters: Set[str]
+) -> None:
+    for word, _start, kind in tokens:
+        if kind != "word":
+            continue
+        match = ASSIGN_WORD.match(word)
+        if match is None:
+            continue
+        name, _append, value = match.groups()
+        state = word_state(value, states, converters)
+        previous = states.get(name)
+        if state == "native" or NATIVE_NAME.search(name) or previous == "native":
+            states[name] = "native"
+        elif state == "msys" or previous == "msys":
+            states[name] = "msys"
+        else:
+            states[name] = "unknown"
+
+
+def path_shaped(word: str) -> bool:
+    bare = unquoted(word)
+    return bare.startswith("/") or "/" in bare or bool(PATH_LOOKING.search(bare))
+
+
+def native_path_arguments(
+    tool: str,
+    arguments: Sequence[Tuple[str, int, str]],
+    states: "Dict[str, str]",
+    converters: Set[str],
+):
+    """(index, text, start, role) for each word of this command that names a filesystem path.
+
+    `role` is 'value' for an option value, 'archive' for `jar -tf <archive>`, 'program' for a
+    program argument (`java <main> <args...>`, `cmd /c ...`) -- the last kind is judged by shape,
+    because what a program does with its arguments is not knowable here, but a word that carries a
+    path shape and an MSYS origin is still a path being handed to a native process.
+    """
+    options = PATH_VALUE_OPTIONS[tool]
+    expect_value = False
+    pending = ""
+    entry_region = False
+    seen_main = tool != "java"
+    for index, (text, start, kind) in enumerate(arguments):
+        if kind != "word":
+            return
+        bare = unquoted(text)
+        lookup = bare.lower() if tool == "powershell" else bare
+        if expect_value:
+            expect_value = False
+            yield index, text, start, "value"
+            entry_region = pending == "-C"
+            continue
+        if bare.startswith("-"):
+            entry_region = False
+            if lookup in options or (tool == "jar" and ARCHIVE_FLAG.match(bare)):
+                expect_value = True
+                pending = "-C" if bare == "-C" else bare
+            continue
+        if entry_region:
+            continue
+        if tool == "jar":
+            # Positional words are entry names relative to the `-C` directory: converting one with
+            # `cygpath` would point `jar` at a file outside the stage and the entry would vanish.
+            continue
+        if tool in ("javap", "powershell"):
+            continue
+        if tool == "java" and not seen_main:
+            seen_main = True
+            continue
+        if bare.startswith("@"):
+            # `java @argfile`: the argfile itself is a path, and `cygpath -m` (not `-w`) is the form
+            # that survives the argfile parser (docs/acceptance-runbook.md:102).
+            yield index, text, start, "program"
+            continue
+        if word_state(text, states, converters) == "msys" or path_shaped(text):
+            yield index, text, start, "program"
+
+
+@rule(
+    "NATIVE-TOOL-PATH",
+    "error",
+    "An MSYS-form path handed to a native Windows process (jar/java/javap/powershell/cmd).",
+    prevents=(
+        "A native process reads `/c/Users/...` as the relative path `\\c\\Users\\...`. The failure "
+        "is silent in the worst way: `jar --create --file /c/.../unimute-loader.jar` reports success "
+        "and writes to `C:\\c\\Users\\...`, so the readback in the next step says the file does not "
+        "exist and the defect reads as a broken `unzip`; `java -cp /c/...` answers "
+        "ClassNotFoundException for a class that was compiled a second earlier; `jar -C /c/...` "
+        "throws FileNotFoundException. Four sites were fixed by hand before this rule existed "
+        "(--manifest, -C, --file, java -cp) and the same shape was still present in ten more, which "
+        "is the reading that made it a rule instead of a habit."
+    ),
+    correct_fix=(
+        "Convert at the hand-off and keep both forms named: "
+        "`x_native=$(cygpath -w \"$X\")` (guarded by `command -v cygpath`, with `x_native=$X` in "
+        "the else branch so Linux runners still work), then pass `$x_native`. Use `cygpath -m` when "
+        "the value goes into a java `@argfile`, because `-w` backslashes are read as escapes there. "
+        "Do not convert jar entry names given after `-C`: they are relative to the stage directory."
+    ),
+    applies_to="script",
+)
+def check_native_tool_path(script: ScriptFile) -> Iterator[Finding]:
+    """NATIVE-TOOL-PATH.
+
+    Scope: `scripts/**` only (see ``in_scripts_scope``), and only `.sh`/`.ps1`. Batch is left out
+    because its `%VAR%` expansion is a third dialect whose assignments this pass does not track, and
+    an untracked dialect inside a rule about tracking would read as coverage while providing none.
+
+    ``unzip`` is deliberately **not** in ``NATIVE_PATH_TOOLS``, and this is a measurement rather
+    than a judgement: the unzip this tree runs is `/c/unimute-tools/git/usr/bin/unzip`, an MSYS-linked
+    binary, and it lists an archive given as `/c/Users/...` with exit 0 (the same command through
+    `jar` fails, see the constants above). Reporting those sites would be a rule wider than the fact
+    and would send a reader to convert sixteen working calls. If the tree ever runs a native
+    Info-ZIP instead, this paragraph is the place that has to change with it.
+    """
+    if not in_scripts_scope(script.path) or script.suffix not in (".sh", ".ps1"):
+        return
+    converters = converting_functions(script.text)
+    states: Dict[str, str] = {}
+    terminator: Optional[str] = None
+    scan_body = True
+    for number, text in logical_lines(script.lines):
+        if terminator is not None:
+            if text.strip() == terminator:
+                terminator = None
+                continue
+            if not scan_body:
+                continue
+        opens = heredoc_start(text, script.suffix)
+        if opens is not None:
+            terminator, scan_body = opens
+        code = text[:script_comment_start(text, script.suffix)]
+        tokens = list(shell_words(code))
+        record_assignments(tokens, states, converters)
+        command_start = True
+        skip_target = False
+        index = 0
+        while index < len(tokens):
+            word, start, kind = tokens[index]
+            if kind in ("sep", "redirect"):
+                command_start = kind == "sep"
+                skip_target = kind == "redirect"
+                index += 1
+                continue
+            if skip_target:
+                skip_target = False
+                index += 1
+                continue
+            if ASSIGN_WORD.match(word):
+                command_start = True
+                index += 1
+                continue
+            bare = unquoted(word)
+            if command_start and (bare in SHELL_PREFIX_WORDS or bare in SHELL_KEYWORDS):
+                index += 1
+                continue
+            if command_start and bare in NATIVE_PATH_TOOLS:
+                arguments = []
+                cursor = index + 1
+                while cursor < len(tokens) and tokens[cursor][2] == "word":
+                    arguments.append(tokens[cursor])
+                    cursor += 1
+                for _position, argument, column, _role in native_path_arguments(
+                    bare, arguments, states, converters
+                ):
+                    state = word_state(argument, states, converters)
+                    if state == "native":
+                        continue
+                    references = VARIABLE_REFERENCE.findall(unquoted(argument))
+                    subject = references[0] if references else unquoted(argument)
+                    yield Finding(
+                        script.path,
+                        number,
+                        column + 1,
+                        "NATIVE-TOOL-PATH",
+                        "error",
+                        "{subject} {tool} -- 这个路径交给原生 {tool}.exe 时还是 MSYS 形态"
+                        "（{argument}），会被读成相对路径；先过一遍 cygpath -w（进 @argfile 时用 -m）"
+                        .format(subject=subject, tool=bare, argument=unquoted(argument)),
+                    )
+                index = cursor
+                command_start = False
+                continue
+            command_start = False
+            index += 1
+
+
 # `.github/**/*.yml` 是**第二个脚本面**：workflow 与 composite action 的 `run: |` 块里是货真价实的 shell。
 #
 # 为什么单开一趟而不是把这些 YAML 塞进脚本面：脚本面的其它规则（如 CMD-NON-ASCII）是**按 shell 语法**读行的，
@@ -3434,6 +3837,100 @@ SCRIPT_SELF_TEST_CASES: List[Tuple[str, str, str, bool]] = [
         "printf '\\001\\033[0m'\n",
         False,
     ),
+    (
+        "NATIVE-TOOL-PATH",
+        'msys-path-handed-to-jar.sh',
+        'REPO=$(pwd)\njar --create --file "$REPO/dist/loader.jar" -C "$REPO/build" .\n',
+        True,
+    ),
+    (
+        "NATIVE-TOOL-PATH",
+        'msys-literal-handed-to-java.sh',
+        'java -cp /c/Users/x/build/classes Main\n',
+        True,
+    ),
+    (
+        "NATIVE-TOOL-PATH",
+        'repo-path-handed-to-a-java-program.sh',
+        'REPO=$(cd "$(dirname "$0")/.." && pwd) \\\n'
+        '  && java -cp "$CP" dev.unimute.Main --vanilla "$REPO/libs/client.jar"\n',
+        True,
+    ),
+    (
+        "NATIVE-TOOL-PATH",
+        'converted-on-the-same-line.sh',
+        'jar --create --file "$(cygpath -w "$OUT/loader.jar")" -C "$(cygpath -w "$CLASSES")" .\n',
+        False,
+    ),
+    (
+        "NATIVE-TOOL-PATH",
+        'converted-at-the-assignment.sh',
+        'if command -v cygpath >/dev/null 2>&1; then\n'
+        '  jar_native=$(cygpath -w "$OUT/loader.jar")\n'
+        '  classes_native=$(cygpath -w "$CLASSES")\n'
+        'else\n'
+        '  jar_native=$OUT/loader.jar\n'
+        '  classes_native=$CLASSES\n'
+        'fi\n'
+        'jar --create --file "$jar_native" -C "$classes_native" .\n',
+        False,
+    ),
+    (
+        "NATIVE-TOOL-PATH",
+        'entry-names-after-minus-C-stay-quiet.sh',
+        'jar --update --file "$(cygpath -w "$OUT/loader.jar")" -C "$(cygpath -w "$STAGE")" '
+        'META-INF/unimute-shim.json unimute-build.properties\n',
+        False,
+    ),
+    (
+        "NATIVE-TOOL-PATH",
+        'redirect-target-is-opened-by-the-shell.sh',
+        'java -cp "$(cygpath -w "$CP")" dev.unimute.Main --out "$OUT" > "$OUT/run.log" 2>&1\n',
+        False,
+    ),
+    (
+        "NATIVE-TOOL-PATH",
+        'msys-linked-unzip-stays-quiet.sh',
+        'unzip -q -o "$REPO/dist/loader.jar" -d "$STAGE"\n',
+        False,
+    ),
+    (
+        "NATIVE-TOOL-PATH",
+        'project-converter-function-counts.sh',
+        'jar_path() {\n'
+        '  if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf \'%s\' "$1"; fi\n'
+        '}\n'
+        'jar -tf "$(jar_path "$LIBS_ZIP")" | wc -l\n',
+        False,
+    ),
+    (
+        "NATIVE-TOOL-PATH",
+        'powershell-command-body-is-not-a-path.sh',
+        'powershell -NoProfile -Command "Get-CimInstance Win32_Process"\n',
+        False,
+    ),
+    (
+        "NATIVE-TOOL-PATH",
+        'powershell-file-from-cygpath.sh',
+        'powershell -NoProfile -File "$(cygpath -w "./grab-window.ps1")"\n',
+        False,
+    ),
+    # WORKFLOW-YAML-INVALID 挂上闸门时（2851425e2）没带用例，`--self-test` 从此整条红：一条没有用例的
+    # 规则在自检眼里就是「可能已经死了」。判据本身由这两条补上。
+    (
+        "WORKFLOW-YAML-INVALID",
+        'control-byte-inside-a-workflow.yml',
+        "name: ci\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n"
+        "      - run: echo " + chr(0x01) + "\n",
+        True,
+    ),
+    (
+        "WORKFLOW-YAML-INVALID",
+        'readable-workflow.yml',
+        "name: ci\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n"
+        "      - run: echo ok\n",
+        False,
+    ),
 ]
 def self_test() -> int:
     failures: List[str] = []
@@ -3461,6 +3958,10 @@ def self_test() -> int:
                 f"got {len(hits)}"
             )
     for rule_id, label, text, expect in SCRIPT_SELF_TEST_CASES:
+        if rule_id == "WORKFLOW-YAML-INVALID" and yaml is None:
+            # 没有 PyYAML 时这条规则整条跳过；自检说「跳过」，不许说「通过」。
+            print(f"SELFTEST SKIP: {rule_id} [{label}] -- PyYAML 不可用")
+            continue
         script = ScriptFile(f"<self-test:{rule_id}>/{label}", text)
         hits = list(next(rule for rule in RULES if rule.rule_id == rule_id).check(script))
         if bool(hits) != expect:
@@ -3492,6 +3993,20 @@ def self_test() -> int:
     except Exception as failure:  # noqa: BLE001
         failures.append(f"parser [unbalanced]: 抛的不是 ScanError 而是崩溃：{failure!r}")
 
+    # 规则的**作用域**也是判据的一部分：NATIVE-TOOL-PATH 只管 `scripts/**`，落在 `tools/**` 上
+    # 不许报（否则「扫器把自己也判了」这类噪声会让整道闸被关掉）。两条都验：范围内报、范围外静。
+    probe_rule = next(rule for rule in RULES if rule.rule_id == "NATIVE-TOOL-PATH")
+    scope_cases = [
+        ("scripts/probe-scope.sh", 'java -cp /c/Users/x/classes Main\n', 1),
+        ("tools/probe-scope.sh", 'java -cp /c/Users/x/classes Main\n', 0),
+    ]
+    for name, text, expected in scope_cases:
+        hits = len(list(probe_rule.check(ScriptFile(name, text))))
+        if hits != expected:
+            failures.append(
+                f"NATIVE-TOOL-PATH [scope {name}]: expected {expected} finding(s), got {hits}"
+            )
+
     covered = {rule_id for rule_id, _, _, _ in SELF_TEST_CASES}
     covered |= {rule_id for rule_id, _, _, _ in SCRIPT_SELF_TEST_CASES}
     for registered in RULES:
@@ -3502,7 +4017,7 @@ def self_test() -> int:
             print(f"SELFTEST FAIL: {failure}")
         return 1
     print(
-        f"SELFTEST OK: {len(SELF_TEST_CASES) + len(SCRIPT_SELF_TEST_CASES) + 3} cases "
+        f"SELFTEST OK: {len(SELF_TEST_CASES) + len(SCRIPT_SELF_TEST_CASES) + 5} cases "
         f"over {len(RULES)} rules"
     )
     return 0
@@ -3562,6 +4077,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         roots.append(Path("src/test/java"))
 
     try:
+        # 显式给的根**必须存在**：一个不存在的根在统计里只表现为「扫了 0 个文件」，而 0 个文件的
+        # 汇总行与「扫过且干净」长得一模一样。真实踩法（2026-12-21）：Git Bash 里把
+        # `--script-root "$(pwd)/scripts"` 传进来，Python 是原生进程，`/c/...` 解析不了，于是这一次
+        # 调用一个脚本都没判、还回了 OK。默认根不在此列：从子目录跑时没有 `tools/` 是正常的。
+        for explicit in list(args.script_root) + list(args.workflow_root):
+            if not Path(explicit).exists():
+                raise ScanError(f"scan root does not exist: {explicit}")
         files = collect_files(roots)
         if not files:
             raise ScanError(f"refusing to pass on an empty input: no .java files under {roots}")

@@ -82,9 +82,26 @@ case "$(uname -s 2>/dev/null || echo unknown)" in
   MINGW*|MSYS*|CYGWIN*) SEP=';' ;;
   *) SEP=':' ;;
 esac
+# classpath 也是交给原生 `java` 的路径：同样要换形态，而且它是一串用 `$SEP` 连起来的路径，
+# 只能逐条换（整串 `cygpath -w` 会得到一个不存在的目录，症状还是「类找不到」）。
+native() {
+  local rest=$1 out="" element
+  while [ -n "$rest" ]; do
+    case "$rest" in
+      *"$SEP"*) element=${rest%%"$SEP"*}; rest=${rest#*"$SEP"} ;;
+      *) element=$rest; rest="" ;;
+    esac
+    case "$element" in
+      /*) if command -v cygpath >/dev/null 2>&1; then element=$(cygpath -w "$element"); fi ;;
+    esac
+    out="$out${out:+$SEP}$element"
+  done
+  printf '%s' "$out"
+}
 CP="$CLASSES${DEPS:+$SEP$DEPS}"
+CP_JAVA=$(native "$CP")
 
-java -Dstdout.encoding=UTF-8 -Xmx2g -cp "$CP" \
+java -Dstdout.encoding=UTF-8 -Xmx2g -cp "$CP_JAVA" \
   dev.unimute.preflight.host.HostIndexJarMain \
   "$CLIENT_JAVA" mojmap "$MOJMAP_JAVA" "$OUT_JAVA" > "$OUT/mojmap-client-jar.log" 2>&1
 status=$?

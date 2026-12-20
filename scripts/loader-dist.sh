@@ -333,17 +333,23 @@ SURFACE_LOADER=$(basename "$SURFACE" | sed -n 's/^forge-\([0-9][0-9.]*\)-surface
 [ -n "$SURFACE_LOADER" ] || fail "surface-caliber" "从 $(basename "$SURFACE") 里取不到 loader 版本号（文件名形态变了？）"
 
 BUNDLE_STAGE=$(mktemp -d 2>/dev/null) || fail "tables-stage" "建不出表打包暂存目录（mktemp -d 失败）"
-# 交给原生 `java` 的两段路径先换形态（`cygpath` 不在时原样，CI 的 Linux 上本来就是原生形态）。
+# 交给原生 `java` 的路径先换形态（`cygpath` 不在时原样，CI 的 Linux 上本来就是原生形态）。
+# 换的是**这一次调用的全部入参**，不只是 classpath：`--vanilla` 那份客户端字节与 `--maps` 的目录
+# 同样是原生进程自己要开的文件，留成 `/c/...` 会被读成相对路径（同族第五处；`--vanilla` 漏了整整一轮）。
 if command -v cygpath >/dev/null 2>&1; then
   classes_native=$(cygpath -w "$CLASSES")
   out_native=$(cygpath -w "$OUT")
   vanilla_native=$(cygpath -w "$REPO/libs/minecraft-1.20.1-intermediary.jar")
   surface_native=$(cygpath -w "$SURFACE")
+  maps_native=$(cygpath -w "$REPO/libs/maps")
+  bundle_stage_native=$(cygpath -w "$BUNDLE_STAGE")
 else
   classes_native=$CLASSES
   out_native=$OUT
   vanilla_native=$REPO/libs/minecraft-1.20.1-intermediary.jar
   surface_native=$SURFACE
+  maps_native=$REPO/libs/maps
+  bundle_stage_native=$BUNDLE_STAGE
 fi
 case "$(uname -s)" in
   # 同族第四处：分隔符换成了 `;`，但 `$CLASSES` 与 `$OUT` 仍是 MSYS 形态，原生 `java` 解析不了
@@ -355,11 +361,11 @@ esac
 if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain \
       --vanilla "$vanilla_native" \
       --surface "$surface_native" \
-      --shim "$CLASSES" \
-      --maps "$REPO/libs/maps" \
+      --shim "$classes_native" \
+      --maps "$maps_native" \
       --mc-version "$MC_VERSION" \
       --loader-version "$SURFACE_LOADER" \
-      --out "$BUNDLE_STAGE"; then
+      --out "$bundle_stage_native"; then
   rm -rf "$BUNDLE_STAGE"; fail "tables-build" "预检表打包失败（原因见上面那一行）"
 fi
 [ -f "$BUNDLE_STAGE/META-INF/unimute-tables/manifest.properties" ] \
@@ -380,9 +386,16 @@ jar --update --file "$loader_native" -C "$bundle_native" META-INF >/dev/null 2>&
 #     回读核对：解回一个临时目录，再用**读端自己**（PatchProvenance）验一遍哈希。
 #     「jar 说成功了」不算数，本脚本在 donor 那一步已经为这条理由加过一次回读。
 TABLE_CHECK=$(mktemp -d 2>/dev/null) || { rm -rf "$BUNDLE_STAGE"; fail "tables-verify" "建不出回读暂存目录"; }
+# `--verify` 的目录也是原生 `java` 自己去开的：`unzip -d` 用 MSYS 形态没问题（它是 MSYS 程序），
+# 交出去给 java 之前必须换一次。
+if command -v cygpath >/dev/null 2>&1; then
+  table_check_native=$(cygpath -w "$TABLE_CHECK")
+else
+  table_check_native=$TABLE_CHECK
+fi
 unzip -q -o "$loader_native" 'META-INF/unimute-tables/*' -d "$TABLE_CHECK" >/dev/null 2>&1 \
   || { rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"; fail "tables-verify" "从 jar 里取不回 META-INF/unimute-tables/**"; }
-if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain --verify "$TABLE_CHECK"; then
+if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain --verify "$table_check_native"; then
   rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"
   fail "tables-verify" "回读出来的表没通过自证（哈希或清单不符）"
 fi
@@ -459,8 +472,17 @@ trap 'rm -rf "$STAMP_STAGE"' EXIT INT TERM
   printf 'tree=%s\n' "$BUILD_TREE"
   printf 'libs=%s id=%s\n' "$copied" "$LIBS_ID"
 } > "$STAMP_STAGE/unimute-build.properties"
-jar --update --file "$OUT/unimute-loader.jar" --date="$JAR_DATE" \
-  -C "$STAMP_STAGE" unimute-build.properties || fail "build-stamp" "把构建戳写进 unimute-loader.jar 失败"
+# 这一处同样要换形态：`--file` 留成 `/c/...` 时 `jar` 会「成功」地把戳写进 `C:\c\...`，
+# 而紧接着的回读读的是真正的那个 jar，于是报「戳不是刚写的那份」——看起来像回读坏了。
+if command -v cygpath >/dev/null 2>&1; then
+  stamp_out_native=$(cygpath -w "$OUT/unimute-loader.jar")
+  stamp_stage_native=$(cygpath -w "$STAMP_STAGE")
+else
+  stamp_out_native=$OUT/unimute-loader.jar
+  stamp_stage_native=$STAMP_STAGE
+fi
+jar --update --file "$stamp_out_native" --date="$JAR_DATE" \
+  -C "$stamp_stage_native" unimute-build.properties || fail "build-stamp" "把构建戳写进 unimute-loader.jar 失败"
 # 回读核对：写进去的东西要从**读者那一侧**看得见，不信「jar --update 成功了」这句自述。
 STAMP_BACK=$(unzip -p "$OUT/unimute-loader.jar" unimute-build.properties 2>/dev/null | tr '\n' ' ')
 case "$STAMP_BACK" in
