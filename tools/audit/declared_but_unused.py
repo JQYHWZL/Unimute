@@ -16,7 +16,7 @@
 
 用法：
     python tools/audit/declared_but_unused.py
-    python tools/audit/declared_but_unused.py --tsv handoffs/audit-declared-unused.tsv
+    python tools/audit/declared_but_unused.py --tsv build/audit-declared-unused.tsv
     python tools/audit/declared_but_unused.py --include-shims --kind enum
 """
 

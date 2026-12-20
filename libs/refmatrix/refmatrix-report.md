@@ -61,7 +61,7 @@ A 组 `true_power_of_maid` 缺 `sbr_core`（安装侧依赖缺席）。
 
 ## B′（去重后的发布组合）
 
-`handoffs/batchload-B-dedup.txt`：按**制品自己声明的 mod id** 去重（`fabric.mod.json#id` 与
+`libs/corpus/batchload-B-dedup.txt`：按**制品自己声明的 mod id** 去重（`fabric.mod.json#id` 与
 `mods.toml`/`neoforge.mods.toml` 的 `[[mods]]` 段，依赖块按段名排除）。
 
 ```
@@ -78,8 +78,8 @@ batch group=Bprime artifacts=41 pass=41 refused=0 partial=0 topcodes=-
 ## PR
 
 unimute#417（分支 `unim136/refmatrix-batchload`，head `161a6439bb1bd2e739b904e46bf5dbfc6ab3fce5`）。提交内容：`tools/refmatrix/**`、`tools/batchload/**`、
-`handoffs/refmatrix*.tsv`、`handoffs/refmatrix-meta.txt`、`handoffs/batchload-*.txt`、`handoffs/batch-Bprime.list`、
-`handoffs/refmatrix-report.md`。核对时 main sha `1cd1a0b68`，语料清单来源 `scripts/corpus-1201.tsv`（45 件）。
+`libs/refmatrix/refmatrix*.tsv`、`libs/refmatrix/refmatrix-meta.txt`、`libs/corpus/batchload-*.txt`、`libs/corpus/batch-Bprime.list`、
+`libs/refmatrix/refmatrix-report.md`。核对时 main sha `1cd1a0b68`，语料清单来源 `scripts/corpus-1201.tsv`（45 件）。
 
 ## Needs
 

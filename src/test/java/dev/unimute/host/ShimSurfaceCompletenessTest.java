@@ -42,7 +42,7 @@ import org.objectweb.asm.Opcodes;
  *   <li><b>每一条差异都要有一行处置</b>；没登记的红（新增缺口必须先处置）。</li>
  *   <li><b>{@code fill} / {@code deferred} 行必须带 owner + 判据 + 理由</b>：分派不出去又说不清何时做，
  *       这一行等于没人管。</li>
- *   <li><b>计数必须逐项等于入库基线</b> {@code handoffs/shim-surface-fill-baseline.txt}：多了是新增缺口，
+ *   <li><b>计数必须逐项等于入库基线</b> {@code libs/shim-surface/shim-surface-fill-baseline.txt}：多了是新增缺口，
  *       少了是「修好了没改基线」。两个方向都红，所以这道台阶只能往下走。</li>
  * </ol>
  *
@@ -345,7 +345,7 @@ class ShimSurfaceCompletenessTest {
     @Test
     void fillRowWithoutOwnerOrCriterionIsRejected(@TempDir Path directory) throws IOException {
         Path repo = directory;
-        Files.createDirectories(repo.resolve("handoffs"));
+        Files.createDirectories(repo.resolve(ShimSurfaceGapTable.FILE).getParent());
         String header = String.join("\t", "# k", "class", "class.upstream", "member",
                 "descriptor", "decl", "refs", "refs_source", "disposition", "code", "owner",
                 "criterion", "reason");
@@ -365,7 +365,7 @@ class ShimSurfaceCompletenessTest {
     @Test
     void classRowAcceptsDeclaredGapButNotFill(@TempDir Path directory) throws IOException {
         Path repo = directory;
-        Files.createDirectories(repo.resolve("handoffs"));
+        Files.createDirectories(repo.resolve(ShimSurfaceGapTable.FILE).getParent());
         String header = String.join("\t", "# k", "class", "class.upstream", "member",
                 "descriptor", "decl", "refs", "refs_source", "disposition", "code", "owner",
                 "criterion", "reason");

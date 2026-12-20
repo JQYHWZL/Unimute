@@ -11,8 +11,7 @@ import net.minecraftforge.eventbus.api.IEventListener;
  *
  * <h2>语料引用</h2>
  *
- * <p>45 件语料里本类是类型引用（{@code EventListenerHelper#getListenerList(Class)} 的返回类型）；证据在
- * {@code handoffs/UNIM-279/gap-ledger.tsv} 的 forge 段。
+ * <p>45 件语料里本类是类型引用（{@code EventListenerHelper#getListenerList(Class)} 的返回类型）。那一轮的逐条扫描记录不入仓；本节的成员表就是它的结论。
  *
  * <h2>对齐情况（基线 MEMBER 行）</h2>
  *

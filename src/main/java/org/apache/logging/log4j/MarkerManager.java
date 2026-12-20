@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Marker 管理器（上游 log4j2 2.19.0 的公开面：{@code clear} / {@code exists} /
  * {@code getMarker(String)} / {@code getMarker(String, String)} / {@code getMarker(String, Marker)}）。
  *
- * <p><b>是谁被引用</b>：语料普查（{@code handoffs/shim-member-demand.tsv}）里带 Marker 的那一行原样是
+ * <p><b>是谁被引用</b>：那一轮成员需求普查里带 Marker 的那一行原样是
  * {@code org/apache/logging/log4j/MarkerManager  getMarker  (Ljava/lang/String;)Lorg/apache/logging/log4j/Marker;}
  * ，两件制品引用（journeymap、touhoulittlemaid）。
  *

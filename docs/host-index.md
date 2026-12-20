@@ -28,7 +28,7 @@
 `InnerClasses`/`NestHost`/`NestMembers`/`EnclosingMethod` 四项结构属性（旧产物里是 0），
 `2c44a62b4` 起类级访问位按源字节码保留（此前一律写成 `ACC_PUBLIC`，800 个映射类里 292 类与真 jar 不一致，
 现在 0 条）。这两项都只在这份 jar 被当**编译期 classpath** 时有意义，运行期查询不看它们；
-引用本文件里的 sha 时必须是上表这两个。详见 `handoffs/l3-index-shapes.md` 形态 8。
+引用本文件里的 sha 时必须是上表这两个。取哪一个 sha 的判据见上表（那份形态说明从未入库，上表即结论）。
 
 索引里每类保留的事实是四样，不是三样：**类名、直接父类、直接接口、声明的方法与字段的
 `name+descriptor`**。字段与接口是第十九轮加的，理由分别是渲染组的 `field_3649` / `field_40539`
