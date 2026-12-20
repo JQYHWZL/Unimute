@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 发行件打包：`unimute-loader.jar` + `build-manifest.json`（`lib/` 另出 `unimute-libs-<version>.zip`）。
 #
 # 唯一入口，只做四件事：**取已构建产物 → 规整 → 写清单 → 自检**。它不编译、不跑测试、不改产品逻辑。
@@ -203,7 +204,7 @@ fi
 # 里面出现非 ASCII（`错误:`）会被 CMD-NON-ASCII 判红——那条规则的用途正是「非 ASCII 不许出现在
 # 会被 shell 当命令解析的位置」，所以这里改用 grep 的**参数**承载那串文本。
 if [ -n "${SMOKE_FIRST:-}" ]; then
-  if printf '%s' "$SMOKE_FIRST" | grep -q -E '^(错误|Error):|usage|Usage|用法'; then :
+  if grep -q -E '^(错误|Error):|usage|Usage|用法' <<< "$SMOKE_FIRST"; then :
   else
     fail smoke "退出码对(2)但 stderr 首行不是 usage 形：${SMOKE_FIRST}——码相同、含义相反的坑已经踩过"
   fi

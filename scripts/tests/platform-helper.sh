@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # scripts/lib/platform.sh 的正反两面：平台判据只有一处，所以这一处的两个分支都要有用例。
 #
 # 为什么需要它：`"$JAVA_HOME/bin/java.exe"`、写死的 `;`、无条件的 `cygpath -w` 这三样在六个脚本里各写过一遍，
@@ -86,7 +87,7 @@ echo Linux
 EOS
 chmod +x "$WORK/shim/uname"
 cap_out=$(PATH="$WORK/shim:$PATH" bash "$REPO/scripts/capture-window.sh" "$WORK/shot.png" 2>&1) && cap_rc=0 || cap_rc=$?
-if [ "$cap_rc" -eq 2 ] && printf '%s' "$cap_out" | grep -q 'CAPTURE_UNSUPPORTED'; then
+if [ "$cap_rc" -eq 2 ] && grep -q 'CAPTURE_UNSUPPORTED' <<< "$cap_out"; then
     pass "非 Windows 上窗口抓取显式停（rc=2）：$(printf '%s' "$cap_out" | head -1)"
 else
     fail "非 Windows 上窗口抓取没有显式停（rc=$cap_rc，输出 '$(printf '%s' "$cap_out" | head -1)'）"
