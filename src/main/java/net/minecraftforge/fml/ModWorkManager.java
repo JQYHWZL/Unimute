@@ -12,6 +12,18 @@ import java.util.concurrent.Executor;
  *
  * <p>45 件语料里本类是**类型引用**（modernfix 拿它的执行器包自己的任务）；形状按基线 MEMBER 行。
  *
+ * <h2>形态（2026-12-21 按上游 access 列对齐）</h2>
+ *
+ * <p>上游的三条取执行器的方法是静态的（{@code parallelExecutor}/{@code syncExecutor}/{@code wrappedExecutor}，
+ * access=9），{@link DrivenExecutor} 是**抽象基类**：{@code driveOne()}/{@code selfDriven()} 上游 access=1025
+ * （{@code PUBLIC|ABSTRACT}），由具体子类作答。本类照此：三条方法改成静态，{@code queue} 改成静态（上游的驱动队列
+ * 也是进程一份——{@code syncExecutor()} 每次拿到的都是同一个驱动式执行器），{@code driveOne}/{@code selfDriven}
+ * 改成抽象方法，由文件内的 {@code Driven} 提供实现。
+ *
+ * <p>多实例语义核查：{@code wrappedExecutor(e)} 每次包一个新的执行器，包出来的实例把任务直接交给 {@code e}、
+ * 不碰共享队列（{@code driveOne()} 恒答「没有剩余」），所以两个包装器之间不会互相偷任务；
+ * 共享队列只由 {@code syncExecutor()} 那一个实例使用——与上游「驱动队列唯一」的形制一致。
+ *
  * <h2>实现了什么（真执行器）</h2>
  *
  * <ul>
@@ -26,19 +38,25 @@ import java.util.concurrent.Executor;
  */
 public class ModWorkManager {
 
-    public Executor parallelExecutor() {
+    /** 驱动队列：进程一份（上游同样只有一条驱动队列，见类注释「形态」）。 */
+    private static final Deque<Runnable> queue = new ArrayDeque<>();
+
+    /** 上游 {@code syncExecutor()} 每次答同一个驱动式执行器；队列在静态字段里，所以一份实例就够。 */
+    private static final DrivenExecutor SYNC = new Driven(null);
+
+    public static Executor parallelExecutor() {
         return java.util.concurrent.ForkJoinPool.commonPool();
     }
 
-    public DrivenExecutor syncExecutor() {
-        return new DrivenExecutor(null);
+    public static DrivenExecutor syncExecutor() {
+        return SYNC;
     }
 
-    public DrivenExecutor wrappedExecutor(Executor wrapped) {
+    public static DrivenExecutor wrappedExecutor(Executor wrapped) {
         if (wrapped == null) {
             throw new IllegalArgumentException("被包装的执行器不得为空：包一个 null 等于把任务丢掉");
         }
-        return new DrivenExecutor(wrapped);
+        return new Driven(wrapped);
     }
 
     /**
@@ -46,16 +64,45 @@ public class ModWorkManager {
      *
      * <p>语义按上游：{@code driveOne()} 跑一个任务并答「还有没有剩余」；{@code drive(Runnable)} 在
      * 跑完队列后再跑给定的那个；{@code execute} 把任务入队而不是立刻跑。
+     *
+     * <p>上游把它写成抽象基类（{@code driveOne()}/{@code selfDriven()} 是 abstract，由 {@code SyncExecutor} /
+     * {@code WrappingExecutor} 两个子类各自作答）；本宿主只需要一个子类，见 {@code Driven}。
      */
-    public static class DrivenExecutor implements Executor {
+    public abstract static class DrivenExecutor implements Executor {
+
+        /** 上游的构造器不是公开的（子类都在同一个包里），这里同样包内可见。 */
+        DrivenExecutor() {
+        }
+
+        /** 跑一个排队中的任务；返回「队列里是否还有剩余」。 */
+        public abstract boolean driveOne();
+
+        /** 上游：这个执行器有没有自己的驱动线程。 */
+        public abstract boolean selfDriven();
+
+        /** 跑完整个队列，然后再跑 {@code finalTask}。 */
+        public void drive(Runnable finalTask) {
+            while (driveOne()) {
+                // 队列推进由 driveOne() 自己完成，这里只负责推进到空。
+            }
+            if (finalTask != null) {
+                finalTask.run();
+            }
+        }
+
+        @Override
+        public abstract void execute(Runnable command);
+    }
+
+    /**
+     * 本宿主的驱动式执行器：{@code wrapped == null} 时排队等外部驱动（就是上游的 {@code syncExecutor}），
+     * 否则把任务直接交给被包装的执行器（上游的 {@code wrappedExecutor}）。
+     */
+    private static final class Driven extends DrivenExecutor {
 
         private final Executor wrapped;
 
-        private final Deque<Runnable> queue = new ArrayDeque<>();
-
-        private boolean selfDriven;
-
-        DrivenExecutor(Executor wrapped) {
+        Driven(Executor wrapped) {
             this.wrapped = wrapped;
         }
 
@@ -73,8 +120,12 @@ public class ModWorkManager {
             }
         }
 
-        /** 跑一个排队中的任务；返回「队列里是否还有剩余」。 */
+        @Override
         public boolean driveOne() {
+            if (wrapped != null) {
+                // 任务已经在被包装的执行器那边跑了，共享队列里没有属于这一份的东西。
+                return false;
+            }
             java.util.Optional<Runnable> next;
             synchronized (queue) {
                 next = java.util.Optional.ofNullable(queue.pollFirst());
@@ -85,17 +136,11 @@ public class ModWorkManager {
             }
         }
 
-        /** 跑完整个队列，然后再跑 {@code finalTask}。 */
-        public void drive(Runnable finalTask) {
-            while (driveOne()) {
-                // 队列推进由 driveOne() 自己完成，这里只负责推进到空。
-            }
-            if (finalTask != null) {
-                finalTask.run();
-            }
-        }
-
-        /** 上游：这个执行器有没有自己的驱动线程。本宿主没有，所以答 {@code true}（由调用方驱动）。 */
+        /**
+         * 上游：这个执行器有没有自己的驱动线程。本宿主没有，所以答 {@code true}（由调用方驱动）——
+         * 包装式与排队式在这件事上一样：谁的队列谁推。
+         */
+        @Override
         public boolean selfDriven() {
             return true;
         }
