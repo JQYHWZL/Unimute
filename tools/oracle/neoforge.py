@@ -230,11 +230,17 @@ def command_install(args):
             libraries.append({"name": entry.get("name"), "path": relative})
             classpath.append(os.path.join(libraries_dir, relative.replace("/", os.sep)))
 
-    # `legacyClassPath` 是 Bootstraplauncher 启动时要的属性（原版库 + 客户端 jar），
-    # Forge 生成的版本 json 里**不带**它——官方启动器在命令行里补。缺了它 BootstrapLauncher 直接
-    # `NoSuchElementException: No value present`（CI 实测）。
+    # `legacyClassPath` = **Forge 自己的库 + 原版库 + 客户端 jar**。
+    #
+    # 为什么不能只给原版：Bootstraplauncher 把 legacy classpath 每一项变成一个 bootstrap 层的模块，
+    # 然后 `ServiceLoader.load(..., Consumer.class).stream().findFirst().orElseThrow()` 找
+    # `BootstrapLaunchConsumer` —— 那个服务在 **ModLauncher** 里（`cpw.mods.modlauncher`），
+    # 不在原版 classpath 上。只给原版库时这一句直接 `NoSuchElementException: No value present`
+    # （CI 实测，栈顶就是 BootstrapLauncher.main:141）。
+    # `-DignoreList` 里列的那些（bootstraplauncher/securejarhandler/asm*/JarJarFileSystems）BSL 会自己跳过，
+    # 所以这里可以整份给，不用手工挑。
     vanilla_json = os.path.join(mc, "versions", "1.20.1", "1.20.1.json")
-    legacy = []
+    legacy = list(classpath)
     if os.path.isfile(vanilla_json):
         with open(vanilla_json, encoding="utf-8") as handle:
             vanilla_profile = json.load(handle)
@@ -243,12 +249,14 @@ def command_install(args):
                 continue
             relative = ensure_library(entry, libraries_dir)
             if relative:
-                legacy.append(os.path.join(libraries_dir, relative.replace("/", os.sep)))
+                candidate = os.path.join(libraries_dir, relative.replace("/", os.sep))
+                if candidate not in legacy:
+                    legacy.append(candidate)
     client_jar = os.path.join(mc, "versions", "1.20.1", "1.20.1.jar")
-    if os.path.isfile(client_jar):
+    if os.path.isfile(client_jar) and client_jar not in legacy:
         legacy.append(client_jar)
     if not legacy:
-        fail("install", "原版 classpath 一条都组不出来（%s）" % vanilla_json)
+        fail("install", "legacy classpath 一条都组不出来（%s）" % vanilla_json)
 
     natives_dir = os.path.join(mc, "natives-neoforge")
     natives = extract_natives(profile.get("libraries") or [], libraries_dir, natives_dir)
