@@ -144,7 +144,7 @@ final class InterfaceInjection {
                         + " interfaces=" + String.join(",", row.addedInterfaces())
                         + " reason=target-class-not-in-host-view"
                         + " (" + HostCodes.HOST_CLASS_ABSENT + ")"
-                        + "（表里这一行没有可改的字节：原版类不在我们的宿主视图里，模组引用这些接口时会在链接期失败）"));
+                        + "（表里这一行没有可改的字节：原版类不在宿主视图里，模组引用这些接口时会在链接期失败）"));
     }
 
     static int injectedClassCount() {
@@ -383,7 +383,7 @@ final class InterfaceInjection {
                 if (ABSENT_INTERFACES.add(name)) {
                     System.out.println("interface-injection gap class=" + internalName + " interface=" + name
                             + " reason=interface-shim-absent (" + HostCodes.HOST_CLASS_ABSENT + ")"
-                            + "（表里这一行要补这个接口，但我们的垫片里没有它：写进 interfaces 表会让这个类"
+                            + "（表里这一行要补这个接口，但垫片里没有它：写进 interfaces 表会让这个类"
                             + "在链接期 NoClassDefFoundError、编译期 javac 直接编不过。缺的是垫片实现，不是模组的问题）");
                 }
                 continue;

@@ -844,7 +844,7 @@ public final class EventDispatch {
             return bus;
         }
         throw new IllegalArgumentException("事件总线名必须是 " + BUS_FORGE + " 或 " + BUS_MOD + "，收到：" + bus
-                + "——上游只有这两条总线，第三条只可能是我们算错了");
+                + "——上游只有这两条总线，第三条只可能是加载器算错了");
     }
 
     /** 登记时的模组归属：没有上下文（集成/宿主自己登记）时是空串，进台账写成 {@code <none>}。 */

@@ -27,11 +27,18 @@ class VersionTableLayersTest {
     void layerOrderIsSharedThenPartition() {
         List<java.nio.file.Path> layers = VersionTableLayers.layerDirectories("1.21.1", "maps");
         assertEquals(3, layers.size(), "maps 这一线有三层：shared、分区、旧层 libs/maps");
-        assertEquals("libs/version-tables/shared/maps", normalize(layers.get(0)),
+        // 旧期望是相对路径（`libs/version-tables/shared/maps`）——**该期望已过期**：叠层根改成先认
+        // `-Dunimute.repoRoot`、再按仓库标记向上找之后，`layerDirectories` 交出去的是绝对路径，
+        // 而 `resolve()` 靠 `root().relativize(...)` 打自证行，只有绝对路径才说得清「用的是哪一层」。
+        // 判据本身没放宽：仍然钉顺序与「相对仓库根」的那个拼写，只是先把绝对路径折回相对根再看。
+        java.nio.file.Path repoRoot = dev.unimute.paths.RepositoryRoot.find("contracts/clauses.json")
+                .map(dev.unimute.paths.RepositoryRoot.Found::root)
+                .orElseThrow(() -> new AssertionError("找不到仓库根：这条用例要在仓库里跑"));
+        assertEquals("libs/version-tables/shared/maps", normalize(repoRoot.relativize(layers.get(0))),
                 "第一层必须是 shared（共用先铺，分区再覆盖）");
-        assertEquals("libs/version-tables/1.21.1/maps", normalize(layers.get(1)),
+        assertEquals("libs/version-tables/1.21.1/maps", normalize(repoRoot.relativize(layers.get(1))),
                 "第二层必须是分区自己");
-        assertEquals("libs/maps", normalize(layers.get(2)),
+        assertEquals("libs/maps", normalize(repoRoot.relativize(layers.get(2))),
                 "第三层是旧层：1.20.1 的表还在 libs/maps（冻结不变量不许搬），只能垫在最底下");
         assertEquals(2, VersionTableLayers.layerDirectories("1.21.1", "at").size(),
                 "别的分类线没有旧层：libs/maps 里只有映射表");
