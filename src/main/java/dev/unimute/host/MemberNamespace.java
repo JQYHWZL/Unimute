@@ -87,6 +87,30 @@ final class MemberNamespace {
     }
 
     /**
+     * 对**已经改写过**的字节重放一次同一套记账：不改字节，只把「判不出来的引用」重新交出去。
+     *
+     * <p>为什么需要它：投影持久化缓存命中时字节是上一轮算好的，改写这一步被跳过——而改写顺带产出的
+     * 风险行（{@code MEMBER_NAMESPACE_AMBIGUOUS_REFERENCE}）是「本次放弃了什么」的一部分。命中时跳过它，
+     * 同一份制品在缓存冷、热两种状态下就会得到两份不同的台账，而读者无从判断哪一份是这一次的事实。
+     * 所以命中路径走这里，与 {@link #rewrite} 用的是**同一份判据**（{@link #verify}），不是第二份实现。
+     *
+     * @param binaryName 点分二进制名（证据用）
+     * @param rewritten  已经改写过（即将交给 {@code defineClass}）的字节
+     * @param risk       判不出来的引用交出去记一行
+     */
+    static void recheck(String binaryName, byte[] rewritten, Consumer<String> risk) {
+        Objects.requireNonNull(binaryName, "binaryName");
+        Objects.requireNonNull(rewritten, "rewritten");
+        Objects.requireNonNull(risk, "risk");
+        Map<MemberKey, String> plan = renames;
+        if (plan.isEmpty()) {
+            // 空表 = 本次一个名字都不改：与 rewrite 的早退同一条判据（那时也没有风险行可记）。
+            return;
+        }
+        verify(binaryName, rewritten, plan, risk);
+    }
+
+    /**
      * 只跑自证、不改字节：给「判据本身」的可证伪用例用（改写链一定顺手改掉引用，只有绕过改写的字节才能造出残留）。
      *
      * <p>产品路径只经 {@link #rewrite} 调它；单独暴露是为了让「漏改就拒」这条判据有正例，而不是只靠推理。
