@@ -164,11 +164,106 @@ jobs:
           echo "**DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only** -- rules: docs/**, root *.md; any non-doc path runs build" >> "$GITHUB_STEP_SUMMARY"
 
 
-  build:
-    # doc-only PR 跳过编译与全量测试：本作业没有可编译的东西时，跑它只是烧 10 分钟。
-    # `needs` 里的 doc-only 只在 PR 上产出结论；其它事件（push/dispatch）里它不存在，条件自然为真。
+  # PR 轻量面（2026-12-20 结构性改动）：**PR 上只回答三个问题**——能不能编过、有没有撞规则、
+  # 改到的那些包有没有红。全量（全量测试 / 45 件判分 / 装载面 / 主机索引）**只在 `main` 上跑**，
+  # 批次面按 `workflow_dispatch --ref batch/next` 跑。
+  #
+  # 为什么改：仓库原本就有 `batch/next` 的批次约定（PR 轻、批次与 main 全），后来丢了，变成
+  # 「每个 PR 都跑一发完整 ci」。实测（最近 60 发，2026-12-20）：**PR 上一发墙钟 p50 14.4 /
+  # p95 19.7 分钟**（n=27），main 上一发 p50 55.1 / p95 68.2 分钟。PR 上那十几分钟换来的
+  # 不是更早发现问题，是排更久的队——作者真正要的只是「编得过吗」。
+  #
+  # **轻量绿不等于全绿**（这是本作业的存在前提，不是免责声明）：
+  #   1. 日志与 step summary 各打一行 `PR_LIGHT scope=… full=NO`，并写清**未跑**的是哪几面；
+  #   2. 测试只跑改动包对应的子集，筛选结果原样打印（`PR_TEST_FILTER …`）；
+  #      一个都筛不出来时打 `PR_TEST_FILTER … filter=none`——不许静默变成「绿」；
+  #   3. 合并判据（人看的那一条）是 `main` 上的全量，不是本作业。
+  pr-light:
+    name: pr-light (compile + staticCheck + changed-package tests; full suite runs on main)
     needs: [doc-only]
-    if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true')
+    if: always() && github.event_name == 'pull_request' && needs.doc-only.outputs.doc_only != 'true'
+    runs-on: ubuntu-latest
+    # 目标是 3 分钟内出结论；20 分钟只是防挂死的上限，不是预算。
+    timeout-minutes: 20
+    steps:
+      # 要 base 侧的名字做路径筛选，所以取全历史。
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Gradle
+        id: gradle-cache
+        uses: ./.github/actions/gradle-cache
+        with:
+          salt: ''
+
+      # 编译要 mojmap 表；核不过就退出 3，不带红往下编译。
+      - name: Mojang inputs (1.20.1 mojmap table)
+        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+
+      - name: Compile and static check
+        run: >
+          bash scripts/gradle-with-retry.sh
+          --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
+          compileJava compileTestJava staticCheck
+
+      # 路径 → 测试子集。规则只有两条，都打印出来给人复核：
+      #   `src/{main,test}/java/dev/unimute/<pkg>/…` → `dev.unimute.<pkg>.*`
+      #   `contracts/**` 或 `schema/**`（没有「对应的包」）→ `dev.unimute.contract.*`
+      # 两条都不命中（例如只改 `.github/**`）→ `none`，后面的测试步跳过，但 log 里留着 `filter=none`。
+      - name: Pick the tests that match the changed paths (printed, never guessed)
+        id: scope
+        run: |
+          set -uo pipefail
+          base="origin/${{ github.base_ref }}"
+          git fetch --no-tags origin "${{ github.base_ref }}" >/dev/null 2>&1 || true
+          files=$(git diff --name-only --no-renames "$base"...HEAD 2>/dev/null || true)
+          pkgs=$(printf '%s\n' "$files" | sed -nE 's#^src/(main|test)/java/dev/unimute/([^/]+)/.*#dev.unimute.\2.*#p' | sort -u | paste -sd, -)
+          if [ -z "$pkgs" ] && printf '%s\n' "$files" | grep -qE '^(contracts|schema)/'; then pkgs='dev.unimute.contract.*'; fi
+          if [ -z "$pkgs" ]; then pkgs='none'; fi
+          echo "pkgs=$pkgs" >> "$GITHUB_OUTPUT"
+          echo "PR_TEST_FILTER files=$(printf '%s' "$files" | grep -c . || true) filter=$pkgs rules=dev.unimute.<changed-pkg>.*,contracts|schema->dev.unimute.contract.*"
+
+      - name: Tests for the changed packages
+        if: always() && steps.scope.outputs.pkgs != 'none'
+        run: |
+          set -uo pipefail
+          args=""
+          IFS=',' read -ra ps <<< "${{ steps.scope.outputs.pkgs }}"
+          for p in "${ps[@]}"; do args="$args --tests $p"; done
+          echo "PR_TEST_FILTER_CMD test$args"
+          bash scripts/gradle-with-retry.sh --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m" \
+            test --continue $args
+
+      # 这一行是本作业的交付物之一：**不许让「轻量绿」被读成「全绿」**。
+      - name: Say plainly what this run did not cover
+        if: always()
+        run: |
+          set -uo pipefail
+          scope="compile+staticCheck+tests(${{ steps.scope.outputs.pkgs }})"
+          echo "PR_LIGHT scope=$scope full=NO"
+          {
+            echo "### PR_LIGHT — 本发不是全量"
+            echo ""
+            echo "- scope: \`$scope\`（改动包对应的测试子集，筛选结果见 \`PR_TEST_FILTER\` 那一步）"
+            echo "- **未跑**：全量测试 / 45 件判分 / 装载面 / 主机索引——那些只在 \`main\` 上跑；批次面走 \`workflow_dispatch --ref batch/next\`。"
+            echo "- 合并判据只认 \`main\` 上的全量。本片绿只说明「编得过、staticCheck 没撞规则、改动包没红」。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    # **全量面只在 main 与批次（dispatch）上跑**（2026-12-20 结构性改动）：PR 由上面的 `pr-light`
+    # 接手，这里不再为 PR 烧一发完整流程（实测 PR 上一发 p50 14.4 / p95 19.7 分钟）。
+    # doc-only 的判断移到了 `pr-light` 的 `needs`/`if` 上；本作业在 PR 上直接 skipped，不是被替换。
+    needs: [doc-only]
+    if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # 45 分钟（2026-12-20 定）。此前这条作业**没有**超时，用的是 GitHub 默认 360 分钟——
     # 一个卡住的 runner 能占着 6 小时，而这正是队伍越排越长的一半原因。
@@ -2150,7 +2245,21 @@ jobs:
       # 只报 `probe-usage-exit exit=1`，看不到原因。这一步只为把原因打出来，读数仍以下一步为准。
       # 诊断步（临时）：把手拼 classpath 的探针跑一次（已证明 exit=2，探针本身没问题），
       # 再用 bash -x 把脚本**真正那条 java 命令**与报错打出来——脚本里那一发是 `>/dev/null 2>&1`。
+      #
+      # 2026-12-20：**只在 workflow_dispatch 上跑**。
+      # 理由不是「它没用」，而是「它每次 main push 都白烧十分钟」：它把整个
+      # `scripts/load-side-acceptance.sh` 用 `bash -x` 再跑一遍，而这一步 `exit 0`、
+      # 不产出任何门禁读数（读数看下一步 `Load side (assemble every artifact, no game start)`），
+      # 输出目录 `build/load-side-diag` 全仓没有第二个消费者。step 级实测（run 50584012963 /
+      # 50583953722 / 50581907853）：**10.8 ~ 16.4 分钟/次**，占 `load-side` 作业墙钟的 1/3。
+      #
+      # **诊断能力没有删，只是搬到了 dispatch 上**——别让下一个人以为它没了。要复现这一发：
+      #     gh workflow run ci.yml --ref <任意分支> -f ref=<同一条 ref>
+      # 其它输入留空即可（`reason` 空 ⇒ `freeze` 跳过，`tests` 空 ⇒ `probe` 跳过；
+      # 这一步不依赖任何输入）。它会照旧打印 `cp_len=…` / `probe_exit=…`、`bash -x` 里那条
+      # java 命令与报错、以及台账闸的自证行（`gate_would_exit=1` / `real_ledger_present`）。
       - name: Diagnose the load-side probe
+        if: github.event_name == 'workflow_dispatch'
         run: |
           set +e
           CP="build/loader-dist/unimute-loader.jar"
