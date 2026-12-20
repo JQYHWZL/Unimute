@@ -1803,7 +1803,8 @@ public final class HostLauncher {
      * 接缝的顺序本体——「解析参数之后、起游戏之前」的一切都在这里，按固定次序：
      *
      * <pre>
-     *   登记（台账 entrypoints deferred pending=N）→ ② 未装上时兜底点火并立刻核对
+     *   登记（台账 entrypoints deferred pending=N）→ preLaunch（主类之前，台账 phase=prelaunch）
+     *   → ② 未装上时兜底点火并立刻核对
      *   → 调 Main（② 在 Bootstrap.bootStrap() 的 RETURN 上点火，台账 entrypoints ran=N）→ 核对 pending==ran
      * </pre>
      *
@@ -1827,6 +1828,10 @@ public final class HostLauncher {
             throws LaunchRefused {
         PendingEntrypoints pending = HostRunner.deferEntrypoints(mods, modLoaders, invoker, ledger);
         try {
+            // preLaunch 先跑，位置照上游：fabric-loader 在 `Knot.java:156` 于 {@code Main} 之前调它，
+            // 而它要判的东西（GL 属性、线程池参数、错装载器探针）此刻必须还没有被游戏碰过。
+            // 放到引导之后等于把这个「最早的钩子」做成最晚的一个——症状是模组拿到了游戏改过的状态。
+            pending.runPreLaunch();
             if (!hook.applied()) {
                 // Main 之前就点火：兜底引导本身就是那个触发点。点完立刻核对，别等 Main 跑完才发现没跑。
                 bootstrapIfAbsent.run();
