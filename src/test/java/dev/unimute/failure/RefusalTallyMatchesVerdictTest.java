@@ -88,6 +88,8 @@ class RefusalTallyMatchesVerdictTest {
                         case LOADER_DEFECT -> RefusalTally.Bucket.LOADER_DEFECT;
                         case MOD_DEFECT -> RefusalTally.Bucket.MOD_DEFECT;
                         case MOD_CONFLICT -> RefusalTally.Bucket.MOD_CONFLICT;
+                        // 环境缺件（CLS-001 第四档）：单列一桶，既不并进模组缺陷，也不并进能力缺口。
+                        case ENVIRONMENT -> RefusalTally.Bucket.ENVIRONMENT;
                     };
             if (debt == AttributionTable.Debt.MOD_CONFLICT) {
                 // 冲突档不许从这个入口产出（它必须带可重算的最小见证），所以这里只断言它会拒绝。
