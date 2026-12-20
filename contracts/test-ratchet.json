@@ -3,7 +3,7 @@
   "semantics": "包 → 文件数 + @Test 方法名集合，单调棘轮：文件数只许涨（实测 < 登记即红），登记过的 @Test 名字在树里找不到即红。新增用例不必更新本文件；改名/删用例必须在冻结笔里更新本文件，并在冻结理由里写清「旧名 → 新名」或「删了哪条、为什么」——机判读不到 PR 正文，理由栏读得到。",
   "generation": {
     "command": "bash tools/gen-test-ratchet.sh <repo-root> contracts/test-ratchet.json",
-    "treeCommit": "4f3c065795c88d1675a3e48de2c5654c0064710a",
+    "treeCommit": "8661ca1641a6a200008915e3cc2aa3cd187ea9db",
     "files": 994,
     "packages": 77,
     "testMethods": 4049
