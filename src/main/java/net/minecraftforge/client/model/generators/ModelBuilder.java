@@ -248,8 +248,16 @@ public class ModelBuilder<T extends ModelBuilder<T>> extends ModelFile {
             }
         }
 
-        /** 上游 Forge 47.4.28 的 {@code ModelBuilder.ElementBuilder.FaceBuilder}：单面构建器。 */
+        /**
+         * 上游 Forge 47.4.28 的 {@code ModelBuilder.ElementBuilder.FaceBuilder}：单面构建器。
+         *
+         * <p>构造器按上游是**包内可见**（{@code FaceBuilder(ElementBuilder)} 的 access 是 0）：面由
+         * {@code ElementBuilder#face(direction)} 建，模组不该自己 new 一个游离的面。
+         */
         public class FaceBuilder {
+
+            FaceBuilder() {
+            }
 
             private String texture = "";
 

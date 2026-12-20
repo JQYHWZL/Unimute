@@ -76,7 +76,7 @@ public class ServerStatusPing {
     }
 
     @Override
-    public final boolean equals(Object other) {
+    public boolean equals(Object other) {
         return other instanceof ServerStatusPing that
                 && that.fmlNetworkVersion == fmlNetworkVersion
                 && that.truncated == truncated
@@ -85,7 +85,7 @@ public class ServerStatusPing {
     }
 
     @Override
-    public final int hashCode() {
+    public int hashCode() {
         return ((channels.hashCode() * 31 + mods.hashCode()) * 31 + fmlNetworkVersion) * 31 + (truncated ? 1 : 0);
     }
 
@@ -126,18 +126,18 @@ public class ServerStatusPing {
         }
 
         @Override
-        public boolean equals(Object other) {
+        public final boolean equals(Object other) {
             return other instanceof ChannelData that && that.required == required
                     && that.res.equals(res) && java.util.Objects.equals(that.version, version);
         }
 
         @Override
-        public int hashCode() {
+        public final int hashCode() {
             return (res.hashCode() * 31 + java.util.Objects.hashCode(version)) * 31 + (required ? 1 : 0);
         }
 
         @Override
-        public String toString() {
+        public final String toString() {
             return "ChannelData[" + res + " version=" + version + " required=" + required + "]";
         }
     }
