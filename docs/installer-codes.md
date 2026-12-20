@@ -1,7 +1,7 @@
 # 安装器码表（`dev.unimute.install.InstallCodes`）
 
 安装器的失败只出现在它自己的一行判决里：`REFUSED code=<码> evidence=<证据> next=<下一步>`。
-**这些码不进 `failure/Refusals`**——那是加载器的制品级拒绝码表，混进去会把拒绝分母带歪。
+**这些码不进 `failure/Refusals`**——那是加载器的整件拒绝码表，混进去会把拒绝分母带歪。
 
 | 码 | 含义 | 玩家该做什么 |
 | --- | --- | --- |
@@ -16,14 +16,16 @@
 | `INSTALL_PARENT_JSON_UNREADABLE` | 父版本 json 读不出来 | 用启动器修复/重下 1.20.1 |
 | `INSTALL_PARENT_JSON_INCOMPLETE` | 父版本 json 缺 `libraries` / `arguments` / `javaVersion` | 用启动器修复或重装 1.20.1 |
 | `INSTALL_BACKUP_FAILED` | 备份写失败（空间 / 占用 / 权限） | 关启动器、查磁盘空间后重试；备份没成功不会改任何文件 |
-| `INSTALL_ALREADY_INSTALLED` | 已经装过（台账与磁盘一致） | 要重装加 `--reinstall` |
+| `INSTALL_ALREADY_INSTALLED` | 已经装过（清单与磁盘一致） | 要重装加 `--reinstall` |
 | `ROLLBACK_BACKUP_INCOMPLETE` | 回滚时备份缺失或某条哈希不符 | 备份被动过；不会用不完整的备份覆盖现有文件 |
 | `ROLLBACK_MODIFIED_BY_USER` | 回滚时发现我们创建的文件被用户改过 | 输出里列出被改文件；自行确认后再删 |
 | `INSTALL_ROLLBACK_MISMATCH` | 回滚后自证失败 | 把输出发给我们，并从备份目录手工恢复 |
 
 ## 与设计稿的关系
 
-- 设计：`handoffs/p6-installer-design.md`（形态判定、备份布局、回滚判据、手动路径）。
+- 设计稿 `p6-installer-design.md` **未入库**（2026-12-20 核查：仓库、`handoffs-archive/`、Drive 三处都没有这个文件；
+  这条引用此前指向一个不存在的名字）。它当初定的四件事——形态判定、备份布局、回滚判据、手动路径——现在只有本页
+  与 `InstallCodes` 里的码是活口径；要重建设计文档请由安装线重写，别再造一个指针。
 - 本页只回答「码 → 玩家做什么」。新增码必须同时改本页与 `InstallCodes`，
   用例 `InstallerRoundTripTest#everyCodeIsDocumented` 会断言两边不漏。
 

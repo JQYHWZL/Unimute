@@ -25,7 +25,7 @@ export JAVA_HOME="/d/Minecraft/meta/java_versions/mojang-java-runtime-epsilon-wi
 | 场景 | 期望结论 | 执行器 |
 | --- | --- | --- |
 | 注入目标在宿主插槽注册表中解析不到 | `LOADER_DEFECT` 且阻止加载 | `MixinPreflightTest#missingInjectionTargetRefusesLoadAsLoaderDefect` |
-| 单制品缺必填元数据 `version` | `MOD_DEFECT` | `FailureTrichotomyTest#modDefectWhenSingleArtifactViolatesPlatformSpec` |
+| 单模组文件缺必填元数据 `version` | `MOD_DEFECT` | `FailureTrichotomyTest#modDefectWhenSingleArtifactViolatesPlatformSpec` |
 | 两个各自合法的模组以 `OVERWRITE` 争同一插槽 | `MOD_CONFLICT`，带最小冲突集见证 | `FailureTrichotomyTest#modConflictWhenTwoIndividuallyValidModsClaimSameExclusiveSlot` |
 | 证据不足（无法证明责任方） | 默认 `LOADER_DEFECT`，`residualAttribution=true` | `FailureTrichotomyTest#unprovenAttributionDefaultsToLoaderDefect` |
 | 声称冲突但见证不成立（单模组集 / 有成员单独不通过） | 降级为 `LOADER_DEFECT` | `FailureTrichotomyTest#singleModConflictSetIsNotAConflict`、`#conflictClaimWithoutWitnessDegradesToLoaderDefect` |
@@ -134,7 +134,7 @@ DecisionRecordValidator.validate(singleRecordPath)                    // 返回 
 - `docs/ir-spec-v1.md` —— 字段表 + 确定性规则 + 能力边界 + 拒绝规则
 - `src/main/java/dev/unimute/ir/UmIr.java` —— 类型化模型，构造即校验
 - `src/main/java/dev/unimute/convert/FabricConverter.java` —— 转换器**骨架**（白名单能力集）
-- `src/main/java/dev/unimute/convert/{SourceJar,MixinClassReader,ModDefectSignal}.java` —— 制品读取、Mixin 注解/选择器读取
+- `src/main/java/dev/unimute/convert/{SourceJar,MixinClassReader,ModDefectSignal}.java` —— 模组文件读取、Mixin 注解/选择器读取
 - `src/test/java/dev/unimute/convert/ConverterContractTest.java`
 - `src/test/java/dev/unimute/spec/IrSpecDocTest.java` —— 文档字段表与 schema 双向一致
 - `src/test/java/dev/unimute/testsupport/ModJarBuilder.java` —— 构造真实 jar（条目为真实编译的 `.class`）
@@ -154,7 +154,7 @@ DecisionRecordValidator.validate(singleRecordPath)                    // 返回 
 | 同一输入两次转换逐字节一致（CLS-008） | `#outputIsByteIdenticalAcrossRuns` |
 | 出现未映射声明即拒绝，且 schema 拒绝这种 IR（CLS-006） | `#refusesWhenAnyDeclarationIsUnmapped` |
 | 缺必填元数据 → `MOD_DEFECT`，不产出 IR | `#modDefectForMissingRequiredMetadata` |
-| Mixin 类不在制品内 → `MOD_DEFECT` | `#modDefectForMixinClassAbsentFromArtifact` |
+| Mixin 类不在文件内 → `MOD_DEFECT` | `#modDefectForMixinClassAbsentFromArtifact` |
 | 选择器缺描述符 → 记未映射并拒绝，不猜 | `#refusesAmbiguousInjectionSelectorInsteadOfGuessing` |
 
 ---

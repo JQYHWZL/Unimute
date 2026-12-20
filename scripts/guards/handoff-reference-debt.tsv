@@ -1,0 +1,22 @@
+# 交接材料引用欠账（`scripts/guards/check-handoff-references.py` 的豁免清单）
+#
+# 每一行 = 一个**被反引号引用、但文件在任何地方都不存在**的名字。这是债，不是通行证：
+#   - 闸只放行本表里登记的名字，表外一律红（新增一条断引用就进不来）；
+#   - 债还了就红：文件收回来了（`debt-resolved`），或者引用被删掉了（`debt-stale`），
+#     那时必须把这一行删掉。所以这张表只会变短。
+#   - 「不存在」的判据是**全盘搜过**：仓库受跟踪文件、`handoffs-archive/`、
+#     `~/.capy/drive/project-unimute/handoffs/`、各 worktree 的 `handoffs/`
+#     （2026-12-20 UNIM-285 逐个按文件名搜过）。
+#
+# 格式（TAB 分隔，注释与空行忽略）：
+#   名字	归属层	理由
+#
+# 为什么这几条没被本线程顺手修掉：引用方都在 L5 独占路径下
+# （`src/main/java/net/minecraftforge/**`、`src/main/java/org/apache/logging/**`、
+# `src/test/**` 其中 `src/test` 还在契约冻结根里），按文件归属规矩不许本线程改，
+# 只能登记 + 派给归属层。
+handoffs/UNIM-80-forgehooks-seam-requests.md	L5	文件处处不存在；`ForgeHooks.java:37` 把它当需求单引用，实际是「给 L5 的需求单」的投稿，内容从未入库
+handoffs/patch-face-findings.md	L5	文件处处不存在；`ForgeHooks.java:135` 引它当补丁面证据。同类证据现存的是 `handoffs/g28-g29-readjudication.md`
+handoffs/patch-view-blockers.md	L5	文件处处不存在；`LanguageProvider.java:46` 引它当补丁面阻塞清单
+handoffs/l5-shim-deviations.md	L5	文件处处不存在；`SidedThreadGroup.java:42` 引它当垫片偏差表
+handoffs/shim-member-demand.tsv	L5	文件处处不存在；`log4j/Logger.java:?`、`log4j/MarkerManager.java:14`、`src/test/.../LoggerSurfaceTest.java:84` 三处引它回答「这一条是否真被语料引用」

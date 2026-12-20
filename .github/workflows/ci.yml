@@ -162,6 +162,24 @@ jobs:
           bash scripts/guards/tests/check-approved-deletes-test.sh
           bash scripts/guards/check-approved-deletes.sh --base "$BASE_REF" --head HEAD
 
+      # 交接材料闸：`handoffs/` 与 `reports/` 不是工作目录。
+      # 判据在 `scripts/guards/check-handoff-materials.sh`：这两个目录下每个受跟踪文件都必须在
+      # `handoffs/README.md` 登记一行「谁在用」，且一次性材料（`handoffs/*-<sha>.md`、`reports/*.md`）
+      # 的消费者必须点名一个仓内存在的文件；登记了却树里没有也红。
+      # 为什么要有这道闸：清理前 `handoffs/` 积了 87 个文件、`reports/` 5 个，全是一次性读数与临时清单，
+      # 还带过期结论；搬走之后如果没有闸，下一份 `handoffs/test-<sha>.md` 照样能进来。
+      # 它是纯树判据（不取 base），所以 push 与 dispatch 一样跑——不是只在 PR 上成立。
+      - name: Handoff materials gate (handoffs/ and reports/ are registered, not dumped)
+        run: bash scripts/guards/check-handoff-materials.sh
+
+      # 引用闸：反引号（或 javadoc 的 {@code}）里写的 `handoffs/<名字>.<扩展>` 必须指向仓里真存在的文件。
+      # 这类断链不报错——staticCheck 扫代码形态、ContractIntegrityTest 比哈希，谁都不看
+      # 「javadoc 里那个文件名还在不在」；产品 javadoc 指向一份不存在的证据，读起来和真的没区别。
+      # 2026-12-20 第一次扫：154 个引用点里 13 个是断的。还修不了的登记在
+      # scripts/guards/handoff-reference-debt.tsv（债：还了就红，引用没了也红，这张表只会变短）。
+      - name: Handoff references gate (backticked handoffs/ paths must exist)
+        run: python3 scripts/guards/check-handoff-references.py
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
@@ -698,7 +716,8 @@ jobs:
           if-no-files-found: warn
 
       # L3 读数落盘：解析率与联结表曝光量这些数不再只活在「某次会话」里——产物落盘、sha256 当场打印。
-      # 口径见 `handoffs/readout-provenance-requirements.md`（R2）：文档引用的每个数都要能从产物里 grep 到。
+      # 口径见 `handoffs/reading-provenance-requirements.md`（R2）：文档引用的每个数都要能从产物里 grep 到。
+      # 拼写注意：是 `reading-`（读数出处），不是 `readout-`。2026-12-20 之前这里指向一个从来不存在的名字。
       # 证伪形态是「扰动输入后数与 sha256 都变」，所以这一步真的跑两遍（全量语料 / 单件语料）：
       # 任一遍数不变或 sha 不变就判失败——那说明判据没读输入，产物只是个稳定常量。
       # 渲染组解析率的输入清单（`render_targets.csv`）从未入库，这一步明写跳过，不假装它跑过。
@@ -963,6 +982,72 @@ jobs:
         uses: ./.github/actions/gradle-cache-save
         with:
           key: ${{ steps.gradle-cache.outputs.key }}
+
+  # 隐藏错误审计（`tools/audit/run.sh`）——与 `staticCheck`、`Uniform lint scan` 并列的第三道闸门，
+  # 但在 2026-12-20 之前**从没进过 CI**：AGENTS.md 把它写成「整合树闸门」，`.github/**` 里 0 命中。
+  #
+  # 为什么是独立 job、又**故意不设 required check**：
+  #   整合树上有 24 条待分诊的 HIGH（20 条 test-only），设成必需检查会把每一条 PR 堵死；
+  #   但「不设 required」不许变成「读不读随缘」，所以读数每次都写进 step summary、
+  #   报告与命中清单（`hidden-audit.md` / `.json` / `-high.tsv`）作为 artifact 上传。
+  #   等 triage 账清零（`tools/audit/triage.json` 里只剩 exemption/wired）再改成必需检查。
+  #
+  # 退出码语义（`tools/audit/run.sh`）：0 正常 / 1 反证失败 / 3 有文件没解析 / 4 命中指错行 / 6 新增 HIGH。
+  #   1、3、4 = **读数不可信**，本 job 红（这种红是我们要的：工具坏了或树解析不了）；
+  #   6   = 相对基线新增 HIGH，只在 summary 与 `::warning::` 里标出来，不让它堵 PR。
+  #
+  # 不 `needs: build`：它只读源码（stdlib Python，不调 gradle），没有理由等 10 分钟编译。
+  audit:
+    name: hidden-error audit (tools/audit/run.sh)
+    needs: [doc-only]
+    if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true')
+    runs-on: ubuntu-latest
+    steps:
+      # run.sh 用 `git rev-parse HEAD` 写明被测树；浅克隆会把它记成 unknown，报告就没法跨树对表。
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Hidden-error audit
+        env:
+          PYTHON: python3
+        run: |
+          set +e
+          bash tools/audit/run.sh . build/audit
+          rc=$?
+          set -e
+          echo "AUDIT_RC=$rc" >> "$GITHUB_ENV"
+          case "$rc" in
+            0) echo "::notice::隐藏错误审计：相对基线 0 条新增 HIGH" ;;
+            6) echo "::warning::隐藏错误审计：相对基线有新增 HIGH（读数与逐条去向见 step summary；本作业不是 required check）" ;;
+            1) echo "::error::隐藏错误审计自身不可信：反证失败（退出码 1），先修扫描器，不要采信这一发的报告" ;;
+            3) echo "::error::隐藏错误审计自身不可信：有文件没解析成功（退出码 3），结果不完整" ;;
+            4) echo "::error::隐藏错误审计自身不可信：命中指错了行（退出码 4），扫描器有缺陷" ;;
+            *) echo "::error::隐藏错误审计以未知退出码 $rc 退出" ;;
+          esac
+          if [ "$rc" = "1" ] || [ "$rc" = "3" ] || [ "$rc" = "4" ]; then
+            exit 1
+          fi
+          exit 0
+
+      # 读数落 summary。`if: always()` 不能省：审计那一步红了（读数不可信）时，
+      # 这一节反而是最需要的——它写的是「读数不可用，别看这一节的数」。
+      - name: Step summary (readouts)
+        if: always()
+        run: |
+          python3 tools/audit/ci_summary.py --json build/audit/hidden-audit.json --out /tmp/audit-summary.md
+          cat /tmp/audit-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      # 报告 + 命中清单：报告给人读，TSV 给脚本对表（每行带分诊去向）。
+      - name: Upload audit report and hit list
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hidden-audit-${{ github.sha }}
+          overwrite: true
+          path: build/audit/
+          retention-days: 14
+          if-no-files-found: warn
 
   # 手动触发：本机不能跑 gradle，契约重新冻结只能在 runner 上做，产物交回由人提交。
   #
@@ -1790,6 +1875,8 @@ jobs:
             runtime-libs.sh
             char-literal-guard.sh
             fqn-winners.sh
+            handoff-materials-gate.sh
+            handoff-references-gate.sh
           )
           files=0
           failed=0

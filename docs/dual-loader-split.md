@@ -1,4 +1,4 @@
-# 双声明制品的拆分与统一装载（草案，**未冻结**）
+# 双声明文件的拆分与统一装载（草案，**未冻结**）
 
 > 状态：草案。本文件不改 `schema/`、不挂执行器、不参与冻结；定稿后按窗口冻结一次性收 `schema/` 与本文件。
 > 依据：2026-12-11 用户描述 + 本仓库现有实现（逐条标注「已有 / 缺 / 需改」）。
@@ -9,7 +9,7 @@
 
 现在的实现**不是**「把双加载器模组识别成一种类型」，而是**「从多份描述符里选出一份来装载，另一份被记成 notLoaded」**
 （`LoaderClaims.Chosen.hybrid` 字段名就是这个事实的自述：`两侧都实质化且 modId 相同，我们只选了其中一种`）。
-要落地用户的规格，缺的不是判据，而是**产物形态**：`UmIr.Mod` 今天表达不了「一个制品里有 N 个可独立装载的单元」。
+要落地用户的规格，缺的不是判据，而是**产物形态**：`UmIr.Mod` 今天表达不了「一个模组文件里有 N 个可独立装载的单元」。
 
 ---
 
@@ -17,13 +17,13 @@
 
 | 用户规格 | 现状 | 判定 |
 | --- | --- | --- |
-| 双声明制品要单独进管线，不再当「一种类型」 | `LoaderClaims` 三选一 + `hybrid` 标记 + `TIE_ORDER` 兜底 | **已有判据，无拆分** |
+| 双声明文件要单独进管线，不再当「一种类型」 | `LoaderClaims` 三选一 + `hybrid` 标记 + `TIE_ORDER` 兜底 | **已有判据，无拆分** |
 | 拆成两个、同时转中间码 | 无。`LoaderPipeline` 按内容分派到**一个**转换器，产出一个 `UmIr.Mod` | **缺** |
 | 相同部分只加载一次 | 无等价判定层 | **缺** |
 | 不同部分判冲突 / 玩家选 | 只有 `INJECT_LANDING_CONFLICT` = 「保留一条 + 拒后来者」 | **语义相反** |
 | 装载顺序五档 | 文件名字典序（`LoaderPipeline` 里 `sort(Comparator.comparing(path -> path.getFileName().toString()))`） | **缺** |
 | Mods 屏显示所属加载器 | `ModList` 有「原加载器」一栏，**单值** | **需改成多值** |
-| 只用相对路径 | `LoadReportWriter` 的账行写 `toAbsolutePath()` | **不成立** |
+| 只用相对路径 | `LoadReportWriter` 的记录行写 `toAbsolutePath()` | **不成立** |
 | 哈希表多份 / 30 天过期 / 配置项 | `ClassificationCache`：单文件、按 sha256 键、无 TTL、无多份 | **缺** |
 
 ---
@@ -46,10 +46,10 @@
    `RemappedGameClasses.rewrite` 整份重写没有产出时会调 `SingleClassRemap.rename` 兜底，而那条路径
    只改类名与自引用、其余引用保持混淆名，**故意不过**混淆名残留那道门（原文：「这里**不过**混淆名残留那道门：
    兜底只改了类名与自引用，其余引用保持混淆名，过门必红」）——等于那个类带着混淆名引用进运行期。
-   现在这一类制品改为**带码拒绝**：`rewrite` 没产出时抛 `WrittenBytecodeVerification.WrittenBytecodeInvalid`，
+   现在这一类模组文件改为**带码拒绝**：`rewrite` 没产出时抛 `WrittenBytecodeVerification.WrittenBytecodeInvalid`，
    由 `LoaderMain` 的 `catch` 接住输出 `REFUSED` + `WRITTEN_BYTECODE_INVALID`，按「转换要么完整要么拒绝」处理。
    所以这一格不再是放行点；`GameClassRemap` 的 `missing` 行文案同步改成「加载时会被带码拒绝」。
-2. **`ModByteProjection.SRG_PROJECTION_UNAVAILABLE`**：制品带 SRG 名、我们的成员表没有对应行时，
+2. **`ModByteProjection.SRG_PROJECTION_UNAVAILABLE`**：模组文件带 SRG 名、我们的成员表没有对应行时，
    保留 SRG 名继续跑。该常量的 javadoc 自己写明后果：运行期 `NoSuchFieldError`/`NoSuchMethodError`，报错指向模组。
 3. **反射字符串**：`Class.forName("net.minecraft.world.entity.Entity")` 这类是字符串常量，不在 ASM 的类引用图上。
    我们是否有处理——**未验证**，记未验证，不进结论。
@@ -77,14 +77,14 @@
 一个 jar 拆成两个 unit 后，如果每个 unit 各拿一个类加载器，共享类（`com/example/Common`）会被定义两次，
 JVM 认为它们是两个不同的类 → 运行时 `X cannot be cast to X`。
 
-→ 结论：拆分必须是「**一个制品、一个定义器、N 个标签**」，不是「N 个独立加载器」。
+→ 结论：拆分必须是「**一个模组文件、一个定义器、N 个标签**」，不是「N 个独立加载器」。
 这是本草案对用户规格最实质的一处补充，见 §3.1。
 
 ---
 
 ## 3. 对用户规格的三处修正（不是否决，是把判据落到能实现的位置）
 
-### 3.1 「拆成两个模组」→「拆成两个 unit，共享一个制品身份与 modId」
+### 3.1 「拆成两个模组」→「拆成两个 unit，共享一个模组文件身份与 modId」
 
 **理由一（工程）**：两个独立加载器定义共享类 → §2.3 的 `ClassCastException`。
 **理由二（玩家视角）**：玩家眼里「一个模组」是那个 jar / 那个 modId。拆成两个 modId 会让 Mods 屏出现两条、
@@ -127,13 +127,13 @@ Artifact（一个 jar，一个 sha256）
 （Fabric 侧 `FabricLoader.getModContainer`，NeoForge 侧 `ModList.get().getModContainerById`）——
 这正是我们在 `net/fabricmc/**`、`net/minecraftforge/**` 下已经实现的那套垫片要回答的东西。
 
-判定入口应该是**重叠面**，按代价从低到高：
+判定入口应该是**重叠范围**，按代价从低到高：
 
 1. **注册项 id 是否重叠** —— 可静态算，两份 UMIR 里都有；
 2. **注入落点是否重叠** —— 可静态算，`MixinPreflight` 已经在算；
 3. **只有 1、2 都判定「不重叠」才轮到「两份代码是否真的不同」** —— 这一档需要读字节，最贵，最后做。
 
-API 差异只影响「我们能不能把它翻译过来」，属于**能力缺口**（我方的债，按既有口径记 `PARTIALLY_EFFECTIVE`），
+API 差异只影响「我们能不能把它翻译过来」，属于**还没实现的功能**（我方的未实现项，按既有口径记 `PARTIALLY_EFFECTIVE`），
 不是冲突。
 
 ---
@@ -145,7 +145,7 @@ API 差异只影响「我们能不能把它翻译过来」，属于**能力缺�
 
 | 档 | 能用的证据 | 可靠性 |
 | --- | --- | --- |
-| 1 机制修改 | mixin 目标落在原版类 + 注册进原版注册表 + 制品带 `data/minecraft/**` 覆盖 | 中（可算，需假阴性容忍） |
+| 1 机制修改 | mixin 目标落在原版类 + 注册进原版注册表 + 模组文件带 `data/minecraft/**` 覆盖 | 中（可算，需假阴性容忍） |
 | 2 依赖 | 被别的已加载单元 `depends` 引用 | 高（`DependencyGraph` 已有） |
 | 3 普通 | 以上都不是 | 高 |
 | 4 附属 | 自己 `depends` 了某个已加载单元，且未改它的字节 | 中高 |
@@ -197,8 +197,8 @@ API 差异只影响「我们能不能把它翻译过来」，属于**能力缺�
 
 ### 6.3 只能手工/半自动
 
-- **真实语料回归**：45 件逐件跑转换，与 `ledger.tsv` 逐行 diff，只允许「新增 unit」这一种差异。
-- **真机启动**：`--strict` 下双声明制品拆分后能否起游戏；这条不进 CI（需要客户端 jar 与 4 GB 堆）。
+- **真实模组集合回归**：45 件逐件跑转换，与 `ledger.tsv` 逐行 diff，只允许「新增 unit」这一种差异。
+- **真机启动**：`--strict` 下双声明文件拆分后能否起游戏；这条不进 CI（需要客户端 jar 与 4 GB 堆）。
 - **`Class.forName` 探针**：写一个夹具模组，用字符串常量加载一个 MC 类，看是否 `NoClassDefFoundError`。
   这是 §2.1 第 3 条未验证项的唯一验证手段。
 
@@ -214,7 +214,7 @@ API 差异只影响「我们能不能把它翻译过来」，属于**能力缺�
 | F1 | 模组字节的残留混淆名 | 只有游戏侧有门（`RemappedGameClasses` 两处调用） | 模组字节定义前同一道门，不通过即拒 | 小。判据已在 `ObfuscatedNameResidue` |
 | F2 | 常量池里的**字符串**类名 | 未处理（ASM 只改类型引用） | 改写 `LDC "net.minecraft..."`、`Class.forName` 实参、`Type.getObjectType` 实参 | **大**。需要「字符串值 → 是否像类名」的判据，且必然有假阳性 |
 | F3 | 类定义唯一性 | 单一定义器，但**没有所有权表** | 一份类名 → 一个定义来源；第二次定义即拒 | 中。需要一个 owner 表 + 拒绝码 |
-| F4 | 织入全序 | 按制品文件名字典序 | 声明式的全序键（档位 → unit id → priority → 配置内序），并写进计划文件 | 中。`MixinOrdering` 已有骨架 |
+| F4 | 织入全序 | 按模组文件名字典序 | 声明式的全序键（档位 → unit id → priority → 配置内序），并写进计划文件 | 中。`MixinOrdering` 已有骨架 |
 | F5 | 落点等价判定 | 无（只有「拒后来者」） | 归一化 payload 后比对：等价 → 合一条；不同 → 玩家选 | 中大。要看注入指令序列而不是签名 |
 | F6 | AT / AW 在同一命名空间下重放 | 各自处理 | 两侧 AT/AW 合并后一次性重放，冲突即拒 | 中 |
 | F7 | 泛型/签名元数据保留 | 已有一道门（`SignaturePreservation`） | 覆盖面校验：模组侧也过这道门 | 小 |
@@ -230,7 +230,7 @@ API 差异只影响「我们能不能把它翻译过来」，属于**能力缺�
 ## 8. 未验证项（不许写进结论）
 
 - `Class.forName` / 反射字符串是否已改写：**未验证**（代码里没有找到对应判据；§6.3 给了验证手段）。
-- 双声明真实语料（`yet_another_config_lib_v3-3.6.6+1.20.1-fabric.jar`、`BadOptimizations-3.0.1-1.20.1.jar`）
+- 双声明真实模组集合（`yet_another_config_lib_v3-3.6.6+1.20.1-fabric.jar`、`BadOptimizations-3.0.1-1.20.1.jar`）
   走拆分后两侧是否都能转换成功：**未跑**。
-- 落盘产物里是否真的零绝对路径：**未核**（只核实了 `LoadReportWriter` 的账行印的是绝对路径）。
+- 落盘产物里是否真的零绝对路径：**未核**（只核实了 `LoadReportWriter` 的记录行印的是绝对路径）。
 - 基线可编译：`./gradlew --offline compileJava` 在 `unimute_and_other_fixes` 上 **exit=0**（100 warnings，无 error）。
