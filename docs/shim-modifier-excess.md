@@ -145,6 +145,9 @@ zcat libs/shim-upstream-surface-fe28d5b9.tsv.gz | awk -F'\t' '$1=="MEMBER" && $2
 2. 旧清单漏了 5 条 `final`（`ServerStatusPing#{equals,hashCode}`、`ServerStatusPing$ChannelData#{equals,hashCode,toString}`
    的相反方向）与 2 条包内可见性（`HandshakeHandler#<init>`、`FaceBuilder#<init>`）——它们都在闸门的 `MISMATCH` 里。
 3. 所以「合并后剩余的 28 条」不等于「旧文档的 23 + 2」。地址是同一个：**以上游 access 列为准，不以旧清单为准**。
+4. 老实话：旧文档的 52 里有 **4 个坐标从未被点名**（「21 条」只枚举了 17 条），所以那个 52 无法逐条核对。
+   本批的口径不是「凑够 52 条」，而是「闸门的差异清零」——闸门清空即视为这 52 条全部对齐，
+   它比任何一份手写清单更硬：`compared=5550 mismatches=0`。
 
 ---
 
