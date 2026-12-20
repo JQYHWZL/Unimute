@@ -1,0 +1,33 @@
+# 上游对照的默认件：2026-12-20 本机 sweep（handoffs/UNIM-266/sweep/table.csv）里 fabric 那 24 件。
+#
+# 为什么默认是这 24 件：它们的**上游结论已知**（20 件 RUNS、3 件 ENV_INCOMPLETE、1 件装载器守卫拒装），
+# CI 跑同一批才有东西可比——同一件两处结论不一致，先查 CI 环境，不许改判定口径。
+#
+# 注意两件不能靠文件名筛的：
+#   * continuity-3.0.0+1.20.1.forge.jar —— 名字带 forge，描述符其实是 fabric.mod.json；
+#   * journeymap-forge-1.20.1-6.0.8.jar —— fabric+forge 双份描述符，但自带装载器守卫，装到 Fabric 上会自己拒。
+# 每行一个文件名，与 scripts/corpus-1201.tsv 的 filename 列逐字一致。
+create-fabric-6.0.8.1+build.1744-mc1.20.1.jar
+iris-1.7.6+mc1.20.1.jar
+c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar
+sodium-fabric-0.5.13+mc1.20.1.jar
+krypton-0.2.3.jar
+lithium-fabric-mc1.20.1-0.11.4.jar
+BadOptimizations-3.0.1-1.20.1.jar
+Botania-1.20.1-456-FABRIC.jar
+Patchouli-1.20.1-85-FABRIC.jar
+appleskin-fabric-mc1.20.1-2.5.2.jar
+architectury-9.2.14-fabric.jar
+continuity-3.0.0+1.20.1.forge.jar
+createaddition-fabric+1.20.1-1.3.4.jar
+fabric-api-0.92.12+1.20.1.jar
+fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar
+geckolib-fabric-1.20.1-4.8.6.jar
+indium-1.0.36+mc1.20.1.jar
+jei-1.20.1-fabric-15.75.0.243.jar
+journeymap-forge-1.20.1-6.0.8.jar
+modmenu-7.2.2.jar
+sodium-extra-0.5.9+mc1.20.1.jar
+supplementaries-1.20-3.1.45-fabric.jar
+trinkets-3.7.2.jar
+yet_another_config_lib_v3-3.6.6+1.20.1-fabric.jar
