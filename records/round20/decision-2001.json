@@ -15,7 +15,7 @@
     "src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java#incompleteMaterialIsOurDebtWhileTheSameArtifactIsAModDefectOnCompleteMaterial（改名为 …IsAnEnvironmentFactOnCompleteMaterial，素材完整那一档断言改 ENVIRONMENT）",
     "src/test/java/dev/unimute/depend/DependencyTierVisibilityTest.java#missingDependencyOnCompleteInventoryStaysAModDefect（改名为 …IsAnEnvironmentFact）",
     "src/test/java/dev/unimute/depend/DependencyUnresolvableInventoryTest.java#completeInventoryDoesNotClaimAnIncompleteOne（清单完整那一档的 kind 断言改 ENVIRONMENT）",
-    "src/test/java/dev/unimute/depend/InventoryIncompleteDoesNotRefuseTest.java#素材完整那一档仍是拒，但 kind 由 MOD_DEFECT 改 ENVIRONMENT",
+    "src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java#incompleteMaterialRefusesAsOurDebtWhileTheSameArtifactIsAnEnvironmentFactOnCompleteMaterial（原 InventoryIncompleteDoesNotRefuseTest 已并入本文件；素材完整那一档仍是拒，但 kind 由 MOD_DEFECT 改 ENVIRONMENT）",
     "src/test/java/dev/unimute/depend/PlatformIdentityDependencyTest.java#genuinelyMissingRequiredDependencyIsStillRefusedWithNames（kind 断言改 ENVIRONMENT）",
     "src/test/java/dev/unimute/host/RetiredFabricApiEventShimsTest.java#声明 fabric-api 而集合里没有的两条 kind 断言（MOD_DEFECT → ENVIRONMENT）"
   ],

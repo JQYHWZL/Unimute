@@ -538,6 +538,13 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-005"));
 
+        // evidence: 插件配置原文 + 被否决的目标名
+        register(map, new Label(
+                CapabilityGapCodes.Code.MIXIN_PLUGIN_TARGET_VETO_PARTIAL.code(), Owner.LOADER_DEBT,
+                "这个模组的插件只允许这条注入改一部分目标，加载器按整条处理，于是这条注入整条没有生效；游戏可以继续，对应功能可能不全。",
+                "模组作者无需改动。",
+                "CLS-005"));
+
         // evidence: 嵌套条目名 + 内层描述符
         register(map, new Label(
                 CapabilityGapCodes.Code.NESTED_JAR_UNSUPPORTED.code(), Owner.LOADER_DEBT,

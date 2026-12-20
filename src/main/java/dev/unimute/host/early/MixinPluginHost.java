@@ -49,8 +49,15 @@ public final class MixinPluginHost implements AutoCloseable {
     /** 插件自己抛出：模组缺陷，按模组级失败记账，不升成整次启动失败。 */
     public static final String THREW = "MIXIN_PLUGIN_THREW";
 
-    /** 同一份配置里插件只否决了一部分目标：我们的注入单位是整类，做不到「按目标拆」，于是整条不应用。 */
-    public static final String PARTIAL_TARGET_VETO = "MIXIN_PLUGIN_TARGET_VETO_PARTIAL";
+    /**
+     * 同一份配置里插件只否决了一部分目标：我们的注入单位是整类，做不到「按目标拆」，于是整条不应用。
+     *
+     * <p>码串只有一处定义：{@link dev.unimute.failure.CapabilityGapCodes.Code#MIXIN_PLUGIN_TARGET_VETO_PARTIAL}。
+     * 这里写第二份字面量的话，改名只改一处就会漂移——产出点抛的码变成「未登记码」，报表里那条真实的
+     * 「少做了一次注入」会静默落进「其它」。
+     */
+    public static final String PARTIAL_TARGET_VETO =
+            dev.unimute.failure.CapabilityGapCodes.Code.MIXIN_PLUGIN_TARGET_VETO_PARTIAL.code();
 
     /** 本次装配里「插件说可以、因而真的进了注入」的 mixin 类名（点分与斜杠两种写法都收）。 */
     private static final Set<String> APPLIED = new LinkedHashSet<>();
