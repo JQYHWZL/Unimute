@@ -366,6 +366,7 @@ public final class LoaderMain {
         }
         boolean execute = false;
         boolean assembleOnly = false;
+        boolean keepGoing = false;
         Path gameDir = null;
         boolean gameDirPending = false;
         Path mappings = null;
@@ -542,6 +543,13 @@ public final class LoaderMain {
                 assembleOnly = true;
                 continue;
             }
+            if (KEEP_GOING_FLAG.equals(argument)) {
+                if (keepGoing) {
+                    return usage(err, "重复指定了 " + KEEP_GOING_FLAG + "：它只需要出现一次");
+                }
+                keepGoing = true;
+                continue;
+            }
             if (GAME_DIR_FLAG.equals(argument)) {
                 if (gameDir != null || gameDirPending) {
                     return usage(err, "重复指定了 " + GAME_DIR_FLAG + "：它只需要出现一次");
@@ -620,6 +628,10 @@ public final class LoaderMain {
         if (assembleOnly && execute) {
             return usage(err, ASSEMBLE_ONLY_FLAG + " 与 " + EXECUTE_FLAG + " 互斥：一个停在注入面、一个继续执行，"
                     + "同时给等于要求两件不同的事");
+        }
+        if (keepGoing && !assembleOnly) {
+            return usage(err, KEEP_GOING_FLAG + " 必须与 " + ASSEMBLE_ONLY_FLAG
+                    + " 同用：真执行时一件制品失败就意味着游戏状态已经脏了，接着跑下一件没有意义");
         }
         if (assembleOnly && gameDir == null) {
             return usage(err, ASSEMBLE_ONLY_FLAG + " 必须与 " + GAME_DIR_FLAG
@@ -734,7 +746,7 @@ public final class LoaderMain {
             // 建同样的东西（`HostLauncher#prepare`），两处各建一份就是「同一件事两个入口」，
             // 出来的数会分叉，而分叉之后谁也说不清哪个是「这次真的发生了什么」。
             return assembleOnly(hostJar, mappings, versionJson, libraryPaths, modJars, strict, targetNamespace,
-                    gameDir, out);
+                    gameDir, keepGoing, out);
         }
         // 映射表能回答「哪几个命名空间两两之间投影得动」——这件事由表自己说，不由我们解析表头去猜。
         // 两种入口共用这一次读：先问它认不认目标空间，再决定要不要建成员投影。
@@ -1106,10 +1118,14 @@ public final class LoaderMain {
             boolean strict,
             String targetNamespace,
             Path gameDir,
+            boolean keepGoing,
             PrintStream out)
             throws IOException {
         Files.createDirectories(gameDir);
         List<Path> libraries = hostLibraries(versionJson, libraryPaths, out);
+        if (keepGoing) {
+            return assembleEveryArtifact(hostJar, mappings, libraries, modJars, strict, targetNamespace, gameDir, out);
+        }
         HostLauncher.InjectionFace face;
         try {
             face = HostLauncher.injectionFace(
@@ -1128,6 +1144,87 @@ public final class LoaderMain {
                 + " libraries=" + libraries.size()
                 + "（游戏主类没有被调用：这一档只回答「注入面装配成什么样」）");
         return EXIT_PLANNED;
+    }
+
+    /**
+     * 捞全量：一件一件过装配面，单件失败只记一行、继续下一件，最后把缺陷表一次印出来。
+     *
+     * <p>为什么需要它：{@code HostLauncher.prepare} 遇到第一件被拒就抛 {@code LaunchRefused}，于是「一次跑批
+     * 只看见第一个错」——修一个、再跑、再看见下一个。装配面是只读的，可以逐件跑，把这一批的全部缺陷一次显出来。
+     *
+     * <p>它不是静默放行：每件失败的码、归属、证据首行、复现命令都在表里，同类按「归属|码」聚合；
+     * 三栏按 {@link dev.unimute.failure.FailureKind} 原样落（我方 / 模组 / 冲突 / 环境），不另造一套词。
+     */
+    private static int assembleEveryArtifact(
+            Path hostJar,
+            Path mappings,
+            List<Path> libraries,
+            List<Path> modJars,
+            boolean strict,
+            String targetNamespace,
+            Path gameDir,
+            PrintStream out) {
+        List<String[]> defects = new ArrayList<>();
+        int clean = 0;
+        for (Path jar : modJars) {
+            String artifact = String.valueOf(jar.getFileName());
+            try {
+                HostLauncher.InjectionFace face = HostLauncher.injectionFace(
+                        List.of("--gameDir", gameDir.toString()),
+                        hostJar, mappings, libraries, List.of(jar), strict, targetNamespace, out::println);
+                if (face.injection().refusal().isEmpty()) {
+                    clean++;
+                    continue;
+                }
+                InjectionWiring.Applied.Refusal refusal = face.injection().refusal().get();
+                // 注入面自报的拒绝不带归因（它只说「这一步没做成」）：这一档归我方，因为它是我们自己的接线判断。
+                defects.add(new String[] {
+                    artifact, dev.unimute.failure.FailureKind.LOADER_DEFECT.name(), refusal.code(),
+                    String.valueOf(refusal.why()).replace(System.lineSeparator(), " ")});
+            } catch (HostLauncher.LaunchRefused refused) {
+                defects.add(new String[] {
+                    artifact, refused.kind().name(), refused.code(),
+                    String.valueOf(refused.getMessage()).replace(System.lineSeparator(), " ")});
+            } catch (IOException | RuntimeException single) {
+                // 单件的读盘/解析异常也只算这一件：我们没把它读进来，归我方，继续下一件。
+                defects.add(new String[] {
+                    artifact, dev.unimute.failure.FailureKind.LOADER_DEFECT.name(),
+                    "ASSEMBLE_ONLY_SINGLE_ARTIFACT_THREW",
+                    single.getClass().getName() + ": " + single.getMessage()});
+            }
+        }
+        out.println("keep-going artifacts=" + modJars.size() + " clean=" + clean + " defects=" + defects.size());
+        if (defects.isEmpty()) {
+            out.println("keep-going verdict=PASS");
+            return EXIT_PLANNED;
+        }
+        out.println("keep-going verdict=REFUSED");
+        out.println("defect-table columns=owner|code|count|artifacts|evidence-first-line|reproduce");
+        Map<String, List<String[]>> grouped = new TreeMap<>();
+        for (String[] defect : defects) {
+            grouped.computeIfAbsent(defect[1] + "|" + defect[2], key -> new ArrayList<>()).add(defect);
+        }
+        for (Map.Entry<String, List<String[]>> group : grouped.entrySet()) {
+            List<String[]> same = group.getValue();
+            List<String> artifacts = new ArrayList<>();
+            for (String[] each : same) {
+                if (!artifacts.contains(each[0])) {
+                    artifacts.add(each[0]);
+                }
+            }
+            out.println("defect " + group.getKey() + "|" + same.size() + "|" + String.join(",", artifacts) + "|"
+                    + same.get(0)[3] + "|" + reproduceCommand(hostJar, mappings, gameDir, same.get(0)[0]));
+        }
+        return EXIT_REFUSED;
+    }
+
+    /** 复现命令：照抄即可再跑这一件（绝对路径，不依赖调用者的当前目录）。 */
+    private static String reproduceCommand(Path hostJar, Path mappings, Path gameDir, String artifact) {
+        return "java -cp <loader.jar> dev.unimute.host.LoaderMain --assemble-only --keep-going"
+                + " --host-jar " + hostJar.toAbsolutePath()
+                + (mappings == null ? "" : " --mappings " + mappings.toAbsolutePath())
+                + " --gameDir " + gameDir.toAbsolutePath()
+                + " <mods>/" + artifact;
     }
 
     /**
@@ -1833,6 +1930,17 @@ public final class LoaderMain {
      * 日志出现两套数。装配本体不在这里重写——{@code HostLauncher#injectionFace} 与产品启动路径同源。
      */
     static final String ASSEMBLE_ONLY_FLAG = "--assemble-only";
+
+    /**
+     * 捞全量：单件失败不中止整批，跑完整条装配面再把缺陷表一次印出来。
+     *
+     * <p>只允许与 {@link #ASSEMBLE_ONLY_FLAG} 同用：真执行（{@code --run}）时一件制品失败意味着游戏状态已经脏了，
+     * 继续下一件没有意义；而装配面是只读的，可以一件一件来。
+     *
+     * <p>它不是「静默放行」：每件失败的码、归属、证据首行都进表，退出码见
+     * {@link #keepGoingExit(int, int)}。
+     */
+    static final String KEEP_GOING_FLAG = "--keep-going";
 
     /**
      * 装配面的产物目录（{@code unimute-arbitration.txt} 等写到这里）：只有 {@link #ASSEMBLE_ONLY_FLAG} 认它。
