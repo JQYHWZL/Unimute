@@ -43,16 +43,24 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import deps as dep_pool  # noqa: E402 同目录模块：依赖池
+import neoforge as neoforge_env  # noqa: E402 同目录模块：NeoForge 安装与启动参数
 from datetime import datetime, timezone
 
 USER_AGENT = "unimute-oracle-ci/1 (github actions)"
 
 # 判定用的固定正则。改这里就是改判定口径，须在报告里写明。
-RE_LOADER_BANNER = re.compile(r"Loading Minecraft (\S+) with Fabric Loader (\S+)")
+RE_LOADER_BANNER = re.compile(r"Loading Minecraft (\S+) with (?:Fabric Loader|NeoForge|Forge) (\S+)")
+# NeoForge（FML 1.20.1）不打上面那句；它的身份证据是 ModLauncher 自己那两行。
+RE_NEOFORGE_BANNER = re.compile(r"ModLauncher running: args|ModLauncher \S+ starting:")
+# NeoForge（FML 1.20.1）不打 `Loading N mods:` 这一块，它的制品证据是扫描行：
+#   Found mod file <文件名> of type MOD with provider {mods folder locator at …}
+RE_NEOFORGE_MOD_FILE = re.compile(r'Found mod file "?([^"\s]+\.jar)"? of type (\w+)')
 RE_MODS_HEADER = re.compile(r"Loading (\d+) mods:")
 RE_DECLARED_MOD = re.compile(r"^\t- (\S+) (\S+)$")
 RE_ATLAS = re.compile(r"Created: \d+x\d+x\d+ minecraft:textures/atlas/")
-RE_MIXIN_APPLIED = re.compile(r"^\[[^\]]*\] \[[^\]]*\]: Mixing ")
+# Fabric: `[12:00:00] [main/INFO]: Mixing …`；NeoForge/Forge 的日志中间还多一段 logger 名
+# `[06:47:50] [Render thread/INFO] [mixin/]: Mixing …`，所以成分段是可选的。
+RE_MIXIN_APPLIED = re.compile(r"^\[[^\]]*\] \[[^\]]*\](?: \[[^\]]*\])?: Mixing ")
 RE_MIXIN_FAILED = re.compile(r"Mixin apply failed|MixinApplyError|MixinTransformerError")
 RE_UNCAUGHT = re.compile(r'Exception in thread "main"')
 RE_SOUND = re.compile(r"Sound engine started")
@@ -61,7 +69,8 @@ RE_CRASH_REPORT = re.compile(r"---- Minecraft Crash Report ----")
 # 环境侧失败：这些形态说明**我们的 harness** 没搭好，或者这条路子在无窗口 runner 上根本起不来。
 ENV_PATTERNS = (
     ("unmet-dependency", re.compile(
-        r"requires .* which is missing|Mod resolution failed|Incompatible mod set|"
+        r"requires .* which is missing|Missing or unsupported mandatory dependencies|"
+        r"Mod resolution failed|Incompatible mod set|"
         r"Incompatible mods found|Some of your mods are incompatible|HARD_DEP|"
         r"Mod resolution encountered|requires any version|requires version")),
     ("renderer", re.compile(
@@ -78,6 +87,13 @@ ENV_PATTERNS = (
 
 # 制品自带的「装载器守卫」：它自己发现自己装错了 loader 就主动抛。这一类既不是「上游跑通」，
 # 也不是「上游也失败」——是这件制品根本不适用 Fabric 这条路（本机 sweep 里 journeymap 就是这样）。
+# FML 的「缺强制依赖」形态：客户端可能照样进主菜单（它把模组标成 broken 但不中止），
+# 所以这条判定必须排在「进主菜单 ⇒ RUNS」**之前**，否则会把一个被装载器拒装的件记成上游跑通。
+RE_FML_MISSING_DEP = re.compile(r"Missing or unsupported mandatory dependencies")
+# mixin 配置的选择行：`Selecting config mixins.oculus.json`。判定「这次崩在谁的 mixin 上」用它。
+RE_MIXIN_CONFIG_SELECTED = re.compile(r"Selecting config (\S+)")
+RE_FML_DEP_ENTRY = re.compile(r"Mod ID: '([^']+)', Requested by: '([^']+)'")
+
 WRONG_LOADER = re.compile(
     r"USER ERROR|User Attempting to load|wrong loader|wrongloader|not a fabric mod|"
     r"Please Download the (?:Fabric|Forge) version", re.I)
@@ -185,10 +201,14 @@ def describe_jar(path):
                         info["declaredDependencies"] = {str(key): str(value) for key, value in depends.items()}
                 except ValueError:
                     info["modId"] = ""
-            elif "META-INF/neoforge.mods.toml" in names:
-                info["loaderFormat"] = "neoforge"
-            elif "META-INF/mods.toml" in names:
-                info["loaderFormat"] = "forge"
+            elif "META-INF/neoforge.mods.toml" in names or "META-INF/mods.toml" in names:
+                info["loaderFormat"] = ("neoforge" if "META-INF/neoforge.mods.toml" in names else "forge")
+                # Forge 家族把依赖写在 mods.toml 的 `[[dependencies.<owner>]]` 里，和 Fabric 的
+                # `fabric.mod.json:depends` 是两套写法；不读这一套的话，依赖就在清单里也会被判缺。
+                mod_id, version, wanted = dep_pool.toml_identity(path)
+                info["modId"] = mod_id or ""
+                info["modVersion"] = version or ""
+                info["declaredDependencies"] = wanted
             counts = {}
             for name in names:
                 if not name.endswith(".class") or "$" in name:
@@ -372,20 +392,25 @@ def atlas_max(text):
     return best
 
 
-def declared_mods(text):
-    """`Loading N mods:` 块里的 `\\t- id version` 行。"""
+def declared_mods(text, loader="fabric"):
+    """loader 认下的制品清单。两种形态：
+
+    * Fabric：`Loading N mods:` 块里的 `\\t- id version` 行；
+    * NeoForge（FML 1.20.1）：`Found mod file <jar> of type MOD` 扫描行——它不打 Fabric 那种整块清单，
+      所以这里记的是**文件名**。判「制品在不在」时两种形态都按「有没有这件东西」比。
+    """
+    if loader == "neoforge":
+        found = ["%s %s" % (match.group(1), match.group(2)) for match in RE_NEOFORGE_MOD_FILE.finditer(text)]
+        header = RE_MODS_HEADER.search(text)
+        return (int(header.group(1)) if header else len(found)), found
     header = RE_MODS_HEADER.search(text)
     if not header:
         return 0, []
-    rest = text[header.end():]
     declared = []
-    for line in rest.splitlines():
+    for line in text.splitlines():
         found = RE_DECLARED_MOD.match(line)
         if found:
             declared.append("%s %s" % (found.group(1), found.group(2)))
-            continue
-        if line.strip() and not line.startswith("\t"):
-            break
     return int(header.group(1)), declared
 
 
@@ -470,8 +495,7 @@ def mentions_artifact(lines, info):
 
 
 def tier_of(observation, declared):
-    text = observation["text"]
-    if not RE_LOADER_BANNER.search(text):
+    if not observation.get("bannerSeen"):
         return TIER_ORDER[0]
     if not declared:
         return TIER_ORDER[1]
@@ -482,7 +506,7 @@ def tier_of(observation, declared):
     return TIER_ORDER[2]
 
 
-def classify(text, observation, info):
+def classify(text, observation, info, artifact_name="", loader="fabric"):
     """(bucket, reason, rule)。bucket ∈ RUNS / UPSTREAM_ALSO_FAILS / UPSTREAM_ENV_INCOMPLETE / NOT_APPLICABLE。"""
     guard = WRONG_LOADER.search(text)
     if guard:
@@ -490,19 +514,41 @@ def classify(text, observation, info):
         # 顺序反了会把这类件记成环境不完整（CI 实测：journeymap 被曾经的自检抢在前面判掉）。
         return "NOT_APPLICABLE", "artifact refuses this loader: %s" % guard.group(0).strip()[:160], "wrong-loader-guard"
     declared_ids = [entry.split(" ")[0] for entry in observation["declared"]]
-    if observation["declared"] and info.get("modId") and info["modId"] not in declared_ids:
+    seen = (not info.get("modId")) or info["modId"] in declared_ids
+    if not seen and artifact_name and artifact_name in declared_ids:
+        seen = True
+    if observation["declared"] and not seen:
         # loader 打出了 mod 清单，但清单里没有这件制品：这一发测的不是它（装错了目录、
         # jar 被静默忽略……）。这种情况**绝不能**记成 RUNS——空环境下客户端当然进得了主菜单，
         # 那会变成一条「上游跑通」的假证据，比没有记录更糟。
         return ("UPSTREAM_ENV_INCOMPLETE",
                 "artifact not in loader's mod list (declared=<%s>)" % ",".join(declared_ids[:6]),
                 "artifact-not-installed")
+    if RE_FML_MISSING_DEP.search(text):
+        missing = [(dep, owner) for dep, owner in RE_FML_DEP_ENTRY.findall(text)]
+        ours = [dep for dep, owner in missing if info.get("modId") and owner == info["modId"]]
+        if ours:
+            return ("UPSTREAM_ENV_INCOMPLETE",
+                    "loader refused the artifact for unmet dependencies: " + ",".join(ours),
+                    "env-unmet-dependency")
     if observation["atlasMax"] >= 12 and not observation["crashed"]:
         return "RUNS", "", "main-menu-and-no-crash"
     for name, pattern in ENV_PATTERNS:
         found = pattern.search(text)
         if found:
             return "UPSTREAM_ENV_INCOMPLETE", "%s: %s" % (name, found.group(0).strip()[:200]), "env-" + name
+    if RE_MIXIN_FAILED.search(text) and info.get("modId"):
+        # 崩在 mixin 变换里、而这次只装了**这一件**制品：那么被应用的配置里凡是名字带它 modid 的，
+        # 就是它的配置。CI 实测：oculus 崩在 MixinTransformerError（Tesselator 的类初始化里），
+        # 栈帧全是 mixin/modlauncher 内部，一个 oculus 包名都没有——只按栈帧归因会把它判成「指不到制品」，
+        # 而 `Selecting config mixins.oculus.json` 这句话已经说明改的是谁的字节码。
+        mine = [cfg for cfg in RE_MIXIN_CONFIG_SELECTED.findall(text)
+                if info["modId"].lower() in cfg.lower()]
+        if mine:
+            return ("UPSTREAM_ALSO_FAILS",
+                    "mixin transform failed while applying the artifact's own config: %s" % mine[0],
+                    "artifact-mixin-config")
+
     evidence_lines = attribution_lines(text)
     if mentions_artifact(evidence_lines, info):
         rule = "artifact-mixin" if RE_MIXIN_FAILED.search(text) else "artifact-frame"
@@ -540,17 +586,19 @@ def excerpt_lines(text, observation, declared, info, limit=40):
     return (others + ["[tail] " + line for line in tail])[:limit]
 
 
-def observe(text, launcher):
+def observe(text, launcher, loader="fabric"):
     observation = {
         "text": text,
         "atlasMax": atlas_max(text),
-        "mixinLines": len(re.findall(r"^\[[^\]]*\] \[[^\]]*\]: Mixing ", text, re.M)),
+        "mixinLines": len(RE_MIXIN_APPLIED.findall(text)) if RE_MIXIN_APPLIED.flags & re.M
+        else len(re.findall(RE_MIXIN_APPLIED.pattern, text, re.M)),
+        "bannerSeen": bool(RE_LOADER_BANNER.search(text)) if loader == "fabric" else bool(RE_NEOFORGE_BANNER.search(text)),
         "soundStarted": bool(RE_SOUND.search(text)),
         "firstException": first_exception(text),
         "crashed": bool(RE_UNCAUGHT.search(text)) or bool(launcher.get("newCrashReports")),
         "newCrashReports": launcher.get("newCrashReports") or [],
     }
-    declared_count, declared = declared_mods(text)
+    declared_count, declared = declared_mods(text, loader)
     observation["declaredCount"] = declared_count
     observation["declared"] = declared
     return observation
@@ -604,16 +652,17 @@ def run_one(args):
         return excluded("NOT_RUN", "fetch-failed: %s" % (problem,), "fetch-failed")
 
     info = describe_jar(jar)
-    if info.get("loaderFormat") != "fabric":
+    expected_formats = {"fabric": {"fabric"}, "neoforge": {"neoforge", "forge"}}[args.loader]
+    if info.get("loaderFormat") not in expected_formats:
         # 装载格式不符 = 这件制品这次没被测到。它不是「上游也失败」，也不是「上游跑通」。
         return excluded("NOT_APPLICABLE",
-                        "wrong-loader: jar declares %s, oracle runs Fabric" % info.get("loaderFormat"),
+                        "wrong-loader: jar declares %s, oracle runs %s" % (info.get("loaderFormat"), args.loader),
                         "wrong-loader", extra={"sha256": source["sha256"], "jar": info})
 
     # 依赖池：loader 在装载阶段就会因缺依赖拒装，而那是 harness 没搭全，不是制品缺陷。
     resolved_deps, unresolved_deps = dep_pool.resolve_dependencies(
         plan.get("manifest"), info.get("declaredDependencies"),
-        os.path.join(work, "deps"), os.path.join(work, "deps-index.json"))
+        os.path.join(work, "deps"), os.path.join(work, "deps-index.json"), args.loader)
     if resolved_deps:
         print("ORACLE_DEPS resolved=%s unresolved=%s"
               % (",".join(entry["modId"] for entry in resolved_deps),
@@ -635,41 +684,57 @@ def run_one(args):
             shutil.copy2(dep_source, dep_target)
 
     version = args.version
-    try:
-        classpath = build_classpath(meta, libs, version)
-    except Exception as problem:  # noqa: BLE001
-        return excluded("UPSTREAM_ENV_INCOMPLETE", "classpath-incomplete: %s" % (problem,),
-                        "classpath", extra={"sha256": source["sha256"]})
+    if args.loader == "neoforge":
+        # NeoForge 的启动参数由安装器写出的版本 json 决定（module path / --add-modules / legacyClassPath
+        # 都在里面），我们只做占位符解析，不自己拼——自己拼出来的那条命令没在任何文档里出现过。
+        if not args.neoforge_env or not os.path.isfile(args.neoforge_env):
+            return excluded("UPSTREAM_ENV_INCOMPLETE",
+                            "neoforge-env-missing: %s（先跑 tools/oracle/neoforge.py install）" % args.neoforge_env,
+                            "neoforge-env", extra={"sha256": source["sha256"]})
+        with open(args.neoforge_env, encoding="utf-8") as handle:
+            neoforge_environment = json.load(handle)
+        classpath = []
+    else:
+        neoforge_environment = None
+        try:
+            classpath = build_classpath(meta, libs, version)
+        except Exception as problem:  # noqa: BLE001
+            return excluded("UPSTREAM_ENV_INCOMPLETE", "classpath-incomplete: %s" % (problem,),
+                            "classpath", extra={"sha256": source["sha256"]})
 
     if args.no_launch:
         return excluded("NOT_RUN", "no-launch (只取件与读描述符)", "no-launch",
                         extra={"sha256": source["sha256"], "jar": info})
 
-    natives = os.path.join(meta, "natives", version)
-    cmd = [
-        java_binary(), "-Xmx2G",
-        "-XX:+UnlockDiagnosticVMOptions", "-XX:-UseBASE64Intrinsics",
-        "-DFabricMcEmu= net.minecraft.client.main.Main ",
-        "-Djava.library.path=" + natives,
-        "-Dmixin.debug.verbose=true",
-        "-cp", os.pathsep.join(classpath),
-        "net.fabricmc.loader.impl.launch.knot.KnotClient",
-        "--username", "OracleDev",
-        "--version", version,
-        "--gameDir", game_dir,
-        "--assetsDir", os.path.join(meta, "assets"),
-        "--assetIndex", args.asset_index,
-        "--uuid", "00000000-0000-0000-0000-000000000001",
-        "--accessToken", "0",
-        "--userType", "legacy",
-        "--versionType", "release",
-        "--width", "854",
-        "--height", "480",
-    ]
+    if args.loader == "neoforge":
+        cmd = neoforge_env.build_argv(neoforge_environment, game_dir, os.path.join(meta, "assets"),
+                                      args.asset_index, java_binary())
+    else:
+        natives = os.path.join(meta, "natives", version)
+        cmd = [
+            java_binary(), "-Xmx2G",
+            "-XX:+UnlockDiagnosticVMOptions", "-XX:-UseBASE64Intrinsics",
+            "-DFabricMcEmu= net.minecraft.client.main.Main ",
+            "-Djava.library.path=" + natives,
+            "-Dmixin.debug.verbose=true",
+            "-cp", os.pathsep.join(classpath),
+            "net.fabricmc.loader.impl.launch.knot.KnotClient",
+            "--username", "OracleDev",
+            "--version", version,
+            "--gameDir", game_dir,
+            "--assetsDir", os.path.join(meta, "assets"),
+            "--assetIndex", args.asset_index,
+            "--uuid", "00000000-0000-0000-0000-000000000001",
+            "--accessToken", "0",
+            "--userType", "legacy",
+            "--versionType", "release",
+            "--width", "854",
+            "--height", "480",
+        ]
     launcher = launch(cmd, log_path, args.timeout, game_dir, args.headless)
-    observation = observe(launcher["text"], launcher)
+    observation = observe(launcher["text"], launcher, args.loader)
     observation["stopReason"] = launcher["stopReason"]
-    bucket, reason, rule = classify(launcher["text"], observation, info)
+    bucket, reason, rule = classify(launcher["text"], observation, info, os.path.basename(jar), args.loader)
     tier = tier_of(observation, observation["declared"])
     if bucket == "NOT_APPLICABLE":
         return excluded("NOT_APPLICABLE", reason, rule,
@@ -679,8 +744,8 @@ def run_one(args):
     record = {
         "artifactFileName": os.path.basename(jar),
         "artifactSha256": source["sha256"],
-        "loaderName": "fabric",
-        "loaderVersion": plan_loader_version(args.pins),
+        "loaderName": args.loader,
+        "loaderVersion": plan_loader_version(args.pins, args.loader),
         "minecraftVersion": version,
         "jdkVersion": jdk_version(),
         "oracleVersion": plan_oracle_version(args.pins),
@@ -754,9 +819,10 @@ def evidence_for(bucket, observation, reason):
     return " | ".join(pieces)[:900]
 
 
-def plan_loader_version(pins_path):
+def plan_loader_version(pins_path, loader="fabric"):
     with open(pins_path, encoding="utf-8") as handle:
-        return json.load(handle)["fabric"]["loaderVersion"]
+        pins = json.load(handle)
+    return pins[loader]["version"] if loader == "neoforge" else pins["fabric"]["loaderVersion"]
 
 
 def plan_oracle_version(pins_path):
@@ -772,16 +838,15 @@ def analyze_only(args):
     if args.jar_for_attribution:
         info = describe_jar(args.jar_for_attribution)
     launcher = {"newCrashReports": [], "text": text}
-    observation = observe(text, launcher)
+    observation = observe(text, launcher, args.loader)
     observation["stopReason"] = "analyze-only"
-    bucket, reason, rule = classify(text, observation, info)
+    bucket, reason, rule = classify(text, observation, info, args.name, args.loader)
     print(json.dumps({
         "label": args.name,
         "bucket": bucket,
         "tier": tier_of(observation, observation["declared"]),
         "rule": rule,
-        "reason": reason + ("" if not unresolved_deps else "；未补装的依赖: "
-                            + ",".join(entry["modId"] for entry in unresolved_deps)),
+        "reason": reason,
         "atlasLines": observation["atlasMax"],
         "mixinLines": observation["mixinLines"],
         "declared": observation["declared"],
@@ -803,6 +868,8 @@ def main(argv):
     parser.add_argument("--pins", default="tools/oracle/pins.json")
     parser.add_argument("--env-json", default=".oracle/env.json")
     parser.add_argument("--libs-report", default=".oracle/libs/libraries.json")
+    parser.add_argument("--loader", default="fabric", choices=["fabric", "neoforge"])
+    parser.add_argument("--neoforge-env", default="")
     parser.add_argument("--version", default="1.20.1")
     parser.add_argument("--asset-index", default="5")
     parser.add_argument("--timeout", type=int, default=240)

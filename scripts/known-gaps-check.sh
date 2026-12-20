@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # known-gaps-check.sh -- mechanical check for the gap index in docs/known-gaps.md.
 #
 # NOT part of the required check set on purpose: it guards a document, not the
@@ -47,7 +48,7 @@ index_part=$(awk -v start="$index_heading" -v stop="$no_entry_heading" \
 summary_part=$(awk -v start="$no_entry_heading" -v stop="$h2_heading" \
   'index($0, start) == 1 {on = 1; next} on && index($0, stop) == 1 {on = 0} on' "$doc")
 
-rows=$(printf '%s\n' "$index_part" | grep -c '^| G-[0-9][0-9] |')
+rows=$(grep -c '^| G-[0-9][0-9] |' <<< "$index_part")
 rows=${rows:-0}
 if [ "$rows" -ne "$expected" ]; then
   fail "index rows=$rows expected=$expected"
@@ -90,7 +91,7 @@ while IFS= read -r line; do
       *无入口*) ;;
       *) fail "$id status=无入口 but the entry cell is not 无入口" ;;
     esac
-    if ! printf '%s\n' "$summary_part" | grep -q "| $id |"; then
+    if ! grep -q "| $id |" <<< "$summary_part"; then
       fail "$id status=无入口 but it is not listed in the 无入口 summary"
     fi
     continue
@@ -101,7 +102,7 @@ while IFS= read -r line; do
   fi
 
   found=0
-  tokens=$(printf '%s\n' "$entry" | grep -o '`[^`]*`' | tr -d '`')
+  tokens=$(grep -o '`[^`]*`' | tr -d '`' <<< "$entry")
   for tok in $tokens; do
     case "$tok" in
       src/* | scripts/* | .github/workflows/*)
@@ -124,7 +125,7 @@ while IFS= read -r line; do
   if [ "$found" -ne 1 ]; then
     fail "$id entry cell names no existing file under src/, scripts/ or .github/workflows/"
   fi
-done < <(printf '%s\n' "$index_part" | grep '^| G-[0-9][0-9] |')
+done < <(grep '^| G-[0-9][0-9] |' <<< "$index_part")
 
 printf 'rows=%s open=%s fixed=%s no-entry=%s\n' "$rows" "$open_count" "$fixed_count" "$none_count"
 

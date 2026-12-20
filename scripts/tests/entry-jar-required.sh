@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 入口 jar 必须显式指明来源的判据（全程 --no-run，不启动游戏）。
 #
 # 为什么这条存在：脚本原来在没给 --entry-jar 时**自己从 build/classes + tools 现打一只薄 jar**，
@@ -30,11 +31,11 @@ fi
 OUT=$(bash "$RUN" --no-run 2>&1); CODE=$?
 if [ "$CODE" -ne 2 ]; then
     fail "default：退出码 $CODE（应为 2）—— 脚本仍在替调用方猜入口 jar"
-elif ! printf '%s' "$OUT" | grep -q 'ENTRY_JAR_UNSPECIFIED'; then
+elif ! grep -q 'ENTRY_JAR_UNSPECIFIED' <<< "$OUT"; then
     fail "default：没有带码拒（ENTRY_JAR_UNSPECIFIED）—— $(printf '%s' "$OUT" | tail -1)"
-elif ! printf '%s' "$OUT" | grep -q '不代表发布物'; then
+elif ! grep -q '不代表发布物' <<< "$OUT"; then
     fail "default：拒绝行没说清为什么（自打那只的装配路径与发布物不同）"
-elif printf '%s' "$OUT" | grep -q '^ENTRY_JAR source='; then
+elif grep -q '^ENTRY_JAR source=' <<< "$OUT"; then
     fail "default：被拒了却仍打了 ENTRY_JAR 行"
 else
     pass "default：退出码 2，带码 ENTRY_JAR_UNSPECIFIED，并说明自打那只不代表发布物"
@@ -46,7 +47,7 @@ printf 'not a real jar' > "$TMPENTRY"
 OUT=$(bash "$RUN" --no-run --entry-jar "$TMPENTRY" --self-build-entry-jar 2>&1); CODE=$?
 if [ "$CODE" -ne 2 ]; then
     fail "conflict：退出码 $CODE（应为 2）"
-elif ! printf '%s' "$OUT" | grep -q 'ENTRY_JAR_CONFLICT'; then
+elif ! grep -q 'ENTRY_JAR_CONFLICT' <<< "$OUT"; then
     fail "conflict：没有带码拒（ENTRY_JAR_CONFLICT）—— $(printf '%s' "$OUT" | tail -1)"
 else
     pass "conflict：退出码 2，带码 ENTRY_JAR_CONFLICT"
@@ -66,13 +67,13 @@ else
     WANT_BYTES=$(stat -c %s "$EXTERNAL_JAR")
     if [ "$CODE" -ne 0 ]; then
         fail "external：退出码 $CODE —— $(printf '%s' "$OUT" | tail -1)"
-    elif ! printf '%s' "$OUT" | grep -q '^ENTRY_JAR source=external '; then
-        fail "external：没有打出 source=external —— $(printf '%s' "$OUT" | grep '^ENTRY_JAR' | head -1)"
-    elif ! printf '%s' "$OUT" | grep -q "sha256=$WANT_SHA"; then
+    elif ! grep -q '^ENTRY_JAR source=external ' <<< "$OUT"; then
+        fail "external：没有打出 source=external —— $(grep '^ENTRY_JAR' | head -1 <<< "$OUT")"
+    elif ! grep -q "sha256=$WANT_SHA" <<< "$OUT"; then
         fail "external：打出的 sha256 不是那只 jar 的（应为 $WANT_SHA）"
-    elif ! printf '%s' "$OUT" | grep -q "bytes=$WANT_BYTES"; then
+    elif ! grep -q "bytes=$WANT_BYTES" <<< "$OUT"; then
         fail "external：打出的 bytes 不是那只 jar 的（应为 $WANT_BYTES）"
-    elif printf '%s' "$OUT" | grep -q 'ENTRY_JAR_WARN'; then
+    elif grep -q 'ENTRY_JAR_WARN' <<< "$OUT"; then
         fail "external：给了发布物却仍警告「自打那只」"
     else
         pass "external：source=external，bytes 与 sha256 都与那只 jar 一致"
@@ -83,11 +84,11 @@ fi
 OUT=$(bash "$RUN" --no-run --self-build-entry-jar 2>&1); CODE=$?
 if [ "$CODE" -ne 0 ]; then
     fail "self-build：退出码 $CODE —— $(printf '%s' "$OUT" | tail -1)"
-elif ! printf '%s' "$OUT" | grep -q '^ENTRY_JAR source=self-built '; then
-    fail "self-build：没有打出 source=self-built —— $(printf '%s' "$OUT" | grep '^ENTRY_JAR' | head -1)"
-elif ! printf '%s' "$OUT" | grep -q 'sha256=.\{64\}'; then
+elif ! grep -q '^ENTRY_JAR source=self-built ' <<< "$OUT"; then
+    fail "self-build：没有打出 source=self-built —— $(grep '^ENTRY_JAR' | head -1 <<< "$OUT")"
+elif ! grep -q 'sha256=.\{64\}' <<< "$OUT"; then
     fail "self-build：自打那只没有 sha256 自证（报告要能说出验的是哪一只）"
-elif ! printf '%s' "$OUT" | grep -q 'ENTRY_JAR_WARN'; then
+elif ! grep -q 'ENTRY_JAR_WARN' <<< "$OUT"; then
     fail "self-build：没警告「结论不代表发布物」"
 else
     pass "self-build：source=self-built + sha256 + 「不代表发布物」的警告"

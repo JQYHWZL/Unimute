@@ -22,7 +22,7 @@ import java.util.Set;
  *   <li><b>注解的缺省值读不到</b>。字节码里只存作者写下的元素，{@code expect() default 1} 这类缺省值
  *       不在类文件里。所以「没写 {@code require}/{@code expect}」在计划里就是空，由计数判决按配置下界处理——
  *       把上游的 {@code default} 当读到的值，会凭空给每个作者加一条他没写过的断言。</li>
- *   <li><b>不认识就拒绝</b>。注解上的元素、{@code at} 的种类、选择器的形状，只要本层解释不了就落拒绝码，
+ *   <li><b>不认识就拒绝</b>。注解上的元素、{@code at} 的种类、选择器的形状，只要加载器解释不了就落拒绝码，
  *       不猜、不降级。</li>
  *   <li><b>「我们的债」与「模组写错」分开</b>。前者码里带 {@code UNSUPPORTED}／{@code UNIMPLEMENTED} 意味
  *       并写明缺什么，后者是选择器/描述符形态不成立。</li>
@@ -38,7 +38,7 @@ final class ExtrasParser {
     /** 只有带注入点的六族才有的元素。 */
     private static final Set<String> POINT_ELEMENTS = Set.of("at", "slice");
 
-    /** {@code @At} 上本层承载的元素。 */
+    /** {@code @At} 上加载器承载的元素。 */
     private static final Set<String> AT_ELEMENTS = Set.of("value", "target", "ordinal", "shift", "by");
 
     private ExtrasParser() {
@@ -105,10 +105,10 @@ final class ExtrasParser {
                         requested, requested, "目标类在本版本里不存在：" + missing.evidence()));
             } else if (outcome instanceof TargetNameTranslation.Outcome.NotIndexed uncovered) {
                 refusals.add(new ExtrasRefusal(LedgerCodes.TARGET_CLASS_NOT_INDEXED, scan.className(), requested,
-                        requested, "目标类的命名空间我方索引没覆盖，判不了它在不在：" + uncovered.evidence()));
+                        requested, "目标类的命名空间加载器索引没覆盖，判不了它在不在：" + uncovered.evidence()));
             } else {
                 refusals.add(new ExtrasRefusal(LedgerCodes.TARGET_CLASS_ABSENT, scan.className(), requested,
-                        requested, "目标类名翻译给了一个本层不认识的结局 " + outcome + "，按「不确定就拒绝」处理"));
+                        requested, "目标类名翻译给了一个加载器不认识的结局 " + outcome + "，按「不确定就拒绝」处理"));
             }
         }
         if (scan.targetClasses().isEmpty()) {
@@ -132,7 +132,7 @@ final class ExtrasParser {
         for (String element : elements.keySet()) {
             if (!known.contains(element)) {
                 local.add(new ExtrasRefusal(LedgerCodes.ELEMENT_UNSUPPORTED, mixinClass, "", subject,
-                        "注解上的 " + element + " 元素本层没有解释，按「不确定就拒绝」处理"));
+                        "注解上的 " + element + " 元素加载器没有解释，按「不确定就拒绝」处理"));
             }
         }
 
@@ -161,7 +161,7 @@ final class ExtrasParser {
             }
             if (!listOf(elements.get("slice")).isEmpty()) {
                 local.add(new ExtrasRefusal(LedgerCodes.SLICE_ARRAY_UNSUPPORTED, mixinClass, "", subject,
-                        kind.annotationName() + " 带了 @Slice：本层还没有把 slice 区间带进 MixinExtras 的落点搜索，"
+                        kind.annotationName() + " 带了 @Slice：加载器还没有把 slice 区间带进 MixinExtras 的落点搜索，"
                                 + "按「不确定就拒绝」处理——按整个方法搜会把落点放大"));
             }
             for (Map<String, Object> at : ats) {
@@ -198,26 +198,26 @@ final class ExtrasParser {
         for (String element : at.keySet()) {
             if (!AT_ELEMENTS.contains(element)) {
                 refusals.add(new ExtrasRefusal(LedgerCodes.AT_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
-                        "@At 上的 " + element + " 元素本层没有解释，按「不确定就拒绝」处理"));
+                        "@At 上的 " + element + " 元素加载器没有解释，按「不确定就拒绝」处理"));
                 return Optional.empty();
             }
         }
         Object raw = at.get("value");
         if (!(raw instanceof String literal)) {
             refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNKNOWN, mixinClass, "", subject,
-                    "@At 没有给出 value（注入点种类），本层不按任何版本推断缺省值"));
+                    "@At 没有给出 value（注入点种类），加载器不按任何版本推断缺省值"));
             return Optional.empty();
         }
         Optional<AtKind> kindOfPoint = AtKind.byName(literal);
         if (kindOfPoint.isEmpty()) {
             refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNKNOWN, mixinClass, "", subject,
-                    "@At(\"" + literal + "\") 不在本层的注入点词表里：它可能是拼写错误，也可能是模组插件注册的注入点"));
+                    "@At(\"" + literal + "\") 不在加载器的注入点词表里：它可能是拼写错误，也可能是模组插件注册的注入点"));
             return Optional.empty();
         }
         AtKind atKind = kindOfPoint.get();
         if (!accepts(kind, atKind)) {
             refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNSUPPORTED, mixinClass, "", subject,
-                    kind.annotationName() + " 的注入点 " + atKind + " 本层没有承载：这一族承载的注入点是 "
+                    kind.annotationName() + " 的注入点 " + atKind + " 加载器没有承载：这一族承载的注入点是 "
                             + acceptsText(kind)));
             return Optional.empty();
         }
@@ -232,7 +232,7 @@ final class ExtrasParser {
         String target = at.get("target") instanceof String text ? text : "";
         if (AtKind.TARGET_BEARING.contains(atKind) && ExtrasTargetRef.parse(target).isEmpty()) {
             refusals.add(new ExtrasRefusal(LedgerCodes.AT_TARGET_MALFORMED, mixinClass, "", subject,
-                    "@At.target 字面量 " + target + " 不是本层认识的形态：只接受 Lowner;name(desc) 这类带"
+                    "@At.target 字面量 " + target + " 不是加载器认识的形态：只接受 Lowner;name(desc) 这类带"
                             + "命名空间与描述符的写法"));
             return Optional.empty();
         }
@@ -247,14 +247,14 @@ final class ExtrasParser {
             shift = AtShift.byName(shiftName);
             if (shift.isEmpty()) {
                 refusals.add(new ExtrasRefusal(LedgerCodes.AT_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
-                        "@At.shift = " + shiftName + " 不在本层的取值里"));
+                        "@At.shift = " + shiftName + " 不在加载器的取值里"));
                 return Optional.empty();
             }
         }
         OptionalInt by = integerOf(at.get("by"));
         if (shift.isEmpty() && !by.isEmpty()) {
             refusals.add(refuseAtElement(mixinClass, subject,
-                    "@At 写了 by=" + by.getAsInt() + " 却没写 shift：步长没有宿主，本层不猜它属于哪种位移"));
+                    "@At 写了 by=" + by.getAsInt() + " 却没写 shift：步长没有宿主，加载器不猜它属于哪种位移"));
             return Optional.empty();
         }
         return Optional.of(new InjectionPoint(atKind,

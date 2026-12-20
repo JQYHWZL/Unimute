@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # fetch-mc-libraries.sh 的离线用例：manifest → 版本 json → 三件库，全程走 `file://`，不碰网络。
 #
 # 要钉的五件事：
@@ -80,15 +81,15 @@ make_fixture good
 INTO="$NATIVE/libs"
 OUT=$(run good --into "$INTO" --version 1.20.1)
 RC=$?
-if [ "$RC" -eq 0 ] && printf '%s' "$OUT" | grep -q 'MC_LIBRARIES ok '; then
+if [ "$RC" -eq 0 ] && grep -q 'MC_LIBRARIES ok ' <<< "$OUT"; then
     pass "首次落地成功：$(printf '%s' "$OUT" | tail -1)"
 else
     fail "首次落地失败（rc=$RC）：$(printf '%s' "$OUT" | tail -3)"
 fi
-if [ "$(printf '%s' "$OUT" | grep -c 'MC_LIBRARY .*state=downloaded')" -eq 3 ]; then
+if [ "$(grep -c 'MC_LIBRARY .*state=downloaded' <<< "$OUT")" -eq 3 ]; then
     pass "三件都记为 state=downloaded"
 else
-    fail "downloaded 计数不是 3：$(printf '%s' "$OUT" | grep -c 'MC_LIBRARY')"
+    fail "downloaded 计数不是 3：$(grep -c 'MC_LIBRARY' <<< "$OUT")"
 fi
 for rel in "com/mojang/brigadier/1.1.8/brigadier-1.1.8.jar" \
            "com/mojang/datafixerupper/6.0.8/datafixerupper-6.0.8.jar" \
@@ -99,7 +100,7 @@ for rel in "com/mojang/brigadier/1.1.8/brigadier-1.1.8.jar" \
         fail "布局不对，缺 $INTO/$rel"
     fi
 done
-if printf '%s' "$OUT" | grep -q 'fingerprint=[0-9a-f]\{40\}'; then
+if grep -q 'fingerprint=[0-9a-f]\{40\}' <<< "$OUT"; then
     pass "版本指纹是 manifest 里那份 json 的 sha1"
 else
     fail "没有打出 40 位 hex 指纹：$(printf '%s' "$OUT" | tail -1)"
@@ -107,18 +108,18 @@ fi
 
 # 2) 再跑一次：必须是 cached。
 OUT2=$(run good --into "$INTO" --version 1.20.1)
-if [ "$(printf '%s' "$OUT2" | grep -c 'MC_LIBRARY .*state=cached')" -eq 3 ]; then
+if [ "$(grep -c 'MC_LIBRARY .*state=cached' <<< "$OUT2")" -eq 3 ]; then
     pass "缓存命中：三件都记为 state=cached"
 else
-    fail "缓存没命中：$(printf '%s' "$OUT2" | grep -c 'state=cached') 件"
+    fail "缓存没命中：$(grep -c 'state=cached' <<< "$OUT2") 件"
 fi
 
 # 3) sha1 不一致必须失败。
 make_fixture bad 1
 OUT3=$(run bad --into "$NATIVE/libs-bad" --version 1.20.1)
 RC3=$?
-if [ "$RC3" -eq 3 ] && printf '%s' "$OUT3" | grep -q 'kind=sha1'; then
-    if printf '%s' "$OUT3" | grep -q 'expected=[0-9a-f]\{40\}' && printf '%s' "$OUT3" | grep -q 'actual=[0-9a-f]\{40\}'; then
+if [ "$RC3" -eq 3 ] && grep -q 'kind=sha1' <<< "$OUT3"; then
+    if grep -q 'expected=[0-9a-f]\{40\}' <<< "$OUT3"&& grep -q 'actual=[0-9a-f]\{40\}' <<< "$OUT3"; then
         pass "sha1 不一致被拒，且期望值与实际值都在"
     else
         fail "sha1 不一致时没把两个值都打出来：$(printf '%s' "$OUT3" | tail -1)"
@@ -145,8 +146,8 @@ json.dump(manifest, open(os.path.join(root, "manifest.json"), "w", encoding="utf
 PY
 OUT4=$(run good --into "$NATIVE/libs-4" --version 1.20.1)
 RC4=$?
-if [ "$RC4" -eq 3 ] && printf '%s' "$OUT4" | grep -q 'kind=coordinate' \
-        && printf '%s' "$OUT4" | grep -q 'com.mojang:brigadier:9.9.9'; then
+if [ "$RC4" -eq 3 ] && grep -q 'kind=coordinate' <<< "$OUT4"\
+        && grep -q 'com.mojang:brigadier:9.9.9' <<< "$OUT4"; then
     pass "坐标版本对不上时点名实际版本（rc=3）"
 else
     fail "坐标版本对不上时没说清（rc=$RC4）：$(printf '%s' "$OUT4" | tail -2)"

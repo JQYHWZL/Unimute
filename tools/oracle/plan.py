@@ -88,7 +88,12 @@ def main(argv):
 
     requested = [part.strip() for part in args.names.split(",") if part.strip()]
     selection_note = "explicit"
-    if len(requested) == 1 and requested[0] == "@default":
+    if len(requested) == 1 and requested[0] == "@neoforge":
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "default-artifacts-neoforge.txt")
+        requested = [line.strip() for line in open(path, encoding="utf-8")
+                     if line.strip() and not line.strip().startswith("#")]
+        selection_note = "default-list-neoforge"
+    elif len(requested) == 1 and requested[0] == "@default":
         # 默认件是**一份文件里的清单**，不是工作流里的一个长字符串：24 个文件名写两处，
         # 迟早会有一处落后，而「跑的到底是哪 24 件」正是这张表要回答的问题。
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "default-artifacts.txt")

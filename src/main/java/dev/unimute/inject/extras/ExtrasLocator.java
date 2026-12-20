@@ -28,7 +28,7 @@ import org.objectweb.asm.tree.TypeInsnNode;
  *       静默夹到边界等于把注入挪到另一条指令上。</li>
  * </ol>
  *
- * <p>本层只解释 {@code INVOKE}/{@code FIELD}/{@code NEW}/{@code RETURN}/{@code TAIL} 五类注入点；
+ * <p>加载器只解释 {@code INVOKE}/{@code FIELD}/{@code NEW}/{@code RETURN}/{@code TAIL} 五类注入点；
  * 其余形态在解析期就被带码拒绝，走不到这里。
  */
 final class ExtrasLocator {

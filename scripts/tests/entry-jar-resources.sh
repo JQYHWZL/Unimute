@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 入口 jar 的资源目录判定（全程只碰临时目录，不构建、不打包、不启动游戏）。
 #
 # 事故背景见 scripts/entry-jar-resources.sh 的头注释：entry-jar.sh 只搬 classes，从不搬
@@ -52,7 +53,7 @@ touch_files "$R1/src/main/resources" "$AT" "$OTHER"
 touch_files "$R1/build/resources/main" "$AT" "$OTHER"
 S1="$WORK/stage1"; rm -rf "$S1"; mkdir -p "$S1"
 OUT=$(entry_jar_stage_resources "$S1" "$R1" 2>&1); CODE=$?
-if [ "$CODE" -eq 0 ] && printf '%s' "$OUT" | grep -q 'resources_files=2' \
+if [ "$CODE" -eq 0 ] && grep -q 'resources_files=2' <<< "$OUT"\
     && [ -f "$S1/$AT" ] && [ -f "$S1/$OTHER" ]; then
     pass "构建输出非空时资源进 staging，并打 resources_files=2（$OUT）"
 else
@@ -64,7 +65,7 @@ R2="$WORK/no-resources"
 make_repo "$R2"
 S2="$WORK/stage2"; rm -rf "$S2"; mkdir -p "$S2"
 OUT=$(entry_jar_stage_resources "$S2" "$R2" 2>&1); CODE=$?
-if [ "$CODE" -eq 0 ] && printf '%s' "$OUT" | grep -q 'resources_files=0' \
+if [ "$CODE" -eq 0 ] && grep -q 'resources_files=0' <<< "$OUT"\
     && [ -z "$(find "$S2" -type f 2>/dev/null)" ]; then
     pass "没有资源时记 resources_files=0 且不算错误"
 else
@@ -77,8 +78,8 @@ make_repo "$R3"
 touch_files "$R3/src/main/resources" "$AT" "$OTHER"
 S3="$WORK/stage3"; rm -rf "$S3"; mkdir -p "$S3"
 OUT=$(entry_jar_stage_resources "$S3" "$R3" 2>&1); CODE=$?
-if [ "$CODE" -eq 6 ] && printf '%s' "$OUT" | grep -q 'RESOURCES_UNBUILT' \
-    && printf '%s' "$OUT" | grep -q '有 2 个文件'; then
+if [ "$CODE" -eq 6 ] && grep -q 'RESOURCES_UNBUILT' <<< "$OUT"\
+    && grep -q '有 2 个文件' <<< "$OUT"; then
     pass "源码树有资源而构建输出为空时带码拒绝（code=6）"
 else
     fail "源码树有资源而输出为空时没有拒绝（code=$CODE out=$OUT）"
@@ -110,7 +111,7 @@ with zipfile.ZipFile(jar, "w") as z:
         z.writestr(e, "x")
 PY
 OUT=$(entry_jar_verify_resources "$JAR4" "$R1/build/resources/main" 2>&1); CODE=$?
-if [ -f "$JAR4" ] && [ "$CODE" -eq 0 ] && printf '%s' "$OUT" | grep -q 'resources_in_jar=2'; then
+if [ -f "$JAR4" ] && [ "$CODE" -eq 0 ] && grep -q 'resources_in_jar=2' <<< "$OUT"; then
     pass "产物里资源齐全（$OUT）"
 else
     fail "产物里资源齐全却判失败（code=$CODE out=$OUT）"
@@ -127,7 +128,7 @@ with zipfile.ZipFile(jar, "w") as z:
         z.writestr(e, "x")
 PY
 OUT=$(entry_jar_verify_resources "$JAR5" "$R1/build/resources/main" 2>&1); CODE=$?
-if [ -f "$JAR5" ] && [ "$CODE" -eq 7 ] && printf '%s' "$OUT" | grep -q "资源没有进产物：$AT"; then
+if [ -f "$JAR5" ] && [ "$CODE" -eq 7 ] && grep -q "资源没有进产物：$AT" <<< "$OUT"; then
     pass "产物缺资源时失败并点名缺的那条（code=7）"
 else
     fail "产物缺资源没有被抓住（code=$CODE out=$OUT）"
@@ -161,8 +162,8 @@ printf 'finished=%s\n' "$(date +%s)" > "$E2E/build/.unimute-build-ok"
 JAR7="$E2E/out/unimute-boot.jar"
 OUT=$(bash "$E2E/scripts/entry-jar.sh" "$JAR7" 2>&1); CODE=$?
 if [ "$CODE" -eq 0 ] && [ -f "$JAR7" ] \
-    && printf '%s' "$OUT" | grep -q 'resources_files=2' \
-    && printf '%s' "$OUT" | grep -q 'resources_in_jar=2' \
+    && grep -q 'resources_files=2' <<< "$OUT"\
+    && grep -q 'resources_in_jar=2' <<< "$OUT"\
     && unzip -Z1 "$JAR7" | tr -d '\r' | grep -qxF "$AT"; then
     pass "端到端：真 entry-jar.sh 打出的产物里读得到资源"
 else
@@ -181,7 +182,7 @@ with zipfile.ZipFile(jar, "w") as z:
         z.writestr("./" + e, "x")
 PY
 OUT=$(entry_jar_verify_resources "$JAR8" "$R1/build/resources/main" 2>&1); CODE=$?
-if [ "$CODE" -eq 7 ] && printf '%s' "$OUT" | grep -q '产物里同名的条目（形态可能不同）'; then
+if [ "$CODE" -eq 7 ] && grep -q '产物里同名的条目（形态可能不同）' <<< "$OUT"; then
     pass "名字形态不同时失败，并把产物里的同名条目贴出来"
 else
     fail "名字形态不同时没有给出形态提示（code=$CODE out=$OUT）"

@@ -253,12 +253,43 @@ public final class LoaderClaims {
      * @param by     这个结论由哪一级给出
      * @param basis  判定依据行：证据级、命中那个描述符的理由、实例来源
      */
-    public record Chosen(Format format, List<Claim> claims, boolean hybrid, List<String> notes, By by, String basis)
+    public record Chosen(
+            Format format,
+            Format effective,
+            List<Claim> claims,
+            boolean hybrid,
+            List<String> notes,
+            By by,
+            String basis)
             implements Selection {
 
         public Chosen {
             claims = List.copyOf(claims);
             notes = List.copyOf(notes);
+            // 缺省等于 format：既有的每一个 `new Chosen(...)` 都不需要知道「路由」这件事。
+            effective = effective == null ? format : effective;
+        }
+
+        /** 不做路由的写法：声明的格式就是实际装载的格式。 */
+        public Chosen(Format format, List<Claim> claims, boolean hybrid, List<String> notes, By by, String basis) {
+            this(format, format, claims, hybrid, notes, by, basis);
+        }
+
+        /**
+         * 这一次**实际由哪条适配线装载**。公共路径（{@code NestedModules} / {@code LoaderPipeline}）只读它。
+         *
+         * <p>与 {@link #format()} 的区别就是 1.20.1 的 NeoForge：描述符是 {@code META-INF/mods.toml}
+         * （格式声明这一层只能判出 {@code forge}），但字节里有 {@code net/neoforged} 的专有面，
+         * 于是**装载**走 NeoForge 线。两个值都留着：声明是事实，路由是判定。
+         */
+        /** 实际装载用的格式（= {@link #effective()}）。 */
+        public Format effectiveFormat() {
+            return effective;
+        }
+
+        /** 这一次的装载线是否与声明不同——不同就在台账上留一行 {@code LINE_ROUTED}。 */
+        public boolean rerouted() {
+            return effective != format;
         }
 
         /**
@@ -274,7 +305,9 @@ public final class LoaderClaims {
          * 两条转换路径的选择失去依据，而制品本身的字节只支持 Forge 那一套。
          */
         public boolean forgeLine() {
-            return format == Format.FORGE;
+            // 按**实际装载线**：被改路由到 NeoForge 的件不再算 Forge 线，`ForgeLineGap` 因此不再给它记账
+            // （那笔债被这次路由还掉了——账要平，见 docs/neoforge-1201-routing.md §7）。
+            return effective == Format.FORGE;
         }
     }
 
@@ -534,7 +567,47 @@ public final class LoaderClaims {
         if (judgement.emitsGapCode()) {
             System.out.println(judgement.gapLine(jar.fileName()));
         }
-        return chosen;
+        Format effective = route(chosen.format(), judgement);
+        if (effective == chosen.format()) {
+            return chosen;
+        }
+        // 改判必须留痕：一行、可 grep、可复算（判据名与三条读数都在 judgement.line 里，这一行只写结论与依据）。
+        System.out.println("LINE_ROUTED artifact=" + jar.fileName()
+                + " declared=" + chosen.format().label()
+                + " routed=" + effective.label()
+                + " cue=" + judgement.decisive().label()
+                + " annotations=" + judgement.evidence().neoforgeModAnnotationClasses()
+                + " net-neoforged-classes=" + judgement.evidence().neoforgedReferences()
+                + " basis=字节里有 NeoForge 专有面，装载线改走 NeoForge");
+        return new Chosen(
+                chosen.format(), effective, chosen.claims(), chosen.hybrid(), chosen.notes(), chosen.by(), chosen.basis());
+    }
+
+    /**
+     * 声明格式 → 实际装载线。**判据不在这里**：这里只读 {@link ForgeLineIdentity.Judgement#decisive()}
+     * 给出的那一格，把它翻译成「走哪条适配线」。
+     *
+     * <p>三条规则，与 {@code docs/neoforge-1201-routing.md} §1 一一对应：
+     * <ol>
+     *   <li>已经判成 NeoForge（描述符是 {@code neoforge.mods.toml}）→ 不动；</li>
+     *   <li>声明是 Forge、而字节里有 NeoForge 专有面（{@code net.neoforged} 的 {@code @Mod} 注解，
+     *       或任何 {@code net/neoforged} 引用）→ 改走 NeoForge；</li>
+     *   <li>其余（有 {@code net/minecraftforge} 引用、或三条候选全落空）→ 保持 Forge。</li>
+     * </ol>
+     *
+     * <p><b>为什么读 cue 而不是 verdict</b>：{@code judge} 的 verdict 回答的是「这件是不是可以断言为 NeoForge」，
+     * 对两条 NeoForge 候选它答 {@code ambiguous}（因为描述符层面确实分不清）。装载线要回答的是另一个问题：
+     * 「按哪一套转换器读它的声明最可能读到作者写的东西」。字节里有 {@code net/neoforged} 的模组，
+     * 它的 {@code @Mod} 注解与依赖 id 都是 NeoForge 那套，按 Forge 转换必然一个入口点都读不到。
+     */
+    private static Format route(Format declared, ForgeLineIdentity.Judgement judgement) {
+        if (declared != Format.FORGE) {
+            return declared;
+        }
+        return switch (judgement.decisive()) {
+            case NEOFORGE_MOD_ANNOTATION, NEOFORGED_REFERENCES -> Format.NEOFORGE;
+            case NEOFORGE_DESCRIPTOR, MINECRAFTFORGE_API, NONE -> declared;
+        };
     }
 
     /** 判不了或判成冲突时的拒绝记录：<b>判定只有一份实现，拒绝理由也只有一份实现</b>。 */
