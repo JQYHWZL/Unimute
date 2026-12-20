@@ -85,7 +85,11 @@ class ByteVerifierTest {
         assertEquals(VerifyCheck.FRAMES, failed.check(), "栈不平必须报在帧这一项上");
         assertEquals(1, failed.check().step(), "帧是第 1 步");
         assertEquals("frames", failed.check().wire(), "失败行里的 check= 必须是帧的那个词");
-        assertTrue(failed.detail().contains("栈"), "理由要说得出是栈形状的问题：" + failed.detail());
+        // 断的是**我们自己那一段判据**的措辞，不是「报了个栈字」：
+        // ASM 的 Analyzer 不判出口处的栈形状（多留一个值它能一路推到 VerifyError），
+        // 所以这一项必须由出口栈形状判据给出，不许靠 JVM 兜底。
+        assertTrue(failed.detail().contains("出口处栈上应为"),
+                "必须由我们自己的出口栈形状判据报出来（而不是等 JVM 抛 VerifyError）：" + failed.detail());
     }
 
     // ------------------------------------------------------------------ 反例 2：成员索引
