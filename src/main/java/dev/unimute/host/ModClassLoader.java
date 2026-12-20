@@ -338,6 +338,19 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
                             + libraryAttribution(absent, modId)
                             + causeChain(broken));
         }
+        // 「Could not initialize class X」有两种相反的成因：X 由宿主/垫片提供而我们的 <clinit> 自己炸了（我方），
+        // 或者 X 是模组的类而模组自己写崩了（模组）。只看「类型在不在」分不开这两种——判据落在抛出位置。
+        java.util.Optional<String> ours = HostBlame.ourEvidence(broken);
+        if (ours.isPresent()) {
+            return HostFailure.refuseLoaderGap(
+                    COMPONENT,
+                    HostFailure.MOD_SHIM_MEMBER_ABSENT,
+                    CLAUSE,
+                    modId,
+                    what + "：链接失败的抛出点在我们这一侧（" + ours.get() + "）"
+                            + "，这是我们垫片/宿主自己的缺陷，不是模组写错"
+                            + causeChain(broken));
+        }
         return HostFailure.refuseModDefect(
                 modId,
                 HostFailure.MOD_CLASS_LINK_FAILED,
