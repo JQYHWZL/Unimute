@@ -39,19 +39,15 @@ jobs:
     name: remove-${{ matrix.unit }}
     # PR 上只跑 forge 那一腿：它是本作业的判据本体（最容易漏进公共路径的那一族，且是「必须随时能删」的那一族）。
     # neoforge 那一腿证明两条主线互不依赖，派发时用 units=forge,neoforge 一起跑。
-    # 派发时按 `units` 输入挑腿（`forge` / `forge,neoforge`）；PR 与 push 上固定跑两腿。
-    # 判据写成 `contains(",forge,neoforge,", ",forge,")` 这种形态：它只看逗号分隔的完整词，
-    # 不会让 `forge` 命中 `neoforge` 里的子串。
-    if: >-
-      always() &&
-      (github.event_name != 'workflow_dispatch'
-        || contains(format(',{0},', inputs.units), format(',{0},', matrix.unit)))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      # 派发时按 `units` 输入挑腿（`forge` / `forge,neoforge`）；PR 与 push 上固定两腿。
+      # 为什么把过滤写进 matrix 而不是 job 级 `if`：GitHub 的 job 级 `if` **不认 matrix 上下文**
+      # （用它会让工作流整份解析失败，422 failed to parse workflow —— 本笔踩过一次）。
       matrix:
-        unit: [forge, neoforge]
+        unit: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', join(split(inputs.units, ','), '","')) || '["forge","neoforge"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
