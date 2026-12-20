@@ -54,7 +54,7 @@ public class FMLModContainer extends ModContainer {
     }
 
     /** 上游：投一条事件到本容器自己的总线。 */
-    public void acceptEvent(Event event) {
+    protected void acceptEvent(Event event) {
         if (event == null) {
             throw new IllegalArgumentException("事件不得为空：投一条 null 等于让订阅者静默收不到任何东西");
         }

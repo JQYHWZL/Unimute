@@ -85,7 +85,7 @@ public class Target {
         return type;
     }
 
-    public Type getASMType() {
+    public final Type getASMType() {
         return Type.getObjectType(className.replace('.', '/'));
     }
 

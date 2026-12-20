@@ -35,7 +35,7 @@ public class CompoundIngredient extends AbstractIngredient {
 
     private final List<class_1856> children;
 
-    public CompoundIngredient(List<class_1856> children) {
+    protected CompoundIngredient(List<class_1856> children) {
         super(Stream.empty());
         if (children == null) {
             throw new IllegalArgumentException("孩子列表不得为空：空的复合材料与「没有材料」在配方里长得一样");
@@ -130,7 +130,7 @@ public class CompoundIngredient extends AbstractIngredient {
     }
 
     /** 上游语义：清掉 items/stackingIds 缓存；我们现算，所以这是一个「面已对齐、无缓存可清」的方法。 */
-    public void invalidate() {
+    protected void invalidate() {
         // 现算版本没有缓存；保留这个方法是为了公开面与上游一致（调用方据此通知「材料变了」）。
     }
 }

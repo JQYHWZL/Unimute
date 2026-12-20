@@ -56,7 +56,7 @@ public class PathPackResources implements Closeable {
     }
 
     /** 上游语义：把若干段拼到根下；目录不存在就创建（生成物要往这里写）。 */
-    public Path resolve(String... segments) {
+    protected Path resolve(String... segments) {
         Path resolved = source;
         for (String segment : segments) {
             resolved = resolved.resolve(segment);

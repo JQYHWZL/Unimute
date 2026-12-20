@@ -37,11 +37,11 @@ public class BasicItemListing {
 
     protected final class_1799 price2;
 
-    public final class_1799 forSale;
+    protected final class_1799 forSale;
 
-    public final int maxTrades;
+    protected final int maxTrades;
 
-    public final int xp;
+    protected final int xp;
 
     protected final float priceMult;
 

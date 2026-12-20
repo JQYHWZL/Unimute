@@ -55,18 +55,18 @@ public final class PermissionDynamicContextKey<T> {
     }
 
     @Override
-    public boolean equals(Object other) {
+    public final boolean equals(Object other) {
         return other instanceof PermissionDynamicContextKey<?> that
                 && that.name.equals(name) && that.typeToken == typeToken;
     }
 
     @Override
-    public int hashCode() {
+    public final int hashCode() {
         return name.hashCode() * 31 + typeToken.hashCode();
     }
 
     @Override
-    public String toString() {
+    public final String toString() {
         return name + ":" + typeToken.getSimpleName();
     }
 }

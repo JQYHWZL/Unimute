@@ -76,7 +76,7 @@ public class ServerStatusPing {
     }
 
     @Override
-    public boolean equals(Object other) {
+    public final boolean equals(Object other) {
         return other instanceof ServerStatusPing that
                 && that.fmlNetworkVersion == fmlNetworkVersion
                 && that.truncated == truncated
@@ -85,12 +85,12 @@ public class ServerStatusPing {
     }
 
     @Override
-    public int hashCode() {
+    public final int hashCode() {
         return ((channels.hashCode() * 31 + mods.hashCode()) * 31 + fmlNetworkVersion) * 31 + (truncated ? 1 : 0);
     }
 
     @Override
-    public String toString() {
+    public final String toString() {
         return "ServerStatusPing[channels=" + channels.size() + ", mods=" + mods.size()
                 + ", fmlNetworkVersion=" + fmlNetworkVersion + ", truncated=" + truncated + "]";
     }

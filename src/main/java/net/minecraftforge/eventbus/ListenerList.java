@@ -48,7 +48,7 @@ public class ListenerList {
     }
 
     /** 上游：这个 id 上的「实例视图」（可以理解成同一张表的可重建快照）。 */
-    public ListenerListInst getInstance(int busId) {
+    protected ListenerListInst getInstance(int busId) {
         return new ListenerListInst(this, busId);
     }
 
@@ -109,11 +109,11 @@ public class ListenerList {
             owner.clearBusID(busId);
         }
 
-        public void forceRebuild() {
+        protected void forceRebuild() {
             // 上游这里是「丢弃缓存、下次重新拼」；我们的 getListeners 每次都现拼，所以无事可做。
         }
 
-        public boolean shouldRebuild() {
+        protected boolean shouldRebuild() {
             return false;
         }
 

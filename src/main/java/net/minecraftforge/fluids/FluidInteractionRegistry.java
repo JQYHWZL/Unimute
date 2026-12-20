@@ -151,7 +151,7 @@ public class FluidInteractionRegistry {
         }
 
         @Override
-        public boolean equals(Object other) {
+        public final boolean equals(Object other) {
             return other instanceof InteractionInformation that
                     && that.predicate == predicate
                     && that.interaction == interaction
@@ -159,13 +159,13 @@ public class FluidInteractionRegistry {
         }
 
         @Override
-        public int hashCode() {
+        public final int hashCode() {
             return (System.identityHashCode(predicate) * 31 + System.identityHashCode(interaction)) * 31
                     + java.util.Objects.hashCode(result);
         }
 
         @Override
-        public String toString() {
+        public final String toString() {
             return "InteractionInformation[" + (result != null ? "result=" + result : "custom-action") + "]";
         }
     }
