@@ -18,6 +18,7 @@ CI 侧不补这一步，同一件制品会得出与本机不一致的结论，�
 import hashlib
 import json
 import os
+import re
 import urllib.request
 import zipfile
 
@@ -25,7 +26,10 @@ USER_AGENT = "unimute-oracle-ci/1 (github actions)"
 
 ALIASES = {"fabric": "fabric-api", "fabric_api": "fabric-api"}
 LOADER_LEVEL = {"minecraft", "fabricloader", "java"}
-OTHER_LOADER_TOKENS = ("forge", "neoforge")
+# 候选文件名里出现哪些字样就**不是这个加载器**的制品。两套词表按 loader 选：
+# Fabric 那次要排掉 forge/neoforge 的件；NeoForge 这次反过来——整份语料大多是 forge 命名的，
+# 排掉它们的后果是「依赖明明在清单里也判缺」（CI 实测：waystones 缺 balm，而 balm-forge 就在清单里）。
+OTHER_LOADER_TOKENS = {"fabric": ("forge", "neoforge"), "neoforge": ("fabric",)}
 
 
 def sha256_of(path):
@@ -38,6 +42,14 @@ def sha256_of(path):
 
 def normalise(token):
     return (token or "").strip().lower().replace("_", "-").replace(" ", "-")
+
+
+def compact(token):
+    """去掉一切分隔符的形态：`touhou_little_maid` 与 `touhoulittlemaid-1.5.3-forge.jar` 才对得上。
+
+    只按连字符归一化会漏掉这一族（CI 实测：solmaid 依赖 touhou_little_maid，而文件名里没有下划线）。
+    """
+    return re.sub(r"[^a-z0-9]", "", (token or "").lower())
 
 
 def read_manifest(path):
@@ -77,17 +89,59 @@ def fetch(row, cache_dir):
     return target
 
 
-def jar_identity(path):
-    """(modId, version, provides)。不是 Fabric 制品返回 (None, None, [])。"""
+def read_toml_descriptor(path):
+    """Forge / NeoForge 的描述符（`META-INF/mods.toml` 或 `neoforge.mods.toml`），解析成 dict。
+
+    Fabric 的依赖写在 `fabric.mod.json` 的 `depends`；Forge 家族写在 `[[dependencies.<owner>]]` 里，
+    **两套读法都得有**——只读前者的话，waystones 这类「依赖 balm」的制品在 NeoForge 上会被判成
+    `ENV_INCOMPLETE`，而 balm 明明就在清单里（CI 实测）。
+    """
+    import tomllib
     try:
         with zipfile.ZipFile(path) as jar:
-            if "fabric.mod.json" not in jar.namelist():
-                return None, None, []
-            data = json.loads(jar.read("fabric.mod.json").decode("utf-8", "replace"))
-            provides = [str(item) for item in (data.get("provides") or [])]
-            return str(data.get("id") or ""), str(data.get("version") or ""), provides
+            for name in ("META-INF/neoforge.mods.toml", "META-INF/mods.toml"):
+                if name in jar.namelist():
+                    return tomllib.loads(jar.read(name).decode("utf-8", "replace"))
+    except (zipfile.BadZipFile, OSError, ValueError, tomllib.TOMLDecodeError):
+        return None
+    return None
+
+
+def toml_identity(path):
+    """(modId, version, mandatory 依赖 {modId: 范围})；不是 Forge 家族制品返回 (None, None, {})。"""
+    data = read_toml_descriptor(path)
+    if not isinstance(data, dict):
+        return None, None, {}
+    mods = data.get("mods") or []
+    first = mods[0] if mods else {}
+    mod_id = str(first.get("modId") or "")
+    version = str(first.get("version") or "")
+    wanted = {}
+    for owner, entries in (data.get("dependencies") or {}).items():
+        for entry in entries or []:
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("mandatory") is False:
+                continue
+            dep_id = str(entry.get("modId") or "")
+            if dep_id and dep_id not in ("minecraft", "forge", "neoforge", "fml", "java"):
+                wanted[dep_id] = str(entry.get("versionRange") or "")
+    return mod_id, version, wanted
+
+
+def jar_identity(path):
+    """(modId, version, provides)。Fabric 读 `fabric.mod.json`，Forge 家族读 mods.toml。"""
+    try:
+        with zipfile.ZipFile(path) as jar:
+            names = jar.namelist()
+            if "fabric.mod.json" in names:
+                data = json.loads(jar.read("fabric.mod.json").decode("utf-8", "replace"))
+                provides = [str(item) for item in (data.get("provides") or [])]
+                return str(data.get("id") or ""), str(data.get("version") or ""), provides
     except (zipfile.BadZipFile, OSError, ValueError):
         return None, None, []
+    mod_id, version, _ = toml_identity(path)
+    return mod_id, version, []
 
 
 def load_index(path):
@@ -104,8 +158,9 @@ def save_index(path, index):
         json.dump(index, handle, ensure_ascii=False, indent=1)
 
 
-def resolve_dependencies(manifest_path, declared, cache_dir, index_path):
+def resolve_dependencies(manifest_path, declared, cache_dir, index_path, loader="fabric"):
     """返回 (resolved, unresolved)；两个列表都带原因，调用方负责原样写进记录。"""
+    excluded_tokens = OTHER_LOADER_TOKENS.get(loader, OTHER_LOADER_TOKENS["fabric"])
     declared = declared or {}
     index = load_index(index_path)
     rows = read_manifest(manifest_path) if manifest_path and os.path.isfile(manifest_path) else []
@@ -137,13 +192,14 @@ def resolve_dependencies(manifest_path, declared, cache_dir, index_path):
                 provided.setdefault(provided_id, entry)
             continue
         candidates = [row for row in rows
-                      if not any(token in row["filename"].lower() for token in OTHER_LOADER_TOKENS)
-                      and normalise(mod_id) in normalise(row["filename"])]
+                      if not any(token in row["filename"].lower() for token in excluded_tokens)
+                      and (normalise(mod_id) in normalise(row["filename"])
+                           or compact(mod_id) in compact(row["filename"]))]
         # 文件名一点都不像的候选（例如 `create` 与 `create-fabric-…`）也要能命中：
         # 上面那条已经覆盖；这里再补一条「文件名 = modid + 版本」的短名形态。
         if not candidates:
             candidates = [row for row in rows
-                          if not any(token in row["filename"].lower() for token in OTHER_LOADER_TOKENS)
+                          if not any(token in row["filename"].lower() for token in excluded_tokens)
                           and normalise(row["filename"]).startswith(normalise(mod_id) + "-")]
         chosen = None
         for row in candidates:
@@ -153,9 +209,11 @@ def resolve_dependencies(manifest_path, declared, cache_dir, index_path):
                 last_error = repr(problem)
                 continue
             found_id, version, found_provides = jar_identity(path)
-            if found_id == mod_id or mod_id in found_provides:
+            # 身份比较按「去分隔符」的形态：modid 里可能带下划线（`touhou_little_maid`），
+            # 而我们在别名表那句里已经把它归一成连字符形态了。
+            if (found_id and compact(found_id) == compact(mod_id))                     or any(compact(item) == compact(mod_id) for item in found_provides):
                 chosen = {
-                    "modId": mod_id,
+                    "modId": raw,
                     "file": row["filename"],
                     "version": version or "",
                     "sha256": row.get("sha256") or sha256_of(path),

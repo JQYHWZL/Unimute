@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # scripts/lib/judge-vocabulary.sh 的反例用例：**表外类别必须红，而且必须点名那一行**。
 #
 # 为什么需要它：闸门本身没有反例就等于没验过——一条「只认 PLAN_*」的正则如果写错成
@@ -51,11 +52,11 @@ for case in "legacy:a.jar=PASS" "unknown:a.jar=FROBNICATED" "empty:a.jar="; do
     fail "$file：表外类别被当成已知类别放过去了"
     continue
   fi
-  if ! printf '%s' "$out" | grep -q 'JUDGE_VOCABULARY_VIOLATION'; then
+  if ! grep -q 'JUDGE_VOCABULARY_VIOLATION' <<< "$out"; then
     fail "$file：报错了但没说清是词表违规（out=$out）"
     continue
   fi
-  if ! printf '%s' "$out" | grep -qF "$want"; then
+  if ! grep -qF "$want" <<< "$out"; then
     fail "$file：没有点名违规行（want=$want out=$out）"
     continue
   fi

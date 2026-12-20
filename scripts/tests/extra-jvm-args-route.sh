@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 额外 JVM 参数直通道（UNIMUTE_EXTRA_JVM_ARGS / --extra-jvm-arg）的接线判据。全程 --no-run，不启动游戏。
 #
 # 为什么要有这条通道：L5 的自证开关（`-Dunimute.ui.selftest=mods`：不靠鼠标、走玩家点击同一条路把 Mods 屏
@@ -31,7 +32,7 @@ fi
 OUT=$(bash "$RUN" --self-build-entry-jar --no-run 2>&1); CODE=$?
 if [ "$CODE" -ne 0 ]; then
     fail "default：--no-run 退出码 $CODE（应为 0）"
-elif printf '%s' "$OUT" | grep -q '^EXTRA_JVM_ARGS'; then
+elif grep -q '^EXTRA_JVM_ARGS' <<< "$OUT"; then
     fail "default：没设变量却打了 EXTRA_JVM_ARGS 行"
 else
     pass "default：不追加任何参数，也不打多余的行"
@@ -41,11 +42,11 @@ fi
 OUT=$(UNIMUTE_EXTRA_JVM_ARGS="-Dunimute.ui.selftest=mods -Dfoo=bar" bash "$RUN" --self-build-entry-jar --no-run 2>&1); CODE=$?
 if [ "$CODE" -ne 0 ]; then
     fail "env：退出码 $CODE（应为 0）"
-elif ! printf '%s' "$OUT" | grep -q '^EXTRA_JVM_ARGS count=2 args=-Dunimute.ui.selftest=mods -Dfoo=bar$'; then
-    fail "env：没有打出 count=2 与两个参数 —— $(printf '%s' "$OUT" | grep '^EXTRA_JVM_ARGS' | head -1)"
-elif ! printf '%s' "$OUT" | grep -q -- '--jvm-arg -Dunimute.ui.selftest=mods'; then
+elif ! grep -q '^EXTRA_JVM_ARGS count=2 args=-Dunimute.ui.selftest=mods -Dfoo=bar$' <<< "$OUT"; then
+    fail "env：没有打出 count=2 与两个参数 —— $(grep '^EXTRA_JVM_ARGS' | head -1 <<< "$OUT")"
+elif ! grep -q -- '--jvm-arg -Dunimute.ui.selftest=mods' <<< "$OUT"; then
     fail "env：命令行里没有 --jvm-arg -Dunimute.ui.selftest=mods"
-elif ! printf '%s' "$OUT" | grep -q -- '--jvm-arg -Dfoo=bar'; then
+elif ! grep -q -- '--jvm-arg -Dfoo=bar' <<< "$OUT"; then
     fail "env：命令行里没有 --jvm-arg -Dfoo=bar"
 else
     pass "env：两个参数逐个进命令行，并打出 count 与 args"
@@ -55,8 +56,8 @@ fi
 OUT=$(bash "$RUN" --self-build-entry-jar --no-run --extra-jvm-arg -Da=1 --extra-jvm-arg -Db=2 2>&1); CODE=$?
 if [ "$CODE" -ne 0 ]; then
     fail "flag：退出码 $CODE（应为 0）"
-elif ! printf '%s' "$OUT" | grep -q '^EXTRA_JVM_ARGS count=2 args=-Da=1 -Db=2$'; then
-    fail "flag：重复两次没有累加成 count=2 —— $(printf '%s' "$OUT" | grep '^EXTRA_JVM_ARGS' | head -1)"
+elif ! grep -q '^EXTRA_JVM_ARGS count=2 args=-Da=1 -Db=2$' <<< "$OUT"; then
+    fail "flag：重复两次没有累加成 count=2 —— $(grep '^EXTRA_JVM_ARGS' | head -1 <<< "$OUT")"
 else
     pass "flag：--extra-jvm-arg 重复可选，累加成 count=2"
 fi
@@ -65,7 +66,7 @@ fi
 OUT=$(UNIMUTE_EXTRA_JVM_ARGS='-Dfoo="bar baz"' bash "$RUN" --self-build-entry-jar --no-run 2>&1); CODE=$?
 if [ "$CODE" -ne 2 ]; then
     fail "quotes：退出码 $CODE（应为 2）"
-elif ! printf '%s' "$OUT" | grep -q 'EXTRA_JVM_ARGS_INVALID'; then
+elif ! grep -q 'EXTRA_JVM_ARGS_INVALID' <<< "$OUT"; then
     fail "quotes：没有带码拒（EXTRA_JVM_ARGS_INVALID）"
 else
     pass "quotes：退出码 2，带码 EXTRA_JVM_ARGS_INVALID"
@@ -75,7 +76,7 @@ fi
 OUT=$(UNIMUTE_EXTRA_JVM_ARGS='-Da=1  -Db=2' bash "$RUN" --self-build-entry-jar --no-run 2>&1); CODE=$?
 if [ "$CODE" -ne 2 ]; then
     fail "gap：退出码 $CODE（应为 2）"
-elif ! printf '%s' "$OUT" | grep -q '空项'; then
+elif ! grep -q '空项' <<< "$OUT"; then
     fail "gap：报错没说是空项 —— $(printf '%s' "$OUT" | tail -1)"
 else
     pass "gap：连续空白被识别成空项并拒"
@@ -85,7 +86,7 @@ fi
 OUT=$(UNIMUTE_EXTRA_JVM_ARGS='-Da=1 oops' bash "$RUN" --self-build-entry-jar --no-run 2>&1); CODE=$?
 if [ "$CODE" -ne 2 ]; then
     fail "bare：退出码 $CODE（应为 2）"
-elif ! printf '%s' "$OUT" | grep -q 'oops'; then
+elif ! grep -q 'oops' <<< "$OUT"; then
     fail "bare：报错没点名那个 token —— $(printf '%s' "$OUT" | tail -1)"
 else
     pass "bare：不以 - 开头的 token 被点名并拒"

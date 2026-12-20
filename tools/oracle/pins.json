@@ -1,5 +1,5 @@
 {
-  "_why": "上游对照在 CI 上要跑的东西，每一项都钉死来源与哈希。改这里任何一个字节都要连带改 actions/cache 的 key（工作流里从本文件算摘要），否则缓存里躺着的是另一套环境而报表看不出来。loader 版本与 2026-12-20 本机 sweep（factory sweep/table.csv，45 件）用的是同一套：Fabric Loader 0.20.1 / MC 1.20.1 / Temurin 21——只有这样 CI 的结论才能与本机逐件对照。",
+  "_why": "上游对照在 CI 上要跑的东西，每一项都钉死来源与哈希。改这里任何一个字节都要连带改 actions/cache 的 key（工作流里从本文件算摘要），否则缓存里躺着的是另一套环境而报表看不出来。fabric 段与 2026-12-20 本机 sweep（sweep/table.csv，45 件）用的是同一套：Fabric Loader 0.20.1 / MC 1.20.1 / Temurin 21；neoforge 段是 1.20.1 的 47.1.x（Forge 的续作线，用户指定的两条主适配之一），安装器 sha256 取自https://maven.neoforged.net/releases/net/neoforged/forge/1.20.1-47.1.106/ 同名的 .sha256 文件。",
   "oracleVersion": "unimute-oracle/2-ci",
   "minecraft": {
     "version": "1.20.1",
@@ -8,7 +8,9 @@
     "clientJarBytes": 23028853,
     "clientJarSha256": "56b71336d2b4fdffd197f56595b0da93e32a946f78f382a299b8f4b92758bb0f",
     "assetIndexId": "5",
-    "assetObjectExclude": ["minecraft/sounds/"]
+    "assetObjectExclude": [
+      "minecraft/sounds/"
+    ]
   },
   "fabric": {
     "loaderName": "fabric",
@@ -64,5 +66,17 @@
         "bytes": 95628
       }
     ]
+  },
+  "neoforge": {
+    "loaderName": "neoforge",
+    "version": "1.20.1-47.1.106",
+    "minecraftVersion": "1.20.1",
+    "installer": {
+      "name": "forge-1.20.1-47.1.106-installer.jar",
+      "url": "https://maven.neoforged.net/releases/net/neoforged/forge/1.20.1-47.1.106/forge-1.20.1-47.1.106-installer.jar",
+      "sha256": "c1ea1c3be532c4444004efd7f9cc71e1590d010ff44845b93effba61e3bd1526",
+      "sha1": "0c6074dd66487388258e1bb5d2a962d52080a22c",
+      "sha256Source": "https://maven.neoforged.net/releases/net/neoforged/forge/1.20.1-47.1.106/forge-1.20.1-47.1.106-installer.jar.sha256"
+    }
   }
 }

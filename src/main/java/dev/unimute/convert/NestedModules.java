@@ -928,8 +928,8 @@ public final class NestedModules {
         notes.addAll(chosen.notes());
         // 格式特定的证据行由**产出它的单元**给（Forge 线的「身份分不清」那条），本类只接收。
         notes.addAll(context.adapters()
-                .evidenceNotes(chosen.format(), jar, chosen, origin(outerArtifact, innerPath)));
-        LayerOutcome outcome = converted(context.adapters().convert(chosen.format(), jar));
+                .evidenceNotes(chosen.effectiveFormat(), jar, chosen, origin(outerArtifact, innerPath)));
+        LayerOutcome outcome = converted(context.adapters().convert(chosen.effectiveFormat(), jar));
         if (outcome instanceof LayerOutcome.Rejected rejected) {
             return new Step.Stop(rejected.refusal());
         }
@@ -943,11 +943,11 @@ public final class NestedModules {
                 // metadata-only stub（Forge 的 rubidium 这类兼容 modId）：身份照常进来，但它没有代码可执行。
                 // 这不是我们的缺口，也不该安静——报告里要能读到这一层为什么没有入口点。
                 notes.add("制品 " + origin(outerArtifact, innerPath) + " 声明的模组 " + ir.mod().id()
-                        + " 没有可执行入口（" + chosen.format() + " 的元数据 stub 模组，只为让其他制品看见这个 modId），"
+                        + " 没有可执行入口（" + chosen.effectiveFormat() + " 的元数据 stub 模组，只为让其他制品看见这个 modId），"
                         + "本次按「只有身份、没有入口点」装载");
             }
             entries.add(new Entry(
-                    outerArtifact, innerPath, descriptorEntry, descriptorText, chosen.format(), ir));
+                    outerArtifact, innerPath, descriptorEntry, descriptorText, chosen.effectiveFormat(), ir));
         }
         return new Step.One(entries);
     }
