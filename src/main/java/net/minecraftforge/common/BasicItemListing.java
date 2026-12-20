@@ -33,9 +33,9 @@ import net.minecraft.class_1914;
  */
 public class BasicItemListing {
 
-    public final class_1799 price;
+    protected final class_1799 price;
 
-    public final class_1799 price2;
+    protected final class_1799 price2;
 
     public final class_1799 forSale;
 
@@ -43,7 +43,7 @@ public class BasicItemListing {
 
     public final int xp;
 
-    public final float priceMult;
+    protected final float priceMult;
 
     public BasicItemListing(int price, class_1799 forSale, int maxTrades, int xp) {
         this(price, forSale, maxTrades, xp, 0.0F);

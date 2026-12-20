@@ -89,7 +89,7 @@ public class InterModComms {
             return senderModId;
         }
 
-        public String getModId() {
+        public final String getModId() {
             return modId;
         }
 
