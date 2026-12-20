@@ -26,15 +26,15 @@ import java.util.concurrent.Executor;
  */
 public class ModWorkManager {
 
-    public static Executor parallelExecutor() {
+    public Executor parallelExecutor() {
         return java.util.concurrent.ForkJoinPool.commonPool();
     }
 
-    public static DrivenExecutor syncExecutor() {
+    public DrivenExecutor syncExecutor() {
         return new DrivenExecutor(null);
     }
 
-    public static DrivenExecutor wrappedExecutor(Executor wrapped) {
+    public DrivenExecutor wrappedExecutor(Executor wrapped) {
         if (wrapped == null) {
             throw new IllegalArgumentException("被包装的执行器不得为空：包一个 null 等于把任务丢掉");
         }
@@ -74,7 +74,7 @@ public class ModWorkManager {
         }
 
         /** 跑一个排队中的任务；返回「队列里是否还有剩余」。 */
-        public static boolean driveOne() {
+        public boolean driveOne() {
             java.util.Optional<Runnable> next;
             synchronized (queue) {
                 next = java.util.Optional.ofNullable(queue.pollFirst());
@@ -96,7 +96,7 @@ public class ModWorkManager {
         }
 
         /** 上游：这个执行器有没有自己的驱动线程。本宿主没有，所以答 {@code true}（由调用方驱动）。 */
-        public static boolean selfDriven() {
+        public boolean selfDriven() {
             return true;
         }
     }
