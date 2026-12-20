@@ -655,7 +655,12 @@ jobs:
           # 在根目录 `ls` 一个 glob 永远命中不了——上一发报的就是 `kind=no-artifact`，而语料其实全在。
           corpus="$UNIMUTE_MC_CORPUS_1_20_1"
           picked=()
-          for pattern in 'touhoulittlemaid-*.jar' 'solmaid-*.jar'; do
+          # 语料件：`cloth-config`（Forge，单件自带全部依赖，判据一个字不改）。
+          # 原来的 `solmaid` + `touhoulittlemaid` 这一对换掉了：TLM 的 FenceGateBlockAccessor 写着
+          # `@Accessor("openSound")`，而 1.20.1 的 FenceGateBlock 没有这个字段（四份独立证据见
+          # docs/tlm-accessor-mod-defect.md），判 MOD_DEFECT 是对的——但那一格要求 PASS，所以不再拿它当冒烟件；
+          # 它改当「判据正确」的正例留在那份文档里。solmaid 依赖 TLM，单独留下会 DEPENDENCY_MISSING，故一并换下。
+          for pattern in 'cloth-config-*-forge.jar'; do
             hit=$(find "$corpus" -type f -name "$pattern" 2>/dev/null | sort | head -n1)
             if [ -z "$hit" ]; then
               echo "LOADER_DIST_FAILED kind=no-artifact pattern=$pattern corpus=$corpus"; exit 3
