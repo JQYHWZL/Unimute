@@ -58,6 +58,7 @@ public final class ClassInitProbe {
             "dev/unimute/contract/",
             "dev/unimute/decision/",
             "dev/unimute/check/",
+            "dev/unimute/alias/",
             "dev/unimute/host/",
             "dev/unimute/inject/",
             "dev/unimute/adapt/",
