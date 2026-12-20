@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import dev.unimute.boot.launchchoice.LaunchChoiceWindow;
 import dev.unimute.host.HostLauncher;
+import dev.unimute.host.InputSorting;
 import dev.unimute.host.LaunchChoice;
 import java.util.Arrays;
 import java.util.List;
@@ -137,9 +138,15 @@ public final class UnimuteEntry {
         Watchdog.start(gameDirectory);
         Watchdog.stage(Watchdog.STAGE_ARGUMENTS, "gameDir=" + gameDirectory, 0);
         LaunchRequest request;
+        List<String> inputSortLines = List.of();
         try {
             assertVanillaTargetDeclared();
             request = LaunchRequest.resolve(gameDirectory);
+            // 防呆分拣：mods/ 里明显不是模组的东西（资源包/数据包/光影包/复合包）搬到它该去的目录，
+            // 认不出的原样留着；两种都不装载、也不声称加载了，各记一行事实。分拣只在这一处发生一次。
+            InputSorting.Sorted sorted = InputSorting.sort(gameDirectory, request.modJars());
+            request = new LaunchRequest(request.hostJar(), request.mappings(), request.libraries(), sorted.modJars());
+            inputSortLines = InputSorting.summaryLines(sorted);
         } catch (BootRefusal refusal) {
             return refuse(gameDirectory, kindOf(refusal.code().text()), refusal.code().text(),
                     refusal.detail(), refusal, Optional.empty());
@@ -169,6 +176,9 @@ public final class UnimuteEntry {
                     + " gameDir=" + gameDirectory
                     + " mods=" + request.modJars().size());
             System.out.println(request.describe());
+            for (String line : inputSortLines) {
+                System.out.println(line);
+            }
             // 真启动这一行才每次都打（`report(...)` 只在 `--unimute-selfcheck` 那条路上跑），
             // 所以玩家的 `--strict` 必须在这里出现一次，否则「加了没生效」在日志上仍是空的。
             System.out.println("UNIMUTE_LAUNCH asm version=" + asmVersion()
