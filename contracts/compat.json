@@ -24,7 +24,7 @@
   }, {
     "id" : "tsvColumns",
     "version" : "1",
-    "sources" : [ "handoffs/refmatrix-report.md" ],
-    "sha256" : "3b3888bf55e602d2a3b70eb14f77839dfc935adcf66de7e57fb84b2a8177bf7e"
+    "sources" : [ "libs/refmatrix/refmatrix-report.md" ],
+    "sha256" : "5861a0ad75e81ddd3779fd98dad2063092ad4c2d62db1c713f53ab6c890704fe"
   } ]
 }
