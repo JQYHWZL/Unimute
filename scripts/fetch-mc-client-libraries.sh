@@ -29,6 +29,11 @@ set -uo pipefail
 PY=${PYTHON:-python}
 command -v "$PY" >/dev/null 2>&1 || { PY=python3; }
 command -v "$PY" >/dev/null 2>&1 || { echo "MC_CLIENT_LIBS_FAILED kind=python-missing" >&2; exit 2; }
+# 两个入参都要换成原生形态再交给 python——它是原生进程，`/c/…` 到它手里是 **当前盘根下的相对路径**。
+# 实测（本机，2026-12-21）：`--into ~/.capy/work/mc-client-libs` 报 `into=/c/Users/…/mc-client-libs`，
+# 126 件却全落进 `C:\c\Users\…\mc-client-libs`；调用方按报出来的那个路径去找，得到的是「目录不存在」，
+# 而失败会出现在很远的地方（装载面报 `NoSuchFileException: …\mc-client-libs`，看上去像库集缺失）。
+NT() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
 
 VERSION_JSON=""
 INTO=""
@@ -46,7 +51,7 @@ done
 [ -f "$VERSION_JSON" ] || { echo "MC_CLIENT_LIBS_FAILED kind=input detail=version-json-absent path=$VERSION_JSON" >&2; exit 3; }
 [ -n "$INTO" ] || { echo "MC_CLIENT_LIBS_FAILED kind=usage detail=--into-missing" >&2; exit 2; }
 
-"$PY" - "$VERSION_JSON" "$INTO" "$DRY" <<'PY'
+"$PY" - "$(NT "$VERSION_JSON")" "$(NT "$INTO")" "$DRY" <<'PY'
 import hashlib
 import json
 import os

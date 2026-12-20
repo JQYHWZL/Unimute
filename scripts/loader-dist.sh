@@ -25,6 +25,16 @@ set -uo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 cd "$REPO"
+
+# 同一个转换还要给**本机 python** 用（`fqn-collision.py` / `render-refusal-codes.py`）：它也是原生进程，
+# `/c/…` 到了它手里被读成 `C:\c\…`（实测 `can't open file 'C:\c\Users\…'`）。有 `cygpath` 就用它，
+# Linux/CI 上没有它，原样透传。**一次性套一层**：已是原生形态的变量不要再套。
+#
+# `unzip` / `sha256sum` 的入参**不套**：它们是 MSYS 程序，`/c/…` 就是它们的原生形态（闸门
+# `tools/lint` 的 NATIVE-TOOL-PATH 也因此只认 jar/java/javap/powershell/cmd）。把 `sha256sum` 硬转成
+# `C:\…` 还会让 coreutils 按「文件名含特殊字符」给整行加 `\` 前缀，`cut -d' ' -f1` 拿到 `\7aefb124…`，
+# 报出来是 donor-pin-mismatch，看上去像 jar 字节不对。
+NT() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
 OUT=${1:-$REPO/build/loader-dist}
 [ "$OUT" = "--out" ] && OUT=$REPO/build/loader-dist
 
@@ -415,17 +425,20 @@ rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"
 # 必须在我们 jar 里、且我们先被看见；声明 upstream 的必须反过来。两边各说一句「我们赢」是不够的，
 # 所以这里对**真的产物**算一次字节与次序，任一不成立就停。
 FQN_LIBS=$(mktemp)
+# 这份清单的**内容**由本机 python 逐行读、逐个 open：只给清单文件本身换形态不够，里面的 jar 路径
+# 也必须是原生形态（上一版就在这一步报 `error=missing-jar coordinate=asm-9.11.1.jar path=/c/Users/…`：
+# 文件就在那儿，python 打不开）。`--forbid-prefix` 是 jar 内的包名前缀，不是文件系统路径，不转。
 for lib in "$OUT"/lib/*.jar; do
-    printf '%s\t%s\n' "$(basename "$lib")" "$lib"
+    printf '%s\t%s\n' "$(basename "$lib")" "$(NT "$lib")"
 done > "$FQN_LIBS"
 PY_FQN=$(command -v python || command -v python3 || true)
 [ -n "$PY_FQN" ] || fail "fqn-collision" "找不到 python：FQN 胜者核对跑不起来（不许跳过）"
-"$PY_FQN" "$REPO/scripts/fqn-collision.py" \
-    --classes "$CLASSES" \
-    --libs "$FQN_LIBS" \
-    --classpath "$OUT/classpath.txt" \
-    --own-jar "$OUT/unimute-loader.jar" \
-    --winners "$REPO/scripts/fqn-winners.tsv" \
+"$PY_FQN" "$(NT "$REPO/scripts/fqn-collision.py")" \
+    --classes "$(NT "$CLASSES")" \
+    --libs "$(NT "$FQN_LIBS")" \
+    --classpath "$(NT "$OUT/classpath.txt")" \
+    --own-jar "$(NT "$OUT/unimute-loader.jar")" \
+    --winners "$(NT "$REPO/scripts/fqn-winners.tsv")" \
     --forbid-prefix "net/fabricmc/fabric/" \
     || fail "fqn-collision" "同一个 FQN 两份定义且胜者不是登记表声明的那一方（详见上面的 FQN_COLLISION 行）"
 rm -f "$FQN_LIBS"
@@ -497,7 +510,10 @@ echo "LOADER_DIST_BUILD sha=$BUILD_SHA time=$BUILD_TIME tree=$BUILD_TREE libs=$c
 REFUSAL_JSON=$REPO/docs/refusal-codes.json
 [ -f "$REFUSAL_JSON" ] || fail "refusal-codes" "$REFUSAL_JSON 不存在（人读码表没有来源，不许跳过）"
 cp "$REFUSAL_JSON" "$OUT/refusal-codes.json" || fail "refusal-codes" "拷 refusal-codes.json 进 $OUT 失败"
-PY_BIN=$(command -v python3 || command -v python || true)
+# 顺序与 `scripts/tests/fqn-winners.sh` 一致：先 `python`，再 `python3`。本机的 `python3` 是 Microsoft Store
+# 的空壳（`command -v` 找得到、跑起来退出 49、**一个字都不打**），渲染那一步会被它吞成「渲染失败」，
+# 看上去像渲染器坏了。CI 的 Linux 上没有 `python` 时自动落到 `python3`。
+PY_BIN=$(command -v python || command -v python3 || true)
 [ -n "$PY_BIN" ] || fail "refusal-codes" "找不到 python3/python：渲染器跑不起来，发行包里就没有人读码表"
 if command -v cygpath >/dev/null 2>&1; then
   refusal_json_native=$(cygpath -w "$OUT/refusal-codes.json")
@@ -506,7 +522,7 @@ else
   refusal_json_native=$OUT/refusal-codes.json
   refusal_out_native=$OUT/REFUSAL-CODES.md
 fi
-REFUSAL_LINE=$("$PY_BIN" "$REPO/scripts/render-refusal-codes.py" --json "$refusal_json_native"     --out "$refusal_out_native" --version "$VERSION") || fail "refusal-codes" "渲染 REFUSAL-CODES.md 失败"
+REFUSAL_LINE=$("$PY_BIN" "$(NT "$REPO/scripts/render-refusal-codes.py")" --json "$refusal_json_native"     --out "$refusal_out_native" --version "$VERSION") || fail "refusal-codes" "渲染 REFUSAL-CODES.md 失败"
 echo "LOADER_DIST_REFUSAL_CODES $REFUSAL_LINE"
 [ -s "$OUT/REFUSAL-CODES.md" ] || fail "refusal-codes-readback" "渲染后的 REFUSAL-CODES.md 是空的"
 
