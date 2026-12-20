@@ -30,6 +30,7 @@ final class ExtrasFixture {
     static final String WRAP_METHOD = "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;";
     static final String MODIFY_RECEIVER = "Lcom/llamalad7/mixinextras/injector/ModifyReceiver;";
     static final String MODIFY_ARGS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
+    static final String WRAP_WITH_CONDITION_V2 = "Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;";
 
     static final String OPERATION = ExtrasKind.OPERATION_INTERNAL;
     static final String OPERATION_RUNTIME = ExtrasKind.OPERATION_RUNTIME_INTERNAL;

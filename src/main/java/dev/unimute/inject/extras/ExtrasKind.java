@@ -19,7 +19,7 @@ import java.util.TreeMap;
  *   <tr><td>{@code @WrapWithCondition}</td><td>{@code injector/WrapWithCondition}</td><td>能</td></tr>
  *   <tr><td>{@code @WrapWithCondition}（v2）</td><td>{@code injector/v2/WrapWithCondition}</td><td>能</td></tr>
  *   <tr><td>{@code @ModifyReturnValue}</td><td>{@code injector/ModifyReturnValue}</td><td>未到</td></tr>
- *   <tr><td>{@code @WrapMethod}</td><td>{@code injector/wrapmethod/WrapMethod}</td><td>未到</td></tr>
+ *   <tr><td>{@code @WrapMethod}</td><td>{@code injector/wrapmethod/WrapMethod}</td><td>能</td></tr>
  *   <tr><td>{@code @ModifyReceiver}</td><td>{@code injector/ModifyReceiver}</td><td>能</td></tr>
  * </table>
  *
@@ -45,7 +45,7 @@ public enum ExtrasKind {
     MODIFY_RETURN_VALUE("ModifyReturnValue", "ModifyReturnValue", false),
 
     /** 上游 {@code @WrapMethod}：整个方法体被包成 {@code Operation}。 */
-    WRAP_METHOD("wrapmethod/WrapMethod", "WrapMethod", false),
+    WRAP_METHOD("wrapmethod/WrapMethod", "WrapMethod", true),
 
     /** 上游 {@code @ModifyReceiver}：改一次调用的接收者。 */
     MODIFY_RECEIVER("ModifyReceiver", "ModifyReceiver", true),
