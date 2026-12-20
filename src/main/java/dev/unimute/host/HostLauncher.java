@@ -628,6 +628,12 @@ public final class HostLauncher {
             // 那是真缺口（不是账本问题）。投递方式与 COMMON_SETUP 逐字同构（按模组各投一次、owner 过滤），
             // 阶段事件投不出去时由 RegistryBridge 记缺口并返回一行，不把整场启动打死。
             System.out.println(RegistryBridge.postLifecycleStage("FMLConstructModEvent", armedModIds));
+            // 读模组配置文件并投 ModConfigEvent.Loading：上游在 CONSTRUCT 之后、COMMON_SETUP 之前读完配置，
+            // 因为模组的 setup 回调（以及落地时的工厂）经常就在读配置值。此前这条链是死的——
+            // ConfigTracker#loadConfigs 实现了 reader → setConfigData → fireEvent(Loading) → save 四步，
+            // 但产品里**没有调用方**，于是订阅 ModConfigEvent$Loading 的模组一次也收不到，
+            // 而日志里一切正常（这正是「已定义但无人消费」的形状）。
+            ModConfigLoading.afterEntrypoints(out::accept);
             RegistryBridge.Summary landed =
                     HostRunner.landNow(binding, loader, landingGaps, landingConflicts, out);
             for (String unattributed : reportSource.moreGaps(landingGaps)) {
