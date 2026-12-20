@@ -29,8 +29,9 @@ package org.spongepowered.asm.mixin;
  * 逐类变换那几条在管线没接上时**带码抛**（不是静默返回原字节）。注册也从「等上游来注册」内部化成
  * 「本类初始化时就把它填上」——我们的宿主没有别人来注册这一步。
  *
- * <p><b>未声明</b>：{@code registerConfiguration}、{@code getPhase}、{@code addTransformerExclusion}、
- * {@code setSide}、{@code getOption} 等——它们要 mixin 自己的配置阶段机与服务发现，我们不复刻。
+ * <p><b>未声明</b>：{@code registerConfiguration}、{@code getOption}、{@code getProfiler}、
+ * {@code addConfiguration} 等——它们要 mixin 自己的配置阶段机与服务发现，我们不复刻。
+ * （{@code getPhase}/{@code setSide}/{@code addTransformerExclusion} 已实现，见上。）
  */
 public final class MixinEnvironment {
 
@@ -190,11 +191,16 @@ public final class MixinEnvironment {
 
         JAVA_21(21);
 
-        /** 上游 {@code DEFAULT = JAVA_6}（字节码 {@code static {}} 里那一条 putstatic）。 */
-        public static final CompatibilityLevel DEFAULT = JAVA_6;
+        /**
+         * 上游 {@code DEFAULT = JAVA_6}（字节码 {@code static {}} 里那一条 putstatic）。
+         *
+         * <p>上游这两个字段**不是 {@code final}**（基线 access=9）。我们此前加了 {@code final}——
+         * 「比上游更严」同样是形态不一致（闸门判 {@code missing}），2026-12-21 去掉。本仓没有任何写入点。
+         */
+        public static CompatibilityLevel DEFAULT = JAVA_6;
 
-        /** 上游 {@code MAX_SUPPORTED = JAVA_13}（同上）。 */
-        public static final CompatibilityLevel MAX_SUPPORTED = JAVA_13;
+        /** 上游 {@code MAX_SUPPORTED = JAVA_13}（同上；上游非 {@code final}）。 */
+        public static CompatibilityLevel MAX_SUPPORTED = JAVA_13;
 
         private final int major;
 
@@ -284,8 +290,14 @@ public final class MixinEnvironment {
         DEFAULT
     }
 
-    /** 上游 {@code getPhase()}：当前所处阶段。本宿主只有一个阶段，恒答 {@link Phase#DEFAULT}。 */
-    public static Phase getPhase() {
+    /**
+     * 上游 {@code getPhase()}：当前所处阶段。本宿主只有一个阶段，恒答 {@link Phase#DEFAULT}。
+     *
+     * <p>上游这个成员是**实例方法**（基线 access=1，不是 {@code static}）：模组写的是
+     * {@code MixinEnvironment.getCurrentEnvironment().getPhase()}。我们此前写成静态，形态与上游不一致
+     * （闸门判 {@code excess}），2026-12-21 改回实例方法。
+     */
+    public Phase getPhase() {
         return Phase.DEFAULT;
     }
 
