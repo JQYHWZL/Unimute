@@ -19,4 +19,14 @@ public abstract class ConfigurationFactory {
     public static final String CONFIGURATION_FACTORY_PROPERTY = "log4j.configurationFactory";
 
     public static final String CONFIGURATION_FILE_PROPERTY = "log4j.configurationFile";
+
+    /**
+     * 按配置源造配置（上游 <b>abstract</b> 成员，逐字同签名）。
+     *
+     * <p>这里同样是抽象的：**没有默认实现**，所以谁想给配置就必须自己实现——不会有人拿到一个返回
+     * {@code null} 的假配置，再把它当成「配置加载失败」。这一条与类注释里「不声明返回 null 的版本」
+     * 并不矛盾：不声明是「连方法都没有」，抽象是「方法是上游的形状、实现由子类负责」。
+     */
+    public abstract Configuration getConfiguration(org.apache.logging.log4j.core.LoggerContext context,
+            ConfigurationSource source);
 }
