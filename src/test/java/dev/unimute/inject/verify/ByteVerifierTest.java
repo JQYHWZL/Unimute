@@ -85,7 +85,11 @@ class ByteVerifierTest {
         assertEquals(VerifyCheck.FRAMES, failed.check(), "栈不平必须报在帧这一项上");
         assertEquals(1, failed.check().step(), "帧是第 1 步");
         assertEquals("frames", failed.check().wire(), "失败行里的 check= 必须是帧的那个词");
-        assertTrue(failed.detail().contains("栈"), "理由要说得出是栈形状的问题：" + failed.detail());
+        // 断的是**我们自己那一段判据**的措辞，不是「报了个栈字」：
+        // ASM 的 Analyzer 不判出口处的栈形状（多留一个值它能一路推到 VerifyError），
+        // 所以这一项必须由出口栈形状判据给出，不许靠 JVM 兜底。
+        assertTrue(failed.detail().contains("出口处栈上应为"),
+                "必须由我们自己的出口栈形状判据报出来（而不是等 JVM 抛 VerifyError）：" + failed.detail());
     }
 
     // ------------------------------------------------------------------ 反例 2：成员索引
@@ -96,15 +100,38 @@ class ByteVerifierTest {
         table.put(HOST, host());
 
         ClassVerdict good = ByteVerifier.of(table).verify(caller("ping"));
-        assertFalse(good.failed(), "改名字之前的同一份字节必须全过");
+        assertFalse(good.failed(), "改成员之前的同一份字节必须全过");
 
-        ClassVerdict broken = ByteVerifier.of(table).verify(caller("gone"));
+        // 名字与描述符**都不存在**（这里没有 long 返回值那一族成员）：这是正面否定，必须拒绝。
+        ClassVerdict broken = ByteVerifier.of(table).verify(callWithDescriptor("gone", "()J"));
 
         VerifyStep failed = singleFailure(broken);
         assertEquals(VerifyCheck.MEMBER_INDEX, failed.check(), "成员引用解析不到必须报在成员索引这一项上");
         assertEquals(4, failed.check().step(), "成员索引是第 4 步");
         assertEquals("member-index", failed.check().wire(), "失败行里的 check= 必须是成员索引的那个词");
         assertTrue(failed.detail().contains("gone"), "理由里必须带上解析不到的那个名字：" + failed.detail());
+    }
+
+    /**
+     * 只有名字对不上、同描述符的成员确实存在时：记「判不了」，不记拒绝，也不记通过。
+     *
+     * <p>为什么不能拒绝：注入产物在装配层还要过一遍成员改名（{@code host/MemberNamespace}），它**只改名字、
+     * 描述符一个字节不动**。在这个时点按名字判死，等于拿「还没改名」当「引用了不存在的成员」——
+     * 内置钩子读 {@code class_2818.sentZ}（宿主表里是 {@code field_xxxxx}）就是这个形态，误杀会当场
+     * 把内置钩子整类拒掉。而描述符对不上改名改不出来，所以那一档照旧拒绝。
+     */
+    @Test
+    void aNameOnlyMismatchIsUnjudgedNotRefused() {
+        Map<String, byte[]> table = new LinkedHashMap<>();
+        table.put(HOST, host());
+
+        ClassVerdict verdict = ByteVerifier.of(table).verify(callWithDescriptor("gone", "()V"));
+
+        assertFalse(verdict.failed(), "名字可能只是在投影前命名空间里，不许据此拒绝：" + verdict.failureLine());
+        assertEquals(VerifyStep.Result.UNJUDGED, verdict.step(VerifyCheck.MEMBER_INDEX).result(),
+                "也不许记成通过：这一条我们确实判不了");
+        assertTrue(verdict.step(VerifyCheck.MEMBER_INDEX).detail().contains("投影前"),
+                "理由要说出为什么判不了：" + verdict.step(VerifyCheck.MEMBER_INDEX).detail());
     }
 
     @Test
@@ -117,6 +144,37 @@ class ByteVerifierTest {
 
         VerifyStep failed = singleFailure(broken);
         assertEquals(VerifyCheck.MEMBER_INDEX, failed.check(), "描述符不等也是成员索引这一项的问题");
+    }
+
+    /**
+     * 复刻 CI 上真实踩到的形态：内置钩子读 {@code class_2818.sentZ}，而宿主表里那个字段叫 {@code field_xxxxx}。
+     *
+     * <p>装配层随后会按改名表把名字投影过去（{@code host/MemberNamespace}，只改名字、描述符不动），
+     * 所以在引擎这一侧按名字判死 = 拿「还没改名」当「引用了不存在的成员」，会把内置钩子整类拒掉。
+     * 这一条钉住：同描述符、名字不同 → 判不了；同名字、描述符不同 → 才是真缺陷。
+     */
+    @Test
+    void aMemberNameInAnotherNamespaceIsUnjudged() {
+        Map<String, byte[]> table = new LinkedHashMap<>();
+        table.put("net/minecraft/class_2818", obfuscatedHost());
+        table.put(PROBE, readObfuscatedField("sentZ", "I"));
+
+        ClassVerdict verdict = ByteVerifier.of(table).verify(table.get(PROBE));
+
+        assertFalse(verdict.failed(), "名字可能只是在投影前命名空间里，不许据此拒绝：" + verdict.failureLine());
+        assertEquals(VerifyStep.Result.UNJUDGED, verdict.step(VerifyCheck.MEMBER_INDEX).result(),
+                "也不许记成通过：这一条我们确实判不了");
+    }
+
+    @Test
+    void aSameNameButWrongDescriptorIsStillRefused() {
+        Map<String, byte[]> table = new LinkedHashMap<>();
+        table.put("net/minecraft/class_2818", obfuscatedHost());
+        table.put(PROBE, readObfuscatedField("sentZ", "J"));
+
+        VerifyStep failed = singleFailure(ByteVerifier.of(table).verify(table.get(PROBE)));
+
+        assertEquals(VerifyCheck.MEMBER_INDEX, failed.check(), "描述符对不上改名改不出来，必须拒绝");
     }
 
     // ------------------------------------------------------------------ 反例 3：局部变量表
@@ -193,7 +251,7 @@ class ByteVerifierTest {
         Map<String, byte[]> table = new LinkedHashMap<>();
         table.put(HOST, host());
         Map<String, byte[]> verified = new LinkedHashMap<>(table);
-        verified.put(PROBE, caller("gone"));
+        verified.put(PROBE, callWithDescriptor("gone", "()J"));
 
         List<dev.unimute.inject.InjectionEngine.LedgerEntry> ledger = new ArrayList<>();
         ledger.add(new dev.unimute.inject.InjectionEngine.LedgerEntry("com.example.Mixin", "Inject", "INJECT",
@@ -227,7 +285,7 @@ class ByteVerifierTest {
         table.put(HOST, host());
         Map<String, byte[]> verified = new LinkedHashMap<>();
         verified.put(PROBE, reader(true));
-        verified.put("com/example/Broken", caller("gone"));
+        verified.put("com/example/Broken", callWithDescriptor("gone", "()J"));
 
         VerifyTally tally = ByteVerifier.of(table).refuseInvalid(verified, new ArrayList<>());
 
@@ -248,6 +306,31 @@ class ByteVerifierTest {
         assertEquals(1, failures.size(), "这一份坏字节只许在**一项**上报出来，报两项说明四项在互相顶替："
                 + failures.stream().map(VerifyStep::describe).toList());
         return failures.get(0);
+    }
+
+    /** 宿主表里的形态：混淆类名 + 混淆成员名（{@code class_2818.field_9121}）。 */
+    private static byte[] obfuscatedHost() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "net/minecraft/class_2818", null,
+                "java/lang/Object", null);
+        writer.visitField(Opcodes.ACC_PUBLIC, "field_9121", "I", null, null).visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /** 读 {@code class_2818.sentZ}：读的就是「投影前的名字」。 */
+    private static byte[] readObfuscatedField(String member, String descriptor) {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, PROBE, null, "java/lang/Object", null);
+        MethodVisitor touch = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "touch", "()V", null, null);
+        touch.visitCode();
+        touch.visitFieldInsn(Opcodes.GETSTATIC, "net/minecraft/class_2818", member, descriptor);
+        touch.visitInsn(descriptor.equals("J") ? Opcodes.POP2 : Opcodes.POP);
+        touch.visitInsn(Opcodes.RETURN);
+        touch.visitMaxs(0, 0);
+        touch.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
     }
 
     /** 类表里被引用的那一方。 */
