@@ -219,6 +219,16 @@ public final class LoaderPipeline {
     private final List<AbandonedInjection> abandonedInjections = new ArrayList<>();
 
     /**
+     * 「摘掉注入声明再判一次」那几轮真的动过的制品文件名（按名字排序）。
+     *
+     * <p>为什么必须记下来：缺口轮次里有些拒绝记录既不带模组 id、也不带制品名（注入面的拒绝挂的是
+     * {@code LoaderInternal} 归因），于是那条欠账在产品面上「归不到任何一件」。而处置本身是**明确的**——
+     * 我们摘掉了这些制品的注入声明。把处置记下来，报表就能说清「哪些件受了影响」，而不是把整批件
+     * 一律降级（那是敷衍）或者干脆什么都不说（那是藏账）。
+     */
+    private final java.util.Set<String> mixinsStrippedArtifacts = new java.util.TreeSet<>();
+
+    /**
      * 一条被放弃的注入：目标、结局码、能力归属。
      *
      * @param target     注入目标（类 + 成员 + 描述符，取自拒绝记录的 {@code subject}，不是从文案里猜）
@@ -451,6 +461,19 @@ public final class LoaderPipeline {
      */
     public List<Debt> debtEntries() {
         return List.copyOf(debtEntries);
+    }
+
+    /**
+     * 本次被「摘掉注入声明再判一次」动过的制品文件名（按名字排序）。
+     *
+     * <p><b>读者</b>：{@code AbandonedFacts#classify}——注入面那几轮的拒绝记录往往既不带模组 id 也不带制品名，
+     * 只靠记录本身归不到任何一件；而「谁被摘了注入」是我们自己做的事，记得住。有了这一栏，那条欠账
+     * 才能钉到真正受影响的制品行上，报表里那一件也就不会再把「完全生效」写在脸上。
+     *
+     * <p>空集合 = 本次没有整批摘注入（或者摘掉的制品一件都没进运行期）。
+     */
+    public List<String> mixinsStrippedArtifacts() {
+        return List.copyOf(mixinsStrippedArtifacts);
     }
 
     /**
@@ -2250,11 +2273,20 @@ public final class LoaderPipeline {
             if (blamed.isEmpty()) {
                 // 归不到具体模组：说明拒绝来自注入面之外（或我们算不出归属）。最后一招是把所有模组的
                 // 注入声明一起摘掉再判一次——游戏能起来、缺口逐条在账上，比整组拒绝强。
+                // 处置本身必须记下来：上面那条欠账归不到任何一件，而「哪些件被摘了注入」是我们自己的动作，
+                // 记得住就有证据可用（见 mixinsStrippedArtifacts）。
+                survivors.forEach(mod -> mixinsStrippedArtifacts.add(mod.artifact().fileName()));
                 survivors.replaceAll(LoaderPipeline::withoutMixins);
                 planned = preflight(survivors, host);
                 continue;
             }
-            survivors.replaceAll(mod -> blamed.contains(mod.mod().id()) ? withoutMixins(mod) : mod);
+            survivors.replaceAll(mod -> {
+                if (!blamed.contains(mod.mod().id())) {
+                    return mod;
+                }
+                mixinsStrippedArtifacts.add(mod.artifact().fileName());
+                return withoutMixins(mod);
+            });
             planned = preflight(survivors, host);
         }
         if (planned instanceof Stage.Refused refused) {
