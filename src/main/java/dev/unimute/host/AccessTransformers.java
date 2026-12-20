@@ -326,6 +326,10 @@ final class AccessTransformers {
         for (String problem : selection.problems()) {
             HostBridge.recordGap(SOURCE_MISSING, "at-asset-" + BUNDLED_INDEX, problem, HostBridge.ATTRIBUTION_OURS);
         }
+        // 运行期剔除「归按需层拥有」的行：同一份资产在编译视图里要原样生效（垫片靠它编过），
+        // 但运行期改不改原版字节只能由「本次有没有模组需要」决定。
+        RuleFilter runtime = (officialClass, access, member)
+                -> !dev.unimute.host.patch.UpstreamPatchTable.runtimeReserved(officialClass, member);
         for (String name : selection.files()) {
             String resource = BUNDLED_DIR + name;
             byte[] content;
@@ -341,7 +345,7 @@ final class AccessTransformers {
                 throw new IllegalStateException("AT 文件读不出来（classpath 资源）：" + resource + " → " + unreadable,
                         unreadable);
             }
-            parseLines(content, "classpath!" + resource, byClass, sources, bundledRules, skipped);
+            parseLines(content, "classpath!" + resource, byClass, sources, bundledRules, skipped, runtime);
         }
     }
 
