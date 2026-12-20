@@ -143,7 +143,7 @@ PROVE ok: the checker reports exactly the injected row
 注入的缺口。清零的原因是先前各轮已按 `libs/shim-surface/shim-surface-gaps.tsv` 的 `fill` 队列补齐了定长形态；
 那份队列里还剩 992 条 `fill`，属「成员整个没声明」（另一个族），不是这一族。
 
-## 4. 未按语料验证的部分（写明，不粉饰）
+## 4. 本轮新增成员的验证边界（哪些只是形态对、没有真制品验证）
 
 - **157 个上游 `log4j-api` 类我们没有**（`org.apache.logging.log4j.core.*` 之外的那些：`message.*` 的
   Reusable/Map/StructuredData 一族、`util.*` 的 StringBuilderFormattable/Timer 一族等）。它们**一条语料引用都没有**，
@@ -153,22 +153,51 @@ PROVE ok: the checker reports exactly the injected row
 - 本轮新增的 `ExtendedLogger`/`LoggerRegistry`/`FlowMessage` 一族在 45 件语料里**零引用**——它们的正确性
   只有形态与语义用例覆盖，没有真实制品验证。这条写在这里，就是不把「形态对」说成「跑过」。
 
-## 5. 剩余债（有数、有归属）
+## 5. `log4j-core` 被语料引用的 11 条成员：待偿登记
 
-1. **`log4j-core` 11 条被语料引用的成员**（每件各 1 次，来自 1~2 件制品）：
+**归属一律是我方**（`LOADER_DEBT`）。码取 **`MOD_SHIM_MEMBER_ABSENT`** ——
+「模组要用的成员在我们提供的垫片类型上不存在」，产出点 `src/main/java/dev/unimute/host/ModClassLoader.java:324`
+与 `:347`（`HostFailure.MOD_SHIM_MEMBER_ABSENT`）。这一栏不需要新码：它是「我们漏了」，
+不是 `SHIM_MEMBER_UNIMPLEMENTED`（那条是「声明了但实现不了」，语义不同，报表上必须分开）。
 
-   | 成员 | 说明 |
-   | --- | --- |
-   | `PatternLayout#createLayout(String, PatternSelector, Configuration, RegexReplacement, Charset, boolean, boolean, String, String)` | `log4j-core` 声明，我们没有 |
-   | `RandomAccessFileAppender#createAppender(…)`（11 参） | 同上 |
-   | `RandomAccessFileAppender#start/isStarted/append` | **不在这两个类上声明**，属 `AbstractAppender`/`AbstractLifeCycle` 继承面 |
-   | `core.Logger#addAppender(Appender)`、`#setLevel(Level)` | 没有 appender 体系，属能力缺口 |
-   | `core.LoggerContext#getContext()`、`ConfigurationFactory#getInstance()`、`#getConfiguration(LoggerContext, ConfigurationSource)`、`ConfigurationSource#fromUri(URI)`、`Configurator#reconfigure(Configuration)` | 上下文/配置子系统 |
+两条被引用的制品：`journeymap-forge-1.20.1-6.0.8.jar`（6 条）、`Steam_Rails-1.7.3+forge-mc1.20.1.jar`（5 条）。
 
-   这一组不是签名债，是**能力**债（`log4j-core` 的配置与 appender 体系），要做得先决定我们是否提供
-   真的 appender/配置模型；在那之前它们应记为 `CAPABILITY_GAP` 而不是补齐假实现。
-2. **`LogManager` 的上下文族 17 条**、**`ParameterizedMessage` 的 14 条**（`String[]` 构造器、递归标记常量等）、
-   **`SimpleMessage` 6 条**、**`LoggerContext` 13 条**——都在 §1 的 62 条里，按批次做，全部要先过「上游签名」这一关。
+### 5.1 已按上游语义实现（本轮，3 条）
+
+| 上游坐标 | 语料引用 | 实现 |
+| --- | --- | --- |
+| `core/LoggerContext#getContext()` | `Steam_Rails-1.7.3+forge-mc1.20.1.jar` | 答**进程内唯一**的上下文（懒建、名字 `unimute`）。上游按类加载器建/查，我们的后端只有一份，所以「当前上下文」只能是它；拿到的实例真能用：`getLogger(String)` 同名同实例、`getRootLogger()` 是根 |
+| `core/config/ConfigurationSource#fromUri(URI)` | 同上 | 真的打开那个 URI（`file:` 顺带记住文件），打不开时抛 `UncheckedIOException` 并点名 URI——「读不到配置」与「没有配置」不许混成一个 |
+| `core/config/ConfigurationFactory#getConfiguration(LoggerContext, ConfigurationSource)` | 同上 | 按上游**声明为 abstract**（上游同签名也是 abstract）：没有默认实现，谁要给配置谁实现，不会有人拿到返回 `null` 的假配置 |
+
+### 5.2 待偿（8 条，缺成员 → 链接期 `NoSuchMethodError`，`MOD_SHIM_MEMBER_ABSENT`）
+
+| 上游坐标 | 语料引用 | 我们现在的行为 | 为什么现在不做 |
+| --- | --- | --- | --- |
+| `core/layout/PatternLayout#createLayout(String, PatternSelector, Configuration, RegexReplacement, Charset, boolean, boolean, String, String)` | journeymap | 成员不存在，链接期失败 | 要 pattern 解析 + 选择器 + 配置对象整条链 |
+| `core/appender/RandomAccessFileAppender#createAppender(String×6, Layout, Filter, String, String, Configuration)` | journeymap | 同上 | 要 appender 工厂 + 生命周期 + 布局/过滤器 |
+| `core/appender/RandomAccessFileAppender#start()` | journeymap | 同上 | 该类上游继承 `AbstractAppender`/`AbstractLifeCycle`，我们两者都没有；`start/isStarted` 是那条生命周期契约 |
+| `core/appender/RandomAccessFileAppender#isStarted()` | journeymap | 同上 | 同上 |
+| `core/appender/RandomAccessFileAppender#append(LogEvent)` | journeymap | 同上 | 要把 `LogEvent` 交给真正的输出端；我们没有 appender 链 |
+| `core/Logger#addAppender(Appender)` | journeymap | 同上 | 没有 appender 链：加进去的 appender 不会收到任何事件，**声明了就是假实现** |
+| `core/config/ConfigurationFactory#getInstance()` | Steam_Rails | 同上 | 我们没有具体工厂子类，返回 `null` 会被当成「没配置工厂」→ 走进死胡同还没线索 |
+| `core/config/Configurator#reconfigure(Configuration)` | Steam_Rails | 同上 | 需要「把一份 Configuration 应用到上下文」的机制，我们没有配置对象 |
+
+### 5.3 其余按批次的成员债（不是本轮范围，数字留在这里免得下一轮重新数）
+
+| 类 | 上游成员 | 我们 | 缺 |
+| --- | --- | --- | --- |
+| `LogManager` | 34 | 24 | 10（`getContext` 6 条 / `shutdown(boolean…)` 4 条 / `getFactory`、`setFactory`） |
+| `ParameterizedMessage` | 23 | 9 | 14（`(String,String[],Throwable)` 构造器、递归标记常量等） |
+| `SimpleMessage` | 14 | 8 | 6 |
+| `spi.LoggerContext` | 15 | 3 | 12 |
+| `Level` | 31 | 31 | 1（另有 1 条我们独有） |
+
+非 log4j 的三个前缀另有 992 条 `fill`（成员整个没声明，见 `libs/shim-surface/shim-surface-gaps.tsv`），
+不属这一族（那一族的读数见 §3）。
+
+**这几条的共同性质**：不是签名债，是**能力债**——补它们等于先决定「我们是否提供真的 appender / 配置模型」。
+在那之前它们按 `MOD_SHIM_MEMBER_ABSENT` 记在我方，**不写空实现冒充能用**。
 
 ## 6. 复现
 
