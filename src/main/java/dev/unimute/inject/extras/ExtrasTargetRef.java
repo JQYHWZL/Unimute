@@ -37,7 +37,7 @@ public record ExtrasTargetRef(String owner, Optional<String> name, String descri
      *
      * <p>只接受带命名空间与描述符的写法：裸名会把同名重载挑错（这条判据与 {@code inject/arg} 一致）。
      *
-     * @return 空表示这个字面量不是本层认识的形态
+     * @return 空表示这个字面量不是加载器认识的形态
      */
     public static Optional<ExtrasTargetRef> parse(String literal) {
         String text = java.util.Objects.requireNonNull(literal, "at.target").trim();

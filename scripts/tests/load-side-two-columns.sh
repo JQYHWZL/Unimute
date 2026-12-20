@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 「两面并列」那一段的自测：假计划面 + 假装载面，断言两栏都不是 ABSENT。
 #
 # 为什么需要它：并排块最容易出的错不是排版，而是**其中一栏永远是 ABSENT**——awk 的 `-v` 变量名与
@@ -21,7 +22,7 @@ if [ "$rc" -ne 0 ]; then
   printf '%s\n' "$out"
   exit 1
 fi
-if ! printf '%s' "$out" | grep -q 'LOAD_SIDE_SELFTEST ok'; then
+if ! grep -q 'LOAD_SIDE_SELFTEST ok' <<< "$out"; then
   echo "FAIL  自测没有打出 ok 行：$out"
   exit 1
 fi
@@ -40,7 +41,7 @@ if ! cmp -s "$SCRIPT" "$WORK/broken.sh"; then
     echo "FAIL  把 -v 名字改坏之后自测仍然通过 —— 这条自测没有咬住 ABSENT"
     exit 1
   fi
-  if ! printf '%s' "$broken_out" | grep -q 'LOAD_SIDE_SELFTEST failed'; then
+  if ! grep -q 'LOAD_SIDE_SELFTEST failed' <<< "$broken_out"; then
     echo "FAIL  改坏之后虽然红了，但不是自测点名的那条失败"
     printf '%s\n' "$broken_out"
     exit 1

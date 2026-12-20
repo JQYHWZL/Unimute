@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # scripts/lib/verdict.sh 的正反两面：**拒绝与崩溃不许同形**。
 #
 # 为什么需要它：`EXIT_REFUSED=1` 与 JVM 未捕获崩溃的默认退出码是同一个数。旧脚本看退出码归因，
@@ -39,10 +40,10 @@ run_case() {
 }
 
 expect_has() { # <name> <text> <needle>
-    if printf '%s' "$2" | grep -qF -- "$3"; then pass "$1 含「$3」"; else fail "$1 缺「$3」（实际：$2）"; fi
+    if grep -qF -- "$3" <<< "$2"; then pass "$1 含「$3」"; else fail "$1 缺「$3」（实际：$2）"; fi
 }
 expect_lacks() { # <name> <text> <needle>
-    if printf '%s' "$2" | grep -qF -- "$3"; then fail "$1 不该含「$3」（实际：$2）"; else pass "$1 不含「$3」"; fi
+    if grep -qF -- "$3" <<< "$2"; then fail "$1 不该含「$3」（实际：$2）"; else pass "$1 不含「$3」"; fi
 }
 
 # —— A 拒绝：判决行在 stdout，退出码 1（与崩溃同码），必须按判决行归因。

@@ -277,6 +277,8 @@
     {"code": "MIXIN_CONFIG_PARENT_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组的注入配置继承自另一个配置，加载器还不合并它；游戏可以继续，继承来的那部分注入不会生效。"},
     {"code": "MIXIN_CONFIG_ROOT_NOT_OBJECT", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-005", "zh_hint": "这个模组的注入配置最外层不是对象结构，读不出该注入哪些类；这件模组这次没有加载。"},
     {"code": "MIXIN_CONFIG_UNREADABLE", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-005", "zh_hint": "这个模组的注入配置文件打不开或读不出来（文件可能坏了）；这件模组这次没有加载。"},
+    {"code": "MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE", "kind": "ledger", "detail": "这一族注入要把整组实参交给处理器，而承载实参的那个类型加载器这次没看到：注入没有写，功能缺席"},
+    {"code": "MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT", "kind": "ledger", "detail": "这一族注入要把落点包成一个运行时对象，而加载器这次没看到那个类型：注入没有写，功能缺席"},
     {"code": "MIXIN_INJECTOR_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组用了加载器还不支持的注入注解；游戏可以继续，那几处注入不会生效。"},
     {"code": "MIXIN_ORDER_KEY_UNRESOLVED", "kind": "ledger", "detail": "同一落点多条不同 mixin 的注入，上游全序键（priority、配置登记序）算不出来：不按处理器顺序碰运气，这条不落地"},
     {"code": "MIXIN_PLUGIN_GATED_UNKNOWN", "kind": "ledger", "detail": "该 mixin 的应用由配置 plugin 在运行期决定，静态判不了：记加载器没看清，不记成做了、也不记成没做"},

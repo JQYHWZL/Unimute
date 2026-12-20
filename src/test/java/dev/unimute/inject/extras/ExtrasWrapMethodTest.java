@@ -85,6 +85,7 @@ class ExtrasWrapMethodTest {
                 .findFirst()
                 .orElseThrow();
         assertEquals(InjectionEngine.Status.REFUSED, row.status(), row.describe());
+        assertEquals(dev.unimute.inject.LedgerCodes.MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT, row.code(), row.describe());
         assertTrue(row.detail().contains(ExtrasFixture.OPERATION), "拒绝理由必须点名缺哪个类型：" + row.detail());
         assertTrue(outcome.transformedClasses().isEmpty());
     }

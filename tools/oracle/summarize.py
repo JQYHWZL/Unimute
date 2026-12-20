@@ -345,6 +345,7 @@ def main(argv):
     parser.add_argument("--json")
     parser.add_argument("--records-out", help="把全部有效记录并成一份产品可直接读的 oracle-records.json")
     parser.add_argument("--compare")
+    parser.add_argument("--loader", default="fabric")
     parser.add_argument("--env-json", help="prepare 作业产出的环境自证（客户端 jar / assets 索引 / loader 库的 sha）")
     parser.add_argument("--head", default="")
     parser.add_argument("--run-id", default="")
@@ -374,6 +375,7 @@ def main(argv):
         "manifestSha256": plan.get("manifestSha256"),
         "shards": plan.get("shards"),
         "parallel": plan.get("parallel"),
+        "loader": args.loader,
         "counts": counts(rows),
         "timing": timing(rows, shards),
         "repeats": consistency(rows),
@@ -394,6 +396,7 @@ def main(argv):
     header = [
         "# 上游对照（CI）：%d 件真实制品" % summary["counts"]["total"],
         "",
+        "- 上游：**%s**（记录里每条都带 `loaderName`/`loaderVersion`，两者不许混用）" % args.loader,
         "- run：`%s`（并行度 %s，分片 %s）" % (args.run_id or "local", plan.get("parallel"), plan.get("shards")),
         "- 清单：`%s`（sha256 `%s`）" % (plan.get("manifest"), (plan.get("manifestSha256") or "")[:16]),
         "- 树：`%s`" % (args.head or "unknown"),
