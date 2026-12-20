@@ -1293,6 +1293,48 @@ public final class LoaderPipeline {
         return refusal.kind() == dev.unimute.failure.FailureKind.MOD_CONFLICT;
     }
 
+    /**
+     * 这条拒绝能不能降级成「继续加载 + 记债」：<b>判决的唯一合成点</b>。
+     *
+     * <p>三处调用（转换期整件、依赖期、预检期缺口轮）此前各写各的判据，于是同一个码在不同阶段
+     * 得到相反处置——最贵的一种是转换期按「要么完整要么拒绝」整件摘掉，而预检期同一个码却能摘掉声明继续跑。
+     * 现在统一走这里：冲突永不放行（{@link #isConflict}），其余按
+     * {@link dev.unimute.failure.BoldShapes#admitsAsGap} 或既有的 {@link #ourDebt} 判。
+     *
+     * <p>两个条件的顺序是有意的：先排除冲突，再判可放行。反过来的话，一个被上游闸降级成
+     * {@code LoaderInternal} 的冲突记录会因为「归因是我们的」被放行——那正好是「先到者胜」。
+     */
+    private boolean admitsAsGap(LoadRefusal refusal) {
+        if (isConflict(refusal)) {
+            return false;
+        }
+        if (ourDebt(refusal) || dev.unimute.failure.BoldShapes.admitsAsGap(refusal.code())) {
+            return true;
+        }
+        return concededOnSameArtifact(refusal);
+    }
+
+    /**
+     * 这条拒绝所在的制品，我们**已经**为它认过一条「写法我们不支持」的缺口。
+     *
+     * <p>判据只有一句：<b>认了债就不能同时把责任推给模组</b>。实测形态（{@code boldf1b}）：
+     * 同一次转换里我们对选择器 {@code com.example.mixin.Helper.render} 记下了
+     * {@code MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN}（我方债），预检又对同一处产出了
+     * {@code MIXIN_TARGET_MEMBER_MALFORMED}（按定义是「模组写坏了」）——两条记录指向同一个位置，
+     * 结论相反。此时正确的处置是<b>按已认的那条走</b>：继续加载 + 记债。
+     *
+     * <p>为什么按证据而不是把码改登记：{@code MEMBER_MALFORMED} 的另一半形态（描述符真的不成形）
+     * 上游同样会硬失败，把它整体挪进可放行集会顺带放行那一半。证据分得开两者：<i>同一件制品上有没有
+     * 我们先认的债</i>。
+     */
+    private boolean concededOnSameArtifact(LoadRefusal refusal) {
+        return blamedModOf(refusal)
+                .flatMap(this::artifactOf)
+                .map(name -> debtEntries.stream().anyMatch(debt -> name.equals(debt.artifact())
+                        && dev.unimute.failure.BoldShapes.admitsAsGap(debt.code())))
+                .orElse(false);
+    }
+
     private static UmIr.Mod withoutMixins(UmIr.Mod mod) {
         return new UmIr.Mod(mod.umirVersion(), mod.sourceLoader(), mod.side(), mod.artifact(), mod.mod(),
                 mod.entrypoints(), List.of(), mod.dependencies(), mod.unmappedDeclarations());
@@ -1773,9 +1815,42 @@ public final class LoaderPipeline {
             refusals.add(refuseUnknownOutcome(jar, outcome));
         }
 
+        /**
+         * 本制品的结局：**只有冲突与「整件没读懂」才整件拒绝**。
+         *
+         * <p>此前这里是「任何一条拒绝记录都整件拒绝」（CLS-006 的「要么完整要么拒绝」）。那条口径对
+         * 「我们读不懂这件制品」成立，对「这件制品里有一处写法我们不支持」是<b>误杀</b>：
+         * 实测 {@code boldf1b}（选择器写了模组自有名）在同一件制品上同时产出
+         * 「这是我们的缺口」与「这是模组的缺陷」两条记录——转换器已经认了债，整件却仍然被摘掉，
+         * 于是玩家看到的是「模组装了但没生效」，日志里只有一行我们的缺口。
+         *
+         * <p>现在的分界按 {@link dev.unimute.failure.BoldShapes}：可放行的码逐条记债（带码、带原文、
+         * 带玩家读得懂的一行），其余原样进拒绝集合。制品压根没转换出 IR 时**一律拒绝**——
+         * 「摘掉那一处声明继续跑」的前提是那件东西还在，转换不出 IR 就没有「其余部分」可言。
+         */
         Stage stage() {
             if (!refusals.isEmpty()) {
-                return new Stage.Refused(List.copyOf(refusals));
+                List<LoadRefusal> blocking = new ArrayList<>();
+                String modId = mods.isEmpty() ? "" : mods.get(0).mod().id();
+                for (LoadRefusal refusal : refusals) {
+                    if (mods.isEmpty() || !admitsAsGap(refusal)) {
+                        blocking.add(refusal);
+                        continue;
+                    }
+                    String line = "放弃：" + refusal.code() + " " + dev.unimute.failure.RefusalLine.fields()
+                            .clause(refusal.clause()).subject(refusal.subject())
+                            .detail(refusal.detail()).render();
+                    recordDebt(
+                            java.util.Optional.of(jar.fileName()),
+                            modId,
+                            refusal.code(),
+                            refusal.subject(),
+                            refusal.detail(),
+                            line);
+                }
+                if (!blocking.isEmpty()) {
+                    return new Stage.Refused(List.copyOf(blocking));
+                }
             }
             return new Stage.Converted(List.copyOf(mods), Map.copyOf(reconciliations),
                     LoadClassSet.of(containers, readers, uncovered), units);
@@ -2316,7 +2391,7 @@ public final class LoaderPipeline {
                 // 「版本范围我们没实现解析器」这一类（DEPENDENCY_RANGE_UNPARSEABLE）把整件制品摘掉：
                 // 玩家看到的是模组没了，日志里却只有一行我们的缺口，而归因写的是我们。
                 // 这一段在下面那条「缺口不许中止」的兜底循环**之前**，所以必须在这里就分出来。
-                if (ourDebt(refusal) && !isConflict(refusal)) {
+                if (admitsAsGap(refusal)) {
                     String line = "放弃：" + refusal.code() + " " + dev.unimute.failure.RefusalLine.fields()
                             .clause(refusal.clause()).subject(refusal.subject())
                             .detail(refusal.detail()).render();
@@ -2382,7 +2457,7 @@ public final class LoaderPipeline {
         // 而日志里那条缺口本来只要一行。--strict 由入口按 unmappedDebts 中止，这里只管不中止。
         for (int round = 0; round < MAX_GAP_ROUNDS && planned instanceof Stage.Refused gapOnly; round++) {
             List<LoadRefusal> gaps = gapOnly.refusals().stream()
-                    .filter(LoaderPipeline::ourDebt)
+                    .filter(this::admitsAsGap)
                     .toList();
             if (gaps.isEmpty() || gaps.size() != gapOnly.refusals().size()) {
                 break;
