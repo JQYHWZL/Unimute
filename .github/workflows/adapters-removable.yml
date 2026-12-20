@@ -33,8 +33,8 @@ on:
       - 'scripts/adapter-removal.sh'
       - 'scripts/collect-test-failures.py'
       - '.github/workflows/adapters-removable.yml'
-  push:
-    branches: [main]
+  # 不再挂 `push: main`：这个作业每腿都要跑两遍全量用例，而每次合入 main 都会再排一发，
+  # 队列里三发同时排队的情形本笔见过一次。它是**证明工具**，由人按需要派发（或 PR 上跑）就够。
 
 jobs:
   # 基线：同一棵树，一个文件都不删。它给出「摘除前的失败集合」，是两个摘除腿的唯一比较对象。
