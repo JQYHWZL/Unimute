@@ -21,14 +21,20 @@ name: upstream-oracle
 on:
   workflow_dispatch:
     inputs:
+      loader:
+        description: '跑哪个上游加载器：fabric（默认）或 neoforge（1.20.1 的 47.1.x）'
+        type: choice
+        options: ['fabric', 'neoforge']
+        required: false
+        default: 'fabric'
       manifest:
         description: '制品清单（仓库内的 tsv：group/filename/url/sha512/sha256/size_bytes）'
         required: false
         default: 'scripts/corpus-1201.tsv'
       artifacts:
-        description: "逗号分隔的制品文件名；`@default` = tools/oracle/default-artifacts.txt（2026-12-20 本机 sweep 里 fabric 那 24 件）"
+        description: "逗号分隔的制品文件名；留空 = 按 loader 取默认清单（fabric 24 件 / neoforge 21 件）"
         required: false
-        default: '@default'
+        default: ''
       shards:
         description: '分片数（每片串行跑若干件；片间并行）'
         required: false
@@ -83,7 +89,8 @@ jobs:
           # push 触发的预验收里没有 inputs，每一格都要有兜底：空串交给 argparse 会得到
           # `invalid int value: ''`，那种红看起来像脚本坏了，其实是触发器不同。
           MANIFEST: ${{ inputs.manifest || 'scripts/corpus-1201.tsv' }}
-          NAMES: ${{ inputs.artifacts || '@default' }}
+          NAMES: ${{ inputs.artifacts || '' }}
+          LOADER: ${{ inputs.loader || 'fabric' }}
           SHARDS: ${{ inputs.shards || '4' }}
           PARALLEL: ${{ inputs.parallel || '4' }}
           # push 触发时 inputs.repeat_first 是 null，而 `null == false` 在 GitHub 表达式里为真，
@@ -93,7 +100,14 @@ jobs:
           set -euo pipefail
           extra=()
           [ "$REPEAT" = "true" ] && extra+=(--repeat-first)
-          python3 tools/oracle/plan.py --manifest "$MANIFEST" --names "$NAMES" \
+          # 留空 = 按 loader 取默认清单：两条线默认件不同（fabric 24 件 / neoforge 21 件），
+          # 让它们各自有一份文件，而不是在一个长字符串里按加载器分支。
+          names="$NAMES"
+          if [ -z "$names" ] || { [ "$names" = "@default" ] && [ "$LOADER" = "neoforge" ]; }; then
+            if [ "$LOADER" = "neoforge" ]; then names="@neoforge"; else names="@default"; fi
+          fi
+          echo "ORACLE_PLAN loader=$LOADER names=${names:0:60}"
+          python3 tools/oracle/plan.py --manifest "$MANIFEST" --names "$names" \
             --shards "$SHARDS" --parallel "$PARALLEL" "${extra[@]}" --out oracle/plan.json
           matrix=$(python3 -c "import json;print(json.dumps({'shard':list(range(json.load(open('oracle/plan.json'))['shards']))}))")
           items=$(python3 -c "import json;print(len(json.load(open('oracle/plan.json'))['items']))")
@@ -145,7 +159,7 @@ jobs:
           path: |
             .oracle/meta
             .oracle/libs
-          key: oracle-env-${{ runner.os }}-mc${{ env.MC_VERSION }}-${{ steps.pins.outputs.client_sha1 }}-pins-${{ steps.pins.outputs.digest }}
+          key: oracle-env-${{ runner.os }}-mc${{ env.MC_VERSION }}-${{ inputs.loader || 'fabric' }}-${{ steps.pins.outputs.client_sha1 }}-pins-${{ steps.pins.outputs.digest }}
 
       - name: Check software OpenGL
         run: |
@@ -178,6 +192,18 @@ jobs:
           python3 tools/oracle/fetch.py verify-env --pins tools/oracle/pins.json \
             --meta "$MC_DIR/meta" --out "$MC_DIR/meta/env.json"
 
+      # NeoForge 的启动参数由它自己的安装器写出来的版本 json 决定（module path / --add-modules /
+      # legacyClassPath 都在里面），我们只做占位符解析。安装器在无窗口下也走一遍 xvfb，
+      # 免得它在某个版本上退化成 Swing 窗口然后挂住。
+      - name: Install NeoForge (only when loader=neoforge)
+        if: inputs.loader == 'neoforge'
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 854x480x24" \
+            python3 tools/oracle/neoforge.py install --pins tools/oracle/pins.json \
+              --mc "$MC_DIR/meta" --out "$MC_DIR/neoforge" --report "$MC_DIR/neoforge/env.json"
+          python3 tools/oracle/neoforge.py verify --env "$MC_DIR/neoforge/env.json"
+
       - name: Upload env provenance
         uses: actions/upload-artifact@v4
         with:
@@ -185,6 +211,7 @@ jobs:
           path: |
             .oracle/meta/env.json
             .oracle/libs/libraries.json
+            .oracle/neoforge/env.json
             glx.txt
           retention-days: 14
 
@@ -226,7 +253,7 @@ jobs:
           path: |
             .oracle/meta
             .oracle/libs
-          key: oracle-env-${{ runner.os }}-mc${{ env.MC_VERSION }}-${{ steps.pins.outputs.client_sha1 }}-pins-${{ steps.pins.outputs.digest }}
+          key: oracle-env-${{ runner.os }}-mc${{ env.MC_VERSION }}-${{ inputs.loader || 'fabric' }}-${{ steps.pins.outputs.client_sha1 }}-pins-${{ steps.pins.outputs.digest }}
           fail-on-cache-miss: false
 
       - name: Check software OpenGL
@@ -263,14 +290,31 @@ jobs:
           python3 tools/oracle/fetch.py verify-env --pins tools/oracle/pins.json \
             --meta "$MC_DIR/meta" --out "$MC_DIR/meta/env.json"
 
+      - name: Install NeoForge if the cache missed it
+        if: inputs.loader == 'neoforge'
+        run: |
+          set -euo pipefail
+          if [ ! -f "$MC_DIR/neoforge/env.json" ]; then
+            xvfb-run -a -s "-screen 0 854x480x24" \
+              python3 tools/oracle/neoforge.py install --pins tools/oracle/pins.json \
+                --mc "$MC_DIR/meta" --out "$MC_DIR/neoforge" --report "$MC_DIR/neoforge/env.json"
+          fi
+          python3 tools/oracle/neoforge.py verify --env "$MC_DIR/neoforge/env.json"
+
       - name: Run shard
         env:
           SHARD: ${{ matrix.shard }}
+          LOADER: ${{ inputs.loader || 'fabric' }}
         run: |
           set -uo pipefail
+          loader_args=(--loader "$LOADER")
+          if [ "$LOADER" = "neoforge" ]; then
+            loader_args+=(--neoforge-env "$MC_DIR/neoforge/env.json")
+          fi
           bash scripts/oracle-shard.sh --plan oracle/plan.json --shard "$SHARD" \
             --shards "${{ needs.plan.outputs.shards }}" --out "oracle/shard-$SHARD" \
             --meta "$MC_DIR/meta" --libs "$MC_DIR/libs" --pins tools/oracle/pins.json \
+            "${loader_args[@]}" \
             --timeout "${{ inputs.timeout_seconds || '240' }}" --run-id "${{ github.run_id }}"
 
       # 分片整个挂掉（准备阶段就红、或被超时杀掉）时记录目录是空的——补一份 `shard.json`，
@@ -369,7 +413,7 @@ jobs:
           env_args=()
           [ -f oracle/env/env.json ] && env_args=(--env-json oracle/env/env.json)
           head_sha=$(git rev-parse HEAD)
-          python3 tools/oracle/summarize.py --plan oracle/plan.json --dir oracle/merged \
+          python3 tools/oracle/summarize.py --plan oracle/plan.json --dir oracle/merged             --loader "${{ inputs.loader || 'fabric' }}" \
             --out "reports/upstream-oracle-${head_sha:0:9}.md" --json oracle/summary.json \
             --records-out oracle/oracle-records.json \
             --head "$head_sha" --run-id "${{ github.run_id }}" \
