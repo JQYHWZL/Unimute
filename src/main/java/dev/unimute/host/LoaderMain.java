@@ -379,6 +379,8 @@ public final class LoaderMain {
         boolean diffTracePending = false;
         Path injectionSurface = null;
         boolean injectionSurfacePending = false;
+        Path upstreamOracle = null;
+        boolean upstreamOraclePending = false;
         Path forgeInterfaces = null;
         boolean forgeInterfacesPending = false;
         for (String argument : args) {
@@ -417,6 +419,11 @@ public final class LoaderMain {
                 injectionSurfacePending = false;
                 continue;
             }
+            if (upstreamOraclePending) {
+                upstreamOracle = Path.of(argument);
+                upstreamOraclePending = false;
+                continue;
+            }
             if (RESTORE_DISABLED_FLAG.equals(argument)) {
                 if (restoreDisabled) {
                     return usage(err, "重复指定了 " + RESTORE_DISABLED_FLAG + "：它只需要出现一次");
@@ -431,8 +438,18 @@ public final class LoaderMain {
                 injectionSurfacePending = true;
                 continue;
             }
+            if (UPSTREAM_ORACLE_FLAG.equals(argument)) {
+                if (upstreamOracle != null || upstreamOraclePending) {
+                    return usage(err, "重复指定了 " + UPSTREAM_ORACLE_FLAG + "：它只需要出现一次");
+                }
+                upstreamOraclePending = true;
+                continue;
+            }
             if (injectionSurfacePending) {
             return usage(err, INJECTION_SURFACE_FLAG + " 缺少目录路径");
+        }
+        if (upstreamOraclePending) {
+            return usage(err, UPSTREAM_ORACLE_FLAG + " 缺少上游对照记录文件路径");
         }
         if (dumpPending) {
                 dumpUnmapped = pathArgument(argument);
@@ -753,6 +770,18 @@ public final class LoaderMain {
             }
         }
         LoaderPipeline pipeline = new LoaderPipeline();
+        if (upstreamOracle != null) {
+            pipeline.useUpstreamLedger(dev.unimute.failure.UpstreamLedger.load(upstreamOracle));
+            out.println("upstream-oracle records=" + pipeline.upstreamLedger().size()
+                    + " artifacts=" + pipeline.upstreamLedger().artifacts()
+                    + " source=" + upstreamOracle
+                    + " scope=upstream-only（这道闸只说明上游跑不跑得通，不说明我们能不能进游戏）");
+        } else {
+            // 这一行必须每次都说：没有对照时每一项 MOD_DEFECT 判决都会降级，读者要知道为什么那一栏变成了我方债。
+            out.println("upstream-oracle records=0 artifacts=0 source=absent"
+                    + "（未给 " + UPSTREAM_ORACLE_FLAG + "：任何「模组缺陷」判决都会降级为加载器缺陷）"
+                    + " scope=upstream-only（这道闸只说明上游跑不跑得通，不说明我们能不能进游戏）");
+        }
         // P5 的改名裁定落盘在 <游戏目录>/config/unimute/member-namespace.json：
         // 与 A4 的 conflict-choices.json 同目录、不同文件（那个文件的不变式是「每条都是玩家选过的」）。
         if (!modJars.isEmpty()) {
@@ -1703,6 +1732,22 @@ public final class LoaderMain {
 
     /** 从启停清单恢复被移到 .disabled 的模组，恢复完就退出（界面文案承诺过「可从清单恢复」）。 */
     static final String RESTORE_DISABLED_FLAG = "--restore-disabled";
+
+    /**
+     * 上游对照记录（oracle）：{@code --upstream-oracle <文件>}。
+     *
+     * <p>不给这个开关时对照集合是空的，于是本轮所有 {@code MOD_DEFECT} 判决都会在出口降级成
+     * {@code ATTRIBUTION_UNPROVEN}／加载器缺陷，理由里写明「未取到上游对照」。
+     * 这是刻意的默认值：没有上游那一发的证据，我们没有资格说「这是模组的缺陷」。
+     *
+     * <p><b>这道闸只回答「上游跑不跑得通」，不回答「我们能不能进游戏」。</b>
+     * 上游 <b>RUNS</b> + 我们计划通过（{@code plan outcome=PLANNED}）只说明「静态计划这一层没有分歧」；
+     * 上游跑通而我们崩溃，才算我们的债，而那需要有游戏级的我方证据，本闸门拿不到也不假装拿得到。
+     *
+     * <p>为什么读不出来算参数错（{@code EXIT_USAGE}=2）：路径是玩家给的，文件坏了不是模组的事、
+     * 也不是我们的装配崩了——与 {@code --diff-trace} 同一条口径。
+     */
+    static final String UPSTREAM_ORACLE_FLAG = "--upstream-oracle";
 
     /**
      * 参与「近似拼错」比对的开关：只有 loader 级的那几个。
