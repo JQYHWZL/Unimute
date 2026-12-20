@@ -75,14 +75,11 @@ public class ModWorkManager {
 
         /** 跑一个排队中的任务；返回「队列里是否还有剩余」。 */
         public boolean driveOne() {
-            Runnable next;
+            java.util.Optional<Runnable> next;
             synchronized (queue) {
-                next = queue.pollFirst();
+                next = java.util.Optional.ofNullable(queue.pollFirst());
             }
-            if (next == null) {
-                return false;
-            }
-            next.run();
+            next.ifPresent(Runnable::run);
             synchronized (queue) {
                 return !queue.isEmpty();
             }
