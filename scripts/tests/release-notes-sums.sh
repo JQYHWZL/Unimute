@@ -157,11 +157,11 @@ else
     fail "F 期望 rc=3 且 kind=sums-missing，实际 rc=$rc 原文=$out"
 fi
 
-# —— N1 扫描范围只看「本发生成的那份说明」：入册文档与 `handoffs/**` 里放 64 位假串**不许**触发红 ——
+# —— N1 扫描范围只看「本发生成的那份说明」：入册文档与存档目录里放 64 位假串**不许**触发红 ——
 # 理由是同源：发布文档里能出现的 sha 只有「本发产物」的；入册文档写的是某一次历史 build 的 sha256，
 # 与本发 SHA256SUMS 天然不同源，每次换 head 必红。历史读数用 run id + head + artifact id 指认。
 n1="$WORK/scope-notes"
-mkdir -p "$n1/docs" "$n1/handoffs" "$n1/build/release"
+mkdir -p "$n1/docs" "$n1/archive" "$n1/build/release"
 fake=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 {
     echo "# 入册的发布说明"
@@ -173,7 +173,7 @@ fake=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     echo ""
     echo "- 历史读数 sha256 $fake"
 } >"$n1/docs/release-notes-v1.md"
-echo "- 当轮读数摘要 sha256 $fake（证据，不是发布件）" >"$n1/handoffs/reading.md"
+echo "- 当轮读数摘要 sha256 $fake（证据，不是发布件）" >"$n1/archive/reading.md"
 {
     echo "# 本发生成的发布说明"
     echo ""

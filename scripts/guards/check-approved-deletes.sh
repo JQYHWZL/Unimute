@@ -6,7 +6,7 @@
 #
 # 判据：
 #   1. 取 `git diff --diff-filter=D --name-only <base>...<head>`；
-#   2. 其中有受管路径（src/** 下的 .java、libs/** 下的表与资产、handoffs/** 下的文件）时，
+#   2. 其中有受管路径（src/** 下的 .java、libs/** 下的表与资产）时，
 #      PR 正文里每一条都必须有对应的
 #          DELETES-APPROVED: <路径> — <理由>
 #      缺一条即红，并把缺的路径全部列出来；
@@ -65,13 +65,12 @@ if [ -z "$DELETED" ]; then
     exit 0
 fi
 
-# 受管路径：这三类删掉了就再也找不回来（.java 是可执行资产，libs 是钉住的表与上游面，
-# handoffs 是层与层之间的交接）。其它路径（build/、临时产物、本轮自己新加又删掉的文件）不管。
+# 受管路径：这两类删掉了就再也找不回来（.java 是可执行资产，libs 是钉住的表与上游面）。
+# 其它路径（build/、临时产物、本轮自己新加又删掉的文件）不管。
 managed() {
     case "$1" in
         src/*.java) return 0 ;;
         libs/*) return 0 ;;
-        handoffs/*) return 0 ;;
         *) return 1 ;;
     esac
 }

@@ -33,8 +33,7 @@ import net.minecraftforge.eventbus.api.Event;
 /**
  * Forge 给原版各处留的钩子入口（对标 {@code net.minecraftforge:forge:1.20.1-47.4.28} 里同名类）。
  *
- * <p><b>这一版声明了接得上的成员</b>（合成/抢夺/命名空间三个 + 战斗族十条 + 交互与作物族六条），其余**故意不声明**——理由写在下面那张接缝表里，
- * 并整理成给 L5 的需求单 {@code handoffs/UNIM-80-forgehooks-seam-requests.md}。原则仍是那条：
+ * <p><b>这一版声明了接得上的成员</b>（合成/抢夺/命名空间三个 + 战斗族十条 + 交互与作物族六条），其余**故意不声明**——理由写在下面那张接缝表里。原则仍是那条：
  * 缺一个方法会在模组链接期**响亮**失败；写一个假实现是**静默**错（燃烧时间全变 0、骨粉判定全放行），后者贵得多。
  *
  * <p><b>已实现</b>：
@@ -132,7 +131,7 @@ public class ForgeHooks {
      * {@code toString()} 对 {@code minecraft} 省略前缀，所以缺省分支补回 {@code minecraft:}，与原判据逐字等价。
      *
      * <p><b>谁消费它</b>：补丁面把 Forge 的 {@code TagsProvider} 六参构造器搬到原版类上，那条体在尾部用它
-     * 拼 {@code existingFileHelper} 的元素资源前缀（见 `handoffs/patch-face-findings.md`）。仓内暂无人直接调——
+     * 拼 {@code existingFileHelper} 的元素资源前缀。仓内暂无人直接调——
      * 它和本类其它成员一样，由模组字节码与补丁体消费，不是「定义了没人看」。
      */
     public static String prefixNamespace(class_2960 location) {

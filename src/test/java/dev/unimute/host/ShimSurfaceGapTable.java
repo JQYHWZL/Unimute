@@ -18,7 +18,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * 缺口表 {@code handoffs/shim-surface-gaps.tsv} 的读取口：**每一条差异必须有一行处置**。
+ * 缺口表 {@code libs/shim-surface/shim-surface-gaps.tsv} 的读取口：**每一条差异必须有一行处置**。
  *
  * <p>处置四态，写死在这里，写错一个字就抛而不是默认放行：
  *
@@ -42,7 +42,7 @@ import java.util.TreeSet;
  */
 final class ShimSurfaceGapTable {
 
-    static final String FILE = "handoffs/shim-surface-gaps.tsv";
+    static final String FILE = "libs/shim-surface/shim-surface-gaps.tsv";
 
     static final String FILL = "fill";
 
@@ -211,7 +211,7 @@ final class ShimSurfaceGapTable {
         return "CLASS\t" + owner;
     }
 
-    static final String BASELINE_FILE = "handoffs/shim-surface-fill-baseline.txt";
+    static final String BASELINE_FILE = "libs/shim-surface/shim-surface-fill-baseline.txt";
 
     /** 棘轮的两种结果：涨（红）与落后（只提醒）。 */
     record Ratchet(List<String> growth, List<String> stale) {
@@ -222,7 +222,7 @@ final class ShimSurfaceGapTable {
 
         String staleLine() {
             return stale.isEmpty() ? "" : "ratchet stale: " + String.join("；", stale)
-                    + "（下次维护批请下调 handoffs/shim-surface-fill-baseline.txt）";
+                    + "（下次维护批请下调 libs/shim-surface/shim-surface-fill-baseline.txt）";
         }
     }
 

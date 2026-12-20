@@ -936,7 +936,7 @@ def run_scan(args: argparse.Namespace) -> int:
 def input_digest(universe: "Universe", artifacts: list["Artifact"]) -> dict:
     """基线要绑定的输入身份。**没有身份的基线是一句历史**：
     宿主或表换了一份，"涨了 3 条"到底是新缺陷还是新输入，看基线的人分不出来。
-    这一条抄的是仓库自己的规矩（`handoffs/shim-surface-gaps.tsv` 表头：没有两个 sha 的结论不可重新评估）。
+    这一条抄的是仓库自己的规矩（`libs/shim-surface/shim-surface-gaps.tsv` 表头：没有两个 sha 的结论不可重新评估）。
     """
     import hashlib
     tree = hashlib.sha256()

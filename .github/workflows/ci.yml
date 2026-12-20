@@ -155,13 +155,13 @@ jobs:
           git fetch --no-tags origin "${{ github.base_ref }}" >/dev/null 2>&1 || true
           files=$(git diff --name-only --no-renames "$base"...HEAD 2>/dev/null || true)
           n=$(printf '%s' "$files" | grep -c . || true)
-          non_doc=$(printf '%s' "$files" | grep -vE '^(docs/|handoffs/|[^/]+[.]md$)' | grep -c . || true)
+          non_doc=$(printf '%s' "$files" | grep -vE '^(docs/|[^/]+[.]md$)' | grep -c . || true)
           doc=$((n - non_doc))
           doc_only=false
           if [ "$n" -gt 0 ] && [ "$non_doc" -eq 0 ]; then doc_only=true; fi
           echo "doc_only=$doc_only" >> "$GITHUB_OUTPUT"
-          echo "DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only paths=docs/**,handoffs/**,root-md"
-          echo "**DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only** -- rules: docs/**, handoffs/**, root *.md; any non-doc path runs build" >> "$GITHUB_STEP_SUMMARY"
+          echo "DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only paths=docs/**,root-md"
+          echo "**DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only** -- rules: docs/**, root *.md; any non-doc path runs build" >> "$GITHUB_STEP_SUMMARY"
 
 
   build:
@@ -184,8 +184,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # 删除闸：批次里删掉已合入的受管文件（`src/**` 下的 `.java`、`libs/**` 下的表与资产、
-      # `handoffs/**` 下的文件）必须在 PR 正文里逐路径记账
+      # 删除闸：批次里删掉已合入的受管文件（`src/**` 下的 `.java`、`libs/**` 下的表与资产）
+      # 必须在 PR 正文里逐路径记账
       #     DELETES-APPROVED: <路径> — <理由>
       # 缺一条即红，并把缺的路径全部列出来。判据在 `scripts/guards/check-approved-deletes.sh`。
       #
@@ -207,23 +207,20 @@ jobs:
           bash scripts/guards/tests/check-approved-deletes-test.sh
           bash scripts/guards/check-approved-deletes.sh --base "$BASE_REF" --head HEAD
 
-      # 交接材料闸：`handoffs/` 与 `reports/` 不是工作目录。
-      # 判据在 `scripts/guards/check-handoff-materials.sh`：这两个目录下每个受跟踪文件都必须在
-      # `handoffs/README.md` 登记一行「谁在用」，且一次性材料（`handoffs/*-<sha>.md`、`reports/*.md`）
-      # 的消费者必须点名一个仓内存在的文件；登记了却树里没有也红。
+      # 交接材料闸：两个交接目录本身不许进仓（`handoffs/`、`reports/`）。
+      # 判据在 `scripts/guards/check-handoff-materials.py`，三条：①这两个目录下不许有受跟踪文件；
+      # ②目录还在（哪怕未跟踪）也红——下一次 `git add -A` 会把它带进来；③任何受跟踪文件里不许再有
+      # 指向这两个目录的仓库相对引用（文件搬走了、javadoc 还指旧路径，读起来和真的没区别）。
       # 为什么要有这道闸：清理前 `handoffs/` 积了 87 个文件、`reports/` 5 个，全是一次性读数与临时清单，
-      # 还带过期结论；搬走之后如果没有闸，下一份 `handoffs/test-<sha>.md` 照样能进来。
+      # 还带过期结论。登记册时代证明「登记一行谁在用」只能延缓不能阻止；材料该在本地存档，表该在
+      # libs/，文档该在 docs/。例外只有两处且写在代码里：契约哈希源整族（等 freezeContract 重算）
+      # 与 contracts/**、records/** 这些逐字节冻结的历史记录（改它就是改历史）。
       # 它是纯树判据（不取 base），所以 push 与 dispatch 一样跑——不是只在 PR 上成立。
-      - name: Handoff materials gate (handoffs/ and reports/ are registered, not dumped)
-        run: bash scripts/guards/check-handoff-materials.sh
-
-      # 引用闸：反引号（或 javadoc 的 {@code}）里写的 `handoffs/<名字>.<扩展>` 必须指向仓里真存在的文件。
-      # 这类断链不报错——staticCheck 扫代码形态、ContractIntegrityTest 比哈希，谁都不看
-      # 「javadoc 里那个文件名还在不在」；产品 javadoc 指向一份不存在的证据，读起来和真的没区别。
-      # 2026-12-20 第一次扫：154 个引用点里 13 个是断的。还修不了的登记在
-      # scripts/guards/handoff-reference-debt.tsv（债：还了就红，引用没了也红，这张表只会变短）。
-      - name: Handoff references gate (backticked handoffs/ paths must exist)
-        run: python3 scripts/guards/check-handoff-references.py
+      - name: Handoff materials gate (handoffs/ and reports/ must not exist)
+        run: |
+          set -uo pipefail
+          bash scripts/tests/handoff-materials-gate.sh
+          python3 scripts/guards/check-handoff-materials.py
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -761,7 +758,7 @@ jobs:
           if-no-files-found: warn
 
       # L3 读数落盘：解析率与联结表曝光量这些数不再只活在「某次会话」里——产物落盘、sha256 当场打印。
-      # 口径见 `handoffs/reading-provenance-requirements.md`（R2）：文档引用的每个数都要能从产物里 grep 到。
+      # 口径（R2）：文档引用的每个数都要能从产物里 grep 到，取不到的写「未取到」。
       # 拼写注意：是 `reading-`（读数出处），不是 `readout-`。2026-12-20 之前这里指向一个从来不存在的名字。
       # 证伪形态是「扰动输入后数与 sha256 都变」，所以这一步真的跑两遍（全量语料 / 单件语料）：
       # 任一遍数不变或 sha 不变就判失败——那说明判据没读输入，产物只是个稳定常量。
@@ -1924,7 +1921,6 @@ jobs:
             char-literal-guard.sh
             fqn-winners.sh
             handoff-materials-gate.sh
-            handoff-references-gate.sh
           )
           files=0
           failed=0
@@ -2342,7 +2338,7 @@ jobs:
             echo '--- LOAD_SIDE lines:'; grep -E '^LOAD_SIDE' build/load-side.log 2>&1 | head -5
             exit 1
           fi
-          # 规则见 handoffs/acceptance-runbook.md §4.9：fabric-api 配套状态从计划面 ACCEPTANCE_BATCH 行取（两面同源）；取不到传空，报表写 UNKNOWN。
+          # 规则见 docs/acceptance-runbook.md §4.9：fabric-api 配套状态从计划面 ACCEPTANCE_BATCH 行取（两面同源）；取不到传空，报表写 UNKNOWN。
           # 值域是 yes|no|not-needed|unset，`not-needed` 带连字符——正则必须收 `[a-z-]`，
           # 否则 `[a-z]*` 只吃到 `not`，报表会把 not-needed 印成一个谁也没定义过的值。
           fabric_api=$(grep -ao 'fabric-api-staged=[a-z-]*' build/acceptance.log 2>/dev/null | tail -1 | cut -d= -f2)
