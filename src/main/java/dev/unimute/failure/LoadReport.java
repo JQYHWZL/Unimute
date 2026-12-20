@@ -43,7 +43,8 @@ import java.time.Instant;
  * <p>本类刻意不 import 注入层、宿主层、转换层的类型：数据形状归 L1 定义，谁的明细由谁装配成
  * {@link Detail}。这样三个出口读的是同一个对象，而依赖方向不倒挂。
  */
-public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> nothingAssembled) {
+public record LoadReport(
+        List<Artifact> artifacts, Optional<NothingAssembled> nothingAssembled, List<Bundled> bundled) {
 
     /**
      * 一份只读的启动计数（给界面/启动器渲染用）：三个数的**唯一合成点**就是这里。
@@ -105,10 +106,29 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
         Set<String> names = new LinkedHashSet<>();
         for (Artifact artifact : sorted) {
             if (!names.add(artifact.name())) {
-                throw new IllegalArgumentException("同一件制品在一份报表里只能出现一次: " + artifact.name());
+                // 一行 = 一件**装载单元**（外层制品）。嵌套模块是随包依赖，必须折进夹带它的那一行
+                // （{@code Kind.BUNDLED}）——「同一个嵌套库被两件外层各带一份」是玩家常态，不是冲突。
+                throw new IllegalArgumentException("同一件制品在一份报表里只能出现一次: " + artifact.name()
+                        + "（行名重复说明有装配点把「随包依赖」当成了独立制品行；"
+                        + "两件外层夹带同一份嵌套模块时，它必须折进各自外层那一行并在这里写明来源）");
             }
         }
         artifacts = List.copyOf(sorted);
+        List<Bundled> sortedBundled =
+                new ArrayList<>(List.copyOf(Objects.requireNonNull(bundled, "report.bundled")));
+        sortedBundled.sort(Comparator.comparing(Bundled::moduleId)
+                .thenComparing(Bundled::version)
+                .thenComparing(entry -> entry.carriers().get(0).origin()));
+        for (Bundled entry : sortedBundled) {
+            for (Bundled.Carrier carrier : entry.carriers()) {
+                if (!names.contains(carrier.row())) {
+                    throw new IllegalArgumentException("随包依赖挂在了一行不存在的制品上: " + entry.moduleId()
+                            + "@" + entry.version() + " → " + carrier.row()
+                            + "（report.bundled 的每一处来源都必须折进一件真实的外层制品行）");
+                }
+            }
+        }
+        bundled = List.copyOf(sortedBundled);
         if (nothingAssembled.isPresent() && !artifacts.isEmpty()) {
             // 「一件都没装配出来」与「有制品行」不可能同时成立：同时成立说明有调用点又把空集合摊成了每件一行。
             throw new IllegalArgumentException(
@@ -116,9 +136,14 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
         }
     }
 
-    /** 有制品行的报表（绝大多数出口）。 */
+    /** 有制品行的报表、没有随包依赖来源（绝大多数出口与既有调用点）。 */
     public LoadReport(List<Artifact> artifacts) {
-        this(artifacts, Optional.empty());
+        this(artifacts, Optional.empty(), List.of());
+    }
+
+    /** 有制品行与随包依赖来源的报表。 */
+    public LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> nothingAssembled) {
+        this(artifacts, nothingAssembled, List.of());
     }
 
     /** 本次有没有装配出任何制品：false 时 {@link #nothingAssembled()} 必须有原因，读的人不必猜。 */
@@ -163,7 +188,16 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
         SUBSCRIPTION,
         GAP,
         /** 制品级的一条结论（如整体被拒绝的原因）。 */
-        ARTIFACT
+        ARTIFACT,
+        /**
+         * 随包依赖（嵌套模块）的来源说明：这一行不是「制品」，只是「本制品夹带了它」。
+         *
+         * <p>存在的理由是实测踩出来的：两件 jar 各夹带同一份 {@code night-config} 时，装配层把它们
+         * 当成两件制品各开一行、行名都是那个嵌套模块的 id，{@link LoadReport} 的不变式当场抛
+         * {@code IllegalArgumentException}，整批 20 件一件都没出报表。玩家看到的是「加载器崩了」，
+         * 而真相是我们把「随包依赖」当成了「制品」。**行 = 外层制品；它夹带的库是本行的来源说明。**
+         */
+        BUNDLED
     }
 
     /**
@@ -200,6 +234,14 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
          * 「算不清」是我们的视野问题**，两者混一个值，读报表的人就该去查一个根本不存在的缺口。
          */
         NOT_APPLICABLE,
+        /**
+         * 作为随包依赖随外层一起装进来了：<b>只说明来源，不参与「生效」判定</b>。
+         *
+         * <p>刻意<b>不是</b>正例：一件只夹带了两个库、自己没有 mixin/入口点的外层制品，若这一条算正例，
+         * 结论会被推成 {@code FULLY_EFFECTIVE}——那是在没有观察到任何效果的情况下宣称「完全生效」，
+         * 与「没有观察到不等于生效」正好相反。它也不是负例：随包装载本身不是缺口。
+         */
+        CARRIED,
         UNKNOWN;
 
         public boolean positive() {
@@ -420,6 +462,69 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
         }
     }
 
+    /**
+     * 一件**随包依赖**（嵌套模块）的来源说明：它由哪几件外层制品夹带、折进了哪一行。
+     *
+     * <h2>为什么它是一等数据，而不是塞进某条明细的正文</h2>
+     *
+     * <p>玩家排查时要回答的问题只有一个：「这两件 jar 是不是都带了同一个库」。
+     * 若只把这句话写进某一行的 {@code detail} 字符串，它就只能靠人肉读文字去找，报表的读者
+     * （Mods 屏、验收脚本）拿不到它。所以来源单独成一栏，键是 (modId, 版本)，值是一组载体：
+     * 每件载体写明外层制品文件名、容器内路径、以及折进了哪一行。
+     *
+     * <p><b>按 (id, 版本) 归组</b>：同一个库被两件外层夹带时版本可能不同（3.6.4 与 3.6.6），
+     * 那是两条不同的来源事实，并成一条会让读者以为「它们带的是同一份」。
+     * 同一组的载体数 {@code >1} 才叫「同一份被多件夹带」，{@link #shared()} 就是这个判断。
+     *
+     * @param moduleId 嵌套模块自己声明的 mod id
+     * @param version  嵌套模块自己声明的版本
+     * @param carriers 夹带它的外层来源，按 {@code origin} 定序
+     */
+    public record Bundled(String moduleId, String version, List<Carrier> carriers) {
+
+        /**
+         * 一处夹带来源。
+         *
+         * @param artifact 外层制品文件名（不是行名：行名是模组 id）
+         * @param origin   容器内位置，{@code 外层制品!/一层!/二层}
+         * @param row      这份载荷折进的报表行（外层制品那一行的 {@code name}）
+         */
+        public record Carrier(String artifact, String origin, String row) {
+
+            public Carrier {
+                requireText(artifact, "bundled.carrier.artifact");
+                requireText(origin, "bundled.carrier.origin");
+                requireText(row, "bundled.carrier.row");
+            }
+        }
+
+        public Bundled {
+            requireText(moduleId, "bundled.moduleId");
+            Objects.requireNonNull(version, "bundled.version");
+            List<Carrier> sorted = new ArrayList<>(List.copyOf(Objects.requireNonNull(carriers, "bundled.carriers")));
+            sorted.sort(Comparator.comparing(Carrier::origin));
+            if (sorted.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "随包依赖必须写出它由哪件外层夹带: " + moduleId + "（没有来源就不该出现在这一栏）");
+            }
+            carriers = List.copyOf(sorted);
+        }
+
+        /** 同一份（id 与版本都相同）被两件以上外层夹带：这正是玩家排查时要看见的那条信息。 */
+        public boolean shared() {
+            return carriers.size() > 1;
+        }
+
+        /** 一行写法，供启动摘要与验收脚本：{@code night-config@3.6.6 ← a.jar!/x.jar, b.jar!/y.jar}。 */
+        public String line() {
+            List<String> origins = new ArrayList<>();
+            for (Carrier carrier : carriers) {
+                origins.add(carrier.origin());
+            }
+            return moduleId + "@" + version + " ← " + String.join(", ", origins);
+        }
+    }
+
     public static LoadReport empty() {
         return new LoadReport(List.of());
     }
@@ -479,6 +584,7 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
             case SUBSCRIPTION -> "订阅";
             case GAP -> "能力缺口";
             case ARTIFACT -> "制品";
+            case BUNDLED -> "随包依赖";
         };
     }
 
@@ -495,6 +601,7 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
             case GAP -> "缺口";
             case SUPERSEDED -> "被后续步骤覆盖（本来做了，没留下效果）";
             case NOT_APPLICABLE -> "不适用（这件制品没有这一维）";
+            case CARRIED -> "随包依赖（不单独占制品行）";
             case UNKNOWN -> "算不出来";
         };
     }
@@ -509,6 +616,39 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
             counts.merge(artifact.verdict(), 1, Integer::sum);
         }
         return counts;
+    }
+
+    /**
+     * 一个**身份**（模组 id、外层制品文件名、行名）能落到哪几行。
+     *
+     * <p>存在的理由：报表的行是外层制品，而拒绝记录、缺口、绑定失败点名的都是模组 id——包括那些
+     * 折进外层行的随包依赖。没有这张索引，一条针对嵌套模块的拒绝会在报表上找不到行，
+     * 然后被记成「未归属」，等于把这条事实丢在日志里。一处身份可能落到多行（同一份库被两件外层夹带），
+     * 所以值是一组行名，不是一个：只挂一行等于替另一件夹带者隐去责任。
+     *
+     * <p>行名本身也在这张表里（值为它自己），调用方不必分两套查法。
+     */
+    public Map<String, List<String>> rowsByIdentity() {
+        Map<String, List<String>> index = new LinkedHashMap<>();
+        for (Artifact artifact : artifacts) {
+            add(index, artifact.name(), artifact.name());
+        }
+        for (Bundled entry : bundled) {
+            for (Bundled.Carrier carrier : entry.carriers()) {
+                add(index, entry.moduleId(), carrier.row());
+                add(index, carrier.artifact(), carrier.row());
+            }
+        }
+        Map<String, List<String>> frozen = new LinkedHashMap<>();
+        index.forEach((identity, rows) -> frozen.put(identity, List.copyOf(rows)));
+        return Map.copyOf(frozen);
+    }
+
+    private static void add(Map<String, List<String>> index, String identity, String row) {
+        List<String> rows = index.computeIfAbsent(identity, unused -> new ArrayList<>());
+        if (!rows.contains(row)) {
+            rows.add(row);
+        }
     }
 
     /** 逐码计数，供「缺口是债」那一栏：键按字典序固定。 */
@@ -591,6 +731,22 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
                 putOptional(item, "detail", detail.detail());
             }
         }
+        // 随包依赖单独一栏：这是「哪几件外层夹带了同一份嵌套模块」唯一可查的地方。
+        // 空数组 = 本次没有任何夹带；整栏缺席 = 这份报表不是本版写的。两者必须分得开。
+        ArrayNode bundledNode = root.putArray("bundled");
+        for (Bundled entry : bundled) {
+            ObjectNode node = bundledNode.addObject();
+            node.put("moduleId", entry.moduleId());
+            node.put("version", entry.version());
+            node.put("shared", entry.shared());
+            ArrayNode carriers = node.putArray("carriers");
+            for (Bundled.Carrier carrier : entry.carriers()) {
+                ObjectNode item = carriers.addObject();
+                item.put("artifact", carrier.artifact());
+                item.put("origin", carrier.origin());
+                item.put("row", carrier.row());
+            }
+        }
         return root;
     }
 
@@ -660,12 +816,24 @@ public record LoadReport(List<Artifact> artifacts, Optional<NothingAssembled> no
                                     ? null
                                     : node.path("identityCode").asText())));
         }
+        List<Bundled> bundled = new ArrayList<>();
+        for (var node : root.path("bundled")) {
+            List<Bundled.Carrier> carriers = new ArrayList<>();
+            for (var carrier : node.path("carriers")) {
+                carriers.add(new Bundled.Carrier(
+                        carrier.path("artifact").asText(),
+                        carrier.path("origin").asText(),
+                        carrier.path("row").asText()));
+            }
+            bundled.add(new Bundled(
+                    node.path("moduleId").asText(), node.path("version").asText(), carriers));
+        }
         var state = root.path("nothingAssembled");
         java.util.Optional<NothingAssembled> nothing = state.isObject()
                 ? java.util.Optional.of(new NothingAssembled(
                         state.path("code").asText(), state.path("detail").asText()))
                 : java.util.Optional.empty();
-        return new LoadReport(artifacts, nothing);
+        return new LoadReport(artifacts, nothing, bundled);
     }
 
     private static void requireText(String value, String field) {
