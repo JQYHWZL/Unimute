@@ -99,6 +99,23 @@ final class AccessTransformers {
      */
     record Rule(String member, String descriptor, boolean method, String access, String finalMode, String raw) {}
 
+    /**
+     * 「这一条 AT 行要不要留下」——**按需层唯一的过滤点**。
+     *
+     * <p>为什么过滤要在翻译之前：过滤器判的是模组字节码里的引用（官方类名 + SRG 成员名），
+     * 而翻译之后手上只剩 intermediary 名，那时再判就得反向查表——多一次投影，多一处可能与主路径不一致。
+     *
+     * @param officialClass 官方类名（点分，与模组字节码里的类名同形）
+     * @param access        档位原文（{@code public-f} 这类，含 final 方向）
+     * @param member        SRG 成员名；类级行为空串
+     */
+    interface RuleFilter {
+        boolean keep(String officialClass, String access, String member);
+
+        /** 默认过滤器：全都留（恒开的那条老路用这个，行为不变）。 */
+        RuleFilter ALL = (officialClass, access, member) -> true;
+    }
+
     /** intermediary 类名 → 该类上的规则（文件顺序）。 */
     private final Map<String, List<Rule>> byClass;
 
@@ -230,6 +247,21 @@ final class AccessTransformers {
      */
     static AccessTransformers parse(List<Path> jars) {
         return parse(jars, null);
+    }
+
+    /**
+     * 只读一份**内存里**的 AT 内容，并逐条过一遍过滤器——按需层（{@code UpstreamWidening}）走这一条。
+     *
+     * <p>与 {@link #parse} 的区别有两处，都是有意的：①不读制品里的 AT（按需层只负责「上游多出来的那几条」，
+     * 模组自己的 AT 由主路径处理）；②过滤器在翻译之前生效，所以「没被需要的一条」连投影都不会做。
+     */
+    static AccessTransformers parseBundled(byte[] content, String source, RuleFilter filter) {
+        Map<String, List<Rule>> byClass = new LinkedHashMap<>();
+        List<String> sources = new ArrayList<>();
+        int[] rules = {0};
+        int[] skipped = {0, 0};
+        parseLines(content, source, byClass, sources, rules, skipped, filter);
+        return new AccessTransformers(byClass, sources, sources.size(), rules[0], 0, 0, skipped[0], skipped[1]);
     }
 
     /**
@@ -389,6 +421,11 @@ final class AccessTransformers {
 
     private static void parseLines(byte[] content, String source, Map<String, List<Rule>> byClass,
             List<String> sources, int[] rules, int[] skipped) {
+        parseLines(content, source, byClass, sources, rules, skipped, RuleFilter.ALL);
+    }
+
+    private static void parseLines(byte[] content, String source, Map<String, List<Rule>> byClass,
+            List<String> sources, int[] rules, int[] skipped, RuleFilter filter) {
         sources.add(source);
         Optional<ModByteProjection.SrgBridge> bridge = ModByteProjection.srgBridge();
         for (String line : new String(content, StandardCharsets.UTF_8).split("\n")) {
@@ -403,6 +440,10 @@ final class AccessTransformers {
                 continue;
             }
             String access = parts[0];
+            String memberText = parts.length >= 3 ? parts[2] : "";
+            if (!filter.keep(parts[1], access, memberText)) {
+                continue;
+            }
             String officialClass = parts[1].replace('.', '/');
             Optional<String> intermediaryClass = bridge.flatMap(index -> index.intermediaryClassOf(officialClass));
             if (intermediaryClass.isEmpty()) {
