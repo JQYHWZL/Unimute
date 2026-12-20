@@ -171,7 +171,7 @@ public final class ReloadListeners {
             return new Merge(0, 0, "本次没有任何模组登记重载监听器");
         }
         if (reloadListeners.contains(fanout)) {
-            return new Merge(0, current.size(), "这张列表里已经有我们的 fanout，不重复追加");
+            return new Merge(0, current.size(), "这张列表里已经有加载器的 fanout，不重复追加");
         }
         // 上游那张表的元素类型是 class_3302，本类不引用客户端类型，所以按裸 List 追加一个运行期代理。
         List target = reloadListeners;
@@ -197,7 +197,7 @@ public final class ReloadListeners {
         HostBridge.recordGap(
                 HostCodes.CLIENT_HOOK_FAILED,
                 "client-resource-reload",
-                "本次重载交给我们的监听器列表不可写（" + listType + " 里 " + reloadListeners.size()
+                "本次重载交给加载器的监听器列表不可写（" + listType + " 里 " + reloadListeners.size()
                         + " 条），" + registered + " 条模组登记的重载监听器没有并进去，"
                         + "模组加的资源这次不会被加载。这是加载器侧接线问题，不是模组的问题",
                 dev.unimute.host.HostBridge.ATTRIBUTION_OURS);

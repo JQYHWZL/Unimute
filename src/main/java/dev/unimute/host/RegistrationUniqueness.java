@@ -193,7 +193,7 @@ final class RegistrationUniqueness {
                         .reduce((left, right) -> left + " 与 " + right)
                         .orElse("-")
                 + "。两个单元各自单独都不冲突，同场加载即撞名：注册表里这一格只能有一个主人，"
-                + "第二个值要么覆盖第一个、要么被原版拒绝，两种都不是我们替模组做的决定";
+                + "第二个值要么覆盖第一个、要么被原版拒绝，两种都不是加载器替模组做的决定";
         return new RegistryBridge.Conflict(
                 Refusals.REGISTRY_DUPLICATE,
                 id,

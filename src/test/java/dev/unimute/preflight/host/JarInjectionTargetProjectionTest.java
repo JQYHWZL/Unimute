@@ -43,7 +43,14 @@ class JarInjectionTargetProjectionTest {
         InjectionTargetRegistry.Resolution.Unresolved unresolved = assertInstanceOf(
                 InjectionTargetRegistry.Resolution.Unresolved.class,
                 registry.resolve(INTERMEDIARY_CLASS, INTERMEDIARY_MEMBER));
-        assertEquals("MIXIN_TARGET_CLASS_UNRESOLVED", unresolved.refusal().code());
+        // 这份注册表由内存里的索引直接构造（没有库清单、没有 provenance），覆盖度是「算不出」；
+        // `8f153a3d0` 起类缺席按真实证据判，于是码落成对侧码，原码留在 detail 里。
+        // 用例要钉的是「没有投影时同一个目标照旧被拒」——这一半不受影响。
+        assertEquals("MIXIN_TARGET_COVERAGE_UNPROVEN", unresolved.refusal().code());
+        assertTrue(
+                unresolved.refusal().detail().contains("degraded-from=MIXIN_TARGET_CLASS_UNRESOLVED"),
+                "降级必须留原码，否则「类不在索引里」这条事实在报表上就没了: "
+                        + unresolved.refusal().detail());
     }
 
     @Test
