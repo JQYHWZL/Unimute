@@ -39,7 +39,7 @@ final class ViewPatches {
     }
 
     /** 流水线的次序（逐行打进两边的日志：读的人据此核对「两条路是不是同一条」）。 */
-    static final String ORDER = "widening→class-transforms→static-members→interfaces";
+    static final String ORDER = "upstream-patches→widening→class-transforms→static-members→interfaces";
 
     private static final AtomicBoolean ORDER_REPORTED = new AtomicBoolean();
 
@@ -53,7 +53,10 @@ final class ViewPatches {
      */
     static byte[] apply(String internalName, byte[] bytes, Resolution resolution) {
         reportOrder();
-        byte[] current = WideningChain.apply(internalName, bytes);
+        // 第一步是上游补丁：只应用「这次加载真的有人需要」的那几条（没人需要时返回同一个数组）。
+        // 放在放宽之前，是为了让「我们改了什么」在日志里归属清楚——AT 那一步不动已经改好的位。
+        byte[] current = dev.unimute.host.patch.UpstreamPatchLayer.apply(internalName, bytes);
+        current = WideningChain.apply(internalName, current);
         current = ClassTransforms.apply(internalName, current);
         current = StaticMemberPatch.apply(internalName, current);
         return InterfaceInjection.apply(internalName, current, resolution::resolvable);
