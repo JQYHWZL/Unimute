@@ -748,6 +748,31 @@ public sealed interface VersionRange {
         };
     }
 
+    /**
+     * 两个版本串的次序：**按数字段比**，缺段补 0；先比核心段，再比预发布（{@code 1.5.3-beta < 1.5.3}）。
+     *
+     * <p>为什么不能拿字符串直接比：{@code "1.10.0".compareTo("1.9.0") < 0}——字典序会把新版本判成更小，
+     * 于是「取第一个命中的候选」这件事在两位数的次版本号上选错人。这一处曾经就是这么写的，
+     * 而症状是「依赖被旧版本满足」，报表上看不出我们做过选择。
+     *
+     * <p>判不了的一方（带 {@code vegas} 这类限定符）**不猜大小**：按字符串序给一个稳定全序，排在后面，
+     * 但语义上不作承诺——调用方写进 basis 时只许说「按版本升序」，不许声称它更大或更小。
+     */
+    static int compare(String left, String right) {
+        VersionText a = versionText(left);
+        VersionText b = versionText(right);
+        if (a instanceof VersionText.Known knownLeft && b instanceof VersionText.Known knownRight) {
+            return knownLeft.version().compareTo(knownRight.version());
+        }
+        // 判不了的排在后面：先比「判得了与否」，再退到字符串序（稳定，但不声称大小）。
+        boolean leftUnknown = a instanceof VersionText.Unknown;
+        boolean rightUnknown = b instanceof VersionText.Unknown;
+        if (leftUnknown != rightUnknown) {
+            return leftUnknown ? 1 : -1;
+        }
+        return left.compareTo(right);
+    }
+
     /** 点分数字版本号的解析；任何非数字段都算不可解析。 */
     final class VersionOrder {
 

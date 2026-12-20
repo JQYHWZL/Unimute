@@ -84,6 +84,20 @@ final class AccessWidenerEngine {
     private static final java.util.concurrent.atomic.AtomicInteger reached = new java.util.concurrent.atomic.AtomicInteger();
     private static volatile int transitiveDeclared;
 
+    /**
+     * 装进来的每一条声明：下标 + 目标类 + 原文。收尾时用它把「一次都没落到字节上」**逐条**点名。
+     *
+     * <p>为什么不只报 {@code unmatched-declarations=N}：上游的 AW 只对**声明点名的那些类**生效，其余类原样
+     * 返回字节——「原样返回」本身是对的，但一条声明没生效不能折成一个总数。命名空间不符、类我们根本没定义过、
+     * 成员名拼错，三种修法完全不同，而折成总数之后它们在日志里长得一模一样。
+     */
+    private record Declared(int index, String owner, String target) {}
+
+    private static volatile List<Declared> declaredList = List.of();
+
+    /** 真正走到 {@link #apply} 的目标类（计划里有的那些）：用来区分「类没定义过」与「成员不在这一类里」。 */
+    private static final java.util.Set<String> reachedOwners = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private AccessWidenerEngine() {}
 
     /**
@@ -96,6 +110,8 @@ final class AccessWidenerEngine {
         Objects.requireNonNull(wideners, "wideners");
         Map<String, List<Statement>> built = new TreeMap<>();
         Map<String, Map<String, Statement>> inner = new TreeMap<>();
+        List<Declared> declaredEntries = new ArrayList<>();
+        reachedOwners.clear();
         matchedDeclarations.clear();
         changedDeclarations.clear();
         innerEntriesWidened.set(0);
@@ -117,6 +133,7 @@ final class AccessWidenerEngine {
                     String outer = owner.substring(0, owner.lastIndexOf('$'));
                     inner.computeIfAbsent(outer, unused -> new TreeMap<>()).put(owner, statement);
                 }
+                declaredEntries.add(new Declared(statement.index(), owner, target));
                 total++;
                 if (declaration.transitive()) {
                     transitive++;
@@ -131,6 +148,7 @@ final class AccessWidenerEngine {
         }
         plan = Map.copyOf(built);
         innerWidening = Map.copyOf(inner);
+        declaredList = List.copyOf(declaredEntries);
         registerShutdownReport();
         declared.set(total);
         transitiveDeclared = transitive;
@@ -145,7 +163,13 @@ final class AccessWidenerEngine {
             return;
         }
         shutdownReportRegistered = true;
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> System.out.println(summary("shutdown")),
+        Runtime.getRuntime().addShutdownHook(new Thread(
+                () -> {
+                    System.out.println(summary("shutdown"));
+                    // 逐条事实：一条声明没落到字节上，就为它留一行。总数（unmatched-declarations）留着不动，
+                    // 但「哪一条」必须能点名——否则命名空间不符与成员拼错在日志里长得一样。
+                    notApplied().forEach(System.out::println);
+                },
                 "access-widener-report"));
     }
 
@@ -155,6 +179,8 @@ final class AccessWidenerEngine {
     static void reset() {
         plan = Map.of();
         innerWidening = Map.of();
+        declaredList = List.of();
+        reachedOwners.clear();
         matchedDeclarations.clear();
         changedDeclarations.clear();
         innerEntriesWidened.set(0);
@@ -180,6 +206,7 @@ final class AccessWidenerEngine {
         if (!hasStatements && !hasInnerEntries) {
             return bytes;
         }
+        reachedOwners.add(internalName);
         boolean firstReached = reached.incrementAndGet() == 1;
         System.out.println("access-widener reached name=" + internalName + " statements="
                 + (hasStatements ? statements.size() : 0) + " inner-entries=" + (hasInnerEntries ? innerEntries.size() : 0));
@@ -243,6 +270,30 @@ final class AccessWidenerEngine {
     /** 计划里有、且真的走到 {@link #apply} 的类数：与 {@code applied=0} 合起来区分「没走到」与「走到但没有可改的位」。 */
     static int reachedCount() {
         return reached.get();
+    }
+
+    /**
+     * 声明了、却一次都没落到字节上的目标：<b>一行一条</b>，按目标名排序。
+     *
+     * <p>上游的 AW 只对声明点名的那些类生效，其它类原样返回字节——「原样返回」是对的，但**一条没生效的声明**
+     * 不许静默消失。三种成因在这里是三个值，因为修法完全不同：
+     * <ul>
+     *   <li>{@code target-class-not-in-load}：这个类本次根本没被我们定义过（命名空间不符、或那个类在别处）；</li>
+     *   <li>{@code member-absent}：类到了、声明的那种成员不在这一类里（名字拼错、版本差异）；</li>
+     *   <li>{@code already-wide}：命中了且目标本来就够宽——<b>这一条不算缺口</b>，不进这份清单。</li>
+     * </ul>
+     */
+    static List<String> notApplied() {
+        List<String> facts = new ArrayList<>();
+        for (Declared declared : declaredList) {
+            if (matchedDeclarations.contains(declared.index())) {
+                continue;
+            }
+            String reason = reachedOwners.contains(declared.owner()) ? "member-absent" : "target-class-not-in-load";
+            facts.add(COMPONENT + " not-applied target=" + declared.target() + " reason=" + reason);
+        }
+        facts.sort(String::compareTo);
+        return facts;
     }
 
     /**
