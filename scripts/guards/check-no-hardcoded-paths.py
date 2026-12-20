@@ -164,6 +164,10 @@ def scan_scripts():
             continue
         for dirpath, dirnames, filenames in os.walk(root):
             dirnames[:] = [d for d in dirnames if d not in ("build", ".gradle", "node_modules")]
+            # 自测夹具里**必须**出现违规形态（否则这条闸没法自证），且它们不是可执行的流程脚本：
+            # 把它们算进历史债会让 baseline 变成「闸门放过自己写坏的例子」。
+            if os.path.relpath(dirpath).replace("\\", "/").endswith("scripts/guards/tests"):
+                continue
             for name in sorted(filenames):
                 if not name.endswith(SCRIPT_SUFFIXES):
                     continue
