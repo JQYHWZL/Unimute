@@ -34,7 +34,8 @@ import java.util.function.Consumer;
  *
  * <p>退出码固定四档：
  * <ul>
- *   <li>{@value #EXIT_PLANNED}：全部转换与预检通过，stdout 打印 mod id 列表与静态计划的插槽；</li>
+ *   <li>{@value #EXIT_PLANNED}：全部转换与预检通过，stdout 打印 mod id 列表与静态计划的插槽；
+ *       带 {@link #ASSEMBLE_ONLY_FLAG} 时它的含义是「装配面走到了注入面」（见那一档的说明）；</li>
  *   <li>{@value #EXIT_REFUSED}：拒绝加载，stdout 逐条打印 {@code kind/code/clause/subject/detail}，
  *       最后一行是 {@link RefusalTally} 的四个桶与 {@code total}；制品级拒绝（压缩炸弹、路径逃逸、
  *       超尺寸条目）也走这一档，见 {@link #execute}；</li>
