@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "note": [
+    "分诊账：HIGH 桶里每条的去向。键与基线同一把（S<形态>|<类别>|<文件>|<成员>，不含行号）。",
+    "口径：分母是**打豁免之前**的全部 HIGH；没登记的命中一律算「未定」，不许当已处理。",
+    "disposition 取值见扫描器的 TRIAGE_DISPOSITIONS。真缺陷 = needs-wiring + duplicate-delete + test-quality。",
+    "本批来源：2026-12-20 整合树 e39b6aa1a 上相对 hidden-audit-baseline-v9 的 24 条新增 HIGH（20 test-only）。",
+    "其中 10 条已由判据修正不再计入 HIGH（3 条判据假阳、7 条消费方式看不见）——它们仍留在本账里，",
+    "键是修正前的旧键，报告会以「已登记、但已不在 HIGH 桶里」列出，一条不少。"
+  ],
+  "entries": [
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/convert/adapter/AdapterRegistry.java|AdapterRegistry#absenceNotes",
+      "disposition": "needs-wiring",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/convert/adapter/AdapterRegistry.java:292",
+      "action": "启动摘要缺一行：装配结束时调 registry.absenceNotes()，把「这一版不带哪种格式」放进启动摘要「本次加载我们放弃了什么」一节（类 javadoc 已写明这是它的用途，测试也断言了这条；产品侧没有调用点）。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|BoldShapes#admissibleCodes",
+      "disposition": "duplicate-delete",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:238",
+      "action": "与同文件 public 常量 ADMISSIBLE_CODES 同一份事实的第二份实现；产品只走 admitsAsGap/ADMISSIBLE_CODES。删方法，BoldWritingMatrixTest:226 改用 BoldShapes.ADMISSIBLE_CODES。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|BoldShapes#familyCount",
+      "disposition": "duplicate-delete",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:228",
+      "action": "Family.values().length 的等价读出口，产品无消费者（只有 BoldWritingMatrixTest:223 用它当分母断言 9）。删方法或让测试直接用枚举长度。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|BoldShapes#refusalCount",
+      "disposition": "duplicate-delete",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:233",
+      "action": "Refusal.values().length 的等价读出口，同上（BoldWritingMatrixTest:225）。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#SELECTOR_NON_OBFUSCATED",
+      "disposition": "needs-wiring",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:144",
+      "action": "反矩阵规格表的一行，只有 BoldWritingMatrixTest 驱动；产品的 on/off 走的是 BoldShapes.of(code)。二选一：①把「本轮命中了哪个族」按 Family 打进启动摘要/报表（记 Family 的 expectation 一眼可见）；②这张规格表整体移进 src/test。不许留在 src/main 只给测试读。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#UNIQUE_WITH_SHADOW",
+      "disposition": "needs-wiring",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:158",
+      "action": "同 Family#SELECTOR_NON_OBFUSCATED：族规格表只被测试读，按族接线或移进 src/test。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#DYNAMIC_MEMBER",
+      "disposition": "needs-wiring",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:160",
+      "action": "同 Family#SELECTOR_NON_OBFUSCATED：族规格表只被测试读，按族接线或移进 src/test。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Refusal#SAME_ID_ACROSS_ARTIFACTS",
+      "disposition": "needs-wiring",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:200",
+      "action": "四条「真冲突」拒绝行之一，只有 BoldWritingMatrixTest:135 按码比对。要么把拒绝行接进报表（冲突类判决按 Refusal 分组），要么随规格表移进 src/test。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/failure/UpstreamGate.java|UpstreamGate#evidenceKindOf",
+      "disposition": "needs-wiring",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/failure/UpstreamGate.java:80",
+      "action": "主导者 2026-12-20 已裁定「两种证据形态分开计数」，判据也写好了，但产品从不调它（LoaderPipeline:2374 只在 javadoc 里提到）。接口：判决汇总时对每条 MOD_DEFECT 调 evidenceKindOf(refusal).label()，把 upstream-oracle / identity-table 两档分开打印并进报表。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/failure/UpstreamOracle.java|UpstreamOracle#provenanceComplete",
+      "disposition": "duplicate-delete",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/failure/UpstreamOracle.java:101",
+      "action": "同一判据两份实现：UpstreamGate#publish 用的是 missingProvenance().isEmpty()，而 UpstreamLedger:111 的 javadoc 要求「调用方要自己再判 provenanceComplete()」——那个调用方不存在。删掉本方法并把 javadoc 指向真正在用的那一条（或让 gate 调它、删另一份）。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/inject/CrossModPatch.java|Report#refusedClaims",
+      "disposition": "needs-wiring",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/inject/CrossModPatch.java:328",
+      "action": "R3 冲突时引擎只印冲突数与第一条见证（InjectionEngine#crossModRefusal），「哪些声称一条都没落地」只在测试里查得到。接口：crossModRefusal(...) 用 refusedClaims() 逐条写 ledger 的 REFUSED 行（零 APPLIED 的前提要可核）。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/preflight/selector/NamedSelectorAttribution.java|Result#countsAsGap",
+      "disposition": "duplicate-delete",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/preflight/selector/NamedSelectorAttribution.java:101",
+      "action": "与 kind() == Kind.GAP 同一判据的第二份实现，产品（JarInjectionTargetRegistry:2178 起）用的是 kind() 直判。删方法；若保留，则产品必须改调它（两处实现只会漂移）。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/preflight/selector/YarnMemberTable.java|YarnMemberTable#exportRows",
+      "disposition": "needs-wiring",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/preflight/selector/YarnMemberTable.java:377",
+      "action": "javadoc 写的是「没有这一格，别人复算哪几条靠 yarn 表翻案就只能重写一遍解析」，但没有任何 readout 调它（只在 NamedSelectorAttributionTest:57 用）。接口：L3 的 readout 产物里落一份 yarn-rows.tsv（走 ci 的 l3-readouts 上传）；不接就删。"
+    },
+    {
+      "key": "S1|write-only-field|src/main/java/org/apache/tools/ant/taskdefs/Copy.java|Copy#verbosity",
+      "disposition": "exemption",
+      "owner": "主",
+      "place": "src/main/java/org/apache/tools/ant/taskdefs/Copy.java:90",
+      "action": "已登记人工豁免（类别 shim-upstream-reader）：读者是上游 execute()，我们按边界不实现 execute()。理由与证据见 tools/audit/exemptions.json。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/host/patch/CapabilityMemberState.java|CapabilityMemberState#forEntity",
+      "disposition": "exemption",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java:62",
+      "action": "消费方式看不见：ProgrammaticDonors#capabilityMember 用 INVOKESTATIC 生成调用，方法名以字符串给出（ProgrammaticDonors.java:246 的 \"forEntity\"，与 :162 的 CAPABILITY_STATE 内部名同文件）。扫描器已按 string-consumed 自动识别（LOW），不在 HIGH 桶。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/host/patch/CapabilityMemberState.java|CapabilityMemberState#forBlockEntity",
+      "disposition": "exemption",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java:57",
+      "action": "同上：ProgrammaticDonors.java:249 的 \"forBlockEntity\" 经生成字节码消费，扫描器按 string-consumed 识别。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/host/patch/CapabilityMemberState.java|CapabilityMemberState#forItemStack",
+      "disposition": "exemption",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java:67",
+      "action": "同上：ProgrammaticDonors.java:252 的 \"forItemStack\" 经生成字节码消费，扫描器按 string-consumed 识别。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/ExplosionStartHook.java|ExplosionStartHook#ExplosionStartHook",
+      "disposition": "exemption",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/host/builtin/ExplosionStartHook.java:76",
+      "action": "消费方式看不见：类全限定名以字符串出现在 InjectionWiring.java:239 的钩子表，实例由注入管线按名装载（构造器 javadoc：「注入处理器由引擎实例化」）。扫描器按 string-consumed 识别。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/PlayerRespawnHook.java|PlayerRespawnHook#PlayerRespawnHook",
+      "disposition": "exemption",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/host/builtin/PlayerRespawnHook.java:89",
+      "action": "同上：InjectionWiring.java:238 的钩子表按名装载，构造器由引擎实例化；扫描器按 string-consumed 识别。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/failure/UpstreamOracle.java|Outcome#FAILS",
+      "disposition": "exemption",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/failure/UpstreamOracle.java:47",
+      "action": "消费方式看不见：UpstreamLedger#parse:93 用 UpstreamOracle.Outcome.valueOf(text) 按名解析 json 的 outcome，源码里不出现常量名。扫描器已按 enum-by-name 自动识别（LOW）。"
+    },
+    {
+      "key": "S1|test-only|src/main/java/dev/unimute/inject/InjectionEngine.java|MixinSource#withOrdering",
+      "disposition": "duplicate-delete",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/inject/InjectionEngine.java:343",
+      "action": "无人调用：装配层直接用五参规范构造器（InjectionWiring.java:463/:535）。原先的 [test-only] 是误判——测试里那个 withOrdering 是同名 boolean 形参（InjectionCriteriaSelfCheck:321），扫描器已改为按弱引用降级（LOW）。删掉这个便捷口。"
+    },
+    {
+      "key": "S4|no-assertion|src/test/java/dev/unimute/host/WrittenCallFamilyAtDefineTest.java|WrittenCallFamilyAtDefineTest#theSameSelfCallWithInterfaceMethodrefPasses",
+      "disposition": "judgment-fix",
+      "owner": "审查员",
+      "place": "src/test/java/dev/unimute/host/WrittenCallFamilyAtDefineTest.java:44",
+      "action": "判据假阳：断言在 WrittenBytecodeVerification.requireValid（自己抛异常）。扫描器已把 require*/ensure*/verify* 辅助调用当断言（skip 表 198 条），不再报。"
+    },
+    {
+      "key": "S4|no-assertion|src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java|HostIndexMemberCoverageTest#anExtraMemberIsAnAdditionNotAFailure",
+      "disposition": "judgment-fix",
+      "owner": "审查员",
+      "place": "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java:128",
+      "action": "判据假阳：断言是 HostIndexJarBuilder.verifyCoverage「必须不抛」（同文件上一条用例正用 assertThrows 证明它会抛）。判据修正后不再报。"
+    },
+    {
+      "key": "S8|silent-skip|src/main/java/dev/unimute/preflight/host/ModProjectionTables.java|dev.unimute.preflight.host.ModProjectionTables#companion",
+      "disposition": "judgment-fix",
+      "owner": "主",
+      "place": "src/main/java/dev/unimute/preflight/host/ModProjectionTables.java:143",
+      "action": "判据假阳：跳过点前一行是带码的 notes.add(\"code=PROJECTION_SET_AMBIGUOUS …\")（:140-142），会由调用方打进启动行——那是项目口径要求的留痕。扫描器已把 notes.add/notes.addAll 认作留痕。"
+    }
+  ]
+}

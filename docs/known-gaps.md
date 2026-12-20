@@ -22,7 +22,7 @@
 >   **这一版整批不产生通过率**：注入阶段没评估，PASS 不成立（这正是本次要堵的形态）。
 >   CI 的正式读数见本笔 PR 的 head 树（run id / sha 由交付报告给出）。
 > - 缺口码分布（single 逐件日志诊断，**不进对外数字**）集中在 `UNIQUE_MEMBER_UNSUPPORTED` / `METADATA_KEY_UNSUPPORTED` /
->   `MIXIN_INJECTOR_UNSUPPORTED`，逐码表见 `handoffs/acceptance-runbook.md` §7。
+>   `MIXIN_INJECTOR_UNSUPPORTED`，逐码表见 `docs/acceptance-runbook.md` §7。
 >
 **先读这一页，再看通过率。** 缺口是还没实现的部分，不是通过：`gaps>0` 的模组文件判决记 `REFUSED`（加载器自己没做到的部分），
 不进通过率分子。只有四类算非加载器问题——模组冲突、模组重名、重复模组、不正常依赖。
@@ -36,7 +36,7 @@
 （`docs/refusal-codes.json`）、安装码。这些句子的主语只能是「加载器 / 模组 / 游戏」，因为它们会被当成
 **系统诊断**读，出现「我们」会让人以为有个说话的人在解释自己。
 
-**不在此列**：本页这类内部未实现项清单、`reports/**`、`handoffs/**`、代码注释与 javadoc、commit message。
+**不在此列**：本页这类内部未实现项清单、本地存档里的读数、代码注释与 javadoc、commit message。
 它们的读者是排活的人，不是玩家也不是模组作者；把禁令铺到这里只会逼人改证据。
 
 判据的落点是 `src/test/java/dev/unimute/ui/PlayerFacingCopyVoiceTest`：清单层 + 全仓网（`dev/unimute/**`
@@ -119,7 +119,7 @@
 | G-25 | 形状档案删除后的反向闸门（发行件里 `semantic/shape` 条目数必须为 0） | L6 `scripts/**` | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；有条目时退出 1 并逐条打印；缺产物退出 2 = 没跑起来 | `scripts/check-dist-has-no-shape-assets.sh` | open |
 | G-26 | `ENTRYPOINT_INACCESSIBLE` 在当前运行形态不可达（`Constructor#trySetAccessible()` 对未命名模块里的类返回 true） | L5 `host/**` | `--tests '*PrivateConstructorEntrypointTest*'` 绿 = 仍不可达（断言 `Outcome.Ran`）；它变红 = 第一次真实触发，届时改为断言该码 | `src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java` | open |
 | G-27 | 成员名写 mojmap、索引是 intermediary 时，裸名与带描述符的引用仍然对不上（本笔修好「类名拼写」后暴露，modernfix 121 条假缺口） | L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：`refusal` 行里 `MIXIN_TARGET_MEMBER_UNRESOLVED` 计数降为 0，且 32 件前后表无任何一件上涨；今天是 121 条，样本 `net.minecraft.class_4599#put`（映射表里是 `method_23798`，宿主里有） | `scripts/judge-corpus.sh` | open |
-| G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片覆盖范围 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方没实现的部分**码（宿主能力范围缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；修前 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | fixed(09b2bd1d3 + modernfix 成员级 8→0、32 件 `MEMBER_UNRESOLVED` 13→0 / `MEMBER_NOT_PROVEN` 0→13、合计 gaps 542→542)；**2026-12-20 改判**：那 8 条里只有 1 条是真补丁阶段（`LivingEntity#getCapability`），3 条指向原版 `FilePackResources` 自己声明/继承的成员（归 G-27 的映射与继承归位），4 条指向 Forge 自有类（`PathPackResources` / `NamespacedWrapper`）＝L5 垫片缺类，逐条依据见 `handoffs/g28-g29-readjudication.md` |
+| G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片覆盖范围 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方没实现的部分**码（宿主能力范围缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；修前 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | fixed(09b2bd1d3 + modernfix 成员级 8→0、32 件 `MEMBER_UNRESOLVED` 13→0 / `MEMBER_NOT_PROVEN` 0→13、合计 gaps 542→542)；**2026-12-20 改判**：那 8 条里只有 1 条是真补丁阶段（`LivingEntity#getCapability`），3 条指向原版 `FilePackResources` 自己声明/继承的成员（归 G-27 的映射与继承归位），4 条指向 Forge 自有类（`PathPackResources` / `NamespacedWrapper`）＝L5 垫片缺类，逐条依据见存档里的 `g28-g29-readjudication.md` |
 | G-29 | **MixinExtras 注入族**（`@WrapOperation`/`@WrapWithCondition`/`@ModifyExpressionValue`/`@ModifyReceiver`/`@ModifyReturnValue`/`@Local`/`@Share`）：13 件真实模组文件命中、全部只到带码拒绝，一条都没落地；注入阶段此前对这些注解静默 `continue` | L4 `inject/**` | load-side 那一发的 artifact 里 `supplementaries-1.20-3.1.45-fabric.jar` 的 stdout 必须出现带码行、且理由含 `@com.llamalad7.mixinextras.sugar.Local`（全限定名）；今天未取到（`--run` 路径 `classes=0`，注入阶段不可观测），逐件表见 §G-29 | `scripts/load-side/HostAssembleProbe.java` | open；**2026-12-20 改判**：这一族是**注入器缺口**不是补丁阶段缺口——541 条 MixinExtras 注解行里 375 条打 `net/minecraft/**`／`com/mojang/**` 的原版类、只有 6 条打 Forge 类，锚点 359 条是原版成员；它们现在全部停在 `MIXIN_INJECTOR_UNSUPPORTED`，缺口在 `inject/**` 的注解实现上 |
 | G-30 | **SRG refmap 的表输入**：`mixinConfig.refmap-srg` 这一族（18 件 / 210 行）的翻译层**已在**（`SrgMapping.projectMember` / `RefMap.unprojectedSrg`），缺的是 SRG→official 表没被 `SrgMapping` 认的路径接上——验收日志今天打的是 `srg-mapping maps-source=classpath` | L2 `convert/**` + L6 取数 | 判据：验收日志的 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`，且 `mixinConfig.refmap-srg` 行数下降（18 件里仅 `Jade` 可能因此变干净，其余 17 件仍带别的缺口——**收益是减行、不翻转判决**）；修法见 §G-30 | `scripts/mojang-inputs.tsv` | open |
 | G-31 | **`RESOURCE_RELOAD` / `CLIENT_RESOURCES` 绑了但没有派发出口**：`ClientHook.RESOURCE_RELOAD` 被扫描器认出来并绑进 `ClientHooks`，但全仓没有一个派发点——订阅登记了、运行期永远不会被调用，**连缺口行都不产生** | L5 `host/**` + `adapt/client/**` | 判据是「派发行存在」，不是「重载能用」：今天 `grep -rn "fireResourceReload" src/main/java` 为 0，`ClientHooks` 只有 `fireTick`；修好后启动摘要应出现 `resource-reload` 派发行、清单有对应 `APPLIED`，且该行能从 `scripts/load-side-acceptance.sh` 的产物里 grep 到。今天 0 行 = **不可观测**，不是「已生效」 | `scripts/load-side-acceptance.sh` | fixed(f3344ac0b + 真跑 `--run` 出现 `builtin-site target=net.minecraft.class_3304#method_18232(…) state=applied mixin=…ResourceReloadHook`；派发探针 `resource-reload point=CLIENT_RESOURCES dispatched=1 hooks=2 unresolved=1 failures=0 n=1`；摘要 `client-hook resource-reload anchor=net.minecraft.class_3304#method_18232 dispatch=wired dispatches=0`；`grep -rn fireResourceReload src/main/java` = 4) |
@@ -411,7 +411,7 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
    **教训（必须留档）：还没实现的功能挂在清单上会掩盖后置崩溃。** 828 条缺口让报表看起来只是「transitive 解析没做」，
    而事实是整条通路没有应用点——清单按码聚合只能回答「我们没做到哪一步」，回答不了「这个能力有没有接线」。
    以后凡是「解析成功但没人消费」的码，一律按后置崩溃候选处理。
-3. **消解条件**：建「AW 应用路径」工作包（设计见 `handoffs/wp7-access-widener-design.md`）：
+3. **消解条件**：建「AW 应用路径」工作包（设计见存档里的 `wp7-access-widener-design.md`）：
    ① 跟 Forge AT 一样在**定义期**（`HostClassLoader:895`）与编译视图（`CompileView:329-330`）应用放宽，
    让普通三类修饰符真正生效；② `transitive-*` 解析成基础修饰符 + 传递维（IR 维度随应用路径一起提 amendment，
    **没有消费者之前不进 `schema/`**）；③ 两类都生效后再谈按依赖方传递。落地判据 = 一件真实依赖 AW 的模组文件
@@ -673,7 +673,7 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 `org/spongepowered/asm/mixin/injection/**` 与 `gen/`，MixinExtras 注解在分派循环里被**静默 `continue`**
 （既无计划也无拒绝）。`#628` 已修：`injector/` 与 `sugar/` 两个命名空间都纳入、落到既有带码分支，
 拒绝理由对 MixinExtras 用全限定名。**正向证据仍未取到**——`LoaderMain --run` 路径 `classes=0`，注入阶段不可观测；
-并入发布闸门那次启动（见 `handoffs/release-gate-launch-checklist.md` 第 2 项）。**本条状态是 `open`，正向待并入启动。**
+并入发布闸门那次启动（见存档里的 `release-gate-launch-checklist.md` 第 2 项）。**本条状态是 `open`，正向待并入启动。**
 
 <a id="g-30"></a>
 ## 十三、SRG refmap 的表输入：翻译层已在，缺的是表
@@ -767,7 +767,7 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 | `minecraft:geometry` | 115 | 基岩版几何格式（另一种模型格式） |
 | `loader` | 106 | obj 等外部几何加载器 |
 
-出处：2277 行见 `handoffs/load-face-distribution.md` §8（artifact `16690841738` / run `49143079832` / head `31c846af9`）；逐档明细未随产物落盘，记「未取到逐档原文」。
+出处：2277 行见存档里的 `load-face-distribution.md` §8（artifact `16690841738` / run `49143079832` / head `31c846af9`）；逐档明细未随产物落盘，记「未取到逐档原文」。
 
 **划掉的四档（分类错，别再统计）**：`elements` 1235 / `ambientocclusion` 112 / `display` 17 / `overrides` 13。
 
@@ -1084,7 +1084,7 @@ G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格�
 | --- | --- | --- | --- | --- |
 | `227/B3` + `222` 三条 Forge 事件「有 post 调用、零调用方」：**全部已接**（`LivingEvent$LivingTickEvent` / `PlayerEvent$Clone` / `PlayerEvent$StartTracking`） | 订阅生物每 tick、玩家重生复制、实体进入视野的模组现在都真的收得到回调；LivingTick 可取消（取消即整个 tick 不跑，与上游一致） | `host/PostedForgeEvents`（L5）+ 注入线（L4） | 后续新增投递点照这套体型做；表的两栏由 `PostedForgeEventsCallerTest` 两头钉 | 已补 `b4a66b7b9`（LivingTick）+ `125f3b087`（Clone / StartTracking） |
 | `227/B2` `@Mod.EventBusSubscriber` 从未被注册进总线 | Forge 最主流的订阅写法一个事件也收不到，日志却逐条打印 `EVENT_DISPATCHED_BY_SHIM` | `host/EventBusSubscribers`（L5） | 扫描 → `EventDispatch.registerStatic` → 按 `Dist` 过滤；已在 `55c0c4702` 落地，**真游戏启动验证仍缺** | 已补 `55c0c4702` |
-| `227/H12` `ForgeEventFactory` 46 个投递点里 44 个零调用方 | PlayerTick / LevelTick / ServerTick / RenderTick / PlayerLoggedIn 五族**已接**；Explosion / Advancement / ChunkWatch / Piston / Brewing / Mount 等仍永不 post | `net/minecraftforge/event/ForgeEventFactory`（L5）+ 注入线 | 已接：`host/builtin/{PlayerTick,ClientLevelTick,ServerLevelTick,ServerTick,RenderTick,PlayerLoggedIn}Hook` 六条注入点（锚点用 javap 核过 name+descriptor）。剩余 31 条逐条判定见 `handoffs/UNIM-228/h12-dispatch-table.md`。**其中这四条不是 HEAD/RETURN 能接的，已单列**（字节证据见括号，接之前先读）：`ChunkWatchEvent$Watch` / `$UnWatch`（`ChunkMap` 两个大方法中段，偏移 85 / 328，且要 `LevelChunk` 而不是 `ChunkPos`）、`PlayerEvent$PlayerRespawnEvent`（`PlayerList#respawn` 偏移 733，夹在 `setHealth` 之后、发包之前）、`ExplosionEvent$Start`（`Level#explode` 偏移 138，且要的是该方法**局部变量**里的 `Explosion` 实例，不是形参）。这四条需要 `@At("INVOKE", target=…[:ordinal])` 定位（必要时加局部捕获），**另立线**，别当「能接」派给照 HEAD/RETURN 抄的人 | 部分已补 `fa53a28ae`（228 的 5/34）+ `b4a66b7b9`/`125f3b087`/`bc8902e2d`（生物每 tick、重生复制、开始/停止追踪四条）。46 个投递点里现有 **15 个**有调用方（本地按「投递方法在别的文件里有无调用方」逐条核过），其余 31 个待补；断线那条是 `033d91bb7` |
+| `227/H12` `ForgeEventFactory` 46 个投递点里 44 个零调用方 | PlayerTick / LevelTick / ServerTick / RenderTick / PlayerLoggedIn 五族**已接**；Explosion / Advancement / ChunkWatch / Piston / Brewing / Mount 等仍永不 post | `net/minecraftforge/event/ForgeEventFactory`（L5）+ 注入线 | 已接：`host/builtin/{PlayerTick,ClientLevelTick,ServerLevelTick,ServerTick,RenderTick,PlayerLoggedIn}Hook` 六条注入点（锚点用 javap 核过 name+descriptor）。剩余 31 条逐条判定见存档里的 `h12-dispatch-table.md`。**其中这四条不是 HEAD/RETURN 能接的，已单列**（字节证据见括号，接之前先读）：`ChunkWatchEvent$Watch` / `$UnWatch`（`ChunkMap` 两个大方法中段，偏移 85 / 328，且要 `LevelChunk` 而不是 `ChunkPos`）、`PlayerEvent$PlayerRespawnEvent`（`PlayerList#respawn` 偏移 733，夹在 `setHealth` 之后、发包之前）、`ExplosionEvent$Start`（`Level#explode` 偏移 138，且要的是该方法**局部变量**里的 `Explosion` 实例，不是形参）。这四条需要 `@At("INVOKE", target=…[:ordinal])` 定位（必要时加局部捕获），**另立线**，别当「能接」派给照 HEAD/RETURN 抄的人 | 部分已补 `fa53a28ae`（228 的 5/34）+ `b4a66b7b9`/`125f3b087`/`bc8902e2d`（生物每 tick、重生复制、开始/停止追踪四条）。46 个投递点里现有 **15 个**有调用方（本地按「投递方法在别的文件里有无调用方」逐条核过），其余 31 个待补；断线那条是 `033d91bb7` |
 | `227/H10` `IForgeBlock#canHarvestBlock` 恒抛 UOE | 任何模组问「这把工具能不能采这个方块」在真实输入下必崩；`IForgeBlockState#canHarvestBlock` 那条一道连坐 | `net/minecraftforge/common/extensions/IForgeBlock`（L5） | 照 `event/level/BlockEvent` 已有的 `isCorrectToolForDrops` 两行本体改写，删掉这条 UOE | 已补 `e25fc1bdb` |
 | `211/member` `ForgeHooks#isCorrectToolForDrops(class_2680, class_1657)` 未实现（`declared-gap`，测试模组集合引用 1 处） | 模组直接调这个 Forge API 时 `NoSuchMethodError` | `net/minecraftforge/common/ForgeHooks`（L5） | 按上游原文补 `public static`，成为**唯一判据**，`IForgeBlock` / `BlockEvent` 两处转调它 | 已补 `e25fc1bdb` |
 | `211/class` 缺上游类 `org/spongepowered/asm/mixin/injection/callback/LocalCapture`（测试模组集合 201 处引用） | 加载器的垫片覆盖范围缺这个类。**它是否在运行期真的缺，取决于 mixin jar 是否在模组可见的 classpath 上**——这一点 UNIM-212 #2 还没定，未验证；补上它之后这一条从「取决于委派」变成「一定在」，模组字节码里那 201 处引用不再有链接期断点 | `org/spongepowered/asm/mixin/injection/callback`（L5） | 按 0.8.5 字节码补 5 常量同序枚举（`NO_CAPTURE`/`PRINT`/`CAPTURE_FAILSOFT`/`CAPTURE_FAILHARD`/`CAPTURE_FAILEXCEPTION`）+ 包可见 `isCaptureLocals`/`isPrintLocals` | 已补 `e25fc1bdb` |

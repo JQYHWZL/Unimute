@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.446",
+  "frozenVersion" : "1.2.447",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
-  "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records" ],
+  "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "按 7738303fb 整树重算冻结面（CLS-016 冻结门禁 / CLS-026 IR 规范与静态计划）：新增 0 项、变更 4 项、移除 0 项。变更四项：build.gradle（mixin 从 implementation 改 compileOnly——发行件不再带上游 jar，撞名 117 处归零，本轮对「唯一主导原则」的落地）、contracts/compat.json（freezeCodegen 重出后与树上那份不同，即树上那份是旧的 codegen 产物）、contracts/test-ratchet.json（本笔先按仓里生成器重算：文件 943→953、用例 3817→3860、包数 73 不变、零下降）、src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（两枚内嵌 jar 新码的登记用例）",
-    "added" : [ ],
-    "changed" : [ "build.gradle（a7ac1b38b885402cc175547515dfb74ac1de0c2a79de59c0bd5a58bfb0f61e36 → f7d0e025cb0aa99928cf6ef0fdb3e44c2822785be4a8df224ab05b5bfbec5349）", "contracts/compat.json（32e7e94656a17848c7db49b898c1d5d96de4c4570ae2bc7af64f580a4328af15 → 555e3ad24ef24cb0e63d3fc664b142149e36a5e3164457a2866ac1cd1abf7c2b）", "contracts/test-ratchet.json（e86eff7cee07580f350dec12c33c8e82e94566b8be0ac165a7ffea29108c65cb → 7f06ae61e47bc7a851f6b248cfdbf193f0e308b35f030323cc0c38ee85f771b9）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（e0420321a8449c14b5ec7669da20daf99a6dfed7eb571e2e080178d377c7f686 → b390f40d26145c975f2ef02d78a1d15c5a31b4191103934e1f5f907e86700b33）" ],
+    "reason" : "入库生成物纳入冻结根 + 三处期望翻转 + ENVIRONMENT 四档（CLS-016 冻结门禁 / CLS-026 IR 规范 / CLS-001 四档）：新增 2 项、变更 6 项、移除 0 项。新增：docs/refusal-codes.json（freezeCodegen 产物、入库，正是「121 条登记被静默删掉」那笔事故的载体，此前不在清单根里）、records/round20/decision-2001.json；变更：src/main/java/dev/unimute/contract/ContractFreezer.java（ROOTS 加 docs/refusal-codes.json）、contracts/compat.json（freezeCodegen 重出后与树上那份不同）、contracts/clauses.json（CLS-001 四档）、src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（两枚 nested 新码入册）、src/test/java/dev/unimute/failure/FailureTrichotomyTest.java（四档）、src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java（四档）",
+    "added" : [ "docs/refusal-codes.json", "records/round20/decision-2001.json" ],
+    "changed" : [ "contracts/clauses.json（d00bbeaa4e26df3f5ec6dd8d239a6b23ed7c898e87135502a0f00b1176ea8e38 → 00baf1a5a79f0f2766916f0431e09c3a8c4bb41c0e549718bcd600ee6fc93689）", "contracts/compat.json（555e3ad24ef24cb0e63d3fc664b142149e36a5e3164457a2866ac1cd1abf7c2b → 3c89390ae70497f91ddfea653358f53146730514f4fcb78af97e7609ef4aaa1e）", "src/main/java/dev/unimute/contract/ContractFreezer.java（7e5d89d84568c3f57cf8e695eb51a41cba930b654236739cd38b2801573c56cf → 872975ea5f05aa8936dff190e405ca718d5e3449af0b9f3b211584cdaec1a5c5）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（b390f40d26145c975f2ef02d78a1d15c5a31b4191103934e1f5f907e86700b33 → ec31028b9f9765cccc4a8ef0c60107cf2d9b17b8a4fafb8b56f60dcc19760ae4）", "src/test/java/dev/unimute/failure/FailureTrichotomyTest.java（080b107cb24b62160324e4caa5572802351fbdcd279bf41fe90bd07a2618feb7 → 863fc8e01a80ff37459d8b6e9033a5aab60825773ea9740392e47ffa8cfe40cb）", "src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java（5f02d2336ae84eec9b9883345966566bca373855f23555f12be71a87bf2363cc → 94ccec2a5e3e2a83efda8e736019b5d541cc730793522d37331c812f35822c9b）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2143,6 +2143,11 @@
     "added" : [ ],
     "changed" : [ "build.gradle（a7ac1b38b885402cc175547515dfb74ac1de0c2a79de59c0bd5a58bfb0f61e36 → f7d0e025cb0aa99928cf6ef0fdb3e44c2822785be4a8df224ab05b5bfbec5349）", "contracts/compat.json（32e7e94656a17848c7db49b898c1d5d96de4c4570ae2bc7af64f580a4328af15 → 555e3ad24ef24cb0e63d3fc664b142149e36a5e3164457a2866ac1cd1abf7c2b）", "contracts/test-ratchet.json（e86eff7cee07580f350dec12c33c8e82e94566b8be0ac165a7ffea29108c65cb → 7f06ae61e47bc7a851f6b248cfdbf193f0e308b35f030323cc0c38ee85f771b9）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（e0420321a8449c14b5ec7669da20daf99a6dfed7eb571e2e080178d377c7f686 → b390f40d26145c975f2ef02d78a1d15c5a31b4191103934e1f5f907e86700b33）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "入库生成物纳入冻结根 + 三处期望翻转 + ENVIRONMENT 四档（CLS-016 冻结门禁 / CLS-026 IR 规范 / CLS-001 四档）：新增 2 项、变更 6 项、移除 0 项。新增：docs/refusal-codes.json（freezeCodegen 产物、入库，正是「121 条登记被静默删掉」那笔事故的载体，此前不在清单根里）、records/round20/decision-2001.json；变更：src/main/java/dev/unimute/contract/ContractFreezer.java（ROOTS 加 docs/refusal-codes.json）、contracts/compat.json（freezeCodegen 重出后与树上那份不同）、contracts/clauses.json（CLS-001 四档）、src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（两枚 nested 新码入册）、src/test/java/dev/unimute/failure/FailureTrichotomyTest.java（四档）、src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java（四档）",
+    "added" : [ "docs/refusal-codes.json", "records/round20/decision-2001.json" ],
+    "changed" : [ "contracts/clauses.json（d00bbeaa4e26df3f5ec6dd8d239a6b23ed7c898e87135502a0f00b1176ea8e38 → 00baf1a5a79f0f2766916f0431e09c3a8c4bb41c0e549718bcd600ee6fc93689）", "contracts/compat.json（555e3ad24ef24cb0e63d3fc664b142149e36a5e3164457a2866ac1cd1abf7c2b → 3c89390ae70497f91ddfea653358f53146730514f4fcb78af97e7609ef4aaa1e）", "src/main/java/dev/unimute/contract/ContractFreezer.java（7e5d89d84568c3f57cf8e695eb51a41cba930b654236739cd38b2801573c56cf → 872975ea5f05aa8936dff190e405ca718d5e3449af0b9f3b211584cdaec1a5c5）", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java（b390f40d26145c975f2ef02d78a1d15c5a31b4191103934e1f5f907e86700b33 → ec31028b9f9765cccc4a8ef0c60107cf2d9b17b8a4fafb8b56f60dcc19760ae4）", "src/test/java/dev/unimute/failure/FailureTrichotomyTest.java（080b107cb24b62160324e4caa5572802351fbdcd279bf41fe90bd07a2618feb7 → 863fc8e01a80ff37459d8b6e9033a5aab60825773ea9740392e47ffa8cfe40cb）", "src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java（5f02d2336ae84eec9b9883345966566bca373855f23555f12be71a87bf2363cc → 94ccec2a5e3e2a83efda8e736019b5d541cc730793522d37331c812f35822c9b）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2320,10 +2325,10 @@
     "src/test/java/dev/unimute/convert/NestedJarTest.java" : [ "allowsTwoLevelsOfNesting", "countsNestedContentAgainstTheSharedQuota", "exposesNestedJarAsAViewWhoseEntriesLookLikeTheOuterOnes", "leavesPlainArtifactsUntouched", "refusesANestedJarThatIsNotAResolvableZip", "refusesNestingDeeperThanTheLimit", "refusesPathEscapeInsideANestedJar" ],
     "src/test/java/dev/unimute/convert/NestedModIdCollisionTest.java" : [ "distinctIdsProduceNoCollisionLine", "nestedPayloadDeclaringTheOuterIdRefusesTheArtifact" ],
     "src/test/java/dev/unimute/convert/NestedModIdDeclaredTwiceTest.java" : [ "distinctIdsProduceNeitherRefusalNorObservation", "oneDescriptorDeclaringTheSameIdTwiceIsRefusedEarlierByTheConverter", "twoSourcesDeclaringTheSameIdRefuseTheWholeArtifact" ],
-    "src/test/java/dev/unimute/convert/NestedModIdSamePayloadDedupeTest.java" : [ "twoCopiesOfTheSamePayloadAreDedupedWithATraceableNote", "twoDifferentPayloadsWithTheSameIdStillRefuseAndNameBothHashes" ],
+    "src/test/java/dev/unimute/convert/NestedModIdSamePayloadDedupeTest.java" : [ "twoCopiesOfTheSamePayloadAreDedupedWithATraceableNote", "twoDifferentNestedPayloadsWithTheSameIdKeepOneAndNameBothHashes" ],
     "src/test/java/dev/unimute/convert/NestedModulesBundledTest.java" : [ "bundledPayloadsAreGroupedByTheirOuterArtifact", "topLevelModsAreNeverListedAsTheirOwnPayload" ],
     "src/test/java/dev/unimute/convert/NestedModulesRecursiveTest.java" : [ "cycleWitnessNamesThePathThatRepeatsThePayload", "depthBeyondTheLimitIsTracedAndEverythingElseStillLoads", "descriptor", "droppedContainersAreExposedForTheAssemblyClassSet", "expansionIsDeterministicAcrossTwoRuns", "nestedSameIdKeepsTheShallowestAndNamesWhatItDropped", "outerDeclarationCollidingWithNestedStillRefuses", "realCreateFabricArtifactExpandsEveryNestedModule", "secondLevelModuleIsExpandedWithFullOriginPath" ],
-    "src/test/java/dev/unimute/convert/NestedModulesTest.java" : [ "embeddedLibraryWithoutDescriptorIsRecordedAsSkipped", "embeddedModuleAppearsAsItsOwnEntryWithOriginMarkers", "secondLevelNestingIsRecordedAsDebtAndSkipped" ],
+    "src/test/java/dev/unimute/convert/NestedModulesTest.java" : [ "embeddedLibraryWithoutDescriptorIsRecordedAsSkipped", "embeddedModuleAppearsAsItsOwnEntryWithOriginMarkers", "secondLevelNestingIsExpandedWithItsOwnDepthAndOrigin" ],
     "src/test/java/dev/unimute/convert/ProvidesDeclarationTest.java" : [ "descriptorWithoutProvidesHasAnEmptyList", "fabricJson", "illegalProvidedIdIsRefusedWithTheOriginalString", "providesLandsInIdentityWithItsOrigin", "providingYourOwnIdIsRefusedNotSwallowed" ],
     "src/test/java/dev/unimute/convert/QualifiedSelectorTargetMappingTest.java" : [ "nameThatNobodyKnowsStaysAsWritten", "refmapClassEntryAppliesToTheSelectorOwnerToo", "shippedNamespaceTableCatchesWhatTheRefmapDidNot", "srgMemberLookupUsesTheNameBeforeProjection" ],
     "src/test/java/dev/unimute/convert/ReaderAnnotationFamilyTest.java" : [ "annotate", "artifactWithOnlyForeignAnnotationsConverts", "artifactWithUnimplementedMixinFamilyAnnotationIsACodedGap", "foreignAnnotationsAreRecordedButNeverRefused", "ignoredAnnotationKeepsItsLocation", "mappedAnnotationsStillProduceInjections", "method", "mixinFamilyAnnotationsStayUnmappedWithStableShortNames", "mixinFamilyIsDecidedByPackageNotBySimpleName" ],
@@ -2385,10 +2390,11 @@
     "src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java" : [ "breaksDeclarationWhoseRangeMatchesIsAGenuineConflict", "dependsRangeNotSatisfiedIsAMismatchNotAConflict" ],
     "src/test/java/dev/unimute/depend/DependencyAttributionConsistencyTest.java" : [ "detailSaysOurDebt", "theProductPathNeverCallsOurDebtAModDefect", "theRecordedContradictionIsCaughtByTheRule" ],
     "src/test/java/dev/unimute/depend/DependencyConflictWitnessTest.java" : [ "selfDirectedBreakIsNotAWitnessedConflict", "twoModConflictIsWitnessedAndRefused" ],
-    "src/test/java/dev/unimute/depend/DependencyGraphTest.java" : [ "absentRequiredDependencyIsRefusedAsAModDefect", "breaksAgainstAnAbsentModIsNotAConflict", "conflictsRefuseBothSidesWithAMinimalWitness", "edgesAreDeterministicRegardlessOfInputOrder", "exactMavenRangeAcceptsOnlyThatVersion", "fabricModRequiringAForgeModIdIsSatisfied", "mavenRangeIsEvaluatedForForgeStyleDeclarations", "mutualRequiredDependenciesAreRefusedAsACycle", "presentDependencyOutsideTheDeclaredRangeIsRefused", "recommendsAndSuggestsAreIgnoredWhenUnsatisfied", "semverShorthandsAreEvaluated", "unparseableRangeIsRefusedAsACapabilityGapInsteadOfBeingTreatedAsSatisfied" ],
+    "src/test/java/dev/unimute/depend/DependencyGraphTest.java" : [ "absentRequiredDependencyIsRefusedAsAnEnvironmentFact", "breaksAgainstAnAbsentModIsNotAConflict", "conflictsRefuseBothSidesWithAMinimalWitness", "edgesAreDeterministicRegardlessOfInputOrder", "exactMavenRangeAcceptsOnlyThatVersion", "fabricModRequiringAForgeModIdIsSatisfied", "mavenRangeIsEvaluatedForForgeStyleDeclarations", "mutualRequiredDependenciesAreRefusedAsACycle", "presentDependencyOutsideTheDeclaredRangeIsRefused", "recommendsAndSuggestsAreIgnoredWhenUnsatisfied", "semverShorthandsAreEvaluated", "unparseableRangeIsRefusedAsACapabilityGapInsteadOfBeingTreatedAsSatisfied" ],
     "src/test/java/dev/unimute/depend/DependencyGuardTest.java" : [ "providesForAnIdNobodyElseOwnsIsRecordedAsTheProvider", "providesThatShadowsAnotherModsRealIdIsRefused", "rangeWeCannotParseSaysSoInsteadOfCountingAsSatisfied", "selfDependencyIsRefusedWithTheIdSequence", "twoModCycleIsRefusedWithTheWholeCycle" ],
     "src/test/java/dev/unimute/depend/DependencyMappingTest.java" : [ "dependenciesAreSortedByModIdThenKindWhateverTheSectionOrder", "documentsWithoutDependencySectionsProduceNothingAndRefuseNothing", "fabricArrayRangeIsALoaderGapAndNonStringRangeIsAModDefect", "fabricSectionsMapToKindsAndKeepVersionRangesVerbatim", "illegalEscapeIsRefusedWithTheCharacterAndItsPosition", "inlineCommentIsStrippedButHashInsideQuotesIsNot", "malformedTomlShapesAreReportedInsteadOfGuessed", "mappingIsDeterministicForBothLoaders", "missingVersionRangeIsCarriedAsAbsentInsteadOfInvented", "neoForgeIllegalTypeValueIsModDefect", "neoForgeMandatoryAsStringIsADefectAndBooleanIsTheLegacySpelling", "neoForgeMandatoryContradictingTypeIsAMetadataDefect", "neoForgeMandatoryWithoutTypeSuppliesTheKind", "neoForgeMissingModIdIsModDefectPointingAtBlockLines", "neoForgeSideFieldRefusesAsLoaderDefect", "neoForgeTypeValuesMapToOneKindEach", "nonDependencyBlockRefusesInsteadOfBeingIgnored", "supportedEscapesDecodeAndAreCarriedVerbatim", "versionRangeIsCarriedCharacterForCharacter" ],
     "src/test/java/dev/unimute/depend/DependencyMaterialCompletenessTest.java" : [ "aBundledCopyOfTheSameDependencyMakesTheCompleteMaterialAccept", "incompleteMaterialIsOurDebtWhileTheSameArtifactIsAModDefectOnCompleteMaterial", "theIncompleteMaterialDebtNamesTheTwoTiersItDidNotLookAt" ],
+    "src/test/java/dev/unimute/depend/DependencyMissingIsEnvironmentTest.java" : [ "brokenMetadataIsStillAModDefect", "environmentRefusalIsNeverCountedAsModSideNorAsPass", "missingRequiredDependencyIsAnEnvironmentFactNotAModDefect" ],
     "src/test/java/dev/unimute/depend/DependencyProviderVersionTest.java" : [ "absentFabricApiIsAnInstallationSideMissingNotOurDebt", "anIdentityNamedArtifactInsideTheSetWinsOverTheIdentityTable", "providerInsideTheSetBelowTheRangeIsRefusedWithBothVersionsInTheDetail", "providerInsideTheSetIsEvaluatedAgainstItsOwnDeclaredVersion", "providerVersionThatCannotBeReadIsRefusedAndQuotedVerbatim" ],
     "src/test/java/dev/unimute/depend/DependencyProvidesOrderingTest.java" : [ "aProvidesProviderAboveTheDeclaredRangeSatisfiesTheDependency", "aProvidesProviderBelowTheDeclaredRangeIsRefused", "purePlatformIdentitiesStillNeedNoArtifact" ],
     "src/test/java/dev/unimute/depend/DependencyRangeAbsentTest.java" : [ "absentRangeOnABreaksDeclarationMatchesAnyVersion", "absentRangeOnAMissingDependencyStillRefusesWithoutClaimingARange", "absentVersionRangeMeansNoConstraintAndTheDependencyIsSatisfied", "blankVersionRangeIsTreatedTheSameAsAnAbsentKey", "syntacticallyBrokenRangeIsStillOurDebtWithTheRawTextQuoted" ],
@@ -3104,10 +3110,10 @@
     "sha256" : "f7d0e025cb0aa99928cf6ef0fdb3e44c2822785be4a8df224ab05b5bfbec5349"
   }, {
     "path" : "contracts/clauses.json",
-    "sha256" : "d00bbeaa4e26df3f5ec6dd8d239a6b23ed7c898e87135502a0f00b1176ea8e38"
+    "sha256" : "00baf1a5a79f0f2766916f0431e09c3a8c4bb41c0e549718bcd600ee6fc93689"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "555e3ad24ef24cb0e63d3fc664b142149e36a5e3164457a2866ac1cd1abf7c2b"
+    "sha256" : "3c89390ae70497f91ddfea653358f53146730514f4fcb78af97e7609ef4aaa1e"
   }, {
     "path" : "contracts/domain-ledgers.json",
     "sha256" : "39cfeae275c677d0e17dd9886093fe4b9ac696e57b1ee99369ac53f322f9f91c"
@@ -3120,6 +3126,9 @@
   }, {
     "path" : "contracts/version-identity.json",
     "sha256" : "4f9afcc0931f25cb6fb0b4b924001b35a083e3dd7400887df9b4c51335e45781"
+  }, {
+    "path" : "docs/refusal-codes.json",
+    "sha256" : "eca0f6f2d2f65383b487b336e16e3dc1a9b1b8d0823fb80bb4de9160fc295fbe"
   }, {
     "path" : "records/round1/monitoring-1001.json",
     "sha256" : "a123e33e2fd9a0a381d2071572a269c6818f751640ec22bd8d3e258004f3b6c1"
@@ -3177,6 +3186,9 @@
   }, {
     "path" : "records/round2/rejection-2002.json",
     "sha256" : "93b4209e48be292b1f442d53a81828ac03f01cecac288f9852baba7b34c8622a"
+  }, {
+    "path" : "records/round20/decision-2001.json",
+    "sha256" : "78315bf9263b973fe3c0690e81039d9d5054d78278272524dc775dfb82f31191"
   }, {
     "path" : "records/round20/removal-20001.json",
     "sha256" : "cfcd28fe2b59bb5f859c8a015ad4762fe4c0372c2c9bb2f5f485074417f7b86d"
@@ -3296,7 +3308,7 @@
     "sha256" : "7223b26464e498c6775131ccab00f1b2574ca667a576402b0cb78c512f720732"
   }, {
     "path" : "src/main/java/dev/unimute/contract/ContractFreezer.java",
-    "sha256" : "7e5d89d84568c3f57cf8e695eb51a41cba930b654236739cd38b2801573c56cf"
+    "sha256" : "872975ea5f05aa8936dff190e405ca718d5e3449af0b9f3b211584cdaec1a5c5"
   }, {
     "path" : "src/main/java/dev/unimute/contract/ContractFreezerMain.java",
     "sha256" : "61bbce3b228a5ae3253ddcb6ae19cc61d45c09b3c5d27c0fadf0a0792780bd6c"
@@ -3446,7 +3458,7 @@
     "sha256" : "a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java",
-    "sha256" : "b390f40d26145c975f2ef02d78a1d15c5a31b4191103934e1f5f907e86700b33"
+    "sha256" : "ec31028b9f9765cccc4a8ef0c60107cf2d9b17b8a4fafb8b56f60dcc19760ae4"
   }, {
     "path" : "src/test/java/dev/unimute/failure/CapabilityGapOwnershipTest.java",
     "sha256" : "c758e93966b3b34bd0d3e66fff7ad50d1bf98fd8131319155f66a33e3dd1e47f"
@@ -3473,7 +3485,7 @@
     "sha256" : "7c994279f56fefd217b49f40c60851df2da8fcb31e9a4e6caf001219b71b03e2"
   }, {
     "path" : "src/test/java/dev/unimute/failure/FailureTrichotomyTest.java",
-    "sha256" : "080b107cb24b62160324e4caa5572802351fbdcd279bf41fe90bd07a2618feb7"
+    "sha256" : "863fc8e01a80ff37459d8b6e9033a5aab60825773ea9740392e47ffa8cfe40cb"
   }, {
     "path" : "src/test/java/dev/unimute/failure/HostCodesTest.java",
     "sha256" : "dd272d5084094f207c6dab56ce61c41c80293918561547fd35d3337825098116"
@@ -3524,7 +3536,7 @@
     "sha256" : "d173408316b972ba9536ffe2339c4abd287dfc41eaf9e7d9eef844df074ecbbf"
   }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java",
-    "sha256" : "5f02d2336ae84eec9b9883345966566bca373855f23555f12be71a87bf2363cc"
+    "sha256" : "94ccec2a5e3e2a83efda8e736019b5d541cc730793522d37331c812f35822c9b"
   }, {
     "path" : "src/test/java/dev/unimute/failure/RefusalTallySkipSplitTest.java",
     "sha256" : "ff02550799a1b91023d397e84792ece3a9b1d0e7e95348bf706718feb63bb42c"

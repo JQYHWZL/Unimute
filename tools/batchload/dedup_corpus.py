@@ -12,7 +12,7 @@ section header is tracked instead of regex-matching every modId line).
 
 Usage:
   python tools/batchload/dedup_corpus.py \
-      --out handoffs/batchload-B-dedup.txt --list-out handoffs/batch-Bprime.list
+      --out build/batchload/batchload-B-dedup.txt --list-out libs/corpus/batch-Bprime.list
 """
 import argparse
 import json
@@ -57,8 +57,8 @@ def mod_ids(artifact_dir):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", default=str(Path.home() / ".capy" / "work" / "corpus-scan"))
-    ap.add_argument("--out", default="handoffs/batchload-B-dedup.txt")
-    ap.add_argument("--list-out", default="handoffs/batch-Bprime.list")
+    ap.add_argument("--out", default="build/batchload/batchload-B-dedup.txt")
+    ap.add_argument("--list-out", default="libs/corpus/batch-Bprime.list")
     args = ap.parse_args()
 
     corpus = Path(args.corpus)

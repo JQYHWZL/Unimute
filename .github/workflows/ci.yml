@@ -16,6 +16,20 @@ on:
     # 批次分支**不再随 push 自动跑**：每次合入都触发一发会把队伍排满，而失败清单要
     # 一轮集齐、一次派发、一次显全部错。批次验证改由 148 每轮 `workflow_dispatch --ref batch/next`。
     branches: [main, unimute_and_other_fixes]
+    # 文档-only 的 push 不再排一发完整流程（2026-12-20，CI 提速）。判据与 PR 上那条 doc-only gate
+    # 用的是同一个文件面：`docs/**` 与仓根 `*.md`（README.md / KNOWN-ISSUES.md / AGENTS.md 这类，
+    # `*.md` 不跨目录分隔符，所以它只匹配仓根那一层）。
+    #
+    # 为什么 push 靠路径过滤、PR 不靠：push 上没有 PR 可挂 summary，让这一发根本不出现才是最省的；
+    # 而 PR 上如果也做路径过滤，整发 run 会消失，`doc-only gate` 那句
+    # `DOC_ONLY files=… doc=… non_doc=… doc_only=…` 的判据也没了——而它正是「凭哪个文件面跳的」
+    # 的唯一证据。所以 PR 保持「gate 秒级跑 + build 被 skip」这条老路。
+    #
+    # `handoffs/**` 有意**不**列在这里：那一栏由 `check-handoff-materials.sh` 与引用闸在 build 里核，
+    # 跳过 build 等于这两道闸对一次 handoffs 变更从没跑过。
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
   pull_request:
     branches: [main, unimute_and_other_fixes, batch/next]
   workflow_dispatch:
@@ -90,6 +104,32 @@ on:
         required: false
         default: 'all'
 
+# 同一分支只保留最新一发（2026-12-20 加，CI 提速）。
+#
+# 分组键只用 ref：PR 上是 `refs/pull/N/merge`（同一个 PR 连续 push 落进同一组，只跑最新那份 head），
+# main 上是 `refs/heads/main`（连续合入时，旧那发连同它已经跑了一半的
+# `load-side-acceptance` / `batch-acceptance` 一起被取消，不再压着队伍）。
+#
+# **main 上取消旧运行是安全的，而且是刻意的**：矩阵与上游对照取的是「main 上最近一次**成功**的
+# ci 运行」里的制品（`mod-matrix.yml` 从该 run 取 `unimute-build-<sha>` 与 `loader-dist`，并把
+# run id 写进 `matrix/provenance.json`），**不是某一发特定的 run**。被取消的 run 结论是 `cancelled`，
+# 永远不是 `success`，因此它不会被任何下游当成「最新一次成功」取走：要么更早那次成功仍在，
+# 要么这一发跑完成为新的「最新成功」。换句话说，我们关心的始终是「main 上最新一次成功的矩阵输入」，
+# 不是「某一次 push 的 run 必须活到结束」。
+#
+# workflow_dispatch 单独一组（`ci-dispatch-<ref>`）：手动派发的 `freeze` / `dist-release` 要把制品
+# 交回来（冻结清单、发行件、同一棵树打两次的复现对照），被一个更新的 push 顺手取消等于这批制品
+# 没人能重算；而连点两次 dispatch 仍然互斥（同组，后到者取消前一个）。
+#
+# 「取消」到底是什么语义（2026-12-20 在本仓实测，不是照抄文档）：旧那发的结论落成 `cancelled`，
+# 新那发在组被释放前是 `pending`；但对**已经抢到 runner 的作业**，取消不是瞬间的——本仓同时有
+# 十几个 job 在跑时，旧 run 会在 `in_progress` 上多停留几分钟才变成 `cancelled`（同一条机制在一条
+# 只有 `sleep 180` 的隔离 workflow 上是秒级生效的）。所以这条带来的是「不再累积过期运行」，
+# 不是「立刻掐断正在跑的那一发」；判据要看结论是不是 `cancelled`，不要看它几秒钟内有没有停。
+concurrency:
+  group: ci-${{ github.event_name == 'workflow_dispatch' && 'dispatch-' || '' }}${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # doc-only 快车道（2026-12-13 用户要求加速）：PR 只动文档路径时跳过 `build`，只跑轻量作业。
   #
@@ -115,13 +155,13 @@ jobs:
           git fetch --no-tags origin "${{ github.base_ref }}" >/dev/null 2>&1 || true
           files=$(git diff --name-only --no-renames "$base"...HEAD 2>/dev/null || true)
           n=$(printf '%s' "$files" | grep -c . || true)
-          non_doc=$(printf '%s' "$files" | grep -vE '^(docs/|handoffs/|[^/]+[.]md$)' | grep -c . || true)
+          non_doc=$(printf '%s' "$files" | grep -vE '^(docs/|[^/]+[.]md$)' | grep -c . || true)
           doc=$((n - non_doc))
           doc_only=false
           if [ "$n" -gt 0 ] && [ "$non_doc" -eq 0 ]; then doc_only=true; fi
           echo "doc_only=$doc_only" >> "$GITHUB_OUTPUT"
-          echo "DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only paths=docs/**,handoffs/**,root-md"
-          echo "**DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only** -- rules: docs/**, handoffs/**, root *.md; any non-doc path runs build" >> "$GITHUB_STEP_SUMMARY"
+          echo "DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only paths=docs/**,root-md"
+          echo "**DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only** -- rules: docs/**, root *.md; any non-doc path runs build" >> "$GITHUB_STEP_SUMMARY"
 
 
   build:
@@ -130,6 +170,11 @@ jobs:
     needs: [doc-only]
     if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true')
     runs-on: ubuntu-latest
+    # 45 分钟（2026-12-20 定）。此前这条作业**没有**超时，用的是 GitHub 默认 360 分钟——
+    # 一个卡住的 runner 能占着 6 小时，而这正是队伍越排越长的一半原因。
+    # 数据（最近 26 发 ci + 三发健康 main push）：成功样本 13.7 / 15.1 / 15.4 分钟，
+    # 全部样本（含失败）p95 = 19.3、max = 19.5 分钟。45 = 2.3×p95，够慢一天，卡死那条不再拖 6 小时。
+    timeout-minutes: 45
     steps:
       # 必须取全历史：ContractIntegrityTest#chainIsAnchoredToGitHistory 与 ChainRewriteBoundaryTest
       # 用 `git merge-base --is-ancestor` 逐条核链条目的锚点提交，而 checkout 默认 fetch-depth=1
@@ -139,8 +184,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # 删除闸：批次里删掉已合入的受管文件（`src/**` 下的 `.java`、`libs/**` 下的表与资产、
-      # `handoffs/**` 下的文件）必须在 PR 正文里逐路径记账
+      # 删除闸：批次里删掉已合入的受管文件（`src/**` 下的 `.java`、`libs/**` 下的表与资产）
+      # 必须在 PR 正文里逐路径记账
       #     DELETES-APPROVED: <路径> — <理由>
       # 缺一条即红，并把缺的路径全部列出来。判据在 `scripts/guards/check-approved-deletes.sh`。
       #
@@ -162,23 +207,20 @@ jobs:
           bash scripts/guards/tests/check-approved-deletes-test.sh
           bash scripts/guards/check-approved-deletes.sh --base "$BASE_REF" --head HEAD
 
-      # 交接材料闸：`handoffs/` 与 `reports/` 不是工作目录。
-      # 判据在 `scripts/guards/check-handoff-materials.sh`：这两个目录下每个受跟踪文件都必须在
-      # `handoffs/README.md` 登记一行「谁在用」，且一次性材料（`handoffs/*-<sha>.md`、`reports/*.md`）
-      # 的消费者必须点名一个仓内存在的文件；登记了却树里没有也红。
+      # 交接材料闸：两个交接目录本身不许进仓（`handoffs/`、`reports/`）。
+      # 判据在 `scripts/guards/check-handoff-materials.py`，三条：①这两个目录下不许有受跟踪文件；
+      # ②目录还在（哪怕未跟踪）也红——下一次 `git add -A` 会把它带进来；③任何受跟踪文件里不许再有
+      # 指向这两个目录的仓库相对引用（文件搬走了、javadoc 还指旧路径，读起来和真的没区别）。
       # 为什么要有这道闸：清理前 `handoffs/` 积了 87 个文件、`reports/` 5 个，全是一次性读数与临时清单，
-      # 还带过期结论；搬走之后如果没有闸，下一份 `handoffs/test-<sha>.md` 照样能进来。
+      # 还带过期结论。登记册时代证明「登记一行谁在用」只能延缓不能阻止；材料该在本地存档，表该在
+      # libs/，文档该在 docs/。例外只有两处且写在代码里：契约哈希源整族（等 freezeContract 重算）
+      # 与 contracts/**、records/** 这些逐字节冻结的历史记录（改它就是改历史）。
       # 它是纯树判据（不取 base），所以 push 与 dispatch 一样跑——不是只在 PR 上成立。
-      - name: Handoff materials gate (handoffs/ and reports/ are registered, not dumped)
-        run: bash scripts/guards/check-handoff-materials.sh
-
-      # 引用闸：反引号（或 javadoc 的 {@code}）里写的 `handoffs/<名字>.<扩展>` 必须指向仓里真存在的文件。
-      # 这类断链不报错——staticCheck 扫代码形态、ContractIntegrityTest 比哈希，谁都不看
-      # 「javadoc 里那个文件名还在不在」；产品 javadoc 指向一份不存在的证据，读起来和真的没区别。
-      # 2026-12-20 第一次扫：154 个引用点里 13 个是断的。还修不了的登记在
-      # scripts/guards/handoff-reference-debt.tsv（债：还了就红，引用没了也红，这张表只会变短）。
-      - name: Handoff references gate (backticked handoffs/ paths must exist)
-        run: python3 scripts/guards/check-handoff-references.py
+      - name: Handoff materials gate (handoffs/ and reports/ must not exist)
+        run: |
+          set -uo pipefail
+          bash scripts/tests/handoff-materials-gate.sh
+          python3 scripts/guards/check-handoff-materials.py
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -716,7 +758,7 @@ jobs:
           if-no-files-found: warn
 
       # L3 读数落盘：解析率与联结表曝光量这些数不再只活在「某次会话」里——产物落盘、sha256 当场打印。
-      # 口径见 `handoffs/reading-provenance-requirements.md`（R2）：文档引用的每个数都要能从产物里 grep 到。
+      # 口径（R2）：文档引用的每个数都要能从产物里 grep 到，取不到的写「未取到」。
       # 拼写注意：是 `reading-`（读数出处），不是 `readout-`。2026-12-20 之前这里指向一个从来不存在的名字。
       # 证伪形态是「扰动输入后数与 sha256 都变」，所以这一步真的跑两遍（全量语料 / 单件语料）：
       # 任一遍数不变或 sha 不变就判失败——那说明判据没读输入，产物只是个稳定常量。
@@ -983,6 +1025,72 @@ jobs:
         with:
           key: ${{ steps.gradle-cache.outputs.key }}
 
+  # 隐藏错误审计（`tools/audit/run.sh`）——与 `staticCheck`、`Uniform lint scan` 并列的第三道闸门，
+  # 但在 2026-12-20 之前**从没进过 CI**：AGENTS.md 把它写成「整合树闸门」，`.github/**` 里 0 命中。
+  #
+  # 为什么是独立 job、又**故意不设 required check**：
+  #   整合树上有 24 条待分诊的 HIGH（20 条 test-only），设成必需检查会把每一条 PR 堵死；
+  #   但「不设 required」不许变成「读不读随缘」，所以读数每次都写进 step summary、
+  #   报告与命中清单（`hidden-audit.md` / `.json` / `-high.tsv`）作为 artifact 上传。
+  #   等 triage 账清零（`tools/audit/triage.json` 里只剩 exemption/wired）再改成必需检查。
+  #
+  # 退出码语义（`tools/audit/run.sh`）：0 正常 / 1 反证失败 / 3 有文件没解析 / 4 命中指错行 / 6 新增 HIGH。
+  #   1、3、4 = **读数不可信**，本 job 红（这种红是我们要的：工具坏了或树解析不了）；
+  #   6   = 相对基线新增 HIGH，只在 summary 与 `::warning::` 里标出来，不让它堵 PR。
+  #
+  # 不 `needs: build`：它只读源码（stdlib Python，不调 gradle），没有理由等 10 分钟编译。
+  audit:
+    name: hidden-error audit (tools/audit/run.sh)
+    needs: [doc-only]
+    if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true')
+    runs-on: ubuntu-latest
+    steps:
+      # run.sh 用 `git rev-parse HEAD` 写明被测树；浅克隆会把它记成 unknown，报告就没法跨树对表。
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Hidden-error audit
+        env:
+          PYTHON: python3
+        run: |
+          set +e
+          bash tools/audit/run.sh . build/audit
+          rc=$?
+          set -e
+          echo "AUDIT_RC=$rc" >> "$GITHUB_ENV"
+          case "$rc" in
+            0) echo "::notice::隐藏错误审计：相对基线 0 条新增 HIGH" ;;
+            6) echo "::warning::隐藏错误审计：相对基线有新增 HIGH（读数与逐条去向见 step summary；本作业不是 required check）" ;;
+            1) echo "::error::隐藏错误审计自身不可信：反证失败（退出码 1），先修扫描器，不要采信这一发的报告" ;;
+            3) echo "::error::隐藏错误审计自身不可信：有文件没解析成功（退出码 3），结果不完整" ;;
+            4) echo "::error::隐藏错误审计自身不可信：命中指错了行（退出码 4），扫描器有缺陷" ;;
+            *) echo "::error::隐藏错误审计以未知退出码 $rc 退出" ;;
+          esac
+          if [ "$rc" = "1" ] || [ "$rc" = "3" ] || [ "$rc" = "4" ]; then
+            exit 1
+          fi
+          exit 0
+
+      # 读数落 summary。`if: always()` 不能省：审计那一步红了（读数不可信）时，
+      # 这一节反而是最需要的——它写的是「读数不可用，别看这一节的数」。
+      - name: Step summary (readouts)
+        if: always()
+        run: |
+          python3 tools/audit/ci_summary.py --json build/audit/hidden-audit.json --out /tmp/audit-summary.md
+          cat /tmp/audit-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      # 报告 + 命中清单：报告给人读，TSV 给脚本对表（每行带分诊去向）。
+      - name: Upload audit report and hit list
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hidden-audit-${{ github.sha }}
+          overwrite: true
+          path: build/audit/
+          retention-days: 14
+          if-no-files-found: warn
+
   # 手动触发：本机不能跑 gradle，契约重新冻结只能在 runner 上做，产物交回由人提交。
   #
   # 没有理由就不跑（2026-12-04）：`freezeContract` 缺理由时的结局是 `REFUSED/USAGE`，
@@ -992,6 +1100,9 @@ jobs:
   freeze:
     if: github.event_name == 'workflow_dispatch' && inputs.reason != '' && inputs.tests == '' && inputs.mixed_artifacts == '' && inputs.xver == '' && inputs.matrix == '' && inputs.gametest == ''
     runs-on: ubuntu-latest
+    # 45 分钟（2026-12-20 加，此前无超时 = 默认 360）。`freezeContract` 与 build 同为 gradle 工作量，
+    # 实测（最近 26 发）成功样本 1.2 分钟、全部样本 max 4.1 分钟；取 45 与 build 同档，宁宽不误杀。
+    timeout-minutes: 45
     steps:
       # 必须与 build job 一样取全历史：`freezeContract` 的写端要按段算出「谁改过什么」，
       # 那一步是 `git rev-list <条目提交>..HEAD`，浅克隆里 from 侧不存在，git 直接报
@@ -1810,7 +1921,6 @@ jobs:
             char-literal-guard.sh
             fqn-winners.sh
             handoff-materials-gate.sh
-            handoff-references-gate.sh
           )
           files=0
           failed=0
@@ -1996,7 +2106,11 @@ jobs:
     if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     needs: [build]
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    # 150 → 90（2026-12-20）。实测：三发成功样本 32.8 / 32.9 / **47.0** 分钟（run 50584012963 /
+    # 50581907853 / 50583953722），窗口内（含被取消的截断样本）p95 = 18.7 分钟。
+    # 取 90 = 1.9×观测最大值：这一档是最长的真作业（45 件一个 JVM 装配），压到 47 附近就会在
+    # 正常的一天里超时，而超时等于把 main 每次 push 的装载面读数整段丢掉——那比慢更贵。
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -2224,7 +2338,7 @@ jobs:
             echo '--- LOAD_SIDE lines:'; grep -E '^LOAD_SIDE' build/load-side.log 2>&1 | head -5
             exit 1
           fi
-          # 规则见 handoffs/acceptance-runbook.md §4.9：fabric-api 配套状态从计划面 ACCEPTANCE_BATCH 行取（两面同源）；取不到传空，报表写 UNKNOWN。
+          # 规则见 docs/acceptance-runbook.md §4.9：fabric-api 配套状态从计划面 ACCEPTANCE_BATCH 行取（两面同源）；取不到传空，报表写 UNKNOWN。
           # 值域是 yes|no|not-needed|unset，`not-needed` 带连字符——正则必须收 `[a-z-]`，
           # 否则 `[a-z]*` 只吃到 `not`，报表会把 not-needed 印成一个谁也没定义过的值。
           fabric_api=$(grep -ao 'fabric-api-staged=[a-z-]*' build/acceptance.log 2>/dev/null | tail -1 | cut -d= -f2)
@@ -2321,7 +2435,9 @@ jobs:
     if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     needs: [build]
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # 120 → 30（2026-12-20）。实测（最近 26 发）：成功样本 4.8 / 5.2 / 5.4 / 5.7 / 6.1 分钟，
+    # p95 = 6.1、max = 6.1。30 = 5×p95；这一档只判计划面（转换 + 预检、不装载），没有会突然变慢的段落。
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -2423,6 +2539,9 @@ jobs:
     # 打 tag 需要写权限；这是本仓唯一一处 contents: write，且只在这个作业、只在 tag=true 时用。
     permissions:
       contents: write
+    # 60 分钟**保持不变**（2026-12-20 复核）：最近 70 发里这个作业只拿到 3 份有时长的样本
+    # （0.2 / 0.2 / 0.3 分钟，全都在打包之前的步骤就结束了），**一份完整的打包样本都没有**，
+    # 无数据不砍。等有一发真跑到 `DIST_REPRO` 之后再按那一发的时长收。
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -2594,6 +2713,9 @@ jobs:
     needs: [build]
     if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
+    # 30 分钟（2026-12-20 加，此前无超时 = 默认 360）。实测四片各 1.6~2.9 分钟（run 50584012963 /
+    # 50583953722 / 50581907853），30 = 10×观测值：这一档是四片并行跑语料判读，卡住时不该占着 runner。
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -2666,6 +2788,8 @@ jobs:
     needs: [build, judge-shards]
     if: always() && needs.judge-shards.result == 'success'
     runs-on: ubuntu-latest
+    # 15 分钟（2026-12-20 加）。实测 0.2 分钟（只做聚合与逐件对照），15 = 75×，只防挂死。
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "note": [
+    "人工豁免登记：只给**自动判据看不见、又能写出消费者**的形态。",
+    "自动判据（enum-by-name / string-consumed / 弱引用降级 / 辅助断言 / notes.add 留痕）已经在扫描器里，不需要登记在这里。",
+    "硬规则：①key 必须精确（含通配符的条目一律被拒）；②category 必须在上面的 categories 里；",
+    "③reason 不少于 30 字并写清「为什么仓内没有调用点是对的」；④consumer 写谁消费；⑤evidence 指向能核的位置。",
+    "缺任何一样就不生效（fail-closed），并列进报告「被拒的豁免」；键对不上任何 HIGH 记 stale，必须删掉或改键。",
+    "撤销豁免 = 删掉这一条，命中会立刻回到 HIGH 桶。"
+  ],
+  "categories": {
+    "shim-upstream-reader": "上游包名垫片里的成员：它的读者是上游自己的实现（我们按既定边界不实现那一半），仓内没有调用点是设计要求，不是漏接线。",
+    "reflective-name": "按名装载/反射消费：消费点在图里不存在（拼出来的方法名、注解处理器运行期装载），自动判据认不出来时在此登记，必须写清装载路径。"
+  },
+  "entries": [
+    {
+      "key": "S1|write-only-field|src/main/java/org/apache/tools/ant/taskdefs/Copy.java|Copy#verbosity",
+      "category": "shim-upstream-reader",
+      "consumer": "上游 ant 1.10.15 的 Copy#execute()/log()（本类 javadoc 的「没实现：execute()」一节）",
+      "reason": "verbosity 是上游 protected 字段，上游自己在 execute() 里按它决定日志级别；我们的垫片按既定边界不实现 execute()（抛 UnsupportedOperationException），所以字段只落给 setVerbose/setQuiet 写，仓内没有读者是正确的。写读者等于替上游实现一半行为。",
+      "evidence": "src/main/java/org/apache/tools/ant/taskdefs/Copy.java:60-70（javadoc 对齐表与「没实现」声明）、:155/:163（setVerbose/setQuiet 写入 verbosity）"
+    }
+  ]
+}
