@@ -81,6 +81,20 @@ public class CallbackInfo implements Cancellable {
         cancelled = true;
     }
 
+    /**
+     * 上游 {@code public static String getCallInfoClassName(Type)}：注入点要往字节里写哪个回调类的
+     * 构造器描述符，就看这一条——返回 {@code void} 的用 {@code CallbackInfo}，其余用
+     * {@code CallbackInfoReturnable}。
+     *
+     * <p>上游实现就是这两个类的 {@code getName()} 二选一；这里逐字对齐，不自己拼内部名
+     * （拼错会写成 {@code NoClassDefFoundError}，而栈上看不出是我们拼的）。
+     */
+    public static String getCallInfoClassName(org.objectweb.asm.Type returnType) {
+        return org.objectweb.asm.Type.VOID_TYPE.equals(returnType)
+                ? CallbackInfo.class.getName()
+                : CallbackInfoReturnable.class.getName();
+    }
+
     /** 与上游同格式：{@code CallbackInfo[TYPE=…,NAME=…,CANCELLABLE=…]}。 */
     @Override
     public String toString() {
