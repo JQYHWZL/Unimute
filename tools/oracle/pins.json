@@ -1,0 +1,85 @@
+{
+  "_why": "上游对照在 CI 上要跑的东西，每一项都钉死来源与哈希。改这里的任何一个字节都要连带改 actions/cache 的 key（工作流里有一条断言盯着它），否则缓存里躺着的是另一套环境而报表看不出来。",
+  "oracleVersion": "unimute-oracle/2-ci",
+  "minecraft": {
+    "version": "1.20.1",
+    "versionJsonSha1": "7d22ec1fc932b4fcd0606ad7d076e47c31bb98c9",
+    "clientJarSha1": "0c3ec587af28e5a785c0b4a7b8a30f9a8f78f838",
+    "clientJarBytes": 23028853,
+    "clientJarSha256": "56b71336d2b4fdffd197f56595b0da93e32a946f78f382a299b8f4b92758bb0f",
+    "assetIndexId": "5",
+    "assetObjectExclude": ["minecraft/sounds/"]
+  },
+  "fabric": {
+    "loaderName": "fabric",
+    "loaderVersion": "0.15.11",
+    "libraries": [
+      {
+        "name": "fabric-loader-0.15.11.jar",
+        "url": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.15.11/fabric-loader-0.15.11.jar",
+        "sha256": "f58fca271b5b48dd4f8faad792b09002439e8444d50af670b8493de3b2d85f08",
+        "bytes": 1327691
+      },
+      {
+        "name": "sponge-mixin-0.13.3+mixin.0.8.5.jar",
+        "url": "https://maven.fabricmc.net/net/fabricmc/sponge-mixin/0.13.3+mixin.0.8.5/sponge-mixin-0.13.3+mixin.0.8.5.jar",
+        "sha256": "6cb35f932d7455afb5b5ec21c081590b109a723e7a9cef7efe070522da7e4607",
+        "bytes": 1458875
+      },
+      {
+        "name": "intermediary-1.20.1.jar",
+        "url": "https://maven.fabricmc.net/net/fabricmc/intermediary/1.20.1/intermediary-1.20.1.jar",
+        "sha256": "caa3fd87dd353fc826a109a2d16f886d6519b47422e3a77cfa0ba8be5829a21e",
+        "bytes": 573365
+      },
+      {
+        "name": "access-widener-2.1.0.jar",
+        "url": "https://maven.fabricmc.net/net/fabricmc/access-widener/2.1.0/access-widener-2.1.0.jar",
+        "sha256": "8175b480d8b527618e65cd1826e42eee208b509f8b16b31230f0654268bb9422",
+        "bytes": 30866
+      },
+      {
+        "name": "fabric-loader-sat4j-2.3.5.4.jar",
+        "url": "https://maven.fabricmc.net/net/fabricmc/fabric-loader-sat4j/2.3.5.4/fabric-loader-sat4j-2.3.5.4.jar",
+        "sha256": "b1504d6b190119698d4369c017a0638afb33fe71acf276686d8d587c41da87ac",
+        "bytes": 298715
+      },
+      {
+        "name": "tiny-mappings-parser-0.3.0+build.17.jar",
+        "url": "https://maven.fabricmc.net/net/fabricmc/tiny-mappings-parser/0.3.0+build.17/tiny-mappings-parser-0.3.0+build.17.jar",
+        "sha256": "ab91038c4b1bff9b0999eb6959e012cd0e0bf116401ebab37001ec325d877ba6",
+        "bytes": 82671
+      },
+      {
+        "name": "asm-9.6.jar",
+        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm/9.6/asm-9.6.jar",
+        "sha256": "3c6fac2424db3d4a853b669f4e3d1d9c3c552235e19a319673f887083c2303a1",
+        "bytes": 123598
+      },
+      {
+        "name": "asm-analysis-9.6.jar",
+        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-analysis/9.6/asm-analysis-9.6.jar",
+        "sha256": "d92832d7c37edc07c60e2559ac6118b31d642e337a6671edcb7ba9fae68edbbb",
+        "bytes": 34041
+      },
+      {
+        "name": "asm-commons-9.6.jar",
+        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-commons/9.6/asm-commons-9.6.jar",
+        "sha256": "7aefd0d5c0901701c69f7513feda765fb6be33af2ce7aa17c5781fc87657c511",
+        "bytes": 72194
+      },
+      {
+        "name": "asm-tree-9.6.jar",
+        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.6/asm-tree-9.6.jar",
+        "sha256": "c43ecf17b539c777e15da7b5b86553b377e2d39a683de6285567d5283888e7ef",
+        "bytes": 51935
+      },
+      {
+        "name": "asm-util-9.6.jar",
+        "url": "https://repo1.maven.org/maven2/org/ow2/asm/asm-util/9.6/asm-util-9.6.jar",
+        "sha256": "c635a7402f4aa9bf66b2f4230cea62025a0fe1cd63e8729adefc9b1994fac4c3",
+        "bytes": 91131
+      }
+    ]
+  }
+}
