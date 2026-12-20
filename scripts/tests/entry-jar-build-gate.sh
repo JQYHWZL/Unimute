@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 构建成功闸的判据（全程只碰临时目录，不构建、不打包、不启动游戏）。
 #
 # 事故背景见 scripts/build-gate.sh 的头注释：gradle 失败之后 entry-jar.sh 照样重打了 dist/ 里的 jar，
@@ -39,9 +40,9 @@ make_repo "$R1" "$(( $(date +%s) - 60 ))"
 OUT=$(bash "$GATE" "$R1" 2>&1); CODE=$?
 if [ "$CODE" -eq 0 ]; then
     fail "no-marker：没有标记却通过了（闸门没生效）"
-elif ! printf '%s' "$OUT" | grep -q 'BUILD_NOT_VERIFIED'; then
+elif ! grep -q 'BUILD_NOT_VERIFIED' <<< "$OUT"; then
     fail "no-marker：没有带码拒绝（BUILD_NOT_VERIFIED）—— $(printf '%s' "$OUT" | head -1)"
-elif ! printf '%s' "$OUT" | grep -q '不可信'; then
+elif ! grep -q '不可信' <<< "$OUT"; then
     fail "no-marker：拒绝行没说清为什么（dist/ 里的东西不可信）"
 else
     pass "no-marker：退出码 $CODE，带码 BUILD_NOT_VERIFIED 并说明理由"
@@ -54,9 +55,9 @@ printf 'finished=%s\ntasks=jar\n' "$FAR_PAST" > "$R2/build/.unimute-build-ok"
 OUT=$(bash "$GATE" "$R2" 2>&1); CODE=$?
 if [ "$CODE" -eq 0 ]; then
     fail "stale：标记比 .class 旧却通过了 —— 半编译字节会被封进发行件"
-elif ! printf '%s' "$OUT" | grep -q 'BUILD_STALE'; then
+elif ! grep -q 'BUILD_STALE' <<< "$OUT"; then
     fail "stale：没有带码拒绝（BUILD_STALE）—— $(printf '%s' "$OUT" | head -1)"
-elif ! printf '%s' "$OUT" | grep -q "finished=$FAR_PAST"; then
+elif ! grep -q "finished=$FAR_PAST" <<< "$OUT"; then
     fail "stale：没把标记的时间戳打出来（读的人要能直接对时间）"
 else
     pass "stale：退出码 $CODE，带码 BUILD_STALE，两个时间戳原样打出"
@@ -69,7 +70,7 @@ printf 'finished=%s\ntasks=jar\n' "$FAR_FUTURE" > "$R3/build/.unimute-build-ok"
 OUT=$(bash "$GATE" "$R3" 2>&1); CODE=$?
 if [ "$CODE" -ne 0 ]; then
     fail "fresh：正常标记被拒了 —— $(printf '%s' "$OUT" | head -1)"
-elif ! printf '%s' "$OUT" | grep -q "ENTRY_JAR_BUILD verdict=ok .*finished=$FAR_FUTURE .*classes_newest="; then
+elif ! grep -q "ENTRY_JAR_BUILD verdict=ok .*finished=$FAR_FUTURE .*classes_newest=" <<< "$OUT"; then
     fail "fresh：通过时没有自证行（verdict=ok 与两个时间戳）—— $(printf '%s' "$OUT" | head -1)"
 else
     pass "fresh：退出码 0，并打出 verdict=ok 与两个时间戳"
@@ -82,7 +83,7 @@ printf 'tasks=jar\n' > "$R4/build/.unimute-build-ok"
 OUT=$(bash "$GATE" "$R4" 2>&1); CODE=$?
 if [ "$CODE" -eq 0 ]; then
     fail "malformed：标记里没有 finished= 却通过了"
-elif ! printf '%s' "$OUT" | grep -q 'BUILD_MARKER_INVALID'; then
+elif ! grep -q 'BUILD_MARKER_INVALID' <<< "$OUT"; then
     fail "malformed：没有带码拒绝（BUILD_MARKER_INVALID）—— $(printf '%s' "$OUT" | head -1)"
 else
     pass "malformed：退出码 $CODE，带码 BUILD_MARKER_INVALID"

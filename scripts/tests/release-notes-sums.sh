@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # `scripts/verify-notes-sha.sh`（说明里的 sha 必须能在 SHA256SUMS 里 grep 到）与
 # `scripts/dist-release.sh` 的「SHA256SUMS 在同一次打包里写出」两条判据的夹具。
 #
@@ -37,7 +38,7 @@ printf '{ "version": "0.0.0-fixture" }\n' >"$rel/build-manifest.json"
 
 out=$(bash "$CHECKSUMS" --dir "$rel" 2>&1)
 rc=$?
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q 'CHECKSUMS wrote='; then
+if [ "$rc" -eq 0 ] && grep -q 'CHECKSUMS wrote=' <<< "$out"; then
     pass "A checksums 生成 SHA256SUMS"
 else
     fail "A checksums 生成失败 rc=$rc 原文=$out"
@@ -70,7 +71,7 @@ notes="$rel/RELEASE-NOTES-0.0.0-fixture.md"
 # —— B 两侧一致 → 绿（--sums 不给，走「同目录 SHA256SUMS」这个默认）——
 out=$(bash "$VERIFY" --root "$rel" --notes "$notes" --sums "$rel/SHA256SUMS" 2>&1)
 rc=$?
-ok_line=$(printf '%s\n' "$out" | grep -m1 'NOTES_SHA ok notes=2 ')
+ok_line=$(grep -m1 'NOTES_SHA ok notes=2 ' <<< "$out")
 if [ "$rc" -eq 0 ] && [ -n "$ok_line" ]; then
     pass "B 发布文档里的两个 sha 都命中：$ok_line（同目录 default 由 N1 覆盖）"
 else
@@ -90,14 +91,14 @@ else
 fi
 out=$(bash "$VERIFY" --root "$rel" --notes "$bad" --sums "$rel/SHA256SUMS" 2>&1)
 rc=$?
-miss_line=$(printf '%s\n' "$out" | grep -m1 "NOTES_SHA_MISSING hash=$mutated ")
-fail_line=$(printf '%s\n' "$out" | grep -m1 'NOTES_SHA_FAILED kind=sha-not-in-sums')
+miss_line=$(grep -m1 "NOTES_SHA_MISSING hash=$mutated " <<< "$out")
+fail_line=$(grep -m1 'NOTES_SHA_FAILED kind=sha-not-in-sums' <<< "$out")
 if [ "$rc" -eq 3 ] && [ -n "$miss_line" ]; then
     pass "C 说明改一个字符 → 红：$miss_line | $fail_line"
 else
     fail "C 期望 rc=3 且打印 NOTES_SHA_MISSING hash=$mutated，实际 rc=$rc 原文=$out"
 fi
-if printf '%s' "$out" | grep -q "NOTES_SHA hash=$libs_sha status=ok"; then
+if grep -q "NOTES_SHA hash=$libs_sha status=ok" <<< "$out"; then
     pass "C 只有改坏的那个串红，另一个串仍然 ok"
 else
     fail "C 另一个串（libs）不该跟着红，实际原文=$out"
@@ -123,14 +124,14 @@ else
 fi
 out=$(bash "$VERIFY" --root "$rel" --notes "$notes" --sums "$cpy/SHA256SUMS" 2>&1)
 rc=$?
-miss_line=$(printf '%s\n' "$out" | grep -m1 "NOTES_SHA_MISSING hash=$jar_sha ")
-fail_line=$(printf '%s\n' "$out" | grep -m1 'NOTES_SHA_FAILED kind=sha-not-in-sums')
+miss_line=$(grep -m1 "NOTES_SHA_MISSING hash=$jar_sha " <<< "$out")
+fail_line=$(grep -m1 'NOTES_SHA_FAILED kind=sha-not-in-sums' <<< "$out")
 if [ "$rc" -eq 3 ] && [ -n "$miss_line" ]; then
     pass "D 删掉 jar 那一行、说明不改 → 红：$miss_line | $fail_line"
 else
     fail "D 期望 rc=3 且打印 NOTES_SHA_MISSING hash=$jar_sha，实际 rc=$rc 原文=$out"
 fi
-if printf '%s' "$out" | grep -q "NOTES_SHA hash=$libs_sha status=ok"; then
+if grep -q "NOTES_SHA hash=$libs_sha status=ok" <<< "$out"; then
     pass "D 只有被删掉的那一行红，剩下的串仍然 ok"
 else
     fail "D 另一个串（libs）不该跟着红，实际原文=$out"
@@ -141,7 +142,7 @@ nohash="$WORK/notes-no-hash.md"
 printf '# 说明\n\n这一版没有写任何 sha。\n' >"$nohash"
 out=$(bash "$VERIFY" --root "$rel" --notes "$nohash" --sums "$rel/SHA256SUMS" 2>&1)
 rc=$?
-if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q 'kind=no-hash-in-notes'; then
+if [ "$rc" -eq 3 ] && grep -q 'kind=no-hash-in-notes' <<< "$out"; then
     pass "E 说明里没有 64 位串 → 红"
 else
     fail "E 期望 rc=3 且 kind=no-hash-in-notes，实际 rc=$rc 原文=$out"
@@ -150,7 +151,7 @@ fi
 # —— F SHA256SUMS 不存在 → 红（不许把「没取到」当「没问题」）——
 out=$(bash "$VERIFY" --root "$rel" --notes "$notes" --sums "$WORK/nonexistent/SHA256SUMS" 2>&1)
 rc=$?
-if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q 'kind=sums-missing'; then
+if [ "$rc" -eq 3 ] && grep -q 'kind=sums-missing' <<< "$out"; then
     pass "F SHA256SUMS 不存在 → 红"
 else
     fail "F 期望 rc=3 且 kind=sums-missing，实际 rc=$rc 原文=$out"
@@ -186,12 +187,12 @@ if [ "$rc" -eq 0 ]; then
 else
     fail "N1 期望 rc=0（入册文档与 handoffs 都不该被扫），实际 rc=$rc 原文=$out"
 fi
-if printf '%s' "$out" | grep -q 'NOTES_SHA scope=build/release/RELEASE-NOTES-\*.md files=1'; then
+if grep -q 'NOTES_SHA scope=build/release/RELEASE-NOTES-\*.md files=1' <<< "$out"; then
     pass "N1 输出里打出了 scope= 且只扫到 1 份（本发生成的那份）"
 else
     fail "N1 scope 行不对（应为 build/release/RELEASE-NOTES-*.md files=1），实际原文=$out"
 fi
-if printf '%s' "$out" | grep -q "$fake"; then
+if grep -q "$fake" <<< "$out"; then
     fail "N1 入册文档/handoffs 里那个假串被算进判据了：$out"
 else
     pass "N1 那个假串没有出现在输出里"
@@ -209,7 +210,7 @@ mkdir -p "$n2/build/release"
 cp "$rel/SHA256SUMS" "$n2/build/release/SHA256SUMS"
 out=$(bash "$VERIFY" --root "$n2" 2>&1)
 rc=$?
-if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q "NOTES_SHA_MISSING hash=$fake"; then
+if [ "$rc" -eq 3 ] && grep -q "NOTES_SHA_MISSING hash=$fake" <<< "$out"; then
     pass "N2 本发生成的那份说明里的假串 → 红"
 else
     fail "N2 期望 rc=3 且打印那个假串，实际 rc=$rc 原文=$out"
@@ -228,12 +229,12 @@ mkdir -p "$n3/build/release"
 cp "$rel/SHA256SUMS" "$n3/build/release/SHA256SUMS"
 out=$( cd "$n3" && bash "$VERIFY" --root "$n3" --notes build/release/RELEASE-NOTES-0.0.0-fixture.md 2>&1 )
 rc=$?
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q 'files=1'; then
+if [ "$rc" -eq 0 ] && grep -q 'files=1' <<< "$out"; then
     pass "N3 glob 与 --notes 指向同一份 → 只算 1 份"
 else
     fail "N3 期望 rc=0 且 files=1，实际 rc=$rc 原文=$out"
 fi
-if printf '%s' "$out" | grep -q 'NOTES_SHA ok notes=1 '; then
+if grep -q 'NOTES_SHA ok notes=1 ' <<< "$out"; then
     pass "N3 串也只数一遍（notes=1）"
 else
     fail "N3 串被数了多遍：$out"
@@ -271,8 +272,8 @@ case_g() {
         fail "G dist-release 跑挂 rc=$rc 原文=$(printf '%s' "$out" | tail -n 3)"
         return 0
     fi
-    sums_line=$(printf '%s\n' "$out" | grep -m1 'DIST_SHA256SUMS ')
-    if [ -n "$sums_line" ] && printf '%s' "$sums_line" | grep -q 'files=3 '; then
+    sums_line=$(grep -m1 'DIST_SHA256SUMS ' <<< "$out")
+    if [ -n "$sums_line" ] && grep -q 'files=3 ' <<< "$sums_line"; then
         pass "G 打完包就写出校验和：$sums_line"
     else
         fail "G 期望 DIST_SHA256SUMS … files=3，实际=${sums_line:-<无该行>}"

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 版本号的**唯一来源**：`build.gradle` 的 `version = '…'` 那一行。
 #
 # 为什么要有这只脚本：发布件名（`unimute-libs-<version>.zip`）、`build-manifest.json` 的 `version`、
@@ -50,12 +51,12 @@ self_test() {
   printf "version = '1.2.3'\nversion = '1.2.4'\n" > "$tmp/two.gradle"
   out=$(VERSION_FILE="$tmp/two.gradle" bash "$0" 2>&1); rc=$?
   [ "$rc" = "3" ] || fail self-test "多 source 必须 rc=3，实际 rc=$rc"
-  printf '%s' "$out" | grep -q 'kind=version-multisource' || fail self-test "多 source 的报错行不是 kind=version-multisource：$out"
+  grep -q 'kind=version-multisource' <<< "$out"|| fail self-test "多 source 的报错行不是 kind=version-multisource：$out"
   # 3) 反例：零条 → 必须 missing
   printf "plugins { id 'java' }\n" > "$tmp/none.gradle"
   out=$(VERSION_FILE="$tmp/none.gradle" bash "$0" 2>&1); rc=$?
   [ "$rc" = "3" ] || fail self-test "零 source 必须 rc=3，实际 rc=$rc"
-  printf '%s' "$out" | grep -q 'kind=version-missing' || fail self-test "零 source 的报错行不是 kind=version-missing：$out"
+  grep -q 'kind=version-missing' <<< "$out"|| fail self-test "零 source 的报错行不是 kind=version-missing：$out"
   rm -rf "$tmp"
   echo "VERSION_SELFTEST ok cases=3 (single=1.2.3 multisource=red missing=red)"
 }

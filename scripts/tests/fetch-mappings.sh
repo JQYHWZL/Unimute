@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # fetch-mappings.sh 的离线用例：判「缓存的表算不算数」和「坏表拒得对不对」。
 #
 # 真实下载路径由 CI 上的 sandbox job 覆盖（真去 maven.fabricmc.net 取一次并核对 sha1），
@@ -33,7 +34,7 @@ fail() { echo "FAIL  $1"; FAILED=$((FAILED + 1)); }
 printf 'tiny\t2\t0\tofficial\tintermediary\nc\ta\tnet/minecraft/class_1\n' > "$TABLE"
 OUT=$(bash "$SCRIPT" --meta "$META_ARG" --version 1.20.1 2>&1)
 RC=$?
-if [ "$RC" -eq 0 ] && printf '%s' "$OUT" | grep -q 'MAPPINGS ok .*cached=true'; then
+if [ "$RC" -eq 0 ] && grep -q 'MAPPINGS ok .*cached=true' <<< "$OUT"; then
     pass "合法缓存直接复用（cached=true，不打网络）"
 else
     fail "合法缓存没有被复用（rc=$RC）：$(printf '%s' "$OUT" | tail -2)"
@@ -43,7 +44,7 @@ fi
 printf 'this is not a tiny table\n' > "$TABLE"
 OUT=$(bash "$SCRIPT" --meta "$META_ARG" --version 1.20.1 2>&1)
 RC=$?
-if [ "$RC" -eq 3 ] && printf '%s' "$OUT" | grep -q 'MAPPINGS_FAILED kind=cached'; then
+if [ "$RC" -eq 3 ] && grep -q 'MAPPINGS_FAILED kind=cached' <<< "$OUT"; then
     pass "坏缓存带码拒绝（kind=cached）"
 else
     fail "坏缓存没有被拒（rc=$RC）：$(printf '%s' "$OUT" | tail -2)"

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # Acceptance runner: one artifact, or one of the five release groups.
 #
 # This is a THIN driver. It does not judge anything itself: the judging entry is
@@ -147,7 +148,7 @@ needs_fabric_api() { # 只看 fabric.mod.json 的 depends 段，不看 breaks/pr
         depends=$(unzip -p "$jar" 'fabric.mod.json' 2>/dev/null | tr -d '
 '             | sed -n 's/.*"depends"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*/\1/p')
         [ -n "$depends" ] || continue
-        printf '%s' "$depends" | grep -q '"fabric-api"' && return 0
+        grep -q '"fabric-api"' <<< "$depends"&& return 0
     done
     return 1
 }

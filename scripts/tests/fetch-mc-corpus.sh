@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # fetch-mc-corpus.sh 的离线用例：manifest → 件 → ledger，全程走 `file://`，不碰网络。
 #
 # 要钉的六件事：
@@ -104,15 +105,15 @@ make_fixture good
 INTO="$NATIVE/libs"
 OUT=$(run good libs)
 RC=$?
-if [ "$RC" -eq 0 ] && printf '%s' "$OUT" | grep -q 'MC_CORPUS ok '; then
+if [ "$RC" -eq 0 ] && grep -q 'MC_CORPUS ok ' <<< "$OUT"; then
     pass "首次落地成功：$(printf '%s' "$OUT" | tail -1)"
 else
     fail "首次落地失败（rc=$RC）：$(printf '%s' "$OUT" | tail -3)"
 fi
-if [ "$(printf '%s' "$OUT" | grep -c 'MC_CORPUS_ARTIFACT .*state=downloaded')" -eq 3 ]; then
+if [ "$(grep -c 'MC_CORPUS_ARTIFACT .*state=downloaded' <<< "$OUT")" -eq 3 ]; then
     pass "三件都记为 state=downloaded，且每行带 sha512 与 sha256 的期望值与实算值"
 else
-    fail "downloaded 计数不是 3：$(printf '%s' "$OUT" | grep -c 'MC_CORPUS_ARTIFACT')"
+    fail "downloaded 计数不是 3：$(grep -c 'MC_CORPUS_ARTIFACT' <<< "$OUT")"
 fi
 for rel in "create/create-1.20.1-6.0.8.jar" \
            "render/sodium-fabric-0.5.13+mc1.20.1.jar" \
@@ -153,19 +154,19 @@ fi
 
 # 2) 再跑一次：必须是 cached。
 OUT2=$(run good libs)
-if [ "$(printf '%s' "$OUT2" | grep -c 'MC_CORPUS_ARTIFACT .*state=cached')" -eq 3 ]; then
+if [ "$(grep -c 'MC_CORPUS_ARTIFACT .*state=cached' <<< "$OUT2")" -eq 3 ]; then
     pass "缓存命中：三件都记为 state=cached"
 else
-    fail "缓存没命中：$(printf '%s' "$OUT2" | grep -c 'state=cached') 件"
+    fail "缓存没命中：$(grep -c 'state=cached' <<< "$OUT2") 件"
 fi
 
 # 3) 两条哈希各自单独挡坏件。
 make_fixture bad512 sha512
 OUT3=$(run bad512 libs-bad512)
 RC3=$?
-if [ "$RC3" -eq 3 ] && printf '%s' "$OUT3" | grep -q 'kind=sha512' \
-        && printf '%s' "$OUT3" | grep -q 'expected=0\{128\} ' \
-        && printf '%s' "$OUT3" | grep -q 'actual=[0-9a-f]\{128\} '; then
+if [ "$RC3" -eq 3 ] && grep -q 'kind=sha512' <<< "$OUT3"\
+        && grep -q 'expected=0\{128\} ' <<< "$OUT3"\
+        && grep -q 'actual=[0-9a-f]\{128\} ' <<< "$OUT3"; then
     pass "sha512 不一致被拒，两个值都在"
 else
     fail "sha512 不一致没被拒（rc=$RC3）：$(printf '%s' "$OUT3" | tail -1)"
@@ -174,8 +175,8 @@ fi
 make_fixture bad256 sha256
 OUT4=$(run bad256 libs-bad256)
 RC4=$?
-if [ "$RC4" -eq 3 ] && printf '%s' "$OUT4" | grep -q 'kind=sha256' \
-        && printf '%s' "$OUT4" | grep -q 'expected=0\{64\} '; then
+if [ "$RC4" -eq 3 ] && grep -q 'kind=sha256' <<< "$OUT4"\
+        && grep -q 'expected=0\{64\} ' <<< "$OUT4"; then
     pass "sha256 不一致被拒（sha512 对得上也挡下来），两个值都在"
 else
     fail "sha256 不一致没被拒（rc=$RC4）：$(printf '%s' "$OUT4" | tail -1)"
@@ -184,7 +185,7 @@ fi
 make_fixture badbytes bytes
 OUT5=$(run badbytes libs-badbytes)
 RC5=$?
-if [ "$RC5" -eq 3 ] && printf '%s' "$OUT5" | grep -q 'kind=bytes'; then
+if [ "$RC5" -eq 3 ] && grep -q 'kind=bytes' <<< "$OUT5"; then
     pass "字节数不一致被拒（rc=3）"
 else
     fail "字节数不一致没被拒（rc=$RC5）：$(printf '%s' "$OUT5" | tail -1)"
@@ -194,8 +195,8 @@ fi
 cp "$INTO/create/create-1.20.1-6.0.8.jar" "$INTO/create/extra.jar"
 OUT6=$(run good libs)
 RC6=$?
-if [ "$RC6" -eq 3 ] && printf '%s' "$OUT6" | grep -q 'kind=count' \
-        && printf '%s' "$OUT6" | grep -q 'create/extra.jar'; then
+if [ "$RC6" -eq 3 ] && grep -q 'kind=count' <<< "$OUT6"\
+        && grep -q 'create/extra.jar' <<< "$OUT6"; then
     pass "目录多一件时点名多的是哪一件（rc=3）"
 else
     fail "目录多一件没有被拒（rc=$RC6）：$(printf '%s' "$OUT6" | tail -1)"
@@ -208,9 +209,9 @@ rm -f "$INTO/create/extra.jar"
 make_fixture dup dup
 OUT8=$(run dup libs-dup)
 RC8=$?
-if [ "$RC8" -eq 3 ] && printf '%s' "$OUT8" | grep -q 'kind=duplicate' \
-        && printf '%s' "$OUT8" | grep -q 'group=create filename=create-1.20.1-6.0.8.jar' \
-        && printf '%s' "$OUT8" | grep -q '第 2 行与第 5 行'; then
+if [ "$RC8" -eq 3 ] && grep -q 'kind=duplicate' <<< "$OUT8"\
+        && grep -q 'group=create filename=create-1.20.1-6.0.8.jar' <<< "$OUT8"\
+        && grep -q '第 2 行与第 5 行' <<< "$OUT8"; then
     pass "同名同组两行在解析阶段被拒，点名 group/filename 与两行的行号（rc=3）"
 else
     fail "同名同组没有被拒（rc=$RC8）：$(printf '%s' "$OUT8" | tail -1)"
@@ -224,7 +225,7 @@ fi
 make_fixture crossgroup crossgroup
 OUT9=$(run crossgroup libs-crossgroup)
 RC9=$?
-if [ "$RC9" -eq 0 ] && printf '%s' "$OUT9" | grep -q 'MC_CORPUS ok count=4' \
+if [ "$RC9" -eq 0 ] && grep -q 'MC_CORPUS ok count=4' <<< "$OUT9"\
         && [ -f "$NATIVE/libs-crossgroup/create/create-1.20.1-6.0.8.jar" ] \
         && [ -f "$NATIVE/libs-crossgroup/extra/create-1.20.1-6.0.8.jar" ]; then
     pass "同名不同组是合法形态，照常落地（count=4）"
@@ -240,7 +241,7 @@ mkdir -p "$NATIVE/fakeroot/scripts"
 cp "$NATIVE/good/manifest.tsv" "$NATIVE/fakeroot/scripts/corpus-1201.tsv"
 OUT5b=$(UNIMUTE_REPO_ROOT="$NATIVE/fakeroot" bash "$SCRIPT" --into "$NATIVE/libs-default" 2>&1)
 RC5b=$?
-if [ "$RC5b" -eq 0 ] && printf '%s' "$OUT5b" | grep -q 'MC_CORPUS ok count=3'         && [ -f "$NATIVE/libs-default/create/create-1.20.1-6.0.8.jar" ]; then
+if [ "$RC5b" -eq 0 ] && grep -q 'MC_CORPUS ok count=3' <<< "$OUT5b"&& [ -f "$NATIVE/libs-default/create/create-1.20.1-6.0.8.jar" ]; then
     pass "不给 --manifest 时从 \$UNIMUTE_REPO_ROOT 的 scripts/corpus-1201.tsv 读默认清单"
 else
     fail "默认清单没读对（rc=$RC5b）：$(printf '%s' "$OUT5b" | tail -1)"
@@ -248,7 +249,7 @@ fi
 
 # 6) 指纹只算 manifest 内容。
 FP=$(bash "$SCRIPT" --manifest "$NATIVE/good/manifest.tsv" --fingerprint-only 2>&1)
-if printf '%s' "$FP" | grep -q '^[0-9a-f]\{40\}$'; then
+if grep -q '^[0-9a-f]\{40\}$' <<< "$FP"; then
     pass "指纹是 manifest 内容的 sha1：$FP"
 else
     fail "没有打出 40 位 hex 指纹：$FP"
