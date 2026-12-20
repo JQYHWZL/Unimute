@@ -1873,12 +1873,14 @@ public final class LoaderMain {
             InjectionWiring.Applied.Refusal refused = injection.refusal().get();
             // 归因按码取，不一律 LOADER_DEFECT：注入落点冲突是两件模组撞车（MOD_CONFLICT），
             // 「问不了玩家」是环境不满足（LOADER_DEFECT 那一档里的环境类），两者对玩家说的话不同。
-            String kind = dev.unimute.failure.LedgerCodes.INJECT_LANDING_CONFLICT.equals(refused.code())
+            // 跨模组改写冲突（两个模组改另一个模组的同一处）与落点冲突同属「两件制品撞车」，
+            // 归因与条款都按冲突那一档取；其余注入期拒绝仍是加载器缺陷。
+            boolean modConflict = dev.unimute.failure.LedgerCodes.INJECT_LANDING_CONFLICT.equals(refused.code())
+                    || dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION.equals(refused.code());
+            String kind = modConflict
                     ? dev.unimute.failure.FailureKind.MOD_CONFLICT.name()
                     : dev.unimute.failure.FailureKind.LOADER_DEFECT.name();
-            String clause = dev.unimute.failure.LedgerCodes.INJECT_LANDING_CONFLICT.equals(refused.code())
-                    ? "CLS-001"
-                    : "CLS-005";
+            String clause = modConflict ? "CLS-001" : "CLS-005";
             out.println("REFUSED");
             out.println("refusal " + kind + "/" + refused.code()
                     + " clause=" + clause + " subject=injection detail="
@@ -1896,6 +1898,11 @@ public final class LoaderMain {
         // 缺席与内置站点各占一节，排在模组行之后：两者都不占制品的判决账。
         // 为什么分节而不并进模组行：那个行形被冻结用例钉着（每行 `injection `、含 REFUSED 的行数 == refused()）。
         for (String line : injection.absentLines()) {
+            out.println(line);
+        }
+        // 跨模组改写那一栏（自证行 + R4 的人话通知）自成一节：它不是判决台账，混进 `injection ` 明细行
+        // 会把「每行以 `injection ` 开头」与「含 REFUSED 的行数 == refused()」两条冻结判据一起打破。
+        for (String line : injection.crossModLines()) {
             out.println(line);
         }
         for (String line : injection.builtinSites()) {
