@@ -76,6 +76,9 @@ final class InterfaceInjection {
     private static final Set<String> SUPER_GAPS = ConcurrentHashMap.newKeySet();
     /** 表里点名却取不到字节的类：一条一行，与「补了但没生效」分开。 */
     private static final Set<String> MISSING_TARGETS = ConcurrentHashMap.newKeySet();
+
+    /** 表里有、但我们没实现那个垫片的接口（一行一条事实，只报一次）。 */
+    private static final Set<String> ABSENT_INTERFACES = ConcurrentHashMap.newKeySet();
     /** 第几次加载：每次 {@link #install} 换代一次，自证行里印出来，免得两次加载的计数混成一份账。 */
     private static final AtomicInteger LOAD = new AtomicInteger();
 
@@ -246,6 +249,7 @@ final class InterfaceInjection {
         APPLIED.clear();
         SUPER_GAPS.clear();
         MISSING_TARGETS.clear();
+        ABSENT_INTERFACES.clear();
     }
 
     /** 读 TSV：{@code 原版名<TAB>intermediary 名<TAB>加上的接口,…<TAB>换掉的超类<TAB>说明}。 */
@@ -293,6 +297,22 @@ final class InterfaceInjection {
      * @return 补完的字节；表里没有这个类、或接口本来就在，返回原字节
      */
     static byte[] apply(String internalName, byte[] original, java.util.function.Predicate<String> resolvable) {
+        return apply(internalName, original, resolvable, unused -> true);
+    }
+
+    /**
+     * 同上，另回答「这个接口本身在我们的视图里取不取得到」。
+     *
+     * <p>为什么必须问：表里那一行要点名一个接口，而**垫片可能根本没实现**（实测 `IForgePlayer`：
+     * 表里有这行、`net/minecraftforge/common/extensions/` 下没有这个类）。把不存在的接口写进
+     * {@code interfaces} 表，运行期是 {@code NoClassDefFoundError}，编译期是 javac 直接编不过——
+     * 两种都比「这一行我们这次没做」贵得多。所以取不到就跳过并逐条留一行带码的事实，不静默。
+     */
+    static byte[] apply(
+            String internalName,
+            byte[] original,
+            java.util.function.Predicate<String> resolvable,
+            java.util.function.Predicate<String> interfaceResolvable) {
         Map<String, Row> current = table;
         if (current == null) {
             return original;
@@ -305,9 +325,21 @@ final class InterfaceInjection {
         Set<String> present = new LinkedHashSet<>(List.of(reader.getInterfaces()));
         List<String> missing = new ArrayList<>();
         for (String name : row.addedInterfaces()) {
-            if (!present.contains(name)) {
-                missing.add(name);
+            if (present.contains(name)) {
+                continue;
             }
+            if (!interfaceResolvable.test(name)) {
+                // 按接口名去重而不是按「类#接口」：缺的是**这个接口的垫片**，同一个接口被表里 20 行点名时
+                // 打 20 行只会把「我们少一个类」刷成一片噪音。行里带一处 class= 作证据就够了。
+                if (ABSENT_INTERFACES.add(name)) {
+                    System.out.println("interface-injection gap class=" + internalName + " interface=" + name
+                            + " reason=interface-shim-absent (" + HostCodes.HOST_CLASS_ABSENT + ")"
+                            + "（表里这一行要补这个接口，但我们的垫片里没有它：写进 interfaces 表会让这个类"
+                            + "在链接期 NoClassDefFoundError、编译期 javac 直接编不过。缺的是垫片实现，不是模组的问题）");
+                }
+                continue;
+            }
+            missing.add(name);
         }
         String superNext = null;
         String wantedSuper = row.superClass();
