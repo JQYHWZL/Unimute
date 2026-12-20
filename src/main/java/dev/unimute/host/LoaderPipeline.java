@@ -18,6 +18,8 @@ import dev.unimute.failure.FailureClassifier;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.RefusalTally;
 import dev.unimute.failure.Refusals;
+import dev.unimute.failure.UpstreamGate;
+import dev.unimute.failure.UpstreamLedger;
 import dev.unimute.ir.UmIr;
 import dev.unimute.preflight.EntrypointArgumentPreflight;
 import dev.unimute.preflight.InjectionTargetRegistry;
@@ -353,6 +355,12 @@ public final class LoaderPipeline {
 
     /** 归不到具体模组的能力缺口：留着给入口打印，不因此拒绝整组。 */
     private final List<LoadRefusal> misplacedGaps = new ArrayList<>();
+
+    /**
+     * 上游对照记录。缺省为空集，也就是「一件制品都取不到上游对照」——
+     * 于是任何 {@code MOD_DEFECT} 判决都会在出口被降级成加载器缺陷（见 {@link UpstreamGate}）。
+     */
+    private UpstreamLedger upstreamLedger = UpstreamLedger.empty();
 
     /**
      * 本次加载有没有真正评估过注入面（预检跑过没有）。
@@ -736,8 +744,38 @@ public final class LoaderPipeline {
         this.prompt = prompt;
     }
 
+    /**
+     * 装上上游对照记录（oracle）。不装就是空集：所有 {@code MOD_DEFECT} 判决都会在出口降级成加载器缺陷。
+     *
+     * <p>为什么装在这里而不是每个产出点各自判断：判据必须只有一处。
+     * {@code MOD_DEFECT} 的产出点有十几处（三个转换器、依赖图、嵌套件、制品读取……），
+     * 在每一处各写一遍「有没有上游证据」，迟早会出现一处记得、另一处忘了——
+     * 而忘了的那一处正是把我们的债记给模组的那一处。
+     */
+    public void useUpstreamLedger(UpstreamLedger ledger) {
+        this.upstreamLedger = java.util.Objects.requireNonNull(ledger, "ledger");
+    }
+
+    /** 本轮装上的上游对照记录，供入口在启动摘要里说明「这一轮带了几条对照」。 */
+    public UpstreamLedger upstreamLedger() {
+        return upstreamLedger;
+    }
+
     public static Verdict loadAgainstHostJar(List<Path> modJars, Path hostJar) throws IOException {
         return new LoaderPipeline().load(modJars, JarInjectionTargetRegistry.fromHostJar(hostJar));
+    }
+
+    /**
+     * 同上，但带上上游对照记录：{@code MOD_DEFECT} 一律要过 {@link UpstreamGate}。
+     *
+     * <p>为什么给静态入口也开这个口：{@code loadAgainstHostJar} 是我们自己脚本与用例最常用的那条路，
+     * 只让实例入口能装对照，等于让最常见的调用方永远拿不到「有证据的判给模组」那个结局。
+     */
+    public static Verdict loadAgainstHostJar(List<Path> modJars, Path hostJar, UpstreamLedger ledger)
+            throws IOException {
+        LoaderPipeline pipeline = new LoaderPipeline();
+        pipeline.useUpstreamLedger(ledger);
+        return pipeline.load(modJars, JarInjectionTargetRegistry.fromHostJar(hostJar));
     }
 
     /** 对账表只放真有值的条目：转换器没给出对账时不下结论，也不编一个 0。 */
@@ -2148,8 +2186,110 @@ public final class LoaderPipeline {
         return load(modJars, List.of(), host);
     }
 
-    /** 判定 {@code modJars}，另把 {@code inventory} 当提供方（不判、不进分母）。 */
+    /**
+     * 判定 {@code modJars}，另把 {@code inventory} 当提供方（不判、不进分母）。
+     *
+     * <p>判决出门之前必过 {@link UpstreamGate}：{@code MOD_DEFECT} 只有在能指向上游同一制品的同一失败时成立。
+     * 闸放在这里而不是每次 {@code return} 之前，是因为这个方法里有十几条返回路径，
+     * 漏掉任何一条都等于漏掉一次「把我们的债记给模组」。
+     */
     public Verdict load(List<Path> modJars, List<Path> inventory, InjectionTargetRegistry host) throws IOException {
+        return gateUpstream(loadUngated(modJars, inventory, host), modJars);
+    }
+
+    /**
+     * 过上游对照闸：逐条重判 {@code MOD_DEFECT}，判决条数与顺序不变。
+     *
+     * <p>制品哈希按「拒绝记录的对象」解析：先当制品文件名直接查，再经 {@link #artifactOf(String)} 把模组 id
+     * 归到制品文件名上。两条都查不到时传空，闸门会把它降级并在理由里写明「对不上制品内容哈希」——
+     * 那不是「上游跑通了」，是「我们连对照的是哪件东西都说不清」。
+     */
+    private Verdict gateUpstream(Verdict raw, List<Path> modJars) throws IOException {
+        java.util.function.Function<String, java.util.Optional<String>> shaOfSubject = shaOfSubject(raw, modJars);
+        if (raw instanceof Verdict.Planned planned) {
+            return planned;
+        }
+        if (raw instanceof Verdict.PartiallyRefused partial) {
+            return new Verdict.PartiallyRefused(
+                    partial.modIds(),
+                    partial.plan(),
+                    partial.mods(),
+                    partial.reconciliations(),
+                    partial.classSet(),
+                    UpstreamGate.publishAll(partial.refusals(), shaOfSubject, upstreamLedger));
+        }
+        Verdict.Refused refused = (Verdict.Refused) raw;
+        return new Verdict.Refused(
+                UpstreamGate.publishAll(refused.refusals(), shaOfSubject, upstreamLedger), refused.converted());
+    }
+
+    /**
+     * 「拒绝记录的对象」对到「制品内容哈希」的解析器。
+     *
+     * <p>两跳：对象可能就是制品文件名（转换器的单制品证据都这么写），否则经 {@link #artifactOf(String)}
+     * 把模组 id 归到制品文件名，再查哈希。两跳都落空时返回空——闸门据此判「对不上同一件制品」，
+     * 而**不**当成「上游跑通了」：那是两种完全不同的结论，混起来会把我们的漏查写成模组的清白。
+     */
+    private java.util.function.Function<String, java.util.Optional<String>> shaOfSubject(
+            Verdict verdict, List<Path> modJars) throws IOException {
+        java.util.Map<String, String> shaByFile = new java.util.LinkedHashMap<>();
+        // 先按输入制品原文件算：转换阶段就被拒的制品没有 UmIr.Mod，而那种拒绝恰恰是最需要上游对照的一类
+        // （元数据缺字段、版本区间读不了——这些在上游眼里可能完全正常）。
+        for (Path jar : modJars) {
+            String name = jar.getFileName() == null ? "" : jar.getFileName().toString();
+            if (name.isEmpty() || shaByFile.containsKey(name)) {
+                continue;
+            }
+            shaByFile.put(name, sha256Of(jar));
+        }
+        for (UmIr.Mod mod : modsOf(verdict)) {
+            shaByFile.putIfAbsent(mod.artifact().fileName(), mod.artifact().sha256());
+        }
+        return subject -> {
+            String direct = shaByFile.get(subject);
+            if (direct != null) {
+                return java.util.Optional.of(direct);
+            }
+            java.util.Optional<String> owner = artifactOf(subject);
+            if (owner.isEmpty() && subject.contains(" -> ")) {
+                // 依赖边的对象写成「谁 -> 缺谁」：责任方是箭头左边那一个，右边的模组根本不在制品集合里。
+                // 不这么归，缺依赖这种最典型的模组侧缺陷就永远拿不到上游对照，被一律降级。
+                owner = artifactOf(subject.substring(0, subject.indexOf(" -> ")).trim());
+            }
+            return owner.flatMap(file -> java.util.Optional.ofNullable(shaByFile.get(file)));
+        };
+    }
+
+    /** 制品内容哈希：上游对照按内容对齐，不按文件名对齐。 */
+    private static String sha256Of(Path file) throws IOException {
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            try (java.io.InputStream stream = java.nio.file.Files.newInputStream(file)) {
+                byte[] buffer = new byte[1 << 16];
+                int read;
+                while ((read = stream.read(buffer)) > 0) {
+                    digest.update(buffer, 0, read);
+                }
+            }
+            return java.util.HexFormat.of().formatHex(digest.digest());
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("JDK 必须带 SHA-256", impossible);
+        }
+    }
+
+    /** 判决里带出来的模组集合：放行/部分放行用 {@code mods()}，整件拒绝用已转换集合。 */
+    private static List<UmIr.Mod> modsOf(Verdict verdict) {
+        if (verdict instanceof Verdict.Planned planned) {
+            return planned.mods();
+        }
+        if (verdict instanceof Verdict.PartiallyRefused partial) {
+            return partial.mods();
+        }
+        return ((Verdict.Refused) verdict).converted();
+    }
+
+    private Verdict loadUngated(List<Path> modJars, List<Path> inventory, InjectionTargetRegistry host)
+            throws IOException {
         Stage converted = convert(ordered(modJars), ordered(inventory));
         if (converted instanceof Stage.Refused refused) {
             return new Verdict.Refused(refused.refusals(), List.of());

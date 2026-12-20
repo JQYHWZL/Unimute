@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import dev.unimute.testsupport.UpstreamRecords;
 
 /**
  * 装配层的端到端契约：宿主 jar 的类结构决定注入目标是否可解析，多模组共享一个静态计划，
@@ -226,7 +227,8 @@ class LoaderPipelineTest {
                         ModJarBuilder.classBytes("com.example.mixin.ExampleMixin")));
 
         LoaderPipeline.Verdict.Refused refused = assertInstanceOf(
-                LoaderPipeline.Verdict.Refused.class, LoaderPipeline.loadAgainstHostJar(List.of(mod), host));
+                LoaderPipeline.Verdict.Refused.class,
+                LoaderPipeline.loadAgainstHostJar(List.of(mod), host, UpstreamRecords.failingFor(mod)));
 
         assertEquals("MOD_METADATA_MISSING", refused.refusals().get(0).code());
         assertEquals(FailureKind.MOD_DEFECT, refused.refusals().get(0).kind());
