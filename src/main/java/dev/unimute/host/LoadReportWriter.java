@@ -307,8 +307,15 @@ public final class LoadReportWriter {
             // 行名去重只有 {@link #uniqueName} 一份判据（裸 id 先到先得，撞名才带外层文件名、再撞才加序号）：
             // 本类里「行名怎么取」出现第二份实现，报表与拒绝/缺口归行就会各说一套。
             Set<String> used = new LinkedHashSet<>();
+            // 撞名的**双方**都要带外层文件名，不是只有后到的那一条：报表里出现
+            // 「mod」与「mod（b.jar）」两行时，第一行仍然指不明是哪一件，玩家照样分不出。
+            // 所以先数一遍裸名出现次数，撞过名的那些一律带文件名。
+            Map<String, Integer> baseCounts = new LinkedHashMap<>();
             for (UmIr.Mod mod : outerMods) {
-                String row = uniqueName(mod, used);
+                baseCounts.merge(artifactNameOf(mod), 1, Integer::sum);
+            }
+            for (UmIr.Mod mod : outerMods) {
+                String row = uniqueName(mod, used, baseCounts);
                 groups.put(row, new Group(row, mod, new ArrayList<>()));
                 rowOfUnit.put(LoaderPipeline.unitKey(mod), row);
             }
@@ -319,7 +326,7 @@ public final class LoadReportWriter {
                     // 夹带它的外层这次不在装载集里（外层被拒或被并成同一句声明）：这一件此刻就是一个独立单元，
                     // 只能自己占一行。来源仍留在台账的 nested 行里，但**不**写进 bundled——
                     // 那里每一处来源都必须折进一件真实的外层行，编一个折进关系等于让报表说出不存在的事实。
-                    String row = uniqueName(item.mod(), used);
+                    String row = uniqueName(item.mod(), used, baseCounts);
                     groups.put(row, new Group(row, item.mod(), new ArrayList<>()));
                     rowOfUnit.put(LoaderPipeline.unitKey(item.mod()), row);
                     continue;
@@ -1192,8 +1199,21 @@ public final class LoadReportWriter {
      * （CI run 50606189131，`LOAD_NOT_RUN … 同一件制品在一份报表里只能出现一次: com_electronwill_night-config_core`）。
      */
     static String uniqueName(UmIr.Mod mod, Set<String> used) {
+        return uniqueName(mod, used, Map.of());
+    }
+
+    /**
+     * 同一个 id 的两行**都**带外层文件名（{@code baseCounts} 里那个裸名出现不止一次时）。
+     *
+     * <p>只给后到的那一条加后缀是不够的：报表里出现「mod」与「mod（b.jar）」时，第一行仍然指不明，
+     * 玩家看到的还是「两个一样的名字里有一个带文件名的」。所以撞名的双方一起带。
+     *
+     * @param baseCounts 裸行名 → 本批出现次数（空表示不做双带，等价于旧行为）
+     */
+    static String uniqueName(UmIr.Mod mod, Set<String> used, Map<String, Integer> baseCounts) {
         String base = artifactNameOf(mod);
-        if (used.add(base)) {
+        boolean collides = baseCounts.getOrDefault(base, 1) > 1;
+        if (!collides && used.add(base)) {
             return base;
         }
         String qualified = base + "（" + mod.artifact().fileName() + "）";

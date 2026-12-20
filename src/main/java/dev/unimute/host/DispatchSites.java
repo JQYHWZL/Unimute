@@ -1,0 +1,177 @@
+package dev.unimute.host;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 「我们**真的有投递点**」的第二张表：收的是 {@link PostedForgeEvents} 那张表按形状收不进来的投递。
+ *
+ * <h2>为什么必须有第二张表</h2>
+ *
+ * <p>{@link PostedForgeEvents} 的两条判据（{@code PostedForgeEventsDriftTest} 与
+ * {@code PostedForgeEventsCallerTest}，都是冻结用例）把「算不算已投递」钉死在一种字面量形态上：
+ * 源码里必须有 {@code EVENT_BUS.post(new X(…))}，而且这条调用要包在一个 **static** 方法里、那个方法在别的文件里
+ * 有调用方。三点都是好判据，但它们只覆盖了一种写法。
+ *
+ * <p>仓里有大量**真的在派发**、写法却不同的投递点，于是订阅扫描器把它们的订阅者记成
+ * {@code EVENT_UNMAPPED}——账本朝悲观方向说谎：
+ *
+ * <ul>
+ *   <li><b>变量形态</b>：先构造再 {@code EventDispatch.post(event)}（取消/返回值要读事件对象），
+ *       例如 {@code PlayerInteractDispatch}、{@code CapabilityProvider}、{@code ForgeGui}；</li>
+ *   <li><b>反射形态</b>：事件类由宿主加载器独占定义，父加载器只能按名字 {@code Class.forName} 再构造，
+ *       例如 {@code RegistryBridge} 的生命周期投递。</li>
+ * </ul>
+ *
+ * <p>这两类里没有一类是「没派发」。把它们留在缺口里，玩家被告知「这块功能不会生效」，而它其实生效了——
+ * 比多记一条缺口更贵的是**账本不再可信**：此后没人分得清真缺口和假缺口。
+ *
+ * <h2>每一行必须自证什么</h2>
+ *
+ * <p>一行 = 「事件内部名 → 投递点文件 + 该文件里构造/按名解析事件的原文 + 那一次 post 调用的原文 +
+ * 发起投递的方法」。{@code DispatchSitesEvidenceTest}（新用例，不是冻结件）逐行核四件事：
+ *
+ * <ol>
+ *   <li><b>文件在</b>，且文件里**逐字**含有 {@link Site#evidence()} 与 {@link Site#call()}——不是「大概是这个意思」；</li>
+ *   <li>{@link Site#reachedBy()} 在同文件里**有声明**（{@code reachedBy(}），也就是投递确实从这个方法出去，
+ *       而「方法内部到 post 的那一跳」由编译器保证（同一文件、同一类）；</li>
+ *   <li>{@code reachedBy} 在**别的文件**里有调用方——「投递点在」与「投递点可达」是两条判据，
+ *       只查前一条正是 UNIM-227 挖出来的形态；</li>
+ *   <li>不与 {@link PostedForgeEvents} 重复（一个事件不许两张表都说「已投递」，那会让两处证据各自漂）。</li>
+ * </ol>
+ *
+ * <p><b>不许拿这张表当补丁</b>：往这里加行的唯一理由是「已经真的在派发」。写新投递点时优先用
+ * {@link PostedForgeEvents} 那种字面量形态，因为它有冻结用例双向钉着；这张表只负责把现有的真投递
+ * 从假缺口里取出来。
+ */
+public final class DispatchSites {
+
+    /**
+     * 一处投递点的证据。
+     *
+     * @param event      事件类的内部名（{@code net/minecraftforge/…}，斜杠形态），与缺口行里印的同一个键
+     * @param file       投递点所在文件（仓内相对路径）
+     * @param evidence   文件里逐字存在的原文：构造事件的表达式，或（反射/映射形态）登记事件名的那一段
+     * @param call       文件里逐字存在的那一次投递调用
+     * @param reachedBy  发起投递的方法名（同文件里有声明，且在别的文件里有调用方）
+     */
+    public record Site(String event, String file, String evidence, String call, String reachedBy) {}
+
+    private static final List<Site> SITES = build();
+
+    private static final Map<String, Site> BY_EVENT = index();
+
+    private DispatchSites() {}
+
+    /** 这条事件真的有投递点吗（只看「在不在表里」，可达性由 {@code DispatchSitesEvidenceTest} 钉）。 */
+    public static boolean isDispatched(String internalName) {
+        return BY_EVENT.containsKey(internalName);
+    }
+
+    /** 这条事件的投递点证据；不在表里时返回 {@code null}。 */
+    public static Site siteOf(String internalName) {
+        return BY_EVENT.get(internalName);
+    }
+
+    /** 整张表（不可变，按加入顺序）。 */
+    public static List<Site> sites() {
+        return SITES;
+    }
+
+    private static List<Site> build() {
+        List<Site> rows = new ArrayList<>();
+        String interact = "src/main/java/dev/unimute/host/builtin/PlayerInteractDispatch.java";
+        // 玩家左右键：ServerPlayerGameMode 的两个入口，HEAD 派发；取消语义按 getCancellationResult 生效。
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickBlock",
+                interact,
+                "new PlayerInteractEvent.RightClickBlock(",
+                "EventDispatch.post(event)",
+                "rightClickBlock"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerInteractEvent$LeftClickBlock",
+                interact,
+                "new PlayerInteractEvent.LeftClickBlock(",
+                "EventDispatch.post(event)",
+                "leftClickBlock"));
+        String crops = "src/main/java/dev/unimute/host/builtin/CropGrowDispatch.java";
+        // 作物随机刻：Pre 在 HEAD、Post 在真的长成之后（与上游同一位置）。
+        rows.add(new Site(
+                "net/minecraftforge/event/level/BlockEvent$CropGrowEvent$Pre",
+                crops,
+                "new CropGrowEvent.Pre(",
+                "EventDispatch.post(event)",
+                "before"));
+        rows.add(new Site(
+                "net/minecraftforge/event/level/BlockEvent$CropGrowEvent$Post",
+                crops,
+                "new CropGrowEvent.Post(",
+                "EventDispatch.post(new CropGrowEvent.Post(",
+                "after"));
+        String forgeGui = "src/main/java/net/minecraftforge/client/gui/overlay/ForgeGui.java";
+        // HUD 叠加层：Pre → 没被取消才画 → Post。派发入口是 InGameHudHook 的每帧注入。
+        rows.add(new Site(
+                "net/minecraftforge/client/event/RenderGuiOverlayEvent$Pre",
+                forgeGui,
+                "new net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre(",
+                "EventDispatch.post(pre)",
+                "renderModOverlays"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/RenderGuiOverlayEvent$Post",
+                forgeGui,
+                "new net.minecraftforge.client.event.RenderGuiOverlayEvent.Post(",
+                "EventDispatch.post(new net.minecraftforge.client.event.RenderGuiOverlayEvent.Post(",
+                "renderModOverlays"));
+        // 能力挂载：首次查能力时收集（延迟形态，与上游同一个时机）。
+        rows.add(new Site(
+                "net/minecraftforge/event/AttachCapabilitiesEvent",
+                "src/main/java/net/minecraftforge/common/capabilities/CapabilityProvider.java",
+                "new AttachCapabilitiesEvent<>(type, provider)",
+                "MinecraftForge.EVENT_BUS.post(event)",
+                "gatherCapabilities"));
+        // 配置生命周期事件：容器把事件交给总线（`dispatchConfigEvent`），由 ConfigTracker 读盘时发起。
+        // IModBusEvent 按模组投递——这一条判据以前写反过（一律走游戏总线，MOD 总线的订阅者一条也收不到）。
+        for (String simple : List.of("Loading", "Reloading", "Unloading")) {
+            rows.add(new Site(
+                    "net/minecraftforge/fml/event/config/ModConfigEvent$" + simple,
+                    "src/main/java/net/minecraftforge/fml/ModContainer.java",
+                    "busEvent instanceof net.minecraftforge.fml.event.IModBusEvent",
+                    "EventDispatch.postModBus(getModId(), busEvent)",
+                    "dispatchConfigEvent"));
+        }
+        // 客户端重载监听器登记：第一次重载的 HEAD 投一次（反射构造，事件类在宿主加载器里）。
+        rows.add(new Site(
+                "net/minecraftforge/client/event/RegisterClientReloadListenersEvent",
+                "src/main/java/dev/unimute/host/RegistryBridge.java",
+                "\"net.minecraftforge.client.event.RegisterClientReloadListenersEvent\"",
+                "EventDispatch.postModBus(modId, constructor.newInstance(resourceManager))",
+                "postClientReloadListeners"));
+        // 模组生命周期阶段：由宿主自己的阶段序列按模组各投一次（{@link RegistryBridge#postLifecycleStage}）。
+        // 键从 RegistryBridge 的阶段表取：阶段→常量名只有一处定义，这里抄第二份就会在两处之间漂。
+        for (String simple : RegistryBridge.lifecycleStageNames().keySet()) {
+            rows.add(new Site(
+                    "net/minecraftforge/fml/event/lifecycle/" + simple,
+                    "src/main/java/dev/unimute/host/RegistryBridge.java",
+                    "stages.put(\"" + simple + "\"",
+                    "EventDispatch.postModBus(modId, event)",
+                    "postLifecycleStage"));
+        }
+        return Collections.unmodifiableList(rows);
+    }
+
+    private static Map<String, Site> index() {
+        Map<String, Site> byEvent = new LinkedHashMap<>();
+        for (Site site : SITES) {
+            Site previous = byEvent.put(site.event(), site);
+            if (previous != null) {
+                throw new IllegalStateException("投递点表里同一个事件出现两次：" + site.event()
+                        + "（" + previous.file() + " 与 " + site.file()
+                        + "）——两条证据只能有一个真身，先查清哪一条在派发");
+            }
+        }
+        return Collections.unmodifiableMap(byEvent);
+    }
+}
