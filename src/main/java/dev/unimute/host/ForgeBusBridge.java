@@ -5,8 +5,9 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Forge 侧事件总线的落点：{@code FMLJavaModLoadingContext.get().getModEventBus()} 与
- * {@code MinecraftForge.EVENT_BUS} 拿到的总线都汇总到这里。
+ * Forge 侧事件总线的落点：{@code FMLJavaModLoadingContext.get().getModEventBus()}（每模组一条）与
+ * {@code MinecraftForge.EVENT_BUS}（一条）拿到的总线都汇总到这里，但**每条登记项都带着它登记在哪条总线上**，
+ * 派发时按这条事实过滤（{@code EventDispatch#post} 只投游戏总线，{@code #postModBus} 只投该模组的 mod 总线）。
  *
  * <p>模组把监听器对象或 {@code Consumer} 交给它，我们记下「谁交了、什么形态、什么优先级」——这一步必须真实发生，
  * 否则 Forge 模组的构造器会以一个假总线跑起来。但 Forge 的事件类型（{@code net.minecraftforge.event.*}）
@@ -41,13 +42,13 @@ public final class ForgeBusBridge {
      * 结果 {@code bus.addListener(this::onSetup)} 被当成「一个没有 @SubscribeEvent 方法的对象」——
      * 台账上写着「读到了 0 个注解」，看起来像模组的写法有问题，实际是我们把路走错了。
      */
-    public static void addListenerConsumer(Object listener, String priority) {
-        record(EventDispatch.registerConsumer(listener, priority));
+    public static void addListenerConsumer(Object listener, String priority, String bus) {
+        record(EventDispatch.registerConsumer(listener, priority, bus));
     }
 
     /** 由垫片字节码调用：所有 {@code addListener}/{@code register} 的重载都汇总到这里。 */
-    public static void addListener(Object listener) {
-        record(EventDispatch.register(listener));
+    public static void addListener(Object listener, String bus) {
+        record(EventDispatch.register(listener, bus));
     }
 
     /**
@@ -57,8 +58,8 @@ public final class ForgeBusBridge {
      * 解析——两边的 {@code EventPriority} 不是同一个 {@code Class}。跨这条边界递类型对象，
      * 运行期就是一个 {@code NoSuchMethodError}；递名字则永远成立，报告里也一样看得懂。
      */
-    public static void addListener(String priority, Object listener) {
-        record(EventDispatch.registerConsumer(listener, priority));
+    public static void addListener(String priority, Object listener, String bus) {
+        record(EventDispatch.registerConsumer(listener, priority, bus));
     }
 
     /** 注销：按对象身份摘掉与它相关的登记项（{@code Consumer} 的 lambda 与注解对象走同一张表）。 */
@@ -79,6 +80,7 @@ public final class ForgeBusBridge {
     /** 一次加载开始前清空，避免上一个模组/上一次运行的监听器混进这一次的报告。 */
     public static void reset() {
         LISTENERS.clear();
+        dev.unimute.host.shims.ForgeEventBus.resetBuses();
         EventDispatch.reset();
     }
 

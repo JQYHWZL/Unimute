@@ -627,6 +627,9 @@ public final class HostLauncher {
             // 上游在这三处让模组做「依赖别的模组已经初始化好的东西」的工作（客户端渲染登记、IMC 收发），
             // 次序错了模组读到的是空表，所以次序写死在这里、不散到调用点。
             System.out.println(RegistryBridge.postLifecycleStage("FMLClientSetupEvent", armedModIds));
+            // 上游客户端序列里紧跟着 setup 的是「按键登记」：它由 ClientModLoader 自己发，不是原版锚点事件。
+            // 位置必须在这里——推到第一次 tick 的话，原版已经把按键表交给「控制」界面，模组登记的键不会出现。
+            System.out.println(RegistryBridge.postKeyMappingsRegistration(armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("InterModEnqueueEvent", armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("InterModProcessEvent", armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("FMLLoadCompleteEvent", armedModIds));

@@ -7,7 +7,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
  *
  * <p>{@code @Mod} 类的常规形态是「构造器收 {@code FMLJavaModLoadingContext} 或直接调
  * {@code FMLJavaModLoadingContext.get().getModEventBus()}」，所以这个类必须存在且 {@code getModEventBus()}
- * 返回<b>我们自己的</b>总线（{@code dev.unimute.host.shims.ForgeEventBus.INSTANCE}），不返回假值、也不启动 FML。
+ * 返回<b>我们自己的</b>模组总线（{@code dev.unimute.host.shims.ForgeEventBus#modBus}），不返回假值、也不启动 FML。
  *
  * <p><b>上游 1.20.1 {@code javap} 原文</b>：{@code public class FMLJavaModLoadingContext extends
  * net.minecraftforge.fml.ModLoadingContext}——它是 {@code ModLoadingContext} 的<b>子类</b>。
@@ -34,8 +34,17 @@ public class FMLJavaModLoadingContext extends net.minecraftforge.fml.ModLoadingC
         return INSTANCE;
     }
 
-    /** 模组生命周期事件总线：我们全进程只有一条（与 {@code MinecraftForge.EVENT_BUS} 是两个不同的总线，上游也如此）。 */
+    /**
+     * 本模组的生命周期事件总线。
+     *
+     * <p><b>每模组一条</b>：调用发生在哪个模组的入口点执行期，返回的就是那个模组的那一条
+     * （{@code HostBridge.currentMod()} 给出 id，{@code ForgeEventBus#modBus} 按 id 缓存）。
+     * 它不是 {@code MinecraftForge.EVENT_BUS}：两条总线互不投递，与上游一致。
+     *
+     * <p>没有模组上下文时返回「无归属」那条，它收不到按模组投递的事件；条数在启动摘要的
+     * {@code ownerless=} 栏里报出来，不静默。
+     */
     public IEventBus getModEventBus() {
-        return dev.unimute.host.shims.ForgeEventBus.INSTANCE;
+        return dev.unimute.host.shims.ForgeEventBus.modBus(dev.unimute.host.HostBridge.currentMod());
     }
 }
