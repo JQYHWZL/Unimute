@@ -96,6 +96,13 @@ table_guards=(
     "src/test/java/dev/unimute/contract/ChainRewriteBoundaryTest.java"
     "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java"
     "src/test/java/dev/unimute/contract/CompatContractTest.java"
+    # 与 ContractIntegrityTest **同进同出**：它读的是被删那一份里的常量
+    # （`ContractIntegrityTest.COVERAGE_ROOTS`）。留一条「删了清单、没删读清单的人」在树上，编译期就断在
+    # `找不到符号`，而这条红与本作业要证的事（摘掉单元之后还编不编得过）无关——它是我们自己留下的悬空引用。
+    # 全仓「引用被删文件里的类型」的清单是逐条扫过的（`git ls-tree HEAD` 的文件集减去删完后还在的文件集，
+    # 再在剩下的源码里按类型名找非注释引用）：代码级引用只有这一处；其余是注释、字符串里的类名
+    # （`AdapterRegistry` 那条是「按类名问在不在」的登记面，正是摘除后要证明的对象），以及同名不同包的类自身声明。
+    "src/test/java/dev/unimute/contract/FreezerRootsCoverageTest.java"
 )
 
 # ── 1. 主源文件必须逐个存在（清单过期就停，不许部分摘）────────────────────────────────────
@@ -193,6 +200,8 @@ for guard in "${table_guards[@]}"; do
     case "$guard" in
         */failure/RefusalTableAlignmentGuardTest.java)
             reason='量的是整张码表的两向对齐；摘除后该单元的码没有产出点，是「登记面在公共路径」的可见代价，不是新缺陷' ;;
+        */contract/FreezerRootsCoverageTest.java)
+            reason='import 了被删的 ContractIntegrityTest.COVERAGE_ROOTS（同一份冻结清单的另一个读点）；它量的是登记树本身，这一腿的工作树按定义与清单不一致，且删完清单后它连编译都过不去' ;;
         *)
             reason='量的是工作树与冻结清单/分区表的一致性；这一腿的工作树是故意删过文件的，这类断言按定义不成立' ;;
     esac
