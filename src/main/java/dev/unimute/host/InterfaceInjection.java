@@ -79,6 +79,9 @@ final class InterfaceInjection {
 
     /** 表里有、但我们没实现那个垫片的接口（一行一条事实，只报一次）。 */
     private static final Set<String> ABSENT_INTERFACES = ConcurrentHashMap.newKeySet();
+
+    /** 表里要换的超类在本视图里取不到（只在不许硬拒的视图里记）。 */
+    private static final Set<String> ABSENT_SUPERS = ConcurrentHashMap.newKeySet();
     /** 第几次加载：每次 {@link #install} 换代一次，自证行里印出来，免得两次加载的计数混成一份账。 */
     private static final AtomicInteger LOAD = new AtomicInteger();
 
@@ -250,6 +253,7 @@ final class InterfaceInjection {
         SUPER_GAPS.clear();
         MISSING_TARGETS.clear();
         ABSENT_INTERFACES.clear();
+        ABSENT_SUPERS.clear();
     }
 
     /** 读 TSV：{@code 原版名<TAB>intermediary 名<TAB>加上的接口,…<TAB>换掉的超类<TAB>说明}。 */
@@ -297,7 +301,7 @@ final class InterfaceInjection {
      * @return 补完的字节；表里没有这个类、或接口本来就在，返回原字节
      */
     static byte[] apply(String internalName, byte[] original, java.util.function.Predicate<String> resolvable) {
-        return apply(internalName, original, resolvable, unused -> true);
+        return apply(internalName, original, resolvable, unused -> true, true);
     }
 
     /**
@@ -312,7 +316,8 @@ final class InterfaceInjection {
             String internalName,
             byte[] original,
             java.util.function.Predicate<String> resolvable,
-            java.util.function.Predicate<String> interfaceResolvable) {
+            java.util.function.Predicate<String> interfaceResolvable,
+            boolean strictSuper) {
         Map<String, Row> current = table;
         if (current == null) {
             return original;
@@ -353,9 +358,21 @@ final class InterfaceInjection {
                 }
             } else if (!resolvable.test(wantedSuper)) {
                 // 换上去就等于把一个取不到的父类写进字节：类能定义（延迟解析），第一次实例化才炸，
-                // 而那时候栈在我们替原版类换的构造器上。宁可在定义期带码拒。
-                throw new IllegalStateException(HostCodes.INTERFACE_INJECTION_SUPER_UNRESOLVED + ": " + internalName
-                        + " 的超类要换成 " + wantedSuper + "，但宿主加载器里取不到这个类");
+                // 而那时候栈在我们替原版类换的构造器上。运行期必须带码拒（strictSuper=true，上面那条 throw）。
+                //
+                // 构建期是另一种结局：编译视图的消费者是 javac，它只看得到本进程 classpath。父类不在那儿时
+                // 写进去等于让**所有引用这个类的源码**编不过（实测：`CapabilityProvider` 不在 atgen 的
+                // classpath 上，`class_1799` 一换，整次构建红）。所以这一档跳过并留痕，运行期那份不受影响。
+                if (strictSuper) {
+                    throw new IllegalStateException(HostCodes.INTERFACE_INJECTION_SUPER_UNRESOLVED + ": "
+                            + internalName + " 的超类要换成 " + wantedSuper + "，但宿主加载器里取不到这个类");
+                }
+                if (ABSENT_SUPERS.add(internalName + "#" + wantedSuper)) {
+                    System.out.println("interface-injection gap class=" + internalName + " super=" + wantedSuper
+                            + " reason=super-shim-absent (" + HostCodes.HOST_CLASS_ABSENT + ")"
+                            + "（这一行要换的超类不在本视图的 classpath 上：写进字节会让引用它的源码全部编不过，"
+                            + "所以本视图跳过；运行期那份由宿主加载器自己判，取不到会带码拒）");
+                }
             } else {
                 superNext = wantedSuper;
             }
