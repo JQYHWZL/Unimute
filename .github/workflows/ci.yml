@@ -120,6 +120,12 @@ on:
 # workflow_dispatch 单独一组（`ci-dispatch-<ref>`）：手动派发的 `freeze` / `dist-release` 要把制品
 # 交回来（冻结清单、发行件、同一棵树打两次的复现对照），被一个更新的 push 顺手取消等于这批制品
 # 没人能重算；而连点两次 dispatch 仍然互斥（同组，后到者取消前一个）。
+#
+# 「取消」到底是什么语义（2026-12-20 在本仓实测，不是照抄文档）：旧那发的结论落成 `cancelled`，
+# 新那发在组被释放前是 `pending`；但对**已经抢到 runner 的作业**，取消不是瞬间的——本仓同时有
+# 十几个 job 在跑时，旧 run 会在 `in_progress` 上多停留几分钟才变成 `cancelled`（同一条机制在一条
+# 只有 `sleep 180` 的隔离 workflow 上是秒级生效的）。所以这条带来的是「不再累积过期运行」，
+# 不是「立刻掐断正在跑的那一发」；判据要看结论是不是 `cancelled`，不要看它几秒钟内有没有停。
 concurrency:
   group: ci-${{ github.event_name == 'workflow_dispatch' && 'dispatch-' || '' }}${{ github.ref }}
   cancel-in-progress: true
