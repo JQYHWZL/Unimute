@@ -1071,6 +1071,8 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         planned.addAll(dev.unimute.inject.widen.WideningChain.plannedClasses());
         planned.addAll(ClassTransforms.plannedClasses());
         planned.addAll(InterfaceInjection.plannedClasses());
+        // 上游补丁层与它带的按需 AT：装配期就要把这些类过一遍，别等到 define——那时字节已经定死。
+        planned.addAll(dev.unimute.host.patch.UpstreamPatchLayer.plannedClasses());
         int widened = 0;
         for (String internal : planned) {
             Optional<byte[]> bytes = ownBytes(internal);

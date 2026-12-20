@@ -1,5 +1,6 @@
 package dev.unimute.host;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -36,13 +37,21 @@ class ViewPatchesParityTest {
 
     private static final String INGREDIENT = "net/minecraft/class_1856";
 
-    /** 编译视图那一侧与运行期那一侧必须给出同一份结果。 */
+    /**
+     * 编译视图那一侧与运行期那一侧必须给出同一份结果。
+     *
+     * <p><b>旧断言为何过期（UNIM-313）</b>：这条用例原先在没有需求的情况下就要求 {@code class_1856} 不再
+     * {@code final}——那正是「没装相关模组也改原版字节」的行为。Ingredient 的摘位已迁到按需层，所以现在
+     * **必须先把需求装上**，两条视图才都该摘位；需求为空时两边都应原样不动（见
+     * {@link #withoutDemandIngredientKeepsFinalInBothViews}）。
+     */
     @Test
     void bothViewsComputeTheSameAccessBitsAndMembers() {
         ClassTransforms.install();
+        demandIngredient();
 
         byte[] source = ingredientClass();
-        byte[] compileView = ViewPatches.apply(INGREDIENT, source, name -> true);
+        byte[] compileView = ViewPatches.applyAccessOnly(INGREDIENT, source);
         byte[] runtimeView = ViewPatches.apply(INGREDIENT, source, name -> true);
 
         assertEquals(accessBits(compileView), accessBits(runtimeView),
@@ -54,10 +63,30 @@ class ViewPatchesParityTest {
                         + "否则 extends class_1856 的垫片在编译期就被 javac 判死");
     }
 
+    /**
+     * 反例：**没有需求**时，两套视图都必须让 {@code class_1856} 保持 {@code final}。
+     *
+     * <p>这条是「按需」这一层的根：一条补丁没被需要，就不许改原版字节。零模组启动时原版类与游戏 jar
+     * 逐字节相同这条对照，靠的就是它。
+     */
+    @Test
+    void withoutDemandIngredientKeepsFinalInBothViews() {
+        ClassTransforms.install();
+        dev.unimute.host.patch.UpstreamPatchLayer.install(dev.unimute.host.patch.UpstreamPatchDemand.Plan.empty());
+
+        byte[] source = ingredientClass();
+        byte[] compileView = ViewPatches.applyAccessOnly(INGREDIENT, source);
+        byte[] runtimeView = ViewPatches.apply(INGREDIENT, source, name -> true);
+
+        assertArrayEquals(source, compileView, "没有需求时编译视图一个字节都不许动");
+        assertArrayEquals(source, runtimeView, "没有需求时运行期视图一个字节都不许动");
+    }
+
     /** 反例：只跑放宽那一半（旧形态）时，{@code final} 还在——两套视图必然不一致。 */
     @Test
     void wideningAloneIsNotTheSamePipeline() {
         ClassTransforms.install();
+        demandIngredient();
 
         byte[] source = ingredientClass();
         byte[] wideningOnly = WideningChain.apply(INGREDIENT, source);
@@ -81,6 +110,15 @@ class ViewPatchesParityTest {
         assertTrue((accessBits(source) & Opcodes.ACC_FINAL) != 0, "夹具本身要带 ACC_FINAL，否则这条断言永真");
         assertEquals(accessBits(source), accessBits(patched),
                 "不在白名单里的类不许被摘位：摘位改的是原版语义，必须逐条有依据");
+    }
+
+    /** 装上「有制品要继承 Ingredient」这一份需求：类引用 + 构造器引用，两处都是上游补丁的判据。 */
+    private static void demandIngredient() {
+        dev.unimute.host.patch.UpstreamPatchLayer.install(new dev.unimute.host.patch.UpstreamPatchDemand.Plan(
+                java.util.List.of(),
+                java.util.List.of(),
+                Set.of(INGREDIENT),
+                Set.of(INGREDIENT + "#<init>")));
     }
 
     // ---- 夹具 ----

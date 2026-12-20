@@ -60,7 +60,7 @@ final class ViewPatches {
     }
 
     /** 流水线的次序（逐行打进两边的日志：读的人据此核对「两条路是不是同一条」）。 */
-    static final String ORDER = "widening→class-transforms→static-members→interfaces";
+    static final String ORDER = "upstream-patches→upstream-at→widening→class-transforms→static-members→interfaces";
 
     private static final AtomicBoolean ORDER_REPORTED = new AtomicBoolean();
 
@@ -74,7 +74,12 @@ final class ViewPatches {
      */
     static byte[] apply(String internalName, byte[] bytes, Resolution resolution) {
         reportOrder();
-        byte[] current = WideningChain.apply(internalName, bytes);
+        // 第一步是上游补丁：只应用「这次加载真的有人需要」的那几条（没人需要时返回同一个数组）。
+        // 放在放宽之前，是为了让「我们改了什么」在日志里归属清楚——AT 那一步不动已经改好的位。
+        byte[] current = dev.unimute.host.patch.UpstreamPatchLayer.apply(internalName, bytes);
+        // 按需的 AT 附加行（上游比我们多的那 61 条）：没被制品引用的那几条连计划都进不来。
+        current = UpstreamWidening.apply(internalName, current);
+        current = WideningChain.apply(internalName, current);
         current = ClassTransforms.apply(internalName, current);
         current = StaticMemberPatch.apply(internalName, current);
         return InterfaceInjection.apply(
@@ -87,7 +92,11 @@ final class ViewPatches {
 
     /** 这一步改的只是类/成员的可见性与 {@code final}：不变式「除访问位外逐字节相同」对它们成立。 */
     static byte[] applyAccessOnly(String internalName, byte[] bytes) {
-        byte[] current = WideningChain.apply(internalName, bytes);
+        // 编译视图也走同一批规则，但只做「改 access 位」的那一半：这条路的调用方要求
+        // 「除访问位外逐字节相同」，补成员会破坏它。顺序与 apply 一致（上游补丁 → 按需 AT → 放宽 → 摘位）。
+        byte[] current = dev.unimute.host.patch.UpstreamPatchLayer.applyAccessOnly(internalName, bytes);
+        current = UpstreamWidening.apply(internalName, current);
+        current = WideningChain.apply(internalName, current);
         return ClassTransforms.apply(internalName, current);
     }
 
