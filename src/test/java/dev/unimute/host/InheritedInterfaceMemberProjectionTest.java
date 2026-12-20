@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.unimute.contract.ClauseRegistry;
 import dev.unimute.preflight.host.HostNameMappings;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,8 +43,10 @@ class InheritedInterfaceMemberProjectionTest {
     @BeforeEach
     void install() {
         table = REPOSITORY_ROOT.resolve(Path.of("libs", "maps", TABLE));
-        indexJar = Path.of(System.getProperty("user.home"), ".capy", "work", "host-jar",
-                "client-intermediary-4c74a547.jar");
+        // 索引就地生成（客户端 jar + 随仓表 → build/test-host-index/）；此前读的是本机遗留的
+        // `~/.capy/work/host-jar/client-intermediary-4c74a547.jar`，CI 无产出方 ⇒ 三条恒 SKIPPED。
+        // 缺输入时这里直接红（带取法），不跳过：跳过在报表里与「验过了」分不开。
+        indexJar = RealHostInputs.intermediaryIndex();
         ModByteProjection.resetForTest();
     }
 
@@ -86,9 +87,13 @@ class InheritedInterfaceMemberProjectionTest {
                 "本类直接声明的成员照旧能投（这条只是防止上溯把直查那条路弄坏）：" + projected);
     }
 
+    /**
+     * 装配投影上下文（与产品同一个入口 {@code ModByteProjection.installStartupMappings}）。
+     *
+     * <p>名字保留，语义已改：这里**不再跳过**。索引由 {@link RealHostInputs#intermediaryIndex()}
+     * 由 CI 的两件输入就地生成，缺输入时 {@code @BeforeEach} 就已经红着报「缺什么、怎么产」。
+     */
     private void assumeIndexJar() throws IOException {
-        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isRegularFile(indexJar),
-                "本机没有宿主索引 jar（" + indexJar + "）：这一格记「未验证」，不当成通过");
         ModByteProjection.installStartupMappings(indexJar, table);
     }
 
