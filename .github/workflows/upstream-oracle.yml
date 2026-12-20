@@ -334,6 +334,13 @@ jobs:
           path: oracle/merged
           merge-multiple: false
 
+      # 汇总要读 plan（分母与分片归属都在里面），这个作业是独立 runner，不下载就什么都没有。
+      - name: Download plan
+        uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: oracle
+
       - name: Collect env provenance
         uses: actions/download-artifact@v4
         with:

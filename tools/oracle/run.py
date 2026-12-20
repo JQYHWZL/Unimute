@@ -611,10 +611,13 @@ def run_one(args):
     shutil.copy2(jar, os.path.join(game_dir, "mods", os.path.basename(jar)))
     dep_dir = os.path.join(args.work, "deps")
     for entry in resolved_deps:
-        source = os.path.join(dep_dir, entry["file"])
-        target = os.path.join(game_dir, "mods", entry["file"])
-        if os.path.isfile(source) and not os.path.exists(target):
-            shutil.copy2(source, target)
+        # 变量名不许叫 `source`：那个名字是制品的取件证据（url/sha256/bytes），
+        # 用它接依赖路径会把 provenance 覆盖成一段路径字符串（CI 第一发实测：
+        # 每件带依赖的制品都在写记录时 `TypeError: string indices`）。
+        dep_source = os.path.join(dep_dir, entry["file"])
+        dep_target = os.path.join(game_dir, "mods", entry["file"])
+        if os.path.isfile(dep_source) and not os.path.exists(dep_target):
+            shutil.copy2(dep_source, dep_target)
 
     meta = args.meta
     version = args.version
