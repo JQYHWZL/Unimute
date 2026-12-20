@@ -31,11 +31,20 @@ public final class VersionTableLayers {
     /** 仓库根里那份「版本分区表」的位置；根本身由 {@code RepositoryRoot} 三档去找，不在这里另写一份。 */
     private static final String REPO_MARKER = "contracts/clauses.json";
 
+    /**
+     * 版本表的根：{@code -D}{@link MappingTables#REPO_ROOT_PROPERTY} 优先，其次按仓库标记向上找。
+     *
+     * <p>与 {@link MappingLibrary} 同源的理由见那边：同一份夹具里两处各认一个根，就会出现「主清单在临时目录、
+     * 叠层在真实仓库」的混读。
+     */
     private static Path root() {
-        return RepositoryRoot.find(REPO_MARKER)
-                .map(RepositoryRoot.Found::root)
-                .orElseGet(() -> Path.of(""))
-                .resolve("libs/version-tables");
+        String configured = System.getProperty(MappingTables.REPO_ROOT_PROPERTY);
+        Path base = configured != null && !configured.isBlank()
+                ? Path.of(configured)
+                : RepositoryRoot.find(REPO_MARKER)
+                        .map(RepositoryRoot.Found::root)
+                        .orElseGet(() -> Path.of(""));
+        return base.resolve("libs/version-tables");
     }
     private static final String SHARED = "shared";
 

@@ -41,16 +41,17 @@ import net.minecraftforge.fml.event.IModBusEvent;
  */
 public class RegisterEvent extends Event implements IModBusEvent {
 
-    private final class_5321<?> registryKey;
-    private final IForgeRegistry<Object> forgeRegistry;
+    private final Object registryKey;
+    private final Object forgeRegistry;
     private final Object vanillaRegistry;
 
     /**
-     * @param registryKey 这张注册表的键（{@code Registries.ITEM} 这类）
+     * @param registryKey 这张注册表的键（{@code Registries.ITEM} 这类）。**只收 Object**：这个对象来自调用方的
+     *                    类空间，垫片不替它决定类型——见 {@link #getRegistryKey()} 的说明
      * @param forgeRegistry 我们的表句柄（与 {@code vanillaRegistry} 是同一张表）
      * @param vanillaRegistry 原版注册表实例：落地就落在它上面，类型只能是 {@code Object}（见类注释）
      */
-    RegisterEvent(class_5321<?> registryKey, IForgeRegistry<Object> forgeRegistry, Object vanillaRegistry) {
+    RegisterEvent(Object registryKey, Object forgeRegistry, Object vanillaRegistry) {
         this.registryKey = Objects.requireNonNull(registryKey, "registryKey");
         this.forgeRegistry = Objects.requireNonNull(forgeRegistry, "forgeRegistry");
         this.vanillaRegistry = Objects.requireNonNull(vanillaRegistry, "vanillaRegistry");
@@ -70,13 +71,35 @@ public class RegisterEvent extends Event implements IModBusEvent {
         Objects.requireNonNull(consumer, "consumer").accept(new Helper<>(vanillaRegistry));
     }
 
+    /**
+     * 上游 {@code getRegistryKey()}：事件身上那张注册表的键。
+     *
+     * <p>键对象是在**调用方的类空间**里造的（宿主加载器里的 {@code ResourceKey}）。垫片把它按原样存下来，
+     * 这里转回 {@code class_5321} 返回——只有当调用方与垫片处于同一类空间时这个转换才成立，而那是运行期的
+     * 常态（宿主加载器同时装原版类与垫片）。构造器刻意只收 {@code Object}：任何一处把类空间钉死在垫片自己
+     * 那份 {@code class_5321} 上，换个类空间（例如夹具加载器）就会连构造都过不去。
+     */
+    @SuppressWarnings("unchecked")
     public class_5321<?> getRegistryKey() {
-        return registryKey;
+        return (class_5321<?>) registryKey;
     }
 
+    /**
+     * 上游 {@code getForgeRegistry()}：挂在事件上的 Forge 侧表句柄。
+     *
+     * <p>构造时收到的是 {@code Object}（见构造器），这里只在它确实是本垫片的 {@link IForgeRegistry} 时才交出去；
+     * 否则抛而不是硬转——把一张原版注册表转成 {@code IForgeRegistry} 会变成调用方的
+     * {@code ClassCastException}，首帧落在模组代码里，读日志的人会以为模组用错了 API。
+     */
     @SuppressWarnings("unchecked")
     public <T> IForgeRegistry<T> getForgeRegistry() {
-        return (IForgeRegistry<T>) (IForgeRegistry<?>) forgeRegistry;
+        if (forgeRegistry instanceof IForgeRegistry<?> registry) {
+            return (IForgeRegistry<T>) registry;
+        }
+        throw new UnsupportedOperationException(
+                "net.minecraftforge.registries.RegisterEvent#getForgeRegistry: 这条事件带的表句柄是 "
+                        + (forgeRegistry == null ? "null" : forgeRegistry.getClass().getName())
+                        + "，不是本仓的 IForgeRegistry 视图（调用方与垫片不在同一类空间，或装配层没有把表句柄接上）");
     }
 
     /**
@@ -100,7 +123,7 @@ public class RegisterEvent extends Event implements IModBusEvent {
      * 事件自己带的那张表只对得上同一个键：拿另一张表的键往这张表里写，落点就错了。
      * 上游按「这张表正在被注册」派发，不存在这个错配；我们把它显式拒掉，而不是写进一张不相干的表。
      */
-    private void requireSameRegistry(class_5321<?> key, class_2960 id) {
+    private void requireSameRegistry(Object key, class_2960 id) {
         if (!Objects.equals(key, registryKey)) {
             throw new IllegalStateException("RegisterEvent 的注册表键对不上：事件带的是 " + registryKey
                     + "，调用方给的是 " + key + (id == null ? "" : "（id=" + id + "）")

@@ -264,14 +264,14 @@ public final class MissingDependencyPlan {
         String basis;
         String note;
         if (candidates.isEmpty()) {
-            basis = "本地供应清单未收录 " + missingModId + "，我们不代填版本号";
+            basis = "本地供应清单未收录 " + missingModId + "，加载器不代填版本号";
             note = "未收录 " + missingModId + "：这一栏本应写 "
                     + "modrinth|curseforge 的 project id 与 version id、文件字节数与 sha256；"
                     + "没有条目时写「未收录」而不是编一个项目号";
         } else {
             basis = "清单里收录的版本（" + candidates.stream()
                     .map(DependencySupplyIndex.Entry::version)
-                    .collect(Collectors.joining("、")) + "）都不落在声明范围里，或范围我们判不了";
+                    .collect(Collectors.joining("、")) + "）都不落在声明范围里，或范围判不了";
             note = "清单有 " + missingModId + " 的 " + candidates.size() + " 条版本，但没有一条通过范围求值："
                     + "换一版再试，或在清单里补一条落在范围内的版本";
         }

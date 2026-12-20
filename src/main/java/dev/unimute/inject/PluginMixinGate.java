@@ -267,7 +267,7 @@ public final class PluginMixinGate {
             decision = decision(mod, config, pluginClass, mixin.className(), State.VETOED,
                     MixinPluginHost.PARTIAL_TARGET_VETO,
                     "插件只否决了 " + vetoed.size() + "/" + targets.size() + " 个目标（" + String.join(",", vetoed)
-                            + "）：我们的注入单位是整类，做不到按目标拆，整条不应用（比上游少做，带码留痕）",
+                            + "）：注入单位是整类，做不到按目标拆，整条不应用（比上游少做，带码留痕）",
                     targets);
         }
         byMixin.put(decision.mixinInternalName(), decision);
