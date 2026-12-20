@@ -130,13 +130,25 @@ public final class PatchedHostSurface {
      */
     public static Optional<Built> build(
             Function<String, byte[]> hostClassBytes, Function<String, byte[]> donors, Path directory) {
+        return build(hostClassBytes, donors, directory, null);
+    }
+
+    /**
+     * 需求过滤版：{@code demandedMemberKeys == null} 时按整张表重建（与以前一致）。
+     *
+     * <p>产物与 define 前装配必须吃**同一份**需求，否则「重建出来的那份」与「定义时再算一遍的那份」会不同——
+     * 那正是这道产物存在的意义（逐类 sha 可比）被抹掉。
+     */
+    public static Optional<Built> build(
+            Function<String, byte[]> hostClassBytes, Function<String, byte[]> donors, Path directory,
+            java.util.Set<String> demandedMemberKeys) {
         Objects.requireNonNull(hostClassBytes, "hostClassBytes");
         Objects.requireNonNull(donors, "donors");
         Objects.requireNonNull(directory, "directory");
         Map<String, byte[]> present = new LinkedHashMap<>();
         List<String> absent = new ArrayList<>();
         Map<String, String> donorToTarget = new LinkedHashMap<>();
-        for (ForgeVanillaPatchTable.Entry row : ForgeVanillaPatchTable.entries()) {
+        for (ForgeVanillaPatchTable.Entry row : ForgeVanillaPatchTable.entries(demandedMemberKeys)) {
             donorToTarget.putIfAbsent(row.donorClass(), row.targetClass());
             byte[] source = hostClassBytes.apply(row.targetClass());
             if (source == null) {
@@ -153,7 +165,7 @@ public final class PatchedHostSurface {
         List<HostRebuild.ClassPatch> patches = new ArrayList<>();
         for (String target : new TreeMap<>(present).keySet()) {
             byte[] source = present.get(target);
-            byte[] patched = ForgePatchMembers.patchedBytes(target, source, donors);
+            byte[] patched = ForgePatchMembers.patchedBytes(target, source, donors, demandedMemberKeys);
             patches.add(new HostRebuild.ClassPatch(
                     patchIdOf(target), target, CacheKey.sha256Hex(source), patched, CacheKey.sha256Hex(patched)));
         }
