@@ -192,6 +192,18 @@ jobs:
           python3 tools/oracle/fetch.py verify-env --pins tools/oracle/pins.json \
             --meta "$MC_DIR/meta" --out "$MC_DIR/meta/env.json"
 
+      # NeoForge 的启动参数由它自己的安装器写出来的版本 json 决定（module path / --add-modules /
+      # legacyClassPath 都在里面），我们只做占位符解析。安装器在无窗口下也走一遍 xvfb，
+      # 免得它在某个版本上退化成 Swing 窗口然后挂住。
+      - name: Install NeoForge (only when loader=neoforge)
+        if: inputs.loader == 'neoforge'
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 854x480x24" \
+            python3 tools/oracle/neoforge.py install --pins tools/oracle/pins.json \
+              --mc "$MC_DIR/meta" --out "$MC_DIR/neoforge" --report "$MC_DIR/neoforge/env.json"
+          python3 tools/oracle/neoforge.py verify --env "$MC_DIR/neoforge/env.json"
+
       - name: Upload env provenance
         uses: actions/upload-artifact@v4
         with:
@@ -278,14 +290,31 @@ jobs:
           python3 tools/oracle/fetch.py verify-env --pins tools/oracle/pins.json \
             --meta "$MC_DIR/meta" --out "$MC_DIR/meta/env.json"
 
+      - name: Install NeoForge if the cache missed it
+        if: inputs.loader == 'neoforge'
+        run: |
+          set -euo pipefail
+          if [ ! -f "$MC_DIR/neoforge/env.json" ]; then
+            xvfb-run -a -s "-screen 0 854x480x24" \
+              python3 tools/oracle/neoforge.py install --pins tools/oracle/pins.json \
+                --mc "$MC_DIR/meta" --out "$MC_DIR/neoforge" --report "$MC_DIR/neoforge/env.json"
+          fi
+          python3 tools/oracle/neoforge.py verify --env "$MC_DIR/neoforge/env.json"
+
       - name: Run shard
         env:
           SHARD: ${{ matrix.shard }}
+          LOADER: ${{ inputs.loader || 'fabric' }}
         run: |
           set -uo pipefail
+          loader_args=(--loader "$LOADER")
+          if [ "$LOADER" = "neoforge" ]; then
+            loader_args+=(--neoforge-env "$MC_DIR/neoforge/env.json")
+          fi
           bash scripts/oracle-shard.sh --plan oracle/plan.json --shard "$SHARD" \
             --shards "${{ needs.plan.outputs.shards }}" --out "oracle/shard-$SHARD" \
             --meta "$MC_DIR/meta" --libs "$MC_DIR/libs" --pins tools/oracle/pins.json \
+            "${loader_args[@]}" \
             --timeout "${{ inputs.timeout_seconds || '240' }}" --run-id "${{ github.run_id }}"
 
       # 分片整个挂掉（准备阶段就红、或被超时杀掉）时记录目录是空的——补一份 `shard.json`，
