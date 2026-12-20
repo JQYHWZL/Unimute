@@ -107,7 +107,10 @@ class OptionalTargetSkipTest {
         InjectionEngine.Outcome outcome = InjectionEngine.apply(
                 List.of(new InjectionEngine.MixinSource("com.example.mixin.OptionalMixin",
                         mixinTargeting("mods.sodium.FluidRenderer", "render()V").build())),
-                new InjectionEngine.Targets(Map.of(), Map.of("mods/sodium/FluidRenderer", modClass)));
+                // 旧期望（没有装载口也记 APPLIED）过期：模组自有类的字节只有模组加载器能定义，
+                // 没有装载口时记 APPLIED 就是「账说装了、运行期用原字节」。这里显式声明装载口存在。
+                new InjectionEngine.Targets(Map.of(), Map.of("mods/sodium/FluidRenderer", modClass))
+                        .withModClassSink(true));
 
         List<InjectionEngine.LedgerEntry> applied = outcome.of(InjectionEngine.Status.APPLIED);
         assertEquals(1, applied.size(), outcome.ledger().toString());

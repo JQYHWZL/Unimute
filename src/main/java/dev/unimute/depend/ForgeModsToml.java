@@ -129,13 +129,6 @@ public final class ForgeModsToml {
     private static final Set<String> READ_KEYS =
             Set.of("modId", "mandatory", "versionRange", "type", "ordering", "side", "referralUrl");
 
-    /** 已识别、不承载、也不拒绝的字段：留痕理由。 */
-    private static final Map<String, String> IGNORED_FIELD_SEMANTICS = Map.of(
-            "ordering",
-            "它只决定 mod 文件被装上类路径的先后（Forge 的 ModSorter 用它给模组文件图加边），"
-                    + "不改变「加载哪些类、注入哪里、依赖谁」；本加载器的装配顺序与声明顺序无关，"
-                    + "因此这条约束在本加载器上不产生行为差别，UMIR v1 也没有顺序插槽可承载");
-
     private static final Map<String, String> UNMAPPED_FIELD_SEMANTICS =
             Map.of("type", "type 的取值不在 required/optional/incompatible/discouraged 之内");
 
@@ -425,10 +418,8 @@ public final class ForgeModsToml {
             if ("NONE".equals(value)) {
                 return;
             }
-            block.ignored.add(new Ignored(
-                    declaration,
-                    pointer,
-                    "ordering=\"" + value + "\"：" + IGNORED_FIELD_SEMANTICS.get("ordering")));
+            // 承接下来：它进 UMIR 的依赖条目，由装载序当成弱边（BEFORE：本制品先；AFTER：对方先）。
+            block.ordering = value;
             return;
         }
         if ("type".equals(key)) {
@@ -496,7 +487,8 @@ public final class ForgeModsToml {
                     block.versionRange,
                     new UmIr.Origin(
                             SOURCE_LOADER, PATH, "#[[dependencies." + block.header + "]] line " + block.startLine),
-                    block.header));
+                    block.header,
+                    block.ordering));
         } else {
             unmapped.add(new Unmapped(decl, pointer, String.join("；", defects), FailureKind.MOD_DEFECT));
         }
@@ -531,6 +523,15 @@ public final class ForgeModsToml {
         private Boolean mandatory;
         private String type;
         private String versionRange;
+        /**
+         * 依赖块的 {@code ordering}：{@code BEFORE} / {@code AFTER} / {@code BY_DEPENDENCY_ORDERING}；
+         * {@code NONE} 与缺省同义（留空）。
+         *
+         * <p>它从前落在 {@code ignored} 栏：那时我们只把 {@code REQUIRED} 当装载序的边，
+         * 而 {@code ordering} 讲的是「谁先装」——两件同档、都缺省 priority 的模组在同一落点上谁先应用，
+         * 上游就靠它定。丢掉它，这一维在我们这里就成了字母序（embeddium 声明 {@code oculus BEFORE} 就是一例）。
+         */
+        private String ordering;
 
         Block(String header, int index, int startLine) {
             this.header = header;

@@ -341,6 +341,37 @@ public final class LedgerCodes {
      */
     public static final String MIXIN_PLUGIN_GATED_UNKNOWN = "MIXIN_PLUGIN_GATED_UNKNOWN";
 
+    /**
+     * 目标类是<b>参评集制品自己的类</b>，而这次装配没有它的装载口：改写的字节没有任何加载器会拿去定义。
+     *
+     * <p>为什么必须单独一枚码：这种条目的改写是真的算出来了，从前也记 {@code APPLIED}——可模组自己的类走
+     * 的是 child-first 路径，直接读 jar 原字节，于是「台账说已落地、运行期用的是原字节」。症状出现在模组的
+     * 渲染线程里（{@code NullPointerException} / {@code AbstractMethodError}，栈顶全在模组自己的包下），
+     * 看起来像模组坏了，实际是我们在交付缝上把字节丢了。
+     *
+     * <p>口径：<b>要么真装进去、要么带码拒绝</b>。装配层接上装载口（{@code Targets#modClassSink}）时正常落地；
+     * 没接上就一条一行记这里，绝不再写 {@code APPLIED}。
+     */
+    public static final String MIXIN_TARGET_MOD_CLASS_UNSINKED = "MIXIN_TARGET_MOD_CLASS_UNSINKED";
+
+    /**
+     * 别名条目（「一份代码两个名字」）的主副本自己没落地：别名不许记 {@code APPLIED}。
+     *
+     * <p>别名分支的语义是「这段代码已经由主副本写进宿主了，本条只映射一个 API 名」。主副本没落地时
+     * 那句话就是假的：宿主里既没有主副本也没有本条，而台账写着两条都生效。玩家少的功能与「已生效」的
+     * 记录正好相反，事后没有任何一处能查出来。
+     */
+    public static final String INJECT_ALIAS_PRIMARY_NOT_APPLIED = "INJECT_ALIAS_PRIMARY_NOT_APPLIED";
+
+    /**
+     * 同一落点上有多条来自<b>不同</b> mixin 的注入，而上游全序键算不出来（类级/配置级 priority 与登记序缺失）。
+     *
+     * <p>上游 0.8.5 按 {@code @Mixin} 优先级应用，priority 相同再按配置登记序；两者都拿不到时先后就没有定义。
+     * 这时按处理器名字母序落地是「碰运气」——{@code @Inject} 是谁先取消谁、{@code @Redirect} 是谁包着谁，
+     * 顺序错了不报错、只在第一帧之后错位。所以这里带码拒绝并出一条见证，不许静默取一个顺序。
+     */
+    public static final String MIXIN_ORDER_KEY_UNRESOLVED = "MIXIN_ORDER_KEY_UNRESOLVED";
+
     /** 全部台账码，顺序固定；{@link #all()}、{@link #describe(String)} 与 {@link #isLedgerCode(String)} 都读这一份。 */
     private static final Map<String, String> DESCRIPTIONS = descriptions();
 
@@ -358,6 +389,12 @@ public final class LedgerCodes {
         map.put(SKIPPED_OPTIONAL_TARGET, "可选目标缺席，按上游语义跳过");
         map.put(MIXIN_PLUGIN_GATED_UNKNOWN,
                 "该 mixin 的应用由配置 plugin 在运行期决定，静态判不了：记加载器没看清，不记成做了、也不记成没做");
+        map.put(MIXIN_TARGET_MOD_CLASS_UNSINKED,
+                "目标类是参评集制品自己的类，而本次装配没有它的装载口：改写算出来了，但没有任何加载器会拿这份字节去定义它");
+        map.put(INJECT_ALIAS_PRIMARY_NOT_APPLIED,
+                "别名条目的主副本自己没落地：本条不写字节，也就不许记 APPLIED（一份代码两个名字要求那份代码真的在宿主里）");
+        map.put(MIXIN_ORDER_KEY_UNRESOLVED,
+                "同一落点多条不同 mixin 的注入，上游全序键（priority、配置登记序）算不出来：不按处理器顺序碰运气，这条不落地");
         map.put(HANDLER_ABSENT, "处理器方法不存在");
         map.put(HANDLER_OWNER_UNAVAILABLE, "处理器 owner 类拿不到");
         map.put(OVERWRITE_TARGET_ALREADY_REPLACED, "同一落点已被另一条计划写过");

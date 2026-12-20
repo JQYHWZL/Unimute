@@ -519,8 +519,14 @@ public final class UmIr {
             return classPriority(config);
         }
 
-        /** 不含方法级那一维的类级生效优先级：类级注解 &gt; 配置 {@code mixinPriority}。 */
-        private int classPriority(MixinConfig config) {
+        /**
+         * 不含方法级那一维的类级生效优先级：类级注解 &gt; 配置 {@code mixinPriority}。
+         *
+         * <p>公开的理由是<b>注入侧要拿它当排序键</b>：那个键要的是「这个 mixin 类相对别家多高」，
+         * 与具体落在哪个成员无关。用 {@link #effectivePriority(MixinConfig, String)} 顶替会把 {@code @Final}
+         * 的方法级事实当成类级事实——同一个类在别的成员上也会被排到最高。
+         */
+        public int classPriority(MixinConfig config) {
             return priority != null ? priority : config.mixinPriority();
         }
 
@@ -697,7 +703,8 @@ public final class UmIr {
             List<MixinClass> mixins,
             Origin origin,
             int priority,
-            int mixinPriority) {
+            int mixinPriority,
+            String plugin) {
 
         /** 上游 {@code MixinEnvironment.DEFAULT_PRIORITY}：配置与 mixin 都没写优先级时用它。 */
         public static final int DEFAULT_PRIORITY = 1000;
@@ -730,6 +737,37 @@ public final class UmIr {
                         "mixin.mixinPriority 不得为负（上游用 -1 表示「未声明、用默认值」，应由转换器读配置时折成 "
                                 + DEFAULT_PRIORITY + "）: " + mixinPriority);
             }
+            // 空串与「没声明」折成同一个值（null）：转换器读的是 JSON 节点，缺席与空白在那边长得很像，
+            // 而下游要按「有没有 plugin」做一次判决（见 InjectionWiring 的插件门）。
+            plugin = plugin == null || plugin.isBlank() ? null : plugin.trim();
+        }
+
+        /**
+         * 不带 {@code plugin} 的构造：{@code plugin=null}，含义是「这份配置不需要插件判定」。
+         *
+         * <p>而<b>声明了 plugin 的配置</b>必须把插件名带下来——上游由插件的
+         * {@code shouldApplyMixin}/{@code shouldApplyEnvironment} 逐类决定，而加载器<b>不执行插件</b>。
+         * 拿不到谓词就不能默认「全都应用」：那会把上游主动关掉的兼容 mixin 全开（iris 打 sodium 的
+         * 那些正是被关掉的一档）。这个字段是那条判决的唯一输入。
+         */
+        public MixinConfig(
+                String configId,
+                String configEntry,
+                String packageName,
+                boolean required,
+                int requiredCount,
+                List<String> ignoredKeys,
+                List<MixinClass> mixins,
+                Origin origin,
+                int priority,
+                int mixinPriority) {
+            this(configId, configEntry, packageName, required, requiredCount, ignoredKeys, mixins, origin,
+                    priority, mixinPriority, null);
+        }
+
+        /** 这份配置的应用条件是否由插件决定（{@code plugin} 声明存在即真）。 */
+        public boolean pluginGated() {
+            return plugin != null;
         }
 
         /**
@@ -749,7 +787,8 @@ public final class UmIr {
                 List<String> ignoredKeys,
                 List<MixinClass> mixins,
                 Origin origin) {
-            this(configId, configEntry, packageName, required, DEFAULT_REQUIRED_COUNT, ignoredKeys, mixins, origin);
+            this(configId, configEntry, packageName, required, DEFAULT_REQUIRED_COUNT, ignoredKeys, mixins, origin,
+                    DEFAULT_PRIORITY, DEFAULT_PRIORITY, null);
         }
 
         /** 只带 {@code requiredCount}、不带优先级声明的便捷构造：两个优先级都取上游缺省值。 */
@@ -763,15 +802,39 @@ public final class UmIr {
                 List<MixinClass> mixins,
                 Origin origin) {
             this(configId, configEntry, packageName, required, requiredCount, ignoredKeys, mixins, origin,
-                    DEFAULT_PRIORITY, DEFAULT_PRIORITY);
+                    DEFAULT_PRIORITY, DEFAULT_PRIORITY, null);
         }
     }
 
-    public record Dependency(String modId, DependencyKind kind, String versionRange, Origin origin) {
+    public record Dependency(String modId, DependencyKind kind, String versionRange, Origin origin, String ordering) {
         public Dependency {
             requireText(modId, "dependency.modId");
             Objects.requireNonNull(kind, "dependency.kind");
             Objects.requireNonNull(origin, "dependency.origin");
+            // 空串与「没声明」折成同一个值：下游按「有没有约束」判一次，不按空白判。
+            ordering = ordering == null || ordering.isBlank() ? null : ordering.trim();
+        }
+
+        /**
+         * 不带顺序约束的构造：{@code ordering=null}，与「这份依赖没有说谁先装」同义。
+         *
+         * <p>{@code ordering} 是可选的第四维：{@code BEFORE}/{@code AFTER} 进装载序的<b>弱边</b>
+         * （{@code LoadOrder}），{@code NONE} 与缺省同义，由转换器折成 {@code null}。
+         * 它不改变「装不装」，只改变「谁先装」——而「谁先装」在 priority 相同时就是
+         * 同一落点上谁先应用（配置登记序）。丢掉它，这一维就退化成制品名字典序。
+         */
+        public Dependency(String modId, DependencyKind kind, String versionRange, Origin origin) {
+            this(modId, kind, versionRange, origin, null);
+        }
+
+        /** 这条依赖是否声明了「本制品要先于对方装载」。 */
+        public boolean orderedBefore() {
+            return "BEFORE".equals(ordering);
+        }
+
+        /** 这条依赖是否声明了「本制品要后于对方装载」。 */
+        public boolean orderedAfter() {
+            return "AFTER".equals(ordering);
         }
     }
 

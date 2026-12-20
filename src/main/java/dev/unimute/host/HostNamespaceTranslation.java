@@ -106,6 +106,43 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         this.refMaps = Map.copyOf(refMaps);
     }
 
+    /**
+     * 计数快照：**两阶段重跑的第一趟必须回滚它**。
+     *
+     * <p>落点冲突的裁定是两阶段：第一趟只为问玩家（字节与台账整体丢弃），第二趟用存活集合重跑。
+     * 这些 counter 是 static——第一趟的请求数会留在里面，于是启动摘要那行自证会把同一批选择器算两遍，
+     * 读的人按它判断「接线有没有生效」时会拿到一个比真实大一倍的数。**丢弃的趟不许留下记账。**
+     */
+    record Counters(long memberRequested, long memberTranslated, long memberFromRefmap, long memberRefmapAbsent,
+            long memberRefmapNokey, long memberSrgMiss, long memberMojmapMiss, long memberNotCovered, long bareRequested,
+            long bareProjected, long bareNotCovered, long bareForeign, long bareUnavailable, int refmapSize) {}
+
+    /** 记下此刻的计数（供第一趟之后回滚）。 */
+    static Counters counters() {
+        return new Counters(MEMBER_REQUESTED.get(), MEMBER_TRANSLATED.get(), MEMBER_FROM_REFMAP.get(),
+                MEMBER_REFMAP_ABSENT.get(), MEMBER_REFMAP_NOKEY.get(), MEMBER_SRG_MISS.get(),
+                MEMBER_MOJMAP_MISS.get(), MEMBER_NOT_COVERED.get(), BARE_REQUESTED.get(), BARE_PROJECTED.get(),
+                BARE_NOT_COVERED.get(), BARE_FOREIGN.get(), BARE_UNAVAILABLE.get(), REFMAP_SIZE);
+    }
+
+    /** 把计数回滚到快照：只用于「这一趟的产物被丢弃」的那一趟，不在正常路径上调。 */
+    static void restore(Counters saved) {
+        MEMBER_REQUESTED.set(saved.memberRequested());
+        MEMBER_TRANSLATED.set(saved.memberTranslated());
+        MEMBER_FROM_REFMAP.set(saved.memberFromRefmap());
+        MEMBER_REFMAP_ABSENT.set(saved.memberRefmapAbsent());
+        MEMBER_REFMAP_NOKEY.set(saved.memberRefmapNokey());
+        MEMBER_SRG_MISS.set(saved.memberSrgMiss());
+        MEMBER_MOJMAP_MISS.set(saved.memberMojmapMiss());
+        MEMBER_NOT_COVERED.set(saved.memberNotCovered());
+        BARE_REQUESTED.set(saved.bareRequested());
+        BARE_PROJECTED.set(saved.bareProjected());
+        BARE_NOT_COVERED.set(saved.bareNotCovered());
+        BARE_FOREIGN.set(saved.bareForeign());
+        BARE_UNAVAILABLE.set(saved.bareUnavailable());
+        REFMAP_SIZE = saved.refmapSize();
+    }
+
     /** 本次运行成员翻译的自证行：请求 N 次、翻出 M 条。0 也照打，否则「没接上」与「接了但没命中」分不清。 */
     static String memberProjectionLine() {
         return "injection member-projection requested=" + MEMBER_REQUESTED.get() + " translated=" + MEMBER_TRANSLATED.get()

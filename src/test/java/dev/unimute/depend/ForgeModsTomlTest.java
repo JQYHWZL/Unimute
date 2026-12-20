@@ -197,11 +197,15 @@ class ForgeModsTomlTest {
                 """);
 
         assertTrue(result.complete(), () -> "ordering=AFTER 不该再让依赖映射失败: " + result.unmapped());
-        assertEquals(1, result.ignored().size());
-        assertEquals("[[dependencies.exampleforge]].ordering", result.ignored().get(0).declaration());
-        assertTrue(result.ignored().get(0).reason().contains("类路径"), result.ignored().get(0).reason());
-        assertEquals(1, result.dependencies().size(), "留痕不等于丢依赖");
+        // 旧期望（ordering 只进 ignored 栏）已过期：它决定「谁先装」，而 priority 相同时那就是同一落点上
+        // 谁先应用——丢掉它，这一维就退化成制品名字典序。现在它承接到依赖条目里（BEFORE/AFTER 三态）。
+        assertTrue(result.ignored().stream().noneMatch(item ->
+                        item.declaration().equals("[[dependencies.exampleforge]].ordering")),
+                () -> "ordering 不该再落进 ignored: " + result.ignored());
+        assertEquals(1, result.dependencies().size(), "承接不等于丢依赖");
         assertEquals(UmIr.DependencyKind.RECOMMENDS, result.dependencies().get(0).kind());
+        assertEquals("AFTER", result.dependencies().get(0).ordering(),
+                "ordering=AFTER 必须逐字承接到依赖条目上");
     }
 
     @Test

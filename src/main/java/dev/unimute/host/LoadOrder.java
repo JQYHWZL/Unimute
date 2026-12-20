@@ -283,12 +283,13 @@ public final class LoadOrder {
             tierByUnit.put(unit, tier);
             reasonByUnit.put(unit, reason);
         }
-        List<String> loadOrder = new ArrayList<>(byUnit.keySet());
-        loadOrder.sort(Comparator
+        // 基础全序：档位 → 依赖层深 → 制品文件名 → mod id。四项都来自入参内容，与遍历顺序无关。
+        Comparator<String> baseOrder = Comparator
                 .comparingInt((String unit) -> tierByUnit.get(unit).rank())
                 .thenComparingInt(unit -> depth.get(byUnit.get(unit).mod().id()))
                 .thenComparing(unit -> byUnit.get(unit).artifact().fileName())
-                .thenComparing(unit -> byUnit.get(unit).mod().id()));
+                .thenComparing(unit -> byUnit.get(unit).mod().id());
+        List<String> loadOrder = orderWithDeclaredOrdering(byUnit, baseOrder, notes);
         List<UmIr.Mod> ordered = new ArrayList<>();
         List<Placement> placements = new ArrayList<>();
         for (String unit : loadOrder) {
@@ -298,6 +299,103 @@ public final class LoadOrder {
                     mod.artifact().fileName(), mod.mod().id(), tierByUnit.get(unit), reasonByUnit.get(unit)));
         }
         return new Plan(ordered, placements, notes);
+    }
+
+    /**
+     * 在基础全序上叠加 {@code mods.toml} 的 {@code ordering=BEFORE/AFTER}：**弱边**上的稳定拓扑排序。
+     *
+     * <h2>为什么必须消费它</h2>
+     *
+     * <p>上游 Forge 的 {@code ModSorter} 用它给模组文件图加边，定的是「谁先被装上来」。这一维在我们这里
+     * 从没被读过：{@code ordering} 只作为依赖点的子字段留痕，装载序只吃 {@code REQUIRED} 边。后果不是排序
+     * 难看——两件同档、都缺省 priority（1000）的模组落在同一个注入点（embeddium 对 oculus 声明
+     * {@code ordering="BEFORE"}、oculus 对 embeddium 声明 {@code "NONE"}），上游的先后由这条边定，
+     * 我们这边退化成制品名字典序，于是同一个落点的两条注入谁先应用就与上游相反。
+     *
+     * <h2>为什么是弱边而不是硬边</h2>
+     *
+     * <p>它只约束「这两件之间谁先」，不改变档位与依赖层深的判据。做法是：以基础全序当优先队列，
+     * 做一次 Kahn 拓扑排序——没有入边的单元按基础全序出队。结果是「尽量保持原顺序，且满足所有声明的先后」。
+     *
+     * <h2>成环</h2>
+     *
+     * <p>互相 BEFORE 的声明是模组自己写坏了（上游此时也不确定）。这里不静默选一个：留一行 note，
+     * 让整组按基础全序落地——拒绝归 {@code DependencyGraph}，装载序这一层只保证不死循环、顺序确定。
+     */
+    private static List<String> orderWithDeclaredOrdering(
+            Map<String, UmIr.Mod> byUnit, Comparator<String> baseOrder, List<String> notes) {
+        Map<String, Set<String>> before = new TreeMap<>();
+        Map<String, Integer> indegree = new TreeMap<>();
+        for (String unit : byUnit.keySet()) {
+            before.put(unit, new TreeSet<>());
+            indegree.put(unit, 0);
+        }
+        // mod id → 落在它上面的单元：同一个 id 可以在多件单元上（跨父同名库），那时给每一件都加边。
+        Map<String, List<String>> unitsById = new TreeMap<>();
+        for (Map.Entry<String, UmIr.Mod> entry : byUnit.entrySet()) {
+            unitsById.computeIfAbsent(entry.getValue().mod().id(), unused -> new ArrayList<>()).add(entry.getKey());
+        }
+        int declared = 0;
+        for (Map.Entry<String, UmIr.Mod> entry : byUnit.entrySet()) {
+            String unit = entry.getKey();
+            // 归属已经在转换期分好（多模组制品按依赖块表头分摊，`ForgeConverter#dependenciesFor`），
+            // 所以这里读到的每一条都是「本制品自己声明的」。不在这里再按表头筛一遍：那样两份判据会漂。
+            for (UmIr.Dependency dependency : entry.getValue().dependencies()) {
+                // 本组里没有那个 id 的单元 = 这条顺序约束指向组外，没有边可加（空表就是「没有单元」，
+                // 不需要 null 守卫：查不到与「查到了但为空」在这里是同一个事实）。
+                for (String target : unitsById.getOrDefault(dependency.modId(), List.of())) {
+                    if (target.equals(unit)) {
+                        continue;
+                    }
+                    boolean edge = dependency.orderedBefore() || dependency.orderedAfter();
+                    if (!edge) {
+                        continue;
+                    }
+                    // BEFORE：本件先 → 边 本件 → 对方；AFTER：对方先 → 边 对方 → 本件。
+                    String from = dependency.orderedBefore() ? unit : target;
+                    String to = dependency.orderedBefore() ? target : unit;
+                    if (before.get(from).add(to)) {
+                        indegree.merge(to, 1, Integer::sum);
+                        declared++;
+                    }
+                }
+            }
+        }
+        if (declared == 0) {
+            List<String> plain = new ArrayList<>(byUnit.keySet());
+            plain.sort(baseOrder);
+            return plain;
+        }
+        java.util.PriorityQueue<String> ready = new java.util.PriorityQueue<>(baseOrder);
+        for (String unit : byUnit.keySet()) {
+            if (indegree.get(unit) == 0) {
+                ready.add(unit);
+            }
+        }
+        List<String> ordered = new ArrayList<>(byUnit.size());
+        while (!ready.isEmpty()) {
+            String unit = ready.poll();
+            ordered.add(unit);
+            for (String next : before.get(unit)) {
+                if (indegree.merge(next, -1, Integer::sum) == 0) {
+                    ready.add(next);
+                }
+            }
+        }
+        if (ordered.size() != byUnit.size()) {
+            List<String> stuck = new ArrayList<>();
+            for (String unit : byUnit.keySet()) {
+                if (!ordered.contains(unit)) {
+                    stuck.add(unit);
+                }
+            }
+            stuck.sort(baseOrder);
+            ordered.addAll(stuck);
+            notes.add("ordering 成环（BEFORE/AFTER 互相指）：" + stuck
+                    + " 按基础全序落地；顺序约束本身由依赖校验判，本层只保证确定与不死循环");
+        }
+        notes.add("ordering 弱边生效=" + declared + "（mods.toml 的 BEFORE/AFTER 参与装载序）");
+        return ordered;
     }
 
     /**
