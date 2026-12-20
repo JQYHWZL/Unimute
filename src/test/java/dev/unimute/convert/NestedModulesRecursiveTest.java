@@ -136,6 +136,32 @@ class NestedModulesRecursiveTest {
         assertTrue(resolution.contains("rule="), () -> "留下哪一份的依据要写清：" + resolution);
     }
 
+    /**
+     * 被丢掉的那几份容器要单独交出去：装配层建类集合时按它跳过，否则同一个 FQN 有两份字节。
+     *
+     * <p>没有这条出口时，展开多层之后 {@code LoadClassSet} 会把两份 mixinextras 的类都收进来，
+     * {@code HOST_CLASS_CONFLICT} 直接把整件制品拒掉——玩家看到的是「加载器拒了我的模组」，
+     * 而根因是我们自己把丢掉的那一份也算进了视野。
+     */
+    @Test
+    void droppedContainersAreExposedForTheAssemblyClassSet(@TempDir Path directory) throws Exception {
+        Map<String, byte[]> deepDuplicate = modEntries("dup-mod", "2.0.0", "com/example/DupDeep");
+        Map<String, byte[]> carrier = modEntries("carrier-mod", "1.0.0", "com/example/Carrier");
+        carrier.put("META-INF/jars/dup.jar", jar(deepDuplicate));
+        Map<String, byte[]> shallowDuplicate = modEntries("dup-mod", "1.0.0", "com/example/DupShallow");
+        Map<String, byte[]> outer = modEntries("top-mod", "1.0.0", "com/example/Top");
+        outer.put("META-INF/jars/a-dup.jar", jar(shallowDuplicate));
+        outer.put("META-INF/jars/b-carrier.jar", jar(carrier));
+
+        NestedModules.Result.Collected collected = collect(write(directory, "dropped.jar", outer));
+
+        assertEquals(1, collected.droppedContainers().size(), () -> "只有被丢掉的那一份容器进这张表："
+                + collected.droppedContainers());
+        assertTrue(
+                collected.droppedContainers().get(0).endsWith("b-carrier.jar!/META-INF/jars/dup.jar"),
+                () -> "被丢掉的来源要写成完整路径，装配层据此跳过：" + collected.droppedContainers());
+    }
+
     /** 外层自己声明的 id 又在夹带里出现、且载荷不同：仍然整件拒（这条判据不随展开层数一起放宽）。 */
     @Test
     void outerDeclarationCollidingWithNestedStillRefuses(@TempDir Path directory) throws Exception {

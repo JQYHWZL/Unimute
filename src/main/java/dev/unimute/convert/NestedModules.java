@@ -141,11 +141,30 @@ public final class NestedModules {
     /** 枚举结果：要么给出一份有序的模组清单，要么给出一条拒绝。 */
     public sealed interface Result {
 
-        record Collected(List<Entry> entries, List<String> notes) implements Result {
+        /**
+         * 枚举成功。
+         *
+         * @param entries           进装配的模组清单（同 id 只留一份，顺序按层深与来源路径）
+         * @param notes             观测与缺口行（行首是码，见类的边界说明）
+         * @param droppedContainers 因「同 id 多份载荷」被丢掉的那些内嵌容器的来源路径
+         *                          （{@code 外层!/一层!/二层}）。<b>装配层的类集合必须跳过这些容器</b>：
+         *                          它们的类还在制品里，但那一份不该被定义——同一 FQN 两份字节会让
+         *                          {@code HOST_CLASS_CONFLICT} 把整件制品拒掉，而玩家看到的是
+         *                          「加载器拒了我的模组」。清单在这一个地方给出，装配层不许自己再从
+         *                          notes 里解析（那是同一条判据的第二份实现，两份早晚分叉）。
+         */
+        record Collected(List<Entry> entries, List<String> notes, List<String> droppedContainers)
+                implements Result {
 
             public Collected {
                 entries = List.copyOf(entries);
                 notes = List.copyOf(notes);
+                droppedContainers = List.copyOf(droppedContainers);
+            }
+
+            /** 没有多份载荷要丢的调用方（测试与单层制品）用的形状。 */
+            public Collected(List<Entry> entries, List<String> notes) {
+                this(entries, notes, List.of());
             }
 
             /**
@@ -387,7 +406,8 @@ public final class NestedModules {
         }
         // 判决没拒（含「同 id 同 payload」那一档）之后再去重：留下的那一份进装配，
         // 丢掉的来源已经写在 collisionNotes 的 kept/dropped 行里，不静默。
-        entries = dropDuplicatedPayloads(grouped);
+        List<String> droppedContainers = new ArrayList<>();
+        entries = dropDuplicatedPayloads(grouped, droppedContainers);
         if (entries.isEmpty()) {
             // 「零条目 + 零说明」是静默少算：调用方拿到空清单时无法区分「这件不是模组」和
             // 「我们把它丢了」。外层与内嵌都没有描述符时必须有这一行，且在条数上自证扫过哪几层。
@@ -402,7 +422,7 @@ public final class NestedModules {
                     + " 层里也没有带描述符的模组：这是「加载器没找到」，不是「它不存在」，"
                     + "判决仍按制品级元数据缺失拒绝");
         }
-        return new Result.Collected(entries, notes);
+        return new Result.Collected(entries, notes, droppedContainers);
     }
 
     /**
@@ -676,15 +696,23 @@ public final class NestedModules {
      * 同 payload → 去重（读法重复）；全部内嵌且 payload 不同 → 按 {@link #KEEP_RULE} 选一份（嵌套同 id）；
      * 外层参与且 payload 不同 → 已经由 {@link #collisionRefusal} 整件拒绝，走不到这里。
      */
-    private static List<Entry> dropDuplicatedPayloads(Map<String, List<Entry>> grouped) {
+    private static List<Entry> dropDuplicatedPayloads(
+            Map<String, List<Entry>> grouped, List<String> droppedContainers) {
         List<Entry> kept = new ArrayList<>();
         for (List<Entry> same : grouped.values()) {
             if (same.size() < 2) {
                 kept.addAll(same);
                 continue;
             }
-            kept.add(keepOrder(same).get(0));
+            List<Entry> ordered = keepOrder(same);
+            kept.add(ordered.get(0));
+            // 丢掉的那几份容器要单独交出去：它们的类还在制品里，装配层建类集合时按这个集合跳过，
+            // 否则同一 FQN 会有两份字节（HOST_CLASS_CONFLICT），整件制品被我们自己的读法拒掉。
+            for (Entry dropped : ordered.subList(1, ordered.size())) {
+                droppedContainers.add(dropped.origin());
+            }
         }
+        droppedContainers.sort(String::compareTo);
         return kept;
     }
 
