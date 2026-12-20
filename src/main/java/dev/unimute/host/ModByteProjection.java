@@ -863,6 +863,10 @@ final class ModByteProjection {
         String entry = binaryName + "|" + dev.unimute.cache.CacheKey.sha256Hex(classBytes);
         dev.unimute.cache.LoadCache.Lookup hit = cache.fetch(key, artifactSha.get(), entry);
         if (hit.hit()) {
+            // 命中只说明字节是现成的，不说明「本次放弃了什么」是现成的：成员命名空间那一跳在未命中时
+            // 由改写顺带记账，命中时没人跑它，于是同一份制品在缓存冷、热两种状态下会得到两份不同的台账。
+            // 这里按同一份判据重放一次记账（不改字节），台账与缓存状态脱钩。
+            MemberNamespace.recheck(binaryName, hit.payload(), memberNamespaceRisk(binaryName, modId));
             recordProjectionDiagnostics(hit.payload(), binaryName, modId);
             dumpProjected(binaryName, modId, hit.payload());
             return hit.payload();
@@ -881,11 +885,21 @@ final class ModByteProjection {
                 0);
         byte[] projectedBytes = writer.toByteArray();
         // P5：投影之后、任何校验之前先套成员命名空间改名（只改名字，不动 owner 与描述符）。没有改名时是同一个数组。
-        projectedBytes = MemberNamespace.rewrite(binaryName, projectedBytes,
-                line -> recordHostGap("host-gap " + line + " mod=" + modId + " class=" + binaryName));
+        projectedBytes = MemberNamespace.rewrite(binaryName, projectedBytes, memberNamespaceRisk(binaryName, modId));
         recordProjectionDiagnostics(projectedBytes, binaryName, modId);
         dumpProjected(binaryName, modId, projectedBytes);
         return projectedBytes;
+    }
+
+    /**
+     * 成员命名空间那一跳的风险行落点：**冷、热两条路共用这一个**。
+     *
+     * <p>此前它是 {@code projectBytes} 里的一个行内 lambda，命中缓存时那一跳整个被跳过，于是风险行只在
+     * 未命中时出现。两处各写一份落点迟早会连措辞都分叉；合成一个方法之后，「命中也要记」这件事
+     * 只在调用处决定，落点本身不可能不一致。
+     */
+    private static java.util.function.Consumer<String> memberNamespaceRisk(String binaryName, String modId) {
+        return line -> recordHostGap("host-gap " + line + " mod=" + modId + " class=" + binaryName);
     }
 
     /**
