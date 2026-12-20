@@ -41,16 +41,18 @@ public class Strings {
     }
 
     public static java.lang.String join(java.util.Iterator<?> a0, char a1) {
-        if (a0 == null) {
-            return null;
-        }
+        return a0 == null ? null : joinEach(a0, a1);
+    }
+
+    /** 上游语义：{@code null} 元素写成 {@code "null"}（与 {@link String#valueOf(Object)} 同口径）。 */
+    private static java.lang.String joinEach(java.util.Iterator<?> iterator, char separator) {
         StringBuilder text = new StringBuilder();
         boolean first = true;
-        while (a0.hasNext()) {
+        while (iterator.hasNext()) {
             if (!first) {
-                text.append(a1);
+                text.append(separator);
             }
-            Object each = a0.next();
+            Object each = iterator.next();
             text.append(each == null ? "null" : each.toString());
             first = false;
         }
@@ -62,10 +64,7 @@ public class Strings {
     }
 
     public static java.lang.String left(java.lang.String a0, int a1) {
-        if (a0 == null) {
-            return null;
-        }
-        return a1 < 0 ? "" : (a0.length() <= a1 ? a0 : a0.substring(0, a1));
+        return a0 == null ? null : (a1 < 0 ? "" : (a0.length() <= a1 ? a0 : a0.substring(0, a1)));
     }
 
     public static java.lang.String quote(java.lang.String a0) {
@@ -73,10 +72,11 @@ public class Strings {
     }
 
     public static java.lang.String trimToNull(java.lang.String a0) {
-        if (a0 == null) {
-            return null;
-        }
-        String trimmed = a0.trim();
+        return a0 == null ? null : emptyToNull(a0.trim());
+    }
+
+    /** 上游语义：trim 之后为空串就是「没有值」，答 {@code null}。 */
+    private static java.lang.String emptyToNull(java.lang.String trimmed) {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
@@ -96,10 +96,7 @@ public class Strings {
     }
 
     public static java.lang.String repeat(java.lang.String a0, int a1) {
-        if (a0 == null) {
-            return null;
-        }
-        return a1 <= 0 ? EMPTY : a0.repeat(a1);
+        return a0 == null ? null : (a1 <= 0 ? EMPTY : a0.repeat(a1));
     }
 
     /** 上游语义：任一字符是空白即算空（与 {@code String#isBlank} 同口径，比 {@code trim().isEmpty()} 更严）。 */
