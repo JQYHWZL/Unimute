@@ -279,7 +279,7 @@ public record AbandonedFacts(List<HostRunner.Gap> reportable, List<String> group
                 return new Pin(List.of(modId), "");
             }
             return new Pin(List.of(modId), "本条欠账只写了模组 id=" + modId
-                    + "、没写得出制品文件名（我们归件那一步没算出来），所以按模组 id 钉到它自己那一行");
+                    + "、没写得出制品文件名（加载器归件那一步没能算出制品名），所以这条欠账按模组 id 钉到它自己那一行");
         }
         if (artifact.isBlank()) {
             if (!strippedRows.isEmpty()) {
