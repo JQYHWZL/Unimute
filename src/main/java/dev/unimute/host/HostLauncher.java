@@ -550,7 +550,9 @@ public final class HostLauncher {
         ClassTransforms.install();
         // 往原版类里补成员（Forge 补丁面）：与 AT 同一个时机——任何原版类被定义之前。装晚了就是静默少补，
         // 模组撞 NoSuchMethodError 而报错指向它自己。
-        dev.unimute.host.patch.HostPatches.install(planned.mods().size());
+        // 补丁面要先落成产物再装：宿主类字节交给装配点，装配点按补丁表把它补完、按内容寻址落成一份 jar、
+        // 再**从那份 jar 里读回来**给 define 用（内存里补完就丢掉的那一版没有产物可复核、也没有逐类 sha）。
+        dev.unimute.host.patch.HostPatches.install(planned.mods().size(), hostClasses);
         // Forge 的 interface injection（给原版类补 implements IForge*）：与 AT/HostPatches 同一个时机——
         // 任何原版类被定义之前，字节一旦 define 就定死了。**这是一个此前只挂在 LoaderMain 上的装配步骤**：
         // 产品路径一次都不调，于是产品上 table 恒 absent、IForge* 一个都不补，模组在 cast 处链接期失败，

@@ -326,6 +326,18 @@ public final class HostCodes {
     /** 同一个类被两份字节要求定义（同名不同源）：我们不替玩家选，带两边的来源停下。 */
     public static final String HOST_CLASS_CONFLICT = "HOST_CLASS_CONFLICT";
 
+    /**
+     * 补丁面的宿主重建失败：把补丁后的宿主类落成产物时，某一条补丁、某个类、某一步没做成。
+     *
+     * <p>为什么它是一枚**独立**的码而不是复用 {@link #HOST_CLASS_CONFLICT} 或给出裸异常：重建的失败点有九种
+     * （计划、前置 sha、补出来的 sha、形态、源里没有这个类、写临时文件、读回、改名、清理），每一种的修法不同，
+     * 而日志里「抛了个 IOException」这六个字谁也没法据此决定下一步。行里必须带 {@code patch=}（哪条补丁）、
+     * {@code class=}（哪个类）、{@code step=}（哪一步）。
+     *
+     * <p>玩家会看到：这次启动停住，启动摘要里点名是哪条补丁的哪个类卡在哪一步，目标路径上没有半成品。
+     */
+    public static final String HOST_REBUILD_FAILED = "HOST_REBUILD_FAILED";
+
 
     // ---------------------------------------------------------------- 第四批：Forge 垫片的运行期自报（H11 / UNIM-228）
 
@@ -565,6 +577,8 @@ public final class HostCodes {
         table.put(GAME_MAIN_THREW, new String[] {"游戏主类 main 抛了异常（证据带首帧）", "模组或加载器侧缺陷（按首帧归属）"});
         table.put(HOST_CLASS_ABSENT, new String[] {"宿主加载器里找不到某个类", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
         table.put(HOST_CLASS_CONFLICT, new String[] {"同一个类被两份字节要求定义（同名不同源）", "冲突（带两边来源，停下让玩家决定）"});
+        table.put(HOST_REBUILD_FAILED, new String[] {"补丁面的宿主重建失败（哪条补丁、哪个类、哪一步见行内 patch=/class=/step=）",
+                "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
 
         // 第四批：Forge 垫片运行期自报（H11 / UNIM-228）。归因只写两档：「加载器侧能力缺口」与「加载器侧内部缺陷」。
         table.put(ADVANCEMENT_BUILDER_SAVE_UNSUPPORTED, new String[] {"datagen 未承载：save 无接收方", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
