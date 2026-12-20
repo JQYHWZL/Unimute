@@ -323,6 +323,14 @@ public final class NeoForgeConverter {
                 new DependencyMappingResult("neoforge-converter", METADATA_SPEC, List.of(), List.of());
         private final List<UmIr.UnmappedDeclaration> unmapped = new ArrayList<>();
         /**
+         * 依赖块里逐条 {@code side} 声明（{@code <表头 modid>|<指针> → BOTH/CLIENT/SERVER}）。
+         *
+         * <p>与 {@code ForgeConverter} 同一口径：{@code side} 说的是「这条依赖在哪一侧才检查」，不是模组侧别；
+         * 只有当本制品自己的依赖块里所有单侧声明都指向同一侧、且没有一条写着 {@code BOTH} 时，才拿它当
+         * 模组侧别的旁证。声明混排时不推定。
+         */
+        private final java.util.Map<String, String> dependencySides = new java.util.TreeMap<>();
+        /**
          * 逐段「原件里写了多少条」——对账的分母。只在读原件的那一处数（{@code [[mods]]} 表、{@code [[mixins]]}
          * 与 manifest 里声明的配置），不从产出的 IR 反推。
          */
@@ -374,7 +382,7 @@ public final class NeoForgeConverter {
             GapLedger.Split split = GapLedger.split(unmapped, metadataKeys);
             if (!split.blocked().isEmpty()) {
                 // 审核 IR 只装「导致这次拒绝的声明」（blocked），不装观察项：观测不是制品声明。
-                UmIr.Mod audit = assemble(identity, entrypoint.entrypoint(), entrypoint.side(), split.blocked());
+                UmIr.Mod audit = assemble(identity, entrypoint.entrypoint(), resolveModSide(entrypoint.side()), split.blocked());
                 LoadRefusal refusal = Refusals.capabilityGap(
                         "neoforge-converter",
                         "还有未登记能力缺口码的声明：不许编码，也不许静默跳过，只能拒绝",
@@ -392,7 +400,7 @@ public final class NeoForgeConverter {
                 return new Outcome.Refused(refusal, Optional.of(audit));
             }
             return new Outcome.Converted(
-                    assemble(identity, entrypoint.entrypoint(), entrypoint.side(), List.of()),
+                    assemble(identity, entrypoint.entrypoint(), resolveModSide(entrypoint.side()), List.of()),
                     split.gaps(),
                     split.notes(),
                     "FRESH",
@@ -1389,6 +1397,9 @@ public final class NeoForgeConverter {
                 unmapped.add(item.toIrUnmapped());
             }
             dependencies.addAll(mapped.dependencies());
+            for (DependencyMappingResult.SideDeclaration side : mapped.sideDeclarations()) {
+                dependencySides.put(side.owner() + "|" + side.pointer(), side.side());
+            }
             String ownId = scan.modTables().get(0).require("modId").value();
             for (Map.Entry<String, Integer> owner : scan.dependencyOwners().entrySet()) {
                 if (!owner.getKey().equals(ownId)) {
@@ -1399,6 +1410,30 @@ public final class NeoForgeConverter {
                                     + "；并进本模组等于篡改依赖归属，v1 不做推断"));
                 }
             }
+        }
+
+        /**
+         * 模组侧别：入口点给的侧别优先；没给出时（{@code BOTH}）才用依赖块里的 {@code side} 作旁证。
+         *
+         * <p>与 Forge 那份描述符同一口径，差别只在 Forge 多一个模组级 {@code clientSideOnly}（优先级更高）。
+         * 依赖块里的 side 说的是「这条依赖在哪一侧才检查」：全部单侧声明指向同一侧时，它是该模组整体只在那
+         * 一侧需要的旁证；混排（含 {@code BOTH}）时不推定。
+         */
+        private UmIr.Side resolveModSide(UmIr.Side fromEntrypoint) {
+            if (fromEntrypoint != UmIr.Side.BOTH) {
+                return fromEntrypoint;
+            }
+            String ownModId = scan.modTables().get(0).require("modId").value();
+            List<String> ownSides = new ArrayList<String>();
+            for (java.util.Map.Entry<String, String> entry : dependencySides.entrySet()) {
+                if (entry.getKey().startsWith(ownModId + "|") && !ownSides.contains(entry.getValue())) {
+                    ownSides.add(entry.getValue());
+                }
+            }
+            java.util.Collections.sort(ownSides);
+            return ownSides.size() == 1 && !"BOTH".equals(ownSides.get(0))
+                    ? UmIr.Side.valueOf(ownSides.get(0))
+                    : UmIr.Side.BOTH;
         }
 
         private UmIr.Mod assemble(

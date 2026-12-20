@@ -37,8 +37,14 @@ import java.util.regex.Pattern;
  * 只在 {@code mandatory} 里表达强弱（Entity Model/Texture Features、ImmediatelyFast 的 NeoForge 制品都是这样）。
  * 两个字段都在时必须一致，互相矛盾按元数据缺陷拒绝；两个都缺才是缺陷——那时没有任何依据判定依赖强弱。
  *
- * <p>{@code ordering}、{@code side} 等字段携带行为语义（加载顺序、单侧限定），UMIR v1 没有等价表达，
- * 因此记 {@link FailureKind#LOADER_DEFECT} 并拒绝，而不是丢弃。块结构本身违反平台格式
+ * <p>{@code ordering} 携带行为语义（加载顺序），UMIR v1 没有等价表达，因此记
+ * {@link FailureKind#LOADER_DEFECT} 并拒绝，而不是丢弃。
+ *
+ * <p>{@code side} <b>承载</b>而不拒绝：它是「这条依赖在哪一侧才检查」（与 Forge 的
+ * {@code IModInfo$DependencySide} 是同一个枚举），按 {@link DependencyMappingResult.SideDeclaration}
+ * 逐条交给转换器判模组侧别。2026-12-20 之前这里把它记成未映射声明，于是<b>同一件制品换个描述符格式</b>
+ * 就从「承载」变成整件 {@code UNMAPPED_DECLARATIONS} 拒绝——同一语义不许两套判据，取值判据现在只在
+ * {@link DependencyMappingResult#sideDeclaration} 一处。块结构本身违反平台格式
  * （缺 modId、缺依赖强弱、type 取值非法、版本范围不是字符串、行内缺 {@code =}、非法转义）记
  * {@link FailureKind#MOD_DEFECT}。非依赖块（{@code [[mixins]]}、{@code [[accessTransformers]]} 等）
  * 同样拒绝：本子集没有它们的语义，忽略等于静默丢弃声明。
@@ -88,9 +94,7 @@ public final class NeoForgeModsToml {
 
     private static final Map<String, String> UNMAPPED_FIELD_SEMANTICS = Map.of(
             "ordering",
-            "它决定依赖的加载顺序（NONE/BEFORE/AFTER/BY_DEPENDENCY_ORDERING），UMIR v1 没有顺序插槽",
-            "side",
-            "它把依赖限定到客户端或服务端单侧（BOTH/CLIENT/SERVER），UMIR v1 的 dependency 没有 side 字段");
+            "它决定依赖的加载顺序（NONE/BEFORE/AFTER/BY_DEPENDENCY_ORDERING），UMIR v1 没有顺序插槽");
 
     private static final String GENERIC_FIELD_SEMANTICS = "v1 没有该字段的映射，其行为语义会随搬运丢失";
 
@@ -98,12 +102,14 @@ public final class NeoForgeModsToml {
      * 值特定的白名单：这些取值与 UMIR v1 的语义逐字等价，搬运与否不产生任何行为差别。
      *
      * <p>依据见 {@code docs/neo-forge-capabilities.md}：{@code ordering="NONE"} 在 NeoForge 里就是
-     * “没有加载顺序约束”（其余取值 BEFORE/AFTER/BY_DEPENDENCY_ORDERING 仍然拒绝）；{@code side="BOTH"}
-     * 在 NeoForge 里就是“两侧都要”，与没有 side 字段的 {@code REQUIRED} 完全同义
-     * （{@code CLIENT} / {@code SERVER} 是真正的单侧限定，仍然拒绝）。
+     * “没有加载顺序约束”（其余取值 BEFORE/AFTER/BY_DEPENDENCY_ORDERING 仍然拒绝）。
+     *
+     * <p>{@code side} 不在这张表里：它<b>整条被承载</b>（见 {@link #assignLiteral}），
+     * {@code BOTH} 与没有该字段同义、不产生留痕，{@code CLIENT}/{@code SERVER} 作为「这条依赖在哪一侧才检查」
+     * 的声明交给转换器——与 Forge 那份描述符走同一条路、同一处取值判据
+     * （{@link DependencyMappingResult#sideDeclaration}）。
      */
-    private static final Map<String, Set<String>> INERT_FIELD_VALUES =
-            Map.of("ordering", Set.of("NONE"), "side", Set.of("BOTH"));
+    private static final Map<String, Set<String>> INERT_FIELD_VALUES = Map.of("ordering", Set.of("NONE"));
 
     /**
      * 本类真正读的依赖字段：不在这个集合里的键，NeoForge 的读取器也一律忽略（它只读
@@ -124,6 +130,8 @@ public final class NeoForgeModsToml {
     static {
         Set<String> keys = new HashSet<>(MAPPED_KEYS);
         keys.add("mandatory");
+        // side 有自己的一条路（承载，不记未映射），但它仍然是我们读的键：非字符串取值要算块结构违规。
+        keys.add("side");
         keys.addAll(UNMAPPED_FIELD_SEMANTICS.keySet());
         keys.addAll(INERT_FIELD_VALUES.keySet());
         READ_KEYS = Set.copyOf(keys);
@@ -215,6 +223,7 @@ public final class NeoForgeModsToml {
         List<DependencyDeclaration> mapped = new ArrayList<>();
         List<Unmapped> unmapped = new ArrayList<>();
         List<DependencyMappingResult.Ignored> ignored = new ArrayList<>();
+        List<DependencyMappingResult.SideDeclaration> sideDeclarations = new ArrayList<>();
         Zone zone = Zone.TOP_LEVEL;
         Block block = null;
         int nextIndex = 0;
@@ -223,7 +232,7 @@ public final class NeoForgeModsToml {
         for (Statement statement : scan(toml)) {
             switch (statement) {
                 case dev.unimute.depend.NeoForgeModsToml.Statement.BrokenHeader broken -> {
-                    block = closeBlock(block, mapped, unmapped, ignored);
+                    block = closeBlock(block, mapped, unmapped, ignored, sideDeclarations);
                     zone = Zone.UNSUPPORTED;
                     unmapped.add(new Unmapped(
                             broken.raw(),
@@ -232,7 +241,7 @@ public final class NeoForgeModsToml {
                             FailureKind.MOD_DEFECT));
                 }
                 case dev.unimute.depend.NeoForgeModsToml.Statement.Table table -> {
-                    block = closeBlock(block, mapped, unmapped, ignored);
+                    block = closeBlock(block, mapped, unmapped, ignored, sideDeclarations);
                     if (table.arrayOfTables()) {
                         nextIndex++;
                         block = openBlock(table, nextIndex, unmapped);
@@ -259,10 +268,10 @@ public final class NeoForgeModsToml {
             }
         }
         if (block != null) {
-            flush(block, mapped, unmapped, ignored);
+            flush(block, mapped, unmapped, ignored, sideDeclarations);
         }
         return new DependencyMappingResult(
-                COMPONENT, PLATFORM_SPEC, mapped, unmapped, ignored, List.of(), declaredPoints, Map.of());
+                COMPONENT, PLATFORM_SPEC, mapped, unmapped, ignored, sideDeclarations, declaredPoints, Map.of());
     }
 
     /** 当前所处的文档区域。 */
@@ -303,9 +312,10 @@ public final class NeoForgeModsToml {
             Block block,
             List<DependencyDeclaration> mapped,
             List<Unmapped> unmapped,
-            List<DependencyMappingResult.Ignored> ignored) {
+            List<DependencyMappingResult.Ignored> ignored,
+            List<DependencyMappingResult.SideDeclaration> sideDeclarations) {
         if (block != null) {
-            flush(block, mapped, unmapped, ignored);
+            flush(block, mapped, unmapped, ignored, sideDeclarations);
         }
         return null;
     }
@@ -460,6 +470,24 @@ public final class NeoForgeModsToml {
             }
             return;
         }
+        if ("side".equals(key)) {
+            // 与 Forge 那份描述符同一条路：取值判据与结构化读写都在
+            // {@link DependencyMappingResult#sideDeclaration}，本类不再各写一份。
+            java.util.Optional<DependencyMappingResult.SideDeclaration> side =
+                    DependencyMappingResult.sideDeclaration(block.header, value, pointer);
+            if (side.isEmpty()) {
+                unmapped.add(new Unmapped(
+                        declaration,
+                        pointer,
+                        "字段 side 的取值 \"" + value + "\" 不在 NeoForge 的 BOTH/CLIENT/SERVER 之内，"
+                                + "块结构违反平台格式",
+                        FailureKind.MOD_DEFECT));
+                return;
+            }
+            // BOTH 与没有该字段同义，但照样记下来：混排判定（BOTH + CLIENT）要靠它，不记就会把混排误判成单侧。
+            block.sideDeclarations.add(side.orElseThrow());
+            return;
+        }
         if (INERT_FIELD_VALUES.getOrDefault(key, Set.of()).contains(value)) {
             return;
         }
@@ -506,8 +534,11 @@ public final class NeoForgeModsToml {
             Block block,
             List<DependencyDeclaration> mapped,
             List<Unmapped> unmapped,
-            List<DependencyMappingResult.Ignored> ignored) {
+            List<DependencyMappingResult.Ignored> ignored,
+            List<DependencyMappingResult.SideDeclaration> sideDeclarations) {
         ignored.addAll(block.ignored);
+        // side 与 ignored 同路：块关闭时一起交出，逐条声明由转换器决定模组侧别。
+        sideDeclarations.addAll(block.sideDeclarations);
         String decl = "[[" + HEADER_PREFIX + block.header + "]] #" + block.index;
         String pointer = PATH + "#lines " + block.startLine + "-" + block.lastContentLine;
         List<String> defects = new ArrayList<>(block.fieldDefects);
@@ -1063,6 +1094,8 @@ public final class NeoForgeModsToml {
         private final Set<String> seen = new HashSet<>();
         private final List<String> fieldDefects = new ArrayList<>();
         private final List<DependencyMappingResult.Ignored> ignored = new ArrayList<>();
+        /** 本块里 {@code side = "…"} 的逐条声明；块关闭时并进结果。 */
+        private final List<DependencyMappingResult.SideDeclaration> sideDeclarations = new ArrayList<>();
         private int lastContentLine;
         private String modId;
         private String type;

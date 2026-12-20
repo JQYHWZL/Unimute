@@ -61,7 +61,8 @@ class DependencyUnresolvableInventoryTest {
         LoadRefusal refusal = single(DependencyGraph.resolve(List.of(mod), complete).verdict());
 
         assertEquals(DependencyGraph.CODE_DEPENDENCY_MISSING, refusal.code(), "六档都看过还找不到，那才是没装");
-        assertEquals(FailureKind.MOD_DEFECT, refusal.kind());
+        // 与「素材不全」那一档的区别只在归因：看全了还找不到 = 安装侧缺件（ENVIRONMENT，CLS-001 四档）。
+        assertEquals(FailureKind.ENVIRONMENT, refusal.kind());
         assertFalse(
                 refusal.detail().contains("inventory=incomplete"),
                 () -> "素材完整时不许挂「我们没看全」的标记，否则归因就反了，实际: " + refusal.detail());

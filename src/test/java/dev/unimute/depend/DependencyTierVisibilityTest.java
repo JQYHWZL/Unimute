@@ -51,7 +51,7 @@ class DependencyTierVisibilityTest {
     }
 
     @Test
-    void missingDependencyOnCompleteInventoryStaysAModDefect() {
+    void missingDependencyOnCompleteInventoryIsAnEnvironmentFact() {
         UmIr.Mod mod = mod("needy", "1.0.0", "FABRIC", required("nowhere", null));
         DependencySources complete =
                 new DependencySources(DependencySources.loadedOnly(List.of(mod)).candidates(), Map.of(), true);
@@ -65,7 +65,9 @@ class DependencyTierVisibilityTest {
                 DependencyGraph.CODE_DEPENDENCY_MISSING,
                 refusal.code(),
                 "六档都看过还找不到，那才是「依赖没装」");
-        assertEquals(FailureKind.MOD_DEFECT, refusal.kind());
+        // 2026-12-20 裁定（CLS-001 四档）：清单完整说明「我们看全了」，于是这一次的结论是
+        // 「这件依赖确实不在这次装载集合里」——安装侧事实，不是制品写错，也不是我们没做到。
+        assertEquals(FailureKind.ENVIRONMENT, refusal.kind());
     }
 
     @Test

@@ -125,6 +125,234 @@ public final class TestFreezeSurface {
      * <p>两侧都不落即抛：这是「查不到当作正常」的反面——一个既没被逐字节冻、其包又不在棘轮里的文件，
      * 等于在门禁眼里不存在，而它偏偏能改判据。抛出去才能保证划分是划分。
      */
+    /**
+     * 判据里的 {@code @Test} 方法名扫描：**按注释剥干净后的源码**数，不按子串。
+     *
+     * <p>旧判据是 {@code packageSource.contains("void " + name + "(")}，它有三个方向都错：
+     *
+     * <ol>
+     *   <li><b>漏数</b>：签名跨行（{@code void name(} 换行写参数）、注解与方法声明同行、泛型/数组返回类型
+     *       这些形态都能让用例在树里而在扫描器眼里不存在。漏数的后果不是报错——是棘轮「只许增不许减」
+     *       这条约束对那一整类用例静默失效，比报错严重；</li>
+     *   <li><b>多数</b>：注释、Javadoc、字符串里出现 {@code void name(} 就算「还在」——一条被删掉的用例
+     *       只要名字留在文档里，棘轮就永远绿；</li>
+     *   <li><b>不看注解</b>：任何 {@code void name(} 都算，包括普通私有助手方法。</li>
+     * </ol>
+     *
+     * <p>所以这里数的是「带测试注解的方法声明」：注解可以是 {@code @Test} / {@code @ParameterizedTest}
+     * / {@code @RepeatedTest} / {@code @TestFactory}，**任何可见性**都算（JUnit 5 允许包可见），
+     * 注解与方法声明可以同行、签名可以跨行，返回类型就是 {@code void}。
+     * {@code tools/gen-test-ratchet.sh} 里那份 awk 用的是同一组规则，两处改动必须同步。
+     */
+    public static List<String> testMethodNames(String source) {
+        String code = codeOnly(source);
+        List<String> names = new ArrayList<>();
+        int index = 0;
+        while (index < code.length()) {
+            int at = nextTestAnnotation(code, index);
+            if (at < 0) {
+                break;
+            }
+            String name = methodDeclaredAfter(code, at);
+            if (name != null) {
+                names.add(name);
+            }
+            index = at + 1;
+        }
+        return names;
+    }
+
+    /** 该包里是否**声明**了名为 {@code name} 的测试方法（不是「文本里提到过这个名字」）。 */
+    public static boolean declaresTestMethod(String source, String name) {
+        return testMethodNames(source).contains(name);
+    }
+
+    /** 与 {@code tools/gen-test-ratchet.py} 同一组注解名：改这里必须同步改那里。 */
+    private static final List<String> TEST_ANNOTATIONS =
+            List.of("Test", "ParameterizedTest", "RepeatedTest", "TestFactory");
+
+    /** 从 {@code from} 起找下一个测试注解的 {@code @} 位置；没有返回 -1。 */
+    private static int nextTestAnnotation(String code, int from) {
+        int index = code.indexOf('@', from);
+        while (index >= 0) {
+            int end = index + 1;
+            while (end < code.length() && isIdentifierPart(code.charAt(end))) {
+                end++;
+            }
+            boolean standalone = index == 0 || !isIdentifierPart(code.charAt(index - 1));
+            if (standalone && TEST_ANNOTATIONS.contains(code.substring(index + 1, end))) {
+                return index;
+            }
+            index = code.indexOf('@', index + 1);
+        }
+        return -1;
+    }
+
+    /**
+     * 注解之后紧跟的那个方法名；找不到（注解挂在字段/类上，或后面根本不是方法）返回 {@code null}。
+     *
+     * <p>要点全在「允许跨过什么」：别的注解（含 {@code @CsvSource({…})} 这种多行参数块）、修饰符
+     * （{@code public static final}）、类型参数、数组维度。**只认 {@code void}**：JUnit 5 的测试方法
+     * 必须是 {@code void}，放宽到「任意返回类型」会把 {@code new Foo(} 一类表达式也算进来。
+     */
+    private static String methodDeclaredAfter(String code, int annotationAt) {
+        int pos = annotationAt + 1;
+        while (pos < code.length() && isIdentifierPart(code.charAt(pos))) {
+            pos++;
+        }
+        while (pos < code.length()) {
+            char current = code.charAt(pos);
+            if (Character.isWhitespace(current)) {
+                pos++;
+                continue;
+            }
+            if (current == '@') {
+                pos = skipAnnotation(code, pos);
+                continue;
+            }
+            if (current == '(') {
+                pos = skipBalanced(code, pos, '(', ')');
+                continue;
+            }
+            if (current == '<') {
+                pos = skipBalanced(code, pos, '<', '>');
+                continue;
+            }
+            if (current == '[' || current == ']' || current == '.') {
+                pos++;
+                continue;
+            }
+            if (!isIdentifierStart(current)) {
+                return null;
+            }
+            int wordEnd = pos;
+            while (wordEnd < code.length() && isIdentifierPart(code.charAt(wordEnd))) {
+                wordEnd++;
+            }
+            String word = code.substring(pos, wordEnd);
+            pos = wordEnd;
+            if (!"void".equals(word)) {
+                continue;
+            }
+            int nameStart = skipWhitespace(code, pos);
+            int nameEnd = nameStart;
+            while (nameEnd < code.length() && isIdentifierPart(code.charAt(nameEnd))) {
+                nameEnd++;
+            }
+            if (nameEnd == nameStart) {
+                return null;
+            }
+            int afterName = skipWhitespace(code, nameEnd);
+            return afterName < code.length() && code.charAt(afterName) == '('
+                    ? code.substring(nameStart, nameEnd)
+                    : null;
+        }
+        return null;
+    }
+
+    /** {@code @Name} 或 {@code @Name(…)}：跳过注解本身，含它的参数块。 */
+    private static int skipAnnotation(String code, int at) {
+        int pos = at + 1;
+        while (pos < code.length() && isIdentifierPart(code.charAt(pos))) {
+            pos++;
+        }
+        int afterName = skipWhitespace(code, pos);
+        return afterName < code.length() && code.charAt(afterName) == '('
+                ? skipBalanced(code, afterName, '(', ')')
+                : pos;
+    }
+
+    private static int skipBalanced(String code, int from, char open, char close) {
+        int depth = 0;
+        for (int pos = from; pos < code.length(); pos++) {
+            char current = code.charAt(pos);
+            if (current == open) {
+                depth++;
+            } else if (current == close) {
+                depth--;
+                if (depth == 0) {
+                    return pos + 1;
+                }
+            }
+        }
+        return code.length();
+    }
+
+    private static int skipWhitespace(String code, int from) {
+        int pos = from;
+        while (pos < code.length() && Character.isWhitespace(code.charAt(pos))) {
+            pos++;
+        }
+        return pos;
+    }
+
+    private static boolean isIdentifierStart(char value) {
+        return Character.isJavaIdentifierStart(value);
+    }
+
+    private static boolean isIdentifierPart(char value) {
+        return Character.isJavaIdentifierPart(value);
+    }
+
+    /**
+     * 只留代码：块注释、行注释、字符串与字符字面量一律剥掉（保留换行与括号，好让命中位置可读）。
+     *
+     * <p>手写状态机而不是三条正则：{@code "http://x"} 里的 {@code //} 先被当成注释、注释里的引号又被
+     * 当成字符串开头，正则叠着剥就会把一整段代码吞掉——那正是「查不到 ≠ 不存在」的经典形态。
+     */
+    static String codeOnly(String source) {
+        StringBuilder out = new StringBuilder(source.length());
+        int index = 0;
+        while (index < source.length()) {
+            char current = source.charAt(index);
+            char next = index + 1 < source.length() ? source.charAt(index + 1) : '\0';
+            if (current == '/' && next == '*') {
+                int end = source.indexOf("*/", index + 2);
+                int stop = end < 0 ? source.length() : end + 2;
+                for (int kept = index; kept < stop; kept++) {
+                    if (source.charAt(kept) == '\n') {
+                        out.append('\n');
+                    }
+                }
+                index = stop;
+                continue;
+            }
+            if (current == '/' && next == '/') {
+                int end = source.indexOf('\n', index);
+                index = end < 0 ? source.length() : end;
+                continue;
+            }
+            if (current == '"' || current == '\'') {
+                int scan = index + 1;
+                while (scan < source.length()) {
+                    char ch = source.charAt(scan);
+                    if (ch == '\\') {
+                        scan += 2;
+                        continue;
+                    }
+                    if (ch == current) {
+                        scan++;
+                        break;
+                    }
+                    if (ch == '\n') {
+                        break;
+                    }
+                    scan++;
+                }
+                for (int kept = index; kept < Math.min(scan, source.length()); kept++) {
+                    if (source.charAt(kept) == '\n') {
+                        out.append('\n');
+                    }
+                }
+                index = scan;
+                continue;
+            }
+            out.append(current);
+            index++;
+        }
+        return out.toString();
+    }
+
     public static Coverage classify(String relativePath, Ratchet ratchet) {
         if (!isOnTestSurface(relativePath)) {
             throw new IllegalArgumentException("不是测试面路径，划分对它不适用: " + relativePath);
