@@ -65,12 +65,12 @@ class CrossModPatchWiringTest {
                                 && entry.status() == InjectionEngine.Status.APPLIED)
                         .count(),
                 "台账里要有这一条 APPLIED，说清是谁给谁加了成员: " + applied.ledgerLines());
-        assertTrue(applied.ledgerLines().stream().anyMatch(line -> line.startsWith("crossmod.patches ")),
-                "自证行必须出现（零冲突也照印）: " + applied.ledgerLines());
-        assertTrue(applied.ledgerLines().stream().anyMatch(line -> line.contains("r1-extend=1")),
+        assertTrue(applied.crossModLines().stream().anyMatch(line -> line.startsWith("crossmod.patches ")),
+                "自证行必须出现（零冲突也照印）: " + applied.crossModLines());
+        assertTrue(applied.crossModLines().stream().anyMatch(line -> line.contains("r1-extend=1")),
                 "扩展要计在 r1-extend 那一格: " + applied.ledgerLines());
-        assertTrue(applied.ledgerLines().stream().noneMatch(line -> line.contains("R4") || line.contains("都改了")),
-                "只有一家改的时候不该有通知行: " + applied.ledgerLines());
+        assertTrue(applied.crossModLines().stream().noneMatch(line -> line.contains("照常加载")),
+                "只有一家改的时候不该有通知行: " + applied.crossModLines());
     }
 
     @Test
@@ -111,8 +111,8 @@ class CrossModPatchWiringTest {
             assertTrue(entry.detail().contains("来源1=") && entry.detail().contains("来源2="),
                     "每条拒绝都带同一份见证: " + entry.detail());
         });
-        assertTrue(applied.ledgerLines().stream().anyMatch(line -> line.contains("r3-collision=1")),
-                "自证行要数出这一处冲突: " + applied.ledgerLines());
+        assertTrue(applied.crossModLines().stream().anyMatch(line -> line.contains("r3-collision=1")),
+                "自证行要数出这一处冲突: " + applied.crossModLines());
     }
 
     @Test
@@ -136,20 +136,20 @@ class CrossModPatchWiringTest {
         assertTrue(applied.refusal().isEmpty(), "落点不同不是冲突（R4）: " + applied.ledgerLines());
         assertEquals(2, applied.applied(),
                 "两处不同的落点都要真的落地: " + applied.ledgerLines());
-        List<String> notices = applied.ledgerLines().stream()
-                .filter(line -> line.contains("都") && line.contains("照常加载"))
+        List<String> notices = applied.crossModLines().stream()
+                .filter(line -> line.contains("照常加载"))
                 .toList();
-        assertEquals(1, notices.size(), "同一个宿主只许一条通知行: " + applied.ledgerLines());
+        assertEquals(1, notices.size(), "同一个宿主只许一条通知行: " + applied.crossModLines());
         String notice = notices.get(0);
         assertTrue(notice.contains("First Mod") && notice.contains("Second Mod"),
                 "通知行要点名两个模组: " + notice);
         assertTrue(notice.contains("Owner Mod"), "还要点名被改的那个模组: " + notice);
         assertTrue(notice.contains("Widget.tick") && notice.contains("Widget.spin"),
                 "改的是哪些成员要说清: " + notice);
-        assertTrue(applied.ledgerLines().stream().anyMatch(line -> line.contains("r4-notice=1")),
-                "自证行要数出这一条通知: " + applied.ledgerLines());
-        assertFalse(applied.ledgerLines().stream().anyMatch(line -> line.contains("CROSS_MOD_PATCH_COLLISION")),
-                "R4 不许带拒绝码: " + applied.ledgerLines());
+        assertTrue(applied.crossModLines().stream().anyMatch(line -> line.contains("r4-notice=1")),
+                "自证行要数出这一条通知: " + applied.crossModLines());
+        assertFalse(applied.crossModLines().stream().anyMatch(line -> line.contains("CROSS_MOD_PATCH_COLLISION")),
+                "R4 不许带拒绝码: " + applied.crossModLines());
     }
 
     // ────────────────────────────── 夹具 ──────────────────────────────
