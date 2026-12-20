@@ -574,6 +574,15 @@ public final class HostLauncher {
         }
         reportSource.facts(
                 planned.mods(), injection.ledger(), PendingEntrypoints::outcomesSnapshot, abandoned.reportable());
+        // 「缺依赖怎么装」紧跟在「放弃了什么」之后：上面那一节说的是我们少了什么，这一节说的才是玩家能做什么。
+        // 清单在这里算一次、装进快照，之后每一次写报告都读同一份（{@link MissingDependencyLedger}）。
+        reportMissingDependencies(
+                dev.unimute.depend.MissingDependencyPlan.of(
+                        reportSource.refusals(),
+                        planned.mods(),
+                        dev.unimute.depend.DependencySupplyIndex.empty(),
+                        modsDirectoryOf(gameArgs)),
+                out);
         // 落地挂在这里而不是 launch 末尾：入口点刚跑完、引导已过，正是延迟项能落进原版注册表的那一格。
         java.util.concurrent.atomic.AtomicReference<RegistryBridge.Summary> registry =
                 new java.util.concurrent.atomic.AtomicReference<>(binding.survey());
@@ -731,6 +740,8 @@ public final class HostLauncher {
         // 看门狗：模组扫描（转换 + 预检装配）这一段。classCount 用制品数——这一段的工作量本来就按制品算，
         // 而按类算的预算在这里拿不到（还没读字节）。
         WatchdogHooks.stage("STAGE_MODS_SCAN", "jars=" + modJars.size(), modJars.size());
+        // 快照先清空：它描述的是「这一次启动」，同一个 JVM 里跑第二次启动时不许读到上一次的清单。
+        MissingDependencyLedger.install(List.of());
         LoaderPipeline pipeline = new LoaderPipeline();
         LoaderPipeline.Verdict verdict = pipeline.load(modJars, inventory, index);
         // 装配返回值的**每一档都要有归宿**，写成一个穷尽的 switch：sealed 接口多出一档时这里编译不过，
@@ -746,6 +757,14 @@ public final class HostLauncher {
                         refused.converted(),
                         HostCodes.HOST_LOADER_UNRESOLVED,
                         "预检拒绝但没有给出拒绝记录：一件制品都没有被交给加载器");
+                // 整批被拒也照样给照装清单：这是缺依赖最常见的结局，玩家最需要的就是这一段。
+                reportMissingDependencies(
+                        dev.unimute.depend.MissingDependencyPlan.of(
+                                refused.refusals(),
+                                refused.converted(),
+                                dev.unimute.depend.DependencySupplyIndex.empty(),
+                                modsDirectoryOf(gameArgs)),
+                        out);
                 writeReport(gameArgs, reportSource.get(), Set.of(), out, LoadReportWriter.Phase.LOADED);
                 // 预检整批拒绝：一件都没放行，没有静态计划可报，所以三节里的 plugin-gated 只能是「0 条」。
                 reportAbandoned(reportSource.get(), java.util.Optional.empty(), out);
@@ -1172,6 +1191,13 @@ public final class HostLauncher {
          * 「已交付」的失败被写成 {@code REFUSED}——那是本仓库明令禁止的并轨，而它的显形方式是启动直接崩。
          */
         private volatile List<LoadRefusal> deliveredFailures = List.of();
+        /**
+         * 装配被拒时那批记录（{@link #refused} 收下的那一批）。
+         *
+         * <p>单独存一份而不是并进 {@link #partialRefusals}：那一位的语义是「组模式里被拒的那几件」，
+         * 两批混起来，「整批拒绝」与「部分拒绝」在账上就分不出来了。这里只给照装清单读。
+         */
+        private volatile List<LoadRefusal> refusedRefusals = List.of();
 
         ReportSource(List<Path> modJars) {
             this.modJars = List.copyOf(modJars);
@@ -1184,9 +1210,24 @@ public final class HostLauncher {
          * 是两件不同的事。空集合改成一条整体状态，码由调用方给（就是它接下来要抛的那个码）。
          */
         void refused(List<LoadRefusal> refusals, List<UmIr.Mod> converted, String emptyCode, String emptyDetail) {
+            this.refusedRefusals = List.copyOf(refusals);
             this.fixed = refusals.isEmpty()
                     ? LoadReportWriter.nothingAssembled(emptyCode, emptyDetail)
                     : LoadReportWriter.refused(refusals, converted, modJars);
+        }
+
+        /**
+         * 本次启动的全部制品级拒绝记录：整批被拒 + 局部被拒 + 已交付但没生效的。
+         *
+         * <p>照装清单要读这三路的原因是同一件事可能落在任一路里：整批被拒时缺依赖在 {@code refused}，
+         * 部分被拒时在 {@code partialRefusals}，而已进运行期的那件仍可能因为绑定失败少东西。
+         * 少读一路，那一批缺件就在报告里整行消失。
+         */
+        List<LoadRefusal> refusals() {
+            List<LoadRefusal> all = new ArrayList<>(refusedRefusals);
+            all.addAll(partialRefusals);
+            all.addAll(deliveredFailures);
+            return List.copyOf(all);
         }
 
         /** 组模式里有几件被拒、其余放行：被拒的那几件在报表里各自一行，不许因为整组装上了就消失。 */
@@ -1434,8 +1475,43 @@ public final class HostLauncher {
             refuseReportWithoutGameDir(out);
             return;
         }
-        LoadReportWriter.write(report, delivered, gameDir.get(), out, phase, survey,
-                ClientDeclarationLedger.snapshot());
+        LoadReportWriter.write(
+                report, delivered, gameDir.get(), out, phase, survey,
+                ClientDeclarationLedger.snapshot(), MissingDependencyLedger.snapshot());
+    }
+
+    /**
+     * 目标目录：从透传的 {@code --gameDir} 取绝对形态；取不到就写相对形态 {@code mods/}。
+     *
+     * <p>不猜默认目录（与 {@link LoadReportWriter#gameDirOf} 同一口径）：照装条目里写一个猜出来的绝对路径，
+     * 玩家照抄就会把 jar 放进别的地方，而报告看起来一切正常。
+     */
+    private static String modsDirectoryOf(List<String> gameArgs) {
+        return LoadReportWriter.gameDirOf(gameArgs)
+                .map(directory -> directory.resolve("mods").toString())
+                .orElse(dev.unimute.depend.MissingDependencyPlan.DEFAULT_MODS_DIRECTORY);
+    }
+
+    /**
+     * 打印并装填「缺依赖照装清单」。
+     *
+     * <p>空清单时**整节不印**，但留一行台账：那一行存在的唯一目的，是让「本次确实没有缺件」与
+     * 「这一节根本没跑」在日志里分得开。没有它，两种情形在日志上都表现为「没有这一段」，
+     * 而验收脚本会把前者读成后者。
+     *
+     * <p>印的是「怎么装」，不是「建议你装什么」：前者是制品自己声明的必需依赖，后者才是我们替玩家做决定。
+     */
+    static void reportMissingDependencies(
+            List<dev.unimute.depend.MissingDependencyPlan.Need> needs, Consumer<String> out) {
+        MissingDependencyLedger.install(needs);
+        String section = dev.unimute.depend.MissingDependencyPlan.render(needs);
+        if (section.isEmpty()) {
+            out.accept("missing-dependencies none（本次没有缺少必需依赖；这一行与「这一节没跑」是两件事）");
+            return;
+        }
+        for (String line : section.split("\\R")) {
+            out.accept(line);
+        }
     }
 
     /**
