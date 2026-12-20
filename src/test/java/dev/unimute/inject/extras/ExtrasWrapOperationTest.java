@@ -89,7 +89,7 @@ class ExtrasWrapOperationTest {
         InjectionEngine.LedgerEntry row = only(outcome);
 
         assertEquals(InjectionEngine.Status.REFUSED, row.status(), row.describe());
-        assertEquals(LedgerCodes.KIND_UNSUPPORTED, row.code(), row.describe());
+        assertEquals(LedgerCodes.MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT, row.code(), row.describe());
         assertTrue(row.detail().contains(ExtrasFixture.OPERATION),
                 "拒绝理由必须点名缺哪个运行期类型：" + row.detail());
         assertTrue(outcome.transformedClasses().isEmpty(), "写不出字节时不许交出「改过」的字节");

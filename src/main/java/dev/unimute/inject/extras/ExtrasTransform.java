@@ -220,7 +220,7 @@ final class ExtrasTransform {
                     "@WrapMethod 的目标方法 " + plan.targetSelector() + " 没有方法体（abstract/native），没什么可包");
         }
         if (!classTable.containsKey(ExtrasKind.OPERATION_INTERNAL)) {
-            return new Refused(LedgerCodes.KIND_UNSUPPORTED,
+            return new Refused(LedgerCodes.MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT,
                     "@WrapMethod 要把方法体包成 Operation，而运行期类型 " + ExtrasKind.OPERATION_INTERNAL
                             + " 还不在类表里（垫片缺席）：它必须由兼容垫片提供，"
                             + "否则写出去的字节会引用一个不存在的类");
@@ -409,7 +409,7 @@ final class ExtrasTransform {
                             + "这一种形状，别的形状不猜");
         }
         if (!classTable.containsKey(ARGS_CARRIER)) {
-            return new Refused(LedgerCodes.KIND_UNSUPPORTED,
+            return new Refused(LedgerCodes.MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE,
                     "@ModifyArgs 要交给处理器一个 " + ARGS_CARRIER
                             + "，而这个类不在类表里：它必须由垫片提供（加载器的债）");
         }
@@ -678,7 +678,7 @@ final class ExtrasTransform {
     private static Outcome wrapOperation(ClassNode classNode, MethodNode method, List<Integer> landings,
             ExtrasPlan plan, HandlerMethod handler, Map<String, byte[]> classTable) {
         if (!classTable.containsKey(ExtrasKind.OPERATION_INTERNAL)) {
-            return new Refused(LedgerCodes.KIND_UNSUPPORTED,
+            return new Refused(LedgerCodes.MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT,
                     "@WrapOperation 要把调用点包成 Operation，而运行期类型 " + ExtrasKind.OPERATION_INTERNAL
                             + " 还不在类表里：上游 0.3.22 起它是 @FunctionalInterface R call(Object...)，"
                             + "必须由兼容垫片提供。缺它时写出去的字节会引用一个不存在的类，所以这一档先不写字节；"
