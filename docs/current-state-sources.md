@@ -130,6 +130,27 @@ print(collections.Counter(r['class'] for r in rows))
 # PLAN_PARTIAL 25 / REFUSED_MOD_DEPENDENCY 8 / REFUSED_MOD_DEFECT 7 / PLAN_OK 4 / REFUSED_OURS 1
 ```
 
+**那 7 件 `REFUSED_MOD_DEFECT` 的类别标签是错的**（2026-12-20 逐件解码，同一发 artifact `judge-summary-latest`）：
+
+```bash
+# 只看拒绝件：class 列与真正解码出来的码并排
+python -c "
+import csv
+rows=list(csv.DictReader(open('summary.tsv',encoding='utf-8'),delimiter='	'))
+for r in rows:
+    if r['class'].startswith('REFUSED'):
+        print(r['class'], '|', r['artifact'], '|', r['first-code'] or r['structural'])
+"
+# REFUSED_MOD_DEFECT  Steam_Rails… / createaddition… / True_POWER_of_Maid… / solmaid…
+#                    supplementaries… / waystones… / iris…      → 七行都是 first-code=structural=DEPENDENCY_MISSING
+# REFUSED_MOD_DEPENDENCY  Botania / architectury / continuity / geckolib / indium / jei / sodium-extra / yacl
+```
+
+也就是说：按码看，15 件整件拒绝**全部**是 `DEPENDENCY_MISSING`。`REFUSED_MOD_DEFECT` 这个类别是判分脚本的空码兜底：
+`scripts/judge-corpus.sh` 的 `classify()`（`:192-214`）对 `DEPENDENCY_MISSING` 本来会打 `REFUSED_MOD_DEPENDENCY`（`:204-206`），
+但落在这 7 行上的 `code` 是空串，`case "$code"` 直接落到 `*) printf 'REFUSED_MOD_DEFECT'`（`:207`）。**这是判分脚本的缺陷，归脚本维护方**；
+在它修好之前，README 只引用 CI 打印的五个类别，不给折算比率。
+
 ### 三之二、同一批 45 件的装载阶段（真装配，不启动游戏）
 
 上面那一节是**转换阶段（计划阶段）**；装载阶段是同一发 CI 里的另一个作业，**两栏不许相加或相减**。
@@ -157,7 +178,7 @@ README 里凡是提到「沙箱启动」的地方，指的只有这一发，它*
 | run / head | `49551685264` / `e4fe5c49…`（2026-12-15，结论 success） |
 | 报表原文 | `"artifacts" : [ ]`、`"clientDeclarations" : { "mods" : [ ] }`（`unimute-report-49551685264`） |
 | 日志证据 | `SANDBOX_VERDICT verdict=RAN_HANDOVER judgement=goal … main_exceptions=0 atlas=12 spawn=35 brand_leaks=0` |
-| 它能证明什么 | 我们的入口把 1.20.1 拉起来了、走到主循环（atlas / spawn 证据）、没有模组时品牌不泄漏 |
+| 它能证明什么 | 1.20.1 在隔离目录里起得来、走到主循环（`verdict=RAN_HANDOVER`、`main_exceptions=0`、`atlas=12`、`spawn=35`）、没有模组时品牌不泄漏。**「谁拉起来的」写在这里**：该次作业用 `scripts/entry-jar.sh` 打出入口 jar，并以 `--entry-jar dist-entry.jar` 启动（作业日志 `UNIMUTE_BUILD … source=entry-jar id=1c7055ec69a3`）；它不证明模组入口点被执行 |
 | 它不能证明什么 | **任何「模组能跑」的判断**；也不能替代上面 45 件的装载阶段读数——那一发一个模组都没装 |
 | 原始读数 | `handoffs/two-face-reading-e4fe5c49.md` 里 `mods=none` 的那一节 |
 

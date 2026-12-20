@@ -35,7 +35,7 @@ class DependencyGraphTest {
     }
 
     @Test
-    void absentRequiredDependencyIsRefusedAsAModDefect() {
+    void absentRequiredDependencyIsRefusedAsAnEnvironmentFact() {
         UmIr.Mod mod = mod("needy", "1.0.0", "FABRIC", required("nowhere", ">=1.0"));
 
         // 输入换成清单完整的一侧：`loadedOnly` 里鞍带/垫片两档没参与判定，"从没出现"在那条路上不可判定
@@ -47,7 +47,10 @@ class DependencyGraphTest {
                 .verdict());
 
         assertEquals(DependencyGraph.CODE_DEPENDENCY_MISSING, refusal.code());
-        assertEquals(FailureKind.MOD_DEFECT, refusal.kind(), "缺失依赖只有一方，不能造出两方见证");
+        assertEquals(
+                FailureKind.ENVIRONMENT,
+                refusal.kind(),
+                "缺失依赖是安装侧事实：声明必需依赖是合法写法，缺的是这次装哪些件（2026-12-20 裁定，CLS-001）");
         assertTrue(refusal.detail().contains("nowhere"), refusal.detail());
     }
 

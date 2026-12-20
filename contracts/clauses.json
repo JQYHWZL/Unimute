@@ -4,8 +4,8 @@
   "clauses": [
     {
       "id": "CLS-001",
-      "title": "失败三分法按证据形态可判定",
-      "statement": "任何负载失败必须归入 LOADER_DEFECT / MOD_DEFECT / MOD_CONFLICT 之一；每一类都有唯一对应的证据形态，证据形态与归因标签必须一一对应，不得混用。",
+      "title": "失败归因按证据形态可判定（四档）",
+      "statement": "任何负载失败必须归入 LOADER_DEFECT / MOD_DEFECT / MOD_CONFLICT / ENVIRONMENT 之一；每一类都有唯一对应的证据形态，证据形态与归因标签必须一一对应，不得混用。ENVIRONMENT 指「制品合法声明的必需件不在这次装载集合里」这类环境事实：声明方与加载器都不是责任方，它不进通过率分子（与「非我方问题」四类一致：模组冲突、模组重名、重复模组、不正常依赖）。判 MOD_DEFECT 仍须能指向上游同一制品的同一失败。",
       "enforcedBy": [
         {
           "kind": "TEST",
