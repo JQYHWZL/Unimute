@@ -335,6 +335,23 @@ def build_argv(env, game_dir, assets, index, java=""):
     for item in jvm_args + game_args:
         if "${" in item:
             fail("placeholder", "启动参数里还剩没解析的占位符: %s" % item)
+
+    # 登录侧参数由启动器给，Forge/NeoForge 的版本 json 里**没有**它们。缺了它们的表现是
+    # `joptsimple.MissingRequiredOptionsException: Missing required option(s) [accessToken, version]`
+    # ——客户端 Main 自己的 OptionParser 在抱怨（CI 实测）。
+    game_args += [
+        "--username", "OracleDev",
+        "--version", env["versionId"],
+        "--gameDir", os.path.abspath(game_dir),
+        "--assetsDir", os.path.abspath(assets),
+        "--assetIndex", index,
+        "--uuid", "00000000-0000-0000-0000-000000000001",
+        "--accessToken", "0",
+        "--userType", "legacy",
+        "--versionType", "release",
+        "--width", "854",
+        "--height", "480",
+    ]
     library_path = os.pathsep.join(part for part in (env["nativesDir"], env.get("vanillaNativesDir") or "")
                                    if part and os.path.isdir(part))
     argv = [java or "java",
