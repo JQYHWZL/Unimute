@@ -121,6 +121,9 @@ table_guards=(
     # 决策记录校验：记录正文按测试名/码引用产出物，同一个道理。
     "src/test/java/dev/unimute/decision/DecisionRecordSchemaTest.java"
     "src/test/java/dev/unimute/decision/RealRecordsTest.java"
+    # 决策记录的语义检查会去仓库里**找记录正文引用的那些文件与方法**（证据清单、carryOver、
+    # 方法引用可加载）。删过文件的临时树上，这些引用按定义解析不到——记录没坏，树少了一角。
+    "src/test/java/dev/unimute/decision/RecordSemanticChecksTest.java"
 )
 
 # ── 1. 主源文件必须逐个存在（清单过期就停，不许部分摘）────────────────────────────────────
