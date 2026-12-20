@@ -86,10 +86,27 @@ public final class LoadClassSet {
     }
 
     /**
-     * 从一个制品建集合（外层 + 每个嵌套 jar）。**只用于没有现成集合的调用方**（测试夹具、
+     * 从一个制品建集合（外层 + **每一层**嵌套 jar）。**只用于没有现成集合的调用方**（测试夹具、
      * 以及还没有接上 pipeline 集合的路径）；生产路径要的是 {@link LoaderPipeline} 建的那一份。
      *
      * 枚举与读取都在这一个方法里，所以「怎么算一个集合」只有这一处实现。
+     *
+     * <h2>为什么必须下钻到第 2 层（2026-12-20）</h2>
+     *
+     * <p>此前这里只遍历一次 {@link dev.unimute.convert.SourceJar#nestedJars()}，于是<b>第 2 层</b>容器里的类
+     * 进不了集合，{@link #lookup} 会答 {@code Absent}——而那个类**确实在制品里**。真实样本：
+     * {@code create-1.20.1-6.0.8.jar!/META-INF/jarjar/mixinextras-forge-0.4.1.jar!/META-INF/jars/MixinExtras-0.4.1.jar}
+     * 里的 {@code com/llamalad7/mixinextras/injector/wrapoperation/Operation}（同层共 126 个类，
+     * {@code WrapOperationRuntime} 与 {@code sugar/*} 都在里面），以及 fabric 版
+     * {@code create-fabric-6.0.8.1}/{@code c2me} 的同族载荷。checkdeck 的 {@code Absent} 是给「枚举过的容器
+     * 都成功、确实不在」的，把视野缺口答成 {@code Absent} 会把「模组缺依赖」判成事实。
+     *
+     * <p>边界与另一条线同源，不另起一套：深度上限直接用
+     * {@link dev.unimute.convert.SourceJar#MAX_NESTED_DEPTH}（{@code SourceJar} 展开时用的同一个常量，
+     * 超过它那一层本来就取不到条目）。**环检测按容器路径去重**：自包含 jar 每下一层路径都会变长，
+     * 因此「同一路径只加一次」＋「深度上限」两条合起来就能中止，且中止时不假装那层读不开。
+     *
+     * @throws java.io.IOException 制品的中央目录读不开（那时任何「没有这个类」的结论都不成立）
      */
     static LoadClassSet ofJar(java.nio.file.Path jarPath) throws java.io.IOException {
         dev.unimute.convert.SourceJar.Outcome outcome = dev.unimute.convert.SourceJar.read(jarPath);
@@ -100,16 +117,50 @@ public final class LoadClassSet {
         Map<String, Map<String, Entry>> containers = new LinkedHashMap<>();
         Map<String, java.util.function.Function<String, byte[]>> readers = new LinkedHashMap<>();
         addContainer(jar, jar, containers, readers);
-        Optional<String> uncovered = Optional.empty();
-        for (String nested : jar.nestedJars()) {
-            Optional<dev.unimute.convert.SourceJar> view = jar.sub(nested);
+        java.util.List<String> unreadable = new java.util.ArrayList<>();
+        addNestedContainers(jar, jar, 1, containers, readers, unreadable);
+        Optional<String> uncovered = unreadable.isEmpty()
+                ? Optional.empty()
+                : Optional.of("嵌套容器读不开: " + String.join(", ", unreadable));
+        return of(containers, readers, uncovered);
+    }
+
+    /**
+     * 把一个容器下面**每一层**嵌套容器都加进集合（外层已由调用方加过）。
+     *
+     * <p>三条边界写在这里，别在别处再写第二份：
+     * <ul>
+     *   <li>深度上限 = {@link dev.unimute.convert.SourceJar#MAX_NESTED_DEPTH}，与 {@code SourceJar} 的展开
+     *       同源；超限就停，并把那一层记进 {@code unreadable}——它是<b>我们的边界</b>，不许悄悄少算；</li>
+     *   <li>同一容器位置只加一次（{@code containers.containsKey} 就是判据）；自包含 jar 不会把表撑爆；</li>
+     *   <li>子容器读不开时不中断其它分支：记下路径，其余容器照常加——「一个容器坏了」不等于整件制品看不见。</li>
+     * </ul>
+     */
+    private static void addNestedContainers(
+            dev.unimute.convert.SourceJar artifact,
+            dev.unimute.convert.SourceJar container,
+            int depth,
+            Map<String, Map<String, Entry>> containers,
+            Map<String, java.util.function.Function<String, byte[]>> readers,
+            java.util.List<String> unreadable) {
+        if (depth > dev.unimute.convert.SourceJar.MAX_NESTED_DEPTH) {
+            unreadable.add(container.fileName() + "（超过 " + dev.unimute.convert.SourceJar.MAX_NESTED_DEPTH
+                    + " 层嵌套上限，未展开）");
+            return;
+        }
+        for (String nested : container.nestedJars()) {
+            Optional<dev.unimute.convert.SourceJar> view = container.sub(nested);
             if (view.isEmpty()) {
-                uncovered = Optional.of("嵌套容器读不开: " + nested);
+                unreadable.add(container.fileName() + "!/" + nested);
                 continue;
             }
-            addContainer(jar, view.get(), containers, readers);
+            dev.unimute.convert.SourceJar child = view.get();
+            if (containers.containsKey(child.fileName())) {
+                continue;
+            }
+            addContainer(artifact, child, containers, readers);
+            addNestedContainers(artifact, child, depth + 1, containers, readers, unreadable);
         }
-        return of(containers, readers, uncovered);
     }
 
     private static void addContainer(
