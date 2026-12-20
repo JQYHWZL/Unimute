@@ -1,0 +1,273 @@
+package dev.unimute.host.early;
+
+import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
+
+/**
+ * Mixin 配置插件的执行点：把上游「配置里声明了 {@code plugin} 就由它逐类决定用不用」这件事，
+ * 从「我们不执行插件、整份不应用」变成「问它、按它的答案做」。
+ *
+ * <p><b>Provenance</b>：{@code mixin@0.8.5 org/spongepowered/asm/mixin/extensibility/IMixinConfigPlugin}
+ * （MIT）。本类只用到该接口的 {@code onLoad(String)} 与 {@code shouldApplyMixin(String,String)} 两个成员，
+ * 接口本体由我们自己的垫片提供（{@code src/main/java/org/spongepowered/asm/mixin/extensibility/}）。
+ * <b>上游调用点未取到源码</b>（Mixin 未随仓克隆，只有 0.8.5/0.8.7 的字节码），所以下面每一条行为都按
+ * 接口契约实现，并在报告里标「未取到」而不假装对过源码行号。
+ *
+ * <h2>时序</h2>
+ * 上游在<b>配置初始化时</b>建插件实例并调一次 {@code onLoad(配置名)}，之后每对「(目标类, mixin 类)」
+ * 应用前问一次 {@code shouldApplyMixin}。这里的位置同样是「装配期、注入之前」：
+ * 插件要判的东西（某个模组在不在、某个目标类在不在）在那一刻已经全部就位，而字节还没被改写。
+ *
+ * <h2>失败怎么处理</h2>
+ * <ul>
+ *   <li>类找不到 / 不是 {@code IMixinConfigPlugin} / 构造抛出 → {@link #UNRESOLVED}，
+ *       调用方按「判不了」处理：默认宽容（全开）并留一行，{@code --strict} 下不应用；</li>
+ *   <li>{@code onLoad} / {@code shouldApplyMixin} 抛出 → {@link #THREW}，同一处置。
+ *       上游此时是硬失败；我们不把模组的插件缺陷升成整次启动失败（口径：模组级失败只停它自己），
+ *       但必须让人看见——否则「插件把一半 mixin 关了」与「我们没执行插件」在日志里长得一样。</li>
+ * </ul>
+ *
+ * <h2>类加载器</h2>
+ * 插件类在制品自己的 jar 里，用「制品 jar + 我们这一侧的垫片（父加载器）」打开：
+ * 插件要能看见 {@code org.spongepowered.asm.mixin.extensibility}、{@code net.fabricmc.loader.api.FabricLoader}、
+ * {@code net.minecraftforge.fml.loading.LoadingModList} 这些我们作答的垫片，而这些只在父加载器里。
+ * 用完即关：插件实例的生命周期就是这一次装配，不留给运行期（否则它会在游戏里被第二次加载出另一份）。
+ */
+public final class MixinPluginHost implements AutoCloseable {
+
+    /** 插件类取不到 / 建不起来：这是制品与我们的垫片面之间的问题，不是模组逻辑错。 */
+    public static final String UNRESOLVED = "MIXIN_PLUGIN_UNRESOLVED";
+
+    /** 插件自己抛出：模组缺陷，按模组级失败记账，不升成整次启动失败。 */
+    public static final String THREW = "MIXIN_PLUGIN_THREW";
+
+    /** 同一份配置里插件只否决了一部分目标：我们的注入单位是整类，做不到「按目标拆」，于是整条不应用。 */
+    public static final String PARTIAL_TARGET_VETO = "MIXIN_PLUGIN_TARGET_VETO_PARTIAL";
+
+    /** 本次装配里「插件说可以、因而真的进了注入」的 mixin 类名（点分与斜杠两种写法都收）。 */
+    private static final Set<String> APPLIED = new LinkedHashSet<>();
+
+    /** 本次装配的台账行（每份配置一行 + 每条否决一行）：由装配层统一印，不散在几个流里。 */
+    private static final List<String> LINES = new ArrayList<>();
+
+    private final String artifact;
+    private final String pluginClass;
+    private final IMixinConfigPlugin plugin;
+    private final URLClassLoader loader;
+    private String failureCode;
+    private String failureDetail;
+    private int asked;
+    private int vetoed;
+
+    private MixinPluginHost(
+            String artifact,
+            String pluginClass,
+            IMixinConfigPlugin plugin,
+            URLClassLoader loader,
+            String failureCode,
+            String failureDetail) {
+        this.artifact = artifact;
+        this.pluginClass = pluginClass;
+        this.plugin = plugin;
+        this.loader = loader;
+        this.failureCode = failureCode;
+        this.failureDetail = failureDetail;
+    }
+
+    /**
+     * 打开一份配置声明的插件。**不抛**：取不到就把原因记在实例上，由调用方决定宽容还是严格。
+     *
+     * @param jar             插件类所在的制品
+     * @param artifact        制品名（台账里点名用）
+     * @param pluginClassName 配置里 {@code plugin} 的值
+     */
+    public static MixinPluginHost open(Path jar, String artifact, String pluginClassName) {
+        Objects.requireNonNull(jar, "jar");
+        Objects.requireNonNull(artifact, "artifact");
+        Objects.requireNonNull(pluginClassName, "pluginClassName");
+        URLClassLoader loader = null;
+        try {
+            loader = new URLClassLoader(new URL[] {jar.toUri().toURL()}, MixinPluginHost.class.getClassLoader());
+            Class<?> loaded = Class.forName(pluginClassName, true, loader);
+            if (!IMixinConfigPlugin.class.isAssignableFrom(loaded)) {
+                return new MixinPluginHost(artifact, pluginClassName, null, loader, UNRESOLVED,
+                        "插件类 " + pluginClassName + " 没有实现 " + IMixinConfigPlugin.class.getName()
+                                + "（它实现的是：" + String.join(",", interfaceNames(loaded)) + "）");
+            }
+            IMixinConfigPlugin instance = (IMixinConfigPlugin) loaded.getDeclaredConstructor().newInstance();
+            return new MixinPluginHost(artifact, pluginClassName, instance, loader, null, null);
+        } catch (Throwable unusable) {
+            closeQuietly(loader);
+            return new MixinPluginHost(artifact, pluginClassName, null, null, UNRESOLVED,
+                    "插件类 " + pluginClassName + " 取不到或建不起来：" + unusable.getClass().getName()
+                            + (unusable.getMessage() == null ? "" : ": " + unusable.getMessage()));
+        }
+    }
+
+    /**
+     * 「连制品都拿不到」的那一档：与 {@link #open} 同一个失败形态，只是原因在更前面。
+     *
+     * <p>单独给一个工厂而不是让调用方传 {@code null}：{@code null} 在这里会被读成「没有插件」，
+     * 而那正好是最容易被静默放行的一种情况。
+     */
+    public static MixinPluginHost openMissing(String artifact, String pluginClassName, String detail) {
+        return new MixinPluginHost(artifact, pluginClassName, null, null, UNRESOLVED, detail);
+    }
+
+    /** 插件建起来了吗。 */
+    public boolean available() {
+        return plugin != null;
+    }
+
+    /** 建不起来时的码（{@link #UNRESOLVED} 或 {@link #THREW}）；可用时为 {@code null}。 */
+    public String failureCode() {
+        return failureCode;
+    }
+
+    /** 建不起来时的证据：类名、缺什么、异常首句。 */
+    public String failureDetail() {
+        return failureDetail;
+    }
+
+    public String artifact() {
+        return artifact;
+    }
+
+    public String pluginClass() {
+        return pluginClass;
+    }
+
+    /**
+     * 一次配置初始化：上游在配置被读进来时调一次 {@code onLoad(配置名)}。
+     *
+     * @return 调成功了返回 {@code true}；插件不可用或抛出返回 {@code false}（调用方按失败处置）
+     */
+    public boolean onLoad(String configName) {
+        if (plugin == null) {
+            return false;
+        }
+        try {
+            plugin.onLoad(configName);
+            return true;
+        } catch (Throwable thrown) {
+            markThrew("onLoad(" + configName + ")", thrown);
+            return false;
+        }
+    }
+
+    /**
+     * 「这条 mixin 要不要落到这个目标类上」。
+     *
+     * <p>插件不可用或抛出时返回 {@code true}：上游的语义是「没有插件就没有门」，所以宽容方向是「应用」；
+     * 而「我们判不了」这件事由 {@link #failureCode()} 单独说出来，不靠一个静默的 {@code true} 表达。
+     *
+     * @param targetClassName 目标类的点分名（与 mixin 声明里那个同形）
+     * @param mixinClassName  mixin 自己的点分名
+     */
+    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (plugin == null) {
+            return true;
+        }
+        asked++;
+        try {
+            boolean apply = plugin.shouldApplyMixin(targetClassName, mixinClassName);
+            if (!apply) {
+                vetoed++;
+            }
+            return apply;
+        } catch (Throwable thrown) {
+            markThrew("shouldApplyMixin(" + targetClassName + ", " + mixinClassName + ")", thrown);
+            return true;
+        }
+    }
+
+    private void markThrew(String where, Throwable thrown) {
+        if (THREW.equals(failureCode)) {
+            return;
+        }
+        StringBuilder detail = new StringBuilder("插件 ").append(pluginClass).append('@').append(artifact)
+                .append(" 在 ").append(where).append(" 抛出 ")
+                .append(thrown.getClass().getName())
+                .append(thrown.getMessage() == null ? "" : ": " + thrown.getMessage());
+        StackTraceElement[] frames = thrown.getStackTrace();
+        for (int i = 0; i < Math.min(2, frames.length); i++) {
+            detail.append(" | at ").append(frames[i]);
+        }
+        failureCode = THREW;
+        failureDetail = detail.toString();
+    }
+
+    /** 一行台账：这份配置的插件叫什么、问了几次、否决了几条。 */
+    public String evidenceLine(String configId) {
+        return "mixin-plugin config=" + configId + " plugin=" + pluginClass + " artifact=" + artifact
+                + " state=" + (available() ? "READY" : "UNAVAILABLE")
+                + " asked=" + asked + " vetoed=" + vetoed
+                + " code=" + (failureCode == null ? "-" : failureCode);
+    }
+
+    @Override
+    public void close() {
+        closeQuietly(loader);
+    }
+
+    // ------------------------------------------------------------------ 本次装配的静态证据
+
+    /** 装配开始时清空：证据属于这一次启动，跨启动不许串。 */
+    public static void resetEvidence() {
+        APPLIED.clear();
+        LINES.clear();
+    }
+
+    /** 记一行台账（每份配置一行 + 每条否决一行）。 */
+    public static void noteLine(String line) {
+        if (line != null && !line.isBlank()) {
+            LINES.add(line);
+        }
+    }
+
+    /** 本次装配的台账行，顺序即发生顺序。 */
+    public static List<String> evidenceLines() {
+        return List.copyOf(LINES);
+    }
+
+    /** 记下「插件说可以、且真的进了注入」的 mixin：摘要据此不再把它写成「按条件适用跳过」。 */
+    public static void noteApplied(String mixinClassName) {
+        if (mixinClassName == null || mixinClassName.isBlank()) {
+            return;
+        }
+        APPLIED.add(mixinClassName);
+        APPLIED.add(mixinClassName.replace('.', '/'));
+    }
+
+    /** 本次装配里因插件放行而应用的 mixin（两种写法都在集合里）。 */
+    public static Set<String> appliedMixins() {
+        return Set.copyOf(APPLIED);
+    }
+
+    private static List<String> interfaceNames(Class<?> type) {
+        List<String> names = new ArrayList<>();
+        for (Class<?> candidate : type.getInterfaces()) {
+            names.add(candidate.getName());
+        }
+        return names;
+    }
+
+    private static void closeQuietly(URLClassLoader loader) {
+        if (loader == null) {
+            return;
+        }
+        try {
+            loader.close();
+        } catch (IOException ignored) {
+            // 关不掉不影响结论：这个加载器只活一次装配，进程退出会回收。
+        }
+    }
+}
