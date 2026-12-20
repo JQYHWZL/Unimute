@@ -75,14 +75,15 @@ class NestedModulesTest {
     }
 
     /**
-     * 二级嵌套记债、跳过这一层，外层照常装载。
+     * 二级嵌套<b>递归展开</b>：更深那一层的模组进清单，来源路径记全，不再记「不支持」。
      *
-     * <p>这条断言方向翻转过一次：当初定的是「二级嵌套整件拒绝（{@code NESTED_JAR_UNSUPPORTED}）」，
-     * 后来按「能力缺口是债、不是模组的缺陷」改成记债 + 跳过——拒绝会让外层本来能跑的模组一起消失，
-     * 而玩家看到的是「加载器拒了我的模组」。所以这里断言的是 Collected + 一行缺口说明。
+     * <p>这条断言的方向翻转过两次，两次都因为「能力边界推进了」而不是因为原断言写错：
+     * ① 最初是「二级嵌套整件拒绝」；② 后来按「缺口是债、不是模组缺陷」改成记债 + 跳过这一层；
+     * ③ 现在能递归展开了，同一件输入必须给出三层清单。留这条用例是为了让「只展开一层」这个边界
+     * 不再被悄悄写回来——真实语料里 create-fabric 一件就有 16 个模块卡在这个边界上。
      */
     @Test
-    void secondLevelNestingIsRecordedAsDebtAndSkipped(@TempDir Path directory) throws Exception {
+    void secondLevelNestingIsExpandedRecursively(@TempDir Path directory) throws Exception {
         Path deeper = ModJarBuilder.write(
                 directory.resolve("deep"),
                 "deep.jar",
@@ -107,12 +108,16 @@ class NestedModulesTest {
         NestedModules.Result.Collected collected = assertInstanceOf(
                 NestedModules.Result.Collected.class, NestedModules.collect(outer));
 
+        assertEquals(3, collected.entries().size(), () -> "外层 + 中间层 + 更深那层 = 3 条: " + collected.entries());
+        NestedModules.Entry deep = collected.entries().get(2);
+        assertEquals("deep-mod", deep.modId());
+        assertEquals(2, deep.depth(), () -> "层深由来源路径现算: " + deep.origin());
         assertTrue(
-                collected.notes().stream().anyMatch(note -> note.startsWith("NESTED_JAR_UNSUPPORTED")
-                        && note.contains("META-INF/jars/middle.jar")
-                        && note.contains("META-INF/jars/deep.jar")),
-                () -> "二级嵌套要留一行缺口说明（外层内嵌路径 + 更深那层路径），不许静默跳过: " + collected.notes());
-        assertFalse(collected.entries().isEmpty(), () -> "外层与中间层仍要进清单，缺债不等于不装载: " + collected.notes());
+                deep.origin().endsWith("META-INF/jars/middle.jar!/META-INF/jars/deep.jar"),
+                () -> "来源路径要记全（外层!/一层!/二层!），否则台账定位不到那一层: " + deep.origin());
+        assertFalse(
+                collected.notes().stream().anyMatch(note -> note.startsWith("NESTED_JAR_UNSUPPORTED")),
+                () -> "能展开的层不许再记「不支持」: " + collected.notes());
     }
 
     // ---- 制品构造 ----
