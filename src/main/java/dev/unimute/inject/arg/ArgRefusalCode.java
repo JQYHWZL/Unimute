@@ -122,8 +122,38 @@ public enum ArgRefusalCode {
     /** 目标方法的 LocalVariableTable 在给定槽位没有条目。 */
     VARIABLE_INDEX_NOT_FOUND,
 
-    /** 给定槽位的变量类型与处理器捕获类型不一致。 */
+    /**
+     * 给定槽位的变量类型与处理器捕获类型不一致。
+     *
+     * <p>这一枚同时承载「槽位是某个 {@code long}/{@code double} 的第二格」：那一格在 JVM 里是 TOP，
+     * 类型核对必然不符，理由里会指名它是哪个两格变量的第二格。
+     */
     VARIABLE_INDEX_TYPE_MISMATCH,
+
+    /**
+     * {@code @ModifyVariable.index} 指到方法槽空间之外（{@code >= max_locals}，或落在 {@code this} 之前的槽）。
+     *
+     * <p>与 {@link #VARIABLE_INDEX_NOT_FOUND} 分开：那个说的是「方法里没有这一条局部变量表条目」，
+     * 可能是变量只在别处存在；这个是「这个槽号在这个方法里根本不存在」——槽号算法（{@code this} 占一槽、
+     * {@code long}/{@code double} 占两槽）算错时，模组看到的就是这个形态，修复动作与前者不同。
+     */
+    VARIABLE_INDEX_OUT_OF_RANGE,
+
+    /**
+     * 注入点处 ASM 帧与 LocalVariableTable <b>都有确定答案且不同</b>（种类不同，或两格变量的边界不符）。
+     *
+     * <p>这是加载器内部两套校验结论不一致：挑一边照做就是把类型不符的读写写进字节码，运行期表现是
+     * {@code VerifyError}，而首帧指向模组处理器。一侧「不知道」（分析器在合并点上没给出类型）不算冲突。
+     */
+    VARIABLE_FRAME_CONFLICTS_WITH_LVT,
+
+    /**
+     * 分析器在目标方法或该指令上取不到帧，交叉校验做不了（方法体过不了数据流分析、或该指令不可达）。
+     *
+     * <p>与「按局部变量表继续」区分开：那是静默降级。这里拒绝并说出为什么取不到，因为「只按 LVT 走」
+     * 恰好放弃了本层唯一的独立证据。
+     */
+    VARIABLE_FRAME_UNVERIFIABLE,
 
     /** 非静态方法上的 {@code index=0}，槽位是 {@code this}，不是可捕获的局部变量。 */
     VARIABLE_INDEX_THIS,
@@ -199,5 +229,13 @@ public enum ArgRefusalCode {
     TARGET_CLASS_ABSENT,
 
     /** 宿主类存在，但没有这个成员。 */
-    TARGET_METHOD_ABSENT
+    TARGET_METHOD_ABSENT,
+
+    /**
+     * 宿主成员存在，但没有方法体（{@code abstract}/{@code native}：没有 {@code Code} 属性）。
+     *
+     * <p>与 {@link #TARGET_METHOD_ABSENT} 分开：那个是「名字+描述符在宿主里不命中」，这个是「成员在、
+     * 但没有可注入的东西」——指令、局部变量表、帧三者都不存在。两件事的修复动作不同（换目标 / 换版本）。
+     */
+    TARGET_METHOD_WITHOUT_BODY
 }
