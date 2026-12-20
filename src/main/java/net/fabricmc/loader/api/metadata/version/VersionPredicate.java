@@ -11,8 +11,13 @@ import net.fabricmc.loader.api.VersionParsingException;
  * 没有把它投影成上游形状的谓词对象。因此 {@link #parse(String)} 抛
  * {@link UnsupportedOperationException}——**不做半吊子解析**：解析出半个区间会让模组的版本判断
  * 按错数据分支，比直接抛更难查。
+ *
+ * <p>上游声明 {@code extends java.util.function.Predicate<Version>}（{@code javap}: 直接接口只有
+ * {@code java/util/function/Predicate}）：一条版本约束天然就是「这个版本满不满足」的判定器。
+ * 少这一条，模组把它当 {@code Predicate} 传进 {@code filter}/{@code anyMatch} 会在判型处落空。
+ * {@code test} 由实现方给，本接口不伪造一个恒真/恒假的默认实现。
  */
-public interface VersionPredicate {
+public interface VersionPredicate extends java.util.function.Predicate<Version> {
 
     Collection<PredicateTerm> getTerms();
 

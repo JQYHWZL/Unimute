@@ -14,7 +14,7 @@ package net.minecraftforge.resource;
  * 它们要 Forge 的资源包目录扫描与 {@code IPackFinder} 协议。本宿主的资源包装配在引导链里
  * （{@code dev.unimute.boot}），不走 FML 这条；**不声明**它们 = 调用即 {@code NoSuchMethodError}。
  */
-public final class ResourcePackLoader {
+public class ResourcePackLoader {
 
     /** 上游的模组资源包 id。 */
     public static final String MOD_RESOURCE_PACK = "mod_resources";

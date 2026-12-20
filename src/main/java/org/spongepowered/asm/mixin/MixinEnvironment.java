@@ -33,7 +33,7 @@ package org.spongepowered.asm.mixin;
  * {@code addConfiguration} 等——它们要 mixin 自己的配置阶段机与服务发现，我们不复刻。
  * （{@code getPhase}/{@code setSide}/{@code addTransformerExclusion} 已实现，见上。）
  */
-public final class MixinEnvironment {
+public final class MixinEnvironment implements org.spongepowered.asm.util.ITokenProvider {
 
     private static final MixinEnvironment DEFAULT = new MixinEnvironment();
 
@@ -77,6 +77,18 @@ public final class MixinEnvironment {
      */
     public void setActiveTransformer(org.spongepowered.asm.mixin.transformer.IMixinTransformer transformer) {
         activeTransformer = transformer;
+    }
+
+    /**
+     * 上游: {@code ITokenProvider#getToken} —— 把 {@code <token>} 占位符换成值。
+     *
+     * <p>上游先问登记过的 {@code ITokenProvider} 列表，再回落 {@code internalTokens} 那张表；本宿主两者都没有
+     * （我们不复刻 mixin 的 token 机制，也没有别人来登记 provider），所以答案是 {@code null}——
+     * 那正是上游对「不认识这个 token」的取值，不是我们编的默认值。
+     */
+    @Override
+    public Integer getToken(String tokenSource) {
+        return null;
     }
 
     /** 上游: mixin 版本（我们答对标的 0.8.5）。 */

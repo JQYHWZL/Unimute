@@ -35,13 +35,16 @@ import org.spongepowered.asm.mixin.transformer.TargetClassContext;
  * 复刻一套会算出第二份结果，静默分叉。抛而不是返回空集合/null：空集合会让「注入器一次都没匹配到」
  * 与「我们根本没算」看起来一样。
  */
-public abstract class InjectionInfo {
+public abstract class InjectionInfo implements org.spongepowered.asm.mixin.injection.code.ISliceContext {
 
     private final MixinTargetContext context;
 
     private final MethodNode method;
 
     private final AnnotationNode annotation;
+
+    /** 上游 {@code messages} 槽：{@code addMessage} 收下的诊断，报错时一起打出来。 */
+    private final java.util.List<String> messages = new java.util.ArrayList<>();
 
     protected InjectionInfo(MixinTargetContext context, MethodNode method, AnnotationNode annotation) {
         this.context = context;
@@ -65,6 +68,45 @@ public abstract class InjectionInfo {
     /** 上游: {@code parse} —— 按处理器方法上的注解造一个注入器实例。 */
     public static InjectionInfo parse(MixinTargetContext mixin, MethodNode method) {
         throw unimplemented("parse(MixinTargetContext, MethodNode)", "按注解解析注入器");
+    }
+
+    /**
+     * 上游: {@code ISelectorContext#getParent} —— 选择器链上的外层上下文，注入器自己是最外层（恒 {@code null}）。
+     *
+     * <p>上游把它放在父类 {@code SpecialMethodInfo} 上，我们的注入器没有那个父类（不复刻整条链），
+     * 所以只能在这里声明。成员面因此比上游 InjectionInfo 多一条——登记在缺口表里标
+     * {@code keep}，理由就是这句：值同为 {@code null}，模组按 {@code ISelectorContext} 调它拿到的东西与上游一致。
+     */
+    @Override
+    public org.spongepowered.asm.mixin.injection.selectors.ISelectorContext getParent() {
+        return null;
+    }
+
+    /**
+     * 上游: {@code IMessageSink#addMessage} —— 收一条诊断。
+     *
+     * <p>上游按 {@code String.format} 偶合参数后追加进 {@code messages}；这里照做，格式串与参数分开放，
+     * 免得「参数里本来就有 {@code %}」被当成格式错。
+     */
+    @Override
+    public void addMessage(String format, Object... args) {
+        this.messages.add(String.format(format, args));
+    }
+
+    /** 上游: 收下的诊断拼成一段（换行分隔）。 */
+    protected String getMessages() {
+        return String.join(System.lineSeparator(), this.messages);
+    }
+
+    /**
+     * 上游: {@code ISliceContext#getSlice} —— 按 {@code @Slice(id=…)} 取一段。
+     *
+     * <p>上游读的是注入器自己那张 {@code MethodSlices} 表，缺 id 给 {@code null}。我们的注入器不复刻那张表
+     * （切片解析在注入引擎里），所以恒 {@code null}——按「这张表是空的」回答，而不是编一个空切片。
+     */
+    @Override
+    public org.spongepowered.asm.mixin.injection.code.MethodSlice getSlice(String id) {
+        return null;
     }
 
     /** 上游: 登记一个自定义注入器类型。 */

@@ -151,7 +151,7 @@ jobs:
           rc=$?
           echo "generator_exit=$rc"
           # 生成物归拢到一个目录，便于整体上传（生成器按固定路径写，这里只做收集）。
-          for f in libs/shim-upstream-surface-*.tsv libs/shim-upstream-surface-*.properties libs/shim-surface/shim-surface-gaps.tsv; do
+          for f in libs/shim-upstream-surface-*.tsv libs/shim-upstream-surface-*.properties libs/shim-surface/shim-surface-gaps.tsv libs/shim-surface/shim-surface-shapes.tsv; do
             [ -f "$f" ] && cp "$f" build/shim-surface/ 2>/dev/null
           done
           ls -l build/shim-surface || true

@@ -35,7 +35,7 @@ import net.minecraftforge.event.server.ServerStoppingEvent;
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
-public final class ServerLifecycleHooks {
+public class ServerLifecycleHooks {
 
     /** 当前在跑的服务端；{@code null} 表示没有（客户端进程里恒为 {@code null}，与上游一致）。 */
     private static volatile MinecraftServer currentServer;

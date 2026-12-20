@@ -38,7 +38,7 @@ import net.minecraft.class_7924;
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
-public final class Tags
+public class Tags
 {
     /** 上游同名方法：我们所有常量在 {@code <clinit>} 里就是真的，没有需要「再初始化」的一步。 */
     public static void init()

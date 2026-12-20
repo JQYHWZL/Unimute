@@ -11,7 +11,7 @@ import org.objectweb.asm.Type;
  * <b>未实现</b>：上游的实例部分（{@code print}/{@code printType} 带闭合与省略逻辑）要按
  * {@code LocalVariableDiscriminator} 的上下文算，属注入层那个我们没复刻的上下文。
  */
-public final class SignaturePrinter {
+public class SignaturePrinter {
 
     private SignaturePrinter() {
     }

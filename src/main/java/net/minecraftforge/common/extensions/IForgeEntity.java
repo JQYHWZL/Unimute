@@ -3,6 +3,8 @@ package net.minecraftforge.common.extensions;
 import dev.unimute.failure.HostCodes;
 import java.util.function.BiPredicate;
 import net.minecraft.class_1297;
+import net.minecraft.class_2487;
+import net.minecraftforge.common.capabilities.ICapabilitySerializable;
 import net.minecraftforge.fluids.FluidType;
 
 /**
@@ -44,7 +46,7 @@ import net.minecraftforge.fluids.FluidType;
  * {@code getFluidMotionScale} 等）需要流体高度表或流体物理循环，这一批不写：缺成员得到的是
  * {@code NoSuchMethodError}（指向我们没做），比返回假值诚实。
  */
-public interface IForgeEntity {
+public interface IForgeEntity extends ICapabilitySerializable<class_2487> {
 
     /** 上游 {@code default Entity self()}：把 {@code this} 收回具体类型。 */
     @SuppressWarnings("unchecked")
