@@ -82,6 +82,13 @@ def main(argv):
             kind = "masked-by-jar"
         elif left == "failed" and right == "ok":
             kind = "only-fails-with-jar"
+        elif right == "absent":
+            # 不含 jar 那次**这条用例根本没跑**（典型：JUnit 引擎在初始化阶段就 NoClassDefFoundError，
+            # 整批用例一条都没起来）。它不是绿、也不是红，必须单独一栏——否则「0 条被遮住」会被读成
+            # 「这里没有靠 classpath 兜底的地方」，而真相是这一轮压根没测到。
+            kind = "absent-without"
+        elif left == "absent":
+            kind = "absent-with"
         else:
             kind = "changed"
         rows.append({"test": name, "withJar": left, "withoutJar": right, "kind": kind})
@@ -93,6 +100,7 @@ def main(argv):
         "withoutJar": count(without_jar),
         "rows": rows,
         "maskedByJar": [row["test"] for row in rows if row["kind"] == "masked-by-jar"],
+        "absentWithoutJar": [row["test"] for row in rows if row["kind"] == "absent-without"],
     }
 
     lines = ["## 含 jar / 不含 jar 两组读数", ""]
@@ -112,10 +120,14 @@ def main(argv):
         "",
     ]
     masked = payload["maskedByJar"]
+    absent = [row["test"] for row in rows if row["kind"] == "absent-without"]
     lines += ["### 被环境遮住的用例（含 jar 绿 → 不含 jar 红）：%d 条" % len(masked), ""]
     if masked:
         lines += ["| 用例 |", "| --- |"]
         lines += ["| `%s` |" % name for name in masked]
+    elif absent:
+        lines += ["（0 条绿→红；但**不含 jar 那次有 %d 条用例根本没跑起来**，所以这一轮不构成"
+                  "「没有靠 classpath 兜底」的结论——见下表。）" % len(absent)]
     else:
         lines += ["（0 条：这一轮剔除没有改变任何用例的结论——那本身也是一条结论，说明这段时间没有靠 classpath 兜底的地方。）"]
     lines += [""]
@@ -136,8 +148,8 @@ def main(argv):
         with open(args.json, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, ensure_ascii=False, indent=1)
     print(body)
-    print("SLIM_SUMMARY with=%s without=%s masked=%d"
-          % (payload["withJar"]["total"], payload["withoutJar"]["total"], len(masked)))
+    print("SLIM_SUMMARY with=%s without=%s masked=%d absent_without=%d"
+          % (payload["withJar"]["total"], payload["withoutJar"]["total"], len(masked), len(absent)))
     return 0
 
 
