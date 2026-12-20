@@ -39,8 +39,34 @@ public final class UpstreamPatchTable {
          * 而 Forge 的 universal jar 里没有补丁后的原版字节（{@code libs/patch-donors} 里也没有这个类）。
          * 所以体由本仓按上游源码逐行写出来，并在 {@link Entry#note()} 里写清「哪几行是照抄、哪几行是我们补的壳」。
          */
-        STATIC_MEMBER
+        STATIC_MEMBER,
+        /**
+         * **成员组整组搬**：上游补丁给目标类加了一组字段/方法，并且替换了若干既有方法的体。
+         *
+         * <p>这一档必须是**原子**的：`getItems` 的体里调 `checkInvalidation()`，后者读 `INVALIDATION_COUNTER`
+         * 与 `invalidationCounter`。少落任何一项的两种坏法不同，都算失败：
+         * ①直接 `NoSuchFieldError`（看得见）；②方法被替换、计数字段没补上 →**缓存永不失效而日志写着 applied**（看不见）。
+         * 所以「缺一项」在这里是整组拒绝，不是降级。
+         */
+        BEHAVIOR
     }
+
+    /**
+     * 一条 `BEHAVIOR` 补丁：目标类 + donor 资源 + 要补的成员名 + 要替换的方法名。
+     *
+     * @param memberNames  从 donor 整组搬过来的成员（字段与方法同列，按名字认；描述符取 donor 那一份）
+     * @param replaceNames 目标类里**被整条替换方法体**的方法名（体来自 donor，逐字节搬，不做拼接）
+     */
+    public record Behavior(
+            String id,
+            List<String> supportingIds,
+            String targetHostClass,
+            String mojmapClass,
+            String donorResource,
+            List<String> memberNames,
+            List<String> replaceNames,
+            String upstreamEvidence,
+            String note) {}
 
     /**
      * 一条已实现的补丁。
@@ -144,6 +170,32 @@ public final class UpstreamPatchTable {
                             + " 里调 {@code markKnown()}，这里在构造器返回前调——同一次注册之前就会登记，"
                             + "而构造器只有一个落点，比在一个热方法体里插指令窄得多。"
                             + "两处都不改变 {@code getKnownRegistries()} 返回的集合内容"));
+
+    /** `Ingredient` 的失效计数一族（上游 `Ingredient.java:48-56` 与 `:95`/`:118` 那几处）。 */
+    private static final List<Behavior> BEHAVIORS = List.of(
+            new Behavior(
+                    "UP-c82f4193",
+                    List.of("UP-0f4db59c", "UP-e9b92659", "UP-4a20ba45", "UP-1f867b67"),
+                    INGREDIENT,
+                    "net.minecraft.world.item.crafting.Ingredient",
+                    "dev/unimute/host/upstream/behavior/ingredient-invalidation.class",
+                    List.of("INVALIDATION_COUNTER", "invalidationCounter", "invalidateAll", "checkInvalidation",
+                            "markValid", "invalidate", "isSimple", "isVanilla", "getSerializer"),
+                    List.of("method_8105", "method_8100"),
+                    "patches/minecraft/net/minecraft/world/item/crafting/Ingredient.java:12-56（失效计数一族）"
+                            + " + :95 / :118（TagValue 的序列化与空 tag 提示）",
+                    "体从 Forge 补丁客户端 jar 里整条搬（tools/upstream-patches/derive_behavior_donor.py → "
+                            + "BehaviorDonorRemap 投影到 intermediary），我们不改一位指令"));
+
+    /** 全部 `BEHAVIOR` 补丁。 */
+    public static List<Behavior> behaviors() {
+        return BEHAVIORS;
+    }
+
+    /** 某个目标类的 `BEHAVIOR` 补丁。 */
+    public static List<Behavior> behaviorsFor(String internalName) {
+        return BEHAVIORS.stream().filter(entry -> entry.targetHostClass().equals(internalName)).toList();
+    }
 
     private UpstreamPatchTable() {}
 

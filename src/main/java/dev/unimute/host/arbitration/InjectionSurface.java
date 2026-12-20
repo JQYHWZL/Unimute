@@ -3,6 +3,7 @@ package dev.unimute.host.arbitration;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import dev.unimute.paths.ShippedData;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -125,16 +126,25 @@ public final class InjectionSurface {
             return new Scope(List.of());
         }
 
+        /**
+         * 读作用域表：显式文件 → {@code -Dunimute.repoRoot} → 类路径（{@link ShippedData}）。
+         *
+         * <p>这张表随入口 jar 发出；只认相对路径时发行件里读不到，于是「vendored 库不过滤」——
+         * 重叠面虚高会让本来能共存的模组被判成冲突，而报表只会说「两条都覆盖了同一个类」。
+         */
         public static Scope load(Path json, List<String> notes) {
-            if (!Files.isRegularFile(json)) {
-                notes.add("overlap-scope-absent path=" + json + "：vendored 库不过滤，重叠面会虚高");
+            java.util.Optional<ShippedData.Loaded> data = ShippedData.read(json);
+            if (data.isEmpty()) {
+                notes.add("overlap-scope-absent 找过 " + ShippedData.tried(json)
+                        + "：vendored 库不过滤，重叠面会虚高");
                 return none();
             }
             JsonNode root;
             try {
-                root = JSON.readTree(Files.readString(json, StandardCharsets.UTF_8));
+                root = JSON.readTree(data.get().text());
             } catch (IOException broken) {
-                throw new IllegalStateException("重叠面作用域读不出来（" + json + "）：" + broken.getMessage(), broken);
+                throw new IllegalStateException("重叠面作用域读不出来（" + data.get().source() + "）："
+                        + broken.getMessage(), broken);
             }
             List<String> prefixes = new ArrayList<>();
             root.path("excluded_package_prefixes").forEach(node -> prefixes.add(node.asText()));
@@ -162,25 +172,28 @@ public final class InjectionSurface {
      * @return 制品名 → 注入面；同时把「目录里没有注入面」这件事记进 notes，不静默
      */
     public static Map<String, Surface> load(Path pathOrDirectory, List<String> notes) {
-        if (!Files.exists(pathOrDirectory)) {
-            notes.add("injection-surface-absent path=" + pathOrDirectory
+        java.util.Optional<Path> found = ShippedData.directory(pathOrDirectory);
+        if (found.isEmpty()) {
+            notes.add("injection-surface-absent path=" + pathOrDirectory + "（找过 "
+                    + ShippedData.tried(pathOrDirectory) + "）"
                     + "：GLOBAL_IMPACT 无法判定（本次只按家族与依赖判，别的照常）");
             return Map.of();
         }
+        Path surfaceRoot = found.get();
         List<Path> files = new ArrayList<>();
-        if (Files.isDirectory(pathOrDirectory)) {
-            try (var stream = Files.list(pathOrDirectory)) {
+        if (Files.isDirectory(surfaceRoot)) {
+            try (var stream = Files.list(surfaceRoot)) {
                 stream.filter(file -> file.getFileName().toString().endsWith(".json"))
                         .sorted()
                         .forEach(files::add);
             } catch (IOException unreadable) {
-                throw new IllegalStateException("注入面目录读不出来（" + pathOrDirectory + "）：" + unreadable.getMessage(), unreadable);
+                throw new IllegalStateException("注入面目录读不出来（" + surfaceRoot + "）：" + unreadable.getMessage(), unreadable);
             }
             if (files.isEmpty()) {
-                notes.add("injection-surface-empty dir=" + pathOrDirectory + "：目录里一个 json 都没有");
+                notes.add("injection-surface-empty dir=" + surfaceRoot + "：目录里一个 json 都没有");
             }
         } else {
-            files.add(pathOrDirectory);
+            files.add(surfaceRoot);
         }
         Map<String, Surface> surfaces = new LinkedHashMap<>();
         for (Path file : files) {

@@ -30,4 +30,16 @@ public interface IMixinContext {
 
     /** 上游: 目标类的上下文。 */
     TargetClassContext getTarget();
+
+    /** 上游: 混入类的名字。 */
+    String getClassName();
+
+    /** 上游: 变换扩展登记表（与 {@code IMixinTransformer#getExtensions()} 是同一张）。 */
+    org.spongepowered.asm.mixin.transformer.ext.Extensions getExtensions();
+
+    /** 上游: 引用重映射器（{@code refmap} 那一份）。 */
+    IReferenceMapper getReferenceMapper();
+
+    /** 上游: 混合优先级。 */
+    int getPriority();
 }

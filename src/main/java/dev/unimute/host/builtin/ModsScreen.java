@@ -1400,7 +1400,9 @@ public final class ModsScreen {
             command = List.of("explorer.exe", directory.toString());
             exitCodeMeaningful = false;
         } else if (os.startsWith("mac")) {
-            command = List.of("/usr/bin/open", directory.toString());
+            // 只给命令名、不写死 /usr/bin/open：进程启动器按 PATH 解析，把某一台 macOS 的
+            // 绝对路径写进产品代码，在别的发行布局上就是一个永远启动不起来的按钮。
+            command = List.of("open", directory.toString());
             exitCodeMeaningful = true;
         } else {
             command = List.of("xdg-open", directory.toString());
