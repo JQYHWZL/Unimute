@@ -39,7 +39,14 @@ public final class RefusalTally {
         LOADER_SELF_DEFECT,
         LOADER_DEFECT,
         MOD_DEFECT,
-        MOD_CONFLICT
+        MOD_CONFLICT,
+        /**
+         * 环境不满足（缺依赖 / 缺平台资源）：既不是我们没做到，也不是模组写错。
+         *
+         * <p>单列的理由与 {@link #CAPABILITY_GAP} 单列同源：对玩家说的话不同。缺口是「这个功能我们还没做」，
+         * 这一档是「这次装的件不全，把它装上就好」。
+         */
+        ENVIRONMENT
     }
 
     private final Map<Bucket, List<LoadRefusal>> refusalsByBucket;
@@ -176,12 +183,14 @@ public final class RefusalTally {
                 case LOADER_DEFECT -> Bucket.LOADER_DEFECT;
                 case MOD_DEFECT -> Bucket.MOD_DEFECT;
                 case MOD_CONFLICT -> Bucket.MOD_CONFLICT;
+                case ENVIRONMENT -> Bucket.ENVIRONMENT;
             };
         }
         return switch (refusal.kind()) {
             case LOADER_DEFECT -> Bucket.LOADER_DEFECT;
             case MOD_DEFECT -> Bucket.MOD_DEFECT;
             case MOD_CONFLICT -> Bucket.MOD_CONFLICT;
+            case ENVIRONMENT -> Bucket.ENVIRONMENT;
         };
     }
 
