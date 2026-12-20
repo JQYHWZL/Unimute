@@ -697,6 +697,13 @@ public final class HostLauncher {
         // 报告来源在**装配之前**登记：任何一条拒绝路径都要能报告。放在注入与绑定之后是错的——
         // 第二次真启动就死在「报告来源没有登记」，那条拒绝把一次走到注入的启动判成了加载器缺陷。
         LoadReportHandle.startNewSession();
+        // 早期窗口：上游在发现阶段最前面就起来（ModDirTransformerDiscoverer.java:39-48 的
+        // earlyInitialization → ImmediateWindowHandler.load），比任何模组扫描都早；这里同位置。
+        // 交接点（原版 Window 构造器）属 313 的补丁面，所以状态最多到「已初始化、未交接」，并带码说明。
+        dev.unimute.host.early.EarlyWindow.reset();
+        dev.unimute.host.early.EarlyWindow.load("unimuteclient", new String[0], List.of());
+        // 启动服务阶段台账：次序照上游 initialize → beginScanning → completeScan → onLoad → transformers。
+        dev.unimute.host.early.LaunchServices.reset();
         // 监听器失败的行跟着本次启动的输出走：派发机默认打标准输出，那是「宁可吵」，不是「接得上」。
         EventDispatch.failureSink(out);
         ReportSource reportSource = new ReportSource(modJars);
@@ -761,6 +768,12 @@ public final class HostLauncher {
                 indexLog, targetProjection);
         // 看门狗：模组扫描（转换 + 预检装配）这一段。classCount 用制品数——这一段的工作量本来就按制品算，
         // 而按类算的预算在这里拿不到（还没读字节）。
+        dev.unimute.host.early.LaunchServices.run(
+                dev.unimute.host.early.LaunchServices.Stage.INITIALIZE,
+                new dev.unimute.host.early.LaunchServices.Facts(modJars.size(), 0, 0, 0));
+        dev.unimute.host.early.LaunchServices.run(
+                dev.unimute.host.early.LaunchServices.Stage.BEGIN_SCANNING,
+                new dev.unimute.host.early.LaunchServices.Facts(modJars.size(), 0, 0, 0));
         WatchdogHooks.stage("STAGE_MODS_SCAN", "jars=" + modJars.size(), modJars.size());
         // 快照先清空：它描述的是「这一次启动」，同一个 JVM 里跑第二次启动时不许读到上一次的清单。
         MissingDependencyLedger.install(List.of());
@@ -812,6 +825,18 @@ public final class HostLauncher {
         for (Path modJar : modJars) {
             jarsByFileName.put(modJar.getFileName().toString(), modJar);
         }
+        // 扫后与校验：读数取「判决之后、注入之前」那一刻的真实条数（扫前那两个阶段还没有这些数，
+        // 所以那两行写 0——那是当时的事实，不是缺省值）。
+        dev.unimute.host.early.LaunchServices.run(
+                dev.unimute.host.early.LaunchServices.Stage.COMPLETE_SCAN,
+                new dev.unimute.host.early.LaunchServices.Facts(
+                        modJars.size(), planned.mods().size(), partialRefusals.size(),
+                        dev.unimute.host.early.EarlyTransforms.size()));
+        dev.unimute.host.early.LaunchServices.run(
+                dev.unimute.host.early.LaunchServices.Stage.ON_LOAD,
+                new dev.unimute.host.early.LaunchServices.Facts(
+                        modJars.size(), planned.mods().size(), partialRefusals.size(),
+                        dev.unimute.host.early.EarlyTransforms.size()));
         // 裁决摘要在装配之前落盘：界面「本次启动说明」那一格读的就是这份文件，产品路径不写就等于没说话。
         // 返回值是「哪几条把启动拦下了」——它与放弃清单进同一份事实，否则摘要会说「没放弃任何东西」而游戏没起来。
         List<String> arbitrationBlocked =
@@ -913,6 +938,11 @@ public final class HostLauncher {
         // （sodium 在场就开、缺席就整份关），而这些答案由我们的垫片作答、来源就是这张表。
         // 装配晚一步的话，插件拿到的是「表还没装」——那是我们自己的时序缺陷，症状却出现在模组分支上。
         // 装载期绑定随后会再装一次（同一个来源、同一批数据，gameDir 从 null 补成真实目录），不另造一份。
+        dev.unimute.host.early.LaunchServices.run(
+                dev.unimute.host.early.LaunchServices.Stage.TRANSFORMERS,
+                new dev.unimute.host.early.LaunchServices.Facts(
+                        modJars.size(), planned.mods().size(), partialRefusals.size(),
+                        dev.unimute.host.early.EarlyTransforms.size()));
         FabricModIndex.install(planned.mods(), jarsByFileName, LoadReportWriter.gameDirOf(gameArgs).orElse(null));
         InjectionWiring.Applied injection = InjectionWiring.apply(
                 planned.mods(), jarsByFileName, classTable, HostTypeAssignability.of(index), strict);
@@ -923,6 +953,12 @@ public final class HostLauncher {
         }
         for (String earlyLine : dev.unimute.host.early.EarlyTransforms.evidenceLines()) {
             out.accept(earlyLine);
+        }
+        for (String windowLine : dev.unimute.host.early.EarlyWindow.evidenceLines()) {
+            out.accept(windowLine);
+        }
+        for (String stageLine : dev.unimute.host.early.LaunchServices.evidenceLines()) {
+            out.accept(stageLine);
         }
         HostClassLoader.reportNamespaceOwnership(out);
         reportInjection(injection, classTable.size(), hostClasses.size(), libraries.size(), out);
