@@ -47,7 +47,23 @@ public final class HostPatches {
                 + " note=getTickTime 对所有维度返回同一份数组（原版没有按维度分开的计时）";
     }
 
+    /**
+     * 命令行入口的便捷形态：宿主类字节没交上来时按「一个目标类都没有」处理，并**说出来**（不静默装空表）。
+     */
     public static void install(int modCount) {
+        install(modCount, java.util.Map.of());
+    }
+
+    /**
+     * 装一次、只读（带宿主字节的那一档）。
+     *
+     * @param modCount 本次启动计划里的制品数，语义见 {@link #install(int)}
+     * @param hostClasses 宿主类字节（内部名 → 装载时会被定义的那一份）。补丁面重建与 define 前装配都吃它：
+     *        先按补丁表把「补丁后的宿主类」落成按内容寻址的产物、逐类写清补丁前后 sha，**再从产物里读回来**
+     *        交给 define。产物只装补丁面的那几个类；整份客户端 jar 的重写视图归 L3 的索引产线，本处不另产一份。
+     */
+    public static void install(int modCount, java.util.Map<String, byte[]> hostClasses) {
+        java.util.Objects.requireNonNull(hostClasses, "hostClasses");
         int tableRows = ForgeVanillaPatchTable.entries().size();
         if (modCount == 0) {
             // 与「没带 donor」分开报：两者都不装，但读者要能分清「没有消费者」与「分发漏了产物」。
@@ -75,7 +91,19 @@ public final class HostPatches {
             HostPatchDump.recordNone();
             return;
         }
-        patches.add(new ForgePatchMembers(ForgePatchMembers.bundledDonors()));
+        java.util.Optional<PatchedHostSurface.Built> surface = PatchedHostSurface.build(
+                hostClasses::get, ForgePatchMembers.bundledDonors(), PatchedHostSurface.defaultDirectory());
+        if (surface.isEmpty()) {
+            // 零作用也是事实：表里有行、宿主里一个目标类都没有（服务端制品就是这么长的），补丁一条都不装。
+            System.out.println("static-member-patch skipped reason=no-target-classes-in-host"
+                    + " classes=0 table-rows=" + tableRows
+                    + " note=补丁表点名的类在这份宿主 jar 里一个都没有，补丁面没有可补的目标");
+            StaticMemberPatch.install(java.util.List.of());
+            HostPatchDump.recordNone();
+            return;
+        }
+        // define 前的字节**从产物里取**（surface.forDonor 读的是重建好的 jar），不是现算现用现丢。
+        patches.add(new ForgePatchMembers(surface.get()::forDonor));
         StaticMemberPatch.install(patches);
         System.out.println("static-member-patch installed classes=" + StaticMemberPatch.targetCount()
                 + " table-rows=" + tableRows + " donors=present");

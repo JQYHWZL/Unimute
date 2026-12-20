@@ -1847,7 +1847,8 @@ public final class LoaderMain {
         // access 位白名单：与 AT 同一个时机（任何原版类被定义之前）。
         ClassTransforms.install();
         // 往原版类里补成员：与接缝同一个装配点、同一个时机（任何原版类被定义之前）。
-        dev.unimute.host.patch.HostPatches.install(mods.size());
+        // 与接缝同一条：装配点先重建补丁面产物，define 前的字节从产物里读回来。
+        dev.unimute.host.patch.HostPatches.install(mods.size(), hostClasses);
         // Forge 的 interface injection：给原版类补 implements IForge*（方法体不写，接口上是 default）。
         // 表由 L3 从补丁 jar 与 vanilla jar 的 implements 差集反推；没给表时启动摘要打 table=absent，
         // 不静默跳过——否则模组撞到的 NoSuchMethodError 会被读成它自己的问题。

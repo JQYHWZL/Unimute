@@ -1328,6 +1328,12 @@ public final class CodeLabels {
         //   GAME_MAIN_THREW —— 我们没把游戏拉起来，首帧还没归因到具体模组之前，责任在我们这边的启动链；
         //   MAPPINGS_UNREADABLE —— 指定了映射文件却读不到，是我们自己的素材问题（玩家没提供它）。
         register(map, new Label(
+                HostCodes.HOST_REBUILD_FAILED, Owner.LOADER_DEFECT,
+                "把补丁后的宿主类落成产物时没做成，这次启动停在这里；行内点名是哪条补丁、哪个类、哪一步。",
+                "这不是模组的问题。把启动日志里以 HOST_REBUILD_FAILED 开头的那一行交给加载器维护者；"
+                        + "若那一行写着 step=create-temp 或 step=commit，再核对产物目录是否可写。",
+                "CLS-002"));
+        register(map, new Label(
                 HostCodes.GAME_MAIN_THREW, Owner.LOADER_DEFECT,
                 "游戏主类的第一步抛了异常，这次启动停在这里；报告里带着首帧与崩溃记录。",
                 "先把游戏目录里的崩溃报告与启动报告交给加载器维护者；首帧如果指向某个模组，再去核对那件模组。",
