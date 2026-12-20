@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "9d2cdae43265e685556a94e00e9319a930d75d6d945de523c95ed80583285f4a",
+  "sha256" : "7833fca5a40868be92ad1df95f8fe2467d69101ff6e30b480bbdab19101b377c",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "按 86605e389 整树重算冻结面（CLS-016 冻结门禁 / CLS-026 IR 规范与静态计划）：新增 3 项、变更 4 项、移除 0 项。新增三项都在逐字节冻结面里：src/test/java/dev/unimute/failure/UpstreamGateTest.java、src/test/java/dev/unimute/failure/UpstreamLedgerTest.java、src/test/java/dev/unimute/testsupport/UpstreamRecords.java（上游对照那条线带进来的证据夹具）；变更四项：contracts/compat.json、schema/umir-v1.schema.json、schema/umir-v2.schema.json 是 #1184 / #1185 带进主干而此前无重算笔，contracts/test-ratchet.json 是本笔先按仓里生成器重算的结果（包 69→70、文件 899→925、用例 3616→3732，零下降）",
-  "chainVersion" : "1.2.445"
+  "lastChangeReason" : "并 origin/main（9d43ef480）之后复核冻结面（CLS-016 清单 / CLS-024 链锚定）：清单无内容变更（新增 0 项、变更 0 项、移除 0 项），链追加一条把并入的 src/test/java/dev/unimute/preflight/version/ProfileFormatSkewTest.java 等改动认领",
+  "chainVersion" : "1.2.444"
 }

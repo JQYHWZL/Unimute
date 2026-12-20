@@ -42,14 +42,24 @@ JUnit 5 手搭 runner 复现，逐条判法如下。
   `src/main/resources`）、`build/version-stamp`（gradle 才产）等——都是本机环境的缺席，不是代码回归。
   同一棵树上改前 58 红、改后 56 红，差额正是这十条里的两条记账红。
 
-## PR 上暴露出来的下一条红（已按裁定归入 #1185，本线不接）
+## PR 上暴露出来的下一条红（不属于这十条，需另派）
 
-`#1186` 第一次让 CI 走到 smoke 步骤时红在 `PATCH_PROVENANCE_MISMATCH`：`ForgePatchDonorMain#generatorFingerprint()`
-只剥了 SourceFile 与行号表，**指纹随编译器变**（同源三套工具链三个指纹），这条判据在任何第二套工具链上都
-不可能满足。主导者裁定本线不接（处置面在 `host/patch/**` + `libs/patch-donors/**` + `scripts/mojang-inputs.tsv`），
-由 #1185 把「生成器指纹不符」从硬拒改成只印不拒，格式不符仍硬拒。
+`#1186` 的 CI 第一次跑到 `Smoke: the bundled loader judges a real artifact set` 这一步（此前各分支都死在
+测试步骤，走不到这里），它红在：
 
-**终态**：#1185 进主干后，本分支 merge `a98530842` 再推，CI（run 50564590769）全绿——
-`staticCheck OK: 0 findings`、`Task :test` BUILD SUCCESSFUL、smoke 那步
-`LOADER_DIST_SMOKE ok … assembly=donors-present`，`PATCH_PROVENANCE_MISMATCH` 消失，没有冒出新形态。
-#1186 以 merge sha `52c664743` 进主干。
+```
+ERROR 加载器自身崩溃: [INTERNAL_DEFECT] …
+崩在=dev.unimute.host.patch.ForgePatchMembers.validateProvenance(ForgePatchMembers.java:515)
+原因=PATCH_PROVENANCE_MISMATCH: donor provenance 与本版判据不符：
+     generator.class.sha256 expected=c195f3e9… actual=a2145c8b…
+```
+
+同一份源码、三套工具链三个指纹（本机 21 上 `33a02db5…`、CI 上 `c195f3e9…`、资产里记的 `a2145c8b…`），
+说明 `ForgePatchDonorMain#generatorFingerprint()` 取的「生成器身份」**随编译器变**——它只剥了
+SourceFile 与行号表。后果不是指纹过期，是这条判据在任何第二套工具链上都不可能满足。
+处置超出本线（`host/patch/**` + `libs/patch-donors/**` + `scripts/mojang-inputs.tsv`），已单独报给主导者。
+
+## 冻结
+
+`contracts/test-ratchet.json` 用仓里生成器重算（`tools/gen-test-ratchet.sh`，全仓只降 `net/minecraft` 一处），
+冻结清单/锚/链的哈希由 `ContractFreezerMain` 重算（见紧随其后的 `freeze:` 提交）。
