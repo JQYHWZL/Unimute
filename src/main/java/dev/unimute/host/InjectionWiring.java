@@ -451,6 +451,8 @@ public final class InjectionWiring {
         // 先自证「处理器要调的成员都是 public」，再动手注入：不合格时带码拒绝启动，
         // 而不是让游戏死在 Initializing game（那一步没人能从中看出是我们的可见性问题）。
         verifyHandlerCalls();
+        // 插件台账属于这一次装配：先清空，跨启动不许串（同一个 JVM 里跑第二次启动会读到上一次的否决行）。
+        dev.unimute.host.early.MixinPluginHost.resetEvidence();
         List<InjectionEngine.MixinSource> mixins = new ArrayList<>();
         // 宿主自有的注入源排在最前：门面（标题界面的 Mods 按钮）与入口点触发点，都不依赖任何模组声明。
         // 它们不属于任何模组配置，所以下界由我们显式声明为 0（不要求）：缺了会抛，而不是由 0 兜底——
@@ -507,17 +509,30 @@ public final class InjectionWiring {
                         refMaps.putIfAbsent(mixin.className().replace('.', '/'), refMap);
                     }
                 });
-                if (pluginGateReason(config).isPresent()) {
-                    // 声明了 plugin 的配置：上游由插件逐个类决定应不应用，而**我们不执行插件**，判不了。
-                    // 两档都是上游的合法结局（sodium 在场就开、缺席就整份关），所以「默认全开」不是保守的默认，
-                    // 是把一半概率押错：iris 打 sodium 的那 48 个类在上游缺席时是被主动关掉的，
-                    // 我们照样全开，症状出现在渲染线程里。这里的处置是上游的否定分支 + 一行台账：
-                    // 这份配置的类一条都不应用，并点名插件、条数与「这是我们没做到」。
-                    gaps.add(new HostRunner.Gap(
-                            dev.unimute.failure.LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN,
-                            mod.mod().id(),
-                            pluginGateReason(config).orElse("")));
-                    continue;
+                // 声明了 plugin 的配置：上游由插件逐类决定应不应用。此前我们「不执行插件 ⇒ 整份不应用」，
+                // 于是 45 件语料里 17 件靠 shouldApplyMixin 条件开启的 mixin 一条都不生效。
+                // 现在按上游的位置**真的问它**：装配期、注入之前，目标类与模组表都已就位，字节还没改。
+                dev.unimute.host.early.MixinPluginHost pluginHost = null;
+                if (config.pluginGated()) {
+                    java.util.Optional<Path> jar =
+                            ArtifactSources.outerPath(jarsByFileName, mod.artifact().fileName());
+                    pluginHost = jar.map(path -> dev.unimute.host.early.MixinPluginHost.open(
+                                    path, mod.artifact().fileName(), config.plugin()))
+                            .orElseGet(() -> dev.unimute.host.early.MixinPluginHost.openMissing(
+                                    mod.artifact().fileName(), config.plugin(),
+                                    "制品的顶层 jar 不在本次路径表里，插件类无从打开"));
+                    if (!pluginHost.available() || !pluginHost.onLoad(config.configId())) {
+                        // 判不了：记缺口（码在插件宿主那一侧给出），默认宽容=全部应用，--strict=整份不应用。
+                        gaps.add(new HostRunner.Gap(
+                                pluginHost.failureCode(), mod.mod().id(), pluginHost.failureDetail()));
+                        dev.unimute.host.early.MixinPluginHost.noteLine(
+                                pluginHost.evidenceLine(config.configId()));
+                        pluginHost.close();
+                        if (strict) {
+                            continue;
+                        }
+                        pluginHost = null;
+                    }
                 }
                 for (UmIr.MixinClass mixin : config.mixins()) {
                     byte[] bytes = artifact.get().bytesOf(mixin.classEntry()).orElse(null);
@@ -528,6 +543,38 @@ public final class InjectionWiring {
                                 mixin.className() + " @ " + mixin.classEntry() + " config=" + config.configId()));
                         continue;
                     }
+                    if (pluginHost != null) {
+                        // 逐 (目标, mixin) 问一次，与上游同一粒度。我们的注入单位是整类，所以：
+                        // 全部目标被否 ⇒ 整条不应用；只有一部分被否 ⇒ 也整条不应用，并记一条「做不到按目标拆」的缺口
+                        // —— 反过来（照样应用）等于忽略插件的否决，症状会出现在被否目标那一侧。
+                        java.util.List<String> targets = new java.util.ArrayList<>();
+                        for (UmIr.InjectionTarget target : mixin.injectionTargets()) {
+                            if (!targets.contains(target.targetClass())) {
+                                targets.add(target.targetClass());
+                            }
+                        }
+                        int vetoed = 0;
+                        for (String target : targets) {
+                            if (!pluginHost.shouldApplyMixin(target, mixin.className())) {
+                                vetoed++;
+                                dev.unimute.host.early.MixinPluginHost.noteLine("mixin-plugin veto config="
+                                        + config.configId() + " mixin=" + mixin.className() + " target=" + target);
+                            }
+                        }
+                        if (vetoed > 0 && vetoed == targets.size()) {
+                            continue;
+                        }
+                        if (vetoed > 0) {
+                            gaps.add(new HostRunner.Gap(
+                                    dev.unimute.host.early.MixinPluginHost.PARTIAL_TARGET_VETO,
+                                    mod.mod().id(),
+                                    "配置 " + config.configId() + " 的 " + mixin.className() + " 只被插件否决了 "
+                                            + vetoed + "/" + targets.size() + " 个目标；注入单位是整类，"
+                                            + "做不到按目标拆，于是整条不应用（与上游「按目标决定」相比是少做）"));
+                            continue;
+                        }
+                        dev.unimute.host.early.MixinPluginHost.noteApplied(mixin.className());
+                    }
                     // 下界跟着**这一份配置**走：同一批装配里各配置的 defaultRequire 互不相干，
                     // 折成一个全局数就是拿一份的 require 去判另一份的注入点。
                     // 这个值来自转换器解析后的 IR：制品没声明时三个转换器按上游缺省填 0 并留证据行，
@@ -536,6 +583,10 @@ public final class InjectionWiring {
                             mixin.className(), bytes, config.requiredCount(), true,
                             orderingOf(mixin, config, registrationRank[0]++)));
                     modByMixin.put(mixin.className(), mod.mod().id());
+                }
+                if (pluginHost != null) {
+                    dev.unimute.host.early.MixinPluginHost.noteLine(pluginHost.evidenceLine(config.configId()));
+                    pluginHost.close();
                 }
             }
         }

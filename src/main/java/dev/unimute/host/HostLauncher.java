@@ -880,8 +880,18 @@ public final class HostLauncher {
         // 类型层级端口接本次启动真正在用的那份索引：{@code @Coerce} 的宽返回靠它判三态，
         // 没有它就永远落 UNKNOWN（我方债），有它才能在确知可赋值时补 CHECKCAST。
         // 玩家的 --strict 原样往下传：宿主不解释它，引擎按这一个布尔定结局（缺口继续记 vs 带同一个码拒绝）。
+        // 模组表要在注入之前就位：mixin 配置插件判的第一件事几乎都是「某个模组在不在」
+        // （sodium 在场就开、缺席就整份关），而这些答案由我们的垫片作答、来源就是这张表。
+        // 装配晚一步的话，插件拿到的是「表还没装」——那是我们自己的时序缺陷，症状却出现在模组分支上。
+        // 装载期绑定随后会再装一次（同一个来源、同一批数据，gameDir 从 null 补成真实目录），不另造一份。
+        FabricModIndex.install(planned.mods(), jarsByFileName, LoadReportWriter.gameDirOf(gameArgs).orElse(null));
         InjectionWiring.Applied injection = InjectionWiring.apply(
                 planned.mods(), jarsByFileName, classTable, HostTypeAssignability.of(index), strict);
+        // mixin 配置插件的台账（每份配置一行 + 每条否决一行）：与注入面其余各节同源同时序，
+        // 紧跟在注入自证之前印，读者不必翻两处才能把「谁把哪些类关了」对上。
+        for (String pluginLine : dev.unimute.host.early.MixinPluginHost.evidenceLines()) {
+            out.accept(pluginLine);
+        }
         HostClassLoader.reportNamespaceOwnership(out);
         reportInjection(injection, classTable.size(), hostClasses.size(), libraries.size(), out);
         // 缺类扫描自成一段、与上面四段之间留一行空行：那四段的条数被冻结用例钉着，多一行就会让
