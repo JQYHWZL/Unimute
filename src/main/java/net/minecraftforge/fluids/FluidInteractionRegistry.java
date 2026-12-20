@@ -45,18 +45,29 @@ public class FluidInteractionRegistry {
     /**
      * 上游语义：这个位置上的反应表里有没有一条谓词成立。
      *
-     * <p><b>本仓不可用</b>：它要从 {@code FluidState} 取出 {@link FluidType}，而上游那条路是
-     * Forge 给 {@code FluidState} 加的 {@code getFluidType()} 扩展（{@code IFluidState}），本仓尚未提供。
-     * 所以这里**抛 {@link UnsupportedOperationException}**：返回 {@code false} 会被当成「这个位置没有反应」，
-     * 而那正是「我们还没做」的样子——两者的区别只有报错能说清。
-     *
-     * @throws UnsupportedOperationException 恒抛：取 {@code FluidType} 的扩展未提供（见上）
+     * <p>流体类型的来源是 {@link FluidTypeRegistry}（{@code FluidState} 自己没有类型信息）：
+     * **该流体没有登记类型时答 {@code false}**——那是「这条流体没有任何登记过的反应」这个事实，
+     * 不是我们在猜。
      */
     public static boolean canInteract(class_1937 level, class_2338 pos) {
-        throw new UnsupportedOperationException(
-                "net.minecraftforge.fluids.FluidInteractionRegistry: 从 FluidState 取 FluidType 需要 Forge 的 "
-                        + "IFluidState#getFluidType 扩展（本仓未提供），canInteract(...) 不可用；"
-                        + "addInteraction/registeredTypes 可用");
+        if (level == null || pos == null) {
+            throw new IllegalArgumentException("位置与所在世界都要给：没有它们就无从判断流体反应");
+        }
+        class_3610 state = level.method_8316(pos);
+        java.util.Optional<FluidType> type = FluidTypeRegistry.get(state.method_15772());
+        if (type.isEmpty()) {
+            return false;
+        }
+        List<InteractionInformation> informations = INTERACTIONS.get(type.get());
+        if (informations == null) {
+            return false;
+        }
+        for (InteractionInformation information : informations) {
+            if (information.predicate().test(level, pos, pos, state)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 当前登记的类型数（供宿主/用例自证「收进来了多少」）。 */
@@ -136,10 +147,8 @@ public class FluidInteractionRegistry {
                 throw new IllegalArgumentException("流体类型不得为空：没有它就没有可比的另一侧");
             }
             return (level, currentPos, relativePos, fluidState) -> {
-                throw new UnsupportedOperationException(
-                        "FluidInteractionRegistry: 判「相邻位置是不是 " + type
-                                + " 这个流体类型」需要从 FluidState 取 FluidType，而那条扩展（IFluidState#getFluidType）"
-                                + "本仓尚未提供；这条谓词不可用");
+                class_3610 relative = level.method_8316(relativePos);
+                return FluidTypeRegistry.get(relative.method_15772()).map(found -> found == type).orElse(false);
             };
         }
 
