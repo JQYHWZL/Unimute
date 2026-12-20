@@ -484,6 +484,14 @@ def tier_of(observation, declared):
 
 def classify(text, observation, info):
     """(bucket, reason, rule)。bucket ∈ RUNS / UPSTREAM_ALSO_FAILS / UPSTREAM_ENV_INCOMPLETE / NOT_APPLICABLE。"""
+    declared_ids = [entry.split(" ")[0] for entry in observation["declared"]]
+    if observation["declared"] and info.get("modId") and info["modId"] not in declared_ids:
+        # loader 打出了 mod 清单，但清单里没有这件制品：这一发测的不是它（装错了目录、
+        # jar 被静默忽略……）。这种情况**绝不能**记成 RUNS——空环境下客户端当然进得了主菜单，
+        # 那会变成一条「上游跑通」的假证据，比没有记录更糟。
+        return ("UPSTREAM_ENV_INCOMPLETE",
+                "artifact not in loader's mod list (declared=<%s>)" % ",".join(declared_ids[:6]),
+                "artifact-not-installed")
     if observation["atlasMax"] >= 12 and not observation["crashed"]:
         return "RUNS", "", "main-menu-and-no-crash"
     guard = WRONG_LOADER.search(text)
@@ -584,7 +592,7 @@ def run_one(args):
     if not item.get("url"):
         return excluded("NOT_RUN", "plan item has no url", "plan-missing-url")
     try:
-        jar, source = fetch_artifact(item, os.path.join(args.work, "artifacts"))
+        jar, source = fetch_artifact(item, os.path.join(os.path.abspath(args.work), "artifacts"))
     except Exception as problem:  # noqa: BLE001 取件失败必须落成一行，不能让分片挂掉就消失
         return excluded("NOT_RUN", "fetch-failed: %s" % (problem,), "fetch-failed")
 
@@ -598,18 +606,21 @@ def run_one(args):
     # 依赖池：loader 在装载阶段就会因缺依赖拒装，而那是 harness 没搭全，不是制品缺陷。
     resolved_deps, unresolved_deps = dep_pool.resolve_dependencies(
         plan.get("manifest"), info.get("declaredDependencies"),
-        os.path.join(args.work, "deps"), os.path.join(args.work, "deps-index.json"))
+        os.path.join(work, "deps"), os.path.join(work, "deps-index.json"))
     if resolved_deps:
         print("ORACLE_DEPS resolved=%s unresolved=%s"
               % (",".join(entry["modId"] for entry in resolved_deps),
                  ",".join(entry["modId"] for entry in unresolved_deps) or "-"))
 
-    game_dir = os.path.join(args.work, "gamedir", label)
+    work = os.path.abspath(args.work)
+    meta = os.path.abspath(args.meta)
+    libs = os.path.abspath(args.libs)
+    game_dir = os.path.join(work, "gamedir", label)
     if os.path.isdir(game_dir):
         shutil.rmtree(game_dir)
     os.makedirs(os.path.join(game_dir, "mods"))
     shutil.copy2(jar, os.path.join(game_dir, "mods", os.path.basename(jar)))
-    dep_dir = os.path.join(args.work, "deps")
+    dep_dir = os.path.join(work, "deps")
     for entry in resolved_deps:
         # 变量名不许叫 `source`：那个名字是制品的取件证据（url/sha256/bytes），
         # 用它接依赖路径会把 provenance 覆盖成一段路径字符串（CI 第一发实测：
@@ -619,10 +630,9 @@ def run_one(args):
         if os.path.isfile(dep_source) and not os.path.exists(dep_target):
             shutil.copy2(dep_source, dep_target)
 
-    meta = args.meta
     version = args.version
     try:
-        classpath = build_classpath(meta, args.libs, version)
+        classpath = build_classpath(meta, libs, version)
     except Exception as problem:  # noqa: BLE001
         return excluded("UPSTREAM_ENV_INCOMPLETE", "classpath-incomplete: %s" % (problem,),
                         "classpath", extra={"sha256": source["sha256"]})
