@@ -234,6 +234,7 @@ public final class MemberNamespacePlan {
                 taken.add(renames.get(each));
             }
         }
+        boolean renamedAny = false;
         for (MemberAddition each : units) {
             if (each == keeper) {
                 continue;
@@ -261,8 +262,9 @@ public final class MemberNamespacePlan {
                     + " fingerprint=" + fingerprint);
             // `chosen` 记的是**保留原名的那一方**：沿用时要靠它选回同一个 keeper，记反了就会换个方向改。
             keep.put(fingerprint, new StoredDecision(fingerprint, KIND, key.slot(), keeper.unitId(), renamed));
+            renamedAny = true;
         }
-        if (!keep.containsKey(fingerprint)) {
+        if (!renamedAny) {
             // 没有要改的一方（例如唯一可改的那一侧恰好是 keeper）：记录 keeper，防止下次排名变化时改错人。
             keep.put(fingerprint, new StoredDecision(fingerprint, KIND, key.slot(), keeper.unitId(), ""));
         }
