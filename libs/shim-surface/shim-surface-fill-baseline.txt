@@ -79,3 +79,10 @@ owner.missing.open.unassigned=51
 # （45 条里有 4 条派不出 owner，与既有 unassigned 一并等主导者按 priority 表派活）。
 # 顺带修正：上一版的 per-owner 合计是 1473，与它自己的 missing.total=1501 差 28——那三行数字 从未对齐过，
 # 本版按拼接后的表重算，合计 1545 与 missing.total 相等（这条相等本身就是一项目检）。
+
+# 上调（2026-12-20，清主干非冻结类红）：missing.total 1501→1545（+44）、extra.total 274→275（+1）。
+# 数字取自拼接后的 shim-surface-gaps.tsv 逐行数出来的聚合值，不是手算、不是折中；45 条新增行 全部处置为 fill，
+# 所以 missing.open 930→974、extra.open 77→78 同额上抬。owner 侧：UNIM-114 +39、UNIM-119 +2、UNIM-120 +1、unassigned +30
+# （45 条里有 4 条派不出 owner，与既有 unassigned 一并等主导者按 priority 表派活）。
+# 顺带修正：上一版的 per-owner 合计是 1473，与它自己的 missing.total=1501 差 28——那三行数字 从未对齐过，
+# 本版按拼接后的表重算，合计 1545 与 missing.total 相等（这条相等本身就是一项目检）。

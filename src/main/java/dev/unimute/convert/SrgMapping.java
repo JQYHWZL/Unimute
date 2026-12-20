@@ -262,20 +262,9 @@ public final class SrgMapping {
      * 两张表必须成套：只找到一张等于这条链不成立，照实返回空（不拿半条链猜名字）。
      */
     static List<Path> layoutRoots() {
-        List<Path> roots = new ArrayList<>();
-        // 构建系统转发的仓库根优先：测试 JVM 的工作目录不一定是仓库根（Gradle 一旦改了 `workingDir`，
-        // 或有人从子目录跑测试，靠「从 CWD 往上 6 层」就找不到随仓的 libs/maps）。
-        // 这一路为空说明没人转，退回原来的往上找——两路都试，不猜哪一路「应该」在。
-        String repoRoot = System.getProperty("unimute.repoRoot");
-        if (repoRoot != null && !repoRoot.isBlank()) {
-            roots.add(Path.of(repoRoot).toAbsolutePath());
-        }
-        Path current = Path.of("").toAbsolutePath();
-        for (int depth = 0; depth <= MAX_LAYOUT_DEPTH && current != null; depth++) {
-            roots.add(current);
-            current = current.getParent();
-        }
-        return List.copyOf(roots);
+        // 候选根的次序只在 dev.unimute.paths.RepositoryRoot 里写一份：构建系统转发的仓库根优先
+        // （测试 JVM 的工作目录不一定是仓库根），其后是工作目录向上的若干层。
+        return dev.unimute.paths.RepositoryRoot.candidates(MAX_LAYOUT_DEPTH);
     }
 
     /** 目录里第一份「前缀 + 后缀」的普通文件（按路径排序，结果与线程调度无关）。 */

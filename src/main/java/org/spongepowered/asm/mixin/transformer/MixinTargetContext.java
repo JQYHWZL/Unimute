@@ -48,6 +48,27 @@ public class MixinTargetContext implements IMixinContext {
     }
 
     @Override
+    public String getClassName() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getClassName：见类注释");
+    }
+
+    /** 上游: 与本运行时唯一的那张扩展登记表是同一张（这一条是真实现，不抛）。 */
+    @Override
+    public org.spongepowered.asm.mixin.transformer.ext.Extensions getExtensions() {
+        return org.spongepowered.asm.mixin.transformer.UnimuteMixinTransformer.get().registry();
+    }
+
+    @Override
+    public org.spongepowered.asm.mixin.refmap.IReferenceMapper getReferenceMapper() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getReferenceMapper：见类注释");
+    }
+
+    @Override
+    public int getPriority() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getPriority：见类注释");
+    }
+
+    @Override
     public ClassNode getClassNode() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getClassNode：见类注释");
     }

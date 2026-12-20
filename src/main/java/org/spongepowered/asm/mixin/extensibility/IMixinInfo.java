@@ -27,4 +27,22 @@ public interface IMixinInfo {
 
     /** 上游: {@code getTargetClasses()} —— 这个 mixin 声明的目标类（内部名列表）。 */
     List<String> getTargetClasses();
+
+    /** 上游: mixin 的名字（配置里那一份的短名）。 */
+    String getName();
+
+    /** 上游: 混入类自己的字节。 */
+    byte[] getClassBytes();
+
+    /** 上游: 这个 mixin 是不是 {@code @Mixin(targets=…)} 那种 detached 形态（不带 {@code value} 类）。 */
+    boolean isDetachedSuper();
+
+    /** 上游: 混入类的 {@code ClassNode}（{@code flags} 是读法位：{@code SKIP_CODE} 一类）。 */
+    org.objectweb.asm.tree.ClassNode getClassNode(int flags);
+
+    /** 上游: 混合优先级（{@code @Mixin(priority=…)}，缺省 1000）。 */
+    int getPriority();
+
+    /** 上游: 这个 mixin 所属的阶段。 */
+    org.spongepowered.asm.mixin.MixinEnvironment.Phase getPhase();
 }
