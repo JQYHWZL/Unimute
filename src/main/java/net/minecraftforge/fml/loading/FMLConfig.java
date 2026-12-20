@@ -83,15 +83,15 @@ public class FMLConfig {
      * 上游会在这里读 {@code config/fml.toml}。本仓不解析 TOML：**表保持缺省值**，
      * 并把「读过了」这一格置真——文件里的其它值我们答不出来，这一点写在类注释里。
      */
-    public void load() {
+    public static void load() {
         loaded[0] = true;
     }
 
-    public String getConfigValue(ConfigValue value) {
+    public static String getConfigValue(ConfigValue value) {
         return String.valueOf(raw(value));
     }
 
-    public boolean getBoolConfigValue(ConfigValue value) {
+    public static boolean getBoolConfigValue(ConfigValue value) {
         Object raw = raw(value);
         if (!(raw instanceof Boolean)) {
             throw new IllegalStateException("配置项 " + value.entry() + " 的缺省值不是布尔（" + raw + "）");
@@ -99,7 +99,7 @@ public class FMLConfig {
         return (Boolean) raw;
     }
 
-    public int getIntConfigValue(ConfigValue value) {
+    public static int getIntConfigValue(ConfigValue value) {
         Object raw = raw(value);
         if (!(raw instanceof Integer)) {
             throw new IllegalStateException("配置项 " + value.entry() + " 的缺省值不是整数（" + raw + "）");
@@ -108,7 +108,7 @@ public class FMLConfig {
     }
 
     @SuppressWarnings("unchecked")
-    public List<String> getListConfigValue(ConfigValue value) {
+    public static List<String> getListConfigValue(ConfigValue value) {
         Object raw = raw(value);
         if (!(raw instanceof List<?>)) {
             throw new IllegalStateException("配置项 " + value.entry() + " 的缺省值不是列表（" + raw + "）");
@@ -117,7 +117,7 @@ public class FMLConfig {
     }
 
     /** 上游：改一个配置项的值（只改内存表；不写回文件——本仓没有配置文件写端）。 */
-    public void updateConfig(ConfigValue value, Object newValue) {
+    public static void updateConfig(ConfigValue value, Object newValue) {
         if (value == null || newValue == null) {
             throw new IllegalArgumentException("配置项与值都要给：缺一件这次更新就没有意义");
         }
@@ -125,7 +125,7 @@ public class FMLConfig {
     }
 
     /** 上游：缺省的配置目录名（服务端用）。 */
-    public String defaultConfigPath() {
+    public static String defaultConfigPath() {
         return getConfigValue(ConfigValue.DEFAULT_CONFIG_PATH);
     }
 

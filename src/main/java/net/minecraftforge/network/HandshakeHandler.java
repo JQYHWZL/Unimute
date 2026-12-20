@@ -23,7 +23,7 @@ import net.minecraft.class_2535;
 public class HandshakeHandler {
 
     /** 上游语义：连接不可达时这条包不需要回执（回执也没人收）。 */
-    public boolean packetNeedsResponse(class_2535 connection, int packetId) {
+    public static boolean packetNeedsResponse(class_2535 connection, int packetId) {
         if (connection == null) {
             throw new IllegalArgumentException("连接不得为空：没有连接就无从判断回执");
         }

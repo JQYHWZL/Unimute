@@ -88,7 +88,7 @@ public class ListenerList {
         }
     }
 
-    public void unregisterAll(int busId, IEventListener listener) {
+    public static void unregisterAll(int busId, IEventListener listener) {
         lists.getOrDefault(busId, new LinkedHashMap<>())
                 .values().forEach(listeners -> listeners.removeIf(entry -> entry == listener));
     }
