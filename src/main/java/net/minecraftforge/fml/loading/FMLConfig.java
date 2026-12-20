@@ -20,11 +20,22 @@ import java.util.Map;
  * {@code EARLY_WINDOW_SHOW_CPU}/{@code EARLY_WINDOW_SKIP_GL_VERSIONS}/{@code EARLY_WINDOW_SQUIR}。
  * 拿 fork 当基准会出现「Forge 有这个键、我们给了别的缺省」。
  *
+ * <h2>形态（2026-12-21 按上游 access 列对齐）</h2>
+ *
+ * <p>上游 {@code FMLConfig} 的配置表是**进程一份**的静态状态：基线里 8 个方法的 access 全含
+ * {@code ACC_STATIC}（{@code defaultConfigPath}/{@code getBoolConfigValue}/{@code getConfigValue}/
+ * {@code getIntConfigValue}/{@code getListConfigValue}/{@code load}/{@code updateConfig}，access=9），
+ * 也就是 {@code FMLConfig.getIntConfigValue(...)} 这种静态调用。本类照此把 {@code values}/{@code loaded}
+ * 与全部方法都改成静态——模组按上游形制链接，类里的状态在哪一格不影响它怎么调。
+ *
+ * <p>多实例语义：配置是全局单份（同一份 {@code fml.toml}），上游也没有「每实例一份配置」这回事，
+ * 所以静态化不改变语义。
+ *
  * <h2>语料引用</h2>
  *
  * <p>45 件语料里本类是**类型引用**；形状按基线 MEMBER 行（8 个方法 + 枚举 14 个常量）。
  *
- * <p><b>实现了</b>：四个 getter、{@link #updateConfig}、{@link #defaultConfigPath()}、
+ * <p><b>实现了</b>：四个静态 getter、{@link #updateConfig}、{@link #defaultConfigPath()}、
  * {@link #load()}（**真读一张表**：本仓不解析 {@code fml.toml}，所以表在初始化时就是 14 个缺省值；
  * 调 {@code load()} 不会变出文件里没有的值——这是事实，不是「加载完了但没生效」）。
  *
@@ -69,13 +80,14 @@ public class FMLConfig {
         }
     }
 
-    private final Map<String, Object> values = new LinkedHashMap<>();
+    /** 上游的配置表是进程一份的静态状态（见类注释「形态」）。 */
+    private static final Map<String, Object> VALUES = new LinkedHashMap<>();
 
-    private final boolean[] loaded = {false};
+    private static final boolean[] LOADED = {false};
 
-    public FMLConfig() {
+    static {
         for (ConfigValue value : ConfigValue.values()) {
-            values.put(value.entry(), value.defaultValue());
+            VALUES.put(value.entry(), value.defaultValue());
         }
     }
 
@@ -83,15 +95,15 @@ public class FMLConfig {
      * 上游会在这里读 {@code config/fml.toml}。本仓不解析 TOML：**表保持缺省值**，
      * 并把「读过了」这一格置真——文件里的其它值我们答不出来，这一点写在类注释里。
      */
-    public void load() {
-        loaded[0] = true;
+    public static void load() {
+        LOADED[0] = true;
     }
 
-    public String getConfigValue(ConfigValue value) {
+    public static String getConfigValue(ConfigValue value) {
         return String.valueOf(raw(value));
     }
 
-    public boolean getBoolConfigValue(ConfigValue value) {
+    public static boolean getBoolConfigValue(ConfigValue value) {
         Object raw = raw(value);
         if (!(raw instanceof Boolean)) {
             throw new IllegalStateException("配置项 " + value.entry() + " 的缺省值不是布尔（" + raw + "）");
@@ -99,7 +111,7 @@ public class FMLConfig {
         return (Boolean) raw;
     }
 
-    public int getIntConfigValue(ConfigValue value) {
+    public static int getIntConfigValue(ConfigValue value) {
         Object raw = raw(value);
         if (!(raw instanceof Integer)) {
             throw new IllegalStateException("配置项 " + value.entry() + " 的缺省值不是整数（" + raw + "）");
@@ -108,7 +120,7 @@ public class FMLConfig {
     }
 
     @SuppressWarnings("unchecked")
-    public List<String> getListConfigValue(ConfigValue value) {
+    public static List<String> getListConfigValue(ConfigValue value) {
         Object raw = raw(value);
         if (!(raw instanceof List<?>)) {
             throw new IllegalStateException("配置项 " + value.entry() + " 的缺省值不是列表（" + raw + "）");
@@ -117,27 +129,27 @@ public class FMLConfig {
     }
 
     /** 上游：改一个配置项的值（只改内存表；不写回文件——本仓没有配置文件写端）。 */
-    public void updateConfig(ConfigValue value, Object newValue) {
+    public static void updateConfig(ConfigValue value, Object newValue) {
         if (value == null || newValue == null) {
             throw new IllegalArgumentException("配置项与值都要给：缺一件这次更新就没有意义");
         }
-        values.put(value.entry(), newValue);
+        VALUES.put(value.entry(), newValue);
     }
 
     /** 上游：缺省的配置目录名（服务端用）。 */
-    public String defaultConfigPath() {
+    public static String defaultConfigPath() {
         return getConfigValue(ConfigValue.DEFAULT_CONFIG_PATH);
     }
 
-    /** 是否已经走过 {@code load()}（供宿主/用例分辨「缺省值」与「读过但没变」）。 */
-    public boolean loaded() {
-        return loaded[0];
+    /** 是否已经走过 {@code load()}（供宿主/用例分辨「缺省值」与「读过但没变」）。上游没有这一格。 */
+    public static boolean loaded() {
+        return LOADED[0];
     }
 
-    private Object raw(ConfigValue value) {
+    private static Object raw(ConfigValue value) {
         if (value == null) {
             throw new IllegalArgumentException("配置项不得为空：空项无法查表");
         }
-        return values.get(value.entry());
+        return VALUES.get(value.entry());
     }
 }
