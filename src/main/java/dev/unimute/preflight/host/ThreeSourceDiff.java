@@ -2,6 +2,8 @@ package dev.unimute.preflight.host;
 
 import dev.unimute.cache.CacheKey;
 import dev.unimute.failure.CapabilityGapCodes;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -18,6 +20,8 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 /**
  * 三来源差集：把「这个成员到底来自哪儿」变成**一张可查的表**，而不是一段推断。
@@ -26,27 +30,27 @@ import java.util.TreeSet;
  *
  * <p>同一行索引可能来自：{@link MemberSource#VANILLA 原版客户端 jar}、
  * {@link MemberSource#PATCH_ADDED Forge 补丁面}（旧差集表 {@code 42b42b9a}）、
- * {@link MemberSource#SHIM_ADDED 我们的垫片面}。三者的失败含义完全不同：原版有的成员我们查不到是
- * <b>我们索引漏了</b>；只有补丁面有的成员归<b>我方债</b>（我们的宿主是原版 + 垫片）；垫片里缺的成员
- * <b>不代表宿主没有</b>。混成一栏之后「我们查不到」与「本来就没有」分不清，归因只能靠
+ * {@link MemberSource#SHIM_ADDED 加载器的垫片面}。三者的失败含义完全不同：原版有的成员加载器查不到是
+ * <b>加载器索引漏了</b>；只有补丁面有的成员归<b>加载器侧欠账</b>（加载器的宿主是原版 + 垫片）；垫片里缺的成员
+ * <b>不代表宿主没有</b>。混成一栏之后「加载器查不到」与「本来就没有」分不清，归因只能靠
  * 「映射表里没有这一行，所以大概是补丁加的」这类推断。这张表把那句话改成一行事实。
  *
  * <h2>每一行都要在字节上核过，不许照抄旧表的结论</h2>
  *
- * <p>旧差集表的 {@code MEMBER_ADDED} 是生成器当时说的话，不是我们现在手上的字节。所以本表对每一行都拿
+ * <p>旧差集表的 {@code MEMBER_ADDED} 是生成器当时说的话，不是加载器现在手上的字节。所以本表对每一行都拿
  * 原版快照复核一遍：
  *
  * <ul>
  *   <li>{@code MEMBER_ADDED} 而原版<b>确实没有</b> → 标 {@code 补丁加}；</li>
  *   <li>{@code MEMBER_ADDED} 而原版<b>有</b> → 表与字节矛盾，整张表<b>带码拒</b>
- *       （{@link CapabilityGapCodes.Code#PATCH_PROVENANCE_MISMATCH}）：这份表不是关于我们手上这对字节的，
+ *       （{@link CapabilityGapCodes.Code#PATCH_PROVENANCE_MISMATCH}）：这份表不是关于加载器手上这对字节的，
  *       照它标注等于把「原版有」读成「补丁加的」——那 179 条 {@code GlStateManager} 字段就是这么误读出来的；</li>
  *   <li>{@code MEMBER_ACCESS_CHANGED} / {@code MEMBER_REMOVED} 而原版有 → 标 {@code 原版}，补丁面只改了访问位；</li>
  *   <li>{@code MEMBER_UNRESOLVED} → <b>没有资格下结论</b>：不标任何一种来源，整行带码留痕
  *       （{@link CapabilityGapCodes.Code#MIXIN_TARGET_MEMBER_NOT_PROVEN}）。</li>
  * </ul>
  *
- * <p><b>「标不出来」绝不许默认成原版。</b>默认成原版会让「本来就没有」长成「我们漏了」，下一次有人照它
+ * <p><b>「标不出来」绝不许默认成原版。</b>默认成原版会让「本来就没有」长成「加载器漏了」，下一次有人照它
  * 去补一份不存在的成员；{@link Attribution.Unlabeled} 与 {@link #requireSources} 就是把这句话做成判据。
  *
  * <h2>这张表不改旧表、不替旧表退役</h2>
@@ -116,10 +120,10 @@ public final class ThreeSourceDiff {
         }
     }
 
-    /** 一个坐标的归因三结局：有来源 / 三处都没有 / 我们标不出来。 */
+    /** 一个坐标的归因三结局：有来源 / 三处都没有 / 加载器标不出来。 */
     public sealed interface Attribution {
 
-        /** 至少一个来源声明了它（{@code 原版 + 垫片加} 这种重叠是合法的：我们自己也可能声明宿主已有的成员）。 */
+        /** 至少一个来源声明了它（{@code 原版 + 垫片加} 这种重叠是合法的：加载器自己也可能声明宿主已有的成员）。 */
         record Labeled(Set<MemberSource> sources, List<String> notes) implements Attribution {
             public Labeled {
                 if (sources.isEmpty()) {
@@ -133,12 +137,12 @@ public final class ThreeSourceDiff {
         /** 三处都没有它——这是**事实**，前提是那个类至少被一份快照覆盖过（否则是 {@link Unlabeled}）。 */
         record Absent(String className, String memberText) implements Attribution {}
 
-        /** 我们标不出来：必须带码，不许默认成原版。 */
+        /** 加载器标不出来：必须带码，不许默认成原版。 */
         record Unlabeled(String code, String detail) implements Attribution {}
     }
 
     /**
-     * 「要求来源、而我们标不出来」的拒绝：携带码与原因，调用方原样收下，不必从消息里再解析一遍。
+     * 「要求来源、而加载器标不出来」的拒绝：携带码与原因，调用方原样收下，不必从消息里再解析一遍。
      *
      * <p>为什么是异常而不是一个空集合：空集合读作「三处都没有」，那是与事实相反的结论。
      */
@@ -159,6 +163,8 @@ public final class ThreeSourceDiff {
     private final List<Row> rows;
     private final List<UnlabeledRow> unlabeled;
     private final Map<String, List<Row>> rowsByKey;
+    private final Map<String, List<Row>> rowsByClass;
+    private final Map<String, Set<String>> memberNamesByClass;
     private final Map<String, UnlabeledRow> unlabeledByKey;
     private final Set<String> coveredClasses;
     private final Map<String, String> provenance;
@@ -175,6 +181,19 @@ public final class ThreeSourceDiff {
         }
         index.replaceAll((key, value) -> List.copyOf(value));
         this.rowsByKey = Collections.unmodifiableMap(index);
+        Map<String, List<Row>> perClass = new TreeMap<>();
+        Map<String, Set<String>> namesPerClass = new TreeMap<>();
+        for (Row row : this.rows) {
+            perClass.computeIfAbsent(row.className(), key -> new ArrayList<>()).add(row);
+            namesPerClass
+                    .computeIfAbsent(row.className(), key -> new TreeSet<>())
+                    .add(nameOf(row.memberText()));
+        }
+        perClass.replaceAll((key, value) -> List.copyOf(value));
+        this.rowsByClass = Collections.unmodifiableMap(perClass);
+        Map<String, Set<String>> frozenNames = new TreeMap<>();
+        namesPerClass.forEach((key, value) -> frozenNames.put(key, Collections.unmodifiableSet(value)));
+        this.memberNamesByClass = Collections.unmodifiableMap(frozenNames);
         Map<String, UnlabeledRow> pending = new TreeMap<>();
         for (UnlabeledRow row : this.unlabeled) {
             pending.put(row.key(), row);
@@ -185,7 +204,7 @@ public final class ThreeSourceDiff {
     /**
      * 建表：把三份快照与旧差集表放在一起，逐行在字节上核过之后标注来源。
      *
-     * @throws IllegalStateException 旧表的结论与我们手上的原版字节矛盾，消息以
+     * @throws IllegalStateException 旧表的结论与加载器手上的原版字节矛盾，消息以
      *                               {@code PATCH_PROVENANCE_MISMATCH} 开头并给出两侧原文
      */
     public static ThreeSourceDiff build(
@@ -208,11 +227,11 @@ public final class ThreeSourceDiff {
                         "declared-by-vanilla-client-jar"));
             }
         }
-        // 垫片：我们自己的上游包面前缀类声明的成员（前缀筛选由调用方给定，见 MemberSnapshot#of 的说明）。
+        // 垫片：加载器自己的上游包面前缀类声明的成员（前缀筛选由调用方给定，见 MemberSnapshot#of 的说明）。
         for (Map.Entry<String, Set<String>> entry : shim.declarations().entrySet()) {
             for (String member : entry.getValue()) {
                 merge(merged, new Row(entry.getKey(), member, descriptorOf(member), MemberSource.SHIM_ADDED,
-                        "declared-by-our-shim-face"));
+                        "declared-by-loader-shim-face"));
             }
         }
         // 补丁面：逐行拿原版快照复核，照结论标注；矛盾与「核不了」都带码出去。
@@ -242,7 +261,7 @@ public final class ThreeSourceDiff {
                         unlabeled.add(new UnlabeledRow(row.className(), member, row.descriptor(),
                                 CapabilityGapCodes.Code.MIXIN_TARGET_COVERAGE_UNPROVEN.code(),
                                 "MEMBER_ADDED 而原版快照没有这个类（" + row.className() + "），"
-                                        + "我们没看过它的成员表，判不了这一行是补丁加的"));
+                                        + "加载器没看过它的成员表，判不了这一行是补丁加的"));
                     } else if (vanilla.declares(row.className(), member)) {
                         contradictions.add(row.kind() + " " + row.className() + KEY_SEPARATOR + member
                                 + "：补丁面说原版没有这个成员，原版字节里它有——照它标注等于把「原版有」读成「补丁加的」");
@@ -269,7 +288,7 @@ public final class ThreeSourceDiff {
         }
         if (!contradictions.isEmpty()) {
             throw new IllegalStateException(CapabilityGapCodes.Code.PATCH_PROVENANCE_MISMATCH.code()
-                    + ": 补丁面表与我们手上的原版字节矛盾 " + contradictions.size() + " 处，前 "
+                    + ": 补丁面表与加载器手上的原版字节矛盾 " + contradictions.size() + " 处，前 "
                     + Math.min(5, contradictions.size()) + " 处：" + String.join("；", head(contradictions, 5))
                     + "——这份表不是关于这对字节的，照它标注会把「原版有」读成「补丁加的」");
         }
@@ -334,7 +353,7 @@ public final class ThreeSourceDiff {
      * 问一个坐标「来自哪儿」。
      *
      * <p>三结局：{@link Attribution.Labeled}（至少一个来源）、{@link Attribution.Absent}（三处都没有，
-     * 且那个类被至少一份快照覆盖过）、{@link Attribution.Unlabeled}（我们没看过那个类，或这一行本身没结论）。
+     * 且那个类被至少一份快照覆盖过）、{@link Attribution.Unlabeled}（加载器没看过那个类，或这一行本身没结论）。
      */
     public Attribution attributionOf(String className, String memberText) {
         String key = MemberSnapshot.normalizeClass(className) + KEY_SEPARATOR + memberText;
@@ -359,7 +378,7 @@ public final class ThreeSourceDiff {
         return new Attribution.Unlabeled(
                 CapabilityGapCodes.Code.MIXIN_TARGET_COVERAGE_UNPROVEN.code(),
                 "类 " + normalized + " 不在任何一份快照里（原版 / 垫片 / 补丁面都没提到它），"
-                        + "所以「三处都没有」在这个坐标上不成立——我们根本没看过它");
+                        + "所以「三处都没有」在这个坐标上不成立——加载器根本没看过它");
     }
 
     /**
@@ -381,6 +400,32 @@ public final class ThreeSourceDiff {
     /** 覆盖到的类（原版 / 垫片 / 补丁面任一提到过的类）：{@link Attribution.Absent} 的成立前提。 */
     public Set<String> coveredClasses() {
         return coveredClasses;
+    }
+
+    /** 这个类被这张表覆盖了吗（出现过任何一行）：{@code Absent} 的成立前提就是它。 */
+    public boolean coversClass(String className) {
+        return coveredClasses.contains(MemberSnapshot.normalizeClass(className));
+    }
+
+    /**
+     * 这个类上被任何来源提到过的成员名（不含描述符）。
+     *
+     * <p>运行期归因只拿得到模组写的那个名字与描述符，而表里的行是同名不同描述符也可能是另一件事
+     * （补丁面改形态）。给「名字提过 / 没提过」这一档，是为了不把「名字根本没出现过」读成「形态不符」。
+     */
+    public Set<String> memberNamesOf(String className) {
+        return memberNamesByClass.getOrDefault(MemberSnapshot.normalizeClass(className), Set.of());
+    }
+
+    /** 这个坐标精确命中的来源（三个之中至多一个；两个来源同时声明同一个坐标是矛盾的，`build` 会先拒）。 */
+    public Optional<MemberSource> exactSourceOf(String className, String memberText) {
+        List<Row> hits = rowsByClass.getOrDefault(MemberSnapshot.normalizeClass(className), List.of());
+        for (Row row : hits) {
+            if (row.memberText().equals(memberText)) {
+                return Optional.of(row.source());
+            }
+        }
+        return Optional.empty();
     }
 
     /** 这张表的出处清单（三份快照的规模、旧表的哈希、旧表每种 kind 的行数）。 */
@@ -433,11 +478,26 @@ public final class ThreeSourceDiff {
      * @return 写出来的 TSV 路径
      */
     public Path write(Path directory, String generator) throws IOException {
+        return write(directory, generator, false);
+    }
+
+    /**
+     * 写成 gzip 版（{@code three-source-<sha8>.tsv.gz}）：发行件里这张表有十万行，不压会把加载器 jar 撑大一倍。
+     *
+     * <p>清单里的 {@code table.sha256} 仍然是**解压后正文**的哈希（与 {@code shim-upstream-surface-*} 同一口径）：
+     * 压缩只是运输形态，内容寻址必须锚在内容上，否则换一个压缩级别就是另一份「产物」。
+     */
+    public Path writeGzip(Path directory, String generator) throws IOException {
+        return write(directory, generator, true);
+    }
+
+    private Path write(Path directory, String generator, boolean gzip) throws IOException {
         Files.createDirectories(directory);
         String body = render();
         String sha256 = CacheKey.sha256Hex(body.getBytes(StandardCharsets.UTF_8));
-        Path table = directory.resolve("three-source-" + sha256.substring(0, 8) + ".tsv");
-        Files.writeString(table, body, StandardCharsets.UTF_8);
+        Path table = directory.resolve("three-source-" + sha256.substring(0, 8) + (gzip ? ".tsv.gz" : ".tsv"));
+        byte[] bytes = gzip ? gzip(body.getBytes(StandardCharsets.UTF_8)) : body.getBytes(StandardCharsets.UTF_8);
+        Files.write(table, bytes);
 
         Map<String, String> properties = new TreeMap<>(provenance);
         properties.put("format", FORMAT);
@@ -455,6 +515,8 @@ public final class ThreeSourceDiff {
         properties.put("rows.excluded", Integer.toString(unlabeled.size()));
         properties.put("rows.excluded.reason", "unlabeled rows are kept in the table, not dropped");
         properties.put("threshold", "none");
+        properties.put("compression", gzip ? "gzip" : "none");
+        properties.put("table.bytes", Integer.toString(bytes.length));
         properties.put("summary", summary());
         writeProperties(directory.resolve(baseName(table) + ".properties"), properties);
         return table;
@@ -480,7 +542,7 @@ public final class ThreeSourceDiff {
      *
      * <p>严格到什么程度：{@code source} 与 {@code source.id} 两列必须互相讲得通；有结论的行不许带码；
      * 没有结论的行必须带码。任何一条不成立就带 {@code HOST_INDEX_PROVENANCE_MISMATCH} 拒绝——
-     * 这张表是我们自己的产物，读不懂它就是「我们拿着不认识的东西在作答」。
+     * 这张表是加载器自己的产物，读不懂它就是「加载器拿着不认识的东西在作答」。
      */
     public static ThreeSourceDiff read(Path table) throws IOException {
         Path sidecar = sidecarOf(table);
@@ -494,6 +556,9 @@ public final class ThreeSourceDiff {
             loaded.load(reader);
         }
         byte[] body = Files.readAllBytes(table);
+        if ("gzip".equals(loaded.getProperty("compression"))) {
+            body = gunzip(body);
+        }
         String actual = CacheKey.sha256Hex(body);
         String recorded = loaded.getProperty("table.sha256");
         if (recorded == null || !recorded.equals(actual)) {
@@ -501,14 +566,28 @@ public final class ThreeSourceDiff {
                     + ": 三来源表 " + table.getFileName() + " 的正文哈希是 " + actual + "，sidecar 记的是 " + recorded
                     + "——拿一份与清单不符的表去答「这个成员来自哪儿」，答案会集体指向错的那一处");
         }
-        String format = loaded.getProperty("format");
-        if (!FORMAT.equals(format)) {
-            throw new IllegalStateException(CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code()
-                    + ": 三来源表 " + table.getFileName() + " 的 format=" + format + "，本版只认 " + FORMAT);
-        }
         Map<String, String> provenance = new TreeMap<>();
         for (String key : loaded.stringPropertyNames()) {
             provenance.put(key, loaded.getProperty(key));
+        }
+        return parseBody(table.getFileName().toString(), body, provenance);
+    }
+
+    /**
+     * 从**已核过哈希**的正文建表（运行期读 dist 里那份走这条路：清单与哈希由 {@code PatchProvenance} 核）。
+     *
+     * <p>这里不重复核哈希：核它的地方必须唯一，两处各核一份就会出现「一处放行、一处拒绝」。
+     */
+    public static ThreeSourceDiff readVerified(String label, byte[] body, Map<String, String> provenance) {
+        return parseBody(label, body, provenance);
+    }
+
+    /** 正文 → 表。列名、来源两列、码的存在性逐条严格解析；读不懂一律带码拒。 */
+    private static ThreeSourceDiff parseBody(String label, byte[] body, Map<String, String> provenance) {
+        String format = provenance.get("format");
+        if (!FORMAT.equals(format)) {
+            throw new IllegalStateException(CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code()
+                    + ": 三来源表 " + label + " 的 format=" + format + "，本版只认 " + FORMAT);
         }
         List<Row> rows = new ArrayList<>();
         List<UnlabeledRow> unlabeled = new ArrayList<>();
@@ -525,42 +604,42 @@ public final class ThreeSourceDiff {
                 headerSeen = true;
                 if (!String.join("\t", COLUMNS).equals(line)) {
                     throw new IllegalStateException(CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code()
-                            + ": 三来源表 " + table.getFileName() + " 的列名与 " + FORMAT + " 不符：" + line);
+                            + ": 三来源表 " + label + " 的列名与 " + FORMAT + " 不符：" + line);
                 }
                 continue;
             }
             if (fields.length != COLUMNS.size()) {
                 throw new IllegalStateException(CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code()
-                        + ": 三来源表 " + table.getFileName() + " 第 " + (index + 1) + " 行有 " + fields.length
+                        + ": 三来源表 " + label + " 第 " + (index + 1) + " 行有 " + fields.length
                         + " 列，期望 " + COLUMNS.size() + " 列");
             }
             String className = fields[0];
             String member = fields[1];
             String descriptor = fields[2];
-            String label = fields[3];
+            String sourceLabel = fields[3];
             String id = fields[4];
             String note = fields[5];
             String code = fields[6];
             covered.add(className);
-            if (UNLABELED.equals(label) || UNLABELED.equals(id)) {
-                Optional<MemberSource> stray = MemberSource.byLabel(label).or(() -> MemberSource.byId(id));
+            if (UNLABELED.equals(sourceLabel) || UNLABELED.equals(id)) {
+                Optional<MemberSource> stray = MemberSource.byLabel(sourceLabel).or(() -> MemberSource.byId(id));
                 if (stray.isPresent()) {
                     throw new IllegalStateException(CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code()
-                            + ": 三来源表 " + table.getFileName() + " 第 " + (index + 1)
+                            + ": 三来源表 " + label + " 第 " + (index + 1)
                             + " 行的来源列自相矛盾（一列说没有结论、另一列说是 " + stray.get().label() + "）");
                 }
                 if (code.isBlank()) {
                     throw new IllegalStateException(CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code()
-                            + ": 三来源表 " + table.getFileName() + " 第 " + (index + 1)
+                            + ": 三来源表 " + label + " 第 " + (index + 1)
                             + " 行来源标不出来（" + UNLABELED + "）却没带码——没有结论的行必须带码留痕，"
                             + "不许默认成原版");
                 }
                 unlabeled.add(new UnlabeledRow(className, member, descriptor, code, note));
             } else {
-                MemberSource source = requireSource(label, id, table, index);
+                MemberSource source = requireLabel(sourceLabel, id, label, index);
                 if (!code.isEmpty()) {
                     throw new IllegalStateException(CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code()
-                            + ": 三来源表 " + table.getFileName() + " 第 " + (index + 1) + " 行既有来源（"
+                            + ": 三来源表 " + label + " 第 " + (index + 1) + " 行既有来源（"
                             + source.label() + "）又带码 " + code + "——「有结论」与「标不出来」是两种行，不许混");
                 }
                 rows.add(new Row(className, member, descriptor, source, note));
@@ -568,7 +647,7 @@ public final class ThreeSourceDiff {
         }
         if (!headerSeen) {
             throw new IllegalStateException(CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code()
-                    + ": 三来源表 " + table.getFileName() + " 里没有列名行（只有注释），读不出任何一行");
+                    + ": 三来源表 " + label + " 里没有列名行（只有注释），读不出任何一行");
         }
         return new ThreeSourceDiff(rows, unlabeled, covered, provenance);
     }
@@ -581,12 +660,12 @@ public final class ThreeSourceDiff {
         return parent == null ? Path.of(base + ".properties") : parent.resolve(base + ".properties");
     }
 
-    private static MemberSource requireSource(String label, String id, Path table, int index) {
-        Optional<MemberSource> byLabel = MemberSource.byLabel(label);
+    private static MemberSource requireLabel(String value, String id, String sourceLabel, int index) {
+        Optional<MemberSource> byLabel = MemberSource.byLabel(value);
         Optional<MemberSource> byId = MemberSource.byId(id);
         if (byLabel.isEmpty() || byId.isEmpty() || byLabel.get() != byId.get()) {
             throw new IllegalStateException(CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code()
-                    + ": 三来源表 " + table.getFileName() + " 第 " + (index + 1) + " 行的来源读不懂（source=" + label
+                    + ": 三来源表 " + sourceLabel + " 第 " + (index + 1) + " 行的来源读不懂（source=" + value
                     + " source.id=" + id + "）——标不出来源时不许默认成原版，只许整行带码留痕");
         }
         return byLabel.get();
@@ -595,7 +674,7 @@ public final class ThreeSourceDiff {
     /** 表正文（含注释头与列名行）：写与读共用一个形态。 */
     private String render() {
         StringBuilder body = new StringBuilder();
-        body.append("# three-source diff: vanilla client jar vs forge patch surface vs our shim face\n");
+        body.append("# three-source diff: vanilla client jar vs forge patch surface vs the unimute shim face\n");
         body.append("# columns: ").append(String.join("\t", COLUMNS)).append('\n');
         body.append("# rows=").append(rows.size())
                 .append(" coordinates=").append(coordinates())
@@ -632,6 +711,31 @@ public final class ThreeSourceDiff {
         Files.writeString(target, text.toString(), StandardCharsets.UTF_8);
     }
 
+    private static byte[] gzip(byte[] body) throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        try (GZIPOutputStream gzip = new GZIPOutputStream(buffer)) {
+            gzip.write(body);
+        }
+        return buffer.toByteArray();
+    }
+
+    /** 解压：正文坏掉时抛出并带上是哪一份表——「表读不开」与「表内容不对」是两种处置。 */
+    static byte[] gunzip(byte[] compressed) throws IOException {
+        try (GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(compressed))) {
+            return gzip.readAllBytes();
+        }
+    }
+
+    /** 成员文本 → 名字（方法取括号前、字段取冒号前）。 */
+    static String nameOf(String memberText) {
+        int paren = memberText.indexOf('(');
+        if (paren > 0) {
+            return memberText.substring(0, paren);
+        }
+        int colon = memberText.indexOf(':');
+        return colon > 0 ? memberText.substring(0, colon) : memberText;
+    }
+
     private static String baseName(Path table) {
         String name = table.getFileName().toString();
         return name.endsWith(".tsv") ? name.substring(0, name.length() - ".tsv".length()) : name;
@@ -641,7 +745,7 @@ public final class ThreeSourceDiff {
      * 成员文本 → 描述符：方法 {@code name(desc)} 取括号起，字段 {@code name:desc} 取冒号后。
      *
      * <p>两个分隔符都没有时**抛**，不给空串：空描述符会让这一行在表里看起来「有成员、没形态」，
-     * 而它其实是我们的成员键拼错了——那种行读起来与真事实一模一样。
+     * 而它其实是加载器的成员键拼错了——那种行读起来与真事实一模一样。
      */
     static String descriptorOf(String memberText) {
         int paren = memberText.indexOf('(');
