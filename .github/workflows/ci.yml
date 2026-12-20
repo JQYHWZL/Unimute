@@ -983,6 +983,72 @@ jobs:
         with:
           key: ${{ steps.gradle-cache.outputs.key }}
 
+  # 隐藏错误审计（`tools/audit/run.sh`）——与 `staticCheck`、`Uniform lint scan` 并列的第三道闸门，
+  # 但在 2026-12-20 之前**从没进过 CI**：AGENTS.md 把它写成「整合树闸门」，`.github/**` 里 0 命中。
+  #
+  # 为什么是独立 job、又**故意不设 required check**：
+  #   整合树上有 24 条待分诊的 HIGH（20 条 test-only），设成必需检查会把每一条 PR 堵死；
+  #   但「不设 required」不许变成「读不读随缘」，所以读数每次都写进 step summary、
+  #   报告与命中清单（`hidden-audit.md` / `.json` / `-high.tsv`）作为 artifact 上传。
+  #   等 triage 账清零（`tools/audit/triage.json` 里只剩 exemption/wired）再改成必需检查。
+  #
+  # 退出码语义（`tools/audit/run.sh`）：0 正常 / 1 反证失败 / 3 有文件没解析 / 4 命中指错行 / 6 新增 HIGH。
+  #   1、3、4 = **读数不可信**，本 job 红（这种红是我们要的：工具坏了或树解析不了）；
+  #   6   = 相对基线新增 HIGH，只在 summary 与 `::warning::` 里标出来，不让它堵 PR。
+  #
+  # 不 `needs: build`：它只读源码（stdlib Python，不调 gradle），没有理由等 10 分钟编译。
+  audit:
+    name: hidden-error audit (tools/audit/run.sh)
+    needs: [doc-only]
+    if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true')
+    runs-on: ubuntu-latest
+    steps:
+      # run.sh 用 `git rev-parse HEAD` 写明被测树；浅克隆会把它记成 unknown，报告就没法跨树对表。
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Hidden-error audit
+        env:
+          PYTHON: python3
+        run: |
+          set +e
+          bash tools/audit/run.sh . build/audit
+          rc=$?
+          set -e
+          echo "AUDIT_RC=$rc" >> "$GITHUB_ENV"
+          case "$rc" in
+            0) echo "::notice::隐藏错误审计：相对基线 0 条新增 HIGH" ;;
+            6) echo "::warning::隐藏错误审计：相对基线有新增 HIGH（读数与逐条去向见 step summary；本作业不是 required check）" ;;
+            1) echo "::error::隐藏错误审计自身不可信：反证失败（退出码 1），先修扫描器，不要采信这一发的报告" ;;
+            3) echo "::error::隐藏错误审计自身不可信：有文件没解析成功（退出码 3），结果不完整" ;;
+            4) echo "::error::隐藏错误审计自身不可信：命中指错了行（退出码 4），扫描器有缺陷" ;;
+            *) echo "::error::隐藏错误审计以未知退出码 $rc 退出" ;;
+          esac
+          if [ "$rc" = "1" ] || [ "$rc" = "3" ] || [ "$rc" = "4" ]; then
+            exit 1
+          fi
+          exit 0
+
+      # 读数落 summary。`if: always()` 不能省：审计那一步红了（读数不可信）时，
+      # 这一节反而是最需要的——它写的是「读数不可用，别看这一节的数」。
+      - name: Step summary (readouts)
+        if: always()
+        run: |
+          python3 tools/audit/ci_summary.py --json build/audit/hidden-audit.json --out /tmp/audit-summary.md
+          cat /tmp/audit-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      # 报告 + 命中清单：报告给人读，TSV 给脚本对表（每行带分诊去向）。
+      - name: Upload audit report and hit list
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hidden-audit-${{ github.sha }}
+          overwrite: true
+          path: build/audit/
+          retention-days: 14
+          if-no-files-found: warn
+
   # 手动触发：本机不能跑 gradle，契约重新冻结只能在 runner 上做，产物交回由人提交。
   #
   # 没有理由就不跑（2026-12-04）：`freezeContract` 缺理由时的结局是 `REFUSED/USAGE`，

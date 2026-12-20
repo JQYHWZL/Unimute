@@ -1327,9 +1327,9 @@ public final class CodeLabels {
                 "先把证据段那行日志发给整合包作者；模组作者无需改动，等维护者补映射。",
                 "CLS-006"));
         register(map, new Label(
-                Refusals.DEPENDENCY_MISSING, Owner.MOD_DEFECT,
+                Refusals.DEPENDENCY_MISSING, Owner.ENVIRONMENT,
                 "这个模组要求另一个模组必须存在，而这次没有装上；这件模组这次没有加载。",
-                "把被要求的模组装上，或去掉这条必需依赖；缺的是哪一个见证据段。",
+                "把被要求的模组装进同一个加载集合；缺的是哪一个、要什么范围见证据段。",
                 "CLS-006"));
         register(map, new Label(
                 Refusals.ENTRYPOINT_CLASS_ABSENT, Owner.MOD_DEFECT,
