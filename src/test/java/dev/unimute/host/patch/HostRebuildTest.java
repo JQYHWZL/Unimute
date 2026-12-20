@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.objectweb.asm.ClassWriter;
@@ -46,14 +45,15 @@ class HostRebuildTest {
 
     private static final String PROBE = "sample/Probe";
     private static final String OTHER = "sample/Other";
+    private static final String PLAIN = "sample/Plain";
 
     @Test
     void aRebuildThatLandsEveryPatchAttestsBothShasPerClassAndKeepsTheRestVerbatim(@TempDir Path directory)
             throws IOException {
-        Path source = sourceJar(directory);
-        byte[] probeBefore = entryBytes(source, PROBE + ".class");
+        Map<String, byte[]> source = sourceClasses();
+        byte[] probeBefore = source.get(PROBE);
         byte[] probeAfter = classBytes(PROBE, true);
-        byte[] otherBefore = entryBytes(source, OTHER + ".class");
+        byte[] otherBefore = source.get(OTHER);
         byte[] otherAfter = classBytes(OTHER, true);
         Path target = directory.resolve("rebuilt.jar");
 
@@ -61,27 +61,24 @@ class HostRebuildTest {
                 new HostRebuild.ClassPatch("ProbeDonor", PROBE, sha(probeBefore), probeAfter, sha(probeAfter)),
                 new HostRebuild.ClassPatch("OtherDonor", OTHER, sha(otherBefore), otherAfter, sha(otherAfter)));
         HostRebuild.Attestation[] holder = new HostRebuild.Attestation[1];
-        String printed = captureOut(() -> holder[0] = HostRebuild.rebuild(source, target, patches));
+        String printed = captureOut(() -> holder[0] = HostRebuild.rebuild(target, source, patches));
         HostRebuild.Attestation attestation = holder[0];
 
         assertTrue(Files.isRegularFile(target), "成功路径必须真的产出目标文件：" + target);
         try (ZipFile rebuilt = new ZipFile(target.toFile())) {
             assertArrayEquals(probeAfter, read(rebuilt, PROBE + ".class"), "补过的类必须是补丁后的字节");
             assertArrayEquals(otherAfter, read(rebuilt, OTHER + ".class"), "第二条补丁同样要落地");
-            assertEquals("kept", new String(read(rebuilt, "data/keep.txt"), StandardCharsets.UTF_8),
-                    "没被点名的条目必须原样搬过去");
-            assertEquals("Manifest-Version: 1.0\r\n\r\n",
-                    new String(read(rebuilt, "META-INF/MANIFEST.MF"), StandardCharsets.UTF_8),
-                    "清单是消费方开 jar 时读的第一条，不许在重建里丢");
+            assertArrayEquals(source.get(PLAIN), read(rebuilt, PLAIN + ".class"),
+                    "没被点名的类必须原样搬过去");
         }
 
         // 台账：逐类前后 sha 与用例自己算的逐字相等（可外部复算）。
         assertEquals(2, attestation.patched().size(), "补了两个类就要有两条自证，少一条就是有一个类没人作证");
-        assertEquals(sha(probeBefore), attestation.patched().get(0).sourceSha256(), "补丁前 sha 必须来自源 jar 里那条条目");
+        assertEquals(sha(probeBefore), attestation.patched().get(0).sourceSha256(), "补丁前 sha 必须来自源里那份字节");
         assertEquals(sha(probeAfter), attestation.patched().get(0).patchedSha256(), "补丁后 sha 必须是用例复算得出的那份");
         assertEquals(probeBefore.length, attestation.patched().get(0).sourceBytes(), "字节数同样要自证");
         assertEquals(probeAfter.length, attestation.patched().get(0).patchedBytes(), "字节数同样要自证");
-        assertEquals(2, attestation.copiedEntries(), "清单与 keep.txt 两条原样搬过去——零作用的那一栏也要报数");
+        assertEquals(1, attestation.copiedEntries(), "没被点名的那个类原样搬过去——零作用的那一栏也要报数");
         assertTrue(attestation.atomicMove(), "同目录改名在本机 NTFS 上是原子的；不成立时台账必须写 atomic=false");
         assertEquals(sha(Files.readAllBytes(target)), attestation.targetSha256(),
                 "汇总 sha 必须是产出文件本身的 sha，外部 sha256sum 对得上");
@@ -91,7 +88,7 @@ class HostRebuildTest {
         assertTrue(printed.contains("host-rebuild class=" + PROBE + " patch=ProbeDonor before=" + sha(probeBefore)
                         + " after=" + sha(probeAfter)),
                 "每个类一行、前后 sha 都在，读者才能逐条复算：" + printed);
-        assertTrue(printed.contains("patched=2 copied=2"), "汇总行要报出补了几个类、原样搬了几条：" + printed);
+        assertTrue(printed.contains("patched=2 copied=1"), "汇总行要报出补了几个类、原样搬了几条：" + printed);
         assertEquals(List.of(), scratch(directory), "成功路径同样不许留下临时文件");
     }
 
@@ -103,13 +100,13 @@ class HostRebuildTest {
      */
     @Test
     void aMismatchOnTheSecondPatchLeavesNeitherAHalfJarNorAScratchFile(@TempDir Path directory) throws IOException {
-        Path source = sourceJar(directory);
-        byte[] probeBefore = entryBytes(source, PROBE + ".class");
+        Map<String, byte[]> source = sourceClasses();
+        byte[] probeBefore = source.get(PROBE);
         byte[] probeAfter = classBytes(PROBE, true);
         byte[] otherAfter = classBytes(OTHER, true);
         Path target = directory.resolve("rebuilt.jar");
 
-        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(source, target,
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(target, source,
                 List.of(
                         new HostRebuild.ClassPatch("ProbeDonor", PROBE, sha(probeBefore), probeAfter, sha(probeAfter)),
                         new HostRebuild.ClassPatch("OtherDonor", OTHER, sha("not-the-source-bytes"), otherAfter,
@@ -125,50 +122,49 @@ class HostRebuildTest {
                 "这一行是「失败发生在写完第一条之后」的证据——没有它，本用例证明不了原子性：" + refused.getMessage());
 
         assertFalse(Files.exists(target), "目标路径上不许有半成品：失败发生在第一条补丁已经写进临时文件之后");
-        assertEquals(List.of("source.jar"), names(directory),
-                "临时文件必须被删掉，目录里只该剩输入与（不存在）产出：" + names(directory));
+        assertEquals(List.of(), names(directory), "临时文件必须被删掉，目录里不该剩任何东西：" + names(directory));
     }
 
     /** 目标已经有一份上一轮的产物时，失败必须让它逐字节不变——不许出现「新的一半 + 旧的一半」。 */
     @Test
     void anExistingTargetKeepsEveryByteWhenTheRebuildFails(@TempDir Path directory) throws IOException {
-        Path source = sourceJar(directory);
+        Map<String, byte[]> source = sourceClasses();
         Path target = directory.resolve("rebuilt.jar");
         byte[] previous = "previous-complete-rebuild".getBytes(StandardCharsets.UTF_8);
         Files.write(target, previous);
         byte[] probeAfter = classBytes(PROBE, true);
 
-        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(source, target,
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(target, source,
                 List.of(new HostRebuild.ClassPatch("ProbeDonor", PROBE, sha("stale-source-bytes"), probeAfter,
                         sha(probeAfter)))));
 
         assertTrue(refused.getMessage().contains("step=verify-before"), "这一步失败的码与步名：" + refused.getMessage());
         assertArrayEquals(previous, Files.readAllBytes(target),
                 "上一份产物必须逐字节不变：混着新旧字节的 jar 读起来不报错，症状要到链接期才出现");
-        assertEquals(List.of("rebuilt.jar", "source.jar"), names(directory), "临时文件不许留在目录里：" + names(directory));
+        assertEquals(List.of("rebuilt.jar"), names(directory), "临时文件不许留在目录里：" + names(directory));
     }
 
     /** 空计划与「改 0 字节」的补丁都是零作用，必须拒——成功返回等于让调用方以为重建过。 */
     @Test
     void anEmptyOrZeroEffectPlanIsRefusedInsteadOfReportingASuccessfulRebuild(@TempDir Path directory)
             throws IOException {
-        Path source = sourceJar(directory);
+        Map<String, byte[]> source = sourceClasses();
         Path target = directory.resolve("rebuilt.jar");
-        byte[] probeBefore = entryBytes(source, PROBE + ".class");
+        byte[] probeBefore = source.get(PROBE);
         byte[] probeAfter = classBytes(PROBE, true);
 
         IllegalStateException empty = assertThrows(IllegalStateException.class,
-                () -> HostRebuild.rebuild(source, target, List.of()));
+                () -> HostRebuild.rebuild(target, source, List.of()));
         assertTrue(empty.getMessage().contains("step=plan") && empty.getMessage().contains("patches=0"),
                 "空计划要说出「0 条补丁」这件事本身：" + empty.getMessage());
 
-        IllegalStateException noOp = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(source, target,
+        IllegalStateException noOp = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(target, source,
                 List.of(new HostRebuild.ClassPatch("ProbeDonor", PROBE, sha(probeBefore), probeAfter,
                         sha(probeBefore)))));
         assertTrue(noOp.getMessage().contains("step=plan") && noOp.getMessage().contains("改 0 字节"),
                 "声明前后同一个 sha 的补丁什么都没做，不许当成功：" + noOp.getMessage());
 
-        IllegalStateException duplicate = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(source, target,
+        IllegalStateException duplicate = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(target, source,
                 List.of(
                         new HostRebuild.ClassPatch("ProbeDonor", PROBE, sha(probeBefore), probeAfter, sha(probeAfter)),
                         new HostRebuild.ClassPatch("ProbeDonor2", PROBE, sha(probeBefore), probeAfter,
@@ -182,29 +178,29 @@ class HostRebuildTest {
     @Test
     void aPayloadThatDoesNotMatchItsDeclaredShaIsRefusedBeforeAnythingIsWritten(@TempDir Path directory)
             throws IOException {
-        Path source = sourceJar(directory);
+        Map<String, byte[]> source = sourceClasses();
         Path target = directory.resolve("rebuilt.jar");
-        byte[] probeBefore = entryBytes(source, PROBE + ".class");
+        byte[] probeBefore = source.get(PROBE);
 
-        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(source, target,
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(target, source,
                 List.of(new HostRebuild.ClassPatch("ProbeDonor", PROBE, sha(probeBefore), classBytes(PROBE, true),
                         sha(classBytes(OTHER, true))))));
 
         assertTrue(refused.getMessage().contains("step=verify-after"),
                 "载荷与声明的补丁后 sha 不符，是 verify-after 那一档：" + refused.getMessage());
         assertFalse(Files.exists(target), "计划阶段就拒，目标路径不会被创建");
-        assertEquals(List.of("source.jar"), names(directory), "计划阶段就拒，临时文件也不该出现：" + names(directory));
+        assertEquals(List.of(), names(directory), "计划阶段就拒，临时文件也不该出现：" + names(directory));
     }
 
     /** 载荷是另一个类的字节：补进去等于把两个类的内容对调，必须在计划阶段就拒。 */
     @Test
     void aPayloadBelongingToAnotherClassIsRefusedByItsShape(@TempDir Path directory) throws IOException {
-        Path source = sourceJar(directory);
-        byte[] probeBefore = entryBytes(source, PROBE + ".class");
+        Map<String, byte[]> source = sourceClasses();
+        byte[] probeBefore = source.get(PROBE);
         byte[] wrongClass = classBytes(OTHER, true);
 
         IllegalStateException refused = assertThrows(IllegalStateException.class,
-                () -> HostRebuild.rebuild(source, directory.resolve("rebuilt.jar"),
+                () -> HostRebuild.rebuild(directory.resolve("rebuilt.jar"), source,
                         List.of(new HostRebuild.ClassPatch("ProbeDonor", PROBE, sha(probeBefore), wrongClass,
                                 sha(wrongClass)))));
 
@@ -212,41 +208,32 @@ class HostRebuildTest {
                 "形态不符要说出「这段字节其实是哪个类」：" + refused.getMessage());
     }
 
-    /** 声明了要补、源 jar 里没有这个类：不许当成「这条规则本来不用补」静默少做。 */
+    /** 声明了要补、输入里没有这个类：不许当成「这条规则本来不用补」静默少做。 */
     @Test
-    void aPatchForAClassTheHostJarDoesNotHaveIsRefusedAsAnUnmetDeclaration(@TempDir Path directory) throws IOException {
-        Path source = sourceJar(directory);
+    void aPatchForAClassTheInputDoesNotHaveIsRefusedAsAnUnmetDeclaration(@TempDir Path directory) throws IOException {
+        Map<String, byte[]> source = sourceClasses();
         Path target = directory.resolve("rebuilt.jar");
         byte[] absentAfter = classBytes("sample/Absent", true);
 
-        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(source, target,
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> HostRebuild.rebuild(target, source,
                 List.of(new HostRebuild.ClassPatch("AbsentDonor", "sample/Absent", sha(classBytes("sample/Absent", false)),
                         absentAfter, sha(absentAfter)))));
 
         assertTrue(refused.getMessage().contains("step=read-source") && refused.getMessage().contains("sample/Absent"),
                 "少了哪个类、缺几条，都要点名：" + refused.getMessage());
         assertFalse(Files.exists(target), "命中不了任何目标时目标路径也不许出现半成品");
-        assertEquals(List.of("source.jar"), names(directory), "临时文件必须被清掉：" + names(directory));
+        assertEquals(List.of(), names(directory), "临时文件必须被清掉：" + names(directory));
     }
 
     // ---------------------------------------------------------------- 夹具
 
-    /** 一份宿主 jar 的小样：清单、两个类、一条资源。条目顺序固定（{@code Probe} 在 {@code Other} 之前）。 */
-    private static Path sourceJar(Path directory) throws IOException {
-        Map<String, byte[]> entries = new LinkedHashMap<>();
-        entries.put("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n\r\n".getBytes(StandardCharsets.UTF_8));
-        entries.put(PROBE + ".class", classBytes(PROBE, false));
-        entries.put("data/keep.txt", "kept".getBytes(StandardCharsets.UTF_8));
-        entries.put(OTHER + ".class", classBytes(OTHER, false));
-        Path jar = directory.resolve("source.jar");
-        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(jar))) {
-            for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
-                out.putNextEntry(new ZipEntry(entry.getKey()));
-                out.write(entry.getValue());
-                out.closeEntry();
-            }
-        }
-        return jar;
+    /** 一份宿主类的小样：两个要被补的类 + 一个原样搬过去的类。顺序固定（Probe、Other、Plain）。 */
+    private static Map<String, byte[]> sourceClasses() {
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        classes.put(PROBE, classBytes(PROBE, false));
+        classes.put(OTHER, classBytes(OTHER, false));
+        classes.put(PLAIN, classBytes(PLAIN, false));
+        return classes;
     }
 
     /** {@code patched=true} 时多一个 {@code unimutePatchMarker()I}——补丁面长出来的成员就是这么一条。 */
@@ -273,19 +260,15 @@ class HostRebuildTest {
         return writer.toByteArray();
     }
 
-    private static byte[] entryBytes(Path jar, String name) throws IOException {
-        try (ZipFile zip = new ZipFile(jar.toFile())) {
-            return read(zip, name);
-        }
-    }
-
     private static byte[] read(ZipFile zip, String name) throws IOException {
         ZipEntry entry = zip.getEntry(name);
         if (entry == null) {
-            throw new IllegalStateException("夹具 jar 里没有 " + name + "：" + names(zip));
+            throw new IllegalStateException("产出的 jar 里没有 " + name + "：" + names(zip));
         }
         try (InputStream input = zip.getInputStream(entry)) {
-            return input.readAllBytes();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            input.transferTo(out);
+            return out.toByteArray();
         }
     }
 

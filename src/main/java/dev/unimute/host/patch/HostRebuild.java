@@ -9,7 +9,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Enumeration;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -146,38 +145,25 @@ public final class HostRebuild {
     private HostRebuild() {}
 
     /**
-     * 重建一份宿主 jar：源 jar 的每个条目原样搬过去，被点名的类换成补丁后的字节。
+     * 重建一份宿主 jar：输入是内存里的一批类字节，产出是一份 jar。
      *
-     * @param sourceJar 要重建的宿主 jar（只读，本方法不写它）
+     * <p><b>只有这一个入口，因为只有一个消费者。</b>启动路径就是这一档：宿主类字节在装载器手里已经是重写后的那一份，
+     * 重建直接吃它们，不必为了「有个源 jar」把同样的字节写到盘上再读回来。另一个「jar → jar」形态
+     * （连资源与清单一起搬）今天没有人用，写出来就是一块看着像能力、其实没接上的东西。
+     *
      * @param targetJar 产出路径；成功时它是一份完整产物，失败时它保持原样（存在则逐字节不变，不存在则仍不存在）
+     * @param classes 类内部名 → 字节；被补丁点名的类必须在这里，否则按 {@code step=read-source} 拒
      * @param patches 要落的补丁；空计划按零作用拒绝，不做「什么都不改也算重建」
+     * @return 逐类 sha 与汇总的台账（同时按 {@link Attestation#lines()} 印到 stdout）
      * @throws IllegalStateException 码 {@link #HOST_REBUILD_FAILED}，消息里带 {@code patch=}（哪条补丁）、
      *         {@code class=}（哪个类）、{@code step=}（哪一步）
      */
-    public static Attestation rebuild(Path sourceJar, Path targetJar, List<ClassPatch> patches) {
-        Objects.requireNonNull(sourceJar, "sourceJar");
-        Map<String, ClassPatch> planned = plan(targetJar, patches);
-        if (sameFile(sourceJar, targetJar)) {
-            throw failure("-", "-", "plan",
-                    "target 与 source 是同一个文件：" + targetJar + "，原子改名会覆盖输入，原始宿主 jar 将不可复得");
-        }
-        return rebuildEntries(sourceJar.toString(), readEntries(sourceJar), targetJar, planned);
-    }
-
-    /**
-     * 重建一份只含类的宿主 jar：输入是内存里的一批类字节，产出是一份 jar。
-     *
-     * <p>启动路径就走这一档：宿主类字节在装载器手里已经是重写后的那一份，重建直接吃它们，
-     * 不再为了「有个源 jar」把同样的字节写到盘上再读回来。
-     *
-     * @param targetJar 产出路径
-     * @param classes 类内部名 → 字节；被补丁点名的类必须在这里，否则按 {@code step=read-source} 拒
-     * @param patches 要落的补丁
-     */
-    public static Attestation rebuildClasses(Path targetJar, Map<String, byte[]> classes, List<ClassPatch> patches) {
+    public static Attestation rebuild(Path targetJar, Map<String, byte[]> classes, List<ClassPatch> patches) {
         Objects.requireNonNull(classes, "classes");
         Map<String, ClassPatch> planned = plan(targetJar, patches);
-        Map<String, byte[]> entries = new TreeMap<>();
+        // 条目顺序照调用方给的顺序：产品路径按补丁表的固定顺序构造这张表，所以与线程调度无关；
+        // 这里再排一次会把「第几条补丁先落」也变成另一件事，而失败行里的「已写入 N 条」正是靠这个顺序说话的。
+        Map<String, byte[]> entries = new LinkedHashMap<>();
         for (Map.Entry<String, byte[]> entry : classes.entrySet()) {
             entries.put(entry.getKey() + ".class", entry.getValue().clone());
         }
@@ -256,41 +242,6 @@ public final class HostRebuild {
             throw cleanup(temporary, failure("-", "-", "attest", "算产出 sha 时读文件失败：" + describe(trouble), trouble));
         } catch (RuntimeException trouble) {
             throw cleanup(temporary, trouble);
-        }
-    }
-
-    /** 源 jar 的全部条目，保持 jar 里的顺序（重建产出的条目顺序因此与输入一致，可对比）。 */
-    private static Map<String, byte[]> readEntries(Path sourceJar) {
-        Map<String, byte[]> entries = new LinkedHashMap<>();
-        try (ZipFile source = new ZipFile(sourceJar.toFile())) {
-            Enumeration<? extends ZipEntry> names = source.entries();
-            while (names.hasMoreElements()) {
-                ZipEntry entry = names.nextElement();
-                try (InputStream input = source.getInputStream(entry)) {
-                    entries.put(entry.getName(), input.readAllBytes());
-                }
-            }
-        } catch (IOException unreadable) {
-            throw failure("-", "-", "read-source", "读不出源 jar：" + describe(unreadable) + " jar=" + sourceJar, unreadable);
-        }
-        return entries;
-    }
-
-    /** 目标存在时用 {@code isSameFile} 判（硬链接、大小写不敏感的文件系统上都成立），判不了就拒绝，不猜。 */
-    private static boolean sameFile(Path source, Path target) {
-        Path absoluteSource = source.toAbsolutePath().normalize();
-        Path absoluteTarget = target.toAbsolutePath().normalize();
-        if (absoluteSource.equals(absoluteTarget)) {
-            return true;
-        }
-        if (!Files.exists(absoluteTarget)) {
-            return false;
-        }
-        try {
-            return Files.isSameFile(absoluteSource, absoluteTarget);
-        } catch (IOException cannot) {
-            throw failure("-", "-", "plan",
-                    "target 存在，但与 source 是不是同一个文件判不了：" + describe(cannot), cannot);
         }
     }
 
