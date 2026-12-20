@@ -38,7 +38,7 @@ loader-dist 的 `classpath.txt` 第一行是我们的 jar。次序正确时两�
 - **「必须上游赢」要求上游那份真的会被执行。** 上游 0.8.5 的引擎入口在产品代码里零实例化
   （`MixinBootstrap` / `MixinProcessor` / `MixinTransformer` / `MixinService` 在产品代码命中 0），
   宿主里 `org.spongepowered/**` 的执行者只有我们这一份。把某条判给 `upstream` 只会让我们互引的垫片岛
-  挂到另一套成员面上：今天零收益、纯风险。
+  挂到另一套成员范围上：今天零收益、纯风险。
 - **「两边都不该有」要求双方都没有消费者。** 表里没有一条满足：上游 jar 内部对每一条至少 1 处引用，
   或产品/引擎引用它。这类类真出现时，删掉垫片同时删掉本行；闸门会把「删了但还撞」重新判红。
 
@@ -52,7 +52,7 @@ loader-dist 的 `classpath.txt` 第一行是我们的 jar。次序正确时两�
 | loader-dist（`scripts/loader-dist.sh`） | `classpath.txt` 的次序 + 字节 | 登记 `ours` 的 FQN 必须在我们 jar 里且我们先被看见；登记 `upstream` 的必须反过来 |
 
 loader-dist 的 `lib/*.jar` 是**上游原件**（`mixin-0.8.5.jar` 带 `MUMFREY.SF/RSA` 签名），
-改写它会伪造第三方制品的完整性凭据，所以那条渠道不做内容去重，只做「次序 + 字节」核对。
+改写它会伪造第三方模组文件的完整性凭据，所以那条渠道不做内容去重，只做「次序 + 字节」核对。
 入口 jar 没有这个顾虑：它是我们自己打的包，同一个 FQN 在暂存树里只有一份。
 
 ## 怎么加一行

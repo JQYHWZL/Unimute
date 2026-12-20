@@ -25,7 +25,7 @@ DISCOVER → CONVERT → PREFLIGHT → PLAN → REGISTER → INIT → TICK → S
 
 | 阶段 | 允许做什么 | 禁止做什么 | 失败归哪一类 | 跨阶段携带 |
 | --- | --- | --- | --- | --- |
-| `DISCOVER` | 读制品条目名、按文件名排序 | 读模组代码、实例化任何类 | 制品缺失/不可读 → `MOD_DEFECT` | 有序制品列表（文件名） |
+| `DISCOVER` | 读模组文件条目名、按文件名排序 | 读模组代码、实例化任何类 | 模组文件缺失/不可读 → `MOD_DEFECT` | 有序模组文件列表（文件名） |
 | `CONVERT` | 按元数据分派转换器，产出 UMIR | 部分加载：任一份拒绝即整体拒绝 | `unmappedDeclarations` 非空 → `MOD_DEFECT`（CLS-006） | UMIR 模组（按 modId 排序） |
 | `PREFLIGHT` | 入口点参数能力检查 → 注入目标解析 → 冲突判定 | 在拒绝之后再继续「试试看」 | 目标缺失 → `LOADER_DEFECT`；冲突 → `MOD_CONFLICT`（须有最小见证） | 静态计划 |
 | `PLAN` | 把计划冻结成注册表快照（slot, modId 排序） | 在计划冻结后再修改注册表 | 计划与预检不一致 → `LOADER_DEFECT` | 注册表快照 |
@@ -44,7 +44,7 @@ DISCOVER → CONVERT → PREFLIGHT → PLAN → REGISTER → INIT → TICK → S
 唯一权威载体：`schema/runtime-trace-v1.schema.json`。要点：
 
 - 四个部分：`phases`（进入顺序，重复 TICK 逐条记录）、`events`（分发顺序）、`registry`（注册表快照）、`ticks`（每 tick 之后的摘要）；
-- 不含时间戳、随机数、绝对路径：制品只写文件名，类只写类名，摘要由状态文本算出而不是取时间；
+- 不含时间戳、随机数、绝对路径：模组文件只写文件名，类只写类名，摘要由状态文本算出而不是取时间；
 - 排序键固定：`registry` 按 (slot, modId, member)，`ticks` 按序号，`phases`/`events` 本身就是序列；
 - `canonicalJson()` 逐字符由 `LoadTrace` 写死（不依赖 Map 迭代顺序或默认格式化器），因此「两次运行逐字节相同」是可以断言的。
 
@@ -72,13 +72,13 @@ fixture 是测试资源里真实编译出的类（`com.example.mod.ExampleMod`�
 
 ## 六、本轮明确不做
 
-- 不下载、不启动真实 Minecraft；不接真实模组；语料与真实制品测试不动（第五轮遗留口径不变）。
+- 不下载、不启动真实 Minecraft；不接真实模组；测试模组集合与真实模组文件测试不动（第五轮遗留口径不变）。
 - 不做跨加载器互操作；不实现任何加载器的事件总线语义（阶段/顺序/快照这套骨架先在最小内核上成立）。
 - 不扩 UMIR schema 字段集；运行时专用字段只写 `schema/runtime-trace-v1.schema.json`。
 
-## 七、制品配额与入口的判决形态
+## 七、模组文件配额与入口的判决形态
 
-制品是不可信输入，`dev.unimute.convert.SourceJar` 在展开前只看中央目录、展开时按实际读到的字节数复算，
+模组文件是不可信输入，`dev.unimute.convert.SourceJar` 在展开前只看中央目录、展开时按实际读到的字节数复算，
 两遍都有上限；配额本身是契约的一部分，改值必须同时改注释与本表。
 
 | 配额 | 值 | 判据与码 |
@@ -101,11 +101,11 @@ fixture 是测试资源里真实编译出的类（`com.example.mod.ExampleMod`�
 | 退出码 | 含义 | 输出 |
 | --- | --- | --- |
 | 0 | 全部转换与预检通过 | stdout：`PASS`、mod id、插槽、`skipped=`、trace 指纹 |
-| 1 | 拒绝加载（含制品级拒绝） | stdout：`REFUSED`、逐条 `refusal kind/code/clause/subject/detail`、`tally` 行 |
+| 1 | 拒绝加载（含整件拒绝） | stdout：`REFUSED`、逐条 `refusal kind/code/clause/subject/detail`、`tally` 行 |
 | 2 | 参数错误 | stderr：错误说明与用法 |
 | 3 | 未捕获异常（环境或装配故障） | stderr：诊断；stdout 为空 |
 
 第 3 档独立存在的原因是可执行性：JVM 未捕获异常的默认退出码是 1，与「拒绝加载」撞车，脚本会把「加载器
-崩了」读成「模组被拒绝」。制品级拒绝（压缩炸弹、路径逃逸、超尺寸条目）**不是**第 3 档：它们在
-`LoaderPipeline.convertOne` 里转成拒绝记录，与预检拒绝同一条 1 号出路，理由是「制品有问题」而不是
+崩了」读成「模组被拒绝」。整件拒绝（压缩炸弹、路径逃逸、超尺寸条目）**不是**第 3 档：它们在
+`LoaderPipeline.convertOne` 里转成拒绝记录，与预检拒绝同一条 1 号出路，理由是「模组文件有问题」而不是
 「环境有问题」。

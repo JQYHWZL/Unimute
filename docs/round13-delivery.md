@@ -1,28 +1,28 @@
 # 第十三轮交付清单（S5 探针：`S5PROBE` token 真宿主执行）
 
-本轮只回答一个问题：**一个 1.20.1 纯 Fabric、无 Mixin 的模组制品，能不能被 Unimute 的流水线一路判定到 PLANNED，
-并且它自己的入口点在真宿主里真的被执行到**。真宿主索引（把 `preflight/host` 换成真模组语料的索引）不在本轮，
+本轮只回答一个问题：**一个 1.20.1 纯 Fabric、无 Mixin 的模组文件，能不能被 Unimute 的流水线一路判定到 PLANNED，
+并且它自己的入口点在真宿主里真的被执行到**。真宿主索引（把 `preflight/host` 换成真模组测试模组集合的索引）不在本轮，
 由另一条并行任务负责。
 
 仓库内本轮只有两处改动：本节文档，以及 `src/test/java/dev/unimute/host/EntrypointOnlyProbeModTest.java`。
-探针模组的源码、构建脚本与制品都在仓库外（`~/.capy/work/s5-probe/`），不进仓库。
+探针模组的源码、构建脚本与模组文件都在仓库外（`~/.capy/work/s5-probe/`），不进仓库。
 未触碰 `contracts/`、`schema/`、`records/`、`convert/`、`preflight/`、`host/`、`build.gradle`。
 
-## 一、制品与来源
+## 一、模组文件与来源
 
 探针不是从 Modrinth 下载的模组：源码在本机现场构建，jar 的 SHA-256 是当场算的。
 
-| 制品 | 来源 | SHA-256 | 大小 |
+| 模组文件 | 来源 | SHA-256 | 大小 |
 | --- | --- | --- | --- |
 | `s5probe-0.1.0.jar`（探针模组，本轮构建） | 本机 `~/.capy/work/s5-probe/`，`./build.sh` 现场构建 | `7909614c14cbb4acb5ddea0aa71a5f9b7d4892d9f8c47e3820d73be94595475f` | 1,989 B |
 | `fabric-loader-0.20.1.jar`（唯一编译期依赖） | https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar | `d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad` | 1,988,880 B |
 | `fabric-server-mc.1.20.1-loader.0.20.1-launcher.1.1.2.jar`（真宿主启动器） | https://meta.fabricmc.net/v2/versions/loader/1.20.1/0.20.1/1.1.2/server/jar | `91bc2142c1fc9ddfac4819612dc74c5759a4c8ef4bb4897f70d289b70ba8787d` | 181,836 B |
 
-制品内容只有两个条目：`fabric.mod.json` 与 `dev/unimute/probe/S5ProbeMod.class`（字节码级别 17）。
+文件内容只有两个条目：`fabric.mod.json` 与 `dev/unimute/probe/S5ProbeMod.class`（字节码级别 17）。
 `fabric.mod.json` 只有一个入口点 `entrypoints.main = ["dev.unimute.probe.S5ProbeMod"]`，**没有 `mixins` 段**，
 依赖只有 `fabricloader: ">=0.14.0"` 与 `minecraft: "1.20.1"`（单字符串版本范围，走 v1 的无损搬运路径）。
 
-令牌是源码常量，本轮现场生成，只可能来自这一份制品：
+令牌是源码常量，本轮现场生成，只可能来自这一份模组文件：
 
 ```
 S5PROBE-2ff92a59-f78b-4d0f-ba22-1b8eca6cbcea
@@ -34,7 +34,7 @@ S5PROBE-2ff92a59-f78b-4d0f-ba22-1b8eca6cbcea
 ## 二、流水线：转换 → 预检 → PLANNED
 
 用的是仓库自己的生产入口 `dev.unimute.host.LoaderMain`（判决只来自 `LoaderPipeline`，`PASS` 即
-`Verdict.Planned`，退出码 0）。宿主 jar 用真制品 `D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar`。
+`Verdict.Planned`，退出码 0）。宿主 jar 用真模组文件 `D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar`。
 
 ```bash
 export JAVA_HOME=/d/Minecraft/meta/java_versions/mojang-java-runtime-epsilon-windows-x64-b374544c680d
@@ -95,7 +95,7 @@ cd run
 | 无 Mixin 的探针形状 → `main` 承载为 INIT 的 `onInitialize()V`，无 Mixin 配置、无未映射声明，IR 里的 SHA-256 等于被转换字节的 SHA-256 | `dev.unimute.host.EntrypointOnlyProbeModTest#theProbeShapeIsConvertedIntoTheInitSlotWithTheArtifactHashOfTheSameBytes` |
 | 同一份 jar 两次装配都到 PLANNED、模组标识固定、静态计划没有注入插槽（空计划不是拒绝） | `dev.unimute.host.EntrypointOnlyProbeModTest#theSameProbeJarReachesPlannedTwiceWithNoInjectionSlots` |
 
-两条都是纯函数级，样本在 `@TempDir` 里构造；真制品那条路径由上面的 `LoaderMain` 现场命令与真宿主日志承担。
+两条都是纯函数级，样本在 `@TempDir` 里构造；真模组文件那条路径由上面的 `LoaderMain` 现场命令与真宿主日志承担。
 
 ## 五、已知边界
 

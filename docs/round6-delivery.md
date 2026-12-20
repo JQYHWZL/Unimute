@@ -1,7 +1,7 @@
 # 第六轮交付清单（round6/gate-hardening）
 
 分支 `round6/gate-hardening`，起点是 `996567b`（第五轮 `round5/entrypoint-contract` 的头；第四、五轮都还没进 `trunk`，`origin/trunk` 仍是 `23bf9ba`）。
-本轮只做两件事：**把契约门禁的漏洞补上**（人工复核 A1–A7），**修掉上一轮剩下的静态规则缺陷**。不碰运行期装配、不扩展 UMIR schema、不改语料统计。
+本轮只做两件事：**把契约门禁的漏洞补上**（人工复核 A1–A7），**修掉上一轮剩下的静态规则缺陷**。不碰运行期装配、不扩展 UMIR schema、不改测试模组集合统计。
 
 ## 一、合入项与对应测试
 
@@ -16,7 +16,7 @@
 | 必做 7 证据解析不再接受裸条款号（A7） | `passedInventory` 引用必须是 `Class#method` 或 `src/main|src/test` 路径且能解析；勘误目标必须是真实符号或文件成员；裸 `CLS-` 不再算锚点 | `decision/DecisionRecordValidator.java`、`decision/RecordReferenceResolver.java` | `decision/RecordSemanticChecksTest#passedInventoryEvidenceMustResolve`、`#passedInventoryEvidenceRejectsUnknownClass`、`#correctionTargetMustResolveToARealSymbol`、`#briefedInventoryClaimRequiresTheInventoryItself` |
 | 必做 8 命令目录交叉校验 | `contracts/verification-commands.json` 里每个 `task` 必须在 `build.gradle` 里真实注册 | `contracts/verification-commands.json` | `decision/CommandCatalogTest#everyCatalogTaskIsRegisteredInTheBuild`、`#everyCatalogCommandRunsAGradleInvocableTask` |
 | 必做 9 静态规则三处缺陷（S1） | SC007 nested sealed 只按叶子集判定（不再把中间节点算作覆盖）、整表常量表不算兜底、混合兜底（字段访问 + 无参裸调用）纳入判定；SC002 收紧到「catch 内只调空方法」也算未报告 | `check/RuleScanner.java`、`docs/static-check-rules.md` | `check/SealedFailureBranchTest#nestedSealedLeafCoverageIsExhaustive`、`#missingCoverageIsReportedAsLeavesNotIntermediateNodes`、`#wholeTableConstantsAreNotPlaceholderFallbacks`、`#mixedFallbackOfFieldAccessAndBareCallIsReported`、`check/StaticCheckRulesTest#emptyRefusalSinkDeclarationsDoNotCountAsReporting` |
-| 必做 10 可运行生产入口（S2） | `LoaderMain` 成为真正的入口：`run(String[], out, err)` 返回 0/1/2，`main` 只管 `System.exit`；截断描述符从「运行时异常」改判拒绝码；真实制品用例加 `UNIMUTE_REAL_MODS_STRICT=1` 严格模式（语料缺失由跳过改失败） | `host/LoaderMain.java`、`preflight/EntrypointArgumentPreflight.java`、`convert/RealArtifactTest.java` | `host/LoaderMainTest`（6 例）、`preflight/ProductionPathCodesTest`、`convert/NeoForgeConverterTest`（新增畸形描述符用例）、`preflight/EntrypointArgumentPreflightTest` |
+| 必做 10 可运行生产入口（S2） | `LoaderMain` 成为真正的入口：`run(String[], out, err)` 返回 0/1/2，`main` 只管 `System.exit`；截断描述符从「运行时异常」改判拒绝码；真实模组文件用例加 `UNIMUTE_REAL_MODS_STRICT=1` 严格模式（测试模组集合缺失由跳过改失败） | `host/LoaderMain.java`、`preflight/EntrypointArgumentPreflight.java`、`convert/RealArtifactTest.java` | `host/LoaderMainTest`（6 例）、`preflight/ProductionPathCodesTest`、`convert/NeoForgeConverterTest`（新增畸形描述符用例）、`preflight/EntrypointArgumentPreflightTest` |
 | 必做 11 本轮提交 | 本文件所在提交 | — | `git log round6/gate-hardening` |
 
 ## 二、拒绝 / 重生成记录
@@ -52,18 +52,18 @@
 `records/**` 现在只增不改、零例外。
 
 **M1 越界决策**：S1 自行划定 SC002「合法出路」（保持按方法名放行，理由是严格方案会造成 10 条自身发现）与 SC007「混合形态」前置条件；
-S2 自行确定 CLI 退出码语义与非 zip 制品的拒绝路径。裁决：**接受**——三处都写进了 `docs/static-check-rules.md` 与 `docs/refusal-tally-rules.md`，方向都是收紧（空方法 catch 现在会命中）。
+S2 自行确定 CLI 退出码语义与非 zip 模组文件的拒绝路径。裁决：**接受**——三处都写进了 `docs/static-check-rules.md` 与 `docs/refusal-tally-rules.md`，方向都是收紧（空方法 catch 现在会命中）。
 
 ## 四、统计表
 
-本轮不改语料统计，`docs/real-mod-corpus.md` 与第五轮口径一致。
+本轮不改测试模组集合统计，`docs/real-mod-corpus.md` 与第五轮口径一致。
 
-**非真实模组语料**：下表来自静态检查样本与单元测试夹具，不是下载的真实模组制品。
+**非真实模组语料**：下表来自静态检查样本与单元测试夹具，不是下载的真实模组文件。
 
 | 输入 | CAPABILITY_GAP | LOADER_DEFECT | MOD_DEFECT | MOD_CONFLICT | byCode |
 | --- | --- | --- | --- | --- | --- |
 | `src/test/resources/staticcheck/gap/` 全目录（SC001–SC007 样本） | 0 | 0 | 0 | 0 | 期望命中全部来自静态检查，不产生运行时拒绝记录 |
-| 真实制品语料（`UNIMUTE_REAL_MODS_STRICT=1`，见 `docs/real-mod-corpus.md` 的制品名/SHA-256/来源） | 见该文档表格 | 见该文档表格 | 见该文档表格 | 见该文档表格 | 该表格是样本，不是全网拒绝率 |
+| 真实模组文件测试模组集合（`UNIMUTE_REAL_MODS_STRICT=1`，见 `docs/real-mod-corpus.md` 的模组文件/SHA-256/来源） | 见该文档表格 | 见该文档表格 | 见该文档表格 | 见该文档表格 | 该表格是样本，不是全网拒绝率 |
 
 ## 五、已知边界
 
@@ -71,8 +71,8 @@ S2 自行确定 CLI 退出码语义与非 zip 制品的拒绝路径。裁决：*
 2. **SC002 的合法出路仍是按方法名放行**：`catch` 内调用任一已声明会报告/抛出的方法即视为已报告；本轮只补上「调的是空方法」这个漏洞（现在会命中）。
 3. **重算链只防手工改，不防「改完再重算」**：链记录本身是追加的，但一个能运行 `freezeContract` 的执行者仍能生成合法链——门禁防的是「悄悄改而不留痕」，不是身份认证。
 4. **方法级删除检测按方法名比对**：改名等价于删除 + 新增，会被点名；同一方法体改为空实现不会被抓（`testMethods` 只记名字，不记签名/内容哈希）。
-5. **Fabric 转换器白名单仍窄、Forge 无转换器**（第五轮遗留，本轮未动）：结构完整的 Forge 制品判 `SOURCE_LOADER_UNSUPPORTED`。
-6. **真实制品语料不入库**：`UNIMUTE_REAL_MODS_STRICT=1` 在语料缺失时会失败，但默认 CI 只跳过，语料本身靠 `docs/real-mod-corpus.md` 的下载步骤复现。
+5. **Fabric 转换器白名单仍窄、Forge 无转换器**（第五轮遗留，本轮未动）：结构完整的 Forge 模组文件判 `SOURCE_LOADER_UNSUPPORTED`。
+6. **真实模组文件测试模组集合不入库**：`UNIMUTE_REAL_MODS_STRICT=1` 在测试模组集合缺失时会失败，但默认 CI 只跳过，测试模组集合本身靠 `docs/real-mod-corpus.md` 的下载步骤复现。
 
 ## 六、验收命令结果
 
@@ -166,7 +166,7 @@ $ ./gradlew freezeContract -PcontractChangeReason="CLS-016 归档：新增 9 项
 | --- | --- |
 | `5b4f2f5` | 主 AI：门禁输入声明、理由-vs-diff、records 只增不改、方法级删除检测、重算链、证据解析 |
 | `63b7f0f` | round6/S1：静态规则三处缺陷修复 + 拒绝汇空体漏洞收紧 |
-| `444ee89` | round6/S2：可运行生产入口 + 截断描述符改判 + 真实制品严格模式（`d4e4994` 的 cherry-pick） |
+| `444ee89` | round6/S2：可运行生产入口 + 截断描述符改判 + 真实模组文件严格模式（`d4e4994` 的 cherry-pick） |
 | 本文件所在提交 | 第六轮监测记录、交付清单、最后一次重算与链记录 |
 
 ## 八、收尾时被人工复核打出的致命项与修法（第六轮第二次收口）
@@ -202,7 +202,7 @@ contracts/frozen-chain.json: OK
 
 拒绝发生在写文件之前：清单、锚文件、重算链三个文件一个字节都没动。攻击样本跑完即还原。
 
-**四条攻击面各有用例**（不是测试替身，临时仓库里跑真实 `freezeContract`）：
+**四条攻击方式各有用例**（不是测试替身，临时仓库里跑真实 `freezeContract`）：
 
 | 攻击 | 断言 |
 | --- | --- |
@@ -212,6 +212,6 @@ contracts/frozen-chain.json: OK
 | 试图用勘误把 `outcome: FAIL` 改成通过 | `#amendmentThatTouchesAVerdictIsRefused`：拒绝并点名判定字段 |
 | 合法字段级勘误 | `#legitimateAmendmentsAreReadableAsOriginalPlusStatement`：通过，读取侧拼出「原文 + 勘误」，`outcome` 仍取原文 |
 
-**这一节的账目**：冻结清单 `1.2.20 → 1.2.22`；`records/round4/` 两条记录还原（哈希回到 `2dc8e1eb…`、`d4f68fd2…`），
+**这一节的数目**：冻结清单 `1.2.20 → 1.2.22`；`records/round4/` 两条记录还原（哈希回到 `2dc8e1eb…`、`d4f68fd2…`），
 新增 AMD-6001、AMD-6002 与 `schema/decision/amendment.schema.json`，条款 `CLS-018` 之后追加 `CLS-023`。
 最终 `./gradlew clean check` 291 tests / 0 failures / 0 skipped，`staticCheck` 0 findings。

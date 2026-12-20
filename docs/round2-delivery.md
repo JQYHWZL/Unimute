@@ -141,7 +141,7 @@ v1 的 M1–M4 编号、标题、顺序被 `ContractIntegrityTest#checklistV2Ext
 顺带一提：`REJ-2002` 的初版 `target` 被 M6 的「修正指令必须带具体锚点」检查判为不合格，
 主 AI 自己按同一标准改写了这三条指令——门禁对自己的记录同样生效。
 
-## 4. 本轮新增的已知能力缺口
+## 4. 本轮新增的已知还没实现的功能
 
 1. **NeoForge 依赖映射没有流水线消费者**：本轮无 NeoForge 转换器，`NeoForgeModsToml` 只被测试消费。
    接线点是 `DependencyMappingResult` → `UmIr.Dependency`，第三轮接 NeoForge 转换器时直接复用。

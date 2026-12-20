@@ -24,8 +24,8 @@
 
 ## 2. 为什么否决「多桶同时计数」
 
-「能力缺口码 + 其它桶条件同时成立」的记录不是假想：`FailureClassifier` 校验的是归因证据**本身**是否完整
-（`LoaderInternal` 可复现、`SingleModArtifact` 定位到制品内部、`ConflictWitness` 最小集成立），
+「还没实现的功能码 + 其它桶条件同时成立」的记录不是假想：`FailureClassifier` 校验的是归因证据**本身**是否完整
+（`LoaderInternal` 可复现、`SingleModArtifact` 定位到文件内部、`ConflictWitness` 最小集成立），
 它不校验「码与归因是否同类」。因此下面三种记录都能用公开 API 构造出来，并由
 `RefusalTallyTest#capabilityGapCodeWinsEvenWhenAnotherBucketConditionAlsoHolds` 实测构造成功：
 
@@ -49,7 +49,7 @@
 
 `CapabilityGapCodes` 的登记表是**唯一入口**：
 
-- 新增一个 `MIXIN_TARGET_*` 能力缺口码，必须同时加进 `CapabilityGapCodes.Code` 枚举与 `REGISTERED` 清单，
+- 新增一个 `MIXIN_TARGET_*` 还没实现的功能码，必须同时加进 `CapabilityGapCodes.Code` 枚举与 `REGISTERED` 清单，
   两者不一致会在类初始化时抛 `IllegalStateException`，`CapabilityGapCodesTest#registeredSetMatchesDeclaredCodesExactly`
   也会失败；
 - 未登记的码不会进缺口桶。`CapabilityGapCodes.isCapabilityGap` 对未知码返回 `false`（不猜测），
@@ -62,7 +62,7 @@
 ## 4. 生产可达性（必做 4）
 
 判定通道只有一条：`LoaderPipeline.loadAgainstHostJar(List<Path> modJars, Path hostJar)`。
-宿主 jar 在测试里合成（只含 `net/minecraft/client/MinecraftClient`），模组制品用 ASM 现场写出真实注解字节码
+宿主 jar 在测试里合成（只含 `net/minecraft/client/MinecraftClient`），模组文件用 ASM 现场写出真实注解字节码
 （`@Mixin(value = MinecraftClient.class)` + `@Inject(method = {...})`），选择器字符串原样写进注解。
 执行器：`dev.unimute.preflight.ProductionPathCodesTest`。
 
@@ -119,7 +119,7 @@ at dev.unimute.preflight.MixinPreflight.collectUnresolvedTargets(MixinPreflight.
 `ProductionPathCodesTest#truncatedDescriptorIsRefusedWithMalformedCode`（原
 `truncatedDescriptorEscapesCanonicalizationAsRuntimeException` 断言的是缺陷本身，已按新行为改名并改断言）。
 
-**异常与拒绝码的边界**（本文采用的口径）：输入来自制品内容时，一切不成立都必须是拒绝记录；只有
+**异常与拒绝码的边界**（本文采用的口径）：输入来自文件内容时，一切不成立都必须是拒绝记录；只有
 **环境故障**（文件系统读不动、进程被中断）才允许以异常终止。理由是判定的价值在于「哪一类证据导致拒绝」，
 而运行时异常不带条款、不带 subject、也不进统计桶——它让一次默认拒绝变成一次崩溃，统计上完全隐身。
 
@@ -127,7 +127,7 @@ at dev.unimute.preflight.MixinPreflight.collectUnresolvedTargets(MixinPreflight.
 
 | 判定 | 用例 |
 | --- | --- |
-| 混合语料每条恰好一个桶、四桶之和 = 条数、桶互不相交、并集 = 输入、含同码多条 | `RefusalTallyTest#everyRefusalLandsInExactlyOneBucketOfAMixedCorpus` |
+| 混合测试模组集合每条恰好一个桶、四桶之和 = 条数、桶互不相交、并集 = 输入、含同码多条 | `RefusalTallyTest#everyRefusalLandsInExactlyOneBucketOfAMixedCorpus` |
 | 「表面同时满足两个条件」的输入可构造，且只进缺口桶一次 | `RefusalTallyTest#capabilityGapCodeWinsEvenWhenAnotherBucketConditionAlsoHolds` |
 | 未登记码按 `kind()` 落桶（登记表是唯一入口的代价） | `RefusalTallyTest#unregisteredCodeFallsToItsKindBucket` |
 | `byCode` 之和 = `total()`、顺序与输入排列无关 | `RefusalTallyTest#everyRefusalLandsInExactlyOneBucketOfAMixedCorpus` / `#countsDoNotDependOnInputOrder` / `#bucketAndCodeOrderingIsFixed` |
@@ -150,7 +150,7 @@ at dev.unimute.preflight.MixinPreflight.collectUnresolvedTargets(MixinPreflight.
 - **`@Inject` 的 `at` 属性不被读取**（既有能力边界，非本轮引入）：真实 Mixin 的 `@Inject` 必带 `at`，
   转换器目前只读 `method`，因此本文的生产可达性结论对「选择器形态」成立，不覆盖 `at` 语义。
 
-## 7. 降级通过（DEGRADED）与声明面对账
+## 7. 降级通过（DEGRADED）与声明核对
 
 **判据先定、条款待挂**：本节由主导者在 2026-11-29 定，替换「`unmappedDeclarations` 非空即整件拒绝」的旧口径。
 对应的条款修订（CLS-006 的收窄 + 新增降级条款）由 `主` 在 L2 转换器与 L5 阶段机落地之后挂接真执行器——
@@ -160,31 +160,31 @@ at dev.unimute.preflight.MixinPreflight.collectUnresolvedTargets(MixinPreflight.
 
 | 栏 | 含义 | 退出码 |
 | --- | --- | --- |
-| `PASS(clean)` | 声明面与承载面对账相等，零 gap | 0 |
-| `PASS(degraded, N gaps)` | 整件可用，但有 N 条未承载声明进台账 | 0（**必须**在 stdout 打出台账） |
+| `PASS(clean)` | 声明与承载情况核对相等，零 gap | 0 |
+| `PASS(degraded, N gaps)` | 整件可用，但有 N 条未承载声明进清单 | 0（**必须**在 stdout 打出清单） |
 | `REFUSED(code)` | 命中下面四类整件拒绝之一 | `EXIT_REFUSED` |
 
-分母固定为语料件数，**不得合成一个「通过率」**：`PASS(clean)` 与 `PASS(degraded)` 是两种可信度不同的结论。
+分母固定为测试模组集合件数，**不得合成一个「通过率」**：`PASS(clean)` 与 `PASS(degraded)` 是两种可信度不同的结论。
 
 ### 7.2 整件拒绝只剩四类
 
 1. **元数据缺失或不可读**：`ARTIFACT_UNREADABLE` / `MOD_METADATA_MISSING`。
 2. **入口点类不存在**：`ENTRYPOINT_CLASS_ABSENT`。
-3. **零可承载面**：一个 mixin 类都解析不到、注册与事件全不可解析、入口点全废。
+3. **零可承载情况**：一个 mixin 类都解析不到、注册与事件全不可解析、入口点全废。
 4. **安全类**：路径穿越、压缩炸弹、配额超限、畸形描述符。
 
-`UNMAPPED_DECLARATIONS` 不在其中：它退化为 `gaps` 台账里的一条记录，不再单独构成拒绝理由。
+`UNMAPPED_DECLARATIONS` 不在其中：它退化为 `gaps` 清单里的一条记录，不再单独构成拒绝理由。
 
-### 7.3 声明面与承载面必须对账
+### 7.3 声明与承载情况必须核对
 
-一件制品的 mixin 声明可能来自四条路径：`fabric.mod.json` 的 `mixins`、`mods.toml` 的 `[[mixins]]`、
+一件模组文件的 mixin 声明可能来自四条路径：`fabric.mod.json` 的 `mixins`、`mods.toml` 的 `[[mixins]]`、
 `META-INF/MANIFEST.MF` 的 `MixinConfigs`、嵌套 jar 内的配置。判据是：
 
 > **声明了 N 条 mixin 配置、承载到 M 个 mixin 类，则 `N - M > 0` 必须逐条进 gaps；M 为 0 而 N 大于 0
 > 时不许判 `PASS(clean)`，必须出 `MIXIN_DECLARATION_MISSING` 并判 degraded 或 refused。**
 
-没有这条对账，「声明面根本没读到」会以零声明的样子冒充干净通过——Forge 把 mixin 声明写在 manifest 里
-就是这样整批丢掉的：9 件模组、≥112 个 mixin 类，制品却报 PASS、`skipped=0`、无一条 gap。
+没有这条核对，「声明根本没读到」会以零声明的样子冒充干净通过——Forge 把 mixin 声明写在 manifest 里
+就是这样整批丢掉的：9 件模组、≥112 个 mixin 类，模组文件却报 PASS、`skipped=0`、无一条 gap。
 
 ### 7.4 降级不是静默
 
@@ -197,7 +197,7 @@ at dev.unimute.preflight.MixinPreflight.collectUnresolvedTargets(MixinPreflight.
 第 1 节写的「优先级 `CAPABILITY_GAP` → 其它按 `kind()`」在实现上读的是归因表 `OUR_DEBT`，
 而 `OUR_DEBT` 同时装着两类不同的事：
 
-- **加载器还没做**（能力缺口，待偿清单）；
+- **加载器还没做**（还没实现的功能，未实现项清单）；
 - **加载器做了但做错了**（`TRACE_INVALID`、`ENTRYPOINT_NOT_REACHED`、`STAGE_OUTCOME_UNKNOWN`…）。
 
 把后者印进 `CAPABILITY_GAP`，玩家与修的人读到的都是「这个功能还没实现」，于是去排期补功能，
@@ -205,11 +205,11 @@ at dev.unimute.preflight.MixinPreflight.collectUnresolvedTargets(MixinPreflight.
 
 | 桶 | 判据 | 对玩家说的话 |
 | --- | --- | --- |
-| `CAPABILITY_GAP` | **只**认 `CapabilityGapCodes.isCapabilityGap(code)` 为真 | 这个功能加载器还没做，记在待偿清单上 |
+| `CAPABILITY_GAP` | **只**认 `CapabilityGapCodes.isCapabilityGap(code)` 为真 | 这个功能加载器还没做，记在未实现项清单上 |
 | `LOADER_SELF_DEFECT` | 归因表 `OUR_DEBT`，而上面那条为假 | 这个功能加载器做了，但做错了——是 bug |
 | `LOADER_DEFECT` | 其余 `kind()==LOADER_DEFECT` | 加载器自身出了无法归因到任何模组的状态 |
 | `MOD_DEFECT` | `MOD_DEFECT` | 模组自己的声明/字节有问题 |
-| `MOD_CONFLICT` | `MOD_CONFLICT` | 两件制品撞车 |
+| `MOD_CONFLICT` | `MOD_CONFLICT` | 两件模组文件撞车 |
 
 实现只此一处：`RefusalTally.bucketOf`。判定顺序固定为「先问缺口表，再问归因表，最后看 `kind()`」，
 **不许**再用「归因表说 OUR_DEBT ⇒ 缺口」这条捷径——那正是本次修订要拆掉的那条。

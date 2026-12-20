@@ -7,7 +7,7 @@
 
 **规矩：凡是「宿主已经有这个成员」的分支，名字位与描述符位必须显式分开传，不许把一个复合键当名字。**
 
-成员在台账、计划、处理器表里都用**键**表示：`name + descriptor`，例如
+成员在清单、计划、处理器表里都用**键**表示：`name + descriptor`，例如
 
 ```
 onLoadBlockEntity(Lnet/minecraft/class_2586;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;Lnet/minecraft/class_2338;Lnet/minecraft/class_2586;)V
@@ -40,7 +40,7 @@ java.lang.ClassFormatError: Illegal method name "onLoadBlockEntity(L…;)V" in c
 
 拒绝码：
 
-- 注入改写之后：`OUTPUT_MEMBER_NAME_ILLEGAL`（`TransformRejectionCode`，台账码，已登记 `LedgerCodes`）→
+- 注入改写之后：`OUTPUT_MEMBER_NAME_ILLEGAL`（`TransformRejectionCode`，清单码，已登记 `LedgerCodes`）→
   该宿主这一批注入记 `REFUSED`，字节不交给加载器，游戏继续。
 - `defineClass` 之前：`WRITTEN_BYTECODE_INVALID`（`Refusals`，归 `LOADER_DEFECT`）→ 与既有的写回校验同一个码，
   证据行里带类名、成员与非法名本身。
