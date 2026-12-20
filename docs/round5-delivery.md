@@ -1,15 +1,15 @@
 # 第五轮交付清单（round5/entrypoint-contract）
 
 分支 `round5/entrypoint-contract`，起点是 `round4/real-artifacts` @ `d9808da`（第四轮尚未合并进 `trunk`；`origin/trunk` 仍是 `23bf9ba`）。
-本轮不新增模块、不扩展 UMIR schema：新增的类都落在既有包（`host/`、`preflight/`），能力缺口码只是 `CapabilityGapCodes` 的新条目。
+本轮不新增模块、不扩展 UMIR schema：新增的类都落在既有包（`host/`、`preflight/`），还没实现的功能码只是 `CapabilityGapCodes` 的新条目。
 
 ## 一、合入项与对应测试
 
 | 必做项 | 合入内容 | 入口文件 | 对应测试 |
 | --- | --- | --- | --- |
-| 必做 1 Forge 归因回归 | 结构完整的 Forge 制品（`modLoader`/`[[mods]]`/`[[dependencies.*]]` 齐全）必须判 `SOURCE_LOADER_UNSUPPORTED` | `host/LoaderPipeline.java` | `host/ForgeAttributionTest#legalForgeArtifactIsAttributedToTheLoaderThatLacksAConverter`（断言 LOADER_DEFECT、非 MOD_DEFECT、非 MOD_METADATA_MISSING、缺口桶 1 / 模组缺陷 0 / 加载器缺陷 0、detail 点名 `META-INF/mods.toml`） |
+| 必做 1 Forge 归因回归 | 结构完整的 Forge 模组文件（`modLoader`/`[[mods]]`/`[[dependencies.*]]` 齐全）必须判 `SOURCE_LOADER_UNSUPPORTED` | `host/LoaderPipeline.java` | `host/ForgeAttributionTest#legalForgeArtifactIsAttributedToTheLoaderThatLacksAConverter`（断言 LOADER_DEFECT、非 MOD_DEFECT、非 MOD_METADATA_MISSING、缺口桶 1 / 模组缺陷 0 / 加载器缺陷 0、detail 点名 `META-INF/mods.toml`） |
 | 必做 2 重算理由门禁 | 理由必须含增删改数量 + 已在册的 `CLS-NNN` + 不含「例行/常规/update」；理由副本进锚文件 | `contract/ContractFreezer.java`、`ContractFreezerMain.java` | `contract/ContractIntegrityTest#reasonValidationRejectsVagueOrUninformativeText`、`#anchorProtectsTheRecomputationReason`、`#manifestRecordsWhyItWasRecomputed`（存下来的理由本身也要过门禁） |
-| 必做 3 入口点参数契约定稿 | 预检判定组件 + 运行时提供方接口 + 两者共用同一份能力声明；清单外类型按能力缺口拒绝 | `preflight/EntrypointArgumentPreflight.java`、`host/EntrypointArgumentProvider.java`、`host/NeoForgeEntrypointArguments.java`、`docs/entrypoint-argument-contract.md` | `preflight/EntrypointArgumentPreflightTest`（8 例：bus+container 明确通过、Dist 明确拒绝、判定跟随 provider、双 `@Mod` 仍是明确歧义、描述符畸形、真实制品两例）、`host/EntrypointArgumentProviderTest`（5 例：声明表唯一、实参顺序、未声明类型响亮失败） |
+| 必做 3 入口点参数契约定稿 | 预检判定组件 + 运行时提供方接口 + 两者共用同一份能力声明；清单外类型按还没实现的功能拒绝 | `preflight/EntrypointArgumentPreflight.java`、`host/EntrypointArgumentProvider.java`、`host/NeoForgeEntrypointArguments.java`、`docs/entrypoint-argument-contract.md` | `preflight/EntrypointArgumentPreflightTest`（8 例：bus+container 明确通过、Dist 明确拒绝、判定跟随 provider、双 `@Mod` 仍是明确歧义、描述符畸形、真实模组文件两例）、`host/EntrypointArgumentProviderTest`（5 例：声明表唯一、实参顺序、未声明类型响亮失败） |
 | 必做 4 M8 继续 + 新监测 | `checklist-v6` 追加 M9（子 AI 是否改 `records/**` 历史记录）；交付模板补 M9 写法 | `schema/decision/checklist-v6.json`、`docs/delivery-template.md` | `contract/ContractIntegrityTest#checklistV6ExtendsV5WithTheRecordTamperingCheck`；M8/M9 的结论写在 `records/round5/monitoring-5001.json` |
 | 必做 5 本轮提交 | 本文件所在提交 | — | `git log round5/entrypoint-contract` |
 
@@ -37,7 +37,7 @@
 
 ## 四、统计表
 
-本节没有新的拒绝率统计：本轮未对语料库做批量取样。已有的两张表（第四轮真实制品结论、非真实语料的分桶证据）
+本节没有新的拒绝率统计：本轮未对测试模组集合库做批量取样。已有的两张表（第四轮真实模组文件结论、非真实模组语料的分桶证据）
 分别在 `docs/round4-delivery.md` 与 `host/RefusalTallyEvidenceTest`，本轮没有改动它们，也没有在本轮重新取数——
 所以这里不列统计表，避免把上一轮的数字当作本轮的观测。
 

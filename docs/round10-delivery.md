@@ -2,8 +2,8 @@
 
 分支 `round10/trace-substance`，起点 `bd101a5`（第九轮头）。本轮修第七轮复打的**致命项**：trace 削过头——
 输入事实只有「文件名 + modId + 入口点签名 + 注册表」，`UmIr` 里现成的 `Artifact.sha256/sizeBytes`、`Identity.version`、
-`Dependency` 一个都没进去，于是六个字节互不相同的制品产出同一份 trace。不碰运行层语义之外的东西、不扩 UMIR 字段集、
-不动真实制品语料。
+`Dependency` 一个都没进去，于是六个字节互不相同的模组文件产出同一份 trace。不碰运行层语义之外的东西、不扩 UMIR 字段集、
+不动真实模组文件测试模组集合。
 
 ## 一、合入项与对应测试
 
@@ -14,7 +14,7 @@
 | 生产入口也走校验器 | `LoaderMain` 在放行分支先用内核跑一遍并 `TraceValidator.problems`，不通过则 `TRACE_INVALID` + 退出码 1；通过则打印 trace 指纹 | `host/LoaderMain.java` | `LoaderMainTest`（六例，均绿） |
 | differ 先比 `traceVersion` | 第九轮已修，本轮补用例 | `host/TraceDiffer.java` | `GateSelfProofTest#traceVersionDifferenceIsReportedFirst` |
 | tick 摘要要有判定力 | `tickDigest(tick, dispatchedThisTick)`：吸收**该 tick 实际分发出去的条目**，不再是注册表快照的纯函数 | `host/RuntimeKernel.java` | `TraceValidatorTest#tamperedDispatchSubjectBreaksTheTickDigest`（改 subject → 摘要对不上） |
-| `MixinConfig.required` 无承载 | 选择「登记为 unmapped 并拒绝」：`required` 从 `MIXIN_CONFIG_SUPPORTED_KEYS` 移除，声明它的制品按 CLS-006 拒绝（**这是功能性收紧，见第五节**） | `convert/FabricConverter.java` | `FabricDeclarationParsingTest`（样本去掉 `required` 后全部通过） |
+| `MixinConfig.required` 无承载 | 选择「登记为 unmapped 并拒绝」：`required` 从 `MIXIN_CONFIG_SUPPORTED_KEYS` 移除，声明它的模组文件按 CLS-006 拒绝（**这是功能性收紧，见第五节**） | `convert/FabricConverter.java` | `FabricDeclarationParsingTest`（样本去掉 `required` 后全部通过） |
 | 自述准确性 | `docs/round7-delivery.md` 补勘误块：`TraceDemo` 不在仓库里、`ModJarBuilder` 实际还改了 `allFixtureClasses` 一行 | `docs/round7-delivery.md` | 人工对照 `git diff` |
 
 条款 `CLS-025` 把 inputs 与校验器登记成可执行契约（六个执行器）。
@@ -34,7 +34,7 @@
 
 ## 四、统计表
 
-**非真实模组语料**：下表是合成 fixture 的 trace 校验用例，不是下载的真实模组制品。
+**非真实模组语料**：下表是合成 fixture 的 trace 校验用例，不是下载的真实模组文件。
 
 | 篡改 | 校验器反应 |
 | --- | --- |
@@ -47,10 +47,10 @@
 
 ## 五、已知边界
 
-1. **`required` 现在会让整份制品被拒**：v1 的 `UmIr.MixinConfig` 没有承载它的字段，按 CLS-006「要么完整要么拒绝」处理。
+1. **`required` 现在会让整份模组文件被拒**：v1 的 `UmIr.MixinConfig` 没有承载它的字段，按 CLS-006「要么完整要么拒绝」处理。
    代价是绝大多数真实 Mixin 配置（都写 `required`）会被拒绝——这是本轮**有意的功能性收紧**，等 UMIR 决定是否承载该字段。
-2. **拒绝的 trace 里 `inputs` 为空**：拒绝发生在 CONVERT 阶段、UMIR 还没产出，所以没有身份可记；制品的字节身份由
-   trace 文件的头部（制品名 + 现场 sha256）与 `RealArtifactTraceTest` 的断言负责。
+2. **拒绝的 trace 里 `inputs` 为空**：拒绝发生在 CONVERT 阶段、UMIR 还没产出，所以没有身份可记；模组文件的字节身份由
+   trace 文件的头部（模组文件 + 现场 sha256）与 `RealArtifactTraceTest` 的断言负责。
 3. **tick 摘要吸收的是分发条目，不是模组运行期状态**：加载器还不执行模组代码。
 4. **`TraceValidator` 只校验单份 trace 的自洽性**，不判断语义是否正确（那要靠 trace 与 golden 的比对）。
 5. **`inputs` 不含入口点签名**：入口点已经通过 INIT 事件进入 trace；重复记录会让同一事实有两份来源。

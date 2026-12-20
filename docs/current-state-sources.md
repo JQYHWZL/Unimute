@@ -43,7 +43,7 @@ cat src/main/resources/dev/unimute/version/profiles/index.json
 「1.20.1 的宿主索引不落地」的依据是装配点自己从宿主 jar 现建：
 `src/main/java/dev/unimute/host/LoaderMain.java:680`（`JarInjectionTargetRegistry.fromHostJar`）。
 
-## 二、能力现状（P0 五条与能力面）
+## 二、能力现状（P0 五条与能力范围）
 
 ```bash
 # P0-1 唯一性：计划期照实写 not-collected，判决挪到入口点之后的运行期读回
@@ -79,7 +79,7 @@ python "$HOME/.capy/work/readme-facts/ev.py" .
 cat handoffs/shim-surface-fill-baseline.txt | head -6
 # missing.total=1480 / missing.open=930 / extra.total=246 / extra.open=89
 
-# 类级：按上游 API 面逐类核过（审计交接表，未入库）
+# 类级：按上游 API 范围逐类核过（审计交接表，未入库）
 python -c "
 import csv,collections
 rows=list(csv.DictReader(open(r'$HOME/.capy/artifacts/captain-p1knad/handoffs/UNIM-211/class-support-all.tsv',encoding='utf-8'),delimiter='\t'))
@@ -101,19 +101,26 @@ grep -n "ReloadListeners.addTo" src/main/java/dev/unimute/host/builtin/ResourceR
 grep -rn "onResourceReload" src/main/java | wc -l   # 只有定义一处，产品 0 调用 → 服务端仍无派发点
 ```
 
-## 三、45 件真实语料的判决分布
+## 三、45 个真实模组的判决分布
 
-取自 CI，不是本机重算。运行 `50488326870`、提交 `ecfa81fdf0`（`main` 上最近一次全绿），
+取自 CI，不是本机重算。README 现在引的是运行 `50597380559`、提交 `19c9b230`（2026-12-20），
 作业 `batch acceptance (plan face)` 的原样输出行：
+
+```
+measured=45 | PLAN_OK=4 PLAN_PARTIAL=25 REFUSED_OURS=1 REFUSED_MOD=15 DID_NOT_RUN=0 NOT_MEASURED=0 other=0
+# （该行的中文标签用了内部词，此处只抄数字，原样行见上面那个 run 的作业日志）
+```
+
+同一组五个数在 `main` 上一次全绿（运行 `50488326870`、提交 `ecfa81fdf0`，2026-12-19）上也是这样，那次的原样输出行：
 
 ```
 ACCEPTANCE_BATCH group=all fabric-api-staged=yes total=45 PLAN_OK=4 PLAN_PARTIAL=25 REFUSED_OURS=1 REFUSED_MOD=15 DID_NOT_RUN=0 NOT_MEASURED=0 plan_ok_rate=0.0889(仅计划阶段，不是装载通过率)
 ```
 
-逐件的类别来自同一发的 `judge-summary-latest` 制品（`summary.tsv`，45 行）：
+逐件的类别来自同一发的 `judge-summary-latest` 模组文件（`summary.tsv`，45 行）：
 
 ```bash
-gh run download 50488326870 -n judge-summary-latest -D <dir>   # 该制品的 zip 里有同名条目，gh 直接解会报 file exists
+gh run download 50488326870 -n judge-summary-latest -D <dir>   # 该文件的 zip 里有同名条目，gh 直接解会报 file exists
 gh api repos/JQYHWZL/Unimute/actions/artifacts/17309514971/zip > judge-summary.zip && unzip -q judge-summary.zip
 python -c "
 import csv,collections
@@ -122,6 +129,37 @@ print(collections.Counter(r['class'] for r in rows))
 "
 # PLAN_PARTIAL 25 / REFUSED_MOD_DEPENDENCY 8 / REFUSED_MOD_DEFECT 7 / PLAN_OK 4 / REFUSED_OURS 1
 ```
+
+### 三之二、同一批 45 件的装载阶段（真装配，不启动游戏）
+
+上面那一节是**转换阶段（计划阶段）**；装载阶段是同一发 CI 里的另一个作业，**两栏不许相加或相减**。
+README 开头「两种读数」表第二行取自这里：
+
+| 项 | 值 |
+| --- | --- |
+| run / head | `50597380559` / `19c9b23042da9d8b8e4dbf16f90bee276cbb865a`（2026-12-20） |
+| 作业 | `load-side acceptance`（同一发里结论 success；同发的 `build` 作业红在 `:test`，与本读数无关，见 README「怎么读今天的 CI」） |
+| 原样行（只抄数字） | `total=45 \| LOAD_OK=0 PARTIAL_LOAD=30 REFUSED=15 DID_NOT_RUN=0 NOT_MEASURED=0 other=0；partial-report-artifacts=30 件，gap-detail-lines=1931 行，not-effective-lines=2746(15 件未测到)` |
+| 读数 | 全生效 **0** 件；进入运行期但带未生效明细 **30** 件；装配阶段被拒 **15** 件；合计 45 |
+| 同源凭据（作业日志原文） | `COMPARABILITY corpus=45 manifest_sha256=65a19912a94d58bd17b089c64de73798020649dcd5eacdf153c6f26ae0244009 dist=build/loader-dist/unimute-loader.jar …` / `dist=unimute-loader.jar sha256=f965f885affc847b7a7282b7e3bc99098080a69c76a1b9eb31931c3764f1bfd7` / `LOAD_SIDE_FABRIC_API needed=yes present=yes corpus-has-jar=yes` |
+| 逐件明细 | 同一发 artifact 里的 `load-side/logs/*.detail.txt` 与 `load-side/summary-load.tsv`；按码口径与复算步骤见 `handoffs/load-face-distribution.md` §4（该文的数字是 2026-12-13 那一版 `1 / 28 / 16`，只作形态对照） |
+| 上一次读数（不许相减） | `1 / 28 / 16`：run `49551657526` / head `e4fe5c49`（2026-12-15，测试模组清单 `67d2c544…`、`dist=a8b091…`） |
+| 复算命令 | `bash scripts/load-side-acceptance.sh --corpus … --dist build/loader-dist --host … --mappings … --libraries … --out <目录>`，再按 `handoffs/load-face-distribution.md` §4 的 `awk` 分类 |
+
+装载阶段「进入运行期但带未生效明细」里还要分两档（`handoffs/load-face-distribution.md` §2）：未实现项在 `Kind.GAP` 明细里的（`gap-detail-lines>0`）与未实现项不在明细里的（`gap-detail-lines=0` 而 `not-effective-lines>0`）。两档都是还没实现的部分，不许合并成「部分可用」。本发 `partial-report-artifacts=30`、`gap-detail-lines=1931`，逐件分档要从 artifact 的 `summary-load.tsv` 逐行数，不在本机重算。
+
+### 三之三、沙箱启动那一发是 `mods=none`（不装任何模组）
+
+README 里凡是提到「沙箱启动」的地方，指的只有这一发，它**只证明启动链路**：
+
+| 项 | 值 |
+| --- | --- |
+| run / head | `49551685264` / `e4fe5c49…`（2026-12-15，结论 success） |
+| 报表原文 | `"artifacts" : [ ]`、`"clientDeclarations" : { "mods" : [ ] }`（`unimute-report-49551685264`） |
+| 日志证据 | `SANDBOX_VERDICT verdict=RAN_HANDOVER judgement=goal … main_exceptions=0 atlas=12 spawn=35 brand_leaks=0` |
+| 它能证明什么 | 我们的入口把 1.20.1 拉起来了、走到主循环（atlas / spawn 证据）、没有模组时品牌不泄漏 |
+| 它不能证明什么 | **任何「模组能跑」的判断**；也不能替代上面 45 件的装载阶段读数——那一发一个模组都没装 |
+| 原始读数 | `handoffs/two-face-reading-e4fe5c49.md` 里 `mods=none` 的那一节 |
 
 ## 四、45 个玩家意外场景
 
@@ -213,12 +251,12 @@ git show --stat 4905da501 | head -12
 ```
 
 **今天的读数不在本机重算的范围内。** README 里那几个数（6696 / 6842 / 97.87% / 42 件中 23 件 / 7604 / 无 refmap 4 件）
-出自负责该线的读数；重算它需要一次**带注入面**的装载（自证行只在成员翻译真的走到时打印），
+出自负责该线的读数；重算它需要一次**带注入阶段**的装载（自证行只在成员翻译真的走到时打印），
 本机既没有可跑的 loader 发行件，也不跑 gradle，所以记「未取到」而不是在这里二次推算。
 要重算：拿一发 `load-side acceptance` 的产物，把逐件 `injection member-projection requested=… translated=… via-refmap=…`
 那一行按件求和——`requested` 是分母，`translated` 是分子，逐件比较是否相等得到「满命中」的件数。
 
-我在本机试过一条看起来更省事的替代路径，记在这里免得下次再试：直接数语料里的 `*.refmap.json`
+我在本机试过一条看起来更省事的替代路径，记在这里免得下次再试：直接数测试模组集合里的 `*.refmap.json`
 （先只数顶层得 1216 条 / 20 件，再递归进嵌套 jar 得 1347 条 / 21 件）。
 那是 refmap 文件里登记的条目数，不是产品路径上「成员引用」的条数——两个数差一个数量级以上的原因，
 是产品只在真的走到成员翻译时才计数。所以这两组不能互相校验，也不能拿它们替代上面那一栏。
@@ -226,6 +264,6 @@ git show --stat 4905da501 | head -12
 ## 不在本文档里的数
 
 README 里凡是没有写数字的地方，都是本次拿不到、也不想用纸面推算顶替的：
-真实语料上的 `load-order tier1 yes=…`、`build/libs/*.jar` 里的映射表条数、AW 的 `WIDENED` 计数（本轮未重跑）、
+真实模组集合上的 `load-order tier1 yes=…`、`build/libs/*.jar` 里的映射表条数、AW 的 `WIDENED` 计数（本轮未重跑）、
 覆盖率那五个数的本机重算。
 这些要么需要一次本机构建，要么需要一次真实启动——按纪律都不在这次的范围里。

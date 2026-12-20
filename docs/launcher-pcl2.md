@@ -51,7 +51,7 @@ PCL2 合并继承 json 用的是 Newtonsoft 的 `JObject.Merge`（`ModMinecraft.
 `"is_quick_play_realms": null` 条件，于是被当成新参数写进了别名——合并后 `--demo` 出现两次。改成按**参数贡献的
 实参序列**比较（不看 rules）后，真实产物的 game 参数从 15 个 token 降到 10 个，正好只剩 Forge 自己的那 5 个键值对。
 
-「没有制品路径的库」也在这里被挡掉：`...:BINPATCH-client@lzma` 这类安装器数据没有 `downloads.artifact`，
+「没有模组文件路径的库」也在这里被挡掉：`...:BINPATCH-client@lzma` 这类安装器数据没有 `downloads.artifact`，
 写进别名后 PCL2 会把它当运行期库去找文件，找不到就去 `libraries.minecraft.net` 下载，得到 404。
 
 ## 3. 真实输入、真实输出

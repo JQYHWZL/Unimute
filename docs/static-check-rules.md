@@ -8,7 +8,7 @@
 | 规则 | 含义 | 对应条款 | 违规样本 |
 | --- | --- | --- | --- |
 | `SC001` | catch 块为空：异常被完全吞掉 | CLS-002 | `src/test/resources/staticcheck/violations/Violations.java` |
-| `SC002` | catch 块既不抛出也不生成拒绝记录（仅记录日志或仅兜底）；**以 `.recordGap` 结尾的被调用表达式算已记账**（全限定 `X.Y.recordGap(...)` 与裸名 `recordGap(...)` 同形） | CLS-002 | 同上、`src/test/resources/staticcheck/sc002/SilentCatch.java` |
+| `SC002` | catch 块既不抛出也不生成拒绝记录（仅记录日志或仅兜底）；**以 `.recordGap` 结尾的被调用表达式算已登记**（全限定 `X.Y.recordGap(...)` 与裸名 `recordGap(...)` 同形） | CLS-002 | 同上、`src/test/resources/staticcheck/sc002/SilentCatch.java` |
 | `SC003` | null 守卫分支静默退出或返回默认值 | CLS-003 | 同上 |
 | `SC004` | catch 块内以默认值兜底返回 | CLS-003 | 同上 |
 | `SC005` | `Objects.isNull(...)` / `Objects.nonNull(...)` 守卫分支静默退出或返回默认值 | CLS-003 | `src/test/resources/staticcheck/gap/GapViolations.java` |
@@ -17,7 +17,7 @@
 | `SC008` | 同一个「记码 + 印一行」的失败汇出现第二个名字（别名就是第二个入口，重写时必然分叉） | `CLS-002` | `src/test/java/dev/unimute/check/StaticCheckSecondSinkNameTest.java` |
 | `SC009` | 已登记的诊断码在 `HostCodes` 之外还有第二份同值字面量定义：`static final String X = "已登记码值"` 的任何副本都报，两处定义迟早分出两个字面值，按码聚合的报表对不上 | `CLS-030` | `src/test/java/dev/unimute/check/HostCodeDuplicateConstantTest.java` |
 | `SC010` | 本包裸名引用了另一个包的类：**本包存在同名类型且本文件确实 import 了另一个包的同名类型** 才报（import 被同包类静默盖住）；有 import 但本包无同名 / 写全限定名 / 垫片包一律不判 | `CLS-002` | `src/test/resources/staticcheck/sc010/violating/BareUse.java` |
-| `SC011` | 产品匹配路径里出现语料里的模组 id / 模组名字面量：判定只按宿主形状；唯一合法形态是带来源指纹的数据表 `dev/unimute/plan/ModIdentityBranch.java` | `CLS-033` | `src/test/resources/staticcheck/sc011/violating/IdentityBranchViolation.java` |
+| `SC011` | 产品匹配路径里出现测试模组集合里的模组 id / 模组名字面量：判定只按宿主形状；唯一合法形态是带来源指纹的数据表 `dev/unimute/plan/ModIdentityBranch.java` | `CLS-033` | `src/test/resources/staticcheck/sc011/violating/IdentityBranchViolation.java` |
 
 第一轮声明的两个缺口里，`Objects.isNull/nonNull` 与 `Optional` 空值守卫在第二轮补上（SC005 / SC006），
 各自的命中样本、合规样本与范围边界样本都在 `src/test/resources/staticcheck/gap/` 下，由
@@ -294,15 +294,15 @@ SC002 与 SC004 各命中一次。修正方式是把调用改名为 `refuseModDe
 
 ## SC011：产品匹配路径禁止模组身份字面量（红线）
 
-**红线的内容**：产品的匹配路径只按**宿主形状**判断，不按模组身份判断。产品代码里出现语料中的模组 id 或
+**红线的内容**：产品的匹配路径只按**宿主形状**判断，不按模组身份判断。产品代码里出现测试模组集合中的模组 id 或
 模组名、并据此改变判定，`staticCheck` 直接失败。理由不是风格：判据一旦变成「我认得这个名字」，就从
 「字节呈现出什么」滑到「作者记得哪些模组」，而记得的与没记得的之间没有可审计的边界——没记得的难啃模组
-会静默地当成正常制品，或反过来被当成缺陷（那样会把我们的债洗成模组的问题）。
+会静默地当成正常模组文件，或反过来被当成缺陷（那样会把我们的未实现项洗成模组的问题）。
 
 ### 判据：字面量 + 语法位置
 
-判据词表来自 `rules/mod-identity.tsv`（由 `python tools/modidentity/scan.py` 从语料生成，每行带制品名与
-**发布制品的 sha256**）。字面量的值是词表里的 id / 显示名，**且**处在参与匹配的位置之一，即报：
+判据词表来自 `rules/mod-identity.tsv`（由 `python tools/modidentity/scan.py` 从测试模组集合生成，每行带模组文件与
+**发布模组文件的 sha256**）。字面量的值是词表里的 id / 显示名，**且**处在参与匹配的位置之一，即报：
 
 1. `==` / `!=` 的一侧；
 2. 比较/查表方法的实参与接收者：`equals`、`equalsIgnoreCase`、`contains`、`containsKey`、`containsValue`、
@@ -316,7 +316,7 @@ SC002 与 SC004 各命中一次。修正方式是把调用改名为 `refuseModDe
 
 ### 已知误报与为什么判据必须带「位置」
 
-语料里有多个常见英文词是模组 id（`create`、`jade`、`balm`、`iris`）。它们会撞上**方法名**与**方法名前缀表**：
+测试模组集合里有多个常见英文词是模组 id（`create`、`jade`、`balm`、`iris`）。它们会撞上**方法名**与**方法名前缀表**：
 
 - `ProgrammaticDonors.CREATE = "create"`——这是一个**成员名**（附魔类别上的 `create` 方法），不是身份；
 - `InvokerParser.PREFIXES = List.of("get", "is", "set", "call", "invoke", "new", "create")`——有序前缀表，
@@ -334,7 +334,7 @@ SC002 与 SC004 各命中一次。修正方式是把调用改名为 `refuseModDe
 new Entry(modId, artifact, artifactSha256, evidence)
 ```
 
-- `artifactSha256` 必须是 **64 位小写十六进制**的发布制品 sha256（重打包 jar 的字节是我们自己造的，不算）；
+- `artifactSha256` 必须是 **64 位小写十六进制**的发布模组文件 sha256（重打包 jar 的字节是我们自己造的，不算）；
 - `evidence` 至少 32 字，写清**哪份字节的哪一处**（哪个描述符的哪个键、哪个类的哪条注解落在宿主哪个类上）；
 - 该表之外再出现同一个 id 也报（「表里放一份、代码里再放一份」就是绕过表）。
 

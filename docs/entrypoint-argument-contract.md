@@ -25,12 +25,12 @@
 | 码 | 触发条件 | detail 必须包含的证据 | 条款 | 归因 | 统计桶 |
 | --- | --- | --- | --- | --- | --- |
 | `ENTRYPOINT_ARGUMENT_UNSUPPORTED` | 某个参数类型不在 `provider.suppliedTypes()` 内 | 缺哪些类型（排序后）、宿主目前能提供哪些类型、入口点位置 | CLS-004 | `LOADER_DEFECT`（`LoaderInternal`） | `CAPABILITY_GAP`（已登记 `CapabilityGapCodes`） |
-| `ENTRYPOINT_DESCRIPTOR_MALFORMED` | 描述符不是合法方法描述符 / `<init>` 非 void / `<clinit>` | 入口点位置 + 具体不合法原因（含 ASM 异常类型与消息） | CLS-006 | `LOADER_DEFECT`（`LoaderInternal`） | `LOADER_DEFECT`（**不**登记为能力缺口） |
+| `ENTRYPOINT_DESCRIPTOR_MALFORMED` | 描述符不是合法方法描述符 / `<init>` 非 void / `<clinit>` | 入口点位置 + 具体不合法原因（含 ASM 异常类型与消息） | CLS-006 | `LOADER_DEFECT`（`LoaderInternal`） | `LOADER_DEFECT`（**不**登记为还没实现的功能） |
 
 `ENTRYPOINT_ARGUMENT_UNSUPPORTED` 绝不判成 `MOD_DEFECT`：模组是合法的（FML 确实会注入这些参数），
 缺的是宿主侧的实参来源。
 
-**构造器的可见性与唯一性不在预检**：判定它需要制品字节码，转换器读 `@Mod` 类时已经判过
+**构造器的可见性与唯一性不在预检**：判定它需要文件字节码，转换器读 `@Mod` 类时已经判过
 （零个或多个 public 构造器 ⇒ `NEOFORGE_ENTRYPOINT_CONSTRUCTOR_NOT_UNIQUE`），预检只判 IR 里已记录的形态
 与参数类型。这条分工写在两个类的文档里，避免两处各判一半。
 
@@ -93,26 +93,26 @@ public interface EntrypointArgumentProvider {
 - `IEventBus` 必须是**该模组自己的**总线：共享一条全局总线会让两个模组的监听器互相触发。失效条件：宿主改成
   全局总线模型时，本契约的「按 ownerClass 区分」条款必须重写。
 - `ModContainer` 的字段集只要与模组实际读取的成员不一致，入口点就会在运行期抛 `NoSuchMethodError`。
-  失效条件：真实制品开始读取 `ModContainer` 的方法（当前样本只把它存起来）时，必须逐个方法核对。
+  失效条件：真实模组文件开始读取 `ModContainer` 的方法（当前样本只把它存起来）时，必须逐个方法核对。
 - 清单是「宿主能力」，不是「模组事实」：新增类型必须改 `SUPPLIED_TYPES` 并补 `argumentsFor` 的来源，
   两侧同步；只在预检侧放宽会在运行时炸，只在运行时加来源则永远判不出来。
 
 ## 5. 为什么不在 IR schema 里加字段
 
-1. **信息已经在描述符里，且是最权威的形式。** `entrypoint.descriptor` 与制品字节码逐字符一致，
+1. **信息已经在描述符里，且是最权威的形式。** `entrypoint.descriptor` 与文件字节码逐字符一致，
    `Type.getArgumentTypes` 能无损还原参数类型列表。再加一个 `argumentTypes` 数组等于把同一事实写两遍，
    两处不一致时没有裁决者。
-2. **宿主能力是宿主的属性，不是制品的属性。** 把「可提供清单」写进 UMIR 等于把某个宿主的实现状态冻结进
+2. **宿主能力是宿主的属性，不是模组文件的属性。** 把「可提供清单」写进 UMIR 等于把某个宿主的实现状态冻结进
    模组表示：换一个宿主，那份清单就变成谎言，而 IR 必须对任何宿主都成立。
 3. **schema 是冻结的**（CLS-016），本轮明确不扩。判定需要的信息已足够，扩 schema 没有收益。
 
 ## 6. `NEOFORGE_ENTRYPOINT_AMBIGUOUS` 仍是明确的拒绝
 
-一个制品里出现两个 `@Mod` 类（`balm` 实测：主类 + 客户端类）时，v1 无法在不猜测的前提下选出唯一入口点，
+一个模组文件里出现两个 `@Mod` 类（`balm` 实测：主类 + 客户端类）时，v1 无法在不猜测的前提下选出唯一入口点，
 转换器按 `NEOFORGE_ENTRYPOINT_AMBIGUOUS`（`MOD_DEFECT`）拒绝，detail 列出全部带注解的类。
 这**不是**本轮要消灭的「不知道怎么办」：码、归因、证据都确定，缺的是一个表达「多入口」的 IR 能力（缺口 G1），
 而「选哪个」是语义猜测。测试 `EntrypointArgumentPreflightTest#twoModClassesStayAnExplicitAmbiguityRefusal`
-同时断言它不是被参数缺口码顶替（真实制品存在时用 `balm-neoforge-1.21.1-21.0.67.jar`）。
+同时断言它不是被参数缺口码顶替（真实模组文件存在时用 `balm-neoforge-1.21.1-21.0.67.jar`）。
 
 ## 7. 测试映射
 
@@ -121,7 +121,7 @@ public interface EntrypointArgumentProvider {
 | `(IEventBus, ModContainer)V` 明确通过，装配层到 `Planned` | `EntrypointArgumentPreflightTest#entrypointTakingBusAndContainerIsExplicitlyAdmittedThroughThePipeline` |
 | 清单外参数（`Dist`）明确拒绝，码与 detail 点名缺的类型 | `EntrypointArgumentPreflightTest#entrypointAskingForAnUnlistedTypeIsRefusedNamingTheMissingType` |
 | 预检与运行时共用声明源（只提供 `IEventBus` 的 provider） | `EntrypointArgumentPreflightTest#preflightJudgmentFollowsTheProvidersDeclarationInsteadOfAnInternalList` |
-| 两个 `@Mod` 类的歧义仍是明确拒绝（真实 `balm` 或同形态构造制品） | `EntrypointArgumentPreflightTest#twoModClassesStayAnExplicitAmbiguityRefusal` |
+| 两个 `@Mod` 类的歧义仍是明确拒绝（真实 `balm` 或同形态构造模组文件） | `EntrypointArgumentPreflightTest#twoModClassesStayAnExplicitAmbiguityRefusal` |
 | 截断描述符 ⇒ MALFORMED（不是运行时异常，也不是缺口） | `EntrypointArgumentPreflightTest#descriptorThatIsNotAMethodDescriptorIsRefusedAsMalformed` |
 | `<init>` 返回非 void ⇒ MALFORMED | `EntrypointArgumentPreflightTest#constructorDescriptorReturningSomethingElseIsRefusedAsMalformed` |
 | 真实无参构造器（`cloth-config`）明确通过 | `EntrypointArgumentPreflightTest#realArtifactWithoutParametersIsExplicitlyAdmitted` |
