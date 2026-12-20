@@ -43,6 +43,10 @@ entry_jar_stage_resources() {
         cp -r "$built"/. "$stage"/
         printf 'ENTRY_JAR_RESOURCES resources_files=%s declared=%s source=build/resources/main\n' \
             "$built_files" "$declared_files"
+        # 仲裁三表（rules/、contracts/domain-ledgers.json）：读侧是类路径优先，
+        # 所以打包必须把它们放进产物根——少一份就是那一路判据在发行件里静默失效。
+        . "$repo/scripts/lib/ship-arbitration-data.sh"
+        ship_arbitration_data "$stage" "$repo" || return "$ENTRY_JAR_RESOURCES_UNBUILT"
         return 0
     fi
     if [ "$declared_files" -gt 0 ]; then

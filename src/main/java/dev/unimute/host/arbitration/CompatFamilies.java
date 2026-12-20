@@ -3,8 +3,8 @@ package dev.unimute.host.arbitration;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import dev.unimute.paths.ShippedData;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.TreeSet;
 
 /**
@@ -177,18 +178,26 @@ public final class CompatFamilies {
 
     private CompatFamilies() {}
 
-    /** 读规则表。文件不在 = 空表 + 一行问题（观测，不是缺陷）。 */
+    /**
+     * 读规则表。**先显式文件、再 {@code -Dunimute.repoRoot}、最后类路径**（{@link ShippedData}）：
+     * 这张表随入口 jar 发出，只认相对路径时发行件读不到，而读不到的后果是「撞车检测整路不生效」——
+     * 日志里一切正常，玩家装了两个真正互斥的模组，加载器一声不响。
+     *
+     * <p>三处都没有 = 空表 + 一行观测（不是缺陷：表缺席与表坏了是两件事，后者在下面抛）。
+     */
     public static Rules load(Path json) {
         List<String> problems = new ArrayList<>();
-        if (!Files.isRegularFile(json)) {
-            problems.add("rules-absent path=" + json + "：本次没有任何家族互斥判据，撞不了车不代表没有车");
+        Optional<ShippedData.Loaded> data = ShippedData.read(json);
+        if (data.isEmpty()) {
+            problems.add("rules-absent 找过 " + ShippedData.tried(json)
+                    + "：本次没有任何家族互斥判据，撞不了车不代表没有车");
             return Rules.empty(String.join("; ", problems));
         }
         JsonNode root;
         try {
-            root = JSON.readTree(Files.readString(json, StandardCharsets.UTF_8));
+            root = JSON.readTree(data.get().text());
         } catch (IOException broken) {
-            throw new IllegalStateException("规则表读不出来（" + json + "）：" + broken.getMessage(), broken);
+            throw new IllegalStateException("规则表读不出来（" + data.get().source() + "）：" + broken.getMessage(), broken);
         }
         List<Rule> rules = new ArrayList<>();
         for (JsonNode family : root.path("families")) {

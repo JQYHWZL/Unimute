@@ -3,13 +3,14 @@ package dev.unimute.host.arbitration;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import dev.unimute.paths.ShippedData;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.TreeSet;
 
 /**
@@ -78,16 +79,23 @@ public final class DomainLedger {
 
     private DomainLedger() {}
 
-    /** 读账本；文件不在时返回 {@link Ledger#absent}，不抛、不猜。 */
+    /**
+     * 读账本；三处（显式文件 → {@code -Dunimute.repoRoot} → 类路径，见 {@link ShippedData}）都没有时
+     * 返回 {@link Ledger#absent}，不抛、不猜。
+     *
+     * <p>为什么不能只认相对路径：这张账本随入口 jar 发出。只认相对路径时，发行件里「双权威」这一路
+     * 判据整条不生效——日志里写着「本次没有任何领域冲突」，而两个都声明了同一领域的模组被一起装了进去。
+     */
     public static Ledger load(Path json) {
-        if (!Files.isRegularFile(json)) {
-            return Ledger.absent(json.toString());
+        Optional<ShippedData.Loaded> data = ShippedData.read(json);
+        if (data.isEmpty()) {
+            return Ledger.absent(ShippedData.tried(json));
         }
         JsonNode root;
         try {
-            root = JSON.readTree(Files.readString(json, StandardCharsets.UTF_8));
+            root = JSON.readTree(data.get().text());
         } catch (IOException broken) {
-            throw new IllegalStateException("领域账本读不出来（" + json + "）：" + broken.getMessage(), broken);
+            throw new IllegalStateException("领域账本读不出来（" + data.get().source() + "）：" + broken.getMessage(), broken);
         }
         List<String> problems = new ArrayList<>();
         List<Domain> domains = new ArrayList<>();
