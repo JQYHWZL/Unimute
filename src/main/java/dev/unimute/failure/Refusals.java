@@ -182,6 +182,22 @@ public final class Refusals {
     public static final String MIXIN_SLOT_EXCLUSIVE_CONFLICT = "MIXIN_SLOT_EXCLUSIVE_CONFLICT";
 
     /**
+     * 两个及以上模组改<b>另一个模组的类</b>里的<b>同一个落点</b>（身份键是解析后的
+     * {@code (宿主类, 成员名, 描述符)}）：拒绝并停止，不替玩家挑一个。
+     *
+     * <p>为什么是拒绝而不是警告：同一个落点只可能有一种写法生效，两家写的又不同——任何一侧被静默丢掉，
+     * 玩家都会少功能而以为是加载器的问题。上游遇到同一落点的两条注入同样以「只能生效一条」收场，
+     * 所以这不是「本加载器没实现」，是<b>两件制品之间的事实冲突</b>（{@code MOD_CONFLICT}）。
+     *
+     * <p>见证是可重算的：落点（宿主 {@code #} 成员 + 描述符）+ 两个来源（Mixin 类与模组）+ 各自注解读法。
+     * 只放其中一件时该落点只有一个来源、按 R2 单独改写可以通过，所以最小冲突集成立。
+     *
+     * <p>作用域：只用于<b>落点宿主属于参评集里某个模组</b>的情形。宿主类（{@code net/minecraft/**} 与本加载器
+     * 自己的宿主类）上的同一落点不走这个码——那是渲染组的常态，仍按全序键与优先级处理。
+     */
+    public static final String CROSS_MOD_PATCH_COLLISION = "CROSS_MOD_PATCH_COLLISION";
+
+    /**
      * 两件制品的 access transformer 对**同一个成员**要求相反的 final：一条要 {@code +f}、一条要 {@code -f}。
      *
      * <p>为什么是冲突类、为什么必须硬失败：{@code final} 只有两个终态，两条规则的方向相反时**没有**任何一个
@@ -1030,6 +1046,7 @@ public final class Refusals {
             REGISTRY_NAMESPACE_RESERVED,
             MIXIN_SLICE_MALFORMED,
             MIXIN_SLOT_EXCLUSIVE_CONFLICT,
+            CROSS_MOD_PATCH_COLLISION,
             AT_SLICE_ID_UNKNOWN,
             DEPENDENCY_CYCLE,
             CROSS_PLATFORM_API_CONFLICT,
