@@ -143,14 +143,15 @@ public final class CompileView {
      * 所以这里缺失就带码拒，绝不静默产出「没加宽的加宽视图」。
      *
      * @param dir 显式目录（{@code --mappings-dir}）；{@code null} 时取系统属性 {@code unimute.mappingsDir}，
-     *            再退到 {@code ~/.capy/work/host-jar/maps/derived}
+     *            再退到 {@code ~/.unimute/maps/derived}（用户目录下我们自己的一格；
+     *            原先指向开发机的 {@code ~/.capy/work/host-jar/maps/derived}）
      */
     private static String mappingsFrom(Path dir) throws IOException {
         Path resolved = dir;
         if (resolved == null) {
             String configured = System.getProperty("unimute.mappingsDir");
             resolved = configured == null
-                    ? Path.of(System.getProperty("user.home"), ".capy", "work", "host-jar", "maps", "derived")
+                    ? Path.of(System.getProperty("user.home"), ".unimute", "maps", "derived")
                     : Path.of(configured);
         }
         if (!Files.isDirectory(resolved)) {
@@ -352,6 +353,9 @@ public final class CompileView {
         ClassTransforms.install();
         installInterfaceInjection();
         int awDeclarations = installAccessWideners(awFiles);
+        // 编译期需求=全量：我们的垫片要能编过，就必须看见上游补丁后的完整面（A 案）。
+        // 判据与运行期同一条（demandsEntry），只是需求源换成「全部」——同一份规则、两份需求。
+        dev.unimute.host.patch.UpstreamPatchLayer.install(dev.unimute.host.patch.UpstreamPatchDemand.Plan.all());
         AccessTransformers transformers = AccessTransformers.parse(List.of(), atAsset);
         // 同一份 AT 规则挂到补丁流水线上：编译视图与运行期读到的是**同一份计划**（AT 与 AW 合并后那一份），
         // 不再是「编译视图直接 apply、运行期走另一条链」。

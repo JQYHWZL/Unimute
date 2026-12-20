@@ -906,7 +906,8 @@ public final class CodeTableReconciliation {
      * <p>退出码：0 = 三处对上；1 = 有差异或违规（明细在输出里）；2 = 用法错。
      */
     public static void main(String[] args) throws IOException {
-        Path root = Path.of(".").toAbsolutePath().normalize();
+        Path root = dev.unimute.paths.RepositoryRoot
+                .require("contracts/clauses.json", "CODE_TABLE_ROOT_ABSENT", "码表与文档三处对账").root();
         int index = 0;
         while (index < args.length) {
             if ("--repo".equals(args[index]) && index + 1 < args.length) {

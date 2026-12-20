@@ -156,7 +156,8 @@ public final class CompatContract {
 
     /** CLI：{@code --check} / {@code --write} / {@code --fields}（供启动器 --version 读）。 */
     public static void main(String[] args) throws IOException {
-        Path repoRoot = Path.of("").toAbsolutePath();
+        Path repoRoot = dev.unimute.paths.RepositoryRoot
+                .require(FILE.toString(), "COMPAT_CONTRACT_ABSENT", "五项版本契约").root();
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         String mode = args.length == 0 ? "--check" : args[0];
         switch (mode) {

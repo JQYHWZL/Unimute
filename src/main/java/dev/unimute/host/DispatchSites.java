@@ -132,6 +132,22 @@ public final class DispatchSites {
                 "new AttachCapabilitiesEvent<>(type, provider)",
                 "MinecraftForge.EVENT_BUS.post(event)",
                 "gatherCapabilities"));
+        // 命令注册：`Commands#<init>` 的 RETURN 由 `builtin/CommandRegisterHook` 调到垫片，垫片收尾时投一次。
+        // 投递点写在 ForgeEventFactory（变量形态：先构造再 post），所以证据指向那一行原文。
+        rows.add(new Site(
+                "net/minecraftforge/event/RegisterCommandsEvent",
+                "src/main/java/net/minecraftforge/event/ForgeEventFactory.java",
+                "new RegisterCommandsEvent(dispatcher, environment, context)",
+                "MinecraftForge.EVENT_BUS.post(event)",
+                "onCommandRegister"));
+        // 注册表事件：落地之前按「注册表 × 模组」各投一次（`RegistryBridge#postRegisterEvents`）。
+        // 反射构造（构造器包内可见），所以证据是那段按名解析的原文，投递调用是逐模组那一次。
+        rows.add(new Site(
+                "net/minecraftforge/registries/RegisterEvent",
+                "src/main/java/dev/unimute/host/RegistryBridge.java",
+                "load(loader, \"net.minecraftforge.registries.RegisterEvent\")",
+                "EventDispatch.postModBus(modId, construct(ctor, eventType, key, forgeRegistry, registry))",
+                "armAfterEntrypoints"));
         // 配置生命周期事件：容器把事件交给总线（`dispatchConfigEvent`），由 ConfigTracker 读盘时发起。
         // IModBusEvent 按模组投递——这一条判据以前写反过（一律走游戏总线，MOD 总线的订阅者一条也收不到）。
         for (String simple : List.of("Loading", "Reloading", "Unloading")) {
