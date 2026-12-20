@@ -14,15 +14,15 @@
 为什么这三条要一起：前两条管「东西搬出去」，第三条管「引用跟着搬」，只做前两条的结果是
 一份指向虚空的产品 javadoc——那比留着一份过期材料更难查（材料至少还能读）。
 
-## 唯一的两处例外，都写在代码里、都带理由
+## 唯一的例外，写在代码里、带理由
 
-- `PENDING_CONTRACT`：`contracts/compat.json` 的 `tsvColumns` 条目按**路径 + 字节**算 sha256
-  （`CompatContract#digest`），而它的源是一份 Markdown；那份文档正文里还引着同族的表。整族搬走
-  必须连 `sha256` 一起重算，那是冻结线的活（`./gradlew freezeContract`），不归这个闸。它们出现在
-  输出里就是提醒「这一族还欠一次重算」，重算完删掉这一段。
 - `SKIP_*`：`contracts/**` 与 `records/**` 是**逐字节冻结的历史记录**（冻结链条目用前一条的哈希串起来），
   里面写着当年 `handoffs/` 下某个文件名，那是在记录历史，不是指向今天；改它就是改历史。
   `DecisionRecordValidator` 是同一条规则的校验器（它按前缀判断证据锚点），随记录一起不动。
+
+（2026-12-20 之前这里还有一段 `PENDING_CONTRACT`：契约哈希源整族要连 `sha256` 一起重算才能搬。
+冻结线把 `tsvColumns` 的 `sources` 改到 `libs/refmatrix/refmatrix-report.md` 之后，那 6 份已经搬完，
+这一段随之删除——闸现在没有任何白名单条目。）
 
 用法：
     python3 scripts/guards/check-handoff-materials.py             # 判当前树
@@ -41,16 +41,6 @@ import sys
 
 BANNED_DIRS = ("handoffs", "reports")
 
-# 契约哈希源的整族（见模块注释第一处例外）。重算之后这一段就该删掉。
-PENDING_CONTRACT = (
-    "handoffs/refmatrix-report.md",
-    "handoffs/refmatrix.tsv",
-    "handoffs/refmatrix-verdict.tsv",
-    "handoffs/refmatrix-meta.txt",
-    "handoffs/batch-Bprime.list",
-    "handoffs/batchload-B-dedup.txt",
-)
-
 # 闸自身与它的夹具要能写出「这个目录不该存在」；CI 里那一步的注释是闸的调用点。
 ALLOWED_REFERRERS = {
     "scripts/guards/check-handoff-materials.py",
@@ -58,13 +48,7 @@ ALLOWED_REFERRERS = {
     ".github/workflows/ci.yml",
 }
 
-# 契约哈希源那一族的说明书：里面写的三张表就是 PENDING_CONTRACT 里的表，
-# 它们与那份报告同批搬走（`tools/refmatrix/README.md` 的路径随同一次重算改）。
-PENDING_REFERRERS = {
-    "tools/refmatrix/README.md",
-}
-
-# 逐字节冻结的历史记录与它的校验器（见模块注释第二处例外）。
+# 逐字节冻结的历史记录与它的校验器（见模块注释）。
 SKIP_PREFIXES = ("contracts/", "records/")
 SKIP_FILES = {
     "src/main/java/dev/unimute/decision/DecisionRecordValidator.java",
@@ -127,7 +111,6 @@ def main() -> int:
 
     files = tracked_files(root)
     failed = 0
-    pending = 0
 
     def fail(kind: str, detail: str) -> None:
         nonlocal failed
@@ -140,10 +123,6 @@ def main() -> int:
     for path in files:
         if not path.startswith(tuple(d + "/" for d in BANNED_DIRS)):
             continue
-        if path in PENDING_CONTRACT:
-            print("HANDOFF_MATERIALS PENDING path=%s why=契约哈希源整族，随下一次 freezeContract 搬走并重算 sha256" % path)
-            pending += 1
-            continue
         fail("forbidden-dir", "path=%s detail=%s/ 不许有任何文件；材料放本地存档，表放 libs/，文档放 docs/" % (path, path.split("/")[0]))
 
     # 判据 2：目录还在（未跟踪的也算）
@@ -155,8 +134,7 @@ def main() -> int:
     # 判据 3：引用禁令
     scanned = 0
     for path in files:
-        if (path in ALLOWED_REFERRERS or path in PENDING_CONTRACT
-                or path in PENDING_REFERRERS or path in SKIP_FILES):
+        if path in ALLOWED_REFERRERS or path in SKIP_FILES:
             continue
         if path.startswith(SKIP_PREFIXES):
             continue
@@ -170,11 +148,10 @@ def main() -> int:
                                         "表搬 libs/、文档搬 docs/、一次性材料进存档后把指向也改掉" % (path, number, token))
 
     if failed:
-        print("HANDOFF_MATERIALS failed=%d pending=%d files=%d" % (failed, pending, len(files)))
+        print("HANDOFF_MATERIALS failed=%d files=%d" % (failed, len(files)))
         return 1
 
-    print("HANDOFF_MATERIALS ok pending=%d files=%d banned=handoffs/,reports/ refs=0"
-          % (pending, len(files)))
+    print("HANDOFF_MATERIALS ok files=%d banned=handoffs/,reports/ refs=0" % len(files))
     return 0
 
 
