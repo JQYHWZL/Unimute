@@ -333,8 +333,19 @@ SURFACE_LOADER=$(basename "$SURFACE" | sed -n 's/^forge-\([0-9][0-9.]*\)-surface
 [ -n "$SURFACE_LOADER" ] || fail "surface-caliber" "从 $(basename "$SURFACE") 里取不到 loader 版本号（文件名形态变了？）"
 
 BUNDLE_STAGE=$(mktemp -d 2>/dev/null) || fail "tables-stage" "建不出表打包暂存目录（mktemp -d 失败）"
+# 交给原生 `java` 的两段路径先换形态（`cygpath` 不在时原样，CI 的 Linux 上本来就是原生形态）。
+if command -v cygpath >/dev/null 2>&1; then
+  classes_native=$(cygpath -w "$CLASSES")
+  out_native=$(cygpath -w "$OUT")
+else
+  classes_native=$CLASSES
+  out_native=$OUT
+fi
 case "$(uname -s)" in
-  MINGW*|MSYS*|CYGWIN*) JAVA_CP="$CLASSES;$OUT/lib/*" ;;
+  # 同族第四处：分隔符换成了 `;`，但 `$CLASSES` 与 `$OUT` 仍是 MSYS 形态，原生 `java` 解析不了
+  # `/c/Users/...`（实测 ClassNotFoundException: dev.unimute.preflight.host.PreflightTableBundleMain，
+  # 而那个类就在 build/classes 里）。分隔符与路径形态必须一起换，只换一个等于没换。
+  MINGW*|MSYS*|CYGWIN*) JAVA_CP="$classes_native;$out_native/lib/*" ;;
   *) JAVA_CP="$CLASSES:$OUT/lib/*" ;;
 esac
 if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain \
