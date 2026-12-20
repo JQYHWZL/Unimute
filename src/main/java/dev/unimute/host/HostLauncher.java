@@ -173,10 +173,14 @@ public final class HostLauncher {
                         modsRoot,
                         Path.of("rules/compat-families.json"),
                         Path.of("rules/overlap-scope.json"),
-                        Path.of("preflight/injection-surface"),
+                        injectionSurfaceFor(gameDir),
                         Path.of("contracts/domain-ledgers.json"),
                         gameDir.resolve("config/unimute")
                                 .resolve(dev.unimute.host.arbitration.LaunchArbitration.CHOICES_FILE));
+        for (Path table : List.of(inputs.rules(), inputs.overlapScope(), inputs.domainLedger())) {
+            out.accept("arbitration table " + dev.unimute.paths.ShippedData.logicalOf(table)
+                    + " source=" + dev.unimute.paths.ShippedData.sourceOf(table));
+        }
         dev.unimute.host.arbitration.LaunchArbitration.Prepared prepared =
                 dev.unimute.host.arbitration.LaunchArbitration.prepare(
                         inputs, dev.unimute.host.arbitration.ArbitrationArtifact.fromIr(mods, byFileName),
@@ -193,6 +197,18 @@ public final class HostLauncher {
                     + " 证据=" + String.join(" | ", finding.evidence()) + " 怎么改=" + finding.remedy());
         }
         return List.copyOf(blocked);
+    }
+
+    /**
+     * 注入面目录的默认位置：**游戏目录里**，不是进程当前目录。
+     *
+     * <p>原先这里是 {@code Path.of("preflight/injection-surface")}——那是「工作目录就是仓库根」的假设，
+     * 发行件在玩家机器上永远没有这个目录，于是全局影响这一路判据从不生效，而日志只说「未提供开关」。
+     * 注入面是**本次启动算出来的产物**，它的自然位置就是游戏目录；写成当前目录的相对路径，
+     * 等于把「这次算的」和「上次别处留下的」混成同一个槽。
+     */
+    private static Path injectionSurfaceFor(Path gameDir) {
+        return gameDir.resolve("preflight/injection-surface");
     }
 
     /**

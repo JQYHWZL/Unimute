@@ -1,0 +1,14 @@
+{
+  "schema": "unimute-no-hardcoded-paths/1",
+  "note": "每条都要写清「为什么这一处不能改」。按文件豁免，不按行——按行会在下一次编辑后静默失效。",
+  "entries": [
+    {
+      "file": "src/main/java/dev/unimute/preflight/host/ProvenancePaths.java",
+      "reason": "这一类文件本身是「拦绝对路径进 provenance」的判据表：名单里的 :/ 、\\\\Users\\\\ 、/home/ 正是它要匹配的形态。改掉它等于关掉这道检查。"
+    },
+    {
+      "file": "src/main/java/dev/unimute/install/InstallerMain.java",
+      "reason": "user.dir 是它的语义本体：「把加载器装到当前目录」。安装目标由使用者用 --dir 指定，缺省取当前目录是有意为之，不是开发机路径，也不进发行件的数据查找链路。"
+    }
+  ]
+}

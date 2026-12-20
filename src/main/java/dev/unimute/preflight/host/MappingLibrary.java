@@ -680,8 +680,9 @@ public final class MappingLibrary implements MappingQueries {
      * 而产品侧同样分不清「这一版没有表」与「读的是另一个根」。
      */
     private static Path versionTablesRoot() {
-        String repoRoot = System.getProperty(MappingTables.REPO_ROOT_PROPERTY);
-        Path root = (repoRoot != null && !repoRoot.isBlank()) ? Path.of(repoRoot) : Path.of(".");
+        Path root = dev.unimute.paths.RepositoryRoot.find("contracts/clauses.json")
+                .map(dev.unimute.paths.RepositoryRoot.Found::root)
+                .orElseGet(() -> Path.of(".").toAbsolutePath());
         return root.resolve(VERSION_MANIFEST_DIR);
     }
 
