@@ -64,9 +64,17 @@ dependencies {
         exclude group: 'org.ow2.asm'
     }
 
-    // Mixin 只作为**库**用它的 transformer（注入引擎），不用它的 loader：唯一主导原则管的是加载器，
-    // 不是库。上游那份把边界踩了多年，我们自写只覆盖注解的一个子集且判据会漂移。
-    implementation('org.spongepowered:mixin:0.8.5') {
+    // Mixin 只做**编译期面**：产品的 mixin 注解与 CallbackInfo 家族由我们自己的垫片作答
+    // （`src/main/java/org/spongepowered/**`），上游这只 jar **不进运行期**。
+    //
+    // 为什么从 `implementation` 改成 `compileOnly`（2026-12-20，主导者裁定）：`Loader distribution`
+    // 的 FQN 闸门实测 `FQN_COLLISION ours=3228 libs=11 colliding-fqns=117 colliding-jars=1
+    // family=org/spongepowered/ jar=mixin-0.8.5.jar`——发行件里装着这只 jar，与我们 117 个垫片逐类撞名，
+    // 靠登记表判 `ours` 赢。那等于「署名是我们、跑的是别人的窄面」，与「上游 jar 不进运行期」直接冲突。
+    // 改成 compileOnly 之后：编译期用它（签名与上游一致），运行期由我们的垫片作答，发行件里不再有
+    // `org/spongepowered/asm/**` 的上游类。测试侧单独 `testImplementation` 保留它（见 test 依赖段），
+    // 因为有几条用例要做「上游真件在场」的对照，而测试 classpath 不进发行件。
+    compileOnly('org.spongepowered:mixin:0.8.5') {
         exclude group: 'org.ow2.asm'
     }
 
@@ -176,6 +184,12 @@ dependencies {
     // 同样 compileOnly：运行期由 version json 的 libraries 提供。
     compileOnly files('libs/slf4j-api-2.0.1.jar')
 
+
+    // 测试需要上游 mixin 真件做对照（`UpstreamMixinPresenceTest` 反射它的 transformer 类）；
+    // 只进测试 classpath，**不进发行件**——与 main 的 compileOnly 同一个边界。
+    testImplementation('org.spongepowered:mixin:0.8.5') {
+        exclude group: 'org.ow2.asm'
+    }
 
     testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
