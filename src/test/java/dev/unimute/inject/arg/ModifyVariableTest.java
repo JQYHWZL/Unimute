@@ -151,6 +151,10 @@ class ModifyVariableTest {
 
     @Test
     void capturedVariableOutsideItsTableScopeIsRefused() {
+        // 输入取 HEAD：槽 1 上的 v 从第 2 条指令起才有作用域，方法开头那一处这个槽还不是它。
+        // （此前这里用 `at=STORE` + index=1：store 写进槽 1、v 的作用域照 javac 的写法从 store 之后开始，
+        // 按上游 `AfterStoreLocal` 的语义那正是「这个 store 声明的变量」，本就不该拒——判据改成
+        // 「按注入点求」之后，那个输入不再是越界形态，改由这一条继续钉住越界这一档。）
         byte[] scopedHost = ArgFixture.host(HOST)
                 .staticMethod("tick", "(I)V", steps -> steps
                         .iload(0)
@@ -160,7 +164,7 @@ class ModifyVariableTest {
                         .istore(2)
                         .returnVoid())
                 .build();
-        ArgPlan plan = plan(mixin("(I)I", elements -> elements.at("STORE").index(1)));
+        ArgPlan plan = plan(mixin("(I)I", elements -> elements.at("HEAD").index(1)));
 
         List<ArgRefusal> refusals = resolveRefusals(plan, scopedHost);
 
