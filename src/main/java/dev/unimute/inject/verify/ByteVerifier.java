@@ -159,6 +159,11 @@ public final class ByteVerifier {
         ClassNode node = new ClassNode();
         try {
             new ClassReader(bytes).accept(node, 0);
+            if (node.name == null || node.name.isEmpty()) {
+                // 没有类名就不是一份类文件：登记进去会让类表出现空键，后面 Map.copyOf 直接 NPE，
+                // 而「本次改写产出的字节根本不是类」这件事必须以判据的形式报出来，不许变成内部崩溃。
+                return refuseUnreadable(new IllegalArgumentException("类文件里没有 this_class（类名为空）"));
+            }
             return new Read.Parsed(node);
         } catch (RuntimeException malformed) {
             return refuseUnreadable(malformed);
