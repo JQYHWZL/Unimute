@@ -27,7 +27,10 @@ iris / oculus 会把自己用到的 fabric-api 模块打进制品里（`META-INF
 | `DIFF_CODE` | 多份、指纹不同 | 真冲突：带两个来源，交给玩家选 |
 | `UNVERIFIED` | 解析不出（未知 opcode/属性、越界） | **不给数**；先修解析器 |
 
-## 三件真实制品的现状（`handoffs/nested-duplicate-classes.tsv`）
+## 三件真实制品的现状
+
+（逐类明细表 2026-12-20 移出源码树，存档在 `~/.capy/drive/project-unimute/handoffs-archive/handoffs/nested-duplicate-classes.tsv`，
+检索方式见 `handoffs/README.md`；下表就是它的结论。）
 
 `iris-1.7.6+mc1.20.1`、`oculus-mc1.20.1-1.8.0`、`fabric-api-0.92.2+1.20.1`，**3222 个类全部解析成功**（`UNVERIFIED 0`）：
 
