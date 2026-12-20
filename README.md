@@ -77,7 +77,7 @@ Unimute 是一款独立实现的 Minecraft 模组加载器。它不去启动 Fab
 
 | 阶段 | 无条件分母 | 口径 | 读数（日期） | 数据来源 |
 | --- | --- | --- | --- | --- |
-| 转换阶段（计划阶段：转换 + 预检，不装载；`gaps` 里含注入阶段与补丁阶段未完成项） | 45 | `gaps==0` 的件记 `PLAN_OK` | 45 件里 **43 件测到：干净 4 / 带缺口 39**；**2 件没测到**（`solmaid-1.1.1-1.20.1.jar`、`waystones-forge-1.20.1-14.1.21.jar`，判决 PASS 但注入面没评估）；加载器侧整件拒绝 0、整件拒绝 0。另有 7 件带「必需依赖不在本批」一行（0 权重，不改比率）。**这一发报表自己的轧账判据没过（清单 45 件 vs measured 43），所以它不是一份可引用的完整分布**（2026-12-21） | CI run `50675480654` / head `e238db745`，作业 `batch acceptance (plan face, not a required check)` 的原样行 `ACCEPTANCE_BATCH group=all fabric-api-staged=yes total=45 PLAN_OK=4 PLAN_PARTIAL=39 REFUSED_OURS=0 REFUSED_MOD=0 DID_NOT_RUN=0 NOT_MEASURED=2 plan_ok_rate=0.0889(仅计划阶段，不是装载通过率)`，随后 `REPORT_FAILED kind=reconcile`；取法见 [`docs/current-state-sources.md`](docs/current-state-sources.md) §三 |
+| 转换阶段（计划阶段：转换 + 预检，不装载；`gaps` 里含注入阶段与补丁阶段未完成项） | 45 | `gaps==0` 的件记 `PLAN_OK` | 45 件里 **43 件测到：干净 4 / 带缺口 39**；**2 件没测到**（`solmaid-1.1.1-1.20.1.jar`、`waystones-forge-1.20.1-14.1.21.jar`，判决 PASS 但注入面没评估）；加载器侧整件拒绝 0、整件拒绝 0。另有 7 件带「必需依赖不在本批」一行（0 权重，不改比率）。**这一发报表自己的轧账判据没过（清单 45 件 vs measured 43），所以它不是一份可引用的完整分布**（2026-12-21） | CI run `50679421664` / head `2851425e2`（同日更早一发 `50675480654` / `e238db745` 的数完全相同），作业 `batch acceptance (plan face, not a required check)` 的原样行 `ACCEPTANCE_BATCH group=all fabric-api-staged=yes total=45 PLAN_OK=4 PLAN_PARTIAL=39 REFUSED_OURS=0 REFUSED_MOD=0 DID_NOT_RUN=0 NOT_MEASURED=2 plan_ok_rate=0.0889(仅计划阶段，不是装载通过率)`，随后 `REPORT_FAILED kind=reconcile`；取法见 [`docs/current-state-sources.md`](docs/current-state-sources.md) §三 |
 | 装载阶段（真装配，不启动游戏） | 45 | `LoadReport.summary().gaps==0` 才算干净 | **进入运行期且零缺口 0 件 / 进入运行期但带未生效明细 27 件 / 装配阶段被拒 18 件**（0+27+18=45，这一栏 45 件全测到）（2026-12-21） | CI run `50669174444` / head `bb8b6813c`，作业 `load-side acceptance (assemble only, dispatch only, not a required check)` 的原样行 `装载面分码分布：total=45 \| LOAD_OK=0 PARTIAL_LOAD=27 REFUSED=18 DID_NOT_RUN=0 NOT_MEASURED=0`，同源凭据 `COMPARABILITY corpus=45 manifest_sha256=65a19912…`；口径与复算见 §三之二 |
 
 四句必须一起读：
@@ -365,17 +365,27 @@ git -c url."ssh://git@github.com/".insteadOf="https://github.com/" push
 
 **怎么读今天的 CI。** 只认 `main` 最近一次运行，不看历史。红的读法：`compileJava compileTestJava staticCheck` 失败即挡路；静态检查的豁免只有两类——带条款与理由的 `@ExplicitAbstain`，以及 [`src/main/java/dev/unimute/check/RuleScanner.java`](src/main/java/dev/unimute/check/RuleScanner.java) 对上游包名前缀垫片（`org/spongepowered/`、`net/fabricmc/`、`net/minecraftforge/`、`org/apache/logging/`、`cpw/mods/`）的 SC002–SC004 范围豁免，且这个豁免还要求该文件带一行 `upstream:` javadoc。其余 finding 一律算红。`test` 里依赖真实测试模组的用例逐条走 JUnit assumption，`UNIMUTE_REAL_MODS_STRICT=1` 下两套实现不同构（`convert/RealArtifactTest` 缺失即真失败，`host/RealArtifactTraceTest` 只记 skipped），所以 **skipped 不等于 passed**。
 
-**今天的实际状态：`main` 头上 `build` 作业红在冒烟那一步，不在编译、静态检查或测试。** 最近一次完成的 `ci` 运行（run `50675480654` / head `e238db745`，2026-12-21）里，`Compile and static check`、`Modifier parity`、`Test`（`BUILD SUCCESSFUL in 3m 34s`）、`Host index` 都是 success；红的是 `Smoke: the bundled loader judges a real artifact set and reaches the assembly point`，原样行：
+**今天的实际状态要分两层说：一发是「跑起来但红在冒烟」，另一发是「整发没起来」。**
+
+**最新一发**（run `50679421664` / head `2851425e2`，2026-12-21）：`Compile and static check`、`Modifier parity`、`Test`、`Host index` 都是 success；红的是同一个冒烟步骤，原样行：
 
 ```
-LOADER_DIST_FAILED kind=no-assembly-line run-exit=0
+assembly-line=static-member-patch skipped reason=no-demanded-members table-rows=16
+run-verdict=PASS balm-forge-1.20.1-7.3.44.jar mods=balm,kuma_api units=1
+LOADER_DIST_FAILED kind=skip-without-pass run-exit=1 verdict=PASS balm-forge-1.20.1-7.3.44.jar
 ```
 
-原因是**判据只认一种结局**：冒烟步骤只 grep `^static-member-patch installed` 这一行，而产品在「这一批没有任何制品引用补丁表里的成员」时打的是另一种合法结局——`static-member-patch skipped reason=no-demanded-members table-rows=…`（`src/main/java/dev/unimute/host/patch/HostPatches.java`）。装配点走到了、退出码 0、判决行也在，只是这条事实行不在判据的白名单里。**`skipped` 是一个合法结论，不是通过率，也不是失败**；这一处判据正在由另一条线改 `ci.yml`，本文件不改 CI。
+**上一发跑起来的那次**（run `50675480654` / head `e238db745`）红在同一个步骤的另一种拒绝上：`LOADER_DIST_FAILED kind=no-assembly-line run-exit=0`。
+
+两发红的成因不一样，但都出在**闸门只认一种结局**这一类上：产品在「本次加载集合里没有任何制品引用补丁表里的成员」时打的是 `static-member-patch skipped reason=no-demanded-members`（`src/main/java/dev/unimute/host/patch/HostPatches.java:158`）——装配点走到了、判决 PASS，但这条事实行早先不在判据的白名单里（`no-assembly-line`）；判据改宽到认 `skipped` 之后，同一件 `balm-forge` 又落在「判决 PASS 而退出码 1」这个组合上（`skip-without-pass`）。**`skipped` 是一个合法结论，不是通过率，也不是失败**；而「判决 PASS、退出码 1」这个组合本身是另一件事，今天两边还没有对齐——在那一行变成 `LOADER_DIST_SMOKE ok` 之前，冒烟这一步不产生任何可引用的读数。
+
+**中间还有一发整发没起来。** run `50678803920`（head `fb19c06d8`）一个作业都没有启动，GitHub 的结论原文是「This run likely failed because of a workflow file issue」：`.github/workflows/ci.yml:780` 里一个 `0x01` 控制字符（`sed` 的反向引用 `\1` 被写成了控制符）让整份工作流读不进去。已由 `2851425e2` 改回 `\1`，并加了一道本机可跑的 `WORKFLOW-YAML-INVALID` 闸门。
+
+**「整发没起来」和「跑起来红了」在报表上是两件事**——和判决行那条纪律同源：没起来的运行既不是通过、也不是失败，它连一条读数都没产生。看 `main` 的绿红之前，先确认那一发的作业清单不是空的。
 
 同一天的 `batch acceptance (plan face)` 作业红在**报表轧账**那一步（`REPORT_FAILED kind=reconcile`，见「拦截能力」一节），不是件本身跑不出来。
 
-所以本文里的读数都是按 sha 记录的：「45 个真实模组 · 转换阶段」取自 run `50675480654` / head `e238db745`（2026-12-21），「45 个真实模组 · 装载阶段」取自 run `50669174444` / head `bb8b6813c`（2026-12-21 04:12），「45 个意外场景」取自 `da843491c`（2026-12-19）。要看今天，去 Actions 读 `main` 最近一次运行，别读历史。
+所以本文里的读数都是按 sha 记录的：「45 个真实模组 · 转换阶段」取自 run `50679421664` / head `2851425e2`（2026-12-21），「45 个真实模组 · 装载阶段」取自 run `50669174444` / head `bb8b6813c`（2026-12-21 04:12），「45 个意外场景」取自 `da843491c`（2026-12-19）。要看今天，去 Actions 读 `main` 最近一次运行，别读历史。
 
 打包侧三条容易踩的：`./gradlew jar` 出的是薄 jar，直接启动会缺依赖；发行用的入口 jar 由 `bash scripts/entry-jar.sh` 打（`dist/unimute-boot-0.1.0.jar`），它在打包前自己调 `scripts/build-gate.sh` 检查本机是否有一次成功的构建，检查不过以退出码 5 拒绝。
 

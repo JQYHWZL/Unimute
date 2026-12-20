@@ -119,8 +119,9 @@ grep -rn "onResourceReload" src/main/java | wc -l   # 只有定义一处，产�
 
 ## 三、45 个真实模组的判决分布
 
-取自 CI，不是本机重算。README 现在引的是**最近一发**：运行 `50675480654`、提交 `e238db745`（2026-12-21），
-作业 `batch acceptance (plan face, not a required check)`（job `156374562734`）的原样输出行：
+取自 CI，不是本机重算。README 现在引的是**最近一发**：运行 `50679421664`、提交 `2851425e2`（2026-12-21），
+作业 `batch acceptance (plan face, not a required check)`（job `156384838211`）的原样输出行（同日更早一发
+`50675480654` / `e238db745`、job `156374562734` 的数与它完全相同）：
 
 ```
 ACCEPTANCE_BATCH group=all fabric-api-staged=yes total=45 PLAN_OK=4 PLAN_PARTIAL=39 REFUSED_OURS=0 REFUSED_MOD=0 DID_NOT_RUN=0 NOT_MEASURED=2 plan_ok_rate=0.0889(仅计划阶段，不是装载通过率)
@@ -137,7 +138,7 @@ REPORT_FAILED kind=reconcile detail=group-sum-mismatch-or-count-drift
 `solmaid-1.1.1-1.20.1.jar`、`waystones-forge-1.20.1-14.1.21.jar`。7 件「结构性依赖（0 权重）」的名单也是同一段日志：
 
 ```bash
-gh run view --job 156374562734 --log | grep -E 'NOT_MEASURED|结构性依赖|RECONCILE|REPORT_FAILED'
+gh run view --job 156384838211 -R JQYHWZL/Unimute --log | grep -E 'ACCEPTANCE_BATCH|NOT_MEASURED|结构性依赖|RECONCILE|REPORT_FAILED'
 ```
 
 **上一次轧账通过的一发**是运行 `50597380559`、提交 `19c9b230`（2026-12-20），作业结论 success，原样输出行：
@@ -237,16 +238,24 @@ grep -n "Compile and static check" .github/workflows/ci.yml   # build 作业的�
 gh run list --branch main --workflow ci --limit 5 --json headSha,conclusion
 ```
 
-今天的读数：最近一次完成的 `main` 运行是 `50675480654`（`e238db745`），`build` 作业红在**冒烟那一步**，不在编译、静态检查或测试。
-同一作业里 `Compile and static check`（step 9）、`Modifier parity`（step 10）、`Test`（step 19，`BUILD SUCCESSFUL in 3m 34s`）、
-`Host index`（step 28）都是 success，红的是 step 26 的 `LOADER_DIST_FAILED kind=no-assembly-line run-exit=0`。
+今天的读数：最近一次完成的 `main` 运行是 `50679421664`（`2851425e2`），`build` 作业红在**冒烟那一步**，不在编译、静态检查或测试
+（`Compile and static check`、`Modifier parity`、`Test`、`Host index` 全 success）。冒烟那一步的原样行（job `156381368645`）：
 
-原因与位置（两边都要给，这是判据与合法结局脱节，不是产品红）：
+```
+assembly-line=static-member-patch skipped reason=no-demanded-members table-rows=16
+run-verdict=PASS balm-forge-1.20.1-7.3.44.jar mods=balm,kuma_api units=1
+LOADER_DIST_FAILED kind=skip-without-pass run-exit=1 verdict=PASS balm-forge-1.20.1-7.3.44.jar
+```
 
-- 判据：`ci.yml` 那一级只认 `grep -m1 '^static-member-patch installed'` 这一行；
-- 产品在「本次加载集合里没有任何制品引用补丁表里的成员」时打的是另一行合法结局
-  `static-member-patch skipped reason=no-demanded-members table-rows=…`，
-  产出点 `src/main/java/dev/unimute/host/patch/HostPatches.java:158`。
+上一发（`50675480654` / `e238db745`）在同一步骤红在 `kind=no-assembly-line run-exit=0`。两发的判据都在
+`.github/workflows/ci.yml` 的 `Smoke:` 步里；产品那一边的产出点与合法结局见
+`src/main/java/dev/unimute/host/patch/HostPatches.java:158`（`skipped reason=…` 与 `installed … donors=present` 是两种不同结局）。
+
+**中间还有一发整发没起来**（这条要单独记，它不是红）：run `50678803920`（`fb19c06d8`）一个作业都没启动，
+GitHub 的结论是「This run likely failed because of a workflow file issue」——`.github/workflows/ci.yml:780` 里一个
+`0x01` 控制字符让整份工作流读不进去（`python -c "import yaml;yaml.safe_load(open(...))"` 在那一版上报
+`unacceptable character #x0001`）。已由 `2851425e2` 改回 `\1` 并加 `WORKFLOW-YAML-INVALID` 闸门。
+**判读规矩**：`main` 红之前先看那一发的作业清单是不是空的；空的就是「没跑起来」，既不是通过也不是失败。
 
 同一天的 `batch acceptance (plan face)` 作业红在报表轧账（见 §三）。取法：
 
