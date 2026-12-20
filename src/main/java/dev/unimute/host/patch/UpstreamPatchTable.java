@@ -164,7 +164,7 @@ public final class UpstreamPatchTable {
                     "宿主 jar 里 class_2370 没有 getKnownRegistries / markKnown / KNOWN 任何一项"
                             + "（javap -p 只有 field_* 与 method_*）",
                     "net.minecraft.core.MappedRegistry",
-                    "成员名与语义照抄上游，两处壳是我们补的：①上游 {@code KNOWN} 是"
+                    "成员名与语义照抄上游，两处壳是加载器补的：①上游 {@code KNOWN} 是"
                             + " {@code private static final Set} + 字段初始化式，移动过去的字段没有 {@code <clinit>}，"
                             + "所以这里改成「非 final + 由 {@code <clinit>} 建一次」；②上游在 {@code register()}"
                             + " 里调 {@code markKnown()}，这里在构造器返回前调——同一次注册之前就会登记，"
@@ -185,7 +185,7 @@ public final class UpstreamPatchTable {
                     "patches/minecraft/net/minecraft/world/item/crafting/Ingredient.java:12-56（失效计数一族）"
                             + " + :95 / :118（TagValue 的序列化与空 tag 提示）",
                     "体从 Forge 补丁客户端 jar 里整条搬（tools/upstream-patches/derive_behavior_donor.py → "
-                            + "BehaviorDonorRemap 投影到 intermediary），我们不改一位指令"));
+                            + "BehaviorDonorRemap 投影到 intermediary），一位指令都不改"));
 
     /** 全部 `BEHAVIOR` 补丁。 */
     public static List<Behavior> behaviors() {

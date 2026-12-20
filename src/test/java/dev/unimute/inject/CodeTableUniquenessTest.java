@@ -51,6 +51,10 @@ class CodeTableUniquenessTest {
             Map.entry("ENTRYPOINT_DESCRIPTOR_MALFORMED",
                     Set.of("EntrypointArgumentPreflight.java", "HostFailure.java")),
             Map.entry("FABRIC", Set.of("FabricConverter.java", "FabricDependencyMapper.java")),
+            // 与 FABRIC 同形：一个是事件总线名（EventDispatch.BUS_FORGE），一个是描述符的来源格式名
+            // （ForgeModsToml.SOURCE_LOADER）。两者共用同一个词是**词表**意义上的重合，不是码表分叉：
+            // 报表按码聚合时既不读总线名也不读来源格式名，改一处的名字也不会让另一处变成「未登记码」。
+            Map.entry("FORGE", Set.of("EventDispatch.java", "ForgeModsToml.java")),
             Map.entry("INJECT_PLAN_UNRESOLVED_AT_ARBITRATION",
                     Set.of("LedgerCodes.java", "UnresolvedDescriptorException.java")));
 

@@ -1504,9 +1504,11 @@ public final class RegistryBridge {
         }
         Class<?> eventType = load(loader, "net.minecraftforge.registries.RegisterEvent");
         Method keyOf = method(load(loader, VANILLA_REGISTRY), "method_30517");
-        Class<?> resourceKeyType = load(loader, "net.minecraft.class_5321");
-        Class<?> forgeRegistryType = load(loader, "net.minecraftforge.registries.IForgeRegistry");
-        Constructor<?> ctor = eventConstructor(eventType, resourceKeyType, forgeRegistryType, Object.class);
+        // 两个 MC 类型的形参都**不查**：事件构造器只收 Object。查一份 class_5321 / IForgeRegistry 等于把
+        // 「垫片那份类型」与「调用方那份类型」钉成同一个 Class 对象，而夹具加载器或宿主加载器里它们可以同名
+        // 不同源——那时 getDeclaredConstructor 按身份比较必然落空，一条本来能投出去的事件就被记成
+        // 「垫片形状变了」。事件对象自己也因此不把类空间钉死在垫片一侧（见 RegisterEvent 的构造器注释）。
+        Constructor<?> ctor = eventConstructor(eventType, Object.class, Object.class, Object.class);
         int posted = 0;
         for (String location : registryLocations) {
             Object registry = registries.get(location);

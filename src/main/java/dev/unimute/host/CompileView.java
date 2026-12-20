@@ -531,7 +531,7 @@ public final class CompileView {
             lost.removeAll(later);
             throw new IllegalStateException("COMPILE_VIEW_MEMBERS_LOST: " + entry
                     + " 补丁之后少了 " + lost.size() + " 个成员：" + lost
-                    + "。补丁只许增加成员与接口；少了一个说明我们把原版成员改没了");
+                    + "。补丁只许增加成员与接口；少了一个说明原版成员被改没了");
         }
     }
 
