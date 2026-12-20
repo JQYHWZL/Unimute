@@ -181,6 +181,8 @@ public final class LedgerCodes {
     public static final String TARGET_CLASS_NOT_IN_VERSION = "TARGET_CLASS_NOT_IN_VERSION";
     public static final String TARGET_CLASS_NOT_INDEXED = "TARGET_CLASS_NOT_INDEXED";
     public static final String TARGET_METHOD_ABSENT = "TARGET_METHOD_ABSENT";
+    /** 宿主成员存在但没有方法体（abstract/native：没有 Code 属性），没有可注入的指令。 */
+    public static final String TARGET_METHOD_WITHOUT_BODY = "TARGET_METHOD_WITHOUT_BODY";
 
     // ---- 实参族：inject/arg/ArgRefusalCode 原先只在枚举里、台账里没有一条 ----
     // 这些码的产出点在 ArgInjectionParser / ArgPointResolver（每条都抛一处），但产出的是 code.name() 这个
@@ -201,6 +203,12 @@ public final class LedgerCodes {
     public static final String VARIABLE_INDEX_WITHOUT_LVT = "VARIABLE_INDEX_WITHOUT_LVT";
     public static final String VARIABLE_INDEX_NOT_FOUND = "VARIABLE_INDEX_NOT_FOUND";
     public static final String VARIABLE_INDEX_TYPE_MISMATCH = "VARIABLE_INDEX_TYPE_MISMATCH";
+    /** {@code @ModifyVariable.index} 指到方法槽空间之外：这个槽号在那个方法里根本不存在。 */
+    public static final String VARIABLE_INDEX_OUT_OF_RANGE = "VARIABLE_INDEX_OUT_OF_RANGE";
+    /** 注入点处栈帧与局部变量表都有确定答案却不同：加载器内部两套校验结论不一致。 */
+    public static final String VARIABLE_FRAME_CONFLICTS_WITH_LVT = "VARIABLE_FRAME_CONFLICTS_WITH_LVT";
+    /** 分析器在目标方法或该指令上取不到帧：交叉校验做不了，不按局部变量表单边继续。 */
+    public static final String VARIABLE_FRAME_UNVERIFIABLE = "VARIABLE_FRAME_UNVERIFIABLE";
     public static final String VARIABLE_INDEX_THIS = "VARIABLE_INDEX_THIS";
     public static final String VARIABLE_NAME_WITHOUT_LVT = "VARIABLE_NAME_WITHOUT_LVT";
     public static final String VARIABLE_NAME_NOT_FOUND = "VARIABLE_NAME_NOT_FOUND";
@@ -486,6 +494,10 @@ public final class LedgerCodes {
         map.put(VARIABLE_IMPLICIT_WITHOUT_LVT, "没有判别器且目标方法没有局部变量表，无法证明捕获哪个变量（加载器侧缺口）");
         map.put(VARIABLE_IMPLICIT_NOT_FOUND, "没有判别器且目标方法里没有同类型变量");
         map.put(VARIABLE_OUT_OF_SCOPE, "选中的局部变量在某个注入点已经离开作用域");
+        map.put(VARIABLE_INDEX_OUT_OF_RANGE, "注解要的局部变量槽号超出方法声明的槽空间：槽号按 this 占一槽、long/double 占两槽算");
+        map.put(VARIABLE_FRAME_CONFLICTS_WITH_LVT, "加载器内部两套校验（局部变量表与栈帧）对同一槽位此刻的类型结论不一致，不按其中一边照做");
+        map.put(VARIABLE_FRAME_UNVERIFIABLE, "分析器在目标方法或该指令上取不到栈帧，槽位类型无法交叉校验（加载器侧缺口）");
+        map.put(TARGET_METHOD_WITHOUT_BODY, "宿主成员存在但没有方法体（abstract/native），没有可注入的指令");
         map.put(AT_CONSTANT_DISCRIMINATOR_CONFLICT, "@At(\"CONSTANT\") 的 args 同时写了多个判别式，上游 validateDiscriminator 是硬失败");
         map.put(AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED, "args 里的 expandZeroConditions 要求把隐式零比较当常量，本层只认显式常量指令（加载器侧缺口）");
         map.put(POINT_REQUIRE_UNMET, "注入点匹配数不足注解要求的 require");
