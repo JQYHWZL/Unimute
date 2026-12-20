@@ -139,6 +139,45 @@ public final class DispatchSites {
                 "\"net.minecraftforge.client.event.RegisterClientReloadListenersEvent\"",
                 "EventDispatch.postModBus(modId, constructor.newInstance(resourceManager))",
                 "postClientReloadListeners"));
+        // 游戏内事件：每一条都挂在一个 javap 核过的原版成员上，钩子文件见各行的 `builtin/`. 
+        // 输入：`KeyboardHandler#keyPress`（class_309#method_1466）的 HEAD，不取消（上游不可取消）。
+        rows.add(new Site(
+                "net/minecraftforge/client/event/InputEvent$Key",
+                "src/main/java/dev/unimute/host/builtin/InputKeyDispatch.java",
+                "new InputEvent.Key(",
+                "dev.unimute.host.EventDispatch.post(new InputEvent.Key(",
+                "key"));
+        // 实体进世界：`PersistentEntitySectionManager#addEntity`（class_5579#method_31820）的 HEAD，
+        // 取消即这次实体不进世界（上游同一位置同一后果）。
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/EntityJoinLevelEvent",
+                "src/main/java/dev/unimute/host/builtin/EntityJoinLevelDispatch.java",
+                "new EntityJoinLevelEvent(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "shouldSkipAdd"));
+        // 物品提示行：`ItemStack#getTooltipLines`（class_1799#method_7950）的 RETURN，
+        // 把事件里的表交回原版（取消语义不存在：上游不可取消）。
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/ItemTooltipEvent",
+                "src/main/java/dev/unimute/host/builtin/ItemTooltipDispatch.java",
+                "new ItemTooltipEvent(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "lines"));
+        // 生物受击：`LivingEntity#hurt`（class_1309#method_5643）的 HEAD，投递点仍在垫片的 ForgeHooks 里
+        // （`onPlayerAttack` 是无条件发事件的那一支，理由见 `LivingAttackHook`），所以证据行指向它。
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/living/LivingAttackEvent",
+                "src/main/java/net/minecraftforge/common/ForgeHooks.java",
+                "new LivingAttackEvent(entity, source, amount)",
+                "MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(entity, source, amount))",
+                "onPlayerAttack"));
+        // 按键登记：上游由 ClientModLoader 自己发（原版无锚点），这里紧跟客户端 setup 投一次。
+        rows.add(new Site(
+                "net/minecraftforge/client/event/RegisterKeyMappingsEvent",
+                "src/main/java/dev/unimute/host/RegistryBridge.java",
+                "final String eventSimpleName = \"RegisterKeyMappingsEvent\"",
+                "EventDispatch.postModBus(modId, event)",
+                "postKeyMappingsRegistration"));
         // 模组生命周期阶段：由宿主自己的阶段序列按模组各投一次（{@link RegistryBridge#postLifecycleStage}）。
         // 键从 RegistryBridge 的阶段表取：阶段→常量名只有一处定义，这里抄第二份就会在两处之间漂。
         for (String simple : RegistryBridge.lifecycleStageNames().keySet()) {

@@ -1421,6 +1421,11 @@ public final class HostRunner implements AutoCloseable {
                 if (specific.isEmpty()) {
                     specific = notPostedReason(eventType);
                 }
+                // 游戏内事件的锚点台账：把「没承载」换成「缺哪个锚点、为什么缺」——
+                // 没有这一句，玩家读到的理由与「我们懒得接」不可分辨。
+                if (specific.isEmpty()) {
+                    specific = GameEventAnchors.gapReason(eventType);
+                }
                 String reason = specific.orElse("订阅的 Forge 事件类型 " + eventType
                         + " 不在宿主的规范事件身份表里（只有 " + FORGE_EVENT_KINDS.keySet() + " 这六种）"
                         // 「已投递但没解析」与「真没人投递」是两件事，读日志的人必须当场分得清：
