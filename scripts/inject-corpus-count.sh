@@ -85,7 +85,7 @@ for jar in $ARTIFACTS; do
   loader="unknown"
   if unzip -l "$jar" 2>/dev/null | grep -q 'fabric.mod.json'; then
     loader="fabric"
-  elif unzip -l "$jar" 2>/dev/null | grep -qE 'META-INF/(neoforge|mods)\.mods\.toml'; then
+  elif unzip -l "$jar" 2>/dev/null | grep -qE 'META-INF/(neoforge\.)?mods\.toml'; then
     loader="forge"
   fi
   args=(--version-json "$VERSION_JSON" "$HOST" "$jar" --libraries "$LIBRARIES")
