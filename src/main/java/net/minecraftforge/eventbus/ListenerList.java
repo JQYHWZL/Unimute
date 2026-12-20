@@ -27,23 +27,40 @@ import net.minecraftforge.eventbus.api.IEventListener;
  * {@code unregister} 只摘掉一次，{@code unregisterAll} 摘掉该 id 下的全部。
  *
  * <p><b>没实现</b>：无（本类是纯数据，不碰事件派发）。
+ *
+ * <h2>形态（2026-12-21 按上游 access 列对齐）</h2>
+ *
+ * <p>上游这张表是**进程一份**的静态状态：基线里 {@code clearBusID(int)} 与
+ * {@code unregisterAll(int, IEventListener)} 的 access 都是 41（{@code PUBLIC|STATIC|SYNCHRONIZED}），
+ * 也就是 {@code ListenerList.clearBusID(id)} 这种静态调用。所以这里把 {@code lists} 与这两个方法改成静态，
+ * {@code getInstance}/{@code getListeners}/{@code register}/{@code unregister} 按上游保持实例方法。
+ *
+ * <p>多实例语义核查：静态化后所有 {@code ListenerList} 外壳共用同一张 {@code busId → 分桶表} 的映射。
+ * 这不是退化——上游的 bus id 是全局唯一分配的（每个事件类一个），映射本来就是进程唯一的一份；
+ * 而且状态仍按 bus id 分开，{@code HIGHEST → LOWEST} 的顺序与 {@code unregister} 的「只摘一次」都不变。
  */
 public class ListenerList {
 
-    private final Map<Integer, Map<EventPriority, ArrayList<IEventListener>>> lists = new LinkedHashMap<>();
+    /** 上游的监听器表：进程一份，按 {@code busId} 分桶（见类注释「形态」）。 */
+    private static final Map<Integer, Map<EventPriority, ArrayList<IEventListener>>> lists = new LinkedHashMap<>();
 
     public ListenerList() {
     }
 
+    /**
+     * 上游声明的拷贝构造器。表已经是进程一份的静态表（见类注释「形态」），所以这次拷贝是
+     * 「把每个 bus id 的分桶按当前位置再复制一份进同一张表」——幂等，不改变任何一格的顺序或内容。
+     */
     public ListenerList(ListenerList other) {
         if (other != null) {
             other.lists.forEach((busId, byPriority) -> byPriority.forEach((priority, listeners) ->
-                    this.lists.computeIfAbsent(busId, id -> new LinkedHashMap<>())
+                    lists.computeIfAbsent(busId, id -> new LinkedHashMap<>())
                             .put(priority, new ArrayList<>(listeners))));
         }
     }
 
-    public void clearBusID(int busId) {
+    /** 上游：清掉这个总线 id 的全部监听器（静态，见类注释「形态」）。 */
+    public static void clearBusID(int busId) {
         lists.remove(busId);
     }
 
@@ -88,7 +105,8 @@ public class ListenerList {
         }
     }
 
-    public void unregisterAll(int busId, IEventListener listener) {
+    /** 上游：静态，摘掉该总线 id 下这个监听器的全部注册。 */
+    public static void unregisterAll(int busId, IEventListener listener) {
         lists.getOrDefault(busId, new LinkedHashMap<>())
                 .values().forEach(listeners -> listeners.removeIf(entry -> entry == listener));
     }
@@ -106,7 +124,7 @@ public class ListenerList {
         }
 
         public void dispose() {
-            owner.clearBusID(busId);
+            ListenerList.clearBusID(busId);
         }
 
         protected void forceRebuild() {
@@ -123,7 +141,7 @@ public class ListenerList {
 
         public ArrayList<IEventListener> getListeners(EventPriority priority) {
             ArrayList<IEventListener> copy = new ArrayList<>();
-            Map<EventPriority, ArrayList<IEventListener>> byPriority = owner.lists.get(busId);
+            Map<EventPriority, ArrayList<IEventListener>> byPriority = ListenerList.lists.get(busId);
             if (byPriority != null && byPriority.get(priority) != null) {
                 copy.addAll(byPriority.get(priority));
             }
