@@ -1,40 +1,36 @@
+/*
+ * Provenance: SpongePowered/Mixin@155314e6e91465dad727e621a569906a410cd6f4 src/main/java/org/spongepowered/asm/logging/ILogger.java
+ *
+ * 本文件原样抄入后内部化。改动：**按上游补齐 8 条成员**——原垫片只有 11 条，缺 {@code catching(Level, Throwable)}、
+ * {@code fatal(...)} 两条、{@code log(Level, ...)} 两条、{@code throwing(T)}、{@code trace(...)} 两条。
+ * 这些不是没人用的边角：模组经 {@code MixinService.getService().getLogger("x")} 拿到这个接口后按上游调，
+ * 缺一条就是 {@code NoSuchMethodError}。19 条与上游 {@code javap -p} 逐条同描述符。
+ *
+ * Mixin is licensed under the MIT License (MIT). Copyright (c) SpongePowered, contributors.
+ * 完整许可原文见 org/spongepowered/asm/service/IMixinService.java 文件头。
+ */
 package org.spongepowered.asm.logging;
 
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.logging.ILogger}：Mixin 自己的日志门面。
+ * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.logging.ILogger}：注入引擎的日志面。
  *
  * <h2>语料证据</h2>
  *
- * <p>45 件语料里 {@code org/spongepowered/asm/logging/ILogger} 是**类型引用**（字段/参数描述符），
- * 没有成员调用。那一轮的逐条扫描记录不入仓；本节的成员表就是它的结论。
+ * <p>2 个制品经 {@code IMixinService#getLogger(String)} 拿到它并调 {@code info}/{@code warn} 一族；
+ * 另有模组实现自己的 {@code IMixinService} 时必须实现这 19 条。
  *
- * <h2>对齐情况（{@code javap} 原文，0.8.5，我们声明的那一段）</h2>
+ * <h2>约定</h2>
  *
- * <pre>
- * public interface org.spongepowered.asm.logging.ILogger {
- *   String getId();
- *   String getType();
- *   void catching(Throwable);
- *   void debug(String, Object...);
- *   void debug(String, Throwable);
- *   void error(String, Object...);
- *   void error(String, Throwable);
- *   void info(String, Object...);
- *   void info(String, Throwable);
- *   void warn(String, Object...);
- *   void warn(String, Throwable);
- * }
- * </pre>
- *
- * <p><b>实现了</b>：接口本身，形状与上游一致。<b>没实现</b>：{@code catching(Level, Throwable)}、
- * {@code trace}/{@code fatal} 与 {@code logIfEnabled} 一族——它们依赖 {@code logging.Level} 与调用点判定，
- * 语料零引用。接口没有默认体，缺席即 {@code NoSuchMethodError}。
+ * <p>{@code message} 里的 {@code {}} 占位符由实现自己格式化（上游 {@code LoggerAdapterDefault} 直接交给
+ * log4j）。{@code throwing(T)} 返回原异常并打一条 ERROR，是上游 {@code throw logger.throwing(ex);} 这句写法的另一半。
  */
 public interface ILogger {
 
     String getId();
 
     String getType();
+
+    void catching(Level level, Throwable throwable);
 
     void catching(Throwable throwable);
 
@@ -46,9 +42,23 @@ public interface ILogger {
 
     void error(String message, Throwable throwable);
 
+    void fatal(String message, Object... params);
+
+    void fatal(String message, Throwable throwable);
+
     void info(String message, Object... params);
 
     void info(String message, Throwable throwable);
+
+    void log(Level level, String message, Object... params);
+
+    void log(Level level, String message, Throwable throwable);
+
+    <T extends Throwable> T throwing(T throwable);
+
+    void trace(String message, Object... params);
+
+    void trace(String message, Throwable throwable);
 
     void warn(String message, Object... params);
 
