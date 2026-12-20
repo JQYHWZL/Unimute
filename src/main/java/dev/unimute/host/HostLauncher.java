@@ -960,8 +960,14 @@ public final class HostLauncher {
                         modJars.size(), planned.mods().size(), partialRefusals.size(),
                         dev.unimute.host.early.EarlyTransforms.size()));
         FabricModIndex.install(planned.mods(), jarsByFileName, LoadReportWriter.gameDirOf(gameArgs).orElse(null));
+        // 类型层级那一侧再过一道「取不取得到字节」的闸：索引里有条目 ≠ 运行期能定义。
+        // 少了这道闸，{@code @Coerce} 的收窄转换会把对缺席垫片的引用写进原版类（真机 IForgeFluidState）。
         InjectionWiring.Applied injection = InjectionWiring.apply(
-                planned.mods(), jarsByFileName, classTable, HostTypeAssignability.of(index), strict);
+                planned.mods(), jarsByFileName, classTable,
+                HostTypeAssignability.requiringSuppliable(
+                        HostTypeAssignability.of(index),
+                        internal -> HostClassLoader.hasShimBytes(internal) || classTable.containsKey(internal)),
+                strict);
         // mixin 配置插件的台账（每份配置一行 + 每条否决一行）：与注入面其余各节同源同时序，
         // 紧跟在注入自证之前印，读者不必翻两处才能把「谁把哪些类关了」对上。
         for (String pluginLine : dev.unimute.host.early.MixinPluginHost.evidenceLines()) {
