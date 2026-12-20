@@ -6,8 +6,7 @@ package org.spongepowered.asm.mixin.injection.selectors;
  *
  * <h2>语料引用</h2>
  *
- * <p>本接口及其嵌套 {@code Configure} 在 45 件语料里是**类型/枚举引用**；逐条证据见
- * {@code handoffs/UNIM-279/gap-ledger.tsv} 的 mixin 段。
+ * <p>本接口及其嵌套 {@code Configure} 在 45 件语料里是**类型/枚举引用**。那一轮的逐条扫描记录不入仓；本节的成员表就是它的结论。
  *
  * <h2>对齐情况（{@code javap} 原文，0.8.5，我们声明的那一段）</h2>
  *

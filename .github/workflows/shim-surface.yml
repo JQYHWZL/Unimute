@@ -1,6 +1,6 @@
 # 手动触发的 shim 面板生成作业（**不是必需检查**，也不进 PR 的 required checks）。
 #
-# 用途只有一个：校验仓库里手写的 `handoffs/shim-surface-gaps.tsv` 能不能被生成器复现。
+# 用途只有一个：校验仓库里手写的 `libs/shim-surface/shim-surface-gaps.tsv` 能不能被生成器复现。
 # 本机禁跑 Python（用户 2026-12-13 恢复令），所以「生成器跑一遍」只能在这里做；
 # 生成结果作为 artifact 上传（**不提交、不改仓库**），谁要 diff 就 `gh run download` 那一份。
 #
@@ -16,6 +16,11 @@ on:
 
 permissions:
   contents: read
+
+# 同一 ref 只留最新一发（2026-12-20，CI 提速）：生成器产物是给人 diff 的，连点两次只需最新那份。
+concurrency:
+  group: shim-surface-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   shim-surface:
@@ -131,11 +136,11 @@ jobs:
           set -uo pipefail
           mkdir -p build/shim-surface
           # 运行前先把仓库里那一份保存下来，后面 diff 才有对照（生成的会覆盖它，但我们不提交）。
-          if [ -f handoffs/shim-surface-gaps.tsv ]; then
-            cp handoffs/shim-surface-gaps.tsv build/shim-surface/shim-surface-gaps.committed.tsv
+          if [ -f libs/shim-surface/shim-surface-gaps.tsv ]; then
+            cp libs/shim-surface/shim-surface-gaps.tsv build/shim-surface/shim-surface-gaps.committed.tsv
           else
             : > build/shim-surface/shim-surface-gaps.committed.tsv
-            echo "NOTE committed handoffs/shim-surface-gaps.tsv 不存在——对照为空"
+            echo "NOTE committed libs/shim-surface/shim-surface-gaps.tsv 不存在——对照为空"
           fi
           python3 tools/shim-surface/shim-surface.py \
             --repo . \
@@ -146,7 +151,7 @@ jobs:
           rc=$?
           echo "generator_exit=$rc"
           # 生成物归拢到一个目录，便于整体上传（生成器按固定路径写，这里只做收集）。
-          for f in libs/shim-upstream-surface-*.tsv libs/shim-upstream-surface-*.properties handoffs/shim-surface-gaps.tsv; do
+          for f in libs/shim-upstream-surface-*.tsv libs/shim-upstream-surface-*.properties libs/shim-surface/shim-surface-gaps.tsv; do
             [ -f "$f" ] && cp "$f" build/shim-surface/ 2>/dev/null
           done
           ls -l build/shim-surface || true
@@ -158,7 +163,7 @@ jobs:
         if: always()
         run: |
           set -uo pipefail
-          table=handoffs/shim-surface-gaps.tsv
+          table=libs/shim-surface/shim-surface-gaps.tsv
           line=$(grep -a -m1 '^# refs: ' "$table" 2>/dev/null || true)
           echo "refs.line=$line"
           n=$(printf '%s' "$line" | sed -n 's/.*(\([0-9][0-9]*\) artifacts.*/\1/p')

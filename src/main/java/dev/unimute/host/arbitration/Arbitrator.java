@@ -666,11 +666,11 @@ public final class Arbitrator {
             case Attribution.SingleModArtifact single -> List.of(single.modId());
             // 身份表矛盾：责任方是**声明方那一件制品**，与单制品缺陷同一个参与者形态（不是两侧冲突）。
             case Attribution.IdentityContradiction contradiction -> List.of(contradiction.modId());
+            // 环境缺件：参与者是**声明方**那一件（缺的那一件不在集合里，没有参与者身份），
+            // 与单制品同一形态——它不是两侧冲突，所以不许走 ConflictWitness 那一支。
+            case Attribution.EnvironmentFact environment -> List.of(environment.modId());
             case Attribution.LoaderInternal internal ->
                 List.of(internal.loaderComponent());
-            // 环境缺件：责任方不是声明方（声明必需依赖是正常写法），而是**缺的那一件**。
-            // 参与者取 missingModId，仲裁结论才会指向「装上它」，而不是让玩家去动一件本来就是对的制品。
-            case Attribution.EnvironmentFact environment -> List.of(environment.missingModId());
         };
         List<ArbitrationFinding.Side> sides = new ArrayList<>();
         char id = 'a';

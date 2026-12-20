@@ -70,8 +70,28 @@ python tools/audit/hidden_audit.py --root . --out build/audit     --write-baseli
 | `unregistered-code` | 5 | 产品会抛的码不在任何码表里（按码聚合见报告第 8 节） | MED |
 | `abstain-without-reason` | 5 | `@ExplicitAbstain` 没有可读理由 | HIGH |
 | `abstain-density` | 5 | 同一文件 ≥3 处弃权（靠弃权通过而不是靠改代码） | MED |
+| `enum-by-name` | 1 | 枚举常量：声明文件外有 `Type.valueOf(...)` / `Type.values()` 按名解析 | LOW |
+| `string-consumed` | 1 | 成员/构造器：声明类型的全限定名（或内部名）以字符串字面量出现在 src/main 的按名装载表里，同一文件里还有成员名的字符串 | LOW |
+| `weak-ref-only` | 1 | 只有裸名出现（src/main 或 src/test 都可能），可能是同名局部变量 | LOW |
+| `exempt:<类别>` | — | 人工登记豁免命中的条目（`exemptions.json`），严重度降到 LOW，理由写进命中 | LOW |
 
 HIGH 桶是可对外引用的结论；LOW 桶是「值低但仍列出」，逐条写了不确定度。
+
+### 三条「消费方式看不见」的自动判据（2026-12-20 加）
+
+`[test-only]` / `[unconsumed]` 里最贵的一类假缺陷是「产品真的在用它，只是调用点在图里不存在」。
+以前只能人工排除，现在三条机械判据把最常见的三种形态认出来，**都降到 LOW 并写出证据位置**：
+
+- `enum-by-name`：`UpstreamLedger#parse` 读 json 的 `outcome` 再 `UpstreamOracle.Outcome.valueOf(...)`，
+  `Outcome.FAILS` 一个强引用都没有却被真的用着。判据是「声明文件外出现 `枚举简单名.valueOf(` / `.values()`」。
+- `string-consumed`：`ProgrammaticDonors` 用 `INVOKESTATIC` 生成对 `CapabilityMemberState#forEntity`
+  的调用（方法名以字符串给出）；`InjectionWiring` 的钩子表把 `dev.unimute.host.builtin.ExplosionStartHook`
+  写成字符串、由注入管线按名实例化。判据是「**全限定名/内部名**以字符串出现在 src/main 的其它文件」
+  （简单名不算——`Copy`、`Hook` 出现在文案里是常态），成员那一半还要求「成员名也以字符串出现在同一个文件」。
+- `weak-ref-only`：src/test 里只有裸名（`boolean withOrdering` 这种同名形参）——那不算「测试在用」，
+  与主代码侧的弱引用同一判据。
+
+三条都有正反样本（`selfcheck.py`），反方向专门钉住「同一族里没被提到的成员仍然要报」。
 
 ## 判据：什么算「用了」
 
@@ -95,6 +115,50 @@ HIGH 桶是可对外引用的结论；LOW 桶是「值低但仍列出」，逐�
 - 形态 2 另外排除：`@ExplicitAbstain` 的方法/类、上游兼容垫片（`net/fabricmc` 等）里的
   `UnsupportedOperationException`（AGENTS.md 允许）、循环末尾返回空集合（「没找到」的正常写法）、
   含否定词的拒绝消息里的「未实现/占位」（那是正确行为）。
+
+## 豁免登记（`exemptions.json`）与分诊账（`triage.json`）
+
+自动判据认不出来的消费方式（拼出来的方法名、注解处理器的运行期装载、上游自己才读的垫片成员），
+用一个**带理由**的登记表，而不是「整类忽略」：
+
+```json
+{ "key": "S1|write-only-field|<文件>|<成员>", "category": "shim-upstream-reader",
+  "consumer": "谁消费它", "reason": "为什么仓内没有调用点是对的（≥30 字）", "evidence": "<文件:行>" }
+```
+
+硬规则（由扫描器执行，写坏的一条 **fail-closed**——不生效，并列进报告「被拒的豁免」）：
+
+1. `category` 必须在同一文件的 `categories` 里，类别本身也要写理由；
+2. `key` 必须**精确**，含通配符的一律被拒（不允许整类/整族豁免）；
+3. `reason` ≥30 字且写清「为什么没有调用点是对的」，`consumer` 与 `evidence` 必填；
+4. 键对不上任何 HIGH → 记 `stale`，必须删掉或改键（过期豁免不许悄悄留着洗白下一条）。
+
+撤销豁免 = 删掉那条，命中立刻回到 HIGH 桶（基线比对取的是**打豁免之前**的清单）。
+
+`triage.json` 是 HIGH 桶的**去向账**：每条 `key` → `wired` / `exemption` / `needs-wiring` /
+`duplicate-delete` / `test-quality` / `undetermined`，带 `owner`、`action`、`place`（`文件:行`）。
+报告第 10 节按它出四个数，分母是**全部 HIGH（无条件）**：
+
+```
+HIGH 总数 (101) / 已分诊 (14，其中豁免 1) / 未定 (87) / 真缺陷 (13)
+```
+
+没登记的命中一律算「未定」，**不许当已处理**；登记过但已不在 HIGH 桶里的条目会单列
+（「改判或已修复」），这样「这一批 24 条后来去哪了」能一条条对上。
+
+## 进 CI（`ci.yml` 的 `audit` 作业）
+
+`bash tools/audit/run.sh` 与 `staticCheck`、`Uniform lint scan` 并列，但它**故意不是 required check**：
+账没清完之前设成必需检查会让每条 PR 都堵死。折中是——读数每次都有、且留得住：
+
+| 项 | 内容 |
+| --- | --- |
+| 作业 | `audit`（`ubuntu-latest`，stdlib Python，**不跑 gradle**，不 `needs: build`） |
+| 读数 | `hidden-audit.md`（报告）/ `hidden-audit.json`（机器可读）/ `hidden-audit-high.tsv`（命中清单，每行带去向） |
+| 可见性 | `ci_summary.py` 每次写进 `$GITHUB_STEP_SUMMARY`；新增 HIGH 打 `::warning::` |
+| 产物 | artifact `hidden-audit-<sha>`（14 天） |
+| 什么时候红 | **只有**退出码 1（反证失败）/ 3（有文件没解析）/ 4（命中指错行）——那是「读数不可信」，工具坏了或树解析不了 |
+| 什么时候不红 | 退出码 6（相对基线新增 HIGH）只警告不拦：等 `triage.json` 里只剩 `wired`/`exemption` 再改成必需检查 |
 
 ## 规则的界限（2026-11-29 主导者定）
 

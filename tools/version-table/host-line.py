@@ -16,7 +16,7 @@
 用法：
 
     python tools/version-table/host-line.py --artifacts ~/.capy/work/vt/artifacts \
-        --intermediary-dir ~/.capy/work/vt/intermediary --out handoffs/host-line-inputs.tsv
+        --intermediary-dir ~/.capy/work/vt/intermediary --out build/host-line-inputs.tsv
     python tools/version-table/host-line.py --versions 1.20.1,1.21.1 --download
 """
 
