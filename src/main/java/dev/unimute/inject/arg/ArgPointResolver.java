@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import org.objectweb.asm.Type;
 
 /**
@@ -27,10 +28,28 @@ import org.objectweb.asm.Type;
  *       与 Mixin 的 slice 语义一致；越界是 {@link ArgRefusalCode#POINT_ORDINAL_OUT_OF_RANGE}。</li>
  *   <li><b>实参序号不猜</b>：显式 index 核对形参个数与类型；{@code index=-1} 按处理器返回类型找唯一
  *       同类型形参，找不到或不唯一都拒绝。</li>
- *   <li><b>局部变量判别器按 Mixin 优先级</b>：{@code ordinal > index > name > 隐式}；没有
- *       LocalVariableTable 时只接受"槽位是方法形参"的 {@code index}，其余情形给出专用码，
- *       而不是挑一个默认槽位。</li>
+ *   <li><b>局部变量判别器按 Mixin 优先级</b>：{@code ordinal > index > name > 隐式}；判别在<b>注入点</b>
+ *       的局部变量视图上做，不在整张 LocalVariableTable 上做（见下）。</li>
  * </ol>
+ *
+ * <h2>槽位为什么必须按注入点求</h2>
+ *
+ * <p>LocalVariableTable 是<b>区间表</b>：同一个槽号在不同 pc 上可以是完全不同的变量，同一个变量也可能
+ * 只在方法中段存在。因此 {@code @ModifyVariable} 的槽位解析有三条不能省的判据：
+ *
+ * <ol>
+ *   <li><b>候选只在注入点的作用域内取</b>：不在作用域里的条目参不参与序号计数、也不参与名字匹配。
+ *       {@code @At("STORE")} 的证据点取<b>该 store 的下一条指令</b>（上游 {@code AfterStoreLocal} 把检查
+ *       推迟到 store 之后，因为变量的作用域正是从 store 之后开始），{@code @At("LOAD")} 取 load 指令本身。</li>
+ *   <li><b>类型按那个 pc 上的条目核对</b>：不是按"这个槽号出现过的第一条"。取错一条会把 {@code int}
+ *       当 {@code float} 读写，运行期表现是 {@code VerifyError}，首帧却指向模组处理器。</li>
+ *   <li><b>再用 ASM 帧交叉验证</b>：两套独立证据（LVT 与帧）都有确定答案却不同，说明手里这份宿主字节码
+ *       自相矛盾——拒绝并给出码，不挑一边照做。</li>
+ * </ol>
+ *
+ * <p>{@code this} 永不进入候选（槽位从 {@link MethodCode.Method#baseArgIndex()} 起），{@code long}/
+ * {@code double} 的第二格是 TOP、同样不作候选：这两个都是上游的候选边界，同时也是槽号算法的一部分
+ * （{@code this} 占一槽、按描述符宽度占槽）。
  */
 public final class ArgPointResolver {
 
@@ -68,12 +87,21 @@ public final class ArgPointResolver {
                             + "；选择器或宿主代数与目标不一致"));
         }
         MethodCode.Method method = found.get();
+        if (!method.hasBody()) {
+            return refused(plan, new ArgRefusal(
+                    ArgRefusalCode.TARGET_METHOD_WITHOUT_BODY,
+                    plan.targetClass(),
+                    plan.targetSelector(),
+                    "宿主方法 " + plan.targetSelector() + " 只有声明、没有方法体（abstract/native 方法没有 Code 属性，"
+                            + "既没有指令、也没有局部变量表与帧），没有可以注入的位置；这次没有改"));
+        }
 
         List<ArgRefusal> refusals = new ArrayList<>();
-        Optional<Variable> variable = Optional.empty();
         if (plan.kind() == ArgKind.MODIFY_VARIABLE) {
-            variable = resolveVariable(plan, method, refusals);
-            if (variable.isEmpty()) {
+            if (!variableHandlerShape(plan, refusals)) {
+                return refused(plan, refusals);
+            }
+            if (!declaredIndexIsInTheSlotSpace(plan, method, refusals)) {
                 return refused(plan, refusals);
             }
         }
@@ -83,7 +111,7 @@ public final class ArgPointResolver {
             return refused(plan, refusals);
         }
 
-        Optional<List<Integer>> matched = matchQuery(plan, method, range.get(), variable, refusals);
+        Optional<List<Integer>> matched = matchQuery(plan, method, range.get(), refusals);
         if (matched.isEmpty()) {
             return refused(plan, refusals);
         }
@@ -91,8 +119,7 @@ public final class ArgPointResolver {
         if (!countsAgree(plan, matched.get().size(), refusals)) {
             return refused(plan, refusals);
         }
-        List<ArgPoint> points =
-                buildPoints(plan, method, matched.get(), variable, refusals, range.get().selection());
+        List<ArgPoint> points = buildPoints(plan, method, matched.get(), refusals, range.get().selection());
         if (!refusals.isEmpty()) {
             return refused(plan, refusals);
         }
@@ -121,7 +148,6 @@ public final class ArgPointResolver {
      * <p>{@code allow} 的上限不在这里判：{@code ArgRefusalCode} 里没有「超出上限」这一档，而落地闸
      * （{@code InjectionEngine#countViolation}）本来就会按同一份 bounds 判到它——两处都挂码等于一个越界数两遍。
      */
-
     private boolean countsAgree(ArgPlan plan, int matches, List<ArgRefusal> sink) {
         int[] bounds = CountRequirement.bounds(
                 plan.require(), plan.expect(), java.util.OptionalInt.empty(), NO_CONFIG_BOUND);
@@ -220,13 +246,19 @@ public final class ArgPointResolver {
                 .append('）');
     }
 
+    /**
+     * 找出区间内匹配 {@code @At} 的指令序号。
+     *
+     * <p>{@code @ModifyVariable} 的 {@code STORE}/{@code LOAD} 注入点在这里<b>不</b>按槽位过滤：槽位要按
+     * 注入点的局部变量视图求（同一处槽号在不同 pc 上可能是不同变量），所以先按指令种类全部收上来，
+     * 再由 {@link #buildPoints} 逐点判别。两条指令（存/取）本来就是两种 kind 的唯一变量 ——
+     * 这个分辨以前靠「拿槽号去 filter」，现在靠「先收后判」，判据仍然只有一份。
+     */
     private Optional<List<Integer>> matchQuery(
             ArgPlan plan,
             MethodCode.Method method,
             Range range,
-            Optional<Variable> variable,
             List<ArgRefusal> sink) {
-        OptionalInt slot = variable.map(value -> OptionalInt.of(value.slot())).orElseGet(OptionalInt::empty);
         if (plan.kind() != ArgKind.MODIFY_VARIABLE && (plan.at().kind() == AtKind.STORE
                 || plan.at().kind() == AtKind.LOAD)) {
             sink.add(refuse(plan, ArgRefusalCode.AT_KIND_UNSUPPORTED,
@@ -234,7 +266,7 @@ public final class ArgPointResolver {
                             + " 是 @ModifyVariable 专用的上下文注入点，实参注解不能使用"));
             return Optional.empty();
         }
-        List<Integer> candidates = candidates(method, plan.at(), range.from(), range.to(), slot);
+        List<Integer> candidates = candidates(method, plan.at(), range.from(), range.to(), OptionalInt.empty());
         if (candidates.isEmpty()) {
             sink.add(refuse(plan, ArgRefusalCode.POINT_UNMATCHED,
                     "@" + plan.annotation() + " 的 at=" + plan.at().describe() + " 在 " + plan.slice().describe()
@@ -309,10 +341,10 @@ public final class ArgPointResolver {
             case CONSTANT -> at.constant()
                     .flatMap(probe -> instruction.constant().filter(probe::matches))
                     .isPresent();
-            case STORE -> instruction.isStore() && variableSlot.isPresent()
-                    && instruction.varIndex() == variableSlot.getAsInt();
-            case LOAD -> instruction.isLoad() && variableSlot.isPresent()
-                    && instruction.varIndex() == variableSlot.getAsInt();
+            case STORE -> instruction.isStore()
+                    && (variableSlot.isEmpty() || instruction.varIndex() == variableSlot.getAsInt());
+            case LOAD -> instruction.isLoad()
+                    && (variableSlot.isEmpty() || instruction.varIndex() == variableSlot.getAsInt());
             // ArgAt 不承载 opcode 元素（实参族的 @At 白名单没有它，写了会在解析层被拒），所以这里只按跳转匹配。
             case JUMP -> isJump(instruction.opcode());
             case INVOKE_ASSIGN -> instruction.isMethodCall()
@@ -359,20 +391,6 @@ public final class ArgPointResolver {
         return target.owner().map(value -> value.equals(owner)).orElse(true);
     }
 
-    private OptionalInt applyOrdinal(List<Integer> candidates, OptionalInt ordinal) {
-        if (ordinal.isEmpty()) {
-            if (candidates.isEmpty()) {
-                return OptionalInt.empty();
-            }
-            return OptionalInt.of(candidates.get(0));
-        }
-        int index = ordinal.getAsInt();
-        if (index >= candidates.size()) {
-            return OptionalInt.empty();
-        }
-        return OptionalInt.of(candidates.get(index));
-    }
-
     private Optional<List<Integer>> applySpecifier(
             List<Integer> candidates, ArgAt.Specifier specifier, boolean sliceEndpoint) {
         if (candidates.isEmpty()) {
@@ -391,15 +409,16 @@ public final class ArgPointResolver {
             ArgPlan plan,
             MethodCode.Method method,
             List<Integer> matched,
-            Optional<Variable> variable,
             List<ArgRefusal> sink,
             String selection) {
         List<ArgPoint> points = new ArrayList<>();
+        List<ArgRefusal> deferred = new ArrayList<>();
         for (int index : matched) {
             int shifted = shift(plan, index, method.instructions().size(), sink);
             if (shifted < 0) {
                 continue;
             }
+            MethodCode.Instruction matchedInstruction = method.instructions().get(index);
             MethodCode.Instruction instruction = method.instructions().get(shifted);
             if (plan.kind() == ArgKind.MODIFY_ARG) {
                 OptionalInt argumentIndex = argumentIndex(plan, instruction, sink);
@@ -428,20 +447,69 @@ public final class ArgPointResolver {
                         "args@" + instruction.describe(), OptionalInt.empty(), OptionalInt.empty(), selection));
                 continue;
             }
-            Variable selected = variable.orElseThrow();
-            if (selected.local().isPresent() && !selected.local().get().covers(shifted)) {
-                sink.add(refuse(plan, ArgRefusalCode.VARIABLE_OUT_OF_SCOPE,
-                        "@ModifyVariable 捕获的槽位 " + selected.slot() + "（" + selected.descriptor() + "）第 "
-                                + shifted + " 条指令处不在 LocalVariableTable 的作用域 ["
-                                + selected.local().get().startIndex() + ", " + selected.local().get().endIndex()
-                                + ") 内；该处槽位属于另一个变量"));
-                continue;
+            List<ArgRefusal> pointRefusals = new ArrayList<>();
+            Optional<Variable> captured = variableAt(plan, method, matchedInstruction, pointRefusals);
+            if (captured.isEmpty()) {
+                if (pointRefusals.isEmpty()) {
+                    continue;
+                }
+                if (isPointLocal(pointRefusals)) {
+                    // 「这一处数不到第 ordinal 个同类型变量」「这一处名字不命中」是**这一点**不匹配，
+                    // 不是整条声明失败：上游的判别器对每个注入点各求一次，某一点求不到就跳过它。
+                    // 只有当所有注入点都求不到时，才把第一条理由作为整条声明的结局报出去。
+                    deferred.addAll(pointRefusals);
+                    continue;
+                }
+                // 类型不符、帧与局部变量表冲突、取不到帧：这一处就是错的，立刻停。
+                sink.addAll(pointRefusals);
+                break;
+            }
+            Variable variable = captured.get();
+            if (plan.at().kind() == AtKind.STORE || plan.at().kind() == AtKind.LOAD) {
+                if (matchedInstruction.varIndex() != variable.slot()) {
+                    continue;
+                }
+                Optional<SlotFrames.Category> carried = matchedInstruction.variableCategory();
+                SlotFrames.Category declared = categoryOf(variable.descriptor());
+                if (carried.isPresent() && carried.get() != declared) {
+                    sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_TYPE_MISMATCH,
+                            "@ModifyVariable 的槽位 " + variable.slot() + " 在第 " + index + " 条指令处声明为 "
+                                    + variable.descriptor() + "（" + declared + "），而这条指令 "
+                                    + matchedInstruction.describe() + " 搬运的是 " + carried.get()
+                                    + "；改写前后的种类必须相同"));
+                    continue;
+                }
             }
             points.add(new ArgPoint(shifted, instruction.opcode(), instruction.describe(),
-                    OptionalInt.empty(), OptionalInt.of(selected.slot()), selection));
+                    OptionalInt.empty(), OptionalInt.of(variable.slot()), selection));
         }
         points.sort(Comparator.comparingInt(ArgPoint::instructionIndex));
+        if (points.isEmpty() && !deferred.isEmpty()) {
+            // 一处都没落到：把第一条理由带出去。它与「一条指令都没匹配到」（POINT_UNMATCHED）不同，
+            // 说的是「匹配到了指令，但那一处找不到这个变量」。
+            sink.add(deferred.get(0));
+        }
         return points;
+    }
+
+    /**
+     * 这一条拒绝说的是「本注入点数不到要捕获的变量」，而不是「宿主字节码与我们的数据自相矛盾」。
+     *
+     * <p>前者可以逐点发生（上游对每个注入点各求一次判别器），后者一旦出现就是整条声明不能落地。
+     */
+    private static boolean isPointLocal(List<ArgRefusal> refusals) {
+        Set<ArgRefusalCode> local = Set.of(
+                ArgRefusalCode.VARIABLE_ORDINAL_NOT_FOUND,
+                ArgRefusalCode.VARIABLE_NAME_NOT_FOUND,
+                ArgRefusalCode.VARIABLE_NAME_AMBIGUOUS,
+                ArgRefusalCode.VARIABLE_IMPLICIT_NOT_FOUND,
+                ArgRefusalCode.VARIABLE_IMPLICIT_AMBIGUOUS);
+        for (ArgRefusal refusal : refusals) {
+            if (!local.contains(refusal.code())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private int shift(ArgPlan plan, int index, int instructionCount, List<ArgRefusal> sink) {
@@ -545,7 +613,10 @@ public final class ArgPointResolver {
                 && plan.handler().returnType().equals(Type.VOID_TYPE);
     }
 
-    private Optional<Variable> resolveVariable(ArgPlan plan, MethodCode.Method method, List<ArgRefusal> sink) {
+    // ── 局部变量判别（按注入点） ────────────────────────────────────────────────
+
+    /** {@code @ModifyVariable} 的候选按这一个形状核对：{@code (T)T}，第一个形参就是捕获类型。 */
+    private boolean variableHandlerShape(ArgPlan plan, List<ArgRefusal> sink) {
         Type[] parameters = plan.handler().parameters();
         Type returnType = plan.handler().returnType();
         if (parameters.length == 0 || returnType.equals(Type.VOID_TYPE) || !parameters[0].equals(returnType)) {
@@ -553,24 +624,121 @@ public final class ArgPointResolver {
                     "@ModifyVariable 的处理器 " + plan.handler().member()
                             + " 形状必须是 (T)T：第一个参数是捕获类型、返回值与它相同（可追加目标方法形参）；实际参数表 "
                             + describeParameters(plan.handler()) + "，返回值 " + returnType.getDescriptor()));
-            return Optional.empty();
+            return false;
         }
-        String capture = parameters[0].getDescriptor();
-        List<MethodCode.Local> locals = method.locals();
-        if (plan.variableOrdinal().isPresent()) {
-            return byOrdinal(plan, method, capture, sink);
-        }
-        if (plan.variableIndex().isPresent()) {
-            return byIndex(plan, method, capture, sink);
-        }
-        if (!plan.variableNames().isEmpty()) {
-            return byName(plan, method, capture, sink);
-        }
-        return implicit(plan, method, capture, sink);
+        return true;
     }
 
-    private Optional<Variable> byOrdinal(ArgPlan plan, MethodCode.Method method, String capture,
+    /**
+     * 显式 {@code index} 的先决核对：槽号必须真的在方法声明的槽空间里，且不能是 {@code this}。
+     *
+     * <p>这一步不看注入点，所以放在定位之前：{@code index} 越界说明模组要的槽在这个方法里根本不存在，
+     * 与「哪一处注入」无关；把它拖到逐点循环里，会被同一份越界在每个候选指令上各报一次。
+     */
+    private boolean declaredIndexIsInTheSlotSpace(ArgPlan plan, MethodCode.Method method, List<ArgRefusal> sink) {
+        if (plan.variableIndex().isEmpty()) {
+            return true;
+        }
+        int slot = plan.variableIndex().getAsInt();
+        if (slot == 0 && !method.isStatic()) {
+            sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_THIS,
+                    "@ModifyVariable 的 index=0 在非静态方法上是 this，不是可捕获的局部变量；Mixin 也直接拒绝"));
+            return false;
+        }
+        if (slot < method.baseArgIndex() || slot >= method.maxLocals()) {
+            sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_OUT_OF_RANGE,
+                    "@ModifyVariable 的 index=" + slot + " 超出 " + plan.targetSelector() + " 的槽空间 ["
+                            + method.baseArgIndex() + ", " + method.maxLocals() + ")；方法里没有这个槽，"
+                            + "槽号按 this（占一槽）与形参宽度（long/double 占两槽）之后的位置算；这次没有改"));
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 在一条已匹配指令的注入点上求捕获的变量：选槽 → 核对该 pc 上的类型 → 与 ASM 帧交叉验证。
+     *
+     * <p>证据点按上游的口径取：{@code @At("STORE")} 是 store 的<b>下一条</b>指令（变量的作用域从 store
+     * 之后开始，{@code AfterStoreLocal} 的检查也推迟到那一条），其余注入点就是这条指令本身。
+     *
+     * <p>显式 {@code index} 且注入点是 {@code STORE}/{@code LOAD} 时，先按「这条指令存/取的是不是那个槽」
+     * 过滤：否则每一次与本题无关的存取都会拿那个槽在该处的类型去判一次，同一份声明会在不同指令上报出
+     * 互相矛盾的结论。
+     */
+    private Optional<Variable> variableAt(
+            ArgPlan plan,
+            MethodCode.Method method,
+            MethodCode.Instruction instruction,
             List<ArgRefusal> sink) {
+        boolean slotPoint = plan.at().kind() == AtKind.STORE || plan.at().kind() == AtKind.LOAD;
+        if (slotPoint && plan.variableIndex().isPresent()
+                && instruction.varIndex() != plan.variableIndex().getAsInt()) {
+            return Optional.empty();
+        }
+        int pc = evidencePc(method, instruction);
+        String capture = plan.handler().parameters()[0].getDescriptor();
+        return selectLocal(plan, method, pc, capture, sink)
+                .filter(variable -> !slotPoint || instruction.varIndex() == variable.slot())
+                .flatMap(variable -> crossCheck(plan, method, pc, variable, sink));
+    }
+
+    /**
+     * 判据落在哪一条指令上：store 之后（变量的作用域从那里开始），其余就在本指令。
+     *
+     * <p>不能一律用本指令：javac 写出的局部变量表条目从 store <b>之后</b>那条指令开始（实测
+     * {@code double x = d();} 的 {@code dstore 4} 在偏移 3，而 {@code x} 的条目 start_pc=5），
+     * 于是「store 那一条」上这个变量还没有作用域——按那里判会把每一处正常的按槽注入都判成越界。
+     */
+    private static int evidencePc(MethodCode.Method method, MethodCode.Instruction instruction) {
+        int pc = instruction.isStore() ? instruction.index() + 1 : instruction.index();
+        return Math.min(pc, Math.max(method.instructions().size() - 1, 0));
+    }
+
+    /** 判别器分派：{@code ordinal > index > name > 隐式}，与上游 {@code LocalVariableDiscriminator} 同序。 */
+    private Optional<Variable> selectLocal(
+            ArgPlan plan, MethodCode.Method method, int pc, String capture, List<ArgRefusal> sink) {
+        if (plan.variableOrdinal().isPresent()) {
+            return byOrdinal(plan, method, capture, pc, sink);
+        }
+        if (plan.variableIndex().isPresent()) {
+            return byIndex(plan, method, capture, pc, sink);
+        }
+        if (!plan.variableNames().isEmpty()) {
+            return byName(plan, method, capture, pc, sink);
+        }
+        return implicit(plan, method, capture, pc, sink);
+    }
+
+    /**
+     * 注入点处、类型与捕获类型一致、且落在候选边界内的局部变量，按槽号排序。
+     *
+     * <p>边界两条：{@code this} 不在候选里（从 {@code baseArgIndex} 起），{@code long}/{@code double} 的
+     * 第二格不在候选里（那一格没有自己的 LocalVariableTable 条目，本来就是 TOP）。
+     */
+    private static List<MethodCode.Local> candidatesAt(
+            MethodCode.Method method, int pc, String capture, boolean argsOnly) {
+        List<MethodCode.Local> found = new ArrayList<>();
+        for (MethodCode.Local local : method.locals()) {
+            if (local.slot() < method.baseArgIndex()) {
+                continue;
+            }
+            if (!local.descriptor().equals(capture)) {
+                continue;
+            }
+            if (!local.covers(pc)) {
+                continue;
+            }
+            if (argsOnly && local.slot() >= method.argumentSlots()) {
+                continue;
+            }
+            found.add(local);
+        }
+        found.sort(Comparator.comparingInt(MethodCode.Local::slot).thenComparingInt(MethodCode.Local::startIndex));
+        return List.copyOf(found);
+    }
+
+    private Optional<Variable> byOrdinal(
+            ArgPlan plan, MethodCode.Method method, String capture, int pc, List<ArgRefusal> sink) {
         int ordinal = plan.variableOrdinal().getAsInt();
         if (method.locals().isEmpty()) {
             sink.add(refuse(plan, ArgRefusalCode.VARIABLE_ORDINAL_WITHOUT_LVT,
@@ -579,64 +747,89 @@ public final class ArgPointResolver {
                             + "改用 index 且槽位是方法形参才能落地"));
             return Optional.empty();
         }
-        List<MethodCode.Local> candidates = method.locals().stream()
-                .filter(local -> local.descriptor().equals(capture))
-                .filter(local -> !plan.argsOnly() || local.slot() < method.argumentSlots())
-                .sorted(Comparator.comparingInt(MethodCode.Local::slot).thenComparingInt(MethodCode.Local::startIndex))
-                .toList();
+        List<MethodCode.Local> candidates = candidatesAt(method, pc, capture, plan.argsOnly());
         if (ordinal >= candidates.size()) {
             sink.add(refuse(plan, ArgRefusalCode.VARIABLE_ORDINAL_NOT_FOUND,
-                    "@ModifyVariable 的 ordinal=" + ordinal + " 超出同类型（" + capture + "）变量条数 "
-                            + candidates.size()));
+                    "@ModifyVariable 的 ordinal=" + ordinal + " 超出第 " + pc + " 条指令处同类型（" + capture
+                            + "）且在同作用域内的变量条数 " + candidates.size()
+                            + "；序号按槽号从小到大数，this 不参与计数"));
             return Optional.empty();
         }
         return Optional.of(variable(candidates.get(ordinal)));
     }
 
-    private Optional<Variable> byIndex(ArgPlan plan, MethodCode.Method method, String capture,
-            List<ArgRefusal> sink) {
+    private Optional<Variable> byIndex(
+            ArgPlan plan, MethodCode.Method method, String capture, int pc, List<ArgRefusal> sink) {
         int slot = plan.variableIndex().getAsInt();
-        if (slot == 0 && !method.isStatic()) {
-            sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_THIS,
-                    "@ModifyVariable 的 index=0 在非静态方法上是 this，不是可捕获的局部变量；Mixin 也直接拒绝"));
-            return Optional.empty();
-        }
-        if (!method.locals().isEmpty()) {
-            Optional<MethodCode.Local> entry = method.locals().stream()
-                    .filter(local -> local.slot() == slot)
-                    .findFirst();
-            if (entry.isEmpty()) {
-                sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_NOT_FOUND,
-                        "@ModifyVariable 的 index=" + slot + " 在 " + plan.targetSelector()
-                                + " 的 LocalVariableTable 里没有条目"));
+        if (method.locals().isEmpty()) {
+            // 没有局部变量表时只认「槽位是方法形参」：形参类型由描述符给出，是可证的；其余槽位类型无从核对。
+            Optional<String> argumentDescriptor = method.parameterDescriptorAt(slot);
+            if (argumentDescriptor.isEmpty()) {
+                sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_WITHOUT_LVT,
+                        "@ModifyVariable 的 index=" + slot + " 不是方法形参槽位，且 " + plan.targetSelector()
+                                + " 没有 LocalVariableTable，无法核对槽位类型；非形参变量在没有局部变量表时无法落地"));
                 return Optional.empty();
             }
-            if (!entry.get().descriptor().equals(capture)) {
+            if (!argumentDescriptor.get().equals(capture)) {
                 sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_TYPE_MISMATCH,
-                        "@ModifyVariable 的 index=" + slot + " 槽位类型是 " + entry.get().descriptor()
+                        "@ModifyVariable 的 index=" + slot + " 是形参槽位，类型 " + argumentDescriptor.get()
                                 + "，与处理器捕获类型 " + capture + " 不一致"));
                 return Optional.empty();
             }
-            return Optional.of(variable(entry.get()));
+            return Optional.of(new Variable(slot, capture, Optional.empty()));
         }
-        String argumentDescriptor = argumentDescriptorAt(method, slot);
-        if (argumentDescriptor == null) {
-            sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_WITHOUT_LVT,
-                    "@ModifyVariable 的 index=" + slot + " 不是方法形参槽位，且 " + plan.targetSelector()
-                            + " 没有 LocalVariableTable，无法核对槽位类型；非形参变量在没有局部变量表时无法落地"));
+        List<MethodCode.Local> covering = method.localsCovering(slot, pc);
+        if (covering.isEmpty()) {
+            OptionalInt wideStart = method.secondHalfOf(slot, pc);
+            if (wideStart.isPresent()) {
+                sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_TYPE_MISMATCH,
+                        "@ModifyVariable 的 index=" + slot + " 是槽 " + wideStart.getAsInt() + " 上两格变量（"
+                                + describeSlot(method, wideStart.getAsInt(), pc) + "）的第二格；"
+                                + "long/double 占两槽，第二格是 TOP，不能单独读写"));
+                return Optional.empty();
+            }
+            if (method.mentionsSlot(slot)) {
+                sink.add(refuse(plan, ArgRefusalCode.VARIABLE_OUT_OF_SCOPE,
+                        "@ModifyVariable 捕获的槽位 " + slot + " 在第 " + pc
+                                + " 条指令处不在 LocalVariableTable 的作用域内；该处这个槽属于另一个变量，"
+                                + "或者那个变量还没被声明"));
+                return Optional.empty();
+            }
+            Optional<String> argumentDescriptor = method.parameterDescriptorAt(slot);
+            if (argumentDescriptor.isPresent() && argumentDescriptor.get().equals(capture)) {
+                return Optional.of(new Variable(slot, capture, Optional.empty()));
+            }
+            if (argumentDescriptor.isPresent()) {
+                sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_TYPE_MISMATCH,
+                        "@ModifyVariable 的 index=" + slot + " 是形参槽位，类型 " + argumentDescriptor.get()
+                                + "，与处理器捕获类型 " + capture + " 不一致"));
+                return Optional.empty();
+            }
+            sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_NOT_FOUND,
+                    "@ModifyVariable 的 index=" + slot + " 在 " + plan.targetSelector()
+                            + " 的 LocalVariableTable 里没有条目，也不是形参槽位"));
             return Optional.empty();
         }
-        if (!argumentDescriptor.equals(capture)) {
+        List<String> descriptors = covering.stream().map(MethodCode.Local::descriptor).distinct().toList();
+        if (descriptors.size() > 1) {
             sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_TYPE_MISMATCH,
-                    "@ModifyVariable 的 index=" + slot + " 是形参槽位，类型 " + argumentDescriptor
-                            + "，与处理器捕获类型 " + capture + " 不一致"));
+                    "@ModifyVariable 的 index=" + slot + " 在第 " + pc + " 条指令处同时命中 " + descriptors.size()
+                            + " 条类型不同的局部变量表条目（" + descriptors + "），"
+                            + "这份局部变量表自相矛盾，不替它挑一条"));
             return Optional.empty();
         }
-        return Optional.of(new Variable(slot, capture, Optional.empty()));
+        if (!descriptors.get(0).equals(capture)) {
+            sink.add(refuse(plan, ArgRefusalCode.VARIABLE_INDEX_TYPE_MISMATCH,
+                    "@ModifyVariable 的 index=" + slot + " 在第 " + pc + " 条指令处的变量类型是 " + descriptors.get(0)
+                            + "，与处理器捕获类型 " + capture + " 不一致；槽号按 this（占一槽）与形参宽度"
+                            + "（long/double 占两槽）之后的位置算"));
+            return Optional.empty();
+        }
+        return Optional.of(variable(covering.get(0)));
     }
 
-    private Optional<Variable> byName(ArgPlan plan, MethodCode.Method method, String capture,
-            List<ArgRefusal> sink) {
+    private Optional<Variable> byName(
+            ArgPlan plan, MethodCode.Method method, String capture, int pc, List<ArgRefusal> sink) {
         if (method.locals().isEmpty()) {
             sink.add(refuse(plan, ArgRefusalCode.VARIABLE_NAME_WITHOUT_LVT,
                     "@ModifyVariable 的 name=" + plan.variableNames()
@@ -644,68 +837,142 @@ public final class ArgPointResolver {
                             + " 没有局部变量表；调试名在映射/混淆后会丢失，不能按名字猜槽位"));
             return Optional.empty();
         }
-        List<MethodCode.Local> candidates = method.locals().stream()
-                .filter(local -> plan.variableNames().contains(local.name()))
-                .filter(local -> local.descriptor().equals(capture))
-                .filter(local -> !plan.argsOnly() || local.slot() < method.argumentSlots())
-                .toList();
+        List<MethodCode.Local> candidates = new ArrayList<>();
+        for (MethodCode.Local local : candidatesAt(method, pc, capture, plan.argsOnly())) {
+            if (plan.variableNames().contains(local.name())) {
+                candidates.add(local);
+            }
+        }
         if (candidates.isEmpty()) {
             sink.add(refuse(plan, ArgRefusalCode.VARIABLE_NAME_NOT_FOUND,
-                    "@ModifyVariable 的 name=" + plan.variableNames() + " 在 LocalVariableTable 里没有类型为 "
-                            + capture + " 的匹配变量"));
+                    "@ModifyVariable 的 name=" + plan.variableNames() + " 在第 " + pc
+                            + " 条指令处没有命中类型为 " + capture + " 的变量"));
             return Optional.empty();
         }
         List<Integer> slots = candidates.stream().map(MethodCode.Local::slot).distinct().toList();
         if (slots.size() > 1) {
             sink.add(refuse(plan, ArgRefusalCode.VARIABLE_NAME_AMBIGUOUS,
-                    "@ModifyVariable 的 name=" + plan.variableNames() + " 命中 " + slots.size()
+                    "@ModifyVariable 的 name=" + plan.variableNames() + " 在第 " + pc + " 条指令处命中 " + slots.size()
                             + " 个同类型变量（槽位 " + slots + "），无法确定捕获哪一个"));
             return Optional.empty();
         }
         return Optional.of(variable(candidates.get(0)));
     }
 
-    private Optional<Variable> implicit(ArgPlan plan, MethodCode.Method method, String capture,
-            List<ArgRefusal> sink) {
+    private Optional<Variable> implicit(
+            ArgPlan plan, MethodCode.Method method, String capture, int pc, List<ArgRefusal> sink) {
         if (method.locals().isEmpty()) {
             sink.add(refuse(plan, ArgRefusalCode.VARIABLE_IMPLICIT_WITHOUT_LVT,
                     "@ModifyVariable 没有 ordinal/index/name 判别器时，必须在 LocalVariableTable 里证明"
                             + "同类型变量唯一，但 " + plan.targetSelector() + " 没有局部变量表"));
             return Optional.empty();
         }
-        List<MethodCode.Local> candidates = method.locals().stream()
-                .filter(local -> local.descriptor().equals(capture))
-                .filter(local -> !plan.argsOnly() || local.slot() < method.argumentSlots())
-                .toList();
+        List<MethodCode.Local> candidates = candidatesAt(method, pc, capture, plan.argsOnly());
         List<Integer> slots = candidates.stream().map(MethodCode.Local::slot).distinct().toList();
         if (slots.isEmpty()) {
             sink.add(refuse(plan, ArgRefusalCode.VARIABLE_IMPLICIT_NOT_FOUND,
-                    "@ModifyVariable 没有判别器，且 LocalVariableTable 里没有类型为 " + capture + " 的变量"));
+                    "@ModifyVariable 没有判别器，且第 " + pc + " 条指令处没有类型为 " + capture + " 的变量"));
             return Optional.empty();
         }
         if (slots.size() > 1) {
             sink.add(refuse(plan, ArgRefusalCode.VARIABLE_IMPLICIT_AMBIGUOUS,
-                    "@ModifyVariable 没有判别器，但 LocalVariableTable 里有 " + slots.size()
-                            + " 个类型为 " + capture + " 的变量（槽位 " + slots + "）；Mixin 的隐式模式要求唯一"));
+                    "@ModifyVariable 没有判别器，但第 " + pc + " 条指令处有 " + slots.size() + " 个类型为 "
+                            + capture + " 且在作用域内的变量（槽位 " + slots + "）；Mixin 的隐式模式要求唯一"));
             return Optional.empty();
         }
         return Optional.of(variable(candidates.get(0)));
     }
 
-    private Variable variable(MethodCode.Local local) {
-        return new Variable(local.slot(), local.descriptor(), Optional.of(local));
+    /**
+     * 帧与 LocalVariableTable 的交叉验证：只认「两边都有确定答案且不同」。
+     *
+     * <p>两侧比的是<b>种类</b>（{@code int}/{@code float}/{@code long}/{@code double}/引用）与两格变量的
+     * 边界：种类不同、或两格值落在只有一格的位置（反之亦然），写出来的就是错宽度的指令。引用与引用之间
+     * 不比描述符：帧在合并点上只会给出被抹平的父类型，把它当「不一致」会把每一处正常的分支合流都判死。
+     *
+     * <p>{@link SlotFrames.Category#EMPTY}（分析器这一格没有确定答案）不参与判定——不知道不是冲突；
+     * 只有「我们根本没有帧可用」才是 {@link ArgRefusalCode#VARIABLE_FRAME_UNVERIFIABLE}，且那是拒绝，
+     * 不是静默按 LVT 继续。
+     */
+    private Optional<Variable> crossCheck(
+            ArgPlan plan, MethodCode.Method method, int pc, Variable variable, List<ArgRefusal> sink) {
+        SlotFrames frames;
+        try {
+            frames = method.frames();
+        } catch (SlotFrames.AnalysisFailed failed) {
+            return refuseFrameEvidenceMissing(plan, pc, variable, failed.getMessage(), sink);
+        }
+        Optional<SlotFrames.Sight> sight = frames.at(pc, variable.slot());
+        if (sight.isEmpty()) {
+            // 方法能分析、而这条指令没有帧：那是不可达的死代码，写进去的注入永远不执行——那种「成功」是假的。
+            sink.add(refuse(plan, ArgRefusalCode.VARIABLE_FRAME_UNVERIFIABLE,
+                    "加载器在第 " + pc + " 条指令处没有帧（该指令不可达，不在任何执行路径上），"
+                            + "没法核对槽位 " + variable.slot() + " 此刻的类型；写进死代码的注入不会执行，"
+                            + "这次没有改，模组作者不需要改动"));
+            return Optional.empty();
+        }
+        SlotFrames.Category declared = categoryOf(variable.descriptor());
+        SlotFrames.Category seen = sight.get().category();
+        if (seen != SlotFrames.Category.EMPTY && seen != declared) {
+            sink.add(refuse(plan, ArgRefusalCode.VARIABLE_FRAME_CONFLICTS_WITH_LVT,
+                    "加载器内部两套校验对槽位 " + variable.slot() + " 在第 " + pc + " 条指令处存着什么值的结论不一致："
+                            + "局部变量表说是 " + variable.descriptor() + "（" + declared + "），栈帧说是 "
+                            + sight.get().descriptor() + "（" + seen + "）。这次不按其中一边照做——"
+                            + "那会把类型不符的读写写进字节码；这次没有改，模组作者不需要改动"));
+            return Optional.empty();
+        }
+        if (declared == SlotFrames.Category.LONG || declared == SlotFrames.Category.DOUBLE) {
+            Optional<SlotFrames.Sight> second = frames.at(pc, variable.slot() + 1);
+            if (second.isPresent() && second.get().category() != SlotFrames.Category.EMPTY) {
+                sink.add(refuse(plan, ArgRefusalCode.VARIABLE_FRAME_CONFLICTS_WITH_LVT,
+                        "加载器内部两套校验对槽位 " + variable.slot() + " 的宽度结论不一致：局部变量表说它是两格的 "
+                                + variable.descriptor() + "，栈帧里第二格（槽 " + (variable.slot() + 1) + "）却装着 "
+                                + second.get().descriptor() + "（" + second.get().category() + "）"));
+                return Optional.empty();
+            }
+        }
+        return Optional.of(variable);
     }
 
-    /** 槽位是形参时返回它的描述符；落在 long/double 的第二格或越界时返回空。 */
-    private String argumentDescriptorAt(MethodCode.Method method, int slot) {
-        int current = method.isStatic() ? 0 : 1;
-        for (Type argument : method.argumentTypes()) {
-            if (current == slot) {
-                return argument.getDescriptor();
-            }
-            current += argument.getSize();
+    /**
+     * 目标方法过不了数据流分析：本层唯一的独立证据取不到。
+     *
+     * <p>按 CLS-004「证据不足时默认拒绝」——分析器算不平的方法体，JVM 的校验器同样过不了，
+     * 那种宿主类在 {@code defineClass} 时就会 {@code VerifyError}；如果在这里当成「没有帧就算了」，
+     * 我们就会把一条注定失败的注入记成已落地。
+     */
+    private Optional<Variable> refuseFrameEvidenceMissing(
+            ArgPlan plan, int pc, Variable variable, String problem, List<ArgRefusal> sink) {
+        sink.add(refuse(plan, ArgRefusalCode.VARIABLE_FRAME_UNVERIFIABLE,
+                "加载器无法在 " + plan.targetSelector() + " 的第 " + pc + " 条指令处取到栈帧证据，"
+                        + "因此没法与局部变量表交叉核对槽位 " + variable.slot() + " 的类型：" + problem
+                        + "；这次没有改，模组作者不需要改动"));
+        return Optional.empty();
+    }
+
+    /** 描述符 → 帧的种类。{@code void} 在处理器形状核对里已经被拒，走到这里记「没有确定答案」。 */
+    private static SlotFrames.Category categoryOf(String descriptor) {
+        return switch (Type.getType(descriptor).getSort()) {
+            case Type.BOOLEAN, Type.CHAR, Type.BYTE, Type.SHORT, Type.INT -> SlotFrames.Category.INT;
+            case Type.FLOAT -> SlotFrames.Category.FLOAT;
+            case Type.LONG -> SlotFrames.Category.LONG;
+            case Type.DOUBLE -> SlotFrames.Category.DOUBLE;
+            case Type.ARRAY, Type.OBJECT -> SlotFrames.Category.REFERENCE;
+            default -> SlotFrames.Category.EMPTY;
+        };
+    }
+
+    /** 某个槽在某个 pc 上的声明（给拒绝理由用）：拿不到条目时回报形参描述符或空串。 */
+    private static String describeSlot(MethodCode.Method method, int slot, int pc) {
+        List<MethodCode.Local> covering = method.localsCovering(slot, pc);
+        if (!covering.isEmpty()) {
+            return covering.get(0).descriptor() + " " + covering.get(0).name();
         }
-        return null;
+        return method.parameterDescriptorAt(slot).orElse("");
+    }
+
+    private Variable variable(MethodCode.Local local) {
+        return new Variable(local.slot(), local.descriptor(), Optional.of(local));
     }
 
     private String describeParameters(HandlerRef handler) {
@@ -758,4 +1025,5 @@ public final class ArgPointResolver {
 
     /** 捕获到的局部变量：槽位、描述符，以及可能的 LocalVariableTable 条目（用于作用域核对）。 */
     private record Variable(int slot, String descriptor, Optional<MethodCode.Local> local) {}
+
 }
