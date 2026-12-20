@@ -107,6 +107,8 @@ public final class AttributionTable {
         table.put(Refusals.MIXIN_SLOT_EXCLUSIVE_CONFLICT, Debt.MOD_CONFLICT);
         // 两件制品的 AT 对同一个成员要求相反的 final：冲突在两边之间，不是谁写错了。
         table.put(Refusals.ACCESS_TRANSFORMER_FINAL_CONFLICT, Debt.MOD_CONFLICT);
+        // 两个模组改另一个模组的同一个落点：撞车在来源之间，最小冲突集（各自单独存在时都通过）。
+        table.put(Refusals.CROSS_MOD_PATCH_COLLISION, Debt.MOD_CONFLICT);
         table.put(Refusals.PROVIDES_IMPERSONATES, Debt.MOD_CONFLICT);
         // 跨平台双开与关键依赖冲突：都是「两个东西撞车」，归冲突档；取证要求见各自 javadoc 的命中判据。
         table.put(Refusals.CROSS_PLATFORM_API_CONFLICT, Debt.MOD_CONFLICT);

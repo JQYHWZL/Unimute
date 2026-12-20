@@ -1873,12 +1873,14 @@ public final class LoaderMain {
             InjectionWiring.Applied.Refusal refused = injection.refusal().get();
             // 归因按码取，不一律 LOADER_DEFECT：注入落点冲突是两件模组撞车（MOD_CONFLICT），
             // 「问不了玩家」是环境不满足（LOADER_DEFECT 那一档里的环境类），两者对玩家说的话不同。
-            String kind = dev.unimute.failure.LedgerCodes.INJECT_LANDING_CONFLICT.equals(refused.code())
+            // 跨模组改写冲突（两个模组改另一个模组的同一处）与落点冲突同属「两件制品撞车」，
+            // 归因与条款都按冲突那一档取；其余注入期拒绝仍是加载器缺陷。
+            boolean modConflict = dev.unimute.failure.LedgerCodes.INJECT_LANDING_CONFLICT.equals(refused.code())
+                    || dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION.equals(refused.code());
+            String kind = modConflict
                     ? dev.unimute.failure.FailureKind.MOD_CONFLICT.name()
                     : dev.unimute.failure.FailureKind.LOADER_DEFECT.name();
-            String clause = dev.unimute.failure.LedgerCodes.INJECT_LANDING_CONFLICT.equals(refused.code())
-                    ? "CLS-001"
-                    : "CLS-005";
+            String clause = modConflict ? "CLS-001" : "CLS-005";
             out.println("REFUSED");
             out.println("refusal " + kind + "/" + refused.code()
                     + " clause=" + clause + " subject=injection detail="
