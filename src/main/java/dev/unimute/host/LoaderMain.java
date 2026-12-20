@@ -2167,7 +2167,7 @@ public final class LoaderMain {
                 : HostClassLoader.openRemapped(hostJar, hostClassProducts, names, libraries)) {
             // 放宽（AW + AT 的同一份计划）先落到宿主类视图上：类一旦定义字节就定死，这是最后的机会。
             out.println("host view prepared classes=" + hostLoader.prepareHostView()
-                    + "（装配期已把放宽与接口注入落到我们自己的宿主类视图上；运行期定义的也是这一份）");
+                    + "（装配期已把放宽与接口注入落到宿主自己的类视图上；运行期定义的也是这一份）");
             // 界面注入要用同一个加载器解析游戏类：登记在这里，注入处理器在游戏运行时会读它。
             HostLoaderHandle.set(hostLoader);
             // 别名按**这一份**视图作答（就是实际用于校验的那一份）：宿主类的几种写法在这里合成同一个 Class。

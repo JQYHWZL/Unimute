@@ -679,10 +679,21 @@ public final class MappingLibrary implements MappingQueries {
      * （`MappingLibraryTest#anUndeclaredVersionIsRefusedWithWhatTheManifestActuallyHas` 就是这么红的），
      * 而产品侧同样分不清「这一版没有表」与「读的是另一个根」。
      */
+    /**
+     * 版本分目录表的根：**与 {@link MappingTables} 同一个根**。
+     *
+     * <p>为什么必须同源：{@code -D}{@link MappingTables#REPO_ROOT_PROPERTY} 是「这次把仓库当成哪里」的唯一开关，
+     * {@code MappingTables} 认它、这里原先不认，于是同一份夹具里「主清单指向临时目录、版本目录指向真实仓库」——
+     * 一次查询两个来源，结果既不可复现也不算隔离（实测：未声明的版本仍会命中真实仓库里那张表，于是「没有档案
+     * 的表必须拒绝」这条判据在夹具里永远不触发）。
+     */
     private static Path versionTablesRoot() {
-        Path root = dev.unimute.paths.RepositoryRoot.find("contracts/clauses.json")
-                .map(dev.unimute.paths.RepositoryRoot.Found::root)
-                .orElseGet(() -> Path.of(".").toAbsolutePath());
+        String configured = System.getProperty(MappingTables.REPO_ROOT_PROPERTY);
+        Path root = configured != null && !configured.isBlank()
+                ? Path.of(configured)
+                : dev.unimute.paths.RepositoryRoot.find("contracts/clauses.json")
+                        .map(dev.unimute.paths.RepositoryRoot.Found::root)
+                        .orElseGet(() -> Path.of(".").toAbsolutePath());
         return root.resolve(VERSION_MANIFEST_DIR);
     }
 

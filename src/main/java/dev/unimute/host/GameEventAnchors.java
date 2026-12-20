@@ -56,7 +56,7 @@ public final class GameEventAnchors {
         public Anchor {
             if (event == null || !event.startsWith("net/minecraftforge/")) {
                 throw new IllegalArgumentException("锚点台账只收 Forge 自有事件：" + event
-                        + "（模组自有事件由发起方 post，不归我们挂锚点）");
+                        + "（模组自有事件由发起方 post，不由加载器挂锚点）");
             }
             if (kind == null || target == null || target.isBlank() || reason == null || reason.isBlank()) {
                 throw new IllegalArgumentException("锚点台账的每一行都必须写出处境、落点与理由：" + event);
