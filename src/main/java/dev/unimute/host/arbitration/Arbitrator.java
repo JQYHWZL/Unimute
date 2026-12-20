@@ -666,6 +666,9 @@ public final class Arbitrator {
             case Attribution.SingleModArtifact single -> List.of(single.modId());
             // 身份表矛盾：责任方是**声明方那一件制品**，与单制品缺陷同一个参与者形态（不是两侧冲突）。
             case Attribution.IdentityContradiction contradiction -> List.of(contradiction.modId());
+            // 环境缺件：参与者是**声明方**那一件（缺的那一件不在集合里，没有参与者身份），
+            // 与单制品同一形态——它不是两侧冲突，所以不许走 ConflictWitness 那一支。
+            case Attribution.EnvironmentFact environment -> List.of(environment.modId());
             case Attribution.LoaderInternal internal ->
                 List.of(internal.loaderComponent());
         };
