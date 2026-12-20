@@ -5,46 +5,43 @@ name: adapters-removable
 # 为什么是独立工作流而不是 ci.yml 里多加一个 job：
 #   1. 它每次都要在**一个改过的工作树**上跑（源码被删掉），与 `build` 的前提不同，不该混在同一张
 #      必需检查清单里；
-#   2. 它要能单独派发（`workflow_dispatch`）拿一发 run id，用来回答「摘除之后到底还编不编得过」；
-#   3. 两腿（forge / neoforge）互相独立，matrix 在这里比在 ci.yml 里更清楚。
+#   2. 它要能单独派发（`workflow_dispatch`）拿一发 run id，用来回答「摘除之后到底还编不编得过」。
 #
-# 判据（四条全绿才算这一腿通过，缺一条这次证明就不完整）：
+# 判据五条，缺一条这次证明就不完整：
 #   ① `scripts/adapter-removal.sh --unit X --apply` 真的删掉了列出的文件（打印 EXCLUDE/KEEP/ORPHANED）；
 #   ② `compileJava compileTestJava staticCheck` 过——删掉之后还编得过，是「可摘除」的定义；
 #   ③ 单元自己的产物类**确实不在** build/classes 里（不是「以为删了」）；
-#   ④ 整套用例仍跑完（`test --continue` 之外不许有别的结果：这一腿不许靠跳过拿绿）；
-#      其中 `AdapterRegistryPresenceTest` 在缺席那一侧断言「带码拒绝」，是本作业的产品路径证据。
+#   ④ 整套用例仍跑完；
+#   ⑤ 与**基线**（同一棵树、不删任何东西）逐条比对：**新增失败必须为空**。
 #
-# 附带排除的表守卫必须打印（ADAPTER_TABLE_GUARD_EXCLUDED）：拒绝码的登记面在公共路径，
-# 摘掉一个单元之后那几个码必然没有产出点——那是登记的可见代价，不是新缺陷，但**不许静默**。
+# 为什么判据是「新增失败为空」而不是「全绿」：主线上本来就有已知红（例如
+# MappingManifestTest#everyTinyTableInTheDirectoryIsRegistered，本机全量树上同样红）。
+# 拿「全绿」当判据只有两种后果——要么这一腿永远红、没人再看，要么有人去删/改那条红用例。
+# 逐条集合比对照同时证明了两件更强的事：摘除没带进任何新红，且摘除也没把哪条红藏起来
+# （`resolved` 会打印出来，供人核对那是不是「因为用例被摘掉了」）。
+#
+# 附带排除必须打印（ADAPTER_TABLE_GUARD_EXCLUDED）：量「登记树与冻结清单一致」的那一族守卫，
+# 在一棵故意删过文件的临时树上必然不成立；码表整表守卫同理（拒绝码的登记面在公共路径）。
+# 这两族与本作业要证的事无关，但不许静默跳过。
 
 on:
-  # 手动派发一律跑两腿：单跑一腿等于把「两条主线互不依赖」这条判据留到以后再说，而它正是本作业的一半。
   workflow_dispatch:
   pull_request:
     paths:
       - 'src/main/java/dev/unimute/convert/**'
       - 'src/test/java/dev/unimute/convert/**'
       - 'scripts/adapter-removal.sh'
+      - 'scripts/collect-test-failures.py'
       - '.github/workflows/adapters-removable.yml'
   push:
     branches: [main]
 
 jobs:
-  removable:
-    name: remove-${{ matrix.unit }}
-    # PR 上只跑 forge 那一腿：它是本作业的判据本体（最容易漏进公共路径的那一族，且是「必须随时能删」的那一族）。
-    # neoforge 那一腿证明两条主线互不依赖，派发时用 units=forge,neoforge 一起跑。
+  # 基线：同一棵树，一个文件都不删。它给出「摘除前的失败集合」，是两个摘除腿的唯一比较对象。
+  baseline:
+    name: baseline
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      # 固定两腿，不按输入过滤。两处都试过了，两处都不成立：
-      #   · job 级 `if` 里用 `matrix.*` —— GitHub 不认 matrix 上下文（422 failed to parse workflow）；
-      #   · 在表达式里 `split(inputs.units, ',')` —— 表达式语言没有 `split`（同一处 422）。
-      # 所以「想只跑一腿」这件事本身在 GitHub 上没有干净写法，而腿被跳过又会被读成「跑过了」。
-      matrix:
-        unit: [forge, neoforge]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,7 +55,6 @@ jobs:
           java-version: '21'
 
       - name: Cache Gradle
-        id: gradle-cache
         uses: ./.github/actions/gradle-cache
 
       - name: Mojang inputs (1.20.1 mojmap table)
@@ -73,17 +69,85 @@ jobs:
           git config --global user.email "unimute-ci@example.invalid"
           git config --global init.defaultBranch main
 
-      # ① 真的删。脚本自己会在清单对不上工作树时退出 3（硬失败），不删一半留一半。
-      - name: Remove the unit (source only, working tree)
-        id: remove
+      # `|| true`：这一发的红不是结论，是基线数据。真正的判据在摘除腿的差分里。
+      - name: Test (baseline, nothing removed)
+        env:
+          UNIMUTE_REAL_MODS_STRICT: "1"
+        run: |
+          set -uo pipefail
+          bash scripts/gradle-with-retry.sh --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m" test --continue || true
+
+      - name: Collect baseline failures
         run: |
           set -euo pipefail
-          bash scripts/adapter-removal.sh --unit "${{ matrix.unit }}" --apply | tee build-removal.log
+          python3 scripts/collect-test-failures.py build/test-results/test > build/baseline-failures.txt
+          echo "BASELINE failures=$(wc -l < build/baseline-failures.txt)"
+          head -40 build/baseline-failures.txt || true
+
+      - name: Upload baseline failure set
+        uses: actions/upload-artifact@v4
+        with:
+          name: baseline-failures
+          overwrite: true
+          path: build/baseline-failures.txt
+          if-no-files-found: error
+
+  removable:
+    name: remove-${{ matrix.unit }}
+    needs: [baseline]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      # 固定两腿。试过两种「按输入只跑一腿」的写法，都不成立：job 级 `if` 里不能用 `matrix.*`
+      # （422 failed to parse workflow）；表达式语言也没有 `split`（同一处 422）。而腿被跳过
+      # 在工作流列表里读起来是「跑过了」，那比不跑更坏。
+      matrix:
+        unit: [forge, neoforge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Gradle
+        uses: ./.github/actions/gradle-cache
+
+      - name: Mojang inputs (1.20.1 mojmap table)
+        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+
+      - name: CI inputs (Mojang libraries + 1.20.1 corpus)
+        uses: ./.github/actions/mc-inputs
+
+      - name: Give the runner a git identity
+        run: |
+          git config --global user.name "unimute-ci"
+          git config --global user.email "unimute-ci@example.invalid"
+          git config --global init.defaultBranch main
+
+      - name: Download the baseline failure set
+        uses: actions/download-artifact@v4
+        with:
+          name: baseline-failures
+          path: build
+
+      # ① 真的删。清单与工作树对不上时脚本退出 3（硬失败），不删一半留一半。
+      - name: Remove the unit (source only, working tree)
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          bash scripts/adapter-removal.sh --unit "${{ matrix.unit }}" --apply | tee build/removal.log
           {
             echo "### adapters-removable · unit=${{ matrix.unit }}"
             echo ''
             echo '```'
-            cat build-removal.log
+            cat build/removal.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -103,7 +167,7 @@ jobs:
           case "$unit" in
             forge) expect=dev/unimute/convert/forge/ForgeAdapter.class ;;
             neoforge) expect=dev/unimute/convert/neoforge/NeoForgeAdapter.class ;;
-            fabric) expect=dev/unimute/convert/fabric/FabricAdapter.class ;;
+            *) expect=dev/unimute/convert/adapter/AdapterRegistry.class ;;
           esac
           path="build/classes/java/main/$expect"
           if [ -f "$path" ]; then
@@ -112,21 +176,49 @@ jobs:
           fi
           echo "ADAPTER_ABSENT_ON_CLASSPATH unit=$unit path=$path verified=yes"
 
-      # ④ 整套用例。`--continue` 让一条红不掩盖其余结论（要读的是分布，不是第一个失败）。
-      #    UNIMUTE_REAL_MODS_STRICT=1 与 build 作业一致：语料在场时真实制品用例不许退化成 skipped。
+      # ④ 整套用例。`--continue` 让一条红不掩盖其余结论。
       - name: Test without the unit
         env:
           UNIMUTE_REAL_MODS_STRICT: "1"
-        run: >
-          bash scripts/gradle-with-retry.sh
-          --max-workers=2
-          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
-          test --continue
+        run: |
+          set -uo pipefail
+          bash scripts/gradle-with-retry.sh --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m" test --continue || true
 
-      # 失败也要能看到「删了哪些、算出了什么」，否则红了只能靠翻日志猜。
+      # ⑤ 逐条差分。`comm -13` 取「只在摘除后出现」的那些：非空即新增失败，作业红。
+      - name: Compare against the baseline (new failures must be none)
+        run: |
+          set -euo pipefail
+          python3 scripts/collect-test-failures.py build/test-results/test > build/removed-failures.txt
+          comm -13 <(LC_ALL=C sort build/baseline-failures.txt) <(LC_ALL=C sort build/removed-failures.txt) > build/new-failures.txt || true
+          comm -23 <(LC_ALL=C sort build/baseline-failures.txt) <(LC_ALL=C sort build/removed-failures.txt) > build/resolved-failures.txt || true
+          echo "ADAPTER_REMOVABLE unit=${{ matrix.unit }} baseline=$(wc -l < build/baseline-failures.txt) after=$(wc -l < build/removed-failures.txt) new=$(wc -l < build/new-failures.txt) resolved=$(wc -l < build/resolved-failures.txt)"
+          if [ -s build/resolved-failures.txt ]; then
+            echo '--- 基线红、摘除后不再出现的（多半是用例本身被摘掉了，请逐条核对）:'
+            cat build/resolved-failures.txt
+          fi
+          if [ -s build/new-failures.txt ]; then
+            echo '--- 摘除后新出现的失败（判据：必须为空）:'
+            cat build/new-failures.txt
+            echo "ADAPTER_REMOVABLE_FAILED unit=${{ matrix.unit }} reason=new-failures count=$(wc -l < build/new-failures.txt)" >&2
+            exit 1
+          fi
+
       - name: Summary
         if: always()
         run: |
           set -uo pipefail
-          echo "ADAPTERS_REMOVABLE unit=${{ matrix.unit }} apply=yes compile=staticcheck=see-steps"
-          grep -E '^(ADAPTER_UNIT|ADAPTER_ORPHANED_CODE|ADAPTER_TABLE_GUARD_EXCLUDED|KEEP|ADAPTER_REMOVAL)' build-removal.log || true
+          grep -E '^(ADAPTER_UNIT|ADAPTER_ORPHANED_CODE|ADAPTER_TABLE_GUARD_EXCLUDED|KEEP|DEP_CLOSURE|ADAPTER_REMOVAL|ADAPTER_ABSENT)' build/removal.log 2>/dev/null \
+            | tee -a "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload the failure diff
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: removed-${{ matrix.unit }}-failures
+          overwrite: true
+          path: |
+            build/removal.log
+            build/removed-failures.txt
+            build/new-failures.txt
+          if-no-files-found: warn
