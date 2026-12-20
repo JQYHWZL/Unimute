@@ -10,7 +10,7 @@
 | --- | --- |
 | 版本 json | `D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json`，`mainClass=cpw.mods.bootstraplauncher.BootstrapLauncher` |
 | 版本 jar | 同目录 `1.20.1-47.4.28.jar`（23,028,853 字节） |
-| 库 | json 里 168 条；按 os 规则放行且有制品的 93 条进 classpath，其中 21 条是 LWJGL natives 变体；2 条 `BINPATCH-*@lzma` 是 installer 专用（无 `downloads.artifact`） |
+| 库 | json 里 168 条；按 os 规则放行且有模组文件的 93 条进 classpath，其中 21 条是 LWJGL natives 变体；2 条 `BINPATCH-*@lzma` 是 installer 专用（无 `downloads.artifact`） |
 | 运行时 | `meta/java_versions/mojang-java-runtime-epsilon-windows-x64-b374544c680d`，`release` 里是 **`JAVA_VERSION="25.0.1"`**（Microsoft build），而 json 的 `javaVersion` 写的是 `java-runtime-gamma / 17` |
 | natives | `meta/natives/1.20.1-47.4.28/` 下已有 11 个文件（`glfw.dll`、`lwjgl.dll`、`OpenAL.dll`、`windows/` 子目录等），不需要从网上解压 |
 | 资产 | `meta/assets/`（index id `5`） |

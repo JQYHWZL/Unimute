@@ -1,30 +1,30 @@
 # 1000 件矩阵开跑方案 · 评审之一（197）
 
 写的人：L4（UNIM-197）· 2026-12-18 · **只出评审，不实现**；未读 194 的产出，本文件是独立一版。
-评审范围：**我最懂的那一半**——台账对账的现状、报表分栏与分母口径、两条报表路径的取舍。
+评审范围：**我最懂的那一半**——清单核对的现状、报表分栏与分母口径、两条报表路径的取舍。
 
 ---
 
-## 1 现状：矩阵数现在怎么对账，真实跑到哪一步
+## 1 现状：矩阵数现在怎么核对，真实跑到哪一步
 
 ### 1.1 已有的那一套（我建的这条链）
 
 | 环节 | 位置 | 现在的真实状态 |
 | --- | --- | --- |
-| 补丁面「AT 打不到」的账 | `libs/version-tables/patched-member/patched-ledger-1.21.1.tsv`（1603 行 = 表头 + **1602**）+ 同名 `.properties`（`rows.total=1602`、`patched.client.jar.sha256=e3e35f69…`） | **数据已入库**；1602 = 11 类 + 1591 成员（我本地实数过一遍：`PATCHED_ONLY_CLASS` 11 / `PATCHED_ONLY_MEMBER` 1591） |
-| 装配通道的认领 | `src/main/java/dev/unimute/host/patch/PatchedMemberClaimLedger.java:142`（`claimsFromLedger`） | 只读入库台账、不重算；`kind→channel` 不成对 / `code` 为空 / 未知 `kind` 一律抛 |
+| 补丁阶段「AT 打不到」的记录 | `libs/version-tables/patched-member/patched-ledger-1.21.1.tsv`（1603 行 = 表头 + **1602**）+ 同名 `.properties`（`rows.total=1602`、`patched.client.jar.sha256=e3e35f69…`） | **数据已入库**；1602 = 11 类 + 1591 成员（我本地实数过一遍：`PATCHED_ONLY_CLASS` 11 / `PATCHED_ONLY_MEMBER` 1591） |
+| 装配通道的认领 | `src/main/java/dev/unimute/host/patch/PatchedMemberClaimLedger.java:142`（`claimsFromLedger`） | 只读入库清单、不重算；`kind→channel` 不成对 / `code` 为空 / 未知 `kind` 一律抛 |
 | 两侧条数比对 | `scripts/patched-member-claim.sh:50-58` | `mine != theirs` → `kind=count-diverged`（`:54`）退出；相等 → `aligned=yes`（`:58`） |
-| CI 执行面 | `.github/workflows/ci.yml:335` 的 `patched-member claim count` step | 已改成 `if: always()`，`ci.yml:350` 先打 `ledger-rows=<n> rows.total=<m>`（**不依赖编译产物**）；产物缺失时 `ci.yml:352` 打 `waiting-for=classes(compile not green)` 并 `exit 0` |
+| CI 执行 | `.github/workflows/ci.yml:335` 的 `patched-member claim count` step | 已改成 `if: always()`，`ci.yml:350` 先打 `ledger-rows=<n> rows.total=<m>`（**不依赖编译产物**）；产物缺失时 `ci.yml:352` 打 `waiting-for=classes(compile not green)` 并 `exit 0` |
 | 原版侧半边 | 同 step 内的自比对 + `at-lines` | `at-lines=0` 即红（防止「原版侧整片解析失败」被静默） |
 
 ### 1.2 判据 ①（三行原文）——**尚未取到**
 
 `ledger-rows=` / `rows.total=` / `aligned claim=… expected=…` 这三行**一次都没有在 CI 日志里出现过**。原因不是逻辑没写，而是**前面先红了**：
-最近一次能查到的证据是 run `50354904889` 的 `build` job step 列表 `19 | patched-member claim count | skipped`（当时 step 还是 `if: always() && steps.build.outcome == 'success'`）。`#1037` 之后它变成 `always()` 且第一件事就是纯 shell 数台账，所以**下一发只要 `build` job 起来，前两个数就会出现**——但这仍是**待证**，不是我已有的结论。
+最近一次能查到的证据是 run `50354904889` 的 `build` job step 列表 `19 | patched-member claim count | skipped`（当时 step 还是 `if: always() && steps.build.outcome == 'success'`）。`#1037` 之后它变成 `always()` 且第一件事就是纯 shell 数清单，所以**下一发只要 `build` job 起来，前两个数就会出现**——但这仍是**待证**，不是我已有的结论。
 
 ### 1.3 判据 ②（删一行必红）——**未验证，且我明确拒绝把它记成「验证过」**
 
-做过的唯一一次尝试：临时分支删掉台账最后一行 → run `50354904889` 的 step **`skipped`**（同上那行），也就是说**闸门根本没被执行**。按「过滤后的日志不能证明某步没跑；看 step 列表」的口径，这一发既不能证明会响、也不能证明不响，只能记 **未验证**。重做条件：`build` job 能跑到这一步（等 161 的冻结四件把那批红清掉）。
+做过的唯一一次尝试：临时分支删掉清单最后一行 → run `50354904889` 的 step **`skipped`**（同上那行），也就是说**闸门根本没被执行**。按「过滤后的日志不能证明某步没跑；看 step 列表」的口径，这一发既不能证明会响、也不能证明不响，只能记 **未验证**。重做条件：`build` job 能跑到这一步（等 161 的冻结四件把那批红清掉）。
 
 ---
 
@@ -32,10 +32,10 @@
 
 ### 2.1 现在缺的是什么
 
-1. **「件」的定义没有写死**：1000 件是按**制品文件**数，还是按 (制品 × 目标版本) 数？后者会让同一件 1.20.1/1.21.1 两个版本各占一行，分母翻倍而「通过率」的含义跟着变。**必须先写死**，否则任何百分比都不可比。
+1. **「件」的定义没有写死**：1000 件是按**文件**数，还是按 (模组文件 × 目标版本) 数？后者会让同一件 1.20.1/1.21.1 两个版本各占一行，分母翻倍而「通过率」的含义跟着变。**必须先写死**，否则任何百分比都不可比。
 2. **「没跑起来」与「被拒绝」在同一张表里长得一样**：`exit=1` 既是带码拒绝、也是 JVM 未捕获崩溃的默认码。CRew 反复要求三项同看（退出码 / stdout 判决行 / 有没有 `Exception in thread "main"`），但**报表模板里现在没有这三列**。
-3. **`gaps>0` 的记账轴与判决轴没有同表出现**：`LoadReport.verdict`（落地程度）与「通过率判决」是两条轴，报表若只印一个，就必须在表头写清印的是哪条轴。
-4. **`claim.count` 这一族对账只有「相等/不等」两个值**，没有「哪一侧多了哪一条」的差额清单——1000 件的规模下，`mine=1602 theirs=1601` 这种一行输出无法派活。
+3. **`gaps>0` 的登记轴与判决轴没有同表出现**：`LoadReport.verdict`（落地程度）与「通过率判决」是两条轴，报表若只印一个，就必须在表头写清印的是哪条轴。
+4. **`claim.count` 这一族核对只有「相等/不等」两个值**，没有「哪一侧多了哪一条」的差额清单——1000 件的规模下，`mine=1602 theirs=1601` 这种一行输出无法派活。
 
 ### 2.2 分母口径（我的提案，三条互斥）
 
@@ -49,7 +49,7 @@
 两个必须写进表头的约束：
 
 - **`DID_NOT_RUN` 绝不并进 `REFUSED`**：一个是「我们没跑起来」，一个是「我们拒了它」，混起来会让通过率凭空变好。
-- **`gaps>0` 不进分子**（「缺口是债，不是通过」）；同时 `PARTIALLY_EFFECTIVE` 也不许写成 `PASS`。
+- **`gaps>0` 不进分子**（「缺口是还没实现的部分，不是通过」）；同时 `PARTIALLY_EFFECTIVE` 也不许写成 `PASS`。
 
 ---
 
@@ -72,7 +72,7 @@ group | artifacts | pass | refused_ours | non_ours | did_not_run | pass_rate
 ```
 
 - **代价**：小、易读，适合给玩家看。
-- **出错模式**：①**无法派活**——一条红只知道组、不知道件，1000 件规模下每次都要重跑定位；②组内 `gaps>0` 的件会被组的 `pass_rate` 掩盖（「组通过率 62%」里看不出 11 件带着债）；③「组」的划分一旦变（例如渲染类单独成组），历史趋势不可比。
+- **出错模式**：①**无法派活**——一条红只知道组、不知道件，1000 件规模下每次都要重跑定位；②组内 `gaps>0` 的件会被组的 `pass_rate` 掩盖（「组通过率 62%」里看不出 11 件带着未实现项）；③「组」的划分一旦变（例如渲染类单独成组），历史趋势不可比。
 
 ### 为什么否 B
 
@@ -90,9 +90,9 @@ B 的唯一优势是体积，而体积可以用「A 的逐件行 + 一个 `--gro
 
 ---
 
-## 5 我能立刻接的实现面（等评审结论）
+## 5 我能立刻接的实现（等评审结论）
 
-- 认领台账那一侧：给 `scripts/patched-member-claim.sh` 加**差额清单**（哪几条只在 183 侧、哪几条只在我侧），替代现在的一行 `count-diverged`；
+- 认领清单那一侧：给 `scripts/patched-member-claim.sh` 加**差额清单**（哪几条只在 183 侧、哪几条只在我侧），替代现在的一行 `count-diverged`；
 - 判决行那一侧：把「三项同看」落成报表列（`exit` / `first_line_kind` / `has_main_exception`），数据源是各件的 stdout 首行与 stderr。
 
 两件都在 `host/patch/**` 与 `scripts/**`，不碰别人的路径。

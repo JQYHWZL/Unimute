@@ -1,12 +1,12 @@
-# 1.21.1 的 AT / inline patch 承载面
+# 1.21.1 的 AT / inline patch 承载情况
 
 一句话：**1.21.1 上「放宽可见性」这件事我们只承载得了一半**——AT 能承载的那一半（原版字节里已有的目标）
 可以靠 define 前改 access 位做到；另一半（Forge 二进制补丁加到原版类上的成员与类）AT 打不到，
-必须由我们自己的装配通道补。这张面把两半分开数清，并且每条不能承载的行都带码。
+必须由我们自己的装配通道补。这张表把两半分开数清，并且每条不能承载的行都带码。
 
-本文只讲**承载面**，不改变「我们不服务 1.21.1」这个事实：`profiles/index.json` 仍只有 1.20.1 一条，
+本文只讲**承载情况**，不改变「我们不服务 1.21.1」这个事实：`profiles/index.json` 仍只有 1.20.1 一条，
 `supportedVersions()` 仍只答 1.20.1（守卫在 `SecondVersionLineProfileTest#onlyServableVersionsAreListedInTheShippedIndex`
-与 `HostJarManifestTest#oneTwoOneOneHasBothNamespacesButStillIsNotServed` 两处）。这张表是**服务化之前必须先有的那张账**，
+与 `HostJarManifestTest#oneTwoOneOneHasBothNamespacesButStillIsNotServed` 两处）。这张表是**服务化之前必须先有的那张表**，
 不是「1.21.1 能跑了」的宣告。
 
 ## 一、三条通道，不许折成一条
@@ -17,15 +17,15 @@
 | 装配（我们的 patched-member 通道） | 补丁加到原版类上的成员 / 补丁新增的类 | 补丁放宽的 access 位（那是 AT 的活，装配不需要重复做） | 见 `docs/` 里装配通道那一份 |
 | 不承载（模组缺陷） | — | cfg 语法不成形 | `MOD_DEFECT`（唯一登记点 `AccessTransformerParser.Defect#CODE`） |
 
-**为什么必须三通道**：「名字翻不过去」是我们的债，「只在补丁后存在」是通道问题，
+**为什么必须三通道**：「名字翻不过去」是我们的未实现项，「只在补丁后存在」是通道问题，
 「cfg 写坏」是模组的问题。三者的修法完全不同，并成一个数就只能得出「有多少条不行」，
 而那正是本仓记过的坏报表形态（数量下降但性质变坏被读成好转）。
 
 ## 二、判据：一条 cfg 行怎么判
 
-1. **先判名字，再判字节**。反过来的话，「我们表里缺这一行」会表现成「模组要的成员不存在」，账就记到模组头上了。
-2. 名字这一跳**走运行期同一个解析器**（`AccessTransformerResolver`），承载面不另写一份判据——
-   承载面说「能承载」而运行期翻不过去，是最坏的一种不一致（表上写着能用，玩家装上去全撞 `IllegalAccessError`）。
+1. **先判名字，再判字节**。反过来的话，「我们表里缺这一行」会表现成「模组要的成员不存在」，责任就落到模组头上了。
+2. 名字这一跳**走运行期同一个解析器**（`AccessTransformerResolver`），承载情况不另写一份判据——
+   承载情况说「能承载」而运行期翻不过去，是最坏的一种不一致（表上写着能用，玩家装上去全撞 `IllegalAccessError`）。
    构造器 `Mixin#<init>`、未混淆类的 identity 这两条特例都在那个解析器里，自己判会把 `PotionBrewing$Mix <init>`
    误记成表缺行。
 3. 字节这一跳**两侧都查**（原版、补丁后）：查不到原版但查得到补丁后 = `PATCHED_ONLY_*`；
@@ -42,7 +42,7 @@
 | 原版客户端（mojmap 名） | `client-1.21.1-official.jar` | `c92f9b0826c9d4d3…` | 8269 类 |
 | 补丁后客户端（Forge 52.1.20） | `forge-1.21.1-52.1.20-client.jar` | `e3e35f69c16ee916…` | 8278 类 |
 | 投影表 | `mojmap-intermediary-d858585c.tiny` | `d858585c9ba8daaa…` | 8254 类 / 76989 成员行 |
-| AT 语料（3 件真实 1.21.1 模组） | `jei-1.21.1-neoforge`（34 条）、`jade`（57 条）、`cloth-config-15.0.140-neoforge`（3 条） | `22b98e53…` / `1c0cf009…` / `f31eecd7…` | 94 条规则 / 0 条语法坏行 |
+| AT 测试模组集合（3 件真实 1.21.1 模组） | `jei-1.21.1-neoforge`（34 条）、`jade`（57 条）、`cloth-config-15.0.140-neoforge`（3 条） | `22b98e53…` / `1c0cf009…` / `f31eecd7…` | 94 条规则 / 0 条语法坏行 |
 
 读数（`at-surface-1.21.1-*.tsv`）：
 
@@ -55,12 +55,12 @@
 | `PATCHED_CLASS_ACCESS` + `PATCHED_MEMBER_ACCESS` | `CARRIED` | — | `ACCESS_WIDENED_PATCHED` | 569（类 30 / 成员 539） |
 
 产物：`at-surface-1.21.1-9da9e5a9.tsv`，sha256 `9da9e5a91dc372b1a50597ca5cefabc5a9353af5a5b57ef2ade0a388a7730524`，
-2265 行（其中补丁面 2171 行），`at.lines=94`、`nested.skipped=0`、生成器指纹
+2265 行（其中补丁阶段 2171 行），`at.lines=94`、`nested.skipped=0`、生成器指纹
 `generator.class.sha256=f9ffbd0d28170080…`。
 
-**94 条真实 AT 一条都没被拒**——这是这张表的误杀面：三种写法（类级、裸字段名、带描述符的方法）
-在三件真实 1.21.1 模组上全部承载。补丁面那 1602 条（11 类 + 1591 成员）不是「模组的模组写错了」，
-而是「AT 这条通道打不到它们」：它们要么走装配通道，要么就是我们还没补的面。
+**94 条真实 AT 一条都没被拒**——这是这张表的误杀范围：三种写法（类级、裸字段名、带描述符的方法）
+在三件真实 1.21.1 模组上全部承载。补丁阶段那 1602 条（11 类 + 1591 成员）不是「模组的模组写错了」，
+而是「AT 这条通道打不到它们」：它们要么走装配通道，要么就是我们还没补的部分。
 569 条补丁放宽的访问位则相反——**AT 能承载**，照原版字节 define 前自己改位即可，
 所以它们不该被统计成缺口。
 
@@ -79,14 +79,14 @@
 两条都在用例里钉住了方向：能承载的三种写法（类级/字段/带描述符的方法）各一条，
 该拒的三种（只在补丁后/表缺行/语法坏）各一条，外加「表字节不是清单那份」的带码拒绝。
 
-## 五、这一面还不能回答什么（如实登记）
+## 五、这一步还不能回答什么（如实登记）
 
 - **Forge 52.1.20 自带的 widening 集没有随仓**：`src/main/resources/dev/unimute/host/at/index.txt` 里只有
   `forge-47.4.28.cfg`。这一格缺数据的后果**不是**一条 `ACCESS_TRANSFORMER_SOURCE_MISSING`，见 §八。
 - **嵌套 jar 里的 AT 没读**：本次三件输入 `nested.skipped=0`；真有 JiJ 时会计数并进自述
-  （`source.at.nested.skipped`），不静默。要读嵌套，得先把嵌套也在制品里的条目扫进来。
-- **补丁面只按「原版 vs 补丁后」两份客户端量**：它回答「模组假设存在的成员在原版里有没有」，
-  不回答「我们装配通道已经补到哪一步」——后者归装配通道的台账。
+  （`source.at.nested.skipped`），不静默。要读嵌套，得先把嵌套也在模组文件里的条目扫进来。
+- **补丁阶段只按「原版 vs 补丁后」两份客户端量**：它回答「模组假设存在的成员在原版里有没有」，
+  不回答「我们装配通道已经补到哪一步」——后者归装配通道的清单。
 - **本工具只装 `mojmap → intermediary` 一张表**：SRG 名的规则（`m_10595_` 这类）一律落 `TABLE_GAP`。
   运行期解析器同时装 `srg → intermediary`，所以「表翻不过去」这一栏在补齐 SRG 表之前，
   不能直接读成「这个版本的规则全都失效」。
@@ -119,7 +119,7 @@ java -cp "$CP" dev.unimute.preflight.host.AccessTransformerSurfaceMain \
 
 | 列 | 取值 | 读法 |
 | --- | --- | --- |
-| `kind` | `AT_CLASS` / `AT_FIELD` / `AT_METHOD` / `AT_DEFECT` / `PATCHED_CLASS` / `PATCHED_CLASS_ACCESS` / `PATCHED_MEMBER` / `PATCHED_MEMBER_ACCESS` | 这一行是 AT 规则还是补丁面事实 |
+| `kind` | `AT_CLASS` / `AT_FIELD` / `AT_METHOD` / `AT_DEFECT` / `PATCHED_CLASS` / `PATCHED_CLASS_ACCESS` / `PATCHED_MEMBER` / `PATCHED_MEMBER_ACCESS` | 这一行是 AT 规则还是补丁阶段事实 |
 | `verdict` | `CARRIED` / `NOT_CARRIED` | 能不能承载 |
 | `code` | 上面那几个码，`CARRIED` 时为空 | 不能承载时带哪个码（汇总用） |
 | `nature` | `VANILLA_PRESENT` / `PATCHED_ONLY_CLASS` / `PATCHED_ONLY_MEMBER` / `ABSENT_EVERYWHERE` / `NEEDS_DESCRIPTOR` / `TABLE_GAP` / `MALFORMED` / `ACCESS_WIDENED_PATCHED` | 性质（与条数分两栏） |
@@ -177,7 +177,7 @@ the LGPL 2.1"）。随仓只放这份清单与它的来源自述，**不放许�
 
 反序没有意义：cfg 先落而选择逻辑仍扁平，等于给 1.20.1 加 395 条注定判缺口的声明。
 
-### 8.4 抽取与对账（`docs/at-assets/extract-forge-at.sh`）
+### 8.4 抽取与核对（`docs/at-assets/extract-forge-at.sh`）
 
 ```bash
 # 有 jar 的机器上：抽出来的 cfg 与 jar 内条目**字节一致**（不加头注释），名字取 entry sha256 前 8 位
@@ -187,7 +187,7 @@ bash docs/at-assets/extract-forge-at.sh extract \
 # 不需要 jar（CI 走这条）：核对仓里那份与自述是否自洽
 bash docs/at-assets/extract-forge-at.sh verify src/main/resources/dev/unimute/host/at/forge-52.1.20-ca17680a.properties
 
-# 独立第三人对账（与脚本无关的一条命令）
+# 独立第三人核对（与脚本无关的一条命令）
 unzip -p <universal.jar> META-INF/accesstransformer.cfg | sha256sum
 ```
 

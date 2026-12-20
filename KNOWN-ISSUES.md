@@ -61,7 +61,12 @@ Exception in thread "main" java.lang.NoClassDefFoundError: com/fasterxml/jackson
 
 ## 二、模组转换/装载侧
 
-- **45 件真实语料里 44 件转换零缺口**；剩 1 件（`touhoulittlemaid-1.5.3-forge+mc1.20.1.jar`）有 10 条缺口：1 条 `MIXIN_PLUGIN_UNSUPPORTED` + 9 条 SRG 命名空间的成员选择器。按本项目口径，缺口件记 **REFUSED**（加载器自身的债），不算通过。
+- **同一批 45 件要分两面看，任何一面单独出现都会被读成「大多数能用」。**「转换面干净」不等于「装上了」，更不等于「能玩」：
+  - **转换面（转换 + 预检，不装载）**：`PLAN_OK=4 / PLAN_PARTIAL=25 / REFUSED_OURS=1 / REFUSED_MOD=15`，分母 45，日期 2026-12-20，来源 CI run `50597380559` / head `19c9b230`（`batch acceptance (plan face)` 作业的 `计划面分码分布` 行；更早的 `50488326870` / `ecfa81fdf0` 打的是同一组数）。
+  - **装载面（真装配、不启动游戏）**：全生效 **0** 件、进入运行期但仍有未生效明细 **30** 件、装配阶段被拒 **15** 件，分母 45，日期 2026-12-20，来源同一发 run `50597380559` / head `19c9b230`（`load-side acceptance` 作业的 `装载面分码分布` 行；口径与复算见 `docs/current-state-sources.md` §三之二）。上一次读数 `1 / 28 / 16`（run `49551657526` / head `e4fe5c49`，2026-12-15）用的是另一份语料清单与另一只 `loader-dist`，**两个数不许相减当趋势**。
+  - 两面并列的写法与「为什么不合成一个通过率」在 `README.md` 开头那张表。
+  - **旧文那句「45 件里 44 件转换零缺口」已撤掉**：它只数转换阶段的缺口，既没写来源也没写日期，读起来却像「44/45 能用」。转换阶段唯一有记录条目的缺口仍记在 `docs/known-gaps.md` G-07（`touhoulittlemaid-1.5.3-forge+mc1.20.1.jar` 10 条：1 条 `MIXIN_PLUGIN_UNSUPPORTED` + 9 条 SRG 命名空间的成员选择器）。
+  - 无论哪一面，`gaps>0` 的件按本项目口径都记 **REFUSED（加载器自身的债）**，不进分子。
 - **入口点执行未证明**：启动日志里只有 `entrypoints deferred pending=1`，没有 `entrypoints failed mod=… code=…`，也没有 `entrypoint reached`。也就是说「模组入口点被调用了」这件事在当前发行件上**没有正面证据**。
 - **渲染类模组（Sodium / Iris / Embeddium / Oculus）完全未验证**，不声称可用。
 - **`net.fabricmc` / `net.minecraftforge` / `org.spongepowered` 兼容垫片只覆盖到语料引用到的成员面**，未引用的上游成员按上游语义补齐但未逐一实测。
