@@ -54,16 +54,14 @@ public class SimpleMessage implements Message {
         return message;
     }
 
-    @Override
-    public String getMessage() {
-        return message;
-    }
 
     /** 上游的 {@code getFormat()} 与 {@code getMessage()} 同值（SimpleMessage 没有占位符）。 */
+    @Override
     public String getFormat() {
         return message;
     }
 
+    @Override
     public Object[] getParameters() {
         return new Object[0];
     }
