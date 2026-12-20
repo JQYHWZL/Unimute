@@ -103,7 +103,7 @@ final class ExtrasTransform {
             case MODIFY_ARGS -> modifyArgs(method, landings, plan, handler, classNode, classTable, carrier);
             case WRAP_METHOD -> wrapMethod(classNode, method, plan, handler, classTable);
             default -> new Refused(LedgerCodes.KIND_UNSUPPORTED,
-                    plan.kind().annotationName() + " 的字节码改写本层还没实现（解析、定位、计数已就位）："
+                    plan.kind().annotationName() + " 的字节码改写加载器还没实现（解析、定位、计数已就位）："
                             + "这是加载器没做到，不是模组写错了");
         };
     }
@@ -121,7 +121,7 @@ final class ExtrasTransform {
         if (!handler.isStatic()) {
             if (!handler.owner().equals(hostInternal)) {
                 return new Refused(LedgerCodes.HANDLER_NOT_STATIC, name + " 是实例方法，而它还没有被合入目标类 "
-                        + hostInternal.replace('/', '.') + "：本层不给未合入的实例处理器凭空的接收者");
+                        + hostInternal.replace('/', '.') + "：加载器不给未合入的实例处理器凭空的接收者");
             }
             if ((method.access & Opcodes.ACC_STATIC) != 0) {
                 return new Refused(LedgerCodes.INSTANCE_HANDLER_IN_STATIC_TARGET,
@@ -201,7 +201,7 @@ final class ExtrasTransform {
      * {@code @WrapMethod}：整个方法体被包成 {@code Operation}。
      *
      * <p>依据上游 {@code WrapMethodInjector#checkSignature}：处理器形参 = <b>目标方法的形参 + {@code Operation}</b>
-     * （末尾可选 sugar，本层未承载），返回类型与目标方法相同；目标不能是构造器。
+     * （末尾可选 sugar，加载器未承载），返回类型与目标方法相同；目标不能是构造器。
      *
      * <p>做法：原方法体改名为 {@code mixinextras$wrapped$<名>}（保留体与调用指令），
      * 原名位置生成一个新方法：建 {@code Operation}（隐式绑定接收者）→ 压形参 → 调处理器 → 返回它的值。
@@ -293,7 +293,7 @@ final class ExtrasTransform {
                     "@WrapMethod 的处理器 " + handler.name() + handler.descriptor() + " 形参个数应该是 "
                             + needed + "（目标方法的 " + targetArgs.length
                             + " 个形参 + 一个 Operation），实际 " + parameters.length
-                            + "；每一个多出来的形参在上游都是 sugar，本层未承载");
+                            + "；每一个多出来的形参在上游都是 sugar，加载器未承载");
         }
         for (int index = 0; index < targetArgs.length; index++) {
             if (!parameters[index].equals(targetArgs[index])) {
@@ -391,7 +391,7 @@ final class ExtrasTransform {
      * {@code @ModifyArgs}：把一次调用的整组实参交给处理器改，改完按原顺序压回去。
      *
      * <p>上游载体 {@code Args} 的构造器是 {@code protected}（子类可调），上游靠
-     * {@code ArgsClassGenerator} 生成子类。本层做同一件事：在目标类的包里生成一个
+     * {@code ArgsClassGenerator} 生成子类。加载器做同一件事：在目标类的包里生成一个
      * {@code <目标类>$MixinextrasArgs extends Args}，把实参数组交给它，处理器改完再逐格读回。
      *
      * <p>不改垫片本身：添一个公开工厂会拔高垫片面，而子类是纯字节，
@@ -537,7 +537,7 @@ final class ExtrasTransform {
             Type[] effectiveArgs = effectiveArgs(landing);
             if (effectiveArgs == null || effectiveArgs.length == 0) {
                 return new Refused(LedgerCodes.KIND_UNSUPPORTED,
-                        "@ModifyReceiver 的落点指令 " + describe(landing) + " 本层还没承载");
+                        "@ModifyReceiver 的落点指令 " + describe(landing) + " 加载器还没承载");
             }
             Refused shape = checkReceiverShape(plan, handler, effectiveArgs, method);
             if (shape != null) {
@@ -602,7 +602,7 @@ final class ExtrasTransform {
      *
      * <p>依据上游 {@code WrapWithConditionInjector#invokeHandler}：先把被包指令的有效实参存进局部槽，
      * 调处理器拿 {@code boolean}，{@code IFEQ} 跳到「跳过」分支；不跳过时把实参原样压回去再执行原指令。
-     * 非 void 结果且被跳过时压一个默认值（上游 v1 允许这种形态，v2 只接受 void —— 两种在本层都承载）。
+     * 非 void 结果且被跳过时压一个默认值（上游 v1 允许这种形态，v2 只接受 void —— 两种在加载器都承载）。
      */
     private static Outcome wrapWithCondition(MethodNode method, List<Integer> landings, ExtrasPlan plan,
             HandlerMethod handler) {
@@ -612,7 +612,7 @@ final class ExtrasTransform {
             Type returnType = valueTypeOf(landing);
             if (effectiveArgs == null || returnType == null) {
                 return new Refused(LedgerCodes.KIND_UNSUPPORTED,
-                        plan.kind().annotationName() + " 的落点指令 " + describe(landing) + " 本层还没承载");
+                        plan.kind().annotationName() + " 的落点指令 " + describe(landing) + " 加载器还没承载");
             }
             Refused shape = checkConditionShape(plan, handler, effectiveArgs, method);
             if (shape != null) {
@@ -691,7 +691,7 @@ final class ExtrasTransform {
             Type returnType = valueTypeOf(landing);
             if (effectiveArgs == null || returnType == null) {
                 return new Refused(LedgerCodes.KIND_UNSUPPORTED,
-                        "@WrapOperation 的落点指令 " + describe(landing) + " 本层还没承载");
+                        "@WrapOperation 的落点指令 " + describe(landing) + " 加载器还没承载");
             }
             Refused shape = checkOperationShape(plan, handler, effectiveArgs, returnType, method);
             if (shape != null) {
@@ -818,7 +818,7 @@ final class ExtrasTransform {
             return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
                     plan.kind().annotationName() + " 的处理器 " + handler.name() + handler.descriptor()
                             + " 返回 " + handler.returnType().getClassName() + "，而被改的值是 "
-                            + valueType.getClassName() + "：本层还没有宽度/引用转换，按「不确定就不写」拒绝");
+                            + valueType.getClassName() + "：加载器还没有宽度/引用转换，按「不确定就不写」拒绝");
         }
         return captureProblem(plan, handler, parameters.length - 1, method);
     }

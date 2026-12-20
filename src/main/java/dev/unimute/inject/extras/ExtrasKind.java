@@ -13,7 +13,7 @@ import java.util.TreeMap;
  *
  * <table border="1">
  *   <caption>七族与实现状态</caption>
- *   <tr><th>注解</th><th>上游描述符</th><th>本层能否改写字节码</th></tr>
+ *   <tr><th>注解</th><th>上游描述符</th><th>加载器能否改写字节码</th></tr>
  *   <tr><td>{@code @WrapOperation}</td><td>{@code injector/wrapoperation/WrapOperation}</td><td>能</td></tr>
  *   <tr><td>{@code @ModifyExpressionValue}</td><td>{@code injector/ModifyExpressionValue}</td><td>能</td></tr>
  *   <tr><td>{@code @WrapWithCondition}</td><td>{@code injector/WrapWithCondition}</td><td>能</td></tr>
@@ -25,7 +25,7 @@ import java.util.TreeMap;
  *
  * <p>「未到」不是「不支持」：解析、落点定位、计数判决、带码拒绝这一整条链对七族都已就位，
  * 缺的只有最后写字节那一步。台账把它们记成 {@code KIND_UNSUPPORTED}（我们的债），
- * 而不是静默跳过——这是本层对「不许静默少做」的落点。
+ * 而不是静默跳过——这是加载器对「不许静默少做」的落点。
  */
 public enum ExtrasKind {
 
