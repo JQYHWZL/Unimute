@@ -244,7 +244,66 @@ public final class InjectionEngine {
      * <p>没有逐类下界的老调用点用两参构造，等价于填 0（上游缺省就是 0），与
      * {@code apply(List, Targets)} 语义一致。
      */
-    public record MixinSource(String className, byte[] bytes, int defaultRequire, boolean boundDeclared) {
+    /**
+     * 上游全序键：<b>priority 升序 → 配置登记序升序 → 制品名</b>。
+     *
+     * <p>为什么要有这一格：上游 0.8.5 同一个落点上多条注入的先后由 {@code @Mixin} 的 priority 决定
+     * （{@code MixinApplicatorStandard} 按 priority 排序 mixin，同 priority 才轮到配置登记序）。我们此前
+     * 的排序键是 {@code kind → 选择器 → 处理器}，从来不看 priority——于是铁矿+iris 那种「两家都缺省 1000、
+     * 上游落到登记序」的组合在我们这里是字母序，{@code @Redirect} 谁包着谁、{@code @Inject} 谁先取消谁全靠
+     * 名字碰运气。
+     *
+     * <p>三处声明各有归处，缺一不可：类级 {@code @Mixin(priority=)} 与配置级 {@code mixinPriority}
+     * 由转换器折成 {@link #priority}（{@code UmIr.MixinClass#effectivePriority}），{@code mods.toml} 的
+     * {@code ordering=BEFORE/AFTER} 折进<b>装载序</b>，再落到 {@link #registrationRank}（配置登记序 = 装载序）。
+     * 两边都不是在引擎里推的：引擎不认识制品，也不读描述符。
+     *
+     * @param priority         生效优先级（类级 &gt; 配置级 &gt; 缺省 1000）；空 = 调用方没给，算不出全序键
+     * @param registrationRank 配置登记序（小者先）；空 = 调用方没给
+     * @param byTarget         逐成员的优先级覆盖（{@code @Final} 把单个成员拉到 MAX_VALUE），键是 IR 里的成员写法
+     */
+    public record Ordering(java.util.OptionalInt priority, java.util.OptionalInt registrationRank,
+            Map<String, Integer> byTarget) {
+
+        public Ordering {
+            Objects.requireNonNull(priority, "ordering.priority");
+            Objects.requireNonNull(registrationRank, "ordering.registrationRank");
+            byTarget = Map.copyOf(Objects.requireNonNull(byTarget, "ordering.byTarget"));
+        }
+
+        /** 调用方没给：全序键算不出来，同落点的跨 mixin 次序必须出见证，不许按处理器名碰运气。 */
+        public static Ordering unknown() {
+            return new Ordering(java.util.OptionalInt.empty(), java.util.OptionalInt.empty(), Map.of());
+        }
+
+        /** 只给类级 priority（登记序缺席）。 */
+        public static Ordering ofPriority(int priority) {
+            return new Ordering(java.util.OptionalInt.of(priority), java.util.OptionalInt.empty(), Map.of());
+        }
+
+        /** 这个混入类对某个目标成员的生效优先级：逐成员覆盖优先，其次类级；都没有就是空。 */
+        public java.util.OptionalInt priorityOf(String targetMember) {
+            Integer exact = targetMember == null ? null : byTarget.get(targetMember);
+            if (exact != null) {
+                return java.util.OptionalInt.of(exact);
+            }
+            if (targetMember != null) {
+                int paren = targetMember.indexOf('(');
+                String bare = paren < 0 ? targetMember : targetMember.substring(0, paren);
+                for (Map.Entry<String, Integer> entry : byTarget.entrySet()) {
+                    int entryParen = entry.getKey().indexOf('(');
+                    String entryBare = entryParen < 0 ? entry.getKey() : entry.getKey().substring(0, entryParen);
+                    if (entryBare.equals(bare)) {
+                        return java.util.OptionalInt.of(entry.getValue());
+                    }
+                }
+            }
+            return priority;
+        }
+    }
+
+    public record MixinSource(String className, byte[] bytes, int defaultRequire, boolean boundDeclared,
+            Ordering ordering) {
 
         /**
          * <b>下界缺失与下界为 0 是两个事实</b>：前者是我们的接线错（某份配置忘了填），后者是上游语义
@@ -257,6 +316,7 @@ public final class InjectionEngine {
         public MixinSource {
             Objects.requireNonNull(className, "mixinSource.className");
             Objects.requireNonNull(bytes, "mixinSource.bytes");
+            Objects.requireNonNull(ordering, "mixinSource.ordering");
             if (className.isBlank()) {
                 throw new IllegalArgumentException("mixinSource.className 不能为空白");
             }
@@ -268,14 +328,19 @@ public final class InjectionEngine {
             bytes = bytes.clone();
         }
 
-        /** 显式给出下界：进逐份入口的唯一合法形态。 */
+        /** 显式给出下界：进逐份入口的唯一合法形态（上游全序键缺席，见 {@link Ordering#unknown()}）。 */
         public MixinSource(String className, byte[] bytes, int defaultRequire) {
-            this(className, bytes, defaultRequire, true);
+            this(className, bytes, defaultRequire, true, Ordering.unknown());
         }
 
         /** 兼容入口：不带逐类下界时按 0 处理（与 {@code apply(List, Targets)} 同一语义），不满足逐份入口的要求。 */
         public MixinSource(String className, byte[] bytes) {
-            this(className, bytes, 0, false);
+            this(className, bytes, 0, false, Ordering.unknown());
+        }
+
+        /** 带上游全序键（priority + 配置登记序）的入口：装配层从 IR 读出来交给引擎。 */
+        public MixinSource withOrdering(Ordering value) {
+            return new MixinSource(className, bytes, defaultRequire, boundDeclared, value);
         }
 
         /** 显式给出的下界；没给出就是空——调用方必须自己决定「缺失」怎么办，不许当 0 用。 */
@@ -396,13 +461,30 @@ public final class InjectionEngine {
      * 分成两个 map 是为了让台账写出 {@code owner=HOST|MOD}，装配方据此决定用哪个类加载器定义改写后的字节。
      */
     public record Targets(Map<String, byte[]> hostClasses, Map<String, byte[]> modClasses, ClassLoader hostLoader,
-            TargetNameTranslation translation, TypeAssignability types) {
+            TargetNameTranslation translation, TypeAssignability types, boolean modClassSink) {
 
         public Targets {
             Objects.requireNonNull(hostClasses, "targets.hostClasses");
             Objects.requireNonNull(modClasses, "targets.modClasses");
             Objects.requireNonNull(translation, "targets.translation");
             Objects.requireNonNull(types, "targets.types");
+        }
+
+        /**
+         * 没有给出装载口的构造：{@code modClassSink=false}，含义是<b>「目标归模组时没人定义这份字节」</b>。
+         *
+         * <p>缺省取 false 而不是 true，是因为两种错法的代价不对称：默认当成「装得进去」会让台账写
+         * {@code APPLIED}、运行期用原字节，症状出现在模组自己的线程里且指向模组；默认当成「装不进去」只会
+         * 多几条带码拒绝，读的人一眼看到「我们没有这个装载口」。
+         */
+        public Targets(Map<String, byte[]> hostClasses, Map<String, byte[]> modClasses, ClassLoader hostLoader,
+                TargetNameTranslation translation, TypeAssignability types) {
+            this(hostClasses, modClasses, hostLoader, translation, types, false);
+        }
+
+        /** 声明「模组自有类的改写字节有装载口」：装配层的模组加载器会先查注入产物表再读 jar 原字节。 */
+        public Targets withModClassSink(boolean sink) {
+            return new Targets(hostClasses, modClasses, hostLoader, translation, types, sink);
         }
 
         /** 不接翻译入口的构造：目标名原样使用，行为与没有这个入口时逐字相同。 */
@@ -418,12 +500,12 @@ public final class InjectionEngine {
 
         /** 换掉目标名翻译器，两张字节表与 loader 照旧。 */
         public Targets withTranslation(TargetNameTranslation translator) {
-            return new Targets(hostClasses, modClasses, hostLoader, translator, types);
+            return new Targets(hostClasses, modClasses, hostLoader, translator, types, modClassSink);
         }
 
         /** 接上类型层级查询：{@code @Coerce} 的宽返回靠它判「真能赋值 / 确知不能 / 查不到」。 */
         public Targets withTypeAssignability(TypeAssignability assignability) {
-            return new Targets(hostClasses, modClasses, hostLoader, translation, assignability);
+            return new Targets(hostClasses, modClasses, hostLoader, translation, assignability, modClassSink);
         }
 
         /**
@@ -448,7 +530,7 @@ public final class InjectionEngine {
 
         /** 只换 loader，两张字节表照旧。 */
         public Targets withHostLoader(ClassLoader loader) {
-            return new Targets(hostClasses, modClasses, loader, translation);
+            return new Targets(hostClasses, modClasses, loader, translation, types, modClassSink);
         }
 
         /** 宿主 loader；空表示调用方没给，下游必须显式拒绝而不是拿系统 loader 顶替。 */
@@ -667,6 +749,10 @@ public final class InjectionEngine {
         hosts.putAll(modClasses);
         Set<String> optionalMixins = optionalMixins(mixins);
         Map<String, byte[]> mixinBytes = mixinMap(mixins);
+        Map<String, MixinSource> sourceByMixin = new TreeMap<>();
+        for (MixinSource mixin : mixins) {
+            sourceByMixin.putIfAbsent(mixin.className(), mixin);
+        }
         HandlerTable handlers = HandlerTable.of(mixinBytes);
         HostMembers members = HostMembers.of(hosts);
         TargetMethodInventory inventory = inventoryOf(hosts, members);
@@ -682,6 +768,11 @@ public final class InjectionEngine {
                     strict);
         }
         relocate(injectPlansByClass, hosts, members, mixinBytes, targets.translation(), ledger);
+        // 目标类归模组、而装配层没有它的装载口：改写算得出来，但没有任何加载器会拿这份字节去定义那个类。
+        // 从前这里照样把计划交给变换、台账写 APPLIED，而模组自己的类走 child-first 直接读 jar 原字节——
+        // 「台账说已落地、运行期用的是原字节」。那不是静默少做，是<b>账与字节相反</b>，症状还出现在模组自己的线程里。
+        Set<String> unsinkable = refuseUnsinkableModTargets(
+                injectPlansByClass, argPlansByClass, ownerByClass, targets.modClassSink(), ledger);
 
         Map<String, byte[]> carried = new TreeMap<>();
         // 先把每条实参族计划归位到它成员的**真实声明者**上，再按类分批：合入必须发生在任何改写之前，
@@ -791,7 +882,8 @@ public final class InjectionEngine {
             ClassTransform outcome = transformClass(
                     entry.getKey(), entry.getValue(), current,
                     handlers, mixinBytes, optionalMixins, hosts, targets.translation(), targets.types(),
-                    defaultRequireOf, mergedPairs, mergedByArgs, landingChoices, landingSink, conform);
+                    defaultRequireOf, sourceByMixin, mergedPairs, mergedByArgs, landingChoices, landingSink,
+                    conform);
             ledger.addAll(outcome.ledger());
             // 这一类的计划一条都没落成时 `bytes()` 为空——台账里已有逐条的 REFUSED/LOCATED 行说明原因，
             // 字节保持原样。用 Optional 链表达「没有产出」，不写成 `if (bytes == null) continue;`。
@@ -843,6 +935,10 @@ public final class InjectionEngine {
         for (LedgerEntry entry : reclassified) {
             stamped.add(entry.withOwner(ownerOf(entry.targetClass(), ownerByClass).name()));
         }
+        // 关账后置校验（不是单测口径）：凡是 APPLIED 的行，必须满足其一——
+        // ① site 非空（真的写出了字节，且写在哪看得见）；② 是 alias 行，且它的主副本在本轮**有同
+        // (host, name, descriptor) 的 APPLIED 行**。局部保护（整类回退、按类撤回）漏掉的跨类情况由这一层抓。
+        checkAppliedRowsCarryEvidence(stamped);
         List<LedgerEntry> sorted = stamped;
         sorted.sort(Comparator.comparing(LedgerEntry::mixinClass)
                 .thenComparing(LedgerEntry::targetClass)
@@ -1371,6 +1467,7 @@ public final class InjectionEngine {
             TargetNameTranslation translation,
             TypeAssignability types,
             java.util.function.ToIntFunction<InjectionPlan> defaultRequireOf,
+            Map<String, MixinSource> sourceByMixin,
             Set<String> preMergedPairs,
             Map<String, HandlerMethod> preMergedHandlers,
             Map<String, String> landingChoices,
@@ -1410,11 +1507,16 @@ public final class InjectionEngine {
             }
             return new ClassTransform(null, rows);
         }
-        ordered.sort(Comparator.comparingInt((InjectionPlan plan) -> orderRank(plan))
+        ordered.sort(Comparator.comparingInt(InjectionEngine::orderRank)
+                .thenComparingInt(plan -> priorityOf(plan, sourceByMixin))
+                .thenComparingInt(plan -> registrationRankOf(plan, sourceByMixin))
                 .thenComparing((InjectionPlan plan) -> plan.kind().name())
                 .thenComparing(InjectionPlan::targetSelector)
                 .thenComparing(InjectionPlan::handler)
                 .thenComparing(plan -> plan.at().map(InjectionPoint::describe).orElse("")));
+        // 全序键算不出来的跨 mixin 同落点：出见证、带码拒绝，不许按处理器名字母序落地。
+        List<InjectionPlan> undecidable = refuseUndecidableOrder(ordered, sourceByMixin, ledger);
+        ordered.removeAll(undecidable);
 
         // 顺序：解析 → 合并 → 裁定 → 逐条变换；四步只此一种，颠倒会让被合并掉的那条仍然参与裁定。
         // 计划期合并回答「清单要不要收缩成一条」（plan/InjectionMerge，PHAN 行 PLAN_MERGED）；
@@ -1613,7 +1715,7 @@ public final class InjectionEngine {
                 continue;
             }
             if (plan.kind() == InjectionKind.OVERWRITE) {
-                if (!replacedMembers.add(plan.targetSelector())) {
+                if (!replacedMembers.add(memberIdentity(hostInternal, plan))) {
                     // 两个 @Overwrite 打同一个宿主的同一个成员：后一个会把前一个的整个方法体再换一次，
                     // 前者的字节码静默消失而两条账都记 APPLIED。这是模组之间的冲突，按本项目口径显式拒绝，
                     // 不做「按 priority 挑一个继续」的软化。
@@ -1658,7 +1760,8 @@ public final class InjectionEngine {
                 continue;
             }
             if (plan.kind() == InjectionKind.REDIRECT) {
-                Optional<LedgerEntry> settled = landingRow(plan, Optional.ofNullable(landings.get(plan)));
+                Optional<LedgerEntry> settled = landingRow(plan, Optional.ofNullable(landings.get(plan)),
+                        appliedSites.keySet());
                 if (settled.isPresent()) {
                     ledger.add(settled.get());
                     continue;
@@ -1983,7 +2086,7 @@ public final class InjectionEngine {
      * 绝对序号跨计划不可比——用序号比会得出「不同落点」的假结论，比不判更糟。
      */
     static String redirectLandingKey(InjectionPlan plan) {
-        String body = plan.targetClass() + "#" + plan.targetSelector();
+        String body = memberIdentity(plan.targetClass(), plan);
         InjectionPoint at = plan.at().orElse(null);
         if (at == null) {
             return body + "|无注入点";
@@ -2016,20 +2119,40 @@ public final class InjectionEngine {
      * <p>{@code Single} 返回空——那条计划照常变换，它的落点账由变换自己记。
      */
     private Optional<LedgerEntry> landingRow(
-            InjectionPlan plan, Optional<LandingArbitration.Decision> listed) {
+            InjectionPlan plan, Optional<LandingArbitration.Decision> listed, Set<InjectionPlan> applied) {
         // 空 = 这个落点只有它一条，照常变换；不是「判不了」，所以用 Optional 表达而不是 null 守卫。
         return listed
                 .filter(decision -> !(decision.outcome() instanceof LandingArbitration.Single))
-                .map(decision -> landingRow(plan, decision));
+                .map(decision -> landingRow(plan, decision, applied));
     }
 
-    private LedgerEntry landingRow(InjectionPlan plan, LandingArbitration.Decision decision) {
+    private LedgerEntry landingRow(InjectionPlan plan, LandingArbitration.Decision decision,
+            Set<InjectionPlan> applied) {
         if (decision.outcome() instanceof LandingArbitration.Alias alias) {
+            // 「一份代码两个名字」的前提是那份代码真的写进了宿主。主副本没落地时，本条既没有自己的字节，
+            // 也没有别人的字节可用——记 APPLIED 就是「台账说两条都生效、宿主里一条都没有」。
+            InjectionPlan primary = null;
+            for (InjectionPlan candidate : applied) {
+                if ((candidate.sourceRef().mixinClass() + "#" + candidate.handler())
+                        .equals(alias.primary().planKey())) {
+                    primary = candidate;
+                    break;
+                }
+            }
+            if (primary == null) {
+                return refused(plan, LedgerCodes.INJECT_ALIAS_PRIMARY_NOT_APPLIED,
+                        "本条被判定为「一份代码两个名字」的别名（主副本 " + alias.primary().planKey()
+                                + "，代码摘要 " + alias.primary().codeDigest() + "），但主副本自己并没有落地："
+                                + "宿主里既没有主副本的字节，也没有本条的字节。别名条目本身不写字节，"
+                                + "所以这一条不许记 APPLIED——先修主副本那条拒绝，别名会跟着落地");
+            }
             return new LedgerEntry(plan.sourceRef().mixinClass(), plan.sourceRef().annotation(),
                     plan.kind().name(), plan.targetClass(), plan.targetSelector(),
                     plan.at().map(InjectionPoint::describe).orElse(""),
                     plan.slice().map(dev.unimute.inject.arg.Slice::describe).orElse(""),
-                    Status.APPLIED, "", "",
+                    Status.APPLIED,
+                    "alias->" + alias.primary().planKey() + " primary=" + memberIdentity(plan.targetClass(), primary),
+                    "",
                     "一份代码两个名字（" + decision.note() + "）：本条处理器与 "
                             + alias.primary().planKey() + " 的代码相同（" + alias.primary().codeDigest()
                             + "），只保留主副本那一份方法体，本条不重复写字节；API 名 "
@@ -2693,6 +2816,245 @@ public final class InjectionEngine {
      * + 探过哪些类型与成员（哪一段继承链、哪个方法的哪些指令与实参）。只给一句"不支持"，读的人无法判断
      * 是我们没做到还是模组写错了，也没法复核。
      */
+    /**
+     * 目标类归参评集制品、而装配层没有它的装载口：把这一整类计划从「要改写的类」里摘掉，逐条记拒绝。
+     *
+     * <p>为什么必须摘掉而不是「照改、照记 APPLIED」：模组自己的类由模组加载器 child-first 定义，
+     * 读的是 jar 原字节，注入产物表它根本不查。于是改写出来的字节没有任何人使用，而台账写着
+     * {@code APPLIED}——账与运行期相反，症状出现在模组自己的渲染线程里（NPE / AMIOOBE，栈顶全在模组包下），
+     * 读日志的人只会去查模组。
+     *
+     * <p>为什么摘掉而不是「照改、记 SKIPPED」：这条声明真的没落地，跳过要占台账的缺席栏，
+     * 而缺席栏的口径是「模组自己声明可以没有」（{@code required=false} / {@code @Pseudo}）。这条不是。
+     *
+     * @return 被摘掉的目标类（内部名），供调用方在自证行里数出来
+     */
+    private Set<String> refuseUnsinkableModTargets(
+            Map<String, List<InjectionPlan>> plansByClass,
+            Map<String, List<PlannedArg>> argPlansByClass,
+            Map<String, ClassOwner> ownerByClass,
+            boolean modClassSink,
+            List<LedgerEntry> ledger) {
+        if (modClassSink) {
+            return Set.of();
+        }
+        Set<String> dropped = new TreeSet<>();
+        for (Map.Entry<String, List<InjectionPlan>> entry : new ArrayList<>(plansByClass.entrySet())) {
+            if (ownerOf(entry.getKey(), ownerByClass) != ClassOwner.MOD) {
+                continue;
+            }
+            for (InjectionPlan plan : entry.getValue()) {
+                ledger.add(refused(plan, LedgerCodes.MIXIN_TARGET_MOD_CLASS_UNSINKED, unsinkableDetail(entry.getKey())));
+            }
+            plansByClass.remove(entry.getKey());
+            dropped.add(entry.getKey());
+        }
+        for (Map.Entry<String, List<PlannedArg>> entry : new ArrayList<>(argPlansByClass.entrySet())) {
+            if (ownerOf(entry.getKey(), ownerByClass) != ClassOwner.MOD) {
+                continue;
+            }
+            for (PlannedArg planned : entry.getValue()) {
+                ArgPlan plan = planned.plan();
+                ledger.add(new LedgerEntry(planned.mixinClass(), plan.annotation(), plan.kind().name(),
+                        plan.targetClass(), plan.targetSelector(), plan.at().describe(), sliceOf(plan),
+                        Status.REFUSED, LedgerCodes.MIXIN_TARGET_MOD_CLASS_UNSINKED, "",
+                        tagged(LedgerCodes.MIXIN_TARGET_MOD_CLASS_UNSINKED, unsinkableDetail(entry.getKey()))));
+            }
+            argPlansByClass.remove(entry.getKey());
+            dropped.add(entry.getKey());
+        }
+        return dropped;
+    }
+
+    /** 这条拒绝的人话：点明目标类属于制品自己的类集合，以及「没有装载口」这件事归谁。 */
+    private static String unsinkableDetail(String classInternal) {
+        return "目标类 " + classInternal.replace('/', '.') + " 属于参评集制品自己的类集合，而本次装配的模组加载器"
+                + "只读 jar 原字节、不查注入产物表：改写出来的字节没有任何人会拿去定义它，运行期用的是原字节。"
+                + "这一条按「要么真装进去、要么带码拒绝」处理，不记 APPLIED——"
+                + "要修的是交付缝（装配层把模组自有类的注入产物交给模组加载器），不是模组的注入声明";
+    }
+
+    /** 上游缺省优先级（{@code MixinEnvironment.DEFAULT_PRIORITY}）：调用方没给 priority 时的取值。 */
+    private static final int DEFAULT_ORDER_PRIORITY = 1000;
+
+    /**
+     * 这条计划的生效优先级：装配层从 IR 折出来的值（类级 {@code @Mixin(priority=)} &gt; 配置
+     * {@code mixinPriority} &gt; 缺省 1000），逐成员覆盖（{@code @Final}）优先。
+     *
+     * <p>查不到调用方那句话时按上游缺省 1000 排——但<b>「按缺省排」与「知道它缺省」是两件事</b>：
+     * 缺省值只用于排序位置，跨 mixin 的同落点冲突要由
+     * {@code refuseUndecidableOrder} 按「键算不算得出来」单独判，不许拿这个默认值冒充已定义。
+     */
+    private static int priorityOf(InjectionPlan plan, Map<String, MixinSource> sources) {
+        MixinSource source = sources.get(plan.sourceRef().mixinClass());
+        if (source == null) {
+            return DEFAULT_ORDER_PRIORITY;
+        }
+        return source.ordering().priorityOf(plan.targetSelector()).orElse(DEFAULT_ORDER_PRIORITY);
+    }
+
+    /** 配置登记序（小者先）：查不到就当最大值，让「不知道」排在已知之后而不是插到中间。 */
+    private static int registrationRankOf(InjectionPlan plan, Map<String, MixinSource> sources) {
+        MixinSource source = sources.get(plan.sourceRef().mixinClass());
+        if (source == null) {
+            return Integer.MAX_VALUE;
+        }
+        return source.ordering().registrationRank().orElse(Integer.MAX_VALUE);
+    }
+
+    /** 这条计划的全序键是否齐全：priority 与登记序都由调用方显式给出。 */
+    private static boolean orderKeyKnown(InjectionPlan plan, Map<String, MixinSource> sources) {
+        MixinSource source = sources.get(plan.sourceRef().mixinClass());
+        return source != null
+                && source.ordering().priorityOf(plan.targetSelector()).isPresent()
+                && source.ordering().registrationRank().isPresent();
+    }
+
+    /**
+     * 同一落点上有多条<b>不同 mixin</b> 的注入，而全序键算不出来：带码拒绝并出一条见证。
+     *
+     * <p>判据的三条边界写死：
+     *
+     * <ol>
+     *   <li><b>只对不同 mixin 之间判</b>：同一个 mixin 里两条注入的先后是<b>声明顺序</b>（上游
+     *       {@code MixinTargetContext} 按注解在类里的次序迭代），那一维不需要 priority；</li>
+     *   <li><b>落点键 = 目标成员 + 归一化 {@code @At}</b>：同一成员的不同指令点互不影响，混在一起判会把
+     *       能共存的组合判死；</li>
+     *   <li><b>算不出来就一条都不落</b>：只拒其中一条等于替上游选了个顺序；两条都拒但只说一句，
+     *       等于让读者自己数——所以逐条记，且每条都点名另一侧是谁。</li>
+     * </ol>
+     *
+     * @return 被拒掉的计划（调用方据此把它们从待变换清单里摘掉）
+     */
+    private List<InjectionPlan> refuseUndecidableOrder(
+            List<InjectionPlan> ordered, Map<String, MixinSource> sources, List<LedgerEntry> ledger) {
+        Map<String, List<InjectionPlan>> byLanding = new TreeMap<>();
+        for (InjectionPlan plan : ordered) {
+            byLanding.computeIfAbsent(landingOrderKey(plan), unused -> new ArrayList<>()).add(plan);
+        }
+        List<InjectionPlan> refused = new ArrayList<>();
+        for (Map.Entry<String, List<InjectionPlan>> entry : byLanding.entrySet()) {
+            Set<String> mixins = new TreeSet<>();
+            for (InjectionPlan plan : entry.getValue()) {
+                mixins.add(plan.sourceRef().mixinClass());
+            }
+            if (mixins.size() < 2) {
+                continue;
+            }
+            List<InjectionPlan> unknown = new ArrayList<>();
+            for (InjectionPlan plan : entry.getValue()) {
+                if (!orderKeyKnown(plan, sources)) {
+                    unknown.add(plan);
+                }
+            }
+            if (unknown.isEmpty()) {
+                continue;
+            }
+            refused.addAll(entry.getValue());
+            for (InjectionPlan plan : entry.getValue()) {
+                String other = mixins.stream()
+                        .filter(name -> !name.equals(plan.sourceRef().mixinClass()))
+                        .findFirst()
+                        .orElse("");
+                ledger.add(refused(plan, LedgerCodes.MIXIN_ORDER_KEY_UNRESOLVED,
+                        "落点 " + hostSlotOf(plan) + " 上还有另一个 mixin " + other + " 的注入（本类 "
+                                + plan.sourceRef().mixinClass() + "），而全序键算不出来："
+                                + missingOrderKey(plan, sources)
+                                + "。上游 0.8.5 按 priority 升序应用、同值再按配置登记序，两者都拿不到时先后"
+                                + "没有定义；按处理器名字母序落地等于碰运气（@Inject 是谁先取消谁、@Redirect 是"
+                                + "谁包着谁，顺序错了不报错、只在第一帧之后错位）。所以这一落点两侧都不落地"));
+            }
+        }
+        return refused;
+    }
+
+    /** 这条落点键缺的是哪一格（见证要能指名，不许只说「算不出来」）。 */
+    private static String missingOrderKey(InjectionPlan plan, Map<String, MixinSource> sources) {
+        MixinSource source = sources.get(plan.sourceRef().mixinClass());
+        if (source == null) {
+            return "本次装配里没有 " + plan.sourceRef().mixinClass() + " 的优先级与登记序（引擎收不到它）";
+        }
+        boolean priority = source.ordering().priorityOf(plan.targetSelector()).isPresent();
+        boolean rank = source.ordering().registrationRank().isPresent();
+        if (!priority && !rank) {
+            return "mixin " + plan.sourceRef().mixinClass() + " 既没有 priority 也没有配置登记序";
+        }
+        return priority
+                ? "mixin " + plan.sourceRef().mixinClass() + " 没有配置登记序（priority 相同，轮到登记序时没有值）"
+                : "mixin " + plan.sourceRef().mixinClass() + " 没有 priority";
+    }
+
+    /**
+     * 台账关账校验：<b>APPLIED 行必须带得出「字节在哪」的事实</b>。
+     *
+     * <p>规则只有两条：① 非别名行——{@code site} 必须非空（写了字节就要说清写在哪）；② 别名行——
+     * 它的 {@code primary} 必须在本轮有同 {@code (宿主类, 成员名, 描述符)} 的 APPLIED 行（一份代码两个名字，
+     * 前提是那份代码真的在宿主里）。
+     *
+     * <p>为什么放在引擎里而不是只写单测：这条不变式要防的是**跨类**的形态——同一个别名的主副本落在另一个
+     * 宿主类上，按类撤回看不见它；而「按类撤回」这类局部保护正是最容易漏掉跨类情形的地方。
+     * 违反时抛而不是记一行：能写出「没字节的 APPLIED」的是我们自己的代码，这种状态不该有地方可写。
+     */
+    public static void checkAppliedRowsCarryEvidence(List<LedgerEntry> ledger) {
+        Set<String> appliedMembers = new TreeSet<>();
+        for (LedgerEntry entry : ledger) {
+            if (entry.status() == Status.APPLIED && !entry.site().startsWith(ALIAS_SITE_PREFIX)) {
+                appliedMembers.add(hostKey(entry.targetClass()) + "#" + entry.targetMember());
+            }
+        }
+        for (LedgerEntry entry : ledger) {
+            if (entry.status() != Status.APPLIED) {
+                continue;
+            }
+            if (!entry.site().startsWith(ALIAS_SITE_PREFIX)) {
+                if (entry.site().isEmpty()) {
+                    throw new IllegalStateException("APPLIED 行没有落点事实（site 为空）："
+                            + entry.describe() + " | " + entry.detail()
+                            + " —— 这条行声称字节已写，但说不出写在哪；台账不许有这种行");
+                }
+                continue;
+            }
+            String primary = entry.site().substring(entry.site().indexOf("primary=") + "primary=".length());
+            if (!appliedMembers.contains(primary)) {
+                throw new IllegalStateException("别名行声明的代码副本不在本轮 APPLIED 集合里："
+                        + entry.describe() + " primary=" + primary
+                        + " —— 「一份代码两个名字」的前提是那份代码真的在宿主里；这条要改成拒绝");
+            }
+        }
+    }
+
+    /** 别名在 {@code site} 一栏的前缀：与「写出了字节的落点」区分开，关账校验按它分流。 */
+    private static final String ALIAS_SITE_PREFIX = "alias->";
+
+    /**
+     * <b>身份键的唯一写法</b>：解析后的 {@code (宿主类内部名, 成员名, 描述符)}。
+     *
+     * <p>不变量（本条写死在这里，别处不许各拼一份）：<b>凡是身份——落点键、去重键、冲突键、台账键——
+     * 一律用解析后的三元组，不用注解原文/选择器字符串。</b>理由不是洁癖：注解原文是模组那一侧的写法
+     * （{@code render()} / {@code m_4707_} / {@code method_4707}），同一个宿主成员因此会有好几种拼法；
+     * 用它当键，两条打同一成员的声明就成了两个键，去重与冲突两道闸门同时失效——两条 {@code @Overwrite}
+     * 都记 {@code APPLIED}（前一条方法体被静默换掉），两条 {@code @Redirect} 打同一指令被当成两个落点
+     * （第二家以「目标不存在」收场，把我们的判据错报成模组写错）。
+     *
+     * <p>为什么描述符单独拼而不是用 {@code targetSelector()}：那条会在缺描述符时抛
+     * {@code UnresolvedDescriptorException}，而身份键必须是纯函数（键算不出来要出见证，不是崩）。
+     */
+    static String memberIdentity(String hostInternal, InjectionPlan plan) {
+        String owner = hostInternal == null || hostInternal.isBlank() ? plan.targetClass() : hostInternal;
+        return hostKey(owner) + "#" + plan.targetMethod() + plan.declaredDescriptor().orElse("");
+    }
+
+    /** 落点身份键：{@code 成员 + @At} 的归一化写法；同一成员的不同指令点互不影响。 */
+    private static String landingOrderKey(InjectionPlan plan) {
+        return plan.targetSelector() + "|" + plan.at().map(InjectionPoint::describe).orElse("");
+    }
+
+    /** 台账人话里的落点：目标类 + 成员 + 注入点。 */
+    private static String hostSlotOf(InjectionPlan plan) {
+        return plan.targetClass() + "#" + plan.targetSelector()
+                + "@" + plan.at().map(InjectionPoint::describe).orElse("");
+    }
+
     private LedgerEntry refused(InjectionPlan plan, String code, String detail) {
         return new LedgerEntry(plan.sourceRef().mixinClass(), plan.sourceRef().annotation(), plan.kind().name(),
                 plan.targetClass(), plan.targetSelector(), plan.at().map(InjectionPoint::describe).orElse(""),

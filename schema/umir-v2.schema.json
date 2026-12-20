@@ -615,6 +615,10 @@
           "minimum": 0,
           "default": 1000
         },
+        "plugin": {
+          "description": "Mixin 插件类名。声明了它，这份配置里哪些 mixin 应用由插件的 shouldApplyMixin/shouldApplyEnvironment 决定；加载器不执行插件，因此按上游的否定分支处理（整份不应用 + 一行 MIXIN_PLUGIN_GATED_UNKNOWN），不当作「条件适用」。空或缺席 = 这份配置不需要插件判定。",
+          "type": ["string", "null"]
+        },
         "mixins": {
           "description": "该配置下的 Mixin 类，按类名排序。",
           "type": "array",
@@ -658,6 +662,18 @@
           "type": [
             "string",
             "null"
+          ]
+        },
+        "ordering": {
+          "description": "上游 mods.toml 的 ordering：BEFORE/AFTER 进装载序的弱边（谁先装），NONE/BY_DEPENDENCY_ORDERING 与缺省折成 null。它不改变「装不装」，只改变「谁先装」——而 priority 相同时它就是同一落点上谁先应用。",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "BEFORE",
+            "AFTER",
+            null
           ]
         },
         "origin": {

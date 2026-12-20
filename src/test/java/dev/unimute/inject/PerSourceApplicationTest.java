@@ -86,7 +86,7 @@ class PerSourceApplicationTest {
         return lines;
     }
 
-    private static InjectionEngine.Outcome apply() {
+    private InjectionEngine.Outcome apply() {
         return InjectionEngine.applyPerSourceWithChoices(
                 List.of(source(FIRST, "firstOnTick"), source(SECOND, "secondOnTick")),
                 new InjectionEngine.Targets(
@@ -96,10 +96,22 @@ class PerSourceApplicationTest {
                 false, Map.of());
     }
 
-    private static InjectionEngine.MixinSource source(String mixinClass, String handler) {
+    /**
+     * 登记序：同一个测试里按调用顺序递增。
+     *
+     * <p>旧期望（不给全序键也按处理器名/声明顺序落地）已过期：跨 mixin 的同一落点，上游按
+     * priority 升序再按配置登记序，键算不出来就没有定义，引擎现在会**出见证并拒绝**。
+     * 给键之后这几条用例判的仍是它们本来的命题（顺序、确定性、两个处理器都在）。
+     */
+    private final java.util.concurrent.atomic.AtomicInteger registrationRank =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    private InjectionEngine.MixinSource source(String mixinClass, String handler) {
         MixinFixture fixture = MixinFixture.of(mixinClass).targets(HOST)
                 .handler(handler, "()V", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, MixinFixture.INJECT,
                         elements -> elements.selectors("tick()V").at("HEAD"));
-        return new InjectionEngine.MixinSource(mixinClass, fixture.build(), 0);
+        return new InjectionEngine.MixinSource(mixinClass, fixture.build(), 0, true,
+                new InjectionEngine.Ordering(java.util.OptionalInt.of(1000),
+                        java.util.OptionalInt.of(registrationRank.getAndIncrement()), java.util.Map.of()));
     }
 }

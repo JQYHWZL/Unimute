@@ -40,8 +40,14 @@ class LandingTristateTest {
         byte[] firstBytes = mixin(FIRST, "aGate", firstBody);
         byte[] secondBytes = mixin(SECOND, "zGate", secondBody);
         return InjectionEngine.applyPerSourceWithChoices(
-                List.of(new InjectionEngine.MixinSource(FIRST, firstBytes, 0),
-                        new InjectionEngine.MixinSource(SECOND, secondBytes, 0)),
+                // 旧期望（两条都不带全序键、由处理器名字母序决定先后）已过期：跨 mixin 同落点现在按
+                // (priority 升序, 配置登记序) 排；键算不出来会出见证并拒绝。这里按 FIRST→SECOND 给登记序。
+                List.of(new InjectionEngine.MixinSource(FIRST, firstBytes, 0, true,
+                                new InjectionEngine.Ordering(java.util.OptionalInt.of(1000),
+                                        java.util.OptionalInt.of(0), java.util.Map.of())),
+                        new InjectionEngine.MixinSource(SECOND, secondBytes, 0, true,
+                                new InjectionEngine.Ordering(java.util.OptionalInt.of(1000),
+                                        java.util.OptionalInt.of(1), java.util.Map.of()))),
                 new InjectionEngine.Targets(
                         Map.of(HOST.replace('.', '/'),
                                 TransformFixtures.host("run", "()V",

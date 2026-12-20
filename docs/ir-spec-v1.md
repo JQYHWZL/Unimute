@@ -134,6 +134,7 @@ Java 侧的类型化模型是 `dev.unimute.ir.UmIr`，构造即校验必填字�
 | `/mixinConfig/requiredCount` | integer | 可选 | 每条注入至少匹配多少处（`injectors.defaultRequire` 的计数形态，缺省取上游 `MixinConfig#defaultRequireValue` 的字面初值 0）。布尔只说「缺了要不要跳过」，计数说「匹配数够不够」；0 = 不做计数要求（任何匹配数含零都合格，永不因匹配数失败）；1 = 至少一处；>1 = 至少 N 处，强制点上线前以 `MIXIN_REQUIRE_COUNT_UNSUPPORTED` 拒绝；负数在解析注解时折成实际值、不许进中间表示。与 `required` 的分工：那个管「目标类不在就跳过配置」（缺席），这个管「目标类在但一处都没匹配算不算失败」（零匹配） |
 | `/mixinConfig/priority` | integer | 可选 | Mixin 配置优先级（上游 `mixinPriority` 的两种写法之一，缺省 1000）。它决定多个 mixin 打同一个类时的先后；缺省不写时按 1000 解释，负数在构造器里拒绝。上游合法值域含 0（最低），所以「0」不许被当成「没写」。 |
 | `/mixinConfig/mixinPriority` | integer | 可选 | 与 `priority` 同义的别名（上游配置键的两种写法）。两者同时出现时以 `priority` 为准。 |
+| `/mixinConfig/plugin` | string?（可空） | 可选 | 该配置声明的 Mixin 插件类名。上游由插件的 `shouldApplyMixin` / `shouldApplyEnvironment` 逐个类决定应不应用，而加载器不执行插件：判不了就按上游的否定分支处理（整份不应用 + 一行 `MIXIN_PLUGIN_GATED_UNKNOWN`），不当「条件适用」。空或缺席 = 这份配置不需要插件判定。 |
 | `/mixinConfig/ignoredKeys` | array\<string\> | 可选 | 已识别但对 v1 语义无影响的配置键，按字典序留痕 |
 | `/mixinConfig/mixins` | array\<mixinClass\> | 必填 | 该配置下的 Mixin 类，按类名排序 |
 | `/mixinConfig/origin` | origin | 必填 | 溯源，指向 `fabric.mod.json#/mixins/<i>` |
@@ -145,6 +146,7 @@ Java 侧的类型化模型是 `dev.unimute.ir.UmIr`，构造即校验必填字�
 | `/dependency/modId` | string | 必填 | 被依赖的模组/模块标识 |
 | `/dependency/kind` | enum(REQUIRED, RECOMMENDS, SUGGESTS, BREAKS, CONFLICTS) | 必填 | 依赖性质，由来源元数据的段名映射 |
 | `/dependency/versionRange` | string?（可空） | 可选 | 版本范围原串；来源未给定时为 null |
+| `/dependency/ordering` | `"BEFORE"` / `"AFTER"` / null | 可选 | 上游 `mods.toml` 的 `ordering`。`BEFORE`/`AFTER` 进装载序的**弱边**（谁先装），`NONE` 与 `BY_DEPENDENCY_ORDERING` 及缺省折成 null。它不改变「装不装」，只改变「谁先装」——而 priority 相同时，那就是同一落点上谁先应用。 |
 | `/dependency/origin` | origin | 必填 | 溯源 |
 
 ### unmapped —— 无法转换的声明
