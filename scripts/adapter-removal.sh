@@ -118,32 +118,51 @@ fi
 mapfile -t test_files < <(
     grep -rlE "$markers" "${root}/src/test/java" 2>/dev/null | sed "s|^${root}/||" | LC_ALL=C sort
 )
+# 夹具与注册点用例**不进初始命中面**：
+#   · `testsupport/**` 与 `*Fixtures.java` 是**构造制品的工具**，不是用例。它们几乎逐个都内嵌三种描述符名，
+#     按标记会让它们进命中面，而它们又被大半套用例引用——闭包于是把整套用例拖走（本笔实测 neo 腿 131 个）。
+#     它们本身不 import 转换器（已逐条核过；`testsupport/Pipeline` 只碰 Fabric，摘 forge/neoforge 不受影响），
+#     所以留着它们不影响的正是要证的事。
+#   · `com/example/**` 是制品里的探针类字节，同理。
+#   · `convert/adapter/**` 是注册点自己的证明，必须留下。
 kept=()
+filtered=()
 for file in "${test_files[@]:-}"; do
+    [ -n "$file" ] || continue
     case "$file" in
         src/test/java/dev/unimute/convert/adapter/*) kept+=("$file") ;;
+        src/test/java/dev/unimute/testsupport/*|src/test/java/com/example/*|*Fixtures.java)
+            echo "HELPER_KEPT test=${file} reason=构造制品的夹具，内嵌三种描述符名但不是用例" ;;
+        *) filtered+=("$file") ;;
     esac
 done
+test_files=(${filtered[@]+"${filtered[@]}"})
 
 # 被摘掉的测试文件可能同时是**别人用的夹具提供方**（实例：ManifestMixinConfigsTest 除了自己那一族断言，
 # 还提供 static jarBytes()，被 NestedJarTest / SourceJarNestedEntryLookupTest 调用）。
 # 不处理这件事，摘除后编译就红在「找不到符号」，而那不是单元耦合，是一个测试文件干了两种活。
 #
+# 同一套闭包也算**被排除的守卫**：实例 FreezerRootsCoverageTest 与 GateSelfProofTest 直接引用
+# `ContractIntegrityTest.COVERAGE_ROOTS`，ArbitrationRefusalsTest 引用码表守卫的常量——守卫被排除之后，
+# 引用它的用例编译就会红在「找不到符号」。所以 provider 集合 = 被摘用例 ∪ 被排除的守卫。
+#
 # 判据要**窄**：只认「被摘文件里的类名后接 `.`」这种**限定引用**（`ManifestMixinConfigsTest.jarBytes`），
 # 不认裸词。裸词会把注释、文档字符串、同名变量全部算进来，闭包一路滚到 ModJarBuilder，
 # 最后整套用例都被摘光——那样这一腿的绿就没有信息量了（本笔实测过一轮，闭包滚掉了八个文件）。
 # 另外，`com/example/**` 与 `testsupport/**` 是夹具而不是用例，不参与闭包。
-closure=1
-while [ "$closure" -eq 1 ]; do
-    closure=0
-    provider_re=""
-    for file in "${test_files[@]:-}"; do
-        [ -n "$file" ] || continue
-        name="$(basename "$file" .java)"
-        provider_re="${provider_re:+$provider_re|}\b${name}\."
-    done
-    [ -n "$provider_re" ] || break
-    matches="$(grep -rlE "$provider_re" "${root}/src/test/java" 2>/dev/null | sed "s|^${root}/||" | LC_ALL=C sort)"
+# 只做**一轮**，provider 集合固定为「按标记命中的用例 ∪ 被排除的守卫」，不传递。
+#
+# 为什么不做传递闭包（本笔实测过）：传递会让「被连带摘掉的文件」也变成 provider，而其中常常是
+# 被大家共用的夹具（例：FabricFixtures），于是闭包一路滚到 105 个文件（占全部用例的 11%），
+# 这一腿的绿就没有信息量了。一轮的语义是「谁直接用了被摘单元的类/守卫，谁就走」——边界可数、可读。
+# 若仍出现编译错（某一层间接依赖），它会红在编译上，人看得见，再加一条标记——不靠猜。
+provider_re=""
+for file in "${test_files[@]:-}" "${table_guards[@]:-}"; do
+    [ -n "$file" ] || continue
+    name="$(basename "$file" .java)"
+    provider_re="${provider_re:+$provider_re|}\b${name}\."
+done
+if [ -n "$provider_re" ]; then
     while IFS= read -r rel; do
         [ -n "$rel" ] || continue
         case "$rel" in
@@ -152,13 +171,11 @@ while [ "$closure" -eq 1 ]; do
         esac
         skip=0
         for file in "${test_files[@]:-}"; do [ "$file" = "$rel" ] && skip=1; done
-        for file in "${kept[@]:-}"; do [ "$file" = "$rel" ] && skip=1; done
         [ "$skip" -eq 1 ] && continue
-        echo "DEP_CLOSURE test=${rel} reason=引用了被摘测试文件提供的夹具成员"
+        echo "DEP_CLOSURE test=${rel} reason=引用了被摘测试文件或守卫提供的夹具成员"
         test_files+=("$rel")
-        closure=1
-    done <<< "$matches"
-done
+    done <<< "$(grep -rlE "$provider_re" "${root}/src/test/java" 2>/dev/null | sed "s|^${root}/||" | LC_ALL=C sort)"
+fi
 
 for file in "${main_files[@]}"; do
     echo "EXCLUDE main=${file}"
