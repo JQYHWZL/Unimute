@@ -130,7 +130,8 @@ class RefusalTallyEvidenceTest {
                         RefusalTally.Bucket.LOADER_DEFECT, 0,
                         RefusalTally.Bucket.MOD_DEFECT, 1,
                         RefusalTally.Bucket.MOD_CONFLICT, 0,
-                        RefusalTally.Bucket.LOADER_SELF_DEFECT, 0),
+                        RefusalTally.Bucket.LOADER_SELF_DEFECT, 0,
+                        RefusalTally.Bucket.ENVIRONMENT, 0),
                 counts,
                 "模组元数据缺字段是模组自身缺陷，不得计入能力缺口");
     }
@@ -150,7 +151,8 @@ class RefusalTallyEvidenceTest {
                         RefusalTally.Bucket.LOADER_DEFECT, 0,
                         RefusalTally.Bucket.MOD_DEFECT, 0,
                         RefusalTally.Bucket.MOD_CONFLICT, 1,
-                        RefusalTally.Bucket.LOADER_SELF_DEFECT, 0),
+                        RefusalTally.Bucket.LOADER_SELF_DEFECT, 0,
+                        RefusalTally.Bucket.ENVIRONMENT, 0),
                 counts,
                 "排他插槽争夺是模组间冲突，不得计入能力缺口");
     }
@@ -228,7 +230,8 @@ class RefusalTallyEvidenceTest {
                         RefusalTally.Bucket.LOADER_DEFECT, 0,
                         RefusalTally.Bucket.MOD_DEFECT, 1,
                         RefusalTally.Bucket.MOD_CONFLICT, 0,
-                        RefusalTally.Bucket.LOADER_SELF_DEFECT, 0),
+                        RefusalTally.Bucket.LOADER_SELF_DEFECT, 0,
+                        RefusalTally.Bucket.ENVIRONMENT, 0),
                 counts,
                 "入口点缺失是模组缺陷，不得计入加载器一侧");
     }

@@ -91,6 +91,17 @@ class RefusalTallyMatchesVerdictTest {
                         // 环境缺件（CLS-001 第四档）：单列一桶，既不并进模组缺陷，也不并进能力缺口。
                         case ENVIRONMENT -> RefusalTally.Bucket.ENVIRONMENT;
                     };
+            if (debt == AttributionTable.Debt.ENVIRONMENT) {
+                // 环境缺件不接受「缺口入口」造出来的拒绝记录：它必须由产出点说明「缺的是哪一件」
+                // （Attribution.EnvironmentFact），从缺口入口进去等于让一条没有见证的环境结论成立。
+                org.junit.jupiter.api.Assertions.assertThrows(
+                        IllegalStateException.class,
+                        () -> Refusals.capabilityGap(
+                                "probe", "探针不变量", "CLS-005", code, "probe-subject", "探针用的拒绝理由，长度要过门禁下限"),
+                        "环境码 " + code + " 不许走缺口入口");
+                assertEquals(RefusalTally.Bucket.ENVIRONMENT, expected, "它的桶就是环境那一栏");
+                continue;
+            }
             if (debt == AttributionTable.Debt.MOD_CONFLICT) {
                 // 冲突档不许从这个入口产出（它必须带可重算的最小见证），所以这里只断言它会拒绝。
                 org.junit.jupiter.api.Assertions.assertThrows(

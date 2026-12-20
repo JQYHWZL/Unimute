@@ -43,6 +43,8 @@ import java.util.TreeSet;
 public final class DependencyGraph {
 
     public static final String CODE_DEPENDENCY_MISSING = dev.unimute.failure.Refusals.DEPENDENCY_MISSING;
+    /** 六档没看全时的那枚码：归我方债，与「缺依赖」（安装侧）必须分开计数。 */
+    public static final String CODE_DEPENDENCY_UNRESOLVABLE = Refusals.DEPENDENCY_UNRESOLVABLE;
     public static final String CODE_DEPENDENCY_RANGE_UNPARSEABLE =
             dev.unimute.failure.CapabilityGapCodes.Code.DEPENDENCY_RANGE_UNPARSEABLE.code();
     public static final String CODE_DEPENDENCY_CONFLICT = dev.unimute.failure.Refusals.DEPENDENCY_CONFLICT;

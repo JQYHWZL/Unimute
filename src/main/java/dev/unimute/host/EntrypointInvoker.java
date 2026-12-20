@@ -10,8 +10,10 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -73,6 +75,35 @@ public final class EntrypointInvoker {
     }
 
     /**
+     * 入口点对象只构造一次：我们的执行与模组自己的 {@code FabricLoader#getEntrypoints} 必须拿到**同一个对象**。
+     *
+     * <p>上游就是这么做的（{@code EntrypointStorage} 按容器缓存实例）：模组在 {@code onInitialize} 里
+     * 问「谁注册了 main 入口点」时拿到的就是别人正在跑的那个对象，身份相等。两次各构造一个，
+     * 模组按 {@code ==} 判同一性的分支会走错，而日志里什么都没有。
+     */
+    private final Map<String, Object> entrypointInstances = new LinkedHashMap<>();
+
+    /**
+     * 取（必要时构造并缓存）一个入口点对象的实例。
+     *
+     * <p>只对该入口点**声明的方法**做准备，不调用它——调用是 {@link #invoke} 的事。构造期失败照旧带码抛。
+     */
+    public Object entrypointInstance(ModClassLoader loader, String modId, UmIr.Entrypoint entrypoint) {
+        Objects.requireNonNull(loader, "loader");
+        Objects.requireNonNull(modId, "modId");
+        Objects.requireNonNull(entrypoint, "entrypoint");
+        String key = modId + "|" + entrypoint.className();
+        Object cached = entrypointInstances.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        Class<?> declared = loader.load(entrypoint.className());
+        Object instance = instantiate(declared, loader, modId, entrypoint);
+        entrypointInstances.put(key, instance);
+        return instance;
+    }
+
+    /**
      * 执行一个入口点。
      *
      * @throws ModClassLoader.HostFailureException 任何失败形态，携带具体码与归因
@@ -126,7 +157,7 @@ public final class EntrypointInvoker {
         Method method = found;
         Object instance = Modifier.isStatic(method.getModifiers())
                 ? null
-                : instantiate(declared, loader, modId, entrypoint);
+                : entrypointInstance(loader, modId, entrypoint);
         call(method, instance, loader, modId, entrypoint, supplied);
         return new Execution(
                 entrypoint.slot(), modId, entrypoint.className(), entrypoint.methodName(), entrypoint.descriptor());
