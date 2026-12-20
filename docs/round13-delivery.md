@@ -1,7 +1,11 @@
-# 第十三轮交付清单（S5 探针：`S5PROBE` token 真宿主执行）
+# 第十三轮交付清单（S5 探针：`S5PROBE` token 在 Fabric Loader 起的服务端里被执行）
 
-本轮只回答一个问题：**一个 1.20.1 纯 Fabric、无 Mixin 的模组文件，能不能被 Unimute 的流水线一路判定到 PLANNED，
-并且它自己的入口点在真宿主里真的被执行到**。真宿主索引（把 `preflight/host` 换成真模组测试模组集合的索引）不在本轮，
+本轮回答两件事，**两件事的证据不同源，不许互相顶替**：
+
+1. 一个 1.20.1 纯 Fabric、无 Mixin 的模组文件，能不能被 **Unimute 的流水线**一路判定到 PLANNED（第二节，证据是我们自己的 `LoaderMain` 输出）；
+2. 它自己的入口点在被加载时会不会真的被执行（第三节，**把游戏拉起来的是 Fabric Loader 的服务端启动器，不是我们的入口**）。
+
+第 2 条**不能**读成「Unimute 的宿主执行了入口点」——见第三节开头的说明。真宿主索引（把 `preflight/host` 换成真模组测试模组集合的索引）不在本轮，
 由另一条并行任务负责。
 
 仓库内本轮只有两处改动：本节文档，以及 `src/test/java/dev/unimute/host/EntrypointOnlyProbeModTest.java`。
@@ -16,7 +20,7 @@
 | --- | --- | --- | --- |
 | `s5probe-0.1.0.jar`（探针模组，本轮构建） | 本机 `~/.capy/work/s5-probe/`，`./build.sh` 现场构建 | `7909614c14cbb4acb5ddea0aa71a5f9b7d4892d9f8c47e3820d73be94595475f` | 1,989 B |
 | `fabric-loader-0.20.1.jar`（唯一编译期依赖） | https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar | `d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad` | 1,988,880 B |
-| `fabric-server-mc.1.20.1-loader.0.20.1-launcher.1.1.2.jar`（真宿主启动器） | https://meta.fabricmc.net/v2/versions/loader/1.20.1/0.20.1/1.1.2/server/jar | `91bc2142c1fc9ddfac4819612dc74c5759a4c8ef4bb4897f70d289b70ba8787d` | 181,836 B |
+| `fabric-server-mc.1.20.1-loader.0.20.1-launcher.1.1.2.jar`（Fabric 服务端启动器——第三节里把游戏拉起来的是它） | https://meta.fabricmc.net/v2/versions/loader/1.20.1/0.20.1/1.1.2/server/jar | `91bc2142c1fc9ddfac4819612dc74c5759a4c8ef4bb4897f70d289b70ba8787d` | 181,836 B |
 
 文件内容只有两个条目：`fabric.mod.json` 与 `dev/unimute/probe/S5ProbeMod.class`（字节码级别 17）。
 `fabric.mod.json` 只有一个入口点 `entrypoints.main = ["dev.unimute.probe.S5ProbeMod"]`，**没有 `mixins` 段**，
@@ -54,7 +58,12 @@ traceFingerprint: 06742ffcb9bfeea0288b55b0ec66242d9335182530e8ffa6823483e1bd9e43
 `skipped=0` 是关键：没有 Mixin 的模组不是「被跳过」，静态计划为空是因为它没有声明任何注入；
 模组身份与 INIT 入口点都进了 IR，这一点由下面的用例逐字段锁住。
 
-## 三、真宿主执行（隔离沙箱）
+## 三、入口点执行（Fabric Loader 起的隔离服务端）
+
+**这一发不是我们入口起的，先写明再贴日志。** 启动命令是 `-jar fabric-server-mc.1.20.1-loader.0.20.1-launcher.1.1.2.jar nogui`，
+日志第一行原文是 `Loading Minecraft 1.20.1 with Fabric Loader 0.20.1`，`Loading 5 mods` 里有 `fabricloader 0.20.1`。
+所以本节只证明一件事：**这个模组的 `main` 入口点在 Fabric 生态里会被执行**（令牌在 INIT 阶段打印）。
+它**不是**「我们的宿主/入口执行入口点」的证据；那条证据到今天仍然没有（见 `KNOWN-ISSUES.md`「入口点执行未证明」）。
 
 沙箱是 `~/.capy/work/mc-sandbox/s5-fabric/`：`run/` 是独立 gameDir，Fabric 加载器与 Minecraft 服务端下载物
 全部落在 `run/` 内。`D:/Minecraft` 下只用了 java 运行时的可执行文件，**从未读写 `D:/Minecraft/profiles/`，
@@ -95,7 +104,8 @@ cd run
 | 无 Mixin 的探针形状 → `main` 承载为 INIT 的 `onInitialize()V`，无 Mixin 配置、无未映射声明，IR 里的 SHA-256 等于被转换字节的 SHA-256 | `dev.unimute.host.EntrypointOnlyProbeModTest#theProbeShapeIsConvertedIntoTheInitSlotWithTheArtifactHashOfTheSameBytes` |
 | 同一份 jar 两次装配都到 PLANNED、模组标识固定、静态计划没有注入插槽（空计划不是拒绝） | `dev.unimute.host.EntrypointOnlyProbeModTest#theSameProbeJarReachesPlannedTwiceWithNoInjectionSlots` |
 
-两条都是纯函数级，样本在 `@TempDir` 里构造；真模组文件那条路径由上面的 `LoaderMain` 现场命令与真宿主日志承担。
+两条都是纯函数级，样本在 `@TempDir` 里构造。真模组文件那条路径由第二节的 `LoaderMain` 现场命令承担；
+第三节的 Fabric Loader 日志只承担「入口点形状在 Fabric 下会被执行」，**不承担**「我们的宿主执行了入口点」。
 
 ## 五、已知边界
 
@@ -104,10 +114,12 @@ cd run
    `Exception: java.lang.OutOfMemoryError thrown from the UncaughtExceptionHandler` 处收尾
    （`hs_err_pid*.log` 在 `run/` 里）。这台机器页面文件固定在 4,238 MB 且已用满，同期还有别的构建在跑。
    令牌在崩溃之前已经打印，但「服务端正常 `stop`」这一步没有在这台机器上做完，属环境限制而非模组行为。
-2. **只验证了 `main` 入口点。** `client` / `server` / `preLaunch` 三个插槽没有真宿主样本。
-3. **宿主是 Java 25 跑的 1.20.1 服务端。** 1.20.1 的官方运行时是 17，这里靠「主版本 ≥ 17」放行；
+2. **只验证了 `main` 入口点。** `client` / `server` / `preLaunch` 三个插槽没有在游戏里跑过的样本。
+3. **第三节的宿主是 Fabric Loader 起的 1.20.1 服务端（Java 25 跑）。** 本轮没有一次由我们自己的入口拉起的服务端，
+   「我们的引导链能起 1.20.1 且有主循环证据」这件事与本节无关，只由沙箱 `mods=none` 那一发（报表 `artifacts:[]`）担保。
+   1.20.1 的官方运行时是 17，这里靠「主版本 ≥ 17」放行；
    服务端里有 `sun.misc.Unsafe` 弃用警告，能跑到模组加载与入口点执行，但这是未登记的组合。
-4. **真宿主索引未接入。** 本轮 `PLANNED` 的宿主 jar 只提供类结构；探针没有注入，所以没有触发任何
+4. **真实客户端 jar 的索引未接入。** 本轮 `PLANNED` 的宿主 jar 只提供类结构；探针没有注入，所以没有触发任何
    `MIXIN_TARGET_*` 决议。真模组的注入目标解析由并行任务负责。
 5. **没有做在线身份与资源完整性校验**，服务端用 `online-mode=false`，只用于本机入口点验证。
 

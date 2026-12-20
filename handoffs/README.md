@@ -78,6 +78,19 @@ Get-ChildItem -Recurse "$HOME\.capy\drive\project-unimute\handoffs-archive" -Inc
 | `handoffs/refmap-direction-evidence.md` | `src/main/java/dev/unimute/convert/RefMap.java:165`、`src/test/java/dev/unimute/convert/RefMapClassFromMemberEntriesTest.java:11` | refmap 方向判据的真实制品锚 |
 | `handoffs/load-side-column-rename.md` | `scripts/load-side/HostAssembleProbe.java:166` | 列改名的过渡别名约定 |
 | `handoffs/corpus-fabric-api-pairing.md` | `handoffs/acceptance-runbook.md:255` | §4.9 fabric-api 配套的同源表 |
+| `handoffs/refusal-message-contract.md` | `src/main/java/dev/unimute/failure/CodeLabels.java:18` | 四段式对外告知契约（UNIM-72）；产品 javadoc 引它当措辞依据 |
+| `handoffs/version-table-consumer-contract.md` | `src/main/java/dev/unimute/preflight/version/SymbolTable.java:24`、`src/test/java/dev/unimute/preflight/version/XVersionJudgeTest.java:22` | 版本符号表 → 判定流水线的消费方契约（UNIM-94） |
+| `handoffs/cross-version-architecture.md` | `src/main/java/dev/unimute/preflight/version/SymbolTable.java:99` | 跨版本「什么能跨、什么不能跨」，javadoc 指它的 §2 |
+| `handoffs/l3-index-shapes.md` | `docs/host-index.md:31`、`libs/maps/official-mojmap-intermediary-d725f882.properties:30` | 索引形态说明。**这是找回的片段：只有形态 6，引用的「形态 8」不存在**，文件头写清了 |
+| `handoffs/reading-provenance-requirements.md` | `.github/workflows/ci.yml:711` | 读数出处需求单；CI 注释按它的 R2 口径核文档里的数 |
+| `handoffs/mapping-lookup-cli-contract.md` | `contracts/frozen-chain.json`（#785 记账）、`src/main/java/dev/unimute/preflight/host/MappingLookupMain.java` | 映射表查询 CLI 的调用契约（字段、退出码、什么算失败） |
+| `handoffs/batch-Bprime.list` | `handoffs/refmatrix-report.md:81` | B′ 发布组合的清单（去重后 41 件） |
+| `handoffs/batchload-B-dedup.txt` | `handoffs/refmatrix-report.md:64` | 上一条的出处：按制品自己声明的 mod id 去重 |
+| `handoffs/aw-gate-sandbox.md` | `handoffs/reading-provenance-requirements.md:59` | AW 闸的沙箱证据（R3 一节引它） |
+| `handoffs/unim119-surface-handoff.md` | `handoffs/reading-provenance-requirements.md:40` | 垫片面交接（R2 一节引它） |
+| `handoffs/cross-version-spec.md` | `handoffs/version-table-consumer-contract.md:7` | 跨版本规格总纲 |
+| `handoffs/non-goals.md` | `handoffs/refusal-message-contract.md:785` | 明确不做的那些事（被拒理由要按它归类） |
+| `handoffs/invisible-forbidden-taxonomy.md` | `handoffs/non-goals.md:64` | 不兼容的八个维度 |
 
 ## 入库规矩（闸：`scripts/guards/check-handoff-materials.sh`）
 
@@ -87,3 +100,26 @@ Get-ChildItem -Recurse "$HOME\.capy\drive\project-unimute\handoffs-archive" -Inc
 3. 表里有、仓里没有（登记了不存在的文件）同样红——登记册过期和文件乱入一样会误导人。
 4. 生成器（`tools/**`）的 `--out`/`--manifest` 缺省仍指向 `handoffs/`：那是**本地临时产物**，
    跑完就地删或 `--out` 指到仓外，**不要 commit**。闸看到未登记的文件会拦，`git add -A` 之前先看它。
+
+## 引用必须指向真东西（闸：`scripts/guards/check-handoff-references.py`）
+
+第二个闸管的是另一半：**反引号（或 javadoc 的 {@code}）里写的 handoffs/<名字>.<扩展>
+必须指向仓里真实存在的文件**。
+
+不算引用的两类（刻意的边界，把写路径当引用，闸会天天红在假阳性上）：
+
+- **写路径**：生成器的 `--out` / `--manifest` 缺省，例如 `--out` 后面直接跟一个 `handoffs/` 下的名字；
+- **合成名字**：`scripts/tests/**`、`scripts/guards/tests/**` 里为了造场景而写在引号里的名字
+  （那些是夹具的输入，不是仓库承诺的文件）。
+
+为什么单独立一条：`staticCheck` 扫代码形态、`ContractIntegrityTest` 比哈希，谁都不看
+「javadoc 里那个文件名还在不在」。**这类错误不报错**——产品 javadoc 指向一份不存在的证据，
+读起来和指向一份存在的证据一模一样。2026-12-20 第一次扫，154 个引用点里 13 个是断的。
+
+还修不了的登记在 `scripts/guards/handoff-reference-debt.tsv`（**债**，不是通行证）：
+每条写归属层与理由，且**必须仍然被引用**——文件收回来了（`debt-resolved`）或引用没了
+（`debt-stale`），那一行就红，所以这张表只会变短。
+
+**2026-12-20 收回仓的 13 份**就是这么来的：它们原本只存在于 Drive 或存档里，而产品代码
+（`CodeLabels`、`SymbolTable`）、产品资源（`libs/maps/*.properties`）与 CI 在引它们。
+按「判不出来的一律收回来、宁可多留」，文件名在仓外找到了就收回仓并登记，上面表里逐行写着谁在用。

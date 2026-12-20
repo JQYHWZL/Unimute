@@ -131,6 +131,7 @@ public final class FailureClassifier {
             case LOADER_DEFECT -> Optional.of(CodeLabels.Owner.LOADER_DEFECT);
             case MOD_DEFECT -> Optional.of(CodeLabels.Owner.MOD_DEFECT);
             case MOD_CONFLICT -> Optional.of(CodeLabels.Owner.MOD_CONFLICT);
+            case ENVIRONMENT -> Optional.of(CodeLabels.Owner.ENVIRONMENT);
         };
     }
 
@@ -148,6 +149,10 @@ public final class FailureClassifier {
             if (internal.loaderComponent().isBlank() || internal.invariant().isBlank()) {
                 return Optional.of(ResidualReason.INVARIANT_INCOMPLETE);
             }
+            return Optional.empty();
+        }
+        if (attribution instanceof Attribution.EnvironmentFact) {
+            // 三项（谁要、要什么、安装侧的事实）由记录构造器当场拒绝空白，因此这里必然完整。
             return Optional.empty();
         }
         if (attribution instanceof Attribution.SingleModArtifact artifact) {
@@ -219,6 +224,14 @@ public final class FailureClassifier {
                     + internal.invariant()
                     + " reproducibleWithoutAnyMod="
                     + internal.reproducibleWithoutAnyMod();
+        }
+        if (attribution instanceof Attribution.EnvironmentFact fact) {
+            return "modId="
+                    + fact.modId()
+                    + " missingModId="
+                    + fact.missingModId()
+                    + " installSide="
+                    + fact.installSide();
         }
         if (attribution instanceof Attribution.SingleModArtifact artifact) {
             return "modId="

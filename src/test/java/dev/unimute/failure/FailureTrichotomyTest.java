@@ -185,7 +185,8 @@ class FailureTrichotomyTest {
         assertEquals(FailureKind.LOADER_DEFECT, loaderInternal.kind());
         assertEquals(FailureKind.MOD_DEFECT, singleMod.kind());
         assertEquals(FailureKind.MOD_CONFLICT, conflict.kind());
-        assertEquals(3, FailureKind.values().length, "三分法只能是三类，新增标签必须走契约变更");
+        assertEquals(4, FailureKind.values().length,
+                "四档：新增标签必须走契约变更（2026-12-20 加 ENVIRONMENT，见 CLS-001）");
     }
 
     @Test
