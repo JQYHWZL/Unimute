@@ -777,7 +777,7 @@ jobs:
           else
             assembly="$skipped"
             # reason 非空：`skipped reason=` 后面必须有内容，空的就是「我们没算出来」。
-            reason=$(printf '%s' "$skipped" | sed -n 's/.*reason=\([^ ]*\).*//p')
+            reason=$(printf '%s' "$skipped" | sed -n 's/.*reason=\([^ ]*\).*/\1/p')
             if [ -z "$reason" ]; then
               echo "LOADER_DIST_FAILED kind=skip-without-reason assembly=$skipped"
               exit 3
