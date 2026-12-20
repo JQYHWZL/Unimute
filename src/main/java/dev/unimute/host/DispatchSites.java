@@ -132,6 +132,16 @@ public final class DispatchSites {
                 "new AttachCapabilitiesEvent<>(type, provider)",
                 "MinecraftForge.EVENT_BUS.post(event)",
                 "gatherCapabilities"));
+        // 配置生命周期事件：容器把事件交给总线（`dispatchConfigEvent`），由 ConfigTracker 读盘时发起。
+        // IModBusEvent 按模组投递——这一条判据以前写反过（一律走游戏总线，MOD 总线的订阅者一条也收不到）。
+        for (String simple : List.of("Loading", "Reloading", "Unloading")) {
+            rows.add(new Site(
+                    "net/minecraftforge/fml/event/config/ModConfigEvent$" + simple,
+                    "src/main/java/net/minecraftforge/fml/ModContainer.java",
+                    "busEvent instanceof net.minecraftforge.fml.event.IModBusEvent",
+                    "EventDispatch.postModBus(getModId(), busEvent)",
+                    "dispatchConfigEvent"));
+        }
         // 客户端重载监听器登记：第一次重载的 HEAD 投一次（反射构造，事件类在宿主加载器里）。
         rows.add(new Site(
                 "net/minecraftforge/client/event/RegisterClientReloadListenersEvent",
