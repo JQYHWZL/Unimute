@@ -37,6 +37,12 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class EventDispatch {
 
+    /** 游戏事件总线（上游 {@code MinecraftForge.EVENT_BUS}）的名字。 */
+    public static final String BUS_FORGE = "FORGE";
+
+    /** 模组生命周期总线（上游每个模组一条 {@code getModEventBus()}）的名字。 */
+    public static final String BUS_MOD = "MOD";
+
     /** 上游注解与优先级的**名字**：跨加载器只能按名字认，不能按 {@code Class} 认。 */
     private static final String SUBSCRIBE_EVENT = "net.minecraftforge.eventbus.api.SubscribeEvent";
 
@@ -96,10 +102,13 @@ public final class EventDispatch {
      * @param target          监听器实例（方法形态）或 {@code Consumer} 本身
      * @param seq             登记序号，同优先级时按它排
      * @param owner           登记时的模组上下文（{@code HostBridge.currentMod()}）；空串表示「没有模组上下文」
+     * @param bus             这条监听器登记在哪条总线上：{@link #BUS_FORGE}（游戏事件总线）或
+     *                        {@link #BUS_MOD}（模组生命周期总线）。**两条总线互不投递**
      * @param reason          未派发时的理由；可派发时为空串
      */
     public record Subscriber(String form, String className, Class<?> eventType, int priority,
-            boolean receiveCancelled, Method method, Object target, long seq, String owner, String reason) {
+            boolean receiveCancelled, Method method, Object target, long seq, String owner, String bus,
+            String reason) {
 
         /** 这条登记项是不是一种「能派发」的形态（方法，或 {@code Consumer}）。类型读不出的另算缺口。 */
         public boolean dispatchable() {
@@ -116,9 +125,16 @@ public final class EventDispatch {
             return dispatchable() && eventType == null;
         }
 
-        /** 这条登记项是不是挂在模组生命周期总线（{@code Bus.MOD}）上。 */
+        /**
+         * 这条登记项是不是挂在模组生命周期总线（上游 {@code Bus.MOD}）上。
+         *
+         * <p><b>判据是登记时那条总线本身，不是注解上的字符串</b>：此前它靠 {@code form} 里有没有
+         * {@code @MOD} 猜，于是「类上标了 {@code @Mod.EventBusSubscriber(bus = Bus.MOD)}、却被注册进游戏总线」
+         * 这种形态会被判成 mod 总线，而「通过 {@code getModEventBus().register(this)} 登记、类上没有注解」
+         * 会被判成游戏总线——两种都派错。现在 {@code bus} 是登记那一刻的事实。
+         */
         public boolean modBus() {
-            return form != null && form.startsWith("subscriber@") && form.endsWith("@MOD");
+            return BUS_MOD.equals(bus);
         }
 
         /** 台账一行。 */
@@ -146,10 +162,25 @@ public final class EventDispatch {
      *         混在一起按登记顺序返回——台账要的是「登记了什么」，不能只报坏的那一半
      */
     public static List<Subscriber> register(Object target) {
+        return register(target, BUS_FORGE);
+    }
+
+    /**
+     * 登记到指定总线上的监听器。
+     *
+     * <p><b>为什么总线是必填事实而不是猜出来的</b>：上游有两条总线——{@code MinecraftForge.EVENT_BUS}
+     * （游戏事件：tick、渲染、玩家交互）与每个模组自己的 {@code getModEventBus()}（生命周期：construct、
+     * FMLCommonSetup、IMC）。它们是**互不投递**的两张表：在 mod bus 上登记的 tick 监听器，上游永远不会被调用。
+     * 此前我们全进程只有一张表，于是「登记在 mod bus 的监听器收到了 tick」与「别的模组的 mod bus 事件串了门」
+     * 同时成立，而日志里一切正常。
+     *
+     * @param bus {@link #BUS_FORGE} 或 {@link #BUS_MOD}
+     */
+    public static List<Subscriber> register(Object target, String bus) {
         if (target instanceof Object[] many) {
             List<Subscriber> notes = new ArrayList<>();
             for (Object each : many) {
-                notes.addAll(register(each));
+                notes.addAll(register(each, bus));
             }
             return List.copyOf(notes);
         }
@@ -159,6 +190,7 @@ public final class EventDispatch {
             // 所以把它表达成「不是任何一种可登记形态」这一条唯一的出口，并带上码与理由。
             return List.of(unresolved("object", "<null>", "listen=null：模组把 null 交给了事件总线"));
         }
+        String busName = busName(bus);
         List<Subscriber> created = new ArrayList<>();
         // 「这个方法没有 @SubscribeEvent」是扫描的正常过滤，不是误差。这里把它做成**先筛后遍历**，
         // 而不是「读不到就 continue」：空分支一旦存在，SC003/SC006 就分不清它是过滤还是吞错，
@@ -181,7 +213,7 @@ public final class EventDispatch {
             boolean receiveCancelled = Boolean.TRUE.equals(annotation.get("receiveCanceled"));
             Subscriber entry = new Subscriber("object@" + priorityName(priority), single.getClass().getName(),
                     parameters[0], priority, receiveCancelled, method, single, SEQ.incrementAndGet(),
-                    ownerOf(single), "");
+                    ownerOf(single), busName, "");
             SUBSCRIBERS.add(entry);
             created.add(entry);
         }
@@ -214,8 +246,10 @@ public final class EventDispatch {
      * @param bus   总线名（{@code FORGE} / {@code MOD}）；决定 {@link #post} 会不会投给它
      */
     public static List<Subscriber> registerStatic(Class<?> type, String owner, String bus) {
-        String busName = bus == null || bus.isBlank() ? EventSubscriberScanner.SubscriberClass.DEFAULT_BUS : bus;
-        String form = "subscriber@" + busName;
+        String declaredBus = bus == null || bus.isBlank()
+                ? EventSubscriberScanner.SubscriberClass.DEFAULT_BUS : bus;
+        String busName = busName(declaredBus);
+        String form = "subscriber@" + declaredBus;
         List<Subscriber> created = new ArrayList<>();
         List<Method> annotated = new ArrayList<>();
         for (Method candidate : type.getMethods()) {
@@ -227,14 +261,14 @@ public final class EventDispatch {
                 created.add(new Subscriber(form, type.getName(), parameters.length == 1 ? parameters[0] : null,
                         priorityOrdinal(annotationOf(method).get("priority")),
                         Boolean.TRUE.equals(annotationOf(method).get("receiveCanceled")), method, null,
-                        SEQ.incrementAndGet(), owner,
+                        SEQ.incrementAndGet(), owner, busName,
                         "@Mod.EventBusSubscriber 要求 static 方法，这个 " + method.getName()
                                 + " 是实例方法：上游也不会调它，加载器照此不派发"));
                 continue;
             }
             if (parameters.length != 1) {
                 created.add(new Subscriber(form, type.getName(), null, -1, false, method, null,
-                        SEQ.incrementAndGet(), owner,
+                        SEQ.incrementAndGet(), owner, busName,
                         "@SubscribeEvent 方法 " + method.getName() + " 有 " + parameters.length
                                 + " 个形参；上游要求恰好一个事件形参，这条不会派发"));
                 continue;
@@ -242,7 +276,7 @@ public final class EventDispatch {
             SUBSCRIBERS.add(new Subscriber(form, type.getName(), parameters[0],
                     priorityOrdinal(annotationOf(method).get("priority")),
                     Boolean.TRUE.equals(annotationOf(method).get("receiveCanceled")), method, null,
-                    SEQ.incrementAndGet(), owner, ""));
+                    SEQ.incrementAndGet(), owner, busName, ""));
             created.add(SUBSCRIBERS.get(SUBSCRIBERS.size() - 1));
         }
         if (annotated.isEmpty()) {
@@ -260,6 +294,12 @@ public final class EventDispatch {
      * @return 这一次新建的那一条登记项：读得出事件类型就可派发（{@code reason} 空），读不出就是缺口
      */
     public static List<Subscriber> registerConsumer(Object listener, String priority) {
+        return registerConsumer(listener, priority, BUS_FORGE);
+    }
+
+    /** 登记到指定总线上的 {@code Consumer} 形态监听器。 */
+    public static List<Subscriber> registerConsumer(Object listener, String priority, String bus) {
+        String busName = busName(bus);
         if (!(listener instanceof Object single)) {
             return List.of(unresolved("consumer@" + priority, "<null>",
                     "listen=null：模组把 null 交给了事件总线"));
@@ -272,7 +312,7 @@ public final class EventDispatch {
                         + "类型不符时抛的 ClassCastException 会把客户端打断（真机 A 组实测）。"
                         + "要接上这类监听器，得在登记处读类文件的 invokedynamic 引导参数（上游 jodah TypeResolver 的做法）";
         Subscriber entry = new Subscriber("consumer@" + priorityName(ordinal), single.getClass().getName(),
-                eventType, ordinal, true, null, single, SEQ.incrementAndGet(), ownerOf(single), note);
+                eventType, ordinal, true, null, single, SEQ.incrementAndGet(), ownerOf(single), busName, note);
         SUBSCRIBERS.add(entry);
         return List.of(entry);
     }
@@ -294,8 +334,10 @@ public final class EventDispatch {
      * @throws IllegalStateException 监听器抛出受检异常，或它不可访问（那两种都不该被静默吞掉）
      */
     public static boolean post(Object event) {
-        // 游戏事件总线（`Bus.FORGE`）不投给挂在模组生命周期总线上的订阅者：上游那两条总线就是分开的，
-        // 混投等于让 `@EventBusSubscriber(bus = Bus.MOD)` 的类收到它那侧永远收不到的游戏事件。
+        // 游戏事件总线（上游 `MinecraftForge.EVENT_BUS`）只投给登记在**这条**总线上的监听器。
+        // 上游那两条总线是两张互不投递的表：在 mod bus 上登记的 tick 监听器，上游永远不会被调用。
+        // 混投的症状是「模组把生命周期监听器登记在 mod bus 上，Forge 的 tick 事件也派给了它」——
+        // 模组的回调于是在一个它从没预期过的时机跑起来，而日志里一切正常。
         return dispatch(event, subscriber -> !subscriber.modBus());
     }
 
@@ -317,7 +359,9 @@ public final class EventDispatch {
         String previous = HostBridge.currentMod();
         HostBridge.enter(modId);
         try {
-            return dispatch(event, subscriber -> subscriber.owner().equals(modId));
+            // 两条判据一起用：**登记在 mod 总线上**，且**归属就是这个模组**。
+            // 少了前一条，游戏总线上的监听器会收到生命周期事件；少了后一条，A 模组能收到 B 模组的 mod bus 事件。
+            return dispatch(event, subscriber -> subscriber.modBus() && subscriber.owner().equals(modId));
         } finally {
             if (previous == null) {
                 HostBridge.leave();
@@ -783,7 +827,24 @@ public final class EventDispatch {
     }
 
     private static Subscriber unresolved(String form, String className, String reason) {
-        return new Subscriber(form, className, null, -1, true, null, null, SEQ.incrementAndGet(), "", reason);
+        return unresolved(form, className, reason, BUS_FORGE);
+    }
+
+    private static Subscriber unresolved(String form, String className, String reason, String bus) {
+        return new Subscriber(form, className, null, -1, true, null, null, SEQ.incrementAndGet(), "",
+                busName(bus), reason);
+    }
+
+    /**
+     * 总线名的合法化：只认两条。别的名字一律抛——**不许把写错的总线名静默当成游戏总线**，
+     * 那会让「登记在 mod bus 上的监听器收到了 tick」这种语义错误重新以「看起来正常」的形式出现。
+     */
+    private static String busName(String bus) {
+        if (BUS_FORGE.equals(bus) || BUS_MOD.equals(bus)) {
+            return bus;
+        }
+        throw new IllegalArgumentException("事件总线名必须是 " + BUS_FORGE + " 或 " + BUS_MOD + "，收到：" + bus
+                + "——上游只有这两条总线，第三条只可能是我们算错了");
     }
 
     /** 登记时的模组归属：没有上下文（集成/宿主自己登记）时是空串，进台账写成 {@code <none>}。 */
