@@ -334,20 +334,6 @@ public final class CodeLabels {
                 "模组作者无需改动。",
                 "CLS-005"));
 
-        // evidence: 注解名 + 缺的那个运行期类型 + 类表规模
-        register(map, new Label(
-                LedgerCodes.MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT, Owner.LOADER_DEBT,
-                "这个模组有一处注入要把某次调用包起来，而加载器这次没看到它需要的那个运行时类；游戏可以继续，这一处功能不会生效。",
-                "模组作者无需改动。",
-                "CLS-005"));
-
-        // evidence: 注解名 + 缺的载体类型 + 类表规模
-        register(map, new Label(
-                LedgerCodes.MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE, Owner.LOADER_DEBT,
-                "这个模组有一处注入要把整组实参交给处理器，而加载器这次没看到承载实参的那个类；游戏可以继续，这一处功能不会生效。",
-                "模组作者无需改动。",
-                "CLS-005"));
-
         // evidence: 目标类名 + 索引类数 + 覆盖来源与指纹
         register(map, new Label(
                 CapabilityGapCodes.Code.MIXIN_TARGET_CLASS_UNRESOLVED.code(), Owner.LOADER_DEBT,
