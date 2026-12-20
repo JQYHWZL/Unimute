@@ -290,11 +290,6 @@ public final class PatchProvenance {
         return Optional.ofNullable(table);
     }
 
-    /** yarn 对照表在场吗（它在场只证明这份分发带了它，不代表有人消费——消费点是另一条线）。 */
-    public boolean yarnAliasPresent() {
-        return yarnPresent;
-    }
-
     /**
      * 一行自述（加载期印一次）：状态、码、表的 sha 与规模，以及这一份分发没带表时归因怎么办。
      *
@@ -339,11 +334,6 @@ public final class PatchProvenance {
                     "三来源表里没有类 " + MemberSnapshot.normalizeClass(className) + "，判不了这一坐标的来处");
         }
         return new Fact.Unknown(code, detail);
-    }
-
-    /** 这个类上被任何来源提到过的成员名（给「名字提过没有」这一档判据）。 */
-    public java.util.Set<String> mentionedNames(String className) {
-        return state == State.PRESENT ? table.memberNamesOf(className) : java.util.Set.of();
     }
 
     /**
