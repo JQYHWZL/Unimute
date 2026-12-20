@@ -89,6 +89,22 @@ case "$unit" in
         ;;
 esac
 
+# 单元专属的**额外**用例：它们不以描述符字面量出现（用 `ModJarBuilder` 一类夹具造制品），
+# 但同样需要那个单元才能跑。这份清单由「基线差分」逼出来的新增失败逐条核对得来，
+# 新增一条必须同时说清「它为什么需要这个单元」——不许因为「红了就加一行」。
+case "$unit" in
+    neoforge)
+        extra_tests=(
+            "src/test/java/dev/unimute/host/JarInJarDependencyTest.java"
+            "src/test/java/dev/unimute/host/T1TailsProductionTest.java"
+            "src/test/java/dev/unimute/host/cli/CliSurfaceTest.java"
+        )
+        ;;
+    *)
+        extra_tests=()
+        ;;
+esac
+
 # 码表整表守卫：登记面在公共路径、产出面在单元里，摘除后必然多出几条 REGISTERED_ONLY。
 #
 # 量**登记树本身**的守卫：它们断言「工作树与冻结清单/分区表一致」，而这一腿的工作树是**故意删过文件**的。
@@ -99,6 +115,12 @@ table_guards=(
     "src/test/java/dev/unimute/contract/ChainRewriteBoundaryTest.java"
     "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java"
     "src/test/java/dev/unimute/contract/CompatContractTest.java"
+    # 条款登记表挂的「执行器」是**具体测试方法**；摘掉用例之后条款就解析不到执行器了。
+    # 这不是条款失效，是这一腿没有那些用例——与「登记树与冻结清单一致」同族。
+    "src/test/java/dev/unimute/contract/ClauseCoverageTest.java"
+    # 决策记录校验：记录正文按测试名/码引用产出物，同一个道理。
+    "src/test/java/dev/unimute/decision/DecisionRecordSchemaTest.java"
+    "src/test/java/dev/unimute/decision/RealRecordsTest.java"
 )
 
 # ── 1. 主源文件必须逐个存在（清单过期就停，不许部分摘）────────────────────────────────────
@@ -131,6 +153,10 @@ if [ -n "$input_markers" ]; then
     input_hits="$(grep -rlE "$input_markers" "${root}/src/test/java" 2>/dev/null | sed "s|^${root}/||" | LC_ALL=C sort)"
 fi
 test_files=(${ref_hits[@]+"${ref_hits[@]}"})
+for rel in ${extra_tests[@]+"${extra_tests[@]}"}; do
+    [ -f "${root}/${rel}" ] || { echo "ADAPTER_REMOVAL_DRIFT unit=${unit} missing=${rel}" >&2; exit 3; }
+    echo "UNIT_EXTRA_TEST unit=${unit} test=${rel}"
+done
 while IFS= read -r rel; do
     [ -n "$rel" ] || continue
     case "$rel" in
@@ -153,6 +179,11 @@ for file in "${test_files[@]:-}"; do
         src/test/java/dev/unimute/convert/adapter/*) kept+=("$file") ;;
         *) filtered+=("$file") ;;
     esac
+done
+for rel in ${extra_tests[@]+"${extra_tests[@]}"}; do
+    skip=0
+    for file in "${filtered[@]:-}"; do [ "$file" = "$rel" ] && skip=1; done
+    [ "$skip" -eq 1 ] || filtered+=("$rel")
 done
 test_files=(${filtered[@]+"${filtered[@]}"})
 
