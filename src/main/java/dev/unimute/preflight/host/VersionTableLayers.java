@@ -1,5 +1,6 @@
 package dev.unimute.preflight.host;
 
+import dev.unimute.paths.RepositoryRoot;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,7 +28,15 @@ public final class VersionTableLayers {
     /** 分类线：顺序固定，别处引用同一组常量，避免「有人只加了一半」。 */
     public static final List<String> CATEGORIES = List.of("maps", "at", "patch", "identity", "shim");
 
-    private static final Path ROOT = Path.of("libs/version-tables");
+    /** 仓库根里那份「版本分区表」的位置；根本身由 {@code RepositoryRoot} 三档去找，不在这里另写一份。 */
+    private static final String REPO_MARKER = "contracts/clauses.json";
+
+    private static Path root() {
+        return RepositoryRoot.find(REPO_MARKER)
+                .map(RepositoryRoot.Found::root)
+                .orElseGet(() -> Path.of(""))
+                .resolve("libs/version-tables");
+    }
     private static final String SHARED = "shared";
 
     /**
@@ -37,7 +46,12 @@ public final class VersionTableLayers {
      * 而不搬又不能让读取断档，所以把 `libs/maps` 作为**最低优先层的旧层**接进来：
      * 叠层顺序变成 `shared → 分区 → 旧层`，旧层只在上面两层都没有时才被读到（并写进自证行）。
      */
-    private static final Path LEGACY = Path.of("libs/maps");
+    private static Path legacy() {
+        return RepositoryRoot.find(REPO_MARKER)
+                .map(RepositoryRoot.Found::root)
+                .orElseGet(() -> Path.of(""))
+                .resolve("libs/maps");
+    }
 
     /** 一次解析的结果：选中的文件、实际读到的层、缺的层。 */
     public record Resolved(Path file, List<String> usedLayers, List<String> missingLayers) {
@@ -73,7 +87,7 @@ public final class VersionTableLayers {
      * 路径负责，混进来会让「用的是哪张表」出现两个答案。
      */
     public static List<Path> versionLayerDirectories(String versionKey, String category) {
-        return versionLayerDirectories(ROOT, versionKey, category);
+        return versionLayerDirectories(root(), versionKey, category);
     }
 
     /** 同上，但从给定根出发（{@code MappingLibrary} 的版本目录读取要用 {@code -Dunimute.repoRoot} 那个根）。 */
@@ -97,9 +111,9 @@ public final class VersionTableLayers {
         }
         // 第三条只有映射那一线接旧层：`libs/maps` 里装的全是映射表，别的分类线它没有对应目录。
         if ("maps".equals(category)) {
-            return List.of(ROOT.resolve(SHARED).resolve(category), ROOT.resolve(partition).resolve(category), LEGACY);
+            return List.of(root().resolve(SHARED).resolve(category), root().resolve(partition).resolve(category), legacy());
         }
-        return List.of(ROOT.resolve(SHARED).resolve(category), ROOT.resolve(partition).resolve(category));
+        return List.of(root().resolve(SHARED).resolve(category), root().resolve(partition).resolve(category));
     }
 
     /**
@@ -113,9 +127,9 @@ public final class VersionTableLayers {
         List<String> missing = new ArrayList<>();
         java.util.Optional<Path> chosen = java.util.Optional.empty();
         for (Path directory : layerDirectories(partition, category)) {
-            String layer = directory.equals(LEGACY)
+            String layer = directory.equals(legacy())
                     ? "libs/maps"
-                    : ROOT.relativize(directory).toString().replace(java.io.File.separatorChar, '/');
+                    : root().relativize(directory).toString().replace(java.io.File.separatorChar, '/');
             List<Path> hits = listByPrefix(directory, prefix);
             if (hits.isEmpty()) {
                 missing.add(layer);
@@ -137,7 +151,7 @@ public final class VersionTableLayers {
         requireKnownPartition(partition);
         TreeSet<String> present = new TreeSet<>();
         for (String category : CATEGORIES) {
-            Path directory = ROOT.resolve(partition).resolve(category);
+            Path directory = root().resolve(partition).resolve(category);
             if (Files.isDirectory(directory) && hasAnyTable(directory)) {
                 present.add(category);
             }

@@ -1318,12 +1318,18 @@ public final class LoaderMain {
                         modsRoot,
                         Path.of("rules/compat-families.json"),
                         Path.of("rules/overlap-scope.json"),
-                        injectionSurface == null ? Path.of("preflight/injection-surface") : injectionSurface,
+                        injectionSurface == null
+                                ? modsRoot.resolve("..").normalize().resolve("preflight/injection-surface")
+                                : injectionSurface,
                         Path.of("contracts/domain-ledgers.json"),
                         modsRoot.resolve("..").normalize().resolve("config/unimute")
                                 .resolve(dev.unimute.host.arbitration.LaunchArbitration.CHOICES_FILE));
         List<dev.unimute.host.arbitration.ArbitrationArtifact> artifacts =
                 dev.unimute.host.arbitration.ArbitrationArtifact.fromIr(planned.mods(), byFileName);
+        for (Path table : List.of(inputs.rules(), inputs.overlapScope(), inputs.domainLedger())) {
+            out.println("arbitration table " + dev.unimute.paths.ShippedData.logicalOf(table)
+                    + " source=" + dev.unimute.paths.ShippedData.sourceOf(table));
+        }
         if (injectionSurface == null) {
             // 「没给这个开关」必须自己说一句：默认路径没人生产时，GLOBAL_IMPACT 恒 unchecked 这条事实
             // 才会在日志里有一个出处，而不是被读成「没有全局影响」。
@@ -2047,7 +2053,7 @@ public final class LoaderMain {
         if (versionJson == null) {
             // 库清单只解析一次、只写一次：L3 的索引构建读同一个文件，两处不各解析一遍版本 json。
             // 形态按 L3 的约定：UTF-8，一行一个 jar 的绝对路径，空行与 # 开头的行忽略。
-            Path libraryList = Path.of(System.getProperty("user.home"), ".capy", "work", "host-jar", LIBRARY_LIST_FILE);
+            Path libraryList = hostJarDirectory().resolve(LIBRARY_LIST_FILE);
             Files.createDirectories(libraryList.getParent());
             writeLibraryList(libraryList, libraries);
             // natives / classifiers 不进清单：natives 不是 class 容器，进了索引只会让 classCount 失真。
@@ -2305,6 +2311,24 @@ public final class LoaderMain {
 
     /** 库清单文件名：写在启动工作目录下，供 L3 的索引构建直接读，不解析第二次版本 json。 */
     static final String LIBRARY_LIST_FILE = "libraries-1.20.1.txt";
+
+    /** 覆盖键：库清单与宿主索引的交接目录（默认 {@code ~/.unimute/host-jar}）。 */
+    static final String HOST_JAR_DIR_PROPERTY = "unimute.hostJarDir";
+
+    /**
+     * 交接目录：代我们算索引的那一侧读的就是这个目录下的 {@code libraries-1.20.1.txt}。
+     *
+     * <p>原先写死 {@code ~/.capy/work/host-jar}——那是**开发机的工具目录**，不是任何用户的目录。
+     * 现在默认落在用户自己的 {@code ~/.unimute/host-jar}，需要跨工具对齐时用
+     * {@code -Dunimute.hostJarDir=…} 指同一处（打印的 {@code library-list} 行里带着实际路径）。
+     */
+    static Path hostJarDirectory() {
+        String override = System.getProperty(HOST_JAR_DIR_PROPERTY, "").trim();
+        if (!override.isEmpty()) {
+            return Path.of(override);
+        }
+        return Path.of(System.getProperty("user.home"), ".unimute", "host-jar");
+    }
 
     /** 按 L3 约定的形态写库清单：一行一个绝对路径，首行是 # 注释。jar 不存在也照写，由读方显式拒绝。 */
     private static void writeLibraryList(Path target, List<Path> libraries) throws IOException {

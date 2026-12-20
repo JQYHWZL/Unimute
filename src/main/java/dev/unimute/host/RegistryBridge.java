@@ -1447,6 +1447,10 @@ public final class RegistryBridge {
         try {
             Method register = registerMethod(loader);
             Map<String, Object> registries = vanillaRegistries(loader);
+            // 先发 RegisterEvent（上游同一位置：落地之前，模组在这条事件里直接 register），再落我们自己的延迟项。
+            // 顺序反了的话，模组写在事件里的注册会撞上我们已经落下去的同名条目，而错在**我们**：
+            // 上游从不抢在模组前面把表填满。
+            postRegisterEvents(loader, registries, snapshot);
             // 本次落地里「这个 id 已经被谁注册过」：重名的两个来源从这里拿到第一个的模组 id。
             // 只统计**我们**这一批落下去的：原版自带的条目由下面那条 "Adding duplicate key" 兜住。
             Map<String, String> registeredBy = new java.util.HashMap<>();
@@ -1458,6 +1462,105 @@ public final class RegistryBridge {
                 refuseLanding(gaps, pending, absent.code, absent.detail);
             }
         }
+    }
+
+    /**
+     * 投递 {@code net.minecraftforge.registries.RegisterEvent}：**每张要落地的注册表、每个模组各一次**。
+     *
+     * <h2>为什么必须是一条真投递，而不是「表里有定义」</h2>
+     *
+     * <p>{@code RegisterEvent} 是 1.20.1 Forge 里模组登记条目的<b>主路径</b>
+     * （{@code event.register(Registries.ITEM, id, supplier)}）。此前垫片里这个类、{@code register(...)}、
+     * 以及它调到的 {@code RegistryBridge#registerNow} 都实现了，唯独**没有任何地方构造并投递它**——
+     * 于是订阅者在游戏里一次也收不到，而日志里一切正常（0 条异常、0 条缺口）。
+     * 这正是「已定义但无人消费」那一类：能力写好了，入口没接。
+     *
+     * <h2>为什么按模组各投一次</h2>
+     *
+     * <p>它是 {@code IModBusEvent}：上游每个模组一条 mod bus，各自收到一次。我们单表多总线
+     * （{@code EventDispatch.Subscriber} 带 {@code bus} 字段），所以用 {@code postModBus} 逐模组投，
+     * 登记在别人总线上的监听器收不到——与上游一致。
+     *
+     * <h2>只投「这次真的要落地的那几张表」</h2>
+     *
+     * <p>把原版全部注册表都投一遍（几十张 × 几十个模组）会在启动期产生上千次空派发，每次都走一遍订阅表扫描；
+     * 而模组只有在**自己要往某张表里放东西**时才会关心那条事件。所以这里取「延迟项里出现过的注册表」
+     * 与「模组 id 集合」的笛卡尔积，空集合时一条都不投（退化成 no-op，不打印噪声）。
+     *
+     * <p>构造事件走反射：{@code RegisterEvent} 的构造器在我们垫片里是包内可见（上游同形），
+     * 而本类在 {@code dev.unimute.host}——跨包只能反射。构造失败折算成带码 {@link Absent}，
+     * 由 {@link #landAll} 的 catch 折成缺口，不静默跳过。
+     */
+    private static void postRegisterEvents(
+            ClassLoader loader, Map<String, Object> registries, List<Pending> snapshot) {
+        java.util.Set<String> registryLocations = new java.util.TreeSet<>();
+        java.util.Set<String> modIds = new java.util.TreeSet<>();
+        for (Pending pending : snapshot) {
+            modIds.add(pending.modId());
+            registryKeyLocation(loader, pending.registry()).ifPresent(registryLocations::add);
+        }
+        if (registryLocations.isEmpty() || modIds.isEmpty()) {
+            return;
+        }
+        Class<?> eventType = load(loader, "net.minecraftforge.registries.RegisterEvent");
+        Method keyOf = method(load(loader, VANILLA_REGISTRY), "method_30517");
+        Class<?> resourceKeyType = load(loader, "net.minecraft.class_5321");
+        Class<?> forgeRegistryType = load(loader, "net.minecraftforge.registries.IForgeRegistry");
+        Constructor<?> ctor = eventConstructor(eventType, resourceKeyType, forgeRegistryType, Object.class);
+        int posted = 0;
+        for (String location : registryLocations) {
+            Object registry = registries.get(location);
+            if (registry == null) {
+                // 这张表不在原版注册表清单里：它是我们的落地目标却查不到表本身，说明清单与目标对不上。
+                HostBridge.recordGap(LANDING_GAP_CODE, "register-event:" + location,
+                        "要落地的注册表 " + location + " 在原版注册表清单里查不到，"
+                                + "这一张表的 RegisterEvent 投不出去（订阅者收不到，模组在这条路上的注册会丢）",
+                        HostBridge.ATTRIBUTION_OURS);
+                continue;
+            }
+            Object key = invoke(keyOf, registry);
+            Object forgeRegistry = forgeRegistryOf(registry);
+            for (String modId : modIds) {
+                EventDispatch.postModBus(modId, construct(ctor, eventType, key, forgeRegistry, registry));
+                posted++;
+            }
+        }
+        System.out.println("registry-event event=RegisterEvent registries=" + registryLocations.size()
+                + " mods=" + modIds.size() + " posted=" + posted
+                + " registries.list=" + registryLocations
+                + " listeners=" + EventDispatch.subscribers().size());
+    }
+
+    /** {@code RegisterEvent} 的构造器（包内可见，跨包反射取）。找不到就是垫片面与这一份对不上，带码拒。 */
+    private static Constructor<?> eventConstructor(Class<?> eventType, Class<?>... parameterTypes) {
+        try {
+            Constructor<?> ctor = eventType.getDeclaredConstructor(parameterTypes);
+            ctor.setAccessible(true);
+            return ctor;
+        } catch (NoSuchMethodException absent) {
+            throw new Absent(LANDING_GAP_CODE, eventType.getName() + " 没有形如 " + java.util.Arrays.toString(parameterTypes)
+                    + " 的构造器：垫片的 RegisterEvent 形状变了，宿主这一侧要跟着改");
+        }
+    }
+
+    private static Object construct(Constructor<?> ctor, Class<?> eventType, Object... arguments) {
+        try {
+            return ctor.newInstance(arguments);
+        } catch (InstantiationException | IllegalAccessException | InvocationTargetException failed) {
+            throw new Absent(LANDING_GAP_CODE, "构造 " + eventType.getName() + " 失败：" + failed);
+        }
+    }
+
+    /**
+     * 这张原版注册表对应的 {@code IForgeRegistry} 句柄。
+     *
+     * <p>我们<b>没有</b>独立的 {@code ForgeRegistry} 包装对象：上游这两个访问器
+     * （{@code getForgeRegistry()} / {@code getVanillaRegistry()}）指的就是同一张表，垫片里也是这么写的
+     * （{@code RegisterEvent} 的类注释第 45 行起）。所以这里把原版注册表本身交出去，而不是再造一个包装——
+     * 造包装的唯一后果是模组拿它注册时落到另一份表上。
+     */
+    private static Object forgeRegistryOf(Object registry) {
+        return registry;
     }
 
     private static void landOne(

@@ -173,10 +173,14 @@ public final class HostLauncher {
                         modsRoot,
                         Path.of("rules/compat-families.json"),
                         Path.of("rules/overlap-scope.json"),
-                        Path.of("preflight/injection-surface"),
+                        injectionSurfaceFor(gameDir),
                         Path.of("contracts/domain-ledgers.json"),
                         gameDir.resolve("config/unimute")
                                 .resolve(dev.unimute.host.arbitration.LaunchArbitration.CHOICES_FILE));
+        for (Path table : List.of(inputs.rules(), inputs.overlapScope(), inputs.domainLedger())) {
+            out.accept("arbitration table " + dev.unimute.paths.ShippedData.logicalOf(table)
+                    + " source=" + dev.unimute.paths.ShippedData.sourceOf(table));
+        }
         dev.unimute.host.arbitration.LaunchArbitration.Prepared prepared =
                 dev.unimute.host.arbitration.LaunchArbitration.prepare(
                         inputs, dev.unimute.host.arbitration.ArbitrationArtifact.fromIr(mods, byFileName),
@@ -193,6 +197,18 @@ public final class HostLauncher {
                     + " 证据=" + String.join(" | ", finding.evidence()) + " 怎么改=" + finding.remedy());
         }
         return List.copyOf(blocked);
+    }
+
+    /**
+     * 注入面目录的默认位置：**游戏目录里**，不是进程当前目录。
+     *
+     * <p>原先这里是 {@code Path.of("preflight/injection-surface")}——那是「工作目录就是仓库根」的假设，
+     * 发行件在玩家机器上永远没有这个目录，于是全局影响这一路判据从不生效，而日志只说「未提供开关」。
+     * 注入面是**本次启动算出来的产物**，它的自然位置就是游戏目录；写成当前目录的相对路径，
+     * 等于把「这次算的」和「上次别处留下的」混成同一个槽。
+     */
+    private static Path injectionSurfaceFor(Path gameDir) {
+        return gameDir.resolve("preflight/injection-surface");
     }
 
     /**
@@ -612,6 +628,12 @@ public final class HostLauncher {
             // 那是真缺口（不是账本问题）。投递方式与 COMMON_SETUP 逐字同构（按模组各投一次、owner 过滤），
             // 阶段事件投不出去时由 RegistryBridge 记缺口并返回一行，不把整场启动打死。
             System.out.println(RegistryBridge.postLifecycleStage("FMLConstructModEvent", armedModIds));
+            // 读模组配置文件并投 ModConfigEvent.Loading：上游在 CONSTRUCT 之后、COMMON_SETUP 之前读完配置，
+            // 因为模组的 setup 回调（以及落地时的工厂）经常就在读配置值。此前这条链是死的——
+            // ConfigTracker#loadConfigs 实现了 reader → setConfigData → fireEvent(Loading) → save 四步，
+            // 但产品里**没有调用方**，于是订阅 ModConfigEvent$Loading 的模组一次也收不到，
+            // 而日志里一切正常（这正是「已定义但无人消费」的形状）。
+            ModConfigLoading.afterEntrypoints(out::accept);
             RegistryBridge.Summary landed =
                     HostRunner.landNow(binding, loader, landingGaps, landingConflicts, out);
             for (String unattributed : reportSource.moreGaps(landingGaps)) {

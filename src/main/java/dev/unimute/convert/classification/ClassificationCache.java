@@ -80,9 +80,22 @@ public final class ClassificationCache {
         return new ClassificationCache();
     }
 
-    /** 设计指定的本地文件位置。 */
+    /** 覆盖键：缓存文件放在哪里（默认 {@code ~/.unimute/cache/classifications.json}）。 */
+    public static final String FILE_PROPERTY = "unimute.classificationCache";
+
+    /**
+     * 缓存文件的默认位置：用户目录下、我们自己的一格。
+     *
+     * <p>原先指向 {@code ~/.capy/work/...}——那是**开发机上的工具目录**，写进产品代码等于
+     * 「发行件在别人机器上凭空造一个 .capy」；而在没有写权限的机器上，缓存读写的失败会被
+     * 读成「分类缓存坏了」。缓存是可有可无的加速器，它的位置更不能是别人的目录。
+     */
     public static Path defaultFile() {
-        return Path.of(System.getProperty("user.home"), ".capy", "work", "unimute-classifications.json");
+        String override = System.getProperty(FILE_PROPERTY, "").trim();
+        if (!override.isEmpty()) {
+            return Path.of(override);
+        }
+        return Path.of(System.getProperty("user.home"), ".unimute", "cache", "classifications.json");
     }
 
     /** 读本地缓存；文件不在就是空缓存（不是失败）。 */
