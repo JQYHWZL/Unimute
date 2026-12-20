@@ -17,6 +17,11 @@ on:
 permissions:
   contents: read
 
+# 同一 ref 只留最新一发（2026-12-20，CI 提速）：生成器产物是给人 diff 的，连点两次只需最新那份。
+concurrency:
+  group: shim-surface-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   shim-surface:
     name: shim-surface generator (dispatch only, not a required check)
