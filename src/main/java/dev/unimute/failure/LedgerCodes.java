@@ -380,6 +380,26 @@ public final class LedgerCodes {
      */
     public static final String MIXIN_ORDER_KEY_UNRESOLVED = "MIXIN_ORDER_KEY_UNRESOLVED";
 
+    /**
+     * MixinExtras 的某一族要把落点包成 {@code Operation}，而运行期类型
+     * {@code com/llamalad7/mixinextras/injector/wrapoperation/Operation} 不在这次注入的类表里。
+     *
+     * <p>为什么单独一枚码：写出去就是「引用了一个不存在的类」的字节，症状会在运行期长成模组崩溃。
+     * 与 {@code KIND_UNSUPPORTED} 分开，是因为修复动作完全不同——那一枚是「我们没写这段变换」，
+     * 这一枚是「变换写好了，但这次没看到那个类型」，要查的是类集合有没有把制品嵌套 jar 收进来。
+     */
+    public static final String MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT = "MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT";
+
+    /**
+     * MixinExtras {@code @ModifyArgs} 要交给处理器一个 {@code Args} 载体，而这个类型不在类表里，
+     * 载体子类因此造不出来。
+     *
+     * <p>与 {@link #MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT} 同族（都是「依赖的运行期类型这次没看到」），
+     * 但修复动作是另一处：上游 {@code Args} 的构造器是 {@code protected}，我们靠生成子类交付，
+     * 缺了垫片就没有可继承的父类。
+     */
+    public static final String MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE = "MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE";
+
     /** 全部台账码，顺序固定；{@link #all()}、{@link #describe(String)} 与 {@link #isLedgerCode(String)} 都读这一份。 */
     private static final Map<String, String> DESCRIPTIONS = descriptions();
 
@@ -401,6 +421,10 @@ public final class LedgerCodes {
                 "目标类是参评集制品自己的类，而本次装配没有它的装载口：改写算出来了，但没有任何加载器会拿这份字节去定义它");
         map.put(INJECT_ALIAS_PRIMARY_NOT_APPLIED,
                 "别名条目的主副本自己没落地：本条不写字节，也就不许记 APPLIED（一份代码两个名字要求那份代码真的在宿主里）");
+        map.put(MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT,
+                "这一族注入要把落点包成一个运行时对象，而加载器这次没看到那个类型：注入没有写，功能缺席");
+        map.put(MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE,
+                "这一族注入要把整组实参交给处理器，而承载实参的那个类型加载器这次没看到：注入没有写，功能缺席");
         map.put(MIXIN_ORDER_KEY_UNRESOLVED,
                 "同一落点多条不同 mixin 的注入，上游全序键（priority、配置登记序）算不出来：不按处理器顺序碰运气，这条不落地");
         map.put(HANDLER_ABSENT, "处理器方法不存在");
