@@ -185,6 +185,11 @@ public final class CodeLabels {
                 "只保留与目标加载器对应的那一份描述文件，删掉另一份。",
                 "CLS-006"));
         register(map, new Label(
+                Refusals.FORMAT_ADAPTER_ABSENT, Owner.LOADER_DEBT,
+                "这一版加载器不带这种模组格式，所以这件模组没有被装进来；模组本身没问题，不必重下。",
+                "换用带这种格式的版本，或先从模组文件夹里移除这一件；本次构建缺的是哪一档见证据段。",
+                "CLS-006"));
+        register(map, new Label(
                 Refusals.MOD_METADATA_MISSING, Owner.MOD_DEFECT,
                 "这个模组没有加载器能读懂的描述文件，因此装不上；这是模组本身的问题，请向该模组作者报告。",
                 "补一份 fabric.mod.json / mods.toml / neoforge.mods.toml；加载器查过的三份与条目数见证据段。",
