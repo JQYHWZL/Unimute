@@ -8,6 +8,7 @@ import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -67,14 +68,63 @@ public final class ClauseRegistry {
      * 没有 {@code contracts/**} 的那些版本，「查条款」在发布形态下是抛的，而我们十几发启动
      * 都带着 {@code -Dunimute.repoRoot}，所以这件事从来没在发布形态下暴露过。
      *
+     * <p><b>两处都在时必须先核对一致</b>：两份副本分叉了还按顺序挑一份，等于让开发机的表悄悄盖过
+     * 随包发出去的那份——而玩家机器上只有后者，症状是「开发机上一直对、发行件上条款对不上号」。
+     * 分叉一律拒绝，并点名两处来源与每一个不一致的条款。
+     *
      * <p>两档都落空才抛，并且把两处都点名——「找不到」不写清找过哪里，读的人只能猜。
      */
     static ClauseRegistry loadFromRuntime() {
         Optional<ClauseRegistry> fromClasspath = loadFromClasspath();
+        Optional<ClauseRegistry> fromRepository = repositoryRootIfAny()
+                .map(root -> load(root.resolve(REGISTRY_PATH)));
+        if (fromClasspath.isPresent() && fromRepository.isPresent()) {
+            refuseIfCopiesDisagree(fromClasspath.get(), fromRepository.get());
+            return fromClasspath.get();
+        }
         if (fromClasspath.isPresent()) {
             return fromClasspath.get();
         }
-        return load(resolveRepositoryRoot().resolve(REGISTRY_PATH));
+        if (fromRepository.isPresent()) {
+            return fromRepository.get();
+        }
+        throw new IllegalStateException("找不到契约条款登记表 " + REGISTRY_PATH + "：类路径上没有这份资源，仓库根也没解出来"
+                + "（-Dunimute.repoRoot 未指向含 " + REGISTRY_PATH + " 的目录；从工作目录 "
+                + Path.of("").toAbsolutePath().normalize() + " 向上没有；从代码来源 "
+                + codeSourceDirectory().map(Path::toString).orElse("（取不到）") + " 向上也没有）");
+    }
+
+    /**
+     * 两份副本的语义差异：条款按编号逐条比，条款正文与执行器引用都算。
+     *
+     * <p>比语义不比字节：同一份契约换个排版仍是同一份，报「不一致」会把人引向格式而不是数据。
+     */
+    private static void refuseIfCopiesDisagree(ClauseRegistry fromClasspath, ClauseRegistry fromRepository) {
+        List<String> drift = new ArrayList<>();
+        if (!fromClasspath.registryVersion().equals(fromRepository.registryVersion())) {
+            drift.add("registryVersion：类路径=" + fromClasspath.registryVersion()
+                    + "、仓库=" + fromRepository.registryVersion());
+        }
+        for (Clause clause : fromClasspath.clauses()) {
+            if (!fromRepository.byId.containsKey(clause.id())) {
+                drift.add("条款 " + clause.id() + " 只在类路径那份里");
+            }
+        }
+        for (Clause clause : fromRepository.clauses()) {
+            if (!fromClasspath.byId.containsKey(clause.id())) {
+                drift.add("条款 " + clause.id() + " 只在仓库那份里");
+                continue;
+            }
+            if (!clause.equals(fromClasspath.byId.get(clause.id()))) {
+                drift.add("条款 " + clause.id() + "：两份的内容不同");
+            }
+        }
+        if (!drift.isEmpty()) {
+            throw new CopiesDisagree("契约条款登记表的两份副本不一致，拒绝启动：" + fromClasspath.source()
+                    + " 与 " + fromRepository.source() + " 有 " + drift.size() + " 处不同——"
+                    + String.join("；", drift)
+                    + "。两份都在时不许按顺序挑一份：那会让开发机的表悄悄覆盖随包发出去的那份");
+        }
     }
 
     /**
@@ -174,6 +224,21 @@ public final class ClauseRegistry {
         }
     }
 
+    /**
+     * 两份副本分叉：<b>硬停</b>，不走「条款表取不到」那条可选缺口。
+     *
+     * <p>为什么不能用 {@link IllegalStateException}：{@link #tryGetInstance()} 把「取不到」折成一条缺口
+     * 继续跑（那是为了让一件真实的制品级拒绝不被换成一个加载器错），而「两份都在但互相矛盾」不是取不到——
+     * 它是我们的发布链路坏了，继续跑只会让某一处的条款悄悄变成另一处。类型不同，结局才分得开。
+     */
+    static final class CopiesDisagree extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        CopiesDisagree(String message) {
+            super(message);
+        }
+    }
+
     /** 条款必须存在，否则抛出——调用方不得降级为“跳过校验”。 */
     public Clause require(String clauseId) {
         Clause clause = byId.get(clauseId);
@@ -205,22 +270,36 @@ public final class ClauseRegistry {
      * <p>三档都不成立时，报错要把三次尝试都点名——「找不到」这种话不写清找过哪里，读的人只能猜。
      */
     public static Path resolveRepositoryRoot() {
+        Optional<Path> found = repositoryRootIfAny();
+        if (found.isPresent()) {
+            return found.get();
+        }
+        throw new IllegalStateException("找不到仓库根目录（缺少 " + REGISTRY_PATH + "）："
+                + "-Dunimute.repoRoot 未设置或不指向含该文件的目录；从工作目录 "
+                + Path.of("").toAbsolutePath().normalize() + " 向上没有；从代码来源 "
+                + codeSourceDirectory().map(Path::toString).orElse("（取不到）") + " 向上也没有");
+    }
+
+    /**
+     * 仓库根，<b>找不到就是空</b>——发行形态里本来就没有仓库，这不是错误。
+     *
+     * <p>与 {@link #resolveRepositoryRoot()} 的唯一区别是「找不到」时的结局：那个要抛（调用方确实需要
+     * 一个路径），这个交给调用方决定下一步（运行期取表会退到类路径）。两处各写一套寻找顺序迟早分叉，
+     * 所以顺序只在这里一份。
+     */
+    private static Optional<Path> repositoryRootIfAny() {
         String configured = System.getProperty("unimute.repoRoot", "");
         if (!configured.isBlank()) {
-            return Path.of(configured).toAbsolutePath().normalize();
+            Path root = Path.of(configured).toAbsolutePath().normalize();
+            if (Files.isRegularFile(root.resolve(REGISTRY_PATH))) {
+                return Optional.of(root);
+            }
         }
         Optional<Path> fromWorkingDirectory = upwardFrom(Path.of("").toAbsolutePath().normalize());
         if (fromWorkingDirectory.isPresent()) {
-            return fromWorkingDirectory.get();
+            return fromWorkingDirectory;
         }
-        Optional<Path> fromCodeSource = codeSourceDirectory().flatMap(ClauseRegistry::upwardFrom);
-        if (fromCodeSource.isPresent()) {
-            return fromCodeSource.get();
-        }
-        throw new IllegalStateException("找不到仓库根目录（缺少 " + REGISTRY_PATH + "）："
-                + "-Dunimute.repoRoot 未设置；从工作目录 " + Path.of("").toAbsolutePath().normalize()
-                + " 向上没有；从代码来源 " + codeSourceDirectory().map(Path::toString).orElse("（取不到）")
-                + " 向上也没有");
+        return codeSourceDirectory().flatMap(ClauseRegistry::upwardFrom);
     }
 
     /** 从给定目录向上找含条款表的仓库根。 */
