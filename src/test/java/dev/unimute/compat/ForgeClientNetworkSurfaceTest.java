@@ -24,8 +24,10 @@ class ForgeClientNetworkSurfaceTest {
         Path root = Path.of("build", "pak");
         PathPackResources pack = new PathPackResources("unimute", false, root);
         assertEquals(root, pack.getSource());
-        assertEquals(root.resolve("assets").resolve("unimute"), pack.resolve("assets", "unimute"),
-                "resolve 按段拼到根下");
+        assertEquals(root.resolve("assets").resolve("unimute"),
+                (Path) protectedCall(pack, "resolve", new Class<?>[] {String[].class},
+                        (Object) new String[] {"assets", "unimute"}),
+                "resolve 按段拼到根下（上游把它定成 protected，测试包不同 → 反射碰它）");
         assertTrue(pack.toString().contains("unimute"));
         assertThrows(IllegalArgumentException.class, () -> new PathPackResources(" ", false, root),
                 "空包名当场拒（否则它在资源列表里无法被点名）");
@@ -44,4 +46,15 @@ class ForgeClientNetworkSurfaceTest {
         assertEquals("", state.toJson().get("variants").getAsString());
     }
 
+
+    /** 上游把这个成员定成 `protected`，测试包不同 → 按上游形态只能用反射碰它。 */
+    private static Object protectedCall(Object target, String name, Class<?>[] types, Object... args) {
+        try {
+            java.lang.reflect.Method method = target.getClass().getDeclaredMethod(name, types);
+            method.setAccessible(true);
+            return method.invoke(target, args);
+        } catch (ReflectiveOperationException unreachable) {
+            throw new IllegalStateException(name + " 反射调用失败", unreachable);
+        }
+    }
 }

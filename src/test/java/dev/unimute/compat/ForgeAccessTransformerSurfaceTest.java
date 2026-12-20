@@ -126,7 +126,8 @@ class ForgeAccessTransformerSurfaceTest {
         list.unregisterAll(7, lowest);
         assertEquals(0, list.getListeners(7).length);
 
-        ListenerList.ListenerListInst inst = list.getInstance(9);
+        ListenerList.ListenerListInst inst = (ListenerList.ListenerListInst)
+                protectedCall(list, "getInstance", new Class<?>[] {int.class}, 9);
         assertInstanceOf(ListenerList.ListenerListInst.class, inst);
     }
 
@@ -157,5 +158,16 @@ class ForgeAccessTransformerSurfaceTest {
     }
 
     static final class PlainEvent extends Event {
+    }
+
+    /** 上游把这个成员定成 `protected`，测试包不同 → 按上游形态只能用反射碰它（也顺带证明它确实不是 public）。 */
+    private static Object protectedCall(Object target, String name, Class<?>[] types, Object... args) {
+        try {
+            java.lang.reflect.Method method = target.getClass().getDeclaredMethod(name, types);
+            method.setAccessible(true);
+            return method.invoke(target, args);
+        } catch (ReflectiveOperationException unreachable) {
+            throw new IllegalStateException(name + " 反射调用失败", unreachable);
+        }
     }
 }
