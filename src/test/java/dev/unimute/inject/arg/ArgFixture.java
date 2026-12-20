@@ -1,7 +1,9 @@
 package dev.unimute.inject.arg;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassWriter;
@@ -267,13 +269,22 @@ final class ArgFixture {
         }
     }
 
-    /** 方法体写入器：每条实指令按调用顺序占一个指令序号。 */
+    /**
+     * 方法体写入器：每条实指令按调用顺序占一个指令序号。
+     *
+     * <p>指令先缓存成动作，到 {@link #finish} 才一口气写进 {@link MethodVisitor}。这样
+     * {@link #localRange} 才能在写完指令之后声明一段作用域区间——ASM 的 label 必须
+     * 在它所在的位置上访问，而「同一槽号在不同 pc 上是不同类型」这种用例正需要把两段作用
+     * 域摆在相邻区间上。
+     */
     static final class Steps {
 
         private final MethodVisitor visitor;
         private final Label start = new Label();
         private final Label end = new Label();
+        private final List<Runnable> program = new ArrayList<>();
         private final List<LocalDef> locals = new ArrayList<>();
+        private final Map<Integer, List<Label>> scheduled = new HashMap<>();
         private boolean terminated;
 
         private Steps(MethodVisitor visitor) {
@@ -282,129 +293,174 @@ final class ArgFixture {
         }
 
         Steps nop() {
-            visitor.visitInsn(Opcodes.NOP);
+            program.add(() -> visitor.visitInsn(Opcodes.NOP));
             return this;
         }
 
         Steps iconst(int value) {
-            if (value >= -1 && value <= 5) {
-                visitor.visitInsn(Opcodes.ICONST_0 + value);
-            } else {
-                visitor.visitIntInsn(Opcodes.BIPUSH, value);
-            }
+            program.add(() -> {
+                if (value >= -1 && value <= 5) {
+                    visitor.visitInsn(Opcodes.ICONST_0 + value);
+                } else {
+                    visitor.visitIntInsn(Opcodes.BIPUSH, value);
+                }
+            });
+            return this;
+        }
+
+        Steps fconst0() {
+            program.add(() -> visitor.visitInsn(Opcodes.FCONST_0));
+            return this;
+        }
+
+        Steps lconst0() {
+            program.add(() -> visitor.visitInsn(Opcodes.LCONST_0));
             return this;
         }
 
         Steps ldc(int value) {
-            visitor.visitLdcInsn(value);
+            program.add(() -> visitor.visitLdcInsn(value));
             return this;
         }
 
         Steps iload(int slot) {
-            visitor.visitVarInsn(Opcodes.ILOAD, slot);
+            program.add(() -> visitor.visitVarInsn(Opcodes.ILOAD, slot));
             return this;
         }
 
         Steps fload(int slot) {
-            visitor.visitVarInsn(Opcodes.FLOAD, slot);
+            program.add(() -> visitor.visitVarInsn(Opcodes.FLOAD, slot));
             return this;
         }
 
         Steps aload(int slot) {
-            visitor.visitVarInsn(Opcodes.ALOAD, slot);
+            program.add(() -> visitor.visitVarInsn(Opcodes.ALOAD, slot));
             return this;
         }
 
         Steps aconstNull() {
-            visitor.visitInsn(Opcodes.ACONST_NULL);
+            program.add(() -> visitor.visitInsn(Opcodes.ACONST_NULL));
             return this;
         }
 
         Steps istore(int slot) {
-            visitor.visitVarInsn(Opcodes.ISTORE, slot);
+            program.add(() -> visitor.visitVarInsn(Opcodes.ISTORE, slot));
             return this;
         }
 
         Steps fstore(int slot) {
-            visitor.visitVarInsn(Opcodes.FSTORE, slot);
+            program.add(() -> visitor.visitVarInsn(Opcodes.FSTORE, slot));
+            return this;
+        }
+
+        Steps lstore(int slot) {
+            program.add(() -> visitor.visitVarInsn(Opcodes.LSTORE, slot));
             return this;
         }
 
         Steps astore(int slot) {
-            visitor.visitVarInsn(Opcodes.ASTORE, slot);
+            program.add(() -> visitor.visitVarInsn(Opcodes.ASTORE, slot));
             return this;
         }
 
         Steps invokeStatic(String owner, String name, String descriptor) {
-            visitor.visitMethodInsn(Opcodes.INVOKESTATIC, owner, name, descriptor, false);
+            program.add(() -> visitor.visitMethodInsn(Opcodes.INVOKESTATIC, owner, name, descriptor, false));
             return this;
         }
 
         Steps invokeVirtual(String owner, String name, String descriptor) {
-            visitor.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, name, descriptor, false);
+            program.add(() -> visitor.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, name, descriptor, false));
             return this;
         }
 
         Steps getStatic(String owner, String name, String descriptor) {
-            visitor.visitFieldInsn(Opcodes.GETSTATIC, owner, name, descriptor);
+            program.add(() -> visitor.visitFieldInsn(Opcodes.GETSTATIC, owner, name, descriptor));
             return this;
         }
 
         Steps newObject(String internalType) {
-            visitor.visitTypeInsn(Opcodes.NEW, internalType);
+            program.add(() -> visitor.visitTypeInsn(Opcodes.NEW, internalType));
             return this;
         }
 
         Steps pop() {
-            visitor.visitInsn(Opcodes.POP);
+            program.add(() -> visitor.visitInsn(Opcodes.POP));
             return this;
         }
 
         Steps returnVoid() {
-            visitor.visitInsn(Opcodes.RETURN);
+            program.add(() -> visitor.visitInsn(Opcodes.RETURN));
             terminated = true;
             return this;
         }
 
         Steps returnInt() {
-            visitor.visitInsn(Opcodes.IRETURN);
+            program.add(() -> visitor.visitInsn(Opcodes.IRETURN));
             terminated = true;
             return this;
         }
 
         Steps returnFloat() {
-            visitor.visitInsn(Opcodes.FRETURN);
+            program.add(() -> visitor.visitInsn(Opcodes.FRETURN));
             terminated = true;
             return this;
         }
 
         Steps local(String name, String descriptor, int slot) {
-            locals.add(new LocalDef(name, descriptor, slot, null));
+            locals.add(new LocalDef(name, descriptor, slot, null, null));
             return this;
         }
 
         /** 局部变量的作用域从当前位置开始（用于验证"槽位在该处是另一个变量"的越界拒绝）。 */
         Steps localFromHere(String name, String descriptor, int slot) {
-            Label scopeStart = new Label();
-            visitor.visitLabel(scopeStart);
-            locals.add(new LocalDef(name, descriptor, slot, scopeStart));
+            locals.add(new LocalDef(name, descriptor, slot, labelAt(program.size()), null));
             return this;
+        }
+
+        /** 作用域是指令序号区间 {@code [startIndex, endIndex)} 的局部变量条目。 */
+        Steps localRange(String name, String descriptor, int slot, int startIndex, int endIndex) {
+            if (startIndex < 0 || endIndex < startIndex) {
+                throw new IllegalArgumentException("localRange 的区间不成立: [" + startIndex + ", " + endIndex + ")");
+            }
+            locals.add(new LocalDef(name, descriptor, slot, labelAt(startIndex), labelAt(endIndex)));
+            return this;
+        }
+
+        private Label labelAt(int index) {
+            Label label = new Label();
+            scheduled.computeIfAbsent(index, key -> new ArrayList<>()).add(label);
+            return label;
+        }
+
+        private void emitLabelsAt(int index) {
+            List<Label> labels = scheduled.get(index);
+            if (labels != null) {
+                for (Label label : labels) {
+                    visitor.visitLabel(label);
+                }
+            }
         }
 
         private void finish(ClassWriter writer, int access, String name, String descriptor, int maxStack,
                 int maxLocals) {
+            for (int index = 0; index < program.size(); index++) {
+                emitLabelsAt(index);
+                program.get(index).run();
+            }
+            emitLabelsAt(program.size());
             visitor.visitLabel(end);
             if (!terminated) {
                 visitor.visitInsn(Type.getReturnType(descriptor).getOpcode(Opcodes.IRETURN));
             }
             for (LocalDef local : locals) {
                 Label scopeStart = local.scopeStart == null ? start : local.scopeStart;
-                visitor.visitLocalVariable(local.name, local.descriptor, null, scopeStart, end, local.slot);
+                Label scopeEnd = local.scopeEnd == null ? end : local.scopeEnd;
+                visitor.visitLocalVariable(local.name, local.descriptor, null, scopeStart, scopeEnd, local.slot);
             }
             visitor.visitMaxs(maxStack, maxLocals);
             visitor.visitEnd();
         }
 
-        private record LocalDef(String name, String descriptor, int slot, Label scopeStart) {}
+        private record LocalDef(String name, String descriptor, int slot, Label scopeStart, Label scopeEnd) {}
     }
 }

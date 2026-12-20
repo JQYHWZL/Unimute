@@ -179,12 +179,15 @@ public final class ArgTransform {
             dev.unimute.inject.TypeAssignability types) {
         Type rewritten;
         if (plan.kind() == ArgKind.MODIFY_VARIABLE) {
-            // INVOKE_ASSIGN / JUMP 这两类注入点上没有「被存的那一格」可比对：落点可能正好落在一条
-            // ILOAD 上，按 LOAD 的语义改就成了「读出来改一改又丢掉」，局部变量本身没更新。所以这两类
-            // 一律走 LOCAL（读槽—过处理器—写回），判据是注入点种类而不是落点指令的操作码。
-            boolean localPoint = plan.at().kind() == dev.unimute.inject.AtKind.INVOKE_ASSIGN
-                    || plan.at().kind() == dev.unimute.inject.AtKind.JUMP;
-            if (localPoint || (!instruction.isStore() && !instruction.isLoad())) {
+            // 落点形态由**注入点种类**决定，不由落点指令的操作码决定：只有 @At("STORE") / @At("LOAD")
+            // 是「改那一次搬运」，其余（HEAD / RETURN / TAIL / INVOKE / FIELD / NEW / CONSTANT /
+            // INVOKE_ASSIGN / JUMP）都按槽位读—过处理器—写回。
+            // 此前这一位是「落点指令不是存取就走 LOCAL」，于是 @At("HEAD") 恰好落在一条 ALOAD 上时
+            // 被当成 LOAD 处理，接着拿槽位与那条指令的 varIndex 比对而拒绝——真实语料里 HEAD + ordinal
+            // 的一族（class_1309#method_5747 等）全在这一步丢掉。
+            boolean stackPoint = plan.at().kind() == dev.unimute.inject.AtKind.STORE
+                    || plan.at().kind() == dev.unimute.inject.AtKind.LOAD;
+            if (!stackPoint) {
                 // 非 STORE/LOAD 的注入点（INVOKE_ASSIGN / JUMP）：变量由 LocalVariableTable 定位，
                 // 值不在栈上，按槽位读—过处理器—写回。上游 ModifyVariableInjector 正是这样：它靠
                 // LocalVariableDiscriminator 读注入点处的 LVT 快照找变量，不靠那一条 store。
@@ -208,7 +211,16 @@ public final class ArgTransform {
                 return fail(plan, "第 " + point.instructionIndex() + " 条指令 " + instruction.describe()
                         + " 不是本变换承载的存/取指令");
             }
-            rewritten = slotType.get();
+            // 被改那一格的类型取**处理器捕获类型**，不取操作码推出的宽度：ASTORE/ALOAD 只说「这是个引用」，
+            // 槽位真正的类型（String / ItemStack / …）由定位期按局部变量表核过，两者一旦不同，
+            // 拿 Object 去比会把每一个引用型局部变量的声明都判成签名不符。操作码只用来定宽度与读写指令。
+            Type capture = plan.handler().parameters()[0];
+            if (!sameCategory(slotType.get(), capture)) {
+                return fail(plan, "第 " + point.instructionIndex() + " 条指令 " + instruction.describe()
+                        + " 搬运的种类与处理器捕获类型不符：" + slotType.get().getDescriptor() + " vs "
+                        + capture.getDescriptor());
+            }
+            rewritten = capture;
             return shape(plan, point, instruction, handler, rewritten,
                     instruction.isStore() ? Placement.BEFORE : Placement.AFTER, -1, types);
         }
@@ -253,7 +265,7 @@ public final class ArgTransform {
             ArgPlan plan, ArgPoint point, Instruction instruction, HandlerMethod handler, Type rewritten,
             Placement placement, int operandIndex, dev.unimute.inject.TypeAssignability types) {
         Type[] parameters = Type.getArgumentTypes(handler.descriptor());
-        if (parameters.length != 1 || !parameters[0].equals(rewritten)) {
+        if (parameters.length != 1 || !sameJvmType(parameters[0], rewritten)) {
             return fail(plan, "处理器 " + handler.name() + handler.descriptor() + " 与被改写的那一格类型不符："
                     + "第 " + point.instructionIndex() + " 条指令上需要形参为 ("
                     + rewritten.getDescriptor() + ") 的处理器");
@@ -269,6 +281,48 @@ public final class ArgTransform {
                 Optional.of(new Rewrite(instruction, rewritten, handler, placement,
                         placement == Placement.LOCAL ? -1 : operandIndex, localSlot, coercion.conversion())),
                 Optional.empty());
+    }
+
+    /**
+     * 处理器形参与落点类型在 JVM 意义上是否同一格。
+     *
+     * <p>按<b>种类</b>而不是按描述符逐字相等：{@code Z}/{@code B}/{@code C}/{@code S} 与 {@code I} 在
+     * 栈上都是 int（JVM 规范 §2.11.1），{@code ISTORE} 承载的也可能是 boolean 变量。逐字相等会把
+     * 「捕获一个 boolean 局部变量」这类真实声明判成签名不符——而那些正是按槽定位里最常见的形态
+     * （{@code Z} 槽 5 / 槽 7 / 槽 8）。宽度差（{@code int}↔{@code long} 等）仍由
+     * {@link HandlerMethod#returnCoercion} 补指令，不在这里放开。
+     */
+    private static boolean sameJvmType(Type declared, Type slot) {
+        if (declared.equals(slot)) {
+            return true;
+        }
+        return isIntFamily(declared) && isIntFamily(slot);
+    }
+
+    /**
+     * 操作码推出的种类与处理器捕获类型是否同类。
+     *
+     * <p>比的是<b>栈上的宽度</b>（int 族 / long / float / double / 引用），不是描述符逐字相等：
+     * {@code ASTORE}/{@code ALOAD} 只说明「这是个引用」，具体是 String 还是 ItemStack 由定位期按
+     * 局部变量表核过；拿 {@code Object} 去逐字比，会把每一个引用型局部变量的声明都判成不符。
+     */
+    private static boolean sameCategory(Type slot, Type capture) {
+        return switch (slot.getSort()) {
+            case Type.BOOLEAN, Type.BYTE, Type.CHAR, Type.SHORT, Type.INT -> isIntFamily(capture);
+            case Type.LONG -> capture.getSort() == Type.LONG;
+            case Type.FLOAT -> capture.getSort() == Type.FLOAT;
+            case Type.DOUBLE -> capture.getSort() == Type.DOUBLE;
+            case Type.ARRAY, Type.OBJECT ->
+                    capture.getSort() == Type.ARRAY || capture.getSort() == Type.OBJECT;
+            default -> false;
+        };
+    }
+
+    private static boolean isIntFamily(Type type) {
+        return switch (type.getSort()) {
+            case Type.BOOLEAN, Type.BYTE, Type.CHAR, Type.SHORT, Type.INT -> true;
+            default -> false;
+        };
     }
 
     private static Attempt fail(ArgPlan plan, String reason) {
