@@ -110,10 +110,20 @@ def resolve_dependencies(manifest_path, declared, cache_dir, index_path):
     index = load_index(index_path)
     rows = read_manifest(manifest_path) if manifest_path and os.path.isfile(manifest_path) else []
     resolved, unresolved = [], []
+    provided = {}
     wanted = sorted(declared, key=str.lower)
     for raw in wanted:
         mod_id = ALIASES.get(normalise(raw), normalise(raw))
         if mod_id in LOADER_LEVEL:
+            continue
+        if mod_id in provided:
+            # 有些依赖 id 是别的 jar **声明提供**的（fabric-api 一只 jar 提供几十个 fabric-* 模块），
+            # 它们的名字不会出现在任何文件名里。记「由谁提供」，而不是记成解析不到。
+            entry = dict(provided[mod_id])
+            entry["modId"] = raw
+            entry["providedBy"] = entry.get("file")
+            entry["declaredRange"] = str(declared.get(raw) or "")
+            resolved.append(entry)
             continue
         cached = index["resolved"].get(mod_id)
         if cached and os.path.isfile(os.path.join(cache_dir, cached["file"])):
@@ -137,8 +147,8 @@ def resolve_dependencies(manifest_path, declared, cache_dir, index_path):
             except Exception as problem:  # noqa: BLE001 取不到就试下一个候选，最后如实记 unresolved
                 last_error = repr(problem)
                 continue
-            found_id, version, provides = jar_identity(path)
-            if found_id == mod_id or mod_id in provides:
+            found_id, version, found_provides = jar_identity(path)
+            if found_id == mod_id or mod_id in found_provides:
                 chosen = {
                     "modId": mod_id,
                     "file": row["filename"],
@@ -157,6 +167,8 @@ def resolve_dependencies(manifest_path, declared, cache_dir, index_path):
                                "declaredRange": str(declared.get(raw) or ""), "reason": reason})
             continue
         index["resolved"][mod_id] = chosen
+        for provided_id in [str(item) for item in (found_provides or [])]:
+            provided.setdefault(provided_id, chosen)
         resolved.append(chosen)
     save_index(index_path, index)
     return resolved, unresolved
