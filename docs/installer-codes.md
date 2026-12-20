@@ -23,7 +23,9 @@
 
 ## 与设计稿的关系
 
-- 设计：`handoffs/p6-installer-design.md`（形态判定、备份布局、回滚判据、手动路径）。
+- 设计稿 `p6-installer-design.md` **未入库**（2026-12-20 核查：仓库、`handoffs-archive/`、Drive 三处都没有这个文件；
+  这条引用此前指向一个不存在的名字）。它当初定的四件事——形态判定、备份布局、回滚判据、手动路径——现在只有本页
+  与 `InstallCodes` 里的码是活口径；要重建设计文档请由安装线重写，别再造一个指针。
 - 本页只回答「码 → 玩家做什么」。新增码必须同时改本页与 `InstallCodes`，
   用例 `InstallerRoundTripTest#everyCodeIsDocumented` 会断言两边不漏。
 

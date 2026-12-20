@@ -2,7 +2,9 @@
 
 # P5 渲染入口清单（第一版，实测）
 
-> 用途：`handoffs/p5-member-namespace-design.md` §4 的「渲染入口方法」与「渲染目标」两份名单。
+> 用途：原设计稿 `p5-member-namespace-design.md` §4 的两份名单（「渲染入口方法」与「渲染目标」）。
+> 那份设计稿 **未入库**（2026-12-20 核查：仓库、`handoffs-archive/`、Drive 三处都没有），此前这条引用指向一个
+> 不存在的名字；本文两份名单与 `RenderTier` 的判据是活的，设计意图以本文为准。
 > 状态：**先给规模与假阴性，再决定「全量接入」还是「已知名单 + 标注覆盖不足」**。本文件不含代码。
 > 数据源：`libs/maps/mojmap-intermediary-a577a487.tiny`（mojmap → intermediary，7423 类行）、
 > `D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar`（真实客户端 jar，7436 个 `.class`）、

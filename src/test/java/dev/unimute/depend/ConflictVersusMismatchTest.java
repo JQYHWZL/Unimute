@@ -63,9 +63,10 @@ class ConflictVersusMismatchTest {
                 refused.refusals().get(0).code(),
                 "版本不满足是安装侧的不匹配，不是「两个模组互相排斥」：" + refused.refusals());
         assertEquals(
-                FailureKind.MOD_DEFECT,
+                FailureKind.ENVIRONMENT,
                 refused.refusals().get(0).kind(),
-                "归因仍是模组缺陷（它要的版本我们没有），不是 MOD_CONFLICT：" + refused.refusals());
+                "装错了版本是安装侧事实，不是 MOD_CONFLICT、也不是模组写坏（2026-12-20 裁定）："
+                        + refused.refusals());
     }
 
     private static UmIr.Mod mod(
