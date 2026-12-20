@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 /**
  * refmap 的类改名表必须能从**成员条目**里推出来：类名与成员要来自同一侧。
  *
- * <p>来由是真实制品锚（`fabric-rendering-v1-0.92.12`，见 `handoffs/refmap-direction-evidence.md`）：
+ * <p>来由是真实制品锚（`fabric-rendering-v1-0.92.12` 的 refmap 原文）：
  * 那份 refmap 只有成员条目，键里带源侧 yarn owner、值里带靶侧 owner：
  *
  * <pre>

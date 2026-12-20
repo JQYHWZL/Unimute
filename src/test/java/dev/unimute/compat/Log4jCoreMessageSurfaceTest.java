@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  *
  * <h2>语料证据</h2>
  *
- * <p>被真实调用的是这些（{@code handoffs/UNIM-279/gap-ledger.tsv} 的 log4j 段）：
+ * <p>被真实调用的是这些（那一轮逐条扫描的结论，扫描记录不入仓）：
  * {@code core/Filter$Result.NEUTRAL}（{@code Fieldref}）、{@code core/LogEvent} 的
  * {@code getLoggerName/getMessage/getThreadName/getThrown}、{@code core/impl/Log4jContextFactory}
  * 的 {@code getShutdownCallbackRegistry}、{@code core/filter/AbstractFilter."<init>"()}、

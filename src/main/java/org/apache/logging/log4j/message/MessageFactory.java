@@ -6,8 +6,8 @@ package org.apache.logging.log4j.message;
  *
  * <h2>谁会踩到它</h2>
  *
- * <p>语料里 {@code org/apache/logging/log4j/message/MessageFactory} 出现在描述符里（本类见
- * {@code handoffs/UNIM-279/gap-ledger.tsv} 的 log4j 段），也出现在 {@code Level} 一族的方法参数上。
+ * <p>语料里 {@code org/apache/logging/log4j/message/MessageFactory} 出现在描述符里（那一轮的逐条扫描
+ * 记录不入仓），也出现在 {@code Level} 一族的方法参数上。
  *
  * <h2>对齐情况（{@code javap} 原文，2.19.0）</h2>
  *

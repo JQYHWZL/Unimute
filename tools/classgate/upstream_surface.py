@@ -28,7 +28,7 @@ NeoForge 的 loader 包正是这样漏掉的（旧表面表里根本没有 `net.
         --cache .cache/upstream \
         --shims unimute-src/src/main/java \
         --host unimute-src/libs/minecraft-1.20.1-intermediary.jar \
-        --gaps unimute-src/handoffs/shim-surface-gaps.tsv \
+        --gaps unimute-src/libs/shim-surface/shim-surface-gaps.tsv \
         --weights reports/1201-42件/verdicts.tsv.gz \
         --out reports/upstream
 

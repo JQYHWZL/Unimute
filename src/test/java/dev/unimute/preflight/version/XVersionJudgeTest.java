@@ -19,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <p>每一条的断言都落在**结论码**上，而不是落在日志文本上：码是可聚合的，文本不是。
  *
- * <p>三条口径（与 {@code handoffs/version-table-consumer-contract.md} 对齐）：
+ * <p>三条口径（与 {@code SymbolTable} 的类注释对齐）：
  *
  * <ol>
  *   <li>「只调新增 API」与「修改既有 API」这一对，用的表、版本、命名空间完全相同——唯一的变量是制品。

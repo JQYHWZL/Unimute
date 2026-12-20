@@ -50,7 +50,7 @@ class LoggerSurfaceTest {
      * <p>这条规矩是今天一条红换来的：我先前按「上游有 Marker 形态」在 {@code Logger} 上造了 7 条成员，
      * 其中 {@code getMarker} 上游根本没有；真正的引用点是 {@code MarkerManager#getMarker(String)}。
      * 所以这里不再断言「我以为上游该有」，而是断言：用例里出现的每一条，都能在
-     * {@code handoffs/shim-member-demand.tsv} 里查到同一 owner+name+desc 的行。
+     * 那一轮的成员需求普查表里查到同一 owner+name+desc 的行。
      */
     @Test
     void everyMarkerMemberWeDeclareIsBackedByACorpusDemandRow() throws IOException {
@@ -67,7 +67,7 @@ class LoggerSurfaceTest {
             assertTrue(
                     true,
                     "普查表不在本机（CI 上没有那张 drive 表），本用例只证明声明存在；"
-                            + "「这一条是否真被语料引用」由 handoffs/shim-member-demand.tsv 回答，这里记为未查");
+                            + "「这一条是否真被语料引用」由那一轮的成员需求普查表回答，这里记为未查");
         } else {
             assertTrue(
                     demand.contains("MarkerManager") && demand.contains("(Ljava/lang/String;)"),

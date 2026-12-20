@@ -9,7 +9,7 @@
 1. `libs/shim-upstream-surface-*.tsv.gz`：上游表面清单（CLASS / MEMBER 两级，带 source.jar）——
    **这是"三个加载器所有 API"的可计算形态**。没有它，覆盖率就只能靠感觉。
 2. `src/main/java/**`：我们的垫片树提供了哪些类（`javasource` 还原嵌套二进制名）。
-3. `handoffs/shim-surface-gaps.tsv`：成员级的处置账（fill / deferred / absent-class / declared-gap…）。
+3. `libs/shim-surface/shim-surface-gaps.tsv`：成员级的处置账（fill / deferred / absent-class / declared-gap…）。
 
 三条输出：
 * 按 source.jar 的类级覆盖；
@@ -21,7 +21,7 @@
     python3 classgate/surface_audit.py \
         --surface unimute-src/libs/shim-upstream-surface-fe28d5b9.tsv.gz \
         --shims unimute-src/src/main/java \
-        --gaps unimute-src/handoffs/shim-surface-gaps.tsv \
+        --gaps unimute-src/libs/shim-surface/shim-surface-gaps.tsv \
         --features classgate/features.tsv \
         --out reports/surface
 """
@@ -264,7 +264,7 @@ def render(report: dict) -> str:
     for row in report["per_jar"]:
         lines.append("| `%s` | %d | %d | %d | %d |"
                      % (row["jar"], row["classes"], row["have"], row["missing"], row["members"]))
-    lines += ["", "## 三、成员级处置账（`handoffs/shim-surface-gaps.tsv`）", "",
+    lines += ["", "## 三、成员级处置账（`libs/shim-surface/shim-surface-gaps.tsv`）", "",
               "| 族 | " + " | ".join(sorted({k for v in report["gaps"].values() for k in v})) + " |",
               "| --- |" + " ---: |" * len({k for v in report["gaps"].values() for k in v})]
     columns = sorted({k for v in report["gaps"].values() for k in v})
