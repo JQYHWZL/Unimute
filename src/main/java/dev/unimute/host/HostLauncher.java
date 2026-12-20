@@ -849,6 +849,35 @@ public final class HostLauncher {
         }
         // access 位白名单（Ingredient 的 FINAL、EnchantmentCategory 的 ABSTRACT）：与 AT 同一个时机。
         ClassTransforms.install();
+        // coremod：上游在扫描期就把 META-INF/coremods.json 读出来（ModFileParser.java:58-76），
+        // 再交给 ICoreModProvider 由 Nashorn 执行脚本产出变压器。我们读到同一份声明，
+        // 但**不执行脚本**：执行器在上游（coremods-5.2.6 的 CoreModEngine，无源码且依赖 nashorn），
+        // 而脚本改的每一处都落在原版方法体上——那属 UNIM-313 的补丁面。
+        // 所以这里只做「读得到 + 逐条点名 + 带码记缺口」，不静默跳过。
+        dev.unimute.host.early.EarlyTransforms.reset();
+        int coreModEntries = 0;
+        for (Path jar : jarsByFileName.values()) {
+            dev.unimute.host.early.CoreMods.Result declared =
+                    dev.unimute.host.early.CoreMods.read(jar, jar.getFileName().toString());
+            if (!declared.clean()) {
+                HostBridge.recordGap(declared.problemCode(), "coremod", declared.problemDetail(), HostBridge.ATTRIBUTION_OURS);
+                out.accept("early-coremod artifact=" + jar.getFileName()
+                        + " state=UNREADABLE code=" + declared.problemCode());
+                continue;
+            }
+            for (dev.unimute.host.early.CoreMods.Declaration declaration : declared.declarations()) {
+                coreModEntries++;
+                out.accept("early-coremod artifact=" + declaration.artifact() + " name=" + declaration.name()
+                        + " script=" + declaration.scriptPath() + " state=DECLARED executed=no");
+                HostBridge.recordGap(dev.unimute.host.early.CoreMods.SCRIPT_UNSUPPORTED,
+                        "coremod:" + declaration.artifact(),
+                        "coremod " + declaration.name() + " 的脚本 " + declaration.scriptPath()
+                                + " 读到了，但本加载器不执行 coremod JS（上游用 Nashorn 的 CoreModEngine，"
+                                + "且脚本改的是原版方法体）；脚本效果不计入本次加载",
+                        HostBridge.ATTRIBUTION_OURS);
+            }
+        }
+        out.accept("early-coremod artifacts=" + jarsByFileName.size() + " entries=" + coreModEntries + " executed=0");
         // 往原版类里补成员（Forge 补丁面）：与 AT 同一个时机——任何原版类被定义之前。装晚了就是静默少补，
         // 模组撞 NoSuchMethodError 而报错指向它自己。
         // 补丁面要先落成产物再装：宿主类字节交给装配点，装配点按补丁表把它补完、按内容寻址落成一份 jar、
@@ -891,6 +920,9 @@ public final class HostLauncher {
         // 紧跟在注入自证之前印，读者不必翻两处才能把「谁把哪些类关了」对上。
         for (String pluginLine : dev.unimute.host.early.MixinPluginHost.evidenceLines()) {
             out.accept(pluginLine);
+        }
+        for (String earlyLine : dev.unimute.host.early.EarlyTransforms.evidenceLines()) {
+            out.accept(earlyLine);
         }
         HostClassLoader.reportNamespaceOwnership(out);
         reportInjection(injection, classTable.size(), hostClasses.size(), libraries.size(), out);
