@@ -195,6 +195,15 @@ def command_install(args):
         print("ORACLE_NEOFORGE installer bytes=%d sha256=%s state=present"
               % (os.path.getsize(installer), neoforge["installer"]["sha256"]))
 
+    # 安装器要求目标目录像一个「已经跑过一次启动器」的目录：少了 launcher_profiles.json 它会直接
+    # `There is no minecraft launcher profile in …, you need to run the launcher first!` 然后退出 1
+    # （CI 实测）。我们不跑官方启动器，所以补一份最小的空 profile——它只是安装器的前置条件。
+    profiles = os.path.join(args.mc, "launcher_profiles.json")
+    if not os.path.isfile(profiles):
+        with open(profiles, "w", encoding="utf-8") as handle:
+            json.dump({"profiles": {}, "settings": {}, "version": 3}, handle)
+        print("ORACLE_NEOFORGE wrote minimal launcher_profiles.json -> %s" % profiles)
+
     # 安装器会写 `libraries/` 与 `versions/<id>/`；在原版目录上原地装，后面启动就用同一个目录。
     # 无窗口下它也可能是 Swing（取决于版本），所以调用方通常已经套了 xvfb-run。
     result = subprocess.run([args.java or "java", "-jar", installer, "--installClient", args.mc],
