@@ -2,7 +2,7 @@
   "reportVersion": 3,
   "tables": ["dev.unimute.failure.Refusals", "dev.unimute.failure.CapabilityGapCodes", "dev.unimute.failure.HostCodes", "dev.unimute.failure.LedgerCodes", "dev.unimute.failure.CodeLabels"],
   "note": "由 Refusals / CapabilityGapCodes / HostCodes / LedgerCodes 四张单一来源生成；翻译取 zh_hint，不许在别处另写一套。kind 分四族：refusal（拒绝/缺陷/冲突/环境）、gap（能力缺口，加载器侧的债）、crash（加载器崩溃/运行期自报，归因写在 detail）、ledger（注入台账码，不参与判决）。拒绝/缺口两族来自 CodeLabels，带 category / clause / zh_hint；崩溃码来自 HostCodes，带 zh_hint 与 detail；台账码来自 LedgerCodes，说明写在 detail 里、没有归属方与条款。记账事件码（EventCodes）不进本表。",
-  "overlap": {"ledgerAlsoLabelled": ["ARG_TRANSFORM_UNIMPLEMENTED", "AT_ELEMENT_UNSUPPORTED", "AT_KIND_UNKNOWN", "ELEMENT_UNSUPPORTED", "HANDLER_COERCION_UNSUPPORTED", "INJECT_PLAN_UNRESOLVED_AT_ARBITRATION", "SLICE_ELEMENT_UNSUPPORTED"]},
+  "overlap": {"ledgerAlsoLabelled": ["ARG_TRANSFORM_UNIMPLEMENTED", "AT_ELEMENT_UNSUPPORTED", "AT_KIND_UNKNOWN", "ELEMENT_UNSUPPORTED", "HANDLER_COERCION_UNSUPPORTED", "INJECT_PLAN_UNRESOLVED_AT_ARBITRATION", "MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE", "MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT", "SLICE_ELEMENT_UNSUPPORTED"]},
   "deliberatelyOwnerless": ["DEPENDENCY_UNRESOLVABLE"],
   "entries": [
     {"code": "ACCESSOR_FIELD_ABSENT", "kind": "ledger", "detail": "{@code @Accessor} 的目标类自己没有声明这个字段（上游只在目标类自身的成员表里找）"},
@@ -277,6 +277,8 @@
     {"code": "MIXIN_CONFIG_PARENT_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组的注入配置继承自另一个配置，加载器还不合并它；游戏可以继续，继承来的那部分注入不会生效。"},
     {"code": "MIXIN_CONFIG_ROOT_NOT_OBJECT", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-005", "zh_hint": "这个模组的注入配置最外层不是对象结构，读不出该注入哪些类；这件模组这次没有加载。"},
     {"code": "MIXIN_CONFIG_UNREADABLE", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-005", "zh_hint": "这个模组的注入配置文件打不开或读不出来（文件可能坏了）；这件模组这次没有加载。"},
+    {"code": "MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE", "kind": "refusal", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组有一处注入要把整组实参交给处理器，而加载器这次没看到承载实参的那个类；游戏可以继续，这一处功能不会生效。"},
+    {"code": "MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT", "kind": "refusal", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组有一处注入要把某次调用包起来，而加载器这次没看到它需要的那个运行时类；游戏可以继续，这一处功能不会生效。"},
     {"code": "MIXIN_INJECTOR_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "这个模组用了加载器还不支持的注入注解；游戏可以继续，那几处注入不会生效。"},
     {"code": "MIXIN_ORDER_KEY_UNRESOLVED", "kind": "ledger", "detail": "同一落点多条不同 mixin 的注入，上游全序键（priority、配置登记序）算不出来：不按处理器顺序碰运气，这条不落地"},
     {"code": "MIXIN_PLUGIN_GATED_UNKNOWN", "kind": "ledger", "detail": "该 mixin 的应用由配置 plugin 在运行期决定，静态判不了：记加载器没看清，不记成做了、也不记成没做"},

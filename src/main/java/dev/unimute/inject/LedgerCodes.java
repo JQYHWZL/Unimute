@@ -431,6 +431,14 @@ public final class LedgerCodes {
             dev.unimute.failure.LedgerCodes.MIXIN_TARGET_MOD_CLASS_UNSINKED;
     public static final String MIXIN_ORDER_KEY_UNRESOLVED =
             dev.unimute.failure.LedgerCodes.MIXIN_ORDER_KEY_UNRESOLVED;
+
+    /** MixinExtras 某一族的运行期类型这次不在注入类表里（我们的债：类集合没收进来）。 */
+    public static final String MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT =
+            dev.unimute.failure.LedgerCodes.MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT;
+
+    /** {@code @ModifyArgs} 的实参载体造不出来（父类型 {@code Args} 这次不在类表里）。 */
+    public static final String MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE =
+            dev.unimute.failure.LedgerCodes.MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE;
     public static final String INJECT_ALIAS_PRIMARY_NOT_APPLIED =
             dev.unimute.failure.LedgerCodes.INJECT_ALIAS_PRIMARY_NOT_APPLIED;
     public static final String MODIFY_VALUE_UNIMPLEMENTED = dev.unimute.failure.LedgerCodes.MODIFY_VALUE_UNIMPLEMENTED;
