@@ -1,7 +1,17 @@
 # 上游输入清单（shim-surface 的上游面来源）。jar 不进仓：本文件只有坐标/路径/sha256/classes/来源。
+#
+# **每个垫包前缀由哪份 jar 供面，就写在这张表里**（`shim-surface.py` 的 PREFIXES 只认前缀，不猜 jar）：
+#   net/minecraftforge/**、cpw/mods/**、com/electronwill/**  → forge 一族（下面 net.minecraftforge/cpw.mods/com.electronwill 各行）
+#   net/fabricmc/fabric/**                                  → net.fabricmc:fabric-api:0.92.2+1.20.1
+#   net/fabricmc/loader/**（含 api/、accesswidener/）        → net.fabricmc:fabric-loader:0.15.11
+#   org/spongepowered/**                                    → org.spongepowered:mixin:0.8.5
+#   org/apache/logging/**                                   → org.apache.logging.log4j:log4j-api / log4j-core:2.19.0
+#   org/apache/maven/**                                     → org.apache.maven:maven-artifact:3.8.5
+#   org/apache/tools/**                                      → org.apache.ant:ant:1.10.13
+#
 # 逐行：coordinate<TAB>path<TAB>sha256<TAB>classes<TAB>source<TAB>url
 # source=maven：脚本按坐标依次试 maven.minecraftforge.net / repo1.maven.org / maven.aliyun.com/repository/public；
-# source=cdn：用 url（fabric-api 的 CDN 直链，Modrinth）。落盘路径一律用 path 列（URL 里的 %2B 只用于请求）。
+# source=cdn：用 url（Fabric 生态的 jar 只在 maven.fabricmc.net 上，三处镜像都取不到）。落盘路径一律用 path 列。
 # 校验一律按 sha256（下载后本地算）。fabric-api 那条的 Modrinth 原名 sha512=a9b461e9e28871002072337adc69e829f5a59c05a39ffe1f6a27df7daff392ac25c8e5a6c01ff340b3eef99cecc42b21c012766a7c87446ca442f9ea1b04aca6 (抓取 2026-12-14)
 coordinate	path	sha256	classes	source	url
 cpw.mods:securejarhandler:2.1.10	cpw/mods/securejarhandler/2.1.10/securejarhandler-2.1.10.jar	7ec9207f47bc8847a16566b9a3b4ced8d073c49592897eb30ce2aaf643fdfcab	44	maven	
@@ -32,3 +42,8 @@ net.minecraftforge:lowcodelanguage:1.20.1-47.4.28	net/minecraftforge/lowcodelang
 net.minecraftforge:mclanguage:1.20.1-47.4.28	net/minecraftforge/mclanguage/1.20.1-47.4.28/mclanguage-1.20.1-47.4.28.jar	0607648063449d48d89fe2c7703588ff03bce22849188d33af424684f726bd80	3	maven	
 net.minecraftforge:srgutils:0.5.6	net/minecraftforge/srgutils/0.5.6/srgutils-0.5.6.jar	1aaf0178677961242c52e101c1ba8e1ee96dad054295e20eb15b98f4e6fe2e3d	41	maven	
 net.fabricmc:fabric-api:0.92.2+1.20.1	fabric-api/fabric-api-0.92.2+1.20.1.jar	4500f844c45573d039d68d3963c9885aa9de7712670216e0ad3e5df16c6770fc	1293	cdn	https://cdn.modrinth.com/data/P7dR8mSH/versions/P7uGFii0/fabric-api-0.92.2%2B1.20.1.jar
+org.apache.logging.log4j:log4j-api:2.19.0	org/apache/logging/log4j/log4j-api/2.19.0/log4j-api-2.19.0.jar	5ccb24ad9f92e768d0bc456d3061a737951262df803e004d2cad096b75a88d60	187	maven	
+org.apache.logging.log4j:log4j-core:2.19.0	org/apache/logging/log4j/log4j-core/2.19.0/log4j-core-2.19.0.jar	b4a1796fab7bfc36df015c1b4052459147997e8d215a7199d71d05f9e747e4f4	1209	maven	
+org.apache.maven:maven-artifact:3.8.5	org/apache/maven/maven-artifact/3.8.5/maven-artifact-3.8.5.jar	91172bc294d6eab02fc9f45f4ea01fd0e418962d128cf489abea7b6957d988ee	34	maven	
+org.apache.ant:ant:1.10.13	org/apache/ant/ant/1.10.13/ant-1.10.13.jar	befbfc79e744e9892cfa7db96df3b6e82dc17d2571af42aa427976fc22299838	1173	maven	
+net.fabricmc:fabric-loader:0.15.11	net/fabricmc/fabric-loader/0.15.11/fabric-loader-0.15.11.jar	f58fca271b5b48dd4f8faad792b09002439e8444d50af670b8493de3b2d85f08	683	cdn	https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.15.11/fabric-loader-0.15.11.jar
