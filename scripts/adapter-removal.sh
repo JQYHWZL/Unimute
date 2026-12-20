@@ -63,7 +63,8 @@ case "$unit" in
         # ② **以 Forge 制品为输入**的用例——它们不 import 转换器，而是造一件 mods.toml 制品交给装配层，
         #    摘掉单元之后它们要的东西（能转换）根本不存在，留着只会红，且红得与本作业无关。
         #    这一族用 `META-INF/mods.toml` 与 `Format.FORGE` 两个标记认。
-        markers='dev\.unimute\.convert\.forge\.[A-Z]|\bForgeConverter\b|\bForgeAdapter\b|\bForgeModClass\b|\bForgeRefusalSignal\b|META-INF/mods\.toml|Format\.FORGE\b'
+        ref_markers='dev\.unimute\.convert\.forge\.[A-Z]|\bForgeConverter\b|\bForgeAdapter\b|\bForgeModClass\b|\bForgeRefusalSignal\b'
+        input_markers='META-INF/mods\.toml|Format\.FORGE\b'
         ;;
     neoforge)
         main_files=(
@@ -71,14 +72,16 @@ case "$unit" in
             "src/main/java/dev/unimute/convert/NeoForgeConverter.java"
         )
         # 同 forge：① 直接引用；② 以 NeoForge 制品为输入的用例。
-        markers='dev\.unimute\.convert\.neoforge\.[A-Z]|\bNeoForgeConverter\b|\bNeoForgeAdapter\b|META-INF/neoforge\.mods\.toml|Format\.NEOFORGE\b'
+        ref_markers='dev\.unimute\.convert\.neoforge\.[A-Z]|\bNeoForgeConverter\b|\bNeoForgeAdapter\b'
+        input_markers='META-INF/neoforge\.mods\.toml|Format\.NEOFORGE\b'
         ;;
     fabric)
         main_files=(
             "src/main/java/dev/unimute/convert/fabric/FabricAdapter.java"
             "src/main/java/dev/unimute/convert/FabricConverter.java"
         )
-        markers='dev\.unimute\.convert\.fabric\.[A-Z]|\bFabricConverter\b|\bFabricAdapter\b'
+        ref_markers='dev\.unimute\.convert\.fabric\.[A-Z]|\bFabricConverter\b|\bFabricAdapter\b'
+        input_markers=''
         ;;
     *)
         echo "ADAPTER_REMOVAL_USAGE unknown-unit=$unit" >&2
@@ -115,9 +118,26 @@ fi
 # 注册点自己的用例（convert/adapter/**）**永不摘**：它们就是证明本身——摘掉单元之后，
 # 同一组用例要在「登记表真的报缺席」那一条上通过。它们不 import 任何格式的实现类
 # （只按类名问「在不在」），所以摘除后仍然编译；哪天真 import 了，编译会立刻红。
-mapfile -t test_files < <(
-    grep -rlE "$markers" "${root}/src/test/java" 2>/dev/null | sed "s|^${root}/||" | LC_ALL=C sort
+# 两族标记分开扫，因为它们的**作用面不同**：
+#   · `ref_markers`（直接引用单元里的类）——**任何位置**命中都算，包括 `*Fixtures.java`：那种文件
+#     引用 `ForgeModClass.MOD_ANNOTATION`，留着就编不过（本笔实测，`ForgeTomlFixtures:170`）。
+#   · `input_markers`（以该格式制品为输入）——只在**用例**上算；`testsupport/**`、`*Fixtures.java`、
+#     `com/example/**` 是构造制品的工具，内嵌描述符名不构成「需要那个单元才能跑」。
+mapfile -t ref_hits < <(
+    grep -rlE "$ref_markers" "${root}/src/test/java" 2>/dev/null | sed "s|^${root}/||" | LC_ALL=C sort
 )
+input_hits=""
+if [ -n "$input_markers" ]; then
+    input_hits="$(grep -rlE "$input_markers" "${root}/src/test/java" 2>/dev/null | sed "s|^${root}/||" | LC_ALL=C sort)"
+fi
+test_files=(${ref_hits[@]+"${ref_hits[@]}"})
+while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    case "$rel" in
+        src/test/java/dev/unimute/testsupport/*|src/test/java/com/example/*|*Fixtures.java) continue ;;
+    esac
+    test_files+=("$rel")
+done <<< "$input_hits"
 # 夹具与注册点用例**不进初始命中面**：
 #   · `testsupport/**` 与 `*Fixtures.java` 是**构造制品的工具**，不是用例。它们几乎逐个都内嵌三种描述符名，
 #     按标记会让它们进命中面，而它们又被大半套用例引用——闭包于是把整套用例拖走（本笔实测 neo 腿 131 个）。
@@ -131,8 +151,6 @@ for file in "${test_files[@]:-}"; do
     [ -n "$file" ] || continue
     case "$file" in
         src/test/java/dev/unimute/convert/adapter/*) kept+=("$file") ;;
-        src/test/java/dev/unimute/testsupport/*|src/test/java/com/example/*|*Fixtures.java)
-            echo "HELPER_KEPT test=${file} reason=构造制品的夹具，内嵌三种描述符名但不是用例" ;;
         *) filtered+=("$file") ;;
     esac
 done
