@@ -33,7 +33,8 @@ cd "$REPO"
 # `unzip` / `sha256sum` 的入参**不套**：它们是 MSYS 程序，`/c/…` 就是它们的原生形态（闸门
 # `tools/lint` 的 NATIVE-TOOL-PATH 也因此只认 jar/java/javap/powershell/cmd）。把 `sha256sum` 硬转成
 # `C:\…` 还会让 coreutils 按「文件名含特殊字符」给整行加 `\` 前缀，`cut -d' ' -f1` 拿到 `\7aefb124…`，
-# 报出来是 donor-pin-mismatch，看上去像 jar 字节不对。
+# 报出来是 donor-pin-mismatch，看上去像 jar 字节不对。**不要**为了「字面全转」去给 `sha256sum` 加
+# `--zero` 抹掉那个转义：能跑通且判据不吃假，比字面整齐重要（2026-12-21 主导者裁定）。
 NT() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
 OUT=${1:-$REPO/build/loader-dist}
 [ "$OUT" = "--out" ] && OUT=$REPO/build/loader-dist
