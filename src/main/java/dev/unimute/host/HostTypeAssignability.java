@@ -49,7 +49,17 @@ final class HostTypeAssignability implements TypeAssignability {
     static TypeAssignability requiringSuppliable(TypeAssignability inner, Predicate<String> suppliable) {
         Objects.requireNonNull(inner, "inner");
         Objects.requireNonNull(suppliable, "suppliable");
-        return (from, to) -> suppliable.test(to) ? inner.assignable(from, to) : Answer.UNKNOWN;
+        return new TypeAssignability() {
+            @Override
+            public Answer assignable(String from, String to) {
+                return suppliable.test(to) ? inner.assignable(from, to) : Answer.UNKNOWN;
+            }
+
+            @Override
+            public boolean suppliable(String internalName) {
+                return suppliable.test(internalName);
+            }
+        };
     }
 
     @Override

@@ -31,6 +31,21 @@ public interface TypeAssignability {
      */
     Answer assignable(String from, String to);
 
+    /**
+     * 这个类型在运行期**拿不拿得出字节**。
+     *
+     * <p>与 {@link #assignable} 是两个问题：层级能答 {@code YES}（索引里有它）不等于运行期定义得了
+     * （我们可能根本没有这份垫片）。真机事故 {@code NoClassDefFoundError: class_3611} 就是这么来的——
+     * 索引里有 {@code IForgeFluid}、宽返回被判成可赋值、于是给原版方法补了
+     * {@code CHECKCAST IForgeFluidState}，而那条引用在链接期解析不到。
+     *
+     * <p>默认恒真：端口的两条既有实现（{@link #NONE} 与宿主索引那一份）对「字节」没有意见，
+     * 只有装配期接过字节判据的那一层会覆盖它。
+     */
+    default boolean suppliable(String internalName) {
+        return true;
+    }
+
     /** 没有层级数据时的端口：一律 {@link Answer#UNKNOWN}，即"我们不知道"，不是"不可能"。 */
     TypeAssignability NONE = (from, to) -> Answer.UNKNOWN;
 }
