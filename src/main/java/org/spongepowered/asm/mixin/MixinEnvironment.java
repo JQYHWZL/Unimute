@@ -21,11 +21,13 @@ package org.spongepowered.asm.mixin;
  *       {@code docs/known-gaps.md}，不是静默忽略。</li>
  * </ul>
  *
- * <p><b>为什么 {@code getActiveTransformer()} 返回 {@code null}</b>：上游这一项返回「当前注册的
- * {@code IMixinTransformer}」，没有注册时就是 {@code null}。我们的注入引擎（{@code dev.unimute.inject/**}）
- * **不是**上游的 transformer 实现，也没有注册进这套环境，所以这里是 null——返回值与上游的「没注册」这一态
- * 完全一致，而不是编一个假对象。模组若用它判「mixin 是否在跑」，会得到与上游「环境已就绪但未注册 transformer」
- * 相同的答案。
+ * <p><b>{@code getActiveTransformer()} 返回什么（2026-12-20 改）</b>：上游这一项返回「当前注册的
+ * {@code IMixinTransformer}」，没有注册时是 {@code null}。原垫片这里恒答 {@code null}，理由是「我们的注入引擎不是
+ * 上游那个 transformer」——但 {@code null} 在上游的语义是**注入没有在跑**，而我们的注入确实在跑（装配期成批注入），
+ * 于是模组拿它判「mixin 可用吗」会得到相反的答案。现在改为返回我们自己的
+ * {@link org.spongepowered.asm.mixin.transformer.UnimuteMixinTransformer}：它的 {@code getExtensions()} 是真表，
+ * 逐类变换那几条在管线没接上时**带码抛**（不是静默返回原字节）。注册也从「等上游来注册」内部化成
+ * 「本类初始化时就把它填上」——我们的宿主没有别人来注册这一步。
  *
  * <p><b>未声明</b>：{@code registerConfiguration}、{@code getPhase}、{@code addTransformerExclusion}、
  * {@code setSide}、{@code getOption} 等——它们要 mixin 自己的配置阶段机与服务发现，我们不复刻。
@@ -57,9 +59,23 @@ public final class MixinEnvironment {
         return DEFAULT;
     }
 
-    /** 上游: 已注册的 mixin transformer；没有注册时为 {@code null}（我们这一态，见类注释）。 */
+    /** 上游 {@code transformer} 字段：当前注册的变换器。上游起手 {@code null}、由 mixin 自己注册；我们在类初始化时就填上自己的（见类注释）。 */
+    private static volatile org.spongepowered.asm.mixin.transformer.IMixinTransformer activeTransformer =
+            org.spongepowered.asm.mixin.transformer.UnimuteMixinTransformer.get();
+
+    /** 上游: 已注册的 mixin transformer（本运行时恒非 {@code null}，见类注释）。 */
     public Object getActiveTransformer() {
-        return null;
+        return activeTransformer;
+    }
+
+    /**
+     * 上游 {@code setActiveTransformer(IMixinTransformer)}：直接替换字段，返回 {@code void}。
+     *
+     * <p>上游的调用方是 mixin 自己的启动链；我们额外允许装配器在建立注入管线之后把它换成自己的实现
+     * （内部化：上游的「谁来注册」在我们这里变成「装配器注册」）。
+     */
+    public void setActiveTransformer(org.spongepowered.asm.mixin.transformer.IMixinTransformer transformer) {
+        activeTransformer = transformer;
     }
 
     /** 上游: mixin 版本（我们答对标的 0.8.5）。 */
@@ -174,6 +190,12 @@ public final class MixinEnvironment {
 
         JAVA_21(21);
 
+        /** 上游 {@code DEFAULT = JAVA_6}（字节码 {@code static {}} 里那一条 putstatic）。 */
+        public static final CompatibilityLevel DEFAULT = JAVA_6;
+
+        /** 上游 {@code MAX_SUPPORTED = JAVA_13}（同上）。 */
+        public static final CompatibilityLevel MAX_SUPPORTED = JAVA_13;
+
         private final int major;
 
         CompatibilityLevel(int major) {
@@ -183,6 +205,51 @@ public final class MixinEnvironment {
         /** 上游: 这个兼容级对应的 Java 主版本。 */
         public int getMajor() {
             return this.major;
+        }
+
+        /**
+         * 上游: class 文件版本（{@code (主版本 + 44) | (语言特性 << 16)}）。
+         *
+         * <p>语言特性位按上游枚举常量的构造参数逐级对齐：{@code JAVA_6/7=0}、{@code JAVA_8=3}、{@code JAVA_9/10=7}、
+         * {@code JAVA_11/12/13=31}、{@code JAVA_14=63}、{@code JAVA_15+ =127}（上游 0.8.5 只到 {@code JAVA_18}，
+         * 之后沿用 127）。这些数是从上游 {@code static {}} 的 {@code bipush} 参数抄下来的，不是推的。
+         */
+        public int getClassVersion() {
+            return (this.major + 44) | (languageFeatures() << 16);
+        }
+
+        /** 上游: class 版本的低 16 位（主版本号 + 44）。 */
+        public int getClassMajorVersion() {
+            return getClassVersion() & 0xFFFF;
+        }
+
+        /** 上游: 语言特性位。 */
+        public int getLanguageFeatures() {
+            return languageFeatures();
+        }
+
+        /** 上游: 这个级别是否支持接口里的方法（{@code languageFeatures} 的最低位）。 */
+        public boolean supportsMethodsInInterfaces() {
+            return (languageFeatures() & 1) != 0;
+        }
+
+        private int languageFeatures() {
+            if (this.major <= 7) {
+                return 0;
+            }
+            if (this.major == 8) {
+                return 3;
+            }
+            if (this.major <= 10) {
+                return 7;
+            }
+            if (this.major <= 13) {
+                return 31;
+            }
+            if (this.major == 14) {
+                return 63;
+            }
+            return 127;
         }
 
         /** 上游: 本兼容级是否不低于 {@code other}。 */

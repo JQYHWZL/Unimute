@@ -1,21 +1,48 @@
+/*
+ * Provenance: SpongePowered/Mixin@155314e6e91465dad727e621a569906a410cd6f4 src/main/java/org/spongepowered/asm/mixin/transformer/IMixinTransformer.java
+ *
+ * 本文件原样抄入后内部化。改动：**按上游补齐到 9 条成员**（原垫片只有 {@code getExtensions}）。
+ * 模组实现的 mixin 插件会按上游调用 {@code transformClassBytes}/{@code audit} 一族；缺一条就是 NoSuchMethodError。
+ *
+ * Mixin is licensed under the MIT License (MIT). Copyright (c) SpongePowered, contributors.
+ * 完整许可原文见 org/spongepowered/asm/service/IMixinService.java 文件头。
+ */
 package org.spongepowered.asm.mixin.transformer;
 
+import java.util.List;
+import org.objectweb.asm.tree.ClassNode;
+import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.transformer.ext.IExtensionRegistry;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.transformer.IMixinTransformer}
- * 声明面：mixin 变换器的入口（语料 30 个制品，多用于在 mixin 插件里判断「变换器是否已就绪」）。
+ * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.transformer.IMixinTransformer}：字节变换入口。
  *
- * <p><b>已声明</b>：{@code getExtensions}（30 制品引用）。
- * <b>未声明</b>：{@code transformClassBytes}/{@code transformClass}/{@code audit}——
- * 它们就是「拿字节进去、换字节出来」的变换本体，属我们的注入引擎（{@code dev.unimute.inject/**}），
- * 垫片不复刻。
+ * <h2>语料证据</h2>
  *
- * <p>注意：{@code MixinEnvironment#getActiveTransformer()} 在我们这里返回 {@code null}（上游「未注册」那一态），
- * 所以模组通常**根本走不到**这个接口的实例上——这条差异写在 {@code MixinEnvironment} 的类注释里。
+ * <p>7 个制品经 {@code MixinEnvironment#getActiveTransformer()} 取到它，然后调 {@code getExtensions()}
+ * （真实用途：把 {@code IExtension} 挂进注入管线）。
+ *
+ * <p>本运行时的实现见 {@link UnimuteMixinTransformer}：注入在装配期由
+ * {@code dev.unimute.inject.InjectionEngine} 成批完成，所以「逐类变换」那几条在这里是**明确的能力缺口**
+ * （带码抛），而扩展登记表是真的。
  */
 public interface IMixinTransformer {
 
-    /** 上游: 扩展登记表。 */
+    void audit(MixinEnvironment environment);
+
+    List<String> reload(String mixinClass, ClassNode classNode);
+
+    boolean computeFramesForClass(MixinEnvironment environment, String name, ClassNode classNode);
+
+    byte[] transformClassBytes(String name, String transformedName, byte[] bytes);
+
+    byte[] transformClass(MixinEnvironment environment, String name, byte[] bytes);
+
+    boolean transformClass(MixinEnvironment environment, String name, ClassNode classNode);
+
+    byte[] generateClass(MixinEnvironment environment, String name);
+
+    boolean generateClass(MixinEnvironment environment, String name, ClassNode classNode);
+
     IExtensionRegistry getExtensions();
 }

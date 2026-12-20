@@ -49,8 +49,8 @@ upstream-patches → widening(AT∪AW) → class-transforms → static-members �
 | --- | --- | --- | --- |
 | 1 | `host/ClassTransforms` 的类级白名单里 `class_1856` 那一行 | 模组类 `super_class`/`interfaces` 指向它；或成员引用指向它 | **已迁（2026-12-20）**：白名单只剩 `class_1886`；`ClassTransformsTest` 与 `ViewPatchesParityTest` 两条既有断言按新语义翻正，注释里写明旧断言为何过期 |
 | 2 | AT 资产里「上游比我们多出来的 61 行」（含 Ingredient 那两行） | 制品引用该目标类（类级行）或 `类#成员`（成员级行） | **已迁（2026-12-20）**：`forge-47.4.28.cfg` 删掉 Ingredient 两行（457→455），差集由 `tools/upstream-patches/derive_at_extra.py` 生成 `upstream-only-47.4.28.cfg`（61 条），应用器 `host/UpstreamWidening` 走 `AccessTransformers` 的**按规则过滤**入口 |
-| 3 | `host/patch/StaticMemberPatch` + `ForgePatchMembers`（donor 补成员） | 制品引用该成员 | 机制已就绪：只需把「有模组就装全部行」换成「按 id 需求装」，donor 仍负责取字节 |
-| 4 | `host/InterfaceInjection`（给原版类补 `implements IForge*`） | 制品 `checkcast`/`instanceof`/`invokeinterface` 到该接口 | 会改类型层级，最后做；改错的表现是运行期 `ClassCastException` |
+| 3 | `host/patch/StaticMemberPatch` + `ForgePatchMembers`（donor 补成员） | 制品引用了 `类#成员`（目标原版类看官方名，接口 default 看 `net/minecraftforge/**` 的本名） | **已迁（2026-12-20）**：表按需求键过滤行，空需求 ⇒ 一行不选、目标类集合为空；donor 仍负责取字节 |
+| 4 | `host/InterfaceInjection`（补 `implements IForge*` 与换超类） | 本次制品引用了该接口**或**加载器自己的垫片引用了它（我们的 `IForgeBlock` 会 `(IForge*) (Object) vanilla` 收窄） | **已迁（2026-12-20）**：`retainReferenced` 按接口逐行收窄，换超类也要判需求 |
 
 第 1 条是**同一件事有两条 owner**，第 2 条是**同一份数据有两个应用时机**——这两处不收口，
 「哪条补丁改了这个类」在日志里就永远答不全。
@@ -86,6 +86,15 @@ RESULT passed=5 failed=0（ViewPatchesParityTest，含零需求反例 withoutDem
 EXTRAS rules=61 owners=41 mapped-targets=41
 ZERO-DEMAND same=41 changed=0      ← 零模组：装配前后宿主字节逐类 sha256 相同
 ONE-DEMAND  applied=1 unchanged=40 ← 只引用 CriteriaTriggers.m_10595_：只有 class_174 变，其余 40 个逐字节不变
+```
+
+③ 静态成员补丁（16 个目标类）与 ④ 接口注入（78 行）同口径：
+
+```
+STATIC ZERO-DEMAND classes=16 same-array=16 changed=0 skipped=16 rows=0
+STATIC ONE-DEMAND  key=class_1297#getCapability rows=1 applied-classes=1 untouched=15
+IFACE  ZERO-DEMAND rows=78 dropped=78 same-array=78 changed=0
+IFACE  ONE-DEMAND  iface=…IForgeAdvancementBuilder dropped=77 applied-classes=1 untouched=77
 ```
 
 ## 已知边界

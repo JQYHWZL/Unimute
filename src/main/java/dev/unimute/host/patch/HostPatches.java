@@ -29,6 +29,30 @@ public final class HostPatches {
      * <p>与 donor 那几道门禁分开：上游补丁里既有「补成员」（要 donor）也有「改 access 位」（不要 donor），
      * 拿 donor 在不在当门槛会把后者一起挡掉。零模组时不装（没有消费者，而且零模组对照要求原版类逐字节相同）。
      */
+    /**
+     * 「补丁表里的哪些成员这次真的有人需要」：按本次加载集合引用到的 {@code 类#成员} 判。
+     *
+     * <p>两套类名都要认：目标原版类那条是官方名（模组字节码里的写法），
+     * 接口 default 那一条声明在 {@code net/minecraftforge/**} 上——那个包名不被重映射，模组里就是它本名。
+     * 少认一种的后果是「该补的没补」，而症状是模组链接期 {@code NoSuchMethodError}、报错指向模组。
+     */
+    private static java.util.Set<String> demandedMemberKeys() {
+        UpstreamPatchDemand.Plan plan = UpstreamPatchLayer.plan();
+        java.util.Set<String> keys = new java.util.LinkedHashSet<>();
+        for (dev.unimute.inject.patch.ForgeVanillaPatchTable.Entry entry
+                : dev.unimute.inject.patch.ForgeVanillaPatchTable.entries()) {
+            String official = entry.officialName().replace('.', '/');
+            String declared = entry.declaredBy();
+            for (dev.unimute.inject.patch.ClassPatchAppender.Member member : entry.members()) {
+                if (plan.referencedMembers().contains(official + "#" + member.name())
+                        || plan.referencedMembers().contains(declared + "#" + member.name())) {
+                    keys.add(entry.targetClass() + "#" + member.name());
+                }
+            }
+        }
+        return keys;
+    }
+
     private static void installUpstreamPlan(int modCount, java.util.List<java.nio.file.Path> modJars) {
         int rows = UpstreamPatchTable.entries().size();
         if (modCount == 0) {
@@ -129,8 +153,20 @@ public final class HostPatches {
             HostPatchDump.recordNone();
             return;
         }
+        java.util.Set<String> demanded = demandedMemberKeys();
+        if (demanded.isEmpty()) {
+            // 「表里有行、但这次一个成员都没被引用」：一条都不补。与「分发漏了 donor」分开报。
+            System.out.println("static-member-patch skipped reason=no-demanded-members table-rows=" + tableRows
+                    + " note=本次加载集合里没有任何制品引用补丁表里的成员：一个成员都不补，原版类按原样定义");
+            StaticMemberPatch.install(java.util.List.of());
+            HostPatchDump.recordNone();
+            return;
+        }
+        System.out.println("static-member-patch demanded rows=" + demanded.size()
+                + "（补丁表 " + tableRows + " 行，只装被这些成员点名的行）");
         java.util.Optional<PatchedHostSurface.Built> surface = PatchedHostSurface.build(
-                hostClasses::get, ForgePatchMembers.bundledDonors(), PatchedHostSurface.defaultDirectory());
+                hostClasses::get, ForgePatchMembers.bundledDonors(), PatchedHostSurface.defaultDirectory(),
+                demanded);
         if (surface.isEmpty()) {
             // 零作用也是事实：表里有行、宿主里一个目标类都没有（服务端制品就是这么长的），补丁一条都不装。
             System.out.println("static-member-patch skipped reason=no-target-classes-in-host"
@@ -141,7 +177,7 @@ public final class HostPatches {
             return;
         }
         // define 前的字节**从产物里取**（surface.forDonor 读的是重建好的 jar），不是现算现用现丢。
-        patches.add(new ForgePatchMembers(donorClass -> surface.get().forDonor(donorClass)));
+        patches.add(new ForgePatchMembers(donorClass -> surface.get().forDonor(donorClass), demanded));
         StaticMemberPatch.install(patches);
         System.out.println("static-member-patch installed classes=" + StaticMemberPatch.targetCount()
                 + " table-rows=" + tableRows + " donors=present");

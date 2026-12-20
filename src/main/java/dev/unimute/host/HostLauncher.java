@@ -627,6 +627,9 @@ public final class HostLauncher {
             // 上游在这三处让模组做「依赖别的模组已经初始化好的东西」的工作（客户端渲染登记、IMC 收发），
             // 次序错了模组读到的是空表，所以次序写死在这里、不散到调用点。
             System.out.println(RegistryBridge.postLifecycleStage("FMLClientSetupEvent", armedModIds));
+            // 上游客户端序列里紧跟着 setup 的是「按键登记」：它由 ClientModLoader 自己发，不是原版锚点事件。
+            // 位置必须在这里——推到第一次 tick 的话，原版已经把按键表交给「控制」界面，模组登记的键不会出现。
+            System.out.println(RegistryBridge.postKeyMappingsRegistration(armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("InterModEnqueueEvent", armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("InterModProcessEvent", armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("FMLLoadCompleteEvent", armedModIds));
@@ -697,6 +700,13 @@ public final class HostLauncher {
         // 报告来源在**装配之前**登记：任何一条拒绝路径都要能报告。放在注入与绑定之后是错的——
         // 第二次真启动就死在「报告来源没有登记」，那条拒绝把一次走到注入的启动判成了加载器缺陷。
         LoadReportHandle.startNewSession();
+        // 早期窗口：上游在发现阶段最前面就起来（ModDirTransformerDiscoverer.java:39-48 的
+        // earlyInitialization → ImmediateWindowHandler.load），比任何模组扫描都早；这里同位置。
+        // 交接点（原版 Window 构造器）属 313 的补丁面，所以状态最多到「已初始化、未交接」，并带码说明。
+        dev.unimute.host.early.EarlyWindow.reset();
+        dev.unimute.host.early.EarlyWindow.load("unimuteclient", new String[0], List.of());
+        // 启动服务阶段台账：次序照上游 initialize → beginScanning → completeScan → onLoad → transformers。
+        dev.unimute.host.early.LaunchServices.reset();
         // 监听器失败的行跟着本次启动的输出走：派发机默认打标准输出，那是「宁可吵」，不是「接得上」。
         EventDispatch.failureSink(out);
         ReportSource reportSource = new ReportSource(modJars);
@@ -761,6 +771,12 @@ public final class HostLauncher {
                 indexLog, targetProjection);
         // 看门狗：模组扫描（转换 + 预检装配）这一段。classCount 用制品数——这一段的工作量本来就按制品算，
         // 而按类算的预算在这里拿不到（还没读字节）。
+        dev.unimute.host.early.LaunchServices.run(
+                dev.unimute.host.early.LaunchServices.Stage.INITIALIZE,
+                new dev.unimute.host.early.LaunchServices.Facts(modJars.size(), 0, 0, 0));
+        dev.unimute.host.early.LaunchServices.run(
+                dev.unimute.host.early.LaunchServices.Stage.BEGIN_SCANNING,
+                new dev.unimute.host.early.LaunchServices.Facts(modJars.size(), 0, 0, 0));
         WatchdogHooks.stage("STAGE_MODS_SCAN", "jars=" + modJars.size(), modJars.size());
         // 快照先清空：它描述的是「这一次启动」，同一个 JVM 里跑第二次启动时不许读到上一次的清单。
         MissingDependencyLedger.install(List.of());
@@ -812,6 +828,18 @@ public final class HostLauncher {
         for (Path modJar : modJars) {
             jarsByFileName.put(modJar.getFileName().toString(), modJar);
         }
+        // 扫后与校验：读数取「判决之后、注入之前」那一刻的真实条数（扫前那两个阶段还没有这些数，
+        // 所以那两行写 0——那是当时的事实，不是缺省值）。
+        dev.unimute.host.early.LaunchServices.run(
+                dev.unimute.host.early.LaunchServices.Stage.COMPLETE_SCAN,
+                new dev.unimute.host.early.LaunchServices.Facts(
+                        modJars.size(), planned.mods().size(), partialRefusals.size(),
+                        dev.unimute.host.early.EarlyTransforms.size()));
+        dev.unimute.host.early.LaunchServices.run(
+                dev.unimute.host.early.LaunchServices.Stage.ON_LOAD,
+                new dev.unimute.host.early.LaunchServices.Facts(
+                        modJars.size(), planned.mods().size(), partialRefusals.size(),
+                        dev.unimute.host.early.EarlyTransforms.size()));
         // 裁决摘要在装配之前落盘：界面「本次启动说明」那一格读的就是这份文件，产品路径不写就等于没说话。
         // 返回值是「哪几条把启动拦下了」——它与放弃清单进同一份事实，否则摘要会说「没放弃任何东西」而游戏没起来。
         List<String> arbitrationBlocked =
@@ -849,6 +877,35 @@ public final class HostLauncher {
         }
         // access 位白名单（Ingredient 的 FINAL、EnchantmentCategory 的 ABSTRACT）：与 AT 同一个时机。
         ClassTransforms.install();
+        // coremod：上游在扫描期就把 META-INF/coremods.json 读出来（ModFileParser.java:58-76），
+        // 再交给 ICoreModProvider 由 Nashorn 执行脚本产出变压器。我们读到同一份声明，
+        // 但**不执行脚本**：执行器在上游（coremods-5.2.6 的 CoreModEngine，无源码且依赖 nashorn），
+        // 而脚本改的每一处都落在原版方法体上——那属 UNIM-313 的补丁面。
+        // 所以这里只做「读得到 + 逐条点名 + 带码记缺口」，不静默跳过。
+        dev.unimute.host.early.EarlyTransforms.reset();
+        int coreModEntries = 0;
+        for (Path jar : jarsByFileName.values()) {
+            dev.unimute.host.early.CoreMods.Result declared =
+                    dev.unimute.host.early.CoreMods.read(jar, jar.getFileName().toString());
+            if (!declared.clean()) {
+                HostBridge.recordGap(declared.problemCode(), "coremod", declared.problemDetail(), HostBridge.ATTRIBUTION_OURS);
+                out.accept("early-coremod artifact=" + jar.getFileName()
+                        + " state=UNREADABLE code=" + declared.problemCode());
+                continue;
+            }
+            for (dev.unimute.host.early.CoreMods.Declaration declaration : declared.declarations()) {
+                coreModEntries++;
+                out.accept("early-coremod artifact=" + declaration.artifact() + " name=" + declaration.name()
+                        + " script=" + declaration.scriptPath() + " state=DECLARED executed=no");
+                HostBridge.recordGap(dev.unimute.host.early.CoreMods.SCRIPT_UNSUPPORTED,
+                        "coremod:" + declaration.artifact(),
+                        "coremod " + declaration.name() + " 的脚本 " + declaration.scriptPath()
+                                + " 读到了，但本加载器不执行 coremod JS（上游用 Nashorn 的 CoreModEngine，"
+                                + "且脚本改的是原版方法体）；脚本效果不计入本次加载",
+                        HostBridge.ATTRIBUTION_OURS);
+            }
+        }
+        out.accept("early-coremod artifacts=" + jarsByFileName.size() + " entries=" + coreModEntries + " executed=0");
         // 往原版类里补成员（Forge 补丁面）：与 AT 同一个时机——任何原版类被定义之前。装晚了就是静默少补，
         // 模组撞 NoSuchMethodError 而报错指向它自己。
         // 补丁面要先落成产物再装：宿主类字节交给装配点，装配点按补丁表把它补完、按内容寻址落成一份 jar、
@@ -870,6 +927,12 @@ public final class HostLauncher {
         } catch (IOException unusable) {
             throw new LaunchRefused(HostCodes.INTERFACE_INJECTION_ABSENT, unusable.getMessage(), unusable);
         }
+        // 按需：只注入本次真的有人用的接口——「本次制品引用了它」或「加载器自己的垫片引用了它」。
+        // 两路缺一路都会错：少了制品那一路是能力缺口，少了加载器那一路是我们自己在运行期 ClassCastException。
+        java.util.Set<String> interfaceDemand =
+                new java.util.TreeSet<>(dev.unimute.host.patch.UpstreamPatchLayer.plan().referencedClasses());
+        interfaceDemand.addAll(dev.unimute.host.patch.UpstreamPatchDemand.ownCodeReferences());
+        InterfaceInjection.retainReferenced(name -> interfaceDemand.contains(name.replace('.', '/')));
         // 身份来源自证：我们答的版本读的是哪一份契约。`absent` 也要打——那时模组问版本会在它自己那一步抛，
         // 而日志里先有一行说明「我们连自己的身份声明都没找到」，比事后从栈里猜便宜得多。
         out.accept(identitySelfEvidence());
@@ -887,8 +950,32 @@ public final class HostLauncher {
         // 类型层级端口接本次启动真正在用的那份索引：{@code @Coerce} 的宽返回靠它判三态，
         // 没有它就永远落 UNKNOWN（我方债），有它才能在确知可赋值时补 CHECKCAST。
         // 玩家的 --strict 原样往下传：宿主不解释它，引擎按这一个布尔定结局（缺口继续记 vs 带同一个码拒绝）。
+        // 模组表要在注入之前就位：mixin 配置插件判的第一件事几乎都是「某个模组在不在」
+        // （sodium 在场就开、缺席就整份关），而这些答案由我们的垫片作答、来源就是这张表。
+        // 装配晚一步的话，插件拿到的是「表还没装」——那是我们自己的时序缺陷，症状却出现在模组分支上。
+        // 装载期绑定随后会再装一次（同一个来源、同一批数据，gameDir 从 null 补成真实目录），不另造一份。
+        dev.unimute.host.early.LaunchServices.run(
+                dev.unimute.host.early.LaunchServices.Stage.TRANSFORMERS,
+                new dev.unimute.host.early.LaunchServices.Facts(
+                        modJars.size(), planned.mods().size(), partialRefusals.size(),
+                        dev.unimute.host.early.EarlyTransforms.size()));
+        FabricModIndex.install(planned.mods(), jarsByFileName, LoadReportWriter.gameDirOf(gameArgs).orElse(null));
         InjectionWiring.Applied injection = InjectionWiring.apply(
                 planned.mods(), jarsByFileName, classTable, HostTypeAssignability.of(index), strict);
+        // mixin 配置插件的台账（每份配置一行 + 每条否决一行）：与注入面其余各节同源同时序，
+        // 紧跟在注入自证之前印，读者不必翻两处才能把「谁把哪些类关了」对上。
+        for (String pluginLine : dev.unimute.host.early.MixinPluginHost.evidenceLines()) {
+            out.accept(pluginLine);
+        }
+        for (String earlyLine : dev.unimute.host.early.EarlyTransforms.evidenceLines()) {
+            out.accept(earlyLine);
+        }
+        for (String windowLine : dev.unimute.host.early.EarlyWindow.evidenceLines()) {
+            out.accept(windowLine);
+        }
+        for (String stageLine : dev.unimute.host.early.LaunchServices.evidenceLines()) {
+            out.accept(stageLine);
+        }
         HostClassLoader.reportNamespaceOwnership(out);
         reportInjection(injection, classTable.size(), hostClasses.size(), libraries.size(), out);
         // 缺类扫描自成一段、与上面四段之间留一行空行：那四段的条数被冻结用例钉着，多一行就会让
@@ -1810,7 +1897,8 @@ public final class HostLauncher {
      * 接缝的顺序本体——「解析参数之后、起游戏之前」的一切都在这里，按固定次序：
      *
      * <pre>
-     *   登记（台账 entrypoints deferred pending=N）→ ② 未装上时兜底点火并立刻核对
+     *   登记（台账 entrypoints deferred pending=N）→ preLaunch（主类之前，台账 phase=prelaunch）
+     *   → ② 未装上时兜底点火并立刻核对
      *   → 调 Main（② 在 Bootstrap.bootStrap() 的 RETURN 上点火，台账 entrypoints ran=N）→ 核对 pending==ran
      * </pre>
      *
@@ -1834,6 +1922,10 @@ public final class HostLauncher {
             throws LaunchRefused {
         PendingEntrypoints pending = HostRunner.deferEntrypoints(mods, modLoaders, invoker, ledger);
         try {
+            // preLaunch 先跑，位置照上游：fabric-loader 在 `Knot.java:156` 于 {@code Main} 之前调它，
+            // 而它要判的东西（GL 属性、线程池参数、错装载器探针）此刻必须还没有被游戏碰过。
+            // 放到引导之后等于把这个「最早的钩子」做成最晚的一个——症状是模组拿到了游戏改过的状态。
+            pending.runPreLaunch();
             if (!hook.applied()) {
                 // Main 之前就点火：兜底引导本身就是那个触发点。点完立刻核对，别等 Main 跑完才发现没跑。
                 bootstrapIfAbsent.run();

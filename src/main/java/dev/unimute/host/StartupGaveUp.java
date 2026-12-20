@@ -87,8 +87,14 @@ public record StartupGaveUp(
 
     private static List<PluginGated> collectPluginGated(dev.unimute.preflight.MixinPreflight.Plan plan) {
         Map<String, PluginGated> unique = new LinkedHashMap<>();
+        // 装配期真的问了插件的那些 mixin：插件说可以、于是进了注入的，不许在这里再写成「跳过」。
+        // 判据与做决定的是同一处（{@code MixinPluginHost#noteApplied}），不在这里按配置里有没有 plugin 再猜一次。
+        java.util.Set<String> appliedByPlugin = dev.unimute.host.early.MixinPluginHost.appliedMixins();
         for (dev.unimute.preflight.MixinPreflight.OptionalMixinInapplicable item : plan.optionalInapplicable()) {
             if (!item.reason().contains(dev.unimute.preflight.MixinPreflight.Plan.CONDITIONAL_SKIP_MARKER)) {
+                continue;
+            }
+            if (appliedByPlugin.contains(item.mixinClass())) {
                 continue;
             }
             PluginGated entry = new PluginGated(item.declaredBy(), simpleName(item.mixinClass()), item.target());

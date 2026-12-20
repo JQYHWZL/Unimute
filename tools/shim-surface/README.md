@@ -58,3 +58,23 @@ shim.surface missing=1601 referenced=245 extra=252 gaps=1059 unassigned=98 table
 | `-` | 三处都没有证据 | — |
 
 第一版只算了 `owner`，于是 `PlayMessages$SpawnEntity` 被记成 `refs=0`——它其实被 create 的 `PackageEntity#spawn` 签名引用（`descriptor` 那一档）。**排序派活前先看 `refs_source`**：`descriptor` 档的成员同样是真需求，只是调用点在签名里。`refs` 取「有证据的制品数」，同一成员三类证据取最强的一档（`owner` > `descriptor` > `hierarchy`）。
+
+## 垫片做法：**先抄签名，再抄实现**（2026-12-20 UNIM-315）
+
+这一条是踩出来的，不是想出来的。`IGlobalPropertyService` 曾被抄成**字符串键版**
+（`getProperty(String)` 一族），上游 0.8.5 是**键对象版**（`resolveKey` + 四个以 `IPropertyKey` 为第一参数的成员）。
+两版在字节码上**没有一条对得上**，而类在、方法名也在、模组能过导入检查——崩溃只发生在链接期，
+表现是 `NoSuchMethodError`，看起来像我们的运行时坏了。
+
+所以流程定死：
+
+1. **先取上游 `javap -p`（或源码），把成员集与描述符逐条对齐**，再动行为。签名是契约，行为是内容；
+   签名错了，行为对也只是对在一个摸不到的位置上。
+2. **「有没有这个类」的探针抓不到这类错误**，能抓到的只有描述符比对。补垫片之前先跑
+   `python tools/shim-surface/shim-surface.py --classes-from <编译产物>`，看 `missing` 那一栏里
+   这个类还剩几条。
+3. **上游的返回值是不是一条有内容的事实**：是，就不能拿「我们没有对应实现」当理由填 `null`／抛异常。
+   两个实例都在 UNIM-315：`getService()` 直接抛、`getActiveTransformer()` 恒 `null` 而我们的注入其实在跑——
+   后者尤其坏，因为 `null` 在上游语义里明确表示「注入没在跑」。
+4. **基线只在「逐项对得上」之后才动**：写清每个计数的增减由谁带来（旧表与新表按成员键做差集，
+   按 owner 归组），对不上不改基线。

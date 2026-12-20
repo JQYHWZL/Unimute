@@ -90,17 +90,34 @@ public final class ForgePatchMembers implements StaticMemberPatch {
      *               而真正的原因是「来源没装配进来」——两件事的处置不同）
      */
     public ForgePatchMembers(Function<String, byte[]> donors) {
-        this.donors = Objects.requireNonNull(donors, "donors");
+        this(donors, null);
     }
+
+    /**
+     * 带需求的一档：只有 {@code demandedMemberKeys}（{@code 目标类内部名 # 成员名}）里的成员才会被补上。
+     *
+     * <p>{@code null} 表示不按需求过滤（构建期重建与用例走这一档）。需求为空表时**这一类根本不会被登记成
+     * 目标类**，于是 {@code StaticMemberPatch.apply} 不会碰它一个字节——这正是「零需求时字节不变」的落点。
+     */
+    public ForgePatchMembers(Function<String, byte[]> donors, Set<String> demandedMemberKeys) {
+        this.donors = Objects.requireNonNull(donors, "donors");
+        this.demandedMemberKeys = demandedMemberKeys == null ? null : Set.copyOf(demandedMemberKeys);
+    }
+
+    private final Set<String> demandedMemberKeys;
 
     @Override
     public Set<String> targetClasses() {
-        return new LinkedHashSet<>(ForgeVanillaPatchTable.targetClasses());
+        Set<String> targets = new LinkedHashSet<>();
+        for (ForgeVanillaPatchTable.Entry entry : ForgeVanillaPatchTable.entries(demandedMemberKeys)) {
+            targets.add(entry.targetClass());
+        }
+        return targets;
     }
 
     @Override
     public byte[] patch(String internalName, byte[] original) {
-        byte[] patched = patchedBytes(internalName, original, donors);
+        byte[] patched = patchedBytes(internalName, original, donors, demandedMemberKeys);
         announceFields(internalName, original, patched);
         return patched;
     }
@@ -118,7 +135,15 @@ public final class ForgePatchMembers implements StaticMemberPatch {
      */
     public static byte[] patchedBytes(
             String internalName, byte[] original, java.util.function.Function<String, byte[]> donors) {
-        ClassPatchAppender.Result result = ForgeVanillaPatchTable.applyTo(internalName, original, donors);
+        return patchedBytes(internalName, original, donors, null);
+    }
+
+    /** 需求过滤版：{@code demandedMemberKeys == null} 时按整张表（重建路径与用例）。 */
+    public static byte[] patchedBytes(
+            String internalName, byte[] original, java.util.function.Function<String, byte[]> donors,
+            Set<String> demandedMemberKeys) {
+        ClassPatchAppender.Result result = ForgeVanillaPatchTable.applyTo(internalName, original, donors,
+                demandedMemberKeys);
         // 先判 skipped：表里「没有这一行」时 applyTo 会把原始字节原样回传，只看 applied() 会把
         // 「没轮到它补」误读成「补成功了」。
         if (result.skipped()) {
