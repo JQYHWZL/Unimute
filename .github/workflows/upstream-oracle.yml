@@ -1,0 +1,393 @@
+name: upstream-oracle
+
+# 上游对照：拿**上游 Fabric Loader** 跑同一件真实制品，判断「这条失败是模组的缺陷还是我们的债」。
+#
+# 为什么在 CI 上跑而不是本机：
+#   * 本机跑一次要占住使用者这台机器，而且会弹出游戏窗口（一闪一闪）；
+#   * 判据要求「同一件跑两次结论一致」，本机做不到并行重复；
+#   * 10+ 件在本机是串行小时级，runner 上是分钟级。
+#
+# 为什么是 workflow_dispatch：一次派发 = 10~40 分钟 runner 时间（每件要起一次真客户端）。
+# 挂 push 会把成本乘上每次推送，而这条闸门的结论只在有人要看对照时才有用。
+#
+# 不重复下载：1.20.1 客户端（23 MB）+ assets（去音频后约 104 MB）+ Fabric 一侧 11 个 jar 都进
+# actions/cache，key 里带**客户端 jar 的 sha1** 与 pins 文件摘要——pins 改一个字节，缓存必然失效，
+# 于是「缓存里是另一套环境」这件事不会悄悄发生。所有下载都在 tools/oracle/fetch.py 与
+# scripts/fetch-vanilla-profile.sh 里按 sha 核对，核对不符就失败，不继续。
+#
+# 无窗口：ubuntu runner 上 xvfb-run + Mesa 软件渲染（llvmpipe）。起不来就报事实
+# （`ORACLE_GL_UNAVAILABLE`），不静默降级成「跳过」。
+
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: '制品清单（仓库内的 tsv：group/filename/url/sha512/sha256/size_bytes）'
+        required: false
+        default: 'scripts/corpus-1201.tsv'
+      artifacts:
+        description: '逗号分隔的制品文件名（留空 = 取清单里文件名不带 forge/neoforge 的全部行）'
+        required: false
+        default: >-
+          sodium-fabric-0.5.13+mc1.20.1.jar,
+          lithium-fabric-mc1.20.1-0.11.4.jar,
+          krypton-0.2.3.jar,
+          BadOptimizations-3.0.1-1.20.1.jar,
+          appleskin-fabric-mc1.20.1-2.5.2.jar,
+          c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar,
+          modmenu-7.2.2.jar,
+          jei-1.20.1-fabric-15.75.0.243.jar,
+          Patchouli-1.20.1-85-FABRIC.jar,
+          geckolib-fabric-1.20.1-4.8.6.jar,
+          architectury-9.2.14-fabric.jar,
+          fabric-api-0.92.12+1.20.1.jar
+      shards:
+        description: '分片数（每片串行跑若干件；片间并行）'
+        required: false
+        default: '4'
+      parallel:
+        description: '并行度 = 同时跑几个分片（上限 8，默认 4）'
+        required: false
+        default: '4'
+      timeout_seconds:
+        description: '单件上限（秒）。无窗口软件渲染下进主菜单约 40~90 秒'
+        required: false
+        default: '240'
+      repeat_first:
+        description: '把第一件再排进另一个分片跑一次（同一件跑两次，结论是否一致）'
+        type: boolean
+        required: false
+        default: true
+      compare_run:
+        description: '对照 run id（取它的 upstream-oracle-summary，做「并行度 1 vs 4」与跨运行一致性对比）'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  MC_VERSION: '1.20.1'
+  MC_DIR: '.oracle'
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: 'llvmpipe'
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.expand.outputs.matrix }}
+      items: ${{ steps.expand.outputs.items }}
+      manifest: ${{ steps.expand.outputs.manifest }}
+      manifest_sha256: ${{ steps.expand.outputs.manifest_sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # 名字在派发时就对齐清单：拼错一件当场停（`ORACLE_PLAN_FAILED kind=names-not-in-manifest`），
+      # 而不是等所有分片跑完之后才发现少了一件。
+      - name: Resolve plan
+        id: expand
+        env:
+          MANIFEST: ${{ inputs.manifest }}
+          NAMES: ${{ inputs.artifacts }}
+          SHARDS: ${{ inputs.shards }}
+          PARALLEL: ${{ inputs.parallel }}
+          REPEAT: ${{ inputs.repeat_first }}
+        run: |
+          set -euo pipefail
+          extra=()
+          [ "$REPEAT" = "true" ] && extra+=(--repeat-first)
+          python3 tools/oracle/plan.py --manifest "$MANIFEST" --names "$NAMES" \
+            --shards "$SHARDS" --parallel "$PARALLEL" "${extra[@]}" --out oracle/plan.json
+          matrix=$(python3 -c "import json;print(json.dumps({'shard':list(range(json.load(open('oracle/plan.json'))['shards']))}))")
+          items=$(python3 -c "import json;print(len(json.load(open('oracle/plan.json'))['items']))")
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "items=$items" >> "$GITHUB_OUTPUT"
+          echo "manifest=$MANIFEST" >> "$GITHUB_OUTPUT"
+          echo "manifest_sha256=$(sha256sum "$MANIFEST" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: oracle/plan.json
+          retention-days: 14
+
+  # 环境只取一次：分片作业等它跑完再从缓存里恢复，不然 4 个分片会各自下一遍 130 MB。
+  # 它同时是「这台 runner 上 llvmpipe 给不给得出 GL 3.2 core」的唯一一处结论。
+  prepare:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Read pins
+        id: pins
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import hashlib, json
+          raw = open("tools/oracle/pins.json", "rb").read()
+          pins = json.loads(raw)
+          print("digest=" + hashlib.sha256(raw).hexdigest()[:16])
+          print("client_sha1=" + pins["minecraft"]["clientJarSha1"])
+          print("loader=" + pins["fabric"]["loaderVersion"])
+          PY
+
+      - name: Cache vanilla meta and fabric libs
+        uses: actions/cache@v4
+        with:
+          path: |
+            .oracle/meta
+            .oracle/libs
+          key: oracle-env-${{ runner.os }}-mc${{ env.MC_VERSION }}-${{ steps.pins.outputs.client_sha1 }}-pins-${{ steps.pins.outputs.digest }}
+
+      - name: Check software OpenGL
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils \
+            libxi6 libxcursor1 libxrandr2 libxinerama1 libxxf86vm1
+          xvfb-run -a -s "-screen 0 854x480x24" glxinfo -B | tee glx.txt
+          grep -q 'llvmpipe' glx.txt || { echo "ORACLE_GL_UNAVAILABLE reason=not-llvmpipe"; exit 3; }
+          grep -qE 'OpenGL core profile version string: [34]\.[0-9]' glx.txt \
+            || { echo "ORACLE_GL_UNAVAILABLE reason=no-gl32-core-context"; exit 3; }
+          echo "ORACLE_GL_OK $(grep -m1 'OpenGL core profile version string' glx.txt)"
+          java -version
+
+      - name: Fetch fabric libs (sha256 pinned)
+        run: |
+          set -euo pipefail
+          python3 tools/oracle/fetch.py libs --pins tools/oracle/pins.json \
+            --out "$MC_DIR/libs" --report "$MC_DIR/libs/libraries.json"
+
+      - name: Fetch vanilla profile and assets (sha1 pinned)
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-vanilla-profile.sh --meta "$MC_DIR/meta" --version "$MC_VERSION"
+          bash scripts/fetch-asset-objects.sh --meta "$MC_DIR/meta" --version "$MC_VERSION" --index 5
+
+      - name: Verify env against pins
+        run: |
+          set -euo pipefail
+          python3 tools/oracle/fetch.py verify-env --pins tools/oracle/pins.json \
+            --meta "$MC_DIR/meta" --out "$MC_DIR/meta/env.json"
+
+      - name: Upload env provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle-env
+          path: |
+            .oracle/meta/env.json
+            .oracle/libs/libraries.json
+            glx.txt
+          retention-days: 14
+
+  shard:
+    needs: [plan, prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # 并行度上限在 plan.py 里也有一道（1..8）；这里再收一次是因为 workflow 输入是自由文本。
+      max-parallel: ${{ fromJSON(inputs.parallel) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Read pins
+        id: pins
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import hashlib, json
+          raw = open("tools/oracle/pins.json", "rb").read()
+          pins = json.loads(raw)
+          print("digest=" + hashlib.sha256(raw).hexdigest()[:16])
+          print("client_sha1=" + pins["minecraft"]["clientJarSha1"])
+          print("loader=" + pins["fabric"]["loaderVersion"])
+          PY
+
+      - name: Restore vanilla meta and fabric libs
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .oracle/meta
+            .oracle/libs
+          key: oracle-env-${{ runner.os }}-mc${{ env.MC_VERSION }}-${{ steps.pins.outputs.client_sha1 }}-pins-${{ steps.pins.outputs.digest }}
+          fail-on-cache-miss: false
+
+      - name: Check software OpenGL
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils \
+            libxi6 libxcursor1 libxrandr2 libxinerama1 libxxf86vm1
+          xvfb-run -a -s "-screen 0 854x480x24" glxinfo -B | tee glx.txt
+          grep -q 'llvmpipe' glx.txt || { echo "ORACLE_GL_UNAVAILABLE reason=not-llvmpipe"; exit 3; }
+          grep -qE 'OpenGL core profile version string: [34]\.[0-9]' glx.txt \
+            || { echo "ORACLE_GL_UNAVAILABLE reason=no-gl32-core-context"; exit 3; }
+          echo "ORACLE_GL_OK $(grep -m1 'OpenGL core profile version string' glx.txt)"
+
+      - name: Download plan
+        uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: oracle
+
+      # 缓存没命中时自己补（prepare 已经取过一遍，正常情况下这里秒回）：缺哪件补哪件，
+      # 每件仍按 sha 核对，所以「补出来的」与「缓存里的」在这里没有区别。
+      - name: Ensure env present
+        run: |
+          set -euo pipefail
+          python3 tools/oracle/fetch.py libs --pins tools/oracle/pins.json \
+            --out "$MC_DIR/libs" --report "$MC_DIR/libs/libraries.json"
+          if [ ! -f "$MC_DIR/meta/versions/$MC_VERSION/$MC_VERSION.jar" ]; then
+            bash scripts/fetch-vanilla-profile.sh --meta "$MC_DIR/meta" --version "$MC_VERSION"
+          fi
+          if [ ! -d "$MC_DIR/meta/assets/objects" ] || [ -z "$(ls -A "$MC_DIR/meta/assets/objects" 2>/dev/null)" ]; then
+            bash scripts/fetch-asset-objects.sh --meta "$MC_DIR/meta" --version "$MC_VERSION" --index 5
+          fi
+          python3 tools/oracle/fetch.py verify-env --pins tools/oracle/pins.json \
+            --meta "$MC_DIR/meta" --out "$MC_DIR/meta/env.json"
+
+      - name: Run shard
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -uo pipefail
+          bash scripts/oracle-shard.sh --plan oracle/plan.json --shard "$SHARD" \
+            --shards "${{ inputs.shards }}" --out "oracle/shard-$SHARD" \
+            --meta "$MC_DIR/meta" --libs "$MC_DIR/libs" --pins tools/oracle/pins.json \
+            --timeout "${{ inputs.timeout_seconds }}" --run-id "${{ github.run_id }}"
+
+      # 分片整个挂掉（准备阶段就红、或被超时杀掉）时记录目录是空的——补一份 `shard.json`，
+      # 让汇总表把「这一片什么都没产出」写成一行原因，而不是让那几件凭空消失。
+      - name: Write shard stub if the job died early
+        if: always()
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -uo pipefail
+          out="oracle/shard-$SHARD"
+          mkdir -p "$out/records" "$out/excluded" "$out/logs"
+          if [ -f "$out/shard.json" ]; then
+            echo "ORACLE_SHARD_JSON_PRESENT shard=$SHARD"
+            exit 0
+          fi
+          python3 - "$out" "$SHARD" "${{ inputs.shards }}" oracle/plan.json \
+            "${{ job.status }}" <<'PY'
+          import json, os, sys
+          out, shard, shards, plan_path, status = sys.argv[1:6]
+          plan = json.load(open(plan_path, encoding="utf-8"))
+          indices = [item["index"] for item in plan["items"] if item["shard"] == int(shard)]
+          payload = {
+              "shard": "%s/%s" % (shard, shards),
+              "index": int(shard),
+              "status": "job-%s" % status,
+              "indices": indices,
+              "records": 0,
+              "excluded": 0,
+              "seconds": None,
+          }
+          json.dump(payload, open(os.path.join(out, "shard.json"), "w", encoding="utf-8"),
+                    ensure_ascii=False, indent=1)
+          print("ORACLE_SHARD_STUB shard=%s indices=%d status=%s"
+                % (payload["shard"], len(indices), payload["status"]))
+          PY
+
+      - name: Upload shard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: oracle/shard-${{ matrix.shard }}
+          retention-days: 14
+          if-no-files-found: warn
+
+  summarize:
+    needs: [plan, shard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: oracle/merged
+          merge-multiple: false
+
+      - name: Collect env provenance
+        uses: actions/download-artifact@v4
+        with:
+          name: oracle-env
+          path: oracle/env
+        continue-on-error: true
+
+      - name: Collect comparison summary
+        if: inputs.compare_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          COMPARE: ${{ inputs.compare_run }}
+        run: |
+          set -uo pipefail
+          mkdir -p staging/compare
+          gh run download "$COMPARE" -R "$REPO" -n upstream-oracle-summary -D staging/compare \
+            || echo "ORACLE_COMPARE_SKIP run=$COMPARE（取不到对照 run 的 summary，对比栏留空；不拿别的 run 顶）"
+          ls -la staging/compare || true
+
+      - name: Summarize
+        run: |
+          set -euo pipefail
+          compare=()
+          [ -f staging/compare/summary.json ] && compare=(--compare staging/compare/summary.json)
+          env_args=()
+          [ -f oracle/env/env.json ] && env_args=(--env-json oracle/env/env.json)
+          head_sha=$(git rev-parse HEAD)
+          python3 tools/oracle/summarize.py --plan oracle/plan.json --dir oracle/merged \
+            --out "reports/upstream-oracle-${head_sha:0:9}.md" --json oracle/summary.json \
+            --records-out oracle/oracle-records.json \
+            --head "$head_sha" --run-id "${{ github.run_id }}" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            "${env_args[@]}" "${compare[@]}"
+          cat "reports/upstream-oracle-${head_sha:0:9}.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-oracle-summary
+          path: |
+            reports/upstream-oracle-*.md
+            oracle/summary.json
+            oracle/oracle-records.json
+          retention-days: 30
+          if-no-files-found: error
+
+      # 汇总表每一行的「日志」那一列指向这里面的文件。
+      - name: Upload shard logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-oracle-logs
+          path: oracle/merged/shard-*/logs
+          retention-days: 14
+          if-no-files-found: warn
