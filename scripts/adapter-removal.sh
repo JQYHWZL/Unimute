@@ -93,6 +93,15 @@ esac
 # 但同样需要那个单元才能跑。这份清单由「基线差分」逼出来的新增失败逐条核对得来，
 # 新增一条必须同时说清「它为什么需要这个单元」——不许因为「红了就加一行」。
 case "$unit" in
+    forge)
+        # `PatchProvenanceTest` 造的是 **1.20.1-47.4.28** 的补丁面包（Forge 版本线），包里有几张表的组成
+        # 随「有没有 Forge 适配器」而变：摘掉之后，那张被它写坏的 three-source 表不再被 fromDirectory 认，
+        # 于是「坏表必须被拒」这条断言什么都不抛。这**不是**测试写错，是它依赖的包内容变了——
+        # 由基线差分的两条新增失败查出来，正是这条作业该产出的东西（见 docs/adapters-removable.md 2.2 末条）。
+        extra_tests=(
+            "src/test/java/dev/unimute/preflight/host/PatchProvenanceTest.java"
+        )
+        ;;
     neoforge)
         extra_tests=(
             "src/test/java/dev/unimute/host/JarInJarDependencyTest.java"
