@@ -252,9 +252,12 @@ def command_install(args):
                 candidate = os.path.join(libraries_dir, relative.replace("/", os.sep))
                 if candidate not in legacy:
                     legacy.append(candidate)
-    client_jar = os.path.join(mc, "versions", "1.20.1", "1.20.1.jar")
-    if os.path.isfile(client_jar) and client_jar not in legacy:
-        legacy.append(client_jar)
+    # **原版客户端 jar 不进 legacy classpath**：安装器已经把打过补丁的 minecraft 放进
+    # `versions/<id>/<id>.jar`，两个一起给会让模块系统同时看到 `minecraft` 与 `_1._20._1`
+    # 两个模块导出同一批包 —— `ResolutionException: Modules minecraft and _1._20._1 export package …`（CI 实测）。
+    patched_jar = os.path.join(mc, "versions", version_id, version_id + ".jar")
+    if os.path.isfile(patched_jar) and patched_jar not in legacy:
+        legacy.append(patched_jar)
     if not legacy:
         fail("install", "legacy classpath 一条都组不出来（%s）" % vanilla_json)
 
