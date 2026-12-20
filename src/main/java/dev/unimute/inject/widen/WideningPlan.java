@@ -266,7 +266,9 @@ public final class WideningPlan {
             List<WideningRule> entries = byClass.getOrDefault(name, List.of()).stream()
                     .filter(rule -> rule.target() == WideningRule.Target.CLASS)
                     .toList();
-            int widened = applyRules(access, entries, name, true);
+            // `inner-entries` 只数**引用方**那份表：内层类文件里列自己的那一条与类自己的 access_flags
+            // 是同一个类级的改动，把它也记成「嵌套条目」会让同一条声明在账上出现两个单位。
+            int widened = applyRules(access, entries, name, !name.equals(internalName));
             super.visitInnerClass(name, outerName, innerName, widened);
         }
 

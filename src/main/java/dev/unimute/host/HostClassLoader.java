@@ -1047,35 +1047,48 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      *
      * <p>必须在**任何类被定义之前**调用：类一旦定义，字节就定死。
      */
+    /**
+     * 流水线要的两条可解析判据：换超类取不到**带码抛**（那是硬失败），补接口取不到**跳过并留痕**
+     * （那是我们少一个垫片实现）。两条判据各有各的处置，合成一条会把前者降级成后者。
+     */
+    ViewPatches.Resolution resolution() {
+        return new ViewPatches.Resolution() {
+            @Override
+            public boolean resolvable(String internalName) {
+                return resolvableSuper(internalName);
+            }
+
+            @Override
+            public boolean resolvableInterface(String internalName) {
+                return supplies(internalName.replace('/', '.'));
+            }
+        };
+    }
+
     int prepareHostView() {
+        ViewPatches.reportOrder();
+        java.util.Set<String> planned = new java.util.TreeSet<>();
+        planned.addAll(dev.unimute.inject.widen.WideningChain.plannedClasses());
+        planned.addAll(ClassTransforms.plannedClasses());
+        planned.addAll(InterfaceInjection.plannedClasses());
+        // 上游补丁层与它带的按需 AT：装配期就要把这些类过一遍，别等到 define——那时字节已经定死。
+        planned.addAll(dev.unimute.host.patch.UpstreamPatchLayer.plannedClasses());
         int widened = 0;
-        for (String internal : dev.unimute.inject.widen.WideningChain.plannedClasses()) {
+        for (String internal : planned) {
             Optional<byte[]> bytes = ownBytes(internal);
             if (bytes.isEmpty()) {
                 AccessWidenerEngine.reportAbsentOwner(internal);
+                InterfaceInjection.reportAbsentTarget(internal);
                 continue;
             }
             byte[] before = bytes.get();
-            byte[] after = dev.unimute.inject.widen.WideningChain.apply(internal, before);
+            byte[] after = ViewPatches.apply(internal, before, resolution());
             if (after != before) {
                 widenedView.put(internal, after);
                 widened++;
             }
         }
         AccessWidenerEngine.reportPrepared(widened);
-        for (String internal : InterfaceInjection.plannedClasses()) {
-            Optional<byte[]> bytes = ownBytes(internal);
-            if (bytes.isEmpty()) {
-                InterfaceInjection.reportAbsentTarget(internal);
-                continue;
-            }
-            byte[] before = bytes.get();
-            byte[] after = InterfaceInjection.apply(internal, before, this::resolvableSuper);
-            if (after != before) {
-                widenedView.put(internal, after);
-                widened++;
-            }
-        }
         return widened;
     }
 
@@ -1096,21 +1109,10 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             // AT 只作用在**宿主侧原版类**上：模组自己的类不经过这里（那是「放宽原版的可见性」，
             // 对模组类没有语义）。放在写回校验之前，校验器看到的就是最终会进 JVM 的那份字节。
             // 与 ClassTransforms 是同一条类变换链上的相邻两步，不是第二套 classloader。
-            // access transformer 与 access widener 是**同一份计划**（{@code WideningChain}）：两个格式各自
-            // 解析出规则，取最宽的那一条落到字节上。分开两次应用会让「同一目标上两个格式各要一个档位」
-            // 变成调用次序的副作用，而那种副作用一行日志都没有。
-            bytes = dev.unimute.inject.widen.WideningChain.apply(internal, bytes);
-            // access 位白名单：Forge 有几处 API 成立的前提是加载期摘掉原版的类级修饰符
-            // （Ingredient 的 FINAL、EnchantmentCategory 的 ABSTRACT）。白名单外一个字节不动，
-            // 命中时逐条打 class-transform 行。放在静态成员补丁之前：补丁那一步可能依赖类已不是 abstract。
-            bytes = ClassTransforms.apply(internal, bytes);
-            // 上游给原版类补的静态成员（{@code class_4696#getRenderLayers} 这一类）必须在这里长上去：
-            // 模组是直接 {@code invokestatic} 打到原版类上的，类一旦定义字节就定死，这里是最后一次机会。
-            // 放在写回校验之前：校验器看到的就是最终会进 JVM 的那份字节。
-            bytes = StaticMemberPatch.apply(internal, bytes);
-            // Forge 的 interface injection：{@code implements IForge*} 必须在 defineClass 之前长上去——
-            // 模组字节里是 INVOKEINTERFACE 打到接口上，类不实现那个接口就是链接期失败。
-            bytes = InterfaceInjection.apply(internal, bytes, this::resolvableSuper);
+            // 类补丁流水线只有一条（{@link ViewPatches}）：放宽（AT ∪ AW 的同一份计划）→ 类级 access 白名单
+            // （Ingredient 的 final / EnchantmentCategory 的 abstract）→ 静态成员补丁 → 接口注入。
+            // 编译视图调的是同一份次序，所以「同一批类在两边落出同一组 access 位与成员集合」是定义，不是巧合。
+            bytes = ViewPatches.apply(internal, bytes, resolution());
             // 注入输出的取证：`-Dunimute.dumpHostPatches` 此前只落静态成员补丁那 9 个类，注入改写（合入成员、
             // 接口采纳、conform 副本）写出去的字节在 dump 目录里看不见——于是「class_2378 的 supers 里有没有
             // FabricRegistry」这类判据只能靠日志推断，不能靠字节。这里补上，前缀与 `host-patch` 分开（见

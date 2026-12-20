@@ -24,6 +24,30 @@ public final class HostPatches {
     private HostPatches() {}
 
     /**
+     * 上游补丁层：需求 → 计划 → 装。
+     *
+     * <p>与 donor 那几道门禁分开：上游补丁里既有「补成员」（要 donor）也有「改 access 位」（不要 donor），
+     * 拿 donor 在不在当门槛会把后者一起挡掉。零模组时不装（没有消费者，而且零模组对照要求原版类逐字节相同）。
+     */
+    private static void installUpstreamPlan(int modCount, java.util.List<java.nio.file.Path> modJars) {
+        int rows = UpstreamPatchTable.entries().size();
+        if (modCount == 0) {
+            UpstreamPatchLayer.install(UpstreamPatchDemand.Plan.empty());
+            System.out.println("UPSTREAM_PATCH plan entries=" + rows
+                    + " demanded=0 note=本次启动没有模组：上游补丁一条都不应用，原版类按原样定义");
+            return;
+        }
+        if (modJars.isEmpty()) {
+            UpstreamPatchLayer.install(UpstreamPatchDemand.Plan.empty());
+            System.out.println("UPSTREAM_PATCH plan entries=" + rows
+                    + " demanded=0 note=这次装配没带制品路径：按「没人需要」处理，"
+                    + "需要上游补丁的模组会在链接期撞 NoSuchMethodError");
+            return;
+        }
+        UpstreamPatchLayer.install(UpstreamPatchDemand.plan(modJars));
+    }
+
+    /**
      * 装一次、只读。
      *
      * @param modCount 本次启动计划里的制品数。**0 ⇒ 一份补丁都不装**：补丁面的成员补的是「模组字节
@@ -51,7 +75,7 @@ public final class HostPatches {
      * 命令行入口的便捷形态：宿主类字节没交上来时按「一个目标类都没有」处理，并**说出来**（不静默装空表）。
      */
     public static void install(int modCount) {
-        install(modCount, java.util.Map.of());
+        install(modCount, java.util.Map.of(), java.util.List.of());
     }
 
     /**
@@ -63,7 +87,21 @@ public final class HostPatches {
      *        交给 define。产物只装补丁面的那几个类；整份客户端 jar 的重写视图归 L3 的索引产线，本处不另产一份。
      */
     public static void install(int modCount, java.util.Map<String, byte[]> hostClasses) {
+        install(modCount, hostClasses, java.util.List.of());
+    }
+
+    /**
+     * 同 {@link #install(int, java.util.Map)}，另外带上本次每件制品的 jar 路径。
+     *
+     * <p>路径是**上游补丁层的需求来源**：按字节码里的引用算出「谁需要哪条补丁」，没被需要的一条不应用
+     * （{@code UpstreamPatchLayer#apply} 原样返回同一个数组）。不带路径的入口（命令行那一条）按
+     * 「没人需要」处理，并打一行说明——静默当成「没人需要」与「我们没算」在日志里分不开。
+     */
+    public static void install(int modCount, java.util.Map<String, byte[]> hostClasses,
+            java.util.List<java.nio.file.Path> modJars) {
         java.util.Objects.requireNonNull(hostClasses, "hostClasses");
+        java.util.Objects.requireNonNull(modJars, "modJars");
+        installUpstreamPlan(modCount, modJars);
         int tableRows = ForgeVanillaPatchTable.entries().size();
         if (modCount == 0) {
             // 与「没带 donor」分开报：两者都不装，但读者要能分清「没有消费者」与「分发漏了产物」。
