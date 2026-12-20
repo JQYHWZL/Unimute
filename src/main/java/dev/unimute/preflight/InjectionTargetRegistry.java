@@ -73,6 +73,26 @@ public interface InjectionTargetRegistry {
     }
 
     /**
+     * 「选择器写了非混淆名」这一类声明落到哪一档：yarn 名 / 模组自有 / 上游追加 / 缺口。
+     *
+     * <p>为什么这条要出现在注册表接口上：判「这个名字到底属于谁」需要宿主类索引与上游证据，
+     * 它们只在这里。调用方（{@code MixinPreflight}）手里只有 IR 的「同制品声明」与选择器原文，
+     * 让它自己去查索引等于把同一条判据写第二遍——本仓反复咬人的形态。
+     *
+     * <p>默认返回空表示「这个实现不表态」：没有索引的注册表（测试替身、视图层）说得出的结论只有
+     * 「我不知道」，把它写成一个默认归属比不写更糟。**空不是「没有缺口」**，调用方不得据此改判决。
+     *
+     * @param targetClass                目标类（宿主命名空间写法）
+     * @param member                     选择器原文
+     * @param sameArtifactDeclarations   同制品声明的成员身份（IR 的 {@code MixinClass.uniqueMembers}）
+     * @return 一行台账；没表态时为 {@code Optional.empty()}
+     */
+    default java.util.Optional<String> attributionLine(
+            String targetClass, String member, java.util.Collection<String> sameArtifactDeclarations) {
+        return java.util.Optional.empty();
+    }
+
+    /**
      * 建注册表时并入的库 jar 条数：这是 {@link ClassCoverage#COMPLETE} 的依据。
      *
      * <p><b>没表态就是空，不是 0。</b>{@code 0} 是一个事实（「一条库都没并」），{@code -1} 是哨兵值，

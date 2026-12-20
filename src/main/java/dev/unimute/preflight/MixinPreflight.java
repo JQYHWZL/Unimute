@@ -520,6 +520,13 @@ public final class MixinPreflight {
                                 target.origin()), slotIdentities(host, resolution));
                         continue;
                     }
+                    // 每条未解析目标都要有一句归属：yarn 名 / 模组自有 / 上游追加 / 缺口。没有这一句时，
+                    // 「我们解析不到」与「成员不存在」在报表上长得一模一样，而修复动作分属三种人。
+                    // 同制品声明从 IR 的 `@Unique` 成员来（不是在这里再读一遍 jar 字节）。
+                    String attribution = registry
+                            .attributionLine(host.hostClass(), host.hostMember(), mixinClass.uniqueMembers())
+                            .map(line -> "；" + line)
+                            .orElse("");
                     // 畸形选择器不进「可选/必须有」这条判定：`(I)V`、`tick(`、`tick()Vgarbage` 是模组把字写坏了，
                     // 与 require 无关，也与索引完整度无关。放它继续走，它会以 optionalInapplicable 的形式落地，
                     // 于是玩家少一次注入而日志里只有「可选目标不适用」——那正是「静默少做」。
@@ -583,7 +590,7 @@ public final class MixinPreflight {
                                         : "策略 " + target.strategy()
                                                 + "，required=false：这条拒不是因为模组要求必须注入，"
                                                 + "而是它换的是目标方法的整块方法体，目标成员不存在就没有落地的地方")
-                                + "（具体解析码 " + innerCode + "）";
+                                + "（具体解析码 " + innerCode + "）" + attribution;
                         InjectionTargetRegistry.CoverageEvidence evidence =
                                 registry.coverageEvidence(target.targetClass());
                         InjectionTargetRegistry.ClassCoverage coverage = evidence.coverage();
@@ -744,7 +751,7 @@ public final class MixinPreflight {
                                         + registry.coverageEvidence(target.targetClass()).describe()
                                         + "；配置写了 required=false，按上游语义这条配置整体跳过，"
                                         + "模组其余部分照常加载——所以这不是拒绝，也不是加载器的缺口债，"
-                                        + "但功能确实少了这一条，必须让玩家看见"));
+                                        + "但功能确实少了这一条，必须让玩家看见" + attribution));
                     }
                 }
             }
