@@ -1,0 +1,17 @@
+{
+  "recordType": "AMENDMENT",
+  "recordId": "AMD-2004",
+  "round": 20,
+  "producer": {
+    "role": "MAIN_AI",
+    "ref": "UNIM-323：构造化勘误通路（决策记录可勘误，三条硬锁不变）"
+  },
+  "targetRecord": "DEC-2001",
+  "targetPath": "/evidence/4",
+  "targetFileSha256": "78315bf9263b973fe3c0690e81039d9d5054d78278272524dc775dfb82f31191",
+  "originalValueSha256": "b751759122ce55038686a1b5becd863fa31f9118ad873bad85211b8801d61bf7",
+  "replacementRef": "docs/current-state-sources.md:145：7 件里有 5 件的缺件就在同一批语料里（scripts/lib/corpus-modids.sh 按描述符判 modId）：sodium / create / balm / touhou_little_maid 各有提供者",
+  "statement": "DEC-2001 的第 5 条证据只有正文、没有仓库内锚点，读侧无法复核",
+  "reason": "同一份读数在 docs/current-state-sources.md:145 有原文，锚点补在句首即可；正文一字未改。",
+  "decisionFieldsTouched": false
+}
