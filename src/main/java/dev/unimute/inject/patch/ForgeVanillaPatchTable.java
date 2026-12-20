@@ -129,6 +129,28 @@ public final class ForgeVanillaPatchTable {
     }
 
     /**
+     * 只保留**本次有人需要**的行：需要 = 这一行里至少有一个成员被本次加载集合引用过。
+     *
+     * <p>键是 {@code 目标原版类内部名 # 成员名}，由调用方按制品字节码算出来（{@code HostPatches}）。
+     * 传 {@code null} 表示「不按需求过滤」（构建期重建、用例走这一档，行为与以前一致）。
+     */
+    public static List<Entry> entries(java.util.Set<String> demandedMemberKeys) {
+        if (demandedMemberKeys == null) {
+            return ENTRIES;
+        }
+        List<Entry> wanted = new ArrayList<>();
+        for (Entry entry : ENTRIES) {
+            for (ClassPatchAppender.Member member : entry.members()) {
+                if (demandedMemberKeys.contains(entry.targetClass() + "#" + member.name())) {
+                    wanted.add(entry);
+                    break;
+                }
+            }
+        }
+        return List.copyOf(wanted);
+    }
+
+    /**
      * 某个原版类要补哪些成员。
      *
      * @param targetInternalName 目标类内部名
@@ -145,9 +167,14 @@ public final class ForgeVanillaPatchTable {
 
     /** 某个目标类在表里的全部行，顺序与表一致；表里没有这个类时是空表。 */
     static List<Entry> rowsFor(String targetInternalName) {
+        return rowsFor(targetInternalName, null);
+    }
+
+    /** 需求过滤版：{@code demandedMemberKeys == null} 时按整张表（构建期重建与用例走这一档）。 */
+    static List<Entry> rowsFor(String targetInternalName, java.util.Set<String> demandedMemberKeys) {
         Objects.requireNonNull(targetInternalName, "patch.rows.internalName");
         List<Entry> rows = new ArrayList<>();
-        for (Entry entry : ENTRIES) {
+        for (Entry entry : entries(demandedMemberKeys)) {
             if (entry.targetClass().equals(targetInternalName)) {
                 rows.add(entry);
             }
@@ -201,10 +228,22 @@ public final class ForgeVanillaPatchTable {
      */
     public static ClassPatchAppender.Result applyTo(
             String targetInternalName, byte[] vanillaBytes, java.util.function.Function<String, byte[]> donors) {
+        return applyTo(targetInternalName, vanillaBytes, donors, null);
+    }
+
+    /**
+     * 需求过滤版：{@code demandedMemberKeys} 里的成员才会被补上。
+     *
+     * <p>要在这里过滤而不是在调用方过滤字节：没被需要的一个字节都不改，「这一类被补过」与
+     * 「这一类其实没被需要」必须在数据上分得开——混起来读的人会把「零改动」当成「补成功了」。
+     */
+    public static ClassPatchAppender.Result applyTo(
+            String targetInternalName, byte[] vanillaBytes, java.util.function.Function<String, byte[]> donors,
+            java.util.Set<String> demandedMemberKeys) {
         Objects.requireNonNull(targetInternalName, "patch.apply.internalName");
         Objects.requireNonNull(vanillaBytes, "patch.apply.vanillaBytes");
         Objects.requireNonNull(donors, "patch.apply.donors");
-        List<Entry> rows = rowsFor(targetInternalName);
+        List<Entry> rows = rowsFor(targetInternalName, demandedMemberKeys);
         if (rows.isEmpty()) {
             return new ClassPatchAppender.Result(
                     vanillaBytes, "", "", "表里没有 " + targetInternalName + "，不改这份字节", true);

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashSet;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -114,15 +115,11 @@ public final class UpstreamWidening {
         if (rules != null) {
             return rules;
         }
-        byte[] content = resource();
-        if (content == null) {
-            // 这条资产是我们自己打的包：读不到就是分发缺陷，读的人要能一眼看出「一条都没生效」的原因。
-            System.out.println("UPSTREAM_AT asset=absent resource=" + ASSET
-                    + " note=本次没有任何「上游多出来的放宽」被应用（不是「没有模组需要」）");
-            rules = AccessTransformers.parseBundled(new byte[0], "absent:" + ASSET, filter());
-            return rules;
-        }
-        AccessTransformers built = AccessTransformers.parseBundled(content, "classpath:" + ASSET, filter());
+        // 资产缺失那一路不在这里分叉：`Optional` 链把「读到了」与「没读到」变成两条返回路径，
+        // 两条都留下非空事实（后者打印「一条都没生效」的原因），所以不需要一个 null 守卫分支。
+        AccessTransformers built = resource()
+                .map(content -> AccessTransformers.parseBundled(content, "classpath:" + ASSET, filter()))
+                .orElseGet(UpstreamWidening::unbundled);
         int planned = built.plan().classes().size();
         if (planned == 0 && (!classRefs.isEmpty() || !memberRefs.isEmpty())) {
             // 「有引用却一条规则都没翻出来」只有两种原因：映射表还没装（投影全落空），或这些引用本就不在
@@ -139,11 +136,18 @@ public final class UpstreamWidening {
         return rules;
     }
 
+    /** 资产缺失那一路：打印原因，给一份空计划（空计划与「没需求」在日志里必须能分开）。 */
+    private static AccessTransformers unbundled() {
+        System.out.println("UPSTREAM_AT asset=absent resource=" + ASSET
+                + " note=本次没有任何「上游多出来的放宽」被应用（分发缺陷，不是「没有模组需要」）");
+        return AccessTransformers.parseBundled(new byte[0], "absent:" + ASSET, filter());
+    }
+
     private static int entries() {
-        byte[] content = resource();
-        if (content == null) {
-            return 0;
-        }
+        return resource().map(UpstreamWidening::countRules).orElse(0);
+    }
+
+    private static int countRules(byte[] content) {
         int count = 0;
         for (String line : new String(content, StandardCharsets.UTF_8).split("\n")) {
             int hash = line.indexOf('#');
@@ -155,12 +159,16 @@ public final class UpstreamWidening {
         return count;
     }
 
-    private static byte[] resource() {
-        ClassLoader loader = UpstreamWidening.class.getClassLoader();
-        try (InputStream input = loader.getResourceAsStream(ASSET)) {
-            return input == null ? null : input.readAllBytes();
+    private static Optional<byte[]> resource() {
+        return Optional.ofNullable(UpstreamWidening.class.getClassLoader().getResourceAsStream(ASSET))
+                .map(UpstreamWidening::readAll);
+    }
+
+    private static byte[] readAll(InputStream input) {
+        try (InputStream stream = input) {
+            return stream.readAllBytes();
         } catch (IOException unreadable) {
-            throw new IllegalStateException("UPSTREAM_AT_ASSET_UNREADABLE: " + ASSET + " → " + unreadable, unreadable);
+            throw new java.io.UncheckedIOException("UPSTREAM_AT_ASSET_UNREADABLE: " + ASSET, unreadable);
         }
     }
 

@@ -927,6 +927,12 @@ public final class HostLauncher {
         } catch (IOException unusable) {
             throw new LaunchRefused(HostCodes.INTERFACE_INJECTION_ABSENT, unusable.getMessage(), unusable);
         }
+        // 按需：只注入本次真的有人用的接口——「本次制品引用了它」或「加载器自己的垫片引用了它」。
+        // 两路缺一路都会错：少了制品那一路是能力缺口，少了加载器那一路是我们自己在运行期 ClassCastException。
+        java.util.Set<String> interfaceDemand =
+                new java.util.TreeSet<>(dev.unimute.host.patch.UpstreamPatchLayer.plan().referencedClasses());
+        interfaceDemand.addAll(dev.unimute.host.patch.UpstreamPatchDemand.ownCodeReferences());
+        InterfaceInjection.retainReferenced(name -> interfaceDemand.contains(name.replace('.', '/')));
         // 身份来源自证：我们答的版本读的是哪一份契约。`absent` 也要打——那时模组问版本会在它自己那一步抛，
         // 而日志里先有一行说明「我们连自己的身份声明都没找到」，比事后从栈里猜便宜得多。
         out.accept(identitySelfEvidence());
