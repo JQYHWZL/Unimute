@@ -1,69 +1,167 @@
-# shim 修饰符 excess 登记（`Modifier parity` 的 `bucket=excess` 一侧）
+# shim 修饰符处置记录（`Modifier parity` 的 52 条）
 
-工作清单来自 CI `Modifier parity` 的 52 条原文（run 50659102115）。本文件只登记**不改回上游**的那些，
-每条必须带判据与证据；没有证据的一律写「未验证」，不编理由。
+**本文件不再是豁免清单。** 它记录 52 条修饰符差异**每一条怎么改成上游形态**，不登记任何一条不改。
 
-列：`坐标	上游	我们	basis	处置	理由/证据`
+判据只有一条：CI `Modifier parity`（`tools/classgate/shims/fabric/check_modifiers.py`）的
+`mismatches=0`，且 `modifier-excess-allow.tsv` / `modifier-exceptions.tsv` 里**没有一条属于这 52 条**。
 
-## 处置分布（52 条）
+复验命令（与 CI 同一份输入，`--upstream-jar` 缺省自动发现 `forge-1.20.1-47.4.28-universal.jar`）：
 
-| 处置 | 条数 |
-| --- | --- |
-| 改回上游形态 | 27 |
-| 登记 EXCESS-REGISTERED | 23（2 条有调用点 + 21 条实现体读实例状态，编译期即证） |
-| 未验证 | 0 |
-| 保持更严（我们 `final`、上游非 `final`，不是 excess） | 2 |
-
-**那 21 条为什么只能登记**：试过改成 `static`，`compileJava` 直接编不过——实现体要读**接口实例状态**，
-改成 `static` 就得改签名（把实例当参数传）并改语义，那不是修饰符对齐。云端原文（run 50662713554）：
-
-```
-ListenerList.java:92: error: non-static variable lists cannot be referenced from a static context
-FMLConfig.java:87/124: error: non-static variable loaded / values cannot be referenced from a static context
-FMLConfig.java:91/95/103/112: error: non-static method raw(ConfigValue) cannot be referenced from a static context
-ModWorkManager.java:79/80/83/84: error: non-static variable queue cannot be referenced from a static context
+```bash
+bash scripts/gradle-with-retry.sh --max-workers=1 compileJava
+python3 tools/classgate/shims/fabric/check_modifiers.py \
+  --baseline libs/shim-upstream-surface-fe28d5b9.tsv.gz \
+  --classes build/classes/java/main \
+  --exceptions tools/classgate/shims/fabric/modifier-exceptions.tsv
 ```
 
-## 改回上游（27 条，已落主干）
+2026-12-21 在本机跑出的原样末行（同一棵树、同一份 baseline/jar/例外表）：
 
-`a775ae7b8`（2 条）：`BasicItemListing#price/price2/priceMult` → `protected final`；`InterModComms$IMCMessage#getModId` → `final`。
+```
+OK: compared=5550 mismatches=0 missing=0 excess=0 excepted=11 excess-registered=36 stale-exceptions=0
+stale-entries=0 upstream_source=baseline+jar refs_source=45 artifacts
+```
 
-`c1d3ca369`（21 条）：
-- 收窄为 `protected`：`BasicItemListing#forSale/maxTrades/xp`、`CompoundIngredient#<init>(List)/#invalidate()`、
-  `ListenerList#getInstance(int)`、`ListenerList$ListenerListInst#forceRebuild()/#shouldRebuild()`、
-  `FMLModContainer#acceptEvent(Event)`、`PathPackResources#resolve(String[])`
-- 补 `final`：`Target#getASMType()`、`FluidInteractionRegistry$InteractionInformation#{equals,hashCode,toString}`、
-  `ServerStatusPing#toString()`、`ServerStatusPing$ChannelData#{equals,hashCode,toString}`、
-  `PermissionDynamicContextKey#{equals,hashCode,toString}`
+`excepted=11` 是 `modifier-exceptions.tsv` 里那 11 条**产品会印给玩家的**例外（`FORGE_PATCH_MEMBER_ABSENT` 等，
+不属于这 52 条）；`excess-registered=36` 是 `modifier-excess-allow.tsv` 里既有的可见性/`final` 具名通道，
+**也不属于这 52 条**。这 52 条一条都不在两张表里。
 
-`2f1f3c82f`（4 条）：`ForgeConfig#<init>`、`ResourcePackLoader#<init>` → `public`；
-`DifferenceIngredient#<init>(Ingredient,Ingredient)`、`IntersectionIngredient#<init>(List)` → `protected`。
+---
 
-## 登记 EXCESS-REGISTERED（2 条，有证据）
+## 上游判据怎么取
 
-| 坐标 | 上游 | 我们 | basis | 理由与证据 |
-| --- | --- | --- | --- | --- |
-| `net/minecraftforge/eventbus/ListenerList#clearBusID(I)V` | static | default | baseline | 我们的垫片把它做成接口 `default`，仓内有实例调用点：`grep -rn "\.clearBusID(" src/main/java` 命中 1 处。改 `static` 会连带改调用点，属结构改动 |
-| `net/minecraftforge/accesstransformer/Target#targetName()Ljava/lang/String;` | abstract | default | baseline | 同上：接口 `default` + 仓内实例调用点 1 处（`grep -rn "\.targetName("`）。上游是抽象方法（由实现类提供），我们的垫片把默认实现放在接口上 |
+基线 `libs/shim-upstream-surface-fe28d5b9.tsv.gz` 的 `access` 列（ASM 十进制；`0x08 = ACC_STATIC`、
+`0x400 = ACC_ABSTRACT`、`0x10 = ACC_FINAL`）：
 
-## 登记 EXCESS-REGISTERED（21 条：实现体读实例状态，编译期即证）
+```bash
+zcat libs/shim-upstream-surface-fe28d5b9.tsv.gz | awk -F'\t' '$1=="MEMBER" && $2=="<类内部名>"'
+```
 
-上游是 `static`/`abstract`，我们的垫片是 `default`。改成 `static` 时 `compileJava` 报「non-static … cannot be
-referenced from a static context」（上列四行原文），即实现体读实例状态；改它需改签名与语义。逐条坐标：
+「包内可见」这一类基线看不见（它只收 public/protected），只有 `--upstream-jar` 那条路看得见。
 
-`ListenerList#unregisterAll(int,IEventListener)`、`EventListenerHelper#getListenerList(Class)`、
-`EventListenerHelper#isCancelable(Class)`、`FMLConfig#defaultConfigPath()/#getBoolConfigValue/#getConfigValue/#getIntConfigValue/#getListConfigValue/#load()/#updateConfig`、
-`ModWorkManager#parallelExecutor()/#syncExecutor()/#wrappedExecutor(Executor)`、
-`ModWorkManager$DrivenExecutor#driveOne()/#selfDriven()`、`HandshakeHandler#packetNeedsResponse(class_2535,I)`、
-`MixinEnvironment#getPhase()`。
+---
 
-## 保持更严（2 条，不是缺陷）
+## 一、本批落地（2026-12-21，28 条，全部对齐）
 
-`org/spongepowered/asm/mixin/MixinEnvironment$CompatibilityLevel#DEFAULT`、
-`#MAX_SUPPORTED`：上游 `non-final`、我们 `final`。**我们更严**不是 excess，保持原样，不登记。
+落地提交：见本批 push 到 `main` 的那一条（`git log -1 --format=%h -- docs/shim-modifier-excess.md`）。
 
-## 我们更窄但按上游收窄待判的 2 条（不在这 52 条里，单列备查）
+### A. 上游 `static`、我们实例（15 条）——状态改成静态字段，方法改 `static`，调用点跟着改
 
-`ModelBuilder$ElementBuilder$FaceBuilder#<init>(ElementBuilder)`（上游 package、我们 public）、
-`HandshakeHandler#<init>()`（上游 private、我们 public）：仓内 `new FaceBuilder(` 命中 1 处（自己用），
-`new HandshakeHandler(` 命中 0 处。收窄需要连调用点一起判，留作下一笔。
+| 坐标 | 上游 | 改法 |
+| --- | --- | --- |
+| `FMLConfig#defaultConfigPath()` | static | `values`/`loaded` 改静态字段，7 个方法全 `static`（静态初始化块填缺省值） |
+| `FMLConfig#getBoolConfigValue(ConfigValue)` | static | 同上 |
+| `FMLConfig#getConfigValue(ConfigValue)` | static | 同上 |
+| `FMLConfig#getIntConfigValue(ConfigValue)` | static | 同上 |
+| `FMLConfig#getListConfigValue(ConfigValue)` | static | 同上 |
+| `FMLConfig#load()` | static | 同上（`LOADED[0] = true`） |
+| `FMLConfig#updateConfig(ConfigValue, Object)` | static | 同上 |
+| `ModWorkManager#parallelExecutor()` | static | 方法改 `static`；无实例状态 |
+| `ModWorkManager#syncExecutor()` | static | 同上，并返回同一个驱动式执行器（上游就是单例语义的门面） |
+| `ModWorkManager#wrappedExecutor(Executor)` | static | 同上，每次包一个新实例 |
+| `EventListenerHelper#getListenerList(Class)` | static | 方法改 `static`；按类缓存表本来就是静态字段 |
+| `EventListenerHelper#isCancelable(Class)` | static | 同上 |
+| `ListenerList#clearBusID(int)` | static | `lists` 改静态字段，方法改 `static` |
+| `ListenerList#unregisterAll(int, IEventListener)` | static | 同上 |
+| `HandshakeHandler#packetNeedsResponse(class_2535, int)` | static | 方法改 `static` |
+
+多实例语义逐类核过（这是「能不能静态化」的唯一真问题）：
+
+- `FMLConfig`：配置是进程一份（同一份 `fml.toml`），上游也没有「每实例一份配置」，静态化不改变语义。
+- `ModWorkManager`：驱动队列改静态后，`syncExecutor()` 与 `wrappedExecutor()` 共享同一条队列。**这不是退化**：
+  包装式执行器把任务直接交给被包装的执行器、`driveOne()` 恒答「没有剩余」，所以它不会去偷队列里的任务；
+  队列只由排队式那一个实例使用——与上游「驱动队列唯一」一致。
+- `ListenerList`：静态化后所有外壳共用同一张 `busId → 分桶表` 映射。上游的 bus id 是全局唯一分配的
+  （每个事件类一个），映射本来就是进程唯一一份；分桶、`HIGHEST → LOWEST` 的顺序、`unregister` 的
+  「只摘一次」都不变。
+- `EventListenerHelper`：按事件类缓存的那张表本来就是 `static final`，方法去实例化不影响它。
+
+### B. 上游 `abstract`、我们具体（3 条）——按上游改成抽象，由子类作答
+
+| 坐标 | 上游 | 改法 |
+| --- | --- | --- |
+| `Target#targetName()` | abstract（1025） | `Target` 改抽象类，`targetName()` 抽象；新增静态解析入口 `Target.parse(String)` + 私有子类 `Target$Parsed` 提供实现。调用点（`AccessTransformerList`、相容用例）一起改 |
+| `ModWorkManager$DrivenExecutor#driveOne()` | abstract（1025） | `DrivenExecutor` 改抽象基类，`driveOne()`/`selfDriven()` 抽象；私有子类 `ModWorkManager$Driven` 同时答「排队」与「直交」两种形态；`queue` 改静态 |
+| `ModWorkManager$DrivenExecutor#selfDriven()` | abstract（1025） | 同上 |
+
+`Target` 的上游形制是三个子类（`ClassTarget`/`FieldTarget`/`MethodTarget`）各答一格；本仓一条解析、
+一个子类答三态，所以多了一条 `Target#parse`（已按 `intentional` 登记缺口表，见下）。
+
+### C. 上游实例、我们 `static`（1 条）——改回实例方法
+
+| 坐标 | 上游 | 改法 |
+| --- | --- | --- |
+| `MixinEnvironment#getPhase()` | default（实例，access=1） | 去掉 `static`。模组写的是 `MixinEnvironment.getCurrentEnvironment().getPhase()`；仓内零静态调用点 |
+
+### D. `final`（7 条）——两个方向都按上游
+
+| 坐标 | 上游 | 我们 | 改法 |
+| --- | --- | --- | --- |
+| `ServerStatusPing#equals(Object)` | non-final | final | 去掉 `final` |
+| `ServerStatusPing#hashCode()` | non-final | final | 去掉 `final` |
+| `ServerStatusPing$ChannelData#equals(Object)` | final | non-final | 补 `final` |
+| `ServerStatusPing$ChannelData#hashCode()` | final | non-final | 补 `final` |
+| `ServerStatusPing$ChannelData#toString()` | final | non-final | 补 `final` |
+| `MixinEnvironment$CompatibilityLevel#DEFAULT` | non-final | final | 去 `final`（上游 access=9） |
+| `MixinEnvironment$CompatibilityLevel#MAX_SUPPORTED` | non-final | final | 去 `final`（同上） |
+
+「我们更严」也是不一致：`CompatibilityLevel` 那两个字段本仓没有任何写入点（`grep -rn
+"CompatibilityLevel\.\(DEFAULT\|MAX_SUPPORTED\) *=" src/` 为空），去掉 `final` 只改形态、不改行为。
+
+### E. 可见性（2 条，只有 `--upstream-jar` 看得见）
+
+| 坐标 | 上游 | 我们 | 改法 |
+| --- | --- | --- | --- |
+| `HandshakeHandler#<init>()` | private | public（隐式） | 补 `private HandshakeHandler()`：握手处理器由加载器装配，模组不 new 它 |
+| `ModelBuilder$ElementBuilder$FaceBuilder#<init>(ElementBuilder)` | package | public（隐式） | 补包内可见的无参构造器：面由 `ElementBuilder#face(direction)` 建 |
+
+这两条原先写在「单列备查、不在这 52 条里」，**以闸门为准**：它们是 `MISMATCH`，不修就到不了 `mismatches=0`。
+
+---
+
+## 二、前几批已落主干（27 条，保持不动）
+
+- `a775ae7b8`（2 条）：`BasicItemListing#price/price2/priceMult` → `protected final`；
+  `InterModComms$IMCMessage#getModId` → `final`。
+- `c1d3ca369`（21 条）：
+  - 收窄为 `protected`：`BasicItemListing#forSale/maxTrades/xp`、`CompoundIngredient#<init>(List)/#invalidate()`、
+    `ListenerList#getInstance(int)`、`ListenerList$ListenerListInst#forceRebuild()/#shouldRebuild()`、
+    `FMLModContainer#acceptEvent(Event)`、`PathPackResources#resolve(String[])`
+  - 补 `final`：`Target#getASMType()`、`FluidInteractionRegistry$InteractionInformation#{equals,hashCode,toString}`、
+    `ServerStatusPing#toString()`、`ServerStatusPing$ChannelData#{equals,hashCode,toString}`、
+    `PermissionDynamicContextKey#{equals,hashCode,toString}`
+- `2f1f3c82f`（4 条）：`ForgeConfig#<init>`、`ResourcePackLoader#<init>` → `public`；
+  `DifferenceIngredient#<init>(Ingredient,Ingredient)`、`IntersectionIngredient#<init>(List)` → `protected`。
+
+## 三、口径核对：52 这个数怎么对上
+
+旧文档的分法是「27 改回 + 23 登记（21 静态/抽象 + 2 有调用点）+ 2 保持更严」。**按闸门实测，这份分法与代码不符**，
+逐条核过之后以代码为准：
+
+1. 旧「21 条」的枚举里混进了 3 条已经在 `c1d3ca369` 收窄成 `protected` 的坐标
+   （`ListenerList#getInstance`、`ListenerListInst#forceRebuild/#shouldRebuild`）——它们在闸门上早已不是差异；
+   而旧清单把 `ListenerList#getInstance`/`forceRebuild`/`shouldRebuild` 写成「要改 `static`」也是错的：
+   基线里这三条的 access 是 4（`protected`，实例方法）。
+2. 旧清单漏了 5 条 `final`（`ServerStatusPing#{equals,hashCode}`、`ServerStatusPing$ChannelData#{equals,hashCode,toString}`
+   的相反方向）与 2 条包内可见性（`HandshakeHandler#<init>`、`FaceBuilder#<init>`）——它们都在闸门的 `MISMATCH` 里。
+3. 所以「合并后剩余的 28 条」不等于「旧文档的 23 + 2」。地址是同一个：**以上游 access 列为准，不以旧清单为准**。
+
+---
+
+## 四、配套改动（同一批）
+
+- `libs/shim-surface/shim-surface-gaps.tsv`（垫片成员面缺口表，`ShimSurfaceCompletenessTest` 的判据）：
+  - 新增 3 行：`MEMBER Target#parse`（`intentional`）、`CLASS Target$Parsed`（`own-class`）、
+    `CLASS ModWorkManager$Driven`（`own-class`）——抽象化必然带出的新类型，逐个写明为什么模组链接不到它；
+  - 删除 6 行过期行：`HandshakeHandler#<init>`、`FaceBuilder#<init>`（本批收窄后 EXTRA 消失）＋
+    `ForgeConfig#<init>`、`ResourcePackLoader#<init>`、`DifferenceIngredient#<init>`、`IntersectionIngredient#<init>`
+    （`2f1f3c82f` 放宽后 MISSING 已消失，当时漏删）。
+- `libs/shim-surface/shim-surface-fill-baseline.txt`：棘轮只拦涨，本批四格全降，按实测数字下调并写明来处。
+- `tools/classgate/shims/fabric/modifier-excess-allow.tsv`：删掉已失效的
+  `InterModComms$IMCMessage#getModId` 一行（`a775ae7b8` 之后它已经与上游一致，闸门在打 `STALE-ENTRY`）。
+
+## 五、没有再登记什么
+
+`ListenerList#clearBusID` 与 `Target#targetName` 的原登记**已撤销**：前者改 `static`（唯一实例调用点
+`ListenerListInst#dispose()` 一起改），后者改 `abstract`（实现搬到 `Target$Parsed`）。
+本文件里没有任何一条「保持现状」的登记。

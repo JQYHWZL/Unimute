@@ -29,7 +29,6 @@ net/minecraftforge/data/event/GatherDataEvent$DataGeneratorConfig#validateZ	priv
 net/minecraftforge/fluids/FluidType$Properties#<init>()V	private	public	SHIM-SURFACE	模组直接 new 这份属性表再交给 FluidType
 net/minecraftforge/fml/InterModComms$IMCMessage#getMessageSupplier()Ljava/util/function/Supplier;	final	non-final	SUBCLASS-OVERRIDE	给模组读的值对象访问器；测试替身要覆盖
 net/minecraftforge/fml/InterModComms$IMCMessage#getMethod()Ljava/lang/String;	final	non-final	SUBCLASS-OVERRIDE	给模组读的值对象访问器；测试替身要覆盖
-net/minecraftforge/fml/InterModComms$IMCMessage#getModId()Ljava/lang/String;	final	non-final	SUBCLASS-OVERRIDE	给模组读的值对象访问器；测试替身要覆盖
 net/minecraftforge/fml/InterModComms$IMCMessage#getSenderModId()Ljava/lang/String;	final	non-final	SUBCLASS-OVERRIDE	给模组读的值对象访问器；测试替身要覆盖
 net/minecraftforge/fml/InterModComms$IMCMessage#toString()Ljava/lang/String;	final	non-final	SUBCLASS-OVERRIDE	给模组读的值对象访问器；测试替身要覆盖
 net/minecraftforge/network/PacketDistributor$TargetPoint#excluded()Lnet/minecraft/class_3222;	private	public	SHIM-SURFACE	record 风格值类型，模组按名取 x/y/z/excluded

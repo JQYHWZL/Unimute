@@ -2,10 +2,10 @@
 # generated from tree 15873d625df4b1f908b5805fb787f0afd88eb5fd (main 9e0956f4ccb688278d5635ffa2833157074fa1d6): a conclusion without these two shas cannot be re-evaluated
 # the gate only blocks growth: above these numbers is a new gap, below them is a stale baseline the gate names out loud
 # update this file in the same commit that changes the table
-missing.total=1507
-missing.open=919
-extra.total=291
-extra.open=77
+missing.total=1503
+missing.open=917
+extra.total=290
+extra.open=75
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
 # owner.missing.total.<thread> counts every missing row of that owner, open only the fill ones
@@ -93,3 +93,14 @@ owner.missing.open.unassigned=40
 # （45 条里有 4 条派不出 owner，与既有 unassigned 一并等主导者按 priority 表派活）。
 # 顺带修正：上一版的 per-owner 合计是 1473，与它自己的 missing.total=1501 差 28——那三行数字 从未对齐过，
 # 本版按拼接后的表重算，合计 1545 与 missing.total 相等（这条相等本身就是一项目检）。
+
+# 下调（2026-12-21，静态成员面对齐上游）：missing.total 1507→1503、missing.open 919→917、
+# extra.total 291→290、extra.open 77→75。数字取自本树 ShimSurfaceCompletenessTest 的 ratchet 行原文
+#   `ratchet {extra.open=75, extra.total=290, missing.open=917, missing.total=1503}`
+# 表的三处变化都在同一批：
+#   −6 行过期行（对后代的差异已经不在树上）：ForgeConfig#<init>、ResourcePackLoader#<init>（上一批构造器
+#      放宽成 public 之后变成 MISSING 行，实际已经对齐）、DifferenceIngredient#<init>、
+#      IntersectionIngredient#<init>（同上）、HandshakeHandler#<init>、ModelBuilder$ElementBuilder$FaceBuilder#<init>
+#      （后两条是本批把构造器按上游收窄成 private / 包内可见，EXTRA 差异消失）；
+#   +3 行新增差异（本批按上游把 Target 改成抽象类、把 DrivenExecutor 改成抽象基类后必然多出来的类）：
+#      MEMBER Target#parse（intentional）、CLASS Target$Parsed（own-class）、CLASS ModWorkManager$Driven（own-class）。
