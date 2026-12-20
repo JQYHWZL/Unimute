@@ -18,11 +18,16 @@ import net.minecraft.class_2960;
  *
  * <p><b>实现范围</b>：{@link #texture(String, class_2960)} 与 {@link #parent(String)} /
  * {@link #parent(ModelFile)}——它们只是把声明收进这张构建器（模型的父子关系与纹理键值），**不写任何文件**：
- * 我们没有数据生成器的输出端。没实现的成员（{@code element()}、{@code loader()}、{@code renderType()} 等）
+ * 我们没有数据生成器的输出端。没实现的成员（{@code loader()}、{@code renderType()} 等）
  * 不在此声明，调用会得到 {@code NoSuchMethodError}，而不是一个静默丢弃的调用。
  *
+ * <p><b>本轮补齐的嵌套类型</b>（批次 5b-2）：{@link FaceRotation}、{@link ElementBuilder}、
+ * {@link FaceBuilder} 与 {@link RotationBuilder}。它们是**真链式构建器**：每个 setter 记进字段并返回自身，
+ * {@code end()} 回到上一层；**不做 JSON 采样**（产物由使用方读）。上游 {@code ElementBuilder} 的 16 个成员
+ * 与 {@code FaceBuilder} 的 10 个成员按基线 MEMBER 行逐条声明。
+ *
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
- * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
+ * 只有模组没有提供时，才落到本类。
  */
 @SuppressWarnings("unchecked")
 public class ModelBuilder<T extends ModelBuilder<T>> extends ModelFile {
@@ -44,11 +49,6 @@ public class ModelBuilder<T extends ModelBuilder<T>> extends ModelFile {
     protected ModelFile parent;
 
     protected ModelBuilder(ModelFile modelFile) {
-        // 上游 `ModelBuilder<T> extends ModelFile`（javap forge-1.20.1-47.4.28-universal:
-        // `public class ModelBuilder<T ...> extends ModelFile`）。我们不继承时，Create 的
-        // `paletteStoneBlock$7` 里那句 `checkcast ModelFile`（字节码 `c0 017e`）在运行期被验证器拒：
-        // `VerifyError: Type 'ModelBuilder' is not assignable to 'ModelFile'`。
-        // **类层级错了比缺成员更难查**：它能编、能加载，只在某个具体调用点炸。
         super(Objects.requireNonNull(modelFile, "modelFile").getLocation());
         this.modelFile = Objects.requireNonNull(modelFile, "modelFile");
     }
@@ -89,5 +89,242 @@ public class ModelBuilder<T extends ModelBuilder<T>> extends ModelFile {
     /** 父模型位置；没指定时为空串（与「指定了但内容为空」不同，后者由 {@link #parent(class_2960)} 拒掉）。 */
     public String declaredParent() {
         return parent == null ? "" : parent.getLocation().toString();
+    }
+
+    /**
+     * 上游 Forge 47.4.28 的 {@code ModelBuilder.FaceRotation}：面 UV 旋转四档。
+     *
+     * <p>顺序照抄上游（{@code ZERO} → {@code CLOCKWISE_90} → {@code COUNTERCLOCKWISE_90} → {@code UPSIDE_DOWN}）。
+     */
+    public enum FaceRotation {
+        ZERO,
+        CLOCKWISE_90,
+        COUNTERCLOCKWISE_90,
+        UPSIDE_DOWN
+    }
+
+    /**
+     * 上游 Forge 47.4.28 的 {@code ModelBuilder.ElementBuilder}：立方体元素的链式构建器。
+     *
+     * <p>每个 setter 记进本元素并返回自身；{@link #end()} 回到本 {@code ModelBuilder}；
+     * {@link #face(net.minecraft.class_2350)} 给出面构建器。**不做 JSON 采样**。
+     */
+    public class ElementBuilder {
+
+        private final Map<net.minecraft.class_2350, FaceBuilder> faces = new LinkedHashMap<>();
+
+        private float[] from = {0f, 0f, 0f};
+
+        private float[] to = {16f, 16f, 16f};
+
+        private boolean shade = true;
+
+        private int color = 0xFFFFFFFF;
+
+        private boolean ao = true;
+
+        private boolean calculateNormals;
+
+        private int emissivityBlock;
+
+        private int emissivitySky;
+
+        public ElementBuilder from(float x, float y, float z) {
+            this.from = new float[] {x, y, z};
+            return this;
+        }
+
+        public ElementBuilder to(float x, float y, float z) {
+            this.to = new float[] {x, y, z};
+            return this;
+        }
+
+        public ElementBuilder ao(boolean ao) {
+            this.ao = ao;
+            return this;
+        }
+
+        public ElementBuilder shade(boolean shade) {
+            this.shade = shade;
+            return this;
+        }
+
+        public ElementBuilder color(int color) {
+            this.color = color;
+            return this;
+        }
+
+        public ElementBuilder calculateNormals(boolean calculateNormals) {
+            this.calculateNormals = calculateNormals;
+            return this;
+        }
+
+        public ElementBuilder textureAll(String texture) {
+            for (net.minecraft.class_2350 direction : net.minecraft.class_2350.values()) {
+                face(direction).texture(texture);
+            }
+            return this;
+        }
+
+        public ElementBuilder texture(String texture) {
+            return textureAll(texture);
+        }
+
+        public ElementBuilder cube(String texture) {
+            return textureAll(texture);
+        }
+
+        public ElementBuilder faces(java.util.function.BiConsumer<net.minecraft.class_2350, FaceBuilder> action) {
+            for (Map.Entry<net.minecraft.class_2350, FaceBuilder> entry : faces.entrySet()) {
+                action.accept(entry.getKey(), entry.getValue());
+            }
+            return this;
+        }
+
+        public ElementBuilder allFaces(java.util.function.BiConsumer<net.minecraft.class_2350, FaceBuilder> action) {
+            for (net.minecraft.class_2350 direction : net.minecraft.class_2350.values()) {
+                action.accept(direction, face(direction));
+            }
+            return this;
+        }
+
+        public ElementBuilder emissivity(int block, int sky) {
+            this.emissivityBlock = block;
+            this.emissivitySky = sky;
+            return this;
+        }
+
+        public FaceBuilder face(net.minecraft.class_2350 direction) {
+            if (direction == null) {
+                throw new IllegalArgumentException("面方向不得为空：没有方向就没有要构建的面");
+            }
+            return faces.computeIfAbsent(direction, key -> new FaceBuilder());
+        }
+
+        public RotationBuilder rotation() {
+            return new RotationBuilder();
+        }
+
+        public ModelBuilder<T> end() {
+            return ModelBuilder.this;
+        }
+
+        /** 上游 Forge 47.4.28 的 {@code ModelBuilder.ElementBuilder.RotationBuilder}：元素级旋转。 */
+        public class RotationBuilder {
+
+            private float angle;
+
+            private String axis = "y";
+
+            private float[] origin = {8f, 8f, 8f};
+
+            private boolean rescale;
+
+            public RotationBuilder angle(float angle) {
+                this.angle = angle;
+                return this;
+            }
+
+            public RotationBuilder axis(net.minecraft.class_2350.class_2352 axis) {
+                if (axis == null) {
+                    throw new IllegalArgumentException("旋转轴不得为空：没有轴就没有旋转可言");
+                }
+                this.axis = String.valueOf(axis);
+                return this;
+            }
+
+            public RotationBuilder origin(float x, float y, float z) {
+                this.origin = new float[] {x, y, z};
+                return this;
+            }
+
+            public RotationBuilder rescale(boolean rescale) {
+                this.rescale = rescale;
+                return this;
+            }
+
+            public ElementBuilder end() {
+                return ElementBuilder.this;
+            }
+        }
+
+        /** 上游 Forge 47.4.28 的 {@code ModelBuilder.ElementBuilder.FaceBuilder}：单面构建器。 */
+        public class FaceBuilder {
+
+            private String texture = "";
+
+            private int tintindex = -1;
+
+            private net.minecraft.class_2350 cullface;
+
+            private int rotation;
+
+            private float[] uvs = {0f, 0f, 16f, 16f};
+
+            private int color = 0xFFFFFFFF;
+
+            private boolean ao = true;
+
+            private boolean calculateNormals;
+
+            private int emissivityBlock;
+
+            private int emissivitySky;
+
+            public FaceBuilder texture(String texture) {
+                this.texture = texture == null ? "" : texture;
+                return this;
+            }
+
+            public FaceBuilder tintindex(int tintindex) {
+                this.tintindex = tintindex;
+                return this;
+            }
+
+            public FaceBuilder cullface(net.minecraft.class_2350 cullface) {
+                this.cullface = cullface;
+                return this;
+            }
+
+            public FaceBuilder rotation(FaceRotation rotation) {
+                this.rotation = rotation == null ? 0 : switch (rotation) {
+                    case ZERO -> 0;
+                    case CLOCKWISE_90 -> 90;
+                    case COUNTERCLOCKWISE_90 -> 270;
+                    case UPSIDE_DOWN -> 180;
+                };
+                return this;
+            }
+
+            public FaceBuilder uvs(float u1, float v1, float u2, float v2) {
+                this.uvs = new float[] {u1, v1, u2, v2};
+                return this;
+            }
+
+            public FaceBuilder color(int color) {
+                this.color = color;
+                return this;
+            }
+
+            public FaceBuilder ao(boolean ao) {
+                this.ao = ao;
+                return this;
+            }
+
+            public FaceBuilder calculateNormals(boolean calculateNormals) {
+                this.calculateNormals = calculateNormals;
+                return this;
+            }
+
+            public FaceBuilder emissivity(int block, int sky) {
+                this.emissivityBlock = block;
+                this.emissivitySky = sky;
+                return this;
+            }
+
+            public ElementBuilder end() {
+                return ElementBuilder.this;
+            }
+        }
     }
 }

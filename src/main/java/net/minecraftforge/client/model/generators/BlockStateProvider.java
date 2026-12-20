@@ -96,4 +96,65 @@ public abstract class BlockStateProvider implements class_2405 {
     public String method_10321() {
         return modid + " block states";
     }
+
+    /**
+     * 上游 Forge 47.4.28 的 {@code BlockStateProvider.ConfiguredModelList}：一组 ConfiguredModel 的容器，
+     * 负责把它们拼成 blockstate JSON 里的 variants 数组。
+     *
+     * <p>语料里本类是**类型引用**；四个成员按基线 MEMBER 行声明。实现是**真容器**：
+     * 两个构造器与 append 都往同一张列表里加，{@link #toJSON()} 按 gson 生成
+     * {"model": <位置>, "x"/"y" 旋转} 的数组——这是数据生成器唯一需要它做的事。
+     */
+    public static class ConfiguredModelList {
+
+        private final java.util.List<ConfiguredModel> models = new java.util.ArrayList<>();
+
+        public ConfiguredModelList(ConfiguredModel model) {
+            if (model == null) {
+                throw new IllegalArgumentException("模型不得为空：空模型会让 variants 里多一个空条目");
+            }
+            models.add(model);
+        }
+
+        public ConfiguredModelList(ConfiguredModel... models) {
+            if (models == null) {
+                throw new IllegalArgumentException("模型数组不得为空：调用方要构建变体就得给出模型");
+            }
+            for (ConfiguredModel model : models) {
+                if (model == null) {
+                    throw new IllegalArgumentException("模型元素不得为空：空条目无法生成合法 JSON");
+                }
+                this.models.add(model);
+            }
+        }
+
+        public ConfiguredModelList append(ConfiguredModel... models) {
+            for (ConfiguredModel model : models) {
+                if (model == null) {
+                    throw new IllegalArgumentException("追加的模型不得为空");
+                }
+                this.models.add(model);
+            }
+            return this;
+        }
+
+        public com.google.gson.JsonElement toJSON() {
+            com.google.gson.JsonArray array = new com.google.gson.JsonArray();
+            for (ConfiguredModel configured : models) {
+                com.google.gson.JsonObject entry = new com.google.gson.JsonObject();
+                entry.addProperty("model", configured.model.getLocation().toString());
+                if (configured.rotationX != 0) {
+                    entry.addProperty("x", configured.rotationX);
+                }
+                if (configured.rotationY != 0) {
+                    entry.addProperty("y", configured.rotationY);
+                }
+                if (configured.uvLock) {
+                    entry.addProperty("uvlock", true);
+                }
+                array.add(entry);
+            }
+            return array;
+        }
+    }
 }
