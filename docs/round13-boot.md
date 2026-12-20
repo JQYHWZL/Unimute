@@ -115,6 +115,11 @@ PROBE_OK mainClass=cpw.mods.bootstraplauncher.BootstrapLauncher module=cpw.mods.
 
 ## 3. 入口替换：能换，且已实测跑起来
 
+**先把「跑起来」的边界写清**：这一节跑起来的是 JVM 与我们自己的入口类（`dev.unimute.boot.UnimuteEntry`），
+入口随后**委派**给 Forge 的 `BootstrapLauncher`，游戏由 Forge 的 ModLauncher 继续启动（日志原文
+`UNIMUTE_ENTRY delegating to cpw.mods.bootstraplauncher.BootstrapLauncher …`）。所以它证明的是「入口能换、参数能透传」，
+**不是**「我们的宿主把 1.20.1 跑起来」——那一件事只由沙箱 `mods=none` 那一发（报表 `artifacts:[]`）担保，与本节无关。
+
 ### 3.1 换入口的命令行
 
 ```bash
