@@ -1,22 +1,45 @@
 package net.minecraftforge.common.extensions;
 
+import net.minecraft.class_3610;
+import net.minecraftforge.fluids.FluidType;
+import net.minecraftforge.fluids.FluidTypeRegistry;
+
 /**
- * 上游 Forge 47.4.28 的 {@code IForgeBoat}。
+ * 上游 Forge 47.4.28 的 {@code IForgeBoat}：接口注入到 {@code class_1690}（Boat）上。
  *
- * <h2>为什么这个类型必须存在（本轮补它的唯一理由）</h2>
+ * <h2>成员级对齐（本轮）</h2>
  *
- * <p>它被我们的**接口注入表**点名（{@code dev/unimute/host/forge-interface-injection.tsv}，
- * 79 行里的一行）。类型缺席时，模组字节在 link 期直接 {@code NoClassDefFoundError}——
- * **这是另一位在 CI 上撞到的那一类**，所以先补类型。
+ * <p>上游三个 default：{@code canBoatInFluid(FluidState)}、{@code canBoatInFluid(FluidType)}、
+ * {@code shouldUpdateFluidWhileRiding(FluidState, Entity)}。
  *
- * <h2>成员级面：本轮不声明</h2>
+ * <p><b>实现了</b>：{@link #canBoatInFluid(class_3610)} —— 真按 {@link FluidTypeRegistry} 查类型再转发；
+ * 没登记类型的流体答 {@code false}（这条流体没有登记过的划船许可）。
  *
- * <p>上游成员：`canBoatInFluid(FluidState)`、`canBoatInFluid(FluidType)`、`shouldUpdateFluidWhileRiding(FluidState, Entity)`。
- * 这些 default 的**方法体**都依赖原版内部（父类实例、方块状态、流体类型…），本仓没有成员级基线可依，
- * 按「不许编」的口径**一条都不声明**：调用即 {@code NoSuchMethodError}，比返回一个算错的默认值安全。
- *
- * <p>成员级对齐是下一轮的事：需要先在 {@code libs/shim-upstream-surface-*.tsv.gz} 里为这些类生成 MEMBER 行
- * （它们目前不在语料缺口的 86 条里，所以没有现成的行），再逐条按上游正文实现。
+ * <p><b>未实现</b>：另两个要 {@code FluidType} 上的 {@code supportsBoating}/{@code shouldUpdateWhileBoating}，
+ * 我们的 {@code FluidType} 是窄面、没有它们——抛带码异常，而不是答「不能划船」。
  */
 public interface IForgeBoat {
+
+    default boolean canBoatInFluid(class_3610 state) {
+        if (state == null) {
+            throw new IllegalArgumentException("流体状态不得为空：空状态没有可查的流体");
+        }
+        return FluidTypeRegistry.get(state.method_15772()).map(this::canBoatInFluid).orElse(false);
+    }
+
+    /**
+     * @throws UnsupportedOperationException 恒抛：{@code FluidType} 窄面没有 {@code supportsBoating}
+     */
+    default boolean canBoatInFluid(FluidType type) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " IForgeBoat#canBoatInFluid(FluidType)：本仓 FluidType 是窄面，没有 supportsBoating");
+    }
+
+    /**
+     * @throws UnsupportedOperationException 恒抛：{@code FluidType} 窄面没有 {@code shouldUpdateWhileBoating}
+     */
+    default boolean shouldUpdateFluidWhileRiding(class_3610 state, net.minecraft.class_1297 rider) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " IForgeBoat#shouldUpdateFluidWhileRiding：本仓 FluidType 是窄面，没有 shouldUpdateWhileBoating");
+    }
 }
