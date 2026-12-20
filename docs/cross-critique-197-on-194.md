@@ -25,7 +25,7 @@
 
 ### 2.1 反对 194 第 26 行的「不合成总通过率」被当成已决口径
 
-证据：194 `:26` 写「**不合成总通过率**」，而项目口径（CREW「缺口是债，不是通过」）要求**「真实通过率」这一格必须给**，分母是全部制品、分子是 `PASS(clean)` + 四类非我方问题。两者不冲突——但 194 的写法会让读者以为「不需要分母」，于是缺口②里要加的 `manifest_count` 就失去了用途。
+证据：194 `:26` 写「**不合成总通过率**」，而项目口径（CREW「缺口是还没实现的部分，不是通过」）要求**「真实通过率」这一格必须给**，分母是全部模组文件、分子是 `PASS(clean)` + 四类非我方问题。两者不冲突——但 194 的写法会让读者以为「不需要分母」，于是缺口②里要加的 `manifest_count` 就失去了用途。
 
 **我的意见**：不是要合成一个总分，而是**每一组都要有一条可复算的分数**（组内分母 = 该组抽到的件数），并且明写「这不与其它组合并」。这也是我给四桶的理由。
 
@@ -44,7 +44,7 @@
 **结论：不能并存，必须先固定一套。** 我的提案是**两列而不是两套**：一列 `stage ∈ {RAN_HANDOVER, REFUSED, CRASHED, UNVERIFIED}`（用 194 的），一列 `verdict ∈ {PASS, REFUSED_OURS, NON_OURS, DID_NOT_RUN}`（用我的），并且写死映射：
 
 - `stage=RAN_HANDOVER ∧ gaps=0 ⇒ verdict=PASS`
-- `stage=RAN_HANDOVER ∧ gaps>0 ⇒ verdict=REFUSED_OURS`（**不是 PASS**：「部分生效」是债）
+- `stage=RAN_HANDOVER ∧ gaps>0 ⇒ verdict=REFUSED_OURS`（**不是 PASS**：「部分生效」是还没实现的部分）
 - `stage=REFUSED ∧ attribution∈四类 ⇒ verdict=NON_OURS`；其余 ⇒ `REFUSED_OURS`
 - `stage=CRASHED ⇒ verdict=REFUSED_OURS`（崩溃是我们没接住），**除非**首帧栈指到模组自身字节且我们能给出可重算见证
 - `stage=UNVERIFIED ⇒ verdict=DID_NOT_RUN`（无判决行 / `Exception in thread "main"`）
@@ -71,7 +71,7 @@
 | --- | --- | --- |
 | 输入身份 + 分母（manifest 路径、件数、各件 sha） | `provenance.json` | 报表表头、复核 |
 | 逐件判决（stage / 首帧码 / gaps） | judge summary（`summarize` 产出） | 报表行、派活 |
-| 补丁面认领条数（`ledger-rows` / `rows.total` / `aligned`） | 我的对账 step 日志 + `claim.count` | 两侧对账 |
+| 补丁阶段认领条数（`ledger-rows` / `rows.total` / `aligned`） | 我的核对 step 日志 + `claim.count` | 两侧核对 |
 
 **只要这三处不互相抄，就不存在「两份数据源」风险。** 反过来说：报表**不要**自己再数一遍件数——分母从 `provenance.json` 读，这是 194 缺口②补上之后我能答的那个问题（能读，且应当读）。
 

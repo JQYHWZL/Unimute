@@ -19,7 +19,7 @@ schema，读取端按 `umirVersion` 分派：已知集合 `{1.0.0, 2.0.0}`，集
 ### 0.1 符号身份是 26 官方名，版本无关
 
 IR 里的类名/成员名是**规范身份**，取 26 版本的官方（Mojang 发布）API 名；1.20.1 的名字只由 `MappingProfile`
-在解析层给出，**IR 里一个字节都不出现**。解析不到不是「类不存在」，是**映射债**，带码归加载器自身。
+在解析层给出，**IR 里一个字节都不出现**。解析不到不是「类不存在」，是**映射未实现项**，带码归加载器自身。
 「无混淆版本」必须能表达成一份普通 profile（identity 映射），不许写成特例分支。
 
 ### 0.2 加载器身份查询分两类，不许混
@@ -43,23 +43,23 @@ Unimute 自己的身份枚举里加 `UNIMUTE`，与三家并列但语义是「�
 | `/umirVersion` | const "2.0.0" | 必填 | 中间表示版本；v2 固定为 2.0.0。读取端按已知集合 `{1.0.0, 2.0.0}` 分派，集合外带码拒绝 |
 | `/sourceLoader` | enum(FABRIC, FORGE, NEOFORGE, UNIMUTE) | 必填 | 来源格式：这份 UMIR 由哪种格式的描述符写下。`UNIMUTE` 是原生输入（Unimute 自己的格式），不是第四家上游；它是格式所有者名，与前三个值同构。转换后不参与运行，只用于溯源、审计与报表口径 |
 | `/side` | enum(CLIENT, SERVER, BOTH) | 可选 | 模组声明的侧别；字段缺失等价于 BOTH（Fabric 的 `environment="*"`、NeoForge `@Mod` 不带 `dist`） |
-| `/artifact` | artifact | 必填 | 来源制品标识 |
+| `/artifact` | artifact | 必填 | 来源文件标识 |
 | `/mod` | identity | 必填 | 模组身份 |
 | `/entrypoints` | array\<entrypoint\> | 必填 | 入口点；按 slot 序号、类名、方法名排序后写入 |
 | `/mixins` | array\<mixinConfig\> | 必填 | Mixin 配置；按 configId 排序后写入 |
 | `/dependencies` | array\<dependency\> | 必填 | 依赖声明；按 modId、kind 排序后写入 |
 | `/unmappedDeclarations` | array\<unmapped\> | 必填 | 已识别但无法转换的声明。**两道门**：schema 里 `maxItems: 0`（非空在结构层就过不去）、运行期 `CLS-006` 再判一次（非空即拒绝加载）。归因按来源分：转换来源非空 ⇒ `LOADER_DEFECT`（「转换不完整」归加载器自身）；原生来源非空 ⇒ 同样 `LOADER_DEFECT`，因为这里没有转换这一步，出现非空只能是 Unimute 自己的描述符写坏了，**不是** `MOD_DEFECT` |
-| `/carriedDeclarations` | array\<unmapped\> | 可选 | 加载器知道没承载、但在宽松模式下仍带着加载的那批声明。与 `/unmappedDeclarations` 判据方向相反：那个是「带着它就不许加载」，这个是「带着它加载了，判决词必须是 `REFUSED`（加载器自身的债）并在启动摘要逐条列出放弃了什么」。缺省空数组 |
+| `/carriedDeclarations` | array\<unmapped\> | 可选 | 加载器知道没承载、但在宽松模式下仍带着加载的那批声明。与 `/unmappedDeclarations` 判据方向相反：那个是「带着它就不许加载」，这个是「带着它加载了，判决词必须是 `REFUSED`（加载器自己没做到的部分）并在启动摘要逐条列出放弃了什么」。缺省空数组 |
 
 ## 2. 定义字段
 
-### artifact —— 制品标识
+### artifact —— 文件标识
 
 | 字段路径 | 类型 | 必填/可选 | 说明 |
 | --- | --- | --- | --- |
-| `/artifact/fileName` | string | 必填 | 制品文件名，不含目录（杜绝绝对路径） |
-| `/artifact/sha256` | string | 必填 | 制品内容 SHA-256，64 位小写十六进制 |
-| `/artifact/sizeBytes` | integer | 必填 | 制品字节数，正整数 |
+| `/artifact/fileName` | string | 必填 | 模组文件名，不含目录（杜绝绝对路径） |
+| `/artifact/sha256` | string | 必填 | 文件内容 SHA-256，64 位小写十六进制 |
+| `/artifact/sizeBytes` | integer | 必填 | 文件字节数，正整数 |
 | `/artifact/breaks` | array\<object\>?（可空） | 可选 | 「不兼容」声明，元素为 `{modId, versionRange, source}`。缺省或 null 与空表同义（＝没有这类声明）；**不参与拒绝判决**，只由冲突仲裁消费——它不是加载器的判据，是模组自己说的「别和谁一起装」 |
 
 ### identity —— 模组身份
@@ -70,19 +70,19 @@ Unimute 自己的身份枚举里加 `UNIMUTE`，与三家并列但语义是「�
 | `/identity/version` | string | 必填 | 模组版本字符串，原样保留，不做语义解释 |
 | `/identity/authors` | array\<string\> | 可选 | 作者串，**只承载展示信息**：Fabric 的两种形态（`["a","b"]` 与 `"a, b"`）都收成数组、整体作为一个元素，不按逗号猜着拆；Forge / NeoForge 的 `authors` 是纯文本字段， 同样原样保留。缺失即空数组，不填默认值，不参与任何兼容判定 |
 | `/identity/name` | string?（可空） | 可选 | 展示名，无行为语义 |
-| `/identity/provides` | array\<object\> | 可选 | 别名供货声明（fabric.mod.json 的 `provides`），**生效字段**：每项带 `modId`（本制品提供的模组标识，另有可选 `origin`）。依赖解析按它判 REQUIRED 是否被满足，不是台账；同一标识被两个不同制品以真名声明时由装配层判冲突并拒绝。没有 provides 的制品写空数组 |
+| `/identity/provides` | array\<object\> | 可选 | 别名供货声明（fabric.mod.json 的 `provides`），**生效字段**：每项带 `modId`（本模组文件提供的模组标识，另有可选 `origin`）。依赖解析按它判 REQUIRED 是否被满足，不是清单；同一标识被两个不同模组文件以真名声明时由装配层判冲突并拒绝。没有 provides 的模组文件写空数组 |
 | `/identity/accessWideners` | array\<object\> | 可选 | 访问扩宽声明（AW），**生效字段**：每条 `declarations` 带 `modifier`（ACCESSIBLE/EXTENDABLE/MUTABLE）、`kind`（CLASS/METHOD/FIELD）与 `target`，宿主类加载器据此放宽访问 |
 | `/identity/ignoredKeys` | array\<string\> | 可选 | 模组级元数据里已识别但无语义的键（展示字段、ApiStatus 标注这类），按字典序留痕；与 `/mixinConfig/ignoredKeys` 分工不同 |
 
 ### origin —— 溯源
 
-`origin.path` 是制品内文件路径，`origin.pointer` 只放定位、不含文件路径：JSON 声明用 JSON 指针（以 `/` 开头），
+`origin.path` 是文件内文件路径，`origin.pointer` 只放定位、不含文件路径：JSON 声明用 JSON 指针（以 `/` 开头），
 字节码位置用 `类#成员@注解`。因为 `unmapped` 结构里没有 `path` 字段，它的 `pointer` 采用 `文件#指针` 形式。
 
 | 字段路径 | 类型 | 必填/可选 | 说明 |
 | --- | --- | --- | --- |
 | `/origin/loader` | enum(FABRIC, FORGE, NEOFORGE, UNIMUTE) | 必填 | 来源格式类型；原生件的每条声明出自 Unimute 自己的描述符，写 `UNIMUTE` 与 `origin.path`/`pointer` 一起读才是完整溯源 |
-| `/origin/path` | string | 必填 | 制品内文件路径，例如 `fabric.mod.json` |
+| `/origin/path` | string | 必填 | 文件内文件路径，例如 `fabric.mod.json` |
 | `/origin/pointer` | string | 必填 | 定位指针：JSON 指针，或字节码位置（`类#成员@注解`） |
 
 ### entrypoint —— 归一化入口点
@@ -97,7 +97,7 @@ Unimute 自己的身份枚举里加 `UNIMUTE`，与三家并列但语义是「�
 | `/entrypoint/methodName` | string | 必填 | 入口点方法名，由插槽契约决定 |
 | `/entrypoint/descriptor` | string | 必填 | JVM 方法描述符，例如 `()V` |
 | `/entrypoint/sourceInterface` | string?（可空） | 可选 | 来源加载器要求实现的接口，仅用于溯源 |
-| `/entrypoint/classEntry` | string | 必填 | 入口点类在制品内的条目路径 |
+| `/entrypoint/classEntry` | string | 必填 | 入口点类在文件内的条目路径 |
 | `/entrypoint/methodReference` | object | 可选 | `Class::method` 写法的入口点：`kind`（STATIC/INSTANCE）+ `descriptor`。缺失表示按 `sourceInterface` 契约解析 |
 | `/entrypoint/methodReference/kind` | enum(STATIC, INSTANCE) | 必填 | 调用形态：静态方法直接调用，实例方法先取单例再调用 |
 | `/entrypoint/methodReference/descriptor` | string | 必填 | 方法描述符，例如 `(Lnet/minecraft/client/MinecraftClient;)V` |
@@ -141,7 +141,7 @@ Unimute 自己的身份枚举里加 `UNIMUTE`，与三家并列但语义是「�
 | 字段路径 | 类型 | 必填/可选 | 说明 |
 | --- | --- | --- | --- |
 | `/mixinClass/className` | string | 必填 | Mixin 类全限定名 |
-| `/mixinClass/classEntry` | string | 必填 | Mixin 类在制品内的条目路径 |
+| `/mixinClass/classEntry` | string | 必填 | Mixin 类在文件内的条目路径 |
 | `/mixinClass/side` | enum(CLIENT, SERVER, BOTH) | 必填 | 该类生效的侧别：`client` 清单 → CLIENT、`server` 清单 → SERVER、`mixins` 清单 → BOTH，再与 `fabric.mod.json#/mixins` 对象形式的 `environment` 求交；没有单侧声明时为 BOTH。只约束这一类，不改变模组级 `/side` |
 | `/mixinClass/injectionTargets` | array\<injectionTarget\> | 必填 | 按 targetClass、member、strategy 排序 |
 | `/mixinClass/optional` | boolean | 可选 | `@Pseudo` 声明的可选目标：目标类缺失时允许跳过 |
@@ -154,8 +154,8 @@ Unimute 自己的身份枚举里加 `UNIMUTE`，与三家并列但语义是「�
 
 | 字段路径 | 类型 | 必填/可选 | 说明 |
 | --- | --- | --- | --- |
-| `/mixinConfig/configId` | string | 必填 | 配置标识；v1 内等于制品内路径 |
-| `/mixinConfig/configEntry` | string | 必填 | 配置文件在制品内的条目路径 |
+| `/mixinConfig/configId` | string | 必填 | 配置标识；v1 内等于文件内路径 |
+| `/mixinConfig/configEntry` | string | 必填 | 配置文件在文件内的条目路径 |
 | `/mixinConfig/packageName` | string | 必填 | Mixin 包名 |
 | `/mixinConfig/required` | boolean | 必填 | 配置自身的 required 声明（缺省 true；优先级：config.required > injectors.defaultRequire > true）。false 表示目标缺失时允许跳过 |
 | `/mixinConfig/requiredCount` | integer | 可选 | 每条注入至少匹配多少处（`injectors.defaultRequire` 的计数形态，缺省取上游 `MixinConfig#defaultRequireValue` 的字面初值 0）。布尔只说「缺了要不要跳过」，计数说「匹配数够不够」；0 = 不做计数要求（任何匹配数含零都合格，永不因匹配数失败）；1 = 至少一处；>1 = 至少 N 处，强制点上线前以 `MIXIN_REQUIRE_COUNT_UNSUPPORTED` 拒绝；负数在解析注解时折成实际值、不许进中间表示。与 `required` 的分工：那个管「目标类不在就跳过配置」（缺席），这个管「目标类在但一处都没匹配算不算失败」（零匹配） |
@@ -199,7 +199,7 @@ Unimute 自己的身份枚举里加 `UNIMUTE`，与三家并列但语义是「�
 - `mixins` 数组的两种写法都支持：字符串路径，以及 Fabric Loader 0.15+ 的对象形式
   `{"config": "<路径>", "environment": "*" | "client" | "server"}`。对象形式里的 `environment`
   只收窄该配置下各类的 `/mixinClass/side`，不改模组级 `/side`；同一路径多次声明时按并集合并。
-  对象里其余键、以及无法判定的 `environment` 取值，都按未映射拒绝——这是加载器的能力缺口，不是模组缺陷。
+  对象里其余键、以及无法判定的 `environment` 取值，都按未映射拒绝——这是加载器的还没实现的功能，不是模组缺陷。
 - `environment` 是侧别声明：`"*"`（或缺省）→ `/side = BOTH`，`"client"` → `CLIENT`，`"server"` → `SERVER`；
   其余取值不是 Fabric 定义的侧别，仍按未映射拒绝。NeoForge 一侧的等价证据是 `@Mod` 注解的 `dist`
   （`CLIENT` / `DEDICATED_SERVER` → 单侧，`BOTH` 或不声明 → `BOTH`），`mods.toml` 没有侧别字段。
@@ -224,11 +224,11 @@ Unimute 自己的身份枚举里加 `UNIMUTE`，与三家并列但语义是「�
 
 | 情形 | 归因 | 失败码 |
 | --- | --- | --- |
-| 制品缺少 `fabric.mod.json` 或不是合法 JSON | MOD_DEFECT | `NOT_A_FABRIC_MOD_ARTIFACT` / `MOD_METADATA_UNREADABLE` |
+| 模组文件缺少 `fabric.mod.json` 或不是合法 JSON | MOD_DEFECT | `NOT_A_FABRIC_MOD_ARTIFACT` / `MOD_METADATA_UNREADABLE` |
 | `schemaVersion`/`id`/`version` 缺失或类型错误 | MOD_DEFECT | `MOD_METADATA_MISSING_FIELD` |
-| 入口点类、Mixin 类、Mixin 配置在制品内不存在 | MOD_DEFECT | `ENTRYPOINT_CLASS_ABSENT` / `MIXIN_CLASS_ABSENT` / `MIXIN_CONFIG_ABSENT` |
+| 入口点类、Mixin 类、Mixin 配置在文件内不存在 | MOD_DEFECT | `ENTRYPOINT_CLASS_ABSENT` / `MIXIN_CLASS_ABSENT` / `MIXIN_CONFIG_ABSENT` |
 | 存在任何 `unmappedDeclarations` | LOADER_DEFECT | `UNMAPPED_DECLARATIONS` |
-| 注入目标无法在宿主插槽注册表中解析 | LOADER_DEFECT | 细粒度码（预检阶段，全部属 CLS-005 能力缺口）：`MIXIN_TARGET_MEMBER_MALFORMED` / `MIXIN_TARGET_SCOPE_UNSUPPORTED` / `MIXIN_TARGET_CLASS_UNRESOLVED` / `MIXIN_TARGET_SIGNATURE_MISMATCH` / `MIXIN_TARGET_MEMBER_UNRESOLVED` / `MIXIN_TARGET_INHERITED_UNSUPPORTED` |
+| 注入目标无法在宿主插槽注册表中解析 | LOADER_DEFECT | 细粒度码（预检阶段，全部属 CLS-005 还没实现的功能）：`MIXIN_TARGET_MEMBER_MALFORMED` / `MIXIN_TARGET_SCOPE_UNSUPPORTED` / `MIXIN_TARGET_CLASS_UNRESOLVED` / `MIXIN_TARGET_SIGNATURE_MISMATCH` / `MIXIN_TARGET_MEMBER_UNRESOLVED` / `MIXIN_TARGET_INHERITED_UNSUPPORTED` |
 
 ## 6. 契约测试映射
 

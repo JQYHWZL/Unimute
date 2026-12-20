@@ -874,6 +874,50 @@ def string_literal_index(units: list[Unit]):
     return out
 
 
+def type_name_string_sites(strings, owner_fqn: str, exclude_rel: str):
+    """声明类型自己的名字以**字符串字面量**出现在 src/main 其它文件里的位置。
+
+    这是「按名装载」的唯一机械证据：`InjectionWiring` 把 `dev.unimute.host.builtin.ExplosionStartHook`
+    写成一个字符串，`ProgrammaticDonors` 把 `dev/unimute/host/patch/CapabilityMemberState` 写成内部名。
+    这两处都不产生类型引用，所以按引用数判它们「无人消费」是假缺陷。
+
+    只认全限定名与内部名，**不认简单名**——简单名（`Copy`、`Hook`）出现在日志文案里是常态，
+    拿它当装载证据会把整类都洗白。
+    """
+    internal = owner_fqn.replace(".", "/")
+    sites = []
+    for key in (owner_fqn, internal):
+        for site in strings.get(key, []):
+            if site[0] != exclude_rel and not site[0].startswith("src/test/"):
+                if site not in sites:
+                    sites.append(site)
+    return sites
+
+
+def member_name_string_sites(strings, name: str, exclude_rel: str):
+    """成员名以字符串字面量出现在 src/main 其它文件里的位置（短名不认，见调用处说明）。"""
+    return [site for site in strings.get(name, [])
+            if site[0] != exclude_rel and not site[0].startswith("src/test/")]
+
+
+def enum_by_name_types(main_units):
+    """主代码里用 `Type.valueOf(` / `Type.values()` 按名解析的枚举简单名 → [(文件, 行)]。
+
+    这一类常量的消费方式是「从记录/配置里按名字解析」，源码里永远不会出现常量名本身：
+    `UpstreamLedger#parse` 读 json 的 `"outcome"` 再 `UpstreamOracle.Outcome.valueOf(...)`，
+    `Outcome.FAILS` 因此一个强引用都没有，却被真的用着。
+    """
+    out = collections.defaultdict(list)
+    for u in main_units:
+        toks = u.toks
+        for i in range(len(toks) - 3):
+            if (toks[i].kind in ("id", "kw") and toks[i + 1].text == "."
+                    and toks[i + 2].kind == "id" and toks[i + 2].text in ("valueOf", "values")
+                    and toks[i + 3].text == "("):
+                out[toks[i].text].append((u.rel, toks[i].line))
+    return out
+
+
 def shape1(units: list[Unit], indexes: dict):
     annotate_types(units)
     by_simple, _by_fqn = build_hierarchy(units)
@@ -887,6 +931,7 @@ def shape1(units: list[Unit], indexes: dict):
     main_rels = [u.rel for u in main_units]
     test_rels = [u.rel for u in test_units]
     strings = string_literal_index(units)
+    enum_by_name = enum_by_name_types(main_units)
     owner_sets = collections.defaultdict(set)
     for u in units:
         for mem in u.members:
@@ -983,6 +1028,25 @@ def shape1(units: list[Unit], indexes: dict):
             if s_out > 0 and not write_only:
                 continue
 
+            # 「产品里有消费点、但消费方式看不见」的两种机械证据。它们在 test-only 之前判：
+            # 一条被反射/按名装载消费的成员，测试里调过它并不能说明产品没接——两件事互不相干。
+            by_name_sites = [site for site in enum_by_name.get(m.owner.split(".")[-1], [])
+                             if site[0] != unit.rel]
+            type_name_sites = [] if m.kind == "enum_const" else type_name_string_sites(
+                strings, m.owner, unit.rel)
+            # 成员名短于 6 个字符时不认字符串证据：`read`/`of`/`run` 出现在任何文案里都正常。
+            name_sites = (member_name_string_sites(strings, m.name, unit.rel)
+                          if len(m.name) >= 6 else [])
+            string_site = None
+            if type_name_sites:
+                if m.name == m.owner.split(".")[-1]:
+                    # 构造器：类名出现在按名装载表里，实例化就发生在那条路上
+                    # （`ExplosionStartHook` 的 javadoc：「注入处理器由引擎实例化，因此必须是公开无参构造」）。
+                    string_site = type_name_sites[0]
+                else:
+                    carrier = {site[0] for site in type_name_sites}
+                    string_site = next((site for site in name_sites if site[0] in carrier), None)
+
             if write_only:
                 category, severity, confidence = "write-only-field", "HIGH", "MED"
                 why = ("字段有赋值、从未被读取：数据被承载但没有任何判断或输出消费它，"
@@ -993,12 +1057,30 @@ def shape1(units: list[Unit], indexes: dict):
                 why = ("public/protected 成员只被声明文件自己引用，声明文件之外 0 引用："
                        "可见性过宽，或外部接线缺失。")
                 uncertainty = ""
-            elif test_use > 0:
-                category, severity, confidence = "test-only", "HIGH", ("MED" if s_test > 0 else "LOW")
+            elif m.kind == "enum_const" and by_name_sites:
+                category, severity, confidence = "enum-by-name", "LOW", "HIGH"
+                why = (f"常量由 `Enum.valueOf` 按名字解析（`{by_name_sites[0][0]}:{by_name_sites[0][1]}`）："
+                       "源码里不会出现常量名本身，按名引用数不是它的消费方式。")
+                uncertainty = ("按名解析只证明这个枚举被按名查过，不证明每个常量都有对应记录；"
+                               "要确认这条常量会被解析出来，得看喂进去的记录里有没有它的名字。")
+            elif string_site is not None:
+                category, severity, confidence = "string-consumed", "LOW", "MED"
+                why = (f"声明类型/成员的名字以字符串字面量出现在 `{string_site[0]}:{string_site[1]}`："
+                       "消费方按名字装载或生成字节码，调用点在图里不存在。这类成员按引用数判死是假缺陷。")
+                uncertainty = ("字符串也可能只是日志文案或映射键；本工具只证「名字出现在按名装载的那一侧」，"
+                               "是不是每次都真的走到它，要人工看一眼那条装载路径。")
+            elif test_use > 0 and s_test > 0:
+                category, severity, confidence = "test-only", "HIGH", "MED"
                 why = ("产品路径 0 引用、只有 src/test 引用：测试绿是因为测试自己调它，"
                        "产品链路从未接线。")
-                uncertainty = ("测试可能通过宿主/反射间接驱动它，需人工确认调用链。"
-                               if s_test > 0 else "测试里只有裸名出现，可能是同名局部变量。")
+                uncertainty = "测试可能通过宿主/反射间接驱动它，需人工确认调用链。"
+            elif test_use > 0:
+                # 测试里只有裸名出现（不是 `x.name` / `name()`），可能只是同名局部变量：
+                # 与主代码侧的弱引用同一判据，降 LOW 并写明，不当成「测试在用」。
+                category, severity, confidence = "weak-ref-only", "LOW", "LOW"
+                why = (f"产品路径 0 引用；src/test 里只有 {test_use} 处**裸名**出现（不是 `x.{m.name}`），"
+                       "可能只是同名局部变量——测试并没有真的调它。")
+                uncertainty = "打开那几处测试确认是不是该成员；不是的话这条就是无人消费。"
             elif w_out > 0:
                 category, severity, confidence = "weak-ref-only", "LOW", "LOW"
                 why = (f"声明文件之外只有 {w_out} 处弱形态出现（裸标识符，不是 x.name / name() / "
@@ -1494,6 +1576,11 @@ TEXT_SOURCE_MARKERS = (
 TRACE_MARKERS = (
     "System.out", "System.err", "println", "print(", "printf(",
     "LOG.", "LOG(", "log.", "logger", "LOGGER", "warn(", "info(", "debug(", "trace(",
+    # 项目口径的「留一行」不止 println：带码的 `notes.add("code=… …")` 会由调用方打进启动行，
+    # 与 println 同一性质。少了这两条，`return Optional.empty()` 前明明写了
+    # `notes.add("code=PROJECTION_SET_AMBIGUOUS …")` 的地方会被报成静默跳过
+    # （2026-12-20 实测：ModProjectionTables#companion:143 就是这样一条假 HIGH）。
+    "notes.add(", "notes.addAll(",
 )
 
 # 「跳过的东西会变成产品输入」——这一条才是 silent-skip 值得 HIGH 的理由：被丢掉的条目
@@ -1723,6 +1810,13 @@ def shape4(units: list[Unit]):
             names = {name for (name, _p, _l) in body_calls}
             assertions = {n for n in names if "assert" in n.lower()}
             expects = {"expectThrows", "fail", "verify", "verifyNoInteractions", "verifyNoMoreInteractions"}
+            # 断言藏在辅助方法里也是断言：`requireValid(...)` / `verifyCoverage(...)` 自己抛异常，
+            # 用例的判据就在那一行上。两个真实形态（2026-12-20）：
+            # `WrittenCallFamilyAtDefineTest#theSameSelfCallWithInterfaceMethodrefPasses` 调
+            # `WrittenBytecodeVerification.requireValid`；`HostIndexMemberCoverageTest#anExtraMember…`
+            # 调 `HostIndexJarBuilder.verifyCoverage`（同一文件里另一条用例正用 assertThrows 证明它会抛）。
+            # 只认 require/ensure/verify 前缀：`check*` 太宽，它可能只是算一个布尔值。
+            helper_asserts = {n for n in names if n.lower().startswith(("require", "ensure", "verify"))}
             has_expectation_attribute = "expected" in raw and "@Test" in raw
             assumes = names & ASSUME_CALLS
 
@@ -1733,7 +1827,11 @@ def shape4(units: list[Unit]):
                     if inner in ("(true)", "(1==1)", "(false)", "(1>2)"):
                         literal_true = True
 
-            if not assertions and not (names & expects) and not has_expectation_attribute:
+            if helper_asserts:
+                skipped["断言在辅助方法里（require*/ensure*/verify* 自己抛异常）"] += 1
+
+            if (not assertions and not (names & expects) and not helper_asserts
+                    and not has_expectation_attribute):
                 stats["no_assert"] += 1
                 counter += 1
                 findings.append(Finding(
@@ -2226,6 +2324,21 @@ def compare_baseline(findings, baseline) -> dict:
     outside = [x for x in findings if x.severity == "HIGH" and x.shape not in base_shapes]
     added = [cur[k] for k in sorted(set(cur) - set(old))]
     removed = [old[k] for k in sorted(set(old) - set(cur))]
+    # 「消失」与「改判」必须分开：同一个成员换了类别（例如 test-only → enum-by-name，
+    # 或整条降到 LOW）会在键上呈现为「消失」（+ 新增），按字面读会以为坏的东西被修好了。
+    # 判法：同一 (文件, 成员) 上现在还有命中（任何严重度）就是**改判**，一条都没有才是**修复**。
+    now_by_member = collections.defaultdict(list)
+    for x in findings:
+        now_by_member[(x.file, x.member)].append(f"{x.category}/{x.severity}")
+    reclassified, fixed = [], []
+    for entry in removed:
+        now = now_by_member.get((entry.get("file"), entry.get("member")))
+        if now:
+            reclassified.append({"file": entry.get("file"), "member": entry.get("member"),
+                                 "old_category": entry.get("category"),
+                                 "new_category": ",".join(sorted(set(now)))})
+        else:
+            fixed.append(entry)
     return {
         "baseline_sha": baseline.get("meta", {}).get("sha", "?"),
         "scope_notes": baseline_scope_mismatch(baseline),
@@ -2236,7 +2349,8 @@ def compare_baseline(findings, baseline) -> dict:
              "category": x.category, "line": x.line}
             for x in added
         ],
-        "fixed": removed,
+        "reclassified": reclassified,
+        "fixed": fixed,
         "outside_baseline": [
             {"file": x.file, "member": x.member, "category": x.category, "shape": x.shape}
             for x in outside
@@ -2287,6 +2401,15 @@ def render_baseline_section(diff: dict) -> list:
             out.append(f"| `{x['file']}:{x['line']}` | `{x['member']}` | {x['category']} |")
     else:
         out.append("- 没有新增 HIGH：没有回归。")
+    if diff.get("reclassified"):
+        out.append("")
+        out.append(f"- **改判 {len(diff['reclassified'])} 条**（同一成员换了类别，**不是修复**；"
+                   "性质变了要看新类别是哪一档）：")
+        out.append("")
+        out.append("| 位置 | 成员 | 旧类别 | 新类别/严重度 |")
+        out.append("| --- | --- | --- | --- |")
+        for x in diff["reclassified"]:
+            out.append(f"| `{x['file']}` | `{x['member']}` | {x['old_category']} | {x['new_category']} |")
     if diff["fixed"]:
         out.append("")
         out.append(f"- 已消失 {len(diff['fixed'])} 条（修复或改名，需人工确认是哪一种）：")
@@ -2294,6 +2417,307 @@ def render_baseline_section(diff: dict) -> list:
         for x in diff["fixed"]:
             out.append(f"  - `{x['file']}` · `{x['member']}` · {x['category']}")
     out.append("")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 豁免登记（带理由）与分诊账
+# ---------------------------------------------------------------------------
+#
+# 两道口子都不许「整类无条件忽略」：
+#
+# 1. **自动判据**（上面 shape1/shape4/shape8 里的 enum-by-name / string-consumed / 弱引用降级 /
+#    辅助断言 / notes.add 留痕）——每条都由扫描器自己写出为什么，写在命中的 `why_hidden` 里。
+#    它们不是豁免名单，是「原来的判据在某类形态上是错的」，所以判据本身改了，理由随命中一起出来。
+#
+# 2. **人工豁免登记**（`tools/audit/exemptions.json`）——只给自动判据看不见、又能写出消费者的形态。
+#    每条必须：精确键（不含通配）、类别在 categories 里有理由、`consumer`（谁消费）与 `reason`
+#    （为什么仓内没有调用点是对的）都写清、`evidence` 指向能核的位置。缺任何一样就**不生效**
+#    （fail-closed：写坏的一条不能替任何命中开脱），并列进报告的「被拒的豁免」。
+#    键对不上任何 HIGH 时记 `stale`：豁免过期必须看得见，不许悄悄留着洗白下一条同名命中。
+#
+# 3. **分诊账**（`tools/audit/triage.json`）——HIGH 桶里每条的去向：接线 / 豁免 / 待接线 / 删除 /
+#    测试侧 / 未定。报告按它出「HIGH 总数 / 已分诊 / 未定 / 真缺陷」，分母是**全部 HIGH**，
+#    减掉的那几条永远列出来。没有登记的分诊算「未定」，不算已处理。
+
+EXEMPTIONS_RELPATH = "tools/audit/exemptions.json"
+TRIAGE_RELPATH = "tools/audit/triage.json"
+MIN_EXEMPT_REASON = 30
+
+TRIAGE_DISPOSITIONS = {
+    "wired": "已接线：产品里有调用点，判据不需要改",
+    "exemption": "豁免：消费点在反射/生成代码/上游语义里，已登记带理由的豁免类别",
+    "needs-wiring": "待接线：判据或数据齐了、产品没人调，已派活（写清接口与消费时机）",
+    "duplicate-delete": "重复或死代码：同一事实两处实现、或无人调用的便捷口，应删",
+    "test-quality": "测试侧：断言/覆盖缺口，派给测试负责人",
+    "judgment-fix": "判据修正：这条 HIGH 是判据在某类形态上错了，扫描器已改；不是产品缺陷，也不掩盖产品缺陷",
+    "undetermined": "未定：判不出消费方，不许当已处理",
+}
+
+
+def _read_json(path):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def load_exemption_registry(root: str):
+    """读 `tools/audit/exemptions.json`。缺文件 = 没有豁免（不是错误）。"""
+    path = os.path.join(root, EXEMPTIONS_RELPATH)
+    result = {"path": EXEMPTIONS_RELPATH, "present": False, "categories": {},
+              "entries": [], "rejected": []}
+    if not os.path.isfile(path):
+        return result
+    result["present"] = True
+    try:
+        data = _read_json(path)
+    except (OSError, json.JSONDecodeError) as exc:
+        result["rejected"].append({"key": EXEMPTIONS_RELPATH, "why": f"读不出来：{exc}"})
+        return result
+    categories = data.get("categories") or {}
+    if not isinstance(categories, dict):
+        result["rejected"].append({"key": "categories", "why": "categories 必须是 {类别: 理由}"})
+        categories = {}
+    result["categories"] = {str(k): str(v) for k, v in categories.items()}
+    for raw in data.get("entries") or []:
+        entry = {str(k): ("" if v is None else str(v)) for k, v in (raw or {}).items()}
+        key = entry.get("key", "")
+        problems = []
+        if not key:
+            problems.append("缺 key")
+        elif "*" in key:
+            problems.append("key 不许含通配符（不允许整类/整族豁免）")
+        if entry.get("category", "") not in result["categories"]:
+            problems.append(f"类别 `{entry.get('category', '')}` 不在 categories 里（类别本身必须带理由）")
+        if len(entry.get("reason", "")) < MIN_EXEMPT_REASON:
+            problems.append(f"reason 少于 {MIN_EXEMPT_REASON} 字（豁免必须写清为什么仓内没有调用点是对的）")
+        if len(entry.get("consumer", "")) < 3:
+            problems.append("缺 consumer（谁消费它）")
+        if not entry.get("evidence", ""):
+            problems.append("缺 evidence（能核的位置）")
+        if problems:
+            result["rejected"].append({"key": key or "(空)", "why": "；".join(problems)})
+            continue
+        result["entries"].append({k: entry.get(k, "") for k in
+                                  ("key", "category", "consumer", "reason", "evidence")})
+    return result
+
+
+def apply_exemptions(findings, registry):
+    """把登记过的豁免落到命中上：类别改成 `exempt:<类别>`、严重度降到 LOW，并把理由写进命中。"""
+    by_key = {}
+    for f in findings:
+        by_key.setdefault(finding_key(f), []).append(f)
+    applied, stale, noop = [], [], []
+    used = set()
+    for entry in registry["entries"]:
+        hits = by_key.get(entry["key"]) or []
+        if not hits:
+            stale.append(entry)
+            used.add(entry["key"])
+            continue
+        high = [f for f in hits if f.severity == "HIGH"]
+        if not high:
+            noop.append({**entry, "why": "命中的不是 HIGH，豁免没有作用（过期登记）"})
+            used.add(entry["key"])
+            continue
+        f = high[0]
+        used.add(entry["key"])
+        f.origin_category = f.origin_category or f.category
+        f.category = "exempt:" + entry["category"]
+        f.severity = "LOW"
+        f.confidence = "HIGH"
+        f.why_hidden = (f"[豁免 · {entry['category']}] {entry['reason']}"
+                        f"（消费者：{entry['consumer']}；证据：{entry['evidence']}）"
+                        f" 原判据：{f.why_hidden}")
+        f.uncertainty = "豁免由工具按登记表打上；要收回就把 exemptions.json 里那条删掉。"
+        applied.append({**entry, "file": f.file, "line": f.line, "member": f.member,
+                        "origin_category": f.origin_category})
+    return {"applied": applied, "stale": stale, "noop": noop,
+            "categories": registry["categories"], "rejected": registry["rejected"],
+            "present": registry["present"]}
+
+
+def load_triage(root: str):
+    path = os.path.join(root, TRIAGE_RELPATH)
+    result = {"path": TRIAGE_RELPATH, "present": False, "entries": {}, "problems": []}
+    if not os.path.isfile(path):
+        return result
+    result["present"] = True
+    try:
+        data = _read_json(path)
+    except (OSError, json.JSONDecodeError) as exc:
+        result["problems"].append(f"读不出来：{exc}")
+        return result
+    for raw in data.get("entries") or []:
+        key = str((raw or {}).get("key", ""))
+        disposition = str((raw or {}).get("disposition", ""))
+        if not key:
+            result["problems"].append("一条分诊缺 key")
+            continue
+        if disposition not in TRIAGE_DISPOSITIONS:
+            result["problems"].append(f"`{key}` 的分诊 `{disposition}` 不在口径里")
+            continue
+        result["entries"][key] = {**{k: str(v or "") for k, v in raw.items()},
+                                  "disposition": disposition}
+    return result
+
+
+def summarize_triage(raw_high_rows, triage, exemption_result):
+    """HIGH 总数 / 已分诊 / 未定 / 真缺陷。分母是**豁免之前的全部 HIGH**，减掉的每一条都列出来。
+
+    `raw_high_rows` 必须在打豁免之前取：豁免会把命中降到 LOW，用打完豁免的清单做分母就会
+    把「我们决定不判它」说成「它本来就不在」。
+    """
+    exempted = {item["key"] for item in exemption_result["applied"]}
+    rows, undetermined, untriaged = [], [], []
+    counts = collections.Counter()
+    real = collections.Counter()
+    for f in sorted(raw_high_rows, key=lambda x: (x["category"], x["file"], x["line"])):
+        key = f["key"]
+        entry = triage["entries"].get(key)
+        if key in exempted:
+            disposition = "exemption"
+        elif entry:
+            disposition = entry["disposition"]
+        else:
+            disposition = ""
+        counts[disposition or "(未登记)"] += 1
+        if disposition in ("needs-wiring", "duplicate-delete", "test-quality"):
+            real[disposition] += 1
+        row = {"key": key, "file": f["file"], "line": f["line"], "member": f["member"],
+               "category": f["category"], "disposition": disposition,
+               "owner": (entry or {}).get("owner", ""), "action": (entry or {}).get("action", ""),
+               "place": (entry or {}).get("place", ""), "note": (entry or {}).get("note", "")}
+        rows.append(row)
+        if disposition == "undetermined":
+            undetermined.append(row)
+        elif not disposition:
+            untriaged.append(row)
+    triaged = sum(n for d, n in counts.items() if d and d not in ("(未登记)", "undetermined"))
+    # 登记过、但现在不在 HIGH 桶里的条目：改判（判据修好）或已修复。照样列出来——
+    # 「24 条里那 10 条去哪了」必须一条条对上，不许消失在分母之外。
+    current_keys = {row["key"] for row in rows}
+    unmatched = [{"key": key, "disposition": entry["disposition"], "owner": entry.get("owner", ""),
+                  "action": entry.get("action", ""), "place": entry.get("place", "")}
+                 for key, entry in triage["entries"].items() if key not in current_keys]
+    return {
+        "unmatched_triage": unmatched,
+        "high_total": len(raw_high_rows),
+        "triaged": triaged,
+        "undetermined": len(undetermined) + len(untriaged),
+        "undetermined_marked": len(undetermined),
+        "untriaged": len(untriaged),
+        "exempted": len(exempted),
+        "real_defects": sum(real.values()),
+        "real_by_disposition": dict(real),
+        "by_disposition": dict(counts),
+        "disposition_meaning": TRIAGE_DISPOSITIONS,
+        "rows": rows,
+        "undetermined_rows": undetermined + untriaged,
+        "stale_exemptions": exemption_result["stale"],
+        "noop_exemptions": exemption_result["noop"],
+        "rejected_exemptions": exemption_result["rejected"],
+        "exemptions_applied": exemption_result["applied"],
+        "exemption_categories": exemption_result["categories"],
+        "triage_present": triage["present"],
+        "triage_problems": triage["problems"],
+    }
+
+
+def render_triage_section(triage: dict) -> list:
+    out = ["## 10. 分诊账：HIGH 总数 / 已分诊 / 未定 / 真缺陷", ""]
+    out.append("| 口径 | 条数 |")
+    out.append("| --- | --- |")
+    out.append(f"| **HIGH 总数（分母，无条件）** | **{triage['high_total']}** |")
+    out.append(f"| 已分诊 | {triage['triaged']} |")
+    out.append(f"| —— 其中登记为豁免类别（带理由） | {triage['exempted']} |")
+    out.append(f"| **未定**（未分诊 {triage['untriaged']} + 标为未定 {triage['undetermined_marked']}） | "
+               f"**{triage['undetermined']}** |")
+    out.append(f"| **真缺陷**（待接线 / 重复或死代码 / 测试侧） | **{triage['real_defects']}** |")
+    out.append("")
+    if not triage["triage_present"]:
+        out.append(f"- 没有分诊账（`{TRIAGE_RELPATH}` 不存在）：本树全部 HIGH 都算**未分诊**。")
+    out.append("- 口径：`HIGH 总数` 是**打豁免之前**的全部 HIGH，豁免只移动归类、不缩小分母；"
+               "未登记的命中一律记「未定」，不许当已处理。")
+    out.append("")
+    if triage["by_disposition"]:
+        out.append("| 去向 | 条数 | 含义 |")
+        out.append("| --- | --- | --- |")
+        for disposition, n in sorted(triage["by_disposition"].items(), key=lambda kv: -kv[1]):
+            meaning = TRIAGE_DISPOSITIONS.get(disposition, "未登记去向（算未定）"
+                                             if disposition else "未登记去向（算未定）")
+            out.append(f"| {disposition or '(未登记)'} | {n} | {meaning} |")
+        out.append("")
+
+    categories = triage.get("exemption_categories") or {}
+    applied = triage.get("exemptions_applied") or []
+    out.append("### 豁免类别（每条都带理由与消费者）")
+    out.append("")
+    if not categories:
+        out.append("- 没有登记任何豁免类别。")
+    else:
+        counts = collections.Counter(item["category"] for item in applied)
+        out.append("| 豁免类别 | 命中 | 类别理由 |")
+        out.append("| --- | --- | --- |")
+        for name, reason in categories.items():
+            out.append(f"| `{name}` | {counts.get(name, 0)} | {reason} |")
+        if applied:
+            out.append("")
+            out.append("| 落到的命中 | 位置 | 消费者 | 理由 |")
+            out.append("| --- | --- | --- | --- |")
+            for item in applied:
+                out.append(f"| `{item['member']}` | `{item['file']}:{item['line']}` | "
+                           f"{item['consumer']} | {item['reason']} |")
+    out.append("")
+    problems = []
+    for item in triage.get("rejected_exemptions") or []:
+        problems.append(f"- **被拒的豁免** `{item['key']}`：{item['why']}（没生效，那条命中仍在 HIGH 桶里）")
+    for item in triage.get("stale_exemptions") or []:
+        problems.append(f"- **过期豁免** `{item['key']}`：对不上任何 HIGH，删掉或改键")
+    for item in triage.get("noop_exemptions") or []:
+        problems.append(f"- **无效豁免** `{item['key']}`：{item['why']}")
+    for problem in triage.get("triage_problems") or []:
+        problems.append(f"- **分诊账问题**：{problem}")
+    if problems:
+        out.append("### 豁免/分诊账的问题（必须清零）")
+        out.append("")
+        out.extend(problems)
+        out.append("")
+
+    unmatched = triage.get("unmatched_triage") or []
+    if unmatched:
+        out.append("### 已登记、但已不在 HIGH 桶里的条目（改判或已修复）")
+        out.append("")
+        out.append("| 位置 | 去向 | 归属 | 下一步 |")
+        out.append("| --- | --- | --- | --- |")
+        for item in unmatched:
+            out.append(f"| `{item['place'] or item['key']}` | {item['disposition']} | "
+                       f"{item['owner'] or '—'} | {item['action'] or '—'} |")
+        out.append("")
+
+    undetermined_rows = triage.get("undetermined_rows") or []
+    if undetermined_rows:
+        by_cat = collections.Counter(row["category"] for row in undetermined_rows)
+        out.append(f"### 「未定」按类别（共 {len(undetermined_rows)} 条，都不算已处理）")
+        out.append("")
+        out.append("| 类别 | 条数 |")
+        out.append("| --- | --- |")
+        for category, count in by_cat.most_common():
+            out.append(f"| {category} | {count} |")
+        out.append("")
+
+    rows = triage.get("rows") or []
+    if rows:
+        out.append("### 每条 HIGH 的去向")
+        out.append("")
+        out.append("| 位置 | 成员 | 类别 | 去向 | 归属 | 下一步 |")
+        out.append("| --- | --- | --- | --- | --- | --- |")
+        for row in rows:
+            owner = row["owner"] or "—"
+            action = row["action"] or row["note"] or "—"
+            out.append(f"| `{row['file']}:{row['line']}` | `{row['member']}` | {row['category']} | "
+                       f"{row['disposition'] or '(未登记)'} | {owner} | {action} |")
+        out.append("")
     return out
 
 
@@ -2533,6 +2957,8 @@ def render_markdown(report) -> str:
     for line in report["limitations"]:
         out.append(f"- {line}")
     out.append("")
+    if report.get("triage"):
+        out.extend(render_triage_section(report["triage"]))
     return "\n".join(out)
 
 
@@ -2592,6 +3018,17 @@ def main(argv=None) -> int:
         skipped += s5
 
     apply_shim_prefix(findings)
+    # 分诊账与基线比对都取**打豁免之前**的 HIGH：豁免只换归类，不缩小分母。
+    raw_high_rows = [{"key": finding_key(f), "file": f.file, "line": f.line,
+                      "member": f.member, "category": f.category}
+                     for f in findings if f.severity == "HIGH"]
+    # 基线比对与写基线都取打豁免之前的那一份：豁免是**我们的登记**，不是树变干净了。
+    # 用打了豁免的清单去比，会把「挂进豁免」读成「已修复」，以后撤掉豁免也看不出来。
+    pre_exemption = [dataclasses.replace(f, snippet=list(f.snippet)) for f in findings]
+    exemption_registry = load_exemption_registry(root)
+    exemption_result = apply_exemptions(findings, exemption_registry)
+    triage_ledger = load_triage(root)
+    triage_summary = summarize_triage(raw_high_rows, triage_ledger, exemption_result)
     sev_rank = {"HIGH": 0, "MED": 1, "LOW": 2}
     cat_rank = {"unconsumed": 0, "write-only-field": 1, "test-only": 2, "internal-only": 3,
                 "placeholder-throw": 4, "stub-empty-collection": 5, "stub-return": 6,
@@ -2633,6 +3070,7 @@ def main(argv=None) -> int:
         "shape5_stats": shape5_stats,
         "skipped_files": skipped_files,
         "locate_failures": locate_failures,
+        "triage": triage_summary,
         "limitations": [
             "引用按标识符计数、不做 javac 层名字解析：与成员同名的局部变量会让计数偏大（偏保守，可能漏报），"
             "不会偏小，所以「0 引用」是强结论。",
@@ -2641,11 +3079,14 @@ def main(argv=None) -> int:
             "反射、序列化框架、字符串拼出的方法名不算引用；命中里若有这类用法需人工排除。",
             "record 组件访问器、注解类型元素等隐式成员不参与判定（见跳过表条数）。",
             "枚举常量作为 switch 标签算强引用；其它裸名出现算弱引用并降级。",
+            "按名装载的证据只有两种机械形态：`Type.valueOf(...)` 按名解析枚举、"
+            "声明类型的全限定名/内部名以字符串字面量出现在 src/main。"
+            "其它反射（拼出来的方法名、注解处理器的运行期装载）仍需人工，报告里记未定。",
         ],
     }
 
     if args.write_baseline:
-        baseline = build_baseline(findings, report["meta"])
+        baseline = build_baseline(pre_exemption, report["meta"])
         path = win_path(args.write_baseline)
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
@@ -2655,7 +3096,7 @@ def main(argv=None) -> int:
     diff = None
     if args.baseline:
         with open(win_path(args.baseline), encoding="utf-8") as fh:
-            diff = compare_baseline(findings, json.load(fh))
+            diff = compare_baseline(pre_exemption, json.load(fh))
         base_sha = diff.get("baseline_sha") or ""
         if base_sha and base_sha != sha and not base_sha.startswith("?"):
             diff["scope_notes"] = list(diff.get("scope_notes") or []) + [
@@ -2670,6 +3111,18 @@ def main(argv=None) -> int:
             json.dump(report, fh, ensure_ascii=False, indent=2)
         with open(os.path.join(out, "hidden-audit.md"), "w", encoding="utf-8") as fh:
             fh.write(md)
+        # 命中清单：一行一条 HIGH（**打豁免之前**的那一桶），带分诊去向，
+        # 便于对表与 diff——报告是给人读的，这份是给脚本读的。
+        regressions = {x["key"] for x in ((diff or {}).get("regressions") or [])}
+        with open(os.path.join(out, "hidden-audit-high.tsv"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("category\tfile\tline\tmember\tdisposition\towner\taction\tnew_vs_baseline\n")
+            for row in triage_summary["rows"]:
+                fh.write("\t".join([
+                    row["category"], row["file"], str(row["line"]), row["member"],
+                    row["disposition"] or "(未登记)", row["owner"],
+                    (row["action"] or row["note"] or "").replace("\t", " "),
+                    "yes" if row["key"] in regressions else "",
+                ]) + "\n")
 
     if locate_failures:
         print(f"FAIL: {len(locate_failures)} 条命中的位置不含对应成员名（扫描器自身缺陷）", file=sys.stderr)
@@ -2686,6 +3139,9 @@ def main(argv=None) -> int:
         cats = collections.Counter(x.category for x in findings)
         print(f"OK: {len(findings)} findings — HIGH {counts['HIGH']} / MED {counts['MED']} / "
               f"LOW {counts['LOW']}")
+        t = triage_summary
+        print(f"triage: HIGH 总数 {t['high_total']} / 已分诊 {t['triaged']}（其中豁免 {t['exempted']}）"
+              f" / 未定 {t['undetermined']} / 真缺陷 {t['real_defects']}")
         print(report["meta"]["shim_api"]["line"])
         for k, v in cats.most_common():
             print(f"  {v:5d}  {k}")
@@ -2699,6 +3155,8 @@ def main(argv=None) -> int:
                 print(f"  SCOPE     {note}（跨口径只比同一棵树在旧口径下的数）")
             for x in diff["regressions"]:
                 print(f"  REGRESSION {x['file']}:{x['line']} {x['member']} [{x['category']}]")
+            for x in diff.get("reclassified") or []:
+                print(f"  RECLASSIFIED {x['file']} {x['member']} [{x['old_category']} -> {x['new_category']}]")
             for x in diff["fixed"]:
                 print(f"  FIXED      {x['file']} {x['member']} [{x['category']}]")
 
