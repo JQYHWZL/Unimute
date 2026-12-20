@@ -84,6 +84,8 @@ public final class UpstreamPatchLayer {
         }
         installed = plan;
         LOGGED.clear();
+        // 按需 AT（上游比我们多的那 61 行）与这一层同一份需求：装配期一次装、之后只读。
+        dev.unimute.host.UpstreamWidening.install(plan.referencedClasses(), plan.referencedMembers());
         // 零作用也是事实：这份计划点名了几条、有没有需求，都要留一行，否则「按需」与「没做」在日志里一样。
         System.out.println("UPSTREAM_PATCH " + plan.summary());
         for (UpstreamPatchDemand.Site site : plan.sites()) {
@@ -95,6 +97,52 @@ public final class UpstreamPatchLayer {
     /** 本次装上的计划（只读；没有需求时是空计划）。 */
     public static UpstreamPatchDemand.Plan plan() {
         return installed;
+    }
+
+    /** 需要预先把字节过一遍的类：本层的目标 + 按需 AT 计划里的类（装配期别等 define 才改）。 */
+    public static Set<String> plannedClasses() {
+        Set<String> planned = new java.util.TreeSet<>(installed.targets());
+        planned.addAll(dev.unimute.host.UpstreamWidening.plannedClasses());
+        return planned;
+    }
+
+    /**
+     * 只做「改 access 位」的那一半（编译视图用：它要求除访问位外逐字节相同，补成员会破坏这条不变式）。
+     *
+     * @return 改过的字节；没有需求时返回**同一个数组**
+     */
+    public static byte[] applyAccessOnly(String internalName, byte[] bytes) {
+        UpstreamPatchDemand.Plan current = installed;
+        if (!current.targets().contains(internalName)) {
+            return bytes;
+        }
+        ClassNode node = null;
+        boolean changed = false;
+        for (UpstreamPatchTable.Entry entry : UpstreamPatchTable.forTarget(internalName)) {
+            if (entry.kind() == UpstreamPatchTable.Kind.STATIC_MEMBER) {
+                continue;
+            }
+            if (!current.demandsEntry(entry)) {
+                continue;
+            }
+            if (node == null) {
+                node = new ClassNode();
+                new ClassReader(bytes).accept(node, 0);
+            }
+            boolean touched = switch (entry.kind()) {
+                case CLASS_ACCESS -> applyClassAccess(node, entry, new ArrayList<>());
+                case MEMBER_ACCESS -> applyMemberAccess(node, entry, new ArrayList<>());
+                case STATIC_MEMBER -> false;
+            };
+            changed |= touched;
+        }
+        if (!changed || node == null) {
+            return bytes;
+        }
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        node.accept(writer);
+        byte[] out = writer.toByteArray();
+        return java.util.Arrays.equals(out, bytes) ? bytes : out;
     }
 
     /**
@@ -115,10 +163,15 @@ public final class UpstreamPatchLayer {
         boolean changed = false;
         List<String> satisfied = new ArrayList<>();
         for (UpstreamPatchTable.Entry entry : entries) {
-            Optional<UpstreamPatchDemand.Site> site = current.sitesFor(entry.id()).stream().findFirst();
-            if (site.isEmpty()) {
+            if (!current.demandsEntry(entry)) {
                 continue;
             }
+            // 有 site 就用它的证据（哪件制品里的哪个类）；只有引用集合时按引用点自己拼一条——
+            // 「应用了但说不出为什么」和「没人需要」在日志里长得一样。
+            UpstreamPatchDemand.Site site = current.sitesFor(entry.id()).stream().findFirst()
+                    .orElseGet(() -> new UpstreamPatchDemand.Site(entry.id(), entry.targetHostClass(),
+                            entry.member(), "<本次加载集合>",
+                            "引用集合里出现 " + entry.targetHostClass() + memberSuffix(entry)));
             if (node == null) {
                 node = new ClassNode();
                 new ClassReader(bytes).accept(node, 0);
@@ -130,10 +183,10 @@ public final class UpstreamPatchLayer {
             };
             if (touched) {
                 changed = true;
-                report(entry, site.get());
+                report(entry, site);
             } else if (LOGGED.add("satisfied:" + entry.id())) {
                 System.out.println("UPSTREAM_PATCH satisfied id=" + entry.id() + " target=" + entry.targetHostClass()
-                        + " because=" + site.get().because() + "(" + site.get().evidence() + ")"
+                        + " because=" + site.because() + "(" + site.evidence() + ")"
                         + "（要的形状已经在字节里了：另一条路先做到，这里不重复改）");
             }
         }
@@ -144,6 +197,15 @@ public final class UpstreamPatchLayer {
         node.accept(writer);
         byte[] out = writer.toByteArray();
         return java.util.Arrays.equals(out, bytes) ? bytes : out;
+    }
+
+    private static String memberSuffix(UpstreamPatchTable.Entry entry) {
+        String member = entry.member();
+        if (member.isEmpty()) {
+            return "";
+        }
+        int paren = member.indexOf('(');
+        return "#" + (paren < 0 ? member : member.substring(0, paren));
     }
 
     private static void report(UpstreamPatchTable.Entry entry, UpstreamPatchDemand.Site site) {
