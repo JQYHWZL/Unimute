@@ -1,16 +1,15 @@
 package dev.unimute.host;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.contract.ClauseRegistry;
 import dev.unimute.preflight.host.HostClassIndex;
 import dev.unimute.preflight.host.HostMemberProjection;
 import dev.unimute.preflight.host.HostNameMappings;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassWriter;
@@ -42,16 +41,15 @@ class MemberProjectionEntryParityTest {
     @BeforeEach
     void locate() {
         table = REPOSITORY_ROOT.resolve(Path.of("libs", "maps", TABLE));
-        indexJar = Path.of(System.getProperty("user.home"), ".capy", "work", "host-jar",
-                "client-intermediary-4c74a547.jar");
+        // 索引就地生成（客户端 jar + 随仓表 → build/test-host-index/）：此前这里读的是
+        // `~/.capy/work/host-jar/client-intermediary-4c74a547.jar`，CI 无产出方，于是这条用例恒 SKIPPED。
+        // 缺输入时这里直接红（RealHostInputs 抛，附取法），不跳过——跳过等于没验。
+        indexJar = RealHostInputs.intermediaryIndex();
         ModByteProjection.resetForTest();
     }
 
     @Test
     void bothEntriesAgreeOnAMemberDeclaredOnTheParentInterface() throws IOException {
-        Assumptions.assumeTrue(Files.isRegularFile(indexJar),
-                "本机没有宿主索引 jar（" + indexJar + "）：这一格记「未验证」，不当成通过");
-        HostNameMappings naming = HostNameMappings.fromTinyV2("intermediary", table);
         ModByteProjection.resetForTest();
         ModByteProjection.installStartupMappings(indexJar, table);
 
@@ -60,13 +58,18 @@ class MemberProjectionEntryParityTest {
         String descriptor = "()Ljava/util/stream/Stream;";
 
         String fromModPath = project(owner, name, descriptor);
-        HostMemberProjection projection = HostMemberProjection.join(naming, naming);
+        // 联结的两侧必须是**两个命名空间**：`join(同一份, 同一份)` 会抛「两侧映射的命名空间相同」。
+        // 这条用例此前恒 SKIPPED，所以这个错误从上线起没人看见——「没跑」的代价就是这种腐烂。
+        HostMemberProjection projection = HostMemberProjection.join(
+                HostNameMappings.fromProguardText("mojmap", RealHostInputs.mojmapText()),
+                HostNameMappings.fromTinyV2("intermediary", RealHostInputs.officialToIntermediaryTable()));
         String fromHostPath = projection
                 .resolve(HostClassIndex.ofJar(indexJar), "mojmap", "mojmap", owner, name + descriptor)
                 .toString();
 
         boolean modTranslated = !fromModPath.equals("unchanged");
         boolean hostTranslated = !fromHostPath.contains(name);
+        assertTrue(modTranslated, "先证明这一条确实需要投影：两处都说「不用投」时，下面的等价是空话。实际 " + fromModPath);
         assertEquals(hostTranslated, modTranslated,
                 "两个入口对同一条引用必须同答案——不同就意味着「又一份实现」开始分叉。"
                         + "\nmodByte=" + fromModPath + "\nhostMember=" + fromHostPath);
