@@ -347,8 +347,8 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
                     HostFailure.MOD_SHIM_MEMBER_ABSENT,
                     CLAUSE,
                     modId,
-                    what + "：链接失败的抛出点在我们这一侧（" + ours.get() + "）"
-                            + "，这是我们垫片/宿主自己的缺陷，不是模组写错"
+                    what + "：链接失败的抛出点在加载器垫片这一侧（" + ours.get() + "）"
+                            + "，属于垫片/宿主侧的缺陷，不是模组写错"
                             + causeChain(broken));
         }
         return HostFailure.refuseModDefect(

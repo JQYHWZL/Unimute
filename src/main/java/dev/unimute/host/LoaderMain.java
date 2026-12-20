@@ -1147,6 +1147,23 @@ public final class LoaderMain {
     }
 
     /**
+     * 把一次单件失败记进缺陷表：一行 = 制品 / 归属 / 码 / 证据首行。
+     *
+     * <p>这是本档的失败汇，只有一个名字：调用它的地方包括三个 catch/refusal 分支。码原样落进
+     * {@code defect-table} 行、并由 {@code keep-going verdict=REFUSED} 收尾——也就是说这条失败会走到
+     * 判决行，不是「记进一个没人看的列表」。
+     */
+    private static void reportDefect(
+            List<String[]> defects,
+            String artifact,
+            dev.unimute.failure.FailureKind kind,
+            String code,
+            Object detail) {
+        defects.add(new String[] {
+            artifact, kind.name(), code, String.valueOf(detail).replace(System.lineSeparator(), " ")});
+    }
+
+    /**
      * 捞全量：一件一件过装配面，单件失败只记一行、继续下一件，最后把缺陷表一次印出来。
      *
      * <p>为什么需要它：{@code HostLauncher.prepare} 遇到第一件被拒就抛 {@code LaunchRefused}，于是「一次跑批
@@ -1184,19 +1201,15 @@ public final class LoaderMain {
                 }
                 InjectionWiring.Applied.Refusal refusal = face.injection().refusal().get();
                 // 注入面自报的拒绝不带归因（它只说「这一步没做成」）：这一档归我方，因为它是我们自己的接线判断。
-                defects.add(new String[] {
-                    artifact, dev.unimute.failure.FailureKind.LOADER_DEFECT.name(), refusal.code(),
-                    String.valueOf(refusal.why()).replace(System.lineSeparator(), " ")});
+                reportDefect(defects, artifact, dev.unimute.failure.FailureKind.LOADER_DEFECT, refusal.code(),
+                        refusal.why());
             } catch (HostLauncher.LaunchRefused refused) {
-                defects.add(new String[] {
-                    artifact, refused.kind().name(), refused.code(),
-                    String.valueOf(refused.getMessage()).replace(System.lineSeparator(), " ")});
+                reportDefect(defects, artifact, refused.kind(), refused.code(), refused.getMessage());
             } catch (IOException | RuntimeException single) {
-                // 单件的读盘/解析异常也只算这一件：我们没把它读进来，归我方，继续下一件。
-                defects.add(new String[] {
-                    artifact, dev.unimute.failure.FailureKind.LOADER_DEFECT.name(),
-                    "ASSEMBLE_ONLY_SINGLE_ARTIFACT_THREW",
-                    single.getClass().getName() + ": " + single.getMessage()});
+                // 单件的读盘/解析异常也只算这一件：没把它读进来，归加载器侧，继续下一件。
+                reportDefect(defects, artifact, dev.unimute.failure.FailureKind.LOADER_DEFECT,
+                        "ASSEMBLE_ONLY_SINGLE_ARTIFACT_THREW",
+                        single.getClass().getName() + ": " + single.getMessage());
             }
         }
         out.println("keep-going artifacts=" + modJars.size() + " clean=" + clean + " defects=" + defects.size());
