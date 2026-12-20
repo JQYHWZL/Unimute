@@ -5,7 +5,9 @@
 # 而它本来就该是批次 CI 的常驻项——「三张表是不是同一版本」「CARRIED 是多少」每批都会变。
 #
 # 用法：
-#   scripts/at-surface-run.sh --client <client.jar> --table <映射表目录> --at <cfg 或含 cfg 的 jar[,更多]> \
+#   scripts/at-surface-run.sh --client <client.jar> --table <映射表目录> \
+#                             --at <cfg 或含 cfg 的 jar> [--at <再来一个>] [--at a.jar,b.jar]
+#                             \   # --at 可以重复给，也可以一次逗号并列；两种都累加
 #                             --out <输出目录> [--patched <patched-client.jar>] [--version 1.21.1] [--dry-run]
 #
 # 三个输入各自是什么（必须与 CI 的产物对齐，指错一个读数就没有意义）：
@@ -28,7 +30,7 @@ while [ $# -gt 0 ]; do
     --client) client="${2:-}"; shift 2 ;;
     --table) table_dir="${2:-}"; shift 2 ;;
     --patched) patched="${2:-}"; shift 2 ;;
-    --at) ats="${2:-}"; shift 2 ;;
+    --at) ats+="${ats:+,}${2:-}"; shift 2 ;;
     --out) out="${2:-}"; shift 2 ;;
     --version) version="${2:-}"; shift 2 ;;
     --dry-run) dry_run=1; shift ;;
@@ -104,4 +106,13 @@ fi
 grep -E '^at-surface' "$log" || echo "at-surface summary=<absent>（工具没打汇总行，读数未取到）"
 grep -E 'CARRIED|TABLE_GAP' "$log" || true
 grep -E "PROJECTION_SET_INCOMPLETE|PROJECTION_SET_AMBIGUOUS" "$log" || true
-echo "AT_SURFACE_OK out=$out log=$log"
+# 「跑成功了」与「量到了东西」是两件事：`at.lines=0` 说明**没有一条规则进来**
+# （2026-12-19 实测：调用方给了两个 `--at`，而本脚本每次覆盖而非累加，于是只剩语料 jar，
+# 内置那份 457 行的 cfg 被丢掉，读数 rows=0 —— 那一发是绿的，却什么都没量）。
+reading=$(grep -oE 'at\.lines=[0-9]+' "$log" | head -1 | cut -d= -f2)
+[ -n "$reading" ] || { echo "AT_SURFACE_FAILED kind=no-at-lines（工具没打 at.lines：读数不可判）" >&2; exit 2; }
+if [ "$reading" -eq 0 ]; then
+  echo "AT_SURFACE_EMPTY_READING at.lines=0（一条 AT 规则都没进来：先核 --at 指向的文件里到底有没有规则）" >&2
+  exit 2
+fi
+echo "AT_SURFACE_OK out=$out log=$log at.lines=$reading"

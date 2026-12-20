@@ -121,12 +121,19 @@ public record DependencySources(List<Candidate> candidates, Map<String, String> 
         return mod.sourceLoader().trim().toLowerCase(java.util.Locale.ROOT);
     }
 
-    /** 同格式、同 modId 的候选（第 1、2 档的素材），按（版本，文件名）排序保证结果与入参顺序无关。 */
+    /**
+     * 同格式、同 modId 的候选（第 1、2 档的素材），按（**版本的数字段**，文件名）排序。
+     *
+     * <p>为什么不按版本字符串：字典序把 {@code 1.10.0} 排在 {@code 1.9.0} 前面，于是「取第一个命中的」
+     * 会在两位数次版本号上选错人。次序判据只有 {@link VersionRange#compare} 一处。
+     */
     public List<Candidate> sameFormat(String modId, String format) {
         return candidates.stream()
                 .filter(candidate -> candidate.modId().equals(modId))
                 .filter(candidate -> candidate.format().equals(format))
-                .sorted(java.util.Comparator.comparing(Candidate::version).thenComparing(Candidate::fileName))
+                .sorted(java.util.Comparator
+                        .comparing(Candidate::version, VersionRange::compare)
+                        .thenComparing(Candidate::fileName))
                 .toList();
     }
 
@@ -137,7 +144,7 @@ public record DependencySources(List<Candidate> candidates, Map<String, String> 
                 .filter(candidate -> !candidate.format().equals(format))
                 .sorted(java.util.Comparator
                         .comparing(Candidate::format)
-                        .thenComparing(Candidate::version)
+                        .thenComparing(Candidate::version, VersionRange::compare)
                         .thenComparing(Candidate::fileName))
                 .toList();
     }

@@ -119,8 +119,8 @@
 | G-25 | 形状档案删除后的反向闸门（发行件里 `semantic/shape` 条目数必须为 0） | L6 `scripts/**` | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；有条目时退出 1 并逐条打印；缺产物退出 2 = 没跑起来 | `scripts/check-dist-has-no-shape-assets.sh` | open |
 | G-26 | `ENTRYPOINT_INACCESSIBLE` 在当前运行形态不可达（`Constructor#trySetAccessible()` 对未命名模块里的类返回 true） | L5 `host/**` | `--tests '*PrivateConstructorEntrypointTest*'` 绿 = 仍不可达（断言 `Outcome.Ran`）；它变红 = 第一次真实触发，届时改为断言该码 | `src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java` | open |
 | G-27 | 成员名写 mojmap、索引是 intermediary 时，裸名与带描述符的引用仍然对不上（本笔修好「类名拼写」后暴露，modernfix 121 条假缺口） | L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：`refusal` 行里 `MIXIN_TARGET_MEMBER_UNRESOLVED` 计数降为 0，且 32 件前后表无任何一件上涨；今天是 121 条，样本 `net.minecraft.class_4599#put`（映射表里是 `method_23798`，宿主里有） | `scripts/judge-corpus.sh` | open |
-| G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片面 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方债**码（宿主能力面缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；修前 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | fixed(09b2bd1d3 + modernfix 成员级 8→0、32 件 `MEMBER_UNRESOLVED` 13→0 / `MEMBER_NOT_PROVEN` 0→13、合计 gaps 542→542) |
-| G-29 | **MixinExtras 注入族**（`@WrapOperation`/`@WrapWithCondition`/`@ModifyExpressionValue`/`@ModifyReceiver`/`@ModifyReturnValue`/`@Local`/`@Share`）：13 件真实制品命中、全部只到带码拒绝，一条都没落地；注入面此前对这些注解静默 `continue` | L4 `inject/**` | load-side 那一发的 artifact 里 `supplementaries-1.20-3.1.45-fabric.jar` 的 stdout 必须出现带码行、且理由含 `@com.llamalad7.mixinextras.sugar.Local`（全限定名）；今天未取到（`--run` 路径 `classes=0`，注入面不可观测），逐件表见 §G-29 | `scripts/load-side/HostAssembleProbe.java` | open |
+| G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片面 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方债**码（宿主能力面缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；修前 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | fixed(09b2bd1d3 + modernfix 成员级 8→0、32 件 `MEMBER_UNRESOLVED` 13→0 / `MEMBER_NOT_PROVEN` 0→13、合计 gaps 542→542)；**2026-12-20 改判**：那 8 条里只有 1 条是真补丁面（`LivingEntity#getCapability`），3 条指向原版 `FilePackResources` 自己声明/继承的成员（归 G-27 的映射与继承归位），4 条指向 Forge 自有类（`PathPackResources` / `NamespacedWrapper`）＝L5 垫片缺类，逐条依据见 `handoffs/g28-g29-readjudication.md` |
+| G-29 | **MixinExtras 注入族**（`@WrapOperation`/`@WrapWithCondition`/`@ModifyExpressionValue`/`@ModifyReceiver`/`@ModifyReturnValue`/`@Local`/`@Share`）：13 件真实制品命中、全部只到带码拒绝，一条都没落地；注入面此前对这些注解静默 `continue` | L4 `inject/**` | load-side 那一发的 artifact 里 `supplementaries-1.20-3.1.45-fabric.jar` 的 stdout 必须出现带码行、且理由含 `@com.llamalad7.mixinextras.sugar.Local`（全限定名）；今天未取到（`--run` 路径 `classes=0`，注入面不可观测），逐件表见 §G-29 | `scripts/load-side/HostAssembleProbe.java` | open；**2026-12-20 改判**：这一族是**注入器缺口**不是补丁面缺口——541 条 MixinExtras 注解行里 375 条打 `net/minecraft/**`／`com/mojang/**` 的原版类、只有 6 条打 Forge 类，锚点 359 条是原版成员；它们现在全部停在 `MIXIN_INJECTOR_UNSUPPORTED`，缺口在 `inject/**` 的注解实现面上 |
 | G-30 | **SRG refmap 的表输入**：`mixinConfig.refmap-srg` 这一族（18 件 / 210 行）的翻译层**已在**（`SrgMapping.projectMember` / `RefMap.unprojectedSrg`），缺的是 SRG→official 表没被 `SrgMapping` 认的路径接上——接受面日志今天打的是 `srg-mapping maps-source=classpath` | L2 `convert/**` + L6 取数 | 判据：接受面日志的 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`，且 `mixinConfig.refmap-srg` 行数下降（18 件里仅 `Jade` 可能因此变干净，其余 17 件仍带别的缺口——**收益是减行、不翻转判决**）；修法见 §G-30 | `scripts/mojang-inputs.tsv` | open |
 | G-31 | **`RESOURCE_RELOAD` / `CLIENT_RESOURCES` 绑了但没有派发出口**：`ClientHook.RESOURCE_RELOAD` 被扫描器认出来并绑进 `ClientHooks`，但全仓没有一个派发点——订阅登记了、运行期永远不会被调用，**连缺口行都不产生** | L5 `host/**` + `adapt/client/**` | 判据是「派发行存在」，不是「重载能用」：今天 `grep -rn "fireResourceReload" src/main/java` 为 0，`ClientHooks` 只有 `fireTick`；修好后启动摘要应出现 `resource-reload` 派发行、台账有对应 `APPLIED`，且该行能从 `scripts/load-side-acceptance.sh` 的产物里 grep 到。今天 0 行 = **不可观测**，不是「已生效」 | `scripts/load-side-acceptance.sh` | fixed(f3344ac0b + 真跑 `--run` 出现 `builtin-site target=net.minecraft.class_3304#method_18232(…) state=applied mixin=…ResourceReloadHook`；派发探针 `resource-reload point=CLIENT_RESOURCES dispatched=1 hooks=2 unresolved=1 failures=0 n=1`；摘要 `client-hook resource-reload anchor=net.minecraft.class_3304#method_18232 dispatch=wired dispatches=0`；`grep -rn fireResourceReload src/main/java` = 4) |
 | G-32 | **模型渲染面未承载（三档，2026-12-14 改判）**：模组自带的模型只作为声明被记录、**没有读者**；真正没承载的是三族 **Forge 扩展键**：`render_type` 121 / `minecraft:geometry`（基岩格式）115 / `loader`（obj 等外部几何）106。原列的 `elements`(1235)、`ambientocclusion`(112)、`display`(17)、`overrides`(13) **是记账错**——原版反序列器本来就读它们（见正文），已划掉 | L5 `host/**`；v1.1 含 L4 `inject/**` | 判据是「三族的键被承载」：今天 `CLIENT_UNMAPPED` 分档里这三族命中、且原版 `BlockModel$Deserializer` 的常量池里 `render_type`/`minecraft:geometry`/`format_version` **各 0 命中**（整 jar 7388 个 class）。**掉的是账、不是能力**：划掉四档后 `CLIENT_UNMAPPED` 由 2277 降到约 875（按分档相减是 900，差 25 说明分档有重叠，精确值未取到）。**不许靠「解析即抹除计数」让 CR005 归零** | `scripts/load-side-acceptance.sh` | open |
@@ -1032,6 +1032,32 @@ G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格�
 **为什么这条缺口暂时没有拒绝码**：码表（`src/main/java/dev/unimute/failure/HostCodes.java`）归 L1，本期不动别人的路径；
 这里不做两件事——不新造一个字面量码（会变成「未登记码」，报表里落进「其它」），也不复用 `CLIENT_HOOK_FAILED`
 （那是客户端钩子的码，挪用会把服务端缺口算进客户端那一栏）。补上派发点时一并请 L1 给一个服务端侧的码。
+
+## 二十一、补丁面的生成器指纹：目前只能印，不能拒（2026-12-19 登记，UNIM-251）
+
+**现状**：donor 产物（`META-INF/unimute-patch-donors.properties`）记了 `format`、`generator.class.sha256`、
+`source.forge.jar.sha256`、`source.srg-intermediary.sha256` 四项。运行期判据
+（`host/patch/ForgePatchMembers#validateProvenance`）**只对 `format` 硬拒**（`PATCH_PROVENANCE_MISMATCH`）；
+生成器指纹不符时印一行 `patch-donor provenance generator-proof=stale expected=… actual=…` 然后继续。
+
+**为什么不能拒（实测，别改成硬判据）**：CI run `50530142804` 上，dist 里的 donor 就是本版判据产出的，
+指纹却是 `actual=a2145c8b…` 而当前编译出的类算出 `expected=c195f3e9…`——**生成器指纹这一格随编译工具链变**
+（同一个源、不同的 javac 或常量池顺序就会换）。本仓在 `HostIndexJarBuilder` 里已经记过同一句话
+（「不是索引陈旧，是比较的那把尺子随编译器变」）。拿一把随编译器变的尺子判产物陈旧，会把刚重建的**合法**
+产物判死，而且判死的表现是整条启动链停在我们自己身上（`EXIT=3`、`ERROR 加载器自身崩溃`）——
+这比漏报严重得多。
+
+**前置条件（补齐的唯一路径）**：donor 产物与 dist 必须**同一次构建、同一 javac、同一批次**产出。
+在那之前，这一维度一律「只印不拒」。
+
+**不许往回改**：这条不是「先宽松、以后顺手收紧」的临时口径。**在没有满足上面那条前置条件之前，
+任何把 `generator.class.sha256` 改成硬判据的改动都要先推翻本节**（它会让每一次 dist 启动都取决于
+两个不同构建批次的字节是否恰好相同）。要收紧，就先做到同批产出，再连同本节一起删。
+
+**真正的硬判据是来源维度**：`source.forge.jar.sha256` / `source.srg-intermediary.sha256` 按内容寻址、
+与编译器无关，已在 `--verify-tables --forge-jar <path>` 一侧生效（给期望就核，不给则该表记 `unproven`）。
+索引面同一天落的是三条轴（`format` / `generator.class.sha256` / `source.minecraft.version`），
+其中那次 4→24 的真因就是来源版本这一格——两条线的硬判据都落在来源上，不是生成器上。
 
 ## 待偿台账（2026-12-19 建，UNIM-230）：五列 × 四档
 
