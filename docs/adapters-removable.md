@@ -92,6 +92,7 @@ new Declaration(LoaderClaims.Format.NEOFORGE, "dev.unimute.convert.neoforge.NeoF
 | `failure/CodeLabels.java:746,753` | 两条缺口码的人话 | 玩家读的那句话必须与码同表 | 同上 |
 | `failure/AttributionTable.java:76` | `NOT_A_FORGE_MOD_ARTIFACT → MOD_DEFECT` | 归因表是公共资产 | 同上 |
 | `host/LoaderPipeline.java:85-94` | `HOST_PROVIDED` 里的 `"forge"` / `"neoforge"` / `"fabric"` / `"fabricloader"` | 这是**依赖 id**（模组声明 `depend: forge`），不是适配器 | 与适配器无关。**保留** |
+| `preflight/host/PreflightTableBundleMain` | 预检包按 `1.20.1-47.4.28` 造，包里几张表的组成随「有没有 Forge 适配器」而变 | 这条**不是读代码读出来的**，是摘除作业的基线差分挖出来的：摘掉 Forge 之后，`PatchProvenanceTest` 写坏的那张 `three-source` 表不再被 `fromDirectory` 认，于是「坏表必须被拒」什么都不抛（2 条新增失败）。**这是本次作业最有价值的产出之一**：它说明「去掉 Forge」不只是编译通过，包内容也会变。 | 要让它与适配器无关，得先把预检包的输入面（哪些表、由谁产出）从「版本线」上解耦——那是另一个单元的事。本笔只记录，并把该用例按「单元专属用例」处理（`UNIT_EXTRA_TEST`，理由写在脚本里） |
 
 ### 2.3 不在适配层范围内（摘除适配器不影响，也不要混进这条清单）
 
@@ -148,10 +149,35 @@ ADAPTER_ORPHANED_CODE unit=neoforge code=NEOFORGE_MOD_METADATA_INVALID       （
 所以作业把这一族守卫**显式排除并打印**（`ADAPTER_TABLE_GUARD_EXCLUDED`），同时保留一条仍然在跑的带码拒绝
 （`FORMAT_ADAPTER_ABSENT`）——摘掉单元之后，玩家读到的仍然是「这一版不带这种格式」，不是「模组坏了」。
 
-### 3.4 CI
+### 3.4 CI（真跑过一次，绿）
 
-> 本节由 CI 的 `adapters-removable` 作业给出。run id 与结论见 PR 正文与线程报告（作业包含 `baseline`（不删任何东西）
-> 与 `remove-forge` / `remove-neoforge` 三腿；绿的条件是两腿 `new-failures=0`）。
+run [50592099330](https://github.com/JQYHWZL/Unimute/actions/runs/50592099330)，HEAD `199819cd3`，三腿全绿：
+
+```
+baseline        completed/success
+remove-forge    completed/success
+remove-neoforge completed/success
+```
+
+原样读数（来自 `build/removal.log` 与差分步骤）：
+
+```
+ADAPTER_UNIT unit=forge    main=4 tests=60 orphaned-codes=9 apply=1
+ADAPTER_UNIT unit=neoforge main=2 tests=47 orphaned-codes=9 apply=1
+ADAPTER_ABSENT_ON_CLASSPATH unit=forge    path=build/classes/java/main/dev/unimute/convert/forge/ForgeAdapter.class verified=yes
+ADAPTER_ABSENT_ON_CLASSPATH unit=neoforge path=build/classes/java/main/dev/unimute/convert/neoforge/NeoForgeAdapter.class verified=yes
+ADAPTER_REMOVABLE unit=forge    baseline=18 after=9 new=0 resolved=9
+ADAPTER_REMOVABLE unit=neoforge baseline=18 after=9 new=0 resolved=9
+```
+
+读法：两腿各自删掉 4 / 2 个主源文件与 60 / 47 个测试文件；`baseline=18` 是未删改树上的失败集合（已知红 +
+加新测试文件的记账红），摘除后剩 9 条，**新增 0 条**；`resolved=9` 是在这一腿里不再出现的基线红——
+必须逐条核对它们是不是「因为用例被摘掉了」，这个数不是越小越好。
+
+`orphaned-codes=9` 是摘除的代价：该单元独占的 9 条拒绝码失去产出点。这一栏由作业显式打印，不静默。
+
+「排除了哪些路径」的原文在 `removal.log` 里（`EXCLUDE main=… / EXCLUDE test=… / UNIT_EXTRA_TEST / KEEP / DEP_CLOSURE /
+ADAPTER_TABLE_GUARD_EXCLUDED` 逐条），并作为 artifact `removed-<unit>-failures` 留档。
 
 ---
 
