@@ -615,7 +615,7 @@ public interface Logger {
 
     // ---- Marker 档：只补语料里真被引用的那几条 ----
     //
-    // 依据 handoffs/shim-member-demand.tsv：带 `Lorg/apache/logging/log4j/Marker;` 且被真实制品引用的，
+    // 依据那一轮的成员需求普查：带 `Lorg/apache/logging/log4j/Marker;` 且被真实制品引用的，
     // 只有下面 6 条日志调用 + getMarker(String)。上游 Logger 带 Marker 的成员有 177 条，
     // 但「上游有」不是补的理由——按被引用排序是本项目的既定规矩。
     //

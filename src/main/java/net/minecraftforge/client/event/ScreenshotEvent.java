@@ -20,7 +20,7 @@ import net.minecraftforge.eventbus.api.Event;
  * （{@code grep -P "^c\tcom/mojang/blaze3d/platform/NativeImage\t" libs/maps/mojmap-intermediary-a577a487.tiny}
  * 一行可查；{@code official-mojmap-intermediary} 里对应的是 {@code ehk}）。
  * <b>垫片一律按运行期命名空间写</b>，写 mojmap 名在宿主里就是 {@code 找不到符号}——
- * 这条经验来自一次错误的「索引少收」结论，见 {@code handoffs/l3-index-blaze3d-gap.md}。
+ * 这条经验来自一次错误的「索引少收」结论：当时缺的是映射表里的包名前缀，不是索引少收了类。
  *
  * <p><b>上游语义与实现范围</b>：<b>全部实现</b>，没有抛异常的成员。
  * <ul>

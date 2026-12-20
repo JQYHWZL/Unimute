@@ -30,7 +30,7 @@
         --cache "$HOME/.capy/work/forge-shims/cache" \
         --mappings libs/maps/mojmap-intermediary-a577a487.tiny \
         --shims src/main/java \
-        --gaps handoffs/shim-surface-gaps.tsv \
+        --gaps libs/shim-surface/shim-surface-gaps.tsv \
         --out generated-shims/forge-1.20.1
 """
 
