@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 判定面的**封闭词表**：类别只用 PLAN_OK / PLAN_PARTIAL / REFUSED_* / NOT_RUN / NOT_MEASURED。
 #
 # 为什么要有它：`PASS` 一度同时指「计划算得出来」和「装上了且零缺口」两件事，
@@ -54,12 +55,12 @@ judge_corpus_vocabulary_self_test() {
       rc=1
       continue
     fi
-    if ! printf '%s' "$out" | grep -q 'JUDGE_VOCABULARY_VIOLATION'; then
+    if ! grep -q 'JUDGE_VOCABULARY_VIOLATION' <<< "$out"; then
       echo "VOCAB_SELFTEST failed case=$file-should-fail detail=没有点名违规行 out=$out" >&2
       rc=1
       continue
     fi
-    if ! printf '%s' "$out" | grep -qF "$want"; then
+    if ! grep -qF "$want" <<< "$out"; then
       echo "VOCAB_SELFTEST failed case=$file-should-fail detail=点名内容不符 want=$want out=$out" >&2
       rc=1
     fi

@@ -148,23 +148,56 @@ final class TypeIndex {
         pending.add(owner);
         Set<String> visited = new LinkedHashSet<>();
         List<String> gaps = new ArrayList<>();
+        Set<String> sameDescriptor = new LinkedHashSet<>();
         while (!pending.isEmpty()) {
             String current = pending.removeFirst();
             if (!visited.add(current)) {
                 continue;
             }
             Facts facts = facts(current);
-            if (facts instanceof Facts.Bytes bytes && declaresIn(bytes.node(), member, descriptor)) {
-                return new Member.Found(current);
+            if (facts instanceof Facts.Bytes bytes) {
+                if (declaresIn(bytes.node(), member, descriptor)) {
+                    return new Member.Found(current);
+                }
+                if (current.equals(owner) && declaresDescriptorIn(bytes.node(), descriptor)) {
+                    sameDescriptor.add(current);
+                }
             }
             if (facts instanceof Facts.Unknown) {
                 gaps.add(current);
             }
             pending.addAll(parentsOf(facts));
         }
-        return gaps.isEmpty()
-                ? new Member.Absent("owner=" + owner + " 及其全部祖先都没有 " + member + descriptor)
-                : new Member.Unproven("链上这些类型的字节不在视野里：" + String.join(",", gaps));
+        if (!gaps.isEmpty()) {
+            return new Member.Unproven("链上这些类型的字节不在视野里：" + String.join(",", gaps));
+        }
+        if (!sameDescriptor.isEmpty()) {
+            // owner **自己**声明了同描述符的成员、只是名字不同：名字可能还在投影前的命名空间里。
+            // 只认 owner 自己，不认祖先：装配层的成员改名按**调用点的 owner 精确匹配**
+            // （{@code host/MemberNamespace} 的边界里写死了这条），经祖先 owner 的引用本来就不在改名集合里；
+            // 而把祖先也算进来会把 {@code java/lang/Object.hashCode()I} 当成「人人都可能有同描述符成员」，
+            // 于是任何描述符写成 {@code ()I} 的错引用都会被放成「判不了」。
+            // 描述符对不上改名改不出来，所以那一档照旧是正面否定。
+            return new Member.Unproven("owner=" + owner + " 及其祖先里有同描述符的成员，但名字不同（引用的是 "
+                    + member + descriptor + "，在 " + String.join(",", sameDescriptor)
+                    + "）：名字可能在投影前命名空间里，此处判不了");
+        }
+        return new Member.Absent("owner=" + owner + " 及其全部祖先都没有 " + member + descriptor);
+    }
+
+    /** 这一类里有没有**同描述符**的成员（名字不管）——用来分辨「名字没投影」与「成员真不存在」。 */
+    private static boolean declaresDescriptorIn(ClassNode node, String descriptor) {
+        for (MethodNode method : node.methods) {
+            if (method.desc.equals(descriptor)) {
+                return true;
+            }
+        }
+        for (FieldNode field : node.fields) {
+            if (field.desc.equals(descriptor)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean polymorphicEntry(String owner, String member) {

@@ -264,7 +264,7 @@ final class ExtrasFixture {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
         writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, OPERATION_RUNTIME, null, "java/lang/Object", null);
         MethodVisitor check = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "checkArgumentCount",
-                "(Ljava/lang/Object[];ILjava/lang/String;)V", null, null);
+                "([Ljava/lang/Object;ILjava/lang/String;)V", null, null);
         check.visitCode();
         Label ok = new Label();
         check.visitVarInsn(Opcodes.ALOAD, 0);
@@ -285,12 +285,22 @@ final class ExtrasFixture {
         return writer.toByteArray();
     }
 
-    /** 把一批字节定义成一个类加载器，用于「真的跑一遍」。 */
+    /**
+     * 把一批字节定义成一个类加载器，用于「真的跑一遍」。
+     *
+     * <p>键格式两种都认：点分二进制名（{@code bench.WrapMethodHost}）与内部名
+     * （{@code com/llamalad7/…/Operation}）。以前只认点分名，而两条垫片按内部名放进了同一张表，
+     * 于是它们在这里永远查不到——本机因为父加载器恰好有 mixinextras jar 而看不出来，
+     * CI 上就是 {@code NoClassDefFoundError}。「本机绿」靠环境兜底掩盖了判据缺陷，这正是它要取消的东西。
+     */
     static ClassLoader loaderOf(java.util.Map<String, byte[]> classes) {
         return new ClassLoader(ExtrasFixture.class.getClassLoader()) {
             @Override
             protected Class<?> findClass(String name) throws ClassNotFoundException {
                 byte[] bytes = classes.get(name);
+                if (bytes == null) {
+                    bytes = classes.get(name.replace('.', '/'));
+                }
                 if (bytes == null) {
                     throw new ClassNotFoundException(name);
                 }

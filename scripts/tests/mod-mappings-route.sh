@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 模组字节投影表（UNIMUTE_MOD_MAPPINGS）这一路的接线判据。全部走 `--no-run`，不启动游戏。
 #
 # 为什么要有这张表：Forge 制品里的类名是 mojmap（net/minecraft/world/level/Level），宿主只定义
@@ -39,9 +40,9 @@ done
 OUT=$(bash "$RUN" --self-build-entry-jar --no-run 2>&1); CODE=$?
 if [ "$CODE" -ne 0 ]; then
     fail "absent：--no-run 退出码 $CODE（应为 0）"
-elif ! printf '%s' "$OUT" | grep -q '^MOD_MAPPINGS absent'; then
+elif ! grep -q '^MOD_MAPPINGS absent' <<< "$OUT"; then
     fail "absent：没有打出 MOD_MAPPINGS absent —— 命令行核对时看不见这一路"
-elif printf '%s' "$OUT" | grep -q 'Dunimute.modMappings='; then
+elif grep -q 'Dunimute.modMappings=' <<< "$OUT"; then
     fail "absent：没给表却把属性传下去了"
 else
     pass "absent：不传属性，且打出 MOD_MAPPINGS absent"
@@ -51,11 +52,11 @@ fi
 OUT=$(bash "$RUN" --self-build-entry-jar --no-run --mod-mappings "$MAP" 2>&1); CODE=$?
 if [ "$CODE" -ne 0 ]; then
     fail "present：--no-run 退出码 $CODE（应为 0）"
-elif ! printf '%s' "$OUT" | grep -q 'Dunimute\.modMappings='; then
+elif ! grep -q 'Dunimute\.modMappings=' <<< "$OUT"; then
     fail "present：命令行里没有 -Dunimute.modMappings="
-elif ! printf '%s' "$OUT" | grep -q '^MOD_MAPPINGS table=1 path='; then
+elif ! grep -q '^MOD_MAPPINGS table=1 path=' <<< "$OUT"; then
     fail "present：没有打出 MOD_MAPPINGS table=1 path=…（sha256 也一并要求）"
-elif ! printf '%s' "$OUT" | grep -q 'sha256='; then
+elif ! grep -q 'sha256=' <<< "$OUT"; then
     fail "present：MOD_MAPPINGS 行没有 sha256"
 else
     pass "present：属性进命令行，且自证路径与 sha256"
@@ -65,9 +66,9 @@ fi
 OUT=$(bash "$RUN" --self-build-entry-jar --no-run --mod-mappings "$REPO/definitely-not-here.tiny" 2>&1); CODE=$?
 if [ "$CODE" -ne 2 ]; then
     fail "missing：退出码 $CODE（应为 2，启动前就该停）"
-elif ! printf '%s' "$OUT" | grep -q '第 1 张表不存在'; then
+elif ! grep -q '第 1 张表不存在' <<< "$OUT"; then
     fail "missing：报错没说是哪张表不存在 —— $(printf '%s' "$OUT" | tail -1)"
-elif ! printf '%s' "$OUT" | grep -q 'definitely-not-here\.tiny'; then
+elif ! grep -q 'definitely-not-here\.tiny' <<< "$OUT"; then
     fail "missing：报错没点名路径"
 else
     pass "missing：退出码 2，点名不存在的路径"
@@ -77,7 +78,7 @@ fi
 OUT=$(bash "$RUN" --self-build-entry-jar --no-run --mod-mappings "$HERE" 2>&1); CODE=$?
 if [ "$CODE" -ne 2 ]; then
     fail "directory：退出码 $CODE（应为 2）"
-elif ! printf '%s' "$OUT" | grep -q '第 1 张表不是普通文件'; then
+elif ! grep -q '第 1 张表不是普通文件' <<< "$OUT"; then
     fail "directory：把目录报成了别的问题 —— $(printf '%s' "$OUT" | tail -1)"
 else
     pass "directory：退出码 2，报「不是普通文件」"
@@ -94,8 +95,8 @@ if [ -z "$SRG" ]; then
 else
     OUT_FLAGS=$(bash "$RUN" --self-build-entry-jar --no-run --mod-mappings "$MOJMAP" --mod-mappings "$SRG" 2>&1); CODE_FLAGS=$?
     OUT_ENV=$(UNIMUTE_MOD_MAPPINGS="$MOJMAP;$SRG" bash "$RUN" --self-build-entry-jar --no-run 2>&1); CODE_ENV=$?
-    JOINED_FLAGS=$(printf '%s' "$OUT_FLAGS" | grep -o 'Dunimute.modMappings=[^ ]*' | head -1)
-    JOINED_ENV=$(printf '%s' "$OUT_ENV" | grep -o 'Dunimute.modMappings=[^ ]*' | head -1)
+    JOINED_FLAGS=$(grep -o 'Dunimute.modMappings=[^ ]*' | head -1 <<< "$OUT_FLAGS")
+    JOINED_ENV=$(grep -o 'Dunimute.modMappings=[^ ]*' | head -1 <<< "$OUT_ENV")
     TABLES=$(printf '%s' "$OUT_FLAGS" | awk '/^MOD_MAPPINGS tables=/ { split($0, f, "tables="); split(f[2], g, " "); print g[1]; exit }')
     if [ "$CODE_FLAGS" -ne 0 ] || [ "$CODE_ENV" -ne 0 ]; then
         fail "two-tables：退出码 flags=$CODE_FLAGS env=$CODE_ENV（都应为 0）"
@@ -111,9 +112,9 @@ else
     OUT_MISS=$(bash "$RUN" --self-build-entry-jar --no-run --mod-mappings "$MOJMAP" --mod-mappings "$REPO/gone-second.tiny" 2>&1); CODE_MISS=$?
     if [ "$CODE_MISS" -ne 2 ]; then
         fail "one-missing：退出码 $CODE_MISS（应为 2）—— 缺一张表不许照常启动"
-    elif ! printf '%s' "$OUT_MISS" | grep -q '第 2 张表不存在'; then
-        fail "one-missing：报错没点名是第几张、哪张缺 —— $(printf '%s' "$OUT_MISS" | grep SANDBOX_ERROR | head -1)"
-    elif ! printf '%s' "$OUT_MISS" | grep -q -- 'gone-second.tiny'; then
+    elif ! grep -q '第 2 张表不存在' <<< "$OUT_MISS"; then
+        fail "one-missing：报错没点名是第几张、哪张缺 —— $(grep SANDBOX_ERROR | head -1 <<< "$OUT_MISS")"
+    elif ! grep -q -- 'gone-second.tiny' <<< "$OUT_MISS"; then
         fail "one-missing：报错没点名缺的路径"
     else
         pass "one-missing：两张缺一张时启动前拒，并点名第 2 张与路径"

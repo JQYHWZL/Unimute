@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # Batch-acceptance report roller: one acceptance run directory -> the release table.
 #
 # This script judges nothing. It reads what the two acceptance drivers already produced and rolls it up,
@@ -404,7 +405,7 @@ if [ -n "$ARTIFACT_TSV" ]; then
 fi
 
 # 对账闸门：数字自己必须能对上——与「表没出就红」同一条原则。
-if printf '%s' "$report" | grep -q RECONCILE_FAILED; then
+if grep -q RECONCILE_FAILED <<< "$report"; then
     printf '%s\n' "$report" >&2
     echo "REPORT_FAILED kind=reconcile detail=group-sum-mismatch-or-count-drift" >&2
     exit 3

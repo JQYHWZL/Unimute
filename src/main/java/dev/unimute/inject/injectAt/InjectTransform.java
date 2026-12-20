@@ -97,10 +97,13 @@ public final class InjectTransform {
             return refuseUnreadableHost(malformed);
         }
         HostScan scan = HostScan.of(reader, watchedTargets(plans));
+        // 原始字节码的栈形：取消短路要在落点插 xRETURN，而落点上可能还压着这一条指令的操作数
+        // （INVOKE 的接收者与实参、PUT_FIELD 的接收者与值、JUMP 的两个操作数）。丢几个、各几槽由这里回答。
+        StackShape stackShape = StackShape.of(reader);
         List<TransformRejection> rejections = new ArrayList<>();
         List<PlannedSite> planned = new ArrayList<>();
         for (InjectionPlan plan : plans) {
-            resolvePlan(scan, plan, handlers, classTable, planned, rejections);
+            resolvePlan(scan, stackShape, plan, handlers, classTable, planned, rejections);
         }
         if (!rejections.isEmpty()) {
             return new TransformResult.Rejected(rejections);
@@ -136,6 +139,7 @@ public final class InjectTransform {
 
     private static void resolvePlan(
             HostScan scan,
+            StackShape stackShape,
             InjectionPlan plan,
             HandlerLookup handlers,
             Map<String, byte[]> classTable,
@@ -165,7 +169,7 @@ public final class InjectTransform {
         }
         Optional<HandlerMethod> handler = HandlerLookup.resolve(handlers, plan, scan.className(), true, sink);
         if (handler.isPresent()) {
-            insert(plan, at.get(), facts.get(), handler.get(), classTable, planned, sink);
+            insert(plan, at.get(), facts.get(), handler.get(), classTable, stackShape, planned, sink);
         }
     }
 
@@ -175,6 +179,7 @@ public final class InjectTransform {
             HostScan.MethodFacts facts,
             HandlerMethod handler,
             Map<String, byte[]> classTable,
+            StackShape stackShape,
             List<PlannedSite> planned,
             List<TransformRejection> sink) {
         if ("<init>".equals(plan.targetMethod()) && at.kind() == AtKind.HEAD
@@ -258,15 +263,37 @@ public final class InjectTransform {
             }
             // capturedLocals 读不出来时已把拒绝记进 sink；用 map 表达「读到才产出落点」，
             // 不再写一个 continue 形状的静默退出。
+            List<Integer> pending;
+            try {
+                pending = plan.cancellable() ? stackShape.before(plan.targetSelector(), landing) : List.of();
+            } catch (StackShape.Unavailable unavailable) {
+                refusePendingStackUnknown(plan, landing, unavailable.getMessage(), sink);
+                continue;
+            }
             java.util.Optional<PlannedSite> site = capturedLocals(plan, facts, handler, landing, classTable, sink)
                     .map(captured -> new PlannedSite(
                             new TransformSite(InjectionKind.INJECT, at.kind(), plan.targetClass(),
                                     plan.targetSelector(), at.target(), ordinal, window.selection()),
                             handler, landing, callbackInfo, capture, targetArgs, facts.isStatic(),
                             plan.cancellable(), shape.returnable(), shape.explicitReceiver(),
-                            shape.receiverCast(), captured));
+                            shape.receiverCast(), captured, pending));
             site.ifPresent(planned::add);
         }
+    }
+
+    /**
+     * 落点栈形算不出来：取消短路就没法保证出口栈平衡，这份字节不能写。
+     *
+     * <p>按 CLS-004（证据不足默认拒绝）：取消路径要插 {@code xRETURN}，而那一刻栈上可能还压着这条指令的
+     * 操作数；不知道有几个，就没法保证出口只剩返回值——写出去就是一份过不了校验的类。
+     */
+    private static void refusePendingStackUnknown(
+            InjectionPlan plan, int landing, String problem, List<TransformRejection> sink) {
+        sink.add(refuse(plan, TransformRejectionCode.CANCELLABLE_RETURN_VALUE_UNSUPPORTED,
+                "cancellable 落在 " + plan.targetSelector() + " 的第 " + landing + " 条指令上，"
+                        + "而这条落点执行前栈上已经压了什么算不出来（" + problem + "）："
+                        + "取消短路要在那一刻 xRETURN，多一个没被消费的值就让整类过不了校验，"
+                        + "所以不写这份字节；这是加载器侧判不了，不是模组写错"));
     }
 
     /**
@@ -1018,7 +1045,8 @@ public final class InjectTransform {
             boolean returnable,
             boolean explicitReceiver,
             String receiverCast,
-            java.util.List<CapturedLocal> capturedLocals) {
+            java.util.List<CapturedLocal> capturedLocals,
+            java.util.List<Integer> pendingStack) {
 
         /** 这条落点要不要先压一个 {@code this}：实例处理器要，静态处理器把接收者写成形参时也要。 */
         private boolean needsReceiver() {
@@ -1175,6 +1203,7 @@ public final class InjectTransform {
                 mv.visitVarInsn(Opcodes.ALOAD, ciSlot);
                 mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, CALLBACK_INFO, "isCancelled", "()Z", false);
                 mv.visitJumpInsn(Opcodes.IFEQ, continueLabel);
+                dropPendingOperands(site, carriesValue);
                 emitReturnFromCallbackInfo(site, ciClass);
                 mv.visitLabel(continueLabel);
             }
@@ -1182,6 +1211,27 @@ public final class InjectTransform {
                 // 原来那条 xRETURN 还要一个值。**从 ci 取**而不是把暂存值放回去：setReturnValue 之后
                 // 「方法返回被替换的值」正是上游语义，读暂存槽等于让替换静默失效。
                 pushReturnValue(ciClass, returned);
+            }
+        }
+
+        /**
+         * 取消短路之前，把<b>落点上已经压好、而这一刻用不到</b>的操作数按原始字节码的栈形丢掉。
+         *
+         * <p>为什么必须有这一步：`{@code @At("INVOKE")}` 落在那条调用上时，接收者与实参<b>已经在栈上</b>
+         * （`explode()` 这种无参实例调用也一样，接收者是一条 {@code aload}）。我们插的回调是平衡的，所以
+         * 正常路径上那些值原样留给调用；而取消路径要立刻 `xRETURN`，此刻栈上除了返回值还躺着它们——
+         * JVM 的校验器要求 `xRETURN` 前栈上只剩返回值，多一个值整类就过不了。
+         *
+         * <p>这不是「插一条 POP 把校验哄过去」：丢几个、每个几槽，读的是 {@link StackShape} 在<b>原始
+         * 字节码</b>上算出的栈形（`{@code INVOKE}` 的接收者与实参、`PUT_FIELD` 的接收者与值、`JUMP`
+         * 的两个操作数各按自己那一格算，`long`/`double` 用 {@code POP2}）。正常路径一个值都不动，
+         * 那些操作数仍然被原来那条指令消费一次。
+         */
+        private void dropPendingOperands(PlannedSite site, boolean carriesValue) {
+            List<Integer> pending = site.pendingStack();
+            int keep = carriesValue ? pending.size() - 1 : pending.size();
+            for (int index = keep - 1; index >= 0; index--) {
+                mv.visitInsn(pending.get(index) == 2 ? Opcodes.POP2 : Opcodes.POP);
             }
         }
 

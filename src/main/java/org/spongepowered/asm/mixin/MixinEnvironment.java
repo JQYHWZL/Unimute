@@ -196,6 +196,32 @@ public final class MixinEnvironment {
         }
     }
 
+    /**
+     * 上游 Mixin 0.8.5 的 {@code MixinEnvironment$Phase}：注入发生在启动的哪个阶段
+     * （{@code PREINIT} 早于 {@code INIT} 早于 {@code DEFAULT}）。
+     *
+     * <p>语料里 {@code Phase.DEFAULT} 被真实读（{@code Fieldref}）。本宿主只有**一个**阶段：
+     * 装配一次、注入一次都发生在这个类被加载之后的同一轮里，所以 {@link #getPhase()} 恒答
+     * {@link Phase#DEFAULT}——这是事实，不是缺省值。上游的 {@code NOT_INITIALISED} 是包内可见的内部态，
+     * 不进公开面，这里也不声明。
+     */
+    public enum Phase {
+
+        /** 最早的一轮：Mixin 配置刚读进来。 */
+        PREINIT,
+
+        /** 主初始化：模组构造与注册之前。 */
+        INIT,
+
+        /** 默认阶段：真正应用注入与入口点执行的那一轮。 */
+        DEFAULT
+    }
+
+    /** 上游 {@code getPhase()}：当前所处阶段。本宿主只有一个阶段，恒答 {@link Phase#DEFAULT}。 */
+    public static Phase getPhase() {
+        return Phase.DEFAULT;
+    }
+
     /** 上游 {@code MixinEnvironment.Side}：客户端/服务端。 */
     public enum Side {
 

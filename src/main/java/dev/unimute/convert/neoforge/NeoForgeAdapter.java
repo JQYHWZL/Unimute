@@ -41,11 +41,27 @@ public final class NeoForgeAdapter implements ModFormatAdapter {
             Refusals.NEOFORGE_ENTRYPOINT_CONSTRUCTOR_NOT_UNIQUE,
             Refusals.NOT_A_NEOFORGE_MOD_ARTIFACT);
 
-    private final NeoForgeConverter converter;
+    private final MappingProfile profile;
+    private final TargetProjection targetProjection;
 
     /** 注册表按这个签名反射构造（见 {@link dev.unimute.convert.adapter.AdapterRegistry}）。 */
     public NeoForgeAdapter(MappingProfile profile, TargetProjection targetProjection) {
-        this.converter = new NeoForgeConverter(profile, targetProjection);
+        this.profile = profile;
+        this.targetProjection = targetProjection;
+    }
+
+    /**
+     * 按制品里**实际有的那一份元数据**选转换器：{@code neoforge.mods.toml}（1.20.2+）优先，
+     * 否则读 {@code META-INF/mods.toml}（1.20.1 的 NeoForge 47.x 沿用 Forge 的条目名）。
+     *
+     * <p>这个选择属于单元内部：公共路径只问「按 neoforge 转」，不问用哪个文件。
+     * 走到这里而两份都没有时，转换器会按「缺少元数据」给出带码拒绝——那是制品的问题，不是我们的。
+     */
+    private NeoForgeConverter converterFor(SourceJar jar) {
+        if (jar.has(NeoForgeModsToml.PATH)) {
+            return new NeoForgeConverter(profile, targetProjection);
+        }
+        return NeoForgeConverter.legacyDescriptor(profile, targetProjection);
     }
 
     @Override
@@ -60,13 +76,13 @@ public final class NeoForgeAdapter implements ModFormatAdapter {
 
     @Override
     public List<AdapterOutcome> convert(SourceJar jar) throws IOException {
-        return normalize(List.of(converter.convert(jar)));
+        return normalize(List.of(converterFor(jar).convert(jar)));
     }
 
     /** {@code META-INF/jarjar/} 里每个带 {@code neoforge.mods.toml} 的内嵌 jar 是独立的模组载荷。 */
     @Override
     public List<AdapterOutcome> convertWithNested(SourceJar jar) throws IOException {
-        return normalize(converter.convertAll(jar));
+        return normalize(converterFor(jar).convertAll(jar));
     }
 
     private static List<AdapterOutcome> normalize(List<NeoForgeConverter.Outcome> outcomes) {

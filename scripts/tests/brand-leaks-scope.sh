@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 品牌泄漏尺子（scripts/brand-leaks.sh）的正反判据。全部用合成日志，不启动游戏。
 #
 # 这条尺子唯一的用途是回答「门面是不是我们的」。它一旦把「我们自己的诚实交代」数成泄漏，
@@ -84,7 +85,7 @@ OUT=$(bash "$RULER" "$WORK/nosurface.log")
 C=$(count_of "$WORK/nosurface.log"); S=$(surface_of "$WORK/nosurface.log")
 if [ "${C:-1}" -ne 0 ] || [ "${S:-1}" -ne 0 ]; then
     fail "no-surface：count=${C:-?} surface=${S:-?}（都应 0）"
-elif ! printf '%s' "$OUT" | grep -q '^BRAND_LEAKS_NOTE '; then
+elif ! grep -q '^BRAND_LEAKS_NOTE ' <<< "$OUT"; then
     fail "no-surface：surface=0 却没给 NOTE —— 这个 0 会被当成证据"
 else
     pass "no-surface：surface=0 时给出 NOTE，0 不冒充证据"

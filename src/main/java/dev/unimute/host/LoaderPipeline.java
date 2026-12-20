@@ -1444,7 +1444,7 @@ public final class LoaderPipeline {
             case LoaderClaims.Chosen chosen -> {
                 formatNotes.addAll(chosen.notes());
                 recordSupersededDescriptors(jar, chosen);
-                return withNestedModules(path, convertAs(jar, chosen.format()));
+                return withNestedModules(path, convertAs(jar, chosen.effectiveFormat()));
             }
         }
     }
@@ -1469,10 +1469,15 @@ public final class LoaderPipeline {
         if (claims.size() < 2) {
             return;
         }
-        String winner = chosen.format().name();
+        // 「胜出」写**实际装载线**而不是声明线：主干把两者拆开之后（NeoForge 的 mods.toml 声明 forge、
+        // 装载走 neoforge），只说声明线会让玩家以为按另一条线装的。声明与装载不同时两个都写。
+        String winner = chosen.effectiveFormat().name();
+        if (chosen.rerouted()) {
+            winner = winner + "（描述符声明 " + chosen.format().name() + "，字节证据按 " + winner + " 装载）";
+        }
         String basis = chosen.by().name() + "：" + chosen.basis();
         for (LoaderClaims.Claim claim : claims) {
-            if (claim.format() == chosen.format()) {
+            if (claim.format() == chosen.effectiveFormat()) {
                 continue;
             }
             String detail = "被忽略的描述符 " + claim.descriptor()
