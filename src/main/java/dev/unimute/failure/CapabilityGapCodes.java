@@ -224,6 +224,19 @@ public final class CapabilityGapCodes {
         ACCESS_WIDENER_UNSUPPORTED,
         /** Mixin 配置的 {@code plugin} 键：第三方 Mixin 插件会在我们的变换流程之外改写注入目标。 */
         MIXIN_PLUGIN_UNSUPPORTED,
+        /**
+         * 配置插件对同一份 mixin 的<b>一部分</b>目标说可以、另一部分说不行：我们的注入单位是整类，
+         * 做不到按目标拆，于是整条不应用（比上游少做）。
+         *
+         * <p>与 {@link #MIXIN_PLUGIN_UNSUPPORTED} 分开的理由：那个说「插件根本没执行」（我们整份不看它的意见，
+         * 结果是全开），这个说「插件执行了、答案是一半」——两者的玩家后果方向相反（一个多注入、一个少注入），
+         * 合成一个码在报表里就分不出「我们没问」与「我们问了但做不到按目标做」。
+         *
+         * <p>产出点两处，同一判据：装配期 {@code host/InjectionWiring}（进缺口行）与静态计划
+         * {@code inject/PluginMixinGate}（进注入台账的决策行）。归<b>我方债</b>：插件没错，是我们没有
+         * 「按目标决定」这个粒度。
+         */
+        MIXIN_PLUGIN_TARGET_VETO_PARTIAL,
         /** 制品内嵌 jar（{@code jars}）：v1 不展开嵌套制品，内层声明无法进入转换。 */
         NESTED_JAR_UNSUPPORTED,
         /**
@@ -866,6 +879,7 @@ public final class CapabilityGapCodes {
             Code.SELECTOR_TARGET_ARRAY_UNSUPPORTED.code(),
             Code.ACCESS_WIDENER_UNSUPPORTED.code(),
             Code.MIXIN_PLUGIN_UNSUPPORTED.code(),
+            Code.MIXIN_PLUGIN_TARGET_VETO_PARTIAL.code(),
             Code.NESTED_JAR_UNSUPPORTED.code(),
             Code.NESTED_CYCLE_DETECTED.code(),
             Code.NESTED_DEPTH_LIMIT_EXCEEDED.code(),
@@ -1132,7 +1146,7 @@ public final class CapabilityGapCodes {
                 Code.RENDER_HOOK_ORDER_UNDECIDED,
                 Code.RENDER_INIT_ORDER_UNPROVEN,
                 Code.RENDER_THREAD_AFFINITY_UNPROVEN);
-        put(map, Family.MIXIN_PLUGIN, Code.MIXIN_PLUGIN_UNSUPPORTED);
+        put(map, Family.MIXIN_PLUGIN, Code.MIXIN_PLUGIN_UNSUPPORTED, Code.MIXIN_PLUGIN_TARGET_VETO_PARTIAL);
         put(
                 map,
                 Family.NESTED_JAR,
