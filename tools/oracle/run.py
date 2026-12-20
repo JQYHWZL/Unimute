@@ -43,12 +43,16 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import deps as dep_pool  # noqa: E402 同目录模块：依赖池
+import neoforge as neoforge_env  # noqa: E402 同目录模块：NeoForge 安装与启动参数
 from datetime import datetime, timezone
 
 USER_AGENT = "unimute-oracle-ci/1 (github actions)"
 
 # 判定用的固定正则。改这里就是改判定口径，须在报告里写明。
-RE_LOADER_BANNER = re.compile(r"Loading Minecraft (\S+) with Fabric Loader (\S+)")
+RE_LOADER_BANNER = re.compile(r"Loading Minecraft (\S+) with (?:Fabric Loader|NeoForge|Forge) (\S+)")
+# NeoForge（FML 1.20.1）不打 `Loading N mods:` 这一块，它的制品证据是扫描行：
+#   Found mod file <文件名> of type MOD with provider {mods folder locator at …}
+RE_NEOFORGE_MOD_FILE = re.compile(r"Found mod file (\S+\.jar) of type (\w+)")
 RE_MODS_HEADER = re.compile(r"Loading (\d+) mods:")
 RE_DECLARED_MOD = re.compile(r"^\t- (\S+) (\S+)$")
 RE_ATLAS = re.compile(r"Created: \d+x\d+x\d+ minecraft:textures/atlas/")
@@ -372,20 +376,25 @@ def atlas_max(text):
     return best
 
 
-def declared_mods(text):
-    """`Loading N mods:` 块里的 `\\t- id version` 行。"""
+def declared_mods(text, loader="fabric"):
+    """loader 认下的制品清单。两种形态：
+
+    * Fabric：`Loading N mods:` 块里的 `\\t- id version` 行；
+    * NeoForge（FML 1.20.1）：`Found mod file <jar> of type MOD` 扫描行——它不打 Fabric 那种整块清单，
+      所以这里记的是**文件名**。判「制品在不在」时两种形态都按「有没有这件东西」比。
+    """
+    if loader == "neoforge":
+        found = ["%s %s" % (match.group(1), match.group(2)) for match in RE_NEOFORGE_MOD_FILE.finditer(text)]
+        header = RE_MODS_HEADER.search(text)
+        return (int(header.group(1)) if header else len(found)), found
     header = RE_MODS_HEADER.search(text)
     if not header:
         return 0, []
-    rest = text[header.end():]
     declared = []
-    for line in rest.splitlines():
+    for line in text.splitlines():
         found = RE_DECLARED_MOD.match(line)
         if found:
             declared.append("%s %s" % (found.group(1), found.group(2)))
-            continue
-        if line.strip() and not line.startswith("\t"):
-            break
     return int(header.group(1)), declared
 
 
@@ -482,7 +491,7 @@ def tier_of(observation, declared):
     return TIER_ORDER[2]
 
 
-def classify(text, observation, info):
+def classify(text, observation, info, artifact_name="", loader="fabric"):
     """(bucket, reason, rule)。bucket ∈ RUNS / UPSTREAM_ALSO_FAILS / UPSTREAM_ENV_INCOMPLETE / NOT_APPLICABLE。"""
     guard = WRONG_LOADER.search(text)
     if guard:
@@ -490,7 +499,10 @@ def classify(text, observation, info):
         # 顺序反了会把这类件记成环境不完整（CI 实测：journeymap 被曾经的自检抢在前面判掉）。
         return "NOT_APPLICABLE", "artifact refuses this loader: %s" % guard.group(0).strip()[:160], "wrong-loader-guard"
     declared_ids = [entry.split(" ")[0] for entry in observation["declared"]]
-    if observation["declared"] and info.get("modId") and info["modId"] not in declared_ids:
+    seen = (not info.get("modId")) or info["modId"] in declared_ids
+    if not seen and artifact_name and artifact_name in declared_ids:
+        seen = True
+    if observation["declared"] and not seen:
         # loader 打出了 mod 清单，但清单里没有这件制品：这一发测的不是它（装错了目录、
         # jar 被静默忽略……）。这种情况**绝不能**记成 RUNS——空环境下客户端当然进得了主菜单，
         # 那会变成一条「上游跑通」的假证据，比没有记录更糟。
@@ -540,7 +552,7 @@ def excerpt_lines(text, observation, declared, info, limit=40):
     return (others + ["[tail] " + line for line in tail])[:limit]
 
 
-def observe(text, launcher):
+def observe(text, launcher, loader="fabric"):
     observation = {
         "text": text,
         "atlasMax": atlas_max(text),
@@ -550,7 +562,7 @@ def observe(text, launcher):
         "crashed": bool(RE_UNCAUGHT.search(text)) or bool(launcher.get("newCrashReports")),
         "newCrashReports": launcher.get("newCrashReports") or [],
     }
-    declared_count, declared = declared_mods(text)
+    declared_count, declared = declared_mods(text, loader)
     observation["declaredCount"] = declared_count
     observation["declared"] = declared
     return observation
@@ -604,10 +616,11 @@ def run_one(args):
         return excluded("NOT_RUN", "fetch-failed: %s" % (problem,), "fetch-failed")
 
     info = describe_jar(jar)
-    if info.get("loaderFormat") != "fabric":
+    expected_formats = {"fabric": {"fabric"}, "neoforge": {"neoforge", "forge"}}[args.loader]
+    if info.get("loaderFormat") not in expected_formats:
         # 装载格式不符 = 这件制品这次没被测到。它不是「上游也失败」，也不是「上游跑通」。
         return excluded("NOT_APPLICABLE",
-                        "wrong-loader: jar declares %s, oracle runs Fabric" % info.get("loaderFormat"),
+                        "wrong-loader: jar declares %s, oracle runs %s" % (info.get("loaderFormat"), args.loader),
                         "wrong-loader", extra={"sha256": source["sha256"], "jar": info})
 
     # 依赖池：loader 在装载阶段就会因缺依赖拒装，而那是 harness 没搭全，不是制品缺陷。
@@ -635,41 +648,57 @@ def run_one(args):
             shutil.copy2(dep_source, dep_target)
 
     version = args.version
-    try:
-        classpath = build_classpath(meta, libs, version)
-    except Exception as problem:  # noqa: BLE001
-        return excluded("UPSTREAM_ENV_INCOMPLETE", "classpath-incomplete: %s" % (problem,),
-                        "classpath", extra={"sha256": source["sha256"]})
+    if args.loader == "neoforge":
+        # NeoForge 的启动参数由安装器写出的版本 json 决定（module path / --add-modules / legacyClassPath
+        # 都在里面），我们只做占位符解析，不自己拼——自己拼出来的那条命令没在任何文档里出现过。
+        if not args.neoforge_env or not os.path.isfile(args.neoforge_env):
+            return excluded("UPSTREAM_ENV_INCOMPLETE",
+                            "neoforge-env-missing: %s（先跑 tools/oracle/neoforge.py install）" % args.neoforge_env,
+                            "neoforge-env", extra={"sha256": source["sha256"]})
+        with open(args.neoforge_env, encoding="utf-8") as handle:
+            neoforge_environment = json.load(handle)
+        classpath = []
+    else:
+        neoforge_environment = None
+        try:
+            classpath = build_classpath(meta, libs, version)
+        except Exception as problem:  # noqa: BLE001
+            return excluded("UPSTREAM_ENV_INCOMPLETE", "classpath-incomplete: %s" % (problem,),
+                            "classpath", extra={"sha256": source["sha256"]})
 
     if args.no_launch:
         return excluded("NOT_RUN", "no-launch (只取件与读描述符)", "no-launch",
                         extra={"sha256": source["sha256"], "jar": info})
 
-    natives = os.path.join(meta, "natives", version)
-    cmd = [
-        java_binary(), "-Xmx2G",
-        "-XX:+UnlockDiagnosticVMOptions", "-XX:-UseBASE64Intrinsics",
-        "-DFabricMcEmu= net.minecraft.client.main.Main ",
-        "-Djava.library.path=" + natives,
-        "-Dmixin.debug.verbose=true",
-        "-cp", os.pathsep.join(classpath),
-        "net.fabricmc.loader.impl.launch.knot.KnotClient",
-        "--username", "OracleDev",
-        "--version", version,
-        "--gameDir", game_dir,
-        "--assetsDir", os.path.join(meta, "assets"),
-        "--assetIndex", args.asset_index,
-        "--uuid", "00000000-0000-0000-0000-000000000001",
-        "--accessToken", "0",
-        "--userType", "legacy",
-        "--versionType", "release",
-        "--width", "854",
-        "--height", "480",
-    ]
+    if args.loader == "neoforge":
+        cmd = neoforge_env.build_argv(neoforge_environment, game_dir, os.path.join(meta, "assets"),
+                                      args.asset_index, java_binary())
+    else:
+        natives = os.path.join(meta, "natives", version)
+        cmd = [
+            java_binary(), "-Xmx2G",
+            "-XX:+UnlockDiagnosticVMOptions", "-XX:-UseBASE64Intrinsics",
+            "-DFabricMcEmu= net.minecraft.client.main.Main ",
+            "-Djava.library.path=" + natives,
+            "-Dmixin.debug.verbose=true",
+            "-cp", os.pathsep.join(classpath),
+            "net.fabricmc.loader.impl.launch.knot.KnotClient",
+            "--username", "OracleDev",
+            "--version", version,
+            "--gameDir", game_dir,
+            "--assetsDir", os.path.join(meta, "assets"),
+            "--assetIndex", args.asset_index,
+            "--uuid", "00000000-0000-0000-0000-000000000001",
+            "--accessToken", "0",
+            "--userType", "legacy",
+            "--versionType", "release",
+            "--width", "854",
+            "--height", "480",
+        ]
     launcher = launch(cmd, log_path, args.timeout, game_dir, args.headless)
-    observation = observe(launcher["text"], launcher)
+    observation = observe(launcher["text"], launcher, args.loader)
     observation["stopReason"] = launcher["stopReason"]
-    bucket, reason, rule = classify(launcher["text"], observation, info)
+    bucket, reason, rule = classify(launcher["text"], observation, info, os.path.basename(jar), args.loader)
     tier = tier_of(observation, observation["declared"])
     if bucket == "NOT_APPLICABLE":
         return excluded("NOT_APPLICABLE", reason, rule,
@@ -679,8 +708,8 @@ def run_one(args):
     record = {
         "artifactFileName": os.path.basename(jar),
         "artifactSha256": source["sha256"],
-        "loaderName": "fabric",
-        "loaderVersion": plan_loader_version(args.pins),
+        "loaderName": args.loader,
+        "loaderVersion": plan_loader_version(args.pins, args.loader),
         "minecraftVersion": version,
         "jdkVersion": jdk_version(),
         "oracleVersion": plan_oracle_version(args.pins),
@@ -754,9 +783,10 @@ def evidence_for(bucket, observation, reason):
     return " | ".join(pieces)[:900]
 
 
-def plan_loader_version(pins_path):
+def plan_loader_version(pins_path, loader="fabric"):
     with open(pins_path, encoding="utf-8") as handle:
-        return json.load(handle)["fabric"]["loaderVersion"]
+        pins = json.load(handle)
+    return pins[loader]["version"] if loader == "neoforge" else pins["fabric"]["loaderVersion"]
 
 
 def plan_oracle_version(pins_path):
@@ -772,16 +802,15 @@ def analyze_only(args):
     if args.jar_for_attribution:
         info = describe_jar(args.jar_for_attribution)
     launcher = {"newCrashReports": [], "text": text}
-    observation = observe(text, launcher)
+    observation = observe(text, launcher, args.loader)
     observation["stopReason"] = "analyze-only"
-    bucket, reason, rule = classify(text, observation, info)
+    bucket, reason, rule = classify(text, observation, info, args.name, args.loader)
     print(json.dumps({
         "label": args.name,
         "bucket": bucket,
         "tier": tier_of(observation, observation["declared"]),
         "rule": rule,
-        "reason": reason + ("" if not unresolved_deps else "；未补装的依赖: "
-                            + ",".join(entry["modId"] for entry in unresolved_deps)),
+        "reason": reason,
         "atlasLines": observation["atlasMax"],
         "mixinLines": observation["mixinLines"],
         "declared": observation["declared"],
@@ -803,6 +832,8 @@ def main(argv):
     parser.add_argument("--pins", default="tools/oracle/pins.json")
     parser.add_argument("--env-json", default=".oracle/env.json")
     parser.add_argument("--libs-report", default=".oracle/libs/libraries.json")
+    parser.add_argument("--loader", default="fabric", choices=["fabric", "neoforge"])
+    parser.add_argument("--neoforge-env", default="")
     parser.add_argument("--version", default="1.20.1")
     parser.add_argument("--asset-index", default="5")
     parser.add_argument("--timeout", type=int, default=240)
