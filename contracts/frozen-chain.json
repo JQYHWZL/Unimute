@@ -4680,5 +4680,17 @@
     "changed" : [ "contracts/test-ratchet.json", "docs/refusal-codes.json", "records/round20/decision-2001-amendment-2001.json", "records/round20/decision-2001-amendment-2002.json", "records/round20/decision-2001-amendment-2003.json", "records/round20/decision-2001-amendment-2004.json", "schema/decision/amendment.schema.json", "src/main/java/dev/unimute/contract/ClauseRegistry.java", "src/main/java/dev/unimute/contract/TestFreezeSurface.java", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java", "src/test/java/dev/unimute/decision/DecisionAmendmentReadPathTest.java", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java", "src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java", "src/test/java/dev/unimute/failure/RefusalTallyTest.java" ],
     "removed" : [ ],
     "reason" : "主干 3dc9924f0 整树重算（CLS-016 冻结门禁 / CLS-023 记录只增不改 / CLS-001 四档 / CLS-028 版本表来源）：新增 5 项、变更 11 项、移除 0 项。新增五项：records/round20/decision-2001-amendment-2001.json、records/round20/decision-2001-amendment-2002.json、records/round20/decision-2001-amendment-2003.json、records/round20/decision-2001-amendment-2004.json、src/test/java/dev/unimute/decision/DecisionAmendmentReadPathTest.java。变更十一项：schema/decision/amendment.schema.json（targetRecord 模式扩到含 DEC）、contracts/test-ratchet.json（包 77、文件 995、用例 4056，零下降）、docs/refusal-codes.json（freezeCodegen 重出）、src/main/java/dev/unimute/contract/ClauseRegistry.java、src/main/java/dev/unimute/contract/TestFreezeSurface.java、src/main/java/dev/unimute/decision/AmendmentChecks.java、src/main/java/dev/unimute/decision/DecisionRecordValidator.java、src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java、src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java、src/test/java/dev/unimute/failure/RefusalTallyMatchesVerdictTest.java、src/test/java/dev/unimute/failure/RefusalTallyTest.java。records/round20/decision-2001.json 已回到链里登记的 78315bf9…，故不在本次 diff 内"
+  }, {
+    "seq" : 423,
+    "version" : "1.2.450",
+    "manifestSha256" : "737c2bb5f63e2c6fc50c6d8bbe3d0f02bd5322808e9b351982a2173b952dd707",
+    "anchorSha256" : "7bc0a3e550c79eaa891866ed9fd5bb4a12d7a85e2c591a80f0907a9b4f5ae6cb",
+    "previousEntrySha256" : "d74f4cb28190b7798be15deb15f282f912ae8393226dabaeef36cdf71ad9b93c",
+    "commit" : "9d5e94a173e44466cfde8984213431f1e25ef3c1",
+    "parentCommit" : "103dc2d7acee48261d172100f96d476edc62f315",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json", "docs/refusal-codes.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0、变更 2（contracts/test-ratchet.json 为 58f3a73b4 那次按 764af7f12 整树重算的既有差异、此前一直未同步；docs/refusal-codes.json 因新增缺口码 INPUT_KIND_NOT_A_MOD 由 RefusalCodesExport 生成器重写）、移除 0；涉及 CLS-006（mods/ 里的非模组输入不再按 MOD_METADATA_MISSING 拒绝，改为按形态搬运/登记，缺口码归我方债）与 CLS-014（staticCheck 0 findings 在本树上成立）。两个新测试文件在棘轮守卫一侧（src/test 的非判据本体文件不进清单），故新增为 0。只重算哈希与清单，无契约内容改动。"
   } ]
 }
