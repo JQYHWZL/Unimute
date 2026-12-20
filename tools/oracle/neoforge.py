@@ -214,8 +214,12 @@ def command_install(args):
     if result.returncode != 0:
         fail("install", "安装器退出码 %d（上面是它的输出尾部）" % result.returncode)
 
-    version_id, json_path, profile = find_installed_version(args.mc)
-    libraries_dir = os.path.join(args.mc, "libraries")
+    # 一律绝对路径：`-DlibraryDirectory` 与 `-p` 的值是**相对工作目录**解析的，而运行时的工作目录
+    # 是每个制品自己的 gameDir —— 相对路径会让 module path 里每一个 jar 都找不到
+    # （CI 实测：`ClassNotFoundException: cpw.mods.bootstraplauncher.BootstrapLauncher`）。
+    mc = os.path.abspath(args.mc)
+    version_id, json_path, profile = find_installed_version(mc)
+    libraries_dir = os.path.join(mc, "libraries")
     libraries = []
     classpath = []
     for entry in profile.get("libraries") or []:
@@ -226,7 +230,7 @@ def command_install(args):
             libraries.append({"name": entry.get("name"), "path": relative})
             classpath.append(os.path.join(libraries_dir, relative.replace("/", os.sep)))
 
-    natives_dir = os.path.join(args.mc, "natives-neoforge")
+    natives_dir = os.path.join(mc, "natives-neoforge")
     natives = extract_natives(profile.get("libraries") or [], libraries_dir, natives_dir)
 
     arguments = profile.get("arguments") or {}
@@ -263,6 +267,9 @@ def command_install(args):
         "classpathEntries": len(classpath),
         "libraries": libraries[:400],
         "nativesDir": natives_dir,
+        # 原版 natives（LWJGL 的 .so）由 fetch-vanilla-profile.sh 解到 meta/natives/1.20.1，
+        # NeoForge 的版本 json 里不再列它们，所以启动时要把它一起放进 java.library.path。
+        "vanillaNativesDir": os.path.join(mc, "natives", "1.20.1"),
         "nativesFiles": natives,
     }
     with open(args.report, "w", encoding="utf-8") as handle:
@@ -295,7 +302,9 @@ def build_argv(env, game_dir, assets, index, java=""):
     for item in jvm_args + game_args:
         if "${" in item:
             fail("placeholder", "启动参数里还剩没解析的占位符: %s" % item)
-    argv = [java or "java", "-Djava.library.path=" + env["nativesDir"],
+    library_path = os.pathsep.join(part for part in (env["nativesDir"], env.get("vanillaNativesDir") or "")
+                                   if part and os.path.isdir(part))
+    argv = [java or "java", "-Djava.library.path=" + library_path,
             "-Dmixin.debug.verbose=true"] + jvm_args + [env["mainClass"]] + game_args
     return argv
 
