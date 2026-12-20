@@ -1,32 +1,107 @@
 package net.minecraftforge.common.extensions;
 
+import net.minecraft.class_1297;
+import net.minecraft.class_1308;
+import net.minecraft.class_1309;
+import net.minecraft.class_1690;
+import net.minecraft.class_1922;
+import net.minecraft.class_1927;
+import net.minecraft.class_1937;
+import net.minecraft.class_2338;
+import net.minecraft.class_243;
+import net.minecraft.class_2680;
 import net.minecraft.class_3610;
+import net.minecraft.class_7;
 import net.minecraftforge.fluids.FluidType;
-import net.minecraftforge.fluids.FluidTypeRegistry;
 
 /**
- * 上游 Forge 47.4.28 的 {@code net.minecraftforge.common.extensions.IForgeFluidState}：
- * 接口注入到 {@code class_3610}（FluidState）上的扩展面。
+ * 上游 Forge 47.4.28 的 {@code IForgeFluidState}。
  *
- * <h2>本轮做到哪一步</h2>
+ * <h2>为什么这个类型必须存在</h2>
  *
- * <p>**{@link #getFluidType()} 已实现**：它按 {@code FluidTypeRegistry} 查「这条流体属于哪个 FluidType」——
- * 这正是上游那条路径（FluidState 自己没有类型信息，类型在登记表里）。登记过的模组流体现在能被正确答出类型。
+ * <p>它被我们的**接口注入表**点名（{@code dev/unimute/host/forge-interface-injection.tsv}）。
+ * 类型缺席时，模组字节在 link 期直接 {@code NoClassDefFoundError}。
  *
- * <p>其余成员（`getExplosionResistance`/`move`/`canConvertToSource`/`supportsBoating`/
- * `shouldUpdateWhileBoating`/`getBlockPathType`）**未声明**：它们都要把行为交回 {@link FluidType} 的同名方法，
- * 而 {@link FluidType} 在我们仓里是窄面（没有那几条方法）。声明一个空体等于替模组决定「这个流体不推动实体」，
- * 那是假值；不声明 = 调用即 {@code NoSuchMethodError}。
+ * <h2>成员级面：已对齐（shape 对齐，行为见下表）</h2>
+ *
+ * <p>上游九个成员逐个照抄（{@code libs/shim-surface/shim-surface-gaps.tsv} 里那九行已消）。这一族整体是
+ * {@link IForgeFluid} 的「去掉 {@code FluidState} 参数」镜像：上游每条都先
+ * {@code getFluidType()} 再落到同一个 {@code FluidType} 物理钩子。所以：
+ *
+ * <ul>
+ *   <li>{@link #getFluidType()} 上游是 {@code default}，实现是 {@code this.getType().getFluidType()}；本仓的
+ *       {@code Fluid}({@code class_3611}) 没有 {@code getFluidType}，这条链断在第一跳，抛
+ *       {@link UnsupportedOperationException}（不是返回一个「默认流体类型」——那会让所有流体看起来是水）。</li>
+ *   <li>其余八条同 {@link IForgeFluid}：都缺 {@code FluidType} 的物理钩子，一条都没实现。上游正文见
+ *       Forge 47.4.28 的 {@code IForgeFluidState}，逐条缺口在下面每个方法的异常消息里点名。</li>
+ * </ul>
  */
 public interface IForgeFluidState {
 
-    /**
-     * 上游语义：这个流体状态的 {@link FluidType}，由实现方给出。
-     *
-     * <p><b>为什么不写成 default 方法</b>：上游的默认体是 {@code ((FluidState) this).…}，能编过是因为
-     * Forge 的补丁把 {@code FluidState} 变非 final 了；我们的**编译视图**里 {@code class_3610} 仍是 final，
-     * javac 直接拒绝「把接口转成 final 类」的写法。写在接口上是**声明**而不是默认实现——注入后面实现方
-     * （补丁层给出的 FluidState）负责答，查表入口是 {@link FluidTypeRegistry#typeOf(net.minecraft.class_3610)}。
-     */
-    FluidType getFluidType();
+    /** 上游：{@code this.getType().getFluidType()}。 */
+    default FluidType getFluidType() {
+        throw new UnsupportedOperationException(
+                "net.minecraftforge.common.extensions.IForgeFluidState#getFluidType: 上游是 "
+                        + "getType().getFluidType()，而原版 Fluid(class_3611) 在本仓的视图里没有 getFluidType 这一跳");
+    }
+
+    /** 上游：这份流体状态能否从源头无限取用。 */
+    default boolean canConvertToSource(class_1937 level, class_2338 pos) {
+        throw new UnsupportedOperationException(
+                "net.minecraftforge.common.extensions.IForgeFluidState#canConvertToSource: 上游转给 "
+                        + "IForgeFluid#canConvertToSource，那条依赖 FluidType 的物理钩子（本仓没有）");
+    }
+
+    /** 上游：这份流体状态能否灭火。 */
+    default boolean canExtinguish(class_1922 level, class_2338 pos) {
+        throw new UnsupportedOperationException(
+                "net.minecraftforge.common.extensions.IForgeFluidState#canExtinguish: 同 IForgeFluid#canExtinguish，"
+                        + "本仓 FluidType 没有 canExtinguish");
+    }
+
+    /** 上游：这份流体状态能否浸润相邻方块。 */
+    default boolean canHydrate(class_1922 level, class_2338 pos, class_2680 sourceBlock, class_2338 sourcePos) {
+        throw new UnsupportedOperationException(
+                "net.minecraftforge.common.extensions.IForgeFluidState#canHydrate: 同 IForgeFluid#canHydrate，"
+                        + "缺 FluidState → FluidStack 的桥");
+    }
+
+    /** 上游：相邻方块的寻路类型。 */
+    default class_7 getAdjacentBlockPathType(class_1922 level, class_2338 pos, class_1308 mob, class_7 original) {
+        throw new UnsupportedOperationException(
+                "net.minecraftforge.common.extensions.IForgeFluidState#getAdjacentBlockPathType: 缺 "
+                        + "FluidType.Properties 的相邻格寻路类型项");
+    }
+
+    /** 上游：这一格方块的寻路类型；{@code null} 表示不改变。 */
+    default class_7 getBlockPathType(class_1922 level, class_2338 pos, class_1308 mob, boolean canBreak) {
+        throw new UnsupportedOperationException(
+                "net.minecraftforge.common.extensions.IForgeFluidState#getBlockPathType: 同 "
+                        + "IForgeFluid#getBlockPathType，缺 FluidType.Properties 的寻路类型项");
+    }
+
+    /** 上游：爆炸抗性。 */
+    default float getExplosionResistance(class_1922 level, class_2338 pos, class_1927 explosion) {
+        throw new UnsupportedOperationException(
+                "net.minecraftforge.common.extensions.IForgeFluidState#getExplosionResistance: 本仓 FluidType 没有爆炸抗性");
+    }
+
+    /** 上游：实体在这份流体里移动时是否已被流体接管。 */
+    default boolean move(class_1309 entity, class_243 movement, double fallDistance) {
+        throw new UnsupportedOperationException(
+                "net.minecraftforge.common.extensions.IForgeFluidState#move: 同 IForgeFluid#move，缺 FluidType 的移动物理");
+    }
+
+    /** 上游：骑船时是否要持续更新。 */
+    default boolean shouldUpdateWhileBoating(class_1690 boat, class_1297 rider) {
+        throw new UnsupportedOperationException(
+                "net.minecraftforge.common.extensions.IForgeFluidState#shouldUpdateWhileBoating: 缺 "
+                        + "FluidType#supportsBoating");
+    }
+
+    /** 上游：是否支持行船。 */
+    default boolean supportsBoating(class_1690 boat) {
+        throw new UnsupportedOperationException(
+                "net.minecraftforge.common.extensions.IForgeFluidState#supportsBoating: 缺 FluidType#supportsBoating");
+    }
 }

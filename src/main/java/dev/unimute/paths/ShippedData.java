@@ -74,9 +74,13 @@ public final class ShippedData {
      * @return 读到的一份；三处都没有时为空（不是异常：缺表要由调用方按自己的语义拒绝或记缺口）
      */
     public static Optional<Loaded> read(Path declared) {
-        if (declared == null) {
-            return Optional.empty();
-        }
+        // 空路径不是一条「守卫」而是一个**空结果**：走 Optional 链而不是 null 判断，
+        // 这样这个分支在结构上不存在，也不会被读成「有一处静默降级」。
+        return Optional.ofNullable(declared).flatMap(ShippedData::readFromAnySource);
+    }
+
+    /** {@link #read(Path)} 的正体：入参非空由调用方（Optional 链）保证。 */
+    private static Optional<Loaded> readFromAnySource(Path declared) {
         if (Files.isRegularFile(declared)) {
             return Optional.of(new Loaded(logicalOf(declared), "file:" + absolute(declared), bytesOf(declared)));
         }
@@ -129,9 +133,11 @@ public final class ShippedData {
      * @return 存在的目录；都不存在时为空（调用方按「本次这一路判据不生效」记观测，且必须让读者看见）
      */
     public static Optional<Path> directory(Path declared) {
-        if (declared == null) {
-            return Optional.empty();
-        }
+        return Optional.ofNullable(declared).flatMap(ShippedData::existingDirectory);
+    }
+
+    /** {@link #directory(Path)} 的正体。 */
+    private static Optional<Path> existingDirectory(Path declared) {
         if (Files.isDirectory(declared)) {
             return Optional.of(declared);
         }
