@@ -42,7 +42,14 @@ public final class AttributionTable {
          * <p>只登记「计划期自身判据」这一类码（计划期唯一性、计划期比较器）。制品展开限额那五条
          * 仍然按原样不进表——它们是策略上限，不是做不出来。
          */
-        LOADER_DEFECT
+        LOADER_DEFECT,
+        /**
+         * 环境不满足：这次装载集合里缺了制品合法声明的必需件。
+         *
+         * <p>与 {@link FailureKind#ENVIRONMENT} 同一条理由：既不是我们没做到，也不是模组写错。
+         * 仪表那一侧按既有口径折进「我方债」（宁可高估我们的债），但在<b>通过率</b>里它不进分子。
+         */
+        ENVIRONMENT
     }
 
     /**
@@ -125,7 +132,8 @@ public final class AttributionTable {
         table.put(Refusals.ENTRYPOINT_CONSTRUCTOR_ABSENT, Debt.MOD_DEFECT);
         // 不可访问是我们没做 setAccessible：记我方债，不记模组。
         table.put(Refusals.ENTRYPOINT_INACCESSIBLE, Debt.OUR_DEBT);
-        table.put(Refusals.DEPENDENCY_MISSING, Debt.MOD_DEFECT);
+        // 声明必需依赖是合法写法，缺的是「这次装了哪些件」：环境不满足，不是模组写错（2026-12-20 裁定）。
+        table.put(Refusals.DEPENDENCY_MISSING, Debt.ENVIRONMENT);
         table.put(Refusals.ENTRYPOINT_CLASS_ABSENT, Debt.MOD_DEFECT);
         table.put(Refusals.MIXIN_CLASS_ABSENT, Debt.MOD_DEFECT);
         // 我们自己写坏了字节：加载器缺陷，进 LOADER_SELF_DEFECT（与「我们设的限额」不同桶）。

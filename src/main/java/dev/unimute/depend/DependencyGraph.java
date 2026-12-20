@@ -831,10 +831,14 @@ public final class DependencyGraph {
                 mod.modId() + " -> " + declaration.modId(),
                 "CLS-006",
                 "模组 " + mod.modId() + " 声明必需依赖 " + declaration.modId() + "，但" + detail,
-                new Attribution.SingleModArtifact(
+                new Attribution.EnvironmentFact(
                         mod.modId(),
-                        declaration.kind() + " 依赖声明 " + declaration.modId(),
-                        List.of(pointerOf(declaration)))));
+                        declaration.modId(),
+                        declaration.kind() + " 依赖声明 " + declaration.modId()
+                                + " @"
+                                + pointerOf(declaration)
+                                + "；详情："
+                                + detail)));
     }
 
     /**
@@ -922,7 +926,8 @@ public final class DependencyGraph {
             return FailureKind.MOD_CONFLICT;
         }
         if (CODE_DEPENDENCY_MISSING.equals(code)) {
-            return FailureKind.MOD_DEFECT;
+            // 声明必需依赖是合法写法：缺的是「这次装了哪些件」，归环境（2026-12-20 裁定，CLS-001）。
+            return FailureKind.ENVIRONMENT;
         }
         return FailureKind.LOADER_DEFECT;
     }

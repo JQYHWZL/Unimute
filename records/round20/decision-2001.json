@@ -1,0 +1,41 @@
+{
+  "recordType": "DECISION",
+  "recordId": "DEC-2001",
+  "round": 20,
+  "producer": {
+    "role": "MAIN_AI",
+    "ref": "UNIM-289：执行主导者 2026-12-20 裁定 A（契约加第四档 ENVIRONMENT）"
+  },
+  "decision": "负载失败的归因从三档（LOADER_DEFECT / MOD_DEFECT / MOD_CONFLICT）扩为四档，新增 ENVIRONMENT：制品合法声明的必需件不在这一次装载集合里（以及同类环境事实）。DEPENDENCY_MISSING 由 MOD_DEFECT 改记 ENVIRONMENT。",
+  "supersedes": [
+    "contracts/clauses.json#CLS-001「失败三分法按证据形态可判定」的三档表述",
+    "src/test/java/dev/unimute/depend/DependencyGraphTest.java#absentRequiredDependencyIsRefusedAsAModDefect（改名为 …AsAnEnvironmentFact，断言改 ENVIRONMENT）",
+    "src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java 缺依赖那一档的 kind 断言（MOD_DEFECT → ENVIRONMENT）",
+    "src/test/java/dev/unimute/failure/FailureTrichotomyTest.java 的档数字面量（3 → 4）"
+  ],
+  "rationale": "2026-12-15 那批装载读数里 7 件正常模组（iris / supplementaries / waystones / createaddition / Steam_Rails / True_POWER_of_Maid / solmaid）被记成「模组缺陷」。取证结论：7 件的产品拒绝码全是 DEPENDENCY_MISSING（缺 sodium / moonlight / balm / create / create / sbr_core / touhou_little_maid），上游两条对照线上一件也指不出「同一制品的同一失败」——5 件 RUNS，2 件是同一处缺件起不来。而产品判决行本身自相矛盾：同一行既写 MOD_DEFECT，detail 又写「安装侧：…它不是模组写错」；CodeLabels.Owner 的枚举注释也自己写着「环境不满足：MC 版本、加载器版本区间、缺依赖、缺 java / 资源」。三选一都不成立：记 MOD_DEFECT 把玩家指向模组作者（作者是对的），记 LOADER_DEFECT 把玩家的安装问题算成我们的能力缺口，记 MOD_CONFLICT 则根本没有两件制品撞车。所以缺的是第四档本身，不是某一条判据的措辞。",
+  "affectedContracts": [
+    "CLS-001",
+    "src/main/java/dev/unimute/failure/FailureKind.java",
+    "src/main/java/dev/unimute/failure/Attribution.java",
+    "src/main/java/dev/unimute/failure/FailureClassifier.java",
+    "src/main/java/dev/unimute/failure/AttributionTable.java",
+    "src/main/java/dev/unimute/failure/RefusalTally.java",
+    "src/main/java/dev/unimute/failure/DashboardBucket.java",
+    "src/main/java/dev/unimute/failure/CodeLabels.java",
+    "src/main/java/dev/unimute/failure/Refusals.java",
+    "src/main/java/dev/unimute/depend/DependencyGraph.java",
+    "docs/refusal-codes.json"
+  ],
+  "evidence": [
+    "产品判决行原文（本机用判过的 dist 复跑 iris）：refusal MOD_DEFECT/DEPENDENCY_MISSING clause=CLS-006 subject=iris -> sodium detail=… （安装侧：它必须和这个模组装进同一个加载集合）",
+    "上游 Fabric 线 run 50581153327：iris RUNS（14 条 Mixing）、createaddition RUNS（335 条）；supplementaries UPSTREAM_ENV_INCOMPLETE（缺 moonlight）",
+    "上游 NeoForge 线 run 50595517744（21 件：19 RUNS / 2 失败均 oculus / 1 排除）：Steam_Rails、waystones、solmaid RUNS；True_POWER_of_Maid 即那唯一一件排除（要求 forge [47.4.0,)，该线最高 47.1.106）",
+    "本机 sweep 逐件记录 handoffs/UNIM-266/sweep/table.csv 与上述两处同结论",
+    "7 件里有 5 件的缺件就在同一批语料里（scripts/lib/corpus-modids.sh 按描述符判 modId）：sodium / create / balm / touhou_little_maid 各有提供者",
+    "src/main/java/dev/unimute/failure/CodeLabels.java:44 的 Owner.ENVIRONMENT 注释原文：「环境不满足：MC 版本、加载器版本区间、缺依赖、缺 java / 资源」",
+    "src/main/java/dev/unimute/host/report/RefusalViews.java 的 ownerPhrase 早已有 ENVIRONMENT 一句「这台机器上的环境不满足」——Owner 轴本来就有这一档，缺的只是 FailureKind / Attribution / Debt / Bucket 四处",
+    "判定面读数侧（scripts/lib/judge-classify.sh）本轮同步修掉「结构性依赖被清空 first-code 后落进 MOD_DEFECT 兜底」的标签错，7 件 REFUSED_MOD_DEFECT → REFUSED_MOD_DEPENDENCY"
+  ],
+  "impact": "报表上「模组缺陷」减 7、「非我方问题（不正常依赖）」加 7，性质从「误杀」改为「环境不完整」；模组侧 0 → 精确化（这 7 件从来不是模组的问题）。仪表三桶按既有口径仍折进「我方债」（宁可高估我们的债），但这一档不进通过率分子。条款 CLS-001 的三档表述改为四档并点名 ENVIRONMENT；冻结清单由 freeze 流程重算（本记录不手改 contracts/frozen-files.json）。"
+}
