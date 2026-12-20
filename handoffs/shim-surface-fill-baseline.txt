@@ -2,9 +2,9 @@
 # generated from tree e0d089f6cdb1ea6839d00854b98984166ac76444 (main 8570bf3021e769b9cccd2d956ceb4086d0e4807b): a conclusion without these two shas cannot be re-evaluated
 # the gate only blocks growth: above these numbers is a new gap, below them is a stale baseline the gate names out loud
 # update this file in the same commit that changes the table
-missing.total=1543
+missing.total=1560
 missing.open=896
-extra.total=251
+extra.total=255
 extra.open=89
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
@@ -45,3 +45,4 @@ owner.missing.open.unassigned=45
 # 2026-12-20 UNIM-279 批次 5a（forge accesstransformer/eventbus/gametest/logging 15 类）：
 # missing.total 1532→1543、extra.total 244→251，数字取自本机 ShimSurfaceCompletenessTest 的
 # `ratchet {extra.open=69, extra.total=251, missing.open=896, missing.total=1543}` 原文。
+# 2026-12-20 UNIM-279 批次 5b：missing.total += 17、extra.total += 4（清单取自 CI run 50616590069 的未登记清单）。
