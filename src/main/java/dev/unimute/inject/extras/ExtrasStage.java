@@ -111,6 +111,7 @@ public final class ExtrasStage {
             List<LedgerEntry> before = new ArrayList<>(ledger);
             List<LedgerEntry> applied = new ArrayList<>();
             List<byte[]> carrierSink = new ArrayList<>();
+            List<ExtrasPlan> carrierPlans = new ArrayList<>();
             boolean needsFrames = false;
             for (ExtrasPlan plan : entry.getValue()) {
                 MethodNode method = methodOf(node, plan);
@@ -136,7 +137,10 @@ public final class ExtrasStage {
                     continue;
                 }
                 ExtrasTransform.Outcome outcome = ExtrasTransform.apply(node, method, found.indices(), plan,
-                        handler.get(), internal, classTable, carrierSink::add);
+                        handler.get(), internal, classTable, bytes -> {
+                            carrierSink.add(bytes);
+                            carrierPlans.add(plan);
+                        });
                 if (outcome instanceof ExtrasTransform.Refused refused) {
                     ledger.add(row(plan, Status.REFUSED, refused.code(), "", refused.reason()));
                     continue;
@@ -178,8 +182,17 @@ public final class ExtrasStage {
                 ledger.add(failure.isPresent() ? markUnjudged(row, failure.get()) : row);
             }
             transformed.put(internal, rewritten);
-            for (byte[] carrier : carrierSink) {
-                transformed.put(carrierName(carrier), carrier);
+            for (int index = 0; index < carrierSink.size(); index++) {
+                byte[] carrier = carrierSink.get(index);
+                String name = carrierName(carrier);
+                transformed.put(name, carrier);
+                // 台账里要有一行「生成了实参载体子类 X 给 Y」：它是我们写进去的一个类，
+                // 不是作者声明的，也不能只在代码里出现。
+                ledger.add(row(carrierPlans.get(index), Status.APPLIED, "", "generated " + name,
+                        "生成了实参载体子类 " + name.replace('/', '.') + " 给 "
+                                + internal.replace('/', '.')
+                                + "：上游 Args 构造器是 protected，按 ArgsClassGenerator 的方式生成；"
+                                + "类名与内容只由目标类名与实参签名决定（同输入同字节，无时间戳、无随机）"));
             }
         }
         return copyOf(base, transformed, ledger);

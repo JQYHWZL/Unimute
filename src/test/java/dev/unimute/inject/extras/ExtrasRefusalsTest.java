@@ -63,17 +63,17 @@ class ExtrasRefusalsTest {
     }
 
     @Test
-    void wrapMethodIsParsedAndThenRefusedAsOurDebtNotAsAModDefect() {
+    void wrapMethodOnAConstructorIsRefusedBecauseThereIsNoReturnValueToWrap() {
         InjectionEngine.Outcome outcome = install(ExtrasFixture.mixin(MIXIN)
                 .target(HOST)
-                .handler("wrapWhole", "(L" + ExtrasFixture.OPERATION + ";)I", ExtrasFixture.WRAP_METHOD,
-                        annotation -> annotation.strings("method", "compute(I)I"),
-                        ExtrasValueInjectorsTestSupport.identityInt()));
+                .handler("wrapInit", "()V", ExtrasFixture.WRAP_METHOD,
+                        annotation -> annotation.strings("method", "<init>()V"),
+                        body -> body.visitInsn(Opcodes.RETURN)));
 
         InjectionEngine.LedgerEntry row = outcome.ledger().get(0);
         assertEquals(InjectionEngine.Status.REFUSED, row.status(), row.describe());
         assertEquals(LedgerCodes.KIND_UNSUPPORTED, row.code(), row.describe());
-        assertTrue(row.detail().contains("加载器没做到"), "理由要说清是我们的债：" + row.detail());
+        assertTrue(row.detail().contains("构造器"), "理由要点名是构造器：" + row.detail());
     }
 
     @Test

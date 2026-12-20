@@ -62,6 +62,7 @@ class ExtrasWrapOperationTest {
 
         assertEquals(InjectionEngine.Status.APPLIED, row.status(), row.describe());
         assertTrue(row.site().contains("1 处"), row.describe());
+
         byte[] rewritten = outcome.transformedClasses().get(HOST);
         assertTrue(hasBridge(rewritten), "改写后的宿主里必须有合成的 Operation 桥方法");
 

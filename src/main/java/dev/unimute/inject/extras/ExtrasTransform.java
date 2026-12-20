@@ -101,6 +101,7 @@ final class ExtrasTransform {
                     wrapWithCondition(method, landings, plan, handler);
             case MODIFY_RECEIVER -> modifyReceiver(method, landings, plan, handler);
             case MODIFY_ARGS -> modifyArgs(method, landings, plan, handler, classNode, classTable, carrier);
+            case WRAP_METHOD -> wrapMethod(classNode, method, plan, handler, classTable);
             default -> new Refused(LedgerCodes.KIND_UNSUPPORTED,
                     plan.kind().annotationName() + " 的字节码改写本层还没实现（解析、定位、计数已就位）："
                             + "这是加载器没做到，不是模组写错了");
@@ -194,6 +195,193 @@ final class ExtrasTransform {
         pushCapturedTargetArgs(insns, method, captured);
         emitHandlerCall(insns, handler);
         return insns;
+    }
+
+    /**
+     * {@code @WrapMethod}：整个方法体被包成 {@code Operation}。
+     *
+     * <p>依据上游 {@code WrapMethodInjector#checkSignature}：处理器形参 = <b>目标方法的形参 + {@code Operation}</b>
+     * （末尾可选 sugar，本层未承载），返回类型与目标方法相同；目标不能是构造器。
+     *
+     * <p>做法：原方法体改名为 {@code mixinextras$wrapped$<名>}（保留体与调用指令），
+     * 原名位置生成一个新方法：建 {@code Operation}（隐式绑定接收者）→ 压形参 → 调处理器 → 返回它的值。
+     * 处理器里 {@code original.call(...)} 就是调那个改名后的原方法。
+     */
+    private static Outcome wrapMethod(ClassNode classNode, MethodNode method, ExtrasPlan plan,
+            HandlerMethod handler, Map<String, byte[]> classTable) {
+        String name = method.name;
+        if (name.startsWith("<")) {
+            return new Refused(LedgerCodes.KIND_UNSUPPORTED,
+                    "@WrapMethod 不接受构造器 / 静态初始化器 " + name
+                            + "：上游对这一档是硬失败（它们没有可被包的返回值）");
+        }
+        if ((method.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) {
+            return new Refused(LedgerCodes.KIND_UNSUPPORTED,
+                    "@WrapMethod 的目标方法 " + plan.targetSelector() + " 没有方法体（abstract/native），没什么可包");
+        }
+        if (!classTable.containsKey(ExtrasKind.OPERATION_INTERNAL)) {
+            return new Refused(LedgerCodes.KIND_UNSUPPORTED,
+                    "@WrapMethod 要把方法体包成 Operation，而运行期类型 " + ExtrasKind.OPERATION_INTERNAL
+                            + " 还不在类表里（垫片缺席）：它必须由兼容垫片提供，"
+                            + "否则写出去的字节会引用一个不存在的类");
+        }
+        Type[] targetArgs = Type.getArgumentTypes(method.desc);
+        Type returnType = Type.getReturnType(method.desc);
+        Refused shape = checkWrapMethodShape(plan, handler, targetArgs, returnType);
+        if (shape != null) {
+            return shape;
+        }
+        boolean instance = (method.access & Opcodes.ACC_STATIC) == 0;
+        String bridgeName = uniqueBridgeName(classNode, handler.name());
+        String wrappedName = "mixinextras$wrapped$" + name;
+        classNode.methods.add(wrapMethodBridge(classNode, bridgeName, method, wrappedName, targetArgs, returnType,
+                instance, classTable));
+
+        int originalAccess = method.access;
+        method.name = wrappedName;
+        method.access = (originalAccess & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_FINAL))
+                | Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC;
+
+        MethodNode wrapper = new MethodNode(Opcodes.ASM9, originalAccess, name, method.desc, method.signature,
+                method.exceptions == null ? null : method.exceptions.toArray(new String[0]));
+        InsnList body = wrapper.instructions;
+        Type operationType = Type.getObjectType(ExtrasKind.OPERATION_INTERNAL);
+        if (instance) {
+            // 实例方法的 Operation 把接收者绑在自己身上（上游同一形态），所以先压 this。
+            body.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        }
+        body.add(new InvokeDynamicInsnNode("call",
+                instance ? Type.getMethodDescriptor(operationType, Type.getObjectType(classNode.name))
+                        : Type.getMethodDescriptor(operationType),
+                LAMBDA_METAFACTORY,
+                Type.getMethodType(Type.getType(Object.class), Type.getType(Object[].class)),
+                new Handle(Opcodes.H_INVOKESTATIC, classNode.name, bridgeName,
+                        Type.getMethodDescriptor(boxed(returnType), bridgeParamsOf(classNode, instance)), false),
+                Type.getMethodType(boxed(returnType), Type.getType(Object[].class))));
+        // Operation 先落槽，这样它不会夹在形参与处理器调用之间。
+        int operationSlot = method.maxLocals;
+        body.add(new VarInsnNode(Opcodes.ASTORE, operationSlot));
+        if (!handler.isStatic()) {
+            body.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        }
+        int slot = instance ? 1 : 0;
+        for (Type argument : targetArgs) {
+            body.add(new VarInsnNode(argument.getOpcode(Opcodes.ILOAD), slot));
+            slot += argument.getSize();
+        }
+        body.add(new VarInsnNode(Opcodes.ALOAD, operationSlot));
+        emitHandlerCall(body, handler);
+        body.add(returnType == Type.VOID_TYPE
+                ? new InsnNode(Opcodes.RETURN)
+                : new InsnNode(returnType.getOpcode(Opcodes.IRETURN)));
+        classNode.methods.add(wrapper);
+        return new Applied(1, "1 处：原方法体改名为 " + wrappedName + "，由处理器接管");
+    }
+
+    private static Refused checkWrapMethodShape(ExtrasPlan plan, HandlerMethod handler, Type[] targetArgs,
+            Type returnType) {
+        if (!handler.returnType().equals(returnType)) {
+            return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                    "@WrapMethod 的处理器 " + handler.name() + handler.descriptor() + " 返回 "
+                            + handler.returnType().getClassName() + "，而目标方法返回 "
+                            + returnType.getClassName());
+        }
+        Type[] parameters = handler.argumentTypes();
+        int needed = targetArgs.length + 1;
+        if (parameters.length != needed) {
+            return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                    "@WrapMethod 的处理器 " + handler.name() + handler.descriptor() + " 形参个数应该是 "
+                            + needed + "（目标方法的 " + targetArgs.length
+                            + " 个形参 + 一个 Operation），实际 " + parameters.length
+                            + "；每一个多出来的形参在上游都是 sugar，本层未承载");
+        }
+        for (int index = 0; index < targetArgs.length; index++) {
+            if (!parameters[index].equals(targetArgs[index])) {
+                return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                        "@WrapMethod 的处理器第 " + (index + 1) + " 个形参是 "
+                                + parameters[index].getClassName() + "，而目标方法同位置是 "
+                                + targetArgs[index].getClassName());
+            }
+        }
+        if (!parameters[targetArgs.length].equals(Type.getObjectType(ExtrasKind.OPERATION_INTERNAL))) {
+            return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                    "@WrapMethod 的处理器最后一个形参必须是 " + ExtrasKind.OPERATION_INTERNAL
+                            + "，实际是 " + parameters[targetArgs.length].getClassName());
+        }
+        return null;
+    }
+
+    /** 桥方法：把 {@code Object[]} 拆成原方法的形参，调改名后的原方法。 */
+    private static MethodNode wrapMethodBridge(ClassNode classNode, String bridgeName, MethodNode original,
+            String wrappedName, Type[] targetArgs, Type returnType, boolean instance,
+            Map<String, byte[]> classTable) {
+        Type[] bridgeParams = bridgeParamsOf(classNode, instance);
+        MethodNode bridge = new MethodNode(Opcodes.ASM9,
+                Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, bridgeName,
+                Type.getMethodDescriptor(boxed(returnType), bridgeParams), null, null);
+        InsnList body = bridge.instructions;
+        int arraySlot = instance ? 1 : 0;
+        if (classTable.containsKey(ExtrasKind.OPERATION_RUNTIME_INTERNAL)) {
+            body.add(new VarInsnNode(Opcodes.ALOAD, arraySlot));
+            body.add(new IntInsnNode(Opcodes.BIPUSH, targetArgs.length));
+            body.add(new LdcInsnNode(describeTypes(targetArgs)));
+            body.add(new MethodInsnNode(Opcodes.INVOKESTATIC, ExtrasKind.OPERATION_RUNTIME_INTERNAL,
+                    "checkArgumentCount", "([Ljava/lang/Object;ILjava/lang/String;)V", false));
+        }
+        if (instance) {
+            body.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        }
+        for (int index = 0; index < targetArgs.length; index++) {
+            Type argType = targetArgs[index];
+            body.add(new VarInsnNode(Opcodes.ALOAD, arraySlot));
+            body.add(new InsnNode(Opcodes.DUP));
+            body.add(new IntInsnNode(Opcodes.BIPUSH, index));
+            body.add(new InsnNode(Opcodes.AALOAD));
+            if (isPrimitive(argType)) {
+                body.add(new TypeInsnNode(Opcodes.CHECKCAST, boxInternal(argType)));
+                body.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, boxInternal(argType), unboxName(argType),
+                        Type.getMethodDescriptor(argType), false));
+            } else {
+                body.add(new TypeInsnNode(Opcodes.CHECKCAST, argType.getInternalName()));
+            }
+            if (argType.getSize() == 2) {
+                body.add(new InsnNode(Opcodes.DUP2_X1));
+                body.add(new InsnNode(Opcodes.POP2));
+            } else {
+                body.add(new InsnNode(Opcodes.SWAP));
+            }
+        }
+        body.add(new InsnNode(Opcodes.POP));
+        body.add(new MethodInsnNode(instance ? Opcodes.INVOKESPECIAL : Opcodes.INVOKESTATIC, classNode.name,
+                wrappedName, original.desc, false));
+        if (returnType == Type.VOID_TYPE) {
+            body.add(new InsnNode(Opcodes.ACONST_NULL));
+            body.add(new TypeInsnNode(Opcodes.CHECKCAST, "java/lang/Void"));
+        } else if (isPrimitive(returnType)) {
+            body.add(new MethodInsnNode(Opcodes.INVOKESTATIC, boxInternal(returnType), "valueOf",
+                    Type.getMethodDescriptor(boxed(returnType), returnType), false));
+        }
+        body.add(new InsnNode(Opcodes.ARETURN));
+        return bridge;
+    }
+
+    /** 整方法包装的桥形参：实例方法把接收者绑在第一位（上游的 bound param 同一形态）。 */
+    private static Type[] bridgeParamsOf(ClassNode classNode, boolean instance) {
+        if (!instance) {
+            return new Type[] {Type.getType(Object[].class)};
+        }
+        return new Type[] {Type.getObjectType(classNode.name), Type.getType(Object[].class)};
+    }
+
+    private static String uniqueBridgeName(ClassNode classNode, String handlerName) {
+        String base = "mixinextras$bridge$" + handlerName;
+        String name = base;
+        int suffix = 0;
+        while (hasMethod(classNode, name)) {
+            suffix++;
+            name = base + "$" + suffix;
+        }
+        return name;
     }
 
     /** 上游 {@code @ModifyArgs} 处理器收的载体（本仓垫片，与上游同名同描述符）。 */

@@ -52,6 +52,9 @@ class ExtrasModifyArgsTest {
                 .orElseThrow();
         assertEquals(InjectionEngine.Status.APPLIED, row.status(), row.describe() + " || " + row.detail());
         assertTrue(row.site().contains("1 处"), row.describe());
+        assertTrue(outcome.ledger().stream().anyMatch(entry -> entry.site().startsWith("generated ")
+                        && entry.detail().contains("MixinextrasArgs")),
+                "生成了载体类就要有一行台账：" + outcome.ledger());
 
         assertEquals(72, runCompute(outcome, mixin),
                 "第 0 格被改成 7：7*10 + 2 = 72（不注入是 4*10 + 2 = 42）");
