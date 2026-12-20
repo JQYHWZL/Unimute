@@ -13,7 +13,7 @@ import net.minecraft.class_2535;
  * {@code biConsumerFor(HandshakeConsumer)BiConsumer}、{@code indexFirst(HandshakeConsumer)BiConsumer}、
  * {@code packetNeedsResponse(class_2535, I)Z}、{@code tickServer()Z}。
  *
- * <p><b>实现了</b>：{@link #packetNeedsResponse} —— 按上游语义回答「这条握手包要不要回执」：
+ * <p><b>实现了</b>：{@link #packetNeedsResponse}（上游是静态方法） —— 按上游语义回答「这条握手包要不要回执」：
  * **连接已断开时不需要回执**（上游同样先判连接可达），其余情况需要。
  *
  * <p><b>没实现</b>：{@code biConsumerFor}/{@code indexFirst}（要 {@code HandshakeConsumer} 的整套通道
@@ -22,8 +22,12 @@ import net.minecraft.class_2535;
  */
 public class HandshakeHandler {
 
-    /** 上游语义：连接不可达时这条包不需要回执（回执也没人收）。 */
-    public boolean packetNeedsResponse(class_2535 connection, int packetId) {
+    /** 上游把这个构造器定成 {@code private}：握手处理器由加载器自己装配，模组不 new 它。 */
+    private HandshakeHandler() {
+    }
+
+    /** 上游语义：连接不可达时这条包不需要回执（回执也没人收）。静态方法，与上游 access=9 一致。 */
+    public static boolean packetNeedsResponse(class_2535 connection, int packetId) {
         if (connection == null) {
             throw new IllegalArgumentException("连接不得为空：没有连接就无从判断回执");
         }

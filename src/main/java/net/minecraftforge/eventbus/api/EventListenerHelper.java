@@ -24,7 +24,11 @@ public class EventListenerHelper {
 
     private static final Map<Class<?>, ListenerList> LISTS = new ConcurrentHashMap<>();
 
-    public ListenerList getListenerList(Class<?> eventClass) {
+    /**
+     * 上游的这两个方法是静态助手（基线 access=9）：模组写的是
+     * {@code EventListenerHelper.getListenerList(SomeEvent.class)}，不是先 new 一个助手。
+     */
+    public static ListenerList getListenerList(Class<?> eventClass) {
         if (eventClass == null) {
             throw new IllegalArgumentException("事件类不得为空：没有类就无从取它自己的监听器表");
         }
@@ -32,7 +36,7 @@ public class EventListenerHelper {
     }
 
     /** 上游语义：类上有 {@code @Cancelable} 才可取消（继承来的注解同样算）。 */
-    public boolean isCancelable(Class<?> eventClass) {
+    public static boolean isCancelable(Class<?> eventClass) {
         if (eventClass == null) {
             throw new IllegalArgumentException("事件类不得为空：空类的「可取消」不是 false，是没问对对象");
         }
