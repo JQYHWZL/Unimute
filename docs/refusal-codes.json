@@ -166,6 +166,7 @@
     {"code": "FORGE_MOD_VERSION_PLACEHOLDER_UNRESOLVED", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个 Forge 模组把版本号写成占位符，而包里没有可代入的版本信息；这件模组这次没有加载。"},
     {"code": "FORGE_MOD_VERSION_PLACEHOLDER_UNSUPPORTED", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-006", "zh_hint": "这个 Forge 模组的版本号用了未定义的占位符，加载器判不出它要什么版本；这件模组这次没有加载。"},
     {"code": "FORGE_PATCH_MEMBER_ABSENT", "kind": "crash", "zh_hint": "补丁面成员缺席（IForgeEntity#getFluidTypeHeight 等）", "detail": "加载器侧能力缺口（加载器没做到，模组继续跑）"},
+    {"code": "FORMAT_ADAPTER_ABSENT", "kind": "refusal", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "这一版加载器不带这种模组格式，所以这件模组没有被装进来；模组本身没问题，不必重下。"},
     {"code": "FRAME_HIERARCHY_UNRESOLVED", "kind": "ledger", "detail": "栈映射帧里的类型层级解析不了（类表缺这个类型的父链），判不了两帧是否兼容"},
     {"code": "GAME_BINDING_UNRESOLVED", "kind": "crash", "zh_hint": "游戏内加载期绑定建不起来（声明扫描 / 绑定点装配失败）", "detail": "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"},
     {"code": "GAME_MAIN_ABSENT", "kind": "crash", "zh_hint": "宿主加载器里解析不到游戏主类", "detail": "环境或加载器侧缺陷（按证据分）"},

@@ -65,6 +65,20 @@ public final class Refusals {
     public static final String MOD_METADATA_MISSING = "MOD_METADATA_MISSING";
 
     /**
+     * 这一版加载器**不带**这种格式的适配器（源码单元被摘除，或产物里没打进去）。
+     *
+     * <p>与「制品损坏」严格分开：制品可能完全正确，缺的是我们这一版的能力。区分它们是这条码存在的
+     * 全部理由——把它折进 {@link #MOD_METADATA_MISSING} 会让玩家去换一个本来没问题的 jar，
+     * 也会让报表把构建配置记成模组的错。
+     *
+     * <p>它不是缺口、也不是静默跳过：判决是拒绝（这一件不会被交给宿主），启动摘要里逐条写
+     * 「这一版不带哪种格式、因此哪些制品被拒」。产出点唯一：{@code convert/adapter/AdapterRegistry}
+     * （拒绝时再按制品换 subject），所以摘除某个单元之后这条码**仍然有产出点**——
+     * 这正是「摘除后不许出现功能静默消失」在码表上的落点。
+     */
+    public static final String FORMAT_ADAPTER_ABSENT = "FORMAT_ADAPTER_ABSENT";
+
+    /**
      * 描述符文件在制品里，但读不出来（半截 JSON / TOML 语法坏 / 编码错）。
      *
      * <p>与 {@link #MOD_METADATA_MISSING} 分开：「没声明」是模组没写，「写了但读不了」是文件坏了，
@@ -1030,6 +1044,7 @@ public final class Refusals {
             MAPPING_TABLE_ABSENT,
             MOD_METADATA_AMBIGUOUS,
             MOD_METADATA_MISSING,
+            FORMAT_ADAPTER_ABSENT,
             MOD_METADATA_UNREADABLE,
             MOD_METADATA_MISSING_FIELD,
             MOD_METADATA_ROOT_NOT_OBJECT,
