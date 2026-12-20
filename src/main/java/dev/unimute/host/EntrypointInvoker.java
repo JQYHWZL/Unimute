@@ -669,11 +669,25 @@ public final class EntrypointInvoker {
         // 折成 MOD_CLASS_LINK_FAILED，下面那句 MOD_CLASS_INIT_FAILED 就成了永不产出的死分支。
         if (thrown instanceof ExceptionInInitializerError initializerFailed) {
             Throwable cause = initializerFailed.getCause() == null ? initializerFailed : initializerFailed.getCause();
+            String initDetail = reference + " 的静态初始化器抛出异常：" + cause.getClass().getName()
+                    + ": " + cause.getMessage();
+            // 抛出点在我们自己的垫片/宿主里（或消息带我方标记）⇒ 我方债。反过来，抛在模组类里才是模组缺陷。
+            // 这条判据此前写死成 refuseModDefect：solmaid 的入口点初始化撞上 log4j 垫片的桩，
+            // 被记成 MOD_DEFECT——玩家去找模组作者，而作者是对的。
+            java.util.Optional<String> ours = HostBlame.ourEvidence(cause);
+            if (ours.isPresent()) {
+                return new ModClassLoader.HostFailureException(HostFailure.refuseLoaderGap(
+                        "entrypoint",
+                        HostFailure.SHIM_MEMBER_UNIMPLEMENTED,
+                        "CLS-022",
+                        reference,
+                        initDetail + "；归因=加载器：" + ours.get()));
+            }
             return new ModClassLoader.HostFailureException(HostFailure.refuseModDefect(
                     modId,
                     HostFailure.MOD_CLASS_INIT_FAILED,
                     "CLS-022",
-                    reference + " 的静态初始化器抛出异常：" + cause.getClass().getName() + ": " + cause.getMessage(),
+                    initDetail,
                     List.of(entrypoint.classEntry(), entrypoint.origin().pointer())));
         }
         if (thrown instanceof LinkageError broken) {
@@ -686,6 +700,16 @@ public final class EntrypointInvoker {
                     List.of(entrypoint.classEntry(), entrypoint.origin().pointer())));
         }
         String description = what + "：" + describe(thrown);
+        // 同上：抛出点在垫片/宿主里就归我方。这条兜底此前也无条件 refuseModDefect。
+        java.util.Optional<String> ours = HostBlame.ourEvidence(thrown);
+        if (ours.isPresent()) {
+            return new ModClassLoader.HostFailureException(HostFailure.refuseLoaderGap(
+                    "entrypoint",
+                    HostFailure.SHIM_MEMBER_UNIMPLEMENTED,
+                    "CLS-022",
+                    reference,
+                    reference + " 执行失败，" + description + "；归因=加载器：" + ours.get()));
+        }
         return new ModClassLoader.HostFailureException(HostFailure.refuseModDefect(
                 modId,
                 HostFailure.ENTRYPOINT_INVOCATION_FAILED,
