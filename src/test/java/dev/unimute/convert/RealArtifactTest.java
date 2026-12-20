@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import dev.unimute.corpus.RealCorpus;
 import dev.unimute.failure.CapabilityGapCodes;
@@ -56,8 +55,9 @@ import org.junit.jupiter.api.io.TempDir;
  * 制品，逐个核对 sha256。目录里出现别家的 jar（同一台机器上别的任务也在写这个目录）不影响本测试：
  * 只认这张表里的文件名。
  *
- * <p>目录或制品缺失时用 JUnit {@code assumeTrue} 跳过，跳过消息写出目录路径与完整的下载/校验配方——
- * 静默跳过会让「没跑」看起来像「跑过了」。
+ * <p>语料目录或制品缺失时<b>红</b>（{@code RealCorpus.require1201} / {@code requireArtifact}），
+ * 失败信息里写出目录、文件名与下载/校验配方。这里曾经是 {@code assumeTrue}：跳过会让「没跑」
+ * 与「跑过了」在计数里长相一样，而 CI 一定会把语料落盘——缺席只可能是环境被改坏了。
  */
 class RealArtifactTest {
 
