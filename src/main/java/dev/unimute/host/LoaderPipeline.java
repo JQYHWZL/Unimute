@@ -1,17 +1,16 @@
 package dev.unimute.host;
 
-import dev.unimute.convert.FabricConverter;
 import dev.unimute.convert.GapLedger;
 import dev.unimute.convert.LoaderClaims;
 import dev.unimute.convert.LoadUnits;
 import dev.unimute.convert.NestedModules;
 import dev.unimute.depend.DependencyGraph;
 import dev.unimute.depend.DependencySources;
-import dev.unimute.convert.NeoForgeConverter;
 import dev.unimute.convert.SourceJar;
+import dev.unimute.convert.adapter.AdapterOutcome;
+import dev.unimute.convert.adapter.AdapterRegistry;
 import dev.unimute.convert.TargetProjection;
 import dev.unimute.preflight.host.MappingProfile;
-import dev.unimute.convert.forge.ForgeConverter;
 import dev.unimute.depend.NeoForgeModsToml;
 import dev.unimute.failure.Attribution;
 import dev.unimute.failure.FailureClassifier;
@@ -55,10 +54,15 @@ import java.util.Optional;
  */
 public final class LoaderPipeline {
 
-    static final String FABRIC_METADATA = "fabric.mod.json";
-    static final String NEOFORGE_METADATA = NeoForgeModsToml.PATH;
-    /** 旧 Forge（mods.toml）的元数据入口：走 {@link ForgeConverter}，与另外两种元数据并列。 */
-    static final String FORGE_METADATA = "META-INF/mods.toml";
+    /**
+     * 三种元数据入口现在由**登记表**给（{@link AdapterRegistry#descriptorEntries()}），本类不再各写一份。
+     *
+     * <p>写死在这里的后果不是「多一行常量」，而是「摘掉一种格式之后，报错里仍然写着核过那三份」——
+     * 那是一句在那次构建里做不到的话。
+     */
+    static java.util.List<String> metadataEntries(AdapterRegistry adapters) {
+        return adapters.descriptorEntries();
+    }
     /**
      * 宿主按来源格式作答、因此不在「本次加载集合」里的身份：依赖它们等于依赖我们或依赖平台，恒满足。
      *
@@ -100,8 +104,10 @@ public final class LoaderPipeline {
      */
     private static final Map<String, String> SHIMS = Map.of();
 
-    private static final String METADATA_SPEC =
-            "fabric.mod.json、META-INF/neoforge.mods.toml 与 META-INF/mods.toml（按内容三选一）";
+    /** 描述符规格的自述行：由登记表算出来，不另写一份格式名清单。 */
+    private static String metadataSpec(AdapterRegistry adapters) {
+        return String.join("、", adapters.descriptorEntries()) + "（按内容三选一）";
+    }
 
     /** 来源格式判定留下的观测量（选了哪一侧、忽略了哪份描述符桩），由入口写进启动摘要。 */
     private final List<String> formatNotes = new ArrayList<>();
@@ -548,11 +554,13 @@ public final class LoaderPipeline {
     // 运行期命名空间按**目标版本**的档案给（制品自己的版本声明由转换器逐件判）。
     private TargetProjection targetProjection = TargetProjection.shared(profile);
 
-    private FabricConverter fabricConverter = new FabricConverter(profile, targetProjection);
-
-    private NeoForgeConverter neoForgeConverter = new NeoForgeConverter(profile, targetProjection);
-
-    private ForgeConverter forgeConverter = new ForgeConverter(profile, targetProjection);
+    /**
+     * 来源格式适配器的唯一入口：本类**不认识**任何一种格式的实现类，只认登记表与归一结果。
+     *
+     * <p>于是「摘掉 Forge 单元」不需要改这里的一个字；该格式的制品会拿到
+     * {@code FORMAT_ADAPTER_ABSENT}（带码、带人话、进启动摘要），而不是编译错误或静默跳过。
+     */
+    private AdapterRegistry adapters = AdapterRegistry.defaults(profile, targetProjection);
 
     /**
      * 装配层传宿主投影表：三个转换器一起换，避免出现「一族有表、另一族没有」的半接线。
@@ -568,9 +576,7 @@ public final class LoaderPipeline {
     public LoaderPipeline useTargetProjection(TargetProjection projection) {
         TargetProjection installed = java.util.Objects.requireNonNull(projection, "projection");
         this.targetProjection = installed;
-        this.fabricConverter = new FabricConverter(profile, installed);
-        this.neoForgeConverter = new NeoForgeConverter(profile, installed);
-        this.forgeConverter = new ForgeConverter(profile, installed);
+        this.adapters = AdapterRegistry.defaults(profile, installed);
         return this;
     }
 
@@ -590,10 +596,9 @@ public final class LoaderPipeline {
      * <p>为什么不能一张表判所有制品：1.20.1 两条线的入口点参数**类型名相同**，一张表会让「哪一线供得出」
      * 在判据里消失——Forge 线的缺口被 NeoForge 的表抹掉（`ForgeAttributionTest` 就是这么红的）。
      */
-    private static final java.util.function.Function<String, EntrypointArgumentProvider> ENTRYPOINT_ARGUMENTS_BY_LINE =
-            sourceLoader -> "neoforge".equalsIgnoreCase(sourceLoader)
-                    ? NeoForgeEntrypointArguments.declared()
-                    : ForgeEntrypointArguments.declared();
+    private java.util.function.Function<String, EntrypointArgumentProvider> entrypointArgumentsByLine() {
+        return adapters.entrypointArguments();
+    }
     // 预检与注入共用同一个懒加载 SRG 实例：两处各建一份，就会出现「预检说成员在、注入说不在」。
     private final MixinPreflight preflight = new MixinPreflight(
             dev.unimute.inject.SrgMemberProjection.ofMemberTables(
@@ -1522,7 +1527,7 @@ public final class LoaderPipeline {
         if (!(converted instanceof Stage.Converted convertedStage)) {
             throw new IllegalStateException("单制品转换只能返回 Converted 或 Refused，实际 " + converted);
         }
-        NestedModules.Result nested = NestedModules.collect(path, profile, targetProjection);
+        NestedModules.Result nested = NestedModules.collect(path, adapters);
         if (nested instanceof NestedModules.Result.Refused refused) {
             return new Stage.Refused(List.of(refused.refusal()));
         }
@@ -1614,57 +1619,17 @@ public final class LoaderPipeline {
             // 而同一时刻 build/classes/java/main 里那个 class 文件在盘上。
             throw selfClassUnreachable(jar, unreachable);
         }
-        switch (format) {
-            case FORGE -> {
-                // 一个 jar 可以声明多个模组：`mods.toml` 里多段 `[[mods]]`（实测 `embeddium` 的 jar 同时声明
-                // `embeddium` 与 `rubidium`），转换器按 modId 各出一份 IR，全部指向同一个制品文件。
-                // 所以这里必须遍历 `irs()`——`Converted#ir()` 在多模组上直接抛（L2 故意这么设计），
-                // 而「只取第一份」会让 `rubidium` 在我们的装载集里静默消失，依赖它的制品被判「没装」。
-                // 对账也逐份做：`reconciliation()` 内部同样走 `ir()`，多模组下会从另一处再抛一次。
-                ForgeConverter.Outcome outcome = forgeConverter.convert(jar);
-                if (outcome instanceof ForgeConverter.Outcome.Converted converted) {
-                    for (UmIr.Mod ir : converted.irs()) {
-                        collector.converted(
-                                ir,
-                                converted.reconciliationOf(ir),
-                                converted.gaps(),
-                                converted.surfaceFor(ir));
-                    }
-                } else if (outcome instanceof ForgeConverter.Outcome.Refused refused) {
-                    collector.refused(refused.refusal());
-                } else {
-                    collector.unknown(outcome);
-                }
-            }
-            case NEOFORGE -> {
-                for (NeoForgeConverter.Outcome outcome : neoForgeConverter.convertAll(jar)) {
-                    if (outcome instanceof NeoForgeConverter.Outcome.Converted converted) {
-                        collector.converted(
-                                converted.ir(),
-                                converted.reconciliation(),
-                                converted.gaps(),
-                                converted.surface());
-                    } else if (outcome instanceof NeoForgeConverter.Outcome.Refused refused) {
-                        collector.refused(refused.refusal());
-                    } else {
-                        collector.unknown(outcome);
-                    }
-                }
-            }
-            case FABRIC -> {
-                for (FabricConverter.Outcome outcome : fabricConverter.convertAll(jar)) {
-                    if (outcome instanceof FabricConverter.Outcome.Converted converted) {
-                        collector.converted(
-                                converted.ir(),
-                                converted.reconciliation(),
-                                converted.gaps(),
-                                converted.surface());
-                    } else if (outcome instanceof FabricConverter.Outcome.Refused refused) {
-                        collector.refused(refused.refusal());
-                    } else {
-                        collector.unknown(outcome);
-                    }
-                }
+        // 分派只经过登记表：本类不认识任何一种格式的实现类（见字段 `adapters` 的说明）。
+        // 一个 jar 可以声明多个模组（Forge 的 `[[mods]]` 多段、Fabric 的 `META-INF/jars/` 多模块）：
+        // 适配器把每份声明折成一条结果，全部指向同一个制品文件；「只取第一份」会让其余 modId 静默消失。
+        for (AdapterOutcome outcome : adapters.convertWithNested(format, jar)) {
+            switch (outcome) {
+                case AdapterOutcome.Converted converted -> collector.converted(
+                        converted.ir(),
+                        converted.reconciliation(),
+                        converted.gaps(),
+                        converted.declarationSurface());
+                case AdapterOutcome.Refused refused -> collector.refused(refused.refusal());
             }
         }
         return collector.stage();
@@ -1870,10 +1835,6 @@ public final class LoaderPipeline {
 
         void refused(LoadRefusal refusal) {
             refusals.add(refusal);
-        }
-
-        void unknown(Object outcome) {
-            refusals.add(refuseUnknownOutcome(jar, outcome));
         }
 
         /**
@@ -2276,7 +2237,7 @@ public final class LoaderPipeline {
     public Stage preflight(List<UmIr.Mod> mods, InjectionTargetRegistry host) {
         // 注入面从这里起就算评估过：哪怕本次结论是拒绝，欠账也已经逐条记过了。
         injectionSurfaceEvaluated = true;
-        EntrypointArgumentPreflight.Result arguments = entrypointArguments.check(mods, ENTRYPOINT_ARGUMENTS_BY_LINE);
+        EntrypointArgumentPreflight.Result arguments = entrypointArguments.check(mods, entrypointArgumentsByLine());
         if (arguments instanceof EntrypointArgumentPreflight.Result.Refused refused) {
             return new Stage.Refused(refused.refusals());
         }
@@ -2890,7 +2851,7 @@ public final class LoaderPipeline {
                 jar.fileName(),
                 "CLS-006",
                 ambiguous.detail(),
-                new Attribution.SingleModArtifact(jar.fileName(), METADATA_SPEC, locations)));
+                new Attribution.SingleModArtifact(jar.fileName(), metadataSpec(adapters), locations)));
     }
 
     /**
@@ -2905,14 +2866,11 @@ public final class LoaderPipeline {
                 Refusals.MOD_METADATA_MISSING,
                 jar.fileName(),
                 "CLS-006",
-                detail + "（在 " + jar.entryNames().size() + " 个条目里核过 " + FABRIC_METADATA + "、"
-                        + NEOFORGE_METADATA + "、" + FORGE_METADATA + "）",
+                detail + "（在 " + jar.entryNames().size() + " 个条目里核过 "
+                        + String.join("、", adapters.descriptorEntries()) + "）",
                 new Attribution.SingleModArtifact(
                         jar.fileName(),
-                        METADATA_SPEC,
-                        List.of(
-                                FABRIC_METADATA + " (缺失)",
-                                NEOFORGE_METADATA + " (缺失)",
-                                FORGE_METADATA + " (缺失)"))));
+                        metadataSpec(adapters),
+                        adapters.descriptorEntries().stream().map(entry -> entry + " (缺失)").toList())));
     }
 }

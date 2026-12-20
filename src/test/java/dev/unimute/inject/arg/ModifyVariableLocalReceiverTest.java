@@ -41,6 +41,7 @@ class ModifyVariableLocalReceiverTest {
     private static byte[] host() {
         return ArgFixture.host(HOST)
                 .method("tick", "(I)V", steps -> steps
+                        .iconst(0)
                         .istore(1)
                         .iload(1)
                         .istore(2)

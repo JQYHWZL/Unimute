@@ -181,6 +181,8 @@ public final class LedgerCodes {
     public static final String TARGET_CLASS_NOT_IN_VERSION = "TARGET_CLASS_NOT_IN_VERSION";
     public static final String TARGET_CLASS_NOT_INDEXED = "TARGET_CLASS_NOT_INDEXED";
     public static final String TARGET_METHOD_ABSENT = "TARGET_METHOD_ABSENT";
+    /** 宿主成员存在但没有方法体（abstract/native：没有 Code 属性），没有可注入的指令。 */
+    public static final String TARGET_METHOD_WITHOUT_BODY = "TARGET_METHOD_WITHOUT_BODY";
 
     // ---- 实参族：inject/arg/ArgRefusalCode 原先只在枚举里、台账里没有一条 ----
     // 这些码的产出点在 ArgInjectionParser / ArgPointResolver（每条都抛一处），但产出的是 code.name() 这个
@@ -201,6 +203,12 @@ public final class LedgerCodes {
     public static final String VARIABLE_INDEX_WITHOUT_LVT = "VARIABLE_INDEX_WITHOUT_LVT";
     public static final String VARIABLE_INDEX_NOT_FOUND = "VARIABLE_INDEX_NOT_FOUND";
     public static final String VARIABLE_INDEX_TYPE_MISMATCH = "VARIABLE_INDEX_TYPE_MISMATCH";
+    /** {@code @ModifyVariable.index} 指到方法槽空间之外：这个槽号在那个方法里根本不存在。 */
+    public static final String VARIABLE_INDEX_OUT_OF_RANGE = "VARIABLE_INDEX_OUT_OF_RANGE";
+    /** 注入点处栈帧与局部变量表都有确定答案却不同：加载器内部两套校验结论不一致。 */
+    public static final String VARIABLE_FRAME_CONFLICTS_WITH_LVT = "VARIABLE_FRAME_CONFLICTS_WITH_LVT";
+    /** 分析器在目标方法或该指令上取不到帧：交叉校验做不了，不按局部变量表单边继续。 */
+    public static final String VARIABLE_FRAME_UNVERIFIABLE = "VARIABLE_FRAME_UNVERIFIABLE";
     public static final String VARIABLE_INDEX_THIS = "VARIABLE_INDEX_THIS";
     public static final String VARIABLE_NAME_WITHOUT_LVT = "VARIABLE_NAME_WITHOUT_LVT";
     public static final String VARIABLE_NAME_NOT_FOUND = "VARIABLE_NAME_NOT_FOUND";
@@ -372,6 +380,26 @@ public final class LedgerCodes {
      */
     public static final String MIXIN_ORDER_KEY_UNRESOLVED = "MIXIN_ORDER_KEY_UNRESOLVED";
 
+    /**
+     * MixinExtras 的某一族要把落点包成 {@code Operation}，而运行期类型
+     * {@code com/llamalad7/mixinextras/injector/wrapoperation/Operation} 不在这次注入的类表里。
+     *
+     * <p>为什么单独一枚码：写出去就是「引用了一个不存在的类」的字节，症状会在运行期长成模组崩溃。
+     * 与 {@code KIND_UNSUPPORTED} 分开，是因为修复动作完全不同——那一枚是「我们没写这段变换」，
+     * 这一枚是「变换写好了，但这次没看到那个类型」，要查的是类集合有没有把制品嵌套 jar 收进来。
+     */
+    public static final String MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT = "MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT";
+
+    /**
+     * MixinExtras {@code @ModifyArgs} 要交给处理器一个 {@code Args} 载体，而这个类型不在类表里，
+     * 载体子类因此造不出来。
+     *
+     * <p>与 {@link #MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT} 同族（都是「依赖的运行期类型这次没看到」），
+     * 但修复动作是另一处：上游 {@code Args} 的构造器是 {@code protected}，我们靠生成子类交付，
+     * 缺了垫片就没有可继承的父类。
+     */
+    public static final String MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE = "MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE";
+
     /** 全部台账码，顺序固定；{@link #all()}、{@link #describe(String)} 与 {@link #isLedgerCode(String)} 都读这一份。 */
     private static final Map<String, String> DESCRIPTIONS = descriptions();
 
@@ -393,6 +421,10 @@ public final class LedgerCodes {
                 "目标类是参评集制品自己的类，而本次装配没有它的装载口：改写算出来了，但没有任何加载器会拿这份字节去定义它");
         map.put(INJECT_ALIAS_PRIMARY_NOT_APPLIED,
                 "别名条目的主副本自己没落地：本条不写字节，也就不许记 APPLIED（一份代码两个名字要求那份代码真的在宿主里）");
+        map.put(MIXIN_EXTRAS_RUNTIME_TYPE_ABSENT,
+                "这一族注入要把落点包成一个运行时对象，而加载器这次没看到那个类型：注入没有写，功能缺席");
+        map.put(MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE,
+                "这一族注入要把整组实参交给处理器，而承载实参的那个类型加载器这次没看到：注入没有写，功能缺席");
         map.put(MIXIN_ORDER_KEY_UNRESOLVED,
                 "同一落点多条不同 mixin 的注入，上游全序键（priority、配置登记序）算不出来：不按处理器顺序碰运气，这条不落地");
         map.put(HANDLER_ABSENT, "处理器方法不存在");
@@ -486,6 +518,10 @@ public final class LedgerCodes {
         map.put(VARIABLE_IMPLICIT_WITHOUT_LVT, "没有判别器且目标方法没有局部变量表，无法证明捕获哪个变量（加载器侧缺口）");
         map.put(VARIABLE_IMPLICIT_NOT_FOUND, "没有判别器且目标方法里没有同类型变量");
         map.put(VARIABLE_OUT_OF_SCOPE, "选中的局部变量在某个注入点已经离开作用域");
+        map.put(VARIABLE_INDEX_OUT_OF_RANGE, "注解要的局部变量槽号超出方法声明的槽空间：槽号按 this 占一槽、long/double 占两槽算");
+        map.put(VARIABLE_FRAME_CONFLICTS_WITH_LVT, "加载器内部两套校验（局部变量表与栈帧）对同一槽位此刻的类型结论不一致，不按其中一边照做");
+        map.put(VARIABLE_FRAME_UNVERIFIABLE, "分析器在目标方法或该指令上取不到栈帧，槽位类型无法交叉校验（加载器侧缺口）");
+        map.put(TARGET_METHOD_WITHOUT_BODY, "宿主成员存在但没有方法体（abstract/native），没有可注入的指令");
         map.put(AT_CONSTANT_DISCRIMINATOR_CONFLICT, "@At(\"CONSTANT\") 的 args 同时写了多个判别式，上游 validateDiscriminator 是硬失败");
         map.put(AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED, "args 里的 expandZeroConditions 要求把隐式零比较当常量，本层只认显式常量指令（加载器侧缺口）");
         map.put(POINT_REQUIRE_UNMET, "注入点匹配数不足注解要求的 require");

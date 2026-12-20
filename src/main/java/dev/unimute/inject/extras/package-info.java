@@ -1,0 +1,60 @@
+/**
+ * MixinExtras 注入器的落地：七族注解（{@code @WrapOperation}、{@code @ModifyExpressionValue}、
+ * {@code @WrapWithCondition} v1/v2、{@code @ModifyReturnValue}、{@code @WrapMethod}、
+ * {@code @ModifyReceiver}）的解析、落点定位、字节码改写、台账记账与带码拒绝。
+ *
+ * <h2>入口只有一个</h2>
+ *
+ * <p>{@link dev.unimute.inject.extras.ExtrasStage#install} 吃注入引擎的产物、返回新的产物。
+ * 接入点是 {@code InjectionEngine#run} 收尾那一行（一处接入，只加一行）。本包不改
+ * {@code inject/**} 的任何既有文件：另一条线正在改按槽定位的 {@code @ModifyVariable}，
+ * 而解析器接口（{@code InjectionAnnotationParser}）、{@code ParseContext}、{@code MixinScanner}
+ * 都是包内可见的，从这里挂进去必须动那些文件。
+ *
+ * <h2>每族支持到哪一步</h2>
+ *
+ * <table border="1">
+ *   <caption>支持矩阵（写在这里而不是散在代码里）</caption>
+ *   <tr><th>注解</th><th>解析</th><th>落点</th><th>字节码改写</th><th>做不到时的码</th></tr>
+ *   <tr><td>{@code @WrapOperation}</td><td>是</td><td>INVOKE / FIELD</td>
+ *       <td>是（建 {@code Operation} + 合成桥 + 倒序写调用点）</td>
+ *       <td>{@code KIND_UNSUPPORTED}（{@code Operation} 垫片缺席时，理由里点名缺哪个类型）</td></tr>
+ *   <tr><td>{@code @ModifyExpressionValue}</td><td>是</td><td>INVOKE / FIELD</td>
+ *       <td>是（栈顶值过处理器）</td><td>{@code HANDLER_SHAPE_UNSUPPORTED}</td></tr>
+ *   <tr><td>{@code @ModifyReturnValue}</td><td>是</td><td>RETURN / TAIL</td><td>是（同上一段指令）</td>
+ *       <td>{@code HANDLER_SHAPE_UNSUPPORTED}</td></tr>
+ *   <tr><td>{@code @WrapWithCondition} v1/v2</td><td>是</td><td>INVOKE / FIELD</td><td>未到</td>
+ *       <td>{@code KIND_UNSUPPORTED}</td></tr>
+ *   <tr><td>{@code @WrapMethod}</td><td>是</td><td>整方法</td><td>未到</td>
+ *       <td>{@code KIND_UNSUPPORTED}</td></tr>
+ *   <tr><td>{@code @ModifyReceiver}</td><td>是</td><td>INVOKE</td><td>未到</td>
+ *       <td>{@code KIND_UNSUPPORTED}</td></tr>
+ * </table>
+ *
+ * <p><b>「未到」= 我们的债</b>，不是模组写错：台账记 {@code KIND_UNSUPPORTED} 并在 detail 里写明
+ * 「解析、定位、计数已就位，缺的是写字节那一步」。玩家少一处功能，但启动摘要里数得出来。
+ *
+ * <h2>上游依据（哪一条语义是从哪儿抄的）</h2>
+ *
+ * <ul>
+ *   <li>{@code @WrapOperation} 的处理器签名 = <b>被包指令的全部有效实参 + {@code Operation}</b>，末尾可选
+ *       目标方法形参：上游 wiki《WrapOperation》的「Handler Methods」表逐行如此（非静态调用含接收者、
+ *       写字段含新值、静态调用没有接收者）。</li>
+ *   <li>{@code Operation} 自 0.3.22 起是 {@code @FunctionalInterface R call(Object... args)}
+ *       （上游 {@code injector/wrapoperation/Operation.java}），所以调用点用
+ *       {@code LambdaMetafactory} 生成，实参按 {@code Object[]} 传进去——见上游
+ *       {@code utils/OperationUtils#makeOperation}。</li>
+ *   <li>{@code @ModifyExpressionValue} 在落点指令<b>之后</b>插「值过处理器」；{@code @ModifyReturnValue}
+ *       在 {@code *RETURN} <b>之前</b>插同一段（上游两个 Injector 的 {@code injectValueModifier} /
+ *       {@code injectReturnValueModifier} 逐条可比），宽值用 {@code DUP_X2}+{@code POP}、窄值用
+ *       {@code SWAP} 把 {@code this} 换到值前面。</li>
+ *   <li>{@code ordinal} 缺省 -1 = <b>全部匹配</b>；{@code require} 缺省 -1（用配置值，配置缺省 0 =
+ *       fail-soft）。这两条上游写在注解 javadoc 与 {@code MixinConfig#defaultRequireValue} 里。</li>
+ * </ul>
+ *
+ * <h2>三种结局</h2>
+ *
+ * <p>{@code APPLIED}（写了几处、落在第几条指令）/ {@code SKIPPED}（命中 0 处且计数允许，detail 里明写
+ * 「命中 0 处」）/ {@code REFUSED}（带码 + 人话）。没有第四种：<b>静默少做不合法</b>。
+ */
+package dev.unimute.inject.extras;
