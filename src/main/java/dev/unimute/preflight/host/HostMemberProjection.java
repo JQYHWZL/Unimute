@@ -233,6 +233,56 @@ public final class HostMemberProjection {
         return join(mojmapSide, intermediarySide, Optional.empty());
     }
 
+    /** 随包那张 {@code official → mojmap → intermediary} 表的文件名前缀（内容寻址，只有一份）。 */
+    public static final String BUNDLED_TABLE_PREFIX = "official-mojmap-intermediary-";
+
+    /** 计算过一次就留着：同一发加载里每个建源都会问要不要投影，重读 4 MB 的表不产生任何新信息。 */
+    private static volatile Optional<HostMemberProjection> bundledTables;
+
+    /**
+     * 用随包的那张 {@code official → mojmap → intermediary} 表建投影；表不在就是空。
+     *
+     * <h2>为什么这一条要有</h2>
+     *
+     * <p>宿主索引 jar 由这张表建成（类名与成员名都在同一套命名空间里），而消费方拿到的目标可能写在
+     * 另一套命名空间里：本批 39 条真实的 {@code net.minecraft.class_465#field_2776} 全被记成
+     * {@code MIXIN_TARGET_COVERAGE_UNPROVEN}，原因是「本次没有可用的成员投影」——**索引里明明有那个成员，
+     * 我们只是没把名字投过去**。这条缺口归我方债，而债根在装配：连同索引一起发出去的那张表，
+     * 消费方得能自己拿来建投影。
+     *
+     * <p><b>表不在不是错误</b>：返回空，调用方继续按「没有投影」那一档走（成员级目标记我方未证），
+     * 而不是编一张空表——空表会让每一次成员查找都得到「确实没有」的假否定。
+     *
+     * <p>来源走 {@link MappingTables#find(String)}：发行物 jar 里的 {@code META-INF/unimute/maps/} 优先，
+     * 文件系统只在显式开关下；命中即核 {@code unimute-maps.properties} 的指纹。不在这里拼任何绝对路径。
+     */
+    public static Optional<HostMemberProjection> ofBundledTables() throws IOException {
+        Optional<HostMemberProjection> cached = bundledTables;
+        if (cached != null) {
+            return cached;
+        }
+        synchronized (HostMemberProjection.class) {
+            if (bundledTables != null) {
+                return bundledTables;
+            }
+            bundledTables = readBundledTables();
+            return bundledTables;
+        }
+    }
+
+    private static Optional<HostMemberProjection> readBundledTables() throws IOException {
+        MappingTables.Resolution found = MappingTables.find(BUNDLED_TABLE_PREFIX);
+        if (found instanceof MappingTables.Resolution.Absent absent) {
+            return Optional.empty();
+        }
+        MappingTables.Found table = ((MappingTables.Resolution.Hit) found).found();
+        String label = table.label();
+        String text = table.text();
+        return Optional.of(join(
+                HostNameMappings.fromTinyV2(MOJMAP, text, label + "#mojmap"),
+                HostNameMappings.fromTinyV2(INTERMEDIARY, text, label + "#intermediary")));
+    }
+
     /** 三侧联结：mojmap / intermediary / SRG（SRG 一侧可以缺席，缺席时行为与两侧联结一致）。 */
     public static HostMemberProjection join(
             HostNameMappings mojmapSide,

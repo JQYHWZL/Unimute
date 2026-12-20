@@ -1056,10 +1056,19 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 .isPresent();
         boolean complete = artifactMerged && !callerVetoes;
         Optional<LibraryInventory> recorded = declaredByVersionJson.isPresent() ? declaredByVersionJson : libraries;
+        // 成员投影：索引 jar 是按随包那张 `official → mojmap → intermediary` 表建的，消费方手里可能拿着
+        // 另一套命名空间的目标。不接这张表，成员级目标一律只能答「我们没看见」（`COVERAGE_UNPROVEN`）——
+        // 而那不是目标不存在，是我们没把名字投过去。表不在时留空，按「没有投影」那一档如实记债。
+        //
+        // **只对「自报是索引产物」的 jar 接**：手搓的 stub 宿主（{@code ModJarBuilder.write} 那种）与
+        // 我们发的索引根本不是一回事，给它接一张真投影会改掉「官方名 + 无投影 → 名字没投过去」那一档的
+        // 判据——那一条的语义正是「我们手上没有表」，替它凭空接一张表就等于把那个结论改写掉。
+        Optional<HostMemberProjection> memberProjection =
+                properties.isPresent() ? HostMemberProjection.ofBundledTables() : Optional.empty();
         JarInjectionTargetRegistry registry = new JarInjectionTargetRegistry(
                 aliased.index(),
                 Optional.empty(),
-                null,
+                memberProjection.orElse(null),
                 null,
                 AccessWidenerView.empty(),
                 recorded,
