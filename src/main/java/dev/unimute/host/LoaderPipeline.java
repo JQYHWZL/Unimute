@@ -641,6 +641,30 @@ public final class LoaderPipeline {
     private java.util.function.Function<String, EntrypointArgumentProvider> entrypointArgumentsByLine() {
         return adapters.entrypointArguments();
     }
+    /**
+     * 玩家的 {@code --strict}：原样传给预检的插件求值。
+     *
+     * <p>只影响「判不了」那一档——插件取不到／抛出时，默认宽容（应用 + 留码）、严格时不应用。
+     * 注入侧拿的是同一个值（{@code InjectionWiring.apply} 的第五个参数），两处各推一次就会出现
+     * 「计划不收、注入照收」这种只有严格档才看得见的分叉。
+     */
+    private boolean pluginStrict;
+
+    /** 由装配点递进 {@code --strict}（与 {@code useUpstreamLedger} / {@code useConfigRoot} 同一套约定）。 */
+    public LoaderPipeline useStrict(boolean strict) {
+        this.pluginStrict = strict;
+        return this;
+    }
+
+    /** 制品文件名 → 路径：插件宿主按文件名找制品的顶层 jar，找不到时按「判不了」处置。 */
+    private static java.util.Map<String, Path> jarsByFileName(List<Path> modJars) {
+        java.util.Map<String, Path> byFileName = new java.util.LinkedHashMap<>();
+        for (Path jar : modJars) {
+            byFileName.put(jar.getFileName().toString(), jar);
+        }
+        return byFileName;
+    }
+
     // 预检与注入共用同一个懒加载 SRG 实例：两处各建一份，就会出现「预检说成员在、注入说不在」。
     private final MixinPreflight preflight = new MixinPreflight(
             dev.unimute.inject.SrgMemberProjection.ofMemberTables(
@@ -2329,6 +2353,16 @@ public final class LoaderPipeline {
 
     /** PREFLIGHT 阶段：入口点参数 → 注入目标 → 冲突。顺序固定，任一步拒绝即整体拒绝。 */
     public Stage preflight(List<UmIr.Mod> mods, InjectionTargetRegistry host) {
+        return preflight(mods, host, List.of());
+    }
+
+    /**
+     * 同上，并带上制品路径：插件类在制品自己的 jar 里。
+     *
+     * <p>没有路径时插件问不了，预检只能把那批 mixin 记成「判不了」（视野债）——那不是我们想要的结论，
+     * 而是没接线时的退化形态。装配点有路径，所以从 {@code loadUngated} 一路递进来。
+     */
+    public Stage preflight(List<UmIr.Mod> mods, InjectionTargetRegistry host, List<Path> modJars) {
         // 注入面从这里起就算评估过：哪怕本次结论是拒绝，欠账也已经逐条记过了。
         injectionSurfaceEvaluated = true;
         EntrypointArgumentPreflight.Result arguments = entrypointArguments.check(mods, entrypointArgumentsByLine());
@@ -2354,7 +2388,7 @@ public final class LoaderPipeline {
             }
         }
         renderTierLines(mods);
-        MixinPreflight.Result result = preflight.check(mods, host);
+        MixinPreflight.Result result = preflight.check(mods, host, jarsByFileName(modJars), pluginStrict);
         if (result instanceof MixinPreflight.Result.Refused refused) {
             return new Stage.Refused(refused.refusals());
         }
@@ -2614,7 +2648,7 @@ public final class LoaderPipeline {
         // 旧写法在这里返回 `Verdict.Refused(空)`，于是「全是库」的一次启动以 EXIT=1 + 一条 refusal 都没有
         // 收场——判决行缺席与「我们崩了」在脚本眼里是同一个数，正是「没有判决行不许记被拒绝」那条要防的形态。
         // 照常过预检：`preflight(List.of(), host)` 给出空计划，`Verdict.Planned` 如实说出「零个模组」。
-        Stage planned = preflight(survivors, host);
+        Stage planned = preflight(survivors, host, modJars);
         // 能力缺口（构造器级注入、通配、正则、不可访问……）不是「这个制品不能加载」，是「我们这一代数不完备」。
         // 处置：把涉及模组的注入声明摘掉（其入口点与注册仍然照跑），每条缺口单独记一行「放弃：…」，
         // 再判一次。绝不因为一个注入点我们不支持就把整个游戏挡在门外——玩家看到的是「游戏起不来了」，
@@ -2656,7 +2690,7 @@ public final class LoaderPipeline {
                 // 记得住就有证据可用（见 mixinsStrippedArtifacts）。
                 survivors.forEach(mod -> mixinsStrippedArtifacts.add(mod.artifact().fileName()));
                 survivors.replaceAll(LoaderPipeline::withoutMixins);
-                planned = preflight(survivors, host);
+                planned = preflight(survivors, host, modJars);
                 continue;
             }
             survivors.replaceAll(mod -> {
@@ -2666,7 +2700,7 @@ public final class LoaderPipeline {
                 mixinsStrippedArtifacts.add(mod.artifact().fileName());
                 return withoutMixins(mod);
             });
-            planned = preflight(survivors, host);
+            planned = preflight(survivors, host, modJars);
         }
         if (planned instanceof Stage.Refused refused) {
             // 冲突类（同一个独占插槽被两个模组占）不许「摘掉一个继续走」：主流加载器遇到重名/独占冲突是
@@ -2691,7 +2725,7 @@ public final class LoaderPipeline {
             if (survivors.isEmpty() && !preflightRefusals.isEmpty()) {
                 return new Verdict.Refused(preflightRefusals, convertedMods.mods());
             }
-            Stage recheck = preflight(survivors, host);
+            Stage recheck = preflight(survivors, host, modJars);
             if (recheck instanceof Stage.Refused stillRefused) {
                 return new Verdict.Refused(stillRefused.refusals(), convertedMods.mods());
             }
