@@ -1,0 +1,17 @@
+{
+  "recordType": "AMENDMENT",
+  "recordId": "AMD-2002",
+  "round": 20,
+  "producer": {
+    "role": "MAIN_AI",
+    "ref": "UNIM-323：构造化勘误通路（决策记录可勘误，三条硬锁不变）"
+  },
+  "targetRecord": "DEC-2001",
+  "targetPath": "/supersedes/3",
+  "targetFileSha256": "78315bf9263b973fe3c0690e81039d9d5054d78278272524dc775dfb82f31191",
+  "originalValueSha256": "bf563baa29d957b03a0aae3e0929c632df1665bf4f3f1e43a875183c7efc0f8b",
+  "replacementRef": "src/test/java/dev/unimute/failure/FailureTrichotomyTest.java#档数字面量（3 → 4）",
+  "statement": "DEC-2001 的第 4 条 supersedes 同样用空格分隔，且路径后还带着说明，读侧解析不到文件",
+  "reason": "同一处形态：路径 FailureTrichotomyTest.java 后面跟空格再跟说明。补上 `#` 即可，文件本身在仓库里。",
+  "decisionFieldsTouched": false
+}

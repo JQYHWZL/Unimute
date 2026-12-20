@@ -164,6 +164,19 @@ public final class DecisionRecordValidator {
     private static void checkDecision(JsonNode record, Path repositoryRoot, List<String> problems)
             throws IOException {
         ClauseRegistry clauses = ClauseRegistry.forRepository(repositoryRoot);
+        // 读侧叠加：这条决策记录上登记过的勘误（AMD-*）把**具体指针**的替代值交出来，两栏「要能解析」的检查
+        // 因此校验的是「原记录 + 勘误」的有效值，而不是被勘误推翻的那份原文。三条硬锁一条没松：
+        // 勘误本身的 targetFileSha256 / targetPath / originalValueSha256 由 AmendmentChecks 核对，
+        // 替代值仍然要在这里过关（解析不到照样记问题），判定字段（outcome / items[].verdict / violations）
+        // 根本不在可勘误的指针里。
+        Map<String, String> replacements = new LinkedHashMap<>();
+        for (JsonNode amendment : AmendmentChecks.amendmentsFor(repositoryRoot, record.path("recordId").asText(""))) {
+            String pointer = amendment.path("targetPath").asText("");
+            String replacement = amendment.path("replacementRef").asText("");
+            if (!pointer.isEmpty() && !replacement.isBlank()) {
+                replacements.put(pointer, replacement);
+            }
+        }
         for (JsonNode clause : record.path("affectedContracts")) {
             String text = clause.asText("");
             if (text.startsWith("CLS-")) {
@@ -176,8 +189,10 @@ public final class DecisionRecordValidator {
                 problems.add("affectedContracts 既不是已登记条款、也不是仓库内文件: " + text);
             }
         }
+        int superseded = 0;
         for (JsonNode cited : record.path("supersedes")) {
-            String text = cited.asText("");
+            String text = replacements.getOrDefault("/supersedes/" + superseded, cited.asText(""));
+            superseded++;
             if (text.startsWith("CLS-")) {
                 if (clauses.find(text).isEmpty()) {
                     problems.add("supersedes 引用了不存在的契约条款: " + text);
@@ -189,8 +204,10 @@ public final class DecisionRecordValidator {
                 problems.add("supersedes 指向的旧口径在仓库里找不到: " + text);
             }
         }
+        int citedIndex = 0;
         for (JsonNode evidence : record.path("evidence")) {
-            String text = evidence.asText("");
+            String text = replacements.getOrDefault("/evidence/" + citedIndex, evidence.asText(""));
+            citedIndex++;
             boolean anchored = text.startsWith("src/")
                     || text.startsWith("records/")
                     || text.startsWith("contracts/")

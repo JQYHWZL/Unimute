@@ -51,9 +51,9 @@
       }
     },
     "targetRecord": {
-      "description": "被更正记录的 recordId，例如 MON-4001。",
+      "description": "被更正记录的 recordId，例如 MON-4001、DEC-2001。",
       "type": "string",
-      "pattern": "^(MON|REJ|REG|AMD)-[0-9]{4,}$"
+      "pattern": "^(MON|REJ|REG|AMD|DEC)-[0-9]{4,}$"
     },
     "targetPath": {
       "description": "JSON Pointer，精确到被更正的字段，例如 /notes 或 /evidence/0/ref。",
