@@ -978,6 +978,13 @@ public final class CodeLabels {
                 "模组作者无需改动。修好后这一件会自动恢复。",
                 "CLS-006"));
         register(map, new Label(
+                CapabilityGapCodes.Code.INPUT_KIND_NOT_A_MOD.code(), Owner.LOADER_DEBT,
+                "mods/ 目录里有一样东西不是模组（资源包、数据包、光影包或装了几个包的复合包），"
+                        + "加载器按它的形态搬到了对应目录；游戏可以继续，这类内容由原版或光影加载器负责。",
+                "这不是故障。要让它生效：资源包去原版「资源包」界面选，数据包放进存档的 datapacks/ 里启用，"
+                        + "光影包交给 Iris/OptiFine 这类光影加载器。",
+                "CLS-006"));
+        register(map, new Label(
                 CapabilityGapCodes.Code.STATIC_MEMBER_PATCH_UNAVAILABLE.code(), Owner.LOADER_DEBT,
                 "这个模组要求往原版类上补一个静态成员，加载器还没做这一步；游戏可以继续，依赖它的那处功能可能不生效。",
                 "模组作者无需改动。修好后这一件会自动恢复。",

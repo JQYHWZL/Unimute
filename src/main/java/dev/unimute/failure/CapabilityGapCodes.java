@@ -708,6 +708,20 @@ public final class CapabilityGapCodes {
          */
         RESOURCE_PACK_FORMAT_INCOMPATIBLE,
         /**
+         * {@code mods/} 里的这份输入不是模组：它是资源包 / 数据包 / 资源+数据包 / 光影包 / 复合包，
+         * 或者我们认不出它的形态。
+         *
+         * <p>归<b>我方债（说明性）</b>，不是模组缺陷：模组没坏，它压根不是模组。此前的结局是把这种输入
+         * 判成 {@code MOD_DEFECT/MOD_METADATA_MISSING}——一句主语错的话，会把玩家引去找模组作者。
+         *
+         * <p>处置：认得出来的包搬到它该去的目录（{@code resourcepacks/}、{@code datapacks/}、
+         * {@code shaderpacks/}），认不出的原样留在原地；两种都不装载，也<b>不声称加载了</b>，
+         * 各记一行事实（哪个制品、判成什么、去了哪里）。游戏继续。
+         *
+         * <p>产出点：{@code host/InputSorting}（{@code mods/} 的防呆分拣）。
+         */
+        INPUT_KIND_NOT_A_MOD,
+        /**
          * 模组订阅了事件，而那个事件类型我们提供不了（上游那个类在我们这里没有对应物）。
          *
          * <p>归<b>我方债</b>：模组的写法是合法的上游语义，是我们没铺到那个类型。处置按缺口口径——
@@ -952,6 +966,8 @@ public final class CapabilityGapCodes {
             Code.HANDLER_COERCION_UNSUPPORTED.code(),
             // 2026-12-02：资源包 pack_format 认不认（我方债、不阻断）。
             Code.RESOURCE_PACK_FORMAT_INCOMPATIBLE.code(),
+            // 2026-12-21：mods/ 里非模组输入的形态（防呆分拣，说明性、不阻断）。
+            Code.INPUT_KIND_NOT_A_MOD.code(),
             // 转换期读到没登记过的声明形态：我们没见过，不是模组写坏。
             // 2026-12-02 第四批：事件面与注册面的四处缺口（UNIM-97 报的「登记与产出分处两地」）。
             Code.EVENT_TYPE_UNSUPPORTED.code(),
@@ -1154,7 +1170,11 @@ public final class CapabilityGapCodes {
                 Code.NESTED_CYCLE_DETECTED,
                 Code.NESTED_DEPTH_LIMIT_EXCEEDED);
         put(map, Family.REQUIRE_COUNT, Code.MIXIN_REQUIRE_COUNT_UNSUPPORTED);
-        put(map, Family.RESOURCE_SIDE, Code.RESOURCE_PACK_FORMAT_INCOMPATIBLE);
+        put(
+                map,
+                Family.RESOURCE_SIDE,
+                Code.RESOURCE_PACK_FORMAT_INCOMPATIBLE,
+                Code.INPUT_KIND_NOT_A_MOD);
         put(map, Family.SELECTOR_ARBITRATION, Code.INJECT_PLAN_UNRESOLVED_AT_ARBITRATION);
         put(map, Family.SLICE_FORM, Code.MIXIN_SLICE_FORM_UNIMPLEMENTED, Code.MIXIN_SLICE_UNSUPPORTED);
         put(
