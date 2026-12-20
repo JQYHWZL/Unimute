@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.unimute.failure.Refusals;
 import dev.unimute.testsupport.ModJarBuilder;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -19,15 +20,13 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 
 /**
- * 同一父制品里同一个 mod id 出现两处：<b>payload 逐字节相同就去重；不同则按最浅层优先选一份并留痕</b>。
+ * 同一父制品里同一个 mod id 出现两处：<b>payload 逐字节相同就去重、不同才拒</b>。
  *
  * <p>此前这条判据只看来源（{@code 外层!/内层}）是否不同，完全不看 payload —— 于是「同一个内嵌库被打了两遍」
  * （随包带的 API 库很常见）与外层描述符撞上时会被判成制品写重、整件拒绝。玩家看到的是「你的模组写错了」，
  * 而实际上那两份是同一份字节，去重即可。
  *
- * <p>两条用例必须成对：只测「同字节去重」，会把「两份不同版本」也放过；只测「不同版本选一份」，
- * 就没证明同一份字节的重复读法不再误杀。外层自己参与撞车那一条在
- * {@link NestedModIdDeclaredTwiceTest}（仍是整件拒）。
+ * <p>两条用例必须成对：只测去重，会把「真撞车」也放过；只测拒，就没证明重复读法不再误杀。
  */
 class NestedModIdSamePayloadDedupeTest {
 
@@ -56,16 +55,8 @@ class NestedModIdSamePayloadDedupeTest {
         assertTrue(dedupeNote.contains("same-mod"), () -> dedupeNote);
     }
 
-    /**
-     * 两份不同载荷的内嵌层撞同一个 id：<b>按最浅层优先选一份并留痕，不拒整件</b>。
-     *
-     * <p>方向翻转过一次（2026-12-20）：递归展开之后「同一库被两个上游模块各带一份、版本不同」是
-     * create-fabric 这类制品的常态（一件里 23 个 id 各带多份），拒掉它等于把最常见的打包形态判死。
-     * 判据的分界线落在**外层自己有没有参与**：外层自己也被写重了仍是制品缺陷
-     * （{@link NestedModIdDeclaredTwiceTest} 钉那一条），夹带内部的多版本按规则选一份。
-     */
     @Test
-    void twoDifferentPayloadsWithTheSameIdKeepOneAndNameTheDroppedHash(@TempDir Path directory) throws IOException {
+    void twoDifferentPayloadsWithTheSameIdStillRefuseAndNameBothHashes(@TempDir Path directory) throws IOException {
         byte[] first = innerJar(directory, "same-mod", "1.0.0");
         byte[] second = innerJar(directory, "same-mod", "2.0.0");
         Path outer = outerWithNested(directory, Map.of(
@@ -74,20 +65,12 @@ class NestedModIdSamePayloadDedupeTest {
 
         NestedModules.Result result = NestedModules.collect(outer);
 
-        NestedModules.Result.Collected collected = assertInstanceOf(
-                NestedModules.Result.Collected.class, result,
-                () -> "夹带内部的两份不同载荷不是制品缺陷，不能整件拒：" + result);
-        assertEquals(
-                1,
-                collected.entries().stream().filter(entry -> entry.modId().equals("same-mod")).count(),
-                () -> "运行期只能装一份，去重后只剩一条：" + collected.entries());
-        String resolution = collected.notes().stream()
-                .filter(note -> note.contains("nested-same-id"))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("选了一份就要留痕（kept/dropped/rule）：" + collected.notes()));
-        assertTrue(resolution.contains("payloads="), "两份载荷的摘要都要点名，玩家才知道该删哪一份：" + resolution);
-        assertTrue(resolution.contains("dropped="), () -> resolution);
-        assertTrue(resolution.contains("rule="), () -> resolution);
+        NestedModules.Result.Refused refused = assertInstanceOf(
+                NestedModules.Result.Refused.class, result, () -> "两份不同载荷撞同一个 id 仍然是制品缺陷：" + result);
+        assertEquals(Refusals.MOD_ID_DECLARED_TWICE, refused.refusal().code(), refused.refusal().detail());
+        assertTrue(
+                refused.refusal().detail().contains("sha256="),
+                "理由必须带上两份载荷的摘要，玩家才知道该删哪一份：" + refused.refusal().detail());
     }
 
     /** 内嵌载荷：一份带描述符与一个类的小 jar（内容随版本串变化，用来造「不同 payload」）。 */
