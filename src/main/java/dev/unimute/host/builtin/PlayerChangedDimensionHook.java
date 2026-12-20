@@ -15,8 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
  * {@code ServerPlayer#teleportTo(ServerLevel, double, double, double, float, float)}
  * （{@code class_3222#method_14251}）把玩家交给新维度、更新完玩家列表之后。
  *
- * <p><b>这个事件在上游有两个调用点，本条只接其中一个</b>，理由写在下面，另一处记在
- * {@code handoffs/h12-dispatch-candidates.md}：
+ * <p><b>这个事件在上游有两个调用点，本条只接其中一个</b>，理由写在下面，另一处尚未接：
  *
  * <ul>
  *   <li><b>本条</b>：{@code teleportTo} 的末尾（命令 / 插件式跨维度传送走这条）；</li>

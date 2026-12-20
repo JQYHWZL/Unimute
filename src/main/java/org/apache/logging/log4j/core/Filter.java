@@ -7,7 +7,7 @@ package org.apache.logging.log4j.core;
  * <h2>谁在引用它</h2>
  *
  * <p>语料里 {@code core/Filter$Result.NEUTRAL} 被真实调用（`Fieldref Filter$Result NEUTRAL`），
- * {@code core/Filter} 本身出现在过滤器的字段/参数描述符里（{@code handoffs/UNIM-279/gap-ledger.tsv} 的 log4j 段）。
+ * {@code core/Filter} 本身出现在过滤器的字段/参数描述符里。那一轮的逐条扫描记录不入仓；本节的成员表就是它的结论。
  *
  * <h2>对齐情况（{@code javap} 原文，2.19.0，我们声明的那一段）</h2>
  *

@@ -19,7 +19,7 @@ import java.util.TreeSet;
  * 家族、成员、是否互斥、严重度、版本门全部来自 {@code rules/compat-families.json}，
  * 代码里不许出现任何 mod 名字符串。
  *
- * <h2>schema 来自普查线程（{@code handoffs/compat-families.json}）</h2>
+ * <h2>表的 schema（普查线程定的形态，字段如下）</h2>
  *
  * <pre>
  * family:  render-backend / shader-loader / light-engine / …

@@ -6,8 +6,7 @@ package net.minecraftforge.accesstransformer;
  *
  * <h2>语料引用</h2>
  *
- * <p>45 件语料里本接口是**类型引用**（{@code AccessTransformerEngine#acceptNaming} 的参数）；逐条证据在
- * {@code handoffs/UNIM-279/gap-ledger.tsv} 的 forge 段。
+ * <p>45 件语料里本接口是**类型引用**（{@code AccessTransformerEngine#acceptNaming} 的参数）。那一轮的逐条扫描记录不入仓；本节的成员表就是它的结论。
  *
  * <h2>对齐情况（基线 MEMBER 行）</h2>
  *

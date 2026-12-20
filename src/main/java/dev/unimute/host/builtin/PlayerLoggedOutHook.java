@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p><b>接的是哪条缺口</b>：{@code firePlayerLoggedOut} 在整棵树上零调用方 → 订阅
  * {@code PlayerEvent$PlayerLoggedOutEvent} 的模组（退出时保存自定义数据、广播上下线的那一类）收不到回调。
- * 这是 H12 那 46 个投递点里的一条，派发表见 {@code handoffs/UNIM-228/h12-dispatch-table.md}。
+ * 这是 H12 那 46 个投递点里的一条；其余投递点各有自己的 hook 类，判据同本类。
  */
 @Mixin(targets = "net.minecraft.class_3324")
 public final class PlayerLoggedOutHook {

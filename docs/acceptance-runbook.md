@@ -174,7 +174,7 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 ### 4.8 装载面三个计数列：新名、旧名，与「第 3 列仍是件数」的位置约定（2026-12-13）
 
 旧名 `gap-artifacts` / `gap-lines` 把三件不同的事压成了一词，于是「有缺口件数 11 / GAP 明细 0」被读成自相矛盾。
-改名（对照见 `handoffs/load-side-column-rename.md`，产出侧由 UNIM-156 改，读侧由本线程改）：
+改名（旧名 → 新名见本节表；产出侧由 UNIM-156 改，读侧由本线程改）：
 
 | 旧名 | 新名 | 定义 | 单位 |
 | --- | --- | --- | --- |
@@ -215,7 +215,7 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 以及探针没打这个字段的老构建，一律写 `-`，不许折成 0，否则上面第 2 条判据（藏账）就失效了。
 「表头列数 = 每行字段数」的自检在脚本末尾（`kind=column-count`），加列必须表头与四行 printf 同改。
 
-**改名对照与过渡**：见 `handoffs/load-side-column-rename.md`（旧 → 新：`gap-artifacts` → `partial-report-artifacts`、`gap-lines` → `gap-detail-lines`、新增 `not-effective-lines`；产出侧已同时打新旧两套，读侧由 UNIM-159 统一改）。
+**改名对照与过渡**：见下表（旧 → 新：`gap-artifacts` → `partial-report-artifacts`、`gap-lines` → `gap-detail-lines`、新增 `not-effective-lines`；产出侧已同时打新旧两套，读侧由 UNIM-159 统一改）。
 
 **跟进**：列名把三件事压成一词，读的人会当成同一件。真正的修法是重命名（`partial-report-artifacts` / `gap-detail-lines` / `not-effective-lines`），
 但那条要同时改 `HostAssembleProbe`、`load-side-acceptance.sh`、`two-face-table.sh` 与 `acceptance-ci-report.sh`
@@ -252,7 +252,20 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
    `not-needed` 与 `unset` 都不带那句（前者不涉及、后者要当故障看）。
 
 45 件里需要配套的 9 件、逐条声明区间与落点（`acceptance-run.sh` 的 stage、`acceptance-ci-report.sh` 的栏、
-`load-side-acceptance.sh` 的两面同源）见 `handoffs/corpus-fabric-api-pairing.md`。
+`load-side-acceptance.sh` 的两面同源）见下表（45 件里声明 `REQUIRED fabric-api` 的 9 件，声明原文区间逐条列出；另有 6 件提到 `fabric` 但不在 `depends` 的 `fabric-api` 键上——`Patchouli-FABRIC`、`iris`、`sodium-fabric`、`supplementaries-fabric`、`trinkets`、`fabric-language-kotlin`，它们不触发本规则）。
+
+| 制品 | 声明 |
+| --- | --- |
+| `Botania-1.20.1-456-FABRIC.jar` | `fabric-api` `>=0.92` |
+| `appleskin-fabric-mc1.20.1-2.5.2.jar` | `fabric-api` `*` |
+| `architectury-9.2.14-fabric.jar` | `fabric-api` `>=0.66.0` |
+| `continuity-3.0.0+1.20.1.forge.jar` | `fabric-api` `>=0.89.0`（Forge 制品，但带 fabric 面描述符） |
+| `create-fabric-6.0.8.1+build.1744-mc1.20.1.jar` | `fabric-api` `>=0.92.6+1.20.1` |
+| `geckolib-fabric-1.20.1-4.8.6.jar` | `fabric-api` `>=0.92.0+1.20.1` |
+| `jei-1.20.1-fabric-15.75.0.243.jar` | `fabric-api` `>=0.92.11+1.20.1` |
+| `sodium-extra-0.5.9+mc1.20.1.jar` | `fabric-api` `*` |
+| `yet_another_config_lib_v3-3.6.6+1.20.1-fabric.jar` | `fabric-api` `>=0.92.0+1.20.1` |
+
 
 **作废窗口（2026-12-13，端点未取到精确时刻）**：`#591` 的 fabric-api 配对规则在这段时间内**恒输出 `fabric-api-staged=no`**
 ——`depends` 提取处的 `sed` 反引用被写成控制字符 `0x01`，解析结果恒为单个 `0x01` 字符，命中不到任何制品。
@@ -1066,7 +1079,7 @@ determinism{policy,jarDate,rebuiltTwiceIdentical}`。
 | 不扫 | 理由 |
 | --- | --- |
 | `gradlew` / `gradlew.bat` | Gradle 生成并维护的包装脚本；改它会在下次 `gradle wrapper` 时被覆盖，且它不属于我们的代码 |
-| `handoffs/**`、`docs/**` | 纯文档，没有执行面；控制字节在那里最多是显示问题，不会让判据恒错 |
+| `docs/**`、本地存档 | 纯文档，没有执行面；控制字节在那里最多是显示问题，不会让判据恒错 |
 | `libs/**`、`build/**` | 输入数据与构建产物；`build/` 本身不进版本控制 |
 | `src/**`（Java） | 由 Java 侧规则与编译器管；一个 `0x01` 在源码里通常直接编译失败 |
 | `contracts/**`、`schema/**` | JSON/规范文件，由各自的解析器与 `ContractIntegrityTest` 覆盖 |

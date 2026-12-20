@@ -49,9 +49,9 @@ import net.minecraftforge.registries.ForgeRegistries;
  * {@code getIngredient(JsonElement,boolean)} 的数组分支要 {@code CompoundIngredient}（我们还没有这个类，
  * 缺了它数组里的自定义原料会被悄悄丢掉），{@code write(FriendlyByteBuf, Ingredient)} 要
  * {@code Ingredient#getSerializer()}——那是 Forge 给原版类加的 patch 成员，我们的编译视图里没有。
- * 两件的需求都写在 {@code handoffs/UNIM-80-forgehooks-seam-requests.md}。
+ * 两件都卡在同一处：缺前置类、缺 Forge 给原版类加的前缀成员，补齐之前不声明。
  *
- * <p>成员边界的依据：{@code handoffs/UNIM-80-forgehooks-seam-requests.md}。
+ * <p>成员边界的依据：上游 47.4.28 的公开面（缺一样前置就不声明，见上）。
  *
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
