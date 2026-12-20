@@ -2640,6 +2640,11 @@ public final class InjectionEngine {
             case VARIABLE_INDEX_WITHOUT_LVT -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_WITHOUT_LVT;
             case VARIABLE_INDEX_NOT_FOUND -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_NOT_FOUND;
             case VARIABLE_INDEX_TYPE_MISMATCH -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_TYPE_MISMATCH;
+            case VARIABLE_INDEX_OUT_OF_RANGE -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_OUT_OF_RANGE;
+            case VARIABLE_FRAME_CONFLICTS_WITH_LVT ->
+                    dev.unimute.failure.LedgerCodes.VARIABLE_FRAME_CONFLICTS_WITH_LVT;
+            case VARIABLE_FRAME_UNVERIFIABLE ->
+                    dev.unimute.failure.LedgerCodes.VARIABLE_FRAME_UNVERIFIABLE;
             case VARIABLE_INDEX_THIS -> dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_THIS;
             case VARIABLE_NAME_WITHOUT_LVT -> dev.unimute.failure.LedgerCodes.VARIABLE_NAME_WITHOUT_LVT;
             case VARIABLE_NAME_NOT_FOUND -> dev.unimute.failure.LedgerCodes.VARIABLE_NAME_NOT_FOUND;
@@ -2662,6 +2667,7 @@ public final class InjectionEngine {
             case POINT_SHIFT_OUT_OF_RANGE -> dev.unimute.failure.LedgerCodes.POINT_SHIFT_OUT_OF_RANGE;
             case TARGET_CLASS_ABSENT -> dev.unimute.failure.LedgerCodes.TARGET_CLASS_ABSENT;
             case TARGET_METHOD_ABSENT -> dev.unimute.failure.LedgerCodes.TARGET_MEMBER_UNRESOLVED;
+            case TARGET_METHOD_WITHOUT_BODY -> dev.unimute.failure.LedgerCodes.TARGET_METHOD_WITHOUT_BODY;
         };
     }
 
