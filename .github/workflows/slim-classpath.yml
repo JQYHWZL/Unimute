@@ -12,6 +12,21 @@ name: slim-classpath
 #
 # 为什么用 init script 而不是改 build.gradle：跑法是可选的一次，不该把日常 classpath 也改掉；
 # init script 只在显式 `-I` 时生效，不会被谁顺手继承。
+#
+# **什么时候该派这一发（不许让它变成永远不跑的死作业）**
+#
+# 只在 `workflow_dispatch` 上跑（2026-12-20 定，PR 上不再触发）：它跑的是「假设我们没提供那个 jar」
+# 的一条**额外**读数，红也不代表不能合，所以不该在每次 PR 上取。派发时机写死在这里：
+#
+#   1. **合并批次里动了注入面之后，派一次**：
+#      `src/{main,test}/java/dev/unimute/inject/**`、`build.gradle`、
+#      `scripts/guards/slim-classpath*`；
+#   2. **新增一个「夹具靠父加载器兜底」的嫌疑点之后必须派**（新夹具引入了某个上游 jar 的类型，
+#      而那个 jar 我们运行期并不提供——这正是 2026-12-20 那次 `inject/extras` 的形态）；
+#   3. **主线连续两批没派过就补一次**（防止「没人动过」被读成「不需要跑」）。
+#
+# 派发方式（两个输入就是「跑哪组、剔哪些 jar」，两者都相同才是重复劳动）：
+#     gh workflow run slim-classpath.yml --ref main -f suite='dev.unimute.inject.extras.*' -f strip=mixinextras
 
 on:
   workflow_dispatch:
@@ -29,14 +44,6 @@ on:
         type: boolean
         required: false
         default: true
-  pull_request:
-    # 只在可能影响这件事的改动上跑：注入侧的代码/夹具、构建脚本、以及这份跑法自己。
-    paths:
-      - 'src/main/java/dev/unimute/inject/**'
-      - 'src/test/java/dev/unimute/inject/**'
-      - 'build.gradle'
-      - 'scripts/guards/slim-classpath*'
-      - '.github/workflows/slim-classpath.yml'
 
 permissions:
   contents: read
