@@ -70,9 +70,13 @@ jobs:
         id: with_jar
         run: |
           set -uo pipefail
+          # GitHub 的 step shell 带 `-e`：gradle 一红就把这一步带走，于是「第一组红也照样跑第二组」
+          # 这条设计不生效（自证那一发实测）。这里显式关掉，把退出码自己收下来。
+          set +e
           bash scripts/gradle-with-retry.sh --max-workers=2 \
             test --tests '${{ inputs.suite || 'dev.unimute.inject.extras.*' }}'
           status=$?
+          set -e
           echo "WITH_JAR_EXIT=$status" | tee -a "$GITHUB_ENV"
           rm -rf build/test-results-with
           if [ -d build/test-results/test ]; then cp -r build/test-results/test build/test-results-with; fi
@@ -91,11 +95,13 @@ jobs:
         run: |
           set -uo pipefail
           set -o pipefail
+          set +e
           bash scripts/gradle-with-retry.sh --max-workers=2 \
             -I scripts/guards/slim-classpath.init.gradle \
             test --tests '${{ inputs.suite || 'dev.unimute.inject.extras.*' }}' 2>&1 \
             | tee /tmp/slim-classpath.log
           status=${PIPESTATUS[0]}
+          set -e
           echo "WITHOUT_JAR_EXIT=$status" | tee -a "$GITHUB_ENV"
           rm -rf build/test-results-without
           if [ -d build/test-results/test ]; then cp -r build/test-results/test build/test-results-without; fi
