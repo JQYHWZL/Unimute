@@ -128,7 +128,8 @@ public abstract class ModContainer {
             throw new IllegalArgumentException("配置事件不是 Event，无法派发到事件总线: "
                     + event.getClass().getName() + "（上游的 IConfigEvent 实现都是 ModConfigEvent 的子类）");
         }
-        dev.unimute.host.shims.ForgeEventBus.INSTANCE.post(busEvent);
+        // 配置事件是**模组总线**上的事件：投给这个模组自己那条 bus，而不是游戏总线。
+        dev.unimute.host.shims.ForgeEventBus.modBus(getModId()).post(busEvent);
     }
 
     /**

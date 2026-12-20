@@ -37,15 +37,17 @@ class PostedForgeEventSubscriptionTest {
 
     private static final String POSTED = "net/minecraftforge/fml/event/lifecycle/FMLCommonSetupEvent";
     /**
-     * 「真的没人投递」的样本：{@code InputEvent$Key} 属于客户端输入面，仓里没有任何
-     * {@code post(new InputEvent…)} 调用（{@code EVENT_BUS.post(new InputEvent…)} 全仓零命中），也不在任何一张投递表里。
+     * 「真的没人投递」的样本：{@code RenderLevelStageEvent} 属于渲染面，仓里没有任何
+     * {@code post(new RenderLevelStageEvent…)} 调用，也不在任何一张投递表里。
      *
-     * <p><b>2026-12-20 换的样本</b>：原来这条用的是 {@code FMLClientSetupEvent}，而它已经接上了投递
-     * （{@code RegistryBridge#postLifecycleStage} 按上游 {@code SIDED_SETUP} 阶段投给每个模组）。
-     * 拿一条已经派发的事件当「没人投递」的样本，会把**已经生效的功能**判成缺口——那是账本朝悲观方向
-     * 说谎（主导者裁定：换样本，不许为了迁就用例而不打开投递）。
+     * <p><b>2026-12-20 第二次换样本</b>：上一条样本是 {@code InputEvent$Key}，它在这一轮接上了真投递
+     * （{@code host/builtin/InputKeyHook} 注入 {@code KeyboardHandler#keyPress} 的 HEAD，投递点在
+     * {@code InputKeyDispatch}，见 {@code DispatchSites}）。拿一条**已经派发**的事件当「没人投递」的样本，
+     * 会把已经生效的功能判成缺口——那是账本朝悲观方向说谎。判据不变，样本换代：
+     * 与上一次（{@code FMLClientSetupEvent} → {@code InputEvent$Key}）同一条裁定——换样本，不许为了迁就
+     * 用例而不打开投递。
      */
-    private static final String NOT_POSTED = "net/minecraftforge/client/event/InputEvent$Key";
+    private static final String NOT_POSTED = "net/minecraftforge/client/event/RenderLevelStageEvent";
 
     @Test
     void aPostedEventStopsBeingAGap() throws IOException {
@@ -71,7 +73,7 @@ class PostedForgeEventSubscriptionTest {
                 .map(unmapped -> unmapped.reason() + " " + unmapped.shape())
                 .toList();
         assertTrue(
-                gapDetails.stream().anyMatch(detail -> detail.contains("InputEvent")),
+                gapDetails.stream().anyMatch(detail -> detail.contains("RenderLevelStageEvent")),
                 "没人 post 的事件必须仍然记缺口（放行它就是假绿）：" + gapDetails);
     }
 

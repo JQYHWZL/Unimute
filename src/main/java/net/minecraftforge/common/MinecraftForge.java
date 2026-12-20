@@ -10,10 +10,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  * 之类。它是<b>字段</b>而不是方法，所以类型必须在这个类里声明成上游的类型，否则字节码里的
  * {@code GETSTATIC MinecraftForge.EVENT_BUS:Lnet/minecraftforge/eventbus/api/IEventBus;} 直接链接失败。
  *
- * <p><b>我们的实现范围</b>：{@link #EVENT_BUS} 是同一个进程级总线（与
- * {@code FMLJavaModLoadingContext.get().getModEventBus()} 是<b>两个不同的总线</b>，上游也如此：
- * 一个是 mod 生命周期总线，一个是游戏事件总线）。登记是真的、进加载报告；
- * 派发<b>未实现</b>——见 {@code IEventBus#post}：我们没有 Forge 事件族与派发时机，所以不假装。
+ * <p><b>我们的实现范围</b>：{@link #EVENT_BUS} 是<b>游戏事件总线</b>，与
+ * {@code FMLJavaModLoadingContext.get().getModEventBus()}（每模组一条）是**两条互不投递的总线**——
+ * 这与上游一致。此前两者返回同一个单例、注释却写着「不同」，是一处注释与行为相反的缺陷
+ * （2026-12-20 修正）。登记与派发都是真的：游戏总线上的监听器收游戏事件，mod 总线上的收生命周期事件。
  *
  * <p>已知边界：上游的 {@code ForgeChunkManager}/{@code TerritorialStateManager} 一类静态工具类
  * 不在这里实现——它们需要 Forge 的内部状态，我们提供不了（记入我方缺口，不返回假值）。
@@ -27,7 +27,7 @@ public final class MinecraftForge {
      * 游戏事件总线。上游是 {@code public static final IEventBus EVENT_BUS}；这里同样是字段，
      * 因为模组字节码用 {@code GETSTATIC} 取它。
      */
-    public static final IEventBus EVENT_BUS = dev.unimute.host.shims.ForgeEventBus.INSTANCE;
+    public static final IEventBus EVENT_BUS = dev.unimute.host.shims.ForgeEventBus.forgeBus();
 
     public MinecraftForge() {}
 

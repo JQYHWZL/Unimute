@@ -58,7 +58,10 @@ public class EventBus implements IEventExceptionHandler, IEventBus {
     private final IEventBus delegate;
 
     public EventBus() {
-        this.delegate = dev.unimute.host.shims.ForgeEventBus.INSTANCE;
+        // 独立 new 出来的 EventBus 绑定到**游戏总线**：上游这种用法要么是攒一条自己的总线（我们不提供
+        // 第二条游戏总线），要么是拿它当包装转发；绑定到游戏总线时，register/post 的去向与
+        // `MinecraftForge.EVENT_BUS` 一致，不会出现「注册在 A 对象、投递在 B 对象」。
+        this.delegate = dev.unimute.host.shims.ForgeEventBus.forgeBus();
     }
 
     @Override
