@@ -374,7 +374,7 @@ public final class NamedSelectorAttribution {
             }
         }
         return new Result(Kind.GAP, "none", targetClass, selector, "", "",
-                tried + "；这是「我们解析不到」，不是「成员不存在」——缺的是对照表 / 同制品声明 / 上游证据中的一份",
+                tried + "；这是「加载器解析不到」，不是「成员不存在」——缺的是对照表 / 同制品声明 / 上游证据中的一份",
                 "yarn 表与上游补丁面都没有这一条；需要上游证据（哪一版补丁、哪一段）或补一张表");
     }
 

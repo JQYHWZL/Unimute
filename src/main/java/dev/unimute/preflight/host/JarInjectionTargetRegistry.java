@@ -2110,6 +2110,12 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 || HostSrgMappings.looksSrg(name)) {
             return Optional.empty();
         }
+        // 名字 + 描述符**已经**在索引链上时不许再翻：Fixture（以及只带项目 class 目录的宿主）里，
+        // 类名可能恰好是 yarn 名而成员已经是运行期名。先翻后查会把一个本来就命中的目标改成查不到，
+        // 症状是「yarn 表装上了、解析率反而掉了」——这类回归只能在有真表的机器上暴露。
+        if (declaredInChain(className, name, suffix)) {
+            return Optional.empty();
+        }
         String descriptor = suffix.startsWith("(") ? suffix : (suffix.startsWith(":") ? suffix.substring(1) : "");
         yarnRequested++;
         Optional<String> translated = YarnMemberTable.shared().flatMap(table -> table
@@ -2127,6 +2133,36 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                     + "（退回原文核对，不判「成员不存在」）");
         }
         return translated;
+    }
+
+    /** 该成员（名字 + 描述符）是否已经在索引链上原样存在：是则不该再套 yarn 翻译。 */
+    private boolean declaredInChain(String className, String name, String suffix) {
+        Set<String> wanted = suffix.isEmpty() ? Set.of("") : memberTextVariants(name + suffix);
+        String current = className;
+        for (int depth = 0; depth < 32; depth++) {
+            Optional<HostClassIndex.ClassFacts> facts = factsOf(current);
+            if (facts.isPresent()) {
+                Set<String> members = new java.util.LinkedHashSet<>(facts.get().methods());
+                members.addAll(facts.get().fields());
+                for (String candidate : members) {
+                    String candidateName = candidate.indexOf('(') > 0
+                            ? candidate.substring(0, candidate.indexOf('('))
+                            : candidate.substring(0, candidate.indexOf(':') > 0 ? candidate.indexOf(':') : candidate.length());
+                    if (!candidateName.equals(name)) {
+                        continue;
+                    }
+                    if (suffix.isEmpty() || wanted.contains(candidate)) {
+                        return true;
+                    }
+                }
+            }
+            String parent = facts.flatMap(HostClassIndex.ClassFacts::superClassName).orElse("");
+            if (parent.isEmpty()) {
+                return false;
+            }
+            current = parent;
+        }
+        return false;
     }
 
     /**
