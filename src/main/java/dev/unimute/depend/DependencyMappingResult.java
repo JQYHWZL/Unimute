@@ -93,6 +93,25 @@ public final class DependencyMappingResult {
     }
 
     /**
+     * 上游 {@code side} 的合法取值。Forge 的 {@code IModInfo$DependencySide} 与 NeoForge 的
+     * {@code side} 是同一个枚举，所以这条判据只有一处。
+     */
+    public static final java.util.Set<String> SIDES = java.util.Set.of("BOTH", "CLIENT", "SERVER");
+
+    /**
+     * 读一条 {@code side} 声明：取值合法就结构化交出去，非法返回空（由调用方记块结构缺陷）。
+     *
+     * <p>为什么要抽出这一处：同一份 {@code side} 语义在两种描述符里各写一份，结果就是「Forge 承载、NeoForge
+     * 记未映射并整件拒」——同一件制品换个描述符格式，侧别一边被承载、一边被判死。两种方言的<b>语法</b>各读各的，
+     * <b>字段语义</b>必须共用这一处。
+     */
+    public static java.util.Optional<SideDeclaration> sideDeclaration(String owner, String value, String pointer) {
+        return SIDES.contains(value)
+                ? java.util.Optional.of(new SideDeclaration(owner, value, pointer))
+                : java.util.Optional.empty();
+    }
+
+    /**
      * 一条无法映射的依赖声明。
      *
      * @param declaration 声明名，例如 {@code side} 或 {@code [[dependencies.examplemod]] #1}

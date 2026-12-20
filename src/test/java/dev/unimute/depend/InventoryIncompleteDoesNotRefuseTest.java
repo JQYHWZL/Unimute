@@ -23,8 +23,9 @@ import org.junit.jupiter.api.Test;
  * <ul>
  *   <li><b>素材不全</b> → {@code Accepted}，且解析记录里有一条 `logged` 行点名 {@code inventory=incomplete}；
  *       这条行必须带着「为什么不阻断」和「补什么才能重判」，否则它只是噪音；</li>
- *   <li><b>素材完整</b> → 仍然 {@code Refused}/{@code DEPENDENCY_MISSING}/{@code MOD_DEFECT}：
- *       六档都看过还找不到，只有「模组缺依赖」这一种意思，绝不放宽。</li>
+ *   <li><b>素材完整</b> → 仍然 {@code Refused}/{@code DEPENDENCY_MISSING}/{@code ENVIRONMENT}：
+ *       六档都看过还找不到，只有「这次装的件不全」这一种意思，绝不放宽；性质是安装侧，不是制品写错
+ *       （2026-12-20 裁定，CLS-001 四档）。</li>
  * </ul>
  */
 class InventoryIncompleteDoesNotRefuseTest {
@@ -69,20 +70,20 @@ class InventoryIncompleteDoesNotRefuseTest {
         DependencyGraph.Verdict.Refused refused = assertInstanceOf(
                 DependencyGraph.Verdict.Refused.class,
                 outcome.verdict(),
-                () -> "六档都看过还找不到，仍然是模组缺依赖：" + outcome);
+                () -> "六档都看过还找不到，仍然是缺依赖：" + outcome);
         LoadRefusalLike(refused);
     }
 
-    /** 码与性质一起钉：只钉码会放过「性质从模组缺陷翻成我方债」这种更贵的回归。 */
+    /** 码与性质一起钉：只钉码会放过「性质从安装侧翻成我方债/模组缺陷」这种更贵的回归。 */
     private static void LoadRefusalLike(DependencyGraph.Verdict.Refused refused) {
         assertEquals(
                 DependencyGraph.CODE_DEPENDENCY_MISSING,
                 refused.refusals().get(0).code(),
                 "完整素材下缺依赖的码是 DEPENDENCY_MISSING：" + refused.refusals());
         assertEquals(
-                FailureKind.MOD_DEFECT,
+                FailureKind.ENVIRONMENT,
                 refused.refusals().get(0).kind(),
-                "归因必须是模组缺陷，不是我们的债：" + refused.refusals());
+                "归因必须是安装侧缺件，既不是我们的债、也不是模组写错：" + refused.refusals());
         assertFalse(refused.refusals().get(0).detail().isBlank(), "理由不许空：" + refused.refusals());
     }
 

@@ -13,6 +13,8 @@
 #   PLAN_OK       判决 PASS 且全量欠账 gaps=0（计划算得出来，进分子）
 #   PLAN_PARTIAL  判决 PASS 但 gaps>0 —— 计划算得出来、却缺东西：按既定规矩记 **REFUSED（我方债）**，不进分子
 #   REFUSED_*     判决 REFUSED：按拒绝桶分「我方债 / 非我方（冲突、不正常依赖）」
+#   REFUSED_ENV   其中环境缺件那一档单列（ENVIRONMENT，CLS-001 四档 / DEC-2001）：安装侧事实，
+#                 **不进分子**，也不并进 REFUSED_OURS——后者是我们的债，对玩家说的话不同
 #   NOT_RUN       stdout 里没有判决行 —— 记「**没跑起来**」，绝不许记成「被拒绝」
 #   NOT_MEASURED  判决 PASS 但注入面没评估（整批更早阶段被拒）：全量欠账没算过，不进分子
 #
