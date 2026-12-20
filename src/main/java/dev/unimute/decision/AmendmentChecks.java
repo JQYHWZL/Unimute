@@ -51,12 +51,16 @@ public final class AmendmentChecks {
         String declaredValueSha = amendment.path("originalValueSha256").asText("");
 
         if (targetRecord.startsWith("AMD-")) {
-            problems.add("禁止 AMD → AMD 链：勘误只能更正原始记录（MON/REJ/REG），更正一条勘误本身必须改原文或另立记录");
+            problems.add("禁止 AMD → AMD 链：勘误只能更正原始记录（MON/REJ/REG/DEC），更正一条勘误本身必须改原文或另立记录");
         }
-        if (targetPath.startsWith("/evidence/")
+        // 「要在仓库里解析」的两栏（证据引用、被取代的旧口径）都必须给出可解析的替代引用：勘误不豁免解析，
+        // 它只是把「原文那一处错在哪、正确的是什么」写成结构化数据，读侧（DecisionRecordValidator /
+        // EffectiveRecords）拿 replacementRef 接着校验。
+        boolean resolvableField = targetPath.startsWith("/evidence/") || targetPath.startsWith("/supersedes/");
+        if (resolvableField
                 && amendment.path("replacementRef").asText("").isBlank()
                 && !siblingSuppliesReplacement(repositoryRoot, targetRecord, targetPath)) {
-            problems.add("更正证据引用时必须给出 replacementRef：勘误不豁免解析，替代引用本身也要能被解析");
+            problems.add("更正证据引用或被取代口径时必须给出 replacementRef：勘误不豁免解析，替代引用本身也要能被解析");
         }
         if (isDecisionPath(targetPath)) {
             problems.add("勘误不得指向判定字段（outcome / items[].verdict / violations），只能补充说明: " + targetPath);
