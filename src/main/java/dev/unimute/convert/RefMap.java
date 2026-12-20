@@ -162,7 +162,7 @@ public final class RefMap {
                 // 只认「裸类名条目」来建类改名表是不够的 —— fabric-rendering-v1 这类 refmap 只有成员条目
                 // （`Lnet/minecraft/client/render/WorldRenderer;reload()V` -> `Lnet/minecraft/class_761;method_3279()V`），
                 // 于是类名停在 yarn 拼写上、成员却是 intermediary，最后报出 `WorldRenderer#method_3279` 这种
-                // 两边各取一半的目标（真实制品锚见 handoffs/refmap-direction-evidence.md）。
+                // 两边各取一半的目标（锚是 fabric-rendering-v1-0.92.12 的 refmap 原文）。
                 // 显式的裸类名条目优先：这里只在还没有该 owner 的映射时补一条。
                 if (entry != null && entry.targetClass() != null) {
                     ownerOf(item.getKey()).ifPresent(sourceOwner -> refMap.classRenames
