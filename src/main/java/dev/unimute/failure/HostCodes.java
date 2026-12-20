@@ -499,6 +499,16 @@ public final class HostCodes {
     /** 标签 appender 改内部 builder 未实现 */
     public static final String TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED = "TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED";
 
+    /**
+     * 重写之后有一处成员引用没有归位：它的 owner 不声明它，而父链上同描述符的声明是零处或多处，
+     * 我们不猜，原样保留。
+     *
+     * <p>玩家看到的是：这一处引用在运行期可能抛 {@code NoSuchMethodError}（名字还是混淆名的形态）。
+     * 归我们（能力缺口）：归位这一步是我们的，判不出来是我们判据的边界，不是模组写错。
+     * 产出点：{@code host/MemberOwnerRelocation#Tally.left}（零处/多处两种理由各一行）。
+     */
+    public static final String MEMBER_OWNER_RELOCATION_ABSTAINED = "MEMBER_OWNER_RELOCATION_ABSTAINED";
+
     private static final Map<String, String[]> REGISTRY = registry();
 
     private HostCodes() {}
@@ -631,6 +641,7 @@ public final class HostCodes {
         table.put(SHIM_PATCH_MEMBER_INVOKE, new String[] {"补丁成员调用失败（反射包装）", "加载器侧内部缺陷（INTERNAL_DEFECT，exit 3）"});
         table.put(TAG_APPENDER_GETKEY_UNIMPLEMENTED, new String[] {"标签 appender 的 getKey 未实现", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED, new String[] {"标签 appender 改内部 builder 未实现", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
+        table.put(MEMBER_OWNER_RELOCATION_ABSTAINED, new String[] {"重写后有一处成员引用没归位（父链上零处或多处同描述符声明）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         return Map.copyOf(table);
     }
 
