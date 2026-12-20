@@ -38,10 +38,15 @@ final class HostBlame {
             "cpw.mods.",
             "org.apache.logging.log4j.");
 
-    /** 我们自己在异常消息里留的标记串：命中即我方，不看帧。 */
+    /**
+     * 我们自己在异常消息里留的标记串：命中即我方，不看帧。
+     *
+     * <p>两个码引用码表常量（{@code HostCodes}/{@code CapabilityGapCodes}），**不在这里重写一遍字面量**：
+     * 同一个码串有两处定义，改一处就会漂移，而报表是按码聚合的。
+     */
     static final java.util.List<String> MARKERS = java.util.List.of(
-            "SHIM_MEMBER_UNIMPLEMENTED",
-            "MOD_SHIM_MEMBER_ABSENT",
+            dev.unimute.failure.HostCodes.SHIM_MEMBER_UNIMPLEMENTED,
+            dev.unimute.failure.CapabilityGapCodes.Code.MOD_SHIM_MEMBER_ABSENT.code(),
             "capability=stub");
 
     private HostBlame() {}
@@ -52,11 +57,13 @@ final class HostBlame {
      * @return 非空表示「是我方」，值是一句可复述的证据（标记串，或抛出点 {@code 类.方法}）
      */
     static Optional<String> ourEvidence(Throwable thrown) {
-        return evidenceIn(thrown, Collections.newSetFromMap(new IdentityHashMap<>()));
+        return Optional.ofNullable(thrown)
+                .flatMap(present -> evidenceIn(present, Collections.newSetFromMap(new IdentityHashMap<>())));
     }
 
     private static Optional<String> evidenceIn(Throwable thrown, Set<Throwable> seen) {
-        if (thrown == null || !seen.add(thrown)) {
+        if (!seen.add(thrown)) {
+            // 环：这条（或它的 cause 链）已经走过一遍，再走就是死循环，不是「查不到」。
             return Optional.empty();
         }
         // 标记串优先：它出现在链上任何一层的消息里都算我方，与帧落在哪里无关。
@@ -103,12 +110,13 @@ final class HostBlame {
     }
 
     private static Optional<String> markerIn(String message) {
-        if (message == null) {
-            return Optional.empty();
-        }
+        return Optional.ofNullable(message).flatMap(HostBlame::markerInText);
+    }
+
+    private static Optional<String> markerInText(String message) {
         for (String marker : MARKERS) {
             if (message.contains(marker)) {
-                return Optional.of("消息里带我方标记 " + marker);
+                return Optional.of("消息里带加载器标记 " + marker);
             }
         }
         return Optional.empty();
