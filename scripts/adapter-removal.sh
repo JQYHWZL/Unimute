@@ -59,14 +59,19 @@ case "$unit" in
             "src/main/java/dev/unimute/convert/forge/ForgeModClass.java"
             "src/main/java/dev/unimute/convert/forge/ForgeRefusalSignal.java"
         )
-        markers='dev\.unimute\.convert\.forge\.[A-Z]|\bForgeConverter\b|\bForgeAdapter\b|\bForgeModClass\b|\bForgeRefusalSignal\b'
+        # 判据两族：① 直接引用单元里的类（import / 全限定名 / 类名）；
+        # ② **以 Forge 制品为输入**的用例——它们不 import 转换器，而是造一件 mods.toml 制品交给装配层，
+        #    摘掉单元之后它们要的东西（能转换）根本不存在，留着只会红，且红得与本作业无关。
+        #    这一族用 `META-INF/mods.toml` 与 `Format.FORGE` 两个标记认。
+        markers='dev\.unimute\.convert\.forge\.[A-Z]|\bForgeConverter\b|\bForgeAdapter\b|\bForgeModClass\b|\bForgeRefusalSignal\b|META-INF/mods\.toml|Format\.FORGE\b'
         ;;
     neoforge)
         main_files=(
             "src/main/java/dev/unimute/convert/neoforge/NeoForgeAdapter.java"
             "src/main/java/dev/unimute/convert/NeoForgeConverter.java"
         )
-        markers='dev\.unimute\.convert\.neoforge\.[A-Z]|\bNeoForgeConverter\b|\bNeoForgeAdapter\b'
+        # 同 forge：① 直接引用；② 以 NeoForge 制品为输入的用例。
+        markers='dev\.unimute\.convert\.neoforge\.[A-Z]|\bNeoForgeConverter\b|\bNeoForgeAdapter\b|META-INF/neoforge\.mods\.toml|Format\.NEOFORGE\b'
         ;;
     fabric)
         main_files=(
@@ -82,7 +87,16 @@ case "$unit" in
 esac
 
 # 码表整表守卫：登记面在公共路径、产出面在单元里，摘除后必然多出几条 REGISTERED_ONLY。
-table_guards=("src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java")
+#
+# 量**登记树本身**的守卫：它们断言「工作树与冻结清单/分区表一致」，而这一腿的工作树是**故意删过文件**的。
+# 这类红与本作业要证的事无关，但必须逐条打印（不许悄悄跳过），否则读的人会以为整套用例都跑过了。
+table_guards=(
+    "src/test/java/dev/unimute/failure/RefusalTableAlignmentGuardTest.java"
+    "src/test/java/dev/unimute/contract/ContractIntegrityTest.java"
+    "src/test/java/dev/unimute/contract/ChainRewriteBoundaryTest.java"
+    "src/test/java/dev/unimute/contract/TestSurfacePartitionTest.java"
+    "src/test/java/dev/unimute/contract/CompatContractTest.java"
+)
 
 # ── 1. 主源文件必须逐个存在（清单过期就停，不许部分摘）────────────────────────────────────
 missing=0
@@ -110,17 +124,41 @@ for file in "${test_files[@]:-}"; do
         src/test/java/dev/unimute/convert/adapter/*) kept+=("$file") ;;
     esac
 done
-if [ "${#kept[@]}" -gt 0 ]; then
-    filtered=()
+
+# 被摘掉的测试文件可能同时是**别人用的夹具提供方**（实例：ManifestMixinConfigsTest 除了自己那一族断言，
+# 还提供 static jarBytes()，被 NestedJarTest / SourceJarNestedEntryLookupTest 调用）。
+# 不处理这件事，摘除后编译就红在「找不到符号」，而那不是单元耦合，是一个测试文件干了两种活。
+#
+# 判据要**窄**：只认「被摘文件里的类名后接 `.`」这种**限定引用**（`ManifestMixinConfigsTest.jarBytes`），
+# 不认裸词。裸词会把注释、文档字符串、同名变量全部算进来，闭包一路滚到 ModJarBuilder，
+# 最后整套用例都被摘光——那样这一腿的绿就没有信息量了（本笔实测过一轮，闭包滚掉了八个文件）。
+# 另外，`com/example/**` 与 `testsupport/**` 是夹具而不是用例，不参与闭包。
+closure=1
+while [ "$closure" -eq 1 ]; do
+    closure=0
+    provider_re=""
     for file in "${test_files[@]:-}"; do
-        skip=0
-        for keep in "${kept[@]}"; do
-            [ "$file" = "$keep" ] && skip=1
-        done
-        [ "$skip" -eq 0 ] && filtered+=("$file")
+        [ -n "$file" ] || continue
+        name="$(basename "$file" .java)"
+        provider_re="${provider_re:+$provider_re|}\b${name}\."
     done
-    test_files=(${filtered[@]+"${filtered[@]}"})
-fi
+    [ -n "$provider_re" ] || break
+    matches="$(grep -rlE "$provider_re" "${root}/src/test/java" 2>/dev/null | sed "s|^${root}/||" | LC_ALL=C sort)"
+    while IFS= read -r rel; do
+        [ -n "$rel" ] || continue
+        case "$rel" in
+            src/test/java/com/example/*|src/test/java/dev/unimute/testsupport/*) continue ;;
+            src/test/java/dev/unimute/convert/adapter/*) continue ;;
+        esac
+        skip=0
+        for file in "${test_files[@]:-}"; do [ "$file" = "$rel" ] && skip=1; done
+        for file in "${kept[@]:-}"; do [ "$file" = "$rel" ] && skip=1; done
+        [ "$skip" -eq 1 ] && continue
+        echo "DEP_CLOSURE test=${rel} reason=引用了被摘测试文件提供的夹具成员"
+        test_files+=("$rel")
+        closure=1
+    done <<< "$matches"
+done
 
 for file in "${main_files[@]}"; do
     echo "EXCLUDE main=${file}"
@@ -151,9 +189,14 @@ done
 rm -f "$removed_list"
 
 for guard in "${table_guards[@]}"; do
-    if [ -f "${root}/${guard}" ]; then
-        echo "ADAPTER_TABLE_GUARD_EXCLUDED unit=${unit} path=${guard} reason=量的是整张码表的两向对齐；摘除后该单元的码没有产出点，是登记的可见代价而不是新缺陷"
-    fi
+    [ -f "${root}/${guard}" ] || continue
+    case "$guard" in
+        */failure/RefusalTableAlignmentGuardTest.java)
+            reason='量的是整张码表的两向对齐；摘除后该单元的码没有产出点，是「登记面在公共路径」的可见代价，不是新缺陷' ;;
+        *)
+            reason='量的是工作树与冻结清单/分区表的一致性；这一腿的工作树是故意删过文件的，这类断言按定义不成立' ;;
+    esac
+    echo "ADAPTER_TABLE_GUARD_EXCLUDED unit=${unit} path=${guard} reason=${reason}"
 done
 
 echo "ADAPTER_UNIT unit=${unit} main=${#main_files[@]} tests=${#test_files[@]} orphaned-codes=${orphaned} apply=${apply}"
