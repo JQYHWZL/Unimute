@@ -645,11 +645,13 @@ public final class LoaderMain {
             pipeline.useUpstreamLedger(dev.unimute.failure.UpstreamLedger.load(upstreamOracle));
             out.println("upstream-oracle records=" + pipeline.upstreamLedger().size()
                     + " artifacts=" + pipeline.upstreamLedger().artifacts()
-                    + " source=" + upstreamOracle);
+                    + " source=" + upstreamOracle
+                    + " scope=upstream-only（这道闸只说明上游跑不跑得通，不说明我们能不能进游戏）");
         } else {
             // 这一行必须每次都说：没有对照时每一项 MOD_DEFECT 判决都会降级，读者要知道为什么那一栏变成了我方债。
             out.println("upstream-oracle records=0 artifacts=0 source=absent"
-                    + "（未给 " + UPSTREAM_ORACLE_FLAG + "：任何「模组缺陷」判决都会降级为加载器缺陷）");
+                    + "（未给 " + UPSTREAM_ORACLE_FLAG + "：任何「模组缺陷」判决都会降级为加载器缺陷）"
+                    + " scope=upstream-only（这道闸只说明上游跑不跑得通，不说明我们能不能进游戏）");
         }
         // P5 的改名裁定落盘在 <游戏目录>/config/unimute/member-namespace.json：
         // 与 A4 的 conflict-choices.json 同目录、不同文件（那个文件的不变式是「每条都是玩家选过的」）。
@@ -1530,6 +1532,10 @@ public final class LoaderMain {
      * <p>不给这个开关时对照集合是空的，于是本轮所有 {@code MOD_DEFECT} 判决都会在出口降级成
      * {@code ATTRIBUTION_UNPROVEN}／加载器缺陷，理由里写明「未取到上游对照」。
      * 这是刻意的默认值：没有上游那一发的证据，我们没有资格说「这是模组的缺陷」。
+     *
+     * <p><b>这道闸只回答「上游跑不跑得通」，不回答「我们能不能进游戏」。</b>
+     * 上游 <b>RUNS</b> + 我们计划通过（{@code plan outcome=PLANNED}）只说明「静态计划这一层没有分歧」；
+     * 上游跑通而我们崩溃，才算我们的债，而那需要有游戏级的我方证据，本闸门拿不到也不假装拿得到。
      *
      * <p>为什么读不出来算参数错（{@code EXIT_USAGE}=2）：路径是玩家给的，文件坏了不是模组的事、
      * 也不是我们的装配崩了——与 {@code --diff-trace} 同一条口径。
