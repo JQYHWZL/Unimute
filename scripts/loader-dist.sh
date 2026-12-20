@@ -337,9 +337,11 @@ BUNDLE_STAGE=$(mktemp -d 2>/dev/null) || fail "tables-stage" "建不出表打包
 if command -v cygpath >/dev/null 2>&1; then
   classes_native=$(cygpath -w "$CLASSES")
   out_native=$(cygpath -w "$OUT")
+  vanilla_native=$(cygpath -w "$REPO/libs/minecraft-1.20.1-intermediary.jar")
 else
   classes_native=$CLASSES
   out_native=$OUT
+  vanilla_native=$REPO/libs/minecraft-1.20.1-intermediary.jar
 fi
 case "$(uname -s)" in
   # 同族第四处：分隔符换成了 `;`，但 `$CLASSES` 与 `$OUT` 仍是 MSYS 形态，原生 `java` 解析不了
@@ -349,7 +351,7 @@ case "$(uname -s)" in
   *) JAVA_CP="$CLASSES:$OUT/lib/*" ;;
 esac
 if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain \
-      --vanilla "$REPO/libs/minecraft-1.20.1-intermediary.jar" \
+      --vanilla "$vanilla_native" \
       --surface "$SURFACE" \
       --shim "$CLASSES" \
       --maps "$REPO/libs/maps" \
