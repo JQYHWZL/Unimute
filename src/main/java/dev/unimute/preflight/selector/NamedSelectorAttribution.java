@@ -206,7 +206,7 @@ public final class NamedSelectorAttribution {
         }
         return upstreamOrGap(yarn, index, targetClass, selector, member, upstream,
                 yarn.isEmpty()
-                        ? "这次没有 yarn 对照表（-D" + YarnMemberTable.PROPERTY + " 或 libs/yarn/），"
+                        ? "这次没有 yarn 对照表（-D" + YarnMemberTable.PROPERTY + " 或 libs/maps/），"
                                 + "identity 与上游也都没命中"
                         : "identity / yarn / 上游三关都没命中");
     }

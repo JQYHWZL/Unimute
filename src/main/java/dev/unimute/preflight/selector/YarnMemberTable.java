@@ -1,5 +1,6 @@
 package dev.unimute.preflight.selector;
 
+import dev.unimute.preflight.host.MappingTables;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
-import java.util.stream.Stream;
 
 /**
  * yarn ↔ intermediary 的**可枚举对照表**（类级 + 成员级），由 Fabric 官方 yarn 发布物的 tiny v2 表原样读入。
@@ -23,7 +23,7 @@ import java.util.stream.Stream;
  * <p>本类只认 yarn 官方发布物 {@code net.fabricmc:yarn:1.20.1+build.10:v2} 里的
  * {@code mappings/mappings.tiny}。那份 jar 的 sha256 是
  * {@code 5444b470f35b892862908bb27314c0b5b325369fd60896d8d809e635d5371bea}，表内 tiny 的 sha256 随文件一起
- * 记在 {@code libs/yarn/yarn-intermediary-<sha8>.properties} 里。仓库里那份表由
+ * 记在 {@code libs/maps/yarn-intermediary-<sha8>.properties} 里。仓库里那份表由
  * {@code pub} 提取脚本原样落盘（零派生），文件名末尾 8 位就是内容 sha256 的前 8 位，
  * {@code verifyMapSnapshots} 同一套自证口径可以直接核它。
  *
@@ -53,12 +53,6 @@ public final class YarnMemberTable {
 
     /** 显式指定 yarn 表（tiny v2 文件或含 {@code mappings/mappings.tiny} 的 jar）。 */
     public static final String PROPERTY = "unimute.yarnMappings";
-
-    /** 开发树里随仓的 yarn 表目录（文件名带内容 sha8）。 */
-    public static final String DIRECTORY = "libs/yarn";
-
-    /** 仓库根的显式开关，与 {@code MappingTables.REPO_ROOT_PROPERTY} 同一个名字。 */
-    public static final String REPO_ROOT_PROPERTY = "unimute.repoRoot";
 
     /** 表头里两个命名空间的名字：判据只认这两个词，不认别名。 */
     public static final String INTERMEDIARY = "intermediary";
@@ -243,48 +237,59 @@ public final class YarnMemberTable {
     }
 
     /**
-     * 本次进程可用的 yarn 表：显式属性优先，其次开发树 {@code libs/yarn/}，都没有就是空。
+     * 本次进程可用的 yarn 表：显式属性优先，其次开发树 {@code libs/maps/}，都没有就是空。
      *
      * <p><b>缺席是一个值</b>：开发树没带表、发行物按策略没打表，都不该让整次加载失败；调用方按
      * 「这一处我不翻」继续，而不是把「没有表」写成「成员不存在」。
      */
     public static Optional<YarnMemberTable> shared() {
-        return Shared.TABLE;
+        return Shared.LOADED.table();
     }
+
+    /**
+     * 表缺席时的原因（表在时是空串）。
+     *
+     * <p>为什么要把这一句单独交出去：表缺席时调用方会退回原文核对，**那正是最容易变成「静默」的一步**。
+     * 有了这一句，日志里能写「退回原文是因为没有表 / 表被换过 / 清单没登记」，而不是只留一个空。
+     */
+    public static String sharedAbsence() {
+        return Shared.LOADED.absence();
+    }
+
+    /** 一次加载的结局：有表，或「没有表 + 为什么」。 */
+    private record Loaded(Optional<YarnMemberTable> table, String absence) {}
 
     /** 延迟持有：一次进程只读一次表，读到什么就是什么（不在热路径上重读 6 MB）。 */
     private static final class Shared {
 
-        private static final Optional<YarnMemberTable> TABLE = loadShared();
+        private static final Loaded LOADED = loadShared();
     }
 
-    private static Optional<YarnMemberTable> loadShared() {
+    private static Loaded loadShared() {
         String explicit = System.getProperty(PROPERTY, "").trim();
         if (!explicit.isEmpty()) {
-            return Optional.of(readOrFail(Path.of(explicit)));
+            return new Loaded(Optional.of(readOrFail(Path.of(explicit))), "");
         }
-        return Optional.ofNullable(System.getProperty(REPO_ROOT_PROPERTY, "").trim())
-                .filter(root -> !root.isEmpty())
-                .flatMap(root -> fromRepository(Path.of(root)));
+        return fromTables();
     }
 
-    private static Optional<YarnMemberTable> fromRepository(Path repositoryRoot) {
-        Path directory = repositoryRoot.resolve(DIRECTORY);
-        if (!Files.isDirectory(directory)) {
-            return Optional.empty();
-        }
-        try (Stream<Path> files = Files.list(directory)) {
-            List<Path> tables = files
-                    .filter(file -> file.getFileName().toString().endsWith(".tiny"))
-                    .sorted()
-                    .toList();
-            if (tables.size() > 1) {
-                throw new IllegalStateException("libs/yarn 下有多份 yarn 表 " + tables
-                        + "：内容寻址的表只许留一份（sha8 在同一目录里）");
-            }
-            return tables.stream().findFirst().map(YarnMemberTable::readOrFail);
+    /**
+     * 从**随仓映射表的唯一读取口**取这张表：先发行物（classpath），再显式开发开关（{@code unimute.repoRoot}），
+     * 都没有就带码说明。
+     *
+     * <p>不再自己扫目录：`MappingTables` 已经统一了「从哪儿读、怎么核 sha、多份不猜」这三件事，
+     * 这里再写一份就成了第二条读法——两张表被读成两种版本的形态在本仓已经出现过。
+     */
+    private static Loaded fromTables() {
+        try {
+            return switch (MappingTables.find("yarn-intermediary-")) {
+                case MappingTables.Resolution.Hit hit -> new Loaded(
+                        Optional.of(parse(hit.found().text(), hit.found().label())), "");
+                case MappingTables.Resolution.Absent absent -> new Loaded(Optional.empty(),
+                        absent.code() + ": " + absent.detail());
+            };
         } catch (IOException unreadable) {
-            throw new IllegalStateException("读 " + directory + " 失败（" + unreadable.getClass().getSimpleName()
+            throw new IllegalStateException("取 yarn 表失败（" + unreadable.getClass().getSimpleName()
                     + ": " + unreadable.getMessage() + "）", unreadable);
         }
     }
