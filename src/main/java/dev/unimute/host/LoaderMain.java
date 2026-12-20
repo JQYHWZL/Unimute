@@ -775,12 +775,12 @@ public final class LoaderMain {
             out.println("upstream-oracle records=" + pipeline.upstreamLedger().size()
                     + " artifacts=" + pipeline.upstreamLedger().artifacts()
                     + " source=" + upstreamOracle
-                    + " scope=upstream-only（这道闸只说明上游跑不跑得通，不说明我们能不能进游戏）");
+                    + " scope=upstream-only（这道闸只说明上游跑不跑得通，不说明加载器能不能进游戏）");
         } else {
             // 这一行必须每次都说：没有对照时每一项 MOD_DEFECT 判决都会降级，读者要知道为什么那一栏变成了我方债。
             out.println("upstream-oracle records=0 artifacts=0 source=absent"
                     + "（未给 " + UPSTREAM_ORACLE_FLAG + "：任何「模组缺陷」判决都会降级为加载器缺陷）"
-                    + " scope=upstream-only（这道闸只说明上游跑不跑得通，不说明我们能不能进游戏）");
+                    + " scope=upstream-only（这道闸只说明上游跑不跑得通，不说明加载器能不能进游戏）");
         }
         // P5 的改名裁定落盘在 <游戏目录>/config/unimute/member-namespace.json：
         // 与 A4 的 conflict-choices.json 同目录、不同文件（那个文件的不变式是「每条都是玩家选过的」）。
