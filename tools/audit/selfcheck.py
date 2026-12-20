@@ -838,6 +838,68 @@ def gate_selfproof(root: str) -> int:
     return failures
 
 
+def exemption_selfproof(root: str) -> int:
+    """豁免机制自证：登记的那一条降级、同形态未登记的一条都不许顺带降级、过期要报 stale、空理由要拦。
+
+    为什么必须配这一组：豁免是唯一一处「让命中不进 HIGH」的通道，它自己若无正反例，
+    下一个人把键写成通配或把理由清空，照样是绿——那正是「整类无条件忽略」的入口。
+    """
+    _u, findings, _s, _sf = scan(root)
+    highs = [f for f in findings if f.severity == "HIGH" and f.file.startswith("src/main/")]
+    if not highs:
+        print("\n豁免机制自证：")
+        print("  [FAIL] 反证样本里没有 HIGH 命中，无法证明「只降登记的那一条」（样本退化）")
+        return 1
+    target = highs[0]
+    same_shape = [f for f in highs if f.category == target.category
+                  and (f.file, f.member) != (target.file, target.member)]
+    saved_reasons, saved_table = ha.EXEMPTION_REASONS, ha.EXEMPTIONS
+    try:
+        ha.EXEMPTION_REASONS = {"selfproof": (
+            "自证用：这是反证样本里的一条真实命中，用来证明豁免只降它自己、不顺带降同形态的其它命中，"
+            "并证明空理由串会被拦下。")}
+        ha.EXEMPTIONS = ({"file": target.file, "member": target.member, "class": "selfproof"},)
+        _u2, again, _s2, _sf2 = scan(root)
+        hit, _missing = ha.apply_exemptions(again)
+        still_high = {(f.file, f.member) for f in again if f.severity == "HIGH"}
+
+        ha.EXEMPTIONS = ({"file": target.file, "member": "绝不存在的成员#noSuchMember", "class": "selfproof"},)
+        _u3, third, _s3, _sf3 = scan(root)
+        _hit3, stale = ha.apply_exemptions(third)
+
+        # 空理由：同一条登记、把理由清成空白，必须被拦下
+        ha.EXEMPTION_REASONS = {"selfproof": "   "}
+        problems = ha.validate_exemptions()
+        # 带通配的键：理由合格，只有键本身不合格，也必须被拦下
+        ha.EXEMPTION_REASONS = {"selfproof": "自证用：这条理由串本身合格，键里的通配才是要被拦下的那件事。"}
+        ha.EXEMPTIONS = ({"file": "src/main/java/*/Any.java", "member": "*#any", "class": "selfproof"},)
+        wildcard_problems = ha.validate_exemptions()
+    finally:
+        ha.EXEMPTION_REASONS, ha.EXEMPTIONS = saved_reasons, saved_table
+
+    checks = [
+        (f"登记的符号降级成功（{target.file} · {target.member}）",
+         len(hit) >= 1 and all(f.severity == "LOW" for f in hit)
+         and (target.file, target.member) not in still_high,
+         f"hit={len(hit)} still_high={len(still_high)}"),
+        ("同形态但未登记的一条都没被顺带降级（不许整类忽略）",
+         all((f.file, f.member) in still_high for f in same_shape),
+         f"same-shape={len(same_shape)} 仍为 HIGH"),
+        ("登记了却没有对应命中 → 报 stale（不许留在表里继续遮东西）",
+         len(stale) == 1,
+         f"stale={len(stale)}"),
+        ("理由串为空/过短、键带通配 → 一律拦下（run.sh exit 5 那条路）",
+         len(problems) >= 1 and len(wildcard_problems) >= 1,
+         f"blank={len(problems)} wildcard={len(wildcard_problems)}"),
+    ]
+    failures = 0
+    print("\n豁免机制自证：")
+    for name, ok, detail in checks:
+        failures += 0 if ok else 1
+        print(f"  [{'PASS' if ok else 'FAIL'}] {name}（{detail}）")
+    return failures
+
+
 def main() -> int:
     root = tempfile.mkdtemp(prefix="hidden-audit-selfcheck-")
     try:
@@ -881,6 +943,10 @@ def main() -> int:
         gate_failures = gate_selfproof(root)
         if gate_failures:
             print(f"FAIL: 基线闸门自证 {gate_failures} 条不成立")
+            return 1
+        exemption_failures = exemption_selfproof(root)
+        if exemption_failures:
+            print(f"FAIL: 豁免机制自证 {exemption_failures} 条不成立")
             return 1
         return 0
     finally:
