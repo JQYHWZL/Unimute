@@ -561,6 +561,11 @@ def run_one(args):
     plan, item = plan_item(args.plan, args.name, args.index)
     label = label_for(args.name)
     stem = "%02d-%s" % (item["index"], label)
+    # 一切交给 JVM 与子进程的路径都先归一：`--gameDir` 若是相对路径，而 Popen 的 cwd 又切到同一目录，
+    # MC 会在自己的 gameDir 里再拼一遍同样的相对路径，`mods/` 就空了（实测：客户端照样进主菜单）。
+    work = os.path.abspath(args.work)
+    meta = os.path.abspath(args.meta)
+    libs = os.path.abspath(args.libs)
     records_dir = os.path.join(args.out, "records")
     excluded_dir = os.path.join(args.out, "excluded")
     logs_dir = os.path.join(args.out, "logs")
@@ -592,7 +597,7 @@ def run_one(args):
     if not item.get("url"):
         return excluded("NOT_RUN", "plan item has no url", "plan-missing-url")
     try:
-        jar, source = fetch_artifact(item, os.path.join(os.path.abspath(args.work), "artifacts"))
+        jar, source = fetch_artifact(item, os.path.join(work, "artifacts"))
     except Exception as problem:  # noqa: BLE001 取件失败必须落成一行，不能让分片挂掉就消失
         return excluded("NOT_RUN", "fetch-failed: %s" % (problem,), "fetch-failed")
 
@@ -612,9 +617,6 @@ def run_one(args):
               % (",".join(entry["modId"] for entry in resolved_deps),
                  ",".join(entry["modId"] for entry in unresolved_deps) or "-"))
 
-    work = os.path.abspath(args.work)
-    meta = os.path.abspath(args.meta)
-    libs = os.path.abspath(args.libs)
     game_dir = os.path.join(work, "gamedir", label)
     if os.path.isdir(game_dir):
         shutil.rmtree(game_dir)
