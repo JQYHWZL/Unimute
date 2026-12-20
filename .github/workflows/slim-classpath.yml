@@ -1,0 +1,125 @@
+name: slim-classpath
+
+# 「不含垫片 jar 的 classpath」回归跑法。
+#
+# 为什么要单独一条：有一类缺陷只在「父加载器恰好能从 classpath 加载到某个 jar」时被遮住——
+# 夹具因此是绿的，而真实运行期（那个 jar 由制品自带，我们**不提供**）立刻 NoClassDefFoundError。
+# 2026-12-20 的实例：`inject/extras` 夹具里有两条用例靠 classpath 上的 mixinextras 才绿，
+# 把 jar 剔掉就红；修完还牵出第二处（夹具把 Java 语法当 JVM 描述符用，一直没被解析过）。
+#
+# **不许设成 required check**：它跑的是「假设我们没提供那个 jar」的一条额外读数，
+# 红不代表 PR 不能合，只代表「这里有靠环境兜底的地方」。结果进 artifact 与 step summary。
+#
+# 为什么用 init script 而不是改 build.gradle：跑法是可选的一次，不该把日常 classpath 也改掉；
+# init script 只在显式 `-I` 时生效，不会被谁顺手继承。
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: '跑哪些用例（Gradle --tests 的写法）'
+        required: false
+        default: 'dev.unimute.inject.extras.*'
+      strip:
+        description: '从 classpath 剔掉哪些 jar（按文件名子串匹配，逗号分隔）'
+        required: false
+        default: 'mixinextras'
+      strict:
+        description: '一件都没剔掉时直接失败（否则两组读数相同，结论无意义）'
+        type: boolean
+        required: false
+        default: true
+  pull_request:
+    # 只在可能影响这件事的改动上跑：注入侧的代码/夹具、构建脚本、以及这份跑法自己。
+    paths:
+      - 'src/main/java/dev/unimute/inject/**'
+      - 'src/test/java/dev/unimute/inject/**'
+      - 'build.gradle'
+      - 'scripts/guards/slim-classpath*'
+      - '.github/workflows/slim-classpath.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  slim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Gradle
+        id: gradle-cache
+        uses: ./.github/actions/gradle-cache
+
+      # 1.20.1 的 mojmap 表是按 Mojang 官方字节算出来的派生品，不进版本控制；编译前必须现场取一次。
+      - name: Mojang inputs (1.20.1 mojmap table)
+        run: >
+          bash scripts/fetch-mojang-inputs.sh
+          --require 1.20.1/mojmap
+
+      # 第一组：**含** jar 的读数（与日常 build 一致）。红也照样往下走——两组读数都要拿到，
+      # 「第一组红所以不跑第二组」会让这张表少一半，而少的那一半正是对照。
+      - name: Run WITH jar on the classpath
+        id: with_jar
+        run: |
+          set -uo pipefail
+          bash scripts/gradle-with-retry.sh --max-workers=2 \
+            test --tests '${{ inputs.suite || 'dev.unimute.inject.extras.*' }}'
+          status=$?
+          echo "WITH_JAR_EXIT=$status" | tee -a "$GITHUB_ENV"
+          rm -rf build/test-results-with
+          if [ -d build/test-results/test ]; then cp -r build/test-results/test build/test-results-with; fi
+          echo "WITH_JAR_RESULTS=$(find build/test-results-with -name 'TEST-*.xml' 2>/dev/null | wc -l)" | tee -a "$GITHUB_ENV"
+          exit 0
+
+      # 第二组：**不含** jar 的读数。init script 在执行前把命中的 jar 从 Test 任务的 classpath 剔掉，
+      # 并把剔除结果逐件打印（`SLIM_CLASSPATH removed=…`）——「剔了 0 个」与「剔了 3 个」是两条不同结论。
+      - name: Run WITHOUT the jar on the classpath
+        id: without_jar
+        env:
+          SLIM_CLASSPATH_STRIP: ${{ inputs.strip || 'mixinextras' }}
+          SLIM_CLASSPATH_STRICT: ${{ inputs.strict == false && '0' || '1' }}
+        run: |
+          set -uo pipefail
+          bash scripts/gradle-with-retry.sh --max-workers=2 \
+            -I scripts/guards/slim-classpath.init.gradle \
+            test --tests '${{ inputs.suite || 'dev.unimute.inject.extras.*' }}'
+          status=$?
+          echo "WITHOUT_JAR_EXIT=$status" | tee -a "$GITHUB_ENV"
+          rm -rf build/test-results-without
+          if [ -d build/test-results/test ]; then cp -r build/test-results/test build/test-results-without; fi
+          echo "WITHOUT_JAR_RESULTS=$(find build/test-results-without -name 'TEST-*.xml' 2>/dev/null | wc -l)" | tee -a "$GITHUB_ENV"
+          exit 0
+
+      # 两组读数缺一边就**失败**（退出码 3），不静默跳过：没跑起来 ≠ 全绿。
+      - name: Compare readings
+        run: |
+          set -euo pipefail
+          echo "SLIM_CLASSPATH_READINGS with_xml=${WITH_JAR_RESULTS:-0} without_xml=${WITHOUT_JAR_RESULTS:-0} \
+            with_exit=${WITH_JAR_EXIT:-?} without_exit=${WITHOUT_JAR_EXIT:-?}"
+          python3 scripts/guards/slim-classpath-summary.py \
+            --with build/test-results-with \
+            --without build/test-results-without \
+            --suite '${{ inputs.suite || 'dev.unimute.inject.extras.*' }}' \
+            --out reports/slim-classpath.md --json reports/slim-classpath.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload readings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slim-classpath-readings
+          path: |
+            reports/slim-classpath.md
+            reports/slim-classpath.json
+            build/test-results-with/**/TEST-*.xml
+            build/test-results-without/**/TEST-*.xml
+          retention-days: 14
+          if-no-files-found: warn
