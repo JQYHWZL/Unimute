@@ -23,8 +23,9 @@ import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
  *   <li>{@link #getGameDir()}、{@link #getConfigDir()} 及其 {@code *Directory()} 形：答，取自宿主记录的启动目录；</li>
  *   <li>{@link #isDevelopmentEnvironment()}：恒 {@code false}（我们从发行制品装载）；</li>
  *   <li>{@link #getEnvironmentType()}：答客户端（本宿主目前只有客户端路径）；</li>
- *   <li>{@link #getEntrypoints(String, Class)} 一族：抛 {@link UnsupportedOperationException}——
- *       入口点由宿主的台账驱动，从这里再取一遍会让模组初始化跑第二遍；</li>
+ *   <li>{@link #getEntrypoints(String, Class)} 一族：<b>答</b>，来源是宿主的入口点登记簿
+ *       （{@code PendingEntrypoints}）；对象与我们执行的是同一个（{@code EntrypointInvoker} 按模组+类缓存），
+ *       所以模组按 {@code ==} 判同一性也是对的。2026-12-20 之前这三个方法抛 UOE——真实模组一调即崩；</li>
  *   <li>{@link #getObjectShare()}：答，内存表；</li>
  *   <li>{@link #getRawGameVersion()}：答，取自契约表 {@code contracts/version-identity.json}
  *       （{@code LoaderIdentity}）——版本数字只能有一处来源；</li>
@@ -82,22 +83,86 @@ public interface FabricLoader {
         private Instance() {
         }
 
+        /**
+         * 这个键下所有已登记的入口点对象，顺序即我们执行的顺序。
+         *
+         * <p>2026-12-20 之前这里抛 {@code UnsupportedOperationException}——而真实模组（模组菜单一类的集成、
+         * 附属模组发现主模组的入口点）会在自己的 {@code onInitialize} 里调它，**一调即崩**。
+         * 数据本来就在宿主的登记簿里（{@link dev.unimute.host.PendingEntrypoints}），照上游形态给出去即可。
+         *
+         * <p>只返回 {@code type} 的实例：登记项声明的接口与调用方要的类型对不上，是那个模组自己声明错了，
+         * 我们不替它转，也不把别人的对象塞进这个表。
+         */
         @Override
         public <T> List<T> getEntrypoints(String key, Class<T> type) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "入口点由宿主的登记簿驱动，不从加载器 API 再取一遍（key=" + key + "）");
+            List<T> result = new java.util.ArrayList<>();
+            for (dev.unimute.host.PendingEntrypoints.EntrypointRecord record : recordsOf(key)) {
+                if (type.isInstance(record.instance())) {
+                    result.add(type.cast(record.instance()));
+                }
+            }
+            return List.copyOf(result);
         }
 
+        /** 同上，但每条带上「谁提供的」——模组菜单一类要在列表里显示模组名。 */
         @Override
         public <T> List<EntrypointContainer<T>> getEntrypointContainers(String key, Class<T> type) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "入口点由宿主的登记簿驱动，不从加载器 API 再取一遍（key=" + key + "）");
+            List<EntrypointContainer<T>> result = new java.util.ArrayList<>();
+            for (dev.unimute.host.PendingEntrypoints.EntrypointRecord record : recordsOf(key)) {
+                if (!type.isInstance(record.instance())) {
+                    continue;
+                }
+                ModContainer provider = dev.unimute.host.FabricModIndex.container(record.modId())
+                        .orElseThrow(() -> new IllegalStateException(
+                                "入口点登记项属于模组 " + record.modId() + "，而模组表里没有它："
+                                        + "两张表的来源必须是同一次装配（key=" + key + "）"));
+                result.add(new Container<>(type.cast(record.instance()), provider, record.modId()));
+            }
+            return List.copyOf(result);
         }
 
+        /**
+         * 照上游语义把每一条入口点调一遍：调用方给的动作对每个实例各跑一次，顺序同 {@link #getEntrypoints}。
+         *
+         * <p>与「我们自己跑一遍入口点」不冲突：这里调的是调用方（模组）指定的动作，不是宿主的执行台账；
+         * 台账只记宿主自己触发的那些，两边不重复计数。
+         */
         @Override
         public <T> void invokeEntrypoints(String key, Class<T> type, Consumer<? super T> invoker) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "入口点由宿主的登记簿驱动，不从加载器 API 再触发一遍（key=" + key + "）");
+            java.util.Objects.requireNonNull(invoker, "invoker");
+            for (T entrypoint : getEntrypoints(key, type)) {
+                invoker.accept(entrypoint);
+            }
+        }
+
+        private static List<dev.unimute.host.PendingEntrypoints.EntrypointRecord> recordsOf(String key) {
+            java.util.Objects.requireNonNull(key, "key");
+            return dev.unimute.host.PendingEntrypoints.entrypointsSnapshot(key);
+        }
+
+        /**
+         * 一条入口点容器：上游的 {@code ModContainerEntrypointContainer} 就是「实例 + 提供者 + 定义串」。
+         *
+         * <p>{@code getDefinition()} 上游给的是 {@code modid:class/instance} 一类可读串，这里按同一形态拼，
+         * 因为模组菜单会把它原样显示给玩家——留一句 UOE 等于在玩家界面上崩。
+         */
+        private record Container<T>(T entrypoint, ModContainer provider, String modId)
+                implements EntrypointContainer<T> {
+
+            @Override
+            public T getEntrypoint() {
+                return entrypoint;
+            }
+
+            @Override
+            public ModContainer getProvider() {
+                return provider;
+            }
+
+            @Override
+            public String getDefinition() {
+                return modId + ":" + entrypoint.getClass().getName() + "/instance";
+            }
         }
 
         @Override

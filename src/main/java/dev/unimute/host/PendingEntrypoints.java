@@ -150,6 +150,58 @@ public final class PendingEntrypoints {
         }
     }
 
+    /**
+     * 一条可对外作答的入口点：谁（哪个模组）+ 那个实例。
+     *
+     * <p>给 {@code FabricLoader#getEntrypoints} 一族用。实例与 {@link EntrypointInvoker#entrypointInstance}
+     * 是同一份缓存，所以模组拿到的就是正在被我们执行的那个对象（上游同样按容器缓存）。
+     */
+    public record EntrypointRecord(String modId, Object instance) {}
+
+    /**
+     * 按 Fabric 入口点键取逐条登记项，顺序即登记顺序（modId 字典序 → 插槽序 → 类名）。
+     *
+     * <p>为什么这条不能抛「没实现」：真实模组（模组菜单一类的集成、附属模组发现主模组的入口点）会在自己的
+     * {@code onInitialize} 里调它，一调就崩。这份数据本来就在登记簿里，答案照上游形态给出去即可。
+     *
+     * <p>三条界线写死在这里，不留给调用方猜：
+     * <ul>
+     *   <li><b>登记簿还没建</b> → {@link IllegalStateException}（「我们还没准备好」与「没有这一条」是两个答案，
+     *       折成空表会让模组走错分支）；</li>
+     *   <li><b>键不认识</b> → 空表（上游语义：没有这个 key 就是没人登记它）；</li>
+     *   <li><b>只算 Fabric 形态的入口点</b>：方法名必须等于该键的契约方法（{@code main → onInitialize()V}）。
+     *       Forge 的 {@code @Mod} 构造器入口点不在这一栏，否则 Fabric 侧会看见别的加载器的模组。</li>
+     * </ul>
+     */
+    public static synchronized List<EntrypointRecord> entrypointsSnapshot(String key) {
+        PendingEntrypoints session = current;
+        if (session == null) {
+            throw new IllegalStateException(
+                    "宿主还没有建立入口点登记簿：FabricLoader 的入口点查询在加载期绑定之前被调用了（key=" + key + "）");
+        }
+        return session.entrypointsOf(key);
+    }
+
+    private List<EntrypointRecord> entrypointsOf(String key) {
+        return dev.unimute.convert.FabricConverter.entrypointContracts().stream()
+                .filter(candidate -> candidate.key().equals(key))
+                .findFirst()
+                .map(this::recordsFor)
+                .orElseGet(List::of);
+    }
+
+    /** 登记簿里与该契约同形的条目（插槽 + 方法名 + 描述符三样都要对上），按登记顺序。 */
+    private List<EntrypointRecord> recordsFor(dev.unimute.convert.FabricConverter.EntrypointContract contract) {
+        return deferred.stream()
+                .filter(item -> item.entrypoint().slot() == contract.slot())
+                .filter(item -> item.entrypoint().methodName().equals(contract.methodName()))
+                .filter(item -> item.entrypoint().descriptor().equals(contract.descriptor()))
+                .map(item -> new EntrypointRecord(
+                        item.modId(),
+                        invoker.entrypointInstance(item.loader(), item.modId(), item.entrypoint())))
+                .toList();
+    }
+
     /** 登记台账：{@code entrypoints deferred pending=N}。 */
     /** 这一次登记的模组数（去重）：看门狗写 {@code mods.constructed} 的分母。 */
     private int deferringModCount() {

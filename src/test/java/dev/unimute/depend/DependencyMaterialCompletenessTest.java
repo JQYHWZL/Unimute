@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  * <ul>
  *   <li>素材不全那一档<b>也拒</b>，但归因是我方债（{@link FailureKind#LOADER_DEFECT}）——「我们没看全」
  *       不许被记成模组缺依赖；</li>
- *   <li>素材完整那一档拒，归因是安装侧（{@code DEPENDENCY_MISSING} / {@link FailureKind#MOD_DEFECT}）。</li>
+ *   <li>素材完整那一档拒，归因是安装侧（{@code DEPENDENCY_MISSING} / {@link FailureKind#ENVIRONMENT}）。</li>
  * </ul>
  *
  * <p>它同时防住两种安静的退化：谁把必需依赖缺失改回「记一行继续加载」，第一条与第二条都会红；
@@ -36,7 +36,7 @@ class DependencyMaterialCompletenessTest {
             new UmIr.Origin("FABRIC", "needy.jar!/fabric.mod.json#/depends", "/depends/needy");
 
     @Test
-    void incompleteMaterialRefusesAsOurDebtWhileTheSameArtifactIsAModDefectOnCompleteMaterial() {
+    void incompleteMaterialRefusesAsOurDebtWhileTheSameArtifactIsAnEnvironmentFactOnCompleteMaterial() {
         UmIr.Mod mod = mod("needy", "1.0.0", "FABRIC", required("nowhere", null));
 
         // 素材不全 → 也拒（必需依赖缺失一律拒绝启动），但归因必须是我方债：
@@ -61,7 +61,10 @@ class DependencyMaterialCompletenessTest {
                 DependencyGraph.CODE_DEPENDENCY_MISSING,
                 onCompleteMaterial.code(),
                 "六档都看过还找不到，那才是「依赖没装」: " + onCompleteMaterial);
-        assertEquals(FailureKind.MOD_DEFECT, onCompleteMaterial.kind(), "缺依赖是制品侧的事实: " + onCompleteMaterial);
+        assertEquals(
+                FailureKind.ENVIRONMENT,
+                onCompleteMaterial.kind(),
+                "看全了还找不到 = 这次装的件不全（安装侧事实），不是制品写错: " + onCompleteMaterial);
     }
 
     @Test

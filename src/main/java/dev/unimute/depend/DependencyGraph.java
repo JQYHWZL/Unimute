@@ -43,6 +43,8 @@ import java.util.TreeSet;
 public final class DependencyGraph {
 
     public static final String CODE_DEPENDENCY_MISSING = dev.unimute.failure.Refusals.DEPENDENCY_MISSING;
+    /** 六档没看全时的那枚码：归我方债，与「缺依赖」（安装侧）必须分开计数。 */
+    public static final String CODE_DEPENDENCY_UNRESOLVABLE = Refusals.DEPENDENCY_UNRESOLVABLE;
     public static final String CODE_DEPENDENCY_RANGE_UNPARSEABLE =
             dev.unimute.failure.CapabilityGapCodes.Code.DEPENDENCY_RANGE_UNPARSEABLE.code();
     public static final String CODE_DEPENDENCY_CONFLICT = dev.unimute.failure.Refusals.DEPENDENCY_CONFLICT;
@@ -103,11 +105,37 @@ public final class DependencyGraph {
             String basis,
             boolean logged) {}
 
-    /** 一次求值的完整结果：判决 + 逐条解析记录。判决本身仍是 {@link Verdict}，记录只是解释。 */
-    public record Outcome(Verdict verdict, List<Resolution> resolutions) {
+    /**
+     * 依赖环的专门结论：<b>不致命</b>，但必须留痕。
+     *
+     * <p>「A 必需 B、B 必需 A」在集合里一件不缺时不阻止加载——Fabric 没有全序拓扑（入口点按发现顺序执行），
+     * FML 也只把显式 before/after 当边。真正无解的是显式顺序边成环，那一条由 {@link OrderingGraph} 判。
+     */
+    public record CycleNote(String code, String detail) {
+
+        public CycleNote {
+            if (code == null || code.isBlank() || detail == null || detail.isBlank()) {
+                throw new IllegalArgumentException("依赖环留痕必须有码与理由: " + code);
+            }
+        }
+    }
+
+    /**
+     * 一次求值的完整结果：判决 + 逐条解析记录 + 依赖环留痕。
+     *
+     * <p>{@code notes} 与 {@code verdict} 是两栏，不许互相折：环在这里<b>不</b>改变判决（不致命），
+     * 但它必须出现在启动摘要与报表里，否则「作者把两条依赖写成互指」这件事在日志里一个字都没有。
+     */
+    public record Outcome(Verdict verdict, List<Resolution> resolutions, List<CycleNote> notes) {
 
         public Outcome {
             resolutions = List.copyOf(resolutions);
+            notes = List.copyOf(notes);
+        }
+
+        /** 老的两参形态：没有依赖环时用它。 */
+        public Outcome(Verdict verdict, List<Resolution> resolutions) {
+            this(verdict, resolutions, List.of());
         }
     }
 
@@ -155,6 +183,8 @@ public final class DependencyGraph {
 
     /** 本次求值累积的拒绝记录（原先是方法局部变量，改成字段是为了让 six-tier 解析与判决共用一条通道）。 */
     private final List<LoadRefusal> refusals = new ArrayList<>();
+    /** 依赖环留痕：与 {@link #refusals} 分开——环不致命，但必须能出现在摘要里。 */
+    private final List<CycleNote> notes = new ArrayList<>();
 
     /** 由 {@code provides} 顶上的 id → 提供者；报表据此回答「是谁顶的」。 */
     private final Map<String, String> providedBy = new TreeMap<>();
@@ -265,7 +295,7 @@ public final class DependencyGraph {
             java.util.Set<String> providedIds,
             Map<String, String> provides) {
         DependencyGraph graph = evaluateInternal(mods, sources, providedIds, provides);
-        return new Outcome(graph.verdictOf(), graph.sortedResolutions());
+        return new Outcome(graph.verdictOf(), graph.sortedResolutions(), graph.notes);
     }
 
     private Verdict verdictOf() {
@@ -302,7 +332,9 @@ public final class DependencyGraph {
             graph.evaluateMod(mod, graph.refusals);
         }
         graph.rejectImpersonatingProvides(provides, graph.refusals);
-        graph.rejectCycles(graph.refusals);
+        // 两张图各判一件事：依赖环只留痕（不致命），显式顺序边成环才致命。
+        graph.noteDependencyCycles(graph.notes);
+        graph.refusals.addAll(OrderingGraph.refusals(mods));
         for (Map.Entry<String, String> entry : provides.entrySet()) {
             if (!byModId.containsKey(entry.getKey())) {
                 graph.providedBy.put(entry.getKey(), entry.getValue());
@@ -351,16 +383,29 @@ public final class DependencyGraph {
         }
     }
 
-    /** 自依赖与环依赖：REQUIRED 边构成的环，detail 写出环上的 id 序列。 */
-    private void rejectCycles(List<LoadRefusal> refusals) {
+    /**
+     * 自依赖与环依赖：REQUIRED 边构成的环 -> <b>留痕</b>，不拒绝。
+     *
+     * <p>判据的翻转有依据（2026-12-20）：依赖强弱不进拓扑（Fabric 无全序、FML 只把 before/after 当边），
+     * 所以「互相必需」不是「谁先装没有解」，而是作者写了互指；集合里一件不缺时两侧都能加载。
+     * 旧做法把这类制品整批判死，而它在主流加载器上是能起的——那是误杀。
+     * 显式顺序边成环仍然致命，由 {@link OrderingGraph} 产那条拒绝。
+     */
+    private void noteDependencyCycles(List<CycleNote> notes) {
         for (LoadedMod mod : byModId.values()) {
             if (requires(mod, mod.modId())) {
-                refusals.add(cycleRefusal(mod.modId(), List.of(mod.modId(), mod.modId())));
+                notes.add(new CycleNote(
+                        CODE_DEPENDENCY_CYCLE,
+                        "模组 " + mod.modId() + " 声明必需依赖自己：这次能装（它自己就在集合里），"
+                                + "但这条声明是作者写错了；顺序上不构成边，不影响装载"));
             }
         }
         List<String> cycle = firstCycle();
         if (!cycle.isEmpty()) {
-            refusals.add(cycleRefusal(cycle.get(0), cycle));
+            notes.add(new CycleNote(
+                    CODE_DEPENDENCY_CYCLE,
+                    "必需依赖互相指认：" + String.join(" → ", cycle) + "——环上没有谁缺件，两侧都能加载；"
+                            + "依赖强弱不进拓扑，所以这不是致命环。若它们同时写了 ordering，那条顺序环会单独拒绝"));
         }
     }
 
@@ -417,18 +462,6 @@ public final class DependencyGraph {
         }
         path.remove(path.size() - 1);
         return List.of();
-    }
-
-    private LoadRefusal cycleRefusal(String subject, List<String> sequence) {
-        String detail = sequence.size() == 2 && sequence.get(0).equals(sequence.get(1))
-                ? "模组 " + subject + " 声明必需依赖自己：自依赖无法启动，环上的 id 序列是 " + sequence
-                : "必需依赖构成环：" + String.join(" → ", sequence) + "，没有任何一个模组能先加载";
-        return Refusals.refuse(new FailureClassifier.Draft(
-                CODE_DEPENDENCY_CYCLE,
-                subject,
-                "CLS-006",
-                detail,
-                new Attribution.SingleModArtifact(subject, "REQUIRED 依赖环", List.of("dependencies#" + subject))));
     }
 
     private void evaluateMod(LoadedMod mod, List<LoadRefusal> refusals) {

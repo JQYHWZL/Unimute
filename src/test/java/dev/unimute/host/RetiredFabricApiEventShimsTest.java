@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
  *   <li><b>我们不再提供这些类</b>：编译产物里应当**没有**它们的 class 条目（判据是类加载器资源，
  *       不是「源码里删了」——删源码但产物里还留着旧 class 就会假绿）；</li>
  *   <li><b>声明依赖却没装时带码拒绝</b>：制品写 `depends fabric-api`，而加载集合里没有它 →
- *       `DEPENDENCY_MISSING`（`MOD_DEFECT`），**不是**运行期 `NoClassDefFoundError`。
+ *       `DEPENDENCY_MISSING`（`ENVIRONMENT`，2026-12-20 起是第四档），**不是**运行期 `NoClassDefFoundError`。
  *       这一条正是「撤垫片」与「甩掉可用性」的分界。</li>
  * </ol>
  */
@@ -116,8 +116,9 @@ class RetiredFabricApiEventShimsTest {
                 "声明依赖 fabric-api 而集合里没有 → 依赖缺失那枚码，不是运行期 NoClassDefFoundError："
                         + refused.refusals());
         assertTrue(
-                refused.refusals().get(0).kind() == FailureKind.MOD_DEFECT,
-                "归因是模组缺陷（它要求的东西没装），不是我们的加载器缺陷：" + refused.refusals());
+                refused.refusals().get(0).kind() == FailureKind.ENVIRONMENT,
+                "归因是安装侧缺件（它要求的东西没装），既不是我们的加载器缺陷、也不是模组写错："
+                        + refused.refusals());
         assertTrue(
                 refused.refusals().get(0).detail().contains("fabric-api"),
                 "理由必须点名缺的是 fabric-api：" + refused.refusals());
@@ -154,8 +155,8 @@ class RetiredFabricApiEventShimsTest {
                 refused.refusals().get(0).code().equals(DependencyGraph.CODE_DEPENDENCY_MISSING),
                 "缺的是玩家没装的普通模组 → 依赖缺失：" + refused.refusals());
         assertTrue(
-                refused.refusals().get(0).kind() == FailureKind.MOD_DEFECT,
-                "归因是模组缺陷（它要求的东西没装），不是我们的债：" + refused.refusals());
+                refused.refusals().get(0).kind() == FailureKind.ENVIRONMENT,
+                "归因是安装侧缺件（它要求的东西没装），不是我们的债：" + refused.refusals());
     }
 
     /**
