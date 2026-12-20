@@ -42,20 +42,20 @@ bash scripts/robustness/run-all.sh \
 # 只跑某一组：--only 01,03
 ```
 
-产物：`<work>/table.txt`（抬头写死制品 sha、仓库 sha、宿主/映射/语料的 sha 与 java 版本）、
+产物：`<work>/table.txt`（抬头写死模组文件 sha、仓库 sha、宿主/映射/测试模组集合的 sha 与 java 版本）、
 `<work>/results.tsv`、`<work>/<场景组>/<场景>/{*.stdout,*.stderr}`。
 
 夹具由 `scripts/robustness/fixtures.py` 现场生成，全部字节写死、不下载。分两类：
 
-- **派生件**（`derived-*`）：真实制品的全部条目，只改一处（追加一条穿越声明、复制一条类条目、截断一条类字节）。
+- **派生件**（`derived-*`）：真实模组文件的全部条目，只改一处（追加一条穿越声明、复制一条类条目、截断一条类字节）。
   变量只有一个，崩了就只可能是那一条——「我们自己造的假字节让 ASM 崩」不算模组形态。
-- **合成件**（`synth-*`）：0 字节、半截包、非模组 zip 这类本来就不是制品的形态。
+- **合成件**（`synth-*`）：0 字节、半截包、非模组 zip 这类本来就不是模组文件的形态。
 
 ## 本次读数（当前 main = `ce774b2de` 的 CI `loader-dist`）
 
 被验产物：`unimute-loader.jar` sha256 `2262a005c1713213d9c684081823ab7e048250a1c5ea4ea07d99d57258ce6fbd`（CI run 50469557640，提交 `ce774b2de`）。
 宿主 `1.20.1-47.4.28.jar`、库根 `D:/Minecraft/meta/libraries`（417 个 jar）、映射表 `d725f88…`、
-基线制品 `Jade-1.20.1-Forge-11.13.3.jar`（`a632c77975e5aedff6322b0072f8b0db3f5d4bf914df6bdcc87d1aea4d5f55f4`）。java 21.0.13.1（Temurin）。
+基线模组文件 `Jade-1.20.1-Forge-11.13.3.jar`（`a632c77975e5aedff6322b0072f8b0db3f5d4bf914df6bdcc87d1aea4d5f55f4`）。java 21.0.13.1（Temurin）。
 
 **45 个场景：15 带码拒绝 / 12 通过 / 4 参数错 / 2 被打断 / 3 未取到 / 9 崩溃。**
 
@@ -74,7 +74,7 @@ bash scripts/robustness/run-all.sh \
 | `path-illegal-char` | USAGE（明文说路径非法或取不到） | **CRASH** | 3 | — | yes |
 | `path-long` | PASS 或 USAGE（不许崩） | **PASS_GAPS** | 0 | `PASS deep.jar mods=jade units=1` | no |
 | `path-unc` | USAGE（明文说取不到） | **USAGE** | 2 | — | no |
-| `path-missing-jar` | USAGE（明文说制品不存在） | **USAGE** | 2 | — | no |
+| `path-missing-jar` | USAGE（明文说模组文件不存在） | **USAGE** | 2 | — | no |
 | `path-target-dir-missing` | USAGE 或 REFUSED（不许崩） | **CRASH** | 3 | `PASS real.jar mods=jade units=1` | yes |
 | `path-mod-entry-is-dir` | USAGE（明文说不是普通文件） | **USAGE** | 2 | — | no |
 
@@ -82,17 +82,17 @@ bash scripts/robustness/run-all.sh \
 
 | 场景 | 期望 | 结局 | 退出码 | stdout 判决行原文 | 崩溃 |
 | --- | --- | --- | --- | --- | --- |
-| `file-zero-byte` | REFUSED + 有码 | **REFUSED** | 1 | `REFUSED synth-zero.jar code=MOD_ARCHIVE_UNREADABLE detail=制品头部不是 ZIP 容器（本地文件头 50 4B 03 04 与空包头 …` | no |
+| `file-zero-byte` | REFUSED + 有码 | **REFUSED** | 1 | `REFUSED synth-zero.jar code=MOD_ARCHIVE_UNREADABLE detail=模组文件头部不是 ZIP 容器（本地文件头 50 4B 03 04 与空包头 …` | no |
 | `file-truncated` | REFUSED + 有码 | **REFUSED** | 1 | `REFUSED synth-truncated.jar code=MOD_ARCHIVE_UNREADABLE detail=ZIP 结构损坏，中央目录或条目不可解析（zip END hea…` | no |
-| `file-no-descriptor` | REFUSED + 有码 | **REFUSED** | 1 | `REFUSED synth-nodesc.jar code=MOD_METADATA_MISSING detail=制品里没有 fabric.mod.json、META-INF/neofor…` | no |
-| `file-no-meta-inf` | REFUSED + 有码 | **REFUSED** | 1 | `REFUSED synth-no-meta-inf.jar code=MOD_METADATA_MISSING detail=制品里没有 fabric.mod.json、META-INF/n…` | no |
+| `file-no-descriptor` | REFUSED + 有码 | **REFUSED** | 1 | `REFUSED synth-nodesc.jar code=MOD_METADATA_MISSING detail=模组文件里没有 fabric.mod.json、META-INF/neofor…` | no |
+| `file-no-meta-inf` | REFUSED + 有码 | **REFUSED** | 1 | `REFUSED synth-no-meta-inf.jar code=MOD_METADATA_MISSING detail=模组文件里没有 fabric.mod.json、META-INF/n…` | no |
 | `file-bad-toml` | REFUSED + 有码 | **REFUSED** | 1 | `REFUSED synth-bad-toml.jar code=MOD_METADATA_MISSING detail=有描述符，但没有任何一份被 jar 里的代码实质化：forge(MET…` | no |
 | `file-empty-toml` | REFUSED + 有码 | **REFUSED** | 1 | `REFUSED synth-empty-toml.jar code=MOD_METADATA_MISSING detail=有描述符，但没有任何一份被 jar 里的代码实质化：forge(M…` | no |
-| `file-renamed-zip` | REFUSED + 有码 | **REFUSED** | 1 | `REFUSED synth-renamed-zip.jar code=MOD_METADATA_MISSING detail=制品里没有 fabric.mod.json、META-INF/n…` | no |
+| `file-renamed-zip` | REFUSED + 有码 | **REFUSED** | 1 | `REFUSED synth-renamed-zip.jar code=MOD_METADATA_MISSING detail=模组文件里没有 fabric.mod.json、META-INF/n…` | no |
 | `file-corrupt-class` | REFUSED + 有码 | **CRASH** | 3 | — | yes |
 | `file-dup-class` | REFUSED 或 PASS（不许崩） | **PASS_GAPS** | 0 | `PASS derived-dup-class.jar mods=jade units=1` | no |
-| `file-traverse-toml` | REFUSED 或 PASS（不许崩、不许逃出制品） | **REFUSED** | 1 | `REFUSED derived-traverse-toml.jar code=MIXIN_CONFIG_ABSENT detail=[[mixins]] 指向的 Mixin 配置 ../..…` | no |
-| `file-traverse-manifest` | REFUSED 或 PASS（不许崩、不许逃出制品） | **PASS_GAPS** | 0 | `PASS derived-traverse-manifest.jar mods=jade units=1` | no |
+| `file-traverse-toml` | REFUSED 或 PASS（不许崩、不许逃出模组文件） | **REFUSED** | 1 | `REFUSED derived-traverse-toml.jar code=MIXIN_CONFIG_ABSENT detail=[[mixins]] 指向的 Mixin 配置 ../..…` | no |
+| `file-traverse-manifest` | REFUSED 或 PASS（不许崩、不许逃出模组文件） | **PASS_GAPS** | 0 | `PASS derived-traverse-manifest.jar mods=jade units=1` | no |
 | `file-bomb` | REFUSED 或 PASS（不许 OOM/挂住） | **REFUSED** | 1 | `REFUSED synth-bomb.jar code=ARTIFACT_ENTRY_TOO_LARGE detail=条目 assets/zeros.bin 声明解压后 209715200…` | no |
 
 ### 03-interrupt
@@ -149,26 +149,26 @@ bash scripts/robustness/run-all.sh \
 | # | 位置 | 现象 | 应该 |
 | --- | --- | --- | --- |
 | A1 | `LoaderMain.java:396` `paths.add(Path.of(argument))` | 入参含 Windows 非法字符 → `InvalidPathException` → exit 3。最小复现 `bad?name.jar`；控制台把 emoji 解码成 `?` 是同一形态 | 参数错（2）+ 一行「路径非法：<原文>」，与同文件其它路径参数一致的处置 |
-| A2 | `LoaderMain.java:1118` `Files.writeString(target, …)`（`dumpUnmapped`） | `--dump-unmapped` 指向不存在目录 / 只读文件 / 目录 → `NoSuchFileException` / `AccessDeniedException` → exit 3 | 参数错（2）+ 说清哪个路径写不进去（这是调用方给的路径，不是制品的问题） |
+| A2 | `LoaderMain.java:1118` `Files.writeString(target, …)`（`dumpUnmapped`） | `--dump-unmapped` 指向不存在目录 / 只读文件 / 目录 → `NoSuchFileException` / `AccessDeniedException` → exit 3 | 参数错（2）+ 说清哪个路径写不进去（这是调用方给的路径，不是模组文件的问题） |
 
 代码注释写着「写不出来就是环境故障，抛给 execute 走 EXIT_ERROR」——设计意图能读懂，但退出码表里
 「路径不存在」归 2。当前后果：一个只想导出一份证据文件的排障者，拿到的是「加载器自身崩溃」。
 
-### B. 真崩：制品里的坏字节没有守卫
+### B. 真崩：模组文件里的坏字节没有守卫
 
 | # | 位置 | 现象 | 应该 |
 | --- | --- | --- | --- |
-| B1 | `convert/LoaderClaims.java:1479` `new ClassReader(jar.requireEntry(entry))` | 制品里任意一条 `.class` 字节损坏（截断/坏块/二次打包）→ ASM 抛 `ArrayIndexOutOfBoundsException` → exit 3 | 带码拒绝：`MOD_ARCHIVE_UNREADABLE`（或专门的 `MOD_CLASS_BYTES_UNREADABLE`），指名条目与首个坏字节位置 |
+| B1 | `convert/LoaderClaims.java:1479` `new ClassReader(jar.requireEntry(entry))` | 模组文件里任意一条 `.class` 字节损坏（截断/坏块/二次打包）→ ASM 抛 `ArrayIndexOutOfBoundsException` → exit 3 | 带码拒绝：`MOD_ARCHIVE_UNREADABLE`（或专门的 `MOD_CLASS_BYTES_UNREADABLE`），指名条目与首个坏字节位置 |
 
-这条在威胁模型内：畸形模组输入必须显式拒绝 + 有码 + 不崩。诊断面的皮实程度也比拒绝面差一档——
-同一个 `.class` 在诊断面能报出「类字节不可解析」，装载面直接崩。
+这条在威胁模型内：畸形模组输入必须显式拒绝 + 有码 + 不崩。诊断的皮实程度也比拒绝差一档——
+同一个 `.class` 在诊断能报出「类字节不可解析」，装载阶段直接崩。
 
 ### C. 结局合规、标签误导（环境故障被贴成 `[INTERNAL_DEFECT]`）
 
 | # | 位置 | 现象 | 应该 |
 | --- | --- | --- | --- |
-| C1 | `convert/SourceJar.java:193`（`Files.size` 一类的读取） | 扫描过之后、读之前 jar 被删/改名 → `NoSuchFileException` → exit 3，标签 `[INTERNAL_DEFECT]` | 退出码 3 可以留（确实是环境故障），但标签要写成「制品在装载过程中消失」并给出文件名——现在这句话把责任揽到了加载器身上 |
-| C2 | `preflight/host/HostNameMappings.java:426`（`fromTinyV2AllPairs`） | `-Xmx64m` / `-Xmx16m` 装真实制品 → `OutOfMemoryError: Java heap space` → exit 3，标签 `[INTERNAL_DEFECT]` | 容量不足要有自己的码与人话：「内存不足，本次需要约 X，当前堆上限 Y，请把 -Xmx 调到 ≥ Z」。低配机 + 启动器默认小堆是真实玩家形态，现在玩家看到的是「加载器自身崩溃」 |
+| C1 | `convert/SourceJar.java:193`（`Files.size` 一类的读取） | 扫描过之后、读之前 jar 被删/改名 → `NoSuchFileException` → exit 3，标签 `[INTERNAL_DEFECT]` | 退出码 3 可以留（确实是环境故障），但标签要写成「模组文件在装载过程中消失」并给出文件名——现在这句话把责任揽到了加载器身上 |
+| C2 | `preflight/host/HostNameMappings.java:426`（`fromTinyV2AllPairs`） | `-Xmx64m` / `-Xmx16m` 装真实模组文件 → `OutOfMemoryError: Java heap space` → exit 3，标签 `[INTERNAL_DEFECT]` | 容量不足要有自己的码与人话：「内存不足，本次需要约 X，当前堆上限 Y，请把 -Xmx 调到 ≥ Z」。低配机 + 启动器默认小堆是真实玩家形态，现在玩家看到的是「加载器自身崩溃」 |
 
 C1/C2 都是「exit 3 是设计如此」（代码注释明确写了环境故障走 `EXIT_ERROR`），
 但它们与「我们自己写错了」共用同一个标签，玩家读不出该去调什么。
@@ -180,8 +180,8 @@ C1/C2 都是「exit 3 是设计如此」（代码注释明确写了环境故障�
   所以这一条只能证明「字符到不了时产品崩了」；产品在**别的编码下**处理 emoji 路径这件事本机验不了
   （见「未取到」）。修 A1 之后这一条会一并变成参数错。
 - `file-traverse-toml` 判的是 `MIXIN_CONFIG_ABSENT`：`[[mixins]]` 指向 `../../../../evil.mixins.json`
-  被当作「制品内不存在的配置」拒绝，**没有逃出制品**。`file-traverse-manifest` 的 `Class-Path: ../../../../evil.jar`
-  被忽略（我们不走 manifest 的 Class-Path）。两条都没崩、都没读到制品外。
+  被当作「文件内不存在的配置」拒绝，**没有逃出模组文件**。`file-traverse-manifest` 的 `Class-Path: ../../../../evil.jar`
+  被忽略（我们不走 manifest 的 Class-Path）。两条都没崩、都没读到模组文件外。
 - `synth-bomb` 判 `ARTIFACT_ENTRY_TOO_LARGE`（单条目解压上限 32 MiB，条目声明 200 MiB）：读取有配额，
   没把 200 MiB 解出来。这是这道闸门存在的意义。
 - `BootMain` 对同一种坏输入（`--game-dir 'C:/tmp/a|b'`）给的是干净的 `USAGE: --game-dir 的值不成形: 原文=<…>`。
@@ -193,7 +193,7 @@ C1/C2 都是「exit 3 是设计如此」（代码注释明确写了环境故障�
 | --- | --- | --- |
 | 磁盘写满时写报告（ENOSPC） | 本机没有配额盘也没有 tmpfs；做一张 VHD 或内存盘要管理员权限并改整机配置 | 一个 8 MB 的 quota 目录 / tmpfs，把 `--dump-unmapped` 指过去 |
 | 系统时间被改到 1970 | 改系统时钟需要管理员，而且会污染整机（构建缓存、日志、证书校验都按时间走）；`-Duser.timezone` 改的是时区不是时钟，不能冒充 | 一次专用机器上的时钟回拨；或给产品加一个可注入的时钟并写成用例 |
-| 报告文件已存在且只读 | `unimute-report.json` 只在**进世界前后**由 `boot/ui/SplashMods`、`BootFailure`、`BootProgress` 读写；判定面（`LoaderMain`）不写它 | 一次真实启动（沙箱），或用 `LoaderMain --run` 走到写报告那一步 |
+| 报告文件已存在且只读 | `unimute-report.json` 只在**进世界前后**由 `boot/ui/SplashMods`、`BootFailure`、`BootProgress` 读写；判定结果（`LoaderMain`）不写它 | 一次真实启动（沙箱），或用 `LoaderMain --run` 走到写报告那一步 |
 
 ## 已验证「不崩」的部分（正面结论同样要留证）
 
@@ -212,7 +212,7 @@ C1/C2 都是「exit 3 是设计如此」（代码注释明确写了环境故障�
 ## 已知边界（威胁模型之外，不在这一份里判）
 
 - 需要改我们本地 jar、伪造构建环境才能触发的形态（删校验器调用、替换重算链、篡改记录）——不修，只记边界。
-- 「进世界之后」的运行期崩溃（渲染、tick、模组自身逻辑）——那是装载面与真实启动的活，判定面覆盖不到。
+- 「进世界之后」的运行期崩溃（渲染、tick、模组自身逻辑）——那是装载阶段与真实启动的活，判定结果覆盖不到。
 - 本机没有原版（vanilla）profile，`BootMain` 的库/资源校验只能在**临时造的最小 meta** 上验；
   验证的是「拒绝得清不清楚」，不是「游戏能不能起来」。
 
@@ -231,7 +231,7 @@ scripts/robustness/run-all.sh:50 CMD-NON-ASCII non-ASCII 0x5236 where the shell 
 ```bash
 STAMP_FIELDS=(
     "工作目录=$ROB_WORK"
-    "制品来源(dist)=$ROB_DIST"
+    "模组文件来源(dist)=$ROB_DIST"
     …
 )
 ```

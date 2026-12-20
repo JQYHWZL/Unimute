@@ -184,32 +184,12 @@ fi
 # shellcheck source=lib/env-observation.sh
 . "$(cd "$(dirname "$0")/lib" && pwd)/env-observation.sh"
 
-# 拒绝桶与码：`refusal BUCKET/CODE …` 优先，其次判决行上的 `code=…`；空码按 class 单列，不并格。
-#
-# 第五个入参是逐件行上的 `surface=`：整批在依赖/转换阶段就被拒时预检一次都没跑，注入面欠账一条都没记，
-# 那一行的 `gaps=0` 说的是「我们没评过」而不是「它没有债」。判 PASS 的口径是**全量欠账 = 0**，
-# 全量没算过就不成立，所以这种行记 `NOT_MEASURED`（既不进分子，也不并进 NOT_RUN——那是「没判决行」）。
-classify() { # $1 verdict-line(或空) $2 bucket $3 code $4 gaps $5 surface
-  local verdict=$1 bucket=$2 code=$3 gaps=$4 surface=${5:-evaluated}
-  case "$verdict" in
-    "") printf 'NOT_RUN' ;;
-    PASS*)
-      if [ "${gaps:-0}" -gt 0 ] 2>/dev/null; then printf 'PLAN_PARTIAL'
-      elif [ "$surface" = "skipped" ]; then printf 'NOT_MEASURED'
-      else printf 'PLAN_OK'; fi ;;
-    *)
-      case "$bucket" in
-        MOD_CONFLICT) printf 'REFUSED_MOD_CONFLICT' ;;
-        MOD_DEFECT)
-          case "$code" in
-            DEPENDENCY_MISSING|DEPENDENCY_UNRESOLVABLE|DEPENDENCY_CYCLE|MOD_VERSION_UNSATISFIED|DEPENDENCY_RANGE_BAD)
-              printf 'REFUSED_MOD_DEPENDENCY' ;;
-            *) printf 'REFUSED_MOD_DEFECT' ;;
-          esac ;;
-        *) printf 'REFUSED_OURS' ;;
-      esac ;;
-  esac
-}
+# 判决 → 词表的映射只有一份：`scripts/lib/judge-classify.sh`（含反例自测）。
+# 空码不许兜底成「模组缺陷」——结构性依赖与环境观测码都会被挪出 first-code，
+# 而 bucket 仍是产品盖的那个桶（2026-12-20：7 件安装侧缺件因此被记成模组缺陷）。
+# shellcheck source=lib/judge-classify.sh
+. "$(cd "$(dirname "$0")/lib" && pwd)/judge-classify.sh"
+judge_classify_self_test || fail classify-self-test "判定面词表映射的反例自测没通过（空码必须按归因分档，不许落模组缺陷）"
 
 # 一件制品的缺口条数：**只读产品自己那行 `artifact … gaps=N`**。
 #
@@ -318,7 +298,7 @@ if [ "$MODE" = single ] || [ "$MODE" = both ]; then
       structural=$(structural_dep_of_log "$log" "$CORPUS_MODIDS")
       if [ -n "$structural" ]; then code=""; fi
     fi
-    klass=$(classify "$verdict" "$bucket" "$code" "$gaps" "$(surface_of_log "$log")")
+    klass=$(classify "$verdict" "$bucket" "$code" "$gaps" "$(surface_of_log "$log")" "$structural")
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
       "$name" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$rc" "$seconds" "${envfirst:-}" "${structural:-}" >> "$SUMMARY"
     echo "[single $judged/$COUNT] artifact=$name class=$klass gaps=$gaps rc=$rc first=${code:-none} env-first=${envfirst:--} structural=${structural:--}"

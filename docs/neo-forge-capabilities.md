@@ -2,18 +2,18 @@
 
 本文是 `dev.unimute.convert.NeoForgeConverter`、`dev.unimute.depend.NeoForgeModsToml` 与
 `dev.unimute.convert.MixinClassReader` 的**判定依据**：每一条「加载器能映射」都写出为什么等价、什么条件下失效；
-每一条「加载器拒绝」都写出拒绝的理由形态。执行器是这三个类，证据是 `RealArtifactTest` 里跑的真实制品。
+每一条「加载器拒绝」都写出拒绝的理由形态。执行器是这三个类，证据是 `RealArtifactTest` 里跑的真实模组文件。
 
-统计口径声明（AGENTS.md 第 10 条）：下表所有结论来自**真实下载制品**，逐个制品名、sha256 与下载来源都写在
+统计口径声明（AGENTS.md 第 10 条）：下表所有结论来自**真实下载模组文件**，逐个模组文件、sha256 与下载来源都写在
 下面；本文件不含任何「拒绝率」统计，也不把样本统计冒充实测。
 
-## 1. 真实语料（实测）
+## 1. 真实模组集合（实测）
 
 下载来源：Modrinth 官方 CDN（`https://cdn.modrinth.com/...`），`game_version=1.21.1`，`loader=neoforge`。
 目录：`~/.capy/work/round4/mods/`（同一台设备，测试直接读取）。sha256 由 `RealArtifactTest` 逐个核对，
-不符即失败（防止语料被替换）。
+不符即失败（防止测试模组集合被替换）。
 
-| 制品 | sha256 | 结论（`LoaderPipeline.loadAgainstHostJar`） | 一句话原因 |
+| 模组文件 | sha256 | 结论（`LoaderPipeline.loadAgainstHostJar`） | 一句话原因 |
 | --- | --- | --- | --- |
 | `cloth-config-15.0.140-neoforge.jar` | `65e722e0d98431a07c45f8bdd8d529a217cc8c175fde1740248bd5c1b4f3c0d4` | **Planned**（`modIds=[cloth_config]`，0 个插槽） | 无 `[[mixins]]`、无非映射声明，转换与预检都走完 |
 | `appleskin-neoforge-mc1.21-3.0.9.jar` | `38b48dd6231341c9f964ce6e42c57ec866c6cc8f72bec938390a59bafb3922df` | Refused `UNMAPPED_DECLARATIONS` | 依赖 `side="CLIENT"`（单侧限定）在 UMIR v1 无字段表达（G4） |
@@ -22,7 +22,7 @@
 | `jei-1.21.1-neoforge-19.76.1.483.jar` | `84d497eb971c0cc27421dfa98cd4f64a6b8a5d2d9de958efc12b56ce36449762` | Refused `UNMAPPED_DECLARATIONS` | 4 条：`ordering="AFTER"`、`side="CLIENT"`、`[modproperties.jei]`（G4、G7） |
 | `balm-neoforge-1.21.1-21.0.67.jar` | `eaae887582a67a02f55a970ec2d7353f1886a99924ed6144aa4d898266606c34` | Refused `NEOFORGE_ENTRYPOINT_AMBIGUOUS` | 两个 `@Mod` 类（主类 + 客户端类），v1 无「多入口」表达（G1） |
 
-三条被真实制品推翻的旧判定（本轮修掉，不是放宽）：
+三条被真实模组文件推翻的旧判定（本轮修掉，不是放宽）：
 
 1. **`@Mod` 构造器必须是 `<init>::()V`**（第三轮结论）。实测三件带参数：`AppleSkin <init>(IEventBus;ModContainer)V`、
    `Jade <init>(IEventBus)V`、`JEI <init>(IEventBus;Dist)V`。见第 3 节。
@@ -51,7 +51,7 @@
 
 ## 3. `@Mod` 类 → INIT 插槽：记录真实描述符（修订第三轮决策）
 
-**映射**：制品里恰好一个类带 `Lnet/neoforged/fml/common/Mod;` 时，把它的**唯一一个 public 构造器**搬到
+**映射**：模组文件里恰好一个类带 `Lnet/neoforged/fml/common/Mod;` 时，把它的**唯一一个 public 构造器**搬到
 `UmIr.Slot.INIT` 上：`methodName="<init>"`，`descriptor` = **字节码里实测的那个描述符**（例如
 `(Lnet/minecraftforge/eventbus/api/IEventBus;Lnet/minecraftforge/fml/ModContainer;)V`）。
 
@@ -59,11 +59,11 @@
 真实 NeoForge 模组的 `@Mod` 类构造器由 FML 在模组构造阶段注入实参（`IEventBus`、`ModContainer`、`Dist` 等），
 `<init>()V` 只存在于极少数不注入任何东西的模组。若 IR 里写 `()V`：
 
-- 对 5/6 个真实制品，拒绝理由会指向「模组没有无参构造器」——而真正缺的是宿主侧的实参来源，
+- 对 5/6 个真实模组文件，拒绝理由会指向「模组没有无参构造器」——而真正缺的是宿主侧的实参来源，
   归因错在模组身上（违背 AGENTS.md 第 4 条的「缺口与缺陷分开」）；
 - 对真正只有 `()V` 的模组，`()V` 恰好是实测值，不需要「约定」。
 
-记录实测描述符之后，IR 的入口点与制品字节码逐字符一致，**宿主能否调用**变成宿主侧能力问题（见下的缺口 G0），
+记录实测描述符之后，IR 的入口点与文件字节码逐字符一致，**宿主能否调用**变成宿主侧能力问题（见下的缺口 G0），
 而不是一个被写进 IR 的谎言。
 
 **唯一性规则**：public 构造器数量必须是 1。
@@ -74,21 +74,21 @@
 **失效条件**：如果 NeoForge 允许一个模组类有多个都会被调用的构造器（目前不允许），或允许 `@Mod` 出现在接口/枚举上，
 唯一性规则必须重订。若将来宿主能注入实参，本映射不需要改——描述符已经是真实的，只需要宿主侧补齐对象。
 
-**G0（宿主侧能力缺口，第五轮起有契约）**：宿主 INIT 阶段目前只能执行无参构造器。要执行带 `IEventBus` /
+**G0（宿主侧还没实现的功能，第五轮起有契约）**：宿主 INIT 阶段目前只能执行无参构造器。要执行带 `IEventBus` /
 `ModContainer` 参数的构造器，宿主需要提供这两个类型的等价物（事件总线、模组容器句柄），并保证语义与 FML 一致
 （例如 `IEventBus` 必须是该模组自己的总线，而不是全局总线）。第五轮把这件事故定为可判定的契约：
 `dev.unimute.preflight.EntrypointArgumentPreflight` 在预检阶段逐参数对照宿主的能力声明，不在清单内的类型按
-`ENTRYPOINT_ARGUMENT_UNSUPPORTED` 明确拒绝（能力缺口，不判模组缺陷）；`Dist` 明确不进清单——它是平台穷举常量，
+`ENTRYPOINT_ARGUMENT_UNSUPPORTED` 明确拒绝（还没实现的功能，不判模组缺陷）；`Dist` 明确不进清单——它是平台穷举常量，
 宿主伪造侧标记会把模组送上错误回合。接口、清单理由与「为什么不扩 schema」见
 `docs/entrypoint-argument-contract.md`。在这些对象就位之前，带参数构造器的入口点<b>不可执行</b>：
 IR 是忠实的（记录事实），预检能判定，宿主执行器仍未实现。
 
 ## 4. `${file.jarVersion}` 版本占位符
 
-**映射**：`[[mods]].version` 里出现 `${file.jarVersion}` 时，用制品 `META-INF/MANIFEST.MF` **主节**的
+**映射**：`[[mods]].version` 里出现 `${file.jarVersion}` 时，用模组文件 `META-INF/MANIFEST.MF` **主节**的
 `Implementation-Version` 代入（JAR 规范：ISO-8859-1、续行以单个空格开头、主节以空行结束）。
 
-**依据**：这是 FML 自己在模组构造前做的事——`${file.jarVersion}` 的唯一文档化来源就是制品 MANIFEST 的
+**依据**：这是 FML 自己在模组构造前做的事——`${file.jarVersion}` 的唯一文档化来源就是模组文件 MANIFEST 的
 `Implementation-Version`。实测：appleskin → `3.0.9+mc1.21`，Jade → `15.10.6+neoforge`，两者都进入了 IR 的
 `Identity.version`。
 
@@ -112,7 +112,7 @@ IR 是忠实的（记录事实），预检能判定，宿主执行器仍未实�
 | 单行 basic `"..."`，转义 `\" \\ \n \t \r` | 是 | 其它转义（`\uXXXX` 等）报具体字符与位置后拒绝 |
 | 单行 literal `'...'` | 是 | 无转义 |
 | 多行 basic `"""..."""` | 是 | 吞掉紧跟起始分隔符的一个换行；收尾后只允许空白与行尾注释 |
-| 多行 literal `'''...'''` | 是 | 同上，无转义（真实制品的 `description` 主要用这一形态） |
+| 多行 literal `'''...'''` | 是 | 同上，无转义（真实模组文件的 `description` 主要用这一形态） |
 | 行尾 `#` 注释 | 是 | 引号内的 `#` 保留（`versionRange=">=1.0#build"`） |
 | 布尔 / 整数 / 浮点标量 | 识别但**不映射** | 合法 TOML，不能报成格式错误；UMIR v1 只承接字符串，报为未映射（`[[mods]]` 的键报格式缺陷） |
 | 内联数组 / 内联表 / 日期时间 | 拒绝（`MalformedValue`） | 不做形式推断 |
@@ -172,13 +172,13 @@ IR 是忠实的（记录事实），预检能判定，宿主执行器仍未实�
 
 G5 是需要主 AI 特别注意的一条：它不是「拒绝」而是「未覆盖而不报」，与 AGENTS.md 第 2 条（不允许隐藏错误）
 的精神相冲突。本轮把它写进本文件而不是悄悄留着，是因为修它必须动 schema 与所有既有样本，
-不属于「修掉真实制品暴露的根因」授权范围。
+不属于「修掉真实模组文件暴露的根因」授权范围。
 
 ## 9. 测试映射
 
 | 判定 | 测试 |
 | --- | --- |
-| 六个真实制品逐个走 `LoaderPipeline.loadAgainstHostJar`，至少一个 Planned，且不出现 `MIXIN_TARGET_UNRESOLVED` | `RealArtifactTest#everyRealArtifactEndsInAPlanOrASpecificRefusal` |
+| 六个真实模组文件逐个走 `LoaderPipeline.loadAgainstHostJar`，至少一个 Planned，且不出现 `MIXIN_TARGET_UNRESOLVED` | `RealArtifactTest#everyRealArtifactEndsInAPlanOrASpecificRefusal` |
 | 带参数构造器的 `@Mod` 类 → 记录实测描述符 | `RealArtifactTest#plansAFixedSampleWhoseModClassTakesInjectedConstructorArguments`、`NeoForgeConverterTest#mapsTheMeasuredConstructorDescriptorInsteadOfAssumingNoArgsConstructor` |
 | 0 个 / ≥2 个 public 构造器 → 拒绝并列出实测构造器 | `RealArtifactTest#refusesAFixedSampleWithoutAnyPublicConstructor`、`#refusesAFixedSampleWithTwoPublicConstructors`、`NeoForgeConverterTest#refusesWhenTheModClassHasNoPublicConstructor`、`#refusesWhenTheModClassHasMoreThanOnePublicConstructor` |
 | `${file.jarVersion}` 从 MANIFEST 解析 / 缺失即拒绝 | `RealArtifactTest#resolvesTheFileJarVersionPlaceholderFromTheManifest`、`#refusesTheFileJarVersionPlaceholderWithoutAManifest`、`NeoForgeConverterTest#resolvesFileJarVersionFromTheManifest`、`#refusesFileJarVersionWithoutAManifest`、`#refusesFileJarVersionWhenTheManifestLacksImplementationVersion`、`#refusesAnUndefinedVersionPlaceholder` |

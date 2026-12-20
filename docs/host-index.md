@@ -3,7 +3,7 @@
 预检一直在对着**测试桩**解析注入目标：`RealArtifactTest` 自己合成一个只含
 `net/minecraft/client/MinecraftClient` 的 jar 当宿主，于是任何真实模组的 `@Mixin` 目标类都不在宿主里，
 一律落到 `MIXIN_TARGET_CLASS_UNRESOLVED`。这份文档记录把宿主换成**真实客户端字节码索引**之后的事实：
-来源与校验和、产物怎么来、预检怎么接上、四件真实制品的改前/改后判决，以及仍然成立的边界。
+来源与校验和、产物怎么来、预检怎么接上、四件真实模组文件的改前/改后判决，以及仍然成立的边界。
 
 ## 一、来源与校验和
 
@@ -20,8 +20,8 @@
 
 | 产物 | 命名空间 | 类数 | SHA-256 |
 | --- | --- | --- | --- |
-| `~/.capy/work/host-jar/minecraft-1.20.1-mojmap.jar` | mojmap（NeoForge 制品 + 本仓库预检用） | 7436 | `ef5c1369d47e1984c0b1df5894f2e30f37e38e948ae091ddbe43d2304f30bfe7` |
-| `~/.capy/work/host-jar/minecraft-1.20.1-intermediary.jar` | intermediary（Fabric 制品） | 7436 | `eef61d48ef2adead6811f73e9be3cfeef708a5bc88bd7a4a4ee634d3ee35f029` |
+| `~/.capy/work/host-jar/minecraft-1.20.1-mojmap.jar` | mojmap（NeoForge 模组文件 + 本仓库预检用） | 7436 | `ef5c1369d47e1984c0b1df5894f2e30f37e38e948ae091ddbe43d2304f30bfe7` |
+| `~/.capy/work/host-jar/minecraft-1.20.1-intermediary.jar` | intermediary（Fabric 模组文件） | 7436 | `eef61d48ef2adead6811f73e9be3cfeef708a5bc88bd7a4a4ee634d3ee35f029` |
 
 早先的 `~/.capy/work/l3/minecraft-1.20.1-{mojmap,intermediary}.jar`（`b94284da…` / `f1ffd856…`）是同一份输入的旧一代产物，
 已不再使用：现行产物在 `~/.capy/work/host-jar/`，并且**属性与访问位为增量、查表语义未变**——`656d03a70` 起额外保留
@@ -82,7 +82,7 @@ java -cp "$CP" dev.unimute.preflight.host.HostIndexJarMain \
 不带投影时行为与投影出现之前逐字相同；投影也**不会**把「确实不存在」变成「通过」——
 `JarInjectionTargetProjectionTest` 两半都钉住了（同一份索引，不带投影拒绝、带投影通过）。
 
-一份索引只对应一个命名空间：NeoForge 制品用 `-mojmap.jar`，Fabric 制品用 `-intermediary.jar`。
+一份索引只对应一个命名空间：NeoForge 模组文件用 `-mojmap.jar`，Fabric 模组文件用 `-intermediary.jar`。
 两个命名空间不能合并进一个 jar——详见边界第 2 条。
 
 ### 成员级双向投影（`HostMemberProjection`）
@@ -110,7 +110,7 @@ java -cp "$CP" dev.unimute.preflight.host.HostIndexJarMain \
 | 栏 | 条数（旧读数，输入未入库） | 含义 |
 | --- | --- | --- |
 | `RESOLVED_BY_HOST` | **135** | 宿主索引（客户端 jar + libraries）里就有 |
-| `PROVIDED_BY_ARTIFACT` | 16 | 不在宿主索引，但确实在参评制品自己的 jar 里（逐条按条目名核对） |
+| `PROVIDED_BY_ARTIFACT` | 16 | 不在宿主索引，但确实在参评模组文件自己的 jar 里（逐条按条目名核对） |
 | `PROVIDED_BY_PLATFORM` | 3 | `java.*` 运行时镜像提供 |
 | `UNATTRIBUTED` | 2 | 谁也不认领（iris 依赖的 indium、Fabric API 的 indigo），是真缺口 |
 
@@ -130,14 +130,14 @@ java -cp "build/classes/java/main:<asm>:<jackson>" dev.unimute.preflight.host.Ho
   --report ~/.capy/work/l3/coverage.tsv
 ```
 
-## 五、四件真实制品的改前/改后
+## 五、四件真实模组文件的改前/改后
 
-语料：`~/.capy/work/round4/mods/` 下的真实下载件（Modrinth 官方 CDN，游戏版本 1.21.1，清单见
+测试模组集合：`~/.capy/work/round4/mods/` 下的真实下载件（Modrinth 官方 CDN，游戏版本 1.21.1，清单见
 `docs/real-mod-corpus.md`）。「改前」= 宿主 jar 用 `RealArtifactTest` 的测试桩（只有一个合成类）；
 「改后」= 宿主 jar 换成第一节那份 1.20.1 索引。判定口径：`LoaderPipeline.loadAgainstHostJar` 的
 `REFUSED` 顶层码 + 内层 `MIXIN_TARGET_*` 解析码计数。
 
-| 制品 | 改前（宿主 = 测试桩） | 改后（宿主 = 真实 1.20.1 索引） | 类缺失 |
+| 模组文件 | 改前（宿主 = 测试桩） | 改后（宿主 = 真实 1.20.1 索引） | 类缺失 |
 | --- | --- | --- | --- |
 | `Jade-1.21.1-NeoForge-15.10.6.jar` | `MIXIN_REQUIRED_TARGET_UNRESOLVED`×8；内层 `MIXIN_TARGET_CLASS_UNRESOLVED`×4、`MEMBER_MALFORMED`×4 | `MIXIN_REQUIRED_TARGET_UNRESOLVED`×8；内层 `CLASS_UNRESOLVED`×1（仅 `net.neoforged...`）、`INHERITED_UNSUPPORTED`×2、`MEMBER_UNRESOLVED`×1、`MEMBER_MALFORMED`×4 | 4 → 1，且剩下的不是 vanilla 类 |
 | `balm-neoforge-1.21.1-21.0.67.jar` | `MIXIN_REQUIRED_TARGET_UNRESOLVED`×31；内层 `CLASS_UNRESOLVED`×28、`MEMBER_MALFORMED`×3 | `MIXIN_REQUIRED_TARGET_UNRESOLVED`×26；内层 `INHERITED_UNSUPPORTED`×9、`MEMBER_UNRESOLVED`×12、`SIGNATURE_MISMATCH`×2、`MEMBER_MALFORMED`×3 | 28 → 0 |
@@ -146,12 +146,12 @@ java -cp "build/classes/java/main:<asm>:<jackson>" dev.unimute.preflight.host.Ho
 
 Jade 与 balm 的 vanilla 类缺失全部归零：Jade 改前缺 `AbstractFurnaceBlockEntity`、`Entity`、
 `Font`、`SessionSearchTrees` 等真实类，改后只剩 `net.neoforged.neoforge.common.loot.CanItemPerformAbility`
-——那是 NeoForge 提供的类，不在客户端 jar 里，属于真实缺失（它由 modloader 制品提供，不该从 vanilla 索引里找）。
+——那是 NeoForge 提供的类，不在客户端 jar 里，属于真实缺失（它由 modloader 模组文件提供，不该从 vanilla 索引里找）。
 balm 改前缺 28 个真实类（`ChunkMap`、`AbstractContainerScreen`、`ModelBakery`、`KeyMapping` 等），改后一个不缺。
 
 ferritecore 与 curios 的拒绝发生在**转换阶段**，与宿主索引无关：ferritecore 的 mixin 配置里出现 v1 未映射的
 `plugin` 键（`mixinConfig.plugin`），curios 的 `neoforge.mods.toml` 里有 `[modproperties.curios]` 表。
-这两处属于转换器能力缺口，本轮没有动 `dev.unimute.convert`。Fabric 侧索引的正确性另有直接断言：
+这两处属于转换器还没实现的功能，本轮没有动 `dev.unimute.convert`。Fabric 侧索引的正确性另有直接断言：
 `net.minecraft.class_245` / `class_265` / `class_777`（ferritecore accessor 的目标）在 intermediary 索引里
 带真实父类与方法表。
 
@@ -164,7 +164,7 @@ ferritecore 与 curios 的拒绝发生在**转换阶段**，与宿主索引无�
 
 ## 六、边界
 
-1. **版本口径**：宿主是 1.20.1，语料是 1.21.1 制品。类名两版大体一致，但 1.21.1 新增的成员在 1.20.1 不存在，
+1. **版本口径**：宿主是 1.20.1，测试模组集合是 1.21.1 模组文件。类名两版大体一致，但 1.21.1 新增的成员在 1.20.1 不存在，
    例如 Jade 的 `AbstractFurnaceBlockEntityAccess#getCookingProgress()I`：改后它被真实判为
    `MIXIN_TARGET_MEMBER_UNRESOLVED`（类存在、成员不存在），而不是类缺失。这是版本差，不是索引缺陷；
    要让这类目标真正解析，需要对应版本的客户端 jar 与映射，索引代码本身不用改。
@@ -182,14 +182,14 @@ ferritecore 与 curios 的拒绝发生在**转换阶段**，与宿主索引无�
    `MIXIN_TARGET_MEMBER_UNRESOLVED` 的「确实不存在」，detail 里带探过的类型数与前若干个类型名。
 5. **宿主索引只来自客户端 jar + libraries**：modloader 提供的类（`net.neoforged.*`）不在索引里，报
    `MIXIN_TARGET_CLASS_UNRESOLVED` 是真实情形。**别的模组提供的类**属于另一回事——那不是宿主该回答的问题，
-   而是「本次加载集里有没有这个制品」，见下一节：把它们并进索引时必须标成 `SourceKind.ARTIFACT`，不许冒充宿主。
+   而是「本次加载集里有没有这个模组文件」，见下一节：把它们并进索引时必须标成 `SourceKind.ARTIFACT`，不许冒充宿主。
 6. **不索引的条目**：`META-INF/` 下的一切与 `module-info.class`。客户端 jar 里没有 multi-release 变体；
    将来若要支持，必须先把「变体选择」写成显式规则，而不是在索引里猜。
 7. **仓库内的接线范围**：本轮只新增了 `preflight/host` 下的索引构建与 `docs/host-index.md`，
    没有改 `LoaderPipeline`、转换器、契约与 `build.gradle`。索引 jar 由测试显式传给
    `loadAgainstHostJar`；`LoaderMain` 的宿主参数本来就可以直接指到这两份 jar。
 
-## 七、参评集里其它制品的类（跨模组注入）
+## 七、参评集里其它模组文件的类（跨模组注入）
 
 iris 注 sodium、indium 注 sodium 是渲染组最常见的跨模组注入，这些目标类**永远不在宿主 jar 里**：
 靠宿主索引解不到，也不该算宿主缺陷。所以索引支持第二类源：
@@ -197,19 +197,19 @@ iris 注 sodium、indium 注 sodium 是渲染组最常见的跨模组注入，�
 | 源 | 构造 | 归类 |
 | --- | --- | --- |
 | 宿主 | `IndexSource.host(jar)` | `SourceKind.HOST` |
-| 参评集里的制品 | `IndexSource.artifact(modId, jar)` | `SourceKind.ARTIFACT` |
+| 参评集里的模组文件 | `IndexSource.artifact(modId, jar)` | `SourceKind.ARTIFACT` |
 
 四条规矩，都在 `HostClassIndex.ofSources` 里：
 
 1. **标签由调用方给**，不从文件名猜。「`sodium-fabric-0.5.13.jar` 属于模组 `sodium`」是调用方的知识。
-2. **宿主优先**。同一个类在宿主与制品里都有且事实一致时，归类记 `HOST`——「宿主提供了它」是更强的事实。
+2. **宿主优先**。同一个类在宿主与模组文件里都有且事实一致时，归类记 `HOST`——「宿主提供了它」是更强的事实。
 3. **同名冲突显式拒绝**。字节码事实不一致就抛 `ConflictingClassException` 并写出两个来源；绝不「先到者胜」。
 4. **内嵌 jar 递归进去**。Fabric 的 bundle（例如 `fabric-api`）把子模块放在 `META-INF/jars/*.jar`，
    类不在外层条目上。最多递归 `4` 层，超过就抛，不猜「大概在第一层」。
 
 报表侧对应五栏归因（`HostIndexCoverageMain`）：`RESOLVED_BY_HOST`、`RESOLVED_BY_OWN_ARTIFACT`、
-`RESOLVED_BY_OTHER_ARTIFACT`、`PROVIDED_BY_PLATFORM`、`UNATTRIBUTED`。把「制品」拆成自己与别人两栏，
-是因为「别人的制品没进参评集」和「目标是模组自己的类」是两件完全不同的事。
+`RESOLVED_BY_OTHER_ARTIFACT`、`PROVIDED_BY_PLATFORM`、`UNATTRIBUTED`。把「模组文件」拆成自己与别人两栏，
+是因为「别人的模组文件没进参评集」和「目标是模组自己的类」是两件完全不同的事。
 
 渲染组 156 条，旧读数（**输入清单 `render_targets.csv` 未入库，见 §四 的读数出处说明**；
 sodium + iris + indium + fabric-api 四件当参评集）：
@@ -260,9 +260,9 @@ java -cp "build/loader-dist/unimute-loader.jar:build/loader-dist/lib/*" \
 | 输入索引 | `host-index.sh` 的 mojmap 索引（`host-index-sources-…-mojmap-015af65b.jar`，sha256 `78068ec351740d0d80b42ba06ee45fae5ae331938a3d4408073fa65b14bc59f7`） |
 | 输入 mojmap | `client-mappings.txt`，sha256 `67bfc33ef0c7103f002d6ac134f8eddd3d67e2ce45d266e83816d1a2e2c9b01d` |
 | 输入联结表 | `libs/maps/official-mojmap-intermediary-d725f882.tiny`，sha256 `d725f882fa627d7353354fe208ba577b11edb6dd306a3f5c1f9c22b96f010176` |
-| 输入语料 | mc-inputs 的 1.20.1 语料 45 件（`scripts/corpus-1201.tsv` 按 sha256 钉住），46651 个 class |
+| 输入的测试模组 | mc-inputs 的 1.20.1 45 个测试模组（`scripts/corpus-1201.tsv` 按 sha256 钉住），46651 个 class |
 
-复算即上面那条命令；同一步里还会用**单件语料**（`Steam_Rails-1.7.3+forge-mc1.20.1.jar`）再跑一遍，
+复算即上面那条命令；同一步里还会用**单个测试模组**（`Steam_Rails-1.7.3+forge-mc1.20.1.jar`）再跑一遍，
 数与 sha256 任一不变就判 `READOUT_FAILED`——这就是「这份读数真的读了输入」的证伪。
 
 产物正文（逐字）：
@@ -286,16 +286,16 @@ exposed.unjoined.members=1
 
 口径与三个必须一起看的坑：
 
-1. **按命名空间分栏**。Fabric 制品引用 intermediary 名（`method_1234`），Forge / NeoForge 制品引用
+1. **按命名空间分栏**。Fabric 模组文件引用 intermediary 名（`method_1234`），Forge / NeoForge 模组文件引用
    **SRG 名**（`m_126645_`）。本联结表只覆盖 mojmap ↔ intermediary，SRG 引用不在适用范围里——
    把两者混起来算缺口，数字会虚高几千条（本次读数 `references.srg.distinct=14619`），据此改联结键就是照假缺口动刀。
-2. **版本要对齐**。intermediary 名跨版本稳定，但 1.21.1 制品引用的成员在 1.20.1 映射里可能压根没有，
+2. **版本要对齐**。intermediary 名跨版本稳定，但 1.21.1 模组文件引用的成员在 1.20.1 映射里可能压根没有，
    那会落在 `MEMBER_NOT_MAPPED` 而其实是版本差。
 3. **旧读数作废**：此前本文件写的 `RESOLVED 8090 / CLASS_NOT_MAPPED_AND_NOT_INDEXED 6201 / MEMBER_NOT_MAPPED 0 /
-   MEMBER_MALFORMED 5`、`srg 14362` 出自 37 件本机语料且没有产物；换成 CI 的 45 件并修正联结表之后，
+   MEMBER_MALFORMED 5`、`srg 14362` 出自 37 件本机测试模组集合且没有产物；换成 CI 的 45 件并修正联结表之后，
    同一判据给出上表。两组数**不是同一个输入**，不许相减当趋势。
 
-**结论：27946 条在 1.20.1 语料上只被引到 1 条**（`net/minecraftforge/fml/config/ModConfig$Type#method_15434()Ljava/lang/String;`，
+**结论：27946 条在 1.20.1 测试模组集合上只被引到 1 条**（`net/minecraftforge/fml/config/ModConfig$Type#method_15434()Ljava/lang/String;`，
 那是 Forge 自己的配置类、不在 MC 映射里），联结键不需要重做。只按实际撞上的那几条修
 （此前已知一条：`MultiBufferSource$BufferSource#getBuffer`，属 mojmap 名形态，见下条盲区）。
 

@@ -1212,6 +1212,8 @@ public final class Refusals {
                     code, subject, clause, detail, new Attribution.LoaderInternal(component, invariant, true)));
             case MOD_CONFLICT -> throw new IllegalStateException(
                     "码 " + code + " 的归因是冲突：冲突必须带可重算的最小见证，不许从缺陷入口产出");
+            case ENVIRONMENT -> throw new IllegalStateException(
+                    "码 " + code + " 的归因是环境：环境缺件必须由产出点给出「缺的是哪一件」，不许从缺口入口产出");
         };
     }
 }

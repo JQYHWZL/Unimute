@@ -10,7 +10,7 @@
 | --- | --- |
 | 版本 json | `D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json`，`mainClass=cpw.mods.bootstraplauncher.BootstrapLauncher` |
 | 版本 jar | 同目录 `1.20.1-47.4.28.jar`（23,028,853 字节） |
-| 库 | json 里 168 条；按 os 规则放行且有制品的 93 条进 classpath，其中 21 条是 LWJGL natives 变体；2 条 `BINPATCH-*@lzma` 是 installer 专用（无 `downloads.artifact`） |
+| 库 | json 里 168 条；按 os 规则放行且有模组文件的 93 条进 classpath，其中 21 条是 LWJGL natives 变体；2 条 `BINPATCH-*@lzma` 是 installer 专用（无 `downloads.artifact`） |
 | 运行时 | `meta/java_versions/mojang-java-runtime-epsilon-windows-x64-b374544c680d`，`release` 里是 **`JAVA_VERSION="25.0.1"`**（Microsoft build），而 json 的 `javaVersion` 写的是 `java-runtime-gamma / 17` |
 | natives | `meta/natives/1.20.1-47.4.28/` 下已有 11 个文件（`glfw.dll`、`lwjgl.dll`、`OpenAL.dll`、`windows/` 子目录等），不需要从网上解压 |
 | 资产 | `meta/assets/`（index id `5`） |
@@ -114,6 +114,11 @@ PROBE_OK mainClass=cpw.mods.bootstraplauncher.BootstrapLauncher module=cpw.mods.
 所以「加载到 mainClass」只能走 `Class.forName(Module, name)`，这也正是 `BootLayerClasses` 存在的理由。
 
 ## 3. 入口替换：能换，且已实测跑起来
+
+**先把「跑起来」的边界写清**：这一节跑起来的是 JVM 与我们自己的入口类（`dev.unimute.boot.UnimuteEntry`），
+入口随后**委派**给 Forge 的 `BootstrapLauncher`，游戏由 Forge 的 ModLauncher 继续启动（日志原文
+`UNIMUTE_ENTRY delegating to cpw.mods.bootstraplauncher.BootstrapLauncher …`）。所以它证明的是「入口能换、参数能透传」，
+**不是**「我们的宿主把 1.20.1 跑起来」——那一件事只由沙箱 `mods=none` 那一发（报表 `artifacts:[]`）担保，与本节无关。
 
 ### 3.1 换入口的命令行
 
