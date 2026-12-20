@@ -1,22 +1,13 @@
 package net.minecraftforge.common.extensions;
 
 /**
- * 上游 Forge 47.4.28 的 {@code IForgeLevel}。
+ * 上游 Forge 47.4.28 的 {@code IForgeLevel}：接口注入到 {@code class_1937}（Level）上。
  *
- * <h2>为什么这个类型必须存在（本轮补它的唯一理由）</h2>
+ * <h2>成员级：本版本没有可声明的成员（与上游一致）</h2>
  *
- * <p>它被我们的**接口注入表**点名（{@code dev/unimute/host/forge-interface-injection.tsv}，
- * 79 行里的一行）。类型缺席时，模组字节在 link 期直接 {@code NoClassDefFoundError}——
- * **这是另一位在 CI 上撞到的那一类**，所以先补类型。
- *
- * <h2>成员级面：本轮不声明</h2>
- *
- * <p>上游成员：`isAreaLoaded(BlockPos)` 一族与爆炸/区块相关 default。
- * 这些 default 的**方法体**都依赖原版内部（父类实例、方块状态、流体类型…），本仓没有成员级基线可依，
- * 按「不许编」的口径**一条都不声明**：调用即 {@code NoSuchMethodError}，比返回一个算错的默认值安全。
- *
- * <p>成员级对齐是下一轮的事：需要先在 {@code libs/shim-upstream-surface-*.tsv.gz} 里为这些类生成 MEMBER 行
- * （它们目前不在语料缺口的 86 条里，所以没有现成的行），再逐条按上游正文实现。
+ * <p>对照 Forge 本体 1.20.x 的 {@code common/extensions/IForgeLevel.java}：该接口**没有任何
+ * {@code default}/{@code static} 方法**——它的成员都是注入后由补丁类直接提供的实现，不是接口默认值。
+ * 因此这里保持空接口是**与上游一致**，不是「只给类型没给成员」的中间态。
  */
 public interface IForgeLevel {
 }
