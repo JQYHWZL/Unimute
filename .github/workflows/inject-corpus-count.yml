@@ -45,6 +45,13 @@ jobs:
       # 「同一个 FQN 两份定义时胜者是不是登记表声明的那一方」，而胜者由这条命令产出的
       # 类集合与 classpath 顺序决定。上一发用 `-x test jar`，闸以
       # `LOADER_DIST_FAILED kind=fqn-collision` 正确拒绝（8 个 org/spongepowered/* 胜者成了 mixin-0.8.5.jar）。
+      # `mc-inputs` 只备库与语料；宿主索引还要 `build/mojang-inputs/artifacts/1.20.1/client.jar`
+      # 与映射文本，这一件由 `fetch-mojang-inputs.sh` 取（与 ci.yml 的用法一致）。
+      # 上一发红在这里：`HOST_INDEX_FAILED kind=meta-absent client.jar 不存在`——
+      # 索引输入缺一件就不许产出，缺的那件会让「类不存在」算在模组头上。
+      - name: Mojang inputs (client jar + mapping tables)
+        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+
       - name: Build (same command as ci.yml build job)
         run: >
           bash scripts/gradle-with-retry.sh
