@@ -70,6 +70,12 @@ public final class ShippedData {
     /**
      * 按「显式文件 → repoRoot → 类路径」找一份数据。
      *
+     * <p><b>{@code null} 入参返回空，不抛</b>：调用点全是常量路径（{@code Path.of("rules/…")} 这类），
+     * {@code null} 只可能来自**我们自己**拼接错误，而不是「文件不存在」；它在这里的语义是「没有可读的一份」，
+     * 与「三处都没有」同一个出口。走 {@code Optional} 链而不是 {@code if (declared == null)} 判断，
+     * 是因为那会把一个**空结果**写成一条**哨兵分支**——两者在静态检查眼里是不同的东西，
+     * 而这里要表达的确实是前者。
+     *
      * @param declared 调用点原本写下的相对路径（例如 {@code Path.of("rules/compat-families.json")}）
      * @return 读到的一份；三处都没有时为空（不是异常：缺表要由调用方按自己的语义拒绝或记缺口）
      */
