@@ -182,6 +182,22 @@ public final class Refusals {
     public static final String MIXIN_SLOT_EXCLUSIVE_CONFLICT = "MIXIN_SLOT_EXCLUSIVE_CONFLICT";
 
     /**
+     * 两件制品的 access transformer 对**同一个成员**要求相反的 final：一条要 {@code +f}、一条要 {@code -f}。
+     *
+     * <p>为什么是冲突类、为什么必须硬失败：{@code final} 只有两个终态，两条规则的方向相反时**没有**任何一个
+     * 终态能同时满足两边——按位或取 final 会让要求 {@code -f} 的那件在运行期撞 {@code IllegalAccessError}，
+     * 按 {@code -f} 取则让要求 {@code +f} 的那件失去它以为已经锁住的写。此前我们**静默按 -f 取**并只印一行，
+     * 那是替两件制品各自做了一个它们没要求的决定。
+     *
+     * <p>可见性那几档不在此列：它们单调放宽、天然收敛到最宽（上游 {@code getFixedAccess} 的语义），
+     * 收敛了照样印 {@code access-transform-conflict}，但不拒。
+     *
+     * <p>见证是可重算的：规则集本身决定结论——只放 A 的规则不冲突、只放 B 的规则不冲突、两件一起才冲突，
+     * 所以它是 {@link Attribution.ConflictWitness} 而不是降级成加载器缺陷。
+     */
+    public static final String ACCESS_TRANSFORMER_FINAL_CONFLICT = "ACCESS_TRANSFORMER_FINAL_CONFLICT";
+
+    /**
      * 模组写了 {@code @At(id = X)}，而目标方法上不存在 id 为 X 的 slice。
      *
      * <p><b>这是我们有意比上游严的一条</b>：上游 {@code MethodSlices.java:81-83} 返回 null、不抛，
@@ -969,6 +985,7 @@ public final class Refusals {
     }
 
     private static final java.util.Set<String> DECLARED_CODES = java.util.Set.of(
+            ACCESS_TRANSFORMER_FINAL_CONFLICT,
             CLIENT_KEYMAPPING_DUPLICATE,
             CLIENT_LAYER_DEFINITION_DUPLICATE,
             CLIENT_OVERLAY_DUPLICATE,
