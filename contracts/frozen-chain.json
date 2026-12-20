@@ -4620,17 +4620,5 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
     "removed" : [ ],
     "reason" : "并 origin/main（9d43ef480）之后复核冻结面（CLS-016 清单 / CLS-024 链锚定）：清单无内容变更（新增 0 项、变更 0 项、移除 0 项），链追加一条把并入的 src/test/java/dev/unimute/preflight/version/ProfileFormatSkewTest.java 等改动认领"
-  }, {
-    "seq" : 418,
-    "version" : "1.2.445",
-    "manifestSha256" : "9d2cdae43265e685556a94e00e9319a930d75d6d945de523c95ed80583285f4a",
-    "anchorSha256" : "cd066026b0d6cabf3ceca33ff8175fe050c567c47cc96f37d907a441fbe900e9",
-    "previousEntrySha256" : "10c65be3166d92c99e92839bcc791afe977e58f8f8fb2ed0bfbbab7d3dce362d",
-    "commit" : "844bc4e38758dc3e717a4640dca4232f4421ae7e",
-    "parentCommit" : "86605e389170407cd6beb4efd4d64d8b3b65cacc",
-    "added" : [ "src/test/java/dev/unimute/failure/UpstreamGateTest.java", "src/test/java/dev/unimute/failure/UpstreamLedgerTest.java", "src/test/java/dev/unimute/testsupport/UpstreamRecords.java" ],
-    "changed" : [ "contracts/compat.json", "contracts/test-ratchet.json", "schema/umir-v1.schema.json", "schema/umir-v2.schema.json", "src/test/java/dev/unimute/failure/UpstreamGateTest.java", "src/test/java/dev/unimute/failure/UpstreamLedgerTest.java", "src/test/java/dev/unimute/testsupport/UpstreamRecords.java" ],
-    "removed" : [ ],
-    "reason" : "按 86605e389 整树重算冻结面（CLS-016 冻结门禁 / CLS-026 IR 规范与静态计划）：新增 3 项、变更 4 项、移除 0 项。新增三项都在逐字节冻结面里：src/test/java/dev/unimute/failure/UpstreamGateTest.java、src/test/java/dev/unimute/failure/UpstreamLedgerTest.java、src/test/java/dev/unimute/testsupport/UpstreamRecords.java（上游对照那条线带进来的证据夹具）；变更四项：contracts/compat.json、schema/umir-v1.schema.json、schema/umir-v2.schema.json 是 #1184 / #1185 带进主干而此前无重算笔，contracts/test-ratchet.json 是本笔先按仓里生成器重算的结果（包 69→70、文件 899→925、用例 3616→3732，零下降）"
   } ]
 }
