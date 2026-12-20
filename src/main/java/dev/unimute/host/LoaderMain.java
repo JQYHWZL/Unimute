@@ -836,6 +836,8 @@ public final class LoaderMain {
             }
         }
         LoaderPipeline pipeline = new LoaderPipeline();
+        // 插件判据的严格档：--strict 只影响「插件判不了」那一档进不进计划（与注入侧同一个值）。
+        pipeline.useStrict(strict);
         if (upstreamOracle != null) {
             pipeline.useUpstreamLedger(dev.unimute.failure.UpstreamLedger.load(upstreamOracle));
             out.println("upstream-oracle records=" + pipeline.upstreamLedger().size()

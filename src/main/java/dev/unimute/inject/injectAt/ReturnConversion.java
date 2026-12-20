@@ -320,6 +320,11 @@ public final class ReturnConversion {
      * 「宽返回窄落点」这一方向的强转，返回 {@code null} 表示这个方向判不出来（调用方按自己的口径拒绝）。
      */
     private static ReturnConversion narrowTo(Type declared, Type expected, TypeAssignability types) {
+        if (!types.suppliable(expected.getInternalName())) {
+            // 目标类型运行期拿不出字节：补这条 CHECKCAST 就是把一个解析不到的引用写进宿主方法
+            // （真机 NoClassDefFoundError: class_3611）。返回 null 让调用方按「我方债」拒绝这一条。
+            return null;
+        }
         if (!"Ljava/lang/Object;".equals(declared.getDescriptor())) {
             TypeAssignability.Answer backward =
                     types.assignable(expected.getInternalName(), declared.getInternalName());
