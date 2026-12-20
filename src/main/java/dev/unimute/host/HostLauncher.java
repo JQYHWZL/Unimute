@@ -1048,8 +1048,30 @@ public final class HostLauncher {
             String targetNamespace,
             Consumer<String> out)
             throws LaunchRefused, IOException {
+        return injectionFace(gameArgs, hostJar, mappings, libraries, modJars, modJars,
+                strict, targetNamespace, out);
+    }
+
+    /**
+     * 同一件事，但分开「这一批被判定的制品」与「依赖解析时算作在场的制品」。
+     *
+     * <p>为什么必须分开：{@code --keep-going} 逐件装配时，被判定的只有一件，而**其余制品仍在场**——
+     * 但它们不在场时，跨件依赖会被判成「缺依赖」，那是把「装配面受限」记成模组缺陷，正是我们要挡的误归因。
+     * 所以判定的名单逐件收，inventory 始终是整批。
+     */
+    static InjectionFace injectionFace(
+            List<String> gameArgs,
+            Path hostJar,
+            Path mappings,
+            List<Path> libraries,
+            List<Path> modJars,
+            List<Path> inventory,
+            boolean strict,
+            String targetNamespace,
+            Consumer<String> out)
+            throws LaunchRefused, IOException {
         Prepared prepared = prepare(
-                gameArgs, hostJar, mappings, libraries, modJars, modJars, strict, targetNamespace, out);
+                gameArgs, hostJar, mappings, libraries, modJars, inventory, strict, targetNamespace, out);
         return new InjectionFace(prepared.planned().mods(), prepared.injection());
     }
 

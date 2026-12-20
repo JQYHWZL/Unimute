@@ -1154,6 +1154,10 @@ public final class LoaderMain {
      *
      * <p>它不是静默放行：每件失败的码、归属、证据首行、复现命令都在表里，同类按「归属|码」聚合；
      * 三栏按 {@link dev.unimute.failure.FailureKind} 原样落（我方 / 模组 / 冲突 / 环境），不另造一套词。
+     *
+     * <p><b>跨件依赖的处置</b>：被判定的名单逐件收（{@code List.of(jar)}），而 {@code inventory} 始终是整批——
+     * 否则「依赖在另一件里」会被判成缺依赖，把「装配面受限」记成模组缺陷。这是本档唯一的特殊处理，
+     * 写在 {@link HostLauncher#injectionFace} 的同名重载上。
      */
     private static int assembleEveryArtifact(
             Path hostJar,
@@ -1169,9 +1173,11 @@ public final class LoaderMain {
         for (Path jar : modJars) {
             String artifact = String.valueOf(jar.getFileName());
             try {
+                // 判定的只有这一件，inventory 始终是整批：否则跨件依赖会被判成「缺依赖」——把
+                // 「装配面受限」记成模组缺陷，正是本档要挡的那种误归因。
                 HostLauncher.InjectionFace face = HostLauncher.injectionFace(
                         List.of("--gameDir", gameDir.toString()),
-                        hostJar, mappings, libraries, List.of(jar), strict, targetNamespace, out::println);
+                        hostJar, mappings, libraries, List.of(jar), modJars, strict, targetNamespace, out::println);
                 if (face.injection().refusal().isEmpty()) {
                     clean++;
                     continue;
