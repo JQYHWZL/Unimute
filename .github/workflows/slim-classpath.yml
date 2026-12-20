@@ -41,6 +41,12 @@ on:
 permissions:
   contents: read
 
+# 同一 ref + 同一跑法只留最新一发（2026-12-20，CI 提速）：`suite` / `strip` 定义的是「跑哪一组、
+# 剔哪些 jar」，两者都相同才是重复劳动；不同组合是不同实验，必须能并行。
+concurrency:
+  group: slim-classpath-${{ github.ref }}-${{ inputs.suite }}-${{ inputs.strip }}
+  cancel-in-progress: true
+
 jobs:
   slim:
     runs-on: ubuntu-latest
