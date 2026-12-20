@@ -72,7 +72,7 @@ public final class UpstreamGate {
         }
         if (oracle.outcome() == UpstreamOracle.Outcome.RUNS) {
             return downgrade(refusal, "上游同一制品跑通（" + oracle.identityLine()
-                    + "）：上游那一发是 RUNS，缺陷在我们这一侧，按规则改记加载器缺陷");
+                    + "）：上游那一发是 RUNS，缺陷在加载器这一侧，按规则改记加载器缺陷");
         }
         if (oracle.evidence().isBlank()) {
             return downgrade(refusal, "上游对照 FAILS 但没有具体证据（" + CONTROL_ABSENT + "，"
