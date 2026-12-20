@@ -41,8 +41,16 @@ jobs:
         id: inputs
         uses: ./.github/actions/mc-inputs
 
-      - name: Build (compile + jar)
-        run: ./gradlew --no-daemon -x test jar
+      # 与 ci.yml 的 `build` 作业同一条编译命令：`loader-dist.sh` 的 FQN 闸判的是
+      # 「同一个 FQN 两份定义时胜者是不是登记表声明的那一方」，而胜者由这条命令产出的
+      # 类集合与 classpath 顺序决定。上一发用 `-x test jar`，闸以
+      # `LOADER_DIST_FAILED kind=fqn-collision` 正确拒绝（8 个 org/spongepowered/* 胜者成了 mixin-0.8.5.jar）。
+      - name: Build (same command as ci.yml build job)
+        run: >
+          bash scripts/gradle-with-retry.sh
+          --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
+          compileJava compileTestJava staticCheck
 
       - name: Loader dist
         run: bash scripts/loader-dist.sh
