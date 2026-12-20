@@ -1,0 +1,17 @@
+{
+  "recordType": "AMENDMENT",
+  "recordId": "AMD-2001",
+  "round": 20,
+  "producer": {
+    "role": "MAIN_AI",
+    "ref": "UNIM-323：构造化勘误通路（决策记录可勘误，三条硬锁不变）"
+  },
+  "targetRecord": "DEC-2001",
+  "targetPath": "/supersedes/2",
+  "targetFileSha256": "78315bf9263b973fe3c0690e81039d9d5054d78278272524dc775dfb82f31191",
+  "originalValueSha256": "2036a823f75c4a47c59442a926e67f06250b103100d9c14ad37f4328f088673d",
+  "replacementRef": "src/test/java/dev/unimute/depend/ConflictVersusMismatchTest.java#缺依赖那一档的 kind 断言（MOD_DEFECT → ENVIRONMENT）",
+  "statement": "DEC-2001 的第 3 条 supersedes 用空格而不是 `#` 分隔路径与说明，读侧把整串当成路径，于是「找不到旧口径」",
+  "reason": "原文把「文件路径」和「改了什么」写在同一个字符串里、中间用空格分开，校验器按 `#` 切路径，切不开就整串当路径。补上 `#` 之后路径是 ConflictVersusMismatchTest.java（文件在），说明留在 `#` 之后。",
+  "decisionFieldsTouched": false
+}
