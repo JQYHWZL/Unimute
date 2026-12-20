@@ -2698,14 +2698,19 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      *
      * <ol>
      *   <li><b>视图命中</b>：我们的链走查漏了（成员名写在另一套命名空间里），用视图给出的落点；</li>
-     *   <li><b>视图答「覆盖不到」，或索引自证这个类的成员表没被读到</b>：{@code COVERAGE_UNPROVEN}，
-     *       归我方债——我们证明不了它不存在；</li>
-     *   <li><b>视图答「确实不存在」且成员表可核对</b>：{@code MEMBER_UNRESOLVED}，这是有证据的否定。</li>
+     *   <li><b>本次没有投影，而名字是另一套拼写</b>，或<b>索引自证这个类的成员表没被读到</b>：
+     *       {@code COVERAGE_UNPROVEN}，归我方债——我们证明不了它不存在；</li>
+     *   <li><b>成员表在手上且覆盖完整</b>：{@code MEMBER_UNRESOLVED}，这是有证据的否定；
+     *       覆盖按构造不全（垫片类）时由 {@link #refuseMemberUnresolved} 降级成「我方未证」并留痕。</li>
      * </ol>
      *
      * <p>为什么两种结局不能合成一个码：前提不同。「继承链上我们推不出」讲的是走链时撞到了没索引的类型；
      * 「这个名字没被索引覆盖」讲的是我们根本没看到这个名字。合成一个码，报表会把视野不足读成形态不支持——
      * 归因不变（都是我方债）但分类失真，读的人查不到真正的缺口在哪。
+     *
+     * <p><b>投影答「换不过去」不等于「判不了」</b>：投影是换名用的助手，判据的本体是那个类自己的成员表。
+     * 表在手上、覆盖完整时，「这个名字不在」有据可查；只有「没有投影且名字属于另一套拼写」与「成员表没读到」
+     * 这两档才是真的判不了。把前一种也收口成「我们没看见」，会让成员表完整的宿主类白白丢掉归模组的判决。
      */
     private Resolution concludeMemberAbsent(
             String className, String memberText, Set<String> explored, Set<String> declared) {
@@ -2729,9 +2734,10 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 if (lookup instanceof HostClassView.MemberLookup.Hit hit) {
                     return new Resolution.Resolved(className, memberTextOf(hit.ref()), hit.declaredBy());
                 }
-                if (lookup instanceof HostClassView.MemberLookup.Uncovered uncovered) {
-                    return unresolved(refuseCoverageUnproven(className, memberText, explored, uncovered.reason()));
-                }
+                // 视图答「投影不到」时**不在这里收口**：投影只是换名用的助手，判据的本体是那个类自己的成员表。
+                // 表在手上且覆盖完整（宿主 jar / 库），「这个名字不在」就是有据可查的否定；表按构造不全
+                // （垫片 jar，PARTIAL），下面 refuseMemberUnresolved 会把它降级成「我方未证」并留痕。
+                // 此前这里直接收口成 COVERAGE_UNPROVEN，于是「成员表完整」的宿主类被顺手改成了「我们没看见」。
             }
         }
         Optional<String> unread = memberTableUnread(className, memberText);
@@ -2975,6 +2981,10 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             return false;
         }
         return projection
+                // 这条推断的前提是「原版成员名一定在表里」——它**只对表认识的类成立**。表不认识的类
+                // （我们自己的垫片包、制品自己的类，以及任何不在原版映射里的名字）上，「表里没有这一行」
+                // 什么都说明不了：拿它当证据会把「我们没这张表」写成「上游补丁客户端追加的成员」。
+                .filter(translator -> !translator.namespaceSpellings(className).isEmpty())
                 .map(translator -> !translator.mapsMemberNamed(className, name)
                         || forgeChangedTheShapeOfThatMember(translator, className, name, member))
                 .orElse(false);
