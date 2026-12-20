@@ -81,8 +81,17 @@ class ProfileSpecsLoaderLinesTest {
         Files.writeString(directory.resolve("1.20.1.json"), broken, StandardCharsets.UTF_8);
         System.setProperty(PROPERTY, directory.toString());
 
-        assertThrows(IllegalArgumentException.class, () -> ProfileSpecs.loaderLines("forge", "1.20.1"),
-                "写坏的 knownLines 必须抛，绝不能退化成「空就当没有」");
+        // `02715ac82` 之后「档案读不成」被包成 `ProfileSpecs.ProfileRejected`（带版本、文件、
+        // 原因与信封 formatVersion 的下一步），底层 `MappingProfile` 的形状错误留在 cause 里。
+        // 结局没变——仍然是拒，不是「空就当没有」；变的是拒绝的类型比 `IllegalArgumentException` 更具体，
+        // 所以这里钉那个具体类型，并核它仍把底层罪名带在身上。
+        ProfileSpecs.ProfileRejected rejected = assertThrows(ProfileSpecs.ProfileRejected.class,
+                () -> ProfileSpecs.loaderLines("forge", "1.20.1"),
+                "写坏的 knownLines 必须拒，绝不能退化成「空就当没有」");
+        assertTrue(rejected.getMessage().contains("1.20.1"),
+                "拒绝信息必须点名是哪一份档案: " + rejected.getMessage());
+        assertTrue(rejected.getCause() instanceof IllegalArgumentException,
+                "底层的形状错误必须留在 cause 里，不许被折成一句没有下文的话: " + rejected.getCause());
     }
 
     @Test

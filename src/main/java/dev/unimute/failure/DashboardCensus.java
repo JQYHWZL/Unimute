@@ -90,7 +90,7 @@ public record DashboardCensus(
      */
     public double ourDebtRatio() {
         if (artifacts() == 0) {
-            throw new IllegalStateException("没有已判决的制品，我方债率不可计算：分母为 0 不是 0.0");
+            throw new IllegalStateException("没有已判决的制品，加载器债率不可计算：分母为 0 不是 0.0");
         }
         return Math.round(ourDebt * 10000.0 / artifacts()) / 10000.0;
     }

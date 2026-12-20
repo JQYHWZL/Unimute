@@ -307,7 +307,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             }
             if (classes.isEmpty()) {
                 throw new IllegalArgumentException(
-                        "空的垫片面不是事实：它会让「垫片里确实没有」重新变成「我们没看垫片」");
+                        "空的垫片面不是事实：它会让「垫片里确实没有」重新变成「加载器没看垫片」");
             }
             classes = java.util.Set.copyOf(classes);
         }
@@ -644,7 +644,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 .map(face -> "shim.source classes=" + face.classes().size() + " state=present origin="
                         + face.origin())
                 .orElse("shim.source classes=0 state=absent reason=no-shim-source"
-                        + " detail=本次没有按名单收垫片源：垫片包里的类查不到只能记「我们没看垫片」，"
+                        + " detail=本次没有按名单收垫片源：垫片包里的类查不到只能记「加载器没看垫片」，"
                         + "不能记「垫片确实没有」");
     }
 
@@ -2241,11 +2241,11 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             return "";
         }
         return shimSource
-                .map(face -> "；这个类落在垫片包（我们自己的兼容面）里，本次垫片源已收（"
+                .map(face -> "；这个类落在垫片包（加载器的兼容面）里，本次垫片源已收（"
                         + face.classes().size() + " 个类，来源 " + face.origin()
                         + "），它不在其中——「垫片确实没有这个类」是可判结论")
-                .orElse("；这个类落在垫片包（我们自己的兼容面）里，而本次没有按名单收垫片源："
-                        + "「垫片里确实没有它」我们证不了，这一条只能记我方未证，不许写成模组写错");
+                .orElse("；这个类落在垫片包（加载器的兼容面）里，而本次没有按名单收垫片源："
+                        + "「垫片里确实没有它」加载器证不了，这一条只能记加载器未证，不许写成模组写错");
     }
 
     /** 三种命名空间写法的可读形式，供拒绝理由引用。 */
