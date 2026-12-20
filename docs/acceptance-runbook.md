@@ -174,7 +174,7 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 ### 4.8 装载面三个计数列：新名、旧名，与「第 3 列仍是件数」的位置约定（2026-12-13）
 
 旧名 `gap-artifacts` / `gap-lines` 把三件不同的事压成了一词，于是「有缺口件数 11 / GAP 明细 0」被读成自相矛盾。
-改名（对照见 `handoffs/load-side-column-rename.md`，产出侧由 UNIM-156 改，读侧由本线程改）：
+改名（旧名 → 新名见本节表；产出侧由 UNIM-156 改，读侧由本线程改）：
 
 | 旧名 | 新名 | 定义 | 单位 |
 | --- | --- | --- | --- |
@@ -215,7 +215,7 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 以及探针没打这个字段的老构建，一律写 `-`，不许折成 0，否则上面第 2 条判据（藏账）就失效了。
 「表头列数 = 每行字段数」的自检在脚本末尾（`kind=column-count`），加列必须表头与四行 printf 同改。
 
-**改名对照与过渡**：见 `handoffs/load-side-column-rename.md`（旧 → 新：`gap-artifacts` → `partial-report-artifacts`、`gap-lines` → `gap-detail-lines`、新增 `not-effective-lines`；产出侧已同时打新旧两套，读侧由 UNIM-159 统一改）。
+**改名对照与过渡**：见下表（旧 → 新：`gap-artifacts` → `partial-report-artifacts`、`gap-lines` → `gap-detail-lines`、新增 `not-effective-lines`；产出侧已同时打新旧两套，读侧由 UNIM-159 统一改）。
 
 **跟进**：列名把三件事压成一词，读的人会当成同一件。真正的修法是重命名（`partial-report-artifacts` / `gap-detail-lines` / `not-effective-lines`），
 但那条要同时改 `HostAssembleProbe`、`load-side-acceptance.sh`、`two-face-table.sh` 与 `acceptance-ci-report.sh`
@@ -252,18 +252,31 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
    `not-needed` 与 `unset` 都不带那句（前者不涉及、后者要当故障看）。
 
 45 件里需要配套的 9 件、逐条声明区间与落点（`acceptance-run.sh` 的 stage、`acceptance-ci-report.sh` 的栏、
-`load-side-acceptance.sh` 的两面同源）见 `handoffs/corpus-fabric-api-pairing.md`。
+`load-side-acceptance.sh` 的两面同源）见下表（45 件里声明 `REQUIRED fabric-api` 的 9 件，声明原文区间逐条列出；另有 6 件提到 `fabric` 但不在 `depends` 的 `fabric-api` 键上——`Patchouli-FABRIC`、`iris`、`sodium-fabric`、`supplementaries-fabric`、`trinkets`、`fabric-language-kotlin`，它们不触发本规则）。
+
+| 制品 | 声明 |
+| --- | --- |
+| `Botania-1.20.1-456-FABRIC.jar` | `fabric-api` `>=0.92` |
+| `appleskin-fabric-mc1.20.1-2.5.2.jar` | `fabric-api` `*` |
+| `architectury-9.2.14-fabric.jar` | `fabric-api` `>=0.66.0` |
+| `continuity-3.0.0+1.20.1.forge.jar` | `fabric-api` `>=0.89.0`（Forge 制品，但带 fabric 面描述符） |
+| `create-fabric-6.0.8.1+build.1744-mc1.20.1.jar` | `fabric-api` `>=0.92.6+1.20.1` |
+| `geckolib-fabric-1.20.1-4.8.6.jar` | `fabric-api` `>=0.92.0+1.20.1` |
+| `jei-1.20.1-fabric-15.75.0.243.jar` | `fabric-api` `>=0.92.11+1.20.1` |
+| `sodium-extra-0.5.9+mc1.20.1.jar` | `fabric-api` `*` |
+| `yet_another_config_lib_v3-3.6.6+1.20.1-fabric.jar` | `fabric-api` `>=0.92.0+1.20.1` |
+
 
 **作废窗口（2026-12-13，端点未取到精确时刻）**：`#591` 的 fabric-api 配对规则在这段时间内**恒输出 `fabric-api-staged=no`**
 ——`depends` 提取处的 `sed` 反引用被写成控制字符 `0x01`，解析结果恒为单个 `0x01` 字符，命中不到任何制品。
 **该窗口内所有带 `fabric-api-staged` 的组读数一律作废**（不得引用、不得当趋势、不得与窗口外数字并排）；修正见 **`#594`**。
 
 > 本行原写「约 13:00–13:1x，闭区间」——那不是闭区间：形不成端点的窗口**判不出哪一发作废**，等于没给窗口。
-> 按 `handoffs/load-side-reading-protocol.md` §4，作废窗口只认两种写法：**UTC 精确端点**（`…T05:00:00Z`–`…T05:10:00Z`）
+> 按 `docs/load-side-reading-protocol.md` §4，作废窗口只认两种写法：**UTC 精确端点**（`…T05:00:00Z`–`…T05:10:00Z`）
 > 或**作废 run id 列表**。本窗口的精确端点**未取到**，所以当前口径是：**该时段（`#591` 合入到 `#594` 合入之间）的任何
 > `fabric-api-staged` 读数都不引用**，待有人给出 run id 列表后收紧。
 
-**四个值必须分清**（与 `handoffs/load-side-reading-protocol.md` v2 §1/§5 同口径）：`yes`（需要且已放入）、`no`（需要但没放入）、
+**四个值必须分清**（与 `docs/load-side-reading-protocol.md` v2 §1/§5 同口径）：`yes`（需要且已放入）、`no`（需要但没放入）、
 `not-needed`（组内没有制品声明 `fabric-api`，因此不需要——**这个值可以进发布数字**）、`unset`（配套状态没被算过：脚本路径问题，按故障看）。
 **`unset` 不许读成 `no`，`not-needed` 也不许**：前者是没测到，后者是天然不适用——与「`classes=0` 记不可观测」同族；
 折进 `no` 会让「不需要」被印成「不可比」。`#603` 落地前现役脚本只印 `yes|no`，读到时必须自己去核
@@ -537,7 +550,7 @@ ACCEPTANCE_BATCH group=all fabric-api-staged=no total=45 PLAN_OK=4 PLAN_PARTIAL=
    第 4 列（行数）求和 = **2162**（27 行有值 / 18 行 `-`）——**真行数是 2162**，不是 94。
 2. **同一行里两个数的可信度不同，必须分开标注**：`load_rate=0.0222`（及其分母 `total=45`、`PASS(load)=1`）与本笔无关、**仍可引用**；
    它旁边的 `gap-lines` **不许引用**。别因为一行里出现过一个坏数就把整行一起丢，也别因为整行大体正确就把它带出去。
-3. 口径与修正来源：**`handoffs/load-side-reading-protocol.md` v2 §2**（聚合行数 = Σ 逐件行数，聚合必须从逐件表算，不许报表自己再推一遍）
+3. 口径与修正来源：**`docs/load-side-reading-protocol.md` v2 §2**（聚合行数 = Σ 逐件行数，聚合必须从逐件表算，不许报表自己再推一遍）
    与 **`#603`**（读数器修正）。上表 `49042942017` 那行的 `91` 同版报表印出，**未复核**，引用前按同一方法复算。
 
 **未取到（保留原数作历史，紧邻处已标「不许引用」）**：
@@ -664,7 +677,7 @@ LOAD_SIDE group=load total=45 PASS(load)=1 PARTIAL_LOAD=26 REFUSED=18 DID_NOT_RU
 
 同一 run（run `49113890198` / head `ef77b1daf0a55424c10a059774e12ca3ca2804f4`）的装载面还印了一行 `LOAD_SIDE_FABRIC_API needed=no present=yes fabric-api-staged=yes`，而计划面同一批印的是
 `fabric-api-staged=no`——**同一个字段名在两个面上指两个量**（计划面问「有没有制品声明 fabric-api」，装载面问「放没放进语料」）。
-按 `handoffs/load-side-reading-protocol.md` v2 §5，这里该记的其实是 `not-needed`（`needed=no`）；字段改名与四态输出归 UNIM-159。
+按 `docs/load-side-reading-protocol.md` v2 §5，这里该记的其实是 `not-needed`（`needed=no`）；字段改名与四态输出归 UNIM-159。
 
 耗时口径：`load-side` 这一**步** 883s（≈14.7 分钟，未过 20 分钟线）；整个作业从 checkout 到上传约 27 分钟（含计划面、诊断步、取库）。
 作业只挂 `workflow_dispatch` + `push main`，不进必需检查集。
@@ -1066,7 +1079,7 @@ determinism{policy,jarDate,rebuiltTwiceIdentical}`。
 | 不扫 | 理由 |
 | --- | --- |
 | `gradlew` / `gradlew.bat` | Gradle 生成并维护的包装脚本；改它会在下次 `gradle wrapper` 时被覆盖，且它不属于我们的代码 |
-| `handoffs/**`、`docs/**` | 纯文档，没有执行面；控制字节在那里最多是显示问题，不会让判据恒错 |
+| `docs/**`、本地存档 | 纯文档，没有执行面；控制字节在那里最多是显示问题，不会让判据恒错 |
 | `libs/**`、`build/**` | 输入数据与构建产物；`build/` 本身不进版本控制 |
 | `src/**`（Java） | 由 Java 侧规则与编译器管；一个 `0x01` 在源码里通常直接编译失败 |
 | `contracts/**`、`schema/**` | JSON/规范文件，由各自的解析器与 `ContractIntegrityTest` 覆盖 |

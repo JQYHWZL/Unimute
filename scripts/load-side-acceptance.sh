@@ -91,7 +91,7 @@ done
 mkdir -p "$OUT/logs" "$OUT/runs"
 SUMMARY="$OUT/summary-load.tsv"
 
-# 规则见 handoffs/acceptance-runbook.md §4.9（手册只留一处；这里是实现）。
+# 规则见 docs/acceptance-runbook.md §4.9（手册只留一处；这里是实现）。
 # `fabric-api` 已不是平台身份（2026-12-13 用户口径）：它由独立模组提供，我们不垫类。
 # 装载面与计划面**必须同源**，否则两面又变成不可比。这里只**报**配套状态，不擅自加件：
 #   needed=yes 表示本语料里有制品在 fabric.mod.json 的 depends 里声明 fabric-api；
@@ -123,7 +123,7 @@ echo "LOAD_SIDE_FABRIC_API needed=$fabric_api_needed present=$fabric_api_present
 # 列名（2026-12-13 改名，**位置不变**）：第 3 列仍是**件数**（PARTIALLY_EFFECTIVE 的报告件数，含 jarjar 子模组），
 # 第 4 列是 `Kind.GAP` 明细行数。读侧一律**按表头名取列**（runbook §「下游读表」），位置只在表头缺名字时兜底
 # 并打 `position-fallback`——「加列/改名不破坏位置」是礼貌，不是读侧可以不核名字的理由。
-# 第 11 列 `not-effective-lines` 的定义与三条判据见 handoffs/acceptance-runbook.md §4.8（列只许往后加）。
+# 第 11 列 `not-effective-lines` 的定义与三条判据见 docs/acceptance-runbook.md §4.8（列只许往后加）。
 printf 'artifact\tclass\tpartial-report-artifacts\tgap-detail-lines\tfirst-gap\tgap-codes\tnamespace\texit\tseconds\tenv-first\tnot-effective-lines\n' > "$SUMMARY"
 
 # ---- 输入暂存：按版本 json 解析出这一版的库集（给了才做） ----
