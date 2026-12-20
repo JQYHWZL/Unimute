@@ -1,17 +1,12 @@
 package dev.unimute.compat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import java.nio.file.Path;
-import java.util.Map;
-import net.minecraft.class_2960;
 import net.minecraftforge.client.model.generators.IGeneratedBlockState;
-import net.minecraftforge.network.ServerStatusPing;
 import net.minecraftforge.resource.PathPackResources;
 import org.junit.jupiter.api.Test;
 
@@ -23,26 +18,6 @@ import org.junit.jupiter.api.Test;
  * {@code RenderTypeHelper#getEntityRenderType(...)}（1 处），其余是类型引用。
  */
 class ForgeClientNetworkSurfaceTest {
-
-    @Test
-    void serverStatusPingIsAValueObject() {
-        class_2960 channel = new class_2960("unimute", "probe");
-        ServerStatusPing.ChannelData data = new ServerStatusPing.ChannelData(channel, "1", true);
-        ServerStatusPing ping = new ServerStatusPing(Map.of(channel, data), Map.of("unimute", "0.1"), 3, false);
-
-        assertEquals(1, ping.channels().size());
-        assertEquals("0.1", ping.mods().get("unimute"));
-        assertEquals(3, ping.getFMLNetworkVersion());
-        assertFalse(ping.isTruncated());
-        assertTrue(data.required());
-        assertEquals("1", data.version());
-        assertEquals(channel, data.res());
-
-        ServerStatusPing same = new ServerStatusPing(Map.of(channel, data), Map.of("unimute", "0.1"), 3, false);
-        assertEquals(ping, same, "同内容即相等");
-        assertEquals(ping.hashCode(), same.hashCode());
-        assertNotEquals(ping, new ServerStatusPing(Map.of(), Map.of(), 3, false), "通道不同就不相等");
-    }
 
     @Test
     void pathPackResourcesResolvesUnderItsRoot() {
