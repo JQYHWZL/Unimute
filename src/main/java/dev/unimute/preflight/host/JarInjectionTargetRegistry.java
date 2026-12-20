@@ -5,7 +5,9 @@ import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.Refusals;
 import dev.unimute.failure.ViewEvidence;
 import dev.unimute.preflight.InjectionTargetRegistry;
+import dev.unimute.preflight.selector.NamedSelectorAttribution;
 import dev.unimute.preflight.selector.SelectorResolver;
+import dev.unimute.preflight.selector.YarnMemberTable;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -267,6 +269,11 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * 报表上「没对上」就会与「我们没问过」长得一模一样。一次加载建一份、解析是单线程的，列表不加同步。
      */
     private final List<String> hitLines = new ArrayList<>();
+    /** yarn 对照的请求数 / 翻出数 / 逐条命中行：0 也要出现在自证行里（见 {@link #yarnMemberSummary()}）。 */
+    private long yarnRequested;
+    private long yarnTranslated;
+    private boolean yarnAbsenceReported;
+    private final List<String> yarnMemberLines = new ArrayList<>();
     /**
      * 别名表的落地账（{@code alias.applied mojmap=… yarn=… skipped …}）。
      *
@@ -1425,6 +1432,18 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         memberText = srgMatches.isEmpty() ? memberText : srgMatches.get(0);
 
         Optional<Resolution> projected = projectedResolution(className, memberText);
+        // yarn 名这一关放在投影**之后**：投影能解析时一律以投影为准（同一套名字两张表各说一个成员时，
+        // 先来的那张赢，次序写死才可复算）。只有投影给不出结论时才问 yarn 表——
+        // Fabric 生态里选择器常写 yarn 成员名（`centerIndicesToUpgrade`），宿主的成员表是 intermediary，
+        // 没有这一跳时一个真实存在的成员会被判成「类里没有它」，修复动作于是指向模组。
+        // 表缺席时这一步不改任何字节（`Optional.empty`），解析照原路走。
+        if (projected.isEmpty()) {
+            String translated = yarnMember(className, memberText).orElse(memberText);
+            if (!translated.equals(memberText)) {
+                memberText = translated;
+                projected = projectedResolution(className, memberText);
+            }
+        }
         if (projected.isPresent()) {
             if (projected.get() instanceof Resolution.Resolved resolved) {
                 // 投影命中也是一条命中：访问位取真实声明处，自证行与本地命中同一种写法。
@@ -2036,9 +2055,132 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 "这一档只回答裸名与 name+descriptor 两种形态；\"" + memberText + "\" 是别的形态，不在这里猜"));
     }
 
-    /** 已经产出的「同名成员」自证行，按产生顺序。消费方（注入台账 / 启动摘要）原样印；零命中的行也在里面。 */
+    /**
+     * 已经产出的「同名成员」自证行，按产生顺序。消费方（注入台账 / 启动摘要）原样印；零命中的行也在里面。
+     *
+     * <p>末尾追加 yarn 对照的自证行：请求数、翻出数、用的哪一份表。**0 也要印**——否则
+     * 「这条接线没生效」与「接上了但一条都没命中」在日志里长得一模一样。
+     */
     public List<String> hitLines() {
-        return List.copyOf(hitLines);
+        List<String> lines = new ArrayList<>(hitLines);
+        lines.add(yarnMemberSummary());
+        lines.addAll(yarnMemberLines);
+        return List.copyOf(lines);
+    }
+
+    /**
+     * yarn 对照的自证行：{@code yarn-member requested=N translated=M table=<sha8|absent>}。
+     *
+     * <p>表缺席时把原因也印在同一行：不印原因，读的人分不清「发行物按策略没打表」与「表被换过/没登记」，
+     * 而这两种的处置完全不同。0 也要印——否则「接线没生效」与「接上了但零命中」看起来一样。
+     */
+    public String yarnMemberSummary() {
+        String table = YarnMemberTable.shared()
+                .map(each -> each.provenance().sha256().substring(0, 8))
+                .orElse("absent");
+        String absence = YarnMemberTable.shared().isEmpty() && yarnRequested > 0
+                ? " reason=" + abbreviate(YarnMemberTable.sharedAbsence())
+                : "";
+        return "yarn-member requested=" + yarnRequested + " translated=" + yarnTranslated + " table=" + table
+                + absence
+                + (yarnRequested == 0 ? "（本次一条选择器都没走到 yarn 对照：接线没生效）" : "");
+    }
+
+    private static String abbreviate(String text) {
+        return text.length() <= 160 ? text : text.substring(0, 157) + "...";
+    }
+
+    /**
+     * yarn 成员名 → 宿主成员名。名字已经是 intermediary/SRG 形态时不查（那不是 yarn 的活），
+     * 表缺席时也不改任何字节：两种情形都返回空，解析按原路继续。
+     *
+     * <p>只在「类名已经是宿主坐标」之后调用（{@link #intoIndexNamespace} 已经跑过），
+     * 所以键直接落在索引的命名空间上；描述符里可能还混着另一套命名空间的类名，先过一遍
+     * {@link YarnMemberTable#descriptorInIntermediary}。
+     */
+    private Optional<String> yarnMember(String className, String memberText) {
+        int paren = memberText.indexOf('(');
+        int colon = memberText.indexOf(':');
+        String name = paren > 0
+                ? memberText.substring(0, paren)
+                : (colon > 0 ? memberText.substring(0, colon) : memberText);
+        String suffix = paren > 0 ? memberText.substring(paren) : (colon > 0 ? memberText.substring(colon) : "");
+        if (name.isEmpty() || name.startsWith("<")
+                || name.startsWith("method_") || name.startsWith("field_")
+                || HostSrgMappings.looksSrg(name)) {
+            return Optional.empty();
+        }
+        // 名字 + 描述符**已经**在索引链上时不许再翻：Fixture（以及只带项目 class 目录的宿主）里，
+        // 类名可能恰好是 yarn 名而成员已经是运行期名。先翻后查会把一个本来就命中的目标改成查不到，
+        // 症状是「yarn 表装上了、解析率反而掉了」——这类回归只能在有真表的机器上暴露。
+        if (declaredInChain(className, name, suffix)) {
+            return Optional.empty();
+        }
+        String descriptor = suffix.startsWith("(") ? suffix : (suffix.startsWith(":") ? suffix.substring(1) : "");
+        yarnRequested++;
+        Optional<String> translated = YarnMemberTable.shared().flatMap(table -> table
+                .member(className, name, table.descriptorInIntermediary(descriptor))
+                .map(found -> {
+                    yarnTranslated++;
+                    yarnMemberLines.add("yarn-member via=yarn-intermediary owner=" + className + " named=" + name
+                            + " -> " + found.member() + " table=" + table.provenance().sha256().substring(0, 8));
+                    return found.intermediaryName() + suffix;
+                }));
+        if (translated.isEmpty() && YarnMemberTable.shared().isEmpty() && !yarnAbsenceReported) {
+            yarnAbsenceReported = true;
+            yarnMemberLines.add("yarn-member table=absent owner=" + className + " named=" + name
+                    + " reason=" + abbreviate(YarnMemberTable.sharedAbsence())
+                    + "（退回原文核对，不判「成员不存在」）");
+        }
+        return translated;
+    }
+
+    /** 该成员（名字 + 描述符）是否已经在索引链上原样存在：是则不该再套 yarn 翻译。 */
+    private boolean declaredInChain(String className, String name, String suffix) {
+        Set<String> wanted = suffix.isEmpty() ? Set.of("") : memberTextVariants(name + suffix);
+        String current = className;
+        for (int depth = 0; depth < 32; depth++) {
+            Optional<HostClassIndex.ClassFacts> facts = factsOf(current);
+            if (facts.isPresent()) {
+                Set<String> members = new java.util.LinkedHashSet<>(facts.get().methods());
+                members.addAll(facts.get().fields());
+                for (String candidate : members) {
+                    String candidateName = candidate.indexOf('(') > 0
+                            ? candidate.substring(0, candidate.indexOf('('))
+                            : candidate.substring(0, candidate.indexOf(':') > 0 ? candidate.indexOf(':') : candidate.length());
+                    if (!candidateName.equals(name)) {
+                        continue;
+                    }
+                    if (suffix.isEmpty() || wanted.contains(candidate)) {
+                        return true;
+                    }
+                }
+            }
+            String parent = facts.flatMap(HostClassIndex.ClassFacts::superClassName).orElse("");
+            if (parent.isEmpty()) {
+                return false;
+            }
+            current = parent;
+        }
+        return false;
+    }
+
+    /**
+     * 「非混淆名选择器」的一行归属（yarn 名 / 模组自有 / 上游追加 / 缺口）。
+     *
+     * <p>只在解析失败之后调：成功的目标不需要归属，失败的目标需要一句「它属于谁、缺什么」。
+     * 上游证据取 {@code ForgeVanillaPatchTable}（它自带「上游哪一段、原版为什么没有」两份证据），
+     * 沿超类链逐层问——{@code getCapability} 这类成员声明在父类上，只看目标类会漏。
+     */
+    @Override
+    public Optional<String> attributionLine(
+            String targetClass, String member, java.util.Collection<String> sameArtifactDeclarations) {
+        NamedSelectorAttribution.Result result = NamedSelectorAttribution.attribute(
+                YarnMemberTable.shared(), index, targetClass, member, sameArtifactDeclarations,
+                (className, name, descriptor) -> dev.unimute.inject.patch.ForgeVanillaPatchTable
+                        .patchedMember(className, name)
+                        .map(entry -> "Forge 补丁面 " + entry.upstreamEvidence()));
+        return Optional.of(result.line());
     }
 
     /**
