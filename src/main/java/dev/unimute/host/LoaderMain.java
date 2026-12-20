@@ -97,10 +97,14 @@ public final class LoaderMain {
     private static byte[] heapReserve = new byte[1 << 20];
 
     private static final String USAGE = """
-            用法: java -cp <classpath> dev.unimute.host.LoaderMain [--run] [--mappings <tiny>] [--dump-unmapped [<path>]]
-                   <hostJar> [<modJar>...]
+            用法: java -cp <classpath> dev.unimute.host.LoaderMain [--run | --assemble-only --game-dir <dir>]
+                   [--mappings <tiny>] [--dump-unmapped [<path>]] <hostJar> [<modJar>...]
               --run      放行后继续真的执行：装载模组类、跑入口点、落注册表、派发事件与 tick 钩子，
                          并打印每条执行记录与「降级 N 个模组 / M 条声明未承载」的缺口行
+              --assemble-only 只装配、不启动：走完转换 → 预检 → 注入装配（AT / 补丁面 / 接口注入 / 注入引擎），
+                         打印与启动路径同源的注入自证行与台账汇总，在调游戏主类之前停住并按 0 退出。
+                         必须与 --game-dir 同时给；与 --run 互斥
+              --game-dir <dir> 装配面的产物目录（裁决摘要等写到这里），只有 --assemble-only 认它
               --mappings official→intermediary 的 Tiny v2 映射（Fabric 的 mappings.tiny）。
                          给了它，<hostJar> 就按「原版 jar（混淆名）」使用：装载时改写成 intermediary 再定义，
                          并且宿主索引也建在改写后的名字上（选择器因此按 intermediary 作答）。
@@ -125,8 +129,8 @@ public final class LoaderMain {
                          libraries-1.20.1.txt（那份文件被多方并发重写过，读它等于拿过期索引当基准）
               <modJar>   零个或多个待加载的模组 jar（按文件名排序后依次转换）。只给宿主 jar 是合法调用：
                          内置注入源与模组无关，日志会写「本次没有任何模组」
-            退出码: 0=通过（打印 mod id 与插槽，--run 时再打印执行记录）, 1=拒绝（逐条打印拒绝记录与分桶计数）,
-                    2=参数错误, 3=未捕获异常（环境故障，不是判决）
+            退出码: 0=通过（打印 mod id 与插槽，--run 时再打印执行记录，--assemble-only 时是「注入面已量到」）,
+                    1=拒绝（逐条打印拒绝记录与分桶计数）, 2=参数错误, 3=未捕获异常（环境故障，不是判决）
             """;
 
     private LoaderMain() {}
@@ -360,6 +364,9 @@ public final class LoaderMain {
             return cliOnly.get();
         }
         boolean execute = false;
+        boolean assembleOnly = false;
+        Path gameDir = null;
+        boolean gameDirPending = false;
         Path mappings = null;
         Path mojmap = null;
         List<Path> paths = new ArrayList<>();
@@ -412,6 +419,11 @@ public final class LoaderMain {
             if (forgeInterfacesPending) {
                 forgeInterfaces = pathArgument(argument);
                 forgeInterfacesPending = false;
+                continue;
+            }
+            if (gameDirPending) {
+                gameDir = pathArgument(argument);
+                gameDirPending = false;
                 continue;
             }
             if (injectionSurfacePending) {
@@ -522,6 +534,20 @@ public final class LoaderMain {
                 execute = true;
                 continue;
             }
+            if (ASSEMBLE_ONLY_FLAG.equals(argument)) {
+                if (assembleOnly) {
+                    return usage(err, "重复指定了 " + ASSEMBLE_ONLY_FLAG + "：它只需要出现一次");
+                }
+                assembleOnly = true;
+                continue;
+            }
+            if (GAME_DIR_FLAG.equals(argument)) {
+                if (gameDir != null || gameDirPending) {
+                    return usage(err, "重复指定了 " + GAME_DIR_FLAG + "：它只需要出现一次");
+                }
+                gameDirPending = true;
+                continue;
+            }
             // 近似拼错必须响一声：`--stric` 一路静默透传的话，玩家以为自己在严格模式里，
             // 实际用宽松口径跑完了整个加载——「以为开了」比「没开」更贵，而且没有任何行能让人看出来。
             // 只警告、不改道：未知参数一律照旧透传（`--username`、`--width` 这些是 MC 自己的开关，
@@ -584,6 +610,38 @@ public final class LoaderMain {
         }
         if (diffTracePending) {
             return usage(err, DIFF_TRACE_FLAG + " 缺少对照 trace 的文件路径");
+        }
+        if (gameDirPending) {
+            return usage(err, GAME_DIR_FLAG + " 缺少目录路径");
+        }
+        // 三条装配模式互斥：默认判决路径、--run（真执行）、--assemble-only（只装配）。混着跑会让同一份
+        // 日志出现两套数——两套数里哪一套是「这次真的发生了什么」，读的人无从分辨。
+        if (assembleOnly && execute) {
+            return usage(err, ASSEMBLE_ONLY_FLAG + " 与 " + EXECUTE_FLAG + " 互斥：一个停在注入面、一个继续执行，"
+                    + "同时给等于要求两件不同的事");
+        }
+        if (assembleOnly && gameDir == null) {
+            return usage(err, ASSEMBLE_ONLY_FLAG + " 必须与 " + GAME_DIR_FLAG
+                    + " 同时给：装配面会落裁决摘要等产物，没有目录就只能写进进程当前目录，"
+                    + "两次运行共用一份输出、分不清哪份属于哪一次");
+        }
+        if (!assembleOnly && gameDir != null) {
+            return usage(err, GAME_DIR_FLAG + " 只对 " + ASSEMBLE_ONLY_FLAG + " 有意义：默认路径与 " + EXECUTE_FLAG
+                    + " 都不往这个目录写东西，给了它就是一句没人读的配置");
+        }
+        if (assembleOnly && mojmap != null) {
+            return usage(err, ASSEMBLE_ONLY_FLAG + " 只走 " + MAPPINGS_FLAG + " 那条装配："
+                    + MOJMAP_FLAG + " 是判决路径的索引入口，装配面不接受它（给了它，装配用的表与命令行说的表就不是同一份）");
+        }
+        if (assembleOnly && (dumpUnmapped != null || dumpPending)) {
+            return usage(err, DUMP_UNMAPPED_FLAG + " 属于判决路径：它写的是转换期未承载的声明清单，"
+                    + ASSEMBLE_ONLY_FLAG + " 不产生这份判决");
+        }
+        if (assembleOnly && diffTracePath != null) {
+            return usage(err, DIFF_TRACE_FLAG + " 属于判决路径：装配面不产生 trace，没有可比的两份");
+        }
+        if (assembleOnly && Files.exists(gameDir) && !Files.isDirectory(gameDir)) {
+            return usage(err, GAME_DIR_FLAG + " 指向的不是目录: " + gameDir);
         }
         // 对照的那份**在跑之前读**：文件坏了要立刻以参数错停下，而不是跑完一次加载才说「对照读不出来」——
         // 那时玩家已经等了一整轮，而且会以为是我们加载失败。
@@ -669,6 +727,13 @@ public final class LoaderMain {
                     + (restored == 0 ? " reason=清单里没有待恢复的模组（或清单不存在）" : "")
                     + " root=" + modsRoot);
             return EXIT_PLANNED;
+        }
+        if (assembleOnly) {
+            // 装配面在**这里**接管：判决路径的索引与 pipeline 一条都不建——装配面自己会用产品那段
+            // 建同样的东西（`HostLauncher#prepare`），两处各建一份就是「同一件事两个入口」，
+            // 出来的数会分叉，而分叉之后谁也说不清哪个是「这次真的发生了什么」。
+            return assembleOnly(hostJar, mappings, versionJson, libraryPaths, modJars, strict, targetNamespace,
+                    gameDir, out);
         }
         // 映射表能回答「哪几个命名空间两两之间投影得动」——这件事由表自己说，不由我们解析表头去猜。
         // 两种入口共用这一次读：先问它认不认目标空间，再决定要不要建成员投影。
@@ -1009,6 +1074,130 @@ public final class LoaderMain {
                 yield EXIT_REFUSED;
             }
         };
+    }
+
+    /**
+     * {@value #ASSEMBLE_ONLY_FLAG} 的实现：装配到注入面为止，把量出来的东西留在 stdout 上。
+     *
+     * <p><b>装配本体不在这里。</b>映射、改写、索引、转换与预检、AT、补丁面、接口注入、{@code InjectionWiring.apply}
+     * 与那几行自证，全部由 {@code HostLauncher#injectionFace} 走完——它就是产品启动路径
+     * （{@code HostLauncher#assemble}）的前半段。这样「注入汇总与真启动逐项相同」不是靠对齐口径，
+     * 而是同一段代码、同一份 {@code InjectionWiring.Applied}、同一个打印函数。
+     *
+     * <p><b>退出码三档照旧，而且不拿「没崩」当成功</b>：只有走到注入面并拿到台账才返回
+     * {@value #EXIT_PLANNED}（成功行写明「停在哪一步」）；装配面带码拒绝返回 {@value #EXIT_REFUSED}；
+     * 崩溃由 {@link #execute} 折成 {@value #EXIT_ERROR} 并带首帧。
+     *
+     * <p>装配面能抛的 {@code LaunchRefused} 全部落 {@value #EXIT_REFUSED}：这些码的语义是「我们知道缺什么」
+     * （缺映射表、接口注入表装不上、AT 冲突、预检拒绝），不是「加载器自己崩了」。启动路径里被当作致命的那几码
+     * （{@code HOST_LOADER_UNRESOLVED} / {@code GAME_MAIN_*} / {@code SHIM_INSTALL_UNRESOLVED} /
+     * {@code MOD_LOADER_UNRESOLVED} / {@code GAME_BINDING_UNRESOLVED}）都产在**这个切点之后**，
+     * 所以这条划分不会把它们折成「模组被拒」。
+     */
+    private static int assembleOnly(
+            Path hostJar,
+            Path mappings,
+            Path versionJson,
+            List<Path> libraryPaths,
+            List<Path> modJars,
+            boolean strict,
+            String targetNamespace,
+            Path gameDir,
+            PrintStream out)
+            throws IOException {
+        Files.createDirectories(gameDir);
+        List<Path> libraries = hostLibraries(versionJson, libraryPaths, out);
+        HostLauncher.InjectionFace face;
+        try {
+            face = HostLauncher.injectionFace(
+                    // 装配面只读 --gameDir 这一项：产物目录、模组配置目录都由它派生，其余游戏参数它一个都不用。
+                    List.of("--gameDir", gameDir.toString()),
+                    hostJar, mappings, libraries, modJars, strict, targetNamespace, out::println);
+        } catch (HostLauncher.LaunchRefused refused) {
+            return refuseAssembled(refused, out);
+        }
+        if (face.injection().refusal().isPresent()) {
+            return refuseInjection(face.injection().refusal().get(), out);
+        }
+        // 成功行必须写明「停在哪一步」：只说 0 的话，「装配完成」与「中途什么都没做就退出」在日志上同形。
+        out.println("assemble-only reached=injection stopped-before=" + HostLauncher.GAME_MAIN
+                + " mods=" + face.mods().size()
+                + " libraries=" + libraries.size()
+                + "（游戏主类没有被调用：这一档只回答「注入面装配成什么样」）");
+        return EXIT_PLANNED;
+    }
+
+    /**
+     * 装配面带码拒绝 → 判决行 + {@value #EXIT_REFUSED}。
+     *
+     * <p>码与证据原样来自 {@link HostLauncher.LaunchRefused}，**不换成别的码、也不翻成契约条款**：
+     * 这一批码里有一部分（{@code MAPPINGS_ABSENT}、{@code INTERFACE_INJECTION_ABSENT}）本来就不在拒绝码表里，
+     * 启动路径也是以「加载器说这一步没做成」的形态产出它们的。所以条款那一格写 {@code none} 而不是编一条——
+     * 编出来的条款会在报表里变成一条真实条款的计数。
+     *
+     * <p>分桶按 {@link dev.unimute.failure.FailureKind} 落，与 {@code RefusalTally} 的规则同一条
+     * （这些码都不是能力缺口码，所以不进 {@code CAPABILITY_GAP} 桶）。
+     */
+    private static int refuseAssembled(HostLauncher.LaunchRefused refused, PrintStream out) {
+        dev.unimute.failure.FailureKind kind = refused.kind();
+        out.println("REFUSED");
+        out.println("refusal " + kind.name() + "/" + refused.code() + " clause=none subject=assembly detail="
+                + String.valueOf(refused.getMessage()).replace(System.lineSeparator(), " ")
+                + "（装配面在调游戏主类之前失败：这个码由 HostLauncher 产出，不挂契约条款）");
+        out.println("tally CAPABILITY_GAP=0 LOADER_SELF_DEFECT=0"
+                + " LOADER_DEFECT=" + (kind == dev.unimute.failure.FailureKind.LOADER_DEFECT ? 1 : 0)
+                + " MOD_DEFECT=" + (kind == dev.unimute.failure.FailureKind.MOD_DEFECT ? 1 : 0)
+                + " MOD_CONFLICT=" + (kind == dev.unimute.failure.FailureKind.MOD_CONFLICT ? 1 : 0)
+                + " total=1");
+        return EXIT_REFUSED;
+    }
+
+    /**
+     * 注入阶段的拒绝 → 判决行 + {@value #EXIT_REFUSED}。判决行与退出码只在这里成型，装配层不自造。
+     *
+     * <p>归因按码取，不一律 {@code LOADER_DEFECT}：注入落点冲突是两件模组撞车（{@code MOD_CONFLICT}）、
+     * 跨模组改写冲突（两个模组改另一个模组的同一处）同属「两件制品撞车」，归因与条款都按冲突那一档取；
+     * 其余注入期拒绝仍是加载器缺陷。
+     *
+     * <p>两条路各读一份台账（{@code --run} 的 {@code runHost} 与 {@code --assemble-only} 的装配面），
+     * 但**只在这里落成判决行**：各写一份措辞，两边的拒绝行迟早对不上，而读的人只会看到「同一件事两种说法」。
+     */
+    private static int refuseInjection(InjectionWiring.Applied.Refusal refused, PrintStream out) {
+        boolean modConflict = dev.unimute.failure.LedgerCodes.INJECT_LANDING_CONFLICT.equals(refused.code())
+                || dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION.equals(refused.code());
+        String kind = modConflict
+                ? dev.unimute.failure.FailureKind.MOD_CONFLICT.name()
+                : dev.unimute.failure.FailureKind.LOADER_DEFECT.name();
+        String clause = modConflict ? "CLS-001" : "CLS-005";
+        out.println("REFUSED");
+        out.println("refusal " + kind + "/" + refused.code()
+                + " clause=" + clause + " subject=injection detail="
+                + refused.why().replace(System.lineSeparator(), " "));
+        return EXIT_REFUSED;
+    }
+
+    /**
+     * 库来源：{@code --version-json} 给了就以它为准，否则扫 {@code --libraries}。
+     *
+     * <p>两条装配（{@code --run} 与 {@code --assemble-only}）共用这一段：同一次启动的库清单只解析一次，
+     * 各写一份就会出现「一边 98 个库、一边 97 个」这种谁也说不清的数——库少一件会让帧解析与继承链
+     * 在 netty/brigadier 这些父类型上断掉，而症状是「模组的目标类不存在」。
+     */
+    private static List<Path> hostLibraries(Path versionJson, List<Path> libraryPaths, PrintStream out)
+            throws IOException {
+        if (versionJson == null) {
+            return libraryJars(libraryPaths);
+        }
+        List<Path> libraries = versionLibraries(versionJson, libraryPaths, out, true).jars();
+        if (libraries.isEmpty()) {
+            // 0 条库会让帧计算与继承链全线退化，症状却是「模组的目标类不存在」——那条假缺口会把结论说反。
+            // 所以这里必须响亮地喊，不许安静地继续。
+            out.println("WARN 版本 json 没有解析出任何库（" + versionJson.getFileName()
+                    + "）：帧解析与继承链会因此退化，模组目标可能被误判为不存在；"
+                    + "请核对 --libraries 是否指向该版本的 libraries 目录");
+        }
+        out.println("library-source version-json=" + versionJson.getFileName() + " resolved=" + libraries.size());
+        return libraries;
     }
 
     /**
@@ -1625,6 +1814,26 @@ public final class LoaderMain {
     /** 显式开启真执行的开关：默认路径的判决输出与退出码保持逐字节不变。 */
     static final String EXECUTE_FLAG = "--run";
 
+    /**
+     * 只装配、不启动：走完转换 → 预检 → 注入装配，打印注入自证行与台账汇总，**在调游戏主类之前停住**。
+     *
+     * <p>为什么需要这一档：注入面的读数此前只有「起一次游戏」一个出口，于是 45 件真实制品的注入面
+     * 只能记 {@code not_reached}——面没量到，不等于能力没有，但对外只引用得到单元级证据。
+     *
+     * <p>它与 {@link #EXECUTE_FLAG}、默认判决路径互斥：三条路各自是一段不同的装配，混着跑会让同一份
+     * 日志出现两套数。装配本体不在这里重写——{@code HostLauncher#injectionFace} 与产品启动路径同源。
+     */
+    static final String ASSEMBLE_ONLY_FLAG = "--assemble-only";
+
+    /**
+     * 装配面的产物目录（{@code unimute-arbitration.txt} 等写到这里）：只有 {@link #ASSEMBLE_ONLY_FLAG} 认它。
+     *
+     * <p>为什么必填：启动路径的 {@code --gameDir} 同样是必填的（缺了就带码拒绝，见
+     * {@code HostLauncher#gameDirFor}）。这里不编一个默认目录——两次运行共用一份输出，
+     * 「这份证据属于哪一次」就再也答不出来，而证据正是这条路的产物。
+     */
+    static final String GAME_DIR_FLAG = "--game-dir";
+
     /** 原版 jar 作运行期宿主时的映射来源：official → intermediary（Fabric Tiny v2）。 */
     static final String MAPPINGS_FLAG = "--mappings";
 
@@ -1759,8 +1968,8 @@ public final class LoaderMain {
      * 拿它们去跟我们的开关算编辑距离只会制造噪声。
      */
     private static final List<String> NEAR_MISS_FLAGS = List.of(
-            EXECUTE_FLAG, MAPPINGS_FLAG, LIBRARIES_FLAG, FORGE_INTERFACES_FLAG, MOJMAP_FLAG,
-            TARGET_NAMESPACE_FLAG,
+            EXECUTE_FLAG, ASSEMBLE_ONLY_FLAG, GAME_DIR_FLAG, MAPPINGS_FLAG, LIBRARIES_FLAG, FORGE_INTERFACES_FLAG,
+            MOJMAP_FLAG, TARGET_NAMESPACE_FLAG,
             DUMP_UNMAPPED_FLAG, STRICT_FLAG, DIFF_TRACE_FLAG, VERSION_FLAG, INJECTION_SURFACE_FLAG,
             RESTORE_DISABLED_FLAG);
 
@@ -1824,20 +2033,7 @@ public final class LoaderMain {
                 : "host-namespace official->intermediary mapped=" + names.classCount());
         // 库来源只有一条判据：给了 --version-json 就以它为准，共享清单文件 libraries-1.20.1.txt
         // 完全不碰（那份文件被多方并发重写过、一度被写坏成自引用，读它等于拿过期数据当基准）。
-        List<Path> libraries;
-        if (versionJson == null) {
-            libraries = libraryJars(libraryPaths);
-        } else {
-            libraries = versionLibraries(versionJson, libraryPaths, out, true).jars();
-            if (libraries.isEmpty()) {
-                // 0 条库会让帧计算与继承链全线退化，症状却是「模组的目标类不存在」——那条假缺口会把结论说反。
-                // 所以这里必须响亮地喊，不许安静地继续。
-                out.println("WARN 版本 json 没有解析出任何库（" + versionJson.getFileName()
-                        + "）：帧解析与继承链会因此退化，模组目标可能被误判为不存在；"
-                        + "请核对 --libraries 是否指向该版本的 libraries 目录");
-            }
-            out.println("library-source version-json=" + versionJson.getFileName() + " resolved=" + libraries.size());
-        }
+        List<Path> libraries = hostLibraries(versionJson, libraryPaths, out);
         out.println("host-libraries " + libraries.size());
         // 重写视图必须在库表算完之后建，并且用**这一份** libraries：不带库的重写会在 netty/brigadier
         // 这些库边界上断链，产出少一大截（真机：7436 输入只重写出 4562），下游表现为
@@ -1915,23 +2111,8 @@ public final class LoaderMain {
         InjectionWiring.Applied injection = InjectionWiring.apply(
                 mods, jarsByFileName, classTable, HostTypeAssignability.of(hostIndex), strict);
         if (injection.refusal().isPresent()) {
-            // 注入阶段的拒绝只在这里成型：判决行 + 退出码，与制品级拒绝同一副措辞。
-            InjectionWiring.Applied.Refusal refused = injection.refusal().get();
-            // 归因按码取，不一律 LOADER_DEFECT：注入落点冲突是两件模组撞车（MOD_CONFLICT），
-            // 「问不了玩家」是环境不满足（LOADER_DEFECT 那一档里的环境类），两者对玩家说的话不同。
-            // 跨模组改写冲突（两个模组改另一个模组的同一处）与落点冲突同属「两件制品撞车」，
-            // 归因与条款都按冲突那一档取；其余注入期拒绝仍是加载器缺陷。
-            boolean modConflict = dev.unimute.failure.LedgerCodes.INJECT_LANDING_CONFLICT.equals(refused.code())
-                    || dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION.equals(refused.code());
-            String kind = modConflict
-                    ? dev.unimute.failure.FailureKind.MOD_CONFLICT.name()
-                    : dev.unimute.failure.FailureKind.LOADER_DEFECT.name();
-            String clause = modConflict ? "CLS-001" : "CLS-005";
-            out.println("REFUSED");
-            out.println("refusal " + kind + "/" + refused.code()
-                    + " clause=" + clause + " subject=injection detail="
-                    + refused.why().replace(System.lineSeparator(), " "));
-            return EXIT_REFUSED;
+            // 注入阶段的拒绝只在一处成型（{@link #refuseInjection}）：本条路与 --assemble-only 用的是同一段措辞。
+            return refuseInjection(injection.refusal().get(), out);
         }
         out.println(injection.summary());
         // 注入点级的跳过数直接取注入台账（`Applied.absent()` 就是台账里 SKIPPED 那一栏），装配层不重算第二份：
