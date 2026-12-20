@@ -106,8 +106,9 @@ public final class BehaviorDonorRemap {
                     }
                     if (line.startsWith("\tm\t") && current != null) {
                         String[] cells = line.split("\t");
-                        if (cells.length >= 3) {
-                            members.put(cells[1], cells[2]);
+                        // 这份表是 `m <描述符> <srg 名> <intermediary 名>`（行首还有一个空列）。
+                        if (cells.length >= 5) {
+                            members.put(cells[3], cells[4]);
                         }
                     }
                 }
