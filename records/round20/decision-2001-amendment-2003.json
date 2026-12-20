@@ -1,0 +1,17 @@
+{
+  "recordType": "AMENDMENT",
+  "recordId": "AMD-2003",
+  "round": 20,
+  "producer": {
+    "role": "MAIN_AI",
+    "ref": "UNIM-323：构造化勘误通路（决策记录可勘误，三条硬锁不变）"
+  },
+  "targetRecord": "DEC-2001",
+  "targetPath": "/evidence/3",
+  "targetFileSha256": "78315bf9263b973fe3c0690e81039d9d5054d78278272524dc775dfb82f31191",
+  "originalValueSha256": "09dd38b7dd463544bf59b384f15dceae78da2e8d6760c2f836bbcbd27e8527f7",
+  "replacementRef": "docs/current-state-sources.md:145",
+  "statement": "DEC-2001 的第 4 条证据指向 handoffs/UNIM-266/sweep/table.csv，该文件已随 2e970bec1 搬出仓库；同结论的读数在 docs/current-state-sources.md:145",
+  "reason": "证据必须挂能在仓库里打开的锚点。原锚点指向的交接目录已被搬走（不是被删，是搬出源码树），可复核的同一读数在 docs/current-state-sources.md:145。",
+  "decisionFieldsTouched": false
+}
