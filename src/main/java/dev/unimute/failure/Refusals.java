@@ -744,7 +744,12 @@ public final class Refusals {
     /**
      * 内嵌 jar 的展开层数超过本加载器的限额。
      *
-     * <p><b>什么情况才算命中</b>：嵌套展开深度大于 MAX_NESTED_DEPTH（5 层）。
+     * <p><b>什么情况才算命中</b>：嵌套容器读取深度大于 MAX_NESTED_DEPTH（16 层）。
+     *
+     * <p>与展开上限 {@code NestedModules.MAX_MODULE_DEPTH}（8 层）不是一回事：那个超了只跳过那一层
+     * （记 {@code NESTED_DEPTH_LIMIT_EXCEEDED} 缺口、其余层照常装载），这个超了是读都读不完、
+     * 只能整件拒。读取上限必须明显大于展开上限，否则超深制品在读的那一刻就被拒，
+     * 我们连「第 9 层超过展开上限」这句话都说不出来。
      *
      * <p>归 {@code LOADER_DEFECT}：限额是本加载器设的，模组本身没有违反 JAR 规范。
      * 与路径穿越（{@link #MOD_ARCHIVE_PATH_TRAVERSAL}，归 {@code MOD_DEFECT}）分属两种债：

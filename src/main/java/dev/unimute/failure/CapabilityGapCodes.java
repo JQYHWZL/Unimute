@@ -226,6 +226,28 @@ public final class CapabilityGapCodes {
         MIXIN_PLUGIN_UNSUPPORTED,
         /** 制品内嵌 jar（{@code jars}）：v1 不展开嵌套制品，内层声明无法进入转换。 */
         NESTED_JAR_UNSUPPORTED,
+        /**
+         * 内嵌 jar 的展开链上再次出现逐字节相同的载荷（自相似/自指输入）：这一支停止展开。
+         *
+         * <p><b>为什么与 {@link #NESTED_JAR_UNSUPPORTED} 分开</b>：那个笼统码说不清玩家该做什么。
+         * 环是制品自己套自己（找作者），超深是我们只做到第 {@code NestedModules.MAX_MODULE_DEPTH} 层
+         * （等我们放开）——两种结局的处置完全不同，混成一个码在报表里不可分辨。
+         *
+         * <p>产出点：{@code convert/NestedModules#expandLayer}，行内带可重算的
+         * {@code cycle=A -> A!/B -> A} 见证与 {@code payloadSha}。
+         * 归<b>我方策略边界</b>（默认继续加载其余层，不整件拒）。
+         */
+        NESTED_CYCLE_DETECTED,
+        /**
+         * 内嵌 jar 的层数超过本加载器的展开上限（{@code NestedModules.MAX_MODULE_DEPTH}）：跳过该层。
+         *
+         * <p>与 {@link #NESTED_CYCLE_DETECTED} 分开的理由同上；与容器读取上限
+         * {@code SourceJar.MAX_NESTED_DEPTH}（结构安全线）也不是一回事——那个超了才整件拒。
+         *
+         * <p>产出点：{@code convert/NestedModules#expandLayer}，行内带 {@code depth=} 与 {@code limit=}。
+         * 归<b>我方策略边界</b>：其余层照常装载。
+         */
+        NESTED_DEPTH_LIMIT_EXCEEDED,
         /** {@code languageAdapters} 声明：v1 没有对应的语言适配层。 */
         LANGUAGE_ADAPTER_UNSUPPORTED,
         /** {@code [[accessTransformers]]} 声明：v1 不消费访问转换器，访问面无法与模组预期对齐。 */
@@ -834,6 +856,8 @@ public final class CapabilityGapCodes {
             Code.ACCESS_WIDENER_UNSUPPORTED.code(),
             Code.MIXIN_PLUGIN_UNSUPPORTED.code(),
             Code.NESTED_JAR_UNSUPPORTED.code(),
+            Code.NESTED_CYCLE_DETECTED.code(),
+            Code.NESTED_DEPTH_LIMIT_EXCEEDED.code(),
             Code.LANGUAGE_ADAPTER_UNSUPPORTED.code(),
             Code.ACCESS_TRANSFORMER_UNSUPPORTED.code(),
             Code.ACCESS_TRANSFORMER_UNRESOLVED.code(),
@@ -1097,7 +1121,12 @@ public final class CapabilityGapCodes {
                 Code.RENDER_INIT_ORDER_UNPROVEN,
                 Code.RENDER_THREAD_AFFINITY_UNPROVEN);
         put(map, Family.MIXIN_PLUGIN, Code.MIXIN_PLUGIN_UNSUPPORTED);
-        put(map, Family.NESTED_JAR, Code.NESTED_JAR_UNSUPPORTED);
+        put(
+                map,
+                Family.NESTED_JAR,
+                Code.NESTED_JAR_UNSUPPORTED,
+                Code.NESTED_CYCLE_DETECTED,
+                Code.NESTED_DEPTH_LIMIT_EXCEEDED);
         put(map, Family.REQUIRE_COUNT, Code.MIXIN_REQUIRE_COUNT_UNSUPPORTED);
         put(map, Family.RESOURCE_SIDE, Code.RESOURCE_PACK_FORMAT_INCOMPATIBLE);
         put(map, Family.SELECTOR_ARBITRATION, Code.INJECT_PLAN_UNRESOLVED_AT_ARBITRATION);

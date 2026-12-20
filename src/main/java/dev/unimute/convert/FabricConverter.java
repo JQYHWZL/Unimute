@@ -79,6 +79,22 @@ public final class FabricConverter {
     /** Mixin 类清单键：三者都是“包内类简单名”的数组，差别只在单侧可见性，后者落到 {@link UmIr.MixinClass#side()}。 */
     private static final List<String> MIXIN_CLASS_LISTS = List.of("mixins", "client", "server");
 
+    /**
+     * 这份 mixin 配置有没有声明任何一份 mixin 列表（{@code mixins} / {@code client} / {@code server}）。
+     *
+     * <p>只在这一个用途上判：{@code package} 的唯一消费者是把列表里的相对类名解析成 FQN，
+     * 所以「没有列表」时它缺失/留空不构成缺陷（plugin-only 配置就是这种形态）。
+     */
+    private static boolean declaresMixinLists(com.fasterxml.jackson.databind.JsonNode config) {
+        for (String listKey : MIXIN_CLASS_LISTS) {
+            com.fasterxml.jackson.databind.JsonNode node = config.get(listKey);
+            if (node != null && node.isArray() && !node.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** {@code fabric.mod.json#/mixins} 对象形式（Fabric Loader 0.15+）允许的键。 */
     private static final Set<String> MIXIN_ENTRY_KEYS = Set.of("config", "environment");
 
@@ -262,6 +278,16 @@ public final class FabricConverter {
         private final List<UmIr.UnmappedDeclaration> unmapped = new ArrayList<>();
 
         /**
+         * 没有混入任何 mixin 类、只声明了 plugin 的配置条数（{@code "package": ""} 的 plugin-only 形态）。
+         *
+         * <p>为什么要单独数：它们不产出 {@link UmIr.MixinConfig}（IR 的 {@code packageName} 不许为空，
+         * 而这份配置没有包名可用），于是「原件里的配置条数」与「承载条数」之间必须有一个成对的缺口数，
+         * 否则 {@code GapLedger#reconcile} 会判声明面不平。这个数是**精确的**：它只数真正跳过的那几份，
+         * 不从缺口列表反推（反推会把「配置里的其它未承载键」算进这一栏）。
+         */
+        private int packageOnlyMixinConfigs;
+
+        /**
          * 我们没映射的<b>元数据键</b>的声明名。键不是「未映射声明」：制品照常跑，只是少一个字段，
          * 它进能力缺口台账（我方债），不进 CLS-006 的硬拒通道。身份由产出点在此点名——
          * 从声明名的长相去猜，猜不全的那一类会把正常制品判死（`mixinConfig.parent` 就这样判死过 20 个模块）。
@@ -361,7 +387,7 @@ public final class FabricConverter {
                     Map.of(
                             GapLedger.Segment.ENTRYPOINTS, entrypointGaps,
                             GapLedger.Segment.DEPENDENCIES, dependencyGaps,
-                            GapLedger.Segment.MIXIN_CONFIGS, 0),
+                            GapLedger.Segment.MIXIN_CONFIGS, packageOnlyMixinConfigs),
                     Map.of(),
                     Map.of());
             return new Outcome.Converted(assemble(List.of()), split.gaps(), split.notes(), "FRESH", surface);
@@ -986,9 +1012,31 @@ public final class FabricConverter {
             readMixinVersionGates(config, configEntry);
 
             com.fasterxml.jackson.databind.JsonNode packageNode = config.get("package");
-            if (packageNode == null || !packageNode.isTextual() || packageNode.asText().isBlank()) {
+            boolean packagePresent = packageNode != null && packageNode.isTextual() && !packageNode.asText().isBlank();
+            if (!packagePresent) {
+                if (declaresMixinLists(config)) {
+                    refuseModDefect(
+                            "Mixin 配置 " + configEntry + " 缺少必填字段 package，但它声明了 mixin 列表："
+                                    + "列表里的相对类名没有包名可解析",
+                            List.of(configEntry + "#/package"),
+                            Refusals.MIXIN_CONFIG_MISSING_FIELD);
+                    return;
+                }
+                // **plugin-only 配置**：包名留空、没有任何 mixin 列表，只有 plugin。
+                // 这是上游的合法形态（MixinExtras 每一份发行件都带一份 {@code mixinextras.init.mixins.json}，
+                // 里写 {@code "package": ""}），package 在这里唯一的用途——把列表里的相对类名解析成 FQN——
+                // 根本没有消费者。按「缺必填字段」拒掉，等于把最常见的注入库判死：
+                // create-fabric-6.0.8.1 一件里就有 6 个内嵌层因此被整层放弃。
+                // 这份配置能承载的只有 plugin，而插件我们不执行：缺口行已由 {@link #readMixinVersionGates}
+                // 记在 {@code mixinConfig.plugin}（{@code MIXIN_PLUGIN_UNSUPPORTED}），所以这里不产出 IR 条目，
+                // 只把「这一份配置没承载」计进对账的分母（{@link #packageOnlyMixinConfigs}）。
+                if (config.path("plugin").isTextual()) {
+                    packageOnlyMixinConfigs++;
+                    return;
+                }
                 refuseModDefect(
-                        "Mixin 配置 " + configEntry + " 缺少必填字段 package",
+                        "Mixin 配置 " + configEntry + " 缺少必填字段 package，且既没有 mixin 列表也没有 plugin："
+                                + "这份配置不承载任何东西，形态无法判定",
                         List.of(configEntry + "#/package"),
                         Refusals.MIXIN_CONFIG_MISSING_FIELD);
                 return;
