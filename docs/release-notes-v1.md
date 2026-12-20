@@ -15,15 +15,15 @@
 
 **本版不含安装程序**（安装器尚在验收，beta2 提供）。随包只有 `unimute-loader.jar` 与 `unimute-libs-…jar`，**没有可执行安装器**。
 
-**手动安装路径尚未在真实启动器上验证**——依据：`docs/installer-codes.md` 的「未验证」一节写着「安装程序未在真实启动器（官方启动器 / PCL2 / HMCL）上做过端到端验证」，`docs/launcher-pcl2.md` 写着「这台机器上没有装 PCL2，所以本文没有『在 PCL2 里点启动成功』的实测」。**因此本说明不提供手装步骤**；急用可参考 `handoffs/install-manual-unverified.md`（每步都标了证据状态），失败请把 `UNIMUTE_VERSION` 相关行与启动日志一并反馈。
+**手动安装路径尚未在真实启动器上验证**——依据：`docs/installer-codes.md` 的「未验证」一节写着「安装程序未在真实启动器（官方启动器 / PCL2 / HMCL）上做过端到端验证」，`docs/launcher-pcl2.md` 写着「这台机器上没有装 PCL2，所以本文没有『在 PCL2 里点启动成功』的实测」。**因此本说明不提供手装步骤**；急用可参考存档里的 `install-manual-unverified.md`（每步都标了证据状态），失败请把 `UNIMUTE_VERSION` 相关行与启动日志一并反馈。
 
 ## 2. 装载阶段读数（真实模组文件；只判不装载、不启动游戏）
 
-证据前缀 **E1**：run `49551657526` / head `e4fe5c493c68a8413a63b65ea0730cbdf8768991` / artifact `load-side-acceptance-e4fe5c49…` / `load-side/summary-load.tsv` 输入指纹（前 8 位）`ece0efc4`（**非发布件，仅指认输入**；完整 sha256 见 `handoffs/two-face-reading-e4fe5c49.md` 的「同源凭据」节，不属于 `SHA256SUMS`）（出处：`handoffs/two-face-reading-e4fe5c49.md` 的「同源凭据」节）。
+证据前缀 **E1**：run `49551657526` / head `e4fe5c493c68a8413a63b65ea0730cbdf8768991` / artifact `load-side-acceptance-e4fe5c49…` / `load-side/summary-load.tsv` 输入指纹（前 8 位）`ece0efc4`（**非发布件，仅指认输入**；完整 sha256 见那一发 artifact 的同源凭据（本机存档 `two-face-reading-e4fe5c49.md` 的「同源凭据」节），不属于 `SHA256SUMS`）（出处：本机存档 `two-face-reading-e4fe5c49.md` 的「同源凭据」节）。
 
-1. 本批真实模组文件的装载阶段读数：**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|1 件}}全生效**（`PASS(load)`）、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|28 件}}进入了运行期但仍有未生效明细**（`PARTIAL_LOAD`）、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|16 件}}在装配阶段被拒绝**（`REFUSED`）；分母固定为 **{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|45 件}}**。以上四个数同 `run 49551657526` / head `e4fe5c49…`（来源：`handoffs/two-face-reading-e4fe5c49.md` 表 A）。
+1. 本批真实模组文件的装载阶段读数：**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|1 件}}全生效**（`PASS(load)`）、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|28 件}}进入了运行期但仍有未生效明细**（`PARTIAL_LOAD`）、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|16 件}}在装配阶段被拒绝**（`REFUSED`）；分母固定为 **{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|45 件}}**。以上四个数同 `run 49551657526` / head `e4fe5c49…`（来源：那一发 artifact 的表 A，本机存档 `two-face-reading-e4fe5c49.md`）。
 2. 进入运行期的那批里，**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|23 件}}的未生效明细出现在 GAP 明细中**（`gap-lines>0`），**另有 {{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|5 件}}的未实现项不在 GAP 明细里**（`gap-lines=0` 而 `not-effective-lines>0`，只能从 `LoadReport` 的其它明细看到）。两数同发同引用。
-3. 被拒绝的那 **{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|16 件}}**在装载阶段无缺口读数——表 A 里它们的 `partial-report-artifacts` / `gap-detail-lines` 记 `-`（不是 0）。`NOT_MEASURED` 与本表自洽校验见 `handoffs/two-face-reading-e4fe5c49.md`：`gap-lines=1098 == kind=GAP 行数=1098`。
+3. 被拒绝的那 **{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|16 件}}**在装载阶段无缺口读数——表 A 里它们的 `partial-report-artifacts` / `gap-detail-lines` 记 `-`（不是 0）。`NOT_MEASURED` 与本表自洽校验见存档 `two-face-reading-e4fe5c49.md`：`gap-lines=1098 == kind=GAP 行数=1098`。
 4. 本组读数的前提是测试模组集合里放了 `fabric-api`：表 A 内有 `fabric-api-0.92.12+1.20.1.jar` 一件。**`fabric-api-staged` 栏本表未给，记「未取到」**——按四态口径，只有 `no` 或 `UNKNOWN` 会让该组读数不进发布数字，所以这一栏缺了就要在下一次读数里补。
 5. 上列数字的口径是**装载阶段**（`HostLauncher.assemble` 真装配、不启动游戏）。它与**计划阶段**（转换 + 预检，不装载）**两栏并列**给出，**不合并成一个通过率**；同一批的计划阶段读数另见「计划阶段」一栏。
 
@@ -55,7 +55,7 @@
 
 同发（`run 49551657526` / head `e4fe5c49…`）的计划阶段：**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|4 件}}`PLAN_OK`**、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|25 件}}`PLAN_PARTIAL`**、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|1 件}}`REFUSED_OURS`**、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|7 件}}`REFUSED_MOD_DEFECT`**、**{{run:49551657526|e4fe5c493c68a8413a63b65ea0730cbdf8768991|8 件}}`REFUSED_MOD_DEPENDENCY`**（合计 45）。
 
-**计划阶段与装载阶段两栏并列，不合并成一个通过率**：同一件在两种判定的判决可以不同（例：`Patchouli-1.20.1-85-FORGE.jar` 计划阶段 `PLAN_OK`、装载阶段 `PARTIAL_LOAD`），逐件对照见 `handoffs/two-face-reading-e4fe5c49.md` 表 A。
+**计划阶段与装载阶段两栏并列，不合并成一个通过率**：同一件在两种判定的判决可以不同（例：`Patchouli-1.20.1-85-FORGE.jar` 计划阶段 `PLAN_OK`、装载阶段 `PARTIAL_LOAD`），逐件对照见存档 `two-face-reading-e4fe5c49.md` 表 A。
 
 ## 5. 不覆盖什么
 
@@ -69,7 +69,7 @@
 
 ### 6.1 逐件表实际给了哪些列（先对照，再抄）
 
-来源：`handoffs/two-face-reading-e4fe5c49-per-artifact.tsv`（45 数据行，文件头注明 `run=49551657526` / `head=e4fe5c49…`，全表同一发）。
+来源：存档 `two-face-reading-e4fe5c49-per-artifact.tsv`（45 数据行，文件头注明 `run=49551657526` / `head=e4fe5c49…`，全表同一发）。
 
 | 我们要的列 | 本表是否有 | 说明 |
 | --- | --- | --- |

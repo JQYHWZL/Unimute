@@ -10,7 +10,7 @@ import org.apache.logging.log4j.Level;
  *
  * <p>上游本类的继承面是 {@code spi.AbstractLogger}——一个上百条方法的抽象类，把 {@code info/debug/error}
  * 的全部重载都放在那里。语料里对本类的引用是**类型引用**（描述符/字段），没有任何成员调用
- * （{@code handoffs/UNIM-279/gap-ledger.tsv} 的 log4j 段可以复核）。
+ * （那一轮的逐条扫描记录不入仓）。
  *
  * <p>所以这里**不造**那层壳：只声明 {@code getContext}/{@code getName}/{@code setLevel} 三条，
  * 并把「继承面未实现」写在明处。模组拿到本类实例的路径只有 {@code LoggerContext#getLogger}，

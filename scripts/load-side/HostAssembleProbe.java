@@ -163,7 +163,7 @@ public final class HostAssembleProbe {
             // 全部码一起给出去：滚轮要按「环境/结构性行」分节，只看首条码会把环境行当成制品缺口。
             String gapCodeList = gapCodes.isEmpty() ? "-" : String.join(",", gapCodes);
             System.out.println("LOAD artifact=" + name
-                    // **改名过渡**（handoffs/load-side-column-rename.md）：新名是权威列名，旧名保留为**同值的过渡别名**，
+                    // **改名过渡**（旧名 → 新名见 docs/acceptance-runbook.md §4.8）：新名是权威列名，旧名保留为**同值的过渡别名**，
                     // 让读侧先接受两套。删别名的条件写在那份交接里（159 把四个读侧都改成「两套都认」之后）。
                     + " partial-report-artifacts=" + summary.gaps()
                     + " gap-detail-lines=" + gapLines

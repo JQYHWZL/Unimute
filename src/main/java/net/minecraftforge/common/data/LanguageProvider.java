@@ -43,7 +43,7 @@ import net.minecraft.class_7784;
  *       那份 `class_7784` 副本里没有嵌套类型 {@code class_7784$class_7490}，于是 CI 报
  *       {@code cannot find symbol: class class_7784$class_7490}——**不是 jar 里没有这个类**
  *       （{@code libs/} 那份里 `class_7784$class_7490.class` 是在的），是编译器看不到落到的那一份。
- *       加宽视图丢成员/丢嵌套类是独立缺陷，已登记在 `handoffs/patch-view-blockers.md` 第六节。</li>
+ *       加宽视图丢成员/丢嵌套类是独立缺陷（`atViewJarFile` 与索引 jar 必须先对齐到同一份）。</li>
  * </ul>
  *
  * <p><b>未实现</b>：无。上游该类的 6 个 {@code add(Supplier, String)} 便捷重载、6 个 {@code add(实体, String)}

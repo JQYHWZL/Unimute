@@ -163,11 +163,11 @@ README 开头「两种读数」表第二行取自这里：
 | 原样行（只抄数字） | `total=45 \| LOAD_OK=0 PARTIAL_LOAD=30 REFUSED=15 DID_NOT_RUN=0 NOT_MEASURED=0 other=0；partial-report-artifacts=30 件，gap-detail-lines=1931 行，not-effective-lines=2746(15 件未测到)` |
 | 读数 | 全生效 **0** 件；进入运行期但带未生效明细 **30** 件；装配阶段被拒 **15** 件；合计 45 |
 | 同源凭据（作业日志原文） | `COMPARABILITY corpus=45 manifest_sha256=65a19912a94d58bd17b089c64de73798020649dcd5eacdf153c6f26ae0244009 dist=build/loader-dist/unimute-loader.jar …` / `dist=unimute-loader.jar sha256=f965f885affc847b7a7282b7e3bc99098080a69c76a1b9eb31931c3764f1bfd7` / `LOAD_SIDE_FABRIC_API needed=yes present=yes corpus-has-jar=yes` |
-| 逐件明细 | 同一发 artifact 里的 `load-side/logs/*.detail.txt` 与 `load-side/summary-load.tsv`；按码口径与复算步骤见 `handoffs/load-face-distribution.md` §4（该文的数字是 2026-12-13 那一版 `1 / 28 / 16`，只作形态对照） |
+| 逐件明细 | 同一发 artifact 里的 `load-side/logs/*.detail.txt` 与 `load-side/summary-load.tsv`；按码口径与复算步骤见存档里的 `load-face-distribution.md` §4（该文的数字是 2026-12-13 那一版 `1 / 28 / 16`，只作形态对照） |
 | 上一次读数（不许相减） | `1 / 28 / 16`：run `49551657526` / head `e4fe5c49`（2026-12-15，测试模组清单 `67d2c544…`、`dist=a8b091…`） |
-| 复算命令 | `bash scripts/load-side-acceptance.sh --corpus … --dist build/loader-dist --host … --mappings … --libraries … --out <目录>`，再按 `handoffs/load-face-distribution.md` §4 的 `awk` 分类 |
+| 复算命令 | `bash scripts/load-side-acceptance.sh --corpus … --dist build/loader-dist --host … --mappings … --libraries … --out <目录>`，再按存档里的 `load-face-distribution.md` §4 的 `awk` 分类 |
 
-装载阶段「进入运行期但带未生效明细」里还要分两档（`handoffs/load-face-distribution.md` §2）：未实现项在 `Kind.GAP` 明细里的（`gap-detail-lines>0`）与未实现项不在明细里的（`gap-detail-lines=0` 而 `not-effective-lines>0`）。两档都是还没实现的部分，不许合并成「部分可用」。本发 `partial-report-artifacts=30`、`gap-detail-lines=1931`，逐件分档要从 artifact 的 `summary-load.tsv` 逐行数，不在本机重算。
+装载阶段「进入运行期但带未生效明细」里还要分两档（存档里的 `load-face-distribution.md` §2）：未实现项在 `Kind.GAP` 明细里的（`gap-detail-lines>0`）与未实现项不在明细里的（`gap-detail-lines=0` 而 `not-effective-lines>0`）。两档都是还没实现的部分，不许合并成「部分可用」。本发 `partial-report-artifacts=30`、`gap-detail-lines=1931`，逐件分档要从 artifact 的 `summary-load.tsv` 逐行数，不在本机重算。
 
 ### 三之三、沙箱启动那一发是 `mods=none`（不装任何模组）
 
@@ -180,7 +180,7 @@ README 里凡是提到「沙箱启动」的地方，指的只有这一发，它*
 | 日志证据 | `SANDBOX_VERDICT verdict=RAN_HANDOVER judgement=goal … main_exceptions=0 atlas=12 spawn=35 brand_leaks=0` |
 | 它能证明什么 | 1.20.1 在隔离目录里起得来、走到主循环（`verdict=RAN_HANDOVER`、`main_exceptions=0`、`atlas=12`、`spawn=35`）、没有模组时品牌不泄漏。**「谁拉起来的」写在这里**：该次作业用 `scripts/entry-jar.sh` 打出入口 jar，并以 `--entry-jar dist-entry.jar` 启动（作业日志 `UNIMUTE_BUILD … source=entry-jar id=1c7055ec69a3`）；它不证明模组入口点被执行 |
 | 它不能证明什么 | **任何「模组能跑」的判断**；也不能替代上面 45 件的装载阶段读数——那一发一个模组都没装 |
-| 原始读数 | `handoffs/two-face-reading-e4fe5c49.md` 里 `mods=none` 的那一节 |
+| 原始读数 | 那一发 artifact 的 `mods=none` 读数；本机存档见 `two-face-reading-e4fe5c49.md` 的同一节 |
 
 ## 四、45 个玩家意外场景
 
