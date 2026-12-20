@@ -1,6 +1,7 @@
 package dev.unimute.host;
 
 import dev.unimute.failure.LedgerCodes;
+import dev.unimute.inject.CrossModPatch;
 import dev.unimute.inject.InjectionEngine;
 import dev.unimute.inject.TypeAssignability;
 import dev.unimute.ir.UmIr;
@@ -104,6 +105,7 @@ public final class InjectionWiring {
             List<HostRunner.Gap> gaps,
             HookStatus bootstrapHook,
             dev.unimute.inject.LandingArbitration.Analysis landing,
+            List<String> crossModLines,
             java.util.Optional<Refusal> refusal) {
 
         public Applied {
@@ -115,6 +117,7 @@ public final class InjectionWiring {
             ledgerLines = List.copyOf(ledgerLines);
             absentLines = List.copyOf(absentLines);
             builtinSites = List.copyOf(builtinSites);
+            crossModLines = List.copyOf(crossModLines);
             ledger = List.copyOf(ledger);
             gaps = List.copyOf(gaps);
             if (bootstrapHook == null) {
@@ -155,7 +158,8 @@ public final class InjectionWiring {
         /** 带上一条拒绝事实（装配层不再自己打判决行、也不再自造退出码）。 */
         public Applied withRefusal(String code, String why) {
             return new Applied(transformedClasses, ledgerLines, absentLines, builtinSites, ledger, applied, located,
-                    refused, absent, gaps, bootstrapHook, landing, java.util.Optional.of(new Refusal(code, why)));
+                    refused, absent, gaps, bootstrapHook, landing, crossModLines,
+                    java.util.Optional.of(new Refusal(code, why)));
         }
 
         /**
@@ -171,7 +175,7 @@ public final class InjectionWiring {
             List<String> merged = new ArrayList<>(leading);
             merged.addAll(ledgerLines);
             return new Applied(transformedClasses, merged, absentLines, builtinSites, ledger, applied, located,
-                    refused, absent, gaps, bootstrapHook, landing, refusal);
+                    refused, absent, gaps, bootstrapHook, landing, crossModLines, refusal);
         }
 
         /**
@@ -471,6 +475,11 @@ public final class InjectionWiring {
         // mixin 类 → 模组 id：台账只说「哪条声明落在哪个类上」，模组身份只有这一层知道。
         // 缺口要归到具体模组就得在这里建一次对照——注入引擎不认识制品，回溯归属只能靠这张表。
         Map<String, String> modByMixin = new LinkedHashMap<>();
+        // 跨模组改写判据要的三张表：落点宿主属于哪个模组、哪个 mixin 属于哪个模组、模组 id 的可读名。
+        // 三张都必须在这里一次建齐——「这个类归谁」只有装配层知道（它手里有每件制品的类集合），
+        // 引擎拿不到，让它去猜就是把归属判成谜。
+        Map<String, String> ownerByClass = new LinkedHashMap<>();
+        Map<String, String> modName = new LinkedHashMap<>();
         for (UmIr.Mod mod : mods) {
             java.util.Optional<ArtifactSources.Source> artifact =
                     ArtifactSources.resolve(jarsByFileName, mod.artifact().fileName());
@@ -487,6 +496,11 @@ public final class InjectionWiring {
             if (artifacts.stream().noneMatch(known -> known.name().equals(own.name()))) {
                 artifacts.add(own);
             }
+            modName.putIfAbsent(mod.mod().id(),
+                    mod.mod().name() == null || mod.mod().name().isBlank() ? mod.mod().id() : mod.mod().name());
+            // 先到先得：同名类出现在两件制品里时，类归属的裁决在装载那一步（与 `applyForBatch` 的并表口径一致），
+            // 这里不另立一套「谁赢」的规矩，只如实记下第一件声明它的制品。
+            artifact.get().classes().keySet().forEach(className -> ownerByClass.putIfAbsent(className, mod.mod().id()));
             for (UmIr.MixinConfig config : mod.mixins()) {
                 readRefMap(artifact.get(), config).ifPresent(refMap -> {
                     for (UmIr.MixinClass mixin : config.mixins()) {
@@ -533,8 +547,9 @@ public final class InjectionWiring {
         // 第一趟的记账必须能回滚：这些 counter 是 static，而第一趟的字节与台账整体丢弃——
         // 不回滚的话，启动摘要那几行自证会把同一批选择器算两遍（C4：两阶段重跑让 static 计数算两次）。
         HostNamespaceTranslation.Counters beforeExploration = HostNamespaceTranslation.counters();
+        CrossModPatch.Facts facts = new CrossModPatch.Facts(ownerByClass, modByMixin, modName);
         Applied first = applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
-                LandingChoiceGate.remembered(choicesFile));
+                LandingChoiceGate.remembered(choicesFile), facts);
         if (!first.landing().clean()) {
             HostNamespaceTranslation.restore(beforeExploration);
             // 两阶段：第一趟只拿去问玩家（字节与台账整体丢弃），问完用存活集合重解析一遍。
@@ -546,14 +561,14 @@ public final class InjectionWiring {
                         .withLeadingLines(resolved.lines());
             }
             first = applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
-                    resolved.choices()).withLeadingLines(resolved.lines());
+                    resolved.choices(), facts).withLeadingLines(resolved.lines());
         }
         Applied batch = first;
         List<HostRunner.Gap> allGaps = new ArrayList<>(batch.gaps());
         allGaps.addAll(gaps);
         return new Applied(batch.transformedClasses(), batch.ledgerLines(), batch.absentLines(), batch.builtinSites(),
                 batch.ledger(), batch.applied(), batch.located(), batch.refused(), batch.absent(), allGaps,
-                batch.bootstrapHook(), batch.landing(), batch.refusal());
+                batch.bootstrapHook(), batch.landing(), batch.crossModLines(), batch.refusal());
     }
 
     /**
@@ -770,6 +785,21 @@ public final class InjectionWiring {
             List<ArtifactClasses> artifacts, Map<String, dev.unimute.convert.RefMap> refMaps,
             Map<String, String> modByMixin, TypeAssignability types, boolean strict,
             Map<String, String> landingChoices) throws IOException {
+        return applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict, landingChoices,
+                dev.unimute.inject.CrossModPatch.Facts.absent("batch-caller-supplied-no-ownership-facts"));
+    }
+
+    /**
+     * 同上一版，另带跨模组改写的归属事实（R1–R5 判据的输入）。
+     *
+     * <p>缺席不是空表：{@code Facts.absent(reason)} 会让自证行印出 {@code facts=absent reason=…}。
+     * 「装配层没接线」与「接线了、一件都没跨模组改」在日志里必须分得开——这两种处境要做的事完全不同。
+     */
+    public static Applied applyForBatch(List<InjectionEngine.MixinSource> mixins, Map<String, byte[]> hostClasses,
+            List<ArtifactClasses> artifacts, Map<String, dev.unimute.convert.RefMap> refMaps,
+            Map<String, String> modByMixin, TypeAssignability types, boolean strict,
+            Map<String, String> landingChoices, dev.unimute.inject.CrossModPatch.Facts crossModFacts)
+            throws IOException {
         Objects.requireNonNull(mixins, "mixins");
         Objects.requireNonNull(hostClasses, "hostClasses");
         Objects.requireNonNull(artifacts, "artifacts");
@@ -795,7 +825,7 @@ public final class InjectionWiring {
         }
         all.addAll(mixins);
         return run(all, hostClasses, modClasses, classTableNotes, artifacts.size(), new ArrayList<>(), refMaps,
-                modByMixin, types, strict, landingChoices);
+                modByMixin, types, strict, landingChoices, crossModFacts);
     }
 
     /**
@@ -806,7 +836,7 @@ public final class InjectionWiring {
             Map<String, byte[]> modClasses, List<String> classTableNotes, int artifactsRead,
             List<HostRunner.Gap> gaps, Map<String, dev.unimute.convert.RefMap> refMaps,
             Map<String, String> modByMixin, TypeAssignability types, boolean strict,
-            Map<String, String> landingChoices) {
+            Map<String, String> landingChoices, dev.unimute.inject.CrossModPatch.Facts crossModFacts) {
         // 注入目标名一律过同一套翻译：我们自己的内置钩子写的是 intermediary 名，而 Forge 族的宿主索引是
         // mojmap 名（UNIM-70：5 个钩子在 mojmap 路径上 TARGET_CLASS_ABSENT 25 条）。翻译只在「宿主类表里
         // 有没有这个名字」上判，不改变任何包对模组的可见性。
@@ -826,7 +856,8 @@ public final class InjectionWiring {
                         // （`ModClassLoader.findClass` 先查产物表再读 jar 原字节）。不声明它，引擎会把这类
                         // 落点逐条带码拒绝（`MIXIN_TARGET_MOD_CLASS_UNSINKED`）——两条路的判据只有一处，
                         // 不许「引擎说能装、加载器其实不查表」这种各说一套。
-                        .withModClassSink(true),
+                        .withModClassSink(true)
+                        .withCrossModFacts(crossModFacts),
                 strict, landingChoices);
         List<String> lines = new ArrayList<>();
         // 自证行：两张表各多少类、读了几件制品。0 也照打——「表没装配上」与「装配了但没类」必须区分得开。
@@ -889,6 +920,9 @@ public final class InjectionWiring {
             declared.put(each.getKey(), MemberNamespace.rewrite(binaryName, each.getValue(),
                     line -> lines.add("member-namespace " + line + " class=" + each.getKey())));
         }
+        // 跨模组改写的自证行与 R4 告知行**不进** `ledgerLines`：那一路的行形被冻结用例钉着
+        // （每行以 `injection ` 开头、含 REFUSED 的行数 == refused()），混进去两条都当场破。
+        // 它们自成一栏，由 LoaderMain 单列一节印出来。
         InjectionEngine.Outcome modOutcome = new InjectionEngine.Outcome(declared, modLedger);
         return new Applied(
                 new TreeMap<>(declared),
@@ -905,7 +939,11 @@ public final class InjectionWiring {
                 // `builtinSources` 那一半里——拿 `modLedger` 去问会永远回 NOT_LEDGERED，把「装上了」判成「没进管线」。
                 hookStatusOf(outcome.ledger()),
                 outcome.landing(),
-                java.util.Optional.empty());
+                outcome.crossModLines(),
+                // R3 的拒绝事实由引擎交出（码 + 人话 + 见证），这里只换一层形状：
+                // 判决行与退出码仍然只在 LoaderMain 一处产出。
+                outcome.crossModRefusal().map(
+                        refused -> new Applied.Refusal(refused.code(), refused.why())));
     }
 
     /** {@code describe()} 开头那个状态词：缺席行要把它摘掉，前缀已经是「缺席」。 */
