@@ -5,8 +5,10 @@ import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.failure.FailureClassifier;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.Refusals;
+import dev.unimute.inject.PluginMixinGate;
 import dev.unimute.inject.TargetNameTranslation;
 import dev.unimute.ir.UmIr;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -61,13 +63,37 @@ public final class MixinPreflight {
      */
     private final TargetNameTranslation translation;
 
-    /** 不接翻译：成员名按字面量核对。 */
+    /**
+     * 插件对每条 mixin 的答案（放行／否决／判不了），由 {@link PluginMixinGate} 在<b>字节被改写之前</b>问出来。
+     *
+     * <p><b>为什么判据的入口在这里</b>：插件闸门此前判的是「配置里写没写 {@code plugin}」——那是对
+     * {@code shouldApplyMixin} 答案的猜测。同一份配置在装配期其实已经被问过了，两处判据一个猜、一个问，
+     * 于是「插件放行」的那些 mixin 进了注入却不进静态计划，trace 与注册表比实际注入少几条，
+     * 而摘要里那条「按条件适用跳过」又与它对不上。
+     *
+     * <p>默认 {@link PluginMixinGate.Verdicts#none()}：这条路上拿不到制品路径时，我们不猜——
+     * 那些 mixin 照旧记成 {@code UNKNOWN reason=plugin-gated}（视野债），行为与引入这一维之前逐字相同。
+     */
+    private final PluginMixinGate.Verdicts pluginVerdicts;
+
+    /** 不接翻译、也没有插件答案：成员名按字面量核对，插件配置记 UNKNOWN。 */
     public MixinPreflight() {
-        this(TargetNameTranslation.IDENTITY);
+        this(TargetNameTranslation.IDENTITY, PluginMixinGate.Verdicts.none());
     }
 
     public MixinPreflight(TargetNameTranslation translation) {
+        this(translation, PluginMixinGate.Verdicts.none());
+    }
+
+    /**
+     * 带上插件的答案。
+     *
+     * @param translation   目标名翻译
+     * @param pluginVerdicts 插件对每条 mixin 的答案（见 {@link PluginMixinGate#evaluate}）
+     */
+    public MixinPreflight(TargetNameTranslation translation, PluginMixinGate.Verdicts pluginVerdicts) {
         this.translation = java.util.Objects.requireNonNull(translation, "mixinPreflight.translation");
+        this.pluginVerdicts = java.util.Objects.requireNonNull(pluginVerdicts, "mixinPreflight.pluginVerdicts");
     }
 
     /**
@@ -247,11 +273,22 @@ public final class MixinPreflight {
             String modId, String target, UmIr.Side modSide, UmIr.Side hostSide, UmIr.Origin origin) {}
 
     /**
-     * 带 {@code MixinConfigPlugin} 的 mixin 配置：里面的 mixin 是否应用由插件在 {@code onLoad} 里决定，
-     * **静态判不了**。所以它们的注入计划记 {@code UNKNOWN}（{@code reason=plugin-gated}）：
-     * 记 {@code APPLIED} 是「判不了当成做了」，记 {@code GAP} 是「判不了当成没做」，两种都是编造。
+     * 带 {@code MixinConfigPlugin} 的配置里，**我们没能拿到插件答案**的那些 mixin：它们的注入计划记
+     * {@code UNKNOWN}（{@code reason=plugin-gated}）。记 {@code APPLIED} 是「判不了当成做了」，
+     * 记 {@code GAP} 是「判不了当成没做」，两种都是编造。
+     *
+     * <h2>它现在只装「判不了」，不装「配置里有 plugin」</h2>
+     *
+     * <p>此前这一档的判据是「配置里写了 {@code plugin}」——那是猜测，而且猜错的方向很贵：插件说放行的
+     * mixin 进了注入却不进静态计划。现在这条记录只在**真的判不了**时出现：插件类取不到／建不起来／
+     * {@code onLoad} 或 {@code shouldApplyMixin} 抛出（{@code detail} 带插件宿主给出的码与证据），
+     * 或者这条路上根本拿不到制品路径（{@code detail} 写「未求值」）。插件给出了答案的那些 mixin
+     * 由 {@link Plan#pluginDecisions()} 逐条承载。
+     *
+     * @param mixins 这份配置里判不了的 mixin 条数
+     * @param detail 为什么判不了：插件宿主给的码与首句证据；没有时写「未求值」的理由
      */
-    public record PluginGatedMixin(String modId, String configId, String pluginClass, int mixins) {
+    public record PluginGatedMixin(String modId, String configId, String pluginClass, int mixins, String detail) {
         public PluginGatedMixin {
             if (modId == null || modId.isBlank()) {
                 throw new IllegalArgumentException("pluginGated.modId 不得为空：摘要要能点名是哪个模组");
@@ -261,36 +298,129 @@ public final class MixinPreflight {
             }
         }
 
+        /** 没有更具体证据时的那一档（这条路上没求值）。 */
+        public PluginGatedMixin(String modId, String configId, String pluginClass, int mixins) {
+            this(modId, configId, pluginClass, mixins, UNEVALUATED);
+        }
+
         /** 这一档唯一的理由名，写在台账行与摘要行里。 */
         public static final String REASON = "plugin-gated";
+
+        /**
+         * 这条路上没有制品路径，插件根本没被问过。
+         *
+         * <p>与「问了、但插件抛出」分开写：前者是我们没问，后者是问了没答上来。合成一句，报表上就分不出
+         * 「判据没接上」与「模组的插件坏了」。
+         */
+        public static final String UNEVALUATED = "未求值：这条路上拿不到制品路径，插件没被问过";
     }
 
-    /** 确定性静态计划：插槽键 → 按 modId 排序的占用声明，外加按声明跳过与因侧别不生效的两类可选项。 */
+    /**
+     * 确定性静态计划：插槽键 → 按 modId 排序的占用声明，外加三类「不进计划」的留痕。
+     *
+     * <p>不变式（用例 {@code PluginGateAlignmentTest} 逐条比集合，不靠文档保证）：
+     * <b>{@link #bySlot()} 里出现的 mixin，与装配期真的交给注入的 mixin 是同一批</b>。插件说否决的
+     * mixin 两边都不出现，插件说放行的两边都出现，判不了的按 {@code --strict} 两边同时进或同时不进。
+     *
+     * @param pluginGated     插件答案拿不到、因而判不了的配置（视野债，带码）
+     * @param pluginDecisions 插件给出的逐条答案（放行／否决／判不了），是上面那条不变式的依据
+     */
     public record Plan(
             Map<String, List<SlotClaim>> bySlot,
             List<OptionalMixinInapplicable> optionalInapplicable,
             List<SideInapplicable> sideInapplicable,
-            List<PluginGatedMixin> pluginGated) {
+            List<PluginGatedMixin> pluginGated,
+            List<PluginMixinGate.Decision> pluginDecisions) {
         public Plan {
             bySlot = Map.copyOf(bySlot);
             optionalInapplicable = List.copyOf(optionalInapplicable);
             sideInapplicable = List.copyOf(sideInapplicable);
             pluginGated = List.copyOf(pluginGated);
+            pluginDecisions = List.copyOf(pluginDecisions);
         }
 
         public Plan(Map<String, List<SlotClaim>> bySlot) {
-            this(bySlot, List.of(), List.of(), List.of());
+            this(bySlot, List.of(), List.of(), List.of(), List.of());
         }
 
         public Plan(Map<String, List<SlotClaim>> bySlot, List<OptionalMixinInapplicable> optionalInapplicable) {
-            this(bySlot, optionalInapplicable, List.of(), List.of());
+            this(bySlot, optionalInapplicable, List.of(), List.of(), List.of());
         }
 
         public Plan(
                 Map<String, List<SlotClaim>> bySlot,
                 List<OptionalMixinInapplicable> optionalInapplicable,
                 List<SideInapplicable> sideInapplicable) {
-            this(bySlot, optionalInapplicable, sideInapplicable, List.of());
+            this(bySlot, optionalInapplicable, sideInapplicable, List.of(), List.of());
+        }
+
+        public Plan(
+                Map<String, List<SlotClaim>> bySlot,
+                List<OptionalMixinInapplicable> optionalInapplicable,
+                List<SideInapplicable> sideInapplicable,
+                List<PluginGatedMixin> pluginGated) {
+            this(bySlot, optionalInapplicable, sideInapplicable, pluginGated, List.of());
+        }
+
+        /** 插件说「可以」的 mixin 条数：它们的注入既在计划里、也在注入里。 */
+        public int pluginAllowed() {
+            return countPlugin(PluginMixinGate.State.ALLOWED);
+        }
+
+        /** 插件说「不要」的 mixin 条数：它们两边都不出现（含「只否决了部分目标」那一档）。 */
+        public int pluginVetoed() {
+            return countPlugin(PluginMixinGate.State.VETOED);
+        }
+
+        /** 判不了的 mixin 条数：默认宽容进计划并留码，{@code --strict} 下不进。 */
+        public int pluginUndecidable() {
+            return countPlugin(PluginMixinGate.State.UNDECIDABLE);
+        }
+
+        private int countPlugin(PluginMixinGate.State state) {
+            int count = 0;
+            for (PluginMixinGate.Decision decision : pluginDecisions) {
+                if (decision.state() == state) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        /** 被插件否决的那些 mixin（{@code mixin 全限定名#配置}），按字典序：摘要里要点得出是谁。 */
+        public java.util.List<String> pluginVetoedNames() {
+            java.util.TreeSet<String> names = new java.util.TreeSet<>();
+            for (PluginMixinGate.Decision decision : pluginDecisions) {
+                if (decision.state() == PluginMixinGate.State.VETOED) {
+                    names.add(decision.mixinClass() + "#" + decision.configId());
+                }
+            }
+            return java.util.List.copyOf(names);
+        }
+
+        /**
+         * 逐条依据：插件给出答案的每一行（放行也留一行，否决带码）。
+         *
+         * <p>放行也要留行，不是啰嗦：「插件放行了几条」与「插件根本没被问过」在报表上都表现为
+         * 「计划里有这些注入」，只有这一行能把两者分开。
+         */
+        public java.util.List<String> pluginDecisionEntries() {
+            java.util.ArrayList<String> entries = new java.util.ArrayList<>();
+            for (PluginMixinGate.Decision decision : pluginDecisions) {
+                entries.add(decision.evidenceLine());
+            }
+            return java.util.List.copyOf(entries);
+        }
+
+        /**
+         * 插件闸门的分布：{@code plugin.allowed=N vetoed=M undecidable=K}。
+         *
+         * <p>三个数分开报：合成一个「受影响条数」会把「插件说可以」（正常）与「我们判不了」（债）
+         * 算成同一件事，而后者要归零、前者不该动。
+         */
+        public String pluginDistribution() {
+            return "plugin.allowed=" + pluginAllowed() + " vetoed=" + pluginVetoed()
+                    + " undecidable=" + pluginUndecidable();
         }
 
         /**
@@ -360,7 +490,8 @@ public final class MixinPreflight {
             if (pluginGated.isEmpty()) {
                 return "mixin.unknown.plugin-gated=0 mods=[]"
                         + " code=" + dev.unimute.failure.LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN
-                        + " reason=本次没有带 MixinConfigPlugin 的配置（静态检查覆盖面完整）";
+                        + " reason=本次没有判不了的插件配置（制品里没有 plugin 配置，或者插件都答了）"
+                        + " " + pluginDistribution() + vetoedNamesField();
             }
             java.util.TreeSet<String> mods = new java.util.TreeSet<>();
             int mixins = 0;
@@ -372,10 +503,28 @@ public final class MixinPreflight {
                     + " mods=[" + String.join(",", mods) + "]"
                     + " code=" + dev.unimute.failure.LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN
                     + " reason=" + PluginGatedMixin.REASON
-                    + "：以下 " + mods.size() + " 个模组的 mixin 应用受运行时插件控制，静态检查覆盖不到";
+                    + "：以下 " + mods.size() + " 个模组的 mixin 应用受运行时插件控制，静态检查覆盖不到"
+                    + " " + pluginDistribution() + vetoedNamesField();
         }
 
-        /** 台账条目：每条插件闸门的配置一行 {@code UNKNOWN reason=plugin-gated}。 */
+        /**
+         * 否决那一条的逐名留痕，接在摘要行尾部。
+         *
+         * <p>放行与判不了都能在别处读到（放行的在 {@code slot} 行，判不了的在上面的 {@code mods=[…]}），
+         * 只有「插件说不要」这一档没有别的出口——不列名字，读日志的人只会看到 {@code vetoed=3} 而不知道是谁，
+         * 也就无法判断该不该相信那三个否决。
+         */
+        private String vetoedNamesField() {
+            java.util.List<String> names = pluginVetoedNames();
+            return names.isEmpty() ? "vetoedNames=[]" : "vetoedNames=[" + String.join(",", names) + "]";
+        }
+
+        /**
+         * 台账条目：每条「判不了」的配置一行 {@code UNKNOWN reason=plugin-gated}。
+         *
+         * <p>{@code pluginCode=} 是插件宿主给出的具体码（取不到／抛出）；没求值的那一档写的是
+         * 「未求值」，两者分开——一个是我们没问，一个是问了没答上来。
+         */
         public java.util.List<String> pluginGatedUnknownEntries() {
             java.util.List<String> rows = new java.util.ArrayList<>();
             for (PluginGatedMixin entry : pluginGated) {
@@ -384,7 +533,8 @@ public final class MixinPreflight {
                         + " mod=" + entry.modId()
                         + " config=" + entry.configId()
                         + " plugin=" + entry.pluginClass()
-                        + " mixins=" + entry.mixins());
+                        + " mixins=" + entry.mixins()
+                        + " pluginCode=" + entry.detail());
             }
             return java.util.List.copyOf(rows);
         }
@@ -403,6 +553,36 @@ public final class MixinPreflight {
     }
 
     public Result check(List<UmIr.Mod> mods, InjectionTargetRegistry registry) {
+        return check(mods, registry, pluginVerdicts);
+    }
+
+    /**
+     * 现问插件再判：拿到制品路径的那条路（装配期真的能打开插件类）。
+     *
+     * <p><b>为什么先问再判</b>：插件说否决的 mixin 不该在静态计划里（否则计划与注入对不上），
+     * 它的目标缺席也不该把这件制品整件拒掉（上游根本不会应用它）。这两件事都要求答案在判定之前就位，
+     * 所以求值在这里发生，而不是等注入阶段再回头改计划。
+     *
+     * @param mods           本次放行的 UMIR
+     * @param registry       注入目标注册表
+     * @param jarsByFileName 制品文件名 → 路径（插件类在制品自己的 jar 里）
+     * @param strict         玩家的 {@code --strict}：只影响「判不了」那一档
+     */
+    public Result check(
+            List<UmIr.Mod> mods,
+            InjectionTargetRegistry registry,
+            java.util.Map<String, Path> jarsByFileName,
+            boolean strict) {
+        return check(mods, registry, PluginMixinGate.evaluate(mods, jarsByFileName, strict));
+    }
+
+    /**
+     * 用一份已经求好的插件答案判定（装配层若已问过一遍，走这一条，不重复打开插件）。
+     *
+     * @param verdicts 插件对每条 mixin 的答案；{@link PluginMixinGate.Verdicts#none()} 表示这条路上没问过
+     */
+    public Result check(
+            List<UmIr.Mod> mods, InjectionTargetRegistry registry, PluginMixinGate.Verdicts verdicts) {
         List<UmIr.Mod> ordered = new ArrayList<>(mods);
         ordered.sort(Comparator.comparing(mod -> mod.mod().id()));
 
@@ -422,19 +602,19 @@ public final class MixinPreflight {
         // 解析结果只取一次：插槽键用它、归因也用它。第二次 resolve 就有了两个入口，两个入口迟早各说各话。
         Map<String, List<SlotIdentity>> slots = new LinkedHashMap<>();
         for (UmIr.Mod mod : applicable) {
-            collectUnresolvedTargets(mod, hostSide, registry, refusals, optional, sideSkipped, slots);
+            collectUnresolvedTargets(mod, hostSide, registry, refusals, optional, sideSkipped, slots, verdicts);
         }
         refusals.sort(Comparator.comparing(LoadRefusal::code).thenComparing(LoadRefusal::subject));
         if (!refusals.isEmpty()) {
             return new Result.Refused(List.copyOf(refusals));
         }
 
-        List<LoadRefusal> conflicts = detectConflicts(applicable, hostSide, registry, slots);
+        List<LoadRefusal> conflicts = detectConflicts(applicable, hostSide, registry, slots, verdicts);
         conflicts.sort(Comparator.comparing(LoadRefusal::detail));
         if (!conflicts.isEmpty()) {
             return new Result.Refused(List.copyOf(conflicts));
         }
-        return new Result.Accepted(buildPlan(applicable, optional, sideSkipped, hostSide, slots));
+        return new Result.Accepted(buildPlan(applicable, optional, sideSkipped, hostSide, slots, verdicts));
     }
 
     /** 侧别不兼容的模组：逐条记下它的注入目标，供静态计划解释“为什么这条注入没有生效”。 */
@@ -485,9 +665,15 @@ public final class MixinPreflight {
             List<LoadRefusal> refusals,
             List<OptionalMixinInapplicable> optional,
             List<SideInapplicable> sideSkipped,
-            Map<String, List<SlotIdentity>> slots) {
+            Map<String, List<SlotIdentity>> slots,
+            PluginMixinGate.Verdicts verdicts) {
         for (UmIr.MixinConfig config : mod.mixins()) {
             for (UmIr.MixinClass mixinClass : config.mixins()) {
+                // 插件说否决的这条 mixin 上游根本不会应用：它的目标缺不缺都不该进拒绝桶，也不该进任何
+                // 跳过台账——那是别的理由。判据放在最前，是因为它比侧别、比目标解析都更靠前地决定「用不用」。
+                if (verdicts.excluded(mixinClass.className())) {
+                    continue;
+                }
                 if (!mixinClass.side().appliesTo(hostSide)) {
                     recordClassSideInapplicable(mod, mixinClass, hostSide, sideSkipped);
                     continue;
@@ -760,8 +946,8 @@ public final class MixinPreflight {
 
     private List<LoadRefusal> detectConflicts(
             List<UmIr.Mod> mods, UmIr.Side hostSide, InjectionTargetRegistry registry,
-            Map<String, List<SlotIdentity>> slots) {
-        Map<String, List<SlotClaim>> claims = buildPlan(mods, hostSide, slots).bySlot();
+            Map<String, List<SlotIdentity>> slots, PluginMixinGate.Verdicts verdicts) {
+        Map<String, List<SlotClaim>> claims = buildPlan(mods, hostSide, slots, verdicts).bySlot();
         List<LoadRefusal> refusals = new ArrayList<>();
         for (Map.Entry<String, List<SlotClaim>> slot : new TreeMap<>(claims).entrySet()) {
             List<SlotClaim> exclusive = slot.getValue().stream()
@@ -788,7 +974,7 @@ public final class MixinPreflight {
                 // 然后继续走——第一条照常落地、第二条静默消失，制品被判成「部分生效」。
                 // 归因是单制品（同一个 id 不能当最小冲突见证的两方），判据是「两处声明都在这一件里」。
                 String only = contenders.iterator().next();
-                if (!eachPassesAlone(List.of(only), mods, hostSide, registry)) {
+                if (!eachPassesAlone(List.of(only), mods, hostSide, registry, verdicts)) {
                     // 它自己单独就过不了预检：那条缺口已经在讲它了，这里不再叠一条同因的拒绝。
                     continue;
                 }
@@ -810,7 +996,7 @@ public final class MixinPreflight {
                 continue;
             }
             List<String> minimalSet = List.copyOf(contenders);
-            if (!eachPassesAlone(minimalSet, mods, hostSide, registry)) {
+            if (!eachPassesAlone(minimalSet, mods, hostSide, registry, verdicts)) {
                 continue;
             }
             Map<String, Boolean> singletonVerdicts = new LinkedHashMap<>();
@@ -869,19 +1055,24 @@ public final class MixinPreflight {
 
     /** 独立重算每个单元素子集：这是冲突见证成立的前提。 */
     private boolean eachPassesAlone(
-            List<String> modIds, List<UmIr.Mod> mods, UmIr.Side hostSide, InjectionTargetRegistry registry) {
+            List<String> modIds,
+            List<UmIr.Mod> mods,
+            UmIr.Side hostSide,
+            InjectionTargetRegistry registry,
+            PluginMixinGate.Verdicts verdicts) {
         for (String modId : modIds) {
             List<UmIr.Mod> alone = mods.stream().filter(mod -> mod.mod().id().equals(modId)).toList();
             List<LoadRefusal> unresolved = new ArrayList<>();
             Map<String, List<SlotIdentity>> ownSlots = new LinkedHashMap<>();
             for (UmIr.Mod mod : alone) {
                 collectUnresolvedTargets(
-                        mod, hostSide, registry, unresolved, new ArrayList<>(), new ArrayList<>(), ownSlots);
+                        mod, hostSide, registry, unresolved, new ArrayList<>(), new ArrayList<>(), ownSlots,
+                        verdicts);
             }
             if (!unresolved.isEmpty()) {
                 return false;
             }
-            Map<String, List<SlotClaim>> ownClaims = buildPlan(alone, hostSide, ownSlots).bySlot();
+            Map<String, List<SlotClaim>> ownClaims = buildPlan(alone, hostSide, ownSlots, verdicts).bySlot();
             for (List<SlotClaim> slotClaims : ownClaims.values()) {
                 Set<String> ownContenders = new TreeSet<>();
                 for (SlotClaim claim : slotClaims) {
@@ -897,8 +1088,12 @@ public final class MixinPreflight {
         return true;
     }
 
-    private Plan buildPlan(List<UmIr.Mod> mods, UmIr.Side hostSide, Map<String, List<SlotIdentity>> slots) {
-        return buildPlan(mods, List.of(), List.of(), hostSide, slots);
+    private Plan buildPlan(
+            List<UmIr.Mod> mods,
+            UmIr.Side hostSide,
+            Map<String, List<SlotIdentity>> slots,
+            PluginMixinGate.Verdicts verdicts) {
+        return buildPlan(mods, List.of(), List.of(), hostSide, slots, verdicts);
     }
 
     /**
@@ -908,17 +1103,45 @@ public final class MixinPreflight {
      * {@code mixinConfig.plugin (=类名) (条目)}），不在这里重新猜一次来源——两处各判一次迟早会分歧。
      */
     static String configPluginClass(UmIr.MixinConfig config) {
-        for (String key : config.ignoredKeys()) {
-            String prefix = "mixinConfig.plugin (=";
-            if (key.startsWith(prefix)) {
-                int end = key.indexOf(')', prefix.length());
-                if (end > prefix.length()) {
-                    return key.substring(prefix.length(), end);
-                }
-                return "";
-            }
-        }
-        return null;
+        // 判据只有一份（在 PluginMixinGate 里）：IR 字段优先、转换期事实兜底。这里只转发。
+        return PluginMixinGate.pluginClassOf(config);
+    }
+
+    /**
+     * 一份带 {@code plugin} 的配置里，**我们没拿到答案**的那些 mixin 折成一行「判不了」。
+     *
+     * <p>三个来源分开算，因为它们要分开修：
+     * <ol>
+     *   <li>这条路上没求值（没有任何决策）：全部 mixin 都算判不了，理由是 {@link PluginGatedMixin#UNEVALUATED}；</li>
+     *   <li>插件不可用／抛出：决策存在，状态是 {@code UNDECIDABLE}，理由与码原样带出；</li>
+     *   <li>插件答了（放行／否决）：不算判不了——它们由 {@code pluginDecisions} 承载，进或不进计划都有据。</li>
+     * </ol>
+     *
+     * @param decisions 收集插件给出答案的那些决策（放行与否决），由调用方汇总进计划
+     */
+    private static PluginGatedMixin undecidedRow(
+            UmIr.Mod mod,
+            UmIr.MixinConfig config,
+            String pluginClass,
+            PluginMixinGate.Verdicts verdicts,
+            List<PluginMixinGate.Decision> decisions) {
+        List<PluginMixinGate.Decision> answered = config.mixins().stream()
+                .map(mixin -> verdicts.of(mixin.className()))
+                .flatMap(java.util.Optional::stream)
+                .toList();
+        decisions.addAll(answered);
+        long undecidable = answered.stream()
+                .filter(decision -> decision.state() == PluginMixinGate.State.UNDECIDABLE)
+                .count();
+        // 没求值的那条路上「一条决策都没有」，差额就是判不了的条数；求值过的配置里差额恒为 0，
+        // 判不了的条数由状态给出。两个来源相加，不需要再分一次支。
+        int undecided = config.mixins().size() - answered.size() + (int) undecidable;
+        String detail = answered.stream()
+                .filter(decision -> decision.state() == PluginMixinGate.State.UNDECIDABLE)
+                .findFirst()
+                .map(decision -> decision.code() + "：" + decision.reason())
+                .orElse(PluginGatedMixin.UNEVALUATED);
+        return new PluginGatedMixin(mod.mod().id(), config.configId(), pluginClass, undecided, detail);
     }
 
     private Plan buildPlan(
@@ -926,23 +1149,31 @@ public final class MixinPreflight {
             List<OptionalMixinInapplicable> optional,
             List<SideInapplicable> sideSkipped,
             UmIr.Side hostSide,
-            Map<String, List<SlotIdentity>> slots) {
+            Map<String, List<SlotIdentity>> slots,
+            PluginMixinGate.Verdicts verdicts) {
         Set<String> skipped = new TreeSet<>();
         for (OptionalMixinInapplicable entry : optional) {
             skipped.add(targetKey(entry.mixinClass(), entry.target(), entry.origin()));
         }
         Map<String, List<SlotClaim>> bySlot = new TreeMap<>();
         List<PluginGatedMixin> pluginGated = new ArrayList<>();
+        List<PluginMixinGate.Decision> pluginDecisions = new ArrayList<>();
         for (UmIr.Mod mod : mods) {
             for (UmIr.MixinConfig config : mod.mixins()) {
-                // 配置里带 MixinConfigPlugin 时，mixin 应不应用由插件在 onLoad 里决定；我们不执行插件，
-                // 所以它的注入计划只能是 UNKNOWN(reason=plugin-gated)。这一档只加记录，不改任何既有判据。
+                // 「判不了」才记 UNKNOWN。此前这一档的判据是「配置里写了 plugin」——那是对答案的猜测，
+                // 而插件其实被问过了（见 PluginMixinGate）。插件给出答案的那些 mixin 由 pluginDecisions
+                // 逐条承载：放行的进计划、否决的不进，两边与装配期的注入集合一一对上。
                 String pluginClass = configPluginClass(config);
                 if (pluginClass != null) {
-                    pluginGated.add(new PluginGatedMixin(mod.mod().id(), config.configId(), pluginClass,
-                            config.mixins().size()));
+                    PluginGatedMixin undecided = undecidedRow(mod, config, pluginClass, verdicts, pluginDecisions);
+                    if (undecided.mixins() > 0) {
+                        pluginGated.add(undecided);
+                    }
                 }
                 for (UmIr.MixinClass mixinClass : config.mixins()) {
+                    if (verdicts.excluded(mixinClass.className())) {
+                        continue;
+                    }
                     if (!mixinClass.side().appliesTo(hostSide)) {
                         continue;
                     }
@@ -998,6 +1229,10 @@ public final class MixinPreflight {
         List<PluginGatedMixin> sortedPluginGated = new ArrayList<>(pluginGated);
         sortedPluginGated.sort(Comparator.comparing(PluginGatedMixin::modId)
                 .thenComparing(PluginGatedMixin::configId));
-        return new Plan(sorted, sortedOptional, sortedSideSkipped, sortedPluginGated);
+        List<PluginMixinGate.Decision> sortedDecisions = new ArrayList<>(pluginDecisions);
+        sortedDecisions.sort(Comparator.comparing(PluginMixinGate.Decision::mixinClass)
+                .thenComparing(PluginMixinGate.Decision::artifact)
+                .thenComparing(PluginMixinGate.Decision::configId));
+        return new Plan(sorted, sortedOptional, sortedSideSkipped, sortedPluginGated, sortedDecisions);
     }
 }
