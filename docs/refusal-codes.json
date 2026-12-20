@@ -216,6 +216,7 @@
     {"code": "INJECT_LOCALS_WITHOUT_LVT", "kind": "ledger", "detail": "注解要按名字抓局部变量，而目标类没有 LocalVariableTable：名字与槽位对不上"},
     {"code": "INJECT_OUTPUT_BYTECODE_INVALID", "kind": "ledger", "detail": "加载器的改写让字节通不过校验器（栈不平衡、执行会落到方法尾外），这条注入被丢弃，类保持原样"},
     {"code": "INJECT_PLAN_UNRESOLVED_AT_ARBITRATION", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-005", "zh_hint": "加载器自己的流水线漏回填了一步，这处注入没法继续；游戏可以继续。"},
+    {"code": "INPUT_KIND_NOT_A_MOD", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "mods/ 目录里有一样东西不是模组（资源包、数据包、光影包或装了几个包的复合包），加载器按它的形态搬到了对应目录；游戏可以继续，这类内容由原版或光影加载器负责。"},
     {"code": "INSTANCE_HANDLER_IN_STATIC_TARGET", "kind": "ledger", "detail": "目标方法是 static 而处理器是实例方法（或反过来），调用点生成不出来"},
     {"code": "INTERFACE_INJECTION_ABSENT", "kind": "crash", "zh_hint": "接口注入表不在或还没装好", "detail": "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"},
     {"code": "INTERFACE_INJECTION_APPLIED_TWICE", "kind": "crash", "zh_hint": "同一个类被补了两次接口", "detail": "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"},
