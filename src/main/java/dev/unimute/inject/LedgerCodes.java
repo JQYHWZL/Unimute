@@ -344,6 +344,17 @@ public final class LedgerCodes {
     public static final String VARIABLE_INDEX_WITHOUT_LVT = dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_WITHOUT_LVT;
     public static final String VARIABLE_INDEX_NOT_FOUND = dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_NOT_FOUND;
     public static final String VARIABLE_INDEX_TYPE_MISMATCH = dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_TYPE_MISMATCH;
+    /** {@code @ModifyVariable.index} 指到方法槽空间之外。 */
+    public static final String VARIABLE_INDEX_OUT_OF_RANGE = dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_OUT_OF_RANGE;
+    /** 注入点处栈帧与局部变量表都有确定答案却不同。 */
+    public static final String VARIABLE_FRAME_CONFLICTS_WITH_LVT =
+            dev.unimute.failure.LedgerCodes.VARIABLE_FRAME_CONFLICTS_WITH_LVT;
+    /** 分析器在该方法/该指令取不到帧。 */
+    public static final String VARIABLE_FRAME_UNVERIFIABLE =
+            dev.unimute.failure.LedgerCodes.VARIABLE_FRAME_UNVERIFIABLE;
+    /** 宿主成员存在但没有方法体（abstract/native）。 */
+    public static final String TARGET_METHOD_WITHOUT_BODY =
+            dev.unimute.failure.LedgerCodes.TARGET_METHOD_WITHOUT_BODY;
     public static final String VARIABLE_INDEX_THIS = dev.unimute.failure.LedgerCodes.VARIABLE_INDEX_THIS;
     public static final String VARIABLE_NAME_WITHOUT_LVT = dev.unimute.failure.LedgerCodes.VARIABLE_NAME_WITHOUT_LVT;
     public static final String VARIABLE_NAME_NOT_FOUND = dev.unimute.failure.LedgerCodes.VARIABLE_NAME_NOT_FOUND;
