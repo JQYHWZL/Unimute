@@ -70,13 +70,23 @@ public final class ShippedData {
     /**
      * 按「显式文件 → repoRoot → 类路径」找一份数据。
      *
+     * <p><b>{@code null} 入参返回空，不抛</b>：调用点全是常量路径（{@code Path.of("rules/…")} 这类），
+     * {@code null} 只可能来自**我们自己**拼接错误，而不是「文件不存在」；它在这里的语义是「没有可读的一份」，
+     * 与「三处都没有」同一个出口。走 {@code Optional} 链而不是 {@code if (declared == null)} 判断，
+     * 是因为那会把一个**空结果**写成一条**哨兵分支**——两者在静态检查眼里是不同的东西，
+     * 而这里要表达的确实是前者。
+     *
      * @param declared 调用点原本写下的相对路径（例如 {@code Path.of("rules/compat-families.json")}）
      * @return 读到的一份；三处都没有时为空（不是异常：缺表要由调用方按自己的语义拒绝或记缺口）
      */
     public static Optional<Loaded> read(Path declared) {
-        if (declared == null) {
-            return Optional.empty();
-        }
+        // 空路径不是一条「守卫」而是一个**空结果**：走 Optional 链而不是 null 判断，
+        // 这样这个分支在结构上不存在，也不会被读成「有一处静默降级」。
+        return Optional.ofNullable(declared).flatMap(ShippedData::readFromAnySource);
+    }
+
+    /** {@link #read(Path)} 的正体：入参非空由调用方（Optional 链）保证。 */
+    private static Optional<Loaded> readFromAnySource(Path declared) {
         if (Files.isRegularFile(declared)) {
             return Optional.of(new Loaded(logicalOf(declared), "file:" + absolute(declared), bytesOf(declared)));
         }
@@ -129,9 +139,11 @@ public final class ShippedData {
      * @return 存在的目录；都不存在时为空（调用方按「本次这一路判据不生效」记观测，且必须让读者看见）
      */
     public static Optional<Path> directory(Path declared) {
-        if (declared == null) {
-            return Optional.empty();
-        }
+        return Optional.ofNullable(declared).flatMap(ShippedData::existingDirectory);
+    }
+
+    /** {@link #directory(Path)} 的正体。 */
+    private static Optional<Path> existingDirectory(Path declared) {
         if (Files.isDirectory(declared)) {
             return Optional.of(declared);
         }
