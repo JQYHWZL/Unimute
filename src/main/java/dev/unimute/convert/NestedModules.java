@@ -1,9 +1,10 @@
 package dev.unimute.convert;
 
+import dev.unimute.convert.adapter.AdapterOutcome;
+import dev.unimute.convert.adapter.AdapterRegistry;
 import dev.unimute.convert.classification.ClassificationCache;
 import dev.unimute.convert.classification.InstanceEvidence;
 import dev.unimute.convert.classification.InstanceLocator;
-import dev.unimute.convert.forge.ForgeConverter;
 import dev.unimute.failure.Attribution;
 import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.failure.EventCodes;
@@ -267,10 +268,20 @@ public final class NestedModules {
      */
     public static Result collect(Path jarPath, MappingProfile profile, TargetProjection targetProjection)
             throws IOException {
+        return collect(jarPath, AdapterRegistry.defaults(profile, targetProjection));
+    }
+
+    /**
+     * 装配层已经建过登记表的入口：与装配层用**同一个** {@link AdapterRegistry} 实例。
+     *
+     * <p>为什么必须能传进来：登记表里「某个格式的适配器不在」是本次构建的事实。两处各建一份，
+     * 就会出现「装配层说这一版不带 Forge、内嵌层却按 Forge 转」这种自相矛盾的读数。
+     */
+    public static Result collect(Path jarPath, AdapterRegistry adapters) throws IOException {
         List<String> notes = new ArrayList<>();
         InstanceEvidence instance = evidenceOrDefault(notes, jarPath);
         ClassificationCache cache = cacheOrDefault(notes);
-        return collect(jarPath, profile, targetProjection, instance, cache, notes);
+        return collect(jarPath, adapters, instance, cache, notes);
     }
 
     private static Result collect(
@@ -280,13 +291,12 @@ public final class NestedModules {
             ClassificationCache cache,
             List<String> notes)
             throws IOException {
-        return collect(jarPath, profile, TargetProjection.shared(profile), instance, cache, notes);
+        return collect(jarPath, AdapterRegistry.defaults(profile, TargetProjection.shared(profile)), instance, cache, notes);
     }
 
     private static Result collect(
             Path jarPath,
-            MappingProfile profile,
-            TargetProjection targetProjection,
+            AdapterRegistry adapters,
             InstanceEvidence instance,
             ClassificationCache cache,
             List<String> notes)
@@ -295,7 +305,7 @@ public final class NestedModules {
         reportReflectiveSymbols(jar, notes);
         List<Entry> entries = new ArrayList<>();
         if (descriptorOf(jar).isPresent()) {
-            Step outer = convertOne(jar, jar.fileName(), "", notes, profile, targetProjection, instance, cache);
+            Step outer = convertOne(jar, jar.fileName(), "", notes, adapters, instance, cache);
             if (outer instanceof Step.Stop stop) {
                 return new Result.Refused(stop.refusal());
             }
@@ -317,7 +327,7 @@ public final class NestedModules {
                         "这一层里还有带模组描述符的内嵌 jar（" + tooDeep.get() + "），本加载器只展开一层"));
                 continue;
             }
-            Step nested = convertOne(view, jar.fileName(), nestedPath, notes, profile, targetProjection, instance, cache);
+            Step nested = convertOne(view, jar.fileName(), nestedPath, notes, adapters, instance, cache);
             if (nested instanceof Step.Stop stop) {
                 // 内层载荷转不过，绝不连坐外层制品：载荷是外层模组随包带来的依赖库，
                 // 它的元数据坏（或我们对它的判断还没做到）是这一层的事，不是外层模组的缺陷——
@@ -611,8 +621,7 @@ public final class NestedModules {
             String outerArtifact,
             String innerPath,
             List<String> notes,
-            MappingProfile profile,
-            TargetProjection targetProjection,
+            AdapterRegistry adapters,
             InstanceEvidence instance,
             ClassificationCache cache)
             throws IOException {
@@ -629,15 +638,9 @@ public final class NestedModules {
         }
         LoaderClaims.Chosen chosen = (LoaderClaims.Chosen) selection;
         notes.addAll(chosen.notes());
-        // Forge 线身份分不清这件债：只有当制品真的引用了 net/neoforged 面时才记（见 ForgeLineGap 的说明）。
-        ForgeLineGap.lineFor(chosen, NeoForgeIdentityReferences.scan(jar), origin(outerArtifact, innerPath))
-                .ifPresent(notes::add);
-        LayerOutcome outcome =
-                switch (chosen.format()) {
-                    case FABRIC -> converted(new FabricConverter(profile, targetProjection).convert(jar));
-                    case NEOFORGE -> converted(new NeoForgeConverter(profile, targetProjection).convert(jar));
-                    case FORGE -> converted(new ForgeConverter(profile, targetProjection).convert(jar));
-                };
+        // 格式特定的证据行由**产出它的单元**给（Forge 线的「身份分不清」那条），本类只接收。
+        notes.addAll(adapters.evidenceNotes(chosen.format(), jar, chosen, origin(outerArtifact, innerPath)));
+        LayerOutcome outcome = converted(adapters.convert(chosen.format(), jar));
         if (outcome instanceof LayerOutcome.Rejected rejected) {
             return new Step.Stop(rejected.refusal());
         }
@@ -678,25 +681,21 @@ public final class NestedModules {
      * <p>拒绝记录不能折成空值：那是把「这一层被拒绝」静默成「这条不是模组」，装配层会以为
      * 加载集合里少的是随包库。
      */
-    private static LayerOutcome converted(Object outcome) {
-        if (outcome instanceof FabricConverter.Outcome.Converted converted) {
-            return new LayerOutcome.Mods(List.of(converted.ir()));
+    private static LayerOutcome converted(List<AdapterOutcome> outcomes) {
+        List<UmIr.Mod> irs = new ArrayList<>();
+        List<LoadRefusal> refusals = new ArrayList<>();
+        for (AdapterOutcome outcome : outcomes) {
+            switch (outcome) {
+                case AdapterOutcome.Converted converted -> irs.add(converted.ir());
+                case AdapterOutcome.Refused refused -> refusals.add(refused.refusal());
+            }
         }
-        if (outcome instanceof FabricConverter.Outcome.Refused refused) {
-            return new LayerOutcome.Rejected(refused.refusal());
+        if (!refusals.isEmpty()) {
+            return new LayerOutcome.Rejected(refusals.get(0));
         }
-        if (outcome instanceof NeoForgeConverter.Outcome.Converted converted) {
-            return new LayerOutcome.Mods(List.of(converted.ir()));
+        if (irs.isEmpty()) {
+            throw new IllegalStateException("适配器对已判定为实质化的制品给不出任何结果：退回拒绝或给出 IR，不许空表");
         }
-        if (outcome instanceof NeoForgeConverter.Outcome.Refused refused) {
-            return new LayerOutcome.Rejected(refused.refusal());
-        }
-        if (outcome instanceof ForgeConverter.Outcome.Converted converted) {
-            return new LayerOutcome.Mods(converted.irs());
-        }
-        if (outcome instanceof ForgeConverter.Outcome.Refused refused) {
-            return new LayerOutcome.Rejected(refused.refusal());
-        }
-        throw new IllegalStateException("转换器返回了未登记的结果类型: " + outcome.getClass().getName());
+        return new LayerOutcome.Mods(List.copyOf(irs));
     }
 }
