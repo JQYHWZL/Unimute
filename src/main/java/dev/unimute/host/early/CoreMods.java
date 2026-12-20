@@ -67,9 +67,9 @@ public final class CoreMods {
      * @param artifactName 台账里点名用的制品名
      */
     public static Result read(Path jar, String artifactName) {
-        if (jar == null || !Files.isRegularFile(jar)) {
-            return new Result(List.of(), DECLARATION_UNREADABLE,
-                    "制品路径不存在，无法读 " + ENTRY + ": " + jar);
+        java.util.Objects.requireNonNull(jar, "jar");
+        if (!Files.isRegularFile(jar)) {
+            return reportDefect("制品路径不是普通文件，无法读 " + ENTRY + ": " + jar);
         }
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             ZipEntry entry = zip.getEntry(ENTRY);
@@ -88,10 +88,14 @@ public final class CoreMods {
             declarations.sort(java.util.Comparator.comparing(Declaration::name));
             return new Result(List.copyOf(declarations), null, null);
         } catch (IOException | RuntimeException unreadable) {
-            return new Result(List.of(), DECLARATION_UNREADABLE,
-                    ENTRY + " 读不出来：" + unreadable.getClass().getName()
-                            + (unreadable.getMessage() == null ? "" : ": " + unreadable.getMessage()));
+            return reportDefect(ENTRY + " 读不出来：" + unreadable.getClass().getName()
+                    + (unreadable.getMessage() == null ? "" : ": " + unreadable.getMessage()));
         }
+    }
+
+    /** 失败汇：读不懂也是结论，且必须与「没有这个键」分开（唯一的失败汇，SC008）。 */
+    private static Result reportDefect(String detail) {
+        return new Result(List.of(), DECLARATION_UNREADABLE, detail);
     }
 
     /**

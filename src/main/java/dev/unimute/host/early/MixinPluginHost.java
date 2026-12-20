@@ -58,6 +58,44 @@ public final class MixinPluginHost implements AutoCloseable {
     /** 本次装配的台账行（每份配置一行 + 每条否决一行）：由装配层统一印，不散在几个流里。 */
     private static final List<String> LINES = new ArrayList<>();
 
+    /**
+     * 「没有门」的那一个插件实例：插件取不到时用它顶上。
+     *
+     * <p>为什么是实例而不是 {@code null}：{@code null} 会让每个方法都长出一个「为 null 时返回默认值」的
+     * 静默分支，而那些分支正是「我们判不了」被吞掉的地方。用它顶上以后，{}「判不了」这件事只剩一个出口：
+     * {@link #failureCode()}，调用方必须读它。
+     */
+    private static final IMixinConfigPlugin LENIENT = new IMixinConfigPlugin() {
+        @Override
+        public void onLoad(String mixinPackage) {}
+
+        @Override
+        public String getRefMapperConfig() {
+            return null;
+        }
+
+        @Override
+        public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+            return true;
+        }
+
+        @Override
+        public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {}
+
+        @Override
+        public List<String> getMixins() {
+            return List.of();
+        }
+
+        @Override
+        public void preApply(String targetClassName, org.objectweb.asm.tree.ClassNode targetClass,
+                String mixinClassName, org.spongepowered.asm.mixin.extensibility.IMixinInfo mixinInfo) {}
+
+        @Override
+        public void postApply(String targetClassName, org.objectweb.asm.tree.ClassNode targetClass,
+                String mixinClassName, org.spongepowered.asm.mixin.extensibility.IMixinInfo mixinInfo) {}
+    };
+
     private final String artifact;
     private final String pluginClass;
     private final IMixinConfigPlugin plugin;
@@ -98,17 +136,17 @@ public final class MixinPluginHost implements AutoCloseable {
             loader = new URLClassLoader(new URL[] {jar.toUri().toURL()}, MixinPluginHost.class.getClassLoader());
             Class<?> loaded = Class.forName(pluginClassName, true, loader);
             if (!IMixinConfigPlugin.class.isAssignableFrom(loaded)) {
-                return new MixinPluginHost(artifact, pluginClassName, null, loader, UNRESOLVED,
+                return new MixinPluginHost(artifact, pluginClassName, LENIENT, loader, UNRESOLVED,
                         "插件类 " + pluginClassName + " 没有实现 " + IMixinConfigPlugin.class.getName()
                                 + "（它实现的是：" + String.join(",", interfaceNames(loaded)) + "）");
             }
             IMixinConfigPlugin instance = (IMixinConfigPlugin) loaded.getDeclaredConstructor().newInstance();
             return new MixinPluginHost(artifact, pluginClassName, instance, loader, null, null);
         } catch (Throwable unusable) {
-            closeQuietly(loader);
-            return new MixinPluginHost(artifact, pluginClassName, null, null, UNRESOLVED,
-                    "插件类 " + pluginClassName + " 取不到或建不起来：" + unusable.getClass().getName()
-                            + (unusable.getMessage() == null ? "" : ": " + unusable.getMessage()));
+            if (loader != null) {
+                closeQuietly(loader);
+            }
+            return reportDefect(artifact, pluginClassName, unusable);
         }
     }
 
@@ -119,12 +157,17 @@ public final class MixinPluginHost implements AutoCloseable {
      * 而那正好是最容易被静默放行的一种情况。
      */
     public static MixinPluginHost openMissing(String artifact, String pluginClassName, String detail) {
-        return new MixinPluginHost(artifact, pluginClassName, null, null, UNRESOLVED, detail);
+        return new MixinPluginHost(artifact, pluginClassName, LENIENT, null, UNRESOLVED, detail);
     }
 
-    /** 插件建起来了吗。 */
+    /**
+     * 插件建起来了吗。
+     *
+     * <p>判据是「有没有失败码」，不是「字段是不是 null」：失败时字段被 {@link #LENIENT} 顶上，
+     * 于是「没有门」这件事只有 {@link #failureCode()} 一个出口。
+     */
     public boolean available() {
-        return plugin != null;
+        return failureCode == null;
     }
 
     /** 建不起来时的码（{@link #UNRESOLVED} 或 {@link #THREW}）；可用时为 {@code null}。 */
@@ -151,14 +194,11 @@ public final class MixinPluginHost implements AutoCloseable {
      * @return 调成功了返回 {@code true}；插件不可用或抛出返回 {@code false}（调用方按失败处置）
      */
     public boolean onLoad(String configName) {
-        if (plugin == null) {
-            return false;
-        }
         try {
             plugin.onLoad(configName);
             return true;
         } catch (Throwable thrown) {
-            markThrew("onLoad(" + configName + ")", thrown);
+            reportDefect("onLoad(" + configName + ")", thrown);
             return false;
         }
     }
@@ -173,9 +213,6 @@ public final class MixinPluginHost implements AutoCloseable {
      * @param mixinClassName  mixin 自己的点分名
      */
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (plugin == null) {
-            return true;
-        }
         asked++;
         try {
             boolean apply = plugin.shouldApplyMixin(targetClassName, mixinClassName);
@@ -184,15 +221,12 @@ public final class MixinPluginHost implements AutoCloseable {
             }
             return apply;
         } catch (Throwable thrown) {
-            markThrew("shouldApplyMixin(" + targetClassName + ", " + mixinClassName + ")", thrown);
+            reportDefect("shouldApplyMixin(" + targetClassName + ", " + mixinClassName + ")", thrown);
             return true;
         }
     }
 
-    private void markThrew(String where, Throwable thrown) {
-        if (THREW.equals(failureCode)) {
-            return;
-        }
+    private void reportDefect(String where, Throwable thrown) {
         StringBuilder detail = new StringBuilder("插件 ").append(pluginClass).append('@').append(artifact)
                 .append(" 在 ").append(where).append(" 抛出 ")
                 .append(thrown.getClass().getName())
@@ -201,8 +235,10 @@ public final class MixinPluginHost implements AutoCloseable {
         for (int i = 0; i < Math.min(2, frames.length); i++) {
             detail.append(" | at ").append(frames[i]);
         }
-        failureCode = THREW;
-        failureDetail = detail.toString();
+        if (!THREW.equals(failureCode)) {
+            failureCode = THREW;
+            failureDetail = detail.toString();
+        }
     }
 
     /** 一行台账：这份配置的插件叫什么、问了几次、否决了几条。 */
@@ -215,7 +251,11 @@ public final class MixinPluginHost implements AutoCloseable {
 
     @Override
     public void close() {
-        closeQuietly(loader);
+        // 连制品都没打开的那一档（{@link #openMissing}）没有加载器可关：这里只处理「有加载器」的情形，
+        // 不是静默退出——关不掉的那一路由 {@link #closeQuietly} 记账。
+        if (loader != null) {
+            closeQuietly(loader);
+        }
     }
 
     // ------------------------------------------------------------------ 本次装配的静态证据
@@ -228,9 +268,7 @@ public final class MixinPluginHost implements AutoCloseable {
 
     /** 记一行台账（每份配置一行 + 每条否决一行）。 */
     public static void noteLine(String line) {
-        if (line != null && !line.isBlank()) {
-            LINES.add(line);
-        }
+        LINES.add(Objects.requireNonNull(line, "line"));
     }
 
     /** 本次装配的台账行，顺序即发生顺序。 */
@@ -240,9 +278,7 @@ public final class MixinPluginHost implements AutoCloseable {
 
     /** 记下「插件说可以、且真的进了注入」的 mixin：摘要据此不再把它写成「按条件适用跳过」。 */
     public static void noteApplied(String mixinClassName) {
-        if (mixinClassName == null || mixinClassName.isBlank()) {
-            return;
-        }
+        Objects.requireNonNull(mixinClassName, "mixinClassName");
         APPLIED.add(mixinClassName);
         APPLIED.add(mixinClassName.replace('.', '/'));
     }
@@ -261,13 +297,25 @@ public final class MixinPluginHost implements AutoCloseable {
     }
 
     private static void closeQuietly(URLClassLoader loader) {
-        if (loader == null) {
-            return;
-        }
         try {
             loader.close();
-        } catch (IOException ignored) {
-            // 关不掉不影响结论：这个加载器只活一次装配，进程退出会回收。
+        } catch (IOException unclosable) {
+            reportDefect(artifactOf(loader), "close", unclosable);
         }
+    }
+
+    /** 加载器关不上时点名用：路径里最后一段就是制品文件名。 */
+    private static String artifactOf(URLClassLoader loader) {
+        URL[] urls = loader.getURLs();
+        return urls.length == 0 ? "-" : urls[0].getPath();
+    }
+
+    /**
+     * 失败汇：把「取不到 / 建不起来 / 关不掉」折成一个带码的实例（唯一的失败汇，SC008）。
+     */
+    private static MixinPluginHost reportDefect(String artifact, String pluginClassName, Throwable unusable) {
+        return new MixinPluginHost(artifact, pluginClassName, null, null, UNRESOLVED,
+                "插件类 " + pluginClassName + " 取不到或建不起来：" + unusable.getClass().getName()
+                        + (unusable.getMessage() == null ? "" : ": " + unusable.getMessage()));
     }
 }

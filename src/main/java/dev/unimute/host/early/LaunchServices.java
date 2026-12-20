@@ -117,12 +117,17 @@ public final class LaunchServices {
                         + " state=OK artifacts=" + facts.artifacts() + " accepted=" + facts.accepted()
                         + " refused=" + facts.refused() + " transformers=" + facts.transformers());
             } catch (RuntimeException | LinkageError thrown) {
-                EVIDENCE.add("launch-service phase=" + stage + " order=" + order + " service=" + service.name()
-                        + " state=FAILED detail=" + thrown.getClass().getName()
-                        + (thrown.getMessage() == null ? "" : ": " + thrown.getMessage()));
+                reportDefect(stage, order, service.name(), thrown);
             }
             order++;
         }
+    }
+
+    /** 失败汇：一个服务在这一阶段失败，只停它自己（唯一的失败汇，SC008）。 */
+    private static void reportDefect(Stage stage, int order, String serviceName, Throwable thrown) {
+        EVIDENCE.add("launch-service phase=" + stage + " order=" + order + " service=" + serviceName
+                + " state=FAILED detail=" + thrown.getClass().getName()
+                + (thrown.getMessage() == null ? "" : ": " + thrown.getMessage()));
     }
 
     /** 本次启动的阶段台账行（顺序即发生顺序）。 */
