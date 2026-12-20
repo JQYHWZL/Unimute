@@ -637,7 +637,12 @@ public final class ThreeSourceDiff {
         return name.endsWith(".tsv") ? name.substring(0, name.length() - ".tsv".length()) : name;
     }
 
-    /** 成员文本 → 描述符：方法 {@code name(desc)} 取括号起，字段 {@code name:desc} 取冒号后。 */
+    /**
+     * 成员文本 → 描述符：方法 {@code name(desc)} 取括号起，字段 {@code name:desc} 取冒号后。
+     *
+     * <p>两个分隔符都没有时**抛**，不给空串：空描述符会让这一行在表里看起来「有成员、没形态」，
+     * 而它其实是我们的成员键拼错了——那种行读起来与真事实一模一样。
+     */
     static String descriptorOf(String memberText) {
         int paren = memberText.indexOf('(');
         if (paren > 0) {
@@ -647,7 +652,7 @@ public final class ThreeSourceDiff {
         if (colon > 0) {
             return memberText.substring(colon + 1);
         }
-        return "";
+        throw new IllegalArgumentException("成员文本必须写成 name(descriptor) 或 name:descriptor，收到 " + memberText);
     }
 
     private static void merge(Map<String, Row> merged, Row row) {
