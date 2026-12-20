@@ -74,6 +74,8 @@ final class InterfaceInjection {
     private static final AtomicInteger SUPERS = new AtomicInteger();
     private static final Set<String> APPLIED = ConcurrentHashMap.newKeySet();
     private static final Set<String> SUPER_GAPS = ConcurrentHashMap.newKeySet();
+    /** 表里点名却取不到字节的类：一条一行，与「补了但没生效」分开。 */
+    private static final Set<String> MISSING_TARGETS = ConcurrentHashMap.newKeySet();
     /** 第几次加载：每次 {@link #install} 换代一次，自证行里印出来，免得两次加载的计数混成一份账。 */
     private static final AtomicInteger LOAD = new AtomicInteger();
 
@@ -114,6 +116,31 @@ final class InterfaceInjection {
      * <p>0 与「表不在」是两件事，但都对玩家同样致命：一个是没装、一个是装了却一行都对不上。
      * 装表之后这个数必须 > 0，否则「装好了」只是一句自述。
      */
+    static Set<String> plannedClasses() {
+        Map<String, Row> current = table;
+        return current == null ? Set.of() : Set.copyOf(current.keySet());
+    }
+
+    /**
+     * 表里点名、但宿主类视图里取不到字节的类：一条行、带码，不是静默跳过。
+     *
+     * <p>「取不到」只有两种成因：这个版本本来没有这个类，或者它不在我们的视图里。两种都必须看得见——
+     * 静默跳过会让 {@code interface-injection=0/78} 看起来像「一条都没命中」，而真相是「一个目标都没到」。
+     */
+    static void reportAbsentTarget(String internalName) {
+        // 写成 Optional 链而不是三个空守卫：`表没装`（table==null）、`表里没这一行`、`已经报过`
+        // 三种情形在这里都是「不该再打印」，而它们的修法各不相同——折成早退之后，「表根本没装」
+        // 会被读成「这一行没问题」。链式写法让「只在有这一行且第一次报」这一个条件成立时才出事实。
+        Optional.ofNullable(table)
+                .map(current -> current.get(internalName))
+                .filter(row -> MISSING_TARGETS.add(internalName))
+                .ifPresent(row -> System.out.println("interface-injection gap class=" + internalName
+                        + " interfaces=" + String.join(",", row.addedInterfaces())
+                        + " reason=target-class-not-in-host-view"
+                        + " (" + HostCodes.HOST_CLASS_ABSENT + ")"
+                        + "（表里这一行没有可改的字节：原版类不在我们的宿主视图里，模组引用这些接口时会在链接期失败）"));
+    }
+
     static int injectedClassCount() {
         Map<String, Row> current = table;
         return current == null ? 0 : current.size();
@@ -218,6 +245,7 @@ final class InterfaceInjection {
         SUPERS.set(0);
         APPLIED.clear();
         SUPER_GAPS.clear();
+        MISSING_TARGETS.clear();
     }
 
     /** 读 TSV：{@code 原版名<TAB>intermediary 名<TAB>加上的接口,…<TAB>换掉的超类<TAB>说明}。 */
@@ -329,6 +357,15 @@ final class InterfaceInjection {
             SUPERS.incrementAndGet();
         }
         CLASSES.incrementAndGet();
+        // 一条一行：目标类、补的接口、换的超类、合成了几个方法、有没有本来就存在的那几个。
+        // `synthesized=0` 是事实不是省略：上游的接口注入只往接口表里加名字，方法由接口的 default 兜住
+        // （JVMS 5.4.3.3 的 maximally-specific superinterface method 解析）。给 default 再合成一份实现
+        // 会把它盖掉，那是改上游语义。
+        System.out.println("interface-injection applied class=" + internalName
+                + " interfaces=" + String.join(",", added)
+                + " super=" + (replacedSuper == null ? "-" : replacedSuper)
+                + " synthesized=0 method-source=interface-default"
+                + " already-present=" + present.size());
         return writer.toByteArray();
     }
 

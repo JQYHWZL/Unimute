@@ -1,29 +1,40 @@
 package dev.unimute.host;
 
+import dev.unimute.inject.widen.WideningChain;
+import dev.unimute.inject.widen.WideningListener;
+import dev.unimute.inject.widen.WideningPlan;
+import dev.unimute.inject.widen.WideningRule;
 import dev.unimute.ir.UmIr;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
-import org.objectweb.asm.ClassReader;
-import org.objectweb.asm.ClassVisitor;
-import org.objectweb.asm.ClassWriter;
-import org.objectweb.asm.FieldVisitor;
-import org.objectweb.asm.MethodVisitor;
-import org.objectweb.asm.Opcodes;
 
 /**
  * Access Widener 的应用点：把 {@link UmIr.AccessWidener} 声明真正落到**宿主类的字节**上。
  *
- * <h2>为什么必须在这里应用，而不是在查询层</h2>
+ * <h2>为什么必须改字节，而不是在查询层回答「WIDENED」</h2>
  *
  * <p>access widener 放宽的是目标类自身的 access 位，最终裁决者是 JVM 的链接检查。只在
  * {@code HostMemberAccess} 回答「WIDENED」而字节仍是 {@code private}，模组的 {@code getfield} /
  * {@code invokestatic} 照样在链接期抛 {@code IllegalAccessError}——那是「我们的报表说放行、运行期死在模组身上」。
- * 所以第一步放在定义期：与 Forge 的 access transformer 同一条类变换链（{@link HostClassLoader} 定义原版类之前、
- * {@link CompileView} 生成编译视图之前）。
+ *
+ * <h2>改写只有一份实现</h2>
+ *
+ * <p>逐条放宽的字节改写全在 {@link WideningPlan}（与 Forge 的 access transformer 共用同一个核心），
+ * 本类只做四件事：把 IR 声明翻成 {@link WideningRule}、按声明下标记账、在装配期把计划提前落到宿主类视图、
+ * 以及为每一条没落到字节上的声明留一行原因。
+ *
+ * <h2>装配期就要落地，不能只等 define</h2>
+ *
+ * <p>只在 {@code HostClassLoader#findClass} 里惰性应用时，「这条声明到底能不能生效」取决于运行期**恰好**加载了
+ * 哪些类：装载面（{@code HostLauncher.assemble}）根本不定义那些原版类，于是读数永远是
+ * {@code declared=1858 applied=0}——一个看起来像「没实现」的数，真相是「还没轮到」。
+ * 所以 {@code HostClassLoader#widenHostView} 在宿主加载器建好之后、任何类被定义之前，把计划点名的类从**我们自己的**
+ * 宿主类视图里取出来逐份放宽（不改上游 jar，改的是我们加载时用的那份字节）。
  *
  * <h2>transitive 是「全局放宽」而不是「只给依赖方」</h2>
  *
@@ -32,89 +43,101 @@ import org.objectweb.asm.Opcodes;
  * 方向是**更宽松而不是更严**：不会误杀正常模组，可能让某些模组走到上游不会走的路径——这一条同时写在
  * {@code docs/known-gaps.md}。
  *
- * <h2>三态计数，不静默</h2>
+ * <h2>四态计数，不静默</h2>
  *
- * <p>{@code declared}（装进来的声明条数）/ {@code applied}（真的改了字节的条数）/ {@code missed}
- * （声明了但那份字节里没有对应目标：类没被定义过，或成员名不在这一类里）。{@code missed>0} 是可见事实——
- * 命名空间不符、目标拼错、版本差异都会落到这里，不许把它当 0。
+ * <p>{@code declared}（装进来的声明条数）/ {@code reached}（这些声明所在的类真的到过我们手上）/
+ * {@code applied}（真的改了访问位的处数）/ {@code matched-declarations}（命中了的声明条数）。
+ * 没命中的每一条都有一行 {@code not-applied}，写清目标、原因与依据。
  */
 final class AccessWidenerEngine {
 
     private static final String COMPONENT = "access-widener";
 
-    /** 一条要落到字节上的放宽：修饰符 + 成员名（类级条目为空串）+ 是否 transitive。 */
-    private record Statement(UmIr.AccessModifier modifier, String member, boolean transitive, int index) {}
-
-    /** 当前生效的计划：内部名 → 该类上的放宽条目（键有序，保证输出确定）。 */
-    private static volatile Map<String, List<Statement>> plan = Map.of();
-
-    /**
-     * 嵌套类的放宽要落到**外层**那一份字节的 {@code InnerClasses} 属性上。
-     *
-     * <p>javac 判「嵌套成员类型可不可见」读的是外层类的 {@code InnerClasses.inner_class_access_flags}，
-     * 不是内层类自己的 {@code access_flags}。只改内层时 `javap` 看起来已经从 {@code class} 变
-     * {@code public class}，而 `new Outer.Inner()` 仍然报 {@code private 访问控制}——这正是 181 实测的形态。
-     *
-     * <p>键是外层内部名，值是该外层要放宽的嵌套类条目（内部名 → 声明）。
-     */
-    private static volatile Map<String, Map<String, Statement>> innerWidening = Map.of();
-
-    /** 命中过（目标真的在字节里）的声明下标：与「改了」分开，才能把「幂等」与「没命中」说清楚。 */
-    private static final java.util.Set<Integer> matchedDeclarations = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    /** 真的改了访问位的声明下标。 */
-    private static final java.util.Set<Integer> changedDeclarations = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    /** 被改过的 {@code InnerClasses} 条目数（外层那份）。 */
-    private static final java.util.concurrent.atomic.AtomicInteger innerEntriesWidened =
-            new java.util.concurrent.atomic.AtomicInteger();
-
-    private static final java.util.concurrent.atomic.AtomicInteger applied = new java.util.concurrent.atomic.AtomicInteger();
-    private static final java.util.concurrent.atomic.AtomicInteger transitiveApplied =
-            new java.util.concurrent.atomic.AtomicInteger();
-    private static final java.util.concurrent.atomic.AtomicInteger declared = new java.util.concurrent.atomic.AtomicInteger();
-    /**
-     * 真正走到 {@link #apply} 且计划里有它的类数。
-     *
-     * <p>为什么必须与 {@code applied}、{@code declared} 分开：三者一起才能回答「放宽没生效」是哪一种——
-     * {@code planned} 是声明条数、{@code reached} 是这些声明所在的类真的被我们定义过、{@code applied} 是
-     * 字节真的被改了。只有 {@code reached=0} 才说明「那条路径没走到」，{@code declared>0 且 reached>0 且 applied=0}
-     * 则说明「走到了但没有可改的位」。把三者折成一个数，两种情形在日志里长得一样。
-     */
-    private static final java.util.concurrent.atomic.AtomicInteger reached = new java.util.concurrent.atomic.AtomicInteger();
-    private static volatile int transitiveDeclared;
-
-    /**
-     * 装进来的每一条声明：下标 + 目标类 + 原文。收尾时用它把「一次都没落到字节上」**逐条**点名。
-     *
-     * <p>为什么不只报 {@code unmatched-declarations=N}：上游的 AW 只对**声明点名的那些类**生效，其余类原样
-     * 返回字节——「原样返回」本身是对的，但一条声明没生效不能折成一个总数。命名空间不符、类我们根本没定义过、
-     * 成员名拼错，三种修法完全不同，而折成总数之后它们在日志里长得一模一样。
-     */
+    /** 装进来的每一条声明：下标 + 目标类 + 原文，收尾时用它逐条点名「哪一条没落到字节上」。 */
     private record Declared(int index, String owner, String target) {}
+
+    /** 当前生效的计划（本前端那一半）：内部名 → 规则。 */
+    private static volatile Map<String, List<WideningRule>> rulesByOwner = Map.of();
+
+    private static volatile WideningPlan plan = WideningPlan.empty();
 
     private static volatile List<Declared> declaredList = List.of();
 
-    /** 真正走到 {@link #apply} 的目标类（计划里有的那些）：用来区分「类没定义过」与「成员不在这一类里」。 */
-    private static final java.util.Set<String> reachedOwners = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** 命中过（目标真的在字节里）的声明下标：与「改了」分开，才能把「幂等」与「没命中」说清楚。 */
+    private static final Set<Integer> matchedDeclarations = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** 真的改了访问位的声明下标。 */
+    private static final Set<Integer> changedDeclarations = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** 改过位置的声明里带 {@code transitive} 的那些：单独计数，报告里要写明「全局放宽」的代价。 */
+    private static final Set<Integer> transitiveChanged = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static final java.util.concurrent.atomic.AtomicInteger applied = new java.util.concurrent.atomic.AtomicInteger();
+
+    private static final java.util.concurrent.atomic.AtomicInteger innerEntriesWidened =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    private static final java.util.concurrent.atomic.AtomicInteger declared = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** 计划里有的类真的到过我们手上：{@code reached>0 且 applied=0} 才是「走到了但没有可改的位」。 */
+    private static final Set<String> reachedOwners = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** 计划点名、但在宿主类视图里取不到字节的类：这类声明的原因是「类不在我们的视图里」。 */
+    private static final Set<String> absentOwners = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** 装配期提前放宽过的类数：{@code prepared>0} 就是「这一次真的落地了」的直接证据。 */
+    private static final java.util.concurrent.atomic.AtomicInteger prepared =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    private static volatile int transitiveDeclared;
+
+    private static volatile boolean shutdownReportRegistered;
+
+    /** 本前端的记账回送口：只认 {@link WideningRule.Frontend#ACCESS_WIDENER} 的规则（链上按前端分流）。 */
+    private static final WideningListener LISTENER = new WideningListener() {
+
+        @Override
+        public void started(String internalName) {
+            if (plan.covers(internalName)) {
+                reachedOwners.add(internalName);
+            }
+        }
+
+        @Override
+        public void matched(WideningRule rule, String member, int before, int after, boolean innerEntry) {
+            noteMatched(rule);
+            changedDeclarations.add(rule.id());
+            applied.incrementAndGet();
+            if (innerEntry) {
+                innerEntriesWidened.incrementAndGet();
+            }
+            if (rule.transitive()) {
+                transitiveChanged.add(rule.id());
+            }
+        }
+
+        @Override
+        public void skipped(WideningRule rule, String member, int actual, boolean innerEntry) {
+            noteMatched(rule);
+        }
+    };
 
     private AccessWidenerEngine() {}
+
+    private static void noteMatched(WideningRule rule) {
+        matchedDeclarations.add(rule.id());
+    }
 
     /**
      * 装一次装载的全部 AW 声明（替换上一次的计划，所以每次 load 都是权威结果）。
      *
-     * <p>同一目标出现多条时按（成员，修饰符）合并：多条一致即幂等，不同修饰符各自生效
-     * （例如 someone 既写 {@code accessible} 又写 {@code mutable}，两条都要落）。
+     * <p>同一目标出现多条时各自成为一条规则，由 {@link WideningPlan} 按「取最宽」合并：
+     * 一致的两条是幂等的，不同修饰符（例如既 {@code accessible} 又 {@code mutable}）两条都要落。
      */
     static void install(List<UmIr.AccessWidener> wideners) {
         Objects.requireNonNull(wideners, "wideners");
-        Map<String, List<Statement>> built = new TreeMap<>();
-        Map<String, Map<String, Statement>> inner = new TreeMap<>();
+        Map<String, List<WideningRule>> built = new TreeMap<>();
         List<Declared> declaredEntries = new ArrayList<>();
-        reachedOwners.clear();
-        matchedDeclarations.clear();
-        changedDeclarations.clear();
-        innerEntriesWidened.set(0);
         int total = 0;
         int transitive = 0;
         for (UmIr.AccessWidener widener : wideners) {
@@ -123,41 +146,88 @@ final class AccessWidenerEngine {
                 int hash = target.indexOf('#');
                 String owner = normalize(hash < 0 ? target : target.substring(0, hash));
                 String member = hash < 0 ? "" : target.substring(hash + 1).trim();
-                List<Statement> statements = built.computeIfAbsent(owner, unused -> new ArrayList<>());
-                Statement statement = new Statement(declaration.modifier(), member, declaration.transitive(), total);
-                if (!statements.contains(statement)) {
-                    statements.add(statement);
-                }
-                if (member.isEmpty() && owner.indexOf('$') > 0) {
-                    // 类级的嵌套类声明：外层那份字节的 InnerClasses 条目也要改，否则 javac 看不见它。
-                    String outer = owner.substring(0, owner.lastIndexOf('$'));
-                    inner.computeIfAbsent(outer, unused -> new TreeMap<>()).put(owner, statement);
-                }
-                declaredEntries.add(new Declared(statement.index(), owner, target));
+                WideningRule rule = ruleOf(declaration, total, member, widener.entry() + "#" + total, target);
+                built.computeIfAbsent(owner, unused -> new ArrayList<>()).add(rule);
+                declaredEntries.add(new Declared(total, owner, target));
                 total++;
                 if (declaration.transitive()) {
                     transitive++;
                 }
             }
         }
-        for (List<Statement> statements : built.values()) {
-            statements.sort(java.util.Comparator
-                    .comparing(Statement::member)
-                    .thenComparing(statement -> statement.modifier().name())
-                    .thenComparing(Statement::transitive));
-        }
-        plan = Map.copyOf(built);
-        innerWidening = Map.copyOf(inner);
+        rulesByOwner = Map.copyOf(built);
+        plan = WideningPlan.ofKeyed(built, false);
         declaredList = List.copyOf(declaredEntries);
+        reachedOwners.clear();
+        absentOwners.clear();
+        matchedDeclarations.clear();
+        changedDeclarations.clear();
+        transitiveChanged.clear();
+        innerEntriesWidened.set(0);
+        prepared.set(0);
         registerShutdownReport();
         declared.set(total);
         transitiveDeclared = transitive;
         applied.set(0);
-        transitiveApplied.set(0);
-        reached.set(0);
+        WideningChain.install(
+                WideningRule.Frontend.ACCESS_WIDENER, () -> plan, unused -> LISTENER);
     }
 
-    /** 进程结束时的最终三数：只在第一次 install 时注册一次，输出带 {@code stage=shutdown}。 */
+    /**
+     * 一条 IR 声明 → 一条规则。
+     *
+     * <p>AW 的三档语义（上游 {@code accessWidener} v1/v2 原文）：{@code accessible} 放宽到 public；
+     * {@code extendable} 放宽到 public <b>并去掉 final</b>（类与方法）；{@code mutable} 放宽到 public
+     * 并去掉 final（字段）。三档都只放宽，没有任何一档会把成员改窄。
+     */
+    private static WideningRule ruleOf(
+            UmIr.AccessWidenerDeclaration declaration, int index, String member, String source, String raw) {
+        boolean classLevel = member.isEmpty();
+        WideningRule.Target kind = classLevel
+                ? WideningRule.Target.CLASS
+                : declaration.kind() == UmIr.AccessTargetKind.FIELD
+                        ? WideningRule.Target.FIELD
+                        : WideningRule.Target.METHOD;
+        WideningRule.Final finalMode = declaration.modifier() == UmIr.AccessModifier.ACCESSIBLE
+                ? WideningRule.Final.KEEP
+                : WideningRule.Final.REMOVE;
+        return new WideningRule(
+                WideningRule.Frontend.ACCESS_WIDENER,
+                index,
+                kind,
+                classLevel ? Set.of() : Set.of(memberName(member)),
+                memberDescriptor(member),
+                WideningRule.Visibility.PUBLIC,
+                finalMode,
+                source,
+                raw,
+                declaration.transitive());
+    }
+
+    /**
+     * 成员段里的名字：IR 的成员段是「名字 + 描述符」原样拼接（{@code field_5828Lnet/minecraft/class_2371;}、
+     * {@code method_6056(F)V}），也可能只有名字。描述符从第一个 {@code (} / {@code :} / {@code L} / {@code [} 起。
+     */
+    private static String memberName(String member) {
+        int cut = member.length();
+        for (int i = 0; i < member.length(); i++) {
+            char c = member.charAt(i);
+            if (c == '(' || c == ':' || c == 'L' || c == '[') {
+                cut = i;
+                break;
+            }
+        }
+        return member.substring(0, cut);
+    }
+
+    /** 成员段里的描述符：没有描述符时是空串（此时按名字匹配，与上游 AW 的类级/字段老写法一致）。 */
+    private static String memberDescriptor(String member) {
+        String name = memberName(member);
+        String tail = member.substring(name.length());
+        return tail.startsWith(":") ? tail.substring(1) : tail;
+    }
+
+    /** 进程结束时的最终计数：只在第一次 install 时注册一次，输出带 {@code stage=shutdown}。 */
     private static void registerShutdownReport() {
         if (shutdownReportRegistered) {
             return;
@@ -173,71 +243,55 @@ final class AccessWidenerEngine {
                 "access-widener-report"));
     }
 
-    private static volatile boolean shutdownReportRegistered;
-
     /** 清空计划与计数（用例之间必须回到干净状态，否则上一件的放宽会漏到下一件）。 */
     static void reset() {
-        plan = Map.of();
-        innerWidening = Map.of();
+        rulesByOwner = Map.of();
+        plan = WideningPlan.empty();
         declaredList = List.of();
         reachedOwners.clear();
+        absentOwners.clear();
         matchedDeclarations.clear();
         changedDeclarations.clear();
+        transitiveChanged.clear();
         innerEntriesWidened.set(0);
+        prepared.set(0);
         declared.set(0);
         transitiveDeclared = 0;
         applied.set(0);
-        transitiveApplied.set(0);
-        reached.set(0);
+        WideningChain.reset();
+    }
+
+    /**
+     * 装配期视图里一条字节都没取到的类：记下来，收尾时给它的每条声明写明原因。
+     *
+     * <p>与「类到了但成员不在这一类里」分开：前者是命名空间不符或那份字节不在我们的视图里，
+     * 后者是名字/描述符与字节对不上。两种修法完全不同，而折成一个 {@code missed} 之后它们长得一样。
+     */
+    static void reportAbsentOwner(String owner) {
+        absentOwners.add(owner);
+    }
+
+    /** 装配期提前放宽过的类数（{@code HostClassLoader#widenHostView} 报上来）：{@code applied>0} 的直接证据。 */
+    static void reportPrepared(int widenedClasses) {
+        prepared.set(widenedClasses);
     }
 
     /**
      * 把声明落到一份宿主类字节上。
      *
-     * <p>该类没有任何声明时**原样返回同一个数组**（不复制、不解析）：绝大多数类走这条，代价是两次 map 查找。
+     * <p>该类没有任何声明时**原样返回同一个数组**（不复制、不解析）：绝大多数类走这条，代价是一次 map 查找。
      */
     static byte[] apply(String internalName, byte[] bytes) {
         Objects.requireNonNull(internalName, "internalName");
         Objects.requireNonNull(bytes, "bytes");
-        List<Statement> statements = plan.get(internalName);
-        Map<String, Statement> innerEntries = innerWidening.get(internalName);
-        boolean hasStatements = statements != null && !statements.isEmpty();
-        boolean hasInnerEntries = innerEntries != null && !innerEntries.isEmpty();
-        if (!hasStatements && !hasInnerEntries) {
+        WideningPlan current = plan;
+        if (current.classCount() == 0 || !current.needsTransform(internalName, bytes)) {
             return bytes;
         }
-        reachedOwners.add(internalName);
-        boolean firstReached = reached.incrementAndGet() == 1;
-        System.out.println("access-widener reached name=" + internalName + " statements="
-                + (hasStatements ? statements.size() : 0) + " inner-entries=" + (hasInnerEntries ? innerEntries.size() : 0));
-        Widener widener = new Widener(internalName, hasStatements ? statements : List.of(),
-                hasInnerEntries ? innerEntries : Map.of());
-        new ClassReader(bytes).accept(widener, 0);
-        if (!widener.changed) {
-            return bytes;
-        }
-        byte[] widened = widener.bytes();
-        applied.addAndGet(widener.changedStatements);
-        if (widener.innerEntriesChanged > 0) {
-            innerEntriesWidened.addAndGet(widener.innerEntriesChanged);
-        }
-        if (firstReached) {
-            // 打完这一类的字节之后再报：`first-reached` 那行必须已经包含本次的 applied，
-            // 否则读的人会看到 reached=1 applied=0，把「这一条放宽成功了」读成「没有可改的位」。
-            System.out.println(summary("first-reached"));
-        }
-        if (widener.changedTransitive) {
-            transitiveApplied.incrementAndGet();
-        }
-        return widened;
+        return current.apply(internalName, bytes, LISTENER).bytes();
     }
 
-    /**
-     * 一行自证：装了几条、真的改了几条、漏了几条、其中几条是 transitive。
-     *
-     * <p>transitive 被全局应用时额外打一行人话——「上游只对依赖方生效」这件事必须让人看得见，
-     * 否则我们的行为比上游宽松而日志里没有痕迹。
-     */
+    /** 一行自证：装了几条、真的改了几条、漏了几条、其中几条是 transitive。 */
     static String summary() {
         return summary("current");
     }
@@ -262,14 +316,19 @@ final class AccessWidenerEngine {
         return applied.get();
     }
 
-    /** 被改过的 {@code InnerClasses} 条目数（外层那份）。 */
+    /** 被改过的 {@code InnerClasses} 条目数（引用方那份）。 */
     static int innerEntriesWidened() {
         return innerEntriesWidened.get();
     }
 
-    /** 计划里有、且真的走到 {@link #apply} 的类数：与 {@code applied=0} 合起来区分「没走到」与「走到但没有可改的位」。 */
+    /** 计划里有、且真的到过我们手上的类数。 */
     static int reachedCount() {
-        return reached.get();
+        return reachedOwners.size();
+    }
+
+    /** 装配期提前放宽过的类数。 */
+    static int preparedCount() {
+        return prepared.get();
     }
 
     /**
@@ -278,10 +337,15 @@ final class AccessWidenerEngine {
      * <p>上游的 AW 只对声明点名的那些类生效，其它类原样返回字节——「原样返回」是对的，但**一条没生效的声明**
      * 不许静默消失。三种成因在这里是三个值，因为修法完全不同：
      * <ul>
-     *   <li>{@code target-class-not-in-load}：这个类本次根本没被我们定义过（命名空间不符、或那个类在别处）；</li>
-     *   <li>{@code member-absent}：类到了、声明的那种成员不在这一类里（名字拼错、版本差异）；</li>
+     *   <li>{@code target-class-not-in-load}：这个类本次根本没到过我们手上（宿主视图里没有这份字节：命名空间不符、
+     *       或它在另一套加载路径上）。</li>
+     *   <li>{@code member-absent}：类到了、声明的那种成员不在这一类里（名字拼错、版本差异）。</li>
      *   <li>{@code already-wide}：命中了且目标本来就够宽——<b>这一条不算缺口</b>，不进这份清单。</li>
      * </ul>
+     *
+     * <p>{@code evidence=} 栏写的是判据本身：{@code host-view=absent} 是「我们按名去取过、没有这份字节」，
+     * {@code host-view=unvisited} 是「这个类根本没走到我们这条路上」（例如只跑编译视图的那次），
+     * {@code class-bytes=present} 是「字节到了、是成员没对上」。三种读法不同，处方也不同。
      */
     static List<String> notApplied() {
         List<String> facts = new ArrayList<>();
@@ -289,8 +353,17 @@ final class AccessWidenerEngine {
             if (matchedDeclarations.contains(declared.index())) {
                 continue;
             }
-            String reason = reachedOwners.contains(declared.owner()) ? "member-absent" : "target-class-not-in-load";
-            facts.add(COMPONENT + " not-applied target=" + declared.target() + " reason=" + reason);
+            String evidence;
+            String reason;
+            if (reachedOwners.contains(declared.owner())) {
+                evidence = "class-bytes=present";
+                reason = "member-absent";
+            } else {
+                evidence = absentOwners.contains(declared.owner()) ? "host-view=absent" : "host-view=unvisited";
+                reason = "target-class-not-in-load";
+            }
+            facts.add(COMPONENT + " not-applied target=" + declared.target() + " evidence=" + evidence
+                    + " reason=" + reason);
         }
         facts.sort(String::compareTo);
         return facts;
@@ -300,7 +373,7 @@ final class AccessWidenerEngine {
      * 带阶段标记的自证行。
      *
      * <p>为什么必须带阶段：构造期打一次时 {@code reached} 必然为 0（那时还没有任何类被定义），
-     * 读的人会把「打印太早」读成「这条路径没走到」。所以只在**首条 reached** 与**进程结束时**各打一次，
+     * 读的人会把「打印太早」读成「这条路径没走到」。所以只在**首个类到过**与**进程结束时**各打一次，
      * 两条都写清自己在哪个阶段。
      */
     static String summary(String stage) {
@@ -311,12 +384,15 @@ final class AccessWidenerEngine {
         // `applied=` 是历史键（= 改了访问位的**成员/类位置数**），既有断言按它读；新键各自带单位：
         // `matched-declarations` / `changed-declarations` 是**声明**级，`inner-entries-widened` 是嵌套类条目级。
         // 三个单位不许互相减：`declared - matched` 才是「一条都没命中的声明数」。
-        String line = COMPONENT + " stage=" + stage + " declared=" + total + " reached=" + reached.get()
+        String line = COMPONENT + " stage=" + stage + " declared=" + total
+                + " planned-classes=" + plan.classCount()
+                + " prepared-classes=" + prepared.get()
+                + " reached=" + reachedOwners.size()
                 + " applied=" + applied.get()
                 + " matched-declarations=" + matched + " changed-declarations=" + changedCount
                 + " unmatched-declarations=" + Math.max(0, total - matched)
                 + " inner-entries-widened=" + innerEntriesWidened.get()
-                + " transitive-declared=" + transitive + " transitive-applied=" + transitiveApplied.get()
+                + " transitive-declared=" + transitive + " transitive-applied=" + transitiveChanged.size()
                 + " scope=global（上游 transitive-* 只对依赖方生效；加载器共享一个类空间，故全局放宽）";
         if (transitive == 0) {
             return line;
@@ -325,187 +401,12 @@ final class AccessWidenerEngine {
                 + " 条 transitive 已全局放宽（上游只对依赖方生效）";
     }
 
+    /** 计划里的规则（只读）：给合并视图与用例读，不另建一份索引。 */
+    static Map<String, List<WideningRule>> rulesByOwner() {
+        return Map.copyOf(new LinkedHashMap<>(rulesByOwner));
+    }
+
     private static String normalize(String className) {
         return className.replace('.', '/').trim();
     }
-
-    /** 一个类上的字节裁剪：只改 access 位，不增删成员、不碰其它字节。 */
-    private static final class Widener extends ClassVisitor {
-
-        private final String internalName;
-        private final List<Statement> statements;
-        private final Map<String, Statement> innerEntries;
-        private final ClassWriter writer;
-        private boolean changed;
-        private int changedStatements;
-        private int innerEntriesChanged;
-        private boolean changedTransitive;
-
-        private Widener(String internalName, List<Statement> statements, Map<String, Statement> innerEntries) {
-            super(Opcodes.ASM9, new ClassWriter(0));
-            this.internalName = internalName;
-            this.statements = statements;
-            this.innerEntries = innerEntries;
-            this.writer = (ClassWriter) cv;
-        }
-
-        @Override
-        public void visit(
-                int version, int access, String name, String signature, String superName, String[] interfaces) {
-            int widened = access;
-            for (Statement statement : statements) {
-                if (!statement.member().isEmpty()) {
-                    continue;
-                }
-                matchedDeclarations.add(statement.index());
-                int before = widened;
-                widened = widenClass(widened, statement);
-                if (widened != before) {
-                    changedDeclarations.add(statement.index());
-                }
-            }
-            if (widened != access) {
-                record();
-            }
-            super.visit(version, widened, name, signature, superName, interfaces);
-        }
-
-        /**
-         * 嵌套类条目：{@code InnerClasses.inner_class_access_flags} 才是 javac 判可见性的那一格。
-         *
-         * <p>两种情形都要改：①这一条属于**本类自己**（内层类文件里也列着自己），此时用木类上的类级声明；
-         * ②这一条是**本类作为外层**列出的某个嵌套类，用 {@code innerWidening} 里对应的那条声明。
-         */
-        @Override
-        public void visitInnerClass(String name, String outerName, String innerName, int access) {
-            int widened = access;
-            if (name.equals(internalName)) {
-                for (Statement statement : statements) {
-                    if (!statement.member().isEmpty()) {
-                        continue;
-                    }
-                    matchedDeclarations.add(statement.index());
-                    int before = widened;
-                    widened = widenClass(widened, statement);
-                    if (widened != before) {
-                        changedDeclarations.add(statement.index());
-                    }
-                }
-            }
-            Statement entry = innerEntries.get(name);
-            if (entry != null) {
-                matchedDeclarations.add(entry.index());
-                int before = widened;
-                widened = widenClass(widened, entry);
-                if (widened != before) {
-                    changedDeclarations.add(entry.index());
-                    innerEntriesChanged++;
-                }
-            }
-            if (widened != access) {
-                record();
-            }
-            super.visitInnerClass(name, outerName, innerName, widened);
-        }
-
-        @Override
-        public FieldVisitor visitField(
-                int access, String name, String descriptor, String signature, Object value) {
-            int widened = access;
-            for (Statement statement : statements) {
-                if (matchesMember(statement.member(), name, descriptor)) {
-                    matchedDeclarations.add(statement.index());
-                    int before = widened;
-                    widened = widenMember(widened, statement);
-                    if (widened != before) {
-                        changedDeclarations.add(statement.index());
-                    }
-                }
-            }
-            if (widened != access) {
-                record();
-            }
-            return super.visitField(widened, name, descriptor, signature, value);
-        }
-
-        @Override
-        public MethodVisitor visitMethod(
-                int access, String name, String descriptor, String signature, String[] exceptions) {
-            int widened = access;
-            for (Statement statement : statements) {
-                // AW 的成员目标带描述符（{@code 类#名字(L...)V}），IR 里那段是「名字 + 描述符」原样拼接；
-                // 这里按「成员段以名字开头」匹配：名字后面要么空（字段/无参），要么紧跟 '('，要么是字段描述符。
-                if (matchesMember(statement.member(), name, descriptor)) {
-                    matchedDeclarations.add(statement.index());
-                    int before = widened;
-                    widened = widenMember(widened, statement);
-                    if (widened != before) {
-                        changedDeclarations.add(statement.index());
-                    }
-                }
-            }
-            if (widened != access) {
-                record();
-            }
-            return super.visitMethod(widened, name, descriptor, signature, exceptions);
-        }
-
-        private void record() {
-            changed = true;
-            for (Statement statement : statements) {
-                if (statement.transitive()) {
-                    changedTransitive = true;
-                    break;
-                }
-            }
-            changedStatements++;
-        }
-
-        private byte[] bytes() {
-            return writer.toByteArray();
-        }
-    }
-
-    /**
-     * 成员段与字节里的成员是否同一条。
-     *
-     * <p>IR 的成员段是 {@code 名字 + 描述符} 原样拼接（字段 {@code bar:Ljava/lang/String;}、
-     * 方法 {@code baz(I)V}），也可能只有名字（类级条目之外的老写法）。三种形态都要认。
-     */
-    private static boolean matchesMember(String member, String name, String descriptor) {
-        if (member.isEmpty()) {
-            return false;
-        }
-        if (member.equals(name)) {
-            return true;
-        }
-        if (!member.startsWith(name)) {
-            return false;
-        }
-        String tail = member.substring(name.length());
-        return tail.equals(descriptor) || tail.startsWith("(") || tail.startsWith(":") || tail.startsWith("L") || tail.startsWith("[");
-    }
-
-    /** 类级放宽：{@code accessible} → public；{@code extendable} → public 且非 final。 */
-    private static int widenClass(int access, Statement statement) {
-        int widened = widenVisibility(access);
-        if (statement.modifier() == UmIr.AccessModifier.EXTENDABLE) {
-            widened &= ~Opcodes.ACC_FINAL;
-        }
-        return widened;
-    }
-
-    /** 成员级放宽：{@code extendable}/{@code mutable} 在 public 之外还要去掉 final。 */
-    private static int widenMember(int access, Statement statement) {
-        int widened = widenVisibility(access);
-        if (statement.modifier() != UmIr.AccessModifier.ACCESSIBLE) {
-            widened &= ~Opcodes.ACC_FINAL;
-        }
-        return widened;
-    }
-
-    private static int widenVisibility(int access) {
-        return (access | Opcodes.ACC_PUBLIC) & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED);
-    }
-
 }

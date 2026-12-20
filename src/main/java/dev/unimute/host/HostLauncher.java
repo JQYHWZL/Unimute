@@ -442,6 +442,10 @@ public final class HostLauncher {
         } catch (IOException | RuntimeException | LinkageError unusable) {
             throw new LaunchRefused(HostCodes.HOST_LOADER_UNRESOLVED, "宿主加载器建不起来: " + unusable, unusable);
         }
+        // 放宽（AW + AT 的同一份计划）必须在**任何宿主类被定义之前**落到视图上：装载面不定义那些原版类，
+        // 只有提前落地才让「声明了多少、落了多少」在装配阶段就有读数，而不是恒为 applied=0。
+        out.accept("host view prepared classes=" + loader.prepareHostView()
+                + "（装配期已把放宽与接口注入落到我们自己的宿主类视图上；运行期定义的也是这一份）");
         // 整个游戏生命周期都在这个 TCCL 里：不关、不恢复。恢复成父加载器会让运行期后加载的类
         // 走回原版字节，等于接缝只在前几秒存在。
         Thread.currentThread().setContextClassLoader(loader);
