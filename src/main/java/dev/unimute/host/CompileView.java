@@ -506,7 +506,11 @@ public final class CompileView {
     private static java.util.Set<String> membersOf(byte[] bytes) {
         java.util.Set<String> members = new java.util.TreeSet<>();
         org.objectweb.asm.ClassReader reader = new org.objectweb.asm.ClassReader(bytes);
-        members.add("interface:" + java.util.Arrays.asList(reader.getInterfaces()));
+        // 接口逐个入集合，不把整张表折成一个元素：折成一个时「加了一个接口」会让那个元素整个变样，
+        // 于是「只许增」被读成「少了一个成员」——CI 上 `class_3917` 就是这么红的第一版。
+        for (String implemented : reader.getInterfaces()) {
+            members.add("interface:" + implemented);
+        }
         reader.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
             @Override
             public org.objectweb.asm.FieldVisitor visitField(
