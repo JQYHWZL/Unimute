@@ -104,10 +104,75 @@ public final class Level implements Comparable<Level>, java.io.Serializable {
         return intLevel >= minLevel.intLevel && intLevel <= maxLevel.intLevel;
     }
 
-    /** 上游 {@code getStandardLevel()}（已弃用）：返回数值本身，不抛。 */
-    @Deprecated
-    public int getStandardLevel() {
+    /**
+     * 上游 {@code getStandardLevel()}：折算成 {@link org.apache.logging.log4j.spi.StandardLevel}。
+     *
+     * <p>这是**签名债**的一处：2.6 之前它返回 {@code int}，2.7 起返回枚举。我们此前按旧形态返回 int，
+     * 模组按 2.19 的字节码调它就是 {@code NoSuchMethodError}，而日志器恰恰是每个模组都会碰的那一格。
+     */
+    public org.apache.logging.log4j.spi.StandardLevel getStandardLevel() {
+        return org.apache.logging.log4j.spi.StandardLevel.getStandardLevel(intLevel);
+    }
+
+    /**
+     * 上游 {@code intLevel()}：数值本身。
+     *
+     * <p>与 {@link #intValue()} 同值、不同名——两个名字上游都有，模组按哪个名调都得解析得到
+     * （{@code solmaid} 与 {@code touhou_little_maid} 正是从这里报的 {@code NoSuchMethodError}）。
+     */
+    public int intLevel() {
         return intLevel;
+    }
+
+    /** 上游 {@code CATEGORY}：配置层按类目名找类型。 */
+    public static final String CATEGORY = "Level";
+
+    /** 上游 {@code values()}：八个标准级别（顺序与声明一致）。 */
+    public static Level[] values() {
+        return new Level[] {OFF, FATAL, ERROR, WARN, INFO, DEBUG, TRACE, ALL};
+    }
+
+    /**
+     * 上游 {@code valueOf(String)}：按名字取级别；**未知名字抛 {@link IllegalArgumentException}**。
+     *
+     * <p>与 {@link #getLevel(String)} 的区别是上游真实存在的差别：{@code getLevel} 未知给 {@code null}，
+     * {@code valueOf} 未知抛异常（它模仿枚举语义，配置层靠这个抛告诉用户名字写错了）。
+     */
+    public static Level valueOf(final String name) {
+        Level known = LEVELS.get(name);
+        if (known == null) {
+            throw new IllegalArgumentException("未知的日志级别: " + name);
+        }
+        return known;
+    }
+
+    /** 上游 {@code valueOf(Class, String)}：配置层按枚举语义取值的通用入口。 */
+    public static <T extends Enum<T>> T valueOf(final Class<T> clazz, final String name) {
+        if (Level.class.equals(clazz)) {
+            return clazz.cast(valueOf(name));
+        }
+        return Enum.valueOf(clazz, name);
+    }
+
+    /** 上游 {@code getDeclaringClass()}：本类不是枚举，但按枚举语义答 {@code Level.class}。 */
+    public Class<?> getDeclaringClass() {
+        return Level.class;
+    }
+
+    /** 上游 {@code isLessSpecificThan}：数值不小于对方即「更宽松」（{@code DEBUG} 比 {@code INFO} 宽松）。 */
+    public boolean isLessSpecificThan(final Level level) {
+        return intLevel >= level.intLevel;
+    }
+
+    /** 上游 {@code isMoreSpecificThan}：数值不大于对方即「更严格」。 */
+    public boolean isMoreSpecificThan(final Level level) {
+        return intLevel <= level.intLevel;
+    }
+
+    /** 上游 {@code clone()}：级别不可变，克隆出来的还是同一个常量（{@code readResolve} 也保证这一点）。 */
+    @Override
+    public Level clone() {
+        return this;
     }
 
     /**
