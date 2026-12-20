@@ -71,6 +71,23 @@ public final class PendingEntrypoints {
     /** 触发守卫：第一次 {@link #runPending()} 拿到它，之后所有触发都返回 {@code false}。 */
     private final AtomicBoolean fired = new AtomicBoolean();
 
+    /**
+     * preLaunch 的独立守卫：它与「引导之后点火」是两次不同位置的触发，各自只发生一次。
+     *
+     * <p>为什么不能共用 {@link #fired}：上游 preLaunch 的位置在<b>游戏主类之前</b>
+     * （fabric-loader {@code Knot.java:156}），而 INIT/CLIENT_INIT 的入口点必须在原版引导之后——
+     * 两件事要是共用一个开关，先发生的那一次会把后一次吞掉，症状是「模组进游戏了但没初始化」。
+     */
+    private final AtomicBoolean preLaunchFired = new AtomicBoolean();
+
+    /**
+     * 已经失败过的模组：preLaunch 阶段失败的模组，到引导那一次也不再执行它的后续入口点。
+     *
+     * <p>上游一个模组的 preLaunch 抛出即整场启动失败；我们的口径是「模组级失败只停它自己」，
+     * 但停的是<b>这个模组的全部后续入口点</b>，不是只跳过当下这一条——半个模组跑起来比停在这里更糟。
+     */
+    private final Set<String> stopped = new LinkedHashSet<>();
+
     /** 一条登记项：谁（模组）在哪个加载器里要执行哪个入口点。 */
     private record Deferred(String modId, ModClassLoader loader, UmIr.Entrypoint entrypoint) {
         private Deferred {
@@ -213,6 +230,62 @@ public final class PendingEntrypoints {
     }
 
     /**
+     * preLaunch 的触发点：**游戏主类之前**执行 {@link UmIr.Slot#PRE_LAUNCH} 那一批登记项。
+     *
+     * <p>位置照上游：fabric-loader 在 {@code Knot.java:156} 于 {@code Main} 之前调
+     * {@code invokeEntrypoints("preLaunch", …)}，而 {@code PreLaunchEntrypoint} 的 javadoc 写的是
+     * 「比 main/client/server 入口点早若干秒」「不要在这时碰游戏」。所以这一批既不能等引导
+     * （那时主类已经在跑），也不能和 INIT 混在一起排。
+     *
+     * <p>本次加载里没有 preLaunch 声明时<b>什么都不打</b>：多一行「ran=0」会把「模组没有这个入口」
+     * 与「我们漏掉了这个入口」印成同一行，而这两件事的处置完全不同。
+     *
+     * @return 真的到了执行这一步返回 {@code true}；没有 preLaunch 登记项、或已经触发过返回 {@code false}
+     */
+    boolean runPreLaunch() {
+        if (!preLaunchFired.compareAndSet(false, true)) {
+            return false;
+        }
+        int declared = 0;
+        for (Deferred item : deferred) {
+            if (item.entrypoint().slot() == UmIr.Slot.PRE_LAUNCH) {
+                declared++;
+            }
+        }
+        if (declared == 0) {
+            return false;
+        }
+        // 阶段标记：它与上游次序的对表点（Knot 的 preLaunch 在 Main 之前，本行也必须在 `entrypoints ran=` 之前）。
+        ledger.accept("phase=prelaunch");
+        int invoked = 0;
+        for (int index = 0; index < deferred.size(); index++) {
+            Deferred item = deferred.get(index);
+            if (item.entrypoint().slot() != UmIr.Slot.PRE_LAUNCH || stopped.contains(item.modId())) {
+                continue;
+            }
+            WatchdogHooks.stage("STAGE_MOD_PRELAUNCH", item.modId(), 1);
+            try {
+                executed.add(invoker.invoke(item.loader(), item.modId(), item.entrypoint()).describe());
+                executedIndexes.add(index);
+                invoked++;
+            } catch (ModClassLoader.HostFailureException failure) {
+                recordFailure(index, item, this.stopped, refuseFailure(failure.failure()));
+            } catch (RuntimeException | LinkageError unclassified) {
+                // 与引导那一批同一个边界：模组级失败只停它自己，不把整场启动打成加载器崩溃。
+                recordFailure(index, item, this.stopped, refuseFailure(HostFailure.refuseLoaderGap(
+                        EntrypointInvoker.COMPONENT,
+                        HostFailure.ENTRYPOINT_UNEXPECTED_FAILURE,
+                        "CLS-022",
+                        item.modId(),
+                        "模组 " + item.modId() + " 的 preLaunch 入口点执行时逃出一条未分类异常："
+                                + describeThrowable(unclassified))));
+            }
+        }
+        ledger.accept("entrypoints prelaunch ran=" + invoked + " remaining=" + (deferred.size() - invoked));
+        return true;
+    }
+
+    /**
      * 触发器：真的执行登记项。
      *
      * @return 这一次真的执行了返回 {@code true}；已经触发过（或登记簿已作废）返回 {@code false}
@@ -221,12 +294,15 @@ public final class PendingEntrypoints {
         if (!fired.compareAndSet(false, true)) {
             return false;
         }
-        Set<String> stopped = new LinkedHashSet<>();
         // 构造到第几个模组：看门狗要的就是这个数——「刚加载到哪个模组」是卡死时唯一答不出来的那件事。
         // 数的是**真的进去构造过的模组**，不是入口点条数：一个模组多个入口点时条数会把进度说得比实际靠前。
         int modsConstructed = 0;
         for (int index = 0; index < deferred.size(); index++) {
             Deferred item = deferred.get(index);
+            // preLaunch 那一批已经在它自己的位置上跑过了（主类之前），这里不许再跑第二遍。
+            if (executedIndexes.contains(index)) {
+                continue;
+            }
             // 失败模组不再执行后续入口点（半个模组跑起来比停在这里更糟），其余模组继续收集证据。
             if (stopped.contains(item.modId())) {
                 continue;
@@ -238,12 +314,12 @@ public final class PendingEntrypoints {
                 modsConstructed++;
                 WatchdogHooks.note("NOTE_MODS_CONSTRUCTED", modsConstructed + "/" + deferringModCount());
             } catch (ModClassLoader.HostFailureException failure) {
-                recordFailure(index, item, stopped, refuseFailure(failure.failure()));
+                recordFailure(index, item, this.stopped, refuseFailure(failure.failure()));
             } catch (RuntimeException | LinkageError unclassified) {
                 // 模组级失败的边界就在这一层：任何从这个模组的装载/入口点里逃出来的异常都只停它自己，
                 // 其余模组继续跑。整场启动只有「宿主自己（加载器、主类）失败」才允许中止——
                 // 此前一条类读取的裸 IllegalStateException 就是从这里穿出去，把启动记成了 GAME_MAIN_THREW。
-                recordFailure(index, item, stopped, refuseFailure(HostFailure.refuseLoaderGap(
+                recordFailure(index, item, this.stopped, refuseFailure(HostFailure.refuseLoaderGap(
                         EntrypointInvoker.COMPONENT,
                         HostFailure.ENTRYPOINT_UNEXPECTED_FAILURE,
                         "CLS-022",
