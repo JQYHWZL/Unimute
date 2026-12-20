@@ -21,7 +21,7 @@ import java.util.TreeMap;
 /**
  * 一张「某版本某命名空间里有哪些符号」的表：只回答两个问题，别的都不回答。
  *
- * <p>形状与查询口径见 {@code handoffs/version-table-consumer-contract.md}。三条实现约束直接来自契约：
+ * <p>形状与查询口径就是下面这三条实现约束：
  *
  * <ol>
  *   <li><b>成员按 name + descriptor 定位</b>，不按名字单查：同描述符/同名的私有助手与合成 lambda 体是常态，
@@ -96,7 +96,7 @@ public final class SymbolTable {
      * 与版本无关的「不在我们判定范围内」的包前缀：JDK 与兼容垫片。
      *
      * <p>它们不是 MC 版本的一部分：JDK 由运行时的 JVM 提供，垫片是我们自己冻结的 API 面
-     * （{@code handoffs/cross-version-architecture.md} §2 的 A/B 类）。清单只有这一处，判定侧与
+     * （跨版本架构分 A/B 两类：A 类是版本无关的上游面，B 类是跟着版本动的数据）。清单只有这一处，判定侧与
      * 于继承链解析共用同一份——两处各写一份，判定与解析迟早对同一件制品给出两种结论。
      */
     private static final List<String> OUT_OF_SCOPE_PREFIXES = List.of(

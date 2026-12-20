@@ -7,11 +7,11 @@
 ## 跑法
 
 ```bash
-python tools/batchload/batchload.py --group A --out handoffs     # 3 件（maid 组）
-python tools/batchload/batchload.py --group B --out handoffs     # 45 件（全语料）
+python tools/batchload/batchload.py --group A --out build/batchload   # 3 件（maid 组）
+python tools/batchload/batchload.py --group B --out build/batchload   # 45 件（全语料）
 ```
 
-产出 `handoffs/batchload-<group>.txt`：
+产出 `build/batchload/batchload-<group>.txt`：
 
 ```
 # batchload group=B (LoaderMain, no --run: no game, no world, no entrypoint)
@@ -45,8 +45,8 @@ batch-attrib artifacts=44 clean=… our_debt=… mod_defect=… conflict=… mis
 ## B'（发布组合）
 
 ```bash
-python tools/batchload/dedup_corpus.py                      # 生成 handoffs/batchload-B-dedup.txt + handoffs/batch-Bprime.list
-python tools/batchload/batchload.py --group Bprime --list handoffs/batch-Bprime.list --out handoffs
+python tools/batchload/dedup_corpus.py                      # 生成 build/batchload/batchload-B-dedup.txt + libs/corpus/batch-Bprime.list
+python tools/batchload/batchload.py --group Bprime --list libs/corpus/batch-Bprime.list --out build/batchload
 ```
 
 规则：同一个 mod id 有 fabric 与 forge 两件时留 forge（补丁面按 Forge 47.4.28 建），只有 fabric 版就留它；
@@ -60,8 +60,8 @@ python tools/batchload/batchload.py --group Bprime --list handoffs/batch-Bprime.
 产物上直接算件数与占比：
 
 ```bash
-python tools/batchload/buckets.py handoffs/batchload-B.txt          # 三桶件数 + 占比
-python tools/batchload/buckets.py --json handoffs/batchload-B.txt   # 给别的报表
+python tools/batchload/buckets.py build/batchload/batchload-B.txt          # 三桶件数 + 占比
+python tools/batchload/buckets.py --json build/batchload/batchload-B.txt   # 给别的报表
 ```
 
 它**只计件、不重判归属**，并且三种情形拒绝出数而不是猜一个 0：
