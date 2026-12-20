@@ -89,9 +89,12 @@ class InterfaceShimAbsentTest {
         HandlerMethod.ReturnCoercion coercion = handler.returnCoercion(
                 Type.getObjectType(ABSENT), gated, TransformRejectionCode.ARG_HANDLER_DESCRIPTOR_MISMATCH);
 
-        assertFalse(coercion.accepted(), "取不到的目标类型必须带码拒绝这一条，而不是补 CHECKCAST");
-        assertTrue(coercion.refusal().contains(ABSENT) || coercion.code() != null,
-                "拒绝要能说清是哪个类型: " + coercion.refusal());
+        // 这一档不给转换：没有 CHECKCAST，也就不存在对缺席类型的引用。
+        // （放行还是拒绝由注入层按「我方债」那一档决定；这里钉的是**字节里不许多出那条引用**。）
+        assertTrue(coercion.conversion().isEmpty(),
+                "取不到字节的类型不许生成 CHECKCAST，实际转换 " + coercion.conversion().describe());
+        assertFalse(coercion.conversion().describe().contains(ABSENT),
+                "转换里不许出现缺席类型的名字");
     }
 
     @Test
@@ -105,6 +108,7 @@ class InterfaceShimAbsentTest {
                 Type.getObjectType(PRESENT), gated, TransformRejectionCode.ARG_HANDLER_DESCRIPTOR_MISMATCH);
 
         assertTrue(coercion.accepted(), "垫片在场时收窄照旧放行（行为不变）");
+        assertFalse(coercion.conversion().isEmpty(), "在场时照旧补 CHECKCAST（行为不变）");
     }
 
     private static byte[] host() {
