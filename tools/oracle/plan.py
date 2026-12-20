@@ -62,7 +62,9 @@ def looks_other_loader(filename):
 def main(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", default="scripts/corpus-1201.tsv")
-    parser.add_argument("--names", default="", help="逗号分隔的制品文件名；留空 = 清单里 Fabric 一侧的全部行")
+    parser.add_argument("--names", default="",
+                        help="逗号分隔的制品文件名；`@default` = tools/oracle/default-artifacts.txt；"
+                             "留空 = 清单里 Fabric 一侧的全部行")
     parser.add_argument("--shards", type=int, default=4)
     parser.add_argument("--parallel", type=int, default=4)
     parser.add_argument("--repeat-first", action="store_true",
@@ -86,7 +88,14 @@ def main(argv):
 
     requested = [part.strip() for part in args.names.split(",") if part.strip()]
     selection_note = "explicit"
-    if not requested:
+    if len(requested) == 1 and requested[0] == "@default":
+        # 默认件是**一份文件里的清单**，不是工作流里的一个长字符串：24 个文件名写两处，
+        # 迟早会有一处落后，而「跑的到底是哪 24 件」正是这张表要回答的问题。
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "default-artifacts.txt")
+        requested = [line.strip() for line in open(path, encoding="utf-8")
+                     if line.strip() and not line.strip().startswith("#")]
+        selection_note = "default-list"
+    elif not requested:
         requested = [row["filename"] for row in rows if not looks_other_loader(row["filename"])]
         selection_note = "manifest-fabric-side"
     if not requested:
