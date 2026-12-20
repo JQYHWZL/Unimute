@@ -352,6 +352,9 @@ public final class CompileView {
         ClassTransforms.install();
         installInterfaceInjection();
         int awDeclarations = installAccessWideners(awFiles);
+        // 编译期需求=全量：我们的垫片要能编过，就必须看见上游补丁后的完整面（A 案）。
+        // 判据与运行期同一条（demandsEntry），只是需求源换成「全部」——同一份规则、两份需求。
+        dev.unimute.host.patch.UpstreamPatchLayer.install(dev.unimute.host.patch.UpstreamPatchDemand.Plan.all());
         AccessTransformers transformers = AccessTransformers.parse(List.of(), atAsset);
         // 同一份 AT 规则挂到补丁流水线上：编译视图与运行期读到的是**同一份计划**（AT 与 AW 合并后那一份），
         // 不再是「编译视图直接 apply、运行期走另一条链」。
