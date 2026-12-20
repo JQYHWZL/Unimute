@@ -629,6 +629,26 @@ final class AccessTransformers {
         return byClass.values().stream().mapToInt(List::size).sum();
     }
 
+    /**
+     * 把这份规则表挂到唯一的补丁流水线上（{@code ViewPatches} 里的放宽那一半）。
+     *
+     * <p>编译视图此前直接调 {@link #apply}，运行期调另一条链——两条路各走各的，于是「同一批类在两边
+     * 落出同一组 access 位」只能靠碰巧。挂上去之后两边读到的是同一份计划、同一次合并。
+     */
+    void attach() {
+        dev.unimute.inject.widen.WideningChain.install(
+                WideningRule.Frontend.ACCESS_TRANSFORMER, () -> plan, this::listenerFor);
+    }
+
+    /** 一份字节的记账回送口（自证行要带类名，所以按类给）。 */
+    WideningListener listenerFor(String internalName) {
+        return new ClassWitness(internalName);
+    }
+
+    WideningPlan plan() {
+        return plan;
+    }
+
     /** 类名（intermediary 内部名）→ 是否有规则；没有就跳过 ASM。 */
     boolean covers(String intermediaryClass) {
         return byClass.containsKey(intermediaryClass);
@@ -664,34 +684,41 @@ final class AccessTransformers {
         if (!plan.needsTransform(intermediaryClass, bytes)) {
             return bytes;
         }
-        ClassWitness witness = new ClassWitness();
-        WideningPlan.Result result = plan.apply(intermediaryClass, bytes, witness);
-        reportNarrowingImprecise(intermediaryClass, witness.matches);
-        if (!result.changed()) {
-            return bytes;
-        }
-        reportApplied(intermediaryClass);
-        if (result.hits() > 0) {
-            innerEntries.addAndGet(witness.innerEntries);
-        }
-        return result.bytes();
+        // 证据行与 inner-entries 计数都在 ClassWitness 里（它就是挂到流水线上的那份监听者），
+        // 所以这里不再另算一遍——两处各算一遍迟早分叉成「报了却没改」。
+        WideningPlan.Result result = plan.apply(intermediaryClass, bytes, new ClassWitness(intermediaryClass));
+        return result.changed() ? result.bytes() : bytes;
     }
 
-    /** 一份字节的记账回送：只收集「收窄型规则命中哪几个同名成员」和 InnerClasses 条目数。 */
+    /** 一份字节的记账回送：自证行、收窄型证据行、InnerClasses 条目数。 */
     private final class ClassWitness implements WideningListener {
+
+        private final String internalName;
 
         private final Map<Rule, List<String>> matches = new LinkedHashMap<>();
 
-        private int innerEntries;
+        ClassWitness(String internalName) {
+            this.internalName = internalName;
+        }
 
         @Override
         public void matched(WideningRule rule, String member, int before, int after, boolean innerEntry) {
             if (innerEntry) {
-                innerEntries++;
+                innerEntries.incrementAndGet();
                 return;
             }
-            if (rule.target() != WideningRule.Target.CLASS) {
-                matches.computeIfAbsent(ruleById.get(rule.id()), unused -> new ArrayList<>()).add(member);
+            reportApplied(internalName);
+            if (rule.target() == WideningRule.Target.CLASS) {
+                return;
+            }
+            Rule resolved = ruleById.get(rule.id());
+            List<String> hit = matches.computeIfAbsent(resolved, unused -> new ArrayList<>());
+            hit.add(member);
+            // 收窄型规则命中第二个同名成员时就把这一行打出去（原来是整类改完之后统一打）：
+            // 监听者没有「这份字节处理完了」的回调，而这条事实必须在当场可见——
+            // 「我们可能改窄了不该动的重载」是读者要立刻知道的事，不是收尾统计。
+            if (hit.size() == 2 && !"public".equals(resolved.access())) {
+                reportNarrowingImprecise(internalName, Map.of(resolved, List.copyOf(hit)));
             }
         }
     }
