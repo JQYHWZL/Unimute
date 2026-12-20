@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 装载面验收：制品真的交给宿主装配（`HostLauncher.assemble`，与 `launch` 起游戏之前走的是同一段），
 # 判定读它返回的那一份 `LoadReport`：**`gaps==0` 才叫 `PASS(load)`**。
 #
@@ -69,12 +70,12 @@ if [ "$SELF_TEST" = "1" ]; then
   printf 'a.jar\tPASS\t0\n' > "$selftest_dir/load.keyed"
   rendered=$(render_two_columns "$selftest_dir/plan.tsv" "$selftest_dir/load.keyed")
   rm -rf "$selftest_dir"
-  if printf '%s' "$rendered" | grep -q 'ABSENT'; then
+  if grep -q 'ABSENT' <<< "$rendered"; then
     echo "LOAD_SIDE_SELFTEST failed detail=两栏并排出现 ABSENT（-v 与 getline 的变量名不一致就会这样）" >&2
     printf '%s\n' "$rendered" >&2
     exit 3
   fi
-  if ! printf '%s' "$rendered" | grep -q '计划面=PLAN_OK' || ! printf '%s' "$rendered" | grep -q '装载面=PASS'; then
+  if ! grep -q '计划面=PLAN_OK' <<< "$rendered"|| ! grep -q '装载面=PASS' <<< "$rendered"; then
     echo "LOAD_SIDE_SELFTEST failed detail=两栏没有同时出现（计划面=PLAN_OK / 装载面=PASS）" >&2
     printf '%s\n' "$rendered" >&2
     exit 3
@@ -104,7 +105,7 @@ while IFS= read -r one_jar; do
   depends=$(unzip -p "$one_jar" 'fabric.mod.json' 2>/dev/null | tr -d '
 ' | sed -n 's/.*"depends"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*/\1/p')
   [ -n "$depends" ] || continue
-  if printf '%s' "$depends" | grep -q '"fabric-api"'; then fabric_api_needed=yes; break; fi
+  if grep -q '"fabric-api"' <<< "$depends"; then fabric_api_needed=yes; break; fi
 done < <(find "$CORPUS" -maxdepth 2 -name '*.jar' | sort)
 # 三个字段各答一个问题，名字不许互借（审计 B 的第二处）：装载面**不做** staging，
 # 所以这里没有 `fabric-api-staged` 这个量——旧字段把「语料里有没有这件 jar」也印成同名字段，

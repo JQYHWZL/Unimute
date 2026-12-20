@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 隔离沙箱启动器：一条命令把真实 1.20.1 客户端拉起来，并把验收口径的证据抽出来。
 #
 #   atlas     日志里 `Created: <w>x<h>x<mip> minecraft:textures/atlas/*-atlas` 的条数
@@ -249,10 +250,10 @@ echo "SANDBOX_JAVA java=$JAVA source=JAVA_HOME"
 # 入口主类形态校验：点分、每段是合法标识符、不含空白与引号。
 # 类不存在**不在这里判**（游戏主类在 game jar 里，脚本不打开它）：那种情形由 JVM 报
 # `Could not find or load main class <fqcn>`，落到证据块的 stderr 首行——明说原因，不静默回退默认入口。
-if printf '%s' "$ENTRY_CLASS" | grep -q -e '[[:space:]]' -e '"' -e "'"; then
+if grep -q -e '[[:space:]]' -e '"' -e "'" <<< "$ENTRY_CLASS"; then
     fail "[ENTRY_CLASS_INVALID] 入口主类里不能有空白或引号：<$ENTRY_CLASS>（要换主类请用 --entry-class <fqcn>，不要在调用方拼命令行）"
 fi
-if ! printf '%s' "$ENTRY_CLASS" | grep -Eq '^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)+$'; then
+if ! grep -Eq '^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)+$' <<< "$ENTRY_CLASS"; then
     fail "[ENTRY_CLASS_INVALID] 入口主类不是点分的全限定名：<$ENTRY_CLASS>"
 fi
 

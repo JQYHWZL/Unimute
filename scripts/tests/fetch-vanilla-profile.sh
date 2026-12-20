@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # fetch-vanilla-profile.sh 的平台选择用例：**离线**跑，不碰网络，两个平台都能跑。
 #
 # 为什么要有它：这条缺口的形态是「Linux 上 natives 目录一个文件都没有」，而在 Windows 机器上
@@ -120,16 +121,16 @@ run() {   # run <label> <platform> <version> → 设置 OUT/RC
 run linux linux/x86_64 1.20.1-test
 NATIVES="$WORK/meta/natives/1.20.1-test"
 if [ "$RC" -eq 0 ] \
-   && printf '%s' "$OUT" | grep -q 'FETCH_HOST .*source=override os_name=linux natives=natives-linux arch=x86_64' \
+   && grep -q 'FETCH_HOST .*source=override os_name=linux natives=natives-linux arch=x86_64' <<< "$OUT"\
    && [ -f "$NATIVES/liblwjgl.so" ] \
    && [ ! -f "$NATIVES/lwjgl.dll" ] && [ ! -f "$NATIVES/liblwjgl-arm64.so" ]; then
     pass "linux/x86_64 解出 liblwjgl.so，且没有 windows / arm64 的 natives"
 else
     fail "linux/x86_64 选择不对（rc=$RC，目录内容：$(ls "$NATIVES" 2>/dev/null | tr '\n' ' ')）"
 fi
-printf '%s' "$OUT" | grep -q 'FETCH_NATIVES .*files=1' \
+grep -q 'FETCH_NATIVES .*files=1' <<< "$OUT"\
     && pass "linux/x86_64 only one natives archive extracted" \
-    || fail "linux/x86_64 natives 解包条数不是 1：$(printf '%s' "$OUT" | grep FETCH_NATIVES)"
+    || fail "linux/x86_64 natives 解包条数不是 1：$(grep FETCH_NATIVES <<< "$OUT")"
 
 # 2) Windows：只解 natives-windows。先清掉上一轮解出来的文件——这条判的是「这一轮选了谁」。
 rm -rf "$WORK/meta/natives"
@@ -143,7 +144,7 @@ fi
 
 # 3) 认不出的架构后缀必须带码拒，不许静默跳过。
 run odd linux/x86_64 1.20.1-odd
-if [ "$RC" -eq 3 ] && printf '%s' "$OUT" | grep -q 'FETCH_FAILED kind=natives'; then
+if [ "$RC" -eq 3 ] && grep -q 'FETCH_FAILED kind=natives' <<< "$OUT"; then
     pass "认不出的 natives 架构后缀带码拒绝（kind=natives）"
 else
     fail "认不出的架构后缀没有被拒（rc=$RC）：$(printf '%s' "$OUT" | tail -3)"
@@ -151,7 +152,7 @@ fi
 
 # 4) 平台覆盖值写错也必须带码拒，而不是退回主机默认值。
 run bad-platform 'linux/sparc' 1.20.1-test
-if [ "$RC" -eq 3 ] && printf '%s' "$OUT" | grep -q 'FETCH_FAILED kind=platform'; then
+if [ "$RC" -eq 3 ] && grep -q 'FETCH_FAILED kind=platform' <<< "$OUT"; then
     pass "非法的 UNIMUTE_FETCH_PLATFORM 带码拒绝（kind=platform）"
 else
     fail "非法平台值没有被拒（rc=$RC）：$(printf '%s' "$OUT" | tail -3)"

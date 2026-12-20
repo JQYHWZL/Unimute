@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 断言取用一律 herestring（`grep -q … <<< "$VAR"`），不用 `printf … | grep -q …`：本脚本开了 `set -o pipefail`，而 `grep -q` 命中即退出，`printf` 没写完就拿到 EPIPE，管道状态因此非零，一条本该成立的断言会被判成失败（CI 实测 run 50586434505）。
 # 无头引导的自证（**不启动游戏、不碰 GL**：一个纯 CLI 子命令 + 读 jar 内那份 version.json）。
 #
 # 这一格要证的事只有一句：**我们把版本信息灌进了原版类，灌进去的就是那份 jar 自己声明的那份。**
@@ -119,8 +120,8 @@ for version in "${VERSIONS[@]}"; do
     ran=$((ran + 1))
 
     check "$version 退出码 0（实际 $rc）" "$([ "$rc" -eq 0 ] && echo 1 || echo 0)" "$out"
-    if printf '%s' "$out" | grep -q 'Exception in thread "main"'; then
-        check "$version 没有未捕获异常" 0 "$(printf '%s' "$out" | grep -a -A3 'Exception in thread')"
+    if grep -q 'Exception in thread "main"' <<< "$out"; then
+        check "$version 没有未捕获异常" 0 "$(grep -a -A3 'Exception in thread' <<< "$out")"
     else
         check "$version 没有未捕获异常" 1 ''
     fi
@@ -129,18 +130,18 @@ for version in "${VERSIONS[@]}"; do
     want_jar="/versions/$version/$version.jar!/version.json"
     case "$out" in
         *"$want_jar"*) check "$version A1 version.json 来自本版本 jar" 1 '' ;;
-        *) check "$version A1 version.json 来自本版本 jar" 0 "$(printf '%s' "$out" | grep -a '^HEADLESS_VERSION version.json=')" ;;
+        *) check "$version A1 version.json 来自本版本 jar" 0 "$(grep -a '^HEADLESS_VERSION version.json=' <<< "$out")" ;;
     esac
 
     # A2：检测之前闸门是 null
-    if printf '%s' "$out" | grep -qa '^HEADLESS_VERSION gate=before-detect: null'; then
+    if grep -qa '^HEADLESS_VERSION gate=before-detect: null' <<< "$out"; then
         check "$version A2 检测前闸门为 null" 1 ''
     else
-        check "$version A2 检测前闸门为 null" 0 "$(printf '%s' "$out" | grep -a '^HEADLESS_VERSION gate=before-detect:')"
+        check "$version A2 检测前闸门为 null" 0 "$(grep -a '^HEADLESS_VERSION gate=before-detect:' <<< "$out")"
     fi
 
-    fields=$(printf '%s' "$out" | grep -a '^HEADLESS_VERSION detected fields=' | head -1)
-    getters=$(printf '%s' "$out" | grep -a '^HEADLESS_VERSION gateIntGetters=' | head -1)
+    fields=$(grep -a '^HEADLESS_VERSION detected fields=' | head -1 <<< "$out")
+    getters=$(grep -a '^HEADLESS_VERSION gateIntGetters=' | head -1 <<< "$out")
 
     # A3：json 声明的 id 出现在取值清单里
     case "$fields" in
