@@ -30,35 +30,9 @@ on:
         required: false
         default: 'scripts/corpus-1201.tsv'
       artifacts:
-        description: '逗号分隔的制品文件名（留空 = 取清单里文件名不带 forge/neoforge 的全部行）'
+        description: "逗号分隔的制品文件名；`@default` = tools/oracle/default-artifacts.txt（2026-12-20 本机 sweep 里 fabric 那 24 件）"
         required: false
-        # 默认就是 2026-12-20 本机 sweep 里 fabric 那 24 件：上游结论已知，正好拿 CI 的结论去比分。
-        # continuity 的文件名带 forge 但描述符是 fabric（本机已实测），所以必须点名，不能靠文件名筛。
-        default: >-
-          create-fabric-6.0.8.1+build.1744-mc1.20.1.jar,
-          iris-1.7.6+mc1.20.1.jar,
-          c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar,
-          sodium-fabric-0.5.13+mc1.20.1.jar,
-          krypton-0.2.3.jar,
-          lithium-fabric-mc1.20.1-0.11.4.jar,
-          BadOptimizations-3.0.1-1.20.1.jar,
-          Botania-1.20.1-456-FABRIC.jar,
-          Patchouli-1.20.1-85-FABRIC.jar,
-          appleskin-fabric-mc1.20.1-2.5.2.jar,
-          architectury-9.2.14-fabric.jar,
-          continuity-3.0.0+1.20.1.forge.jar,
-          createaddition-fabric+1.20.1-1.3.4.jar,
-          fabric-api-0.92.12+1.20.1.jar,
-          fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar,
-          geckolib-fabric-1.20.1-4.8.6.jar,
-          indium-1.0.36+mc1.20.1.jar,
-          jei-1.20.1-fabric-15.75.0.243.jar,
-          journeymap-forge-1.20.1-6.0.8.jar,
-          modmenu-7.2.2.jar,
-          sodium-extra-0.5.9+mc1.20.1.jar,
-          supplementaries-1.20-3.1.45-fabric.jar,
-          trinkets-3.7.2.jar,
-          yet_another_config_lib_v3-3.6.6+1.20.1-fabric.jar
+        default: '@default'
       shards:
         description: '分片数（每片串行跑若干件；片间并行）'
         required: false
@@ -98,6 +72,8 @@ jobs:
     outputs:
       matrix: ${{ steps.expand.outputs.matrix }}
       items: ${{ steps.expand.outputs.items }}
+      shards: ${{ steps.expand.outputs.shards }}
+      parallel: ${{ steps.expand.outputs.parallel }}
       manifest: ${{ steps.expand.outputs.manifest }}
       manifest_sha256: ${{ steps.expand.outputs.manifest_sha256 }}
     steps:
@@ -108,11 +84,13 @@ jobs:
       - name: Resolve plan
         id: expand
         env:
-          MANIFEST: ${{ inputs.manifest }}
-          NAMES: ${{ inputs.artifacts }}
-          SHARDS: ${{ inputs.shards }}
-          PARALLEL: ${{ inputs.parallel }}
-          REPEAT: ${{ inputs.repeat_first }}
+          # push 触发的预验收里没有 inputs，每一格都要有兜底：空串交给 argparse 会得到
+          # `invalid int value: ''`，那种红看起来像脚本坏了，其实是触发器不同。
+          MANIFEST: ${{ inputs.manifest || 'scripts/corpus-1201.tsv' }}
+          NAMES: ${{ inputs.artifacts || '@default' }}
+          SHARDS: ${{ inputs.shards || '4' }}
+          PARALLEL: ${{ inputs.parallel || '4' }}
+          REPEAT: ${{ inputs.repeat_first == false && 'false' || 'true' }}
         run: |
           set -euo pipefail
           extra=()
@@ -123,6 +101,8 @@ jobs:
           items=$(python3 -c "import json;print(len(json.load(open('oracle/plan.json'))['items']))")
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "items=$items" >> "$GITHUB_OUTPUT"
+          echo "shards=$SHARDS" >> "$GITHUB_OUTPUT"
+          echo "parallel=$PARALLEL" >> "$GITHUB_OUTPUT"
           echo "manifest=$MANIFEST" >> "$GITHUB_OUTPUT"
           echo "manifest_sha256=$(sha256sum "$MANIFEST" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
@@ -217,7 +197,7 @@ jobs:
     strategy:
       fail-fast: false
       # 并行度上限在 plan.py 里也有一道（1..8）；这里再收一次是因为 workflow 输入是自由文本。
-      max-parallel: ${{ fromJSON(inputs.parallel) }}
+      max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }}
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
 
     steps:
@@ -291,9 +271,9 @@ jobs:
         run: |
           set -uo pipefail
           bash scripts/oracle-shard.sh --plan oracle/plan.json --shard "$SHARD" \
-            --shards "${{ inputs.shards }}" --out "oracle/shard-$SHARD" \
+            --shards "${{ needs.plan.outputs.shards }}" --out "oracle/shard-$SHARD" \
             --meta "$MC_DIR/meta" --libs "$MC_DIR/libs" --pins tools/oracle/pins.json \
-            --timeout "${{ inputs.timeout_seconds }}" --run-id "${{ github.run_id }}"
+            --timeout "${{ inputs.timeout_seconds || '240' }}" --run-id "${{ github.run_id }}"
 
       # 分片整个挂掉（准备阶段就红、或被超时杀掉）时记录目录是空的——补一份 `shard.json`，
       # 让汇总表把「这一片什么都没产出」写成一行原因，而不是让那几件凭空消失。
@@ -309,7 +289,7 @@ jobs:
             echo "ORACLE_SHARD_JSON_PRESENT shard=$SHARD"
             exit 0
           fi
-          python3 - "$out" "$SHARD" "${{ inputs.shards }}" oracle/plan.json \
+          python3 - "$out" "$SHARD" "${{ needs.plan.outputs.shards }}" oracle/plan.json \
             "${{ job.status }}" <<'PY'
           import json, os, sys
           out, shard, shards, plan_path, status = sys.argv[1:6]
