@@ -573,7 +573,11 @@ public final class HostLauncher {
             out.accept("abandoned-unattributed " + line);
         }
         reportSource.facts(
-                planned.mods(), injection.ledger(), PendingEntrypoints::outcomesSnapshot, abandoned.reportable());
+                planned.mods(),
+                injection.ledger(),
+                PendingEntrypoints::outcomesSnapshot,
+                abandoned.reportable(),
+                pipeline.nestedOrigins());
         // 「缺依赖怎么装」紧跟在「放弃了什么」之后：上面那一节说的是我们少了什么，这一节说的才是玩家能做什么。
         // 清单在这里算一次、装进快照，之后每一次写报告都读同一份（{@link MissingDependencyLedger}）。
         reportMissingDependencies(
@@ -1192,6 +1196,14 @@ public final class HostLauncher {
          */
         private volatile List<LoadRefusal> deliveredFailures = List.of();
         /**
+         * 随包依赖的来源：报表把嵌套模块折进夹带它的外层那一行时读它。
+         *
+         * <p>唯一产地是 {@link LoaderPipeline#nestedOrigins()}（判据在 {@code NestedModules}）。缺了它，
+         * 两件外层夹带同一份嵌套库时报表会给出两行同名制品、{@code LoadReport} 的不变式当场抛，
+         * 整批一件报表都没有；所以它不是可选的装饰，是装配点必须交上来的事实。
+         */
+        private volatile Map<String, LoaderPipeline.NestedOrigin> nestedOrigins = Map.of();
+        /**
          * 装配被拒时那批记录（{@link #refused} 收下的那一批）。
          *
          * <p>单独存一份而不是并进 {@link #partialRefusals}：那一位的语义是「组模式里被拒的那几件」，
@@ -1331,15 +1343,32 @@ public final class HostLauncher {
         }
 
         /** 装配完成：把事实交进来。 */
+        /**
+         * 「本次没有任何随包依赖来源」的形态：等价于{@code nestedOrigins=空}。
+         *
+         * <p>空表不是「跳过判据」：{@link LoadReportWriter} 遇到同名行会给行名带上文件名区分
+         * （{@code id（xxx.jar）}），所以它读起来是「这两件没被认出是同一份夹带」，而不是抛异常。
+         * 产品路径只会走带来源的那个重载——这里的来源表由装配层交上来。
+         */
         void facts(
                 List<UmIr.Mod> mods,
                 List<InjectionEngine.LedgerEntry> ledger,
                 Supplier<List<PendingEntrypoints.EntrypointOutcome>> entrypoints,
                 List<HostRunner.Gap> gaps) {
+            facts(mods, ledger, entrypoints, gaps, Map.of());
+        }
+
+        void facts(
+                List<UmIr.Mod> mods,
+                List<InjectionEngine.LedgerEntry> ledger,
+                Supplier<List<PendingEntrypoints.EntrypointOutcome>> entrypoints,
+                List<HostRunner.Gap> gaps,
+                Map<String, LoaderPipeline.NestedOrigin> nestedOrigins) {
             this.mods = List.copyOf(mods);
             this.ledger = List.copyOf(ledger);
             this.entrypoints = java.util.Objects.requireNonNull(entrypoints, "entrypoints");
             this.gaps = List.copyOf(gaps);
+            this.nestedOrigins = Map.copyOf(nestedOrigins);
             this.filled = true;
         }
 
@@ -1357,7 +1386,8 @@ public final class HostLauncher {
                         "报告在装配完成前被取走：一件制品都没有被装配出来，真实原因见同一轮日志里的退出码与错误码");
             }
             try {
-                LoadReport delivered = LoadReportWriter.delivered(mods, ledger, entrypoints.get(), gaps);
+                LoadReport delivered =
+                        LoadReportWriter.delivered(mods, ledger, entrypoints.get(), gaps, nestedOrigins);
                 if (!deliveredFailures.isEmpty()) {
                     // 绑定阶段失败挂在已经进运行期的那一行上：结论仍是「进了运行期」，只是这一项没生效。
                     // 挂不上的失败照打一行——编一行制品或塞进别人的行都会让报表说出不存在的事实。
@@ -1381,7 +1411,9 @@ public final class HostLauncher {
                 return LoadReportWriter.withPartialRefusals(delivered, partialRefusals);
             } catch (RuntimeException broken) {
                 // 最后一道：连逐件兜底都失效时，报表仍要出来（每件一行自证），加载不许因此停下。
-                return LoadReportWriter.reportDefect(broken, mods);
+                // 兜底同样按「外层一行 + 随包依赖折进去」建表：按「一件模组一行」建会在这里再抛一次同名异常，
+                // 异常穿过本方法就等于整次启动以退出码 3 结束——那正好是我们要修的那种崩溃。
+                return LoadReportWriter.reportDefect(broken, mods, nestedOrigins);
             }
         }
     }
