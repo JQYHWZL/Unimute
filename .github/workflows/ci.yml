@@ -172,6 +172,14 @@ jobs:
       - name: Handoff materials gate (handoffs/ and reports/ are registered, not dumped)
         run: bash scripts/guards/check-handoff-materials.sh
 
+      # 引用闸：反引号（或 javadoc 的 {@code}）里写的 `handoffs/<名字>.<扩展>` 必须指向仓里真存在的文件。
+      # 这类断链不报错——staticCheck 扫代码形态、ContractIntegrityTest 比哈希，谁都不看
+      # 「javadoc 里那个文件名还在不在」；产品 javadoc 指向一份不存在的证据，读起来和真的没区别。
+      # 2026-12-20 第一次扫：154 个引用点里 13 个是断的。还修不了的登记在
+      # scripts/guards/handoff-reference-debt.tsv（债：还了就红，引用没了也红，这张表只会变短）。
+      - name: Handoff references gate (backticked handoffs/ paths must exist)
+        run: python3 scripts/guards/check-handoff-references.py
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
@@ -708,7 +716,8 @@ jobs:
           if-no-files-found: warn
 
       # L3 读数落盘：解析率与联结表曝光量这些数不再只活在「某次会话」里——产物落盘、sha256 当场打印。
-      # 口径见 `handoffs/readout-provenance-requirements.md`（R2）：文档引用的每个数都要能从产物里 grep 到。
+      # 口径见 `handoffs/reading-provenance-requirements.md`（R2）：文档引用的每个数都要能从产物里 grep 到。
+      # 拼写注意：是 `reading-`（读数出处），不是 `readout-`。2026-12-20 之前这里指向一个从来不存在的名字。
       # 证伪形态是「扰动输入后数与 sha256 都变」，所以这一步真的跑两遍（全量语料 / 单件语料）：
       # 任一遍数不变或 sha 不变就判失败——那说明判据没读输入，产物只是个稳定常量。
       # 渲染组解析率的输入清单（`render_targets.csv`）从未入库，这一步明写跳过，不假装它跑过。
@@ -1801,6 +1810,7 @@ jobs:
             char-literal-guard.sh
             fqn-winners.sh
             handoff-materials-gate.sh
+            handoff-references-gate.sh
           )
           files=0
           failed=0
