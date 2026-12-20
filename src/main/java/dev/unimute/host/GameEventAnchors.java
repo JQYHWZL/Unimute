@@ -109,7 +109,7 @@ public final class GameEventAnchors {
                 "LivingEntity#hurt 的 HEAD，取消即这次攻击不结算");
 
         // ---------------------------------------------------------------- 只能 tick 轮询 / 挂不上
-        // 这一档的行全部由锚点普查的读数生成（`handoffs/game-event-anchors.md` 有逐条出处），
+        // 这一档的行全部由锚点普查的读数生成（`docs/anchors/game-event-anchors.md` 有逐条出处），
         // 判据是「原版侧点得出/点不出那个成员」。**不许凭印象写**：两条凭印象写的行
         // （`PlayerEvent$HarvestCheck` 的 `class_1657#method_7258`、`LevelEvent$Unload` 的
         // `class_310#method_18031`）在 `javap` 上都是空的，已按「查不到 ≠ 不存在，但也不能当依据」删掉重来。
