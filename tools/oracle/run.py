@@ -50,13 +50,17 @@ USER_AGENT = "unimute-oracle-ci/1 (github actions)"
 
 # 判定用的固定正则。改这里就是改判定口径，须在报告里写明。
 RE_LOADER_BANNER = re.compile(r"Loading Minecraft (\S+) with (?:Fabric Loader|NeoForge|Forge) (\S+)")
+# NeoForge（FML 1.20.1）不打上面那句；它的身份证据是 ModLauncher 自己那两行。
+RE_NEOFORGE_BANNER = re.compile(r"ModLauncher running: args|ModLauncher \S+ starting:")
 # NeoForge（FML 1.20.1）不打 `Loading N mods:` 这一块，它的制品证据是扫描行：
 #   Found mod file <文件名> of type MOD with provider {mods folder locator at …}
-RE_NEOFORGE_MOD_FILE = re.compile(r"Found mod file (\S+\.jar) of type (\w+)")
+RE_NEOFORGE_MOD_FILE = re.compile(r'Found mod file "?([^"\s]+\.jar)"? of type (\w+)')
 RE_MODS_HEADER = re.compile(r"Loading (\d+) mods:")
 RE_DECLARED_MOD = re.compile(r"^\t- (\S+) (\S+)$")
 RE_ATLAS = re.compile(r"Created: \d+x\d+x\d+ minecraft:textures/atlas/")
-RE_MIXIN_APPLIED = re.compile(r"^\[[^\]]*\] \[[^\]]*\]: Mixing ")
+# Fabric: `[12:00:00] [main/INFO]: Mixing …`；NeoForge/Forge 的日志中间还多一段 logger 名
+# `[06:47:50] [Render thread/INFO] [mixin/]: Mixing …`，所以成分段是可选的。
+RE_MIXIN_APPLIED = re.compile(r"^\[[^\]]*\] \[[^\]]*\](?: \[[^\]]*\])?: Mixing ")
 RE_MIXIN_FAILED = re.compile(r"Mixin apply failed|MixinApplyError|MixinTransformerError")
 RE_UNCAUGHT = re.compile(r'Exception in thread "main"')
 RE_SOUND = re.compile(r"Sound engine started")
@@ -479,8 +483,7 @@ def mentions_artifact(lines, info):
 
 
 def tier_of(observation, declared):
-    text = observation["text"]
-    if not RE_LOADER_BANNER.search(text):
+    if not observation.get("bannerSeen"):
         return TIER_ORDER[0]
     if not declared:
         return TIER_ORDER[1]
@@ -556,7 +559,9 @@ def observe(text, launcher, loader="fabric"):
     observation = {
         "text": text,
         "atlasMax": atlas_max(text),
-        "mixinLines": len(re.findall(r"^\[[^\]]*\] \[[^\]]*\]: Mixing ", text, re.M)),
+        "mixinLines": len(RE_MIXIN_APPLIED.findall(text)) if RE_MIXIN_APPLIED.flags & re.M
+        else len(re.findall(RE_MIXIN_APPLIED.pattern, text, re.M)),
+        "bannerSeen": bool(RE_LOADER_BANNER.search(text)) if loader == "fabric" else bool(RE_NEOFORGE_BANNER.search(text)),
         "soundStarted": bool(RE_SOUND.search(text)),
         "firstException": first_exception(text),
         "crashed": bool(RE_UNCAUGHT.search(text)) or bool(launcher.get("newCrashReports")),
