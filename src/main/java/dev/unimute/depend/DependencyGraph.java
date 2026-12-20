@@ -495,6 +495,9 @@ public final class DependencyGraph {
             return;
         }
         // 第 1、2 档：同加载器同版本 / 同加载器落在区间内。
+        // 「取第一个命中」是显式规则，不是循环的副作用：候选先按版本数字段升序，命中集合数出来后取第一个，
+        // 并把「同区间内还有几个候选」写进 basis——否则「为什么是这个版本」在报表里不可见。
+        List<DependencySources.Candidate> sameFormatMatches = new ArrayList<>();
         for (DependencySources.Candidate candidate : sources.sameFormat(id, mod.format())) {
             VersionRange.Match match = matchOf(rangeDeclared, range, candidate.version());
             if (match == VersionRange.Match.UNCERTAIN) {
@@ -504,17 +507,25 @@ public final class DependencyGraph {
             if (match == VersionRange.Match.DOES_NOT_MATCH) {
                 continue;
             }
+            sameFormatMatches.add(candidate);
+        }
+        for (DependencySources.Candidate candidate : sameFormatMatches) {
             // 载荷自己也是本次装载集合里的一员，但它的来源是「外层制品夹带」：档位记 NESTED，
             // 报表里点名 外层!/内层路径。不这么记，同一个依赖在「夹带」与「同端同名」下长得一样，
             // 而这两件事的可信度不同——夹带的那一份可能被外层改过版本。
             Tier tier = candidate.nested()
                     ? Tier.NESTED
                     : (isExactVersionText(range) ? Tier.EXACT : Tier.RANGE);
+            String alsoMatched = sameFormatMatches.size() > 1
+                    ? "（同一区间内另有 " + (sameFormatMatches.size() - 1)
+                            + " 个候选同样满足，按版本升序取第一个命中：" 
+                            + sameFormatMatches.stream().map(DependencySources.Candidate::version).toList() + "）"
+                    : "";
             String basis = candidate.nested()
                     ? "制品自带：" + candidate.origin() + " 携带的 " + id + "@" + candidate.version() + " "
-                            + rangePhrase(rangeDeclared, range)
+                            + rangePhrase(rangeDeclared, range) + alsoMatched
                     : "同加载器 " + DependencySources.describe(candidate) + " "
-                            + rangePhrase(rangeDeclared, range);
+                            + rangePhrase(rangeDeclared, range) + alsoMatched;
             resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), tier, candidate.origin(), basis,
                     tier != Tier.EXACT));
             return;

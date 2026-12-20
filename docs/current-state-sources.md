@@ -8,8 +8,16 @@
 ## 一、版本线
 
 ```bash
-# versionLines / knownVersions
-python -c "import json;d=json.load(open('contracts/version-identity.json',encoding='utf-8'));print(list(d['versionLines']), d['identities'][0]['knownVersions'])"
+# versionLines / knownVersions / minecraftVersions 三个数对不对齐
+python -c "
+import json
+d=json.load(open('contracts/version-identity.json',encoding='utf-8'))
+print('knownVersions', d['identities'][0]['knownVersions'])
+print('versionLines', [r['version'] for r in d['versionLines']['rows']])
+print('minecraftVersions', [r['version'] for r in d['minecraftVersions']['rows']])
+"
+# knownVersions ['1.20.1','1.21.1','26.1','26.3-snapshot-2']
+# versionLines ['1.21.1','26.3-snapshot-2'] / minecraftVersions 同四个号
 
 # 版本表登记与落盘：manifest 54 条，磁盘 3 张，51 条带 absent
 cd libs/version-tables && python -c "
@@ -38,9 +46,10 @@ cat src/main/resources/dev/unimute/version/profiles/index.json
 ## 二、能力现状（P0 五条与能力面）
 
 ```bash
-# P0-1 唯一性事实源默认为空，台账写 not-collected
-sed -n '128,137p' src/main/java/dev/unimute/host/LoaderPipeline.java
-sed -n '1476,1484p' src/main/java/dev/unimute/host/LoaderPipeline.java
+# P0-1 唯一性：计划期照实写 not-collected，判决挪到入口点之后的运行期读回
+sed -n '1082,1095p' src/main/java/dev/unimute/host/LoaderPipeline.java   # FactSheet.collected / notCollected
+sed -n '20,45p'  src/main/java/dev/unimute/host/RegistrationUniqueness.java  # uniqueness.facts=… state=collected
+grep -n "RegistryReadback" src/main/java/dev/unimute/host/HostRunner.java | head -5
 
 # P0-2 装载顺序第 1 档有了实现与摘要行
 grep -n "registersIntoVanillaRegistry\|load-order tier1" src/main/java/dev/unimute/host/LoadOrderFacts.java
@@ -139,18 +148,84 @@ grep -n "Compile and static check" .github/workflows/ci.yml   # build 作业的�
 gh run list --branch main --workflow ci --limit 5 --json headSha,conclusion
 ```
 
-最近三次 `main` 上的 `ci` 都在 `build` 作业红，根因是
-`src/main/java/dev/unimute/host/builtin/ReloadListenerFanout.java:5-7` 引用 `net.minecraft` 包，
-而主源码集没有客户端类型（那是 `gameTest` 源码集的 classpath）。
+今天的读数：最近一次完成的 `main` 运行是 `50520493642`（`f55b67af0d`），`build` 作业红在 `staticCheck`——
+`src/main/java/dev/unimute/failure/AttributionTable.java:265`（SC003）、
+`src/main/java/dev/unimute/host/cli/TableVerify.java:182`（SC002）与 `:254`（SC003），
+随后 `StaticCheckRulesTest#mainSourcesProduceZeroFindings`、`CompatContractTest`、`ContractIntegrityTest` 一并红。
 取法：
 
 ```bash
+gh run list --branch main --workflow ci --limit 12 --json databaseId,headSha,status,conclusion \
+  --jq '.[] | select(.status=="completed") | "\(.databaseId) \(.headSha[0:10]) \(.conclusion)"' | head -3
 gh run view <run_id> --json jobs --jq '.jobs[] | select(.name=="build") | .databaseId'
-gh run view --job <job_id> --log-failed | grep -E "error:" | head
+gh run view --job <job_id> --log-failed | grep -E "error:|\[SC0|FAILED" | head -10
 ```
+
+## 六、身份红线（SC011 / CLS-033）
+
+```bash
+# 条款
+python -c "
+import json
+for c in json.load(open('contracts/clauses.json',encoding='utf-8'))['clauses']:
+    if c.get('id')=='CLS-033': print(c['title'])
+"
+# 规则本身与「不豁免」那一行
+grep -n "SC011" src/main/java/dev/unimute/check/RuleId.java src/main/java/dev/unimute/check/RuleScanner.java | head -5
+sed -n '127,131p' src/main/java/dev/unimute/check/RuleScanner.java          # SC001、SC005–SC011 一律不豁免
+# 唯一合法形态：带指纹的数据表，今天 5 条
+grep -c "new Entry(" src/main/java/dev/unimute/plan/ModIdentityBranch.java
+python -c "
+import re
+s=open('src/main/java/dev/unimute/plan/ModIdentityBranch.java',encoding='utf-8').read()
+print(re.findall(r'new Entry\(\s*\"([a-z_]+)\"', s))
+"
+```
+
+条目必须四件齐：`modId`、`artifact`、`artifactSha256`（64 位小写十六进制）、`evidence`（≥ 32 字符的一段可复核证据）。
+`SC011` 同时管两件事——匹配位置里的身份字面量（`==`/`equals`/`contains`/`get`/`Set`/`Map`/`switch case`）与条目四件齐备。
+
+## 七、归因三桶与主仪表
+
+```bash
+# 折法只在一处；三条反虚低判据写在这个类的 javadoc 里
+sed -n '1,60p' src/main/java/dev/unimute/failure/DashboardBucket.java
+# 口径三条不变量（件数 = clean + 三桶；没判决不进分母；分母是全部判决件）
+sed -n '1,30p' src/main/java/dev/unimute/failure/DashboardCensus.java
+# 产物里的逐件行与汇总行
+grep -n "attrib=\|attrib-summary" src/main/java/dev/unimute/host/LoaderMain.java | head -5
+# 一条命令算占比（只计件、不重判）
+python tools/batchload/buckets.py <产物文件> [--json]
+```
+
+`tools/batchload/buckets.py` 的三种拒绝出数：缺 `attrib=` → 退出 3（未取到）；被拒或带缺口却 `attrib=none` → 4；
+产物自述与实算不一致 → 5。分母为 0 写「未取到」，不写 0.0。
+
+## 八、覆盖率口径与今天的读数
+
+口径（可以从代码与产物里各自读到）：
+
+```bash
+# 成员翻译的自证行：请求数 / 翻出数 / 三条缺失分列（refmap-absent、refmap-nokey、srg-miss、mojmap-miss、not-covered）
+sed -n '111,124p' src/main/java/dev/unimute/host/HostNamespaceTranslation.java
+# 三条缺失分列的来源提交
+git show --stat 4905da501 | head -12
+```
+
+**今天的读数不在本机重算的范围内。** README 里那几个数（6696 / 6842 / 97.87% / 42 件中 23 件 / 7604 / 无 refmap 4 件）
+出自负责该线的读数；重算它需要一次**带注入面**的装载（自证行只在成员翻译真的走到时打印），
+本机既没有可跑的 loader 发行件，也不跑 gradle，所以记「未取到」而不是在这里二次推算。
+要重算：拿一发 `load-side acceptance` 的产物，把逐件 `injection member-projection requested=… translated=… via-refmap=…`
+那一行按件求和——`requested` 是分母，`translated` 是分子，逐件比较是否相等得到「满命中」的件数。
+
+我在本机试过一条看起来更省事的替代路径，记在这里免得下次再试：直接数语料里的 `*.refmap.json`
+（先只数顶层得 1216 条 / 20 件，再递归进嵌套 jar 得 1347 条 / 21 件）。
+那是 refmap 文件里登记的条目数，不是产品路径上「成员引用」的条数——两个数差一个数量级以上的原因，
+是产品只在真的走到成员翻译时才计数。所以这两组不能互相校验，也不能拿它们替代上面那一栏。
 
 ## 不在本文档里的数
 
 README 里凡是没有写数字的地方，都是本次拿不到、也不想用纸面推算顶替的：
-真实语料上的 `load-order tier1 yes=…`、`build/libs/*.jar` 里的映射表条数、AW 的 `WIDENED` 计数（本轮未重跑）。
+真实语料上的 `load-order tier1 yes=…`、`build/libs/*.jar` 里的映射表条数、AW 的 `WIDENED` 计数（本轮未重跑）、
+覆盖率那五个数的本机重算。
 这些要么需要一次本机构建，要么需要一次真实启动——按纪律都不在这次的范围里。
