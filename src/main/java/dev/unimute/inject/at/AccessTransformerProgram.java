@@ -1,6 +1,8 @@
 package dev.unimute.inject.at;
 
-import java.nio.charset.StandardCharsets;
+import dev.unimute.inject.widen.WideningListener;
+import dev.unimute.inject.widen.WideningPlan;
+import dev.unimute.inject.widen.WideningRule;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -8,11 +10,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.objectweb.asm.ClassReader;
-import org.objectweb.asm.ClassVisitor;
-import org.objectweb.asm.ClassWriter;
-import org.objectweb.asm.FieldVisitor;
-import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
@@ -98,7 +95,11 @@ public final class AccessTransformerProgram {
 
     private final Map<String, List<ResolvedRule>> byTarget;
 
-    private final Set<String> nestedTargets;
+    /** 规则序号 → 已投影的规则：命中事实按序号回查来源与原文。 */
+    private final List<ResolvedRule> ordered;
+
+    /** 改写核心：与本包无关的通用放宽引擎（AT 与 AW 共用同一份，见 {@code dev.unimute.inject.widen}）。 */
+    private final WideningPlan plan;
 
     private final List<Gap> gaps = Collections.synchronizedList(new ArrayList<>());
 
@@ -130,13 +131,42 @@ public final class AccessTransformerProgram {
         Map<String, List<ResolvedRule>> immutable = new LinkedHashMap<>();
         grouped.forEach((target, list) -> immutable.put(target, List.copyOf(list)));
         this.byTarget = Collections.unmodifiableMap(immutable);
-        Set<String> nested = new LinkedHashSet<>();
-        for (String target : byTarget.keySet()) {
-            if (target.indexOf('$') >= 0) {
-                nested.add(target);
+        List<ResolvedRule> flat = new ArrayList<>();
+        Map<String, List<WideningRule>> widened = new LinkedHashMap<>();
+        for (Map.Entry<String, List<ResolvedRule>> entry : immutable.entrySet()) {
+            List<WideningRule> converted = new ArrayList<>();
+            for (ResolvedRule rule : entry.getValue()) {
+                int index = flat.size();
+                flat.add(rule);
+                converted.add(new WideningRule(
+                        WideningRule.Frontend.ACCESS_TRANSFORMER,
+                        index,
+                        switch (rule.kind()) {
+                            case CLASS -> WideningRule.Target.CLASS;
+                            case FIELD -> WideningRule.Target.FIELD;
+                            case METHOD -> WideningRule.Target.METHOD;
+                        },
+                        rule.memberNames(),
+                        rule.descriptor(),
+                        switch (rule.access()) {
+                            case PUBLIC -> WideningRule.Visibility.PUBLIC;
+                            case PROTECTED -> WideningRule.Visibility.PROTECTED;
+                            case PRIVATE -> WideningRule.Visibility.PRIVATE;
+                            case DEFAULT -> WideningRule.Visibility.DEFAULT;
+                        },
+                        switch (rule.finalMode()) {
+                            case KEEP -> WideningRule.Final.KEEP;
+                            case REMOVE -> WideningRule.Final.REMOVE;
+                            case ADD -> WideningRule.Final.ADD;
+                        },
+                        rule.origin(),
+                        rule.raw(),
+                        false));
             }
+            widened.put(entry.getKey(), converted);
         }
-        this.nestedTargets = Collections.unmodifiableSet(nested);
+        this.ordered = List.copyOf(flat);
+        this.plan = WideningPlan.ofKeyed(widened, false);
         reportConflicts();
         refuseFinalConflicts();
     }
@@ -215,6 +245,16 @@ public final class AccessTransformerProgram {
         return byTarget.values().stream().mapToInt(List::size).sum();
     }
 
+    /** 这份 AT 规则表的通用计划：装配完成后交给 {@code WideningChain} 与 AW 那一半合并。 */
+    WideningPlan plan() {
+        return plan;
+    }
+
+    /** 一份字节的记账回送口（自证行要带类名，所以按类给）。 */
+    WideningListener listenerFor(String internalName) {
+        return new Witness(internalName);
+    }
+
     /** 这个类（intermediary）有几条规则；0 表示它不归 AT 管。 */
     public int ruleCount(String target) {
         return byTarget.getOrDefault(target, List.of()).size();
@@ -229,17 +269,14 @@ public final class AccessTransformerProgram {
         return witnessed.get();
     }
 
-    /** 这个类的字节要不要过 {@link #apply}：自己有规则，或它的常量池点到了某个被放宽的嵌套类。 */
+    /**
+     * 这个类的字节要不要过 {@link #apply}：自己有规则，或它的常量池点到了某个被放宽的嵌套类。
+     *
+     * <p>后者不能省：javac 判「能不能引用这个嵌套类」读的是**引用方**那张 {@code InnerClasses} 表，
+     * 外层类可能自己没有规则，于是它从来不会被送进来，而源码里照样引用不到。
+     */
     public boolean needsTransform(String internalName, byte[] bytes) {
-        if (byTarget.containsKey(internalName)) {
-            return true;
-        }
-        for (String nested : nestedTargets) {
-            if (contains(bytes, nested)) {
-                return true;
-            }
-        }
-        return false;
+        return plan.needsTransform(internalName, bytes);
     }
 
     /**
@@ -247,32 +284,20 @@ public final class AccessTransformerProgram {
      * 也保证白名单外/无规则类一个字节不动。
      */
     public byte[] apply(String internalName, byte[] bytes) {
-        List<ResolvedRule> rules = byTarget.getOrDefault(internalName, List.of());
-        boolean innerReference = false;
-        for (String nested : nestedTargets) {
-            if (contains(bytes, nested)) {
-                innerReference = true;
-                break;
-            }
-        }
-        if (rules.isEmpty() && !innerReference) {
+        if (!plan.needsTransform(internalName, bytes)) {
             return bytes;
         }
-        ClassReader reader = new ClassReader(bytes);
-        ClassWriter writer = new ClassWriter(0);
-        Visitor visitor = new Visitor(internalName, rules, writer);
-        reader.accept(visitor, 0);
-        if (!visitor.changed) {
-            visitor.reportUnmatched();
+        WideningPlan.Result result = plan.apply(internalName, bytes, new Witness(internalName));
+        if (!result.changed()) {
             return bytes;
         }
         if (!appliedReported) {
             appliedReported = true;
-            System.out.println("access-transformers applied class=" + internalName + " rules=" + rules.size()
-                    + " hits=" + visitor.hits + "（首次真正改写字节；逐条自证见其后的 access-transform 行）");
+            System.out.println("access-transformers applied class=" + internalName + " rules="
+                    + ruleCount(internalName) + " hits=" + result.hits()
+                    + "（首次真正改写字节；逐条自证见其上的 access-transform 行）");
         }
-        visitor.reportUnmatched();
-        return writer.toByteArray();
+        return result.bytes();
     }
 
     /**
@@ -328,137 +353,67 @@ public final class AccessTransformerProgram {
         }
     }
 
-    /** ASCII 串是否出现在字节里（内部名在常量池里就是原样的 UTF-8）。 */
-    private static boolean contains(byte[] haystack, String needle) {
-        if (needle.isEmpty() || needle.length() > haystack.length) {
-            return false;
-        }
-        byte[] pattern = needle.getBytes(StandardCharsets.UTF_8);
-        int last = haystack.length - pattern.length;
-        for (int start = 0; start <= last; start++) {
-            if (haystack[start] != pattern[0]) {
-                continue;
-            }
-            int offset = 1;
-            while (offset < pattern.length && haystack[start + offset] == pattern[offset]) {
-                offset++;
-            }
-            if (offset == pattern.length) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private final class Visitor extends ClassVisitor {
+    /**
+     * 一条规则的命中事实 → 一行自证。
+     *
+     * <p>逐条打而不是最后汇总：{@code applied} 必须等于日志里 {@code access-transform target=} 的行数，
+     * 这是「摘要里的数对不对得上证据」的唯一判据（r24 真机上两个数分叉，读的人按摘要做错了一轮判断）。
+     */
+    private final class Witness implements WideningListener {
 
         private final String internalName;
 
-        private final List<ResolvedRule> rules;
+        private final Set<String> nameOnlyWarned = new LinkedHashSet<>();
 
-        private final Set<ResolvedRule> matched = Collections.synchronizedSet(new LinkedHashSet<>());
-
-        private boolean changed;
-
-        private int hits;
-
-        Visitor(String internalName, List<ResolvedRule> rules, ClassVisitor delegate) {
-            super(Opcodes.ASM9, delegate);
+        Witness(String internalName) {
             this.internalName = internalName;
-            this.rules = rules;
         }
 
         @Override
-        public void visit(int version, int access, String name, String signature, String superName,
-                String[] interfaces) {
-            int widened = access;
-            for (ResolvedRule rule : rules) {
-                if (rule.kind() != AccessTransformerRule.Target.CLASS) {
-                    continue;
-                }
-                widened = applyRule(widened, rule, "<class>", true);
-                matched.add(rule);
-            }
-            super.visit(version, widened, name, signature, superName, interfaces);
-        }
-
-        @Override
-        public void visitInnerClass(String name, String outerName, String innerName, int access) {
-            int widened = access;
-            for (ResolvedRule rule : byTarget.getOrDefault(name, List.of())) {
-                if (rule.kind() != AccessTransformerRule.Target.CLASS) {
-                    continue;
-                }
-                widened = applyRule(widened, rule, "<class>", false);
-            }
-            if (widened != access) {
+        public void matched(WideningRule rule, String member, int before, int after, boolean innerEntry) {
+            ResolvedRule resolved = ordered.get(rule.id());
+            if (innerEntry) {
+                // 同一个嵌套类会在每个引用方的 InnerClasses 表里各出现一次，逐条打印会把启动日志刷满。
                 innerEntries.incrementAndGet();
+                return;
             }
-            super.visitInnerClass(name, outerName, innerName, widened);
+            warnNameOnly(resolved, member);
+            witnessed.incrementAndGet();
+            System.out.println("access-transform target=" + internalName + " member=" + member + " from="
+                    + WideningRule.Visibility.of(before).word() + " to="
+                    + WideningRule.Visibility.of(after).word()
+                    + finalSuffix(before, after) + " source=" + resolved.origin());
         }
 
         @Override
-        public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
-            int widened = widenMembers(access, AccessTransformerRule.Target.FIELD, name, descriptor);
-            return super.visitField(widened, name, descriptor, signature, value);
+        public void skipped(WideningRule rule, String member, int actual, boolean innerEntry) {
+            ResolvedRule resolved = ordered.get(rule.id());
+            if (innerEntry) {
+                return;
+            }
+            warnNameOnly(resolved, member);
+            alreadyWider.incrementAndGet();
+            System.out.println("access-transform skipped target=" + internalName + " member=" + member
+                    + " requested=" + resolved.access().word() + " actual="
+                    + WideningRule.Visibility.of(actual).word() + " source=" + resolved.origin()
+                    + "（上游语义：可见性只会变宽；这条是更窄的请求）");
         }
 
         @Override
-        public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
-                String[] exceptions) {
-            int widened = widenMembers(access, AccessTransformerRule.Target.METHOD, name, descriptor);
-            return super.visitMethod(widened, name, descriptor, signature, exceptions);
+        public void unmatched(WideningRule rule) {
+            ResolvedRule resolved = ordered.get(rule.id());
+            recordGap(AccessTransformerCodes.TARGET_ABSENT, resolved.target() + "#" + resolved.memberLabel(),
+                    "AT 规则在这份字节里没有命中任何成员：" + resolved.raw() + "（来源 " + resolved.origin()
+                            + "；成员可能声明在父类上，或加载器的成员名投影与字节不一致）");
         }
 
-        private int widenMembers(int access, AccessTransformerRule.Target kind, String name, String descriptor) {
-            int widened = access;
-            for (ResolvedRule rule : rules) {
-                if (rule.kind() != kind || !rule.memberNames().contains(name)) {
-                    continue;
-                }
-                if (!rule.descriptor().isEmpty() && !rule.descriptor().equals(descriptor)) {
-                    continue;
-                }
-                if (rule.descriptor().isEmpty()) {
-                    System.out.println("access-transform-name-only target=" + internalName + " member=" + name
-                            + descriptor + " source=" + rule.origin()
-                            + "（这条规则没写描述符，按名字匹配；同名重载会被一起处理）");
-                }
-                matched.add(rule);
-                widened = applyRule(widened, rule, name + descriptor, true);
+        /** 规则没写描述符时按名字匹配：同名重载会被一起处理，这一行必须留。 */
+        private void warnNameOnly(ResolvedRule rule, String member) {
+            if (!rule.descriptor().isEmpty() || !nameOnlyWarned.add(rule.origin() + "|" + member)) {
+                return;
             }
-            return widened;
-        }
-
-        /**
-         * 应用一条规则。
-         *
-         * @param witness true 时产出自证行（成员级与类级都算「这一处命中」；{@code InnerClasses} 表那条
-         *     只计数不逐条打印——同一个嵌套类会在每个引用方各出现一次，逐条打印会把启动日志刷满）
-         */
-        private int applyRule(int access, ResolvedRule rule, String member, boolean witness) {
-            int widened = AccessTransformerProgram.access(access, rule.access());
-            widened = AccessTransformerProgram.finalBit(widened, rule.finalMode());
-            if (widened == access) {
-                if (witness) {
-                    alreadyWider.incrementAndGet();
-                    System.out.println("access-transform skipped target=" + internalName + " member=" + member
-                            + " requested=" + rule.access().word() + " actual="
-                            + AccessTransformerRule.AccessLevel.of(access).word() + " source=" + rule.origin()
-                            + "（上游语义：可见性只会变宽；这条是更窄的请求）");
-                }
-                return access;
-            }
-            changed = true;
-            hits++;
-            if (witness) {
-                witnessed.incrementAndGet();
-                System.out.println("access-transform target=" + internalName + " member=" + member + " from="
-                        + AccessTransformerRule.AccessLevel.of(access).word() + " to="
-                        + AccessTransformerRule.AccessLevel.of(widened).word()
-                        + finalSuffix(access, widened) + " source=" + rule.origin());
-            }
-            return widened;
+            System.out.println("access-transform-name-only target=" + internalName + " member=" + member
+                    + " source=" + rule.origin() + "（这条规则没写描述符，按名字匹配；同名重载会被一起处理）");
         }
 
         private String finalSuffix(int before, int after) {
@@ -469,41 +424,5 @@ public final class AccessTransformerProgram {
             }
             return nowFinal ? " final=added" : " final=removed";
         }
-
-        /** 规则解析成功但一份字节里一个成员都没命中：这是缺口，不是正常形态。 */
-        void reportUnmatched() {
-            for (ResolvedRule rule : rules) {
-                if (matched.contains(rule)) {
-                    continue;
-                }
-                recordGap(AccessTransformerCodes.TARGET_ABSENT, rule.target() + "#" + rule.memberLabel(),
-                        "AT 规则在这份字节里没有命中任何成员：" + rule.raw() + "（来源 " + rule.origin()
-                                + "；成员可能声明在父类上，或加载器的成员名投影与字节不一致）");
-            }
-        }
-    }
-
-    /**
-     * 可见性只变宽：请求比当前窄时保持当前（上游 {@code getFixedAccess}）。{@code default} 是三个位都没设。
-     */
-    static int access(int access, AccessTransformerRule.AccessLevel requested) {
-        AccessTransformerRule.AccessLevel current = AccessTransformerRule.AccessLevel.of(access);
-        AccessTransformerRule.AccessLevel chosen = requested.rank() > current.rank() ? requested : current;
-        int cleared = access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE);
-        return switch (chosen) {
-            case PUBLIC -> cleared | Opcodes.ACC_PUBLIC;
-            case PROTECTED -> cleared | Opcodes.ACC_PROTECTED;
-            case PRIVATE -> cleared | Opcodes.ACC_PRIVATE;
-            case DEFAULT -> cleared;
-        };
-    }
-
-    /** {@code -f} 去、{@code +f} 加，没后缀不动。 */
-    static int finalBit(int access, AccessTransformerRule.FinalMode mode) {
-        return switch (mode) {
-            case REMOVE -> access & ~Opcodes.ACC_FINAL;
-            case ADD -> access | Opcodes.ACC_FINAL;
-            case KEEP -> access;
-        };
     }
 }

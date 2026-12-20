@@ -1,5 +1,9 @@
 package dev.unimute.inject.at;
 
+import dev.unimute.inject.widen.WideningChain;
+import dev.unimute.inject.widen.WideningListener;
+import dev.unimute.inject.widen.WideningPlan;
+import dev.unimute.inject.widen.WideningRule;
 import dev.unimute.preflight.host.AccessTransformerResolver;
 import java.io.IOException;
 import java.io.InputStream;
@@ -58,12 +62,6 @@ public final class AccessTransformerEngine {
     private static final java.util.concurrent.atomic.AtomicBoolean shutdownHookInstalled =
             new java.util.concurrent.atomic.AtomicBoolean();
 
-    private static final java.util.concurrent.atomic.AtomicBoolean defineWalked =
-            new java.util.concurrent.atomic.AtomicBoolean();
-
-    private static final java.util.concurrent.atomic.AtomicBoolean notInstalledReported =
-            new java.util.concurrent.atomic.AtomicBoolean();
-
     private AccessTransformerEngine() {}
 
     /**
@@ -90,6 +88,7 @@ public final class AccessTransformerEngine {
         pending = new Pending(List.copyOf(rules), snapshot(mappings), Set.copyOf(hostClasses), modFiles,
                 bundledFiles);
         program = null;
+        attach();
         System.out.println("access-transformers installed files=" + (modFiles + bundledFiles) + " bundled="
                 + bundledFiles + " mod=" + modFiles + " rules=" + rules.size() + " defects=" + defects.size()
                 + "（**这不是应用结果**：本行只说读到了什么。名字投影在第一次定义原版类时做，"
@@ -153,35 +152,24 @@ public final class AccessTransformerEngine {
     }
 
     /**
-     * 类变换链里的一步：按装好的规则改 access 位。没有规则或一个字节都没变时返回<b>同一个数组对象</b>。
+     * 把这份 AT 规则表挂到唯一的放宽应用点（{@code WideningChain}）上。
      *
-     * <p>第一次被调用时做两件事，都是为了「这条链到底有没有被走到」留下证据：
-     * <ol>
-     *   <li>把装配阶段推迟的名字投影补上（{@code resolved=…} 一行）；</li>
-     *   <li>打一行 {@code define-walked class=… at-target=yes|no}——没有这一行时，
-     *       「AT 一条没应用」与「这次启动一个原版类都没被定义」在日志上完全一样。</li>
-     * </ol>
+     * <p>为什么不再自己提供 {@code apply}：AW 与 AT 改的是同一批字节，分成两次应用会把
+     * 「同一目标上两个格式各要一个档位」变成调用次序的副作用。合并成一份计划后，「取最宽」由核心定义。
+     * 名字投影仍然推迟到第一次真的要用规则时（真机 r25 卡在装配段），所以挂上去的是一个
+     * {@link java.util.function.Supplier}：谁先装谁后装都不影响第一次应用看到的结果。
      */
-    public static byte[] apply(String internalName, byte[] bytes) {
-        AccessTransformerProgram current = ready();
-        if (current == null) {
-            // 产品路径上 install 一定在打开宿主加载器之前跑过；走到这里说明装配点漏了（或用例直接建了加载器）。
-            // 不抛：用例会因此整批红，而真正的判据是那一行——「所有 AT 声明都不会生效」必须看得见。
-            if (notInstalledReported.compareAndSet(false, true)) {
-                System.out.println("access-transformers not-installed：原版类定义前没有装配 AT，"
-                        + "本次所有 AT 声明都不会生效（模组撞 IllegalAccessError 时先查这一行）");
-            }
-            return bytes;
-        }
-        if (defineWalked.compareAndSet(false, true)) {
-            System.out.println("access-transformers define-walked class=" + internalName + " at-target="
-                    + (current.ruleCount(internalName) > 0)
-                    + "（类变换链被走到过的第一份字节；at-target=no 说明这份字节不归 AT 管，不是没应用）");
-        }
-        if (!current.needsTransform(internalName, bytes)) {
-            return bytes;
-        }
-        return current.apply(internalName, bytes);
+    private static void attach() {
+        WideningChain.install(
+                WideningRule.Frontend.ACCESS_TRANSFORMER,
+                () -> {
+                    AccessTransformerProgram built = ready();
+                    return built == null ? WideningPlan.empty() : built.plan();
+                },
+                internalName -> {
+                    AccessTransformerProgram built = ready();
+                    return built == null ? WideningListener.NONE : built.listenerFor(internalName);
+                });
     }
 
     /**

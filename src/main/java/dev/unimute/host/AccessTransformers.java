@@ -1,5 +1,8 @@
 package dev.unimute.host;
 
+import dev.unimute.inject.widen.WideningListener;
+import dev.unimute.inject.widen.WideningPlan;
+import dev.unimute.inject.widen.WideningRule;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
@@ -13,14 +16,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-import org.objectweb.asm.ClassReader;
-import org.objectweb.asm.ClassVisitor;
-import org.objectweb.asm.ClassWriter;
-import org.objectweb.asm.FieldVisitor;
-import org.objectweb.asm.MethodVisitor;
-import org.objectweb.asm.Opcodes;
 
 /**
  * Access Transformer（{@code META-INF/accesstransformer.cfg}）：把模组声明的可见性放宽**真的应用到宿主侧原版类**。
@@ -108,8 +106,11 @@ final class AccessTransformers {
     private final java.util.concurrent.atomic.AtomicInteger innerEntries =
             new java.util.concurrent.atomic.AtomicInteger();
 
-    /** 被加宽的嵌套类名（规则表里带 {@code $} 的那些）：{@link #needsTransform} 用它做字节预筛。 */
-    private final List<String> innerTargets;
+    /** 通用放宽引擎：类级/成员级、可见性、final、InnerClasses 的判据都在这里，本类只负责装配与记账。 */
+    private final WideningPlan plan;
+
+    /** 规则序号 → 原文规则（记账回送时按序号回查，不靠扫描规则表）。 */
+    private final Map<Integer, Rule> ruleById = new LinkedHashMap<>();
 
     /** 被跳过的类级规则数 / 成员级规则数：只用于自证，不参与判定。 */
     private final int skippedClass;
@@ -137,14 +138,45 @@ final class AccessTransformers {
         this.modRules = modRules;
         this.skippedClass = skippedClass;
         this.skippedMember = skippedMember;
-        List<String> nested = new ArrayList<>();
-        for (String name : byClass.keySet()) {
-            if (name.indexOf('$') >= 0) {
-                nested.add(name);
+        Map<String, List<WideningRule>> widened = new LinkedHashMap<>();
+        int id = 0;
+        for (Map.Entry<String, List<Rule>> entry : byClass.entrySet()) {
+            List<WideningRule> rules = new ArrayList<>();
+            for (Rule rule : entry.getValue()) {
+                ruleById.put(id, rule);
+                rules.add(widenRule(rule, id++));
             }
+            widened.put(entry.getKey(), rules);
         }
-        nested.sort(java.util.Comparator.naturalOrder());
-        this.innerTargets = List.copyOf(nested);
+        // 编译视图保持历史上的「收窄也照写」：那批 widening 里确实有把成员改成 private 的条目，
+        // 而它们的证据行（narrowing-imprecise）就是为这件事存在的。
+        this.plan = WideningPlan.ofKeyed(widened, true);
+    }
+
+    /** 一条已翻译到 intermediary 的 AT 规则 → 通用放宽规则。 */
+    private static WideningRule widenRule(Rule rule, int id) {
+        return new WideningRule(
+                WideningRule.Frontend.ACCESS_TRANSFORMER,
+                id,
+                rule.member().isEmpty()
+                        ? WideningRule.Target.CLASS
+                        : rule.method() ? WideningRule.Target.METHOD : WideningRule.Target.FIELD,
+                rule.member().isEmpty() ? Set.of() : Set.of(rule.member()),
+                rule.descriptor(),
+                switch (rule.access()) {
+                    case "public" -> WideningRule.Visibility.PUBLIC;
+                    case "protected" -> WideningRule.Visibility.PROTECTED;
+                    case "private" -> WideningRule.Visibility.PRIVATE;
+                    default -> WideningRule.Visibility.DEFAULT;
+                },
+                switch (rule.finalMode()) {
+                    case "-" -> WideningRule.Final.REMOVE;
+                    case "+" -> WideningRule.Final.ADD;
+                    default -> WideningRule.Final.KEEP;
+                },
+                "<compile-view>",
+                rule.raw(),
+                false);
     }
 
     /**
@@ -615,115 +647,51 @@ final class AccessTransformers {
      * 直接按字节找。265 条规则里带 {@code $} 的只有个位数，每个类上几次 {@code indexOf}，代价可以忽略。
      */
     boolean needsTransform(String intermediaryClass, byte[] bytes) {
-        if (covers(intermediaryClass)) {
-            return true;
-        }
-        for (String covered : innerTargets) {
-            if (indexOf(bytes, covered)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** 字节里有没有这个 ASCII 串（内部名只会以 ASCII 形式出现在常量池里）。 */
-    private static boolean indexOf(byte[] haystack, String needle) {
-        if (needle.isEmpty() || needle.length() > haystack.length) {
-            return false;
-        }
-        byte[] pattern = needle.getBytes(StandardCharsets.UTF_8);
-        int last = haystack.length - pattern.length;
-        for (int start = 0; start <= last; start++) {
-            if (haystack[start] != pattern[0]) {
-                continue;
-            }
-            int offset = 1;
-            while (offset < pattern.length && haystack[start + offset] == pattern[offset]) {
-                offset++;
-            }
-            if (offset == pattern.length) {
-                return true;
-            }
-        }
-        return false;
+        return plan.needsTransform(intermediaryClass, bytes);
     }
 
     /**
      * 对一份宿主侧原版字节应用 AT。
+     *
+     * <p>改写本身在 {@link WideningPlan}（与运行期 AT、AW 共用同一份实现），这里只做两件编译视图特有的事：
+     * 收窄型规则命中同名重载时的证据行，和「首次真正改写」那一行。
      *
      * @param intermediaryClass 目标类的 intermediary 内部名（规则表按它索引）
      * @param bytes 原版字节
      * @return 放宽了可见性的字节；没有规则命中时原样返回**同一个数组**
      */
     byte[] apply(String intermediaryClass, byte[] bytes) {
-        List<Rule> rules = byClass.getOrDefault(intermediaryClass, List.of());
-        boolean[] changed = {false};
-        // 每条成员级规则在这一份字节里命中了哪些同名成员（描述符按出现顺序）。只在
-        // 「收窄型规则 + 命中不止一个」时用它出一行证据——放宽（public）命中多个是好事，不该吵。
-        Map<Rule, List<String>> matches = new LinkedHashMap<>();
-        ClassReader reader = new ClassReader(bytes);
-        ClassWriter writer = new ClassWriter(0);
-        reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
-            @Override
-            public void visit(int version, int access, String name, String signature, String superName,
-                    String[] interfaces) {
-                int widened = widenClass(access, rules);
-                changed[0] |= widened != access;
-                super.visit(version, widened, name, signature, superName, interfaces);
-            }
-
-            /**
-             * 嵌套类的可见性有两处：类自己的 {@code access_flags}，以及外层与本类里的
-             * {@code InnerClasses} 条目。javac 判「能不能引用这个嵌套类」读的是后者——只改前者时
-             * {@code javap} 会显示 public，而源码里照样「不可见」，症状与「AT 没生效」一模一样。
-             * 表按类名索引，因此这里按条目自己的名字另查一次（查不到规则的内层条目原样传递）。
-             */
-            @Override
-            public void visitInnerClass(String name, String outerName, String innerName, int access) {
-                int widened = widenClass(access, byClass.getOrDefault(name, List.of()));
-                changed[0] |= widened != access;
-                if (widened != access) {
-                    innerEntries.incrementAndGet();
-                }
-                super.visitInnerClass(name, outerName, innerName, widened);
-            }
-
-            @Override
-            public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
-                collectMatches(matches, rules, name, descriptor, false);
-                int widened = widenMember(access, rules, name, descriptor, false);
-                changed[0] |= widened != access;
-                return super.visitField(widened, name, descriptor, signature, value);
-            }
-
-            @Override
-            public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
-                    String[] exceptions) {
-                collectMatches(matches, rules, name, descriptor, true);
-                int widened = widenMember(access, rules, name, descriptor, true);
-                changed[0] |= widened != access;
-                return super.visitMethod(widened, name, descriptor, signature, exceptions);
-            }
-        }, 0);
-        reportNarrowingImprecise(intermediaryClass, matches);
-        return changed[0] ? writer.toByteArray() : bytes;
-    }
-
-    /** 一条成员级规则是否覆盖这个成员：名字 + 成员种类；{@code descriptor} 为空时不做描述符筛选。 */
-    private static boolean coversMember(Rule rule, String name, String descriptor, boolean method) {
-        if (rule.member().isEmpty() || !rule.member().equals(name) || rule.method() != method) {
-            return false;
+        if (!plan.needsTransform(intermediaryClass, bytes)) {
+            return bytes;
         }
-        return rule.descriptor().isEmpty() || rule.descriptor().equals(descriptor);
+        ClassWitness witness = new ClassWitness();
+        WideningPlan.Result result = plan.apply(intermediaryClass, bytes, witness);
+        reportNarrowingImprecise(intermediaryClass, witness.matches);
+        if (!result.changed()) {
+            return bytes;
+        }
+        reportApplied(intermediaryClass);
+        if (result.hits() > 0) {
+            innerEntries.addAndGet(witness.innerEntries);
+        }
+        return result.bytes();
     }
 
-    private static void collectMatches(Map<Rule, List<String>> matches, List<Rule> rules, String name,
-            String descriptor, boolean method) {
-        for (Rule rule : rules) {
-            if (coversMember(rule, name, descriptor, method)) {
-                // 记「名字+描述符」而不是只记描述符：行里 `members=()V,(I)V` 读不出是哪个成员，
-                // 而这一行的用处正是让人看出「被一起改窄的是哪几条」。
-                matches.computeIfAbsent(rule, unused -> new ArrayList<>()).add(name + descriptor);
+    /** 一份字节的记账回送：只收集「收窄型规则命中哪几个同名成员」和 InnerClasses 条目数。 */
+    private final class ClassWitness implements WideningListener {
+
+        private final Map<Rule, List<String>> matches = new LinkedHashMap<>();
+
+        private int innerEntries;
+
+        @Override
+        public void matched(WideningRule rule, String member, int before, int after, boolean innerEntry) {
+            if (innerEntry) {
+                innerEntries++;
+                return;
+            }
+            if (rule.target() != WideningRule.Target.CLASS) {
+                matches.computeIfAbsent(ruleById.get(rule.id()), unused -> new ArrayList<>()).add(member);
             }
         }
     }
@@ -761,47 +729,4 @@ final class AccessTransformers {
         }
     }
 
-    private static int widenClass(int access, List<Rule> rules) {
-        int widened = access;
-        for (Rule rule : rules) {
-            if (rule.member().isEmpty()) {
-                widened = widen(widened, rule.access(), rule.finalMode());
-            }
-        }
-        return widened;
-    }
-
-    private static int widenMember(int access, List<Rule> rules, String name, String descriptor, boolean method) {
-        int widened = access;
-        for (Rule rule : rules) {
-            // 与证据行共用同一份判据：两处各写一遍「算不算命中」，迟早出现「报了却没改」。
-            if (!coversMember(rule, name, descriptor, method)) {
-                continue;
-            }
-            widened = widen(widened, rule.access(), rule.finalMode());
-        }
-        return widened;
-    }
-
-    /**
-     * 可见性按基准四种改写，{@code final} 只按后缀动（{@code -f} 去、{@code +f} 加、无后缀不动）。
-     *
-     * <p>上游就是这么分的两件事：{@code public} 只改可见性，要松开 {@code final} 必须写 {@code public-f}。
-     * 我们此前把「{@code public} 一律顺带清 final」写死，既不是上游语义，也会让 {@code public+f} 这类
-     * 明文要求「加 final」的规则反过来被清掉。
-     */
-    private static int widen(int access, String level, String finalMode) {
-        int cleared = access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE);
-        int visible = switch (level) {
-            case "public" -> cleared | Opcodes.ACC_PUBLIC;
-            case "protected" -> cleared | Opcodes.ACC_PROTECTED;
-            case "private" -> cleared | Opcodes.ACC_PRIVATE;
-            default -> cleared;
-        };
-        return switch (finalMode) {
-            case "-" -> visible & ~Opcodes.ACC_FINAL;
-            case "+" -> visible | Opcodes.ACC_FINAL;
-            default -> visible;
-        };
-    }
 }
