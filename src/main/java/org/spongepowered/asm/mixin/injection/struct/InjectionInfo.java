@@ -181,4 +181,21 @@ public abstract class InjectionInfo {
         /** 上游: 这个注入器处理的注解类型。 */
         Class<? extends Annotation> value();
     }
+    /**
+     * 上游 Mixin 0.8.5 的 {@code InjectionInfo$HandlerPrefix}：处理器方法名前缀（{@code on} / {@code redirect} /
+     * {@code modify} 一类）的标记。
+     *
+     * <p>语料里 {@code asm/mixin/injection/struct/InjectionInfo$HandlerPrefix} 是类型引用；上游保留期
+     * {@code RUNTIME}（注入期按前缀找处理器方法与注入点的配对），写成 CLASS 就让配对在运行期消失。
+     *
+     * <p><b>实现了</b>：{@code value()} 一个元素 + 运行期保留。<b>没实现</b>：无。
+     */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.METHOD)
+    @interface HandlerPrefix {
+
+        /** 上游: 这个注入点接受的方法名前缀。 */
+        String value();
+    }
+
 }
