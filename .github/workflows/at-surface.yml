@@ -14,6 +14,12 @@ on:
   push:
     branches: [main, batch/next]
 
+# 同一 ref 只留最新一发（2026-12-20，CI 提速）：它挂 `push: [main, batch/next]`，连续合入时
+# 旧那发的读数已被新树的树覆盖，留着只是占 runner。手动连点两次 dispatch 同理。
+concurrency:
+  group: at-surface-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   at-surface:
     name: at-surface (bundled cfg + 1 corpus cfg)
