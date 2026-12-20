@@ -27,6 +27,10 @@ classify() { # $1 verdict-line $2 bucket $3 code $4 gaps $5 surface [$6 structur
     *)
       case "$bucket" in
         MOD_CONFLICT) printf 'REFUSED_MOD_CONFLICT' ;;
+        # 环境缺件（第四档，CLS-001 / DEC-2001）：安装侧事实，**不进通过率分子**——
+        # 分子只有 PLAN_OK（`plan.ok.<label>` 直接数 PLAN_OK 行），所以这里必须是一个 REFUSED_* 词，
+        # 不能落进 PASS 那一支，也不能折进 REFUSED_OURS（那是我们的债，对玩家说的话不同）。
+        ENVIRONMENT) printf 'REFUSED_ENV' ;;
         MOD_DEFECT)
           case "$code" in
             DEPENDENCY_MISSING|DEPENDENCY_UNRESOLVABLE|DEPENDENCY_CYCLE|MOD_VERSION_UNSATISFIED|DEPENDENCY_RANGE_BAD)
@@ -45,10 +49,11 @@ classify() { # $1 verdict-line $2 bucket $3 code $4 gaps $5 surface [$6 structur
 # 反例存在的理由：把「空码 → REFUSED_MOD_DEPENDENCY」写成无条件，等于把任何没分类的
 # 模组缺陷都洗成非我方问题；把「空码 → REFUSED_MOD_DEFECT」写成兜底，就是本轮这 7 件的错。
 judge_classify_self_test() {
-  local failures=0 got want name
+  local failures=0 cases=0 got want name
   _expect() { # $1 name, $2 want, rest = classify args
     local tag=$1 expected=$2
     shift 2
+    cases=$((cases + 1))
     got=$(classify "$@")
     if [ "$got" != "$expected" ]; then
       echo "JUDGE_CLASSIFY_SELFTEST_FAIL case=$tag want=$expected got=$got" >&2
@@ -70,6 +75,10 @@ judge_classify_self_test() {
   _expect env-blank-code REFUSED_OURS "REFUSED" "MOD_DEFECT" "" 0 evaluated ""
   # 真正的模组缺陷：码在、且不属于依赖族。
   _expect real-mod-defect REFUSED_MOD_DEFECT "REFUSED" "MOD_DEFECT" "MIXIN_REQUIRE_COUNT_UNMET" 0 evaluated ""
+  # 第四档：环境缺件自成一词，**既不算通过**（不是 PLAN_OK）、也不并进我方债。
+  _expect env-bucket REFUSED_ENV "REFUSED" "ENVIRONMENT" "DEPENDENCY_MISSING" 0 evaluated ""
+  # 反例：同一个缺依赖事件若被产品记进 MOD_CONFLICT，那是产品那边归错了，不许被这一层洗成环境缺件。
+  _expect env-only-from-its-own-bucket REFUSED_MOD_CONFLICT "REFUSED" "MOD_CONFLICT" "DEPENDENCY_MISSING" 0 evaluated ""
   # 冲突与加载器侧。
   _expect conflict REFUSED_MOD_CONFLICT "REFUSED" "MOD_CONFLICT" "MOD_ID_DUPLICATE" 0 evaluated ""
   _expect ours REFUSED_OURS "REFUSED" "LOADER_DEFECT" "MIXIN_TARGET_MEMBER_UNRESOLVED" 0 evaluated ""
@@ -78,6 +87,6 @@ judge_classify_self_test() {
     echo "JUDGE_CLASSIFY_SELFTEST failed cases=$failures" >&2
     return 1
   fi
-  echo "JUDGE_CLASSIFY_SELFTEST ok cases=10"
+  echo "JUDGE_CLASSIFY_SELFTEST ok cases=$cases"
   return 0
 }

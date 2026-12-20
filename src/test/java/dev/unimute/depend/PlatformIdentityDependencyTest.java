@@ -50,7 +50,8 @@ class PlatformIdentityDependencyTest {
 
         LoadRefusal refusal = ((DependencyGraph.Verdict.Refused) verdict).refusals().get(0);
         assertEquals(DependencyGraph.CODE_DEPENDENCY_MISSING, refusal.code());
-        assertEquals(FailureKind.MOD_DEFECT, refusal.kind());
+        // 缺一件普通模组的 id：安装侧缺件（ENVIRONMENT），不是制品写错（CLS-001 四档，2026-12-20 裁定）。
+        assertEquals(FailureKind.ENVIRONMENT, refusal.kind());
         assertTrue(refusal.detail().contains("s5probe"), "理由必须点名制品: " + refusal.detail());
         assertTrue(refusal.detail().contains("somethingelse"), "理由必须点名缺的依赖: " + refusal.detail());
         assertTrue(refusal.detail().contains(">=1.0.0"), "理由必须带上声明的范围: " + refusal.detail());

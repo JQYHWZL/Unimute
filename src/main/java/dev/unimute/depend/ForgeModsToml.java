@@ -113,9 +113,6 @@ public final class ForgeModsToml {
     /** Forge 1.20.1 {@code IModInfo$Ordering} 的全部取值；表外取值是格式违规。 */
     private static final Set<String> ORDERINGS = Set.of("NONE", "BEFORE", "AFTER", "BY_DEPENDENCY_ORDERING");
 
-    /** Forge 1.20.1 {@code IModInfo$DependencySide} 的全部取值；表外取值是格式违规。 */
-    private static final Set<String> SIDES = Set.of("BOTH", "CLIENT", "SERVER");
-
     /**
      * 依赖块里<b>我们会读</b>的键：只有它们的取值类型错了才算块结构违规。
      *
@@ -397,14 +394,18 @@ public final class ForgeModsToml {
             String value,
             List<Unmapped> unmapped) {
         if ("side".equals(key)) {
-            if (!SIDES.contains(value)) {
+            // 取值判据与结构化读写只此一处（{@link DependencyMappingResult#sideDeclaration}）：
+            // NeoForge 那份描述符走同一条路，两种方言不许各判一次。
+            java.util.Optional<SideDeclaration> side =
+                    DependencyMappingResult.sideDeclaration(block.header, value, pointer);
+            if (side.isEmpty()) {
                 String problem = "字段 side 的取值 \"" + value + "\" 不在 Forge 的 BOTH/CLIENT/SERVER 之内，"
                         + "块结构违反平台格式";
                 unmapped.add(new Unmapped(declaration, pointer, problem, FailureKind.MOD_DEFECT));
                 block.fieldDefects.add(problem);
                 return;
             }
-            block.sideDeclarations.add(new SideDeclaration(block.header, value, pointer));
+            block.sideDeclarations.add(side.orElseThrow());
             return;
         }
         if ("ordering".equals(key)) {

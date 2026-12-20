@@ -140,8 +140,10 @@ class TestSurfacePartitionTest {
                 continue;
             }
             String packageSource = sources.getOrDefault(entry.getKey(), "");
+            // 数「带测试注解的声明」，不数子串：参数化用例、包可见用例、跨行签名都在树里，而
+            // `contains("void " + name + "(")` 会把它们漏掉，也会把文档里提到的名字当成还在。
             for (String test : entry.getValue().tests()) {
-                if (!packageSource.contains("void " + test + "(")) {
+                if (!TestFreezeSurface.declaresTestMethod(packageSource, test)) {
                     problems.add(entry.getKey() + "：登记的用例 " + test + " 在树里找不到（改名或删除？冻结笔里写清旧名 → 新名）");
                 }
             }

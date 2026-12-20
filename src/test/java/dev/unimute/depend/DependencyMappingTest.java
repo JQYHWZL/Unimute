@@ -131,7 +131,7 @@ class DependencyMappingTest {
     }
 
     @Test
-    void neoForgeSideFieldRefusesAsLoaderDefect() {
+    void neoForgeSideFieldIsCarriedInsteadOfRefused() {
         String toml = """
                 modLoader="javafml"
 
@@ -144,18 +144,15 @@ class DependencyMappingTest {
 
         DependencyMappingResult result = new NeoForgeModsToml().parse(toml);
 
-        assertFalse(result.complete(), "side 携带单侧语义，v1 无等价表达，必须判为不完整");
-        assertEquals(1, result.mapped().size(), "已映射的声明必须保留，不得因为存在未映射项而丢弃");
-        Unmapped side = result.unmapped().get(0);
-        assertEquals("[[dependencies.examplemod]].side", side.declaration());
-        assertEquals(NEOFORGE + "#line 7", side.pointer());
-        assertEquals(FailureKind.LOADER_DEFECT, side.kind());
-
-        LoadRefusal refusal = result.refusal("examplemod.jar").orElseThrow();
-        assertEquals(FailureKind.LOADER_DEFECT, refusal.kind());
-        assertEquals("UNMAPPED_DECLARATIONS", refusal.code());
-        assertEquals("CLS-006", refusal.clause());
-        assertTrue(refusal.detail().contains("side"), () -> "拒绝理由必须指向具体声明: " + refusal.detail());
+        // 2026-12-20：side 是「这条依赖在哪一侧才检查」，与 Forge 那份描述符同一个枚举、同一条判据
+        // （DependencyMappingResult#sideDeclaration）。改前这里记未映射 → UNMAPPED_DECLARATIONS → 整件拒，
+        // 于是同一件制品换个描述符文件名就从「装得上」变成「被拒」。
+        assertTrue(result.complete(), () -> "side 必须承载，不是未映射: " + result.unmapped());
+        assertEquals(1, result.mapped().size());
+        assertEquals(1, result.sideDeclarations().size(), "逐条 side 要结构化交出去");
+        assertEquals("CLIENT", result.sideDeclarations().get(0).side());
+        assertEquals(NEOFORGE + "#line 7", result.sideDeclarations().get(0).pointer());
+        assertTrue(result.refusal("examplemod.jar").isEmpty(), "承载了就不该有拒绝记录");
     }
 
     @Test
