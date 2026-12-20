@@ -62,6 +62,20 @@ jobs:
       - name: Loader dist
         run: bash scripts/loader-dist.sh
 
+      # 宿主索引与逐件计数都要「整批库」（版本 json 的 libraries[]）：这一步把约 65 MiB 的库
+      # 取到 `$RUNNER_TEMP/smoke-libs`。上一发红在这里：`HOST_INDEX_FAILED kind=meta-absent
+      # library root is not a directory: .../smoke-libs`。
+      - name: Cache loader runtime libraries (version json)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/smoke-libs
+          key: loader-libs-${{ runner.os }}-${{ hashFiles('libs/version-json/*.json') }}
+
+      - name: Fetch loader runtime libraries
+        run: >
+          bash scripts/fetch-loader-libs.sh --into "$RUNNER_TEMP/smoke-libs"
+          --version-json "$GITHUB_WORKSPACE/libs/version-json/1.20.1-47.4.28.json"
+
       - name: Host index (current generator, both namespaces)
         run: |
           set -uo pipefail
