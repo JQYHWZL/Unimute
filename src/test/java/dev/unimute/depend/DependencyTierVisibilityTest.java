@@ -25,29 +25,33 @@ import org.junit.jupiter.api.Test;
  */
 class DependencyTierVisibilityTest {
 
+    /**
+     * 素材不全 → <b>我方债 + 拒</b>（2026-12-20 裁定覆盖 2026-12-13 的「继续加载」）。
+     *
+     * <p>改前：{@code Accepted} + 一行 logged 记录（不阻断）。改后：必需依赖缺失一律拒绝启动，
+     * 但归因是 {@code LOADER_DEFECT/DEPENDENCY_UNRESOLVABLE}——「我们没看全」是我们的债，不是制品缺依赖。
+     * 证据行的要求不变：以 {@code inventory=incomplete} 开头，且点名没参与判定的两档。
+     */
     @Test
-    void missingDependencyOnIncompleteInventoryIsOurDebtAndDoesNotRefuse() {
+    void missingDependencyOnIncompleteInventoryIsOurDebtAndStillRefuses() {
         UmIr.Mod mod = mod("needy", "1.0.0", "FABRIC", required("lib", null));
 
-        // 素材不全 = 我方债 + 继续加载（2026-12-13 裁定）：记一行，不整件拒。
         DependencyGraph.Outcome outcome =
                 DependencyGraph.resolve(List.of(mod), DependencySources.loadedOnly(List.of(mod)));
 
-        assertInstanceOf(
-                DependencyGraph.Verdict.Accepted.class,
+        DependencyGraph.Verdict.Refused refused = assertInstanceOf(
+                DependencyGraph.Verdict.Refused.class,
                 outcome.verdict(),
-                () -> "素材里没有夹带与垫片两档时，「找不到」既不能判成制品缺依赖，也不许整件拒: " + outcome);
-        DependencyGraph.Resolution row = outcome.resolutions().stream()
-                .filter(candidate -> candidate.dependencyId().equals("lib"))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("缺的那条依赖必须留一行解析记录: " + outcome.resolutions()));
-        assertTrue(row.logged(), "这行必须进摘要: " + row);
+                () -> "必需依赖缺失一律拒绝启动（2026-12-20），但归因必须是我方债: " + outcome);
+        LoadRefusal refusal = refused.refusals().get(0);
+        assertEquals(DependencyGraph.CODE_DEPENDENCY_UNRESOLVABLE, refusal.code(),
+                "素材不全时不许用「缺依赖」那枚码：那是把我们的视野缺口记成制品缺件");
+        assertEquals(FailureKind.LOADER_DEFECT, refusal.kind(), "这是我们没看全，不是模组写错");
+        assertTrue(refusal.detail().startsWith("inventory=incomplete"),
+                () -> "理由行必须以它开头，读的人第一眼就能看出「是我们没看全」: " + refusal.detail());
         assertTrue(
-                row.basis().contains("inventory=incomplete"),
-                "行里必须点名「素材不全」，否则读的人会以为我们查全了: " + row.basis());
-        assertTrue(
-                row.basis().contains("制品自带") && row.basis().contains("垫片"),
-                "证据行必须点名这次没参与判定的两档，实际是: " + row.basis());
+                refusal.detail().contains("制品自带") && refusal.detail().contains("垫片"),
+                "证据行必须点名这次没参与判定的两档，实际是: " + refusal.detail());
     }
 
     @Test

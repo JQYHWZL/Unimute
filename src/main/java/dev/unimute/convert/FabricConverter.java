@@ -111,6 +111,38 @@ public final class FabricConverter {
     private static final Set<String> MIXIN_CONFIG_IGNORED_KEYS =
             Set.of("verbose", "setSourceFile");
 
+    /**
+     * Fabric 入口点键 ↔ 插槽契约的<b>只读视图</b>：宿主按它回答 {@code FabricLoader#getEntrypoints} 一族。
+     *
+     * <p>为什么把它交出去而不是让宿主自己再写一张表：键与插槽的对应关系（{@code main → INIT + onInitialize()}）
+     * 是**转换期**的判据，宿主若另抄一份，「模组声明了 main 却被我们按 client 执行」这类错就没人能看出来。
+     */
+    public record EntrypointContract(
+            String key, UmIr.Slot slot, String methodName, String descriptor, String sourceInterface) {}
+
+    /** 全部入口点契约，按键排序（确定性）。 */
+    public static java.util.List<EntrypointContract> entrypointContracts() {
+        java.util.List<EntrypointContract> contracts = new java.util.ArrayList<>();
+        for (java.util.Map.Entry<String, SlotContract> entry : SLOTS.entrySet()) {
+            SlotContract contract = entry.getValue();
+            contracts.add(new EntrypointContract(
+                    entry.getKey(), contract.slot(), contract.methodName(), contract.descriptor(),
+                    contract.sourceInterface()));
+        }
+        contracts.sort(java.util.Comparator.comparing(EntrypointContract::key));
+        return java.util.List.copyOf(contracts);
+    }
+
+    /** 一个插槽对应的 Fabric 入口点键；不是 Fabric 三件套之一时返回空。 */
+    public static java.util.Optional<String> entrypointKeyOf(UmIr.Slot slot) {
+        for (EntrypointContract contract : entrypointContracts()) {
+            if (contract.slot() == slot) {
+                return java.util.Optional.of(contract.key());
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
     private record SlotContract(UmIr.Slot slot, String methodName, String descriptor, String sourceInterface) {}
 
     /** 转换结果。拒绝时若已产出部分 IR，会随结果返回以便审计。 */

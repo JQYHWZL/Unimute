@@ -185,17 +185,19 @@ class DependencyGraphTest {
     }
 
     @Test
-    void mutualRequiredDependenciesAreRefusedAsACycle() {
-        // 环依赖一律拒：互依赖必须在装配前停下，并在 detail 里写出环上的 id 序列，
-        // 否则玩家看到的是「加载卡住」而不是「这两个模组互相依赖」。
+    void mutualRequiredDependenciesAreNotedInsteadOfRefused() {
+        // 改前：互依赖判 DEPENDENCY_CYCLE 并整批拒。改后：依赖强弱不进拓扑（Fabric 无全序、FML 只把
+        // before/after 当边），两件都在集合里时一件不缺，环只留痕；顺序环由 OrderingGraph 判（见那里）。
         UmIr.Mod first = mod("aaa", "1.0.0", "FABRIC", required("zzz", ">=1.0"));
         UmIr.Mod second = mod("zzz", "1.0.0", "FABRIC", required("aaa", ">=1.0"));
 
-        LoadRefusal refusal = singleRefusal(List.of(first, second));
+        DependencyGraph.Outcome outcome =
+                DependencyGraph.resolve(List.of(first, second), DependencySources.loadedOnly(List.of(first, second)));
 
-        assertEquals(DependencyGraph.CODE_DEPENDENCY_CYCLE, refusal.code());
-        assertTrue(refusal.detail().contains("aaa"), "环上的 id 必须逐条写出: " + refusal.detail());
-        assertTrue(refusal.detail().contains("zzz"), "环上的 id 必须逐条写出: " + refusal.detail());
+        assertEquals(List.of(), refusals(List.of(first, second)), "互依赖不是缺件，不该拒");
+        assertEquals(1, outcome.notes().size(), () -> "但必须留痕: " + outcome.notes());
+        String detail = outcome.notes().get(0).detail();
+        assertTrue(detail.contains("aaa") && detail.contains("zzz"), "环上的 id 必须逐条写出: " + detail);
     }
 
     // ------------------------------------------------------------------ 夹具

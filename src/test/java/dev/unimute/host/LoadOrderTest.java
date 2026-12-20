@@ -139,24 +139,22 @@ class LoadOrderTest {
     }
 
     @Test
-    void dependencyCycleKeepsTheGraphRefusalAndTheOrderStillTerminates() {
+    void dependencyCycleDoesNotChangeTheVerdictAndTheOrderStillTerminates() {
         UmIr.Mod alpha = mod("alpha", required("beta"));
         UmIr.Mod beta = mod("beta", required("alpha"));
         List<UmIr.Mod> mods = List.of(alpha, beta);
 
+        // 依赖环不致命（依赖强弱不进拓扑），所以这里拿到的是 Accepted；环的事实留在 notes 里。
         DependencyGraph.Verdict verdict = DependencyGraph.evaluate(mods);
-        DependencyGraph.Verdict.Refused refused = assertInstanceOf(DependencyGraph.Verdict.Refused.class, verdict,
-                "依赖环的拒绝路径必须还在，不能被排序改写: " + verdict);
-        assertTrue(refused.refusals().stream()
-                        .anyMatch(refusal -> DependencyGraph.CODE_DEPENDENCY_CYCLE.equals(refusal.code())),
-                "环必须仍然由依赖校验以 DEPENDENCY_CYCLE 拒绝: " + refused.refusals());
+        assertInstanceOf(DependencyGraph.Verdict.Accepted.class, verdict,
+                "互依赖不是缺件，依赖校验不该因此拒绝: " + verdict);
 
         LoadOrder.Evidence evidence = evidence(Map.of(), Set.of(), Set.of());
         LoadOrder.Plan once = LoaderPipeline.ordered(mods, verdict, evidence);
         LoadOrder.Plan twice = LoaderPipeline.ordered(mods, verdict, evidence);
 
         assertEquals(ids(once), ids(twice), "成环时顺序也必须确定，不许每次不一样");
-        assertEquals(2, once.mods().size(), "两件单元都在，排序不替依赖校验做判决");
+        assertEquals(2, once.mods().size(), "两件单元都在");
         assertTrue(once.notes().stream().anyMatch(note -> note.contains("依赖环")),
                 "成环要留一行，说明排序是怎么退的: " + once.notes());
     }

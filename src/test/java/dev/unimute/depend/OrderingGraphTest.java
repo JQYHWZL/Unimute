@@ -66,14 +66,24 @@ class OrderingGraphTest {
         assertEquals("early", OrderingGraph.edgesOf(List.of(late, early)).get(0).toModId());
     }
 
-    /** {@code BEFORE} 与 {@code AFTER} 指向相反：两条都写等于互指，成环。 */
+    /** 两边都写 {@code BEFORE}：各自都要在对方之前，互指，成环。 */
     @Test
-    void beforeAndAfterPointingAtEachOtherIsACycleToo() {
+    void twoBeforeEdgesPointingAtEachOtherAreACycle() {
+        UmIr.Mod left = mod("alpha", dep("beta", "1.0.0", "BEFORE"));
+        UmIr.Mod right = mod("beta", dep("alpha", "1.0.0", "BEFORE"));
+
+        assertEquals(1, OrderingGraph.refusals(List.of(left, right)).size(),
+                "两边都要在前 = 互指，顺序无解");
+    }
+
+    /** 一边 {@code BEFORE}、另一边 {@code AFTER} 说的是同一件事（先 alpha 后 beta），不是环。 */
+    @Test
+    void aBeforeOnOneSideAndAfterOnTheOtherDescribeTheSameOrder() {
         UmIr.Mod left = mod("alpha", dep("beta", "1.0.0", "BEFORE"));
         UmIr.Mod right = mod("beta", dep("alpha", "1.0.0", "AFTER"));
 
-        assertEquals(1, OrderingGraph.refusals(List.of(left, right)).size(),
-                "BEFORE 与 AFTER 互为反方向，合起来就是环");
+        assertEquals(List.of(), OrderingGraph.refusals(List.of(left, right)),
+                "两种写法指向同一个方向，合起来不是环");
     }
 
     /** 组外的 id 不构成边：平台身份由我们作答，不在装载集合里，也不参与「谁先装」。 */

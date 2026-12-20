@@ -28,28 +28,24 @@ class DependencyUnresolvableInventoryTest {
     private static final UmIr.Origin ORIGIN =
             new UmIr.Origin("FABRIC", "needy.jar!/fabric.mod.json#/depends", "/depends/needy");
 
+    /** 素材不全 → 拒（我方债），而理由行里那枚 {@code inventory=incomplete} 必须一眼可见。 */
     @Test
-    void incompleteInventoryNamesItselfInTheLoggedRow() {
+    void incompleteInventoryNamesItselfInTheRefusalLine() {
         UmIr.Mod mod = mod("needy", "1.0.0", required("nowhere", null));
 
-        DependencyGraph.Outcome outcome =
-                DependencyGraph.resolve(List.of(mod), DependencySources.loadedOnly(List.of(mod)));
-        assertInstanceOf(
-                DependencyGraph.Verdict.Accepted.class,
-                outcome.verdict(),
-                () -> "素材不全时不许整批拒：那是我方债 + 继续加载: " + outcome);
-        DependencyGraph.Resolution row = outcome.resolutions().stream()
-                .filter(candidate -> candidate.dependencyId().equals("nowhere"))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("缺的那条依赖必须留一行解析记录: " + outcome.resolutions()));
-        assertTrue(row.logged(), "这行必须进摘要: " + row);
+        LoadRefusal refusal = single(DependencyGraph.resolve(
+                        List.of(mod), DependencySources.loadedOnly(List.of(mod)))
+                .verdict());
+
+        assertEquals(DependencyGraph.CODE_DEPENDENCY_UNRESOLVABLE, refusal.code());
+        assertEquals(FailureKind.LOADER_DEFECT, refusal.kind());
         assertTrue(
-                row.basis().startsWith("inventory=incomplete"),
-                () -> "行必须以 inventory=incomplete 开头，读的人第一眼就能看出「是我们没看全」，实际: "
-                        + row.basis());
+                refusal.detail().startsWith("inventory=incomplete"),
+                () -> "理由行必须以 inventory=incomplete 开头，读的人第一眼就能看出「是我们没看全」，实际: "
+                        + refusal.detail());
         assertTrue(
-                row.basis().contains("制品自带") && row.basis().contains("垫片"),
-                () -> "还要点名这次没参与判定的两档，实际: " + row.basis());
+                refusal.detail().contains("制品自带") && refusal.detail().contains("垫片"),
+                () -> "还要点名这次没参与判定的两档，实际: " + refusal.detail());
     }
 
     @Test
@@ -79,21 +75,16 @@ class DependencyUnresolvableInventoryTest {
         DependencySources complete =
                 new DependencySources(DependencySources.loadedOnly(List.of(mod)).candidates(), Map.of(), true);
 
-        // 素材不全：债 + 继续加载；素材完整：缺依赖 + 拒。唯一变量仍是清单完整度。
-        DependencyGraph.Outcome incomplete =
-                DependencyGraph.resolve(List.of(mod), DependencySources.loadedOnly(List.of(mod)));
+        // 素材不全：我方债的那枚码；素材完整：缺依赖的那枚码。唯一变量仍是清单完整度。
+        LoadRefusal incomplete = single(DependencyGraph.resolve(
+                        List.of(mod), DependencySources.loadedOnly(List.of(mod)))
+                .verdict());
         LoadRefusal finished = single(DependencyGraph.resolve(List.of(mod), complete).verdict());
 
-        assertInstanceOf(
-                DependencyGraph.Verdict.Accepted.class,
-                incomplete.verdict(),
-                () -> "素材不全时不许整批拒: " + incomplete);
-        String incompleteRow = incomplete.resolutions().stream()
-                .filter(candidate -> candidate.dependencyId().equals("nowhere"))
-                .map(DependencyGraph.Resolution::basis)
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("素材不全时缺的那条依赖必须留一行: " + incomplete.resolutions()));
-
+        String incompleteRow = incomplete.detail();
+        assertEquals(DependencyGraph.CODE_DEPENDENCY_UNRESOLVABLE, incomplete.code(),
+                "素材不全时不许用「缺依赖」那枚码");
+        assertEquals(FailureKind.LOADER_DEFECT, incomplete.kind(), "没看全是我们的事");
         assertEquals(DependencyGraph.CODE_DEPENDENCY_MISSING, finished.code());
         assertTrue(
                 incompleteRow.contains("nowhere") && finished.detail().contains("nowhere"),

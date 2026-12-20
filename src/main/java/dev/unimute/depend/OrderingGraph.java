@@ -66,19 +66,27 @@ public final class OrderingGraph {
         List<Edge> edges = new ArrayList<>();
         for (UmIr.Mod mod : byId.values()) {
             String from = mod.mod().id();
-            for (UmIr.Dependency dependency : mod.dependencies()) {
-                String ordering = dependency.ordering();
-                if (ordering == null || !byId.containsKey(dependency.modId())) {
-                    continue;
-                }
-                if ("AFTER".equals(ordering)) {
-                    edges.add(new Edge(from, dependency.modId(), ordering));
-                } else if ("BEFORE".equals(ordering)) {
-                    edges.add(new Edge(dependency.modId(), from, ordering));
-                }
-            }
+            mod.dependencies().stream()
+                    .filter(dependency -> byId.containsKey(dependency.modId()))
+                    .map(dependency -> edgeOf(from, dependency))
+                    .flatMap(java.util.Optional::stream)
+                    .forEach(edges::add);
         }
         return List.copyOf(edges);
+    }
+
+    /** 一条依赖产生的顺序边：只有显式 {@code AFTER}/{@code BEFORE} 才产生，其余取值没有边。 */
+    private static java.util.Optional<Edge> edgeOf(String from, UmIr.Dependency dependency) {
+        return switch (orderingOf(dependency)) {
+            case "AFTER" -> java.util.Optional.of(new Edge(from, dependency.modId(), "AFTER"));
+            case "BEFORE" -> java.util.Optional.of(new Edge(dependency.modId(), from, "BEFORE"));
+            default -> java.util.Optional.empty();
+        };
+    }
+
+    /** {@code null}（没写）与空白折成空串：下游只按「有没有约束」判一次。 */
+    private static String orderingOf(UmIr.Dependency dependency) {
+        return java.util.Optional.ofNullable(dependency.ordering()).orElse("");
     }
 
     /** 顺序图判环：有环给一条带完整边序列的拒绝，无环给空表。 */
