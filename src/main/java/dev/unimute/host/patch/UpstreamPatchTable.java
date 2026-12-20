@@ -152,6 +152,39 @@ public final class UpstreamPatchTable {
         return ENTRIES;
     }
 
+    /**
+     * 这一行**运行期归按需层拥有**吗——恒开那份 AT 资产里同名同成员的行，装配期要剔除。
+     *
+     * <p>为什么编译视图不剔：我们的垫片 {@code AbstractIngredient extends Ingredient} 在 javac 眼里需要它
+     * （2026-12-20 主干编译红就是漏了这一步）；而运行期要不要改原版字节，只能由「本次有没有模组需要」决定。
+     * 同一份资产、两条消费路径，差别就在这里——**资产一份、判据两处**，不是两份资产。
+     *
+     * @param officialClassDotted AT 行里的官方类名（点分）
+     * @param memberText         AT 行里的成员原文（可能带着粘在一起的描述符）；类级行是空串
+     */
+    public static boolean runtimeReserved(String officialClassDotted, String memberText) {
+        for (Entry entry : ENTRIES) {
+            if (!entry.mojmapClass().equals(officialClassDotted)) {
+                continue;
+            }
+            if (entry.kind() != Kind.CLASS_ACCESS && entry.kind() != Kind.MEMBER_ACCESS) {
+                continue;
+            }
+            if (entry.member().isEmpty()) {
+                if (memberText.isEmpty()) {
+                    return true;
+                }
+                continue;
+            }
+            int paren = memberText.indexOf('(');
+            String name = paren < 0 ? memberText : memberText.substring(0, paren);
+            if (name.equals(entry.member())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** 按目标类取补丁（同一类可以有多条：Ingredient 就有一条类级、一条成员级）。 */
     public static List<Entry> forTarget(String internalName) {
         return ENTRIES.stream().filter(entry -> entry.targetHostClass().equals(internalName)).toList();
