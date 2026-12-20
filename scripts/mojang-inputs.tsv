@@ -79,3 +79,4 @@ libs/maps/mojmap-srg-780bea7c.tiny	780bea7c8ea83bc11fe3f61bf89627b8dfd9d52c7820a
 libs/maps/official-mojmap-intermediary-d725f882.tiny	d725f882fa627d7353354fe208ba577b11edb6dd306a3f5c1f9c22b96f010176	3919815	keep:derive:compose-mapping.py
 libs/maps/official-srg-1ad74819.tiny	1ad74819bb7101491d38b6b6d889d56e3f6ddb3c844c01ea14d1e0b6396c060b	2906288	keep:derive:compose-mapping.py
 libs/maps/srg-intermediary-a11f5271.tiny	a11f52716d44b9df3153cd1f539579cd5b71f4604c15f51c456b49d034a92d49	4555146	keep:derive:SrgIntermediaryTableMain
+libs/maps/yarn-intermediary-fe354e7a.tiny	fe354e7a36760f83306319497aef1ca9cefda8f99fdae12b3fa6c74e834e451d	6171618	keep:derive:YarnMemberTable
