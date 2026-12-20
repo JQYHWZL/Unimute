@@ -118,15 +118,25 @@ public final class EarlyTransforms {
                 EVIDENCE.add("early-transform order=" + order + " id=" + transformer.id()
                         + " class=" + internalName + " bytes=" + before + "->" + current.length);
             } catch (RuntimeException | LinkageError thrown) {
-                DISABLED.add(transformer.id());
-                EVIDENCE.add("early-transform order=" + order + " id=" + transformer.id()
-                        + " class=" + internalName + " state=DISABLED code=" + THREW + " detail="
-                        + thrown.getClass().getName()
-                        + (thrown.getMessage() == null ? "" : ": " + thrown.getMessage()));
+                reportDefect(transformer.id(), internalName, order, thrown);
             }
             order++;
         }
         return current;
+    }
+
+    /**
+     * 失败汇：停用这个变压器 + 记一行带码的证据。
+     *
+     * <p>唯一的失败汇（SC008）：这个类里不许再出现第二个「记一条码 + 印一行」的名字，
+     * 否则重写的人凭记忆写第二个名字时，一整条失败出路会被静默带走。
+     */
+    private static void reportDefect(String id, String internalName, int order, Throwable thrown) {
+        DISABLED.add(id);
+        EVIDENCE.add("early-transform order=" + order + " id=" + id
+                + " class=" + internalName + " state=DISABLED code=" + THREW + " detail="
+                + thrown.getClass().getName()
+                + (thrown.getMessage() == null ? "" : ": " + thrown.getMessage()));
     }
 
     /** 本次启动的台账行（安装行 + 每次真实改写的行 + 停用行），顺序即发生顺序。 */

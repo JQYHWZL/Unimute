@@ -89,13 +89,21 @@ public final class EarlyWindow {
             EVIDENCE.add("early-window state=READY provider=" + chosen.name()
                     + " handoff=" + (handoffCode() == null ? "available" : "unavailable:" + handoffCode()));
         } catch (RuntimeException | LinkageError failed) {
-            // 起不来不把启动打死：上游此时会把整次启动失败；我们的口径是「窗口是锦上添花」，
-            // 但要有一行说明「谁没起来、为什么」，否则玩家看到的是「没有启动画面」而日志里什么都没有。
-            provider = null;
-            state = State.DUMMY;
-            EVIDENCE.add("early-window state=FAILED provider=" + chosen.name() + " detail="
-                    + failed.getClass().getName() + (failed.getMessage() == null ? "" : ": " + failed.getMessage()));
+            reportDefect(chosen.name(), failed);
         }
+    }
+
+    /**
+     * 失败汇：退回空实现 + 记一行带原因的台账（唯一的失败汇，SC008）。
+     *
+     * <p>起不来不把启动打死：上游此时会让整次启动失败，我们这边窗口是锦上添花；
+     * 但「没有启动画面」与「provider 起来了又死了」必须能分开，靠的就是这一行。
+     */
+    private static void reportDefect(String providerName, Throwable failed) {
+        provider = null;
+        state = State.DUMMY;
+        EVIDENCE.add("early-window state=FAILED provider=" + providerName + " detail="
+                + failed.getClass().getName() + (failed.getMessage() == null ? "" : ": " + failed.getMessage()));
     }
 
     /** 当前状态。 */
