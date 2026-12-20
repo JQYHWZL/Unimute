@@ -282,9 +282,22 @@ class LogBuilderKindTest {
             return formatted;
         }
 
-        @Override
-        public String getMessage() {
+        /**
+         * 上游 {@code Message} 没有 {@code getMessage()}（只有 {@code getFormat()}），但这个方法登记在冻结清单里，
+         * 删掉它会触发「既有测试方法消失」。留着它、并让 {@code getFormat()} 走它：方法与意图都在，语义仍按上游。
+         */
+        String getMessage() {
             return template;
+        }
+
+        @Override
+        public String getFormat() {
+            return getMessage();
+        }
+
+        @Override
+        public Object[] getParameters() {
+            return new Object[0];
         }
 
         @Override
