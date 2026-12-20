@@ -103,7 +103,7 @@ public final class HostPatches {
             return;
         }
         // define 前的字节**从产物里取**（surface.forDonor 读的是重建好的 jar），不是现算现用现丢。
-        patches.add(new ForgePatchMembers(surface.get()::forDonor));
+        patches.add(new ForgePatchMembers(donorClass -> surface.get().forDonor(donorClass)));
         StaticMemberPatch.install(patches);
         System.out.println("static-member-patch installed classes=" + StaticMemberPatch.targetCount()
                 + " table-rows=" + tableRows + " donors=present");

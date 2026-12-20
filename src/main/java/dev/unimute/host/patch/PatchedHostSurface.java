@@ -2,11 +2,9 @@ package dev.unimute.host.patch;
 
 import dev.unimute.cache.CacheKey;
 import dev.unimute.inject.patch.ForgeVanillaPatchTable;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -160,7 +158,7 @@ public final class PatchedHostSurface {
                     patchIdOf(target), target, CacheKey.sha256Hex(source), patched, CacheKey.sha256Hex(patched)));
         }
         Path artifact = directory.resolve(FILE_PREFIX + digest8(present, patches) + ".jar");
-        HostRebuild.Attestation attestation = HostRebuild.rebuildClasses(artifact, present, patches);
+        HostRebuild.Attestation attestation = HostRebuild.rebuild(artifact, present, patches);
         Map<String, byte[]> readBack = readBack(attestation);
         Built built = new Built(artifact, attestation.targetSha256(), readBack, donorToTarget, absent);
         built.lines().forEach(System.out::println);
@@ -216,31 +214,4 @@ public final class PatchedHostSurface {
         return CacheKey.sha256Hex(material.toString().getBytes(StandardCharsets.UTF_8)).substring(0, 8);
     }
 
-    /** 一次性把产物读成字节流（自检入口与用例用）：不写盘、不判内容。 */
-    public static byte[] readArtifactEntry(Path artifact, String internalName) {
-        try (ZipFile zip = new ZipFile(artifact.toFile())) {
-            ZipEntry entry = zip.getEntry(internalName + ".class");
-            if (entry == null) {
-                throw new IllegalStateException("产物里没有 " + internalName + "：" + names(zip));
-            }
-            try (InputStream input = zip.getInputStream(entry)) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                input.transferTo(out);
-                return out.toByteArray();
-            }
-        } catch (IOException unreadable) {
-            throw new IllegalStateException("读不出产物 " + artifact + "：" + unreadable, unreadable);
-        }
-    }
-
-    private static List<String> names(ZipFile zip) {
-        List<String> names = new ArrayList<>();
-        zip.stream().map(ZipEntry::getName).sorted().forEach(names::add);
-        return names;
-    }
-
-    /** 产物在不在（自检与用例用；不建目录、不写盘）。 */
-    public static boolean exists(Path artifact) {
-        return Files.isRegularFile(artifact);
-    }
 }
