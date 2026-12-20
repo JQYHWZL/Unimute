@@ -1,0 +1,139 @@
+name: adapters-removable
+
+# 「能删掉才算真的可摘除」——这条作业不读文档，它真的把单元源码删掉再跑一遍。
+#
+# 为什么是独立工作流而不是 ci.yml 里多加一个 job：
+#   1. 它每次都要在**一个改过的工作树**上跑（源码被删掉），与 `build` 的前提不同，不该混在同一张
+#      必需检查清单里；
+#   2. 它要能单独派发（`workflow_dispatch`）拿一发 run id，用来回答「摘除之后到底还编不编得过」；
+#   3. 两腿（forge / neoforge）互相独立，matrix 在这里比在 ci.yml 里更清楚。
+#
+# 判据（四条全绿才算这一腿通过，缺一条这次证明就不完整）：
+#   ① `scripts/adapter-removal.sh --unit X --apply` 真的删掉了列出的文件（打印 EXCLUDE/KEEP/ORPHANED）；
+#   ② `compileJava compileTestJava staticCheck` 过——删掉之后还编得过，是「可摘除」的定义；
+#   ③ 单元自己的产物类**确实不在** build/classes 里（不是「以为删了」）；
+#   ④ 整套用例仍跑完（`test --continue` 之外不许有别的结果：这一腿不许靠跳过拿绿）；
+#      其中 `AdapterRegistryPresenceTest` 在缺席那一侧断言「带码拒绝」，是本作业的产品路径证据。
+#
+# 附带排除的表守卫必须打印（ADAPTER_TABLE_GUARD_EXCLUDED）：拒绝码的登记面在公共路径，
+# 摘掉一个单元之后那几个码必然没有产出点——那是登记的可见代价，不是新缺陷，但**不许静默**。
+
+on:
+  workflow_dispatch:
+    inputs:
+      units:
+        description: '要摘哪几种单元（逗号分隔：forge / neoforge / fabric）'
+        required: false
+        default: 'forge'
+  pull_request:
+    paths:
+      - 'src/main/java/dev/unimute/convert/**'
+      - 'src/test/java/dev/unimute/convert/**'
+      - 'scripts/adapter-removal.sh'
+      - '.github/workflows/adapters-removable.yml'
+  push:
+    branches: [main]
+
+jobs:
+  removable:
+    name: remove-${{ matrix.unit }}
+    # PR 上只跑 forge 那一腿：它是本作业的判据本体（最容易漏进公共路径的那一族，且是「必须随时能删」的那一族）。
+    # neoforge 那一腿证明两条主线互不依赖，派发时用 units=forge,neoforge 一起跑。
+    # 派发时按 `units` 输入挑腿（`forge` / `forge,neoforge`）；PR 与 push 上固定跑两腿。
+    # 判据写成 `contains(",forge,neoforge,", ",forge,")` 这种形态：它只看逗号分隔的完整词，
+    # 不会让 `forge` 命中 `neoforge` 里的子串。
+    if: >-
+      always() &&
+      (github.event_name != 'workflow_dispatch'
+        || contains(format(',{0},', inputs.units), format(',{0},', matrix.unit)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: [forge, neoforge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 契约链用例要用 `git merge-base --is-ancestor` 逐条核锚点，浅克隆会让它们集体红。
+          fetch-depth: 0
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Gradle
+        id: gradle-cache
+        uses: ./.github/actions/gradle-cache
+
+      - name: Mojang inputs (1.20.1 mojmap table)
+        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+
+      - name: CI inputs (Mojang libraries + 1.20.1 corpus)
+        uses: ./.github/actions/mc-inputs
+
+      - name: Give the runner a git identity
+        run: |
+          git config --global user.name "unimute-ci"
+          git config --global user.email "unimute-ci@example.invalid"
+          git config --global init.defaultBranch main
+
+      # ① 真的删。脚本自己会在清单对不上工作树时退出 3（硬失败），不删一半留一半。
+      - name: Remove the unit (source only, working tree)
+        id: remove
+        run: |
+          set -euo pipefail
+          bash scripts/adapter-removal.sh --unit "${{ matrix.unit }}" --apply | tee build-removal.log
+          {
+            echo "### adapters-removable · unit=${{ matrix.unit }}"
+            echo ''
+            echo '```'
+            cat build-removal.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # ② 删完还编得过 + staticCheck 零发现。
+      - name: Compile and static check without the unit
+        run: >
+          bash scripts/gradle-with-retry.sh
+          --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
+          compileJava compileTestJava staticCheck
+
+      # ③ 「删了」要有产物层面的证据：类文件不在，才叫真的不在。
+      - name: Assert the unit's classes are gone
+        run: |
+          set -euo pipefail
+          unit="${{ matrix.unit }}"
+          case "$unit" in
+            forge) expect=dev/unimute/convert/forge/ForgeAdapter.class ;;
+            neoforge) expect=dev/unimute/convert/neoforge/NeoForgeAdapter.class ;;
+            fabric) expect=dev/unimute/convert/fabric/FabricAdapter.class ;;
+          esac
+          path="build/classes/java/main/$expect"
+          if [ -f "$path" ]; then
+            echo "ADAPTER_REMOVABLE_FAILED unit=$unit reason=class-still-present path=$path" >&2
+            exit 1
+          fi
+          echo "ADAPTER_ABSENT_ON_CLASSPATH unit=$unit path=$path verified=yes"
+
+      # ④ 整套用例。`--continue` 让一条红不掩盖其余结论（要读的是分布，不是第一个失败）。
+      #    UNIMUTE_REAL_MODS_STRICT=1 与 build 作业一致：语料在场时真实制品用例不许退化成 skipped。
+      - name: Test without the unit
+        env:
+          UNIMUTE_REAL_MODS_STRICT: "1"
+        run: >
+          bash scripts/gradle-with-retry.sh
+          --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
+          test --continue
+
+      # 失败也要能看到「删了哪些、算出了什么」，否则红了只能靠翻日志猜。
+      - name: Summary
+        if: always()
+        run: |
+          set -uo pipefail
+          echo "ADAPTERS_REMOVABLE unit=${{ matrix.unit }} apply=yes compile=staticcheck=see-steps"
+          grep -E '^(ADAPTER_UNIT|ADAPTER_ORPHANED_CODE|ADAPTER_TABLE_GUARD_EXCLUDED|KEEP|ADAPTER_REMOVAL)' build-removal.log || true

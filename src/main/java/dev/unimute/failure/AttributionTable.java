@@ -78,6 +78,10 @@ public final class AttributionTable {
         table.put(Refusals.STAGE_OUTCOME_UNKNOWN, Debt.OUR_DEBT);
         table.put(Refusals.MOD_METADATA_AMBIGUOUS, Debt.MOD_DEFECT);
         table.put(Refusals.MOD_ARCHIVE_UNREADABLE, Debt.MOD_DEFECT);
+        // 这一版没带这种格式的适配器：制品可以完全正确，缺的是本次构建的能力，所以不是模组的债。
+        // 归 LOADER_DEFECT（「这一步做不出来，本次停止」）而不是 OUR_DEBT：它不是「欠着的功能」，
+        // 而是一次明确的、有码的拒绝——那一件制品没有被交给宿主。
+        table.put(Refusals.FORMAT_ADAPTER_ABSENT, Debt.LOADER_DEFECT);
         // 路径穿越：恶意/畸形输入，模组的事，且必须拒绝（不是缺口、不进缺口桶）。
         table.put(Refusals.MOD_ARCHIVE_PATH_TRAVERSAL, Debt.MOD_DEFECT);
         // 声明了注入配置却一个注入类都没接到：声明面与承载面对账不上，是制品的问题。
