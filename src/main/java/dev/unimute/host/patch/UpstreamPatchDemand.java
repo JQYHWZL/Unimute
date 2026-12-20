@@ -163,6 +163,55 @@ public final class UpstreamPatchDemand {
     private UpstreamPatchDemand() {}
 
     /**
+     * 加载器**自己**的字节引用到了哪些类。
+     *
+     * <p>为什么这也算「需求」：我们的垫片会 {@code (IForgeBlockState) (Object) state} 这样收窄原版对象，
+     * 接口注入没做就是 {@code ClassCastException}，而栈指向原版类「少实现了一个方法」。
+     * 只按模组算需求，会让「没有模组」或「这组模组没用到该接口」时把加载器自己要用的接口也一并关掉。
+     *
+     * <p>只扫一次（结果缓存）。代码源是目录（开发态）或 jar（发行态），两种都要认。
+     */
+    public static Set<String> ownCodeReferences() {
+        Set<String> cached = OWN_REFERENCES;
+        if (cached != null) {
+            return cached;
+        }
+        synchronized (UpstreamPatchDemand.class) {
+            if (OWN_REFERENCES != null) {
+                return OWN_REFERENCES;
+            }
+            Set<String> refs = new LinkedHashSet<>();
+            try {
+                java.net.URL location = UpstreamPatchDemand.class.getProtectionDomain().getCodeSource().getLocation();
+                Path self = Path.of(location.toURI());
+                Scan scan = new Scan();
+                if (java.nio.file.Files.isDirectory(self)) {
+                    try (var paths = java.nio.file.Files.walk(self)) {
+                        for (Path file : (Iterable<Path>) paths::iterator) {
+                            if (!file.toString().endsWith(".class") || file.toString().contains("module-info")) {
+                                continue;
+                            }
+                            scanClass(java.nio.file.Files.readAllBytes(file), file.toString(), scan);
+                        }
+                    }
+                } else {
+                    scanJar(self, self.getFileName().toString(), scan, 0);
+                }
+                refs.addAll(scan.referencedClasses);
+            } catch (java.io.IOException | java.net.URISyntaxException unreadable) {
+                // 读不到自己的字节 = 无法判断「加载器要什么」：抛，不静默当成「一个都不需要」。
+                throw new IllegalStateException("UPSTREAM_PATCH_SELF_SCAN_FAILED: " + unreadable, unreadable);
+            }
+            OWN_REFERENCES = Set.copyOf(refs);
+            System.out.println("UPSTREAM_PATCH self-scan classes-referenced=" + OWN_REFERENCES.size()
+                    + " note=加载器自己的垫片引用到的类型（接口注入的需求来源之一）");
+            return OWN_REFERENCES;
+        }
+    }
+
+    private static volatile Set<String> OWN_REFERENCES;
+
+    /**
      * 扫这批制品，算出「谁需要哪条补丁」。
      *
      * @param modJars 本次计划里每件制品的 jar 路径（传不进来时调用方给空表，那就是「没人需要」）
