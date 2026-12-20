@@ -792,10 +792,10 @@ public final class HostLauncher {
             // 而模组的 setup 回调里常常就在用刚落地的东西，反过来会让它们读到空表。
             // 回调自己抛异常不吞：上游同样让模组的初始化异常冒到启动失败，吞掉才是把「模组坏了」写成「一切正常」。
             System.out.println(RegistryBridge.postCommonSetup(armedModIds));
-            // COMMON_SETUP 之后的两阶段：模组间通信入队与处理。上游在这里让模组做「依赖别的模组
-            // 已经初始化好的东西」的工作（IMC 收发），次序错了模组读到的是空表，所以次序写死在这里、
-            // 不散到调用点。客户端侧 setup（SIDED_SETUP）暂未打开：投递路径已就位，但冻结用例把它当
-            // 「没人投递」的样本钉着，见 RegistryBridge#lifecycleStageNames 的注释。
+            // COMMON_SETUP 之后的三个阶段：客户端侧 setup（SIDED_SETUP）、模组间通信入队与处理。
+            // 上游在这三处让模组做「依赖别的模组已经初始化好的东西」的工作（客户端渲染登记、IMC 收发），
+            // 次序错了模组读到的是空表，所以次序写死在这里、不散到调用点。
+            System.out.println(RegistryBridge.postLifecycleStage("FMLClientSetupEvent", armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("InterModEnqueueEvent", armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("InterModProcessEvent", armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("FMLLoadCompleteEvent", armedModIds));

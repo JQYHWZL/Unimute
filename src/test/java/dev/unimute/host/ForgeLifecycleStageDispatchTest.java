@@ -141,7 +141,7 @@ class ForgeLifecycleStageDispatchTest {
     @Test
     void everyRegisteredStageNameExistsInTheShimEnum() {
         Map<String, String> stages = RegistryBridge.lifecycleStageNames();
-        assertEquals(4, stages.size(), "本轮补齐四个阶段；第五个（FMLClientSetupEvent）的投递代码已就位，被冻结用例的样本钉住，见 RegistryBridge#lifecycleStageNames 的注释");
+        assertEquals(5, stages.size(), "上游在客户端上的五个阶段事件一个都不能少：多一个或漏一个都会让某一阶段的订阅者收不到");
         for (Map.Entry<String, String> stage : stages.entrySet()) {
             assertDoesNotThrow(() -> ModLoadingStage.valueOf(stage.getValue()),
                     stage.getKey() + " 要的 ModLoadingStage 常量 " + stage.getValue()
