@@ -220,10 +220,9 @@ final class InterfaceInjection {
      * @return 被整行丢掉的类数（调用方据此打一行读数）
      */
     static synchronized int retainReferenced(java.util.function.Predicate<String> keep) {
-        Map<String, Row> current = table;
-        if (current == null) {
-            return 0;
-        }
+        // 表还没装时按「空表」处理（`Optional` 链，不留 null 守卫分支）：空表收窄之后仍是空表，
+        // 读数那行会写 `rows=0/0`，与「装了但全被丢掉」在日志里分得开。
+        Map<String, Row> current = java.util.Optional.ofNullable(table).orElseGet(java.util.Map::of);
         Map<String, Row> kept = new LinkedHashMap<>();
         int droppedRows = 0;
         int droppedInterfaces = 0;
