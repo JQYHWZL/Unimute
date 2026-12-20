@@ -484,6 +484,11 @@ def tier_of(observation, declared):
 
 def classify(text, observation, info):
     """(bucket, reason, rule)。bucket ∈ RUNS / UPSTREAM_ALSO_FAILS / UPSTREAM_ENV_INCOMPLETE / NOT_APPLICABLE。"""
+    guard = WRONG_LOADER.search(text)
+    if guard:
+        # 制品自带的装载器守卫先判：它自己说了「这是 Forge 版的」，这句话比「清单里有没有它」更硬。
+        # 顺序反了会把这类件记成环境不完整（CI 实测：journeymap 被曾经的自检抢在前面判掉）。
+        return "NOT_APPLICABLE", "artifact refuses this loader: %s" % guard.group(0).strip()[:160], "wrong-loader-guard"
     declared_ids = [entry.split(" ")[0] for entry in observation["declared"]]
     if observation["declared"] and info.get("modId") and info["modId"] not in declared_ids:
         # loader 打出了 mod 清单，但清单里没有这件制品：这一发测的不是它（装错了目录、
@@ -494,9 +499,6 @@ def classify(text, observation, info):
                 "artifact-not-installed")
     if observation["atlasMax"] >= 12 and not observation["crashed"]:
         return "RUNS", "", "main-menu-and-no-crash"
-    guard = WRONG_LOADER.search(text)
-    if guard:
-        return "NOT_APPLICABLE", "artifact refuses this loader: %s" % guard.group(0).strip()[:160], "wrong-loader-guard"
     for name, pattern in ENV_PATTERNS:
         found = pattern.search(text)
         if found:

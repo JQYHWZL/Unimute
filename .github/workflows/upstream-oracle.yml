@@ -90,7 +90,9 @@ jobs:
           NAMES: ${{ inputs.artifacts || '@default' }}
           SHARDS: ${{ inputs.shards || '4' }}
           PARALLEL: ${{ inputs.parallel || '4' }}
-          REPEAT: ${{ inputs.repeat_first == false && 'false' || 'true' }}
+          # push 触发时 inputs.repeat_first 是 null，而 `null == false` 在 GitHub 表达式里为真，
+          # 上一版就因为这一条让重复件悄悄没排上（汇总表 24 件而不是 25 件）。
+          REPEAT: ${{ (inputs.repeat_first == null || inputs.repeat_first == true) && 'true' || 'false' }}
         run: |
           set -euo pipefail
           extra=()
