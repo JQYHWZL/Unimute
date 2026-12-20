@@ -173,6 +173,11 @@ final class GameClassRemap {
         } finally {
             remapper.finish();
         }
-        return Map.copyOf(remapped);
+        // 整份重写之后还有一件事没做完：**继承来的静态成员**在字节里的 owner 是「限定类型」（子类），
+        // 而映射表把它登记在声明类上。tiny-remapper 按 (owner, name, desc) 查表，那一格查不到 → 名字原样留下、
+        // owner 却改了名，产出 `class_2680.a`：注册期沿父链找不到这个名字，NoSuchMethodError。
+        // 归位只能在这里做：它要的是「整份重写后的父链形状」加「映射表的 official 栏」，两样都齐了才判得动。
+        return MemberOwnerRelocation.apply(
+                Map.copyOf(remapped), MemberOwnerRelocation.readOfficialNames(mappings, header));
     }
 }

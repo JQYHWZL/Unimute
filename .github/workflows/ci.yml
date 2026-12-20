@@ -782,42 +782,18 @@ jobs:
           fi
           echo "LOADER_DIST_SMOKE ok verdict=$verdict judge-exit=$code assembly=donors-present run-verdict=$run_verdict run-exit=$run_code"
 
-      # 判定面读数：语料逐件跑一次 `LoaderMain`（**只判不装载**），库用 smoke 那份整批 `libraries[]`。
+      # 判定面（45 件逐件跑一次 `LoaderMain`，只判不装载）**从本作业搬走了**（2026-12-20，CI 提速）。
       #
-      # 为什么要有这一步：45 件的通过率一直散在各层历史报表里，而那些数是在**裁剪的 classpath** 下算的
-      # （`LogUtils` / `Lists` / `IConfigSpec` 三条假缺口就是证据）——旧数不可信。这一步把读数变成可复现的一份：
-      # 每件一个独立 run 目录、机器可读 `summary.tsv` + 按码聚合 `codes.tsv` + 人可读 `table.txt`。
+      # 它在这里要 6.3~7.1 分钟，是 `build` 里最长的一步，而它已经有一条**分片路径**：`judge-shards`
+      # 四片各 1.6~2.9 分钟并行跑、`judge-merge` 聚合成同一形状的 `summary.tsv` / `summary-batch.tsv` /
+      # `codes.tsv`。两条路逐件等价的证据已经拿到：run 50584012963 的 `judge-merge` 打出
+      #     JUDGE_EQUIV artifacts=45 equal=yes
+      # ——45 件逐件一致，才允许删掉这里那一发（这正是本文件原来写着「对照绿之后同一笔内删掉老步骤」的条件）。
       #
-      # 口径写死在 `scripts/judge-corpus.sh` 的产物抬头：这是**判定面**（未注入、未进世界），不是运行分；
-      # `gaps>0` 记 REFUSED（我方债）不进分子；没有判决行记「没跑起来」，不记「被拒绝」。
-      - name: "Judge all 1.20.1 corpus artifacts (judgment surface, no MC)"
-        if: always() && steps.build.outcome == 'success'
-        run: |
-          set -uo pipefail
-          # 逐件判出的目标命名空间在这里「记账」：Forge/NeoForge 面按 mojmap、Fabric 面按 intermediary，
-          # 判据与理由由 `judge-corpus.sh` 逐件写进 `logs/namespace.log` 与产物抬头。
-          # 把它交给加载器是另一件事——`LoaderMain --target-namespace <ns>`（L5 正在加）；那个参数进 main
-          # 之后这里补一行 `--target-namespace`，上面的判据不动。
-          # 取证据开关（**不改判据**）：让每件多落一份 `logs/<artifact>.unmapped.tsv`，
-          # 给 IDE 当 `--dump-unmapped` 的真样本夹具。脚本侧默认关闭，只有这里显式传 1 才产出。
-          export UNIMUTE_DUMP_UNMAPPED=1
-          bash scripts/judge-corpus.sh \
-            --corpus "$UNIMUTE_MC_CORPUS_1_20_1" \
-            --dist build/loader-dist \
-            --libraries "$RUNNER_TEMP/smoke-libs" \
-            --version-json "$GITHUB_WORKSPACE/libs/version-json/1.20.1-47.4.28.json" \
-            --host build/mojang-inputs/artifacts/1.20.1/client.jar \
-            --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" \
-            --out build/judge-reports
-
-      # 判定面**棘轮**：只判两件事——「基线里 PASS 的件这次不再 PASS」与「出现基线里没有的码」。
-      # 不拿总数当判据（条数会随语料与口径一起变；我们被「9 条变 1 条其实是倒退」坑过一次）。
-      # 基线在仓里（`scripts/judge-baseline.tsv`），更新必须带理由，像 freeze 那样。
-      - name: "Judge ratchet (regressions and new codes only)"
-        if: always() && steps.build.outcome == 'success'
-        run: |
-          set -uo pipefail
-          bash scripts/judge-ratchet.sh             --summary build/judge-reports/summary-batch.tsv             --baseline scripts/judge-baseline.tsv             --tree "$(git rev-parse --short=8 HEAD)"
+      # 依赖它读数的三道东西（棘轮、归属翻向、基线发布）一并搬到 `judge-merge`，**判据一条没动**：
+      # 棘轮仍只判「基线里 PASS 的件这次不再 PASS」与「出现基线里没有的码」，基线仍是
+      # `scripts/judge-baseline.tsv`，更新仍要带理由。判定口径仍在 `scripts/judge-corpus.sh` 的产物抬头
+      # （判定面、不是运行分；`gaps>0` 记我方债不进分子；没有判决行记「没跑起来」）。
 
       # 宿主索引**由这里产出**，不手工生成——理由与封掉 donor 手工 JVM 那条一样：可复现性不能靠
       # 「我记得当时怎么跑的」。输入全按 pin 取（`fetch-mojang-inputs.sh` 已就地核过 sha1/sha256），
@@ -937,50 +913,10 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-      # 归属翻向：拿「上一发的 judge/summary.tsv」当基线，回答「这次把哪些原本算我方债的条目推到了模组头上」。
-      # 基线取不到就明说 UNKNOWN(no-baseline)——不许用「这一发自己」当基线，那会让翻向恒为 0。
-      - name: Attribution flips (against previous judge summary)
-        if: always()
-        run: |
-          set +e
-          mkdir -p build/judge-baseline
-          gh api "/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=judge-summary-latest&per_page=1" --jq '.artifacts[0].id' > build/judge-baseline/id.txt 2>/dev/null
-          aid=$(cat build/judge-baseline/id.txt 2>/dev/null)
-          if [ -n "$aid" ] && [ "$aid" != "null" ]; then
-            gh api "/repos/${GITHUB_REPOSITORY}/actions/artifacts/$aid/zip" > build/judge-baseline/baseline.zip 2>/dev/null
-            unzip -o -q build/judge-baseline/baseline.zip -d build/judge-baseline 2>/dev/null
-          fi
-          base=build/judge-baseline/summary.tsv
-          [ -f "$base" ] || base=""
-          if [ -n "$base" ]; then
-            bash scripts/attribution-flips.sh --current build/judge-reports/summary.tsv --baseline "$base" > build/judge-reports/attribution-flips.md 2>&1
-          else
-            bash scripts/attribution-flips.sh --current build/judge-reports/summary.tsv > build/judge-reports/attribution-flips.md 2>&1
-          fi
-          cat build/judge-reports/attribution-flips.md
-          cat build/judge-reports/attribution-flips.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
-          exit 0
-
-      # 把这一发的 summary.tsv 发成固定名小 artifact：下一发拿它当基线（按内容比较，不用「最新版」语义猜）。
-      - name: Publish judge summary as baseline (small artifact)
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
-        with:
-          name: judge-summary-latest
-          overwrite: true
-          path: build/judge-reports/summary.tsv
-          retention-days: 7
-          if-no-files-found: warn
-
-      - name: Upload judgment-surface reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: judge-reports
-          overwrite: true
-          path: build/judge-reports
-          retention-days: 7
-          if-no-files-found: warn
+      # 归属翻向、基线发布、`judge-reports` 上传三步**一并搬到 `judge-merge`**（2026-12-20，CI 提速）：
+      # 它们的输入都是判定面产物（`build/judge-reports/**`），而判定面现在只由分片路径产出。
+      # 留在这里的话，这三步会在一个不再有 `build/judge-reports` 的作业里空跑——`if: always()` 会让它们
+      # 「成功但什么都没读」，那比红更糟。判据与脚本一个字没改，只是换了作业。
 
       # 「loader-dist」这一件**只在这个 job 里传一次**（上面 `Upload loader dist (content-addressed
       # contract)` 那一处）。v4 的 artifact 名在一次 workflow run 内唯一：同一个名字传两次，
@@ -2197,8 +2133,21 @@ jobs:
   #
   # 非必需检查：不在必需检查集里、没有 job needs 它；但表出不来 / 对账不过就红（同 batch 的硬要求）。
   load-side-acceptance:
-    name: load-side acceptance (slow job ~20min, main+dispatch only; assemble, not a required check)
-    if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    name: load-side acceptance (assemble only, dispatch only, not a required check)
+    # **只在 workflow_dispatch 上跑**（2026-12-20 定）。此前它挂 `push: main`，而它是整条流水线最长的一件
+    # （实测 32.8 / 32.9 / 47.0 分钟），每发主干都跑一次的直接后果是「单发太长 + 只有一发能跑」：
+    # main 一发 p50 55.1 分钟，合并一多就排成队，后面的 push 长期 `pending`。
+    # 它不是必需检查，读数是**阶段性证据**（「45 件装进去之后哪些明细没生效」），不需要每发主干都取。
+    #
+    # **什么时候该派（不许让它变成永远不跑的死作业）**：
+    #   1. 改动落在装载面之后，且影响「装进去会不会生效」的批次合入之后派一次：
+    #      `src/main/java/dev/unimute/host/**`、`preflight/**`、`inject/**`、`adapt/**`，
+    #      以及三族垫片（`net/fabricmc|net/minecraftforge|org/spongepowered`）与 `contracts/**`；
+    #   2. **连续两批没派过就补一次**——「没人动过」不等于「不需要跑」；
+    #   3. 要引用装载面读数写进文档/报表之前**必须**派一发新的，不许拿旧 sha 的读数当今天。
+    # 派发：`gh workflow run ci.yml --ref main -f ref=main`（其余输入留空即可）。
+    # 判据不变：两面并列输出、不合成一个通过率；读数看 `two-face` 表与 `load-side` 汇总。
+    if: always() && github.event_name == 'workflow_dispatch'
     needs: [build]
     runs-on: ubuntu-latest
     # 150 → 90（2026-12-20）。实测：三发成功样本 32.8 / 32.9 / **47.0** 分钟（run 50584012963 /
@@ -2909,13 +2858,9 @@ jobs:
           merge-multiple: false
           path: build/judge-parts-raw
 
-      - name: Download the single-run judge reports (comparison baseline)
-        if: always()
-        uses: actions/download-artifact@v4
-        with:
-          name: judge-reports
-          path: build/judge-single
-        continue-on-error: true
+      # 单发判定面（`build` 那一发 `judge-reports`）已删除（2026-12-20）：本作业不再下载它做对照。
+      # 对照的使命已经完成——run 50584012963 打出 `JUDGE_EQUIV artifacts=45 equal=yes`，
+      # 45 件逐件一致；再让它「下载不到就 skipped」地留在这里，只会变成一条永远看不出真假的行。
 
       - name: Aggregate shards
         run: |
@@ -2928,31 +2873,50 @@ jobs:
           bash scripts/tests/judge-merge-test.sh
           bash scripts/judge-merge.sh --parts build/judge-parts --shards 4 --out build/judge-reports
 
-      - name: "Compare sharded vs single run (all artifacts, per-row)"
+      # 判定面**棘轮**（从 `build` 搬来，判据一个字没改）：只判两件事——「基线里 PASS 的件这次不再 PASS」
+      # 与「出现基线里没有的码」。不拿总数当判据（条数会随语料与口径一起变；「9 条变 1 条其实是倒退」
+      # 坑过一次）。基线在仓里（`scripts/judge-baseline.tsv`），更新必须带理由，像 freeze 那样。
+      - name: "Judge ratchet (regressions and new codes only)"
         run: |
           set -uo pipefail
-          single="build/judge-single/summary.tsv"
-          sharded="build/judge-reports/summary.tsv"
-          if [ ! -f "$single" ]; then
-            echo "JUDGE_EQUIV skipped reason=single-run-reports-not-available"
-            exit 0
+          bash scripts/judge-ratchet.sh --summary build/judge-reports/summary-batch.tsv --baseline scripts/judge-baseline.tsv --tree "$(git rev-parse --short=8 HEAD)"
+
+      # 归属翻向（从 `build` 搬来）：拿「上一发的 judge/summary.tsv」当基线，回答「这次把哪些原本算我方债的
+      # 条目推到了模组头上」。基线取不到就明说 UNKNOWN(no-baseline)——不许用「这一发自己」当基线，
+      # 那会让翻向恒为 0。
+      - name: Attribution flips (against previous judge summary)
+        if: always()
+        run: |
+          set +e
+          mkdir -p build/judge-baseline
+          gh api "/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=judge-summary-latest&per_page=1" --jq '.artifacts[0].id' > build/judge-baseline/id.txt 2>/dev/null
+          aid=$(cat build/judge-baseline/id.txt 2>/dev/null)
+          if [ -n "$aid" ] && [ "$aid" != "null" ]; then
+            gh api "/repos/${GITHUB_REPOSITORY}/actions/artifacts/$aid/zip" > build/judge-baseline/baseline.zip 2>/dev/null
+            unzip -o -q build/judge-baseline/baseline.zip -d build/judge-baseline 2>/dev/null
           fi
-          diff_rows=$(awk -F'\t' 'NR==FNR { if (FNR>1) { key=$1; single[key]=$5"\t"$6 } next }
-            FNR>1 { key=$1; sharded[key]=$5"\t"$6 }
-            END {
-              for (k in single) if (!(k in sharded)) { print "missing-in-sharded\t" k; bad=1 }
-              for (k in sharded) if (!(k in single)) { print "missing-in-single\t" k; bad=1 }
-              for (k in single) if ((k in sharded) && single[k] != sharded[k]) {
-                print "differs\t" k "\tsingle=" single[k] "\tsharded=" sharded[k]; bad=1
-              }
-              exit bad
-            }' "$single" "$sharded" 2>&1) && verdict=yes || verdict=no
-          echo "JUDGE_EQUIV artifacts=$(($(grep -c . "$single" || true) - 1)) equal=$verdict"
-          if [ "$verdict" = "no" ]; then
-            echo "JUDGE_EQUIV_DIFF 逐件差异（artifact / single 的 first-code+gaps / sharded 的同一对）："
-            printf '%s\n' "$diff_rows"
-            exit 1
+          base=build/judge-baseline/summary.tsv
+          [ -f "$base" ] || base=""
+          if [ -n "$base" ]; then
+            bash scripts/attribution-flips.sh --current build/judge-reports/summary.tsv --baseline "$base" > build/judge-reports/attribution-flips.md 2>&1
+          else
+            bash scripts/attribution-flips.sh --current build/judge-reports/summary.tsv > build/judge-reports/attribution-flips.md 2>&1
           fi
+          cat build/judge-reports/attribution-flips.md
+          cat build/judge-reports/attribution-flips.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          exit 0
+
+      # 把这一发的 summary.tsv 发成固定名小 artifact（从 `build` 搬来）：下一发拿它当基线
+      # （按内容比较，不用「最新版」语义猜）。只在 main push 上发布。
+      - name: Publish judge summary as baseline (small artifact)
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: judge-summary-latest
+          overwrite: true
+          path: build/judge-reports/summary.tsv
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Upload judgment-surface reports (sharded)
         if: always()
