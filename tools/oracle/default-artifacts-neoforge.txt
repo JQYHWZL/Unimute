@@ -1,0 +1,27 @@
+# 上游对照（NeoForge 线）的默认件：2026-12-20 本机 sweep 里 `loader=forge` 那 21 件。
+#
+# 为什么是这 21 件：它们是 `NOT_YET_MEASURABLE` 里最大的一片空白（Fabric 那 24 件已经在 CI 上跑通）。
+# 1.20.1 的 NeoForge 就是 Forge 的续作线（47.1.x），它读的是 `META-INF/mods.toml` —— 与这批制品同一个描述符格式。
+# 注意：**能被 NeoForge 装载不等于能被 Forge 装载**，这里判的是「上游 NeoForge 跑不跑得通」，
+# 报表上每一行都带 `loaderName=neoforge` 与 `loaderVersion=1.20.1-47.1.106`，不许与 Forge 的结论混用。
+oculus-mc1.20.1-1.8.0.jar
+modernfix-forge-5.28.9+mc1.20.1.jar
+create-1.20.1-6.0.8.jar
+embeddium-0.3.31+mc1.20.1.jar
+PuzzlesLib-v8.1.36-1.20.1-Forge.jar
+Steam_Rails-1.7.3+forge-mc1.20.1.jar
+touhoulittlemaid-1.5.3-forge+mc1.20.1.jar
+FarmersDelight-1.20.1-1.3.4.jar
+Jade-1.20.1-Forge-11.13.3.jar
+Patchouli-1.20.1-85-FORGE.jar
+Placebo-1.20.1-8.6.3.jar
+True_POWER_of_Maid-1.20.1-1.2.3.jar
+architectury-9.2.14-forge.jar
+balm-forge-1.20.1-7.3.44.jar
+cloth-config-11.1.136-forge.jar
+curios-forge-5.14.1+1.20.1.jar
+entityculling-forge-1.12.2-mc1.20.1.jar
+geckolib-forge-1.20.1-4.8.6.jar
+solmaid-1.1.1-1.20.1.jar
+waystones-forge-1.20.1-14.1.21.jar
+xaerominimap-forge-1.20.1-26.6.0.jar

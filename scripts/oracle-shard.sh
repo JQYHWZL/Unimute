@@ -23,6 +23,7 @@ command -v "$PY" >/dev/null 2>&1 || PY=python
 
 PLAN=""; SHARD=""; SHARDS=""; OUT=""; META=".oracle/meta"; LIBS=".oracle/libs"
 PINS="tools/oracle/pins.json"; TIMEOUT=240; RUN_ID="local"; NO_LAUNCH=0
+LOADER="fabric"; NEOFORGE_ENV=""
 
 usage() {
     cat >&2 <<'USAGE'
@@ -36,6 +37,8 @@ usage() {
   --pins <json>      锚点（默认 tools/oracle/pins.json）
   --timeout <秒>     单件上限（默认 240）
   --run-id <id>      GitHub run id，写进记录
+  --loader <name>    fabric（默认）或 neoforge
+  --neoforge-env <json>  NeoForge 安装产出的启动参数（--loader neoforge 时必填）
   --no-launch        只取件与读描述符，不启客户端
 USAGE
     exit 2
@@ -52,6 +55,8 @@ while [ $# -gt 0 ]; do
         --pins) PINS=${2:-}; shift 2 ;;
         --timeout) TIMEOUT=${2:-}; shift 2 ;;
         --run-id) RUN_ID=${2:-}; shift 2 ;;
+        --loader) LOADER=${2:-}; shift 2 ;;
+        --neoforge-env) NEOFORGE_ENV=${2:-}; shift 2 ;;
         --no-launch) NO_LAUNCH=1; shift ;;
         -h|--help) usage ;;
         *) echo "ORACLE_SHARD_USAGE kind=unknown-option $1" >&2; usage ;;
@@ -85,8 +90,9 @@ while IFS=$(printf '\t') read -r index name; do
     ran=$((ran + 1))
     stem=$(printf '%02d' "$index")
     item_start=$(date +%s)
-    extra=()
+    extra=(--loader "$LOADER")
     [ "$NO_LAUNCH" = "1" ] && extra+=(--no-launch)
+    [ -n "$NEOFORGE_ENV" ] && extra+=(--neoforge-env "$NEOFORGE_ENV")
     "$PY" tools/oracle/run.py \
         --plan "$PLAN" --name "$name" --index "$index" --out "$OUT" \
         --meta "$META" --libs "$LIBS" --pins "$PINS" \
