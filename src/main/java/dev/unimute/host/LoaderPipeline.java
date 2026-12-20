@@ -1327,6 +1327,19 @@ public final class LoaderPipeline {
      * 上游同样会硬失败，把它整体挪进可放行集会顺带放行那一半。证据分得开两者：<i>同一件制品上有没有
      * 我们先认的债</i>。
      */
+    /**
+     * 转换期的降级判据：**比别处窄一档**，只认政策表与本件已认的债。
+     *
+     * <p>为什么不直接复用 {@link #admitsAsGap}：那一版把「归因是我们的」也算可放行，于是补丁表
+     * 字节与清单不符一类**整件不可用**的失败会被降级成缺口继续加载——那不是「这一处声明没落地」，
+     * 是「这件制品的字节靠不住」。实测代价：{@code PatchProvenanceTest} 的两条拒绝用例直接红。
+     * 转换期只在两种情形下降级：码写在政策表里（写法合法、上游装得上），或本件已经认过我方缺口。
+     */
+    private boolean admitsAtConversion(LoadRefusal refusal) {
+        return !isConflict(refusal)
+                && (dev.unimute.failure.BoldShapes.admitsAsGap(refusal.code()) || concededOnSameArtifact(refusal));
+    }
+
     private boolean concededOnSameArtifact(LoadRefusal refusal) {
         return blamedModOf(refusal)
                 .flatMap(this::artifactOf)
@@ -1425,8 +1438,56 @@ public final class LoaderPipeline {
             }
             case LoaderClaims.Chosen chosen -> {
                 formatNotes.addAll(chosen.notes());
+                recordSupersededDescriptors(jar, chosen);
                 return withNestedModules(path, convertAs(jar, chosen.format()));
             }
+        }
+    }
+
+    /**
+     * 多份描述符里被忽略的那几份：**逐份进台账，带格式、带各自的声明原文、带胜出的依据**。
+     *
+     * <p>此前这一件事只活在 {@code chosen.notes()} 的一句人话里，于是报表、{@code unimute-report.json}、
+     * 模组屏三处都读不到它——玩家发现某个声明没生效，而三处都说「没有任何放弃」。码与台账形状由
+     * 2026-12-20 主导者定：{@code MOD_METADATA_DESCRIPTOR_SUPERSEDED}。
+     *
+     * <p>每条要点名四样，缺一条读的人就得自己去猜：
+     * <b>哪一份被忽略</b>（描述符路径）、<b>它是哪种格式</b>、<b>它声明了什么</b>（id 与证据行）、
+     * 以及<b>哪一份胜出、凭什么</b>（{@code chosen.format()} + {@code by} + {@code basis}）。
+     *
+     * <p>版本声明这两份描述符里各写各的：{@code LoaderClaims.Claim} 今天不带这一列，所以台账里印的是
+     * 该描述符自己的证据行（{@code evidence}），版本区间要等 L2 给 {@code Claim} 增列后补齐——
+     * 这一句写在台账里，读的人就知道「这里缺一列，不是我们没查」。
+     */
+    private void recordSupersededDescriptors(SourceJar jar, LoaderClaims.Chosen chosen) {
+        List<LoaderClaims.Claim> claims = chosen.claims();
+        if (claims.size() < 2) {
+            return;
+        }
+        String winner = chosen.format().name();
+        String basis = chosen.by().name() + "：" + chosen.basis();
+        for (LoaderClaims.Claim claim : claims) {
+            if (claim.format() == chosen.format()) {
+                continue;
+            }
+            String detail = "被忽略的描述符 " + claim.descriptor()
+                    + "（格式 " + claim.format().name()
+                    + "，声明 id=" + claim.declaredId()
+                    + "，证据 " + claim.evidence()
+                    + "）；胜出的是 " + winner + " 那一份，依据 " + basis
+                    + "；版本声明这一列 {@code LoaderClaims.Claim} 尚未携带（L2 待补），此处不猜";
+            String line = "放弃：" + dev.unimute.failure.CapabilityGapCodes.Code.MOD_METADATA_DESCRIPTOR_SUPERSEDED.code()
+                    + " 模组=" + claim.declaredId()
+                    + " 声明=" + claim.descriptor()
+                    + " 没有承载（本制品按 " + winner + " 格式装载，" + claim.format().name()
+                    + " 那份没读；两份的格式与各自声明原文在台账里）";
+            recordDebt(
+                    java.util.Optional.of(jar.fileName()),
+                    claim.declaredId(),
+                    dev.unimute.failure.CapabilityGapCodes.Code.MOD_METADATA_DESCRIPTOR_SUPERSEDED.code(),
+                    claim.descriptor(),
+                    detail,
+                    line);
         }
     }
 
@@ -1833,7 +1894,7 @@ public final class LoaderPipeline {
                 List<LoadRefusal> blocking = new ArrayList<>();
                 String modId = mods.isEmpty() ? "" : mods.get(0).mod().id();
                 for (LoadRefusal refusal : refusals) {
-                    if (mods.isEmpty() || !admitsAsGap(refusal)) {
+                    if (mods.isEmpty() || !admitsAtConversion(refusal)) {
                         blocking.add(refusal);
                         continue;
                     }
@@ -2291,11 +2352,59 @@ public final class LoaderPipeline {
                     partial.mods(),
                     partial.reconciliations(),
                     partial.classSet(),
-                    UpstreamGate.publishAll(partial.refusals(), shaOfSubject, upstreamLedger));
+                    UpstreamGate.publishAll(identityEvidence(partial.refusals()), shaOfSubject, upstreamLedger));
         }
         Verdict.Refused refused = (Verdict.Refused) raw;
         return new Verdict.Refused(
-                UpstreamGate.publishAll(refused.refusals(), shaOfSubject, upstreamLedger), refused.converted());
+                UpstreamGate.publishAll(identityEvidence(refused.refusals()), shaOfSubject, upstreamLedger),
+                refused.converted());
+    }
+
+    /**
+     * 给「目标版本明确不符」这一类拒绝换上**第二类证据**：身份表矛盾，而不是上游对照。
+     *
+     * <p>为什么必须换：{@code TARGET_VERSION_MISMATCH} 的含义被定义得很死——制品声明的区间<b>解析成功</b>、
+     * 而我们的目标版本不在里面（语法坏另有码）。它因此是<b>事实矛盾</b>：两句话摆在一起就有结论，
+     * 不存在「上游也许跑得通」这个疑点。可它此前与别的模组缺陷一样被上游闸降级成 {@code LOADER_DEFECT}，
+     * 于是「模组要 1.21、我们给 1.20.1」被记成我们的债，我方债的数字虚高，而玩家看到的动作建议还是错的。
+     *
+     * <p>换的是<b>证据形态</b>，不是判决：码、条款、对象、原文一个字不动，只把归因换成
+     * {@link Attribution.IdentityContradiction}——于是 {@link UpstreamGate} 按类型认得出它，报表也能把两种证据
+     * 分开计数（{@link UpstreamGate#evidenceKindOf}）。声明原文用拒绝记录自己的 detail，不再解析一遍。
+     */
+    private static List<LoadRefusal> identityEvidence(List<LoadRefusal> refusals) {
+        List<LoadRefusal> gated = new ArrayList<>(refusals.size());
+        for (LoadRefusal refusal : refusals) {
+            gated.add(withIdentityEvidence(refusal));
+        }
+        return List.copyOf(gated);
+    }
+
+    private static LoadRefusal withIdentityEvidence(LoadRefusal refusal) {
+        if (!Refusals.TARGET_VERSION_MISMATCH.equals(refusal.code())
+                || !(refusal.attribution() instanceof Attribution.SingleModArtifact single)) {
+            return refusal;
+        }
+        return new LoadRefusal(
+                refusal.code(),
+                refusal.subject(),
+                refusal.clause(),
+                refusal.detail(),
+                new Attribution.IdentityContradiction(
+                        single.modId(), refusal.detail(), ourIdentityLine()),
+                refusal.residualAttribution());
+    }
+
+    /** 我们答的身份那一行：由 {@code LoaderIdentity} 的契约生成，任何地方都不许手写版本号。 */
+    private static String ourIdentityLine() {
+        StringBuilder line = new StringBuilder();
+        for (String id : dev.unimute.host.LoaderIdentity.identities()) {
+            if (!line.isEmpty()) {
+                line.append(' ');
+            }
+            line.append(id).append('=').append(dev.unimute.host.LoaderIdentity.versionOf(id));
+        }
+        return line.append("（身份来源 ").append(dev.unimute.host.LoaderIdentity.source()).append("）").toString();
     }
 
     /**

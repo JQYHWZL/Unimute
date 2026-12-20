@@ -150,6 +150,73 @@ class BoldWritingMatrixTest {
                 "冲突必须给玩家一句人话（三个出口读同一份渲染），不许只有码");
     }
 
+    /**
+     * 反矩阵第二条证据：**声明与我们身份表直接矛盾**时，归因是模组缺陷，靠的是身份表而不是上游对照。
+     *
+     * <p>2026-12-20 主导者裁定：{@code MOD_DEFECT} 允许有第二类证据 {@code evidence=identity-table}，
+     * 但两档在报表里分开计数——「上游也跑不通」与「它要的版本我们根本不是」对玩家的动作不同。
+     * 这条用例钉的是：①不被上游闸降级成加载器缺陷（本机没有任何上游对照记录，旧的判法必然降级）；
+     * ②证据种类可被程序判出来，且我们答的身份那一行来自身份表，不是手写的版本号。
+     */
+    @Test
+    void targetVersionContradictionIsRecordedAsIdentityEvidence(@TempDir Path directory) throws IOException {
+        Path artifact = plainArtifact(directory, "bold-version-1.0.0.jar", "boldver", "[1.21,)");
+
+        LoaderPipeline pipeline = new LoaderPipeline();
+        LoaderPipeline.Verdict verdict = load(pipeline, artifact);
+
+        LoaderPipeline.Verdict.Refused refused = assertInstanceOf(
+                LoaderPipeline.Verdict.Refused.class, verdict,
+                () -> "声称只支持 1.21 的制品在 1.20.1 上装不上，这是事实矛盾，必须拒绝: " + verdict);
+        LoadRefusal mismatch = refused.refusals().stream()
+                .filter(refusal -> dev.unimute.failure.Refusals.TARGET_VERSION_MISMATCH.equals(refusal.code()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("必须用它自己的码：" + refused.refusals()));
+        Attribution.IdentityContradiction contradiction = assertInstanceOf(
+                Attribution.IdentityContradiction.class, mismatch.attribution(),
+                () -> "声明直接矛盾要用第二类证据（身份表），不许被上游闸降级成加载器缺陷: " + mismatch.attribution());
+        assertTrue(contradiction.ourIdentity().contains("minecraft="),
+                () -> "我们答的身份必须来自身份表（那一行里带 minecraft=…），实际: " + contradiction.ourIdentity());
+        assertEquals(
+                dev.unimute.failure.UpstreamGate.EvidenceKind.IDENTITY_TABLE,
+                dev.unimute.failure.UpstreamGate.evidenceKindOf(mismatch),
+                "两种证据必须在程序里分得开（分开计数），不能只靠理由里的一句措辞");
+        assertFalse(contradiction.declared().isBlank(), "矛盾的那句声明原文必须留在记录里");
+    }
+
+    /**
+     * 多份描述符：我们只读其中一份，另一份必须**带码进台账**，且台账里能看出两份各自的格式。
+     *
+     * <p>2026-12-20 主导者裁定（原话）：码名要说清「这一份被忽略、依据是哪一份胜出」，
+     * 台账里要给「两个描述符的加载器格式」。只说「忽略了一份」不算台账——读的人无法判断该改哪个文件，
+     * 也无法判断我们是不是挑错了。
+     */
+    @Test
+    void theDescriptorWeDidNotReadIsRecordedWithBothFormats(@TempDir Path directory) throws IOException {
+        Path artifact = multiDescriptorArtifact(directory);
+
+        LoaderPipeline pipeline = new LoaderPipeline();
+        LoaderPipeline.Verdict verdict = load(pipeline, artifact);
+
+        assertFalse(verdict instanceof LoaderPipeline.Verdict.Refused,
+                () -> "多份描述符是生态常态（45 件语料里 4 件），不是拒绝理由: " + verdict);
+        List<LoaderPipeline.Debt> recorded = pipeline.debtEntries().stream()
+                .filter(debt -> dev.unimute.failure.CapabilityGapCodes.Code.MOD_METADATA_DESCRIPTOR_SUPERSEDED.code()
+                        .equals(debt.code()))
+                .toList();
+        assertEquals(1, recorded.size(),
+                () -> "被忽略的那一份描述符必须逐份进台账（两份描述符 = 一份胜出 + 一份被忽略）: "
+                        + pipeline.unmappedDebts());
+        String detail = recorded.get(0).detail();
+        assertTrue(detail.contains("NEOFORGE") && detail.contains("FABRIC"),
+                () -> "台账必须同时给出两份的加载器格式，读的人才知道我们挑了哪一份: " + detail);
+        assertTrue(detail.contains("依据"),
+                () -> "台账必须写出胜出的依据（哪一级判定、凭什么）: " + detail);
+        assertTrue(pipeline.unmappedDebts().stream().anyMatch(line ->
+                        line.contains(dev.unimute.failure.CapabilityGapCodes.Code.MOD_METADATA_DESCRIPTOR_SUPERSEDED.code())),
+                () -> "玩家可见那一行也要在「本次放弃了什么」里: " + pipeline.unmappedDebts());
+    }
+
     /** 矩阵自身的记账：族数是**无条件分母**，且冲突集与可放行集不许有交集。 */
     @Test
     void theMatrixDeclaresItsOwnDenominator() {
@@ -239,6 +306,11 @@ class BoldWritingMatrixTest {
 
     /** 最小 Fabric 制品（无 mixin）：反矩阵用它造「两件制品声明同一个 id」。 */
     private static Path plainArtifact(Path directory, String fileName, String modId) throws IOException {
+        return plainArtifact(directory, fileName, modId, ">=1.20 <1.21");
+    }
+
+    private static Path plainArtifact(Path directory, String fileName, String modId, String minecraftRange)
+            throws IOException {
         Map<String, byte[]> entries = new LinkedHashMap<>();
         entries.put("fabric.mod.json", utf8("""
                 {
@@ -247,11 +319,38 @@ class BoldWritingMatrixTest {
                   "version": "1.0.0",
                   "name": "Plain %s",
                   "entrypoints": { "main": ["com.example.mod.ExampleMod"] },
-                  "depends": { "minecraft": ">=1.20 <1.21" }
+                  "depends": { "minecraft": "%s" }
                 }
-                """.formatted(modId, modId)));
+                """.formatted(modId, modId, minecraftRange)));
         entries.put("com/example/mod/ExampleMod.class", ModJarBuilder.classBytes("com.example.mod.ExampleMod"));
         return ModJarBuilder.write(directory, fileName, entries);
+    }
+
+    /** 同一件制品带两份描述符：Fabric 一份 + NeoForge 一份，两份声明的 id 相同（生态最常见形态）。 */
+    private static Path multiDescriptorArtifact(Path directory) throws IOException {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put("fabric.mod.json", utf8("""
+                {
+                  "schemaVersion": 1,
+                  "id": "boldmulti",
+                  "version": "1.0.0",
+                  "name": "Bold Multi",
+                  "entrypoints": { "main": ["com.example.mod.ExampleMod"] },
+                  "depends": { "minecraft": ">=1.20 <1.21" }
+                }
+                """));
+        entries.put("META-INF/neoforge.mods.toml", utf8("""
+                modLoader="javafml"
+                loaderVersion="[4,)"
+                license="MIT"
+
+                [[mods]]
+                modId="boldmulti"
+                version="1.0.0"
+                displayName="Bold Multi"
+                """));
+        entries.put("com/example/mod/ExampleMod.class", ModJarBuilder.classBytes("com.example.mod.ExampleMod"));
+        return ModJarBuilder.write(directory, "bold-multi-descriptor-1.0.0.jar", entries);
     }
 
     private static byte[] utf8(String text) {

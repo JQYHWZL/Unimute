@@ -664,6 +664,8 @@ public final class Arbitrator {
         List<String> participants = switch (refusal.attribution()) {
             case Attribution.ConflictWitness witness -> witness.minimalConflictSet();
             case Attribution.SingleModArtifact single -> List.of(single.modId());
+            // 身份表矛盾：责任方是**声明方那一件制品**，与单制品缺陷同一个参与者形态（不是两侧冲突）。
+            case Attribution.IdentityContradiction contradiction -> List.of(contradiction.modId());
             case Attribution.LoaderInternal internal ->
                 List.of(internal.loaderComponent());
         };

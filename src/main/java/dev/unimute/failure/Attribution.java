@@ -11,7 +11,17 @@ import java.util.Map;
  *   LoaderInternal        -> LOADER_DEFECT   不变量在无任何模组参与时也可被破坏
  *   SingleModArtifact     -> MOD_DEFECT      缺陷位于单个模组制品内部，违反平台规范
  *   ConflictWitness       -> MOD_CONFLICT    最小冲突集：每个单元素子集单独通过，全集失败
+ *   IdentityContradiction -> MOD_DEFECT      制品声明与我们自己的身份表<b>直接矛盾</b>（事实矛盾，不是判断）
  * </pre>
+ *
+ * <h2>{@link IdentityContradiction} 为什么是独立形态</h2>
+ *
+ * <p>它是 2026-12-20 主导者裁定的**第二类证据**：{@code MOD_DEFECT} 通常要指向上游同一失败，
+ * 但「它声明 {@code minecraft="[1.21,)"} 而我们答 1.20.1」不需要上游——那是两句话摆在一起就有结论的矛盾。
+ * 它与上游对照**分开成一种形态**（而不是在理由里加个标记），因为报表要分开计数：
+ * 「上游也跑不通」与「它要的版本我们根本不是」是两种不同的模组缺陷，合成一个数就没人能据此做决定。
+ *
+ * <p>边界写死在这里：这一档只适用于<b>声明直接矛盾</b>，不能扩大到「我们觉得它不合理」。
  */
 public sealed interface Attribution {
 
@@ -54,6 +64,20 @@ public sealed interface Attribution {
      * @param minimalConflictSet 最小冲突集（元素唯一、长度 ≥ 2）
      * @param singletonVerdicts  单元素子集的独立判定结果，必须全为 true 才成立
      */
+    /**
+     * 制品声明与我们自己的身份表直接矛盾：两句话摆在一起即可判定，不需要上游对照。
+     *
+     * @param modId      声明方模组标识（取不到时用制品文件名——那也是一个明确的身份）
+     * @param declared   制品声明原文（例如 {@code minecraft="[1.21,)"}，或它要求而身份表里没有的加载器版本）
+     * @param ourIdentity 我们答的身份那一行（{@code minecraft=1.20.1 …}），由身份表生成，不许手写
+     */
+    record IdentityContradiction(String modId, String declared, String ourIdentity) implements Attribution {
+        @Override
+        public FailureKind kind() {
+            return FailureKind.MOD_DEFECT;
+        }
+    }
+
     record ConflictWitness(List<String> minimalConflictSet, Map<String, Boolean> singletonVerdicts)
             implements Attribution {
         @Override

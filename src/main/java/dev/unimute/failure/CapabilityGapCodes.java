@@ -345,6 +345,17 @@ public final class CapabilityGapCodes {
          * {@code fabric-key-binding-api-v1} / {@code fabric-resource-loader-v0} 各 3 个父）。
          */
         NESTED_LIBRARY_UNISOLATED,
+        /**
+         * 同一制品带多份描述符，我们只读其中一份，另一份被忽略：**说出是哪一份被忽略、依据是哪一份胜出**。
+         *
+         * <p>2026-12-20 主导者裁定可出独立码，并定死台账形状：必须给出<b>两个描述符的加载器格式</b>。
+         * 只说「忽略了一份」不算台账——读的人无法判断该改哪一个文件，也无法判断我们是不是挑错了。
+         *
+         * <p>归<b>我方债</b>：多份描述符在生态里是常态（45 件语料里 4 件同时带两份，8.9%），
+         * 上游按实例选自己那份，我们按证据选——选的是哪一份必须可复核。
+         * 默认继续加载、逐条进启动摘要，{@code --strict} 才中止。
+         */
+        MOD_METADATA_DESCRIPTOR_SUPERSEDED,
         /** 事件监听器解析不到：我们认不出该订阅点，事件不会被派发。 */
         EVENT_LISTENER_UNRESOLVED,
         /** 客户端钩子解析不到：渲染/输入钩子没有落点。 */
@@ -846,6 +857,7 @@ public final class CapabilityGapCodes {
             Code.UNIQUE_MEMBER_UNSUPPORTED.code(),
             Code.NESTED_LIBRARY_SKIPPED.code(),
             Code.NESTED_LIBRARY_UNISOLATED.code(),
+            Code.MOD_METADATA_DESCRIPTOR_SUPERSEDED.code(),
             Code.EVENT_LISTENER_UNRESOLVED.code(),
             Code.CLIENT_HOOK_UNRESOLVED.code(),
             Code.ENTRYPOINT_METHOD_REFERENCE_UNRESOLVED.code(),
@@ -1123,6 +1135,7 @@ public final class CapabilityGapCodes {
         put(
                 map,
                 Family.SOURCE_SIDE,
+                Code.MOD_METADATA_DESCRIPTOR_SUPERSEDED,
                 Code.DEPENDENCY_RANGE_UNPARSEABLE,
                 Code.MAPPING_NAMESPACE_COLUMN_ABSENT,
                 Code.LOADER_FAMILY_AMBIGUOUS,
