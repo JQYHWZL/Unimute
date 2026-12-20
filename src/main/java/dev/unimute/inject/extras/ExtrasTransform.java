@@ -1,0 +1,532 @@
+package dev.unimute.inject.extras;
+
+import dev.unimute.inject.LedgerCodes;
+import dev.unimute.inject.injectAt.HandlerMethod;
+import java.util.List;
+import java.util.Map;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+/**
+ * 把一条 MixinExtras 注入真的写进字节码。
+ *
+ * <p>语义按上游源码与 wiki 逐条对齐（依据抄在手边的原文，不凭记忆）：两族共用同一段「栈顶那个值过一遍
+ * 处理器」的指令序列，区别只在落点——
+ *
+ * <ul>
+ *   <li>{@code @ModifyExpressionValue}：落点指令<b>之后</b>，栈顶是它产出的值
+ *       （上游 {@code ModifyExpressionValueInjector#injectValueModifier}）。</li>
+ *   <li>{@code @ModifyReturnValue}：{@code *RETURN} <b>之前</b>，栈顶是返回值
+ *       （上游 {@code ModifyReturnValueInjector#injectReturnValueModifier}）。</li>
+ *   <li>{@code @WrapOperation}：落点指令被<b>替换</b>成「建 {@code Operation} → 调处理器」
+ *       （上游 {@code WrapOperationInjector#wrapOperation} + {@code OperationUtils#makeOperation}）。</li>
+ * </ul>
+ *
+ * <p>栈形状照抄上游：实例处理器先压 {@code ALOAD 0}，再把值换到它后面（宽值 {@code DUP_X2}+{@code POP}、
+ * 窄值 {@code SWAP}），处理器多写的形参按从左到右的顺序吃掉目标方法的形参。
+ *
+ * <p>本类不判断计数要求、不写台账——那是 {@link ExtrasStage} 的事；这里只回答「这段字节写成了没有」。
+ */
+final class ExtrasTransform {
+
+    /** 一次改写的结果：要么落了 N 处，要么带码拒绝。 */
+    sealed interface Outcome permits Applied, Refused {
+
+        default boolean applied() {
+            return this instanceof Applied;
+        }
+    }
+
+    /** 落成的处数（逐条指令，不是逐条声明）。 */
+    record Applied(int sites, String siteText) implements Outcome {
+
+        public Applied {
+            if (sites <= 0) {
+                throw new IllegalArgumentException("applied.sites 必须是正的：没有落点就不算落地");
+            }
+        }
+    }
+
+    /** 写不成的原因。 */
+    record Refused(String code, String reason) implements Outcome {
+
+        public Refused {
+            if (code == null || code.isBlank()) {
+                throw new IllegalArgumentException("extras.refused.code 不得为空");
+            }
+        }
+    }
+
+    private ExtrasTransform() {
+    }
+
+    /**
+     * 对一条计划命中的指令逐个改写。
+     *
+     * @param classNode    目标类（就地改写；调用方负责写回）
+     * @param method       目标方法
+     * @param landings     落点指令序号，升序；本方法按<b>倒序</b>写，前一条的插入不会挪动后一条的序号
+     * @param plan         计划
+     * @param handler      处理器在 Mixin 类里的事实（成员、静态性、可见性）
+     * @param hostInternal 目标类内部名
+     * @param classTable   类表：判 {@code Operation} 与参数个数核对助手在不在
+     */
+    static Outcome apply(ClassNode classNode, MethodNode method, List<Integer> landings, ExtrasPlan plan,
+            HandlerMethod handler, String hostInternal, Map<String, byte[]> classTable) {
+        Refused usable = usableHandler(plan, handler, method, hostInternal);
+        if (usable != null) {
+            return usable;
+        }
+        return switch (plan.kind()) {
+            case MODIFY_EXPRESSION_VALUE -> modifyExpressionValue(method, landings, plan, handler);
+            case MODIFY_RETURN_VALUE -> modifyReturnValue(method, landings, plan, handler);
+            case WRAP_OPERATION -> wrapOperation(classNode, method, landings, plan, handler, classTable);
+            default -> new Refused(LedgerCodes.KIND_UNSUPPORTED,
+                    plan.kind().annotationName() + " 的字节码改写本层还没实现（解析、定位、计数已就位）："
+                            + "这是加载器没做到，不是模组写错了");
+        };
+    }
+
+    /**
+     * 处理器能不能被这次改写直接用：成员在不在、静态性对不对、对宿主可不可见。
+     *
+     * <p>不核对就写调用的代价是运行期 {@code NoSuchMethodError} / {@code IllegalAccessError}，
+     * 而栈顶看起来像模组写错了。
+     */
+    private static Refused usableHandler(ExtrasPlan plan, HandlerMethod handler, MethodNode method,
+            String hostInternal) {
+        String name = plan.kind().annotationName() + " 的处理器 " + handler.owner() + "#" + handler.name()
+                + handler.descriptor();
+        if (!handler.isStatic()) {
+            if (!handler.owner().equals(hostInternal)) {
+                return new Refused(LedgerCodes.HANDLER_NOT_STATIC, name + " 是实例方法，而它还没有被合入目标类 "
+                        + hostInternal.replace('/', '.') + "：本层不给未合入的实例处理器凭空的接收者");
+            }
+            if ((method.access & Opcodes.ACC_STATIC) != 0) {
+                return new Refused(LedgerCodes.INSTANCE_HANDLER_IN_STATIC_TARGET,
+                        name + " 是实例方法，而目标方法 " + method.name + method.desc + " 是静态的：没有 this 可传");
+            }
+            return null;
+        }
+        if (!handler.owner().equals(hostInternal) && !handler.isAccessibleFrom(hostInternal.replace('/', '.'))) {
+            return new Refused(LedgerCodes.HANDLER_NOT_ACCESSIBLE,
+                    name + " 对目标类 " + hostInternal.replace('/', '.') + " 不可见（private，或包可见且不同包）");
+        }
+        return null;
+    }
+
+    private static Outcome modifyExpressionValue(MethodNode method, List<Integer> landings, ExtrasPlan plan,
+            HandlerMethod handler) {
+        for (int position = landings.size() - 1; position >= 0; position--) {
+            AbstractInsnNode landing = method.instructions.get(landings.get(position));
+            Type valueType = valueTypeOf(landing);
+            if (valueType == null || valueType == Type.VOID_TYPE) {
+                return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                        "@ModifyExpressionValue 的落点指令 " + describe(landing) + " 不产出值，没有可改的表达式值");
+            }
+            Refused shape = checkValueShape(plan, handler, valueType, method);
+            if (shape != null) {
+                return shape;
+            }
+            int captured = handler.argumentTypes().length - 1;
+            method.instructions.insert(landing, valueModifier(valueType, handler, method, captured));
+        }
+        return new Applied(landings.size(), sites(landings));
+    }
+
+    private static Outcome modifyReturnValue(MethodNode method, List<Integer> landings, ExtrasPlan plan,
+            HandlerMethod handler) {
+        Type valueType = Type.getReturnType(method.desc);
+        if (valueType == Type.VOID_TYPE) {
+            return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                    "@ModifyReturnValue 的目标方法 " + method.name + method.desc + " 返回 void：没有可改的返回值"
+                            + "（上游对这一档直接判无效注入点）");
+        }
+        Refused shape = checkValueShape(plan, handler, valueType, method);
+        if (shape != null) {
+            return shape;
+        }
+        int captured = handler.argumentTypes().length - 1;
+        for (int position = landings.size() - 1; position >= 0; position--) {
+            method.instructions.insertBefore(method.instructions.get(landings.get(position)),
+                    valueModifier(valueType, handler, method, captured));
+        }
+        return new Applied(landings.size(), sites(landings));
+    }
+
+    /**
+     * 「栈顶的值过一遍处理器」那段指令。
+     *
+     * <p>顺序与上游逐条一致：实例处理器 → 先 {@code ALOAD 0}，再把值换到 {@code this} 之后；
+     * 再按处理器多写的形参个数把目标方法的形参依次压上；最后发调用。
+     */
+    private static InsnList valueModifier(Type valueType, HandlerMethod handler, MethodNode method, int captured) {
+        InsnList insns = new InsnList();
+        if (!handler.isStatic()) {
+            insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            if (valueType.getSize() == 2) {
+                insns.add(new InsnNode(Opcodes.DUP_X2));
+                insns.add(new InsnNode(Opcodes.POP));
+            } else {
+                insns.add(new InsnNode(Opcodes.SWAP));
+            }
+        }
+        pushCapturedTargetArgs(insns, method, captured);
+        emitHandlerCall(insns, handler);
+        return insns;
+    }
+
+    /**
+     * {@code @WrapOperation}：把落点指令换成「建 {@code Operation} → 调处理器」。
+     *
+     * <p>依据（上游 {@code WrapOperationInjector#invokeHandler} 与 wiki 的处理器签名表）：处理器收到
+     * <b>被包指令的全部有效实参</b>（非静态调用含接收者、写字段含新值）+ {@code Operation}，
+     * 末尾可选目标方法形参；{@code Operation.call(...)} 收到的正是处理器里 {@code Operation} 之前的那几个值。
+     */
+    private static Outcome wrapOperation(ClassNode classNode, MethodNode method, List<Integer> landings,
+            ExtrasPlan plan, HandlerMethod handler, Map<String, byte[]> classTable) {
+        if (!classTable.containsKey(ExtrasKind.OPERATION_INTERNAL)) {
+            return new Refused(LedgerCodes.KIND_UNSUPPORTED,
+                    "@WrapOperation 要把调用点包成 Operation，而运行期类型 " + ExtrasKind.OPERATION_INTERNAL
+                            + " 还不在类表里：上游 0.3.22 起它是 @FunctionalInterface R call(Object...)，"
+                            + "必须由兼容垫片提供。缺它时写出去的字节会引用一个不存在的类，所以这一档先不写字节；"
+                            + "垫片一落地，这条变换即生效（这是加载器的债，不是模组写错了）");
+        }
+        Type operationType = Type.getObjectType(ExtrasKind.OPERATION_INTERNAL);
+        for (int position = landings.size() - 1; position >= 0; position--) {
+            AbstractInsnNode landing = method.instructions.get(landings.get(position));
+            Type[] effectiveArgs = effectiveArgs(landing);
+            Type returnType = valueTypeOf(landing);
+            if (effectiveArgs == null || returnType == null) {
+                return new Refused(LedgerCodes.KIND_UNSUPPORTED,
+                        "@WrapOperation 的落点指令 " + describe(landing) + " 本层还没承载");
+            }
+            Refused shape = checkOperationShape(plan, handler, effectiveArgs, returnType, method);
+            if (shape != null) {
+                return shape;
+            }
+            int captured = handler.argumentTypes().length - effectiveArgs.length - 1;
+            String bridgeName = bridgeFor(classNode, landing, effectiveArgs, returnType, handler, classTable);
+            InsnList replacement = operationCallSite(classNode.name, method, effectiveArgs, returnType, handler,
+                    operationType, bridgeName, captured);
+            method.instructions.insertBefore(landing, replacement);
+            method.instructions.remove(landing);
+        }
+        return new Applied(landings.size(), sites(landings));
+    }
+
+    private static InsnList operationCallSite(String bridgeOwner, MethodNode method, Type[] effectiveArgs,
+            Type returnType, HandlerMethod handler, Type operationType, String bridgeName, int captured) {
+        InsnList insns = new InsnList();
+        int[] slots = new int[effectiveArgs.length];
+        int nextSlot = method.maxLocals;
+        for (int index = 0; index < effectiveArgs.length; index++) {
+            slots[index] = nextSlot;
+            nextSlot += effectiveArgs[index].getSize();
+        }
+        method.maxLocals = nextSlot;
+        for (int index = effectiveArgs.length - 1; index >= 0; index--) {
+            insns.add(new VarInsnNode(effectiveArgs[index].getOpcode(Opcodes.ISTORE), slots[index]));
+        }
+        if (!handler.isStatic()) {
+            insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        }
+        for (int index = 0; index < effectiveArgs.length; index++) {
+            insns.add(new VarInsnNode(effectiveArgs[index].getOpcode(Opcodes.ILOAD), slots[index]));
+        }
+        insns.add(new InvokeDynamicInsnNode("call", Type.getMethodDescriptor(operationType), LAMBDA_METAFACTORY,
+                Type.getMethodType(Type.getType(Object.class), Type.getType(Object[].class)),
+                new Handle(Opcodes.H_INVOKESTATIC, bridgeOwner, bridgeName,
+                        Type.getMethodDescriptor(boxed(returnType), Type.getType(Object[].class)), false),
+                Type.getMethodType(boxed(returnType), Type.getType(Object[].class))));
+        pushCapturedTargetArgs(insns, method, captured);
+        emitHandlerCall(insns, handler);
+        return insns;
+    }
+
+    private static final Handle LAMBDA_METAFACTORY = new Handle(Opcodes.H_INVOKESTATIC,
+            "java/lang/invoke/LambdaMetafactory", "metafactory",
+            "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;"
+                    + "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
+                    + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+
+    /**
+     * 合成 {@code Operation} 的实现方法：把 {@code Object[]} 里的实参拆出来、按原指令执行，再把结果装箱返回
+     * （void 返回 {@code null}，与上游 {@code Operation<Void>} 的表现一致）。形状照抄上游
+     * {@code OperationUtils#generateSyntheticBridge}，只是这里没有「上一轮改写留下的绑定实参」那一维。
+     */
+    private static String bridgeFor(ClassNode classNode, AbstractInsnNode landing, Type[] effectiveArgs,
+            Type returnType, HandlerMethod handler, Map<String, byte[]> classTable) {
+        String base = "mixinextras$bridge$" + handler.name();
+        String name = base;
+        int suffix = 0;
+        while (hasMethod(classNode, name)) {
+            suffix++;
+            name = base + "$" + suffix;
+        }
+        MethodNode bridge = new MethodNode(Opcodes.ASM9,
+                Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, name,
+                Type.getMethodDescriptor(boxed(returnType), Type.getType(Object[].class)), null, null);
+        InsnList body = bridge.instructions;
+        if (classTable.containsKey(ExtrasKind.OPERATION_RUNTIME_INTERNAL)) {
+            body.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            body.add(new IntInsnNode(Opcodes.BIPUSH, effectiveArgs.length));
+            body.add(new LdcInsnNode(describeTypes(effectiveArgs)));
+            body.add(new MethodInsnNode(Opcodes.INVOKESTATIC, ExtrasKind.OPERATION_RUNTIME_INTERNAL,
+                    "checkArgumentCount", "([Ljava/lang/Object;ILjava/lang/String;)V", false));
+        }
+        for (int index = 0; index < effectiveArgs.length; index++) {
+            Type argType = effectiveArgs[index];
+            body.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            body.add(new InsnNode(Opcodes.DUP));
+            body.add(new IntInsnNode(Opcodes.BIPUSH, index));
+            body.add(new InsnNode(Opcodes.AALOAD));
+            if (isPrimitive(argType)) {
+                body.add(new TypeInsnNode(Opcodes.CHECKCAST, boxInternal(argType)));
+                body.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, boxInternal(argType), unboxName(argType),
+                        Type.getMethodDescriptor(argType), false));
+            } else {
+                body.add(new TypeInsnNode(Opcodes.CHECKCAST, argType.getInternalName()));
+            }
+            if (argType.getSize() == 2) {
+                body.add(new InsnNode(Opcodes.DUP2_X1));
+                body.add(new InsnNode(Opcodes.POP2));
+            } else {
+                body.add(new InsnNode(Opcodes.SWAP));
+            }
+        }
+        body.add(new InsnNode(Opcodes.POP));
+        body.add(landing.clone(Map.of()));
+        if (returnType == Type.VOID_TYPE) {
+            body.add(new InsnNode(Opcodes.ACONST_NULL));
+            body.add(new TypeInsnNode(Opcodes.CHECKCAST, "java/lang/Void"));
+        } else if (isPrimitive(returnType)) {
+            body.add(new MethodInsnNode(Opcodes.INVOKESTATIC, boxInternal(returnType), "valueOf",
+                    Type.getMethodDescriptor(boxed(returnType), returnType), false));
+        }
+        body.add(new InsnNode(Opcodes.ARETURN));
+        classNode.methods.add(bridge);
+        return name;
+    }
+
+    private static boolean hasMethod(ClassNode classNode, String name) {
+        return classNode.methods.stream().anyMatch(method -> method.name.equals(name));
+    }
+
+    private static Refused checkValueShape(ExtrasPlan plan, HandlerMethod handler, Type valueType,
+            MethodNode method) {
+        Type[] parameters = handler.argumentTypes();
+        if (parameters.length < 1 || !parameters[0].equals(valueType)) {
+            return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                    plan.kind().annotationName() + " 的处理器 " + handler.name() + handler.descriptor()
+                            + " 第一个形参不是被改的值类型 " + valueType.getClassName()
+                            + "（上游把落点的表达式类型当第一个形参）");
+        }
+        if (!handler.returnType().equals(valueType)) {
+            return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                    plan.kind().annotationName() + " 的处理器 " + handler.name() + handler.descriptor()
+                            + " 返回 " + handler.returnType().getClassName() + "，而被改的值是 "
+                            + valueType.getClassName() + "：本层还没有宽度/引用转换，按「不确定就不写」拒绝");
+        }
+        return captureProblem(plan, handler, parameters.length - 1, method);
+    }
+
+    private static Refused checkOperationShape(ExtrasPlan plan, HandlerMethod handler, Type[] effectiveArgs,
+            Type returnType, MethodNode method) {
+        Type[] parameters = handler.argumentTypes();
+        int needed = effectiveArgs.length + 1;
+        if (parameters.length < needed) {
+            return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                    "@WrapOperation 的处理器 " + handler.name() + handler.descriptor() + " 至少要有 " + needed
+                            + " 个形参（被包指令的 " + effectiveArgs.length + " 个有效实参 + 一个 Operation），"
+                            + "实际只有 " + parameters.length + " 个");
+        }
+        for (int index = 0; index < effectiveArgs.length; index++) {
+            if (!parameters[index].equals(effectiveArgs[index])) {
+                return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                        "@WrapOperation 的处理器第 " + (index + 1) + " 个形参是 "
+                                + parameters[index].getClassName() + "，而被包指令这一格是 "
+                                + effectiveArgs[index].getClassName());
+            }
+        }
+        Type operationParam = parameters[effectiveArgs.length];
+        if (!operationParam.equals(Type.getObjectType(ExtrasKind.OPERATION_INTERNAL))) {
+            return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                    "@WrapOperation 的处理器第 " + (effectiveArgs.length + 1) + " 个形参必须是 "
+                            + ExtrasKind.OPERATION_INTERNAL + "，实际是 " + operationParam.getClassName());
+        }
+        if (!handler.returnType().equals(returnType)) {
+            return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                    "@WrapOperation 的处理器返回 " + handler.returnType().getClassName() + "，而被包指令产出 "
+                            + returnType.getClassName());
+        }
+        return captureProblem(plan, handler, parameters.length - needed, method);
+    }
+
+    /** 处理器多写的形参按顺序吃掉目标方法的形参（上游 {@code captureTargetArgs}）。 */
+    private static Refused captureProblem(ExtrasPlan plan, HandlerMethod handler, int captured, MethodNode method) {
+        Type[] targetArgs = Type.getArgumentTypes(method.desc);
+        if (captured == 0) {
+            return null;
+        }
+        if (captured > targetArgs.length) {
+            return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                    plan.kind().annotationName() + " 的处理器 " + handler.name() + handler.descriptor()
+                            + " 要求额外捕获 " + captured + " 个目标形参，而目标方法只声明了 " + targetArgs.length
+                            + " 个");
+        }
+        Type[] parameters = handler.argumentTypes();
+        int base = parameters.length - captured;
+        for (int index = 0; index < captured; index++) {
+            if (!parameters[base + index].equals(targetArgs[index])) {
+                return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
+                        plan.kind().annotationName() + " 的处理器额外形参第 " + (index + 1) + " 个是 "
+                                + parameters[base + index].getClassName() + "，而目标方法同位置是 "
+                                + targetArgs[index].getClassName() + "（上游按顺序从左到右捕获）");
+            }
+        }
+        return null;
+    }
+
+    private static void pushCapturedTargetArgs(InsnList insns, MethodNode method, int captured) {
+        if (captured <= 0) {
+            return;
+        }
+        Type[] targetArgs = Type.getArgumentTypes(method.desc);
+        int slot = (method.access & Opcodes.ACC_STATIC) == 0 ? 1 : 0;
+        for (int index = 0; index < captured; index++) {
+            insns.add(new VarInsnNode(targetArgs[index].getOpcode(Opcodes.ILOAD), slot));
+            slot += targetArgs[index].getSize();
+        }
+    }
+
+    /** 只压调用、不压接收者：实例处理器的 {@code this} 由各调用点按栈序先压好。 */
+    private static void emitHandlerCall(InsnList insns, HandlerMethod handler) {
+        if (handler.isStatic()) {
+            insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, handler.owner(), handler.name(),
+                    handler.descriptor(), handler.ownerIsInterface()));
+            return;
+        }
+        insns.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, handler.owner(), handler.name(),
+                handler.descriptor(), false));
+    }
+
+    private static Type valueTypeOf(AbstractInsnNode instruction) {
+        if (instruction instanceof MethodInsnNode call) {
+            return Type.getReturnType(call.desc);
+        }
+        if (instruction instanceof FieldInsnNode field) {
+            return switch (field.getOpcode()) {
+                case Opcodes.GETFIELD, Opcodes.GETSTATIC -> Type.getType(field.desc);
+                default -> Type.VOID_TYPE;
+            };
+        }
+        return null;
+    }
+
+    private static Type[] effectiveArgs(AbstractInsnNode instruction) {
+        if (instruction instanceof MethodInsnNode call) {
+            Type[] args = Type.getArgumentTypes(call.desc);
+            if (call.getOpcode() == Opcodes.INVOKESTATIC) {
+                return args;
+            }
+            Type[] withReceiver = new Type[args.length + 1];
+            withReceiver[0] = Type.getObjectType(call.owner);
+            System.arraycopy(args, 0, withReceiver, 1, args.length);
+            return withReceiver;
+        }
+        if (instruction instanceof FieldInsnNode field) {
+            Type owner = Type.getObjectType(field.owner);
+            Type value = Type.getType(field.desc);
+            return switch (field.getOpcode()) {
+                case Opcodes.GETFIELD -> new Type[] {owner};
+                case Opcodes.GETSTATIC -> new Type[0];
+                case Opcodes.PUTFIELD -> new Type[] {owner, value};
+                case Opcodes.PUTSTATIC -> new Type[] {value};
+                default -> null;
+            };
+        }
+        return null;
+    }
+
+    private static String describe(AbstractInsnNode instruction) {
+        if (instruction instanceof MethodInsnNode call) {
+            return call.owner + "." + call.name + call.desc;
+        }
+        if (instruction instanceof FieldInsnNode field) {
+            return field.owner + "." + field.name + ":" + field.desc;
+        }
+        return "opcode " + instruction.getOpcode();
+    }
+
+    private static String describeTypes(Type[] types) {
+        StringBuilder text = new StringBuilder("[");
+        for (int index = 0; index < types.length; index++) {
+            if (index > 0) {
+                text.append(", ");
+            }
+            text.append(types[index].getClassName());
+        }
+        return text.append(']').toString();
+    }
+
+    private static boolean isPrimitive(Type type) {
+        return type.getSort() >= Type.BOOLEAN && type.getSort() <= Type.DOUBLE;
+    }
+
+    private static Type boxed(Type type) {
+        return isPrimitive(type) ? Type.getObjectType(boxInternal(type)) : type;
+    }
+
+    private static String boxInternal(Type type) {
+        return switch (type.getSort()) {
+            case Type.BOOLEAN -> "java/lang/Boolean";
+            case Type.BYTE -> "java/lang/Byte";
+            case Type.CHAR -> "java/lang/Character";
+            case Type.SHORT -> "java/lang/Short";
+            case Type.INT -> "java/lang/Integer";
+            case Type.LONG -> "java/lang/Long";
+            case Type.FLOAT -> "java/lang/Float";
+            case Type.DOUBLE -> "java/lang/Double";
+            default -> "java/lang/Object";
+        };
+    }
+
+    private static String unboxName(Type type) {
+        return switch (type.getSort()) {
+            case Type.BOOLEAN -> "booleanValue";
+            case Type.BYTE -> "byteValue";
+            case Type.CHAR -> "charValue";
+            case Type.SHORT -> "shortValue";
+            case Type.INT -> "intValue";
+            case Type.LONG -> "longValue";
+            case Type.FLOAT -> "floatValue";
+            case Type.DOUBLE -> "doubleValue";
+            default -> "toString";
+        };
+    }
+
+    private static String sites(List<Integer> landings) {
+        StringBuilder text = new StringBuilder(landings.size() + " 处：");
+        for (int index = 0; index < landings.size(); index++) {
+            if (index > 0) {
+                text.append(", ");
+            }
+            text.append('@').append(landings.get(index));
+        }
+        return text.toString();
+    }
+}
