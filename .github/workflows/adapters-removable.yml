@@ -19,12 +19,8 @@ name: adapters-removable
 # 摘掉一个单元之后那几个码必然没有产出点——那是登记的可见代价，不是新缺陷，但**不许静默**。
 
 on:
+  # 手动派发一律跑两腿：单跑一腿等于把「两条主线互不依赖」这条判据留到以后再说，而它正是本作业的一半。
   workflow_dispatch:
-    inputs:
-      units:
-        description: '要摘哪几种单元（逗号分隔：forge / neoforge / fabric）'
-        required: false
-        default: 'forge'
   pull_request:
     paths:
       - 'src/main/java/dev/unimute/convert/**'
@@ -43,11 +39,12 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      # 派发时按 `units` 输入挑腿（`forge` / `forge,neoforge`）；PR 与 push 上固定两腿。
-      # 为什么把过滤写进 matrix 而不是 job 级 `if`：GitHub 的 job 级 `if` **不认 matrix 上下文**
-      # （用它会让工作流整份解析失败，422 failed to parse workflow —— 本笔踩过一次）。
+      # 固定两腿，不按输入过滤。两处都试过了，两处都不成立：
+      #   · job 级 `if` 里用 `matrix.*` —— GitHub 不认 matrix 上下文（422 failed to parse workflow）；
+      #   · 在表达式里 `split(inputs.units, ',')` —— 表达式语言没有 `split`（同一处 422）。
+      # 所以「想只跑一腿」这件事本身在 GitHub 上没有干净写法，而腿被跳过又会被读成「跑过了」。
       matrix:
-        unit: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', join(split(inputs.units, ','), '","')) || '["forge","neoforge"]') }}
+        unit: [forge, neoforge]
     steps:
       - uses: actions/checkout@v4
         with:
