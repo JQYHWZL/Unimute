@@ -236,7 +236,13 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.ChunkTicketLevelHook",
             // 中段派发：只认 INVOKE 锚点（HEAD/RETURN 都取不到那一刻的实例）。
             "dev.unimute.host.builtin.PlayerRespawnHook",
-            "dev.unimute.host.builtin.ExplosionStartHook");
+            "dev.unimute.host.builtin.ExplosionStartHook",
+            // 游戏内事件（输入 / 实体 / 物品）的第一批原版锚点：每条都在
+            // `harness/anchors` 那份普查里点得出「原版类#成员」与描述符，见各 hook 的 javadoc。
+            "dev.unimute.host.builtin.InputKeyHook",
+            "dev.unimute.host.builtin.EntityJoinLevelHook",
+            "dev.unimute.host.builtin.ItemTooltipHook",
+            "dev.unimute.host.builtin.LivingAttackHook");
 
     /** 入口点触发点的注入源：它的落地状态决定走 ② 钩子还是 ① 兜底。 */
     private static final String BOOTSTRAP_HOOK_CLASS = "dev.unimute.host.builtin.BootstrapHook";
@@ -264,6 +270,13 @@ public final class InjectionWiring {
             new HandlerCall("dev.unimute.host.builtin.PlayerInteractDispatch", "rightClickBlock",
                     Object.class, Object.class, Object.class),
             new HandlerCall("dev.unimute.host.builtin.PlayerInteractDispatch", "leftClickBlock",
+                    Object.class, Object.class, Object.class, Object.class),
+            // 游戏内事件的三处处理器：形参写注入点收到的实际类型（对象一律 Object，基本类型照抄）。
+            new HandlerCall("dev.unimute.host.builtin.InputKeyDispatch", "key",
+                    long.class, int.class, int.class, int.class, int.class),
+            new HandlerCall("dev.unimute.host.builtin.EntityJoinLevelDispatch", "shouldSkipAdd",
+                    Object.class, boolean.class),
+            new HandlerCall("dev.unimute.host.builtin.ItemTooltipDispatch", "lines",
                     Object.class, Object.class, Object.class, Object.class),
             // 模型装载钩子只报「被问到了」：处理器把入参原样交进来，落点打一行自证。
             new HandlerCall("dev.unimute.host.builtin.ModelBakeryInvocations", "record", Object.class),
