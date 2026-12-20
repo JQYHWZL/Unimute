@@ -1,0 +1,144 @@
+event	lines	artifacts	bucket	anchor_evidence
+net/minecraftforge/registries/RegisterEvent	11	6	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RenderLevelStageEvent	11	4	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/player/PlayerInteractEvent$EntityInteract	10	4	B-锚点已知未接	外层类 PlayerInteractEvent 有 7 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/EntityJoinLevelEvent	9	6	A-已接（真派发）	net/minecraft/class_5579#method_31820(Lnet/minecraft/class_5568;Z)Z
+net/minecraftforge/client/event/RegisterKeyMappingsEvent	9	7	A-已接（真派发）	宿主序列：紧跟 FMLClientSetupEvent（上游 ClientModLoader 自己发，原版无锚点）
+net/minecraftforge/event/entity/player/ItemTooltipEvent	7	5	A-已接（真派发）	net/minecraft/class_1799#method_7950(...)Ljava/util/List;
+net/minecraftforge/event/level/LevelEvent$Unload	7	4	B-锚点已知未接	外层类 LevelEvent 有 2 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/client/event/InputEvent$Key	6	4	A-已接（真派发）	net/minecraft/class_309#method_1466(JIIII)V
+net/minecraftforge/event/level/LevelEvent$Load	6	2	B-锚点已知未接	外层类 LevelEvent 有 2 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/RegisterCommandsEvent	6	4	B-锚点已知未接	net/minecraft/commands/Commands#public net.minecraft.commands.Commands
+net/minecraftforge/client/event/EntityRenderersEvent$RegisterRenderers	6	4	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/fml/event/config/ModConfigEvent$Loading	6	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$Render$Post	5	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/living/LivingAttackEvent	5	3	A-已接（真派发）	net/minecraft/class_1309#method_5643(Lnet/minecraft/class_1282;F)Z
+net/minecraftforge/client/event/ModelEvent$BakingCompleted	5	3	B-锚点已知未接	外层类 ModelEvent 有 3 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/client/event/ClientPlayerNetworkEvent$LoggingOut	4	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/TextureStitchEvent$Post	4	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/level/BlockEvent$BreakEvent	4	3	B-锚点已知未接	外层类 BlockEvent 有 20 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/level/BlockEvent$EntityPlaceEvent	4	2	B-锚点已知未接	外层类 BlockEvent 有 20 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/player/AttackEntityEvent	4	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickItem	4	4	B-锚点已知未接	外层类 PlayerInteractEvent 有 7 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/fml/event/config/ModConfigEvent$Reloading	4	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RegisterGuiOverlaysEvent	4	4	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/registries/MissingMappingsEvent	4	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ClientPlayerNetworkEvent$LoggingIn	3	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ClientChatReceivedEvent	3	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$Init$Post	3	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/InputEvent$MouseButton$Pre	3	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Pre	3	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RenderGuiEvent$Post	3	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RenderTooltipEvent$Color	3	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RegisterShadersEvent	3	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/living/LivingDeathEvent	3	3	B-锚点已知未接	net/minecraft/server/level/ServerPlayer#public void m_6667_ …共 3 处
+net/minecraftforge/event/level/ExplosionEvent$Detonate	3	2	B-锚点已知未接	外层类 ExplosionEvent 有 2 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/client/event/EntityRenderersEvent$RegisterLayerDefinitions	3	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RegisterParticleProvidersEvent	3	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/BuildCreativeModeTabContentsEvent	3	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/AddReloadListenerEvent	3	3	B-锚点已知未接	net/minecraft/server/ReloadableServerResources#public static java.util.concurrent.CompletableFuture<net.minecraft.server.ReloadableServerResources> m_247740_
+net/minecraftforge/event/entity/EntityAttributeCreationEvent	3	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/common/capabilities/RegisterCapabilitiesEvent	3	3	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ModelEvent$RegisterAdditional	3	3	B-锚点已知未接	外层类 ModelEvent 有 3 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/client/event/InputEvent$InteractionKeyMappingTriggered	3	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/EntityMountEvent	3	2	B-锚点已知未接	net/minecraft/world/entity/Entity#public boolean m_7998_ …共 2 处
+net/minecraftforge/event/entity/living/LivingEquipmentChangeEvent	3	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RenderHighlightEvent$Block	3	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/player/PlayerInteractEvent$EntityInteractSpecific	3	1	B-锚点已知未接	外层类 PlayerInteractEvent 有 7 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/living/LivingDropsEvent	3	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/player/PermissionsChangedEvent	3	2	B-锚点已知未接	net/minecraft/server/players/PlayerList#public void m_5749_ …共 2 处
+net/minecraftforge/client/event/ClientChatEvent	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$Opening	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RegisterClientCommandsEvent	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$Render$Pre	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/InputEvent$MouseScrollingEvent	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$MouseDragged$Pre	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Pre	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/player/PlayerInteractEvent$LeftClickEmpty	2	2	B-锚点已知未接	外层类 PlayerInteractEvent 有 7 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/client/event/RenderTooltipEvent$Pre	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/ServerChatEvent	2	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/level/BlockEvent$FarmlandTrampleEvent	2	2	B-锚点已知未接	外层类 BlockEvent 有 20 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/client/event/RegisterColorHandlersEvent$Block	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RegisterColorHandlersEvent$Item	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/village/VillagerTradesEvent	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/village/WandererTradesEvent	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ModelEvent$ModifyBakingResult	2	2	B-锚点已知未接	外层类 ModelEvent 有 3 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/EntityEvent$Size	2	1	B-锚点已知未接	外层类 EntityEvent 有 2 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/living/LivingKnockBackEvent	2	2	B-锚点已知未接	net/minecraft/world/entity/LivingEntity#public void m_147240_
+net/minecraftforge/client/event/RenderHandEvent	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/living/LootingLevelEvent	2	2	B-锚点已知未接	net/minecraft/world/entity/LivingEntity#protected void m_6668_ …共 2 处
+net/minecraftforge/event/entity/ProjectileImpactEvent	2	2	B-锚点已知未接	net/minecraft/world/entity/projectile/AbstractArrow#public void m_8119_
+net/minecraftforge/client/event/EntityRenderersEvent$AddLayers	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/AddPackFindersEvent	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RegisterClientTooltipComponentFactoriesEvent	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/living/LivingEntityUseItemEvent$Finish	2	2	B-锚点已知未接	外层类 LivingEntityUseItemEvent 有 4 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/living/LivingDamageEvent	2	2	B-锚点已知未接	net/minecraft/world/entity/LivingEntity#protected void m_6475_ …共 2 处
+net/minecraftforge/event/entity/living/LivingHurtEvent	2	2	B-锚点已知未接	net/minecraft/world/entity/LivingEntity#protected void m_6475_ …共 2 处
+net/minecraftforge/data/event/GatherDataEvent	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RenderGuiEvent$Pre	2	2	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/server/permission/events/PermissionGatherEvent$Nodes	2	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ClientPlayerNetworkEvent$Clone	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RecipesUpdatedEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ContainerScreenEvent$Render$Background	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ContainerScreenEvent$Render$Foreground	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$Init$Pre	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/InputEvent$MouseButton$Post	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$CharacterTyped$Pre	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$CharacterTyped$Post	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$KeyPressed$Pre	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$KeyPressed$Post	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$KeyReleased$Pre	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$KeyReleased$Post	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Post	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$MouseDragged$Post	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Post	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$MouseScrolled$Pre	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$MouseScrolled$Post	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickEmpty	1	1	B-锚点已知未接	外层类 PlayerInteractEvent 有 7 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/player/PlayerEvent$PlayerRespawnEvent	1	1	B-锚点已知未接	外层类 PlayerEvent 有 20 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/CommandEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/player/AdvancementEvent$AdvancementEarnEvent	1	1	B-锚点已知未接	外层类 AdvancementEvent 有 2 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/player/FillBucketEvent	1	1	B-锚点已知未接	net/minecraft/world/item/BucketItem#public net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> m_7203_
+net/minecraftforge/event/entity/living/AnimalTameEvent	1	1	B-锚点已知未接	net/minecraft/world/entity/ai/goal/RunAroundLikeCrazyGoal#public void m_8037_ …共 5 处
+net/minecraftforge/event/entity/player/PlayerEvent$ItemCraftedEvent	1	1	B-锚点已知未接	外层类 PlayerEvent 有 20 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/player/PlayerEvent$ItemSmeltedEvent	1	1	B-锚点已知未接	外层类 PlayerEvent 有 20 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/player/EntityItemPickupEvent	1	1	B-锚点已知未接	net/minecraft/world/entity/item/ItemEntity#public void m_6123_
+net/minecraftforge/event/entity/player/PlayerEvent$ItemPickupEvent	1	1	B-锚点已知未接	外层类 PlayerEvent 有 20 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/item/ItemTossEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/server/ServerAboutToStartEvent	1	1	B-锚点已知未接	net/minecraft/client/server/IntegratedServer#public boolean m_7038_ …共 3 处
+net/minecraftforge/event/LootTableLoadEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/level/ChunkDataEvent$Save	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/level/ChunkDataEvent$Load	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/level/ExplosionEvent$Start	1	1	B-锚点已知未接	外层类 ExplosionEvent 有 2 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn	1	1	B-锚点已知未接	外层类 MobSpawnEvent 有 6 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/entity/player/PlayerContainerEvent$Open	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/player/PlayerContainerEvent$Close	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/level/LevelEvent$Save	1	1	B-锚点已知未接	外层类 LevelEvent 有 2 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/event/furnace/FurnaceFuelBurnTimeEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/registries/NewRegistryEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/living/LivingEvent$LivingVisibilityEvent	1	1	B-锚点已知未接	外层类 LivingEvent 有 1 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/client/event/RenderPlayerEvent$Pre	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/living/LivingBreatheEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RenderArmEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/living/LivingExperienceDropEvent	1	1	B-锚点已知未接	net/minecraft/world/entity/LivingEntity#protected void m_21226_ …共 2 处
+net/minecraftforge/event/entity/living/LivingChangeTargetEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ViewportEvent$RenderFog	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ViewportEvent$ComputeCameraAngles	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RegisterItemDecorationsEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/level/ChunkEvent$Unload	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/EntityEvent$EnteringSection	1	1	B-锚点已知未接	外层类 EntityEvent 有 2 处引用；嵌套子类落点需逐条读补丁点
+net/minecraftforge/registries/DataPackRegistryEvent$NewRegistry	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/RegisterGameTestsEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/ScreenEvent$Init	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/living/EnderManAngerEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/OnDatapackSyncEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/player/PlayerXpEvent$PickupXp	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/RegisterRecipeBookCategoriesEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/level/BlockEvent	1	1	B-锚点已知未接	net/minecraft/server/level/ServerLevel#public void m_46590_ …共 20 处
+net/minecraftforge/event/level/ChunkEvent$Load	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/level/ChunkWatchEvent	1	1	B-锚点已知未接	net/minecraft/server/level/ChunkMap#private void m_183760_ …共 2 处
+net/minecraftforge/client/event/ScreenEvent$Closing	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/entity/EntityLeaveLevelEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/sound/PlaySoundEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/client/event/sound/PlaySoundSourceEvent	1	1	C-原版无引用点	两跳普查为空（原版类里既不 new 它，也不调发它的 Forge 方法）
+net/minecraftforge/event/level/LevelEvent$PotentialSpawns	1	1	B-锚点已知未接	外层类 LevelEvent 有 2 处引用；嵌套子类落点需逐条读补丁点

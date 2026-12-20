@@ -34,20 +34,27 @@ class ClassTransformsTest {
 
     private static final String VANILLA_JAR = "libs/minecraft-1.20.1-intermediary.jar";
 
+    /**
+     * <b>旧断言为何过期（UNIM-313）</b>：这条用例原先要求 {@code ClassTransforms} 把 {@code class_1856} 的
+     * {@code ACC_FINAL} 摘掉。摘位改的是原版语义，而「零模组 / 没有模组需要它」时我们的口径是不动字节——
+     * 恒开地摘一位与那条口径直接冲突。所以 {@code Ingredient} 已迁到按需层
+     * （{@code host/patch/UpstreamPatchTable} 的 {@code UPA-1af479b9} / {@code UPA-b49c62b8}），
+     * 这张白名单只剩「确实要靠类级 access 才能成立」的那些行。
+     *
+     * <p>这条用例现在守的是反面：**白名单不许再把 {@code class_1856} 收回来**。收回来就等于
+     * 又出现一条「没需求也改原版字节」的路，而那条路的症状是零模组对照静默失效。
+     */
     @Test
-    void theRealIngredientLosesFinalAndKeepsEveryOtherClassBit() throws IOException {
-        ClassNode before = read(vanilla("net/minecraft/class_1856"));
-        assertTrue((before.access & Opcodes.ACC_FINAL) != 0, "前置：原版 class_1856 是 final");
+    void ingredientIsNoLongerWidenedHereBecauseItMovedToTheUpstreamPatchLayer() throws IOException {
+        byte[] vanilla = vanilla("net/minecraft/class_1856");
+        assertTrue((read(vanilla).access & Opcodes.ACC_FINAL) != 0, "前置：原版 class_1856 是 final");
 
-        byte[] transformed = ClassTransforms.apply("net/minecraft/class_1856", vanilla("net/minecraft/class_1856"));
-        ClassNode after = read(transformed);
+        byte[] transformed = ClassTransforms.apply("net/minecraft/class_1856", vanilla);
 
-        assertEquals(before.access & ~Opcodes.ACC_FINAL, after.access,
-                "只许少 ACC_FINAL 这一位：多摘一位就是替上游改了别的语义");
-        assertTrue(ClassTransforms.appliedLines().stream()
-                        .anyMatch(line -> line.contains("target=net/minecraft/class_1856")
-                                && line.contains("removed=ACC_FINAL")),
-                "摘要那一节必须能读到这一行，实际: " + ClassTransforms.appliedLines());
+        assertArrayEq(vanilla, transformed,
+                "class_1856 不在白名单里：它的 final 与 protected 构造器归按需层，没需求时字节一个都不许动");
+        assertTrue(ClassTransforms.appliedLines().stream().noneMatch(line -> line.contains("class_1856")),
+                "摘要里也不许出现它，实际: " + ClassTransforms.appliedLines());
     }
 
     @Test

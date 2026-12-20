@@ -346,8 +346,16 @@ public final class CompileView {
      * @param awFiles 编译期 AW 清单（上游原文，intermediary 命名空间）；空列表表示不启用这一路
      */
     static Report generate(Path source, Path out, Path atAsset, List<Path> awFiles) throws IOException {
+        // 同一套规则的装配点：编译视图现在也装类级摘位白名单与接口注入表——运行期早就装了它们，
+        // 而编译视图只装了 AT，于是 `extends class_1856`（Ingredient，原版 final）在 javac 眼里仍然编不过。
+        // 两条路装的是同一批规则、走的是同一条次序（{@code ViewPatches}）。
+        ClassTransforms.install();
+        installInterfaceInjection();
         int awDeclarations = installAccessWideners(awFiles);
         AccessTransformers transformers = AccessTransformers.parse(List.of(), atAsset);
+        // 同一份 AT 规则挂到补丁流水线上：编译视图与运行期读到的是**同一份计划**（AT 与 AW 合并后那一份），
+        // 不再是「编译视图直接 apply、运行期走另一条链」。
+        transformers.attach();
         if (transformers.ruleCount() == 0) {
             throw new IllegalStateException("COMPILE_VIEW_UNWIDENED: AT 表里一条规则都没落到 intermediary 名上"
                     + "（at=" + (atAsset == null ? "classpath" : atAsset) + "，映射=" 
@@ -375,20 +383,17 @@ public final class CompileView {
                 byte[] written = bytes;
                 if (entry.getName().endsWith(".class")) {
                     classes++;
-                    if (transformers.needsTransform(internalNameOf(bytes), bytes)) {
-                        byte[] transformed = transformers.apply(internalNameOf(bytes), bytes);
-                        requireOnlyAccessDiffers(entry.getName(), bytes, transformed);
-                        if (transformed != bytes) {
-                            widened++;
-                            written = transformed;
-                        }
-                    }
-                    // AW 与 AT 同一条链上的相邻两步：编译视图里也必须落地，否则「编译期能过、运行期不能过」。
-                    // 同一条不变式（只许访问位变化）对这一步同样成立，所以在写回之前再校验一次。
-                    byte[] awWidenedBytes = AccessWidenerEngine.apply(internalNameOf(bytes), written);
-                    if (awWidenedBytes != written) {
-                        requireOnlyAccessDiffers(entry.getName(), written, awWidenedBytes);
-                        written = awWidenedBytes;
+                    String internal = internalNameOf(bytes);
+                    // 与运行期同一条流水线：放宽（AT ∪ AW）→ 类级摘位 → 静态成员补丁 → 接口注入。
+                    // 前两步只有访问位会变（不变式逐字节校验）；后两步会**增加**成员/接口，不变式换成
+                    // 「只许增，不许删」——两套视图对同一批类必须落出同一份结果。
+                    byte[] accessOnly = ViewPatches.applyAccessOnly(internal, bytes);
+                    requireOnlyAccessDiffers(entry.getName(), bytes, accessOnly);
+                    byte[] patched = ViewPatches.apply(internal, bytes, COMPILE_VIEW_RESOLUTION);
+                    requireNoMemberRemoval(entry.getName(), bytes, patched);
+                    if (patched != bytes) {
+                        widened++;
+                        written = patched;
                     }
                 }
                 ZipEntry copy = new ZipEntry(entry.getName());
@@ -454,6 +459,103 @@ public final class CompileView {
         }
         AccessWidenerEngine.install(wideners);
         return declarations;
+    }
+
+    /**
+     * 装接口注入表：运行期在装配点装它，编译视图此前一条也没有——于是「实现/继承原版类的垫片要拿到
+     * Forge 补的接口」只能靠运行期，编译期编不过。表不在时按「没有接口注入需求」处理并打一行：
+     * 编译视图是构建期产物，缺数据必须看得见，但它不该让一次本来能过的构建失败。
+     */
+    /**
+     * 编译视图的可解析判据：问**本进程自己的 classpath**（`atgen` 的 runtimeClasspath 里有我们的垫片产物）。
+     *
+     * <p>为什么不能用「一律 true」：表里点名的接口如果我们没实现（实测 `IForgePlayer`），把它写进
+     * {@code interfaces} 表会让 javac 直接编不过——那是把一个「少一个垫片」的缺口变成本次构建失败。
+     * 这条判据与运行期那条（`HostClassLoader#supplies`）问的是同一件事：这个接口我们有没有。
+     */
+    private static final ViewPatches.Resolution COMPILE_VIEW_RESOLUTION = new ViewPatches.Resolution() {
+        @Override
+        public boolean resolvable(String internalName) {
+            return classPresent(internalName);
+        }
+
+        @Override
+        public boolean resolvableInterface(String internalName) {
+            return classPresent(internalName);
+        }
+
+        @Override
+        public boolean strictSuperReplacement() {
+            return false;
+        }
+    };
+
+    /** 我们的 classpath 上有没有这个类：问资源而不是 `Class.forName`，免得把「没有」写成一次异常兜底。 */
+    private static boolean classPresent(String internalName) {
+        return CompileView.class.getClassLoader().getResource(internalName + ".class") != null;
+    }
+
+    private static void installInterfaceInjection() {
+        try {
+            InterfaceInjection.installForStartup(java.util.Optional.empty());
+        } catch (IOException missing) {
+            // 编译视图是构建期产物：表读不到就**必须停下**。少装一条规则不会让构建失败，只会让某一类垫片
+            // 在 javac 眼里仍然编不过——那正是「编译期与运行期两套视图」最初的病。带码抛出，别静默少一档。
+            throw new IllegalStateException(
+                    "COMPILE_VIEW_INTERFACE_TABLE_ABSENT: 读不到接口注入表（" + missing.getMessage() + "）。"
+                            + "编译视图不补接口会让「实现原版类 + 拿 Forge 补的接口」的垫片编不过，"
+                            + "而产物看起来完全正常；表随加载器发布，缺它就是 classpath 上少了 resources",
+                    missing);
+        }
+    }
+
+    /**
+     * 不变式：补丁只许**增加**成员与接口，不许删、不许改描述符。
+     *
+     * <p>为什么不能沿用「除访问位外逐字节相同」：静态成员补丁与接口注入的意义就是加东西，
+     * 拿只许改访问位那把尺去量它们必然红。但「加了什么」必须可复核，所以这里逐项比对
+     * （字段名+描述符、方法名+描述符、接口名），只允许后者是前者的超集。
+     */
+    private static void requireNoMemberRemoval(String entry, byte[] before, byte[] after) {
+        if (before == after) {
+            return;
+        }
+        java.util.Set<String> earlier = membersOf(before);
+        java.util.Set<String> later = membersOf(after);
+        if (!later.containsAll(earlier)) {
+            java.util.Set<String> lost = new java.util.TreeSet<>(earlier);
+            lost.removeAll(later);
+            throw new IllegalStateException("COMPILE_VIEW_MEMBERS_LOST: " + entry
+                    + " 补丁之后少了 " + lost.size() + " 个成员：" + lost
+                    + "。补丁只许增加成员与接口；少了一个说明我们把原版成员改没了");
+        }
+    }
+
+    /** 一个类的成员与接口（名字+描述符）；用来做「只许增」的比对。 */
+    private static java.util.Set<String> membersOf(byte[] bytes) {
+        java.util.Set<String> members = new java.util.TreeSet<>();
+        org.objectweb.asm.ClassReader reader = new org.objectweb.asm.ClassReader(bytes);
+        // 接口逐个入集合，不把整张表折成一个元素：折成一个时「加了一个接口」会让那个元素整个变样，
+        // 于是「只许增」被读成「少了一个成员」——CI 上 `class_3917` 就是这么红的第一版。
+        for (String implemented : reader.getInterfaces()) {
+            members.add("interface:" + implemented);
+        }
+        reader.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+            @Override
+            public org.objectweb.asm.FieldVisitor visitField(
+                    int access, String name, String descriptor, String signature, Object value) {
+                members.add("field:" + name + descriptor);
+                return null;
+            }
+
+            @Override
+            public org.objectweb.asm.MethodVisitor visitMethod(
+                    int access, String name, String descriptor, String signature, String[] exceptions) {
+                members.add("method:" + name + descriptor);
+                return null;
+            }
+        }, 0);
+        return members;
     }
 
     /** 清单指纹：多份按 {@code ;} 连接；没给时写 {@code none}（「没给」与「给了一份空清单」不同）。 */

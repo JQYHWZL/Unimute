@@ -76,6 +76,12 @@ final class InterfaceInjection {
     private static final Set<String> SUPER_GAPS = ConcurrentHashMap.newKeySet();
     /** 表里点名却取不到字节的类：一条一行，与「补了但没生效」分开。 */
     private static final Set<String> MISSING_TARGETS = ConcurrentHashMap.newKeySet();
+
+    /** 表里有、但我们没实现那个垫片的接口（一行一条事实，只报一次）。 */
+    private static final Set<String> ABSENT_INTERFACES = ConcurrentHashMap.newKeySet();
+
+    /** 表里要换的超类在本视图里取不到（只在不许硬拒的视图里记）。 */
+    private static final Set<String> ABSENT_SUPERS = ConcurrentHashMap.newKeySet();
     /** 第几次加载：每次 {@link #install} 换代一次，自证行里印出来，免得两次加载的计数混成一份账。 */
     private static final AtomicInteger LOAD = new AtomicInteger();
 
@@ -246,6 +252,8 @@ final class InterfaceInjection {
         APPLIED.clear();
         SUPER_GAPS.clear();
         MISSING_TARGETS.clear();
+        ABSENT_INTERFACES.clear();
+        ABSENT_SUPERS.clear();
     }
 
     /** 读 TSV：{@code 原版名<TAB>intermediary 名<TAB>加上的接口,…<TAB>换掉的超类<TAB>说明}。 */
@@ -293,6 +301,23 @@ final class InterfaceInjection {
      * @return 补完的字节；表里没有这个类、或接口本来就在，返回原字节
      */
     static byte[] apply(String internalName, byte[] original, java.util.function.Predicate<String> resolvable) {
+        return apply(internalName, original, resolvable, unused -> true, true);
+    }
+
+    /**
+     * 同上，另回答「这个接口本身在我们的视图里取不取得到」。
+     *
+     * <p>为什么必须问：表里那一行要点名一个接口，而**垫片可能根本没实现**（实测 `IForgePlayer`：
+     * 表里有这行、`net/minecraftforge/common/extensions/` 下没有这个类）。把不存在的接口写进
+     * {@code interfaces} 表，运行期是 {@code NoClassDefFoundError}，编译期是 javac 直接编不过——
+     * 两种都比「这一行我们这次没做」贵得多。所以取不到就跳过并逐条留一行带码的事实，不静默。
+     */
+    static byte[] apply(
+            String internalName,
+            byte[] original,
+            java.util.function.Predicate<String> resolvable,
+            java.util.function.Predicate<String> interfaceResolvable,
+            boolean strictSuper) {
         Map<String, Row> current = table;
         if (current == null) {
             return original;
@@ -305,9 +330,21 @@ final class InterfaceInjection {
         Set<String> present = new LinkedHashSet<>(List.of(reader.getInterfaces()));
         List<String> missing = new ArrayList<>();
         for (String name : row.addedInterfaces()) {
-            if (!present.contains(name)) {
-                missing.add(name);
+            if (present.contains(name)) {
+                continue;
             }
+            if (!interfaceResolvable.test(name)) {
+                // 按接口名去重而不是按「类#接口」：缺的是**这个接口的垫片**，同一个接口被表里 20 行点名时
+                // 打 20 行只会把「我们少一个类」刷成一片噪音。行里带一处 class= 作证据就够了。
+                if (ABSENT_INTERFACES.add(name)) {
+                    System.out.println("interface-injection gap class=" + internalName + " interface=" + name
+                            + " reason=interface-shim-absent (" + HostCodes.HOST_CLASS_ABSENT + ")"
+                            + "（表里这一行要补这个接口，但我们的垫片里没有它：写进 interfaces 表会让这个类"
+                            + "在链接期 NoClassDefFoundError、编译期 javac 直接编不过。缺的是垫片实现，不是模组的问题）");
+                }
+                continue;
+            }
+            missing.add(name);
         }
         String superNext = null;
         String wantedSuper = row.superClass();
@@ -321,9 +358,21 @@ final class InterfaceInjection {
                 }
             } else if (!resolvable.test(wantedSuper)) {
                 // 换上去就等于把一个取不到的父类写进字节：类能定义（延迟解析），第一次实例化才炸，
-                // 而那时候栈在我们替原版类换的构造器上。宁可在定义期带码拒。
-                throw new IllegalStateException(HostCodes.INTERFACE_INJECTION_SUPER_UNRESOLVED + ": " + internalName
-                        + " 的超类要换成 " + wantedSuper + "，但宿主加载器里取不到这个类");
+                // 而那时候栈在我们替原版类换的构造器上。运行期必须带码拒（strictSuper=true，上面那条 throw）。
+                //
+                // 构建期是另一种结局：编译视图的消费者是 javac，它只看得到本进程 classpath。父类不在那儿时
+                // 写进去等于让**所有引用这个类的源码**编不过（实测：`CapabilityProvider` 不在 atgen 的
+                // classpath 上，`class_1799` 一换，整次构建红）。所以这一档跳过并留痕，运行期那份不受影响。
+                if (strictSuper) {
+                    throw new IllegalStateException(HostCodes.INTERFACE_INJECTION_SUPER_UNRESOLVED + ": "
+                            + internalName + " 的超类要换成 " + wantedSuper + "，但宿主加载器里取不到这个类");
+                }
+                if (ABSENT_SUPERS.add(internalName + "#" + wantedSuper)) {
+                    System.out.println("interface-injection gap class=" + internalName + " super=" + wantedSuper
+                            + " reason=super-shim-absent (" + HostCodes.HOST_CLASS_ABSENT + ")"
+                            + "（这一行要换的超类不在本视图的 classpath 上：写进字节会让引用它的源码全部编不过，"
+                            + "所以本视图跳过；运行期那份由宿主加载器自己判，取不到会带码拒）");
+                }
             } else {
                 superNext = wantedSuper;
             }

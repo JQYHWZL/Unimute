@@ -627,6 +627,9 @@ public final class HostLauncher {
             // 上游在这三处让模组做「依赖别的模组已经初始化好的东西」的工作（客户端渲染登记、IMC 收发），
             // 次序错了模组读到的是空表，所以次序写死在这里、不散到调用点。
             System.out.println(RegistryBridge.postLifecycleStage("FMLClientSetupEvent", armedModIds));
+            // 上游客户端序列里紧跟着 setup 的是「按键登记」：它由 ClientModLoader 自己发，不是原版锚点事件。
+            // 位置必须在这里——推到第一次 tick 的话，原版已经把按键表交给「控制」界面，模组登记的键不会出现。
+            System.out.println(RegistryBridge.postKeyMappingsRegistration(armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("InterModEnqueueEvent", armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("InterModProcessEvent", armedModIds));
             System.out.println(RegistryBridge.postLifecycleStage("FMLLoadCompleteEvent", armedModIds));
@@ -907,7 +910,14 @@ public final class HostLauncher {
         // 模组撞 NoSuchMethodError 而报错指向它自己。
         // 补丁面要先落成产物再装：宿主类字节交给装配点，装配点按补丁表把它补完、按内容寻址落成一份 jar、
         // 再**从那份 jar 里读回来**给 define 用（内存里补完就丢掉的那一版没有产物可复核、也没有逐类 sha）。
-        dev.unimute.host.patch.HostPatches.install(planned.mods().size(), hostClasses);
+        try {
+            dev.unimute.host.patch.HostPatches.install(planned.mods().size(), hostClasses,
+                    List.copyOf(jarsByFileName.values()));
+        } catch (dev.unimute.host.patch.UpstreamPatchLayer.Refused conflict) {
+            // 上游补丁的需求冲突：两件制品对同一目标要求相反的终态（一条要摘 final、另一条自己的 AT 要保住它）。
+            // 归 MOD_CONFLICT，带码拒绝并点名两侧；挑一个继续跑只会让另一个在链接期炸，而报错指向那个模组。
+            throw new LaunchRefused(conflict.code(), conflict.getMessage(), conflict, FailureKind.MOD_CONFLICT);
+        }
         // Forge 的 interface injection（给原版类补 implements IForge*）：与 AT/HostPatches 同一个时机——
         // 任何原版类被定义之前，字节一旦 define 就定死了。**这是一个此前只挂在 LoaderMain 上的装配步骤**：
         // 产品路径一次都不调，于是产品上 table 恒 absent、IForge* 一个都不补，模组在 cast 处链接期失败，
