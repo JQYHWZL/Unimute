@@ -90,7 +90,7 @@ while IFS=$(printf '\t') read -r index name; do
     "$PY" tools/oracle/run.py \
         --plan "$PLAN" --name "$name" --index "$index" --out "$OUT" \
         --meta "$META" --libs "$LIBS" --pins "$PINS" \
-        --timeout "$TIMEOUT" --shard "$SHARD/$SHARDS" --run-id "$RUN_ID" "${extra[@]}"
+        --timeout "$TIMEOUT" --shard "$SHARD" --shards "$SHARDS" --run-id "$RUN_ID" "${extra[@]}"
     item_status=$?
     item_seconds=$(( $(date +%s) - item_start ))
     produced=$(ls "$OUT"/records/"$stem"-*.json "$OUT"/excluded/"$stem"-*.json 2>/dev/null | head -n1)
