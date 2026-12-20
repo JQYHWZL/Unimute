@@ -16,6 +16,20 @@ on:
     # 批次分支**不再随 push 自动跑**：每次合入都触发一发会把队伍排满，而失败清单要
     # 一轮集齐、一次派发、一次显全部错。批次验证改由 148 每轮 `workflow_dispatch --ref batch/next`。
     branches: [main, unimute_and_other_fixes]
+    # 文档-only 的 push 不再排一发完整流程（2026-12-20，CI 提速）。判据与 PR 上那条 doc-only gate
+    # 用的是同一个文件面：`docs/**` 与仓根 `*.md`（README.md / KNOWN-ISSUES.md / AGENTS.md 这类，
+    # `*.md` 不跨目录分隔符，所以它只匹配仓根那一层）。
+    #
+    # 为什么 push 靠路径过滤、PR 不靠：push 上没有 PR 可挂 summary，让这一发根本不出现才是最省的；
+    # 而 PR 上如果也做路径过滤，整发 run 会消失，`doc-only gate` 那句
+    # `DOC_ONLY files=… doc=… non_doc=… doc_only=…` 的判据也没了——而它正是「凭哪个文件面跳的」
+    # 的唯一证据。所以 PR 保持「gate 秒级跑 + build 被 skip」这条老路。
+    #
+    # `handoffs/**` 有意**不**列在这里：那一栏由 `check-handoff-materials.sh` 与引用闸在 build 里核，
+    # 跳过 build 等于这两道闸对一次 handoffs 变更从没跑过。
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
   pull_request:
     branches: [main, unimute_and_other_fixes, batch/next]
   workflow_dispatch:
@@ -90,6 +104,32 @@ on:
         required: false
         default: 'all'
 
+# 同一分支只保留最新一发（2026-12-20 加，CI 提速）。
+#
+# 分组键只用 ref：PR 上是 `refs/pull/N/merge`（同一个 PR 连续 push 落进同一组，只跑最新那份 head），
+# main 上是 `refs/heads/main`（连续合入时，旧那发连同它已经跑了一半的
+# `load-side-acceptance` / `batch-acceptance` 一起被取消，不再压着队伍）。
+#
+# **main 上取消旧运行是安全的，而且是刻意的**：矩阵与上游对照取的是「main 上最近一次**成功**的
+# ci 运行」里的制品（`mod-matrix.yml` 从该 run 取 `unimute-build-<sha>` 与 `loader-dist`，并把
+# run id 写进 `matrix/provenance.json`），**不是某一发特定的 run**。被取消的 run 结论是 `cancelled`，
+# 永远不是 `success`，因此它不会被任何下游当成「最新一次成功」取走：要么更早那次成功仍在，
+# 要么这一发跑完成为新的「最新成功」。换句话说，我们关心的始终是「main 上最新一次成功的矩阵输入」，
+# 不是「某一次 push 的 run 必须活到结束」。
+#
+# workflow_dispatch 单独一组（`ci-dispatch-<ref>`）：手动派发的 `freeze` / `dist-release` 要把制品
+# 交回来（冻结清单、发行件、同一棵树打两次的复现对照），被一个更新的 push 顺手取消等于这批制品
+# 没人能重算；而连点两次 dispatch 仍然互斥（同组，后到者取消前一个）。
+#
+# 「取消」到底是什么语义（2026-12-20 在本仓实测，不是照抄文档）：旧那发的结论落成 `cancelled`，
+# 新那发在组被释放前是 `pending`；但对**已经抢到 runner 的作业**，取消不是瞬间的——本仓同时有
+# 十几个 job 在跑时，旧 run 会在 `in_progress` 上多停留几分钟才变成 `cancelled`（同一条机制在一条
+# 只有 `sleep 180` 的隔离 workflow 上是秒级生效的）。所以这条带来的是「不再累积过期运行」，
+# 不是「立刻掐断正在跑的那一发」；判据要看结论是不是 `cancelled`，不要看它几秒钟内有没有停。
+concurrency:
+  group: ci-${{ github.event_name == 'workflow_dispatch' && 'dispatch-' || '' }}${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # doc-only 快车道（2026-12-13 用户要求加速）：PR 只动文档路径时跳过 `build`，只跑轻量作业。
   #
@@ -130,6 +170,11 @@ jobs:
     needs: [doc-only]
     if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true')
     runs-on: ubuntu-latest
+    # 45 分钟（2026-12-20 定）。此前这条作业**没有**超时，用的是 GitHub 默认 360 分钟——
+    # 一个卡住的 runner 能占着 6 小时，而这正是队伍越排越长的一半原因。
+    # 数据（最近 26 发 ci + 三发健康 main push）：成功样本 13.7 / 15.1 / 15.4 分钟，
+    # 全部样本（含失败）p95 = 19.3、max = 19.5 分钟。45 = 2.3×p95，够慢一天，卡死那条不再拖 6 小时。
+    timeout-minutes: 45
     steps:
       # 必须取全历史：ContractIntegrityTest#chainIsAnchoredToGitHistory 与 ChainRewriteBoundaryTest
       # 用 `git merge-base --is-ancestor` 逐条核链条目的锚点提交，而 checkout 默认 fetch-depth=1
@@ -1058,6 +1103,9 @@ jobs:
   freeze:
     if: github.event_name == 'workflow_dispatch' && inputs.reason != '' && inputs.tests == '' && inputs.mixed_artifacts == '' && inputs.xver == '' && inputs.matrix == '' && inputs.gametest == ''
     runs-on: ubuntu-latest
+    # 45 分钟（2026-12-20 加，此前无超时 = 默认 360）。`freezeContract` 与 build 同为 gradle 工作量，
+    # 实测（最近 26 发）成功样本 1.2 分钟、全部样本 max 4.1 分钟；取 45 与 build 同档，宁宽不误杀。
+    timeout-minutes: 45
     steps:
       # 必须与 build job 一样取全历史：`freezeContract` 的写端要按段算出「谁改过什么」，
       # 那一步是 `git rev-list <条目提交>..HEAD`，浅克隆里 from 侧不存在，git 直接报
@@ -2062,7 +2110,11 @@ jobs:
     if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     needs: [build]
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    # 150 → 90（2026-12-20）。实测：三发成功样本 32.8 / 32.9 / **47.0** 分钟（run 50584012963 /
+    # 50581907853 / 50583953722），窗口内（含被取消的截断样本）p95 = 18.7 分钟。
+    # 取 90 = 1.9×观测最大值：这一档是最长的真作业（45 件一个 JVM 装配），压到 47 附近就会在
+    # 正常的一天里超时，而超时等于把 main 每次 push 的装载面读数整段丢掉——那比慢更贵。
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -2387,7 +2439,9 @@ jobs:
     if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     needs: [build]
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # 120 → 30（2026-12-20）。实测（最近 26 发）：成功样本 4.8 / 5.2 / 5.4 / 5.7 / 6.1 分钟，
+    # p95 = 6.1、max = 6.1。30 = 5×p95；这一档只判计划面（转换 + 预检、不装载），没有会突然变慢的段落。
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -2489,6 +2543,9 @@ jobs:
     # 打 tag 需要写权限；这是本仓唯一一处 contents: write，且只在这个作业、只在 tag=true 时用。
     permissions:
       contents: write
+    # 60 分钟**保持不变**（2026-12-20 复核）：最近 70 发里这个作业只拿到 3 份有时长的样本
+    # （0.2 / 0.2 / 0.3 分钟，全都在打包之前的步骤就结束了），**一份完整的打包样本都没有**，
+    # 无数据不砍。等有一发真跑到 `DIST_REPRO` 之后再按那一发的时长收。
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -2660,6 +2717,9 @@ jobs:
     needs: [build]
     if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
+    # 30 分钟（2026-12-20 加，此前无超时 = 默认 360）。实测四片各 1.6~2.9 分钟（run 50584012963 /
+    # 50583953722 / 50581907853），30 = 10×观测值：这一档是四片并行跑语料判读，卡住时不该占着 runner。
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -2732,6 +2792,8 @@ jobs:
     needs: [build, judge-shards]
     if: always() && needs.judge-shards.result == 'success'
     runs-on: ubuntu-latest
+    # 15 分钟（2026-12-20 加）。实测 0.2 分钟（只做聚合与逐件对照），15 = 75×，只防挂死。
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
