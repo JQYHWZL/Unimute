@@ -32,7 +32,17 @@ CLASSES=$REPO/build/classes/java/main
 RESOURCES=$REPO/build/resources/main
 MAPS=$(ls "$REPO"/libs/maps/official-mojmap-intermediary-*.tiny 2>/dev/null | head -n1)
 
-fail() { echo "LOADER_DIST_FAILED kind=$1 $2" >&2; exit 3; }
+# 失败时**保留现场**：没有现场就只能猜「是路径还是工具」，而猜出来的结论没法写进闸门。
+# `KEEP_ON_FAIL=1` 时不删 `$OUT`，并打一行 `LOADER_DIST_KEPT path=<绝对路径>`——让「现场在哪」也可读。
+# 默认仍然清（发行物要在每次构建后是可复现的，残留的半个 dist 比没有更危险）。
+KEEP_ON_FAIL=${KEEP_ON_FAIL:-0}
+fail() {
+  echo "LOADER_DIST_FAILED kind=$1 $2" >&2
+  if [ "$KEEP_ON_FAIL" = "1" ] && [ -n "${OUT:-}" ] && [ -d "$OUT" ]; then
+    echo "LOADER_DIST_KEPT path=$(cd "$OUT" && pwd) reason=KEEP_ON_FAIL=1" >&2
+  fi
+  exit 3
+}
 
 [ -d "$CLASSES/dev/unimute" ] || fail "no-classes" "先编译：$CLASSES 下没有 dev/unimute"
 # 只认三列表（official → mojmap → intermediary）：两列表喂给重写器是「声明 official、内容 mojmap」，
@@ -85,7 +95,15 @@ if command -v cygpath >/dev/null 2>&1; then
 else
   classes_native=$CLASSES
 fi
-JAR_ARGS=(--create --file "$OUT/unimute-loader.jar" --manifest "$manifest_native" --date="$JAR_DATE")
+# `--file` 同样要是原生形态：它没换形态时 `jar.exe` 把 `/c/Users/...` 读成相对路径 `\c\Users\...`，
+# **打包「成功」但产物落在另一个地方**（实测落在 `C:\c\Users\...\build\loader-dist\unimute-loader.jar`），
+# 于是下一步读条目表时「文件不存在」——而这看起来像 unzip 坏了。这是同一族的第三处（manifest、-C、--file）。
+if command -v cygpath >/dev/null 2>&1; then
+  jar_out_native=$(cygpath -w "$OUT/unimute-loader.jar")
+else
+  jar_out_native=$OUT/unimute-loader.jar
+fi
+JAR_ARGS=(--create --file "$jar_out_native" --manifest "$manifest_native" --date="$JAR_DATE")
 JAR_ARGS+=(-C "$classes_native" .)
 # 1b. 资源面里**只有仓里才有人读**的构建期资产不带进发行物。
 #
