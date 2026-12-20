@@ -130,6 +130,11 @@ def resolve_dependencies(manifest_path, declared, cache_dir, index_path):
             entry = dict(cached)
             entry["declaredRange"] = str(declared.get(raw) or "")
             resolved.append(entry)
+            # 缓存命中也要记 provides：否则同一分片里第二件制品的 fabric-* 子模块依赖
+            # 会因为「没走过候选循环」而被记成解析不到（噪声进了记录，读的人会以为环境缺东西）。
+            _, _, cached_provides = jar_identity(os.path.join(cache_dir, cached["file"]))
+            for provided_id in [str(item) for item in (cached_provides or [])]:
+                provided.setdefault(provided_id, entry)
             continue
         candidates = [row for row in rows
                       if not any(token in row["filename"].lower() for token in OTHER_LOADER_TOKENS)

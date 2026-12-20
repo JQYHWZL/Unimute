@@ -574,7 +574,7 @@ def run_one(args):
     for path in (records_dir, excluded_dir, logs_dir):
         os.makedirs(path, exist_ok=True)
     log_path = os.path.join(logs_dir, stem + ".log")
-    shard_id = "%s/%s" % (args.shard, plan["shards"])
+    shard_id = "%s/%s" % (args.shard, args.shards or plan["shards"])
     started_at = now_utc()
 
     def excluded(bucket, reason, rule, extra=None):
@@ -807,6 +807,7 @@ def main(argv):
     parser.add_argument("--asset-index", default="5")
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument("--shard", default="0")
+    parser.add_argument("--shards", default="")
     parser.add_argument("--run-id", default="local")
     parser.add_argument("--headless", dest="headless", action="store_true")
     parser.add_argument("--no-headless", dest="headless", action="store_false")
