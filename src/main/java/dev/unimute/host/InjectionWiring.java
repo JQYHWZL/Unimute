@@ -105,6 +105,7 @@ public final class InjectionWiring {
             List<HostRunner.Gap> gaps,
             HookStatus bootstrapHook,
             dev.unimute.inject.LandingArbitration.Analysis landing,
+            List<String> crossModLines,
             java.util.Optional<Refusal> refusal) {
 
         public Applied {
@@ -116,6 +117,7 @@ public final class InjectionWiring {
             ledgerLines = List.copyOf(ledgerLines);
             absentLines = List.copyOf(absentLines);
             builtinSites = List.copyOf(builtinSites);
+            crossModLines = List.copyOf(crossModLines);
             ledger = List.copyOf(ledger);
             gaps = List.copyOf(gaps);
             if (bootstrapHook == null) {
@@ -156,7 +158,8 @@ public final class InjectionWiring {
         /** 带上一条拒绝事实（装配层不再自己打判决行、也不再自造退出码）。 */
         public Applied withRefusal(String code, String why) {
             return new Applied(transformedClasses, ledgerLines, absentLines, builtinSites, ledger, applied, located,
-                    refused, absent, gaps, bootstrapHook, landing, java.util.Optional.of(new Refusal(code, why)));
+                    refused, absent, gaps, bootstrapHook, landing, crossModLines,
+                    java.util.Optional.of(new Refusal(code, why)));
         }
 
         /**
@@ -172,7 +175,7 @@ public final class InjectionWiring {
             List<String> merged = new ArrayList<>(leading);
             merged.addAll(ledgerLines);
             return new Applied(transformedClasses, merged, absentLines, builtinSites, ledger, applied, located,
-                    refused, absent, gaps, bootstrapHook, landing, refusal);
+                    refused, absent, gaps, bootstrapHook, landing, crossModLines, refusal);
         }
 
         /**
@@ -565,7 +568,7 @@ public final class InjectionWiring {
         allGaps.addAll(gaps);
         return new Applied(batch.transformedClasses(), batch.ledgerLines(), batch.absentLines(), batch.builtinSites(),
                 batch.ledger(), batch.applied(), batch.located(), batch.refused(), batch.absent(), allGaps,
-                batch.bootstrapHook(), batch.landing(), batch.refusal());
+                batch.bootstrapHook(), batch.landing(), batch.crossModLines(), batch.refusal());
     }
 
     /**
@@ -917,10 +920,9 @@ public final class InjectionWiring {
             declared.put(each.getKey(), MemberNamespace.rewrite(binaryName, each.getValue(),
                     line -> lines.add("member-namespace " + line + " class=" + each.getKey())));
         }
-        // 跨模组改写判据的自证行与 R4 告知行：按引擎交出来的原文照印，这里不重算第二份。
-        // 它们是「说明」不是判决，所以不进 `injection ` 明细栏——那一路的行形被冻结用例钉着
-        // （每行以 `injection ` 开头、含 REFUSED 的行数 == refused()）。
-        lines.addAll(outcome.crossModLines());
+        // 跨模组改写的自证行与 R4 告知行**不进** `ledgerLines`：那一路的行形被冻结用例钉着
+        // （每行以 `injection ` 开头、含 REFUSED 的行数 == refused()），混进去两条都当场破。
+        // 它们自成一栏，由 LoaderMain 单列一节印出来。
         InjectionEngine.Outcome modOutcome = new InjectionEngine.Outcome(declared, modLedger);
         return new Applied(
                 new TreeMap<>(declared),
@@ -937,6 +939,7 @@ public final class InjectionWiring {
                 // `builtinSources` 那一半里——拿 `modLedger` 去问会永远回 NOT_LEDGERED，把「装上了」判成「没进管线」。
                 hookStatusOf(outcome.ledger()),
                 outcome.landing(),
+                outcome.crossModLines(),
                 // R3 的拒绝事实由引擎交出（码 + 人话 + 见证），这里只换一层形状：
                 // 判决行与退出码仍然只在 LoaderMain 一处产出。
                 outcome.crossModRefusal().map(

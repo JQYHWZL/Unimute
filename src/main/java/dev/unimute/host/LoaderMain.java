@@ -1900,6 +1900,11 @@ public final class LoaderMain {
         for (String line : injection.absentLines()) {
             out.println(line);
         }
+        // 跨模组改写那一栏（自证行 + R4 的人话通知）自成一节：它不是判决台账，混进 `injection ` 明细行
+        // 会把「每行以 `injection ` 开头」与「含 REFUSED 的行数 == refused()」两条冻结判据一起打破。
+        for (String line : injection.crossModLines()) {
+            out.println(line);
+        }
         for (String line : injection.builtinSites()) {
             out.println(line);
         }
