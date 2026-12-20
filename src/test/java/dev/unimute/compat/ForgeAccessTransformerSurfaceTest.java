@@ -40,30 +40,30 @@ class ForgeAccessTransformerSurfaceTest {
 
     @Test
     void targetParsesTheThreeAtShapesAndRejectsTheRest() {
-        Target classTarget = new Target("net.minecraft.world.item.Item");
+        Target classTarget = Target.parse("net.minecraft.world.item.Item");
         assertEquals(TargetType.CLASS, classTarget.getType());
         assertEquals("net.minecraft.world.item.Item", classTarget.getClassName());
         assertEquals("Lnet/minecraft/world/item/Item;", classTarget.getASMType().getDescriptor(),
                 "getASMType 是语料真实调用的那一条");
 
-        Target fieldTarget = new Target("net.minecraft.world.item.Item/stackSize");
+        Target fieldTarget = Target.parse("net.minecraft.world.item.Item/stackSize");
         assertEquals(TargetType.FIELD, fieldTarget.getType());
         assertEquals("stackSize", fieldTarget.targetName());
 
-        Target methodTarget = new Target("net.minecraft.world.level.Level/getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;");
+        Target methodTarget = Target.parse("net.minecraft.world.level.Level/getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;");
         assertEquals(TargetType.METHOD, methodTarget.getType());
         assertEquals("getBlockState", methodTarget.targetName());
         assertTrue(methodTarget.getDescriptor().startsWith("(Lnet/minecraft/core/BlockPos;)"));
 
-        assertThrows(IllegalArgumentException.class, () -> new Target("   "),
+        assertThrows(IllegalArgumentException.class, () -> Target.parse("   "),
                 "空目标当场拒：空行会让引擎多一条什么都不做的规则");
-        assertThrows(IllegalArgumentException.class, () -> new Target("net.minecraft.world.item.Item/"),
+        assertThrows(IllegalArgumentException.class, () -> Target.parse("net.minecraft.world.item.Item/"),
                 "斜杠后没有成员名是写法错误，不猜成类级放宽");
     }
 
     @Test
     void accessTransformerMergesAccessAndFinalBitsLikeUpstream() {
-        Target target = new Target("net.minecraft.world.item.Item/stackSize");
+        Target target = Target.parse("net.minecraft.world.item.Item/stackSize");
         AccessTransformer rule = new AccessTransformer(target, AccessTransformer.Modifier.PUBLIC,
                 AccessTransformer.FinalState.REMOVEFINAL, "accesstransformer.cfg", 12);
 
@@ -78,7 +78,7 @@ class ForgeAccessTransformerSurfaceTest {
         assertTrue((AccessTransformer.FinalState.REMOVEFINAL.mergeWith(access | 0x0010) & 0x0010) == 0,
                 "REMOVEFINAL 关掉 ACC_FINAL");
 
-        AccessTransformer defaultedClass = new AccessTransformer(new Target("a.B"),
+        AccessTransformer defaultedClass = new AccessTransformer(Target.parse("a.B"),
                 AccessTransformer.Modifier.DEFAULT, AccessTransformer.FinalState.LEAVE, "x.cfg", 1);
         assertFalse(defaultedClass.isValid(), "类级 DEFAULT 放宽没有意义，上游同样记无效");
     }
@@ -102,7 +102,7 @@ class ForgeAccessTransformerSurfaceTest {
         assertTrue(list.getAccessTransformers().isEmpty(), "新建的表是空的——空表是事实");
         assertFalse(list.containsClassTarget(org.objectweb.asm.Type.getObjectType("a/B")));
 
-        list.register(new AccessTransformer(new Target("a/B/name"),
+        list.register(new AccessTransformer(Target.parse("a/B/name"),
                 AccessTransformer.Modifier.PUBLIC, AccessTransformer.FinalState.LEAVE, "x.cfg", 3));
         assertTrue(list.containsClassTarget(org.objectweb.asm.Type.getObjectType("a/B")));
         assertEquals(1, list.getTransformersForTarget(org.objectweb.asm.Type.getObjectType("a/B")).size());
@@ -123,7 +123,7 @@ class ForgeAccessTransformerSurfaceTest {
 
         list.unregister(7, highest);
         assertEquals(1, list.getListeners(7).length, "unregister 只摘一次");
-        list.unregisterAll(7, lowest);
+        ListenerList.unregisterAll(7, lowest);
         assertEquals(0, list.getListeners(7).length);
 
         ListenerList.ListenerListInst inst = (ListenerList.ListenerListInst)
@@ -133,11 +133,11 @@ class ForgeAccessTransformerSurfaceTest {
 
     @Test
     void eventListenerHelperCachesPerClassAndReadsCancelable() {
-        EventListenerHelper helper = new EventListenerHelper();
-        assertSame(helper.getListenerList(CancelableEvent.class), helper.getListenerList(CancelableEvent.class),
+        assertSame(EventListenerHelper.getListenerList(CancelableEvent.class),
+                EventListenerHelper.getListenerList(CancelableEvent.class),
                 "同一个事件类拿回同一张表");
-        assertTrue(helper.isCancelable(CancelableEvent.class), "@Cancelable 的事件才可取消");
-        assertFalse(helper.isCancelable(PlainEvent.class), "没有注解就不是");
+        assertTrue(EventListenerHelper.isCancelable(CancelableEvent.class), "@Cancelable 的事件才可取消");
+        assertFalse(EventListenerHelper.isCancelable(PlainEvent.class), "没有注解就不是");
     }
 
     @Test
