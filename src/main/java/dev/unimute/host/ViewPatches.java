@@ -46,6 +46,17 @@ final class ViewPatches {
         default boolean resolvableInterface(String internalName) {
             return resolvable(internalName);
         }
+
+        /**
+         * 换超类取不到时是不是硬失败。
+         *
+         * <p>运行期是（延迟解析会把 {@code NoSuchMethodError} 推到第一次实例化，栈还在我们换的构造器上）；
+         * 构建期否——编译视图的消费者是 javac，它只看得到本进程 classpath，父类不在那儿时写进去等于让
+         * 所有引用这个类的源码编不过。两档由调用方表态，不在流水线里二选一。
+         */
+        default boolean strictSuperReplacement() {
+            return true;
+        }
     }
 
     /** 流水线的次序（逐行打进两边的日志：读的人据此核对「两条路是不是同一条」）。 */
@@ -67,7 +78,11 @@ final class ViewPatches {
         current = ClassTransforms.apply(internalName, current);
         current = StaticMemberPatch.apply(internalName, current);
         return InterfaceInjection.apply(
-                internalName, current, resolution::resolvable, resolution::resolvableInterface);
+                internalName,
+                current,
+                resolution::resolvable,
+                resolution::resolvableInterface,
+                resolution.strictSuperReplacement());
     }
 
     /** 这一步改的只是类/成员的可见性与 {@code final}：不变式「除访问位外逐字节相同」对它们成立。 */

@@ -483,6 +483,11 @@ public final class CompileView {
         public boolean resolvableInterface(String internalName) {
             return classPresent(internalName);
         }
+
+        @Override
+        public boolean strictSuperReplacement() {
+            return false;
+        }
     };
 
     /** 我们的 classpath 上有没有这个类：问资源而不是 `Class.forName`，免得把「没有」写成一次异常兜底。 */
