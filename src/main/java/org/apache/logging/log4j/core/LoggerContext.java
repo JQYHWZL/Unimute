@@ -35,6 +35,15 @@ public class LoggerContext {
 
     public static final String PROPERTY_CONFIG = "config";
 
+    /** 共享实例的持有者：上游按类加载器建/查上下文，我们只有一份日志后端，所以只答一个实例。 */
+    private static final class Shared {
+
+        private static final LoggerContext ACTIVE = new LoggerContext("unimute");
+
+        private Shared() {
+        }
+    }
+
     private final String name;
 
     private final Map<String, Logger> loggers = new ConcurrentHashMap<>();
@@ -45,6 +54,20 @@ public class LoggerContext {
 
     public LoggerContext(String name, Object externalContext) {
         this.name = name == null ? "" : name;
+    }
+
+    /**
+     * 当前上下文（上游 {@code LoggerContext#getContext()} 同签名）。
+     *
+     * <p>上游按类加载器建/查，并在没有时**初始化一个**；我们的日志后端只有一份
+     * （{@code java.util.logging} 的全局表），所以这里恒定答同一个实例——这比「每次造一个新的」忠实：
+     * 上游的语义是「当前上下文」，不是「一个新的上下文」。
+     *
+     * <p>拿到的上下文可以真的用：{@link #getLogger(String)} 同名同实例，{@link #getRootLogger()} 是根，
+     * 它们的 {@code name()} 与 JUL 那边同名。{@link #getConfiguration()} 仍然恒抛（见类注释）。
+     */
+    public static LoggerContext getContext() {
+        return Shared.ACTIVE;
     }
 
     public String getName() {

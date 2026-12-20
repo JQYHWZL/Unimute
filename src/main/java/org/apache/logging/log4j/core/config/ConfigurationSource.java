@@ -1,7 +1,10 @@
 package org.apache.logging.log4j.core.config;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.net.URI;
 
 /**
  * 上游 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.config.ConfigurationSource}：
@@ -40,6 +43,22 @@ public class ConfigurationSource {
         }
         this.stream = stream;
         this.file = file;
+    }
+
+    /**
+     * 从 URI 建配置源（上游 {@code ConfigurationSource#fromUri(URI)} 同签名）。
+     *
+     * <p>真的去打开那个 URI：{@code file:} 的顺带记住文件（{@link #getFile()} 才有答案），其余协议只留流。
+     * 打不开时**响亮失败**（{@link UncheckedIOException} 点名 URI），不返回 {@link #NULL_SOURCE}——
+     * 「读不到配置」与「没有配置」是两件事，混成一个会让配错路径的模组看起来像没配。
+     */
+    public static ConfigurationSource fromUri(URI uri) {
+        File file = "file".equals(uri.getScheme()) ? new File(uri) : null;
+        try {
+            return new ConfigurationSource(uri.toURL().openStream(), file);
+        } catch (IOException unreadable) {
+            throw new UncheckedIOException("配置源打不开（fromUri）：" + uri, unreadable);
+        }
     }
 
     public File getFile() {
