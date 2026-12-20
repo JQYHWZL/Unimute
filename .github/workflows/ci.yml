@@ -660,7 +660,10 @@ jobs:
           # `@Accessor("openSound")`，而 1.20.1 的 FenceGateBlock 没有这个字段（四份独立证据见
           # docs/tlm-accessor-mod-defect.md），判 MOD_DEFECT 是对的——但那一格要求 PASS，所以不再拿它当冒烟件；
           # 它改当「判据正确」的正例留在那份文档里。solmaid 依赖 TLM，单独留下会 DEPENDENCY_MISSING，故一并换下。
-          for pattern in 'cloth-config-*-forge.jar'; do
+          # 第二件是「真会触发装配点 installed 路径」的语料：`balm-forge` 引用 `ICapabilityProvider#getCapability`
+          # 一族（补丁表里那 16 行的一员），于是 `demanded` 非空、走到 `installed … donors=present`。
+          # 两件都过才叫绿：一件证明「没有需求时 skipped 是合法结局」，一件证明「有需求时真的装上了」。
+          for pattern in 'cloth-config-*-forge.jar' 'balm-forge-*.jar'; do
             hit=$(find "$corpus" -type f -name "$pattern" 2>/dev/null | sort | head -n1)
             if [ -z "$hit" ]; then
               echo "LOADER_DIST_FAILED kind=no-artifact pattern=$pattern corpus=$corpus"; exit 3
@@ -745,24 +748,50 @@ jobs:
           # `static-member-patch installed … donors=…` 才是装配点自己的自述（donor 在不在）。
           grep -m1 '^static-member-patches ' /tmp/run.txt
           installed=$(grep -m1 '^static-member-patch installed' /tmp/run.txt)
-          echo "assembly-line=${installed:-<absent>}"
+          # `skipped reason=<非空>` 是**合法结局**，不是绕过：补丁表的装配是「按需求装」
+          # （`UpstreamPatchLayer.plan()` 按字节码引用算谁需要哪条），本次加载集合里没有制品引用补丁表里的成员时，
+          # 一条都不补、原版类按原样定义，装配点照样走到了。原判据只认 `installed … donors=…`，于是换上一件
+          # 不引用补丁成员的语料（cloth-config）必然红在判据自己写窄了——那是闸门的错，不是加载器的错。
+          # 放宽后的三个条件缺一不可：①结局是 installed 或 skipped；②skipped 的 reason 必须非空
+          # （空 reason = 我们没算出为什么，不是「没人需要」）；③run-exit=0 且 run-verdict=PASS*。
+          skipped=$(grep -m1 '^static-member-patch skipped reason=' /tmp/run.txt)
+          echo "assembly-line=${installed:-${skipped:-<absent>}}"
           run_verdict=$(grep -m1 -E '^(PASS|REFUSED)' /tmp/run.txt)
           echo "run-verdict=$run_verdict"
-          if [ -z "$installed" ]; then
+          if [ -z "$installed" ] && [ -z "$skipped" ]; then
             echo "LOADER_DIST_FAILED kind=no-assembly-line run-exit=$run_code"
             grep -m5 -E '^(brand|host-namespace|static-member-patch)' /tmp/run.txt
             tail -n 20 /tmp/run.txt
             tail -n 20 /tmp/run.err
             exit 3
           fi
-          case "$installed" in
-            *donors=present*) : ;;
-            *)
-              echo "LOADER_DIST_FAILED kind=donors-absent assembly=$installed"
+          assembly="$installed"
+          if [ -n "$installed" ]; then
+            case "$installed" in
+              *donors=present*) : ;;
+              *)
+                echo "LOADER_DIST_FAILED kind=donors-absent assembly=$installed"
+                exit 3
+                ;;
+            esac
+          else
+            assembly="$skipped"
+            # reason 非空：`skipped reason=` 后面必须有内容，空的就是「我们没算出来」。
+            reason=$(printf '%s' "$skipped" | sed -n 's/.*reason=\([^ ]*\).*//p')
+            if [ -z "$reason" ]; then
+              echo "LOADER_DIST_FAILED kind=skip-without-reason assembly=$skipped"
               exit 3
-              ;;
-          esac
-          echo "LOADER_DIST_ASSEMBLY ok line=$installed"
+            fi
+            case "$run_code:$run_verdict" in
+              0:PASS*) : ;;
+              *)
+                echo "LOADER_DIST_FAILED kind=skip-without-pass run-exit=$run_code verdict=$run_verdict"
+                exit 3
+                ;;
+            esac
+            echo "LOADER_DIST_ASSEMBLY ok skipped reason=$reason (合法结局：本次没有制品引用补丁表成员)"
+          fi
+          echo "LOADER_DIST_ASSEMBLY ok line=$assembly"
           # 运行面这一档：退出码 0（通过）与 1（带码拒绝）都算**跑到了判决**；2/3/124 是参数错/崩溃/超时，
           # 说明分发本身坏了，不是判决；缺判决行同样算没跑起来。
           case "$run_code" in
