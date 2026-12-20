@@ -1,6 +1,7 @@
 package dev.unimute.depend;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.FailureKind;
@@ -60,14 +61,25 @@ class PlatformIdentityDependencyTest {
     @Test
     void callerCanDeclareExtraProvidedIdsWithoutChangingThePlatformTable() {
         UmIr.Mod mod = mod("s5probe", "1.0.0", dep("hostprovided", UmIr.DependencyKind.REQUIRED, "*"));
-        // evaluate(List) 走的是 loadedOnly 那条不全素材路：素材不全 = 我方债 + 继续加载，所以这一侧本来就是 Accepted。
-        // 真正的对照必须交全档素材——那时「平台自带的那档没提供」才是拒绝的依据。
+        // 旧期望「素材不全 = 我方债 + 继续加载，所以 Accepted」**已过期**：2026-12-20 裁定「必需依赖缺失
+        // 一律拒绝启动」，覆盖了 2026-12-13 那条「素材不全就带着缺口继续」。同一条路现在仍然拒绝，
+        // 只是归属与码不同——素材不全时「找不到」只说明我们没看第 3、5 档，所以记我方债
+        // （DEPENDENCY_UNRESOLVABLE / LOADER_DEFECT，理由行以 inventory=incomplete 开头），
+        // 不是 DEPENDENCY_MISSING（那会把我们的视野缺口算成玩家的安装问题）。
+        // 真正的对照仍然必须交全档素材——那时「平台自带的那档没提供」才是安装侧的事实。
         DependencySources complete =
                 new DependencySources(DependencySources.loadedOnly(List.of(mod)).candidates(), Map.of(), true);
 
-        assertTrue(
-                DependencyGraph.evaluate(List.of(mod)) instanceof DependencyGraph.Verdict.Accepted,
-                "素材不全时不许整批拒（我方债 + 继续加载）");
+        LoadRefusal incompleteMaterial = assertInstanceOf(
+                DependencyGraph.Verdict.Refused.class, DependencyGraph.evaluate(List.of(mod)))
+                .refusals()
+                .get(0);
+        assertEquals(DependencyGraph.CODE_DEPENDENCY_UNRESOLVABLE, incompleteMaterial.code(),
+                "素材不全时「找不到」是我们没看全，不是玩家没装：" + incompleteMaterial);
+        assertEquals(FailureKind.LOADER_DEFECT, incompleteMaterial.kind(),
+                "归因必须落在我方债那一档：" + incompleteMaterial);
+        assertTrue(incompleteMaterial.detail().startsWith("inventory=incomplete"),
+                "理由行必须以 inventory=incomplete 开头，读的人才分得清这一条的前提：" + incompleteMaterial.detail());
         assertTrue(
                 DependencyGraph.resolve(List.of(mod), complete).verdict()
                         instanceof DependencyGraph.Verdict.Refused,

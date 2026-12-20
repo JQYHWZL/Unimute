@@ -504,22 +504,30 @@ class NeoForgeConverterTest {
 
     @Test
     void carriesTheDependencyMapperUnmappedDeclarationsVerbatim(@TempDir Path directory) throws IOException {
-        // 夹具漂移的教训：这里原来 replace 的是 `versionRange="[21.1,22)"`，而 NEOFORGE_METADATA 后来
-        // 改成 `[47.1,48)`，于是 replace 静默变成 no-op——制品里根本没有 side 字段，用例从「拒绝」变成
-        // 「通过」，看着像判据变宽，其实是这条用例测的形态已经不存在了。锚点必须与夹具当前文本一致。
+        // 两次夹具漂移的教训，两次的形态不同：
+        // ① 起初 replace 的是 `versionRange="[21.1,22)"`，而 NEOFORGE_METADATA 后来改成 `[47.1,48)`，
+        //    replace 静默变成 no-op——用例测的形态已经不存在了。
+        // ② 接着的锚点是给依赖块加 `side="CLIENT"`（当时 side 是未承载声明）。**该期望已过期**：
+        //    {@code DependencyMappingResult.SideDeclaration} 落地后 side 是承载字段，同一条夹具现在
+        //    转换成功且零缺口（实测 `CONVERTED gaps=[]`），「拒绝」不再是它该有的结论。
+        //    未承载声明的判据没变宽，变的是 side 的去处；所以这里换成一个**今天仍然未承载**的形态：
+        //    表名不是单级 `[[dependencies.<modid>]]`（多一级），转换器不猜它的语义，按 CLS-006 拒绝。
+        //    用「追加一整块」而不是 replace，就是为了让夹具锚点不可能静默变成 no-op。
         NeoForgeConverter.Outcome.Refused refused = refused(neoForgeJar(
                 directory,
-                ModJarBuilder.NEOFORGE_METADATA.replace(
-                        "versionRange=\"[47.1,48)\"", "versionRange=\"[47.1,48)\"\nside=\"CLIENT\"")));
+                ModJarBuilder.NEOFORGE_METADATA
+                        + "\n[[dependencies.neomod.extra]]\n"
+                        + "modId=\"ghost\"\n"));
 
         assertEquals("UNMAPPED_DECLARATIONS", refused.refusal().code());
-        assertTrue(refused.refusal().detail().contains("side"), refused.refusal().detail());
+        assertTrue(refused.refusal().detail().contains("dependencies.neomod.extra"),
+                "拒绝理由必须点名那条没承载的声明，而不是笼统说「有未映射项」：" + refused.refusal().detail());
 
         UmIr.Mod audit = refused.auditIr().orElseThrow();
         List<String> declarations = audit.unmappedDeclarations().stream()
                 .map(UmIr.UnmappedDeclaration::declaration)
                 .toList();
-        assertEquals(List.of("[[dependencies.neomod]].side"), declarations, "M3 的未映射项必须原样进入 IR");
+        assertEquals(List.of("dependencies.neomod.extra"), declarations, "M3 的未映射项必须原样进入 IR");
         assertEquals(
                 List.of("neoforge"),
                 audit.dependencies().stream().map(UmIr.Dependency::modId).toList(),

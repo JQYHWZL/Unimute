@@ -65,7 +65,10 @@ class NestedModuleDependencyTest {
         LoadRefusal first = refused.refusals().get(0);
         assertEquals("DEPENDENCY_MISSING", first.code(),
                 "缺一个真的不存在的依赖，必须按依赖缺失拒绝: " + first);
-        assertEquals(FailureKind.MOD_DEFECT, first.kind(), "缺依赖是模组侧的问题: " + first);
+        // 旧期望 MOD_DEFECT（「缺依赖是模组侧的问题」）**已过期**：DEC-2001（2026-12-20 裁定）把归因从三档
+        // 扩为四档，缺必需依赖是**安装侧**的环境事实 —— 声明必需依赖是正常写法，缺的是玩家没把它装进
+        // 同一个加载集合，记成模组缺陷会把人指向作者（作者是对的）。码不变，变的是它落在哪一档。
+        assertEquals(FailureKind.ENVIRONMENT, first.kind(), "缺依赖是安装侧的环境事实，不是模组写错: " + first);
         assertTrue(first.detail().contains("ghostmod"),
                 "拒绝必须点名缺的是哪一个 mod id: " + first.detail());
     }
