@@ -1,0 +1,44 @@
+// 「不含垫片 jar 的 classpath」回归跑法：在 Test 任务执行前把指定的 jar 从 classpath 里剔掉。
+//
+// 为什么需要它：有一类缺陷只在「父加载器恰好能从 classpath 加载到某个 jar」时被遮住——
+// 夹具因此是绿的，而真实运行期（制品自带那个 jar，我们不提供）立刻 NoClassDefFoundError。
+// 用一个 init script 改 classpath，而不是改 build.gradle：跑法是**可选的一次**，
+// 不该把日构建的 classpath 也改掉；而且 init script 只在显式 `-I` 时生效，不会被谁顺手继承。
+//
+// 用法：
+//   ./gradlew -I scripts/guards/slim-classpath.init.gradle test --tests 'dev.unimute.inject.extras.*'
+// 环境变量：
+//   SLIM_CLASSPATH_STRIP  逗号分隔的文件名子串（默认 `mixinextras`），命中的 jar 会被剔掉；
+//   SLIM_CLASSPATH_STRICT=1  剔除后仍有命中则不静默继续（默认 0：允许「本来就没有这个 jar」，
+//                            那种情况下两组读数相同，本身就是一条结论）。
+//
+// 剔除结果一律打印（`SLIM_CLASSPATH`），因为「剔了 0 个」与「剔了 3 个」是两条完全不同的结论，
+// 而它们在测试输出里长得一模一样。
+
+def stripTokens = (System.getenv('SLIM_CLASSPATH_STRIP') ?: 'mixinextras')
+        .split(',')
+        .collect { it.trim().toLowerCase() }
+        .findAll { !it.isEmpty() }
+def strict = System.getenv('SLIM_CLASSPATH_STRICT') == '1'
+
+gradle.allprojects { project ->
+    project.tasks.withType(Test).configureEach { task ->
+        task.doFirst {
+            def before = task.classpath.files.findAll { it.name.toLowerCase() }
+            def removed = before.findAll { file ->
+                stripTokens.any { token -> file.name.toLowerCase().contains(token) }
+            }
+            task.classpath = task.classpath.filter { file ->
+                !stripTokens.any { token -> file.name.toLowerCase().contains(token) }
+            }
+            println "SLIM_CLASSPATH task=${task.path} strip=${stripTokens.join(',')} " +
+                    "before=${before.size()} removed=${removed.size()} after=${task.classpath.files.size()}"
+            removed.each { println "SLIM_CLASSPATH removed=${it}" }
+            if (strict && removed.isEmpty()) {
+                throw new GradleException(
+                        "SLIM_CLASSPATH strict=1 但一件都没剔掉（strip=${stripTokens.join(',')}）：" +
+                                "这次「不含 jar 的读数」与含 jar 那次是同一个 classpath，结论无效")
+            }
+        }
+    }
+}
