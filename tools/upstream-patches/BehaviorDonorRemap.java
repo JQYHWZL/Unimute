@@ -106,8 +106,8 @@ public final class BehaviorDonorRemap {
                     }
                     if (line.startsWith("\tm\t") && current != null) {
                         String[] cells = line.split("\t");
-                        if (cells.length >= 4) {
-                            members.put(cells[2], cells[3]);
+                        if (cells.length >= 3) {
+                            members.put(cells[1], cells[2]);
                         }
                     }
                 }
