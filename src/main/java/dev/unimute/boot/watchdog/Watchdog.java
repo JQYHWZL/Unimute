@@ -38,8 +38,7 @@ import java.util.concurrent.locks.LockSupport;
  * <h2>阶段 id 的两套前缀，不许混</h2>
  *
  * <p>{@code boot:} 是启动侧自己排的阶段（参数 → 接缝 → 主循环 → atlas/window 这类）；
- * {@code mod:} 是**模组初始化期**按字节码顺序摸到的上游类分出来的 13 段，顺序见主导者的
- * {@code handoffs/api-surface/stages-forge.md}：
+ * {@code mod:} 是**模组初始化期**按字节码顺序摸到的上游类分出来的 13 段，顺序固定为：
  * {@code mod-ctor → side-dist → config → eventbus → registry → items → fluids → capabilities →
  * network → client → util → fml-misc → misc}。
  *

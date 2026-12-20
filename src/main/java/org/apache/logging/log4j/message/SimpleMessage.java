@@ -5,8 +5,8 @@ package org.apache.logging.log4j.message;
  *
  * <h2>语料证据</h2>
  *
- * <p>{@code org/apache/logging/log4j/message/SimpleMessage} 出现在语料的类引用里（见
- * {@code handoffs/UNIM-279/gap-ledger.tsv} 的 log4j 段）；本类按上游 2.19.0 的公开面声明。
+ * <p>{@code org/apache/logging/log4j/message/SimpleMessage} 出现在语料的类引用里（那一轮的逐条扫描
+ * 记录不入仓）；本类按上游 2.19.0 的公开面声明。
  *
  * <pre>
  * public class org.apache.logging.log4j.message.SimpleMessage

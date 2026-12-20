@@ -9,7 +9,7 @@
   * 签名只从**上游字节**取（javap 能看到的那些），不从源码猜；
   * 方法体一律抛 UnsupportedOperationException，**不返回假值**；
   * 已存在的手写实现**一律跳过**，绝不覆盖；
-  * 每个文件带 GENERATED 头，生成清单落在 handoffs/shimgen-manifest.tsv；
+  * 每个文件带 GENERATED 头，生成清单落在 build/shimgen-manifest.tsv（临时物，不进仓）；
   * 只处理上游包名前缀的垫片族（net/fabricmc、org/apache/logging）。
     net/minecraft/** 与 com/mojang/** 不是垫片，是索引面；net/minecraftforge/** 与
     org/spongepowered/** 需要 mojmap→intermediary 改写，不在本批。
@@ -334,7 +334,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--demand", default=os.path.expanduser(
         "~/.capy/drive/captain-523nq2/handoffs/shim-class-demand.tsv"))
-    parser.add_argument("--manifest", default=os.path.join(REPO, "handoffs", "shimgen-manifest.tsv"))
+    parser.add_argument("--manifest", default=os.path.join(REPO, "build", "shimgen-manifest.tsv"))
     parser.add_argument("--limit", type=int, default=30)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--also-ref", action="append", default=None,

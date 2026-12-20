@@ -67,6 +67,12 @@ env:
   LIBGL_ALWAYS_SOFTWARE: '1'
   GALLIUM_DRIVER: 'llvmpipe'
 
+# 同一 ref + 同一上游加载器只留最新一发（2026-12-20，CI 提速）：一次派发 10~40 分钟、每片要起
+# 真客户端，连点两次等于把成本翻倍。分组键带 `loader`：fabric 与 neoforge 是两组独立对照。
+concurrency:
+  group: upstream-oracle-${{ github.ref }}-${{ inputs.loader }}
+  cancel-in-progress: true
+
 jobs:
   plan:
     runs-on: ubuntu-latest

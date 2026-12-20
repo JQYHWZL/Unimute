@@ -9,7 +9,7 @@
 2. 产出一句话结论：几组、其中几组要问玩家、几组只加载一份。
 
 用法：
-    python tools/classgate/shims/fabric/dupes/corpus_report.py --corpus <目录> --out handoffs/corpus-duplicate-classes.tsv
+    python tools/classgate/shims/fabric/dupes/corpus_report.py --corpus <目录> --out build/corpus-duplicate-classes.tsv
 """
 
 from __future__ import annotations

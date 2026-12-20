@@ -55,7 +55,16 @@ public final class ContractFreezer {
             // 测试面：只有判据本体与证据夹具逐字节冻（见 TestFreezeSurface#BYTE_FROZEN_PREFIXES），
             // 其余按 contracts/test-ratchet.json 的包级棘轮守卫。两侧都不落的文件在 hashTree 里直接抛。
             "src/test",
-            "records");
+            "records",
+            // 入库的生成物也是证据：`docs/refusal-codes.json` 由 `freezeCodegen`（{@link FreezeCodegenMain}）产出，
+            // 是 IDE 侧与启动器真正读的那份码表。2026-12-20 的真实事故：一笔提交把它删掉 121 条登记
+            // （reportVersion 3→2、468→347），而提交正文写的是「与树逐字节相同」——旧表在主干上停了一个半小时
+            // 没人发现，**因为 `docs/` 不在本清单的根里**。生成物不在根里，等于它的漂移在门禁眼里不存在。
+            //
+            // 只收这一个文件而不是整个 `docs/`：`docs/architecture-map.json` 不是生成物（没有生成器，
+            // 由 `scripts/arch-map-check.sh` 校验它与 .md 的一致性），把整目录收进来会把大量人写的文档
+            // 逐字节冻住，而那类改动的正常频率与判据本体不是一个量级。
+            "docs/refusal-codes.json");
 
     public static final String MANIFEST_PATH = "contracts/frozen-files.json";
     public static final String ANCHOR_PATH = "contracts/frozen-files.anchor.json";
