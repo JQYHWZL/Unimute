@@ -80,8 +80,16 @@ class FabricLoaderShimTest {
         FabricLoader loader = FabricLoader.getInstance();
         assertThrows(UnsupportedOperationException.class, () -> loader.getMappingResolver(),
                 "映射解析器没有承载，必须抛");
-        assertThrows(UnsupportedOperationException.class, () -> loader.getEntrypoints("main", Object.class),
-                "入口点不从加载器 API 再取一遍，必须抛");
+        // 旧期望「入口点不从加载器 API 再取一遍，必须抛 UOE」**已过期**：那三个入口点方法现在是承载面
+        // （PendingEntrypoints 按 (插槽, 方法名, 描述符) 从登记簿作答；真实模组在 onInitialize 里就调它，
+        // 一调即崩才是缺陷）。承载面只剩一种必须抛的情形：登记簿还没建——「我们还没准备好」与
+        // 「没有这一条」是两个答案，折成空表会让模组走错分支。所以这里钉的是那个异常的类型与它点名的键，
+        // 仍然不许返回空表。
+        IllegalStateException unbound = assertThrows(IllegalStateException.class,
+                () -> loader.getEntrypoints("main", Object.class),
+                "登记簿未建立时必须抛，不许折成空表");
+        assertTrue(unbound.getMessage().contains("key=main"),
+                "异常必须点明是哪一次查询： " + unbound.getMessage());
         assertThrows(UnsupportedOperationException.class,
                 () -> loader.getObjectShare().whenAvailable("x", (key, value) -> { }),
                 "「等某个共享值出现」没有承载，必须抛");

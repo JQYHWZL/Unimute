@@ -236,15 +236,23 @@ public final class Versions {
         }
     }
 
-    /** 类路径那份（随 jar 发布）：资源不在是「这一处没有」，读不出来是这份发行件坏了。 */
+    /**
+     * 类路径那份（随 jar 发布）：资源不在是「这一处没有」，读不出来是这份发行件坏了。
+     *
+     * <p>写成 {@code ofNullable(...).map(...)} 而不是「取到流之前先判空、空了直接返回」：后者在静态检查里
+     * 就是「null 守卫分支直接退出」（SC003）——两种「没有」的结局由调用方 {@link #resolve} 统一判，
+     * 这个方法只负责「有就把字节读成对象」。
+     */
     private static Optional<Sourced> readClasspath(ClassLoader classpath) {
         String label = "classpath:" + IDENTITIES_SOURCE;
-        try (InputStream stream = classpath.getResourceAsStream(IDENTITIES_SOURCE)) {
-            if (stream == null) {
-                return Optional.empty();
-            }
-            return Optional.of(new Sourced(label,
-                    parse(JSON.readTree(new String(stream.readAllBytes(), StandardCharsets.UTF_8)), label)));
+        return Optional.ofNullable(classpath.getResourceAsStream(IDENTITIES_SOURCE))
+                .map(stream -> readSourced(stream, label));
+    }
+
+    private static Sourced readSourced(InputStream stream, String label) {
+        try (InputStream opened = stream) {
+            return new Sourced(label,
+                    parse(JSON.readTree(new String(opened.readAllBytes(), StandardCharsets.UTF_8)), label));
         } catch (IOException unreadable) {
             throw new IllegalStateException("类路径上的 " + IDENTITIES_SOURCE + " 读不出来（" + unreadable
                     + "）：这份发行件是坏的，不回落默认号", unreadable);
