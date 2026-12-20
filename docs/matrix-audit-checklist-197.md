@@ -31,9 +31,9 @@
 | R2.2 | 逐件**执行结局**取值集合 = `{RAN_HANDOVER, REFUSED, CRASHED, UNVERIFIED}`（实现里这一列叫 `verdict`，**不是** `stage`） | 扫逐件行该列取值集合 | 恰好这四值，无空、无其它 | 出现第五个值（例如 `PARTIAL`）——把落地程度混进了执行结局 |
 | R2.3 | **派生桶**取值集合 = `{PASS(clean), REFUSED_OURS, NON_OURS, DID_NOT_RUN}`，且是**派生列**不是输入列 | 看报表是否给出桶列；对每件核它的来源（`verdict` + `gaps` + `code`） | 恰好这四值；每一件的桶都能由它的三样证据重算出来 | 桶列缺省、或报表直接把桶当成上游字段透传（那就没有派生判据可核） |
 | R2.4 | 派生判据**按证据**而不是按字符串前缀 | 读派生实现：判据里必须出现 `gaps` 与 `code` 的参与；`verdict` 只作为执行结局输入 | 至少一条判据是「`gaps>0` ⇒ 不可能是 `PASS(clean)`」，且它与 `verdict` 的取值无关 | 判据写成 `verdict in ("PASS","FULLY_EFFECTIVE") ⇒ PASS(clean)`（只看字符串）——上游词表变一次就静默错 |
-| R2.5 | `gaps>0` 一律不是 `PASS(clean)` | 筛桶为 `PASS(clean)` 的行，看 `gaps` 列 | 全部 `gaps=0` | 任何一件 `PASS(clean)` 且 `gaps>0` = **把债算成通过** |
+| R2.5 | `gaps>0` 一律不是 `PASS(clean)` | 筛桶为 `PASS(clean)` 的行，看 `gaps` 列 | 全部 `gaps=0` | 任何一件 `PASS(clean)` 且 `gaps>0` = **把未实现项算成通过** |
 | R2.6 | 「没跑起来」与「被拒绝」不同桶 | 取桶为 `DID_NOT_RUN` 的行，逐件看三项：退出码 / stdout 判决行 / 是否含 `Exception in thread "main"` | 三者中至少两项支持「没跑起来」；反之桶为 `REFUSED_OURS`/`NON_OURS` 的行必须有判决行 | `exit=1` 无判决行被记成拒绝（二义码当判决）；或反过来，带码拒绝被记成崩了 |
-| R2.7 | **`未分类` 这一档必须显式上表** | 派生实现里找兜底分支（既非加载器债、也非冲突/模组缺陷前缀的码） | 兜底产出的 `未分类` 在报表里有**独立计数 + 码清单** | 兜底值被静默折进 `REFUSED_OURS` 的子集而不出现在表上——读者看不出「这一档存在」 |
+| R2.7 | **`未分类` 这一档必须显式上表** | 派生实现里找兜底分支（既非加载器未实现项、也非冲突/模组缺陷前缀的码） | 兜底产出的 `未分类` 在报表里有**独立计数 + 码清单** | 兜底值被静默折进 `REFUSED_OURS` 的子集而不出现在表上——读者看不出「这一档存在」 |
 
 ## R3 「报表可复算」——同一份数据两次生成逐字节相同，且每个数都能追到来源
 
@@ -50,10 +50,10 @@
 | # | 核什么 | 怎么核 | 算过 | 失效长什么样 |
 | --- | --- | --- | --- | --- |
 | R4.1 | 每条红有首帧码 | 筛非 `PASS` 行，看 `code` 列 | 非空（除 `DID_NOT_RUN` 可只给首行类型） | 空 `code` 且归因写「其它」——按码聚合时这条会消失 |
-| R4.2 | 冲突类给出「哪两件」 | 筛 `REFUSED/DEPENDENCY_CONFLICT` 行 | 有最小见证（两件制品名 + 冲突 id） | `culprit` 为空、见证只在日志正文（194 缺口③） |
+| R4.2 | 冲突类给出「哪两件」 | 筛 `REFUSED/DEPENDENCY_CONFLICT` 行 | 有最小见证（两件模组文件 + 冲突 id） | `culprit` 为空、见证只在日志正文（194 缺口③） |
 | R4.3 | 归属四类可分 | 看 `attribution` / `verdict=NON_OURS` 的行 | 只出现四类：模组冲突 / 重名 / 重复 / 依赖不满足，且各带完整 id | 出现第五类，或把加载器缺陷写成模组缺陷 |
-| R4.4 | 补丁面两侧条数对得上 | 对账 step 日志 `ledger-rows=` / `rows.total=` / `aligned claim=… expected=…` | 两个数相等（1602 = 1602） | `count-diverged`；或 step `skipped`（**skip 不算过**，记「未验证」） |
-| R4.5 | 对账闸门「会响」 | 删入库台账一行，看该 step 是否红 | 该 step **执行**并红（step 列表里是 `failure` 不是 `skipped`） | `skipped` —— 前面先红导致没执行，**这一发不能证明也不会证伪**，只能记未验证 |
+| R4.4 | 补丁阶段两侧条数对得上 | 核对 step 日志 `ledger-rows=` / `rows.total=` / `aligned claim=… expected=…` | 两个数相等（1602 = 1602） | `count-diverged`；或 step `skipped`（**skip 不算过**，记「未验证」） |
+| R4.5 | 核对闸门「会响」 | 删入库清单一行，看该 step 是否红 | 该 step **执行**并红（step 列表里是 `failure` 不是 `skipped`） | `skipped` —— 前面先红导致没执行，**这一发不能证明也不会证伪**，只能记未验证 |
 
 ---
 

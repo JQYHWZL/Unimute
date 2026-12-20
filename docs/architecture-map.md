@@ -1,7 +1,7 @@
 # 架构总图（按版本线展开）
 
 **主轴是版本线**：四个分区固定 `lt-1.20.1` / `1.20.1`（基础基站）/ `1.21.1` / `1.26.1`。任何模块、任何一张表，
-先回答「它服务哪几个分区」，再谈它做什么。数据面在 `docs/architecture-map.json`（每个元素带 `partitions`），
+先回答「它服务哪几个分区」，再谈它做什么。数据在 `docs/architecture-map.json`（每个元素带 `partitions`），
 本文件的层清单与它必须一致——`scripts/arch-map-check.sh` 判。
 
 图里形状只有四种，含义固定：**开始/结束 = 圆 `(( ))`、执行 = 矩形 `[ ]`、判断 = 菱形 `{ }`、带输出 = 圆角矩形 `( )`**。
@@ -74,7 +74,7 @@ flowchart TB
     C1(contracts/**：条款、码表、版本身份、冻结清单 — 产出方=主 / 消费方=全层 / 自证=sha256+链条目 / 冻结=是)
     C2(profiles/index.json：能服务的版本 — 产出方=主 / 消费方=ProfileSpecs / 自证=索引键↔档案 minecraftVersion / 冻结=否)
     V1(libs/version-tables/<分区>/maps/：映射表 — 产出方=MojmapSrgTableMain 等 / 消费方=MappingLibrary、AccessTransformerResolver / 自证=sha256+rows+source / 冻结=否)
-    V2(libs/version-tables/patched-member/：补丁后目标台账 — 产出方=scripts/at-patched-ledger.sh / 消费方=L4 装配通道对账 / 自证=patched.client.jar.sha256+rows.total / 冻结=否)
+    V2(libs/version-tables/patched-member/：补丁后目标清单 — 产出方=scripts/at-patched-ledger.sh / 消费方=L4 装配通道核对 / 自证=patched.client.jar.sha256+rows.total / 冻结=否)
     V3(libs/maps/：1.20.1 的表 — 产出方=主 / 消费方=MappingTables / 自证=sha256+命名空间 / 冻结=是)
     R1(records/**：决策记录 — 产出方=各层 / 消费方=decision 校验器 / 自证=schema 指针 / 冻结=是)
     R2(运行期产物：host 索引 jar、unimute-report.json、at-surface 报表 — 产出方=HostIndexJarBuilder、HostLauncher / 消费方=验收 / 自证=generator.class.sha256+sha8 文件名 / 冻结=否)
@@ -91,7 +91,7 @@ flowchart TB
 stateDiagram-v2
     [*] --> 装配
     装配 --> FULLY_EFFECTIVE: 零缺口
-    装配 --> PARTIALLY_EFFECTIVE: 进了运行期、有缺口（债，不算通过）
+    装配 --> PARTIALLY_EFFECTIVE: 进了运行期、有缺口（未实现项，不算通过）
     装配 --> REFUSED: 没进运行期（按码归因）
     装配 --> UNKNOWN: 算不清（既不进分子，也不当通过）
     FULLY_EFFECTIVE --> 冲突三档
@@ -110,7 +110,7 @@ stateDiagram-v2
 | --- | --- | --- | --- | --- |
 | boot | 未做 | 已支持：`src/main/java/dev/unimute/boot/UnimuteEntry.java:42`、`BootMain.java:59` | 部分：只有 `boot/LaunchRequest.java:30` 这条接缝通道，无引导链 | 未做 |
 | host | 未做 | 已支持：`host/HostLauncher.java:70`、`host/LoaderPipeline.java:54` | 部分：`HostClassLoader.java:96` 可跑，端到端未验（`docs/service-readiness-1.21.1.md` 记「身份表能答之前不选组」） | 未做 |
-| inject | 未做 | 已支持：`inject/at/AccessTransformerEngine.java:40` | 部分：`inject/at/AccessTransformerParser.java:34` + 承载面 395/395（`libs/version-tables/patched-member/patched-ledger-1.21.1.tsv`） | 未做 |
+| inject | 未做 | 已支持：`inject/at/AccessTransformerEngine.java:40` | 部分：`inject/at/AccessTransformerParser.java:34` + 承载情况 395/395（`libs/version-tables/patched-member/patched-ledger-1.21.1.tsv`） | 未做 |
 | convert | 未做 | 已支持：`convert/TargetVersion.java:33` | 未做：无 1.21.1 的转换判据 | 未做 |
 | preflight | 未做 | 已支持：`preflight/host/HostIndexJarBuilder.java:64`、`MappingProfile.java:73` | 部分：`HostIndexJarBuilder` 已产出 1.21.1 索引（`host-jars.json` 两条声明）、`AccessTransformerResolver.java:36` 成套表已接 | 部分：符号表 26.3/26.4 在 `libs/version-tables/26.3-snapshot-2-mojmap-43673019.tsv.gz`，无宿主索引 |
 | maps | 部分：只有编号线数据 `libs/version-tables/loader-versions.json`，无映射表 | 已支持：`libs/maps/manifest.json` 五张表（冻结） | 已支持：`libs/version-tables/1.21.1/maps/manifest.json` 三张表（sha `33d365d0`/`4273cfaa`/`a4bc5988`） | 部分：只有符号表，无映射表 |

@@ -56,15 +56,15 @@
 
 `RefusalViews.of(...)` 继续现算：调用方给 `code/subject/detail/evidence/facts`，拿回 `Both`。
 
-- 代价：小。已落地（`#964`/`#974`/`#1038`/`#1051`），新增面只要接一个调用点。
-- 出错模式：**每个面自己决定传什么**。`LoaderPipeline` 的「放弃」清单与 `LoaderMain` 的判决行若各自构造 `facts/evidence`，同一条拒绝在两个面上说不同的话——这正是 `RefusalLine` 当初要修的病（`failure/RefusalLine.java:10-20` 记着那次「四个输出面各拼一句」）。
+- 代价：小。已落地（`#964`/`#974`/`#1038`/`#1051`），新增部分只要接一个调用点。
+- 出错模式：**每一部分自己决定传什么**。`LoaderPipeline` 的「放弃」清单与 `LoaderMain` 的判决行若各自构造 `facts/evidence`，同一条拒绝在两处说不同的话——这正是 `RefusalLine` 当初要修的病（`failure/RefusalLine.java:10-20` 记着那次「四个输出各拼一句」）。
 
 ### B. 模型层直接产出两个结构化视图（推荐）
 
-`LoadRefusal`（或它的持有者 `LoadOutcomeModel`）在构造时就产出 `UserView` / `DeveloperView` 两份字段，渲染器只负责排版；所有面（stdout 判决行、报告 JSON、Mods 屏、失败页）都读同一份。
+`LoadRefusal`（或它的持有者 `LoadOutcomeModel`）在构造时就产出 `UserView` / `DeveloperView` 两份字段，渲染器只负责排版；所有输出（stdout 判决行、报告 JSON、Mods 屏、失败页）都读同一份。
 
 - 代价：中。要动 `failure/**`（L1/ 主的路径）：`LoadRefusal` 增加两视图字段与不变量（用户视图不得含码、不得含 `{`），`LoadReportWriter` 写两份；`contracts/**` 里与拒绝字段相关的 schema/清单要跟着走一次冻结。
-- 出错模式：**文案进模型层**。一旦 `LoadRefusal` 里出现「给人看的一句话」字面量，模型就不再是纯数据，冻结链每次改文案都要动账；因此必须把文案留在 `CodeLabels`/`RefusalTemplate`，模型只持有**已渲染好的字符串**并在构造处校验。
+- 出错模式：**文案进模型层**。一旦 `LoadRefusal` 里出现「给人看的一句话」字面量，模型就不再是纯数据，冻结链每次改文案都要改动记录；因此必须把文案留在 `CodeLabels`/`RefusalTemplate`，模型只持有**已渲染好的字符串**并在构造处校验。
 
 ## 4. 推荐
 
@@ -73,8 +73,8 @@
 1. 先补 A 的两个真缺口（成本各一行级）：
    - `subject` 进「定位」前过一道「去掉 `类#成员` 形态里的内部名」的处理（或用例钉住「subject 不得含 `class_\d+`」）；
    - 让 `template-unfilled:` 也进 `LoadReportWriter` 的 JSON（一条字段，而不是只在屏上）。
-2. 再迁到 B：`LoadOutcomeModel#gaveUp`（`#1050` 已经做成三节唯一入口）旁边加「两视图」一格，四个输出面全部改成读它。
+2. 再迁到 B：`LoadOutcomeModel#gaveUp`（`#1050` 已经做成三节唯一入口）旁边加「两视图」一格，四个输出全部改成读它。
 
-**为什么先不直接做 B**：B 要动 `failure/**` 与 `contracts/**`，而这一轮 `batch/next` 的红有一半在契约与冻结链上；在没有稳定绿基座时迁模型层，会把「文案进模型」这个错误形态钉进冻结账，之后每次改一句话都要重算。
+**为什么先不直接做 B**：B 要动 `failure/**` 与 `contracts/**`，而这一轮 `batch/next` 的红有一半在契约与冻结链上；在没有稳定绿基座时迁模型层，会把「文案进模型」这个错误形态钉进冻结清单，之后每次改一句话都要重算。
 
-**为什么否掉「继续只做 A」**：A 的出错模式（每个面自己决定传什么）这一轮已经出现过两次——`RefusalLine` 的四个面、以及 `HostLauncher:1340` 那段注释里专门声明「不是第二条渲染路径」的补丁。只要视图还由调用点现算，「同一条拒绝在不同面上不一致」就只是时间问题。
+**为什么否掉「继续只做 A」**：A 的出错模式（每一部分自己决定传什么）这一轮已经出现过两次——`RefusalLine` 的四个输出、以及 `HostLauncher:1340` 那段注释里专门声明「不是第二条渲染路径」的补丁。只要视图还由调用点现算，「同一条拒绝在不同输出上不一致」就只是时间问题。

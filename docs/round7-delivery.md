@@ -2,7 +2,7 @@
 
 分支 `round7/runtime-baseline`，起点是 `41ae0be`（第六轮致命项修复之后）。
 本轮把运行层的「对」定义成可执行的两条判据，并用一个不依赖 Minecraft 的最小内核证明这个定义可执行。
-**不接真实 MC、不碰真实模组、不改语料、不扩 UMIR schema 字段集。**
+**不接真实 MC、不碰真实模组、不改测试模组集合、不扩 UMIR schema 字段集。**
 
 ## 一、合入项与对应测试
 
@@ -37,9 +37,9 @@
 
 ## 四、统计表
 
-本轮不改语料统计，`docs/real-mod-corpus.md` 与第五轮口径一致。
+本轮不改测试模组集合统计，`docs/real-mod-corpus.md` 与第五轮口径一致。
 
-**非真实模组语料**：下表来自合成 fixture 与静态检查样本，不是下载的真实模组制品。
+**非真实模组语料**：下表来自合成 fixture 与静态检查样本，不是下载的真实模组文件。
 
 | 输入 | CAPABILITY_GAP | LOADER_DEFECT | MOD_DEFECT | MOD_CONFLICT | byCode |
 | --- | --- | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ fingerprint=93dd94c84bb91cf7d427c26737cc88a30d38b26cf93b8dc53882987d4e05f4bb
 
 ### 第一处分歧（只改一处注册）
 
-把同一份 fixture 的 Mixin 从 `@Overwrite` 换成 `@Inject`（模组标识、制品名、入口点都不变），其余不动：
+把同一份 fixture 的 Mixin 从 `@Overwrite` 换成 `@Inject`（模组标识、模组文件、入口点都不变），其余不动：
 
 ```
 第一处分歧：部分 registry 第 1 条；期望 …#tick()V|examplemod|tick()V|OVERWRITE，实际 …#tick()V|examplemod|tick()V|INJECT
