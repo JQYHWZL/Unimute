@@ -41,7 +41,9 @@ public final class BootJudgement {
      * 不同，下游切串就会静默读错栏。
      */
     public static void print(PrintStream out, String owner, String code, String subject, String detail) {
-        RefusalLine.Fields fields = RefusalLine.fields().clause("-").subject(subject);
+        // code= 这一格必须出现在字段行里：脚本与 IDE 取码只认契约 §3.1 的这两处（行头与 code=），
+        // 此前这里只印行头，于是同一条拒绝在引导链面读得到码、在别处读不到。
+        RefusalLine.Fields fields = RefusalLine.fields().code(code).clause("-").subject(subject);
         String reason = reasonOf(code);
         if (reason != null) {
             fields = fields.reason(reason);

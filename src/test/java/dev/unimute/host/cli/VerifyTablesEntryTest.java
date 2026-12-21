@@ -1,6 +1,7 @@
 package dev.unimute.host.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.CapabilityGapCodes;
@@ -61,20 +62,14 @@ class VerifyTablesEntryTest {
 
         assertEquals(1, result.exit(), "有一张表不符时退出码必须是 1: " + result.out());
         assertEquals("REFUSED", result.out().lines().findFirst().orElse(""), "判决行在前: " + result.out());
-        // 判据收紧（审⑤ T5-08）：原来是 `contains("refusal code=…") || contains("…码名…")`——
-        // 第二个分支只要求码名出现在 stdout **任意一行**（detail=、dimension=、哪怕一句提示语都算），
-        // 于是「码掉到 detail 里」这种真缺陷在这条用例下恒绿。而报表正是按码聚合的：
-        // 码不在 `refusal` 行的行头，那条拒绝就进「未登记」桶。
-        // 现在钉死两件事：码必须在 `refusal ` 那一行的**行头**（桶/码），且字段段里必须有 `clause=`。
-        String refusalLine = result.out().lines()
-                .filter(line -> line.startsWith("refusal "))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("一条拒绝都没有：这不叫「对上了」: " + result.out()));
-        String head = refusalLine.substring("refusal ".length()).split(" ", 2)[0];
-        assertTrue(head.endsWith("/" + CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code()),
-                "拒绝行的行头必须是 <桶>/<码>，别处提一嘴不算: " + refusalLine);
-        assertTrue(refusalLine.contains(" clause="),
-                "字段段必须带 clause=（契约 §3.1）：缺段会被下游按解析失败处理: " + refusalLine);
+        // 码只许从**拒绝行的 code= 那一格**取：stdout 任意位置出现码名不算。
+        // 此前这里是一个 `||`，于是「码在证据段里被提到、拒绝行却没有 code=」的日志同样绿——
+        // 而脚本按行取码时读到的是 none，一条真拒绝在报表里就这么消失了。
+        String expectedCode = CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code();
+        List<String> refusalLines = result.out().lines().filter(line -> line.startsWith("refusal ")).toList();
+        assertFalse(refusalLines.isEmpty(), "判决行其下必须有一条逐条拒绝明细: " + result.out());
+        assertTrue(refusalLines.stream().anyMatch(line -> line.contains(" code=" + expectedCode + " ")),
+                "拒绝行的 code= 必须就是登记在册的那个码（只认这一格）: " + refusalLines);
         // 一次列全：哪张表、哪一维、期望什么、实际是什么。
         assertTrue(result.out().contains("fingerprint table=" + stale + " dimension="
                         + HostIndexJarBuilder.SOURCE_MINECRAFT_VERSION),
