@@ -43,7 +43,7 @@ public class LoggerRegistry<T extends ExtendedLogger> {
     }
 
     /** 默认的建表工厂：并发表，与上游缺省一致。 */
-    private static final class ConcurrentMapFactory<T extends ExtendedLogger> implements MapFactory<T> {
+    private static class ConcurrentMapFactory<T extends ExtendedLogger> implements MapFactory<T> {
 
         @Override
         public Map<String, T> createInnerMap() {

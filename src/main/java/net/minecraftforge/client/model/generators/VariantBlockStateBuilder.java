@@ -68,7 +68,7 @@ public class VariantBlockStateBuilder implements IGeneratedBlockState {
     }
 
     /** 上游 {@code VariantBlockStateBuilder$PartialBlockstate} 的类型身份（成员见 {@link #partialState()}）。 */
-    public static final class PartialBlockstate {
+    public static class PartialBlockstate implements java.util.function.Predicate<net.minecraft.class_2680> {
 
         private final VariantBlockStateBuilder owner;
 
@@ -76,6 +76,18 @@ public class VariantBlockStateBuilder implements IGeneratedBlockState {
             this.owner = Objects.requireNonNull(owner, "owner");
         }
 
+        /**
+         * 上游: {@code Predicate<BlockState>} ——「这个方块状态算不算落在我这份 partial 描述里」。
+         *
+         * <p>上游的判据是「{@code setStates} 里钉住的每个属性都与给定状态相同」（空表上 {@code allMatch} 恒真）。
+         * 我们这份 partial 描述<b>不记属性</b>（{@code with(...)} 没落地，见类注释：方块状态生成未承载），
+         * 所以空表上的取值就是 {@code true}——那是上游同一公式在空表上的结果，不是我们编的默认值。
+         */
+        @Override
+        public boolean test(net.minecraft.class_2680 state) {
+            Objects.requireNonNull(state, "state");
+            return true;
+        }
     }
 
     /**

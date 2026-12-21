@@ -34,7 +34,7 @@ package org.apache.logging.log4j.core;
  * 模组调 {@code filter.stop()} 会拿到 {@code NoSuchMethodError}——**响亮地缺**，而不是让一次
  * 「停止过滤器」静默成功。
  */
-public interface Filter {
+public interface Filter extends LifeCycle {
 
     Filter[] EMPTY_ARRAY = new Filter[0];
 

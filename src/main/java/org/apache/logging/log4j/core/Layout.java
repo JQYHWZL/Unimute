@@ -28,7 +28,7 @@ import java.util.Map;
  * {@code encode(LogEvent)}，语料零引用；不声明它，模组写 {@code encode} 只是多一个方法，
  * 不构成编译/链接错误（覆盖是单向的）。**本宿主不跑写出链**，这层只给类型契约。
  */
-public interface Layout<T extends Serializable> {
+public interface Layout<T extends Serializable> extends org.apache.logging.log4j.core.layout.Encoder<T> {
 
     byte[] getFooter();
 

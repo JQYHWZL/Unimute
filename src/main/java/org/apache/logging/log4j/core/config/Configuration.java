@@ -18,7 +18,7 @@ package org.apache.logging.log4j.core.config;
  * <p>对齐：{@code public interface Configuration extends Filterable { String getName(); ... }}（2.19.0）。
  * 没实现 {@code extends Filterable}（要 {@code core.filter.Filterable} 一族，语料零引用）。
  */
-public interface Configuration {
+public interface Configuration extends org.apache.logging.log4j.core.filter.Filterable {
 
     String CONTEXT_PROPERTIES = "ContextProperties";
 

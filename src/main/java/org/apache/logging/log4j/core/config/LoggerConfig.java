@@ -26,7 +26,7 @@ import org.apache.logging.log4j.Level;
  * 以及 appender 管理（{@code addAppender}/{@code getAppenders}/{@code setLevel} 之外的配置项）——
  * 本宿主没有配置树，把这些方法声明成空体会让「配了 appender 却没生效」变得无声。
  */
-public class LoggerConfig {
+public class LoggerConfig extends org.apache.logging.log4j.core.filter.AbstractFilterable implements org.apache.logging.log4j.core.impl.LocationAware {
 
     public static final String ROOT = "";
 
@@ -52,6 +52,18 @@ public class LoggerConfig {
 
     public Level getLevel() {
         return level;
+    }
+
+    /**
+     * 上游: {@code LocationAware#requiresLocation} —— 这个配置要不要算调用点位置。
+     *
+     * <p>上游的判据是「布局里含 {@code %location} 之类的转换符」，也就是<b>由 layout 决定</b>。
+     * 本宿主没有 layout 链（见 {@code PatternFormatter} 的注释），所以答案是 {@code false}：
+     * 我们不会去取栈帧，给 {@code true} 只会让上游那一侧多算一次没人用的东西。
+     */
+    @Override
+    public boolean requiresLocation() {
+        return false;
     }
 
     /** 上游 {@code isAdditive()}：这个 logger 是否把事件继续往父级传。 */

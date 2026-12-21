@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.refmap.IMixinContext;
  * <p><b>语义未实现</b>：全部成员抛 {@link UnsupportedOperationException}。这套上下文的上游实现与
  * mixin 的变换管线绑死，我们用 IR 那一套；在这里造第二份会静默分叉。
  */
-public class MixinTargetContext implements IMixinContext {
+public class MixinTargetContext extends ClassContext implements IMixinContext {
 
     public MixinTargetContext() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext 的构造："
@@ -47,7 +47,12 @@ public class MixinTargetContext implements IMixinContext {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getTargetClassRef：见类注释");
     }
 
+    /** 上游: 该 mixin 类在我们索引里的结构。未实现（见类注释：由 mixin 变换管线创建）。 */
     @Override
+    ClassInfo getClassInfo() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getClassInfo：见类注释");
+    }
+
     public String getClassName() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getClassName：见类注释");
     }

@@ -12,7 +12,7 @@ import org.objectweb.asm.tree.ClassNode;
  * 用自己的 IR，不复刻这套上下文，所以这里只声明构造即抛的类型身份——模组真去调成员会得到
  * {@code NoSuchMethodError}（链接期），不是编出来的假值。
  */
-public class TargetClassContext implements org.spongepowered.asm.mixin.transformer.ext.ITargetClassContext {
+public class TargetClassContext extends ClassContext implements org.spongepowered.asm.mixin.transformer.ext.ITargetClassContext {
 
     public TargetClassContext() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 TargetClassContext："

@@ -31,7 +31,8 @@ import java.util.Arrays;
  * （{@code RECURSION_PREFIX} 一族）与 {@code (String, String[], Throwable)} 构造器——那一族服务于
  * 参数里再次出现格式化字符串的递归检测，语料零引用；省掉它不会让任何被引用的路径改变行为。
  */
-public class ParameterizedMessage implements Message {
+public class ParameterizedMessage implements Message,
+        org.apache.logging.log4j.util.StringBuilderFormattable {
 
     private static final long serialVersionUID = 1L;
 
@@ -104,6 +105,12 @@ public class ParameterizedMessage implements Message {
     @Override
     public Throwable getThrowable() {
         return throwable;
+    }
+
+    /** 上游: 直接把格式化结果追加进缓冲（不再造一个中间 String）。 */
+    @Override
+    public void formatTo(StringBuilder buffer) {
+        buffer.append(getFormattedMessage());
     }
 
     @Override

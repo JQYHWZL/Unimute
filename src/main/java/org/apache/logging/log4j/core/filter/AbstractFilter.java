@@ -38,7 +38,7 @@ import org.apache.logging.log4j.core.LogEvent;
  * <p><b>没实现</b>：{@code extends AbstractLifeCycle}（要 {@code LifeCycle} 一族，语料零引用）与上游
  * {@code Filter} 的 13 个 {@code filter(Logger, …)} 重载（见 {@code core/Filter} 的类注释）。
  */
-public abstract class AbstractFilter implements Filter {
+public abstract class AbstractFilter extends org.apache.logging.log4j.core.AbstractLifeCycle implements Filter {
 
     protected final Filter.Result onMatch;
 

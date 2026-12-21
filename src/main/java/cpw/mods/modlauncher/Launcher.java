@@ -25,7 +25,7 @@ import java.util.Optional;
  * <p>{@link #findLayerManager()} 返回空，因为本宿主没有 modlauncher 的四层模块体系：
  * 「没有这一层」是事实，不是缺省值。
  */
-public final class Launcher {
+public class Launcher {
 
     /** 上游的单例。上游该字段非 final，这里保持 final——没有任何调用方会写它，而写它本身就该失败。 */
     public static Launcher INSTANCE = new Launcher();

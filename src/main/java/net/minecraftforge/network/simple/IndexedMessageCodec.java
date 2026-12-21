@@ -28,7 +28,7 @@ public class IndexedMessageCodec {
      * 一条已登记的消息。上游是包内可见的；我们声明成 {@code public}——返回值类型是公开 API 的一部分，
      * 包内可见会让「模组把它赋给一个可推断的变量」在链接期变成 {@code IllegalAccessError}。
      */
-    public static final class MessageHandler<MSG> {
+    public static class MessageHandler<MSG> {
 
         private final int index;
 

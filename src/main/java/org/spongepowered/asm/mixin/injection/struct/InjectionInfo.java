@@ -35,21 +35,11 @@ import org.spongepowered.asm.mixin.transformer.TargetClassContext;
  * 复刻一套会算出第二份结果，静默分叉。抛而不是返回空集合/null：空集合会让「注入器一次都没匹配到」
  * 与「我们根本没算」看起来一样。
  */
-public abstract class InjectionInfo implements org.spongepowered.asm.mixin.injection.code.ISliceContext {
-
-    private final MixinTargetContext context;
-
-    private final MethodNode method;
-
-    private final AnnotationNode annotation;
-
-    /** 上游 {@code messages} 槽：{@code addMessage} 收下的诊断，报错时一起打出来。 */
-    private final java.util.List<String> messages = new java.util.ArrayList<>();
+public abstract class InjectionInfo extends org.spongepowered.asm.mixin.struct.SpecialMethodInfo
+        implements org.spongepowered.asm.mixin.injection.code.ISliceContext {
 
     protected InjectionInfo(MixinTargetContext context, MethodNode method, AnnotationNode annotation) {
-        this.context = context;
-        this.method = method;
-        this.annotation = annotation;
+        super(context, method, annotation);
         throw unimplemented("InjectionInfo(MixinTargetContext, MethodNode, AnnotationNode)", "注入器的构造");
     }
 
@@ -71,31 +61,21 @@ public abstract class InjectionInfo implements org.spongepowered.asm.mixin.injec
     }
 
     /**
-     * 上游: {@code ISelectorContext#getParent} —— 选择器链上的外层上下文，注入器自己是最外层（恒 {@code null}）。
-     *
-     * <p>上游把它放在父类 {@code SpecialMethodInfo} 上，我们的注入器没有那个父类（不复刻整条链），
-     * 所以只能在这里声明。成员面因此比上游 InjectionInfo 多一条——登记在缺口表里标
-     * {@code keep}，理由就是这句：值同为 {@code null}，模组按 {@code ISelectorContext} 调它拿到的东西与上游一致。
-     */
-    @Override
-    public org.spongepowered.asm.mixin.injection.selectors.ISelectorContext getParent() {
-        return null;
-    }
-
-    /**
      * 上游: {@code IMessageSink#addMessage} —— 收一条诊断。
      *
-     * <p>上游按 {@code String.format} 偶合参数后追加进 {@code messages}；这里照做，格式串与参数分开放，
-     * 免得「参数里本来就有 {@code %}」被当成格式错。
+     * <p>实现由父类 {@code AnnotatedMethodInfo} 给（那一层就有这张 {@code messages} 表）；
+     * 这里重新声明是为了让「{@code InjectionInfo} 自己也有这个成员」在成员面上成立——
+     * 上游的 {@code InjectionInfo} 在字节码里就是自己声明它的（父类那份是另一条记录）。
      */
     @Override
     public void addMessage(String format, Object... args) {
-        this.messages.add(String.format(format, args));
+        super.addMessage(format, args);
     }
 
-    /** 上游: 收下的诊断拼成一段（换行分隔）。 */
+    /** 上游: 收下的诊断拼成一段。父类给的实现就是答案，这里同样重新声明。 */
+    @Override
     protected String getMessages() {
-        return String.join(System.lineSeparator(), this.messages);
+        return super.getMessages();
     }
 
     /**
@@ -144,34 +124,9 @@ public abstract class InjectionInfo implements org.spongepowered.asm.mixin.injec
         throw unimplemented("addCallbackInvocation(MethodNode)", "回调调用合成");
     }
 
-    /** 上游: 处理器方法。 */
-    public MethodNode getMethod() {
-        return this.method;
-    }
-
-    /** 上游: 处理器方法所在类的结构索引。 */
-    public ClassNode getClassNode() {
-        throw unimplemented("getClassNode()", "处理器类的结构索引");
-    }
-
-    /** 上游: 注入注解的原始结构。 */
-    public AnnotationNode getAnnotation() {
-        return this.annotation;
-    }
-
-    /** 上游: 与 {@link #getAnnotation()} 同源（上游另有一份解析后的句柄，我们还没作）。 */
-    public AnnotationNode getAnnotationNode() {
-        return this.annotation;
-    }
-
-    /** 上游: 正在处理的 mixin 上下文（上游由 {@code SpecialMethodInfo} 持有，这里按同一语义返回构造参数）。 */
-    public IMixinContext getMixin() {
-        return this.context;
-    }
-
     /** 上游: 与 {@link #getMixin()} 同一个对象（上游 getContext 也返回那个上下文）。 */
     public IMixinContext getContext() {
-        return this.context;
+        return getMixin();
     }
 
     /** 上游: 注入顺序（同优先级下按它排序）。 */

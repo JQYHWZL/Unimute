@@ -52,8 +52,30 @@ public class LootTableIdCondition implements class_5341 {
     /** 「查不到表 id」的哨兵值；原版 {@code LootContext} 的补丁 getter 在缺失时返回它。 */
     public static final class_2960 UNKNOWN_LOOT_TABLE = new class_2960("forge", "unknown_loot_table");
 
-    /** 补丁成员的取用句柄；类初始化时解析一次（取用逻辑见 {@link LootContextPatchFace}）。 */
-    private static final MethodHandle QUERIED_LOOT_TABLE_ID = LootContextPatchFace.getter(class_47.class);
+    /**
+     * 补丁成员 {@code class_47#getQueriedLootTableId()} 的取用句柄，**第一次真正用的时候**才解析。
+     *
+     * <p>以前它挂在本类的静态字段上，于是「补丁面没落地」会让<b>类初始化</b>就抛——而模组只要摸到
+     * {@link LootTableIdCondition} 这个类型（注册序列化器、静态引用 {@code LOOT_TABLE_ID}）就会撞上，
+     * 症状是「模组一注册战利品条件就崩」，与它有没有真的去问这条掉落表无关。
+     * 现在交给 holder 类：类初始化不再碰补丁面，第一次 {@code test(...)} 才解析，
+     * 取不到仍然是带码的响亮失败（{@code SHIM_PATCH_MEMBER_ABSENT}），只是落点从「注册时」挪到「真正问时」。
+     */
+    private static final java.util.concurrent.atomic.AtomicReference<MethodHandle> QUERIED_LOOT_TABLE_ID =
+            new java.util.concurrent.atomic.AtomicReference<>();
+
+    /**
+     * 取句柄：先看缓存，没有就解析一次。
+     *
+     * <p>写成 {@code updateAndGet} 而不是「静态字段 + 空判分支」：这样<b>类初始化</b>只造一个空引用，
+     * 不碰补丁面；解析失败仍然在第一次真正使用时带码响亮（{@code SHIM_PATCH_MEMBER_ABSENT}）。
+     * 静态持有者类那种写法也能做到惰性，但那个类自己会被「逐类初始化」的探针点名——
+     * 惰性就白做了，问题只是从一个类挪到另一个类。
+     */
+    private static MethodHandle handle() {
+        return QUERIED_LOOT_TABLE_ID.updateAndGet(
+                existing -> existing != null ? existing : LootContextPatchFace.getter(class_47.class));
+    }
 
     private final class_2960 targetLootTableId;
 
@@ -78,7 +100,7 @@ public class LootTableIdCondition implements class_5341 {
 
     private static class_2960 queriedLootTableId(class_47 context) {
         try {
-            return (class_2960) QUERIED_LOOT_TABLE_ID.invoke(context);
+            return (class_2960) handle().invoke(context);
         } catch (Throwable failure) {
             throw new IllegalStateException(
                     HostCodes.SHIM_PATCH_MEMBER_INVOKE + ": class_47#getQueriedLootTableId() 取用失败", failure);

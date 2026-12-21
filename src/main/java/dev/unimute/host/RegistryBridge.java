@@ -170,6 +170,16 @@ public final class RegistryBridge {
 
     private static boolean installed;
     private static List<Pending> pendings = new ArrayList<>();
+
+    /**
+     * {@code install} 之前发生的延迟登记：**先记账、不拒绝**，install 时并进 {@link #pendings}。
+     *
+     * <p>为什么留这一格：模组的静态初始化时机由**类加载**决定，不由我们的装配顺序决定——
+     * {@code ForgeMod} 的 {@code <clinit>} 就会在注册桥装好之前建 {@code DeferredRegister}。
+     * 那种登记是真账（handle、供应者、目标表都在手里），拒绝它只会让一个正常的类初始化崩掉；
+     * 而丢掉它则是静默少注册。两者都不许，所以它在这里等到 install。
+     */
+    private static List<Pending> beforeInstall = new ArrayList<>();
     /**
      * 本次运行的**注册声称**：谁往哪张表要放哪个 id（{@link Claim}）。
      *
@@ -581,7 +591,16 @@ public final class RegistryBridge {
     static void install() {
         synchronized (LOCK) {
             installed = true;
-            pendings = new ArrayList<>();
+            // install 之前登记的那些**并进**待落地队列，而不是丢掉：模组的静态初始化完全可能早于宿主装好注册桥
+            // （ForgeMod 的 {@code <clinit>} 就是这样——它建 DeferredRegister 的时机由类初始化决定，不由我们的
+            // 装载顺序决定）。丢掉它们等于静默少注册，记一条日志等于「说了但没做」；并入队列才是「按顺序照做」。
+            List<Pending> awaited = beforeInstall;
+            beforeInstall = new ArrayList<>();
+            if (!awaited.isEmpty()) {
+                System.out.println("REGISTRY_PRE_INSTALL n=" + awaited.size()
+                        + " —— 这些延迟登记发生在 RegistryBridge.install 之前，已并入本次待落地队列");
+            }
+            pendings = new ArrayList<>(awaited);
             claims = new ArrayList<>();
             recordedGaps = new ArrayList<>();
             recordedQueryGaps = new java.util.TreeSet<>();
@@ -597,6 +616,7 @@ public final class RegistryBridge {
     static void reset() {
         synchronized (LOCK) {
             installed = false;
+            beforeInstall = new ArrayList<>();
             pendings = new ArrayList<>();
             claims = new ArrayList<>();
             recordedGaps = new ArrayList<>();
@@ -619,12 +639,19 @@ public final class RegistryBridge {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(factory, "factory");
         synchronized (LOCK) {
-            requireInstalled();
             long handle = nextHandle++;
             String modId = modIdOf(namespace);
-            pendings.add(new Pending(
+            Pending pending = new Pending(
                     handle, modId, namespace, path, registry, factory,
-                    "DeferredRegister#" + namespace + ":" + path));
+                    "DeferredRegister#" + namespace + ":" + path);
+            if (installed) {
+                pendings.add(pending);
+            } else {
+                // 注册桥还没装好时**不拒绝**：登记本身就是一条账（handle + 供应者 + 目标表），
+                // 落地要等到 land 那一刻，而 land 一定在 install 之后。拒绝在这里的代价是
+                // 「类初始化早于宿主装配」的模组连同它的静态常量一起崩掉，而那与模组写错无关。
+                beforeInstall.add(pending);
+            }
             return handle;
         }
     }
