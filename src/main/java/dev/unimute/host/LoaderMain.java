@@ -167,6 +167,31 @@ public final class LoaderMain {
     }
 
     /**
+     * 终态 `PASS`：一行一件，只给**真的走到了终态**的那些件。
+     *
+     * <p>词形约定：转换面结论是 `PLAN=PASS|REFUSED`，**终态只有 `PASS`/`REFUSED`**，判分脚本只认终态词。
+     * 分开的理由是一次真实事故：`PASS <artifact>` 印在注入装配之前，一件「转换过、注入被拒」的制品在报表里
+     * 于是成了 PASS——账面比事实好看，而玩家看到的是加载失败。
+     */
+    /**
+     * 终态判决：**整条流水线走完之后**印一次（首行），随后按件印明细。
+     *
+     * <p>首行只有两个词（`PASS` / `REFUSED`），判分脚本按它取数；明细行以 `verdict ` 开头，
+     * 不参与取数——这样「一条制品一行结论」与「首行总判决」两份事实不会互相冒充。
+     */
+    private static void printTerminalVerdict(
+            boolean allClean, List<LoaderPipeline.ArtifactOutcome> converted, PrintStream out) {
+        // 首行：整批的终态。gaps>0 一律 REFUSED（缺口是债，不是通过）。
+        out.println(allClean ? "PASS" : "REFUSED");
+        // 明细：一行一件，**不带判决语义**（以 `verdict ` 开头），避免与首行分辨不出谁是结论。
+        for (LoaderPipeline.ArtifactOutcome outcome : converted) {
+            out.println("verdict artifact=" + outcome.artifact() + " mods="
+                    + String.join(",", outcome.modIds()) + " units=" + outcome.units().size()
+                    + " state=" + (allClean ? "PASS" : "REFUSED（整批按缺口计，不进通过率分子）"));
+        }
+    }
+
+    /**
      * 进程级判决：{@link #run(String[], PrintStream, PrintStream)} 的异常折成 {@value #EXIT_ERROR}。
      *
      * <p>制品级拒绝不在这里：{@code SourceJar.Outcome.Refused} 由装配层转成拒绝记录，
@@ -899,6 +924,11 @@ public final class LoaderMain {
         // 逐件判决先行：组模式下每件制品都要有一行，被拒的那件只记它自己。
         // 此前聚合处遇到第一件拒绝就整批结束，45 件语料那次只有 1 件有判决行、44 件连转换都没做——
         // 没有逐件判决就没有通过率。
+        // 转换面通过的件：**这里不许印 `PASS`**。`PASS` 是终态词，而这条路后面还有注入装配，它会拒绝
+        // （`refuseInjection` → EXIT_REFUSED）。此前 `PASS <artifact>` 在 `switch (verdict)` 之前就落地，
+        // 而判分脚本按「首个 PASS/REFUSED 行」取数：一件转换过、注入被拒的制品在报表里于是成了 PASS。
+        // 现在转换面只印 `PLAN=PASS`，终态 PASS 由 `printTerminalPass` 在流水线真的走完之后印。
+        List<LoaderPipeline.ArtifactOutcome> converted = new ArrayList<>();
         for (LoaderPipeline.ArtifactOutcome outcome : pipeline.artifactOutcomes()) {
             if (outcome.refused()) {
                 for (LoadRefusal refusal : outcome.refusals()) {
@@ -906,7 +936,8 @@ public final class LoaderMain {
                             .code(refusal.code()).detail(refusal.detail()).render());
                 }
             } else {
-                out.println("PASS " + outcome.artifact() + " mods=" + String.join(",", outcome.modIds())
+                converted.add(outcome);
+                out.println("PLAN=PASS " + outcome.artifact() + " mods=" + String.join(",", outcome.modIds())
                         + " units=" + outcome.units().size());
                 for (UmIr.LoadUnit unit : outcome.units()) {
                     out.println(UNITS_LINE_PREFIX + " artifact=" + outcome.artifact()
@@ -1023,7 +1054,7 @@ public final class LoaderMain {
                 // 改走 EXIT_ERROR(3) + INTERNAL_DEFECT：退出码与判决行两个维度都把它与「模组被拒」分开。
                 requireSelfConsistentTrace(
                         TraceValidator.problems(trace, !planned.modIds().isEmpty()));
-                printPlanned(planned, modJars, index, out);
+                boolean allClean = printPlanned(planned, modJars, index, out);
                 // 第二层嵌套载荷的缺口：convert 侧已经产出到 pipeline.nestedNotes()，而 CLI 判决路径此前零引用，
                 // 于是三层嵌套的制品判 PASS、内层 jar 静默消失、stdout 一行都没有。这里逐条印出来。
                 for (String line : nestedNoteLines(pipeline.nestedNotes())) {
@@ -1069,9 +1100,16 @@ public final class LoaderMain {
                     // 与产品路径同一个装配点（`HostLauncher.assemble` 也调它）：两条路各写一份，
                     // 迟早只有一条被维护——产品那条就是这样丢掉整个装配步骤的。
                     InterfaceInjection.installForStartup(java.util.Optional.ofNullable(forgeInterfaces));
-                    yield runHost(planned.mods(), modJars, hostJar, mappings, libraryPaths, versionJson, strict,
-                            planned.classSet(), index, out);
+                    // 终态词只在**真的走到终态**之后印：`runHost` 里任何一条拒绝路径都会自己印 `REFUSED`
+                    // 并以非 0 返回，那时下面这行走不到；它成功返回 0 才轮到 PASS 落地。
+                    int hostExit = runHost(planned.mods(), modJars, hostJar, mappings, libraryPaths, versionJson,
+                            strict, planned.classSet(), index, out);
+                    if (hostExit == 0) {
+                        printTerminalVerdict(allClean, converted, out);
+                    }
+                    yield hostExit;
                 }
+                printTerminalVerdict(allClean, converted, out);
                 yield EXIT_PLANNED;
             }
             case LoaderPipeline.Verdict.Refused refused -> {
@@ -3076,16 +3114,21 @@ public final class LoaderMain {
         throw new IllegalStateException("内核返回了未登记的结果类型: " + outcome);
     }
 
-    private static void printPlanned(
+    /**
+     * 打印计划面的事实行，并回答「这一次全部干净吗」。
+     *
+     * <p><b>判决词不在这里印。</b>这里是转换与预检之后、注入装配之前——在这里印 `PASS` 就是「先宣布通过、
+     * 再让后面的装配有机会拒绝」。判决由 {@link #printTerminalVerdict} 在流水线真的走完之后印一次。
+     */
+    private static boolean printPlanned(
             LoaderPipeline.Verdict.Planned planned, List<Path> modJars,
             JarInjectionTargetRegistry index, PrintStream out) {
-        // 判决行只打一次，且由逐件结果算：只要有一件 gaps>0 或对账不出来，首行就是 REFUSED。
+        // 判决由逐件结果算：只要有一件 gaps>0 或对账不出来，终态就是 REFUSED。
         // 曾经这里无条件打 PASS、下面再逐件打 REFUSED，任何脚本读第一行都会把 15 条缺口的制品记成通过。
         boolean allClean = planned.modIds().stream().allMatch(modId -> {
             GapLedger.Reconciliation reconciliation = planned.reconciliationOf(modId);
             return reconciliation != null && reconciliation.gaps() == 0;
         });
-        out.println(allClean ? "PASS" : "REFUSED");
         // 声明面对账：这一行是「PASS 到底读过什么」的证据，不是日志装饰。
         // gaps>0 的制品在这一行就看得出来它是债，不许读成 clean。
         for (String modId : planned.modIds()) {
@@ -3170,6 +3213,7 @@ public final class LoaderMain {
         for (String gap : ModByteProjection.drainHostGaps()) {
             out.println(gap);
         }
+        return allClean;
     }
 
     /**
