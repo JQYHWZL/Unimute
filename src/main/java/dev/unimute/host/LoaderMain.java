@@ -1285,6 +1285,22 @@ public final class LoaderMain {
         if (face.injection().refusal().isPresent()) {
             return refuseInjection(face.injection().refusal().get(), out);
         }
+        // 严格档在**装配面**也要成立（D15）：`--run` 那条路上早就有「有债就停」，而这一档此前没有——
+        // 同一个制品、同一批缺口，带不带 `--strict` 得到同一个退出码，等于严格档在这一面失效。
+        // 判据与判决路径同一条：缺口（我们没做到）在严格档下中止，默认档只记录、继续装配。
+        int strictGaps = face.gaps().size() + face.injection().refused();
+        if (strict && strictGaps > 0) {
+            out.println("STRICT-REFUSED gaps=" + strictGaps);
+            for (String gap : face.gaps()) {
+                out.println("refusal STRICT/UNMAPPED_DEBT detail=" + gap);
+            }
+            if (face.injection().refused() > 0) {
+                out.println("refusal STRICT/INJECTION_REFUSED count=" + face.injection().refused());
+            }
+            out.println("tally CAPABILITY_GAP=" + strictGaps + " LOADER_SELF_DEFECT=0 LOADER_DEFECT=0"
+                    + " MOD_DEFECT=0 MOD_CONFLICT=0 total=0（严格档：缺口不带着继续装配）");
+            return EXIT_REFUSED;
+        }
         // 成功行必须写明「停在哪一步」：只说 0 的话，「装配完成」与「中途什么都没做就退出」在日志上同形。
         out.println("assemble-only reached=injection stopped-before=" + HostLauncher.GAME_MAIN
                 + " mods=" + face.mods().size()
@@ -1344,6 +1360,7 @@ public final class LoaderMain {
             Path gameDir,
             PrintStream out) {
         List<String[]> defects = new ArrayList<>();
+        List<String> gaps = new ArrayList<>();
         int clean = 0;
         for (Path jar : modJars) {
             String artifact = String.valueOf(jar.getFileName());
@@ -1353,6 +1370,7 @@ public final class LoaderMain {
                 HostLauncher.InjectionFace face = HostLauncher.injectionFace(
                         List.of("--gameDir", gameDir.toString()),
                         hostJar, mappings, libraries, List.of(jar), modJars, strict, targetNamespace, out::println);
+                gaps.addAll(face.gaps());
                 if (face.injection().refusal().isEmpty()) {
                     clean++;
                     continue;
@@ -1370,7 +1388,16 @@ public final class LoaderMain {
                         single.getClass().getName() + ": " + single.getMessage());
             }
         }
-        out.println("keep-going artifacts=" + modJars.size() + " clean=" + clean + " defects=" + defects.size());
+        out.println("keep-going artifacts=" + modJars.size() + " clean=" + clean + " defects=" + defects.size()
+                + " gaps=" + gaps.size());
+        // 严格档在这一面同样成立（与单批装配同一条判据）：缺口是「我们没做到」，严格档下中止。
+        if (strict && !gaps.isEmpty()) {
+            out.println("STRICT-REFUSED gaps=" + gaps.size());
+            for (String gap : gaps) {
+                out.println("refusal STRICT/UNMAPPED_DEBT detail=" + gap);
+            }
+            return EXIT_REFUSED;
+        }
         if (defects.isEmpty()) {
             out.println("keep-going verdict=PASS");
             return EXIT_PLANNED;
