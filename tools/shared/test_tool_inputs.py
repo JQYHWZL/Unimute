@@ -38,6 +38,9 @@ case("refmatrix/corpus",
 case("batchload/corpus",
      ["tools/batchload/batchload.py", "--group", "A", "--repo", "."],
      "UNIMUTE_BATCH_CORPUS")
+case("shim-surface/libraries",
+     ["tools/shim-surface/shim-surface.py", "--repo", "."],
+     "UNIMUTE_MC_LIBRARIES")
 for script, extra in (("dep_audit", ["SomeClass"]), ("semantic_drift", []),
                       ("dump_upstream", ["SomeClass"]), ("forge_patch_census", [])):
     # 四支 classgate 垫片工具此前都把上游 Forge jar 默认成 ~/.capy/work/libs1201/…：

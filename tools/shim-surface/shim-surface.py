@@ -23,8 +23,9 @@ authoritative class set is the one CI already produced. Download it with
 
 and pass `--classes-from <dir>`. `--classes` is the same thing under its old name.
 
-`--libraries` defaults to the `D:/Minecraft/meta/libraries` profile root used by this device; every
-jar is looked up by its profile-relative path, so a CI checkout only needs the same layout.
+`--libraries` has **no machine default**: give it, or set `UNIMUTE_MC_LIBRARIES`, or generate
+`build/mojang-inputs/libraries` with `scripts/fetch-mojang-inputs.sh`; missing input is `INPUT_MISSING`
+(exit 2). Every jar is looked up by its profile-relative path, so any checkout with the same layout works.
 """
 import gzip
 import hashlib
@@ -36,6 +37,9 @@ import sys
 import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
+import inputs  # noqa: E402  （共享定位点在 tools/shared，路径要先进 sys.path）
 
 ACC_PUBLIC = 0x0001
 ACC_PROTECTED = 0x0004
@@ -466,8 +470,14 @@ def collect_upstream(repo, libraries, class_map, srg_methods, srg_fields):
 
 def main(argv):
     repo = Path(argv[argv.index("--repo") + 1])
-    libraries = Path(argv[argv.index("--libraries") + 1]) if "--libraries" in argv \
-        else Path(r"D:/Minecraft/meta/libraries")
+    # 库树是**外部输入**：此前没有 `--libraries` 时回落到 `D:/Minecraft/meta/libraries`，
+    # 于是「上游输入在哪」变成「这台机器上碰巧有一棵」，别的机器上失败点看起来像上游件坏了。
+    libraries = inputs.resolve(
+        "1.20.1 库树根（上游 jar 按 profile 相对路径在这棵树里找）",
+        "用 --libraries 指过去，或导出 UNIMUTE_MC_LIBRARIES=<库树根>；"
+        "或用 scripts/fetch-mojang-inputs.sh 生成 build/mojang-inputs/libraries",
+        explicit=argv[argv.index("--libraries") + 1] if "--libraries" in argv else None,
+        env="UNIMUTE_MC_LIBRARIES", repo_local="build/mojang-inputs/libraries", repo_root=repo)
     # 输出根：默认写仓库 libs/（基线维护者的动作）；--out-dir 让「只想看数」的跑不碰仓库。
     out_root = Path(argv[argv.index("--out-dir") + 1]) if "--out-dir" in argv else repo / "libs"
     (out_root / "shim-surface").mkdir(parents=True, exist_ok=True)
@@ -880,4 +890,8 @@ def main(argv):
             print("  ", entry)
 
 
-main(sys.argv)
+try:
+    main(sys.argv)
+except inputs.MissingInput as failure:
+    print(str(failure), file=sys.stderr)
+    sys.exit(2)
