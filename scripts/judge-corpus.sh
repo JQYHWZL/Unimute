@@ -287,7 +287,9 @@ if [ "$MODE" = single ] || [ "$MODE" = both ]; then
     seconds=$(( $(date +%s) - started ))
     judged=$((judged + 1))
     log="$OUT/logs/$name.stdout"
-    verdict=$(grep -m1 -E '^(PASS|REFUSED)' "$log" || true)
+    # 终态词三值（docs/verdict-words.md）：PASS / PASS_WITH_GAPS / REFUSED。
+    # PASS_WITH_GAPS = 装上了但有缺口（我们自己的问题、不进通过率分子），与 REFUSED（没进运行期）是两件事。
+    verdict=$(grep -m1 -E '^(PASS_WITH_GAPS|PASS|REFUSED)' "$log" || true)
     gaps=$(gaps_of_log "$log")
     bucket=""; code=""; envfirst=""; structural=""
     if [ -n "$verdict" ]; then
@@ -375,7 +377,7 @@ if [ "$MODE" = batch ] || [ "$MODE" = both ]; then
     klass=$(classify "$verdict" "$bucket" "$code" "$gaps" "$surface")
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
       "$file" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$brc" "$bseconds" "-" "-" >> "$BSUMMARY"
-  done < <(awk '/^PASS /{print $2} /^REFUSED [^ ]+ /{ if ($2 !~ /^code=/) print $2 }' "$blog" | sort -u)
+  done < <(awk '/^PASS(_WITH_GAPS)? /{print $2} /^REFUSED [^ ]+ /{ if ($2 !~ /^code=/) print $2 }' "$blog" | sort -u)
 
   # 整批级拒绝（**没有点名制品**的那些）才单列一行；已经按制品记过的，不再补一行假的。
   if grep -qE '^REFUSED$' "$blog" && ! grep -qE '^REFUSED [^ ]+ ' "$blog"; then

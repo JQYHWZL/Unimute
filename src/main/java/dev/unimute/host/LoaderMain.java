@@ -179,15 +179,27 @@ public final class LoaderMain {
      * <p>首行只有两个词（`PASS` / `REFUSED`），判分脚本按它取数；明细行以 `verdict ` 开头，
      * 不参与取数——这样「一条制品一行结论」与「首行总判决」两份事实不会互相冒充。
      */
+    /**
+     * 终态词（三值，与 {@code LoadReport} 的三态一一对应）：
+     *
+     * <pre>
+     *   PASS             进了运行期、gaps=0
+     *   PASS_WITH_GAPS   进了运行期、有缺口（**仍是我们自己的问题**：不进通过率分子，但「装上了」）
+     *   REFUSED          没进运行期（只允许模组↔模组冲突 / 同 modId 重复件 / 文件物理坏）
+     * </pre>
+     *
+     * <p>**用 {@code REFUSED} 表示「有缺口」是事故**：那种件其实被装上并继续加载了，记成 REFUSED 会让读者以为
+     * 我们没装它，也会让「45 件全通过」的分母算错（把装上了的件从分母里拿掉，等于自欺）。
+     */
     private static void printTerminalVerdict(
             boolean allClean, List<LoaderPipeline.ArtifactOutcome> converted, PrintStream out) {
-        // 首行：整批的终态。gaps>0 一律 REFUSED（缺口是债，不是通过）。
-        out.println(allClean ? "PASS" : "REFUSED");
+        String word = allClean ? "PASS" : "PASS_WITH_GAPS";
+        out.println(word);
         // 明细：一行一件，**不带判决语义**（以 `verdict ` 开头），避免与首行分辨不出谁是结论。
         for (LoaderPipeline.ArtifactOutcome outcome : converted) {
             out.println("verdict artifact=" + outcome.artifact() + " mods="
                     + String.join(",", outcome.modIds()) + " units=" + outcome.units().size()
-                    + " state=" + (allClean ? "PASS" : "REFUSED（整批按缺口计，不进通过率分子）"));
+                    + " state=" + word);
         }
     }
 
