@@ -101,7 +101,7 @@ Unimute 是一款独立实现的 Minecraft 模组加载器。它不去启动 Fab
 
 **据此能做什么**：判断一件模组今天卡在哪一步——算不出来、装不进去、还是装进去了但有明细没生效；三件事去看三行不同的数。
 
-## 支持的三种输入格式
+## 三种输入格式
 
 一个模组文件按哪种格式装载，由它带哪份描述符决定；一个 jar 可以同时带多份（45 个测试模组里 4 个如此，见 [`AGENTS.md`](AGENTS.md)「目标版本判定」一节），判完主描述符，其余只读作佐证。
 
@@ -115,7 +115,9 @@ Unimute 是一款独立实现的 Minecraft 模组加载器。它不去启动 Fab
 
 两点照实说：`neoforge` 的 47.1.0 表示 1.20.1 一代的 NeoForge（那时它仍以 `net.neoforged:forge` 发布、沿用 Forge 编号），**没有用真实的 1.20.1 NeoForge 客户端 jar 验证过**；表里的号是**身份回答**，不是 API 承诺，`fabric` 那一行尤其如此——模组真去调 Fabric API 的类时，缺的是垫片，不是版本号。
 
-**据此能做什么**：模组作者按自己的描述符对照本表，就能知道本加载器会对 `Platform.isForge()` 这类调用答什么；玩家能知道三类文件都会被读。
+**三份描述符都有读取路径，但真实件只有两路。** 45 个测试模组按 [`scripts/corpus-1201.tsv`](scripts/corpus-1201.tsv) 的文件名全是 Fabric 与 Forge 两路，没有一件 NeoForge 产物（`grep -ci neoforge scripts/corpus-1201.tsv` → `0`）。所以「三份都会被读」今天只对 Fabric 与 Forge 有读数；NeoForge 一路是代码在、没有真实件跑过。
+
+**据此能做什么**：模组作者按自己的描述符对照本表，就能知道本加载器会对 `Platform.isForge()` 这类调用答什么；玩家能知道三份描述符各自的判据，以及哪两路已经有真实件跑过。
 
 ## 可选加速文件
 
@@ -183,10 +185,10 @@ Unimute 是一款独立实现的 Minecraft 模组加载器。它不去启动 Fab
 | P0 | 今天的样子 | 档 |
 | --- | --- | --- |
 | 重复注册检测 | 拆成两段：**计划期**解不出 `registryKey#id`（注册项标识符在类文件里是运行期值），这一行照实写 `uniqueness.facts=0 state=not-collected units=… sites=…` 并注明「判定读数在启动摘要里」；**判定结果**挪到入口点之后，由 `host/RegistrationUniqueness` 把「落地前声称的注册项」与「运行期读回的实际差集」合起来判一次，重名走 `REGISTRY_DUPLICATE` 并点名两侧完整 id | 已实现（判定路径）；真启动时的 `state=collected` 读数未取到 |
-| 装载顺序第 1 档 | `host/LoadOrderFacts` 回答「是否注册进原版注册表 / 是否覆盖原版数据」，摘要出 `load-order tier1 artifacts=… yes=… no=… unknown=…`；`unknown` 能被数出来 | 已实现 |
-| 注入返回值强转 | `inject/injectAt/ReturnConversion` 是唯一判据，参数改写与 `@Redirect` 两处共用：同型不写指令，宽化补转换，引用型补 `CHECKCAST` | 已实现 |
+| 装载顺序第 1 档 | `host/LoadOrderFacts` 回答「是否注册进原版注册表 / 是否覆盖原版数据」，摘要出 `load-order tier1 artifacts=… yes=… no=… unknown=…`；`unknown` 能被数出来 | 已实现（`known-gaps.md` G-15：`LoadOrderTierOneFactsTest` 4 条绿 + 探针件 `load-order tier1 artifacts=1 yes=1 no=0 unknown=0 registry-sites=1`，对照件 `tier=3 … yes=0 no=1`；真实模组集合上的一行未取到） |
+| 注入返回值强转 | `inject/injectAt/ReturnConversion` 是唯一判据，参数改写与 `@Redirect` 两处共用：同型不写指令，宽化补转换，引用型补 `CHECKCAST` | 已实现（`known-gaps.md` G-24：`ReturnCoercionTest` 12/12，探针件 `javap -c` 可见 `i2l`） |
 | 映射表随发行包 | `build.gradle`：写指纹清单 `META-INF/unimute-maps.properties`、把表放进 `META-INF/unimute/maps/`，再由 `verifyShippedMaps` 这一份判据核条数与逐份 sha256——`jar` 收尾核一次，`verifyShippedArtifacts` 对真正出货的三只产物（`build/libs`、`build/loader-dist`、`dist/unimute-boot-*.jar`）再核一次，不一致直接 fail；读数打在 `JAR_MAPS_COUNTS` 一行里 | 已实现（`build/libs/*.jar` 上复算未取到） |
-| Forge 系身份 | `LoaderClaims.select` 调 `ForgeLineIdentity`，摘要出 `identity family=forge-line …`；三条判据都不中时记 `LOADER_FAMILY_AMBIGUOUS` 并归缺口，不默认成 Forge | 已实现 |
+| Forge 系身份 | `LoaderClaims.select` 调 `ForgeLineIdentity`，摘要出 `identity family=forge-line …`；三条判据都不中时记 `LOADER_FAMILY_AMBIGUOUS` 并归缺口，不默认成 Forge | 已实现（`known-gaps.md` G-18：`ForgeLineIdentityTests` 11/11、`ForgeLineIdentityTest` 4/4、`LoaderClaimsTest` 8/8；启动日志原样行 `identity family=forge-line … verdict=forge decisive=minecraftforge_api isForge=true isNeoForge=false`，纯声明件判 `verdict=ambiguous`） |
 
 ### 垫片：按上游签名逐条实现，不按「测试模组会不会调」裁剪
 
@@ -216,11 +218,13 @@ PROVE ok: the checker reports exactly the injected row
 
 **事件投递。** `ForgeEventFactory` 里有 101 个投递方法（`public static` 且方法体里真的 `post`），其中 24 个在别的文件里有调用方；被投递的事件类型 92 个，其中 19 个至少有一条可达的投递路径。`host/PostedForgeEvents` 维护两张表：15 条「真的投过」（每行带投递点的 `文件:行`），1 条「不代投递」（原因写在行里）。「投递点存在」与「投递点可达」是两个判据，两表由用例双向钉住。
 
+这一段的 101 / 24 / 92 / 19 四个数是一次统计得来的，**统计日期与命令没有入库**——按本文的规矩，它们只能当描述，不能当读数；`host/PostedForgeEvents` 两张表的行数可以当场数，那两行才是读数。
+
 **访问放宽（AW）判定档真的出数。** `JarInjectionTargetRegistry#accessOf` 用 `AccessWidenerView.of` 判「这个成员是否被这个模组放宽过」，`WIDENED` 不再是算得出来但没人读的一档。按 `docs/known-gaps.md` G-19 记录的 sha：lithium 30 条声明得 12 个 `WIDENED`、architectury 366 条得 128 个，与「不交出声明」的对照组 0 形成对照。
 
 这一档说的是**判定**（「这个成员被这个模组放宽过」答得出来），不是**字节落没落地**。整批装配时改到字节上的处数仍是 0——那是另一件事，单列在「今天的未完成项」第一行；两个数不能互相替代。
 
-**资源包监听器（客户端那半）。** 模组登记的监听器由 `ReloadListeners` 收着，`ReloadListenerFanout`（原版 `class_3302` 的实现，一个实例、每次重载都并）**并入原版重载列表**，登记事件在第一次重载的 HEAD 投一次，派发行是 `resource-reload kind=client …`。服务端那条是另一条重载管线，`ForgeEventFactory#onResourceReload` 全仓 0 调用，**仍然登记不上任何服务端监听器**。
+**资源包监听器（客户端那半）。** 模组登记的监听器由 `ReloadListeners` 收着，`ReloadListenerFanout`（原版 `class_3302` 的实现，一个实例、每次重载都并）**并入原版重载列表**，登记事件在第一次重载的 HEAD 投一次，派发行是 `resource-reload kind=client …`。读数（`known-gaps.md` G-31）：真跑 `--run` 出现 `builtin-site target=net.minecraft.class_3304#method_18232(…) state=applied`，派发探针 `resource-reload point=CLIENT_RESOURCES dispatched=1 hooks=2 unresolved=1 failures=0 n=1`，`grep -rn fireResourceReload src/main/java` → 4。服务端那条是另一条重载管线，`ForgeEventFactory#onResourceReload` 全仓 0 调用，**仍然登记不上任何服务端监听器**。
 
 ### 今天的未完成项：四处硬缺口，逐条带读数
 
@@ -242,10 +246,10 @@ PROVE ok: the checker reports exactly the injected row
 | 量法 | 读数 | 出处 |
 | --- | --- | --- |
 | 成员级棘轮（垫片公开面 vs 上游公开面） | `missing.total=1503` / `missing.open=917` / `extra.total=290` / `extra.open=75` | `libs/shim-surface/shim-surface-fill-baseline.txt`，随提交 `61861fb5b`（2026-12-21）按实测下调 |
-| 类级（按上游 API 范围逐类核） | 上游 4615 个类，有 1098 个，缺 3517 | `handoffs/UNIM-211/class-support-all.tsv`（审计交接表，未入库） |
+| 类级（按上游 API 范围逐类核） | 上游 4615 个类，有 1098 个，缺 3517 | **这一行的读数今天不在仓里**：来源是一份未入库的交接表，取法也没有写进 `docs/current-state-sources.md`。按本文规矩，这三个数只当描述、不当读数；要引用先重做一次并写清命令 |
 | log4j 一族单独看 | `Logger` 383/383；共有类里缺 62 条成员；测试模组里剩 11 条引用在 `log4j-core` | [`docs/log4j-shim-surface.md`](docs/log4j-shim-surface.md) |
 
-运行期摘要能报 `shim.face.classes=… state=present` 与 `shim.coverage covered=P/T`（点名缺哪个成员），但覆盖面本身是这个小头。
+运行期摘要能报 `shim.face.classes=… state=present` 与 `shim.coverage covered=P/T`（点名缺哪个成员）。两行都有读数（`known-gaps.md` G-35 / G-36）：从 jar 里删掉一个垫片成员（`Event#getPhase`）后 `covered` 从 `12/12 state=complete` 变成 `11/12 state=incomplete` 并点名那一行；真实件 `touhoulittlemaid-1.5.3-forge` 上 `shim.face.classes` 由 `absent`（`shim.demand.pending classes=208 reason=index.has-no-shim-source`）变成 `1146 state=present`，缺成员 208→8。覆盖面本身是这个小头。
 
 ### 未验证
 
@@ -386,9 +390,9 @@ python tools/batchload/buckets.py --json <产物文件>   # 机器读
   test --continue
 ```
 
-第二条带 `if: always()`：静态检查红了测试照样跑，否则得到的信号是「没跑」而不是「跑红了」。判定环节另有作业：`batch acceptance (plan face)` 一次算完 45 个（不是必需检查）、`judge-shards` 分四片、`load-side acceptance`（只在手动 dispatch 上跑，实测 32.8 / 32.9 / 47.0 分钟，不是必需检查）。
+第二条带 `if: always()`：静态检查红了测试照样跑，否则得到的信号是「没跑」而不是「跑红了」。判定环节另有作业：`batch acceptance (plan face)` 一次算完 45 个（不是必需检查）、`judge-shards` 分四片、`load-side acceptance`（只在手动 dispatch 上跑，实测 32.8 / 32.9 / 47.0 分钟，不是必需检查）。**这两组「实测」时长都没有随文留下 run id**——它们是描述，不是可复核的读数；要引用时长请附那次的 run id。
 
-**两面分工（2026-12-20 定）：PR 上只跑轻量面，全量面在 `main` 上跑。** 轻量作业 `pr-light` = `compileJava compileTestJava staticCheck` + 改动包对应的测试子集（`dev.unimute.<改动包>.*`；只动 `contracts|schema` 时跑 `dev.unimute.contract.*`；都不命中就明写 `filter=none` 并跳过用例），实测一发 2.48 分钟。它会在日志与 step summary 里各打一行 `PR_LIGHT scope=… full=NO`，写清**未跑**的是全量测试 / 45 件判分 / 装载面 / 主机索引——**PR 上的绿只说明「编得过、静态检查没撞规则」，合并判据只认 `main` 上的全量**。批次面走 `workflow_dispatch --ref batch/next`。
+**两面分工（2026-12-20 定）：PR 上只跑轻量面，全量面在 `main` 上跑。** 轻量作业 `pr-light` = `compileJava compileTestJava staticCheck` + 改动包对应的测试子集（`dev.unimute.<改动包>.*`；只动 `contracts|schema` 时跑 `dev.unimute.contract.*`；都不命中就明写 `filter=none` 并跳过用例），实测一发 2.48 分钟（同样没有随文留下 run id，只当描述）。它会在日志与 step summary 里各打一行 `PR_LIGHT scope=… full=NO`，写清**未跑**的是全量测试 / 45 件判分 / 装载面 / 主机索引——**PR 上的绿只说明「编得过、静态检查没撞规则」，合并判据只认 `main` 上的全量**。批次面走 `workflow_dispatch --ref batch/next`。
 
 **校验用的哈希链：只在 CI 里重算，只许追加，不许重算。** `contracts/frozen-*.json` 的重算归 `freeze` 作业（`workflow_dispatch` 带 reason 才触发），本机没有任何产出一份冻结清单的路径——手工改清单等于伪造那条专门用来抓篡改的链。
 

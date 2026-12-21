@@ -8,7 +8,7 @@
 >
 > 根因两处，都已修（`aecc6587f` 之后的批次）：
 > ① `PatchProvenance.factOf` 把「补丁面见过、说不出它从哪来」这一档折成了 `Absent`，现在归 `Unknown`；
-> ② `MixinPreflight` 的宿主形状判定只认 `ForgeVanillaPatchTable` 那 19 条，现在也吃三来源表的
+> ② `MixinPreflight` 的宿主形状判定只认 `ForgeVanillaPatchTable` 里逐行核过的那一组，现在也吃三来源表的
 > `MEMBER_UNRESOLVED` 行（`MIXIN_TARGET_HOST_SHAPE_ABSENT`，我方债）。修完复跑
 > `touhou_little_maid-1.5.3-forge+mc1.20.1.jar`：`assemble-only` 的
 > `tally CAPABILITY_GAP=0 LOADER_SELF_DEFECT=0 LOADER_DEFECT=0 MOD_DEFECT=0 MOD_CONFLICT=0 total=0`。
