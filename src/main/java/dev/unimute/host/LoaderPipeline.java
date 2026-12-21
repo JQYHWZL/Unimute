@@ -2606,6 +2606,15 @@ public final class LoaderPipeline {
                 // 于是「mods/ 里这件 jar 读不动」让玩家去查 libraries/。这里是模组侧，
                 // 结局只能是「这一件制品自己的事」：要么它已经在转换阶段被拒过（那就只留一行台账），
                 // 要么它谁都没认领——那种才补一条制品级 MOD_ARCHIVE_UNREADABLE 拒绝，带制品名。
+                //
+                // 先留一条账（SC002：这一格必须有自己的证据）：读失败本身要出现在启动摘要的放弃清单里，
+                // 否则「上游对照为什么没做成」在日志上无从解释。
+                HostBridge.recordGap(
+                        Refusals.MOD_ARCHIVE_UNREADABLE,
+                        "artifact:" + name,
+                        "读不出这件制品的内容哈希（" + notReadable + "）：上游对照拿不到它的内容，"
+                                + "相关拒绝只能降级成「对不上制品内容哈希」",
+                        HostBridge.ATTRIBUTION_UNATTRIBUTED);
                 if (alreadyAccountedFor(verdict, name)) {
                     // 已经交付给加载器 / 已经在拒绝表里的制品不可能再被拒一次
                     // （REFUSED 严格等于「没进运行期」），所以这里只留证据，不改判决。

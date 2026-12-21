@@ -126,6 +126,14 @@ public record HostFailure(String code, String subject, String clause, String det
      */
     public static final String REPORT_GAME_DIR_ABSENT = "REPORT_GAME_DIR_ABSENT";
     /**
+     * 启动参数里的 {@code --gameDir} 不是一条合法路径（Windows 上含 {@code :}、{@code *}、NUL 的串就是）。
+     *
+     * <p>与 {@link #REPORT_GAME_DIR_ABSENT} 分开：那一档是「没给」，这一档是「给了但读不懂」。
+     * 两者的动作不同（一个是补参数、一个是改那一段），而这枚码只用来**在台账里点名**——
+     * 真正的判决码是 {@code BootCode.USAGE}（参数错、exit 2），由调用方给。
+     */
+    public static final String REPORT_GAME_DIR_UNPARSABLE = "REPORT_GAME_DIR_UNPARSABLE";
+    /**
      * 制品随整批加载一起被拒（CLS-006：转换要么完整要么拒绝），但拒绝记录没有单独点名它。
      *
      * <p>归 {@code LOADER_DEFECT}：这是我们「不部分加载」的口径造成的结局，不是模组的缺陷。

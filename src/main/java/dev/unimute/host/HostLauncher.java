@@ -1202,7 +1202,8 @@ public final class HostLauncher {
             throws LaunchRefused, IOException {
         Prepared prepared = prepare(
                 gameArgs, hostJar, mappings, libraries, modJars, inventory, strict, targetNamespace, out);
-        return new InjectionFace(prepared.planned().mods(), prepared.injection());
+        return new InjectionFace(prepared.planned().mods(), prepared.injection(),
+                prepared.pipeline().unmappedDebts());
     }
 
     /**
@@ -1212,10 +1213,20 @@ public final class HostLauncher {
      * 启动路径今天不看它（{@code assemble} 继续往下走），命令行那条路看——两处的差别写在
      * {@code LoaderMain --assemble-only} 那边，不在这个记录里折。
      */
-    record InjectionFace(List<UmIr.Mod> mods, InjectionWiring.Applied injection) {
+    /**
+     * 注入面交回的那组事实。
+     *
+     * @param mods      这次被接受的模组
+     * @param injection 注入记录表（含自报拒绝）
+     * @param gaps      本次的加载器侧缺口（未映射声明 / 不支持的写法），一条一句——装配面拿它判
+     *                  {@code --strict}（D15）：严格档下「我们没做到」必须中止，而判据只许从这里读，
+     *                  不许在装配面再数一遍（同一条事实两处各算一遍，迟早给出两个数）
+     */
+    record InjectionFace(List<UmIr.Mod> mods, InjectionWiring.Applied injection, List<String> gaps) {
         InjectionFace {
             mods = List.copyOf(mods);
             Objects.requireNonNull(injection, "injection");
+            gaps = List.copyOf(gaps);
         }
     }
 
@@ -1862,6 +1873,8 @@ public final class HostLauncher {
      */
     private static void refuseReportWithoutGameDir(Consumer<String> out) {
         out.accept("report-write skipped code=" + HostFailure.REPORT_GAME_DIR_ABSENT
+                // subject 走归属那张表：缺参数是最没争议的加载器侧一档（证据不足一律归我们，规则 3）。
+                + " subject=" + LaunchRefused.subjectOf(FailureKind.LOADER_DEFECT)
                 + " reason=启动参数里没有 " + LoadReportWriter.GAME_DIR_FLAG
                 + "（原样透传，不替玩家猜目录），本次不写 " + LoadReportWriter.FILE_NAME);
     }
