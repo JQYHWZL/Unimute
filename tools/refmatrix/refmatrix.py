@@ -38,6 +38,11 @@ spell them, which is what shim-surface's read_reference_surface matches against)
                                                             field-type | super | interface)
 """
 import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shared"))
+import inputs  # noqa: E402  （共享定位点在 tools/shared，路径要先进 sys.path）
 import hashlib
 import os
 import re
@@ -786,13 +791,19 @@ def sha256_file(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default=".")
-    ap.add_argument("--corpus", default=str(Path.home() / ".capy" / "work" / "corpus-scan"))
-    ap.add_argument("--shim-jar", default=str(Path.home() / ".capy" / "work" / "dist-out" / "4647b884"
-                                             / "unimute-loader.jar"))
+    # 这三件都是**外部输入**：命令行、环境变量、仓库内生成物，三档之外就是失败。
+    # 默认值写成 `~/.capy/work/...` 的后果是「这台机器上碰巧能跑」，别的机器上失败点看起来像输入坏了。
+    ap.add_argument("--corpus", default=None,
+                    help="解包后的语料根（<group>/<artifact>/）；也可用 UNIMUTE_REFS_CORPUS")
+    ap.add_argument("--shim-jar", default=None,
+                    help="加载器成品 jar（提供垫片字节）；也可用 UNIMUTE_LOADER_JAR，"
+                         "缺省取 <repo>/build/loader-dist/unimute-loader.jar")
     ap.add_argument("--out", default=None)
     ap.add_argument("--group", action="append", default=None)
     ap.add_argument("--manifest", default="scripts/corpus-1201.tsv")
-    ap.add_argument("--library-root", default="D:/Minecraft/meta/libraries")
+    ap.add_argument("--library-root", default=None,
+                    help="1.20.1 库树根；也可用 UNIMUTE_MC_LIBRARIES，缺省取 "
+                         "<repo>/build/mojang-inputs/libraries")
     ap.add_argument("--tree-sha", default="auto")
     ap.add_argument("--emit-refs-tsv", default=None, metavar="DIR",
                     help="also write refs.<artifact>.tsv and classrefs.<group>.tsv into DIR")
@@ -811,7 +822,10 @@ def main():
         emit.mkdir(parents=True, exist_ok=True)
     meta = []
 
-    corpus = Path(args.corpus)
+    corpus = inputs.resolve(
+        "语料根（解包后的 <group>/<artifact>/）",
+        "用 --corpus 指过去，或导出 UNIMUTE_REFS_CORPUS=<语料根>（scripts/fetch-mc-corpus.sh 落盘的那个目录）",
+        explicit=args.corpus, env="UNIMUTE_REFS_CORPUS", repo_root=repo)
     groups = args.group or ["create", "maid", "overall", "render"]
     artifacts = []
     for g in groups:
@@ -920,10 +934,20 @@ def main():
         write_meta(out, meta)
         return
 
-    shim_path = Path(args.shim_jar)
+    shim_path = inputs.resolve(
+        "加载器成品 jar（垫片字节的来源）",
+        "用 --shim-jar 指过去，或导出 UNIMUTE_LOADER_JAR=<jar>；打包由 scripts/loader-dist.sh 做",
+        explicit=args.shim_jar, env="UNIMUTE_LOADER_JAR",
+        repo_local="build/loader-dist/unimute-loader.jar", repo_root=repo, kind="file")
     shim = index_jar(shim_path)
     lib_paths = sorted((repo / "libs").glob("*.jar"))
-    profile_jars = profile_library_jars(repo, args.library_root, meta)
+    library_root = inputs.resolve(
+        "1.20.1 库树根",
+        "用 --library-root 指过去，或导出 UNIMUTE_MC_LIBRARIES=<库树根>；"
+        "或用 scripts/fetch-mojang-inputs.sh 生成 build/mojang-inputs/libraries",
+        explicit=args.library_root, env="UNIMUTE_MC_LIBRARIES",
+        repo_local="build/mojang-inputs/libraries", repo_root=repo)
+    profile_jars = profile_library_jars(repo, str(library_root), meta)
     libraries = index_jars_filtered(lib_paths + profile_jars, PREFIXES)
     meta.append("libraries.jars=%d" % (len(lib_paths) + len(profile_jars)))
     meta.append("libraries.prefix.classes=%d" % len(libraries))
@@ -1076,4 +1100,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except inputs.MissingInput as failure:
+        print(str(failure), file=sys.stderr)
+        sys.exit(2)
