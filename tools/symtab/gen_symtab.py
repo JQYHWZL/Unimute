@@ -42,6 +42,7 @@ import gzip
 import hashlib
 import io
 import json
+import os
 import re
 import struct
 import sys
@@ -58,6 +59,29 @@ GENERATOR = "tools/symtab/gen_symtab.py"
 SCOPE_PREFIXES = ("net/minecraft/",)
 
 DESCRIPTOR_CLASS_REF = re.compile(r"L([^;]+);")
+
+# spec 里的输入路径写成 ``${变量名}``：**这台机器的目录不进仓库**。
+# 「生成符号表用的那只 jar 在哪」是环境的事，不是数据的事；写死成 D:/… 的后果是
+# 换一台机器时 spec 看起来仍然合法，而失败点是「源 jar 不存在」——读起来像那份 jar 坏了。
+ENV_TOKEN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def expand_env_tokens(value: str, where: str) -> str:
+    """把 ``${VAR}`` 换成环境变量的值；没设就带码失败并写清怎么设。
+
+    不给默认值、不回落相对路径：spec 声明的就是「这份输入」，缺了应当是人去指，
+    而不是生成器替它猜一个「大概在同一台机器上」的位置。
+    """
+    def replace(match: "re.Match") -> str:
+        name = match.group(1)
+        resolved = os.environ.get(name, "")
+        if not resolved:
+            raise SymtabError(
+                f"{where} 引用了 ${{{name}}}，但这个环境变量没设（本机路径不写进 spec）。"
+                f"先 export {name}=<那份输入的绝对路径>，再重跑这条命令")
+        return resolved
+    return ENV_TOKEN.sub(replace, value)
+
 
 MAX_PROPAGATION_ROUNDS = 64
 
@@ -469,14 +493,16 @@ def build_table(spec: dict) -> Table:
     for key in ("version", "namespace", "source"):
         if key not in spec:
             raise SymtabError(f"spec 缺键 {key}")
-    source = Path(spec["source"]["path"])
+    source = Path(expand_env_tokens(spec["source"]["path"], "spec.source.path"))
     if not source.is_file():
-        raise SymtabError(f"源 jar 不存在：{source}")
+        raise SymtabError(f"源 jar 不存在：{source}（路径来自 spec.source.path，变量已展开；"
+                          f"「变量没设」与「文件不在」是两件事，这里报的是后者）")
 
     remap_spec = spec.get("remap", {"kind": "identity"})
     mapping = None
     if remap_spec["kind"] == "tiny":
-        mapping = load_mapping(Path(remap_spec["table"]["path"]))
+        mapping_path_spec = expand_env_tokens(remap_spec["table"]["path"], "spec.remap.table.path")
+        mapping = load_mapping(Path(mapping_path_spec))
         if mapping.namespace_to != spec["namespace"]:
             raise SymtabError(
                 f"映射表的目标命名空间是 {mapping.namespace_to}，spec 声明的是 {spec['namespace']}")
@@ -521,7 +547,8 @@ def build_table(spec: dict) -> Table:
 
     _require_sum("类", class_stats, len(raw))
     _require_sum("成员", naming_stats, sum(len(s.methods) + len(s.fields) for s in raw.values()))
-    return Table(spec["version"], spec["namespace"], classes, spec["source"], naming_stats,
+    resolved_source = dict(spec["source"], path=str(source))
+    return Table(spec["version"], spec["namespace"], classes, resolved_source, naming_stats,
                  class_stats, len(raw), excluded)
 
 
@@ -711,8 +738,8 @@ def self_check_remap(spec: dict) -> int:
     会让下游把存在的符号读成不存在。所以判据是：对照产物的每一个类、每一个成员，在我这里
     必须能按「主名」或「别名」命中。
     """
-    mapping = load_mapping(Path(spec["remap"]["table"]["path"]))
-    raw = read_jar_classes(Path(spec["source"]["path"]))
+    mapping = load_mapping(Path(expand_env_tokens(spec["remap"]["table"]["path"], "spec.remap.table.path")))
+    raw = read_jar_classes(Path(expand_env_tokens(spec["source"]["path"], "spec.source.path")))
     naming, _stats = name_members(raw, mapping)
     ours = {}
     for name, symbols in raw.items():
@@ -730,7 +757,8 @@ def self_check_remap(spec: dict) -> int:
         ours[target] = (methods, fields)
 
     reference = {}
-    for name, symbols in read_jar_classes(Path(spec["reference"]["path"])).items():
+    reference_path = expand_env_tokens(spec["reference"]["path"], "spec.reference.path")
+    for name, symbols in read_jar_classes(Path(reference_path)).items():
         reference[name] = (set(symbols.methods), set(symbols.fields))
 
     shared = sorted(set(ours) & set(reference))

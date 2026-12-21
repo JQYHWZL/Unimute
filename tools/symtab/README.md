@@ -9,17 +9,18 @@
 
 | 版本 | 命名空间 | 类 | 成员 | 别名 | 来源 |
 | --- | --- | --- | --- | --- | --- |
-| `1.20.1` | `intermediary` | 7413 | 95946 | 0 | `D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar` + Fabric `intermediary-1.20.1`（tiny v2） |
-| `1.21.1` | `intermediary` | 8246 | 110746 | 0 | `D:/Minecraft/meta/versions/1.21.1-0.20.1/1.21.1-0.20.1.jar` + Fabric `intermediary-1.21.1`（tiny v1） |
-| `26.3-snapshot-2` | `official` | 10445 | 138161 | 0 | `D:/Minecraft/meta/versions/26.3-snapshot-2/26.3-snapshot-2.jar`（去混淆，identity） |
+| `1.20.1` | `intermediary` | 7413 | 95946 | 0 | `${UNIMUTE_SYMTAB_1_20_1_JAR}` + `${UNIMUTE_SYMTAB_1_20_1_TABLE}`（Fabric `intermediary-1.20.1`，tiny v2） |
+| `1.21.1` | `intermediary` | 8246 | 110746 | 0 | `${UNIMUTE_SYMTAB_1_21_1_JAR}` + `${UNIMUTE_SYMTAB_1_21_1_TABLE}`（Fabric `intermediary-1.21.1`，tiny v1） |
+| `26.3-snapshot-2` | `official` | 10445 | 138161 | 0 | `${UNIMUTE_SYMTAB_26_3_SNAPSHOT_2_JAR}`（去混淆，identity） |
 
 两点读表的约定：
 
 1. **「成员」列是作用域内的数**（只数 `net/minecraft/` 下的类）。整只 jar 的成员数写在 provenance 的
    `scope.scannedMembers` 里，1.20.1 是 96612、表里是 95946，差的那 666 条属于被排除的 23 个
    `com/mojang/**` 类——两个数都写出来，是为了让「表里怎么比 jar 少了」能自己解释，不用去猜。
-2. **来源列是生成这台机器上的语料路径**，jar 本身没有入库（23–41 MB）。所以「重新生成」在别的机器上
-   需要把对应 jar 放到同一路径，或者改 spec 里的 `source.path`；表本身不依赖这些路径。
+2. **来源列是 spec 里的环境变量名**：那几件 jar（23–41 MB）不入库，spec 只写 `${变量}`，
+   由跑生成器的人 `export UNIMUTE_SYMTAB_1_20_1_JAR=…` 指过去。变量没设时生成器带码失败并点名它，
+   不回落任何本机路径。表本身不依赖这些路径。判据见 `tools/symtab/test_specs.py`。
 
 每份表旁边有一份 `*.provenance.json`：**参数集**（spec 的原文与 sha256，只凭它加仓库里的生成器就能重跑）、
 来源 jar 与映射表的路径和 sha256、生成时间、生成器自身的 sha256、作用域内外各多少类、
