@@ -10,8 +10,10 @@ import net.minecraft.class_1087;
 import net.minecraft.class_1088;
 import net.minecraft.class_1092;
 import net.minecraft.class_1297;
+import net.minecraft.class_1304;
 import net.minecraft.class_1309;
 import net.minecraft.class_1324;
+import net.minecraft.class_1799;
 import net.minecraft.class_2960;
 import net.minecraft.class_332;
 import net.minecraft.class_437;
@@ -94,6 +96,29 @@ public class ForgeHooksClient {
 
     /** 上游 {@code private static final Map<ModelLayerLocation, Supplier<LayerDefinition>> layerDefinitions}。 */
     private static final Map<class_5601, Supplier<?>> LAYER_DEFINITIONS = new LinkedHashMap<>();
+
+    /**
+     * 上游:1300 附近——护甲贴图名。
+     *
+     * <p>上游两步：先问 {@code Item#getArmorTexture(stack, entity, slot, type)} 的覆盖值，为 {@code null}
+     * 才用调用方给的 {@code fallback}。本仓的 1.20.1 编译视图（{@code libs/minecraft-1.20.1-intermediary.jar}）
+     * 里没有那条原版成员，索引里也没有它的映射名，所以这里只能给 {@code fallback}，并记一条带码的缺口。
+     * 记缺口而不是静默：否则「我们读不到覆盖值」会表现成「这个模组的护甲用了默认贴图」，两者在日志里必须可分。
+     */
+    public static String getArmorTexture(
+            class_1297 entity, class_1799 stack, String type, class_1304 slot, String fallback) {
+        if (!armorTextureGapReported) {
+            armorTextureGapReported = true;
+            System.out.println("GAP " + dev.unimute.failure.HostCodes.SHIM_MEMBER_UNIMPLEMENTED
+                    + " member=ForgeHooksClient#getArmorTexture@minecraft"
+                    + " —— Item#getArmorTexture 的覆盖值读不到（编译视图与映射表都没有这条原版成员），"
+                    + "护甲贴图一律回落到调用方给的默认名");
+        }
+        return fallback;
+    }
+
+    /** 这条缺口只需说一次（贴图每帧都问，逐帧打印会把日志淹掉）。 */
+    private static boolean armorTextureGapReported;
 
     /**
      * 上游:1340 附近——名牌是否在渲染距离内。

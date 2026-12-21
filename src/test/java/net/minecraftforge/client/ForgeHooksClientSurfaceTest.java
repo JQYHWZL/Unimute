@@ -51,4 +51,12 @@ class ForgeHooksClientSurfaceTest {
         assertFalse(ForgeHooksClient.isNameplateInRenderDistance(null, 4096.5D),
                 "超过 4096 就不在渲染距离内");
     }
+
+    @Test
+    void getArmorTextureFallsBackToTheGivenName() {
+        assertEquals("minecraft:textures/models/armor/iron_layer_1.png",
+                ForgeHooksClient.getArmorTexture(null, null, null, null,
+                        "minecraft:textures/models/armor/iron_layer_1.png"),
+                "取不到覆盖值时上游返回调用方给的默认名，不是 null");
+    }
 }
