@@ -48,4 +48,13 @@ class ForgeRegistrySixthBatchSurfaceTest {
                 "未实现必须带码抛，不许静默置一个会与 isLocked() 打架的状态位: " + thrown.getMessage());
         assertTrue(!registry.isLocked(), "抛了就没有改变任何状态：isLocked() 仍是我们承诺的那个真实答案");
     }
+
+    @Test
+    void unfreezeRefusesWithTheSameCodeAsFreeze() {
+        ForgeRegistry<Object> registry = new ForgeRegistry<>("minecraft:item");
+        UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class, registry::unfreeze);
+        assertTrue(thrown.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
+                "freeze 与 unfreeze 必须同一处置：一条抛一条静默，调用方会以为解冻成功了");
+        assertTrue(!registry.isLocked(), "抛了就没有改变任何状态");
+    }
 }

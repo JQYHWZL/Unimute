@@ -463,6 +463,19 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
     private static final int MAX_ALIAS_HOPS = 16;
 
     /**
+     * 上游:218 附近——解冻这张表（{@link #freeze()} 的另一半）。
+     *
+     * <p>上游把自己标回未冻结并解锁包装器。我们同样没有那个阶段（见 {@link #freeze()} 的理由），
+     * 所以这里也带码抛：如果只让 freeze 抛、unfreeze 静默，调用方会以为「解冻成功了」。
+     */
+    public void unfreeze() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry#unfreeze()："
+                        + "上游解冻的是「装填期结束」这个阶段，本宿主没有装填期锁定阶段（与 freeze() 同一条理由）；"
+                        + "这是加载器的能力缺口（我方债），不是模组写错。看到本异常说明有代码直接调了它");
+    }
+
+    /**
      * 上游:210 附近——冻结这张表（装填期结束）。
      *
      * <p>上游做两件事：把自己标成 frozen，再锁住原版注册表的包装器。本宿主<b>没有装填期锁定阶段</b>
