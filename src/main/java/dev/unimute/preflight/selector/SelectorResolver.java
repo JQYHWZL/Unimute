@@ -34,7 +34,8 @@ import java.util.regex.Pattern;
  * <p>能力边界（写出来而不是省略）：候选只在目标类与其<b>直接父类</b>里取，与
  * {@code JarInjectionTargetRegistry} 的单层继承口径一致；更上层不在索引内时不推断，落入
  * {@link Code#SELECTOR_UNRESOLVED} 并写明已探查的层级。正则选择器（{@code /.../}）需要宿主方法表之外的匹配语义，
- * 本阶段不解释，按未解析处理而不是按名字猜。
+ * 正则选择器本阶段不解释，按未解析处理而不是按名字猜；前缀通配（{@code name*} / {@code name+} / 裸 {@code *}）
+ * 按前缀取全部命中，一条命中给 {@code Unique}、多条给 {@code Multiple}——上游语义是「全部应用」。
  */
 public final class SelectorResolver {
 
@@ -43,9 +44,7 @@ public final class SelectorResolver {
         /** 方法名在宿主里对应多个参数形态：不猜，列出候选让模组侧补描述符。 */
         SELECTOR_AMBIGUOUS,
         /** 方法名在已探查的宿主层级里一个候选都没有。 */
-        SELECTOR_UNRESOLVED,
-        /** 前缀通配形态（{@code name*}）：合法但不做前缀匹配，需要模组侧给出精确成员。 */
-        SELECTOR_WILDCARD_UNSUPPORTED;
+        SELECTOR_UNRESOLVED;
 
         public String text() {
             return name();
@@ -201,18 +200,21 @@ public final class SelectorResolver {
         }
 
         /**
-         * 前缀通配形态：合法形态、但我们不做前缀匹配。
+         * 前缀通配命中多个成员：上游语义是「全部应用」，所以这不是歧义也不是失败。
          *
-         * <p>单独一种记录而不是复用 {@link Unresolved}，因为它带着自己的码——把「我们不解释这种形态」
-         * 混进 {@code SELECTOR_UNRESOLVED}（家在宿主里没有这个成员），模组侧会收到错误的修复动作。
+         * <p>调用方要把 {@link #members()} 逐条落地；只有一条命中时给 {@link Unique}。
+         * 压成歧义会把玩家本来该有的几处注入删掉，而日志里只剩一行「不知道选哪个」。
+         *
+         * @param selector 选择器原文（含量词）
+         * @param members  命中的 {@code name+descriptor}，按字典序
          */
-        record WildcardUnsupported(String selector, String reason) implements Resolution {
-            public Code code() {
-                return Code.SELECTOR_WILDCARD_UNSUPPORTED;
-            }
-
-            public String detail() {
-                return "选择器 \"" + selector + "\" 是前缀通配形态: " + reason;
+        record Multiple(String selector, List<String> members) implements Resolution {
+            public Multiple {
+                if (members == null || members.size() < 2) {
+                    throw new IllegalArgumentException(
+                            "Multiple 至少有两条命中；一条命中的情形是 Unique：" + (members == null ? 0 : members.size()));
+                }
+                members = List.copyOf(members);
             }
         }
 
@@ -350,12 +352,7 @@ public final class SelectorResolver {
                     "正则选择器需要宿主方法表之外的匹配语义，v1 不做正则匹配推断");
         }
         if (parsed instanceof Parsed.Wildcard wildcard) {
-            return new Resolution.WildcardUnsupported(
-                    wildcard.selector(),
-                    "通配量词 " + wildcard.quantifier().marker() + "（"
-                            + (wildcard.quantifier() == Quantifier.PLUS ? "至少一个匹配" : "全部匹配")
-                            + "）要在宿主方法表上做多重命中，v1 不做；这是「加载器不解释这种形态」，不是「宿主里没有这个成员」，"
-                            + "修复动作在模组侧补精确成员名或描述符");
+            return resolveWildcard(index, targetClass.replace('/', '.'), wildcard);
         }
         if (parsed instanceof Parsed.Malformed malformed) {
             return new Resolution.Unresolved(malformed.text(), "选择器语法不成立，既不是 name(descriptor) 也不是裸方法名");
@@ -365,6 +362,49 @@ public final class SelectorResolver {
         }
         Parsed.Descriptorless descriptorless = (Parsed.Descriptorless) parsed;
         return resolveName(index, targetClass.replace('/', '.'), descriptorless.name());
+    }
+
+    /**
+     * 前缀通配的第二步解析：在目标类与它的直接父类里取「名字以前缀开头」的全部方法。
+     *
+     * <p>三态与 {@link #resolveName} 同一口径：零命中是 {@link Resolution.Unresolved}（并写明探过哪一层），
+     * 一条命中是 {@link Resolution.Unique}，多条是 {@link Resolution.Multiple}——上游语义是「全部应用」，
+     * 多命中不是歧义。继承推断只做一层，与包内其他解析器一致；更上层不在索引内时不推断。
+     */
+    private static Resolution resolveWildcard(
+            HostClassIndex index, String className, Parsed.Wildcard wildcard) {
+        Optional<HostClassIndex.ClassFacts> facts = index.facts(className);
+        if (facts.isEmpty()) {
+            return new Resolution.Unresolved(wildcard.selector(), "宿主字节码索引里没有类 " + className);
+        }
+        java.util.TreeMap<String, String> matched = new java.util.TreeMap<>();
+        collectPrefixMatches(facts.get().methods(), wildcard.prefix(), className, matched);
+        Optional<String> superName = facts.get().superClassName().filter(candidate -> !ROOT_CLASS.equals(candidate));
+        if (superName.isPresent()) {
+            index.facts(superName.get()).ifPresent(parent -> collectPrefixMatches(
+                    parent.methods(), wildcard.prefix(), superName.get(), matched));
+        }
+        if (matched.isEmpty()) {
+            return new Resolution.Unresolved(wildcard.selector(),
+                    "宿主类 " + className + " 与已探查的父类里没有任何以 \"" + wildcard.prefix()
+                            + "\" 开头的方法");
+        }
+        if (matched.size() == 1) {
+            java.util.Map.Entry<String, String> only = matched.firstEntry();
+            return new Resolution.Unique(only.getKey(), only.getValue());
+        }
+        return new Resolution.Multiple(wildcard.selector(), List.copyOf(matched.keySet()));
+    }
+
+    private static void collectPrefixMatches(
+            Set<String> methods, String prefix, String declaredBy, java.util.Map<String, String> sink) {
+        // 裸量词（前缀为空）是合法的：`*` 就是「全部方法」，不是「没有方法」。
+        String start = prefix + "(";
+        for (String method : methods) {
+            if (prefix.isEmpty() || method.startsWith(start)) {
+                sink.putIfAbsent(method, declaredBy);
+            }
+        }
     }
 
     private static Resolution resolveName(HostClassIndex index, String className, String name) {

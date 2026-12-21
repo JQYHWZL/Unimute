@@ -8,6 +8,7 @@ import dev.unimute.preflight.host.HostClassIndex;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
@@ -17,36 +18,62 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * 前缀通配选择器（{@code name*}）的分类。
+ * 前缀通配选择器（{@code name*} / {@code name+} / 裸 {@code *}）的解析。
  *
- * <p>真实制品里 {@code method_18099*}、{@code <init>*} 都是这个形态。它和「畸形」「宿主里没有这个成员」
- * 是三件不同的事，混成一种归因会让模组侧收到错误的修复动作——所以这里单独钉住它的形态分类与退出码。
+ * <p>真实制品里 {@code method_18099*}、{@code <init>*}、modernfix 的裸 {@code *} 都是这个形态。
+ * 上游语义是「该前缀下的全部方法、全部应用」，所以多命中必须展开成全部成员，不能记成歧义缺口——
+ * 把它压成一档会删掉玩家本来该有的几处注入，而日志里只剩一行「我们不知道选哪个」。
  */
 class SelectorWildcardTest {
 
     private static final String TARGET = "a.b.Target";
 
     @Test
-    void wildcardPrefixIsALegalFormWeDoNotInterpret(@TempDir Path directory) throws IOException {
+    void wildcardPrefixExpandsAllMatches(@TempDir Path directory) throws IOException {
         HostClassIndex index = hostIndex(directory);
 
         SelectorResolver.Parsed.Wildcard wildcard = assertInstanceOf(
                 SelectorResolver.Parsed.Wildcard.class,
-                SelectorResolver.parse("method_18099*"),
+                SelectorResolver.parse("render*"),
                 "通配是合法形态，不是畸形");
-        assertEquals("method_18099", wildcard.prefix());
+        assertEquals("render", wildcard.prefix());
 
-        SelectorResolver.Resolution.WildcardUnsupported resolution = assertInstanceOf(
-                SelectorResolver.Resolution.WildcardUnsupported.class,
-                SelectorResolver.resolve(index, TARGET, "method_18099*"));
-        assertEquals(SelectorResolver.Code.SELECTOR_WILDCARD_UNSUPPORTED, resolution.code());
-        assertTrue(resolution.detail().contains("不是「宿主里没有这个成员」"), resolution.detail());
+        SelectorResolver.Resolution.Multiple multiple = assertInstanceOf(
+                SelectorResolver.Resolution.Multiple.class,
+                SelectorResolver.resolve(index, TARGET, "render*"),
+                "前缀命中两处必须展开成两条落点，不是歧义也不是缺口");
+        assertEquals(List.of("render()V", "renderAll()V"), multiple.members());
     }
 
     @Test
-    void wildcardStaysDistinctFromRegexAndFromMissingMembers(@TempDir Path directory) throws IOException {
+    void singleWildcardHitIsAnOrdinaryUniqueResolution(@TempDir Path directory) throws IOException {
         HostClassIndex index = hostIndex(directory);
 
+        SelectorResolver.Resolution.Unique unique = assertInstanceOf(
+                SelectorResolver.Resolution.Unique.class,
+                SelectorResolver.resolve(index, TARGET, "tick*"));
+        assertEquals("tick()V", unique.member());
+    }
+
+    @Test
+    void bareQuantifierMeansAllMethodsNotNoMethods(@TempDir Path directory) throws IOException {
+        HostClassIndex index = hostIndex(directory);
+
+        SelectorResolver.Resolution.Multiple all = assertInstanceOf(
+                SelectorResolver.Resolution.Multiple.class,
+                SelectorResolver.resolve(index, TARGET, "*"),
+                "裸 * 是「全部方法」，前缀为空不是缺名字");
+        assertEquals(List.of("render()V", "renderAll()V", "tick()V"), all.members());
+    }
+
+    @Test
+    void wildcardZeroMatchStaysDistinctFromRegexAndFromMissingMembers(@TempDir Path directory) throws IOException {
+        HostClassIndex index = hostIndex(directory);
+
+        SelectorResolver.Code zero = ((SelectorResolver.Resolution.Unresolved)
+                SelectorResolver.resolve(index, TARGET, "jump*")).code();
+        assertEquals(SelectorResolver.Code.SELECTOR_UNRESOLVED, zero,
+                "零命中是「宿主里没有这个前缀」，不是缺口");
         assertEquals(
                 SelectorResolver.Code.SELECTOR_UNRESOLVED,
                 ((SelectorResolver.Resolution.Unresolved) SelectorResolver.resolve(index, TARGET, "/<init>/")).code(),
@@ -55,16 +82,16 @@ class SelectorWildcardTest {
                 SelectorResolver.Code.SELECTOR_UNRESOLVED,
                 ((SelectorResolver.Resolution.Unresolved) SelectorResolver.resolve(index, TARGET, "jump")).code(),
                 "宿主里没有的名字仍是「查不到」");
+        assertTrue(SelectorResolver.resolve(index, TARGET, "jump*").detail().contains("没有"),
+                "零命中的理由要说清探过哪儿");
     }
 
     private static HostClassIndex hostIndex(Path directory) throws IOException {
         ClassWriter writer = new ClassWriter(0);
         writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "a/b/Target", null, "java/lang/Object", null);
-        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC, "tick", "()V", null, null);
-        method.visitCode();
-        method.visitInsn(Opcodes.RETURN);
-        method.visitMaxs(0, 1);
-        method.visitEnd();
+        emit(writer, "tick");
+        emit(writer, "render");
+        emit(writer, "renderAll");
         writer.visitEnd();
 
         Path jar = directory.resolve("host.jar");
@@ -74,5 +101,13 @@ class SelectorWildcardTest {
             zip.closeEntry();
         }
         return HostClassIndex.ofJars(java.util.List.of(jar));
+    }
+
+    private static void emit(ClassWriter writer, String name) {
+        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC, name, "()V", null, null);
+        method.visitCode();
+        method.visitInsn(Opcodes.RETURN);
+        method.visitMaxs(0, 1);
+        method.visitEnd();
     }
 }

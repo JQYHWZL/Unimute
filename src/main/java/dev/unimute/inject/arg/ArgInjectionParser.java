@@ -5,6 +5,7 @@ import dev.unimute.inject.TargetMethodInventory;
 import dev.unimute.inject.TargetNameTranslation;
 
 import dev.unimute.inject.AtKind;
+import dev.unimute.preflight.selector.SelectorResolver;
 import dev.unimute.preflight.selector.SelectorShapes;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -207,6 +208,7 @@ public final class ArgInjectionParser {
 
         List<MemberRef> selectors = new ArrayList<>();
         List<String> bareNames = new ArrayList<>();
+        List<String> wildcardNames = new ArrayList<>();
         List<String> methodSelectors = values.texts("method");
         for (String selector : methodSelectors) {
             Optional<MemberRef> parsed = MemberRef.parseMethod(selector);
@@ -228,6 +230,18 @@ public final class ArgInjectionParser {
                         "@" + name + " 的选择器 \"" + selector + "\" 是合法形态（"
                                 + SelectorShapes.classOf(selector) + "）：上游按量词/正则匹配全部成员，"
                                 + "本骨架只解释带描述符的精确选择器，因此这条声明不注入，同一类的其余声明照常加载"));
+                continue;
+            }
+            // 通配量词（`name*` / `name+` / 裸 `*` / 裸 `+`）是「该前缀下的全部方法」：拿到成员清单就按前缀展开，
+            // 每一条命中各建一条 ArgPlan——上游语义是全部应用，挑一条或不注入都是替模组少做。
+            if (SelectorResolver.parse(selector) instanceof SelectorResolver.Parsed.Wildcard wildcard) {
+                if (inventory != null) {
+                    wildcardNames.add(wildcard.prefix() + wildcard.quantifier().marker());
+                    continue;
+                }
+                gaps.add(gap(subject, declaration, soleTarget(scan), ArgGapCode.SELECTOR_WITHOUT_DESCRIPTOR_UNSUPPORTED,
+                        "@" + name + " 的通配选择器 \"" + selector + "\" 需要目标类成员清单才能展开，"
+                                + "本层这次没有拿到 inventory，因此这条声明不注入"));
                 continue;
             }
             if (inventory != null) {
@@ -320,7 +334,7 @@ public final class ArgInjectionParser {
         final List<String> plannedVariableNames = variableNames;
         final boolean plannedArgsOnly = argsOnly;
         return at.flatMap(queryAt -> slice.map(querySlice -> plansFor(
-                        queryAt, querySlice, method, selectors, bareNames, gaps, scan, kind, inventory,
+                        queryAt, querySlice, method, selectors, bareNames, wildcardNames, gaps, scan, kind, inventory,
                         plannedArgumentIndex,
                         plannedVariableIndex, plannedVariableOrdinal, plannedVariableNames, plannedArgsOnly,
                         subject, name, sliceWritten, require, expect, allow, translation)))
@@ -334,6 +348,7 @@ public final class ArgInjectionParser {
             AnnotationScan.AnnotatedMethod method,
             List<MemberRef> selectors,
             List<String> bareNames,
+            List<String> wildcardNames,
             List<ArgGap> gaps,
             AnnotationScan.Scan scan,
             ArgKind kind,
@@ -412,6 +427,45 @@ public final class ArgInjectionParser {
                     case BareNameExpansion.Result.Unresolvable unresolvable -> gaps.add(gap(
                             subject, method.member(), targetClass, ArgGapCode.TARGET_CLASS_ABSENT,
                             "裸名 \"" + bare + "\" 无法展开：" + targetClass + " 的成员表取不到（"
+                                    + unresolvable.reason() + "）；这是加载器的类表视野问题，不是模组写错"));
+                }
+            }
+        }
+        for (String targetClass : scan.targets()) {
+            for (String wildcardText : wildcardNames) {
+                String prefix = wildcardText.endsWith("*") || wildcardText.endsWith("+")
+                        ? wildcardText.substring(0, wildcardText.length() - 1)
+                        : wildcardText;
+                boolean atLeastOne = wildcardText.endsWith("+");
+                switch (BareNameExpansion.expandWildcard(inventory, targetClass, prefix)) {
+                    case BareNameExpansion.Result.Expanded expanded -> {
+                        for (String member : expanded.methods()) {
+                            Optional<MemberRef> ref = MemberRef.parseMethod(member);
+                            if (ref.isEmpty()) {
+                                gaps.add(gap(subject, method.member(), targetClass,
+                                        ArgGapCode.SELECTOR_WITHOUT_DESCRIPTOR_UNSUPPORTED,
+                                        "通配 \"" + wildcardText + "\" 在 " + targetClass + " 上展开到 \"" + member
+                                                + "\"，但它不是本层能解释的名字+描述符形态，这条命中不注入"));
+                                continue;
+                            }
+                            plans.add(new ArgPlan(
+                                    kind, targetClass, ref.get().name().orElseThrow(), ref.get().descriptor(),
+                                    plannedAt, querySlice,
+                                    optionalInt(argumentIndex), optionalInt(variableIndex),
+                                    optionalInt(variableOrdinal), variableNames, argsOnly, handler,
+                                    subject, name, sliceWritten, require, expect, allow));
+                        }
+                    }
+                    case BareNameExpansion.Result.Absent absent -> gaps.add(gap(subject, method.member(), targetClass,
+                            ArgGapCode.TARGET_METHOD_ABSENT,
+                            "@" + name + " 的通配选择器 \"" + wildcardText + "\" 在 " + targetClass + " 的成员表（"
+                                    + absent.declaredMethods() + " 条方法）里零命中"
+                                    + (atLeastOne
+                                            ? "；量词 + 要求至少一处，这条注入不成立"
+                                            : "；量词 * 允许零命中（上游 soft-fail），这条注入本次不落地")));
+                    case BareNameExpansion.Result.Unresolvable unresolvable -> gaps.add(gap(
+                            subject, method.member(), targetClass, ArgGapCode.TARGET_CLASS_ABSENT,
+                            "通配 \"" + wildcardText + "\" 无法展开：" + targetClass + " 的成员表取不到（"
                                     + unresolvable.reason() + "）；这是加载器的类表视野问题，不是模组写错"));
                 }
             }
