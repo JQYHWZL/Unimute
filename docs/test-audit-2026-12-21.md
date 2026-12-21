@@ -1204,7 +1204,7 @@ dev.unimute.report.ModListPageTest                                              
 dev.unimute.report.PlayerSurfaceReportTest                                        2  入口的用例只判两件事：同一份输入写出同一份产物、缺字段时点名拒绝。
 dev.unimute.report.ResourceOverlayTest                                            6  叠放报告的用例判三件事：每处同名都列出来、合并与替换分开、 玩家包参与时给选择而不是替他改文件。另外判一条：报告从不拦加载—— 它没有「拒绝」这个出口。
 dev.unimute.schema.UmIrSchemaDispatchTest                                         4  「v1 文档必须继续被读」这条保证的执行器，兼 umirVersion 分派的正反两面。
-dev.unimute.server.TimeTrackerTrackEndBranchTest                                  1  TimeTracker#trackEnd(T,long) 的「没 start 过就 end」必须走清空并返回，不许记一笔账。
+dev.unimute.server.TimeTrackerTrackEndBranchTest                                  1  TimeTracker#trackEnd(T,long) 的「没 start 过就 end」必须走清空并返回，不许记一条记录。
 dev.unimute.spec.IrSpecDocTest                                                    2  规范文档与 schema 的双向一致性：少写一个字段、多写一个字段、把必填写成可选，都会在这里失败。 这样“字段定义、类型、必填/可选标注”就不会只停留在文档里。
 dev.unimute.symtab.SymtabLookupTest                                               8  符号表的查询面：四种结局各一条，外加指纹闸门与谱系顺序。
 dev.unimute.ui.PlayerFacingCopyVoiceTest                                          7  玩家读得到的文案只许用第三方口吻：主语只能是「加载器」「模组」「游戏」。

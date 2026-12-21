@@ -75,16 +75,16 @@ RUN45() { bash docs/acceptance/run-45.sh \
 - **最小复现**：`RUN45 --group render`；`grep 'METADATA_KEY_UNSUPPORTED'`。
 - **期望读数**：真正影响语义的键（如 `injectors.defaultRequire`）实现后归 0；不影响语义的键改记 OBSERVATION（需附一句「为什么它不影响这次注入」）。
 
-## W9 · 终态行与逐件行两本账（判据能被一行字洗白）
+## W9 · 终态行与逐件行两套记录（判据能被一行字洗白）
 
-- **根因**：`verdict FULLY_EFFECTIVE gaps=0` 只读 `HostRunner.Report.gaps()`；计划期欠账与注入期拒绝不在那张表。实测同一份日志里四个数并存：`artifact gaps=6`、`mod … gaps=5`、`injection refused=56`、`verdict FULLY_EFFECTIVE gaps=0`。另外 `ledger <modId> … injection APPLIED/LOCATED/REFUSED` 每一行印的都是**全体**计数，按模组无法归因。
+- **根因**：`verdict FULLY_EFFECTIVE gaps=0` 只读 `HostRunner.Report.gaps()`；计划期未完成项与注入期拒绝不在那张表。实测同一份日志里四个数并存：`artifact gaps=6`、`mod … gaps=5`、`injection refused=56`、`verdict FULLY_EFFECTIVE gaps=0`。另外 `ledger <modId> … injection APPLIED/LOCATED/REFUSED` 每一行印的都是**全体**计数，按模组无法归因。
 - **影响**：全部 45 件——报表侧只要读终态行，就能把 56 条注入拒绝读成「零缺口」。
 - **最小复现**：`grep -E '^(artifact |mod |injection applied=|verdict )' logs/BadOptimizations-3.0.1-1.20.1.stdout`。
 - **期望读数**：终态行由逐件行求和；`injection refused>0` 时终态不得写 `FULLY_EFFECTIVE`；`ledger <modId>` 的注入三态必须按该 modId 归因（可以新增一列，但不许继续印全体数）。
 
 ## W10 · 组内任一拒绝导致 `surface=skipped`（注入面整组不评估）
 
-- **根因**：`--run` 下一件被拒就 `pipeline.injectionSurfaceEvaluated()=false`，同组通过件的 `gaps` 因此**不含注入欠账**（偏松读数）。
+- **根因**：`--run` 下一件被拒就 `pipeline.injectionSurfaceEvaluated()=false`，同组通过件的 `gaps` 因此**不含注入未完成项**（偏松读数）。
 - **影响**：本轮 `create`、`maid`、`create-fabric` 三组全部 `surface=skipped`；只有 `render` 组 `surface=evaluated`。
 - **最小复现**：`grep -o 'surface=[a-z]*' logs/group-maid.stdout | sort | uniq -c`。
 - **期望读数**：拒绝不阻断其余件的注入评估（与 `--assemble-only --keep-going` 对齐），或明写一个等价开关；`surface=skipped` 不应再出现在有通过件的组里。

@@ -211,8 +211,9 @@ grep -c '记债\|待偿\|台账\|语料\|制品\|判决\|闸门\|债\|兜底\|�
 | `docs/handbook/12-change-index.md` | 2 | `docs/handbook/flows/F4-injection.md` | 2 |
 | `docs/verdict-words.md` | 2 | `docs/gaps/INDEX.md` | 1 |
 | `docs/handbook/10-why-layered.md` | 1 | `docs/handbook/13-self-test.md` | 1 |
-| `docs/internal-api-face-wont-do.md` | 1 | | |
-| **合计** | **123**（其中 118 处换掉、5 处按下面 8.3 保留） | | |
+| `docs/internal-api-face-wont-do.md` | 1 | `docs/acceptance-definition.md` | 6 |
+| `docs/acceptance/work-orders-round1.md` | 3 | | |
+| **合计** | **132**（其中 127 处换掉、5 处按下面 8.3 保留） | | |
 
 另有：
 
