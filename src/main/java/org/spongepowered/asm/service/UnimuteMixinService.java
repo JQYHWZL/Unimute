@@ -315,12 +315,16 @@ public final class UnimuteMixinService implements IMixinService {
             // 上游把排除项记在宿主侧、由宿主自己的变换链消费；我们的注入目标在装配期就定完了，
             // 运行期不再改判。所以这里**不改计划**，但必须留痕：空方法体让「引擎当时要求跳过谁」
             // 事后无从查起，而注释里写着「不静默」——注释不是记录。
-            if (name == null || !exclusions.add(name)) {
-                return;
+            //
+            // 传 null 不走「静默返回」：引擎从不传 null（它传的是类名与变换器名），传了就是我们自己的接线错，
+            // 而一个静默返回会让这条要求凭空消失——那正是这整批要消灭的形态。
+            String excluded = java.util.Objects.requireNonNull(name,
+                    "ITransformerProvider#addTransformerExclusion(null)：引擎不传 null，传了是宿主接线错");
+            if (exclusions.add(excluded)) {
+                System.out.println(dev.unimute.failure.EventCodes.MIXIN_HOST_CHANNEL_ABSENT
+                        + " channel=transformer-exclusion name=" + excluded
+                        + " effect=本次注入计划不变（目标来自装配期计划），本条只记引擎的要求");
             }
-            System.out.println(dev.unimute.failure.EventCodes.MIXIN_HOST_CHANNEL_ABSENT
-                    + " channel=transformer-exclusion name=" + name
-                    + " effect=本次注入计划不变（目标来自装配期计划），本条只记引擎的要求");
         }
 
         /** 记下来的排除项（只读快照）。 */
@@ -340,12 +344,13 @@ public final class UnimuteMixinService implements IMixinService {
             // 上游只把这个名字记进「不要注入」的集合；我们的注入目标来自装配期计划，没有这条后置通道。
             // 记下来 + 留痕的理由同上：这个方法此前是空方法体，而「引擎判坏的类有哪些」正是排查
             // 「为什么这个模组的注入一条都没生效」时最该看的一行。
-            if (className == null || !invalidClasses.add(className)) {
-                return;
+            String broken = java.util.Objects.requireNonNull(className,
+                    "IClassTracker#registerInvalidClass(null)：引擎不传 null，传了是宿主接线错");
+            if (invalidClasses.add(broken)) {
+                System.out.println(dev.unimute.failure.EventCodes.MIXIN_HOST_CHANNEL_ABSENT
+                        + " channel=invalid-class name=" + broken
+                        + " effect=本次注入计划不变（目标来自装配期计划），引擎认为这个类不该再被注入");
             }
-            System.out.println(dev.unimute.failure.EventCodes.MIXIN_HOST_CHANNEL_ABSENT
-                    + " channel=invalid-class name=" + className
-                    + " effect=本次注入计划不变（目标来自装配期计划），引擎认为这个类不该再被注入");
         }
 
         /** 记下来的坏类（只读快照）。 */
