@@ -34,7 +34,7 @@ import java.util.TreeMap;
  */
 final class ModsTomlScan {
 
-    static final String PATH = "META-INF/mods.toml";
+    static final String PATH = dev.unimute.convert.DescriptorPaths.MODS_TOML;
 
     private static final String DEPENDENCIES_PREFIX = "dependencies.";
     private static final String DEFAULT_LOADER = "javafml";

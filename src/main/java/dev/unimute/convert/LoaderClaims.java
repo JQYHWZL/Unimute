@@ -77,7 +77,7 @@ public final class LoaderClaims {
     public static final String NEOFORGE_DESCRIPTOR = "META-INF/neoforge.mods.toml";
 
     /** Forge（以及 1.20.1 的 NeoForge）的加载器元数据条目。 */
-    public static final String FORGE_DESCRIPTOR = "META-INF/mods.toml";
+    public static final String FORGE_DESCRIPTOR = DescriptorPaths.MODS_TOML;
 
     /** Fabric API 的内部包名：出现在类文件的常量池里，就说明这个 jar 真的调用了 Fabric 的 API。 */
     private static final String FABRIC_API_PACKAGE = "net/fabricmc";

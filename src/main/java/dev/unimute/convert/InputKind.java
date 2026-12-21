@@ -82,7 +82,8 @@ public final class InputKind {
 
     private static final String MOD_JSON = "fabric.mod.json";
 
-    private static final String MODS_TOML = "META-INF/mods.toml";
+    /** 包内可见：用例要核对它与唯一处同值（不为了用例把它做成 public）。 */
+    static final String MODS_TOML = DescriptorPaths.MODS_TOML;
 
     private static final String NEOFORGE_TOML = "META-INF/neoforge.mods.toml";
 
