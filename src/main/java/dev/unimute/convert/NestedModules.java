@@ -937,7 +937,7 @@ public final class NestedModules {
             Context context)
             throws IOException {
         LoaderClaims.Selection selection =
-                LoaderClaims.select(jar, context.instance(), context.cache(), context.out());
+                LoaderClaims.selectWithSink(jar, context.instance(), context.cache(), context.out());
         java.util.Optional<LoadRefusal> refusal = LoaderClaims.refusalFor(jar, selection);
         if (refusal.isPresent()) {
             return new Step.Stop(refusal.get());
