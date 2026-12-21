@@ -61,7 +61,7 @@ class ExtrasConstantPointTest {
         InjectionEngine.LedgerEntry row = only(outcome);
 
         assertEquals(InjectionEngine.Status.APPLIED, row.status(), row.describe());
-        assertTrue(row.site().contains("1 处"), row.describe());
+        assertTrue(row.site().startsWith("1 处"), row.describe());
         assertEquals(10, runCall(outcome, mixin), "five() 的 5 被处理器改成 10：返回的不是这个数说明常量没被改");
     }
 
