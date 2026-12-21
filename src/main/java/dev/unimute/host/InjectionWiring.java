@@ -635,11 +635,26 @@ public final class InjectionWiring {
                         landing, modByMixin, choicesFile, strict, LaunchChoice.installed()),
                 choices -> applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
                         choices, facts));
+        // 只有这一个出口，且先把两段缺口并好再交出去：读取阶段的缺口（件/插件/字节缺席）
+        // 在拒绝路径上**同样必须**并进台账——「我们没做」在拒绝时最需要被看见。
+        // 此前拒绝出口 `return first.withRefusal(...)` 直接返回、绕过了这次合并，缺口全丢。
+        return mergeGaps(batch, gaps);
+    }
+
+    /**
+     * 把装配期读取阶段记下的缺口并进最终结果，**四个字段之外一律照搬**（记录表、计数、拒绝事实都不动）。
+     *
+     * <p>抽出来是为了让「拒绝时也并缺口」这条成为**唯一**出口的一份实现，而不是每个 return 各写一遍、
+     * 漏掉一条就静默丢账。{@code batch} 自带的那批缺口（引擎的 {@code ARG_TRANSFORM_UNIMPLEMENTED} 等）
+     * 与装配循环里记的 {@code outerGaps} 一起进 {@code gaps()}。
+     */
+    static Applied mergeGaps(Applied batch, List<HostRunner.Gap> outerGaps) {
         List<HostRunner.Gap> allGaps = new ArrayList<>(batch.gaps());
-        allGaps.addAll(gaps);
-        return new Applied(batch.transformedClasses(), batch.ledgerLines(), batch.absentLines(), batch.builtinSites(),
-                batch.ledger(), batch.applied(), batch.located(), batch.refused(), batch.absent(), allGaps,
-                batch.bootstrapHook(), batch.landing(), batch.crossModLines(), batch.refusal());
+        allGaps.addAll(outerGaps);
+        return new Applied(batch.transformedClasses(), batch.ledgerLines(), batch.absentLines(),
+                batch.builtinSites(), batch.ledger(), batch.applied(), batch.located(), batch.refused(),
+                batch.absent(), allGaps, batch.bootstrapHook(), batch.landing(), batch.crossModLines(),
+                batch.refusal());
     }
 
     /**

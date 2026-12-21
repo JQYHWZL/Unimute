@@ -105,6 +105,24 @@ class InjectionWiringTwoPhaseTest {
                 "阻断时带回的是第一趟结果的拒绝事实（其字节随后整体丢弃）: " + batch.ledgerLines());
     }
 
+    /**
+     * ⑮：拒绝出口同样要把装配期记的缺口并进来。此前只有正常出口合并 {@code batch.gaps()+gaps}，拒绝出口
+     * 直接返回、绕过了合并，于是「插件不可用 / 字节缺席 / 部分目标被否」在拒绝时全丢——而拒绝恰恰是最需要
+     * 让读者看见「我们没做」的时刻。现在 {@code mergeGaps} 是唯一出口的一份实现，这里钉住它不丢拒绝事实也不丢缺口。
+     */
+    @Test
+    void aRefusedBatchStillCarriesTheGapsRecordedBeforeTheDecision() {
+        InjectionWiring.Applied refused =
+                pass("EXPLORATION", dirty()).withRefusal("MIXIN_SLOT_EXCLUSIVE_CONFLICT", "两件制品撞同一插槽");
+        HostRunner.Gap outer = new HostRunner.Gap(
+                "MIXIN_PLUGIN_UNRESOLVED", "probemod", "插件类取不到；这一条必须在拒绝时也出现");
+
+        InjectionWiring.Applied merged = InjectionWiring.mergeGaps(refused, List.of(outer));
+
+        assertTrue(merged.refusal().isPresent(), "并缺口时不许把拒绝事实丢掉");
+        assertTrue(merged.gaps().contains(outer), "拒绝时前面记的缺口必须并进最终结果（拒绝时最需要它）");
+    }
+
     // ------------------------------------------------------------------ 夹具
 
     private static InjectionWiring.Applied pass(String marker, LandingArbitration.Analysis landing) {
