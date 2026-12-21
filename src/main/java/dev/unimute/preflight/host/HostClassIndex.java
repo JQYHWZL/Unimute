@@ -1352,7 +1352,7 @@ public final class HostClassIndex {
     private record SourceParsed(IndexSource source, List<Parsed> parsed) {}
 
     /** 把一个来源的事实并进索引（保持原来的顺序与判据），并记这一段的读取量。 */
-    private void mergeSource(
+    private static void mergeSource(
             SourceParsed source,
             Map<String, ClassFacts> index,
             Map<String, String> origins,
