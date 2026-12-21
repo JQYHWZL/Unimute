@@ -337,7 +337,8 @@ public final class HostCodes {
      * 兜底引导（② 没装上时我们反射调原版 {@code Bootstrap#bootStrap}）的类或方法解析不到。
      *
      * <p>此前这个码只在 {@code HostLauncher} 里定义了常量，**没有进任何码表**：报表按码聚合时它算「未登记码」，
-     * 一条真实的启动失败在统计里消失。产出点：{@code host/HostLauncher.java:2117/2124}。
+     * 一条真实的启动失败在统计里消失。**唯一声明点**在这里，{@code HostLauncher} 的同名常量指向它。
+     * 产出点：{@code host/HostLauncher.java:2117/2124}。
      */
     public static final String BOOTSTRAP_FALLBACK_UNRESOLVED = "BOOTSTRAP_FALLBACK_UNRESOLVED";
 
@@ -345,7 +346,8 @@ public final class HostCodes {
      * 兜底引导抛出：原版 {@code Bootstrap} 的代码炸了。
      *
      * <p>与 {@link #GAME_MAIN_THREW} 是同一类事实（游戏侧代码抛了），但抛在调 {@code Main} **之前**：
-     * 按项目口径「装配期失败 = 没进运行期 = exit 1」，所以它不进崩溃档。产出点：{@code host/HostLauncher.java:2132}。
+     * 按项目口径「装配期失败 = 没进运行期 = exit 1」，所以它不进崩溃档（档位写在
+     * {@link FailureDisposition}，那里是唯一来源）。同上：**唯一声明点**在这里。产出点：{@code host/HostLauncher.java:2132}。
      */
     public static final String BOOTSTRAP_FALLBACK_THREW = "BOOTSTRAP_FALLBACK_THREW";
 
@@ -615,9 +617,10 @@ public final class HostCodes {
         table.put(GAME_MAIN_NOT_INVOCABLE, new String[] {"主类在、方法签名也对，但 main 不可调用", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
         table.put(ENTRYPOINT_PENDING_MISMATCH, new String[] {"登记了 N 个入口点、只执行了 M 个（N≠M）", "加载器侧缺陷（LOADER_DEFECT，exit 3）"});
         table.put(GAME_MAIN_ABSENT, new String[] {"宿主加载器里解析不到游戏主类", "环境或加载器侧缺陷（按证据分）；装配期失败、没进运行期（判决 exit 1）"});
-        // 兜底引导两枚此前**不在任何码表里**：产出点在 HostLauncher（`@value HostLauncher#BOOTSTRAP_FALLBACK_UNRESOLVED`），
-        // 于是报表按码聚合时它们进「未登记码」，一条真实的启动失败在统计里消失。
-        // 两枚都发生在调 `Main` 之前（② 没装时由我们反射调原版引导）：装配期失败 = 没进运行期 = exit 1。
+        // 兜底引导两枚此前**不在任何码表里**（`HostLauncher` 一直在抛它们：`:2117`/`:2124`/`:2132`）：
+        // 报表按码聚合时它们进「未登记码」，一条真实的启动失败在统计里消失。两枚都抛在调 `Main` 之前
+        // （② 没装时由我们反射调原版引导），按口径「装配期失败 = 没进运行期 = exit 1」。
+        // 档位不再写第二份：唯一来源是 `FailureDisposition`（码表的这一栏只写文字）。
         table.put(BOOTSTRAP_FALLBACK_UNRESOLVED, new String[] {
                 "兜底引导的类或方法在宿主加载器里解析不到（入口点没有触发点）",
                 "加载器侧缺陷，装配期失败（没进运行期：判决 exit 1）"});
