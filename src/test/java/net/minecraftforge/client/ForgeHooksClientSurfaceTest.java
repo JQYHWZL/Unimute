@@ -59,4 +59,19 @@ class ForgeHooksClientSurfaceTest {
                         "minecraft:textures/models/armor/iron_layer_1.png"),
                 "取不到覆盖值时上游返回调用方给的默认名，不是 null");
     }
+
+    @Test
+    void handleCameraTransformsIsDeclaredWithTheUpstreamShape() throws Exception {
+        Method method = ForgeHooksClient.class.getDeclaredMethod("handleCameraTransforms",
+                net.minecraft.class_4587.class,
+                net.minecraft.class_1087.class,
+                net.minecraft.class_811.class,
+                boolean.class);
+        assertEquals(net.minecraft.class_1087.class, method.getReturnType(),
+                "上游返回处理后的 BakedModel（描述符 ...)Lnet/minecraft/class_1087;）");
+        UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
+                () -> ForgeHooksClient.handleCameraTransforms(null, null, null, false));
+        assertTrue(thrown.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
+                "未实现必须带码抛，不许返回原模型冒充已应用: " + thrown.getMessage());
+    }
 }

@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.class_1087;
+import net.minecraft.class_811;
 import net.minecraft.class_1088;
 import net.minecraft.class_1092;
 import net.minecraft.class_1297;
@@ -17,6 +18,7 @@ import net.minecraft.class_1799;
 import net.minecraft.class_2960;
 import net.minecraft.class_332;
 import net.minecraft.class_437;
+import net.minecraft.class_4587;
 import net.minecraft.class_5601;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.common.ForgeMod;
@@ -149,6 +151,24 @@ public class ForgeHooksClient {
 
     /** 上游 {@code 1000 + 10000 * (1 + 0)}：GUI 层栈为空时的 UI 远平面。 */
     private static final float GUI_FAR_PLANE_EMPTY_STACK = 11000.0F;
+
+    /**
+     * 上游:1030 附近——应用物品模型的相机变换。
+     *
+     * <p>上游字节只有一句：{@code model.applyTransform(displayContext, poseStack, leftHand)}，返回它的结果。
+     * 本仓编译视图里的 {@code class_1087}（BakedModel）没有 {@code applyTransform}（逐类扫过整份
+     * intermediary jar，0 命中，{@code libs/maps} 里也没有它的映射名），所以这里带码抛而不是返回
+     * 原模型冒充「变换已应用」：后者会让所有手持物品画在错误的位置上，且日志里什么都没有。
+     */
+    public static class_1087 handleCameraTransforms(
+            class_4587 poseStack, class_1087 model, class_811 displayContext, boolean leftHand) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.client.ForgeHooksClient#handleCameraTransforms"
+                        + "(PoseStack, BakedModel, ItemDisplayContext, boolean)："
+                        + "上游转调 BakedModel#applyTransform，而本仓编译视图里的 BakedModel 没有这条成员"
+                        + "（索引缺格，映射表也没有它的 intermediary 名）。这是加载器的能力缺口（我方债），不是模组写错；"
+                        + "看到本异常说明有代码直接调了这个钩子");
+    }
 
     /** 上游:413：每帧画屏幕。未实现——详见类注释（缺 {@code ScreenEvent.Render} 与渲染管线）。 */
     public static void drawScreen(
