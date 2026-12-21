@@ -30,13 +30,13 @@ class WildcardSelectorEngineTest {
                 new TransformFixtures.MethodSpec("renderAll", "()V", Opcodes.ACC_PUBLIC, TransformFixtures.EMPTY_VOID),
                 new TransformFixtures.MethodSpec("renderHud", "()V", Opcodes.ACC_PUBLIC, TransformFixtures.EMPTY_VOID)));
 
-        InjectionEngine.Outcome outcome = InjectionEngine.apply(
+        InjectionEngine.Outcome outcome = InjectionEngine.applyPerSource(
                 List.of(new InjectionEngine.MixinSource(MIXIN_CLASS, MixinFixture.of(MIXIN_CLASS)
                         .targets(HOST_CLASS)
                         .handler("onRender", "()V", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, MixinFixture.INJECT,
                                 elements -> elements.selectors("render*").at("HEAD"))
-                        .build())),
-                Map.of(HOST_CLASS.replace('.', '/'), host));
+                        .build(), 0)),
+                InjectionEngine.Targets.ofHosts(Map.of(HOST_CLASS.replace('.', '/'), host)));
 
         assertTrue(outcome.transformedClasses().containsKey(HOST_CLASS.replace('.', '/')),
                 "三条命中都要真的写进字节码：" + outcome.ledger());
@@ -52,13 +52,13 @@ class WildcardSelectorEngineTest {
     void plusQuantifierWithZeroMatchesIsAModSideFailure() {
         byte[] host = TransformFixtures.host("tick", "()V", TransformFixtures.EMPTY_VOID);
 
-        InjectionEngine.Outcome outcome = InjectionEngine.apply(
+        InjectionEngine.Outcome outcome = InjectionEngine.applyPerSource(
                 List.of(new InjectionEngine.MixinSource(MIXIN_CLASS, MixinFixture.of(MIXIN_CLASS)
                         .targets(HOST_CLASS)
                         .handler("onRender", "()V", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, MixinFixture.INJECT,
                                 elements -> elements.selectors("render+").at("HEAD"))
-                        .build())),
-                Map.of(HOST_CLASS.replace('.', '/'), host));
+                        .build(), 0)),
+                InjectionEngine.Targets.ofHosts(Map.of(HOST_CLASS.replace('.', '/'), host)));
 
         assertTrue(outcome.transformedClasses().isEmpty(), "零命中不许返回半成品字节");
         List<String> codes = outcome.of(InjectionEngine.Status.REFUSED).stream()
@@ -72,13 +72,13 @@ class WildcardSelectorEngineTest {
     void starQuantifierWithZeroMatchesIsSkippedNotRefused() {
         byte[] host = TransformFixtures.host("tick", "()V", TransformFixtures.EMPTY_VOID);
 
-        InjectionEngine.Outcome outcome = InjectionEngine.apply(
+        InjectionEngine.Outcome outcome = InjectionEngine.applyPerSource(
                 List.of(new InjectionEngine.MixinSource(MIXIN_CLASS, MixinFixture.of(MIXIN_CLASS)
                         .targets(HOST_CLASS)
                         .handler("onRender", "()V", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, MixinFixture.INJECT,
                                 elements -> elements.selectors("render*").at("HEAD"))
-                        .build())),
-                Map.of(HOST_CLASS.replace('.', '/'), host));
+                        .build(), 0)),
+                InjectionEngine.Targets.ofHosts(Map.of(HOST_CLASS.replace('.', '/'), host)));
 
         assertTrue(outcome.of(InjectionEngine.Status.REFUSED).isEmpty(),
                 "量词 * 允许零命中，不许把合法形态判成模组写坏：" + outcome.ledger());
