@@ -135,8 +135,15 @@ public final class UnimuteEntry {
         leave(code);
     }
 
-    /** {@code main} 的正文：每个结局都<b>返回</b>退出码，不在这里调 {@code System.exit}——出口只有一个。 */
-    private static int run(String[] rawArgs) throws IOException {
+    /**
+     * {@code main} 的正文：每个结局都<b>返回</b>退出码，不在这里调 {@code System.exit}——出口只有一个。
+     *
+     * <p><b>它不声明任何受检异常</b>：能抛 {@code IOException} 的三处（列模组目录、接缝打开库 jar、
+     * 换皮包写入）各自已被下面的 catch 折成<b>带码的终态</b>，方法体里没有第四条路会抛它。
+     * 声明一个没有产出点的 {@code throws} 等于把「IO 失败只有一种出口」写成假的契约——
+     * 读代码的人会以为还有一条 IOException 通道，而真实出口是三条各带各的码。
+     */
+    private static int run(String[] rawArgs) {
         // `--headless` 是**我们自己的**开关，先摘掉再往下传：游戏那边不认识它，留在参数里迟早有一天会撞上。
         String[] args = HeadlessMode.parse(rawArgs);
         // 只解析这一次：自证行与接缝拿到的是同一个对象，两处各解析一遍就会有两个判据。
