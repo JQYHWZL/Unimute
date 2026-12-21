@@ -47,7 +47,11 @@ class RefusalLineContractShapeTest {
         String line = "refusal " + refusal;
 
         assertEquals(1, line.lines().count(), "判决行必须是一行（detail 里的换行要先折掉）: " + line);
-        assertEquals("MOD_DEFECT/" + LABELED, line.substring("refusal ".length(), line.indexOf(' ')),
+        // 行头 = `refusal ` 之后到**下一个**空格之前。`indexOf(' ')` 单独用会命中 `refusal` 后那个空格
+        // （下标 7 < 前缀长度 8），substring 直接抛越界——判据必须从前缀之后开始找分隔。
+        int headEnd = line.indexOf(' ', "refusal ".length());
+        assertTrue(headEnd > "refusal ".length(), "行头之后必须有空格再接字段: " + line);
+        assertEquals("MOD_DEFECT/" + LABELED, line.substring("refusal ".length(), headEnd),
                 "行头是「桶/码」，桶与码都由统计与码表定，不许调用点自己编: " + line);
 
         int code = line.indexOf(" code=");
@@ -104,10 +108,18 @@ class RefusalLineContractShapeTest {
                 false);
     }
 
-    /** 取一格的值：从 {@code " <key>="} 之后到下一个 {@code " <next>="} 之前（{@code next} 为空表示取到行尾）。 */
+    /**
+     * 取一格的值：从 {@code " <key>="} 之后到下一个 {@code " <next>="} 之前（{@code next} 为空表示取到行尾）。
+     *
+     * <p>两处下标都先断言再切：缺格或顺序反了的时候，`substring` 会抛一句看不出所以然的越界异常，
+     * 而那正好是这条用例最该说清楚的时候。
+     */
     private static String cell(String line, String key, String next) {
-        int start = line.indexOf(' ' + key + '=') + key.length() + 2;
+        int marker = line.indexOf(' ' + key + '=');
+        assertTrue(marker >= 0, "缺 " + key + "= 这一格: " + line);
+        int start = marker + key.length() + 2;
         int end = next.isEmpty() ? line.length() : line.indexOf(next, start);
+        assertTrue(end > start, key + "= 之后接不上 " + next + "=，字段顺序不对: " + line);
         return line.substring(start, end).trim();
     }
 }
