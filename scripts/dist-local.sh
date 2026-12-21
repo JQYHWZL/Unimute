@@ -53,7 +53,13 @@ CLEAN=0
 
 # `java` 是原生程序：Git Bash 把 `/c/…` 交给它，它当成类名去找（报出来是 ClassNotFoundException）。
 # 凡是要交给 java/jar 的**绝对**路径都过这一层——本仓因为同一件事已经在四处踩过。
-native_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+native_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -m "$1"
+  else
+    printf '%s' "$1"
+  fi
+}
 
 fail() { # $1 kind, $2 detail, $3 可选日志文件
   echo "DIST_LOCAL_FAILED kind=$1 detail=${2:-}" >&2

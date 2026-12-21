@@ -163,9 +163,41 @@ public final class LoaderMain {
             // 不用 printStackTrace：裸栈没有制品名，也没有可被脚本识别的形式，等于「没跑起来」没有证据。
             code = refuseUncaught(crash, artifactNamesOf(args), System.err);
         } finally {
-            HostJournal.out().flush();
-            System.err.flush();
-            System.exit(code);
+            flushAndExit(code, artifactNamesOf(args));
+        }
+    }
+
+    /**
+     * 收尾：两条输出流各自 flush，任何一条失败都把退出码换成 {@value #EXIT_ERROR}，然后**一定**执行
+     * {@link System#exit(int)}。
+     *
+     * <p>为什么不直接写在 {@code finally} 里：{@code flush()} 抛异常时执行流会跳出 finally 块，
+     * {@code System.exit(code)} 永远不执行，JVM 以未捕获异常退出——那个退出码正是 1，与
+     * {@value #EXIT_REFUSED} 同码，外部脚本会把「加载器崩在自己收尾那一步」读成「模组被拒绝」。
+     * 判决路径上这个坑已经踩过一次（三项同看里的第三项就是为它写的），这里不许再留一个入口。
+     */
+    static void flushAndExit(int code, List<String> artifacts) {
+        System.exit(flushAll(code, artifacts));
+    }
+
+    /** 收尾判定的可测部分：不退出进程，只回答「这次该用哪个退出码」。 */
+    static int flushAll(int code, List<String> artifacts) {
+        int exit = flushOne(HostJournal.out(), code, artifacts);
+        return flushOne(System.err, exit, artifacts);
+    }
+
+    /**
+     * 一条流 flush。失败不是空 catch：退出码就在这一句里被换成崩溃码，并且当场留一条说明
+     * （{@code PrintStream#println} 不抛，它把错误记进自己的 error 标志，所以这条说明本身不会二次抛出）。
+     */
+    static int flushOne(PrintStream stream, int code, List<String> artifacts) {
+        try {
+            stream.flush();
+            return code;
+        } catch (RuntimeException unfilled) {
+            // 走与 execute 同一条崩溃出口：它既留一条带首帧与制品名的记录，又把退出码定在 EXIT_ERROR。
+            // 不许在这里只印一行就算完——「收尾没成」与「模组被拒」必须能从记录本身分辨出来。
+            return refuseUncaught(unfilled, artifacts, System.err);
         }
     }
 
@@ -203,11 +235,26 @@ public final class LoaderMain {
         String word = allClean ? "PASS" : "LOADED_WITH_GAPS";
         out.println(word);
         // 明细：一行一件，**不带判决语义**（以 `verdict ` 开头），避免与首行分辨不出谁是结论。
+        // 每行的 `state=` 取**它自己**的结论：首行那个词是整批属性，把它抄到逐件行上会让「一件带缺口」
+        // 变成「整批都不干净」，而逐件行正是 45 件读数要用的那一行。
         for (LoaderPipeline.ArtifactOutcome outcome : converted) {
             out.println("verdict artifact=" + outcome.artifact() + " mods="
                     + String.join(",", outcome.modIds()) + " units=" + outcome.units().size()
-                    + " state=" + word);
+                    + " state=" + stateOf(outcome));
         }
+    }
+
+    /**
+     * 一件制品自己的终态词：被拒是 {@code REFUSED}、有缺口是 {@code LOADED_WITH_GAPS}、其余才是 {@code PASS}。
+     *
+     * <p>三档而不是两档：缺口件确实进了运行期（所以不是 {@code REFUSED}），但它不算通过
+     * （所以不是 {@code PASS}）——把这两件事压成一个词，逐件行就不能用来判逐件。
+     */
+    static String stateOf(LoaderPipeline.ArtifactOutcome outcome) {
+        if (outcome.refused()) {
+            return "REFUSED";
+        }
+        return outcome.debts().isEmpty() ? "PASS" : "LOADED_WITH_GAPS";
     }
 
     /**

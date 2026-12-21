@@ -25,7 +25,13 @@ REPO=$(cd "$(dirname "$0")/.." && pwd)
 REF=""; CAND=""; MAX_DIFF=20; SELF_TEST=0
 
 # `java` 是原生程序：Git Bash 把 `/c/…` 交给它，它当成类名去找（ClassNotFoundException）。
-native_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+native_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -m "$1"
+  else
+    printf '%s' "$1"
+  fi
+}
 CANONICAL_JAR="$(native_path "$REPO/scripts/dist-canonical/CanonicalJar.java")"
 
 usage() { echo "DIST_REPRO_USAGE $*" >&2; exit 2; }
@@ -55,15 +61,18 @@ if [ "$SELF_TEST" = "1" ]; then
   printf 'alpha\n' > "$tmp/a/x.txt"; printf 'beta\n' > "$tmp/a/y.txt"
   printf 'alpha\n' > "$tmp/b/x.txt"; printf 'beta\n' > "$tmp/b/y.txt"
   printf 'alpha\n' > "$tmp/c/x.txt"; printf 'gamma\n' > "$tmp/c/y.txt"
+  a_dir=$(native_path "$tmp/a")
   a_jar=$(native_path "$tmp/a.jar")
   a_canon=$(native_path "$tmp/a.canon.jar")
+  b_dir=$(native_path "$tmp/b")
   b_jar=$(native_path "$tmp/b.jar")
   b_canon=$(native_path "$tmp/b.canon.jar")
+  c_dir=$(native_path "$tmp/c")
   c_jar=$(native_path "$tmp/c.jar")
   c_canon=$(native_path "$tmp/c.canon.jar")
-  ( cd "$tmp/a" && jar --create --file "$a_jar" --date=2020-01-01T00:00:00Z . ) || exit 3
-  ( cd "$tmp/b" && jar --create --file "$b_jar" --date=2021-06-01T00:00:00Z . ) || exit 3
-  ( cd "$tmp/c" && jar --create --file "$c_jar" --date=2020-01-01T00:00:00Z . ) || exit 3
+  jar --create --file "$a_jar" -C "$a_dir" --date=2020-01-01T00:00:00Z . || exit 3
+  jar --create --file "$b_jar" -C "$b_dir" --date=2021-06-01T00:00:00Z . || exit 3
+  jar --create --file "$c_jar" -C "$c_dir" --date=2020-01-01T00:00:00Z . || exit 3
   java "$CANONICAL_JAR" pack "$a_jar" "$a_canon" 1600000000 >/dev/null || exit 3
   java "$CANONICAL_JAR" pack "$b_jar" "$b_canon" 1600000000 >/dev/null || exit 3
   java "$CANONICAL_JAR" pack "$c_jar" "$c_canon" 1600000000 >/dev/null || exit 3
