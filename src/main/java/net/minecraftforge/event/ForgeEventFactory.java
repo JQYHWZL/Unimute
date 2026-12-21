@@ -424,22 +424,50 @@ public class ForgeEventFactory {
                         + "另一条重载 firePlayerLoadingEvent(Player, File, String) 不受影响。");
     }
 
-    /** 按名字取一个成员的值；取不到返回 {@code null}（调用方判断，不在这里吞掉）。 */
+    /**
+     * 按名字取一个成员的值。**两种「取不到」分开**：
+     *
+     * <ul>
+     *   <li>方法名与字段名都<b>不存在</b> → 返回 {@code null}。这是调用方要判断的「没有这个成员」
+     *       （对未打补丁的编译视图而言是正常的，见 {@link #playerDataFolder}）；</li>
+     *   <li>成员<b>在</b>但反射本身失败（不可访问、调用抛异常） → 抛 {@link IllegalStateException}。
+     *       这是**我们自己的内部缺陷**：早先它与上一条一起吞成 {@code null}，于是「补丁没生效」
+     *       与「我们的反射写错了」在日志里长得一样，排查会一路往制品上找。</li>
+     * </ul>
+     */
     private static Object readMember(Object target, String name) {
         try {
             Method method = target.getClass().getMethod(name);
             return method.invoke(target);
-        } catch (NoSuchMethodException absent) {
-            try {
-                java.lang.reflect.Field field = target.getClass().getDeclaredField(name);
-                field.setAccessible(true);
-                return field.get(target);
-            } catch (NoSuchFieldException | IllegalAccessException unclear) {
-                return null;
-            }
-        } catch (IllegalAccessException | InvocationTargetException unclear) {
+        } catch (NoSuchMethodException noMethod) {
+            return readField(target, name);
+        } catch (IllegalAccessException inaccessible) {
+            throw reflectionBroken(name, target, inaccessible);
+        } catch (InvocationTargetException threw) {
+            throw reflectionBroken(name, target, threw);
+        }
+    }
+
+    /** 方法那一支不存在时试字段；字段也不存在才是「这个成员真的没有」。 */
+    private static Object readField(Object target, String name) {
+        java.lang.reflect.Field field;
+        try {
+            field = target.getClass().getDeclaredField(name);
+        } catch (NoSuchFieldException absent) {
             return null;
         }
+        try {
+            field.setAccessible(true);
+            return field.get(target);
+        } catch (IllegalAccessException | RuntimeException unreachable) {
+            throw reflectionBroken(name, target, unreachable);
+        }
+    }
+
+    private static IllegalStateException reflectionBroken(String name, Object target, Throwable cause) {
+        return new IllegalStateException("[INTERNAL_DEFECT] 反射读 " + target.getClass().getName() + "#" + name
+                + " 失败（" + cause.getClass().getSimpleName() + "）：成员在，但我们的反射没取到它。"
+                + "这不是补丁没生效——那一种的表现是「方法名与字段名都不存在」", cause);
     }
 
     // ---------------------------------------------------------------- 工具 / 骨粉 / 桶 / 声音
