@@ -1022,7 +1022,7 @@ public final class HostLauncher {
             // 归因随记录一起出去（MOD_CONFLICT），接缝上不重新拼理由。
             throw new LaunchRefused(
                     conflict.refusal().code(), conflict.refusal().detail(), conflict, FailureKind.MOD_CONFLICT,
-                    partiesOf(conflict.refusal()));
+                    LaunchRefused.partiesOf(conflict.refusal()));
         }
         // access 位白名单（Ingredient 的 FINAL、EnchantmentCategory 的 ABSTRACT）：与 AT 同一个时机。
         ClassTransforms.install();

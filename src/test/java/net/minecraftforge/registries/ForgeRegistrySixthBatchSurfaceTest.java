@@ -71,23 +71,43 @@ class ForgeRegistrySixthBatchSurfaceTest {
     void loadIdsRefusesWithCodeInsteadOfSilentlySkippingTheRemap() {
         ForgeRegistry<Object> registry = new ForgeRegistry<>("minecraft:item");
         UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
-                () -> registry.loadIds(null, java.util.Map.of(), null, java.util.Map.of(), null,
-                        new net.minecraft.class_2960("minecraft", "item")));
+                () -> registry.loadIds(null, java.util.Map.of(), null, java.util.Map.of(), null, null));
         assertTrue(thrown.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
                 "未实现必须带码抛：静默跳过会让读档后的 id 与存档对不上: " + thrown.getMessage());
     }
 
     @Test
-    void makeSnapshotReturnsAnEmptyShapedSnapshot() throws Exception {
+    void makeSnapshotAndSnapshotsMembersMatchTheUpstreamSurface() throws Exception {
+        Method makeSnapshot = ForgeRegistry.class.getDeclaredMethod("makeSnapshot");
+        assertEquals(ForgeRegistry.Snapshot.class, makeSnapshot.getReturnType(),
+                "上游返回 ForgeRegistry$Snapshot（类级缺口那一行就是因为它）");
+
+        // 类的成员面按上游 javap -p 逐条钉住：四个字段 + 构造器 + 四个方法。
+        // 不实例化 Snapshot —— 它的字段类型来自 fastutil，而 fastutil 只在主编译期（测试运行期没有它）。
+        assertEquals(java.util.Map.class, ForgeRegistry.Snapshot.class.getField("aliases").getType());
+        assertEquals(it.unimi.dsi.fastutil.ints.IntSet.class,
+                ForgeRegistry.Snapshot.class.getField("blocked").getType());
+        assertEquals(it.unimi.dsi.fastutil.objects.Object2IntMap.class,
+                ForgeRegistry.Snapshot.class.getField("ids").getType());
+        assertEquals(java.util.Map.class, ForgeRegistry.Snapshot.class.getField("overrides").getType());
+        assertTrue(Modifier.isPublic(ForgeRegistry.Snapshot.class.getDeclaredConstructor().getModifiers()),
+                "上游 <init>()V 是 public");
+        assertTrue(Modifier.isPublic(ForgeRegistry.Snapshot.class
+                .getDeclaredMethod("getPacketData").getModifiers()), "上游 getPacketData() 是 public");
+        assertEquals(ForgeRegistry.Snapshot.class, ForgeRegistry.Snapshot.class
+                .getDeclaredMethod("read", net.minecraft.class_2487.class).getReturnType(),
+                "上游 read(CompoundTag) 是 static 且返回 Snapshot");
+        assertEquals(ForgeRegistry.Snapshot.class, ForgeRegistry.Snapshot.class
+                .getDeclaredMethod("read", net.minecraft.class_2540.class).getReturnType(),
+                "上游 read(FriendlyByteBuf) 是 static 且返回 Snapshot");
+        assertEquals(net.minecraft.class_2487.class, ForgeRegistry.Snapshot.class
+                .getDeclaredMethod("write").getReturnType(), "上游 write() 返回 CompoundTag");
+
+        // 取值层：新表拍出来的快照就是空表（上游在没有被改过的表上也给空），序列化带码抛。
         ForgeRegistry<Object> registry = new ForgeRegistry<>("minecraft:item");
         ForgeRegistry.Snapshot snapshot = registry.makeSnapshot();
-        assertNotNull(snapshot, "makeSnapshot 必须给出一张快照（上游 new Snapshot 后灌值）");
-        assertNotNull(snapshot.ids);
-        assertNotNull(snapshot.aliases);
-        assertNotNull(snapshot.blocked);
-        assertNotNull(snapshot.overrides);
         assertEquals(0, snapshot.ids.size(), "新表没有 id：空就是空，不编");
-
+        assertTrue(snapshot.aliases.isEmpty());
         UnsupportedOperationException packet = assertThrows(UnsupportedOperationException.class,
                 snapshot::getPacketData);
         assertTrue(packet.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"), "同步链路未实现必须带码抛");
