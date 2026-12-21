@@ -50,19 +50,17 @@ public final class GapLedger {
      * 名单里留着它会让同一处注入在记录里记「没承载」、在运行期又真的改了字节——那件制品被按加载器自己的问题
      * 记 PARTIAL 的原因就是这条重复记录。
      *
-     * <p>每个名字都必须能回答「注入层到底做到哪一步」：{@code @ModifyArgs} 留在名单里是因为它只到
-     * {@code LOCATED}（记录码 {@code ARG_TRANSFORM_UNIMPLEMENTED}，见 {@code arg/ModifyArgsLedgerRowTest}），
-     * 那条变换确实不存在。
+     * <p><b>注入侧「支持面」里 {@link dev.unimute.inject.extras.ExtrasKind} 登记的那 8 个不在这里</b>：
+     * {@code @WrapOperation}、{@code @ModifyExpressionValue}、{@code @WrapWithCondition}（v1/v2）、
+     * {@code @ModifyReturnValue}、{@code @WrapMethod}、{@code @ModifyReceiver}、{@code @ModifyArgs}。
+     * 注入侧 {@code ExtrasTransform} 已经会改写它们、{@code ExtrasStage} 自己按它们记 {@code APPLIED/REFUSED}；
+     * 转换层再记一条 {@code MIXIN_INJECTOR_UNSUPPORTED} 就是同一处注入重复记账——记录里写「没承载」、
+     * 运行期又真改了字节，{@code injection refused} 永不清零。**支持面只有 ExtrasKind 一处**。
+     *
+     * <p>名单里留着的每个名字都必须能回答「注入层到底做到哪一步」：它们都不在 ExtrasKind 里，我们确实没承载。
      */
     private static final Set<String> INJECTOR_ANNOTATIONS = Set.of(
-            "WrapOperation",
-            "WrapMethod",
-            "WrapWithCondition",
             "WrapWithOperation",
-            "ModifyExpressionValue",
-            "ModifyReturnValue",
-            "ModifyReceiver",
-            "ModifyArgs",
             "Intrinsic",
             "Pseudo",
             "Interface",
