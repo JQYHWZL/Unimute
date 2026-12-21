@@ -108,8 +108,65 @@ if ! grep -qa "bad.sh:2:" <<< "$out"; then
     failures=$((failures + 1))
 fi
 
+# ---- 脚本：python 文档串与 `#` 注释放行，代码里的字面量照拦 ---------------------
+# 这条区分是必须的：说明与证据里写机器路径（「此前是 D:/…」）不是可执行路径，判红只会逼人去
+# 加白名单或删证据；而**代码里**的绝对路径一条都不许漏——下面第二段就是那个反例。
+# 每个用例各占一个工作目录：脚本档会扫 `<cwd>/scripts`，共用一个目录会让上一段的坏例子继续算账。
+run_isolated() { # $1 目录名 $2 文件名 $3 内容 stdin 之外由调用方给
+    local dir=$1 name=$2
+    mkdir -p "$WORK/$dir/scripts" "$WORK/$dir/src/main/java"
+    cat > "$WORK/$dir/scripts/$name"
+    ( cd "$WORK/$dir" && python "$GUARD_NATIVE" --no-allowlist "$(cygpath -w "$WORK/$dir/src/main/java")" 2>&1 )
+}
+
+out=$(run_isolated doc_ok docstrings_ok.py <<'PYFIX'
+#!/usr/bin/env python3
+"""说明里举的例：D:/Minecraft/meta/libraries、C:/Users/Administrator/.capy/work。
+第二行也一样：/usr/bin/java。
+"""
+# 注释里的旧路径：D:/Minecraft/meta/versions
+GOOD = "not a path at all"
+PYFIX
+)
+code=$?
+check "python 文档串与注释里的路径放行" 0 "$code"
+if grep -qa "docstrings_ok.py" <<< "$out"; then
+    echo "ABSPATH_TEST FAIL python 文档串被算成依赖：$(grep -a docstrings_ok.py <<< "$out" | head -1)"
+    failures=$((failures + 1))
+fi
+
+out=$(run_isolated py_bad py_bad.py <<'PYFIX'
+#!/usr/bin/env python3
+"""说明：这一行不许被算成依赖 D:/Minecraft/meta。"""
+LIB = "D:/Minecraft/meta/libraries"
+PYFIX
+)
+code=$?
+check "python 代码里的字面量照拦" 1 "$code"
+if ! grep -qa "py_bad.py:3:" <<< "$out"; then
+    echo "ABSPATH_TEST FAIL python 反例没被点名（期望 py_bad.py:3:）"
+    failures=$((failures + 1))
+fi
+if grep -qa "py_bad.py:2:" <<< "$out"; then
+    echo "ABSPATH_TEST FAIL 第 2 行是文档串，不该报"
+    failures=$((failures + 1))
+fi
+
+out=$(run_isolated sh_ok comment_ok.sh <<'SHFIX'
+#!/usr/bin/env bash
+# 旧路径：D:/Minecraft/meta/versions/1.20.1/1.20.1.jar
+PREFIXED=${MC_JAR#prefix}
+SHFIX
+)
+code=$?
+check "shell 注释放行（解析不误伤 \${X#p}）" 0 "$code"
+if grep -qa "comment_ok.sh" <<< "$out"; then
+    echo "ABSPATH_TEST FAIL shell 注释被算成依赖：$(grep -a comment_ok.sh <<< "$out" | head -1)"
+    failures=$((failures + 1))
+fi
+
 if [ "$failures" -ne 0 ]; then
     echo "ABSPATH_TEST failed=$failures"
     exit 1
 fi
-echo "ABSPATH_TEST ok cases=4"
+echo "ABSPATH_TEST ok cases=8"

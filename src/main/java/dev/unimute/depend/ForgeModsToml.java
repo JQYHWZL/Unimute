@@ -88,7 +88,7 @@ import java.util.TreeMap;
  */
 public final class ForgeModsToml {
 
-    public static final String PATH = "META-INF/mods.toml";
+    public static final String PATH = dev.unimute.convert.DescriptorPaths.MODS_TOML;
     public static final String COMPONENT = "forge-dependency-mapper";
     public static final String PLATFORM_SPEC = "mods.toml (Forge 1.20.1, [[dependencies.<modid>]] 子集)";
     public static final String SOURCE_LOADER = "FORGE";

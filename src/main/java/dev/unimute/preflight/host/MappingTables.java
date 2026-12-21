@@ -497,8 +497,8 @@ public final class MappingTables {
         return directories.stream().distinct().filter(Files::isDirectory).toList();
     }
 
-    /** 「工作目录未必是仓库根」时向上找的层数上限：与 {@code SrgMapping} 的同名常量同一个数。 */
-    private static final int LAYOUT_DEPTH = 6;
+    /** 「工作目录未必是仓库根」时向上找的层数上限：唯一处是 {@link dev.unimute.paths.RepositoryRoot#LAYOUT_DEPTH}。 */
+    private static final int LAYOUT_DEPTH = dev.unimute.paths.RepositoryRoot.LAYOUT_DEPTH;
 
     private static List<Found> readDirectory(Path directory, java.util.function.Predicate<String> wanted)
             throws IOException {

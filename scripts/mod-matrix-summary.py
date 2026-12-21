@@ -18,19 +18,12 @@ from collections import Counter
 
 VERDICT_ORDER = ["RAN_HANDOVER", "REFUSED", "CRASHED", "UNVERIFIED"]
 
-# 拒绝码按「谁的账」分桶。这不是新的判据，只是把 `refusal` 已带的码按既有三分法（我方债 / 模组缺陷 / 冲突）
-# 与「未取到」分开，好让第一轮 1000 件的输出**一次给出分桶计数**而不是一长串码。
-# 判据来源：码名自带前缀（MOD_ / DEPENDENCY_ / 互相冲突）与我方专有码（INTERNAL_DEFECT 等）。
-LOADER_DEBT_CODES = {
-    "INTERNAL_DEFECT", "WRITTEN_BYTECODE_INVALID", "HOST_LOADER_UNRESOLVED", "GAME_MAIN_ABSENT",
-    "GAME_MAIN_THREW", "MAPPINGS_ABSENT", "MOD_MAPPINGS_ABSENT", "UNMAPPED_DECLARATIONS",
-    "CLASS_REFERENCE_UNRESOLVED", "TRACE_INVALID", "AT_TARGET_MALFORMED", "MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT",
-    "MIXIN_TARGET_CLASS_UNRESOLVED", "MERGE_SHADOW_MEMBER_ABSENT", "FRAME_HIERARCHY_UNRESOLVED",
-    "ENTRYPOINT_INVOCATION_FAILED", "SHIM_MEMBER_UNIMPLEMENTED", "FORGE_ENTRYPOINT_ABSENT",
-    "NEOFORGE_ENTRYPOINT_ABSENT", "STATIC_MEMBER_PATCH_UNAVAILABLE",
-}
-CONFLICT_PREFIXES = ("MOD_ID_DUPLICATE", "MOD_ID_DECLARED_TWICE", "DEPENDENCY_", "PROVIDES_IMPERSONATES")
-MOD_DEFECT_PREFIXES = ("MOD_", "TARGET_VERSION_MISMATCH", "CLS-")
+# 拒绝码按「谁的账」分桶。判据**只有一份**：`rules/code-owners.tsv`（声明式数据，每行带 provenance），
+# 由 `scripts/lib/attribution.py` 读。此前这里另有一套 `LOADER_DEBT_CODES` + 两套前缀，
+# 与 `scripts/lib/judge-classify.sh`、`tools/audit/corpus_analyze.py` 各写一份——
+# 三处一旦分叉，同一批日志在两份报表里给出互相矛盾的归属。
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import attribution  # noqa: E402  （共享判据在 scripts/lib，路径要先进 sys.path）
 
 
 def artifact_rows(records, per_group):
@@ -101,12 +94,14 @@ def bucket_of(record):
     if verdict == "CRASHED":
         return "崩溃（试跑期）"
     code = record.get("refusal_code") or record.get("first_frame_code") or ""
-    if code in LOADER_DEBT_CODES:
+    owner = attribution.owner_of(code)
+    if owner == "OURS":
         return "我方债（加载器缺陷/能力缺口）"
-    if any(code.startswith(prefix) for prefix in CONFLICT_PREFIXES):
+    if owner in ("MOD_CONFLICT", "MOD_DEPENDENCY"):
         return "非我方（冲突/依赖）"
-    if any(code.startswith(prefix) for prefix in MOD_DEFECT_PREFIXES):
+    if owner == "MOD_DEFECT":
         return "非我方（模组缺陷）"
+    # 表里没有这个码：**不猜**。折成「我方债」会把「不知道」写成「是我们的错」，折成「模组缺陷」是反向的谎。
     return "未分类"
 
 

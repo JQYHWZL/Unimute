@@ -26,14 +26,22 @@ ROB_WORK=${ROB_WORK:-}
 ROB_JAVA=${ROB_JAVA:-java}
 ROB_TIMEOUT=${ROB_TIMEOUT:-300}
 ROB_DIST=${ROB_DIST:-$ROB_REPO/build/loader-dist}
-ROB_HOST=${ROB_HOST:-D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar}
-ROB_LIBRARIES=${ROB_LIBRARIES:-D:/Minecraft/meta/libraries}
+# 三件外部输入**没有指向本机目录的默认值**：变量没给就由 rob_init 当场停下（拒绝行点名变量）。
+# 此前这三行是 `D:/Minecraft/meta/...` 与 `$HOME/.capy/work/corpus1201/...`，于是「脚本跑通」
+# 与「这台机器上碰巧有那些文件」分不开——而缺输入时每个场景都 exit=2，那份分布和「全部被拒」一模一样。
+ROB_HOST=${ROB_HOST:-}
+ROB_LIBRARIES=${ROB_LIBRARIES:-}
+# meta 根（含 versions/ 与 natives/）：只有 06-boot 造最小 meta 时需要，所以由那个场景自己解析。
+ROB_META=${ROB_META:-}
 ROB_MAPPINGS=${ROB_MAPPINGS:-$ROB_REPO/libs/maps/official-mojmap-intermediary-d725f882.tiny}
 ROB_VERSION_JSON=${ROB_VERSION_JSON:-$ROB_REPO/libs/version-json/1.20.1-47.4.28.json}
-# 一件已知能过的真实制品（基线）：场景里的「不该受影响的对照」都从它派生。
-ROB_BASELINE_JAR=${ROB_BASELINE_JAR:-$HOME/.capy/work/corpus1201/Jade-1.20.1-Forge-11.13.3.jar}
+# 一件已知能过的真实制品（基线）：场景里的「不该受影响的对照」都从它派生。必须由变量给。
+ROB_BASELINE_JAR=${ROB_BASELINE_JAR:-}
 # 真实语料根：中途打断要一批**互不相同**的模组才打得断（同一件 6 份副本会先撞 id 冲突秒退）。
-ROB_BATCH_DIR=${ROB_BATCH_DIR:-$(dirname "$ROB_BASELINE_JAR")}
+# 缺省取基线那件所在的目录（同一次语料下载的落点），仍可由 ROB_BATCH_DIR 覆盖。
+ROB_BATCH_DIR=${ROB_BATCH_DIR:-}
+
+. "$ROB_HERE/../lib/inputs.sh"
 
 # java 是原生程序：MSYS 的 /c/... 它认不出来（报成「jar 不存在」，读起来像制品坏了）。
 native_path() {
@@ -45,13 +53,16 @@ native_path() {
 # 那份分布与「全部被拒」一模一样（真实事故，见 AGENTS.md「没有判决行一律记没跑起来」）。
 rob_init() {
     local missing=0
+    # 三件外部输入先定位：没给就带码停下（`INPUT_MISSING` 由 inputs.sh 打，`ROB_INIT_FAILED` 说明
+    # 这是「跑不起来」而不是「产品被拒」——两件事在日志里长得一样，这里分开写）。
+    ROB_HOST=$(unimute_input ROB_HOST ""         "指到 1.20.1 客户端 jar（scripts/fetch-mojang-inputs.sh 生成的那份）" file)         || { echo "ROB_INIT_FAILED input-missing ROB_HOST" >&2; exit 3; }
+    ROB_LIBRARIES=$(unimute_input ROB_LIBRARIES "" "指到 1.20.1 库树根" dir)         || { echo "ROB_INIT_FAILED input-missing ROB_LIBRARIES" >&2; exit 3; }
+    ROB_BASELINE_JAR=$(unimute_input ROB_BASELINE_JAR ""         "指到一件已知能过的真实制品（对照组基线）" file)         || { echo "ROB_INIT_FAILED input-missing ROB_BASELINE_JAR" >&2; exit 3; }
+    ROB_BATCH_DIR=${ROB_BATCH_DIR:-$(dirname "$ROB_BASELINE_JAR")}
     [ -f "$ROB_DIST/unimute-loader.jar" ] || { echo "ROB_INIT_FAILED dist-absent $ROB_DIST（用 --dist 指到 loader-dist）" >&2; missing=1; }
     [ -f "$ROB_DIST/classpath.txt" ] || { echo "ROB_INIT_FAILED dist-incomplete $ROB_DIST/classpath.txt" >&2; missing=1; }
-    [ -f "$ROB_HOST" ] || { echo "ROB_INIT_FAILED host-absent $ROB_HOST" >&2; missing=1; }
-    [ -d "$ROB_LIBRARIES" ] || { echo "ROB_INIT_FAILED libraries-absent $ROB_LIBRARIES" >&2; missing=1; }
     [ -f "$ROB_MAPPINGS" ] || { echo "ROB_INIT_FAILED mappings-absent $ROB_MAPPINGS" >&2; missing=1; }
     [ -f "$ROB_VERSION_JSON" ] || { echo "ROB_INIT_FAILED version-json-absent $ROB_VERSION_JSON" >&2; missing=1; }
-    [ -f "$ROB_BASELINE_JAR" ] || { echo "ROB_INIT_FAILED baseline-jar-absent $ROB_BASELINE_JAR" >&2; missing=1; }
     [ -d "$ROB_BATCH_DIR" ] || { echo "ROB_INIT_FAILED batch-dir-absent $ROB_BATCH_DIR" >&2; missing=1; }
     [ "$missing" = 0 ] || exit 3
     command -v "$ROB_JAVA" >/dev/null 2>&1 || { echo "ROB_INIT_FAILED java-absent $ROB_JAVA" >&2; exit 3; }

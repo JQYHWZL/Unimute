@@ -60,6 +60,9 @@ public final class RealHostInputs {
     /** {@code scripts/fetch-mojang-inputs.sh} 的产物房间（默认 {@code build/mojang-inputs/artifacts/<version>}）。 */
     private static final String MOJANG_ROOM = "build/mojang-inputs/artifacts/1.20.1";
 
+    /** 同一个脚本按版本 json 生成的整套库（88 个 jar）：库目录的第一档。 */
+    static final String GENERATED_LIBRARIES = "build/mojang-inputs/libraries";
+
     /** 混入包坐标：1.20.1 的 mixin 0.8.5，库集里就是这个相对路径。 */
     static final String MIXIN_RELATIVE = "org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar";
 
@@ -107,17 +110,36 @@ public final class RealHostInputs {
      * {@code fetch-mc-libraries.sh} 的 {@code REQUIRED} 三条坐标（brigadier / datafixerupper / authlib），
      * 是「命名空间归属」那道门的最小集，**不是一棵库树**。早先把它当库树用，`ClassLinkSweepTest`
      * 一跑就 `NoSuchFileException: …httpclient-4.5.13.jar`——闸门第一次真的开，撞出来的就是这个。
+     *
+     * <p><b>第三档是「硬失败」，不是「本机那棵树」。</b> 此前这里写死 {@code D:/Minecraft/meta/libraries}：
+     * 那台机器上一切静默通过，别的机器上这批用例换成另一个原因红，而两份报表读起来一模一样。
+     * 「唯一定位点」的最后一档只能是拒绝，否则定位点自己就是后门。
      */
     static Path libraries() {
-        Path generated = repoRoot().resolve("build/mojang-inputs/libraries");
+        return librariesFrom(repoRoot().resolve(GENERATED_LIBRARIES), System.getenv(LIBRARIES_ENV));
+    }
+
+    /**
+     * {@link #libraries()} 的判据本体：生成目录 → 覆盖变量 → 抛。
+     *
+     * <p>抽成纯函数是为了反例可测：喂「两档都不在」必须拿到带码的失败，而这条在真实机器上
+     * 永远构造不出来（生成目录在 CI 上一定存在，覆盖变量在别处可能被导出）。
+     */
+    static Path librariesFrom(Path generated, String override) {
         if (Files.isDirectory(generated)) {
             return generated;
         }
-        String override = System.getenv(LIBRARIES_ENV);
         if (override != null && !override.isBlank()) {
-            return Path.of(override).toAbsolutePath().normalize();
+            Path resolved = Path.of(override).toAbsolutePath().normalize();
+            if (!Files.isDirectory(resolved)) {
+                throw new IllegalStateException("INPUT_MISSING: " + LIBRARIES_ENV + " 指到 " + resolved
+                        + "，但那里不是目录；变量给了就是它，不回落别的档（回落会让「指错了」看起来像「没指」）");
+            }
+            return resolved;
         }
-        return Path.of("D:/Minecraft/meta/libraries");
+        throw new IllegalStateException("INPUT_MISSING: 库目录不存在（" + LIBRARIES_ENV + " 未设置，"
+                + generated + " 也不存在）；用 `bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap`"
+                + " 生成 " + GENERATED_LIBRARIES + "，或把 " + LIBRARIES_ENV + " 指到一棵 1.20.1 库树");
     }
 
     /** 混入包本身。 */

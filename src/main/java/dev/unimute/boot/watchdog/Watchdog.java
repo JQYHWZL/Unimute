@@ -639,10 +639,27 @@ public final class Watchdog {
         }
     }
 
-    /** 转储里附带的系统属性：**只读环境**，不触发任何类加载。 */
+    /**
+     * 转储里附带的系统属性：**只读环境**，不触发任何类加载。
+     *
+     * <p>七个名字里六个直接引用**它们的定义方**（都是编译期常量，引用不加载类）：
+     * {@link dev.unimute.boot.LaunchRequest#HOST_JAR_PROPERTY}、{@link dev.unimute.boot.LaunchRequest#MAPPINGS_PROPERTY}、
+     * {@link dev.unimute.host.ModByteProjection#SETTING_PROPERTY}、{@link dev.unimute.paths.RepositoryRoot#PROPERTY}、
+     * {@link dev.unimute.host.ClientBrand#BRAND_PROPERTY}、{@link dev.unimute.host.builtin.ModsButton#SELFTEST_PROPERTY}。
+     * 此前七行全是字面量：定义方改名之后，转储里那一格会**静默变成「未设置」**，
+     * 而看门狗转储正是事后唯一的证据。
+     *
+     * <p>剩下那个 {@code unimute.entryJar} 是**外部启动器**传进来的名字（PCL2 那份别名 json），
+     * 仓里没有定义方，所以在这一行就地写明理由。
+     */
     private static final List<String> PROPERTY_KEYS = List.of(
-            "unimute.entryJar", "unimute.hostJar", "unimute.mappings", "unimute.modMappings",
-            "unimute.repoRoot", "unimute.brand", "unimute.ui.selftest");
+            "unimute.entryJar",
+            dev.unimute.boot.LaunchRequest.HOST_JAR_PROPERTY,
+            dev.unimute.boot.LaunchRequest.MAPPINGS_PROPERTY,
+            dev.unimute.host.ModByteProjection.SETTING_PROPERTY,
+            dev.unimute.paths.RepositoryRoot.PROPERTY,
+            dev.unimute.host.ClientBrand.BRAND_PROPERTY,
+            dev.unimute.host.builtin.ModsButton.SELFTEST_PROPERTY);
 
     private void writeThreads(Writer out) throws IOException {
         Map<Thread, StackTraceElement[]> stacks = Thread.getAllStackTraces();

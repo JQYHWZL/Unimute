@@ -41,10 +41,10 @@ import java.util.TreeSet;
  */
 public final class ArgInjectionParser {
 
-    private static final String MODIFY_ARG_DESCRIPTOR = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
-    private static final String MODIFY_ARGS_DESCRIPTOR = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
+    private static final String MODIFY_ARG_DESCRIPTOR = dev.unimute.upstream.MixinAnnotations.MODIFY_ARG;
+    private static final String MODIFY_ARGS_DESCRIPTOR = dev.unimute.upstream.MixinAnnotations.MODIFY_ARGS;
     private static final String MODIFY_VARIABLE_DESCRIPTOR =
-            "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
+            dev.unimute.upstream.MixinAnnotations.MODIFY_VARIABLE;
 
     private static final Set<String> COMMON_ELEMENTS =
             Set.of("method", "slice", "at", "remap", "require", "expect", "allow");

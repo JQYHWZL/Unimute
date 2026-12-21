@@ -50,14 +50,21 @@ import org.junit.jupiter.api.TestFactory;
  */
 class DependenciesReconcileRealArtifactTest {
 
-    private static final Path LEDGER = Path.of(
-            System.getProperty(
-                    "unimute.corpus.ledger",
-                    System.getProperty("user.home") + "/.capy/work/corpus1201/ledger.tsv"));
+    /**
+     * 语料台账：位置由 {@link dev.unimute.corpus.RealCorpus} 一处回答（环境变量
+     * {@code UNIMUTE_MC_CORPUS_1_20_1}）。此前这里是 {@code user.home + "/.capy/work/corpus1201/..."}。
+     */
+    private static final java.util.Optional<Path> LEDGER = dev.unimute.corpus.RealCorpus.ledger1201();
 
-    /** 本机保留的真实制品（refmatrix 那一批）：台账不在时用它，CI 上也一样能跑到。 */
-    private static final Path LOCAL_JARS =
-            Path.of(System.getProperty("user.home") + "/.capy/work/refm-jars");
+    /**
+     * 本机保留的真实制品（重打包后的 jar 落点）：台账不在时用它。
+     *
+     * <p>位置由环境变量 {@code UNIMUTE_REFM_JARS} 给（与 {@code tools/batchload} 同一个名字）；
+     * 不给就是「没有这处来源」，而不是去开发机家目录里找一个目录。
+     */
+    private static final java.util.Optional<Path> LOCAL_JARS =
+            java.util.Optional.ofNullable(System.getenv("UNIMUTE_REFM_JARS"))
+                    .map(value -> Path.of(value).toAbsolutePath().normalize());
 
     /** 每种格式优先取的那件：名字固定，结果才可复现（挑件顺序不靠目录遍历的巧合）。 */
     private static final Map<String, String> PREFERRED = Map.of(
@@ -72,7 +79,7 @@ class DependenciesReconcileRealArtifactTest {
         List<Path> candidates = candidates();
         assumeTrue(
                 !candidates.isEmpty(),
-                () -> "corpus-absent ledger=" + LEDGER.toAbsolutePath() + " localJars=" + LOCAL_JARS.toAbsolutePath()
+                () -> "corpus-absent ledger=" + LEDGER + " localJars=" + LOCAL_JARS
                         + "：真实制品一处都没到，这条用例本轮没跑（记 skipped，不记通过）");
 
         Map<LoaderClaims.Format, Evidence> found = new EnumMap<>(LoaderClaims.Format.class);
@@ -240,8 +247,8 @@ class DependenciesReconcileRealArtifactTest {
     /** 候选制品：先台账，再本机保留目录；同一路径只出现一次，顺序固定。 */
     private static List<Path> candidates() throws IOException {
         List<Path> candidates = new ArrayList<>();
-        if (Files.isRegularFile(LEDGER)) {
-            for (String line : Files.readAllLines(LEDGER)) {
+        if (LEDGER.filter(Files::isRegularFile).isPresent()) {
+            for (String line : Files.readAllLines(LEDGER.orElseThrow())) {
                 for (String column : line.split("\t")) {
                     if (column.endsWith(".jar") && Files.isRegularFile(Path.of(column))) {
                         candidates.add(Path.of(column));
@@ -250,8 +257,8 @@ class DependenciesReconcileRealArtifactTest {
                 }
             }
         }
-        if (Files.isDirectory(LOCAL_JARS)) {
-            try (Stream<Path> walk = Files.walk(LOCAL_JARS, 2)) {
+        if (LOCAL_JARS.filter(Files::isDirectory).isPresent()) {
+            try (Stream<Path> walk = Files.walk(LOCAL_JARS.orElseThrow(), 2)) {
                 walk.filter(path -> path.getFileName().toString().endsWith(".jar"))
                         .filter(Files::isRegularFile)
                         .sorted()

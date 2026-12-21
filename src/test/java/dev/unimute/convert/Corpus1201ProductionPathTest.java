@@ -66,10 +66,14 @@ class Corpus1201ProductionPathTest {
      */
     private static final Map<String, String> REFUSED_BASELINE = Map.of();
 
-    private static final Path LEDGER = Path.of(
-            System.getProperty(
-                    "unimute.corpus.ledger",
-                    System.getProperty("user.home") + "/.capy/work/corpus1201/ledger.tsv"));
+    /**
+     * 语料台账：位置由 {@link dev.unimute.corpus.RealCorpus} 一处回答（环境变量
+     * {@code UNIMUTE_MC_CORPUS_1_20_1}）。
+     *
+     * <p>此前这里是 {@code System.getProperty("user.home") + "/.capy/work/corpus1201/ledger.tsv"}：
+     * 开发机的家目录成了唯一找法，别的机器上永远是「台账不在」——而「不在」与「没验」在日志里一样。
+     */
+    private static final java.util.Optional<Path> LEDGER = dev.unimute.corpus.RealCorpus.ledger1201();
 
     /**
      * 语料台账缺席时的标记行前缀。缺席是**输入没到**，不是行为回归：本用例 skip 并打这一行，
@@ -81,19 +85,21 @@ class Corpus1201ProductionPathTest {
 
     @Test
     void everyCorpus1201ArtifactStaysWithinItsRecordedBaseline() throws IOException {
-        boolean ledgerPresent = Files.isRegularFile(LEDGER);
+        boolean ledgerPresent = LEDGER.filter(Files::isRegularFile).isPresent();
         if (!ledgerPresent) {
             System.out.println(CORPUS_ABSENT
-                    + " ledger=" + LEDGER.toAbsolutePath()
+                    + " ledger=" + LEDGER.orElse(Path.of("corpus-absent"))
                     + " wouldCheck=" + EXPECTED_ARTIFACTS
                     + " acceptance=everyCorpus1201ArtifactStaysWithinItsRecordedBaseline"
                     + " why=input-missing corpus-not-materialized");
         }
         assumeTrue(
                 ledgerPresent,
-                () -> CORPUS_ABSENT + " ledger=" + LEDGER.toAbsolutePath()
+                () -> CORPUS_ABSENT + " ledger="
+                        + LEDGER.orElse(Path.of("corpus-absent"))
                         + "：语料台账没到，这条验收用例本轮没跑（记 skipped，不记通过、不记被拒绝）");
-        List<Row> rows = readLedger(LEDGER);
+        List<Row> rows = readLedger(LEDGER.orElseThrow(() ->
+                new IllegalStateException("到了读台账这一步却没有台账路径：跳过判断与读之间状态变了")));
         assertEquals(EXPECTED_ARTIFACTS, rows.size(), "台账件数变了就是语料变了，必须立刻红：" + LEDGER);
 
         boolean mappingAvailable = SrgMapping.shared().isPresent();

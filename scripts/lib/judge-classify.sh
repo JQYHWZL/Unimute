@@ -16,6 +16,21 @@
 # 读成「模组的其它缺陷」。这两种情形都不是模组写坏：
 #   * 结构性依赖（缺的是一件普通模组的 id）→ 安装侧缺件，记 `REFUSED_MOD_DEPENDENCY`；
 #   * 其它空码（环境观测等）              → 归因没算出来，按「指不出上游就记我方债」记 `REFUSED_OURS`。
+# 「码 → 谁的账」的唯一判据：读 `rules/code-owners.tsv`，与 `scripts/lib/attribution.py` 是同一张表。
+# 两遍扫描（先精确码、后 prefix:），所以表里行的先后不影响结果；表坏了（读不到）就让 awk 报非零，
+# 调用方拿到空 owner —— 那时 classify 会落到 `REFUSED_MOD_DEFECT`，与「表里没这个码」同一结局，
+# 不会把「读不到表」静默算成「非我方」。
+JUDGE_CLASSIFY_TABLE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/rules/code-owners.tsv"
+
+code_owner() { # $1 code → owner（空串表示表里没有这个码）
+    [ -n "${1:-}" ] || { printf ''; return; }
+    local table=$JUDGE_CLASSIFY_TABLE exact prefix
+    exact=$(awk -F'	' -v code="$1" '/^#/ || NF < 3 || $1 == "match" { next } $1 !~ /^prefix:/ && $1 == code { print $2; exit }' "$table")
+    if [ -n "$exact" ]; then printf '%s' "$exact"; return; fi
+    prefix=$(awk -F'	' -v code="$1" '/^#/ || NF < 3 || $1 == "match" { next } $1 ~ /^prefix:/ { p = substr($1, 8); if (index(code, p) == 1) { print $2; exit } }' "$table")
+    printf '%s' "$prefix"
+}
+
 classify() { # $1 verdict-line $2 bucket $3 code $4 gaps $5 surface [$6 structural]
   local verdict=$1 bucket=$2 code=$3 gaps=$4 surface=${5:-evaluated} structural=${6:-}
   case "$verdict" in
@@ -32,14 +47,15 @@ classify() { # $1 verdict-line $2 bucket $3 code $4 gaps $5 surface [$6 structur
         # 不能落进 PASS 那一支，也不能折进 REFUSED_OURS（那是我们的债，对玩家说的话不同）。
         ENVIRONMENT) printf 'REFUSED_ENV' ;;
         MOD_DEFECT)
-          case "$code" in
-            DEPENDENCY_MISSING|DEPENDENCY_UNRESOLVABLE|DEPENDENCY_CYCLE|MOD_VERSION_UNSATISFIED|DEPENDENCY_RANGE_BAD)
-              printf 'REFUSED_MOD_DEPENDENCY' ;;
-            "")
-              if [ -n "$structural" ]; then printf 'REFUSED_MOD_DEPENDENCY'
-              else printf 'REFUSED_OURS'; fi ;;
-            *) printf 'REFUSED_MOD_DEFECT' ;;
-          esac ;;
+          # 「这个码算谁的」只有一份判据：`rules/code-owners.tsv`（与 python 侧 `attribution.py` 同一张表）。
+          # 此前这里是五枚码的硬编码 `case`，与 `scripts/mod-matrix-summary.py` 的两套前缀表各写一份。
+          local owner
+          owner=$(code_owner "$code")
+          if [ "$owner" = "MOD_DEPENDENCY" ]; then printf 'REFUSED_MOD_DEPENDENCY'
+          elif [ -z "$code" ]; then
+            if [ -n "$structural" ]; then printf 'REFUSED_MOD_DEPENDENCY'
+            else printf 'REFUSED_OURS'; fi
+          else printf 'REFUSED_MOD_DEFECT'; fi ;;
         *) printf 'REFUSED_OURS' ;;
       esac ;;
   esac

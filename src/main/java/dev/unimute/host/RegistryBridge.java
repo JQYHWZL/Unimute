@@ -168,6 +168,9 @@ public final class RegistryBridge {
 
     private static final Object LOCK = new Object();
 
+    /** 「能力缺席」的去重键：同一次运行里同一 (modId, 成员) 只记一行。 */
+    private static final Set<String> ABSENCE_RECORDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private static boolean installed;
     private static List<Pending> pendings = new ArrayList<>();
 
@@ -804,7 +807,34 @@ public final class RegistryBridge {
     }
 
     /**
-     * 只给用例读：本次运行记下的缺口行。
+     * 记一行「这次能力缺口没让调用失败，但本次启动确实缺它」（缺口码 {@link HostFailure#SHIM_MEMBER_UNIMPLEMENTED}）。
+     *
+     * <p>与 {@link #shimMemberUnimplemented} 的分工：那个是「调用处必须失败」（装配完之后才成立，所以它会
+     * {@code requireInstalled()}）；这个是「上游语义允许空答案，因此不失败，但玩家仍有知情权」。
+     * 它**不**要求装配完成——这些调用点可能落在装配之前的自检路径上，那时抛出去会把「记一笔」变成「启动失败」。
+     *
+     * <p>同一次运行里同一 (modId, 成员) 只记一行：这些缺口是「能力缺失」这一个事实，不是每次调用都新增一条。
+     */
+    public static void shimCapabilityAbsent(String namespace, String member, String capability) {
+        Objects.requireNonNull(member, "member");
+        synchronized (LOCK) {
+            String modId = namespace == null || namespace.isBlank() ? "unimute-loader" : modIdOf(namespace);
+            String declaration = member + "@" + modId;
+            if (!ABSENCE_RECORDED.add(modId + "|" + declaration)) {
+                return;
+            }
+            recordedGaps.add(gap(
+                    HostFailure.SHIM_MEMBER_UNIMPLEMENTED,
+                    modId,
+                    declaration,
+                    declaration,
+                    "这个成员已声明且可调用，但它的真答案需要 " + capability
+                            + "，加载器还没有这一块；返回的是上游对「没有」的表示（null / 空 / 空表），"
+                            + "这一行就是那次放弃的记录"));
+        }
+    }
+
+    /** 只给用例读：本次运行记下的缺口行。
      *
      * <p><b>产品路径不调</b>——产品读的是 {@link #survey} / {@link #summaryLine} 那一份，
      * 两者都由同一个 {@code recordedGaps} 派生，不会出现两份事实。

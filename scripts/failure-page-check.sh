@@ -17,9 +17,16 @@
 set -uo pipefail
 
 SANDBOX=${1:-$HOME/.capy/work/mc-sandbox}
+HERE=$(cd "$(dirname "$0")" && pwd)
+. "$HERE/lib/inputs.sh"
+. "$HERE/lib/platform.sh"
 JAR=${JAR:-$SANDBOX/pcl2/libraries/dev/unimute/unimute-boot/0.1.0/unimute-boot-0.1.0.jar}
-GAME=${GAME:-D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar}
-JAVA=${JAVA:-D:/Minecraft/meta/java_versions/mojang-java-runtime-epsilon-windows-x64-b374544c680d/bin/java}
+# 宿主 jar：环境变量 → 仓库内生成物 → INPUT_MISSING。此前默认 `D:/Minecraft/meta/...`：
+# 别的机器上失败点是「文件不存在」，而这条脚本验的是「窗口没建起来时拒绝得清不清楚」。
+GAME=$(unimute_input GAME "build/mojang-inputs/artifacts/1.20.1/client.jar"     "指到 1.20.1 客户端 jar（或跑 scripts/fetch-mojang-inputs.sh 生成仓库内那一份）" file) || exit 2
+# java 归 scripts/lib/platform.sh（JAVA_HOME 优先，其次 PATH），这里不再写死某台机器的 runtime。
+JAVA=${JAVA:-$(unimute_java)}
+[ -n "$JAVA" ] || { echo "INPUT_MISSING name=JAVA detail=设 JAVA_HOME，或导出 JAVA=<java 可执行文件>" >&2; exit 2; }
 HOLD=${HOLD:-1500}
 FAILED=0
 
