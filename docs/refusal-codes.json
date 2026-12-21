@@ -230,6 +230,7 @@
     {"code": "INTERFACE_INJECTION_TABLE_EMPTY_ROW", "kind": "crash", "zh_hint": "接口注入表里有空行", "detail": "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"},
     {"code": "INTERFACE_INJECTION_TABLE_MALFORMED", "kind": "crash", "zh_hint": "接口注入表有一行列数不够", "detail": "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"},
     {"code": "INTERFACE_INJECTION_TABLE_TWICE", "kind": "crash", "zh_hint": "本次启动装了两遍接口注入表", "detail": "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"},
+    {"code": "INTERNAL_DEFECT", "kind": "crash", "zh_hint": "加载器自己没兜住（崩溃行带制品名与首三帧）", "detail": "加载器侧缺陷（INTERNAL_DEFECT，exit 3；崩在哪一层按首帧判，见 FailureDisposition）"},
     {"code": "INVOCATION_HAS_NO_ARGUMENTS", "kind": "ledger", "detail": "被注入的调用没有实参，@ModifyArg 无实参可改"},
     {"code": "INVOKER_FACTORY_SHAPE_UNSUPPORTED", "kind": "ledger", "detail": "{@code @Invoker} 指向构造器，但处理器不是 static，或返回值不是目标类类型"},
     {"code": "INVOKER_METHOD_ABSENT", "kind": "ledger", "detail": "{@code @Invoker} 的目标类自己没有声明这个目标方法"},

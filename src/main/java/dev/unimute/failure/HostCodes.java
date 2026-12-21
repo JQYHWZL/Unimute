@@ -51,6 +51,18 @@ public final class HostCodes {
     /** 游戏崩了，但我们没能把崩溃页接上。玩家看到的是：原版崩溃屏，不是我们的。 */
     public static final String CRASH_PAGE_UNAVAILABLE = "CRASH_PAGE_UNAVAILABLE";
 
+    /**
+     * 加载器自己没兜住：崩溃行上那一枚码（{@code UNIMUTE_CRASH code=…}）。
+     *
+     * <p>此前它只在 {@link CrashDiagnostic#CODE} 里声明，**不在任何码表**：报表按码聚合时算「未登记码」，
+     * 玩家页拿它算不出分区（于是把「加载器自己崩了」写成「还没能归类」）。**唯一声明点**在这里，
+     * {@code CrashDiagnostic.CODE} 指向它——与 `BOOTSTRAP_FALLBACK_*` 同一形态。
+     *
+     * <p>产出点：{@code boot/UnimuteEntry#crashSource} 与 {@code host/LoaderMain} 的崩溃出口
+     * （两者都经 {@code CrashDiagnostic.CODE}）。
+     */
+    public static final String INTERNAL_DEFECT = "INTERNAL_DEFECT";
+
     /** 模组屏这一档屏幕解析不到（建屏时找不到可用的父类/构造）。玩家看到的是：没进模组屏。 */
     public static final String UI_MODS_SCREEN_UNRESOLVED = "UI_MODS_SCREEN_UNRESOLVED";
 
@@ -617,6 +629,11 @@ public final class HostCodes {
         table.put(GAME_MAIN_NOT_INVOCABLE, new String[] {"主类在、方法签名也对，但 main 不可调用", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
         table.put(ENTRYPOINT_PENDING_MISMATCH, new String[] {"登记了 N 个入口点、只执行了 M 个（N≠M）", "加载器侧缺陷（LOADER_DEFECT，exit 3）"});
         table.put(GAME_MAIN_ABSENT, new String[] {"宿主加载器里解析不到游戏主类", "环境或加载器侧缺陷（按证据分）；装配期失败、没进运行期（判决 exit 1）"});
+        // 崩溃行上那一枚码：登记之后报表才能按码聚合它，玩家页也才能给它分区
+        // （此前「加载器自己崩了」在崩溃页上被写成「还没能归类」）。
+        table.put(INTERNAL_DEFECT, new String[] {
+                "加载器自己没兜住（崩溃行带制品名与首三帧）",
+                "加载器侧缺陷（INTERNAL_DEFECT，exit 3；崩在哪一层按首帧判，见 FailureDisposition）"});
         // 兜底引导两枚此前**不在任何码表里**（`HostLauncher` 一直在抛它们：`:2117`/`:2124`/`:2132`）：
         // 报表按码聚合时它们进「未登记码」，一条真实的启动失败在统计里消失。两枚都抛在调 `Main` 之前
         // （② 没装时由我们反射调原版引导），按口径「装配期失败 = 没进运行期 = exit 1」。
