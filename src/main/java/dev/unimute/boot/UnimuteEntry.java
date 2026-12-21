@@ -672,6 +672,10 @@ public final class UnimuteEntry {
             HostCodes.MOD_LOADER_UNRESOLVED,
             HostCodes.GAME_BINDING_UNRESOLVED,
             HostCodes.GAME_MAIN_NOT_INVOCABLE,
+            // 抛在 `main.run()` **返回之后**：游戏已经跑过、玩家可能都退出了，此时才发现「登记了 N 个入口点、
+            // 只执行了 M 个」——这是我们自己的缺陷，必须走崩溃档（exit 3 + 首帧），不许冒充「模组被拒」。
+            // 码表 `HostCodes` 早已把这一枚登记成 exit 3，这里补上的是入口侧的同一档判据。
+            HostCodes.ENTRYPOINT_PENDING_MISMATCH,
             dev.unimute.failure.CrashDiagnostic.CODE);
 
     /** 这一码是不是「加载器层面无法继续」：是则按崩溃处置，否则按条款拒绝。 */
@@ -679,7 +683,7 @@ public final class UnimuteEntry {
         return FATAL_CODES.contains(code);
     }
 
-    private static BootFailure.Kind kindOf(String code) {
+    static BootFailure.Kind kindOf(String code) {
         return isFatal(code) ? BootFailure.Kind.CRASHED : BootFailure.Kind.REFUSED;
     }
 
