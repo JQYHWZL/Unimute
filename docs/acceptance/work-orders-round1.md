@@ -22,56 +22,56 @@ RUN45() { bash docs/acceptance/run-45.sh \
 ## W1 · SRG 成员名解析链缺失（`MIXIN_TARGET_MEMBER_UNRESOLVED`）
 
 - **根因**：Forge 侧 refmap 的成员名是 SRG（`m_142593_`）。产品按 `-Dunimute.srgMapping` / `UNIMUTE_SRG_MAPPING` / `libs/` / Forge 缓存 四路取 SRG→官方名表，四路都取不到时 DEBT 原文自己写着「拿不到时这几条就是全部条目」——也就是**整批成员名解析从上线起就没接过**。仓里已有 `libs/maps/srg-intermediary-a11f5271.tiny`，但那条链读的不是它。
-- **影响**：oculus 29、iris 5、touhou_little_maid 2、true_power_of_maid 2、sodium 1、rubidium 1（6 件 / 40 条）。
+- **影响（按件归因实测）**：**17 件 / 105 条**——badoptimizations、FarmersDelight、Jade、Steam_Rails、真Power、c2me、create(forge/fabric)、curios、embeddium、entityculling、fabric-api、iris、modernfix、oculus、sodium、touhou_little_maid。
 - **最小复现**：`RUN45 --group maid`；`grep -c 'MIXIN_TARGET_MEMBER_UNRESOLVED' logs/group-maid.stdout` → 4。
 - **期望读数**：该计数归 0；`mod touhou_little_maid … gaps=0`；`artifact … file=touhoulittlemaid-1.5.3-forge+mc1.20.1.jar` 的 `gaps` 从 3 降到只剩非 SRG 成因。
 
 ## W2 · MixinExtras 注解族未实现（`MIXIN_INJECTOR_UNSUPPORTED`）
 
 - **根因**：`WrapOperation` / `ModifyExpressionValue` / `ModifyReturnValue` / `@Local` 这一族（MixinExtras）在 v1 里没有字节码实现，一律记债。
-- **影响**：railways 76、porting_lib_base 64、porting_lib_entity 36、create(forge) 9、create(fabric) 18、porting_lib_tool_actions 11、porting_lib_models 10、iris 7、badoptimizations 3、registrate-fabric 2、porting_lib_extensions 2、true_power_of_maid 1（**12 件 / 239 条，本轮最大一簇**）。
+- **影响（按件归因实测）**：**16 件 / 357 条**——Steam_Rails 76、porting_lib_base 64、porting_lib_entity 36、create(fabric) 18、porting_lib_tool_actions 11、porting_lib_models 10、create(forge) 9、iris 7、以及 badoptimizations / Botania / FarmersDelight / 真Power / c2me / continuity / fabric-api / jei / krypton / lithium / modernfix / supplementaries。**单条码覆盖面与条数都最大**。
 - **最小复现**：`RUN45 --group create-forge --jars create-1.20.1-6.0.8.jar,Steam_Rails-1.7.3+forge-mc1.20.1.jar`。
 - **期望读数**：`grep -c 'MIXIN_INJECTOR_UNSUPPORTED'` 归 0；Steam_Rails 的 `gaps=113` 至少降到两位数以下；`injection applied=` 由 0 变正。
 
 ## W3 · mixin 配置 `plugin` 未解释（`MIXIN_PLUGIN_UNSUPPORTED`）
 
 - **根因**：配置声明 `plugin` 时整件被标 UNKNOWN，产品不调用 `IMixinConfigPlugin.shouldApplyMixin`。上游语义里 `getMixins()` 返回 null 是常态，`shouldApplyMixin` 默认 true。
-- **影响**：touhou_little_maid、badoptimizations、oculus 6、iris 3、sodium、rubidium、railways 2、create 1（8 件 / 16 条）。
+- **影响（按件归因实测）**：**19 件 / 64 条**——覆盖面最广的一条（含 BadOptimizations、PuzzlesLib、Steam_Rails、c2me、create 两条线、embeddium、fabric-api、iris、krypton、lithium、modernfix、oculus、sodium、sodium-extra、supplementaries、touhou_little_maid、xaerominimap、yacl）。
 - **最小复现**：`RUN45 --group maid`；`grep 'MIXIN_PLUGIN_UNSUPPORTED'`。
 - **期望读数**：计数归 0；`mod touhou_little_maid … gaps=` 不再含 plugin 那条；整件状态从「UNKNOWN」回到「已量」。
 
 ## W4 · `@Inject(require=N)` 计数语义未实现（`MIXIN_REQUIRE_COUNT_UNSUPPORTED`）
 
 - **根因**：注解里的 `require` 没有转成「至少 N 处命中」的判据；缺省 0 的上游语义（fail soft）也没落地。
-- **影响**：reach-entity-attributes 11、iris 7、oculus 7、railways 6、create 2、sodium 1（6 件 / 34 条）。
+- **影响（按件归因实测）**：**14 件 / 94 条**——Botania、Placebo、Steam_Rails、c2me、create(forge/fabric)、entityculling、fabric-api、iris、journeymap、lithium、modernfix、oculus、sodium。
 - **最小复现**：`RUN45 --group render`；`grep 'MIXIN_REQUIRE_COUNT_UNSUPPORTED'`。
 - **期望读数**：计数归 0；`require=0` 的注入点零匹配时**不产生任何拒绝或缺口**（这是上游语义，不是放宽判据）。
 
 ## W5 · `targets` 通配与选择器命名空间（`MIXIN_TARGET_WILDCARD_UNSUPPORTED`、`MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN`）
 
 - **根因**：`@Mixin(targets={"a.*"})` 未按上游展开；选择器里的名字判不出命名空间时一律记债。
-- **影响**：create 2（通配）、oculus 3 + iris 2 + porting_lib_base 3 + railways 2（命名空间），5 件 / 12 条。
+- **影响（按件归因实测）**：通配 **7 件 / 17 条**（c2me、create 两条线、fabric-api、indium、supplementaries、trinkets）；选择器命名空间 **6 件 / 16 条**（Steam_Rails、c2me、create-fabric、iris、modernfix、oculus）。
 - **最小复现**：`RUN45 --group create-forge --jars create-1.20.1-6.0.8.jar,Steam_Rails-1.7.3+forge-mc1.20.1.jar`。
 - **期望读数**：两类计数归 0；通配展开后逐条有 `APPLIED` 或明确的零匹配行。
 
 ## W6 · 可选目标缺席被归成加载器缺陷（`LOADER_DEFECT/MIXIN_REQUIRED_TARGET_UNRESOLVED`）
 
 - **根因**：目标类是**别的模组**的类（`xaero.map.gui.GuiMap`、`de.maxhenkel.voicechat…FreecamUtil`）而那个同伴不在集合里时，产品按 `LOADER_DEFECT` 拒整件。上游语义：`required=false` 的目标缺席 = 跳过并留痕；`required=true` 才是失败。归因反了——把「同伴没装」写成「加载器缺陷」。
-- **影响**：create(forge) 4 条 + railways 若干（把 `create-forge` 整组从「两件 PASS 带债」拉到 `REFUSED`）。
+- **影响（按件归因实测）**：**2 件 / 8 条**（Steam_Rails、create-forge）——把 `create-forge` 整组从「两件 PASS 带债」拉到 `REFUSED`。
 - **最小复现**：`RUN45 --group create-forge --jars create-1.20.1-6.0.8.jar,Steam_Rails-1.7.3+forge-mc1.20.1.jar`；`grep 'LOADER_DEFECT/MIXIN_REQUIRED_TARGET_UNRESOLVED'` → 6。
 - **期望读数**：该计数归 0；缺席目标按 `required` 分档（true→`MOD_DEFECT`，false→跳过留痕），组判决不再因此变 `REFUSED`。
 
 ## W7 · Fabric 非标准入口点槽被记成缺口（`ENTRYPOINT_SLOT_UNKNOWN`）
 
 - **根因**：`modmenu`、`rei_client`、`jade_plugin` 这类槽由第三方模组识别后才调用，我们不执行是对的；但记成 GAP 会让「我们没做」与「上游也不该我们做」混在一起，且直接压低了通过率。
-- **影响**：appleskin 3、create(fabric) 6、createaddition 3、iris 1，4 件 / 13 条。
+- **影响（按件归因实测）**：**10 件 / 35 条**——Botania、appleskin、continuity、create-fabric、createaddition、iris、jei、modmenu、supplementaries、trinkets。
 - **最小复现**：`RUN45 --group all`；`grep 'ENTRYPOINT_SLOT_UNKNOWN'`。
 - **期望读数**：不再进 `DEBT`/`gaps`；改为一行可追溯的「未执行（第三方槽）」观测行，且 `artifact … gaps=` 相应下降。
 
 ## W8 · mixin 配置键未承载（`METADATA_KEY_UNSUPPORTED`）
 
 - **根因**：`injectors.maxShiftBy`、`minVersion` 这类键没有实现语义。其中有一部分**不影响注入语义**（如 `maxShiftBy` 只是期望值声明），记成缺口等于自己给自己记债。
-- **影响**：railways 3、oculus 3、iris 2、porting_lib_accessors 2、appleskin 1、sodium 1、rubidium 1 等，8 件 / 14 条。
+- **影响（按件归因实测）**：**11 件 / 42 条**——Steam_Rails、appleskin、create-fabric、embeddium、fabric-api、iris、modernfix、modmenu、oculus、sodium、supplementaries。
 - **最小复现**：`RUN45 --group render`；`grep 'METADATA_KEY_UNSUPPORTED'`。
 - **期望读数**：真正影响语义的键（如 `injectors.defaultRequire`）实现后归 0；不影响语义的键改记 OBSERVATION（需附一句「为什么它不影响这次注入」）。
 
@@ -95,6 +95,20 @@ RUN45() { bash docs/acceptance/run-45.sh \
 - **影响**：`render` 全组（4 件，本轮 `gaps=6/30/59/6`）。
 - **最小复现**：`RUN45 --group render`；`grep 'UI_LAUNCH_CHOICE_UNAVAILABLE'`。
 - **期望读数**：无头模式给出**确定性的默认裁决**并留一行「按默认裁决取谁、为什么」，或提供 `--assume-choice <policy>`；禁止「整组拒绝且无裁决记录」。
+
+## W12 · mixin 配置继承未实现（`MIXIN_CONFIG_PARENT_UNSUPPORTED`）
+
+- **根因**：mixin 配置的 `parent` 键（子配置继承父配置）没有解释，c2me 用它把 20 份子配置挂到一份父配置上。
+- **影响**：**1 件 / 20 条**（c2me，它一件就展开出 27 个模组行）。
+- **最小复现**：`RUN45 --group overall`；`grep -c MIXIN_CONFIG_PARENT_UNSUPPORTED`。
+- **期望读数**：计数归 0；c2me 的 `gaps=84` 显著下降，且它的子配置逐条有「应用了多少 mixin」的台账行。
+
+## W13 · 语言适配器未实现（`LANGUAGE_ADAPTER_UNSUPPORTED`）
+
+- **根因**：Fabric 的 `languageAdapter`（`fabric-language-kotlin` 提供 Kotlin 类的加载适配）没有实现入口点类解析。
+- **影响**：**1 件 / 1 条**（fabric-language-kotlin），但它是很多 Kotlin 模组的前置——修它等于给一整类制品开门。
+- **最小复现**：`RUN45 --group overall`；`grep LANGUAGE_ADAPTER_UNSUPPORTED`。
+- **期望读数**：计数归 0；`fabric-language-kotlin` 的 `artifact … gaps=` 由 1 降为 0。
 
 ---
 
