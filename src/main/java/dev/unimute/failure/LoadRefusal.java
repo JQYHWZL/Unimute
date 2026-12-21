@@ -77,9 +77,12 @@ public record LoadRefusal(
      */
     @Override
     public String toString() {
+        // 五格由 RefusalLine 独占：code 与 clause/reason 一起取自码表（这里用记录自己的 clause 覆盖，
+        // 它已在构造时对过条款登记表），subject/detail 由本条记录提供。此前这里只拼 clause/subject/detail，
+        // 于是同一条拒绝在宿主面没有 code=、在引导链面有——两个面各按自己那一套解析，读的人拿到的是空的。
+        RefusalLine.Fields fields = RefusalLine.fieldsFor(code).clause(clause).subject(subject);
         // 缺口行多一格 family：那是「这笔债归哪一栏修」，由 CapabilityGapCodes 的家族表给；
         // 后面挂上归口泳道，读者不必再去查族表才知道该派给谁。
-        RefusalLine.Fields fields = RefusalLine.fields().clause(clause).subject(subject);
         CapabilityGapCodes.familyOf(code)
                 .ifPresent(family -> fields.family(family.name() + ":" + CapabilityGapCodes.laneOf(family)));
         return RefusalLine.head(RefusalTally.bucketOf(this).name(), code) + " "

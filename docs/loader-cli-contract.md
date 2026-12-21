@@ -90,13 +90,18 @@ java -cp <按 classpath.txt 拼> dev.unimute.host.LoaderMain [选项...] <hostJa
 ### 3.1 stdout 判决行
 
 - 首行只有两个值：`PASS <artifact> mods=<id>,<id>` 或 `REFUSED <artifact> …`；多件模组文件时整体判决是「任一被拒 → `REFUSED`」。
-- 逐条明细行以 `refusal ` 开头，字段固定、固定顺序：
+- 逐条明细行以 `refusal ` 开头，**形态只有一套**：行头是「桶/码」，其后五个字段固定、固定顺序。
 
 ```
-refusal code=<码名> clause=<CLS-0NN|-> subject=<类#成员 或 模组 id> reason=<一句话> detail=<证据原文>
+refusal <桶>/<码> code=<码名> clause=<CLS-0NN|-> subject=<类#成员 或 模组 id> reason=<一句话> detail=<证据原文>
 ```
 
-字段由 `failure/RefusalLine#fields().render()` 独占拼装：`code → clause → subject → reason → detail`。**空段不允许**（缺段的登记是错的），所以看到某段缺失就该按解析失败处理，不要当空串。
+- 行头 `<桶>/<码>`：桶是这条记录进哪个统计桶（`RefusalTally#bucketOf` 是唯一来源），**码与 `code=` 逐字相同**。行头回答「读的人该把它记到哪一栏」，`code=` 回答「这是哪个码」，两者是同一件事的两个视角，不是两份数据。
+- 五个字段由 `failure/RefusalLine` 独占拼装：`code → clause → subject → reason → detail`（缺口码另带一格 `family=`，位置在 `subject` 之后、`reason` 之前）。
+- `code`、`clause`、`subject`、`detail` **必有**；`clause` 取不到条款号时写 `-`（环境类与事件类本来就没有条款），不许省略。
+- `reason` 是**码的属性**，只由 `failure/CodeLabels` 给出：码登记了文案就印，没登记就**整格不印**——不印成空值，也不编一句「未知」。这是唯一合法的缺席，它等于「有产出点却没有文案」，`CodeLabelCoverageTest` 会把这种码逐条点名。
+- **空段不允许**：空段不是「这一段没有」，是登记错了。所以「取不到」的唯一合法形状是**整格不出现**；看到该有的段缺席（`reason` 那一格除外，它缺席即缺陷），按解析失败处理，不要当空串。
+- `--strict` 与 `--plan-only` **只加行，不改行**：严格模式在逐件判决之后加自己的汇总行（`STRICT-REFUSED gaps=<N>`），计划面加 `plan outcome=REFUSED` 与 `plan refusal …` 汇总；**每条被拒的明细仍然是上面这套 `refusal` 行**，不许换一套更短的形态代替它。
 
 稳定判据只有**行首 token**：`PASS `、`REFUSED`、`refusal `、`dump-unmapped `、`trace-diff `。行的其余措辞**不稳定**（见 §5）。
 
@@ -176,6 +181,7 @@ dump-unmapped entries=<N> artifact=<模组文件> clauses=<CLS-006,CLS-005> [pat
 - 码名（`code`）本身，以及 `refusal-codes.json` 里的 `code / kind / category / clause / zh_hint` 五个字段名；
 - `unimute-report.json` 的字段名与 `reportVersion`（`1`）、以及 §3.2 列出的枚举名；
 - stdout 的行首 token：`PASS `、`REFUSED`、`refusal `、`dump-unmapped `、`trace-diff `；
+- `refusal` 行的行头 `<桶>/<码>` 与 `code=` 的取值（§3.1）：脚本取码只认这两处，别处的措辞不稳定；
 - `--dump-unmapped` 的四列顺序（`code, declaration, location, reason`）与制表符分隔。
 
 **`plan.*` 的键名是契约**：`--plan-only` 的字段名会变成 IDE 的对接接口，改名即破坏性变更（与本文件同一笔改，并在码表/契约版本上体现）。
@@ -228,7 +234,7 @@ stdout 只多出 `wrote <path>` 行；判决行仍是 §3.1 那套。
 | `plan mod.<i>.entrypoint=<slot>:<class>#<method>` | 一个入口点一行，`<slot>` 取枚举名（如 `INIT`） |
 | `plan mod.<i>.mixin=<configId>@<configEntry>` | 一份 mixin 配置一行 |
 | `plan gap.count=<N>` | 转换期缺口条数（明细用 `--gaps` 取） |
-| `plan outcome=PLANNED` | 末行；被拒时 **stdout 首行仍是 `REFUSED`**（三项同看的第一条），随后 `plan outcome=REFUSED` + `plan refusal code=… clause=… subject=…`，退出码 `1` |
+| `plan outcome=PLANNED` | 末行；被拒时 **stdout 首行仍是 `REFUSED`**（三项同看的第一条），随后 `plan outcome=REFUSED`、逐条 `refusal …`（§3.1 那一套，不许换形态）与 `plan refusal code=… clause=… subject=…` 汇总行，退出码 `1` |
 
 ### 7.3 `--gaps <jar>` 的字段
 
