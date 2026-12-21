@@ -1,20 +1,26 @@
 {
   "chainNote" : "每次重算追加一条；条目带 seq/commit/changed，并用 git 对象里的清单哈希与上一条做绑定。第九轮升级条目结构后从本轮重新起算：旧状态仍可从 git 历史（每次重算都提交过清单）复核。",
   "historyRewrite" : {
-    "atEntrySeq" : 180,
-    "reason" : "第三条边界（2026-12-01，主写）：seq 175 是一条重复条目——它与 seq 174 同版本 1.2.201、同提交 b1e332936、同声明清单 092a4693，成因是那次冻结被中断后重跑，产物写了两遍（不是历史被改写）。实情：b1e332936 里的清单哈希是 f4f2e5ce（与 seq 173 一致），所以 seq 174 的「锚点提交里的清单 = 上一条声明」成立，而 seq 175 要求该提交里是 092a4693，恒不成立；seq 175 的 previousEntrySha256 还指向一条已被丢弃的写入。旧条目一条不删、任何 previousEntrySha256 都不重算；分段点放在 seq 180：seq 1–179 的锚点提交只验序号与非空 commit，不验清单哈希与祖先关系；从 seq 180 起恢复「commit 在祖先链里、锚点提交里清单哈希 = 上一条声明、改动集合 ⊆ 声明」三条。代价写明白：我本轮追加的 seq 176–179 一起落进豁免区，它们本来可验——这是这类修法唯一不能省的一步，改它们就等于替历史作证。此前的边界（seq 113）是前篇，原文保留在 previousBoundary 里。",
-    "declaredAt" : "2026-12-01",
-    "declaredBy" : "主（L1 契约与诊断）",
+    "atEntrySeq" : 425,
+    "reason" : "第四条边界（2026-12-21，主导者授权本线程写）：2026-12-21 的 git filter-repo 改写历史（为了把内部文档从全部历史里移除）之后，seq 195–424 的锚点提交都不再是 HEAD 的祖先——抽查四处原文：seq 195=25c7e0f26aec030923dd02e6046d2461b9fd238f、seq 197=34f5327108ab5b6365721626fcc4f35646499fc1、seq 199=1a7fe3d64c28453657414dadcb8f4707c2ca510e、seq 424=bb8b6813c2628bec28ca8a015474aa4c2927d300，四条 git merge-base --is-ancestor 全是非零；而 seq 194=035b111280f5 与 seq 425=2c76448686e7 仍在链上——坏的是中间这一段，不是整条链。这些条目本身没写错，是改写把它们的锚点提交移出了主干。旧条目一条不删、任何 previousEntrySha256 都不重算；分段点放在 seq 425：seq 1–424 的锚点提交只验序号与非空 commit，不验祖先关系；从 seq 425 起恢复「commit 在祖先链里、锚点提交里清单哈希 = 上一条声明、改动集合 ⊆ 声明」三条。此前的边界（seq 180）是为 seq 175 那条重复条目追加的——同版本 1.2.201、同提交 b1e332936、同声明清单 092a4693，成因是冻结被中断后重跑，原文保留在 previousBoundary 里，不被本条替代。",
+    "declaredAt" : "2026-12-21",
+    "declaredBy" : "主导者授权（UNIM-331 执行，L5 宿主线程）",
     "previousBoundary" : {
-      "atEntrySeq" : 113,
-      "reason" : "第二轮边界（2026-11-29，主写）：seq 105 与 seq 112 的锚点提交里登记的清单哈希与上一条链条目声明的不符——seq 105（提交 3bd98890）里清单是 26b8bfe5，而 seq 104 声明 b4d29157；seq 112（提交 0f1d2c5c）里清单是 7a6be915，而 seq 111 声明 b6bbacf2。形态是那两次冻结的产物落在了后一条提交里（1b9900dc 与 0a8bdd9e 各一次滞后），不是提交历史被改写。旧条目一条不删、任何 previousEntrySha256 都不重算；分段点放在 seq 113：seq 1–112 的锚点提交只验序号与非空 commit，不验清单哈希；从 seq 113（今天的条目）起恢复「锚点提交里登记清单的哈希 = 上一条声明」这条校验。此前的边界（seq 54）是它的前篇而不是被替代——那条声明的是历史被改写，本条声明的是冻结产物滞后一次提交；链条目格式只允许一个分段点，故合并为一条并把上一条原文保留在 previousBoundary 里。",
-      "declaredAt" : "2026-11-29",
+      "atEntrySeq" : 180,
+      "reason" : "第三条边界（2026-12-01，主写）：seq 175 是一条重复条目——它与 seq 174 同版本 1.2.201、同提交 b1e332936、同声明清单 092a4693，成因是那次冻结被中断后重跑，产物写了两遍（不是历史被改写）。实情：b1e332936 里的清单哈希是 f4f2e5ce（与 seq 173 一致），所以 seq 174 的「锚点提交里的清单 = 上一条声明」成立，而 seq 175 要求该提交里是 092a4693，恒不成立；seq 175 的 previousEntrySha256 还指向一条已被丢弃的写入。旧条目一条不删、任何 previousEntrySha256 都不重算；分段点放在 seq 180：seq 1–179 的锚点提交只验序号与非空 commit，不验清单哈希与祖先关系；从 seq 180 起恢复「commit 在祖先链里、锚点提交里清单哈希 = 上一条声明、改动集合 ⊆ 声明」三条。代价写明白：我本轮追加的 seq 176–179 一起落进豁免区，它们本来可验——这是这类修法唯一不能省的一步，改它们就等于替历史作证。此前的边界（seq 113）是前篇，原文保留在 previousBoundary 里。",
+      "declaredAt" : "2026-12-01",
       "declaredBy" : "主（L1 契约与诊断）",
       "previousBoundary" : {
-        "atEntrySeq" : 54,
-        "reason" : "早期分支重写（round19 之前的多轮分支重建）之后，seq 1–53 的锚点提交已不在 HEAD 祖先链里：seq 31 指向 9586a4b8（不可达），seq 53 的锚点提交里登记的清单哈希与上一条声明不符（当年某次冻结在清单已被改动之后才锚定）。这里不删条目、不重算旧哈希——那会把证据改写成我们自己的说法；改成显式声明边界，边界之后（seq ≥ 54）的条目仍逐条按 git 对象校验祖先关系、清单哈希绑定与改动集合。",
+        "atEntrySeq" : 113,
+        "reason" : "第二轮边界（2026-11-29，主写）：seq 105 与 seq 112 的锚点提交里登记的清单哈希与上一条链条目声明的不符——seq 105（提交 3bd98890）里清单是 26b8bfe5，而 seq 104 声明 b4d29157；seq 112（提交 0f1d2c5c）里清单是 7a6be915，而 seq 111 声明 b6bbacf2。形态是那两次冻结的产物落在了后一条提交里（1b9900dc 与 0a8bdd9e 各一次滞后），不是提交历史被改写。旧条目一条不删、任何 previousEntrySha256 都不重算；分段点放在 seq 113：seq 1–112 的锚点提交只验序号与非空 commit，不验清单哈希；从 seq 113（今天的条目）起恢复「锚点提交里登记清单的哈希 = 上一条声明」这条校验。此前的边界（seq 54）是它的前篇而不是被替代——那条声明的是历史被改写，本条声明的是冻结产物滞后一次提交；链条目格式只允许一个分段点，故合并为一条并把上一条原文保留在 previousBoundary 里。",
         "declaredAt" : "2026-11-29",
-        "declaredBy" : "主（L1 契约与诊断）"
+        "declaredBy" : "主（L1 契约与诊断）",
+        "previousBoundary" : {
+          "atEntrySeq" : 54,
+          "reason" : "早期分支重写（round19 之前的多轮分支重建）之后，seq 1–53 的锚点提交已不在 HEAD 祖先链里：seq 31 指向 9586a4b8（不可达），seq 53 的锚点提交里登记的清单哈希与上一条声明不符（当年某次冻结在清单已被改动之后才锚定）。这里不删条目、不重算旧哈希——那会把证据改写成我们自己的说法；改成显式声明边界，边界之后（seq ≥ 54）的条目仍逐条按 git 对象校验祖先关系、清单哈希绑定与改动集合。",
+          "declaredAt" : "2026-11-29",
+          "declaredBy" : "主（L1 契约与诊断）"
+        }
       }
     }
   },
@@ -4716,5 +4722,17 @@
     "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "docs/refusal-codes.json", "src/main/java/dev/unimute/contract/ContractFreezer.java", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java", "src/test/java/dev/unimute/failure/LoadReportSummaryTest.java", "src/test/java/dev/unimute/failure/LoadReportVerdictInvariantsTest.java", "src/test/java/dev/unimute/failure/RefusalDetailFoldTest.java", "src/test/java/dev/unimute/failure/RefusalTallyFollowsFinalAttributionTest.java" ],
     "removed" : [ ],
     "reason" : "接管补丁：新增 3 项、变更 6 项、移除 0 项。新增 src/test/java/dev/unimute/failure/LoadReportVerdictInvariantsTest.java、src/test/java/dev/unimute/failure/RefusalDetailFoldTest.java、src/test/java/dev/unimute/failure/RefusalTallyFollowsFinalAttributionTest.java；变更 contracts/compat.json、docs/refusal-codes.json、src/main/java/dev/unimute/contract/ContractFreezer.java、src/main/java/dev/unimute/contract/RefusalCodesExport.java、src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java、src/test/java/dev/unimute/failure/LoadReportSummaryTest.java；CLS-001 未放宽"
+  }, {
+    "seq" : 426,
+    "version" : "1.2.453",
+    "manifestSha256" : "3df12501d5f401b3db21dfe765713dd3a05ac2bfb84c3a8f7f409ba6a4b9e625",
+    "anchorSha256" : "8ff97fdfa36945fb5f81f41681788da02014576563d69d80397fa3dd8095e00c",
+    "previousEntrySha256" : "ba38e26101a87d1746e0acb02913d363e959540d0846004b24b17b8db6424075",
+    "commit" : "4faaccb4559fb55d8283d744a233accc2b8f0125",
+    "parentCommit" : "2c76448686e78460a4ee74b33434663ba0a32534",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "变更1、新增0、移除0：contracts/test-ratchet.json（重算棘轮files996→1018、testMethods4059→4144，含boot下新用例与改名brokenMetadataCountsAsModDefectNotGap→brokenMetadataCountsAsLoaderDefectNotGap）；受影响条款CLS-004/CLS-014/CLS-017"
   } ]
 }
