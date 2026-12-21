@@ -838,7 +838,21 @@ public final class UmIr {
         }
     }
 
-    /** 已识别但 v1 无法转换的声明。非空即拒绝加载（CLS-006）。 */
+    /**
+     * 已识别、但我们还承载不了的声明（{@code §5「两类缺口，两种结局」}）。
+     *
+     * <p><b>非空不等于拒绝加载。</b>这条记录只回答「有哪些声明我们没承载」；结局由形态决定，
+     * 判据在 {@code LoaderPipeline}（与此前「非空即 CLS-006 拒绝」是替换关系）：
+     *
+     * <ul>
+     *   <li><b>转换不完整</b>（同一件里一半声明根本没翻译过来）：按 {@code CLS-006} 拒绝加载，不许部分加载；</li>
+     *   <li><b>能力缺口</b>（声明读懂了、宿主能力还没实现，或写法还不支持）：<b>记台账 + 默认继续加载</b>——判决
+     *       {@code REFUSED（我方债）}、报表里不算通过、启动摘要逐条写「本次放弃了什么」，{@code --strict} 才中止。</li>
+     * </ul>
+     *
+     * <p>后果必须说清：带缺口继续加载意味着**玩家会少功能**，所以每一条都必须出现在启动摘要与制品报告里，
+     * 一行一条；把它们折进「通过」或只留一个计数，等于把我们的债藏进玩家的运行期。
+     */
     public record UnmappedDeclaration(String declaration, String pointer, String reason) {
         public UnmappedDeclaration {
             requireText(declaration, "unmapped.declaration");
