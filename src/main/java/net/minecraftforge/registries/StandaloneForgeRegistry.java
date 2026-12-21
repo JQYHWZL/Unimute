@@ -41,9 +41,11 @@ import net.minecraftforge.registries.tags.ITagManager;
  *       这类字段返回的可取句柄，缺了它模组只能拿到一个拒绝型 Codec。这里给的是真句柄——空表上的真句柄。
  *       表为空是<b>真实答案</b>：我们还没有「把 forge 自建表灌进延迟注册项」的那一步，所以它此刻没有成员。</li>
  *   <li>{@code register(...)} 立即落进本表（上游同样立即落地），重复键按本仓冲突口径显式拒绝。</li>
- *   <li>{@code getHolder*}/{@code getDelegate*} 一律空：我们这边没有承载它的 {@code MappedRegistry}，
- *       造不出与上游同一身份的 {@code Holder.Reference}。用 {@code Holder.direct} 顶替会让模组的
- *       {@code Reference} 判等与 {@code unwrap()} 分支走错——那是静默错，比缺席更贵。</li>
+ *   <li>{@code getHolder*}/{@code getDelegate*}：<b>键不在表里</b>时答空（上游同一答案）；
+ *       <b>键在表里</b>时带 {@code SHIM_MEMBER_UNIMPLEMENTED} 抛并记一行缺口——我们这边没有承载它的
+ *       {@code MappedRegistry}，造不出与上游同一身份的 {@code Holder.Reference}。用 {@code Holder.direct}
+ *       顶替会让模组的 {@code Reference} 判等与 {@code unwrap()} 分支走错；而一律答空会把
+ *       「有这一项」说成「没有这一项」，两种都是假答案。</li>
  *   <li>标签面给一个<b>空表就是空</b>的管理器（与 {@code ForgeTagManager} 对「还没绑定数据包」的回答同一口径），
  *       不给 {@code null}，也不伪造成员。</li>
  * </ol>
@@ -221,25 +223,47 @@ public final class StandaloneForgeRegistry<T> implements IForgeRegistry<T> {
         return this.codec;
     }
 
-    /** 见类文档第 3 条：我们没有承载它的 {@code MappedRegistry}，造不出上游同一身份的 Holder。 */
+    /**
+     * 上游: 键在这张表里就返回它的 {@code Holder.Reference}。
+     *
+     * <p><b>两种事实分开答</b>（此前一律答空，把后者说成了前者）：
+     * <ul>
+     *   <li>键<b>不在</b>表里 → {@code Optional.empty()}。这正是上游对「没有这个键」的答案，是真的；</li>
+     *   <li>键<b>在</b>表里 → 带 {@code SHIM_MEMBER_UNIMPLEMENTED} 抛 + 记一行缺口。我们这边没有承载它的
+     *       {@code MappedRegistry}，造不出与上游同一身份的 {@code Holder.Reference}；用 {@code Holder.direct}
+     *       顶替会让模组的 {@code Reference} 判等与 {@code unwrap()} 分支走错。**缺席是假答案，抛是真话。**</li>
+     * </ul>
+     */
     @Override
     public Optional<class_6880<T>> getHolder(class_5321<T> key) {
         Objects.requireNonNull(key, "key");
-        return Optional.empty();
+        return holderOrRefuse(this.entries.containsKey(key.method_29177()), "getHolder(ResourceKey)");
     }
 
     /** 同 {@link #getHolder(class_5321)}。 */
     @Override
     public Optional<class_6880<T>> getHolder(class_2960 key) {
         Objects.requireNonNull(key, "key");
-        return Optional.empty();
+        return holderOrRefuse(this.entries.containsKey(key), "getHolder(ResourceLocation)");
     }
 
     /** 同 {@link #getHolder(class_5321)}。 */
     @Override
     public Optional<class_6880<T>> getHolder(T value) {
         Objects.requireNonNull(value, "value");
-        return Optional.empty();
+        return holderOrRefuse(this.entries.containsValue(value), "getHolder(value)");
+    }
+
+    /** 「键不在」与「键在但我们造不出 Holder」分成两条路：前者是空，后者是带码拒绝。 */
+    private Optional<class_6880<T>> holderOrRefuse(boolean present, String member) {
+        if (!present) {
+            return Optional.empty();
+        }
+        dev.unimute.host.RegistryBridge.shimCapabilityAbsent(this.registryId.method_12836(),
+                "ForgeRegistry#" + member, "与原版 MappedRegistry 同一身份的 Holder");
+        throw new UnsupportedOperationException(dev.unimute.failure.HostCodes.SHIM_MEMBER_UNIMPLEMENTED
+                + ": " + this.registryName + " 里有这个键，但本类造不出与上游同一身份的 Holder.Reference"
+                + "（没有承载它的 MappedRegistry）；空答案会把「有这一项」说成「没有这一项」");
     }
 
     /** 同 {@link #getHolder(class_5321)}。 */
