@@ -340,6 +340,17 @@ public final class EventCodes {
     public static final String USERNAME_CACHE_UNAVAILABLE = "USERNAME_CACHE_UNAVAILABLE";
 
     /**
+     * 注入引擎通过 {@code ITransformerProvider#addTransformerExclusion} / {@code IClassTracker#registerInvalidClass}
+     * 要求我们「别再动这个类」，而本宿主**没有这两条后置通道**：注入目标来自装配期计划，运行期不再改判。
+     *
+     * <p>为什么算事件：这不是拒绝，也不是能力缺口——那两条通道在上游是「宿主记一笔、由它自己的变换链消费」，
+     * 而我们的变换链在装配期就把目标定完了。所以结果对玩家没有影响；但如果**什么也不记**，
+     * 事后有人问「引擎当时要求跳过哪些类」时就答不出来（那两个方法此前是空方法体，注释自称「不静默」，
+     * 实际一行都没有）。`channel=transformer-exclusion|invalid-class` 说明是哪一条，`name=` 是那个类。
+     */
+    public static final String MIXIN_HOST_CHANNEL_ABSENT = "MIXIN_HOST_CHANNEL_ABSENT";
+
+    /**
      * 配置文件的文件监听摘不掉（{@code ConfigFileTypeHandler#unload} 里 {@code removeWatch} 抛了）。
      *
      * <p>为什么算事件：这一支如果抛出去，会变成「卸载一份配置」失败——那是清理动作，失败不影响已经加载的值；
@@ -400,6 +411,7 @@ public final class EventCodes {
             UNVERSIONED_SOURCE,
             TRACE_INVALID,
             USERNAME_CACHE_UNAVAILABLE,
+            MIXIN_HOST_CHANNEL_ABSENT,
             CONFIG_WATCH_REMOVAL_FAILED,
             CONFIG_BACKUP_FAILED,
             CONFIG_RELOAD_BROKEN);
