@@ -30,7 +30,14 @@ class SrgTablePresenceTest {
                     unrelated.toAbsolutePath(),
                     roots.get(0),
                     () -> "构建系统转发的 unimute.repoRoot 必须是第一个候选根，否则换工作目录后随仓表就找不到: " + roots);
-            assertTrue(roots.size() > 1, () -> "属性之外仍要保留「CWD 往上」那几层，两路都试: " + roots);
+            // 2026-12-21 改：属性给了就**只有**它。此前这里要求「属性之外还要拼上 CWD 往上那几层」，
+            // 那条要求与产品口径冲突：把 repoRoot 指到一个目录、本意是「这次就用这一份数据」时，
+            // CWD 那一档会把另一份同名表也找出来（MappingTables.requireUnique 判「映射表不唯一」，
+            // 正常制品被判死）。给错也是它——找不到就带码拒绝，不静默换一份。
+            assertEquals(
+                    List.of(unrelated.toAbsolutePath()),
+                    roots,
+                    () -> "设了 unimute.repoRoot 时候选根只许有它一个（给错也是它）: " + roots);
         } finally {
             if (previous == null) {
                 System.clearProperty("unimute.repoRoot");

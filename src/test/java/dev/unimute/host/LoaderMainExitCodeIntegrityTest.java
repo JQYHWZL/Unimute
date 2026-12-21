@@ -1,6 +1,7 @@
 package dev.unimute.host;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.OutputStream;
 import java.io.PrintStream;
@@ -43,6 +44,18 @@ class LoaderMainExitCodeIntegrityTest {
                 refused,
                 LoaderMain.flushOne(new PrintStream(OutputStream.nullOutputStream()), refused, List.of("artifact.jar")),
                 "流正常时退出码不许被改：唯一变量是流会不会抛");
+    }
+
+    @Test
+    void aMissingReportIsRecordedAndDoesNotRefuseTheLaunch() {
+        LoadReportHandle.reset();
+        List<String> lines = new java.util.ArrayList<>();
+
+        java.util.Optional<dev.unimute.failure.LoadReport> available = HostLauncher.optionalReport(lines::add);
+
+        assertEquals(java.util.Optional.empty(), available, "报告来源没登记时不许在取的那一步抛出去");
+        assertEquals(1, lines.size(), "缺席要留且只留一行: " + lines);
+        assertTrue(lines.get(0).startsWith("report-write skipped code="), lines.get(0));
     }
 
     @Test

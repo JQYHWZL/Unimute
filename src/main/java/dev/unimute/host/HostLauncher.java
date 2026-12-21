@@ -680,8 +680,12 @@ public final class HostLauncher {
         // 放在 seamedRun 之后等于把报告挂在「玩家正常退出」上——关窗口、强杀、崩在中途都会让它永远不存在，
         // 而报告正是「缺口是债、必须看得见」那条要求的载体。此刻落地数可能还是 0，那是实情，不是缺省值。
         java.util.concurrent.atomic.AtomicBoolean exited = new java.util.concurrent.atomic.AtomicBoolean();
-        writeReport(
-                gameArgs, resolvedReport(), Set.copyOf(planned.modIds()), out, LoadReportWriter.Phase.LOADED, survey);
+        java.util.Optional<LoadReport> available = optionalReport(out);
+        // 报告取不到不是停机的理由（与上面钩子里那条政策同一条）：`optionalReport` 已经留了一行带码记录，
+        // 装配照常往下走。此前这里直接 `resolvedReport()`，取不到就抛 `INTERNAL_DEFECT` → 游戏一次都没启动
+        // 就被记成「加载器崩了」。
+        available.ifPresent(armed -> writeReport(
+                gameArgs, armed, Set.copyOf(planned.modIds()), out, LoadReportWriter.Phase.LOADED, survey));
         installShutdownWrite(gameArgs, Set.copyOf(planned.modIds()), out, exited);
         return new Assembly(
                 planned.mods(),
@@ -691,7 +695,7 @@ public final class HostLauncher {
                 loader,
                 main,
                 crashContext,
-                resolvedReport(),
+                available,
                 Set.copyOf(planned.modIds()),
                 registry,
                 exited);
@@ -1140,7 +1144,7 @@ public final class HostLauncher {
             HostClassLoader loader,
             Method main,
             GameCrashReport.Context crashContext,
-            LoadReport report,
+            java.util.Optional<LoadReport> report,
             Set<String> deliveredModIds,
             java.util.concurrent.atomic.AtomicReference<RegistryBridge.Summary> registry,
             java.util.concurrent.atomic.AtomicBoolean exited) {
@@ -1181,9 +1185,10 @@ public final class HostLauncher {
         }
         // 接缝跑完（pending==ran 已核对）再刷新一次：这一份把入口点执行计数补上。
         // 第一份（phase=loaded）已经在 Main 之前落过了，所以玩家中途被杀也有报告可读。
-        writeReport(
-                gameArgs, resolvedReport(), assembled.deliveredModIds(), out, LoadReportWriter.Phase.EXITED,
-                assembled.registry().get());
+        // 同上：游戏已经跑到正常退出，这一步取不到报告只留一行、不许把「跑完了」改成「我们崩了」。
+        assembled.report().ifPresent(available -> writeReport(
+                gameArgs, available, assembled.deliveredModIds(), out, LoadReportWriter.Phase.EXITED,
+                assembled.registry().get()));
         assembled.exited().set(true);
     }
 
@@ -1595,7 +1600,7 @@ public final class HostLauncher {
     }
 
     /** 报告可用时取出来；取不到带码留一行就返回空——这一步在注入钩子里，不许抛。 */
-    private static java.util.Optional<LoadReport> optionalReport(Consumer<String> out) {
+    static java.util.Optional<LoadReport> optionalReport(Consumer<String> out) {
         try {
             return java.util.Optional.of(resolvedReport());
         } catch (LaunchRefused unavailable) {

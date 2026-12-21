@@ -2556,7 +2556,7 @@ public final class LoaderMain {
         boolean fullyEffective = report.gaps().isEmpty() && injection.refused() == 0;
         out.println("verdict " + (fullyEffective ? "FULLY_EFFECTIVE" : "PARTIALLY_EFFECTIVE")
                 + " gaps=" + report.gaps().size() + " injection-refused=" + injection.refused()
-                + (injection.refused() == 0 ? "" : "（注入拒绝属于我方缺口：我们还没做到，不是模组写错）"));
+                + (injection.refused() == 0 ? "" : "（注入拒绝属于加载器缺口：还没做到，不是模组写错）"));
         out.println(report.degradedSummary());
         printGaveUp(report, injection, mods, out);
         List<LoadRefusal> refusalList = outcome instanceof HostRunner.Outcome.Refused refused
