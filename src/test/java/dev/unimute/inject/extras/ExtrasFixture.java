@@ -156,6 +156,23 @@ final class ExtrasFixture {
             return at(kind, target, null, null, null);
         }
 
+        /** 一条 {@code @At("CONSTANT")}，带常量判别式；语料里 9 条声明用了这个注入点。 */
+        AnnotationDraft atConstant(String... args) {
+            AnnotationVisitor array = annotation.visitArray("at");
+            AnnotationVisitor at = array.visitAnnotation(null, AT);
+            at.visit("value", "CONSTANT");
+            if (args.length > 0) {
+                AnnotationVisitor values = at.visitArray("args");
+                for (String arg : args) {
+                    values.visit(null, arg);
+                }
+                values.visitEnd();
+            }
+            at.visitEnd();
+            array.visitEnd();
+            return this;
+        }
+
         /** 一条带 {@code opcode} 的 {@code @At}：语料里 12 条声明用它收窄同族注入点。 */
         AnnotationDraft atWithOpcode(String kind, String target, int opcode) {
             AnnotationVisitor array = annotation.visitArray("at");

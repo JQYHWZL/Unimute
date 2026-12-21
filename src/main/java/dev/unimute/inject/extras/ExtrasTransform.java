@@ -928,6 +928,13 @@ final class ExtrasTransform {
                 handler.descriptor(), false));
     }
 
+    /**
+     * 落点指令在栈顶产出的值类型；不产出值时为 {@code VOID_TYPE}，判不出时为 {@code null}。
+     *
+     * <p>常量指令也要回答类型：{@code @ModifyExpressionValue(at = @At("CONSTANT", args = …))} 改的是
+     * 「压上来那个常量」，它的类型由常量本身的种类决定（{@code ICONST_5} 是 int、{@code LDC "x"} 是 String）。
+     * 以前这里只认调用与字段，常量落点会掉进「不产出值」的拒绝里——那是把我们的缺口写成模组写错了。
+     */
     private static Type valueTypeOf(AbstractInsnNode instruction) {
         if (instruction instanceof MethodInsnNode call) {
             return Type.getReturnType(call.desc);
@@ -938,7 +945,7 @@ final class ExtrasTransform {
                 default -> Type.VOID_TYPE;
             };
         }
-        return null;
+        return ExtrasConstantPoint.constantOf(instruction).map(ExtrasConstantPoint::typeOf).orElse(null);
     }
 
     private static Type[] effectiveArgs(AbstractInsnNode instruction) {
@@ -966,6 +973,10 @@ final class ExtrasTransform {
         return null;
     }
 
+    /**
+     * 落点指令在人话里的样子：拒绝理由里必须能看出「是哪一条指令」，否则玩家与作者都无从判断
+     * 这是模组写错了还是我们没做到。
+     */
     private static String describe(AbstractInsnNode instruction) {
         if (instruction instanceof MethodInsnNode call) {
             return call.owner + "." + call.name + call.desc;
@@ -973,7 +984,15 @@ final class ExtrasTransform {
         if (instruction instanceof FieldInsnNode field) {
             return field.owner + "." + field.name + ":" + field.desc;
         }
-        return "opcode " + instruction.getOpcode();
+        if (instruction instanceof TypeInsnNode type && type.getOpcode() == Opcodes.NEW) {
+            return "NEW " + type.desc;
+        }
+        if (instruction instanceof InvokeDynamicInsnNode dynamic) {
+            return "invokedynamic " + dynamic.name + dynamic.desc;
+        }
+        return ExtrasConstantPoint.constantOf(instruction)
+                .map(ExtrasConstantPoint::describe)
+                .orElse("opcode " + instruction.getOpcode());
     }
 
     private static String describeTypes(Type[] types) {

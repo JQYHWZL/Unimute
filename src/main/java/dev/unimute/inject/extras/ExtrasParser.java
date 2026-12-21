@@ -1,7 +1,9 @@
 package dev.unimute.inject.extras;
 
+import dev.unimute.inject.AtElements;
 import dev.unimute.inject.AtKind;
 import dev.unimute.inject.AtShift;
+import dev.unimute.inject.ConstantArgs;
 import dev.unimute.inject.InjectionPoint;
 import dev.unimute.inject.LedgerCodes;
 import dev.unimute.inject.TargetNameTranslation;
@@ -45,8 +47,20 @@ final class ExtrasParser {
      * {@code AtReader} 对同一元素的处置一致。把它当「不认识的元素」拒绝会把一条正常声明判死——
      * 语料里 {@code @At(remap = false)} 是常见写法（11 条）。
      */
-    private static final Set<String> AT_ELEMENTS =
-            Set.of("value", "target", "ordinal", "shift", "by", "remap", "opcode");
+    private static final Set<String> AT_ELEMENTS = union(AtElements.COMMON, Set.of("by", "opcode"));
+
+    /**
+     * 共同词表取 {@link AtElements#COMMON}（与注入点族、实参族同一份），本层再加它解释的两项。
+     *
+     * <p>为什么不再自抄一份：{@code AtElements} 的类注释写的就是这条教训——两族各抄一份白名单，
+     * 加新元素时改一处忘另一处，症状是同一个 {@code @At} 在两条解析路径下判得不一样。extras 此前正是
+     * 第三份抄写，少 {@code remap} 与 {@code args} 两项，于是语料里 11 + 9 条正常声明被判「不认识」。
+     */
+    private static Set<String> union(Set<String> left, Set<String> right) {
+        Set<String> both = new java.util.LinkedHashSet<>(left);
+        both.addAll(right);
+        return java.util.Collections.unmodifiableSet(both);
+    }
 
     /**
      * {@code @At.opcode} 能收窄的注入点种类：只有「同族里按操作码区分」的两类才解释得通。
@@ -281,10 +295,33 @@ final class ExtrasParser {
                             + "忽略它会把落点放大到同族全部指令上"));
             return Optional.empty();
         }
+        List<String> rawArgs = stringsOf(at.get("args"));
+        if (!rawArgs.isEmpty() && atKind != AtKind.CONSTANT) {
+            refusals.add(refuseAtElement(mixinClass, subject,
+                    "@At 写了 args=" + rawArgs + "，而只有 CONSTANT 注入点解释它（常量判别式）："
+                            + atKind + " 上没有它要筛的东西，忽略等于悄悄丢掉作者的筛选条件"));
+            return Optional.empty();
+        }
+        Optional<ConstantArgs> constant = Optional.empty();
+        if (atKind == AtKind.CONSTANT) {
+            if (rawArgs.isEmpty()) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.AT_CONSTANT_DISCRIMINATOR_MISSING, mixinClass, "",
+                        subject, "@At(\"CONSTANT\") 没有 args 判别式：它必须指明落在哪一种常量上"
+                                + "（上游 BeforeConstant 在这一档直接抛 No constant discriminator could be parsed）"));
+                return Optional.empty();
+            }
+            ConstantArgs.Parse parsed = ConstantArgs.parse(rawArgs);
+            if (parsed.failed()) {
+                refusals.add(new ExtrasRefusal(codeOf(parsed.reason().orElseThrow()), mixinClass, "", subject,
+                        "@At(\"CONSTANT\") 的 args=" + rawArgs + " 无法成为判别式：" + parsed.detail()));
+                return Optional.empty();
+            }
+            constant = parsed.args();
+        }
         return Optional.of(new InjectionPoint(atKind,
                 AtKind.TARGET_BEARING.contains(atKind) ? Optional.of(target) : Optional.empty(),
                 ordinal.isEmpty() || ordinal.getAsInt() == -1 ? OptionalInt.empty() : ordinal,
-                shift, by, opcode, Optional.empty()));
+                shift, by, opcode, constant));
     }
 
     /** 类字节码读不动：一条类级事实，不带注解名。 */
@@ -331,6 +368,21 @@ final class ExtrasParser {
             case WRAP_WITH_CONDITION, WRAP_WITH_CONDITION_V2 -> "INVOKE / FIELD";
             case MODIFY_RECEIVER, MODIFY_ARGS -> "INVOKE";
             case WRAP_METHOD -> "<无注入点：整方法接管>";
+        };
+    }
+
+    /**
+     * 常量判别式读不出来的原因对应哪个拒绝码：四种修复动作不同，不许并成一条。
+     *
+     * <p>与 {@code AtReader#codeOf} 同一套映射：同一个 args 在两条解析路径下必须给同一枚码，
+     * 否则按码聚合的报表会把同一种形态算成两件事。
+     */
+    private static String codeOf(ConstantArgs.Reason reason) {
+        return switch (reason) {
+            case DISCRIMINATOR_MISSING -> LedgerCodes.AT_CONSTANT_DISCRIMINATOR_MISSING;
+            case DISCRIMINATOR_CONFLICT -> LedgerCodes.AT_CONSTANT_DISCRIMINATOR_CONFLICT;
+            case VALUE_UNREADABLE, ELEMENT_UNKNOWN -> LedgerCodes.AT_ELEMENT_UNSUPPORTED;
+            case ZERO_CONDITION_UNSUPPORTED -> LedgerCodes.AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED;
         };
     }
 

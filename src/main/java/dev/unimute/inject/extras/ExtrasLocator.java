@@ -1,6 +1,8 @@
 package dev.unimute.inject.extras;
 
 import dev.unimute.inject.AtKind;
+import dev.unimute.inject.ConstantArgs;
+import dev.unimute.inject.ConstantValue;
 import dev.unimute.inject.InjectionPoint;
 import dev.unimute.inject.LedgerCodes;
 import java.util.ArrayList;
@@ -28,8 +30,8 @@ import org.objectweb.asm.tree.TypeInsnNode;
  *       静默夹到边界等于把注入挪到另一条指令上。</li>
  * </ol>
  *
- * <p>加载器只解释 {@code INVOKE}/{@code FIELD}/{@code NEW}/{@code RETURN}/{@code TAIL} 五类注入点；
- * 其余形态在解析期就被带码拒绝，走不到这里。
+ * <p>加载器只解释 {@code INVOKE}/{@code FIELD}/{@code NEW}/{@code CONSTANT}/{@code RETURN}/{@code TAIL}
+ * 这几类注入点；其余形态在解析期就被带码拒绝，走不到这里。
  */
 final class ExtrasLocator {
 
@@ -112,6 +114,23 @@ final class ExtrasLocator {
         if (atKind == AtKind.RETURN) {
             for (int index = 0; index < instructions.size(); index++) {
                 if (matchesReturn(instructions.get(index), kind)) {
+                    matches.add(index);
+                }
+            }
+            return matches;
+        }
+        if (atKind == AtKind.CONSTANT) {
+            // 常量指令：判别式来自 @At("CONSTANT") 的 args（解析期已保证它存在）。
+            // 判据只有一份：ConstantValue 读值、ConstantArgs 判匹配，与 @ModifyConstant 共用同一套。
+            Optional<ConstantArgs> discriminator = at.constant();
+            if (discriminator.isEmpty()) {
+                return matches;
+            }
+            for (int index = 0; index < instructions.size(); index++) {
+                AbstractInsnNode instruction = instructions.get(index);
+                Optional<ConstantValue> constant = ExtrasConstantPoint.constantOf(instruction);
+                if (constant.isPresent() && ExtrasConstantPoint.matches(discriminator.get(), constant.get())
+                        && matchesOpcode(instruction, at)) {
                     matches.add(index);
                 }
             }
