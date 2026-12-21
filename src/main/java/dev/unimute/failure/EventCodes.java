@@ -339,6 +339,32 @@ public final class EventCodes {
      */
     public static final String USERNAME_CACHE_UNAVAILABLE = "USERNAME_CACHE_UNAVAILABLE";
 
+    /**
+     * 配置文件的文件监听摘不掉（{@code ConfigFileTypeHandler#unload} 里 {@code removeWatch} 抛了）。
+     *
+     * <p>为什么算事件：这一支如果抛出去，会变成「卸载一份配置」失败——那是清理动作，失败不影响已经加载的值；
+     * 上游在这里也只是记一行。代价是**监听器还挂着**：那份文件下次被改，我们还会再读一遍它。
+     * 所以这一行必须带 {@code effect=} 说清后果，否则读日志的人无从判断「这次卸载到底干净没有」。
+     */
+    public static final String CONFIG_WATCH_REMOVAL_FAILED = "CONFIG_WATCH_REMOVAL_FAILED";
+
+    /**
+     * 配置文件的备份轮转失败（{@code ConfigFileTypeHandler#backUpConfig}）。
+     *
+     * <p>为什么算事件：备份是尽力而为的动作，它失败不该让配置保存失败（上游同一判断）；但我们**没有备份**这件事
+     * 必须留痕——玩家改坏配置时「能不能退回上一份」取决于这一步做没做成。
+     */
+    public static final String CONFIG_BACKUP_FAILED = "CONFIG_BACKUP_FAILED";
+
+    /**
+     * 玩家改完配置后热重载失败（{@code ConfigFileTypeHandler$ConfigWatcher#run}），本次改动不生效，仍按上一份值运行。
+     *
+     * <p>为什么算事件：这是**正常玩法里的常见形态**（手改 TOML 打错一个字符），上游的处理是保住上一份值并继续；
+     * 而在我们的日志里它此前只是一段裸文本，报表按码聚合时看不见——
+     * 「这一局玩家改的配置没生效」于是没有任何数据痕迹。
+     */
+    public static final String CONFIG_RELOAD_BROKEN = "CONFIG_RELOAD_BROKEN";
+
     /** 全部事件码，供摘要与审计遍历；顺序固定。 */
     private static final List<String> ALL = List.of(
             METADATA_STUB_IGNORED,
@@ -373,7 +399,10 @@ public final class EventCodes {
             UNSELECTED_DESCRIPTOR_DECLARATION,
             UNVERSIONED_SOURCE,
             TRACE_INVALID,
-            USERNAME_CACHE_UNAVAILABLE);
+            USERNAME_CACHE_UNAVAILABLE,
+            CONFIG_WATCH_REMOVAL_FAILED,
+            CONFIG_BACKUP_FAILED,
+            CONFIG_RELOAD_BROKEN);
 
     private EventCodes() {}
 
