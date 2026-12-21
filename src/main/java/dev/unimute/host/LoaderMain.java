@@ -149,6 +149,9 @@ public final class LoaderMain {
      * 退出码照旧是 3，只是不再让进程挂在原地。
      */
     public static void main(String[] args) {
+        // 计时的起点必须在第一句：`--timings` 是在解析参数时才打开的，而「进程创建 → 进入 main」这段时间
+        // 恰好是开关打开之前的那一段。记在这里，报告的 `jvm.startup` 与 `unattributed` 才有分母。
+        dev.unimute.host.timings.PhaseTimings.enterMain();
         // 第一句就钉住真实的标准输出：判决与自证行此后只从 HostJournal 出去，模组再替换 System.out 也劫持不到。
         HostJournal.seal(System.out);
         int code = EXIT_ERROR;
