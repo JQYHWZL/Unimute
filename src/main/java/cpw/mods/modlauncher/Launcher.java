@@ -46,8 +46,10 @@ public class Launcher {
         return environment;
     }
 
-    /** 本宿主没有模块层，因此没有模块层管理器。 */
+    /** 本宿主没有模块层，因此没有模块层管理器；答空的同时记一行缺口（见 {@link Environment}）。 */
     public Optional<IModuleLayerManager> findLayerManager() {
+        dev.unimute.host.RegistryBridge.shimCapabilityAbsent("modlauncher",
+                "Launcher#findLayerManager", "modlauncher 的四层模块体系（本宿主没有模块层）");
         return Optional.empty();
     }
 }
