@@ -116,22 +116,26 @@ public final class RepositoryRoot {
     }
 
     /**
-     * 候选根（按优先级）：{@code -Dunimute.repoRoot} 在前，其后是工作目录向上的 {@code depth} 层。
+     * 候选根（按优先级）：给了 {@code -Dunimute.repoRoot} 就只有它；没给才是工作目录向上的 {@code depth} 层。
      *
      * <p>给「按目录布局找随仓数据」的消费方用（SRG 两表合成链、类级投影）：它们要的不是**一个**根，
      * 而是「按这串顺序找，第一个命中的算」。上限的作用是够到评测工作目录，又不至于满盘找。
+     *
+     * <p><b>显式给了就是它，给错也是它。</b> 属性设了却还是把工作目录各层拼进候选，后果不是「多找一个地方」，
+     * 而是「同一个键下同时找到两处数据」：把 {@code unimute.repoRoot} 指到一个不存在的目录，本意是
+     * 「这次没有随仓数据」，工作目录那一档却把真实仓库里的表又找了回来——于是同名的映射表出现两份候选，
+     * {@code MappingTables.requireUnique} 判「映射表不唯一」，正常制品被判死。
+     * 判据与 {@link #find} 那句「显式给了就是它」对齐：三档互不冒充。
      */
     public static List<Path> candidates(int depth) {
-        List<Path> roots = new ArrayList<>();
         String configured = System.getProperty(PROPERTY, "");
         if (!configured.isBlank()) {
-            roots.add(Path.of(configured).toAbsolutePath().normalize());
+            return List.of(Path.of(configured).toAbsolutePath().normalize());
         }
+        List<Path> roots = new ArrayList<>();
         Path current = Path.of("").toAbsolutePath().normalize();
         for (int level = 0; level <= depth && current != null; level++) {
-            if (!roots.contains(current)) {
-                roots.add(current);
-            }
+            roots.add(current);
             current = current.getParent();
         }
         return List.copyOf(roots);
