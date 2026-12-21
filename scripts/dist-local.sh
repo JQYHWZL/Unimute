@@ -55,8 +55,14 @@ CLEAN=0
 # 凡是要交给 java/jar 的**绝对**路径都过这一层——本仓因为同一件事已经在四处踩过。
 native_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
 
-fail() { # $1 kind, $2 detail
+fail() { # $1 kind, $2 detail, $3 可选日志文件
   echo "DIST_LOCAL_FAILED kind=$1 detail=${2:-}" >&2
+  # 失败现场一起打出来。「完整输出在某文件」这句话在本仓已经骗过人一次：
+  # 那次日志被 `--clean` 连根拔掉，只剩一句「见文件」，而文件不存在。
+  if [ -n "${3:-}" ] && [ -f "$3" ]; then
+    echo "DIST_LOCAL_FAILED_TAIL log=$3 lines=15" >&2
+    tail -n 15 "$3" | tr -d "\r" >&2
+  fi
   exit 3
 }
 usage() { echo "DIST_LOCAL_USAGE $*" >&2; exit 2; }
@@ -86,6 +92,20 @@ HAVE=$("$JAVA_HOME_ARG/bin/javac" -version 2>&1 | tr -d '\r' | head -n1)
 [ "$HAVE" = "$WANT" ] || fail jdk-mismatch "云端/本机必须同版：钉的是 '$WANT'，本机给的是 '$HAVE'（目录 $JAVA_HOME_ARG）"
 echo "DIST_JDK pinned=yes home=$JAVA_HOME_ARG javac=$HAVE"
 
+# 一次只允许一个 Java（主导者 2026-12-21 定，因 16 GB 机器上 10+ 个 JVM 一起跑会把整机打到 OOM，
+# 用户手动结束进程时「java 被 kill」在日志里表现成一句莫名其妙的产品失败——实测过一次：
+# 表格打包那一步的 JVM 被外部杀掉，loader-dist 报 `tables-build` 而没有任何原因行）。
+# 数到 >0 就拒；`ps -W` 拿不到进程表时记 0 并继续——把「查不到」当成「忙」会把正常构建一起挡掉。
+java_count() {
+  if ps -W >/dev/null 2>&1; then ps -W 2>/dev/null | grep -c "java.exe"; else pgrep -c java 2>/dev/null || echo 0; fi
+}
+BUSY=$(java_count)
+[ -n "${BUSY:-}" ] || BUSY=0
+if [ "$BUSY" -gt 0 ] && [ "${UNIMUTE_ALLOW_CONCURRENT_JAVA:-0}" != "1" ]; then
+  fail java-busy "机器上已有 $BUSY 个 java 进程：一次只许一个 JVM。等它跑完再出包；确实要并行就显式 UNIMUTE_ALLOW_CONCURRENT_JAVA=1（承担 OOM 风险）"
+fi
+echo "DIST_JAVA_SLOT busy=$BUSY policy=one-at-a-time"
+
 export JAVA_HOME="$JAVA_HOME_ARG"
 # 让 `javac` / `java` 在本脚本的所有子进程里都是这一版：`loader-dist.sh` 自己会起一次
 # `./gradlew printRuntimeClasspath`，那次不吃命令行参数，只认 JAVA_HOME。
@@ -113,7 +133,7 @@ else
   UNIMUTE_TASKS="$TASKS" bash "$BUILD_LOCK" "$REPO" ${CLEAN_ARG[@]+"${CLEAN_ARG[@]}"} --max-workers "$WORKERS" \
       "-Dorg.gradle.java.home=$JAVA_HOME_NATIVE" 2>&1 | tee "$LOGDIR/build.log"
   rc=${PIPESTATUS[0]}
-  [ "$rc" = "0" ] || fail build "构建失败：rc=$rc（完整输出 $LOGDIR/build.log）"
+  [ "$rc" = "0" ] || fail build "构建失败：rc=$rc（完整输出 $LOGDIR/build.log）" "$LOGDIR/build.log"
 fi
 [ -d build/classes/java/main/dev/unimute ] || fail build-classes "build/classes/java/main/dev/unimute 不在（先构建，或去掉 --skip-build）"
 
@@ -121,7 +141,7 @@ fi
 echo "DIST_STAGE loader-dist"
 bash scripts/loader-dist.sh --out build/loader-dist 2>&1 | tee "$LOGDIR/loader-dist.log"
 rc=${PIPESTATUS[0]}
-[ "$rc" = "0" ] || fail loader-dist "loader-dist.sh 失败：rc=$rc（完整输出 $LOGDIR/loader-dist.log）"
+[ "$rc" = "0" ] || fail loader-dist "loader-dist.sh 失败：rc=$rc（完整输出 $LOGDIR/loader-dist.log）" "$LOGDIR/loader-dist.log"
 
 # ---- 4. 规范化：排序条目 + UTC 时间戳 + STORED（「同内容」必须等于「同字节」） -------------------
 if [ "$CANONICAL" = "1" ]; then
@@ -131,7 +151,7 @@ if [ "$CANONICAL" = "1" ]; then
   java "$(native_path "$REPO/scripts/dist-canonical/CanonicalJar.java")" pack build/loader-dist/unimute-loader.jar \
       build/loader-dist/unimute-loader.jar.canonical "$EPOCH" 2>&1 | tee "$LOGDIR/canonical.log"
   rc=${PIPESTATUS[0]}
-  [ "$rc" = "0" ] || fail canonical "规范化失败：rc=$rc（完整输出 $LOGDIR/canonical.log）"
+  [ "$rc" = "0" ] || fail canonical "规范化失败：rc=$rc（完整输出 $LOGDIR/canonical.log）" "$LOGDIR/canonical.log"
   mv build/loader-dist/unimute-loader.jar.canonical build/loader-dist/unimute-loader.jar \
     || fail canonical "换回 unimute-loader.jar 失败"
 else
@@ -145,13 +165,13 @@ echo "DIST_STAGE package-a"
 SOURCE_DATE_EPOCH=$EPOCH bash scripts/dist-release.sh --dist build/loader-dist --out build/release-a \
     --rebuilt-identical pending 2>&1 | tee "$LOGDIR/release-a.log"
 rc=${PIPESTATUS[0]}
-[ "$rc" = "0" ] || fail packaging "打包 A 失败：rc=$rc（完整输出 $LOGDIR/release-a.log）"
+[ "$rc" = "0" ] || fail packaging "打包 A 失败：rc=$rc（完整输出 $LOGDIR/release-a.log）" "$LOGDIR/release-a.log"
 
 echo "DIST_STAGE package-b"
 SOURCE_DATE_EPOCH=$EPOCH bash scripts/dist-release.sh --dist build/loader-dist --out build/release-b \
     --rebuilt-identical pending 2>&1 | tee "$LOGDIR/release-b.log"
 rc=${PIPESTATUS[0]}
-[ "$rc" = "0" ] || fail packaging "打包 B 失败：rc=$rc（完整输出 $LOGDIR/release-b.log）"
+[ "$rc" = "0" ] || fail packaging "打包 B 失败：rc=$rc（完整输出 $LOGDIR/release-b.log）" "$LOGDIR/release-b.log"
 
 A_SHA=$(cd build/release-a && sha256sum unimute-loader.jar | cut -d' ' -f1)
 B_SHA=$(cd build/release-b && sha256sum unimute-loader.jar | cut -d' ' -f1)
@@ -164,7 +184,7 @@ echo "DIST_STAGE package-final"
 SOURCE_DATE_EPOCH=$EPOCH bash scripts/dist-release.sh --artifact-from build/release-a \
     --dist build/loader-dist --out "$OUT" --rebuilt-identical true 2>&1 | tee "$LOGDIR/release.log"
 rc=${PIPESTATUS[0]}
-[ "$rc" = "0" ] || fail packaging "最终打包失败：rc=$rc（完整输出 $LOGDIR/release.log）"
+[ "$rc" = "0" ] || fail packaging "最终打包失败：rc=$rc（完整输出 $LOGDIR/release.log）" "$LOGDIR/release.log"
 
 # ---- 6. 自证：清单里的 headSha 必须是这一棵树的 head -----------------------------------------
 MANIFEST="$OUT/build-manifest.json"

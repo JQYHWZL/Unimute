@@ -84,3 +84,32 @@ gh run view --log | grep -E 'DIST_FETCH_OK|DIST_PAYLOAD|DIST_REPRO|LOAD_SIDE '
   本机要跑测试仍然走 `bash ~/.capy/work/unimute-build.sh <worktree> --clean`。
 - 规范化把压缩关掉了（STORED），所以 CI 通道里的 jar 比正式发行件大。它**不是**给玩家下载的包：
   真正的发行件走 `v<version>` tag 与 `dist-release` 作业。
+
+## 一次只允许一个 JVM（2026-12-21 主导者定）
+
+这台设备 16 GB，实测过同时 10+ 个 java 就把整机打到 OOM，用户手动结束进程时「JVM 被外部杀掉」
+在日志里会伪装成一句产品失败——本通道实测过一次：表格打包那一步的 JVM 被杀，`loader-dist.sh` 报
+`LOADER_DIST_FAILED kind=tables-build`，而「原因见上面那一行」那一行根本不存在（进程没有机会说话）。
+
+所以 `dist-local.sh` 在构建前会数一遍 `java` 进程，`>0` 就拒（`DIST_LOCAL_FAILED kind=java-busy`），
+除非显式 `UNIMUTE_ALLOW_CONCURRENT_JAVA=1`。判据是「数到才拒」：`ps -W` 拿不到进程表时记 0 并继续，
+把「查不到」当成「忙」会把正常构建一起挡掉。
+
+失败时脚本会把日志的最后 15 行直接打在判决行下面（`DIST_LOCAL_FAILED_TAIL`）——
+「完整输出在某文件」这种话在本仓骗过人一次，那次那个文件已经被 `--clean` 连根拔掉了。
+
+## 本机验证到哪一步（2026-12-21，诚实记账）
+
+已经实测过的：
+
+| 判据 | 证据 |
+| --- | --- |
+| 规范化 jar 真的把「同内容」压成「同字节」 | `CANONICAL_PACK entries=3561 bytes=41606136 method=stored sha256=35a413c1…`；自测 `DIST_REPRO_SELFTEST ok same_rc=0 diff_rc=3`（两份时间戳不同的同内容包判同，改一个字节判不同） |
+| 脏树不许打「对应某个 sha」的包 | `DIST_RELEASE_FAILED kind=dirty-tree`（改脚本后第一次打包被测出来） |
+| 取包不带声明 sha 不许取 | `DIST_FETCH_FAILED kind=digest-missing` / `kind=digest-invalid` |
+| 资产不在时带码拒，且不留旧包 | `DIST_FETCH_FAILED kind=asset-missing`；同目录预置的旧 `x.tar.gz` 先被删（`cleared_previous=yes`），失败后目录为空 |
+| 本机 JDK 与钉死值一致才允许构建 | `DIST_JDK pinned=yes home=… javac=javac 21.0.13.1` |
+
+**还没验证的（待统一构建那一发）**：本机出包 → 上传 `ci-dist` → 云端 `fetch-dist` 校验 →
+`repro` 逐字节比 → 45 件装载面读数。卡点不是脚本，是机器：全量 `classes` 构建被单 JVM 政策暂停。
+起跑命令就是上面「一次完整流程」那四条，不需要额外准备。
