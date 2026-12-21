@@ -183,17 +183,21 @@ public final class LoaderMain {
      * 终态词（三值，与 {@code LoadReport} 的三态一一对应）：
      *
      * <pre>
-     *   PASS             进了运行期、gaps=0
-     *   PASS_WITH_GAPS   进了运行期、有缺口（**仍是我们自己的问题**：不进通过率分子，但「装上了」）
-     *   REFUSED          没进运行期（只允许模组↔模组冲突 / 同 modId 重复件 / 文件物理坏）
+     *   PASS              进了运行期、gaps=0
+     *   LOADED_WITH_GAPS  进了运行期、有缺口（**仍是我们自己的问题**：不进通过率分子，但「装上了」）
+     *   REFUSED           没进运行期（只允许模组↔模组冲突 / 同 modId 重复件 / 文件物理坏）
      * </pre>
      *
      * <p>**用 {@code REFUSED} 表示「有缺口」是事故**：那种件其实被装上并继续加载了，记成 REFUSED 会让读者以为
      * 我们没装它，也会让「45 件全通过」的分母算错（把装上了的件从分母里拿掉，等于自欺）。
+     *
+     * <p>**缺口档的词也不许以 {@code PASS} 开头**（曾经那个名字就被取数一方读成「干净通过」）：取数一方是按行首词匹配的，
+     * 任何以 {@code PASS} 开头的 token 都会被当成「干净通过」。真实读数里一条带 118 条 DEBT 的件曾经同时出现
+     * {@code PASS …} 与 {@code REFUSED} 两行——两种说法并存时，读的人只会看见对自己有利的那一个。
      */
     private static void printTerminalVerdict(
             boolean allClean, List<LoaderPipeline.ArtifactOutcome> converted, PrintStream out) {
-        String word = allClean ? "PASS" : "PASS_WITH_GAPS";
+        String word = allClean ? "PASS" : "LOADED_WITH_GAPS";
         out.println(word);
         // 明细：一行一件，**不带判决语义**（以 `verdict ` 开头），避免与首行分辨不出谁是结论。
         for (LoaderPipeline.ArtifactOutcome outcome : converted) {
@@ -1225,8 +1229,15 @@ public final class LoaderMain {
                 + "（游戏主类没有被调用：这一档只回答「注入面装配成什么样」）");
         // 成功路径也必须给读数：此前只有失败分支打 tally，于是「tally CAPABILITY_GAP=0」这个判据在成功时根本取不到——
         // 判据比事实窄，读日志的人会把「没有那一行」当成「没有数据」。零行也是读数，全零就写全零。
+        // 这一档的 tally 只统计**拒绝**：走到这里说明没有任何拒绝，所以拒绝数真的是 0。
+        // 但「装配成功」与「一件都没装」不能同形——后者也是一片 0。所以件数为 0 时单独说一句，
+        // 并且把这一行的口径写进行内（读数不带口径，读的人会把 0 当成「什么都没做」）。
         out.println("tally CAPABILITY_GAP=0 LOADER_SELF_DEFECT=0 LOADER_DEFECT=0 MOD_DEFECT=0"
-                + " MOD_CONFLICT=0 total=0");
+                + " MOD_CONFLICT=0 total=0（本档只统计拒绝；缺口见上面的 DEBT / abandoned 行）");
+        if (face.mods().isEmpty()) {
+            out.println("assemble-only nothing-loaded mods=0 —— 本次没有任何模组进入装材集："
+                    + "这不是「通过」，是「没东西可装」");
+        }
         return EXIT_PLANNED;
     }
 
