@@ -93,9 +93,32 @@ public final class InjectionEngine {
     private final InjectionPlanParser injectParser = new InjectionPlanParser(
             List.of(new InjectParser(), new RedirectParser(), new OverwriteParser(),
                     new AccessorParser(), new InvokerParser(), new ModifyConstantParser()),
-            Set.of("Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
-                    "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;",
-                    "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;"));
+            delegatedAnnotations());
+
+    /**
+     * 由别的通道承担的注入注解描述符。
+     *
+     * <p>实参族（{@code @ModifyArg}/{@code @ModifyArgs}/{@code @ModifyVariable}）交给
+     * {@code ArgInjectionParser}；MixinExtras 注入器族交给 {@link dev.unimute.inject.extras.ExtrasStage}。
+     * 委托名单从 {@link dev.unimute.inject.extras.ExtrasKind} 派生而不是再抄一份：抄一份的后果是
+     * 「extras 实现了某一族、这里忘了去掉」，同一条声明在台账上留下**一条 REFUSED（未映射注解）与
+     * 一条 APPLIED**——两条都在说同一件事，而其中一条是假的。
+     *
+     * <p>不在 {@code ExtrasKind} 里的 MixinExtras 注解（未来的新注入器、或者拼错的描述符）仍走
+     * {@code refuseUnmapped}：委托是「谁认领谁负责」，不是「凡是这个前缀都放过」。
+     */
+    private static Set<String> delegatedAnnotations() {
+        Set<String> delegated = new java.util.TreeSet<>(List.of(
+                "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
+                "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;",
+                "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;"));
+        for (dev.unimute.inject.extras.ExtrasKind kind : dev.unimute.inject.extras.ExtrasKind.values()) {
+            if (kind.descriptor().startsWith("Lcom/llamalad7/")) {
+                delegated.add(kind.descriptor());
+            }
+        }
+        return java.util.Collections.unmodifiableSet(delegated);
+    }
 
     private InjectionEngine() {}
 
