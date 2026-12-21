@@ -763,6 +763,9 @@ public final class LoaderMain {
             return assembleOnly(hostJar, mappings, versionJson, libraryPaths, modJars, strict, targetNamespace,
                     gameDir, keepGoing, out);
         }
+        // 并行度与它的理由，永远打一行：索引构建与逐件转换都按它跑，而「同一个 sha 两次读数为什么不同」
+        // 的第一个嫌疑人就是它。写死一个数会让 6 核机器和 16 核机器读同一份代码、差一倍时间却没人能解释。
+        Parallelism.print(out);
         // 索引段：宿主 jar 读类、库清单解析、映射投影、制品类表并入、索引收垫片面。
         // 这一段与「逐件转换」分开计，因为它们的成本随模组数量变化的斜率完全不同（索引基本固定，转换线性）。
         dev.unimute.host.timings.PhaseTimings.begin("preflight.index");
