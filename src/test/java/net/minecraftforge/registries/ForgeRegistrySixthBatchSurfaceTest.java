@@ -76,4 +76,21 @@ class ForgeRegistrySixthBatchSurfaceTest {
         assertTrue(thrown.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
                 "未实现必须带码抛：静默跳过会让读档后的 id 与存档对不上: " + thrown.getMessage());
     }
+
+    @Test
+    void makeSnapshotReturnsAnEmptyShapedSnapshot() throws Exception {
+        ForgeRegistry<Object> registry = new ForgeRegistry<>("minecraft:item");
+        ForgeRegistry.Snapshot snapshot = registry.makeSnapshot();
+        assertNotNull(snapshot, "makeSnapshot 必须给出一张快照（上游 new Snapshot 后灌值）");
+        assertNotNull(snapshot.ids);
+        assertNotNull(snapshot.aliases);
+        assertNotNull(snapshot.blocked);
+        assertNotNull(snapshot.overrides);
+        assertEquals(0, snapshot.ids.size(), "新表没有 id：空就是空，不编");
+
+        UnsupportedOperationException packet = assertThrows(UnsupportedOperationException.class,
+                snapshot::getPacketData);
+        assertTrue(packet.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"), "同步链路未实现必须带码抛");
+        assertThrows(UnsupportedOperationException.class, snapshot::write, "NBT 持久化未实现必须带码抛");
+    }
 }

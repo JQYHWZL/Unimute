@@ -14,6 +14,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.class_2378;
+import net.minecraft.class_2487;
+import net.minecraft.class_2540;
 import net.minecraft.class_2960;
 import net.minecraft.class_5321;
 import net.minecraft.class_6880;
@@ -476,6 +478,87 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
                 "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry#unfreeze()："
                         + "上游解冻的是「装填期结束」这个阶段，本宿主没有装填期锁定阶段（与 freeze() 同一条理由）；"
                         + "这是加载器的能力缺口（我方债），不是模组写错。看到本异常说明有代码直接调了它");
+    }
+
+    /**
+     * 上游:2xx 附近——给这张表拍一张 id 映射快照（服务端同步给客户端的就是它）。
+     *
+     * <p>上游把 {@code ids} 全表灌进去、把 {@code aliases}/{@code blocked}/{@code overrides} 抄进去。
+     * 我们照做前三条的对应部分：{@code ids} 来自本次运行的代用 id 表（见类文档，只保证同一次运行内稳定），
+     * {@code aliases} 抄别名字典，{@code blocked} 空（我们不做「封禁 id」）、{@code overrides} 空
+     * （没有 {@code getOverrideOwners()} 那份台账）。**空就是空**：上游在没有被改过的表上也给空。
+     * 序列化（{@code getPacketData}/{@code write}/{@code read}）带码抛，见 {@link Snapshot}。
+     */
+    public Snapshot makeSnapshot() {
+        Snapshot snapshot = new Snapshot();
+        synchronized (this.numericIds) {
+            for (Map.Entry<Object, Integer> entry : this.numericIds.entrySet()) {
+                snapshot.ids.put((class_2960) entry.getKey(), entry.getValue().intValue());
+            }
+        }
+        synchronized (this.aliases) {
+            snapshot.aliases.putAll(this.aliases);
+        }
+        return snapshot;
+    }
+
+    /**
+     * 上游 {@code ForgeRegistry$Snapshot}：一张表的 id 映射快照。
+     *
+     * <p>成员面按上游字节逐条声明（四个字段 + 构造器 + 四个方法），少一条模组就在链接期
+     * {@code NoSuchFieldError}/{@code NoSuchMethodError}。序列化那三个带码抛：我们不做 id 映射同步，
+     * 编一个空包会让对端以为「这张表是空的」，比抛更坏。
+     */
+    public static class Snapshot {
+
+        /** 旧名 → 现行名（上游同名字段，public final）。 */
+        public final Map<class_2960, class_2960> aliases = new LinkedHashMap<>();
+
+        /** 被封禁的 id（上游同名字段；我们不做封禁，故恒空）。 */
+        public final it.unimi.dsi.fastutil.ints.IntSet blocked =
+                new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+
+        /** 标识符 → 数字 id（上游同名字段）。 */
+        public final Object2IntMap<class_2960> ids =
+                new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
+
+        /** 被谁改过这条 id（上游同名字段；我们没有那份台账，故恒空）。 */
+        public final Map<class_2960, String> overrides = new LinkedHashMap<>();
+
+        public Snapshot() {
+        }
+
+        /** 上游：把快照写成网络包（{@code FriendlyByteBuf}）。未实现——见类注释。 */
+        public synchronized class_2540 getPacketData() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry$Snapshot#getPacketData()："
+                            + "上游把 id 映射快照写进 FriendlyByteBuf 再同步给客户端，而本宿主没有 id 映射同步链路；"
+                            + "这是加载器的能力缺口（我方债），不是模组写错。看到本异常说明有代码直接调了它");
+        }
+
+        /** 上游：从 NBT 读回一张快照。未实现——见类注释。 */
+        public static Snapshot read(class_2487 tag) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry$Snapshot#read(CompoundTag)："
+                            + "上游从存档 NBT 读回 id 映射快照，而本宿主不做 id 映射持久化；"
+                            + "这是加载器的能力缺口（我方债），不是模组写错");
+        }
+
+        /** 上游：从网络包读回一张快照。未实现——见类注释。 */
+        public static Snapshot read(class_2540 buffer) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry$Snapshot#read(FriendlyByteBuf)："
+                            + "上游从网络包读回 id 映射快照，而本宿主没有 id 映射同步链路；"
+                            + "这是加载器的能力缺口（我方债），不是模组写错");
+        }
+
+        /** 上游：把快照写成 NBT。未实现——见类注释。 */
+        public class_2487 write() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry$Snapshot#write()："
+                            + "上游把 id 映射快照写成 CompoundTag 存进存档，而本宿主不做 id 映射持久化；"
+                            + "这是加载器的能力缺口（我方债），不是模组写错");
+        }
     }
 
     /**
