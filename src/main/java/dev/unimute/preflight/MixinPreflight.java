@@ -835,7 +835,7 @@ public final class MixinPreflight {
                                     unresolved.refusal().clause(),
                                     detail + "；但这个成员不在原版宿主里——" + surfaceOnly.get()
                                             + "。它只存在于**补丁后的宿主**（Forge 追加在原版类上的那一层），"
-                                            + "我们的宿主是原版加垫片。这是宿主形状差异，不是模组写错"
+                                            + "加载器的宿主是原版加垫片。这是宿主形状差异，不是模组写错"
                                             + "（→ MIXIN_TARGET_HOST_SHAPE_ABSENT，Attribution.LoaderInternal）",
                                     new Attribution.LoaderInternal(
                                             "mixin-preflight",
