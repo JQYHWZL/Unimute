@@ -27,10 +27,10 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="${CORPUS_REPO:-$(cd "$here/../.." && pwd)}"
 BASE=""
 CP_FILE=""
-JAVA="${CORPUS_JAVA:-D:/Minecraft/meta/java_versions/mojang-java-runtime-epsilon-windows-x64-b374544c680d/bin/java}"
+JAVA="${CORPUS_JAVA:-}"
 MAPPINGS="${CORPUS_MAPPINGS:-}"
 VERSION_JSON="${CORPUS_VERSION_JSON:-}"
-HOST_JAR="${CORPUS_HOST_JAR:-D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar}"
+HOST_JAR="${CORPUS_HOST_JAR:-}"
 LIBS="${CORPUS_LIBS:-}"
 LEDGER="${CORPUS_LEDGER:-}"
 OUTROOT="${CORPUS_OUT:-$HOME/.capy/work/corpus-runs}"
@@ -58,6 +58,11 @@ while [ $# -gt 0 ]; do
 done
 
 die() { echo "错误: $*" >&2; exit 2; }
+. "$here/../../scripts/lib/inputs.sh"
+# java 与宿主 jar 此前各有 `D:/Minecraft/meta/...` 默认值：本机静默用上，别的机器上失败点看起来像
+# 制品坏了。现在只认变量，缺了就 INPUT_MISSING（与其余输入同一条口径）。
+JAVA=$(unimute_input CORPUS_JAVA "" "指到一套 JDK 的 java 可执行文件（导出 CORPUS_JAVA=<路径>）" file) || exit 2
+HOST_JAR=$(unimute_input CORPUS_HOST_JAR "" "指到 1.20.1 客户端 jar（导出 CORPUS_HOST_JAR=<jar>）" file) || exit 2
 W() { cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; }
 
 [ -d "$REPO/build/classes/java/main" ] || die "没有编译产物: $REPO/build/classes/java/main（编译是主导者的批次，本脚本不构建）"

@@ -48,5 +48,11 @@ expect_missing "button-verify/host-jar" HOST_JAR 2 \
 expect_missing "robustness/06-boot" ROB_HOST 3 \
     bash "$REPO/scripts/robustness/cases/06-boot.sh"
 
+# 3. 失败页检查：宿主 jar 没有默认值
+expect_missing "failure-page-check/game" GAME 2     bash "$REPO/scripts/failure-page-check.sh" "$tmp/sandbox"
+
+# 4. 语料装载：java 与宿主 jar 都没有默认值
+expect_missing "corpus-run/java" CORPUS_JAVA 2     bash "$REPO/tools/audit/corpus-run.sh" --dry-run --each
+
 [ "$FAILED" = 0 ] && echo "SCRIPT_INPUTS ok"
 exit "$FAILED"
