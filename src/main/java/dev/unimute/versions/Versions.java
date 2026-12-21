@@ -367,19 +367,13 @@ public final class Versions {
      * （版本号在这里被读取，读它的类不应该同时依赖读它的测试）。
      */
     private static Optional<Path> repositoryRoot() {
-        String configured = System.getProperty("unimute.repoRoot");
-        if (configured != null && !configured.isBlank()) {
-            Path root = Path.of(configured);
-            return Files.isDirectory(root.resolve("contracts")) ? Optional.of(root) : Optional.empty();
-        }
-        Path current = Path.of("").toAbsolutePath();
-        while (current != null) {
-            if (Files.isDirectory(current.resolve("contracts"))) {
-                return Optional.of(current);
-            }
-            current = current.getParent();
-        }
-        return Optional.empty();
+        // **一处实现**：三档（属性 → 工作目录向上 → 代码来源向上）与标记文件判据都在
+        // `dev.unimute.paths.RepositoryRoot`。此前这里另写了一份两档的（属性 → 工作目录向上），
+        // 标记用「contracts 目录」而不是「contracts/clauses.json 文件」——两份判据在
+        // 「目录在但清单不在」这一格上分叉，而那一格正是仓被改坏时的形态。
+        return dev.unimute.paths.RepositoryRoot
+                .find(dev.unimute.paths.RepositoryRoot.CONTRACT_MARKER)
+                .map(dev.unimute.paths.RepositoryRoot.Found::root);
     }
 
     /** 给用例与诊断用：这个 id 在不在契约里（不做判定，只回答存在性）。 */
