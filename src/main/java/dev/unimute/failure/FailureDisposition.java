@@ -219,13 +219,21 @@ public final class FailureDisposition {
         if (thrown == null) {
             return Layer.UNDETERMINED;
         }
-        for (StackTraceElement frame : thrown.getStackTrace()) {
-            String owner = frame.getClassName();
-            if (owner == null || !owner.startsWith("dev.unimute.")) {
-                continue;
-            }
-            return owner.startsWith("dev.unimute.boot.") ? Layer.BOOT : Layer.HOST_LOADER;
+        // 取**根因**的首帧：逃到进程边界的那条异常常常是我们自己包的 `InvocationTargetException`，
+        // 它的首帧永远是 `dev.unimute.host.*`（反射执行器那一段）——拿它判，等于把所有游戏崩溃都认成
+        // 我们的。这一点与 `host/CrashSource` 同一口径（那边也是走根因），两处给出的分层必须一致。
+        Throwable root = thrown;
+        for (int guard = 0; root.getCause() != null && root.getCause() != root && guard < 64; guard++) {
+            root = root.getCause();
         }
-        return Layer.GAME_MAIN;
+        StackTraceElement[] frames = root.getStackTrace();
+        if (frames.length == 0) {
+            return Layer.UNDETERMINED;
+        }
+        String owner = frames[0].getClassName();
+        if (owner == null || !owner.startsWith("dev.unimute.")) {
+            return Layer.GAME_MAIN;
+        }
+        return owner.startsWith("dev.unimute.boot.") ? Layer.BOOT : Layer.HOST_LOADER;
     }
 }

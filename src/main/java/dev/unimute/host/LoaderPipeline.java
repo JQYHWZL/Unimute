@@ -1253,6 +1253,10 @@ public final class LoaderPipeline {
      * {@code LOAD_ARTIFACT} 行、不许进分母——那些是「判过的件」的记录。
      */
     public Stage convert(List<Path> ordered, List<Path> inventory) throws IOException {
+        // 提供方集合是**这一次装载**的事实，不是这个实例的一生：此前这里只增不减，同一个 pipeline 跑第二次
+        // 会把上一次的提供方算进来，于是「必需依赖缺失」被静默判成「有人提供」——玩家装了缺依赖的模组，
+        // 报表却说没问题。每次 convert 重新算一遍，是这个字段唯一的写入点。
+        inventoryMods.clear();
         Stage judged = convertJudged(ordered);
         java.util.Set<Path> judgedPaths = new java.util.LinkedHashSet<>();
         for (Path path : ordered) {
@@ -1383,6 +1387,56 @@ public final class LoaderPipeline {
             return true;
         }
         return concededOnSameArtifact(refusal);
+    }
+
+    /** 一条预制拒绝的处置结果：是不是缺口；以及归到的那件制品（缺口也可能归得到，用来摘注入）。 */
+    record Disposal(boolean gap, java.util.Optional<String> blamed) {}
+
+    /**
+     * 一条预制拒绝的处置：**缺口记债、制品级拒绝摘件**，两种结局只写在这里。
+     *
+     * <p>为什么必须只是一处：预检的两条分支此前各写一份处置，而只有前一条（缺口轮）带
+     * {@link #admitsAsGap} 判据。于是同一件制品、同一个缺口，判决取决于「同批里有没有别人的问题」——
+     * 缺口单独出现时继续加载，和别人的问题混在一起时整件被摘掉。玩家的模组时有时无，而日志里
+     * 两次的码一模一样。现在两条分支都调这里，缺口一律是债、制品级拒绝一律摘件。
+     *
+     * @param refusal          预检产出的一条拒绝
+     * @param survivors        当场改：制品级拒绝把被指认的那一件摘出去（缺口不动它）
+     * @param preflightRefusals 当场改：制品级拒绝进这一栏（它决定 {@code PARTIALLY_EFFECTIVE} / {@code REFUSED}）
+     * @return 本方法做了什么：{@code gap=true} 表示已记成缺口债（制品保留）；否则看 {@code blamed}——
+     *         有值表示已摘件并点名，空表示归不到具体制品，调用方必须按整组拒绝处理（本方法不替它编归属）
+     */
+    Disposal dropOrRecord(
+            LoadRefusal refusal, List<UmIr.Mod> survivors, List<LoadRefusal> preflightRefusals) {
+        if (admitsAsGap(refusal)) {
+            // 注入面的拒绝才进「放弃的注入」那一节：它回答的是「哪个注入目标没落下」。
+            if (refusal.code().startsWith("MIXIN_") || refusal.code().startsWith("INJECT_")
+                    || refusal.code().startsWith("AT_") || refusal.code().startsWith("SLICE_")
+                    || refusal.code().startsWith("REDIRECT_") || refusal.code().startsWith("ARG_")) {
+                abandonedInjections.add(
+                        new AbandonedInjection(refusal.subject(), refusal.code(), CAPABILITY_UNKNOWN));
+            }
+            String line = "放弃：" + refusal.code() + " " + dev.unimute.failure.RefusalLine.fields()
+                    .clause(refusal.clause()).subject(refusal.subject()).detail(refusal.detail()).render();
+            // 归得到模组的按那一件记，归不到的是组级事实：两种都只记一次。
+            java.util.Optional<String> blamee = debtOwnerOf(refusal);
+            recordDebt(
+                    blamee.flatMap(this::artifactOf),
+                    blamee.orElse(""),
+                    refusal.code(),
+                    refusal.subject(),
+                    refusal.detail(),
+                    line);
+            return new Disposal(true, blamee);
+        }
+        java.util.Optional<String> blamed = blamedModOf(refusal);
+        if (blamed.isEmpty()) {
+            return new Disposal(false, java.util.Optional.empty());
+        }
+        survivors.removeIf(mod -> mod.mod().id().equals(blamed.get()));
+        preflightRefusals.add(refusal);
+        blameArtifact(blamed.get(), refusal);
+        return new Disposal(false, blamed);
     }
 
     /**
@@ -2444,23 +2498,35 @@ public final class LoaderPipeline {
      * 归到制品文件名上。两条都查不到时传空，闸门会把它降级并在理由里写明「对不上制品内容哈希」——
      * 那不是「上游跑通了」，是「我们连对照的是哪件东西都说不清」。
      */
-    private Verdict gateUpstream(Verdict raw, List<Path> modJars) throws IOException {
-        java.util.function.Function<String, java.util.Optional<String>> shaOfSubject = shaOfSubject(raw, modJars);
+    private Verdict gateUpstream(Verdict raw, List<Path> modJars) {
+        ArtifactHashes hashes = shaOfSubject(raw, modJars);
+        java.util.function.Function<String, java.util.Optional<String>> bySubject = hashes.bySubject();
+        List<LoadRefusal> unaccounted = hashes.unaccounted();
         if (raw instanceof Verdict.Planned planned) {
-            return planned;
+            if (unaccounted.isEmpty()) {
+                return planned;
+            }
+            // 读不动的制品是这一件被拒，其余照常进运行期（与任何制品级拒绝同一结局）。
+            return new Verdict.PartiallyRefused(
+                    planned.modIds(), planned.plan(), planned.mods(), planned.reconciliations(),
+                    planned.classSet(), unaccounted);
         }
         if (raw instanceof Verdict.PartiallyRefused partial) {
+            List<LoadRefusal> refusals = new ArrayList<>(partial.refusals());
+            refusals.addAll(unaccounted);
             return new Verdict.PartiallyRefused(
                     partial.modIds(),
                     partial.plan(),
                     partial.mods(),
                     partial.reconciliations(),
                     partial.classSet(),
-                    UpstreamGate.publishAll(identityEvidence(partial.refusals()), shaOfSubject, upstreamLedger));
+                    UpstreamGate.publishAll(identityEvidence(refusals), bySubject, upstreamLedger));
         }
         Verdict.Refused refused = (Verdict.Refused) raw;
+        List<LoadRefusal> refusals = new ArrayList<>(refused.refusals());
+        refusals.addAll(unaccounted);
         return new Verdict.Refused(
-                UpstreamGate.publishAll(identityEvidence(refused.refusals()), shaOfSubject, upstreamLedger),
+                UpstreamGate.publishAll(identityEvidence(refusals), bySubject, upstreamLedger),
                 refused.converted());
     }
 
@@ -2517,10 +2583,15 @@ public final class LoaderPipeline {
      * <p>两跳：对象可能就是制品文件名（转换器的单制品证据都这么写），否则经 {@link #artifactOf(String)}
      * 把模组 id 归到制品文件名，再查哈希。两跳都落空时返回空——闸门据此判「对不上同一件制品」，
      * 而**不**当成「上游跑通了」：那是两种完全不同的结论，混起来会把我们的漏查写成模组的清白。
+     *
+     * <p><b>读不动制品不抛 IOException</b>：那条 {@code throws} 会让入口把「mods/ 里这件读不出来」
+     * 折成 {@code LIBRARY_JAR_UNUSABLE}（subject=library-jar），玩家因此去查 {@code libraries/}。
+     * 读失败在这里就分档：已认领的（已交付/已在拒绝表）只留一行台账，没人认领的补一条
+     * {@code MOD_ARCHIVE_UNREADABLE} 制品级拒绝，由 {@link #gateUpstream} 并进判决。
      */
-    private java.util.function.Function<String, java.util.Optional<String>> shaOfSubject(
-            Verdict verdict, List<Path> modJars) throws IOException {
+    ArtifactHashes shaOfSubject(Verdict verdict, List<Path> modJars) {
         java.util.Map<String, String> shaByFile = new java.util.LinkedHashMap<>();
+        List<LoadRefusal> unaccounted = new ArrayList<>();
         // 先按输入制品原文件算：转换阶段就被拒的制品没有 UmIr.Mod，而那种拒绝恰恰是最需要上游对照的一类
         // （元数据缺字段、版本区间读不了——这些在上游眼里可能完全正常）。
         for (Path jar : modJars) {
@@ -2528,11 +2599,32 @@ public final class LoaderPipeline {
             if (name.isEmpty() || shaByFile.containsKey(name)) {
                 continue;
             }
-            shaByFile.put(name, sha256Of(jar));
+            try {
+                shaByFile.put(name, sha256Of(jar));
+            } catch (IOException notReadable) {
+                // **不许冒成 IOException**：它会一路到入口被折成 LIBRARY_JAR_UNUSABLE（subject=library-jar），
+                // 于是「mods/ 里这件 jar 读不动」让玩家去查 libraries/。这里是模组侧，
+                // 结局只能是「这一件制品自己的事」：要么它已经在转换阶段被拒过（那就只留一行台账），
+                // 要么它谁都没认领——那种才补一条制品级 MOD_ARCHIVE_UNREADABLE 拒绝，带制品名。
+                if (alreadyAccountedFor(verdict, name)) {
+                    // 已经交付给加载器 / 已经在拒绝表里的制品不可能再被拒一次
+                    // （REFUSED 严格等于「没进运行期」），所以这里只留证据，不改判决。
+                    HostJournal.out().println("upstream-gate sha-unavailable code=" + Refusals.MOD_ARCHIVE_UNREADABLE
+                            + " artifact=" + name + " reason=" + notReadable);
+                } else {
+                    unaccounted.add(unreadableArtifact(name, notReadable));
+                }
+            }
         }
         for (UmIr.Mod mod : modsOf(verdict)) {
             shaByFile.putIfAbsent(mod.artifact().fileName(), mod.artifact().sha256());
         }
+        return new ArtifactHashes(bySubject(shaByFile), List.copyOf(unaccounted));
+    }
+
+    /** 这张「对象 → 制品哈希」表的查询函数：两跳解析，见 {@link #shaOfSubject}。 */
+    private java.util.function.Function<String, java.util.Optional<String>> bySubject(
+            java.util.Map<String, String> shaByFile) {
         return subject -> {
             String direct = shaByFile.get(subject);
             if (direct != null) {
@@ -2546,6 +2638,53 @@ public final class LoaderPipeline {
             }
             return owner.flatMap(file -> java.util.Optional.ofNullable(shaByFile.get(file)));
         };
+    }
+
+    /**
+     * 上游对照要的两样东西：查询函数，以及**谁都没认领的读不动制品**。
+     *
+     * <p>第二个字段存在的理由：读 jar 算哈希这一句此前会抛 {@link IOException}，而它唯一的上级是入口那条
+     * 「输入不可读 → {@code LIBRARY_JAR_UNUSABLE}」——玩家把坏 jar 放进 {@code mods/}，码却让他去查
+     * {@code libraries/}。制品侧的读失败是**这一件的事**，所以要在这里就变成一条带制品名的拒绝。
+     */
+    record ArtifactHashes(
+            java.util.function.Function<String, java.util.Optional<String>> bySubject,
+            List<LoadRefusal> unaccounted) {}
+
+    /**
+     * 这件制品在读哈希失败之前是不是**已经**被认领过：已交付（{@code modsOf}）或在拒绝表里。
+     *
+     * <p>已认领的一律不补拒绝：{@code REFUSED} 严格等于「没进运行期」，给一件已经交付的制品再记一条
+     * REFUSED 会当场撞 {@code LoadReport} 的不变式（整场启动变 exit 3），而真因只是文件在加载之后被挪走。
+     */
+    private static boolean alreadyAccountedFor(Verdict verdict, String fileName) {
+        for (UmIr.Mod mod : modsOf(verdict)) {
+            if (mod.artifact().fileName().equals(fileName)) {
+                return true;
+            }
+        }
+        List<LoadRefusal> refusals = switch (verdict) {
+            case Verdict.Planned planned -> List.of();
+            case Verdict.PartiallyRefused partial -> partial.refusals();
+            case Verdict.Refused refused -> refused.refusals();
+        };
+        for (LoadRefusal refusal : refusals) {
+            if (refusal.subject().equals(fileName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 读不动、又没人认领的模组制品：一条带制品名的 {@code MOD_ARCHIVE_UNREADABLE}。 */
+    private static LoadRefusal unreadableArtifact(String fileName, IOException cause) {
+        return Refusals.refuse(new FailureClassifier.Draft(
+                Refusals.MOD_ARCHIVE_UNREADABLE,
+                fileName,
+                "CLS-006",
+                "这次启动读不出这件制品的字节（" + cause.getClass().getSimpleName() + ": " + cause.getMessage()
+                        + "）；它既没进运行期、也没有别的拒绝认领它",
+                new Attribution.SingleModArtifact(fileName, "JAR (ZIP) 容器规范", List.of(fileName))));
     }
 
     /** 制品内容哈希：上游对照按内容对齐，不按文件名对齐。 */
@@ -2677,26 +2816,8 @@ public final class LoaderPipeline {
             }
             java.util.Set<String> blamed = new java.util.TreeSet<>();
             for (LoadRefusal gap : gaps) {
-                // 注入面的拒绝才进「放弃的注入」那一节：它回答的是「哪个注入目标没落下」。
-                if (gap.code().startsWith("MIXIN_") || gap.code().startsWith("INJECT_")
-                        || gap.code().startsWith("AT_") || gap.code().startsWith("SLICE_")
-                        || gap.code().startsWith("REDIRECT_") || gap.code().startsWith("ARG_")) {
-                    abandonedInjections.add(new AbandonedInjection(gap.subject(), gap.code(), CAPABILITY_UNKNOWN));
-                }
-                String line = "放弃：" + gap.code() + " " + dev.unimute.failure.RefusalLine.fields()
-                        .clause(gap.clause()).subject(gap.subject()).detail(gap.detail()).render();
-                java.util.Optional<String> blamee = debtOwnerOf(gap);
-                if (blamee.isPresent()) {
-                    blamed.add(blamee.get());
-                }
-                // 归得到模组的按那一件记，归不到的是组级事实：两种都只记一次。
-                recordDebt(
-                        blamee.flatMap(this::artifactOf),
-                        blamee.orElse(""),
-                        gap.code(),
-                        gap.subject(),
-                        gap.detail(),
-                        line);
+                // 缺口记债、制品级拒绝摘件——两种结局只写在 {@link #dropOrRecord} 一处。
+                dropOrRecord(gap, survivors, preflightRefusals).blamed().ifPresent(blamed::add);
             }
             if (blamed.isEmpty()) {
                 // 归不到具体模组：说明拒绝来自注入面之外（或我们算不出归属）。最后一招是把所有模组的
@@ -2725,14 +2846,13 @@ public final class LoaderPipeline {
             }
             List<LoadRefusal> unattributed = new ArrayList<>();
             for (LoadRefusal refusal : refused.refusals()) {
-                java.util.Optional<String> blamed = blamedModOf(refusal);
-                if (blamed.isEmpty()) {
+                // **先判缺口**：缺口是债（记下来、制品保留），制品级拒绝才摘件。此前这条分支没有这一步，
+                // 于是同一件制品、同一个缺口，判决取决于「同批里有没有别人的问题」——
+                // 缺口单独出现时（上面那一轮）继续加载，和别人的问题混在一起时（这条分支）整件被摘掉。
+                Disposal disposal = dropOrRecord(refusal, survivors, preflightRefusals);
+                if (!disposal.gap() && disposal.blamed().isEmpty()) {
                     unattributed.add(refusal);
-                    continue;
                 }
-                survivors.removeIf(mod -> mod.mod().id().equals(blamed.get()));
-                preflightRefusals.add(refusal);
-                blameArtifact(blamed.get(), refusal);
             }
             if (!unattributed.isEmpty()) {
                 return new Verdict.Refused(refused.refusals(), convertedMods.mods());

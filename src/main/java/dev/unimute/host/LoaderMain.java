@@ -1415,10 +1415,18 @@ public final class LoaderMain {
      * <p>分桶按 {@link dev.unimute.failure.FailureKind} 落，与 {@code RefusalTally} 的规则同一条
      * （这些码都不是能力缺口码，所以不进 {@code CAPABILITY_GAP} 桶）。
      */
-    private static int refuseAssembled(HostLauncher.LaunchRefused refused, PrintStream out) {
+    static int refuseAssembled(HostLauncher.LaunchRefused refused, PrintStream out) {
         dev.unimute.failure.FailureKind kind = refused.kind();
+        // 归因（{@code kind}）与参与方（{@code parties}）都读**抛出处**给的证据，不按码名重算：
+        // 冲突类不点名两侧，读的人只知道「撞车了」，不知道该卸哪一个。
+        String parties = refused.parties().isEmpty()
+                ? ""
+                : " parties=" + String.join(",", refused.parties());
         out.println("REFUSED");
-        out.println("refusal " + kind.name() + "/" + refused.code() + " clause=none subject=assembly detail="
+        // subject 仍是 `assembly`（说的是「哪张脸判的」）；**归因在行首** `refusal <KIND>/<CODE>`，
+        // 参与方在 `parties=`，三者是三件事，不互相顶替。
+        out.println("refusal " + kind.name() + "/" + refused.code()
+                + " clause=none subject=assembly" + parties + " detail="
                 + String.valueOf(refused.getMessage()).replace(System.lineSeparator(), " ")
                 + "（装配面在调游戏主类之前失败：这个码由 HostLauncher 产出，不挂契约条款）");
         out.println("tally CAPABILITY_GAP=0 LOADER_SELF_DEFECT=0"
@@ -1651,8 +1659,13 @@ public final class LoaderMain {
         String arbitrationBody = String.join(System.lineSeparator(),
                 dev.unimute.host.arbitration.ArbitrationSummary.playerLines(
                         prepared.result(), dev.unimute.host.arbitration.ArbitrationSummary.Text.EN));
-        Files.writeString(arbitrationFile, arbitrationBody);
-        out.println("arbitration file=" + arbitrationFile + " findings=" + prepared.result().findings().size());
+        // 与产品入口走同一个写方（{@link ArbitrationFile}）：这条路上写不出来此前是裸 IOException，
+        // 一路冒到 main 被记成「加载器崩溃」，而真因只是游戏目录不可写——它有自己的码与台账行。
+        java.util.Optional<Path> arbitrationWritten =
+                ArbitrationFile.write(arbitrationFile, arbitrationBody, out::println);
+        if (arbitrationWritten.isPresent()) {
+            out.println("arbitration file=" + arbitrationFile + " findings=" + prepared.result().findings().size());
+        }
         for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.toAsk()) {
             java.util.Optional<LaunchChoice> ui = LaunchChoice.installed();
             // 「两个模组抢同一个领域」有它自己的码；`LAUNCH_CHOICE_UNAVAILABLE` 只该说「问不到玩家」。
@@ -2566,10 +2579,9 @@ public final class LoaderMain {
         // `injection applied=0 located=0 refused=56` 而 `verdict FULLY_EFFECTIVE gaps=0` ——
         // 56 条注入一处都没落下，结论却说「完全生效」。注入拒绝是**我方缺口**（不是没进运行期），
         // 所以这一档只说 PARTIALLY_EFFECTIVE，并用 `injection-refused=` 把那个数原样带出来。
-        boolean fullyEffective = report.gaps().isEmpty() && injection.refused() == 0;
-        out.println("verdict " + (fullyEffective ? "FULLY_EFFECTIVE" : "PARTIALLY_EFFECTIVE")
-                + " gaps=" + report.gaps().size() + " injection-refused=" + injection.refused()
-                + (injection.refused() == 0 ? "" : "（注入拒绝属于加载器缺口：还没做到，不是模组写错）"));
+        // 判断抽在 {@link LandingConclusion} 里（一条内联布尔没法验，W9 就是这么漏的）：
+        // 这里只把两个数交给它，行文也由它出——「判据」与「这句话长什么样」都不在这个方法里各写一遍。
+        out.println(LandingConclusion.of(report.gaps().size(), injection.refused()).line());
         out.println(report.degradedSummary());
         printGaveUp(report, injection, mods, out);
         List<LoadRefusal> refusalList = outcome instanceof HostRunner.Outcome.Refused refused

@@ -107,6 +107,18 @@ public record HostFailure(String code, String subject, String clause, String det
      */
     public static final String REPORT_WRITE_FAILED = "REPORT_WRITE_FAILED";
     /**
+     * 裁决摘要（{@code <gameDir>/unimute-arbitration.txt}）写不出来：目录只读、被占用、磁盘满、路径上已有同名的普通文件。
+     *
+     * <p><b>为什么它必须是一枚自己的码。</b>这条失败此前以 {@link java.io.IOException} 冒到入口，
+     * 而入口那一条 {@code catch (IOException)} 是给「输入不可读（坏 jar、坏映射表）」准备的，于是
+     * 「游戏目录只读」在判决行上被写成 {@code LIBRARY_JAR_UNUSABLE}（{@code subject=library-jar}）——
+     * 玩家会去查一个不存在的坏库。写不出来与读不进来是两条完全不同的排查路径，不许共用一个码。
+     *
+     * <p>归**环境**（同 {@code UI_BRAND_PACK_UNWRITABLE}）：落点由玩家/启动器给，模组与我们的判据都没参与。
+     * 它<b>不阻断启动</b>：摘要是界面那一格的辅助产物，判决本身（拦下了哪几条）仍原样交回调用方进放弃清单。
+     */
+    public static final String ARBITRATION_SUMMARY_UNWRITABLE = "ARBITRATION_SUMMARY_UNWRITABLE";
+    /**
      * 启动参数里没有 {@code --gameDir}（或旗标后面没有值）：不知道报告该落在哪儿，本次不写盘。
      *
      * <p>归 {@code LOADER_DEFECT}：报告落点由我们自己的启动链决定，模组没参与这一步。
