@@ -35,6 +35,11 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <ul>
  *   <li>只认白名单里的两个面；其它 {@code net/fabricmc/fabric/api/client/**} 的 {@code register*} 调用落
  *       {@link ClientRule#HOOK}——那是适配面不全（加载器自己的问题），不是模组写错。</li>
+ *   <li>客户端**事件面**上的注册（{@code HudRenderCallback.EVENT} / {@code ScreenEvents.AFTER_INIT} /
+ *       {@code ClientLifecycleEvents.CLIENT_STARTED} 这一类）也要落 {@link ClientRule#HOOK}。它们的调用
+ *       形态是 {@code GETSTATIC <客户端类>.<EVENT>} 之后 {@code Event#register}，owner 是 {@code Event}、
+ *       不是客户端类，所以下面那条 {@code register*} 兜底看不见它们——此前它们一条记录都没有，
+ *       在报表里与「模组没声明客户端面」长得一模一样。</li>
  *   <li>监听器只认**有静态目标**的形态（方法引用：{@code this::onTick}）。lambda 体与匿名类在字节码里
  *       没有可调用的名字，落 {@link ClientRule#LISTENER}，并在理由里说清「我们没法静态命名它」。</li>
  *   <li>类字节读不出来（ASM 抛）时落 {@link ClientRule#SOURCE_UNPARSABLE}：这是「我们看不见」，
@@ -62,6 +67,12 @@ final class ClientHookScanner {
     private static final String RESOURCE_HELPER = "net/fabricmc/fabric/api/resource/ResourceManagerHelper";
 
     private static final String FABRIC_CLIENT_PREFIX = "net/fabricmc/fabric/api/client/";
+
+    /** 客户端事件面注册的调用 owner：{@code HudRenderCallback.EVENT.register(...)} 的 {@code register} 在这里。 */
+    private static final String FABRIC_EVENT = "net/fabricmc/fabric/api/event/Event";
+
+    /** 客户端事件字段的类型；靠它区分「事件对象」与「注册表对象」。 */
+    private static final String FABRIC_EVENT_TYPE = "Lnet/fabricmc/fabric/api/event/Event;";
 
     private ClientHookScanner() {
     }
@@ -143,11 +154,20 @@ final class ClientHookScanner {
         InsnList insns = method.instructions;
         String tickPoint = null;
         boolean resourceAnchor = false;
+        // 最近一次压栈的事件对象（GETSTATIC 客户端/非客户端事件字段都可能）；register 只看它。
+        String eventFieldOwner = null;
+        String eventFieldName = null;
         for (AbstractInsnNode insn = insns.getFirst(); insn != null; insn = insn.getNext()) {
-            if (insn instanceof FieldInsnNode field && field.getOpcode() == Opcodes.GETSTATIC
-                    && TICK_EVENTS.equals(field.owner)) {
-                tickPoint = field.name;
-                continue;
+            if (insn instanceof FieldInsnNode field && field.getOpcode() == Opcodes.GETSTATIC) {
+                if (TICK_EVENTS.equals(field.owner)) {
+                    tickPoint = field.name;
+                    continue;
+                }
+                if (FABRIC_EVENT_TYPE.equals(field.desc)) {
+                    eventFieldOwner = field.owner;
+                    eventFieldName = field.name;
+                    continue;
+                }
             }
             if (insn instanceof MethodInsnNode call && RESOURCE_HELPER.equals(call.owner)) {
                 resourceAnchor = true;
@@ -161,6 +181,22 @@ final class ClientHookScanner {
                 String point = tickPoint;
                 tickPoint = null;
                 emit(ClientHook.TICK, point, ref, call, insn, mapped, unmapped);
+                continue;
+            }
+            if (eventFieldOwner != null && FABRIC_EVENT.equals(call.owner) && "register".equals(call.name)) {
+                String owner = eventFieldOwner;
+                String surface = owner.replace('/', '.') + "." + eventFieldName;
+                eventFieldOwner = null;
+                eventFieldName = null;
+                if (owner.startsWith(FABRIC_CLIENT_PREFIX)) {
+                    unmapped.add(new UnmappedClientDeclaration(
+                            ClientRule.HOOK,
+                            ClientRule.HOOK.field(),
+                            surface + "#register" + call.desc,
+                            "客户端事件面 " + surface + " 不在宿主派发的面里（只派发 tick 与资源重载）——"
+                                    + "适配面不全，是加载器侧缺口：这个事件登记得上，但永远不会被派发",
+                            ref));
+                }
                 continue;
             }
             if (resourceAnchor && "registerReloadListener".equals(call.name)) {
