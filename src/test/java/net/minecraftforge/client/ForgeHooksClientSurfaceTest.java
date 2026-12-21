@@ -92,4 +92,21 @@ class ForgeHooksClientSurfaceTest {
         assertTrue(thrown.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
                 "未实现必须带码抛: " + thrown.getMessage());
     }
+
+    @Test
+    void dispatchRenderStageIsDeclaredWithTheUpstreamShape() throws Exception {
+        Method method = ForgeHooksClient.class.getDeclaredMethod("dispatchRenderStage",
+                net.minecraft.class_1921.class,
+                net.minecraft.class_761.class,
+                net.minecraft.class_4587.class,
+                org.joml.Matrix4f.class,
+                int.class,
+                net.minecraft.class_4184.class,
+                net.minecraft.class_4604.class);
+        assertEquals(void.class, method.getReturnType(), "上游返回 void");
+        UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
+                () -> ForgeHooksClient.dispatchRenderStage(null, null, null, null, 0, null, null));
+        assertTrue(thrown.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
+                "未实现必须带码抛: " + thrown.getMessage());
+    }
 }

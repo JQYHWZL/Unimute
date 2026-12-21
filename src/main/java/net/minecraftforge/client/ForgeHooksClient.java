@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.class_1087;
-import net.minecraft.class_811;
 import net.minecraft.class_1088;
 import net.minecraft.class_1092;
 import net.minecraft.class_1297;
@@ -16,12 +15,17 @@ import net.minecraft.class_1304;
 import net.minecraft.class_1309;
 import net.minecraft.class_1324;
 import net.minecraft.class_1799;
+import net.minecraft.class_1921;
 import net.minecraft.class_2960;
 import net.minecraft.class_327;
 import net.minecraft.class_332;
+import net.minecraft.class_4184;
 import net.minecraft.class_437;
 import net.minecraft.class_4587;
+import net.minecraft.class_4604;
 import net.minecraft.class_5601;
+import net.minecraft.class_761;
+import net.minecraft.class_811;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.MinecraftForge;
@@ -153,6 +157,24 @@ public class ForgeHooksClient {
 
     /** 上游 {@code 1000 + 10000 * (1 + 0)}：GUI 层栈为空时的 UI 远平面。 */
     private static final float GUI_FAR_PLANE_EMPTY_STACK = 11000.0F;
+
+    /**
+     * 上游:1000 附近——按渲染类型派发渲染阶段事件（{@code RenderType} 那条重载）。
+     *
+     * <p>上游先把 {@code RenderType} 翻成 {@code RenderLevelStageEvent$Stage}
+     * （{@code Stage.fromRenderType}），翻不出来就什么也不做，翻出来再转调 Stage 那条重载。
+     * {@code Stage} 这个类型我们整个缺席（缺口表里是类级 absent-class），所以这里带码抛：
+     * 翻不出来时「什么都不做」与「我们没有这个类型」在调用方看来必须可分。
+     */
+    public static void dispatchRenderStage(class_1921 renderType, class_761 levelRenderer, class_4587 poseStack,
+            org.joml.Matrix4f projectionMatrix, int renderTick, class_4184 camera, class_4604 frustum) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.client.ForgeHooksClient#dispatchRenderStage"
+                        + "(RenderType, LevelRenderer, PoseStack, Matrix4f, int, Camera, Frustum)："
+                        + "上游先用 RenderLevelStageEvent$Stage.fromRenderType 把渲染类型翻成阶段，"
+                        + "而 Stage 这个类型我们还没有（类级缺口，等按包补垫片类那一步）；"
+                        + "这是加载器的能力缺口（我方债），不是模组写错。看到本异常说明有代码直接调了这个钩子");
+    }
 
     /**
      * 上游:1690 附近——收集 tooltip 的文本/组件元素并量宽（带 {@code Optional<TooltipComponent>} 的那条重载）。
