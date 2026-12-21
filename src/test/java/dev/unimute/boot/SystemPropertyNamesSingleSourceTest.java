@@ -45,7 +45,7 @@ class SystemPropertyNamesSingleSourceTest {
     void watchdogNamesComeFromTheirOwners() throws IOException {
         String code = codeOf("src/main/java/dev/unimute/boot/watchdog/Watchdog.java");
         for (String owner : List.of("LaunchRequest.HOST_JAR_PROPERTY", "LaunchRequest.MAPPINGS_PROPERTY",
-                "ModByteProjection.SETTING_PROPERTY", "RepositoryRoot.PROPERTY",
+                "HostProperties.MOD_MAPPINGS", "RepositoryRoot.PROPERTY",
                 "ClientBrand.BRAND_PROPERTY", "ModsButton.SELFTEST_PROPERTY")) {
             assertTrue(code.contains(owner), "看门狗转储必须引用定义方 " + owner);
         }

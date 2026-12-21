@@ -22,11 +22,8 @@ class ExtensionCheckClassGapTest {
 
         assertFalse(extension.checkActive(null), "这一层校验在本宿主确实没启用：false 是事实");
 
-        StringBuilder recorded = new StringBuilder();
-        for (var gap : RegistryBridge.gapsForTest()) {
-            recorded.append(gap).append('\n');
-        }
-        assertTrue(recorded.toString().contains("ExtensionCheckClass#checkActive"),
+        String recorded = String.join("\n", RegistryBridge.gapLines());
+        assertTrue(recorded.contains("ExtensionCheckClass#checkActive"),
                 "「未启用」必须伴随一条可数记录：" + recorded);
     }
 }

@@ -42,11 +42,7 @@ class PermissionAPIConsistencyTest {
         PermissionAPI.getActivePermissionHandler();
         assertThrows(UnsupportedOperationException.class, () -> PermissionAPI.getPermission(null, null));
 
-        StringBuilder recorded = new StringBuilder();
-        for (var gap : RegistryBridge.gapsForTest()) {
-            recorded.append(gap).append('\n');
-        }
-        String text = recorded.toString();
+        String text = String.join("\n", RegistryBridge.gapLines());
         assertTrue(text.contains("PermissionAPI#getActivePermissionHandler"), text);
         assertTrue(text.contains("PermissionAPI#getPermission"), text);
         assertFalse(text.contains("HAS_ACTIVE_HANDLER 是常量 false"),

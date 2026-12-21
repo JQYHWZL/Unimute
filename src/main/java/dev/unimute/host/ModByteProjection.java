@@ -128,10 +128,11 @@ final class ModByteProjection {
     /**
      * 映射表位置：系统属性优先，其次环境变量（L6 两条都通）。两个都没给就当作「本次启动不带表」。
      *
-     * <p>公开是为了让 {@code boot/watchdog/Watchdog} 的转储直接引用这个名字，而不是再抄一份字符串
-     * （它是编译期常量，引用不触发类加载，Watchdog 那条「只读环境、不加载类」的约束仍然成立）。
+     * <p>名字的**公共出口**在 {@link HostProperties#MOD_MAPPINGS}：本类是包内可见的实现，
+     * 而 {@code boot/watchdog/Watchdog} 的转储要引用同一个字符串。为了让启动器读到一个名字就把
+     * 本类改成 public，等于把整个宿主内部面暴露出去——所以名字出口一次，实现类引用它。
      */
-    public static final String SETTING_PROPERTY = "unimute.modMappings";
+    static final String SETTING_PROPERTY = HostProperties.MOD_MAPPINGS;
 
     static final String SETTING_ENVIRONMENT = "UNIMUTE_MOD_MAPPINGS";
 
