@@ -215,6 +215,8 @@ grep -c '记债\|待偿\|台账\|语料\|制品\|判决\|闸门\|债\|兜底\|�
 | `docs/acceptance/work-orders-round1.md` | 3 | | |
 | **合计** | **132**（其中 127 处换掉、5 处按下面 8.3 保留） | | |
 
+合并主干时新出现、也一并清掉的还有三份：`docs/gaps/audit-2026-12-21.md` 2 处、`docs/gaps/fragility-registry.md` 2 处、`docs/local-build-remote-test.md` 1 处。
+
 另有：
 
 | 位置 | 改动 |
@@ -261,3 +263,14 @@ done
 
 `~/.capy/drive/project-unimute/CREW.md` → `grep -c '账'` = 0。
 代码侧：`git diff HEAD -U0 -- src | grep '^+' | grep -v '^+ *\*' | grep -v '^+ *//' | grep -v '^+ */\*'` 输出为空（没有任何非注释行变更），`compileJava compileTestJava` → `BUILD SUCCESSFUL in 4m 41s`。
+
+### 8.6 已知会反复出现：主干上的新文档会写回旧词
+
+这一批只保证「**我改过的文件**为 0」。合并 `origin/main` 时看到的事实是：主干上仍有新写的文档在用「制品 / 语料 / 台账 / 判决 / 记账 / 对账」——例如 `docs/gaps/wave-*.md`、`docs/corpus/manifest-20x50.md`、`docs/artifacts-45.md` 这些在第一批之后才落地的文件，两族词都还在里面。
+
+两条做法，二选一（没有第三条）：
+
+1. **在 `AGENTS.md` 里加一条写作规矩**：新写的文档与注释用术语表里的词（`docs/terminology.md` 第二节），review 时按 `grep -c '记债\|待偿\|台账\|语料\|制品\|账'` 抽查；
+2. 或者认下「术语只在发布前统一刷一遍」，那就把这份文件当刷新脚本的输入，每次刷完更新第八节的表。
+
+不改这条，下一轮还是会有人照着旧文档的用词写新文档。
