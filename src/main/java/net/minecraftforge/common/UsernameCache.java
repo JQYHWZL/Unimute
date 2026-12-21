@@ -113,6 +113,29 @@ public final class UsernameCache {
         }
     }
 
+    /**
+     * 这条 {@code JsonParseException} 底下有没有「字节取不到」那种 {@code IOException}：有就说明我们没读到，
+     * 而不是文件里的 JSON 坏了。
+     *
+     * <p><b>为什么要把 {@link MalformedJsonException} 排除掉</b>：它是 gson 自己的「这段内容不是 JSON」信号，
+     * 而它恰好也是 {@code IOException}。不排除的话，一份真正写坏的 JSON 会被算成「读失败」，
+     * 于是我们既不删它、也不说它是坏的——两种事实又并回一个值了（这次方向相反）。
+     */
+    private static IOException unreadableCause(Throwable thrown) {
+        for (Throwable current = thrown; current != null; current = current.getCause()) {
+            if (current instanceof com.google.gson.stream.MalformedJsonException) {
+                return null;
+            }
+            if (current instanceof IOException io) {
+                return io;
+            }
+            if (current.getCause() == current) {
+                return null;
+            }
+        }
+        return null;
+    }
+
     protected static void load() {
         Path saveFile = saveFile();
         if (!Files.exists(saveFile)) {
@@ -125,6 +148,16 @@ public final class UsernameCache {
             }
         } catch (JsonParseException e) {
             map = new HashMap<>();
+            // gson 会把**读不出字节**也包成 JsonParseException（实测：把目录当文件读 →
+            // `JsonSyntaxException: java.io.IOException: Is a directory`）。那不是「文件里的 JSON 坏了」，
+            // 是「我们没读到」：坏 JSON 的处置（删文件）在这里是错的——文件还在、下次启动还会再读一次并再报一次，
+            // 而把它删掉更糟（它不是 JSON，重建成空表等于丢掉我们没读到的内容）。
+            if (unreadableCause(e) != null) {
+                System.out.println(dev.unimute.failure.EventCodes.USERNAME_CACHE_UNAVAILABLE
+                        + " action=read path=" + saveFile + " reason=" + e
+                        + " effect=本次运行按空表继续，文件原样留在盘上（读失败不是文件内容的问题）");
+                return;
+            }
             // 上游形态：坏 JSON 删文件 + 清空表。删不掉也继续（表已经空了），但两步各留一条带码的行，
             // 否则「文件还在、下次启动还会读它」这件事在日志里看不出来。
             System.out.println(dev.unimute.failure.EventCodes.USERNAME_CACHE_UNAVAILABLE
