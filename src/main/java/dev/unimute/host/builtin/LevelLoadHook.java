@@ -27,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p><b>构造器描述符的来源</b>：{@code libs/minecraft-1.20.1-intermediary.jar} 里
  * {@code class_638.<init>} 的唯一描述符是
  * {@code (Lclass_634;Lclass_638$class_5271;Lclass_5321;Lclass_6880;IILjava/util/function/Supplier;Lclass_761;ZJ)V}，
- * 由 {@code LevelLoadHookAnchorTest} 在编译视图上逐字复核。
+ * 由 {@code LevelEventHooksTest} 在编译视图上逐字复核。
  *
  * <p><b>不取消</b>：{@code LevelEvent$Load} 上游不可取消，所以这里没有 {@code cancellable = true}。
  */

@@ -112,7 +112,9 @@ public final class GameEventAnchors {
         // 本台账的可执行判据（getDeclaredMethod）点不到它，因此只在 DispatchSites 与 hook javadoc 里取证。
         injectable(table, "net/minecraftforge/event/level/LevelEvent$Unload",
                 "net/minecraft/class_310#method_1481(Lnet/minecraft/class_638;)V",
-                "Minecraft#setLevel 的 HEAD，此时 field_1687 仍是即将被替换的旧关卡");
+                "Minecraft#setLevel 的 HEAD，此时 field_1687 仍是即将被替换的旧关卡"
+                        + "；同族的 Minecraft#clearLevel(Screen)（method_18096）HEAD 也为旧关卡发一次——"
+                        + "两处由 LevelUnloadHook 各注入一次，只接一处则「退出世界回标题」收不到 Unload");
 
         // ---------------------------------------------------------------- 只能 tick 轮询 / 挂不上
         // 这一档的行全部由锚点普查的读数生成（`docs/anchors/game-event-anchors.md` 有逐条出处），

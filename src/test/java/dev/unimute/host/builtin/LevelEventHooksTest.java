@@ -1,6 +1,7 @@
 package dev.unimute.host.builtin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
@@ -23,10 +25,15 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
 /**
  * {@code LevelEvent$Load}/{@code LevelEvent$Unload} 这一对的判据：**钩子登记了、注入点真的落在原版的
- * 构造器 RETURN 与 {@code Minecraft#setLevel} HEAD 上、投递走的是产品那条真派发、订阅者真的收到事件。**
+ * 构造器 RETURN 与 {@code Minecraft#setLevel} / {@code #clearLevel} 的 HEAD 上、投递走的是产品那条真派发、
+ * 订阅者真的收到事件。**
  *
  * <h2>四条各自会静默失败的判据</h2>
  *
@@ -97,13 +104,17 @@ class LevelEventHooksTest {
         assertTrue(memberExists(CLIENT_LEVEL, CLIENT_LEVEL_CTOR),
                 "编译视图 " + CLIENT_LEVEL + " 里没有构造器 " + CLIENT_LEVEL_CTOR + "：Load 永远发不出");
         assertTrue(memberExists(MINECRAFT, "method_1481(Lnet/minecraft/class_638;)V"),
-                "编译视图 " + MINECRAFT + " 里没有 method_1481(ClientLevel)V：Unload 永远发不出");
+                "编译视图 " + MINECRAFT + " 里没有 method_1481(ClientLevel)V：Unload（换维度）永远发不出");
+        assertTrue(memberExists(MINECRAFT, "method_18096(Lnet/minecraft/class_437;)V"),
+                "编译视图 " + MINECRAFT + " 里没有 method_18096(Screen)V：Unload（退出世界回标题）永远发不出");
 
         InjectionWiring.Applied applied = InjectionWiring.apply(
                 List.of(), Map.of(), HostClassLoader.readClasses(Path.of(VANILLA_JAR)));
 
         assertApplied(applied, LOAD_HOOK, CLIENT_LEVEL + "#<init>");
         assertApplied(applied, UNLOAD_HOOK, MINECRAFT + "#method_1481");
+        // 退出世界回标题走 clearLevel，不是 setLevel——两处都要真落上，否则这条最常走的路上收不到 Unload。
+        assertApplied(applied, UNLOAD_HOOK, MINECRAFT + "#method_18096");
     }
 
     @Test
@@ -131,14 +142,16 @@ class LevelEventHooksTest {
     // ---------------------------------------------------------------- 工具
 
     private static void assertApplied(InjectionWiring.Applied applied, String hook, String target) {
+        // 按 target 精确找那一行：同一个 hook 可能有多处注入点（Unload 就同时打 setLevel 与 clearLevel），
+        // 只按 mixin 名取第一条会把「一处落上、另一处缺席」读成「都落上了」。
         String line = applied.builtinSites().stream()
                 .filter(candidate -> candidate.contains("mixin=" + hook))
+                .filter(candidate -> candidate.contains("target=" + target))
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("内置站点里没有 " + hook + "：" + applied.builtinSites()));
-        assertTrue(line.contains("target=" + target),
-                hook + " 的落点应是 " + target + "，实际：" + line);
+                .orElseThrow(() -> new AssertionError(
+                        "内置站点里没有 " + hook + " → " + target + "：" + applied.builtinSites()));
         assertTrue(line.contains("state=applied"),
-                hook + " 在真实原版字节上没有落上（state 不是 applied）：" + line);
+                hook + " 在 " + target + " 上没有落上（state 不是 applied）：" + line);
     }
 
     /** 一个不做任何事的 {@code LevelAccessor} 实例：{@code LevelEvent} 只要求它非空。 */
@@ -177,6 +190,14 @@ class LevelEventHooksTest {
         return 0;
     }
 
+    /**
+     * 编译视图里有没有这个「名字 + 描述符」的方法。
+     *
+     * <p>**必须用 ASM 读成员表，不能在整份字节里找 {@code name+descriptor} 子串**：class 文件把方法名与描述符
+     * 存成常量池里**两条独立的 UTF8 条目**，中间隔着 tag 与长度字节，{@code "<init>(L…" } 这样的连写永远
+     * 不会作为连续字节出现——那样写出来的判据从上线起就恒为 false，症状是「编译视图里没有这条方法」，
+     * 而目标明明在。同一形态的正确写法见 {@code ChunkTicketLevelHookAnchorTest#memberExists}。
+     */
     private static boolean memberExists(String internalName, String nameAndDescriptor) throws Exception {
         int paren = nameAndDescriptor.indexOf('(');
         String name = nameAndDescriptor.substring(0, paren);
@@ -185,14 +206,21 @@ class LevelEventHooksTest {
         assertTrue(Files.isRegularFile(jar), "编译视图 jar 不在：" + jar);
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             ZipEntry entry = zip.getEntry(internalName.replace('.', '/') + ".class");
-            if (entry == null) {
-                return false;
-            }
+            assertNotNull(entry, "编译视图里没有类 " + internalName + "：" + jar);
             byte[] bytes;
             try (InputStream in = zip.getInputStream(entry)) {
                 bytes = in.readAllBytes();
             }
-            return new String(bytes, StandardCharsets.ISO_8859_1).contains(name + descriptor);
+            java.util.Map<String, Boolean> seen = new LinkedHashMap<>();
+            new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int access, String method, String desc, String signature,
+                        String[] exceptions) {
+                    seen.put(method + desc, true);
+                    return null;
+                }
+            }, ClassReader.SKIP_CODE);
+            return seen.containsKey(name + descriptor);
         }
     }
 }

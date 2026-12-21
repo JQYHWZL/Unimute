@@ -221,14 +221,14 @@ public final class DispatchSites {
         rows.add(new Site(
                 "net/minecraftforge/event/level/LevelEvent$Load",
                 levelEvents,
-                "new LevelEvent.Load(level)",
-                "EventDispatch.post(new LevelEvent.Load(level))",
+                "new LevelEvent.Load(",
+                "EventDispatch.post(new LevelEvent.Load(",
                 "loaded"));
         rows.add(new Site(
                 "net/minecraftforge/event/level/LevelEvent$Unload",
                 levelEvents,
-                "new LevelEvent.Unload(level)",
-                "EventDispatch.post(new LevelEvent.Unload(level))",
+                "new LevelEvent.Unload(",
+                "EventDispatch.post(new LevelEvent.Unload(",
                 "unloaded"));
         return Collections.unmodifiableList(rows);
     }
