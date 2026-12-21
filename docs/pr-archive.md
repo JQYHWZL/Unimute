@@ -1,15 +1,17 @@
 # 远端分支删除记录表（已并入 `main` 的旧分支）
 
-> **删的是分支指针，不是提交。** 下面每一个分支的 tip 都已经在 `main` 的祖先链上，
-> 提交本身一个都没少，改动内容全在 `main` 的历史里。任何一条都能用表里的 `<sha>` 直接检出：
+> **2026-12-21 的历史改写推翻了这段原有的结论。** 那次改写（`git filter-repo`）是为了把内部文档从
+> **全部**历史里移除。改写之后，**改写前已合并 PR 的 merge commit 不再属于主干的祖先链**：
+> `gh api repos/JQYHWZL/Unimute/compare/193d1a36...main`（#1307）与
+> `…/compare/bb876811...main`（#1301）都返回 `diverged`。PR 页面本身还在，但页面里的提交是孤儿；
+> **这次改写的代价就是这些引用失效**——下表那一列「`git merge-base --is-ancestor <sha> origin/main` exit 0」
+> 是改写**之前**的读数，无法在原 sha 上复核。
 >
-> ```bash
-> git switch --detach <sha>        # 看当时的树
-> git log --oneline <sha> -5       # 看当时的提交
-> ```
->
-> 分支被删掉后无法再 `git switch <branch>`，但**内容与历史都不受影响**；GitHub 上的 PR 一条都没删，
-> 页面上仍可看到合并记录与 diff。
+> 旧结论（改写前成立，2026-12-21 改写后**作废**，保留备查）：**删的是分支指针，不是提交**——当时每个
+> 分支的 tip 都在 `main` 的祖先链上，提交本身一个都没少，改动内容全在 `main` 的历史里；
+> 分支被删掉后无法 `git switch <branch>`，但内容与历史都不受影响，GitHub 上的 PR 一条都没删，
+> 页面上仍可看到合并记录与 diff。旧文给出的用法（`git switch --detach <sha>` / `git log --oneline <sha>`）
+> 在改写之后指向的是孤儿提交，不再是主干上的那一段。
 
 ## 判定口径
 
