@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * 内嵌 jar 的数据面：把制品自带的嵌套模组枚举出来，连同它们的身份、依赖、来源标记一起交给装配层。
@@ -59,6 +60,14 @@ public final class NestedModules {
 
     private static final String METADATA_SPEC =
             "fabric.mod.json、META-INF/neoforge.mods.toml 与 META-INF/mods.toml（按实质化判定）";
+
+    /**
+     * 不接收身份自证行的输出通道：只给不看诊断行的便捷入口（用例/探针）用。
+     *
+     * <p>产品路径必须传真实通道（{@code HostJournal.out()::println}）：否则逐层身份判定与
+     * {@code LINE_ROUTED} 改判行会在启动日志里消失——上层只看得到外层那一行，内嵌层「判过没有」无答案。
+     */
+    private static final Consumer<String> NO_OUT = line -> {};
 
     /**
      * 允许展开的模块层数上限（外层制品算第 0 层，直接子 jar 算第 1 层）。
@@ -328,7 +337,7 @@ public final class NestedModules {
         List<String> notes = new ArrayList<>();
         InstanceEvidence instance = evidenceOrDefault(notes, jarPath);
         ClassificationCache cache = cacheOrDefault(notes);
-        return collect(jarPath, profile, instance, cache, notes);
+        return collect(jarPath, profile, instance, cache, notes, NO_OUT);
     }
 
     /** 调用方已定位过实例证据的入口：本类不再自己定位一遍。 */
@@ -336,7 +345,7 @@ public final class NestedModules {
             throws IOException {
         List<String> notes = new ArrayList<>();
         ClassificationCache cache = cacheOrDefault(notes);
-        return collect(jarPath, profile, instance, cache, notes);
+        return collect(jarPath, profile, instance, cache, notes, NO_OUT);
     }
 
     /**
@@ -356,10 +365,21 @@ public final class NestedModules {
      * 就会出现「装配层说这一版不带 Forge、内嵌层却按 Forge 转」这种自相矛盾的读数。
      */
     public static Result collect(Path jarPath, AdapterRegistry adapters) throws IOException {
+        return collect(jarPath, adapters, NO_OUT);
+    }
+
+    /**
+     * 产品路径：除登记表外再带<b>调用方的输出通道</b>，把逐层身份自证行与 {@code LINE_ROUTED} 改判行交出去。
+     *
+     * <p>不给通道（上面的便捷入口）意味着逐层身份行被丢弃——那正是这条通道要堵的洞：内嵌层的 NeoForge
+     * 路由此前只写 {@code System.out}，启动日志与用例两处都看不到。{@code LoaderPipeline} 传
+     * {@code HostJournal.out()::println}，与本类其余自证行同一条流。
+     */
+    public static Result collect(Path jarPath, AdapterRegistry adapters, Consumer<String> out) throws IOException {
         List<String> notes = new ArrayList<>();
         InstanceEvidence instance = evidenceOrDefault(notes, jarPath);
         ClassificationCache cache = cacheOrDefault(notes);
-        return collect(jarPath, adapters, instance, cache, notes);
+        return collect(jarPath, adapters, instance, cache, notes, out);
     }
 
     private static Result collect(
@@ -367,9 +387,11 @@ public final class NestedModules {
             MappingProfile profile,
             InstanceEvidence instance,
             ClassificationCache cache,
-            List<String> notes)
+            List<String> notes,
+            Consumer<String> out)
             throws IOException {
-        return collect(jarPath, AdapterRegistry.defaults(profile, TargetProjection.shared(profile)), instance, cache, notes);
+        return collect(
+                jarPath, AdapterRegistry.defaults(profile, TargetProjection.shared(profile)), instance, cache, notes, out);
     }
 
     private static Result collect(
@@ -377,12 +399,13 @@ public final class NestedModules {
             AdapterRegistry adapters,
             InstanceEvidence instance,
             ClassificationCache cache,
-            List<String> notes)
+            List<String> notes,
+            Consumer<String> out)
             throws IOException {
         SourceJar jar = SourceJar.open(jarPath);
         reportReflectiveSymbols(jar, notes);
         List<Entry> entries = new ArrayList<>();
-        Context context = new Context(jar.fileName(), adapters, instance, cache);
+        Context context = new Context(jar.fileName(), adapters, instance, cache, out);
         if (descriptorOf(jar).isPresent()) {
             Step outer = convertOne(jar, jar.fileName(), "", notes, context);
             if (outer instanceof Step.Stop stop) {
@@ -749,7 +772,8 @@ public final class NestedModules {
             String outerArtifact,
             AdapterRegistry adapters,
             InstanceEvidence instance,
-            ClassificationCache cache) {}
+            ClassificationCache cache,
+            Consumer<String> out) {}
 
     /**
      * 递归展开一层内嵌 jar：逐个处理这一层的子容器，再进到每个子容器里做同一件事。
@@ -913,7 +937,8 @@ public final class NestedModules {
             List<String> notes,
             Context context)
             throws IOException {
-        LoaderClaims.Selection selection = LoaderClaims.select(jar, context.instance(), context.cache());
+        LoaderClaims.Selection selection =
+                LoaderClaims.select(jar, context.instance(), context.cache(), context.out());
         java.util.Optional<LoadRefusal> refusal = LoaderClaims.refusalFor(jar, selection);
         if (refusal.isPresent()) {
             return new Step.Stop(refusal.get());
