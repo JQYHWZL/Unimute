@@ -430,6 +430,38 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
         }
     }
 
+    /**
+     * 上游:230 附近——按标识符取<b>原始值</b>（不经接口转换），并沿别名链找到现行名。
+     *
+     * <p>上游字节：先查 {@code names}，再顺着 {@code aliases} 一直走到没有下一条；取值仍是这张表里的那个
+     * 对象。我们照做——别名链走 {@link #resolveAlias}（带跳数上限防自环），取值走 {@link #getValue}
+     * 这一次运行的原版注册表。表里没有这一条时给 {@code null}：那是上游同一取值（{@code names.get}
+     * 给 null），不是我们编出来的缺席。
+     */
+    public Object getRaw(class_2960 key) {
+        Objects.requireNonNull(key, "key");
+        return getValue(resolveAlias(key));
+    }
+
+    /** 别名链：上游沿 {@code aliases} 一路 get 到没有下一条为止；上限只用来兜住自环。 */
+    private class_2960 resolveAlias(class_2960 key) {
+        class_2960 current = key;
+        for (int hop = 0; hop < MAX_ALIAS_HOPS; hop++) {
+            class_2960 next;
+            synchronized (this.aliases) {
+                next = this.aliases.getOrDefault(current, current);
+            }
+            if (next.equals(current)) {
+                break;
+            }
+            current = next;
+        }
+        return current;
+    }
+
+    /** 别名链的跳数上限：正常数据里链很短（旧名 → 现行名一两跳），上限只用来兜住自环。 */
+    private static final int MAX_ALIAS_HOPS = 16;
+
     // ---- 数字 id（见类文档：本次运行内稳定、非上游数值） ----
 
     /** 上游:247——这个值在本表的数字 id；不在表里给 {@code -1}（上游同样如此）。 */

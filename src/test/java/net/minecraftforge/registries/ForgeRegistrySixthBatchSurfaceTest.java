@@ -2,7 +2,10 @@ package net.minecraftforge.registries;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -18,5 +21,13 @@ class ForgeRegistrySixthBatchSurfaceTest {
         assertNotNull(ForgeRegistry.REGISTRIES, "REGISTRIES 必须是 public static final 的 Marker 实例");
         assertEquals("REGISTRIES", ForgeRegistry.REGISTRIES.getName(),
                 "上游 MarkerManager.getMarker(\"REGISTRIES\")：名字就是 REGISTRIES");
+    }
+
+    @Test
+    void getRawIsDeclaredReturningObject() throws Exception {
+        Method method = ForgeRegistry.class.getDeclaredMethod("getRaw", net.minecraft.class_2960.class);
+        assertTrue(Modifier.isPublic(method.getModifiers()), "上游是 public（access=1）");
+        assertEquals(Object.class, method.getReturnType(),
+                "上游返回 java/lang/Object，不是 V 的擦除结果（描述符 ...)Ljava/lang/Object;）");
     }
 }
