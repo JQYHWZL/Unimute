@@ -118,7 +118,7 @@ class RefusalTallyEvidenceTest {
     }
 
     @Test
-    void brokenMetadataCountsAsModDefectNotGap() throws IOException {
+    void brokenMetadataCountsAsLoaderDefectNotGap() throws IOException {
         Path directory = Path.of("build/tmp/tally-evidence/mod");
         Path host = hostJar(directory.resolve("host"), false);
         Path mod = ModJarBuilder.fabricModMissingVersion(directory.resolve("mods"));
@@ -127,13 +127,14 @@ class RefusalTallyEvidenceTest {
 
         assertEquals(Map.of(
                         RefusalTally.Bucket.CAPABILITY_GAP, 0,
-                        RefusalTally.Bucket.LOADER_DEFECT, 0,
-                        RefusalTally.Bucket.MOD_DEFECT, 1,
+                        RefusalTally.Bucket.LOADER_DEFECT, 1,
+                        RefusalTally.Bucket.MOD_DEFECT, 0,
                         RefusalTally.Bucket.MOD_CONFLICT, 0,
                         RefusalTally.Bucket.LOADER_SELF_DEFECT, 0,
                         RefusalTally.Bucket.ENVIRONMENT, 0),
                 counts,
-                "模组元数据缺字段是模组自身缺陷，不得计入能力缺口");
+                "元数据缺必填字段不属于「模组之间冲突 / 同一模组重复件 / 制品物理不可读」这三种（2026-12-21 口径），"
+                        + "所以归我方 LOADER_DEFECT，且不得计入能力缺口");
     }
 
     @Test

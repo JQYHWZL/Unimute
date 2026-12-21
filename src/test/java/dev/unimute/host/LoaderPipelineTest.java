@@ -275,9 +275,11 @@ class LoaderPipelineTest {
                 LoaderPipeline.Verdict.Refused.class, LoaderPipeline.loadAgainstHostJar(List.of(broken), host));
 
         RefusalTally tally = refused.tally();
-        assertEquals(0, tally.count(RefusalTally.Bucket.CAPABILITY_GAP), "模组自身缺陷不是能力缺口");
-        assertEquals(1, tally.count(RefusalTally.Bucket.MOD_DEFECT));
-        assertEquals(0, tally.count(RefusalTally.Bucket.LOADER_DEFECT));
+        assertEquals(0, tally.count(RefusalTally.Bucket.CAPABILITY_GAP), "元数据缺字段不是能力缺口");
+        // 2026-12-21 口径：MOD_DEFECT 只留「模组之间冲突 / 同一模组重复件 / 制品物理不可读」三种，
+        // 元数据缺必填字段不在其中，归我方。
+        assertEquals(0, tally.count(RefusalTally.Bucket.MOD_DEFECT));
+        assertEquals(1, tally.count(RefusalTally.Bucket.LOADER_DEFECT));
     }
 
     /** 宿主 jar：包含 MinecraftClient（可选包含 tick 方法），用来区分“类缺失”与“成员缺失”。 */

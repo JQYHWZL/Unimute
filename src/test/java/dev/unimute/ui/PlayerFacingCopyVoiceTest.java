@@ -92,7 +92,7 @@ class PlayerFacingCopyVoiceTest {
      */
     private static final List<String> SUMMARY_METHODS = List.of(
             "private static void printGaveUp(",
-            "private static void printPlanned(",
+            "private static boolean printPlanned(",
             "private static Integer arbitrate(",
             "static void requireSelfConsistentTrace(");
 
