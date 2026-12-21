@@ -98,8 +98,16 @@ public record LoadRefusal(
      *       截断必须留痕，否则「理由被砍掉一半」这件事本身不可见。</li>
      * </ol>
      */
+    /** 会打断「一行一条」的字符：换行、回车、制表、以及 Unicode 的行/段分隔符。 */
+    private static final java.util.regex.Pattern CONTROL_FOLD =
+            java.util.regex.Pattern.compile("[\r\n\t\u2028\u2029]+");
+
     private static String normalizeDetail(String detail) {
         String sanitized = detail;
+        // 换行/回车/制表先折成空格：detail 会被整段拼进判决行（`REFUSED <artifact> … detail=…`），
+        // 而判决行是按「行首词」取数的。模组随手一句多行异常消息（`boom` 后跟一行 `PASS sodium.jar`）
+        // 就会在 stdout 上**多出一行**以 `PASS` 开头的文本——那不是攻击，是我们把别人给的文本原样拼进了判决通道。
+        sanitized = CONTROL_FOLD.matcher(sanitized).replaceAll(" ");
         sanitized = JVM_MESSAGE_SHAPE.matcher(sanitized).replaceAll(JVM_MESSAGE_PLACEHOLDER);
         if (sanitized.length() <= MAX_DETAIL_CHARS) {
             return sanitized;
