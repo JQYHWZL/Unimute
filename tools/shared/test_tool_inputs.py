@@ -38,6 +38,14 @@ case("refmatrix/corpus",
 case("batchload/corpus",
      ["tools/batchload/batchload.py", "--group", "A", "--repo", "."],
      "UNIMUTE_BATCH_CORPUS")
+for script, extra in (("dep_audit", ["SomeClass"]), ("semantic_drift", []),
+                      ("dump_upstream", ["SomeClass"]), ("forge_patch_census", [])):
+    # 四支 classgate 垫片工具此前都把上游 Forge jar 默认成 ~/.capy/work/libs1201/…：
+    # 不给 --upstream 时就必须带码失败，且**在调用 javap 之前**失败（所以这些用例不会起任何 Java）。
+    case(f"classgate-forge/{script}",
+         [f"tools/classgate/shims/forge/{script}.py", *extra],
+         "UNIMUTE_FORGE_UPSTREAM")
+
 case("refmatrix/shim-jar",
      # 语料存在、但产物 jar 不在：必须在**用它之前**就带码失败（不是读到一半炸）
      ["tools/refmatrix/refmatrix.py", "--repo", ".", "--corpus", "<empty-corpus>"],

@@ -26,8 +26,20 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+sys.path.insert(0, os.path.join(REPO, "tools", "shared"))
+import inputs  # noqa: E402  （共享定位点在 tools/shared，路径要先进 sys.path）
 
-DEFAULT_JAR = os.path.expanduser("~/.capy/work/libs1201/forge-1.20.1-47.4.28-universal.jar")
+# 上游 Forge jar 是**外部输入**：此前默认值写成 `~/.capy/work/libs1201/forge-…-universal.jar`，
+# 于是「没给 --upstream」在本机静默用上某一轮下载的那份，在别的机器上失败点看起来像 jar 坏了。
+FORGE_UPSTREAM_ENV = "UNIMUTE_FORGE_UPSTREAM"
+
+
+def resolve_upstream(explicit: str | None) -> str:
+    return str(inputs.resolve(
+        "Forge 上游 jar（1.20.1-47.4.28-universal）",
+        "用 --jar 指过去，或导出 " + FORGE_UPSTREAM_ENV + "=<jar>",
+        explicit=explicit, env=FORGE_UPSTREAM_ENV, repo_root=REPO, kind="file"))
+
 
 NEWLINE = "\n"
 TAB = "\t"
@@ -62,10 +74,12 @@ def read_tiny(path: str) -> tuple[dict[str, str], dict[str, str]]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("classes", nargs="+")
-    parser.add_argument("--jar", default=DEFAULT_JAR)
+    parser.add_argument("--jar", default=None,
+                        help="也可用 UNIMUTE_FORGE_UPSTREAM；两者都不给就是 INPUT_MISSING")
     parser.add_argument("--class-map", default=os.path.join(REPO, "libs", "maps", "mojmap-intermediary-a577a487.tiny"))
     parser.add_argument("--member-map", default=os.path.join(REPO, "libs", "maps", "srg-intermediary-a11f5271.tiny"))
     args = parser.parse_args()
+    args.jar = resolve_upstream(args.jar)
 
     class_map, _ = read_tiny(args.class_map)
     _, member_map = read_tiny(args.member_map)
@@ -105,4 +119,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except inputs.MissingInput as failure:
+        print(str(failure), file=sys.stderr)
+        sys.exit(2)
