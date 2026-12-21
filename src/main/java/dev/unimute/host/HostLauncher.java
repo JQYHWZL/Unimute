@@ -737,9 +737,13 @@ public final class HostLauncher {
         EventDispatch.failureSink(out);
         ReportSource reportSource = new ReportSource(modJars);
         LoadReportHandle.publish(reportSource);
-        // 看门狗先起：它要的是「从这一步之后每一步都留心跳」。游戏目录只从透传参数里取，
-        // 拿不到就不起（看门狗没有目录就无处落盘，编一个默认目录等于往别人的盘上写东西）。
-        LoadReportWriter.gameDirOf(gameArgs).ifPresent(WatchdogHooks::start);
+        // 参数级缺失最便宜就能判（D13）：**在最前面**把游戏目录定死，后面所有需要它的地方共用这一份。
+        // 此前这里取不到就只是「不起看门狗、继续」，而仲裁那一侧（`writeArbitrationFile`）取不到直接抛，
+        // 于是缺一个 `--gameDir` 会先把整批模组转换完、索引建好，才在最后被告知缺参数；两处政策还不一样。
+        // 现在只有一处判据：缺了就在这里带码拒绝，游戏目录也不再各自 `orElse(null)` 往下传。
+        Path gameDirectory = gameDirFor(gameArgs);
+        // 看门狗：它要的是「从这一步之后每一步都留心跳」。
+        WatchdogHooks.start(gameDirectory);
         // 先判映射表在不在，再去读它：缺失时给出带码的拒绝，而不是让下一条语句抛裸 NPE。
         if (mappings == null) {
             throw new LaunchRefused(MAPPINGS_ABSENT,
@@ -1008,7 +1012,7 @@ public final class HostLauncher {
                 new dev.unimute.host.early.LaunchServices.Facts(
                         modJars.size(), planned.mods().size(), partialRefusals.size(),
                         dev.unimute.host.early.EarlyTransforms.size()));
-        FabricModIndex.install(planned.mods(), jarsByFileName, LoadReportWriter.gameDirOf(gameArgs).orElse(null));
+        FabricModIndex.install(planned.mods(), jarsByFileName, gameDirectory);
         // 类型层级那一侧再过一道「取不取得到字节」的闸：索引里有条目 ≠ 运行期能定义。
         // 少了这道闸，{@code @Coerce} 的收窄转换会把对缺席垫片的引用写进原版类（真机 IForgeFluidState）。
         dev.unimute.host.timings.PhaseTimings.end("patch");
