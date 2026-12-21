@@ -1573,8 +1573,10 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * 通配选择器（{@code setupAnim*}）的全部落点，按成员文本排序。
      *
      * <p>Mixin 的语义是「匹配该类所有同名重载（裸量词取全部方法），全部应用」，所以它是一个<b>集合</b>，
-     * 不能压成「解析成功/歧义/畸形」里的任何一格。字段不参与：方法选择器够不到字段，
-     * 把它算进来只会凭空造出歧义（ArmorTrim 的 innerTexture 就是字段与方法同名）。
+     * 不能压成「解析成功/歧义/畸形」里的任何一格。三个边界与上游一致，写在这里而不是靠小字：
+     * <b>只看目标类自己声明的方法</b>（上游在 {@code targetClass.methods} 里找落点，父类/接口上的方法
+     * 注入不了）、<b>字段不参与</b>（方法选择器够不到字段）、<b>构造器/静态初始化器不随通配展开</b>
+     * （要显式写 {@code <init>}/{@code <clinit>}）。
      */
     public List<Resolution.Resolved> resolvePrefix(String targetClass, String pattern) {
         return expandPrefix(targetClass, pattern).matches();
@@ -1583,17 +1585,31 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     /** 通配展开连同继承链遍历的事实一起带出——零命中时要靠它说清我们探了哪儿、断在谁身上。 */
     private PrefixExpansion expandPrefix(String targetClass, String pattern) {
         String className = intoIndexNamespace(requireText(targetClass, "targetClass").replace('/', '.'));
-        String prefix = wildcardPrefix(requireText(pattern, "pattern"));
+        String name = wildcardPrefix(requireText(pattern, "pattern"));
         // 名字为空是裸量词（* / +）的合法取值：上游语义是「全部方法」，不是「没有方法」。
+        // 继承链遍历只为零命中的证据服务；命中集合只取目标类自己声明的那一层。
         ChainWalk walk = walkChain(
                 className,
-                member -> prefix.isEmpty() || member.startsWith(prefix + "("),
+                member -> wildcardMethodMatches(member, name),
                 member -> false);
         List<Resolution.Resolved> matches = new java.util.ArrayList<>();
-        for (Map.Entry<String, String> entry : walk.declarers().entrySet()) {
-            matches.add(new Resolution.Resolved(className, entry.getKey(), entry.getValue()));
+        for (String member : factsAt(className)) {
+            if (wildcardMethodMatches(member, name)) {
+                matches.add(new Resolution.Resolved(className, member, className));
+            }
         }
         return new PrefixExpansion(List.copyOf(matches), walk);
+    }
+
+    /** 通配命中判据：方法（不是字段）、不是构造器/静态初始化器、名字全等（裸量词名字为空即全部）。 */
+    private static boolean wildcardMethodMatches(String member, String name) {
+        if (member.indexOf('(') < 0) {
+            return false;
+        }
+        if (member.startsWith("<init>") || member.startsWith("<clinit>")) {
+            return false;
+        }
+        return name.isEmpty() || member.startsWith(name + "(");
     }
 
     /** 通配展开的结果：命中集合 + 那一趟继承链遍历的全部事实。 */

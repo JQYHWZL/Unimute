@@ -63,8 +63,9 @@ class SelectorWildcardTest {
         SelectorResolver.Resolution.Multiple all = assertInstanceOf(
                 SelectorResolver.Resolution.Multiple.class,
                 SelectorResolver.resolve(index, TARGET, "*"),
-                "裸 * 是「全部方法」，前缀为空不是缺名字");
-        assertEquals(List.of("render()V", "renderAll()V", "tick()V"), all.members());
+                "裸 * 是「全部方法」，名字为空不是缺名字");
+        assertEquals(List.of("render()V", "render(I)V", "renderAll()V", "tick()V"), all.members(),
+                "裸 * 取全部方法（含 render 的两个重载）");
     }
 
     @Test

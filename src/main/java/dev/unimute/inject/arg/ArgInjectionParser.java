@@ -30,7 +30,7 @@ import java.util.TreeSet;
  *   <li><b>整类要么全成，要么拒绝</b>：类里只要有一条拒绝，结果就是 {@link ArgParseResult.Rejected}，
  *       不携带任何计划（CLS-006）。</li>
  *   <li><b>选择器形态的合法性只由 {@link SelectorShapes} 裁定</b>：它说 {@code REFUSE}（语法本身不成立）
- *       才是拒绝；它说 {@code GAP}（合法的量词/正则），或者形态合法而我们的计划装不下（不带描述符的名字），
+ *       才是拒绝；它说 {@code GAP}（正则），或者形态合法而我们的计划装不下（不带描述符的名字），
  *       都记 {@link ArgGap} 让那一条声明缺席，同一类的其余声明照常承载。按"有没有描述符"自己判一遍，
  *       就会把上游允许的 {@code method="tick"} 判成模组写错。</li>
  *   <li><b>结果确定</b>：计划按种类、目标类、目标成员、处理器、注入点、slice 排序；拒绝与缺口各按码、定位、
@@ -228,7 +228,7 @@ public final class ArgInjectionParser {
             if (disposition == SelectorShapes.Disposition.GAP) {
                 gaps.add(gap(subject, declaration, soleTarget(scan), ArgGapCode.SELECTOR_SHAPE_UNIMPLEMENTED,
                         "@" + name + " 的选择器 \"" + selector + "\" 是合法形态（"
-                                + SelectorShapes.classOf(selector) + "）：上游按量词/正则匹配全部成员，"
+                                + SelectorShapes.classOf(selector) + "）：上游按正则匹配成员，"
                                 + "本骨架只解释带描述符的精确选择器，因此这条声明不注入，同一类的其余声明照常加载"));
                 continue;
             }
@@ -439,42 +439,51 @@ public final class ArgInjectionParser {
                         ? wildcardText.substring(0, wildcardText.length() - 1)
                         : wildcardText;
                 boolean atLeastOne = wildcardText.endsWith("+");
-                switch (BareNameExpansion.expandWildcard(inventory, targetClass, prefix)) {
-                    case BareNameExpansion.Result.Expanded expanded -> {
-                        for (String member : expanded.methods()) {
-                            Optional<MemberRef> ref = MemberRef.parseMethod(member);
-                            if (ref.isEmpty()) {
-                                gaps.add(gap(subject, method.member(), targetClass,
-                                        ArgGapCode.SELECTOR_WITHOUT_DESCRIPTOR_UNSUPPORTED,
-                                        "通配 \"" + wildcardText + "\" 在 " + targetClass + " 上展开到 \"" + member
-                                                + "\"，但它不是本层能解释的名字+描述符形态，这条命中不注入"));
-                                continue;
+                // 名字与裸名走同一套翻译：refmap/SRG 里的名字与宿主成员表不在一个命名空间，
+                // 不翻就会把真实存在的重载判成零命中（+ 假拒、* 假缺口）。
+                java.util.Set<String> translated = translation.translateBareName(
+                        mixinInternal, targetClass, prefix);
+                List<String> lookupNames = translated.isEmpty()
+                        ? List.of(prefix)
+                        : List.copyOf(new java.util.TreeSet<>(translated));
+                for (String lookupName : lookupNames) {
+                    switch (BareNameExpansion.expandWildcard(inventory, targetClass, lookupName)) {
+                        case BareNameExpansion.Result.Expanded expanded -> {
+                            for (String member : expanded.methods()) {
+                                Optional<MemberRef> ref = MemberRef.parseMethod(member);
+                                if (ref.isEmpty()) {
+                                    gaps.add(gap(subject, method.member(), targetClass,
+                                            ArgGapCode.SELECTOR_WITHOUT_DESCRIPTOR_UNSUPPORTED,
+                                            "通配 \"" + wildcardText + "\" 在 " + targetClass + " 上展开到 \"" + member
+                                                    + "\"，但它不是本层能解释的名字+描述符形态，这条命中不注入"));
+                                    continue;
+                                }
+                                plans.add(new ArgPlan(
+                                        kind, targetClass, ref.get().name().orElseThrow(), ref.get().descriptor(),
+                                        plannedAt, querySlice,
+                                        optionalInt(argumentIndex), optionalInt(variableIndex),
+                                        optionalInt(variableOrdinal), variableNames, argsOnly, handler,
+                                        subject, name, sliceWritten, require, expect, allow));
                             }
-                            plans.add(new ArgPlan(
-                                    kind, targetClass, ref.get().name().orElseThrow(), ref.get().descriptor(),
-                                    plannedAt, querySlice,
-                                    optionalInt(argumentIndex), optionalInt(variableIndex),
-                                    optionalInt(variableOrdinal), variableNames, argsOnly, handler,
-                                    subject, name, sliceWritten, require, expect, allow));
                         }
-                    }
-                    case BareNameExpansion.Result.Absent absent -> {
-                        String evidence = "@" + name + " 的通配选择器 \"" + wildcardText + "\" 在 " + targetClass
-                                + " 的成员表（" + absent.declaredMethods() + " 条方法）里零命中";
-                        if (atLeastOne) {
-                            // 量词 + 要求至少一处，零命中是上游的硬失败：强到整类不成立，不是少做一处。
-                            refusals.add(refuse(subject, method.member(), ArgRefusalCode.TARGET_METHOD_ABSENT,
-                                    evidence + "；量词 + 要求至少一处，这条注入不成立"));
-                        } else {
-                            // 量词 * 允许零命中（上游 soft-fail）：记一条跳过行，不静默。
-                            gaps.add(gap(subject, method.member(), targetClass, ArgGapCode.TARGET_METHOD_ABSENT,
-                                    evidence + "；量词 * 允许零命中（上游 soft-fail），这条注入本次不落地"));
+                        case BareNameExpansion.Result.Absent absent -> {
+                            String evidence = "@" + name + " 的通配选择器 \"" + wildcardText + "\" 在 " + targetClass
+                                    + " 的成员表（" + absent.declaredMethods() + " 条方法）里零命中";
+                            if (atLeastOne) {
+                                // 量词 + 要求至少一处，零命中是上游的硬失败：强到整类不成立，不是少做一处。
+                                refusals.add(refuse(subject, method.member(), ArgRefusalCode.TARGET_METHOD_ABSENT,
+                                        evidence + "；量词 + 要求至少一处，这条注入不成立"));
+                            } else {
+                                // 量词 * 允许零命中（上游 soft-fail）：记一条跳过行，不静默。
+                                gaps.add(gap(subject, method.member(), targetClass, ArgGapCode.TARGET_METHOD_ABSENT,
+                                        evidence + "；量词 * 允许零命中（上游 soft-fail），这条注入本次不落地"));
+                            }
                         }
+                        case BareNameExpansion.Result.Unresolvable unresolvable -> gaps.add(gap(
+                                subject, method.member(), targetClass, ArgGapCode.TARGET_CLASS_ABSENT,
+                                "通配 \"" + wildcardText + "\" 无法展开：" + targetClass + " 的成员表取不到（"
+                                        + unresolvable.reason() + "）；这是加载器的类表视野问题，不是模组写错"));
                     }
-                    case BareNameExpansion.Result.Unresolvable unresolvable -> gaps.add(gap(
-                            subject, method.member(), targetClass, ArgGapCode.TARGET_CLASS_ABSENT,
-                            "通配 \"" + wildcardText + "\" 无法展开：" + targetClass + " 的成员表取不到（"
-                                    + unresolvable.reason() + "）；这是加载器的类表视野问题，不是模组写错"));
                 }
             }
         }

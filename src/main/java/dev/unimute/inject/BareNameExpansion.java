@@ -163,19 +163,29 @@ public final class BareNameExpansion {
      * 收窄」的规矩；private 与合成 lambda 体同样要展开。
      */
     public static Result expandWildcard(TargetMethodInventory inventory, String targetClass, String name) {
-        Optional<Set<String>> declared = inventory.declaredMethods(targetClass);
+        // 只用目标类**自己声明**的方法：上游在 targetClass.methods 里找落点，声明在父类/接口上的方法注入不了
+        // （把继承来的成员当成落点，注入期会以「类里没有这个方法」拒掉）。构造器与静态初始化器也不随通配展开：
+        // 它们要显式写 `<init>`/`<clinit>`（{@link SelectorParser} 的 specialName 那一档），裸量词把它们带进来
+        // 只会把「一处不落地」放大成整类拒绝——这条边界写在这里，不藏在小字里。
+        Optional<Set<String>> declared = inventory.ownDeclaredMethods(targetClass);
         if (declared.isEmpty()) {
             return new Result.Unresolvable(targetClass,
                     "宿主清单里没有这个类：这与「类里没有这个同名方法」是两件事，归加载器的类表而不是模组");
         }
         List<String> members = declared.get().stream().sorted().toList();
         List<String> matched = members.stream()
+                .filter(member -> !isInitializer(member))
                 .filter(member -> name.isEmpty() || member.startsWith(name + "("))
                 .toList();
         if (matched.isEmpty()) {
             return new Result.Absent(targetClass, name, members.size());
         }
         return new Result.Expanded(targetClass, matched);
+    }
+
+    /** 构造器与静态初始化器：通配不展开它们（见 {@link #expandWildcard} 的边界说明）。 */
+    private static boolean isInitializer(String member) {
+        return member.startsWith("<init>") || member.startsWith("<clinit>");
     }
 
     private static Result select(String targetClass, List<String> members, String name) {

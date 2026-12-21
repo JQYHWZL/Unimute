@@ -36,7 +36,8 @@ class WildcardTargetResolutionTest {
 
         assertEquals(2, multiple.count(), "`render*` 只命中名为 render 的两个重载");
         assertEquals(List.of("render()V", "render(I)V"),
-                multiple.matches().stream().map(member -> member.name() + member.descriptor()).toList());
+                multiple.matches().stream().map(member -> member.name() + member.descriptor()).toList(),
+                "父类上的 renderBase 不在命中里：上游只在目标类自己声明的方法里找落点");
     }
 
     @Test
@@ -65,8 +66,14 @@ class WildcardTargetResolutionTest {
     private static HostClassIndex index(Path directory) throws IOException {
         Path root = directory.resolve("classes");
         Files.createDirectories(root.resolve("net/minecraft"));
+        ClassWriter base = new ClassWriter(0);
+        base.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/Base", null, "java/lang/Object", null);
+        method(base, "renderBase");
+        base.visitEnd();
+        Files.write(root.resolve("net/minecraft/Base.class"), base.toByteArray());
+
         ClassWriter writer = new ClassWriter(0);
-        writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/Target", null, "java/lang/Object", null);
+        writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/Target", null, "net/minecraft/Base", null);
         method(writer, "tick");
         method(writer, "render", "()V");
         method(writer, "render", "(I)V");

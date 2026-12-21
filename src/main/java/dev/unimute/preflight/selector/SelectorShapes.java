@@ -37,7 +37,7 @@ import java.util.Objects;
  * }</pre>
  *
  * <p>本包用它自证（{@code SelectorShapesTest} 逐行比 {@link #classOf} 与 {@link #dispositionOf}，
- * 另外在注册表上验消费点：通配落缺口、畸形硬拒）。加一种新形态时只改这里与两个枚举，
+ * 另外在注册表上验消费点：通配按同名重载展开、正则落缺口、畸形硬拒）。加一种新形态时只改这里与两个枚举，
  * 各处的用例会在下一次构建里逐行报出谁没跟上。
  */
 public final class SelectorShapes {

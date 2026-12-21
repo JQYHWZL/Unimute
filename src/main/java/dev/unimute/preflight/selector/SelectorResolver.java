@@ -89,14 +89,14 @@ public final class SelectorResolver {
         record Regex(String pattern) implements Parsed {}
 
         /**
-         * 通配选择器：{@code name*} / {@code name+} / 裸 {@code *} / 裸 {@code +}。Mixin 自己支持，v1 不做匹配。
+         * 通配选择器：{@code name*} / {@code name+} / 裸 {@code *} / 裸 {@code +}。按同名全部重载匹配。
          *
-         * <p>它与「畸形」是两件事：通配是<b>合法形态但我们不解释</b>，畸形是<b>形态本身不成立</b>。
+         * <p>它与「畸形」是两件事：通配是<b>合法形态</b>（同名全部重载），畸形是<b>形态本身不成立</b>。
          * 压在一起会让模组侧收到「你写错了」的错误归因——真实制品里 {@code method_18099*}、
          * {@code <init>*}，以及 modernfix 的裸 {@code *} 都是这个形态。
          *
          * <p>{@code prefix} 为空表示「裸量词」：上游 {@code MemberInfo#quantifier} 里 {@code *} 就是「全部方法」，
-         * 前缀为空是它的合法取值，不是缺名字。
+         * 名字为空是它的合法取值，不是缺名字。
          */
         record Wildcard(String prefix, Quantifier quantifier) implements Parsed {
 
@@ -378,16 +378,12 @@ public final class SelectorResolver {
             return new Resolution.Unresolved(wildcard.selector(), "宿主字节码索引里没有类 " + className);
         }
         java.util.TreeMap<String, String> matched = new java.util.TreeMap<>();
+        // 只取目标类**自己声明**的方法：上游在 targetClass.methods 里找落点，声明在父类/接口上的方法注入不了。
+        // 构造器/静态初始化器不随通配展开（要显式写 <init>/<clinit>）。
         collectPrefixMatches(facts.get().methods(), wildcard.prefix(), className, matched);
-        Optional<String> superName = facts.get().superClassName().filter(candidate -> !ROOT_CLASS.equals(candidate));
-        if (superName.isPresent()) {
-            index.facts(superName.get()).ifPresent(parent -> collectPrefixMatches(
-                    parent.methods(), wildcard.prefix(), superName.get(), matched));
-        }
         if (matched.isEmpty()) {
             return new Resolution.Unresolved(wildcard.selector(),
-                    "宿主类 " + className + " 与已探查的父类里没有名为 \"" + wildcard.prefix()
-                            + "\" 的方法");
+                    "宿主类 " + className + " 自己声明的方法里没有名为 \"" + wildcard.prefix() + "\" 的");
         }
         if (matched.size() == 1) {
             java.util.Map.Entry<String, String> only = matched.firstEntry();
@@ -401,6 +397,9 @@ public final class SelectorResolver {
         // 裸量词（前缀为空）是合法的：`*` 就是「全部方法」，不是「没有方法」。
         String start = prefix + "(";
         for (String method : methods) {
+            if (method.startsWith("<init>") || method.startsWith("<clinit>")) {
+                continue;
+            }
             if (prefix.isEmpty() || method.startsWith(start)) {
                 sink.putIfAbsent(method, declaredBy);
             }

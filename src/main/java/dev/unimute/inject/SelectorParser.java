@@ -127,7 +127,7 @@ abstract class SelectorParser implements InjectionAnnotationParser {
                     }
                     continue;
                 }
-                // 形态判据只有一份：SelectorShapes（裸名照解析结果往下走、量词/正则记缺口、畸形才拒）。
+                // 形态判据只有一份：SelectorShapes（裸名与通配照解析结果往下走、正则记缺口、畸形才拒）。
                 // 每个解析点自己写一份「有没有描述符」，就是同一份期望在两个地方漂。
                 SelectorShapes.Disposition disposition = SelectorShapes.dispositionOf(selector);
                 if (disposition == SelectorShapes.Disposition.REFUSE) {
@@ -437,7 +437,7 @@ abstract class SelectorParser implements InjectionAnnotationParser {
                         + evidence + "；这条注入本次不落地"));
     }
 
-    /** 量词/正则形态（{@link SelectorShapes.Disposition#GAP}）：合法，但我们只解释精确选择器与裸名。 */
+    /** 正则形态（{@link SelectorShapes.Disposition#GAP}）：合法，但我们只解释精确选择器、裸名与通配。 */
     private List<SelectorGap> shapeGaps(ParseContext context, String selector) {
         List<SelectorGap> out = new ArrayList<>();
         // 每个目标类一行：`owner` 是从目标类算出来的，拼成 "A,B" 会让这一行谁也归不上。
@@ -445,7 +445,7 @@ abstract class SelectorParser implements InjectionAnnotationParser {
             out.add(new SelectorGap(LedgerCodes.SELECTOR_SHAPE_UNIMPLEMENTED, context.mixinClass(),
                     context.handlerMember(), target, selector,
                     "@" + annotationName() + " 的选择器 " + selector + " 是 " + SelectorShapes.classOf(selector)
-                            + " 形态：上游按量词/正则匹配全部成员，本骨架只解释精确选择器与裸名，"
+                            + " 形态：上游按正则匹配成员，本骨架只解释精确选择器、裸名与通配，"
                             + "因此这条声明不注入，同一类的其余声明照常加载"));
         }
         return out;

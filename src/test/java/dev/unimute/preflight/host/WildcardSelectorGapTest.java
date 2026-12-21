@@ -53,12 +53,10 @@ class WildcardSelectorGapTest {
         for (String selector : List.of("*", "+")) {
             Resolution.Multiple all = assertInstanceOf(
                     Resolution.Multiple.class, registry.resolve(SampleHost.class.getName(), selector),
-                    "裸量词的名字为空，含义是全部成员（含构造器）: " + selector);
-            List<String> members = all.matches().stream().map(m -> m.name() + m.descriptor()).toList();
-            assertTrue(members.containsAll(List.of("m()V", "m(I)V", "tick()V")),
-                    "方法一个都不许漏: " + members);
-            assertTrue(members.contains("<init>()V"),
-                    "上游 name=null 时构造器也匹配；这条与显式写 <init> 的差别留给注入层判: " + members);
+                    "裸量词的名字为空，含义是全部方法: " + selector);
+            assertEquals(List.of("m()V", "m(I)V", "tick()V"),
+                    all.matches().stream().map(m -> m.name() + m.descriptor()).sorted().toList(),
+                    "只看目标类自己声明的方法；构造器不随通配展开（要显式写 <init>）: " + selector);
         }
     }
 
