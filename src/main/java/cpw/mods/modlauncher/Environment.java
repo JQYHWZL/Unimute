@@ -1,5 +1,6 @@
 package cpw.mods.modlauncher;
 
+import cpw.mods.modlauncher.api.IEnvironment;
 import cpw.mods.modlauncher.api.ILaunchHandlerService;
 import cpw.mods.modlauncher.api.IModuleLayerManager;
 import cpw.mods.modlauncher.api.INameMappingService;
@@ -23,7 +24,7 @@ import java.util.function.Function;
  * {@code findModuleLayerManager} 答空是因为没有模块层（见 {@link IModuleLayerManager}）；
  * {@code findNameMapping} 答空是因为映射不走 modlauncher 的服务发现，走我们自己的投影链路。
  */
-public final class Environment {
+public final class Environment implements IEnvironment {
 
     private final TypesafeMap blackboard;
 

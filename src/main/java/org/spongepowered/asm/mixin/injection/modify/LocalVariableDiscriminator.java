@@ -73,8 +73,14 @@ public class LocalVariableDiscriminator {
         return printLocalVariableTable;
     }
 
-    /** 上游的判定上下文：把「哪条注入、哪个目标方法、哪条指令」捆在一起交给匹配器。 */
-    public static class Context {
+    /**
+     * 上游的判定上下文：把「哪条注入、哪个目标方法、哪条指令」捆在一起交给匹配器。
+     *
+     * <p>上游 {@code javap} 原文：{@code public class Context implements
+     * org.spongepowered.asm.util.PrettyPrinter$IPrettyPrintable}。我们漏了那条接口关系——模组或上游调试代码
+     * 把它丢进 {@code PrettyPrinter.add(IPrettyPrintable)} 判型/强转时会在链接期落空。
+     */
+    public static class Context implements org.spongepowered.asm.util.PrettyPrinter.IPrettyPrintable {
 
         private final InjectionInfo info;
 
@@ -112,6 +118,15 @@ public class LocalVariableDiscriminator {
 
         public AbstractInsnNode getNode() {
             return node;
+        }
+
+        /** 上游语义：把这条判定上下文打成几行键值给自己看。 */
+        @Override
+        public void print(org.spongepowered.asm.util.PrettyPrinter printer) {
+            printer.kv("target", target)
+                    .kv("static", isStatic)
+                    .kv("returnType", returnType)
+                    .kv("node", node);
         }
     }
 }
