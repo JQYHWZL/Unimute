@@ -1457,7 +1457,7 @@ public final class CodeLabels {
                 "CLS-002"));
         register(map, new Label(
                 dev.unimute.boot.BootCode.BOOT_LOADER_PROFILE_REFUSED.name(), Owner.ENVIRONMENT,
-                "这次选的版本档案属于别的加载器的引导入口，加载这一步会被它接管，我们的入口不会被调用，所以停下。",
+                "这次选的版本档案属于别的加载器的引导入口，加载这一步会被它接管，本加载器的入口不会被调用，所以停下。",
                 "在启动器里换成本加载器的启动档案（随发行包生成的别名那一份），不要选别的加载器的版本。",
                 "CLS-002"));
         register(map, new Label(

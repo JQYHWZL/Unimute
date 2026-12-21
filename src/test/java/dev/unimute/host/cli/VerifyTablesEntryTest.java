@@ -62,14 +62,24 @@ class VerifyTablesEntryTest {
 
         assertEquals(1, result.exit(), "有一张表不符时退出码必须是 1: " + result.out());
         assertEquals("REFUSED", result.out().lines().findFirst().orElse(""), "判决行在前: " + result.out());
-        // 码只许从**拒绝行的 code= 那一格**取：stdout 任意位置出现码名不算。
-        // 此前这里是一个 `||`，于是「码在证据段里被提到、拒绝行却没有 code=」的日志同样绿——
-        // 而脚本按行取码时读到的是 none，一条真拒绝在报表里就这么消失了。
+        // 判据收紧（审⑤ T5-08，两笔独立收紧的并集）：三个方向一起钉，都只认字段本身、不认「stdout 任意位置出现」。
+        //   ① 原来是 `contains("refusal code=…") || contains("…码名…")`——第二个分支只要码名在任意一行
+        //      （detail=、dimension=、一句提示语）就成立，「码掉进证据段」这种真缺陷恒绿；
+        //   ② 码必须落在 `refusal ` 那一行的**行头**（桶/码）——报表按行头与码聚合；
+        //   ③ 同一行的 ` code=<码> ` 这一格也必须在（契约 §3.1 的字段面）。
+        // 而 ` clause=` 不许缺席：缺段会被下游按解析失败处理。
         String expectedCode = CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code();
         List<String> refusalLines = result.out().lines().filter(line -> line.startsWith("refusal ")).toList();
         assertFalse(refusalLines.isEmpty(), "判决行其下必须有一条逐条拒绝明细: " + result.out());
-        assertTrue(refusalLines.stream().anyMatch(line -> line.contains(" code=" + expectedCode + " ")),
-                "拒绝行的 code= 必须就是登记在册的那个码（只认这一格）: " + refusalLines);
+        String refusalLine = refusalLines.get(0);
+        String head = refusalLine.substring("refusal ".length()).split(" ", 2)[0];
+        assertTrue(head.endsWith("/" + expectedCode),
+                "拒绝行的行头必须是 <桶>/<码>，别处提一嘴不算: " + refusalLine);
+        assertTrue(refusalLine.contains(" code=" + expectedCode + " "),
+                "同一行的 code= 必须就是登记在册的那个码（只认这一格）: " + refusalLine);
+        assertTrue(refusalLine.contains(" clause="),
+                "字段段必须带 clause=（契约 §3.1）：缺段会被下游按解析失败处理: " + refusalLine);
+
         // 一次列全：哪张表、哪一维、期望什么、实际是什么。
         assertTrue(result.out().contains("fingerprint table=" + stale + " dimension="
                         + HostIndexJarBuilder.SOURCE_MINECRAFT_VERSION),
