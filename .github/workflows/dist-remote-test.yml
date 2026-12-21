@@ -1,0 +1,325 @@
+name: dist-remote-test
+
+# 本机构建 → 云端沙箱测试。**云端只为「验证」编译一次（repro 闸门），测试作业一根手指都不编译。**
+#
+# 为什么要有这条工作流：构建在本机做（增量构建比云端快），测试在云端做（干净、可重复）。
+# 这条路曾经失败过一次：本机 JDK 25 与云端 Temurin 21 编出的 class 字节不同，同一份源码两台机器
+# sha256 不一致，云端一比就红，于是「本机包不可复现、不能当测试输入」。这次的解法是把 JDK **钉死**
+# （唯一来源 `scripts/dist-jdk-pin.txt`），并让「字节相同」成为进入测试的**前置条件**而不是事后读数。
+#
+# 四个作业，依赖是**闸门**不是顺序：
+#
+#   fetch-dist   取回本机包，**自己重算 sha256 比对**。不一致带码拒（`DIST_DIGEST_MISMATCH`），
+#                资产缺失带码拒（`DIST_ASSET_MISSING`），形态不对带码拒（`DIST_SHAPE_INVALID`）。
+#                它失败时下面两个作业**根本不会启动**——这是「不许静默跑旧包」的结构保证。
+#   repro        同一 commit 在云端从源码编一次，与本机包**逐字节**比。红了 `load-surface` 不跑：
+#                「本机包不能用于测试」时，任何读数都不是这份源码的行为。
+#   load-surface 只做装配（45 件装载面），用上面那份包，**不编译**。
+#   batch        可选：45 件一个 JVM、一次装配（回答「玩家一起装上会怎样」）。
+#
+# 派发示例（本机出包并上传之后，`dist-upload.sh` 会把这两行原样打出来）：
+#   gh workflow run dist-remote-test.yml --ref main \
+#     -f dist_url=release:ci-dist/unimute-dist-<commit12>-<jar12>.tar.gz \
+#     -f dist_sha256=<tarball sha256>
+on:
+  workflow_dispatch:
+    inputs:
+      dist_url:
+        description: '本机包：release:<tag>/<asset> 或 https://github.com/<o>/<r>/releases/download/<tag>/<asset>'
+        required: true
+        default: ''
+      dist_sha256:
+        description: '本机包的 sha256（64 hex）：云端自己重算并比对，不一致带码拒'
+        required: true
+        default: ''
+      scripts_ref:
+        description: '用哪个 ref 的脚本跑（默认 main）'
+        required: false
+        default: 'main'
+      load_batch:
+        description: 'true = 额外跑整批装配（45 件一个 JVM，约 20 分钟）'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: dist-remote-test-${{ inputs.dist_sha256 }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-dist:
+    name: fetch + verify the local dist (sha256 recomputed here)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      commit: ${{ steps.verify.outputs.commit }}
+      jar_sha256: ${{ steps.verify.outputs.jar_sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.scripts_ref }}
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # 钉死的 JDK 变了就必须红：比对结论会跟着漂，而漂过的「相同」没有意义。
+      - name: Assert the pinned JDK
+        run: |
+          set -uo pipefail
+          expected=$(tr -d '\r\n' < scripts/dist-jdk-pin.txt)
+          got=$(javac -version 2>&1 | tr -d '\r' | head -n1)
+          echo "DIST_JDK host=cloud expected='$expected' got='$got'"
+          if [ "$got" != "$expected" ]; then
+            echo "DIST_JDK_MISMATCH expected='$expected' got='$got'（钉死的 JDK 变了：先决定跟不跟，别让逐字节比对自己漂）"
+            exit 3
+          fi
+
+      - name: Fetch and verify the payload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bash scripts/dist-fetch.sh --url "${{ inputs.dist_url }}" --sha256 "${{ inputs.dist_sha256 }}" --out build/remote-dist
+
+      # 载荷内部也要一致：清单声明的 jar sha、release 目录里的 jar、dist 目录里的 jar 必须三处同值。
+      # 只核外层 tar.gz 的 sha 会说「这是那一次上传的包」，说不了「包里那份 jar 还是那一份」。
+      - name: Unpack and pin what it claims to be
+        id: verify
+        run: |
+          set -uo pipefail
+          tar_name=$(ls build/remote-dist/*.tar.gz 2>/dev/null | head -n1)
+          [ -n "$tar_name" ] || { echo "DIST_PAYLOAD_INCONSISTENT kind=no-tarball"; exit 3; }
+          tar -xzf "$tar_name" -C build/remote-dist
+          manifest=build/remote-dist/release/build-manifest.json
+          rel_jar=build/remote-dist/release/unimute-loader.jar
+          dist_jar=build/remote-dist/loader-dist/unimute-loader.jar
+          for f in "$manifest" "$rel_jar" "$dist_jar"; do
+            [ -f "$f" ] || { echo "DIST_PAYLOAD_INCONSISTENT kind=missing detail=$f"; exit 3; }
+          done
+          commit=$(sed -n 's/.*"headSha": "\([^"]*\)".*/\1/p' "$manifest" | head -n1)
+          declared=$(grep -o '"name": "unimute-loader.jar", "sha256": "[0-9a-f]*"' "$manifest" | sed 's/.*sha256": "//; s/"$//' | head -n1)
+          rel_sha=$(sha256sum "$rel_jar" | cut -d' ' -f1)
+          dist_sha=$(sha256sum "$dist_jar" | cut -d' ' -f1)
+          echo "DIST_PAYLOAD commit=${commit:-<none>} declared=$declared release_jar=$rel_sha dist_jar=$dist_sha"
+          if [ -z "$commit" ] || [ -z "$declared" ] || [ "$rel_sha" != "$declared" ] || [ "$dist_sha" != "$declared" ]; then
+            echo "DIST_PAYLOAD_INCONSISTENT manifest_head=${commit:-<none>} declared=${declared:-<none>} release=$rel_sha dist=$dist_sha"
+            exit 3
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "jar_sha256=$declared" >> "$GITHUB_OUTPUT"
+          {
+            echo '### 本机包（云端已重算 sha256）'
+            echo ''
+            echo '```'
+            echo "DIST_FETCH_OK tarball_sha256=${{ inputs.dist_sha256 }}"
+            echo "DIST_PAYLOAD commit=$commit jar_sha256=$declared"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remote-dist
+          path: build/remote-dist
+          retention-days: 7
+
+  repro:
+    name: reproducibility gate (cloud source build vs local dist)
+    needs: [fetch-dist]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # **按清单里的 headSha 检出**，不按「当前 main」：要比的是「这棵树在两台机器上编出同样的字节」。
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.fetch-dist.outputs.commit }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Assert the pinned JDK
+        run: |
+          set -uo pipefail
+          expected=$(tr -d '\r\n' < scripts/dist-jdk-pin.txt)
+          got=$(javac -version 2>&1 | tr -d '\r' | head -n1)
+          echo "DIST_JDK host=cloud expected='$expected' got='$got'"
+          [ "$got" = "$expected" ] || { echo "DIST_JDK_MISMATCH expected='$expected' got='$got'"; exit 3; }
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: remote-dist
+          path: build/remote-dist
+
+      # 只编主源集：这一发唯一的问题是「字节是否相同」，跑测试会把十几分钟花在另一件事上。
+      - name: Build classes from source (no tests)
+        run: |
+          set -uo pipefail
+          ./gradlew classes --max-workers=1 2>&1 | tail -n 25
+          rc=${PIPESTATUS[0]}
+          echo "DIST_REPRO_BUILD rc=$rc"
+          [ "$rc" = "0" ] || { echo "DIST_REPRO_FAILED kind=build rc=$rc"; exit "$rc"; }
+
+      - name: Assemble the same dist shape
+        run: |
+          set -uo pipefail
+          bash scripts/loader-dist.sh --out build/loader-dist-cloud 2>&1 | tail -n 20
+          rc=${PIPESTATUS[0]}
+          [ "$rc" = "0" ] || { echo "DIST_REPRO_FAILED kind=loader-dist rc=$rc"; exit "$rc"; }
+
+      # 本机那一步用的是同一个 epoch（head 提交时间），所以这里必须用同一个，否则比的是时间戳。
+      - name: Canonicalize with the same epoch
+        run: |
+          set -uo pipefail
+          epoch=$(git log -1 --format=%ct HEAD)
+          echo "DIST_REPRO_EPOCH epoch=$epoch utc=$(date -u -d "@$epoch" +%Y-%m-%dT%H:%M:%SZ)"
+          java scripts/dist-canonical/CanonicalJar.java pack \
+            build/loader-dist-cloud/unimute-loader.jar \
+            build/loader-dist-cloud/unimute-loader.jar.canonical "$epoch"
+          mv build/loader-dist-cloud/unimute-loader.jar.canonical build/loader-dist-cloud/unimute-loader.jar
+
+      # 闸门的判决行原样进 summary：这张卡片是「本机包能不能当测试输入」的唯一凭据。
+      - name: Compare byte for byte
+        run: |
+          set -uo pipefail
+          ref=build/remote-dist/loader-dist/unimute-loader.jar
+          bash scripts/dist-verify-source.sh --reference "$ref" --candidate build/loader-dist-cloud/unimute-loader.jar 2>&1 | tee build/repro.log
+          rc=${PIPESTATUS[0]}
+          {
+            echo '### 可复现闸门'
+            echo ''
+            echo '```'
+            grep -E '^DIST_REPRO' build/repro.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" != "0" ]; then
+            echo "::error::本机包与云端源码构建逐字节不同：本机包不能用于测试（整条流水线拒绝使用它）"
+          fi
+          exit "$rc"
+
+  load-surface:
+    name: load surface, 45 artifacts (assemble only, no compile)
+    needs: [fetch-dist, repro]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.fetch-dist.outputs.commit }}
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Assert the pinned JDK
+        run: |
+          set -uo pipefail
+          expected=$(tr -d '\r\n' < scripts/dist-jdk-pin.txt)
+          got=$(javac -version 2>&1 | tr -d '\r' | head -n1)
+          echo "DIST_JDK host=cloud expected='$expected' got='$got'"
+          [ "$got" = "$expected" ] || { echo "DIST_JDK_MISMATCH expected='$expected' got='$got'"; exit 3; }
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: remote-dist
+          path: build/remote-dist
+
+      - name: CI inputs (Mojang libraries + 1.20.1 corpus)
+        uses: ./.github/actions/mc-inputs
+
+      - name: Mojang inputs (client jar + mapping tables)
+        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+
+      # 把包摊回 dist 的形状。摊完**再核一次 sha256**：这一步之后，读数的输入就是这个字节串。
+      - name: Materialize the dist (no gradle, no compile)
+        run: |
+          set -uo pipefail
+          mkdir -p build/loader-dist
+          cp build/remote-dist/loader-dist/unimute-loader.jar build/loader-dist/
+          cp -R build/remote-dist/loader-dist/lib build/loader-dist/
+          cp build/remote-dist/loader-dist/mappings-sha256.txt build/loader-dist/
+          cp build/remote-dist/loader-dist/*.tiny build/loader-dist/
+          got=$(sha256sum build/loader-dist/unimute-loader.jar | cut -d' ' -f1)
+          want="${{ needs.fetch-dist.outputs.jar_sha256 }}"
+          echo "DIST_MATERIALIZED jar_sha256=$got expected=$want libs=$(ls build/loader-dist/lib/*.jar | wc -l)"
+          [ "$got" = "$want" ] || { echo "DIST_DIGEST_MISMATCH stage=materialize expected=$want actual=$got"; exit 3; }
+
+      - name: Cache client libraries (version json content)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/mc-client-libs
+          key: mc-client-libs-${{ runner.os }}-${{ hashFiles('libs/version-json/1.20.1-47.4.28.json') }}
+
+      - name: Fetch client libraries (declared==resolved or red)
+        run: |
+          set -uo pipefail
+          bash scripts/fetch-mc-client-libraries.sh --version-json libs/version-json/1.20.1-47.4.28.json --into "$RUNNER_TEMP/mc-client-libs" 2>&1 | tail -n 20
+          rc=${PIPESTATUS[0]}
+          echo "client_libs_exit=$rc jars=$(find "$RUNNER_TEMP/mc-client-libs" -maxdepth 1 -name '*.jar' 2>/dev/null | wc -l)"
+          if [ "$rc" != "0" ]; then echo "CI_CLIENT_LIBS_FAILED exit=$rc（declared!=resolved：输入不全不许出读数）"; exit 1; fi
+
+      # 装载面：45 件逐件装配（与 `launch` 起游戏之前走的是同一段），判据读 `LoadReport.gaps`。
+      # 这一步**不构建**：本作业里从头到尾没有一条 gradle 命令。
+      - name: Load side (assemble every artifact, no game start)
+        run: |
+          set +e
+          set -uo pipefail
+          : > build/load-side.log
+          start=$(date +%s)
+          bash scripts/load-side-acceptance.sh --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?}" \
+            --dist build/loader-dist --host build/mojang-inputs/artifacts/1.20.1/client.jar \
+            --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" \
+            --libraries "$RUNNER_TEMP/mc-client-libs" --out build/load-side 2>&1 | tee build/load-side.log
+          rc=${PIPESTATUS[0]}
+          echo "$rc" > build/load-side.rc
+          echo "load_exit=$rc elapsed_s=$(( $(date +%s) - start ))"
+          grep -E '^LOAD_SIDE ' build/load-side.log | tail -n 3
+          exit 0
+
+      - name: Judgement lines (the readout)
+        run: |
+          set -uo pipefail
+          {
+            echo '### 装载面读数（45 件，包是本机那份）'
+            echo ''
+            echo '```'
+            echo "loader.jar_sha256=$(sha256sum build/loader-dist/unimute-loader.jar | cut -d' ' -f1)"
+            echo "commit=${{ needs.fetch-dist.outputs.commit }}"
+            grep -E '^LOAD_SIDE ' build/load-side.log | tail -n 5 || true
+            echo '--- 逐件判决'
+            grep -E '^(PASS|PARTIAL_LOAD|REFUSED|DID_NOT_RUN)' build/load-side.log | head -n 60 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^LOAD_SIDE ' build/load-side.log | tail -n 3
+
+      - name: "Load side (batch mode: all artifacts in one assembly)"
+        if: always() && inputs.load_batch == 'true'
+        run: |
+          set +e
+          set -uo pipefail
+          bash scripts/load-side-acceptance.sh --batch --corpus "${UNIMUTE_MC_CORPUS_1_20_1:?}" \
+            --dist build/loader-dist --host build/mojang-inputs/artifacts/1.20.1/client.jar \
+            --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" \
+            --libraries "$RUNNER_TEMP/mc-client-libs" --out build/load-side-batch 2>&1 | tee build/load-side-batch.log
+          echo "batch_exit=${PIPESTATUS[0]}"
+          grep -E '^LOAD_SIDE ' build/load-side-batch.log | tail -n 3
+          exit 0
+
+      - name: Upload readouts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-surface-${{ needs.fetch-dist.outputs.commit }}
+          overwrite: true
+          path: |
+            build/load-side.log
+            build/load-side/**
+            build/load-side-batch.log
+          if-no-files-found: warn
