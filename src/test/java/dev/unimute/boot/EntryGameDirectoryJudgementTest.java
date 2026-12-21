@@ -84,11 +84,9 @@ class EntryGameDirectoryJudgementTest {
         assertEquals("saves", given.path().toString());
     }
 
-    /**
-     * 非法那一档不在这里另写一份：它由 {@code EntryUnparsableIsAConstructorTest} 钉着，
-     * 而且那边多钉了一条这里没有的事实——<b>判据点不打印</b>（定码、判决行与退出码只有 {@code refuse} 产出）。
-     * 同一个事实两处维护，迟早一处改成旧写法另一处还绿着。
-     */
+    // 非法那一档不在这里另写一份：它由 EntryUnparsableIsAConstructorTest 钉着，而且那边多钉了一条
+    // 这里没有的事实——判据点不打印（定码、判决行与退出码只有 refuse 产出）。
+    // 同一个事实两处维护，迟早一处退回旧写法另一处还绿着。
 
     /**
      * D4：退出码只有一张表——参数错 {@code 2}、拒绝 {@code 1}、崩溃 {@code 3}。
