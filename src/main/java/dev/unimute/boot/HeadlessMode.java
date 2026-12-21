@@ -59,7 +59,7 @@ public final class HeadlessMode {
 
     /** 这次启动要不要等人：无屏幕，或者命令行明确要了。 */
     public static boolean active() {
-        return requested || GraphicsEnvironment.isHeadless();
+        return requested() || GraphicsEnvironment.isHeadless();
     }
 
     /** 这次「不等人」是谁要求的，写进日志用；判据与 {@link #active()} 同源。 */
