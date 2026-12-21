@@ -762,7 +762,15 @@ public final class MixinPreflight {
                                         + registry.coverageEvidence(target.targetClass()).describe()));
                         continue;
                     }
-                    if (config.required() || target.strategy() == UmIr.InjectionStrategy.OVERWRITE) {
+                    // 注解级 `require=N` 与配置级 `required` 是两件事：required 管「目标类缺席就跳过这份配置」，
+                    // require 管「这条注入至少要匹配 N 处」。写了 require>=1 的注入点在任何宿主上都要求至少一处，
+                    // 目标成员根本不存在时这就是硬失败——不许因为配置写了 required=false 就静默跳过。
+                    // `require=0` 是「不做计数要求」，不是「必需」：它不改变这里的判定。
+                    Integer annotationRequire = target.requiredCount();
+                    boolean annotationDemandsMatches = annotationRequire != null && annotationRequire > 0;
+                    if (config.required()
+                            || target.strategy() == UmIr.InjectionStrategy.OVERWRITE
+                            || annotationDemandsMatches) {
                         String innerCode = unresolved.refusal().code();
                         String detail = unresolved.refusal().detail()
                                 + "；目标 " + target.targetClass() + "#" + target.member()
@@ -773,9 +781,15 @@ public final class MixinPreflight {
                                 // 自述与事实不一致，比少一句话伤得更重。
                                 + "，" + (config.required()
                                         ? "策略 " + target.strategy() + "，required=true"
-                                        : "策略 " + target.strategy()
-                                                + "，required=false：这条拒不是因为模组要求必须注入，"
-                                                + "而是它换的是目标方法的整块方法体，目标成员不存在就没有落地的地方")
+                                        : target.strategy() == UmIr.InjectionStrategy.OVERWRITE
+                                                ? "策略 " + target.strategy()
+                                                        + "，required=false：这条拒不是因为模组要求必须注入，"
+                                                        + "而是它换的是目标方法的整块方法体，目标成员不存在就没有落地的地方"
+                                                : "策略 " + target.strategy() + "，注解写了 require="
+                                                        + annotationRequire
+                                                        + "（至少 " + annotationRequire + " 处匹配）："
+                                                        + "注解级计数要求与配置级 required=false 是两件事，"
+                                                        + "目标成员不存在就是硬失败")
                                 + "（具体解析码 " + innerCode + "）" + attribution;
                         InjectionTargetRegistry.CoverageEvidence evidence =
                                 registry.coverageEvidence(target.targetClass());
