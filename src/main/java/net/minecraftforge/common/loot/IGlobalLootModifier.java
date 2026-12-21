@@ -50,7 +50,10 @@ public interface IGlobalLootModifier {
      * 不依赖任何注册表，因此**照抄实现**而不是抛——它不会返回假值。
      */
     static <U> com.google.gson.JsonElement getJson(com.mojang.serialization.Dynamic<U> dynamic) {
-        Object value = dynamic.getValue();
+        // 注意 `DynamicOps.convertTo(DynamicOps<T>, U)` 的第二个参数是 **U**（增一泛型实参），
+        // 不是 Object——把 value 声明成 Object 会让实参落成 Object、与 U 不兼容（编译期报「Object 无法转换为 U」）。
+        // 所以这里保留 getValue() 的返回类型 U，转换那一支才推得动 T=JsonElement。
+        U value = dynamic.getValue();
         if (value instanceof com.google.gson.JsonElement json) {
             return json;
         }
