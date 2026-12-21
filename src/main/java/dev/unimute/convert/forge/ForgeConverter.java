@@ -88,7 +88,7 @@ import java.util.regex.Pattern;
  *   <li><b>记缺口、继续加载</b>：声明名在 {@code GapLedger#codeOf} 里有已登记的缺口码（例如
  *       {@code [[accessTransformers]]} 的 {@code ACCESS_TRANSFORMER_UNSUPPORTED}、{@code [[mods]]} 未知键与
  *       {@code schemaVersion=}/{@code environment=} 一类元数据键的 {@code METADATA_KEY_UNSUPPORTED}）——
- *       那是「我们没实现」，台账逐条点名、判决 PARTIALLY_EFFECTIVE，{@code --strict} 才中止；</li>
+ *       那是「我们没实现」，记录表逐条点名、判决 PARTIALLY_EFFECTIVE，{@code --strict} 才中止；</li>
  *   <li><b>整件拒绝</b>：没有已登记码的声明（{@code codeOf} 返回 null）或分桶判为 BLOCKED（{@code CLS-006}），
  *       理由里写清「我们没实现，不是制品缺陷」；</li>
  *   <li><b>只留痕</b>：制品没声明的键（观测），进 {@code notes}，不进缺口桶——把「没声明」记成缺口等于
@@ -124,7 +124,7 @@ import java.util.regex.Pattern;
  *
  * <p>三条判据：{@code @Mod} 注解取值决定入口类归哪个 modId（取值不在 {@code [[mods]]} 里、或多模组制品里
  * 出现不声明取值的 {@code @Mod} 类，都无法归属，拒绝）；没有 {@code @Mod} 类的模组只在多模组制品里被当作
- * metadata-only stub 装载（入口点为空），单模组制品缺入口点仍是制品缺陷；Mixin 配置与缺口台账属于整个
+ * metadata-only stub 装载（入口点为空），单模组制品缺入口点仍是制品缺陷；Mixin 配置与缺口记录表属于整个
  * jar，只挂到「首个带入口点的模组」那一份 IR 上，避免同一份配置在注入层被应用多次。
  *
  * <p>同一个 modId 在一个制品里声明两次是身份不唯一（元数据缺陷）；两个<b>不同制品</b>声明同一个 modId
@@ -211,13 +211,13 @@ public final class ForgeConverter {
          * @param source {@code FRESH} 表示这次真的转换了，{@code CACHE} 表示复用缓存（报表据此区分来源）
          */
         /**
-         * 转换成功：IR + 缺口台账 + 观察项 + 被忽略的声明。
+         * 转换成功：IR + 缺口记录表 + 观察项 + 被忽略的声明。
          *
          * <p>缺口与观察不进 {@code ir.unmappedDeclarations()}（schema 里该字段 {@code maxItems: 0}，
          * 装配层见到非空就整件拒绝）：缺口是债，判决 REFUSED 但默认继续加载；观察是制品没声明。
          */
         /**
-         * 转换成功：制品里每个模组一份 IR（{@link #irs()}），加缺口台账、观察项与被忽略的声明。
+         * 转换成功：制品里每个模组一份 IR（{@link #irs()}），加缺口记录表、观察项与被忽略的声明。
          *
          * <p>一个 jar 声明多个模组时（{@code embeddium} 里同时有 {@code embeddium} 与 {@code rubidium}）
          * 每个 modId 各自一份 {@link UmIr.Mod}，它们指向同一个制品文件：拆成一份 IR 会把身份合并，
@@ -385,7 +385,7 @@ public final class ForgeConverter {
          * （多模组制品里某个 modId 没有入口类），所以它不能被写成「恒为 1」。
          */
         private final Map<String, Integer> declaredEntrypointsByMod = new TreeMap<>();
-        /** 我们没映射的元数据键的声明名；键走缺口台账，不走 CLS-006 硬拒（见 {@link GapLedger#split(List, Set)}）。 */
+        /** 我们没映射的元数据键的声明名；键走缺口记录表，不走 CLS-006 硬拒（见 {@link GapLedger#split(List, Set)}）。 */
         private final Set<String> metadataKeys = new java.util.LinkedHashSet<>();
         private final List<IgnoredDeclaration> ignored = new ArrayList<>();
         /** 依赖块里每一条 side 声明：键是 {@code owner|pointer}，值是取值。 */
@@ -1287,7 +1287,7 @@ public final class ForgeConverter {
          * <p>退役的只是**配置级 N&gt;1 的拒绝**，这枚码本身还活着，管的是另一件事：一条注入的**注解级**
          * {@code require} 与配置级 {@code defaultRequire} 不相等时，IR 只有配置级一个槽位，这个逐注解覆盖
          * 表达不出来，于是写一条 {@code mixinRequire.override (<config>)} 未承载声明，
-         * {@code GapLedger} 把它映射到 {@code MIXIN_REQUIRE_COUNT_UNSUPPORTED}——**能力缺口**（我方债，
+         * {@code GapLedger} 把它映射到 {@code MIXIN_REQUIRE_COUNT_UNSUPPORTED}——**能力缺口**（加载器自己的问题，
          * 继续加载并在启动摘要里逐条点名，{@code --strict} 才中止）。
          *
          * <p>这两枚码经常被混，分界写在这里：
@@ -1322,7 +1322,7 @@ public final class ForgeConverter {
          * <p>上游自身 Mixin 版本低于 {@code minVersion} 时**跳过整个配置**；{@code plugin} 的
          * {@code shouldApplyMixin}/{@code shouldApplyEnvironment} 决定哪些 mixin 真正应用；
          * {@code compatibilityLevel} 约束注入后字节码的目标级别。我们三条都不判定，照配置全文应用——
-         * 那不是「已经支持」，所以逐条记缺口键（我方债），也不写进 {@code ignoredKeys}
+         * 那不是「已经支持」，所以逐条记缺口键（加载器自己的问题），也不写进 {@code ignoredKeys}
          * （那一栏的语义是「没认出来、丢了」，而这三个我们认了、只是照旧应用）。
          */
         private void readMixinVersionGates(JsonNode config, String configEntry) {
@@ -1634,7 +1634,7 @@ public final class ForgeConverter {
                     if (declaredRequire != null && declaredRequire != requiredCount) {
                         // 上游 @Inject(require = N) 是逐注解的计数要求，而 IR v1 每条注入没有独立槽位，
                         // 只有配置级 requiredCount：两者不一致时我们做不到「这条按 N、那条按 M」，
-                        // 只能按配置值执行——差一处就是通过/失败之别，所以记我方债并点名，不静默少做。
+                        // 只能按配置值执行——差一处就是通过/失败之别，所以记加载器自己的问题并点名，不静默少做。
                         unmapped.add(new UmIr.UnmappedDeclaration(
                                 "mixinRequire.override (" + configEntry + ")",
                                 classEntry,
@@ -1712,15 +1712,15 @@ public final class ForgeConverter {
                         member = projected.get();
                     }
                     // refmap 给出过映射的成员不算「认不出的形态」：那张表本身就是「这个成员存在于目标类」的证据，
-                    // 投影之后它已经是官方名，交给索引侧的官方名↔intermediary 投影，不再记我方债。
-                    // 官方名（mojmap）不再记债：预检注册表实测能把 MC 类上的官方名解析到真实声明
+                    // 投影之后它已经是官方名，交给索引侧的官方名↔intermediary 投影，不再记加载器自己的问题。
+                    // 官方名（mojmap）不再记待办：预检注册表实测能把 MC 类上的官方名解析到真实声明
                     // （探针：AbstractArrow#tick()V / Entity#getBoundingBox()… 27 条全部 Resolved），
                     // 照旧记账会把正常模组的落点判成我们的债。剩下的 UNKNOWN / MOD_OWN 形仍然记账。
                     MemberNamespace space = MemberNamespace.classify(member, List.of(packageName));
                     if (mapped == null
                             && space != MemberNamespace.MOJMAP
                             && MemberNamespace.unrecognizedShape(targetClass, member, packageName)) {
-                        // 第三桶：MC 类 + 命名空间成员名 + refmap 无条目。我们认不出这个形态（我方债），
+                        // 第三桶：MC 类 + 命名空间成员名 + refmap 无条目。我们认不出这个形态（加载器自己的问题），
                         // 但它不是「成员不存在」——预检若拿它去查索引，查不到也证明不了不存在（索引缺接口/父类成员视图）。
                         // 反过来，intermediary 形（method_/field_）即使索引里查不到也**不在这里记账**：
                         // 那是「我们没索引到」，出处是索引，不该由转换期判定。
@@ -1876,7 +1876,7 @@ public final class ForgeConverter {
                     List.copyOf(sortedUnmapped));
         }
 
-        /** 未承载的元数据键：进缺口台账（我方债），不挤压 {@code unmappedDeclarations}。 */
+        /** 未承载的元数据键：进缺口记录表（加载器自己的问题），不挤压 {@code unmappedDeclarations}。 */
         private void unsupportedMetadataKey(String declaration, String pointer, String detail) {
             metadataKeys.add(declaration);
             unmapped.add(new UmIr.UnmappedDeclaration(declaration, pointer, detail));

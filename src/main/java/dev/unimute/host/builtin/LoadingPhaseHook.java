@@ -13,9 +13,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 这个页面直接糊上」。上一版把原版加载层换成了我们自己的 overlay 对象，而那个对象的「画完了吗」永远为假，
  * 于是原版一直不撤它：**判据写在我们自己身上，就永远不会结束**。现在绘制只发生在原版加载屏自己的
  * {@code render} 里（{@code LoadingOverlayHook}），而本类只做一件事：听原版什么时候把 overlay 换掉
- * （加载屏收工时它自己换成 {@code null}），然后打一行台账。
+ * （加载屏收工时它自己换成 {@code null}），然后打一行记录。
  *
- * <p>台账行格式固定为 {@code unimute ui loading-overlay detached screen=<当前屏>}：截图只能看到一瞬间，
+ * <p>记录行格式固定为 {@code unimute ui loading-overlay detached screen=<当前屏>}：截图只能看到一瞬间，
  * 日志才能证明「音乐响的时候我们没有在写正在加载」这个时序。
  *
  * <p>本类不动任何状态：不设 currentScreen、不换 overlay、不改 z 序。

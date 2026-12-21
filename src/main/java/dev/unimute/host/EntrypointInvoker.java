@@ -671,7 +671,7 @@ public final class EntrypointInvoker {
             Throwable cause = initializerFailed.getCause() == null ? initializerFailed : initializerFailed.getCause();
             String initDetail = reference + " 的静态初始化器抛出异常：" + cause.getClass().getName()
                     + ": " + cause.getMessage();
-            // 抛出点在我们自己的垫片/宿主里（或消息带我方标记）⇒ 我方债。反过来，抛在模组类里才是模组缺陷。
+            // 抛出点在我们自己的垫片/宿主里（或消息带我方标记）⇒ 加载器自己的问题。反过来，抛在模组类里才是模组缺陷。
             // 这条判据此前写死成 refuseModDefect：solmaid 的入口点初始化撞上 log4j 垫片的桩，
             // 被记成 MOD_DEFECT——玩家去找模组作者，而作者是对的。
             java.util.Optional<String> ours = HostBlame.ourEvidence(cause);

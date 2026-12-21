@@ -167,7 +167,7 @@ public final class LoaderClaims {
         NEOFORGE,
         FABRIC;
 
-        /** 写进日志与台账的小写标签。 */
+        /** 写进日志与记录表的小写标签。 */
         public String label() {
             return name().toLowerCase(java.util.Locale.ROOT);
         }
@@ -287,7 +287,7 @@ public final class LoaderClaims {
             return effective;
         }
 
-        /** 这一次的装载线是否与声明不同——不同就在台账上留一行 {@code LINE_ROUTED}。 */
+        /** 这一次的装载线是否与声明不同——不同就在记录表上留一行 {@code LINE_ROUTED}。 */
         public boolean rerouted() {
             return effective != format;
         }
@@ -330,7 +330,7 @@ public final class LoaderClaims {
      * 有<b>正面证据</b>说明这个制品不是模组：随包库、语言提供者、或只是分发用的包装。
      *
      * <p>为什么它不是拒绝：把一件库记成 {@code MOD_METADATA_MISSING} 是给玩家造一个不存在的错——
-     * 玩家会去换一个本来没问题的 jar。所以这条走「跳过 + 打印一行说明」，不进拒绝、不进缺口台账。
+     * 玩家会去换一个本来没问题的 jar。所以这条走「跳过 + 打印一行说明」，不进拒绝、不进缺口记录表。
      *
      * <p>为什么它必须区分于「没有描述符」：{@link Unsubstantiated} 是「我们什么都没找到」，
      * 这条是「我们有证据说它本来就不是模组」。只有下面两种正面证据成立；纯粹缺席仍是拒绝。

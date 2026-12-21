@@ -52,7 +52,7 @@ import org.objectweb.asm.Opcodes;
  * <h2>码从现有码表挑，不新造</h2>
  *
  * <ul>
- *   <li>{@code ACCESS_TRANSFORMER_TARGET_ABSENT}：目标不存在于给定字节里（我方债，与
+ *   <li>{@code ACCESS_TRANSFORMER_TARGET_ABSENT}：目标不存在于给定字节里（加载器自己的问题，与
  *       {@code AccessTransformerCodes#TARGET_ABSENT} 同一个登记点）；</li>
  *   <li>{@code ACCESS_TRANSFORMER_UNRESOLVED}：名字在表里翻不过去——我们没取到，不是模组写错；</li>
  *   <li>{@code MOD_DEFECT}：cfg 语法不成形（唯一登记点是 {@link AccessTransformerParser.Defect#CODE}）；</li>

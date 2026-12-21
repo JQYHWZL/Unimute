@@ -34,7 +34,7 @@ import java.util.List;
  */
 public final class ModsScreen {
 
-    /** 屏打不开时台账行的前缀（验收按这一整行数，别改措辞）。 */
+    /** 屏打不开时记录行的前缀（验收按这一整行数，别改措辞）。 */
 
 
     static final String UNAVAILABLE_LEDGER = "unimute ui mods-screen unavailable";

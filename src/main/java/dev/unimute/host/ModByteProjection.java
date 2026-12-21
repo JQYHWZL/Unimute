@@ -73,7 +73,7 @@ final class ModByteProjection {
     /**
      * 制品字节里带着 SRG 名、而成员名表里没有这一行：**我们的成员表缺口**，不是模组写错。
      *
-     * <p>它必须出现在台账里而不是只打一行日志——静默保留 SRG 名的后果是运行期
+     * <p>它必须出现在记录表里而不是只打一行日志——静默保留 SRG 名的后果是运行期
      * {@code NoSuchFieldError}/{@code NoSuchMethodError}，而报错指向模组。
      */
     static final String SRG_PROJECTION_UNAVAILABLE =
@@ -85,7 +85,7 @@ final class ModByteProjection {
     /** 已记过的「SRG 成员没投过去」缺口：同一个成员跨多个类只占一行，按 owner#name 去重。 */
     private static final java.util.Set<String> SRG_MISSING_GAPS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /** 记一条「SRG 成员没投过去」的缺口；同一成员只记一次（日志会刷屏，台账不该跟着刷）。 */
+    /** 记一条「SRG 成员没投过去」的缺口；同一成员只记一次（日志会刷屏，记录表不该跟着刷）。 */
     static void recordSrgGap(String memberKey, String line) {
         if (SRG_MISSING_GAPS.add(memberKey)) {
             recordHostGap(line);
@@ -351,7 +351,7 @@ final class ModByteProjection {
     private static boolean walkMissOverflowRecorded;
 
     /**
-     * 把一次 walk-miss 记进宿主门面缺口台账（玩家摘要里那三段）。
+     * 把一次 walk-miss 记进宿主门面缺口记录表（玩家摘要里那三段）。
      *
      * <p>为什么要有上限与去重：这个入口按**成员**触发，一个模组的配置类会连着走几十次；不去重会把
      * 「本次加载我们放弃了什么」那一节变成同一件事的复读，去重但不封顶则会把它变成几百行。
@@ -791,7 +791,7 @@ final class ModByteProjection {
         }
         byte[] projected = ready.get().projectCached(classBytes, binaryName, modId, artifact);
         // 投影之后立刻问一次「我们改出来的字节引用的宿主类，索引里都有吗」：缺的那几个正是
-        // 「模组连名字都没写过、却因为我们的改写而链接不到」的形态，归我方债并记账继续。
+        // 「模组连名字都没写过、却因为我们的改写而链接不到」的形态，归加载器自己的问题并记账继续。
         ProjectedTargetCoverage.check(projected, binaryName, modId);
         return projected;
     }
@@ -801,7 +801,7 @@ final class ModByteProjection {
         return OFFICIAL_PREFIX;
     }
 
-    /** 已加载的表是否可用（台账与自检用；不触发文件读取）。 */
+    /** 已加载的表是否可用（记录表与自检用；不触发文件读取）。 */
     static Optional<String> describeLoaded() {
         return loaded().projection().map(ModByteProjection::describe);
     }
@@ -864,8 +864,8 @@ final class ModByteProjection {
         dev.unimute.cache.LoadCache.Lookup hit = cache.fetch(key, artifactSha.get(), entry);
         if (hit.hit()) {
             // 命中只说明字节是现成的，不说明「本次放弃了什么」是现成的：成员命名空间那一跳在未命中时
-            // 由改写顺带记账，命中时没人跑它，于是同一份制品在缓存冷、热两种状态下会得到两份不同的台账。
-            // 这里按同一份判据重放一次记账（不改字节），台账与缓存状态脱钩。
+            // 由改写顺带记账，命中时没人跑它，于是同一份制品在缓存冷、热两种状态下会得到两份不同的记录表。
+            // 这里按同一份判据重放一次记账（不改字节），记录表与缓存状态脱钩。
             MemberNamespace.recheck(binaryName, hit.payload(), memberNamespaceRisk(binaryName, modId));
             recordProjectionDiagnostics(hit.payload(), binaryName, modId);
             dumpProjected(binaryName, modId, hit.payload());
@@ -1861,8 +1861,8 @@ final class ModByteProjection {
                     + " hops=4 member-obf=" + (memberObf == null ? "absent" : "miss")
                     + " tables=" + tables.size()
                     + " table-rows-with-this-name=" + sameName);
-            // 同一件事也要进台账：日志会被刷掉，缺口行会进启动摘要的「本次放弃了什么」。
-            // 只在**归我方**（表里有这个名字的行、或描述符没拼成 srg）时记债；
+            // 同一件事也要进记录表：日志会被刷掉，缺口行会进启动摘要的「本次放弃了什么」。
+            // 只在**归我方**（表里有这个名字的行、或描述符没拼成 srg）时记待办；
             // 上游从未给它起名（coverage-cap）记一行说明即可，不许把它算成我们的债（那是性质翻转）。
             if (!"coverage-cap".equals(missBlame(owner, asSrg, sameName))) {
                 ModByteProjection.recordSrgGap(owner + "#" + name + descriptor,
@@ -1899,7 +1899,7 @@ final class ModByteProjection {
 
         /**
          * 归因：归一化与 join 丢成员是我们的；上游从未起名的算覆盖天花板（{@code coverage-cap}），
-         * **不进「我方债」**——那一档的目标不是归零，而是「知道它在哪」。
+         * **不进「加载器自己的问题」**——那一档的目标不是归零，而是「知道它在哪」。
          */
         private static String missBlame(String owner, String asSrg, long sameName) {
             String spelled = owner.replace('.', '/');

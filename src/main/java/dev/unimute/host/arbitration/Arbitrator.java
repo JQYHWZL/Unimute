@@ -161,7 +161,7 @@ public final class Arbitrator {
                 observations.add("mod-id-duplicate id=" + duplicate.modId() + " artifacts=" + holders.size());
             } else if (collision instanceof ModIdScopes.Collision.Isolateless) {
                 // 出口只有一个：装载期 {@code LoaderPipeline#reportIsolateless} 产缺口行（与 host-gap 同一族，
-                // 进台账后在启动摘要里逐条打印）。此前这里也记一份完整 observation，于是同一个事实在两处各被
+                // 进记录表后在启动摘要里逐条打印）。此前这里也记一份完整 observation，于是同一个事实在两处各被
                 // 「处理」一次——两份格式一漂移，读的人会看到两条说法不同的行。
                 // 这里只留一句指向，不复述来源与版本：复述就是第二份判据。
                 observations.add("mod-id-scope-isolateless id=" + collision.modId()

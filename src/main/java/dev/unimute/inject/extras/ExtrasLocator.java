@@ -17,7 +17,7 @@ import org.objectweb.asm.tree.TypeInsnNode;
 /**
  * 落点定位：把一条 {@code @At} 定到目标方法里的<b>指令序号</b>上。
  *
- * <p>三条口径与上游一致，且每条都在台账上留痕：
+ * <p>三条口径与上游一致，且每条都在记录表上留痕：
  *
  * <ol>
  *   <li><b>{@code ordinal} 缺省是 -1，含义是「全部匹配」</b>，不是「第一条」。一条 {@code @WrapOperation}

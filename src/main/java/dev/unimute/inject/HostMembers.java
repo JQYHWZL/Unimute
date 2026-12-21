@@ -117,7 +117,7 @@ final class HostMembers {
     /**
      * 这条结论是「我们没看清」还是「看全了没有」。
      *
-     * <p>{@code true} 只对 {@link Lookup.NotInInput}：本次输入里没有核对所需的字节，结论只能记我方债。
+     * <p>{@code true} 只对 {@link Lookup.NotInInput}：本次输入里没有核对所需的字节，结论只能记加载器自己的问题。
      * 调用方拿到 {@link Lookup.Missing} 时先问这一句，再决定写哪个码。
      */
     static boolean notInInput(Lookup lookup) {
@@ -136,7 +136,7 @@ final class HostMembers {
         }
         // 构造器与静态初始化器**不参与继承**（JVMS 4.4.2 / 5.4.3.3：`<init>` / `<clinit>` 只在命名的那个类上解析，
         // 父类的构造器不会成为子类的成员）。沿父链找会把 `@Inject(method = "<init>")` 挪到某个父类的构造器上，
-        // 而那条构造器根本不会被模组的目标类调用：落点还在、台账看着有进展，实际打在一个没人走的方法里。
+        // 而那条构造器根本不会被模组的目标类调用：落点还在、记录表看着有进展，实际打在一个没人走的方法里。
         // 真实样本（krypton 0.2.3，`flushconsolidation.ClientConnectionMixin`）：`@Mixin(class_2535)`、
         // `method = "<init>"` 在本类只匹配到 `<init>(Lnet/minecraft/class_2598;)V` 时还正常，而
         // `<init>()V` 这套在 `class_2535` 上不存在，父链把它归位到 `io/netty/channel/SimpleChannelInboundHandler`，

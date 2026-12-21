@@ -26,7 +26,7 @@ import java.util.TreeSet;
  *       诚实说我们不支持，但结果是拒，不是放行；</li>
  *   <li>{@code BREAKS} / {@code CONFLICTS} 命中 → 双方都拒 {@code DEPENDENCY_CONFLICT}，并给出最小冲突集
  *       （{@link Attribution.ConflictWitness}：每个单元素子集单独通过、全集失败）；</li>
- *   <li>{@code RECOMMENDS} / {@code SUGGESTS} 未满足 → 直接忽略，不记台账、不拒绝。</li>
+ *   <li>{@code RECOMMENDS} / {@code SUGGESTS} 未满足 → 直接忽略，不记记录表、不拒绝。</li>
  * </ul>
  *
  * <h2>为什么缺失依赖判 MOD_DEFECT 而不是 MOD_CONFLICT</h2>
@@ -43,7 +43,7 @@ import java.util.TreeSet;
 public final class DependencyGraph {
 
     public static final String CODE_DEPENDENCY_MISSING = dev.unimute.failure.Refusals.DEPENDENCY_MISSING;
-    /** 六档没看全时的那枚码：归我方债，与「缺依赖」（安装侧）必须分开计数。 */
+    /** 六档没看全时的那枚码：归加载器自己的问题，与「缺依赖」（安装侧）必须分开计数。 */
     public static final String CODE_DEPENDENCY_UNRESOLVABLE = Refusals.DEPENDENCY_UNRESOLVABLE;
     public static final String CODE_DEPENDENCY_RANGE_UNPARSEABLE =
             dev.unimute.failure.CapabilityGapCodes.Code.DEPENDENCY_RANGE_UNPARSEABLE.code();
@@ -74,7 +74,7 @@ public final class DependencyGraph {
         NESTED("nested"),
         /** 第 4 档：跨加载器、同 modid。**必须打印**：API 面可能有差异。 */
         CROSS_LOADER("cross-loader"),
-        /** 第 5 档：我们的 API 面等价物（垫片）。**必须落缺口台账**，它是我们的债。 */
+        /** 第 5 档：我们的 API 面等价物（垫片）。**必须落缺口记录表**，它是我们的债。 */
         SHIM("shim"),
         /** 第 6 档：六档都不行。 */
         UNRESOLVED("unresolved");
@@ -264,7 +264,7 @@ public final class DependencyGraph {
      * <p>{@code provides} 是一条「我也算这个 id」的声明，两种结局必须分开：
      *
      * <ul>
-     *   <li>被提供的 id 只有提供者 → 依赖由它满足，台账写「由制品 X 声明提供」，
+     *   <li>被提供的 id 只有提供者 → 依赖由它满足，记录表写「由制品 X 声明提供」，
      *       解析结果在 {@link Verdict.Accepted#providedBy()} 里，报表据此能说清是谁顶的；</li>
      *   <li>被提供的 id 同时是组里另一件制品的真实 modId → 拒绝
      *       {@link #CODE_PROVIDES_IMPERSONATES}，两个制品名与 id 都写进 detail：
@@ -470,7 +470,7 @@ public final class DependencyGraph {
                 case REQUIRED -> requireSatisfied(mod, declaration, refusals);
                 case BREAKS, CONFLICTS -> rejectWhenPresent(mod, declaration, refusals);
                 case RECOMMENDS, SUGGESTS -> {
-                    // 未满足的建议性依赖不影响加载：不记台账、不拒绝（用户口径：不做软化处理）。
+                    // 未满足的建议性依赖不影响加载：不记记录表、不拒绝（用户口径：不做软化处理）。
                 }
             }
         }
@@ -482,7 +482,7 @@ public final class DependencyGraph {
      * <p>为什么顺序不许跳：同端同加载器永远是首选，跨加载器是<b>兜底</b>而不是更通用的路径——
      * 同一份代码按两种加载器各打一份包，API 面可以不同，先试跨端会把「语义可能不一致」的那一份优先装上。
      *
-     * <p>第 5 档（垫片顶上）落的是<b>我方债</b>：能力没做到，用等价物顶，不算通过。
+     * <p>第 5 档（垫片顶上）落的是<b>加载器自己的问题</b>：能力没做到，用等价物顶，不算通过。
      */
     private void requireSatisfied(LoadedMod mod, UmIr.Dependency declaration, List<LoadRefusal> refusals) {
         edges.add(edgeOf(mod, declaration));
@@ -597,7 +597,7 @@ public final class DependencyGraph {
                     true));
             return;
         }
-        // 第 5 档：我们的 API 面等价物（垫片）。它是我们的债，消费方必须落缺口台账。
+        // 第 5 档：我们的 API 面等价物（垫片）。它是我们的债，消费方必须落缺口记录表。
         String shim = sources.shims().get(id);
         if (shim != null) {
             resolutions.add(new Resolution(mod.modId(), id, declaration.kind(), Tier.SHIM, shim,
@@ -612,7 +612,7 @@ public final class DependencyGraph {
             // `requires X which is missing` 也是拒绝启动，而不是带缺口继续——玩家看到的是「你少装了 X」，
             // 而不是进了游戏之后某功能静默失效。
             // 「我们没看全」这一档不会因此被记成模组/安装的问题：`unresolved(...)` 内部在
-            // `!sources.allTiers()` 时换成 DEPENDENCY_UNRESOLVABLE（我方债）并写清哪两档没参与判定。
+            // `!sources.allTiers()` 时换成 DEPENDENCY_UNRESOLVABLE（加载器自己的问题）并写清哪两档没参与判定。
             refusals.add(unresolved(mod, declaration));
             return;
         }
@@ -623,7 +623,7 @@ public final class DependencyGraph {
     /**
      * 一条声明能不能落在某个版本上。**没写范围不是「范围坏了」**：键不存在是模组没提要求，
      * 我们没有可违反的东西，按满足处理；只有写了却解析不了才落到 {@link VersionRange.Match#UNCERTAIN}，
-     * 由调用方报成我方债。两条路的唯一变量就是「制品写没写这个键」。
+     * 由调用方报成加载器自己的问题。两条路的唯一变量就是「制品写没写这个键」。
      */
     private static VersionRange.Match matchOf(boolean rangeDeclared, String range, String version) {
         return rangeDeclared ? VersionRange.evaluate(range, version) : VersionRange.Match.MATCHES;
@@ -684,10 +684,10 @@ public final class DependencyGraph {
     /**
      * 第 6 档的拒绝：<b>归属决定码</b>，不许一律记成我们的债。
      *
-     * <p>{@code DEPENDENCY_UNRESOLVABLE} 的定义是「我们看不懂/查不到」，它进的是能力缺口台账；
+     * <p>{@code DEPENDENCY_UNRESOLVABLE} 的定义是「我们看不懂/查不到」，它进的是能力缺口记录表；
      * 而「依赖没装」与「装错了版本」是安装侧的事实（四类非我方问题里的「不正常依赖」）。
      * 把这两类记成 {@code DEPENDENCY_UNRESOLVABLE}，等于把玩家的安装问题算成我们的能力缺口：
-     * 条数不变，性质从「模组/环境」翻成「我方债」，是回归。真正属于我方债的只有两种：
+     * 条数不变，性质从「模组/环境」翻成「加载器自己的问题」，是回归。真正属于加载器自己的问题的只有两种：
      * 「平台自带模块我们还没提供」，以及<b>这次素材里根本没包含第 3、5 档</b>（那时「找不到」
      * 只说明我们没看，见 {@link #tiersInvisible}）。
      */
@@ -700,9 +700,9 @@ public final class DependencyGraph {
         if (DependencySources.platformModule(declaration.modId())) {
             return unresolvable(mod, declaration, "没有任何制品提供 " + declaration.modId()
                     + "，它属于平台自带模块：本加载器还没提供这一块（加载器侧缺口）",
-                    // 自述就是「我方债」时，归因不许落在模组头上：同一行里说「这是模组问题」又写「这是我们的债」，
+                    // 自述就是「加载器自己的问题」时，归因不许落在模组头上：同一行里说「这是模组问题」又写「这是我们的债」，
                     // 读者只能信一个，而通常信了错的那个（2026-12-13：11 件被记成 REFUSED_MOD_DEPENDENCY 的同时
-                    // detail 结尾写着「（我方债）」）。归因在这里与话术同源，不再各写一份。
+                    // detail 结尾写着「（加载器自己的问题）」）。归因在这里与话术同源，不再各写一份。
                     new Attribution.LoaderInternal(
                             "depend/DependencyGraph",
                             "平台自带模块应当由加载器的等价物顶上：本加载器还没提供这一块",
@@ -711,7 +711,7 @@ public final class DependencyGraph {
         if (!sources.allTiers()) {
             // 这一次交上来的素材被判成不全：第 3 档（制品自带）与第 5 档（垫片）这次没有参与判定。
             // 在这个前提下说「制品缺依赖」，等于替自己的视野缺口找替罪羊——夹带里明明带着的那一份
-            // 会被判成模组缺陷。所以这里换码记我方债，并把「哪两档没看」写进证据行。
+            // 会被判成模组缺陷。所以这里换码记加载器自己的问题，并把「哪两档没看」写进证据行。
             return tiersInvisible(mod, declaration);
         }
         return missing(mod, declaration, "本次加载集合里没有任何制品提供 " + declaration.modId()

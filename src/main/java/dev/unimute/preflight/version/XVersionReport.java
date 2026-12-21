@@ -12,7 +12,7 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 /**
- * 一次判定的台账：三个结论 + 逐条证据 + 视野 + 用的是哪张表。**进台账**这件事是硬要求——
+ * 一次判定的记录表：三个结论 + 逐条证据 + 视野 + 用的是哪张表。**进记录表**这件事是硬要求——
  * 三种结局都必须可计数、可回溯，不许只出现在一行日志里。
  *
  * <p>报表的形状固定为「结论行 + 证据行」，且每条结论行都带视野与跳过计数（{@code skipped=0} 也写出来）。
@@ -46,7 +46,7 @@ public record XVersionReport(
      *
      * <p>判定侧（{@code CompatibilityJudge#finish}）已经把「看过一部分」分成半肯定那一档，所以这条断言
      * 抓的是**将来有人把 {@code finish} 改回去**：只要有人让「核过 909 条、还有 637 条没核」再配上
-     * 「它调用的东西在这个版本里都存在」，台账就写不出来。按码聚合的通过率只认台账，所以这条断言
+     * 「它调用的东西在这个版本里都存在」，记录表就写不出来。按码聚合的通过率只认记录表，所以这条断言
      * 就是「半肯定永远不会被读成干净通过」的落地点——比在报表侧加一个布尔可靠，因为布尔可以被忽略。
      */
     private static void refuseAffirmativeOnPartialView(List<CompatibilityJudge.Judgement> judgements) {
@@ -156,7 +156,7 @@ public record XVersionReport(
         return text.toString();
     }
 
-    /** 台账 JSON。键固定，缺的写 0/空数组——读者不必区分「没有」与「没写」。 */
+    /** 记录表 JSON。键固定，缺的写 0/空数组——读者不必区分「没有」与「没写」。 */
     public Map<String, Object> toJson() {
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("artifact", artifact);
@@ -212,7 +212,7 @@ public record XVersionReport(
         return root;
     }
 
-    /** 写台账；目录不存在就建。**不吞异常**：写不出去就是写不出去。 */
+    /** 写记录表；目录不存在就建。**不吞异常**：写不出去就是写不出去。 */
     public void write(Path file) throws IOException {
         Objects.requireNonNull(file, "file");
         Path parent = file.toAbsolutePath().getParent();

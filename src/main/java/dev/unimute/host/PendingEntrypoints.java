@@ -29,7 +29,7 @@ import java.util.function.Consumer;
  *
  * <p>「只点火一次」由 {@link AtomicBoolean} 保证：RETURN 注入在有多条返回指令的方法上会插入多处，
  * 而引导状态是进程级事实，重复执行入口点等于让模组初始化两遍。守卫让第二、第三次触发返回
- * {@code false}，且一行台账都不多写。
+ * {@code false}，且一行记录都不多写。
  *
  * <p>登记的有界性：一个 {@code PendingEntrypoints} 实例归属一次加载。{@link #open} 建立当前实例，
  * {@link HostRunner#close()} 结束时 {@link #reset()} 把它作废，因此下一次加载不会读到上一次的登记项。
@@ -48,7 +48,7 @@ public final class PendingEntrypoints {
     private static List<EntrypointOutcome> lastOutcomes = List.of();
 
     /**
-     * 入口点全部跑完之后要执行的动作（台账落点由它决定），由装配层安装。
+     * 入口点全部跑完之后要执行的动作（记录表落点由它决定），由装配层安装。
      *
      * <p><b>为什么是一个钩子而不是直接调用配置读取器</b>：模组配置的读盘属于宿主装配层
      * （{@code ModConfigLoading}），而本类被「编译视图生成器」的闭包带进去编译——那条闭包的 classpath
@@ -105,7 +105,7 @@ public final class PendingEntrypoints {
     /**
      * 建立本次加载的登记簿，并把它设为当前实例——触发器（{@link #triggerFromBootstrap()}）找的就是它。
      *
-     * @param ledger 台账行的落点（一行一条，不打散到多个流里，否则两处日志对不上）
+     * @param ledger 记录行的落点（一行一条，不打散到多个流里，否则两处日志对不上）
      */
     static synchronized PendingEntrypoints open(EntrypointInvoker invoker, Consumer<String> ledger) {
         PendingEntrypoints session = new PendingEntrypoints(invoker, ledger);
@@ -131,7 +131,7 @@ public final class PendingEntrypoints {
     /**
      * 安装「入口点全部跑完之后」的动作（一次加载装一次）。
      *
-     * @param action 收台账落点的动作；{@code null} 表示这次加载不装（命令行路径没有游戏目录）
+     * @param action 收记录表落点的动作；{@code null} 表示这次加载不装（命令行路径没有游戏目录）
      */
     static void onEntrypointsFinished(Consumer<Consumer<String>> action) {
         afterEntrypoints = action;
@@ -160,7 +160,7 @@ public final class PendingEntrypoints {
         return session == null ? List.of() : session.failures();
     }
 
-    /** 登记一个模组的全部入口点（不执行、不打印：一行 total 台账由 {@link #announceDeferred()} 打）。 */
+    /** 登记一个模组的全部入口点（不执行、不打印：一行 total 记录表由 {@link #announceDeferred()} 打）。 */
     void register(String modId, ModClassLoader loader, List<UmIr.Entrypoint> entrypoints) {
         for (UmIr.Entrypoint entrypoint : Objects.requireNonNull(entrypoints, "entrypoints")) {
             deferred.add(new Deferred(modId, loader, entrypoint));
@@ -219,7 +219,7 @@ public final class PendingEntrypoints {
                 .toList();
     }
 
-    /** 登记台账：{@code entrypoints deferred pending=N}。 */
+    /** 登记记录表：{@code entrypoints deferred pending=N}。 */
     /** 这一次登记的模组数（去重）：看门狗写 {@code mods.constructed} 的分母。 */
     private int deferringModCount() {
         return (int) deferred.stream().map(Deferred::modId).distinct().count();
@@ -345,9 +345,9 @@ public final class PendingEntrypoints {
         // 入口点跑完了，延迟项都登记了，引导也过了：该落地了。它只属于这一次加载，跑完即清。
         RegistryBridge.runAfterEntrypoints();
         // 模组的配置在入口点里登记（registerConfig 是真实制品构造器的第一行），所以读盘放在这里：
-        // 早了账本是空的，晚了模组已经拿着默认值跑过第一轮。逐份结局带码进台账（含「文件不存在」与「拒绝」）。
-        // 没有装配层钩子＝命令行路径（没有游戏目录）：不读配置、也不往这四行台账里加第五行——
-        // 台账的条数被既有用例逐字钉住（登记 / 执行 / 回执 / 扩展点自证），多一行就不是台账了。
+        // 早了账本是空的，晚了模组已经拿着默认值跑过第一轮。逐份结局带码进记录表（含「文件不存在」与「拒绝」）。
+        // 没有装配层钩子＝命令行路径（没有游戏目录）：不读配置、也不往这四行记录里加第五行——
+        // 记录表的条数被既有用例逐字钉住（登记 / 执行 / 回执 / 扩展点自证），多一行就不是记录表了。
         Consumer<Consumer<String>> finish = afterEntrypoints;
         if (finish != null) {
             finish.accept(ledger);
@@ -379,7 +379,7 @@ public final class PendingEntrypoints {
             }
         }
 
-        /** 一行台账：按制品记一维的表格直接读它，不用再从聚合数字里推。 */
+        /** 一行记录：按制品记一维的表格直接读它，不用再从聚合数字里推。 */
         public String line() {
             return "entrypoints outcome mod=" + modId + " slot=" + slot + " state=" + state
                     + " code=" + (code == null ? "-" : code) + " entrypoint=" + entrypoint;
@@ -478,7 +478,7 @@ public final class PendingEntrypoints {
      *
      * @param bootstrap 反射调用 {@code Bootstrap.bootStrap()} 的动作；只会在需要兜底时被调用
      * @param hook      ② 的落地状态；{@code applied=true} 时调用方应直接跳过本方法
-     * @param ledger    台账行的落点
+     * @param ledger    记录行的落点
      * @return 真的兜底了返回 {@code true}；已经引导过、什么都没做返回 {@code false}
      */
     static boolean bootstrapBeforeMain(Runnable bootstrap, InjectionWiring.HookStatus hook, Consumer<String> ledger) {
@@ -506,7 +506,7 @@ public final class PendingEntrypoints {
     }
 
     /**
-     * 落一条模组级失败：记拒绝记录、停掉这个模组后续入口点、并当场打出一行带码的台账。
+     * 落一条模组级失败：记拒绝记录、停掉这个模组后续入口点、并当场打出一行带码的记录表。
      *
      * <p>为什么当场打：只在退出时由 {@code requireEntrypointsRan} 报的话，游戏跑到一半就看不到原因，
      * 而「{@code ran=0} 且没有任何一行解释」与「模组根本没有入口点」在日志里长得一模一样。

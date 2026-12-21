@@ -29,7 +29,7 @@ public final class ForgeBusBridge {
         }
     }
 
-    /** 已接入真实派发的登记项在台账里的理由栏。 */
+    /** 已接入真实派发的登记项在记录表里的理由栏。 */
     private static final String DISPATCHED = "已接入派发（派发机按 EventPriority 顺序调用）";
 
     private ForgeBusBridge() {}
@@ -40,7 +40,7 @@ public final class ForgeBusBridge {
      * <p>为什么它与对象形态分开：{@code Consumer} 的事件类型要单独解析（泛型/合成方法/派发时探测），
      * 而「按注解扫方法」的对象形态没有这一步。曾经这里两条路合并成 {@code addListener(Object)}，
      * 结果 {@code bus.addListener(this::onSetup)} 被当成「一个没有 @SubscribeEvent 方法的对象」——
-     * 台账上写着「读到了 0 个注解」，看起来像模组的写法有问题，实际是我们把路走错了。
+     * 记录表上写着「读到了 0 个注解」，看起来像模组的写法有问题，实际是我们把路走错了。
      */
     public static void addListenerConsumer(Object listener, String priority, String bus) {
         record(EventDispatch.registerConsumer(listener, priority, bus));
@@ -100,9 +100,9 @@ public final class ForgeBusBridge {
     }
 
     /**
-     * 把派发机新建的登记项折成台账行。
+     * 把派发机新建的登记项折成记录行。
      *
-     * <p>可派发的那些也进台账（理由写成「已接入派发 + 事件类型 + 优先级」）：这条台账要能回答
+     * <p>可派发的那些也进记录表（理由写成「已接入派发 + 事件类型 + 优先级」）：这条记录表要能回答
      * 「我登记的监听器到底接上了没有」，只记坏的那一半会让整份报告看起来像「全部没接」。
      */
     private static void record(List<EventDispatch.Subscriber> created) {

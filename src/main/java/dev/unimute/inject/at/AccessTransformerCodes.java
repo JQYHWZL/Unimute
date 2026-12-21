@@ -6,7 +6,7 @@ package dev.unimute.inject.at;
  * <p>归属写死在这里是有意的：
  * <ul>
  *   <li>{@link #TARGET_ABSENT}（已登记在 {@code CapabilityGapCodes}）：规则解析成功、目标类/成员
- *       在宿主里不存在。归我方债——该在的类没在，是我们发出去的面缺东西或投影表缺行，不是模组写错。
+ *       在宿主里不存在。归加载器自己的问题——该在的类没在，是我们发出去的面缺东西或投影表缺行，不是模组写错。
  *       产出点：{@link AccessTransformerEngine#install}（类级）与 {@link AccessTransformerProgram}
  *       （成员级：规则在这份字节里没命中）。</li>
  *   <li>{@link #SOURCE_MISSING}：随加载器发布的那份 Forge widening 集没读到。已登记在
@@ -17,7 +17,7 @@ package dev.unimute.inject.at;
  */
 public final class AccessTransformerCodes {
 
-    /** 目标类/成员不存在（我方债）：登记在 {@code CapabilityGapCodes.ACCESS_TRANSFORMER_TARGET_ABSENT}。 */
+    /** 目标类/成员不存在（加载器自己的问题）：登记在 {@code CapabilityGapCodes.ACCESS_TRANSFORMER_TARGET_ABSENT}。 */
     public static final String TARGET_ABSENT =
             dev.unimute.failure.CapabilityGapCodes.Code.ACCESS_TRANSFORMER_TARGET_ABSENT.code();
 

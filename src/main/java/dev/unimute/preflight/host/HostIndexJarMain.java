@@ -361,7 +361,7 @@ public final class HostIndexJarMain {
                 }
                 String coordinate = coordinateOf(declared, relative);
                 if (coordinate.isBlank()) {
-                    // 坐标读不出来也要有一条自己的台账行：匿名坐标折成同一条会让两条坏条目变成一条。
+                    // 坐标读不出来也要有一条自己的记录行：匿名坐标折成同一条会让两条坏条目变成一条。
                     coordinate = "unnamed-library-" + libraryIndex;
                 }
                 // 同一个判据两处共用：平台适用 **且** 是主 artifact（分类器变体的 natives 不算）。

@@ -11,7 +11,7 @@ import java.util.Optional;
  *
  * <p>证据分两种，都来自本次启动<b>新增</b>的内容：
  * <ul>
- *   <li>{@link #stdoutMarker()}：宿主自己在同一个进程里打到 stdout 的行（接缝的台账）；</li>
+ *   <li>{@link #stdoutMarker()}：宿主自己在同一个进程里打到 stdout 的行（接缝的记录表）；</li>
  *   <li>{@link #logMarker()}：客户端自己写进 {@code logs/latest.log} 的行。</li>
  * </ul>
  *

@@ -8,13 +8,13 @@
 > 说的是「我们没评过」而不是「它没有未实现项」，这种行记 **`NOT_MEASURED`**（不进分子，也不并进 `NOT_RUN`）。
 >
 > - **已修（原「待修」那条判据缺陷）**：改之前 `balm-forge-1.20.1-7.3.44.jar` 逐件行写 `gaps=0`、日志里却有 32 条
->   `DEBT 放弃：…`，于是 **batch 判它 PASS、single 判它 PARTIAL——同一件两个判决**。根因：逐件行只数转换期缺口；
+>   `DEBT 放弃：…`，于是 **batch 判它 PASS、single 判它 PARTIAL——同一件两个判定结果**。根因：逐件行只数转换期缺口；
 >   batch 侧按 `DEBT … 模组=<id>` 归件重算，而注入阶段那几轮的未完成项记录行字段是 `clause=/subject=/detail=`，没有 `模组=`。
 >   修法：未完成项只有一处产生，逐件行按模组文件求并；两处重算全部删掉。
 > - **本机产线自检（`single` 模式，`f31409d88` + 本笔，加载器 jar sha256 `ba564898e09be269f27779d4e0a1a7fc1e90735dd5d298b897df79ab98cf75fa`）**——
 >   **这一组只算产线验证，不进发布说明、不当趋势；发布数字只认 CI 的 batch 结果（按分组，`NOT_MEASURED` 单列、不进分母也不进分子）**：
 >   ```
->   ACCEPTANCE_BATCH group=all total=45 PLAN_OK=1 PLAN_PARTIAL=25 REFUSED_OURS=19 REFUSED_MOD=0 DID_NOT_RUN=0 NOT_MEASURED=0 plan_ok_rate=0.0222   (mode=single；该次运行早于本笔改名，原文打的是 PASS=1/PARTIAL=25，本笔只改类别名、不改判决)
+>   ACCEPTANCE_BATCH group=all total=45 PLAN_OK=1 PLAN_PARTIAL=25 REFUSED_OURS=19 REFUSED_MOD=0 DID_NOT_RUN=0 NOT_MEASURED=0 plan_ok_rate=0.0222   (mode=single；该次运行早于本笔改名，原文打的是 PASS=1/PARTIAL=25，本笔只改类别名、不改判定结果)
 >   ```
 >   唯一 PASS 是 `cloth-config-11.1.136-forge.jar`；`balm-forge-1.20.1-7.3.44.jar` 由 PASS → `gaps=27`（等于它自己 27 条 `DEBT`）。
 > - **本机整批（`batch` 模式，45 件一次装载）`batch exit=1`**（4 组 `MOD_ID_DUPLICATE` 在依赖阶段整组拒绝）：
@@ -24,7 +24,7 @@
 > - 缺口码分布（single 逐件日志诊断，**不进对外数字**）集中在 `UNIQUE_MEMBER_UNSUPPORTED` / `METADATA_KEY_UNSUPPORTED` /
 >   `MIXIN_INJECTOR_UNSUPPORTED`，逐码表见 `docs/acceptance-runbook.md` §7。
 >
-**先读这一页，再看通过率。** 缺口是还没实现的部分，不是通过：`gaps>0` 的模组文件判决记 `REFUSED`（加载器自己没做到的部分），
+**先读这一页，再看通过率。** 缺口是还没实现的部分，不是通过：`gaps>0` 的模组文件判定结果记 `REFUSED`（加载器自己没做到的部分），
 不进通过率分子。只有四类算非加载器问题——模组冲突、模组重名、重复模组、不正常依赖。
 
 每条都带码：码是唯一入口，报表按码聚合；码表在 `failure/CapabilityGapCodes`、
@@ -32,7 +32,7 @@
 
 ## 第一人称禁令的覆盖范围（2026-12-19 主导者定，别再问一遍）
 
-**禁令只覆盖会出现在玩家或开发者能看到的地方的字符串**：启动摘要、拒绝行、崩溃页、Mods 屏、码表产物
+**禁令只覆盖会出现在玩家或开发者能看到的地方的字符串**：启动摘要、错误信息、崩溃页、Mods 屏、码表产物
 （`docs/refusal-codes.json`）、安装码。这些句子的主语只能是「加载器 / 模组 / 游戏」，因为它们会被当成
 **系统诊断**读，出现「我们」会让人以为有个说话的人在解释自己。
 
@@ -56,7 +56,7 @@
 - **为什么不能「猜着拼」**：内联进宿主 `<clinit>` 意味着两段体共用同一个局部变量数组，宿主那一段的槽号已经写死，
   我们的体再用同一批槽就是互相踩；仓里没有第二套槽编号，猜出来的字节是「看起来对、跑起来错」。
 - **证伪（这一档真的会分类一次）**：`src/test/java/dev/unimute/inject/injectAt/MixinClinitMergeTest.java#aStaticInitialiserThatUsesLocalSlotsIsRefusedWithItsOwnCode`
-  ——同一份夹具，唯一变量是混入 `<clinit>` 体里多一条 `ASTORE 0`，判决从「合入成功」变成这个码。
+  ——同一份夹具，唯一变量是混入 `<clinit>` 体里多一条 `ASTORE 0`，判定结果从「合入成功」变成这个码。
 
 ## 已知边界：无 donor 的 Forge 装载下不装能力成员
 
@@ -97,7 +97,7 @@
 | G-03 | 入口点描述符里的某类参数宿主提供不了实参 | L5 `host/**` | `--tests '*EntrypointArgumentProviderTest*'` 绿，且 `bash scripts/judge-corpus.sh` 逐件 `refusal` 行里 `ENTRYPOINT_ARGUMENT_UNSUPPORTED` 计数为 0 | `src/test/java/dev/unimute/host/EntrypointArgumentProviderTest.java` | open |
 | G-04 | 成员级「加载器视野没覆盖到这个拼写」 | L3 `preflight/host/**` | 今天 `--tests '*ViewTargetCoverageUnprovenTest*'` 绿的是「未覆盖 → 产出该码」；修好后同一输入必须改判成 `MIXIN_TARGET_*_UNRESOLVED`（模组缺陷），该用例随之改断言 | 无入口 | 无入口 |
 | G-05 | 类级「加载器说不了它在不在」 | L3 `preflight/host/**` | `--tests '*RealHostIndexTest*'` 的 `realHostIndexClearsClassUnresolvedForRealArtifacts` 绿，且 lithium 那 11 条 `class_` 目标在 `refusal` 行里归零 | `src/test/java/dev/unimute/preflight/host/RealHostIndexTest.java` | open |
-| G-06 | 打包启动里没有仓库根，条款表取不到 | L1 `contract/**` | `bash scripts/entry-jar.sh dist/unimute-boot-0.1.0.jar` 之后在仓库外 `java -jar`：判决行仍带 `clause=` 且日志无 `CLAUSE_REGISTRY_UNAVAILABLE` = 修好，出现该码 = 仍缺 | 无入口 | 无入口 |
+| G-06 | 打包启动里没有仓库根，条款表取不到 | L1 `contract/**` | `bash scripts/entry-jar.sh dist/unimute-boot-0.1.0.jar` 之后在仓库外 `java -jar`：结果行仍带 `clause=` 且日志无 `CLAUSE_REGISTRY_UNAVAILABLE` = 修好，出现该码 = 仍缺 | 无入口 | 无入口 |
 | G-07 | Forge 模组文件的 SRG 成员命名空间没投影到选择器与 `@Shadow` 成员 | L2 `convert/RefMap` + L3 | `bash scripts/judge-corpus.sh` 单跑 `touhoulittlemaid-1.5.3-forge`：`refusal` 行里 `MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN` 计数 0，且该件逐件 `gaps=0` | `scripts/judge-corpus.sh` | open |
 | G-08 | 25 个真实客户端类没被 mojmap 覆盖（7436 → 7411） | L3 `preflight/host/**` | `--tests '*RealHostIndexTest*'` 的 `unmappedClassesAreWhyOneIndexServesOneNamespace`：25 个类各自贴齐「类事实 + 成员表 + 索引键」后该数归零；归零前任何「这个类不存在」的结论都要打折扣 | `src/test/java/dev/unimute/preflight/host/RealHostIndexTest.java` | open |
 | G-09 | P5 命名空间：同单元重复事实、已带前缀的名字、存盘整份清理、裁定重复调用共同导致误改名 | L2 `plan/**` + `convert/member/**` | 判定结果对 lithium / krypton / sodium 各跑一次：逐件行出现 `member-namespace … renamed=0`，且 `MEMBER_RENAMED` 与引用陈旧拒绝各 0 行；`--tests '*MemberNamespace*Test*'` 绿 | `src/test/java/dev/unimute/plan/MemberNamespaceIdempotenceTest.java` | fixed(ea9e61d2b + 三件 renamed=0) |
@@ -105,10 +105,10 @@
 | G-11 | 同一落点上两条不同注入的指令级合成（相同前缀 + 不同后缀合并成一段新代码） | L4 `inject/**` | 造一件两条 `@Inject` 打同一 `@At` 的探针模组（`scripts/probe-mod`）：日志里两条处理器的探针 token 都出现、且出现「合成」行；今天的结局只有「一份代码两个名字」或「玩家选择」 | 无入口 | 无入口 |
 | G-12 | `LoadReport.abandonedLines()` / `CapabilityGap#carryReport` 曾只由测试调用 | L1 `failure/**` + L5 消费 | 已核（2026-12-13）：`HostLauncher#reportAbandoned` 印 `abandoned-section artifacts=… lines=…` 与逐条 `abandoned …`，数据取自 `report.abandonedLines()`；Mods 屏模型 `LoadOutcomeModel.from(Optional<LoadReport>)` 读同一个对象。读数：`--tests '*FacadeGapReachesAbandonedSummaryTest*'` → `tests=3 skipped=0 failures=0 errors=0`；真实沙箱启动日志 `36-A-boot.log:4971` 有 `abandoned-section artifacts=3 lines=676`（该日志 2026-12-06，非本轮重跑） | `src/test/java/dev/unimute/host/FacadeGapReachesAbandonedSummaryTest.java` | fixed(b68d53a38 + d31ab40c6 + 用例 3 绿 + 36-A-boot.log:4971) |
 | G-13 | `convert/GapLedger#reconcile` 把声明总数写成 `carried + gaps.size()`，差值恒 0，核对从上线起没生效过 | L2 `convert/**` | 造一件「声明数 ≠ 携带数」的模组文件走 `LoaderPipeline`，reconcile 必须抛；今天同一输入不抛（恒等） | 无入口 | 无入口 |
-| G-14 | `scripts/sandbox-run.sh` 曾把 `exit=1` 直接记 `refused`、不看判决行 → 崩溃与拒绝同形 | L6 `scripts/**` | 已核（2026-12-13）：`sandbox-run.sh` 里 `refused` 这个词 0 次出现（`grep -n refused scripts/sandbox-run.sh` 无输出），归因统一走它第 95 行 source 的 `scripts/lib/verdict.sh`；三份同退出码（都是 1）的日志实跑该函数得 `REFUSED` / `CRASHED` / `DID_NOT_RUN` 三种结论——退出码不再决定归因 | `scripts/sandbox-run.sh` | fixed(cd725b1c6 + 三档实跑 REFUSED/CRASHED/DID_NOT_RUN) |
+| G-14 | `scripts/sandbox-run.sh` 曾把 `exit=1` 直接记 `refused`、不看结果行 → 崩溃与拒绝同形 | L6 `scripts/**` | 已核（2026-12-13）：`sandbox-run.sh` 里 `refused` 这个词 0 次出现（`grep -n refused scripts/sandbox-run.sh` 无输出），归因统一走它第 95 行 source 的 `scripts/lib/verdict.sh`；三份同退出码（都是 1）的日志实跑该函数得 `REFUSED` / `CRASHED` / `DID_NOT_RUN` 三种结论——退出码不再决定归因 | `scripts/sandbox-run.sh` | fixed(cd725b1c6 + 三档实跑 REFUSED/CRASHED/DID_NOT_RUN) |
 | G-15 | 五档装载顺序第 1 档在生产路径恒为假阴性（`registersIntoVanillaRegistry` / `overridesVanillaData` 恒 `Signal.UNKNOWN`） | L5 `host/**` | `LoadOrderTierOneFactsTest`（4 条）绿；读数：含一条 `Registry.register` 的探针件 `load-order tier=1 …` + `load-order tier1 artifacts=1 yes=1 no=0 unknown=0 registry-sites=1`，对照件 `tier=3 … yes=0 no=1` | `src/test/java/dev/unimute/host/LoadOrderTierOneFactsTest.java` | fixed(d8debdc55 + 上述读数) |
 | G-16 | 模组字节残留门的结局③（表里有映射、输出仍是原名 → `WRITTEN_BYTECODE_INVALID`）没在真实输入上分过类 | L5 `host/**` | 两代映射表拼接、绕过 `ModByteProjection.project` 的写字节路径、表退化三类中任一类真实或构造输入被它拒一次，附模组文件 + sha + 清单原文 | 无入口 | 无入口 |
-| G-17 | `PLAN_REGISTRATION_ID_TWICE` 在 `LoaderPipeline#planUniqueness` 上**生产默认仍不可达**，但已不再是静默通过：清单第一行固定写 `uniqueness.facts=0 state=not-collected units=… sites=… reason=…`（`fbe988081`） | L1 `plan/**` + L5 接线 | 已核（2026-12-19）：事实源接上时同一探针产出 `LOADER_DEFECT/PLAN_REGISTRATION_ID_TWICE clause=CLS-004` 且清单 `facts=2 state=collected`（`RegistrationFactsOnProductPathTest` 3 条绿）；生产默认是 `facts=0 state=not-collected` | `src/test/java/dev/unimute/host/RegistrationUniquenessReadbackTest.java`（+ `RegistrationFactsOnProductPathTest`） | fixed(671c08010 + 事实源换成运行期读回：`RegistryBridge#claims` 在落地卡口先记声称，`host/RegistrationUniqueness` 把声称与读回差集合成一张事实表，`HostRunner#landNow` 在入口点之后判一次并印 `uniqueness.facts`；重名走 `REGISTRY_DUPLICATE`/`MOD_CONFLICT` 并点名两侧完整 id；本机 javac + JUnit 新用例 6/6、`ShimSourceCoverageTest` 5/5；计划期那一行的理由已改为指明判决读数在启动摘要里。**未取证**：真启动时的 `state=collected` 读数——本机没有可跑的 loader 发行件，运行期事实源只到产品路径用例级) |
+| G-17 | `PLAN_REGISTRATION_ID_TWICE` 在 `LoaderPipeline#planUniqueness` 上**生产默认仍不可达**，但已不再是静默通过：清单第一行固定写 `uniqueness.facts=0 state=not-collected units=… sites=… reason=…`（`fbe988081`） | L1 `plan/**` + L5 接线 | 已核（2026-12-19）：事实源接上时同一探针产出 `LOADER_DEFECT/PLAN_REGISTRATION_ID_TWICE clause=CLS-004` 且清单 `facts=2 state=collected`（`RegistrationFactsOnProductPathTest` 3 条绿）；生产默认是 `facts=0 state=not-collected` | `src/test/java/dev/unimute/host/RegistrationUniquenessReadbackTest.java`（+ `RegistrationFactsOnProductPathTest`） | fixed(671c08010 + 事实源换成运行期读回：`RegistryBridge#claims` 在落地卡口先记声称，`host/RegistrationUniqueness` 把声称与读回差集合成一张事实表，`HostRunner#landNow` 在入口点之后判一次并印 `uniqueness.facts`；重名走 `REGISTRY_DUPLICATE`/`MOD_CONFLICT` 并点名两侧完整 id；本机 javac + JUnit 新用例 6/6、`ShimSourceCoverageTest` 5/5；计划期那一行的理由已改为指明判定读数在启动摘要里。**未取证**：真启动时的 `state=collected` 读数——本机没有可跑的 loader 发行件，运行期事实源只到产品路径用例级) |
 | G-18 | 1.20.1 的 Forge 系身份分不清 Forge 与 NeoForge（三条候选判据全部落空） | L2 `convert/LoaderClaims` + L5 `adapt/identity` | `--tests '*ForgeLineIdentityTest*'` 绿，且同一模组文件的 `LoaderClaims.select` 结果与身份答复一致（`isForge()=true` / `isNeoForge()=false`，启动摘要带「身份推定 family=forge-line」行） | `src/test/java/dev/unimute/adapt/identity/ForgeLineIdentityTest.java` | fixed(0b7844e94 + `ForgeLineIdentityTests` 11/11、`ForgeLineIdentityTest` 4/4、`LoaderClaimsTest` 8/8 三绿；启动日志行原文 `identity family=forge-line artifact=… verdict=forge decisive=minecraftforge_api isForge=true isNeoForge=false candidates=neoforge-descriptor:absent,neoforge-mod-annotations:0,net-neoforged-classes:0,net-minecraftforge-classes:1`；纯声明件（只有 mods.toml、零 API 引用）判 `verdict=ambiguous` 并产出 `LOADER_FAMILY_AMBIGUOUS` 行) |
 | G-19 | Access Widener：判定档 `AccessVerdict.WIDENED` 曾从未产出。两条根因：①`AccessWidenerView#of` 生产零调用（注册表十个构造点全传 `empty()`）；②视图按名字匹配、而 IR 目标写作 `owner#name+descriptor`，记整串/查裸名**永远不相等**（判据从上线起没命中过） | L5 `host/**` + L4 `preflight/**` | 判定档在真实件上 `accessOf(…, 该模组声明)` 的 `WIDENED` 计数非 0；字节侧 `--tests '*AccessWidenerApplicationTest*'` 绿。**读数**：`lithium.accesswidener` 30 条声明→对照组 widened=0（NOT_ACCESSIBLE 12）/ 交出声明 widened=**12**；`architectury.accessWidener` 366 条→对照组 0（NOT_ACCESSIBLE 128）/ 交出声明 **128**；本机 javac+JUnit 跑判定侧新用例 + 上述字节侧用例共 **18 tests / 0 failed**。**仍未做**：计数还没进启动摘要（打印点归 L5 `host/**`） | `src/test/java/dev/unimute/preflight/host/AccessWidenerVerdictTierTest.java` | fixed(e635c1630 + 真实件 widened=12/128、对照组 0；18 tests 0 failed) |
 | G-20 | `net.neoforged` 身份查询垫片暂不实现 | L5 `adapt/**` | 测试模组集合扫 `INVOKESTATIC net/neoforged/fml/Platform.isNeoForge()Z` 是否出现在被调用方法体里：计数 > 0 = 触发条件成立（届时必须建），今天为 0；点号反射串不算 | 无入口 | 无入口 |
@@ -116,16 +116,16 @@
 | G-22 | 安装程序没在真实启动器上端到端验证过（全部判据都在 `@TempDir` 假实例上） | L6 `install/**` | 真实启动器：装一次 → 版本列表出现 `1.20.1-unimute` → 启动 → 日志出现 `UNIMUTE_ENTRY passThroughArguments=` 与 `mod-mappings tables=` 两行 | 无入口 | 无入口 |
 | G-23 | `dev.unimute.semantic` 包与随包 `semantic/shape/*.json` 已删（#470），发行件不得带回来 | L1 / 主 | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；退出 2 = 没跑起来（不算过），退出 1 = 条目被带回来了 | `scripts/check-dist-has-no-shape-assets.sh` | open |
 | G-24 | `coerceReturnType` / `captureTargetArgs` 无读者，`@Redirect` / `@ModifyArg` 处理器返回值不按签名强转 | L4 `inject/**` | 引擎调用点已生成 `I2L` / `L2I` / `CHECKCAST` / 装箱拆箱，判据只有一份（`ReturnConversion#between`），`RedirectTransform` / `ArgTransform` / `ConstantTransform` 三处都走它 | `src/test/java/dev/unimute/inject/injectAt/ReturnCoercionTest.java` | fixed(861f42e0d + ReturnCoercionTest 12/12；探针 `javap -c` 见 §九 的 `i2l`) |
-| G-25 | 形状档案删除后的反向闸门（发行件里 `semantic/shape` 条目数必须为 0） | L6 `scripts/**` | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；有条目时退出 1 并逐条打印；缺产物退出 2 = 没跑起来 | `scripts/check-dist-has-no-shape-assets.sh` | open |
+| G-25 | 形状档案删除后的反向检查（发行件里 `semantic/shape` 条目数必须为 0） | L6 `scripts/**` | `bash scripts/check-dist-has-no-shape-assets.sh <dist.jar>` 退出 0；有条目时退出 1 并逐条打印；缺产物退出 2 = 没跑起来 | `scripts/check-dist-has-no-shape-assets.sh` | open |
 | G-26 | `ENTRYPOINT_INACCESSIBLE` 在当前运行形态不可达（`Constructor#trySetAccessible()` 对未命名模块里的类返回 true） | L5 `host/**` | `--tests '*PrivateConstructorEntrypointTest*'` 绿 = 仍不可达（断言 `Outcome.Ran`）；它变红 = 第一次真实触发，届时改为断言该码 | `src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java` | open |
 | G-27 | 成员名写 mojmap、索引是 intermediary 时，裸名与带描述符的引用仍然对不上（本笔修好「类名拼写」后暴露，modernfix 121 条假缺口） | L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：`refusal` 行里 `MIXIN_TARGET_MEMBER_UNRESOLVED` 计数降为 0，且 32 件前后表无任何一件上涨；今天是 121 条，样本 `net.minecraft.class_4599#put`（映射表里是 `method_23798`，宿主里有） | `scripts/judge-corpus.sh` | open |
 | G-28 | **Forge 追加成员**：只在 Forge 打补丁的客户端里存在、映射表也不覆盖的成员，今天会被报成 `MIXIN_TARGET_MEMBER_UNRESOLVED`（形如「模组写错成员」） | L5 垫片覆盖范围 + L3 `preflight/host/**` | `bash scripts/judge-corpus.sh` 单跑 `modernfix-forge-5.28.9+mc1.20.1.jar`：这类目标的 `refusal` 行必须换成一枚**我方没实现的部分**码（宿主能力范围缺口），不再是 `MIXIN_TARGET_MEMBER_UNRESOLVED`；修前 8 条，样本见下方第十一节 | `scripts/judge-corpus.sh` | fixed(09b2bd1d3 + modernfix 成员级 8→0、32 件 `MEMBER_UNRESOLVED` 13→0 / `MEMBER_NOT_PROVEN` 0→13、合计 gaps 542→542)；**2026-12-20 改判**：那 8 条里只有 1 条是真补丁阶段（`LivingEntity#getCapability`），3 条指向原版 `FilePackResources` 自己声明/继承的成员（归 G-27 的映射与继承归位），4 条指向 Forge 自有类（`PathPackResources` / `NamespacedWrapper`）＝L5 垫片缺类，逐条依据见存档里的 `g28-g29-readjudication.md` |
 | G-29 | **MixinExtras 注入族**（`@WrapOperation`/`@WrapWithCondition`/`@ModifyExpressionValue`/`@ModifyReceiver`/`@ModifyReturnValue`/`@Local`/`@Share`）：13 件真实模组文件命中、全部只到带码拒绝，一条都没落地；注入阶段此前对这些注解静默 `continue` | L4 `inject/**` | load-side 那一发的 artifact 里 `supplementaries-1.20-3.1.45-fabric.jar` 的 stdout 必须出现带码行、且理由含 `@com.llamalad7.mixinextras.sugar.Local`（全限定名）；今天未取到（`--run` 路径 `classes=0`，注入阶段不可观测），逐件表见 §G-29 | `scripts/load-side/HostAssembleProbe.java` | open；**2026-12-20 改判**：这一族是**注入器缺口**不是补丁阶段缺口——541 条 MixinExtras 注解行里 375 条打 `net/minecraft/**`／`com/mojang/**` 的原版类、只有 6 条打 Forge 类，锚点 359 条是原版成员；它们现在全部停在 `MIXIN_INJECTOR_UNSUPPORTED`，缺口在 `inject/**` 的注解实现上 |
-| G-30 | **SRG refmap 的表输入**：`mixinConfig.refmap-srg` 这一族（18 件 / 210 行）的翻译层**已在**（`SrgMapping.projectMember` / `RefMap.unprojectedSrg`），缺的是 SRG→official 表没被 `SrgMapping` 认的路径接上——验收日志今天打的是 `srg-mapping maps-source=classpath` | L2 `convert/**` + L6 取数 | 判据：验收日志的 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`，且 `mixinConfig.refmap-srg` 行数下降（18 件里仅 `Jade` 可能因此变干净，其余 17 件仍带别的缺口——**收益是减行、不翻转判决**）；修法见 §G-30 | `scripts/mojang-inputs.tsv` | open |
+| G-30 | **SRG refmap 的表输入**：`mixinConfig.refmap-srg` 这一族（18 件 / 210 行）的翻译层**已在**（`SrgMapping.projectMember` / `RefMap.unprojectedSrg`），缺的是 SRG→official 表没被 `SrgMapping` 认的路径接上——验收日志今天打的是 `srg-mapping maps-source=classpath` | L2 `convert/**` + L6 取数 | 判据：验收日志的 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`，且 `mixinConfig.refmap-srg` 行数下降（18 件里仅 `Jade` 可能因此变干净，其余 17 件仍带别的缺口——**收益是减行、不翻转判定结果**）；修法见 §G-30 | `scripts/mojang-inputs.tsv` | open |
 | G-31 | **`RESOURCE_RELOAD` / `CLIENT_RESOURCES` 绑了但没有派发出口**：`ClientHook.RESOURCE_RELOAD` 被扫描器认出来并绑进 `ClientHooks`，但全仓没有一个派发点——订阅登记了、运行期永远不会被调用，**连缺口行都不产生** | L5 `host/**` + `adapt/client/**` | 判据是「派发行存在」，不是「重载能用」：今天 `grep -rn "fireResourceReload" src/main/java` 为 0，`ClientHooks` 只有 `fireTick`；修好后启动摘要应出现 `resource-reload` 派发行、清单有对应 `APPLIED`，且该行能从 `scripts/load-side-acceptance.sh` 的产物里 grep 到。今天 0 行 = **不可观测**，不是「已生效」 | `scripts/load-side-acceptance.sh` | fixed(f3344ac0b + 真跑 `--run` 出现 `builtin-site target=net.minecraft.class_3304#method_18232(…) state=applied mixin=…ResourceReloadHook`；派发探针 `resource-reload point=CLIENT_RESOURCES dispatched=1 hooks=2 unresolved=1 failures=0 n=1`；摘要 `client-hook resource-reload anchor=net.minecraft.class_3304#method_18232 dispatch=wired dispatches=0`；`grep -rn fireResourceReload src/main/java` = 4) |
 | G-32 | **模型渲染部分未承载（三档，2026-12-14 改判）**：模组自带的模型只作为声明被记录、**没有读者**；真正没承载的是三族 **Forge 扩展键**：`render_type` 121 / `minecraft:geometry`（基岩格式）115 / `loader`（obj 等外部几何）106。原列的 `elements`(1235)、`ambientocclusion`(112)、`display`(17)、`overrides`(13) **是分类错**——原版反序列器本来就读它们（见正文），已划掉 | L5 `host/**`；v1.1 含 L4 `inject/**` | 判据是「三族的键被承载」：今天 `CLIENT_UNMAPPED` 分档里这三族命中、且原版 `BlockModel$Deserializer` 的常量池里 `render_type`/`minecraft:geometry`/`format_version` **各 0 命中**（整 jar 7388 个 class）。**掉的是登记项、不是能力**：划掉四档后 `CLIENT_UNMAPPED` 由 2277 降到约 875（按分档相减是 900，差 25 说明分档有重叠，精确值未取到）。**不许靠「解析即抹除计数」让 CR005 归零** | `scripts/load-side-acceptance.sh` | open |
 | G-33 | **1.20.1 没有自己的版本表**：`manifest.json` 里 1.20.1/mojmap 只有条目 + `absent`，磁盘上 0 字节 ⇒ 「1.20.1 ↔ 任意版本」的判定中止在「本机没有这份字节」，而症状看起来像「这一版没有表」 | L3 `libs/version-tables/**` + 生成脚本 |  `mapped>0` **且** `class_` 出现次数 `=0`（两条必须同时：方向给反时生成器不报错、静默产出全 identity）。**读数**：`1.20.1-mojmap-fc1c18e0.tsv.gz` sha256 `fc1c18e0…`，`classes=32979 / members=96612 / mapped=7411 / identity=25`，`class_`/`method_`/`field_` 各 0 行；`verify-symbols.py --sample 100 --mutation-check` 对真实客户端 jar 100/100 present、0 absent；另有一条独立路径（翻转 intermediary 表 + 1.20.1 宿主索引 jar）与上表**逐字节相同** | `src/test/java/dev/unimute/preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest.java`（`VersionTables.load` 按清单校 sha256 与 `classes>0`，缺件或指纹不符即 `TableRejected`） | fixed(ffe5417b1 + 上列读数) |
-| G-34 | **gradle 发行件里一份映射表都没有**：读侧 `preflight/host/MappingTables` 从 classpath 的 `META-INF/unimute/maps/` 取表并按同源 `META-INF/unimute-maps.properties` 逐份核 sha256，而写侧此前只存在于 `scripts/loader-dist.sh`（产出 `build/loader-dist/`，不是 `build/libs/*.jar`）。玩家机器上没有 `libs/maps/`，于是那一档恒为 `MappingTables.Absent`，所有投影退化成「没有表」而判决照样出表 | `build.gradle`（`generateMapsManifest` + `processResources` + `jar` 闸门） | `unzip -l build/libs/*.jar` 里 `META-INF/unimute/maps/` 下的 `*.tiny` 条数必须等于清单 `count=`；`unzip -p build/libs/*.jar META-INF/unimute-maps.properties` 每行 sha256 必须等于把同名条目解出来算的 sha256；不一致时 `jar` 的 doLast 直接 fail | `src/test/java/dev/unimute/convert/ShippedMapsManifestAgreementTest.java` | fixed(0b7844e94 + 按同一规则打的 jar：`META-INF/unimute/maps` 下 4 条（3 表 + manifest.json）、清单 `count=3`、三份 sha256 全部 OK，读者侧 `maps-verified=3/3 pinned=present source=classpath`、`MappingLibrary.open ok version=1.20.1`；篡改一份表字节 → 读者抛 `MAPPING_TABLE_SHA_MISMATCH`，清单删一行 → `MAPPING_TABLE_UNPINNED`；`build/libs/*.jar` 本机未取到（本批不跑 gradle），取法见 §十七) |
+| G-34 | **gradle 发行件里一份映射表都没有**：读侧 `preflight/host/MappingTables` 从 classpath 的 `META-INF/unimute/maps/` 取表并按同源 `META-INF/unimute-maps.properties` 逐份核 sha256，而写侧此前只存在于 `scripts/loader-dist.sh`（产出 `build/loader-dist/`，不是 `build/libs/*.jar`）。玩家机器上没有 `libs/maps/`，于是那一档恒为 `MappingTables.Absent`，所有投影退化成「没有表」而判定结果照样出表 | `build.gradle`（`generateMapsManifest` + `processResources` + `jar` 检查规则） | `unzip -l build/libs/*.jar` 里 `META-INF/unimute/maps/` 下的 `*.tiny` 条数必须等于清单 `count=`；`unzip -p build/libs/*.jar META-INF/unimute-maps.properties` 每行 sha256 必须等于把同名条目解出来算的 sha256；不一致时 `jar` 的 doLast 直接 fail | `src/test/java/dev/unimute/convert/ShippedMapsManifestAgreementTest.java` | fixed(0b7844e94 + 按同一规则打的 jar：`META-INF/unimute/maps` 下 4 条（3 表 + manifest.json）、清单 `count=3`、三份 sha256 全部 OK，读者侧 `maps-verified=3/3 pinned=present source=classpath`、`MappingLibrary.open ok version=1.20.1`；篡改一份表字节 → 读者抛 `MAPPING_TABLE_SHA_MISMATCH`，清单删一行 → `MAPPING_TABLE_UNPINNED`；`build/libs/*.jar` 本机未取到（本批不跑 gradle），取法见 §十七) |
 | G-35 | **垫片「是否覆盖全部需求」的判据生产不用**：`ShimCoverage` 能算出「需求 N 条、覆盖 M 条」，但摘要只印一句 `shim.demand.pending`，缺成员时报表与全绿长得一样 | L5 `host/**` | 判据是**成员级**读数：`shim.coverage covered=P/T` 与逐条 `shim.coverage.missing 类#成员`。故意从 jar 里删一个垫片成员（`Event#getPhase`）后当天必须从 `covered=12/12 state=complete` 变成 `covered=11/12 state=incomplete` 并点名那一行；一个成员都没被点名时必须写 `state=not-collected`，不许当满分 | `src/main/java/dev/unimute/host/ShimDemandReport.java`（`coverageLines`） | fixed(fed7b15bb + 删成员前 `covered=12/12 state=complete`、删后 `covered=11/12 state=incomplete` + `shim.coverage.missing net.minecraftforge.eventbus.api.Event#getPhase()Lnet/minecraftforge/eventbus/api/EventPriority;`) |
 | G-36 | **`shim.face` 永远是 `absent`**：`intermediaryIndex` 只并 host / library / artifact，没有垫片源，于是「垫片里确实没有」永远只能说成「我们没看垫片」 | L5 `host/**` | 判据是摘要里的 `shim.face.classes` 非 0 且 `state` 不再是 `absent`；真实件 `touhoulittlemaid-1.5.3-forge` 上改前只有 `shim.demand.pending classes=208 reason=index.has-no-shim-source`，改后 `shim.face.classes=1146 state=present`、`shim.demand classes=204 absent=8 skipped.notShim=4`（absent 208→8）。**不许**把整只 loader jar 当 `IndexSource.shim`：`org/apache/logging/log4j/Level` 与 log4j 库事实不一致会抛 `ConflictingClassException`（已实跑复现） | `src/main/java/dev/unimute/host/ShimDemandReport.java`（`shimIndex`）+ `src/main/java/dev/unimute/preflight/host/ShimFace.java` | fixed(fed7b15bb + 读数同上：`shim.face.classes=1146 state=present`，absent 208→8；**main 上复核（2026-12-20，8f153a3d0…27d49fa99）**：`balm-forge-1.20.1-7.3.44.jar` + `client-intermediary-4c74a547.jar` 印 `shim.source classes=1018 state=present` / `shim.face.classes=1018 state=present` / `shim.demand classes=182 complete=0 partial=171 absent=11`；注入目标注册表也按同一份判据收源：同一件上 `net.minecraftforge.eventbus.api.NoSuchEvent` 的覆盖度改前 `INCOMPLETE`、改后 `COMPLETE`) |
 | G-37 | **服务端数据重载监听器仍无派发点**：`ForgeEventFactory#onResourceReload` 是 `AddReloadListenerEvent` 的唯一构造点，全仓 **0 调用**，于是 Forge 模组写给数据包（配方 / 标签 / 语言）的 `PreparableReloadListener` 永远登记不上。客户端那半 2026-12-19 已接上（`host/builtin/ReloadListeners` + `ReloadListenerFanout` + 第一次重载投 `RegisterClientReloadListenersEvent`），服务端走的是另一条重载管线，本期没动 | L5 `host/**` + `net/minecraftforge/**` 垫片 | `grep -rn "onResourceReload" src/main/java src/test/java` 只有定义那一处、产品 0 调用 ⇒ 今天服务端监听器 0 条被登记。补上之后判据与客户端同形：注册一个服务端监听器 → 数据重载后它被调用且管理器查得到模组数据包条目，派发行带 `kind=server`（客户端那行带 `kind=client`，两行不许混成一个数） | `src/main/java/net/minecraftforge/event/ForgeEventFactory.java`（`onResourceReload`） | open |
@@ -159,7 +159,7 @@
 
 ### G-14 → `fixed(cd725b1c6 …)`：`exit=1` 不再被当成拒绝
 
-- 原文：`scripts/sandbox-run.sh` 里 **`refused` 一次都不出现**（`grep -n refused scripts/sandbox-run.sh` 无输出），第 95 行 `. "$HERE/lib/verdict.sh"` 是唯一归因入口；`scripts/lib/verdict.sh` 的 `unimute_verdict()` 按「判决行 > 崩溃 > 退出码」排优先级，`USAGE`（退出码 2）、`DID_NOT_RUN`（无判决行且无崩溃证据）各占一档。引入提交 `cd725b1c6`（2026-12-12，`sandbox: 判决行优先，退出码不再当拒绝`）。
+- 原文：`scripts/sandbox-run.sh` 里 **`refused` 一次都不出现**（`grep -n refused scripts/sandbox-run.sh` 无输出），第 95 行 `. "$HERE/lib/verdict.sh"` 是唯一归因入口；`scripts/lib/verdict.sh` 的 `unimute_verdict()` 按「结果行 > 崩溃 > 退出码」排优先级，`USAGE`（退出码 2）、`DID_NOT_RUN`（无结果行且无崩溃证据）各占一档。引入提交 `cd725b1c6`（2026-12-12，`sandbox: 判决行优先，退出码不再当拒绝`）。
 - 读数：三份**退出码都写 1** 的日志喂同一个函数，得到三种结论：
 
 ```
@@ -283,7 +283,7 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 
 ## 三、加载器自己的不变量还没接进运行路径
 
-这些不影响判决，但会让「听起来有据」变成「其实没人看」：
+这些不影响判定结果，但会让「听起来有据」变成「其实没人看」：
 
 <a id="g-12"></a>
 - `LoadReport.abandonedLines()` / `CapabilityGap#carryReport` 模型建好，只有测试在调；
@@ -293,7 +293,7 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
   那条「差值 ≠ 0 就抛」的不变量因此恒等于 0——**核对从上线起没生效过**，
   在此之前报表里的缺口数只当「代码算出来的值」，不当核对过的数。
 <a id="g-14"></a>
-- `scripts/sandbox-run.sh:160` 把 `exit=1` 直接记 `refused`、不看判决行 → 崩溃与拒绝同形。
+- `scripts/sandbox-run.sh:160` 把 `exit=1` 直接记 `refused`、不看结果行 → 崩溃与拒绝同形。
   在这条修好之前，批量跑出来的「全部被拒」都要先怀疑脚本。
 <a id="g-15"></a>
 - **五档装载顺序的第 1 档（机制修改）在生产路径上曾恒为假阴性**（`host/LoadOrder`，PR #424 落地），
@@ -314,10 +314,10 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
   摘要里的 `unknown=<n>` 是这条缺口的唯一告警：**`unknown` 恒等于件数就说明证据源又断了**。
 
 <a id="g-16"></a>
-### 模组字节残留门的结局③（A1 / UNIM-154）：判决路径今天还没分过类
+### 模组字节残留门的结局③（A1 / UNIM-154）：判定路径今天还没分过类
 
 `host/ModByteResidueGate` 的「表里明明有映射、输出里却仍是原名 → `WRITTEN_BYTECODE_INVALID` 拒绝」这一档，
-**目前在真实输入上一次都没分过类**。按「每加一条判决路径必须回答它在哪一次真实输入上分过类」这条口径，
+**目前在真实输入上一次都没分过类**。按「每加一条判定路径必须回答它在哪一次真实输入上分过类」这条口径，
 它今天还只是纸上的分支，不许当成防线计入。
 
 1. **为什么今天不可达**：投影走 `ClassRemapper`，它在每一个类型位置都会被调用（父类、接口、字段与方法描述符及签名、
@@ -436,7 +436,7 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
    真实件读数（1.20.1 宿主索引 jar + 测试模组集合里的真 AW 文件，同一批目标两组对照）：`lithium` 对照组 widened=0 /
    交出声明 12；`architectury` 0 / 128。**仍未做的一半**：这一档的计数还没并进启动摘要的
    `access-widener declared/applied/missed` 那一行——打印点在 L5 `host/**`；本笔一度加了 `accessAudit()`，被隐藏错误审计
-   判成新 HIGH `[test-only]`（产品里没人读它），已按闸门口径收掉，等 L5 接线时一起打印。
+   判成新 HIGH `[test-only]`（产品里没人读它），已按检查规则口径收掉，等 L5 接线时一起打印。
 7. **代价（全局放宽，必须明说）**：我们只有一个宿主类空间，所以 `transitive-*` 与普通声明在字节层面同效。
    全局放宽意味着「**不依赖它的模组也可能拿到放宽**」，方向是**更宽松而不是更严**，**不会误杀**正常模组，
    但可能让某些模组走到上游不会走的路径。启动摘要里有一行 `access-widener: N 条 transitive 已全局放宽
@@ -569,9 +569,9 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 
 
 <a id="g-25"></a>
-## 九、形状档案删除后的反向闸门（#470，L-9）
+## 九、形状档案删除后的反向检查（#470，L-9）
 
-§八 删掉了包与三份 `semantic/shape/*.json`。删掉之后需要一个**反向闸门**，否则它们将来可能被重新打进发行件而没人发现：
+§八 删掉了包与三份 `semantic/shape/*.json`。删掉之后需要一个**反向检查**，否则它们将来可能被重新打进发行件而没人发现：
 
 **判据**：发行件里 `semantic/shape` 条目数必须为 0。
 **输入**：打包后的 dist 路径（`<dist.jar>`），不是源码树——单测看不见打包结果。
@@ -579,7 +579,7 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 **这条不等于「已覆盖」**：它只证明「这次打出来的包没带形状档案」，不证明任何运行期能力存在。
 
 <a id="g-26"></a>
-## 九、当前运行形态下不可达的判决分支
+## 九、当前运行形态下不可达的判定结果分支
 
 - **`ENTRYPOINT_INACCESSIBLE`（LOADER_DEFECT）**：入口构造器/方法存在但不可访问时使用。实测：`Constructor#trySetAccessible()` 对**未命名模块**里的类**返回 true**，所以 private 构造器的普通模组类照常实例化，该分支触发不了。
   - 证据用例：`src/test/java/dev/unimute/host/PrivateConstructorEntrypointTest.java`（断言 `Outcome.Ran`；它变红即说明运行形态变了、该分支第一次被真实触发，届时改为断言该码）。
@@ -597,7 +597,7 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 所以修前它的成员级一条都没产生；那一层被修好后它继续往下走，产生 **121 条 `MIXIN_TARGET_MEMBER_UNRESOLVED`**，
 形态是「成员名写 mojmap、索引是 intermediary」。报告里必须两栏并列读：
 
-- `gaps` 73→211 与判决 `REFUSED_OURS`→`PLAN_PARTIAL` 是两件事：前者是**暴露**，后者是**从「整件不可用」变成「可用但有未实现项」**；
+- `gaps` 73→211 与判定结果 `REFUSED_OURS`→`PLAN_PARTIAL` 是两件事：前者是**暴露**，后者是**从「整件不可用」变成「可用但有未实现项」**；
 - 这 121 条是本笔暴露的既有假缺口，不是本笔引入。
 
 **样本（贴齐三样）**：目标 `net.minecraft.class_4599#put`；映射表 `mojmap-intermediary-a577a487.tiny` 里
@@ -633,7 +633,7 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 **新增拒绝码或新分桶要先报主导者**——本文件此条只登记缺口形态与归因口径，不改码表。
 
 **证伪形态**：`modernfix` 单跑，这 8 条不再以 `MIXIN_TARGET_MEMBER_UNRESOLVED` 出现（换成我方没实现的部分码或改判），
-其余件的缺口数与判决不变。
+其余件的缺口数与判定结果不变。
 
 **跑法条件**：本条的 `542`（32 件合计 gaps）是**未传 `--version-json`** 的跑法所得，与补参后的读数不可直接比较；
 补参会改变 `coverage` 那一格，进而改变「类没解析到」这一档的降级路径。
@@ -673,7 +673,7 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 `org/spongepowered/asm/mixin/injection/**` 与 `gen/`，MixinExtras 注解在分派循环里被**静默 `continue`**
 （既无计划也无拒绝）。`#628` 已修：`injector/` 与 `sugar/` 两个命名空间都纳入、落到既有带码分支，
 拒绝理由对 MixinExtras 用全限定名。**正向证据仍未取到**——`LoaderMain --run` 路径 `classes=0`，注入阶段不可观测；
-并入发布闸门那次启动（见存档里的 `release-gate-launch-checklist.md` 第 2 项）。**本条状态是 `open`，正向待并入启动。**
+并入发布检查那次启动（见存档里的 `release-gate-launch-checklist.md` 第 2 项）。**本条状态是 `open`，正向待并入启动。**
 
 <a id="g-30"></a>
 ## 十三、SRG refmap 的表输入：翻译层已在，缺的是表
@@ -696,7 +696,7 @@ G-27 那一族修完之后（modernfix 的成员级 121 → 8），剩下这 8 �
 2. 用 `-Dunimute.srgMapping=<解出的 joined.tsrg 路径>` 启动验收（不必进仓，8.7 MiB）；
 3. **生效判据**：日志里 `srg-mapping maps-source` 从 `classpath` 变 `tsrg`。
 
-**收益口径**：减行、不翻转判决——18 件里只有 `Jade-1.20.1-Forge-11.13.3` 的码集只有这一枚（可能变干净），
+**收益口径**：减行、不翻转判定结果——18 件里只有 `Jade-1.20.1-Forge-11.13.3` 的码集只有这一枚（可能变干净），
 其余 17 件同时带 `MIXIN_INJECTOR_UNSUPPORTED` / `MIXIN_PLUGIN_UNSUPPORTED` / `MIXIN_REQUIRE_COUNT_UNSUPPORTED` /
 `MIXIN_TARGET_WILDCARD_UNSUPPORTED` / `EVENT_UNMAPPED` / `METADATA_KEY_UNSUPPORTED` 等，喂对表只会降行数。
 
@@ -818,7 +818,7 @@ for k in render_type minecraft:geometry format_version; do echo "$k $(grep -ral 
 1. **配置未加载时 `ConfigValue#get`/`set` 走声明侧的值**：上游此时 `get`（开发环境）抛 `IllegalStateException`、
    `set` 抛 `NullPointerException`。原因：既有冻结用例
    `ForgeConfigSpecBuilderFaceTest#enumSetRefusesAValueOutsideTheDeclaredWhitelist` 钉的就是「未加载时 `set` 可用」，
-   改成上游形态要连它一起改、并重算冻结链。**配置加载之后 `get`/`set`/`getDefault` 与上游逐字节一致。**
+   改成上游形态要连它一起改、并重算校验用的历史哈希链。**配置加载之后 `get`/`set`/`getDefault` 与上游逐字节一致。**
 2. **配置文件不存在时我们不替玩家建文件**：上游 `setupConfigFile` 会建目录 + 建空 TOML 再 `initEmptyFile`，
    于是 `isLoaded()` 变成 `true`（值全默认）。我们的口径是：文件不存在就不加载，
    打一行 `CONFIG_FILE_ABSENT`（点名文件与目录），`isLoaded()` 保持 `false`，模组读到的仍是声明里的默认值。
@@ -922,7 +922,7 @@ python tools/version-table/gen.py --version 1.20.1 --namespace mojmap --jar <ind
 **这一格此前是什么形态**：读侧写完了、拒绝码也登记了（`MAPPING_TABLE_ABSENT` / `_SHA_MISMATCH` / `_UNPINNED`），
 `libs/maps/` 里五张表都在，`scripts/loader-dist.sh` 也把表打进了 `build/loader-dist/unimute-loader.jar`——
 **唯独 `build/libs/*.jar` 这一条产物没有表**。开发机靠 `-Dunimute.repoRoot` 读 `libs/maps/`，
-玩家机器上没有那个目录，于是这一档恒为 `Absent`：不崩、不报错，只是所有投影退化成「没有表」，判决照样出表。
+玩家机器上没有那个目录，于是这一档恒为 `Absent`：不崩、不报错，只是所有投影退化成「没有表」，判定结果照样出表。
 
 **现在的形态**（`build.gradle`）：
 
@@ -1064,14 +1064,14 @@ G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格�
 > **清单不是免责清单，是未实现项清单。** 一条一行，五列：`缺口 | 影响（玩家看到什么） | 归属（哪个包/哪条线） | 补齐方式（一句话可执行） | 状态`。
 >
 > **排序不按报告顺序**，按玩家能感知的顺序排四档：
-> ① 玩家能感知的功能缺口（事件派发 / 注册与能力桥 / 注入落点）→ ② 判决与登记缺口（码未登记、记录未接入、缺口被记成别人的事）
+> ① 玩家能感知的功能缺口（事件派发 / 注册与能力桥 / 注入落点）→ ② 判定结果与登记缺口（码未登记、记录未接入、缺口被记成别人的事）
 > → ③ 可复算与确定性（索引命名、指纹、夹具、两份实现）→ ④ 风格与可见性。
 >
 > **数据来源**（全部已落盘，逐条可复核）：
 > - `~/.capy/artifacts/captain-p1knad/reports/UNIM-227.md` —— 严厉审计 91 条（阻断 3 / 高 23 / 中 36 / 低 29），审计树 `02c89cdc`
 > - `~/.capy/artifacts/captain-p1knad/reports/UNIM-222.md` —— `notPostedByUs()` 那三个「有 post 调用、零调用方」的投递点
 > - `~/.capy/artifacts/captain-p1knad/handoffs/UNIM-211/` —— `class-gaps.tsv` 3517 行（fabric-api 1157 / forge 1055 / fabric-loader 625 / mixin 529 / night-config 151）、`member-gaps.tsv` 1574 行（fill 1023 / deferred 524 / declared-gap 26）、`not-obtained.tsv` 7 行
-> - `~/.capy/artifacts/captain-p1knad/reports/UNIM-224.md` —— `patched-member` 闸门那条已知红
+> - `~/.capy/artifacts/captain-p1knad/reports/UNIM-224.md` —— `patched-member` 检查规则那条已知红
 >
 > **状态口径**：`已补 <sha>` = 在 `85e727d20` 之后的树上复核过；`待补` = 在 `85e727d20` 上用 grep 复核**仍然成立**；
 > `待补·未复核` = 报表里有、本轮没在树上复核（**不许当成已修**）。条目号沿用审计编号（`227/H10` = UNIM-227 高第 10 条）。
@@ -1105,36 +1105,36 @@ G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格�
 | `227/L17` `cpw Environment.find*` 恒 `Optional.empty()` 未留痕 | 模组查到「没有这个环境」而不是「加载器没查」 | `cpw/mods/**`（L5） | 走带码缺口行 + 按上游实现 | 待补 |
 | `227/L20` `ForgeGui` 等 HUD 覆盖 API 缺口只打印 | 模组 HUD 不显示，日志有行但无码 | `net/minecraftforge/client/**`（L5） | 缺口进清单带码 | 待补 |
 
-### 档② 判决与登记缺口
+### 档② 判定结果与登记缺口
 
 | 缺口 | 影响（玩家看到什么） | 归属（包 / 线） | 补齐方式（一句话可执行） | 状态 |
 | --- | --- | --- | --- | --- |
 | `227/H9` 运行期注册重名被记成**我方**还没实现的功能；`REGISTRY_DUPLICATE` 产出点输入恒空（`new RegistryCall` 全仓 0） | 两件模组抢同一 `ns:path` 时同一事实两个相反归属（一处「加载器没接上」/ 一处 `MOD_DEFECT`），且都不给两个来源 | `host/RegistryBridge`（L5）+ `failure`（L1） | 落地前查 `Landed` 表，已存在即 `REGISTRY_DUPLICATE` + 两个来源；`RegistryBinder` 那条永空的路给真输入或删 | 待补 |
-| `227/H8` 依赖层还没实现的功能被造成硬拒绝（`DEPENDENCY_RANGE_UNPARSEABLE` 走 `Refusals.capabilityGap`），且这段在「缺口不许中止」的兜底循环之前 | 「加载器没实现这类区间」直接翻成「模组不加载」，trace `inputs` 变空、比不了分歧 | `depend/DependencyGraph`（L2）+ `host/LoaderPipeline`（L5） | 依赖缺口走缺口通道（继续加载 + 台记录行），只有语法坏才硬拒 | 待补 |
-| `227/H1` `INJECT_LOCALS_FAIL_EXCEPTION` 未登记 → 整份 `unimute-report.json` 退化成「每件 INTERNAL_DEFECT」 | 一条签名不符赔上同一轮**所有**模组文件的判决，读起来像加载器整体崩了 | `inject/injectAt`（L4）+ `failure/LedgerCodes`（L1） | 已登记进 `LedgerCodes`；`InjectionDetails` 对未登记码带原码降级，不许抛 | 已补 `e89978cd9` |
+| `227/H8` 依赖层还没实现的功能被造成硬拒绝（`DEPENDENCY_RANGE_UNPARSEABLE` 走 `Refusals.capabilityGap`），且这段在「缺口不许中止」那条继续加载的循环之前 | 「加载器没实现这类区间」直接翻成「模组不加载」，trace `inputs` 变空、比不了分歧 | `depend/DependencyGraph`（L2）+ `host/LoaderPipeline`（L5） | 依赖缺口走缺口通道（继续加载 + 台记录行），只有语法坏才硬拒 | 待补 |
+| `227/H1` `INJECT_LOCALS_FAIL_EXCEPTION` 未登记 → 整份 `unimute-report.json` 退化成「每件 INTERNAL_DEFECT」 | 一条签名不符赔上同一轮**所有**模组文件的判定结果，读起来像加载器整体崩了 | `inject/injectAt`（L4）+ `failure/LedgerCodes`（L1） | 已登记进 `LedgerCodes`；`InjectionDetails` 对未登记码带原码降级，不许抛 | 已补 `e89978cd9` |
 | `227/H11` 本片 42 个诊断码里 41 个不在任何码表（含注释自称已登记的 `LISTENER_FAILED`） | 拒绝/降级行按码聚合全落「其它」，没有玩家文案 | L5 产出 + L1 登记 | 41 个码逐个判「真拒绝 / 缺口 / 观测」并登记；`SC009` 补反向判据（登记了没产出也算） | 待补 |
 | `227/H18` `MANIFEST_*` 全族 15 个事件码零产出、零测试、无 pending 清单 | 一整族「manifest 判定结果」在码表里看着存在，产品从没产出过 | `failure/EventCodes`（L1） | 接进判定结果，或进 `PROVISIONAL` 并写 `reason` + `reachableWhen` | 待补 |
-| `227/H2` 引导链自己的拒绝只写 stderr，stdout 零判决行（契约 §2 要求 exit=1 时首行 `REFUSED`） | 27 个 `BootCode` 在按契约写的脚本里一律记成「没跑起来」——真实拒绝消失在统计里 | `boot/BootMain`（L6）+ 契约口径（主） | 二选一：BootMain 也按 §2 在 stdout 打 `REFUSED`，或把 §2 拆成「loader 入口 stdout / boot 入口 stderr」两栏并同步改脚本 | 待补 |
-| `227/H3` 判读只看 stdout 尾部 400 行窗口 | 拒绝条目一多判决行被挤出窗口 → 真实拒绝被判「没有判决」 | `boot/BootMain`（L6） | 判读改流式（读到最后一行为止），或把判决行单独收进固定文件 | 待补 |
-| `227/H7` `SourceJar.has` 认嵌套条目、`requireEntry` 只查本层 → 「先 has 再 require」的闸门抛**未捕获** `NoSuchElementException` | 外层无描述符、`META-INF/jars/*` 里有一份的 JiJ 模组文件转换期崩，且退出码与拒绝同数、无判决行 | `convert/SourceJar`（L2） | 拆 `hasLocal`/`hasNested`，闸门只用 `hasLocal`；`requireEntry` 与 `has` 走同一查找 + 一条 JiJ 正例 | 待补 |
+| `227/H2` 引导链自己的拒绝只写 stderr，stdout 零结果行（契约 §2 要求 exit=1 时首行 `REFUSED`） | 27 个 `BootCode` 在按契约写的脚本里一律记成「没跑起来」——真实拒绝消失在统计里 | `boot/BootMain`（L6）+ 契约口径（主） | 二选一：BootMain 也按 §2 在 stdout 打 `REFUSED`，或把 §2 拆成「loader 入口 stdout / boot 入口 stderr」两栏并同步改脚本 | 待补 |
+| `227/H3` 判读只看 stdout 尾部 400 行窗口 | 拒绝条目一多结果行被挤出窗口 → 真实拒绝被判「没有判定结果」 | `boot/BootMain`（L6） | 判读改流式（读到最后一行为止），或把结果行单独收进固定文件 | 待补 |
+| `227/H7` `SourceJar.has` 认嵌套条目、`requireEntry` 只查本层 → 「先 has 再 require」的检查规则抛**未捕获** `NoSuchElementException` | 外层无描述符、`META-INF/jars/*` 里有一份的 JiJ 模组文件转换期崩，且退出码与拒绝同数、无结果行 | `convert/SourceJar`（L2） | 拆 `hasLocal`/`hasNested`，检查规则只用 `hasLocal`；`requireEntry` 与 `has` 走同一查找 + 一条 JiJ 正例 | 待补 |
 | `227/H13` 启动仲裁四份输入两份在仓库里不存在（`preflight/injection-surface`、`contracts/domain-ledgers.json`），另两份按相对 CWD 取；缺件时返回空规则只留一条 note，仲裁照报 `findings=0` | 「无冲突」与「根本没查」在日志里同一个读数；冲突类本该显式拒绝 | `host/HostLauncher`（L5）+ 数据资产（主） | 四份数据随入口 jar 打包按 jar 内资源读，或登记「本版不启用仲裁」并在启动摘要明说；空规则必须有码 | 待补 |
 | `227/H14` 注入阶段文件的唯一产出方产品零调用，消费方路径写死成相对 CWD（`Arbitrator` 每轮打 `unchecked`） | `GLOBAL_IMPACT` 这条判据自上线起从未生效（不是「没有全局影响」，是「没人算」） | `inject/InjectionSurfaceWriter`（L4）+ `host`（L5） | writer 接进转换/预检收尾，路径改配置项；未产出就带码拒绝而不是 `unchecked` | 待补（本树未见该类源码，需先确认是否已删） |
 | `227/H15` `accessOf` / `HostMemberAccess.decide` 产品零消费：private 目标照做，运行期 `IllegalAccessError` 归模组 | 注入到 private 成员时该加载器判的判据丢给运行期，归因指错方向 | `preflight/host`（L3）+ `inject`（L4） | L4 在定落点前调 `decide`；判不出按「还没实现的功能」而不是「模组缺陷」 | 待补 |
-| `227/H17` `GapLedger.injectionCapability` + `InjectionCapability` 全仓零读者 | 声明了 Mixin plugin 的模组文件「注入能力 UNKNOWN → 不许按通过算」这条判决从没被算过 | `convert/GapLedger`（L2）+ `LoadReport` 写入方（L5） | 写入方读它；判不出就删并写明由谁替代 | 待补 |
+| `227/H17` `GapLedger.injectionCapability` + `InjectionCapability` 全仓零读者 | 声明了 Mixin plugin 的模组文件「注入能力 UNKNOWN → 不许按通过算」这条判定结果从没被算过 | `convert/GapLedger`（L2）+ `LoadReport` 写入方（L5） | 写入方读它；判不出就删并写明由谁替代 | 待补 |
 | `227/H20` access-transform 缺口只进 stdout 不进报告（`install()` 返回值两处丢弃） | AT 缺口在报表侧完全不可见 | `preflight/host`（L3）+ `inject`（L4） | 缺口进 `GapLedger` 而不是只打印 | 待补 |
-| `227/H21` UMIR 版本闸两处实现：产品走无码 `IllegalArgumentException`，带码的 `schema/UmIrSchemas` 只有测试在调 | 版本不匹配时玩家看到崩溃而不是带码拒绝 | `ir/UmIr`（L3）+ 主 | 产品走带码那一路，`UmIrSchemas` 成为唯一判据 | 待补 |
+| `227/H21` UMIR 版本检查两处实现：产品走无码 `IllegalArgumentException`，带码的 `schema/UmIrSchemas` 只有测试在调 | 版本不匹配时玩家看到崩溃而不是带码拒绝 | `ir/UmIr`（L3）+ 主 | 产品走带码那一路，`UmIrSchemas` 成为唯一判据 | 待补 |
 | `227/H23` `BuildStamp.missingReason*` 零消费者，javadoc 承诺「同一处日志多打一行」 | 「戳读不出来」的原因永远不出现在日志，版本投诉无法归因 | `boot`（L6） | 接进启动摘要那一行，或删掉承诺 | 待补 |
 | `227/M4` `gaps → LoadReport.Detail` 两份映射，产品那份丢证据 | 报告里只剩通用句，读不到是哪条声明没承载 | `convert/GapLedger` vs `host/LoadReportWriter` | 只留产品那份并带上证据 | 待补 |
-| `227/M16` 读回差集 `replaced/removed` 只打印不判决 | 注册项没进注册表时日志有行、判决照过 | `host/HostRunner`（L5） | 差集非空即带码（我方没实现的部分） | 待补 |
-| `227/M17` 注册窗口两枚码 `REGISTRY_WINDOW_*` 在 `host/**` 里没有任何判据 | 码表里像有这道闸，实际不存在 | `failure/HostCodes`（L1）+ `host`（L5） | 建判据或进 `PROVISIONAL` | 待补 |
-| `227/M5` 三个码产出点齐全但全仓零测试引用（`ACCESS_WIDENER_INVALID`、`MIXIN_CONFIG_ROOT_NOT_OBJECT`、`MOD_METADATA_AMBIGUOUS`） | 三条判决路径从没分过一次类 | `convert/depend`（L2） | 每条补一条正向用例（该拒的形态真的拒） | 待补 |
-| `227/M20` `tools/audit/run.sh`、`reconcile-code-tables.sh` 在 6 个 workflow 里零引用 | AGENTS 说「与 staticCheck 并列的闸门」不在 CI 里，红不红都不影响合并 | 主 / CI | 接进 `ci.yml`，结果与 `staticCheck` 并列贴原文输出 | 待补 |
+| `227/M16` 读回差集 `replaced/removed` 只打印不参与判定 | 注册项没进注册表时日志有行、判定照过 | `host/HostRunner`（L5） | 差集非空即带码（我方没实现的部分） | 待补 |
+| `227/M17` 注册窗口两枚码 `REGISTRY_WINDOW_*` 在 `host/**` 里没有任何判据 | 码表里像有这条检查规则，实际不存在 | `failure/HostCodes`（L1）+ `host`（L5） | 建判据或进 `PROVISIONAL` | 待补 |
+| `227/M5` 三个码产出点齐全但全仓零测试引用（`ACCESS_WIDENER_INVALID`、`MIXIN_CONFIG_ROOT_NOT_OBJECT`、`MOD_METADATA_AMBIGUOUS`） | 三条判定路径从没分过一次类 | `convert/depend`（L2） | 每条补一条正向用例（该拒的形态真的拒） | 待补 |
+| `227/M20` `tools/audit/run.sh`、`reconcile-code-tables.sh` 在 6 个 workflow 里零引用 | AGENTS 说「与 staticCheck 并列的检查规则」不在 CI 里，红不红都不影响合并 | 主 / CI | 接进 `ci.yml`，结果与 `staticCheck` 并列贴原文输出 | 待补 |
 | `227/M21` 真实启动（`sandbox.yml`）、垫片覆盖范围（`shim-surface.yml`）、20×50 矩阵（`mod-matrix.yml`）全是 `workflow_dispatch` | 三条最重要的验收靠人记得点，不会自动发现回归 | 主 / CI | 至少给 `sandbox.yml` 加夜间 schedule | 待补 |
-| `227/M18` `BootMain.main` 无崩溃兜底，未捕获异常落成退出码 1（与拒绝同数） | 「加载器崩了」与「带码拒绝」在脚本里同一个数 | `boot/BootMain`（L6） | 加顶层 catch → 退出码 3 + `[INTERNAL_DEFECT]` 首帧 | 待补 |
+| `227/M18` `BootMain.main` 没有顶层 catch，未捕获异常落成退出码 1（与拒绝同数） | 「加载器崩了」与「带码拒绝」在脚本里同一个数 | `boot/BootMain`（L6） | 加顶层 catch → 退出码 3 + `[INTERNAL_DEFECT]` 首帧 | 待补 |
 | `227/M32` `readMember` 把「调用抛异常」和「成员不存在」折成同一个 `null` | 真实异常被记成「没有这个成员」，归因指错 | `event/ForgeEventFactory`（L5） | 两种结局分开：异常原样上抛或带码 | 待补 |
 | `227/M33` `MinecraftForge`/`ForgeBusBridge` 类注释写「派发未实现」，与代码相反 | 后来者按注释判断，会把能用的东西当没做 | `common/MinecraftForge`（L5） | 改注释到与代码一致 | 待补 |
 | `227/M34` 同一次「模组订阅」两套派发实现（`EventDispatch` vs `HostEvents`/EventBinder），各接一半 | 一半订阅走这条、一半走那条，漏谁都不响 | `host`（L5） | 收成一条派发链，另一个入口删或转调 | 待补 |
-| `224` `patched-member` 闸门已知红（ci.yml 那一步：旧表路径 + Linux classpath 分隔符 + 第一条结构性缺陷） | CI 上 `patched-member claim count` 红，挡住 main 绿；按路径过滤所以平时潜伏 | `ci.yml`（主） | 表路径取 `host-jars.json` 的 `mapping.table.path`；classpath 用 `printRuntimeClasspath`；第三条按 UNIM-224 的裁定做 | 待补 |
+| `224` `patched-member` 检查规则已知红（ci.yml 那一步：旧表路径 + Linux classpath 分隔符 + 第一条结构性缺陷） | CI 上 `patched-member claim count` 红，挡住 main 绿；按路径过滤所以平时潜伏 | `ci.yml`（主） | 表路径取 `host-jars.json` 的 `mapping.table.path`；classpath 用 `printRuntimeClasspath`；第三条按 UNIM-224 的裁定做 | 待补 |
 | `211/not-obtained` 7 行未取到：1.21.1 三份索引 jar 缺、neoforge 1.20.1 客户端 jar 网络超时、26.1 / 26.3-snapshot-2 无宿主 jar、fabric-loader 的上游类清单不在基准里 | 1.21.1 / NeoForge 两条线的类级判定**没有输入**，读数只能记「未取到」——不等于「没有缺口」 | 数据资产（主） | 1.21.1 索引由 `HostIndexJarBuilder` 产出一次入库；NeoForge jar 换镜像取；fabric-loader 加进 `upstream-src.manifest` | 待补 |
 
 ### 档③ 可复算 / 确定性 / 两份实现
@@ -1145,14 +1145,14 @@ G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格�
 | `227/H5` 并库路径把临时文件名当 stem 写进产物名（`host-index-sources-<随机>`） | 同一输入两次生成不同名字，产物天然不可复算 | `preflight/host/HostIndexJarBuilder`（L3） | stem 用真 client jar 的名字，临时名只在内部出现 | 待补 |
 | `227/H6` 生成器指纹只哈希 builder **自己一个 class** | 改映射/投影判据后旧索引仍判 `provenance=present` → 拿过期索引当基准，集体误判指向模组 | `preflight/host/HostIndexJarBuilder`（L3） | 指纹覆盖 `preflight/host/**` 全部参与生成的类 | 待补 |
 | `227/M7` `source.jar.sha256` 是 CI 硬条件但不在 `verifyProvenance` 必填清单 | 缺这一项的索引也能被判「可信」 | `preflight/host`（L3） | 加进必填项，缺即带码拒 | 待补 |
-| `227/M2` 版本比较**四份**独立实现，边界语义不同 | 同一输入可给出不同大小关系 → 同一模组文件两个判决 | `depend/VersionRange` / `convert/TargetVersion` / `convert/MixinVersion` / `depend/LoaderVersionLine`（L2） | 收到 `depend/VersionRange` 一份，其余三处转调 | 待补 |
+| `227/M2` 版本比较**四份**独立实现，边界语义不同 | 同一输入可给出不同大小关系 → 同一模组文件两个判定结果 | `depend/VersionRange` / `convert/TargetVersion` / `convert/MixinVersion` / `depend/LoaderVersionLine`（L2） | 收到 `depend/VersionRange` 一份，其余三处转调 | 待补 |
 | `227/M3` 符号表两份实现、语义相反；`symtab/**` 6 类 1041 行 + 2.65MB 表包外零引用 | 两份都绿，绿灯不指向产品路径 | `symtab` + `preflight/version`（L2/L3） | 删 `symtab/**` 或让它转调产品那份 | 待补 |
 | `227/M1` mixin 配置管线三份实现且已分叉（Fabric 的 `RequiredCount` 带「谁写的」标记，Forge/Neo 缺） | 缺口行把加载器的缺省印成模组文件声明 | `convert/FabricConverter` / `forge/ForgeConverter` / `NeoForgeConverter`（L2） | 抽一份共用管线，三处转调 | 待补 |
 | `227/M6` 三方同槽改名时 `renames` 以 MemberKey 为键只留一条、清单写两条；`MemberNamespacePlanTest:114` 把错误钉成规格 | 索引改名记录与实际不符，复核对不上 | `preflight`（L3） | 键改成「成员 + 槽」；那条用例的期望改回正确（**需主 freezeContract 同批**） | 待补 |
 | `227/M15` 类引用可解析性两份实现并发写同一 stdout（daemon + 主线程） | 日志行序不确定，复核时对不上 | `host/HostLauncher`（L5） | 合成一处输出 | 待补 |
 | `227/M19` 退出码常量三处手写，无单点表 | 改一处漏两处，脚本判读分叉 | `boot`（L6） | 建单点常量表，三处引用它 | 待补 |
 | `227/L5`（审计低）15 个 cache 码 / `ModByteProjection` 层级缓存键不含宿主 jar sha | 换索引不换缓存 → 拿过期索引当基准 | `preflight`（L3） | 缓存键加宿主 jar sha | 待补 |
-| `227/M22` `schema/umir-v2` 与 `ir/` 模型对不上（v2 缺 `uniqueMembers`、要求 `order`），`UmIrSchemas` 产品零调用 | schema 与实现各说一套，版本闸无判据 | 主 + `ir` | schema 与模型对齐，产品走带码校验 | 待补 |
+| `227/M22` `schema/umir-v2` 与 `ir/` 模型对不上（v2 缺 `uniqueMembers`、要求 `order`），`UmIrSchemas` 产品零调用 | schema 与实现各说一套，版本检查无判据 | 主 + `ir` | schema 与模型对齐，产品走带码校验 | 待补 |
 | `227/M23` `schema/native-package-v1` 全仓零引用，判定由 `NativePackage` 手写 | 必填口径已分叉 | `convert/nativepackage`（L2）+ 主 | 判定从 schema 读，或删掉 schema | 待补 |
 | `227/M8` `Versions.minecraft()` 用 `getOrDefault("")`，与同类 `loader()` 的抛政策相反 | 目标版本读成空串 → 区间求值按空串比，静默全不满足 | `versions`（L1） | 改成与 `loader()` 同政策：缺即抛 | 待补 |
 | `227/M11` 两条解析路：产品 6+3 委托 vs 默认 8 解析器；测试用默认路钉「index 未实现」，而产品已实现 | 测试验的那条路不是运行走的那条 | `inject/**`（L4） | 测试走产品那条；镜像入口标「测试专用镜像」并加同结论断言 | 待补 |
@@ -1217,7 +1217,7 @@ G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格�
 | `BootMain#EXIT_USAGE` | `boot/BootMain.java:65` | `a1b65590a` | 退出码常量只有测试读 | L6 `boot/**`：用法错误路径用它 | 已补 `69ff86dc2` |
 | `TestFreezeSurface#Ratchet#withoutPackage` | `contract/TestFreezeSurface.java:71` | `d15544430` | 冻结清单棘轮只由测试用 | 主 `contract/**`：接进棘轮或删 | 已补 `bb094939c` |
 | `CodeLabels#emptyOwnerCodes` | `failure/CodeLabels.java:1584` | `76aee0271` | 空 owner 话术无产出点 | L1 `failure/**`：接产出点 | 已补 `9f2370da8` |
-| `ClassReferenceSweep#kindsOf` | `host/ClassReferenceSweep.java:486` | `98bf44ad2` | 三档判据没被判决读 | L5 `host/**`：接判决 | 已补 `70fac5d8a` |
+| `ClassReferenceSweep#kindsOf` | `host/ClassReferenceSweep.java:486` | `98bf44ad2` | 三档判据没被判定结果读 | L5 `host/**`：接判定结果 | 已补 `70fac5d8a` |
 | `LoaderIdentity#reload` | `host/LoaderIdentity.java:106` | `7b49609eb` | 身份垫片的 `reload` 无产品调用 | L5：接入产品路径或删除 | 已补 `dbd17620d` |
 | `ArbitrationRefusals#criticalDependencyConflicts` | `host/arbitration/ArbitrationRefusals.java:57` | `40bbf5268` | `CRITICAL_DEPENDENCY_CONFLICT` 目前只在 javadoc 与 OPEN 清单里 | L5 `host/arbitration`：接拒绝路径 | 已补 `70fac5d8a` |
 | `CapabilityMemberState#registerForEntity` | `host/patch/CapabilityMemberState.java:82` | `7785e8202` | **连按名的调用也没有**（另外三个 `forX` 有字符串消费，这条没有） | L5：接上或删 | 已补 `9cb438cc2` |

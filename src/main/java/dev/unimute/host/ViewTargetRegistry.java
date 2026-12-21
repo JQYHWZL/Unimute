@@ -194,7 +194,7 @@ final class ViewTargetRegistry implements InjectionTargetRegistry {
     /**
      * 「我们答不了」这一档：视野没覆盖到这个名字，因此**不能**写成「目标不存在」。
      *
-     * <p>码用 {@code MIXIN_TARGET_COVERAGE_UNPROVEN}（缺口表里已登记，归我方债）。此前借的是
+     * <p>码用 {@code MIXIN_TARGET_COVERAGE_UNPROVEN}（缺口表里已登记，归加载器自己的问题）。此前借的是
      * {@code MIXIN_TARGET_INHERITED_UNSUPPORTED}——那个码说的是「模组用了继承成员、我们不支持」，
      * 与本条归因方向相反：借用会把「我们视野不足」写成「模组写法我们不管」。
      *

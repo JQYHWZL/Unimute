@@ -5,7 +5,7 @@ package dev.unimute.convert.classification;
  *
  * <p>为什么不能比个数：跨格式的实体个数不可比。Fabric 侧能数出入口点类、mixin 类、语言适配器、accessWidener
  * 四类实体，Forge 侧只有 {@code @Mod} 一类；按个数排序，赢的会是「能数的东西多」而不是「证据更强」。
- * 实测反例：{@code BadOptimizations-3.0.1-1.20.1.jar} 是多加载器制品，台账标 Forge 侧实质化，
+ * 实测反例：{@code BadOptimizations-3.0.1-1.20.1.jar} 是多加载器制品，记录表标 Forge 侧实质化，
  * 第一版按个数排把它判成了 FABRIC（Fabric 侧能数出 25，Forge 侧只数出 1）。
  *
  * <p>所以每一级都是一个布尔事实，级与级之间是<b>证据类型</b>的顺序（钩子 &gt; 调用 &gt; 资产 &gt; 只有元数据），

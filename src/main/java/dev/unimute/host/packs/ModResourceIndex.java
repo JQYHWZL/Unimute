@@ -18,7 +18,7 @@ import java.util.zip.ZipInputStream;
  * <p><b>为什么需要这张表</b>：主流加载器把每个 jar 整份当资源包与数据包读入（不要求 {@code pack.mcmeta}，
  * 原版 &lt; 模组 &lt; 玩家资源包，同名按包优先级先到者胜，只有 tags/lang 等少数路径是合并语义）。
  * 我们照做，但必须能回答两个问题：这个文件来自哪一件制品、哪些路径被谁盖住了。前者是报错的证据，
- * 后者是启动摘要里「本次加载我们放弃了什么」的一节——所以索引与台账在装载期就算好，运行期只查。
+ * 后者是启动摘要里「本次加载我们放弃了什么」的一节——所以索引与记录表在装载期就算好，运行期只查。
  *
  * <p><b>为什么不落盘</b>：条目字节留在内存里（{@link Artifact#bytes()}），{@code PackResources} 直接在上面查。
  * 解包到临时目录会让「这个条目属于哪个 jar」这条身份丢掉，而它正是拒绝时唯一能指的证据。
@@ -196,7 +196,7 @@ public final class ModResourceIndex {
         return data;
     }
 
-    /** 路径不合法的条目（{@code 制品!/路径} 形式）：不服务、不落盘，逐条写进台账。 */
+    /** 路径不合法的条目（{@code 制品!/路径} 形式）：不服务、不落盘，逐条写进记录表。 */
     public List<String> illegalPaths() {
         return illegalPaths;
     }

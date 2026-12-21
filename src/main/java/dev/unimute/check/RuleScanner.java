@@ -83,7 +83,7 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
     private static final Set<String> REGISTERED_HOST_CODES = HostCodes.all();
 
     /**
-     * 认可的拒绝汇方法名。{@code recordGap} 必须在这里：宿主侧的缺口台账就这一个入口，
+     * 认可的拒绝汇方法名。{@code recordGap} 必须在这里：宿主侧的缺口记录表就这一个入口，
      * 而判据只看**最后一段方法名**（`dev.unimute.host.HostBridge.recordGap(...)` 与裸 `recordGap(...)` 同形），
      * 于是全限定写法不会再被判成「catch 里什么都没记账」。
      */

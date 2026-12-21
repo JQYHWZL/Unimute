@@ -15,9 +15,9 @@ import java.util.TreeMap;
  * 冲突仲裁要能算出两件制品的<b>重叠面</b>——同名类、同名成员被两边同时改写——然后让玩家选「留它 / 留玩法」。
  * 那个计算只需要机器可比对的目标名，不需要注解原文，也不需要任何人的判断：所以本类型只输出数据。
  *
- * <p>数据来源是 {@link InjectionEngine.Outcome} 的台账，不另写一套解析：台账里 {@code APPLIED} 的行就是
+ * <p>数据来源是 {@link InjectionEngine.Outcome} 的记录表，不另写一套解析：记录表里 {@code APPLIED} 的行就是
  * 「字节真的被改了这一处」，{@code LOCATED} 是「定位到了但没改写」（不算改写面），{@code REFUSED}/{@code SKIPPED}
- * 是没落成。同一份台账喂给报表与喂给仲裁，两边不会各说一套。
+ * 是没落成。同一份记录表喂给报表与喂给仲裁，两边不会各说一套。
  *
  * <p><b>命名</b>：{@code naming} 如实记下这些目标名用的是哪套命名（宿主类表的命名空间，例如 {@code intermediary}）。
  * 跨命名空间的制品（Fabric 的 {@code class_630} 与 Forge 的 {@code net.minecraft.client.model.geom.ModelPart}）
@@ -77,7 +77,7 @@ public record InjectionSurface(
     /**
      * 同一次注入里按制品切：只数 {@code 这个 Mixin 类属于本制品} 的那些行。
      *
-     * <p>产品是一次把全部制品的 Mixin 一起注入的，逐件重跑一遍注入只为出一份报表是浪费；台账每一行都带着
+     * <p>产品是一次把全部制品的 Mixin 一起注入的，逐件重跑一遍注入只为出一份报表是浪费；记录表每一行都带着
      * 声明它的 Mixin 类名，按它归属制品即可。{@code classesChanged} 因此必须从<b>本制品自己的</b>行里数，
      * 不能取整次注入改写过的类数——那个数是所有制品的和，写进单件的报表就是虚报。
      */
@@ -119,7 +119,7 @@ public record InjectionSurface(
         return new InjectionSurface(artifact, naming, entries, changed.size(), overwrites, unresolved);
     }
 
-    /** 台账里的目标：{@code 类#成员}；解析期就没取到成员的行只有类名。 */
+    /** 记录表里的目标：{@code 类#成员}；解析期就没取到成员的行只有类名。 */
     private static String targetOf(InjectionEngine.LedgerEntry entry) {
         return entry.targetMember().isEmpty()
                 ? entry.targetClass()

@@ -366,7 +366,7 @@ public final class MixinClassReader {
                         return new SelectorCollector(selectors -> {
                             if (selectors.methods.isEmpty()) {
                                 // 没有 method 选择器 = 我们定位不到它要注入哪个成员。丢下这条注入等于
-                                // 「做了 0 处」而台账一条都不留，属于静默少做；记成未承载声明，
+                                // 「做了 0 处」而记录表一条都不留，属于静默少做；记成未承载声明，
                                 // 由 GapLedger 按「选择器不成形」走硬拒绝，把原文与位置交出去。
                                 unmappable.add(new Unmapped(
                                         "injection-selector-absent",

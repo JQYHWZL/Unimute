@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * 一次启动的客户端声明读数**台账**：{@link HostRunner} 在打 stdout 摘要行的同一处按**同一批扫描对象**
+ * 一次启动的客户端声明读数**记录表**：{@link HostRunner} 在打 stdout 摘要行的同一处按**同一批扫描对象**
  * 记一条，落盘时（{@link LoadReportWriter}）整批取走。
  *
  * <p>为什么不另存一份：报表侧重算一次，就是第二份判据——两处迟早分叉。这里是同一份值的搬运，

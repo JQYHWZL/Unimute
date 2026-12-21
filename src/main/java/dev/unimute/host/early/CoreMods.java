@@ -26,7 +26,7 @@ import java.util.zip.ZipFile;
  *   <li><b>读得到</b>：条目、名字、脚本路径照上游形状读出来，一行一条；</li>
  *   <li><b>执行不了</b>：脚本是 JS，执行器在上游的 {@code CoreModEngine}（无源码、依赖 nashorn），
  *       而且脚本里每一次改写都落在**原版方法体**上——那属 UNIM-313 的补丁面。
- *       所以这里给 {@link #SCRIPT_UNSUPPORTED} 这个码，把「哪件制品、哪一条、哪个脚本」写进缺口台账，
+ *       所以这里给 {@link #SCRIPT_UNSUPPORTED} 这个码，把「哪件制品、哪一条、哪个脚本」写进缺口记录表，
  *       而不是静默跳过（静默跳过与「这件没声明 coremod」在日志里一模一样）。</li>
  * </ul>
  *
@@ -64,7 +64,7 @@ public final class CoreMods {
      * 读一件制品。**不抛**：读不出来时给出码与证据，由装配层决定怎么记。
      *
      * @param jar          制品（顶层 jar；嵌套层的 coremods.json 不在本次范围内，见类注释）
-     * @param artifactName 台账里点名用的制品名
+     * @param artifactName 记录表里点名用的制品名
      */
     public static Result read(Path jar, String artifactName) {
         java.util.Objects.requireNonNull(jar, "jar");

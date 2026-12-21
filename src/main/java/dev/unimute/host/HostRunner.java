@@ -108,7 +108,7 @@ public final class HostRunner implements AutoCloseable {
      * 才能挂到同一张表上、用同一份报告口径数。所以这张表是**两边各自的投影**，不是另立一套判据。
      *
      * <p><b>只收这六种</b>：宿主今天只有六个规范事件身份（服务端四个生命周期 + 玩家进出各一个）。
-     * 表外的 Forge 事件类型不是「写错了」，是**我们没有承载**：进缺口台账记 {@code EVENT_UNMAPPED}，
+     * 表外的 Forge 事件类型不是「写错了」，是**我们没有承载**：进缺口记录表记 {@code EVENT_UNMAPPED}，
      * 默认继续加载（判据写在 {@code EventBinder} 类头）。加新身份要同时加 {@link EventKind} 的成员与这里的投影，
      * 两处缺一就会出现「订阅进了表、派发时找不到事件类」。
      *
@@ -342,7 +342,7 @@ public final class HostRunner implements AutoCloseable {
     /**
      * 执行记录：全部是确定性字符串，顺序固定。{@code gaps} 是宿主能力缺口，不是拒绝。
      *
-     * @param registry 注册扫描与落地的四项摘要：{@code registered} 是注册桥台账的长度（真的进了原版注册表的条数），
+     * @param registry 注册扫描与落地的四项摘要：{@code registered} 是注册桥记录表的长度（真的进了原版注册表的条数），
      *                 不是扫描命中数——两个数混起来，报告就会把「我们看见了声明」说成「模组注册成功」
      */
     public record Report(
@@ -541,10 +541,10 @@ public final class HostRunner implements AutoCloseable {
     }
 
     /**
-     * 带**统一出口**的一次加载：入口点台账、落地台账与摘要都从这个出口出去。
+     * 带**统一出口**的一次加载：入口点记录表、落地记录表与摘要都从这个出口出去。
      *
      * <p>为什么出口必须传进来：装配点写死 {@code System.out::println} 时，任何换流的调用方（夹具收行、
-     * 界面重定向、启动器自己的日志通道）都会丢掉这一段——而入口点台账正是「我们的入口点真的执行了」
+     * 界面重定向、启动器自己的日志通道）都会丢掉这一段——而入口点记录表正是「我们的入口点真的执行了」
      * 的唯一证据，它断在半路的表现与「模组没有入口点」一模一样。
      */
     public static Outcome run(
@@ -564,7 +564,7 @@ public final class HostRunner implements AutoCloseable {
      * 同 {@link #run(List, Map, ClassLoader, EntrypointArgumentProvider, Map, int, LoadClassSet, Consumer)}，
      * 另带模组自有类的注入产物：命令行那条产品路径有注入产物，夹具通常没有。
      *
-     * <p>空表不是「注入失败」，而是「本次装配没有模组自有类的落点」——两者在台账上是两条不同的行，
+     * <p>空表不是「注入失败」，而是「本次装配没有模组自有类的落点」——两者在记录表上是两条不同的行，
      * 这一层不替注入层判。
      */
     public static Outcome run(
@@ -671,7 +671,7 @@ public final class HostRunner implements AutoCloseable {
             Optional<Path> resolved = ArtifactSources.outerPath(jarsByFileName, mod.artifact().fileName());
             if (resolved.isEmpty()) {
                 // 同样不许抛：没有路径是我们的债，记一行、跳过这件的加载器，
-                // 它的入口点会以带码失败出现在台账里，而不是把整次启动拒掉。
+                // 它的入口点会以带码失败出现在记录表里，而不是把整次启动拒掉。
                 HostJournal.out().println(InjectionWiring.ARTIFACT_UNRESOLVED + " mod=" + mod.mod().id()
                         + " artifact=" + mod.artifact().fileName() + "：本次不建加载器");
                 continue;
@@ -1009,7 +1009,7 @@ public final class HostRunner implements AutoCloseable {
         PendingEntrypoints pending = deferEntrypoints(mods, loaders, invoker, out);
         pending.runPending();
         List<String> executed = pending.executed();
-        // 落地时刻：模组在入口点里登记的延迟项到这里才进原版注册表；真的调用成功一条才记一条台账。
+        // 落地时刻：模组在入口点里登记的延迟项到这里才进原版注册表；真的调用成功一条才记一条记录表。
         RegistryBridge.Result landing = RegistryBridge.land(parent);
         gaps.addAll(landing.gaps());
         // 模组类加载时因缺表而未投影的那些类：在报告成型之前并进来，缺口头条数因此可核。
@@ -1138,7 +1138,7 @@ public final class HostRunner implements AutoCloseable {
      *
      * <p>{@code gaps} 是这些缺口的**唯一出口**：落地缺口、读回快照缺口、以及落地后对账的差异全部收进去，
      * 由调用方并进同一份报告。此前它们只交给 {@code out}：真启动路上报告在这之前就成型了，
-     * 于是「延迟项没落进注册表」「台账有、读回没有」这两类只有真启动路才产生的缺口，
+     * 于是「延迟项没落进注册表」「记录表有、读回没有」这两类只有真启动路才产生的缺口，
      * {@code unimute-report.json} 与 {@code --strict} 都读不到——玩家开了严格模式，最要紧的那两类没参与判决。
      * 收到 {@code gaps} 之后**仍然照旧打日志**：玩家看日志，不信文件，两条出口不是二选一。
      */
@@ -1156,7 +1156,7 @@ public final class HostRunner implements AutoCloseable {
     /**
      * 同一趟落地，但把模组间冲突交出去给报表用（{@code HostLauncher} 走这一条）。
      *
-     * <p>为什么不能只打印：缺口有台账，冲突也必须进报告——「印了一行」在落盘报表里读不到，
+     * <p>为什么不能只打印：缺口有记录表，冲突也必须进报告——「印了一行」在落盘报表里读不到，
      * 而报表才是判「这一次加载发生了什么」的地方。
      */
     static RegistryBridge.Summary landNow(
@@ -1201,10 +1201,10 @@ public final class HostRunner implements AutoCloseable {
     }
 
     /**
-     * 落地之后的对账：台账（我们做到的）与读回（表里真的多了的）两个数都印出来，差异逐条带码。
+     * 落地之后的对账：记录表（我们做到的）与读回（表里真的多了的）两个数都印出来，差异逐条带码。
      *
      * <p>为什么两个数都要印：只印 diff 分不出是哪一类差异，而两类归因正好相反——
-     * 台账有、读回没有是<b>静默少做</b>（我们记了却没落地），读回有、台账没有是<b>覆盖面缺口</b>
+     * 记录表有、读回没有是<b>静默少做</b>（我们记了却没落地），读回有、记录表没有是<b>覆盖面缺口</b>
      * （模组绕过了我们的桥，是我们的债）。归因方向反了，玩家就会以为是模组坏了。
      */
     private static void reconcileReadback(
@@ -1253,7 +1253,7 @@ public final class HostRunner implements AutoCloseable {
     /**
      * 注册项唯一性（运行期读回）：这一档判没判过、以及有没有两个单元抢同一格。
      *
-     * <p>三件事一次做完、按这个次序印：采集读数 → 逐格台账 → 重名（带两个来源与完整 id）。
+     * <p>三件事一次做完、按这个次序印：采集读数 → 逐格记录表 → 重名（带两个来源与完整 id）。
      * 分开印会让「没判过」与「判过了、干净」在日志上长得一样，而那一对正好是最容易读反的。
      *
      * <p>重名交给 {@code conflicts} 这一条既有出口（{@code HostLauncher} 把每条折成带
@@ -1293,7 +1293,7 @@ public final class HostRunner implements AutoCloseable {
         /**
          * 落地之后的那一版：静态轴原样不动，只把落地条目与 {@code landing} 换掉。
          *
-         * <p>{@code declarationsWired} 在这里换成「已落地即量过」：落地台账（{@code landed}）由模组在运行期
+         * <p>{@code declarationsWired} 在这里换成「已落地即量过」：落地记录表（{@code landed}）由模组在运行期
          * 真的调过我们的桥写出来，它的长度是运行期证据——包括「一条都没有」这个结论，那也是量出来的。
          * 未落地时（{@code landing=pending}）才保留装配点的口径：那会儿的 0 来自「没有声明输入」，是假零。
          */
@@ -1353,7 +1353,7 @@ public final class HostRunner implements AutoCloseable {
      * <ul>
      *   <li>回调的事件类型能投影到规范身份（{@link #FORGE_EVENT_KINDS}）→ 一条 {@link EventSubscription}，
      *       由 {@code EventBinder} 真的挂进 {@link HostEvents}，派发时按事件类构造对象调监听器；</li>
-     *   <li>能点名到方法、但那个事件类型我们没有 → 一条 {@link UnmappedEventSubscription}，进缺口台账
+     *   <li>能点名到方法、但那个事件类型我们没有 → 一条 {@link UnmappedEventSubscription}，进缺口记录表
      *       （模组没写错，是我们没承载；判据写在 {@code EventBinder} 类头）；</li>
      *   <li>只认出类级注解、方法一条都没认出来 → 一条类级记录。同一件事只记一次，不与方法级叠加。</li>
      * </ul>
@@ -1421,7 +1421,7 @@ public final class HostRunner implements AutoCloseable {
                 if (specific.isEmpty()) {
                     specific = notPostedReason(eventType);
                 }
-                // 游戏内事件的锚点台账：把「没承载」换成「缺哪个锚点、为什么缺」——
+                // 游戏内事件的锚点记录表：把「没承载」换成「缺哪个锚点、为什么缺」——
                 // 没有这一句，玩家读到的理由与「我们懒得接」不可分辨。
                 if (specific.isEmpty()) {
                     specific = GameEventAnchors.gapReason(eventType);
@@ -1510,7 +1510,7 @@ public final class HostRunner implements AutoCloseable {
                     className));
         }
         // 人话行：**缺省 parent 的模型不再是缺口**——原版把它当 null、属于合法形态，我们已按声明收下。
-        // 所以这里从「缺口台账里数」改成「扫描结果自报」，行尾也从 skipped-no-parent 改成 models-without-parent：
+        // 所以这里从「缺口记录表里数」改成「扫描结果自报」，行尾也从 skipped-no-parent 改成 models-without-parent：
         // 同一件事换了记账方向，读数必须跟着换，否则这一格会永远显示 0 而没人知道为什么。
         if (models.modelsWithoutParent() > 0) {
             HostJournal.out().println("client models mod=" + modId + " models-without-parent=" + models.modelsWithoutParent()
@@ -1519,7 +1519,7 @@ public final class HostRunner implements AutoCloseable {
         HostJournal.out().println(clientSummary(modId, subscribers.scannedClasses(),
                 subscribers.subscriberClasses().size(), hooks.scannedClasses(), registrations.size(),
                 models, unmapped.size()));
-        // 同一批对象再记一条进台账：落盘（unimute-report.json）读的就是它，不重算。
+        // 同一批对象再记一条进记录表：落盘（unimute-report.json）读的就是它，不重算。
         ClientDeclarationLedger.add(ClientDeclarationsReport.entryOf(
                 modId, subscribers.scannedClasses(), subscribers.subscriberClasses().size(),
                 hooks.scannedClasses(), registrations.size(), models, unmapped.size()));
@@ -1669,7 +1669,7 @@ public final class HostRunner implements AutoCloseable {
      * 制品读不出来时的三个声明面：每个面各一条 {@code SOURCE_UNPARSABLE}。
      *
      * <p>为什么不是「空表」：空表与「扫过、里面没有声明」在数据上完全一样，而这两件事的归因正好相反——
-     * 前者是我们的视野没到（我方债），后者是模组确实没声明（正常）。三族的 {@code SOURCE_UNPARSABLE}
+     * 前者是我们的视野没到（加载器自己的问题），后者是模组确实没声明（正常）。三族的 {@code SOURCE_UNPARSABLE}
      * 规则码此前在产品里没有任何产出点，这条路径就是它们的真实产出点：制品读不出来时逐族落一条。
      *
      * @param modId    模组标识（进报表的 subject）
@@ -1726,7 +1726,7 @@ public final class HostRunner implements AutoCloseable {
         if (sites.scannedSites()) {
             // 「认出来了、但我们没有执行路径」的站点必须逐条点名：摘要里那格 blocked 数就是按这些站点算的，
             // 只报 blocked=1 而不点名，读者拿到的只是「有缺口」四个字，复查的人无从下手——那正是
-            // 「静默少做」在报表侧的形态（数字说有债，台账里找不到是哪一笔）。
+            // 「静默少做」在报表侧的形态（数字说有债，记录表里找不到是哪一笔）。
             //
             // 声明面已经把这批形态交成 UnmappedRegistryCall 时（SCANNED_PARTIAL 那条路），绑定层会逐条记一次；
             // 这里按（形态, 位置）去重，同一个事实不进两栏。
@@ -1851,7 +1851,7 @@ public final class HostRunner implements AutoCloseable {
                 ? events.skip(kind, "荷载构造不出（" + (eventClass == null ? "这一类没有对应事件类" : eventClass)
                         + "）：本次派发全部跳过，不向监听器递占位对象")
                 : events.fire(kind, event, true);
-        // 派发台账：三种结局各一个数。只印成功那一半，会让「扫到 7 条、派发 0 条」看起来像没事。
+        // 派发记录表：三种结局各一个数。只印成功那一半，会让「扫到 7 条、派发 0 条」看起来像没事。
         HostJournal.out().println("event dispatch kind=" + kind.key()
                 + " delivered=" + dispatch.delivered().size()
                 + " unresolved=" + dispatch.unresolved().size()
@@ -1940,7 +1940,7 @@ public final class HostRunner implements AutoCloseable {
         try {
             return Class.forName(name, false, loader);
         } catch (ClassNotFoundException absent) {
-            // 抛出而不是返回 null：上层那一个 catch 会带码记台账，这里再记一次就是双份。
+            // 抛出而不是返回 null：上层那一个 catch 会带码记记录表，这里再记一次就是双份。
             throw new IllegalStateException("fabric-dispatch class-absent name=" + name, absent);
         } catch (LinkageError broken) {
             throw new IllegalStateException("fabric-dispatch class-linkage-error name=" + name, broken);

@@ -19,7 +19,7 @@ import java.util.Map;
  * <h2>三档，各自一条判据</h2>
  *
  * <ol>
- *   <li><b>代码相同</b> → 合并成一条，台账写「合并自 X 与 Y」；</li>
+ *   <li><b>代码相同</b> → 合并成一条，记录表写「合并自 X 与 Y」；</li>
  *   <li><b>代码不同</b> → **不合并、原样留着**：两条不同注入的处置（交给玩家选）不归计划期，那是 A4 的事；</li>
  *   <li><b>算不出来</b> → {@link Refusals#PLAN_INJECTION_INCOMPARABLE}（{@code LOADER_DEFECT} 一侧）：
  *       比较器缺可比数据是我们的能力边界，既不许当成等价合并，也不许当成冲突转给玩家。</li>
@@ -28,7 +28,7 @@ import java.util.Map;
  * <h2>合并结果必须被下游消费</h2>
  *
  * <p>{@link Outcome#survivors()} 才是交付物：下游按它重建注入清单，条目数由此真的变少
- * （同落点两条 → 一条）。台账只说明「为什么少了一条」，不承担收缩的职责。
+ * （同落点两条 → 一条）。记录表只说明「为什么少了一条」，不承担收缩的职责。
  */
 public final class InjectionMerge {
 
@@ -36,7 +36,7 @@ public final class InjectionMerge {
      * 一条注入计划在计划期的可比面。
      *
      * @param landingKey 落点键（宿主类#成员 + 注入点 + slice + ordinal/shift/opcode）
-     * @param owner      来源标识（{@code mixinClass#handler}），台账与冲突行里用它点名
+     * @param owner      来源标识（{@code mixinClass#handler}），记录表与冲突行里用它点名
      * @param mixinBytes 声明这条注入的 Mixin 类字节码：处理器方法体只能从这里读
      * @param handler    处理器方法 {@code name+descriptor}
      */
@@ -54,7 +54,7 @@ public final class InjectionMerge {
         }
     }
 
-    /** 一条台账行：合并了哪两条。下游按行首聚合，改一次就是一次破坏性变更。 */
+    /** 一条记录行：合并了哪两条。下游按行首聚合，改一次就是一次破坏性变更。 */
     public static final String LEDGER_MERGED = "PLAN_MERGED";
 
     /** 合并结论。{@code survivors} 是「合并之后还在的候选」，按落点键与来源排序。 */
@@ -101,7 +101,7 @@ public final class InjectionMerge {
                 LandingPayload.Verdict verdict = LandingPayload.compare(
                         primary.mixinBytes(), primary.handler(), other.mixinBytes(), other.handler());
                 if (verdict instanceof LandingPayload.Same same) {
-                    // 合并：后来者不进 survivors——条目数由此真的少一条，台账只说为什么。
+                    // 合并：后来者不进 survivors——条目数由此真的少一条，记录表只说为什么。
                     ledger.add(LEDGER_MERGED + " 合并自 " + primary.owner() + " 与 " + other.owner()
                             + " landing=" + entry.getKey() + " code=" + same.codeDigest()
                             + " evidence=" + same.evidence());

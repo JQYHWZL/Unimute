@@ -33,7 +33,7 @@ import net.minecraftforge.registries.tags.IReverseTag;
  *   <li>表里有这个标签且已绑定 → 真内容，{@link ITag#isBound()} 为真；</li>
  *   <li>表里没有这个标签（或还没绑定）→ 空标签，{@code isBound()} 为假，上游同样如此；</li>
  *   <li>这张表本身不存在 / 宿主没挂上 → {@link RegistryBridge} 带码抛，消息里写着表名、被查的键和原因，
- *       同时台账里留一条（同一次运行同一组只记一条）。</li>
+ *       同时记录表里留一条（同一次运行同一组只记一条）。</li>
  * </ol>
  *
  * <p><b>同一个键给同一个实例</b>：上游保证 {@code getTag} 对同一键总是返回同一个 {@code ITag}，

@@ -23,7 +23,7 @@ public final class CapabilityGapCodes {
      * 能力缺口码：插槽解析码（CLS-005）+ 来源加载器缺口码（CLS-006）+ 入口点参数缺口码（CLS-004）。
      *
      * <p><b>{@link Code#MIXIN_TARGET_MEMBER_MALFORMED} 算不算缺口由 {@link #NOT_A_CAPABILITY_GAP} 决定</b>，
-     * 选择器文本本身不成形是模组写坏了，不是我们没做到。把它算作我方债，两边都失真——读报表的人
+     * 选择器文本本身不成形是模组写坏了，不是我们没做到。把它算作加载器自己的问题，两边都失真——读报表的人
      * 替我们认了错，模组作者也不会去改。
      *
      * <p>这条移出曾等过一段时序：L2 一度借它表达「名字成形、我们认不出属于哪个命名空间」
@@ -39,13 +39,13 @@ public final class CapabilityGapCodes {
          *
          * <p>与「构造器级目标被承载」那一档必须分开：同一个码讲两件事会让报表把「我们不支持构造器注入」
          * 与「refmap 类型引用解析不出」混成一桶。
-         * 我方债：进 gaps、判决 PARTIALLY_EFFECTIVE、`--strict` 才中止。
+         * 加载器自己的问题：进 gaps、判决 PARTIALLY_EFFECTIVE、`--strict` 才中止。
          */
         MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED,
         /**
          * 模组自带 API 的成员投影走不到：它的配置类/注册类没能对上游戏里的成员，那块功能整条不生效。
          *
-         * <p>**我方债**（{@code LOADER_DEBT}）：模组按上游写法写了成员，是我们的成员投影视野不够。
+         * <p>**加载器自己的问题**（{@code LOADER_DEBT}）：模组按上游写法写了成员，是我们的成员投影视野不够。
          * 玩家侧后果是「改了 config 没反应」——必须有一行带码的证据，否则这件事只活在日志里。
          * 与 {@code CONFIG_FILE_*} 那一族分开：那个说「两个模组抢一个文件名」，这个说「我们的投影没走到」。
          */
@@ -53,7 +53,7 @@ public final class CapabilityGapCodes {
         /**
          * Mods 按钮读不到屏幕宽高，退到固定带：几何与正常安装不同（{@code x=8}、贴底那一行）。
          *
-         * <p>**我方债**：屏幕宽高是宿主该读到的；读不到就退路，但玩家看到的界面与正常安装不同形，
+         * <p>**加载器自己的问题**：屏幕宽高是宿主该读到的；读不到就退路，但玩家看到的界面与正常安装不同形，
          * 必须有一行带码的事实。此前它只是 {@code ModsButton} 里的裸字符串常量、没进码表——
          * 「登记与产出分处两地」那一类（const-drift）：玩家面永远看不见，报表里它是「未登记码」。
          */
@@ -61,14 +61,14 @@ public final class CapabilityGapCodes {
         /**
          * Mods 屏证据要读的一个字段读不出来：那一格标 {@code ?}，装配继续。
          *
-         * <p>**我方债**（与 {@link #UI_BUTTON_FIXED_BAND} 同族）：读不出证据是我们的视野问题，不是模组坏了；
+         * <p>**加载器自己的问题**（与 {@link #UI_BUTTON_FIXED_BAND} 同族）：读不出证据是我们的视野问题，不是模组坏了；
          * 同一条 const-drift 的另一半（此前也只是 {@code ModsButton} 里的裸字符串）。
          */
         UI_MODS_FIELD_UNREADABLE,
         /** 宿主索引里没有这个类。 */
         MIXIN_TARGET_CLASS_UNRESOLVED,
         /**
-         * 模组写的描述符没能翻译到宿主命名空间：**判不了**，所以归我方债。
+         * 模组写的描述符没能翻译到宿主命名空间：**判不了**，所以归加载器自己的问题。
          *
          * <p>与 {@link #MIXIN_TARGET_SIGNATURE_MISMATCH} 拆开的原因：那个码断言「宿主里确实没有这个签名」，
          * 只有在我们成功把描述符换到宿主命名空间之后才成立。描述符里的类型我们既换不过去、索引里也没有，
@@ -135,7 +135,7 @@ public final class CapabilityGapCodes {
          * {@code inject/patch/ForgeVanillaPatchTable} 里逐行带着「上游补丁段」与「原版字节里没有它」两份证据。
          * 按「成员未解析」记账，等于把我们的宿债记到模组头上，那是最贵的一类误判（玩家以为模组坏了）。
          *
-         * <p>归我方债（{@code LOADER_DEBT} + 缺口桶）：默认继续加载、`--strict` 才中止，启动摘要里
+         * <p>归加载器自己的问题（{@code LOADER_DEBT} + 缺口桶）：默认继续加载、`--strict` 才中止，启动摘要里
          * 「宿主形状差异」一节逐条列出本次放弃了哪些宿主形状。detail 必须点名目标类、成员原文，
          * 以及那一版 Forge 把它补在哪个签名上——少了来源，读的人无法判断是表错了还是模组写错了。
          */
@@ -149,14 +149,14 @@ public final class CapabilityGapCodes {
          *
          * <p>与 {@code MIXIN_TARGET_CLASS_UNRESOLVED} 是两件事：后者断言「这个类确实不存在」，
          * 需要覆盖完整的索引作正面证据；当索引本身不完整时，说「类不存在」等于把我们的视野缺口
-         * 写成模组的缺陷。归我方债，继续加载，启动摘要里记「放弃了哪条注入」。
+         * 写成模组的缺陷。归加载器自己的问题，继续加载，启动摘要里记「放弃了哪条注入」。
          */
         MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT,
         /**
          * Mixin 配置 {@code required=true} 的注入目标缺失，而类索引在该命名空间上**已证完整**。
          *
          * <p>与 {@link #MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT} 是一对，不许合并：那一档是
-         * 「我们说不了它在不在」（我方债），这一档是「目标确实不在」（模组声明与宿主不匹配）。
+         * 「我们说不了它在不在」（加载器自己的问题），这一档是「目标确实不在」（模组声明与宿主不匹配）。
          * 归模组的前提是正面证据——{@code classCoverage == COMPLETE}；没有那条证据就走那一档。
          *
          * <p>为此它在 {@link #NOT_A_CAPABILITY_GAP} 里：登记照旧、「算不算债」另说。
@@ -233,7 +233,7 @@ public final class CapabilityGapCodes {
          * 合成一个码在报表里就分不出「我们没问」与「我们问了但做不到按目标做」。
          *
          * <p>产出点两处，同一判据：装配期 {@code host/InjectionWiring}（进缺口行）与静态计划
-         * {@code inject/PluginMixinGate}（进注入台账的决策行）。归<b>我方债</b>：插件没错，是我们没有
+         * {@code inject/PluginMixinGate}（进注入记录表的决策行）。归<b>加载器自己的问题</b>：插件没错，是我们没有
          * 「按目标决定」这个粒度。
          */
         MIXIN_PLUGIN_TARGET_VETO_PARTIAL,
@@ -268,7 +268,7 @@ public final class CapabilityGapCodes {
         /**
          * 我们**应用**访问转换器时，某条规则的目标类/成员/修饰符解析不到。
          *
-         * <p>归我方债，不是模组缺陷：规则原文是模组给的上游写法的声明，解析不到通常是我们的
+         * <p>归加载器自己的问题，不是模组缺陷：规则原文是模组给的上游写法的声明，解析不到通常是我们的
          * 命名空间投影或修饰符语法没接上（真实案例：Forge AT 的 {@code public-f} / {@code private+f}
          * 后缀，17 条在解析器修正前全部落空）。所以它进缺口桶、判决 PARTIALLY_EFFECTIVE，
          * {@code --strict} 才中止。
@@ -293,7 +293,7 @@ public final class CapabilityGapCodes {
          * 全部来源都没有这个目标」。合成一个码，报表上就分不清「我们没查完」和「查完了没有」，
          * 而这两件事的处置完全不同——前者要继续查，后者只能跳过并说清跳过了什么。
          *
-         * <p>归属仍是**我方债**，不是模组缺陷：`目标不存在` 这个结论依赖「我们看见的表面是完整的」，
+         * <p>归属仍是**加载器自己的问题**，不是模组缺陷：`目标不存在` 这个结论依赖「我们看见的表面是完整的」，
          * 而索引、别名表、本批制品自有类三样我们都没有正面证据说明已经齐了（`查不到 ≠ 不存在`）。
          * 归给模组会让玩家去找模组作者，而作者会说 AT 本来就该指向那儿——两边都输。
          *
@@ -306,14 +306,14 @@ public final class CapabilityGapCodes {
          *
          * <p>归模组侧：类是它给的、注解是它漏的，与我们看不看得见目标无关。此前这一行挂的是
          * {@link #MIXIN_TARGET_CLASS_UNRESOLVED}（「你想改的类不在我们看到的游戏类里」）——那句话是假的，
-         * 我们明明收到了这个类；也不是「一个注入类都没接到」那条台账事实（那是我方债）。两条都是错归因，
+         * 我们明明收到了这个类；也不是「一个注入类都没接到」那条记录表事实（那是加载器自己的问题）。两条都是错归因，
          * 所以单立一条，clause 用 CLS-032（模组声明缺陷不得折成加载器插槽不完备）。
          */
         MIXIN_TARGETS_UNDECLARED,
         /**
          * 制品声明了一份 refmap 文件，而那个文件**不在制品里**。
          *
-         * <p>**归我方债**：上游 {@code ReferenceMapper:258-279} 在缺表时返回 {@code DEFAULT_MAPPER} 并继续，
+         * <p>**归加载器自己的问题**：上游 {@code ReferenceMapper:258-279} 在缺表时返回 {@code DEFAULT_MAPPER} 并继续，
          * 不报错。我们硬拒比上游更严——那是误杀，不是「模组打包遗漏」。按缺口处理：记一条、默认继续
          * 加载、{@code --strict} 才中止。
          *
@@ -327,7 +327,7 @@ public final class CapabilityGapCodes {
          * {@code net.minecraft.world.entity.projectile.AbstractArrow}），而我们没有 mojmap→intermediary
          * 的类级投影可查。
          *
-         * <p>归我方债：模组按官方名写是对的（Forge/NeoForge 生态就那样写），缺的是我们那张投影表。
+         * <p>归加载器自己的问题：模组按官方名写是对的（Forge/NeoForge 生态就那样写），缺的是我们那张投影表。
          * 真实案例：{@code touhoulittlemaid-1.5.3-forge+mc1.20.1.jar}。
          */
         MIXIN_TARGET_NAME_NOT_PROJECTED,
@@ -335,7 +335,7 @@ public final class CapabilityGapCodes {
          * 类级 {@code @Unique}：上游 {@code Unique.java:69} 的 {@code @Target({METHOD, FIELD, TYPE})}
          * 与 {@code MixinInfo:330} 都证明类级是合法用法，我们不承载。
          *
-         * <p>归我方债。真实案例：{@code architectury-9.2.14-fabric.jar} 的 2 条类级 {@code @Unique}。
+         * <p>归加载器自己的问题。真实案例：{@code architectury-9.2.14-fabric.jar} 的 2 条类级 {@code @Unique}。
          */
         UNIQUE_CLASS_LEVEL_UNSUPPORTED,
         /**
@@ -346,7 +346,7 @@ public final class CapabilityGapCodes {
          * 真实案例是 {@code architectury} 的 2 条类级声明。一格管两种形态，报表上就分不出
          * 「我们没实现类级」与「我们没实现成员级」——两者的修法完全不同，条数却会并成一个数。
          *
-         * <p>归<b>我方债</b>：成员级 {@code @Unique} 在上游是合法写法，我们不承载它。
+         * <p>归<b>加载器自己的问题</b>：成员级 {@code @Unique} 在上游是合法写法，我们不承载它。
          * 默认继续加载、启动摘要逐条点名、{@code --strict} 才中止；{@code gaps>0} 记 REFUSED（我方）。
          *
          * <p>产出点在本码登记<b>之后</b>才接线——登记（L1，本文件）与产出点（L2，转换侧）分属两栏，
@@ -358,7 +358,7 @@ public final class CapabilityGapCodes {
         /**
          * 嵌套载荷（JiJ 里的库）我们跳过了：它转不过，外层其余照常装载。
          *
-         * <p>归我方债，不是模组缺陷——载荷自己的失败原因抄进台账的 {@code reason}，由那一条案子定性。
+         * <p>归加载器自己的问题，不是模组缺陷——载荷自己的失败原因抄进记录表的 {@code reason}，由那一条案子定性。
          * 产出链：{@code convert/NestedModules} → {@code LoaderPipeline#nestedNotes} → {@code HostLauncher#nestedGaps}。
          */
         NESTED_LIBRARY_SKIPPED,
@@ -366,7 +366,7 @@ public final class CapabilityGapCodes {
          * 同一个库 id 由两个不同父制品各自内嵌：我们**各自识别出来了**，但运行期隔离不了，
          * 于是两份都装进运行期并按「未隔离」记账，继续加载。
          *
-         * <p>归我方债。三条分界，别混：
+         * <p>归加载器自己的问题。三条分界，别混：
          * <ul>
          *   <li>{@link #NESTED_LIBRARY_SKIPPED} 是「我们主动没装」；这枚是「装了两份、隔离不了」——</li>
          *   <li>{@code MOD_ID_DUPLICATE} 只在**同一作用域**内成立（两个顶层 / 嵌套×顶层 / 同父内两份），
@@ -383,10 +383,10 @@ public final class CapabilityGapCodes {
         /**
          * 同一制品带多份描述符，我们只读其中一份，另一份被忽略：**说出是哪一份被忽略、依据是哪一份胜出**。
          *
-         * <p>2026-12-20 主导者裁定可出独立码，并定死台账形状：必须给出<b>两个描述符的加载器格式</b>。
-         * 只说「忽略了一份」不算台账——读的人无法判断该改哪一个文件，也无法判断我们是不是挑错了。
+         * <p>2026-12-20 主导者裁定可出独立码，并定死记录表形状：必须给出<b>两个描述符的加载器格式</b>。
+         * 只说「忽略了一份」不算记录表——读的人无法判断该改哪一个文件，也无法判断我们是不是挑错了。
          *
-         * <p>归<b>我方债</b>：多份描述符在生态里是常态（45 件语料里 4 件同时带两份，8.9%），
+         * <p>归<b>加载器自己的问题</b>：多份描述符在生态里是常态（45 件语料里 4 件同时带两份，8.9%），
          * 上游按实例选自己那份，我们按证据选——选的是哪一份必须可复核。
          * 默认继续加载、逐条进启动摘要，{@code --strict} 才中止。
          */
@@ -401,7 +401,7 @@ public final class CapabilityGapCodes {
          * <p><b>为什么是缺口而不是拒绝</b>：拒绝族的 {@code ENTRYPOINT_METHOD_REFERENCE_UNSUPPORTED}
          * 讲的是「v1 只支持无参入口点这一种形态」——那是我们没实现。若最终把「类在、方法写法不认识」
          * 也按模组缺陷拒，等于把我们的没实现算到模组头上；玩家会看到「这件模组坏了」而其实是我们不会读。
-         * 归我方债：记进缺口台账、默认继续加载、启动摘要里说清哪一件、哪个符号、我们查了什么。
+         * 归加载器自己的问题：记进缺口记录表、默认继续加载、启动摘要里说清哪一件、哪个符号、我们查了什么。
          */
         ENTRYPOINT_METHOD_REFERENCE_UNRESOLVED,
         /** Mixin 类在制品里没有字节码：类声明在配置里，但 jar 内不存在该 .class。 */
@@ -415,8 +415,8 @@ public final class CapabilityGapCodes {
         /**
          * 模组字节里引用了 {@code net/minecraftforge} 包下某个接口，而接口注入表里没有任何原版类被补成实现它。
          *
-         * <p>归<b>我方债</b>：表是我们铺的，铺不全是我们没做到；模组引用的接口本身是存在的。
-         * 进 gaps 台账与启动摘要「本次加载我们放弃了什么」，判决 PARTIALLY_EFFECTIVE，不进通过率分子。
+         * <p>归<b>加载器自己的问题</b>：表是我们铺的，铺不全是我们没做到；模组引用的接口本身是存在的。
+         * 进 gaps 记录表与启动摘要「本次加载我们放弃了什么」，判决 PARTIALLY_EFFECTIVE，不进通过率分子。
          */
         INTERFACE_INJECTION_REFERENCE_UNREACHED,
         /**
@@ -424,14 +424,14 @@ public final class CapabilityGapCodes {
          * {@code super(EntityType, Level)}，而 {@code PartEntity} 只有 {@code (T parent)}，
          * 上游是打补丁改掉了那句调用，我们没有那一手。
          *
-         * <p>归<b>我方债</b>：字节层面我们做不到，不是模组写错。玩家看到的是：龙部件仍按原版类跑，
+         * <p>归<b>加载器自己的问题</b>：字节层面我们做不到，不是模组写错。玩家看到的是：龙部件仍按原版类跑，
          * 引用 {@code PartEntity} 的代码路径会在链接期炸——所以这一条必须进启动摘要。
          */
         INTERFACE_INJECTION_SUPER_UNSUPPORTED,
         /**
          * 制品订阅了 {@code CustomizeGuiOverlayEvent} 一族的外观定制事件，而我们按裁定不派发它们。
          *
-         * <p>归<b>我方债</b>：事件表是我们自己划的，划掉的那几条就是没做到。**注意口径**：
+         * <p>归<b>加载器自己的问题</b>：事件表是我们自己划的，划掉的那几条就是没做到。**注意口径**：
          * 语料 38 件与 45 件对这三条事件的订阅命中都是 0，所以这条缺口手上没有触发者——
          * 报表里不许写成「有 N 件受影响」，只能记「码已登记、暂零触发」。
          */
@@ -439,7 +439,7 @@ public final class CapabilityGapCodes {
         /**
          * {@code BlockEvent.CropGrowEvent} 的 {@code ALLOW} 结果我们做不到（原版那一处只有 SET/RESULT 语义）。
          *
-         * <p>归<b>我方债</b>：上游有的能力我们没实现，不是模组写错。玩家看到的是：这条作物生长被允许/拒绝
+         * <p>归<b>加载器自己的问题</b>：上游有的能力我们没实现，不是模组写错。玩家看到的是：这条作物生长被允许/拒绝
          * 的判定没有生效，作物照常生长。
          */
         BLOCK_EVENT_GROW_ALLOW_UNSUPPORTED,
@@ -452,7 +452,7 @@ public final class CapabilityGapCodes {
         /**
          * 制品字节没有可用的映射表做投影（缺表时不再整件拒绝，改成带着缺口继续装载）。
          *
-         * <p><b>归我方债</b>：缺的是我们的表，不是模组的问题；这条必须出现在启动摘要
+         * <p><b>归加载器自己的问题</b>：缺的是我们的表，不是模组的问题；这条必须出现在启动摘要
          * 「本次放弃了什么」里，否则「我们没投影」看起来和「模组装载成功」一模一样。
          */
         MOD_MAPPINGS_ABSENT,
@@ -464,7 +464,7 @@ public final class CapabilityGapCodes {
          * 带那一列的表（或扩这一份），而报表按码聚合时并成一个数就分不出是哪一种。
          * 真实形态：Tiny v2 的头部命名空间列表里没有目标那一列，tsrg2 的头部也没有。
          *
-         * <p>归<b>我方债</b>：表是我们的产出，列也是我们决定的；模组作者无需改动。
+         * <p>归<b>加载器自己的问题</b>：表是我们的产出，列也是我们决定的；模组作者无需改动。
          *
          * <p>产出点在采集这一事实的那一侧（{@code preflight/host/HostNameMappings} 读 Tiny v2 / tsrg2
          * 头部时发现缺列），由宿主侧拿本码替换掉裸异常，带证据（表的 sha、头部原文、要的那一列）。
@@ -474,7 +474,7 @@ public final class CapabilityGapCodes {
         /**
          * 制品字节里带着 <b>SRG 名</b>，而 SRG → 目标命名空间的投影表这次不可用（{@code SrgMapping.shared()} 为空）。
          *
-         * <p><b>归我方债</b>（{@code LOADER_DEBT}）：表是我们发行物的一部分，缺表是我们没带，不是模组写错——
+         * <p><b>归加载器自己的问题</b>（{@code LOADER_DEBT}）：表是我们发行物的一部分，缺表是我们没带，不是模组写错——
          * 归 {@code MOD_DEFECT} 会让玩家去找模组作者，而作者那边一切正常。
          *
          * <p>判据与处置写死在这里：「制品里有 SRG 值待投影 + 投影表不可用」⇒ 出本码、判决
@@ -489,7 +489,7 @@ public final class CapabilityGapCodes {
         /**
          * 依赖声明的版本区间我们解析不了（Maven 区间语法：{@code [1,)}、{@code [1.20.1,1.21)} 这类）。
          *
-         * <p><b>归我方债。</b>区间是合法语法，判不了是「我们没写求值器」，不是模组写错——把这条记成模组缺陷，
+         * <p><b>归加载器自己的问题。</b>区间是合法语法，判不了是「我们没写求值器」，不是模组写错——把这条记成模组缺陷，
          * 玩家会去删一个本来正确的模组。它与「语法就是坏的」分成两个码：那种才归模组。
          */
         DEPENDENCY_RANGE_UNPARSEABLE,
@@ -520,7 +520,7 @@ public final class CapabilityGapCodes {
          *
          * <p>它必须与 {@link #MIXIN_TARGET_INHERITED_UNSUPPORTED} 分开：那个讲的是「继承链上我们推不出」，
          * 这个讲的是「我们根本没索引到这个名字」——借前者的码会让报表把「视野不足」写成「继承形态不支持」，
-         * 归因不变（都是我方债）但分类失真，读的人查不到真正的缺口在哪。
+         * 归因不变（都是加载器自己的问题）但分类失真，读的人查不到真正的缺口在哪。
          *
          * <p>detail 必须写清三样：索引覆盖了多少类、被查的名字、以及<b>为什么无法区分「不存在」与「没索引」</b>
          * （例如「索引来自客户端 jar + 库清单，该名字不在覆盖范围内」）。少了这句，这条码与「目标缺失」无法区分。
@@ -551,7 +551,7 @@ public final class CapabilityGapCodes {
          *   <li>本来这里：覆盖到了，但名字属于哪套拼写（intermediary / mojmap / 运行名）认不出；</li>
          *   <li>{@link #MIXIN_TARGET_MEMBER_MALFORMED}：文本本身不成形，模组写坏了。</li>
          * </ul>
-         * 前两个是我方债，第三个才是模组的事——把前两个折成第三个，等于让读日志的人去查一个不存在的错。
+         * 前两个是加载器自己的问题，第三个才是模组的事——把前两个折成第三个，等于让读日志的人去查一个不存在的错。
          *
          * <p>detail 必须写清：目标类、成员名原文、<b>我们试过哪几套拼写</b>（intermediary、mojmap、运行名）、
          * 以及为什么都认不出。少写「试过哪几套」，这条码与「我们根本没试」无法区分。
@@ -576,7 +576,7 @@ public final class CapabilityGapCodes {
          * 表投影过。拿它落补丁，症状是运行期模组撞 {@code NoSuchMethodError}，而一切看起来都是模组写错了。
          * 所以补丁面也要核「生成器指纹 + 来源指纹」，核不过就带码拒。
          *
-         * <p>归我方债（{@code LOADER_DEBT} + 缺口桶）：donor 是我们自己分发、自己生成的产物。
+         * <p>归加载器自己的问题（{@code LOADER_DEBT} + 缺口桶）：donor 是我们自己分发、自己生成的产物。
          * detail 必须写清三样：哪一维不符、期望值与实际值、产物路径（来源维度还写清它是按哪份字节生成的）。
          */
         PATCH_PROVENANCE_MISMATCH,
@@ -588,7 +588,7 @@ public final class CapabilityGapCodes {
          * {@code MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT}：那一档是「模组点名的目标类找不到」，
          * 这一档是**我们自己的改写结果**引用的类不在索引里，模组连这个名字都没写过。
          *
-         * <p>归我方债（{@code LOADER_DEBT} + {@code Family.HOST_SIDE}）：结局是记账 + 继续加载，
+         * <p>归加载器自己的问题（{@code LOADER_DEBT} + {@code Family.HOST_SIDE}）：结局是记账 + 继续加载，
          * {@code --strict} 下才拒。detail 必须点名那个类与它在索引里的查询键，否则读日志的人无法判断
          * 是「原版确实没有」（那是我们判错了）还是「索引没覆盖到」（那是我们没做到）。
          */
@@ -596,7 +596,7 @@ public final class CapabilityGapCodes {
         /**
          * 编译视图要用的映射表快照不存在（目录不在，或目录里没有那份前缀文件）。
          *
-         * <p>归我方债（{@code LOADER_DEBT}）：编译视图是我们自己的宿主侧投影工具，映射表是它的输入；
+         * <p>归加载器自己的问题（{@code LOADER_DEBT}）：编译视图是我们自己的宿主侧投影工具，映射表是它的输入；
          * 输入不在，少的是我们那一份数据，不是模组的声明。结局是记账 + 继续，缺的那部分名字对不上。
          */
         COMPILE_VIEW_MAPPINGS_ABSENT,
@@ -604,7 +604,7 @@ public final class CapabilityGapCodes {
          * 模组字节里引用了一个类，而我们在本加载器里解析不到它。
          *
          * <p>归因**两栏**：命中垫片族前缀（{@code net/fabricmc/**}、{@code net/minecraftforge/**}、
-         * {@code org/spongepowered/**} 等上游包名）是**我方债**——那些类型本该由我们提供；
+         * {@code org/spongepowered/**} 等上游包名）是**加载器自己的问题**——那些类型本该由我们提供；
          * 其余一律 {@code unattributed}，**判成模组债之前必须先证「库清单齐全 + 嵌套层已展开」**，
          * 否则就是把我们的视野缺口写成模组的缺陷（那条路今天已经走过一次）。
          */
@@ -617,7 +617,7 @@ public final class CapabilityGapCodes {
          * 由注入层当场记缺口或拒绝，不会走到仲裁这一步。）
          * 产出点唯一：仲裁入口的前置检查。
          *
-         * <p>「候选非空但选不出唯一」是另一件事，归台账码 {@code LedgerCodes.INJECT_TARGET_AMBIGUOUS}，
+         * <p>「候选非空但选不出唯一」是另一件事，归记录码 {@code LedgerCodes.INJECT_TARGET_AMBIGUOUS}，
          * 不进本表：那是模组声明形态带来的歧义，默认继续并留痕。两种证据长在不同地方（一处在我们
          * 自己的流水线上，一处在模组成员表里），一个码聚合两种证据，报表就再也分不清
          * 「我们欠多少」与「模组歧义多少」。
@@ -626,7 +626,7 @@ public final class CapabilityGapCodes {
         /**
          * 制品的可读源解析不到：顶层 jar 不在、或嵌套层（JiJ）读不出来。
          *
-         * <p>归我方债，**不拒启动**：制品里那些声明我们已经转换完了，唯独注入源拿不到对应字节；
+         * <p>归加载器自己的问题，**不拒启动**：制品里那些声明我们已经转换完了，唯独注入源拿不到对应字节；
          * 整件拒绝会把「我们不能注入」记成「这个模组不能装」。detail 必须点名模组 id 与那个复合名
          * （{@code outer.jar!/inner.jar}），否则读日志的人分不清是哪个嵌套层丢了。
          */
@@ -634,14 +634,14 @@ public final class CapabilityGapCodes {
         /**
          * 一个注入源一条计划都没生成：既没有 {@code APPLIED} 也没有 {@code REFUSED}。
          *
-         * <p>这是最容易从日志里消失的形态——它不失败、也不成功，只是没有出现。归我方债：源文件在、
+         * <p>这是最容易从日志里消失的形态——它不失败、也不成功，只是没有出现。归加载器自己的问题：源文件在、
          * 我们却什么都没读出来，说明扫描那一段没跑到。产出点：注入汇总。
          */
         INJECTION_NO_PLAN,
         /**
          * 能力数据不落盘：任何一次存档重载都会把挂在物品 / 方块实体上的能力清零。
          *
-         * <p>归<b>我方债</b>：既没有写出点也没有读入点，是我们没实现，模组没做错任何事
+         * <p>归<b>加载器自己的问题</b>：既没有写出点也没有读入点，是我们没实现，模组没做错任何事
          * （载入已有 Forge 存档同样读不回，这一句要在理由里写出来）。
          *
          * <p><b>归属分两级（{@code scope}）</b>，这是本表里第一个不是纯制品级的码：
@@ -665,29 +665,29 @@ public final class CapabilityGapCodes {
         /**
          * {@code @ModifyArg} / {@code @ModifyArgs} 一类**参数变换**：落点找到了，改写没有。
          *
-         * <p>归<b>我方债</b>：这是合法的 Mixin 语义，v1 没实现改写器。玩家看到的是：这个参数没被改，
-         * 模组的功能少一截，而日志里原先一行都没有——它曾经只落在注入台账里（{@link LedgerCodes}），
-         * 台账不进缺口桶，于是带 {@code @ModifyArgs} 的制品在报表上**仍被算成 clean 通过**。
+         * <p>归<b>加载器自己的问题</b>：这是合法的 Mixin 语义，v1 没实现改写器。玩家看到的是：这个参数没被改，
+         * 模组的功能少一截，而日志里原先一行都没有——它曾经只落在注入记录表里（{@link LedgerCodes}），
+         * 记录表不进缺口桶，于是带 {@code @ModifyArgs} 的制品在报表上**仍被算成 clean 通过**。
          * 这正是「缺口是债，不是通过」最坏的一种漏法：有证据、有码、却没有一处把它算成债。
          *
-         * <p>产出点分两段（主导者 2026-12-01 定）：引擎只报台账，{@code Status.LOCATED} + 本码；
-         * 「这算不算债」由装配层判断，L5 的 {@code InjectionWiring.run} 对台账里本码的条目产
+         * <p>产出点分两段（主导者 2026-12-01 定）：引擎只报记录表，{@code Status.LOCATED} + 本码；
+         * 「这算不算债」由装配层判断，L5 的 {@code InjectionWiring.run} 对记录表里本码的条目产
          * {@code HostRunner.Gap}。归属级 {@code scope=artifact}——点得名，是某件制品的某条声明。
          *
          * <p>字面量仍定义在 {@link LedgerCodes#ARG_TRANSFORM_UNIMPLEMENTED}（那边引用本枚举，
-         * 不是第二份字面量）：注入台账要按码打印，缺口表要按码统计，同一个码在两处被读，值只在这里定。
+         * 不是第二份字面量）：注入记录表要按码打印，缺口表要按码统计，同一个码在两处被读，值只在这里定。
          */
         ARG_TRANSFORM_UNIMPLEMENTED,
         /**
          * 模组标了 {@code @Coerce}（要求注入器把处理器返回值/常量强转成目标类型），但那个宽度要类层级表才判得了，
          * 而我们没有那张表。
          *
-         * <p>归<b>我方债</b>（{@code LOADER_DEBT}）：声明是合法的上游语义，判不了是我们没做到。
+         * <p>归<b>加载器自己的问题</b>（{@code LOADER_DEBT}）：声明是合法的上游语义，判不了是我们没做到。
          * 产出点两处，都走同一个判据：{@code RedirectTransform.returnShape}（INVOKE 与字段读共用）、
          * {@code ConstantTransform} 的常量位。
          *
          * <p><b>与 {@code REDIRECT_HANDLER_DESCRIPTOR_MISMATCH} 是两件事，不许合成一个</b>：那个是
-         * 「模组没标 {@code @Coerce}，返回类型本来就不该变」（模组缺陷）；这个是「标了、我们判不了」（我方债）。
+         * 「模组没标 {@code @Coerce}，返回类型本来就不该变」（模组缺陷）；这个是「标了、我们判不了」（加载器自己的问题）。
          * 合成一个码就等于把我们的债记到模组头上——那是我们最不能犯的那类错。
          *
          * <p>归属级 {@code scope=artifact}：点得名，是某件制品的某条声明。
@@ -696,7 +696,7 @@ public final class CapabilityGapCodes {
         /**
          * 制品自带资源包的 {@code pack.mcmeta} 声明了本加载器不认可的 {@code pack_format}。
          *
-         * <p>归<b>我方债</b>（缺口语义）：声明是合法的、官方的，我们不认这个数字就是没做到。
+         * <p>归<b>加载器自己的问题</b>（缺口语义）：声明是合法的、官方的，我们不认这个数字就是没做到。
          * 按能力缺口处置——<b>记一条缺口、继续加载</b>，不阻断：资源包格式不对只影响那几张贴图/声音，
          * 把整件制品拒掉等于因为一张贴图让人丢掉整个模组。
          *
@@ -711,7 +711,7 @@ public final class CapabilityGapCodes {
          * {@code mods/} 里的这份输入不是模组：它是资源包 / 数据包 / 资源+数据包 / 光影包 / 复合包，
          * 或者我们认不出它的形态。
          *
-         * <p>归<b>我方债（说明性）</b>，不是模组缺陷：模组没坏，它压根不是模组。此前的结局是把这种输入
+         * <p>归<b>加载器自己的问题（说明性）</b>，不是模组缺陷：模组没坏，它压根不是模组。此前的结局是把这种输入
          * 判成 {@code MOD_DEFECT/MOD_METADATA_MISSING}——一句主语错的话，会把玩家引去找模组作者。
          *
          * <p>处置：认得出来的包搬到它该去的目录（{@code resourcepacks/}、{@code datapacks/}、
@@ -724,14 +724,14 @@ public final class CapabilityGapCodes {
         /**
          * 模组订阅了事件，而那个事件类型我们提供不了（上游那个类在我们这里没有对应物）。
          *
-         * <p>归<b>我方债</b>：模组的写法是合法的上游语义，是我们没铺到那个类型。处置按缺口口径——
+         * <p>归<b>加载器自己的问题</b>：模组的写法是合法的上游语义，是我们没铺到那个类型。处置按缺口口径——
          * 记一行、继续加载、{@code --strict} 才中止。
          */
         EVENT_TYPE_UNSUPPORTED,
         /**
          * 一次事件派发没能走完（部分监听器没被调用）。
          *
-         * <p>归<b>我方债</b>，但依据待补：{@code host/**} 的产出点目前只有一处，尚未贴出真实产出行
+         * <p>归<b>加载器自己的问题</b>，但依据待补：{@code host/**} 的产出点目前只有一处，尚未贴出真实产出行
          * 证明它区分得开「派发中途停下来」与「派发本身就抛了」（后者是 {@code EVENT_DISPATCH_FAILED}）。
          * 在证据到手之前，它按缺口记账、**不按通过算，也不按模组缺陷算**。
          */
@@ -739,14 +739,14 @@ public final class CapabilityGapCodes {
         /**
          * 模组要往某个注册槽里取/放一个值，而那个槽位我们没有对应的注册表。
          *
-         * <p>归<b>我方债</b>：注册面没铺全是我们的事。与 {@code REGISTRY_SLOT_UNSUPPORTED} 分开记：
+         * <p>归<b>加载器自己的问题</b>：注册面没铺全是我们的事。与 {@code REGISTRY_SLOT_UNSUPPORTED} 分开记：
          * 那个是「槽位形态我们不认」，这个是「这个槽位我们根本没有」。
          */
         REGISTRY_VALUE_ABSENT,
         /**
          * 往原版类补**静态成员**这条路还没接（XKX-83）。
          *
-         * <p>归<b>我方债</b>：Forge 的 {@code @Mod} 类与一部分垫片声明需要在原版类上补静态字段或静态方法，
+         * <p>归<b>加载器自己的问题</b>：Forge 的 {@code @Mod} 类与一部分垫片声明需要在原版类上补静态字段或静态方法，
          * 而宿主装配阶段只做了实例成员那一侧。产出点在 {@code host/HostClassLoader} 装配时记一行
          * {@code abandoned-host}，点不出具体制品——所以它默认 {@link Scope#HOST}，报表里单列、不动任何制品的判决。
          *
@@ -757,7 +757,7 @@ public final class CapabilityGapCodes {
         /**
          * 模组类里还有没换到宿主命名空间的类型名（我们的映射表有该类的类级行，却没把成员换掉）。
          *
-         * <p>归<b>我方债</b>：表是我们给的、换是我们做的。此前它只是 {@code host/ModByteProjection} 里的一个
+         * <p>归<b>加载器自己的问题</b>：表是我们给的、换是我们做的。此前它只是 {@code host/ModByteProjection} 里的一个
          * 包内常量，写的是一条缺口行却没进这张表——于是 {@code isCapabilityGap} 答「不是缺口」，
          * 按缺口聚合的地方看不到它。
          */
@@ -770,7 +770,7 @@ public final class CapabilityGapCodes {
          * 逐件扫字节可复现，见 {@code convert/NeoForgeIdentityReferences}；语料 45 件里命中 2 件
          * （BadOptimizations、ModernFix），其余 21 件 Forge 线制品只进观测行、不记缺口。
          *
-         * <p><b>为什么归我方债</b>：这些模组会**按 NeoForge 是否为真来分支**，而我们答
+         * <p><b>为什么归加载器自己的问题</b>：这些模组会**按 NeoForge 是否为真来分支**，而我们答
          * {@code isNeoForge()=false}（1.20.1 的 NeoForge 就是 Forge 分叉，{@code net.neoforged} 面我们一个类都没有）。
          * 答 false 对 Forge 线是对的，但它走不到自己那条 NeoForge 分支——这个「我们答不了细分」的代价记在
          * 我们账上，不记在模组账上。
@@ -794,7 +794,7 @@ public final class CapabilityGapCodes {
          * 命中「不许改名」的四类（覆写 / 接口实现 / {@code <init>}·{@code <clinit>} / {@code @Shadow} 目标），
          * P5 的成员命名空间解不了。
          *
-         * <p><b>归我方债</b>：这是我们的裁定能力边界，不是模组写错。**不拒**，按落点裁定走，并在启动摘要留一行。
+         * <p><b>归加载器自己的问题</b>：这是我们的裁定能力边界，不是模组写错。**不拒**，按落点裁定走，并在启动摘要留一行。
          *
          * <p>产出点：{@code plan/MemberNamespacePlan#decide}。
          */
@@ -802,13 +802,13 @@ public final class CapabilityGapCodes {
         /**
          * 指向被改成员 owner、键却不在改名集合里的引用：判不出来是「改名之外的合法引用」还是「我们漏了」。
          *
-         * <p><b>归我方债、不拒</b>：判据宁可可证伪，也不假装判过。
+         * <p><b>归加载器自己的问题、不拒</b>：判据宁可可证伪，也不假装判过。
          *
          * <p>产出点：{@code host/MemberNamespace#rewrite}（自证判据 3）。
          */
         MEMBER_NAMESPACE_AMBIGUOUS_REFERENCE,
         /**
-         * 渲染目标里的注入目标不在渲染线程入口名单里，无法证明只在渲染线程被调用。**归我方债、不拒。**
+         * 渲染目标里的注入目标不在渲染线程入口名单里，无法证明只在渲染线程被调用。**归加载器自己的问题、不拒。**
          *
          * <p>产出点：{@code plan/RenderTier#classify}（三查之①）。
          */
@@ -851,7 +851,7 @@ public final class CapabilityGapCodes {
          * 潜影盒 {@code ItemStack} 的 capability 查询没有承载：上游 {@code IForgeItem#initCapabilities}
          * 的 default 里给 17 种潜影盒装了一个 {@code ShulkerItemStackInvWrapper}，我们还没有那份实现。
          *
-         * <p><b>归我方债。</b>默认档返回 {@code null} 并继续加载（箱子照常可用，只是走不到 Forge 的
+         * <p><b>归加载器自己的问题。</b>默认档返回 {@code null} 并继续加载（箱子照常可用，只是走不到 Forge 的
          * inventory 能力），{@code --strict} 下应中止。detail 必须点名是哪种潜影盒（{@code item=}）与哪一面
          * （{@code surface=ITEMSTACK_CAPABILITY}）——只写「能力不支持」的话，读报表的人分不出
          * 是「能力没做」还是「物品没认出来」。
@@ -947,7 +947,7 @@ public final class CapabilityGapCodes {
             Code.INJECT_PLAN_UNRESOLVED_AT_ARBITRATION.code(),
             Code.MOD_ARTIFACT_UNRESOLVED.code(),
             Code.INJECTION_NO_PLAN.code(),
-            // 枚举里有、按判据不算我方债的码也登记在这里：登记表要与枚举一一对应（稳定性检查不变），
+            // 枚举里有、按判据不算加载器自己的问题的码也登记在这里：登记表要与枚举一一对应（稳定性检查不变），
             // 是不是缺口由 NOT_A_CAPABILITY_GAP 排除。这样「存在」与「算不算债」是两个可分别核对的事实。
             Code.MIXIN_TARGET_MEMBER_MALFORMED.code(),
             Code.MIXIN_REQUIRED_TARGET_UNRESOLVED.code(),
@@ -955,7 +955,7 @@ public final class CapabilityGapCodes {
             Code.MOD_IDENTITY_UNKNOWN.code(),
             Code.UI_BRAND_TITLE_FAILED.code(),
             Code.UI_BRAND_TITLE_THREAD_UNPROVEN.code(),
-            // 2026-12-01 第二批：接口注入引用未覆盖 / 作物生长 ALLOW 不支持。两条都算我方债。
+            // 2026-12-01 第二批：接口注入引用未覆盖 / 作物生长 ALLOW 不支持。两条都算加载器自己的问题。
             Code.INTERFACE_INJECTION_REFERENCE_UNREACHED.code(),
             Code.INTERFACE_INJECTION_SUPER_UNSUPPORTED.code(),
             Code.CLIENT_GUI_CUSTOMIZE_UNDISPATCHED.code(),
@@ -964,7 +964,7 @@ public final class CapabilityGapCodes {
             Code.CAPABILITY_DATA_NOT_PERSISTED.code(),
             Code.ARG_TRANSFORM_UNIMPLEMENTED.code(),
             Code.HANDLER_COERCION_UNSUPPORTED.code(),
-            // 2026-12-02：资源包 pack_format 认不认（我方债、不阻断）。
+            // 2026-12-02：资源包 pack_format 认不认（加载器自己的问题、不阻断）。
             Code.RESOURCE_PACK_FORMAT_INCOMPATIBLE.code(),
             // 2026-12-21：mods/ 里非模组输入的形态（防呆分拣，说明性、不阻断）。
             Code.INPUT_KIND_NOT_A_MOD.code(),
@@ -992,7 +992,7 @@ public final class CapabilityGapCodes {
             Code.SHIM_MEMBER_UNIMPLEMENTED.code());
 
     /**
-     * 枚举里有、但<b>不算我方债</b>的码：判据上它们讲的是模组自己的事。
+     * 枚举里有、但<b>不算加载器自己的问题</b>的码：判据上它们讲的是模组自己的事。
      *
      * <p>{@code MIXIN_TARGET_MEMBER_MALFORMED}（文本不成形）在这里。它当年算缺口是因为 L2 借它表达
      * 「我们认不出这个名字属于哪套拼写」；那个含义已经挪到 {@link Code#MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN}。
@@ -1007,7 +1007,7 @@ public final class CapabilityGapCodes {
      * 1. MIXIN_TARGET_MEMBER_MALFORMED：语料 0 命中、归 MOD_DEFECT。它**不是我们的债**，
      *    所以不要「清零」——清零的动机只对「我们的债」成立。
      * 2. MIXIN_TARGET_SIGNATURE_MISMATCH 已按两档拆开：描述符没翻译成功归
-     *    {@link Code#MIXIN_TARGET_DESCRIPTOR_UNTRANSLATED}（我方债，在
+     *    {@link Code#MIXIN_TARGET_DESCRIPTOR_UNTRANSLATED}（加载器自己的问题，在
      *    {@code JarInjectionTargetRegistry#untranslatedDescriptorType} 判定），翻译成功但对不上仍用
      *    MIXIN_TARGET_SIGNATURE_MISMATCH 且**已移出缺口集合**（模组缺陷）。
      *    合成一个码，报表会分不清该派给谁。
@@ -1032,7 +1032,7 @@ public final class CapabilityGapCodes {
                     /**
                      * 依赖元数据读不懂：TOML 坏、必填键缺失这类。
                      *
-                     * <p>与 {@link Code#DEPENDENCY_RANGE_UNPARSEABLE} 分开：那种是合法语法我们不实现（我方债），
+                     * <p>与 {@link Code#DEPENDENCY_RANGE_UNPARSEABLE} 分开：那种是合法语法我们不实现（加载器自己的问题），
                      * 这种是声明本身不成形（模组侧）。**两栏不许合成一个数。**
                      */
                     Code.DEPENDENCY_METADATA_INVALID.code());
@@ -1354,7 +1354,7 @@ public final class CapabilityGapCodes {
     }
 
     /**
-     * 枚举里有、但不算我方债的码（判据上说的是模组的事）。
+     * 枚举里有、但不算加载器自己的问题的码（判据上说的是模组的事）。
      *
      * <p>对外暴露的理由：{@code enumAndRegisteredStringsAgree} 要能核对「枚举 = 缺口 ∪ 排除」这条不变式。
      * 少了它，那条用例只能删掉，而它正是防止「枚举加了码、判定表没跟」的那道闸。

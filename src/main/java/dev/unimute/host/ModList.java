@@ -10,9 +10,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * 模组列表的唯一数据源：加载器自身 + 每个模组的身份、原加载器、状态、缺口与运行台账。
+ * 模组列表的唯一数据源：加载器自身 + 每个模组的身份、原加载器、状态、缺口与运行记录。
  *
- * <p>这份列表<b>不能各算一遍</b>：身份与来源格式来自 {@link UmIr.Mod}，缺口与运行台账来自
+ * <p>这份列表<b>不能各算一遍</b>：身份与来源格式来自 {@link UmIr.Mod}，缺口与运行记录来自
  * {@link HostRunner.Report}，失败码来自拒绝记录的 subject。界面、启动日志、加载报告共用同一批事实——
  * 否则马上就会出现「界面说 PASS、日志说 degraded」这类假账。
  *
@@ -38,7 +38,7 @@ public final class ModList {
     }
 
     /**
-     * 运行台账：入口点个数来自 UMIR，其余来自加载报告，注入三态是整次运行的计数。
+     * 运行记录：入口点个数来自 UMIR，其余来自加载报告，注入三态是整次运行的计数。
      *
      * @param registrationsMeasured 注册栏量过没有。{@code false} 时界面印 {@code UNKNOWN} 而不是 0
      *                              ——装配点没接线时，0 的来处是「没有输入」，不是「没有落地」。
@@ -125,7 +125,7 @@ public final class ModList {
      * @param status            加载结论
      * @param code              仅 {@link Status#REFUSED} 时有值：拒绝码
      * @param gaps              仅 {@link Status#DEGRADED} 时有值：未承载的声明
-     * @param ledger            运行台账
+     * @param ledger            运行记录
      */
     public record Entry(
             String id,
@@ -180,7 +180,7 @@ public final class ModList {
                     + (isLoader() ? "loader " : "") + statusLabel();
         }
 
-        /** 详情页的运行台账一行：{@code ledger entrypoints=E registrations=R subscriptions=S clientHooks=C injection ...}。 */
+        /** 详情页的运行记录一行：{@code ledger entrypoints=E registrations=R subscriptions=S clientHooks=C injection ...}。 */
         public String ledgerLine() {
             return "ledger " + id + " entrypoints=" + ledger.entrypoints() + " registrations="
                     + ledger.registrationsText() + " subscriptions=" + ledger.subscriptionsText() + " clientHooks="

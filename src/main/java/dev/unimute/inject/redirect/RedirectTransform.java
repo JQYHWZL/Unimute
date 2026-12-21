@@ -100,7 +100,7 @@ public final class RedirectTransform {
     }
 
     /**
-     * 带类型层级查询的写法：{@code @Coerce} 的宽度靠它判，判不到就是 {@code UNKNOWN}（我方债）。
+     * 带类型层级查询的写法：{@code @Coerce} 的宽度靠它判，判不到就是 {@code UNKNOWN}（加载器自己的问题）。
      *
      * <p>装配方传的是宿主索引的那一次查询（{@code HostClassIndex#assignable}）；没有层级数据时
      * 传 {@link TypeAssignability#NONE}，行为保守到"只放行 {@code Object} 父档"，不会静默放宽。
@@ -281,7 +281,7 @@ public final class RedirectTransform {
             planned.add(new PlannedSite(
                     // matchIndex 记的是「第几个匹配」（0 基，与上游 @At(ordinal=N) 同一度量），
                     // 不是「方法里第几条指令」。此前这里传 instruction.index()，而 InjectTransform 传的是
-                    // candidates.indexOf(...)：同一件事在两条变换里用了两种度量，台账上看起来像选错了落点。
+                    // candidates.indexOf(...)：同一件事在两条变换里用了两种度量，记录表上看起来像选错了落点。
                     new TransformSite(InjectionKind.REDIRECT, AtKind.INVOKE, plan.targetClass(),
                             plan.targetSelector(), at.target(), index, "", instruction.index()),
                     handler,

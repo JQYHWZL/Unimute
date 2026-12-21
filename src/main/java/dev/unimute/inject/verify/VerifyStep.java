@@ -54,7 +54,7 @@ public record VerifyStep(VerifyCheck check, String name, Result result, String d
         return result == Result.UNJUDGED;
     }
 
-    /** 台账与失败行里的短描述：{@code step=2 check=lvt 局部变量表}。 */
+    /** 记录表与失败行里的短描述：{@code step=2 check=lvt 局部变量表}。 */
     public String describe() {
         return "step=" + check.step() + " check=" + check.wire() + " " + name;
     }

@@ -75,7 +75,7 @@ public final class ArgTransform {
      * 带类型层级查询的写法：处理器返回类型与被改的那一格不一致时（例如处理器返回 {@code int}、那一格是
      * {@code long}），要按 JVM 规则补 {@code I2L} 一类转换；引用方向的宽度由这个端口回答。
      *
-     * <p>不传时是 {@link dev.unimute.inject.TypeAssignability#NONE}：引用宽度一律 {@code UNKNOWN}（我方债），
+     * <p>不传时是 {@link dev.unimute.inject.TypeAssignability#NONE}：引用宽度一律 {@code UNKNOWN}（加载器自己的问题），
      * 基本类型宽度照样补指令——那一族不需要层级数据。
      */
     public static TransformResult apply(
@@ -157,9 +157,9 @@ public final class ArgTransform {
     }
 
     /**
-     * 计划种类 → 台账与报表里的注入种类。
+     * 计划种类 → 记录表与报表里的注入种类。
      *
-     * <p>此前这里写死 {@code InjectionKind.MODIFY_ARG}：{@code @ModifyVariable} 落地之后，台账那一行也声称
+     * <p>此前这里写死 {@code InjectionKind.MODIFY_ARG}：{@code @ModifyVariable} 落地之后，记录表那一行也声称
      * 自己是一次「改实参」，按注解聚合的报表于是把两类注入并成一类——查错查不到注解上去。
      */
     private static InjectionKind kindOf(ArgKind kind) {
@@ -258,7 +258,7 @@ public final class ArgTransform {
      * 引用窄化补 {@code CHECKCAST}，装箱拆箱补 {@code valueOf}/xxxValue。
      *
      * <p>此前这里要求描述符逐字相等 {@code (T)T}：处理器返回 {@code int} 而那一格是 {@code long} 的
-     * {@code @ModifyArg} 会被整条拒掉。拒绝看起来「安全」，实际是把模组的功能丢了，而台账上只写着一行
+     * {@code @ModifyArg} 会被整条拒掉。拒绝看起来「安全」，实际是把模组的功能丢了，而记录表上只写着一行
      * 签名错误——它与「我们没实现宽度转换」在报表里长得一样，方向却相反。
      */
     private static Attempt shape(

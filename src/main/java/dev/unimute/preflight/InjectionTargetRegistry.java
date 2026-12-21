@@ -85,7 +85,7 @@ public interface InjectionTargetRegistry {
      * @param targetClass                目标类（宿主命名空间写法）
      * @param member                     选择器原文
      * @param sameArtifactDeclarations   同制品声明的成员身份（IR 的 {@code MixinClass.uniqueMembers}）
-     * @return 一行台账；没表态时为 {@code Optional.empty()}
+     * @return 一行记录；没表态时为 {@code Optional.empty()}
      */
     default java.util.Optional<String> attributionLine(
             String targetClass, String member, java.util.Collection<String> sameArtifactDeclarations) {
@@ -206,7 +206,7 @@ public interface InjectionTargetRegistry {
         /**
          * 裸名选择器命中多个成员：计数是**事实**，不是判决。
          *
-         * <p>调用方按 {@link #matches()} 全部落地，把 {@link #count()} 写进台账与启动摘要；
+         * <p>调用方按 {@link #matches()} 全部落地，把 {@link #count()} 写进记录表与启动摘要；
          * 不许在这里替调用方挑一条，也不许把这一档折成 {@link Unresolved}。
          *
          * @param targetClass 请求解析的目标类
@@ -230,7 +230,7 @@ public interface InjectionTargetRegistry {
                 matches = List.copyOf(sorted);
             }
 
-            /** 命中几条。台账与启动摘要印的就是这个数。 */
+            /** 命中几条。记录表与启动摘要印的就是这个数。 */
             public int count() {
                 return matches.size();
             }
@@ -257,7 +257,7 @@ public interface InjectionTargetRegistry {
          *
          * <p>为什么必须与 {@link Unresolved} 分开：这不是「我们没做到」，也不是「模组写坏了」——
          * 是玩家没装那件可选兼容的模组。记成缺口会把玩家的安装事实算成我们的债；不记又成了静默少做。
-         * 所以它带一枚**台账码**（{@code SKIPPED_OPTIONAL_TARGET}），由消费方记一行可见的「跳过」，
+         * 所以它带一枚**记录码**（{@code SKIPPED_OPTIONAL_TARGET}），由消费方记一行可见的「跳过」，
          * 既不产生 refusal、也不进 gaps 与分母。
          *
          * <p>{@code reason} 不许为空：跳过不留痕就还是静默少做（与本类

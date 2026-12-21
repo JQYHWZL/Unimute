@@ -33,7 +33,7 @@ public enum InjectionRejectionCode {
      * 裸名选择器在 SRG→intermediary 表里命中<b>多条</b>同名候选，无法判定落点。
      *
      * <p>与「查不到」是两件事：查不到可以照实说「表里没有」，多条则必须把候选列出来——
-     * 挑第一个会把注入静默挪到另一个成员上，落点还在、台账也写着 APPLIED，实际打在没人走的方法里。
+     * 挑第一个会把注入静默挪到另一个成员上，落点还在、记录表也写着 APPLIED，实际打在没人走的方法里。
      * 码名与 {@code failure/LedgerCodes.TARGET_MEMBER_AMBIGUOUS} 同名，按名映射即可。
      */
     TARGET_MEMBER_AMBIGUOUS,
@@ -44,7 +44,7 @@ public enum InjectionRejectionCode {
      *
      * <p>与「表里没有这个名字」是两件事：那一条是查到了空、可以照实说；这一条是我们这一次没看见表，
      * 把它当空结果放行就是把我们的视野缺口写成「成员不存在」。码名与
-     * {@code CapabilityGapCodes.Code.SRG_PROJECTION_UNAVAILABLE} 同名，按名映射即进我方债那一桶，
+     * {@code CapabilityGapCodes.Code.SRG_PROJECTION_UNAVAILABLE} 同名，按名映射即进加载器自己的问题那一桶，
      * 整件照常加载、启动摘要里逐条写明。
      */
     SRG_PROJECTION_UNAVAILABLE,

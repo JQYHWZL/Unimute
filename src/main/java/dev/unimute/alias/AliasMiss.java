@@ -19,7 +19,7 @@ package dev.unimute.alias;
  * <p>{@code detail=} 在语法不合法与「没有对应写法」时出现：前者要能让人直接改对（「大写不是合法的标签写法」），
  * 后者要能指到那一行的依据，否则读者只看到「写法非法」而不知道非法在哪一格。
  *
- * <p>换行与制表符在 {@code name=} 里会被转义：一条未命中必须是一行，不许把一个换行拆成两行台账。
+ * <p>换行与制表符在 {@code name=} 里会被转义：一条未命中必须是一行，不许把一个换行拆成两条记录。
  */
 public record AliasMiss(SemanticKind kind, String scope, String name, AliasMissReason reason, String detail) {
 
@@ -60,7 +60,7 @@ public record AliasMiss(SemanticKind kind, String scope, String name, AliasMissR
         return line.toString();
     }
 
-    /** 去重用键：同一个 (kind, 作用域, 原文, 原因) 只留一行台账，逐帧重复的查询不把台账撑爆。 */
+    /** 去重用键：同一个 (kind, 作用域, 原文, 原因) 只留一条记录，逐帧重复的查询不把记录表撑爆。 */
     String key() {
         return kind.id() + "\u0000" + scope + "\u0000" + name + "\u0000" + reason.name();
     }

@@ -3,7 +3,7 @@ package dev.unimute.inject.arg;
 import dev.unimute.inject.LedgerCodes;
 
 /**
- * 实参族缺口的台账码映射：{@link ArgGapCode} 是我们的内部事实，台账/报表按字符串码聚合，
+ * 实参族缺口的记录码映射：{@link ArgGapCode} 是我们的内部事实，记录表/报表按字符串码聚合，
  * 这张表是两者之间唯一的翻译点（产出点在 {@code InjectionEngine}，它委派到这里）。
  *
  * <p><b>分栏口径（同一事实只落一栏）</b>：实参族自己的缺口一律落 {@code ARG_} 前缀那一栏，
@@ -30,7 +30,7 @@ public final class ArgLedgerCodes {
     private ArgLedgerCodes() {
     }
 
-    /** 台账码：{@link ArgGapCode} 的每一条都必须有映射，缺一条就是报表里的一栏没人登记。 */
+    /** 记录码：{@link ArgGapCode} 的每一条都必须有映射，缺一条就是报表里的一栏没人登记。 */
     public static String of(ArgGapCode code) {
         return switch (code) {
             case SELECTOR_SHAPE_UNIMPLEMENTED -> LedgerCodes.ARG_SELECTOR_SHAPE_UNIMPLEMENTED;
@@ -39,7 +39,7 @@ public final class ArgLedgerCodes {
             case AT_TARGET_WITHOUT_DESCRIPTOR_UNSUPPORTED -> LedgerCodes.ARG_AT_TARGET_WITHOUT_DESCRIPTOR;
             // @At 上的 desc=@Desc(...)：与选择器缺口同族（放弃这条声明、其余照常），但缺的是另一维。
             case AT_ELEMENT_UNSUPPORTED -> LedgerCodes.AT_ELEMENT_UNSUPPORTED;
-            // 与 mixin 族同一个事实：「这个名字不在我们视野里」。台账理由里仍保留更具体的 TARGET_NOT_INDEXED，
+            // 与 mixin 族同一个事实：「这个名字不在我们视野里」。记录表理由里仍保留更具体的 TARGET_NOT_INDEXED，
             // 审计时才数得清是「覆盖面不全」还是别的；报表分栏按 mixin 族那一栏走。
             case TARGET_NOT_INDEXED -> dev.unimute.failure.CapabilityGapCodes.Code.MIXIN_TARGET_COVERAGE_UNPROVEN.code();
             // 「裸名展开后目标类里没有同名方法」与「名字+描述符在宿主里不命中」是同一件事：

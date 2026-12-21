@@ -112,7 +112,7 @@ public final class FailureClassifier {
      * 归属的唯一来源：由产出点手上的 {@link Attribution} 算出「这一条算谁的」。
      *
      * <p>为什么收在这里：{@link CodeLabels} 那张「码 → 单一 owner」的表把同一个码的两档
-     * （素材不全=我方债、六档真落空=模组）压成一档，填哪一档都有一半是假话。真归属只有产出点知道，
+     * （素材不全=加载器自己的问题、六档真落空=模组）压成一档，填哪一档都有一半是假话。真归属只有产出点知道，
      * 所以码表不再自己折一份，{@link CodeLabels.Label#owner()} 空着的那几档一律走这里。
      *
      * <p>折法与 {@link #classifyDetailed} 同一条：残余原因先判（{@link ResidualReason} 有任何一项成立

@@ -21,7 +21,7 @@ import org.objectweb.asm.Opcodes;
  * 载体各一：展开规则只有这一份，怎么建计划（{@link InjectionPlan} 还是 {@code ArgPlan}）归各自的族。
  *
  * <p><b>不按访问标志收窄</b>：private 方法与合成 lambda 体（{@code lambda$tick$0}）都是上游合法的注入落点。
- * 用 {@code ACC_PUBLIC} 一类条件收窄会把注入静默挪到同名的公开方法上——落点还在、台账 {@code APPLIED}
+ * 用 {@code ACC_PUBLIC} 一类条件收窄会把注入静默挪到同名的公开方法上——落点还在、记录表 {@code APPLIED}
  * 也在涨，实际打在没人走的方法里。
  *
  * <p><b>三态互斥</b>，相加等于被问到的全部裸名声明：

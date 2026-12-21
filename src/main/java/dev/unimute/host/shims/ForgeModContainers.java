@@ -98,7 +98,7 @@ public final class ForgeModContainers {
      * 本次装载里真实存在的模组 id（排序后；不含「进程自己」那个 {@link #UNOWNED} 伪容器）。
      *
      * <p>这是 {@code LoadingModList} 唯一的答案来源：它回答的是「你加载了哪些模组」，
-     * 而这张表就是我们的装载台账——从报表另建一份清单，两边迟早会不一致。
+     * 而这张表就是我们的装载记录表——从报表另建一份清单，两边迟早会不一致。
      */
     public static java.util.List<String> loadedModIds() {
         java.util.TreeSet<String> ids = new java.util.TreeSet<>(BY_MOD_ID.keySet());
@@ -106,7 +106,7 @@ public final class ForgeModContainers {
         return java.util.List.copyOf(ids);
     }
 
-    /** 本次加载的容器数（启动台账用）。 */
+    /** 本次加载的容器数（启动记录表用）。 */
     public static int size() {
         return BY_MOD_ID.size();
     }
