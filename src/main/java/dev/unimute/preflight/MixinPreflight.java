@@ -202,6 +202,32 @@ public final class MixinPreflight {
     }
 
     /**
+     * 两条「成员只存在于补丁后的宿主」证据里，能说明它是宿主形状差异的那一句（否则为空）。
+     *
+     * <p>两条证据路是逐行核过的 {@code ForgeVanillaPatchTable}（更强，带上游补丁与原版依据两份原文）与
+     * 三来源 surface 表的「补丁追加、来源未标出」那一档。**任一命中就是宿主形状差异，两条都命中更是**——
+     * 这里把「表命中 + surface 也命中」也判成宿主形状，而不是因为 surface 非空就把它推给「成员未解析」。
+     * 返回空表示这一档没有证据，调用方不得据此下任何结论。
+     *
+     * @param hostShape   逐行表命中（{@code ForgeVanillaPatchTable}）
+     * @param surfaceOnly 三来源 surface 表命中（{@code PatchProvenance#unlabeledEvidence}）
+     */
+    static java.util.Optional<String> hostShapeAbsentEvidence(
+            java.util.Optional<dev.unimute.inject.patch.ForgeVanillaPatchTable.Entry> hostShape,
+            java.util.Optional<String> surfaceOnly) {
+        if (hostShape.isPresent()) {
+            dev.unimute.inject.patch.ForgeVanillaPatchTable.Entry shape = hostShape.get();
+            return java.util.Optional.of("但这个成员不在原版宿主里——它是 Forge 打在 "
+                    + shape.officialName() + " 上的追加成员（上游补丁：" + shape.upstreamEvidence()
+                    + "；原版依据：" + shape.vanillaEvidence()
+                    + "），加载器的宿主是原版加垫片。这是宿主形状差异，不是模组写错");
+        }
+        return surfaceOnly.map(text -> "但这个成员不在原版宿主里——" + text
+                + "。它只存在于**补丁后的宿主**（Forge 追加在原版类上的那一层），"
+                + "加载器的宿主是原版加垫片。这是宿主形状差异，不是模组写错");
+    }
+
+    /**
      * 一个模组对一个插槽的占用声明，用于后续静态计划。
      *
      * @param side 声明该注入的模组侧别：计划里留下它，才能在审计时区分“注入生效”与“因侧别不生效”
@@ -712,6 +738,34 @@ public final class MixinPreflight {
                     if (resolution instanceof InjectionTargetRegistry.Resolution.Skipped skipped) {
                         // 「可选缺席」不是失败：记一行可见的跳过（记录码随记录走），既不产生 refusal，
                         // 也不进 gaps 与分母。跳过不留痕就是静默少做，所以 reason 由注册表写全（断点类名在内）。
+                        //
+                        // 但「可选」只对 required=false 且非 @Overwrite 成立。目标链断在本次集合之外的第三方
+                        // 类型上时，这条注入**不许缺席**的那一档（required=true 或 @Overwrite）也必须拒绝——
+                        // 否则「@Overwrite 一律拒绝」只写在 Unresolved 那条出口上，这一条却在日志里写
+                        // 「可选目标缺席」而玩家整块功能消失。判据与另一条出口同一份，不各写一套。
+                        if (config.required() || target.strategy() == UmIr.InjectionStrategy.OVERWRITE) {
+                            InjectionTargetRegistry.CoverageEvidence evidence =
+                                    registry.coverageEvidence(target.targetClass());
+                            refusals.add(Refusals.refuse(new FailureClassifier.Draft(
+                                    CapabilityGapCodes.Code.MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT.code(),
+                                    mod.mod().id(),
+                                    "CLS-005",
+                                    skipped.reason() + "；目标 " + target.targetClass() + "#" + target.member()
+                                            + " 声明于 " + target.origin().path() + " " + target.origin().pointer()
+                                            + "，策略 " + target.strategy() + "，required=" + config.required()
+                                            + "；这条注入的继承链断在本次集合之外的第三方类型上，"
+                                            + "我们判不了该成员在不在，而它是"
+                                            + (config.required() ? "required=true" : "@Overwrite")
+                                            + "（不许缺席）——按「不确定时默认拒绝」停下，不静默跳过；"
+                                            + evidence.describe()
+                                            + "（→ MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT，Attribution.LoaderInternal）",
+                                    new Attribution.LoaderInternal(
+                                            "mixin-preflight",
+                                            "不许缺席的注入目标（required=true 或 @Overwrite）的继承链断在本索引之外的"
+                                                    + "第三方类型上，无法证明它不存在",
+                                            true))));
+                            continue;
+                        }
                         optional.add(new OptionalMixinInapplicable(
                                 mixinClass.className(),
                                 target.targetClass() + "#" + target.member(),
@@ -834,29 +888,17 @@ public final class MixinPreflight {
                                         ? java.util.Optional.empty()
                                         : dev.unimute.preflight.host.PatchProvenance.shared()
                                                 .unlabeledEvidence(target.targetClass(), target.member());
-                        if (hostShape.isPresent() && surfaceOnly.isEmpty()) {
-                            dev.unimute.inject.patch.ForgeVanillaPatchTable.Entry shape = hostShape.get();
+                        // 两条证据（逐行表 / 三来源 surface）任一命中就是宿主形状差异，**两条都命中更是**。
+                        // 此前写成 `(表命中 && surface 空) || (表空 && surface 命中)`，把「两条都说它是补丁追加」
+                        // 这一格漏掉了——那一格两条证据互相印证，本该是最硬的一档，却掉进了下面的「成员未解析」，
+                        // 于是我们把最确凿的宿主形状差异记成了模组侧的缺口。合并成一个判据，四种组合都覆盖。
+                        java.util.Optional<String> hostShapeWhy = hostShapeAbsentEvidence(hostShape, surfaceOnly);
+                        if (hostShapeWhy.isPresent()) {
                             refusals.add(Refusals.refuse(new FailureClassifier.Draft(
                                     CapabilityGapCodes.Code.MIXIN_TARGET_HOST_SHAPE_ABSENT.code(),
                                     mod.mod().id(),
                                     unresolved.refusal().clause(),
-                                    detail + "；但这个成员不在原版宿主里——它是 Forge 打在 "
-                                            + shape.officialName() + " 上的追加成员（上游补丁：" + shape.upstreamEvidence()
-                                            + "；原版依据：" + shape.vanillaEvidence()
-                                            + "），加载器的宿主是原版加垫片。这是宿主形状差异，不是模组写错"
-                                            + "（→ MIXIN_TARGET_HOST_SHAPE_ABSENT，Attribution.LoaderInternal）",
-                                    new Attribution.LoaderInternal(
-                                            "mixin-preflight",
-                                            "宿主形状差异：模组按补丁后的宿主编译，加载器的宿主缺那一层成员",
-                                            true))));
-                        } else if (hostShape.isEmpty() && surfaceOnly.isPresent()) {
-                            refusals.add(Refusals.refuse(new FailureClassifier.Draft(
-                                    CapabilityGapCodes.Code.MIXIN_TARGET_HOST_SHAPE_ABSENT.code(),
-                                    mod.mod().id(),
-                                    unresolved.refusal().clause(),
-                                    detail + "；但这个成员不在原版宿主里——" + surfaceOnly.get()
-                                            + "。它只存在于**补丁后的宿主**（Forge 追加在原版类上的那一层），"
-                                            + "加载器的宿主是原版加垫片。这是宿主形状差异，不是模组写错"
+                                    detail + "；" + hostShapeWhy.get()
                                             + "（→ MIXIN_TARGET_HOST_SHAPE_ABSENT，Attribution.LoaderInternal）",
                                     new Attribution.LoaderInternal(
                                             "mixin-preflight",

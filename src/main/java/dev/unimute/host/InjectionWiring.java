@@ -599,6 +599,17 @@ public final class InjectionWiring {
                 }
                 if (pluginHost != null) {
                     dev.unimute.host.early.MixinPluginHost.noteLine(pluginHost.evidenceLine(config.configId()));
+                    // 插件用到了我们没接线的通道（getMixins / getRefMapperConfig / preApply / postApply）：
+                    // 记一条带码缺口，别让「插件追加的 mixin 整条消失、日志干净」这件事再发生一次。
+                    pluginHost.unsupportedChannelNote().ifPresent(note -> {
+                        gaps.add(new HostRunner.Gap(
+                                dev.unimute.failure.CapabilityGapCodes.Code.MIXIN_PLUGIN_UNSUPPORTED.code(),
+                                mod.mod().id(),
+                                "config=" + config.configId() + " plugin=" + config.plugin()
+                                        + "；" + note + "（→ MIXIN_PLUGIN_UNSUPPORTED，Attribution.LoaderInternal）"));
+                        dev.unimute.host.early.MixinPluginHost.noteLine(
+                                "mixin-plugin coverage config=" + config.configId() + " " + note);
+                    });
                     pluginHost.close();
                 }
             }
@@ -612,27 +623,86 @@ public final class InjectionWiring {
         // 不回滚的话，启动摘要那几行自证会把同一批选择器算两遍（C4：两阶段重跑让 static 计数算两次）。
         HostNamespaceTranslation.Counters beforeExploration = HostNamespaceTranslation.counters();
         CrossModPatch.Facts facts = new CrossModPatch.Facts(ownerByClass, modByMixin, modName);
-        Applied first = applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
-                LandingChoiceGate.remembered(choicesFile), facts);
-        if (!first.landing().clean()) {
-            HostNamespaceTranslation.restore(beforeExploration);
-            // 两阶段：第一趟只拿去问玩家（字节与记录表整体丢弃），问完用存活集合重解析一遍。
-            LandingChoiceGate.Resolved resolved = LandingChoiceGate.resolve(
-                    first.landing(), modByMixin, choicesFile, strict, LaunchChoice.installed());
-            if (resolved.blocked()) {
-                // 拒绝事实交回 runHost：判决行与退出码只在那里产出，这里不打行、不自造退出码。
-                return first.withRefusal(resolved.refusalCode().orElse(LaunchChoice.UNAVAILABLE), resolved.refusalWhy())
-                        .withLeadingLines(resolved.lines());
-            }
-            first = applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
-                    resolved.choices(), facts).withLeadingLines(resolved.lines());
-        }
-        Applied batch = first;
+        // 两阶段：第一趟只用它的发现面去问玩家（字节与记录表整体丢弃），第二趟用存活集合重跑。
+        // 两趟分别落在 exploration / settled 两个变量上——此前共用同一个 `first`，第二趟的结果被写回
+        // 「第一趟」那一格，读代码的人分不清手里是丢弃的探索结果还是最终落地结果；`withRefusal`/
+        // `withLeadingLines` 也都挂在那个歧义的名字上。拆开后第二趟永远拿不到第一趟的残留。
+        Applied batch = twoPhase(
+                () -> applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
+                        LandingChoiceGate.remembered(choicesFile), facts),
+                () -> HostNamespaceTranslation.restore(beforeExploration),
+                landing -> LandingChoiceGate.resolve(
+                        landing, modByMixin, choicesFile, strict, LaunchChoice.installed()),
+                choices -> applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
+                        choices, facts));
+        // 只有这一个出口，且先把两段缺口并好再交出去：读取阶段的缺口（件/插件/字节缺席）
+        // 在拒绝路径上**同样必须**并进台账——「我们没做」在拒绝时最需要被看见。
+        // 此前拒绝出口 `return first.withRefusal(...)` 直接返回、绕过了这次合并，缺口全丢。
+        return mergeGaps(batch, gaps);
+    }
+
+    /**
+     * 把装配期读取阶段记下的缺口并进最终结果，**四个字段之外一律照搬**（记录表、计数、拒绝事实都不动）。
+     *
+     * <p>抽出来是为了让「拒绝时也并缺口」这条成为**唯一**出口的一份实现，而不是每个 return 各写一遍、
+     * 漏掉一条就静默丢账。{@code batch} 自带的那批缺口（引擎的 {@code ARG_TRANSFORM_UNIMPLEMENTED} 等）
+     * 与装配循环里记的 {@code outerGaps} 一起进 {@code gaps()}。
+     */
+    static Applied mergeGaps(Applied batch, List<HostRunner.Gap> outerGaps) {
         List<HostRunner.Gap> allGaps = new ArrayList<>(batch.gaps());
-        allGaps.addAll(gaps);
-        return new Applied(batch.transformedClasses(), batch.ledgerLines(), batch.absentLines(), batch.builtinSites(),
-                batch.ledger(), batch.applied(), batch.located(), batch.refused(), batch.absent(), allGaps,
-                batch.bootstrapHook(), batch.landing(), batch.crossModLines(), batch.refusal());
+        allGaps.addAll(outerGaps);
+        return new Applied(batch.transformedClasses(), batch.ledgerLines(), batch.absentLines(),
+                batch.builtinSites(), batch.ledger(), batch.applied(), batch.located(), batch.refused(),
+                batch.absent(), allGaps, batch.bootstrapHook(), batch.landing(), batch.crossModLines(),
+                batch.refusal());
+    }
+
+    /**
+     * 两阶段落点裁定的编排：第一趟只用它的发现面去问玩家（字节与记录表整体丢弃），第二趟用存活集合重跑。
+     *
+     * <p><b>为什么拆成一个方法、而不是在原地用同一个 {@code first} 变量：</b>两趟共用一个变量时，
+     * 第二趟的结果会写回「第一趟」那一格，{@code withRefusal} / {@code withLeadingLines} 都作用在那个
+     * 歧义的名字上——读代码的人分不清此刻手里是丢弃的探索结果还是最终落地结果，{@code batch = first}
+     * 更读不出「这到底是第几趟」。拆开后 {@code exploration} 与 {@code settled} 是两个不同的事实：
+     * 第二趟永远拿不到第一趟的残留，回滚（{@code rollbackExploration}）也只在第一趟产物被丢弃时发生。
+     *
+     * @param exploration        第一趟：只为问玩家，其字节与记录表整体丢弃
+     * @param rollbackExploration 丢弃第一趟时回滚它的 static 计数（同一批选择器不算两遍）
+     * @param resolve            用第一趟的发现面问出存活集合，或给出带码拒绝
+     * @param settled            第二趟：用存活集合重跑
+     */
+    static Applied twoPhase(
+            ExplorationPass exploration,
+            Runnable rollbackExploration,
+            java.util.function.Function<dev.unimute.inject.LandingArbitration.Analysis, LandingChoiceGate.Resolved>
+                    resolve,
+            SettledPass settled) throws java.io.IOException {
+        Applied explored = exploration.run();
+        if (explored.landing().clean()) {
+            // 第一趟就干净：没有要问玩家的冲突，它就是最终结果，不回滚、不重跑。
+            return explored;
+        }
+        rollbackExploration.run();
+        LandingChoiceGate.Resolved resolved = resolve.apply(explored.landing());
+        if (resolved.blocked()) {
+            // 拒绝事实交回 runHost：判决行与退出码只在那里产出，这里不打行、不自造退出码。
+            return explored
+                    .withRefusal(resolved.refusalCode().orElse(LaunchChoice.UNAVAILABLE), resolved.refusalWhy())
+                    .withLeadingLines(resolved.lines());
+        }
+        return settled.run(resolved.choices()).withLeadingLines(resolved.lines());
+    }
+
+    /** 第一趟（探索）：只为问玩家，其产物整体丢弃。可抛 {@link java.io.IOException}（读制品字节）。 */
+    @FunctionalInterface
+    interface ExplorationPass {
+        Applied run() throws java.io.IOException;
+    }
+
+    /** 第二趟（落地）：用存活集合重跑。 */
+    @FunctionalInterface
+    interface SettledPass {
+        Applied run(Map<String, String> choices) throws java.io.IOException;
     }
 
     /**
