@@ -30,4 +30,12 @@ class ForgeRegistrySixthBatchSurfaceTest {
         assertEquals(Object.class, method.getReturnType(),
                 "上游返回 java/lang/Object，不是 V 的擦除结果（描述符 ...)Ljava/lang/Object;）");
     }
+
+    @Test
+    void bakeIsANoOpBecauseNoBakeCallbackIsInstalled() throws Exception {
+        Method method = ForgeRegistry.class.getDeclaredMethod("bake");
+        assertTrue(Modifier.isPublic(method.getModifiers()), "上游是 public（access=1）");
+        assertEquals(void.class, method.getReturnType(), "上游返回 void");
+        new ForgeRegistry<Object>("minecraft:item").bake();
+    }
 }

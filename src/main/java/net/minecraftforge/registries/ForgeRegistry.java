@@ -462,6 +462,18 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
     /** 别名链的跳数上限：正常数据里链很短（旧名 → 现行名一两跳），上限只用来兜住自环。 */
     private static final int MAX_ALIAS_HOPS = 16;
 
+    /**
+     * 上游:200 附近——装填期把这张表「烘焙」好。
+     *
+     * <p>上游字节只有一句：{@code if (bakeCallback != null) bakeCallback.onBake(this, stage)}。
+     * 本宿主不安装 {@code IForgeRegistry.BakeCallback}（表的内容就是这一次运行的原版注册表，
+     * 没有需要终态化的从属表），所以上游在同样配置下也是空操作。**留空而不是抛**：抛会把
+     * 「装填期走完了」这一步炸在一个上游也不会做的事上，而调用方看起来会像我们坏了。
+     * 将来真接了 BakeCallback，这里就补那一句转调。
+     */
+    public void bake() {
+    }
+
     // ---- 数字 id（见类文档：本次运行内稳定、非上游数值） ----
 
     /** 上游:247——这个值在本表的数字 id；不在表里给 {@code -1}（上游同样如此）。 */
