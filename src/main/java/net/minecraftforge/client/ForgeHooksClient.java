@@ -3,16 +3,21 @@ package net.minecraftforge.client;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.class_1087;
 import net.minecraft.class_1088;
 import net.minecraft.class_1092;
+import net.minecraft.class_1297;
+import net.minecraft.class_1309;
+import net.minecraft.class_1324;
 import net.minecraft.class_2960;
 import net.minecraft.class_332;
 import net.minecraft.class_437;
 import net.minecraft.class_5601;
 import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.MinecraftForge;
 
 /**
@@ -89,6 +94,21 @@ public class ForgeHooksClient {
 
     /** 上游 {@code private static final Map<ModelLayerLocation, Supplier<LayerDefinition>> layerDefinitions}。 */
     private static final Map<class_5601, Supplier<?>> LAYER_DEFINITIONS = new LinkedHashMap<>();
+
+    /**
+     * 上游:1340 附近——名牌是否在渲染距离内。
+     *
+     * <p>上游两条分支：实体是 {@code LivingEntity} 且拿得到 {@code forge:nametag_distance}
+     * 属性实例时，用该属性值的平方当上限（默认 64 → 4096）；否则一律 4096。两支都是上游真实取值，
+     * 这里照抄——属性缺席不等于「模组没设」，它是「这个实体没有这条属性」，上游同样回落。
+     */
+    public static boolean isNameplateInRenderDistance(class_1297 entity, double distance) {
+        Optional<class_1324> instance = entity instanceof class_1309 living
+                ? Optional.ofNullable(living.method_5996(ForgeMod.NAMETAG_DISTANCE.get()))
+                : Optional.empty();
+        return instance.map(attribute -> distance <= attribute.method_6194() * attribute.method_6194())
+                .orElse(distance <= 4096.0D);
+    }
 
     /**
      * 上游:1210 附近——UI 远平面。

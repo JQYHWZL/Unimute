@@ -43,4 +43,12 @@ class ForgeHooksClientSurfaceTest {
         assertEquals(11000.0F, ForgeHooksClient.getGuiFarPlane(), 0.0F,
                 "上游式 1000 + 10000 * (1 + 层数)；没有 GUI 层栈时上游就是 11000");
     }
+
+    @Test
+    void isNameplateInRenderDistanceFallsBackToTheVanillaLimit() {
+        assertTrue(ForgeHooksClient.isNameplateInRenderDistance(null, 4096.0D),
+                "非 LivingEntity（含 null）走上游的 4096 上限，边界值算在范围内");
+        assertFalse(ForgeHooksClient.isNameplateInRenderDistance(null, 4096.5D),
+                "超过 4096 就不在渲染距离内");
+    }
 }
