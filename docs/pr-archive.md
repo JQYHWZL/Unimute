@@ -134,10 +134,17 @@ git fetch E:/CapyData/.capy/backups/unimute-20261221-1348.bundle 'refs/heads/<br
 | 其中 tip 是 `origin/main` 祖先 | 33（含 `main`） | 1（只剩 `main`） |
 | 删除的分支 | — | 32 |
 | 跳过（未证明/开着 PR） | — | 31 |
-| `origin/main` tip | `2d56889a1`（开工时） | 本台账所在的提交（fast-forward，parent = `ed24ad7e8`） |
+| `origin/main` tip | `2d56889a1`（开工时） | 本台账的提交（fast-forward 追加，未 force-push） |
 | PR / issue / tag | 1305 / 3 / 0 | 一条未删（1305 PR、3 issue、0 tag 全在） |
 
 关于 `main` 的说明（避免误读上表）：本线程对 `main` 的改动**只有新增 `docs/pr-archive.md` 一个文件**，
-是一次 fast-forward push，没有 force-push、没有重写历史。其间 `main` 还前进了两次（`3af216720`、`ed24ad7e8`，
-都是别的线程的 handbook 文档提交），所以「今天的 `main` tip」不等于开工时那一条 —— 但那两条与本台账无关，
-本线程也没有改动它们。核对本线程那一笔：`git diff --stat ed24ad7e8 <台账提交>` → `docs/pr-archive.md | 138 +++...`。
+全部是 fast-forward 追加，没有 force-push、没有重写历史。`main` 在这段时间里一直有别的线程在推进
+（本线程开工到收尾之间就发生了多次，含文档与源码改动），所以**不要拿「今天的 `main` tip」与上表对账**。
+核对本线程那几笔请点对点看提交本身，与时间无关：
+
+```bash
+git log --oneline --first-parent -- docs/pr-archive.md   # 本台账的每一笔都只动这一个文件
+git show --stat <该笔 sha>                               # 每笔都是 1 file changed，无 src/** 变更
+```
+
+已知的三笔：`ccf251c1d`（台账本体 +138 行）、`82273322b`（前后对照订正 +6/−1）、以及本段落所在的订正笔。
