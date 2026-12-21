@@ -257,7 +257,10 @@ class CodeLabelCoverageTest {
             codes.add(code.code());
         }
         // 审⑤ T5-01：候选集加上之前被排除在外的两族。
-        // 引导链整表（27 枚）：它们全部是启动拒绝，玩家在失败页上读到的就是它们；
+        // 引导链整表（27 枚）：它们的产出点是 `BootJudgement#print`（`BootCode.<码>` 递进拒绝行）。
+        // 这一族此前不在候选集里，于是「有产出点必须有文案」这条判据对它们从未生效——26 枚码的拒绝行
+        // 里 reason= 永远缺席，而反向那条（文案表里不许有码表外的码）却把它们算作已声明。
+        // 只做反向不做正向，等于只守了「别多写」、没守「别漏写」。
         // 宿主码里**会出现在玩家面上**的那一批（决定进程出口的）：理由同上。
         // 运行期自报的观测码（`CLIENT_*`、`CREATIVE_TAB_*` 等 68 枚）不进来——它们的出口只有日志，
         // 给它们要求「给玩家的一句话」等于伪造一个不会出现的画面。
@@ -269,6 +272,7 @@ class CodeLabelCoverageTest {
                 codes.add(each.getKey());
             }
         }
+
         Set<String> found = new LinkedHashSet<>();
         try (Stream<Path> walk = Files.walk(MAIN)) {
             for (Path file : walk.filter(path -> path.toString().endsWith(".java")).toList()) {
@@ -306,6 +310,7 @@ class CodeLabelCoverageTest {
      */
     private static boolean namesInSource(String text, String code) {
         return mentions(text, code) || Pattern.compile("\\b" + code + "\\b").matcher(text).find();
+
     }
 
     /**

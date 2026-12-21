@@ -1395,6 +1395,142 @@ public final class CodeLabels {
                 "模组作者无需改动。核对命令行给的映射文件路径是否指向存在且可读的文件，或换回随发行包自带的那一份。",
                 "CLS-004"));
 
+        // ── 引导链的其余拒绝码（T5-01）：此前 26 枚码一条玩家文案都没有 ───────────────────
+        // 判据曾经只往「有产出点必须有文案」的候选集里放 Refusals 与 CapabilityGapCodes，BootCode 不在其中，
+        // 于是这些码的拒绝行永远印不出 reason=——字段那一格缺席，读的人只拿到一串大写码名。
+        // 归属按「玩家接下来做什么」分：档案/资源/运行时缺件是环境（装、对齐），
+        // 我们自己接线错与无头判定失败是加载器侧（债要等修，缺陷要交报告）。
+        register(map, new Label(
+                dev.unimute.boot.BootCode.VERSION_JSON_MISSING.name(), Owner.ENVIRONMENT,
+                "启动要用的这一版游戏档案不在磁盘上，这次没有启动。",
+                "在启动器里补齐这一版档案（版本 json 与同名的版本 jar 成对），或把路径指到已有的那一版。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.VERSION_JSON_INVALID.name(), Owner.ENVIRONMENT,
+                "这一版游戏档案的内容不完整或写法不对，加载器读不出启动参数，这次没有启动。",
+                "让启动器重新下载或修复这一版档案；核对档案里有没有写主类、启动参数与 java 版本。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.VERSION_JAR_MISSING.name(), Owner.ENVIRONMENT,
+                "档案点名的那只版本 jar 不在磁盘上，这次没有启动。",
+                "补齐这一版档案里的版本 jar（文件名要与档案里写的一致），再启动一次。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.LIBRARY_JAR_MISSING.name(), Owner.ENVIRONMENT,
+                "档案点名的几只库文件在本地找不到，命令行拼不出来，这次没有启动。",
+                "让启动器把缺的库补齐（缺哪几只写在证据段），或换一份完整的版本目录。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.NATIVES_DIRECTORY_MISSING.name(), Owner.ENVIRONMENT,
+                "本地库目录不在，或里面没有任何本地库文件，java 的本机库路径没处可指，这次没有启动。",
+                "补齐这一版档案的本地库目录，或让启动器把这一版的本地库重装一遍。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.JAVA_RUNTIME_MISSING.name(), Owner.ENVIRONMENT,
+                "找不到符合版本要求的 java 运行时，这次没有启动。",
+                "在设置里指定一个能执行的 java，或让启动器把对应版本的运行时装上。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.PLACEHOLDER_UNBOUND.name(), Owner.LOADER_DEFECT,
+                "启动参数模板里有一处占位没填上，命令行拼不完整，这次没有启动。",
+                "这不是模组的问题。把日志里点名占位符的那一行交给加载器维护者；补上这一格之后可以直接再试。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.ENTRYPOINT_UNREACHABLE.name(), Owner.ENVIRONMENT,
+                "游戏主类在启动层已解析的模块里找不到，或它没有可用的主方法，这次没有启动。",
+                "核对版本 jar 与库是否完整（主类名写在证据段），必要时让启动器把这一版重装一遍。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.ENTRYPOINT_RESOLUTION_SHAPE_UNSUPPORTED.name(), Owner.LOADER_DEBT,
+                "这份版本档案把入口放在了加载器还没支持的位置，这次没有启动；模组本身没问题。",
+                "debt=<待分配>；模组作者无需改动。等维护者支持这种入口放法之后，同一份档案可以直接再试。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.GAME_DIRECTORY_MISSING.name(), Owner.ENVIRONMENT,
+                "游戏目录不存在，加载器不会替这个名字建目录，这次没有启动。",
+                "在启动器里把游戏目录指到已有的那个文件夹，或先建好那个目录再启动。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.ASSETS_DIRECTORY_MISSING.name(), Owner.ENVIRONMENT,
+                "资源目录不存在，游戏没有资源可读，这次没有启动。",
+                "让启动器把这一版的资源补齐，或把资源目录指到已经有一份资源的位置。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.BOOT_LOADER_PROFILE_REFUSED.name(), Owner.ENVIRONMENT,
+                "这次选的版本档案属于别的加载器的引导入口，加载这一步会被它接管，本加载器的入口不会被调用，所以停下。",
+                "在启动器里换成本加载器的启动档案（随发行包生成的别名那一份），不要选别的加载器的版本。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.BOOT_LOADER_LIBRARY_REFUSED.name(), Owner.ENVIRONMENT,
+                "命令行的库清单里混进了别的加载器的库，装进去等于把加载这一步交给别人，所以停下。",
+                "把别的加载器的库从这一版档案的库清单里移出，或换成本加载器的启动档案再启动。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.LAUNCHER_ALIAS_INCOMPLETE.name(), Owner.LOADER_DEFECT,
+                "启动器别名文件不完整：继承链、入口或库清单缺了一块，这次没有启动。",
+                "这不是模组的问题。把这份别名文件连同日志交给加载器维护者；补齐后重新生成别名再试。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.HOST_JAR_UNRESOLVED.name(), Owner.ENVIRONMENT,
+                "命令行的库清单里没有任何一份装着游戏主类，找不到宿主 jar，这次没有启动。",
+                "把这一版的客户端 jar 放回库清单（加载器按内容找、不看文件名），或让启动器重建清单。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.PINNED_LIBRARY_INVALID.name(), Owner.ENVIRONMENT,
+                "运行期必需的那几只第三方库缺失或内容对不上，这次没有启动。",
+                "重新安装完整的加载器发行包（随包带的那几只库会一起回位），只替换单个 jar 不行。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.LIBRARY_JAR_UNUSABLE.name(), Owner.ENVIRONMENT,
+                "档案点名的一只库文件在磁盘上却读不出来（文件坏了或被别的程序占着），这次没有启动。",
+                "重新下载或修复这只库文件，确认没有别的程序占着它，再启动一次。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.MODS_DIRECTORY_UNREADABLE.name(), Owner.ENVIRONMENT,
+                "mods 目录存在但列不出内容（读取权限或文件系统），这次没有启动。",
+                "检查 mods 文件夹的读取权限，或把它移到一个普通目录下再启动。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.HEADLESS_VERSION_GATE_CLASS_MISSING.name(), Owner.LOADER_DEBT,
+                "无头启动要用的版本判定类在这份客户端里没找到，加载器没法在无头模式下判版本，这次没有启动。",
+                "debt=<待分配>；模组作者无需改动。把这次启动的日志交给加载器维护者，补上那一类之后可以直接再试。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.HEADLESS_VERSION_GATE_CLASS_AMBIGUOUS.name(), Owner.LOADER_DEBT,
+                "版本判定类在这一版客户端里出现了不止一份，加载器不替它挑一个，这次没有启动。",
+                "debt=<待分配>；模组作者无需改动。把这次启动的日志交给加载器维护者，判据补上之后可以直接再试。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.HEADLESS_VERSION_DETECTOR_MISSING.name(), Owner.LOADER_DEBT,
+                "客户端里没有版本判定的入口，加载器没法在无头模式下判版本，这次没有启动。",
+                "debt=<待分配>；模组作者无需改动。把这次启动的日志交给加载器维护者，接上入口之后可以直接再试。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.HEADLESS_VERSION_GATE_STILL_THROWS.name(), Owner.LOADER_DEBT,
+                "版本判定那一步仍然抛异常，加载器没法在无头模式下判版本，这次没有启动。",
+                "debt=<待分配>；模组作者无需改动。把这次启动的日志与首帧交给加载器维护者。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.HEADLESS_VERSION_DETECTION_INCOMPLETE.name(), Owner.LOADER_DEBT,
+                "版本判定给出的结果不完整，加载器没法据此拼命令行，这次没有启动。",
+                "debt=<待分配>；模组作者无需改动。把这次启动的日志交给加载器维护者，判据补齐之后可以直接再试。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.CHILD_STREAM_UNREADABLE.name(), Owner.LOADER_DEFECT,
+                "子进程的输出读不出来，这一侧既拿不到判决也拿不到证据，启动停在这里。",
+                "这不是模组的问题。把日志与这次启动的命令行一起交给加载器维护者。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.EXIT_GUARD_INTERRUPTED.name(), Owner.LOADER_DEFECT,
+                "退出时负责收尾的那一步被打断了，进程没能正常结束，日志可能少最后几行。",
+                "这不是模组的问题。重启一次；若反复出现，把日志交给加载器维护者。",
+                "CLS-002"));
+        register(map, new Label(
+                dev.unimute.boot.BootCode.USAGE.name(), Owner.ENVIRONMENT,
+                "启动参数写错了，加载器连启动都还没开始。",
+                "按发行包里的用法说明对齐参数（错在哪一条写在证据段），再启动一次。",
+                "CLS-002"));
+
 
         // ── 第六批（H11 / UNIM-228）：Forge 垫片登记期的冲突与用法错 ─────────────────────
         register(map, new Label(

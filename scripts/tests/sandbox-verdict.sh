@@ -46,12 +46,42 @@ expect_lacks() { # <name> <text> <needle>
     if grep -qF -- "$3" <<< "$2"; then fail "$1 不该含「$3」（实际：$2）"; else pass "$1 不含「$3」"; fi
 }
 
+# 契约 §3.1 的形态判据：每条 `refusal` 明细必须带 code= / clause= / subject= / reason= / detail=，
+# 顺序固定、值非空。**缺段按解析失败处理**——空串与「这一格没有」在报表里长得一样，所以这里不替它补。
+# 这一条是「判据不许迎合代码」的落点：旧形态（桶/码 clause subject detail，缺 code= 与 reason=）在这里必红。
+refusal_shape_problems() { # <log>
+    grep -a '^refusal ' "$1" 2>/dev/null | awk '
+        BEGIN { split("code= clause= subject= reason= detail=", cells, " ") }
+        {
+            line = $0
+            prev = 0
+            for (i = 1; i <= 5; i++) {
+                pos = index(line, " " cells[i])
+                if (pos == 0) { printf "缺 %s｜%s\n", cells[i], line; next }
+                if (pos <= prev) { printf "顺序错 %s｜%s\n", cells[i], line; next }
+                prev = pos
+                rest = substr(line, pos + length(cells[i]) + 1)
+                if (rest == "" || substr(rest, 1, 1) == " ") { printf "空值 %s｜%s\n", cells[i], line; next }
+            }
+        }'
+}
+
+expect_refusal_shape_ok() { # <name> <log>
+    local problems
+    problems=$(refusal_shape_problems "$2")
+    if [ -z "$problems" ]; then
+        pass "$1 拒绝行五格齐全（契约 §3.1）"
+    else
+        fail "$1 拒绝行形态不合契约：$problems"
+    fi
+}
+
 # —— A 拒绝：判决行在 stdout，退出码 1（与崩溃同码），必须按判决行归因。
 A="$WORK/refused.log"
 cat >"$A" <<'EOS'
 UNIMUTE_PROGRESS step=CONVERT mod=demo
 REFUSED
-refusal MOD_DEFECT/MOD_METADATA_MISSING clause=CLS-006 subject=demo.jar#/version detail=fabric.mod.json 缺 version
+refusal MOD_DEFECT/MOD_METADATA_MISSING code=MOD_METADATA_MISSING clause=CLS-006 subject=demo.jar#/version reason=这个模组没有加载器能读懂的描述文件，因此装不上；这是模组本身的问题，请向该模组作者报告。 detail=fabric.mod.json 缺 version
 tally CAPABILITY_GAP=0 LOADER_SELF_DEFECT=0 LOADER_DEFECT=0 MOD_DEFECT=1 MOD_CONFLICT=0 total=1
 EOS
 : >"$A.stderr"
@@ -59,9 +89,11 @@ printf '%s\n' "$REPO/tools/java -cp cp dev.unimute.boot.BootMain run --entry-jar
 out=$(run_case "$A" 1 "$WORK/a.recipe")
 expect_has "A 拒绝" "$out" "verdict=REFUSED"
 expect_has "A 拒绝" "$out" "judgement=refused"
-expect_has "A 拒绝" "$out" "refusal=MOD_DEFECT/MOD_METADATA_MISSING"
+expect_has "A 拒绝" "$out" "refusal=MOD_METADATA_MISSING"
 expect_lacks "A 拒绝" "$out" "没跑起来"
 expect_lacks "A 拒绝" "$out" "NO_JUDGEMENT"
+# 契约 §3.1：这一行必须五格齐全。取码只认 code= 那一格（行头是同一个码的另一个视角）。
+expect_refusal_shape_ok "A 拒绝" "$A"
 
 # —— B 崩溃：JVM 未捕获异常，退出码同为 1，但零判决行 → 崩了，不是拒绝。
 B="$WORK/crashed.log"
@@ -116,17 +148,20 @@ expect_has "E 参数错" "$out" "verdict=USAGE"
 expect_lacks "E 参数错" "$out" "verdict=REFUSED"
 
 # —— F 判决行优先级：逐件 `PASS` 之后 `--strict` 打出的 `REFUSED strict: …` 才是判决。
+# `--strict` **只加行**：它加自己的汇总行，逐条明细仍是契约 §3.1 那一套（此前它是另一套形态：
+# `refusal STRICT/码 subject= detail=`，缺 clause= 与 reason=，而闸门把这一套钉成了期望值）。
 F="$WORK/strict.log"
 cat >"$F" <<'EOS'
 PASS demo.jar mods=demo
-REFUSED strict: 2 条能力缺口（--strict）
-refusal STRICT/UNMAPPED_DEBT detail=accessWidener
+REFUSED strict: 1 条能力缺口（--strict）
+refusal STRICT/UNMAPPED_DECLARATIONS code=UNMAPPED_DECLARATIONS clause=CLS-006 subject=demo reason=这个模组有一些声明，加载器还没能承接；游戏可以继续，那几项声明不会生效。 detail=accessWidener artifact=demo.jar
 EOS
 : >"$F.stderr"
 out=$(run_case "$F" 1 "$WORK/f.recipe")
 expect_has "F strict" "$out" "verdict=REFUSED"
-expect_has "F strict" "$out" "refusal=STRICT/UNMAPPED_DEBT"
+expect_has "F strict" "$out" "refusal=UNMAPPED_DECLARATIONS"
 expect_lacks "F strict" "$out" "没跑起来"
+expect_refusal_shape_ok "F strict" "$F"
 
 # —— G 崩溃报告形态：没有 main 异常，只有原版崩在渲染线程留下的那一行，同样不许记成拒绝。
 G="$WORK/game-crash.log"
@@ -186,13 +221,14 @@ J="$WORK/refused-after-goal.log"
 cat >"$J" <<'EOS'
 STOP_GOAL reached=world-ticks:20 ticks=2397 after=100s note=停点之后的运行本次未观察
 REFUSED
-refusal LOADER_DEFECT/TRACE_INVALID clause=CLS-010 subject=demo.jar detail=装载期证据不足
+refusal LOADER_DEFECT/TRACE_INVALID code=TRACE_INVALID clause=CLS-010 subject=demo.jar reason=装载期的证据链不成立 detail=装载期证据不足
 EOS
 : >"$J.stderr"
 out=$(run_case "$J" 1 "$WORK/j.recipe")
 expect_has "J 拒绝压过 goal" "$out" "judgement=refused"
 expect_has "J 拒绝压过 goal" "$out" "verdict=REFUSED"
 expect_lacks "J 拒绝压过 goal" "$out" "judgement=goal"
+expect_refusal_shape_ok "J 拒绝压过 goal" "$J"
 
 # —— K 带日志前缀的引导链拒绝：经 `[STDOUT]`/时间戳转一手的日志里，判决词不在行首。
 # 2026-12-17 实测缺陷：同一份日志里有 `UNIMUTE_LAUNCH_REFUSED code=GAME_MAIN_THREW …`，
@@ -222,6 +258,34 @@ out=$(run_case "$L" 5 "$WORK/l.recipe")
 expect_has "L 有证据零判决" "$out" "verdict=UNKNOWN_STOP"
 expect_has "L 有证据零判决" "$out" "judgement=none"
 expect_lacks "L 有证据零判决" "$out" "verdict=REFUSED"
+
+# —— M 缺段就是解析失败：一条少写一格的拒绝行**不许**被当成合格明细放过。
+# 这一条是 A/F/J 三条正例的对价：只做正例时，把形态判据整段删掉也能让那三条通过。
+M="$WORK/truncated-refusal.log"
+cat >"$M" <<'EOS'
+REFUSED
+refusal MOD_DEFECT/MOD_METADATA_MISSING code=MOD_METADATA_MISSING clause=CLS-006 reason=描述文件没读懂 detail=fabric.mod.json 缺 version
+EOS
+: >"$M.stderr"
+out=$(run_case "$M" 1 "$WORK/m.recipe")
+# 判决本身仍认得出（它有 code=）：少的那一格不该把一条真拒绝吞成「没跑起来」。
+expect_has "M 缺段" "$out" "verdict=REFUSED"
+if [ -n "$(refusal_shape_problems "$M")" ]; then
+    pass "M 缺段 形态判据报出了缺的那一格：$(refusal_shape_problems "$M" | head -1)"
+else
+    fail "M 缺段 少写 subject= 的行被判成了合格明细：判据在迎合代码"
+fi
+# 反方向：把缺的那一格补回去，同一条判据必须放行——否则「报红」可能只是因为判据恒真。
+M2="$WORK/complete-refusal.log"
+cat >"$M2" <<'EOS'
+REFUSED
+refusal MOD_DEFECT/MOD_METADATA_MISSING code=MOD_METADATA_MISSING clause=CLS-006 subject=demo.jar reason=描述文件没读懂 detail=fabric.mod.json 缺 version
+EOS
+if [ -z "$(refusal_shape_problems "$M2")" ]; then
+    pass "M 缺段 补上 subject= 之后同一判据放行"
+else
+    fail "M 缺段 补齐后仍被判红，说明判据恒真：$(refusal_shape_problems "$M2")"
+fi
 
 if [ "$FAILED" -gt 0 ]; then
     echo "SANDBOX_VERDICT TEST FAILED=$FAILED cases=$CASES passed=$PASSED"
