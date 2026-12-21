@@ -86,7 +86,8 @@ public final class UnimuteEntry {
      * 而「这份配置要求至少几处匹配」是模组的声明——宿主从别的数去推就等于替玩家做了决定，
      * 结局是整件被拒，而日志里只会写「缺口」，写不出「谁开的严格模式」。
      */
-    public static final String STRICT = "--strict";
+    /** 开关原文只有一处（{@code dev.unimute.host.StrictFlag#FLAG}）；这里是它的别名，供旧调用点引用。 */
+    public static final String STRICT = dev.unimute.host.StrictFlag.FLAG;
 
     /**
      * 引导链把「原版 profile 的 mainClass 是谁」用这个系统属性传进来。
@@ -872,7 +873,9 @@ public final class UnimuteEntry {
     record StrictMode(boolean enabled, String source) {
 
         static StrictMode of(List<String> arguments) {
-            return arguments.contains(STRICT)
+            // 判断只有一处（`StrictFlag.present`）：宿主那边的参数循环问的是同一条判据，
+            // 两处各写一份的话，任何一侧宽起来的写法另一侧都会静默不认。
+            return dev.unimute.host.StrictFlag.present(arguments)
                     ? new StrictMode(true, "command-line")
                     : new StrictMode(false, "default");
         }

@@ -2218,7 +2218,8 @@ public final class LoaderMain {
      *
      * <p>玩家自己决定要不要冒险，但知情权不能省——所以默认永不静默，严格模式只是把「说出来」升级成「停下来」。
      */
-    static final String STRICT_FLAG = "--strict";
+    /** 开关原文只有一处（{@link StrictFlag#FLAG}）；这里保留旧名字给已有用例与诊断行引用。 */
+    static final String STRICT_FLAG = StrictFlag.FLAG;
 
     /**
      * trace 对照：{@code --diff-trace <文件>}，跑完把现场 trace 与盘上那份比对。
