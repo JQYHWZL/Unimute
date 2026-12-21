@@ -564,14 +564,22 @@ public final class HostClassIndex {
             if (!Files.isRegularFile(jar)) {
                 throw new IllegalArgumentException("索引源不是文件: " + source.label());
             }
-            try (InputStream raw = Files.newInputStream(jar)) {
-                indexJarStream(raw, 0, source, index, origins, kinds, interfaces, shadowed, false);
-            }
-            // 索引 jar 自己带着「哪些类是垫片」的两张表（由 HostIndexJarBuilder 写）。读它才算消费了产出方的事实：
-            // 不读的话，从索引 jar 建出来的索引一律把垫片类当成宿主字节原文，于是「垫片少一个成员」会被判成
-            // 「宿主没有这个成员」，最后记到模组头上。老格式产物没有这两张表，那就是空集合——不影响任何判据。
-            declaredShims.addAll(HostIndexJarBuilder.shimClassesOf(jar));
-            declaredVerifiedShims.addAll(HostIndexJarBuilder.verifiedShimClassesOf(jar));
+        }
+        // 两段：并行**解析**（纯函数，只依赖这一个 jar 的字节）、按来源顺序串行**合并**。
+        // 并行只碰「解 ASM、读事实」这一段；`先到者胜`/`宿主优先`/`库重名记 shadowed` 这些**次序敏感**的判据
+        // 一行都没挪，仍然按 sources 的原顺序执行，所以并行度不改变任何结论。
+        // 用「有界窗口」而不是「先全解析再合并」：每个任务的产物是一整个 jar 的事实表，几十 MB，
+        // 全留在内存里等于拿速度换 OOM（16 GB 机器上并发度 2 就能把 -Xmx2g 顶掉）。
+        // 并行度本身由入口打一行（`parallel parallelism=… reason=…`），这里只按它跑。
+        try {
+            dev.unimute.host.Parallelism.forEachOrdered(sources.size(),
+                    slot -> new SourceParsed(sources.get(slot), parseSource(sources.get(slot))),
+                    parsed -> mergeSource(parsed, index, origins, kinds, interfaces, shadowed,
+                            declaredShims, declaredVerifiedShims));
+        } catch (SourceUnreadable unreadable) {
+            // 读盘失败在并行段里只是一个 Runnable 的异常：带回到本方法的受检出口，
+            // 抛出的类型与并行之前**一模一样**（IOException）——换了线程不许换一种结局。
+            throw unreadable.io;
         }
         return new HostClassIndex(index, origins, kinds, interfaces, shadowed)
                 .withShimClasses(declaredShims)
@@ -1311,16 +1319,19 @@ public final class HostClassIndex {
         }
     }
 
-    private static void indexClass(
-            byte[] bytes,
-            String entryName,
-            IndexSource source,
-            Map<String, ClassFacts> sink,
-            Map<String, String> origins,
-            Map<String, SourceKind> kinds,
-            Map<String, Set<String>> interfaces,
-            List<Shadowed> shadowed,
-            boolean tolerateArtifactClash) {
+    /**
+     * 一条「读出来的类事实」：解析阶段的唯一产物。它**不含**任何合并结论——合并要按来源顺序做，
+     * 见 {@link #resolve}。两段分开的唯一理由是解析可以并行、合并必须串行。
+     */
+    private record Parsed(String className, ClassFacts facts, Set<String> interfaces) {}
+
+    /**
+     * 解析一个类：字节 → 事实。**纯函数**（不看也不改任何共享状态），因此可以并行。
+     *
+     * <p>与 {@link #resolve} 分开之后，`先到者胜`、`宿主优先`、`库重名记 shadowed` 这些判据仍然只在
+     * 一处、仍然按来源顺序执行——并行只吃掉最贵的那一段（ASM 解字节码），不碰任何会改变结论的次序。
+     */
+    private static Parsed parseClass(byte[] bytes, String entryName) {
         ClassReader reader;
         try {
             reader = new ClassReader(bytes);
@@ -1334,7 +1345,129 @@ public final class HostClassIndex {
             throw new CorruptClassException(entryName, malformed);
         }
         String className = reader.getClassName().replace('/', '.');
-        ClassFacts facts = collector.facts();
+        return new Parsed(className, collector.facts(), Set.copyOf(collector.interfaces()));
+    }
+
+    /** 一个来源解析完的产物：带上它自己的来源标签，合并时才认得出「这一批事实属于谁」。 */
+    private record SourceParsed(IndexSource source, List<Parsed> parsed) {}
+
+    /** 把一个来源的事实并进索引（保持原来的顺序与判据），并记这一段的读取量。 */
+    private static void mergeSource(
+            SourceParsed source,
+            Map<String, ClassFacts> index,
+            Map<String, String> origins,
+            Map<String, SourceKind> kinds,
+            Map<String, Set<String>> interfaces,
+            List<Shadowed> shadowed,
+            Set<String> declaredShims,
+            Set<String> declaredVerifiedShims) {
+        Path jar = requirePath(source.source().path(), "source.path");
+        int classesBefore = index.size();
+        for (Parsed parsed : source.parsed()) {
+            resolve(parsed, source.source(), index, origins, kinds, interfaces, shadowed, false);
+        }
+        // 分段计时的读取量：索引建的这一段读的是「宿主 jar + 每个库 jar」的整份目录流，
+        // 按文件数与文件体积记，类数按这一份真的新增了多少条记（同一类被后来的源覆盖时不重复计）。
+        // 体积取 `toFile().length()`：`Files.size` 抛受检异常，而这一段在并行段的消费回调里，
+        // 受检异常出不去。来源是否是普通文件在进这一段之前已经逐条验过，这里只是一次 stat。
+        dev.unimute.host.timings.PhaseTimings.noteIo(1, jar.toFile().length());
+        dev.unimute.host.timings.PhaseTimings.noteClasses(index.size() - classesBefore);
+        // 索引 jar 自己带着「哪些类是垫片」的两张表（由 HostIndexJarBuilder 写）。读它才算消费了产出方的事实：
+        // 不读的话，从索引 jar 建出来的索引一律把垫片类当成宿主字节原文，于是「垫片少一个成员」会被判成
+        // 「宿主没有这个成员」，最后记到模组头上。老格式产物没有这两张表，那就是空集合——不影响任何判据。
+        declaredShims.addAll(HostIndexJarBuilder.shimClassesOf(jar));
+        declaredVerifiedShims.addAll(HostIndexJarBuilder.verifiedShimClassesOf(jar));
+    }
+
+    /**
+     * 把一个索引源解析成「按 jar 内条目顺序排列」的事实列表（含 {@code META-INF/jars/} 下的内嵌 jar）。
+     *
+     * <p>纯函数：只读这一个文件、只写自己的局部列表。抛出的 IO/坏类异常从这里穿出去——
+     * `并行段失败` 与 `串行段失败` 必须是同一个异常类型，不能因为换了线程就换一种结局。
+     */
+    private static List<Parsed> parseSource(IndexSource source) {
+        Path jar = requirePath(source.path(), "source.path");
+        try {
+            if (!Files.isRegularFile(jar)) {
+                throw new IllegalArgumentException("索引源不是文件: " + source.label());
+            }
+            List<Parsed> parsed = new ArrayList<>();
+            try (InputStream raw = Files.newInputStream(jar)) {
+                parseJarStream(raw, 0, source, parsed);
+            }
+            return parsed;
+        } catch (IOException unreadable) {
+            throw new SourceUnreadable("索引源读不出来: " + source.label(), unreadable);
+        }
+    }
+
+    /** 并行段里把一条 {@link IOException} 带回串行出口的搬运工：受检异常不能从 lambda 里抛。 */
+    private static final class SourceUnreadable extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        private final IOException io;
+
+        SourceUnreadable(String message, IOException io) {
+            super(message, io);
+            this.io = io;
+        }
+    }
+
+    /**
+     * 递归解析一个 jar 流（内嵌 jar 与 {@link #indexJarStream} 同一套边界：只看 {@code META-INF/jars/*.jar}
+     * 与 {@code .class} 条目，层数上限同一枚常量）。
+     */
+    private static void parseJarStream(
+            InputStream raw, int depth, IndexSource source, List<Parsed> sink) throws IOException {
+        if (depth > MAX_NESTED_DEPTH) {
+            throw new IllegalStateException("jar 内嵌层数超过 " + MAX_NESTED_DEPTH + " 层，无法确定该走哪一层: "
+                    + source.label());
+        }
+        try (ZipInputStream zip = new ZipInputStream(raw)) {
+            ZipEntry entry = zip.getNextEntry();
+            while (entry != null) {
+                String name = entry.getName();
+                if (!entry.isDirectory() && name.startsWith(JAR_METADATA_PREFIX) && name.endsWith(NESTED_JAR_SUFFIX)) {
+                    byte[] nested = readEntry(zip);
+                    parseJarStream(new ByteArrayInputStream(nested), depth + 1, source, sink);
+                } else if (!entry.isDirectory() && name.endsWith(CLASS_SUFFIX) && !name.startsWith(JAR_METADATA_PREFIX)) {
+                    sink.add(parseClass(readEntry(zip), name));
+                }
+                zip.closeEntry();
+                entry = zip.getNextEntry();
+            }
+        }
+    }
+
+    private static void indexClass(
+            byte[] bytes,
+            String entryName,
+            IndexSource source,
+            Map<String, ClassFacts> sink,
+            Map<String, String> origins,
+            Map<String, SourceKind> kinds,
+            Map<String, Set<String>> interfaces,
+            List<Shadowed> shadowed,
+            boolean tolerateArtifactClash) {
+        Parsed parsed = parseClass(bytes, entryName);
+        resolve(parsed, source, sink, origins, kinds, interfaces, shadowed, tolerateArtifactClash);
+    }
+
+    /**
+     * 把一条已解析的事实并进索引：**这条路上全是次序敏感的判据**，所以它只许按来源顺序串行调用。
+     */
+    private static void resolve(
+            Parsed parsed,
+            IndexSource source,
+            Map<String, ClassFacts> sink,
+            Map<String, String> origins,
+            Map<String, SourceKind> kinds,
+            Map<String, Set<String>> interfaces,
+            List<Shadowed> shadowed,
+            boolean tolerateArtifactClash) {
+        String className = parsed.className();
+        ClassFacts facts = parsed.facts();
         ClassFacts previous = sink.putIfAbsent(className, facts);
         if (previous != null && !previous.equals(facts)) {
             SourceKind existingKind = kinds.get(className);
@@ -1353,7 +1486,7 @@ public final class HostClassIndex {
         kinds.merge(className, source.kind(),
                 (existing, incoming) -> rank(existing) >= rank(incoming) ? existing : incoming);
         Set<String> declared = interfaces.computeIfAbsent(className, key -> new TreeSet<>());
-        declared.addAll(collector.interfaces());
+        declared.addAll(parsed.interfaces());
     }
 
     private static byte[] readEntry(ZipInputStream zip) throws IOException {
