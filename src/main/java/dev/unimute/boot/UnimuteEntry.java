@@ -135,8 +135,15 @@ public final class UnimuteEntry {
         leave(code);
     }
 
-    /** {@code main} 的正文：每个结局都<b>返回</b>退出码，不在这里调 {@code System.exit}——出口只有一个。 */
-    private static int run(String[] rawArgs) throws IOException {
+    /**
+     * {@code main} 的正文：每个结局都<b>返回</b>退出码，不在这里调 {@code System.exit}——出口只有一个。
+     *
+     * <p><b>它不声明任何受检异常</b>：能抛 {@code IOException} 的三处（列模组目录、接缝打开库 jar、
+     * 换皮包写入）各自已被下面的 catch 折成<b>带码的终态</b>，方法体里没有第四条路会抛它。
+     * 声明一个没有产出点的 {@code throws} 等于把「IO 失败只有一种出口」写成假的契约——
+     * 读代码的人会以为还有一条 IOException 通道，而真实出口是三条各带各的码。
+     */
+    private static int run(String[] rawArgs) {
         // `--headless` 是**我们自己的**开关，先摘掉再往下传：游戏那边不认识它，留在参数里迟早有一天会撞上。
         String[] args = HeadlessMode.parse(rawArgs);
         // 只解析这一次：自证行与接缝拿到的是同一个对象，两处各解析一遍就会有两个判据。
@@ -167,6 +174,25 @@ public final class UnimuteEntry {
                         unparsable.cause(), Optional.empty());
             }
         }
+        // 游戏目录已确定。从这里起漏出去的异常由 refuseAfterRun 收口，而「在哪一段抛的」这条事实
+        // 由这一处调用点给出（STAGE_AFTER_GAME_DIRECTORY）——兜底 refuseBeforeRun 只可能看见
+        // 确定之前的异常，它不再替这一路猜（同一份日志里同一句话曾经描述两件相反的事）。
+        try {
+            return runWithGameDirectory(args, strict, gameDirectory);
+        } catch (Throwable broken) {
+            return refuseAfterRun(broken, args, gameDirectory);
+        }
+    }
+
+    /**
+     * 游戏目录确定之后的全部启动步骤。
+     *
+     * <p>抽成一条方法只为一件事：给「确定 gameDir 之后」这一段一条<b>明确的出口</b>。此前
+     * {@code BootProgress.open} 这类资源获取与收尾、{@code brandTheClient} 里的运行期异常都绕过本类
+     * 全部 catch 漏到 {@code main}，而 {@code main} 的兜底只有一句「在确定 gameDir 之前抛出」——
+     * 异常明明是确定之后抛的，证据却写着之前。
+     */
+    private static int runWithGameDirectory(String[] args, StrictMode strict, Path gameDirectory) {
         // 看门狗第一件事就起来：卡死发生在任何一步，而这一行之前我们已经没有别的线程能留证据了。
         Watchdog.start(gameDirectory);
         Watchdog.stage(Watchdog.STAGE_ARGUMENTS, "gameDir=" + gameDirectory, 0);
@@ -281,8 +307,29 @@ public final class UnimuteEntry {
         evidence.start();
     }
 
+    /** 兜底被调用时「游戏目录确定到哪一步」只有两种事实，分别由两处调用点给出，不在这两种之外猜。 */
+    static final String STAGE_BEFORE_GAME_DIRECTORY = "在确定 gameDir 之前抛出";
+
+    /** 见 {@link #STAGE_BEFORE_GAME_DIRECTORY}：{@code run} 自己在确定之后收口，事实由那一处给出。 */
+    static final String STAGE_AFTER_GAME_DIRECTORY = "gameDir 已确定之后抛出";
+
+    /**
+     * 兜底证据句：**「在哪一段抛的」是调用点给的事实**，不是这里猜出来的。
+     *
+     * <p>旧写法把 {@code "在确定 gameDir 之前抛出"} 写死在这一层，而这条路同时接住两条
+     * <b>确定之后</b>的异常（进度窗口的获取与收尾、换皮），于是同一句证据在同一份日志里
+     * 描述两件相反的事。现在事实从调用点传进来，拼法只此一份。
+     */
+    static String fallbackDetail(Throwable broken, String stage, String[] args, String gameDirectoryNote) {
+        return BootFailure.detailOf(broken, stage + "；args=" + Arrays.toString(args) + " gameDir=" + gameDirectoryNote);
+    }
+
     /**
      * {@code run} 之外的兜底：连 gameDir 都可能还没解析出来。
+     *
+     * <p><b>只有「确定 gameDir 之前」才会走到这里</b>：确定之后的漏网异常由 {@link #refuseAfterRun}
+     * 在知道事实的那一层收口。这条边界写在结构里（{@code run} 只把解析那一段留在 {@code try} 外），
+     * 而不是靠这里再判一次「解析到哪一步了」。
      *
      * <p><b>硬约束（代码级，不是风格）：这条兜底里不许出现任何可能抛的调用。</b>
      * 具体就是 {@code Path.of} / {@code Paths.get}（坏路径就抛 {@code InvalidPathException}）、
@@ -311,8 +358,25 @@ public final class UnimuteEntry {
                     ? Optional.of(given.path())
                     : Optional.empty();
             refuse(directory, BootFailure.Kind.CRASHED, BootFailure.codeOf(broken),
-                    BootFailure.detailOf(broken, "在确定 gameDir 之前抛出；args=" + Arrays.toString(args)
-                            + " gameDir=" + gameDirectoryNote(resolved)),
+                    fallbackDetail(broken, STAGE_BEFORE_GAME_DIRECTORY, args, gameDirectoryNote(resolved)),
+                    broken, Optional.empty());
+        } catch (Throwable meanwhile) {
+            refuseEmergency(broken, meanwhile);
+        }
+        return EXIT_CRASHED;
+    }
+
+    /**
+     * 「游戏目录已确定之后」漏出去的异常：事实由调用点给，收口在本类，退出码按崩溃。
+     *
+     * <p>与 {@link #refuseBeforeRun} 共用 {@link #fallbackDetail} 与 {@link #refuse}，<b>只换那一句事实</b>。
+     * 之所以还要经过 {@code try}：{@code refuse} 自己也会写盘、开窗（失败页），它要是再抛，
+     * 这里必须还有一站（{@link #refuseEmergency}），否则异常就漏出 {@code main}、退出语义归零。
+     */
+    private static int refuseAfterRun(Throwable broken, String[] args, Path gameDirectory) {
+        try {
+            refuse(Optional.of(gameDirectory), BootFailure.Kind.CRASHED, BootFailure.codeOf(broken),
+                    fallbackDetail(broken, STAGE_AFTER_GAME_DIRECTORY, args, gameDirectory.toString()),
                     broken, Optional.empty());
         } catch (Throwable meanwhile) {
             refuseEmergency(broken, meanwhile);
@@ -390,17 +454,11 @@ public final class UnimuteEntry {
         try {
             return new GameDirectory.Given(Path.of(value));
         } catch (InvalidPathException unparsable) {
-            return refuseUnparsable(value, unparsable);
+            // 这一档只<b>构造</b>证据：不打印、不落盘、不定码。旧名字叫 `refuseUnparsable`，
+            // 而它一个字节都没拒绝——名字与行为对不上时，读代码的人会以为这里已经拒绝过，
+            // 于是下一次有人把判决行也搬进来。定码与定退出码只在 `refuse` 一处发生。
+            return new GameDirectory.Unparsable(value, unparsable);
         }
-    }
-
-    /**
-     * 非法路径的结局只有一种——参数错拒绝（码 {@code USAGE}、退出码 2），由 {@link #run} 在拿到
-     * {@link GameDirectory.Unparsable} 时执行。所以这里构造的就是那份拒绝的证据；定码与定退出码
-     * 仍然只在 {@code refuse} 一处发生，本方法不打印、不落盘。
-     */
-    private static GameDirectory.Unparsable refuseUnparsable(String value, InvalidPathException cause) {
-        return new GameDirectory.Unparsable(value, cause);
     }
 
     /**
@@ -414,7 +472,10 @@ public final class UnimuteEntry {
     private static void brandTheClient(String brand, Path gameDirectory) {
         WindowTitle.watch(brand, System.out);
         if (!BrandPack.drawable()) {
-            System.out.println("UNIMUTE_UI skipped reason=headless 没有图形环境，画不出加载屏纹理");
+            // 「不画」是谁要求的要写出来：没有屏幕（isHeadless）与玩家要了 `--headless` 是两件事，
+            // 而两种都会走到这一行——只写「headless」时，读日志的人分不出换皮包是被环境挡住还是被参数挡住。
+            System.out.println("UNIMUTE_UI skipped reason=not-interactive source=" + HeadlessMode.source()
+                    + " 没有图形界面，画不出加载屏纹理");
             return;
         }
         installBrandPack(gameDirectory, brand, System.out);
@@ -549,9 +610,11 @@ public final class UnimuteEntry {
      * `catch (Throwable)`，由崩溃页带码说明「是加载器自身的问题」。折成「玩家没选」等于把我们的缺陷
      * 记到玩家头上——那正是这套三分法要防的事。
      */
-    private static void installChoiceWindow() {
+    static void installChoiceWindow() {
         if (!LaunchChoiceWindow.showable()) {
-            System.out.println("UNIMUTE_LAUNCH_CHOICE installed=false reason=headless");
+            // 与 `UNIMUTE_UI` 同一形态：不装窗口也要说清是谁要求的（环境没有屏幕 / 玩家要了 --headless）。
+            System.out.println("UNIMUTE_LAUNCH_CHOICE installed=false reason=not-interactive source="
+                    + HeadlessMode.source());
             return;
         }
         LaunchChoice.install((title, lines, optionCount) -> LaunchChoiceWindow.ask(title, lines, optionCount));
@@ -609,6 +672,10 @@ public final class UnimuteEntry {
             HostCodes.MOD_LOADER_UNRESOLVED,
             HostCodes.GAME_BINDING_UNRESOLVED,
             HostCodes.GAME_MAIN_NOT_INVOCABLE,
+            // 抛在 `main.run()` **返回之后**：游戏已经跑过、玩家可能都退出了，此时才发现「登记了 N 个入口点、
+            // 只执行了 M 个」——这是我们自己的缺陷，必须走崩溃档（exit 3 + 首帧），不许冒充「模组被拒」。
+            // 码表 `HostCodes` 早已把这一枚登记成 exit 3，这里补上的是入口侧的同一档判据。
+            HostCodes.ENTRYPOINT_PENDING_MISMATCH,
             dev.unimute.failure.CrashDiagnostic.CODE);
 
     /** 这一码是不是「加载器层面无法继续」：是则按崩溃处置，否则按条款拒绝。 */
@@ -616,7 +683,7 @@ public final class UnimuteEntry {
         return FATAL_CODES.contains(code);
     }
 
-    private static BootFailure.Kind kindOf(String code) {
+    static BootFailure.Kind kindOf(String code) {
         return isFatal(code) ? BootFailure.Kind.CRASHED : BootFailure.Kind.REFUSED;
     }
 
@@ -713,17 +780,21 @@ public final class UnimuteEntry {
         BootFailure.Page page = written.orElseThrow();
         System.out.println(page.statusLine());
         System.out.flush();
-        if (BootFailureWindow.showable() && !HeadlessMode.requested()) {
+        if (BootFailureWindow.showable()) {
             // 有窗口就**等玩家读完再退**：这是设计，不是挂死——退出码已经定了，等着不影响它。
-            // 判据是「窗口建得出来**且**没人要无头」两件事：只看窗口会让「有桌面的机器上跑自动化」
-            // 也走『等人』那条路（实测：本机取证时 BOOT_EXIT=4 就是 120 秒硬上限等出来的）。
+            // 判据只有一处（`BootFailureWindow.showable()` → `HeadlessMode.active()`）：它同时回答
+            // 「画不画得出来」与「这次要不要等人」。此前这里再补一个 `!HeadlessMode.requested()`，
+            // 同一个问题两处各判一半；而「有桌面的机器上跑自动化」走错这一档的代价实测过：
+            // BOOT_EXIT=4，等满 120 秒硬上限。
             System.out.println("UNIMUTE_FAILURE page=shown wait=user code=" + code);
             System.out.flush();
             progress.ifPresent(screen -> screen.handOver(code));
             BootFailureWindow.show(page);
         } else {
             // 无头：**同一份数据**逐行打到 stdout，然后立刻按原退出码收工。
-            // 这里不画、不等，也不调 holdOnSplash（那一支会留下启动窗口，等它的正是 120 秒硬上限）。
+            // 这里不画、不等：无头这一档本来就没有启动窗口（`BootProgress.open` 见到无头只打日志），
+            // 而窗口那一档走的是 `handOver`——先在启动屏上停一行再让位给失败页，玩家看到的是
+            // 「转圈 → 闪一下 → 又一个窗口」。所以「在启动屏上停一行」没有合法落点，那条私有方法已删。
             printHeadlessRecord(page);
         }
         return exit;
@@ -759,15 +830,6 @@ public final class UnimuteEntry {
         return BootJudgement.layerOf(code);
     }
 
-    /** 无头模式下的等价动作：启动窗口上停一行「码 + 理由」，与失败页说的是同一句话。 */
-    private static void holdOnSplash(BootProgress screen, BootFailure.Kind kind, String code, String detail) {
-        if (kind == BootFailure.Kind.CRASHED) {
-            screen.crashed(code, detail);
-        } else {
-            screen.refused(code, detail);
-        }
-    }
-
     /**
      * 命令行的 {@code mainClass} 换成我们之后，被换掉的那个名字由系统属性带进来。
      *
@@ -782,9 +844,59 @@ public final class UnimuteEntry {
         }
     }
 
-    /** 主菜单左下角要显示的版本串：前缀是我们自己的名字，括注原版版本。 */
+    /**
+     * 命令行里的 {@code --version}：与 {@code --gameDir} 同一套三态，判据同样只有一处。
+     *
+     * <p>两种「没有值」要分得开：开关缺席（读到的就是哨兵 {@value #ABSENT}）与开关在、值却留空——
+     * 那是两件事。但它们对外的呈现都<b>不许是哨兵</b>：{@code <absent>} 曾经顺着
+     * {@link #versionString(String[])} 落进窗口标题与品牌串
+     * （{@code Unimute 0.1.0-beta1 (<absent>) - 55a81f89}），把一条内部标记当成了版本号给玩家看。
+     */
+    sealed interface McVersion {
+
+        /** 命令行给了版本号。 */
+        record Given(String value) implements McVersion {}
+
+        /** 命令行没有这个开关：哨兵只在这里当<b>标记</b>，不出本类。 */
+        record Absent(String value) implements McVersion {}
+
+        /** 开关在，值却是空的：与缺席是两件事，证据行里要分得开。 */
+        record Blank(String value) implements McVersion {}
+
+        /** 给人看的取值：三种结局各说各的，**哨兵不进人看的字符串**。 */
+        default String human() {
+            return switch (this) {
+                case Given given -> given.value();
+                case Absent absent -> "absent";
+                case Blank blank -> "blank";
+            };
+        }
+    }
+
+    /** {@code --version} 的唯一判据点：不打印、不抛、不把人看的串交给哨兵。 */
+    static McVersion mcVersionOf(String[] args) {
+        String value = valueAfter(args, "--version");
+        if (ABSENT.equals(value)) {
+            return new McVersion.Absent(value);
+        }
+        if (value.isBlank()) {
+            return new McVersion.Blank(value);
+        }
+        return new McVersion.Given(value);
+    }
+
+    /**
+     * 主菜单左下角要显示的版本串：前缀是我们自己的名字，括注原版版本。
+     *
+     * <p>原版版本只在命令行真的给了时才进这一串；没给（或缺空）时括注里写 {@link BuildStamp#UNKNOWN}——
+     * 一个玩家读得懂的词，而不是 {@code <absent>} 这种内部哨兵。
+     */
     static String versionString(String[] args) {
-        return versionString(valueAfter(args, "--version"));
+        return switch (mcVersionOf(args)) {
+            case McVersion.Given given -> versionString(given.value());
+            case McVersion.Absent absent -> versionString(BuildStamp.UNKNOWN);
+            case McVersion.Blank blank -> versionString(BuildStamp.UNKNOWN);
+        };
     }
 
     /**
@@ -884,11 +996,16 @@ public final class UnimuteEntry {
         System.out.println("UNIMUTE_ENTRY natives=" + System.getProperty("java.library.path"));
         System.out.println("UNIMUTE_ENTRY bootModules=" + ModuleLayer.boot().modules().size());
         System.out.println("UNIMUTE_ENTRY passThroughArguments=" + passThrough.size());
-        System.out.println("UNIMUTE_ENTRY launchTarget=" + valueAfter(passThrough, "--launchTarget")
-                + " version=" + valueAfter(passThrough, "--version")
-                + " gameDir=" + valueAfter(passThrough, "--gameDir")
-                + " username=" + valueAfter(passThrough, "--username")
+        System.out.println("UNIMUTE_ENTRY launchTarget=" + humanValue(valueAfter(passThrough, "--launchTarget"))
+                + " version=" + mcVersionOf(args).human()
+                + " gameDir=" + humanValue(valueAfter(passThrough, "--gameDir"))
+                + " username=" + humanValue(valueAfter(passThrough, "--username"))
                 + " strict=" + strict.enabled() + " source=" + strict.source());
+    }
+
+    /** 人看的值：哨兵换成 {@code absent} 这个词，其余原样——同一形态不只出现在版本那一格。 */
+    static String humanValue(String value) {
+        return ABSENT.equals(value) ? "absent" : value;
     }
 
     /** 实参数组版本：入口拿到的是 {@code String[]}，这一层只是把它转成列表视图。 */
