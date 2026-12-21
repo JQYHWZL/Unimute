@@ -61,7 +61,9 @@ class InventoryProvidersArePerLoadTest {
         Map<String, byte[]> entries = entriesOf(template);
         String metadata = ModJarBuilder.MINIMAL_METADATA.replace(
                 "\"fabricloader\": \">=0.15.0\"",
-                "\"fabricloader\": \">=0.15.0\",\n    \"othermod\": \">=2.0\"");
+                // 用 Maven 区间写法（{@code [2.0,)}）：它已在求值器里实现，不会落到「区间解析不了」那条缺口上，
+                // 于是这条用例判的是「提供方算不算数」，不是「版本区间我们实现没有」。
+                "\"fabricloader\": \">=0.15.0\",\n    \"othermod\": \"[2.0,)\"");
         entries.put("fabric.mod.json", metadata.getBytes(StandardCharsets.UTF_8));
         return ModJarBuilder.write(directory, "examplemod-requires-othermod.jar", entries);
     }
