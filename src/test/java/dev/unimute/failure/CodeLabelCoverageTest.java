@@ -242,6 +242,13 @@ class CodeLabelCoverageTest {
         for (CapabilityGapCodes.Code code : CapabilityGapCodes.Code.values()) {
             codes.add(code.code());
         }
+        // 引导链的码也是产出码：它们的产出点是 `BootJudgement#print`（`BootCode.<码>` 递进拒绝行）。
+        // 这一族此前不在候选集里，于是"有产出点必须有文案"这条判据对它们从未生效——26 枚码的拒绝行
+        // 里 reason= 永远缺席，而反向那条（文案表里不许有码表外的码）却把它们算作已声明。
+        // 只做反向不做正向，等于只守了"别多写"、没守"别漏写"。
+        for (dev.unimute.boot.BootCode code : dev.unimute.boot.BootCode.values()) {
+            codes.add(code.name());
+        }
         Set<String> found = new LinkedHashSet<>();
         try (Stream<Path> walk = Files.walk(MAIN)) {
             for (Path file : walk.filter(path -> path.toString().endsWith(".java")).toList()) {
@@ -263,7 +270,8 @@ class CodeLabelCoverageTest {
     private static boolean mentions(String text, String code) {
         return text.contains("\"" + code + "\"")
                 || text.contains("Refusals." + code)
-                || text.contains("CapabilityGapCodes.Code." + code);
+                || text.contains("CapabilityGapCodes.Code." + code)
+                || text.contains("BootCode." + code);
     }
 
     /**

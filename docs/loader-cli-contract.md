@@ -200,7 +200,7 @@ dump-unmapped entries=<N> artifact=<模组文件> clauses=<CLS-006,CLS-005> [pat
 ## 6. 变更纪律（加载器自身同样适用）
 
 1. 本文件与代码不一致时，先改本文件再改代码，二者同一笔提交；
-2. `refusal-codes.json` 只许从 `CodeLabels` 重新生成，不许手改（`RefusalCodesExportTest` 会红）；
+2. `refusal-codes.json` 只许从 `CodeLabels` 重新生成，不许手改（`RefusalCodesExportTest` 会红）。**怎么重出、由谁跑**：先在统一构建窗口里跑 `./gradlew freezeCodegen`（重出 `contracts/compat.json` 与 `docs/refusal-codes.json`，幂等、不含时间戳），再由 `主` 跑 `./gradlew freezeContract` 重算冻结清单与锚文件。两个产物都在冻结清单里，子 AI 只改码表并在提交正文写「待统一构建：freezeCodegen + freezeContract」，不自己动生成物、也不自己跑冻结重算；
 3. 新增码的合法顺序是：先在 `CodeLabels` 登记（归属 / 人话 / 指路 / 条款），再加产出点；只登记不产出、或只产出不登记，同样算缺陷；
 4. 退出码、码名、report 字段名这三样不许在同一笔里既改行为又改名字——分开改，让读的人能分辨。
 
