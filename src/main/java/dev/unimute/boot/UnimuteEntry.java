@@ -174,6 +174,25 @@ public final class UnimuteEntry {
                         unparsable.cause(), Optional.empty());
             }
         }
+        // 游戏目录已确定。从这里起漏出去的异常由 refuseAfterRun 收口，而「在哪一段抛的」这条事实
+        // 由这一处调用点给出（STAGE_AFTER_GAME_DIRECTORY）——兜底 refuseBeforeRun 只可能看见
+        // 确定之前的异常，它不再替这一路猜（同一份日志里同一句话曾经描述两件相反的事）。
+        try {
+            return runWithGameDirectory(args, strict, gameDirectory);
+        } catch (Throwable broken) {
+            return refuseAfterRun(broken, args, gameDirectory);
+        }
+    }
+
+    /**
+     * 游戏目录确定之后的全部启动步骤。
+     *
+     * <p>抽成一条方法只为一件事：给「确定 gameDir 之后」这一段一条<b>明确的出口</b>。此前
+     * {@code BootProgress.open} 这类资源获取与收尾、{@code brandTheClient} 里的运行期异常都绕过本类
+     * 全部 catch 漏到 {@code main}，而 {@code main} 的兜底只有一句「在确定 gameDir 之前抛出」——
+     * 异常明明是确定之后抛的，证据却写着之前。
+     */
+    private static int runWithGameDirectory(String[] args, StrictMode strict, Path gameDirectory) {
         // 看门狗第一件事就起来：卡死发生在任何一步，而这一行之前我们已经没有别的线程能留证据了。
         Watchdog.start(gameDirectory);
         Watchdog.stage(Watchdog.STAGE_ARGUMENTS, "gameDir=" + gameDirectory, 0);
@@ -288,8 +307,29 @@ public final class UnimuteEntry {
         evidence.start();
     }
 
+    /** 兜底被调用时「游戏目录确定到哪一步」只有两种事实，分别由两处调用点给出，不在这两种之外猜。 */
+    static final String STAGE_BEFORE_GAME_DIRECTORY = "在确定 gameDir 之前抛出";
+
+    /** 见 {@link #STAGE_BEFORE_GAME_DIRECTORY}：{@code run} 自己在确定之后收口，事实由那一处给出。 */
+    static final String STAGE_AFTER_GAME_DIRECTORY = "gameDir 已确定之后抛出";
+
+    /**
+     * 兜底证据句：**「在哪一段抛的」是调用点给的事实**，不是这里猜出来的。
+     *
+     * <p>旧写法把 {@code "在确定 gameDir 之前抛出"} 写死在这一层，而这条路同时接住两条
+     * <b>确定之后</b>的异常（进度窗口的获取与收尾、换皮），于是同一句证据在同一份日志里
+     * 描述两件相反的事。现在事实从调用点传进来，拼法只此一份。
+     */
+    static String fallbackDetail(Throwable broken, String stage, String[] args, String gameDirectoryNote) {
+        return BootFailure.detailOf(broken, stage + "；args=" + Arrays.toString(args) + " gameDir=" + gameDirectoryNote);
+    }
+
     /**
      * {@code run} 之外的兜底：连 gameDir 都可能还没解析出来。
+     *
+     * <p><b>只有「确定 gameDir 之前」才会走到这里</b>：确定之后的漏网异常由 {@link #refuseAfterRun}
+     * 在知道事实的那一层收口。这条边界写在结构里（{@code run} 只把解析那一段留在 {@code try} 外），
+     * 而不是靠这里再判一次「解析到哪一步了」。
      *
      * <p><b>硬约束（代码级，不是风格）：这条兜底里不许出现任何可能抛的调用。</b>
      * 具体就是 {@code Path.of} / {@code Paths.get}（坏路径就抛 {@code InvalidPathException}）、
@@ -318,8 +358,25 @@ public final class UnimuteEntry {
                     ? Optional.of(given.path())
                     : Optional.empty();
             refuse(directory, BootFailure.Kind.CRASHED, BootFailure.codeOf(broken),
-                    BootFailure.detailOf(broken, "在确定 gameDir 之前抛出；args=" + Arrays.toString(args)
-                            + " gameDir=" + gameDirectoryNote(resolved)),
+                    fallbackDetail(broken, STAGE_BEFORE_GAME_DIRECTORY, args, gameDirectoryNote(resolved)),
+                    broken, Optional.empty());
+        } catch (Throwable meanwhile) {
+            refuseEmergency(broken, meanwhile);
+        }
+        return EXIT_CRASHED;
+    }
+
+    /**
+     * 「游戏目录已确定之后」漏出去的异常：事实由调用点给，收口在本类，退出码按崩溃。
+     *
+     * <p>与 {@link #refuseBeforeRun} 共用 {@link #fallbackDetail} 与 {@link #refuse}，<b>只换那一句事实</b>。
+     * 之所以还要经过 {@code try}：{@code refuse} 自己也会写盘、开窗（失败页），它要是再抛，
+     * 这里必须还有一站（{@link #refuseEmergency}），否则异常就漏出 {@code main}、退出语义归零。
+     */
+    private static int refuseAfterRun(Throwable broken, String[] args, Path gameDirectory) {
+        try {
+            refuse(Optional.of(gameDirectory), BootFailure.Kind.CRASHED, BootFailure.codeOf(broken),
+                    fallbackDetail(broken, STAGE_AFTER_GAME_DIRECTORY, args, gameDirectory.toString()),
                     broken, Optional.empty());
         } catch (Throwable meanwhile) {
             refuseEmergency(broken, meanwhile);
