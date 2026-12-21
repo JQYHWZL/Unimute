@@ -37,6 +37,8 @@ import org.objectweb.asm.Opcodes;
 class ChosenFormatVersusEffectiveFormatTest {
 
     private static final String NEOFORGE_MOD_ANNOTATION = "Lnet/neoforged/fml/common/Mod;";
+    /** 真 Forge 的 {@code @Mod}：声明 Forge、字节里没有 {@code net/neoforged}，所以不会被路由到 NeoForge。 */
+    private static final String FORGE_MOD_ANNOTATION = "Lnet/minecraftforge/fml/common/Mod;";
 
     private static final String MODS_TOML_1201 = """
             modLoader="javafml"
@@ -68,7 +70,10 @@ class ChosenFormatVersusEffectiveFormatTest {
 
     @Test
     void nonRoutedArtifactDeclaresAndLoadsTheSameFormat(@TempDir Path dir) throws Exception {
-        Path jar = forgeJar(dir, "plain-mods-toml.jar", "");
+        // 一个真的会转换的 Forge 件：带 net.minecraftforge 的 @Mod（有入口点、字节里没有 net/neoforged），
+        // 于是声明 FORGE、装载线也 FORGE、不被路由。空注解那种件没有入口点，会被转换期按 FORGE_ENTRYPOINT_ABSENT 拒，
+        // 拿它当「未路由」的样本是夹具错（产品行为正确）。
+        Path jar = forgeJar(dir, "plain-mods-toml.jar", FORGE_MOD_ANNOTATION);
         LoaderClaims.Chosen chosen = chosen(jar);
 
         assertEquals(LoaderClaims.Format.FORGE, chosen.format());
