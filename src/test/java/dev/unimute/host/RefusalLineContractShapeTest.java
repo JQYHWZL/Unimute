@@ -82,6 +82,14 @@ class RefusalLineContractShapeTest {
                 "条款是记录构造时就校验过的事实，不跟着文案一起缺席: " + line);
         assertTrue(line.contains(" subject=demo.jar"), "subject 与文案无关: " + line);
         assertFalse(cell(line, "detail", "").isBlank(), "证据必须还在——少了它，读者只剩一个码名: " + line);
+
+        // 走唯一出口拼出来的那一行：条款整格换成 `-`（缺席会被读成「不是拒绝行」），reason 仍然不印。
+        String canonical = RefusalLine.refusal("STRICT", UNLABELED, "demo.jar", "查过三份描述符，一条都没有");
+        assertTrue(canonical.contains(" clause=-"),
+                "码没登记条款时写 `-`，不许让这一格缺席: " + canonical);
+        assertFalse(canonical.contains(" reason="), "文案取不到就是整格不印: " + canonical);
+        assertTrue(canonical.startsWith("refusal STRICT/" + UNLABELED + " code=" + UNLABELED),
+                "行头、code= 必须是同一个码: " + canonical);
     }
 
     /** 一条拒绝记录：码、条款由用例给，证据写成能独立复核的样子（含「查过什么」与条数）。 */

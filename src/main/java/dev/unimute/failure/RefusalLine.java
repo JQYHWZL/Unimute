@@ -126,11 +126,11 @@ public final class RefusalLine {
      * 码表，于是「宿主那一侧记得填、引导链那一侧忘了填」——同一条拒绝在两个面上一个有 {@code reason=}
      * 一个没有，而两处都以为自己是对的。
      *
-     * <p><b>取不到就整格不印</b>：码不在 {@link CodeLabels} 里时，{@code reason=} <b>整格不出现</b>
-     * （不是印成空值，也不是编一句「未知」）。理由是这一格是码的属性——码没登记，加载器就说不出该对
-     * 玩家说什么，此时唯一的诚实形状是「这一段没有」。而「有产出点却没有文案」本身是缺陷：
-     * {@code CodeLabelCoverageTest} 会点名，契约 §3.1 也写明这种缺席只有一个来源。
-     * {@code clause=} 不跟着消失：记录的条款号是构造时校验过的独立事实，取不到时写 {@code -}。
+     * <p>本方法只按码填 {@code clause=} 与 {@code reason=}；码不在 {@link CodeLabels} 里时两格都不填。
+     * 逐条拒绝明细请走 {@link #refusal}：它会在缺条款时补 {@code clause=-}，并按契约 §3.1 把
+     * {@code reason=} 留成「整格不出现」——{@code reason} 是码的属性，码没登记文案，加载器就说不出该对
+     * 玩家说什么，此时唯一的诚实形状是「这一段没有」（不印空值、不编「未知」）。
+     * 而「有产出点却没有文案」本身是缺陷：{@code CodeLabelCoverageTest} 会点名。
      *
      * @param code 稳定码名
      */
@@ -164,8 +164,9 @@ public final class RefusalLine {
      * 另外两套就静默读成空；而闸门把这三套各自钉成期望值，等于把「判据改成迎合代码」写进了用例。
      *
      * <p>{@code clause} 与 {@code reason} **不是**调用方的自由文本：它们是码的属性，只由
-     * {@link CodeLabels} 给出（见 {@link #fieldsFor(String)}）。所以这里只收三个调用方真正知道的东西：
-     * 这一行由谁打出、码、受影响对象与证据。
+     * {@link CodeLabels} 给出（见 {@link #fieldsFor(String)}）。码没登记条款时这一格写 {@code -}
+     * ——**缺席会被读成「这一行不是拒绝行」**，所以它不许消失；码没登记文案时 {@code reason} 整格不印。
+     * 调用方在这里只需要知道三件事：这一行由谁打出、码是什么、受影响对象与证据是什么。
      *
      * @param owner   这一行由谁打出（统计桶名 {@code MOD_DEFECT} … 或 {@code BOOT}/{@code STRICT} 这类入口名）
      * @param code    稳定码名，必须与 {@link CodeLabels} 的键逐字一致
@@ -173,8 +174,12 @@ public final class RefusalLine {
      * @param detail  证据原文：符号、查过的表、sha/覆盖、条数
      */
     public static String refusal(String owner, String code, String subject, String detail) {
-        return "refusal " + head(owner, code) + " "
-                + fieldsFor(code).subject(subject).detail(detail).render();
+        Fields fields = fieldsFor(code);
+        if (CodeLabels.of(code).isEmpty()) {
+            // 码没登记就没有条款可引，但这一格**不许缺席**：缺席的 clause= 会被下游读成「这一行不是拒绝行」。
+            fields = fields.clause("-");
+        }
+        return "refusal " + head(owner, code) + " " + fields.subject(subject).detail(detail).render();
     }
 
     /** 见 {@link #fields()}。 */
