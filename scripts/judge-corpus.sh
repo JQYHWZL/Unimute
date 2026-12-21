@@ -218,9 +218,15 @@ surface_of_log() {
   printf '%s' "${value:-evaluated}"
 }
 
+# 取码只认契约 §3.1 的那一格 `code=`（行头是同一个码的另一个视角）：先 `code=`，没有再回落到旧的
+# `refusal <桶>/<码>`——盘上的历史日志仍可能是旧形态，而一份新日志里两种并存时取到的必须是契约那一格。
 first_code_of_log() {
   local file=$1 value
-  value=$(grep -m1 -E '^refusal ' "$file" 2>/dev/null | sed -n 's/^refusal [A-Z_]*\/\([A-Za-z0-9_]*\).*/\1/p')
+  value=$(grep -m1 -o -E 'refusal( [^ ]*)? code=[A-Za-z0-9_]+' "$file" 2>/dev/null \
+    | sed -E 's/^refusal( [^ ]*)? code=//')
+  if [ -z "${value:-}" ]; then
+    value=$(grep -m1 -E '^refusal ' "$file" 2>/dev/null | sed -n 's/^refusal [A-Z_]*\/\([A-Za-z0-9_]*\).*/\1/p')
+  fi
   printf '%s' "$value"
 }
 

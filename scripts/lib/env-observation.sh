@@ -39,7 +39,15 @@ is_env_observation_code() {
 # 一行里取第一个环境观测码（没有就空）：给「把环境行挪到单独一栏」的调用方用。
 env_observation_code_of() {
   local line=${1:-} code
-  code=$(printf '%s' "$line" | sed -n 's/^refusal [A-Z_]*\/\([A-Za-z0-9_]*\).*/\1/p')
+  # 取码只认契约 §3.1 的 `code=` 那一格（行头只是同一个码的另一个视角）；旧的 `refusal <桶>/<码>`
+  # 留作回落——盘上的历史日志仍是那个形态。
+  code=$(printf '%s' "$line" | sed -n 's/.*refusal[[:space:]][^ ]*[[:space:]]code=\([A-Za-z0-9_]*\).*/\1/p')
+  if [ -z "${code:-}" ]; then
+    code=$(printf '%s' "$line" | sed -n 's/.*refusal[[:space:]]code=\([A-Za-z0-9_]*\).*/\1/p')
+  fi
+  if [ -z "${code:-}" ]; then
+    code=$(printf '%s' "$line" | sed -n 's/.*refusal [A-Z_]*\/\([A-Za-z0-9_]*\).*/\1/p')
+  fi
   if is_env_observation_code "$code"; then
     printf '%s' "$code"
   fi
