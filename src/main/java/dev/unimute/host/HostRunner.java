@@ -1477,8 +1477,9 @@ public final class HostRunner implements AutoCloseable {
      * （{@link ClientModelScanner}）的认不出的部分。
      *
      * <p>与 {@link #eventScansOf} 共用一份类扫描结果：两栏各扫一遍就是两份判据，将来必然对不上。
-     * 事件订阅者（{@code @Mod.EventBusSubscriber}）**不在这一栏记**：它们的结局由事件面按
-     * {@code EVENT_UNMAPPED} 与注解里的侧别作答，这里再记一次就是同一个类两个码（依据见本体里的自证行）。
+     * 事件订阅者（{@code @Mod.EventBusSubscriber}）**不在这一栏记**：它们的编码结局在事件面
+     * （{@code EVENT_UNMAPPED}，由 {@code ModDeclarations#events()} 带出），侧别与总线要到运行期绑定那条
+     * （{@code EventBusSubscribers#sideOf}）才判；这里再记一次就是同一个类两个码（依据见本体里的自证行）。
      *
      * <p><b>包内可见仅供同包用例走产品记录路径</b>（{@code ClientDeclarationsReportTest} 用它验
      * 「第二次扫描不残留第一次条目」）；产品调用点只有 {@link HostRunner} 自己。

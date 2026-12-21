@@ -42,6 +42,10 @@ import org.objectweb.asm.tree.VarInsnNode;
  *       在报表里与「模组没声明客户端面」长得一模一样。</li>
  *   <li>监听器只认**有静态目标**的形态（方法引用：{@code this::onTick}）。lambda 体与匿名类在字节码里
  *       没有可调用的名字，落 {@link ClientRule#LISTENER}，并在理由里说清「我们没法静态命名它」。</li>
+ *   <li>事件面那一档按「最近一次压栈的 {@code Event} 字段」认 register 的接收者。已知限制：客户端事件先
+ *       存进局部变量、中间又压了一个**非客户端** {@code Event} 字段、再对那个局部变量调 {@code register}
+ *       时，这一笔会漏记（接收者与栈上最近的字段不一致）。标准形态 {@code GETSTATIC; …; register} 不受影响；
+ *       这种形态在语料里没有出现过，遇到时按缺口补，不按「没有声明」算。</li>
  *   <li>类字节读不出来（ASM 抛）时落 {@link ClientRule#SOURCE_UNPARSABLE}：这是「我们看不见」，
  *       不是「模组没有声明」，两者不能混。</li>
  * </ul>
