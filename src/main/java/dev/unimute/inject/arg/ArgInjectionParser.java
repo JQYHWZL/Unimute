@@ -239,9 +239,9 @@ public final class ArgInjectionParser {
                     wildcardNames.add(wildcard.prefix() + wildcard.quantifier().marker());
                     continue;
                 }
-                gaps.add(gap(subject, declaration, soleTarget(scan), ArgGapCode.SELECTOR_WITHOUT_DESCRIPTOR_UNSUPPORTED,
+                gaps.add(gap(subject, declaration, soleTarget(scan), ArgGapCode.SELECTOR_SHAPE_UNIMPLEMENTED,
                         "@" + name + " 的通配选择器 \"" + selector + "\" 需要目标类成员清单才能展开，"
-                                + "本层这次没有拿到 inventory，因此这条声明不注入"));
+                                + "本层这次没有拿到 inventory：这是加载器侧没承载，不是模组写错"));
                 continue;
             }
             if (inventory != null) {
@@ -788,7 +788,12 @@ public final class ArgInjectionParser {
                             + "）：空串、括号不闭合、量词不在末尾都无法在不猜测的前提下定位成员"));
             return Optional.empty();
         }
-        ArgGapCode code = disposition == SelectorShapes.Disposition.GAP
+        // 量词与正则这一维本骨架不展开：它们是「形态我们没承载」，与「缺描述符的名字」是两件事，
+        // 码必须分开（SelectorShapes 的处置只说方法选择器那一侧，@At(target=) 是另一维）。
+        SelectorShapes.Shape shape = SelectorShapes.classOf(targetText);
+        ArgGapCode code = shape == SelectorShapes.Shape.REGEX
+                        || shape == SelectorShapes.Shape.WILDCARD_ANY
+                        || shape == SelectorShapes.Shape.WILDCARD_PLUS
                 ? ArgGapCode.AT_TARGET_SHAPE_UNIMPLEMENTED
                 : ArgGapCode.AT_TARGET_WITHOUT_DESCRIPTOR_UNSUPPORTED;
         gaps.add(gap(subject, declaration, "", code,

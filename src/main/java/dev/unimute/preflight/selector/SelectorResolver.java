@@ -365,11 +365,12 @@ public final class SelectorResolver {
     }
 
     /**
-     * 通配量词的第二步解析：在目标类与它的直接父类里取**同名全部重载**（名字为空时取全部方法）。
+     * 通配量词的第二步解析：在目标类**自己声明的方法**里取同名全部重载（名字为空时取全部方法）。
      *
-     * <p>三态与 {@link #resolveName} 同一口径：零命中是 {@link Resolution.Unresolved}（并写明探过哪一层），
-     * 一条命中是 {@link Resolution.Unique}，多条是 {@link Resolution.Multiple}——上游语义是「全部应用」，
-     * 多命中不是歧义。继承推断只做一层，与包内其他解析器一致；更上层不在索引内时不推断。
+     * <p>三态与 {@link #resolveName} 同一口径：零命中是 {@link Resolution.Unresolved}，一条命中是
+     * {@link Resolution.Unique}，多条是 {@link Resolution.Multiple}——上游语义是「全部应用」，多命中不是歧义。
+     * 不探父类：上游只在 {@code targetClass.methods} 里找落点，父类上声明的方法注入不了；
+     * {@code <init>}/{@code <clinit>} 也不随通配展开（要显式写）。
      */
     private static Resolution resolveWildcard(
             HostClassIndex index, String className, Parsed.Wildcard wildcard) {
@@ -397,10 +398,8 @@ public final class SelectorResolver {
         // 裸量词（前缀为空）是合法的：`*` 就是「全部方法」，不是「没有方法」。
         String start = prefix + "(";
         for (String method : methods) {
-            if (method.startsWith("<init>") || method.startsWith("<clinit>")) {
-                continue;
-            }
-            if (prefix.isEmpty() || method.startsWith(start)) {
+            boolean initializer = method.startsWith("<init>") || method.startsWith("<clinit>");
+            if (!initializer && (prefix.isEmpty() || method.startsWith(start))) {
                 sink.putIfAbsent(method, declaredBy);
             }
         }

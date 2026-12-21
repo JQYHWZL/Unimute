@@ -30,8 +30,7 @@ class AnnotationRequireCountIsNotRequiredFlagTest {
 
     @Test
     void requireTwoTurnsAMissingTargetIntoAHardFailureEvenWhenRequiredIsFalse() {
-        MixinPreflight.Result result = check(IrFixtures.target(
-                TARGET_CLASS, MEMBER, UmIr.InjectionStrategy.INJECT, 2));
+        MixinPreflight.Result result = check(target(2));
 
         MixinPreflight.Result.Refused refused =
                 assertInstanceOf(MixinPreflight.Result.Refused.class, result,
@@ -42,8 +41,7 @@ class AnnotationRequireCountIsNotRequiredFlagTest {
 
     @Test
     void requireZeroIsNotTheSameAsRequired() {
-        MixinPreflight.Result result = check(IrFixtures.target(
-                TARGET_CLASS, MEMBER, UmIr.InjectionStrategy.INJECT, 0));
+        MixinPreflight.Result result = check(target(0));
 
         MixinPreflight.Result.Accepted accepted =
                 assertInstanceOf(MixinPreflight.Result.Accepted.class, result,
@@ -54,14 +52,21 @@ class AnnotationRequireCountIsNotRequiredFlagTest {
 
     @Test
     void absentRequireKeepsFollowingTheConfigurationFlag() {
-        MixinPreflight.Result result = check(IrFixtures.target(
-                TARGET_CLASS, MEMBER, UmIr.InjectionStrategy.INJECT, null));
+        MixinPreflight.Result result = check(target(null));
 
         MixinPreflight.Result.Accepted accepted =
                 assertInstanceOf(MixinPreflight.Result.Accepted.class, result,
                         "没写 require 的注入点沿用配置级 required=false 的语义");
         assertFalse(accepted.plan().optionalInapplicable().isEmpty(),
                 "配置级允许缺席时，目标不在是跳过而不是拒绝");
+    }
+
+    /** 注解级 {@code require}：{@code null} 表示没写，{@code 0} 表示明确不做计数要求。 */
+    private static UmIr.InjectionTarget target(Integer requiredCount) {
+        return new UmIr.InjectionTarget(
+                TARGET_CLASS, MEMBER, UmIr.InjectionStrategy.INJECT,
+                new UmIr.Origin("FABRIC", "class#member", "#" + MEMBER),
+                null, UmIr.MemberNamespace.UNKNOWN, requiredCount);
     }
 
     private static MixinPreflight.Result check(UmIr.InjectionTarget target) {
