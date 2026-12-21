@@ -113,3 +113,5 @@ gh run view --log | grep -E 'DIST_FETCH_OK|DIST_PAYLOAD|DIST_REPRO|LOAD_SIDE '
 **还没验证的（待统一构建那一发）**：本机出包 → 上传 `ci-dist` → 云端 `fetch-dist` 校验 →
 `repro` 逐字节比 → 45 件装载面读数。卡点不是脚本，是机器：全量 `classes` 构建被单 JVM 政策暂停。
 起跑命令就是上面「一次完整流程」那四条，不需要额外准备。
+| 取包成功路径（真 sha、真 jar） | `DIST_FETCH_OK sha256=7019e597… bytes=13499585`（对着 13.5 MB 的真实 loader jar，形态判据也过了） |
+| sha 不符时删文件、不留给下游 | `DIST_FETCH_FAILED kind=digest-mismatch expected=000… actual=7019e597…`（同目录里上一轮那份先被 `cleared_previous=yes` 删掉，失败后目录为空） |
