@@ -156,6 +156,18 @@ final class ExtrasFixture {
             return at(kind, target, null, null, null);
         }
 
+        /** 一条带 {@code remap} 的 {@code @At}：语料里 11 条声明写了它。 */
+        AnnotationDraft atWithRemap(String kind, String target, boolean remap) {
+            AnnotationVisitor array = annotation.visitArray("at");
+            AnnotationVisitor at = array.visitAnnotation(null, AT);
+            at.visit("value", kind);
+            at.visit("target", target);
+            at.visit("remap", remap);
+            at.visitEnd();
+            array.visitEnd();
+            return this;
+        }
+
         /** 一条 {@code @Slice}（用来验「带了 slice 我们怎么处置」）。 */
         AnnotationDraft slice() {
             AnnotationVisitor array = annotation.visitArray("slice");

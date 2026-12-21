@@ -38,8 +38,15 @@ final class ExtrasParser {
     /** 只有带注入点的六族才有的元素。 */
     private static final Set<String> POINT_ELEMENTS = Set.of("at", "slice");
 
-    /** {@code @At} 上加载器承载的元素。 */
-    private static final Set<String> AT_ELEMENTS = Set.of("value", "target", "ordinal", "shift", "by");
+    /**
+     * {@code @At} 上加载器承载的元素。
+     *
+     * <p>{@code remap} 只承载不解释：本层按字面量比较目标名（重映射表对计划没有意义），与
+     * {@code AtReader} 对同一元素的处置一致。把它当「不认识的元素」拒绝会把一条正常声明判死——
+     * 语料里 {@code @At(remap = false)} 是常见写法（11 条）。
+     */
+    private static final Set<String> AT_ELEMENTS =
+            Set.of("value", "target", "ordinal", "shift", "by", "remap");
 
     private ExtrasParser() {
     }
