@@ -1116,11 +1116,14 @@ public final class LoaderMain {
                 // 既编了一个码表里不存在的码，又把一句话塞进 detail 当证据。现在照样逐条点名，
                 // 但用的是那条债自己的码——按码聚合的报表不会因此多出一栏「UNMAPPED_DEBT」。
                 for (LoaderPipeline.Debt debt : pipeline.debtEntries()) {
+                    // 证据取不到时退回那条债自己的那一行：`detail=` 是必填格，空串会让拼行抛异常——
+                    // 拒绝路径上不许有新崩溃点。
+                    String detail = debt.detail().isBlank() ? debt.line() : debt.detail();
                     out.println(dev.unimute.failure.RefusalLine.refusal(
                             "STRICT",
                             debt.code(),
                             debtSubject(debt),
-                            debt.detail() + (debt.artifact().isBlank() ? "" : " artifact=" + debt.artifact())));
+                            detail + (debt.artifact().isBlank() ? "" : " artifact=" + debt.artifact())));
                 }
             }
             return EXIT_REFUSED;
@@ -3171,10 +3174,28 @@ public final class LoaderMain {
         java.util.List<String> lines = new ArrayList<>();
         for (LoaderPipeline.ConversionGap gap : gaps) {
             // 形态只由 RefusalLine 给：码原样进 STRICT 桶，条款与玩家那一句按码从码表取。
-            lines.add(dev.unimute.failure.RefusalLine.refusal(
-                    "STRICT", gap.code(), gap.modId(), gap.declaration() + " artifact=" + gap.artifact()));
+            // 码为空的缺口写「未命名码」而不是空串：`code=` 是必填格，空串会让拼行抛异常（拒绝路径不许崩）。
+            String code = gap.code().isBlank() ? LoaderPipeline.UNNAMED_CODE : gap.code();
+            lines.add(dev.unimute.failure.RefusalLine.refusal("STRICT", code, gapSubject(gap), gapDetail(gap)));
         }
         return lines;
+    }
+
+    /** 缺口点名的是哪个模组：模组 id 优先，其次制品名；两级都空时写 {@code unattributed}（`subject=` 不许空）。 */
+    static String gapSubject(LoaderPipeline.ConversionGap gap) {
+        if (!gap.modId().isBlank()) {
+            return gap.modId();
+        }
+        if (!gap.artifact().isBlank()) {
+            return gap.artifact();
+        }
+        return "unattributed";
+    }
+
+    /** 缺口的证据：声明原文优先；声明读不出来时退回这条缺口自己的那一行——`detail=` 是必填格。 */
+    static String gapDetail(LoaderPipeline.ConversionGap gap) {
+        String declaration = gap.declaration().isBlank() ? gap.line() : gap.declaration();
+        return declaration + " artifact=" + gap.artifact();
     }
 
     /**

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.unimute.failure.Attribution;
 import dev.unimute.failure.CodeLabels;
 import dev.unimute.failure.LoadRefusal;
+import dev.unimute.failure.RefusalLine;
 import dev.unimute.failure.Refusals;
 import java.util.List;
 import org.junit.jupiter.api.Test;
