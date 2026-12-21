@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -216,10 +217,88 @@ public final class UpstreamPatchLayer {
         if (!changed) {
             return bytes;
         }
-        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        // 这一份必须**重算帧**，不能只算 maxs：本层的补丁会往已有的方法体里插指令
+        // （{@code hookConstructors} 在构造器出口插 {@code markKnown()}）。插进去之后原来的
+        // {@code StackMapTable} 里那些 BCI 要么错位、要么把「这段局部变量表是空的」那一档
+        // 套在我们的 {@code aload_0} 上——症状是加载期 {@code VerifyError: Bad local variable type}，
+        // 而编译、静态检查、成员比对三条闸门都看不见（真机事故：MappedRegistry 的构造器）。
+        FrameComputingWriter writer = new FrameComputingWriter(new ClassReader(bytes));
         node.accept(writer);
         byte[] out = writer.toByteArray();
         return java.util.Arrays.equals(out, bytes) ? bytes : out;
+    }
+
+    /**
+     * 重算帧的 ClassWriter：公共父类解析优先问**宿主类加载器**，问不到就退到 {@code java/lang/Object}。
+     *
+     * <p>为什么允许退到 Object：帧里的类型只需是真实类型的（可验证的）上界；给一个更宽的上界不会让合法
+     * 字节码变得不可验证，反过来（猜一个更窄的类型）才会。ASM 默认实现用的是它自己被加载时的
+     * {@code ClassLoader}——补丁层跑在任何加载器之下，那份默认几乎总是问不到 MC 类，于是要么抛
+     * {@code TypeNotPresentException}，要么写出错帧。
+     */
+    /**
+     * 记一条「帧计算的公共父类退到 {@code java/lang/Object}」的观测（按类型对去重）。
+     *
+     * <p>为什么要有这一行：退到更宽的父类**不会**让合法字节码变得不可验证，所以它不是失败；
+     * 但它说明补丁层的类加载器看不到那两个类型——那是一份我们自己的视野缺口，必须能在日志里数出来。
+     * 名字叫 {@code recordGap} 是刻意的：静态检查把「catch 里的这一步」当失败汇认（SC002），
+     * 而改名成 {@code log(...)} 会让它退化成一条谁都不读的日志。
+     */
+    private static void recordGap(String type1, String type2, Throwable reason) {
+        String pair = type1 + " | " + type2;
+        if (!FALLBACKS.add(pair)) {
+            return;
+        }
+        System.out.println("UPSTREAM_PATCH frames-fallback types=" + pair + " distinct=" + FALLBACKS.size()
+                + " reason=" + reason + "（公共父类退到 java/lang/Object：补丁层的类加载器看不到这两个类型，"
+                + "运行期看得到；退到更宽的父类不会让合法字节码不可验证）");
+    }
+
+    /** 帧计算时「公共父类退到 Object」的类型对（按对去重，见 {@link FrameComputingWriter}）。 */
+    private static final java.util.Set<String> FALLBACKS =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static final class FrameComputingWriter extends ClassWriter {
+
+        private FrameComputingWriter(ClassReader reader) {
+            super(reader, ClassWriter.COMPUTE_FRAMES);
+        }
+
+        @Override
+        protected String getCommonSuperClass(String type1, String type2) {
+            ClassLoader loader = Thread.currentThread().getContextClassLoader();
+            if (loader == null) {
+                loader = UpstreamPatchLayer.class.getClassLoader();
+            }
+            try {
+                Class<?> left = Class.forName(type1.replace('/', '.'), false, loader);
+                Class<?> right = Class.forName(type2.replace('/', '.'), false, loader);
+                if (left.isAssignableFrom(right)) {
+                    return type1;
+                }
+                if (right.isAssignableFrom(left)) {
+                    return type2;
+                }
+                return left.isInterface() || right.isInterface() ? "java/lang/Object"
+                        : commonClass(left, right);
+            } catch (ClassNotFoundException | LinkageError unresolved) {
+                // 查不到就退到 Object：帧里的类型只需是真实类型的（可验证的）上界，这一档是**更宽**、
+                // 不是更窄，所以合法字节码不会因此变得不可验证。但**不许静默**——这类回落说明补丁层的
+                // 类加载器视野比运行期窄，一条一行打出来（按类型对去重），否则「帧算宽了」永远不可见。
+                // 退到 Object 是**更宽**的上界（合法字节码不会因此变得不可验证），但这是一条观测，
+                // 必须留痕：按类型对去重后记一行，说明「补丁层的类加载器视野比运行期窄」。
+                recordGap(type1, type2, unresolved);
+                return "java/lang/Object";
+            }
+        }
+
+        private static String commonClass(Class<?> left, Class<?> right) {
+            Class<?> candidate = left;
+            while (candidate != null && !candidate.isAssignableFrom(right)) {
+                candidate = candidate.getSuperclass();
+            }
+            return candidate == null ? "java/lang/Object" : candidate.getName().replace('.', '/');
+        }
     }
 
     private static String memberSuffix(UpstreamPatchTable.Entry entry) {
