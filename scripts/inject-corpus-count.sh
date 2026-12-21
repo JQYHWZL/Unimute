@@ -103,7 +103,8 @@ for jar in $ARTIFACTS; do
     dev.unimute.host.LoaderMain --run "${args[@]}" > "$stdout" 2> "$stderr"
   code=$?
 
-  verdict=$(grep -a -m1 -E '^(PASS|REFUSED)' "$stdout" | cut -d' ' -f1)
+  # 终态词三值：PASS / PASS_WITH_GAPS / REFUSED（见 docs/verdict-words.md）。
+  verdict=$(grep -a -m1 -E '^(PASS_WITH_GAPS|PASS|REFUSED)' "$stdout" | cut -d' ' -f1)
   if [ -z "$verdict" ]; then
     plan_line="ABSENT"
     verdict="NOT_RUN"
