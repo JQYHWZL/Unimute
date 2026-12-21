@@ -656,27 +656,15 @@ public final class UnimuteEntry {
     /**
      * 「加载器层面无法继续」的那一档码：界面说「崩了」，退出码按致命走，**不折成「按条款拒绝」**。
      *
-     * <p>写成集合而不是一串 {@code ||}：这一档会随宿主拆分而增长（{@code HOST_LOADER_UNRESOLVED} 刚被拆成
-     * 七种事实），再加一个码只改这一行。**只有「加载器层面不可继续」能进来**——能力缺口（我们没实现的
-     * 注解/声明）与制品缺陷永远不进：那两类折进来，玩家会把「模组被拒」看成「加载器崩了」，两种剧情
-     * 的处置完全相反。
+     * <p><b>由表派生，不再另抄一份</b>：这张集合此前是手写的八枚 {@code Set.of(...)}，与
+     * {@code failure/HostCodes} 的处置栏、与「抛点在 {@code main} 之前还是之后」三者各说一句，
+     * 漂移过一次（{@code ENTRYPOINT_PENDING_MISMATCH} 该是崩溃却不在表里）。现在它直接取
+     * {@link dev.unimute.failure.FailureDisposition#crashedCodes()}——「算不算崩溃」只有一个产出点。
      *
-     * <p>**全部引用常量，一条裸串都没有**：裸串在报表里会被算成「未登记码」，于是「加载器崩了」与
-     * 「按条款拒绝」在按码聚合时被并进同一个桶——而这两种剧情的处置完全相反。这四条曾经是字符串
-     * （当时常量还没进本层的可见面），现在 {@link HostLauncher} 已经把它们登记成 public 常量，这里直接引用。
+     * <p>**只有「加载器层面不可继续」能进去**：能力缺口（我们没实现的注解/声明）与制品缺陷永远不进：
+     * 那两类折进来，玩家会把「模组被拒」看成「加载器崩了」，两种剧情的处置完全相反。
      */
-    private static final java.util.Set<String> FATAL_CODES = java.util.Set.of(
-            HostCodes.GAME_MAIN_THREW,
-            HostCodes.HOST_LOADER_UNRESOLVED,
-            HostCodes.SHIM_INSTALL_UNRESOLVED,
-            HostCodes.MOD_LOADER_UNRESOLVED,
-            HostCodes.GAME_BINDING_UNRESOLVED,
-            HostCodes.GAME_MAIN_NOT_INVOCABLE,
-            // 抛在 `main.run()` **返回之后**：游戏已经跑过、玩家可能都退出了，此时才发现「登记了 N 个入口点、
-            // 只执行了 M 个」——这是我们自己的缺陷，必须走崩溃档（exit 3 + 首帧），不许冒充「模组被拒」。
-            // 码表 `HostCodes` 早已把这一枚登记成 exit 3，这里补上的是入口侧的同一档判据。
-            HostCodes.ENTRYPOINT_PENDING_MISMATCH,
-            dev.unimute.failure.CrashDiagnostic.CODE);
+    private static final java.util.Set<String> FATAL_CODES = dev.unimute.failure.FailureDisposition.crashedCodes();
 
     /** 这一码是不是「加载器层面无法继续」：是则按崩溃处置，否则按条款拒绝。 */
     private static boolean isFatal(String code) {
@@ -764,7 +752,7 @@ public final class UnimuteEntry {
             // 而走我们自己的失败页时异常打在 stdout、没有那一行——Sodium 那次就会被读成「没崩」。
             // 这条行与失败页无关，验「崩没崩」的人有它就不用去解析界面文案。
             // first-frame 取**最内层**那一层：外层的「某某初始化失败」两种失败共用，拿它归因等于没归因。
-            System.out.println("UNIMUTE_CRASH source=" + crashSource(code) + " code=" + code
+            System.out.println("UNIMUTE_CRASH source=" + crashSource(code, original) + " code=" + code
                     + " first-frame=" + BootFailure.deepestLine(original, detail));
         }
         System.out.flush();
@@ -825,9 +813,12 @@ public final class UnimuteEntry {
      * 首帧落在 {@code UnimuteEntry.gameDirectoryOf}，那是引导链里的代码，标签却说宿主装配。
      * 归因错一格，看的人就会去翻错的那一层。
      */
-    private static String crashSource(String code) {
+    private static String crashSource(String code, Throwable original) {
         // 三档只在 `BootJudgement#layerOf` 里算：判决行的 subject 与这里的 source 问的是同一个问题。
-        return BootJudgement.layerOf(code);
+        // 把原始异常一起交进去，是因为有一档码（`INTERNAL_DEFECT`）**答不出**层——它由异常类型决定，
+        // 不由崩在哪决定。那一档必须按首帧判：崩在 `dev.unimute.host.*` 的 NPE 记 `source=boot`
+        // 会把读日志的人指去引导链，而首帧明明写着宿主装配。
+        return BootJudgement.layerOf(code, original);
     }
 
     /**

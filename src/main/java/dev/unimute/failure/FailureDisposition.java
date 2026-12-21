@@ -156,6 +156,24 @@ public final class FailureDisposition {
         return TABLE;
     }
 
+    /**
+     * 走崩溃档（exit 3）的全部码——**入口那份 {@code FATAL_CODES} 就是从这里派生的**。
+     *
+     * <p>不另存一份手写集合：此前它是一张另抄的八枚 {@code Set.of(...)}，于是「这枚码算不算崩溃」
+     * 在两个地方各有一个答案，而漂移只在真跑的时候显形（{@code ENTRYPOINT_PENDING_MISMATCH} 就是那样丢了档）。
+     *
+     * <p>顺序按登记顺序，便于用例逐项比对。
+     */
+    public static java.util.Set<String> crashedCodes() {
+        java.util.Set<String> crashed = new java.util.LinkedHashSet<>();
+        for (Map.Entry<String, Entry> each : TABLE.entrySet()) {
+            if (each.getValue().exit() == Exit.CRASHED) {
+                crashed.add(each.getKey());
+            }
+        }
+        return Collections.unmodifiableSet(crashed);
+    }
+
     /** 未登记时的答案：宿主装配里的运行期自报，不决定进程出口。 */
     public static Entry defaultEntry() {
         return DEFAULT;

@@ -9,7 +9,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -74,20 +73,28 @@ class FailureDispositionTableTest {
     }
 
     @Test
-    void theCrashedEntriesAreExactlyTheEntryFatalSet() throws IOException {
-        Set<String> registered = new TreeSet<>();
-        for (Map.Entry<String, FailureDisposition.Entry> each
-                : FailureDisposition.registered().entrySet()) {
-            if (each.getValue().exit() == FailureDisposition.Exit.CRASHED) {
-                registered.add(each.getKey());
-            }
-        }
+    void theCrashedEntriesAreExactlyTheEntryFatalSet() {
+        Set<String> registered = new TreeSet<>(FailureDisposition.crashedCodes());
 
         assertEquals(
-                fatalCodesOfTheEntry(),
                 registered,
-                "崩溃档的判据不许有两份：码表（这张表）与入口的 FATAL_CODES 必须逐字相同");
+                new TreeSet<>(fatalCodesOfTheEntry()),
+                "崩溃档的判据不许有两份：入口的 FATAL_CODES 必须就是这张表派生出来的那一份，"
+                        + "手写一份回去就在这里红");
         assertFalse(registered.isEmpty(), "一条都不登记说明这条判据没有作用域");
+    }
+
+    /** 入口那张集合**运行时**的内容（反射读私有字段）：判据的对象是实际生效的那一份，不是源码文本。 */
+    @SuppressWarnings("unchecked")
+    private static Set<String> fatalCodesOfTheEntry() {
+        try {
+            Class<?> entry = Class.forName("dev.unimute.boot.UnimuteEntry");
+            java.lang.reflect.Field field = entry.getDeclaredField("FATAL_CODES");
+            field.setAccessible(true);
+            return new TreeSet<>((Set<String>) field.get(null));
+        } catch (ReflectiveOperationException unresolvable) {
+            throw new AssertionError("读不到 UnimuteEntry.FATAL_CODES：判据的对象变了，先确认它还在", unresolvable);
+        }
     }
 
     @Test
@@ -171,31 +178,5 @@ class FailureDispositionTableTest {
                 .matcher(source);
         assertTrue(matcher.find(), "HostLauncher 里找不到常量 " + name + " 的声明");
         return matcher.group(1);
-    }
-
-    /**
-     * {@code UnimuteEntry.FATAL_CODES} 里点名的码（读源码文本，不反射）。
-     *
-     * <p>不反射的理由与 {@code CodeTableReconciliation} 相同：判据的对象就是这段文本，
-     * 而且反射会触发那个类的静态初始化——一张表的用例不该顺手起半个引导链。
-     */
-    private static Set<String> fatalCodesOfTheEntry() throws IOException {
-        String source = Files.readString(
-                MAIN.resolve("dev/unimute/boot/UnimuteEntry.java"), StandardCharsets.UTF_8);
-        int start = source.indexOf("FATAL_CODES = java.util.Set.of(");
-        assertTrue(start > 0, "UnimuteEntry 里找不到 FATAL_CODES 的声明（判据的对象变了，先确认它还在）");
-        int end = source.indexOf(");", start);
-        assertTrue(end > start, "FATAL_CODES 的声明没有闭合：源码形态变了，先确认这条判据还读得到");
-        String block = source.substring(start, end);
-
-        Set<String> codes = new LinkedHashSet<>();
-        Matcher host = Pattern.compile("HostCodes\\.([A-Z][A-Z0-9_]*)").matcher(block);
-        while (host.find()) {
-            codes.add(host.group(1));
-        }
-        if (block.contains("CrashDiagnostic.CODE")) {
-            codes.add(CrashDiagnostic.CODE);
-        }
-        return codes;
     }
 }
