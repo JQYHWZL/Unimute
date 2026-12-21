@@ -44,7 +44,9 @@ import java.util.function.Supplier;
  *   <li><b>加载器不许提前关</b>：整个游戏生命周期都在它里面，任何 try-with-resources 都会让运行期
  *       的类解析在半路炸掉。本方法自己不开也不关它。</li>
  *   <li><b>参数原样透传</b>：不筛、不改、不补。启动器的参数里有 {@code --gameDir} 这类由玩家决定的位置，
- *       我们改一个字节就等于替玩家搬家。</li>
+ *       我们改一个字节就等于替玩家搬家。<b>游戏目录也不回退</b>：给了就用它，缺了就带码拒绝
+ *       （{@code GAME_DIRECTORY_MISSING}），**不落进程当前目录**——同一个 CWD 起两次会把两份产物叠在一起，
+ *       「这份报告属于哪一次启动」就再也答不出来。判据只有一处：{@link #gameDirFor}。</li>
  *   <li><b>一码一事实</b>：{@value HostCodes#HOST_LOADER_UNRESOLVED}（宿主加载器建不起来）/
  *       {@value HostCodes#SHIM_INSTALL_UNRESOLVED}（垫片装不进已建好的加载器）/
  *       {@value HostCodes#MOD_LOADER_UNRESOLVED}（模组类加载器建不起来）/
@@ -129,8 +131,6 @@ public final class HostLauncher {
 
     private HostLauncher() {}
 
-    /** 接缝拒绝：码 + 证据。调用方折成退出码与拒绝记录，不在这里 {@code System.exit}。 */
-    /** 游戏目录：给了 {@code --gameDir} 就用它，没给就落在当前目录（选择要能落盘，不能因为缺参数就无处可写）。 */
     /**
      * 落 {@code <gameDir>/unimute-arbitration.txt}：界面上「本次启动说明」那一格读的就是它。
      *
