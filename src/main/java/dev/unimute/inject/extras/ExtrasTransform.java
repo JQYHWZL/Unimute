@@ -141,7 +141,10 @@ final class ExtrasTransform {
         for (int position = landings.size() - 1; position >= 0; position--) {
             AbstractInsnNode landing = method.instructions.get(landings.get(position));
             Type valueType = valueTypeOf(landing);
-            if (valueType == null || valueType == Type.VOID_TYPE) {
+            if (valueType == null) {
+                return unsupportedLanding(plan, landing);
+            }
+            if (valueType == Type.VOID_TYPE) {
                 return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
                         "@ModifyExpressionValue 的落点指令 " + describe(landing) + " 不产出值，没有可改的表达式值");
             }
@@ -195,6 +198,21 @@ final class ExtrasTransform {
         pushCapturedTargetArgs(insns, method, captured);
         emitHandlerCall(insns, handler);
         return insns;
+    }
+
+    /**
+     * 落点形态我们还没承载：这是<b>加载器</b>的缺口，不是模组写错。
+     *
+     * <p>为什么单独一个出口：{@code @At("NEW")}（语料 8 条）与 {@code invokedynamic} 的落点都是合法声明，
+     * 而「有效实参 + 产出值」这个模型还没覆盖它们。以前这一档落
+     * {@code HANDLER_SHAPE_UNSUPPORTED}（「处理器形状不对」）——那是把我们的缺口写成作者写错了，
+     * 玩家会去找模组作者，而作者手里的声明是对的。
+     */
+    private static Refused unsupportedLanding(ExtrasPlan plan, AbstractInsnNode landing) {
+        return new Refused(LedgerCodes.KIND_UNSUPPORTED,
+                plan.kind().annotationName() + " 的落点 " + describe(landing)
+                        + " 加载器还没承载这一形态（我们的缺口，声明本身合法）："
+                        + "同一方法里其余注入照常落地，这一条不写字节");
     }
 
     /**
@@ -537,7 +555,7 @@ final class ExtrasTransform {
             Type[] effectiveArgs = effectiveArgs(landing);
             if (effectiveArgs == null || effectiveArgs.length == 0) {
                 return new Refused(LedgerCodes.KIND_UNSUPPORTED,
-                        "@ModifyReceiver 的落点指令 " + describe(landing) + " 加载器还没承载");
+                        "@ModifyReceiver 的落点指令 " + describe(landing) + " 加载器还没承载（我们的缺口）");
             }
             Refused shape = checkReceiverShape(plan, handler, effectiveArgs, method);
             if (shape != null) {
@@ -612,7 +630,8 @@ final class ExtrasTransform {
             Type returnType = valueTypeOf(landing);
             if (effectiveArgs == null || returnType == null) {
                 return new Refused(LedgerCodes.KIND_UNSUPPORTED,
-                        plan.kind().annotationName() + " 的落点指令 " + describe(landing) + " 加载器还没承载");
+                        plan.kind().annotationName() + " 的落点指令 " + describe(landing)
+                                + " 加载器还没承载（我们的缺口，同一方法里其余注入照常落地）");
             }
             Refused shape = checkConditionShape(plan, handler, effectiveArgs, method);
             if (shape != null) {
@@ -690,8 +709,7 @@ final class ExtrasTransform {
             Type[] effectiveArgs = effectiveArgs(landing);
             Type returnType = valueTypeOf(landing);
             if (effectiveArgs == null || returnType == null) {
-                return new Refused(LedgerCodes.KIND_UNSUPPORTED,
-                        "@WrapOperation 的落点指令 " + describe(landing) + " 加载器还没承载");
+                return unsupportedLanding(plan, landing);
             }
             Refused shape = checkOperationShape(plan, handler, effectiveArgs, returnType, method);
             if (shape != null) {
