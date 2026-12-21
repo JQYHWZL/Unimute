@@ -156,6 +156,18 @@ final class ExtrasFixture {
             return at(kind, target, null, null, null);
         }
 
+        /** 一条带 {@code opcode} 的 {@code @At}：语料里 12 条声明用它收窄同族注入点。 */
+        AnnotationDraft atWithOpcode(String kind, String target, int opcode) {
+            AnnotationVisitor array = annotation.visitArray("at");
+            AnnotationVisitor at = array.visitAnnotation(null, AT);
+            at.visit("value", kind);
+            at.visit("target", target);
+            at.visit("opcode", opcode);
+            at.visitEnd();
+            array.visitEnd();
+            return this;
+        }
+
         /** 一条带 {@code remap} 的 {@code @At}：语料里 11 条声明写了它。 */
         AnnotationDraft atWithRemap(String kind, String target, boolean remap) {
             AnnotationVisitor array = annotation.visitArray("at");

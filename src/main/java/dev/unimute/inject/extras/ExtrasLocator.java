@@ -123,11 +123,23 @@ final class ExtrasLocator {
         }
         ExtrasTargetRef wanted = target.get();
         for (int index = 0; index < instructions.size(); index++) {
-            if (matches(instructions.get(index), atKind, wanted)) {
+            AbstractInsnNode instruction = instructions.get(index);
+            if (matches(instruction, atKind, wanted) && matchesOpcode(instruction, at)) {
                 matches.add(index);
             }
         }
         return matches;
+    }
+
+    /**
+     * {@code @At.opcode} 的收窄：写了就只留这个操作码的指令。
+     *
+     * <p>它必须真的筛，不能承载后忽略：{@code @At(value="FIELD", target="Lhost;x:I")} 在
+     * {@code x = x + 1} 里同时命中 {@code GETFIELD} 与 {@code PUTFIELD}，忽略 opcode 会把注入多落一处，
+     * 而台账照样写 APPLIED——多出来的那一处在玩家眼里是一段没人要求的行为改变。
+     */
+    private static boolean matchesOpcode(AbstractInsnNode instruction, InjectionPoint at) {
+        return at.opcode().isEmpty() || instruction.getOpcode() == at.opcode().getAsInt();
     }
 
     private static boolean matches(AbstractInsnNode instruction, AtKind atKind, ExtrasTargetRef wanted) {

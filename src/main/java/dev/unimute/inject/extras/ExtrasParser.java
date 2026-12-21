@@ -46,7 +46,15 @@ final class ExtrasParser {
      * 语料里 {@code @At(remap = false)} 是常见写法（11 条）。
      */
     private static final Set<String> AT_ELEMENTS =
-            Set.of("value", "target", "ordinal", "shift", "by", "remap");
+            Set.of("value", "target", "ordinal", "shift", "by", "remap", "opcode");
+
+    /**
+     * {@code @At.opcode} 能收窄的注入点种类：只有「同族里按操作码区分」的两类才解释得通。
+     *
+     * <p>写成一份而不是各判一次：解析期放行的种类必须与落点层真的会筛的种类是同一份，否则会出现
+     * 「解析说承载、落点层没筛」——落点被放大到同族全部指令上，而台账照样写 {@code APPLIED}。
+     */
+    private static final Set<AtKind> OPCODE_KINDS = Set.of(AtKind.INVOKE, AtKind.FIELD);
 
     private ExtrasParser() {
     }
@@ -264,10 +272,19 @@ final class ExtrasParser {
                     "@At 写了 by=" + by.getAsInt() + " 却没写 shift：步长没有宿主，加载器不猜它属于哪种位移"));
             return Optional.empty();
         }
+        OptionalInt opcode = integerOf(at.get("opcode"));
+        if (!opcode.isEmpty() && (!OPCODE_KINDS.contains(atKind) || opcode.getAsInt() <= 0
+                || opcode.getAsInt() > 255)) {
+            refusals.add(refuseAtElement(mixinClass, subject,
+                    "@At.opcode = " + opcode.getAsInt() + " 不能用在 " + atKind + " 上：它只在 "
+                            + "INVOKE / FIELD 上按操作码收窄，取值须是 1..255；"
+                            + "忽略它会把落点放大到同族全部指令上"));
+            return Optional.empty();
+        }
         return Optional.of(new InjectionPoint(atKind,
                 AtKind.TARGET_BEARING.contains(atKind) ? Optional.of(target) : Optional.empty(),
                 ordinal.isEmpty() || ordinal.getAsInt() == -1 ? OptionalInt.empty() : ordinal,
-                shift, by, OptionalInt.empty(), Optional.empty()));
+                shift, by, opcode, Optional.empty()));
     }
 
     /** 类字节码读不动：一条类级事实，不带注解名。 */
