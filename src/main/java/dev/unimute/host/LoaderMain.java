@@ -1035,8 +1035,14 @@ public final class LoaderMain {
         for (LoaderPipeline.ArtifactOutcome outcome : pipeline.artifactOutcomes()) {
             if (outcome.refused()) {
                 for (LoadRefusal refusal : outcome.refusals()) {
-                    out.println("REFUSED " + outcome.artifact() + " " + dev.unimute.failure.RefusalLine.fields()
-                            .code(refusal.code()).detail(refusal.detail()).render());
+                    // 首行保留「一行一件」的形态（契约 §3.1：`REFUSED <artifact> …`），但五格要齐：
+                    // 此前这里只有 code= 与 detail=，clause / subject / reason 三格整段缺席，
+                    // 于是同一条拒绝在逐件行上读不到「哪个对象、哪一条款、对玩家怎么说」。
+                    out.println("REFUSED " + outcome.artifact() + " " + dev.unimute.failure.RefusalLine
+                            .fieldsFor(refusal.code())
+                            .clause(refusal.clause())
+                            .subject(refusal.subject())
+                            .detail(refusal.detail()).render());
                 }
             } else {
                 converted.add(outcome);
