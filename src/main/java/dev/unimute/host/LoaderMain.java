@@ -1415,10 +1415,18 @@ public final class LoaderMain {
      * <p>分桶按 {@link dev.unimute.failure.FailureKind} 落，与 {@code RefusalTally} 的规则同一条
      * （这些码都不是能力缺口码，所以不进 {@code CAPABILITY_GAP} 桶）。
      */
-    private static int refuseAssembled(HostLauncher.LaunchRefused refused, PrintStream out) {
+    static int refuseAssembled(HostLauncher.LaunchRefused refused, PrintStream out) {
         dev.unimute.failure.FailureKind kind = refused.kind();
+        // 归因（{@code kind}）与参与方（{@code parties}）都读**抛出处**给的证据，不按码名重算：
+        // 冲突类不点名两侧，读的人只知道「撞车了」，不知道该卸哪一个。
+        String parties = refused.parties().isEmpty()
+                ? ""
+                : " parties=" + String.join(",", refused.parties());
         out.println("REFUSED");
-        out.println("refusal " + kind.name() + "/" + refused.code() + " clause=none subject=assembly detail="
+        // subject 仍是 `assembly`（说的是「哪张脸判的」）；**归因在行首** `refusal <KIND>/<CODE>`，
+        // 参与方在 `parties=`，三者是三件事，不互相顶替。
+        out.println("refusal " + kind.name() + "/" + refused.code()
+                + " clause=none subject=assembly" + parties + " detail="
                 + String.valueOf(refused.getMessage()).replace(System.lineSeparator(), " ")
                 + "（装配面在调游戏主类之前失败：这个码由 HostLauncher 产出，不挂契约条款）");
         out.println("tally CAPABILITY_GAP=0 LOADER_SELF_DEFECT=0"

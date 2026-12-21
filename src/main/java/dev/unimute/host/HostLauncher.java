@@ -296,19 +296,54 @@ public final class HostLauncher {
 
         private final String code;
         private final FailureKind kind;
+        private final List<String> parties;
 
         LaunchRefused(String code, String evidence, Throwable cause) {
-            this(code, evidence, cause, FailureKind.LOADER_DEFECT);
+            this(code, evidence, cause, FailureKind.LOADER_DEFECT, List.of());
         }
 
         LaunchRefused(String code, String evidence, Throwable cause, FailureKind kind) {
+            this(code, evidence, cause, kind, List.of());
+        }
+
+        /**
+         * 带「参与方」的拒绝：冲突类必须能指认到**具体两侧**（{@code a.jar} 与 {@code b.jar}），
+         * 否则日志上只有一句「撞车了」，读的人不知道该卸哪一个。
+         *
+         * @param parties 参与方：冲突两边、或同一 id 的两件制品；不是冲突时为空
+         */
+        LaunchRefused(String code, String evidence, Throwable cause, FailureKind kind, List<String> parties) {
             super(code + ": " + evidence, cause);
             this.code = code;
             this.kind = Objects.requireNonNull(kind, "kind");
+            this.parties = List.copyOf(Objects.requireNonNull(parties, "parties"));
         }
 
         public String code() {
             return code;
+        }
+
+        /**
+         * 参与方（冲突两边 / 同一 id 的两件制品）：装配出口把它写进拒绝行。
+         *
+         * <p>为什么它必须结构化地留在这里，而不是留在 {@code detail} 那句话里：那句话是给人读的，
+         * 里面既有参与方也有理由，事后从字符串里切「哪两件」迟早出错。两件制品名是机器要用的字段，
+         * 产出点本来就手里有（{@code ConflictWitness#minimalConflictSet}）。
+         */
+        public List<String> parties() {
+            return parties;
+        }
+
+        /**
+         * 从一条拒绝记录里取参与方：只有**冲突见证**带「互不相同的两个以上制品」，
+         * 其余归因（单件制品 / 加载器自身 / 环境）没有「两边」可言，返回空。
+         */
+        public static List<String> partiesOf(dev.unimute.failure.LoadRefusal refusal) {
+            if (refusal != null
+                    && refusal.attribution() instanceof dev.unimute.failure.Attribution.ConflictWitness witness) {
+                return List.copyOf(witness.minimalConflictSet());
+            }
+            return List.of();
         }
 
         /**
@@ -574,7 +609,9 @@ public final class HostLauncher {
             // 同一个 id 的多份 payload 不同：容器只有一个，这是判定（重复声明），不是装配失败。
             // 落到下面的通用兜底会把它记成 HostCodes.MOD_LOADER_UNRESOLVED——那读起来像「我们建不起加载器」，
             // 而事实是这件制品自己的两个副本冲突。
-            throw new LaunchRefused(duplicate.code(), duplicate.getMessage(), duplicate, FailureKind.MOD_DEFECT);
+            // 同一 id 的两件制品也是「参与方」：出口行要能点名这两件，否则玩家不知道删哪一个。
+            throw new LaunchRefused(duplicate.code(), duplicate.getMessage(), duplicate, FailureKind.MOD_DEFECT,
+                    duplicate.parties());
         } catch (IOException | RuntimeException | LinkageError unusable) {
             throw new LaunchRefused(HostCodes.MOD_LOADER_UNRESOLVED, "模组类加载器建不起来: " + unusable, unusable);
         }
@@ -982,7 +1019,8 @@ public final class HostLauncher {
             // 冲突类硬失败：两件制品对同一成员的 final 要求相反，没有能同时满足两边的终态。
             // 归因随记录一起出去（MOD_CONFLICT），接缝上不重新拼理由。
             throw new LaunchRefused(
-                    conflict.refusal().code(), conflict.refusal().detail(), conflict, FailureKind.MOD_CONFLICT);
+                    conflict.refusal().code(), conflict.refusal().detail(), conflict, FailureKind.MOD_CONFLICT,
+                    partiesOf(conflict.refusal()));
         }
         // access 位白名单（Ingredient 的 FINAL、EnchantmentCategory 的 ABSTRACT）：与 AT 同一个时机。
         ClassTransforms.install();
@@ -1025,6 +1063,8 @@ public final class HostLauncher {
         } catch (dev.unimute.host.patch.UpstreamPatchLayer.Refused conflict) {
             // 上游补丁的需求冲突：两件制品对同一目标要求相反的终态（一条要摘 final、另一条自己的 AT 要保住它）。
             // 归 MOD_CONFLICT，带码拒绝并点名两侧；挑一个继续跑只会让另一个在链接期炸，而报错指向那个模组。
+            // 参与方暂时只在 detail 句子里：{@code UpstreamPatchDemand.Refusal} 目前只有码与理由两个字段，
+            // 要把它拆成两侧得先让那个类型带结构化字段（属它自己的判据，不在本笔）。at/dedup 两处已经结构化。
             throw new LaunchRefused(conflict.code(), conflict.getMessage(), conflict, FailureKind.MOD_CONFLICT);
         }
         // Forge 的 interface injection（给原版类补 implements IForge*）：与 AT/HostPatches 同一个时机——
