@@ -20,7 +20,7 @@
 | 文件 | 1 005 | `*.java`，其中**带用例的 948 个**，支撑件（夹具/桩/替身）57 个 |
 | 用例方法 | **4 118** | `@Test` 4 106 + `@ParameterizedTest` 11 + `@TestFactory` 1 |
 | `@Disabled` | **0** | 全树 0 处 |
-| 运行时跳过点 | **9 条登记** | 33 处 `assumeTrue/assumeFalse` 调用点，分布在 15 个文件；真正的跳过登记在 `corpus/SkipLedgerTest` 的 `REGISTERED` 里：机制 1 + 说明性缺席 3 + **迁移债 5** |
+| 运行时跳过点 | **9 条登记** | 17 处 `assumeTrue/assumeFalse/Assumptions` 调用点，分布在 13 个文件（含 `import` 与注释行会数成 33，实数见下方命令）；真正的跳过登记在 `corpus/SkipLedgerTest` 的 `REGISTERED` 里：机制 1 + 说明性缺席 3 + **迁移债 5** |
 | 测试面双轨 | 147 冻结 / 858 棘轮 | `contracts/frozen-files.json` 里 `src/test/` 条目 147 个（逐字节冻结）；其余 858 个由 `contracts/test-ratchet.json` 守（登记 996 文件 / 4 059 个方法名，**下限语义**：只许涨，登记的用例名消失即红） |
 | 冻结的用例名 | 5 242 | `frozen-files.json` 的 `testMethods` 段 |
 | 契约条款 | 33 条 / 31 个文件被点名 | `contracts/clauses.json` 的 `enforcedBy`（TEST 类引用 244 条用例） |
@@ -32,7 +32,7 @@ find src/test/java -name '*.java' | wc -l                                  # 100
 grep -rho '@Test\b' src/test/java | wc -l                                  # 4106
 grep -rho '@ParameterizedTest\|@TestFactory' src/test/java | wc -l          # 12
 grep -rn '@Disabled' src/test/java | wc -l                                 # 0
-grep -rn 'assumeTrue\|assumeFalse' src/test/java | wc -l                    # 33
+grep -rn 'assumeTrue(\|assumeFalse(\|Assumptions\.' src/test/java | grep -v 'import ' | grep -v 'Pattern.compile' | wc -l   # 17 处（13 个文件）
 grep -c 'new Site(' src/test/java/dev/unimute/corpus/SkipLedgerTest.java    # 9
 ```
 
