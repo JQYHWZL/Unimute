@@ -263,13 +263,31 @@ public final class HostLauncher {
         return ClassReferenceSweep.sweep(snapshot, referrers, "");
     }
 
+    /**
+     * 游戏目录的唯一判决点：三态各自一枚码，**不折成一枚**。
+     *
+     * <p>「没给」与「给了但读不懂」是两件事：前者缺参数，后者参数本身是坏的（Windows 上含 {@code :}、
+     * {@code *}、NUL 的串）。把它们折成同一个结局，玩家会按错的那条去改——而 {@code LoadReportWriter.gameDirOf}
+     * 此前连异常都没接，从旁路入口走时同一个坏参数会变成一次未捕获异常（exit 3「加载器崩了」），
+     * 与引导链那一侧的 exit 2「参数错」对不上。所以判据只在这里、只按三态走。
+     */
     static Path gameDirFor(List<String> gameArgs) throws LaunchRefused {
-        return LoadReportWriter.gameDirOf(gameArgs).orElseThrow(() -> new LaunchRefused(
-                dev.unimute.boot.BootCode.GAME_DIRECTORY_MISSING.name(),
-                "缺 --gameDir：运行期产物（unimute-report.json、崩溃报告、模组配置）会落到进程当前目录，"
-                        + "这会让两次运行共用同一份输出、分不清哪份报告属于哪一次启动；"
-                        + "请在命令行给出 --gameDir",
-                null));
+        return switch (LoadReportWriter.gameDirChoice(gameArgs)) {
+            case LoadReportWriter.GameDirectory.Given given -> given.path();
+            case LoadReportWriter.GameDirectory.Absent absent -> throw new LaunchRefused(
+                    dev.unimute.boot.BootCode.GAME_DIRECTORY_MISSING.name(),
+                    "缺 --gameDir：运行期产物（unimute-report.json、崩溃报告、模组配置）会落到进程当前目录，"
+                            + "这会让两次运行共用同一份输出、分不清哪份报告属于哪一次启动；"
+                            + "请在命令行给出 --gameDir",
+                    null);
+            case LoadReportWriter.GameDirectory.Unparsable unparsable -> throw new LaunchRefused(
+                    // 参数错就是参数错：与引导链那一侧的 exit 2 同码同档，不许在这里长出一枚「路径坏了」的新码。
+                    dev.unimute.boot.BootCode.USAGE.name(),
+                    "--gameDir 的值不是一条合法路径：" + unparsable.rawValue()
+                            + "（" + unparsable.cause().getMessage() + "）；"
+                            + "原样透传、不替玩家改，请修正启动参数里的这一段",
+                    unparsable.cause());
+        };
     }
 
     public static final class LaunchRefused extends Exception {
@@ -575,8 +593,10 @@ public final class HostLauncher {
             // 上游也是模组构造期完成登记，而 FMLCommonSetupEvent 紧接着就要投递。
             subscriberGaps = EventBusSubscribers.register(
                     planned.mods(), declarations, modLoaders, true, out);
+            // 游戏目录用**判决过的那一份**（{@link Prepared#gameDirectory}）：这里再取一次就得再 `orElse(null)`，
+            // 而「拿不到就传 null」会把上面已经判过的缺失悄悄放过去——同一个参数两种结论。
             binding = HostRunner.bindInGame(planned.mods(), declarations, modLoaders, jarsByFileName,
-                    LoadReportWriter.gameDirOf(gameArgs).orElse(null), arguments, planned.classSet());
+                    prepared.gameDirectory(), arguments, planned.classSet());
         } catch (IOException | RuntimeException | LinkageError unusable) {
             throw new LaunchRefused(HostCodes.GAME_BINDING_UNRESOLVED, "游戏内加载期绑定建不起来: " + unusable, unusable);
         }
@@ -584,7 +604,7 @@ public final class HostLauncher {
         // ——模组要到自己的构造器里才 registerConfig，早了记录表是空的。两处装配都放在这一层：
         // PendingEntrypoints 与 HostRunner 会被「编译视图生成器」的闭包带进另一条 classpath 编译，
         // 在那条 classpath 上没有 nightconfig，直接引用会把整族拖进去而 compileAtgenJava 当场红。
-        ModConfigLoading.bindGameDir(LoadReportWriter.gameDirOf(gameArgs).orElse(null));
+        ModConfigLoading.bindGameDir(prepared.gameDirectory());
         PendingEntrypoints.onEntrypointsFinished(ModConfigLoading::afterEntrypoints);
         // 事实到这里就齐了（注入记录表 + 适配面缺口），**必须在第一次要报告之前**交给已登记好的来源：
         // 标题屏要读的数字与落盘写的是同一个对象，两边各算一遍就是「界面说 0 项、文件里 3 条」的土壤。
@@ -1094,7 +1114,7 @@ public final class HostLauncher {
             out.accept(line);
         }
         return new Prepared(reportSource, names, hostClasses, classTable, planned, jarsByFileName,
-                arbitrationBlocked, partialRefusals, injection, indexLines, pipeline);
+                arbitrationBlocked, partialRefusals, injection, indexLines, pipeline, gameDirectory);
     }
 
     /**
@@ -1169,7 +1189,9 @@ public final class HostLauncher {
             List<LoadRefusal> partialRefusals,
             InjectionWiring.Applied injection,
             List<String> indexLines,
-            LoaderPipeline pipeline) {}
+            LoaderPipeline pipeline,
+            // 判决过的游戏目录：装配后半段（绑定、模组配置）都用这一份，不再各自按参数重取一遍。
+            Path gameDirectory) {}
 
     /**
      * 装配完成后交给 {@link #launch} 尾部的那组事实：**只装一次**，不重算。
@@ -1701,9 +1723,14 @@ public final class HostLauncher {
 
     /** 崩溃页上的报告路径：只从透传的启动参数取（与写报告同一取法），取不到写 UNKNOWN，不猜一个默认目录。 */
     private static String reportPathOf(List<String> gameArgs) {
-        return LoadReportWriter.gameDirOf(gameArgs)
-                .map(directory -> directory.resolve("unimute-report.json").toString())
-                .orElse("UNKNOWN（启动参数里没有可用的 gameDir）");
+        return switch (LoadReportWriter.gameDirChoice(gameArgs)) {
+            case LoadReportWriter.GameDirectory.Given given ->
+                    given.path().resolve(LoadReportWriter.FILE_NAME).toString();
+            case LoadReportWriter.GameDirectory.Absent absent -> "UNKNOWN（启动参数里没有可用的 gameDir）";
+            // 「没给」与「读不懂」对读者是两件事：一个去补参数，一个去改那一段。
+            case LoadReportWriter.GameDirectory.Unparsable unparsable ->
+                    "UNKNOWN（" + LoadReportWriter.GAME_DIR_FLAG + " 的值不是一条合法路径：" + unparsable.rawValue() + "）";
+        };
     }
 
     /**
@@ -1740,14 +1767,15 @@ public final class HostLauncher {
             Consumer<String> out,
             LoadReportWriter.Phase phase,
             RegistryBridge.Summary survey) {
-        Optional<Path> gameDir = LoadReportWriter.gameDirOf(gameArgs);
-        if (gameDir.isEmpty()) {
-            refuseReportWithoutGameDir(out);
-            return;
+        // 三态各自说清，不许把「读不懂」报成「没给」：落盘这条路上一个坏路径此前根本没被接过，
+        // 会以 InvalidPathException 逃出去记成「加载器崩了」——同一个参数在别处却是 exit 2「参数错」。
+        switch (LoadReportWriter.gameDirChoice(gameArgs)) {
+            case LoadReportWriter.GameDirectory.Given given -> LoadReportWriter.write(
+                    report, delivered, given.path(), out, phase, survey,
+                    ClientDeclarationLedger.snapshot(), MissingDependencyLedger.snapshot());
+            case LoadReportWriter.GameDirectory.Absent absent -> refuseReportWithoutGameDir(out);
+            case LoadReportWriter.GameDirectory.Unparsable unparsable -> refuseReportBadGameDir(unparsable, out);
         }
-        LoadReportWriter.write(
-                report, delivered, gameDir.get(), out, phase, survey,
-                ClientDeclarationLedger.snapshot(), MissingDependencyLedger.snapshot());
     }
 
     /**
@@ -1794,6 +1822,19 @@ public final class HostLauncher {
         out.accept("report-write skipped code=" + HostFailure.REPORT_GAME_DIR_ABSENT
                 + " reason=启动参数里没有 " + LoadReportWriter.GAME_DIR_FLAG
                 + "（原样透传，不替玩家猜目录），本次不写 " + LoadReportWriter.FILE_NAME);
+    }
+
+    /**
+     * {@code --gameDir} 的值读不懂（非法路径）：本次不写盘，也**不抛**。
+     *
+     * <p>码用 {@code USAGE}（参数错、exit 2），与 {@link #gameDirFor} 同码同档：同一个坏参数不许
+     * 「在这个入口是参数错、在另一个入口是加载器崩了」。原文贴出来，不替玩家改一个字节。
+     */
+    private static void refuseReportBadGameDir(LoadReportWriter.GameDirectory.Unparsable unparsable,
+            Consumer<String> out) {
+        out.accept("report-write skipped code=" + dev.unimute.boot.BootCode.USAGE.name()
+                + " reason=" + LoadReportWriter.GAME_DIR_FLAG + " 的值不是一条合法路径：" + unparsable.rawValue()
+                + "（" + unparsable.cause().getMessage() + "），本次不写 " + LoadReportWriter.FILE_NAME);
     }
 
     /**

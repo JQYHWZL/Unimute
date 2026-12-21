@@ -71,20 +71,60 @@ public final class LoadReportWriter {
      * <p>取法与 {@code UnimuteEntry#valueAfter} 逐字一致：第一个出现处紧随的一项。旗标缺席、
      * 后面没有值、值是空白，都算缺席——不猜 {@code "."}，也不替玩家造一个目录。
      *
+     * <p><b>它不是判据</b>：这条只回答「能用哪条路径」，把「没给」与「读不懂」折成同一个空。
+     * 要拒绝、要写判决行的一律用 {@link #gameDirChoice}（三态），否则一段坏路径会被报成「没给」。
+     *
      * @param gameArgs 原样透传给游戏主类的参数
-     * @return 游戏目录；取不到时为空
+     * @return 游戏目录；取不到（含读不懂）时为空
      */
     public static Optional<Path> gameDirOf(List<String> gameArgs) {
+        return switch (gameDirChoice(gameArgs)) {
+            case GameDirectory.Given given -> Optional.of(given.path());
+            // 缺席与「读不懂」在这里都折成空，但**它们不是一件事**：判决要按 gameDirChoice 走，
+            // 否则段坏路径会被当成「没给」，报出来的理由是假的。见 gameDirChoice 的 javadoc。
+            case GameDirectory.Absent absent -> Optional.empty();
+            case GameDirectory.Unparsable unparsable -> Optional.empty();
+        };
+    }
+
+    /**
+     * {@code --gameDir} 的**唯一判据**：给/缺/读不懂三态，不抛、不猜、不返回哨兵。
+     *
+     * <p>为什么必须三态：{@code Path.of} 对非法路径抛 {@link java.nio.file.InvalidPathException}
+     * （Windows 上含 {@code :}、{@code *}、NUL 的串就是），此前这一句没有任何人接——从写报告、
+     * 崩溃页路径这些「旁路入口」走时它变成一次未捕获异常（exit 3「加载器崩了」），而同一个坏参数
+     * 在引导链那一侧是 exit 2「参数错」。同一段输入两种结局，验收脚本分不清谁在说话。
+     *
+     * <p>三态的消费者各有一个：{@link HostLauncher#gameDirFor} 把「缺」与「读不懂」分别折成两枚码；
+     * {@link #gameDirOf} 只回答「能用哪条路径」（缺席与读不懂都为空，但**判决不许用它**）。
+     */
+    public static GameDirectory gameDirChoice(List<String> gameArgs) {
         Objects.requireNonNull(gameArgs, "gameArgs");
         int index = gameArgs.indexOf(GAME_DIR_FLAG);
         if (index < 0 || index + 1 >= gameArgs.size()) {
-            return Optional.empty();
+            return new GameDirectory.Absent("");
         }
         String value = gameArgs.get(index + 1);
         if (value.isBlank()) {
-            return Optional.empty();
+            return new GameDirectory.Absent(value);
         }
-        return Optional.of(Path.of(value));
+        try {
+            return new GameDirectory.Given(Path.of(value));
+        } catch (java.nio.file.InvalidPathException unparsable) {
+            return new GameDirectory.Unparsable(value, unparsable);
+        }
+    }
+
+    /** {@code --gameDir} 的三态：给了能用的路径 / 没给 / 给了但解析不了。 */
+    public sealed interface GameDirectory {
+        /** 能用：{@code --gameDir} 后面那一项是一条合法路径。 */
+        record Given(Path path) implements GameDirectory {}
+
+        /** 没给（旗标缺席、后面没有值、值空白）；{@code rawValue} 原样留着，便于说清是哪一段。 */
+        record Absent(String rawValue) implements GameDirectory {}
+
+        /** 给了但解析不了：原文与异常一起留着，拒绝时把两样都贴出来，不猜它想指哪儿。 */
+        record Unparsable(String rawValue, java.nio.file.InvalidPathException cause) implements GameDirectory {}
     }
 
     /**
