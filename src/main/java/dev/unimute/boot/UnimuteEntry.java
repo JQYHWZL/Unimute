@@ -454,17 +454,11 @@ public final class UnimuteEntry {
         try {
             return new GameDirectory.Given(Path.of(value));
         } catch (InvalidPathException unparsable) {
-            return refuseUnparsable(value, unparsable);
+            // 这一档只<b>构造</b>证据：不打印、不落盘、不定码。旧名字叫 `refuseUnparsable`，
+            // 而它一个字节都没拒绝——名字与行为对不上时，读代码的人会以为这里已经拒绝过，
+            // 于是下一次有人把判决行也搬进来。定码与定退出码只在 `refuse` 一处发生。
+            return new GameDirectory.Unparsable(value, unparsable);
         }
-    }
-
-    /**
-     * 非法路径的结局只有一种——参数错拒绝（码 {@code USAGE}、退出码 2），由 {@link #run} 在拿到
-     * {@link GameDirectory.Unparsable} 时执行。所以这里构造的就是那份拒绝的证据；定码与定退出码
-     * 仍然只在 {@code refuse} 一处发生，本方法不打印、不落盘。
-     */
-    private static GameDirectory.Unparsable refuseUnparsable(String value, InvalidPathException cause) {
-        return new GameDirectory.Unparsable(value, cause);
     }
 
     /**
