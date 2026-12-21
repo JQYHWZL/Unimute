@@ -91,7 +91,59 @@ fabric 版与 forge 版），按「冲突一律显式拒绝」判 `MOD_ID_DUPLIC
 5. 抖动很大（同一场景 117–146 秒，冷/热差 10–20 秒）。所以**后面每条优化的前后对比都只认同口径的
    3 次中位数**，不接受单次读数。
 
-## 4. 已知限制
+## 4. 墙钟与计时器合计之间的那一段（新增 `unattributed` 桶）
+
+有一处被挑得对：**墙钟与 `PhaseTimings` 合计不相等，那段时间当时没人认领。** 先把口径对齐，再给桶。
+
+### 4.1 逐次配对（不能拿两个中位数相减）
+
+| 场景 · 次 | 墙钟 ms | 计时器 total ms | 差 ms |
+| --- | --- | --- | --- |
+| mods=0 · 1（冷） | 168,391 | 132,411 | **35,980** |
+| mods=0 · 2 | 153,114 | 146,708 | 6,406 |
+| mods=0 · 3 | 126,350 | 117,674 | 8,676 |
+| 1 件 · 1（冷） | 176,764 | 171,277 | 5,487 |
+| 1 件 · 2 | 206,179 | 203,089 | 3,091 |
+| 1 件 · 3 | 160,617 | 155,736 | 4,881 |
+| 45 件 · 1（冷） | 138,351 | 136,970 | 1,381 |
+| 45 件 · 2 | 166,581 | 162,397 | 4,184 |
+| 45 件 · 3 | 113,453 | 110,586 | 2,868 |
+
+**差的中位数是 4,881 ms（1.4–36.0 秒）。** 外面报的 20,703 ms 是拿「墙钟中位数（第 2 次）」
+减「total 中位数（第 1 次）」得来的——两个数来自不同的两次运行，差值不是任何一次运行里真实存在的那一段。
+这不改变结论（那段时间确实没人认领），但**报差值必须配对**，这条口径与本项目既有的「同一棵树上的对比才有效」是同一条。
+
+### 4.2 谁在认领它（新增的三行）
+
+`PhaseTimings` 现在补了三个桶，「剩下的去哪了」不再是一句解释：
+
+| 行 | 覆盖的区间 | 为什么以前是空的 |
+| --- | --- | --- |
+| `timings jvm.startup` | 进程创建 → 进入 `main`（取 `ProcessHandle` 的进程创建时刻） | 计时器的起点在 `run()` 里，开关本身也是解析参数时才打开，这一段天生在窗口之外 |
+| `timings gap ms=… after=… before=…` | **任意两段之间**的空隙，逐格点名前后是哪一段 | 段与段之间的代码（打印、`declarationsOf` 扫声明、`ModList` 报表）不属于任何一段 |
+| `timings unattributed` + `timings covered` | 未被任何一段覆盖的并集；它与 `covered` 相加等于 `total` | 以前只有「各段相加」，而段可以嵌套，相减会算出负数，所以没人敢报 |
+
+**口径写死**：`unattributed` 是**并集差**（墙钟 − 被任一段覆盖过的并集），不是「墙钟 − Σ各段」。
+外层段包含内层段（`convert+preflight` 含 `artifact.convert`），用加法会把同一段时间算两次。
+
+### 4.3 结构上哪些区间本来就落在段外（按代码逐处列出）
+
+读 `LoaderMain` 就能列出这些格子，`timings gap` 会把它们逐条量出来：
+
+1. `main` 进入 → `run` 开始：`HostJournal.seal`、`execute` 的异常折算链、`CliSurface.dispatch`。
+2. `kernel-trace` 结束 → `hostload.bytes` 开始（`--run` 时两者之间的全部代码）：
+   `traceOf`、`requireSelfConsistentTrace`、`printPlanned`、`nestedNoteLines`、`eventGapLines` / `clientGapLines`
+   （`HostRunner.declarationsOf` 会逐件扫制品声明）、`traceFingerprint` 打印、`InterfaceInjection.installForStartup`。
+3. `register+dispatch` 结束 → 报告打印：`ModList`、`printGaveUp`、`degradedSummary`、`verdict` 行。
+4. `(report/exit)`：报告自身打印 + `System.exit` + JVM 拆卸——**这一段进程内量不到**（打印完就退出了），
+   它只会以「墙钟 − total」的残差出现。
+
+对 `mods=0` 而言第 2、3 段几乎为空（没有制品可扫），所以那次冷启动的 36 秒残差主要在
+**进程创建/类加载 + 机器争用**：那三次基线是这台 16 GB 机器上同时有 6–10 个 JVM 时采的
+（采集期间 `tasklist` 实测 7 个 java 进程）。这一条现在是**可量的**：下一次读数直接看
+`jvm.startup` 与 `gap after=(none) before=parse` 两行，不需要再推。
+
+## 5. 已知限制
 
 - 这是**本机（机械硬盘 + 6 核笔记本）**的读数，磁盘缓存状态不同会差 10–20 秒；报告里每次的冷热已标注。
 - 45 件场景没有装配面读数（见上）。`--run` 之前必须在装配面拿读数时，用 `--assemble-only`。
