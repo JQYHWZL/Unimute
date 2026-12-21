@@ -85,5 +85,10 @@ public class ItemModelBuilder extends ModelBuilder<ItemModelBuilder> {
         /** 条件成立时用的模型文件（上游同名字段；装配 json 时读）。 */
         private ModelFile model;
 
+        /** 上游：回到父构建器，让 {@code override()...end()...} 接着往下链。 */
+        public ItemModelBuilder end() {
+            return this.parent;
+        }
+
     }
 }

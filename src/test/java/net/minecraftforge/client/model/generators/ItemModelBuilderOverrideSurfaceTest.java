@@ -31,4 +31,10 @@ class ItemModelBuilderOverrideSurfaceTest {
         assertSame(builder, builder.model(new ModelFile.UncheckedModelFile(new class_2960("unimute", "broken"))),
                 "上游 model(ModelFile) 返回自己（链式）");
     }
+
+    @Test
+    void endReturnsTheParentBuilder() {
+        ItemModelBuilder parent = newParent();
+        assertSame(parent, parent.override().end(), "上游 end() 回到发起 override() 的那个构建器");
+    }
 }
