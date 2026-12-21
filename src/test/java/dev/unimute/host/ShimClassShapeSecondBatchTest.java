@@ -53,4 +53,12 @@ class ShimClassShapeSecondBatchTest {
                         .map(RecordComponent::getName).toArray(String[]::new),
                 "record 组件必须与上游一一对应");
     }
+
+    /** 上游 {@code LocalVariableDiscriminator$Context implements PrettyPrinter$IPrettyPrintable}。 */
+    @Test
+    void localVariableDiscriminatorContextImplementsPrettyPrintable() {
+        assertTrue(org.spongepowered.asm.util.PrettyPrinter.IPrettyPrintable.class
+                        .isAssignableFrom(org.spongepowered.asm.mixin.injection.modify.LocalVariableDiscriminator.Context.class),
+                "上游 Context implements PrettyPrinter$IPrettyPrintable，我们没声明：丢进 PrettyPrinter.add 时判型会落空");
+    }
 }
