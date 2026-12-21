@@ -237,6 +237,10 @@ public final class InjectionWiring {
             // 中段派发：只认 INVOKE 锚点（HEAD/RETURN 都取不到那一刻的实例）。
             "dev.unimute.host.builtin.PlayerRespawnHook",
             "dev.unimute.host.builtin.ExplosionStartHook",
+            // 关卡装载/卸载：Load 在 `ClientLevel` 构造器 RETURN、Unload 在 `Minecraft#setLevel` HEAD，
+            // 两处都是上游 Forge 47.4.28 的原文位置（证据见各 hook 的 javadoc 与 LevelLoadHookAnchorTest）。
+            "dev.unimute.host.builtin.LevelLoadHook",
+            "dev.unimute.host.builtin.LevelUnloadHook",
             // 游戏内事件（输入 / 实体 / 物品）的第一批原版锚点：每条都在
             // `harness/anchors` 那份普查里点得出「原版类#成员」与描述符，见各 hook 的 javadoc。
             "dev.unimute.host.builtin.InputKeyHook",

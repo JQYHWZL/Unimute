@@ -107,6 +107,12 @@ public final class GameEventAnchors {
         injectable(table, "net/minecraftforge/event/entity/living/LivingAttackEvent",
                 "net/minecraft/class_1309#method_5643(Lnet/minecraft/class_1282;F)Z",
                 "LivingEntity#hurt 的 HEAD，取消即这次攻击不结算");
+        // 关卡卸载：Minecraft#setLevel 一进来就为旧关卡发 Unload（上游 47.4.28 同一位置）。
+        // 配对的 LevelEvent$Load 落点在 ClientLevel 构造器 RETURN——构造器不是「成员方法」，
+        // 本台账的可执行判据（getDeclaredMethod）点不到它，因此只在 DispatchSites 与 hook javadoc 里取证。
+        injectable(table, "net/minecraftforge/event/level/LevelEvent$Unload",
+                "net/minecraft/class_310#method_1481(Lnet/minecraft/class_638;)V",
+                "Minecraft#setLevel 的 HEAD，此时 field_1687 仍是即将被替换的旧关卡");
 
         // ---------------------------------------------------------------- 只能 tick 轮询 / 挂不上
         // 这一档的行全部由锚点普查的读数生成（`docs/anchors/game-event-anchors.md` 有逐条出处），

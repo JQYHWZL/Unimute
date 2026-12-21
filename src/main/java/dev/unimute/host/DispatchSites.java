@@ -214,6 +214,22 @@ public final class DispatchSites {
                     "EventDispatch.postModBus(modId, event)",
                     "postLifecycleStage"));
         }
+        // 关卡装载/卸载：一对纯通知事件，落点照上游 Forge——Load 在 `ClientLevel` 构造器 RETURN，
+        // Unload 在 `Minecraft#setLevel` 一进来为旧关卡发。两条都由 `builtin/LevelEventDispatch` 投递。
+        // 语料订阅榜里这一对合计 13 行、4 件，此前整族记成 EVENT_UNMAPPED（模组没写错，是我们没接）。
+        String levelEvents = "src/main/java/dev/unimute/host/builtin/LevelEventDispatch.java";
+        rows.add(new Site(
+                "net/minecraftforge/event/level/LevelEvent$Load",
+                levelEvents,
+                "new LevelEvent.Load(level)",
+                "EventDispatch.post(new LevelEvent.Load(level))",
+                "loaded"));
+        rows.add(new Site(
+                "net/minecraftforge/event/level/LevelEvent$Unload",
+                levelEvents,
+                "new LevelEvent.Unload(level)",
+                "EventDispatch.post(new LevelEvent.Unload(level))",
+                "unloaded"));
         return Collections.unmodifiableList(rows);
     }
 
