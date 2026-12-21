@@ -463,6 +463,21 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
     private static final int MAX_ALIAS_HOPS = 16;
 
     /**
+     * 上游:210 附近——冻结这张表（装填期结束）。
+     *
+     * <p>上游做两件事：把自己标成 frozen，再锁住原版注册表的包装器。本宿主<b>没有装填期锁定阶段</b>
+     * （见 {@link #isLocked()}：这张表从建出来那一刻就是可查可改的，我们也不假装它有锁），
+     * 所以这里带码抛而不是只置一个状态位：置位会让 {@link #isLocked()} 答 {@code true}，而
+     * {@code register(...)} 照样写得进去——同一个事实两处口径相反，比缺成员更难查。
+     */
+    public void freeze() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry#freeze()："
+                        + "上游冻结的是「装填期结束」这个阶段，本宿主没有装填期锁定阶段，也没有原版注册表包装器可锁；"
+                        + "这是加载器的能力缺口（我方债），不是模组写错。看到本异常说明有代码直接调了它");
+    }
+
+    /**
      * 上游:200 附近——装填期把这张表「烘焙」好。
      *
      * <p>上游字节只有一句：{@code if (bakeCallback != null) bakeCallback.onBake(this, stage)}。

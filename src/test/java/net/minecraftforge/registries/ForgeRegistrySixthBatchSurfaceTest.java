@@ -2,6 +2,7 @@ package net.minecraftforge.registries;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
@@ -37,5 +38,14 @@ class ForgeRegistrySixthBatchSurfaceTest {
         assertTrue(Modifier.isPublic(method.getModifiers()), "上游是 public（access=1）");
         assertEquals(void.class, method.getReturnType(), "上游返回 void");
         new ForgeRegistry<Object>("minecraft:item").bake();
+    }
+
+    @Test
+    void freezeRefusesWithCodeInsteadOfFakingALockState() {
+        ForgeRegistry<Object> registry = new ForgeRegistry<>("minecraft:item");
+        UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class, registry::freeze);
+        assertTrue(thrown.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
+                "未实现必须带码抛，不许静默置一个会与 isLocked() 打架的状态位: " + thrown.getMessage());
+        assertTrue(!registry.isLocked(), "抛了就没有改变任何状态：isLocked() 仍是我们承诺的那个真实答案");
     }
 }
