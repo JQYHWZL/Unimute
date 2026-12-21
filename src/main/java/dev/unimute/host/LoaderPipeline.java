@@ -2494,23 +2494,35 @@ public final class LoaderPipeline {
      * 归到制品文件名上。两条都查不到时传空，闸门会把它降级并在理由里写明「对不上制品内容哈希」——
      * 那不是「上游跑通了」，是「我们连对照的是哪件东西都说不清」。
      */
-    private Verdict gateUpstream(Verdict raw, List<Path> modJars) throws IOException {
-        java.util.function.Function<String, java.util.Optional<String>> shaOfSubject = shaOfSubject(raw, modJars);
+    private Verdict gateUpstream(Verdict raw, List<Path> modJars) {
+        ArtifactHashes hashes = shaOfSubject(raw, modJars);
+        java.util.function.Function<String, java.util.Optional<String>> bySubject = hashes.bySubject();
+        List<LoadRefusal> unaccounted = hashes.unaccounted();
         if (raw instanceof Verdict.Planned planned) {
-            return planned;
+            if (unaccounted.isEmpty()) {
+                return planned;
+            }
+            // 读不动的制品是这一件被拒，其余照常进运行期（与任何制品级拒绝同一结局）。
+            return new Verdict.PartiallyRefused(
+                    planned.modIds(), planned.plan(), planned.mods(), planned.reconciliations(),
+                    planned.classSet(), unaccounted);
         }
         if (raw instanceof Verdict.PartiallyRefused partial) {
+            List<LoadRefusal> refusals = new ArrayList<>(partial.refusals());
+            refusals.addAll(unaccounted);
             return new Verdict.PartiallyRefused(
                     partial.modIds(),
                     partial.plan(),
                     partial.mods(),
                     partial.reconciliations(),
                     partial.classSet(),
-                    UpstreamGate.publishAll(identityEvidence(partial.refusals()), shaOfSubject, upstreamLedger));
+                    UpstreamGate.publishAll(identityEvidence(refusals), bySubject, upstreamLedger));
         }
         Verdict.Refused refused = (Verdict.Refused) raw;
+        List<LoadRefusal> refusals = new ArrayList<>(refused.refusals());
+        refusals.addAll(unaccounted);
         return new Verdict.Refused(
-                UpstreamGate.publishAll(identityEvidence(refused.refusals()), shaOfSubject, upstreamLedger),
+                UpstreamGate.publishAll(identityEvidence(refusals), bySubject, upstreamLedger),
                 refused.converted());
     }
 
@@ -2567,10 +2579,15 @@ public final class LoaderPipeline {
      * <p>两跳：对象可能就是制品文件名（转换器的单制品证据都这么写），否则经 {@link #artifactOf(String)}
      * 把模组 id 归到制品文件名，再查哈希。两跳都落空时返回空——闸门据此判「对不上同一件制品」，
      * 而**不**当成「上游跑通了」：那是两种完全不同的结论，混起来会把我们的漏查写成模组的清白。
+     *
+     * <p><b>读不动制品不抛 IOException</b>：那条 {@code throws} 会让入口把「mods/ 里这件读不出来」
+     * 折成 {@code LIBRARY_JAR_UNUSABLE}（subject=library-jar），玩家因此去查 {@code libraries/}。
+     * 读失败在这里就分档：已认领的（已交付/已在拒绝表）只留一行台账，没人认领的补一条
+     * {@code MOD_ARCHIVE_UNREADABLE} 制品级拒绝，由 {@link #gateUpstream} 并进判决。
      */
-    private java.util.function.Function<String, java.util.Optional<String>> shaOfSubject(
-            Verdict verdict, List<Path> modJars) throws IOException {
+    ArtifactHashes shaOfSubject(Verdict verdict, List<Path> modJars) {
         java.util.Map<String, String> shaByFile = new java.util.LinkedHashMap<>();
+        List<LoadRefusal> unaccounted = new ArrayList<>();
         // 先按输入制品原文件算：转换阶段就被拒的制品没有 UmIr.Mod，而那种拒绝恰恰是最需要上游对照的一类
         // （元数据缺字段、版本区间读不了——这些在上游眼里可能完全正常）。
         for (Path jar : modJars) {
@@ -2578,11 +2595,32 @@ public final class LoaderPipeline {
             if (name.isEmpty() || shaByFile.containsKey(name)) {
                 continue;
             }
-            shaByFile.put(name, sha256Of(jar));
+            try {
+                shaByFile.put(name, sha256Of(jar));
+            } catch (IOException notReadable) {
+                // **不许冒成 IOException**：它会一路到入口被折成 LIBRARY_JAR_UNUSABLE（subject=library-jar），
+                // 于是「mods/ 里这件 jar 读不动」让玩家去查 libraries/。这里是模组侧，
+                // 结局只能是「这一件制品自己的事」：要么它已经在转换阶段被拒过（那就只留一行台账），
+                // 要么它谁都没认领——那种才补一条制品级 MOD_ARCHIVE_UNREADABLE 拒绝，带制品名。
+                if (alreadyAccountedFor(verdict, name)) {
+                    // 已经交付给加载器 / 已经在拒绝表里的制品不可能再被拒一次
+                    // （REFUSED 严格等于「没进运行期」），所以这里只留证据，不改判决。
+                    HostJournal.out().println("upstream-gate sha-unavailable code=" + Refusals.MOD_ARCHIVE_UNREADABLE
+                            + " artifact=" + name + " reason=" + notReadable);
+                } else {
+                    unaccounted.add(unreadableArtifact(name, notReadable));
+                }
+            }
         }
         for (UmIr.Mod mod : modsOf(verdict)) {
             shaByFile.putIfAbsent(mod.artifact().fileName(), mod.artifact().sha256());
         }
+        return new ArtifactHashes(bySubject(shaByFile), List.copyOf(unaccounted));
+    }
+
+    /** 这张「对象 → 制品哈希」表的查询函数：两跳解析，见 {@link #shaOfSubject}。 */
+    private java.util.function.Function<String, java.util.Optional<String>> bySubject(
+            java.util.Map<String, String> shaByFile) {
         return subject -> {
             String direct = shaByFile.get(subject);
             if (direct != null) {
@@ -2596,6 +2634,53 @@ public final class LoaderPipeline {
             }
             return owner.flatMap(file -> java.util.Optional.ofNullable(shaByFile.get(file)));
         };
+    }
+
+    /**
+     * 上游对照要的两样东西：查询函数，以及**谁都没认领的读不动制品**。
+     *
+     * <p>第二个字段存在的理由：读 jar 算哈希这一句此前会抛 {@link IOException}，而它唯一的上级是入口那条
+     * 「输入不可读 → {@code LIBRARY_JAR_UNUSABLE}」——玩家把坏 jar 放进 {@code mods/}，码却让他去查
+     * {@code libraries/}。制品侧的读失败是**这一件的事**，所以要在这里就变成一条带制品名的拒绝。
+     */
+    record ArtifactHashes(
+            java.util.function.Function<String, java.util.Optional<String>> bySubject,
+            List<LoadRefusal> unaccounted) {}
+
+    /**
+     * 这件制品在读哈希失败之前是不是**已经**被认领过：已交付（{@code modsOf}）或在拒绝表里。
+     *
+     * <p>已认领的一律不补拒绝：{@code REFUSED} 严格等于「没进运行期」，给一件已经交付的制品再记一条
+     * REFUSED 会当场撞 {@code LoadReport} 的不变式（整场启动变 exit 3），而真因只是文件在加载之后被挪走。
+     */
+    private static boolean alreadyAccountedFor(Verdict verdict, String fileName) {
+        for (UmIr.Mod mod : modsOf(verdict)) {
+            if (mod.artifact().fileName().equals(fileName)) {
+                return true;
+            }
+        }
+        List<LoadRefusal> refusals = switch (verdict) {
+            case Verdict.Planned planned -> List.of();
+            case Verdict.PartiallyRefused partial -> partial.refusals();
+            case Verdict.Refused refused -> refused.refusals();
+        };
+        for (LoadRefusal refusal : refusals) {
+            if (refusal.subject().equals(fileName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 读不动、又没人认领的模组制品：一条带制品名的 {@code MOD_ARCHIVE_UNREADABLE}。 */
+    private static LoadRefusal unreadableArtifact(String fileName, IOException cause) {
+        return Refusals.refuse(new FailureClassifier.Draft(
+                Refusals.MOD_ARCHIVE_UNREADABLE,
+                fileName,
+                "CLS-006",
+                "这次启动读不出这件制品的字节（" + cause.getClass().getSimpleName() + ": " + cause.getMessage()
+                        + "）；它既没进运行期、也没有别的拒绝认领它",
+                new Attribution.SingleModArtifact(fileName, "JAR (ZIP) 容器规范", List.of(fileName))));
     }
 
     /** 制品内容哈希：上游对照按内容对齐，不按文件名对齐。 */
