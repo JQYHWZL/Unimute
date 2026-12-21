@@ -75,8 +75,7 @@ class RepositoryRootSingleImplementationTest {
                 if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) {
                     continue;
                 }
-                code.append(line).append('
-');
+                code.append(line).append('\n');
             }
             assertTrue(code.toString().contains("RepositoryRoot.LAYOUT_DEPTH"),
                     relative + " 必须从 RepositoryRoot 取缺省深度（两处各写一个数会分叉）");
