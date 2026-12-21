@@ -2497,9 +2497,16 @@ public final class LoaderMain {
             }
         }
         // 落地程度三态与通过率判决是两条轴：这一行只说「进没进运行期、有没有缺口」。
-        // 缺口件在这里是 PARTIALLY_EFFECTIVE，而在通过率那一栏记的是「加载器自己的问题」，不算通过。
-        out.println("verdict " + (report.gaps().isEmpty() ? "FULLY_EFFECTIVE" : "PARTIALLY_EFFECTIVE")
-                + " gaps=" + report.gaps().size());
+        // 缺口件在这里是 PARTIALLY_EFFECTIVE；在通过率那一栏记「我方缺口」，不算通过。
+        //
+        // **注入拒绝必须进这条结论**（W9）：此前只看 `report.gaps()`，于是同一份日志里可以是
+        // `injection applied=0 located=0 refused=56` 而 `verdict FULLY_EFFECTIVE gaps=0` ——
+        // 56 条注入一处都没落下，结论却说「完全生效」。注入拒绝是**我方缺口**（不是没进运行期），
+        // 所以这一档只说 PARTIALLY_EFFECTIVE，并用 `injection-refused=` 把那个数原样带出来。
+        boolean fullyEffective = report.gaps().isEmpty() && injection.refused() == 0;
+        out.println("verdict " + (fullyEffective ? "FULLY_EFFECTIVE" : "PARTIALLY_EFFECTIVE")
+                + " gaps=" + report.gaps().size() + " injection-refused=" + injection.refused()
+                + (injection.refused() == 0 ? "" : "（注入拒绝属于我方缺口：我们还没做到，不是模组写错）"));
         out.println(report.degradedSummary());
         printGaveUp(report, injection, mods, out);
         List<LoadRefusal> refusalList = outcome instanceof HostRunner.Outcome.Refused refused
