@@ -237,6 +237,10 @@ public final class InjectionWiring {
             // 中段派发：只认 INVOKE 锚点（HEAD/RETURN 都取不到那一刻的实例）。
             "dev.unimute.host.builtin.PlayerRespawnHook",
             "dev.unimute.host.builtin.ExplosionStartHook",
+            // 关卡装载/卸载：Load 在 `ClientLevel` 构造器 RETURN、Unload 在 `Minecraft#setLevel` HEAD，
+            // 两处都是上游 Forge 47.4.28 的原文位置（证据见各 hook 的 javadoc 与 LevelLoadHookAnchorTest）。
+            "dev.unimute.host.builtin.LevelLoadHook",
+            "dev.unimute.host.builtin.LevelUnloadHook",
             // 游戏内事件（输入 / 实体 / 物品）的第一批原版锚点：每条都在
             // `harness/anchors` 那份普查里点得出「原版类#成员」与描述符，见各 hook 的 javadoc。
             "dev.unimute.host.builtin.InputKeyHook",
@@ -278,6 +282,9 @@ public final class InjectionWiring {
                     Object.class, boolean.class),
             new HandlerCall("dev.unimute.host.builtin.ItemTooltipDispatch", "lines",
                     Object.class, Object.class, Object.class, Object.class),
+            // 关卡 Load/Unload：形参是关卡（跨加载器只传 Object，收窄在派发类里做一次）。
+            new HandlerCall("dev.unimute.host.builtin.LevelEventDispatch", "loaded", Object.class),
+            new HandlerCall("dev.unimute.host.builtin.LevelEventDispatch", "unloaded", Object.class),
             // 模型装载钩子只报「被问到了」：处理器把入参原样交进来，落点打一行自证。
             new HandlerCall("dev.unimute.host.builtin.ModelBakeryInvocations", "record", Object.class),
             // 返回类型是合并后的新表：上游那张是 ImmutableMap，改它会 UnsupportedOperationException，
