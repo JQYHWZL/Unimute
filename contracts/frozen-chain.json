@@ -4746,5 +4746,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json", "docs/refusal-codes.json", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/failure/FailureDispositionTableTest.java", "src/test/java/dev/unimute/testsupport/PluginJarFixture.java" ],
     "removed" : [ ],
     "reason" : "集成分支：新增 2 项（src/test/java/dev/unimute/failure/FailureDispositionTableTest.java、src/test/java/dev/unimute/testsupport/PluginJarFixture.java）、变更 3 项（contracts/test-ratchet.json、docs/refusal-codes.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽"
+  }, {
+    "seq" : 428,
+    "version" : "1.2.455",
+    "manifestSha256" : "2bca3ae2d613070be94a8ad805b282bddf63da1bc7a56af1c116bcb07a5091a4",
+    "anchorSha256" : "3ec61d0da10c1d6dd57fa2424ecd101bd58501d8420e22695204e973a86b3c27",
+    "previousEntrySha256" : "6be8ceedf602e0aee99e6000d5745c629ef75c0774a2a0143877f99fa960fb61",
+    "commit" : "6b403a5fbe35fec3101bf40422a0bc140feb9b01",
+    "parentCommit" : "68602fea136e50466de8822a7b2257572397a84c",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json", "docs/refusal-codes.json", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/testsupport/PluginJarFixture.java" ],
+    "removed" : [ ],
+    "reason" : "集成：新增 0 项、变更 4 项（contracts/test-ratchet.json、docs/refusal-codes.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java、src/test/java/dev/unimute/testsupport/PluginJarFixture.java）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽"
   } ]
 }
