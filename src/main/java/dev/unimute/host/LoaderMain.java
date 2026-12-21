@@ -1651,8 +1651,13 @@ public final class LoaderMain {
         String arbitrationBody = String.join(System.lineSeparator(),
                 dev.unimute.host.arbitration.ArbitrationSummary.playerLines(
                         prepared.result(), dev.unimute.host.arbitration.ArbitrationSummary.Text.EN));
-        Files.writeString(arbitrationFile, arbitrationBody);
-        out.println("arbitration file=" + arbitrationFile + " findings=" + prepared.result().findings().size());
+        // 与产品入口走同一个写方（{@link ArbitrationFile}）：这条路上写不出来此前是裸 IOException，
+        // 一路冒到 main 被记成「加载器崩溃」，而真因只是游戏目录不可写——它有自己的码与台账行。
+        java.util.Optional<Path> arbitrationWritten =
+                ArbitrationFile.write(arbitrationFile, arbitrationBody, out::println);
+        if (arbitrationWritten.isPresent()) {
+            out.println("arbitration file=" + arbitrationFile + " findings=" + prepared.result().findings().size());
+        }
         for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.toAsk()) {
             java.util.Optional<LaunchChoice> ui = LaunchChoice.installed();
             // 「两个模组抢同一个领域」有它自己的码；`LAUNCH_CHOICE_UNAVAILABLE` 只该说「问不到玩家」。

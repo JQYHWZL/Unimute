@@ -157,11 +157,18 @@ public final class HostLauncher {
      * 而「哪几条把启动拦下了」是我们放弃加载的直接原因，它必须和放弃清单进同一份事实
      * （{@link AbandonedFacts}），否则摘要会说「没放弃任何东西」而游戏其实没起来。
      *
+     * <p><b>写不出来不算接缝失败</b>：落盘交给 {@link ArbitrationFile}，那里只记码
+     * （{@link HostFailure#ARBITRATION_SUMMARY_UNWRITABLE}）与一行台账，不抛 {@link IOException}——
+     * 这个方法此前声明 {@code throws IOException}，于是一份写不下去的文本被入口折成
+     * {@code LIBRARY_JAR_UNUSABLE}，玩家看到的是「某个库 jar 坏了」。拦截清单不依赖这份文件，
+     * 所以它照样原样返回，启动照常继续。
+     *
      * @return 每条被拦下的结论一行原文；没有拦截时为空
+     * @throws LaunchRefused 缺 {@code --gameDir} 或裁决表读不出来（裁决本身拒了，与写盘无关）
      */
     public static List<String> writeArbitrationFile(
             List<String> gameArgs, List<Path> modJars, List<UmIr.Mod> mods, Consumer<String> out)
-            throws IOException, LaunchRefused {
+            throws LaunchRefused {
         Path gameDir = gameDirFor(gameArgs);
         Path modsRoot = modJars.isEmpty() ? gameDir.resolve("mods") : modJars.get(0).toAbsolutePath().getParent();
         Map<String, Path> byFileName = new java.util.TreeMap<>();
@@ -186,11 +193,14 @@ public final class HostLauncher {
                         inputs, dev.unimute.host.arbitration.ArbitrationArtifact.fromIr(mods, byFileName),
                         List.of(), java.time.Instant.now());
         Path file = gameDir.resolve("unimute-arbitration.txt");
-        java.nio.file.Files.writeString(file, String.join(System.lineSeparator(),
+        java.util.Optional<Path> written = ArbitrationFile.write(file, String.join(System.lineSeparator(),
                 dev.unimute.host.arbitration.ArbitrationSummary.playerLines(
-                        prepared.result(), dev.unimute.host.arbitration.ArbitrationSummary.Text.EN)));
-        out.accept("arbitration file=" + file + " findings=" + prepared.result().findings().size());
-        arbitrationWritten.accept(file);
+                        prepared.result(), dev.unimute.host.arbitration.ArbitrationSummary.Text.EN)), out);
+        // 只有真写下去了才叫醒读者：拿一个不存在的路径去读，界面那一格会多出一条「读不出来」的账。
+        written.ifPresent(path -> {
+            out.accept("arbitration file=" + path + " findings=" + prepared.result().findings().size());
+            arbitrationWritten.accept(path);
+        });
         List<String> blocked = new ArrayList<>();
         for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.result().blockingFindings()) {
             blocked.add("arbitration BLOCKED " + finding.kind() + " subject=" + finding.subject()
@@ -301,7 +311,9 @@ public final class HostLauncher {
      * @param libraries 第三方库 jar：游戏类的父链、帧计算与 {@code ClassLoader} 的父范围都要它
      * @param modJars  待加载的模组 jar；零个是合法调用（只加载宿主类与内置注入源）
      * @throws LaunchRefused 接缝上的失败之一（码见本类常量），带证据：加载器/主类/兜底/入口点记录表不齐
-     * @throws IOException   输入不可读（坏 jar、坏映射），由调用方按 {@code LIBRARY_JAR_UNUSABLE} 处理
+     * @throws IOException   <b>只表示输入不可读</b>（坏 jar、坏映射表），由调用方按 {@code LIBRARY_JAR_UNUSABLE} 处理。
+     *                       运行期产物写不出来**不走这条**：裁决摘要记 {@link HostFailure#ARBITRATION_SUMMARY_UNWRITABLE}、
+     *                       报表记 {@link HostFailure#REPORT_WRITE_FAILED}，两者都在原地留账后继续启动
      */
     public static void launch(
             List<String> gameArgs,
