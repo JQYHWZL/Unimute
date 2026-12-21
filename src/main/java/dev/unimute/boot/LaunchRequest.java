@@ -167,7 +167,7 @@ public record LaunchRequest(Path hostJar, Path mappings, List<Path> libraries, L
     public String describe() {
         return "UNIMUTE_LAUNCH hostJar=" + hostJar
                 + " hostJarOnClasspath=" + onClasspath(hostJar)
-                + " mappings=" + (mappings == null ? "（无，按官方名运行）" : mappings)
+                + " mappings=" + (mappings == null ? "（无：缺映射表会在装配阶段被拒绝，码 MAPPINGS_ABSENT）" : mappings)
                 + " libraries=" + libraries.size()
                 + " mods=" + modJars.size();
     }

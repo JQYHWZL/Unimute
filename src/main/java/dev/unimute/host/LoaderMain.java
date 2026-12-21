@@ -910,7 +910,20 @@ public final class LoaderMain {
             // 目标空间由命令行指定：两侧都取同一份 Tiny v2 的列，不经 ProGuard 文本。
             // 默认值（intermediary）也建表：Forge 线制品的混入类写的是官方名，没有这张表就换不掉类名，
             // 只能把「我们没把名字投过去」记在制品记录里（见方法注释里的真实制品证据）。
-            hostProjection = projectionFromTiny(mappings, targetNamespace, namespaceViews).orElse(null);
+            java.util.Optional<dev.unimute.preflight.host.HostMemberProjection> projection =
+                    projectionFromTiny(mappings, targetNamespace, namespaceViews);
+            hostProjection = projection.orElse(null);
+            // 「投影建不出来」与「没要求投影」不许都塌成一句没理由的空（D12）：前者会让官方名成员
+            // 被答成「不存在」，模组于是背上一个假缺口，而日志上没有任何痕迹。
+            out.println("host-index projection=" + (projection.isPresent()
+                    ? "present"
+                    : "absent reason=source-namespace-column-missing"
+                            + "（目标命名空间没有可用的来源列，本轮成员名退回未投影）"));
+            if (projection.isEmpty()) {
+                HostBridge.recordGap(dev.unimute.failure.LedgerCodes.MEMBER_PROJECTION_UNAVAILABLE, "索引投影",
+                        "目标命名空间 " + targetNamespace + " 的成员投影建不起来：这一轮官方名成员只能按未投影回答",
+                        "loader-main");
+            }
             ResolvedLibraries resolved = resolveLibraries(versionJson, libraryPaths, out, false);
             index = intermediaryIndex(hostJar, mappings,
                     resolved.jars(), resolved.manifest(), out::println, hostProjection);

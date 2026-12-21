@@ -790,9 +790,22 @@ public final class HostLauncher {
             // 名字表的全对视图与投影同源：LoaderMain 那条路也是先建它再建投影，这里不另造一份。
             dev.unimute.preflight.host.HostNameMappings.NamespaceViews views =
                     dev.unimute.preflight.host.HostNameMappings.fromTinyV2AllPairs(mappings);
-            targetProjection = LoaderMain.projectionFromTiny(mappings, targetNamespace, views).orElse(null);
+            java.util.Optional<dev.unimute.preflight.host.HostMemberProjection> projection =
+                    LoaderMain.projectionFromTiny(mappings, targetNamespace, views);
+            targetProjection = projection.orElse(null);
+            // 「投影建不出来」与「没要求投影」是两件事，不许都塌成一句没有理由的空（D12）：
+            // 前者会让官方名成员被答成「不存在」，于是模组背上一个假缺口，而日志上一点痕迹都没有。
             out.accept("host-index target-namespace " + targetNamespace
-                    + " namespaces=" + String.join(",", views.namespaces()));
+                    + " namespaces=" + String.join(",", views.namespaces())
+                    + (projection.isPresent()
+                            ? " projection=present"
+                            : " projection=absent reason=source-namespace-column-missing"
+                                    + "（目标命名空间没有可用的来源列，本轮成员名退回未投影）"));
+            if (projection.isEmpty()) {
+                HostBridge.recordGap(dev.unimute.failure.LedgerCodes.MEMBER_PROJECTION_UNAVAILABLE, "索引投影",
+                        "目标命名空间 " + targetNamespace + " 的成员投影建不起来：这一轮官方名成员只能按未投影回答",
+                        "host/index");
+            }
         }
         dev.unimute.host.timings.PhaseTimings.end("hostload.bytes");
         // 索引段：与 LoaderMain 那条路同名。
@@ -1027,13 +1040,10 @@ public final class HostLauncher {
         // 缺类扫描自成一段、与上面四段之间留一行空行：那四段的条数被冻结用例钉着，多一行就会让
         // 「摘要说了什么」的既有断言假红；而这一节回答的是另一个问题（装载后还有哪些类型引用解析不到）。
         out.accept("");
-        // 扫描放到守护线程：它要过 3 万多个类的字节，挡在主路径上就是「窗口迟迟不出现」。
-        // 判据仍然是全量（CREW 24），只是它跑在主线程之外——装载结论不依赖它的结论，它出的是清单。
-        Consumer<String> scanOut = out;
-        Thread scanner = new Thread(() -> reportReferenceScan(gameArgs, classTable, planned.classSet(),
-                mappings, scanOut), "unimute-reference-scan");
-        scanner.setDaemon(true);
-        scanner.start();
+        // 这一段必须在主线程上跑完（D11）：此前把它扔进守护线程，于是「自成一段」的排版是假的——
+        // 扫描的每一行会在任意时刻插进后续日志，而夹具里的 `out` 是普通 ArrayList，两个线程同时加就是数据竞争。
+        // 代价是这一段挡在主路径上；要让窗口先出来，正确做法是把这一节落到独立文件，而不是并发写同一条流。
+        reportReferenceScan(gameArgs, classTable, planned.classSet(), mappings, out);
         // 缺席与内置站点各占一节，排在模组行之后：两者都不占制品的判决账。
         // 为什么不放进 {@link #reportInjection}：那四段的条数是冻结用例钉着的（2 + ledgerLines + gaps），
         // 多一段就会让「摘要说了什么」的既有断言假红——归到哪一栏是产品口径，不该顺手改摘要的形状。
