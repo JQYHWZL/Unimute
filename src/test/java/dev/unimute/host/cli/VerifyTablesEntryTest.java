@@ -1,6 +1,7 @@
 package dev.unimute.host.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.CapabilityGapCodes;
@@ -61,9 +62,14 @@ class VerifyTablesEntryTest {
 
         assertEquals(1, result.exit(), "有一张表不符时退出码必须是 1: " + result.out());
         assertEquals("REFUSED", result.out().lines().findFirst().orElse(""), "判决行在前: " + result.out());
-        assertTrue(result.out().contains("refusal code=" + CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code())
-                        || result.out().contains(CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code()),
-                "拒绝行必须带登记在册的码: " + result.out());
+        // 码只许从**拒绝行的 code= 那一格**取：stdout 任意位置出现码名不算。
+        // 此前这里是一个 `||`，于是「码在证据段里被提到、拒绝行却没有 code=」的日志同样绿——
+        // 而脚本按行取码时读到的是 none，一条真拒绝在报表里就这么消失了。
+        String expectedCode = CapabilityGapCodes.Code.HOST_INDEX_PROVENANCE_MISMATCH.code();
+        List<String> refusalLines = result.out().lines().filter(line -> line.startsWith("refusal ")).toList();
+        assertFalse(refusalLines.isEmpty(), "判决行其下必须有一条逐条拒绝明细: " + result.out());
+        assertTrue(refusalLines.stream().anyMatch(line -> line.contains(" code=" + expectedCode + " ")),
+                "拒绝行的 code= 必须就是登记在册的那个码（只认这一格）: " + refusalLines);
         // 一次列全：哪张表、哪一维、期望什么、实际是什么。
         assertTrue(result.out().contains("fingerprint table=" + stale + " dimension="
                         + HostIndexJarBuilder.SOURCE_MINECRAFT_VERSION),
