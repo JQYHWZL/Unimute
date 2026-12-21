@@ -109,6 +109,33 @@ class FailureDispositionTableTest {
                 "同上");
     }
 
+    /**
+     * 决定进程出口的码，必须有一句玩家能读懂的话。
+     *
+     * <p>缺陷形态（审⑤ T5-01）：`reason=` 那一格由 {@link CodeLabels} 提供，而文案覆盖面的正向判据
+     * 只扫「拒绝码 + 缺口码」两张表——{@code BootCode} 与 {@code HostCodes} 各自那半张从来不在作用域里。
+     * 于是入口拒绝（玩家遇到得最早的一类失败）在启动失败页上只有码名与证据，没有一句「我少了什么」。
+     *
+     * <p>这条只要求「决定进程出口的那一批」——运行期自报的观测码不在此列，它们不进失败页。
+     */
+    @Test
+    void everyCodeThatDecidesTheProcessExitSpeaksToThePlayer() {
+        List<String> missing = new ArrayList<>();
+        for (Map.Entry<String, FailureDisposition.Entry> each
+                : FailureDisposition.registered().entrySet()) {
+            if (!each.getValue().exit().decidesProcessExit()) {
+                continue;
+            }
+            if (CodeLabels.of(each.getKey()).isEmpty()) {
+                missing.add(each.getKey());
+            }
+        }
+        assertEquals(
+                List.of(),
+                missing,
+                "这些码会决定进程出口、却没有玩家文案：启动失败页上只有码名，玩家读不懂该做什么");
+    }
+
     @Test
     void theLayerOfACrashFollowsItsInnermostFrame() {
         assertEquals(

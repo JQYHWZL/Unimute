@@ -1561,6 +1561,72 @@ public final class CodeLabels {
                 "这次启动需要在一对互斥的模组里挑一个，但没有可用的选择界面。",
                 "在有界面的环境里启动一次完成选择，或手动把其中一个模组移出 mods 目录。",
                 "CLS-002"));
+
+        // ── 会决定进程出口的那一批宿主码（审⑤ T5-01 的覆盖缺口）─────────────────────────────
+        //
+        // 判据：**一枚码只要决定进程出口，就必须有玩家能读懂的那句话**。此前这一批（共 12 枚，
+        // 只有 GAME_MAIN_THREW 与 HOST_REBUILD_FAILED 有标签）在启动失败页上没有 `reason=` 段——
+        // 玩家读到的只有码名与证据，而入口拒绝恰恰是他遇到得最早的一类失败。
+        //
+        // 条款号写 `-`：这些失败不由某一条契约条款管，硬填一个条款号就是编。
+        // 归属逐条对齐 `report/Buckets#zoneOfHostAttribution` 原本从措辞里读出的分区，不在这里翻一遍。
+        register(map, new Label(
+                HostCodes.HOST_LOADER_UNRESOLVED, Owner.LOADER_DEFECT,
+                "加载器没能把宿主字节加载起来，这次启动停在这里；模组作者无需改动。",
+                "这不是模组的问题。把启动日志里点名宿主加载失败的那一行交给加载器维护者。",
+                "-"));
+        register(map, new Label(
+                HostCodes.SHIM_INSTALL_UNRESOLVED, Owner.LOADER_DEFECT,
+                "加载器没能把兼容层装进宿主，这次启动停在这里；模组作者无需改动。",
+                "这不是模组的问题。把启动日志交给加载器维护者；日志里点名的兼容类就是没装进去的那个。",
+                "-"));
+        register(map, new Label(
+                HostCodes.MOD_LOADER_UNRESOLVED, Owner.LOADER_DEFECT,
+                "加载器没能建立模组那边的类加载器，这次启动停在这里。",
+                "把启动日志交给加载器维护者；日志里会点名是哪一件制品的字节或声明让它失败。",
+                "-"));
+        register(map, new Label(
+                HostCodes.GAME_BINDING_UNRESOLVED, Owner.LOADER_DEFECT,
+                "加载器没能在游戏里建立加载期绑定，这次启动停在这里；模组作者无需改动。",
+                "把启动日志交给加载器维护者；日志里会写清是扫描还是绑定那一步没做成。",
+                "-"));
+        register(map, new Label(
+                HostCodes.GAME_MAIN_NOT_INVOCABLE, Owner.LOADER_DEFECT,
+                "游戏主类的启动方法在、签名也对，但调用不了，这次启动停在这里。",
+                "把启动日志交给加载器维护者；若近期换过游戏版本，一并附上版本号。",
+                "-"));
+        register(map, new Label(
+                HostCodes.GAME_MAIN_ABSENT, Owner.ENVIRONMENT,
+                "加载器在宿主里找不到游戏主类，这次启动停在这里；多半是这套安装里的游戏文件不齐。",
+                "核对接入的游戏版本文件是否完整，再启动一次；仍然如此就把启动日志交给加载器维护者。",
+                "-"));
+        register(map, new Label(
+                HostCodes.INTERFACE_INJECTION_ABSENT, Owner.LOADER_DEFECT,
+                "加载器的接口注入表没装好，这次启动停在这里；模组作者无需改动。",
+                "把启动日志交给加载器维护者；那张表随加载器分发，常见原因是安装不完整。",
+                "-"));
+        register(map, new Label(
+                HostCodes.ENTRYPOINT_PENDING_MISMATCH, Owner.LOADER_DEFECT,
+                "这次启动已经进了游戏，但有模组入口没被执行；那一部分功能不会出现。",
+                "把启动日志交给加载器维护者；日志里会写清登记了几个入口、实际执行了几个。",
+                "-"));
+        register(map, new Label(
+                HostCodes.BOOTSTRAP_FALLBACK_UNRESOLVED, Owner.LOADER_DEFECT,
+                "加载器没找到游戏自带的引导入口，模组入口没有触发点，这次启动停在这里。",
+                "核对接入的游戏版本文件是否完整；仍然如此就把启动日志交给加载器维护者。",
+                "-"));
+        register(map, new Label(
+                HostCodes.BOOTSTRAP_FALLBACK_THREW, Owner.LOADER_DEFECT,
+                "游戏自带的引导阶段抛出异常，这次启动停在这里；证据里带首帧。",
+                "先把游戏目录里的崩溃报告交给加载器维护者；首帧若指向某个模组，再核对那件模组。",
+                "-"));
+        // 崩溃行上的那一枚码本身：它此前两张表里都不在，于是真正的崩溃页拿它算不出归属、落成
+        // 「加载器还没能给这次失败归类」——而这一档的定义恰恰是「加载器自己崩了」，从未算不出来过。
+        register(map, new Label(
+                CrashDiagnostic.CODE, Owner.LOADER_DEFECT,
+                "加载器自己在装配或注入时崩了，这次启动停在这里；模组作者无需改动。",
+                "把游戏目录里的崩溃报告与启动日志交给加载器维护者；首帧会指到出问题的那一步。",
+                "-"));
         return Collections.unmodifiableMap(map);
     }
 
