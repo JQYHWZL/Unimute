@@ -1253,6 +1253,10 @@ public final class LoaderPipeline {
      * {@code LOAD_ARTIFACT} 行、不许进分母——那些是「判过的件」的记录。
      */
     public Stage convert(List<Path> ordered, List<Path> inventory) throws IOException {
+        // 提供方集合是**这一次装载**的事实，不是这个实例的一生：此前这里只增不减，同一个 pipeline 跑第二次
+        // 会把上一次的提供方算进来，于是「必需依赖缺失」被静默判成「有人提供」——玩家装了缺依赖的模组，
+        // 报表却说没问题。每次 convert 重新算一遍，是这个字段唯一的写入点。
+        inventoryMods.clear();
         Stage judged = convertJudged(ordered);
         java.util.Set<Path> judgedPaths = new java.util.LinkedHashSet<>();
         for (Path path : ordered) {
