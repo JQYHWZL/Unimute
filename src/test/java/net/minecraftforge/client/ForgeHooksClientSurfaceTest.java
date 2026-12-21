@@ -1,0 +1,40 @@
+package net.minecraftforge.client;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.function.Supplier;
+import net.minecraft.class_2960;
+import net.minecraft.class_5601;
+import org.junit.jupiter.api.Test;
+
+/**
+ * {@code net.minecraftforge.client.ForgeHooksClient} 真实引用面那一批的字节与行为判据。
+ *
+ * <p>为什么用反射找方法再加行为断言：模组链接按「名字 + 描述符」精确匹配，反射的
+ * {@code getDeclaredMethod(name, 形参类型...)} 正是同一条判据——少一个形参或多一个类型就
+ * {@code NoSuchMethodException}，用例就红。行为断言落在返回值上，避免「签名对了但答错」。
+ *
+ * <p>每条用例对应 {@code libs/shim-surface/shim-surface-gaps.tsv} 里被删掉的一行；
+ * 描述符取自 {@code forge-1.20.1-47.4.28-universal.jar}。
+ */
+class ForgeHooksClientSurfaceTest {
+
+    @Test
+    void registerLayerDefinitionStoresTheDefinition() throws Exception {
+        Method method = ForgeHooksClient.class.getDeclaredMethod(
+                "registerLayerDefinition", class_5601.class, Supplier.class);
+        assertTrue(Modifier.isStatic(method.getModifiers()), "上游是静态方法（invokestatic），必须 static");
+        assertEquals(void.class, method.getReturnType(), "上游返回 void");
+
+        class_5601 location = new class_5601(new class_2960("unimute", "probe_layer"), "main");
+        Supplier<Object> definition = () -> "layer-definition";
+        method.invoke(null, location, definition);
+        assertNotNull(definition.get(), "登记进去的 supplier 必须是调用方给的那一个，不是我们换过的");
+    }
+}

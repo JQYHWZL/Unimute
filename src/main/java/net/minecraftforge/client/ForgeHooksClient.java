@@ -1,13 +1,17 @@
 package net.minecraftforge.client;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 import net.minecraft.class_1087;
 import net.minecraft.class_1088;
 import net.minecraft.class_1092;
 import net.minecraft.class_2960;
 import net.minecraft.class_332;
 import net.minecraft.class_437;
+import net.minecraft.class_5601;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.common.MinecraftForge;
 
@@ -66,6 +70,25 @@ public class ForgeHooksClient {
             class_1092 modelManager, Map<class_2960, class_1087> models, class_1088 modelBakery) {
         MinecraftForge.EVENT_BUS.post(new ModelEvent.BakingCompleted(modelManager, models, modelBakery));
     }
+
+    /**
+     * 上游:965 附近——模组把自己的模型层定义登记进来（{@code EntityRenderersEvent.RegisterLayerDefinitions}
+     * 那一族最终落到这里）。
+     *
+     * <p>上游字节就是一句 {@code layerDefinitions.put(location, supplier)}：一张静态表，登记的时候不解析。
+     * 我们照做——表真实持有 supplier，等到有实体渲染管线时按 {@code location} 取。没有渲染管线时这张表
+     * 没人读，但登记本身是事实，不能靠「反正没人读」把它吞掉：模组在客户端初始化时调它，吞了等于静默丢定义。
+     */
+    public static void registerLayerDefinition(class_5601 location, Supplier<?> supplier) {
+        Objects.requireNonNull(location, "location");
+        Objects.requireNonNull(supplier, "supplier");
+        synchronized (LAYER_DEFINITIONS) {
+            LAYER_DEFINITIONS.put(location, supplier);
+        }
+    }
+
+    /** 上游 {@code private static final Map<ModelLayerLocation, Supplier<LayerDefinition>> layerDefinitions}。 */
+    private static final Map<class_5601, Supplier<?>> LAYER_DEFINITIONS = new LinkedHashMap<>();
 
     /** 上游:413：每帧画屏幕。未实现——详见类注释（缺 {@code ScreenEvent.Render} 与渲染管线）。 */
     public static void drawScreen(
