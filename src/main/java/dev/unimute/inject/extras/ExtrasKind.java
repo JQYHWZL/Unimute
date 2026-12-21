@@ -24,7 +24,7 @@ import java.util.TreeMap;
  * </table>
  *
  * <p>「未到」不是「不支持」：解析、落点定位、计数判决、带码拒绝这一整条链对七族都已就位，
- * 缺的只有最后写字节那一步。台账把它们记成 {@code KIND_UNSUPPORTED}（我们的债），
+ * 缺的只有最后写字节那一步。记录表把它们记成 {@code KIND_UNSUPPORTED}（我们的债），
  * 而不是静默跳过——这是加载器对「不许静默少做」的落点。
  */
 public enum ExtrasKind {
@@ -94,12 +94,12 @@ public enum ExtrasKind {
         return descriptor;
     }
 
-    /** 台账里写的注解名；v1/v2 两种 {@code WrapWithCondition} 必须能分开数。 */
+    /** 记录表里写的注解名；v1/v2 两种 {@code WrapWithCondition} 必须能分开数。 */
     public String annotationName() {
         return annotationName;
     }
 
-    /** 这一族现在能不能真的改写字节码；不能时台账记 {@code KIND_UNSUPPORTED}。 */
+    /** 这一族现在能不能真的改写字节码；不能时记录表记 {@code KIND_UNSUPPORTED}。 */
     public boolean rewriteImplemented() {
         return rewriteImplemented;
     }

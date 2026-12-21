@@ -7,10 +7,10 @@ import java.util.Optional;
  *
  * <p><b>什么时候产出</b>：制品按 Forge 线装载（{@link LoaderClaims.Chosen#forgeLine()}），且它的类里**真的**
  * 引用了 {@code net/neoforged/**}（含 {@code Class.forName("net.neoforged.…")} 这类反射字符串）。
- * 两个条件缺一不产出：只满足前者的是普通 Forge 制品（语料 23 件里 21 件如此），给它们记债等于用报表
+ * 两个条件缺一不产出：只满足前者的是普通 Forge 制品（语料 23 件里 21 件如此），给它们记待办等于用报表
  * 惩罚一个**正确**的判定；只满足后者在 1.20.1 上不会发生（{@code net.neoforged} 是 1.20.2+ 的包）。
  *
- * <p><b>为什么记债</b>：命中的模组会按「NeoForge 在不在」分支，而我们对 1.20.1 的 Forge 线答
+ * <p><b>为什么记待办</b>：命中的模组会按「NeoForge 在不在」分支，而我们对 1.20.1 的 Forge 线答
  * {@code isNeoForge()=false}（唯一与我们所提供 API 面相符的答案）。它走不到自己那条 NeoForge 分支，
  * 这个代价是我们的，不是模组的。
  *
@@ -21,7 +21,7 @@ public final class ForgeLineGap {
     private ForgeLineGap() {}
 
     /**
-     * 这一件要不要记缺口；要就给出证据行（调用方把它放进缺口台账那条通道）。
+     * 这一件要不要记缺口；要就给出证据行（调用方把它放进缺口记录表那条通道）。
      *
      * @param chosen 判定结果（只读它的 {@code forgeLine()}，不改判定）
      * @param scan   该制品的身份引用扫描

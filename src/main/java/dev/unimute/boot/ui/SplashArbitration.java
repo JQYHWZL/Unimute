@@ -20,7 +20,7 @@ import java.util.function.Consumer;
  * <ul>
  *   <li>{@link Status#ABSENT}——宿主<b>没写</b>这个文件：本次启动没走到仲裁汇总那一步，或者跑的是比界面旧的宿主。
  *       这与「写了但没有问题」是两件事：前者是我们没做到，后者是报告的正常结论。
- *       这两支在<b>界面</b>上要分开说（{@code BootProgress#absentShape}：宿主自己打的台账出现过没有）——
+ *       这两支在<b>界面</b>上要分开说（{@code BootProgress#absentShape}：宿主自己打的记录表出现过没有）——
  *       一句「加载器没有写入状态」既不告诉玩家要不要等，也不告诉该换谁。</li>
  *   <li>{@link Status#EMPTY}——文件在但一行有效内容都没有：写方缺陷。写方在没有发现时也必须落一行 clean，
  *       否则「干净」与「没写」在盘上长得一样。</li>
@@ -30,7 +30,7 @@ import java.util.function.Consumer;
  *
  * <p><b>读不出来不往外抛</b>：这一步是启动屏的修饰性读出，异常从这里冒出去没有任何人接，进程会以未捕获异常收场——
  * 加载器连模组都没开始看就没了，而真因只是启动屏少一格字。所以这里只回「不可用 + 为什么」，
- * 由界面打一行带原因的台账（{@code UNIMUTE_PROGRESS arbitration=…}），缺陷照样是响的。
+ * 由界面打一行带原因的记录表（{@code UNIMUTE_PROGRESS arbitration=…}），缺陷照样是响的。
  */
 final class SplashArbitration {
 
@@ -68,7 +68,7 @@ final class SplashArbitration {
     /**
      * 读宿主那份说明；不存在、空、读不出都回「不可用 + 原因」，一条都不折成空清单。
      *
-     * @param out 台账出口：读不出来时在这里落一行带码的记录（不往外抛，理由见类注释）
+     * @param out 记录表出口：读不出来时在这里落一行带码的记录（不往外抛，理由见类注释）
      */
     static Snapshot read(Path gameDirectory, Consumer<String> out) {
         Path file = gameDirectory.resolve(SUMMARY_FILE);
@@ -173,7 +173,7 @@ final class SplashArbitration {
     }
 
     /**
-     * 读失败的唯一出口：码与原因打进台账，状态记 {@link Status#UNREADABLE}（不折成缺席、也不静默）。
+     * 读失败的唯一出口：码与原因打进记录表，状态记 {@link Status#UNREADABLE}（不折成缺席、也不静默）。
      *
      * <p>用的是 {@code UI_ARBITRATION_SUMMARY_UNREADABLE}（L1 已登记）：它与加载报告那份
      * {@code UI_LOAD_REPORT_UNREADABLE} 同档但<b>分开统计</b>——一份是本次加载的报告，一份是裁决摘要，

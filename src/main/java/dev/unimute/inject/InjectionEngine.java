@@ -48,7 +48,7 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * 注入层的生产入口：吃一批 Mixin 类字节码与宿主类字节码，产出<b>变换后的宿主字节 + 逐条注入台账</b>，
+ * 注入层的生产入口：吃一批 Mixin 类字节码与宿主类字节码，产出<b>变换后的宿主字节 + 逐条注入记录表</b>，
  * 或者一份"哪一条为什么没落"的台账。宿主侧（{@code host/**}）只调用这一个方法。
  *
  * <p>台账是这条通道的交付物，不是日志：每一条注入声明都恰好对应一行 {@link LedgerEntry}，
@@ -522,7 +522,7 @@ public final class InjectionEngine {
             this(hostClasses, modClasses, hostLoader, TargetNameTranslation.IDENTITY, TypeAssignability.NONE);
         }
 
-        /** 不接类型层级查询的构造：{@code @Coerce} 的宽度一律落 UNKNOWN（我方债），不会静默放宽。 */
+        /** 不接类型层级查询的构造：{@code @Coerce} 的宽度一律落 UNKNOWN（加载器自己的问题），不会静默放宽。 */
         public Targets(Map<String, byte[]> hostClasses, Map<String, byte[]> modClasses, ClassLoader hostLoader,
                 TargetNameTranslation translation) {
             this(hostClasses, modClasses, hostLoader, translation, TypeAssignability.NONE);
@@ -919,7 +919,7 @@ public final class InjectionEngine {
         // AT_TARGET_ABSENT_IN_METHOD，看起来像模组写错了）。
         //
         // 校验也不在这里逐源做：下面有整套「先验原字节、再验输出字节」的流水（brokenInput / broken），
-        // 它会按证据把台账行改写成 INJECT_INPUT_BYTECODE_INVALID 或 INJECT_OUTPUT_BYTECODE_INVALID。
+        // 它会按证据把记录行改写成 INJECT_INPUT_BYTECODE_INVALID 或 INJECT_OUTPUT_BYTECODE_INVALID。
         // 在这里抢先把一个「输出不过」的类从 transformed 里摘掉，会让输入校验看不到它的原字节，
         // 于是「输入本来就栈不平」被改判成「我们改坏了字节」——那是把责任推给加载器。
         for (Map.Entry<String, List<InjectionPlan>> entry : injectPlansByClass.entrySet()) {
@@ -1905,7 +1905,7 @@ public final class InjectionEngine {
      * {@code InvalidInjectionException}——整类不成立，所以这里和 {@code require} 不足同一条处置：
      * 撤回本类全部 {@code APPLIED} 行并不返回字节码，不做「部分落地」。
      *
-     * @return 空表示全部成立；非空是每个失败成员的台账行
+     * @return 空表示全部成立；非空是每个失败成员的记录行
      */
     private static List<LedgerEntry> groupShortfall(
             List<InjectionPlan> ordered, Map<InjectionPlan, Integer> appliedSites) {
@@ -2165,7 +2165,7 @@ public final class InjectionEngine {
     }
 
     /**
-     * 落点裁定落成台账行：别名（双持）/ 败者（玩家已选）/ 未决（真冲突且还没选）/ 比不出来（加载器缺陷）。
+     * 落点裁定落成记录行：别名（双持）/ 败者（玩家已选）/ 未决（真冲突且还没选）/ 比不出来（加载器缺陷）。
      *
      * <p>{@code Single} 返回空——那条计划照常变换，它的落点账由变换自己记。
      */
@@ -2502,7 +2502,7 @@ public final class InjectionEngine {
         }
         // `@ModifyArgs` 没有改写实现（它要 `org/spongepowered/…/invoke/arg/Args` 一族垫片，本层没有）。
         // 判据必须落在**这里**而不是落到改写器里靠断言兜：断言抛出来是 `[INTERNAL_DEFECT]`、exit 3，
-        // 既不进拒绝码表也不进缺口台账——等于这件事从统计里消失了（sodium 那发就是这么消失的）。
+        // 既不进拒绝码表也不进缺口记录表——等于这件事从统计里消失了（sodium 那发就是这么消失的）。
         // 带码的降级才是可读的：目标已定位、我们没实现，玩家少一处功能但看得到一行。
         if (!hasRewrite(plan.kind())) {
             return new ClassTransform(null, List.of(new LedgerEntry(planned.mixinClass(), plan.annotation(),
@@ -2598,7 +2598,7 @@ public final class InjectionEngine {
     }
 
     /**
-     * 实参族<b>拒绝</b>码 → 台账码。**逐条显式映射，不留 {@code code.name()} 兜底**：枚举值名就是码名时，
+     * 实参族<b>拒绝</b>码 → 记录码。**逐条显式映射，不留 {@code code.name()} 兜底**：枚举值名就是码名时，
      * 兜底会把字符串的第二份定义留在枚举里（码表在 {@code failure/LedgerCodes}、产出却读枚举名），
      * 报表按码聚合时对不上，而静态对账也看不见一处「未登记码」（见 {@code ArgRefusalCodeAlignmentGuardTest}）。
      *
@@ -2677,7 +2677,7 @@ public final class InjectionEngine {
         };
     }
 
-    /** 注入族拒绝码 → 台账码；同上，只有「目标方法不命中」这一枚要并进成员级的码。 */
+    /** 注入族拒绝码 → 记录码；同上，只有「目标方法不命中」这一枚要并进成员级的码。 */
     private static String ledgerCodeOf(InjectionRejectionCode code) {
         return switch (code) {
             case TARGET_METHOD_ABSENT -> LedgerCodes.TARGET_MEMBER_UNRESOLVED;
@@ -2686,13 +2686,13 @@ public final class InjectionEngine {
     }
 
     /**
-     * 实参族缺口事实 → 台账码：翻译表只有一份，在 {@code arg/ArgLedgerCodes}（含分栏口径说明）。
+     * 实参族缺口事实 → 记录码：翻译表只有一份，在 {@code arg/ArgLedgerCodes}（含分栏口径说明）。
      *
      * <p>这里只委派，不另写一份 switch——两份表各改一次就会静默分叉。{@link ArgGapCode} 每一枚
-     * 各给自己的台账码（选择器与 {@code @At.target} 两处、各两枚），报表按码聚合时才分得出
+     * 各给自己的记录码（选择器与 {@code @At.target} 两处、各两枚），报表按码聚合时才分得出
      * 「量词/正则没实现」与「不带描述符没实现」、以及「缺的是哪一侧的匹配器」；混成一个码，
      * 修掉一种之后剩下的那种就从数字里消失了。那张表也用 switch 而不是查表：将来
-     * {@link ArgGapCode} 加一枚，编译期就会逼着我们给它一个台账码，而不是让新缺口静默落进
+     * {@link ArgGapCode} 加一枚，编译期就会逼着我们给它一个记录码，而不是让新缺口静默落进
      * 「其它」栏（AGENTS.md「码表是唯一入口」）。
      */
     private static String ledgerCodeOf(ArgGapCode code) {
@@ -3204,7 +3204,7 @@ public final class InjectionEngine {
     }
 
     /**
-     * 每个台账码挂哪一条契约条款：<b>逐码显式登记，不按名字猜</b>。
+     * 每个记录码挂哪一条契约条款：<b>逐码显式登记，不按名字猜</b>。
      *
      * <p>此前这里是 {@code code.contains("TARGET_")} 的字符串试探，两个方向都错：跳过类缺口
      * （我们没实现这种选择器、继续加载）被挂上「不确定时默认拒绝」，而模组自己把注解写坏
@@ -3234,7 +3234,7 @@ public final class InjectionEngine {
             java.util.Map.entry(LedgerCodes.INJECT_PLAN_UNRESOLVED_AT_ARBITRATION, "[CLS-004]"));
 
     /**
-     * 台账码 → 契约条款标签；表里没有的码<b>不带标签</b>（见 {@link #CLAUSE_BY_CODE} 的四族归属）。
+     * 记录码 → 契约条款标签；表里没有的码<b>不带标签</b>（见 {@link #CLAUSE_BY_CODE} 的四族归属）。
      *
      * <p>返回空串是合法结局，不是漏配：族二与族四本来就该空着。
      */

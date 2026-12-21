@@ -49,7 +49,7 @@ public final class RepositoryRoot {
         }
     }
 
-    /** 缺口台账：与 {@code ClauseRegistry} 同一形态，说明「哪一档没取到」，不是丢弃。 */
+    /** 缺口记录表：与 {@code ClauseRegistry} 同一形态，说明「哪一档没取到」，不是丢弃。 */
     private static final List<String> GAPS = new ArrayList<>();
 
     private RepositoryRoot() {}

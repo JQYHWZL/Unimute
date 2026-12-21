@@ -84,7 +84,7 @@ public interface TargetNameTranslation {
      * <p>为什么必须是集合：上游对裸名的语义是「按名字匹配<b>全部</b>重载」，而同一个 mojmap 名下的不同重载
      * 在宿主命名空间里叫不同的 intermediary 名（`getHeldItem` 的两个重载并不是同一个 {@code method_*}）。
      * 让接口只回一个名字，调用方要么丢掉其余重载（替模组少注入），要么放弃展开（把可解析的声明判成不存在）。
-     * 真实语料里裸名是主力形态：一次产品路台账 156 条成员级拒绝里 **147 条 targetMember 是空串**，
+     * 真实语料里裸名是主力形态：一次产品路记录表 156 条成员级拒绝里 **147 条 targetMember 是空串**，
      * 全是 {@code @Inject(method = "initWidgets")} 这类裸名，名字仍是 mojmap。
      *
      * <p><b>空集是「这一处我不翻」</b>（非 MC 类、表里没有这个类、或同名重载映射出多个不同宿主名而要由描述符定夺），

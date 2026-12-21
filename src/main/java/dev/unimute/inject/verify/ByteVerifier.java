@@ -55,9 +55,9 @@ import org.objectweb.asm.tree.analysis.Frame;
 public final class ByteVerifier {
 
     /**
-     * 失败行的码位：日志与台账里出现的就是这个词。
+     * 失败行的码位：日志与记录表里出现的就是这个词。
      *
-     * <p>台账里的 {@code code=} 仍用已登记的 {@link LedgerCodes#INJECT_OUTPUT_BYTECODE_INVALID}
+     * <p>记录表里的 {@code code=} 仍用已登记的 {@link LedgerCodes#INJECT_OUTPUT_BYTECODE_INVALID}
      * （同一个含义不新开第二个码：一码两名会让同一件事在报表里被算成两件）。这一行是给人 grep 的锚点。
      */
     public static final String FAILURE_CODE = "INJECTION_OUTPUT_INVALID";
@@ -650,13 +650,13 @@ public final class ByteVerifier {
      * <p>失败时做三件事，缺一件就是静默通过：
      * <ol>
      *   <li>从交付表里摘掉这个类（否则坏字节照样被 define，VerrodeError 拖到加载期）；</li>
-     *   <li>把这类上已经写成 {@code APPLIED} 的台账行改写成 {@code REFUSED} 带码带步（台账说「已落地」而字节
+     *   <li>把这类上已经写成 {@code APPLIED} 的记录行改写成 {@code REFUSED} 带码带步（记录表说「已落地」而字节
      *       被丢掉，正是这一层一开始要修掉的毛病）；</li>
      *   <li>打一行失败行 + 一行汇总（零作用也打，{@code verified classes=N}）。</li>
      * </ol>
      *
      * @param verified 本次要交付的类（内部名 → 字节）；失败的类会从这里被摘除
-     * @param ledger   注入台账；失败类上的 {@code APPLIED} 行会被改写
+     * @param ledger   注入记录表；失败类上的 {@code APPLIED} 行会被改写
      * @return 本次校验的汇总（类数、失败数、按检查项的分布），调用方可以拿去计数或断言
      */
     public VerifyTally refuseInvalid(Map<String, byte[]> verified, List<InjectionEngine.LedgerEntry> ledger) {
@@ -685,7 +685,7 @@ public final class ByteVerifier {
     }
 
     /**
-     * 把一个失败类上「已落地」的台账行改写成拒绝。
+     * 把一个失败类上「已落地」的记录行改写成拒绝。
      *
      * <p>只改 {@code APPLIED}：{@code LOCATED} 与 {@code REFUSED} 行的理由本来就不是「字节已写出」，
      * 改写它们会把另一种事实覆盖掉。改写条数为 0 时调用方照打一行 {@code rows=0}——「没有行可改」

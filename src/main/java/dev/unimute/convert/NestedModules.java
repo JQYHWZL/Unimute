@@ -91,7 +91,7 @@ public final class NestedModules {
     /**
      * 一个模组层（外层或任意深度的内嵌层）。
      *
-     * @param outerArtifact   外层制品文件名（台账里据此归属）
+     * @param outerArtifact   外层制品文件名（记录表里据此归属）
      * @param innerPath       内嵌 jar 在制品里的条目路径，多层用 {@code !/} 连接；外层为空串
      * @param descriptorEntry 这一层自己的描述符条目
      * @param descriptorText  描述符原文（供报表与装配层引用，不必再读 jar）
@@ -132,7 +132,7 @@ public final class NestedModules {
             return innerPath.isEmpty() ? 0 : innerPath.split("!/", -1).length;
         }
 
-        /** 台账/报表里的一行来源：{@code 外层制品!/内层路径}。 */
+        /** 记录表/报表里的一行来源：{@code 外层制品!/内层路径}。 */
         public String origin() {
             return innerPath.isEmpty() ? outerArtifact : outerArtifact + "!/" + innerPath;
         }
@@ -235,7 +235,7 @@ public final class NestedModules {
      * 而「哪些符号跨版本会变」由符号表那一侧判，本层只交事实。
      *
      * <p><b>只在「有类读不出来」时印</b>（{@code unreadable>0}）。这个通道的每一行都会被
-     * {@code HostLauncher#nestedGaps} 变成缺口台账里的一行，而 {@code gaps>0} 就是「我方债」——
+     * {@code HostLauncher#nestedGaps} 变成缺口记录表里的一行，而 {@code gaps>0} 就是「加载器自己的问题」——
      * 把「这个制品有 N 条反射字符串」印进去，等于给每一件用了 {@code Class.forName} 的正常模组记一笔债：
      * 45 件里 xaerominimap 47 条、lithium 8 条，全都会被算成部分生效。符号本身不是债
      * （要等符号表那一侧判出「这条会变」才是），所以在这里只记真正的「我们没读到」。
@@ -726,7 +726,7 @@ public final class NestedModules {
     }
 
     /**
-     * 一条内层载荷没承载下来的台账行：外层制品 + 内层路径 + 内层自己的码与理由。
+     * 一条内层载荷没承载下来的记录行：外层制品 + 内层路径 + 内层自己的码与理由。
      *
      * <p>为什么把内层的码抄进来：不抄就只能写「这层我们没转」，下一个人还得自己重跑一遍才知道为什么。
      * 码是<b>内层载荷的</b>判决（它自己的元数据问题、或我们对它的判断还没做到），

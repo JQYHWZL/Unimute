@@ -40,7 +40,7 @@ public record InjectionRejection(
      * 按缺口放行会把「我们没解释的注入点」写成「少一处功能」，作者与玩家都会被引到错的方向。
      *
      * <p>上游对后者是硬失败（{@code InvalidInjectionPointException}、无法解释的 shift 值），
-     * 所以这一档让整类不成立；台账码不变，归因也不变。
+     * 所以这一档让整类不成立；记录码不变，归因也不变。
      */
     public InjectionRejection asUnreadable() {
         return unreadable ? this : new InjectionRejection(code, mixinClass, declaration, reason, targetClass, true);

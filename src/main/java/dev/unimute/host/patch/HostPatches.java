@@ -145,7 +145,7 @@ public final class HostPatches {
         // 代价写在 docs/known-gaps.md：无 donor 的 Forge 装载本来就在 patch 处带码拒绝，那里少这四个成员不是新增缺陷。
         java.util.List<StaticMemberPatch> patches = new java.util.ArrayList<>();
         if (!ForgePatchMembers.donorsBundled()) {
-            // 缺口台账只在这里记一条：装载器构造时还不知道装配点会做什么，那一侧报过就是假账。
+            // 缺口记录表只在这里记一条：装载器构造时还不知道装配点会做什么，那一侧报过就是假账。
             dev.unimute.host.HostClassLoader.reportStaticMemberPatchUnavailable();
             HostJournal.out().println("static-member-patch unavailable code=" + HostLauncher.STATIC_MEMBER_PATCH_UNAVAILABLE
                     + " table-rows=" + tableRows + " donors=absent"

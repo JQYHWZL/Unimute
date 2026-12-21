@@ -65,7 +65,7 @@ public final class NativePackage {
     /** 一次读取的结局：没这三份文件就是普通 jar；其余三种都要有据可查。 */
     public sealed interface Result {
 
-        /** 三份文件都不在：普通 jar 路径，**不报错**，也不许在台账里出现「原生包」。 */
+        /** 三份文件都不在：普通 jar 路径，**不报错**，也不许在记录表里出现「原生包」。 */
         record Absent() implements Result {}
 
         /** 校验通过：declare 是权威，payload 摘要与大小是自证值。 */
@@ -314,7 +314,7 @@ public final class NativePackage {
         }
     }
 
-    /** 用例与诊断用：把结论文本化（台账/摘要里那一行）。 */
+    /** 用例与诊断用：把结论文本化（记录表/摘要里那一行）。 */
     public static String describe(Result result) {
         if (result instanceof Result.Verified verified) {
             return "native=verified payload=" + verified.payloadSha256()

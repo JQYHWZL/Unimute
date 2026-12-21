@@ -54,10 +54,10 @@ import org.objectweb.asm.Type;
  *       「缺描述符无法定夺」），也不是模组写错。</li>
  *   <li>{@code MIXIN_TARGET_SELECTOR_REGEX_UNSUPPORTED}：选择器写成正则。正则的匹配语义不在本类推断。</li>
  *   <li>{@code MIXIN_TARGET_NAME_NOT_PROJECTED}：目标写的是官方名，而本次没有 mojmap↔intermediary 投影，
- *       「在不在」无从判定——归我方债，不记模组缺陷。</li>
+ *       「在不在」无从判定——归加载器自己的问题，不记模组缺陷。</li>
  *   <li>{@code MIXIN_TARGET_CLASS_UNRESOLVED}：宿主索引里没有这个类。</li>
  *   <li>{@code MIXIN_TARGET_DESCRIPTOR_UNTRANSLATED}：描述符里的类型我们换不到宿主命名空间，
- *       于是「描述符对不上」这个结论不成立，记我方债；</li>
+ *       于是「描述符对不上」这个结论不成立，记加载器自己的问题；</li>
  *   <li>{@code MIXIN_TARGET_SIGNATURE_MISMATCH}：换算完成后目标类里确实只有同名但描述符不同的方法（模组缺陷）；
  *   <li>{@code MIXIN_TARGET_MEMBER_AMBIGUOUS}：模组只写了成员名，继承链上却有多个同名候选，我们不替它挑；
  *       detail 列出同类已声明的同名候选。绝不退化成"成员缺失"。</li>
@@ -94,7 +94,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     private static final String REGEX_UNSUPPORTED =
             CapabilityGapCodes.Code.MIXIN_TARGET_SELECTOR_REGEX_UNSUPPORTED.code();
 
-    /** 裸名 / SRG 名在继承链上对应多个成员：归我方债，修法是补精确名或补继承解析。 */
+    /** 裸名 / SRG 名在继承链上对应多个成员：归加载器自己的问题，修法是补精确名或补继承解析。 */
     private static final String MEMBER_AMBIGUOUS = CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_AMBIGUOUS.code();
 
     private static final String CONSTRUCTOR = "<init>";
@@ -198,7 +198,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      *
      * <p>{@code resolved} 记的是<b>清单里这一条解析成了文件</b>的件数，不是去重之后真正进索引的件数：
      * 「这一条没取到」（我们少了一件）与「这一条与别人重复」（不是缺口）是两件事，混成一格就都看不出来。
-     * 去重的结果由索引自己的 {@code shadowed} 台账另说。
+     * 去重的结果由索引自己的 {@code shadowed} 记录表另说。
      */
     public record LibraryInventory(int declared, int resolved) {
 
@@ -283,7 +283,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      */
     private Optional<String> aliasAudit = Optional.empty();
     /**
-     * 「声明者前缀用的是哪种写法」的台账行（{@code MIXIN_TARGET_QUALIFIER_FORM …}）。
+     * 「声明者前缀用的是哪种写法」的记录行（{@code MIXIN_TARGET_QUALIFIER_FORM …}）。
      *
      * <p>两种写法语义相同、来源不同；不记的话，将来只能回答「我们认得」，答不出「按哪种理解的」。
      * 一次加载建一份、解析是单线程的，列表不加同步。
@@ -676,7 +676,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      *
      * <p><b>为什么不允许在产出点写 {@code ViewEvidence.unknown()}：</b>那是「我们没表态」，而每个拒绝点其实都
      * 有一份确定的事实可依（整命名空间覆盖度 / 那个类自己的事实表 / 我们缺的是哪张表）。拿「没表态」去顶，
-     * 等于让有证据的否定也退化成「我们没证」——{@code coverage=COMPLETE} 也会被记成我方债，报表上说我们
+     * 等于让有证据的否定也退化成「我们没证」——{@code coverage=COMPLETE} 也会被记成加载器自己的问题，报表上说我们
      * 看不清的东西，比我们实际看不清的多得多。
      */
     private ViewEvidence viewOf(ViewEvidence.Completeness completeness) {
@@ -996,7 +996,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      *
      * <p><b>coverage 由产物自报，不由这条入口硬编码</b>：这一路此前写死 {@link ClassCoverage#INCOMPLETE}，
      * 于是哪怕索引 jar 把「客户端 jar + 版本声明的全部库」都并进去了、生成器指纹也对得上，
-     * 判据仍然只能说「我们没证」——「目标类不存在」永远落成我方债（sodium 那 15 个
+     * 判据仍然只能说「我们没证」——「目标类不存在」永远落成加载器自己的问题（sodium 那 15 个
      * {@code MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT} 就是这么来的）。产物用
      * {@link HostIndexJarBuilder#LIBRARIES_DECLARED} / {@link HostIndexJarBuilder#LIBRARIES_RESOLVED}
      * 自报库清单：两数相等且大于 0 才允许 COMPLETE；旧产物没有这两格，仍按 INCOMPLETE（不许静默升级）。
@@ -1058,7 +1058,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         Optional<LibraryInventory> recorded = declaredByVersionJson.isPresent() ? declaredByVersionJson : libraries;
         // 成员投影：索引 jar 是按随包那张 `official → mojmap → intermediary` 表建的，消费方手里可能拿着
         // 另一套命名空间的目标。不接这张表，成员级目标一律只能答「我们没看见」（`COVERAGE_UNPROVEN`）——
-        // 而那不是目标不存在，是我们没把名字投过去。表不在时留空，按「没有投影」那一档如实记债。
+        // 而那不是目标不存在，是我们没把名字投过去。表不在时留空，按「没有投影」那一档如实记待办。
         //
         // **只对「自报是索引产物」的 jar 接**：手搓的 stub 宿主（{@code ModJarBuilder.write} 那种）与
         // 我们发的索引根本不是一回事，给它接一张真投影会改掉「官方名 + 无投影 → 名字没投过去」那一档的
@@ -1511,7 +1511,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 return unresolved(refuseMemberShape(className, memberText, "只有声明者前缀、没有成员名"));
             }
             // 前缀是更强的主张：成员声明在 owner 上。查找范围随之收窄到那个类型，而不是丢掉前缀。
-            // 留痕：两种前缀写法语义相同但来源不同，台账里必须能看出这次用的是哪一种。
+            // 留痕：两种前缀写法语义相同但来源不同，记录表里必须能看出这次用的是哪一种。
             qualifierForms.add("MIXIN_TARGET_QUALIFIER_FORM target=" + className + "#" + memberText
                     + " form=" + qualified.form().name().toLowerCase(java.util.Locale.ROOT)
                     + " owner=" + qualified.owner() + " member=" + qualified.member());
@@ -1835,7 +1835,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     /**
      * 一次加载里裸名多候选的次序账（{@code chosen} 是兼容字段，判决是 {@link Resolution.Multiple}）。
      *
-     * <p>消费者（L4 的注入台账 / L5 的启动摘要）负责把 {@link #choiceLines()} 原样印出来——
+     * <p>消费者（L4 的注入记录表 / L5 的启动摘要）负责把 {@link #choiceLines()} 原样印出来——
      * 这一栏的意义是「这次请求命中了哪几条、按什么次序」，玩家与模组作者都能看见；把它藏起来正是
      * 项目口径里最贵的那类错。
      */
@@ -1844,7 +1844,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     }
 
     /** 观测行：{@code MIXIN_TARGET_FIRST_CANDIDATE_CHOSEN target=<t>#<m> chosen=<name+desc> skipped=N}。 */
-    /** 声明者前缀写法的台账行（见 {@link #qualifierForms}）。 */
+    /** 声明者前缀写法的记录行（见 {@link #qualifierForms}）。 */
     public List<String> qualifierFormLines() {
         return List.copyOf(qualifierForms);
     }
@@ -2065,7 +2065,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     }
 
     /**
-     * 已经产出的「同名成员」自证行，按产生顺序。消费方（注入台账 / 启动摘要）原样印；零命中的行也在里面。
+     * 已经产出的「同名成员」自证行，按产生顺序。消费方（注入记录表 / 启动摘要）原样印；零命中的行也在里面。
      *
      * <p>末尾追加 yarn 对照的自证行：请求数、翻出数、用的哪一份表。**0 也要印**——否则
      * 「这条接线没生效」与「接上了但一条都没命中」在日志里长得一模一样。
@@ -2699,14 +2699,14 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <ol>
      *   <li><b>视图命中</b>：我们的链走查漏了（成员名写在另一套命名空间里），用视图给出的落点；</li>
      *   <li><b>本次没有投影，而名字是另一套拼写</b>，或<b>索引自证这个类的成员表没被读到</b>：
-     *       {@code COVERAGE_UNPROVEN}，归我方债——我们证明不了它不存在；</li>
+     *       {@code COVERAGE_UNPROVEN}，归加载器自己的问题——我们证明不了它不存在；</li>
      *   <li><b>成员表在手上且覆盖完整</b>：{@code MEMBER_UNRESOLVED}，这是有证据的否定；
      *       覆盖按构造不全（垫片类）时由 {@link #refuseMemberUnresolved} 降级成「我方未证」并留痕。</li>
      * </ol>
      *
      * <p>为什么两种结局不能合成一个码：前提不同。「继承链上我们推不出」讲的是走链时撞到了没索引的类型；
      * 「这个名字没被索引覆盖」讲的是我们根本没看到这个名字。合成一个码，报表会把视野不足读成形态不支持——
-     * 归因不变（都是我方债）但分类失真，读的人查不到真正的缺口在哪。
+     * 归因不变（都是加载器自己的问题）但分类失真，读的人查不到真正的缺口在哪。
      *
      * <p><b>投影答「换不过去」不等于「判不了」</b>：投影是换名用的助手，判据的本体是那个类自己的成员表。
      * 表在手上、覆盖完整时，「这个名字不在」有据可查；只有「没有投影且名字属于另一套拼写」与「成员表没读到」
@@ -2970,7 +2970,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      *
      * <p><b>不许记成 {@code MIXIN_TARGET_MEMBER_UNRESOLVED}</b>：那枚码说的是「模组写错了成员」。
      * 这里的事实是「我们没提供那一层成员面」，归因方向相反，玩家读到的应该是「这部分我们不支持」。
-     * 因此走既有的我方债通道 {@link CapabilityGapCodes.Code#MIXIN_TARGET_MEMBER_NOT_PROVEN}，不新增码。
+     * 因此走既有的加载器自己的问题通道 {@link CapabilityGapCodes.Code#MIXIN_TARGET_MEMBER_NOT_PROVEN}，不新增码。
      *
      * <p>反方向守得很死：名字在表里**有行**时一律不换桶——那时「宿主里没有」是强证据
      * （表说原版有这个成员、宿主字节码里没有），照旧记 {@code MEMBER_UNRESOLVED}。
@@ -3046,9 +3046,9 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <p>这条边界比修 bug 本身重要：把未探到的层级写成「确实不存在」，会让拒绝理由失去被信任的资格。
      */
     /**
-     * 我们**该有的面**：只有这些命名空间下的类，缺席才算我们的索引缺口（我方债）。
+     * 我们**该有的面**：只有这些命名空间下的类，缺席才算我们的索引缺口（加载器自己的问题）。
      *
-     * <p>白名单必须写死（Captain 2026-12-13 裁定）：这一改会把我方债往外推——「看不见 ≠ 没做到」，
+     * <p>白名单必须写死（Captain 2026-12-13 裁定）：这一改会把加载器自己的问题往外推——「看不见 ≠ 没做到」，
      * 所以只要不写死，任何第三方缺席都会滑进「可选缺席」，真正的索引缺口就永远报不出来了。
      */
     private static final java.util.List<String> OUR_FACE_PREFIXES = java.util.List.of(
@@ -3078,12 +3078,12 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      *
      * <ul>
      *   <li>断点类型**由本次集合里的制品提供**（{@code originOf == ARTIFACT}）：链本该能走通，断了是那件制品自己缺 ——
-     *       按 {@link Resolution.Skipped} 记一行台账（可选缺席），不进 gaps；</li>
+     *       按 {@link Resolution.Skipped} 记一行记录（可选缺席），不进 gaps；</li>
      *   <li>三处都查不到、且属 {@link #ourFace(String)} 白名单：我们的索引面缺口，维持
-     *       {@code MIXIN_TARGET_INHERITED_UNSUPPORTED}（我方债）；</li>
+     *       {@code MIXIN_TARGET_INHERITED_UNSUPPORTED}（加载器自己的问题）；</li>
      *   <li>三处都查不到、且不属白名单（{@code cofh/**} 这类第三方模组自带）：可选兼容缺席 ——
-     *       {@link Resolution.Skipped}，不进 gaps。混档时只要**有一个**断点属白名单，就仍按我方债报——
-     *       宁可多报我方债，不把我们的缺口记成别人的缺席。</li>
+     *       {@link Resolution.Skipped}，不进 gaps。混档时只要**有一个**断点属白名单，就仍按加载器自己的问题报——
+     *       宁可多报加载器自己的问题，不把我们的缺口记成别人的缺席。</li>
      * </ul>
      */
     private Resolution hierarchyResolution(String className, String member, ChainWalk walk) {
@@ -3148,7 +3148,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <p>三档：
      * <ol>
      *   <li>投过去之后与宿主成员表逐字符相同 ⇒ 本该是命中。走到这里说明解析与拒绝两处判据不一致，
-     *       按我方债记录（{@code MIXIN_TARGET_SIGNATURE_NOT_PROVEN}），<b>不许</b>记模组缺陷；</li>
+     *       按加载器自己的问题记录（{@code MIXIN_TARGET_SIGNATURE_NOT_PROVEN}），<b>不许</b>记模组缺陷；</li>
      *   <li>描述符里有类型投不过去（映射表没有、索引没有、也不是本批制品自有的类）⇒
      *       {@code MIXIN_TARGET_DESCRIPTOR_UNTRANSLATED}，归我方——换算没做完，那个「不一致」不成立；</li>
      *   <li>投得过去、投出来就是不一样 ⇒ 模组写了宿主里不存在的签名，{@code MIXIN_TARGET_SIGNATURE_MISMATCH}。
@@ -3334,7 +3334,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     /**
      * 构造器与静态初始化器：**与裸名同一套三态**，按目标类里真实的成员表解析。
      *
-     * <p>为什么必须承载而不是记债：13 件真实语料里 453 条 {@code method} 选择器有 **53 条（11.7%）**
+     * <p>为什么必须承载而不是记待办：13 件真实语料里 453 条 {@code method} 选择器有 **53 条（11.7%）**
      * 打的是 {@code <init>}/{@code <clinit>}（{@code <init>} 无描述符 41、带描述符 5、{@code <clinit>} 7），
      * 而这些制品在原版 Fabric/Forge 上都能跑——上游把 {@code <init>} 当普通方法解析。把它们报成
      * 「这一版只覆盖方法级」等于把 53 个合法落点判成能力缺口。

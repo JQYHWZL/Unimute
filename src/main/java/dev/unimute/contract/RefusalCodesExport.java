@@ -25,7 +25,7 @@ import java.util.TreeSet;
  * （见 {@code EventCodes} 类注释）。它由 {@code EventCodes} 自己那条线承载，这里只声明这条边界。
  *
  * <p><b>三族分开，不混</b>：{@code kind} 取 {@code refusal}（拒绝/缺陷/冲突/环境）、
- * {@code gap}（能力缺口，属于我方债）或 {@code ledger}（注入台账码：一条注入计划没按原样执行的原因，
+ * {@code gap}（能力缺口，属于加载器自己的问题）或 {@code ledger}（注入台账码：一条注入计划没按原样执行的原因，
  * 不参与判决、不进通过率分母）。三族的字段集不同，这是它们本来的样子：前两族来自 {@link CodeLabels}，
  * 有归属方（{@code category}）与契约条款（{@code clause}）；台账码来自 {@link LedgerCodes}，
  * <b>没有归属方、也没有条款</b>——给它编一个「归属」就是在报表里替一条放弃编造责任方。

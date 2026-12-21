@@ -53,7 +53,7 @@ final class ModifyConstantParser extends SelectorParser {
     /**
      * 注入点固定是 {@code CONSTANT}：{@code @ModifyConstant} 没有 {@code at} 元素。
      *
-     * <p>判别式不在 {@link InjectionPoint} 里，它进 {@link ConstantMatch}；这里只负责让台账与变换都说得出
+     * <p>判别式不在 {@link InjectionPoint} 里，它进 {@link ConstantMatch}；这里只负责让记录表与变换都说得出
      * 「这一条盯的是常量指令」。
      */
     @Override
@@ -224,7 +224,7 @@ final class ModifyConstantParser extends SelectorParser {
     /**
      * 判别式写了、但读出来的不是它该有的类型：带码拒绝。
      *
-     * <p>静默丢掉的后果是这条 {@code @ModifyConstant} 一处都不落地而台账上什么都不说——
+     * <p>静默丢掉的后果是这条 {@code @ModifyConstant} 一处都不落地而记录表上什么都不说——
      * 那是「静默少做」，比拒绝贵得多。
      */
     private static Optional<ConstantMatch> refuseUnreadable(

@@ -1,11 +1,11 @@
 package dev.unimute.inject;
 
 /**
- * 注入台账里的一行属于哪一类结局的码表。
+ * 注入记录表里的一行属于哪一类结局的码表。
  *
  * <p>这张表是第三族：既不是制品级拒绝码（{@code dev.unimute.failure.Refusals}，它的计数是
  * 「有几件制品没进运行期」），也不是记账事件码（{@code dev.unimute.failure.EventCodes}）。
- * 台账码回答的是「某一条注入落点为什么没落地」，一件制品上可以同时出现很多条，把它并进通过率的
+ * 记录码回答的是「某一条注入落点为什么没落地」，一件制品上可以同时出现很多条，把它并进通过率的
  * 分母会把「一个注入点没匹配」算成「整件制品被拒」。
  *
  * <p>产出点全部在 {@link InjectionEngine}。登记与产出分处两地时，裸字符串在报表里会被算成
@@ -197,7 +197,7 @@ public final class LedgerCodes {
      * 而本骨架只解释精确选择器：这条声明不注入，同类的其余声明照常加载。
      *
      * <p>与 {@code ArgGapCode.SELECTOR_SHAPE_UNIMPLEMENTED} 一一对应。码名带 {@code ARG_} 前缀，
-     * 报表按台账码聚合时不必回头查注解属于哪一族。
+     * 报表按记录码聚合时不必回头查注解属于哪一族。
      */
     public static final String ARG_SELECTOR_SHAPE_UNIMPLEMENTED = dev.unimute.failure.LedgerCodes.ARG_SELECTOR_SHAPE_UNIMPLEMENTED;
 
@@ -423,7 +423,7 @@ public final class LedgerCodes {
     public static final String MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD = dev.unimute.failure.LedgerCodes.MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD;
     public static final String MERGE_FOREIGN_TYPE_INACCESSIBLE = dev.unimute.failure.LedgerCodes.MERGE_FOREIGN_TYPE_INACCESSIBLE;
 
-    // 下面三条在台账表里早就登记了，门面一直没转发：`inject` 包内按裸名引用它们就是「变量不存在」。
+    // 下面三条在记录表表里早就登记了，门面一直没转发：`inject` 包内按裸名引用它们就是「变量不存在」。
     // 门面与码表是两个方向都要相等的集合（LedgerCodesFacadeCompletenessTest 钉着），补转发不改语义。
     public static final String INJECT_LOCALS_FAIL_EXCEPTION = dev.unimute.failure.LedgerCodes.INJECT_LOCALS_FAIL_EXCEPTION;
     public static final String MIXIN_PLUGIN_GATED_UNKNOWN = dev.unimute.failure.LedgerCodes.MIXIN_PLUGIN_GATED_UNKNOWN;
@@ -449,13 +449,13 @@ public final class LedgerCodes {
     /**
      * 读取端核对：这个码是否登记在 {@code dev.unimute.failure.LedgerCodes} 那张唯一的表里。
      *
-     * <p>存在的理由只有一个——报表读端要能回答「这条台账的码我们认识吗」。不认识的码在按码聚合里
+     * <p>存在的理由只有一个——报表读端要能回答「这条记录表的码我们认识吗」。不认识的码在按码聚合里
      * 会落进「其它」，一条真实的放弃就这么消失；所以读端宁可当场失败，也不把它当成一条普通记录。
      */
     public static boolean isRegistered(String code) {
-        // 判据是「这个串在码表里有没有声明处」，不是「它是不是台账码」：一条被拒的注入行**合法地**可以带
+        // 判据是「这个串在码表里有没有声明处」，不是「它是不是记录码」：一条被拒的注入行**合法地**可以带
         // 模组缺陷类的拒绝码（例如 @At(id=…) 点了不存在的 slice），那正是我们要把它记下来的原因。
-        // 只查台账表的话，每新增一个模组缺陷类拒绝码都会把这条 P0 重新打开——整件制品的注入明细被折成
+        // 只查记录表表的话，每新增一个模组缺陷类拒绝码都会把这条 P0 重新打开——整件制品的注入明细被折成
         // 一行「报表缺陷」。所以这里查并集，同时保留它原本的用途：抓那些谁都没登记过的自造串。
         return code != null
                 && (dev.unimute.failure.LedgerCodes.isLedgerCode(code)

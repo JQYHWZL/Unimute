@@ -94,7 +94,7 @@ public final class EarlyWindow {
     }
 
     /**
-     * 失败汇：退回空实现 + 记一行带原因的台账（唯一的失败汇，SC008）。
+     * 失败汇：退回空实现 + 记一行带原因的记录表（唯一的失败汇，SC008）。
      *
      * <p>起不来不把启动打死：上游此时会让整次启动失败，我们这边窗口是锦上添花；
      * 但「没有启动画面」与「provider 起来了又死了」必须能分开，靠的就是这一行。
@@ -131,7 +131,7 @@ public final class EarlyWindow {
         return provider;
     }
 
-    /** 本次启动的台账行（装载 / 状态 / 失败），顺序即发生顺序。 */
+    /** 本次启动的记录行（装载 / 状态 / 失败），顺序即发生顺序。 */
     public static List<String> evidenceLines() {
         return List.copyOf(EVIDENCE);
     }

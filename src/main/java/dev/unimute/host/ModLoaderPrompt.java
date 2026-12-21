@@ -62,7 +62,7 @@ public interface ModLoaderPrompt {
             candidates = List.copyOf(candidates);
         }
 
-        /** 台账行：谁被问了、问的是什么。用户没答时也要能看出「我们问过」。 */
+        /** 记录行：谁被问了、问的是什么。用户没答时也要能看出「我们问过」。 */
         public String line() {
             return "mod-format asked file=" + fileName + " name=" + modName + " version=" + modVersion
                     + " candidates=" + candidates + " descriptors=" + descriptors;

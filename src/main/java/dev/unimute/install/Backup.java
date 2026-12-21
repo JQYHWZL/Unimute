@@ -129,7 +129,7 @@ final class Backup {
         }
     }
 
-    /** 最新一份备份（回滚用；台账里也记了路径，这里只作兜底）。 */
+    /** 最新一份备份（回滚用；记录表里也记了路径，这里只作兜底）。 */
     static Optional<Path> newest(Path root) {
         Path base = root.resolve(DIRECTORY);
         if (!Files.isDirectory(base)) {

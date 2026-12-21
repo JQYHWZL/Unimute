@@ -70,7 +70,7 @@ public final class ExtensionPoints {
         return byType == null ? Optional.empty() : Optional.ofNullable(byType.get(type));
     }
 
-    /** 已登记的条数（启动台账用）。 */
+    /** 已登记的条数（启动记录表用）。 */
     public static synchronized int size() {
         int total = 0;
         for (Map<Class<?>, Supplier<?>> byType : REGISTERED.values()) {
@@ -79,7 +79,7 @@ public final class ExtensionPoints {
         return total;
     }
 
-    /** 已登记的 {@code 模组:类型} 列表，按登记顺序；启动台账用它给出「模组登记了什么」的正面证据。 */
+    /** 已登记的 {@code 模组:类型} 列表，按登记顺序；启动记录表用它给出「模组登记了什么」的正面证据。 */
     public static synchronized String describe() {
         StringBuilder text = new StringBuilder();
         REGISTERED.forEach((modId, byType) -> byType.keySet().forEach(type -> {

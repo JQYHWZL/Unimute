@@ -291,7 +291,7 @@ public record ConstantArgs(ConstantMatch.Kind kind, Optional<Object> value) {
         return constant.value().filter(found -> found.equals(value.orElse(null))).isPresent();
     }
 
-    /** 确定性文本，用于台账与排序键。 */
+    /** 确定性文本，用于记录表与排序键。 */
     public String describe() {
         return kind + value.map(found -> "=" + found).orElse("");
     }

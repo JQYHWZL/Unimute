@@ -24,7 +24,7 @@ public record MemberKey(String owner, String name, String descriptor, Kind kind)
         Objects.requireNonNull(kind, "memberKey.kind");
     }
 
-    /** 台账/摘要里的一行：{@code owner#name desc}。 */
+    /** 记录表/摘要里的一行：{@code owner#name desc}。 */
     public String slot() {
         return owner + "#" + name + descriptor;
     }

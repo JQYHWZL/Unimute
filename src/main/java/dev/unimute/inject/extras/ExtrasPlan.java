@@ -9,7 +9,7 @@ import java.util.OptionalInt;
  *
  * <p>与 {@code inject/InjectionPlan} 分开存而不是复用：那个记录带 {@code @Group}、{@code locals}、
  * {@code constant}、{@code declaredBy} 四维，全是别的注解族的维度，MixinExtras 七族一个都不用；
- * 复用就得给它们填占位值，而占位值在台账上读起来像「作者写了」。
+ * 复用就得给它们填占位值，而占位值在记录表上读起来像「作者写了」。
  *
  * @param mixinClass      声明这条注入的 Mixin 类（点分名）
  * @param kind            七族之一
@@ -17,7 +17,7 @@ import java.util.OptionalInt;
  * @param targetClass     目标类（内部名）
  * @param methodName      目标方法名
  * @param methodDescriptor 目标方法描述符
- * @param selector        制品里写的选择器原文，用于台账溯源
+ * @param selector        制品里写的选择器原文，用于记录表溯源
  * @param at              注入点；{@code @WrapMethod} 没有注入点，为空
  * @param require         注解的 {@code require}；没写时为空（上游缺省 -1 = 用配置值）
  * @param expect          注解的 {@code expect}；没写时为空
@@ -54,12 +54,12 @@ public record ExtrasPlan(
         }
     }
 
-    /** 目标成员 {@code name+descriptor}，与台账的成员格式一致。 */
+    /** 目标成员 {@code name+descriptor}，与记录表的成员格式一致。 */
     public String targetSelector() {
         return methodName + methodDescriptor;
     }
 
-    /** 台账里那一栏「注入点」的文本。 */
+    /** 记录表里那一栏「注入点」的文本。 */
     public String atText() {
         return at.map(InjectionPoint::describe).orElse("<whole-method>");
     }
@@ -68,7 +68,7 @@ public record ExtrasPlan(
      * 选择器 {@code name(descriptor)} 的解析结果。
      *
      * <p>只接受带描述符的形态：{@code tick} 这种裸名在宿主里命中多条同名重载时，挑第一条会把注入
-     * 静默挪到另一个成员上——落点还在、台账还写 {@code APPLIED}，实际打在没人走的方法里。
+     * 静默挪到另一个成员上——落点还在、记录表还写 {@code APPLIED}，实际打在没人走的方法里。
      */
     public record Selector(String name, String descriptor) {
 

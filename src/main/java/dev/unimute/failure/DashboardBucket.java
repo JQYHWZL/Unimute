@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * 主仪表的三桶：<b>我方债 / 模组缺陷 / 冲突</b>。跑批产物逐件带其中一桶，或明确标「没有」。
+ * 主仪表的三桶：<b>加载器自己的问题 / 模组缺陷 / 冲突</b>。跑批产物逐件带其中一桶，或明确标「没有」。
  *
  * <h2>为什么在五桶之外再折一份</h2>
  *
@@ -18,15 +18,15 @@ import java.util.Set;
  * <h2>折法（无默认分支：新增一档必须在这里表态）</h2>
  *
  * <pre>
- *   CAPABILITY_GAP       -> 我方债        能力缺口是我们没做到
- *   LOADER_SELF_DEFECT   -> 我方债        我们做了但做错了
- *   LOADER_DEFECT        -> 我方债        加载器自身不变量被破坏
+ *   CAPABILITY_GAP       -> 加载器自己的问题        能力缺口是我们没做到
+ *   LOADER_SELF_DEFECT   -> 加载器自己的问题        我们做了但做错了
+ *   LOADER_DEFECT        -> 加载器自己的问题        加载器自身不变量被破坏
  *   MOD_DEFECT           -> 模组缺陷
  *   MOD_CONFLICT         -> 冲突
- *   ENVIRONMENT          -> 我方债        见 of(CodeLabels.Owner) 的理由
+ *   ENVIRONMENT          -> 加载器自己的问题        见 of(CodeLabels.Owner) 的理由
  * </pre>
  *
- * <h2>为什么「我方债」不会因为难件被拒而虚低</h2>
+ * <h2>为什么「加载器自己的问题」不会因为难件被拒而虚低</h2>
  *
  * <p>项目的策略是「不支持就带码拒绝」，于是任何一件难啃的模组只要被我们拒掉，就不会再出现在通过率里；
  * 如果它的拒绝还能被记成「模组缺陷」，主仪表就会随着语料变难而<b>变好</b>——这正是主仪表被换掉的原因。
@@ -83,11 +83,11 @@ public enum DashboardBucket {
      * <p>两个来源都要读，不能只读一个：
      * <ul>
      *   <li>{@link FailureClassifier#ownerOf} 是<b>产出点</b>手上的 {@link Attribution} 算出来的真归属
-     *       （残余 → 我方债）；</li>
+     *       （残余 → 加载器自己的问题）；</li>
      *   <li>{@link RefusalTally#bucketOf} 是<b>码表</b>侧的统计桶（含「能力缺口优先」这条口径）。</li>
      * </ul>
      * 只读前者会漏掉码表里的缺口登记；只读后者会让「产出点明明说了是我们的、码表却登记成模组的」
-     * 这条错被记到模组头上。两者不一致时取我方债并留痕。
+     * 这条错被记到模组头上。两者不一致时取加载器自己的问题并留痕。
      */
     public static Verdict of(LoadRefusal refusal) {
         Objects.requireNonNull(refusal, "归因必须有拒绝记录：null 不是「没有归属」");
@@ -151,14 +151,14 @@ public enum DashboardBucket {
      * 统计桶（五档）→ 仪表三桶。无默认分支。
      *
      * <p>为什么 {@link RefusalTally.Bucket#CAPABILITY_GAP} 与 {@link RefusalTally.Bucket#LOADER_SELF_DEFECT}
-     * 都进我方债：对<b>仪表</b>而言两者是同一件事（这一件没过、原因在我们），分开是记账与措辞的需要，
+     * 都进加载器自己的问题：对<b>仪表</b>而言两者是同一件事（这一件没过、原因在我们），分开是记账与措辞的需要，
      * 不是仪表的需要。把它们并进「模组缺陷」才是把债洗掉。
      */
     public static DashboardBucket of(RefusalTally.Bucket bucket) {
         Objects.requireNonNull(bucket, "统计桶不得为空");
         return switch (bucket) {
             case CAPABILITY_GAP, LOADER_SELF_DEFECT, LOADER_DEFECT -> OUR_DEBT;
-            // 环境缺件同样按既有口径进「我方债」：仪表只回答「这一件是不是因我们而没过」，
+            // 环境缺件同样按既有口径进「加载器自己的问题」：仪表只回答「这一件是不是因我们而没过」，
             // 宁可高估我们的债；它与「通过率分子」是两条轴，后者由报表口径把这一档挡在分子之外。
             case ENVIRONMENT -> OUR_DEBT;
             case MOD_DEFECT -> MOD_DEFECT;

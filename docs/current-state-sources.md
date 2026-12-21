@@ -56,13 +56,13 @@ PY
 cat src/main/resources/dev/unimute/version/profiles/index.json
 ```
 
-「1.20.1 的宿主索引不落地」的依据是装配点自己从宿主 jar 现建：
+「1.20.1 的宿主索引不落地」的依据是装载完成点自己从宿主 jar 现建：
 `src/main/java/dev/unimute/host/LoaderMain.java:680`（`JarInjectionTargetRegistry.fromHostJar`）。
 
 ## 二、能力现状（P0 五条与能力范围）
 
 ```bash
-# P0-1 唯一性：计划期照实写 not-collected，判决挪到入口点之后的运行期读回
+# P0-1 唯一性：计划期照实写 not-collected，判定挪到入口点之后的运行期读回
 sed -n '1082,1095p' src/main/java/dev/unimute/host/LoaderPipeline.java   # FactSheet.collected / notCollected
 sed -n '20,45p'  src/main/java/dev/unimute/host/RegistrationUniqueness.java  # uniqueness.facts=… state=collected
 grep -n "RegistryReadback" src/main/java/dev/unimute/host/HostRunner.java | head -5
@@ -73,7 +73,7 @@ grep -n "registersIntoVanillaRegistry\|load-order tier1" src/main/java/dev/unimu
 # P0-3 返回值强转：一个判据、两处消费
 grep -rln "ReturnConversion" src/main/java/dev/unimute/inject/
 
-# P0-4 映射表随包：清单 + 资源 + jar 闸门（一只 jar 一份判据，三只产物各核一次）
+# P0-4 映射表随包：清单 + 资源 + jar 检查（一只 jar 一份判据，三只产物各核一次）
 grep -n "generateMapsManifest\|unimute-maps.properties\|verifyShippedMaps\|verifyShippedArtifacts\|JAR_MAPS_COUNTS" build.gradle
 
 # P0-5 Forge 系身份进了生产路径
@@ -117,7 +117,7 @@ grep -n "ReloadListeners.addTo" src/main/java/dev/unimute/host/builtin/ResourceR
 grep -rn "onResourceReload" src/main/java | wc -l   # 只有定义一处，产品 0 调用 → 服务端仍无派发点
 ```
 
-## 三、45 个真实模组的判决分布
+## 三、45 个真实模组的判定结果分布
 
 取自 CI，不是本机重算。README 现在引的是**最近一发**：运行 `50679421664`、提交 `2851425e2`（2026-12-21），
 作业 `batch acceptance (plan face, not a required check)`（job `156384838211`）的原样输出行（同日更早一发
@@ -134,7 +134,7 @@ ACCEPTANCE_BATCH group=all fabric-api-staged=yes total=45 PLAN_OK=4 PLAN_PARTIAL
 REPORT_FAILED kind=reconcile detail=group-sum-mismatch-or-count-drift
 ```
 
-两件 `NOT_MEASURED` 的件名从同一份作业日志里取（`gaps=0 exit=1`，即计划判决 PASS 但注入面没评估）：
+两件 `NOT_MEASURED` 的件名从同一份作业日志里取（`gaps=0 exit=1`，即计划判定 PASS 但注入面没评估）：
 `solmaid-1.1.1-1.20.1.jar`、`waystones-forge-1.20.1-14.1.21.jar`。7 件「结构性依赖（0 权重）」的名单也是同一段日志：
 
 ```bash
@@ -176,7 +176,7 @@ for r in rows:
 # REFUSED_MOD_DEPENDENCY  Botania / architectury / continuity / geckolib / indium / jei / sodium-extra / yacl
 ```
 
-也就是说：按码看，15 件整件拒绝**全部**是 `DEPENDENCY_MISSING`。`REFUSED_MOD_DEFECT` 这个类别是判分脚本的空码兜底：
+也就是说：按码看，15 件整件拒绝**全部**是 `DEPENDENCY_MISSING`。`REFUSED_MOD_DEFECT` 这个类别是判分脚本把所有对不上的码归进空码那一类：
 `scripts/judge-corpus.sh` 的 `classify()`（`:192-214`）对 `DEPENDENCY_MISSING` 本来会打 `REFUSED_MOD_DEPENDENCY`（`:204-206`），
 但落在这 7 行上的 `code` 是空串，`case "$code"` 直接落到 `*) printf 'REFUSED_MOD_DEFECT'`（`:207`）。**这是判分脚本的缺陷，归脚本维护方**；
 在它修好之前，README 只引用 CI 打印的五个类别，不给折算比率。
@@ -254,7 +254,7 @@ LOADER_DIST_FAILED kind=skip-without-pass run-exit=1 verdict=PASS balm-forge-1.2
 **中间还有一发整发没起来**（这条要单独记，它不是红）：run `50678803920`（`fb19c06d8`）一个作业都没启动，
 GitHub 的结论是「This run likely failed because of a workflow file issue」——`.github/workflows/ci.yml:780` 里一个
 `0x01` 控制字符让整份工作流读不进去（`python -c "import yaml;yaml.safe_load(open(...))"` 在那一版上报
-`unacceptable character #x0001`）。已由 `2851425e2` 改回 `\1` 并加 `WORKFLOW-YAML-INVALID` 闸门。
+`unacceptable character #x0001`）。已由 `2851425e2` 改回 `\1` 并加 `WORKFLOW-YAML-INVALID` 检查规则。
 **判读规矩**：`main` 红之前先看那一发的作业清单是不是空的；空的就是「没跑起来」，既不是通过也不是失败。
 
 同一天的 `batch acceptance (plan face)` 作业红在报表轧账（见 §三）。取法：
@@ -295,7 +295,7 @@ print(re.findall(r'new Entry\(\s*\"([a-z_]+)\"', s))
 ```bash
 # 折法只在一处；三条反虚低判据写在这个类的 javadoc 里
 sed -n '1,60p' src/main/java/dev/unimute/failure/DashboardBucket.java
-# 口径三条不变量（件数 = clean + 三桶；没判决不进分母；分母是全部判决件）
+# 口径三条不变量（件数 = clean + 三桶；没判定结果不进分母；分母是全部已判定件）
 sed -n '1,30p' src/main/java/dev/unimute/failure/DashboardCensus.java
 # 产物里的逐件行与汇总行
 grep -n "attrib=\|attrib-summary" src/main/java/dev/unimute/host/LoaderMain.java | head -5
@@ -342,7 +342,7 @@ grep -n 'InputSorting' src/main/java/dev/unimute/boot/UnimuteEntry.java:147   # 
 ```
 
 四条限额（导出字节数、嵌套包声明的解压总量、压缩比、递归深度）在
-`InputSorting.Limits` / `InputSorting.DEFAULT_LIMITS` 里，超限一律带码拒绝，不给静默兜底。
+`InputSorting.Limits` / `InputSorting.DEFAULT_LIMITS` 里，超限一律带码拒绝，不给静默回退。
 
 分拣事实行的形状（`InputSorting.summaryLines`）：
 
@@ -363,10 +363,10 @@ grep -rn 'InputSorting\|inputSort' src/main/java | grep -v UnimuteEntry   # 期�
 `src/main/java/org/apache/logging/log4j/Logger.java`（类注释与「定长形参族」那一段写了为什么 `varargs` 不能顶：
 `invokeinterface log(Level,String,Object,Object)` 是定长那条，少一条就是运行期 `NoSuchMethodError`）。
 
-这一族的闸门（本机可跑，**`ci.yml` 里还没有它这一步**）：
+这一族的检查规则（本机可跑，**`ci.yml` 里还没有它这一步**）：
 
 ```bash
-python tools/lint/varargs-signature-debt.py --repo=. --corpus-refs=<语料引用面 json> --prove
+python tools/lint/varargs-signature-debt.py --repo=. --corpus-refs=<测试模组引用面 json> --prove
 # varargs-signature-debt: baseline=shim-upstream-surface-fe28d5b9.tsv.gz
 #   classes=3471 members=19973 debt=0 corpus-referenced=0
 # PROVE ok: the checker reports exactly the injected row
@@ -392,9 +392,9 @@ python3 tools/classgate/shims/fabric/check_modifiers.py \
   --exceptions tools/classgate/shims/fabric/modifier-exceptions.tsv
 ```
 
-52 = 本批 28 + 前几批 27（旧清单里 3 个坐标被重复登记，所以「凑够 52」的数法永远对不上；以闸门为准）。
+52 = 本批 28 + 前几批 27（旧清单里 3 个坐标被重复登记，所以「凑够 52」的数法永远对不上；以检查规则为准）。
 
-## 十一、冻结链
+## 十一、校验用的哈希链
 
 ```bash
 python - <<'PY'
@@ -410,15 +410,15 @@ PY
 
 每条的 `previousEntrySha256` 指向上一条；重算只在 CI 的 `freeze` 作业（`workflow_dispatch` + `reason`），
 本机没有任何产出一份冻结清单的路径。README 里那句「只许追加边界条目、不许重算旧条目」的完整口径见
-`AGENTS.md`「冻结链只许 append 边界」一节。
+`AGENTS.md`「校验用的哈希链只许 append 边界」一节。
 
-## 十二、今天的债（README「今天的债」表逐行）
+## 十二、今天的未完成项（README「今天的未完成项」表逐行）
 
 | README 那行 | 取法 |
 | --- | --- |
-| 访问放宽 `declared=1858 applied=0` | **按 sha 记录，本机不可重算**：run `50606189131` / head `e39b6aa1a`（2026-12-20）整批装配的汇总行，原始日志归档在 `~/.capy/artifacts/captain-p1knad/logs/UNIM-286/`。它只在整批（一次装配 45 件）时打印，本机跑不了 gradle 也没有可跑的 loader 发行件；单件装载面打出来的永远是 `declared=0`（单件不带别的制品的放宽声明），**不能拿它冒充这一行**。要今天这一行，须派发一发 `load-side acceptance` 并取批面的汇总行 |
-| 零缺口制品 0 件 | §三之二的 `LOAD_OK=0`（同一发里 `total=45` 的四个数相加等于 45，可直接核） |
-| log4j 还剩 62 条成员 / 语料 11 条引用 | **可重跑**：数字出在仓内 `docs/log4j-shim-surface.md` §1 与 §5（上游 `log4j-api-2.19.0.jar` 189 类、`Logger` 383 成员；双方都声明了的 31 个类里缺 62 条；语料 93 条 distinct 引用满足 82、剩 11 条全在 `log4j-core`）。上游成员面与语料引用面的取法在那一份的 §6；扫描脚本与中间产物是证据、未入仓，放在 `~/.capy/work/p1knad/log4j-scan/`。`Logger` 的 383/383 是把这一批补齐的提交 `7a0ffa32b`（2026-12-21 05:12）|
+| 访问放宽 `declared=1858 applied=0` | **按 sha 记录，本机不可重算**：run `50606189131` / head `e39b6aa1a`（2026-12-20）整批装配的汇总行，原始日志归档在 `~/.capy/artifacts/captain-p1knad/logs/UNIM-286/`。它只在整批（一次装配 45 件）时打印，本机跑不了 gradle 也没有可跑的 loader 发行件；单件装载面打出来的永远是 `declared=0`（单件不带别的模组文件的放宽声明），**不能拿它冒充这一行**。要今天这一行，须派发一发 `load-side acceptance` 并取批面的汇总行 |
+| 零缺口的模组文件 0 件 | §三之二的 `LOAD_OK=0`（同一发里 `total=45` 的四个数相加等于 45，可直接核） |
+| log4j 还剩 62 条成员 / 测试模组 11 条引用 | **可重跑**：数字出在仓内 `docs/log4j-shim-surface.md` §1 与 §5（上游 `log4j-api-2.19.0.jar` 189 类、`Logger` 383 成员；双方都声明了的 31 个类里缺 62 条；测试模组里 93 条 distinct 引用满足 82、剩 11 条全在 `log4j-core`）。上游成员面与测试模组引用面的取法在那一份的 §6；扫描脚本与中间产物是证据、未入仓，放在 `~/.capy/work/p1knad/log4j-scan/`。`Logger` 的 383/383 是把这一批补齐的提交 `7a0ffa32b`（2026-12-21 05:12）|
 | 分拣行没进 `unimute-report.json` | §九 最后那条 `grep` |
 
 ## 不在本文档里的数
@@ -436,18 +436,18 @@ README 里凡是没有写数字的地方，都是本次拿不到、也不想用�
 | # | 位置 | 旧说法哪里不贴实际 | 今天正文怎么写 |
 | --- | --- | --- | --- |
 | 1 | 开头 | 没有「尚未稳定」的正面声明，读者会把下面的读数读成可用性 | 「尚未稳定，没有可玩版本」一段，并写明读数只说明「哪一步算得出来 / 装进去了 / 还没做」 |
-| 2 | 词表 | 缺四个今天的词，玩家与作者读到正文会卡住 | 补「输入形态」「复合包」「垫片定长签名」「冻结链」 |
+| 2 | 词表 | 缺四个今天的词，玩家与作者读到正文会卡住 | 补「输入形态」「复合包」「垫片定长签名」「校验用的哈希链」 |
 | 3 | 新增「`mods/` 里放错东西会怎样」 | 正文里完全没有输入形态判定这件已落地的产品行为；旧口径还是「不是模组 → `MOD_METADATA_MISSING`」 | 七种形态判据表、只扫 `mods/`、搬到对应目录、光影包只搬运不加载、玩家管理的包只登记不应用、复合包逐个导出、四条限额、不覆盖同名；并写明分拣行还没进 `unimute-report.json` |
 | 4 | 两种读数两栏表（结构保留） | 旧值 plan 4/25/1/15、load 0/30/15 都是 12-20 那棵树上的 | plan 取 `50679421664`/`2851425e2`（4 干净 / 39 带缺口 / 2 没测到 / 0 拒绝）并写明轧账未过；load 取 `50669174444`/`bb8b6813c`（0 / 27 / 18）并写明它不是今日主干、作业只在 dispatch 上跑 |
 | 5 | 「四句必须一起读」第 3 句 | 旧文件只警告「跨树不许相减」，没警告「同一批件换了判定规则」 | 写明 25→39、15→0 主要是口径变化（必需依赖缺失从整件拒绝改成缺口继续加载，另在 0 权重栏点名 7 件），不是好转 |
 | 6 | 版本线 | `libs/maps/` 写「五张」，实际 6 张；符号表写「32979 行类」，对不上任何一份 provenance | 六张并列出文件名；类/成员数改按 `src/main/resources/symtab/*.provenance.json` 的 `scope` 行（7436/96612、8269/111338、11028/145697） |
 | 7 | 新增「垫片：按上游签名逐条实现」 | 正文没有「52 条修饰符对齐」与「定长签名不能拿 varargs 顶」，读者会以为垫片面只是「差得多」 | `Modifier parity` 原文、52=28+27 的来由、`Logger` 的 `p0`…`p9`、`tools/lint/varargs-signature-debt.py` 的读数与 `--prove` |
-| 8 | 新增「今天的债」四条 | 旧文件把 AW、零缺口件、log4j、分拣行散在「未验证」里且无读数 | 四条硬缺口逐条带读数与出处（`declared=1858 applied=0`、`LOAD_OK=0`、log4j 62 条成员 + 11 条 `log4j-core` 引用、分拣行未接） |
+| 8 | 新增「今天的未完成项」四条 | 旧文件把 AW、零缺口件、log4j、分拣行散在「未验证」里且无读数 | 四条硬缺口逐条带读数与出处（`declared=1858 applied=0`、`LOAD_OK=0`、log4j 62 条成员 + 11 条 `log4j-core` 引用、分拣行未接） |
 | 9 | 垫片覆盖范围 | 成员级 1480/930/246/89 已过期 | 棘轮基线现值 1503/917/290/75（随 `61861fb5b`）；log4j 一行改成 62 条成员 + 11 条 `log4j-core` 引用 |
-| 10 | 拦截能力 | 五类判决表是 12-20 的（含「那 7 件标签是错的」那一段），今天 `REFUSED_*` 归零，读者会以为修好了 | 换成今天的五类（4/39/0/0/2），点名 2 件 `NOT_MEASURED` 与 7 件结构性依赖，写明这一发不构成可引用分布 |
-| 11 | 归因 | 「落地程度 vs 判决」两条轴只写在 `AGENTS.md` 里 | 搬进正文一张四行表（`FULLY_EFFECTIVE` 今天 0 件） |
+| 10 | 拦截能力 | 五类判定结果表是 12-20 的（含「那 7 件标签是错的」那一段），今天 `REFUSED_*` 归零，读者会以为修好了 | 换成今天的五类（4/39/0/0/2），点名 2 件 `NOT_MEASURED` 与 7 件结构性依赖，写明这一发不构成可引用分布 |
+| 11 | 归因 | 「落地程度 vs 判定结果」两条轴只写在 `AGENTS.md` 里 | 搬进正文一张四行表（`FULLY_EFFECTIVE` 今天 0 件） |
 | 12 | 构建与验证 | 旧文件写「`main` 头上 `build` 红在 `:test`，5 failed」——那是 `50597380559` 的事；今天测试是绿的，红在冒烟；另外今天还有一发整发没起来 | 区分「跑起来红在冒烟」与「整发没起来」两件事，给出两发冒烟原样行（`no-assembly-line`、`skip-without-pass`）与 `ci.yml:780` 的 `0x01` 事故（已由 `2851425e2` 修） |
-| 13 | 新增「冻结链」段 | 冻结链机制在正文里没有，读者不知道 `frozen-*.json` 为什么不能手改 | 424 条 / 末条 seq 424 / 版本 1.2.451 / 边界 seq 180；只许追加边界、只在 CI 重算 |
+| 13 | 新增「校验用的哈希链」段 | 校验用的哈希链机制在正文里没有，读者不知道 `frozen-*.json` 为什么不能手改 | 424 条 / 末条 seq 424 / 版本 1.2.451 / 边界 seq 180；只许追加边界、只在 CI 重算 |
 | 14 | 架构表 | 少了今天新增的「输入分拣」一层 | 补一行（`convert/InputKind` + `host/InputSorting`） |
 | 15 | 每节末 | 旧文件通篇没有「读者据此能做什么」 | 每个 `##` 小节末尾一行「据此能做什么」；答不出来的判断句删掉 |
 

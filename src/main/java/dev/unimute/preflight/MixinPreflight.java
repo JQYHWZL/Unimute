@@ -250,7 +250,7 @@ public final class MixinPreflight {
         }
 
         /**
-         * 台账码：这一条属于「本次放弃了什么」，不进任何拒绝桶。
+         * 记录码：这一条属于「本次放弃了什么」，不进任何拒绝桶。
          *
          * <p>与注入阶段那条「可选目标缺席」共用同一枚码（{@code SKIPPED_OPTIONAL_TARGET}）：同一件事分成两个码，
          * 报表按码聚合时会被读成两种缺陷。两个阶段靠 {@link #STAGE} 那一栏区分，不靠码名。
@@ -303,7 +303,7 @@ public final class MixinPreflight {
             this(modId, configId, pluginClass, mixins, UNEVALUATED);
         }
 
-        /** 这一档唯一的理由名，写在台账行与摘要行里。 */
+        /** 这一档唯一的理由名，写在记录行与摘要行里。 */
         public static final String REASON = "plugin-gated";
 
         /**
@@ -689,7 +689,7 @@ public final class MixinPreflight {
                     // 裸名选择器命中多条时上游就是全部注入，把它当成歧义拒绝等于删掉玩家本来该有的几处注入。
                     // 命中几条由注册表的自证行如实印出（那一条在实现侧），预检不替它数、也不替它挑。
                     if (resolution instanceof InjectionTargetRegistry.Resolution.Skipped skipped) {
-                        // 「可选缺席」不是失败：记一行可见的跳过（台账码随记录走），既不产生 refusal，
+                        // 「可选缺席」不是失败：记一行可见的跳过（记录码随记录走），既不产生 refusal，
                         // 也不进 gaps 与分母。跳过不留痕就是静默少做，所以 reason 由注册表写全（断点类名在内）。
                         optional.add(new OptionalMixinInapplicable(
                                 mixinClass.className(),

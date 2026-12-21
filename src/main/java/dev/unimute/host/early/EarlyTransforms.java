@@ -139,7 +139,7 @@ public final class EarlyTransforms {
                 + (thrown.getMessage() == null ? "" : ": " + thrown.getMessage()));
     }
 
-    /** 本次启动的台账行（安装行 + 每次真实改写的行 + 停用行），顺序即发生顺序。 */
+    /** 本次启动的记录行（安装行 + 每次真实改写的行 + 停用行），顺序即发生顺序。 */
     public static List<String> evidenceLines() {
         return List.copyOf(EVIDENCE);
     }

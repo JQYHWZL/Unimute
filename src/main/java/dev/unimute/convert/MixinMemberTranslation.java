@@ -13,7 +13,7 @@ import java.util.Optional;
  * 而它们在本仓的三条转换路径（Fabric / Forge / NeoForge）里各有一份循环。收口在这里，
  * 「两处翻译口径不一致」就不会再靠人工比对三条循环来发现。
  *
- * <p><b>翻不到时不在这里记债、也不在这里拒绝</b>：refmap 只是第一顺位的表，不是唯一的表——
+ * <p><b>翻不到时不在这里记待办、也不在这里拒绝</b>：refmap 只是第一顺位的表，不是唯一的表——
  * 宿主索引的 mojmap↔intermediary 投影与 SRG 投影在注入期还会再试一次（{@code HostNamespaceTranslation}），
  * 那里才掌握「这个名字到底能不能落到本次宿主上」的全部依据。在转换期把「我这张表里没有」写成
  * 未承载声明，等于替下游宣布它翻不出来：真实语料里 touhoulittlemaid 的 {@code @Accessor("closeSound")}
@@ -52,7 +52,7 @@ public final class MixinMemberTranslation {
             return new Outcome(owner, selector);
         }
         // 三态在这里分流：只有翻到的那一态改写名字与 owner；同名多条（不猜）与表里没有（视野不够）
-        // 都原样下发，交给注入期的投影再试一次——在那里「翻不出来」才有完整依据，也才有可见的台账行。
+        // 都原样下发，交给注入期的投影再试一次——在那里「翻不出来」才有完整依据，也才有可见的记录行。
         if (refMap.translateMember(mixinInternal, owner, member) instanceof RefMap.MemberTranslation.Translated translated) {
             String renamed = qualified.isPresent()
                     ? "L" + translated.ownerInternal() + ";" + translated.member()

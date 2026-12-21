@@ -27,7 +27,7 @@ public sealed interface AdapterOutcome {
      * 一个模组转换成功。
      *
      * @param ir          中间表示
-     * @param gaps        能力缺口台账（债，不是通过）
+     * @param gaps        能力缺口记录表（债，不是通过）
      * @param observations 制品没声明的观测项（不进缺口桶）
      * @param source      {@code FRESH} 表示这次真的转换了，{@code CACHE} 表示复用缓存
      * @param surface     逐段对账的分母；没有它就无法回答「哪一段没被核对」

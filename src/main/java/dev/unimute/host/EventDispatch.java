@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *   <li>{@code register(Object)}：扫方法上的 {@code @SubscribeEvent}，形参类型就是事件类型。**这是可派发的主力形态**，
  *       Forge 模组的 {@code @Mod.EventBusSubscriber} 类与 {@code bus.register(this)} 都走它。</li>
  *   <li>{@code addListener(Consumer)}：事件类型在擦除后不可见。能从「lambda 的合成方法形参」或
- *       「匿名类的泛型父接口」读出来就照常派发；读不出来就是**能力缺口**，带理由进台账——
+ *       「匿名类的泛型父接口」读出来就照常派发；读不出来就是**能力缺口**，带理由进记录表——
  *       静默接受一个永远收不到事件的监听器，玩家看到的是「装了这个模组没效果」。</li>
  * </ul>
  *
@@ -93,7 +93,7 @@ public final class EventDispatch {
     /**
      * 一条登记项。
      *
-     * @param form            登记形态（{@code object} / {@code consumer@NORMAL}），进台账用
+     * @param form            登记形态（{@code object} / {@code consumer@NORMAL}），进记录表用
      * @param className       登记者类名
      * @param eventType       事件类型；{@code null} 表示没能确定（未派发）
      * @param priority        {@code EventPriority} 的 ordinal；未确定时 {@code -1}
@@ -137,7 +137,7 @@ public final class EventDispatch {
             return BUS_MOD.equals(bus);
         }
 
-        /** 台账一行。 */
+        /** 记录表一行。 */
         public String line() {
             if (!dispatchable()) {
                 return "forge-bus listener=" + className + " form=" + form + " " + reason;
@@ -159,7 +159,7 @@ public final class EventDispatch {
      * 登记一个对象上的全部 {@code @SubscribeEvent} 方法。
      *
      * @return 这一次新建的**全部**登记项：可派发的（{@code reason} 为空串）与没派发的（{@code reason} 是缺口）
-     *         混在一起按登记顺序返回——台账要的是「登记了什么」，不能只报坏的那一半
+     *         混在一起按登记顺序返回——记录表要的是「登记了什么」，不能只报坏的那一半
      */
     public static List<Subscriber> register(Object target) {
         return register(target, BUS_FORGE);
@@ -415,7 +415,7 @@ public final class EventDispatch {
         return Boolean.TRUE.equals(invoke(isCancelable, event)) && Boolean.TRUE.equals(invoke(isCanceled, event));
     }
 
-    /** 已登记项（按登记顺序）：台账与报告读它。 */
+    /** 已登记项（按登记顺序）：记录表与报告读它。 */
     public static List<Subscriber> subscribers() {
         return List.copyOf(new ArrayList<>(SUBSCRIBERS));
     }
@@ -736,7 +736,7 @@ public final class EventDispatch {
         return normal;
     }
 
-    /** ordinal → 名字，进台账用。 */
+    /** ordinal → 名字，进记录表用。 */
     private static String priorityName(int ordinal) {
         List<String> names = List.of("HIGHEST", "HIGH", "NORMAL", "LOW", "LOWEST", "MONITOR");
         return ordinal >= 0 && ordinal < names.size() ? names.get(ordinal) : "NORMAL";
@@ -855,7 +855,7 @@ public final class EventDispatch {
                 + "——上游只有这两条总线，第三条只可能是加载器算错了");
     }
 
-    /** 登记时的模组归属：没有上下文（集成/宿主自己登记）时是空串，进台账写成 {@code <none>}。 */
+    /** 登记时的模组归属：没有上下文（集成/宿主自己登记）时是空串，进记录表写成 {@code <none>}。 */
     private static String ownerOf(Object listener) {
         String current = HostBridge.currentMod();
         return current == null ? "" : current;

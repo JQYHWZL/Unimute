@@ -130,7 +130,7 @@ public final class LaunchServices {
                 + (thrown.getMessage() == null ? "" : ": " + thrown.getMessage()));
     }
 
-    /** 本次启动的阶段台账行（顺序即发生顺序）。 */
+    /** 本次启动的阶段记录行（顺序即发生顺序）。 */
     public static List<String> evidenceLines() {
         return List.copyOf(EVIDENCE);
     }

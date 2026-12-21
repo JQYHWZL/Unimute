@@ -271,7 +271,7 @@ public final class ProfileSpecs {
      *
      * <p>读不到时**抛**（{@link MissingIndex}），不返回 null：返回 null 会把「档案目录不存在」变成
      * 一个「没数据」的普通分支，调用方很容易顺手兜成空表——那正是「我们没实现这一版」与
-     * 「档案丢了」分不开的地方。调用方显式接住这个异常，把原因写进台账再返回空。
+     * 「档案丢了」分不开的地方。调用方显式接住这个异常，把原因写进记录表再返回空。
      */
     private static JsonNode classpathIndex() throws IOException {
         ClassLoader loader = ProfileSpecs.class.getClassLoader();

@@ -102,7 +102,7 @@ public record ConstantValue(ConstantMatch.Kind kind, Optional<Object> value) {
         return new ConstantValue(ConstantMatch.Kind.INT, Optional.of(value));
     }
 
-    /** 确定性文本，用于台账、拒绝理由与测试断言。 */
+    /** 确定性文本，用于记录表、拒绝理由与测试断言。 */
     public String describe() {
         return kind + value.map(found -> "=" + found).orElse("");
     }

@@ -71,7 +71,7 @@ public final class ModIdScopes {
             return cut < 0 ? artifact : artifact.substring(0, cut);
         }
 
-        /** 台账里的一行：{@code 来源(版本)}。 */
+        /** 记录表里的一行：{@code 来源(版本)}。 */
         public String describe() {
             return artifact + "(" + version + ")";
         }

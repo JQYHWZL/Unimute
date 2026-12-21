@@ -10,7 +10,7 @@ import java.util.List;
  * 本来合法、本来能落地的注入。那是伪装成"拒绝"的静默少做，最难被发现。
  *
  * <p>现在的口径：能成的照常成（{@link Accepted} 同时携带没成的那些记录），一条都没成才是 {@link Rejected}。
- * CLS-006 说的是<b>整次转换</b>不许部分加载，不是"每条计划必须连坐"——没成的那些会被逐条写进台账，
+ * CLS-006 说的是<b>整次转换</b>不许部分加载，不是"每条计划必须连坐"——没成的那些会被逐条写进记录表，
  * 该拒绝的地方一点没少。
  */
 public sealed interface InjectionPlanResult {
@@ -19,9 +19,9 @@ public sealed interface InjectionPlanResult {
      * 至少一条计划成立；计划与拒绝记录都已按固定键排序。
      *
      * @param plans     成立的计划（没有注入注解的类返回空列表）
-     * @param rejections 没能成立的那几条注解；它们同样会进台账，不是"被忽略"
+     * @param rejections 没能成立的那几条注解；它们同样会进记录表，不是"被忽略"
      * @param gaps      形态合法、我们没承载、因而没有注入的声明（{@link SelectorGap}）；
-     *                  它们进台账记「跳过」，不让整类不成立
+     *                  它们进记录表记「跳过」，不让整类不成立
      */
     record Accepted(List<InjectionPlan> plans, List<InjectionRejection> rejections, List<SelectorGap> gaps)
             implements InjectionPlanResult {

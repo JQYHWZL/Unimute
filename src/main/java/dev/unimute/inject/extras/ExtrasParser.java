@@ -310,7 +310,7 @@ final class ExtrasParser {
         };
     }
 
-    /** 把局部拒绝折进总表并补上注解名：同一条声明可能在两个注解上各拒一次，台账要能分开数。 */
+    /** 把局部拒绝折进总表并补上注解名：同一条声明可能在两个注解上各拒一次，记录表要能分开数。 */
     private static void absorb(List<ExtrasRefusal> sink, List<ExtrasRefusal> local, ExtrasKind kind) {
         for (ExtrasRefusal refusal : local) {
             sink.add(refusal.annotated(kind.annotationName()));

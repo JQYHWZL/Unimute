@@ -61,7 +61,7 @@ public enum TransformRejectionCode {
      * {@code @Slice} 的形态合法、我们读得懂，只是那种端点形态我们没实现——缺口，照常加载。
      *
      * <p>与 {@link #MIXIN_SLICE_UNSUPPORTED} 的分界：能不能把端点解析到一条确定指令。解析不到是因为我们的
-     * 求解器不认那种端点（而不是端点点名的不是指令），归我方债；端点本身不是指令、或区间反向，才是模组写坏。
+     * 求解器不认那种端点（而不是端点点名的不是指令），归加载器自己的问题；端点本身不是指令、或区间反向，才是模组写坏。
      */
     MIXIN_SLICE_FORM_UNIMPLEMENTED,
 
@@ -109,8 +109,8 @@ public enum TransformRejectionCode {
      *
      * <p>三档结局分开（{@code CallbackInjector.java:470-500}）：{@code CAPTURE_FAILSOFT} 打印警告并跳过该注入点，
      * {@code CAPTURE_FAILHARD} 硬失败，{@code CAPTURE_FAILEXCEPTION} 生成必抛桩。本码用于后两档；
-     * {@code FAILSOFT} 的那一条也带本码，但台账状态是「跳过」而不是「拒绝」——跳过不是静默：
-     * 它同样是台账上的一行，只是不把整件制品判死。
+     * {@code FAILSOFT} 的那一条也带本码，但记录表状态是「跳过」而不是「拒绝」——跳过不是静默：
+     * 它同样是记录表上的一行，只是不把整件制品判死。
      */
     INJECT_LOCALS_SIGNATURE_UNMATCHED,
 
@@ -194,7 +194,7 @@ public enum TransformRejectionCode {
      * 处理器标了 {@code @Coerce}、处心声明了一个比目标更宽的返回类型，而这一档宽度我们判不了：
      * 上游用类层级表（{@code Injector#canCoerce} 的 {@code hasSuperClass}）就能放行，我们没有那张表。
      *
-     * <p><b>归我方债，不是模组缺陷</b>：模组没写错，上游在那个位置是能工作的。所以这一档必须与
+     * <p><b>归加载器自己的问题，不是模组缺陷</b>：模组没写错，上游在那个位置是能工作的。所以这一档必须与
      * {@link #REDIRECT_HANDLER_DESCRIPTOR_MISMATCH}（没标 {@code @Coerce} 的签名错误，归模组）分开记——
      * 文案可以共用，性质只能有一个。目前只放行 {@code java/lang/Object} 父档（不查表就成立）。
      */
@@ -275,7 +275,7 @@ public enum TransformRejectionCode {
     /**
      * 混入类的静态初始化体我们搬不了：它的体用了局部变量槽。
      *
-     * <p><b>结局是带码拒绝，不是「记债继续」</b>——这是「能力缺口记债继续」原则的一处明示例外，理由见
+     * <p><b>结局是带码拒绝，不是「记待办继续」</b>——这是「能力缺口记待办继续」原则的一处明示例外，理由见
      * {@code docs/known-gaps.md}：静态初始化被跳过后，它赋值的静态字段恒为 {@code null}，玩家那边看到的是
      * 加载器在游戏初始化里抛 {@code NullPointerException}，没人能从那条栈追到「我们少搬了一段初始化」。
      * 推迟成运行期莫名 null 比当场拒绝更糟。

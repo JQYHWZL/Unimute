@@ -67,7 +67,7 @@ public final class MappingTables {
     /** 开发目录形态下清单的文件名（与 {@link #MAPS_RESOURCE} 同级）。 */
     public static final String MANIFEST_FILE = "unimute-maps.properties";
 
-    /** 表取不到时的码：我方债（表是我们发行物的一部分）。 */
+    /** 表取不到时的码：加载器自己的问题（表是我们发行物的一部分）。 */
     public static final String ABSENT_CODE = dev.unimute.failure.Refusals.MAPPING_TABLE_ABSENT;
 
     /**

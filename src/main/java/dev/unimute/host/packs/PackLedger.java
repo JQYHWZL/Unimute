@@ -15,23 +15,23 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * 资源层台账：哪些路径被盖住、哪些是合并语义、哪些只是同一个模组的两个构建。
+ * 资源层记录表：哪些路径被盖住、哪些是合并语义、哪些只是同一个模组的两个构建。
  *
- * <p><b>为什么台账在装载期就定下来</b>：启动摘要要能一行一条地说出来，而资源在游戏里被读走的时机很晚，
- * 那时再算等于把「我们放弃了什么」藏进一次查询的副作用里。台账只算一次，摘要与 {@code unimute-report.json}
+ * <p><b>为什么记录表在装载期就定下来</b>：启动摘要要能一行一条地说出来，而资源在游戏里被读走的时机很晚，
+ * 那时再算等于把「我们放弃了什么」藏进一次查询的副作用里。记录表只算一次，摘要与 {@code unimute-report.json}
  * 读的是同一份。
  *
  * <p><b>同名不等于冲突</b>（2026-12-02 语料：61441 条条目、52332 条路径、8855 条同名，其中 8706 条是同一模组的
  * 两个加载器构建）。所以判据先归一到模组：同 modId 的多份制品算「同族重复」，只记一行计数，
  * 不逐条占用摘要；只有不同模组抢同一路径才是包优先级问题，逐条列。
  *
- * <p><b>这里没有「内容相同」的判断</b>：同族重复只比了路径名，没比字节。台账不许写「内容相同」。
+ * <p><b>这里没有「内容相同」的判断</b>：同族重复只比了路径名，没比字节。记录表不许写「内容相同」。
  *
  * <p><b>标签要按语义归并，不是按路径</b>：同一个标签在 Fabric 料里叫 {@code c:iron_ingots}、在 Forge 料里叫
  * {@code forge:ingots/iron}，路径不同、语义相同。只按路径看，两份标签永远「没有关系」——玩家装了两种加载器的
- * 模组时，配方找不到材料却没有任何一行台账说得出来。所以这里把每条标签定义交给别名表（{@code dev.unimute.alias}，
+ * 模组时，配方找不到材料却没有任何一行记录说得出来。所以这里把每条标签定义交给别名表（{@code dev.unimute.alias}，
  * 全仓唯一一份跨写法对照）：**转换**（写法 → 语义）与**判定**（我们认不认这条写法、目标体系有没有对应写法）
- * 都走那一处；认不出来的写法由台账留下一行 {@code alias-miss …}，不再静默当成「这个标签不存在」。
+ * 都走那一处；认不出来的写法由记录表留下一行 {@code alias-miss …}，不再静默当成「这个标签不存在」。
  */
 public final class PackLedger {
 
@@ -98,7 +98,7 @@ public final class PackLedger {
      * <ol>
      *   <li><b>转换</b>：路径 → {@code (注册表, 标签写法)} → 语义 id，全走别名表；</li>
      *   <li><b>判定</b>：认不认得、目标写法体系有没有对应写法，也全走别名表（同一个入口，不另写一份对照）；</li>
-     *   <li><b>留痕</b>：认不出来的写法由台账印 {@code alias-miss …}；不在别名范围里的（原版命名空间、
+     *   <li><b>留痕</b>：认不出来的写法由记录表印 {@code alias-miss …}；不在别名范围里的（原版命名空间、
      *       模组自有包名）不进未命中，只进 tally 的 {@code excluded=} 与它自己的理由分布——
      *       否则命中率的分母会被原版内容占满。</li>
      * </ol>
@@ -190,7 +190,7 @@ public final class PackLedger {
         return String.join(",", parts);
     }
 
-    /** 台账行，摘要用：逐条列，超过 {@link #SUMMARY_CAP} 时截断并给出一行剩余计数。 */
+    /** 记录行，摘要用：逐条列，超过 {@link #SUMMARY_CAP} 时截断并给出一行剩余计数。 */
     public List<String> lines() {
         List<String> lines = new ArrayList<>();
         lines.addAll(capped("pack-override", overrideLines));
@@ -204,7 +204,7 @@ public final class PackLedger {
         return lines;
     }
 
-    /** 全量台账行（{@code unimute-report.json} 用）：不截断。 */
+    /** 全量记录行（{@code unimute-report.json} 用）：不截断。 */
     public List<String> allLines() {
         List<String> lines = new ArrayList<>();
         lines.addAll(overrideLines);

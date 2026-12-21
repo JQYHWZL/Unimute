@@ -13,7 +13,7 @@ import java.util.Objects;
  * 用的哪套写法、在哪个加载器上失败，加上原始 {@code ClassNotFoundException} 作 cause。
  *
  * <p>码用 {@link CrashDiagnostic#CODE}（{@code INTERNAL_DEFECT}）：它是已登记的「我们自己的缺陷」出口，
- * 不进拒绝码表、不进 gaps 台账、不进通过率分母。更细的码（本文建议 {@code HOST_VIEW_LOADER_MISMATCH}）
+ * 不进拒绝码表、不进 gaps 记录表、不进通过率分母。更细的码（本文建议 {@code HOST_VIEW_LOADER_MISMATCH}）
  * 要由契约侧登记后才有产出点，登记之前不在这里编一个未登记的名字。
  */
 public final class HostClassUnloadable extends IllegalStateException {

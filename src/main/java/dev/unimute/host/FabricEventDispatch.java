@@ -19,7 +19,7 @@ import java.util.function.Function;
  * 事件对象点着」，不重实现 {@code net/fabricmc/fabric/**}（用户口径：交集即两份定义）。
  *
  * <p>失败只有**一处消化**：每个失败点在 {@code fireOne} 里转成 {@link EventDispatchException}
- * （带码 + 主体 + 原文），由 {@link #fire} 那一个 catch 统一记台账并跳过——一个坏事件对象不该拦住其余登记。
+ * （带码 + 主体 + 原文），由 {@link #fire} 那一个 catch 统一记记录表并跳过——一个坏事件对象不该拦住其余登记。
  */
 final class FabricEventDispatch {
 
@@ -104,14 +104,14 @@ final class FabricEventDispatch {
                 fireOne(registration, classResolver);
                 fired.add(key);
             } catch (EventDispatchException failed) {
-                // 唯一一处消化：refuseDispatchFailure 记台账，返回进 skipped 的一行。
+                // 唯一一处消化：refuseDispatchFailure 记记录表，返回进 skipped 的一行。
                 skipped.add(key + " reason=" + refuseDispatchFailure(failed));
             }
         }
         return new Outcome(fired, skipped);
     }
 
-    /** 拒绝汇（名字以 refuse 开头是闸门认的「提出路」）：记一条台账，返回人话原因。 */
+    /** 拒绝汇（名字以 refuse 开头是闸门认的「提出路」）：记一条记录表，返回人话原因。 */
     private static String refuseDispatchFailure(EventDispatchException failed) {
         HostBridge.recordGap(failed.code(), failed.subject(), failed.detail());
         return failed.detail();

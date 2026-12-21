@@ -77,7 +77,7 @@ public final class ArgInjectionParser {
      * 带目标类成员清单的解析：裸名选择器由 {@link BareNameExpansion} 展开成逐方法的计划。
      *
      * @param mixinClassBytes class 文件字节
-     * @param inventory       目标类成员清单；为空时裸名按缺口记，原因写进台账
+     * @param inventory       目标类成员清单；为空时裸名按缺口记，原因写进记录表
      */
     public ArgParseResult parse(byte[] mixinClassBytes, TargetMethodInventory inventory) {
         return parse(mixinClassBytes, inventory, TargetNameTranslation.IDENTITY);
@@ -87,7 +87,7 @@ public final class ArgInjectionParser {
      * 带目标名翻译的解析：{@code @Mixin(targets=...)} 里写的是制品命名空间的名字，进字节查找前必须换到宿主命名空间。
      *
      * <p>翻译有两种失败，<b>不许落同一个码</b>：{@code NotInVersion}（该命名空间索引完整、确实没有这个类）归模组；
-     * {@code NotIndexed}（我们没覆盖这个命名空间）归我方债，走 {@link ArgGapCode#TARGET_NOT_INDEXED}。
+     * {@code NotIndexed}（我们没覆盖这个命名空间）归加载器自己的问题，走 {@link ArgGapCode#TARGET_NOT_INDEXED}。
      * 合成一个码就是拿不完整的视野去判模组有罪。
      *
      * @param mixinClassBytes class 文件字节
@@ -777,10 +777,10 @@ public final class ArgInjectionParser {
     }
 
     /**
-     * 一条缺口的构造点。<b>目标类只在唯一时给</b>：多目标时随便挑一个会让台账读成「只有这一条目标受影响」，
+     * 一条缺口的构造点。<b>目标类只在唯一时给</b>：多目标时随便挑一个会让记录表读成「只有这一条目标受影响」，
      * 而真实形状是「这条声明在每一个目标上都没承载」。
      *
-     * <p>为什么必须带目标类：台账的 {@code owner} 一栏是按目标类算的（宿主 / 制品 / 平台）。此前这一列填的是
+     * <p>为什么必须带目标类：记录表的 {@code owner} 一栏是按目标类算的（宿主 / 制品 / 平台）。此前这一列填的是
      * <b>Mixin 类自己</b>，于是每一条「我们没承载」都被记成 {@code owner=MOD}——读的人以为这是模组自己的类，
      * 而理由正文写的是我们没拿到成员清单。归因错一次，玩家就去找模组作者，作者会说不是他的问题。
      */

@@ -94,7 +94,7 @@ public final class HostCodes {
     /**
      * 模组屏上「打开文件夹」按钮按下了却没有可用的打开路径（无桌面环境，或系统打开器没装上）。
      *
-     * <p>归环境还是归我们，看证据：无桌面环境是环境（玩家自己启动成无头），打开器没装上是我方债。
+     * <p>归环境还是归我们，看证据：无桌面环境是环境（玩家自己启动成无头），打开器没装上是加载器自己的问题。
      * 两句话都写进 detail，不合并——合并后那一行读起来是一句无法行动的道歉。
      */
     public static final String UI_MODS_OPEN_FOLDER_UNAVAILABLE = "UI_MODS_OPEN_FOLDER_UNAVAILABLE";
@@ -105,7 +105,7 @@ public final class HostCodes {
     // ───────────────────────── 接口注入（Forge interface injection） ─────────────────────────
     //
     // 这一族全部归**内部缺陷通道**：触发条件都是「我们自己的表或构建坏了」，不是模组的问题。
-    // 所以它们不进拒绝码表、不进 gaps 台账、不进通过率分母，而是 [INTERNAL_DEFECT]、exit 3。
+    // 所以它们不进拒绝码表、不进 gaps 记录表、不进通过率分母，而是 [INTERNAL_DEFECT]、exit 3。
     // 判据：一个码在「模组完全正常」的输入上也会产出，它就不是拒绝码（UNIM-67 2026-12-01 定）。
 
     /** 接口注入表找不到、或表还没装就被查询。玩家看到的是：加载器自己报错退出。 */
@@ -140,7 +140,7 @@ public final class HostCodes {
     // 「我们的锚点在新版还在不在」这件加载器自己的事——制品已经照常加载，只是某个功能点我们没挂上。
 
     /**
-     * 锚点方法在目标版本不存在。归属看 {@code source}：{@code DECLARED_BY_US} 是我方债（我们挂错了地方，
+     * 锚点方法在目标版本不存在。归属看 {@code source}：{@code DECLARED_BY_US} 是加载器自己的问题（我们挂错了地方，
      * 重选锚点）；{@code DECLARED_BY_UPSTREAM} 只报警，相位语义是上游定的，我们改不了。
      */
     public static final String ANCHOR_ABSENT = "ANCHOR_ABSENT";
@@ -152,7 +152,7 @@ public final class HostCodes {
     public static final String ANCHOR_RESHAPED = "ANCHOR_RESHAPED";
 
     /**
-     * 我们依赖的那一次调用在目标版本没有了（selector 解析不到）。**我方债**，且必须进启动摘要
+     * 我们依赖的那一次调用在目标版本没有了（selector 解析不到）。**加载器自己的问题**，且必须进启动摘要
      * 「本次加载我们放弃了什么」——相位没了就是功能没了，只写日志等于让玩家少一个功能却查不到原因。
      */
     public static final String ANCHOR_PHASE_DRIFT = "ANCHOR_PHASE_DRIFT";

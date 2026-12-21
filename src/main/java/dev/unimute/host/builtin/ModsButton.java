@@ -168,14 +168,14 @@ public final class ModsButton {
         } catch (RuntimeException | LinkageError failed) {
             // 这是原则，不只是这个按钮的 bug：**我们自己的注入处理器内部不许把游戏打死**。
             // 玩家的窗口已经起来了，宁可少一个按钮，也要让 TitleScreen.init 正常返回。
-            // 但缺口必须响亮：码 + 人话 + 首帧，进台账，别让「少了个按钮」变成没人知道的事。
+            // 但缺口必须响亮：码 + 人话 + 首帧，进记录表，别让「少了个按钮」变成没人知道的事。
             refuseButtonBuild(failed);
         } finally {
             flushUnreadable();
         }
     }
 
-    /** 缺口的唯一出口：一行码 + 人话 + 首帧，进 {@link HostBridge} 的台账并打到 stdout。 */
+    /** 缺口的唯一出口：一行码 + 人话 + 首帧，进 {@link HostBridge} 的记录表并打到 stdout。 */
     private static void refuseButtonBuild(Throwable failed) {
         String detail = humanOf(failed);
         HostBridge.FacadeGap gap = HostBridge.recordGap(HostCodes.UI_BUTTON_BUILD_FAILED, "TitleScreen mods 按钮",
@@ -912,7 +912,7 @@ public final class ModsButton {
                     action.run();
                 } catch (RuntimeException | LinkageError failed) {
                     // 同理：不往 render/input 线程抛。玩家点一下按钮不该把进程打死，
-                    // 但「没反应」也不该只有玩家知道：码 + 台账。
+                    // 但「没反应」也不该只有玩家知道：码 + 记录表。
                     reportDefect(HostCodes.UI_BUTTON_BUILD_FAILED + ": 按钮动作失败（已记缺口，不往上抛）" + failed);
                 }
                 return method.getReturnType() == void.class ? null : Boolean.TRUE;

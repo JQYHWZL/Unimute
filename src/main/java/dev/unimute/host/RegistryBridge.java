@@ -20,11 +20,11 @@ import java.util.TreeMap;
 import java.util.function.Supplier;
 
 /**
- * 注册桥：把模组经 Forge 垫片登记的延迟项转进原版注册表，并把「真的进去了几条」记成台账。
+ * 注册桥：把模组经 Forge 垫片登记的延迟项转进原版注册表，并把「真的进去了几条」记成记录表。
  *
  * <p>为什么必须有这一层：Forge 模组登记的是 {@code DeferredRegister} 的延迟项，落地时刻由事件总线派发
  * {@code RegisterEvent} 决定。我们的事件总线还没接进启动路径，所以落地不能靠上游，只能由我们自己做——
- * 而且必须做得**可查**：每条落地留一行台账，落地失败带码记缺口，不许 catch 之后接着往下跑。
+ * 而且必须做得**可查**：每条落地留一行记录，落地失败带码记缺口，不许 catch 之后接着往下跑。
  *
  * <p>反射边界：本类属于应用加载器一侧，<b>不 import 任何垫片类型</b>（{@code net.minecraftforge.**}），
  * 也不 import 原版类型。原版入口一律用 {@code Class.forName(..., false, loader)} 在宿主加载器里按固定名字解析：
@@ -39,9 +39,9 @@ import java.util.function.Supplier;
  *
  * <p>三条不变式：
  * <ol>
- *   <li><b>只有真的调用成功才记台账</b>：{@link Landed} 的产生点在 {@code method_10230} 返回之后。</li>
+ *   <li><b>只有真的调用成功才记记录表</b>：{@link Landed} 的产生点在 {@code method_10230} 返回之后。</li>
  *   <li><b>每个延迟项要么落地要么有缺口</b>：两条路的记录都带码（{@link CapabilityGapCodes}），不新增码。</li>
- *   <li><b>输出顺序与遍历顺序无关</b>：台账按 (标识符, 注册表键) 排序，摘要行的 ids 取排序后的前三个。</li>
+ *   <li><b>输出顺序与遍历顺序无关</b>：记录表按 (标识符, 注册表键) 排序，摘要行的 ids 取排序后的前三个。</li>
  * </ol>
  *
  * <p><b>证据口径</b>：单元夹具能证明的是「桥被调用」（账里有一条延迟项、缺口带码），不能证明「进了原版注册表」——
@@ -160,7 +160,7 @@ public final class RegistryBridge {
     /** {@code TagKey#location()} 的 intermediary 名：record 访问器 {@code comp_327()}。 */
     static final String TAG_KEY_LOCATION_METHOD = "comp_327";
 
-    /** 缺口台账里「我方」的归属名：查询失败是我们自己的视野缺口，不许写成任何一个模组的 id。 */
+    /** 缺口记录表里「我方」的归属名：查询失败是我们自己的视野缺口，不许写成任何一个模组的 id。 */
     static final String HOST_SELF = "unimute";
 
     /** 声明分量没接线时 {@code registered=} 的取值：这是「没量过」，不是数字 0。 */
@@ -183,13 +183,13 @@ public final class RegistryBridge {
     /**
      * 本次运行的**注册声称**：谁往哪张表要放哪个 id（{@link Claim}）。
      *
-     * <p>为什么它必须与 {@link Landed} 分开：台账只记「真的落进去了的」，而唯一性要判的恰恰是
-     * 「有没有两个单元想要同一格」——撞名的那一条永远进不了台账（它在落地前就被挡下了）。
+     * <p>为什么它必须与 {@link Landed} 分开：记录表只记「真的落进去了的」，而唯一性要判的恰恰是
+     * 「有没有两个单元想要同一格」——撞名的那一条永远进不了记录表（它在落地前就被挡下了）。
      * 所以在 {@link #landOne} 这一个卡口处先记声称，再判重：声称是事实，落地是结果。
      */
     private static List<Claim> claims = new ArrayList<>();
     private static List<HostRunner.Gap> recordedGaps = new ArrayList<>();
-    /** 已记过的查询失败（表|查什么|原因）：查询可能每帧发生，缺口台账不许跟着涨。 */
+    /** 已记过的查询失败（表|查什么|原因）：查询可能每帧发生，缺口记录表不许跟着涨。 */
     private static Set<String> recordedQueryGaps = new java.util.TreeSet<>();
     /** 最近一次算出的摘要行：崩溃页与界面读它，不另算。 */
     private static Summary lastSummary;
@@ -289,7 +289,7 @@ public final class RegistryBridge {
             Objects.requireNonNull(modId, "landed.modId");
         }
 
-        /** 台账行：{@code registry registered <id> kind=<注册表键> mod=<模组>}。 */
+        /** 记录行：{@code registry registered <id> kind=<注册表键> mod=<模组>}。 */
         public String line() {
             return "registry registered " + identifier + " kind=" + registryId + " mod=" + modId;
         }
@@ -353,13 +353,13 @@ public final class RegistryBridge {
     }
 
     /**
-     * 启动摘要的七项行 + 台账。
+     * 启动摘要的七项行 + 记录表。
      *
      * <p>七项必须同一次取出、一行打印：分开取会印出自相矛盾的行（一条写着 matched=3、另一条写着 0 条注册）。
      *
      * <p><b>两条轴，不许折成一个数。</b>{@code scanned}/{@code matched}/{@code blocked}/
      * {@code executable}/{@code unmatched} 描述的是**我们看见了什么**（静态站点）；
-     * {@code registered}/台账描述的是**运行期真的调用成功了几条**（延迟项由模组字节码在运行期登记，
+     * {@code registered}/记录表描述的是**运行期真的调用成功了几条**（延迟项由模组字节码在运行期登记，
      * 一条站点可能对应多个落地项，也可能一个都不落地）。把两条轴相加，就等于把「我们看见了声明」
      * 算成「模组的东西进了注册表」。
      *
@@ -372,7 +372,7 @@ public final class RegistryBridge {
      * @param scanned    扫过的类数
      * @param matched    命中规则表的注册站点数
      * @param executable 其中我们今天有执行路径的站点数
-     * @param blocked    其中进了缺口台账、逐条点名的站点数
+     * @param blocked    其中进了缺口记录表、逐条点名的站点数
      * @param unmatched  看起来像注册、但规则表没覆盖的调用数
      * @param landed     真的进了原版注册表的条目（{@code registered} 就是它的大小，不是扫描数）
      */
@@ -484,7 +484,7 @@ public final class RegistryBridge {
                     + " path=" + route.text() + " landing=" + landing.text();
         }
 
-        /** 台账（逐条落地行），顺序与 {@link #landed()} 一致。 */
+        /** 记录表（逐条落地行），顺序与 {@link #landed()} 一致。 */
         public List<String> ledger() {
             List<String> lines = new ArrayList<>();
             for (Landed entry : landed) {
@@ -783,7 +783,7 @@ public final class RegistryBridge {
     /**
      * 某个垫片成员被调用、而我们实现不了它（缺口码 {@link HostFailure#SHIM_MEMBER_UNIMPLEMENTED}）。
      *
-     * <p>记一行再抛：抛出点给的是「这一次调用失败了」，台账给的是「本次启动放弃了哪些能力」。
+     * <p>记一行再抛：抛出点给的是「这一次调用失败了」，记录表给的是「本次启动放弃了哪些能力」。
      * 只抛不记，玩家看到的是一行异常；只记不抛，模组会拿着假值继续走。
      */
     public static void shimMemberUnimplemented(String namespace, String member, String capability) {
@@ -1042,14 +1042,14 @@ public final class RegistryBridge {
                 "TagKey 里没有静态入口 " + TAG_KEY_CREATE_METHOD + "(ResourceKey, ResourceLocation)");
     }
 
-    /** 标签键的人话形态（{@code #namespace:path}）：台账与异常里都用它，别让人去猜一个 {@code TagKey} 是什么。 */
+    /** 标签键的人话形态（{@code #namespace:path}）：记录表与异常里都用它，别让人去猜一个 {@code TagKey} 是什么。 */
     public static String tagKeyText(Object tagKey) {
         ClassLoader loader = requireLoader();
         Object location = invoke(method(load(loader, VANILLA_TAG_KEY), TAG_KEY_LOCATION_METHOD), tagKey);
         return "#" + location;
     }
 
-    /** 一张表本身；不存在时带码抛，并且台账里留一条指名「哪张表、查什么、为什么没有」。 */
+    /** 一张表本身；不存在时带码抛，并且记录表里留一条指名「哪张表、查什么、为什么没有」。 */
     private static Object requireRegistry(String registryName, String what) {
         return registryByName(registryName).orElseThrow(() -> absentQuery(
                 registryName, what, "本版本没有这张原版注册表"));
@@ -1058,9 +1058,9 @@ public final class RegistryBridge {
     /**
      * 一次**查询**答不出时的异常：消息里带码、带表名、带被查的键、带原因。
      *
-     * <p>为什么查询失败也要进缺口台账：这些查询发生在模组代码里，异常会顺着模组自己的栈抛出去，
-     * 玩家只看到一段模组的栈；台账里那一条才是我们能负责的形态——「哪个表、哪个键、为什么没有」。
-     * 同一次运行里同一组三元组只记一条（查询可能每帧发生），台账不跟着涨。
+     * <p>为什么查询失败也要进缺口记录表：这些查询发生在模组代码里，异常会顺着模组自己的栈抛出去，
+     * 玩家只看到一段模组的栈；记录表里那一条才是我们能负责的形态——「哪个表、哪个键、为什么没有」。
+     * 同一次运行里同一组三元组只记一条（查询可能每帧发生），记录表不跟着涨。
      */
     private static Absent absentQuery(String registryName, String what, String reason) {
         recordQueryGap(registryName, what, reason);
@@ -1160,7 +1160,7 @@ public final class RegistryBridge {
      * 靠 {@code EventDispatch.postModBus} 按登记时的模组上下文过滤；{@code owner} 为空的登记项收不到，
      * 条数由 {@code ownerless=} 单独报出来，不静默。
      *
-     * <p><b>失败不吞</b>：事件类/阶段常量解析不到时抛 {@link Absent}（带码），由调用方并进缺口台账——
+     * <p><b>失败不吞</b>：事件类/阶段常量解析不到时抛 {@link Absent}（带码），由调用方并进缺口记录表——
      * 那意味着垫片面与这一份 Forge API 面对不上，是能力缺口不是模组缺陷。
      *
      * @param eventSimpleName 阶段事件类的简单名（必须是 {@link #LIFECYCLE_STAGES} 的键）
@@ -1610,7 +1610,7 @@ public final class RegistryBridge {
                                     + registries.keySet() + "），这条注册没有落点"));
             Object identifier = vanillaIdentifier(loader, pending.namespace(), pending.path());
             String fullId = pending.namespace() + ":" + pending.path();
-            // 先记声称再判重：撞名的那一条进不了台账，而「有谁想要这一格」正是唯一性要读的事实。
+            // 先记声称再判重：撞名的那一条进不了记录表，而「有谁想要这一格」正是唯一性要读的事实。
             synchronized (LOCK) {
                 claims.add(new Claim(registryId, fullId, pending.modId(), pending.declaration()));
             }
@@ -1925,7 +1925,7 @@ public final class RegistryBridge {
     }
 
     /**
-     * 一条失败：**带码** + 具体细节，由调用点的 catch 折成缺口台账。
+     * 一条失败：**带码** + 具体细节，由调用点的 catch 折成缺口记录表。
      *
      * <p>消息里带码是刻意的：这个异常会顺着模组自己的栈抛出去，日志里那一行如果不写码，
      * 报表就把它算成「未登记码」，一条真实失败从此消失在「其它」里。

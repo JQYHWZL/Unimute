@@ -9,10 +9,10 @@ import java.util.Objects;
  * 缺席，归因也落在我们这边（AGENTS.md「缺口是债，不是通过」）。两者混成一个类型，消费方就只能靠理由措辞
  * 区分归因。
  *
- * <p>{@code code} 直接取 {@link LedgerCodes} 的常量：缺口最终要落成台账的一行，而台账码是那张表唯一的
+ * <p>{@code code} 直接取 {@link LedgerCodes} 的常量：缺口最终要落成记录表的一行，而记录码是那张表唯一的
  * 登记处；在这里另起一套码，报表按码聚合时就会多出一栏没人登记的名字。
  *
- * @param code          台账码（{@link LedgerCodes} 的常量）
+ * @param code          记录码（{@link LedgerCodes} 的常量）
  * @param mixinClass    声明这条注入的 Mixin 类（点分二进制名）
  * @param handlerMember 处理器成员 {@code name+descriptor}
  * @param targetClass   {@code @Mixin} 目标类（点分二进制名）；说不清是哪个目标时为空串

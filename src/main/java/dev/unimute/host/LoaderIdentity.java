@@ -54,7 +54,7 @@ public final class LoaderIdentity {
     /** id → 版本线（如 forge 的 {@code 47.x}）；缺这一栏的身份不在表里。 */
     private static volatile Map<String, String> lines;
 
-    /** 这一次是从哪个位置读到的：错误信息与台账都要能说清「答的是哪一份」。 */
+    /** 这一次是从哪个位置读到的：错误信息与记录表都要能说清「答的是哪一份」。 */
     private static volatile String source;
 
     private LoaderIdentity() {}
@@ -91,7 +91,7 @@ public final class LoaderIdentity {
         return line;
     }
 
-    /** 表里全部身份（排序后）；报告与台账用。 */
+    /** 表里全部身份（排序后）；报告与记录表用。 */
     public static List<String> identities() {
         return List.copyOf(new java.util.TreeSet<>(table().keySet()));
     }

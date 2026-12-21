@@ -64,7 +64,7 @@ final class InterfaceInjection {
 
     /** 表里声明了某个类要补接口、而字节最终没变：表与字节对不上，按加载器缺陷响亮失败。 */
     // 本族诊断码一律引用 failure/HostCodes 里的常量（码的字符串只在登记表里定义一次）；
-    // 算我方债的那几枚走 failure/CapabilityGapCodes。这里各持一份同名常量迟早分出两个字面值。
+    // 算加载器自己的问题的那几枚走 failure/CapabilityGapCodes。这里各持一份同名常量迟早分出两个字面值。
 
     private static final String TABLE_RESOURCE = "dev/unimute/host/forge-interface-injection.tsv";
     private static final String PROVENANCE_RESOURCE = "dev/unimute/host/forge-interface-injection.properties";

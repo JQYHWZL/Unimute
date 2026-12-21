@@ -147,7 +147,7 @@ final class SplashMods {
         }
     }
 
-    /** 读失败的唯一出口：码与原因打进台账，状态记 {@link Origin#UNREADABLE}（不折成过期、不静默）。 */
+    /** 读失败的唯一出口：码与原因打进记录表，状态记 {@link Origin#UNREADABLE}（不折成过期、不静默）。 */
     private static Origin reportDefect(String reason, Consumer<String> out) {
         out.accept("UNIMUTE_PROGRESS report=unreadable code=" + HostCodes.UI_LOAD_REPORT_UNREADABLE
                 + " reason=" + reason);

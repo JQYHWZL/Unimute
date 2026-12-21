@@ -45,7 +45,7 @@ final class ProjectedTargetCoverage {
     /** 本次启动在用的那份宿主索引视图；启动装配时装一次（{@code LoaderMain} 与 {@code HostLauncher} 两处）。 */
     private static volatile HostClassView view;
 
-    /** 已记过的目标类：同一个类被几十个模组类引用也只记一行，台账不该被同一件事刷满。 */
+    /** 已记过的目标类：同一个类被几十个模组类引用也只记一行，记录表不该被同一件事刷满。 */
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
     private ProjectedTargetCoverage() {}
@@ -82,7 +82,7 @@ final class ProjectedTargetCoverage {
     }
 
     /**
-     * 产品路径：检查一段**投影后**的字节，把索引确认不了的宿主类逐条记进缺口台账。
+     * 产品路径：检查一段**投影后**的字节，把索引确认不了的宿主类逐条记进缺口记录表。
      *
      * <p>没装视图时这条什么也不记——但 {@link #evidence()} 已经把「没装」说出去了，
      * 不会被读成「一条都没缺」。
