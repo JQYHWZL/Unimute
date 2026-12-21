@@ -90,6 +90,21 @@ public class ForgeHooksClient {
     /** 上游 {@code private static final Map<ModelLayerLocation, Supplier<LayerDefinition>> layerDefinitions}。 */
     private static final Map<class_5601, Supplier<?>> LAYER_DEFINITIONS = new LinkedHashMap<>();
 
+    /**
+     * 上游:1210 附近——UI 远平面。
+     *
+     * <p>上游式子是 {@code 1000.0F + 10000.0F * (1 + guiLayers.size())}，{@code guiLayers} 是
+     * 「当前压着的 GUI 层」栈。我们没有屏幕渲染管线（见 {@link #drawScreen}），栈恒空，
+     * 所以取值恒为 {@code 11000.0F}——那是上游在「一层都没压」时的真实返回值，不是编出来的数。
+     * 等 GUI 层栈落地，这里改成读栈，式子照抄。
+     */
+    public static float getGuiFarPlane() {
+        return GUI_FAR_PLANE_EMPTY_STACK;
+    }
+
+    /** 上游 {@code 1000 + 10000 * (1 + 0)}：GUI 层栈为空时的 UI 远平面。 */
+    private static final float GUI_FAR_PLANE_EMPTY_STACK = 11000.0F;
+
     /** 上游:413：每帧画屏幕。未实现——详见类注释（缺 {@code ScreenEvent.Render} 与渲染管线）。 */
     public static void drawScreen(
             class_437 screen, class_332 guiGraphics, int mouseX, int mouseY, float partialTick) {

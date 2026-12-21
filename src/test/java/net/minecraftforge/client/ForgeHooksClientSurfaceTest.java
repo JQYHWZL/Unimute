@@ -37,4 +37,10 @@ class ForgeHooksClientSurfaceTest {
         method.invoke(null, location, definition);
         assertNotNull(definition.get(), "登记进去的 supplier 必须是调用方给的那一个，不是我们换过的");
     }
+
+    @Test
+    void getGuiFarPlaneAnswersTheEmptyLayerStackValue() {
+        assertEquals(11000.0F, ForgeHooksClient.getGuiFarPlane(), 0.0F,
+                "上游式 1000 + 10000 * (1 + 层数)；没有 GUI 层栈时上游就是 11000");
+    }
 }
