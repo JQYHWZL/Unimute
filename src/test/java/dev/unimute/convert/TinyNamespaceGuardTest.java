@@ -94,9 +94,17 @@ final class TinyNamespaceGuardTest {
     }
 
     private static final String TABLE_PROPERTY = "unimute.srgIntermediaryTable";
-    private static final Path DERIVED =
-            Path.of(System.getProperty("user.home"), ".capy", "work", "host-jar", "maps", "derived");
-    private static final Path DEFAULT_TABLE = DERIVED.resolve("srg-intermediary-a11f5271.tiny");
+
+    /**
+     * 缺省表：**随仓**那一份（{@code libs/maps/}），不是开发机缓存目录。
+     *
+     * <p>此前缺省是 {@code user.home/.capy/work/host-jar/maps/derived/srg-intermediary-a11f5271.tiny}——
+     * 那张表某台机器上某轮手工生成过，别的机器上不存在，于是这条判据只在开发机上跑过。
+     * 随仓那份是同一份 SRG→intermediary 表，且由 `libs/maps/manifest.json` 钉住 sha256。
+     */
+    private static final Path DEFAULT_TABLE = dev.unimute.paths.RepositoryRoot
+            .data("contracts/clauses.json", "libs/maps/srg-intermediary-a11f5271.tiny")
+            .orElseGet(() -> Path.of("libs/maps/srg-intermediary-a11f5271.tiny"));
 
     /**
      * 真实产物路径：显式属性优先，其次当前这一版生成物的完整文件名。

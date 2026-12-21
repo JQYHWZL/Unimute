@@ -53,7 +53,7 @@ class RealHostInputsLibrariesTest {
         String message = failure.getMessage();
         assertTrue(message.contains("INPUT_MISSING"), message);
         assertTrue(message.contains(RealHostInputs.LIBRARIES_ENV), message);
-        assertFalse(message.contains("D:/Minecraft"), "拒绝行不许再点名任何开发机路径: " + message);
+        assertFalse(message.contains("Minecraft"), "拒绝行不许再点名任何开发机路径: " + message);
     }
 
     @Test

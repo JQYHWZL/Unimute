@@ -239,12 +239,19 @@ class NestedModulesRecursiveTest {
      */
     @Test
     void realCreateFabricArtifactExpandsEveryNestedModule() throws Exception {
-        Path artifact = Path.of(
-                System.getProperty("user.home"),
-                ".capy/work/corpus1201/create-fabric-6.0.8.1+build.1744-mc1.20.1.jar");
+        // 语料位置由 RealCorpus 一处回答（环境变量 UNIMUTE_MC_CORPUS_1_20_1 指到语料根）。
+        // 此前这里拼的是 user.home + "/.capy/work/corpus1201/..."：别的机器上永远「语料没到」。
+        java.util.Optional<Path> corpus = dev.unimute.corpus.RealCorpus.find1201();
         Assumptions.assumeTrue(
-                Files.isRegularFile(artifact),
-                () -> "corpus-absent artifact=" + artifact + "：语料没到，这条用例本轮没跑");
+                corpus.isPresent(),
+                () -> "corpus-absent family=nested-modules expect="
+                        + dev.unimute.corpus.RealCorpus.ENV_1_20_1 + "：语料没到，这条用例本轮没跑");
+        Path artifact = corpus.map(directory -> directory.resolve(
+                        "create-fabric-6.0.8.1+build.1744-mc1.20.1.jar"))
+                .filter(Files::isRegularFile)
+                .orElseThrow(() -> new IllegalStateException(
+                        "语料目录在，但里面没有 create-fabric-6.0.8.1+build.1744-mc1.20.1.jar："
+                                + "语料被改坏了，不是本环境不适用"));
 
         NestedModules.Result.Collected collected = collect(artifact);
 
