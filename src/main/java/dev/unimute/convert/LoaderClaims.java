@@ -256,11 +256,19 @@ public final class LoaderClaims {
     }
 
     /**
-     * 判定完成：按 {@code format} 这一种格式加载。
+     * 判定完成：这件制品属于 {@code format} 这一族。
      *
-     * @param hybrid 两侧都实质化且 modId 相同，我们只选了其中一种
-     * @param by     这个结论由哪一级给出
-     * @param basis  判定依据行：证据级、命中那个描述符的理由、实例来源
+     * <p><b>两个格式分量各管一件事，别混读</b>：{@code format} 是<b>声明</b>（描述符这一层判出的族），
+     * {@code effective} 是<b>实际装载线</b>（选适配器/转换器要走的那条）。二者只在 1.20.1 的 NeoForge 上分叉：
+     * 描述符是 {@code mods.toml}（声明只能判出 {@code forge}），字节里却有 {@code net/neoforged} 专有面，
+     * 于是装载改走 NeoForge 线。**凡是「选哪个适配器/转换器来装载」的调用点都必须读
+     * {@link #effectiveFormat()}；读 {@code format()} 只用于回答「作者声明的是什么」**。
+     *
+     * @param format    声明的格式（描述符层面的事实，不随路由变化）
+     * @param effective 实际装载线（= {@link #effectiveFormat()}，缺省等于 {@code format}）
+     * @param hybrid    两侧都实质化且 modId 相同，我们只选了其中一种
+     * @param by        这个结论由哪一级给出
+     * @param basis     判定依据行：证据级、命中那个描述符的理由、实例来源
      */
     public record Chosen(
             Format format,
@@ -285,13 +293,16 @@ public final class LoaderClaims {
         }
 
         /**
-         * 这一次**实际由哪条适配线装载**。公共路径（{@code NestedModules} / {@code LoaderPipeline}）只读它。
+         * 这一次**实际由哪条适配线装载**——所有「选哪个适配器/转换器」的调用点都读它。
          *
          * <p>与 {@link #format()} 的区别就是 1.20.1 的 NeoForge：描述符是 {@code META-INF/mods.toml}
          * （格式声明这一层只能判出 {@code forge}），但字节里有 {@code net/neoforged} 的专有面，
          * 于是**装载**走 NeoForge 线。两个值都留着：声明是事实，路由是判定。
+         *
+         * <p>为什么不能拿 {@link #format()} 顶上：拿声明去选转换器，一件被路由到 NeoForge 的 Forge 件就会
+         * 走 Forge 适配器——那是已知的误拒形态。{@code effective} 缺省等于 {@code format}，所以只有真正
+         * 被路由的件两个值才不同。
          */
-        /** 实际装载用的格式（= {@link #effective()}）。 */
         public Format effectiveFormat() {
             return effective;
         }
