@@ -1105,10 +1105,16 @@ public final class LoaderMain {
                 out.println(line);
             }
             if (pipeline.conversionGaps().isEmpty()) {
-                // 这批未完成项只有字符串形态（注入面的整组降级走的是那条）：逐条原文照印，
-                // 宁可多印也不许只给一个数——「说了几条」与「说是哪几条」是两件事。
-                for (String debt : pipeline.unmappedDebts()) {
-                    out.println("refusal STRICT/UNMAPPED_DEBT detail=" + debt);
+                // 这批未完成项来自注入面那几轮整组降级：没有 ConversionGap，但同源同序的 Debt 是结构化的
+                // （码 / 主体 / 证据都在）。此前这里印 `refusal STRICT/UNMAPPED_DEBT detail=<整句>`：
+                // 既编了一个码表里不存在的码，又把一句话塞进 detail 当证据。现在照样逐条点名，
+                // 但用的是那条债自己的码——按码聚合的报表不会因此多出一栏「UNMAPPED_DEBT」。
+                for (LoaderPipeline.Debt debt : pipeline.debtEntries()) {
+                    out.println(dev.unimute.failure.RefusalLine.refusal(
+                            "STRICT",
+                            debt.code(),
+                            debtSubject(debt),
+                            debt.detail() + (debt.artifact().isBlank() ? "" : " artifact=" + debt.artifact())));
                 }
             }
             return EXIT_REFUSED;
@@ -1632,10 +1638,8 @@ public final class LoaderMain {
                     out.println("refusal " + conflict.get());
                     return EXIT_REFUSED;
                 }
-                out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
-                        .subject(finding.subject())
-                        .reason("这条结论没有可选项（不是玩家能选的冲突）")
-                        .detail(finding.logLine()).render());
+                out.println("REFUSED");
+                out.println(launchChoiceRefusal(finding, "这条结论没有可选项（不是玩家能选的冲突）"));
                 return EXIT_REFUSED;
             }
         }
@@ -1666,11 +1670,10 @@ public final class LoaderMain {
                             + "这一条本来要玩家挑边，现在只能停在这里");
                     return EXIT_REFUSED;
                 }
-                out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
-                        .subject(finding.subject())
-                        .reason("有冲突需要玩家裁决，但当前没有可用的选择界面（无头启动或界面未装上）；"
-                                + "加载器不替玩家挑边")
-                        .detail(finding.logLine()).render());
+                out.println("REFUSED");
+                out.println(launchChoiceRefusal(finding,
+                        "有冲突需要玩家裁决，但当前没有可用的选择界面（无头启动或界面未装上）；"
+                                + "加载器不替玩家挑边"));
                 return EXIT_REFUSED;
             }
             dev.unimute.host.arbitration.LaunchChoiceModel model =
@@ -1683,10 +1686,8 @@ public final class LoaderMain {
                     out.println("arbitration note 玩家关窗或没有选择：加载器不替玩家挑边，冲突停在原地");
                     return EXIT_REFUSED;
                 }
-                out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
-                        .subject(finding.subject())
-                        .reason("玩家关窗或没有选择；加载器不替玩家挑边")
-                        .detail(finding.logLine()).render());
+                out.println("REFUSED");
+                out.println(launchChoiceRefusal(finding, "玩家关窗或没有选择；加载器不替玩家挑边"));
                 return EXIT_REFUSED;
             }
             model.selectOption(picked);
@@ -2588,7 +2589,8 @@ public final class LoaderMain {
             // 严格模式下「加载器自己的问题」不是可接受的风险：拒绝并停止，不带着缺口继续跑。
             out.println("STRICT-REFUSED gaps=" + report.gaps().size());
             for (HostRunner.Gap gap : report.gaps()) {
-                out.println("refusal STRICT/" + gap.code() + " subject=" + gap.modId() + " detail=" + gap.declaration());
+                out.println(dev.unimute.failure.RefusalLine.refusal(
+                        "STRICT", gap.code(), gap.modId(), gap.declaration()));
             }
             // 同一批里可能既有缺口又有已被拒的件：拒的记录不许因为「先看见缺口」而被吞掉，
             // 四个桶的数字必须是量出来的，不是照着「缺口之外都为 0」填的。
@@ -3162,10 +3164,55 @@ public final class LoaderMain {
     static java.util.List<String> strictRefusalLines(java.util.List<LoaderPipeline.ConversionGap> gaps) {
         java.util.List<String> lines = new ArrayList<>();
         for (LoaderPipeline.ConversionGap gap : gaps) {
-            lines.add("refusal STRICT/" + gap.code() + " subject=" + gap.modId()
-                    + " detail=" + gap.declaration() + " artifact=" + gap.artifact());
+            // 形态只由 RefusalLine 给：码原样进 STRICT 桶，条款与玩家那一句按码从码表取。
+            lines.add(dev.unimute.failure.RefusalLine.refusal(
+                    "STRICT", gap.code(), gap.modId(), gap.declaration() + " artifact=" + gap.artifact()));
         }
         return lines;
+    }
+
+    /**
+     * 「问不到玩家」这条拒绝的唯一拼法：首行 {@code REFUSED}，其下一条契约形态的逐条拒绝行。
+     *
+     * <p>此前三处把字段行直接挂在 {@code REFUSED} 后面：既没有 {@code refusal} 行头，也没有
+     * {@code clause=}——同一个码在仲裁面与宿主面于是成了两种形状，按其中一种写解析的人拿到的是空字段。
+     * 桶名从码表那条标签取，不在这里另写一份「这个码算谁的」。
+     *
+     * @param reason 这一档的具体成因：同一条码有三种「问不到」（没有可选项 / 没有界面 / 玩家关窗），
+     *               码表那句是通用句，具体成因只有调用点知道
+     */
+    private static String launchChoiceRefusal(
+            dev.unimute.host.arbitration.ArbitrationFinding finding, String reason) {
+        String owner = dev.unimute.failure.CodeLabels.require(LaunchChoice.UNAVAILABLE)
+                .owner()
+                .map(registered -> registered.name())
+                .orElse("LOADER_DEBT");
+        return "refusal " + dev.unimute.failure.RefusalLine.head(owner, LaunchChoice.UNAVAILABLE) + " "
+                + dev.unimute.failure.RefusalLine.fieldsFor(LaunchChoice.UNAVAILABLE)
+                        .subject(finding.subject())
+                        .reason(reason)
+                        .detail(finding.logLine())
+                        .render();
+    }
+
+    /**
+     * 一条未完成项说的是**谁**：主体优先，其次模组 id，再次制品名。
+     *
+     * <p>注入面那几轮的拒绝记录常常既不带模组 id 也不带主体（归因挂在 {@code LoaderInternal} 上），
+     * 而 {@code subject=} 不许空——空串会让这一行被读成「格式坏了」。三级都取不到时写
+     * {@code unattributed}：说的是「这条债没归到任何一件」，不编一个看起来像模组名的东西。
+     */
+    static String debtSubject(LoaderPipeline.Debt debt) {
+        if (!debt.subject().isBlank()) {
+            return debt.subject();
+        }
+        if (!debt.modId().isBlank()) {
+            return debt.modId();
+        }
+        if (!debt.artifact().isBlank()) {
+            return debt.artifact();
+        }
+        return "unattributed";
     }
 
     /**
