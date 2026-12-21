@@ -1,6 +1,7 @@
 package net.minecraftforge.client;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import net.minecraft.class_1309;
 import net.minecraft.class_1324;
 import net.minecraft.class_1799;
 import net.minecraft.class_2960;
+import net.minecraft.class_327;
 import net.minecraft.class_332;
 import net.minecraft.class_437;
 import net.minecraft.class_4587;
@@ -151,6 +153,24 @@ public class ForgeHooksClient {
 
     /** 上游 {@code 1000 + 10000 * (1 + 0)}：GUI 层栈为空时的 UI 远平面。 */
     private static final float GUI_FAR_PLANE_EMPTY_STACK = 11000.0F;
+
+    /**
+     * 上游:1690 附近——收集 tooltip 的文本/组件元素并量宽（带 {@code Optional<TooltipComponent>} 的那条重载）。
+     *
+     * <p>上游先派生 {@code gatherTooltipComponentsFromElements}，再在 {@code RenderTooltipEvent.GatherComponents}
+     * 上派发——那个事件类型我们没有（{@code RenderTooltipEvent$GatherComponents} 缺席），也就没有
+     * 「模组把 tooltip 元素改掉」这条路径。所以带码抛：给一个照原样量宽的空实现会让模组以为自己的
+     * tooltip 处理器跑过了，而实际上一次都没跑。
+     */
+    @SuppressWarnings("rawtypes")
+    public static List gatherTooltipComponents(class_1799 stack, List tooltipElements, Optional tooltipComponent,
+            int mouseX, int screenWidth, int screenHeight, class_327 font) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.client.ForgeHooksClient#gatherTooltipComponents"
+                        + "(ItemStack, List, Optional, int, int, int, Font)："
+                        + "上游在这里派发 RenderTooltipEvent.GatherComponents，而那个事件类型我们还没有；"
+                        + "这是加载器的能力缺口（我方债），不是模组写错。看到本异常说明有代码直接调了这个钩子");
+    }
 
     /**
      * 上游:1030 附近——应用物品模型的相机变换。

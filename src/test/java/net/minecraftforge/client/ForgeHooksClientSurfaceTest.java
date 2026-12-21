@@ -74,4 +74,22 @@ class ForgeHooksClientSurfaceTest {
         assertTrue(thrown.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
                 "未实现必须带码抛，不许返回原模型冒充已应用: " + thrown.getMessage());
     }
+
+    @Test
+    void gatherTooltipComponentsIsDeclaredWithTheUpstreamShape() throws Exception {
+        Method method = ForgeHooksClient.class.getDeclaredMethod("gatherTooltipComponents",
+                net.minecraft.class_1799.class,
+                java.util.List.class,
+                java.util.Optional.class,
+                int.class,
+                int.class,
+                int.class,
+                net.minecraft.class_327.class);
+        assertEquals(java.util.List.class, method.getReturnType(), "上游返回 java/util/List");
+        UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
+                () -> ForgeHooksClient.gatherTooltipComponents(null, java.util.List.of(),
+                        java.util.Optional.empty(), 0, 0, 0, null));
+        assertTrue(thrown.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
+                "未实现必须带码抛: " + thrown.getMessage());
+    }
 }
