@@ -217,18 +217,36 @@ public final class Parallelism {
      * 关并行那两个开关（属性取 1 / 环境取 1）一律按 1——回退档必须永远可读，且读不懂的值按 1 处理。
      */
     private static Integer override() {
+        java.util.Optional<Integer> forced = forcedSerial();
+        if (forced.isPresent()) {
+            return forced.get();
+        }
+        // 「没有写覆盖」是一个合法状态（按机器自动算），所以它走 Optional 的缺席，而不是一条 null 守卫分支：
+        // 字符串为空与键不存在是同一件事（配置缺席），让它们只有一种写法。
+        return java.util.Optional.ofNullable(System.getenv(ENV))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .map(Parallelism::widthOf)
+                .orElse(null);
+    }
+
+    /**
+     * 回退档：属性 {@value #NO_PARALLEL_PROPERTY} 或环境 {@value #NO_PARALLEL_ENV} 取 {@code 1} 时并行度强制为 1。
+     *
+     * <p>两者都没有是**配置缺席**（{@link java.util.Optional#empty()}），不是错误——回退档必须永远可读。
+     */
+    private static java.util.Optional<Integer> forcedSerial() {
         if ("1".equals(System.getProperty(NO_PARALLEL_PROPERTY, "").trim())) {
-            return 1;
+            return java.util.Optional.of(1);
         }
-        String noParallel = System.getenv(NO_PARALLEL_ENV);
-        if (noParallel != null && "1".equals(noParallel.trim())) {
-            return 1;
-        }
-        String explicit = System.getenv(ENV);
-        if (explicit == null || explicit.isBlank()) {
-            return null;
-        }
-        String trimmed = explicit.trim();
+        return java.util.Optional.ofNullable(System.getenv(NO_PARALLEL_ENV))
+                .map(String::trim)
+                .filter("1"::equals)
+                .map(ignored -> 1);
+    }
+
+    /** 一个人写出来的宽度：读不懂的一律按 1（回退档永远可读），上限 16。 */
+    private static int widthOf(String trimmed) {
         if (!trimmed.matches("\\d{1,3}")) {
             return 1;
         }

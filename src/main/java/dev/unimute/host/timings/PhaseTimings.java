@@ -81,13 +81,13 @@ public final class PhaseTimings {
         if (!enabled) {
             return;
         }
-        Open open = OPEN.remove(phase);
-        if (open == null) {
-            return;
-        }
-        Accumulator accumulator = ACCUMULATORS.computeIfAbsent(phase, ignored -> new Accumulator());
-        accumulator.add(System.nanoTime() - open.startNanos,
-                IO_FILES.get() - open.ioFiles, IO_BYTES.get() - open.ioBytes, CLASSES.get() - open.classes);
+        // 「这一段没开着」是合法状态（早退路径上不要求调用方成对调 begin/end），所以它走 Optional 的缺席，
+        // 而不是一条 null 守卫分支：缺席只有一种写法，也就没有「返回默认值」这个动作。
+        java.util.Optional.ofNullable(OPEN.remove(phase)).ifPresent(open -> {
+            Accumulator accumulator = ACCUMULATORS.computeIfAbsent(phase, ignored -> new Accumulator());
+            accumulator.add(System.nanoTime() - open.startNanos,
+                    IO_FILES.get() - open.ioFiles, IO_BYTES.get() - open.ioBytes, CLASSES.get() - open.classes);
+        });
     }
 
     /** 记一次读取：{@code files} 个文件 / 条目，共 {@code bytes} 字节。 */
