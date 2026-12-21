@@ -2,6 +2,9 @@
 
 [中文版 README](README.md)
 
+> **This file is a historical edition; the Chinese [README.md](README.md) is authoritative.**
+> 本文件为历史版本，以中文版为准。
+>
 > **This English edition is stale.** It has not been brought up to the 2026-12-21 readings; the numbers below (45-artifact corpus, CI run ids, shim surface counts) are those of an earlier tree. Read [README.md](README.md) for the current state and for the source of every number. The project has no playable build yet and does not claim stability.
 
 Unimute is an independent Minecraft mod loader. It does not launch Fabric, Forge or NeoForge. It reads **mod files from those three ecosystems as input formats**, translates them into a single intermediate representation (UMIR), and executes the result with its own host class loader.
