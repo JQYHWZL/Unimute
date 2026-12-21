@@ -150,9 +150,26 @@ public class Path extends DataType implements Cloneable {
         return elements.size();
     }
 
-    /** 上游的 {@code toString()} 是 {@code list()} 用平台分隔符拼回去。 */
+    /**
+     * 上游的 {@code toString()}（{@code javap -c} 原文）：引用形态走
+     * {@code isReference() ? getRef().toString() : (union == null ? "" : union.toString())}；
+     * 普通形态下就是 {@code list()} 用平台分隔符拼回去。
+     *
+     * <p><b>为什么这里不转调 {@link #list()}</b>：{@code list()} 在引用形态上抛
+     * {@code noChildrenAllowed()}（"You must not specify nested elements when using refid"），
+     * 而 {@code toString()} 是<b>隐式调用面</b>——日志里打一行 Path 就把整场加载炸掉，
+     * 代价与收益完全不成比例。上游也不会走到那个异常：它在 {@code isReference()} 时就分出去了。
+     *
+     * <p>引用形态下上游把 {@code toString()} 委托给被引用的 Path（{@code getRef()}）。本宿主没有 ant 的对象
+     * 引用表（{@code Project#getReference} 未实现，见 {@link Reference} 的类注释），委托不到；那就打印引用 id，
+     * <b>不编造一条路径</b>——读日志的人看到的是「这里是一条引用、id 是什么」，而不是一条看起来真的路径。
+     */
     @Override
     public String toString() {
+        if (isReference()) {
+            Reference reference = getRefid();
+            return "refid=" + (reference == null || reference.getRefId() == null ? "?" : reference.getRefId());
+        }
         String[] listed = list();
         StringBuilder text = new StringBuilder();
         for (int index = 0; index < listed.length; index++) {

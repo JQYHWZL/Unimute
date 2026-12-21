@@ -25,6 +25,11 @@ import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
  * {@link #getNamespace()}、{@link #getOwningFile()}。取值缺省按上游：{@code modId} 没有就抛（没有它这一条不是模组），
  * {@code displayName} 缺省取 modId，{@code description} 缺省为空串，{@code namespace} 缺省取 modId。
  *
+ * <p>上游<b>没有</b> {@code toString()} 覆写（{@code javap -p} 全文无该成员），本类同样不声明：隐式调用面
+ * 直接落 {@code Object#toString()}。此前这里有一条 {@code return getModId();}——缺 {@code modId} 时抛
+ * {@code IllegalStateException}，而 {@code toString()} 会被日志与调试器隐式调用，打印一行元数据就能把加载炸掉；
+ * 它也不是上游的形态，所以删掉而不是换个返回文本（补一个上游没有的成员，等于我们自己发明一个公开面）。
+ *
  * <p><b>没实现</b>（上游有、这里抛 {@link UnsupportedOperationException} 并点名）：
  * {@code getDependencies()}、{@code getForgeFeatures()}、{@code getModProperties()}、{@code getLogoFile()}、
  * {@code getLogoBlur()}、{@code getUpdateURL()}、{@code getModURL()}。这些要把 {@code mods.toml} 的嵌套表
@@ -142,10 +147,5 @@ public class ModInfo {
         return new UnsupportedOperationException(
                 "net.minecraftforge.fml.loading.moddiscovery.ModInfo#" + member + ": 本仓不解析 mods.toml 的嵌套表，"
                         + "返回空列表/空 Map 会被上层读成「没有依赖」这类结论");
-    }
-
-    @Override
-    public String toString() {
-        return getModId();
     }
 }

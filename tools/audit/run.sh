@@ -21,6 +21,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(native "${1:-$here/../..}")"
 out="$(native "${2:-$here/../../build/audit}")"
 selfcheck="$(native "$here/selfcheck.py")"
+analyze_selftest="$(native "$here/corpus_analyze_selftest.py")"
 scanner="$(native "$here/hidden_audit.py")"
 # 基线：选版本号最大的那一份，且**从不覆盖**——不同口径的数不许并成一个，
 # 所以口径变了就新建一个文件，旧文件原样留着。
@@ -52,6 +53,11 @@ if [ "${SKIP_SELFCHECK:-0}" != "1" ]; then
   echo "== 反证：已知隐藏错误必须抓到，正确写法必须不报 =="
   if ! "$PY" "$selfcheck"; then
     echo "反证失败：扫描器本身的判据有问题，先修扫描器，不要采信它的报告。" >&2
+    exit 1
+  fi
+  echo "== 反证：语料判决表必须把「我们没读到」与「制品没有 modid」分在两栏 =="
+  if ! "$PY" "$analyze_selftest"; then
+    echo "反证失败：判决表把「我们没读到 jar」写成了「这个制品没有 modid」——归因会指向制品。" >&2
     exit 1
   fi
   echo

@@ -279,6 +279,25 @@ def read_demand(path: str) -> list[dict]:
     return rows
 
 
+class GitUnavailable(RuntimeError):
+    """git 命令失败：这是「我们没查到」，不是「没有这个 ref / 没有这个分支」。
+
+    为什么必须抛而不是返回空：`repo_classes()` 的空集合会让生成器**给已经存在的类再造一份桩**
+    （「已落地或已在评审中的实现一律不许被桩覆盖」是它的第一口径），`discover_refs()` 的空表
+    会让 `also_refs` 悄悄少几个 ref，`current_branch()` 的空串会让「排除当前分支」这一步失效。
+    三种失误都不报错、都产出看起来正常的文件。
+    """
+
+
+def _git(*args: str) -> str:
+    completed = subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True)
+    if completed.returncode != 0:
+        raise GitUnavailable("git %s 失败（rc=%d）：%s"
+                             % (" ".join(args), completed.returncode,
+                                (completed.stderr or "").strip().splitlines()[:1]))
+    return completed.stdout
+
+
 def repo_classes(also_refs: list[str]) -> set[str]:
     """工作树里的类 + 指定 ref 上的类。
 
@@ -300,11 +319,7 @@ def repo_classes(also_refs: list[str]) -> set[str]:
             rel = os.path.relpath(path, root).replace(os.sep, "/")
             found.add(rel[:-5])
     for ref in also_refs:
-        try:
-            out = subprocess.run(["git", "-C", REPO, "ls-tree", "-r", "--name-only", ref],
-                                 capture_output=True, check=True, text=True).stdout
-        except Exception:
-            continue
+        out = _git("ls-tree", "-r", "--name-only", ref)
         for line in out.splitlines():
             if line.startswith("src/main/java/") and line.endswith(".java"):
                 found.add(line[len("src/main/java/"):-5])
@@ -312,19 +327,11 @@ def repo_classes(also_refs: list[str]) -> set[str]:
 
 
 def current_branch() -> str:
-    try:
-        return subprocess.run(["git", "-C", REPO, "rev-parse", "--abbrev-ref", "HEAD"],
-                              capture_output=True, check=True, text=True).stdout.strip()
-    except Exception:
-        return ""
+    return _git("rev-parse", "--abbrev-ref", "HEAD").strip()
 
 
 def discover_refs(prefix: str) -> list[str]:
-    try:
-        out = subprocess.run(["git", "-C", REPO, "for-each-ref", "--format=%(refname:short)", prefix],
-                             capture_output=True, check=True, text=True).stdout
-    except Exception:
-        return []
+    out = _git("for-each-ref", "--format=%(refname:short)", prefix)
     return sorted(line.strip() for line in out.splitlines() if line.strip())
 
 
@@ -345,9 +352,16 @@ def main() -> int:
     if args.also_ref is None:
         # 「已落地/在评审中的实现不许覆盖」不能靠人记得传参数：默认把 main 与所有在跑的垫片分支都算进去。
         # 少传一条 ref 的后果是给同一路径再生成一份桩，两条分支合入就是同名两份实现。
-        current = current_branch()
-        args.also_ref = ["origin/main"] + [
-            ref for ref in discover_refs("refs/remotes/origin/unim117/") if ref != "origin/" + current]
+        # git 查不到就**停**：此时继续生成等于赌「本地没有已存在的实现」。
+        try:
+            current = current_branch()
+            args.also_ref = ["origin/main"] + [
+                ref for ref in discover_refs("refs/remotes/origin/unim117/") if ref != "origin/" + current]
+        except GitUnavailable as exc:
+            sys.stderr.write("错误: %s\n"
+                             "  这一步要读「哪些实现已经存在」，读不到就不生成——否则会给已存在的类再造一份桩。\n"
+                             "  用 --also-ref 显式给出 ref 可以绕过（那表示你知道它们是什么）。\n" % exc)
+            return 2
     upstream, _ = load_upstream(args.jars)
     mc = zipfile.ZipFile(os.path.join(REPO, "libs", "minecraft-1.20.1-intermediary.jar"))
     mc_names = {info.filename[:-6] for info in mc.infolist() if info.filename.endswith(".class")}

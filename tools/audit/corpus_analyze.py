@@ -22,31 +22,48 @@ SUSPECT = {
     'MOD_METADATA_AMBIGUOUS': '双描述符按设计拒绝（记能力边界，不算误报）— 见此码时人工判',
 }
 
+UNREADABLE_DESCRIPTOR = '<描述符解析失败>'
+
+
 def modids(path):
+    """返回 (ids, 没取到的原因 or None)。
+
+    为什么要两个值：`[]` 是「读到了，里面没有 modid」，`None` 原因是「我们没读到」。
+    此前两件事都变成 `[]`，于是坏 jar / 路径写错在报表里长得跟「这个制品没有 id」一模一样——
+    归因会指向制品，而制品是对的（项目里标过的「查不到不等于不存在」）。
+    """
     ids = []
     try:
         z = zipfile.ZipFile(path)
-    except Exception:
-        return ids
+    except Exception as exc:
+        return ids, 'zip 打不开: %s: %s' % (type(exc).__name__, exc)
     try:
-        if 'fabric.mod.json' in z.namelist():
-            j = json.loads(z.read('fabric.mod.json').decode('utf-8', 'replace'))
-            if j.get('id'): ids.append(j['id'])
-    except Exception:
-        pass
-    for cand in ('META-INF/mods.toml', 'META-INF/neoforge.mods.toml'):
-        if cand in z.namelist():
-            t = z.read(cand).decode('utf-8', 'replace')
-            for m in re.finditer(r'^\s*modId\s*=\s*"([^"]+)"', t, re.M):
-                ids.append(m.group(1))
-    return sorted(set(ids))
+        names = set(z.namelist())
+        if 'fabric.mod.json' in names:
+            try:
+                j = json.loads(z.read('fabric.mod.json').decode('utf-8', 'replace'))
+                if j.get('id'):
+                    ids.append(j['id'])
+            except Exception as exc:
+                # 描述符在、但读不懂：这既不是「没有 id」也不是「jar 读不出」，单独标出来。
+                ids.append(UNREADABLE_DESCRIPTOR)
+                return sorted(set(ids)), 'fabric.mod.json 解析失败: %s: %s' % (type(exc).__name__, exc)
+        for cand in ('META-INF/mods.toml', 'META-INF/neoforge.mods.toml'):
+            if cand in names:
+                t = z.read(cand).decode('utf-8', 'replace')
+                for m in re.finditer(r'^\s*modId\s*=\s*"([^"]+)"', t, re.M):
+                    ids.append(m.group(1))
+    finally:
+        z.close()
+    return sorted(set(ids)), None
 
 arts = []
 for line in open(os.path.join(out, 'artifacts.tsv'), encoding='utf-8'):
     g, name, path, present, loaders, desc = line.rstrip('\n').split('\t')
-    arts.append(dict(group=g, name=name, path=path, present=present == '1',
-                     loaders=loaders, desc=desc,
-                     ids=modids(path) if present else []))
+    present_flag = present == '1'
+    ids, ids_error = modids(path) if present_flag else ([], None)
+    arts.append(dict(group=g, name=name, path=path, present=present_flag,
+                     loaders=loaders, desc=desc, ids=ids, ids_error=ids_error))
 
 def parse(text):
     lines = [l.rstrip('\n') for l in text.splitlines()]
@@ -142,6 +159,13 @@ for a in arts:
     rows.append(dict(a, status=status, first=first[:60], refusals=len(mine), nature=nat_txt,
                      exit=p['exit'], crash='yes' if p['crash'] else 'no', note=note))
 
+# 「我们没读到」不许在报表里缩成「没有 modid」：ids 栏写空、备注写明原因，末尾单独计数。
+unreadable_ids = [r for r in rows if r.get('ids_error')]
+for r in unreadable_ids:
+    r['ids'] = []
+    r['note'] = ((r['note'] + ' | ') if r['note'] not in ('', '-') else '') + (
+        'ids 未取到（%s）：本行的归属匹配按空集做，性质一栏不可信' % r['ids_error'])
+
 cols = ['group', 'name', 'loaders', 'status', 'first', 'refusals', 'nature', 'exit', 'crash', 'ids', 'note']
 path = os.path.join(out, 'corpus-%s-%s.tsv' % (sha, mode))
 with open(path, 'w', encoding='utf-8') as f:
@@ -169,4 +193,7 @@ print('语料 %d 件（本地缺失 %d）；状态分布：%s' % (total, missing
 n_pass = c.get('PASS', 0)
 print('通过率口径：分子 = PASS(clean) + 非我方问题（四类）；缺口件不进分子。本表 PASS=%d / %d = %.1f%%（未计入非我方问题判定，需人工逐条判）'
       % (n_pass, total, 100.0 * n_pass / total if total else 0))
+if unreadable_ids:
+    print('ids 未取到 %d 件：%s' % (len(unreadable_ids), ', '.join(r['name'] for r in unreadable_ids)))
+    print('  这些行的 ids 栏为空 —— 那是「我们没读到」，不是「制品没有 modid」；对它们的归属匹配不可信。')
 print('表: %s' % path)

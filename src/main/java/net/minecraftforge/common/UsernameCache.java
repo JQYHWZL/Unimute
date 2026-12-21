@@ -30,6 +30,10 @@ import net.minecraftforge.fml.loading.FMLPaths;
  * 上游用 log4j 打这两行，我们没有 log4j 所以用 {@code System.out}；除日志载体外行为一致，不向上抛——
  * 抛出去会让一次写盘失败变成整个加载期失败，那不是上游语义）。
  *
+ * <p><b>那几行日志带码</b>：全部用 {@code EventCodes.USERNAME_CACHE_UNAVAILABLE} 开头，并用
+ * {@code action=save|read|delete|invalid-json} 说明是哪一步、{@code effect=} 说明本次运行的后果。
+ * 此前它们是裸字符串：报表按码聚合时这个位置不存在，于是「这一局没有玩家名」在数据里没有任何痕迹。
+ *
  * <p><b>与上游的形态差异</b>：上游 {@code save()} 起一个后台线程写盘（避免卡住服务端 tick），我们同步写。
  * 对调用方可见的差别只有「写盘发生在返回之前」，而这一点在我们的加载期反而是更好的性质
  * （不会在 JVM 退出时丢掉最后一次写）。写在明面上，因为它确实不是逐字节一致。
@@ -101,8 +105,35 @@ public final class UsernameCache {
             }
             Files.writeString(saveFile, gson.toJson(map), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            System.out.println("username-cache save failed path=" + saveFile + " reason=" + e);
+            // 上游在同样位置记一行日志后继续（写盘失败不该让加载期失败），但这一行必须带码：
+            // 裸字符串在报表里是「未登记码」，一条真实降级就这么从统计里消失。
+            System.out.println(dev.unimute.failure.EventCodes.USERNAME_CACHE_UNAVAILABLE
+                    + " action=save path=" + saveFile + " reason=" + e
+                    + " effect=本次运行不落盘（下一次写盘会再试一次）");
         }
+    }
+
+    /**
+     * 这条 {@code JsonParseException} 底下有没有「字节取不到」那种 {@code IOException}：有就说明我们没读到，
+     * 而不是文件里的 JSON 坏了。
+     *
+     * <p><b>为什么要把 {@link MalformedJsonException} 排除掉</b>：它是 gson 自己的「这段内容不是 JSON」信号，
+     * 而它恰好也是 {@code IOException}。不排除的话，一份真正写坏的 JSON 会被算成「读失败」，
+     * 于是我们既不删它、也不说它是坏的——两种事实又并回一个值了（这次方向相反）。
+     */
+    private static IOException unreadableCause(Throwable thrown) {
+        for (Throwable current = thrown; current != null; current = current.getCause()) {
+            if (current instanceof com.google.gson.stream.MalformedJsonException) {
+                return null;
+            }
+            if (current instanceof IOException io) {
+                return io;
+            }
+            if (current.getCause() == current) {
+                return null;
+            }
+        }
+        return null;
     }
 
     protected static void load() {
@@ -117,16 +148,33 @@ public final class UsernameCache {
             }
         } catch (JsonParseException e) {
             map = new HashMap<>();
-            System.out.println("username-cache invalid json path=" + saveFile
-                    + " action=delete（上游在同样情况下删掉坏文件并清空表）");
+            // gson 会把**读不出字节**也包成 JsonParseException（实测：把目录当文件读 →
+            // `JsonSyntaxException: java.io.IOException: Is a directory`）。那不是「文件里的 JSON 坏了」，
+            // 是「我们没读到」：坏 JSON 的处置（删文件）在这里是错的——文件还在、下次启动还会再读一次并再报一次，
+            // 而把它删掉更糟（它不是 JSON，重建成空表等于丢掉我们没读到的内容）。
+            if (unreadableCause(e) != null) {
+                System.out.println(dev.unimute.failure.EventCodes.USERNAME_CACHE_UNAVAILABLE
+                        + " action=read path=" + saveFile + " reason=" + e
+                        + " effect=本次运行按空表继续，文件原样留在盘上（读失败不是文件内容的问题）");
+                return;
+            }
+            // 上游形态：坏 JSON 删文件 + 清空表。删不掉也继续（表已经空了），但两步各留一条带码的行，
+            // 否则「文件还在、下次启动还会读它」这件事在日志里看不出来。
+            System.out.println(dev.unimute.failure.EventCodes.USERNAME_CACHE_UNAVAILABLE
+                    + " action=invalid-json path=" + saveFile + " reason=" + e
+                    + " effect=清空本次运行的表，并尝试删除坏文件（上游同一处置）");
             try {
                 Files.delete(saveFile);
             } catch (IOException deletionFailure) {
-                System.out.println("username-cache delete failed path=" + saveFile + " reason=" + deletionFailure);
+                System.out.println(dev.unimute.failure.EventCodes.USERNAME_CACHE_UNAVAILABLE
+                        + " action=delete path=" + saveFile + " reason=" + deletionFailure
+                        + " effect=坏文件留在盘上，下次启动会再读一次并再报一次");
             }
         } catch (IOException e) {
             map = new HashMap<>();
-            System.out.println("username-cache read failed path=" + saveFile + " reason=" + e + " action=clear");
+            System.out.println(dev.unimute.failure.EventCodes.USERNAME_CACHE_UNAVAILABLE
+                    + " action=read path=" + saveFile + " reason=" + e
+                    + " effect=本次运行按空表继续（上游同一处置：不清盘，只清表）");
         }
     }
 }

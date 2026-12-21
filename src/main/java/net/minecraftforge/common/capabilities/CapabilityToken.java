@@ -26,8 +26,21 @@ public abstract class CapabilityToken<T> {
                 + getClass().getName() + " 的父类型是 " + superType);
     }
 
+    /**
+     * 上游形态：{@code "CapabilityToken[" + getType() + "]"}（{@code javap -v} 的 BootstrapMethods 原文：
+     * {@code StringConcatFactory.makeConcatWithConstants} 的配方串是 {@code CapabilityToken[\u0001]}）。
+     *
+     * <p><b>这里不转调 {@link #getType()}</b>：那个方法在拿不到泛型实参时带码抛（{@code SHIM_MEMBER_UNIMPLEMENTED}），
+     * 而 {@code toString()} 会被日志与调试器<b>隐式调用</b>——打印一行 token 就把整场加载炸掉，比少一行诊断糟得多。
+     * 取不到实参时退回一段点名类与原因的定位串：它只在日志里出现，不会让模组看见"这个 token 没有类型"这类假答案
+     * （那个答案只由 {@link #getType()} 的调用点给出，且是带码的异常）。
+     */
     @Override
     public String toString() {
-        return getType();
+        Type superType = getClass().getGenericSuperclass();
+        if (superType instanceof ParameterizedType parameterized) {
+            return "CapabilityToken[" + parameterized.getActualTypeArguments()[0].getTypeName() + "]";
+        }
+        return "CapabilityToken[" + getClass().getName() + ": 父类型 " + superType + " 不带泛型实参]";
     }
 }

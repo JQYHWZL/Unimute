@@ -425,49 +425,64 @@ public class ForgeEventFactory {
     }
 
     /**
-     * 按名字取一个成员的值。**两种「取不到」分开**：
+
+     * 按名字取一个成员的值。**三种结局必须分开**，这是本方法存在的全部理由：
      *
      * <ul>
-     *   <li>方法名与字段名都<b>不存在</b> → 返回 {@code null}。这是调用方要判断的「没有这个成员」
-     *       （对未打补丁的编译视图而言是正常的，见 {@link #playerDataFolder}）；</li>
-     *   <li>成员<b>在</b>但反射本身失败（不可访问、调用抛异常） → 抛 {@link IllegalStateException}。
-     *       这是**我们自己的内部缺陷**：早先它与上一条一起吞成 {@code null}，于是「补丁没生效」
-     *       与「我们的反射写错了」在日志里长得一样，排查会一路往制品上找。</li>
+     *   <li><b>这个类上确实没有这个名字</b>（{@code NoSuchMethodException} 且 {@code NoSuchFieldException}）：
+     *       返回 {@code null}，调用方按「这条补丁没生效」退回另一条路——补丁面表与真字节码对不上是合法形态，
+     *       不是错误；</li>
+     *   <li><b>取到了、但那个成员自己抛了</b>（{@code InvocationTargetException}）：带
+     *       {@link HostCodes#SHIM_PATCH_MEMBER_INVOKE} 抛，并把远端首帧带出来。上游是<b>直接调用同一个成员</b>，
+     *       异常本来会原样冒过这一层；吞成 {@code null} 等于把「游戏自己的状态坏了」改写成「这条补丁不存在」，
+     *       于是归因、原因与修复方向全错；</li>
+     *   <li><b>取到了但没有访问权限</b>（{@code IllegalAccessException}）：同一个码抛——那是我们这层反射写错了，
+     *       不是游戏或模组的事实。</li>
      * </ul>
+     *
+     * <p>包内可见（不是 {@code private}）只为一件事：让用例能直接喂一个「成员抛异常」的对象，
+     * 因为能触发它的真实路径要整条存档加载链。
      */
-    private static Object readMember(Object target, String name) {
+    static Object readMember(Object target, String name) {
         try {
             Method method = target.getClass().getMethod(name);
-            return method.invoke(target);
-        } catch (NoSuchMethodException noMethod) {
-            return readField(target, name);
-        } catch (IllegalAccessException inaccessible) {
-            throw reflectionBroken(name, target, inaccessible);
-        } catch (InvocationTargetException threw) {
-            throw reflectionBroken(name, target, threw);
+            try {
+                return method.invoke(target);
+            } catch (InvocationTargetException thrownByTarget) {
+                throw invokeFailed(target, name, thrownByTarget.getCause(), null);
+            } catch (IllegalAccessException notAccessible) {
+                throw invokeFailed(target, name, notAccessible, notAccessible);
+            }
+        } catch (NoSuchMethodException absent) {
+            try {
+                java.lang.reflect.Field field = target.getClass().getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(target);
+            } catch (NoSuchFieldException gone) {
+                return null;
+            } catch (IllegalAccessException notAccessible) {
+                throw invokeFailed(target, name, notAccessible, notAccessible);
+            }
         }
     }
 
-    /** 方法那一支不存在时试字段；字段也不存在才是「这个成员真的没有」。 */
-    private static Object readField(Object target, String name) {
-        java.lang.reflect.Field field;
-        try {
-            field = target.getClass().getDeclaredField(name);
-        } catch (NoSuchFieldException absent) {
-            return null;
-        }
-        try {
-            field.setAccessible(true);
-            return field.get(target);
-        } catch (IllegalAccessException | RuntimeException unreachable) {
-            throw reflectionBroken(name, target, unreachable);
-        }
-    }
-
-    private static IllegalStateException reflectionBroken(String name, Object target, Throwable cause) {
-        return new IllegalStateException("[INTERNAL_DEFECT] 反射读 " + target.getClass().getName() + "#" + name
-                + " 失败（" + cause.getClass().getSimpleName() + "）：成员在，但我们的反射没取到它。"
-                + "这不是补丁没生效——那一种的表现是「方法名与字段名都不存在」", cause);
+    /**
+     * 反射这一层失败时的唯一出口：带码 + 原因原文 + 远端首帧，绝不退成「成员不存在」。
+     *
+     * <p>原因原文与首帧两样都要：原文说「为什么」（游戏自己的 getter 抛了什么），首帧说「在哪」。
+     * 只给首帧时，读日志的人知道位置却不知道原因，还得自己回去翻上游代码。
+     */
+    private static IllegalStateException invokeFailed(Object target, String name, Throwable cause, Throwable wrapper) {
+        StackTraceElement[] frames = cause == null ? new StackTraceElement[0] : cause.getStackTrace();
+        String firstFrame = frames.length == 0 ? "（无栈帧）" : frames[0].toString();
+        String reason = cause == null
+                ? "（没有原始异常）"
+                : cause.getClass().getName() + ": " + cause.getMessage();
+        return new IllegalStateException(
+                HostCodes.SHIM_PATCH_MEMBER_INVOKE + ": 反射取 " + target.getClass().getName() + "#" + name
+                        + " 取到了但调用失败，原因=" + reason + "，首帧=" + firstFrame
+                        + "。这不是「补丁成员不存在」（那一种返回 null 让调用方退回另一条路）",
+                wrapper == null ? cause : wrapper);
     }
 
     // ---------------------------------------------------------------- 工具 / 骨粉 / 桶 / 声音
