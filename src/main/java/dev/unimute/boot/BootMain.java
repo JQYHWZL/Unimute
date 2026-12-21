@@ -92,8 +92,16 @@ public final class BootMain {
     /** 刻数解析的溢出上界：超过它只可能是读到了别的字段，按「读不懂」处理，不让 long 回绕。 */
     private static final long CLOCK_CEILING = 1_000_000_000_000L;
 
-    /** 默认启动原版 profile：我们的入口接管的是原版客户端，不是任何第三方加载器的 bootstrap。 */
-    private static final String DEFAULT_VERSION = "1.20.1";
+    /**
+     * 默认启动原版 profile：我们的入口接管的是原版客户端，不是任何第三方加载器的 bootstrap。
+     *
+     * <p>**版本号不在这里写**：唯一来源是契约表 {@code contracts/version-identity.json}，
+     * 由 {@link dev.unimute.versions.Versions#minecraft()} 回答。写成字面量的后果是「表里改了、
+     * 这里没改」——启动器按旧版挑 json，而日志里一切正常。
+     */
+    private static String defaultVersion() {
+        return dev.unimute.versions.Versions.minecraft();
+    }
 
     /**
      * 第三方加载器的入口类：它们的 profile 只能当 libraries 清单的数据源，永远不许当启动入口。
@@ -123,7 +131,7 @@ public final class BootMain {
 
             headless-version：无头引导（不进 GL、不开窗口）。建一个只装原版类与库的类加载器，把 jar 里那份
             version.json 灌进原版类，再打印「读的是哪份 json、检测前闸门确实关着、检测后取到的值」。
-            """.formatted(DEFAULT_VERSION, JvmMemory.DEFAULT_MAX_HEAP, JvmMemory.DEFAULT_METASPACE);
+            """.formatted(defaultVersion(), JvmMemory.DEFAULT_MAX_HEAP, JvmMemory.DEFAULT_METASPACE);
 
     private BootMain() {}
 
@@ -166,7 +174,7 @@ public final class BootMain {
         List<String> extraJvmArguments = new ArrayList<>();
         Map<String, String> options = options(args, gameArguments, extraJvmArguments);
         Path meta = requiredPath(options, "meta");
-        String versionId = options.getOrDefault("version", DEFAULT_VERSION);
+        String versionId = options.getOrDefault("version", defaultVersion());
         Path json = meta.resolve("versions").resolve(versionId).resolve(versionId + ".json");
         if (!Files.isRegularFile(json)) {
             throw BootRefusal.refuse(BootCode.VERSION_JSON_MISSING, "版本 json 不存在: " + json);

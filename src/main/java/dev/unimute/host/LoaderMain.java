@@ -2285,8 +2285,14 @@ public final class LoaderMain {
     /** 加载器自身的版本：模组列表第一行显示它，与 {@link ModList#LOADER_ID} 一起构成「加载器也是一个模组」。 */
     static final String LOADER_VERSION = "0.1.0";
 
-    /** 目标游戏版本：品牌串与模组列表都用它，不在两处各写一遍。 */
-    static final String GAME_VERSION = "1.20.1";
+    /**
+     * 目标游戏版本：品牌串与模组列表都用它。**字面量只有一处**——契约表
+     * {@code contracts/version-identity.json}，由 {@link dev.unimute.versions.Versions#minecraft()} 读；
+     * 这里只是那个唯一答案的入口，不再自己写一遍。
+     */
+    static String gameVersion() {
+        return dev.unimute.versions.Versions.minecraft();
+    }
 
     /**
      * 每个模组的适配层声明：**从制品的注册点扫描结果构造**，不是空表。
@@ -2335,7 +2341,7 @@ public final class LoaderMain {
         // 宿主类只由我们的加载器定义（父加载器是平台加载器）：注入层返回的变换后字节由此上场。
         IntermediaryNames names = mappings == null ? null : IntermediaryNames.load(mappings, hostJar);
         // 门面第一行：窗口标题与左下角身份都读这一行，绝不回落到 forge/fabric 字样。
-        out.println("brand " + ClientBrand.brand(GAME_VERSION));
+        out.println("brand " + ClientBrand.brand(gameVersion()));
         out.println(names == null
                 ? "host-namespace jar-native"
                 : "host-namespace official->intermediary mapped=" + names.classCount());
