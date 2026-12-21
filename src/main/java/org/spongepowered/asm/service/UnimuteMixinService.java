@@ -45,8 +45,12 @@ import org.spongepowered.asm.util.ReEntranceLock;
  *       与「有代理但没跑」不同，不会让调用方以为忘了什么。</li>
  *   <li>{@code getAuditTrail()}：上游在审计关闭时返回 {@code null}。我们恒为 {@code null}，
  *       并在启动摘要里由 {@code APPLIED} 台账承担同样的职责（谁被注入、落点在哪）。</li>
- *   <li>{@code getPrimaryContainer()}/{@code getMixinContainers()}：容器句柄是 mixin 平台代理的概念，
- *       我们答 {@code null} / 空表（上游在无容器时同样是这两个值）。</li>
+ *   <li>{@code getPrimaryContainer()}/{@code getMixinContainers()}/{@code getClassRestrictions()}：
+ *       容器与「平台加的限制」都是 mixin 平台代理的概念，我们没有平台代理。前两条答
+ *       {@code null} / 空表（上游在无容器时同样是这两个值），第三条答
+ *       {@code "unimute:class-restrictions-not-recorded"}——**不答空串**，因为空串在上游读作
+ *       「没有任何限制」，而事实是「没有记录」。三条都按能力缺口记一行（{@code SHIM_MEMBER_UNIMPLEMENTED}），
+ *       玩家在启动摘要里能看到「这次放弃了什么」。</li>
  * </ul>
  */
 public final class UnimuteMixinService implements IMixinService {
@@ -178,14 +182,34 @@ public final class UnimuteMixinService implements IMixinService {
         return List.of();
     }
 
+    /**
+     * 上游: 主容器句柄；没有容器时答 {@code null}（上游对「没有」就是这个答案）。
+     *
+     * <p>本宿主没有平台代理，因此没有容器——这是**事实**，但它是「我们没做到」而不是「本来就没有」，
+     * 所以按能力缺口记一行（{@code SHIM_MEMBER_UNIMPLEMENTED}），返回值仍是上游的空表示：
+     * 模组/引擎按「有没有容器」分支，抛出去会让整场注入在装配前就停。
+     */
     @Override
     public org.spongepowered.asm.launch.platform.container.IContainerHandle getPrimaryContainer() {
+        recordContainerAbsence("getPrimaryContainer");
         return null;
     }
 
+    /** 同 {@link #getPrimaryContainer()}：空表是上游对「一个容器也没有」的答案，缺的那层照记一行。 */
     @Override
     public Collection<org.spongepowered.asm.launch.platform.container.IContainerHandle> getMixinContainers() {
+        recordContainerAbsence("getMixinContainers");
         return List.of();
+    }
+
+    /**
+     * 容器能力缺席记一行（同一成员一次启动只记一次，由 {@code RegistryBridge} 去重）。
+     *
+     * @param member 哪个入口被问到（拒绝行与缺口表都按它区分，两个入口不是一件事）
+     */
+    private static void recordContainerAbsence(String member) {
+        dev.unimute.host.RegistryBridge.shimCapabilityAbsent("mixin",
+                "IMixinService#" + member, "mixin 平台代理的容器句柄（本宿主没有平台代理）");
     }
 
     @Override
@@ -334,9 +358,17 @@ public final class UnimuteMixinService implements IMixinService {
             return loader.getResource(className.replace('.', '/') + ".class") != null;
         }
 
+        /**
+         * 上游: 这个类上「平台加的访问限制」串，调用方拿它做缓存键。
+         *
+         * <p>此前答 {@code ""}——空串在上游读作「没有任何限制」。我们没有记录过限制（也没有平台代理会登记），
+         * 「没记录」不等于「没有」，所以现在答一个**明确写着自己状态**的串，并记一行缺口。
+         * 串本身仍是稳定的（缓存键语义不变）。
+         */
         @Override
         public String getClassRestrictions(String className) {
-            return "";
+            recordContainerAbsence("getClassRestrictions");
+            return "unimute:class-restrictions-not-recorded";
         }
     }
 }
