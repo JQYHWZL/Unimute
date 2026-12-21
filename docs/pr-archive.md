@@ -140,4 +140,5 @@ git fetch E:/CapyData/.capy/backups/unimute-20261221-1348.bundle 'refs/heads/<br
 关于 `main` 的说明（避免误读上表）：本线程对 `main` 的改动**只有新增 `docs/pr-archive.md` 一个文件**，
 是一次 fast-forward push，没有 force-push、没有重写历史。其间 `main` 还前进了两次（`3af216720`、`ed24ad7e8`，
 都是别的线程的 handbook 文档提交），所以「今天的 `main` tip」不等于开工时那一条 —— 但那两条与本台账无关，
-本线程也没有改动它们。核对本线程那一笔：`git diff --stat ed24ad7e8 <台账提交>` → `docs/pr-archive.md | 138 +++...`。
+本线程也没有改动它们。核对本线程那两笔：`git diff --stat ed24ad7e8 <台账最后一次提交>` 只列 `docs/pr-archive.md` 一个文件
+（首笔 +138 行是台账本体，第二笔 +6/−1 是这张前后对照的订正）。
