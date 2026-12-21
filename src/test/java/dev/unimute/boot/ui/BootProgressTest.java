@@ -48,7 +48,9 @@ class BootProgressTest {
                 progress.advance(phase, "example.jar", 3, 7);
             }
         }
-        List<String> all = List.of(buffer.toString(StandardCharsets.UTF_8).strip().split("\n"));
+        List<String> all = buffer.toString(StandardCharsets.UTF_8).strip().lines()
+                .map(String::strip)
+                .toList();
         List<String> phaseLines = all.stream()
                 .filter(line -> line.startsWith("UNIMUTE_PROGRESS phase="))
                 .toList();
