@@ -148,6 +148,16 @@ public class VariantBlockStateBuilder implements IGeneratedBlockState {
         return declaredStates;
     }
 
+    /**
+     * 上游 {@code VariantBlockStateBuilder#getModels()}：当前已登记的状态 → 模型列表映射。
+     *
+     * <p>方块状态生成本身未承载（见类注释），返回空 {@code Map} 会让模组以为「没有状态要写」而静默产出空
+     * 方块状态（方块渲染成空气），因此带码抛。
+     */
+    public java.util.Map<Object, Object> getModels() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 VariantBlockStateBuilder#getModels：方块状态生成本身未承载，返回空表会让模组以为没有状态要写");
+    }
+
     private static void reportGenerationGap() {
         if (!generationReported) {
             generationReported = true;

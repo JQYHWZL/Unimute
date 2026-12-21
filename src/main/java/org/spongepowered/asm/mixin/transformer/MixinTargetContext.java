@@ -87,4 +87,15 @@ public class MixinTargetContext extends ClassContext implements IMixinContext {
     public Target getTargetMethod(MethodNode method) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getTargetMethod：见类注释");
     }
+
+    /**
+     * 上游: 这个上下文是否开启了某个 {@code MixinEnvironment.Option}（{@code IMixinContext} 的契约成员）。
+     *
+     * <p>上游由 mixin 的配置阶段机决定；我们没有那套读取面，返回 {@code false} 会让模组以为开关全部关闭、
+     * 静默走错分支，因此带码抛（见类注释：全部成员抛）。
+     */
+    @Override
+    public boolean getOption(org.spongepowered.asm.mixin.MixinEnvironment.Option option) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getOption：见类注释");
+    }
 }

@@ -42,4 +42,7 @@ public interface IMixinContext {
 
     /** 上游: 混合优先级。 */
     int getPriority();
+
+    /** 上游: 这个 mixin 上下文是否开启了某个 {@code MixinEnvironment.Option}。 */
+    boolean getOption(org.spongepowered.asm.mixin.MixinEnvironment.Option option);
 }
