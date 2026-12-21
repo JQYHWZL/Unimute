@@ -1527,12 +1527,16 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             return resolveBareName(className, descriptorless.name(), namespace);
         }
 
-        int paren = memberText.indexOf('(');
-        if (paren <= 0) {
+        // 七个变体里六格已有自己的判据，剩下一格是 {@link SelectorResolver.Parsed.Explicit}。
+        // 这里把它**显式**判掉，而不是从原串里重新切：隐式尾支的含义是「新增一个变体就静默落进这条手工解析」，
+        // 而编译器不会给任何提示（同一个 sealed 类型在 {@code HostLauncher} 里用的是穷尽 switch，口径相反）。
+        // 取法收在 {@link #explicitParts} 一处：那条路同时是「非显式变体必须抛出」的判据所在。
+        String[] explicit = explicitParts(parsed, memberText);
+        String methodName = explicit[0];
+        String descriptor = explicit[1];
+        if (methodName.isEmpty() || !descriptor.startsWith("(")) {
             return unresolved(refuseMemberShape(className, memberText, "缺少方法名或描述符括号"));
         }
-        String methodName = memberText.substring(0, paren);
-        String descriptor = memberText.substring(paren);
         try {
             if (!canonicalDescriptor(descriptor).equals(descriptor)) {
                 return unresolved(refuseMemberShape(className, memberText, "描述符含多余内容，不是规范的 name+descriptor"));
@@ -2291,6 +2295,27 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             }
             return Optional.empty();
         });
+    }
+
+    /**
+     * 显式 {@code name(descriptor)} 那一档的**唯一**取法：名字与描述符取自变体自己的字段，不从原串重切。
+     *
+     * <p>为什么必须只有一处：{@link #resolveIn} 的阶梯把七个 {@code Parsed} 变体一一判过，最后只剩
+     * {@code Explicit}；此前那一段是**隐式 else**——直接 {@code indexOf('(')} 从原文切。今天两者结果相同
+     * （{@code Explicit.member()} 就是 {@code name + descriptor}），但只要新增一个变体、或 {@code Explicit}
+     * 改了归一化写法，新形态就会被当成「显式方法」解析，而编译器不会提醒任何人。
+     *
+     * <p>所以这里对**非** {@code Explicit} 直接抛：它是一条「未来变体必须在此表态」的判据，不是兜底。
+     *
+     * @return 长度为 2 的数组：{@code [名字, 描述符]}（描述符以 {@code (} 开头，含返回类型）
+     */
+    static String[] explicitParts(SelectorResolver.Parsed parsed, String memberText) {
+        if (!(parsed instanceof SelectorResolver.Parsed.Explicit explicit)) {
+            throw new IllegalStateException("选择器变体没有自己的判据：" + parsed.getClass().getName()
+                    + "（" + memberText + "）——新增 Parsed 变体时必须在 resolveIn 的阶梯里写明怎么解析，"
+                    + "落进尾支就等于把它当成显式方法");
+        }
+        return new String[] {explicit.name(), explicit.descriptor()};
     }
 
     private static Resolution unresolved(LoadRefusal refusal) {
