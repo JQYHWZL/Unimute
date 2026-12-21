@@ -614,7 +614,7 @@ public final class HostCodes {
         table.put(GAME_BINDING_UNRESOLVED, new String[] {"游戏内加载期绑定建不起来（声明扫描 / 绑定点装配失败）", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
         table.put(GAME_MAIN_NOT_INVOCABLE, new String[] {"主类在、方法签名也对，但 main 不可调用", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
         table.put(ENTRYPOINT_PENDING_MISMATCH, new String[] {"登记了 N 个入口点、只执行了 M 个（N≠M）", "加载器侧缺陷（LOADER_DEFECT，exit 3）"});
-        table.put(GAME_MAIN_ABSENT, new String[] {"宿主加载器里解析不到游戏主类", "装配期失败、没进运行期（判决 exit 1；按证据分归因）"});
+        table.put(GAME_MAIN_ABSENT, new String[] {"宿主加载器里解析不到游戏主类", "环境或加载器侧缺陷（按证据分）；装配期失败、没进运行期（判决 exit 1）"});
         // 兜底引导两枚此前**不在任何码表里**：产出点在 HostLauncher（`@value HostLauncher#BOOTSTRAP_FALLBACK_UNRESOLVED`），
         // 于是报表按码聚合时它们进「未登记码」，一条真实的启动失败在统计里消失。
         // 两枚都发生在调 `Main` 之前（② 没装时由我们反射调原版引导）：装配期失败 = 没进运行期 = exit 1。
