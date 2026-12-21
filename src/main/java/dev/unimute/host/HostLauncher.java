@@ -120,9 +120,9 @@ public final class HostLauncher {
     public static final String STATIC_MEMBER_PATCH_UNAVAILABLE =
             dev.unimute.failure.CapabilityGapCodes.Code.STATIC_MEMBER_PATCH_UNAVAILABLE.code();
     /** ② 的钩子没装上，兜底也找不到原版引导类或它的 {@code bootStrap()V}：入口点没有可用的触发点。 */
-    public static final String BOOTSTRAP_FALLBACK_UNRESOLVED = "BOOTSTRAP_FALLBACK_UNRESOLVED";
+    public static final String BOOTSTRAP_FALLBACK_UNRESOLVED = dev.unimute.failure.HostCodes.BOOTSTRAP_FALLBACK_UNRESOLVED;
     /** 兜底引导时原版 {@code bootStrap()} 自己抛了，证据带首帧。 */
-    public static final String BOOTSTRAP_FALLBACK_THREW = "BOOTSTRAP_FALLBACK_THREW";
+    public static final String BOOTSTRAP_FALLBACK_THREW = dev.unimute.failure.HostCodes.BOOTSTRAP_FALLBACK_THREW;
 
     /** 游戏主类的官方（混淆/mojmap）内部名：接缝唯一的入口。 */
     static final String GAME_MAIN = "net/minecraft/client/main/Main";

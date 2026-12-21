@@ -327,6 +327,13 @@ public final class HostCodes {
     /** 登记了 N 个入口点、只执行了 M 个（N≠M）：接缝自己掉了执行，证据写清两个数与差在哪几条。 */
     public static final String ENTRYPOINT_PENDING_MISMATCH = "ENTRYPOINT_PENDING_MISMATCH";
 
+    /** 兜底引导解析不到：**唯一声明点**在这里，`HostLauncher` 的同名常量指向它，避免两处各写一份字面量。 */
+    public static final String BOOTSTRAP_FALLBACK_UNRESOLVED = "BOOTSTRAP_FALLBACK_UNRESOLVED";
+
+    /** 原版兜底引导抛出。同上：唯一声明点在这里。 */
+    public static final String BOOTSTRAP_FALLBACK_THREW = "BOOTSTRAP_FALLBACK_THREW";
+
+
     /** 宿主加载器里解析不到游戏主类（或其 {@code main([Ljava/lang/String;)V}）。 */
     public static final String GAME_MAIN_ABSENT = "GAME_MAIN_ABSENT";
 
@@ -598,6 +605,11 @@ public final class HostCodes {
         table.put(GAME_BINDING_UNRESOLVED, new String[] {"游戏内加载期绑定建不起来（声明扫描 / 绑定点装配失败）", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
         table.put(GAME_MAIN_NOT_INVOCABLE, new String[] {"主类在、方法签名也对，但 main 不可调用", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
         table.put(ENTRYPOINT_PENDING_MISMATCH, new String[] {"登记了 N 个入口点、只执行了 M 个（N≠M）", "加载器侧缺陷（LOADER_DEFECT，exit 3）"});
+        // 兜底引导两枚此前**没有进任何码表**，而 `HostLauncher` 一直在抛它们（`:2117`/`:2124`/`:2132`）——
+        // 「码表是唯一入口」要求登记与产出成对；归属与退出档的口径（尤其 THREW 与 GAME_MAIN_THREW 同类事实
+        // 却走 exit 1 而非 exit 3）**待口径收口后统一改**，这里只先登记事实，不顺手改行为。
+        table.put(BOOTSTRAP_FALLBACK_UNRESOLVED, new String[] {"兜底引导解析不到：原版 bootStrap 或引导方法在宿主加载器里取不到", "加载器侧缺陷（装配阶段，当前 exit 1；档位待口径收口）"});
+        table.put(BOOTSTRAP_FALLBACK_THREW, new String[] {"原版兜底引导抛出（带首帧）", "加载器侧缺陷（当前 exit 1；与 GAME_MAIN_THREW 的 exit 3 不一致，档位待口径收口）"});
         table.put(GAME_MAIN_ABSENT, new String[] {"宿主加载器里解析不到游戏主类", "环境或加载器侧缺陷（按证据分）"});
         table.put(GAME_MAIN_THREW, new String[] {"游戏主类 main 抛了异常（证据带首帧）", "模组或加载器侧缺陷（按首帧归属）"});
         table.put(HOST_CLASS_ABSENT, new String[] {"宿主加载器里找不到某个类", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
