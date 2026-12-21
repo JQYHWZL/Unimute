@@ -1,7 +1,11 @@
 package dev.unimute.host;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.RecordComponent;
+import java.util.Arrays;
+import net.minecraftforge.server.permission.nodes.PermissionDynamicContextKey;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -22,5 +26,20 @@ class ShimClassShapeSecondBatchTest {
         assertTrue(cpw.mods.modlauncher.api.IEnvironment.class
                         .isAssignableFrom(cpw.mods.modlauncher.Environment.class),
                 "上游 Environment implements IEnvironment，我们没声明：FMLPaths.setup(IEnvironment) 这类签名会在链接期落空");
+    }
+
+    /**
+     * 上游 {@code PermissionDynamicContextKey} 是 {@code extends java.lang.Record} 的 record，
+     * 组件依次为 {@code (Class typeToken, String name, Function serializer)}。我们是普通类，
+     * {@code Record.class.isAssignableFrom} 一律落空——模组按 Record 处理（如序列化框架）会走错分支。
+     */
+    @Test
+    void permissionDynamicContextKeyIsRecordWithUpstreamComponents() {
+        assertTrue(Record.class.isAssignableFrom(PermissionDynamicContextKey.class),
+                "上游 PermissionDynamicContextKey extends java.lang.Record，我们不是 record");
+        RecordComponent[] components = PermissionDynamicContextKey.class.getRecordComponents();
+        assertArrayEquals(new String[] {"typeToken", "name", "serializer"},
+                Arrays.stream(components).map(RecordComponent::getName).toArray(String[]::new),
+                "record 组件必须与上游规范构造器 (Class, String, Function) 一一对应");
     }
 }
