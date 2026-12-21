@@ -22,11 +22,12 @@ class RefusalDetailFoldTest {
                 Refusals.MOD_METADATA_MISSING,
                 "example.jar",
                 "CLS-004",
-                "模组元数据读不出来",
-                new Attribution.SingleModArtifact("example", "元数据必须可读", java.util.List.of("MANIFEST.MF:3")),
-                false,
-                "boom\nPASS sodium.jar\nmore");
-        String line = "REFUSED " + refusal.artifact() + " " + RefusalLine.fields()
+                "模组元数据读不出来：boom" + System.lineSeparator() + "PASS sodium.jar"
+                        + System.lineSeparator() + "more",
+                new Attribution.SingleModArtifact("example", "元数据必须可读",
+                        java.util.List.of("MANIFEST.MF:3")),
+                false);
+        String line = "REFUSED " + refusal.subject() + " " + RefusalLine.fields()
                 .code(refusal.code()).detail(refusal.detail()).render();
         assertEquals(1, line.lines().count(), "判决行必须是一行: " + line);
         assertFalse(line.lines().anyMatch(text -> text.startsWith("PASS ")),

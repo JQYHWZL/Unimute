@@ -1384,9 +1384,22 @@ public final class HostIndexJarBuilder {
 
     /**
      * 产物里的垫片类清单（点分）；没有这张表时是空集合（老格式产物，消费方据此按 COVER 处理）。
+     *
+     * <p><b>读不出来抛 {@link java.io.UncheckedIOException}，不是返回空集合。</b>两个结局必须分开：
+     * 「这张表本来就没有」（老格式产物）是一个事实，返回空集合；「表在、读不动」是我们的数据问题，
+     * 返回空集合会让调用方把垫片类当宿主原文——那是归因错误的老路。
+     *
+     * <p>为什么是**非受检**：调用点之一 `HostClassIndex.mergeSource` 跑在并行流的 consumer 里，
+     * 那里本来就不能抛受检异常（`1c96ddc48` 把它改成 static 时丢掉了 `throws`，编译当场红）。
      */
-    public static java.util.Set<String> verifiedShimClassesOf(Path jar) throws IOException {
-        return tsvNamesOf(requireFile(jar, "jar"), SHIM_COMPLETE_ENTRY);
+    public static java.util.Set<String> verifiedShimClassesOf(Path jar) {
+        try {
+            return tsvNamesOf(requireFile(jar, "jar"), SHIM_COMPLETE_ENTRY);
+        } catch (IOException unreadable) {
+            throw new java.io.UncheckedIOException("读不动 " + jar + " 里的 " + SHIM_COMPLETE_ENTRY
+                    + "：" + unreadable.getMessage() + "；读不到垫片名单等于把垫片类当宿主原文，不许当空集合放过去",
+                    unreadable);
+        }
     }
 
     /** 读一只 jar 里的点名表（一行一个、忽略空行与 {@code #} 注释）；没有这张表就是空集合。 */
@@ -1408,7 +1421,15 @@ public final class HostIndexJarBuilder {
         return Set.copyOf(names);
     }
 
-    public static java.util.Set<String> shimClassesOf(Path jar) throws IOException {
+    /**
+     * 产物里的垫片类清单（点分）；没有这张表时是空集合（老格式产物）。
+     *
+     * <p>与 {@link #verifiedShimClassesOf(Path)} 同一条口径：**表本来没有** → 空集合；
+     * **表在、读不动** → 抛 {@link java.io.UncheckedIOException}。理由与那条一样：读不到名单时返回空集合，
+     * 会让调用方把垫片类当成宿主原文，归因从「我们没承载」翻成「模组声明不存在」。
+     */
+    public static java.util.Set<String> shimClassesOf(Path jar) {
+        // requireFile 自己就把「文件不在」抛成 IllegalArgumentException（不返回空、不猜），所以这里不接它。
         Path file = requireFile(jar, "jar");
         java.util.Set<String> names = new java.util.TreeSet<>();
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(file.toFile())) {
@@ -1424,6 +1445,10 @@ public final class HostIndexJarBuilder {
                     }
                 }
             }
+        } catch (IOException unreadable) {
+            throw new java.io.UncheckedIOException("读不动 " + file + " 里的 " + SHIM_ENTRY + "："
+                    + unreadable.getMessage() + "；读不到垫片名单等于把垫片类当宿主原文，不许当空集合放过去",
+                    unreadable);
         }
         return java.util.Set.copyOf(names);
     }
