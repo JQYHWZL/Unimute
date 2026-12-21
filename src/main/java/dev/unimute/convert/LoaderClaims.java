@@ -492,6 +492,18 @@ public final class LoaderClaims {
     }
 
     /**
+     * 带问人通道、不接诊断输出的便捷入口：诊断行走 {@link #NO_OUT}。
+     *
+     * <p>保留这条是为了不让「接上输出通道」变成一次破坏性改签名——既有调用点（用 {@link Prompt.LoaderAsker}
+     * 传问人回调的用例与界面）仍按原四参形态调用，不必被迫改。
+     */
+    public static Selection select(
+            SourceJar jar, InstanceEvidence instance, ClassificationCache cache, Prompt.LoaderAsker asker)
+            throws IOException {
+        return select(jar, instance, cache, asker, NO_OUT);
+    }
+
+    /**
      * 判定一个制品的来源格式。
      *
      * <p>顺序：实例证据（只筛）→ 本地缓存 → 字节证据级 → 用户确认 → 固定序。前三步任一给出唯一答案就停；
