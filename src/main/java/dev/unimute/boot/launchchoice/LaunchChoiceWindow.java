@@ -104,13 +104,17 @@ public final class LaunchChoiceWindow {
     private LaunchChoiceWindow() {}
 
     /**
-     * 这台机器能不能摆出选择窗。
+     * 这次该不该摆选择窗：**判据只有一处**，就是 {@link dev.unimute.boot.HeadlessMode#active()}。
      *
      * <p>给装配点用：宿主那边的接缝在「装了但问不了」与「压根没装」之间要能选后者——
      * 后者的拒绝理由写「没有可用的选择界面」，前者会被写成「玩家没选」，归因正好错一格。
+     *
+     * <p>此前这里只认 {@link GraphicsEnvironment#isHeadless()}，于是「有桌面 + {@code --headless}」
+     * 这一种会照样把窗装进去——那一次启动要的是不等人，结果卡在一个没人看的窗口上等回车。
+     * 能不能<b>画</b>（字体、显示器）仍由 {@link #ask} 里的图形环境判据回答，两个问题不合并。
      */
     public static boolean showable() {
-        return !GraphicsEnvironment.isHeadless();
+        return !dev.unimute.boot.HeadlessMode.active();
     }
 
     /**

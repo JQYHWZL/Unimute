@@ -77,9 +77,15 @@ public final class BootFailureWindow {
 
     private BootFailureWindow() {}
 
-    /** 这台机器能不能画出来。 */
+    /**
+     * 这次会不会摆窗口：**判据只有一处**，就是 {@link dev.unimute.boot.HeadlessMode#active()}。
+     *
+     * <p>「没有屏幕」与「命令行要了 {@code --headless}」问的是同一个问题——要不要等人。
+     * 此前这里是 {@code isHeadless()}，调用点再补一个 {@code !HeadlessMode.requested()}：
+     * 同一个问题两处各判一半，多一个判据就多一次「两处答案不一致」。
+     */
     public static boolean showable() {
-        return !GraphicsEnvironment.isHeadless();
+        return !dev.unimute.boot.HeadlessMode.active();
     }
 
     /** 摆到用户面前并等它被关掉；关掉之后调用方按原退出码退出。 */

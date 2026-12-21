@@ -222,8 +222,14 @@ public final class BrandPack {
         return text.append(']').toString();
     }
 
-    /** 没有图形环境（无头 CI）时连 AWT 字体都拿不到：这条明说，不静默跳过。 */
+    /**
+     * 要不要画：**判据只有一处**，就是 {@link dev.unimute.boot.HeadlessMode#active()}。
+     *
+     * <p>此前这里只认 {@link GraphicsEnvironment#isHeadless()}，于是「有桌面 + {@code --headless}」
+     * 这一种（本机取证就是这一种）会照样往游戏目录里写换皮包——玩家要的是「不等人」，
+     * 拿到的却是「悄悄改了 options.txt」。
+     */
     public static boolean drawable() {
-        return !GraphicsEnvironment.isHeadless();
+        return !dev.unimute.boot.HeadlessMode.active();
     }
 }
