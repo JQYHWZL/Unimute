@@ -68,6 +68,15 @@ import net.minecraft.class_6880;
  */
 public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegistryModifiable<T> {
 
+    /**
+     * 上游 {@code private static final Marker REGISTRIES = MarkerManager.getMarker("REGISTRIES")}。
+     *
+     * <p>这个标记只用来给注册表相关的日志行分类，取值就是同名标记；我们照上游声明成
+     * {@code public static final}（access=25），因为缺口表里它是被语料按字段引用的那一面。
+     */
+    public static final org.apache.logging.log4j.Marker REGISTRIES =
+            org.apache.logging.log4j.MarkerManager.getMarker("REGISTRIES");
+
     /** 这张表的键（{@code minecraft:item}），宿主侧内部名字。 */
     private final String registryName;
 

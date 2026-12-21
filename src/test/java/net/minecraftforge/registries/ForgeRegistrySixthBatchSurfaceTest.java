@@ -1,0 +1,22 @@
+package net.minecraftforge.registries;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * {@code ForgeRegistry} 真实引用面第六批（装填期与 id 快照那一族）的判据。
+ *
+ * <p>判据分两层：**字节层**用反射按「名字 + 形参类型」找成员（模组链接就是这条判据），
+ * **取值层**断言拿到的不是假值。上游描述符取自 {@code forge-1.20.1-47.4.28-universal.jar}。
+ */
+class ForgeRegistrySixthBatchSurfaceTest {
+
+    @Test
+    void registriesMarkerIsDeclaredWithTheUpstreamName() {
+        assertNotNull(ForgeRegistry.REGISTRIES, "REGISTRIES 必须是 public static final 的 Marker 实例");
+        assertEquals("REGISTRIES", ForgeRegistry.REGISTRIES.getName(),
+                "上游 MarkerManager.getMarker(\"REGISTRIES\")：名字就是 REGISTRIES");
+    }
+}
