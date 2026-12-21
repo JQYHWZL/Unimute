@@ -472,7 +472,10 @@ public final class UnimuteEntry {
     private static void brandTheClient(String brand, Path gameDirectory) {
         WindowTitle.watch(brand, System.out);
         if (!BrandPack.drawable()) {
-            System.out.println("UNIMUTE_UI skipped reason=headless 没有图形环境，画不出加载屏纹理");
+            // 「不画」是谁要求的要写出来：没有屏幕（isHeadless）与玩家要了 `--headless` 是两件事，
+            // 而两种都会走到这一行——只写「headless」时，读日志的人分不出换皮包是被环境挡住还是被参数挡住。
+            System.out.println("UNIMUTE_UI skipped reason=not-interactive source=" + HeadlessMode.source()
+                    + " 没有图形界面，画不出加载屏纹理");
             return;
         }
         installBrandPack(gameDirectory, brand, System.out);
@@ -607,9 +610,11 @@ public final class UnimuteEntry {
      * `catch (Throwable)`，由崩溃页带码说明「是加载器自身的问题」。折成「玩家没选」等于把我们的缺陷
      * 记到玩家头上——那正是这套三分法要防的事。
      */
-    private static void installChoiceWindow() {
+    static void installChoiceWindow() {
         if (!LaunchChoiceWindow.showable()) {
-            System.out.println("UNIMUTE_LAUNCH_CHOICE installed=false reason=headless");
+            // 与 `UNIMUTE_UI` 同一形态：不装窗口也要说清是谁要求的（环境没有屏幕 / 玩家要了 --headless）。
+            System.out.println("UNIMUTE_LAUNCH_CHOICE installed=false reason=not-interactive source="
+                    + HeadlessMode.source());
             return;
         }
         LaunchChoice.install((title, lines, optionCount) -> LaunchChoiceWindow.ask(title, lines, optionCount));
@@ -771,10 +776,12 @@ public final class UnimuteEntry {
         BootFailure.Page page = written.orElseThrow();
         System.out.println(page.statusLine());
         System.out.flush();
-        if (BootFailureWindow.showable() && !HeadlessMode.requested()) {
+        if (BootFailureWindow.showable()) {
             // 有窗口就**等玩家读完再退**：这是设计，不是挂死——退出码已经定了，等着不影响它。
-            // 判据是「窗口建得出来**且**没人要无头」两件事：只看窗口会让「有桌面的机器上跑自动化」
-            // 也走『等人』那条路（实测：本机取证时 BOOT_EXIT=4 就是 120 秒硬上限等出来的）。
+            // 判据只有一处（`BootFailureWindow.showable()` → `HeadlessMode.active()`）：它同时回答
+            // 「画不画得出来」与「这次要不要等人」。此前这里再补一个 `!HeadlessMode.requested()`，
+            // 同一个问题两处各判一半；而「有桌面的机器上跑自动化」走错这一档的代价实测过：
+            // BOOT_EXIT=4，等满 120 秒硬上限。
             System.out.println("UNIMUTE_FAILURE page=shown wait=user code=" + code);
             System.out.flush();
             progress.ifPresent(screen -> screen.handOver(code));
