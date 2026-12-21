@@ -169,13 +169,21 @@ def manifest_mixin_configs(zf):
 
 
 def fabric_mixin_configs(zf, names):
+    """`fabric.mod.json` 里的 mixins 配置清单，返回 `(configs, problem or None)`。
+
+    为什么第二个返回值：描述符在、但读不懂，与「描述符里没写 mixins」是两件事。此前两者都 `[]`，
+    于是「这个制品没有 mixin 配置」这个结论会被一个坏 JSON 造出来——而真相是**我们没读到**。
+    形态与本文件 `fabric_entrypoints()` 一致（它早就是 `(list, problem)`）。
+    """
     text = descriptor_text(zf, "fabric.mod.json")
     if text is None:
-        return []
+        return [], None
     try:
         data = json.loads(text)
-    except Exception:
-        return []
+    except Exception as exc:
+        return [], "fabric.mod.json 解析失败（mixins 清单未取到）: %s: %s" % (type(exc).__name__, exc)
+    if not isinstance(data, dict):
+        return [], "fabric.mod.json 顶层不是对象（mixins 清单未取到）: %s" % type(data).__name__
     node = data.get("mixins")
     out = []
     if isinstance(node, str):
@@ -189,7 +197,7 @@ def fabric_mixin_configs(zf, names):
                 out.append(values)
             elif isinstance(values, list):
                 out.extend(str(v) for v in values if isinstance(v, str))
-    return out
+    return out, None
 
 
 def mixin_classes(zf, config_path):
@@ -268,6 +276,12 @@ def _scan_open_jar(zf, names, prefix):
     entry_problem = fabric_entrypoints(zf, names)[1]
     if entry_problem:
         notes.append(entry_problem)
+    mixin_configs, mixin_problem = fabric_mixin_configs(zf, names)
+    if mixin_problem:
+        notes.append(mixin_problem)
+    for config in mixin_configs:
+        if config not in names:
+            notes.append("fabric.mod.json#/mixins 指向的配置不存在: %s" % config)
 
     for toml in forge_toml_paths(zf, names):
         text = descriptor_text(zf, toml)
