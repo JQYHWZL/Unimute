@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "112662946330b2b99762100cf6f3be794d3ea784e60ea0a26dac78aa507d4186",
+  "sha256" : "a539e5a920445f59be20e6785b47e51ea4322cc90259390f58d504238e51dfc5",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 0、变更 1（src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java：新增缺口码 INPUT_KIND_NOT_A_MOD 补进独立登记清单，用例与枚举两侧对齐）、移除 0；涉及 CLS-006（mods/ 里非模组输入的形态判定与处置，缺口码归我方债、不阻断）。只重算哈希与清单，无契约内容改动。",
-  "chainVersion" : "1.2.451"
+  "lastChangeReason" : "接管补丁：新增 3 项、变更 6 项、移除 0 项。新增 src/test/java/dev/unimute/failure/LoadReportVerdictInvariantsTest.java、src/test/java/dev/unimute/failure/RefusalDetailFoldTest.java、src/test/java/dev/unimute/failure/RefusalTallyFollowsFinalAttributionTest.java；变更 contracts/compat.json、docs/refusal-codes.json、src/main/java/dev/unimute/contract/ContractFreezer.java、src/main/java/dev/unimute/contract/RefusalCodesExport.java、src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java、src/test/java/dev/unimute/failure/LoadReportSummaryTest.java；CLS-001 未放宽",
+  "chainVersion" : "1.2.452"
 }

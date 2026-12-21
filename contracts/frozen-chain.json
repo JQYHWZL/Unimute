@@ -4704,5 +4704,17 @@
     "changed" : [ "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" ],
     "removed" : [ ],
     "reason" : "新增 0、变更 1（src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java：新增缺口码 INPUT_KIND_NOT_A_MOD 补进独立登记清单，用例与枚举两侧对齐）、移除 0；涉及 CLS-006（mods/ 里非模组输入的形态判定与处置，缺口码归我方债、不阻断）。只重算哈希与清单，无契约内容改动。"
+  }, {
+    "seq" : 425,
+    "version" : "1.2.452",
+    "manifestSha256" : "a539e5a920445f59be20e6785b47e51ea4322cc90259390f58d504238e51dfc5",
+    "anchorSha256" : "3514c7bf1380fec34b83c37cf7414812abd05a9636857fb8343144ca9e32b07b",
+    "previousEntrySha256" : "6c8513b1f577ba9e9fb85e89399317016eca4112486004b9d080a48b6e0e56c1",
+    "commit" : "2c76448686e78460a4ee74b33434663ba0a32534",
+    "parentCommit" : "74569bebbcea79fcf59328805110d9e3f248cfd2",
+    "added" : [ "src/test/java/dev/unimute/failure/LoadReportVerdictInvariantsTest.java", "src/test/java/dev/unimute/failure/RefusalDetailFoldTest.java", "src/test/java/dev/unimute/failure/RefusalTallyFollowsFinalAttributionTest.java" ],
+    "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "docs/refusal-codes.json", "src/main/java/dev/unimute/contract/ContractFreezer.java", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java", "src/test/java/dev/unimute/failure/LoadReportSummaryTest.java", "src/test/java/dev/unimute/failure/LoadReportVerdictInvariantsTest.java", "src/test/java/dev/unimute/failure/RefusalDetailFoldTest.java", "src/test/java/dev/unimute/failure/RefusalTallyFollowsFinalAttributionTest.java" ],
+    "removed" : [ ],
+    "reason" : "接管补丁：新增 3 项、变更 6 项、移除 0 项。新增 src/test/java/dev/unimute/failure/LoadReportVerdictInvariantsTest.java、src/test/java/dev/unimute/failure/RefusalDetailFoldTest.java、src/test/java/dev/unimute/failure/RefusalTallyFollowsFinalAttributionTest.java；变更 contracts/compat.json、docs/refusal-codes.json、src/main/java/dev/unimute/contract/ContractFreezer.java、src/main/java/dev/unimute/contract/RefusalCodesExport.java、src/test/java/dev/unimute/failure/DashboardBucketThreeWayTest.java、src/test/java/dev/unimute/failure/LoadReportSummaryTest.java；CLS-001 未放宽"
   } ]
 }
