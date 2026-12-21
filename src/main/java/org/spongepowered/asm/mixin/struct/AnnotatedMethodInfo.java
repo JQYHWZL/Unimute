@@ -73,7 +73,7 @@ public class AnnotatedMethodInfo implements IInjectionPointContext {
 
     /** 上游: 注解的句柄形态。 */
     @Override
-    public IAnnotationHandle getAnnotation() {
+    public final IAnnotationHandle getAnnotation() {
         return org.spongepowered.asm.util.asm.AnnotationHandle.of(this.annotation);
     }
 

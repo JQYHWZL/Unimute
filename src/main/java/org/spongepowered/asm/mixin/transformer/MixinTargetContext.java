@@ -49,7 +49,7 @@ public class MixinTargetContext extends ClassContext implements IMixinContext {
 
     /** 上游: 该 mixin 类在我们索引里的结构。未实现（见类注释：由 mixin 变换管线创建）。 */
     @Override
-    ClassInfo getClassInfo() {
+    public ClassInfo getClassInfo() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getClassInfo：见类注释");
     }
 

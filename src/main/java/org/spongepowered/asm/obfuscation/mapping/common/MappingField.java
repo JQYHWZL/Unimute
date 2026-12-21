@@ -52,17 +52,17 @@ public class MappingField implements IMapping<MappingField> {
     }
 
     @Override
-    public String getSimpleName() {
+    public final String getSimpleName() {
         return this.name;
     }
 
     @Override
-    public String getOwner() {
+    public final String getOwner() {
         return this.owner;
     }
 
     @Override
-    public String getDesc() {
+    public final String getDesc() {
         return this.desc;
     }
 
