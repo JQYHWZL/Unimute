@@ -81,12 +81,9 @@ public class PathPackResources implements Closeable {
         if (!java.nio.file.Files.exists(resolved)) {
             return null;
         }
-        return new net.minecraft.class_7367() {
-            @Override
-            public java.io.InputStream get() throws java.io.IOException {
-                return java.nio.file.Files.newInputStream(resolved);
-            }
-        };
+        // 上游 IoSupplier 自带静态工厂 create(Path)（字节码 `create(Ljava/nio/file/Path;)L...class_7367;`，
+        // 不扔受检异常、懒打开）；与上游 getRootResource 里 `IoSupplier.create(path2)` 同一调用。
+        return net.minecraft.class_7367.create(resolved);
     }
 
     @Override
