@@ -479,6 +479,24 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
     }
 
     /**
+     * 上游:28x 附近——按世界存档里的 id 映射表重排这张表（装填期读档那一步）。
+     *
+     * <p>上游要先比对旧表的 {@code getIDRaw}、把不一致的记成 {@code IdMappingEvent$IdRemapping}、
+     * 再按 overrides 走「谁改了这条 id」的台账。这三样我们都没有：{@code IdMappingEvent$IdRemapping}
+     * 整个缺席，id 是本次运行内按问答顺序发的代用值（见类文档），没有「世界里那个 id」可比。
+     * 所以带码抛——空转会让读档后的 id 与存档对不上，而模组会把错位当成自己的数据坏了。
+     */
+    public void loadIds(Object2IntMap<class_2960> ids, Map<class_2960, ?> slots, Object2IntMap<class_2960> overrides,
+            Map<class_2960, ?> modified, ForgeRegistry<T> old, class_2960 name) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry#loadIds"
+                        + "(Object2IntMap, Map, Object2IntMap, Map, ForgeRegistry, ResourceLocation)："
+                        + "上游要按世界存档的 id 映射表重排本表并把不一致记成 IdMappingEvent$IdRemapping，"
+                        + "而那个类型与那份读档台账本宿主都没有；这是加载器的能力缺口（我方债），不是模组写错。"
+                        + "registry=" + name);
+    }
+
+    /**
      * 上游:26x 附近——把「世界里读到的 id 但本地表里没有」的那一批包成事件，让模组认领。
      *
      * <p>上游逐条：{@code pool = RegistryManager.ACTIVE.getRegistry(name)}，再为每个

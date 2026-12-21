@@ -66,4 +66,14 @@ class ForgeRegistrySixthBatchSurfaceTest {
                 "上游返回 net/minecraftforge/registries/MissingMappingsEvent");
         assertTrue(Modifier.isPublic(method.getModifiers()), "上游是 public（access=1）");
     }
+
+    @Test
+    void loadIdsRefusesWithCodeInsteadOfSilentlySkippingTheRemap() {
+        ForgeRegistry<Object> registry = new ForgeRegistry<>("minecraft:item");
+        UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
+                () -> registry.loadIds(null, java.util.Map.of(), null, java.util.Map.of(), null,
+                        new net.minecraft.class_2960("minecraft", "item")));
+        assertTrue(thrown.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
+                "未实现必须带码抛：静默跳过会让读档后的 id 与存档对不上: " + thrown.getMessage());
+    }
 }
