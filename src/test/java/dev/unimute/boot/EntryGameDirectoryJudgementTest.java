@@ -3,6 +3,7 @@ package dev.unimute.boot;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.boot.ui.BootFailure;
@@ -74,21 +75,24 @@ class EntryGameDirectoryJudgementTest {
     }
 
     /**
-     * 「非法」与「没给」在数据上就分得开：前者带着原文，后者什么都没有。
+     * 「非法」与「没给」必须分得开：前者是一条**拒绝**（码 {@code USAGE}、带着原文），后者是一个值。
      *
      * <p>这一格是 D2 的根：旧写法把两者折成一个 {@code Optional.empty()}，于是调用方只能再猜一次，
      * 猜的结果就是把「给了、只是非法」写成「连 --gameDir 都没解析出来」。
+     *
+     * <p>2026-12-22 改成抛出（SC002）：非法路径是「拒绝」而不是「可以让调用方拿在手里的值」，
+     * 判据点直接走唯一的拒绝汇（{@link BootRefusal#refuse}），码由它给定、退出码仍由 {@code refuse} 那张表定。
+     * 原文与异常原因都要在拒绝里，否则现场只看到「参数错」而不知道是哪一段。
      */
     @Test
     void anUnparsableValueKeepsItsOriginalText() {
         org.junit.jupiter.api.Assumptions.assumeTrue(WINDOWS, "只有 Windows 有「非法路径字符」这一档");
-        UnimuteEntry.GameDirectory resolved = UnimuteEntry.gameDirectoryOf(
-                new String[] {"--gameDir", "a<b"});
-        UnimuteEntry.GameDirectory.Unparsable unparsable = assertInstanceOf(
-                UnimuteEntry.GameDirectory.Unparsable.class, resolved,
-                "非法路径必须是单独一档，不许并进「没给」");
-        assertEquals("a<b", unparsable.value(), "原文要原样留着，拒绝时贴给人看");
-        assertFalse(unparsable.cause().getMessage().isBlank(), "异常本身也要带出来: " + unparsable.cause());
+        BootRefusal refusal = assertThrows(BootRefusal.class,
+                () -> UnimuteEntry.gameDirectoryOf(new String[] {"--gameDir", "a<b"}),
+                "非法路径必须是一条拒绝，不许并进「没给」、也不许悄悄返回一个值");
+        assertEquals(BootCode.USAGE, refusal.code(), "非法路径是参数错那一档的码");
+        assertTrue(refusal.detail().contains("a<b"), "原文要原样留着，拒绝时贴给人看: " + refusal.detail());
+        assertFalse(refusal.detail().isBlank(), "拒绝必须带证据: " + refusal.detail());
     }
 
     /**

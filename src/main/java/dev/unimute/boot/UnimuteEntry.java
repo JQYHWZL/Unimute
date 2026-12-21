@@ -156,23 +156,22 @@ public final class UnimuteEntry {
         // 旧写法把缺席哨兵当路径解析——Windows 上抛 `InvalidPathException` 漏到兜底记成崩溃 3，
         // POSIX 上 `<absent>` 是合法文件名，游戏目录变成一个真实相对目录。
         Path gameDirectory;
-        switch (gameDirectoryOf(args)) {
-            case GameDirectory.Given given -> gameDirectory = given.path();
-            case GameDirectory.Absent absent -> {
-                // 没有游戏目录 = 拒绝（1）：我们不许替它建一个，也不许拿当前目录冒充。
-                // 证据里写读到的原文：没写这个参数（缺席哨兵）与写了却留空，是两件不同的事。
-                return refuse(Optional.empty(), BootFailure.Kind.REFUSED,
-                        BootCode.GAME_DIRECTORY_MISSING.text(),
-                        "命令行没有给出可用的 --gameDir（读到的值=<" + absent.value() + ">）：游戏目录不许由加载器代建",
-                        null, Optional.empty());
+        try {
+            switch (gameDirectoryOf(args)) {
+                case GameDirectory.Given given -> gameDirectory = given.path();
+                case GameDirectory.Absent absent -> {
+                    // 没有游戏目录 = 拒绝（1）：我们不许替它建一个，也不许拿当前目录冒充。
+                    // 证据里写读到的原文：没写这个参数（缺席哨兵）与写了却留空，是两件不同的事。
+                    return refuse(Optional.empty(), BootFailure.Kind.REFUSED,
+                            BootCode.GAME_DIRECTORY_MISSING.text(),
+                            "命令行没有给出可用的 --gameDir（读到的值=<" + absent.value() + ">）：游戏目录不许由加载器代建",
+                            null, Optional.empty());
+                }
             }
-            case GameDirectory.Unparsable unparsable -> {
-                // 给了但不是路径 = 参数错（2），不是判决：码与退出码都交给 refuse 里那张唯一的分档表。
-                return refuse(Optional.empty(), BootFailure.Kind.REFUSED, BootCode.USAGE.text(),
-                        "--gameDir 不是一条合法路径: 原文=<" + unparsable.value() + "> · "
-                                + unparsable.cause(),
-                        unparsable.cause(), Optional.empty());
-            }
+        } catch (BootRefusal illegalPath) {
+            // 给了但不是路径 = 参数错（2），不是判决：码与退出码仍交给 refuse 里那张唯一的分档表。
+            return refuse(Optional.empty(), kindOf(illegalPath.code().text()), illegalPath.code().text(),
+                    illegalPath.detail(), illegalPath, Optional.empty());
         }
         // 游戏目录已确定。从这里起漏出去的异常由 refuseAfterRun 收口，而「在哪一段抛的」这条事实
         // 由这一处调用点给出（STAGE_AFTER_GAME_DIRECTORY）——兜底 refuseBeforeRun 只可能看见
@@ -353,7 +352,17 @@ public final class UnimuteEntry {
      */
     private static int refuseBeforeRun(Throwable broken, String[] args) {
         try {
-            GameDirectory resolved = gameDirectoryOf(args);
+            GameDirectory resolved;
+            try {
+                resolved = gameDirectoryOf(args);
+            } catch (BootRefusal illegalPath) {
+                // 参数本身非法：连「游戏目录是哪一档」的值都拿不到，证据里贴判据点给出的原文。
+                refuse(Optional.empty(), BootFailure.Kind.CRASHED, BootFailure.codeOf(broken),
+                        fallbackDetail(broken, STAGE_BEFORE_GAME_DIRECTORY, args,
+                                "非法（" + illegalPath.detail() + "）"),
+                        broken, Optional.empty());
+                return EXIT_CRASHED;
+            }
             Optional<Path> directory = resolved instanceof GameDirectory.Given given
                     ? Optional.of(given.path())
                     : Optional.empty();
@@ -394,7 +403,6 @@ public final class UnimuteEntry {
         return switch (resolved) {
             case GameDirectory.Given given -> String.valueOf(given.path());
             case GameDirectory.Absent absent -> "缺席（读到的值=<" + absent.value() + ">）";
-            case GameDirectory.Unparsable unparsable -> "非法（原文=<" + unparsable.value() + ">）";
         };
     }
 
@@ -413,12 +421,13 @@ public final class UnimuteEntry {
     }
 
     /**
-     * {@code --gameDir} 的三种结局。**三种各自只算一次**，然后由调用方按各自那一档收口。
+     * {@code --gameDir} 判据的**两种「有值」结局**：合法路径，或者没有可用的目录。
      *
-     * <p>为什么是一个显式的三态而不是 {@code Optional<Path>}：缺席与非法都要拒绝，但两件事的
-     * <b>码与退出码不同</b>（没有游戏目录 = 拒绝 1；路径写法非法 = 参数错 2，
-     * 见 {@code docs/loader-cli-contract.md} §2）。用 {@code Optional.empty()} 表达两种结局，
-     * 调用方就只能靠再猜一次来分档——而「同一个判断在两处各写一遍」正是这一栏缺陷的共同成因。
+     * <p>第三档（给了、但不是一条合法路径）是一条<b>拒绝</b>而不是一个值，所以它不在这里：
+     * 判据点直接以 {@link BootRefusal}（码 {@code USAGE}）抛出，由唯一出口 {@code refuse} 定档。
+     * 两档的码与退出码本来就不同（没有游戏目录 = 拒绝 1；路径写法非法 = 参数错 2，
+     * 见 {@code docs/loader-cli-contract.md} §2），把它们折进 {@code Optional.empty()} 会让调用方
+     * 再猜一次——而「同一个判断在两处各写一遍」正是这一栏缺陷的共同成因。
      */
     sealed interface GameDirectory {
 
@@ -432,19 +441,21 @@ public final class UnimuteEntry {
          * （前者是没写这个参数，后者是写了却留空），证据行必须能把它们分开。
          */
         record Absent(String value) implements GameDirectory {}
-
-        /** 给了，但不是一条合法路径：原文与异常都留着，好让拒绝说清是哪一段。 */
-        record Unparsable(String value, InvalidPathException cause) implements GameDirectory {}
     }
 
     /**
-     * 命令行里的 {@code --gameDir}：**唯一判据点**，不打印、不抛、不返回哨兵。
+     * 命令行里的 {@code --gameDir}：**唯一判据点**，不打印、不落盘、不返回哨兵。
      *
      * <p>此前这里的两件事分处两地：{@link #valueAfter} 在缺席时<b>造</b>一个哨兵 {@value #ABSENT}，
      * 而真正的入口（{@code run}）拿到什么就 {@code Path.of} 什么——于是哨兵被当成一条路径：
      * Windows 上 {@code InvalidPathException} 一路漏到兜底记成「加载器崩溃 3」，
      * POSIX 上 {@code <absent>} 是合法文件名，游戏目录变成一个真实相对目录，证据全写进那里。
      * 判据只在这一处算，{@code run} 与兜底都读同一个结果。
+     *
+     * <p>非法路径这一档**抛**（{@link BootRefusal#refuse}，码 {@code USAGE}）：它是「拒绝」，
+     * 不是一个可以让调用方拿在手里的值。旧写法在捕获块里构造一条 {@code Unparsable} 记录、
+     * 却给那个构造函数起名 {@code refuseUnparsable}——名字说有拒绝、行为只有一个 {@code new}，
+     * 读代码的人会以为判决已经发生过。现在名字与行为一致：判据点要么给出值，要么抛拒绝。
      */
     static GameDirectory gameDirectoryOf(String[] args) {
         String value = valueAfter(args, "--gameDir");
@@ -454,10 +465,9 @@ public final class UnimuteEntry {
         try {
             return new GameDirectory.Given(Path.of(value));
         } catch (InvalidPathException unparsable) {
-            // 这一档只<b>构造</b>证据：不打印、不落盘、不定码。旧名字叫 `refuseUnparsable`，
-            // 而它一个字节都没拒绝——名字与行为对不上时，读代码的人会以为这里已经拒绝过，
-            // 于是下一次有人把判决行也搬进来。定码与定退出码只在 `refuse` 一处发生。
-            return new GameDirectory.Unparsable(value, unparsable);
+            // 定码（USAGE）在这一行，定退出码（2）仍在 refuse 那张唯一的分档表里。
+            throw BootRefusal.refuse(BootCode.USAGE,
+                    "--gameDir 不是一条合法路径: 原文=<" + value + "> · " + unparsable.getReason());
         }
     }
 
