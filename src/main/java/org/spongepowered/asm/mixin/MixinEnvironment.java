@@ -364,4 +364,65 @@ public final class MixinEnvironment implements org.spongepowered.asm.util.IToken
             return this == CLIENT;
         }
     }
+
+    /**
+     * 上游 Mixin 0.8.5 的 {@code MixinEnvironment$Option}：mixin 的开关项枚举。
+     *
+     * <p><b>为什么在这里只给类型与常量、不给取值逻辑</b>：这些开关由 mixin 自己的配置阶段机读写
+     * （{@code MixinEnvironment#getOption}/{@code setOption} 那一族，本仓登记为 deferred），本运行时没有
+     * 读取它们的消费者——我们的注入引擎用 IR 自己的判据。所以这里提供的是**能被类型引用、能遍历**的枚举面
+     * （模组会在注解/常量里引用这些常量名，链接期需要它们存在），而 {@code MixinEnvironment#getOption(Option)}
+     * 本身仍未承载（见该类「未声明」一节）。常量的枚举语义（顺序）按上游基线逐条对齐。
+     *
+     * <p>{@code toString()} 按 {Enum} 的默认（{@code name()}）作答，**不抛异常**——日志/调试会隐式调用它，
+     * 抛出来会把一条诊断打印变成整场加载崩溃。
+     */
+    public enum Option {
+
+        CHECK_ALL,
+        CHECK_IMPLEMENTS,
+        CHECK_IMPLEMENTS_STRICT,
+        DEBUG_ALL,
+        DEBUG_EXPORT,
+        DEBUG_EXPORT_DECOMPILE,
+        DEBUG_EXPORT_DECOMPILE_MERGESIGNATURES,
+        DEBUG_EXPORT_DECOMPILE_THREADED,
+        DEBUG_EXPORT_FILTER,
+        DEBUG_INJECTORS,
+        DEBUG_PROFILER,
+        DEBUG_STRICT,
+        DEBUG_TARGETS,
+        DEBUG_UNIQUE,
+        DEBUG_VERBOSE,
+        DEBUG_VERIFY,
+        DEFAULT_COMPATIBILITY_LEVEL,
+        DISABLE_REFMAP,
+        DUMP_TARGET_ON_FAILURE,
+        ENVIRONMENT,
+        HOT_SWAP,
+        IGNORE_CONSTRAINTS,
+        IGNORE_REQUIRED,
+        INITIALISER_INJECTION_MODE,
+        OBFUSCATION_TYPE,
+        REFMAP_REMAP,
+        REFMAP_REMAP_ALLOW_PERMISSIVE,
+        REFMAP_REMAP_RESOURCE,
+        REFMAP_REMAP_SOURCE_ENV,
+        SHIFT_BY_VIOLATION_BEHAVIOUR;
+
+        /** 上游声明了 {@code toString()}：这里照声明面补上，返回 {@code name()}，不抛。 */
+        @Override
+        public String toString() {
+            return name();
+        }
+
+        /** 上游: 这个开关的继承方式（{@code ALLOW_OVERRIDE}/{@code ALWAYS_FALSE}/{@code INDEPENDENT}/{@code INHERIT}）。 */
+        public enum Inherit {
+
+            ALLOW_OVERRIDE,
+            ALWAYS_FALSE,
+            INDEPENDENT,
+            INHERIT
+        }
+    }
 }
