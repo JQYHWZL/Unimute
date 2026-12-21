@@ -1032,7 +1032,18 @@ final class ExtrasTransform {
         return type.getSort() >= Type.BOOLEAN && type.getSort() <= Type.DOUBLE;
     }
 
+    /**
+     * {@code Operation} 的桥方法返回 {@code Object}：void 目标返回 {@code Void}（{@code null}），不是 {@code V}。
+     *
+     * <p>这一档以前写成 {@code V}：{@code @WrapOperation} 包一个 void 调用（{@code PUTFIELD}、
+     * {@code setBlockState} 这类）时，桥方法的描述符是 {@code (Object[])V}，方法体最后一条却是
+     * {@code ARETURN}——校验器当场拒掉，记录表被撤成「我们把字节改坏了」。上游 {@code Operation<Void>}
+     * 的表现是「调完返回 null」，所以这里返回 {@code java/lang/Void}。
+     */
     private static Type boxed(Type type) {
+        if (type == Type.VOID_TYPE) {
+            return Type.getObjectType("java/lang/Void");
+        }
         return isPrimitive(type) ? Type.getObjectType(boxInternal(type)) : type;
     }
 
