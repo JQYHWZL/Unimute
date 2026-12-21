@@ -3,13 +3,13 @@
 
 为什么要有这条用例
 ------------------
-`specs/*.json` 曾把生成符号表要用的 jar/映射表写成 `D:/Minecraft/meta/...` 与
-`C:/Users/Administrator/.capy/work/...`。生成器照读，于是「重新生成一份符号表」这件事在任何
+`specs/*.json` 曾把生成符号表要用的 jar/映射表写成开发机盘符下的 `meta/...` 与某个用户目录的
+`~/.capy/work/...`。生成器照读，于是「重新生成一份符号表」这件事在任何
 别的机器上都做不到，而失败点落在「源 jar 不存在」——读起来像那份 jar 坏了，不像 spec 里藏了
 一台机器的目录。更糟的是它把「这份输入是怎么来的」与「这台机器的布局」绑在一起，谁搬目录谁踩。
 
 现在的判据（两条，都机判）：
-  1. `source.path` / `remap.table.path` / `reference.path` 里出现盘符、`/Users/`、`/home/`
+  1. `source.path` / `remap.table.path` / `reference.path` 里出现盘符、用户家目录前缀
      或 `.capy` 一律红；
   2. 非仓库相对的路径必须是 `${变量名}` 形式，且生成器在变量缺失时**带码失败**（不是回落）。
 
@@ -31,7 +31,7 @@ sys.path.insert(0, str(HERE))
 import gen_symtab  # noqa: E402  (路径要先进 sys.path)
 
 # 本机目录特征。与 scripts/guards/check-no-hardcoded-paths.py 同一口径，只是这里的范围是 spec。 
-DEV_PATH = re.compile(r"(?<![A-Za-z0-9_)\]])[A-Za-z]:[\\/]|/Users/|/home/|\.capy")
+DEV_PATH = re.compile(r"(?<![A-Za-z0-9_)\]])[A-Za-z]:[\\/]|/(?:Users|home|root|mnt)/|\.capy")
 TOKEN = re.compile(r"^\$\{[A-Za-z_][A-Za-z0-9_]*\}$")
 
 # 里哪些键是「输入位置」。新增一类输入要一起加进来，否则它会静默绕过判据。

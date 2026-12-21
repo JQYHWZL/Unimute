@@ -3,8 +3,8 @@
 
 为什么每一条都单独点名一个工具
 ------------------------------
-这批工具此前各把自己那几件输入写成 argparse 的 `default=`：`D:/Minecraft/meta/libraries`、
-`~/.capy/work/libs1201/...`、`~/.capy/work/dist-out/4647b884/...`。默认值只要还在，缺输入就
+这批工具此前各把自己那几件输入写成 argparse 的 `default=`：开发机盘符下的 `meta/libraries`、
+`~/.capy/work/libs1201/...`、`~/.capy/work/dist-out/<sha>/...`。默认值只要还在，缺输入就
 **不痛**：工具静默拿一台机器上的旧件继续算，产出「这件制品什么都不引用」——那与「我们漏看了」
 在报表上长得一样。所以每改一处，就在这里加一条：不给输入时必须退出 2 且点名 `INPUT_MISSING`。
 
