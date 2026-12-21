@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 import net.minecraft.class_1320;
 import net.minecraft.class_1329;
 import net.minecraft.class_2960;
+import net.minecraftforge.fluids.FluidType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -72,6 +73,34 @@ public class ForgeMod {
     /** 流动牛奶：上游 {@code RegistryObject.create(new ResourceLocation("flowing_milk"), ForgeRegistries.FLUIDS)}。 */
     public static final RegistryObject<Object> FLOWING_MILK =
             RegistryObject.create(new class_2960("minecraft", "flowing_milk"), ForgeRegistries.FLUIDS);
+
+    /**
+     * 原版流体类型的登记器：上游 {@code DeferredRegister.create(ForgeRegistries.Keys.FLUID_TYPES, "minecraft")}。
+     *
+     * <p>走 {@code IForgeRegistry} 那条重载（{@code ForgeRegistries.FLUID_TYPES.get()} 给出同一张
+     * {@code forge:fluid_type} 表），而不是 {@code ResourceKey} 那条——两边的落地目标同一个，
+     * 差别只在句柄里存的是表实例还是键；用实例那条不需要在编译期做泛型转换。
+     */
+    private static final DeferredRegister<Object> VANILLA_FLUID_TYPES =
+            DeferredRegister.create(ForgeRegistries.FLUID_TYPES.get(), "minecraft");
+
+    /**
+     * 岩浆的流体类型：上游 {@code VANILLA_FLUID_TYPES.register("lava", () -> new ForgeMod$3(properties))}。
+     *
+     * <p>属性逐条抄自 47.4.28 的 {@code lambda$static$29}：{@code descriptionId("block.minecraft.lava")}、
+     * {@code canSwim(false)}、{@code lightLevel(15)}、{@code density(3000)}、{@code viscosity(6000)}、
+     * {@code temperature(1300)}。上游还设了 {@code canDrown(false)} / {@code pathType(BlockPathTypes.LAVA)} /
+     * {@code adjacentPathType(null)} 与两个桶音效——本仓的 {@code FluidType.Properties} 没有这四个设值口，
+     * 所以这四项**没有**被设上（记在这里，不装作设过）；上游那个匿名子类覆写的三个方法我们也不覆写。
+     */
+    public static final RegistryObject<Object> LAVA_TYPE = VANILLA_FLUID_TYPES.register("lava",
+            () -> new FluidType(FluidType.Properties.create()
+                    .descriptionId("block.minecraft.lava")
+                    .canSwim(false)
+                    .lightLevel(15)
+                    .density(3000)
+                    .viscosity(6000)
+                    .temperature(1300)));
 
     private static boolean milkFluidReported;
 
