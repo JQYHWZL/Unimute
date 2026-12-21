@@ -300,6 +300,30 @@ public final class HostLauncher {
         public FailureKind kind() {
             return kind;
         }
+
+        /**
+         * 归属 → 判决行 {@code subject=} 那一格：**只有这一张表**，入口与装配面读同一份。
+         *
+         * <p>为什么必须由归属算，而不能由码名算：{@code LaunchRefused} 的归属是**抛出点**给的证据
+         * （{@code AT} 冲突记 {@code MOD_CONFLICT}、模组 id 重名记 {@code MOD_DEFECT}），而入口此前只拿码串
+         * 去问 {@code BootJudgement.layerOf}，那张表只认 {@code GAME_MAIN_THREW} 与崩溃码，其余一律
+         * {@code host-loader}——于是「两件模组撞车」在判决行上变成「加载器坏了」，玩家根本看不到是哪两件。
+         *
+         * <p>四个值各有排查入口：{@code host-loader}（我们的装配）、{@code mod-artifact}（单件制品内部）、
+         * {@code mod-conflict}（两件撞车，两边都要点出来）、{@code install}（这一次装了哪些件）。
+         * 用 switch 表达式而不是查表：{@link FailureKind} 新增一档时这里**编译不过**，这张表不可能悄悄缺一行。
+         *
+         * <p>调用方约定：先取 {@link #kind()}（异常对象就在手里），**不要**再按码名重算归属。
+         */
+        public static String subjectOf(FailureKind kind) {
+            Objects.requireNonNull(kind, "kind");
+            return switch (kind) {
+                case LOADER_DEFECT -> "host-loader";
+                case MOD_DEFECT -> "mod-artifact";
+                case MOD_CONFLICT -> "mod-conflict";
+                case ENVIRONMENT -> "install";
+            };
+        }
     }
 
     /**
@@ -1635,9 +1659,16 @@ public final class HostLauncher {
         }
     }
 
-    /** 「这次没有报表」的唯一出口：码与人话一起打，不抛。 */
+    /**
+     * 「这次没有报表」的唯一出口：码、归属与人工话一起打，不抛。
+     *
+     * <p>{@code subject=} 取自抛出处给的 {@link LaunchRefused#kind()}，不按码名重算——同一个码在不同
+     * 抛出处可以落在不同归属上（这是 {@code LaunchRefused} 携带 kind 的唯一理由）。
+     */
     private static void refuseReportSkipped(LaunchRefused unavailable, Consumer<String> out) {
-        out.accept("report-write skipped code=" + unavailable.code() + " reason=" + unavailable.getMessage());
+        out.accept("report-write skipped code=" + unavailable.code()
+                + " subject=" + LaunchRefused.subjectOf(unavailable.kind())
+                + " reason=" + unavailable.getMessage());
     }
 
     /** 落盘要的那份对象：来源没登记就带码拒绝，绝不在这里另算一份。 */
