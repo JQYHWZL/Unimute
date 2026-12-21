@@ -163,6 +163,27 @@ public final class MixinPreflight {
     }
 
     /**
+     * 这条注解只可能落在哪个命名空间：{@code @Inject} 一族换的是方法体、{@code @Modify*} 换的是方法里的
+     * 一处调用/一个局部变量，{@code @Invoker} 调的是方法——它们的目标**只能是方法**。
+     *
+     * <p>{@code @Accessor} 不在其中：它既能是 getter/setter（方法）也能是直取字段，形态由选择器自己说，
+     * 所以交 {@code ANY}，由注册表按 {@code name(desc)} / {@code name:desc} 收窄。
+     *
+     * <p>不收窄的代价是「同名成员跨方法/字段」一律判成歧义：{@code @Inject(method = "innerTexture")}
+     * 与某个同名字段撞上时，模组被告知自己的目标不明确——那不是模组写错，是我们把注解本来就说了的信息丢了。
+     *
+     * <p>用穷尽 switch 而不是查表：新增一种策略时这里**编译不过**，于是不会有第三种策略悄悄落进 {@code ANY}。
+     */
+    static InjectionTargetRegistry.Namespace namespaceOf(UmIr.InjectionStrategy strategy) {
+        return switch (strategy) {
+            case INJECT, REDIRECT, MODIFY_ARG, MODIFY_VARIABLE, MODIFY_CONSTANT,
+                    MODIFY_EXPRESSION_VALUE, MODIFY_RETURN_VALUE, OVERWRITE, INVOKER ->
+                    InjectionTargetRegistry.Namespace.METHOD;
+            case ACCESSOR -> InjectionTargetRegistry.Namespace.ANY;
+        };
+    }
+
+    /**
      * 这个目标是不是「Forge 追加在原版类上的成员」——是则返回补丁表里那一行（归因要写清哪一版 Forge 补在哪）。
      *
      * <p>取成员名、丢掉描述符：模组写在描述符里的类型是它自己的命名空间（fabric 制品 intermediary、
@@ -683,8 +704,8 @@ public final class MixinPreflight {
                     // 宿主成员表是 intermediary（`method_*`）。按原文查必然落空，而落空会被写成
                     // 「模组的目标不存在」——归因指向模组，实际是我们的名字坐标系没转。
                     HostTarget host = translated(mixinClass, target);
-                    InjectionTargetRegistry.Resolution resolution =
-                            registry.resolve(host.hostClass(), host.hostMember());
+                    InjectionTargetRegistry.Resolution resolution = registry.resolveIn(
+                            host.hostClass(), host.hostMember(), namespaceOf(target.strategy()));
                     // 只有「解析不到」才进拒绝。{@code Resolved} 与 {@code Multiple} 都是成功：
                     // 裸名选择器命中多条时上游就是全部注入，把它当成歧义拒绝等于删掉玩家本来该有的几处注入。
                     // 命中几条由注册表的自证行如实印出（那一条在实现侧），预检不替它数、也不替它挑。

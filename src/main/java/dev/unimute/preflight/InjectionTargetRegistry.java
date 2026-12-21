@@ -39,6 +39,26 @@ public interface InjectionTargetRegistry {
     }
 
     /**
+     * 选择器自己的成员命名空间：决定「同名」的范围。
+     *
+     * <p>{@code @Inject(method = "innerTexture")} 只可能落在方法上，但同名成员里还有一个字段——
+     * 按 {@link #ANY} 判就是歧义，按 {@link #METHOD} 判就是唯一命中。Mixin 自己也是这么分开的；
+     * 这里不是放宽唯一性，是把选择器本来就说了的信息用上。
+     *
+     * <p>枚举放在接口这一层，是因为**两个方向**都要说这件事：调用方知道注解种类（{@code @Inject} 只能是方法），
+     * 选择器文本知道形态（{@code name(desc)} / {@code name:desc}）。两边各有一份同名枚举时，
+     * 传进来那一份迟早与判定那一份不是同一个值——本仓已经因为「同一判断两处实现」吃过不止一次。
+     */
+    enum Namespace {
+        /** 不限：同名方法与字段一起算。 */
+        ANY,
+        /** 只可能落在方法上。 */
+        METHOD,
+        /** 只可能落在字段上。 */
+        FIELD
+    }
+
+    /**
      * 目标类所在命名空间的索引完整度。
      *
      * <p>默认 {@link ClassCoverage#UNKNOWN}：没有表态的实现不会被当成「我们的索引是完整的」。
@@ -300,6 +320,19 @@ public interface InjectionTargetRegistry {
      * @return 结构化解析结果；不可解析时拒绝记录已带具体失败码与证据
      */
     Resolution resolve(String targetClass, String member);
+
+    /**
+     * 带命名空间限定的解析：调用方知道这条选择器只可能落在方法上（{@code @Inject} 一族）或字段上
+     * （{@code @Shadow}/{@code @Accessor} 的字段形态）时用它。
+     *
+     * <p>默认实现退回 {@link #resolve(String, String)}：限定是**收窄**，不是新语义，
+     * 一个不区分方法/字段的实现给不出更窄的答案时，答得宽一点不算错——但它必须能编译过，
+     * 否则每加一个实现都要重写一遍这条转发。
+     */
+    default Resolution resolveIn(String targetClass, String member, Namespace namespace) {
+        Objects.requireNonNull(namespace, "成员命名空间不得为空");
+        return resolve(targetClass, member);
+    }
 
     /**
      * 宿主自身的侧别：预检只按它与模组声明是否兼容来判侧别，不做别的推断。
