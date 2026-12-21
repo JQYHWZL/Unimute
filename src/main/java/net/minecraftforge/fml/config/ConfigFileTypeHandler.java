@@ -56,6 +56,11 @@ import java.util.function.Function;
  * </ul>
  * upstream: fmlcore-1.20.1-47.4.28
  *
+ * <p><b>三处「记一行 + 继续」的行都带码</b>：{@code EventCodes.CONFIG_WATCH_REMOVAL_FAILED}（卸载时监听摘不掉）、
+ * {@code CONFIG_BACKUP_FAILED}（备份轮转失败）、{@code CONFIG_RELOAD_BROKEN}（玩家改完热重载解析失败）。
+ * 处置照上游（不抛、不阻断保存、保住上一份值），但每一行都带 {@code effect=} 说清后果——
+ * 此前它们是裸文本，报表按码聚合时这个位置不存在，「这一局没有备份 / 改动没生效」于是没有数据痕迹。
+ *
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
@@ -139,8 +144,12 @@ public class ConfigFileTypeHandler {
         try {
             FileWatcher.defaultInstance().removeWatch(configPath);
         } catch (RuntimeException unpausable) {
-            System.out.println("CONFIG_WATCH_REMOVAL_FAILED file=" + configPath + " reason="
-                    + unpausable.getClass().getName() + ": " + unpausable.getMessage());
+            // 卸载是清理动作：它失败不该把已经加载的值一起作废（上游也只是记一行）。但后果要写出来——
+            // 监听器还挂着，这份文件下次被改还会再读一遍。
+            System.out.println(dev.unimute.failure.EventCodes.CONFIG_WATCH_REMOVAL_FAILED
+                    + " file=" + configPath + " reason="
+                    + unpausable.getClass().getName() + ": " + unpausable.getMessage()
+                    + " effect=监听还在，这份文件下次被改仍会触发一次重读");
         }
     }
 
@@ -179,8 +188,12 @@ public class ConfigFileTypeHandler {
             }
             Files.copy(file, backupPath);
         } catch (IOException uncopyable) {
-            System.out.println("CONFIG_BACKUP_FAILED file=" + file + " reason="
-                    + uncopyable.getClass().getName() + ": " + uncopyable.getMessage());
+            // 备份失败不阻断保存（上游同一判断），但「这一份没有备份」必须留痕：玩家改坏配置时能不能退回
+            // 上一份，取决于这一步做没做成。
+            System.out.println(dev.unimute.failure.EventCodes.CONFIG_BACKUP_FAILED
+                    + " file=" + file + " reason="
+                    + uncopyable.getClass().getName() + ": " + uncopyable.getMessage()
+                    + " effect=本次没有生成备份，保存继续（回退到上一份的能力本次不可用）");
         }
     }
 
@@ -332,10 +345,10 @@ public class ConfigFileTypeHandler {
             } catch (ParsingException brokenAfterEdit) {
                 // 玩家手改出错很常见：这时**不许**把旧值当新值用，也不许静默——一行点名文件、行号与原文，
                 // 然后保持上一份已加载的值（内存里那份没被换掉，模组继续按上一份跑）。
-                System.out.println("CONFIG_RELOAD_BROKEN "
+                System.out.println(dev.unimute.failure.EventCodes.CONFIG_RELOAD_BROKEN + " "
                         + ConfigLoadingException.describe(modConfig, brokenAfterEdit,
                                 commentedFileConfig.getNioPath())
-                        + "；本次改动未生效，仍按上一次成功加载的值运行");
+                        + " effect=本次改动未生效，仍按上一次成功加载的值运行");
             } finally {
                 Thread.currentThread().setContextClassLoader(previous);
             }

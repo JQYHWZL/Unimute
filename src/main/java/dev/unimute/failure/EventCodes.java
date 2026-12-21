@@ -328,6 +328,54 @@ public final class EventCodes {
      */
     public static final String TRACE_INVALID = "TRACE_INVALID";
 
+    /**
+     * 玩家名缓存（{@code usernamecache.json}）这一次没读成 / 没写成 / 没删掉，本次运行按空表继续。
+     *
+     * <p>为什么算事件而不是拒绝：上游在同一位置就是「记一行日志后继续」（坏 JSON 删文件并清空表、IO 读不出
+     * 只清空表），一次写盘失败不该变成整个加载期失败。但它此前是**裸字符串打印**——报表按码聚合时它不存在，
+     * 于是「这一局没有玩家名」这件事在数据里没有任何痕迹。`action=save|read|delete|invalid-json` 说明是哪一步。
+     *
+     * <p>它是**运行期**事件：发生在启动摘要打印之后，所以它的痕迹只有那一行日志（摘要里不可能有它）。
+     */
+    public static final String USERNAME_CACHE_UNAVAILABLE = "USERNAME_CACHE_UNAVAILABLE";
+
+    /**
+     * 注入引擎通过 {@code ITransformerProvider#addTransformerExclusion} / {@code IClassTracker#registerInvalidClass}
+     * 要求我们「别再动这个类」，而本宿主**没有这两条后置通道**：注入目标来自装配期计划，运行期不再改判。
+     *
+     * <p>为什么算事件：这不是拒绝，也不是能力缺口——那两条通道在上游是「宿主记一笔、由它自己的变换链消费」，
+     * 而我们的变换链在装配期就把目标定完了。所以结果对玩家没有影响；但如果**什么也不记**，
+     * 事后有人问「引擎当时要求跳过哪些类」时就答不出来（那两个方法此前是空方法体，注释自称「不静默」，
+     * 实际一行都没有）。`channel=transformer-exclusion|invalid-class` 说明是哪一条，`name=` 是那个类。
+     */
+    public static final String MIXIN_HOST_CHANNEL_ABSENT = "MIXIN_HOST_CHANNEL_ABSENT";
+
+    /**
+     * 配置文件的文件监听摘不掉（{@code ConfigFileTypeHandler#unload} 里 {@code removeWatch} 抛了）。
+     *
+     * <p>为什么算事件：这一支如果抛出去，会变成「卸载一份配置」失败——那是清理动作，失败不影响已经加载的值；
+     * 上游在这里也只是记一行。代价是**监听器还挂着**：那份文件下次被改，我们还会再读一遍它。
+     * 所以这一行必须带 {@code effect=} 说清后果，否则读日志的人无从判断「这次卸载到底干净没有」。
+     */
+    public static final String CONFIG_WATCH_REMOVAL_FAILED = "CONFIG_WATCH_REMOVAL_FAILED";
+
+    /**
+     * 配置文件的备份轮转失败（{@code ConfigFileTypeHandler#backUpConfig}）。
+     *
+     * <p>为什么算事件：备份是尽力而为的动作，它失败不该让配置保存失败（上游同一判断）；但我们**没有备份**这件事
+     * 必须留痕——玩家改坏配置时「能不能退回上一份」取决于这一步做没做成。
+     */
+    public static final String CONFIG_BACKUP_FAILED = "CONFIG_BACKUP_FAILED";
+
+    /**
+     * 玩家改完配置后热重载失败（{@code ConfigFileTypeHandler$ConfigWatcher#run}），本次改动不生效，仍按上一份值运行。
+     *
+     * <p>为什么算事件：这是**正常玩法里的常见形态**（手改 TOML 打错一个字符），上游的处理是保住上一份值并继续；
+     * 而在我们的日志里它此前只是一段裸文本，报表按码聚合时看不见——
+     * 「这一局玩家改的配置没生效」于是没有任何数据痕迹。
+     */
+    public static final String CONFIG_RELOAD_BROKEN = "CONFIG_RELOAD_BROKEN";
+
     /** 全部事件码，供摘要与审计遍历；顺序固定。 */
     private static final List<String> ALL = List.of(
             METADATA_STUB_IGNORED,
@@ -361,7 +409,12 @@ public final class EventCodes {
             NESTED_MOD_ID_COLLIDES,
             UNSELECTED_DESCRIPTOR_DECLARATION,
             UNVERSIONED_SOURCE,
-            TRACE_INVALID);
+            TRACE_INVALID,
+            USERNAME_CACHE_UNAVAILABLE,
+            MIXIN_HOST_CHANNEL_ABSENT,
+            CONFIG_WATCH_REMOVAL_FAILED,
+            CONFIG_BACKUP_FAILED,
+            CONFIG_RELOAD_BROKEN);
 
     private EventCodes() {}
 

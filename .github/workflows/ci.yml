@@ -446,6 +446,18 @@ jobs:
           python3 tools/lint/scan.py --self-test
           python3 tools/lint/scan.py src/main/java
 
+      # 工具自证：三处「读失败被当成没有」（inventory 的 mixins 清单、shimgen 的 git 读取、
+      # host-line 的网络状态）各一条反证。样本现造在临时目录里，不碰仓库、不联网（host-line 那条
+      # 连的是 `127.0.0.1:1`，必然被拒）。第四处 corpus_analyze 的反证挂在 `tools/audit/run.sh` 里。
+      # 为什么进 CI：这三条修的都是「不报错、只产出看起来正常的结论」，靠人记着跑等于没修。
+      - name: Tool self-tests (input-error shapes)
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 tools/completeness/inventory_selftest.py
+          python3 tools/shimgen/shimgen_selftest.py
+          python3 tools/version-table/host-line_selftest.py
+
       # 两份门共用的输入：库类归属门禁要三份真库（brigadier / datafixerupper / authlib），
       # 语料基线门禁要 45 件 1.20.1 制品。两者都从公开的不可变来源取（Mojang manifest / Modrinth
       # 版本 URL），不从本机 `D:/Minecraft/**` 或 r13 语料复制任何东西。
