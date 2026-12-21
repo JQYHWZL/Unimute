@@ -50,18 +50,13 @@ public final class ArtifactScan {
     public static final String KIND_METHOD = "METHOD";
     public static final String KIND_FIELD = "FIELD";
 
-    private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
-    private static final String SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
-    private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
-    private static final String ACCESSOR = "Lorg/spongepowered/asm/mixin/gen/Accessor;";
-    private static final String INVOKER = "Lorg/spongepowered/asm/mixin/gen/Invoker;";
-    private static final Set<String> METHOD_TARGETING = Set.of(
-            "Lorg/spongepowered/asm/mixin/injection/Inject;",
-            "Lorg/spongepowered/asm/mixin/injection/Redirect;",
-            "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
-            "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;",
-            "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;",
-            "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;");
+    // 描述符只有一份（dev.unimute.upstream.MixinAnnotations）。
+    private static final String MIXIN = dev.unimute.upstream.MixinAnnotations.MIXIN;
+    private static final String SHADOW = dev.unimute.upstream.MixinAnnotations.SHADOW;
+    private static final String OVERWRITE = dev.unimute.upstream.MixinAnnotations.OVERWRITE;
+    private static final String ACCESSOR = dev.unimute.upstream.MixinAnnotations.ACCESSOR;
+    private static final String INVOKER = dev.unimute.upstream.MixinAnnotations.INVOKER;
+    private static final Set<String> METHOD_TARGETING = dev.unimute.upstream.MixinAnnotations.INJECTION_FAMILY;
     private static final int MAX_NESTED_DEPTH = 3;
     private static final int READ_FLAGS = ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES;
 

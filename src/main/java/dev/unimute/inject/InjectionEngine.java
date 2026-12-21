@@ -93,9 +93,9 @@ public final class InjectionEngine {
     private final InjectionPlanParser injectParser = new InjectionPlanParser(
             List.of(new InjectParser(), new RedirectParser(), new OverwriteParser(),
                     new AccessorParser(), new InvokerParser(), new ModifyConstantParser()),
-            Set.of("Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
-                    "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;",
-                    "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;"));
+            Set.of(dev.unimute.upstream.MixinAnnotations.MODIFY_ARG,
+                    dev.unimute.upstream.MixinAnnotations.MODIFY_ARGS,
+                    dev.unimute.upstream.MixinAnnotations.MODIFY_VARIABLE));
 
     private InjectionEngine() {}
 

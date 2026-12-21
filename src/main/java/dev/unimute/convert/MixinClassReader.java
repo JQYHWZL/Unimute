@@ -40,19 +40,20 @@ import org.objectweb.asm.Type;
  */
 public final class MixinClassReader {
 
-    private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
+    // 描述符只有一份（dev.unimute.upstream.MixinAnnotations）：它们是上游事实，不归任何一层。
+    private static final String MIXIN = dev.unimute.upstream.MixinAnnotations.MIXIN;
 
     /** {@code @Final}：成员级事实，成员侧由 {@code convert/member/MemberAnnotations} 承载。 */
-    private static final String FINAL = "Lorg/spongepowered/asm/mixin/Final;";
-    private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
-    private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
-    private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
-    private static final String MODIFY_ARG = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
-    private static final String MODIFY_VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
+    private static final String FINAL = dev.unimute.upstream.MixinAnnotations.FINAL;
+    private static final String OVERWRITE = dev.unimute.upstream.MixinAnnotations.OVERWRITE;
+    private static final String INJECT = dev.unimute.upstream.MixinAnnotations.INJECT;
+    private static final String REDIRECT = dev.unimute.upstream.MixinAnnotations.REDIRECT;
+    private static final String MODIFY_ARG = dev.unimute.upstream.MixinAnnotations.MODIFY_ARG;
+    private static final String MODIFY_VARIABLE = dev.unimute.upstream.MixinAnnotations.MODIFY_VARIABLE;
     /** {@code @ModifyConstant}：注入点固定是 {@code CONSTANT}，上游没有 {@code at} 元素（{@code ModifyConstant.java:95}）。 */
-    private static final String MODIFY_CONSTANT = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
-    private static final String ACCESSOR = "Lorg/spongepowered/asm/mixin/gen/Accessor;";
-    private static final String INVOKER = "Lorg/spongepowered/asm/mixin/gen/Invoker;";
+    private static final String MODIFY_CONSTANT = dev.unimute.upstream.MixinAnnotations.MODIFY_CONSTANT;
+    private static final String ACCESSOR = dev.unimute.upstream.MixinAnnotations.ACCESSOR;
+    private static final String INVOKER = dev.unimute.upstream.MixinAnnotations.INVOKER;
 
     /**
      * 无选择器的注解：注入点就是被注解方法自身的签名。
@@ -107,9 +108,9 @@ public final class MixinClassReader {
      */
     static final String UNRECOGNIZED_TARGET_SEPARATOR = " target=";
 
-    private static final String SLICE = "Lorg/spongepowered/asm/mixin/injection/Slice;";
+    private static final String SLICE = dev.unimute.upstream.MixinAnnotations.SLICE;
 
-    private static final String AT = "Lorg/spongepowered/asm/mixin/injection/At;";
+    private static final String AT = dev.unimute.upstream.MixinAnnotations.AT;
 
     private static final List<String> MIXIN_FAMILY_PREFIXES =
             List.of("Lorg/spongepowered/asm/mixin/", "Lcom/llamalad7/mixinextras/");
