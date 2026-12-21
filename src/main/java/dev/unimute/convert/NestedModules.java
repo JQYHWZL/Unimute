@@ -220,21 +220,20 @@ public final class NestedModules {
     private NestedModules() {}
 
     /**
-     * 枚举一个制品的外层与它夹带的每一层内嵌模组，按「被依赖者在前」的可用顺序给出。
+     * 降级观测的出口：把「我们读不出来」<b>立刻</b>写进调用方的输出通道并记一行，然后继续，绝不因此拒绝任何制品。
      *
-     * <p>外层也在清单里（{@code innerPath} 为空串），装配层拿到的是一份完整的加载集合，
-     * 不必自己再决定「外层算不算一个模组」。真正的加载顺序（拓扑序）由装配层按依赖排。
-     */
-    /**
-     * 降级观测的唯一出口：把「我们读不出来」记一行，然后<b>继续</b>，绝不因此拒绝任何制品。
+     * <p><b>为什么不只是 {@code notes.add}</b>：notes 是启动摘要/报表那一栏，它的可见性取决于下游有没有遍历它——
+     * 一处只进 notes 的观测，等于把「这条字符串出现在任何人眼前」交给下游的实现细节。这里把同一行同时交给
+     * 调用方的 {@code out}（产品路径是 {@code HostJournal.out()::println}），于是<b>记录的那一刻就已经可见</b>，
+     * 不以「下游是否遍历 notes」为条件。{@code out} 缺省是 {@code NO_OUT}（用例/探针），此时仍进 notes。
      *
-     * <p>名字取 {@code reportDefect} 不是风格偏好：静态检查（SC002）只认「抛出」或「交给以
-     * refuse/reportDefect 命名的拒绝汇」，一个只往 notes 里写字符串的 catch 会被判成静默处理。
-     * 这里记的是<b>我们的</b>读取缺陷（启动器元数据坏了），不是制品的缺陷，所以它不进拒绝通道、
-     * 也不改变判决——制品照常装载，玩家只会在「我们看见了什么」那一节多看到一行。
+     * <p>名字取 {@code reportDefect} 是静态检查（SC002/SC008）认可的失败汇名：这里记的是<b>我们的</b>读取缺陷
+     * （启动器元数据/分类缓存坏了），不是制品的缺陷，所以它不进拒绝通道、也不改变判决——制品照常装载，
+     * 玩家在诊断里多看到一行。别名（{@code reportFailure} 之类）会被 SC008 拦：失败汇只许这一个名字。
      */
-    private static void reportDefect(List<String> notes, String line) {
+    private static void reportDefect(List<String> notes, Consumer<String> out, String line) {
         notes.add(line);
+        out.accept(line);
     }
 
     /**
@@ -282,7 +281,7 @@ public final class NestedModules {
      * <p>为什么「缺失安静、损坏留痕」：缓存是我们自己的产物，没有它只是少一次加速；
      * 而一个坏掉的缓存文件会让同一批制品按过期结论装载，那必须出现在诊断里。
      */
-    private static ClassificationCache cacheOrDefault(List<String> notes) {
+    private static ClassificationCache cacheOrDefault(List<String> notes, Consumer<String> out) {
         Path file = ClassificationCache.defaultFile();
         if (!Files.isRegularFile(file)) {
             return ClassificationCache.empty();
@@ -290,7 +289,7 @@ public final class NestedModules {
         try {
             return ClassificationCache.read(file);
         } catch (IOException unreadable) {
-            reportDefect(notes, "INSTANCE_CACHE_UNREADABLE file=" + file.getFileName()
+            reportDefect(notes, out, "INSTANCE_CACHE_UNREADABLE file=" + file.getFileName()
                     + " reason=分类缓存文件在但读不了，本次按无缓存判："
                     + unreadable.getClass().getSimpleName() + ": " + unreadable.getMessage());
             return ClassificationCache.empty();
@@ -303,7 +302,7 @@ public final class NestedModules {
      * <p>家族是 {@code Optional}，判不出来就是空——<b>这里绝不替它填一个格式</b>。
      * 填了就等于把「我们不知道」写成「就是那个格式」，而这正是今天两件正常制品被判成模组缺陷的形态。
      */
-    private static InstanceEvidence evidenceOrDefault(List<String> notes, Path jarPath) {
+    private static InstanceEvidence evidenceOrDefault(List<String> notes, Path jarPath, Consumer<String> out) {
         try {
             InstanceLocator.Located located = InstanceLocator.locate(jarPath);
             notes.addAll(located.observations());
@@ -311,7 +310,7 @@ public final class NestedModules {
         } catch (IOException | IllegalStateException unreadable) {
             // 两种形态都要接住：启动器清单是 IOException，版本 json 解析失败是 IllegalStateException
             // （分类层原话：「读不了与没有是两件事，抛出并让装配点带文件路径报出来」）。
-            reportDefect(notes, "INSTANCE_EVIDENCE_UNREADABLE artifact=" + jarPath.getFileName()
+            reportDefect(notes, out, "INSTANCE_EVIDENCE_UNREADABLE artifact=" + jarPath.getFileName()
                     + " reason=启动器元数据读不出来（文件在但读不了），按字节证据判："
                     + unreadable.getClass().getSimpleName() + ": " + unreadable.getMessage());
             return InstanceEvidence.unknown();
@@ -335,8 +334,8 @@ public final class NestedModules {
      */
     public static Result collect(Path jarPath, MappingProfile profile) throws IOException {
         List<String> notes = new ArrayList<>();
-        InstanceEvidence instance = evidenceOrDefault(notes, jarPath);
-        ClassificationCache cache = cacheOrDefault(notes);
+        InstanceEvidence instance = evidenceOrDefault(notes, jarPath, NO_OUT);
+        ClassificationCache cache = cacheOrDefault(notes, NO_OUT);
         return collect(jarPath, profile, instance, cache, notes, NO_OUT);
     }
 
@@ -344,7 +343,7 @@ public final class NestedModules {
     public static Result collect(Path jarPath, MappingProfile profile, InstanceEvidence instance)
             throws IOException {
         List<String> notes = new ArrayList<>();
-        ClassificationCache cache = cacheOrDefault(notes);
+        ClassificationCache cache = cacheOrDefault(notes, NO_OUT);
         return collect(jarPath, profile, instance, cache, notes, NO_OUT);
     }
 
@@ -377,8 +376,8 @@ public final class NestedModules {
      */
     public static Result collect(Path jarPath, AdapterRegistry adapters, Consumer<String> out) throws IOException {
         List<String> notes = new ArrayList<>();
-        InstanceEvidence instance = evidenceOrDefault(notes, jarPath);
-        ClassificationCache cache = cacheOrDefault(notes);
+        InstanceEvidence instance = evidenceOrDefault(notes, jarPath, out);
+        ClassificationCache cache = cacheOrDefault(notes, out);
         return collect(jarPath, adapters, instance, cache, notes, out);
     }
 
