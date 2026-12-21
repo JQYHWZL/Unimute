@@ -468,7 +468,19 @@ public final class MappingTables {
         return jars.stream().distinct().toList();
     }
 
-    /** 表目录：只在显式开关下才看文件系统。 */
+    /**
+     * 表目录：显式开关（属性/环境变量）**加上仓内 {@code libs/maps}**。
+     *
+     * <p>仓内那一档此前只认 {@code -Dunimute.repoRoot}：判分脚本不传这个属性，于是**从源码树跑**
+     * （`build/classes/java/main` 起 LoaderMain）时表目录为空、jar 源里也没有
+     * `META-INF/unimute/maps/`（那是发行物的形态），整条 SRG 投影链于是 `absent`——
+     * 症状是「所有 SRG 成员名一律判成因不存在」。真实后果：6 件 / 40 条。
+     *
+     * <p>现在用 {@link dev.unimute.paths.RepositoryRoot#candidates(int)} 解析仓库根：它先看属性，
+     * 再沿工作目录向上找——**与 {@code convert/SrgMapping#layoutRoots()} 同一套解析**（那份解析本来就是
+     * 为「工作目录未必是仓库根」写的）。发行物里没有 {@code libs/}，这条解析给出空，行为不变；
+     * 表名按内容 sha 寻址，所以「找错一份」由名字本身排掉，确定性不受影响。
+     */
     private static List<Path> mapDirectories() {
         List<Path> directories = new ArrayList<>();
         String configured = System.getProperty(DIR_PROPERTY);
@@ -479,12 +491,14 @@ public final class MappingTables {
         if (environment != null && !environment.isBlank()) {
             directories.add(Path.of(environment));
         }
-        String repoRoot = System.getProperty(REPO_ROOT_PROPERTY);
-        if (repoRoot != null && !repoRoot.isBlank()) {
-            directories.add(Path.of(repoRoot).resolve(Path.of("libs", "maps")));
+        for (Path root : dev.unimute.paths.RepositoryRoot.candidates(LAYOUT_DEPTH)) {
+            directories.add(root.resolve(Path.of("libs", "maps")));
         }
-        return directories.stream().filter(Files::isDirectory).toList();
+        return directories.stream().distinct().filter(Files::isDirectory).toList();
     }
+
+    /** 「工作目录未必是仓库根」时向上找的层数上限：与 {@code SrgMapping} 的同名常量同一个数。 */
+    private static final int LAYOUT_DEPTH = 6;
 
     private static List<Found> readDirectory(Path directory, java.util.function.Predicate<String> wanted)
             throws IOException {
