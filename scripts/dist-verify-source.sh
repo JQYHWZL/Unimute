@@ -55,9 +55,12 @@ if [ "$SELF_TEST" = "1" ]; then
   printf 'alpha\n' > "$tmp/a/x.txt"; printf 'beta\n' > "$tmp/a/y.txt"
   printf 'alpha\n' > "$tmp/b/x.txt"; printf 'beta\n' > "$tmp/b/y.txt"
   printf 'alpha\n' > "$tmp/c/x.txt"; printf 'gamma\n' > "$tmp/c/y.txt"
-  a_jar=$(native_path "$tmp/a.jar"); a_canon=$(native_path "$tmp/a.canon.jar")
-  b_jar=$(native_path "$tmp/b.jar"); b_canon=$(native_path "$tmp/b.canon.jar")
-  c_jar=$(native_path "$tmp/c.jar"); c_canon=$(native_path "$tmp/c.canon.jar")
+  a_jar=$(native_path "$tmp/a.jar")
+  a_canon=$(native_path "$tmp/a.canon.jar")
+  b_jar=$(native_path "$tmp/b.jar")
+  b_canon=$(native_path "$tmp/b.canon.jar")
+  c_jar=$(native_path "$tmp/c.jar")
+  c_canon=$(native_path "$tmp/c.canon.jar")
   ( cd "$tmp/a" && jar --create --file "$a_jar" --date=2020-01-01T00:00:00Z . ) || exit 3
   ( cd "$tmp/b" && jar --create --file "$b_jar" --date=2021-06-01T00:00:00Z . ) || exit 3
   ( cd "$tmp/c" && jar --create --file "$c_jar" --date=2020-01-01T00:00:00Z . ) || exit 3

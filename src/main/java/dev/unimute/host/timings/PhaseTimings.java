@@ -236,7 +236,7 @@ public final class PhaseTimings {
         long unattributed = 0;
         for (Gap gap : gaps) {
             unattributed += gap.nanos();
-            out.println("timings gap ms=" + millis(gap.nanos)
+            out.println("timings gap ms=" + millis(gap.nanos())
                     + " after=" + gap.after + " before=" + gap.before);
         }
         // `unattributed` 是**并集差**：墙钟 − 被任一段覆盖过的时间。段可以嵌套，所以它不等于
