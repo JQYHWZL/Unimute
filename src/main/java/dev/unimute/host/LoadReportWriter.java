@@ -84,7 +84,20 @@ public final class LoadReportWriter {
         if (value.isBlank()) {
             return Optional.empty();
         }
-        return Optional.of(Path.of(value));
+        try {
+            return Optional.of(Path.of(value));
+        } catch (java.nio.file.InvalidPathException unparsable) {
+            // 这段文本**不成立**，所以「取不到目录」——不是「我们崩了」。
+            //
+            // 此前这里让异常往外跑：同一段文本在 boot 侧被接成「参数错（exit 2）」，
+            // 到了这里却以 RuntimeException 逃出最外层 catch(Throwable) → exit 3「加载器崩溃」。
+            // 同一份命令行两种结局，取决于先撞到哪个类。判据只留一条：不成立的值就按取不到处理，
+            // 由唯一的调用点（HostLauncher.gameDirFor）给出它本该给的那个码。
+            //
+            // 也不替玩家造一个目录：`Path.of("--username")` 在 Windows 上是合法相对路径，
+            // 拿它当游戏目录会让报告、崩溃页、模组配置一起写进进程当前目录下的一个怪名字里。
+            return Optional.empty();
+        }
     }
 
     /**
