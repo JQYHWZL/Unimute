@@ -29,6 +29,13 @@
 即可机判的 `${名字:-默认值}` 形态。历史债登记在 baseline 里，闸门只报**新增**的——
 一次把几十处旧债变成红线，结果一定是有人把闸关掉，而不是有人去改那几十处。
 
+判之前先按语言把**注释与文档串**抹成空格（行号不变）：`#` 注释（shell / python / powershell，
+只认行首或空白之后的 `#`，`${VAR#prefix}` 是参数展开不是注释）、python 的三引号文档串、
+powershell 的 `<# … #>`、JS 的 `//` 与 `/* … */`。这些位置写机器路径是**说明与证据**
+（「此前是 D:/…」「POSIX 形态举例」），算进红只会逼人去加白名单或删证据。
+**反向要求同样硬**：代码里的绝对路径一条都不许漏，`tests/check-no-hardcoded-paths-test.sh`
+里有反例钉着（python 文档串放行、同一份文件里的 `LIB = "D:/…"` 必须红）。
+
 白名单
 ------
 `scripts/guards/no-hardcoded-paths.allowlist.json`：每条 `{file, reason}`。理由必须写清
@@ -149,6 +156,143 @@ def string_bodies(code_line):
     return re.findall(r'"(?:[^"\\]|\\.)*"', code_line)
 
 
+# ---------------------------------------------------------------- 脚本：注释与文档串
+# 判据之前先把「不是可执行路径」的部分抹成空格（行号保持不变）：
+#   * `#` 注释（shell / python / powershell）；shell 里只认「行首或空白之后」的 `#`——
+#     `${VAR#prefix}` 是参数展开，不是注释；
+#   * python 的三引号文档串（模块/类/函数头那段说明），以及 powershell 的 `<# … #>` 块；
+#   * JS 的 `//` 与 `/* … */`。
+# 为什么必须区分：这些位置写机器路径是**说明与证据**（「此前是 D:/…」「POSIX 形态举例」），
+# 把它们算进红，人只会去做两件事之一——加白名单关掉整条规则，或者删掉证据。两种都更糟。
+# 反向要求同样硬：**代码里的**绝对路径一条都不许因此漏掉，
+# `tests/check-no-hardcoded-paths-test.sh` 里有专门的反例钉这一条（写死在代码里必须红）。
+DOCSTRING_SUFFIXES = (".py",)
+HASH_COMMENT_SUFFIXES = (".sh", ".bash", ".bat", ".cmd", ".ps1")
+SLASH_COMMENT_SUFFIXES = (".mjs", ".js")
+
+_PY_TRIPLE = ('"""', "'''")
+
+
+def script_code_lines(name, text):
+    """按语言抹掉注释与文档串，返回与原文行号一一对应的代码行。"""
+    if name.endswith(DOCSTRING_SUFFIXES):
+        return _strip_python(text)
+    if name.endswith(SLASH_COMMENT_SUFFIXES):
+        return _strip_slash(text)
+    if name.endswith(HASH_COMMENT_SUFFIXES):
+        return _strip_hash(text)
+    return text.split("\n")
+
+
+def _strip_hash(text):
+    """`#` 注释（shell 类）与 powershell 的 `<# … #>` 块。`${VAR#x}` 保持原样。"""
+    out, in_block = [], False
+    for line in text.split("\n"):
+        chars, index, n = list(line), 0, len(line)
+        while index < n:
+            if in_block:
+                if line.startswith("#>", index):
+                    in_block = False
+                    chars[index] = chars[index + 1] = " "
+                    index += 2
+                    continue
+                chars[index] = " "
+                index += 1
+                continue
+            if line.startswith("<#", index):
+                in_block = True
+                chars[index] = chars[index + 1] = " "
+                index += 2
+                continue
+            if line[index] == "#" and (index == 0 or line[index - 1] in " \t;&|("):
+                for rest in range(index, n):
+                    chars[rest] = " "
+                break
+            index += 1
+        out.append("".join(chars))
+    return out
+
+
+def _strip_slash(text):
+    """`//` 与 `/* … */` 注释（JS）。行号保持不变。"""
+    out, in_block = [], False
+    for line in text.split("\n"):
+        chars, index, n = list(line), 0, len(line)
+        while index < n:
+            if in_block:
+                if line.startswith("*/", index):
+                    in_block = False
+                    chars[index] = chars[index + 1] = " "
+                    index += 2
+                else:
+                    chars[index] = " "
+                    index += 1
+                continue
+            if line.startswith("/*", index):
+                in_block = True
+                chars[index] = chars[index + 1] = " "
+                index += 2
+                continue
+            if line.startswith("//", index):
+                for rest in range(index, n):
+                    chars[rest] = " "
+                break
+            index += 1
+        out.append("".join(chars))
+    return out
+
+
+def _strip_python(text):
+    """`#` 注释 + 三引号文档串（python），**逐行**处理所以行号天然对齐。
+
+    普通（单行）字符串原样保留：代码里的 `Path.of("D:/…")` 就在普通字符串里，抹掉它等于关掉判据。
+    只抹三引号串（那是文档）与 `#` 注释；字符串里的 `#` 不算注释。
+    """
+    out = []
+    triple = None
+    for line in text.split("\n"):
+        chars = list(line)
+        index, n = 0, len(chars)
+        while index < n:
+            if triple is not None:
+                close = line.find(triple, index)
+                if close < 0:
+                    for rest in range(index, n):
+                        chars[rest] = " "
+                    index = n
+                else:
+                    for rest in range(index, close + 3):
+                        chars[rest] = " "
+                    index = close + 3
+                    triple = None
+                continue
+            if line.startswith(_PY_TRIPLE[0], index) or line.startswith(_PY_TRIPLE[1], index):
+                triple = line[index:index + 3]
+                for rest in range(index, min(index + 3, n)):
+                    chars[rest] = " "
+                index += 3
+                continue
+            if line[index] == "#":
+                for rest in range(index, n):
+                    chars[rest] = " "
+                break
+            if line[index] in "\"'":
+                quote = line[index]
+                index += 1
+                while index < n:
+                    if line[index] == "\\":
+                        index += 2
+                        continue
+                    if line[index] == quote:
+                        index += 1
+                        break
+                    index += 1
+                continue
+            index += 1
+        out.append("".join(chars))
+    return out
+
+
 def scan_scripts():
     """脚本里的绝对路径：允许存在，但必须能被同名环境变量覆盖（`${VAR:-默认值}`）。"""
     baseline = set()
@@ -178,13 +322,13 @@ def scan_scripts():
                         lines = fh.readlines()
                 except OSError:
                     continue
+                # 判据看**代码行**（注释与文档串已按语言抹掉），报错行仍打原文，便于人核对。
+                code_lines = script_code_lines(name, "".join(lines))
                 for number, line in enumerate(lines, 1):
-                    stripped = line.strip()
-                    if stripped.startswith("#"):
+                    code = code_lines[number - 1] if number - 1 < len(code_lines) else ""
+                    if not SCRIPT_ABS.search(code) or OVERRIDABLE.search(code):
                         continue
-                    if not SCRIPT_ABS.search(line) or OVERRIDABLE.search(line):
-                        continue
-                    hits.append(("%s:%d" % (rel, number), rel, number, stripped[:200]))
+                    hits.append(("%s:%d" % (rel, number), rel, number, line.strip()[:200]))
     new = [hit for hit in hits if hit[0] not in baseline]
     return hits, new
 
