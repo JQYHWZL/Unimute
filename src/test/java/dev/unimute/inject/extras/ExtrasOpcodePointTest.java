@@ -63,7 +63,8 @@ class ExtrasOpcodePointTest {
         InjectionEngine.LedgerEntry row = only(outcome);
 
         assertEquals(InjectionEngine.Status.APPLIED, row.status(), row.describe());
-        assertTrue(row.site().contains("1 处"), "opcode 没生效：这一族把三条同目标指令都包了：" + row.site());
+        assertTrue(row.site().startsWith("1 处"),
+                "opcode 没生效：这一族把三条同目标指令都包了：" + row.site());
         assertEquals(2, runBump(outcome, mixin), "value=0 → 写 1*2=2 → 读回 2");
     }
 
@@ -92,14 +93,16 @@ class ExtrasOpcodePointTest {
     // ------------------------------------------------------------------ 夹具
 
     /**
-     * {@code static int value;} + {@code static int bump() { value = value + 1; return value; }}
+     * {@code static int value;} + {@code static int bump() { int v = value + 1; value = v; return value; }}
      * ——同一个字段在一个方法里出现三条同目标指令（GETSTATIC / PUTSTATIC / GETSTATIC）。
      */
     private static byte[] hostWithStaticValue() {
         return ExtrasFixture.host(HOST)
                 .staticField("value", "I")
                 .method("bump", "()I", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, body -> {
-                    body.visitIntInsn(Opcodes.BIPUSH, 1);
+                    body.visitFieldInsn(Opcodes.GETSTATIC, HOST, "value", "I");
+                    body.visitInsn(Opcodes.ICONST_1);
+                    body.visitInsn(Opcodes.IADD);
                     body.visitFieldInsn(Opcodes.PUTSTATIC, HOST, "value", "I");
                     body.visitFieldInsn(Opcodes.GETSTATIC, HOST, "value", "I");
                     body.visitInsn(Opcodes.IRETURN);
