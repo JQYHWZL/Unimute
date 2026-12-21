@@ -180,11 +180,26 @@ public final class ModList {
                     + (isLoader() ? "loader " : "") + statusLabel();
         }
 
-        /** 详情页的运行记录一行：{@code ledger entrypoints=E registrations=R subscriptions=S clientHooks=C injection ...}。 */
+        /**
+         * 详情页的运行记录一行：{@code ledger <id> entrypoints=… registrations=… subscriptions=… clientHooks=… injection …}
+         *
+         * <p><b>注入那一栏按「谁的口径」分开印</b>：入口点/注册/订阅/客户端钩子都有**每模组**的计数
+         * （`HostRunner.Report#registrationsOf` 一族），而注入三态counts（applied/located/refused）目前是
+         * **整次运行**的聚合值。此前每一行都照样印聚合值——于是「某件模组的详情页」写着全体 56 条 refused，
+         * 而同一份日志里那件其实一条注入都没声明。两份账互相冒充，读的人只会挑对自己有利的那个。
+         *
+         * <p>现在：加载器自己那一行明说 `injection(全体)`；模组行印 `injection per-mod=unavailable`
+         * 并带码——「我们没有每模组的注入计数」是一条事实，比印一个别人的数诚实。
+         */
         public String ledgerLine() {
+            String injection = isLoader()
+                    ? "injection(全体) " + ledger.injection().label()
+                    : "injection per-mod=unavailable"
+                            + "（本行其余四项是每模组计数；注入三态目前只有整次运行的聚合值，"
+                            + "印在加载器自己那一行）";
             return "ledger " + id + " entrypoints=" + ledger.entrypoints() + " registrations="
                     + ledger.registrationsText() + " subscriptions=" + ledger.subscriptionsText() + " clientHooks="
-                    + ledger.clientHooksText() + " injection " + ledger.injection().label();
+                    + ledger.clientHooksText() + " " + injection;
         }
     }
 
