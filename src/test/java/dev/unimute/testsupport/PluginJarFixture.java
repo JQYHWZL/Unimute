@@ -47,7 +47,7 @@ public final class PluginJarFixture {
     public static byte[] pluginClass(List<String> extraMixins) {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
         writer.visit(
-                Opcodes.V1_8,
+                Opcodes.V17,
                 Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER,
                 internal(PLUGIN_CLASS),
                 null,
@@ -117,13 +117,17 @@ public final class PluginJarFixture {
             method.visitMethodInsn(
                     Opcodes.INVOKESTATIC, "java/util/List", "of", "()Ljava/util/List;", false);
         } else {
-            method.visitLdcInsn(extraMixins.get(0));
-            method.visitMethodInsn(
-                    Opcodes.INVOKESTATIC,
-                    "java/util/List",
-                    "of",
-                    "(Ljava/lang/Object;)Ljava/util/List;",
-                    false);
+            // 显式用 ArrayList 构造：不依赖 List.of 单参重载的链接，也避开 V1_8/V9 类版本与库方法的任何怀疑。
+            method.visitTypeInsn(Opcodes.NEW, "java/util/ArrayList");
+            method.visitInsn(Opcodes.DUP);
+            method.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/util/ArrayList", "<init>", "()V", false);
+            for (String extra : extraMixins) {
+                method.visitInsn(Opcodes.DUP);
+                method.visitLdcInsn(extra);
+                method.visitMethodInsn(
+                        Opcodes.INVOKEVIRTUAL, "java/util/ArrayList", "add", "(Ljava/lang/Object;)Z", false);
+                method.visitInsn(Opcodes.POP);
+            }
         }
         method.visitInsn(Opcodes.ARETURN);
         method.visitMaxs(0, 0);
