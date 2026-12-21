@@ -52,8 +52,11 @@ class ClientEventSurfaceGapTest {
 
     @Test
     void theWhitelistedTickEventsPathIsNotCountedTwice() {
+        // 真实字段类型是 ClientTickEvents$EndTick，不是 Event——这条是回归护栏（修前也绿）：
+        // 它钉的是「分支次序」与「真实形态天然不命中事件面判据」，不证明本笔新增的那一档。
         byte[] bytes = clientRegistering(
-                "net/fabricmc/fabric/api/client/event/lifecycle/v1/ClientTickEvents", "END_CLIENT_TICK");
+                "net/fabricmc/fabric/api/client/event/lifecycle/v1/ClientTickEvents", "END_CLIENT_TICK",
+                "Lnet/fabricmc/fabric/api/client/event/lifecycle/v1/ClientTickEvents$EndTick;");
 
         ClientHookScanner.Scan scan = ClientHookScanner.scan(Map.of("demo/ClientTick", bytes));
 
@@ -62,6 +65,7 @@ class ClientEventSurfaceGapTest {
                 "实例监听器认不出名字 → 监听器那条规则；不许再叠一条事件面缺口：" + scan.unmapped().get(0).message());
     }
 
+    /** 回归护栏（修前也绿）：挡的是「判据写成 fabric/api/ 而不是 fabric/api/client/」这种过宽实现。 */
     @Test
     void aNonClientEventIsNotRecordedOnTheClientFace() {
         byte[] bytes = clientRegistering("net/fabricmc/fabric/api/event/player/UseBlockCallback", "EVENT");
@@ -78,12 +82,16 @@ class ClientEventSurfaceGapTest {
      * 这样它走「认不出名字」那一档，不会把 tick 的白名单结果掩盖掉。
      */
     private static byte[] clientRegistering(String owner, String field) {
+        return clientRegistering(owner, field, EVENT_TYPE);
+    }
+
+    private static byte[] clientRegistering(String owner, String field, String fieldType) {
         ClassWriter writer = new ClassWriter(0);
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "demo/ClientUi", null, "java/lang/Object", null);
         MethodVisitor method = writer.visitMethod(
                 Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "init", "()V", null, null);
         method.visitCode();
-        method.visitFieldInsn(Opcodes.GETSTATIC, owner, field, EVENT_TYPE);
+        method.visitFieldInsn(Opcodes.GETSTATIC, owner, field, fieldType);
         method.visitTypeInsn(Opcodes.NEW, "demo/Listener");
         method.visitInsn(Opcodes.DUP);
         method.visitMethodInsn(Opcodes.INVOKESPECIAL, "demo/Listener", "<init>", "()V", false);

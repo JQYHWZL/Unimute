@@ -1497,10 +1497,12 @@ public final class HostRunner implements AutoCloseable {
         unmapped.addAll(models.unmapped());
         if (!subscribers.subscriberClasses().isEmpty()) {
             // 这一格从前给每个 @Mod.EventBusSubscriber 类记一条 CLIENT_UNMAPPED。撤掉它有两条依据：
-            // ① 同一个类已经由事件面记过一次（EventBinder 对每条 @SubscribeEvent 给 EVENT_UNMAPPED，
-            //    没有可映射回调时再给一条类级证据），同一个事实两个码；
-            // ② 注解里的 bus() 是 MOD 的类（FML 生命周期）根本不是客户端事件订阅，dist() 是
-            //    DEDICATED_SERVER 的类在客户端也不生效——事件面按 sideOf 已经跳过并打过自证行。
+            // ① 同一个类在事件面已经有结局（产出点 {@link #eventScansOf}）：可映射的 @SubscribeEvent
+            //    变成 EventSubscription，不可映射的逐条落 EVENT_UNMAPPED，类里没有可映射回调时再补一条
+            //    类级证据——同一个类挂两个不同的码，报表按码聚合会把它数两次；
+            // ② 注解里的 bus() 是 MOD 的类挂的是 FML 生命周期总线，不是客户端事件订阅；dist() 只写
+            //    DEDICATED_SERVER 的类在客户端也不生效。总线与侧别的判定在运行期绑定那条
+            //    （EventBusSubscribers#sideOf / EventDispatch.registerStatic），不在这一栏，这里也给不出更准的结论。
             // 所以这里只留一行自证，说明这些类去哪了，而不是静默少一栏。
             HostJournal.out().println("client subscriber-classes mod=" + modId
                     + " count=" + subscribers.subscriberClasses().size()
