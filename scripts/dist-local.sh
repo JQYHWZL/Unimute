@@ -19,7 +19,7 @@
 #
 # 用法：
 #   UNIMUTE_DIST_JAVA_HOME=<钉死那一版 JDK 的目录> bash scripts/dist-local.sh \
-#       [--out build/release] [--java-home <目录>] [--tasks classes] [--skip-build] [--no-canonical]
+#       [--out build/release] [--java-home <目录>] [--tasks classes] [--clean] [--skip-build] [--no-canonical]
 #
 # 环境变量（都可覆盖，脚本里不写死任何机器路径）：
 #   UNIMUTE_DIST_JAVA_HOME  钉死的 JDK 目录，默认 `$JAVA_HOME`
@@ -42,6 +42,9 @@ JAVA_HOME_ARG=${UNIMUTE_DIST_JAVA_HOME:-${JAVA_HOME:-}}
 TASKS=classes
 SKIP_BUILD=0
 CANONICAL=1
+# `--clean` 交给锁脚本（它 `--clean` 时跑 `clean <tasks>`）。出「进测试的包」时必须加：
+# 增量编译在极端情形下与全量编译给出的字节可能不同，而这条流水线的判据就是逐字节。
+CLEAN=0
 
 # `java` 是原生程序：Git Bash 把 `/c/…` 交给它，它当成类名去找（报出来是 ClassNotFoundException）。
 # 凡是要交给 java/jar 的**绝对**路径都过这一层——本仓因为同一件事已经在四处踩过。
@@ -58,6 +61,7 @@ while [ $# -gt 0 ]; do
     --out) [ $# -ge 2 ] || usage "missing --out value"; OUT=$2; shift 2 ;;
     --java-home) [ $# -ge 2 ] || usage "missing --java-home value"; JAVA_HOME_ARG=$2; shift 2 ;;
     --tasks) [ $# -ge 2 ] || usage "missing --tasks value"; TASKS=$2; shift 2 ;;
+    --clean) CLEAN=1; shift ;;
     --skip-build) SKIP_BUILD=1; shift ;;
     --no-canonical) CANONICAL=0; shift ;;
     -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
@@ -97,9 +101,11 @@ else
   [ -f "$BUILD_LOCK" ] || fail build-lock-absent "串行构建锁脚本不在：$BUILD_LOCK（这台设备 16 GB，不许绕过它裸跑 gradle）"
   # 原生形态的 java home：gradlew 里的 `-Dorg.gradle.java.home=` 是给 JVM 读的，Git Bash 的 `/c/…` 它不认。
   if command -v cygpath >/dev/null 2>&1; then JAVA_HOME_NATIVE=$(cygpath -m "$JAVA_HOME_ARG"); else JAVA_HOME_NATIVE=$JAVA_HOME_ARG; fi
-  echo "DIST_BUILD tasks=$TASKS tests=none lock=$BUILD_LOCK workers=$WORKERS"
+  echo "DIST_BUILD tasks=$TASKS tests=none clean=$CLEAN lock=$BUILD_LOCK workers=$WORKERS"
+  CLEAN_ARG=()
+  [ "$CLEAN" = "1" ] && CLEAN_ARG=(--clean)
   # `UNIMUTE_TASKS` 是锁脚本读的那个变量：默认它跑 `check`（含全量测试），这里显式收窄成 `classes`。
-  UNIMUTE_TASKS="$TASKS" bash "$BUILD_LOCK" "$REPO" --max-workers "$WORKERS" \
+  UNIMUTE_TASKS="$TASKS" bash "$BUILD_LOCK" "$REPO" ${CLEAN_ARG[@]+"${CLEAN_ARG[@]}"} --max-workers "$WORKERS" \
       "-Dorg.gradle.java.home=$JAVA_HOME_NATIVE" 2>&1 | tee build/dist-local-build.log
   rc=${PIPESTATUS[0]}
   [ "$rc" = "0" ] || fail build "构建失败：rc=$rc（完整输出 build/dist-local-build.log）"
