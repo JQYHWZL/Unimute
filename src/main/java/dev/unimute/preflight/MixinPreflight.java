@@ -731,7 +731,10 @@ public final class MixinPreflight {
                                     "CLS-005",
                                     skipped.reason() + "；目标 " + target.targetClass() + "#" + target.member()
                                             + " 声明于 " + target.origin().path() + " " + target.origin().pointer()
-                                            + "，策略 " + target.strategy() + "，required=" + config.required()
+                                            + "，策略 " + target.strategy()
+                                            + (target.strategy() == UmIr.InjectionStrategy.OVERWRITE
+                                                    ? "（@Overwrite）" : "")
+                                            + "，required=" + config.required()
                                             + "；这条注入的继承链断在本次集合之外的第三方类型上，"
                                             + "我们判不了该成员在不在，而它是"
                                             + (config.required() ? "required=true" : "@Overwrite")
