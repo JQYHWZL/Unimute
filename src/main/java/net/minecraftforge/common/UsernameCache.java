@@ -114,11 +114,18 @@ public final class UsernameCache {
     }
 
     /**
-     * 这条 {@code JsonParseException} 底下有没有 {@code IOException}：有就说明字节根本没读出来
-     * （gson 把读 IO 包成解析异常），那是「我们没读到」，不是「文件里的 JSON 坏了」。
+     * 这条 {@code JsonParseException} 底下有没有「字节取不到」那种 {@code IOException}：有就说明我们没读到，
+     * 而不是文件里的 JSON 坏了。
+     *
+     * <p><b>为什么要把 {@link MalformedJsonException} 排除掉</b>：它是 gson 自己的「这段内容不是 JSON」信号，
+     * 而它恰好也是 {@code IOException}。不排除的话，一份真正写坏的 JSON 会被算成「读失败」，
+     * 于是我们既不删它、也不说它是坏的——两种事实又并回一个值了（这次方向相反）。
      */
     private static IOException unreadableCause(Throwable thrown) {
         for (Throwable current = thrown; current != null; current = current.getCause()) {
+            if (current instanceof com.google.gson.stream.MalformedJsonException) {
+                return null;
+            }
             if (current instanceof IOException io) {
                 return io;
             }
