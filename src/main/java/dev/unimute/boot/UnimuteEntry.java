@@ -104,7 +104,7 @@ public final class UnimuteEntry {
      * {@code ClientBrandRetriever} 直接读这个属性即可，不必自己解析命令行——
      * 两处各算一遍就会在两处各错一次。
      */
-    public static final String BRAND_PROPERTY = "unimute.brand";
+    public static final String BRAND_PROPERTY = dev.unimute.host.ClientBrand.BRAND_PROPERTY;
 
     private UnimuteEntry() {}
 

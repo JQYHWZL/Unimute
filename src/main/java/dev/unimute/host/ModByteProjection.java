@@ -125,8 +125,13 @@ final class ModByteProjection {
     static final String MOD_CLASS_NOT_PROJECTED =
             dev.unimute.failure.CapabilityGapCodes.Code.MOD_CLASS_NOT_PROJECTED.code();
 
-    /** 映射表位置：系统属性优先，其次环境变量（L6 两条都通）。两个都没给就当作「本次启动不带表」。 */
-    static final String SETTING_PROPERTY = "unimute.modMappings";
+    /**
+     * 映射表位置：系统属性优先，其次环境变量（L6 两条都通）。两个都没给就当作「本次启动不带表」。
+     *
+     * <p>公开是为了让 {@code boot/watchdog/Watchdog} 的转储直接引用这个名字，而不是再抄一份字符串
+     * （它是编译期常量，引用不触发类加载，Watchdog 那条「只读环境、不加载类」的约束仍然成立）。
+     */
+    public static final String SETTING_PROPERTY = "unimute.modMappings";
 
     static final String SETTING_ENVIRONMENT = "UNIMUTE_MOD_MAPPINGS";
 

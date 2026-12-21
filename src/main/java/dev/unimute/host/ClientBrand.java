@@ -21,7 +21,10 @@ package dev.unimute.host;
  */
 public final class ClientBrand {
 
-    /** 引导链挂上的品牌属性名，与 {@code UnimuteEntry.BRAND_PROPERTY} 同一个字符串。 */
+    /**
+     * 引导链挂上的品牌属性名。**定义在这里**：{@code UnimuteEntry.BRAND_PROPERTY} 是它的别名
+     * （入口写它、这里读它，两处各写一份字符串迟早分叉）。
+     */
     public static final String BRAND_PROPERTY = "unimute.brand";
 
     /**
