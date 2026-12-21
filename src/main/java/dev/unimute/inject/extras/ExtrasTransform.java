@@ -970,6 +970,10 @@ final class ExtrasTransform {
                 default -> null;
             };
         }
+        if (ExtrasConstantPoint.constantOf(instruction).isPresent()) {
+            // 常量指令没有实参：被包的是「压这个值」本身，Operation.call() 不带参数。
+            return new Type[0];
+        }
         return null;
     }
 
