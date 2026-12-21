@@ -22,4 +22,12 @@ class ForgeModSurfaceTest {
         assertNotNull(milk, "MILK 必须是 static final 字段，值为非 null");
         assertEquals(new class_2960("minecraft", "milk"), milk.getId(), "上游名字是 minecraft:milk");
     }
+
+    @Test
+    void flowingMilkIsARegistryObjectNamedMinecraftFlowingMilk() throws Exception {
+        RegistryObject<?> flowing = (RegistryObject<?>) ForgeMod.class.getField("FLOWING_MILK").get(null);
+        assertNotNull(flowing, "FLOWING_MILK 必须是 static final 字段，值为非 null");
+        assertEquals(new class_2960("minecraft", "flowing_milk"), flowing.getId(),
+                "上游名字是 minecraft:flowing_milk（与静态那条是两个名字，不许合并）");
+    }
 }

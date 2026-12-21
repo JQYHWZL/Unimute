@@ -23,10 +23,13 @@ import net.minecraftforge.registries.RegistryObject;
  * 两处按字段名猜必错的地方：名牌距离的描述键是 {@code forge.name_tag_distance}（带 {@code tag}），
  * 而台阶加成是 {@code forge.step_height}（不带 {@code addition}）。
  *
- * <p><b>未实现</b>：{@code MILK} / {@code FLOWING_MILK}（上游类型是 {@code RegistryObject<Fluid>}，
- * 需要 {@code ForgeFlowingFluid} 与真实的 {@code Fluid} 子类）、{@code LAVA_TYPE}、{@code getInstance()}。
- * 这些**故意不声明成 null 常量**——调它们会得到 {@code NoSuchFieldError}（明确），而不是一个看着像注册项、
- * 实际是 null 的假值。
+ * <p><b>已声明但仍是句柄</b>：{@code MILK} / {@code FLOWING_MILK} 是 {@code RegistryObject.create} 的句柄
+ * （与上游同一句），{@code LAVA_TYPE} 走 {@code VANILLA_FLUID_TYPES} 登记。三者都只是「名字 + 表」，
+ * 表里没有对应项时 {@code get()} 按上游语义抛——不是 null。
+ *
+ * <p><b>未实现</b>：{@code getInstance()}（以及 {@code EMPTY_TYPE} / {@code WATER_TYPE} 两条 refs=0 的常量，
+ * 留在缺口表里）。这些**故意不声明成 null 常量**——调它们会得到 {@code NoSuchFieldError}（明确），
+ * 而不是一个看着像注册项、实际是 null 的假值。
  *
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
@@ -65,6 +68,10 @@ public class ForgeMod {
     /** 牛奶流体源：上游 {@code RegistryObject.create(new ResourceLocation("milk"), ForgeRegistries.FLUIDS)}。 */
     public static final RegistryObject<Object> MILK =
             RegistryObject.create(new class_2960("minecraft", "milk"), ForgeRegistries.FLUIDS);
+
+    /** 流动牛奶：上游 {@code RegistryObject.create(new ResourceLocation("flowing_milk"), ForgeRegistries.FLUIDS)}。 */
+    public static final RegistryObject<Object> FLOWING_MILK =
+            RegistryObject.create(new class_2960("minecraft", "flowing_milk"), ForgeRegistries.FLUIDS);
 
     private static boolean milkFluidReported;
 
