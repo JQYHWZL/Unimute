@@ -326,14 +326,51 @@ public final class PatchProvenance {
             if (exact.isPresent()) {
                 return new Fact.Declared(exact.get(), "三来源表 " + tableName + " 标注为 " + exact.get().label());
             }
-            if (table.coversClass(className)) {
+            // 「补丁面见过这个坐标、但说不出它从哪来」——这一档**不是** Absent。
+            // 真实误杀：{@code @Accessor("openSound")}（Forge 打在 FenceGateBlock 上的字段）被判成
+            // MOD_DEFECT/CLS-005，因为这里把「标不出来」折成了「三处都没有」。Absent 是一句关于世界的断言，
+            // 只有在「那个类被完整快照覆盖过、且没有任何一行说它存在」时才成立。
+            Optional<ThreeSourceDiff.UnlabeledRow> unlabelled = table.unlabeledOf(className, memberText);
+            if (unlabelled.isPresent()) {
+                ThreeSourceDiff.UnlabeledRow row = unlabelled.get();
+                return new Fact.Unknown(row.code(),
+                        "三来源表 " + tableName + " 对 " + MemberSnapshot.normalizeClass(className) + "#"
+                                + row.memberText() + " **没有结论**：" + row.detail()
+                                + "（补丁面见过这个坐标，说不出来源 ⇒ 归因必须落回加载器侧）");
+            }
+            if (table.coversClass(className) && table.patchSurfaceCovered(className)) {
                 return new Fact.Absent("三来源表 " + tableName + " 里 " + MemberSnapshot.normalizeClass(className)
-                        + " 已覆盖，但三个来源都没有 " + memberText);
+                        + " 已覆盖（补丁面也读过这一类），三个来源都没有 " + memberText);
+            }
+            if (table.coversClass(className)) {
+                // 类被看过，但**补丁面没读过这一类**：这时「原版里没有它」不构成 Absent——
+                // Forge 的补丁会往原版类上加成员，只读未打补丁的字节得出的「不存在」是错的（真实误杀：
+                // {@code @Accessor("openSound")}）。这一档归 Unknown，责任落我们。
+                return new Fact.Unknown(CapabilityGapCodes.Code.MIXIN_TARGET_COVERAGE_UNPROVEN.code(),
+                        "三来源表里 " + MemberSnapshot.normalizeClass(className)
+                                + " 只有原版快照的行，没有补丁面的行：判不了「补丁有没有加 " + memberText
+                                + "」，不许拿未打补丁的字节当「不存在」的证据");
             }
             return new Fact.Unknown(CapabilityGapCodes.Code.MIXIN_TARGET_COVERAGE_UNPROVEN.code(),
                     "三来源表里没有类 " + MemberSnapshot.normalizeClass(className) + "，判不了这一坐标的来处");
         }
         return new Fact.Unknown(code, detail);
+    }
+
+    /**
+     * 「补丁面见过这个坐标、但说不出它从哪来」的原因（{@link ThreeSourceDiff.UnlabeledRow} 那一档）。
+     *
+     * <p>给宿主形状判定用：{@code ForgeVanillaPatchTable} 只收了我们逐行核过的那 19 条，剩下的补丁追加成员
+     * 在这一档里——把「表知道它在、标不出来源」当成「模组写错了」是最贵的那种错（模组是对的）。
+     * 返回空表示这一档没有证据，调用方不得据此下任何结论。
+     */
+    public Optional<String> unlabeledEvidence(String className, String memberText) {
+        if (state != State.PRESENT) {
+            return Optional.empty();
+        }
+        return table.unlabeledOf(className, memberText)
+                .map(row -> "三来源表的补丁面把它记作「补丁追加、来源未标出」：" + row.detail()
+                        + "（码 " + row.code() + "）");
     }
 
     /**

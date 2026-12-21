@@ -176,21 +176,21 @@ public final class RefusalTally {
         if (CapabilityGapCodes.isCapabilityGap(refusal.code())) {
             return Bucket.CAPABILITY_GAP;
         }
-        java.util.Optional<AttributionTable.Debt> debt = AttributionTable.tryOf(refusal.code());
-        if (debt.isPresent()) {
-            return switch (debt.orElseThrow()) {
-                case OUR_DEBT -> Bucket.LOADER_SELF_DEFECT;
-                case LOADER_DEFECT -> Bucket.LOADER_DEFECT;
-                case MOD_DEFECT -> Bucket.MOD_DEFECT;
-                case MOD_CONFLICT -> Bucket.MOD_CONFLICT;
-                case ENVIRONMENT -> Bucket.ENVIRONMENT;
-            };
-        }
+        // 分桶以**最终归属**为准（{@link LoadRefusal#kind()}），归因表只在「加载器缺陷」这一档当细化，
+        // 不当否决权：真实事故是 {@code UpstreamGate} 把一条模组缺陷降级成加载器缺陷（原码保留、只换
+        // attribution），而这里先查归因表、拿到了码的**默认**归属，于是同一份判决行在 detail 里写
+        // 「按规则改记加载器缺陷」，tally 里却仍然进 MOD_DEFECT —— 两份产物对同一条给出相反归属。
         return switch (refusal.kind()) {
-            case LOADER_DEFECT -> Bucket.LOADER_DEFECT;
             case MOD_DEFECT -> Bucket.MOD_DEFECT;
             case MOD_CONFLICT -> Bucket.MOD_CONFLICT;
             case ENVIRONMENT -> Bucket.ENVIRONMENT;
+            case LOADER_DEFECT -> {
+                // 「我们没做」（缺口/自缺陷）与「加载器侧缺陷」分开记：这一档用归因表细化，不改归属。
+                java.util.Optional<AttributionTable.Debt> debt = AttributionTable.tryOf(refusal.code());
+                yield debt.isPresent() && debt.orElseThrow() == AttributionTable.Debt.OUR_DEBT
+                        ? Bucket.LOADER_SELF_DEFECT
+                        : Bucket.LOADER_DEFECT;
+            }
         };
     }
 

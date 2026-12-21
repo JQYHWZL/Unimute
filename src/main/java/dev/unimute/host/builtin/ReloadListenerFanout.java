@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.failure.HostCodes;
 import dev.unimute.host.HostBridge;
 import java.lang.reflect.InvocationHandler;
@@ -74,7 +76,7 @@ public final class ReloadListenerFanout {
                         + absent.getMessage() + "）：本次重载不并入任何模组登记的重载监听器。"
                         + "这是加载器侧的编译视图问题，不是模组的问题",
                 HostBridge.ATTRIBUTION_OURS);
-        System.out.println("reload-listeners merged=0 reason=接口解析不到 type=" + LISTENER_TYPE
+        HostJournal.out().println("reload-listeners merged=0 reason=接口解析不到 type=" + LISTENER_TYPE
                 + " loader=" + loader);
         return Optional.empty();
     }

@@ -752,7 +752,7 @@ public final class InjectionWiring {
      */
     private static java.util.Optional<dev.unimute.convert.RefMap> refuseRefMap(
             UmIr.MixinConfig config, IOException unreadable) {
-        System.out.println("refmap-unreadable config=" + config.configEntry()
+        HostJournal.out().println("refmap-unreadable config=" + config.configEntry()
                 + " reason=" + unreadable.getMessage() + "（这一份的成员级对照本次不参与翻译）");
         return java.util.Optional.empty();
     }
@@ -939,7 +939,7 @@ public final class InjectionWiring {
         lines.add(HostNamespaceTranslation.memberProjectionLine());
         // 裸名投影的自证单独走 stdout，**不进台账**：台账行是既有用例逐个断言的语法，
         // 多一行会让 InjectionWiringBuiltinSectionTest 三条红（已实测），而它要证明的只是「这次投影有没有发生」。
-        System.out.println(HostNamespaceTranslation.bareProjectionLine());
+        HostJournal.out().println(HostNamespaceTranslation.bareProjectionLine());
         // 分栏点：引擎一次跑完两种来源，这里按「这条台账属于谁」切开，**不重跑引擎**——
         // 重跑会把同一处宿主类改两次，而分栏只是报表归属，不是第二遍变换。
         List<InjectionEngine.LedgerEntry> builtinSources = new ArrayList<>();

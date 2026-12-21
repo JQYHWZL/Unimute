@@ -1,5 +1,7 @@
 package dev.unimute.host.patch;
 
+import dev.unimute.host.HostJournal;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -88,9 +90,9 @@ public final class UpstreamPatchLayer {
         // 按需 AT（上游比我们多的那 61 行）与这一层同一份需求：装配期一次装、之后只读。
         dev.unimute.host.UpstreamWidening.install(plan.referencedClasses(), plan.referencedMembers());
         // 零作用也是事实：这份计划点名了几条、有没有需求，都要留一行，否则「按需」与「没做」在日志里一样。
-        System.out.println("UPSTREAM_PATCH " + plan.summary());
+        HostJournal.out().println("UPSTREAM_PATCH " + plan.summary());
         for (UpstreamPatchDemand.Site site : plan.sites()) {
-            System.out.println("UPSTREAM_PATCH demanded id=" + site.patchId() + " target=" + site.target()
+            HostJournal.out().println("UPSTREAM_PATCH demanded id=" + site.patchId() + " target=" + site.target()
                     + " because=" + site.because() + "(" + site.evidence() + ")");
         }
     }
@@ -189,7 +191,7 @@ public final class UpstreamPatchLayer {
                 changed = true;
                 report(entry, site);
             } else if (LOGGED.add("satisfied:" + entry.id())) {
-                System.out.println("UPSTREAM_PATCH satisfied id=" + entry.id() + " target=" + entry.targetHostClass()
+                HostJournal.out().println("UPSTREAM_PATCH satisfied id=" + entry.id() + " target=" + entry.targetHostClass()
                         + " because=" + site.because() + "(" + site.evidence() + ")"
                         + "（要的形状已经在字节里了：另一条路先做到，这里不重复改）");
             }
@@ -208,7 +210,7 @@ public final class UpstreamPatchLayer {
                 UpstreamPatchDemand.Site site = current.sitesFor(behavior.id()).stream().findFirst()
                         .orElseGet(() -> new UpstreamPatchDemand.Site(behavior.id(), behavior.targetHostClass(),
                                 "", "<本次加载集合>", "引用集合里定位到 " + behavior.targetHostClass()));
-                System.out.println("UPSTREAM_PATCH applied id=" + behavior.id() + " target="
+                HostJournal.out().println("UPSTREAM_PATCH applied id=" + behavior.id() + " target="
                         + behavior.targetHostClass() + " members=" + behavior.memberNames().size()
                         + " replaced=" + behavior.replaceNames() + " because=" + site.because()
                         + "(" + site.evidence() + ")");
@@ -249,7 +251,7 @@ public final class UpstreamPatchLayer {
         if (!FALLBACKS.add(pair)) {
             return;
         }
-        System.out.println("UPSTREAM_PATCH frames-fallback types=" + pair + " distinct=" + FALLBACKS.size()
+        HostJournal.out().println("UPSTREAM_PATCH frames-fallback types=" + pair + " distinct=" + FALLBACKS.size()
                 + " reason=" + reason + "（公共父类退到 java/lang/Object：补丁层的类加载器看不到这两个类型，"
                 + "运行期看得到；退到更宽的父类不会让合法字节码不可验证）");
     }
@@ -312,7 +314,7 @@ public final class UpstreamPatchLayer {
 
     private static void report(UpstreamPatchTable.Entry entry, UpstreamPatchDemand.Site site) {
         if (LOGGED.add(entry.id())) {
-            System.out.println(site.line());
+            HostJournal.out().println(site.line());
         }
     }
 
@@ -332,7 +334,7 @@ public final class UpstreamPatchLayer {
             satisfied.add(entry.id());
             return false;
         }
-        System.out.println("class-transform target=" + node.name + " removed=" + bits(removed)
+        HostJournal.out().println("class-transform target=" + node.name + " removed=" + bits(removed)
                 + " reason=上游 " + entry.upstreamEvidence() + " before=0x" + Integer.toHexString(before)
                 + " after=0x" + Integer.toHexString(node.access));
         return true;
@@ -362,7 +364,7 @@ public final class UpstreamPatchLayer {
             }
             int before = method.access;
             method.access = (method.access & ~visibility) | wanted;
-            System.out.println("member-access target=" + node.name + " member=" + method.name + method.desc
+            HostJournal.out().println("member-access target=" + node.name + " member=" + method.name + method.desc
                     + " before=0x" + Integer.toHexString(before) + " after=0x" + Integer.toHexString(method.access)
                     + " reason=上游 " + entry.upstreamEvidence());
             return true;
@@ -579,7 +581,7 @@ public final class UpstreamPatchLayer {
             }
         }
         int after = node.fields.size() + node.methods.size();
-        System.out.println("upstream-patch behavior id=" + behavior.id() + " target=" + node.name
+        HostJournal.out().println("upstream-patch behavior id=" + behavior.id() + " target=" + node.name
                 + " members=" + (after - before) + " replaced=" + behavior.replaceNames()
                 + " donor=" + behavior.donorResource());
     }

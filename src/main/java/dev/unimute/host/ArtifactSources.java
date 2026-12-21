@@ -70,7 +70,7 @@ final class ArtifactSources {
      * @param detail 具体是哪一层、为什么读不出来
      */
     private static Optional<Source> requirePresent(String artifactName, String detail) {
-        System.out.println(InjectionWiring.ARTIFACT_UNRESOLVED + " artifact=" + artifactName + "：" + detail);
+        HostJournal.out().println(InjectionWiring.ARTIFACT_UNRESOLVED + " artifact=" + artifactName + "：" + detail);
         return Optional.empty();
     }
 
@@ -95,7 +95,7 @@ final class ArtifactSources {
         if (scanned) {
             // 自证行：这一件的路径是**扫出来的**，不是调用方给的。没有这一行时「嵌套件能读」与
             // 「调用方偷偷补了表」在日志里分不开，而后者正是我们要消掉的形态。
-            System.out.println("nested-outer-resolved artifact=" + artifactName
+            HostJournal.out().println("nested-outer-resolved artifact=" + artifactName
                     + " outer=" + outer.get().getFileName());
         }
         List<byte[]> layers = new ArrayList<>();
@@ -135,7 +135,7 @@ final class ArtifactSources {
                 }
             }
         }
-        System.out.println(InjectionWiring.ARTIFACT_UNRESOLVED + " nested-outer-scan-miss artifact=" + forLog
+        HostJournal.out().println(InjectionWiring.ARTIFACT_UNRESOLVED + " nested-outer-scan-miss artifact=" + forLog
                 + "：按 META-INF/jars|jarjar 两种前缀扫过全部 " + jarsByFileName.size() + " 个顶层 jar，都没有 " + leaf);
         return Optional.empty();
     }

@@ -103,7 +103,7 @@ final class ViewPatches {
     /** 一步一行，进程里只打一次：{@code order=} 是两条路对齐的唯一可读凭据。 */
     static void reportOrder() {
         if (ORDER_REPORTED.compareAndSet(false, true)) {
-            System.out.println("view-patches order=" + ORDER
+            HostJournal.out().println("view-patches order=" + ORDER
                     + "（编译视图与运行期视图共用这一份次序；两套视图对同一批类必须落出同一组 access 位与成员）");
         }
     }

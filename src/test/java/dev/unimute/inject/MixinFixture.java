@@ -146,6 +146,12 @@ final class MixinFixture {
             return this;
         }
 
+        /** 写一个布尔元素（{@code @Accessor(remap=…)} 这一类）。 */
+        Elements flag(String name, boolean value) {
+            visitor.visit(name, value);
+            return this;
+        }
+
         /** 写一个 {@code @Slice(from=@At(...), to=@At(...))}；{@code target} 为 null 时不写。 */
         Elements slice(String fromKind, String fromTarget, String toKind, String toTarget) {
             AnnotationVisitor slice = visitor.visitAnnotation("slice", SLICE);

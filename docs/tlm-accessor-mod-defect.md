@@ -1,3 +1,21 @@
+> **更正（2026-12-21）：这条结论是错的——它不是模组缺陷，是我们的归因缺陷。**
+>
+> Forge 1.20.1 的补丁**确实**给 `FenceGateBlock` 加了 `openSound`/`closeSound`（`forge-1.20.1-47.4.28-client.jar`
+> 里 `javap -p` 可见 `private final SoundEvent openSound/closeSound`），我们那张
+> `libs/forge-47.4.28-surface-42b42b9a.tsv` 的对应行本来就写着「这一档只能是补丁自己加的名字」
+> （`MEMBER_UNRESOLVED … name-not-in-srg`）。下面四份证据里第 4 份**扫错了字节**：它扫的是
+> `versions/1.20.1-47.4.28/1.20.1-47.4.28.jar`（未打补丁的原版），拿它证明「不存在」是不成立的。
+>
+> 根因两处，都已修（`aecc6587f` 之后的批次）：
+> ① `PatchProvenance.factOf` 把「补丁面见过、说不出它从哪来」这一档折成了 `Absent`，现在归 `Unknown`；
+> ② `MixinPreflight` 的宿主形状判定只认 `ForgeVanillaPatchTable` 那 19 条，现在也吃三来源表的
+> `MEMBER_UNRESOLVED` 行（`MIXIN_TARGET_HOST_SHAPE_ABSENT`，我方债）。修完复跑
+> `touhou_little_maid-1.5.3-forge+mc1.20.1.jar`：`assemble-only` 的
+> `tally CAPABILITY_GAP=0 LOADER_SELF_DEFECT=0 LOADER_DEFECT=0 MOD_DEFECT=0 MOD_CONFLICT=0 total=0`。
+>
+> 下面保留原文，**不改历史**：它的价值正是「四份证据也可能一起指向错的结论」——
+> 第 4 份用错了字节，前三份（映射表里没有这个名字）恰好是**补丁加成员**的正常形态。
+
 # `@Accessor` 指向 1.20.1 不存在的成员 → 证据完整地判 `MOD_DEFECT`
 
 **结论**：`touhoulittlemaid-1.5.3-forge+mc1.20.1.jar` 的

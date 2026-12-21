@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.adapt.client.ClientHook;
 import dev.unimute.host.ClientHooks;
 import dev.unimute.host.HostBridge;
@@ -56,9 +58,9 @@ public final class ResourceReloadDispatch {
         ReloadListeners.Merge merge = mergeInto(reloadListeners, fanout);
         ClientHooks.ReloadDispatch dispatched = HostBridge.fireResourceReload(resourceManager);
         long dispatchNumber = DISPATCHES.incrementAndGet();
-        System.out.println(line(dispatched, dispatchNumber, merge));
+        HostJournal.out().println(line(dispatched, dispatchNumber, merge));
         for (dev.unimute.host.HostFailure failure : dispatched.failures()) {
-            System.out.println("resource-reload failure code=" + failure.code() + " detail=" + failure.detail());
+            HostJournal.out().println("resource-reload failure code=" + failure.code() + " detail=" + failure.detail());
         }
     }
 

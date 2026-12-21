@@ -722,7 +722,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         WrittenBytecodeVerification.requireValid(name, bytecode);
         Class<?> defined = defineClass(name, bytecode, 0, bytecode.length, protectionDomain);
         if (injectionDefined.add(internal)) {
-            System.out.println("injection mod-class defined=" + internal
+            HostJournal.out().println("injection mod-class defined=" + internal
                     + " mod=" + modId
                     + " sha=" + sha12(bytecode)
                     + " product=1");

@@ -57,11 +57,18 @@ public class EventBus implements IEventExceptionHandler, IEventBus {
     /** 转发目标：全进程唯一那台派发机。 */
     private final IEventBus delegate;
 
+    /**
+     * 上游语义：{@code new EventBus()} 是**一条全新的空总线**，与游戏总线无关。
+     *
+     * <p>此前这里绑到游戏总线上，理由是「注册在 A、投递在 B 会错位」——但那个理由把上下游弄反了：
+     * 库模组 {@code new EventBus()} 是为了做**自己的内部派发**，绑到游戏总线会让游戏每 tick 的事件灌进它，
+     * 而它对自己的 {@code unregister} 会摘掉游戏总线上别人的监听（见 {@code ForgeBusBridge#removeListener}）。
+     * 现在给一条独立总线（{@code ForgeEventBus#independentBus()}）：两条总线互不投递，注销也只作用于自己。
+     *
+     * <p>要拿游戏总线仍然走 {@code MinecraftForge.EVENT_BUS}；{@code forInstance(...)} 那条入口也照旧。
+     */
     public EventBus() {
-        // 独立 new 出来的 EventBus 绑定到**游戏总线**：上游这种用法要么是攒一条自己的总线（我们不提供
-        // 第二条游戏总线），要么是拿它当包装转发；绑定到游戏总线时，register/post 的去向与
-        // `MinecraftForge.EVENT_BUS` 一致，不会出现「注册在 A 对象、投递在 B 对象」。
-        this.delegate = dev.unimute.host.shims.ForgeEventBus.forgeBus();
+        this.delegate = dev.unimute.host.shims.ForgeEventBus.independentBus();
     }
 
     @Override

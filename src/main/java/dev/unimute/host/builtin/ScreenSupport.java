@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.host.HostLoaderHandle;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationHandler;
@@ -240,7 +242,7 @@ final class ScreenSupport {
     static void reportDefect(String detail) {
         dev.unimute.host.HostBridge.FacadeGap gap = dev.unimute.host.HostBridge.recordGap(SCREEN_UNRESOLVED,
                 "屏切换", detail, dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
-        System.out.println(gap.line());
+        HostJournal.out().println(gap.line());
     }
 
     /**

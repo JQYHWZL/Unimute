@@ -140,7 +140,7 @@ final class InterfaceInjection {
         Optional.ofNullable(table)
                 .map(current -> current.get(internalName))
                 .filter(row -> MISSING_TARGETS.add(internalName))
-                .ifPresent(row -> System.out.println("interface-injection gap class=" + internalName
+                .ifPresent(row -> HostJournal.out().println("interface-injection gap class=" + internalName
                         + " interfaces=" + String.join(",", row.addedInterfaces())
                         + " reason=target-class-not-in-host-view"
                         + " (" + HostCodes.HOST_CLASS_ABSENT + ")"
@@ -251,7 +251,7 @@ final class InterfaceInjection {
             kept.put(entry.getKey(), new Row(List.copyOf(wanted), superWanted ? row.superClass() : null));
         }
         table = Map.copyOf(kept);
-        System.out.println("interface-injection demand rows=" + kept.size() + "/" + current.size()
+        HostJournal.out().println("interface-injection demand rows=" + kept.size() + "/" + current.size()
                 + " dropped-rows=" + droppedRows + " dropped-interfaces=" + droppedInterfaces
                 + " note=没被引用的接口不注入；两路需求：本次制品 + 加载器自己的垫片");
         return droppedRows;
@@ -381,7 +381,7 @@ final class InterfaceInjection {
                 // 按接口名去重而不是按「类#接口」：缺的是**这个接口的垫片**，同一个接口被表里 20 行点名时
                 // 打 20 行只会把「我们少一个类」刷成一片噪音。行里带一处 class= 作证据就够了。
                 if (ABSENT_INTERFACES.add(name)) {
-                    System.out.println("interface-injection gap class=" + internalName + " interface=" + name
+                    HostJournal.out().println("interface-injection gap class=" + internalName + " interface=" + name
                             + " reason=interface-shim-absent (" + HostCodes.HOST_CLASS_ABSENT + ")"
                             + "（表里这一行要补这个接口，但垫片里没有它：写进 interfaces 表会让这个类"
                             + "在链接期 NoClassDefFoundError、编译期 javac 直接编不过。缺的是垫片实现，不是模组的问题）");
@@ -396,7 +396,7 @@ final class InterfaceInjection {
             String unsupported = SUPER_UNSUPPORTED.get(wantedSuper);
             if (unsupported != null) {
                 if (SUPER_GAPS.add(internalName)) {
-                    System.out.println("interface-injection super-unsupported class=" + internalName
+                    HostJournal.out().println("interface-injection super-unsupported class=" + internalName
                             + " target=" + wantedSuper + " reason=" + unsupported
                             + " (" + CapabilityGapCodes.Code.INTERFACE_INJECTION_SUPER_UNSUPPORTED.code() + ")");
                 }
@@ -412,7 +412,7 @@ final class InterfaceInjection {
                             + internalName + " 的超类要换成 " + wantedSuper + "，但宿主加载器里取不到这个类");
                 }
                 if (ABSENT_SUPERS.add(internalName + "#" + wantedSuper)) {
-                    System.out.println("interface-injection gap class=" + internalName + " super=" + wantedSuper
+                    HostJournal.out().println("interface-injection gap class=" + internalName + " super=" + wantedSuper
                             + " reason=super-shim-absent (" + HostCodes.HOST_CLASS_ABSENT + ")"
                             + "（这一行要换的超类不在本视图的 classpath 上：写进字节会让引用它的源码全部编不过，"
                             + "所以本视图跳过；运行期那份由宿主加载器自己判，取不到会带码拒）");
@@ -454,7 +454,7 @@ final class InterfaceInjection {
         // `synthesized=0` 是事实不是省略：上游的接口注入只往接口表里加名字，方法由接口的 default 兜住
         // （JVMS 5.4.3.3 的 maximally-specific superinterface method 解析）。给 default 再合成一份实现
         // 会把它盖掉，那是改上游语义。
-        System.out.println("interface-injection applied class=" + internalName
+        HostJournal.out().println("interface-injection applied class=" + internalName
                 + " interfaces=" + String.join(",", added)
                 + " super=" + (replacedSuper == null ? "-" : replacedSuper)
                 + " synthesized=0 method-source=interface-default"

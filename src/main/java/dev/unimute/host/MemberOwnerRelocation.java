@@ -578,11 +578,11 @@ final class MemberOwnerRelocation {
         void print(int classCount) {
             int left = leftByReason.values().stream().mapToInt(Integer::intValue).sum();
             int moved = movedTo.values().stream().mapToInt(Integer::intValue).sum();
-            System.out.println("relocate members in=" + classCount + " moved=" + moved
+            HostJournal.out().println("relocate members in=" + classCount + " moved=" + moved
                     + " classes=" + touchedClasses.size() + " left=" + left
                     + " by-reason=" + leftByReason);
             for (String line : traceLines) {
-                System.out.println(line);
+                HostJournal.out().println(line);
             }
         }
     }

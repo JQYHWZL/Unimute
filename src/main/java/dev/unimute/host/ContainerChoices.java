@@ -83,7 +83,7 @@ final class ContainerChoices {
             if (picked.isEmpty() || shas.isEmpty()) {
                 // 半份记录不是记录：不沿用，也不把它当「选过」。读到这里说明文件被人改坏过，
                 // 由调用方按「没选过」重新问——这一行同时是给读日志的人的证据。
-                System.out.println("container-choice-ignored id=" + modId
+                HostJournal.out().println("container-choice-ignored id=" + modId
                         + " reason=落盘记录缺 chosen/payloads 字段，按「没选过」处理");
                 continue;
             }
@@ -102,13 +102,13 @@ final class ContainerChoices {
         String recorded = payloads.getOrDefault(modId, "");
         String current = payloadKey(units);
         if (!current.equals(recorded)) {
-            System.out.println("container-choice-stale id=" + modId + " recorded=" + recorded + " current=" + current
+            HostJournal.out().println("container-choice-stale id=" + modId + " recorded=" + recorded + " current=" + current
                     + " —— 这一批的副本字节与落盘时不同，按「没选过」重新问");
             return "";
         }
         boolean exists = units.stream().anyMatch(unit -> unit.artifact().fileName().equals(picked));
         if (!exists) {
-            System.out.println("container-choice-stale id=" + modId + " recorded=" + picked
+            HostJournal.out().println("container-choice-stale id=" + modId + " recorded=" + picked
                     + " —— 落盘选中的那一份已经不在这一批里，按「没选过」重新问");
             return "";
         }
@@ -152,18 +152,18 @@ final class ContainerChoices {
             }
             String remembered = store.rememberedOrEmpty(modId, units);
             if (!remembered.isEmpty()) {
-                System.out.println("container-choice-reused id=" + modId + " artifact=" + remembered
+                HostJournal.out().println("container-choice-reused id=" + modId + " artifact=" + remembered
                         + " file=" + store.file);
                 return Optional.of(remembered);
             }
             if (strict) {
-                System.out.println("container-choice-skipped id=" + modId
+                HostJournal.out().println("container-choice-skipped id=" + modId
                         + " reason=--strict：严格模式下不引入交互点，直接按带码拒绝处理");
                 return Optional.empty();
             }
             if (ui.isEmpty()) {
                 // 无头启动：没有界面就不许替玩家挑边，交给调用方带码拒绝（并印全四份来源）。
-                System.out.println("container-choice-headless id=" + modId
+                HostJournal.out().println("container-choice-headless id=" + modId
                         + " reason=没有可用的选择界面；加载器不替玩家挑边");
                 return Optional.empty();
             }
@@ -176,7 +176,7 @@ final class ContainerChoices {
             int picked = ui.get().ask("Duplicate mod id: " + modId,
                     linesWithHeader(modId, lines), sorted.size());
             if (picked < 0 || picked >= sorted.size()) {
-                System.out.println("container-choice-none id=" + modId
+                HostJournal.out().println("container-choice-none id=" + modId
                         + " picked=" + picked + " —— 玩家关窗/没有选择，不替玩家挑边");
                 return Optional.empty();
             }

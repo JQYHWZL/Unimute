@@ -149,16 +149,18 @@ public final class LoaderMain {
      * 退出码照旧是 3，只是不再让进程挂在原地。
      */
     public static void main(String[] args) {
+        // 第一句就钉住真实的标准输出：判决与自证行此后只从 HostJournal 出去，模组再替换 System.out 也劫持不到。
+        HostJournal.seal(System.out);
         int code = EXIT_ERROR;
         try {
-            code = execute(args, System.out, System.err);
+            code = execute(args, HostJournal.out(), System.err);
         } catch (RuntimeException | Error crash) {
             // 走到这里说明连 execute 的折算都没接住（OOM 时常见）：走与 execute 同一条崩溃出口——
             // 一行里同时有「崩在我们哪几帧」与「是哪件制品」，退出码保持 EXIT_ERROR。
             // 不用 printStackTrace：裸栈没有制品名，也没有可被脚本识别的形式，等于「没跑起来」没有证据。
             code = refuseUncaught(crash, artifactNamesOf(args), System.err);
         } finally {
-            System.out.flush();
+            HostJournal.out().flush();
             System.err.flush();
             System.exit(code);
         }

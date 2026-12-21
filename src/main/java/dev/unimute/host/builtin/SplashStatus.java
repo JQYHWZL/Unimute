@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.failure.HostCodes;
 import dev.unimute.host.ClientBrand;
 import dev.unimute.host.HostBridge;
@@ -129,7 +131,7 @@ public final class SplashStatus {
             return;
         }
         if (DRAWN.get() && DETACHED_REPORTED.compareAndSet(false, true)) {
-            System.out.println(DETACHED_LEDGER + " screen=" + currentScreen());
+            HostJournal.out().println(DETACHED_LEDGER + " screen=" + currentScreen());
         }
     }
 
@@ -238,14 +240,14 @@ public final class SplashStatus {
         String detail = failed + "；启动画面上的状态字这次没画出来（原版那一屏不受影响）";
         HostBridge.FacadeGap gap = HostBridge.recordGap(HostCodes.UI_SPLASH_STATUS_FAILED, "启动画面状态字",
                 detail, HostBridge.ATTRIBUTION_OURS);
-        System.out.println(gap.line());
+        HostJournal.out().println(gap.line());
     }
 
     /** 记一条缺口码并印一行：契约与绘制两处的失败都走这一个汇。 */
     private static void reportDefect(String code, String detail) {
         HostBridge.FacadeGap gap = HostBridge.recordGap(code, "启动画面状态字", detail,
                 HostBridge.ATTRIBUTION_OURS);
-        System.out.println(gap.line());
+        HostJournal.out().println(gap.line());
     }
 
     // ---- 原版成员：一律反射，本类的常量池里不出现原版类型 ----

@@ -648,7 +648,7 @@ public final class HostRunner implements AutoCloseable {
         // 垫片那句「元数据已经声明过了」的 IllegalStateException 上（那会把整批装载打成 DID_NOT_RUN）。
         ContainerPlan containerPlan = containerPlan(mods, choice);
         for (String note : containerPlan.notes()) {
-            System.out.println(note);
+            HostJournal.out().println(note);
         }
         // 每个制品里**哪些容器是模组自己的**：先收齐再开加载器，因为「随包依赖库」正是补集——
         // 同一个制品里没有自己模组身份的那几层嵌套 jar（真机是 create…jar!/META-INF/jarjar/
@@ -672,7 +672,7 @@ public final class HostRunner implements AutoCloseable {
             if (resolved.isEmpty()) {
                 // 同样不许抛：没有路径是我们的债，记一行、跳过这件的加载器，
                 // 它的入口点会以带码失败出现在台账里，而不是把整次启动拒掉。
-                System.out.println(InjectionWiring.ARTIFACT_UNRESOLVED + " mod=" + mod.mod().id()
+                HostJournal.out().println(InjectionWiring.ARTIFACT_UNRESOLVED + " mod=" + mod.mod().id()
                         + " artifact=" + mod.artifact().fileName() + "：本次不建加载器");
                 continue;
             }
@@ -707,7 +707,7 @@ public final class HostRunner implements AutoCloseable {
             if (own.isEmpty()) {
                 // 名字在 UMIR 里、集合里却没有这个容器：这件的类我们一份都没拿进来。不回落整集
                 // （回落就是把别人的类当成自己的），也不静默跳过（跳过等于「这件没声明」）。
-                System.out.println(InjectionWiring.ARTIFACT_UNRESOLVED + " mod=" + mod.mod().id()
+                HostJournal.out().println(InjectionWiring.ARTIFACT_UNRESOLVED + " mod=" + mod.mod().id()
                         + " artifact=" + artifactName + "：类集合里没有容器 " + containers + "，本次不建加载器");
                 continue;
             }
@@ -722,7 +722,7 @@ public final class HostRunner implements AutoCloseable {
             ModClassLoader loader = ModClassLoader.open(
                     mod.mod().id(), mod.sourceLoader(), jar, parent, own.get(), ownProducts);
             if (!ownProducts.isEmpty()) {
-                System.out.println("modclass-injection mod=" + mod.mod().id()
+                HostJournal.out().println("modclass-injection mod=" + mod.mod().id()
                         + " products=" + ownProducts.size());
             }
             // 宿主 API 面必须在模组类装载之前可见：垫片装进这个模组自己的加载器，
@@ -741,7 +741,7 @@ public final class HostRunner implements AutoCloseable {
         if (parent instanceof HostClassLoader host) {
             host.exposeModClasses(opened);
         } else {
-            System.out.println("modclass-visibility host-loader=" + (parent == null ? "无" : parent.getName())
+            HostJournal.out().println("modclass-visibility host-loader=" + (parent == null ? "无" : parent.getName())
                     + " exposed=0：父加载器不是 HostClassLoader，宿主类里的注入代码解析不到模组类");
         }
         return opened;
@@ -928,7 +928,7 @@ public final class HostRunner implements AutoCloseable {
         String present = entrypoint.isEmpty()
                 ? "none"
                 : Boolean.toString(loader.contains(entrypoint));
-        System.out.println("modclass mod=" + mod.mod().id()
+        HostJournal.out().println("modclass mod=" + mod.mod().id()
                 + " artifact=" + artifactName
                 + " container=" + String.join("+", containers)
                 + " set=own"
@@ -1095,10 +1095,10 @@ public final class HostRunner implements AutoCloseable {
         // 注意用词：这些制品**已经进了运行期**（类加载器已建、入口点已登记），所以这不是「拒绝加载」，
         // 而是「这一项没生效」。判决与落盘由调用方按同一口径处理（HostLauncher → 已交付 + 部分生效）。
         for (LoadRefusal failure : failures) {
-            System.out.println("refusal " + failure);
+            HostJournal.out().println("refusal " + failure);
         }
         if (!failures.isEmpty()) {
-            System.out.println("game-bind failures=" + failures.size()
+            HostJournal.out().println("game-bind failures=" + failures.size()
                     + "：绑定阶段有模组自己写重了的条目；这些制品已进运行期，重复的那几项不生效（判据见上逐条 refusal 行）");
         }
         RegistryScan scan = scanRegistrations(
@@ -1390,7 +1390,7 @@ public final class HostRunner implements AutoCloseable {
             // EVENT_UNMAPPED 是账本朝悲观方向说谎。表里每一行都带投递点（PostedForgeEvents），
             // 没有投递点的事件不放行——②档（真的没人 post）照旧记缺口。
             if (PostedForgeEvents.isPosted(eventType)) {
-                System.out.println("EVENT_DISPATCHED_BY_SHIM mod=" + modId + " event=" + eventType
+                HostJournal.out().println("EVENT_DISPATCHED_BY_SHIM mod=" + modId + " event=" + eventType
                         + " site=" + PostedForgeEvents.siteOf(eventType)
                         + " callback=" + callback.className() + "#" + callback.method());
                 continue;
@@ -1399,7 +1399,7 @@ public final class HostRunner implements AutoCloseable {
             // 判据与证据链写在 `DispatchSites`，可达性由 `DispatchSitesEvidenceTest` 逐行钉。
             DispatchSites.Site dispatchedAt = DispatchSites.siteOf(eventType);
             if (dispatchedAt != null) {
-                System.out.println("EVENT_DISPATCHED_BY_SITE mod=" + modId + " event=" + eventType
+                HostJournal.out().println("EVENT_DISPATCHED_BY_SITE mod=" + modId + " event=" + eventType
                         + " site=" + dispatchedAt.file() + "#" + dispatchedAt.reachedBy()
                         + " call=" + dispatchedAt.call()
                         + " callback=" + callback.className() + "#" + callback.method());
@@ -1409,7 +1409,7 @@ public final class HostRunner implements AutoCloseable {
             // 与上游同一套语义。我们不需要（也不应该）替它合成事件，所以这不是缺口——
             // 记一条观测，写明「收到与否取决于有没有人 post 它」，而不是记成「加载器没承载」。
             if (!isForgeEventClass(eventType)) {
-                System.out.println("EVENT_SELF_DISPATCHED mod=" + modId + " event=" + eventType
+                HostJournal.out().println("EVENT_SELF_DISPATCHED mod=" + modId + " event=" + eventType
                         + " callback=" + callback.className() + "#" + callback.method()
                         + " note=事件类不属于 Forge 自有事件族：派发由发起方 post 决定，总线按类型投递（与上游一致），不计缺口");
                 continue;
@@ -1465,7 +1465,7 @@ public final class HostRunner implements AutoCloseable {
         // 一条自证行：扫到几条回调、其中几条真的成了订阅、几条进了缺口。三个数必须是同一次取出的，
         // 分开取会印出「callbacks=7 subscriptions=0 却说全接上了」这种自相矛盾的行。
         // Fabric 那一栏与 Forge 同一行、同一份 Scan（`fabric-*` 两列），两栏分开取就是两份判据。
-        System.out.println("event declarations mod=" + modId + " scanned=" + subscribers.scannedClasses()
+        HostJournal.out().println("event declarations mod=" + modId + " scanned=" + subscribers.scannedClasses()
                 + " subscribers=" + subscribers.subscriberClasses().size()
                 + " callbacks=" + subscribers.callbacks().size()
                 + " subscriptions=" + subscriptions.size()
@@ -1513,10 +1513,10 @@ public final class HostRunner implements AutoCloseable {
         // 所以这里从「缺口台账里数」改成「扫描结果自报」，行尾也从 skipped-no-parent 改成 models-without-parent：
         // 同一件事换了记账方向，读数必须跟着换，否则这一格会永远显示 0 而没人知道为什么。
         if (models.modelsWithoutParent() > 0) {
-            System.out.println("client models mod=" + modId + " models-without-parent=" + models.modelsWithoutParent()
+            HostJournal.out().println("client models mod=" + modId + " models-without-parent=" + models.modelsWithoutParent()
                     + "（这些模型没有父模型：原版把缺省 parent 当 null，是合法形态；加载器已按声明收下，不再记缺口）");
         }
-        System.out.println(clientSummary(modId, subscribers.scannedClasses(),
+        HostJournal.out().println(clientSummary(modId, subscribers.scannedClasses(),
                 subscribers.subscriberClasses().size(), hooks.scannedClasses(), registrations.size(),
                 models, unmapped.size()));
         // 同一批对象再记一条进台账：落盘（unimute-report.json）读的就是它，不重算。
@@ -1612,7 +1612,7 @@ public final class HostRunner implements AutoCloseable {
                             + "是加载器的判据不够，不是模组没有注册",
                     "registry-scan"));
         }
-        System.out.println("registry declarations mod=" + modId + " scanned=" + sites.scannedClasses()
+        HostJournal.out().println("registry declarations mod=" + modId + " scanned=" + sites.scannedClasses()
                 + " matched=" + sites.matched().size() + " unmapped=" + unmapped.size());
         return List.of(new RegistryScanResult(List.of(), unmapped, true));
     }
@@ -1640,7 +1640,7 @@ public final class HostRunner implements AutoCloseable {
             if (resolved.isEmpty()) {
                 // 读不到制品是「我们的视野没到」，不是「模组没声明」：三个面各落一条 SOURCE_UNPARSABLE，
                 // 让报表能把这两件事分开数（此前这里返回空表，等于把「没看见」印成「没有」）。
-                System.out.println(InjectionWiring.ARTIFACT_UNRESOLVED + " mod=" + mod.mod().id()
+                HostJournal.out().println(InjectionWiring.ARTIFACT_UNRESOLVED + " mod=" + mod.mod().id()
                         + " artifact=" + mod.artifact().fileName() + "：读不到制品，三个声明面各记一条 SOURCE_UNPARSABLE");
                 declarations.put(mod.mod().id(), unreadableDeclarations(mod.mod().id(), mod.artifact().fileName()));
                 continue;
@@ -1705,7 +1705,7 @@ public final class HostRunner implements AutoCloseable {
                         reason,
                         artifact)),
                 true);
-        System.out.println("declarations unreadable mod=" + modId + " artifact=" + artifact
+        HostJournal.out().println("declarations unreadable mod=" + modId + " artifact=" + artifact
                 + " registry=1 events=1 client=1 source=SOURCE_UNPARSABLE");
         return new ModDeclarations(
                 List.of(registry),
@@ -1852,7 +1852,7 @@ public final class HostRunner implements AutoCloseable {
                         + "）：本次派发全部跳过，不向监听器递占位对象")
                 : events.fire(kind, event, true);
         // 派发台账：三种结局各一个数。只印成功那一半，会让「扫到 7 条、派发 0 条」看起来像没事。
-        System.out.println("event dispatch kind=" + kind.key()
+        HostJournal.out().println("event dispatch kind=" + kind.key()
                 + " delivered=" + dispatch.delivered().size()
                 + " unresolved=" + dispatch.unresolved().size()
                 + " incomplete=" + dispatch.incomplete().size()
@@ -1860,7 +1860,7 @@ public final class HostRunner implements AutoCloseable {
                 + " payload=" + (event == null ? "skipped-payload-unavailable" : event.getClass().getName()));
         for (HostEvents.Subscription delivered : dispatch.delivered()) {
             // 「事件真的到监听者」的唯一凭据：这一行是调用成功之后写的，不是声明的回声。
-            System.out.println("event delivered " + delivered.kind().key() + " <- "
+            HostJournal.out().println("event delivered " + delivered.kind().key() + " <- "
                     + delivered.callbackClass() + "#" + delivered.callbackMethod() + " @" + delivered.modId());
         }
         return dispatch;
@@ -1909,7 +1909,7 @@ public final class HostRunner implements AutoCloseable {
      * {@code event-payload-unavailable} 记进 {@code Gap}），不是被吞掉。
      */
     private static Object refuseEventPayload(String binaryName, Throwable absent) {
-        System.out.println("event-payload-unavailable class=" + binaryName + " reason="
+        HostJournal.out().println("event-payload-unavailable class=" + binaryName + " reason="
                 + absent.getClass().getName() + ": " + absent.getMessage()
                 + "（这一派的荷载退回标记串）");
         return null;

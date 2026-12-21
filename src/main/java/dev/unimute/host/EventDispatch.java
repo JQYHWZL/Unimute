@@ -85,7 +85,7 @@ public final class EventDispatch {
 
     /** 失败行往哪写；宿主启动时接到自己的输出上，默认走标准输出（宁可吵，不许静默）。 */
     private static volatile java.util.function.Consumer<String> FAILURE_SINK =
-            line -> System.out.println(line);
+            line -> HostJournal.out().println(line);
 
     /** {@code --strict}：第一个监听器失败就中止（默认宽松：隔离、记全、继续派发）。 */
     private static volatile boolean STRICT;
@@ -318,6 +318,14 @@ public final class EventDispatch {
     }
 
     /** 注销：按对象身份摘掉它的登记项（{@code @SubscribeEvent} 对象与 {@code Consumer} 走同一张表）。 */
+    /** 只注销**指定总线**上的登记（上游 {@code EventBus#unregister} 的语义）。 */
+    public static void unregister(Object listener, String bus) {
+        java.util.Optional.ofNullable(listener).ifPresent(absent -> {
+            SUBSCRIBERS.removeIf(entry -> entry.target() == absent && entry.bus().equals(bus));
+            RESOLVED.remove(absent);
+        });
+    }
+
     public static void unregister(Object listener) {
         // 注销 null 是空操作，但这条不许写成「读到 null 就 return」：那正是 SC003 拦的空分支。
         // Optional 链把「没有对象可注销」表达成链上的缺席，而不是一条提前退出。

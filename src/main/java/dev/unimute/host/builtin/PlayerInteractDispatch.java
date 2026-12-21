@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.class_1268;
@@ -76,12 +78,12 @@ public final class PlayerInteractDispatch {
     /** 订阅方设了我们还不实现的字段时逐条留痕：静默按 DEFAULT 处理等于替订阅方做了决定。 */
     private static void reportIgnored(class_2338 pos, String site, Result useBlock, Result useItem) {
         if (useBlock != Result.DEFAULT && REPORTED.add(site + "|useBlock|" + pos)) {
-            System.out.println("player-interact field-unsupported site=" + site + " pos=" + pos
+            HostJournal.out().println("player-interact field-unsupported site=" + site + " pos=" + pos
                     + " field=useBlock value=" + useBlock
                     + " note=宿主只实现「取消」，这一项按原版继续 (PLAYER_INTERACT_TRIGGER_UNSUPPORTED)");
         }
         if (useItem != Result.DEFAULT && REPORTED.add(site + "|useItem|" + pos)) {
-            System.out.println("player-interact field-unsupported site=" + site + " pos=" + pos
+            HostJournal.out().println("player-interact field-unsupported site=" + site + " pos=" + pos
                     + " field=useItem value=" + useItem
                     + " note=宿主只实现「取消」，这一项按原版继续 (PLAYER_INTERACT_TRIGGER_UNSUPPORTED)");
         }

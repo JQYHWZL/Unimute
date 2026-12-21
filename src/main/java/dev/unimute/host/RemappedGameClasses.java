@@ -59,7 +59,7 @@ final class RemappedGameClasses {
      */
     private void reportShape() {
         Map<String, byte[]> remapped = names.remappedGameClasses(libraries);
-        System.out.println("rewrite-shape classes_in_jar=" + officialBytes.size() + " rewritten=" + remapped.size()
+        HostJournal.out().println("rewrite-shape classes_in_jar=" + officialBytes.size() + " rewritten=" + remapped.size()
                 + " names-jar=" + names.vanillaJar().getFileName()
                 + (officialBytes.size() == remapped.size() ? "" : " 不一致：两份表来自不同的 jar 或重写少输出"));
         if (officialBytes.size() != remapped.size()) {
@@ -179,7 +179,7 @@ final class RemappedGameClasses {
             String candidate = outerIntermediary + "$" + official.substring(dollar + 1);
             byte[] fallback = remapped.get(candidate);
             if (fallback != null) {
-                System.out.println(INNER_NAME_DEGRADED + ": 重写表里没有 " + intermediaryInternalName
+                HostJournal.out().println(INNER_NAME_DEGRADED + ": 重写表里没有 " + intermediaryInternalName
                         + "（official=" + official + "），按内部类形态回退到 " + candidate
                         + "：两者都指向同一份外部类，但名字不是映射表给的那个，运行期按回退名链接");
                 return fallback;

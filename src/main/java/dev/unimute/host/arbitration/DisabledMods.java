@@ -1,5 +1,7 @@
 package dev.unimute.host.arbitration;
 
+import dev.unimute.host.HostJournal;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -248,13 +250,13 @@ public final class DisabledMods {
             Path moved = Path.of(entry.path("movedPath").asText(""));
             if (!Files.isRegularFile(moved)) {
                 skipped++;
-                System.out.println("restore-skip " + moved.getFileName() + " reason=moved-absent"
+                HostJournal.out().println("restore-skip " + moved.getFileName() + " reason=moved-absent"
                         + " detail=清单里写着已搬走，但那一步的文件不在了（玩家手动动过？），没有可搬回的东西");
                 continue;
             }
             if (Files.exists(original)) {
                 skipped++;
-                System.out.println("restore-skip " + moved.getFileName() + " reason=target-occupied"
+                HostJournal.out().println("restore-skip " + moved.getFileName() + " reason=target-occupied"
                         + " detail=原路径 " + original + " 已经被占（不覆盖玩家后来放进去的文件），这条留在原处");
                 continue;
             }
@@ -262,7 +264,7 @@ public final class DisabledMods {
             Files.move(moved, original, StandardCopyOption.ATOMIC_MOVE);
             restored++;
         }
-        System.out.println("restore restored=" + restored + " skipped=" + skipped
+        HostJournal.out().println("restore restored=" + restored + " skipped=" + skipped
                 + " reasons:" + (skipped == 0 ? "none" : "moved-absent|target-occupied"));
         return restored;
     }

@@ -804,7 +804,16 @@ public final class MixinPreflight {
                                 modAuthoredSelector
                                         ? java.util.Optional.empty()
                                         : forgeAddedMember(target);
-                        if (hostShape.isPresent()) {
+                        // 第二条证据路：`ForgeVanillaPatchTable` 只收了我们逐行核过的那 19 条，
+                        // 剩下的「补丁追加成员」在三来源 surface 表里是 `MEMBER_UNRESOLVED` 那一档
+                        // （补丁面见过、说不出它从哪来）。那一档同样说明「这份成员只存在于补丁后的宿主」，
+                        // 真值一样是宿主形状差异，不是模组写错——真实误杀：`@Accessor("openSound")`。
+                        java.util.Optional<String> surfaceOnly =
+                                modAuthoredSelector
+                                        ? java.util.Optional.empty()
+                                        : dev.unimute.preflight.host.PatchProvenance.shared()
+                                                .unlabeledEvidence(target.targetClass(), target.member());
+                        if (hostShape.isPresent() && surfaceOnly.isEmpty()) {
                             dev.unimute.inject.patch.ForgeVanillaPatchTable.Entry shape = hostShape.get();
                             refusals.add(Refusals.refuse(new FailureClassifier.Draft(
                                     CapabilityGapCodes.Code.MIXIN_TARGET_HOST_SHAPE_ABSENT.code(),
@@ -814,6 +823,19 @@ public final class MixinPreflight {
                                             + shape.officialName() + " 上的追加成员（上游补丁：" + shape.upstreamEvidence()
                                             + "；原版依据：" + shape.vanillaEvidence()
                                             + "），加载器的宿主是原版加垫片。这是宿主形状差异，不是模组写错"
+                                            + "（→ MIXIN_TARGET_HOST_SHAPE_ABSENT，Attribution.LoaderInternal）",
+                                    new Attribution.LoaderInternal(
+                                            "mixin-preflight",
+                                            "宿主形状差异：模组按补丁后的宿主编译，加载器的宿主缺那一层成员",
+                                            true))));
+                        } else if (hostShape.isEmpty() && surfaceOnly.isPresent()) {
+                            refusals.add(Refusals.refuse(new FailureClassifier.Draft(
+                                    CapabilityGapCodes.Code.MIXIN_TARGET_HOST_SHAPE_ABSENT.code(),
+                                    mod.mod().id(),
+                                    unresolved.refusal().clause(),
+                                    detail + "；但这个成员不在原版宿主里——" + surfaceOnly.get()
+                                            + "。它只存在于**补丁后的宿主**（Forge 追加在原版类上的那一层），"
+                                            + "我们的宿主是原版加垫片。这是宿主形状差异，不是模组写错"
                                             + "（→ MIXIN_TARGET_HOST_SHAPE_ABSENT，Attribution.LoaderInternal）",
                                     new Attribution.LoaderInternal(
                                             "mixin-preflight",

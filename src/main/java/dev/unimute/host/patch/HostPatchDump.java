@@ -1,5 +1,7 @@
 package dev.unimute.host.patch;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.cache.CacheKey;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -58,7 +60,7 @@ public final class HostPatchDump {
         boolean changed = !Arrays.equals(before, after);
         write(directory, internalName, "before", before);
         write(directory, internalName, "after", after);
-        System.out.println("host-patch class=" + internalName
+        HostJournal.out().println("host-patch class=" + internalName
                 + " before=" + beforeSha.substring(0, PREFIX)
                 + " after=" + afterSha.substring(0, PREFIX)
                 + " changed=" + changed);
@@ -86,7 +88,7 @@ public final class HostPatchDump {
             write(directory, internalName, "injection-before", before);
         }
         write(directory, internalName, "injection-after", after);
-        System.out.println("host-patch-injection class=" + internalName
+        HostJournal.out().println("host-patch-injection class=" + internalName
                 + " before=" + beforeSha
                 + " after=" + afterSha
                 + " changed=" + changed);
@@ -97,7 +99,7 @@ public final class HostPatchDump {
         if (!enabled()) {
             return;
         }
-        System.out.println("host-patch none targets=0"
+        HostJournal.out().println("host-patch none targets=0"
                 + " note=本次没有任何原版类被补丁改写，交出去的字节与原字节相同");
     }
 

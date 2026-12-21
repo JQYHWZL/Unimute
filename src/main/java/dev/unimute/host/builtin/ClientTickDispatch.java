@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.host.ClientHooks;
 import dev.unimute.host.HostBridge;
 import java.util.Set;
@@ -80,7 +82,7 @@ public final class ClientTickDispatch {
         boolean first = LOGGED_FIRST.add(point);
         boolean failing = !dispatched.failures().isEmpty();
         if (first || failing || dispatchNumber % (THROTTLE_TICKS * 2) == 0) {
-            System.out.println(line(point, dispatched, dispatchNumber, forgeDelivered));
+            HostJournal.out().println(line(point, dispatched, dispatchNumber, forgeDelivered));
         }
         return dispatched;
     }

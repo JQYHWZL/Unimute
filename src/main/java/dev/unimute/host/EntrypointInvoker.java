@@ -112,7 +112,7 @@ public final class EntrypointInvoker {
         // 一次运行只打一次：第一个入口点执行前，把「制品文件系统开着几个」报出来。
         // 放在这里而不是装载处，是因为装载处没有「一次运行」的边界；入口点执行是模组第一次真正用文件系统的地方。
         if (FILESYSTEMS_REPORTED.compareAndSet(false, true)) {
-            System.out.println(ModJarFileSystems.summaryLine());
+            HostJournal.out().println(ModJarFileSystems.summaryLine());
         }
         Objects.requireNonNull(loader, "loader");
         Objects.requireNonNull(modId, "modId");

@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.host.ClientBrand;
 import dev.unimute.host.HostLoaderHandle;
 import java.lang.reflect.InvocationTargetException;
@@ -108,7 +110,7 @@ public final class WindowBrand {
             api.apply(window, brand);
             if (!brand.equals(enforced)) {
                 enforced = brand;
-                System.out.println("window-title enforced brand=" + brand
+                HostJournal.out().println("window-title enforced brand=" + brand
                         + " via=" + WINDOW_CLASS + "#" + SET_TITLE + "(Ljava/lang/String;)V+" + PUSH_TITLE + "()");
             }
         } catch (ClassNotFoundException | IllegalAccessException absent) {
@@ -301,7 +303,7 @@ public final class WindowBrand {
             return;
         }
         reportedFailure = true;
-        System.out.println(ENFORCE_FAILED + " 窗口标题没换成加载器的: " + detail
+        HostJournal.out().println(ENFORCE_FAILED + " 窗口标题没换成加载器的: " + detail
                 + "（目标是 " + WINDOW_CLASS + "#" + SET_TITLE + "(Ljava/lang/String;)V）");
     }
 }

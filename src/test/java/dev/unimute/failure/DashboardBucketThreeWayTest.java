@@ -95,7 +95,22 @@ class DashboardBucketThreeWayTest {
         DashboardBucket.Verdict verdict = DashboardBucket.of(residual);
         assertEquals(DashboardBucket.OUR_DEBT, verdict.bucket().orElseThrow(),
                 "证据不足一律算我们的：这正是「我方债不会虚低」的那条判据");
-        assertEquals(1, verdict.disagreements(), "产出点与我方债、码表登记成模组缺陷：这张矛盾要能被报表看见");
+        // 2026-12-21：分桶口径改成「以最终归属为准」（`RefusalTally` 不再拿归因表否决记录自己的 kind），
+        // 于是这条记录的产出点（LoaderInternal）与统计桶（LOADER_DEFECT）**不再打架**——`disagreements()` 因此是 0。
+        // 原来断言 1 钉的是那张矛盾；矛盾被修掉了，用例改成钉「不再矛盾」，另配一条真正矛盾的记录在下面。
+        assertEquals(0, verdict.disagreements(), "两边已经一致（都算我方），不该再报矛盾");
+
+        LoadRefusal contradictory = new LoadRefusal(
+                CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_UNRESOLVED.code(),
+                "example-mod",
+                "CLS-005",
+                "产出点写着模组缺陷，而同一个码在归因表里算我方债",
+                new Attribution.SingleModArtifact("example-mod", "成员必须存在", java.util.List.of("mixin.json:3")),
+                false);
+        DashboardBucket.Verdict conflicting = DashboardBucket.of(contradictory);
+        assertEquals(DashboardBucket.OUR_DEBT, conflicting.bucket().orElseThrow(),
+                "两张表打架时一律落我方债，不许挑对我们有利的那个");
+        assertEquals(1, conflicting.disagreements(), "矛盾本身要能被报表看见");
     }
 
     @Test

@@ -334,7 +334,7 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         }
         if (projection instanceof RefMap.BareProjection.ForeignOwner foreign) {
             // 不投影，但**必须可见**：refmap 说这条属于别的类，与「我们不认识这个名字」在玩家眼里一样。
-            System.out.println("bare-refmap-foreign mixin=" + mixinClassInternal + " name=" + name
+            HostJournal.out().println("bare-refmap-foreign mixin=" + mixinClassInternal + " name=" + name
                     + " refmap-owner=" + foreign.ownerClass() + " target=" + translatedClassInternal
                     + "（refmap 声明这条在别的类上，本次不投影；下游按原文核对）");
         }

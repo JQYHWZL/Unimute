@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import java.util.List;
 import net.minecraft.class_1041;
 import net.minecraft.class_310;
@@ -57,7 +59,7 @@ public final class HudDispatch {
             reported = true;
             List<NamedGuiOverlay> overlays = GuiOverlayManager.modOverlays();
             class_1041 window = minecraft.method_22683();
-            System.out.println("hud-dispatch first-frame overlays=" + overlays.size()
+            HostJournal.out().println("hud-dispatch first-frame overlays=" + overlays.size()
                     + " drawn=" + dispatch.drawn() + " canceled=" + dispatch.canceled()
                     + " surface=" + window.method_4486() + "x" + window.method_4502());
         }

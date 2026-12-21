@@ -174,20 +174,20 @@ final class ClientModelScanner {
             collect(model.entryName(), model.root(), mapped, unmapped, withoutParent);
         }
         if (closureIncomplete) {
-            System.out.println("client-model closure=incomplete"
+            HostJournal.out().println("client-model closure=incomplete"
                     + "（有一份 blockstates 读不出来，本次按「全部模型都算被引用」保守处理，缺口不会被藏起来）");
         }
         if (!anyBlockstateEntry && scanned > 0) {
-            System.out.println("client-model closure=none reason=no-blockstates-entry"
+            HostJournal.out().println("client-model closure=none reason=no-blockstates-entry"
                     + "（这一件没有任何 assets/*/blockstates/*.json：除 models/item 入口外没有东西会被请求，"
                     + "闭包外的模型只计数、不进缺口）");
         }
         if (nestedJars > 0) {
-            System.out.println("client-model closure=nested-unscanned=" + nestedJars
+            HostJournal.out().println("client-model closure=nested-unscanned=" + nestedJars
                     + "（嵌套 jar 里的 blockstates 未纳入闭包：加载器只解外层 zip，它们的模型也没有被扫描）");
         }
         if (unreferenced > 0) {
-            System.out.println("client-model unreferenced models=" + unreferenced
+            HostJournal.out().println("client-model unreferenced models=" + unreferenced
                     + "（这些模型不在 blockstates/item 的引用闭包里，原版 ModelBakery 不会加载它们；"
                     + "不进缺口、也不进已承载）");
         }
@@ -322,7 +322,7 @@ final class ClientModelScanner {
         // ambientocclusion 由原版反序列化器读、真实渲染器兑现，收下它不改变任何观感。
         JsonNode ambientOcclusion = root.get("ambientocclusion");
         if (ambientOcclusion != null && ambientOcclusion.isBoolean()) {
-            System.out.println("client-model ambient-occlusion model=" + identifier
+            HostJournal.out().println("client-model ambient-occlusion model=" + identifier
                     + " value=" + ambientOcclusion.booleanValue() + " source=" + entryName);
         }
         Map<String, String> textures = new TreeMap<>();
@@ -341,7 +341,7 @@ final class ClientModelScanner {
             // 此前这里把它记成「我们承载不了」——那是把上游允许的形态写成我方缺口；现在收成声明，
             // 并打一行可 grep 的自证（这一格从缺口台账里消失了，必须留下它去哪了的证据）。
             withoutParent[0]++;
-            System.out.println("client-model no-parent model=" + identifier + " source=" + entryName);
+            HostJournal.out().println("client-model no-parent model=" + identifier + " source=" + entryName);
             mapped.add(new ModelDeclaration(identifier, java.util.Optional.empty(), textures, entryName));
             return;
         }

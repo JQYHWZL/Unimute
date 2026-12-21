@@ -147,7 +147,7 @@ public final class LoadReportHandle {
                     gaps++;
                 }
             }
-            System.out.println("unimute report verdict artifact=" + artifact.name()
+            HostJournal.out().println("unimute report verdict artifact=" + artifact.name()
                     + " verdict=" + artifact.verdict() + " gaps=" + gaps);
         }
     }

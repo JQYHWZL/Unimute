@@ -177,7 +177,7 @@ public final class HealthMonitor {
                 Sample sample = sampleOnce(now, processCpuPercent());
                 boolean changed = sample.verdict() != lastVerdict;
                 if (changed || now - lastPrintedNanos >= PRINT_MILLIS * 1_000_000L) {
-                    System.out.println(sample.line());
+                    HostJournal.out().println(sample.line());
                     lastPrintedNanos = now;
                     lastVerdict = sample.verdict();
                 }
@@ -198,7 +198,7 @@ public final class HealthMonitor {
         }
         degraded = true;
         degradedReason = reason;
-        System.out.println("health degraded reason=" + reason + " fallback=log-silence");
+        HostJournal.out().println("health degraded reason=" + reason + " fallback=log-silence");
     }
 
     /**
@@ -260,7 +260,7 @@ public final class HealthMonitor {
      * 随手 catch 后返回兜底值正是它禁止的形态——监控线程自己也不例外。
      */
     static void reportDefect(String reason, String detail) {
-        System.out.println("HEALTH_DEFECT reason=" + reason + " detail=" + detail);
+        HostJournal.out().println("HEALTH_DEFECT reason=" + reason + " detail=" + detail);
     }
 
     /**

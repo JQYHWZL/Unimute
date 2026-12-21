@@ -61,7 +61,7 @@ public final class UpstreamWidening {
         memberRefs = Set.copyOf(referencedMembers);
         rules = null;
         installed = true;
-        System.out.println("UPSTREAM_AT plan asset=" + ASSET + " entries=" + entries()
+        HostJournal.out().println("UPSTREAM_AT plan asset=" + ASSET + " entries=" + entries()
                 + " class-refs=" + classRefs.size() + " member-refs=" + memberRefs.size()
                 + " note=只应用被制品引用的那几条；没用到的原版类字节一个都不动");
     }
@@ -125,20 +125,20 @@ public final class UpstreamWidening {
             // 「有引用却一条规则都没翻出来」只有两种原因：映射表还没装（投影全落空），或这些引用本就不在
             // 这 61 条里。前者晚一点就能成，所以**不缓存**这份空计划；同时必须说出来——缓存成空表
             // 与「没人需要」在日志里长得一样，那是最贵的一种静默。
-            System.out.println("UPSTREAM_AT built entries=" + entries() + " planned-classes=0 rules=0"
+            HostJournal.out().println("UPSTREAM_AT built entries=" + entries() + " planned-classes=0 rules=0"
                     + " refs=" + (classRefs.size() + memberRefs.size())
                     + " note=有引用但一条规则都没翻过来（多半是映射表还没装）；不缓存这份空计划，下次再算");
             return built;
         }
         rules = built;
-        System.out.println("UPSTREAM_AT built entries=" + entries() + " planned-classes=" + planned
+        HostJournal.out().println("UPSTREAM_AT built entries=" + entries() + " planned-classes=" + planned
                 + " rules=" + built.plan().ruleCount());
         return rules;
     }
 
     /** 资产缺失那一路：打印原因，给一份空计划（空计划与「没需求」在日志里必须能分开）。 */
     private static AccessTransformers unbundled() {
-        System.out.println("UPSTREAM_AT asset=absent resource=" + ASSET
+        HostJournal.out().println("UPSTREAM_AT asset=absent resource=" + ASSET
                 + " note=本次没有任何「上游多出来的放宽」被应用（分发缺陷，不是「没有模组需要」）");
         return AccessTransformers.parseBundled(new byte[0], "absent:" + ASSET, filter());
     }

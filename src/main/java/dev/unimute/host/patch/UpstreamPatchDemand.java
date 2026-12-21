@@ -1,5 +1,7 @@
 package dev.unimute.host.patch;
 
+import dev.unimute.host.HostJournal;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -230,7 +232,7 @@ public final class UpstreamPatchDemand {
                 throw new IllegalStateException("UPSTREAM_PATCH_SELF_SCAN_FAILED: " + unreadable, unreadable);
             }
             OWN_REFERENCES = Set.copyOf(refs);
-            System.out.println("UPSTREAM_PATCH self-scan classes-referenced=" + OWN_REFERENCES.size()
+            HostJournal.out().println("UPSTREAM_PATCH self-scan classes-referenced=" + OWN_REFERENCES.size()
                     + " note=加载器自己的垫片引用到的类型（接口注入的需求来源之一）");
             return OWN_REFERENCES;
         }

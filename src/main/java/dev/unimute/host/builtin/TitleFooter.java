@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.failure.HostCodes;
 import dev.unimute.host.ClientBrand;
 import dev.unimute.host.FabricModIndex;
@@ -115,7 +117,7 @@ public final class TitleFooter {
     /** 模组件数拿不到时的唯一出口：一行原因，只打一次。 */
     private static void reportAbsentCount(String reason) {
         if (reportedAbsentCount.compareAndSet(false, true)) {
-            System.out.println("unimute ui footer count=absent reason=" + reason);
+            HostJournal.out().println("unimute ui footer count=absent reason=" + reason);
         }
     }
 
@@ -125,7 +127,7 @@ public final class TitleFooter {
             return;
         }
         loggedText = text;
-        System.out.println("unimute ui footer line=\"" + text + "\" x=" + LEFT_INSET + " y=" + y
+        HostJournal.out().println("unimute ui footer line=\"" + text + "\" x=" + LEFT_INSET + " y=" + y
                 + " mods=" + (mods < 0 ? "absent" : Integer.toString(mods)));
     }
 
@@ -137,7 +139,7 @@ public final class TitleFooter {
         String detail = failed + "；主菜单左下角那行加载器身份这次没画出来（原版版本串不受影响）";
         HostBridge.FacadeGap gap = HostBridge.recordGap(HostCodes.UI_SPLASH_STATUS_FAILED, "主菜单左下角身份行",
                 detail, HostBridge.ATTRIBUTION_OURS);
-        System.out.println(gap.line());
+        HostJournal.out().println(gap.line());
     }
 
     // ---- 原版成员：一律反射，本类的常量池里不出现原版类型 ----

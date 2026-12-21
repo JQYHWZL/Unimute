@@ -62,6 +62,21 @@ public final class ForgeBusBridge {
         record(EventDispatch.registerConsumer(listener, priority, bus));
     }
 
+    /**
+     * 注销某一条总线上与这个对象相关的登记项。
+     *
+     * <p>为什么必须带总线：上游 {@code EventBus#unregister} 只管自己那条总线。跨总线摘的后果是
+     * 「模组对自己 {@code new EventBus()} 的注销，把游戏总线上别人的监听也摘了」——静默，且发生在别人身上。
+     */
+    public static void removeListener(Object listener, String bus) {
+        if (listener == null) {
+            LISTENERS.add(new Listener("object", "<null>", "unregister(null)：模组把 null 交给了事件总线"));
+            return;
+        }
+        EventDispatch.unregister(listener, bus);
+        LISTENERS.removeIf(entry -> entry.className().equals(listener.getClass().getName()));
+    }
+
     /** 注销：按对象身份摘掉与它相关的登记项（{@code Consumer} 的 lambda 与注解对象走同一张表）。 */
     public static void removeListener(Object listener) {
         if (listener == null) {

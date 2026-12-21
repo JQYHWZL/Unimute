@@ -209,7 +209,7 @@ final class ModByteProjection {
         installedSpelling = assembled.spelling().orElse(null);
         installedSource = "tiny";
         for (String note : assembled.notes()) {
-            System.out.println("mod-mappings.warn " + note);
+            HostJournal.out().println("mod-mappings.warn " + note);
         }
         loaded = null;
     }
@@ -319,7 +319,7 @@ final class ModByteProjection {
         long took = (System.nanoTime() - started) / 1_000_000;
         hierarchyReads.incrementAndGet();
         hierarchyMillis.addAndGet(took);
-        System.out.println("mod-mappings.hierarchy read=" + hierarchyReads.get() + " class=" + entry.getName()
+        HostJournal.out().println("mod-mappings.hierarchy read=" + hierarchyReads.get() + " class=" + entry.getName()
                 + " elapsedMs=" + took + " totalMs=" + hierarchyMillis.get());
         HIERARCHY.put(cacheKey, found[0]);
         return found[0];
@@ -328,7 +328,7 @@ final class ModByteProjection {
     /** 一次「靠上溯才找到」的留痕：没有这一行，读日志的人分不出这次是直查还是上溯。 */
     private static void reportInheritedMemberHit(
             String owner, String name, String descriptor, String declaredIn, String mapped) {
-        System.out.println("mod-mappings.inherited owner=" + owner + " member=" + name + descriptor
+        HostJournal.out().println("mod-mappings.inherited owner=" + owner + " member=" + name + descriptor
                 + " declaredIn=" + declaredIn + " mapped=" + mapped);
     }
 
@@ -336,7 +336,7 @@ final class ModByteProjection {
     private static void reportNotWalked(
             String owner, String name, String descriptor,
             dev.unimute.preflight.host.MemberLookup.Result.NotWalked notWalked) {
-        System.out.println("mod-mappings.walk-miss owner=" + owner + " member=" + name + descriptor
+        HostJournal.out().println("mod-mappings.walk-miss owner=" + owner + " member=" + name + descriptor
                 + " reason=" + notWalked.reason() + " trail=" + notWalked.trail());
         recordWalkMissGap(owner, name, descriptor, notWalked.reason());
     }
@@ -1065,9 +1065,9 @@ final class ModByteProjection {
             Members srg = Members.of(installedTables);
             ModByteProjection indexed = new ModByteProjection(
                     installedTables, srg.methods(), srg.fields(), srg.table(), installedSpelling, null);
-            System.out.println("mod-mappings source=" + indexed.sourceLabel() + " " + indexed.describe());
+            HostJournal.out().println("mod-mappings source=" + indexed.sourceLabel() + " " + indexed.describe());
             // 映射表指纹自证：核过几张 / 本次共几张 / 清单在不在。只打「核过几张」不算自证。
-            System.out.println(dev.unimute.preflight.host.MappingTables.verificationLine());
+            HostJournal.out().println(dev.unimute.preflight.host.MappingTables.verificationLine());
             // 摘要行的 source 只回答「哪条路赢了」：装配（assembled）还是属性覆盖（property）。
             // 装配进来的是 tiny 还是索引别名，由上一行的 describe 说清，两个问题不挤在一格。
             return new Loaded(Optional.of(indexed), "", "assembled");
@@ -1124,9 +1124,9 @@ final class ModByteProjection {
         ModByteProjection projection = new ModByteProjection(tables, srg.methods(), srg.fields(), srg.table(),
                 spelling.isEmpty() ? null : spelling.get(0),
                 memberObf.isEmpty() ? null : memberObf.get(0));
-        System.out.println("mod-mappings loaded source=property files=" + sources.size() + " "
+        HostJournal.out().println("mod-mappings loaded source=property files=" + sources.size() + " "
                 + projection.describe() + " sources=" + String.join(",", sources));
-        System.out.println(dev.unimute.preflight.host.MappingTables.verificationLine());
+        HostJournal.out().println(dev.unimute.preflight.host.MappingTables.verificationLine());
         return new Loaded(Optional.of(projection), "", "property");
     }
 
@@ -1224,7 +1224,7 @@ final class ModByteProjection {
         if (pair.isPresent()) {
             return pair.get();
         }
-        System.out.println("mod-mappings.warn direction=source-columns-missing path=" + file.path()
+        HostJournal.out().println("mod-mappings.warn direction=source-columns-missing path=" + file.path()
                 + " wanted=" + MOJMAP + "->" + INTERMEDIARY
                 + " fallback=first-column-to-last-column 这张表里没有同时含 " + MOJMAP + " 与 "
                 + INTERMEDIARY + " 的列对；按老口径（第一列做键）继续，"
@@ -1831,7 +1831,7 @@ final class ModByteProjection {
             if (!srgHitsReported.add(name)) {
                 return;
             }
-            System.out.println("srg-member hit name=" + name
+            HostJournal.out().println("srg-member hit name=" + name
                     + " owner=" + owner
                     + " desc=" + descriptor
                     + " matched-by=" + matchedBy);
@@ -1851,7 +1851,7 @@ final class ModByteProjection {
                 return;
             }
             long sameName = srgMethods.keySet().stream().filter(key -> key.startsWith(name + "|")).count();
-            System.out.println("srg-member miss name=" + name
+            HostJournal.out().println("srg-member miss name=" + name
                     + " owner=" + owner
                     + " desc=" + descriptor
                     + " desc-srg=" + asSrg
@@ -1933,7 +1933,7 @@ final class ModByteProjection {
             if (!srgHitsReported.add("field|" + name)) {
                 return;
             }
-            System.out.println("srg-member hit kind=field name=" + name + " owner=" + owner
+            HostJournal.out().println("srg-member hit kind=field name=" + name + " owner=" + owner
                     + " desc=" + descriptor + " matched-by=name");
         }
 
@@ -1952,7 +1952,7 @@ final class ModByteProjection {
                 return;
             }
             long sameName = srgFields.containsKey(name) ? 1 : 0;
-            System.out.println("srg-member miss kind=field name=" + name + " owner=" + owner
+            HostJournal.out().println("srg-member miss kind=field name=" + name + " owner=" + owner
                     + " desc=" + descriptor + " stage=" + (sameName == 0 ? "member-not-named-upstream" : "ours")
                     + " blame=" + (sameName == 0 ? "coverage-cap" : "ours")
                     + " tables=" + tables.size() + " table-rows-with-this-name=" + sameName);

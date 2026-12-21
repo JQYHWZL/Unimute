@@ -57,6 +57,9 @@ public final class ForgeEventBus implements IEventBus {
     /** 没有模组上下文时用的那条：owner 为空串，收不到按模组投递的事件（条数进 ownerless）。 */
     private static final IEventBus OWNERLESS_MOD_BUS = new ForgeEventBus(EventDispatch.BUS_MOD, "");
 
+    /** 独立总线的序号：同一个进程里每条 {@code new EventBus()} 都有一份自己的身份。 */
+    private static final java.util.concurrent.atomic.AtomicLong INDEPENDENT = new java.util.concurrent.atomic.AtomicLong();
+
     private final String bus;
 
     private final String modId;
@@ -64,6 +67,22 @@ public final class ForgeEventBus implements IEventBus {
     private ForgeEventBus(String bus, String modId) {
         this.bus = bus;
         this.modId = modId;
+    }
+
+    /**
+     * 一条**独立空总线**：{@code new EventBus()} 拿到的就是它。
+     *
+     * <p>上游 {@code new EventBus()} 是「一条全新的、什么监听都没有的总线」——库模组拿它做内部派发，
+     * 与游戏总线毫不相干。我们此前把它绑到游戏总线上：于是游戏每 tick 的事件灌进模组的内部总线，
+     * 而模组对它的 {@code unregister} 会摘掉游戏总线上别人的监听。两条都不是「少个功能」，
+     * 是**改坏别人的语义**。
+     *
+     * <p>落法：{@code BUS_MOD} 这一档与游戏总线**互不投递**（见 {@code EventDispatch} 的类注释），
+     * owner 用一个不可能来自模组的名字（{@code @independent:n}），所以既不会被按模组投递命中，
+     * 也不会与任何模组的 mod 总线共用实例。
+     */
+    public static IEventBus independentBus() {
+        return new ForgeEventBus(EventDispatch.BUS_MOD, "@independent:" + INDEPENDENT.incrementAndGet());
     }
 
     /** 游戏事件总线（{@code MinecraftForge.EVENT_BUS} 用的就是它）。 */
@@ -99,7 +118,9 @@ public final class ForgeEventBus implements IEventBus {
 
     @Override
     public void unregister(Object target) {
-        ForgeBusBridge.removeListener(target);
+        // 只摘**这条总线**上的登记：上游的 unregister 是本总线的事，跨总线摘会把别人的监听一起摘掉
+        // （独立总线那个场景：模组对自己内部总线 unregister，结果游戏总线上的同对象登记也没了）。
+        ForgeBusBridge.removeListener(target, bus);
     }
 
     @Override

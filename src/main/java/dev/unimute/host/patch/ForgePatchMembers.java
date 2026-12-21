@@ -1,5 +1,7 @@
 package dev.unimute.host.patch;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.failure.LedgerCodes;
 import dev.unimute.host.StaticMemberPatch;
@@ -197,7 +199,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
                         + " 的字节被改成了补丁后的形态，补丁表里却没有这一行——"
                         + "说不清是谁改的字节比少记一行更糟"));
         for (FieldChange change : changes) {
-            System.out.println(dev.unimute.failure.LedgerCodes.PATCHED_FIELD_APPLIED
+            HostJournal.out().println(dev.unimute.failure.LedgerCodes.PATCHED_FIELD_APPLIED
                     + " class=" + internalName.replace('/', '.')
                     + "#" + change.field().name() + "(" + change.field().descriptor() + ")"
                     + " action=" + change.action()
@@ -443,7 +445,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
             ProgrammaticDonors.bytes(entry.donorClass()).ifPresent(donor -> {
                 String shortTarget = entry.targetClass().substring(entry.targetClass().lastIndexOf('/') + 1);
                 for (ClassPatchAppender.Member member : entry.members()) {
-                    System.out.println("patch-donor target=" + shortTarget + " member=" + member.name()
+                    HostJournal.out().println("patch-donor target=" + shortTarget + " member=" + member.name()
                             + member.descriptor() + " source=programmatic");
                 }
             });
@@ -567,7 +569,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
         String recordedGenerator = provenance.getProperty("generator.class.sha256");
         String currentGenerator = dev.unimute.preflight.host.ForgePatchDonorMain.generatorFingerprint();
         if (!currentGenerator.equals(recordedGenerator)) {
-            System.out.println("patch-donor provenance generator-proof=stale expected=" + currentGenerator
+            HostJournal.out().println("patch-donor provenance generator-proof=stale expected=" + currentGenerator
                     + " actual=" + recordedGenerator
                     + "（不拒：这一格随编译工具链变，来源维度见 source.forge.jar.sha256 / "
                     + "source.srg-intermediary.sha256，由 --verify-tables --forge-jar 核）");

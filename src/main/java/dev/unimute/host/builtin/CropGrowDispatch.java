@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.failure.CapabilityGapCodes;
 import java.util.Map;
 import java.util.Set;
@@ -90,7 +92,7 @@ public final class CropGrowDispatch {
             return true;
         }
         if (result == Result.ALLOW && REPORTED.add(position.toString())) {
-            System.out.println("crop-grow allow-unsupported pos=" + position
+            HostJournal.out().println("crop-grow allow-unsupported pos=" + position
                     + " state=" + blockState + " note=宿主无法强制推进生长，按原版随机刻继续"
                     + " (" + CapabilityGapCodes.Code.BLOCK_EVENT_GROW_ALLOW_UNSUPPORTED.code() + ")");
         }
@@ -107,7 +109,7 @@ public final class CropGrowDispatch {
             // 我们的 HEAD 处理器不会跑，而 RETURN 仍会到达）。抛出去会让一个完全正常的制品每刻崩一次，
             // 而症状指向它自己。所以按「这一拍没有起点状态、不出 Post」处理，并留一行，只留一次。
             if (SKIPPED.add(position.toString())) {
-                System.out.println("crop-grow post-skipped pos=" + position
+                HostJournal.out().println("crop-grow post-skipped pos=" + position
                         + " reason=no-head-state note=别的注入在 HEAD 上取消了这次随机刻"
                         + " (BLOCK_EVENT_GROW_STATE_LOST)");
             }

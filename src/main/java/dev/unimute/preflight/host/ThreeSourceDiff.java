@@ -417,6 +417,45 @@ public final class ThreeSourceDiff {
         return memberNamesByClass.getOrDefault(MemberSnapshot.normalizeClass(className), Set.of());
     }
 
+    /**
+     * 这个坐标上「没有结论」的那一行（{@code MEMBER_UNRESOLVED}）：补丁面知道它在，但标不出来源。
+     *
+     * <p>为什么单独给一个口：{@link #exactSourceOf} 只回答「有来源吗」，而这一档回答的是
+     * 「补丁面见过这个坐标，却说不出它从哪来」。两者混作一处时，调用方只能把「标不出来」读成
+     * 「三处都没有」——那是与事实相反的结论，正是模组被判成缺陷的那条路（`@Accessor("openSound")`）。
+     *
+     * <p>按**成员名**匹配（不看描述符）：模组侧给出的名字可能带描述符（{@code name(desc)ret}），
+     * 而表里的行是裸名 + 单独的描述符列。只按名字比会把同名不同描述符读成两条，那是另一件事。
+     */
+    public Optional<UnlabeledRow> unlabeledOf(String className, String memberText) {
+        String normalized = MemberSnapshot.normalizeClass(className);
+        String wanted = nameOf(memberText);
+        for (UnlabeledRow row : this.unlabeled) {
+            if (MemberSnapshot.normalizeClass(row.className()).equals(normalized)
+                    && nameOf(row.memberText()).equals(wanted)) {
+                return Optional.of(row);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * 这个类的**补丁面**我们读到了吗——判据是「它至少有一行来源是 {@code 补丁加}」。
+     *
+     * <p>为什么 {@code Absent} 必须问这一句：{@code Absent}（「三个来源都没有这个成员」）只有在
+     * **补丁面确实被看过**时才是关于世界的事实。只读过未打补丁的原版字节时，「原版里没有它」什么也说明不了——
+     * Forge 的补丁本来就会往原版类上加成员（{@code FenceGateBlock#openSound} 就是这么被误判成模组写错的）。
+     * 一个类在没有补丁行的前提下得出 {@code Absent}，等于拿「我们没看」当「它不存在」。
+     */
+    public boolean patchSurfaceCovered(String className) {
+        for (Row row : rowsByClass.getOrDefault(MemberSnapshot.normalizeClass(className), List.of())) {
+            if (row.source() == MemberSource.PATCH_ADDED) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** 这个坐标精确命中的来源（三个之中至多一个；两个来源同时声明同一个坐标是矛盾的，`build` 会先拒）。 */
     public Optional<MemberSource> exactSourceOf(String className, String memberText) {
         List<Row> hits = rowsByClass.getOrDefault(MemberSnapshot.normalizeClass(className), List.of());

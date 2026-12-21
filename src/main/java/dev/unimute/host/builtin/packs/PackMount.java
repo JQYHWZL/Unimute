@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin.packs;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.host.packs.ModResourceIndex;
 import dev.unimute.host.packs.PackLedger;
 import dev.unimute.host.packs.PackStackState;
@@ -73,7 +75,7 @@ public final class PackMount {
      */
     public static Map<String, class_3288> merged(Map<String, class_3288> available) {
         if (available == null) {
-            System.out.println("pack-stack merged=0 reason=discoverAvailable 返回 null"
+            HostJournal.out().println("pack-stack merged=0 reason=discoverAvailable 返回 null"
                     + " detail=加载器注入的 RETURN 回调没有把原返回值写进 CallbackInfoReturnable（见 inject/**），"
                     + "调用方因此读到 null；与上游实现无关，本次不挂包");
             return null;
@@ -171,9 +173,9 @@ public final class PackMount {
                 + " order=unimute:" + String.join(",", built.keySet()), lines);
         // 摘要的这一节在**挂载那一刻**打，而不是启动参数解析之前：包里有没有东西要等游戏来问才知道，
         // 提前打出来的只能是「我们打算挂几个」——那是意图，不是事实。
-        System.out.println(PackStackState.stackLine());
+        HostJournal.out().println(PackStackState.stackLine());
         for (String line : lines) {
-            System.out.println(line);
+            HostJournal.out().println(line);
         }
         packs = Map.copyOf(built);
         return packs;

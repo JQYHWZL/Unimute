@@ -1010,7 +1010,7 @@ public final class LoaderPipeline {
             for (ModIdScopes.Claim claim : duplicate.claims()) {
                 each.add(witnessMember(claim, shaByArtifact) + "(" + claim.version() + ")");
             }
-            System.out.println("mod-id-scope-duplicate id=" + duplicate.modId()
+            HostJournal.out().println("mod-id-scope-duplicate id=" + duplicate.modId()
                     + " sources=" + String.join(",", each));
         }
         List<LoadRefusal> refusals = new ArrayList<>();
@@ -1087,7 +1087,7 @@ public final class LoaderPipeline {
             }
         }
         for (UmIr.Mod mod : repeated) {
-            System.out.println("DUPLICATE_ARTIFACT_SKIPPED path=" + mod.artifact().fileName()
+            HostJournal.out().println("DUPLICATE_ARTIFACT_SKIPPED path=" + mod.artifact().fileName()
                     + " sha256=" + mod.artifact().sha256()
                     + " —— 同一件制品被列了两次（文件名与 sha256 都相同），装载集合里只留一份");
             mods.remove(mod);
@@ -1467,7 +1467,7 @@ public final class LoaderPipeline {
                     return new Stage.Refused(List.of(refuseAmbiguousMetadata(jar, ambiguous)));
                 }
                 formatNotes.add("来源格式由用户选择: " + answered.get().label() + "（file=" + jar.fileName() + "）");
-                System.out.println("mod-format chosen-by-user file=" + jar.fileName()
+                HostJournal.out().println("mod-format chosen-by-user file=" + jar.fileName()
                         + " format=" + answered.get().label() + "（前两级判不出来，由用户选定）");
                 return withNestedModules(path, convertAs(jar, answered.get()));
             }
@@ -1479,13 +1479,13 @@ public final class LoaderPipeline {
                         + " artifact=" + jar.fileName()
                         + " basis=" + notAMod.basis()
                         + " reason=" + notAMod.basisText();
-                System.out.println(line);
+                HostJournal.out().println(line);
                 formatNotes.add(line);
                 // 判定时写下的 notes（按哪条证据、忽略了哪份描述符桩……）同样要进摘要：
                 // 它们此前只活在 LoaderClaims 的返回值里，产品侧一行都不印——「这件被跳过了」
                 // 于是只剩我们这一行通用说明，而玩家要问的「为什么」在返回值里没有读者。
                 for (String note : notAMod.notes()) {
-                    System.out.println(note);
+                    HostJournal.out().println(note);
                     formatNotes.add(note);
                 }
                 return new Stage.Converted(List.of(), Map.of(), LoadClassSet.ofJar(path));
@@ -2277,7 +2277,7 @@ public final class LoaderPipeline {
         formatNotes.add("member-namespace " + line.substring("MEMBER_NAMESPACE ".length()));
         // 判决行在 stdout：这一行必须**在**任何改写/拒绝之前落到 stdout，否则最需要它的那次运行里读不到
         // （2026-12-16：崩在 InjectionWiring，摘要从未生成，日志里一行 gate= 都找不到）。
-        System.out.println(line);
+        HostJournal.out().println(line);
     }
 
 
@@ -2624,11 +2624,11 @@ public final class LoaderPipeline {
         survivors.clear();
         survivors.addAll(loadOrder.mods());
         for (String line : loadOrder.report()) {
-            System.out.println("load-order " + line);
+            HostJournal.out().println("load-order " + line);
         }
         // 第 1 档的读数：三态件数并列 + 站点计数。这一行是「第 1 档到底判没判过」的唯一凭据——
         // unknown 恒等于件数就说明两个证据源又断了，而那时逐件行只会说「证据不足，按普通档」。
-        System.out.println(loadOrderEvidence.summary());
+        HostJournal.out().println(loadOrderEvidence.summary());
         formatNotes.add(loadOrderEvidence.summary());
         for (String line : loadOrderEvidence.gapLines()) {
             formatNotes.add(line);
@@ -2815,7 +2815,7 @@ public final class LoaderPipeline {
         String line = "因外层被拒，未装载其嵌套件 " + dropped.size() + " 件: " + dropped
                 + "（外层 " + outer + " 的拒绝码 " + refusal.code() + "）";
         nestedNotes.computeIfAbsent(outer, unused -> new ArrayList<>()).add(line);
-        System.out.println("nested-of-refused-outer " + line);
+        HostJournal.out().println("nested-of-refused-outer " + line);
     }
 
     /**

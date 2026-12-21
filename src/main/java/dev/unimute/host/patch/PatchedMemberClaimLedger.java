@@ -1,5 +1,7 @@
 package dev.unimute.host.patch;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.failure.LedgerCodes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -218,7 +220,7 @@ public final class PatchedMemberClaimLedger {
         for (Claim claim : claims) {
             kinds.add(claim.kind() + "=" + claim.channel());
         }
-        System.out.println("AT_PATCHED_CLAIM count=" + claims.size());
-        System.out.println("AT_PATCHED_CLAIM channels=" + String.join(",", kinds));
+        HostJournal.out().println("AT_PATCHED_CLAIM count=" + claims.size());
+        HostJournal.out().println("AT_PATCHED_CLAIM channels=" + String.join(",", kinds));
     }
 }

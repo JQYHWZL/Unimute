@@ -97,10 +97,10 @@ final class ClassTransforms {
             return;
         }
         installed = true;
-        System.out.println("class-transform-whitelist entries=" + RULES.size()
+        HostJournal.out().println("class-transform-whitelist entries=" + RULES.size()
                 + (RULES.isEmpty() ? "（本次启动不摘任何原版 access 位）" : ""));
         for (Rule rule : RULES) {
-            System.out.println("class-transform-rule " + rule.line() + " clause=" + rule.clause());
+            HostJournal.out().println("class-transform-rule " + rule.line() + " clause=" + rule.clause());
         }
     }
 
@@ -139,7 +139,7 @@ final class ClassTransforms {
                 String line = "class-transform target=" + rule.internalName() + " skipped=none removed="
                         + rule.removed() + "（原版字节里这位本来就没设，可能换了 jar 或加载器看错了类）";
                 SKIPPED.add(line);
-                System.out.println(line);
+                HostJournal.out().println(line);
             }
             return bytes;
         }
@@ -149,7 +149,7 @@ final class ClassTransforms {
         byte[] transformed = writer.toByteArray();
         if (SEEN.add(rule.internalName())) {
             APPLIED.add(rule.line() + " clause=" + rule.clause());
-            System.out.println(rule.line() + " clause=" + rule.clause());
+            HostJournal.out().println(rule.line() + " clause=" + rule.clause());
         }
         return transformed;
     }

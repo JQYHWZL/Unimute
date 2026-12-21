@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.failure.HostCodes;
 import dev.unimute.host.HostBridge;
 import dev.unimute.host.HostLoaderHandle;
@@ -178,7 +180,7 @@ public final class ModsButton {
         String detail = humanOf(failed);
         HostBridge.FacadeGap gap = HostBridge.recordGap(HostCodes.UI_BUTTON_BUILD_FAILED, "TitleScreen mods 按钮",
                 detail, HostBridge.ATTRIBUTION_OURS);
-        System.out.println(gap.line());
+        HostJournal.out().println(gap.line());
     }
 
     /** 人话：把「哪个类哪个成员没找到」与首帧一起写出来，读的人不必猜。 */
@@ -222,7 +224,7 @@ public final class ModsButton {
         // 于是按钮消失、Realms 回到整行（实机截图与日志「split=done 却没有按钮」同时成立的那次就是它）。
         boolean present = hasOurButton(screen);
         String phase = installPhase(present, installedOnce);
-        System.out.println("mods-button " + phase + " screen=" + screen.getClass().getName()
+        HostJournal.out().println("mods-button " + phase + " screen=" + screen.getClass().getName()
                 + (present ? " note=当前 children 里已有 Unimute 的按钮，Realms 保持劈分状态" : "")
                 + (!present && installedOnce ? " note=上一次装过，重建后 children 被清空，这次补装并重做 Realms 劈分" : ""));
         if (present) {
@@ -232,7 +234,7 @@ public final class ModsButton {
         Class<?> pressActionType = load(host, PRESS_ACTION);
         // 装之前先把目标屏幕与它已有的子控件数记下来：只印我们要装的坐标证明不了按钮进了 children。
         Object before = childrenCount(screen);
-        System.out.println("unimute ui install screen=" + screen.getClass().getName()
+        HostJournal.out().println("unimute ui install screen=" + screen.getClass().getName()
                 + " children_before=" + before);
 
         java.util.OptionalInt screenWidth = intFieldOrAbsent(screen, SCREEN_WIDTH_FIELD);
@@ -259,7 +261,7 @@ public final class ModsButton {
         invoke(addChild(screen, mods), screen, mods);
         printGeometryReadback(screen, MODS_LABEL, mods);
         verifyLandedOnScreen(screen, mods, width, height);
-        System.out.println("unimute ui mods button x=" + geometry.x() + " y=" + geometry.y()
+        HostJournal.out().println("unimute ui mods button x=" + geometry.x() + " y=" + geometry.y()
                 + " w=" + geometry.width() + " h=" + geometry.height()
                 + " screen=" + width + "x" + height + " row=" + row + " anchor=" + anchor
                 + " ref=" + FORGE_REF);
@@ -282,7 +284,7 @@ public final class ModsButton {
         int y = screenHeight / 4 + FORGE_ROW_DOWN + FORGE_ROW_DOWN;
         String before = readGeometry(realms);
         boolean written = writeGeometry(realms, x, y, FORGE_BUTTON_WIDTH, FORGE_BUTTON_HEIGHT);
-        System.out.println("unimute ui realms split=" + (written ? "done" : "refused")
+        HostJournal.out().println("unimute ui realms split=" + (written ? "done" : "refused")
                 + " from=" + before + " to=" + readGeometry(realms)
                 + " target=" + x + "," + y + "," + FORGE_BUTTON_WIDTH + "x" + FORGE_BUTTON_HEIGHT);
         if (!written) {
@@ -427,7 +429,7 @@ public final class ModsButton {
     private static java.util.Optional<Method> childrenByShape(Object screen) {
         try {
             Method byShape = zeroArgListMethod(screen.getClass());
-            System.out.println(MEMBER_BY_SHAPE + ": 屏幕 " + screen.getClass().getName() + " 上没有 " + CHILDREN
+            HostJournal.out().println(MEMBER_BY_SHAPE + ": 屏幕 " + screen.getClass().getName() + " 上没有 " + CHILDREN
                     + "()Ljava/util/List;；按形态命中 " + describe(byShape) + "，这是兜底路径");
             return java.util.Optional.ofNullable(byShape);
         } catch (IllegalStateException unreadable) {
@@ -543,9 +545,9 @@ public final class ModsButton {
             java.util.OptionalInt screenWidth, java.util.OptionalInt screenHeight) {
         int fallbackWidth = screenWidth.orElse(DEFAULT_SCREEN_WIDTH);
         int fallbackHeight = screenHeight.orElse(DEFAULT_SCREEN_HEIGHT);
-        System.out.println(UI_BUTTON_FIXED_BAND + ": 退到固定带（读不到屏幕宽高，几何与正常安装不同）screen="
+        HostJournal.out().println(UI_BUTTON_FIXED_BAND + ": 退到固定带（读不到屏幕宽高，几何与正常安装不同）screen="
                 + screen.getClass().getName());
-        System.out.println(HostCodes.UI_BUTTON_DIMENSIONS_UNRESOLVED + ": " + screen.getClass().getName()
+        HostJournal.out().println(HostCodes.UI_BUTTON_DIMENSIONS_UNRESOLVED + ": " + screen.getClass().getName()
                 + " 上读不到 width=" + SCREEN_WIDTH_FIELD + " / height=" + SCREEN_HEIGHT_FIELD
                 + "（实际 width=" + (screenWidth.isPresent() ? "measured" : "missing")
                 + " height=" + (screenHeight.isPresent() ? "measured" : "missing")
@@ -560,7 +562,7 @@ public final class ModsButton {
                 x, y, FIXED_WIDTH, FIXED_HEIGHT);
         invoke(addChild(screen, mods), screen, mods);
         printGeometryReadback(screen, MODS_LABEL, mods);
-        System.out.println("unimute ui mods button x=" + x + " y=" + y + " w=" + FIXED_WIDTH + " h=" + FIXED_HEIGHT
+        HostJournal.out().println("unimute ui mods button x=" + x + " y=" + y + " w=" + FIXED_WIDTH + " h=" + FIXED_HEIGHT
                 + " screen=" + fallbackWidth + "x" + fallbackHeight
                 + " row=own-row anchor=row3 source=fallback band=bottom-left");
     }
@@ -589,15 +591,15 @@ public final class ModsButton {
         Object h = geometry(button, HEIGHT_FIELD);
         if (!(x instanceof Integer ix) || !(y instanceof Integer iy)
                 || !(w instanceof Integer iw) || !(h instanceof Integer ih)) {
-            System.out.println(HostCodes.UI_BUTTON_BUILD_FAILED + ": 回读几何不是整数，无法判在屏内 screen="
+            HostJournal.out().println(HostCodes.UI_BUTTON_BUILD_FAILED + ": 回读几何不是整数，无法判在屏内 screen="
                     + screen.getClass().getName() + " x=" + x + " y=" + y + " w=" + w + " h=" + h);
             return;
         }
         boolean inside = ix >= 0 && iy >= 0 && ix + iw <= width && iy + ih <= height;
-        System.out.println("unimute ui button inside=" + inside + " rect=" + ix + "," + iy + "," + iw + "x" + ih
+        HostJournal.out().println("unimute ui button inside=" + inside + " rect=" + ix + "," + iy + "," + iw + "x" + ih
                 + " screen=" + width + "x" + height);
         if (!inside) {
-            System.out.println(HostCodes.UI_BUTTON_BUILD_FAILED + ": 按钮回读矩形落在屏幕外 rect="
+            HostJournal.out().println(HostCodes.UI_BUTTON_BUILD_FAILED + ": 按钮回读矩形落在屏幕外 rect="
                     + ix + "," + iy + "," + iw + "x" + ih + " screen=" + width + "x" + height
                     + "——这就是「装了但看不见」，不许当成功");
         }
@@ -617,7 +619,7 @@ public final class ModsButton {
         Object children = childrenCount(screen);
         Object action = pressActionOf(button);
         boolean bound = boundToUs(button);
-        System.out.println("unimute ui button label=" + label
+        HostJournal.out().println("unimute ui button label=" + label
                 + " children_after=" + children
                 + " x=" + x + " y=" + y + " w=" + width + " h=" + height
                 + " action=" + action + " bound=" + bound);
@@ -677,7 +679,7 @@ public final class ModsButton {
         if (children instanceof java.util.List<?> list) {
             return list.size();
         }
-        System.out.println(HostCodes.UI_BUTTON_BUILD_FAILED + ": " + method.getName() + " 返回的不是 List，实际 "
+        HostJournal.out().println(HostCodes.UI_BUTTON_BUILD_FAILED + ": " + method.getName() + " 返回的不是 List，实际 "
                 + (children == null ? "null" : children.getClass().getName()));
         return "UNKNOWN";
     }
@@ -699,7 +701,7 @@ public final class ModsButton {
         }
         Method byShape = zeroArgListMethod(screen);
         if (byShape != null) {
-            System.out.println(MEMBER_BY_SHAPE + ": 屏幕 " + screen.getName() + " 上没有 " + CHILDREN
+            HostJournal.out().println(MEMBER_BY_SHAPE + ": 屏幕 " + screen.getName() + " 上没有 " + CHILDREN
                     + "()Ljava/util/List;；按形态命中 " + describe(byShape) + "，这是兜底路径");
         }
         return byShape;
@@ -836,10 +838,10 @@ public final class ModsButton {
         int rows = ModsScreen.lastOpenedRows();
         String code = ModsScreen.lastUnavailableCode();
         if (rows >= 0) {
-            System.out.println("unimute ui selftest=mods action=openMods rows=" + rows);
+            HostJournal.out().println("unimute ui selftest=mods action=openMods rows=" + rows);
             return;
         }
-        System.out.println("unimute ui selftest=mods action=openMods code="
+        HostJournal.out().println("unimute ui selftest=mods action=openMods code="
                 + (code == null ? HostCodes.UI_BUTTON_BUILD_FAILED : code) + " detail=模组屏没有打开成，原因见上一行");
     }
 
@@ -860,7 +862,7 @@ public final class ModsButton {
     private static void openMods() {
         // 这一行是「点击真的进了我们的回调」的唯一证据：没有它，日志里「按了没反应」与
         // 「按钮没绑上」长得一模一样。带上当前屏，才能分清点的是不是我们那一个屏。
-        System.out.println("unimute ui click label=" + MODS_LABEL + " action=openMods screen=" + currentScreenName());
+        HostJournal.out().println("unimute ui click label=" + MODS_LABEL + " action=openMods screen=" + currentScreenName());
         ModsScreen.open();
     }
 
@@ -905,7 +907,7 @@ public final class ModsButton {
         InvocationHandler handler = (proxy, method, arguments) -> {
             if (method.getDeclaringClass() != Object.class) {
                 // 点击回调进来先留痕：没有这一行，「画了但没绑定」与「绑到了错的屏幕」在日志里长得一样。
-                System.out.println("unimute ui click label=" + label + " handler=" + method.getName());
+                HostJournal.out().println("unimute ui click label=" + label + " handler=" + method.getName());
                 try {
                     action.run();
                 } catch (RuntimeException | LinkageError failed) {
@@ -951,7 +953,7 @@ public final class ModsButton {
         }
         Method byShape = searchByShape(screen, widget);
         if (byShape != null) {
-            System.out.println(MEMBER_BY_SHAPE + ": 屏幕 " + screen.getClass().getName()
+            HostJournal.out().println(MEMBER_BY_SHAPE + ": 屏幕 " + screen.getClass().getName()
                     + " 上没有 " + ADD_DRAWABLE_CHILD + "(L" + ELEMENT.replace('.', '/') + ";)L"
                     + ELEMENT.replace('.', '/') + "；按形态命中 " + describe(byShape)
                     + "，这是兜底路径，映射换版时要重查");
@@ -1082,7 +1084,7 @@ public final class ModsButton {
 
     /** 失败的可读汇（印一行码，不抛）：闸门认这个名字，保证「读不出来」不是静默降级。 */
     private static void reportDefect(String detail) {
-        System.out.println(detail);
+        HostJournal.out().println(detail);
     }
 
     /** 本次装配里「读不出来」的原因 → 次数（顺序即首次出现的顺序）。 */

@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.host.EventDispatch;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraftforge.event.ForgeEventFactory;
@@ -56,7 +58,7 @@ public final class CommandRegisterDispatch {
     @SuppressWarnings("unchecked")
     public static void fire(Object dispatcher, Object environment, Object context) {
         if (!ALREADY_DISPATCHED.add(dispatcher)) {
-            System.out.println("forge-command already-installed dispatcher="
+            HostJournal.out().println("forge-command already-installed dispatcher="
                     + Integer.toHexString(System.identityHashCode(dispatcher)));
             return;
         }
@@ -65,7 +67,7 @@ public final class CommandRegisterDispatch {
                 (com.mojang.brigadier.CommandDispatcher<net.minecraft.class_2168>) dispatcher,
                 (net.minecraft.class_2170.class_5364) environment,
                 (net.minecraft.class_7157) context);
-        System.out.println("command-register point=net.minecraft.class_2170#<init>"
+        HostJournal.out().println("command-register point=net.minecraft.class_2170#<init>"
                 + " dispatcher=" + dispatcher.getClass().getName()
                 + " environment=" + environment
                 + " dispatched=" + (EventDispatch.deliveredCount() - before)

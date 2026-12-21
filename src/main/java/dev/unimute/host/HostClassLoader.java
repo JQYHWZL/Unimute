@@ -325,15 +325,15 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         reportHeldBridgeNames(hostJar);
         // 装配自证：无条件打印，`files=0` 也打。没有这一行时「AT 读了 0 个文件」与「装配根本没被调用」
         // 在日志里长得一模一样，而两者的修法完全不同（前者是数据没发出去，后者是接线漏了）。
-        System.out.println(dev.unimute.inject.at.AccessTransformerEngine.summary());
+        HostJournal.out().println(dev.unimute.inject.at.AccessTransformerEngine.summary());
         // access widener 的自证行同样无条件打印：`declared=0` 与「装了但只命中 0 条」是两个事实，
         // 而两者的修法完全不同（前者是制品没声明，后者是我们的目标名/命名空间对不上）。
-        System.out.println(AccessWidenerEngine.summary());
+        HostJournal.out().println(AccessWidenerEngine.summary());
         // 接口注入的自证行同样无条件打印：`table=absent` 与「表装了但一条没命中」必须能分开。
-        System.out.println(InterfaceInjection.line("loading"));
+        HostJournal.out().println(InterfaceInjection.line("loading"));
         // 能力存档的已知边界：进启动摘要，不只写在 javadoc 里——数据不落盘是玩家会遇到的事，
         // 而 javadoc 只有改代码的人看。方向必须写清：不是「格式不同」这种中性话，是「根本没有写出点」。
-        System.out.println("capability-storage format=none keyed-by=attach-key"
+        HostJournal.out().println("capability-storage format=none keyed-by=attach-key"
                 + " write=none read=none upstream-read=not-supported"
                 + " note=能力数据不落盘（加载器没有 serializeCaps/deserializeCaps 的调用点，入口已删），"
                 + "表现为静默少功能、不崩"
@@ -374,7 +374,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         }
         if (!held.isEmpty()) {
             java.util.Collections.sort(held);
-            System.out.println("host-held-bridge names=" + held.size()
+            HostJournal.out().println("host-held-bridge names=" + held.size()
                     + " rule=parent-only jar=" + hostJar.getFileName()
                     + " first=" + held.get(0));
         }
@@ -394,7 +394,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         ClassLoader platform = ClassLoader.getPlatformClassLoader();
         // 父加载器写进启动摘要：这条路的第三方库解析不了（见类头第三域与 open/openRemapped 的差异说明）。
         // 打印而不是只在 javadoc 里写，是因为「本次走的是哪条路」属于运行期事实，读者不该靠读代码猜。
-        System.out.println("host-loader parent=platform path=open"
+        HostJournal.out().println("host-loader parent=platform path=open"
                 + " third-party-libs=unresolvable"
                 + "（netty/gson/slf4j 这类库在 app 加载器上，本路父是平台加载器，故一条都解析不到；"
                 + "需要第三方库时走 openRemapped）");
@@ -427,7 +427,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         // → SLF4JServiceProvider not a subtype → ClassCircularityError → HOST_LOADER_UNRESOLVED。
         // 这不是 slf4j 一家的事，netty/brigadier/guava 全在那一批里，只是还没撞到 instanceof。
         ClassLoader parent = OUR_CLASSES;
-        System.out.println("host-loader parent=app path=openRemapped"
+        HostJournal.out().println("host-loader parent=app path=openRemapped"
                 + " third-party-libs=resolvable"
                 + "（父是本类所属的 app 加载器；这也是类头第三域「第三方库唯一主人」所指的那条）");
         return new HostClassLoader(
@@ -491,7 +491,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
 
     /** 失败的可读汇（只印一行，不抛）：闸门认这个名字，是因为它保证「查过但没有」不会静默。 */
     private static void reportDefect(String detail) {
-        System.out.println(detail);
+        HostJournal.out().println(detail);
     }
 
     /**
@@ -680,7 +680,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             return;
         }
         ClassLoader definer = resolved.getClassLoader();
-        System.out.println("bridge-api name=" + internal
+        HostJournal.out().println("bridge-api name=" + internal
                 + " answered-by=" + label(definer)
                 + " creator-copy=" + (holdsClass(OUR_CLASSES, internal) ? "yes" : "no")
                 + " rule=parent-only");
@@ -690,7 +690,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         java.util.Set<ClassLoader> candidates = new java.util.LinkedHashSet<>(
                 java.util.Arrays.asList(getParent(), OUR_CLASSES, this));
         for (ClassLoader candidate : candidates) {
-            System.out.println("bridge-split iface=" + internal + " iface-loader=" + label(definer)
+            HostJournal.out().println("bridge-split iface=" + internal + " iface-loader=" + label(definer)
                     + " candidate=" + label(candidate)
                     + " holds-class=" + (holdsClass(candidate, internal) ? "yes" : "no")
                     + " same-owner=" + (candidate == definer ? "yes" : "no"));
@@ -794,7 +794,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             }
         }
         // 合并：只装一份，但必须说出来——「两个制品里都有这个类、我们用了一份」是观测，不许静默。
-        System.out.println("modclass-merge name=" + binaryName + " mods=" + owners.stream()
+        HostJournal.out().println("modclass-merge name=" + binaryName + " mods=" + owners.stream()
                 .map(ModClassLoader::modId).toList() + " families=" + families
                 + " bytes.sha256=" + sha8(reference) + " 决定=取 " + first.modId());
         return first.loadOwn(binaryName);
@@ -921,7 +921,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         try {
             return OUR_CLASSES.loadClass(name);
         } catch (ClassNotFoundException absent) {
-            System.out.println("shim-app-loader-absent name=" + internal + " requester=" + requesterOf());
+            HostJournal.out().println("shim-app-loader-absent name=" + internal + " requester=" + requesterOf());
             throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name
                     + " 属于由应用加载器独占定义的垫片族，但应用加载器答不上来（requester=" + requesterOf()
                     + "）；这一族必须与 dev.unimute.** 由同一只加载器定义——两边各一份同名 Class 时，"
@@ -946,7 +946,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     private Class<?> defineModFirst(String name, String internal, boolean resolve) throws ClassNotFoundException {
         Class<?> fromMod = modClass(name);
         if (fromMod == null) {
-            System.out.println("shim-vs-mod name=" + internal + " family=MOD_FIRST winner=shim"
+            HostJournal.out().println("shim-vs-mod name=" + internal + " family=MOD_FIRST winner=shim"
                     + " shim.bytes=" + (shimBytes(internal).isPresent() ? "present" : "absent")
                     + " mods=" + String.join(",", exposedModIds())
                     + " rule=模组里没有这个类，走垫片兜底");
@@ -954,7 +954,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         }
         // 模组那一份由模组装载器定义，本加载器不替它 resolveClass：链接期缺什么属于模组字节的账，
         // 在那里解析出来的原因才点得回模组（与 findClass 里那条既有兜底同一口径）。
-        System.out.println("shim-vs-mod name=" + internal + " family=MOD_FIRST winner=mod"
+        HostJournal.out().println("shim-vs-mod name=" + internal + " family=MOD_FIRST winner=mod"
                 + " definedBy=" + fromMod.getClassLoader().getName()
                 + " shim.bytes=" + (shimBytes(internal).isPresent() ? "present(被模组顶掉)" : "absent")
                 + " rule=模组自带即用模组，垫片只作兜底");
@@ -976,7 +976,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     private ClassNotFoundException classAbsent(String name, NoClassDefFoundError absent) {
         String missing = absent.getMessage() == null ? name : absent.getMessage();
         String internal = missing.replace('.', '/');
-        System.out.println("class-absent name=" + internal + " requester=" + requesterOf()
+        HostJournal.out().println("class-absent name=" + internal + " requester=" + requesterOf()
                 + " via=" + name.replace('.', '/'));
         // cause 必须由构造器一并给出：{@code ClassNotFoundException(String)} 内部走的是
         // {@code super(s, null)}，cause 已经被「初始化成 null」，之后再 {@code initCause} 会抛
@@ -1208,13 +1208,13 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         if (startsWith(internal, EXCLUSIVE_PREFIXES)) {
             Class<?> fromMod = modClass(name);
             if (fromMod != null) {
-                System.out.println("exclusive-prefix-from-mod name=" + internal + " definedBy="
+                HostJournal.out().println("exclusive-prefix-from-mod name=" + internal + " definedBy="
                         + fromMod.getClassLoader().getName());
                 return fromMod;
             }
         }
         String requester = requesterOf();
-        System.out.println("class-absent name=" + internal + " requester=" + requester);
+        HostJournal.out().println("class-absent name=" + internal + " requester=" + requester);
         // 请求方必须同时进异常消息，不能只打在 stdout：判决行与拒绝记录是从异常消息里取的，
         // 玩家/开发者拿到的那一行如果只有类名，就只能靠猜是谁在要它。
         throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name + " 取不到字节，requester=" + requester

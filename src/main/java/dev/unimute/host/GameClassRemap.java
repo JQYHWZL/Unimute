@@ -149,11 +149,11 @@ final class GameClassRemap {
             // missing 恒为 0。**任何计数只要能被「什么都不做」满足，它就不是检查。**
             java.util.Set<String> produced = remapped.keySet();
             long renamed = inputs.stream().filter(name -> !produced.contains(name)).count();
-            System.out.println("remap classes jar=" + vanillaJar.getFileName() + " sha256=" + jarSuffix(vanillaJar)
+            HostJournal.out().println("remap classes jar=" + vanillaJar.getFileName() + " sha256=" + jarSuffix(vanillaJar)
                     + " in=" + inputs.size() + " renamed=" + renamed + " out=" + remapped.size()
                     + " missing=" + missing.size());
             for (String name : missing) {
-                System.out.println("remap class missing input=" + name
+                HostJournal.out().println("remap class missing input=" + name
                         + " expected=" + classMap.getOrDefault(name, name)
                         + " reason=整份重写没有产出该条目（加载时会被带码拒绝 WRITTEN_BYTECODE_INVALID，"
                         + "不再走单类兜底）");

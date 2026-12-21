@@ -82,7 +82,7 @@ public interface StaticMemberPatch {
         // 装配自证：几个目标类、每个类由哪份补丁负责。只报个数时，「补的是哪几个类」要靠人去读字节——
         // 而这一行的用处正是让人一眼看出「这次哪些原版类会长出成员」，以及哪一份补丁在负责它们。
         // 0 也照打：`targets=0` 与「装配点根本没被调用」在日志里是两件事，必须分得开。
-        System.out.println("static-member-patches targets=" + Installed.byClass.size()
+        HostJournal.out().println("static-member-patches targets=" + Installed.byClass.size()
                 + (Installed.byClass.isEmpty()
                         ? "（本次启动没有装配任何静态成员补丁：上游补丁的成员一个都不会长出来）"
                         : " list=" + String.join(",", targets().stream()

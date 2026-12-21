@@ -654,7 +654,7 @@ final class AccessTransformers {
         }
         appliedReported = true;
         List<Rule> rules = byClass.getOrDefault(intermediaryClass, List.of());
-        System.out.println("access-transformers applied class=" + intermediaryClass + " rules=" + rules.size()
+        HostJournal.out().println("access-transformers applied class=" + intermediaryClass + " rules=" + rules.size()
                 + "（首次真正改写字节；此后同类不再逐条打印，总数见装配行）");
     }
 
@@ -792,7 +792,7 @@ final class AccessTransformers {
                 continue;
             }
             narrowingImprecise.incrementAndGet();
-            System.out.println("access-transformers narrowing-imprecise class=" + intermediaryClass
+            HostJournal.out().println("access-transformers narrowing-imprecise class=" + intermediaryClass
                     + " rule=" + rule.raw() + " access=" + rule.access()
                     + " matched=" + members.size() + " members=" + String.join(",", members)
                     + "（这条规则只按名字匹配（Rule.descriptor 为空），把这几个同名重载一起改成了 "

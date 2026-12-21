@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 /**
  * {@link ModelBakeryHook} 的落点：把「原版来问这个模型了」如实报出来，并自证**打的是哪一份字节**。
  *
@@ -35,10 +37,10 @@ public final class ModelBakeryInvocations {
      * 会按 public 逐条核对。
      */
     public static void record(Object modelLocation) {
-        System.out.println("model-bakery-hook invoked target=" + modelLocation + " handled=false");
+        HostJournal.out().println("model-bakery-hook invoked target=" + modelLocation + " handled=false");
         if (!sourceReported) {
             sourceReported = true;
-            System.out.println(targetSourceLine());
+            HostJournal.out().println(targetSourceLine());
         }
     }
 

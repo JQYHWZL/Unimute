@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.failure.HostCodes;
 import dev.unimute.failure.LoadReport;
 import dev.unimute.host.HostLoaderHandle;
@@ -179,7 +181,7 @@ public final class ModsScreen {
         String violation = layerOrderViolation(List.copyOf(painted));
         if (violation != null && !violation.equals(lastLayerViolation)) {
             lastLayerViolation = violation;
-            System.out.println("unimute ui mods layer-order violated: " + violation);
+            HostJournal.out().println("unimute ui mods layer-order violated: " + violation);
         }
     }
 
@@ -331,7 +333,7 @@ public final class ModsScreen {
     /** 打开模组屏（「Mods」按钮按下的动作）。 */
     public static void open() {
         if (configReported.compareAndSet(false, true)) {
-            System.out.println(HostCodes.UI_MODS_CONFIG_UNAVAILABLE + ": 本版没有「每个模组的配置模型」，"
+            HostJournal.out().println(HostCodes.UI_MODS_CONFIG_UNAVAILABLE + ": 本版没有「每个模组的配置模型」，"
                     + "所以底栏不提供 Config… 按钮（不装死按钮），说明写在底栏那行");
         }
         try {
@@ -343,14 +345,14 @@ public final class ModsScreen {
                     ScreenSupport.load(host, SCREEN)), client, screen);
             lastOpenedRows = rows().size();
             lastUnavailableCode = null;
-            System.out.println("unimute ui mods screen opened rows=" + lastOpenedRows);
+            HostJournal.out().println("unimute ui mods screen opened rows=" + lastOpenedRows);
             // 一行可核的「屏幕真的开了、里面有几件」：件数与缺口件数取屏幕自己那一行的同一份摘要
             // （LoadReport#summary 是唯一合成点），并把那一行原文带上，读日志的人不必再猜屏上写了什么。
             // 缺口语义按屏幕的量词：这里是「有缺口的件数」（mods），不是「放弃的能力条数」（items）。
             String gaps = LoadReportHandle.current()
                     .map(report -> Integer.toString(report.summary().gaps()))
                     .orElse("UNKNOWN");
-            System.out.println("mods-screen open=true screen=" + screen.getClass().getName()
+            HostJournal.out().println("mods-screen open=true screen=" + screen.getClass().getName()
                     + " mods=" + lastOpenedRows + " gaps=" + gaps
                     + " line=\"" + summaryLabel() + "\"");
         } catch (RuntimeException | LinkageError failed) {
@@ -372,8 +374,8 @@ public final class ModsScreen {
         lastOpenedRows = -1;
         lastUnavailableCode = code;
         dev.unimute.host.HostBridge.recordGap(code, "Mods 屏", detail, dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
-        System.out.println(UNAVAILABLE_LEDGER + " code=" + code + " detail=" + detail);
-        System.out.println("mods-screen open=false mods=0 gaps=UNKNOWN code=" + code);
+        HostJournal.out().println(UNAVAILABLE_LEDGER + " code=" + code + " detail=" + detail);
+        HostJournal.out().println("mods-screen open=false mods=0 gaps=UNKNOWN code=" + code);
     }
 
     /** 从我们自己的异常消息里取码（消息形如 {@code 码: 人话}）；没有码形就答 {@link HostCodes#UI_MODS_SCREEN_UNRESOLVED}。 */
@@ -444,11 +446,11 @@ public final class ModsScreen {
             return;
         }
         if (listOverflow > 0) {
-            System.out.println(HostCodes.UI_MODS_LIST_OVERFLOW + ": shown=" + count + " total=" + rows.size()
+            HostJournal.out().println(HostCodes.UI_MODS_LIST_OVERFLOW + ": shown=" + count + " total=" + rows.size()
                     + " not_listed=" + listOverflow + " window=" + room
                     + " reason=左列一屏只放得下 " + room + " 行；滚轮可继续往下看");
         }
-        System.out.println("unimute ui mods screen init rows=" + rows.size() + " shown=" + count
+        HostJournal.out().println("unimute ui mods screen init rows=" + rows.size() + " shown=" + count
                 + " selected=" + selected + " elided=" + countElided()
                 + " rowWidth=" + rowLabelWidth() + " maxRowLabelWidth=" + widest
                 + " widgets=[" + widgetEvidence(plan) + "]"
@@ -704,7 +706,7 @@ public final class ModsScreen {
         }
         int first = scroll + 1;
         int last = Math.min(lines, scroll + visibleRows);
-        System.out.println(HostCodes.UI_MODS_DETAIL_OVERFLOW + ": artifact=" + row.artifact()
+        HostJournal.out().println(HostCodes.UI_MODS_DETAIL_OVERFLOW + ": artifact=" + row.artifact()
                 + " lines=" + lines + " visible=" + visibleRows + " pitch=" + pitch
                 + " showing=" + first + "-" + last + " scroll=" + scroll
                 + " keys=PageUp/PageDown；界面上标题写着这一段的行号区间");
@@ -749,7 +751,7 @@ public final class ModsScreen {
             }
         }
         geometryPrinted++;
-        System.out.println("unimute ui mods layout"
+        HostJournal.out().println("unimute ui mods layout"
                 + " list=[" + layout.listPanel().left() + "," + layout.listPanel().top() + ","
                 + layout.listPanel().right() + "," + layout.listPanel().bottom() + "]"
                 + " detail=[" + layout.detailPanel().left() + "," + layout.detailPanel().top() + ","
@@ -1039,7 +1041,7 @@ public final class ModsScreen {
     /** 左列第一项：报告摘要。 */
     private static void selectSummary() {
         selected = -1;
-        System.out.println("unimute ui mods select summary " + LoadOutcomeModel.from(LoadReportHandle.current()).headline());
+        HostJournal.out().println("unimute ui mods select summary " + LoadOutcomeModel.from(LoadReportHandle.current()).headline());
     }
 
     /**
@@ -1060,14 +1062,14 @@ public final class ModsScreen {
     private static void select(int row) {
         selected = row;
         scroll = 0;
-        System.out.println("unimute ui mods select row=" + row + " artifact=" + rows().get(row).artifact());
+        HostJournal.out().println("unimute ui mods select row=" + row + " artifact=" + rows().get(row).artifact());
     }
 
     private static void closeScreen() {
         // 离开这一屏时退出编辑态：下次再打开时不该带着一个半截的搜索焦点。
         searchFocused = false;
         // 同因聚合的自证：整局被打过几条、被压掉几条。没有这一行，「去重在跑」就只是自述。
-        System.out.println("unimute ui mods log aggregate detailRepeats=" + detailSuppressed
+        HostJournal.out().println("unimute ui mods log aggregate detailRepeats=" + detailSuppressed
                 + " geometryRepeats=" + geometrySuppressed + " geometryPrinted=" + geometryPrinted);
         ScreenSupport.returnToTitle();
     }
@@ -1148,7 +1150,7 @@ public final class ModsScreen {
         layoutLines = lines;
         if (!content.equals(detailLoggedKey)) {
             LoadOutcomeModel.Row entry = row < 0 ? null : rows.get(row);
-            System.out.println("unimute ui mods detail artifact=" + (entry == null ? "-" : entry.artifact())
+            HostJournal.out().println("unimute ui mods detail artifact=" + (entry == null ? "-" : entry.artifact())
                     + " status=" + (entry == null ? "-" : entry.status())
                     + " missing=" + (entry == null ? "-" : entry.missing())
                     + " lines=" + lines.size() + " repeat=" + (detailRepeats + 1));
@@ -1266,7 +1268,7 @@ public final class ModsScreen {
      */
     private static List<String> reportDefect(
             String code, String detail, ScreenSupport.Api api, Object font, int maxWidth) {
-        System.out.println(code + ": " + detail);
+        HostJournal.out().println(code + ": " + detail);
         return LoadOutcomeModel.wrap("Disabled list unreadable (" + code + "): " + detail,
                 api.measurer(font), maxWidth);
     }
@@ -1331,7 +1333,7 @@ public final class ModsScreen {
         for (String field : row.unknownIdentityFields()) {
             String key = row.artifact() + "|" + field;
             if (reportedUnknownFields.add(key)) {
-                System.out.println(HostCodes.UI_MODS_FIELD_UNKNOWN + ": artifact=" + row.artifact()
+                HostJournal.out().println(HostCodes.UI_MODS_FIELD_UNKNOWN + ": artifact=" + row.artifact()
                         + " field=" + field + " identity=" + identity.describe()
                         + " code=" + identity.code() + "；屏幕上该栏写「" + LoadOutcomeModel.UNCARRIED + "」");
             }
@@ -1416,7 +1418,7 @@ public final class ModsScreen {
                     .redirectErrorStream(true)
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                     .start();
-            System.out.println("unimute ui mods open-folder requested path=" + directory
+            HostJournal.out().println("unimute ui mods open-folder requested path=" + directory
                     + " launcher=" + command.get(0) + " os=" + os);
             started.onExit().thenAccept(finished -> {
                 if (exitCodeMeaningful && finished.exitValue() != 0) {
@@ -1431,7 +1433,7 @@ public final class ModsScreen {
 
     /** 打不开目录时的唯一出口：一行码 + 原因，不静默。 */
     private static void refuseFolder(String why) {
-        System.out.println(HostCodes.UI_MODS_OPEN_FOLDER_UNAVAILABLE + ": " + why + "；按钮仍在，但这次没能打开目录");
+        HostJournal.out().println(HostCodes.UI_MODS_OPEN_FOLDER_UNAVAILABLE + ": " + why + "；按钮仍在，但这次没能打开目录");
     }
 
     /**
@@ -1441,7 +1443,7 @@ public final class ModsScreen {
      */
     private static void toggleSort() {
         descending = !descending;
-        System.out.println("unimute ui mods sort=" + (descending ? "Z-A" : "A-Z")
+        HostJournal.out().println("unimute ui mods sort=" + (descending ? "Z-A" : "A-Z")
                 + " reason=玩家点了左列表头的排序按钮，本次启动沿用这个方向");
         open();
     }
@@ -1464,7 +1466,7 @@ public final class ModsScreen {
             // 匹配也只能按「字节包含」去比制品名——两种结果对玩家都是「打了字但没反应」，
             // 所以在这里说一次，而不是在打开屏时说「本版没有搜索框」（那是旧事实，会误导读日志的人）。
             searchReported = true;
-            System.out.println(HostCodes.UI_MODS_SEARCH_UNSUPPORTED + ": 过滤串含非 ASCII 字符（U+"
+            HostJournal.out().println(HostCodes.UI_MODS_SEARCH_UNSUPPORTED + ": 过滤串含非 ASCII 字符（U+"
                     + Integer.toHexString(typed).toUpperCase(java.util.Locale.ROOT)
                     + "），本版字库未就绪，屏幕上是方框、匹配只按字节包含");
         }
@@ -1528,7 +1530,7 @@ public final class ModsScreen {
      * 在这一行上分别是 {@code focus=false}、{@code results} 不变、{@code results=0}，一眼能分开。
      */
     private static void reportSearch(String how) {
-        System.out.println(searchLogLine(searchFocused, filter, rows().size())
+        HostJournal.out().println(searchLogLine(searchFocused, filter, rows().size())
                 + " how=" + how + " total=" + totalRows());
     }
 
@@ -1686,7 +1688,7 @@ public final class ModsScreen {
         int before = scroll;
         scroll = Math.max(0, Math.min(max, scroll + step));
         if (scroll != before) {
-            System.out.println("unimute ui mods scroll amount=" + amount + " from=" + before + " to=" + scroll
+            HostJournal.out().println("unimute ui mods scroll amount=" + amount + " from=" + before + " to=" + scroll
                     + " max=" + max + " visible=" + visibleRows + " lines=" + detailLineCount);
         }
         return scroll != before;
@@ -1712,7 +1714,7 @@ public final class ModsScreen {
         if (listOffset == before) {
             return false;
         }
-        System.out.println("unimute ui mods list-scroll amount=" + amount + " from=" + before
+        HostJournal.out().println("unimute ui mods list-scroll amount=" + amount + " from=" + before
                 + " to=" + listOffset + " max=" + max + " total=" + total);
         if (openScreen != null) {
             buildWidgets(openScreen, false);
@@ -1816,14 +1818,14 @@ public final class ModsScreen {
             int keyCode = actionKeyCode(action);
             if (keyCode < 0) {
                 // 认不出的动作必须点名，不许静默跳过——否则「自测跑过了」是一句没有内容的话。
-                System.out.println("unimute ui mods selftest unknown-action=" + action);
+                HostJournal.out().println("unimute ui mods selftest unknown-action=" + action);
                 continue;
             }
             if (keyPressed(keyCode)) {
                 actionsApplied++;
             }
         }
-        System.out.println("unimute ui mods selftest actions=" + pendingActions.length
+        HostJournal.out().println("unimute ui mods selftest actions=" + pendingActions.length
                 + " applied=" + actionsApplied);
     }
 
@@ -1870,7 +1872,7 @@ public final class ModsScreen {
             int index = keyCode - 49;
             if (index < sectionStarts.length) {
                 scroll = Math.max(0, Math.min(sectionStarts[index], lastPage(layoutLines.size(), visibleRows)));
-                System.out.println("unimute ui mods jump section=" + sectionNames[index]
+                HostJournal.out().println("unimute ui mods jump section=" + sectionNames[index]
                         + " line=" + scroll + " total=" + layoutLines.size());
                 return true;
             }
@@ -1882,7 +1884,7 @@ public final class ModsScreen {
             return false;
         }
         scroll = next;
-        System.out.println("unimute ui mods scroll first=" + scroll + " total=" + total
+        HostJournal.out().println("unimute ui mods scroll first=" + scroll + " total=" + total
                 + " visible=" + visibleRows + " lastPage=" + lastPage(total, visibleRows)
                 + " key=" + keyCode);
         return true;

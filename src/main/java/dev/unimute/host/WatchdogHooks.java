@@ -130,7 +130,7 @@ final class WatchdogHooks {
     private static Optional<Sink> resolve() {
         String off = System.getProperty(OFF_PROPERTY);
         if (off != null && ("1".equals(off.trim()) || "true".equalsIgnoreCase(off.trim()))) {
-            System.out.println("watchdog disabled by " + OFF_PROPERTY + "=" + off
+            HostJournal.out().println("watchdog disabled by " + OFF_PROPERTY + "=" + off
                     + "（开关语义：阶段心跳与那两行自证都不会出现；后续每一次跳过按 disabled 计数）");
             return Optional.of(AbsentSink.DISABLED);
         }
@@ -142,7 +142,7 @@ final class WatchdogHooks {
                     owner.getMethod("note", String.class, String.class),
                     stageOrderOf(owner));
             verifyOrder(owner, bridge.stageOrder());
-            System.out.println("watchdog bridge ready stages=" + bridge.stageOrder().size()
+            HostJournal.out().println("watchdog bridge ready stages=" + bridge.stageOrder().size()
                     + (bridge.stageOrder().isEmpty()
                             ? "（阶段表为空：所有 stage 都不会发送）"
                             : " first=" + bridge.stageOrder().get(0)
@@ -203,22 +203,22 @@ final class WatchdogHooks {
             }
             local.append(index).append('=').append(order.get(index));
         }
-        System.out.println("WATCHDOG_STAGE_ORDER_LOCAL " + local);
+        HostJournal.out().println("WATCHDOG_STAGE_ORDER_LOCAL " + local);
         Set<String> inOrder = new java.util.HashSet<>(order);
         for (Map.Entry<String, String> entry : byConstant.entrySet()) {
             int index = order.indexOf(entry.getValue());
             if (index < 0) {
-                System.out.println("WATCHDOG_STAGE_ORDER_DIFF constant=" + entry.getKey() + " id=" + entry.getValue()
+                HostJournal.out().println("WATCHDOG_STAGE_ORDER_DIFF constant=" + entry.getKey() + " id=" + entry.getValue()
                         + " 不在 STAGE_ORDER 里（看门狗自己两份不一致，或加载器读到的常量不是阶段 id）");
             } else if (order.subList(index + 1, order.size()).contains(entry.getValue())) {
-                System.out.println("WATCHDOG_STAGE_ORDER_DIFF constant=" + entry.getKey() + " id=" + entry.getValue()
+                HostJournal.out().println("WATCHDOG_STAGE_ORDER_DIFF constant=" + entry.getKey() + " id=" + entry.getValue()
                         + " 在同一张表里出现多次");
             }
         }
         for (String id : inOrder) {
             boolean covered = byConstant.containsValue(id);
             if (!covered) {
-                System.out.println("WATCHDOG_STAGE_ORDER_DIFF id=" + id
+                HostJournal.out().println("WATCHDOG_STAGE_ORDER_DIFF id=" + id
                         + " 在 STAGE_ORDER 的第 " + order.indexOf(id) + " 位，但没有对应的 public STAGE_* 常量"
                         + "（加载器能按字段名发的只有常量，这一位发不出去）");
             }
@@ -238,7 +238,7 @@ final class WatchdogHooks {
     private static void skipped(String what, String reason) {
         int total = skipped.incrementAndGet();
         if (reported.add(what)) {
-            System.out.println("watchdog skipped what=" + what + " reason=" + reason + " total=" + total
+            HostJournal.out().println("watchdog skipped what=" + what + " reason=" + reason + " total=" + total
                     + "（这一格没有发出去：阶段心跳不存在时，「卡在哪一段」只能从别的行推）");
         }
     }
@@ -264,12 +264,12 @@ final class WatchdogHooks {
                 ? broken.getCause()
                 : broken;
         if (what.startsWith("resolve-")) {
-            System.out.println("watchdog absent component=" + COMPONENT + " what=" + what + " reason=" + cause
+            HostJournal.out().println("watchdog absent component=" + COMPONENT + " what=" + what + " reason=" + cause
                     + "（没有看门狗时阶段心跳不存在，本次启动的「卡在哪一段」只能从别的行推；"
                     + "后续每一次跳过都会计数）");
             return;
         }
-        System.out.println("WATCHDOG_BRIDGE_FAILED: 看门狗的 " + what + " 失败，本次启动继续（观测缺失，不是加载失败）："
+        HostJournal.out().println("WATCHDOG_BRIDGE_FAILED: 看门狗的 " + what + " 失败，本次启动继续（观测缺失，不是加载失败）："
                 + cause);
     }
 
@@ -348,7 +348,7 @@ final class WatchdogHooks {
         private void unmatched(String constantName, String kind) {
             int total = skipped.incrementAndGet();
             if (reported.add(constantName)) {
-                System.out.println("WATCHDOG_STAGE_UNMATCHED: 看门狗没有公开常量 " + constantName + "（" + kind
+                HostJournal.out().println("WATCHDOG_STAGE_UNMATCHED: 看门狗没有公开常量 " + constantName + "（" + kind
                         + "），这一格不发送 total=" + total + "；看门狗阶段表=" + stageOrder);
             }
         }

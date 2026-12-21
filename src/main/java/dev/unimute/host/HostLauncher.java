@@ -627,7 +627,7 @@ public final class HostLauncher {
             // 此前只有 COMMON_SETUP 一支：其余四个阶段的订阅者被记成 EVENT_UNMAPPED，而它们的处理器一次都不跑——
             // 那是真缺口（不是账本问题）。投递方式与 COMMON_SETUP 逐字同构（按模组各投一次、owner 过滤），
             // 阶段事件投不出去时由 RegistryBridge 记缺口并返回一行，不把整场启动打死。
-            System.out.println(RegistryBridge.postLifecycleStage("FMLConstructModEvent", armedModIds));
+            HostJournal.out().println(RegistryBridge.postLifecycleStage("FMLConstructModEvent", armedModIds));
             // 读模组配置文件并投 ModConfigEvent.Loading：上游在 CONSTRUCT 之后、COMMON_SETUP 之前读完配置，
             // 因为模组的 setup 回调（以及落地时的工厂）经常就在读配置值。此前这条链是死的——
             // ConfigTracker#loadConfigs 实现了 reader → setConfigData → fireEvent(Loading) → save 四步，
@@ -644,19 +644,19 @@ public final class HostLauncher {
             // 落地之后再投 FMLCommonSetupEvent：上游的次序是 RegisterEvent（落地）→ COMMON_SETUP，
             // 而模组的 setup 回调里常常就在用刚落地的东西，反过来会让它们读到空表。
             // 回调自己抛异常不吞：上游同样让模组的初始化异常冒到启动失败，吞掉才是把「模组坏了」写成「一切正常」。
-            System.out.println(RegistryBridge.postCommonSetup(armedModIds));
+            HostJournal.out().println(RegistryBridge.postCommonSetup(armedModIds));
             // COMMON_SETUP 之后的三个阶段：客户端侧 setup（SIDED_SETUP）、模组间通信入队与处理。
             // 上游在这三处让模组做「依赖别的模组已经初始化好的东西」的工作（客户端渲染登记、IMC 收发），
             // 次序错了模组读到的是空表，所以次序写死在这里、不散到调用点。
-            System.out.println(RegistryBridge.postLifecycleStage("FMLClientSetupEvent", armedModIds));
+            HostJournal.out().println(RegistryBridge.postLifecycleStage("FMLClientSetupEvent", armedModIds));
             // 上游客户端序列里紧跟着 setup 的是「按键登记」：它由 ClientModLoader 自己发，不是原版锚点事件。
             // 位置必须在这里——推到第一次 tick 的话，原版已经把按键表交给「控制」界面，模组登记的键不会出现。
-            System.out.println(RegistryBridge.postKeyMappingsRegistration(armedModIds));
-            System.out.println(RegistryBridge.postLifecycleStage("InterModEnqueueEvent", armedModIds));
-            System.out.println(RegistryBridge.postLifecycleStage("InterModProcessEvent", armedModIds));
-            System.out.println(RegistryBridge.postLifecycleStage("FMLLoadCompleteEvent", armedModIds));
+            HostJournal.out().println(RegistryBridge.postKeyMappingsRegistration(armedModIds));
+            HostJournal.out().println(RegistryBridge.postLifecycleStage("InterModEnqueueEvent", armedModIds));
+            HostJournal.out().println(RegistryBridge.postLifecycleStage("InterModProcessEvent", armedModIds));
+            HostJournal.out().println(RegistryBridge.postLifecycleStage("FMLLoadCompleteEvent", armedModIds));
             // 自证行在**定义完成之后**再印一次：构造期那一行只能证明表装上了，计数器必然还是 0。
-            System.out.println(InterfaceInjection.line("loaded"));
+            HostJournal.out().println(InterfaceInjection.line("loaded"));
             // 落盘这一步跑在注入钩子里：这里抛受检异常等于把玩家的初始化打断，所以报告取不到时
             // 只带码留一行、游戏继续（报告缺席是债，不是停机的理由）。
             optionalReport(out).ifPresent(armedReport -> {
@@ -1316,7 +1316,7 @@ public final class HostLauncher {
                     // 观测不是缺口：这一行没有码（或码是中文句子），它属于「我们看到的形态」而不是
                     // 「模组少了什么」。塞进 GAP 明细会让按码聚合把它算成「未登记码」——一条真实缺口
                     // 就从报表里消失了。观测走自己的一行，不静默丢。
-                    System.out.println("nested-observation artifact=" + entry.getKey()
+                    HostJournal.out().println("nested-observation artifact=" + entry.getKey()
                             + " mod=" + modId + " text=" + note);
                     continue;
                 }
@@ -1556,7 +1556,7 @@ public final class HostLauncher {
                     LoadReportWriter.BindFailures bindFailure =
                             LoadReportWriter.bindingFailures(delivered, deliveredFailures, mods, modJars);
                     for (LoadRefusal unattached : bindFailure.unattached()) {
-                        System.out.println("game-binding-unattached " + unattached);
+                        HostJournal.out().println("game-binding-unattached " + unattached);
                     }
                     delivered = bindFailure.report();
                 }

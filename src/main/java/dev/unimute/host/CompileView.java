@@ -126,7 +126,7 @@ public final class CompileView {
             System.setProperty(ModByteProjection.SETTING_PROPERTY, mappingsFrom(mappingsDir));
         }
         Report report = generate(source, out, atAsset, awFiles);
-        System.out.println("compile-view out=" + out + " entries=" + report.entries() + " classes=" + report.classes()
+        HostJournal.out().println("compile-view out=" + out + " entries=" + report.entries() + " classes=" + report.classes()
                 + " widened=" + report.widened() + " at-innerclasses=" + report.innerEntries() + " entries"
                 + " at-skips=" + report.skippedClass() + "(类)/"
                 + report.skippedMember() + "(成员)" + " rules-sources=" + report.ruleSources()
@@ -252,7 +252,7 @@ public final class CompileView {
         Optional<SupersetReport> superset = source == null
                 ? Optional.empty()
                 : Optional.of(requireSuperset(source, jar));
-        System.out.println("compile-view verify=ok jar=" + jar + " widened=" + widened
+        HostJournal.out().println("compile-view verify=ok jar=" + jar + " widened=" + widened
                 + " classes.checked=" + superset.map(SupersetReport::classes).orElse(-1)
                 + " members.checked=" + superset.map(SupersetReport::members).orElse(-1)
                 + " superset=" + (superset.isPresent() ? "yes" : "unchecked(未给 --source)")

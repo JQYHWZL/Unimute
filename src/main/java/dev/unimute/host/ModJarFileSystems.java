@@ -82,7 +82,7 @@ public final class ModJarFileSystems {
             if (existing != null) {
                 existing.holders++;
                 REUSED.incrementAndGet();
-                System.out.println("mod-fs reused uri=" + uri + " holders=" + existing.holders
+                HostJournal.out().println("mod-fs reused uri=" + uri + " holders=" + existing.holders
                         + " n=" + OPENED.get() + " reused=" + REUSED.get());
                 return existing.fileSystem;
             }
@@ -96,7 +96,7 @@ public final class ModJarFileSystems {
             }
             OPEN.put(uri, new Opened(opened));
             OPENED.incrementAndGet();
-            System.out.println("mod-fs opened uri=" + uri
+            HostJournal.out().println("mod-fs opened uri=" + uri
                     + " n=" + OPENED.get() + " reused=" + REUSED.get());
             return opened;
         }
@@ -115,7 +115,7 @@ public final class ModJarFileSystems {
             Opened existing = OPEN.get(uri);
             if (existing == null) {
                 // 没打开过就没有可还的。这不是错误，但要让日志回答得了「为什么没有 opened 行」。
-                System.out.println("mod-fs release-without-open uri=" + uri + " n=" + OPEN.size());
+                HostJournal.out().println("mod-fs release-without-open uri=" + uri + " n=" + OPEN.size());
                 return;
             }
             existing.holders--;
@@ -125,7 +125,7 @@ public final class ModJarFileSystems {
             OPEN.remove(uri);
             existing.fileSystem.close();
             CLOSED.incrementAndGet();
-            System.out.println("mod-fs closed uri=" + uri + " n=" + OPEN.size() + " closed=" + CLOSED.get());
+            HostJournal.out().println("mod-fs closed uri=" + uri + " n=" + OPEN.size() + " closed=" + CLOSED.get());
         }
     }
 

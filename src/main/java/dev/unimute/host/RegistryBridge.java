@@ -597,7 +597,7 @@ public final class RegistryBridge {
             List<Pending> awaited = beforeInstall;
             beforeInstall = new ArrayList<>();
             if (!awaited.isEmpty()) {
-                System.out.println("REGISTRY_PRE_INSTALL n=" + awaited.size()
+                HostJournal.out().println("REGISTRY_PRE_INSTALL n=" + awaited.size()
                         + " —— 这些延迟登记发生在 RegistryBridge.install 之前，已并入本次待落地队列");
             }
             pendings = new ArrayList<>(awaited);
@@ -1554,7 +1554,7 @@ public final class RegistryBridge {
                 posted++;
             }
         }
-        System.out.println("registry-event event=RegisterEvent registries=" + registryLocations.size()
+        HostJournal.out().println("registry-event event=RegisterEvent registries=" + registryLocations.size()
                 + " mods=" + modIds.size() + " posted=" + posted
                 + " registries.list=" + registryLocations
                 + " listeners=" + EventDispatch.subscribers().size());

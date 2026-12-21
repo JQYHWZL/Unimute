@@ -30,9 +30,13 @@ final class AccessorParser implements InjectionAnnotationParser {
 
     /**
      * 上游这两个注解的元素只有两个：{@code value} 与 {@code remap}（{@code Accessor.java:44} 的
-     * {@code boolean remap() default true;}）。{@code remap} 允许出现但不解释——与 {@code @Inject.remap}
-     * 同一口径：宿主成员名靠装配方的翻译入口解析，注解上的开关对计划没有意义。
-     * 把 {@code remap} 判成未知元素会拒绝真实制品里 35 条合法声明（本语料实测）。
+     * {@code boolean remap() default true;}）。
+     *
+     * <p><b>{@code remap=false} 必须解释，不能只允许出现。</b>它的意思正是「这个成员名**没有**映射名，
+     * 别去重映射」——例如 Forge 补丁加在原版类上的字段（{@code FenceGateBlock#openSound}），SRG 表里根本
+     * 没有它。我们此前把它当「对计划没有意义」丢掉了，于是拿一个没有映射的名字去查映射表，查不到就判模组：
+     * 真实误杀（`touhou_little_maid` 的 {@code @Accessor("openSound")}）。现在的判据是
+     * 「{@code remap=false} ⇒ 名字原样进查找，不经 refmap/映射」。
      */
     private static final java.util.Set<String> ALLOWED_ELEMENTS = java.util.Set.of("value", "remap");
 
@@ -99,9 +103,11 @@ final class AccessorParser implements InjectionAnnotationParser {
         for (String targetClass : context.targetClasses()) {
             // 字段名走成员翻译：制品里写的常是 mojmap 名（`babyHeadScale`），宿主索引是 intermediary
             // （`field_20918:F`），refmap 就是这两者之间的那张表。不翻就会把存在的字段报成不存在。
+            // remap=false：名字原样进查找（上游语义就是「这个名字不需要重映射」）。默认为 true。
+            boolean remap = annotation.flag("remap").orElse(true);
             plans.add(new InjectionPlan(
                     targetClass,
-                    context.memberName(targetClass, field.get(), fieldDescriptor.get()),
+                    remap ? context.memberName(targetClass, field.get(), fieldDescriptor.get()) : field.get(),
                     fieldDescriptor.get(),
                     kind(),
                     context.handlerMember(),

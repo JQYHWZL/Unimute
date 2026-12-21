@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.failure.HostCodes;
 import dev.unimute.host.HostBridge;
 import dev.unimute.host.RegistryBridge;
@@ -36,7 +38,7 @@ public final class ClientReloadListenersEvent {
         if (!fired) {
             fired = true;
             try {
-                System.out.println(RegistryBridge.postClientReloadListeners(resourceManager));
+                HostJournal.out().println(RegistryBridge.postClientReloadListeners(resourceManager));
             } catch (RuntimeException unavailable) {
                 HostBridge.recordGap(
                         HostCodes.CLIENT_HOOK_FAILED,
@@ -44,7 +46,7 @@ public final class ClientReloadListenersEvent {
                         "RegisterClientReloadListenersEvent 没能投递（" + unavailable.getMessage()
                                 + "）：本次没有任何模组登记上资源重载监听器。这是加载器侧接线问题，不是模组的问题",
                         HostBridge.ATTRIBUTION_OURS);
-                System.out.println("reload-listeners event=unavailable reason=" + unavailable.getMessage());
+                HostJournal.out().println("reload-listeners event=unavailable reason=" + unavailable.getMessage());
             }
         }
     }

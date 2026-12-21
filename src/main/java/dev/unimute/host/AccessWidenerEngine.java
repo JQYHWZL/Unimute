@@ -235,7 +235,7 @@ final class AccessWidenerEngine {
         shutdownReportRegistered = true;
         Runtime.getRuntime().addShutdownHook(new Thread(
                 () -> {
-                    System.out.println(summary("shutdown"));
+                    HostJournal.out().println(summary("shutdown"));
                     // 逐条事实：一条声明没落到字节上，就为它留一行。总数（unmatched-declarations）留着不动，
                     // 但「哪一条」必须能点名——否则命名空间不符与成员拼错在日志里长得一样。
                     notApplied().forEach(System.out::println);

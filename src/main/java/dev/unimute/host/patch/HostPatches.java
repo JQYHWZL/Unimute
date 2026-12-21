@@ -1,5 +1,7 @@
 package dev.unimute.host.patch;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.host.HostLauncher;
 import dev.unimute.host.StaticMemberPatch;
 import dev.unimute.inject.patch.ForgeVanillaPatchTable;
@@ -57,13 +59,13 @@ public final class HostPatches {
         int rows = UpstreamPatchTable.entries().size();
         if (modCount == 0) {
             UpstreamPatchLayer.install(UpstreamPatchDemand.Plan.empty());
-            System.out.println("UPSTREAM_PATCH plan entries=" + rows
+            HostJournal.out().println("UPSTREAM_PATCH plan entries=" + rows
                     + " demanded=0 note=本次启动没有模组：上游补丁一条都不应用，原版类按原样定义");
             return;
         }
         if (modJars.isEmpty()) {
             UpstreamPatchLayer.install(UpstreamPatchDemand.Plan.empty());
-            System.out.println("UPSTREAM_PATCH plan entries=" + rows
+            HostJournal.out().println("UPSTREAM_PATCH plan entries=" + rows
                     + " demanded=0 note=这次装配没带制品路径：按「没人需要」处理，"
                     + "需要上游补丁的模组会在链接期撞 NoSuchMethodError");
             return;
@@ -129,7 +131,7 @@ public final class HostPatches {
         int tableRows = ForgeVanillaPatchTable.entries().size();
         if (modCount == 0) {
             // 与「没带 donor」分开报：两者都不装，但读者要能分清「没有消费者」与「分发漏了产物」。
-            System.out.println("static-member-patch skipped reason=no-mods targets=0 table-rows=" + tableRows
+            HostJournal.out().println("static-member-patch skipped reason=no-mods targets=0 table-rows=" + tableRows
                     + " note=本次启动没有模组：补丁面的成员没有消费者，原版类字节按原样定义"
                     + "（零模组对照要求与游戏 jar 逐字节相同）");
             // 仍然走一次空装配：表是静态的，第二次装配（同进程里再来一次启动）不能继承上一次的目标类。
@@ -145,7 +147,7 @@ public final class HostPatches {
         if (!ForgePatchMembers.donorsBundled()) {
             // 缺口台账只在这里记一条：装载器构造时还不知道装配点会做什么，那一侧报过就是假账。
             dev.unimute.host.HostClassLoader.reportStaticMemberPatchUnavailable();
-            System.out.println("static-member-patch unavailable code=" + HostLauncher.STATIC_MEMBER_PATCH_UNAVAILABLE
+            HostJournal.out().println("static-member-patch unavailable code=" + HostLauncher.STATIC_MEMBER_PATCH_UNAVAILABLE
                     + " table-rows=" + tableRows + " donors=absent"
                     + " note=表里有 " + tableRows + " 行要补，但本次分发没带 donor 产物"
                     + "（META-INF/unimute-patch-donors.properties 不在）：这些成员一个都不会长出来，"
@@ -156,20 +158,20 @@ public final class HostPatches {
         java.util.Set<String> demanded = demandedMemberKeys();
         if (demanded.isEmpty()) {
             // 「表里有行、但这次一个成员都没被引用」：一条都不补。与「分发漏了 donor」分开报。
-            System.out.println("static-member-patch skipped reason=no-demanded-members table-rows=" + tableRows
+            HostJournal.out().println("static-member-patch skipped reason=no-demanded-members table-rows=" + tableRows
                     + " note=本次加载集合里没有任何制品引用补丁表里的成员：一个成员都不补，原版类按原样定义");
             StaticMemberPatch.install(java.util.List.of());
             HostPatchDump.recordNone();
             return;
         }
-        System.out.println("static-member-patch demanded rows=" + demanded.size()
+        HostJournal.out().println("static-member-patch demanded rows=" + demanded.size()
                 + "（补丁表 " + tableRows + " 行，只装被这些成员点名的行）");
         java.util.Optional<PatchedHostSurface.Built> surface = PatchedHostSurface.build(
                 hostClasses::get, ForgePatchMembers.bundledDonors(), PatchedHostSurface.defaultDirectory(),
                 demanded);
         if (surface.isEmpty()) {
             // 零作用也是事实：表里有行、宿主里一个目标类都没有（服务端制品就是这么长的），补丁一条都不装。
-            System.out.println("static-member-patch skipped reason=no-target-classes-in-host"
+            HostJournal.out().println("static-member-patch skipped reason=no-target-classes-in-host"
                     + " classes=0 table-rows=" + tableRows
                     + " note=补丁表点名的类在这份宿主 jar 里一个都没有，补丁面没有可补的目标");
             StaticMemberPatch.install(java.util.List.of());
@@ -179,10 +181,10 @@ public final class HostPatches {
         // define 前的字节**从产物里取**（surface.forDonor 读的是重建好的 jar），不是现算现用现丢。
         patches.add(new ForgePatchMembers(donorClass -> surface.get().forDonor(donorClass), demanded));
         StaticMemberPatch.install(patches);
-        System.out.println("static-member-patch installed classes=" + StaticMemberPatch.targetCount()
+        HostJournal.out().println("static-member-patch installed classes=" + StaticMemberPatch.targetCount()
                 + " table-rows=" + tableRows + " donors=present");
         // 语义差必须响亮：这条成员对所有维度返回同一份数组，与上游「按维度各一份」不同。
         // 不打印就是「静默的语义差」，比不做更糟；所以它跟 installed 那一行一起出现，由用例钉住文本。
-        System.out.println(tickTimeScopeLine());
+        HostJournal.out().println(tickTimeScopeLine());
     }
 }

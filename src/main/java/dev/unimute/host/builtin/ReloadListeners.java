@@ -1,5 +1,7 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.HostJournal;
+
 import dev.unimute.failure.HostCodes;
 import dev.unimute.host.HostBridge;
 import java.util.ArrayList;
@@ -140,7 +142,7 @@ public final class ReloadListeners {
             List<Registration> next = new ArrayList<>(registrations);
             next.add(fresh);
             registrations = List.copyOf(next);
-            System.out.println("reload-listeners registered=" + registrations.size()
+            HostJournal.out().println("reload-listeners registered=" + registrations.size()
                     + " listener=" + listenerName
                     + " mod=" + modId
                     + " detail=这条监听器会在下一次重载时被并进原版重载列表并被调用");
@@ -201,7 +203,7 @@ public final class ReloadListeners {
                         + " 条），" + registered + " 条模组登记的重载监听器没有并进去，"
                         + "模组加的资源这次不会被加载。这是加载器侧接线问题，不是模组的问题",
                 dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
-        System.out.println("reload-listeners merged=0 registered=" + registered
+        HostJournal.out().println("reload-listeners merged=0 registered=" + registered
                 + " reason=重载列表不可写 type=" + listType);
         return new Merge(0, registered, "重载列表不可写");
     }
@@ -237,7 +239,7 @@ public final class ReloadListeners {
                 + "——这条不能算作已完成";
         HostBridge.recordGap(HostCodes.CLIENT_HOOK_FAILED, "client-resource-reload:" + registration.listenerName(),
                 detail, dev.unimute.host.HostBridge.ATTRIBUTION_OURS);
-        System.out.println("reload-listeners refused listener=" + registration.listenerName()
+        HostJournal.out().println("reload-listeners refused listener=" + registration.listenerName()
                 + " mod=" + registration.modId() + " detail=" + detail);
         return detail;
     }
@@ -248,7 +250,7 @@ public final class ReloadListeners {
                 + "）抛出 " + thrown.getClass().getName() + ": " + thrown.getMessage();
         HostBridge.recordGap(HostCodes.CLIENT_HOOK_FAILED, "client-resource-reload:" + registration.listenerName(),
                 detail, "模组缺陷：重载监听器自己抛出");
-        System.out.println("reload-listeners refused listener=" + registration.listenerName()
+        HostJournal.out().println("reload-listeners refused listener=" + registration.listenerName()
                 + " mod=" + registration.modId() + " detail=" + detail);
         return detail;
     }
