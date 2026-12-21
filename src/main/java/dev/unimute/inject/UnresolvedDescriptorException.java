@@ -7,7 +7,7 @@ import java.util.Optional;
  *
  * <p>「制品声明了什么」与「已解析成什么」是两件事：前者是 {@link InjectionPlan#declaredDescriptor()}（{@code Optional}），
  * 后者是 {@link InjectionPlan#targetDescriptor()}（{@code String}）。裸名选择器是合法形态，所以构造期不能拦；
- * 拦截点在<b>取用那一行</b>——那时若仍未回填，说明流水线漏了一节，属于我方债。
+ * 拦截点在<b>取用那一行</b>——那时若仍未回填，说明流水线漏了一节，属于加载器自己的问题。
  *
  * <p>码引用 {@link LedgerCodes#INJECT_PLAN_UNRESOLVED_AT_ARBITRATION}（它转引 L1 登记的那一份），
  * 不在这里另写一份字面量：两份字面量并存时，改一处忘另一处，报表就会把它算成「未登记码」。

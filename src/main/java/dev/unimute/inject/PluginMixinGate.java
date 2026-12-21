@@ -122,7 +122,7 @@ public final class PluginMixinGate {
      *
      * @param byMixin       内部名 → 答案
      * @param strict        玩家的 {@code --strict}：只影响「判不了」那一档进不进计划／注入，不改答案本身
-     * @param evidenceLines 逐条台账行（顺序即求值顺序）
+     * @param evidenceLines 逐条记录行（顺序即求值顺序）
      */
     public record Verdicts(Map<String, Decision> byMixin, boolean strict, List<String> evidenceLines) {
 

@@ -8,7 +8,7 @@ import java.util.Optional;
  *
  * <p>为什么单独一个类型而不是继续用字符串：落点匹配要分别比 owner、name、descriptor 三段，
  * 其中任一段不符都得能说清是哪一段。拼成一个串比较时，「宿主里没有这个成员」与「描述符写错了」
- * 会在台账上退化成同一行，而这两种事的修复动作完全不同。
+ * 会在记录表上退化成同一行，而这两种事的修复动作完全不同。
  *
  * @param owner      内部名，例如 {@code net/minecraft/client/MinecraftClient}
  * @param name       成员名；{@code NEW} 这类只有类型的目标为空
@@ -26,7 +26,7 @@ public record ExtrasTargetRef(String owner, Optional<String> name, String descri
         }
     }
 
-    /** 便于台账与拒绝理由：原样拼回上游写法的形状。 */
+    /** 便于记录表与拒绝理由：原样拼回上游写法的形状。 */
     public String describe() {
         String suffix = name.isEmpty() ? "" : (descriptor.startsWith("(") ? name.get() + descriptor : name.get() + ":" + descriptor);
         return "L" + owner + ";" + suffix;

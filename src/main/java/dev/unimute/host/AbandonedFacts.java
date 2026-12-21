@@ -14,7 +14,7 @@ import java.util.Set;
  *
  * <h2>它解决的那个阻断（A1）</h2>
  *
- * <p>产品启动路径（{@code HostLauncher.assemble}）此前只把注入台账、适配面缺口、落地缺口并进报告，
+ * <p>产品启动路径（{@code HostLauncher.assemble}）此前只把注入记录表、适配面缺口、落地缺口并进报告，
  * 而 {@link LoaderPipeline#unmappedDebts()} 与 {@link LoaderPipeline#abandonedInjections()} 这两路
  * ——正是「我们摘掉了一整块 mixin 配置继续加载」的那两路——在产品面**零读者**：唯一读者是 CLI
  * （{@code LoaderMain}）。于是玩家少一整块功能，而启动摘要、{@code unimute-report.json}、Mods 屏

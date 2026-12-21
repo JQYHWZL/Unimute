@@ -39,7 +39,7 @@ public final class Refusals {
     public static final String MOD_ID_DECLARED_TWICE = "MOD_ID_DECLARED_TWICE";
 
     /**
-     * 有声明我们没承载（转换期或预检期）。**归我方债**：模组写了合法声明，我们没接住。
+     * 有声明我们没承载（转换期或预检期）。**归加载器自己的问题**：模组写了合法声明，我们没接住。
      *
      * <p>它此前不带码表而直接参与拒绝构造，于是归因表第一次见到它时抛「没有登记归因」——
      * 那条抛正是机制在起作用：未登记的码不许被静默归进某个桶。登记在这里，与缺口桶一致。
@@ -345,13 +345,13 @@ public final class Refusals {
      * <p><b>两枚的分界（这一批里最容易写反的一处）</b>：
      *
      * <ul>
-     *   <li>{@code MIXIN_REQUIRE_COUNT_UNSUPPORTED}：<b>能力缺口（我方债）</b>——一条注入的注解级
+     *   <li>{@code MIXIN_REQUIRE_COUNT_UNSUPPORTED}：<b>能力缺口（加载器自己的问题）</b>——一条注入的注解级
      *       {@code require} 与配置级 {@code defaultRequire} <b>不一致</b>时，三处转换器各写一条
      *       {@code mixinRequire.override (<config>)} 未承载声明，由 {@code GapLedger} 映射到这一枚。
      *       IR 只有<b>配置级</b> {@code requiredCount} 一个槽位，逐注解覆盖确实做不到——所以它是活的债，
      *       不是历史态：继续加载并逐条列出（2026-12-05 更正，此前注释写「已退役」只对一半）；</li>
      *   <li>{@code MIXIN_REQUIRE_COUNT_UNMET}：<b>计数要求没被满足</b>——配置级 {@code requiredCount >= 1}
-     *       而实测匹配数不足（含零匹配），硬拒，归 {@code MOD_DEFECT}。把这一枚写成我方债，
+     *       而实测匹配数不足（含零匹配），硬拒，归 {@code MOD_DEFECT}。把这一枚写成加载器自己的问题，
      *       等于替模组背它的债。</li>
      * </ul>
      *

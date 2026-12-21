@@ -62,7 +62,7 @@ public final class ModConfigLoading {
     /**
      * 入口点全部跑完之后调用：按 COMMON / CLIENT / SERVER 三类读配置，并逐份打一行带码的结局。
      *
-     * @param ledger 台账行落点（启动日志）
+     * @param ledger 记录行落点（启动日志）
      * @return 每份配置的结局（顺序：类型枚举序 → 登记序）
      */
     public static List<ConfigTracker.Outcome> afterEntrypoints(Consumer<String> ledger) {

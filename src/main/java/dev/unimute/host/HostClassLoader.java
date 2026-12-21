@@ -828,7 +828,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             return defineExclusive(name, resolve);
         }
         if (internal.startsWith(OUR_PACKAGE)) {
-            // 我们自己的类（登记簿、台账、转换器…）一律交给创建本加载器的那个加载器解析。
+            // 我们自己的类（登记簿、记录表、转换器…）一律交给创建本加载器的那个加载器解析。
             // 为什么必须这样：注入处理器由 MixinMerge 合进宿主类，运行期就在本加载器里解析它的引用。
             // 如果这里自己再 define 一份 dev.unimute.host.*，静态状态会分裂成两份——宿主钩子看到的登记表
             // 与加载器写进去的那份不是同一个对象，「入口点已登记 / 引导已发生」这些进程级事实当场失效。

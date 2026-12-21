@@ -40,7 +40,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <p>栈形状照抄上游：实例处理器先压 {@code ALOAD 0}，再把值换到它后面（宽值 {@code DUP_X2}+{@code POP}、
  * 窄值 {@code SWAP}），处理器多写的形参按从左到右的顺序吃掉目标方法的形参。
  *
- * <p>本类不判断计数要求、不写台账——那是 {@link ExtrasStage} 的事；这里只回答「这段字节写成了没有」。
+ * <p>本类不判断计数要求、不写记录表——那是 {@link ExtrasStage} 的事；这里只回答「这段字节写成了没有」。
  */
 final class ExtrasTransform {
 

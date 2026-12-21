@@ -90,12 +90,12 @@ public final class LoadReportWriter {
     /**
      * 已经进入运行期的制品 → 每件制品一行。
      *
-     * <p>逐条明细来自三处、各按制品分：注入台账（按 Mixin 声明类归到声明它的制品）、
+     * <p>逐条明细来自三处、各按制品分：注入记录表（按 Mixin 声明类归到声明它的制品）、
      * 它真的执行过的入口点、以及宿主没有承载的声明（{@link HostRunner.Gap}）。注入那一栏复用
      * {@link InjectionDetails}，状态映射与「空台账等于未观察」都在那边，这里不写第二份判据。
      *
      * @param mods             这次真的交给加载器的制品（预检放行的全部）
-     * @param injectionLedger  注入台账原样：宿主自有注入源（{@code TitleScreenHook}/{@code BootstrapHook}）
+     * @param injectionLedger  注入记录表原样：宿主自有注入源（{@code TitleScreenHook}/{@code BootstrapHook}）
      *                         不属于任何模组，不占制品行，它们的状态在启动摘要的 {@code injection} 行里
      * @param entrypointsByMod 模组 id → 真的执行过的入口点（{@code 类#方法描述符}）
      * @param entrypoints      每个入口点的结局（{@link PendingEntrypoints#outcomesSnapshot()}）：
@@ -190,9 +190,9 @@ public final class LoadReportWriter {
     }
 
     /**
-     * 一件**装载单元**的明细：注入台账、入口点结局、宿主缺口，三档分开落账。
+     * 一件**装载单元**的明细：注入记录表、入口点结局、宿主缺口，三档分开落账。
      *
-     * @param unitKey 这个单元在注入台账里的键（{@link LoaderPipeline#unitKey}）：外层与它夹带的库各算各的，
+     * @param unitKey 这个单元在注入记录表里的键（{@link LoaderPipeline#unitKey}）：外层与它夹带的库各算各的，
      *                按行名归账会让同一行里的两件单元互相把明细记一遍
      */
     private static void addDetailsOf(
@@ -729,7 +729,7 @@ public final class LoadReportWriter {
      * 这些制品的类加载器早就建好、入口点也早就登记了，它们是**已交付**的。
      *
      * <p>所以结论按两条轴记：落地程度是 {@code PARTIALLY_EFFECTIVE}（这一项没生效，其余照跑），
-     * 明细是 {@link LoadReport.Kind#GAP} + {@link LoadReport.StepStatus#GAP}（进缺口台账）。
+     * 明细是 {@link LoadReport.Kind#GAP} + {@link LoadReport.StepStatus#GAP}（进缺口记录表）。
      * 一条明细三处出口：启动摘要的 {@code abandoned} 一节、{@code unimute-report.json}、Mods 屏，
      * 三处读的是同一个 {@link LoadReport.Detail}，所以「玩家会看到什么」不需要另写一份文案。
      *
@@ -917,7 +917,7 @@ public final class LoadReportWriter {
      * @param report    本次报表
      * @param delivered 真的被交给加载器的制品名（与报表行的 {@code name} 同一套写法）
      * @param gameDir   游戏目录（{@link #gameDirOf} 的结果）
-     * @param ledger    台账行落点（生产是 {@code System.out}，夹具收进列表）
+     * @param ledger    记录行落点（生产是 {@code System.out}，夹具收进列表）
      * @return 落盘的报告路径；写盘失败时为空
      * @throws IllegalStateException 一条 {@code REFUSED} 制品其实被交给了加载器
      */

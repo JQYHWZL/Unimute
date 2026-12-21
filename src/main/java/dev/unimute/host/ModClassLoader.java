@@ -72,7 +72,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      * 注入层为<b>本模组自己的类</b>产出的改写字节（内部名 → 字节）。**这是「装载口」**。
      *
      * <p>为什么非有不可：模组自己的类这里是 child-first 定义，字节从前只从 jar 取，而注入算出来的改写
-     * 交给的是宿主加载器——那个加载器永远不会拿它定义模组类。于是台账写 APPLIED、运行期用原字节，
+     * 交给的是宿主加载器——那个加载器永远不会拿它定义模组类。于是记录表写 APPLIED、运行期用原字节，
      * 症状出现在模组自己的线程里（iris 打 sodium 的 57 条落点就是这样）。
      *
      * <p>查表先于 jar 原字节：命中即用注入产物，并在日志留一行 {@code injection mod-class defined=…}——
@@ -84,7 +84,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     private final java.util.Set<String> injectionDefined = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
-     * 身份族里「我们没垫、用了模组自带那份」的类（内部名）：**一个类只进一次台账**。
+     * 身份族里「我们没垫、用了模组自带那份」的类（内部名）：**一个类只进一次记录表**。
      *
      * <p>没有这一格，同一个类被反复请求会把 {@code abandoned-host} 那一节刷成重复行，
      * 读的人反而看不出到底缺了几个类。
@@ -712,7 +712,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      * {@code VerifyError} 的首帧上指向模组的处理器方法，读日志的人分不清是谁的错。
      *
      * <p>留一行 {@code injection mod-class defined=… sha=…}：这一行是「装进去了」的凭据，
-     * 与台账里的 {@code APPLIED} 一一对应。没有它，「改了却没人用」和「改了也确实装进去了」长得一样。
+     * 与记录表里的 {@code APPLIED} 一一对应。没有它，「改了却没人用」和「改了也确实装进去了」长得一样。
      */
     private Class<?> defineInjected(String name, String internal, byte[] bytes) {
         byte[] projected = ModByteProjection.project(bytes, name, modId, jar);

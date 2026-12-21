@@ -80,7 +80,7 @@ abstract class SelectorParser implements InjectionAnnotationParser {
                 SliceReader.read(context, annotationName(), annotation, rejections);
         // 上游 MethodSlice 在端点失败时 return failValue：**整段 slice 失效**，不存在「读到 slice 却按整个方法做」。
         // 少了这道短路，一条端点写坏的注入会照常落地，只是落点从「那一段开头」悄悄退化成「整个方法开头」——
-        // 台账上同时有 APPLIED 和拒绝，字节码却是错的那一份。改了错误的字节码还报成功，比拒绝贵得多。
+        // 记录表上同时有 APPLIED 和拒绝，字节码却是错的那一份。改了错误的字节码还报成功，比拒绝贵得多。
         if (slice.isEmpty() && annotation.raw("slice").isPresent()) {
             // raw 而不是 nested：slice 写成数组时 nested 读不到（@Inject.slice 在上游是 Slice[]），
             // 只看 nested 会把「写了 slice 但没承载」当成「没写 slice」，计划照建、注入范围悄悄放大。
@@ -237,7 +237,7 @@ abstract class SelectorParser implements InjectionAnnotationParser {
      * <b>全部重载</b>（{@code Configure.SELECT_MEMBER}）。所以这里按宿主方法清单把每一个同名重载各展开成
      * 一条计划——挑一个重载就是替模组少注入，而 AGENTS.md 写死「注入点默认 = 全部匹配、全部注入」。
      *
-     * <p>展开规则本身在 {@link BareNameExpansion}（与实参族共用一份）；这里只负责把三种结局落进台账：
+     * <p>展开规则本身在 {@link BareNameExpansion}（与实参族共用一份）；这里只负责把三种结局落进记录表：
      * 类不在清单记 {@code TARGET_CLASS_ABSENT}（归 L3）、类在但没有这个名字记 {@code TARGET_METHOD_ABSENT}
      * （归模组，理由里写出我们查过多少条方法）、展开成 N 条就产出 N 条计划。
      */
@@ -328,7 +328,7 @@ abstract class SelectorParser implements InjectionAnnotationParser {
                     case BareNameExpansion.Result.Expanded expanded -> {
                         expandedAny = true;
                         for (String resolved : expanded.methods()) {
-                            // 计划里的 selector 保留制品原文（裸名），落点写解析出来的重载：台账上一眼能看出
+                            // 计划里的 selector 保留制品原文（裸名），落点写解析出来的重载：记录表上一眼能看出
                             // 「这条是按名字展开的」，而不是以为模组写了一个带描述符的选择器。
                             Optional<Member> parsed = Member.parse(resolved);
                             if (parsed.isEmpty()) {

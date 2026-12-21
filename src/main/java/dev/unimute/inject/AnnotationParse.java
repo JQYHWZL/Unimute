@@ -9,7 +9,7 @@ import java.util.List;
  * 类级整体是否成立由 {@link InjectionPlanParser} 汇总判定（任何一条拒绝都让整类拒绝）。
  *
  * <p>缺口（{@link SelectorGap}）既不是计划也不是拒绝：形态合法、我们没承载，这条声明缺席而整类照常成立。
- * 把它折进拒绝会让整类不成立，折进计划会让台账写「做了」——两种都比不记更贵。
+ * 把它折进拒绝会让整类不成立，折进计划会让记录表写「做了」——两种都比不记更贵。
  */
 record AnnotationParse(
         List<InjectionPlan> plans, List<InjectionRejection> rejections, List<SelectorGap> gaps) {

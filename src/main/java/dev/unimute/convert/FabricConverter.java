@@ -151,19 +151,19 @@ public final class FabricConverter {
          * 转换成功。
          *
          * @param ir     中间表示
-         * @param gaps   能力缺口台账（债，不是通过）
+         * @param gaps   能力缺口记录表（债，不是通过）
          * @param source {@code FRESH} 表示这次真的转换了，{@code CACHE} 表示复用缓存；
          *               报表据此区分「这次真转了」和「这次捡了旧的」
          */
         /**
-         * 转换成功：IR + 缺口台账 + 观察项。
+         * 转换成功：IR + 缺口记录表 + 观察项。
          *
          * <p>为什么缺口与观察不进 {@code ir.unmappedDeclarations()}：那个字段在 schema 里是
          * {@code maxItems: 0}，含义是「不许带着它加载」，装配层见到非空就整件拒绝。缺口是债
          * （判决 REFUSED，默认仍继续加载），观察是「制品没声明」——两者都不该拦加载，
          * 所以它们随结果出行，由报表/启动摘要逐条列出。
          *
-         * @param gaps         已登记能力缺口（我方债）
+         * @param gaps         已登记能力缺口（加载器自己的问题）
          * @param observations 制品没声明、我们只是记下来的观察，不计入判决
          * @param surface      读原件时数出来的逐段条数：对账的分母（不是产出侧的累加）
          */
@@ -321,7 +321,7 @@ public final class FabricConverter {
 
         /**
          * 我们没映射的<b>元数据键</b>的声明名。键不是「未映射声明」：制品照常跑，只是少一个字段，
-         * 它进能力缺口台账（我方债），不进 CLS-006 的硬拒通道。身份由产出点在此点名——
+         * 它进能力缺口记录表（加载器自己的问题），不进 CLS-006 的硬拒通道。身份由产出点在此点名——
          * 从声明名的长相去猜，猜不全的那一类会把正常制品判死（`mixinConfig.parent` 就这样判死过 20 个模块）。
          */
         private final Set<String> metadataKeys = new java.util.LinkedHashSet<>();
@@ -363,7 +363,7 @@ public final class FabricConverter {
             known.addAll(Set.of("schemaVersion", "id", "version", "entrypoints", "mixins", "environment"));
             // jars 是「这个制品里还装了嵌套 jar」的声明键。SourceJar 只是把内层容器摊平暴露，
             // 内层 jar 自己的 fabric.mod.json / mixin / 入口点一条都没进转换——所以这里既不拒绝也不静默：
-            // 逐个内层容器记一条 NESTED_JAR_UNSUPPORTED 缺口，制品能不能过由台账说话。
+            // 逐个内层容器记一条 NESTED_JAR_UNSUPPORTED 缺口，制品能不能过由记录表说话。
             known.add("jars");
             // provides 是**生效字段**，不是未映射键：fabric-api 就是靠 provides["fabric"] 给整个生态供货的。
             // 把它记成缺口会把我们自己的债记到模组头上（假缺口），而且下游永远看不到供货关系。
@@ -611,7 +611,7 @@ public final class FabricConverter {
         }
 
         /**
-         * 记一条「这个键我们没映射」：键不是未映射声明，走能力缺口台账而不是 CLS-006 的硬拒通道。
+         * 记一条「这个键我们没映射」：键不是未映射声明，走能力缺口记录表而不是 CLS-006 的硬拒通道。
          *
          * <p>同时把声明名登记进 {@link #metadataKeys}——身份由产出点给出，{@link GapLedger} 不再按名字猜。
          * 猜不全的代价是实测过的：形态不在前缀表里的键（`mixinConfig.parent`）会让整件制品被拒。
@@ -780,7 +780,7 @@ public final class FabricConverter {
                     ok.declarations()));
             if (!ok.namespace().isEmpty() && !runtimeNamespace(ok.namespace())) {
                 // 命名空间不是运行期那一套：宿主索引按运行期命名空间建，这份 AW 的目标名在索引里不存在。
-                // 记成未承载声明（同一条也进缺口台账），而不是当成已经承载——那是把「应用不上」说成「应用了」。
+                // 记成未承载声明（同一条也进缺口记录表），而不是当成已经承载——那是把「应用不上」说成「应用了」。
                 unmapped.add(new UmIr.UnmappedDeclaration(
                         "accessWidener.namespace=" + ok.namespace(),
                         entry + "#namespace",
@@ -1162,7 +1162,7 @@ public final class FabricConverter {
          * <p>退役的只是**配置级 N&gt;1 的拒绝**，这枚码本身还活着，管的是另一件事：一条注入的**注解级**
          * {@code require} 与配置级 {@code defaultRequire} 不相等时，IR 只有配置级一个槽位，这个逐注解覆盖
          * 表达不出来，于是写一条 {@code mixinRequire.override (<config>)} 未承载声明，
-         * {@code GapLedger} 把它映射到 {@code MIXIN_REQUIRE_COUNT_UNSUPPORTED}——**能力缺口**（我方债，
+         * {@code GapLedger} 把它映射到 {@code MIXIN_REQUIRE_COUNT_UNSUPPORTED}——**能力缺口**（加载器自己的问题，
          * 继续加载并在启动摘要里逐条点名，{@code --strict} 才中止）。
          *
          * <p>这两枚码经常被混，分界写在这里：
@@ -1226,7 +1226,7 @@ public final class FabricConverter {
          * <p>上游自身 Mixin 版本低于 {@code minVersion} 时**跳过整个配置**；{@code plugin} 的
          * {@code shouldApplyMixin}/{@code shouldApplyEnvironment} 决定哪些 mixin 真正应用；
          * {@code compatibilityLevel} 约束注入后字节码的目标级别。我们三条都不判定，照配置全文应用——
-         * 那不是「已经支持」，所以逐条记缺口键（我方债），也不写进 {@code ignoredKeys}
+         * 那不是「已经支持」，所以逐条记缺口键（加载器自己的问题），也不写进 {@code ignoredKeys}
          * （那一栏的语义是「没认出来、丢了」，而这三个我们认了、只是照旧应用）。
          */
         private void readMixinVersionGates(com.fasterxml.jackson.databind.JsonNode config, String configEntry) {
@@ -1409,7 +1409,7 @@ public final class FabricConverter {
             }
             if (methodName.isEmpty()) {
                 // 方法侧是空的：`包.类::` 不是任何合法的方法引用写法，模组确实写坏了。
-                // 这一支不能并进下面的「写法不认识」——那是我方债通道，会把模组的错记成我们的没实现。
+                // 这一支不能并进下面的「写法不认识」——那是加载器自己的问题通道，会把模组的错记成我们的没实现。
                 refuseModDefect(
                         "入口点 " + reference + " 的「类::方法」引用右边是空的：方法引用必须写成 包.类::静态方法名",
                         List.of(MOD_JSON_ENTRY + "#" + pointer),
@@ -1418,7 +1418,7 @@ public final class FabricConverter {
             }
             if (!isPlainMethodName(methodName)) {
                 // ② 类在、方法那一侧不是我们能解释的写法（::new、带参数表的 ::a(I)V、带空白的怪串）：
-                // 我们没实现这种形态，记我方债、继续，不许记成模组缺陷——那会把我们的没实现算给模组。
+                // 我们没实现这种形态，记加载器自己的问题、继续，不许记成模组缺陷——那会把我们的没实现算给模组。
                 unmapped.add(new UmIr.UnmappedDeclaration(
                         "entrypoint.method-reference (" + key + ")",
                         MOD_JSON_ENTRY + "#" + pointer,
@@ -1441,7 +1441,7 @@ public final class FabricConverter {
                     ? contract.descriptor()
                     : staticDescriptors.get(0);
             if (staticDescriptors.size() > 1 && !staticDescriptors.contains(contract.descriptor())) {
-                // 多个同名静态方法、没有一个匹配插槽契约：这是我们挑不出来，记我方债并吃掉这一条入口点。
+                // 多个同名静态方法、没有一个匹配插槽契约：这是我们挑不出来，记加载器自己的问题并吃掉这一条入口点。
                 unmapped.add(new UmIr.UnmappedDeclaration(
                         "entrypoint.method-reference (" + key + ")",
                         MOD_JSON_ENTRY + "#" + pointer,
@@ -1465,7 +1465,7 @@ public final class FabricConverter {
          * 方法侧是不是「一个裸方法名」：上游 {@code Class::method} 的常规写法。
          *
          * <p>其余写法（{@code ::new} 构造器引用、带参数表的 {@code ::a(I)V}）都是合法 Java 但不在我们承载的
-         * 词表里——那是我们的缺口，不是模组写错，所以调用方记债而不是拒绝。
+         * 词表里——那是我们的缺口，不是模组写错，所以调用方记待办而不是拒绝。
          */
         private static boolean isPlainMethodName(String methodName) {
             if (methodName.isEmpty()) {
@@ -1737,7 +1737,7 @@ public final class FabricConverter {
                     if (declaredRequire != null && declaredRequire != requiredCount.value()) {
                         // 上游 @Inject(require = N) 是逐注解的计数要求，而 IR v1 每条注入没有独立槽位，
                         // 只有配置级 requiredCount：两者不一致时我们做不到「这条按 N、那条按 M」，
-                        // 只能按配置值执行——差一处就是通过/失败之别，所以记我方债并点名，不静默少做。
+                        // 只能按配置值执行——差一处就是通过/失败之别，所以记加载器自己的问题并点名，不静默少做。
                         unmapped.add(new UmIr.UnmappedDeclaration(
                                 "mixinRequire.override (" + configEntry + ")",
                                 classEntry,
@@ -1815,7 +1815,7 @@ public final class FabricConverter {
                         member = projected.get();
                     }
                     // 官方名（mojmap）与语义自明之外的那些形态：refmap 没给映射、名字也不是 intermediary/SRG 形。
-                    // 官方名**不再记债**——预检的注册表实测能把 MC 类上的官方名解析到真实声明
+                    // 官方名**不再记待办**——预检的注册表实测能把 MC 类上的官方名解析到真实声明
                     // （探针：AbstractArrow#tick()V / Entity#getBoundingBox()… 27 条全部 Resolved），
                     // 所以那里抄的「索引只有 intermediary 一侧」不成立，照它记账会把一件正常模组的落点判成我们的债。
                     // 剩下的 UNKNOWN / MOD_OWN 形（自合成名、写坏的串）依旧记账：那个形态我们确实认不出。

@@ -62,7 +62,7 @@ public final class ClientBinder {
                     throw new IllegalStateException("把没扫过的客户端扫描结果交给了绑定: modId=" + modId);
                 }
                 for (UnmappedClientDeclaration unmapped : scan.unmapped()) {
-                    // 认不出的客户端声明是适配面不全（我方债）：记缺口继续加载，--strict 下才中止。
+                    // 认不出的客户端声明是适配面不全（加载器自己的问题）：记缺口继续加载，--strict 下才中止。
                     gaps.add(new HostRunner.Gap(
                             dev.unimute.failure.CapabilityGapCodes.Code.CLIENT_UNMAPPED.code(),
                             modId,

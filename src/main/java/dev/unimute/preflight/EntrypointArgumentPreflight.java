@@ -65,8 +65,8 @@ public final class EntrypointArgumentPreflight {
         /**
          * 没有「描述符不成立」这类加载器缺陷；{@code admissions} 按 (mod id, IR 入口点顺序) 定序。
          *
-         * <p>{@code debts} 是**我方债**：参数形态我们没实现，于是这一条入口点本次不调用，但模组其余部分照跑。
-         * 它不进拒绝——多装一件模组就让整批停，是玩家真实形态下最贵的误伤；按项目口径记债 + 继续加载 + 摘要逐条列。
+         * <p>{@code debts} 是**加载器自己的问题**：参数形态我们没实现，于是这一条入口点本次不调用，但模组其余部分照跑。
+         * 它不进拒绝——多装一件模组就让整批停，是玩家真实形态下最贵的误伤；按项目口径记待办 + 继续加载 + 摘要逐条列。
          */
         record Accepted(List<Admission> admissions, List<LoadRefusal> debts) implements Result {
             public Accepted {

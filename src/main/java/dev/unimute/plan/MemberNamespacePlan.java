@@ -63,7 +63,7 @@ public final class MemberNamespacePlan {
      * 计划期裁定结果。
      *
      * @param renames  要改的成员 → 新名（空 = 默认没改任何名字）
-     * @param ledger   逐条台账（排序固定，可直接进启动摘要）
+     * @param ledger   逐条记录表（排序固定，可直接进启动摘要）
      * @param risks    风险/缺口行（不拒：渲染三查与不可改名项走这里）
      * @param store    本次写入的存盘路径；没有要写的就为空
      */

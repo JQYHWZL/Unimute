@@ -60,7 +60,7 @@ import org.objectweb.asm.TypePath;
  * <h2>归因默认</h2>
  *
  * <p>命中垫片族前缀（{@code net/fabricmc/**}、{@code net/minecraftforge/**}、{@code org/spongepowered/**}、
- * {@code org/apache/logging/**}）→ 我方债；其余 {@code unattributed}。**判模组债之前必须先证明
+ * {@code org/apache/logging/**}）→ 加载器自己的问题；其余 {@code unattributed}。**判模组债之前必须先证明
  * 「库清单齐全 + 嵌套层已展开」**——证明不了就写未归因，不许推给模组（假缺口比真缺口更贵）。
  */
 public final class ClassReferenceSweep {
@@ -75,7 +75,7 @@ public final class ClassReferenceSweep {
     /** 摘要里最多列几条明细。 */
     public static final int DETAIL_LIMIT = 10;
 
-    /** 我方债的归因标签（与 {@code HostBridge.ATTRIBUTION_OURS} 同义，这里不 import 宿主的 UI 类）。 */
+    /** 加载器自己的问题的归因标签（与 {@code HostBridge.ATTRIBUTION_OURS} 同义，这里不 import 宿主的 UI 类）。 */
     public static final String OWNER_LOADER = "loader";
 
     /** 归因不明：证据不足时不许猜一个更顺耳的。 */

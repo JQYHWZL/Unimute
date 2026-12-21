@@ -19,7 +19,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * 注入接线：转换产物（UMIR 里的 Mixin 声明）→ 注入层生产入口 {@link InjectionEngine} → 逐条台账。
+ * 注入接线：转换产物（UMIR 里的 Mixin 声明）→ 注入层生产入口 {@link InjectionEngine} → 逐条记录表。
  *
  * <p>宿主侧只调用，不改写任何字节码逻辑——变换的正确性属于注入层。本类负责把它接进加载流程：
  * 每个模组声明的 Mixin 类字节从这里喂进去，宿主类字节递进去，三种状态
@@ -38,11 +38,11 @@ public final class InjectionWiring {
      *
      * <p>两种事实分开：{@code applied=true} 时触发点由钩子承担，兜底一行都不许打；
      * {@code applied=false} 时 {@code reason} 就是「为什么没装上」的码，兜底行原样引用它。
-     * 值全部取自注入台账那一行，不猜。
+     * 值全部取自注入记录表那一行，不猜。
      */
     public record HookStatus(boolean applied, String reason) {
 
-        /** 台账里连一条 BootstrapHook 的计划都没有：注入源没进管线，不是「目标不存在」。 */
+        /** 记录表里连一条 BootstrapHook 的计划都没有：注入源没进管线，不是「目标不存在」。 */
         static final String NOT_LEDGERED = "BOOTSTRAP_HOOK_NOT_LEDGERED";
 
         public HookStatus {
@@ -51,9 +51,9 @@ public final class InjectionWiring {
     }
 
     /**
-     * 变换后的宿主字节 + 台账 + 三态计数 + 缺席计数 + 缺口 + ② 的落地状态。
+     * 变换后的宿主字节 + 记录表 + 三态计数 + 缺席计数 + 缺口 + ② 的落地状态。
      *
-     * <p>台账存两份、各有用处：{@code ledgerLines} 是打给人看的成品行，{@code ledger} 是同一个台账的
+     * <p>记录表存两份、各有用处：{@code ledgerLines} 是打给人看的成品行，{@code ledger} 是同一个记录表的
      * 结构化本体，供 {@link LoadReportWriter} 按模组分行装配报表——从成品行反解字段会在措辞一改时静默失配，
      * 所以不解析字符串。
      *
@@ -72,18 +72,18 @@ public final class InjectionWiring {
      * <p><b>缺席是第三项，不是第四个状态也不是拒绝。</b>对账从两项改成三项：
      * {@code declared == carried + refused + absent}（{@code carried} = {@code applied + located}）。
      * {@code absent} 指模组自己说可以没有的东西（{@code require=0} 零匹配 / {@code required=false} 目标类不在），
-     * 三个桶互斥、各记一次，不出现在 {@code carried}/{@code refused}/{@code gaps} 里，**不进我方债、
+     * 三个桶互斥、各记一次，不出现在 {@code carried}/{@code refused}/{@code gaps} 里，**不进加载器自己的问题、
      * 不进通过率的拒绝计数**：它不是我们没做到，是模组没要。行形是 {@code absent <described>}。
      *
-     * <p><b>缺席行的原因码为什么印 {@code reason=} 而不是 {@code code=}。</b>一部分缺席带台账原因码
+     * <p><b>缺席行的原因码为什么印 {@code reason=} 而不是 {@code code=}。</b>一部分缺席带记录表原因码
      * （{@code SKIPPED_OPTIONAL_TARGET}、{@code TARGET_PROVIDED_BY_PLATFORM}、{@code GENERATED_MEMBER_SKIPPED}
      * 这类），把它们放进 {@code code=} 就把说明行说成了拒绝行——{@code code=} 在全部日志里一直是**拒绝码**的
      * 位置，读的人必然把「模组没要」读成「模组写错」。同一个值、两个位置：{@code code=} 只给拒绝码，
-     * {@code reason=} 给台账原因。内置站点的缺席行（{@code builtin-site … state=absent … reason=NO_PLAN}）同一条规矩。
+     * {@code reason=} 给记录表原因。内置站点的缺席行（{@code builtin-site … state=absent … reason=NO_PLAN}）同一条规矩。
      *
-     * <p><b>零匹配那一档的台账条目现在没有原因码</b>（{@code InjectionEngine} 建它时 {@code code=""}），
+     * <p><b>零匹配那一档的记录表条目现在没有原因码</b>（{@code InjectionEngine} 建它时 {@code code=""}），
      * 所以那一行印出来只有 {@code absent … owner=}，说不出为什么缺席。这一格不在这里补：补它要挑一枚
-     * 台账码，而{@code LedgerCodes#INJECTION_ZERO_MATCH_TOLERATED} 那个码**曾经登记过、已经删了**——
+     * 记录码，而{@code LedgerCodes#INJECTION_ZERO_MATCH_TOLERATED} 那个码**曾经登记过、已经删了**——
      * 删的理由是零匹配本身不构成缺口（{@code require=0} 下它正是模组要的宽容，不是我们没做到）。
      * 所以这里没有码可挂，也不许替产出方编一枚：{@code inject/**} 要真需要区分「零匹配」与别的缺席，
      * 该由它自己产出带语义的码，装配层只负责原样印出来。
@@ -163,9 +163,9 @@ public final class InjectionWiring {
         }
 
         /**
-         * 在已有的台账行前面补几行（注入落点选择的玩家面告知）。
+         * 在已有的记录行前面补几行（注入落点选择的玩家面告知）。
          *
-         * <p>只动 {@code ledgerLines}：计数、缺口、台账本身都不变——那几行是「你上次选过」的告知，
+         * <p>只动 {@code ledgerLines}：计数、缺口、记录表本身都不变——那几行是「你上次选过」的告知，
          * 不是判决，混进四桶计数会让「一件制品注入了几条」变成一个说不清的数。
          */
         public Applied withLeadingLines(List<String> leading) {
@@ -422,7 +422,7 @@ public final class InjectionWiring {
      *
      * <p>为什么必须由装配层递进来：{@code @Coerce} 的宽返回要判「目标类型能不能赋给处理器声明的类型」，
      * 而层级数据只有宿主索引有。不接线时端口是 {@link TypeAssignability#NONE}——每个宽判断都落
-     * {@code UNKNOWN}（我方债），不会静默放宽，但也永远做不出 {@code YES} 的那一次补 {@code CHECKCAST}。
+     * {@code UNKNOWN}（加载器自己的问题），不会静默放宽，但也永远做不出 {@code YES} 的那一次补 {@code CHECKCAST}。
      *
      * @param types 类型层级端口；没有索引时传 {@link TypeAssignability#NONE}，含义是「我们不知道」而不是「不可能」
      */
@@ -464,7 +464,7 @@ public final class InjectionWiring {
         // 先自证「处理器要调的成员都是 public」，再动手注入：不合格时带码拒绝启动，
         // 而不是让游戏死在 Initializing game（那一步没人能从中看出是我们的可见性问题）。
         verifyHandlerCalls();
-        // 插件台账属于这一次装配：先清空，跨启动不许串（同一个 JVM 里跑第二次启动会读到上一次的否决行）。
+        // 插件记录表属于这一次装配：先清空，跨启动不许串（同一个 JVM 里跑第二次启动会读到上一次的否决行）。
         dev.unimute.host.early.MixinPluginHost.resetEvidence();
         List<InjectionEngine.MixinSource> mixins = new ArrayList<>();
         // 宿主自有的注入源排在最前：门面（标题界面的 Mods 按钮）与入口点触发点，都不依赖任何模组声明。
@@ -487,7 +487,7 @@ public final class InjectionWiring {
         // 注解字符串的对照：每个混合类所在配置声明的 refmap。读的是制品**自己**的那份文件，
         // 不是我们另算的一张表——refmap 是制品构建期写下的，它说的才是「这个名字指哪一格」。
         Map<String, dev.unimute.convert.RefMap> refMaps = new LinkedHashMap<>();
-        // mixin 类 → 模组 id：台账只说「哪条声明落在哪个类上」，模组身份只有这一层知道。
+        // mixin 类 → 模组 id：记录表只说「哪条声明落在哪个类上」，模组身份只有这一层知道。
         // 缺口要归到具体模组就得在这里建一次对照——注入引擎不认识制品，回溯归属只能靠这张表。
         Map<String, String> modByMixin = new LinkedHashMap<>();
         // 跨模组改写判据要的三张表：落点宿主属于哪个模组、哪个 mixin 属于哪个模组、模组 id 的可读名。
@@ -603,12 +603,12 @@ public final class InjectionWiring {
                 }
             }
         }
-        // 同一段装配：并表、翻译、引擎调用、台账行全在 applyForBatch 里，这里只把制品读取阶段的缺口并回去。
+        // 同一段装配：并表、翻译、引擎调用、记录行全在 applyForBatch 里，这里只把制品读取阶段的缺口并回去。
         //
         // 两步：先用落盘的选择跑一遍 → 裁定发现面不干净就交给门（问玩家 / 复用 / 带码拒绝）→
-        // 用门交出来的存活集合**再跑一遍**。第一趟只拿去问玩家，它的字节与台账整体丢弃。
+        // 用门交出来的存活集合**再跑一遍**。第一趟只拿去问玩家，它的字节与记录表整体丢弃。
         Path choicesFile = LandingChoiceGate.choicesFileFor(modsRoot(jarsByFileName));
-        // 第一趟的记账必须能回滚：这些 counter 是 static，而第一趟的字节与台账整体丢弃——
+        // 第一趟的记账必须能回滚：这些 counter 是 static，而第一趟的字节与记录表整体丢弃——
         // 不回滚的话，启动摘要那几行自证会把同一批选择器算两遍（C4：两阶段重跑让 static 计数算两次）。
         HostNamespaceTranslation.Counters beforeExploration = HostNamespaceTranslation.counters();
         CrossModPatch.Facts facts = new CrossModPatch.Facts(ownerByClass, modByMixin, modName);
@@ -616,7 +616,7 @@ public final class InjectionWiring {
                 LandingChoiceGate.remembered(choicesFile), facts);
         if (!first.landing().clean()) {
             HostNamespaceTranslation.restore(beforeExploration);
-            // 两阶段：第一趟只拿去问玩家（字节与台账整体丢弃），问完用存活集合重解析一遍。
+            // 两阶段：第一趟只拿去问玩家（字节与记录表整体丢弃），问完用存活集合重解析一遍。
             LandingChoiceGate.Resolved resolved = LandingChoiceGate.resolve(
                     first.landing(), modByMixin, choicesFile, strict, LaunchChoice.installed());
             if (resolved.blocked()) {
@@ -651,7 +651,7 @@ public final class InjectionWiring {
      * <p>为什么结论是「不应用」而不是「当条件适用跳过」：上游插件的两个分支都是合法结局
      * （sodium 在场就开、缺席就整份关），我们不执行插件时判不了是哪一支。挑「都开」等于把上游的否定
      * 分支整份翻成肯定分支，代价出现在渲染线程里（iris 的 mixins.iris.compat.sodium.json 共 48 个类）。
-     * 挑「都不开」最多是功能缺席，而且有一行台账点名插件与条数。
+     * 挑「都不开」最多是功能缺席，而且有一行记录点名插件与条数。
      */
     static java.util.Optional<String> pluginGateReason(UmIr.MixinConfig config) {
         if (!config.pluginGated()) {
@@ -810,13 +810,13 @@ public final class InjectionWiring {
     /**
      * 同一段装配，再带一张「混合类 → 模组 id」的对照与一条类型层级查询端口。
      *
-     * <p>为什么这条对照要在装配这一层：台账行只带混合类名与目标类，模组身份只有调用方（{@link #apply}）
+     * <p>为什么这条对照要在装配这一层：记录行只带混合类名与目标类，模组身份只有调用方（{@link #apply}）
      * 知道。缺口写成 {@code mod=<id>} 才算「债归谁」，归不出来时也不许就近归给第一个模组——那会把我们的
      * 缺口记到某个模组头上，玩家会去找模组作者，作者会说不是他的问题。
      *
      * <p>为什么层级端口也在这里：{@code @Coerce} 的宽返回要判「目标类型能不能赋给处理器声明的类型」，
      * 而层级数据只有宿主索引有。不接线时端口是 {@link TypeAssignability#NONE}——每个宽判断都落
-     * {@code UNKNOWN}（我方债），不会静默放宽，但也永远做不出 {@code YES} 的那一次补 {@code CHECKCAST}。
+     * {@code UNKNOWN}（加载器自己的问题），不会静默放宽，但也永远做不出 {@code YES} 的那一次补 {@code CHECKCAST}。
      *
      * @param modByMixin 混合类（与 {@link InjectionEngine.MixinSource#className()} 同形）→ 模组 id；
      *        没有对照时传空表，缺口行会显式写 {@code owner=unresolved}
@@ -893,7 +893,7 @@ public final class InjectionWiring {
     }
 
     /**
-     * 装配内核：两张类表 + 一次引擎调用 + 台账行。{@link #apply} 与 {@link #applyForBatch} 都只经由它，
+     * 装配内核：两张类表 + 一次引擎调用 + 记录行。{@link #apply} 与 {@link #applyForBatch} 都只经由它，
      * 「同一段代码」这句话由这里兑现，而不是两份长得像的实现。
      */
     private static Applied run(List<InjectionEngine.MixinSource> mixins, Map<String, byte[]> hostClasses,
@@ -925,7 +925,7 @@ public final class InjectionWiring {
                 strict, landingChoices);
         List<String> lines = new ArrayList<>();
         // 自证行：两张表各多少类、读了几件制品。0 也照打——「表没装配上」与「装配了但没类」必须区分得开。
-        // 行首必须是 `injection `：台账是**一种语法**的若干行（`injection <kind> <描述>`），报表按这个前缀切分，
+        // 行首必须是 `injection `：记录表是**一种语法**的若干行（`injection <kind> <描述>`），报表按这个前缀切分，
         // 少一个空格那行就被读成「不认识的类别」而不是「一张表的自证」。
         // 但 kind 不能叫 class-table：HostLauncher.reportInjection 在同一份报告里已经用那个名字打「整张表的规模」
         // （`injection-class-table 7436 (host=7436 libraries=0)`），同一个 kind 两个数，按 kind 聚合的读者会拿到
@@ -937,10 +937,10 @@ public final class InjectionWiring {
         // 成员翻译的自证行：请求多少次、翻出多少条。没有这一行时，「接线没生效」与「接了但一条也没命中」
         // 在日志里长得一样——两者要做的下一件事完全不同。
         lines.add(HostNamespaceTranslation.memberProjectionLine());
-        // 裸名投影的自证单独走 stdout，**不进台账**：台账行是既有用例逐个断言的语法，
+        // 裸名投影的自证单独走 stdout，**不进记录表**：记录行是既有用例逐个断言的语法，
         // 多一行会让 InjectionWiringBuiltinSectionTest 三条红（已实测），而它要证明的只是「这次投影有没有发生」。
         HostJournal.out().println(HostNamespaceTranslation.bareProjectionLine());
-        // 分栏点：引擎一次跑完两种来源，这里按「这条台账属于谁」切开，**不重跑引擎**——
+        // 分栏点：引擎一次跑完两种来源，这里按「这条记录表属于谁」切开，**不重跑引擎**——
         // 重跑会把同一处宿主类改两次，而分栏只是报表归属，不是第二遍变换。
         List<InjectionEngine.LedgerEntry> builtinSources = new ArrayList<>();
         List<InjectionEngine.LedgerEntry> modLedger = new ArrayList<>();
@@ -952,11 +952,11 @@ public final class InjectionWiring {
         for (InjectionEngine.LedgerEntry entry : modLedger) {
             if (LedgerCodes.ARG_TRANSFORM_UNIMPLEMENTED.equals(entry.code())) {
                 // 「定位到了却没落」是债，不是通过：这条注入点真的存在，只是我们没有对应的字节码改写。
-                // 引擎只报台账（它不认识制品），「算不算债、债归谁」由装配层判——这一行就是那个判断点。
+                // 引擎只报记录表（它不认识制品），「算不算债、债归谁」由装配层判——这一行就是那个判断点。
                 gaps.add(argumentTransformGap(entry, modByMixin));
             }
             if (LedgerCodes.INJECT_LANDING_PLAYER_CHOSEN.equals(entry.code())) {
-                // 玩家面的一行：功能少了却不知道自己选过，等于没告知。它不进三态台账（那行在上面按判决印），
+                // 玩家面的一行：功能少了却不知道自己选过，等于没告知。它不进三态记录表（那行在上面按判决印），
                 // 只说明「这次按你上次的选择保留了哪一边」。
                 lines.add(landingChoiceLine(entry));
             }
@@ -999,7 +999,7 @@ public final class InjectionWiring {
                 modOutcome.of(InjectionEngine.Status.REFUSED).size(),
                 modOutcome.of(InjectionEngine.Status.SKIPPED).size(),
                 gaps,
-                // ② 的落地状态读的是**全量**台账：`BootstrapHook` 本来就是内置源，切开之后它只在
+                // ② 的落地状态读的是**全量**记录表：`BootstrapHook` 本来就是内置源，切开之后它只在
                 // `builtinSources` 那一半里——拿 `modLedger` 去问会永远回 NOT_LEDGERED，把「装上了」判成「没进管线」。
                 hookStatusOf(outcome.ledger()),
                 outcome.landing(),
@@ -1014,7 +1014,7 @@ public final class InjectionWiring {
     private static final String SKIPPED_NAME = InjectionEngine.Status.SKIPPED.name() + " ";
 
     /**
-     * 把 {@code describe()} 里的台账原因码从 {@code code=} 换成 {@code reason=}，值不动。
+     * 把 {@code describe()} 里的记录表原因码从 {@code code=} 换成 {@code reason=}，值不动。
      *
      * <p>为什么不能直接改 {@code describe()}：那一行是引擎的通用行形，拒绝条目也走它，而拒绝码**必须**留在
      * {@code code=}（报表与脚本按那个键取拒绝码）。缺席是说明行，同一个值换个键名，两个位置才不打架。
@@ -1022,10 +1022,10 @@ public final class InjectionWiring {
     /**
      * 玩家面的一行：「本次按你上次的选择保留了哪一边」。
      *
-     * <p>为什么必须单独印：玩家看到功能少了却不知道自己选过，那等于没告知。它**不进三态台账**——
-     * 台账那行讲判决（`SKIPPED` + 码），这一行讲「你上次的选择生效了」。
+     * <p>为什么必须单独印：玩家看到功能少了却不知道自己选过，那等于没告知。它**不进三态记录表**——
+     * 记录表那行讲判决（`SKIPPED` + 码），这一行讲「你上次的选择生效了」。
      *
-     * <p>事实只有一份：`kept=… fingerprint=…` 来自台账行的 `site`（引擎写进去的），这里只补「丢了哪一侧、
+     * <p>事实只有一份：`kept=… fingerprint=…` 来自记录行的 `site`（引擎写进去的），这里只补「丢了哪一侧、
      * 落在哪个宿主成员上」，不另算一遍。
      */
     static String landingChoiceLine(InjectionEngine.LedgerEntry entry) {
@@ -1047,9 +1047,9 @@ public final class InjectionWiring {
     }
 
     /**
-     * 「注入点定位到了、字节码没落」的一条债：{@code scope=artifact}，一对一条台账行。
+     * 「注入点定位到了、字节码没落」的一条债：{@code scope=artifact}，一对一条记录行。
      *
-     * <p>不产这条缺口的后果很具体：带 {@code @ModifyArgs} 一类声明的制品，台账上明明有一行
+     * <p>不产这条缺口的后果很具体：带 {@code @ModifyArgs} 一类声明的制品，记录表上明明有一行
      * 「定位到了却没落」，却仍被算成 clean 通过——缺口是债，不是通过。
      */
     private static HostRunner.Gap argumentTransformGap(InjectionEngine.LedgerEntry entry,
@@ -1087,7 +1087,7 @@ public final class InjectionWiring {
         return BUILTIN_HOOK_CLASSES.contains(className);
     }
 
-    /** 这条台账行是不是宿主自有注入源写的。 */
+    /** 这条记录行是不是宿主自有注入源写的。 */
     private static boolean builtinSource(InjectionEngine.LedgerEntry entry) {
         return BUILTIN_HOOK_CLASSES.contains(entry.mixinClass());
     }
@@ -1111,7 +1111,7 @@ public final class InjectionWiring {
      * {@code absent}，缺席的原因靠 {@code code=} 说（那一栏才是给开发者的证据）。
      *
      * <p>一条计划都没生成的注入源也在这里点名（{@code state=absent} + {@link #NO_PLAN}）：
-     * 这种形态比「被拒」更隐蔽，它连一行台账都没有，日志里干干净净。它**不进 {@code gaps}**——
+     * 这种形态比「被拒」更隐蔽，它连一行记录都没有，日志里干干净净。它**不进 {@code gaps}**——
      * 内置钩子是我们的门面，不是模组的声明，把它记成制品的缺口就是把我们自己的债算到模组头上；
      * {@code --strict} 照常打印这一节，但这一节不参与拒绝。
      *
@@ -1176,7 +1176,7 @@ public final class InjectionWiring {
         };
     }
 
-    /** 台账行指向的「类#成员」；配置级条目没有目标类，写 {@code -} 而不是留空——空字会读成「我们没取到」。 */
+    /** 记录行指向的「类#成员」；配置级条目没有目标类，写 {@code -} 而不是留空——空字会读成「我们没取到」。 */
     private static String targetOf(InjectionEngine.LedgerEntry entry) {
         if (entry.targetClass().isEmpty()) {
             return "-";
@@ -1187,8 +1187,8 @@ public final class InjectionWiring {
     }
 
     /**
-     * ② 的落地状态，直接取自台账：{@code APPLIED} 才算装上；没装上时把那一行的码原样留下，
-     * 台账里一行都没有则记 {@link HookStatus#NOT_LEDGERED}——那是「注入源没进管线」，与「目标不存在」不是同一件事。
+     * ② 的落地状态，直接取自记录表：{@code APPLIED} 才算装上；没装上时把那一行的码原样留下，
+     * 记录表里一行都没有则记 {@link HookStatus#NOT_LEDGERED}——那是「注入源没进管线」，与「目标不存在」不是同一件事。
      */
     private static HookStatus hookStatusOf(List<InjectionEngine.LedgerEntry> ledger) {
         String reason = HookStatus.NOT_LEDGERED;

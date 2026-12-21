@@ -107,7 +107,7 @@ public final class NamedSelectorAttribution {
             return kind == Kind.NAMED || kind == Kind.MOD_OWN;
         }
 
-        /** 一行台账：{@code attribution kind=… table=… target=… selector=… …}。 */
+        /** 一行记录：{@code attribution kind=… table=… target=… selector=… …}。 */
         public String line() {
             return "attribution kind=" + kind
                     + " table=" + text(table)

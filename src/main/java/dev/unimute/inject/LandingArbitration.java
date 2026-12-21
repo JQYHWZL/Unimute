@@ -32,7 +32,7 @@ public final class LandingArbitration {
     /** 一侧：哪个 Mixin 类的哪个处理器，以及那段代码的身份（归一化指令流的摘要）。 */
     public record Side(String mixinClass, String handler, String codeDigest) {
 
-        /** 计划键 {@code mixinClass#handler}：台账与选择落盘共用这一个写法。 */
+        /** 计划键 {@code mixinClass#handler}：记录表与选择落盘共用这一个写法。 */
         public String planKey() {
             return mixinClass + "#" + handler;
         }
@@ -43,7 +43,7 @@ public final class LandingArbitration {
      *
      * @param fingerprint 落盘键；只由落点键与两侧计划键算出（不含代码字节、不含 modId），
      *                    换编译器或重打包仍认得是同一条冲突，不会重新问玩家
-     * @param reason      第一条不同指令的原文，给台账与选择界面用
+     * @param reason      第一条不同指令的原文，给记录表与选择界面用
      */
     public record Conflict(String fingerprint, String landingKey, Side first, Side second, String reason) {}
 
@@ -91,7 +91,7 @@ public final class LandingArbitration {
     /** 比不出来：按加载器缺陷拒绝。 */
     public record Uncomputable(String reason) implements Outcome {}
 
-    /** 一条计划在它那个落点上的处置 + 冲突原文（供台账写人话）。 */
+    /** 一条计划在它那个落点上的处置 + 冲突原文（供记录表写人话）。 */
     public record Decision(InjectionPlan plan, Outcome outcome, String note, Optional<Conflict> conflict) {
         public Decision {
             conflict = conflict == null ? Optional.empty() : conflict;

@@ -34,11 +34,11 @@ import java.util.TreeSet;
  *   <tr><th>#</th><th>情形</th><th>处置</th></tr>
  *   <tr><td>R1</td><td>给 B 加成员（{@code @Accessor} / {@code @Invoker} 生成式成员）</td>
  *       <td>允许，正常记账</td></tr>
- *   <tr><td>R2</td><td>改 B 已有成员，落点上只有一个模组</td><td>允许，台账留痕（谁改了谁）</td></tr>
+ *   <tr><td>R2</td><td>改 B 已有成员，落点上只有一个模组</td><td>允许，记录表留痕（谁改了谁）</td></tr>
  *   <tr><td>R3</td><td>两个及以上模组改 B 的<b>同一落点</b></td>
  *       <td><b>拒绝</b>（{@code CROSS_MOD_PATCH_COLLISION}）+ 可重算见证；被拒的声称一条都不落地</td></tr>
  *   <tr><td>R4</td><td>两个模组都改 B，落点不同</td><td>继续加载 + 一行玩家可见通知</td></tr>
- *   <tr><td>R5</td><td>不硬崩</td><td>只有 R3 拒绝并停止；任何情形都有非零事实落在台账与摘要里</td></tr>
+ *   <tr><td>R5</td><td>不硬崩</td><td>只有 R3 拒绝并停止；任何情形都有非零事实落在记录表与摘要里</td></tr>
  * </table>
  *
  * <h2>身份键是解析后的 {@code (host, name, descriptor)}</h2>
@@ -51,7 +51,7 @@ import java.util.TreeSet;
  *
  * <p>落点归属、模组 id、模组可读名、注解读法都由调用方（装配层）以 {@link Facts} 与 {@link Claim} 交上来：
  * 引擎不该去猜「这个 mixin 属于谁」。查不到的归属不会被静默丢弃，而是进 {@link Report#unattributed()}，
- * 由装配层印出来——「没算」与「算了没有」在台账上必须是两个形态。
+ * 由装配层印出来——「没算」与「算了没有」在记录表上必须是两个形态。
  */
 public final class CrossModPatch {
 
@@ -72,12 +72,12 @@ public final class CrossModPatch {
             descriptor = descriptor == null ? "" : descriptor;
         }
 
-        /** 台账与见证共用的落点写法：{@code 宿主#成员描述符}。 */
+        /** 记录表与见证共用的落点写法：{@code 宿主#成员描述符}。 */
         public String key() {
             return host + "#" + member + descriptor;
         }
 
-        /** 点分宿主名：与台账 {@code targetClass} 同一套写法。 */
+        /** 点分宿主名：与记录表 {@code targetClass} 同一套写法。 */
         public String dottedHost() {
             return host.replace('/', '.');
         }

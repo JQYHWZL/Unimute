@@ -117,7 +117,7 @@ public final class OutputBytecodeVerifier {
                 String message = Failures.messageOf(failed);
                 int index = instructionOf(message);
                 // 行上必须带**那一条指令本身**：只说「第 N 条指令出错了」，下一次读这条记录的人还得
-                // 自己把改写后的类读出来数到第 N 条，而那一刻他手里只有台账。指令原文 + 分析器的原文
+                // 自己把改写后的类读出来数到第 N 条，而那一刻他手里只有记录表。指令原文 + 分析器的原文
                 // 一起给，才让「我们改坏了」这件事自己说出来。
                 String instruction = describeInstruction(method, index);
                 return Optional.of(refuseOutput(node.name, method.name + method.desc, index,

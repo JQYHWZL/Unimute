@@ -120,7 +120,7 @@ public final class RefusalViews {
         return of(refusal.code(), refusal.subject(), refusal.detail(), evidence);
     }
 
-    /** 同上，外加模板占位符的具体值（缺口台账里已经知道的那个依赖 / 那个类名）。 */
+    /** 同上，外加模板占位符的具体值（缺口记录表里已经知道的那个依赖 / 那个类名）。 */
     public static Both of(
             dev.unimute.failure.LoadRefusal refusal, String evidence, java.util.Map<String, String> facts) {
         return of(refusal.code(), refusal.subject(), refusal.detail(), evidence, facts);

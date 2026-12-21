@@ -52,7 +52,7 @@ final class MappingNamespaces {
      * 本次重写/投影取不到可用的映射表：表在，但 header 里没有我们要的那一列（或 header 根本读不出来）。
      *
      * <p>码取自我的映射表那一族（{@code MOD_MAPPINGS_ABSENT}，{@code LOADER_DEBT}）——事实是「这张表不能用做
-     * 这次投影」，归我方债，不归模组。**待办**：这一族里 `缺表` 与 `表里没有这一列` 是两个事实，规矩要求一码
+     * 这次投影」，归加载器自己的问题，不归模组。**待办**：这一族里 `缺表` 与 `表里没有这一列` 是两个事实，规矩要求一码
      * 一事实；专用码（建议 {@code MAPPING_NAMESPACE_COLUMN_ABSENT}）登记在 {@code failure/**}（L1 的路径）之后，
      * 把下面这个常量换掉即可，判据与话术都不用动。
      */

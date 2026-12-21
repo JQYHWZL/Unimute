@@ -78,7 +78,7 @@ public final class HostClassBridge {
          * 我们答不了：索引一条条目都没有，或没有可供投影的映射表。查不到不等于没有。
          *
          * @param requested 调用方原本问的名字
-         * @param reason    为什么答不了（原样往上报，不进缺口台账也不折成「不存在」）
+         * @param reason    为什么答不了（原样往上报，不进缺口记录表也不折成「不存在」）
          */
         record Uncovered(String requested, String reason) implements Loaded {}
     }

@@ -57,7 +57,7 @@ public record InjectionGroup(String name, int min, int max) {
         return max == UNSET ? Integer.MAX_VALUE : max;
     }
 
-    /** 确定性文本，用于台账。 */
+    /** 确定性文本，用于记录表。 */
     public String describe() {
         return "@Group(name=" + name + ", min=" + min + ", max=" + max + ")";
     }

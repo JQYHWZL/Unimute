@@ -48,10 +48,10 @@ import java.util.List;
  */
 public final class ForgeLineIdentity {
 
-    /** 写进日志与台账的家族标签。 */
+    /** 写进日志与记录表的家族标签。 */
     public static final String FAMILY = "forge-line";
 
-    /** 分不清 Forge 与 NeoForge 时的码（我方债：1.20.1 上我们没有区分手段）。 */
+    /** 分不清 Forge 与 NeoForge 时的码（加载器自己的问题：1.20.1 上我们没有区分手段）。 */
     public static final String AMBIGUOUS_CODE = CapabilityGapCodes.Code.LOADER_FAMILY_AMBIGUOUS.code();
 
     private ForgeLineIdentity() {}

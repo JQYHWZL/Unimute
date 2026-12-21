@@ -22,7 +22,7 @@ public sealed interface AliasResolution
     /** 认出来了。{@code row} 带着语义 id 与来源依据。 */
     record Hit(AliasRow row) implements AliasResolution {}
 
-    /** 没认出来；{@code miss} 必须被记进台账并印出一行。 */
+    /** 没认出来；{@code miss} 必须被记进记录表并印出一行。 */
     record Miss(AliasMiss miss) implements AliasResolution {}
 
     /** 不在别名覆盖范围；{@code because} 是排除理由（报表里按它分组）。 */

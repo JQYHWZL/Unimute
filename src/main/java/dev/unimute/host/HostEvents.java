@@ -106,7 +106,7 @@ public final class HostEvents {
     /**
      * 「这一派没做到」的缺口码：本路径没有能触发它的协作对象，或事件对象根本构造不出。
      *
-     * <p>派发台账（{@link Incomplete#code()}）与缺口台账（{@code HostRunner} 的 gap 行）都用这一个常量：
+     * <p>派发记录表（{@link Incomplete#code()}）与缺口记录表（{@code HostRunner} 的 gap 行）都用这一个常量：
      * 同一件事两处各写一份字面量，迟早一处改了另一处没改，报表按码汇总就分成两个码。
      */
     public static final String GAP_DISPATCH_INCOMPLETE =
@@ -115,13 +115,13 @@ public final class HostEvents {
     /**
      * 一条「这次派发没做到」的记录。
      *
-     * <p>{@code code} 与缺口台账那一侧**是同一个常量**（{@link HostEvents#GAP_DISPATCH_INCOMPLETE}）：
+     * <p>{@code code} 与缺口记录表那一侧**是同一个常量**（{@link HostEvents#GAP_DISPATCH_INCOMPLETE}）：
      * 同一个事实在两处各记一次时，只要有一处把可聚合的那半（码）丢了，报表按码汇总就对不上，
      * 读者只能去 {@code detail} 里抠字符串——抠字符串等于把行文变成契约，改一个字就红。
      *
      * @param code 缺口码（已登记/共用同一个常量，不许在产出点写字面量）
      * @param subscription 出事的订阅
-     * @param detail 人读的原文（异常类名与消息，或我们为什么没派发），进缺口台账供复核
+     * @param detail 人读的原文（异常类名与消息，或我们为什么没派发），进缺口记录表供复核
      */
     public record Incomplete(String code, Subscription subscription, String detail) {
 
@@ -303,7 +303,7 @@ public final class HostEvents {
     /**
      * 监听器抛异常时的唯一出口：荷载完整才记模组缺陷，不完整就记我方缺口。
      *
-     * <p>为什么这条必须在同一个地方判：同一件事有两个读者（拒绝列表与缺口台账），两处各判一次，
+     * <p>为什么这条必须在同一个地方判：同一件事有两个读者（拒绝列表与缺口记录表），两处各判一次，
      * 迟早会出现「同一条异常在报表里既是模组缺陷又是能力缺口」。
      *
      * <p>叫 {@code refuse*} 是因为闸门按名字认「提出路」：这条 catch 不是吞掉异常，它产出的是一行带码的记录

@@ -16,7 +16,7 @@ import java.util.function.Supplier;
  * <ul>
  *   <li><b>界面读文件</b>：报告是游戏退出之后才写的（落盘那一步在调 {@code Main} 之后），
  *       所以运行期读到的只会是上一次启动的那份；</li>
- *   <li><b>界面自己再数一遍</b>：模组清单在手边，但缺口与注入台账各有一份判据，数第二遍的那一刻
+ *   <li><b>界面自己再数一遍</b>：模组清单在手边，但缺口与注入记录表各有一份判据，数第二遍的那一刻
  *       就有了「界面说 0 项、文件里 3 条」的土壤。</li>
  * </ul>
  *
@@ -72,7 +72,7 @@ public final class LoadReportHandle {
     /**
      * 登记本次加载报告的来源；一次启动只允许一次。来源在第一次被读时求值，之后不再求值。
      *
-     * @param reportSource 按<b>当前</b>台账装配一份 {@link LoadReport} 的来源（就是写给
+     * @param reportSource 按<b>当前</b>记录表装配一份 {@link LoadReport} 的来源（就是写给
      *                     {@code unimute-report.json} 的那一份）
      */
     public static synchronized void publish(Supplier<LoadReport> reportSource) {

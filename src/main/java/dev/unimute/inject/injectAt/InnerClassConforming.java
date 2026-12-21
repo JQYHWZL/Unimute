@@ -65,14 +65,14 @@ import org.objectweb.asm.commons.Remapper;
  * </ul>
  *
  * <p><b>它不做什么</b>：不动 {@code WrittenBytecodeVerification}（副本仍要过写回校验），不改模组自己的类字节，
- * 也不把「搬不了」降级成跳过——搬不了就是带码拒绝，理由写进台账。
+ * 也不把「搬不了」降级成跳过——搬不了就是带码拒绝，理由写进记录表。
  */
 public final class InnerClassConforming {
 
     /**
      * 副本名字里的分隔标记：{@code <宿主内部名>$unimute$<源简单名>$<哈希8>}。
      *
-     * <p>{@code public} 的唯一理由是台账那一侧要按它把副本认回它的宿主类（{@code InjectionEngine} 在另一个包里），
+     * <p>{@code public} 的唯一理由是记录表那一侧要按它把副本认回它的宿主类（{@code InjectionEngine} 在另一个包里），
      * 别处不许拿它拼名字——名字只有一个产出点 {@link #conformedName}。
      */
     public static final String MARKER = "$unimute$";
@@ -102,7 +102,7 @@ public final class InnerClassConforming {
         }
     }
 
-    /** 带码拒绝：整笔合入不落地（处理器不搬），理由原样进台账。 */
+    /** 带码拒绝：整笔合入不落地（处理器不搬），理由原样进记录表。 */
     record Refused(String code, String reason) implements Result {
 
         Refused {

@@ -120,7 +120,7 @@ public final class HostMemberProjection {
          * <p>Mixin 对「只写名字」的选择器语义是**所有同名成员全部命中、全部注入**；把它记成
          * {@link Reason#MEMBER_NAME_AMBIGUOUS} 等于把玩家本来该有的几处注入删掉，而日志里只剩一行
          * 「我们不知道选哪个」。每条命中都带真实声明者（来自宿主字节码，不是猜的），调用方逐条落地
-         * 并把 {@link #matches()} 的条数如实报到台账与摘要里。
+         * 并把 {@link #matches()} 的条数如实报到记录表与摘要里。
          */
         record Multiple(List<Resolved> matches) implements Resolution {
             public Multiple {
@@ -247,7 +247,7 @@ public final class HostMemberProjection {
      * <p>宿主索引 jar 由这张表建成（类名与成员名都在同一套命名空间里），而消费方拿到的目标可能写在
      * 另一套命名空间里：本批 39 条真实的 {@code net.minecraft.class_465#field_2776} 全被记成
      * {@code MIXIN_TARGET_COVERAGE_UNPROVEN}，原因是「本次没有可用的成员投影」——**索引里明明有那个成员，
-     * 我们只是没把名字投过去**。这条缺口归我方债，而债根在装配：连同索引一起发出去的那张表，
+     * 我们只是没把名字投过去**。这条缺口归加载器自己的问题，而债根在装配：连同索引一起发出去的那张表，
      * 消费方得能自己拿来建投影。
      *
      * <p><b>表不在不是错误</b>：返回空，调用方继续按「没有投影」那一档走（成员级目标记我方未证），

@@ -12,7 +12,7 @@ import java.util.function.Predicate;
  * <p>为什么不在这里自己算层级：{@code HostClassIndex#assignable} 是「能不能赋值」这个问题的唯一数据来源，
  * 两边各算一次会得到两个答案，而「能不能赋值」只该有一个。这一层只做三态的一一对应，不做任何判据。
  *
- * <p>三态必须一一对应、不许折：{@code UNKNOWN} 既不是 YES 也不是 NO——它是我方债（我们没数据），
+ * <p>三态必须一一对应、不许折：{@code UNKNOWN} 既不是 YES 也不是 NO——它是加载器自己的问题（我们没数据），
  * 折成 YES 会在运行期抛 {@code ClassCastException}，折成 NO 会把我们的视野缺口记到模组头上。
  */
 final class HostTypeAssignability implements TypeAssignability {
@@ -40,7 +40,7 @@ final class HostTypeAssignability implements TypeAssignability {
      * <p>为什么需要它：索引里**有**这个类不等于运行期**能定义**它。真机上 {@code IForgeFluid} 在索引里有条目
      * （桩），于是 {@code @Coerce} 的宽返回被判成 YES，我们给原版方法补了
      * {@code CHECKCAST IForgeFluidState}——那条引用在链接期解析不到，崩在 {@code Registries.<clinit>}，
-     * 栈上看不出这是我们补的。答 UNKNOWN 的那一刻，注入层会按「我方债」带码拒绝这一条，
+     * 栈上看不出这是我们补的。答 UNKNOWN 的那一刻，注入层会按「加载器自己的问题」带码拒绝这一条，
      * 既不写引用，也不把账记到模组头上。
      *
      * @param inner       真正的层级判据（{@link HostClassIndex} 那一份）

@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 与上游补丁同一个方法、同样的头尾。客户端那一半在 {@link ClientLevelTickHook}。
  *
  * <p>两侧不共用一条注入点，因为它们是两个类、两个方法；合成一条的后果是「客户端派发了，服务端没派发，
- * 而台账上一行看不出是哪一侧」。
+ * 而记录表上一行看不出是哪一侧」。
  *
  * <p><b>为什么不取消</b>：{@code LevelTickEvent} 上游不是可取消事件。
  */

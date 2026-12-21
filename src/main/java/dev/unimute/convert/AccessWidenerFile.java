@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Access Widener 文件解析：{@code .accesswidener} 是**生效声明**（宿主据此放宽访问），不是台账。
+ * Access Widener 文件解析：{@code .accesswidener} 是**生效声明**（宿主据此放宽访问），不是记录表。
  *
  * <p>语法（Fabric AW v1/v2 的子集）：首行 {@code accesswidener v1 named}，随后每行
  * {@code <modifier> <kind> <target...>}，{@code #} 起注释，空行忽略。
@@ -18,7 +18,7 @@ import java.util.List;
  * </ul>
  *
  * <p>{@code transitive-*} 前缀（v2）与其它未知修饰符**不猜**：逐条记成待评审的声明，由调用方决定
- * 是进能力缺口台账还是拒绝。解析失败同样不吞——返回 {@link Outcome.Refused}，理由带行号与原文。
+ * 是进能力缺口记录表还是拒绝。解析失败同样不吞——返回 {@link Outcome.Refused}，理由带行号与原文。
  */
 public final class AccessWidenerFile {
 

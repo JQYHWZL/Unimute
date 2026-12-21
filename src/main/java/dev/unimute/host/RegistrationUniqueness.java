@@ -43,7 +43,7 @@ import java.util.TreeSet;
  *
  * <p>桥在 {@code landOne} 里判的是「同一批延迟项里两次落地撞同一格」，它在**落地前**就停住，防止第二个值
  * 覆盖第一个；本类判的是**整次运行的全部声称**，包括跨 {@code DeferredRegister} 批次、跨 {@code RegisterEvent}
- * 回调的那些——桥的台账是逐批的，看不见别批。已经由落地报过的那一格这里不再报第二次
+ * 回调的那些——桥的记录表是逐批的，看不见别批。已经由落地报过的那一格这里不再报第二次
  * （{@link #judge} 的 {@code alreadyReported}）：同一个事实只有一个产出点，两处各报一次会在报表里翻倍。
  *
  * <h2>为什么拒绝码是 {@code REGISTRY_DUPLICATE} 而不是 {@code PLAN_REGISTRATION_ID_TWICE}</h2>
@@ -66,7 +66,7 @@ final class RegistrationUniqueness {
      *
      * @param facts      采集读数（含 {@code line()} 那一行；{@code state=collected} 才是真的判过）
      * @param duplicates 同一格被两个不同单元声称的那些格，每个一条冲突
-     * @param lines      逐格台账（{@code uniqueness.claim …}），排序固定
+     * @param lines      逐格记录表（{@code uniqueness.claim …}），排序固定
      */
     record Verdict(PlanUniqueness.FactSheet facts, List<RegistryBridge.Conflict> duplicates, List<String> lines) {
 
@@ -144,7 +144,7 @@ final class RegistrationUniqueness {
         for (HostRegistry.Registration registration : added) {
             String key = registration.kind().key() + "|" + registration.identifier();
             if (claimedSlots.contains(key)) {
-                // 台账已经点名过这一格：读回那一份是同一件事的第二次看见，不是第二个声称者。
+                // 记录表已经点名过这一格：读回那一份是同一件事的第二次看见，不是第二个声称者。
                 continue;
             }
             facts.add(new RegistrationFact(
