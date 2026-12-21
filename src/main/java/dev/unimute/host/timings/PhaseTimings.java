@@ -257,7 +257,16 @@ public final class PhaseTimings {
     }
 
     /** 一格没有归到任何阶段的时间：{@code after} 之后、{@code before} 之前。 */
-    private record Gap(long nanos, String after, String before) {}
+    /**
+     * 一格「没有归到任何阶段」的时间：{@code fromNanos} 到 {@code untilNanos} 之间，前面接 {@code after}、后面接 {@code before}。
+     *
+     * <p>{@code nanos()} 由两端算出来，不单独存一份——两个数各自存着就能对不上，而对不上的时长在报表上看起来一样正常。
+     */
+    private record Gap(long fromNanos, long untilNanos, String after, String before) {
+        long nanos() {
+            return untilNanos - fromNanos;
+        }
+    }
 
     private static String millis(long nanos) {
         return String.format(Locale.ROOT, "%.1f", nanos / 1_000_000.0);
