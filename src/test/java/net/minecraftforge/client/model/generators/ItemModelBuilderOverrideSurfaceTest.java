@@ -24,4 +24,11 @@ class ItemModelBuilderOverrideSurfaceTest {
         assertSame(builder, builder.predicate(new class_2960("minecraft", "damage"), 0.5F),
                 "上游 predicate(ResourceLocation,float) 返回自己（链式）");
     }
+
+    @Test
+    void modelReturnsTheSameOverrideBuilder() {
+        ItemModelBuilder.OverrideBuilder builder = newParent().override();
+        assertSame(builder, builder.model(new ModelFile.UncheckedModelFile(new class_2960("unimute", "broken"))),
+                "上游 model(ModelFile) 返回自己（链式）");
+    }
 }

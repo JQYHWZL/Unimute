@@ -76,5 +76,14 @@ public class ItemModelBuilder extends ModelBuilder<ItemModelBuilder> {
         /** 条件阈值（上游同名字段；装配 json 时读）。 */
         private float predicateValue;
 
+        /** 上游：条件满足时用哪个模型文件；同样只存值、链式返回自己。 */
+        public OverrideBuilder model(ModelFile model) {
+            this.model = model;
+            return this;
+        }
+
+        /** 条件成立时用的模型文件（上游同名字段；装配 json 时读）。 */
+        private ModelFile model;
+
     }
 }
