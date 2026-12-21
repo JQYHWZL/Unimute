@@ -95,50 +95,20 @@ public class ServerStatusPing {
                 + ", fmlNetworkVersion=" + fmlNetworkVersion + ", truncated=" + truncated + "]";
     }
 
-    /** 上游的通道数据：资源位置 + 版本串 + 是否必需。 */
-    public static final class ChannelData {
+    /**
+     * 上游的通道数据：资源位置 + 版本串 + 是否必需。
+     *
+     * <p>上游是 {@code extends java.lang.Record} 的 record，组件 {@code (ResourceLocation res, String version,
+     * boolean required)}。这里改成同组件 record：成员描述符逐条不变（{@code equals}/{@code hashCode}/{@code toString}
+     * 由 record 生成，语义与原来的按 res+version+required 比对一致），只把 {@code extends java.lang.Record}
+     * 这一维补齐——模组按 {@code Record} 处理这条通道数据时才不会落空。
+     */
+    public record ChannelData(class_2960 res, String version, boolean required) {
 
-        private final class_2960 res;
-
-        private final String version;
-
-        private final boolean required;
-
-        public ChannelData(class_2960 res, String version, boolean required) {
+        public ChannelData {
             if (res == null) {
                 throw new IllegalArgumentException("通道的资源位置不得为空：没有它这条通道无从标识");
             }
-            this.res = res;
-            this.version = version;
-            this.required = required;
-        }
-
-        public class_2960 res() {
-            return res;
-        }
-
-        public String version() {
-            return version;
-        }
-
-        public boolean required() {
-            return required;
-        }
-
-        @Override
-        public final boolean equals(Object other) {
-            return other instanceof ChannelData that && that.required == required
-                    && that.res.equals(res) && java.util.Objects.equals(that.version, version);
-        }
-
-        @Override
-        public final int hashCode() {
-            return (res.hashCode() * 31 + java.util.Objects.hashCode(version)) * 31 + (required ? 1 : 0);
-        }
-
-        @Override
-        public final String toString() {
-            return "ChannelData[" + res + " version=" + version + " required=" + required + "]";
         }
     }
 }

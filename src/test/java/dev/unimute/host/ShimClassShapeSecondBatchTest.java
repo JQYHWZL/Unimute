@@ -42,4 +42,15 @@ class ShimClassShapeSecondBatchTest {
                 Arrays.stream(components).map(RecordComponent::getName).toArray(String[]::new),
                 "record 组件必须与上游规范构造器 (Class, String, Function) 一一对应");
     }
+
+    /** 上游 {@code ServerStatusPing$ChannelData} 是 record，组件 {@code (ResourceLocation res, String version, boolean required)}。 */
+    @Test
+    void serverStatusPingChannelDataIsRecord() {
+        assertTrue(Record.class.isAssignableFrom(net.minecraftforge.network.ServerStatusPing.ChannelData.class),
+                "上游 ServerStatusPing$ChannelData extends java.lang.Record，我们不是 record");
+        assertArrayEquals(new String[] {"res", "version", "required"},
+                Arrays.stream(net.minecraftforge.network.ServerStatusPing.ChannelData.class.getRecordComponents())
+                        .map(RecordComponent::getName).toArray(String[]::new),
+                "record 组件必须与上游一一对应");
+    }
 }
