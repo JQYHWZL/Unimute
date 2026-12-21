@@ -376,6 +376,10 @@ python tools/batchload/buckets.py --json <产物文件>   # 机器读
 
 **CI 是唯一的构建。** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 跑在 GitHub 的 runner 上（`ubuntu-latest`，Temurin JDK 21）。本机不构建：16 GB 物理内存、约 4.3 GB 分页文件的机器上多开 gradle 会以 `Native memory allocation (malloc) failed … Chunk::new`、`daemon disappeared unexpectedly` 或 `os::commit_memory … DOS error 1455` 收场——那是提交额与句柄耗尽，不是代码红，重试只会更糟。所以**编译、静态检查、测试、判定环节全部只看 CI**，判绿要 run id + sha + 作业结论，谁嘴上的绿都不算。
 
+**唯一合并判据：`main` 上 `ci` 工作流的 `build` 作业全量绿（`compileJava compileTestJava staticCheck` + `test --continue`）。**
+其它 workflow（`at-surface`、`slim-classpath`、`player-surface`、`mod-matrix`、`adapters-removable` 等）只提供附加读数，
+**它们在同一个 sha 上成功不代表可合**；同一个 sha 上两边结论相反时，以 `ci` 为准，不以「反正有一条是绿的」为准。
+
 `build` 作业跑的就是下面两条，逐字：
 
 ```bash

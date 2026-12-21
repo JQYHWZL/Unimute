@@ -3,6 +3,10 @@
 本文件回答一个问题：45 件真实 1.20.1 制品里，**哪一件算通过**。答案是唯一的、可机检的，不靠人读日志下判断。
 判据的唯一实现是 [`docs/acceptance/check-true-pass.sh`](acceptance/check-true-pass.sh)（`--self-test` 自带 1 正例 + 9 反例）。
 
+**唯一合并判据：`main` 上 `ci` 工作流的 `build` 作业全量绿（`compileJava compileTestJava staticCheck` + `test --continue`）。**
+本文件定义的是「真通过」的判分口径，**不是**合并判据；`at-surface`、`slim-classpath` 等其它 workflow 只提供附加读数，
+同一个 sha 上它们成功而 `ci` 失败时，这个 sha 不可合。
+
 ## 0. 为什么需要这份定义
 
 仓库里已经有两个词在当「通过」用，而它们都不是通过：
