@@ -111,6 +111,14 @@ public final class LoadReportWriter {
         try {
             return new GameDirectory.Given(Path.of(value));
         } catch (java.nio.file.InvalidPathException unparsable) {
+            // 这一格必须**留下证据**（SC002）：读不懂与「没给」是两件事，而三态把判断交给了调用方，
+            // 若这里既不留账也不拒绝，日志上就只剩「启动怎么就没起来」。
+            HostBridge.recordGap(
+                    HostFailure.REPORT_GAME_DIR_UNPARSABLE,
+                    "game-directory",
+                    GAME_DIR_FLAG + " 的值读不懂（原文 <" + value + ">，" + unparsable.getMessage()
+                            + "）：原样透传、不替玩家改一个字节，判决码由调用方给（参数错）",
+                    HostBridge.ATTRIBUTION_UNATTRIBUTED);
             return new GameDirectory.Unparsable(value, unparsable);
         }
     }

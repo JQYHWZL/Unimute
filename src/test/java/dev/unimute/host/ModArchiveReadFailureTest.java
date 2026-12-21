@@ -29,6 +29,13 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class ModArchiveReadFailureTest {
 
+    /** 读失败会往放弃清单里记一条（SC002 要求的证据）：本类不验它，但也不许把它漏给同 JVM 的别的用例。 */
+    @org.junit.jupiter.api.BeforeEach
+    @org.junit.jupiter.api.AfterEach
+    void clearLedger() {
+        HostBridge.reset();
+    }
+
     @Test
     void anUnclaimedUnreadableJarBecomesAnArtifactLevelRefusal(@TempDir Path directory) {
         Path missing = directory.resolve("gone.jar");

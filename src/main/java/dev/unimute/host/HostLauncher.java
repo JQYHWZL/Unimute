@@ -1860,6 +1860,8 @@ public final class HostLauncher {
      */
     private static void refuseReportWithoutGameDir(Consumer<String> out) {
         out.accept("report-write skipped code=" + HostFailure.REPORT_GAME_DIR_ABSENT
+                // subject 走归属那张表：缺参数是最没争议的加载器侧一档（证据不足一律归我们，规则 3）。
+                + " subject=" + LaunchRefused.subjectOf(FailureKind.LOADER_DEFECT)
                 + " reason=启动参数里没有 " + LoadReportWriter.GAME_DIR_FLAG
                 + "（原样透传，不替玩家猜目录），本次不写 " + LoadReportWriter.FILE_NAME);
     }

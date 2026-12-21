@@ -63,12 +63,15 @@ class PreflightGapDisposalTest {
         LoaderPipeline pipeline = new LoaderPipeline();
         List<UmIr.Mod> survivors = new ArrayList<>(List.of(mod("examplemod", "examplemod.jar")));
         List<LoadRefusal> refusals = new ArrayList<>();
+        // 归因取**安装侧**：它既不是「我方债」（{@code LoaderInternal} 会被判成缺口），
+        // 也不是单件制品/冲突见证，所以 {@code blamedModOf} 与 {@code admitsAsGap} 都给否——
+        // 这正是「归不到具体制品」的那一档。
         LoadRefusal unblamed = new LoadRefusal(
                 Refusals.MOD_METADATA_MISSING,
                 "预检",
                 "CLS-006",
                 "这件制品的元数据在预检里被判缺字段，但记录没有指认任何一件制品",
-                new Attribution.LoaderInternal("preflight", "缺少可归属的制品证据", true),
+                new Attribution.EnvironmentFact("examplemod", "fabric-api", "装进同一个加载集合即可"),
                 false);
 
         LoaderPipeline.Disposal disposal = pipeline.dropOrRecord(unblamed, survivors, refusals);
