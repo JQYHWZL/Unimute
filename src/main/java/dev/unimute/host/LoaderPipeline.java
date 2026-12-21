@@ -1385,6 +1385,56 @@ public final class LoaderPipeline {
         return concededOnSameArtifact(refusal);
     }
 
+    /** 一条预制拒绝的处置结果：是不是缺口；以及归到的那件制品（缺口也可能归得到，用来摘注入）。 */
+    record Disposal(boolean gap, java.util.Optional<String> blamed) {}
+
+    /**
+     * 一条预制拒绝的处置：**缺口记债、制品级拒绝摘件**，两种结局只写在这里。
+     *
+     * <p>为什么必须只是一处：预检的两条分支此前各写一份处置，而只有前一条（缺口轮）带
+     * {@link #admitsAsGap} 判据。于是同一件制品、同一个缺口，判决取决于「同批里有没有别人的问题」——
+     * 缺口单独出现时继续加载，和别人的问题混在一起时整件被摘掉。玩家的模组时有时无，而日志里
+     * 两次的码一模一样。现在两条分支都调这里，缺口一律是债、制品级拒绝一律摘件。
+     *
+     * @param refusal          预检产出的一条拒绝
+     * @param survivors        当场改：制品级拒绝把被指认的那一件摘出去（缺口不动它）
+     * @param preflightRefusals 当场改：制品级拒绝进这一栏（它决定 {@code PARTIALLY_EFFECTIVE} / {@code REFUSED}）
+     * @return 本方法做了什么：{@code gap=true} 表示已记成缺口债（制品保留）；否则看 {@code blamed}——
+     *         有值表示已摘件并点名，空表示归不到具体制品，调用方必须按整组拒绝处理（本方法不替它编归属）
+     */
+    Disposal dropOrRecord(
+            LoadRefusal refusal, List<UmIr.Mod> survivors, List<LoadRefusal> preflightRefusals) {
+        if (admitsAsGap(refusal)) {
+            // 注入面的拒绝才进「放弃的注入」那一节：它回答的是「哪个注入目标没落下」。
+            if (refusal.code().startsWith("MIXIN_") || refusal.code().startsWith("INJECT_")
+                    || refusal.code().startsWith("AT_") || refusal.code().startsWith("SLICE_")
+                    || refusal.code().startsWith("REDIRECT_") || refusal.code().startsWith("ARG_")) {
+                abandonedInjections.add(
+                        new AbandonedInjection(refusal.subject(), refusal.code(), CAPABILITY_UNKNOWN));
+            }
+            String line = "放弃：" + refusal.code() + " " + dev.unimute.failure.RefusalLine.fields()
+                    .clause(refusal.clause()).subject(refusal.subject()).detail(refusal.detail()).render();
+            // 归得到模组的按那一件记，归不到的是组级事实：两种都只记一次。
+            java.util.Optional<String> blamee = debtOwnerOf(refusal);
+            recordDebt(
+                    blamee.flatMap(this::artifactOf),
+                    blamee.orElse(""),
+                    refusal.code(),
+                    refusal.subject(),
+                    refusal.detail(),
+                    line);
+            return new Disposal(true, blamee);
+        }
+        java.util.Optional<String> blamed = blamedModOf(refusal);
+        if (blamed.isEmpty()) {
+            return new Disposal(false, java.util.Optional.empty());
+        }
+        survivors.removeIf(mod -> mod.mod().id().equals(blamed.get()));
+        preflightRefusals.add(refusal);
+        blameArtifact(blamed.get(), refusal);
+        return new Disposal(false, blamed);
+    }
+
     /**
      * 这条拒绝所在的制品，我们**已经**为它认过一条「写法我们不支持」的缺口。
      *
@@ -2677,26 +2727,8 @@ public final class LoaderPipeline {
             }
             java.util.Set<String> blamed = new java.util.TreeSet<>();
             for (LoadRefusal gap : gaps) {
-                // 注入面的拒绝才进「放弃的注入」那一节：它回答的是「哪个注入目标没落下」。
-                if (gap.code().startsWith("MIXIN_") || gap.code().startsWith("INJECT_")
-                        || gap.code().startsWith("AT_") || gap.code().startsWith("SLICE_")
-                        || gap.code().startsWith("REDIRECT_") || gap.code().startsWith("ARG_")) {
-                    abandonedInjections.add(new AbandonedInjection(gap.subject(), gap.code(), CAPABILITY_UNKNOWN));
-                }
-                String line = "放弃：" + gap.code() + " " + dev.unimute.failure.RefusalLine.fields()
-                        .clause(gap.clause()).subject(gap.subject()).detail(gap.detail()).render();
-                java.util.Optional<String> blamee = debtOwnerOf(gap);
-                if (blamee.isPresent()) {
-                    blamed.add(blamee.get());
-                }
-                // 归得到模组的按那一件记，归不到的是组级事实：两种都只记一次。
-                recordDebt(
-                        blamee.flatMap(this::artifactOf),
-                        blamee.orElse(""),
-                        gap.code(),
-                        gap.subject(),
-                        gap.detail(),
-                        line);
+                // 缺口记债、制品级拒绝摘件——两种结局只写在 {@link #dropOrRecord} 一处。
+                dropOrRecord(gap, survivors, preflightRefusals).blamed().ifPresent(blamed::add);
             }
             if (blamed.isEmpty()) {
                 // 归不到具体模组：说明拒绝来自注入面之外（或我们算不出归属）。最后一招是把所有模组的
@@ -2725,14 +2757,13 @@ public final class LoaderPipeline {
             }
             List<LoadRefusal> unattributed = new ArrayList<>();
             for (LoadRefusal refusal : refused.refusals()) {
-                java.util.Optional<String> blamed = blamedModOf(refusal);
-                if (blamed.isEmpty()) {
+                // **先判缺口**：缺口是债（记下来、制品保留），制品级拒绝才摘件。此前这条分支没有这一步，
+                // 于是同一件制品、同一个缺口，判决取决于「同批里有没有别人的问题」——
+                // 缺口单独出现时（上面那一轮）继续加载，和别人的问题混在一起时（这条分支）整件被摘掉。
+                Disposal disposal = dropOrRecord(refusal, survivors, preflightRefusals);
+                if (!disposal.gap() && disposal.blamed().isEmpty()) {
                     unattributed.add(refusal);
-                    continue;
                 }
-                survivors.removeIf(mod -> mod.mod().id().equals(blamed.get()));
-                preflightRefusals.add(refusal);
-                blameArtifact(blamed.get(), refusal);
             }
             if (!unattributed.isEmpty()) {
                 return new Verdict.Refused(refused.refusals(), convertedMods.mods());
