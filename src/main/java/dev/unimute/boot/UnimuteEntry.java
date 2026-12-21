@@ -787,7 +787,9 @@ public final class UnimuteEntry {
             BootFailureWindow.show(page);
         } else {
             // 无头：**同一份数据**逐行打到 stdout，然后立刻按原退出码收工。
-            // 这里不画、不等，也不调 holdOnSplash（那一支会留下启动窗口，等它的正是 120 秒硬上限）。
+            // 这里不画、不等：无头这一档本来就没有启动窗口（`BootProgress.open` 见到无头只打日志），
+            // 而窗口那一档走的是 `handOver`——先在启动屏上停一行再让位给失败页，玩家看到的是
+            // 「转圈 → 闪一下 → 又一个窗口」。所以「在启动屏上停一行」没有合法落点，那条私有方法已删。
             printHeadlessRecord(page);
         }
         return exit;
@@ -821,15 +823,6 @@ public final class UnimuteEntry {
     private static String crashSource(String code) {
         // 三档只在 `BootJudgement#layerOf` 里算：判决行的 subject 与这里的 source 问的是同一个问题。
         return BootJudgement.layerOf(code);
-    }
-
-    /** 无头模式下的等价动作：启动窗口上停一行「码 + 理由」，与失败页说的是同一句话。 */
-    private static void holdOnSplash(BootProgress screen, BootFailure.Kind kind, String code, String detail) {
-        if (kind == BootFailure.Kind.CRASHED) {
-            screen.crashed(code, detail);
-        } else {
-            screen.refused(code, detail);
-        }
     }
 
     /**
