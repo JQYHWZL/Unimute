@@ -1,5 +1,6 @@
 package dev.unimute.inject;
 
+import dev.unimute.host.ArtifactSources;
 import dev.unimute.host.early.MixinPluginHost;
 import dev.unimute.ir.UmIr;
 import java.nio.file.Path;
@@ -219,7 +220,11 @@ public final class PluginMixinGate {
         String artifact = mod.artifact().fileName();
         // 制品路径缺席不是「没有插件」：那会让每个方法都长出一个静默分支。交给 openMissing，
         // 由它带码说出「插件类无从打开」，调用方按「判不了」处置。
-        MixinPluginHost host = Optional.ofNullable(jarsByFileName.get(artifact))
+        //
+        // 路径用 {@link ArtifactSources#outerPath} 收敛复合名（{@code a.jar!/b.jar} → {@code a.jar}）：
+        // 装配期（host/InjectionWiring）就是这么取的。此前这里直接 {@code Map.get(复合名)}，每一种合法
+        // JiJ 的复合名都查不到路径，于是计划期判「插件无从打开」、装配期却打开了同一个插件——两边答案分叉。
+        MixinPluginHost host = ArtifactSources.outerPath(jarsByFileName, artifact)
                 .map(path -> MixinPluginHost.open(path, artifact, pluginClass))
                 .orElseGet(() -> MixinPluginHost.openMissing(
                         artifact, pluginClass, "制品的顶层 jar 不在本次路径表里，插件类无从打开"));

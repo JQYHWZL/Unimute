@@ -27,7 +27,7 @@ import java.util.zip.ZipInputStream;
  * \u5206\u9694\u5c31\u7528\u73b0\u6210\u7684 {@code !/}\uff0c\u4e0d\u53e6\u53d1\u660e\u4e00\u79cd\u3002\u8bfb\u4e0d\u51fa\u6765\u65f6\u8fd4\u56de\u7a7a\uff0c\u7531\u8c03\u7528\u65b9\u8bb0\u7f3a\u53e3\u2014\u2014
  * \u300c\u6211\u4eec\u6ca1\u5b9e\u73b0\u5d4c\u5957\u8bfb\u53d6\u300d\u4e0d\u8be5\u5347\u7ea7\u6210\u300c\u52a0\u8f7d\u5668\u81ea\u8eab\u7f3a\u9677\u300d\u5e76\u7ec8\u6b62\u5168\u90e8\u52a0\u8f7d\u3002
  */
-final class ArtifactSources {
+public final class ArtifactSources {
 
     /** L2 \u53d1\u7684\u590d\u5408\u540d\u91cc\u7684\u5d4c\u5957\u5206\u9694\u7b26\uff08\u4e0e {@code convert/SourceJar} \u540c\u4e00\u4e2a\uff09\u3002 */
     static final String NESTED_SEPARATOR = "!/";
@@ -48,7 +48,10 @@ final class ArtifactSources {
     }
 
     /** \u9876\u5c42 jar \u7684\u8def\u5f84\uff1b\u67e5\u4e0d\u5230\u8fd4\u56de\u7a7a\uff08\u7531\u8c03\u7528\u65b9\u8bb0\u7f3a\u53e3\uff0c\u4e0d\u629b\uff09\u3002 */
-    static Optional<Path> outerPath(Map<String, Path> jarsByFileName, String artifactName) {
+    public static Optional<Path> outerPath(Map<String, Path> jarsByFileName, String artifactName) {
+        // 公开的唯一理由：装配期（host/InjectionWiring）与计划期（inject/PluginMixinGate）都要把
+        // 「插件在哪个 jar 里」定出来，两处必须共用这一份「复合名收敛到顶层 jar」的规则——分叉时
+        // 计划期直接 get 复合名永远拿不到路径，与装配期各走一条路。
         return Optional.ofNullable(jarsByFileName.get(outerFileName(artifactName)));
     }
 
