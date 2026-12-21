@@ -232,7 +232,7 @@ public final class ArgInjectionParser {
                                 + "本骨架只解释带描述符的精确选择器，因此这条声明不注入，同一类的其余声明照常加载"));
                 continue;
             }
-            // 通配量词（`name*` / `name+` / 裸 `*` / 裸 `+`）是「该前缀下的全部方法」：拿到成员清单就按前缀展开，
+            // 通配量词（`name*` / `name+` / 裸 `*` / 裸 `+`）是「同名全部重载（裸量词取全部方法）」：拿到成员清单就展开，
             // 每一条命中各建一条 ArgPlan——上游语义是全部应用，挑一条或不注入都是替模组少做。
             if (SelectorResolver.parse(selector) instanceof SelectorResolver.Parsed.Wildcard wildcard) {
                 if (inventory != null) {
@@ -334,7 +334,8 @@ public final class ArgInjectionParser {
         final List<String> plannedVariableNames = variableNames;
         final boolean plannedArgsOnly = argsOnly;
         return at.flatMap(queryAt -> slice.map(querySlice -> plansFor(
-                        queryAt, querySlice, method, selectors, bareNames, wildcardNames, gaps, scan, kind, inventory,
+                        queryAt, querySlice, method, selectors, bareNames, wildcardNames, refusals, gaps, scan, kind,
+                        inventory,
                         plannedArgumentIndex,
                         plannedVariableIndex, plannedVariableOrdinal, plannedVariableNames, plannedArgsOnly,
                         subject, name, sliceWritten, require, expect, allow, translation)))
@@ -349,6 +350,7 @@ public final class ArgInjectionParser {
             List<MemberRef> selectors,
             List<String> bareNames,
             List<String> wildcardNames,
+            List<ArgRefusal> refusals,
             List<ArgGap> gaps,
             AnnotationScan.Scan scan,
             ArgKind kind,
@@ -456,13 +458,19 @@ public final class ArgInjectionParser {
                                     subject, name, sliceWritten, require, expect, allow));
                         }
                     }
-                    case BareNameExpansion.Result.Absent absent -> gaps.add(gap(subject, method.member(), targetClass,
-                            ArgGapCode.TARGET_METHOD_ABSENT,
-                            "@" + name + " 的通配选择器 \"" + wildcardText + "\" 在 " + targetClass + " 的成员表（"
-                                    + absent.declaredMethods() + " 条方法）里零命中"
-                                    + (atLeastOne
-                                            ? "；量词 + 要求至少一处，这条注入不成立"
-                                            : "；量词 * 允许零命中（上游 soft-fail），这条注入本次不落地")));
+                    case BareNameExpansion.Result.Absent absent -> {
+                        String evidence = "@" + name + " 的通配选择器 \"" + wildcardText + "\" 在 " + targetClass
+                                + " 的成员表（" + absent.declaredMethods() + " 条方法）里零命中";
+                        if (atLeastOne) {
+                            // 量词 + 要求至少一处，零命中是上游的硬失败：强到整类不成立，不是少做一处。
+                            refusals.add(refuse(subject, method.member(), ArgRefusalCode.TARGET_METHOD_ABSENT,
+                                    evidence + "；量词 + 要求至少一处，这条注入不成立"));
+                        } else {
+                            // 量词 * 允许零命中（上游 soft-fail）：记一条跳过行，不静默。
+                            gaps.add(gap(subject, method.member(), targetClass, ArgGapCode.TARGET_METHOD_ABSENT,
+                                    evidence + "；量词 * 允许零命中（上游 soft-fail），这条注入本次不落地"));
+                        }
+                    }
                     case BareNameExpansion.Result.Unresolvable unresolvable -> gaps.add(gap(
                             subject, method.member(), targetClass, ArgGapCode.TARGET_CLASS_ABSENT,
                             "通配 \"" + wildcardText + "\" 无法展开：" + targetClass + " 的成员表取不到（"

@@ -34,8 +34,8 @@ import java.util.regex.Pattern;
  * <p>能力边界（写出来而不是省略）：候选只在目标类与其<b>直接父类</b>里取，与
  * {@code JarInjectionTargetRegistry} 的单层继承口径一致；更上层不在索引内时不推断，落入
  * {@link Code#SELECTOR_UNRESOLVED} 并写明已探查的层级。正则选择器（{@code /.../}）需要宿主方法表之外的匹配语义，
- * 正则选择器本阶段不解释，按未解析处理而不是按名字猜；前缀通配（{@code name*} / {@code name+} / 裸 {@code *}）
- * 按前缀取全部命中，一条命中给 {@code Unique}、多条给 {@code Multiple}——上游语义是「全部应用」。
+ * 正则选择器本阶段不解释，按未解析处理而不是按名字猜；通配量词（{@code name*} / {@code name+} / 裸 {@code *}）
+ * 取同名全部重载（裸量词取全部方法），一条命中给 {@code Unique}、多条给 {@code Multiple}——上游语义是「全部应用」。
  */
 public final class SelectorResolver {
 
@@ -200,7 +200,7 @@ public final class SelectorResolver {
         }
 
         /**
-         * 前缀通配命中多个成员：上游语义是「全部应用」，所以这不是歧义也不是失败。
+         * 通配量词命中多个重载：上游语义是「全部应用」，所以这不是歧义也不是失败。
          *
          * <p>调用方要把 {@link #members()} 逐条落地；只有一条命中时给 {@link Unique}。
          * 压成歧义会把玩家本来该有的几处注入删掉，而日志里只剩一行「不知道选哪个」。
@@ -365,7 +365,7 @@ public final class SelectorResolver {
     }
 
     /**
-     * 前缀通配的第二步解析：在目标类与它的直接父类里取「名字以前缀开头」的全部方法。
+     * 通配量词的第二步解析：在目标类与它的直接父类里取**同名全部重载**（名字为空时取全部方法）。
      *
      * <p>三态与 {@link #resolveName} 同一口径：零命中是 {@link Resolution.Unresolved}（并写明探过哪一层），
      * 一条命中是 {@link Resolution.Unique}，多条是 {@link Resolution.Multiple}——上游语义是「全部应用」，
@@ -386,8 +386,8 @@ public final class SelectorResolver {
         }
         if (matched.isEmpty()) {
             return new Resolution.Unresolved(wildcard.selector(),
-                    "宿主类 " + className + " 与已探查的父类里没有任何以 \"" + wildcard.prefix()
-                            + "\" 开头的方法");
+                    "宿主类 " + className + " 与已探查的父类里没有名为 \"" + wildcard.prefix()
+                            + "\" 的方法");
         }
         if (matched.size() == 1) {
             java.util.Map.Entry<String, String> only = matched.firstEntry();

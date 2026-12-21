@@ -18,7 +18,7 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * 前缀通配选择器（{@code name*} / {@code name+} / 裸 {@code *}）的解析。
+ * 通配选择器（{@code name*} / {@code name+} / 裸 {@code *}）的解析。
  *
  * <p>真实制品里 {@code method_18099*}、{@code <init>*}、modernfix 的裸 {@code *} 都是这个形态。
  * 上游语义是「该前缀下的全部方法、全部应用」，所以多命中必须展开成全部成员，不能记成歧义缺口——
@@ -41,8 +41,9 @@ class SelectorWildcardTest {
         SelectorResolver.Resolution.Multiple multiple = assertInstanceOf(
                 SelectorResolver.Resolution.Multiple.class,
                 SelectorResolver.resolve(index, TARGET, "render*"),
-                "前缀命中两处必须展开成两条落点，不是歧义也不是缺口");
-        assertEquals(List.of("render()V", "renderAll()V"), multiple.members());
+                "同名命中两处重载必须展开成两条落点，不是歧义也不是缺口");
+        assertEquals(List.of("render()V", "render(I)V"), multiple.members(),
+                "同名全部重载；名字不同的 renderAll 不在命中里");
     }
 
     @Test
@@ -89,9 +90,10 @@ class SelectorWildcardTest {
     private static HostClassIndex hostIndex(Path directory) throws IOException {
         ClassWriter writer = new ClassWriter(0);
         writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "a/b/Target", null, "java/lang/Object", null);
-        emit(writer, "tick");
-        emit(writer, "render");
-        emit(writer, "renderAll");
+        emit(writer, "tick", "()V");
+        emit(writer, "render", "()V");
+        emit(writer, "render", "(I)V");
+        emit(writer, "renderAll", "()V");
         writer.visitEnd();
 
         Path jar = directory.resolve("host.jar");
@@ -103,8 +105,8 @@ class SelectorWildcardTest {
         return HostClassIndex.ofJars(java.util.List.of(jar));
     }
 
-    private static void emit(ClassWriter writer, String name) {
-        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC, name, "()V", null, null);
+    private static void emit(ClassWriter writer, String name, String descriptor) {
+        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC, name, descriptor, null, null);
         method.visitCode();
         method.visitInsn(Opcodes.RETURN);
         method.visitMaxs(0, 1);

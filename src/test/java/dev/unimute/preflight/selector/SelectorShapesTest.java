@@ -81,7 +81,7 @@ class SelectorShapesTest {
             assertEquals(
                     SelectorShapes.Disposition.CARRY,
                     SelectorShapes.dispositionOf(selector),
-                    "通配按前缀展开全部命中：消费方必须承载它，不许记缺口: " + selector);
+                    "通配取同名全部重载：消费方必须承载它，不许记缺口: " + selector);
         }
         assertEquals(
                 SelectorShapes.Disposition.GAP,

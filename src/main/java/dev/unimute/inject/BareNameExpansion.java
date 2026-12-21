@@ -147,30 +147,33 @@ public final class BareNameExpansion {
     }
 
     /**
-     * 通配选择器（{@code name*} / {@code name+} / 裸 {@code *} / 裸 {@code +}）按<b>前缀</b>展开全部命中。
+     * 通配选择器（{@code name*} / {@code name+} / 裸 {@code *} / 裸 {@code +}）展开成命中的全部重载。
      *
-     * <p>上游 {@code MemberInfo} 的量词语义就是「该名字前缀下的全部方法」：{@code *} 是「全部匹配」，
-     * {@code +} 是「至少一个匹配」。两者在零命中上的差别由调用方按量词判，本方法只回答「有哪些命中」，
-     * 不替调用方决定零命中算不算失败——那是量词的语义，不是展开的语义。
+     * <p><b>上游语义是「同名全部重载」，不是名字前缀。</b>依据 {@code MemberInfo.parse}：末尾的
+     * {@code *}/{@code +} 只被剥成量词，名字原文保留；{@code MemberInfo.matches} 用
+     * {@code this.name.equals(name)} 比对。所以 {@code render*} 命中名为 {@code render} 的每个重载，
+     * <b>不命中</b> {@code renderAll}。名字被剥空（裸 {@code *}/{@code +}）时上游把 name 置为 null，
+     * 含义是「匹配全部成员」——方法选择器这一侧就是全部方法。
      *
-     * <p>前缀为空是裸量词的合法取值（{@code *} 就是全部方法），不是「没有名字」。字段不参与：
-     * 方法选择器够不到字段，把同名字段算进来只会凭空造出歧义。
+     * <p>两个量词只在零命中上相反（{@code Quantifier.ANY} 下界 0、{@code PLUS} 下界 1），
+     * 由调用方按量词判，本方法只回答「有哪些命中」。字段不参与：方法选择器够不到字段，
+     * 把同名字段算进来只会凭空造出歧义。
      *
      * <p>与 {@link #expand(TargetMethodInventory, String, String)} 共用同一张成员清单与同一条「不按访问标志
      * 收窄」的规矩；private 与合成 lambda 体同样要展开。
      */
-    public static Result expandWildcard(TargetMethodInventory inventory, String targetClass, String prefix) {
+    public static Result expandWildcard(TargetMethodInventory inventory, String targetClass, String name) {
         Optional<Set<String>> declared = inventory.declaredMethods(targetClass);
         if (declared.isEmpty()) {
             return new Result.Unresolvable(targetClass,
-                    "宿主清单里没有这个类：这与「类里没有这个前缀的方法」是两件事，归加载器的类表而不是模组");
+                    "宿主清单里没有这个类：这与「类里没有这个同名方法」是两件事，归加载器的类表而不是模组");
         }
         List<String> members = declared.get().stream().sorted().toList();
         List<String> matched = members.stream()
-                .filter(member -> prefix.isEmpty() || member.startsWith(prefix + "("))
+                .filter(member -> name.isEmpty() || member.startsWith(name + "("))
                 .toList();
         if (matched.isEmpty()) {
-            return new Result.Absent(targetClass, prefix, members.size());
+            return new Result.Absent(targetClass, name, members.size());
         }
         return new Result.Expanded(targetClass, matched);
     }

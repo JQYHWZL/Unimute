@@ -34,8 +34,8 @@ class WildcardTargetResolutionTest {
                 registry.resolve(TARGET, "render*"),
                 "三条命中必须全部交出去");
 
-        assertEquals(3, multiple.count());
-        assertEquals(List.of("render()V", "renderAll()V", "renderHud()V"),
+        assertEquals(2, multiple.count(), "`render*` 只命中名为 render 的两个重载");
+        assertEquals(List.of("render()V", "render(I)V"),
                 multiple.matches().stream().map(member -> member.name() + member.descriptor()).toList());
     }
 
@@ -68,16 +68,20 @@ class WildcardTargetResolutionTest {
         ClassWriter writer = new ClassWriter(0);
         writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/Target", null, "java/lang/Object", null);
         method(writer, "tick");
-        method(writer, "render");
-        method(writer, "renderAll");
-        method(writer, "renderHud");
+        method(writer, "render", "()V");
+        method(writer, "render", "(I)V");
+        method(writer, "renderAll", "()V");
         writer.visitEnd();
         Files.write(root.resolve("net/minecraft/Target.class"), writer.toByteArray());
         return HostClassIndex.ofClassesDirectory(root);
     }
 
     private static void method(ClassWriter writer, String name) {
-        MethodVisitor visitor = writer.visitMethod(Opcodes.ACC_PUBLIC, name, "()V", null, null);
+        method(writer, name, "()V");
+    }
+
+    private static void method(ClassWriter writer, String name, String descriptor) {
+        MethodVisitor visitor = writer.visitMethod(Opcodes.ACC_PUBLIC, name, descriptor, null, null);
         visitor.visitCode();
         visitor.visitInsn(Opcodes.RETURN);
         visitor.visitMaxs(0, 1);

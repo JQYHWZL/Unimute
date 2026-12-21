@@ -27,8 +27,8 @@ class WildcardSelectorEngineTest {
         byte[] host = TransformFixtures.classFile(HOST_CLASS, "java/lang/Object", List.of(), List.of(
                 new TransformFixtures.MethodSpec("tick", "()V", Opcodes.ACC_PUBLIC, TransformFixtures.EMPTY_VOID),
                 new TransformFixtures.MethodSpec("render", "()V", Opcodes.ACC_PUBLIC, TransformFixtures.EMPTY_VOID),
-                new TransformFixtures.MethodSpec("renderAll", "()V", Opcodes.ACC_PUBLIC, TransformFixtures.EMPTY_VOID),
-                new TransformFixtures.MethodSpec("renderHud", "()V", Opcodes.ACC_PUBLIC, TransformFixtures.EMPTY_VOID)));
+                new TransformFixtures.MethodSpec("render", "(I)V", Opcodes.ACC_PUBLIC, TransformFixtures.EMPTY_VOID),
+                new TransformFixtures.MethodSpec("renderAll", "()V", Opcodes.ACC_PUBLIC, TransformFixtures.EMPTY_VOID)));
 
         InjectionEngine.Outcome outcome = InjectionEngine.applyPerSource(
                 List.of(new InjectionEngine.MixinSource(MIXIN_CLASS, MixinFixture.of(MIXIN_CLASS)
@@ -43,8 +43,8 @@ class WildcardSelectorEngineTest {
         Set<String> applied = new TreeSet<>(outcome.of(InjectionEngine.Status.APPLIED).stream()
                 .map(InjectionEngine.LedgerEntry::targetMember)
                 .toList());
-        assertEquals(new TreeSet<>(List.of("render()V", "renderAll()V", "renderHud()V")), applied,
-                "通配的每条命中各有一条 APPLIED 行，不许只落一条：" + outcome.ledger());
+        assertEquals(new TreeSet<>(List.of("render()V", "render(I)V")), applied,
+                "`render*` 命中名为 render 的全部重载；renderAll 名字不同，不在命中里：" + outcome.ledger());
         assertTrue(outcome.complete(), "没有拒绝与缺口时台账才算把话说完：" + outcome.ledger());
     }
 

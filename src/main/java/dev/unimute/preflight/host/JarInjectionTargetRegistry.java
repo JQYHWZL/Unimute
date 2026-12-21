@@ -1572,7 +1572,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     /**
      * 通配选择器（{@code setupAnim*}）的全部落点，按成员文本排序。
      *
-     * <p>Mixin 的语义是「匹配该类所有以该前缀开头的方法，全部应用」，所以它是一个<b>集合</b>，
+     * <p>Mixin 的语义是「匹配该类所有同名重载（裸量词取全部方法），全部应用」，所以它是一个<b>集合</b>，
      * 不能压成「解析成功/歧义/畸形」里的任何一格。字段不参与：方法选择器够不到字段，
      * 把它算进来只会凭空造出歧义（ArmorTrim 的 innerTexture 就是字段与方法同名）。
      */
@@ -1584,7 +1584,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     private PrefixExpansion expandPrefix(String targetClass, String pattern) {
         String className = intoIndexNamespace(requireText(targetClass, "targetClass").replace('/', '.'));
         String prefix = wildcardPrefix(requireText(pattern, "pattern"));
-        // 前缀为空是裸量词（* / +）的合法取值：上游语义是「全部方法」，不是「没有方法」。
+        // 名字为空是裸量词（* / +）的合法取值：上游语义是「全部方法」，不是「没有方法」。
         ChainWalk walk = walkChain(
                 className,
                 member -> prefix.isEmpty() || member.startsWith(prefix + "("),
@@ -1600,7 +1600,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     private record PrefixExpansion(List<Resolution.Resolved> matches, ChainWalk walk) {}
 
     /**
-     * 通配选择器（{@code setupAnim*} / 裸 {@code *}）的落点：上游语义是「该前缀下的全部方法、全部应用」，
+     * 通配选择器（{@code setupAnim*} / 裸 {@code *}）的落点：上游语义是「同名全部重载、全部应用」
+     * （{@code MemberInfo.matches} 用名字全等；裸量词的名字为空，匹配全部方法），
      * 所以多命中是 {@link Resolution.Multiple}，不是歧义、也不是我们的未承载。
      *
      * <p>恰好一条走 {@link Resolution.Resolved}；零命中分两档：链上有未索引类型就报继承链断点，
@@ -1628,7 +1629,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         return new Resolution.Multiple(className, memberText, members);
     }
 
-    /** 通配前缀：末尾的量词字符去掉，遇到不认识的形态就按整串当前缀（不猜）。 */
+    /** 通配的名字：末尾的量词字符去掉；不认识的形态整串当名字（不猜）。 */
     private static String wildcardPrefix(String pattern) {
         String text = pattern.trim();
         if (text.endsWith("*") || text.endsWith("+")) {
@@ -3534,7 +3535,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <ul>
      *   <li><b>没有描述符</b>（{@code thenApply}）：合法形态，由宿主方法表解析，解析不到才算宿主的事；</li>
      *   <li><b>通配量词</b>（{@code *} / {@code name*} / {@code name+}）：也是合法形态，走 {@link #resolveWildcard}
-     *       按前缀取全部命中（一条给 {@code Resolved}、多条给 {@code Multiple}）。</li>
+     *       取同名全部重载（一条给 {@code Resolved}、多条给 {@code Multiple}）。</li>
      * </ul>
      *
      * <p>把它们折回这里，就是「解析器说合法、消费方说畸形」那次漂移——同一个写法两处两种命运，
